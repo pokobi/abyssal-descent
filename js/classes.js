@@ -329,12 +329,15 @@
       if (s.shHp > mx) s.shHp = mx;
       s.shFlash = Math.max(0, (s.shFlash || 0) - dt * 4);
     }
-    // a perk still owed (joined a run under way, a screen lost on the way): offered once the area is quiet
+    // the 秘伝の書 (tome.js): the scrolls lying about, the one in the hands, the markers
+    if (G.Tome) G.Tome.tick(dt);
+    // a perk still owed with no scroll for it (joined a run under way, a run resumed before its scroll was read): its scroll is
+    // brought back once the area is quiet (tome.js TM.owed: where it lay, or before you)
     const GM = G.game;
     if (CL._offering && GM.state === 'playing' && !document.querySelector('#screens .pk-card')) CL._offering = false; // (its screen was taken down without a choice)
     if (!CL._offering && GM.state === 'playing' && GM.areaCleared && !GM.rewardPending && !GM.transitioning && !P.dead && now() > (CL._dueT || 0)) {
       CL._dueT = now() + 2;
-      if (CL.perkDue() > 0) CL.offerPerks(null);
+      if (G.Tome) G.Tome.owed(); else if (CL.perkDue() > 0) CL.offerPerks(null);
     }
     if (!is('sniper')) return;
     const st = S();
@@ -363,9 +366,12 @@
         ${pair.map((pk) => `<div class="cls-pk-c${pick ? (pick === pk ? ' on' : ' off') : ''}"><span class="cls-pk-ic">${pk.icon}</span><div><b>${esc(pk.name)}</b>${pick === pk ? '<i>会得</i>' : ''}<small>${esc(pk.desc)}</small></div></div>`).join('')}</div>`;
     }).join('')}</div>`;
   };
-  // ---- the choice of a perk: the class's colour round two big cards (not the boon screen's look: the two can follow each other).
-  // after(): what comes next (the guardian's boon); none: back to the game. Click or 1 / 2; wheel / arrows + Enter.
-  CL.offerPerks = function (after) {
+  // ---- the choice of a perk: the class's colour round two big cards (not the boon screen's look).
+  // after(): what comes next; none: back to the game. Click or 1 / 2; wheel / arrows + Enter.
+  // o (the 秘伝の書, tome.js): { one: one scroll's choice only (easy's second is a scroll of its own), tome: written on the open scroll
+  // in the hands (tome.js lays .pk-sheet over its sheet each frame), done(pk): told once a perk is taken }
+  CL.offerPerks = function (after, o) {
+    o = o || {};
     const P = G.player, GM = G.game, c = CL.of(P.cls), pairs = PERKS[c.id];
     const tier = CL.perksOf(P).length;
     if (!pairs || tier >= 2 || CL.perkDue() <= 0) { CL._offering = false; if (after) after(); return; }
@@ -378,10 +384,15 @@
     const mine = CL.perksOf(P).map((id) => CL.PERK[id]);
     const foot = (mine.length ? `<div class="pk-f"><span>会得した秘伝</span>${mine.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('')}</div>` : '')
       + (nextPair ? `<div class="pk-f dim"><span>次の守護者で（${CL.TIER[tier + 1]}）</span>${nextPair.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('<i>／</i>')}</div>` : '');
-    const s = G.ui.screen(`<div class="pk-wrap" style="--cc:${c.col}">
+    const keys = '<div class="pk-keys">クリック／1・2：選択 ／ ←→・ホイール：切替 → Enter：決定（選び直しはできません）</div>';
+    const s = o.tome ? G.ui.screen(`<div class="pk-wrap tome" style="--cc:${c.col}"><div class="pk-sheet">
       <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
       <div class="pk-cards">${pair.map(card).join('')}</div>
-      <div class="pk-keys">クリック／1・2：選択 ／ ←→・ホイール：切替 → Enter：決定（選び直しはできません）</div>
+      ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
+    </div>${keys}</div>`, 'live tome') : G.ui.screen(`<div class="pk-wrap" style="--cc:${c.col}">
+      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
+      <div class="pk-cards">${pair.map(card).join('')}</div>
+      ${keys}
       ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
     </div>`, 'live');
     let picked = false, hl = 0;
@@ -398,8 +409,9 @@
         if (pk.id === 'heavy_2a') { const st = S(); st.shHp = CL.shMax(); st.shBrokeT = 0; }
         G.ui.toast(`📜 秘伝「${pk.name}」を会得した`, 'good');
         G.ui.clearScreen(); G.ui._buffKeys = null;
-        if (CL.perkDue() > 0) { CL.offerPerks(after); return; } // (easy: the second scroll right after the first)
+        if (!o.one && CL.perkDue() > 0) { CL.offerPerks(after); return; } // (easy without the scrolls: the second right after the first)
         CL._offering = false; CL._dueT = now() + 2;
+        if (o.done) { try { o.done(pk); } catch (e) { console.error(e); } }
         if (after) { GM.state = 'playing'; after(); } else GM.resume();
       }, 320);
     };

@@ -2976,6 +2976,52 @@
     tn({ t: t + 0.01, f0: 3200, f1: 2600, d: 0.55, g: 0.07, to: out, type: 'triangle' });
     nz({ t: t + 0.02, f: [['bandpass', 6000, 6]], g: 0.12, d: 0.42, to: out });
   };
+  // 秘伝の書 (tome.js): drop - a scroll landing on the floor (a dull thump, the wooden rollers' knock, the sheet's slap); pick - picked
+  // up (leather and parchment rustling); seal - the wax seal cracked by the thumbs (a few tiny brittle snaps, crumbs); unroll - the sheet
+  // drawn off the rolls (a dry crackling rustle, the rollers creaking); roll - wound up again (shorter); nag - the gate will not let you
+  // on (a dull iron knock)
+  A.tome = function (kind, pos) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (kind === 'drop') {
+      if (!voice(0.4)) return;
+      const out = dest(pos || null, 0.35); out.gain.value = 0.7;
+      nz({ t, buf: 'brown', f: [['lowpass', 320]], g: 0.55, a: 0.002, d: 0.14, to: out });
+      strike(t + 0.004, out, [[540, 0.22, 0.06], [1180, 0.12, 0.04], [2050, 0.05, 0.025]], { g: 0.05, hp: 2500, at: [0, 0.07], lv: [1, 0.35] });
+      nz({ t: t + 0.01, buf: 'pink', f: [['bandpass', 2400, 1.1]], g: 0.18, a: 0.002, d: 0.06, to: out });
+      return;
+    }
+    if (kind === 'pick') {
+      if (!voice(0.5)) return;
+      const out = dest(null, 0.2); out.gain.value = 0.5;
+      nz({ t, buf: 'pink', f: [['bandpass', 1700, 0.8]], g: 0.3, a: 0.03, d: 0.22, to: out });
+      nz({ t: t + 0.05, f: [['bandpass', 3800, 1.4]], g: 0.08, a: 0.01, d: 0.18, to: out });
+      A.mech('grab', 0.02, 0.8);
+      return;
+    }
+    if (kind === 'seal') {
+      if (!voice(0.3)) return;
+      const out = dest(null, 0.15); out.gain.value = 0.55;
+      strike(t, out, [[2300, 0.12, 0.02], [3600, 0.08, 0.015], [5200, 0.04, 0.01]], { g: 0.25, hp: 2600, at: [0, 0.011, 0.024, 0.05], lv: [1, 0.6, 0.45, 0.2] });
+      nz({ t: t + 0.01, f: [['bandpass', 3200, 1.6]], g: 0.12, a: 0.002, d: 0.07, to: out });
+      return;
+    }
+    if (kind === 'unroll' || kind === 'roll') {
+      const D = kind === 'unroll' ? 0.36 : 0.28;
+      if (!voice(D)) return;
+      const out = dest(null, 0.2); out.gain.value = 0.55;
+      nz({ t, buf: 'pink', f: [['bandpass', 2100, 0.9, kind === 'unroll' ? 2900 : 1700, D]], g: 0.22, a: 0.05, d: D, to: out });
+      for (let i = 0; i < 9; i++) { const ti = t + Math.random() * D; nz({ t: ti, f: [['highpass', 2600 + Math.random() * 2000]], g: 0.05 + Math.random() * 0.07, a: 0.001, d: 0.01 + Math.random() * 0.02, to: out }); }
+      tn({ t: t + 0.04, f0: 190, f1: 150, d: D * 0.6, g: 0.025, to: out, type: 'triangle', lp: 600 });
+      return;
+    }
+    if (kind === 'nag') {
+      if (!voice(0.3)) return;
+      const out = dest(null, 0.25); out.gain.value = 0.5;
+      strike(t, out, [[180, 0.3, 0.12], [410, 0.14, 0.08], [760, 0.06, 0.05]], { g: 0.06, hp: 1200 });
+      nz({ t, buf: 'brown', f: [['lowpass', 260]], g: 0.3, a: 0.002, d: 0.1, to: out });
+    }
+  };
   // a parry: two blades meeting hard, "kakiin!" (a sharp crack, a short thud, then struck-steel partials ringing out); pos = null for your own
   A.clang = function (pos) {
     if (!ctx) return;

@@ -482,6 +482,35 @@
       return ss.apply(GM, arguments);
     };
 
+    // ---------------- the 秘伝の書 (tome.js): each player drops and reads only their own; the others' are seen (faint, their name over them) ----------------
+    // (each side runs the guardian's fall and the clear itself, so each drops its own scrolls: laid round the spot by the order of the players
+    // listed when the guardian fell, the same order as the chests; the others are told where, and when one is taken)
+    if (G.Tome) {
+      const TM = G.Tome, rr = (v) => Math.round(v * 100) / 100;
+      TM.slot = () => {
+        if (!K.live) return { i: 0, n: 1 };
+        const ids = (K.role === 'host' ? [...K.players.keys()] : K._bossIds || [...K.players.keys()]).slice().sort((a, b) => a - b), i = ids.indexOf(K.id);
+        return i >= 0 ? { i, n: ids.length } : { i: 0, n: 1 };
+      };
+      const tmd = (ps) => ({ t: 'tmd', o: K.id, n: K.name || '', k: P.cls, a: GM.area, p: ps.map((q) => [rr(q.x), rr(q.y), rr(q.z)]) });
+      TM.onDrop = (ps) => { if (K.live) K.send(tmd(ps)); };
+      TM.onTake = (p) => { if (K.live) K.send({ t: 'tmt', o: K.id, a: GM.area, p }); };
+      K.handlers.tmd = function (m, from) { if (K.role === 'host') K.relay(m, from); if (m.a !== GM.area || m.o === K.id) return; TM.ghost(m.o, m.n, K.colOf(m.o), m.k, m.p); };
+      K.handlers.tmt = function (m, from) { if (K.role === 'host') K.relay(m, from); if (m.a !== GM.area || m.o === K.id) return; TM.unghost(m.o, m.p); };
+      // (a newcomer is shown the host's own and the ones the host knows of)
+      const cu = K.catchUp;
+      K.catchUp = function (to) {
+        if (cu) cu.call(K, to);
+        try {
+          if (TM.list.length) K.send(tmd(TM.list.map((t) => t.pos)), to);
+          const by = new Map(); for (const g of TM.ghosts) { if (!by.has(g.owner)) by.set(g.owner, []); by.get(g.owner).push(g); }
+          for (const [o, gs] of by) K.send({ t: 'tmd', o, n: gs[0].gname || '', k: gs[0].gcls, a: GM.area, p: gs.map((g) => [rr(g.pos.x), rr(g.pos.y), rr(g.pos.z)]) }, to);
+        } catch (e) { console.error(e); }
+      };
+      const ol2 = K.onLeave;
+      K.onLeave = function (rp) { try { TM.unghost(rp.id); } catch (e) { console.error(e); } if (ol2) ol2(rp); };
+    }
+
     // ---------------- the gates ----------------
     // which doors appear can depend on a player's own bank: everyone takes the host's
     const rg = G.Areas.rollGates;
@@ -558,7 +587,9 @@
       for (const it of K._owned || []) { const rp = K.players.get(it.owner); it._deadT = rp && rp.dead ? (it._deadT || 0) + dt : 0; }
       if (GM.area !== lastArea) { lastArea = GM.area; for (const id of Object.keys(locks)) delete locks[id]; hold = null; pending = null; G.ui.trialClock(-1); if (K.clearViz) K.clearViz(); }
       const me = K.players.get(K.id);
-      const want = !P.dead && !GM.transitioning ? gateAt(P.pos) : null;
+      let want = !P.dead && !GM.transitioning ? gateAt(P.pos) : null;
+      // (a 秘伝の書 of yours still lying here: held back at the gate, shown where it is - you are not counted as at the gate)
+      if (want && want !== 'hall' && G.Tome && G.Tome.gate()) want = null;
       if (want !== at) {
         at = want; if (me) me.at = at;
         K.send({ t: 'at', k: at });

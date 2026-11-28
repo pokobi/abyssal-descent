@@ -1623,6 +1623,8 @@
     const reward = opts.reward || (bossKill || stage === 'elite' ? 'boost' : stage === 'cursed' ? 'double' : stage === 'vault' ? 'none' : 'buff');
     if (reward === 'none') { setTimeout(() => GM.healNotice(), 2600); return; }
     if (bossKill && G.Run.isLast(n)) return; // the run is over: the rift of light leads to the clear screen
+    // a guardian's fall drops the 秘伝の書 where it fell (tome.js): its 秘伝 is chosen when it is picked up, apart from the boon below
+    if (bossKill && G.Tome) { G.Tome.drop(GM._bossAt); GM._bossAt = null; }
     GM.rewardPending = { reward, boss: bossKill, n };
     setTimeout(() => GM.giveReward(GM.rewardPending), 1600);
   }
@@ -1630,8 +1632,7 @@
     if (!rp || GM.rewardPending !== rp && !GM._forceReward) return;
     if (GM.state !== 'playing' || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(() => GM.giveReward(rp), 300); return; }
     const { reward, boss, n } = rp;
-    // a guardian's fall: first the class's 秘伝 (classes.js), then its boon
-    if (boss && G.Classes && G.Classes.perkDue() > 0) { G.Classes.offerPerks(() => GM.giveReward(rp)); return; }
+    // (a guardian's 秘伝 is no longer offered here: it is in the scroll it dropped, chosen when that is picked up - tome.js)
     // once the choosing is over (not before: the clear banner and the card screen would drown it) tell a hurt player about the basin
     const fin = () => setTimeout(() => GM.healNotice(), 700);
     if (reward === 'double') GM.offerBuffs(false, { title: 'CURSED SPOILS (1/2)', after: () => setTimeout(() => GM.offerBuffs(true, { title: 'CURSED SPOILS (2/2)', after: fin }), 300) });
@@ -1658,6 +1659,7 @@
     G.ui.victory({ first, unlock });
   };
   GM.onBossDefeated = function (boss) {
+    GM._bossAt = boss && boss.pos ? boss.pos.clone() : null; // (where it fell: its 秘伝の書 falls there, tome.js)
     if (G.Run.isLast(GM.area)) {
       // the run ends through the rift of light that opens now (rift.js), not by itself
       const spot = boss && boss.riftSpot ? boss.riftSpot() : G.world.arenaCenter.clone().setY(0);
@@ -2171,6 +2173,7 @@
       if (perp < r && d < bd) { bd = d; best = data; }
     };
     if (G.Rift.active()) { const q = G.Rift.reach(); consider(G.Rift.target(), q.r, { type: 'rift' }, q.d); }
+    if (G.Tome) G.Tome.consider(consider); // (a guardian's 秘伝の書 on the floor)
     if (GM.shop) {
       for (const o of GM.shop.offers) if (!o.sold) consider(o.pos, 0.6, { type: 'offer', o });
       if (GM.stage === 'shop') {
@@ -2290,6 +2293,10 @@
     } else if (best.type === 'gimmick') {
       // the field's device (gimmick.js): worked with the key (one press, keep looking at it), or only named when it is set off by shooting it
       G.Gim.prompt(best.it, I);
+      return;
+    } else if (best.type === 'tome') {
+      // the 秘伝の書 (tome.js): picked up and read
+      G.Tome.prompt(best, I);
       return;
     }
     if (I.hit('interact')) doInteract(best);
@@ -2540,6 +2547,7 @@
     for (const t of w.triggers) {
       if (t.kind === 'exit' && t.exit && t.exit.open && P.pos.x > t.x0 && P.pos.x < t.x1 && P.pos.z > t.z0 && P.pos.z < t.z1) {
         if (G.Tutorial.active) { G.Tutorial.onGate(t.exit); return; } // practice gates lead nowhere
+        if (G.Tome && G.Tome.gate(t)) return; // (your 秘伝の書 still lies here: held at the gate and told where it is, tome.js)
         GM.transitioning = true;
         G.sfx.whoosh(0.8, 0.8); G.sfx.rumble(1, 0.6);
         document.getElementById('fade').classList.add('on');

@@ -2111,3 +2111,49 @@ html.m #inv-ui .iv-kf { margin: -4px 0.6em; }
 html.m #inv-ui .iv-kf button { min-height: 26px; min-width: 54px; justify-content: center; padding: 0 0.8em; font-size: 11px; }
 html.m #inv-ui .iv-kf button small { display: none; }
 /* ---- /item kinds ---- */
+/* ---- 秘伝の書 (tome.js): the choice written in ink on the open scroll in the hands (.pk-sheet is laid over the scroll's inked frame
+   each frame); the markers of the scrolls lying about; the notice at a gate that will not let you on ---- */
+#screens > .screen.live.tome { background: radial-gradient(ellipse at 50% 50%, rgba(5,4,3,0) 40%, rgba(5,4,3,0.4) 100%); }
+.pk-wrap.tome { display: block; background: none; }
+.pk-wrap.tome .pk-sheet { position: absolute; left: 25%; top: 25%; width: 50%; height: 45%; --sh: 340px; display: flex; flex-direction: column; align-items: stretch; font-family: 'Shippori Mincho', var(--serif); color: #2b1a0c; pointer-events: none; }
+.pk-wrap.tome .pk-head { flex: 0 0 23.5%; box-sizing: border-box; padding-bottom: calc(var(--sh) * 0.03); display: flex; flex-direction: column; justify-content: center; align-items: center; animation: pkInk .45s both; }
+.pk-wrap.tome .pk-title { font-family: 'Zen Antique', 'Shippori Mincho', serif; font-size: calc(var(--sh) * 0.095); font-weight: 400; letter-spacing: 0.3em; margin-right: -0.3em; line-height: 1; color: #3a1f0d; text-shadow: 0 0 1px rgba(58, 31, 13, 0.55); }
+.pk-wrap.tome .pk-cls { margin-top: calc(var(--sh) * 0.008); font-size: calc(var(--sh) * 0.045); line-height: 1.1; color: #5a391e; }
+/* (the HUD under the scroll steps back while it is read: the hints line sits where the item row is, the cross hairs on the ink) */
+#app:has(#screens > .screen.live.tome) #hud-bc { opacity: 0; transition: opacity .2s; }
+#app:has(#screens > .screen.live.tome) #crosshair { visibility: hidden; }
+#screens .pk-wrap.tome .pk-cards { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: row; gap: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#screens .pk-wrap.tome .card.pk-card { flex: 1 1 50%; width: auto; min-width: 0; min-height: 0; margin: calc(var(--sh) * 0.025) calc(var(--sh) * 0.04); padding: calc(var(--sh) * 0.02) calc(var(--sh) * 0.035); gap: calc(var(--sh) * 0.01);
+  justify-content: flex-start; border: 0; border-radius: 3px; background: none; box-shadow: none; color: #2b1a0c; transition: background-color .15s, box-shadow .15s; animation: pkInk .5s both; }
+#screens .pk-wrap.tome .card.pk-card:hover, #screens .pk-wrap.tome .card.pk-card.hl { transform: none; background: rgba(74, 42, 16, 0.1); box-shadow: inset 0 0 0 1px rgba(62, 36, 18, 0.42), inset 0 0 22px rgba(74, 42, 16, 0.14); }
+/* (the outer edges kept clear of the thumbs that hold the sheet) */
+#screens .pk-wrap.tome .card.pk-card:first-child { margin-left: calc(var(--sh) * 0.1); }
+#screens .pk-wrap.tome .card.pk-card:last-child { margin-right: calc(var(--sh) * 0.1); }
+#screens .pk-wrap.tome .card .c-key { top: calc(var(--sh) * 0.02); left: calc(var(--sh) * 0.03); font-family: 'Cinzel', var(--serif); font-size: calc(var(--sh) * 0.05); color: #5a391e; opacity: 0.85; }
+.pk-wrap.tome .pk-ic { font-size: calc(var(--sh) * 0.09); line-height: 1.1; margin-top: 0; filter: sepia(0.7) saturate(0.65) brightness(0.8) contrast(1.05); }
+.pk-wrap.tome .pk-name { font-size: calc(var(--sh) * 0.074); font-weight: 700; color: #2b1609; padding: 0 0.4em 0.06em; border-bottom: 2px solid color-mix(in srgb, var(--cc) 38%, #4a2b13); }
+.pk-wrap.tome .pk-desc { font-size: calc(var(--sh) * 0.055); line-height: 1.5; color: #2f1c0e; padding: 0.3em 0 0; font-weight: 700; }
+.pk-wrap.tome .pk-foot { flex: 0 0 auto; gap: 1px; padding-bottom: calc(var(--sh) * 0.01); font-size: calc(var(--sh) * 0.042); color: #3f2613; animation: pkInk .6s .15s both; }
+.pk-wrap.tome .pk-f span { color: #4f321a; } .pk-wrap.tome .pk-f b { color: #2f1a0b; } .pk-wrap.tome .pk-f i { color: #4f321a; } .pk-wrap.tome .pk-f.dim { opacity: 0.9; }
+.pk-wrap.tome > .pk-keys { position: absolute; left: 0; right: 0; bottom: 4.5%; text-align: center; color: #cbbd9f; text-shadow: 0 1px 2px #000, 0 0 6px #000; animation: fadein .6s .3s both; }
+#screens .pk-wrap.tome .card.pk-card.picked { animation: pkPicked .35s forwards; }
+#screens .pk-wrap.tome .card.pk-card.unpicked { animation: pkUnpicked .35s forwards; }
+@keyframes pkInk { from { opacity: 0; filter: blur(2px); } to { opacity: 1; filter: none; } }
+@keyframes pkPicked { to { background: rgba(74, 42, 16, 0.2); box-shadow: inset 0 0 0 2px rgba(62, 36, 18, 0.7); } }
+@keyframes pkUnpicked { to { opacity: 0.1; filter: blur(1px); } }
+/* (without the arms in view, and on a phone where the scroll is too small to write on: a parchment sheet of its own in the middle) */
+.pk-wrap.tome.flat .pk-sheet { left: 50%; top: 50%; width: min(880px, 92vw); height: min(450px, 74vh); --sh: min(450px, 74vh); transform: translate(-50%, -54%); border-radius: 2px;
+  background: radial-gradient(ellipse at 50% 42%, #d6c49c 0%, #c3ab7e 55%, #9b7f55 100%); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), inset 0 0 36px rgba(70, 40, 16, 0.5), inset 0 0 0 7px rgba(62, 36, 18, 0.0), inset 0 0 0 9px rgba(62, 36, 18, 0.4); }
+#tome-marks { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+#tome-marks .tm { position: absolute; left: 0; top: 0; margin: -20px 0 0 -22px; width: 44px; display: flex; flex-direction: column; align-items: center; animation: omBob 1.2s ease-in-out infinite alternate; }
+#tome-marks .tm span { font-size: 22px; filter: drop-shadow(0 0 6px rgba(222, 192, 132, 0.9)) drop-shadow(0 0 2px #000); }
+#tome-marks .tm b { font-size: 11px; color: #ecdcb4; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#tome-marks .tm.off span { opacity: 0.85; font-size: 18px; }
+#tome-marks .tm.nag span { font-size: 30px; animation: tmNag .45s ease-in-out infinite alternate; }
+@keyframes tmNag { from { filter: drop-shadow(0 0 4px rgba(240, 204, 128, 0.9)) drop-shadow(0 0 2px #000); } to { filter: drop-shadow(0 0 14px rgba(255, 218, 140, 1)) drop-shadow(0 0 2px #000); } }
+#tome-nag { position: fixed; left: 50%; top: 28%; z-index: 8200; min-width: 320px; padding: 11px 26px 10px; text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, -6px); transition: opacity .25s, transform .25s;
+  background: linear-gradient(180deg, rgba(34, 30, 25, 0.95), rgba(17, 15, 12, 0.96)); border: 1px solid rgba(201, 164, 92, 0.5); border-radius: 3px; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.6); }
+#tome-nag.on { opacity: 1; transform: translate(-50%, 0); }
+#tome-nag b { display: block; font-size: 18px; letter-spacing: 0.08em; color: #f0dca8; text-shadow: 0 1px 0 #000; }
+#tome-nag small { display: block; margin-top: 3px; font-size: 13px; color: #b9ab90; }
+html.m #tome-nag { zoom: 0.75; } html.m #tome-marks { zoom: 0.8; }

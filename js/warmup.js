@@ -192,6 +192,7 @@
     if (tmp) { G.scene.remove(tmp); }
     if (skyOff) skyOff();
     try { warmViewmodel(r); } catch (e) { /* ignore */ }
+    try { if (G.Tome && G.Tome.warm) G.Tome.warm(r); } catch (e) { /* made at its first fall */ }   // (the 秘伝の書: its pictures and its shaders in the world, tome.js)
     try { await warmShapes(); } catch (e) { /* ignore */ }
     try { if (G.Icons && G.Icons.warm) G.Icons.warm(); } catch (e) { /* ignore */ }
     try { if (G.PStatus && G.PStatus.warm) G.PStatus.warm(); } catch (e) { /* ignore */ }

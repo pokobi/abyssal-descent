@@ -1,6 +1,6 @@
 'use strict';
-// 秘伝 (js/classes.js): after each guardian the class's pair of perks is offered (一の巻, then 二の巻; easy both at the first; none at the
-// last guardian), before the guardian's boon; the choice is saved with the run and a perk still owed is offered later. Every one of the
+// 秘伝 (js/classes.js, js/tome.js): after each guardian (its boon first) a 秘伝の書 falls; picked up, it offers the class's pair of perks
+// (一の巻, then 二の巻; easy: two scrolls at the first; none at the last guardian); the choice is saved with the run and a perk still owed is offered later. Every one of the
 // 24 perks does what its card says, the class's start effects changed (sniper: the gauge, every shot through one, a head gives the gauge back; heavy: knocked about again), and the
 // pictures (飛燕's crescent, 一閃's beam) run without errors.
 //   node tests/perk_test.js
@@ -49,50 +49,66 @@ window.T = {
     check(d.ok && d.n === 24, `six classes, two scrolls of two perks each (${d.n}), the card text only what the player needs ${d.bad.join(',')}`);
     check(d.cols === '#9ab070 #ff6a50 #5aa8ff #ffb040 #c08a5a #b07aff', 'the class colours: sniper blue, blade orange, heavy brown, mage purple (' + d.cols + ')');
 
-    // ---------------- the order after a guardian (normal): 一の巻, the boon; 二の巻, the boon; the last guardian: nothing
+    // ---------------- the order after a guardian (normal): the boon, then 秘伝の書 falls (picked up: 一の巻); the next guardian: 二の巻; the last guardian: nothing
     const guardian = async (area) => {
-      await p.eval(`(() => { const GM = G.game; G.ui.clearScreen(); GM.state = 'playing'; GM.rewardPending = null; G.Classes._offering = false; GM.area = ${area}; GM.stage = 'boss'; GM.areaCleared = false; GM.clearArea({ boss: true }); })(); 1`);
+      await p.eval(`(() => { const GM = G.game; G.ui.clearScreen(); GM.state = 'playing'; GM.rewardPending = null; G.Classes._offering = false; GM.area = ${area}; GM.stage = 'boss'; GM.areaCleared = false; GM._bossAt = G.player.pos.clone().add(new THREE.Vector3(0, 0, -4)); GM.clearArea({ boss: true }); })(); 1`);
     };
     const waitFor = async (sel, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { if (await p.eval(`!!document.querySelector('${sel}')`)) return true; await sleep(150); } return false; };
+    const waitJs = async (js, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { if (await p.eval(js)) return true; await sleep(150); } return false; };
+    // (the scrolls lying here, landed; one picked up as the interact key would)
+    const tomes = 'G.Tome.list.filter((t) => t.landed && !t.gone).length';
+    const pickTome = async () => {
+      await waitJs(`${tomes} > 0 && G.game.state === 'playing'`, 6000);
+      const t0 = Date.now(); const ok = await p.eval('(() => { const t = G.Tome.list.find((q) => q.landed && !q.gone); return !!t && G.Tome.pick(t); })()');
+      const up = await waitFor('.pk-card', 4000); return { ok, up, ms: Date.now() - t0 };
+    };
     await p.eval("T.as('assault'); G.Run.set('normal'); 1");
     await guardian(7);
-    let shown = await waitFor('.pk-card');
-    const s1 = await J(p, "const t = document.querySelector('.pk-title'); return { t: t && t.textContent, n: document.querySelectorAll('.pk-card').length, txt: document.querySelector('.pk-wrap').textContent, boon: !!document.querySelector('.bs-cards'), st: G.game.state };");
-    check(shown && /一の巻/.test(s1.t) && s1.n === 2 && /肉薄/.test(s1.txt) && /血の昂り/.test(s1.txt) && /猛進/.test(s1.txt) && !s1.boon && s1.st === 'buff', `1st guardian: 秘伝 一の巻 with the two cards, the next scroll shown below, before any boon (${s1.t}, ${s1.n} cards)`);
+    const b0 = await waitFor('.bs-cards .card', 4000);
+    const s0 = await J(p, "return { pk: !!document.querySelector('.pk-card'), boon: document.querySelector('.bs-title') ? document.querySelector('.bs-title').textContent : '' };");
+    check(b0 && !s0.pk && /ROYAL BOON/.test(s0.boon), `1st guardian: the boon comes first, alone (${s0.boon}), no 秘伝 screen with it`);
+    await p.eval('G.ui._buffApi.pick(0); 1'); await sleep(600);
+    const fell = await waitJs(`${tomes} === 1`, 5000);
+    check(fell && !(await p.eval("!!document.querySelector('.pk-card')")), `...and 秘伝の書 falls where the guardian fell: one in normal (${await p.eval(tomes)})`);
+    const k1 = await pickTome();
+    const s1 = await J(p, "const t = document.querySelector('.pk-title'); return { t: t && t.textContent, n: document.querySelectorAll('.pk-card').length, txt: document.querySelector('.pk-wrap').textContent, tome: document.querySelector('.pk-wrap').classList.contains('tome'), st: G.game.state };");
+    check(k1.ok && k1.up && /一の巻/.test(s1.t) && s1.n === 2 && s1.tome && /肉薄/.test(s1.txt) && /血の昂り/.test(s1.txt) && /猛進/.test(s1.txt) && s1.st === 'buff', `picked up: 秘伝 一の巻 on the open scroll with the two cards, the next scroll below (${s1.t}, ${s1.n} cards, ${k1.ms} ms)`);
     await p.eval("G.ui._buffKeys('Digit2'); 1"); await sleep(700);
-    const b1 = await waitFor('.bs-cards .card', 4000);
-    const r1 = await J(p, "return { perks: G.player.perks, boon: !!document.querySelector('.bs-title') && document.querySelector('.bs-title').textContent };");
-    check(b1 && r1.perks.join() === 'assault_1b' && /ROYAL BOON/.test(r1.boon), `key 2 takes the second card (${r1.perks}), then the guardian's boon (${r1.boon})`);
-    await p.eval("G.ui._buffApi.pick(0); 1"); await sleep(600);
+    const r1 = await J(p, "return { perks: G.player.perks, pk: !!document.querySelector('.pk-card'), st: G.game.state, left: G.Tome.list.length, boon: !!document.querySelector('.bs-cards') };");
+    check(r1.perks.join() === 'assault_1b' && !r1.pk && !r1.boon && r1.st === 'playing' && r1.left === 0, `key 2 takes the second card (${r1.perks}); the scroll is used up, back to the game (${r1.st})`);
     await guardian(14);
-    shown = await waitFor('.pk-card');
+    await waitFor('.bs-cards .card', 4000); await p.eval('G.ui._buffApi && G.ui._buffApi.pick(0); 1'); await sleep(600);
+    await pickTome();
     const s2 = await J(p, "return { t: document.querySelector('.pk-title').textContent, txt: document.querySelector('.pk-wrap').textContent };");
-    check(shown && /二の巻/.test(s2.t) && /猛進/.test(s2.txt) && /背水/.test(s2.txt) && /会得した秘伝.*血の昂り/.test(s2.txt), '2nd guardian: 二の巻, with what was taken before');
+    check(/二の巻/.test(s2.t) && /猛進/.test(s2.txt) && /背水/.test(s2.txt) && /会得した秘伝.*血の昂り/.test(s2.txt), '2nd guardian: 二の巻, with what was taken before');
     await p.eval("document.querySelectorAll('.pk-card')[0].click(); 1"); await sleep(700);
-    await waitFor('.bs-cards .card', 4000); await p.eval("G.ui._buffApi && G.ui._buffApi.pick(0); 1"); await sleep(600);
     check(await p.eval("G.player.perks.join() === 'assault_1b,assault_2a' && G.Classes.perkDue() === 0"), 'a click takes a card: 血の昂り and 猛進 now');
     await guardian(21);
     await sleep(3500);
-    check(await p.eval("!document.querySelector('.pk-card') && G.Classes.perkDue() === 0"), 'the last guardian (the run ends): no 秘伝');
-    // easy: both scrolls at the first guardian, one after the other, then the boon
+    check(await p.eval("!document.querySelector('.pk-card') && G.Classes.perkDue() === 0 && G.Tome.list.length === 0"), 'the last guardian (the run ends): no 秘伝, no scroll');
+    // easy: two scrolls fall at the first guardian; each picked up on its own (一の巻, then 二の巻)
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; T.as('mage'); G.Run.set('easy'); 1");
     await guardian(7);
-    await waitFor('.pk-card');
+    await waitFor('.bs-cards .card', 4000); await p.eval('G.ui._buffApi && G.ui._buffApi.pick(0); 1'); await sleep(600);
+    const two = await waitJs(`${tomes} === 2`, 6000);
+    await pickTome();
     const e1 = await p.eval("document.querySelector('.pk-title').textContent");
     await p.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(700);
-    const e2ok = await waitFor('.pk-card');
+    const e1n = await J(p, "return { pk: !!document.querySelector('.pk-card'), left: G.Tome.list.length };");
+    await sleep(500);
+    await pickTome();
     const e2 = await p.eval("document.querySelector('.pk-title') ? document.querySelector('.pk-title').textContent : ''");
-    await p.eval("G.ui._buffApi.move(1); G.ui._buffApi.confirm(); 1"); await sleep(700);
-    const eb = await waitFor('.bs-cards .card', 4000);
-    check(/一の巻/.test(e1) && e2ok && /二の巻/.test(e2) && eb && (await p.eval("G.player.perks.join()")) === 'mage_1a,mage_2b', `easy: at the first guardian 一の巻 then 二の巻 at once (wheel + Enter took the second), then the boon (${await p.eval("G.player.perks.join()")})`);
-    await p.eval("G.ui._buffApi && G.ui._buffApi.pick(0); 1"); await sleep(500);
+    await p.eval('G.ui._buffApi.move(1); G.ui._buffApi.confirm(); 1'); await sleep(700);
+    const ep = await p.eval('G.player.perks.join()'), eLeft = await p.eval('G.Tome.list.length');
+    check(two && /一の巻/.test(e1) && !e1n.pk && e1n.left === 1 && /二の巻/.test(e2) && ep === 'mage_1a,mage_2b' && eLeft === 0, `easy: two scrolls at the first guardian, each picked up on its own: 一の巻, then 二の巻 (wheel + Enter took the second) (${ep})`);
     await p.eval("G.Run.set('normal'); G.ui.clearScreen(); G.game.state = 'playing'; 1");
-    // kept with the run; a perk still owed comes up once the area is quiet
+    // kept with the run; a perk still owed: its scroll appears once the area is quiet
     check(await p.eval("(() => { const P = T.as('heavy', ['heavy_1b']); const snap = G.game.playerSnap(); P.perks = []; G.game.applyPlayerSnap(snap); return snap.perks.join() === 'heavy_1b' && G.player.perks.join() === 'heavy_1b' && G.Classes.has('heavy_1b'); })()"), 'the perks are saved with the run and come back');
-    await p.eval("(() => { const GM = G.game; T.as('blade'); GM.area = 10; GM.stage = 'combat'; GM.areaCleared = true; GM.rewardPending = null; G.Classes._offering = false; G.Classes._dueT = 0; })(); 1");
-    await p.eval("T.step(0.1); 1");
-    const owed = await waitFor('.pk-card', 3000);
-    check(owed && /一の巻/.test(await p.eval("document.querySelector('.pk-title').textContent")), 'joined later (area 10, nothing chosen): 一の巻 is offered once the area is clear');
+    await p.eval("(() => { const GM = G.game; T.as('blade'); GM.area = 10; GM.stage = 'combat'; GM.areaCleared = true; GM.rewardPending = null; G.Classes._offering = false; G.Classes._dueT = 0; GM.run.tomeAt = null; })(); 1");
+    await p.eval('T.step(0.1); 1');
+    const owed = await waitJs(`${tomes} === 1`, 4000);
+    await pickTome();
+    check(owed && /一の巻/.test(await p.eval("document.querySelector('.pk-title') ? document.querySelector('.pk-title').textContent : ''")), 'joined later (area 10, nothing chosen): a scroll appears once the area is clear, and gives 一の巻');
     await p.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(700);
     check(await p.eval("G.player.perks.join() === 'blade_1a' && !document.querySelector('.pk-card') && G.game.state !== 'buff'"), '...taken, and back to the game');
 

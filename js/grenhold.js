@@ -27,7 +27,10 @@
     if (!G.weapons.vmScene) return;
     grp = new THREE.Group();
     const item = G.ItemAnim.build('throw', id); item.scale.setScalar(1.1); grp.add(item); grp.userData.item = item;
-    const hd = G.ItemAnim.hand(grp, true); hd.position.set(0.005, -0.04, 0.02);
+    // (the fist closed round the grenade where it holds it, as thick as it is there: itemanim.js fitAround; the hand of old as it was)
+    const fit = G.ItemAnim.fitAround ? G.ItemAnim.fitAround(item, grp, -0.04) : null;
+    const hd = G.ItemAnim.hand(grp, true, fit); if (hd.userData.hold) hd.position.set(0, -0.04, 0); else hd.position.set(0.005, -0.04, 0.02);
+    grp.userData.hand = hd;
     G.weapons.vmScene.add(grp);
     pinStart();
   }
@@ -235,5 +238,7 @@
     }
     setPose(h.pose);
     pinTick(dt, h.ph === 'wind' || h.ph === 'throw');
+    // (the wrists bent towards their elbows, now the hands are where they are drawn: itemanim.js aim)
+    if (G.ItemAnim.aim && grp) { G.ItemAnim.aim(grp.userData.hand); if (pin && pin.lh.visible) G.ItemAnim.aim(pin.lh); }
   };
 })();

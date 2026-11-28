@@ -122,7 +122,8 @@
   };
 
   // ---------------- viewmodels ----------------
-  function buildMelee(def) {
+  // fp: the one in your own hands (the hands that move, itemanim.js); else a model to show (shop, codex)
+  function buildMelee(def, fp) {
     const mats = W.mats, PG = G.Props.PG;
     const root = new THREE.Group();
     const r = new THREE.Group(), l = new THREE.Group();
@@ -537,14 +538,33 @@
         tipY = 0.92; break;
       }
     }
-    fist(r, true);
-    if (def.model === 'fists' || def.model === 'twin') fist(l, false);
+    // (your own hands: the hand of itemanim.js that bends at the wrist to its elbow. Round a hilt it turns with the weapon - hf, hl:
+    // the weapon's turn without its spins and tosses - and about the hilt to its forearm; bare fists and Midas's closed on nothing)
+    const IAH = fp && G.ItemAnim && G.ItemAnim.hand && G.GFX && G.GFX.openHand && G.GFX.Hand ? G.ItemAnim : null;
+    let hf = null, hl = null, rh = null, lh = null;
+    const gripFit = (o, frame) => { root.updateMatrixWorld(true); const f = IAH.fitAround ? IAH.fitAround(o, frame, 0) : null; return f ? { r: Math.min(f.r, 0.026) } : null; };
+    if (IAH && def.model === 'fists') {
+      rh = IAH.hand(r, true, null, { grip: 'bare' }); lh = IAH.hand(l, false, null, { grip: 'bare' });
+      if (isMidas && NPg && NPg('midas')) {
+        if (!buildMelee.midasGlove || buildMelee.midasGlove.map !== mats.glove.map) { const gm = mats.glove.clone(); gm.color.multiplyScalar(0.42); if (G.GFX.Hand && G.GFX.Hand.dress) G.GFX.Hand.dress(gm, 'glove'); buildMelee.midasGlove = gm; buildMelee.midasLine = mk({ color: 0x4e3a1c, metalness: 0.75, roughness: 0.58 }); }
+        for (const h of [rh, lh]) {
+          const hd = h.userData.hold; hd.hq.children.forEach((o) => { if (o.isMesh && o.geometry === hd.oh.hand) o.material = buildMelee.midasGlove; });
+          const gp = new THREE.Group(); gp.rotation.y = MIDAS_FIT[3]; gp.position.set(MIDAS_FIT[0], MIDAS_FIT[1], MIDAS_FIT[2]); hd.mr.add(gp);
+          for (const q of NPg('midas').parts) { const o = new THREE.Mesh(q.g, q.m === 'gilt' ? gGold : buildMelee.midasLine); o.position.set(q.at[0], q.at[1], q.at[2]); gp.add(o); }
+        }
+      }
+    } else if (IAH) {
+      hf = new THREE.Group(); hf.rotation.order = 'ZXY'; r.add(hf);
+      rh = IAH.hand(hf, true, gripFit(wg, hf), { roll: true });
+      if (def.model === 'twin' && l.userData.knife) { hl = new THREE.Group(); l.add(hl); hl.rotation.copy(l.userData.knife.rotation); lh =IAH.hand(hl, false, gripFit(l.userData.knife, hl), { roll: true }); }
+    } else fist(r, true);
+    if (def.model === 'fists' || def.model === 'twin') { if (!IAH) fist(l, false); }
     else if (SHIELDS[def.model]) buildShield(l, def.model, mk, mats, PG, box, gold, dark);
     else l.visible = false;
     wg.rotation.order = 'ZXY';
     wg.rotation.set(0, 0, 0);
     root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
-    return { group: root, r, l, wg, tipY, glow, def };
+    return { group: root, r, l, wg, tipY, glow, def, hf, hl, rh, lh };
   }
   // the shield on the left arm (its face looks away from you, along -z)
   const SHIELDS = { buckler: 1, tower: 1 };
@@ -658,7 +678,7 @@
     equip(immediate) {
       P = G.player;
       if (mm) W.vmRoot.remove(mm.group);
-      mm = buildMelee(P.melee.def);
+      mm = buildMelee(P.melee.def, true);
       elFilm(mm, G.Elem.wEl(P.melee));
       mm.trail = W.trailStyle(P.melee.def, mm.el || null);
       W.vmRoot.add(mm.group);
@@ -1123,10 +1143,18 @@
     mm.r.position.set(R[0] + ox + 0.03 * spr, R[1] + oy - 0.04 * spr - 0.3 * sw, R[2]);
     mm.r.rotation.set(fist ? R[3] - 0.25 * spr : 0, R[4], fist ? R[5] : 0);
     if (!fist) { mm.wg.rotation.set(R[3] - 0.2 * spr - 0.6 * sw + spinX, R[4], R[5] + 0.3 * spr + spinZ); mm.wg.position.y = tossY; mm.wg.position.z = tossZ; mm.r.rotation.set(0, 0, 0); }
+    if (mm.hf) mm.hf.rotation.set(R[3] - 0.2 * spr - 0.6 * sw, R[4], R[5] + 0.3 * spr);
     mm.l.position.set(Lp[0] + ox - 0.03 * spr, Lp[1] + oy - 0.04 * spr - 0.3 * sw, Lp[2]);
     mm.l.rotation.set(fist ? Lp[3] - 0.25 * spr : 0, Lp[4], fist ? Lp[5] : 0);
     if (twin && mm.l.userData.knife) mm.l.userData.knife.rotation.set(Lp[3] || -0.95, 0, Lp[5] || -0.25);
     if (twin && ms.ph === 'idle') { mm.l.userData.knife.rotation.set(-0.95 + spinX, 0, -0.25); mm.l.userData.knife.position.y = tossY; }
+    if (mm.hl) { if (ms.ph === 'idle') mm.hl.rotation.set(-0.95, 0, -0.25); else mm.hl.rotation.set(Lp[3] || -0.95, 0, Lp[5] || -0.25); }
+    // (each hand's wrist bent towards its elbow, now that it is where it will be drawn)
+    // (a hilt held where no arm could hold it so is turned, with the weapon, into the hand's reach - not while it is in the air)
+    if (G.ItemAnim.aim) {
+      if (mm.rh) G.ItemAnim.aim(mm.rh, mm.hf && !tossY && !tossZ ? [mm.wg] : null);
+      if (mm.lh) G.ItemAnim.aim(mm.lh, mm.l.userData.knife && !mm.l.userData.knife.position.y ? [mm.l.userData.knife] : null);
+    }
     // the trail of the swing (trailStyle): from the point of the blade, and from the left one of the twin fangs; the heavy blow's a little
     // wider, the draw flourish's faint and short (no long chords across a spin)
     if (striking && !fist) {

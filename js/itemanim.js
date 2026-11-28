@@ -141,8 +141,10 @@
     }
     return tags;
   }
-  // where the glove's cuff ends on the right hand of gfx.js and the way the forearm runs back from it (the left: the same in a mirror)
+  // where the glove's cuff ends on a right hand closed on a grip and the way the forearm runs back from it (hand.js HAND_WRIST; the left:
+  // the same in a mirror). The numbers are those of the hand of old, for when hand.js is missing
   const WR = new V3(0.046, -0.066, 0.08), DR = new V3(0.016, -0.036, 0.052).normalize(), ZV = new V3(0, 0, 1);
+  const wrOf = () => { const hw = G.GFX && G.GFX.HAND_WRIST; return hw ? { at: new V3().fromArray(hw.at), dir: new V3().fromArray(hw.dir).normalize(), back: new V3().fromArray(hw.back) } : { at: WR.clone(), dir: DR.clone(), back: new V3(1, 0, 0) }; };
   // the sleeve's parts (gfx.js sleeve: the wool, a bracer of leather, its straps and buckles) as meshes under g; false where there are none
   function sleeveParts(g, len) {
     const X = G.GFX, W = G.weapons.mats; if (!X || !X.sleeve || !W.bracer) return false;
@@ -160,7 +162,226 @@
     s.position.set(right ? WR.x : -WR.x, WR.y, WR.z); s.quaternion.setFromUnitVectors(ZV, new V3(right ? DR.x : -DR.x, DR.y, DR.z));
     return s;
   }
-  function hand(p, right) {
+  // ---- a hand that holds something, posed each frame by aim(): hand.js openHand closed as X.hand's fist closes on a grip (what it holds
+  // along y through the origin, the palm on its +x side), or opened round something thicker (fit: { r, sph, y } - a bar or a ball of
+  // radius r, the ball's middle at y: the hand set out to it and its fingers closed until they meet it); its wrist bent, as far as a
+  // wrist goes, so that the forearm runs back to where the elbow is (the shoulder below and behind the eye, as castanim.js has it; the
+  // elbow hanging low and out); the sleeve along the forearm from the glove's cuff
+  const UPPER = 0.3, FORE = 0.29, SLV_LEN = 0.26;
+  const shoulderOf = (right) => { const a = (G.CastAnim && G.CastAnim.ARM && G.CastAnim.ARM.shoulder) || [0.175, -0.265, 0.075]; return new V3(right ? a[0] : -a[0], a[1], a[2]); };
+  // (the hand open, cupped a little: what a fit closes from towards the fist)
+  const OPEN_F = [[0.1, 0.18, 0.1, -0.1], [0.1, 0.18, 0.1, 0], [0.1, 0.2, 0.1, 0.05], [0.12, 0.2, 0.1, 0.12]], OPEN_T = [0.0, 0.05, 0.08, 0.3];
+  const FITS = {};
+  function fitOf(fit) {
+    const H = G.GFX.Hand, GF = H.GRIP.fist;
+    if (!fit) return { f: GF.f, t: GF.t, sx: 0, c: 1 };
+    const key = (fit.sph ? 's' : 'c') + fit.r.toFixed(4) + ':' + (fit.y || 0).toFixed(3); if (FITS[key]) return FITS[key];
+    const M = H.mesh(), n = M.n, op = new Float32Array(n * 3), on = new Float32Array(n * 3), pl = H.placement(GF), v = new V3();
+    // which bone moves each corner most: the palm's (the metacarpals) and the fingers' and the thumb's (the bones past them)
+    const top = new Uint8Array(n); for (let i = 0; i < n; i++) { let b = 0, w = -1; for (let k = 0; k < 4; k++) if (M.bw[i * 4 + k] > w) { w = M.bw[i * 4 + k]; b = M.bi[i * 4 + k]; } top[i] = b; }
+    // (each finger and the thumb close on their own, each as far as it can before its last two bones meet the thing)
+    const isP = (b) => b === 1 || (b >= 4 && ((b - 4) & 3) === 0), digit = (b) => (b === 2 || b === 3 ? 4 : b >= 4 && ((b - 4) & 3) >= 2 ? (b - 4) >> 2 : -1);
+    const at = (c) => ({ f: GF.f.map((q, i) => q.map((x, j) => OPEN_F[i][j] + (x - OPEN_F[i][j]) * c[i])), t: GF.t.map((x, j) => OPEN_T[j] + (x - OPEN_T[j]) * c[4]) });
+    const dist = new Float32Array(5);
+    const measure = (c, sx) => {
+      const P = at(c); H.solve(P.f, P.t, GF.w); H.place(); H.skin(op, on); dist.fill(1e9); let palm = 1e9;
+      for (let i = 0; i < n; i++) {
+        const b = top[i], dg = digit(b), p = isP(b); if (dg < 0 && !p) continue;
+        v.fromArray(op, i * 3).applyQuaternion(pl.q).add(pl.t); v.x += sx; const d = fit.sph ? Math.hypot(v.x, v.y - (fit.y || 0), v.z) : Math.hypot(v.x, v.z);
+        if (dg >= 0) dist[dg] = Math.min(dist[dg], d); else palm = Math.min(palm, d);
+      }
+      return palm;
+    };
+    const sx = Math.max(0, fit.r - measure([1, 1, 1, 1, 1], 0));
+    const lo = [0, 0, 0, 0, 0], hi = [1, 1, 1, 1, 1], c = [1, 1, 1, 1, 1];
+    measure(c, sx); for (let k = 0; k < 5; k++) if (dist[k] >= fit.r * 0.98) lo[k] = hi[k] = 1;
+    for (let it = 0; it < 9; it++) {
+      for (let k = 0; k < 5; k++) c[k] = (lo[k] + hi[k]) / 2;
+      measure(c, sx); for (let k = 0; k < 5; k++) if (lo[k] < 1) { if (dist[k] >= fit.r * 0.98) lo[k] = c[k]; else hi[k] = c[k]; }
+    }
+    // (the thumb, round the near side of something thick, is in it already as it opens: it goes round it as far as the first finger does)
+    lo[4] = Math.max(lo[4], 0.85 * lo[0]);
+    const P = at(lo);
+    return (FITS[key] = { f: P.f, t: P.t, sx, c: lo });
+  }
+  // how thick a thing is where a hand at height hy (in the space of g, which holds both) closes round it: the furthest its surface
+  // stands from the hand's line (y) between the little finger and the first. null where none of it is there
+  const _fv = new V3(), _fm = new THREE.Matrix4();
+  function fitAround(obj, g, hy) {
+    g.updateMatrixWorld(true); const gi = new THREE.Matrix4().copy(g.matrixWorld).invert(); let r = 0;
+    obj.traverse((o) => {
+      if (!o.isMesh || !o.visible || !o.geometry || !o.geometry.attributes.position || (o.material && o.material.transparent && o.material.opacity < 0.5 && o.material !== M.glass)) return;
+      const p = o.geometry.attributes.position; _fm.multiplyMatrices(gi, o.matrixWorld);
+      for (let i = 0; i < p.count; i++) { _fv.fromBufferAttribute(p, i).applyMatrix4(_fm); if (_fv.y > hy - 0.045 && _fv.y < hy + 0.025) r = Math.max(r, Math.hypot(_fv.x, _fv.z)); }
+    });
+    return r > 0.004 ? { r } : null;
+  }
+  IA.fitAround = fitAround; IA.fitOf = (fit) => fitOf(fit);   // (for the tools that look at a grip: docs/tools)
+  const live = new Set(), UPG = {};
+  // opt.grip 'bare': a fist closed on nothing (hand.js bare). opt.roll: the hand turned about the grip's line (y) each frame, so its
+  // forearm runs towards the elbow (a hilt that turns in the hand's frame: melee.js)
+  function holdHand(p, right, fit, opt) {
+    const X = G.GFX, H = X && X.Hand, W = G.weapons.mats;
+    const g = new THREE.Group(); p.add(g);
+    const mr = new THREE.Group(); mr.scale.x = right ? 1 : -1; g.add(mr);   // (the left hand: the right one in a mirror)
+    const bare = opt && opt.grip === 'bare';
+    const F = bare ? { f: H.GRIP.bare.f, t: H.GRIP.bare.t, sx: 0 } : fitOf(fit), pl = H.placement(H.GRIP.fist), hq = new THREE.Group(); hq.quaternion.copy(pl.q); hq.position.copy(pl.t); hq.position.x += F.sx; mr.add(hq);
+    const oh = X.openHand();
+    hq.add(new THREE.Mesh(oh.hand, M.glove), new THREE.Mesh(oh.pad, W.gloveDk || M.glove), new THREE.Mesh(oh.strap, W.gloveDk || M.glove));
+    const arm = new THREE.Group(); mr.add(arm);
+    if (!sleeveParts(arm, SLV_LEN)) { const a = cyl(arm, M.sleeve, 0.038, SLV_LEN, 0, 0, SLV_LEN / 2); a.rotation.x = HX; }
+    // (the upper arm: from the sleeve's end, over the elbow, to the shoulder - where a hand is held far out the elbow comes into view)
+    if (!UPG.c) { UPG.c = new THREE.CylinderGeometry(0.047, 0.056, 1, 20, 1, true); UPG.e = new THREE.SphereGeometry(0.049, 18, 12); }
+    const up = new THREE.Mesh(UPG.c, M.sleeve), el = new THREE.Mesh(UPG.e, M.sleeve); g.add(up, el); up.visible = el.visible = false;   // (shown once laid: aim)
+    g.userData.hold = { oh, hq, mr, arm, right, f: F.f, t: F.t, w: [H.GRIP.fist.w[0], H.GRIP.fist.w[1]], sh: shoulderOf(right), roll: !!(opt && opt.roll), phi: null, up, el };
+    g.userData.arm = arm;
+    g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+    oh.pose(F.f, F.t, g.userData.hold.w); placeSleeve(g.userData.hold);
+    live.add(g);
+    return g;
+  }
+  const _wj = new V3(), _S = new V3(), _E = new V3(), _ax = new V3(), _n = new V3(), _D = new V3(), _mi = new THREE.Matrix4(), _cat = new V3(), _cdir = new V3(), _cbk = new V3(), _cx = new V3(), _bm = new THREE.Matrix4();
+  // the upper arm from the end of the forearm's sleeve to the shoulder, in g's space (g may be scaled with what it holds)
+  const _ue = new V3(), _us = new V3(), _ud = new V3(), _um = new THREE.Matrix4(), _uy = new V3(0, 1, 0);
+  function placeUpper(g, h) {
+    if (!h.up) return;
+    h.arm.updateWorldMatrix(true, false); _ue.set(0, 0, SLV_LEN - 0.012).applyMatrix4(h.arm.matrixWorld);
+    _um.copy(g.matrixWorld).invert(); _ue.applyMatrix4(_um); _us.copy(h.sh).applyMatrix4(_um);
+    const k = 1 / (g.matrixWorld.getMaxScaleOnAxis() || 1);
+    _ud.subVectors(_ue, _us); const len = _ud.length(); if (len < 1e-4) return;
+    h.up.position.addVectors(_ue, _us).multiplyScalar(0.5); h.up.quaternion.setFromUnitVectors(_uy, _ud.divideScalar(len)); h.up.scale.set(k, len, k);
+    h.el.position.copy(_ue); h.el.scale.setScalar(k);
+    h.up.visible = h.el.visible = true;
+  }
+  function placeSleeve(h) {
+    const H = G.GFX.Hand;
+    h.oh.cuff(_cat, _cdir); _cbk.set(0, 1, 0).applyQuaternion(H.BQ[0]);   // (cuff() has just placed the bones as this hand is posed)
+    _cat.applyQuaternion(h.hq.quaternion).add(h.hq.position); _cdir.applyQuaternion(h.hq.quaternion).normalize(); _cbk.applyQuaternion(h.hq.quaternion);
+    _cbk.addScaledVector(_cdir, -_cbk.dot(_cdir)).normalize(); _cx.crossVectors(_cbk, _cdir);
+    h.arm.quaternion.setFromRotationMatrix(_bm.makeBasis(_cx, _cbk, _cdir)); h.arm.position.copy(_cat);
+  }
+  // where the elbow is for a wrist at wj (the view's space), the shoulder at sh: the arm straight towards the shoulder if it cannot
+  // reach, else on the circle the elbow can lie on, where it hangs lowest and a little out
+  function elbowAt(wj, sh, right, out) {
+    let d = sh.distanceTo(wj); _ax.subVectors(sh, wj).divideScalar(d || 1);
+    if (d >= UPPER + FORE - 0.002) return out.copy(wj).addScaledVector(_ax, FORE);
+    d = Math.max(d, 0.05); const a = (FORE * FORE - UPPER * UPPER + d * d) / (2 * d), r = Math.sqrt(Math.max(0, FORE * FORE - a * a));
+    _n.set(right ? 0.55 : -0.55, -1, 0.15); _n.addScaledVector(_ax, -_n.dot(_ax)).normalize();
+    return out.copy(wj).addScaledVector(_ax, a).addScaledVector(_n, r);
+  }
+  // the wrist of a holding hand bent towards its elbow (each frame, once the hand is where it is going to be drawn)
+  // the hand turned about the grip's line (y), and its elbow chosen, so that the forearm runs from the wrist to the elbow with the wrist
+  // bent no further than it can. A turn about y keeps the forearm's angle to the grip; so the elbow is looked for round the circle it
+  // can lie on (shoulder and wrist fixed) - low and out first, near where it was the frame before - for a forearm at an angle to the
+  // grip that some bend of the wrist gives (FWG: the forearm's way, in the grip's space, over a spread of the wrist's bends). Then the
+  // turn that lays that forearm onto it. Twice over (the wrist moves as the hand turns); a far swing of the turn eased over frames.
+  // Where no elbow gives a forearm the wrist can bend to (a pose no arm can take: the hilt run back along the forearm), and co is given
+  // (what the hand holds, a sibling of g's parent), the hilt is turned - the hand and the thing in it together - the least that brings
+  // it into the hand's reach (fix: about the line square to both hilt and forearm), and all is looked for again
+  const _gi = new THREE.Matrix4(), _rp = new V3(), _c0 = new V3(), _n1 = new V3(), _n2 = new V3(), _cE = new V3(), _bE = new V3(), TAU = Math.PI * 2;
+  const _fn = new V3(), _fq = new THREE.Quaternion(), _fr = new THREE.Quaternion(), _fi = new THREE.Quaternion(), FIX_TOL = 0.3;
+  function fwGrid(h) {
+    if (h.fg) return h.fg;
+    const L = G.GFX.Hand.LIM.wrist, w0 = G.GFX.Hand.GRIP.fist.w, out = [];
+    h.ylo = 1; h.yhi = -1;
+    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 4; j++) {
+      const fl = L[0][0] + (L[0][1] - L[0][0]) * i / 8, dv = L[1][0] + (L[1][1] - L[1][0]) * j / 4;
+      const v = new V3(Math.sin(dv), -Math.cos(dv) * Math.sin(fl), Math.cos(dv) * Math.cos(fl)).applyQuaternion(h.hq.quaternion);
+      if (!h.right) v.x = -v.x;
+      out.push({ y: v.y, a: Math.atan2(v.x, v.z), c: (fl - w0[0]) * (fl - w0[0]) + (dv - w0[1]) * (dv - w0[1]) });
+      h.ylo = Math.min(h.ylo, v.y); h.yhi = Math.max(h.yhi, v.y);
+    }
+    // (kept a little inside the edge of the reach: a wrist bent to its very end looks broken)
+    const m = (h.yhi - h.ylo) * 0.08; h.ylo += m; h.yhi -= m;
+    return (h.fg = out);
+  }
+  // how far into the view the open end of the sleeve (from the wrist S towards the elbow E) would be: 0 off the screen (no upper arm
+  // is drawn past it, so where it shows, the arm ends in the air)
+  const _se = new V3();
+  function seen(S, E) {
+    const cam = G.weapons.vmCam; if (!cam) return 0;
+    _se.subVectors(E, S).setLength(SLV_LEN).add(S); if (_se.z > -0.03) return 0;
+    const ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * cam.aspect;
+    const m = Math.max(Math.abs(_se.x) / (-_se.z * tx), Math.abs(_se.y) / (-_se.z * ty));
+    return m < 1.05 ? 0.8 * (1.05 - m) + 0.1 : 0;   // (mild: the upper arm is drawn on past it, placeUpper)
+  }
+  function rollTo(g, h, co) {
+    const fg = fwGrid(h);
+    _rp.copy(h.hq.position); if (!h.right) _rp.x = -_rp.x;
+    let phi = h.phi == null ? 0 : h.phi, bestT = h.th == null ? 0 : h.th, fixA = 0;
+    if (!h.E) h.E = new V3();
+    for (let pass = 0; pass < 2; pass++) {
+      g.updateWorldMatrix(true, false); _gi.copy(g.matrixWorld).invert();
+      for (let it = 0; it < 2; it++) {
+        const c = Math.cos(phi), s = Math.sin(phi);
+        _wj.set(_rp.x * c + _rp.z * s, _rp.y, -_rp.x * s + _rp.z * c); _S.copy(_wj).applyMatrix4(g.matrixWorld);
+        let d = h.sh.distanceTo(_S); _ax.subVectors(h.sh, _S).divideScalar(d || 1);
+        const reach = d >= UPPER + FORE - 0.002; d = Math.max(d, 0.05);
+        const a = reach ? FORE : (FORE * FORE - UPPER * UPPER + d * d) / (2 * d), r = reach ? 0 : Math.sqrt(Math.max(0, FORE * FORE - a * a));
+        _c0.copy(_S).addScaledVector(_ax, a);
+        _n1.set(h.right ? 0.55 : -0.55, -1, 0.15); _n1.addScaledVector(_ax, -_n1.dot(_ax)).normalize(); _n2.crossVectors(_ax, _n1);
+        let best = 1e9, bg = null;
+        for (let k = 0; k < (reach ? 1 : 16); k++) {
+          const th = k * TAU / 16;
+          _cE.copy(_c0).addScaledVector(_n1, Math.cos(th) * r).addScaledVector(_n2, Math.sin(th) * r);
+          _D.copy(_cE).applyMatrix4(_gi).sub(_wj).normalize();
+          // (the forearm's angle to the hilt the wrist can give nearest this one, and how far the hilt is off it)
+          // (a hilt a little past the reach is left as the motion has it, the wrist bent to its end: FIX_TOL)
+          const yt = U.clamp(_D.y, h.ylo, h.yhi), al = Math.acos(U.clamp(_D.y, -1, 1)), a0 = Math.acos(h.yhi) - FIX_TOL, a1 = Math.acos(h.ylo) + FIX_TOL;
+          const fx = co ? (al < a0 ? a0 - al : al > a1 ? a1 - al : 0) : 0;
+          // (many bends of the wrist give the one angle to the hilt, each with the hand turned elsewhere round it: the one that turns
+          // it least from where it was is taken, so that the hand does not spin about the hilt from frame to frame)
+          const aD = Math.atan2(_D.x, _D.z);
+          let e = 1e9, gg = null, gp = 0;
+          for (const q of fg) {
+            let dp = 0; if (h.phi != null) { dp = aD - q.a - h.phi; dp -= Math.round(dp / TAU) * TAU; }
+            const v = (q.y - yt) * (q.y - yt) * 30 + q.c * 0.08 + 0.3 * dp * dp; if (v < e) { e = v; gg = q; gp = dp; }
+          }
+          let dt = th - (h.th == null ? 0 : h.th); dt -= Math.round(dt / TAU) * TAU;
+          const tot = e + 1.6 * fx * fx + 1.1 * (1 - Math.cos(th)) + (h.th == null ? 0 : 0.3 * dt * dt) + seen(_S, _cE);
+          if (tot < best) { best = tot; bg = gg; bestT = th; _bE.copy(_cE); h._a = aD; h._h = Math.hypot(_D.x, _D.z); h._p = gp; fixA = fx; _fn.set(-_D.z, 0, _D.x); }
+        }
+        h.E.copy(_bE);
+        // (a forearm along the grip: any turn will do, keep the last)
+        if (bg && h._h > 0.1) phi = h.phi == null ? h._a - bg.a : h.phi + h._p;
+      }
+      // (the hilt turned into the hand's reach, with what is in it: the turn, in the space of the hand's frame, eased from the last
+      // frame's where it would jump far)
+      if (pass === 1 || !co) break;
+      if (_fn.lengthSq() < 1e-6) fixA = 0;
+      _fq.setFromAxisAngle(fixA ? _fn.normalize() : _uy, U.clamp(fixA, -1.2, 1.2));
+      if (!h.fq) h.fq = new THREE.Quaternion();
+      if (h.fq.angleTo(_fq) > 0.5) h.fq.slerp(_fq, 0.5); else h.fq.copy(_fq);   // (a lag here would swing the blade against the blow)
+      h.fx = 2 * Math.acos(Math.min(1, Math.abs(h.fq.w)));
+      if (h.fx < 0.005) break;
+      const p = g.parent;
+      _fr.copy(p.quaternion).multiply(h.fq).multiply(_fi.copy(p.quaternion).invert());
+      p.quaternion.multiply(h.fq); for (const o of co) if (o) o.quaternion.premultiply(_fr);
+    }
+    h.th = bestT;
+    if (h.phi == null) h.phi = phi;
+    else { let d = phi - h.phi; d -= Math.round(d / TAU) * TAU; h.phi += Math.abs(d) > 0.6 ? d * 0.35 : d; }
+    h.mr.rotation.y = h.phi;
+  }
+  // (co: what the hand holds, to be turned with it where the hilt has to be brought into the hand's reach: rollTo)
+  function aim(g, co) {
+    const h = g && g.userData.hold; if (!h || !g.parent) return;
+    const LIM = G.GFX.Hand.LIM.wrist;
+    if (h.roll) rollTo(g, h, co);
+    h.hq.updateWorldMatrix(true, false);
+    _wj.setFromMatrixPosition(h.hq.matrixWorld);
+    if (h.roll && h.E) _E.copy(h.E); else elbowAt(_wj, h.sh, h.right, _E);
+    _D.subVectors(_E, _wj); _mi.copy(h.hq.matrixWorld).invert(); _D.transformDirection(_mi);
+    // (the forearm's way in the hand's space is (sin dev, -cos dev sin flex, cos dev cos flex): hand.js B[0])
+    h.w[0] = U.clamp(Math.atan2(-_D.y, Math.max(0.05, _D.z)), LIM[0][0], LIM[0][1]); h.w[1] = U.clamp(Math.asin(U.clamp(_D.x, -1, 1)), LIM[1][0], LIM[1][1]);
+    h.oh.pose(h.f, h.t, h.w); placeSleeve(h); placeUpper(g, h);
+  }
+  IA.aim = aim;
+  // every holding hand of a use, bent to its elbow (IA.update: after this frame's motion is set). The hands of others (grenhold.js,
+  // melee.js) are bent by their own (IA.aim, once their motion is set)
+  function aimAll() { for (const g of live) { let o = g; while (o && o !== root) o = o.parent; if (o) aim(g); else live.delete(g); } }
+  function hand(p, right, fit, opt) {
+    if (G.GFX && G.GFX.openHand && G.GFX.Hand && G.GFX.Hand.GRIP && G.GFX.Hand.placement) return holdHand(p, right, fit, opt);
     const g = new THREE.Group(); p.add(g);
     // (a gloved hand closed round what it holds - jointed fingers, the panel sewn on its back, the strap at its wrist: gfx.js. Then the
     // sleeve back from its cuff, a bracer over it)
@@ -196,9 +417,14 @@
   function foreArm(p, w, e, up, twist) {
     const F = new THREE.Group(); p.add(F);
     if (!putG(F, 'forearm')) cyl(F, M.sleeve, 0.04, 0.34, 0, 0, 0.17, HX, 0, 0);
-    const h = bareHand(F, false), dl = new V3(-DR.x, DR.y, DR.z);
-    h.quaternion.setFromUnitVectors(dl, ZV).premultiply(new QT().setFromAxisAngle(ZV, twist || 0));
-    h.position.set(-WR.x, WR.y, WR.z).applyQuaternion(h.quaternion).multiplyScalar(-1).add(new V3(0, 0, 0.012));
+    const h = bareHand(F, false), R = wrOf(), GH = G.GFX && G.GFX.Hand;
+    // (the left fist's cuff - the right one's in a mirror - onto the bare wrist: the way its forearm runs back along the arm (+z), the
+    // back of the hand up (+y) turned by twist about the arm, its wrist joint at the arm's wrist (the origin), the arm's skin inside the cuff)
+    const at = new V3(-R.at.x, R.at.y, R.at.z), dir = new V3(-R.dir.x, R.dir.y, R.dir.z), bk = new V3(-R.back.x, R.back.y, R.back.z);
+    bk.addScaledVector(dir, -bk.dot(dir)).normalize();
+    h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(bk, dir), bk, dir)).invert().premultiply(new QT().setFromAxisAngle(ZV, twist || 0));
+    const wj = GH && GH.placement && GH.GRIP ? GH.placement(GH.GRIP.fist).t : at.clone().addScaledVector(dir, -0.063); wj.x = -Math.abs(wj.x);
+    h.position.copy(at).applyQuaternion(h.quaternion).negate().add(new V3(0, 0, at.clone().sub(wj).dot(dir)));
     F.userData.hand = h;
     place(F, w, e, up);
     return F;
@@ -259,7 +485,8 @@
   // what is still left of the current motion: [seconds until the effect lands (0 once applied), seconds until the motion ends]
   IA.left = (id) => (cur && (!id || cur.id === id) ? [cur.applied ? 0 : Math.max(0, cur.apply * cur.dur - cur.t), Math.max(0, cur.dur - cur.t)] : null);
   IA.build = (kind, id) => { mats(); return buildItem(kind, id); };
-  IA.hand = (p, right) => { mats(); return hand(p, right); };
+  // a hand closed on a thing (fit: IA.fitAround), its forearm in its sleeve; one of hand.js's is bent to its elbow by IA.aim
+  IA.hand = (p, right, fit, opt) => { mats(); return hand(p, right, fit, opt); };
   // one of gfx.js's item shapes, made of these materials (to show a thing as it lies, apart from its use)
   IA.shape = (name, id) => { mats(); const g = new THREE.Group(); putG(g, name, id); return g; };
   // an item as it is shown in the world - on a shop's stand, lying on the ground - rather than in the hand: its own shape (the kit and
@@ -302,12 +529,14 @@
     const RH = new THREE.Group(); F.add(RH);
     const spin = new THREE.Group(); RH.add(spin); const roll = new THREE.Group(); spin.add(roll); roll.rotation.z = HX;
     if (!putG(roll, 'bandRoll')) cyl(roll, M.cloth, 0.0185, 0.045, 0, 0, 0, 0, 0, HX);
-    const rh = bareHand(RH, true); rh.position.y = -0.058;   // (the roll stands out of the thumb's side of the fist)
+    // (the roll stands out of the thumb's side of the fist; the fist's sleeve runs back to its elbow: hand)
+    const rh = hand(RH, true); rh.position.y = -0.058;
     const taut = new THREE.Mesh(new THREE.BufferGeometry(), M.linen); taut.geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3)); taut.geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 0, 1, 1], 2)); taut.geometry.setIndex([0, 2, 1, 1, 2, 3]); taut.frustumCulled = false; F.add(taut);
-    const sl = new THREE.Group(); root.add(sl); if (!sleeveParts(sl, 0.3) && !putG(sl, 'sleeveArm')) { const a = cyl(sl, M.sleeve, 0.038, 0.3, 0, 0, 0.15); a.rotation.x = HX; }
+    // (a hand of old, without hand.js: its sleeve laid to the elbow apart from it, see bandStep)
+    let sl = null; if (!rh.userData.hold) { sl = new THREE.Group(); root.add(sl); if (!sleeveParts(sl, 0.3) && !putG(sl, 'sleeveArm')) { const a = cyl(sl, M.sleeve, 0.038, 0.3, 0, 0, 0.15); a.rotation.x = HX; } if (rh.userData.arm) rh.userData.arm.visible = false; }
     const part = wrap && wrap.userData.part, BD = (G.GFX && G.GFX.BAND) || { R: 0.0185, W: 0.045, K: 25 };
     c.b = { F, wrap, RH, spin, roll, rh, taut, sl, path: part ? part.path : null, seg: part ? part.seg : 0, Ltot: part ? part.L : 0.5, W: part ? part.W : BD.W, R: BD.R, K: BD.K, rest: new V3(0.2, -0.13, 0.13) };
-    for (const o of [F, sl]) o.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = false; } });
+    for (const o of [F, sl]) if (o) o.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = false; } });
     c.fore = F;
   }
   // the dose: the left forearm held out (the kit hanging by its strap from the fist, for the kit's syrette), the right hand brings the
@@ -355,7 +584,7 @@
     c.item.updateMatrixWorld(true); c.g.updateMatrixWorld(true);
     const bx = new THREE.Box3(); for (const o of cork) bx.expandByObject(o);
     const inv = new THREE.Matrix4().copy(c.g.matrixWorld).invert(), C = bx.getCenter(new V3()).applyMatrix4(inv);
-    const rh = hand(c.g, true); rh.userData.arm.scale.z = 0.7; rh.visible = false;
+    const rh = hand(c.g, true); if (!rh.userData.hold) rh.userData.arm.scale.z = 0.7; rh.visible = false;
     c.dr = { rh, cork, C, base: cork.map((o) => o.position.clone()), top: bx.max.clone().applyMatrix4(inv).y - C.y };
   }
   IA.play = function (kind, id, onApply, onDone) {
@@ -365,19 +594,27 @@
     const vis = LOOK[id] || kind, plan = planOf(id, kind);
     const g = new THREE.Group(); root.add(g);
     const item = vis === 'bandage' ? new THREE.Group() : buildItem(vis, id); g.add(item);
-    const BS = vis === 'throw' ? 1.3 : vis === 'inject' ? 1.35 : 1.5; item.scale.setScalar(BS); item.userData.bs = BS;
+    // (how much larger than its true size a thing is shown in the hand: a little, so that it reads; the hand of hand.js is a man's
+    // hand at its true size, and a thing much larger than it would not fit in it. The hand of old was larger: so were they)
+    const newHand = !!(G.GFX && G.GFX.openHand && G.GFX.Hand);
+    const BS = newHand ? 1.1 : vis === 'throw' ? 1.3 : vis === 'inject' ? 1.35 : 1.5; item.scale.setScalar(BS); item.userData.bs = BS;
     const rightHanded = vis === 'throw' || vis === 'inject' || vis === 'device';
+    if (vis === 'plate') item.position.y = 0.05 * BS;   // (held by its lower edge, not over its face)
     let h = null;
-    if (vis !== 'bandage') { h = hand(g, rightHanded); h.position.set(rightHanded ? 0.005 : -0.005, -0.04, 0.02); }
+    if (vis !== 'bandage') {
+      // (closed round what it holds, as thick as it is where the hand is: IA.fitAround)
+      const hy = vis === 'inject' ? 0 : -0.04;
+      h = hand(g, rightHanded, newHand && vis !== 'inject' ? fitAround(item, g, hy) : null);
+      if (newHand) h.position.set(0, hy, 0); else h.position.set(rightHanded ? 0.005 : -0.005, -0.04, 0.02);
+    }
     if (vis === 'inject') { h.position.set(0, 0, 0); item.position.set(0, 0, 0); }
-    if (h && (vis === 'drink' || vis === 'eat')) h.userData.arm.scale.z = 0.4;
+    if (h && !h.userData.hold && (vis === 'drink' || vis === 'eat')) h.userData.arm.scale.z = 0.4;
     const pl = PLAN[plan];
     cur = { kind, vis, plan, id, t: 0, dur: IA.durOf(id, kind), apply: pl.apply, A: pl.a, applied: false, onApply, onDone, g, item, hand: h, fore: null, rel: [] };
     if (vis === 'bandage') playBandage(cur);
     if (vis === 'inject') playInject(cur);
     if (vis === 'drink') playDrink(cur);
-    if (plan === 'kit') item.visible = false;
-    if (vis === 'plate') item.position.y = 0.075;   // (held by its lower edge, not over its face)   // (the syrette is in the kit until it is taken out)
+    if (plan === 'kit') item.visible = false;   // (the syrette is in the kit until it is taken out)
     // what is let go of on the way: [what, at, from when it falls, its speed then] (taken into the room where it was at that moment)
     if (plan === 'syringe' && item.userData.cap) cur.rel.push({ obj: item.userData.cap, k: pl.a.capOff + 0.01, fall: pl.a.capDrop, v: new V3(0.02, 0.05, 0.03) });
     if (plan === 'syringe') cur.rel.push({ obj: item, k: pl.a.toss + 0.05, fall: pl.a.toss + 0.05, v: new V3(0.9, 0.5, 0.25), spin: new V3(9, 3, 14) });
@@ -436,6 +673,7 @@
   // pulled out from it and back, turning the other way); wound on turn by turn, quicker over the top of the arm and slower under it,
   // the cloth coming off the roll onto the arm (the roll spins, grows less, the cloth between them taut); the end pressed down twice;
   // the hand goes and the arm goes down
+  const _bw = new V3(), _be = new V3(), _bd = new V3(), _bu = new V3();
   const NZ = new V3(0, 0, -1), _P = new V3(), _N = new V3(), _T = new V3(), _C = new V3(), _X = new V3(), _Z = new V3(), _m = new THREE.Matrix4(), _q = new QT(), _q2 = new QT();
   function bandStep(c, k) {
     const B = c.b, A = c.A; if (!B.path) return;
@@ -458,7 +696,22 @@
     _X.copy(_T).addScaledVector(_N, 0.35); _Z.crossVectors(_X, NZ).normalize(); _X.crossVectors(NZ, _Z).normalize(); _m.makeBasis(_X, NZ, _Z); _q.setFromRotationMatrix(_m);
     let w = 1; if (k < A.unwind) w = EASE.s(seg(k, 0.03, A.unwind)); else if (k > A.lower) w = 1 - EASE.s(seg(k, A.lower, A.lower + 0.08));
     _q2.setFromEuler(new THREE.Euler(0.3, 0.2, -0.6));
-    B.RH.position.lerpVectors(B.rest, _C, w); B.RH.quaternion.slerpQuaternions(_q2, _q, w);
+    B.RH.position.lerpVectors(B.rest, _C, w);
+    // (with hand.js's hand: the roll's axis (the hand's y) still along the arm, the fist turned about it so that its forearm runs back
+    // as nearly as it can towards its elbow - the wrist does the rest, IA.aim - rather than rolling round the arm with the roll)
+    const hw = B.rh.userData.hold && G.GFX.HAND_WRIST;
+    if (hw) {
+      const F = B.F; F.updateMatrixWorld(true); _bw.copy(B.RH.position).applyMatrix4(F.matrixWorld);
+      elbowAt(_bw, B.rh.userData.hold.sh, true, _be); _bd.subVectors(_be, _bw).transformDirection(_mi.copy(F.matrixWorld).invert());
+      _bd.addScaledVector(NZ, -_bd.dot(NZ));
+      if (_bd.lengthSq() > 1e-6) {
+        _bd.normalize(); _bu.crossVectors(NZ, _bd);
+        const f0 = Math.atan2(hw.dir[0], hw.dir[2]), c0 = Math.cos(f0), s0 = Math.sin(f0);
+        _Z.copy(_bd).multiplyScalar(c0).addScaledVector(_bu, -s0); _X.copy(_bu).multiplyScalar(c0).addScaledVector(_bd, s0);
+        _q.setFromRotationMatrix(_m.makeBasis(_X, NZ, _Z));
+      }
+    }
+    B.RH.quaternion.slerpQuaternions(_q2, _q, w);
     if (k > A.lower) B.RH.position.addScaledVector(_N, (1 - w) * 0.05);
     B.spin.rotation.y = -s * B.Ltot / B.R + uw * 1.1; B.roll.scale.set(1, kr, kr);
     // the cloth from the last of what is on (from its very end while it is drawn off) to the roll, pulled straight
@@ -469,7 +722,7 @@
       const uv = B.taut.geometry.attributes.uv, len = _P.distanceTo(q) * B.K; uv.setXY(2, len, 0); uv.setXY(3, len, B.W * B.K); uv.setXY(1, 0, B.W * B.K); uv.needsUpdate = true;
       B.taut.geometry.computeVertexNormals();
     }
-    sleeveTo(B.sl, B.rh, ELB_R);
+    if (B.sl) sleeveTo(B.sl, B.rh, ELB_R);
   }
   // ---- the dose. The hand's turn for a needle along Y (its +y), its forearm running back, down and out to the right (towards where
   // the shoulder is)
@@ -683,6 +936,7 @@
     pose(c, k);
     // (a held arm drifts a little, never quite still: both arms together where both are in it)
     const lf = life(c, 0.0016); c.g.position.add(lf); if (c.fore) c.fore.position.add(lf);
+    aimAll();
     for (const r of c.rel) {
       if (!r.p0) continue;
       const t = Math.max(0, (k - r.fall) * c.dur); r.obj.visible = t < 0.6;

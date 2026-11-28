@@ -1035,7 +1035,7 @@
       };
       M.rHand = hand(M.grip.clone().add(V(0.005, -0.01, 0.0)), true);
       const pistol = def.arch === 'pistol' || def.arch === 'revolver';
-      if (pistol) { M.lHand = hand(M.rHand.position.clone().add(V(-0.032, -0.008, -0.01)), false, true); M.lHand.rotation.y = -0.25; }
+      if (pistol) { M.lHand = hand(M.rHand.position.clone().add(V(-0.032, -0.008, -0.01)), false, true); M.lHand.rotation.y = -0.25; M.lCup = true; }
       else {
         // the left hand (hand.js fore: the underside of what it holds 3 cm over it) set against the underside of the fore-end over it
         // (the underside: the first of the gun met going up from well under the fore-end, along its middle)
@@ -1766,14 +1766,19 @@
     if (w.reloading) { const k = 1 - w.reloadT / w.reloadDur; rl = Math.sin(Math.min(1, k) * Math.PI); }
     W._rl = U.damp(W._rl || 0, rl, 12, dt);
     p.y -= 0.06 * W._rl; rx += 0.35 * W._rl; rz += 0.5 * W._rl;
+    let lOff = 0;
     if (model.mag) {
       if (!model.magBase) model.magBase = model.mag.position.clone();
       const k = w.reloading ? 1 - w.reloadT / w.reloadDur : 1;
       const off = w.reloading && k > 0.12 && k < 0.62 ? (k < 0.3 ? (k - 0.12) / 0.18 : k > 0.5 ? (0.62 - k) / 0.12 : 1) : 0;
       model.mag.position.set(model.magBase.x, model.magBase.y - off * 0.25, model.magBase.z + off * 0.05);
       model.mag.visible = off < 0.95;
-      if (model.lHand) model.lHand.position.y = (model.lHandBaseY ??= model.lHand.position.y) - off * 0.2;
+      lOff = off;
     }
+    // the left hand: down with the magazine in a reload; and, aiming, let down a little under the fore-end, so that the fingers round
+    // its far side and the thumb on the near one stay below its top and out of the sight's picture (the palm is hidden by the fore-end
+    // then). Not the handgun's left hand, closed round the right one
+    if (model.lHand) model.lHand.position.y = (model.lHandBaseY ??= model.lHand.position.y) - lOff * 0.2 - (model.lCup ? 0 : 0.04 * ads);
     if (model.bolt) {
       if (model.bolt.userData.spin) model.bolt.rotation.y += anim.kick * dt * 20;
       else { if (!model.boltBase) model.boltBase = model.bolt.position.clone(); model.bolt.position.z = model.boltBase.z + anim.kick * 0.025; }

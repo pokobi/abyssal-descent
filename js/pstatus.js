@@ -89,6 +89,13 @@
     chrono_fx: { rgb: [0.55, 0.75, 1], col: '140,190,255', glow: 0.15, mote: [0.7, 0.85, 1] },
     blades: { rgb: [0.85, 0.9, 1], col: '210,225,255', glow: 0.15, mote: [0.9, 0.95, 1] },
     flight_sky: { rgb: [0.8, 0.95, 1], col: '200,240,255', glow: 0.14, mote: [0.85, 0.95, 1] },
+    // 駆け抜け斬り (the run, a moment: cold steel) / its 残心 / 盾突進 (the charge and its guard: iron and old gold)
+    sk_rushcut: { rgb: [0.8, 0.84, 0.9], col: '205,215,228', glow: 0.1, mote: [0.85, 0.88, 0.92], body: 0.07 },
+    rush_zan: { rgb: [0.72, 0.76, 0.82], col: '185,195,210', glow: 0.1, mote: [0.8, 0.82, 0.86], body: 0.05 },
+    sk_shieldrush: { rgb: [0.85, 0.68, 0.42], col: '215,175,110', glow: 0.12, mote: [0.82, 0.66, 0.42], body: 0.08 },
+    // 突破 (the charge, under a second: earth and dust) / 標的指定 (the marks' time: old brass, quiet - the marks themselves are the show)
+    ult_breach: { ult: true, rgb: [0.82, 0.62, 0.4], col: '210,160,105', glow: 0.22, mote: [0.34, 0.29, 0.22], fx: 'stone' },
+    ult_mark: { rgb: [0.85, 0.76, 0.52], col: '216,192,132', glow: 0.08, mote: [0.36, 0.32, 0.23] },
   };
   // the active look: invulnerability, then any buff temp (ultimates first), then the follow-auras / blades
   function pickLook(P, invOn) {
@@ -492,7 +499,8 @@
     }
     if (frozen) tintViewmodel('frozen', t, dt, FROZEN); else tintViewmodel(invOn ? lookId : top || lookId, t, dt, invOn || !top ? look : null);
     const AV = G.avatar;
-    if (AV && AV.mats) for (const m of AV.mats) { if (!m.emissive) continue; if (vis) { const k = invOn ? 0.6 + Math.sin(t * 10) * 0.2 : top ? 0.35 : 0.45 + guardT * 0.4; m.emissive.setRGB(vis.rgb[0] * k, vis.rgb[1] * k, vis.rgb[2] * k); } else m.emissive.setRGB(0, 0, 0); }
+    // (body: how much of it the figure itself takes - a look that is steel or iron, not a light, keeps it to a faint sheen)
+    if (AV && AV.mats) for (const m of AV.mats) { if (!m.emissive) continue; if (vis) { const k = (invOn ? 0.6 + Math.sin(t * 10) * 0.2 : top ? 0.35 : 0.45 + guardT * 0.4) * (vis.body != null ? vis.body : 1); m.emissive.setRGB(vis.rgb[0] * k, vis.rgb[1] * k, vis.rgb[2] * k); } else m.emissive.setRGB(0, 0, 0); }
     // motes rising from the hands / body while a buff look is active
     if (look && !P.dead && Math.random() < dt * (invOn ? 40 : look.ult || look.shield ? 18 : 9)) {
       const tp2 = AV && AV.tpK > 0.4;

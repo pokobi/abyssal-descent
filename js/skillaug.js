@@ -148,6 +148,8 @@
     anchorstorm: [['x_more', '鎖の嵐', '⛓️', 'rare', { x_more: 1 }, '鎖の本数+4。'], ['x_slam', '引き寄せ爆', '💥', 'epic', { x_slam: 1 }, '引き寄せた後、自分の周囲で爆発（半径4m・100ダメージ）。'], ['oh_vamp', '血鎖', '🩸', 'rare', { oh_vamp: 1 }], ['oh_mark', '縛鎖の刻印', '🎯', 'uncommon', { oh_mark: 1 }]],
     sk_pile: [['x_deep', '深く穿つ', '🔩', 'rare', { x_deep: 1 }, '防御ダウン+10%。'], ['x_linger', '残る杭', '⏳', 'uncommon', { x_linger: 1 }, '防御ダウンの時間+4秒。']],
     sk_acid: [['x_wide', '広がる雨', '⭕', 'uncommon', { x_wide: 1 }, '半径+2m。'], ['x_thick', '濃い酸', '🧪', 'rare', { x_thick: 1 }, '防御ダウン+10%。']],
+    sk_rushcut: [['x_far', '疾風', '💨', 'uncommon', { x_far: 1 }, '駆け抜ける距離+3m。'], ['x_wake', '鎌鼬', '🌪️', 'rare', { x_wake: 1 }, '0.6秒後、通った跡をもう一度斬る（40%）。'], ['oh_vamp', '血吸いの刃', '🩸', 'rare', { oh_vamp: 1 }], ['x_zan', '残心', '🧘', 'uncommon', { x_zan: 1 }, '駆け抜けた後1.5秒間、被ダメ-30%。']],
+    sk_shieldrush: [['x_far', '猛進', '🐗', 'uncommon', { x_far: 1 }, '突進する距離+3m。'], ['x_slam', '壁打ち', '🧱', 'rare', { x_slam: 1 }, '吹き飛ばした敵が壁にぶつかると、もう一度ダメージを与えてスタン+1秒。'], ['x_guard', '鉄壁の構え', '🛡️', 'rare', { x_guard: 1 }, '正面からの被ダメ軽減+15%。突進の後2秒間も続く。'], ['oc_shield', '鉄の覚悟', '🔰', 'uncommon', { oc_shield: 1 }]],
     flight: [['x_dive', '急降下爆撃', '☄️', 'epic', { x_dive: 1 }, '着地時に衝撃波（半径6m・140ダメージ）。'], ['x_sky', '天空の射手', '🎯', 'rare', { x_sky: 1 }, '効果中、与ダメ+25%。'], ['oc_shield', '風の守り', '🛡️', 'uncommon', { oc_shield: 1 }], ['oc_haste', '追い風', '👟', 'uncommon', { oc_haste: 1 }]],
     // ---- ultimates ----
     ult_bastion: [['x_fort', '金剛', '🏰', 'rare', { x_fort: 1 }, '被ダメ軽減+12%。'], ['x_thorns', '反撃の城塞', '🌵', 'epic', { x_thorns: 1 }, '効果中に攻撃してきた敵へ、受けるはずだったダメージの200%を返す。'], ['x_regen', '癒しの城塞', '💚', 'rare', { x_regen: 1 }, '毎秒回復+2%（最大HP比）。'], ['x_nova', '城塞崩し', '💥', 'uncommon', { x_nova: 1 }, '発動時、周囲8mの敵を吹き飛ばす（150ダメージ）。']],

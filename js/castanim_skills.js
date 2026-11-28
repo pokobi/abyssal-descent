@@ -757,6 +757,194 @@
     body: [{ t: 0 }, { t: 0.1, f: 0.01, y: -0.006 }, { t: 0.18, y: 0.008 }, { t: 0.25, y: -0.006 }, { t: 0.32, y: 0.004, f: 0.015 }, { t: 0.66 }],
     snd: [[0, 'cl', 0.7], [0.1, 'sw', 0.08, 0.05], [0.17, 'sw', 0.08, 0.05], [0.24, 'sw', 0.08, 0.05]] }));
 
+  // ================================================ the classes' first skills: a blade drawn on the run, a shield carried in
+  // a thing held in the fist turned in the view: the hand's x runs against the blade (a hilt in a fist, hand.js GRIP.fist: the blade
+  // out of the thumb's side), its z towards the forearm as near as the blade lets it (the hand turned about the hilt to its forearm,
+  // as melee.js holds one). blade, fore (from the wrist towards the elbow): directions in the view's space
+  // A hilt lies across the palm on a slant, from the root of the first finger to the heel of the hand (HILT_SLANT rad about the
+  // palm's normal from square across it: the blade out of the thumb's side leans towards where the fingers point), so a blade can
+  // stand nearer the line of the forearm than a hilt laid square across (hand.js GRIP.fist, a bar)
+  const V3s = THREE.Vector3, HILT_SLANT = 0.4, _slant = new THREE.Quaternion().setFromAxisAngle(new V3s(0, 1, 0), HILT_SLANT);
+  function qHeld(blade, fore, slant) {
+    const x = new V3s(blade[0], blade[1], blade[2]).normalize().negate(), z = new V3s(fore[0], fore[1], fore[2]);
+    z.addScaledVector(x, -z.dot(x)).normalize();
+    const y = new V3s().crossVectors(z, x), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    if (slant) q.multiply(_slant);
+    const e = new THREE.Euler().setFromQuaternion(q, 'XYZ');
+    return [e.x, e.y, e.z];
+  }
+  const gripFist = () => { const H = G.GFX && G.GFX.Hand; return H && H.GRIP && H.GRIP.fist ? { f: H.GRIP.fist.f, t: H.GRIP.fist.t } : 'fist'; };
+  // the hand weapon you carry, its hilt in the fist (melee.js's own model of it, without its hands): made once for each weapon; null
+  // for bare hands. held.F: the fingers closed round its hilt (itemanim.js fitOf), so the hand holds it as melee.js's hand does
+  const held = { id: null, o: null, F: null };
+  function heldBlade() {
+    const P = G.player, W = G.weapons, def = P && P.melee && P.melee.def, X = G.GFX, H = X && X.Hand;
+    if (!def || def.model === 'fists' || !W || !W.meleeDisplayModel || !H || !H.placement) return null;
+    if (held.id === def.id && held.o) return held.o;
+    let wg = null;
+    try { const root = W.meleeDisplayModel(def), r = root.children[0]; wg = r && r.children[0]; } catch (e) { wg = null; }
+    if (!wg) return null;
+    if (wg.parent) wg.parent.remove(wg);
+    wg.rotation.set(0, 0, 0); wg.position.set(0, 0, 0);
+    // (how thick its hilt is where the hand closes: as melee.js asks it, at most 2.6 cm)
+    const IA = G.ItemAnim; let F = null;
+    try {
+      const gg = new THREE.Group(); gg.add(wg);
+      const f = IA && IA.fitAround ? IA.fitAround(wg, gg, 0) : null;
+      F = IA && IA.fitOf ? IA.fitOf(f ? { r: Math.min(f.r, 0.026) } : null) : null;
+      gg.remove(wg);
+    } catch (e) { F = null; }
+    // (the hilt's space laid in the hand's: the inverse of the hand laid on the hilt, hand.js placement, moved as far as the fit
+    // moves the hand off a thick hilt)
+    const pl = H.placement(H.GRIP.fist), qi = pl.q.clone().invert(), off = pl.t.clone(); off.x += F ? F.sx || 0 : 0;
+    const hold = new THREE.Group(); hold.position.copy(off).applyQuaternion(qi).negate(); hold.add(wg);
+    // (turned about the hilt's middle onto the palm's slant)
+    hold.quaternion.copy(_slant).invert().multiply(qi);
+    hold.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+    held.id = def.id; held.o = hold; held.F = F;
+    return hold;
+  }
+  // the shield on the left fist: the one you carry (a hand weapon with a shield), else one called up for the charge - a round
+  // shield of old iron, its face dark and scratched, a riveted rim and boss, two iron straps across it (nothing in it glows).
+  // The fist holds it by the bar behind its boss: its face ahead of the knuckles (the hand's -z), its height along the grip
+  const shields = {};
+  function heldShield() {
+    const P = G.player, W = G.weapons, def = P && P.melee && P.melee.def, X = G.GFX;
+    const kind = def && (def.model === 'buckler' || def.model === 'tower') ? def.model : null, key = kind ? def.id : 'iron';
+    if (shields[key]) return shields[key];
+    const g = new THREE.Group(); let sg = null;
+    if (kind && W && W.meleeDisplayModel) {
+      try { const root = W.meleeDisplayModel(def), l = root.children[1]; sg = l && l.userData.shield; } catch (e) { sg = null; }
+      if (sg) {
+        if (sg.parent) sg.parent.remove(sg);
+        sg.rotation.set(0, 0, kind === 'tower' ? Math.PI / 2 : 0); sg.scale.setScalar(kind === 'tower' ? 0.66 : 0.9);
+      }
+    }
+    const mk = (o) => { const m = new THREE.MeshStandardMaterial(o); m.envMapIntensity = 2.4; return m; };
+    const st = X && X.tex ? X.tex('steel') : null, ci = X && X.itemTex ? X.itemTex('castIron') : null, lt = X && X.tex ? X.tex('leather') : null;
+    const iron = mk(Object.assign({ color: 0x5e605c, roughness: 1, metalness: 0.75 }, ci ? { map: ci.map, normalMap: ci.normalMap, roughnessMap: ci.orm, metalnessMap: ci.orm, metalness: 1 } : {}));
+    if (!sg) {
+      const SP = X && X.shieldParts ? X.shieldParts('buckler') : null;
+      sg = new THREE.Group(); sg.scale.setScalar(0.86);
+      // (the iron of it, drawn once: dark, mottled with old rust and soot, dented by the hammer, scratched across - a few cuts deep
+      // and bright, most faint; its grain the steel surface's. The face (seen from the front), the back (what you see of it, held))
+      const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+      const x = cv.getContext('2d'); let s = 7; const rr = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      x.fillStyle = '#4a4741'; x.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 90; i++) {
+        const cx = rr() * 512, cy = rr() * 512, r = 10 + rr() * 60, rust = rr() < 0.45, gr = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+        gr.addColorStop(0, rust ? 'rgba(96,62,38,0.22)' : 'rgba(22,20,18,0.26)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+      for (let i = 0; i < 160; i++) { const cx = rr() * 512, cy = rr() * 512, r = 3 + rr() * 6; x.strokeStyle = 'rgba(120,116,108,0.16)'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, r, 3.6, 5.6); x.stroke(); }
+      x.lineCap = 'round';
+      for (let i = 0; i < 70; i++) {
+        const a = rr() * 6.283, cx = 256 + (rr() - 0.5) * 420, cy = 256 + (rr() - 0.5) * 420, len = 20 + rr() * 120, deep = rr() < 0.22;
+        x.strokeStyle = deep ? 'rgba(178,172,160,0.62)' : 'rgba(150,146,136,0.3)'; x.lineWidth = deep ? 2.2 : 1;
+        x.beginPath(); x.moveTo(cx - Math.cos(a) * len / 2, cy - Math.sin(a) * len / 2); x.quadraticCurveTo(cx + (rr() - 0.5) * 14, cy + (rr() - 0.5) * 14, cx + Math.cos(a) * len / 2, cy + Math.sin(a) * len / 2); x.stroke();
+        if (deep) { x.strokeStyle = 'rgba(20,18,16,0.4)'; x.lineWidth = 1; x.stroke(); }
+      }
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+      const face = mk(Object.assign({ color: 0xffffff, map: tx, metalness: 0.62, roughness: 0.6 }, st ? { normalMap: st.normalMap, normalScale: new THREE.Vector2(0.7, 0.7) } : {}));
+      const strap = mk(Object.assign({ color: 0x2c2a27, roughness: 1, metalness: 0.7 }, ci ? { map: ci.map, normalMap: ci.normalMap, roughnessMap: ci.orm } : {}));
+      const MM = { face, steel: iron, gold: strap };
+      if (SP) for (const q of SP.parts) { const o = new THREE.Mesh(q.g, MM[q.m] || iron); o.position.set(q.at[0], q.at[1], q.at[2]); sg.add(o); }
+      else { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 32), face); d.rotation.x = Math.PI / 2; sg.add(d); }
+      // (its back, the side held to you: the same iron laid flat on it, and the rivets of the rim and the straps peened over on it)
+      // (mostly a matt surface: it is seen in its own shadow, against the light, and a metal one went to a black disc there)
+      const back = new THREE.Mesh(new THREE.CircleGeometry(0.19, 48), mk(Object.assign({ color: 0xffffff, map: tx, metalness: 0.12, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }, st ? { normalMap: st.normalMap, normalScale: new THREE.Vector2(0.7, 0.7) } : {})));
+      back.position.z = 0.0096; sg.add(back);
+      // (the peened heads worn bright by the hand and the strap)
+      const rv = new THREE.SphereGeometry(0.0075, 8, 5), peen = mk({ color: 0x8a867e, roughness: 0.5, metalness: 0.45 }); rv.scale(1, 1, 0.45);
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, o = new THREE.Mesh(rv, peen); o.position.set(Math.cos(a) * 0.172, Math.sin(a) * 0.172, 0.0105); sg.add(o); }
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, o = new THREE.Mesh(rv, peen); o.position.set(Math.cos(a) * 0.118, Math.sin(a) * 0.118, 0.0105); sg.add(o); }
+    }
+    sg.position.set(0.008, -0.052, -0.113);
+    g.add(sg);
+    // (the grip the fist closes on: a bar wrapped in leather across the back of the boss, along the hand's grip (x), held off the
+    // back on two iron brackets riveted to it)
+    const wrap = mk(Object.assign({ color: 0x4a2c1c, roughness: 1 }, lt ? { map: lt.map, normalMap: lt.normalMap, roughnessMap: lt.orm } : {}));
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.1, 12), wrap); bar.rotation.z = Math.PI / 2; bar.position.set(0.008, -0.052, -0.076); g.add(bar);
+    for (const dx of [-0.062, 0.062]) {
+      const br = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.024, 0.032), iron); br.position.set(0.008 + dx, -0.052, -0.088); g.add(br);
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.036, 0.004), iron); pl.position.set(0.008 + dx, -0.052, -0.103); g.add(pl);
+    }
+    g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+    return (shields[key] = g);
+  }
+  // ---- 駆け抜け斬り: the hand weapon drawn from the left hip as you go and cut across in one stroke, low before the body, from the
+  // left to the right (an iai draw): held out at the right at the stop (残心), the blood flicked off it, and laid back along the left
+  // hip (sheathed) as the hand drops. Bare hands: the edge of the hand cut across the same way
+  mv('sk_dashcut', () => {
+    const o = heldBlade(), F = o && held.F ? { f: held.F.f, t: held.F.t } : gripFist();
+    // (a key: the wrist at p, the blade along b, the elbow drawn to el - the hand turned about the hilt towards it. A hilt in a fist
+    // lies across the palm, so the blade stands 70 - 120 degrees off the forearm: a cut is swung round the elbow, the forearm
+    // laid across the body and opened out like a door, the blade the door's edge)
+    const K = (t, p, b, el, e, ex) => Object.assign({ t, p, q: qHeld(b, [el[0] - p[0], el[1] - p[1], el[2] - p[2]], true), f: F, e: e || 'q', el }, ex || {});
+    if (!o) {
+      return { dur: 0.8, hit: 0.06, main: [
+        { t: 0, p: [0.02, -0.44, -0.26], q: [0.4, 0.3, -1.2], f: 'relax' },
+        { t: 0.06, p: [-0.12, -0.24, -0.42], q: [0.1, 0.75, 0.15], f: 'blade', e: 'o' },
+        { t: 0.12, p: [0.02, -0.19, -0.53], q: [0.05, 0.1, 0.05], e: 'l', on: true },
+        { t: 0.2, p: [0.27, -0.2, -0.45], q: [0.05, -0.75, 0], e: 'o' },
+        { t: 0.24, p: [0.28, -0.205, -0.44], e: 'b' },
+        { t: 0.48, p: [0.275, -0.21, -0.44], e: 'l', s: 0.0008 },
+        { t: 0.8, p: 'rest', q: REST_Q, f: 'rest', e: 'i' }],
+        body: [{ t: 0 }, { t: 0.05, d: 0.03, f: 0.02, y: 0.05, p: -0.015 }, { t: 0.2, d: 0.02, f: 0.05, y: -0.05, r: -0.012 }, { t: 0.45, d: 0.015, y: -0.03 }, { t: 0.8 }],
+        jolt: [[0.12, 0.025]], snd: [[0, 'cl', 0.9], [0.5, 'cl', 0.6]] };
+    }
+    return { dur: 1.06, hit: 0.06, prop: heldBlade, main: [
+      // (from the hilt at the left hip, below the view: the blade along the hip, its point back)
+      // (drawn below the view, already turned as it comes up into it: the forearm across the belly, the palm up, the blade ahead - a
+      // hand that turned over from the hilt at the hip in the view would roll the wrong way round, through what no forearm turns)
+      // (each key's elbow found by trying the arm's own solver round the forearm's ways: where it gives the blade its way with the
+      // wrist and the forearm's turn in their reach; the sweep turns the palm up throughout, so the forearm never rolls over in it)
+      K(0, [0.0, -0.46, -0.3], [0.3, -0.2, -0.93], [0.19, -0.35, -0.1]),
+      // (drawn: the point out of the scabbard low at the left, the elbow in before the belly)
+      K(0.05, [-0.07, -0.3, -0.36], [0.3, -0.15, -0.94], [0.1, -0.3, -0.11], 'o'),
+      K(0.08, [-0.04, -0.27, -0.42], [0.3, -0.08, -0.95], [0.18, -0.34, -0.24], 'l'),
+      // (cut across, low before the body: the forearm opened out from the elbow, the point swept from ahead round to the right)
+      K(0.11, [0.04, -0.235, -0.46], [0.5, -0.02, -0.87], [0.17, -0.27, -0.19], 'l', { on: true }),
+      K(0.16, [0.16, -0.21, -0.5], [0.75, 0.0, -0.66], [0.13, -0.24, -0.2], 'l'),
+      K(0.22, [0.3, -0.22, -0.42], [0.98, -0.02, -0.1], [0.07, -0.3, -0.25], 'o'),
+      // (stopped hard at the right, the point let back a little forward and down so the blade stays in sight, held there: 残心)
+      K(0.27, [0.27, -0.24, -0.43], [0.88, -0.25, -0.4], [0.17, -0.26, -0.16], 'b'),
+      K(0.5, [0.26, -0.25, -0.44], [0.85, -0.3, -0.43], [0.16, -0.26, -0.16], 'l', { s: 0.0008 }),
+      // (the blood flicked off: the point snapped down and out)
+      K(0.56, [0.28, -0.28, -0.44], [0.75, -0.55, -0.35], [0.16, -0.24, -0.17], 'i'),
+      K(0.63, [0.27, -0.27, -0.44], [0.8, -0.48, -0.3], [0.16, -0.24, -0.17], 'o'),
+      // (turned over, the blade stood up and the thumb up, and brought round to the left hip, the point back along it, the palm
+      // down; slid home as the hand drops)
+      K(0.74, [0.12, -0.2, -0.45], [0.1, 0.9, 0.42], [0.24, -0.37, -0.23], 's'),
+      K(0.84, [-0.08, -0.18, -0.44], [-0.55, -0.3, 0.78], [0.17, -0.28, -0.31], 's'),
+      K(0.91, [-0.1, -0.23, -0.41], [-0.55, -0.32, 0.77], [0.11, -0.26, -0.2], 's'),
+      K(0.98, [-0.11, -0.33, -0.34], [-0.5, -0.35, 0.79], [0.19, -0.33, -0.32], 'i'),
+      { t: 1.06, p: 'rest', q: REST_Q, f: 'rest', e: 'i' }],
+      body: [{ t: 0 }, { t: 0.05, d: 0.03, f: 0.02, y: 0.06, p: -0.02 }, { t: 0.2, d: 0.02, f: 0.05, y: -0.05, r: -0.015 }, { t: 0.3, d: 0.025, f: 0.02, y: -0.04 },
+        { t: 0.52, d: 0.015, y: -0.03 }, { t: 0.6, d: 0.02, y: -0.025, p: -0.008 }, { t: 0.85, d: 0.01, y: 0.01 }, { t: 1.06 }],
+      jolt: [[0.12, 0.03]], snd: [[0, 'cl', 0.9], [0.55, 'sw', 0.14, 0.07], [0.76, 'cl', 0.7]] };
+  });
+  // ---- 盾突進: the left hand off the gun's fore-end and up behind a shield, the fist thumb up behind its boss, its face ahead and
+  // turned a little in; the shoulder put in behind it and the head down, the whole of it shaking with each step of the charge; the
+  // blow taken on it, then the shield let down and dropped out of the view
+  mv('sk_shieldcharge', () => {
+    const FS = gripFist(), SQ = [0.06, 0.34, -1.57], SH = [0.2, -0.21, -0.44];
+    const st = (t, dy, e) => ({ t, p: [SH[0] - dy * 0.3, SH[1] + dy, SH[2] - dy * 0.4], e: e || 's', s: 0.003 });
+    return { dur: 0.95, hit: 0.13, prop: heldShield, main: [
+      ...OFF(0.05),
+      { t: 0.13, p: SH, q: SQ, f: FS, e: 'o', on: true },
+      { t: 0.18, p: [SH[0], SH[1] + 0.006, SH[2] - 0.01], e: 'b', s: 0.0015 },
+      st(0.24, -0.006), st(0.31, 0.004), st(0.38, -0.006), st(0.45, 0.004),
+      // (the blow taken on it: driven in and back a little)
+      { t: 0.5, p: [SH[0] - 0.01, SH[1] + 0.004, SH[2] - 0.035], e: 'o', s: 0.002 },
+      { t: 0.56, p: [SH[0], SH[1] - 0.004, SH[2] + 0.01], e: 'b' },
+      { t: 0.68, p: [0.23, -0.3, -0.42], q: [0.3, 0.3, -1.45], e: 's' },
+      { t: 0.79, p: [0.15, -0.43, -0.33], q: [0.4, 0.1, -1.4], e: 'i' },
+      GE(0.95)],
+      body: [{ t: 0 }, { t: 0.12, d: 0.03, f: 0.035, y: 0.07, p: -0.03, r: 0.01 }, { t: 0.3, d: 0.035, f: 0.045, y: 0.075, p: -0.035, r: 0.012, s: 0.003 },
+        { t: 0.48, d: 0.035, f: 0.05, y: 0.07, p: -0.03, s: 0.003 }, { t: 0.54, d: 0.04, f: 0.02, y: 0.06, p: -0.015 }, { t: 0.72, d: 0.012, y: 0.02 }, { t: 0.95 }],
+      jolt: [[0.13, 0.03]], snd: [[0, 'cl', 1], [0.1, 'cl', 1.3], [0.66, 'cl', 0.8]] };
+  });
+
   CA.table({
     // ---- movement
     dash: { m: 'part' },                                         // ダッシュ: both hands part the air
@@ -766,6 +954,10 @@
     flight: { m: 'sk_wings' },                                   // 飛翔: pushed off the air, the arms spread
     lunge: { m: 'sk_slash', at: 0.16 },                          // 吸血の刃: a knife-hand cut as the strike lands (0.16 s)
     haste: { m: 'sk_pump' },                                     // 加速装置: a fist pump
+    // 駆け抜け斬り: the hand weapon drawn and cut across on the run, sheathed (its click as it goes home)
+    sk_rushcut: { m: 'sk_dashcut', side: 'R', tick: (c, t) => { if (c.prop && !c.shut && t >= 0.95) { c.shut = 1; if (G.sfx && G.sfx.rushSheathe) G.sfx.rushSheathe(); } } },
+    // 盾突進: a shield carried in on the left fist (shown only while the hand is up out of the gun's fore-end)
+    sk_shieldrush: { m: 'sk_shieldcharge', tick: (c, t) => { if (c.prop) c.prop.visible = t > 0.035 && t < 0.8; } },
     // ---- thrown / shot from the hand
     spear: { m: 'sk_javelin' },                                  // 投槍
     icespear: { m: 'sk_dart' },                                  // 氷槍: a knife's throw

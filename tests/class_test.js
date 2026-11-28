@@ -20,7 +20,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     const kits = JSON.parse(await p.eval("JSON.stringify(G.Classes.LIST.map((c) => [c.id, G.WEAPON_BY_ID[c.gun].rarity, G.MELEE_BY_ID[c.melee].rarity, G.SKILL_BY_ID[c.skill].rarity, G.SKILL_BY_ID[c.ult].rarity]))"));
     console.log('      ' + JSON.stringify(kits));
     check(kits.every(([, g, m, s, u]) => g === 'common' && m === 'common' && s === 'uncommon' && u === 'epic'), 'every class: a common gun and melee weapon, an uncommon skill, an epic ultimate');
-    check(await p.eval("G.SKILL_BY_ID.ult_bastion.rarity === 'epic' && G.SKILL_BY_ID.ult_bastion.price === 7800 && G.Classes.BY.heavy.ult === 'ult_bastion' && G.Classes.BY.soldier.ult === 'ult_armory'"), '不屈の城塞 is epic now and belongs to the heavy; the soldier has 無限兵装');
+    check(await p.eval("G.SKILL_BY_ID.ult_bastion.rarity === 'epic' && G.SKILL_BY_ID.ult_bastion.price === 7800 && G.Classes.BY.heavy.ult === 'ult_bastion' && G.Classes.BY.soldier.ult === 'ult_barrage' && G.Classes.BY.assault.ult === 'ult_breach' && G.Classes.BY.sniper.ult === 'ult_mark' && !!G.SKILL_BY_ID.ult_armory && !!G.SKILL_BY_ID.ult_berserk && !!G.SKILL_BY_ID.ult_shadow"), '不屈の城塞 is epic now and belongs to the heavy; the soldier has 支援砲撃, the assault 突破, the sniper 標的指定 (無限兵装, 鬼神化, 影の舞 are still found)');
     check(await p.eval("G.WEAPON_BY_ID.n_scout.rarity === 'common' && G.WEAPON_BY_ID.n_scout.arch === 'sniper' && G.MELEE_BY_ID.m_woodshield.rarity === 'common' && !!G.MELEE_BY_ID.m_woodshield.guard"), 'new: a common sniper rifle (スカウト SR), a common shield (木の円盾)');
     // ---- the choice after the difficulty
     await p.eval("G.ui.title(); 1"); await sleep(300);

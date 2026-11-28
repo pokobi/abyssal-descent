@@ -27,6 +27,11 @@
     ['ult_execution', '断罪', '⚖️', 'mythic', 9600, 135, '周囲30mの敵に刻印し、2秒後に最大HPの25%（ボス6%）のダメージ。HP20%以下の通常敵は即死。', { r: 30 }],
     ['ult_bell', '終焉の鐘', '🔔', 'mythic', 10000, 150, '鐘を3回鳴らす。1回ごとに、見えている全ての敵（60m以内）に最大HPの10%（ボスは3%）のダメージと2秒のスタン（ボスはスタンしない）。', { n: 3 }],
     ['ult_godfall', '神降ろし', '🌟', 'mythic', 10000, 160, '15秒間、与ダメ・連射速度・リロード速度・移動速度・近接ダメージ・スキルダメージ+50%、被ダメ-50%、スキルのクールタイムなし。', { dur: 15 }],
+    // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 無限兵装 / 鬼神化 / 影の舞, which are still found: their
+    // own block at the end of this file)
+    ['ult_barrage', '支援砲撃', '☄', 'epic', 7800, 115, '発煙筒を手に取り、投げた場所へ砲撃を呼ぶ。落ちて2秒後から6秒間、半径8mに砲弾が降り注ぐ。', { r: 8, dur: 6, dmg: 220, br: 4 }],
+    ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '前方へ20m突進し、道中の敵を弾き飛ばす。大型の敵や壁に当たるとそこで止まり、周囲に衝撃波を放つ。突進中は被ダメ-60%。', { len: 20, r: 7, dmg: 400, hit: 180 }],
+    ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心になる（会心ダメージ+50%）。', { n: 8, dur: 8, cm: 0.5 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
   for (const u of G.ULTS) G.SKILL_BY_ID[u.id] = u;
@@ -242,11 +247,18 @@
         G.sfx.magic(P.pos, 'dark'); if (!list.length) G.ui.toastSmall('⚖️ 断罪すべき者がいない');
         break;
       }
-      default: ok = false;
+      // (支援砲撃 / 突破 / 標的指定: their own block at the end of this file. False: nothing has gone off yet - the flare is only taken in
+      // the hand, or put away again - and the cooldown waits)
+      default: ok = !!(A.ult3 && A.ult3(sk, { p, pw, sc, tmp, info, m }));
     }
     if (!ok) return;
     if (G.CastAnim) G.CastAnim.cast(id);   // (the arms' motion of the cast: castanim.js)
-    // ---- casting an ultimate ----
+    ultDone(sk);
+  }
+  // ---- casting an ultimate: what every one does as it goes off (支援砲撃: as its flare leaves the hand, A.ultDone) ----
+  A.ultDone = function (sk) { env(); const prev = C.curSk; C.curSk = sk.id; try { ultDone(sk); } finally { C.curSk = prev; } };
+  function ultDone(sk) {
+    const st = P.stats, def = sk.def, id = sk.id;
     if (P.cutReload) P.cutReload(); // (an ultimate that went off puts down a reload under way: player.js cutReload)
     sk.cd = A.cdOf(sk); sk.maxCd = sk.cd;
     if (C.skOnCast(id)) sk.cd = 0;
@@ -289,4 +301,393 @@
     if (P.tShields && P.tShields.length) for (let i = P.tShields.length - 1; i >= 0; i--) { const s = P.tShields[i]; s.t -= dt; if (s.t <= 0) { P.os = Math.max(0, P.os - Math.min(P.os, s.left)); P.tShields.splice(i, 1); } }
   };
   A.clearUltAuras = function () { for (const a of A.auras) VX.auraEnd(a); A.auras.length = 0; A.tasks.length = 0; A.flows.length = 0; };
+})();
+
+// ================================================================ 支援砲撃・突破・標的指定
+// The first ultimates of 兵士 (支援砲撃), 突撃兵 (突破) and 狙撃手 (標的指定) since 2026-11-29 (classes.js). castUlt hands them here
+// (A.ult3); true when the ultimate has gone off (its motion, its cooldown and the rest: castUlt), false when nothing has yet.
+// Their arms: castanim_ults.js; their pictures: vfx.js (the block at its end); their sounds: audio.js (the block at its end).
+(function () {
+  const A = G.abilities, U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), UP = new THREE.Vector3(0, 1, 0);
+  let P, C;
+  const env = () => { P = G.player; C = G.combat; };
+  const CA = G.CastAnim;
+  const play = (id, opts) => !!(CA && CA.play && CA.play(id, opts));
+  const caIs = (id) => { const c = CA && CA.current ? CA.current() : null; return !!(c && c.id === id); };
+
+  A.ult3 = function (sk, o) {
+    env();
+    if (sk.id === 'ult_barrage') { flareKey(sk); return false; }
+    if (sk.id === 'ult_breach') { breach(sk, o); return true; }
+    if (sk.id === 'ult_mark') return mark(sk, o);
+    return false;
+  };
+
+  // ---------------------------------------------------------------- 支援砲撃
+  // The ultimate's key takes a flare in the right hand (the gun lowered): its cap pulled off with the left and it is lit. Fire throws it
+  // as a grenade is thrown (GrenHold.launch: the same flight), the sights' button rolls it underhand; held, its flight is drawn with the
+  // ring of ground the guns will cover. The key again, another weapon, a reload, an item, a grenade, the pile driver, death: it is put
+  // away and the cooldown is not spent - that is spent as the flare leaves the hand (A.ultDone). Where it comes to rest it burns with a
+  // red smoke blown off on the wind; 2 s after it lands the shells start to come down within r of it, 2 a second for dur s, each one
+  // heard fired far off, then whistling in over 1 s with its shadow on the ground, then bursting (br m, 2% of it to you and your team:
+  // selfHit, as a grenade's). Under a roof it comes through the roof
+  const FT = { take: 0.8, lit: 0.42 };
+  const MINE = new Set(['ult_barrage', 'ult_barrage_hold', 'ult_barrage_wind', 'ult_barrage_windU', 'ult_barrage_throw', 'ult_barrage_throwU', 'ult_barrage_away']);
+  let FL = null;   // { sk, ph: 'take' | 'idle' | 'wind' | 'throw', t, under, btn, rel, queued, weapon, melee, area, lit, hiss, thrown, throwId }
+  A.flareHeld = () => !!FL;
+  const prop = () => (CA && CA.flareProp ? CA.flareProp() : null);
+  // (while it is in the hand no other motion takes the arms - a skill goes off without one, as with a grenade in the hand - and the
+  // buttons that throw it do not cut its motion short as they would a skill's: the sights' button, a fire press with a hand weapon)
+  if (CA) {
+    const play0 = CA.play;
+    CA.play = function (id, opts) {
+      if (FL && !MINE.has(id) && !(opts && opts.freeze !== undefined)) return false;
+      if (id !== 'ult_barrage' && CA.flareCapOff) CA.flareCapOff();
+      return play0.call(CA, id, opts);
+    };
+    const up0 = CA.update;
+    CA.update = function (dt) {
+      if (!FL) return up0.call(CA, dt);
+      const I = G.input, m2 = I.mouse[2], p0 = I.mpressed[0];
+      I.mouse[2] = false; I.mpressed[0] = false;
+      try { return up0.call(CA, dt); } finally { I.mouse[2] = m2; I.mpressed[0] = p0; }
+    };
+  }
+  function flareKey(sk) {
+    if (FL) { if (FL.ph !== 'throw') flareEnd(false, true); return; }
+    if (P.handsBlocked && P.handsBlocked()) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; }
+    P.handsHooks = P.handsHooks || {};
+    if (!P.handsHooks.flare) P.handsHooks.flare = { active: () => !!FL && FL.ph !== 'throw', stop: () => flareEnd(false), word: '☄ 発煙筒をしまった' };
+    P.beginHands('flare');   // (what else had the hands is put down: player.js stopActions)
+    FL = { sk, ph: 'take', t: 0, weapon: P.weapon, melee: !!P.meleeMode, area: G.game.area, lit: false, hiss: null, queued: -1 };
+    const pr = prop(); if (pr) pr.userData.light(false);
+    G.weapons.anim.throwT = 0.6;
+    play('ult_barrage');
+    hint(true);
+  }
+  function light() {
+    if (!FL || FL.lit) return;
+    FL.lit = true;
+    const pr = prop(); if (pr) pr.userData.light(true);
+    if (G.sfx.flareIgnite) G.sfx.flareIgnite();
+    FL.hiss = G.sfx.flareHiss ? G.sfx.flareHiss(null, 90) : null;
+  }
+  // put away (ok: thrown and its motion done). soft: by its own key, the hand lowered with it rather than dropped from the view
+  function flareEnd(ok, soft) {
+    const f = FL; if (!f) return;
+    FL = null;
+    hideGuide(); hint(false);
+    if (f.hiss) { try { f.hiss.stop(); } catch (e) { /* gone */ } }
+    const W = G.weapons; if (W && W.anim) W.anim.throwT = 0;
+    if (CA && CA.flareCapOff) CA.flareCapOff();
+    if (ok) return;
+    const c = CA && CA.current ? CA.current() : null;
+    if (c && MINE.has(c.id)) { if (!(soft && play('ult_barrage_away'))) CA.cut('switch'); }
+    if (soft) G.sfx.mech('click', 0, 0.6);
+  }
+  function flareTick(dt) {
+    if (!FL) return;
+    env();
+    const W = G.weapons, I = G.input, GM = G.game;
+    if (P.dead || GM.area !== FL.area || GM.state === 'dead') { flareEnd(false); return; }
+    if (FL.ph !== 'throw' && (P.weapon !== FL.weapon || !!P.meleeMode !== FL.melee || W.switchT > 0 || P.pileState || G.ItemAnim.busy() || G.GrenHold.active() || P.duelLock || P.liftLock)) { flareEnd(false); return; }
+    W.anim.throwT = 0.6;   // (the gun neither fires nor swings while it is in the hand: weapons.js, melee.js)
+    FL.t += dt;
+    if (FL.ph === 'take') {
+      if (FL.t >= FT.lit) light();
+      if (FL.queued < 0 && (I.mpressed[0] || I.mpressed[2])) FL.queued = I.mpressed[0] ? 0 : 2;
+      if (FL.t >= FT.take - 0.03) { FL.ph = 'idle'; FL.t = 0; play('ult_barrage_hold'); }
+    } else if (FL.ph === 'idle') {
+      if (!caIs('ult_barrage_hold')) play('ult_barrage_hold');
+      const b = FL.queued >= 0 ? FL.queued : I.mpressed[0] ? 0 : I.mpressed[2] ? 2 : -1;
+      if (b >= 0 && !P.mantle) {
+        FL.ph = 'wind'; FL.t = 0; FL.under = b === 2; FL.btn = b; FL.rel = !I.mouse[b]; FL.queued = -1;
+        play(FL.under ? 'ult_barrage_windU' : 'ult_barrage_wind');
+        G.sfx.whoosh(0.25, 0.15);
+      }
+    } else if (FL.ph === 'wind') {
+      if (!caIs(FL.under ? 'ult_barrage_windU' : 'ult_barrage_wind')) play(FL.under ? 'ult_barrage_windU' : 'ult_barrage_wind');
+      if (!I.mouse[FL.btn]) FL.rel = true;
+      // (the flight drawn only for a deliberate hold, not a quick click)
+      if (FL.t > 0.12 && !FL.rel) drawGuide(dt, FL.under, A.scaleP(FL.sk).r); else hideGuide();
+      if (FL.rel && FL.t >= 0.14 && !P.mantle) throwIt();
+    } else if (FL.ph === 'throw') {
+      // (its motion cut short or never begun - a third-person view: it goes from the hand at once)
+      if (!FL.thrown && !caIs(FL.throwId)) FL.fire();
+      if (FL && FL.thrown && !caIs(FL.throwId)) { flareEnd(true); return; }
+    }
+    if (FL && FL.lit && !FL.thrown) burnInHand(dt);
+  }
+  function throwIt() {
+    const f = FL, sk = f.sk;
+    f.ph = 'throw'; f.t = 0; f.thrown = false; hideGuide(); hint(false);
+    f.throwId = f.under ? 'ult_barrage_throwU' : 'ult_barrage_throw';
+    f.fire = () => {
+      if (FL !== f || f.thrown) return;
+      f.thrown = true;
+      if (f.hiss) { try { f.hiss.stop(); } catch (e) { /* gone */ } f.hiss = null; }
+      A.withSk(sk.id, () => launch(sk, f.under))();
+    };
+    if (!play(f.throwId, { fire: f.fire })) f.fire();
+  }
+  function launch(sk, under) {
+    env();
+    const { o, vel } = G.GrenHold.launch(under);
+    const p = A.scaleP(sk), pw = A.ultPower(sk);
+    let done = false;
+    const settle = (pj) => { if (done) return; done = true; landed(pj.pos.clone(), p, pw); };
+    const pj = C.spawnProjectile({ kind: 'flare', pos: o, vel, grav: 18, bounce: true, fuse: 6, life: 8, explode: 0.01, dmg: 0, radius: 0.06, owner: 'player', info: { src: 'skill', ult: true }, onDetonate: settle, onEnd: settle });
+    // (come to rest: down where it lies)
+    A.flow(() => { if (done || C.projectiles.indexOf(pj) < 0) return false; if (pj.rest) pj.fuse = 0; return true; });
+    G.sfx.whoosh(0.3, 0.3);
+    A.ultDone(sk);
+  }
+  // where a thing above p is (a ceiling, a roof, an arch), or null under the sky. (The invisible columns over the roofs that nobody may
+  // stand on are not in a ray's way: world.js raycast)
+  function ceilAbove(p, maxH) { const wh = G.world.raycast(V(p.x, p.y + 0.3, p.z), UP, maxH || 40); return wh ? wh.point.y : null; }
+  // a point on the floor within r of c for a shell: by a foe there (4 in 10), else anywhere in the ring; not in a wall, not over a drop
+  function shellPoint(c, r) {
+    const foes = G.enemies.inRadius(c, r).filter((e) => e.alive && !e.ally);
+    for (let k = 0; k < 6; k++) {
+      let x, z;
+      if (foes.length && Math.random() < 0.4) { const e = foes[Math.floor(Math.random() * foes.length)]; x = e.pos.x + U.rand(-1.5, 1.5); z = e.pos.z + U.rand(-1.5, 1.5); }
+      else { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r; x = c.x + Math.cos(a) * d; z = c.z + Math.sin(a) * d; }
+      const dx = x - c.x, dz = z - c.z, dl = Math.hypot(dx, dz); if (dl > r) { x = c.x + dx / dl * r; z = c.z + dz / dl * r; }
+      const fl = G.world.floorBelow(x, c.y + 2.5, z);
+      if (fl < -50 || Math.abs(fl - c.y) > 6) continue;
+      if (G.world.query(x - 0.05, fl + 0.25, z - 0.05, x + 0.05, fl + 1.4, z + 0.05).some((q) => q.alive !== false && !q.ghost && !q.enemyOnly)) continue;
+      return V(x, fl, z);
+    }
+    return c.clone();
+  }
+  function landed(pos, p, pw) {
+    env();
+    const c = pos.clone(), fl = G.world.floorBelow(c.x, c.y + 0.4, c.z);
+    // (thrown over an edge into the void: nothing to call the guns down on - it is lost, as a grenade thrown there is)
+    if (fl < -50 || c.y < G.world.killY + 1) { G.ui.toastSmall('☄ 発煙筒は奈落へ落ちた'); return; }
+    c.y = fl;
+    const ceil = ceilAbove(c, 40), room = ceil === null ? 40 : ceil - c.y, burn = 2 + p.dur + 0.6;
+    G.vfx.flareSmoke(c, burn, Math.random() * Math.PI * 2, room);
+    if (G.sfx.flareHiss) G.sfx.flareHiss(c.clone(), burn);
+    const brV = p.br * (1 + (P.stats.explosionRadius || 0)), n = Math.max(3, Math.round(p.dur * 2)), dmg = p.dmg * pw;
+    for (let i = 0; i < n; i++) {
+      const ti = 2 + (i + Math.random() * 0.7) * p.dur / n;
+      // fired far off (under a roof the dust it shakes down), then coming in for 1 s, then the blast
+      A.task(() => { if (G.sfx.artyBoom) G.sfx.artyBoom(c.clone()); if (ceil !== null) G.vfx.ceilSand(V(c.x + U.rand(-3, 3), ceil, c.z + U.rand(-3, 3)), 2.5, 1.2); }, Math.max(0.05, ti - 1.8));
+      A.task(() => {
+        const pt = shellPoint(c, p.r), cy = ceilAbove(pt, 60);
+        G.vfx.shellIn(pt, brV, 1.0, cy);
+        if (G.sfx.shellWhistle) G.sfx.shellWhistle(pt.clone(), 1.0);
+        if (cy !== null && cy > pt.y + 1) A.task(() => G.sfx.breakObj && G.sfx.breakObj(V(pt.x, cy, pt.z), 'stone'), 0.72);
+        A.task(() => {
+          C.explode(pt.clone().add(V(0, 0.4, 0)), p.br, dmg, { src: 'skill', ult: true, selfHit: true, color: 0xff8a40, knock: 9 });
+          G.vfx.shellBlast(pt, brV);
+        }, 1.0);
+      }, ti - 1.0);
+    }
+  }
+  // the burning flare in the hand gives off its fire, sparks and a thin smoke into the world: from where its head is seen on the screen
+  // (the arms' camera), as far out along that line of sight as it is from the eye; and its light on what is round
+  const _h = new THREE.Vector3(), _d = new THREE.Vector3(), _o = new THREE.Vector3();
+  let flT = 0;
+  function burnInHand(dt) {
+    const pr = prop(), W = G.weapons, cam = G.camera; if (!pr || !pr.parent || !W.vmCam || !cam) return;
+    pr.userData.burn(dt, 1);
+    if (G.avatar && G.avatar.tpK > 0.3) return;
+    pr.updateWorldMatrix(true, false);
+    _h.copy(pr.userData.head); pr.localToWorld(_h);
+    _d.set(0, 1, 0).transformDirection(pr.matrixWorld);
+    W.vmCam.updateMatrixWorld();
+    const dist = Math.max(0.25, _h.distanceTo(W.vmCam.getWorldPosition(_o)));
+    _h.project(W.vmCam);
+    cam.updateMatrixWorld();
+    const eye = cam.getWorldPosition(new THREE.Vector3()), ray = V(_h.x, _h.y, 0.5).unproject(cam).sub(eye).normalize();
+    const wp = eye.addScaledVector(ray, dist);
+    _d.transformDirection(W.vmCam.matrixWorldInverse).transformDirection(cam.matrixWorld);
+    G.vfx.flareFire(wp, _d, dt, { k: 0.5, smoke: 0.22, s: 0.3 });
+    flT -= dt; if (flT <= 0) { flT = U.rand(0.22, 0.32); G.fx.flash(wp, 0xff4a1c, U.rand(2.5, 4), flT + 0.05, 7); }
+  }
+  // ---- what is shown while it is in the hand: the buttons (the grenade's own box: style.css #gren-hint), and its flight
+  let hintEl = null;
+  function hint(on) {
+    if (!hintEl) hintEl = document.getElementById('gren-hint');
+    if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'gren-hint'; ((G.ui.el && G.ui.el.hud) || document.body).appendChild(hintEl); }
+    if (on) {
+      const M = document.documentElement.classList.contains('m'), k = (s) => `<kbd>${s}</kbd>`;
+      hintEl.innerHTML = `<b>☄ 支援砲撃</b><span>${k(M ? '射撃' : '左クリック')}投げる</span><span>${k(M ? '構え' : '右クリック')}下投げ</span><span>${k('長押し')}軌道表示</span><span>${k(M ? 'ULT' : G.input.skillKey(0))}しまう</span>`;
+    }
+    hintEl.classList.toggle('on', !!on);
+  }
+  const NDOT = 44;
+  let guide = null;
+  function ensureGuide() {
+    if (!guide) {
+      const add = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, o));
+      const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), add(0xffa070, { opacity: 0.85 }), NDOT); dots.frustumCulled = false; dots.renderOrder = 5;
+      const mark = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), add(0xff9a58, { opacity: 0.95 })); mark.renderOrder = 6;
+      const rg = new THREE.RingGeometry(0.975, 1, 72); rg.rotateX(-Math.PI / 2);
+      const ring = new THREE.Mesh(rg, add(0xc85a2a, { opacity: 0.55, side: THREE.DoubleSide })); ring.renderOrder = 5;
+      guide = { dots, mark, ring, k: 0 };
+    }
+    for (const o of [guide.dots, guide.mark, guide.ring]) if (o.parent !== G.scene) G.scene.add(o);
+    return guide;
+  }
+  function hideGuide() { if (guide) { guide.dots.visible = guide.mark.visible = guide.ring.visible = false; guide.k = 0; } }
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+  function drawGuide(dt, under, r) {
+    const g = ensureGuide();
+    g.k = Math.min(1, g.k + dt * 6);
+    const { o, vel } = G.GrenHold.launch(under);
+    const pos = o.clone(), v = vel.clone(), stepT = 1 / 40, dir = V(), pts = []; let hit = null;
+    for (let i = 0; i < 160 && !hit; i++) {
+      v.y -= 18 * stepT;
+      const L = v.length() * stepT; dir.copy(v).divideScalar(v.length());
+      const wh = G.world.raycast(pos, dir, L + 0.06);
+      if (wh) { pos.addScaledVector(dir, wh.t); hit = { p: pos.clone(), n: wh.normal || UP }; break; }
+      const eh = G.enemies.raycast && G.enemies.raycast(pos, dir, L, 0.06);
+      if (eh) { pos.addScaledVector(dir, eh.t); hit = { p: pos.clone(), n: UP }; break; }
+      pos.addScaledVector(dir, L);
+      if (pos.distanceToSquared(G.camera.position) > 0.2) pts.push(pos.clone());
+      if (pos.y < G.world.killY - 10) break;
+    }
+    const n = Math.min(NDOT, pts.length), every = Math.max(1, pts.length / NDOT), t = G.game.time;
+    for (let i = 0; i < NDOT; i++) {
+      if (i >= n) { _m.makeScale(0, 0, 0); g.dots.setMatrixAt(i, _m); continue; }
+      const p = pts[Math.min(pts.length - 1, Math.floor(i * every))];
+      const near = Math.min(1, 0.12 + p.distanceTo(G.camera.position) * 0.16);
+      const s = (0.042 + 0.018 * Math.max(0, Math.sin(t * 10 - i * 0.5))) * g.k * (0.6 + 0.4 * i / NDOT) * near;
+      _m.compose(p, _q.identity(), _s.set(s, s, s)); g.dots.setMatrixAt(i, _m);
+    }
+    g.dots.count = NDOT; g.dots.instanceMatrix.needsUpdate = true; g.dots.visible = true;
+    if (hit) {
+      const x = hit.p.x + hit.n.x * 0.2, z = hit.p.z + hit.n.z * 0.2, fl = G.world.floorBelow(x, hit.p.y + 0.3, z), y = fl > -50 ? fl : hit.p.y;
+      g.mark.position.set(x, y + 0.14, z); g.mark.scale.setScalar((0.9 + 0.2 * Math.sin(t * 9)) * (0.6 + 0.4 * g.k)); g.mark.visible = true;
+      g.ring.position.set(x, y + 0.06, z); g.ring.scale.setScalar(r * (0.97 + 0.03 * Math.sin(t * 3))); g.ring.material.opacity = 0.5 * g.k; g.ring.visible = true;
+    } else g.mark.visible = g.ring.visible = false;
+  }
+
+  // ---------------------------------------------------------------- 突破
+  // A breath to throw the weight forward (0.2 s, held to the spot), then a charge straight on along the way you face (level) at BR.spd
+  // m/s for len m: every foe met is struck with the shoulder (hit) and thrown ahead and aside, stunned a moment, once each. A big foe
+  // (a brute, a golem, a guardian) or a wall stops it where it is met, as does a drop of more than 2.5 m ahead (it never runs off an
+  // edge, nor out of the field); where it stops, the ground is split by a shock out to r (dmg, thrown off, stunned 1.5 s; a guardian is
+  // not stunned). Steps and slopes it takes as a run does (player.js physics: the step up, the snap down). From the cast until a moment
+  // after it stops, BR.armor less damage taken (as 不屈の城塞's: its level adds to it the same way)
+  const BR = { wind: 0.2, spd: 34, armor: 0.6 };
+  A.breachArmor = BR.armor;
+  function breach(sk, o) {
+    const { p, sc, tmp } = o, id = sk.id, area = G.game.area;
+    const f = P.forward(); f.y = 0; if (f.lengthSq() < 1e-6) f.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); f.normalize();
+    const side = V(-f.z, 0, f.x), runMax = p.len / BR.spd;
+    tmp('ult_breach', BR.wind + runMax + 0.4, { armor: BR.armor }, '🦏', '突破');
+    if (P.grapple && (P.grapple.state === 'attached' || P.grapple.state === 'firing')) P.detachGrapple(false);
+    if (P.sliding) P.endSlide();
+    G.sfx.breach('wind', P.pos.clone());
+    const hit = new Set(), last = P.pos.clone();
+    let t = 0, ph = 0, ran = 0, scr = 0, ended = false, n = 0;
+    const stop = (foe) => {
+      if (ended) return; ended = true;
+      P.dragT = 0; P.vel.x *= 0.15; P.vel.z *= 0.15;
+      tmp('ult_breach', 0.4, { armor: BR.armor }, '🦏', '突破');
+      slam(p, sc, f, foe);
+    };
+    A.flow((dt) => {
+      if (ended) return false;
+      if (P.dead || G.game.area !== area) { ended = true; return false; }
+      t += dt;
+      if (ph === 0) {
+        P.dragT = Math.max(P.dragT || 0, 0.05);
+        const k = Math.max(0, 1 - dt * 14); P.vel.x *= k; P.vel.z *= k;
+        if (t >= BR.wind) { ph = 1; t = 0; last.copy(P.pos); G.sfx.breach('run', P.pos.clone(), runMax); }
+        else return true;
+      }
+      // how far the last frame took you (the speed was set the frame before): a wall met stops it
+      const mv = Math.hypot(P.pos.x - last.x, P.pos.z - last.z);
+      last.copy(P.pos);
+      if (n++ > 0) { ran += mv; if (mv < BR.spd * dt * 0.35) { stop(null); return false; } }
+      // a foe in the way, at the shoulder: a big one stops it; the rest are thrown aside
+      const c0 = V(P.pos.x + f.x * 0.6, P.pos.y + 0.9, P.pos.z + f.z * 0.6);
+      for (const e of G.enemies.inRadius(c0, 1.6)) {
+        if (!e.alive || e.ally || hit.has(e)) continue;
+        const big = e.boss || e.big || (e.def && e.def.plan === 'golem');
+        if (big) { stop(e); return false; }
+        const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, fw = dx * f.x + dz * f.z, sd = dx * side.x + dz * side.z, er = e.radius || 0.5;
+        if (fw < -er || Math.abs(sd) > er + P.hw + 0.45) continue;
+        if (e.pos.y > P.pos.y + P.height + 0.2 || e.pos.y + (e.height || 1.8) < P.pos.y - 0.3) continue;
+        hit.add(e);
+        const kd = f.clone().multiplyScalar(0.75).addScaledVector(side, (sd < 0 ? -1 : 1) * 0.6); kd.y = 0.55; kd.normalize();
+        C.damageEnemy(e, sc(p.hit), { src: 'skill', ult: true, knock: 18, dir: kd, pos: e.centerPos() });
+        if (e.alive && !e.boss) C.stun(e, 1.2);
+        G.sfx.breach('hit', e.centerPos()); G.fx.dust(e.pos.clone().add(V(0, 0.2, 0)), UP, 0x8a7a60, 8); P.addShake(0.14);
+      }
+      // a drop ahead (or the edge of the world): stop at it
+      const fl = G.world.floorBelow(P.pos.x + f.x * 1.2, P.pos.y + 0.6, P.pos.z + f.z * 1.2);
+      if (fl < P.pos.y - 2.5) { stop(null); return false; }
+      if (ran >= p.len - 0.05) { stop(null); return false; }
+      P.dragT = Math.max(P.dragT || 0, 0.1);
+      P.vel.x = f.x * BR.spd; P.vel.z = f.z * BR.spd;
+      P.fovKick = Math.max(P.fovKick || 0, 7);
+      scr += mv; if (scr > 1.4 && P.grounded) { scr = 0; G.vfx.scrape(P.pos.clone(), f); }
+      // dust hanging in the air ahead, off to the sides and low: met and passed at the charge's speed, it streams by (the speed is seen
+      // without the view itself being shaken)
+      for (let i = 0; i < 3; i++) {
+        const a = Math.random() < 0.5 ? -1 : 1, lat = a * U.rand(1.2, 3.2), ah = U.rand(4, 9);
+        G.fx.norm.spawn(P.pos.x + f.x * ah + side.x * lat, P.pos.y + U.rand(0.1, 2.4), P.pos.z + f.z * ah + side.z * lat, 0, U.rand(-0.1, 0.1), 0, U.rand(0.35, 0.6), 0.03, 0.06, 0.62, 0.58, 0.52, 0.3, 0, 0);
+      }
+      return true;
+    }, id);
+  }
+  function slam(p, sc, f, foe) {
+    const c = P.pos.clone(), fl = G.world.floorBelow(c.x, c.y + 0.3, c.z); if (fl > -50) c.y = fl;
+    play('ult_breach_end');
+    G.vfx.quake(c, p.r, f);
+    A.radial(c, p.r, 0.3, (e) => {
+      const to = e.pos.clone().sub(c).setY(0); if (to.lengthSq() < 1e-4) to.copy(f); to.normalize(); to.y = 0.5;
+      C.damageEnemy(e, sc(p.dmg), { src: 'skill', ult: true, knock: 14, dir: to.normalize() });
+      if (e.alive && !e.boss) C.stun(e, 1.5);
+    }, (e) => !e.ally);
+    // (the things set about the floor near it shaken loose: barrels, crates, urns)
+    for (const ds of G.world.destructibles || []) if (ds.alive && ds.pos.distanceTo(c) < p.r * 0.55) C.damageDestructible(ds, sc(p.dmg), c);
+    G.sfx.breach('slam', c.clone());
+    P.addShake(0.6, foe ? foe.pos : null);
+    G.fx.dust(c.clone().add(V(0, 0.1, 0)), UP, 0x8a7a60, 24);
+  }
+
+  // ---------------------------------------------------------------- 標的指定
+  // The foes in sight (on the screen, 80 m at most, nothing in the way to their middle or their head), nearest the aim first, up to n:
+  // marked one by one a moment apart (vfx.js foeMark: the mark, the outline seen through walls, and the crit it brings - every hit a
+  // crit, the crit's multiplier raised by cm, which its level raises as the buffs' are raised (A.effK) and its 威力強化 by 35% each).
+  // None in sight: nothing goes off, and the cooldown waits
+  function mark(sk, o) {
+    const { p } = o, cam = G.camera; cam.updateMatrixWorld();
+    const eye = cam.getWorldPosition(V()), fw = P.forward();
+    const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const cand = [];
+    for (const e of G.enemies.inRadius(eye, 80)) {
+      if (!e.alive || e.ally || e.dying) continue;
+      const c = e.centerPos();
+      if (!fr.containsPoint(c)) continue;
+      if (!G.world.los(eye, c) && !G.world.los(eye, V(c.x, e.pos.y + (e.height || 1.6) * 0.9, c.z))) continue;
+      cand.push({ e, k: c.sub(eye).normalize().dot(fw) });
+    }
+    if (!cand.length) { G.ui.toastSmall('💯 見えている敵がいない'); G.sfx.ui('deny'); G.ui.abilityDeny(sk); return false; }
+    cand.sort((a, b) => b.k - a.k);
+    const list = cand.slice(0, p.n).map((x) => x.e), mul = A.markMul(sk), dur = p.dur;
+    list.forEach((e, i) => {
+      const d = 0.14 + i * 0.08;
+      G.vfx.foeMark(e._nid !== undefined ? e._nid : e, d, dur, mul);
+      A.task(() => { if (G.sfx.markLock) G.sfx.markLock(i); }, d + 0.16);
+    });
+    const all = 0.14 + (list.length - 1) * 0.08 + dur;
+    C.temp('ult_mark', all, {}, '💯', '標的指定');
+    A.task(() => { if (G.sfx.markOut) G.sfx.markOut(); }, all);
+    return true;
+  }
+  A.markMul = (sk, bare) => sk.def.p.cm * A.effK(sk, bare) * (1 + (bare ? 0 : A.skm(sk.id).dmg));
+
+  // ---- each frame, and an area left
+  const uua = A.updateUltAuras;
+  A.updateUltAuras = function (dt) { uua.call(A, dt); try { flareTick(dt); } catch (e) { console.error(e); flareEnd(false); } };
+  const cua = A.clearUltAuras;
+  A.clearUltAuras = function () { if (FL) flareEnd(false); cua.call(A); };
 })();

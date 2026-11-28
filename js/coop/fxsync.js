@@ -37,7 +37,9 @@
     }
     // the mesh effects (vfx.js) go the same way; what one of them makes on its own (a nova's spikes, its bolts) is not sent again
     const VX = G.vfx;
-    for (const fn of ['nova', 'wave', 'pillar', 'slash', 'spikes', 'meteor', 'bell', 'shield', 'motes', 'area', 'wall', 'tube', 'fan', 'vortex']) {
+    // (支援砲撃's flare lying in its smoke and its shells, 突破's scraped ground and its split floor, 標的指定's marks - by the foe's
+    // number: vfx.js, the block at its end)
+    for (const fn of ['nova', 'wave', 'pillar', 'slash', 'spikes', 'meteor', 'bell', 'shield', 'motes', 'area', 'wall', 'tube', 'fan', 'vortex', 'flareSmoke', 'shellIn', 'shellBlast', 'ceilSand', 'scrape', 'quake', 'foeMark']) {
       const f = VX[fn]; if (!f) continue;
       VX[fn] = function () {
         if (own() && !(K._vxDepth > 0)) push(['v', fn, Array.prototype.map.call(arguments, enc)]);
@@ -78,10 +80,26 @@
     const putRay = (m) => { let h = rays.get(m.id); if (!h || h.gone) { K._fxNet = true; try { h = vray.call(VX, m.c, m.c2 ?? undefined, m.al ?? undefined); } finally { K._fxNet = false; } rays.set(m.id, h); } h.set(V(...m.a), V(...m.b), m.r, m.rv ?? undefined); if (rays.size > 40) for (const [k, v] of rays) if (v.gone) rays.delete(k); };
     // sounds go the same way, a few at a time: skills, the guardian's attacks, and on the host the foes' growls and swings (the guests' foes are puppets and make none)
     let sndN = 0;
-    for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet']) {
+    for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach']) {
       const f = G.sfx[fn]; if (!f) continue;
       G.sfx[fn] = function () {
         if ((own() || (K.ownS > 0 && !K._fxNet)) && sndN < 10) { sndN++; push(['s', fn, Array.prototype.map.call(arguments, enc)]); }
+        return f.apply(G.sfx, arguments);
+      };
+    }
+    // 駆け抜け斬り・盾突進 (abilities.js): the wake and the cuts, and their sounds (each given where it is, so that it is heard from there)
+    for (const fn of ['rushTrail', 'rushMark']) {
+      const f = VX[fn]; if (!f) continue;
+      VX[fn] = function () {
+        if (own() && !(K._vxDepth > 0)) push(['v', fn, Array.prototype.map.call(arguments, enc)]);
+        K._vxDepth = (K._vxDepth || 0) + 1;
+        try { return f.apply(VX, arguments); } finally { K._vxDepth--; }
+      };
+    }
+    for (const fn of ['rushCut', 'rushSever', 'shieldCharge', 'shieldSlam']) {
+      const f = G.sfx[fn]; if (!f) continue;
+      G.sfx[fn] = function () {
+        if (own() && sndN < 10) { sndN++; push(['s', fn, Array.prototype.map.call(arguments, enc)]); }
         return f.apply(G.sfx, arguments);
       };
     }
@@ -211,7 +229,7 @@
       if (info && info.enemy) { K._noMirror = (K._noMirror || 0) + 1; try { return ex.call(C, pos, r, dmg, info); } finally { K._noMirror--; } }
       K.own++;
       try {
-        if (info && info.grenade && !info.isCluster && !info.noSelf) push(['x', { p: K.vec(pos), r: r2(r * (1 + P.stats.explosionRadius)), d: r2(dmg), who: K.id }]);
+        if (info && (info.grenade || info.selfHit) && !info.isCluster && !info.noSelf) push(['x', { p: K.vec(pos), r: r2(r * (1 + P.stats.explosionRadius)), d: r2(dmg), who: K.id }]);
         return ex.call(C, pos, r, dmg, info);
       } finally { K.own--; }
     };

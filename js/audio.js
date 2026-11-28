@@ -4065,4 +4065,163 @@
   // (begun a moment after the sound itself starts - at the title, or as a run is first made, a guest's as well - and, if an area is being
   // readied then, after its black screen: not in it, where the slices would wait on the area's own warm-up and it on them)
   { const init1 = A.init; A.init = function () { const had = !!ctx; init1.apply(this, arguments); if (!had && ctx) setTimeout(() => { const GM = G.game; (GM && GM._warming && GM._warmP ? GM._warmP : Promise.resolve()).then(() => setTimeout(() => A.sndPrep(), 300), () => A.sndPrep()); }, 1200); }; }
+
+  // ---------- 駆け抜け斬り・盾突進 (abilities.js A.rushCut / A.shieldRush) ----------
+  // the run: the blade drawn (steel along the scabbard's mouth, a short rising scrape), then the air torn open (a hiss sweeping down,
+  // the push of air under it). k < 1: 鎌鼬's second cut, the air alone, fainter
+  A.rushCut = function (k, pos) {
+    if (!ctx || !voice(0.5)) return;
+    k = k ?? 1;
+    const t = ctx.currentTime, out = dest(pos || null, 0.3); out.gain.value = 0.8 * k;
+    if (k >= 1) scrape(t, out, 3200, 6200, 0.07, 0.35, { q: 2.5, rough: 0.5 });
+    nz({ t: t + 0.04, buf: 'pink', f: [['bandpass', 3000, 1.1, 650, 0.24]], g: 0.75, a: 0.01, d: 0.3, to: out });
+    nz({ t: t + 0.04, f: [['highpass', 5200, 0.7]], g: 0.22, a: 0.003, d: 0.12, to: out });
+    nz({ t: t + 0.05, buf: 'brown', f: [['lowpass', 420]], g: 0.45, a: 0.02, d: 0.28, to: out });
+  };
+  // a foe's cut landing: a wet slice falling in pitch, the body of the blow under it, the edge ringing a moment
+  A.rushSever = function (pos, k) {
+    if (!ctx || !voice(0.3)) return;
+    k = k ?? 1;
+    const t = ctx.currentTime, out = dest(pos || null, 0.25); out.gain.value = 0.6 * k;
+    nz({ t, f: [['bandpass', vr(2600, 0.15), 1.2, 900, 0.09]], g: 0.6, a: 0.002, d: 0.1, to: out });
+    nz({ t: t + 0.006, buf: 'pink', f: [['lowpass', 900, 0.8]], g: 0.45, a: 0.003, d: 0.12, to: out });
+    tn({ t: t + 0.003, f0: vr(5200, 0.05), f1: 4800, d: 0.18, g: 0.035, to: out, type: 'sine' });
+  };
+  // the blade put back: slid home along the scabbard, and the guard meeting its mouth with a hard little click
+  A.rushSheathe = function () {
+    if (!ctx || !voice(0.4)) return;
+    const t = ctx.currentTime, out = dest(null, 0.15); out.gain.value = 0.55;
+    scrape(t, out, 3400, 2100, 0.16, 0.22, { q: 2.2, rough: 0.6 });
+    strike(t + 0.17, out, [[2300, 0.35, 0.04], [3900, 0.2, 0.03], [6100, 0.08, 0.02]], { g: 0.3, hp: 2000, d: 0.002 });
+    tn({ t: t + 0.17, f0: 1900, f1: 1500, d: 0.05, g: 0.08, to: out, type: 'triangle' });
+  };
+  // the shield taken up and the body thrown behind it: the strap's leather creaking, the iron rim and rivets rattling, the weight
+  A.shieldCharge = function (pos) {
+    if (!ctx || !voice(0.6)) return;
+    const t = ctx.currentTime, out = dest(pos || null, 0.2); out.gain.value = 0.7;
+    scrape(t, out, 900, 620, 0.12, 0.4, { buf: 'pink', q: 2.5, rough: 0.85 });
+    strike(t + 0.05, out, [[620, 0.3, 0.1], [1450, 0.18, 0.07], [2380, 0.08, 0.05]], { g: 0.08, hp: 900, d: 0.004, at: [0, 0.035, 0.07], lv: [1, 0.6, 0.35] });
+    nz({ t: t + 0.08, buf: 'brown', f: [['lowpass', 380]], g: 0.4, a: 0.03, d: 0.3, to: out });
+  };
+  // a footfall of the charge: the heel driven down hard (a low thud under the floor's own step)
+  A.shieldStomp = function (surface, pos) {
+    if (!ctx) return;
+    if (!pos) A.step(surface, 1.25); // (another's charge, on this screen: the thud alone, where it is)
+    if (!voice(0.2)) return;
+    const t = ctx.currentTime, out = dest(pos || null, 0.12); out.gain.value = 0.5;
+    tn({ t, f0: vr(78, 0.08), f1: 42, d: 0.09, g: 0.6, to: out, type: 'sine' });
+    nz({ t, buf: 'brown', f: [['lowpass', 260]], g: 0.4, a: 0.003, d: 0.08, to: out });
+  };
+  // the shield's face meeting something: a foe (wall false: a heavy dull blow on a body, the iron ringing low) or a wall (wall true: the
+  // stone struck, dull and deep, grit falling after)
+  A.shieldSlam = function (pos, wall) {
+    if (!ctx || !voice(0.6)) return;
+    const t = ctx.currentTime, out = dest(pos || null, 0.35); out.gain.value = wall ? 0.9 : 0.75;
+    tn({ t, f0: wall ? 95 : 130, f1: wall ? 38 : 55, d: wall ? 0.22 : 0.14, g: 0.75, to: out, type: 'sine' });
+    nz({ t, buf: 'brown', f: [['lowpass', wall ? 700 : 1000, 0.7, 180, 0.2]], g: 0.7, a: 0.002, d: wall ? 0.25 : 0.16, to: out });
+    strike(t + 0.002, out, [[410, 0.3, 0.16], [980, 0.16, 0.1], [1720, 0.07, 0.06]], { g: 0.12, hp: 1200, d: 0.003 });
+    if (wall) for (let i = 0; i < 6; i++) nz({ t: t + 0.08 + Math.random() * 0.35, f: [['bandpass', vr(2400, 0.4), 3]], g: 0.06 + Math.random() * 0.05, a: 0.001, d: 0.02, to: out });
+  };
+
+  // ---------- 支援砲撃・突破・標的指定 (ultimates.js) ----------
+  // noise that goes on as long as it is asked (the noise buffers are 2-3 s: these loop theirs), through one band, rising in a and dying in r
+  function hissFor(t, d, to, f, q, g, a, r, buf) {
+    const src = ctx.createBufferSource(); src.buffer = buf === 'brown' ? brown : buf === 'pink' ? pink : white; src.loop = true;
+    const bq = ctx.createBiquadFilter(); bq.type = 'bandpass'; bq.frequency.value = f; bq.Q.value = q || 0.8;
+    const e = ctx.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g, t + (a || 0.05)); e.gain.setValueAtTime(g, t + Math.max(a || 0.05, d - (r || 0.3))); e.gain.linearRampToValueAtTime(0.0001, t + d);
+    src.connect(bq); bq.connect(e); e.connect(to); src.start(t, Math.random() * 1.5); src.stop(t + d + 0.05);
+    return { src, bq, e };
+  }
+  // a field gun firing far off, the shell on its way: a deep thump arriving a little dull, the hills rolling it on
+  A.artyBoom = function (pos) {
+    if (!ctx || !voice(2.2)) return;
+    const t = ctx.currentTime, out = dest(null, 0.9); out.gain.value = vr(0.55, 0.15);
+    smp('gd_shot', null, 0.35, 0.42, 1.0);
+    tn({ t, f0: vr(58, 0.1), f1: 26, d: 0.9, g: 0.9, to: out });
+    nz({ t, buf: 'brown', f: [['lowpass', 520, 0.6, 90, 1.4]], g: 0.75, a: 0.03, d: 1.5, to: out });
+    nz({ t: t + 0.25, buf: 'brown', f: [['lowpass', 260, 0.7]], g: 0.35, a: 0.2, d: 1.6, to: out });
+  };
+  // the shell coming in over lead s to pos: the whistle of it falling (its note dropping as it nears), the air it tears, louder and louder
+  A.shellWhistle = function (pos, lead) {
+    if (!ctx || !voice(lead + 0.2)) return;
+    lead = lead || 1;
+    const t = ctx.currentTime, out = dest(pos, 0.35); out.gain.value = 0.6;
+    const f0 = vr(1500, 0.08);
+    tn({ t, f0, f1: f0 * 0.36, fd: lead, a: lead * 0.92, d: 0.08, g: 0.16, to: out, type: 'sine' });
+    tn({ t, f0: f0 * 1.012, f1: f0 * 0.37, fd: lead, a: lead * 0.92, d: 0.08, g: 0.07, to: out, type: 'triangle', lp: 2600 });
+    nz({ t, buf: 'pink', f: [['bandpass', 3200, 5, 900, lead]], g: 0.22, a: lead * 0.9, d: 0.08, to: out });
+    nz({ t: t + lead * 0.6, buf: 'white', f: [['bandpass', 1800, 1.2, 600, lead * 0.4]], g: 0.18, a: lead * 0.35, d: 0.06, to: out });
+  };
+  // the flare struck: the striker dragged across its cap, a pop as it takes, its fierce hiss starting
+  A.flareIgnite = function () {
+    if (!ctx || !voice(0.9)) return;
+    const t = ctx.currentTime, out = dest(null, 0.15); out.gain.value = 0.7;
+    scrape(t, out, 2600, 1700, 0.13, 0.55, { rough: 0.95 });
+    nz({ t: t + 0.12, f: [['highpass', 1800]], g: 0.35, d: 0.03, to: out });
+    tn({ t: t + 0.12, f0: 210, f1: 90, d: 0.07, g: 0.18, to: out, type: 'triangle' });
+    hissFor(t + 0.13, 0.75, out, 3600, 0.7, 0.24, 0.08, 0.3);
+    for (let i = 0; i < 6; i++) nz({ t: t + 0.15 + Math.random() * 0.6, f: [['bandpass', vr(4200, 0.3), 3]], g: 0.07, d: 0.012, to: out });
+  };
+  // a lit flare burning for up to d s, in the hand (pos null) or where it lies: its hiss and the crackle of it spitting. Returns
+  // { stop() } (the flare in the hand is put away or thrown: its hiss cut off over a tenth of a second)
+  A.flareHiss = function (pos, d) {
+    if (!ctx || !voice(Math.min(d, 2))) return null;
+    const t = ctx.currentTime, out = dest(pos || null, 0.25); out.gain.value = pos ? 0.55 : 0.3;
+    const hs = [hissFor(t, d, out, 3300, 0.6, 0.2, 0.15, 0.6), hissFor(t, d, out, 900, 0.8, 0.09, 0.3, 0.6, 'pink')];
+    for (let i = 0, n = Math.round(Math.min(d, 12) * 7); i < n; i++) nz({ t: t + Math.random() * Math.min(d, 12), f: [['bandpass', vr(3800, 0.35), 3]], g: 0.05 + Math.random() * 0.05, d: 0.01 + Math.random() * 0.015, to: out });
+    return {
+      stop() {
+        const n = ctx.currentTime;
+        for (const h of hs) { try { h.e.gain.cancelScheduledValues(n); h.e.gain.setValueAtTime(Math.max(0.0001, h.e.gain.value), n); h.e.gain.linearRampToValueAtTime(0.0001, n + 0.1); h.src.stop(n + 0.13); } catch (e) { /* already over */ } }
+        try { out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0.0001, n + 0.1); } catch (e) { /* already over */ }
+      },
+    };
+  };
+  // 突破: what = 'wind' (the weight thrown forward, boots digging in), 'run' (d s of the charge: the air and the pounding of it), 'hit'
+  // (a body met with the shoulder) or 'slam' (stopped dead: the ground split under it); pos: where (the one charging, or the foe met)
+  A.breach = function (what, pos, d) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (what === 'wind') {
+      if (!voice(0.4)) return;
+      const out = dest(pos || null, 0.1); out.gain.value = 0.7;
+      scrape(t, out, 700, 380, 0.22, 0.6, { buf: 'pink', rough: 0.8 });
+      tn({ t, f0: 52, f1: 80, d: 0.25, a: 0.18, g: 0.5, to: out });
+      nz({ t: t + 0.05, buf: 'pink', f: [['bandpass', 380, 1.2, 1200, 0.2]], g: 0.3, a: 0.15, d: 0.08, to: out });
+    } else if (what === 'run') {
+      d = d || 0.6; if (!voice(d)) return;
+      const out = dest(pos || null, 0.12); out.gain.value = 0.75;
+      const w = hissFor(t, d, out, 500, 0.8, 0.5, 0.1, 0.15, 'pink'); w.bq.frequency.setValueAtTime(500, t); w.bq.frequency.exponentialRampToValueAtTime(1400, t + d);
+      for (let i = 0, n = Math.max(2, Math.round(d / 0.13)); i < n; i++) { const tt = t + i * (d / n); tn({ t: tt, f0: 95, f1: 45, d: 0.08, g: 0.45, to: out }); nz({ t: tt, buf: 'brown', f: [['lowpass', 500]], g: 0.4, d: 0.06, to: out }); }
+      scrape(t, out, 900, 500, d, 0.35, { buf: 'pink', rough: 0.9 });
+    } else if (what === 'hit') {
+      if (!voice(0.3)) return;
+      if (!smp('melee_blunt', pos, 1.0, 0.72)) { const out = dest(pos, 0.2); out.gain.value = 0.9; tn({ t, f0: 120, f1: 50, d: 0.12, g: 0.8, to: out, type: 'triangle' }); nz({ t, buf: 'pink', f: [['lowpass', 900]], g: 0.7, d: 0.1, to: out }); }
+      const out = dest(pos, 0.2); out.gain.value = 0.6; tn({ t, f0: 70, f1: 34, d: 0.2, g: 0.7, to: out });
+    } else if (what === 'slam') {
+      if (!voice(1.8)) return;
+      const out = dest(pos, 0.7); out.gain.value = 1.1;
+      smp('explosion_tail', pos, 0.6, 0.78, 0.7);
+      tn({ t, f0: 62, f1: 22, d: 0.9, g: 1.0, to: out });
+      nz({ t, buf: 'brown', f: [['lowpass', 900, 0.6, 110, 0.8]], g: 0.9, a: 0.004, d: 0.9, to: out });
+      nz({ t, f: [['highpass', 2200]], g: 0.3, d: 0.02, to: out });
+      // (the stone cracking: dull knocks running out, then grit falling back)
+      strike(t + 0.02, out, [[310, 0.6, 0.12], [520, 0.4, 0.09], [870, 0.25, 0.06]], { g: 0.25, hp: 1500, d: 0.004, at: [0, 0.05, 0.11, 0.19, 0.3], lv: [1, 0.8, 0.7, 0.5, 0.35] });
+      for (let i = 0; i < 12; i++) nz({ t: t + 0.3 + Math.random() * 0.9, buf: i % 2 ? 'white' : 'pink', f: [['bandpass', vr(i % 2 ? 2800 : 900, 0.4), 3]], g: 0.05 + Math.random() * 0.05, d: 0.02 + Math.random() * 0.04, to: out });
+    }
+  };
+  // 標的指定: the i-th mark closing on its foe - a small dry tick, like a sight's turret, a step higher each time; and the marks running out
+  A.markLock = function (i) {
+    if (!ctx || !voice(0.2)) return;
+    const t = ctx.currentTime, out = dest(null, 0.08); out.gain.value = 0.4;
+    const k = Math.pow(1.04, i || 0);
+    strike(t, out, [[2900 * k, 0.5, 0.05], [4700 * k, 0.3, 0.03], [6900 * k, 0.15, 0.02]], { g: 0.2, hp: 3000, d: 0.002 });
+    tn({ t: t + 0.004, f0: 1250 * k, f1: 1180 * k, d: 0.07, g: 0.05, to: out, type: 'sine' });
+  };
+  A.markOut = function () {
+    if (!ctx || !voice(0.4)) return;
+    const t = ctx.currentTime, out = dest(null, 0.1); out.gain.value = 0.3;
+    tn({ t, f0: 1300, f1: 700, d: 0.3, g: 0.05, to: out, type: 'sine' });
+    nz({ t, f: [['bandpass', 3000, 2, 1500, 0.25]], g: 0.06, a: 0.02, d: 0.25, to: out });
+  };
 })();

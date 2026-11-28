@@ -1332,4 +1332,448 @@
     for (let i = dbg.length - 1; i >= 0; i--) { const d = dbg[i]; d.t -= dt; if (d.t <= 0) { scene.remove(d.o); d.o.geometry.dispose(); dbg.splice(i, 1); } }
   };
   VX.liveCount = () => live.length;
+  // ================================================================ 駆け抜け斬り (abilities.js A.rushCut)
+  // Both are drawn with the slash's and the crescent's shaders (warmed in VX.init): no program of their own.
+  // The wake: the air torn along the run, laid frame by frame from a to b (the blade's height): two thin sheets crossed along the way
+  // (one level, one upright, so that it reads from any side), a line of steel bright down the middle of each, fading out w to either
+  // side. Each piece fades on its own, the oldest first, over dur. o: { w, dur, a (its strength) }
+  VX.rushTrail = function (a, b, col, o) {
+    o = o || {};
+    const d = V(b.x - a.x, b.y - a.y, b.z - a.z), L = d.length(); if (L < 0.02 || !scene) return;
+    d.divideScalar(L);
+    const w = o.w ?? 0.3, dur = o.dur ?? 0.45;
+    const s = V(-d.z, 0, d.x); if (s.lengthSq() < 0.04) s.set(1, 0, 0); s.normalize();
+    const up = V().crossVectors(s, d).normalize();
+    const pos = [], au = [], av = [], idx = [], N = Math.max(1, Math.ceil(L / 0.5));
+    let base = 0;
+    for (const [sd, ww] of [[s, w], [up, w * 0.55]]) {
+      for (let i = 0; i <= N; i++) {
+        const k = i / N, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k;
+        pos.push(x - sd.x * ww, y - sd.y * ww, z - sd.z * ww, x, y, z, x + sd.x * ww, y + sd.y * ww, z + sd.z * ww);
+        au.push(0.5, 0.5, 0.5); av.push(0, 0.95, 0);
+        if (i < N) { const r = base + i * 3; idx.push(r, r + 1, r + 3, r + 1, r + 4, r + 3, r + 1, r + 2, r + 4, r + 2, r + 5, r + 4); }
+      }
+      base += (N + 1) * 3;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1)); g.setAttribute('aV', new THREE.Float32BufferAttribute(av, 1)); g.setIndex(idx);
+    // (uP runs 0.5 -> 1.5 over dur: every point of the piece is at 0.5 along, so all of it fades together)
+    const mat = mk(SLASH_VS, SLASH_FS, { uP: { value: 0.5 }, uA: { value: o.a ?? 1 }, uC: { value: tone(col) }, uTail: { value: 1 } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 8;
+    scene.add(m);
+    let t = 0;
+    live.push({
+      update(dt) { t += dt; mat.uniforms.uP.value = 0.5 + Math.min(1, t / dur); return t < dur; },
+      dispose() { scene.remove(m); g.dispose(); mat.dispose(); },
+    });
+  };
+  // A foe cut as the run goes through it (c its middle, dir the run's way, r its size): the blade's line laid across it at once, faint
+  // (it has been cut and has not felt it yet); at delay s the cut opens: a crescent of the edge flares across it, spreads and is gone
+  let rushLineGeo = null;
+  VX.rushMark = function (c, dir, col, r, delay) {
+    if (!scene) return;
+    cresGeos();
+    if (!rushLineGeo) rushLineGeo = arcGeo(1.0, 1.05, 2.3, 30);
+    const d = V(dir.x, 0, dir.z); if (d.lengthSq() < 1e-4) d.set(0, 0, 1); d.normalize();
+    const g = new THREE.Group(); g.rotation.order = 'YXZ'; g.rotation.set(rnd(-0.06, 0.06), Math.atan2(d.x, d.z), rnd(-0.2, 0.2));
+    const S = r || 0.9; g.scale.setScalar(S);
+    g.position.set(c.x - d.x * 1.04 * S, c.y, c.z - d.z * 1.04 * S); // (the middle of its edge on the foe's middle)
+    const lay = (geo, al, y) => { const mt = crescentMat(col); mt.uniforms.uA.value = 0; const m = new THREE.Mesh(geo, mt); m.position.y = y || 0; m.frustumCulled = false; m.renderOrder = 9; g.add(m); return [mt, al]; };
+    const line = lay(rushLineGeo, 0.5), flare = [lay(cresGlowGeo, 0.3), lay(cresGeo, 1), lay(cresGeo, 0.5, 0.03), lay(cresGeo, 0.5, -0.03)];
+    scene.add(g);
+    const D = delay || 0.1, F = 0.22;
+    let t = 0;
+    live.push({
+      update(dt) {
+        t += dt;
+        line[0].uniforms.uA.value = line[1] * (t < D ? Math.min(1, t / 0.03) * (0.85 + 0.15 * Math.sin(t * 90)) : Math.max(0, 1 - (t - D) / 0.06));
+        const f = t < D ? 0 : (t - D) / F, k = f <= 0 ? 0 : f < 0.12 ? f / 0.12 : Math.max(0, 1 - (f - 0.12) / 0.88);
+        for (const [mt, al] of flare) mt.uniforms.uA.value = al * k * k;
+        if (f > 0) g.scale.setScalar(S * (1 + 0.35 * Math.min(1, f)));
+        return t < D + F;
+      },
+      dispose() { scene.remove(g); line[0].dispose(); for (const [mt] of flare) mt.dispose(); },
+    });
+  };
+})();
+
+// ================================================================ 支援砲撃・突破・標的指定 (ultimates.js)
+// 支援砲撃: the flare (in the hand, thrown, lying where it fell with its coloured smoke blown off by the wind), each shell coming in (its
+// shadow on the ground and the warning ring, the shell falling - through the ceiling where there is one) and the earth it throws up;
+// 突破: the ground scraped by the charge and broken where it stops; 標的指定: the marks on the targets (a thin diamond that closes on
+// each, their outlines seen through walls). They keep a list of their own (VX.update and VX.clear run it too). Each takes positions,
+// numbers and, for a mark, the foe (or its number in co-op): coop/fxsync.js replays them by name on the other screens.
+(function () {
+  const VX = G.vfx; if (!VX) return;
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const tone = (c) => (G.fx && G.fx.tone ? G.fx.tone(c, new THREE.Color()) : new THREE.Color(c));
+  const live = [];
+  const put = (o) => { if (G.scene) G.scene.add(o); return o; };
+  const drop = (o) => { if (o && o.parent) o.parent.remove(o); };
+
+  // ---------------- the flare: a tube of rolled card with tin ends, 24 cm, its paint a faded oxide red worn through to the card at the
+  // ends and where hands held it, a black stencilled band and an ochre ring; a tin cap over the striker with a short cord and a pull ring
+  let FM = null, FG = null;
+  function flareMats() {
+    if (FM) return FM;
+    const tex = G.Tex.canvasTex(256, (g, s) => {
+      // (round the tube across, along it down: its top at the top)
+      g.fillStyle = '#6a2618'; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 2200; i++) { const k = Math.random(); g.fillStyle = k < 0.5 ? `rgba(40,12,8,${0.08 + Math.random() * 0.12})` : `rgba(150,70,48,${0.05 + Math.random() * 0.1})`; g.fillRect(Math.random() * s, Math.random() * s, 1 + Math.random() * 3, 1 + Math.random() * 2); }
+      g.fillStyle = '#17110d'; g.fillRect(0, s * 0.14, s, s * 0.11);
+      g.fillStyle = 'rgba(205,180,120,0.85)';
+      for (let x = 8; x < s - 8;) { const w = 3 + Math.floor(Math.random() * 9); if (Math.random() < 0.78) g.fillRect(x, s * 0.165, w, s * 0.05); x += w + 3 + Math.floor(Math.random() * 6); }
+      g.fillStyle = '#9a7a3a'; g.fillRect(0, s * 0.8, s, s * 0.045);
+      const wear = (x, y, r) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(120,108,92,0.85)'); gr.addColorStop(0.6, 'rgba(110,98,84,0.4)'); gr.addColorStop(1, 'rgba(110,98,84,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 1.6, r, 0, 0, 6.283); g.fill(); };
+      for (let i = 0; i < 14; i++) wear(Math.random() * s, Math.random() < 0.5 ? rnd(0, s * 0.08) : rnd(s * 0.9, s), rnd(4, 12));
+      for (let i = 0; i < 6; i++) wear(Math.random() * s, rnd(s * 0.3, s * 0.75), rnd(3, 8));
+      g.strokeStyle = 'rgba(170,150,125,0.5)'; g.lineWidth = 1;
+      for (let i = 0; i < 40; i++) { const x = Math.random() * s, y = Math.random() * s, a = rnd(-0.4, 0.4) + (Math.random() < 0.5 ? 0 : Math.PI / 2), L = rnd(4, 22); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+      const gv = g.createLinearGradient(0, 0, 0, s); gv.addColorStop(0, 'rgba(20,14,10,0.55)'); gv.addColorStop(0.1, 'rgba(20,14,10,0)'); gv.addColorStop(0.88, 'rgba(20,14,10,0)'); gv.addColorStop(1, 'rgba(20,14,10,0.6)'); g.fillStyle = gv; g.fillRect(0, 0, s, s);
+    });
+    tex.wrapS = THREE.RepeatWrapping;
+    FM = {
+      body: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0.04 }),
+      tin: new THREE.MeshStandardMaterial({ color: 0x4a443c, roughness: 0.5, metalness: 0.75 }),
+      burnt: new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1, metalness: 0, emissive: 0xff5a20, emissiveIntensity: 0 }),
+      cord: new THREE.MeshStandardMaterial({ color: 0x7c6c50, roughness: 0.95, metalness: 0 }),
+      glow: new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: tone(0xff6a2a), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
+    };
+    return FM;
+  }
+  const flareGeo = () => FG || (FG = {
+    body: new THREE.CylinderGeometry(0.019, 0.019, 0.2, 18, 1, false), end: new THREE.CylinderGeometry(0.0205, 0.0205, 0.014, 18),
+    head: new THREE.CylinderGeometry(0.0172, 0.019, 0.012, 18), cap: new THREE.CylinderGeometry(0.0212, 0.0212, 0.034, 18),
+    cord: new THREE.CylinderGeometry(0.0013, 0.0013, 1, 5), ring: new THREE.TorusGeometry(0.011, 0.0017, 6, 18), flame: new THREE.SphereGeometry(1, 12, 8),
+  });
+  // the flare along +y, its middle at the origin. o: { lit, glow (the glow's size, m) }. userData: light(on) (the cap off, burning),
+  // burn(dt, k) (the flicker, called each frame while lit; k its strength 0..1), head (the burning end, in the model's space), dispose()
+  VX.flareModel = function (o) {
+    o = o || {};
+    const M = flareMats(), Gm = flareGeo(), g = new THREE.Group();
+    const part = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); (parent || g).add(m); return m; };
+    part(Gm.body, M.body, 0, -0.01, 0);
+    part(Gm.end, M.tin, 0, -0.113, 0);
+    const burnt = M.burnt.clone();
+    part(Gm.head, burnt, 0, 0.094, 0);
+    const cap = new THREE.Group(); g.add(cap);
+    part(Gm.cap, M.tin, 0, 0.105, 0, cap);
+    const cord = part(Gm.cord, M.cord, 0.003, 0.132, 0, cap); cord.scale.set(1, 0.022, 1); cord.rotation.z = -0.25;
+    const ring = part(Gm.ring, M.tin, 0.008, 0.152, 0, cap); ring.rotation.set(0, 0.5, 0.2);
+    // (the glow and the fire are always drawn, out (nothing to see) while it is not lit: so their shaders are made with the rest of it
+    // behind the loading screen - castanim.js warmProps, VX.warmShow - and not at the moment it is first struck)
+    const glow = new THREE.Sprite(M.glow.clone()); glow.position.set(0, 0.112, 0); glow.scale.setScalar(o.glow || 0.09); g.add(glow);
+    const flame = new THREE.Mesh(Gm.flame, VX.fireMat(0xffa060)); flame.position.set(0, 0.124, 0); g.add(flame);
+    g.traverse((m) => { if (m.isMesh || m.isSprite) { m.castShadow = false; m.frustumCulled = false; } });
+    const ud = g.userData;
+    ud.cap = cap; ud.head = V(0, 0.112, 0); ud.lit = false; ud.t = Math.random() * 10;
+    ud.burn = (dt, k) => {
+      ud.t += dt; const t = ud.t, kk = ud.lit ? (k === undefined ? 1 : k) : 0, f = 0.78 + 0.22 * Math.sin(t * 37) * Math.sin(t * 23 + 1) + rnd(-0.08, 0.08);
+      glow.material.opacity = Math.min(1, 0.9 * f * kk); glow.scale.setScalar(Math.max(1e-5, (o.glow || 0.09) * (0.85 + 0.3 * f) * (0.3 + 0.7 * kk) * (kk > 0 ? 1 : 0)));
+      flame.scale.set(Math.max(1e-5, 0.014 * kk), Math.max(1e-5, 0.032 * (0.75 + 0.45 * f) * kk), Math.max(1e-5, 0.014 * kk)); burnt.emissiveIntensity = 1.3 * f * kk;
+    };
+    ud.light = (on) => { ud.lit = !!on; cap.visible = !on; ud.burn(0, 1); };
+    ud.light(false);
+    ud.dispose = () => { burnt.dispose(); glow.material.dispose(); flame.material.dispose(); };
+    if (o.lit) ud.light(true);
+    return g;
+  };
+  // what a lit flare gives off where it is in the world (p: its head, d: the way it points): short bright tongues of fire blown out of
+  // its head, sparks, and its smoke - a dull red, thick, rising and drifting off with the wind (under a ceiling it rises less and spreads).
+  // o: { k (how hard it burns), smoke (how much), s (size), wind: [x, z] (m/s), room (m up to a ceiling) }
+  VX.flareFire = function (p, d, dt, o) {
+    o = o || {};
+    const k = o.k === undefined ? 1 : o.k, sm = o.smoke === undefined ? 1 : o.smoke, s = o.s || 1, wx = o.wind ? o.wind[0] : 0, wz = o.wind ? o.wind[1] : 0, hk = Math.max(0.25, Math.min(1, (o.room === undefined ? 30 : o.room) / 9));
+    for (let n = Math.round(dt * 70 * k + Math.random() * 0.5); n > 0; n--) G.fx.flame.spawn(p.x + rnd(-0.01, 0.01), p.y + rnd(-0.01, 0.01), p.z + rnd(-0.01, 0.01), d.x * rnd(0.6, 1.4) + rnd(-0.2, 0.2), d.y * rnd(0.6, 1.4) + rnd(0.2, 0.6), d.z * rnd(0.6, 1.4) + rnd(-0.2, 0.2), rnd(0.1, 0.18), 0.1 * s, 0.035 * s, 3.2, 1.35, 0.55, 0.95, -1.5, 1.5, 1.3, 0.3, 0.08);
+    // (the sparks as small as the fire: the one in the hand, drawn just before the eye, throws them a hand's breadth, not across the sky)
+    if (Math.random() < dt * 14 * k) G.fx.streak.spawn(p.x, p.y, p.z, (d.x * 2 + rnd(-1.5, 1.5)) * s, (d.y * 2 + rnd(0, 2)) * s, (d.z * 2 + rnd(-1.5, 1.5)) * s, rnd(0.2, 0.45), 0.008 * Math.min(1, s * 1.5), 2.6, 1.4, 0.6, 8, 1.2 * s, 0.04);
+    // (plume: the one lying on the ground - a thick column of red smoke that stands out at a distance, puffs bigger and slower to go)
+    const pl = o.plume ? 1 : 0;
+    for (let n = Math.floor(22 * sm * dt + Math.random()); n > 0; n--) {
+      const life = rnd(2.6, 4.2) * (0.4 + 0.6 * hk) * (1 + 0.7 * pl);
+      G.fx.norm.spawn(p.x + rnd(-0.04, 0.04), p.y + 0.04, p.z + rnd(-0.04, 0.04), wx * rnd(0.6, 1.2) + rnd(-0.25, 0.25), rnd(0.9, 1.7) * hk + 0.2 + 0.5 * pl, wz * rnd(0.6, 1.2) + rnd(-0.25, 0.25), life, 0.12 * s, rnd(1.4, 2.4) * s * (1.5 - 0.5 * hk) * (1 + 0.6 * pl), 0.62 + 0.08 * pl, 0.24 - 0.04 * pl, 0.15 - 0.03 * pl, 0.62 + 0.18 * pl, -0.5 * hk, 0.22);
+    }
+  };
+  // a thrown flare (combat.js projMesh 'flare'): the model in a group of its own, so it can tumble inside the way the flight turns it
+  VX.flareProj = function () { const g = new THREE.Group(), f = VX.flareModel({ lit: true, glow: 0.16 }); g.add(f); g.userData.flare = f; return g; };
+  const _hp = V(), _hd = V();
+  VX.flareTrail = function (p, dt) {
+    const f = p.mesh && p.mesh.userData.flare; if (!f) return;
+    f.rotation.x += dt * 12; f.rotation.z += dt * 4;   // (end over end as it flies)
+    f.userData.burn(dt, 1);
+    f.updateMatrixWorld(); f.localToWorld(_hp.copy(f.userData.head)); _hd.set(0, 1, 0).transformDirection(f.matrixWorld);
+    VX.flareFire(_hp, _hd, dt, { k: 1, smoke: 0.6, s: 0.7 });
+  };
+  // the flare lying where it came to rest, burning for dur s and then going out; wind: the way its smoke is blown (rad); room: how high
+  // the smoke can rise before a ceiling (m)
+  VX.flareSmoke = function (pos, dur, wind, room) {
+    const g = put(VX.flareModel({ lit: true, glow: 0.24 }));
+    g.position.set(pos.x, pos.y + 0.021, pos.z); g.rotation.set(0, Math.random() * 6.283, Math.PI / 2 - 0.08);
+    const wv = [Math.cos(wind || 0) * 1.1, Math.sin(wind || 0) * 1.1];
+    // (a picture of someone else's thrown flare that came to rest here: this one takes its place)
+    const C = G.combat; if (C && C.projectiles) for (const p of C.projectiles) if (p.kind === 'flare' && p.owner !== 'player' && p.pos.distanceTo(pos) < 2.5) p.fuse = 0;
+    let t = 0, fl = 0;
+    const hp = V(), hd = V();
+    live.push({
+      update(dt) {
+        t += dt;
+        const k = t < dur ? 1 : Math.max(0, 1 - (t - dur) / 1.2);
+        g.userData.burn(dt, k);
+        g.updateMatrixWorld(); g.localToWorld(hp.copy(g.userData.head)); hd.set(0, 1, 0).transformDirection(g.matrixWorld);
+        if (k > 0) VX.flareFire(hp, hd, dt, { k, smoke: (t < 0.6 ? 3 : 1.6) * k, wind: wv, room, s: 1, plume: true });
+        // (its red light flickering on the ground and the walls round it)
+        fl -= dt; if (fl <= 0 && k > 0.2) { fl = rnd(0.22, 0.34); G.fx.flash(V(hp.x, hp.y + 0.45, hp.z), 0xff4a1c, rnd(5, 9) * k, fl + 0.06, 9); }
+        return t < dur + 1.3;
+      },
+      dispose() { drop(g); g.userData.dispose(); },
+    });
+  };
+
+  // ---------------- a shell coming in at pt: the warning ring (its blast's r), its shadow drawn in small and dark as it comes, and over
+  // its last moments the shell itself falling from high above, a little off the vertical - or from the ceiling right above it
+  // (ceilY), which bursts and drops stones and dust as it comes through. lead: s until it lands
+  let SHT = null, SHG = null, SHM = null, SHP = null;
+  const shadowTex = () => SHT || (SHT = G.Tex.canvasTex(64, (g, s) => { const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.7)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, s, s); }));
+  function shellParts() {
+    if (SHG) return;
+    // (a field gun's shell: a long ogive nose, a straight body, a copper driving band near its base)
+    const pts = [[0, 0.62], [0.03, 0.6], [0.055, 0.52], [0.072, 0.42], [0.077, 0.32], [0.077, 0.06], [0.08, 0.05], [0.08, 0.02], [0.074, 0.01], [0.07, 0]].map(([x, y]) => new THREE.Vector2(x, y - 0.31));
+    SHG = new THREE.LatheGeometry(pts, 14);
+    SHM = new THREE.MeshStandardMaterial({ color: 0x3c3e34, roughness: 0.55, metalness: 0.6 });
+    SHP = new THREE.PlaneGeometry(1, 1); SHP.rotateX(-Math.PI / 2);
+  }
+  VX.shellIn = function (pt, r, lead, ceilY) {
+    shellParts();
+    G.fx.telegraph(V(pt.x, pt.y + 0.02, pt.z), r, lead, 0xb4461c);
+    const sm = new THREE.MeshBasicMaterial({ map: shadowTex(), color: 0x000000, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false });
+    const sh = put(new THREE.Mesh(SHP, sm)); sh.position.set(pt.x, pt.y + 0.03, pt.z); sh.renderOrder = 3;
+    const FALL = Math.min(0.3, lead * 0.5), roof = ceilY !== null && ceilY !== undefined && ceilY > pt.y + 1;
+    const top = roof ? V(pt.x, ceilY - 0.05, pt.z) : V(pt.x + rnd(-9, 9), pt.y + 85, pt.z + rnd(-9, 9));
+    const dir = pt.clone().sub(top).normalize(), sp = top.distanceTo(pt) / FALL;
+    const shell = put(new THREE.Mesh(SHG, SHM)); shell.visible = false; shell.quaternion.setFromUnitVectors(V(0, 1, 0), dir.clone().negate()); shell.frustumCulled = false;
+    let t = 0, broke = false;
+    live.push({
+      update(dt) {
+        t += dt;
+        const k = Math.min(1, t / lead), s = r * (1.5 - 1.05 * k * k);
+        sh.scale.set(s, 1, s); sm.opacity = 0.06 + 0.5 * k * k;
+        const u = (t - (lead - FALL)) / FALL;
+        if (u >= 0) {
+          shell.visible = true; shell.position.lerpVectors(top, pt, Math.min(1, u));
+          const q = shell.position;
+          G.fx.streak.spawn(q.x, q.y, q.z, dir.x * sp, dir.y * sp, dir.z * sp, 0.045, 0.035, 0.55, 0.5, 0.44, 0, 0, 0.022);
+          if (Math.random() < 0.7) G.fx.norm.spawn(q.x, q.y, q.z, rnd(-0.3, 0.3), rnd(0, 0.4), rnd(-0.3, 0.3), rnd(0.5, 0.9), 0.1, 0.6, 0.42, 0.4, 0.38, 0.3, -0.1, 1.5);
+          if (roof && !broke) { broke = true; ceilBreak(top); }
+        }
+        return t < lead;
+      },
+      dispose() { drop(sh); sm.dispose(); drop(shell); },
+    });
+  };
+  // a ceiling broken through from above: stones and a burst of dust falling, grit running after it
+  function ceilBreak(p) {
+    const W = G.world; if (W && W.mats) G.fx.debris(p, W.mats.rock || W.mats.wall, 10, 0.26, 3);
+    for (let i = 0; i < 16; i++) G.fx.norm.spawn(p.x + rnd(-0.6, 0.6), p.y - 0.2, p.z + rnd(-0.6, 0.6), rnd(-2.5, 2.5), rnd(-4, -1), rnd(-2.5, 2.5), rnd(1.2, 2.0), 0.4, rnd(1.6, 2.6), 0.44, 0.4, 0.34, 0.5, 1.2, 1.4);
+    VX.ceilSand(p, 1.2, 1.6);
+  }
+  // grit and sand running down from a ceiling (y at p) over r m round p for dur s: a few thin streams, puffs where they start
+  VX.ceilSand = function (p, r, dur) {
+    const spots = []; for (let i = 0; i < 4; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r; spots.push([p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, rnd(0.4, 1)]); }
+    let t = 0;
+    for (const [x, z] of spots) G.fx.norm.spawn(x, p.y - 0.1, z, rnd(-0.2, 0.2), -0.3, rnd(-0.2, 0.2), rnd(1.0, 1.6), 0.15, 0.9, 0.5, 0.46, 0.4, 0.4, 0.6, 1.5);
+    live.push({
+      update(dt) {
+        t += dt; const k = 1 - t / dur;
+        for (const [x, z, w] of spots) if (Math.random() < dt * 40 * w * k) G.fx.drops.spawn(x + rnd(-0.03, 0.03), p.y - 0.05, z + rnd(-0.03, 0.03), 0, -rnd(0.5, 1.5), 0, rnd(0.8, 1.4), rnd(0.006, 0.012), 0.46, 0.42, 0.36, 9.8, 0.2, 0.03);
+        return t < dur;
+      },
+      dispose() {},
+    });
+  };
+  // the shell landing at pt (the blast itself, its ball and its ring, is combat.js explode's): a column of earth thrown straight up and
+  // falling back, clods and stones flung out on their arcs, a skirt of dust rolling out low, and the ground cracked under it
+  VX.shellBlast = function (pt, r) {
+    const x = pt.x, y = pt.y, z = pt.z, s = r / 4, ss = Math.sqrt(s);
+    for (let i = 0; i < 34; i++) { const a = Math.random() * 6.283, sp = rnd(0, 1.6) * s; G.fx.norm.spawn(x + Math.cos(a) * 0.3 * s, y + 0.2, z + Math.sin(a) * 0.3 * s, Math.cos(a) * sp, rnd(6, 15) * ss, Math.sin(a) * sp, rnd(1.2, 2.2), 0.5 * s, rnd(1.8, 3.0) * s, 0.3, 0.25, 0.19, 0.8, 7, 1.6); }
+    for (let i = 0; i < 28; i++) { const a = Math.random() * 6.283, sp = rnd(2, 7) * s; G.fx.drops.spawn(x, y + 0.3, z, Math.cos(a) * sp, rnd(5, 13) * ss, Math.sin(a) * sp, rnd(0.8, 1.5), rnd(0.02, 0.045), 0.17, 0.14, 0.1, 14, 0.2, 0.02); }
+    const W = G.world; if (W && W.mats) G.fx.debris(V(x, y + 0.4, z), W.mats.rock || W.mats.floor, 9, 0.22 * s, 9);
+    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283 + rnd(0, 0.3), v = rnd(4, 8) * s; G.fx.norm.spawn(x, y + 0.25, z, Math.cos(a) * v, rnd(0.2, 0.8), Math.sin(a) * v, rnd(1.6, 2.6), 0.6 * s, rnd(2.2, 3.4) * s, 0.42, 0.38, 0.32, 0.42, -0.1, 2.2); }
+    G.fx.decal(V(x, y + 0.02, z), V(0, 1, 0), 'crack', r * 1.1, true);
+  };
+
+  // ---------------- 突破 ----------------
+  // the ground scraped up under the charge at p (the feet), dir its way: dirt and grit kicked out to both sides and back
+  VX.scrape = function (p, dir) {
+    const sx = -dir.z, sz = dir.x;
+    for (let i = 0; i < 6; i++) { const sd = i % 2 ? 1 : -1, v = rnd(1.5, 3.5); G.fx.norm.spawn(p.x + sx * sd * 0.3, p.y + 0.12, p.z + sz * sd * 0.3, sx * sd * v - dir.x * rnd(1, 3), rnd(0.4, 1.4), sz * sd * v - dir.z * rnd(1, 3), rnd(0.7, 1.2), 0.3, rnd(0.9, 1.5), 0.46, 0.42, 0.36, 0.42, 0.6, 2.4); }
+    for (let i = 0; i < 5; i++) G.fx.drops.spawn(p.x, p.y + 0.1, p.z, rnd(-2.5, 2.5) - dir.x * 2, rnd(1.5, 3.5), rnd(-2.5, 2.5) - dir.z * 2, rnd(0.35, 0.6), rnd(0.012, 0.022), 0.3, 0.27, 0.22, 14, 0.3, 0.02);
+    if (Math.random() < 0.55) G.fx.decal(V(p.x, p.y + 0.02, p.z), V(0, 1, 0), 'crack', rnd(0.8, 1.2), true);
+  };
+  // where the charge stops (c, on the floor; dir its way): the ground split in cracks running out from it, stones heaved up along them
+  // one after another, the shock running out over the floor to r, dust thrown up and shaken down from above
+  const QT = [];
+  function quakeTex(i) {
+    if (QT[i]) return QT[i];
+    return (QT[i] = G.Tex.canvasTex(512, (g, s) => {
+      const c = s / 2;
+      const crack = (x, y, a, len, w, depth) => {
+        let px = x, py = y;
+        const n = Math.max(3, Math.round(len / 14));
+        for (let j = 0; j < n; j++) {
+          a += rnd(-0.45, 0.45); const L = len / n, nx = px + Math.cos(a) * L, ny = py + Math.sin(a) * L, ww = w * (1 - j / n * 0.8);
+          g.strokeStyle = 'rgba(150,135,110,0.35)'; g.lineWidth = ww + 2; g.beginPath(); g.moveTo(px + 1, py + 1); g.lineTo(nx + 1, ny + 1); g.stroke();
+          g.strokeStyle = 'rgba(6,4,3,0.92)'; g.lineWidth = ww; g.beginPath(); g.moveTo(px, py); g.lineTo(nx, ny); g.stroke();
+          if (depth < 2 && Math.random() < 0.22) crack(nx, ny, a + rnd(0.5, 1.0) * (Math.random() < 0.5 ? -1 : 1), len * rnd(0.25, 0.45), ww * 0.6, depth + 1);
+          px = nx; py = ny;
+        }
+      };
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      const n = 7 + Math.floor(Math.random() * 3);
+      for (let j = 0; j < n; j++) crack(c + rnd(-6, 6), c + rnd(-6, 6), j / n * 6.283 + rnd(-0.25, 0.25), rnd(150, 235), rnd(5, 8), 0);
+      const gr = g.createRadialGradient(c, c, 0, c, c, 70); gr.addColorStop(0, 'rgba(10,8,6,0.75)'); gr.addColorStop(1, 'rgba(10,8,6,0)'); g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    }));
+  }
+  let QP = null;
+  VX.quake = function (c, r, dir) {
+    if (!QP) { QP = new THREE.PlaneGeometry(1, 1); QP.rotateX(-Math.PI / 2); }
+    const mat = new THREE.MeshBasicMaterial({ map: quakeTex(Math.floor(Math.random() * 3)), color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const m = put(new THREE.Mesh(QP, mat)); m.position.set(c.x, c.y + 0.025, c.z); m.rotation.y = Math.random() * 6.283; m.renderOrder = 3;
+    const S = r * 1.5; m.scale.set(0.2, 1, 0.2);
+    // stones heaved up along the cracks, nearest first
+    const pts = []; for (let j = 0; j < 7; j++) { const a = j / 7 * 6.283 + rnd(-0.2, 0.2); for (let d = 1.2; d < r * 0.7; d += rnd(1.0, 1.5)) { const fl = G.world ? G.world.floorBelow(c.x + Math.cos(a) * d, c.y + 1, c.z + Math.sin(a) * d) : c.y; if (Math.abs(fl - c.y) < 1) pts.push(V(c.x + Math.cos(a) * d, fl, c.z + Math.sin(a) * d)); } }
+    pts.sort((a, b) => a.distanceToSquared(c) - b.distanceToSquared(c));
+    VX.spikes(pts, { kind: 'rock', r: 0.45, h: 0.7, n: 2, dur: 1.1, step: 0.012 });
+    VX.nova(c, r, 0.35, { style: 'shock', dome: false });
+    for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r * 0.8; G.fx.norm.spawn(c.x + Math.cos(a) * d, c.y + 0.2, c.z + Math.sin(a) * d, Math.cos(a) * rnd(0.5, 2), rnd(1, 3), Math.sin(a) * rnd(0.5, 2), rnd(1.2, 2.2), 0.5, rnd(1.6, 2.8), 0.48, 0.44, 0.38, 0.45, 0.3, 1.6); }
+    for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r; G.fx.norm.spawn(c.x + Math.cos(a) * d, c.y + rnd(3.5, 5), c.z + Math.sin(a) * d, rnd(-0.2, 0.2), -rnd(0.3, 1), rnd(-0.2, 0.2), rnd(1.6, 2.4), 0.3, rnd(1.2, 2), 0.5, 0.47, 0.42, 0.3, 0.8, 1.2); }
+    let t = 0;
+    live.push({
+      update(dt) {
+        t += dt;
+        const k = Math.min(1, t / 0.16), e = 1 - Math.pow(1 - k, 3); m.scale.set(S * (0.3 + 0.7 * e), 1, S * (0.3 + 0.7 * e));
+        mat.opacity = Math.min(1, t / 0.05) * (t < 5 ? 1 : Math.max(0, 1 - (t - 5) / 1.5));
+        return t < 6.5;
+      },
+      dispose() { drop(m); mat.dispose(); },
+    });
+  };
+
+  // ---------------- 標的指定: the mark on a target ----------------
+  // A thin diamond of pale brass that closes on the foe from three times its size in a fifth of a second, turning a quarter as it closes,
+  // and stays on it at one size on the screen, seen through walls; a short line under it runs down with the time left. In its last
+  // second it flickers; at the end it opens a little and is gone; on a foe that falls it snaps shut. The foe itself: where it is hidden,
+  // a faint fill of the same brass (its shape seen through walls); where it is in sight, a thin edge of it round its outline.
+  // ref: the foe, or its number in co-op (e._nid, the same foe on every screen). delay: s before it closes on it. dur: s it lasts.
+  // mul: what the mark adds to a crit's multiplier on this foe while it lasts (combat.js damageEnemy: every hit on it a crit). Set here,
+  // as the mark closes, so that the foe is marked on every screen it is drawn on (a teammate's shots crit on it too)
+  let MK = null;
+  // the fill seen through walls: its depth drawn up to 1.2 m nearer than it is (where it is on the screen unchanged), so the foe's own
+  // limbs and body in front of one another do not show it - only a wall or a rock well in front of the foe
+  function silFix(m) {
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 tq = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + min(1.2, max(0.0, -mvPosition.z - 0.4)), 1.0); gl_Position.z = tq.z / tq.w * gl_Position.w; }');
+    };
+    m.customProgramCacheKey = () => 'tmk-sil';
+    return m;
+  }
+  function markLook() {
+    if (MK) return MK;
+    const tex = G.Tex.canvasTex(128, (g, s) => {
+      const c = s / 2, R = s * 0.34;
+      g.strokeStyle = 'rgba(236,224,196,1)'; g.lineWidth = 2.2; g.lineJoin = 'miter';
+      // the diamond, its corners left open
+      const gap = 0.16;
+      for (let i = 0; i < 4; i++) {
+        const a0 = i * Math.PI / 2, a1 = a0 + Math.PI / 2, p0 = [c + Math.cos(a0) * R, c + Math.sin(a0) * R], p1 = [c + Math.cos(a1) * R, c + Math.sin(a1) * R];
+        g.beginPath(); g.moveTo(p0[0] + (p1[0] - p0[0]) * gap, p0[1] + (p1[1] - p0[1]) * gap); g.lineTo(p0[0] + (p1[0] - p0[0]) * (1 - gap), p0[1] + (p1[1] - p0[1]) * (1 - gap)); g.stroke();
+      }
+      // short ticks out from the corners
+      g.lineWidth = 1.6;
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.beginPath(); g.moveTo(c + Math.cos(a) * (R + 5), c + Math.sin(a) * (R + 5)); g.lineTo(c + Math.cos(a) * (R + 15), c + Math.sin(a) * (R + 15)); g.stroke(); }
+      g.fillStyle = 'rgba(200,80,48,1)'; g.beginPath(); g.arc(c, c, 2.2, 0, 6.283); g.fill();
+    });
+    const bar = G.Tex.canvasTex(64, (g, s) => { g.fillStyle = 'rgba(236,224,196,1)'; g.fillRect(0, s * 0.3, s, s * 0.4); });
+    MK = {
+      tex, bar, col: tone(0xe8d8b0), S: 0.075,
+      sil: silFix(new THREE.MeshBasicMaterial({ color: tone(0xc8a060), transparent: true, opacity: 0, depthWrite: false, depthFunc: THREE.GreaterDepth, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })),
+      rim: new THREE.MeshBasicMaterial({ color: tone(0xe0c890), side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false }),
+    };
+    return MK;
+  }
+  const findFoe = (ref) => (ref && typeof ref === 'object' ? ref : G.enemies && G.enemies.list.find((e) => e._nid === ref)) || null;
+  const _mc = V();
+  VX.foeMark = function (ref, delay, dur, mul) {
+    const e = findFoe(ref); if (!e || !e.alive || !e.model || !e.model.group) return;
+    const L = markLook();
+    const spr = (map) => { const m = new THREE.SpriteMaterial({ map, color: L.col, transparent: true, opacity: 0, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false }); const s = put(new THREE.Sprite(m)); s.renderOrder = 999; s.visible = false; s.raycast = () => {}; return s; };
+    const ds = spr(L.tex), bs = spr(L.bar);
+    const sil = silFix(L.sil.clone()), rim = L.rim.clone(), parts = [];
+    let t = -(delay || 0), on = false, dead = 0;
+    // (each part drawn again for the fill, and for the outline on a foe of few parts: the small ones - teeth, claws, buckles - left out,
+    // they add nothing to the shape seen through a wall and each would be one more draw)
+    const big = (o) => { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.updateWorldMatrix(true, false); return g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 0.07; };
+    const attach = () => {
+      const list = [];
+      e.model.group.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.visible || (o.userData && (o.userData.tgtHull || o.userData.rime || o.userData.xr || o.userData.tmk)) || (o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending)) || !big(o)) return; list.push(o); });
+      for (const o of list) {
+        const a = new THREE.Mesh(o.geometry, sil); a.userData.tmk = true; a.raycast = () => {}; a.castShadow = false; a.renderOrder = 7; o.add(a); parts.push(a);
+        if (list.length <= 24) { const b = new THREE.Mesh(o.geometry, rim); b.userData.tmk = true; b.raycast = () => {}; b.castShadow = false; b.scale.setScalar(1.06); o.add(b); parts.push(b); }
+      }
+    };
+    live.push({
+      update(dt) {
+        t += dt; if (t < 0) return true;
+        if (!on) {
+          on = true; attach(); ds.visible = bs.visible = true;
+          if (mul > 0 && G.game) { const now = G.game.time, was = (e._tmarkUntil || 0) > now; e._tmarkMul = was ? Math.max(e._tmarkMul || 0, mul) : mul; e._tmarkUntil = Math.max(was ? e._tmarkUntil : 0, now + dur - t); }
+        }
+        if (!e.alive || !e.model.group.parent) dead += dt;
+        const c = dead > 0 && !e.model.group.parent ? ds.position : e.centerPos(_mc);
+        if (c !== ds.position) { ds.position.copy(c); bs.position.copy(c); }
+        const kL = Math.min(1, t / 0.18), eL = 1 - Math.pow(1 - kL, 3), left = dur - t;
+        let s = L.S * (3 - 2 * eL), a = Math.min(1, t / 0.08), fk = 1;
+        if (dead > 0) { const u = Math.min(1, dead / 0.2); s *= 1 - 0.6 * u; a *= 1 - u; fk = 1 - u; }
+        else if (left < 0) { const u = Math.min(1, -left / 0.25); s *= 1 + 0.4 * u; a *= 1 - u; fk = 1 - u; }
+        else if (left < 1.2 && Math.sin(t * 38) < -0.2) a *= 0.3;
+        ds.scale.set(s, s, 1); ds.material.rotation = (1 - eL) * Math.PI / 2; ds.material.opacity = a;
+        // (just closed: a moment brighter)
+        ds.material.color.copy(L.col).multiplyScalar(1 + 0.8 * Math.max(0, 1 - Math.abs(t - 0.2) / 0.1));
+        const fr = Math.max(0, Math.min(1, left / dur)), W0 = L.S * 0.8, bw = Math.max(1e-4, W0 * fr), bh = L.S * 0.07;
+        bs.scale.set(bw, bh, 1); bs.center.set(W0 / (2 * bw), (L.S * 0.62) / bh + 0.5); bs.material.opacity = a * eL * 0.85;
+        sil.opacity = 0.3 * eL * fk; rim.opacity = 0.75 * eL * fk;
+        return !(dead > 0.2 || left < -0.25);
+      },
+      dispose() { drop(ds); drop(bs); ds.material.dispose(); bs.material.dispose(); for (const p of parts) drop(p); sil.dispose(); rim.dispose(); },
+    });
+  };
+
+  // ---------------- running them, clearing them, and their shaders made behind the loading screen ----------------
+  const up0 = VX.update;
+  VX.update = function (dt) {
+    up0.call(VX, dt);
+    for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; let ok = false; try { ok = e.update(dt); } catch (err) { console.error(err); } if (!ok) { e.dispose(); live.splice(i, 1); } }
+  };
+  const clr0 = VX.clear;
+  VX.clear = function () { clr0.call(VX); for (const e of live) e.dispose(); live.length = 0; };
+  const lc0 = VX.liveCount;
+  VX.liveCount = () => lc0() + live.length;
+  let warmG = null;
+  const ws0 = VX.warmShow;
+  VX.warmShow = function () {
+    const back = ws0.call(VX);
+    try {
+      if (!warmG && G.scene) {
+        warmG = new THREE.Group(); shellParts(); const L = markLook();
+        warmG.add(VX.flareModel({ lit: true }));
+        warmG.add(new THREE.Mesh(SHG, SHM), new THREE.Mesh(SHP, new THREE.MeshBasicMaterial({ map: shadowTex(), color: 0, transparent: true, depthWrite: false, polygonOffset: true, fog: false })));
+        warmG.add(new THREE.Mesh(SHP, new THREE.MeshBasicMaterial({ map: quakeTex(0), transparent: true, depthWrite: false, polygonOffset: true })));
+        for (const map of [L.tex, L.bar]) warmG.add(new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false })));
+        warmG.add(new THREE.Mesh(VX.geo.sph, L.sil), new THREE.Mesh(VX.geo.sph, L.rim));
+        warmG.traverse((o) => { o.frustumCulled = false; });
+      }
+      if (warmG && G.scene) { warmG.position.set(0, -500, 0); warmG.visible = true; G.scene.add(warmG); }
+    } catch (e) { /* made at their first use */ }
+    return () => { back(); if (warmG) { warmG.visible = false; drop(warmG); } };
+  };
 })();

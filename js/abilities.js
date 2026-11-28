@@ -5,7 +5,12 @@
   const U = G.U, I = G.input;
   const V = G.U.V;
   let P, C;
-  A.init = function () { P = G.player; C = G.combat; buildRope(); };
+  A.init = function () {
+    P = G.player; C = G.combat; buildRope();
+    // 盾突進's guard takes its share where the 重装兵's own shield does (after the armour, the same front): hooked in once
+    const CL = G.Classes;
+    if (CL && CL.shieldAbsorb && !CL.shieldAbsorb._rush) { const sa = CL.shieldAbsorb; CL.shieldAbsorb = function (dmg, info) { return sa.call(this, A.rushGuard ? A.rushGuard(dmg, info || {}) : dmg, info); }; CL.shieldAbsorb._rush = true; }
+  };
 
   // ---------------- skill slots ----------------
   A.makeSlot = function (id) {
@@ -56,6 +61,8 @@
       case 'ult_berserk': return [row('与ダメ', 'dmg', 0.8, 0.8 + (m.x_rage ? 0.4 : 0)), row('連射速度', 'fireRate', 0.4), row('吸血', 'lifesteal', 0.08, 0.08 + (m.x_blood ? 0.06 : 0)), row('移動速度', 'moveSpeed', 0.2)];
       case 'ult_armory': return [row('連射速度', 'fireRate', 0.8, m.x_rate ? 1.2 : 0.8)];
       case 'ult_shadow': return [row('会心率', 'critChance', 0.6), row('会心ダメージ', 'critMul', 0.5, m.x_lethal ? 1 : 0.5)];
+      case 'ult_breach': return [row('突進中の被ダメ軽減', 'armor', A.breachArmor || 0.6)];
+      case 'ult_mark': return A.markMul ? [['指定した敵への会心ダメージ', 50, pc(A.markMul(sk)), '%', 0, false, pc(A.markMul(sk, true))]] : [];
       case 'ult_titan': return [row('最大HP', 'maxHpPct', 0.8), row('近接ダメージ', 'meleeDmg', 1.5), row('パイルドライバー威力', 'pileDmg', 1), row('被ダメ軽減', 'armor', 0.25, m.x_iron ? 0.4 : 0.25)];
       case 'ult_overcharge': return [['スキルのクールタイム短縮', 70, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L))), '%', 0, false, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L0)))]];
       case 'ult_sanctuary': { const h = m.x_heal ? 7 : 4; return [['毎秒回復（最大HP比）', 4, h * k, '%', 1, false, 4 * k0]]; }
@@ -71,6 +78,8 @@
       case 'rewind': return [['巻き戻り時の回復（最大HP比）', 0, 2 * L, '%', 0, false, 2 * L0]];
       case 'flight': return [['上昇の勢い', 100, 100 * (1 + 0.02 * L), '%', 0, false, 100 * (1 + 0.02 * L0)]];
       case 'dash': case 'dash2': return [['突進の距離', 100, 100 * (1 + 0.03 * L), '%', 0, false, 100 * (1 + 0.03 * L0)]];
+      case 'sk_rushcut': return [['1体へのダメージ', A.rushCutDmg(sk, 'base'), A.rushCutDmg(sk), '', 0, false, A.rushCutDmg(sk, 'mid')], ['駆け抜ける距離', 11, A.rushDist(sk), 'm', 0, false, 11]];
+      case 'sk_shieldrush': return [row('正面からの被ダメ軽減', 'armor', 0.6, m.x_guard ? 0.75 : 0.6)];
       case 'ricostorm': return [['跳弾のダメージ', 100, 100 * (1 + 0.06 * L), '%', 0, false, 100 * (1 + 0.06 * L0)]];
     }
     return [];
@@ -652,6 +661,8 @@
         P.invulnT = 0.3; G.sfx.whoosh(0.2, 1.0); P.fovKick = 16;
         break;
       }
+      case 'sk_rushcut': ok = A.rushCut(sk, p, m); break;
+      case 'sk_shieldrush': ok = A.shieldRush(sk, p, m); break;
       case 'warcry': { const c = P.pos.clone(), dur = 0.35; G.vfx.nova(c, p.r, dur, { style: 'shout' }); A.radial(c, p.r, dur, (e) => C.fear(e, m.x_long ? 5 : 3)); tmp('warcry', 8, { dmg: m.x_rally ? 0.45 : 0.25 }, '📯'); G.sfx.monster(null, 'roar', 1.5, 0.5); break; }
       case 'arrowrain': { const a = aim(45); C.zone(a.floorPt, p.r, p.dur, 'arrowrain', sc(p.dps), { interval: 0.25 }); G.sfx.whoosh(0.8, 0.6); break; }
       case 'quake': {
@@ -680,6 +691,296 @@
     // the arms' motion of the cast (castanim.js; a held throw is already under way)
     if (G.CastAnim) { if (ok) G.CastAnim.cast(id); else G.CastAnim.fail(id); }
   }
+
+  // ---------------- 駆け抜け斬り (剣士) / 盾突進 (重装兵) ----------------
+  // 駆け抜け斬り: after a breath's draw (RUSH_WIND), a run along the view (up and down too; on the ground a look down runs along it) at
+  // RUSH_SP, its 11 m in about 0.2 s, through the foes on the way. It moves by the player's own physics (moveBox, as a dash): a wall, a
+  // floor or a ceiling ends it where it stops, and the map's bounds hold. Each foe it passes within p.w of (and in sight of) is cut with
+  // the melee weapon held: a hit of the weapon's damage a second x RUSH_K (so a slow heavy blade is worth no more than a quick one; the
+  // forge, 連斬 and the swing boons come in through meleeStats; bare fists cut as a RUSH_FLOOR-a-second blade), x the skill's power. It is a
+  // melee hit (近接ダメージ, the weapon's element and crit, 連斬 +1 when it lands), struck a moment after the blade went through (the cut
+  // seen first, the blood after). A kill with it gives the cooldown back.
+  A.RUSH_K = 2.0; A.RUSH_SP = 55; A.RUSH_FLOOR = 60; A.RUSH_WIND = 0.06;
+  A.rush = null; A.charge = null; A.guard = null;
+  const rushMelee = () => P.melee || G.weapons.makeMelee(G.BARE_MELEE || 'fists');
+  // (範囲拡張 and the skill-range boons stretch the run as they widen its reach)
+  const rushStretch = (sk, bare) => (bare || !sk.def.p.w ? 1 : A.scaleP(sk).w / sk.def.p.w);
+  A.rushDist = (sk, bare) => (11 + (!bare && A.skm(sk.id).x_far ? 3 : 0)) * rushStretch(sk, bare);
+  A.rushRate = function () { const s = G.weapons.meleeStats(rushMelee()); return Math.max(A.RUSH_FLOOR, s.dmg / Math.max(0.15, s.swing)); };
+  A.rushRaw = (sk) => A.rushRate() * A.RUSH_K * A.power(sk);
+  // one foe's cut for the status card: base (the weapon as it comes, Lv1), mid (the levels alone), else all of it (与ダメ and 近接ダメージ
+  // are added in C.damageEnemy, as they are here)
+  A.rushCutDmg = function (sk, mode) {
+    const m = rushMelee(), d = m.def;
+    if (mode === 'base') return Math.max(A.RUSH_FLOOR, d.dmg / d.swing) * A.RUSH_K * A.SKILL_POW_MUL;
+    if (mode === 'mid') return Math.max(A.RUSH_FLOOR, d.dmg * Math.pow(1.13, m.lv || 0) / d.swing) * A.RUSH_K * A.power(sk, true);
+    const st = P.stats; return A.rushRaw(sk) * Math.max(0.1, 1 + (st.dmg || 0) + (st.meleeDmg || 0));
+  };
+  // (a foe of the host's on a guest's screen stands at 1 until the host's word comes: that is its kill here)
+  const felled = (e, h0) => !e.alive || ((e._rep || (e.boss && e._nid)) && e.hp <= 1 && h0 > 1);
+  const RUSH_COL = 0xcdd3da;
+  A.rushCut = function (sk, p, m) {
+    if (A.rush) return false;
+    if (P.grapple && P.grapple.state === 'attached' && P.detachGrapple) P.detachGrapple(false);
+    const d = P.forward();
+    if (P.grounded && d.y < 0.05) d.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
+    d.normalize();
+    const mel = rushMelee(), ms = G.weapons.meleeStats(mel);
+    const R = A.rush = { sk, id: sk.id, m, t: 0, d, dist: A.rushDist(sk), went: 0, sp: 0, going: false, w: p.w, hit: new Set(), n: 0, raw: A.rushRaw(sk), ms,
+      el: G.Elem && G.Elem.wEl ? G.Elem.wEl(mel) : null, a: P.chestPos(), prev: P.pos.clone(), pts: [], area: G.game.area, landed: false, reset: false, ended: false };
+    R.pts.push(R.a.clone());
+    P.dragT = A.RUSH_WIND + 0.05; P.invulnT = Math.max(P.invulnT || 0, 0.3);
+    C.temp('sk_rushcut', 0.55, {}, '🔪', '駆け抜け斬り');
+    if (G.sfx.rushCut) G.sfx.rushCut(1, P.chestPos()); else G.sfx.whoosh(0.3, 1);
+    A.flow((dt) => rushTick(R, dt));
+    return true;
+  };
+  function rushTick(R, dt) {
+    if (A.rush !== R) return false;
+    if (P.dead || G.game.area !== R.area) { rushEnd(R, false); return false; }
+    R.t += dt;
+    if (R.t < A.RUSH_WIND) { // the draw: the body gathers, what speed it had is let go
+      const k = Math.exp(-22 * dt); P.vel.x *= k; P.vel.z *= k; if (!P.grounded) P.vel.y = Math.max(P.vel.y * k, -2);
+      P.dragT = Math.max(P.dragT, 0.05);
+      return true;
+    }
+    if (R.going) {
+      // what the player's physics moved it this frame (P.update runs before this)
+      const moved = P.pos.distanceTo(R.prev); R.went += moved;
+      const b = P.chestPos();
+      rushSweep(R, R.a, b);
+      R.a = b; R.pts.push(b.clone());
+      if (moved < 0.45 * R.sp * dt) { rushEnd(R, true); return false; } // a wall, the floor or a ceiling stopped it
+      if (R.d.y < -0.05 && P.grounded) { rushEnd(R, false); return false; } // (run down onto the floor: it ends there)
+      if (R.went >= R.dist - 0.05 || R.t > A.RUSH_WIND + 0.6) { rushEnd(R, false); return false; }
+    }
+    R.going = true;
+    R.sp = Math.min(A.RUSH_SP, (R.dist - R.went) / Math.max(dt, 1 / 240));
+    P.vel.set(R.d.x * R.sp, R.d.y * R.sp, R.d.z * R.sp);
+    P.dragT = Math.max(P.dragT, 0.06);
+    R.prev.copy(P.pos);
+    return true;
+  }
+  // the blade's way this frame (chest a to chest b): the foes within its reach are cut, what breaks on it breaks, and its wake is laid
+  function rushSweep(R, a, b) {
+    const L = a.distanceTo(b), n = Math.max(1, Math.ceil(L / 0.5)), q = V();
+    for (let i = 0; i <= n; i++) {
+      q.copy(a).lerp(b, i / n);
+      for (const e of G.enemies.inRadius(q, R.w)) {
+        if (e.ally || R.hit.has(e)) continue;
+        const c = e.centerPos();
+        if (!G.world.los(q, c)) continue;
+        R.hit.add(e); rushStrike(R, e, c, R.n++, 1);
+      }
+    }
+    for (const ds of G.world.destructibles) if (ds.alive && segDist(ds.pos, a, b) < R.w) C.damageDestructible(ds, 999, ds.pos);
+    if (G.vfx.rushTrail) G.vfx.rushTrail(a, b, RUSH_COL, { w: 0.3 });
+  }
+  // one foe cut: its cut flashes across it at once; the blow lands (blood, sparks, the sound of it) a moment after - the later ones a
+  // little later still, so that a line of them falls one after another. k: the share of a full cut (鎌鼬's second one)
+  function rushStrike(R, e, c, i, k) {
+    const s = R.ms, dly = 0.1 + 0.035 * Math.min(i, 6), d = R.d.clone().setY(0);
+    if (d.lengthSq() < 1e-4) d.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); d.normalize();
+    if (G.vfx.rushMark) G.vfx.rushMark(c, d, RUSH_COL, Math.max(0.75, (e.radius || 0.5) * 1.7), dly);
+    A.task(() => {
+      if (!e.alive) return;
+      const h0 = e.hp, at = e.centerPos();
+      C.damageEnemy(e, R.raw * k, { src: 'melee', sk: R.id, pos: at, dir: d.clone(), knock: 3 * k, elem: s.elem, elemChance: s.elemChance, el: R.el, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal });
+      if (!R.landed) { R.landed = true; if (G.Classes) G.Classes.onMeleeHit(); G.buffs.emit('onMeleeHit', { heavy: false }); if (P.addShake) P.addShake(0.1); } // 連斬 +1 (剣士), once a cast; the blows landing behind you felt as they fall
+      G.fx.blood(at, d, e.bloodColor || 0x6a0a0a, Math.round(12 * k));
+      G.fx.sparks(at, d, Math.round(5 * k), 0xffe2b0, 5);
+      if (G.sfx.rushSever) G.sfx.rushSever(at, k);
+      if (felled(e, h0)) rushKill(R);
+    }, dly);
+  }
+  function rushKill(R) {
+    if (R.reset) return;
+    R.reset = true;
+    if (R.ended) rushReset(R.sk);
+  }
+  function rushReset(sk) {
+    if (!P.skills.includes(sk)) return;
+    if (sk.maxCharges) { if (sk.charges < sk.maxCharges) { sk.charges++; if (sk.charges >= sk.maxCharges) sk.cd = 0; } }
+    else if (sk.cd > 0.01) sk.cd = 0.01; // (the ready sound and flash come with the next frame, as for any cooldown run out)
+    G.ui.toastSmall('🔪 駆け抜け斬り：クールタイムが戻った');
+  }
+  function rushEnd(R, hit) {
+    if (A.rush === R) A.rush = null;
+    R.ended = true;
+    P.dragT = 0;
+    G.world.depenetrate(P.pos, P.hw, P.height);
+    const d = R.d;
+    if (hit) {
+      // run into it: a knock on the wall, grit off it
+      const o = P.chestPos(), wh = G.world.raycast(o, d, 1.2);
+      if (wh) { G.fx.dust(wh.point, wh.normal, 0x8a8070, 5); G.sfx.impact(wh.point, wh.c && wh.c.surf); }
+      P.vel.set(0, P.grounded ? 0 : Math.min(0, P.vel.y), 0); P.addShake(0.22);
+    } else P.vel.set(d.x * 5, P.grounded ? 0 : d.y * 5, d.z * 5); // (the body's own weight carries on a little)
+    // 残心: the air the run tore open catches up with you; dust settles at the feet
+    const c = P.chestPos();
+    for (let i = 0; i < 12; i++) G.fx.norm.spawn(c.x - d.x * U.rand(0.5, 2.5), c.y + U.rand(-0.6, 0.4), c.z - d.z * U.rand(0.5, 2.5), d.x * U.rand(3, 7) + U.rand(-0.6, 0.6), U.rand(-0.2, 0.4), d.z * U.rand(3, 7) + U.rand(-0.6, 0.6), 0.45, 0.25, 0.9, 0.74, 0.74, 0.76, 0.3, 0, 2);
+    if (P.grounded) G.fx.dust(P.pos.clone().setY(P.pos.y + 0.05), V(0, 1, 0), 0x8a8070, 5);
+    const m = R.m;
+    if (m.x_zan) C.temp('rush_zan', 1.5, A.effStats(R.sk, { armor: 0.3 }), '🧘', '残心');
+    if (m.x_wake && R.pts.length > 1) A.task(() => rushWake(R), 0.6);
+    if (R.reset) rushReset(R.sk);
+  }
+  // 鎌鼬: 0.6 s after the run, a second cut of the torn air down the same way (40%)
+  function rushWake(R) {
+    if (G.game.area !== R.area) return;
+    const seen = new Set(), q = V();
+    let n = 0;
+    for (let j = 1; j < R.pts.length; j++) {
+      const a = R.pts[j - 1], b = R.pts[j], L = a.distanceTo(b), k = Math.max(1, Math.ceil(L / 0.5));
+      if (G.vfx.rushTrail) G.vfx.rushTrail(a, b, RUSH_COL, { w: 0.22, dur: 0.35, a: 0.6 });
+      for (let i = 0; i <= k; i++) {
+        q.copy(a).lerp(b, i / k);
+        for (const e of G.enemies.inRadius(q, R.w)) { if (e.ally || seen.has(e)) continue; seen.add(e); if (G.world.los(q, e.centerPos())) rushStrike(R, e, e.centerPos(), n++, 0.4); }
+      }
+    }
+    if (G.sfx.rushCut) G.sfx.rushCut(0.5, R.pts[R.pts.length - 1]);
+  }
+
+  // 盾突進: shield up and the shoulder in (CHARGE_WIND), then 8 m along the level of the view at CHARGE_SP. A foe in the way is thrown off
+  // to the side it stood on (CHARGE_KNOCK) and stunned p.t s; a guardian is only struck (it does not give: the charge stops on it). What
+  // comes from the front (70 degrees either side of the view) is cut by the guard for the charge and a moment after (A.rushGuard).
+  // A wall stops it with a crash; a foe thrown into a wall hits it (stone dust, a dull blow: 壁打ち strikes and stuns it again).
+  A.CHARGE_SP = 20; A.CHARGE_WIND = 0.1; A.CHARGE_KNOCK = 18;
+  A.shieldDist = (sk, bare) => (8 + (!bare && A.skm(sk.id).x_far ? 3 : 0)) * rushStretch(sk, bare);
+  A.shieldRush = function (sk, p, m) {
+    if (A.charge) return false;
+    if (P.grapple && P.grapple.state === 'attached' && P.detachGrapple) P.detachGrapple(false);
+    const d = V(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
+    const R = A.charge = { sk, id: sk.id, m, t: 0, d, dist: A.shieldDist(sk), went: 0, sp: 0, going: false, w: p.w, hit: new Set(), n: 0, dmg: p.dmg * A.power(sk), stun: p.t,
+      prev: P.pos.clone(), area: G.game.area, stepT: 0.04, dipT: 0 };
+    A.guard = { cut: A.effStats(sk, { armor: m.x_guard ? 0.75 : 0.6 }).armor, until: Infinity, area: G.game.area };
+    P.dragT = A.CHARGE_WIND + 0.05;
+    C.temp('sk_shieldrush', A.CHARGE_WIND + R.dist / A.CHARGE_SP + 0.3, {}, '⚒️', '盾突進');
+    if (G.sfx.shieldCharge) G.sfx.shieldCharge(P.chestPos());
+    A.flow((dt) => chargeTick(R, dt));
+    return true;
+  };
+  function chargeTick(R, dt) {
+    if (A.charge !== R) return false;
+    if (P.dead || G.game.area !== R.area) { chargeEnd(R, null); return false; }
+    R.t += dt;
+    if (R.t < A.CHARGE_WIND) { const k = Math.exp(-14 * dt); P.vel.x *= k; P.vel.z *= k; P.dragT = Math.max(P.dragT, 0.05); return true; }
+    if (R.going) {
+      const moved = Math.hypot(P.pos.x - R.prev.x, P.pos.z - R.prev.z); R.went += moved;
+      const stop = chargeHits(R);
+      if (stop) { chargeEnd(R, stop); return false; }
+      // (a wall met square or near it stops it: the way made along the charge, not the slide along the wall - a glancing one, under
+      // ~40 degrees, is slid along)
+      const fwd = (P.pos.x - R.prev.x) * R.d.x + (P.pos.z - R.prev.z) * R.d.z;
+      if (fwd < 0.55 * R.sp * dt) { chargeEnd(R, 'wall'); return false; }
+      if (R.went >= R.dist - 0.05 || R.t > A.CHARGE_WIND + 1.2) { chargeEnd(R, null); return false; }
+    }
+    R.going = true;
+    // heavy footfalls: the view shaken with each, the ground scraped under them
+    R.stepT -= dt;
+    if (R.stepT <= 0 && P.grounded) {
+      R.stepT = 0.13; P.addShake(0.07);
+      if (G.sfx.shieldStomp) G.sfx.shieldStomp(P.surfaceBelow());
+      if (G.vfx.scrape) G.vfx.scrape(P.pos.clone(), R.d);
+    }
+    R.dipT = Math.max(0, R.dipT - dt);
+    R.sp = Math.min(A.CHARGE_SP * (R.dipT > 0 ? 0.55 : 1), (R.dist - R.went) / Math.max(dt, 1 / 240));
+    P.vel.x = R.d.x * R.sp; P.vel.z = R.d.z * R.sp;
+    P.dragT = Math.max(P.dragT, 0.06);
+    R.prev.copy(P.pos);
+    return true;
+  }
+  // what the shield runs into this frame: thrown off and stunned; a guardian stops the charge ('boss')
+  function chargeHits(R) {
+    const d = R.d, f = P.pos.clone().addScaledVector(d, 0.55); f.y += 1.0;
+    const rt = V(-d.z, 0, d.x);
+    let stop = null;
+    for (const e of G.enemies.inRadius(f, R.w * 0.75)) {
+      if (e.ally || R.hit.has(e)) continue;
+      const to = e.pos.clone().sub(P.pos); to.y = 0;
+      if (to.dot(d) < -0.3) continue; // (one already past the shield)
+      R.hit.add(e);
+      // (thrown off to its side and ahead, the charge's own speed passed on to it: faster than you, so it is not run over and through)
+      const side = to.dot(rt) >= 0 ? 1 : -1, kd = d.clone().addScaledVector(rt, side * 0.6).normalize(), kn = A.CHARGE_KNOCK + R.sp;
+      const c = e.centerPos(), rim = P.pos.clone().addScaledVector(d, 0.75).addScaledVector(rt, -0.2); rim.y += 1.15;
+      G.fx.sparks(rim, V(rt.x * side, 0.5, rt.z * side), 14, 0xffd8a0, 6);
+      G.fx.dust(c, kd, 0x8a8070, 4);
+      if (e.boss) { C.damageEnemy(e, R.dmg, { src: 'skill', pos: c }); stop = 'boss'; }
+      else {
+        C.damageEnemy(e, R.dmg, { src: 'skill', pos: c, dir: kd, knock: kn });
+        C.stun(e, R.stun);
+        chargeSlamWatch(R, e, kd, kn);
+      }
+      if (G.sfx.shieldSlam) G.sfx.shieldSlam(rim, false);
+      P.addShake(0.35);
+      if (!R.n++) R.dipT = 0.06; // (the first one jars the run for a moment)
+    }
+    for (const ds of G.world.destructibles) if (ds.alive && ds.pos.distanceTo(f) < R.w) C.damageDestructible(ds, 999, ds.pos);
+    return stop;
+  }
+  // a foe thrown at a wall: where and when it meets it (the knock's way from its middle, the speed dying as enemies.js knockback has it:
+  // e^(-6t)), so that on every screen it hits the wall when it gets there
+  function chargeSlamWatch(R, e, kd, kn) {
+    const f = (kn || A.CHARGE_KNOCK) * (e.def.plan === 'golem' ? 0.3 : e.big ? 0.5 : 1), rr = e.radius || 0.5;
+    const o = e.centerPos(), wh = G.world.raycast(o, kd, f / 6 + rr);
+    if (!wh || !wh.normal) return;
+    const q = 1 - 6 * Math.max(0, wh.t - rr) / f; if (q <= 0.05) return;
+    A.task(() => chargeSlam(R, e, wh.point.clone(), wh.normal.clone()), -Math.log(q) / 6);
+  }
+  function chargeSlam(R, e, pt, n) {
+    if (G.game.area !== R.area || e.removed) return;
+    if (Math.hypot(e.pos.x - pt.x, e.pos.z - pt.z) > (e.radius || 0.5) + 1.3) return; // (it was not thrown as far as that after all)
+    const at = pt.clone().addScaledVector(n, 0.05);
+    G.fx.dust(at, n, 0x8a8070, 10); G.fx.debris(at, G.world.mats.rock, 6, 0.2, 5); G.fx.decal(at, n, 'crack', U.rand(0.9, 1.2));
+    G.fx.smoke(at, 4, 1.1, 0x6a6258, 0.5, 1.3);
+    if (G.sfx.shieldSlam) G.sfx.shieldSlam(at, true);
+    P.addShake(0.12);
+    if (R.m.x_slam && e.alive) {
+      C.damageEnemy(e, R.dmg, { src: 'skill', pos: e.centerPos() });
+      if (e.alive && e.st && !C.stunImmune(e)) { e.st.stun = (e.st.stun || 0) + 1; C.stun(e, 0.05); } // (+1 s: past the stun's own wearing off with each new one)
+    }
+  }
+  function chargeEnd(R, why) {
+    if (A.charge === R) A.charge = null;
+    if (A.guard) A.guard.until = G.game.time + (R.m.x_guard ? 2 : 0.3);
+    P.dragT = 0;
+    const d = R.d;
+    if (why) {
+      // met a wall (or a guardian that would not give): a crash on the shield's face
+      const o = P.chestPos(), wh = why === 'wall' ? G.world.raycast(o, d, 1.4) || G.world.raycast(P.pos.clone().setY(P.pos.y + 0.45), d, 1.4) : null;
+      if (wh || why === 'boss') {
+        const at = wh ? wh.point.clone() : P.pos.clone().addScaledVector(d, 0.8).setY(P.pos.y + 1.15), n = wh && wh.normal ? wh.normal.clone() : d.clone().negate();
+        // (no flash of light: an arm's length from the stone any lamp burned the wall white; the sparks are the light of it. The chips
+        // small: they fly up at the face)
+        G.fx.sparks(at, n, 22, 0xffd8a0, 7); G.fx.dust(at, n, 0x8a8070, 8);
+        if (wh) {
+          G.fx.debris(at, G.world.mats.rock, 4, 0.09, 4); G.fx.decal(at, n, 'crack', 0.9);
+          // (stone dust shaken down off the face of it, at the head's height: the blow itself is at the chest, below the view and, seen
+          // from behind, behind the body; and the feet's skid)
+          const pf = at.clone().addScaledVector(n, 0.2); pf.y = Math.max(pf.y, P.pos.y + 1.45);
+          G.fx.dust(pf, n, 0x8a8070, 10); G.fx.smoke(pf, 4, 0.5, 0x6a6258, 0.6, 1.2);
+          G.fx.dust(P.pos.clone().setY(P.pos.y + 0.05), V(-d.x, 0.6, -d.z), 0x8a8070, 6);
+        }
+        if (G.sfx.shieldSlam) G.sfx.shieldSlam(at, !!wh);
+        P.addShake(0.45);
+        P.vel.x = -d.x * 2.5; P.vel.z = -d.z * 2.5; // (thrown back a step off it)
+        return;
+      }
+    }
+    P.vel.x = d.x * 4; P.vel.z = d.z * 4; // (run out: the weight carries on a little)
+  }
+  // the guard of 盾突進 (combat.js damagePlayer, by way of G.Classes.shieldAbsorb: hooked in A.init): what comes from in front of the view
+  A.rushGuard = function (dmg, info) {
+    const g = A.guard;
+    if (!g || !(dmg > 0) || G.game.time > g.until || G.game.area !== g.area || info.fixed || info.src === 'dot' || info.src === 'fall') return dmg;
+    const a = info.attacker, from = info.pos || (a && a.pos); if (!from) return dmg;
+    const dx = from.x - P.pos.x, dz = from.z - P.pos.z, l = Math.hypot(dx, dz); if (l < 0.35) return dmg;
+    const f = P.forward(), fl = Math.hypot(f.x, f.z) || 1;
+    if ((dx * f.x + dz * f.z) / (l * fl) < Math.cos(70 * Math.PI / 180)) return dmg;
+    const at = P.pos.clone(); at.y += 1.15; at.x += dx / l * 0.8; at.z += dz / l * 0.8;
+    G.fx.sparks(at, V(dx / l, 0.3, dz / l), 8, 0xffd8a0, 5); G.sfx.impact(at, 'metal');
+    return dmg * (1 - g.cut);
+  };
 
   // ---------------- ally skeletons ----------------
   A.summonSkeleton = function (pos, dur, dmg, boom) {

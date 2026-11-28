@@ -1277,7 +1277,7 @@
     if (W.switchT > 0) { W.switchT -= dt; }
     // ADS
     // (not while an item is in the hands or something is being searched: both hands are busy)
-    const wantAds = I.mouse[2] && !G.GrenHold.active() && W.switchT <= 0 && anim.melee <= 0 && !P.mantle && !G.ItemAnim.busy() && !G.game.search;
+    const wantAds = I.mouse[2] && !G.GrenHold.active() && !(G.abilities.flareHeld && G.abilities.flareHeld()) && W.switchT <= 0 && anim.melee <= 0 && !P.mantle && !G.ItemAnim.busy() && !G.game.search;
     // the sights come up: a small sound of the grip, not again within 0.25 s (aiming in and out quickly)
     if (wantAds && !W._wantAds && W.adsT < 0.5 && G.game.time - (W._adsSndT === undefined ? -9 : W._adsSndT) > 0.25) { W._adsSndT = G.game.time; G.sfx.mech('grab'); }
     W._wantAds = wantAds;

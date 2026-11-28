@@ -463,6 +463,168 @@
     body: [{ t: 0 }, { t: 0.22, p: 0.02, d: -0.008 }, { t: 1.0, p: 0.025, d: -0.01, s: 0.0005 }, { t: 1.84, p: 0.035, d: -0.015, s: 0.0012 }, { t: 2.03, p: -0.06, d: 0.045, f: 0.03 }, { t: 2.2, p: -0.05, d: 0.035, f: 0.02 }, { t: 2.5 }],
     jolt: [[2.0, 0.18]], snd: [[0, 'cl', 1], [0.05, 'sw', 0.15, 0.16], [0.48, 'cl', 1.2], [1.9, 'sw', 0.38, 0.14]] }));
 
+  // ================================================ 支援砲撃・突破・標的指定 (ultimates.js, the block at its end)
+  // 支援砲撃: a road flare in the right fist (the gun lowered), its head out above the thumb. Taken up from below and held upright before
+  // the chest; the left hand comes over, takes the pull ring on its cap and yanks it off up and away (the flare struck: it flares and
+  // spits), and drops out of the view with the cap. Then held out at the right, low, burning (as long as it is held: ultimates.js plays
+  // the hold again while it is). Fire: the hand drawn back up by the ear, held there while the button is held, and the flare bowled
+  // overhand, let go before the face, the arm following through down across the body; the sights' button: swung down and back and
+  // rolled underhand. Put away by its key: the hand lowered out of the view with it
+  let flare = null, flareCap = null;
+  // (the flare along the fist's grip: its +y (the head) to the thumb's side, -x of the hand; its middle a little toward the thumb)
+  const FLARE_AT = [-0.025, -0.038, -0.064];
+  function flareProp() {
+    if (flare) return flare;
+    if (!G.vfx || !G.vfx.flareModel) return null;
+    flare = G.vfx.flareModel({ glow: 0.075 });
+    flare.rotation.set(0, 0, Math.PI / 2); flare.position.set(FLARE_AT[0], FLARE_AT[1], FLARE_AT[2]);
+    return flare;
+  }
+  CA.flareProp = flareProp;
+  // the cap with its cord and ring, in the left fist once it is pulled off (taken out again as the hand goes, or as anything else plays)
+  function capProp() {
+    if (flareCap) return flareCap;
+    const f = flareProp(); if (!f) return null;
+    flareCap = f.userData.cap.clone(); flareCap.visible = true;
+    flareCap.rotation.set(0, 0, Math.PI / 2 + 0.3); flareCap.position.set(0.1, -0.04, -0.075);
+    return flareCap;
+  }
+  CA.flareCapOff = () => { if (flareCap && flareCap.parent) flareCap.parent.remove(flareCap); };
+  // the hold: low at the right, the flare upright and leaning away, the arm at ease (and the drift of a held hand)
+  const FH = [0.165, -0.205, -0.43], FHQ = [0.22, 0.12, -1.42];
+  const FLARE_LIT = 0.42, TEL = [0.16, -0.46, -0.26];   // (TEL: the left elbow kept low while it takes the cap, the sleeve under the view)
+  M('u_flare_take', () => ({ dur: 0.8, hit: FLARE_LIT, both: true, prop: flareProp,
+    main: [
+      { t: 0, p: [0.2, -0.4, -0.26], q: [0.1, 0.1, -1.5], f: 'hold' },
+      { t: 0.17, p: [0.11, -0.2, -0.42], q: [0.3, 0.05, -1.55], e: 'o', el: [0.28, -0.42, -0.2] },
+      { t: 0.3, p: [0.112, -0.198, -0.418], e: 's' },
+      { t: FLARE_LIT, p: [0.118, -0.21, -0.415], q: [0.26, 0.08, -1.5], e: 'b', s: 0.0015 },
+      { t: 0.56, p: [0.13, -0.205, -0.425], e: 's' },
+      { t: 0.8, p: FH, q: FHQ, e: 's' }],
+    // (the left: written for the right hand, as ever - across to the right is -x here)
+    off: [
+      { t: 0, p: [0.2, -0.42, -0.25], q: LOWQ, f: 'relax' },
+      { t: 0.14, p: [0.12, -0.24, -0.38], q: [0.6, 0, 0.6], f: 'relax', e: 'o' },
+      { t: 0.27, p: [-0.06, -0.12, -0.44], q: [0.3, -0.2, 0.9], f: 'clawOpen', e: 'i', el: TEL },
+      { t: 0.34, p: [-0.07, -0.115, -0.435], f: 'fist', e: 's', on: true, el: TEL },
+      { t: FLARE_LIT, p: [-0.068, -0.112, -0.437], e: 's', el: TEL },
+      { t: 0.5, p: [-0.01, -0.085, -0.43], q: [0.5, -0.1, 0.9], e: 'o', el: TEL },
+      { t: 0.62, p: [0.1, -0.24, -0.37], q: [0.6, 0, 0.6], f: 'relax', e: 's' },
+      { t: 0.8, p: [0.22, -0.4, -0.26], q: LOWQ, f: 'relax', e: 'i' }],
+    body: [{ t: 0 }, { t: 0.17, p: -0.012, d: 0.006 }, { t: FLARE_LIT, p: -0.016, d: 0.008, s: 0.0012 }, { t: 0.5, p: -0.008, y: 0.006 }, { t: 0.8 }],
+    jolt: [[FLARE_LIT, 0.05]], snd: [[0, 'cl', 1], [0.25, 'cl', 0.8], [0.44, 'sw', 0.18, 0.12]],
+    tick: (c, t, rig) => {
+      const f = c.prop; if (f && t >= FLARE_LIT && !f.userData.lit) f.userData.light(true);
+      const cp = capProp(); if (!cp) return;
+      if (t >= FLARE_LIT && t < 0.74) { if (cp.parent !== rig.L.hand) rig.L.hand.add(cp); }
+      else if (cp.parent) cp.parent.remove(cp);
+    } }));
+  M('u_flare_hold', () => {
+    const ks = [{ t: 0, p: FH, q: FHQ, f: 'hold' }, { t: 0.22, p: FH, q: FHQ, e: 's' }];
+    for (let i = 1; i <= 18; i++) ks.push({ t: 0.22 + i * 1.6, p: [FH[0] + (i % 2 ? 0.004 : -0.002), FH[1] + (i % 2 ? -0.005 : 0.003), FH[2]], q: [FHQ[0] + (i % 2 ? 0.04 : -0.02), FHQ[1], FHQ[2]], e: 's' });
+    return { dur: 0.22 + 18 * 1.6, hit: 0, both: false, prop: flareProp, main: ks, body: [{ t: 0 }, { t: 30 }] };
+  });
+  // drawn back: up by the ear for the overhand throw, the flare over the shoulder; held there, a little shaking, while the button is
+  const WU = [0.17, -0.04, -0.33], WUQ = [0.8, -0.15, -1.35], WUE = [0.36, -0.2, -0.06];
+  M('u_flare_wind', () => ({ dur: 30, hit: 0.16, both: false, prop: flareProp,
+    main: [
+      { t: 0, p: FH, q: FHQ, f: 'hold' },
+      { t: 0.16, p: WU, q: WUQ, e: 'o', el: WUE },
+      { t: 0.5, p: [WU[0], WU[1] - 0.004, WU[2]], e: 's', s: 0.0012, el: WUE },
+      { t: 30, p: [WU[0], WU[1] - 0.006, WU[2]], e: 'l', s: 0.0015, el: WUE }],
+    body: [{ t: 0 }, { t: 0.16, p: 0.02, y: -0.025, r: -0.012, f: -0.012 }, { t: 30, p: 0.02, y: -0.025, r: -0.012, f: -0.012 }],
+    snd: [[0, 'cl', 0.9]] }));
+  // swung down and back past the hip for the underhand roll
+  const WD = [0.18, -0.27, -0.32], WDQ = [-0.7, 0.1, -1.45];
+  M('u_flare_windU', () => ({ dur: 30, hit: 0.16, both: false, prop: flareProp,
+    main: [
+      { t: 0, p: FH, q: FHQ, f: 'hold' },
+      { t: 0.16, p: WD, q: WDQ, e: 'o' },
+      { t: 30, p: [WD[0], WD[1] - 0.004, WD[2]], e: 'l', s: 0.001 }],
+    body: [{ t: 0 }, { t: 0.16, d: 0.02, p: -0.02, y: -0.012 }, { t: 30, d: 0.02, p: -0.02, y: -0.012 }],
+    snd: [[0, 'cl', 0.8]] }));
+  // let go: the flare leaves the fist at rel (drawn from there: castanim.js visFrom) and the hand goes on through and down
+  const flareGone = (c, t) => { if (c.prop) c.prop.visible = t < c.rel; };
+  M('u_flare_throw', () => {
+    const r = 0.085;
+    return { dur: 0.55, rel: r, hit: r, release: true, relP: [0.13, -0.07, -0.56], prop: flareProp, tick: flareGone,
+      main: [
+        { t: 0, p: WU, q: WUQ, f: 'hold' },
+        { t: 0.045, p: [0.17, -0.05, -0.4], q: [0.25, -0.1, -1.4], e: 'i', el: WUE },
+        { t: r, p: 'hand', q: [-0.35, -0.05, -1.45], f: 'release', e: 'l', on: true },
+        { t: r + 0.09, p: [0.05, -0.27, -0.5], q: [0.05, 0.25, -1.4], f: 'splay', e: 'o' },
+        { t: 0.3, p: [0.02, -0.38, -0.4], q: [-0.2, 0.3, -1.3], f: 'relax', e: 's' },
+        { t: 0.55, p: 'rest', q: RQ, f: 'rest', e: 's' }],
+      body: [{ t: 0, p: 0.02, y: -0.025, r: -0.012, f: -0.012 }, { t: r + 0.03, p: -0.025, y: 0.02, r: 0.016, f: 0.05, d: 0.01 }, { t: 0.32, f: 0.015, y: 0.005 }, { t: 0.55 }],
+      jolt: [[r, 0.04]], snd: [[0, 'sw', 0.32, 0.2]] };
+  });
+  M('u_flare_throwU', () => {
+    const r = 0.1;
+    return { dur: 0.55, rel: r, hit: r, release: true, relP: [0.12, -0.22, -0.55], prop: flareProp, tick: flareGone,
+      main: [
+        { t: 0, p: WD, q: WDQ, f: 'hold' },
+        { t: 0.06, p: [0.18, -0.36, -0.36], q: [-0.2, 0.05, -1.5], e: 'i' },
+        { t: r, p: 'hand', q: [0.3, 0, -1.5], f: 'release', e: 'l', on: true },
+        { t: r + 0.1, p: [0.12, -0.16, -0.56], q: [0.7, 0, -1.45], f: 'splay', e: 'o' },
+        { t: 0.3, p: [0.16, -0.26, -0.48], q: [0.4, 0.05, -1.3], f: 'relax', e: 's' },
+        { t: 0.55, p: 'rest', q: RQ, f: 'rest', e: 's' }],
+      body: [{ t: 0, d: 0.02, p: -0.02, y: -0.012 }, { t: r + 0.03, d: 0.005, p: 0.008, f: 0.03 }, { t: 0.55 }],
+      jolt: [[r, 0.025]], snd: [[0, 'sw', 0.22, 0.16]] };
+  });
+  M('u_flare_away', () => ({ dur: 0.32, hit: 0, both: false, prop: flareProp,
+    main: [{ t: 0, p: FH, q: FHQ, f: 'hold' }, { t: 0.32, p: [0.22, -0.46, -0.24], q: [-0.2, 0.1, -1.4], e: 'i' }],
+    snd: [[0, 'cl', 0.8]] }));
+
+  // 突破: the weight thrown forward behind the left shoulder - the left forearm brought across low before the chest, the fist knuckles
+  // to the middle (a guard, and what meets them), the right fist down by the hip - and held so through the charge, the body leaning in
+  // and rolled to lead with the shoulder; where it stops (ult_breach_end) the body is thrown on and down by the stop, the forearm
+  // driven down and the right fist with it, and both let fall out of the view as the gun comes back up
+  const BG = [-0.02, -0.14, -0.37], BGQ = [0.1, 1.3, -0.15], BGE = [0.26, -0.22, -0.26], BF = [0.2, -0.3, -0.32];
+  M('u_breach', () => ({ dur: 1.25, hit: 0.2, both: true,
+    main: [
+      { t: 0, p: LOW, q: [0.3, 0.6, -0.9], f: 'fist' },
+      { t: 0.12, p: [0.06, -0.2, -0.36], q: [0.05, 1.1, -0.3], e: 'o', el: BGE },
+      { t: 0.2, p: BG, q: BGQ, e: 'i', el: BGE, on: true },
+      { t: 0.26, p: [BG[0] - 0.004, BG[1] + 0.003, BG[2] + 0.006], e: 'b', s: 0.002, el: BGE },
+      { t: 1.25, p: [BG[0] - 0.006, BG[1] + 0.004, BG[2] + 0.008], e: 'l', s: 0.003, el: BGE }],
+    off: [
+      { t: 0, p: LOW, q: Q.lowFist, f: 'fist' },
+      { t: 0.2, p: BF, q: Q.lowFist, e: 'o' },
+      { t: 1.25, p: [BF[0], BF[1] - 0.005, BF[2]], e: 'l', s: 0.002 }],
+    body: [{ t: 0 }, { t: 0.14, d: 0.035, p: -0.03, r: 0.02, f: -0.015 }, { t: 0.22, d: 0.03, p: -0.045, r: 0.035, f: 0.045 }, { t: 1.25, d: 0.03, p: -0.045, r: 0.035, f: 0.045, s: 0.0012 }],
+    jolt: [[0.2, 0.07]], snd: [[0, 'cl', 1.2], [0.12, 'cl', 1.3], [0.18, 'sw', 0.3, 0.2]] }));
+  M('u_breach_end', () => ({ dur: 0.75, hit: 0.06, both: true,
+    main: [
+      { t: 0, p: BG, q: BGQ, f: 'fist', el: BGE },
+      { t: 0.06, p: [-0.01, -0.165, -0.42], q: [-0.25, 1.25, -0.2], e: 'o', el: BGE },
+      { t: 0.12, p: [-0.009, -0.167, -0.418], e: 'b', s: 0.003 },
+      { t: 0.4, p: [0.08, -0.3, -0.38], q: [0.1, 0.8, -0.5], f: 'relax', e: 's' },
+      { t: 0.75, p: 'rest', q: RQ, f: 'rest', e: 'i' }],
+    off: [
+      { t: 0, p: BF, q: Q.lowFist, f: 'fist' },
+      { t: 0.06, p: [0.2, -0.4, -0.34], e: 'o' },
+      { t: 0.75, p: 'rest', q: RQ, f: 'rest', e: 'i' }],
+    body: [{ t: 0, d: 0.03, p: -0.045, r: 0.035, f: 0.045 }, { t: 0.06, d: 0.075, p: -0.07, r: 0.02, f: 0.07 }, { t: 0.2, d: 0.05, p: -0.04, r: 0.01, f: 0.03 }, { t: 0.75 }],
+    jolt: [[0.04, 0.2]], snd: [[0, 'cp', 1.2]] }));
+
+  // 標的指定: the left hand comes off the fore-end with the first finger out, levelled ahead beside the aim (not over it), and laid on
+  // the marks one after another along a short sweep, each a small push of the finger, as they close (0.08 s apart); then back to the
+  // fore-end. The gun stays up in the right
+  M('u_mark', () => ({ dur: 1.4, hit: 0.14, both: false,
+    main: [
+      { t: 0, p: [0.17, -0.34, -0.3], q: [0.6, 0.05, -0.6], f: 'fist' },
+      { t: 0.07, p: [0.15, -0.2, -0.4], q: [0.3, 0.1, -0.65], f: 'point', e: 'o' },
+      { t: 0.14, p: [0.11, -0.115, -0.53], q: [0.12, 0.06, -0.65], e: 'i', on: true },
+      { t: 0.2, p: [0.109, -0.118, -0.528], e: 'b', s: 0.001 },
+      { t: 0.36, p: [0.085, -0.112, -0.535], q: [0.14, 0.12, -0.65], e: 's' },
+      { t: 0.52, p: [0.064, -0.117, -0.535], q: [0.13, 0.18, -0.66], e: 's' },
+      { t: 0.7, p: [0.075, -0.112, -0.536], q: [0.15, 0.15, -0.65], e: 's' },
+      { t: 0.8, p: [0.074, -0.122, -0.53], e: 'b' },
+      { t: 1.05, p: [0.1, -0.15, -0.5], f: 'relax', e: 's' },
+      { t: 1.4, p: 'grip', f: 'grip', e: 's' }],
+    body: [{ t: 0 }, { t: 0.14, f: 0.03, p: -0.01, y: 0.008 }, { t: 0.52, f: 0.03, p: -0.008, y: -0.004 }, { t: 0.8, f: 0.032, p: -0.012 }, { t: 1.4 }],
+    jolt: [[0.14, 0.04]], snd: [[0, 'cl', 0.9], [0.05, 'sw', 0.14, 0.1]] }));
+
   CA.table({
     ult_bastion: { m: 'u_bastion' },          // 不屈の城塞: fist into the palm, then braced
     ult_meteor: { m: 'u_meteor' },            // 星落とし: the sky taken and hauled down
@@ -486,5 +648,15 @@
     ult_titan: { m: 'u_titan' },              // 巨人化: fists into the ground, rising
     ult_bladestorm: { m: 'u_bladestorm' },    // 剣の嵐: drawn from the hips, arms laid out
     ult_execution: { m: 'u_execution' },      // 断罪: a lever yanked at 2.0 s
+    ult_barrage: { m: 'u_flare_take', side: 'R' },          // 支援砲撃: the flare taken up and struck (then the ones below, ultimates.js)
+    ult_barrage_hold: { m: 'u_flare_hold', side: 'R' },     //   held burning, low at the right
+    ult_barrage_wind: { m: 'u_flare_wind', side: 'R' },     //   drawn back by the ear
+    ult_barrage_windU: { m: 'u_flare_windU', side: 'R' },   //   swung down and back
+    ult_barrage_throw: { m: 'u_flare_throw', side: 'R' },   //   bowled overhand
+    ult_barrage_throwU: { m: 'u_flare_throwU', side: 'R' }, //   rolled underhand
+    ult_barrage_away: { m: 'u_flare_away', side: 'R' },     //   put away, lowered out of the view
+    ult_breach: { m: 'u_breach' },            // 突破: the shoulder put down behind a guarding forearm
+    ult_breach_end: { m: 'u_breach_end' },    //   stopped dead: thrown on and down
+    ult_mark: { m: 'u_mark' },                // 標的指定: the marks pointed out one by one
   });
 })();

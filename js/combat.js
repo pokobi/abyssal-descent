@@ -282,7 +282,9 @@
     let crit = false;
     if (src === 'bullet' || src === 'melee' || src === 'skill' || src === 'ally') {
       let cc = st.critChance + (info.critBonus || 0);
-      if (info.forceCrit || ctx.forceCrit || Math.random() < cc) { crit = true; dmg *= info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul; }
+      // 標的指定 (ultimates.js, vfx.js foeMark): on a marked foe every hit is a crit, its multiplier raised by the mark's (once)
+      const tm = e._tmarkUntil > G.game.time ? e._tmarkMul || 0 : 0;
+      if (info.forceCrit || ctx.forceCrit || tm > 0 || Math.random() < cc) { crit = true; dmg *= (info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + tm; }
     }
     ctx.crit = crit; info.wasCrit = crit; // (read back by the gun that fired: 月影)
     if (e.st.mark > 0) dmg *= e.st.markMul || 1.6; // 'mark' skill levels raise it
@@ -588,7 +590,7 @@
       return;
     }
     // your own grenade hurts you too: inside the blast you take G.GRENADE_SELF (2%) of its damage (it was 20%: far too much deep down, where grenades hit hard)
-    if (info.grenade && !info.isCluster && !info.noSelf && d < r) C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 2% of the grenade's damage (before your armour)
+    if ((info.grenade || info.selfHit) && !info.isCluster && !info.noSelf && d < r) C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 2% of the grenade's damage (before your armour)
     for (const e of G.enemies.inRadius(pos, r + 0.6)) {
       if (info.los && !C.pileLos(pos, e)) continue;
       const dd = Math.max(0, e.pos.distanceTo(pos) - e.radius);
@@ -803,6 +805,7 @@
     const PG = G.Props.PG;
     let g;
     if (kind.startsWith('gl_')) { g = G.GrenFX.build(kind.slice(3)); g.userData.kind = kind; G.scene.add(g); return g; } // a throwable's own model
+    if (kind === 'flare' && G.vfx.flareProj) { g = G.vfx.flareProj(); g.userData.kind = kind; G.scene.add(g); return g; } // 支援砲撃's flare, lit (vfx.js)
     const add = (geo, mat, sx, sy, sz, x, y, z, rx, ry, rz) => { const mm = new THREE.Mesh(geo, mat); mm.scale.set(sx, sy, sz); mm.position.set(x || 0, y || 0, z || 0); mm.rotation.set(rx || 0, ry || 0, rz || 0); g.add(mm); return mm; };
     g = new THREE.Group();
     const glow = (c, s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: G.fx.tone ? G.fx.tone(c) : c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.setScalar(s); g.add(sp); return sp; };
@@ -916,6 +919,7 @@
     if (p.owner === 'player' && p.info && p.info.el && G.Elem && G.Elem.BY[p.info.el] && Math.random() < 0.8) { const c = G.fx.tone ? G.fx.tone(G.Elem.BY[p.info.el].hex) : new THREE.Color(G.Elem.BY[p.info.el].hex); G.fx.add.spawn(pos.x, pos.y, pos.z, U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), 0.32, 0.22, 0.02, c.r, c.g, c.b, 0.9, 0, 1); }
     switch (p.kind) {
       case 'rocket': G.fx.norm.spawn(pos.x, pos.y, pos.z, U.rand(-0.3, 0.3), U.rand(0, 0.5), U.rand(-0.3, 0.3), 1.2, 0.2, 1.0, 0.5, 0.48, 0.45, 0.5, -0.3, 1); G.fx.flame.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.08, 0.35, 0.1, 1.5, 0.9, 0.4, 1, 0, 0); break;
+      case 'flare': if (G.vfx.flareTrail) G.vfx.flareTrail(p, dt); break; // (its fire and smoke, tumbling end over end: vfx.js)
       case 'fireball': case 'bigfire': G.fx.flameLick(pos.x, pos.y - 0.1, pos.z, p.kind === 'bigfire' ? 2.5 : 1.0); break;
       case 'orb': G.fx.add.spawn(pos.x, pos.y, pos.z, U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), 0.4, 0.22, 0.02, 0.5, 0.42, 0.55, 0.8, 0, 1); break;
       case 'darkorb': if (Math.random() < 0.85) G.fx.norm.spawn(pos.x + U.rand(-0.1, 0.1), pos.y + U.rand(-0.1, 0.1), pos.z + U.rand(-0.1, 0.1), U.rand(-0.25, 0.25), U.rand(-0.05, 0.3), U.rand(-0.25, 0.25), U.rand(0.7, 1.2), 0.25, U.rand(0.55, 0.9), 0.04, 0.036, 0.038, 0.6, -0.12, 1.4); if (Math.random() < 0.12) G.fx.add.spawn(pos.x, pos.y, pos.z, U.rand(-0.4, 0.4), U.rand(0, 0.5), U.rand(-0.4, 0.4), 0.45, 0.035, 0.01, 0.65, 0.2, 0.05, 0.9, -0.2, 0.6); break; // (dark smoke behind it, an ember now and then)

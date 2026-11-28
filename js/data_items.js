@@ -128,6 +128,9 @@
     // the enemy's defence (防御ダウン: combat.js C.defDown)
     ['sk_pile', '破甲杭', '🔩', 'rare', 3000, 12, '視線の先へ杭を撃ち込む。当たった敵と、周り4mの敵に120ダメージと防御ダウン35%（8秒）。', { dmg: 120, r: 4, down: 0.35, t: 8 }],
     ['sk_acid', '腐蝕の雨', '🌧️', 'epic', 3800, 20, '狙った所（半径6m）に8秒間、酸の雨を降らせる。中の敵に防御ダウン25%と毎秒15ダメージ。', { r: 6, dur: 8, dps: 15, down: 0.25 }],
+    // the 剣士's and the 重装兵's own (abilities.js A.rushCut / A.shieldRush). w: the reach either side of the way run (the hit test's)
+    ['sk_rushcut', '駆け抜け斬り', '🔪', 'uncommon', 2800, 13, '視線の先へ11m駆け抜け、通り道の敵を近接武器で斬る。この技で倒すとクールタイムが戻る。', { w: 1.2 }],
+    ['sk_shieldrush', '盾突進', '⚒️', 'uncommon', 2700, 12, '盾を構えて前へ8m突進し、ぶつかった敵を吹き飛ばして1.5秒スタンさせる。突進中は正面からの被ダメ-60%。', { dmg: 110, w: 1.2, t: 1.5 }],
   ];
   G.SKILLS = SK.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'skill' }));
   G.SKILL_BY_ID = Object.fromEntries(G.SKILLS.map((s) => [s.id, s]));

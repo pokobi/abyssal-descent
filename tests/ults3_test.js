@@ -1,0 +1,278 @@
+'use strict';
+// The three ultimates that took the place of the soldier's, the assault's and the sniper's (ultimates.js, castanim_ults.js, vfx.js):
+//   支援砲撃 (ult_barrage): the key takes a flare in the hand; fire throws it (the sights' button underhand), the key again or a reload or
+//     another weapon puts it away. The cooldown starts as it leaves the hand, and not at all when it is put away. While it is in the hand
+//     the gun neither fires nor comes up to the sights. Where it lies, 2 s on, the shells come down within r of it (selfHit: 2% to you)
+//   突破 (ult_breach): a charge of len m along the way you face; a wall or a big foe stops it there, where the ground is split around you;
+//     the small foes met on the way are struck and stunned; less damage taken while it runs
+//   標的指定 (ult_mark): up to n foes in sight are marked; on a marked foe every hit is a crit, the crit's multiplier raised once by the
+//     mark's (not again on a crit that was forced); it ends after dur s. No foe in sight: nothing goes off and the cooldown waits
+// And the tables: their place in the classes' table, epic, 110-125 s; the ones they replaced still there; co-op sends their pictures.
+//   node tests/ults3_test.js            (COOP_PORT: the port)
+const path = require('path'), fs = require('fs');
+const { serve, launch, sleep } = require('./coop/cdp');
+const ROOT = path.resolve(__dirname, '..');
+const PORT = +process.env.COOP_PORT || 9897;
+
+// ---- in the page: what every part uses (kept on window.__u3) ----
+function prep() {
+  const GM = G.game, P = G.player, W = G.weapons, I = G.input, A = G.abilities, C = G.combat, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  G.enemies.clear(); GM.objective = null; GM.waves = null; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1 };
+  G.renderer.render = () => {}; G.renderer.compile = () => {};
+  const S0 = G.save.data.settings; S0.autoSprint = false; S0.crouchToggle = false;
+  const w = G.world, dt = 1 / 60;
+  const flat = (c, fx, fz, d0, d1) => {
+    for (let d = d0; d <= d1; d += 0.5) {
+      const x = c.x + fx * d, z = c.z + fz * d, g = w.groundAt(V(x, c.y + 0.3, z), 0.35, 0.8);
+      if (!(Math.abs(g - c.y) < 0.03) || !w.boxFree(x - 0.45, c.y + 0.05, z - 0.45, x + 0.45, c.y + 2.2, z + 0.45)) return false;
+    }
+    return true;
+  };
+  // open: 24 m of level floor ahead, nothing in the way for 30 m, the sky above. wall: level floor up to a wall 7-13 m ahead
+  let open = null, wall = null;
+  for (let tries = 0; tries < 1500 && !(open && wall); tries++) {
+    const c = w.randomOpenCell({ next: Math.random }, () => true); if (!c) continue;
+    if (w.raycast(V(c.x, c.y + 1.2, c.z), V(0, 1, 0), 40)) continue;
+    for (let a = 0; a < 8; a++) {
+      const yaw = a * Math.PI / 4, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const h = w.raycast(V(c.x, c.y + 1.0, c.z), V(fx, 0, fz), 34), lo = w.raycast(V(c.x, c.y + 0.4, c.z), V(fx, 0, fz), 34);
+      if (!open && !h && !lo && flat(c, fx, fz, -1, 24)) open = { x: c.x, y: c.y, z: c.z, yaw };
+      else if (!wall && h && lo && h.t > 7 && h.t < 13 && Math.abs(h.t - lo.t) < 0.8 && flat(c, fx, fz, -1, h.t - 1.4)) wall = { x: c.x, y: c.y, z: c.z, yaw, at: Math.min(h.t, lo.t) };
+    }
+  }
+  if (!open) return JSON.stringify({ err: 'no open place for the tries' });
+  let holds = { keys: {}, mouse: [false, false, false, false, false] };
+  const u = window.__u3 = { open, wall, dt, shots: 0, proj: [], blasts: [], hurt: [], quakes: 0, smoke: [] };
+  const sh0 = W.shoot; W.shoot = function () { u.shots++; return sh0.apply(this, arguments); };
+  const sp0 = C.spawnProjectile; C.spawnProjectile = function (o) { const r = sp0.apply(this, arguments); if (o && o.kind === 'flare') u.proj.push({ t: GM.time, vel: o.vel.clone(), pj: r }); return r; };
+  const ex0 = C.explode; C.explode = function (pos, r, dmg, info) { if (info && info.selfHit) u.blasts.push({ t: GM.time, x: pos.x, z: pos.z, r, dmg }); return ex0.apply(this, arguments); };
+  const dp0 = C.damagePlayer; C.damagePlayer = function (amt, info) { u.hurt.push({ amt, src: info && info.src }); return dp0.apply(this, arguments); };
+  const qk0 = G.vfx.quake; G.vfx.quake = function () { u.quakes++; return qk0.apply(this, arguments); };
+  const sm0 = G.vfx.flareSmoke; G.vfx.flareSmoke = function (pos) { u.smoke.push({ t: GM.time, p: pos.clone() }); return sm0.apply(this, arguments); };
+  u.frame = (press, mb) => {
+    I.keys = Object.assign({}, holds.keys); I.mouse = holds.mouse.slice();
+    for (const c of press || []) { I.keys[c] = true; I.pressed[c] = true; }
+    if (mb !== undefined) { I.mouse[mb] = true; I.mpressed[mb] = true; }
+    GM.step(dt, 1);
+  };
+  u.frames = (n) => { for (let i = 0; i < n; i++) u.frame(); };
+  u.secs = (s) => u.frames(Math.round(s / dt));
+  u.hold = (mb, on) => { holds.mouse[mb] = on; };
+  u.put = (sp) => {
+    holds = { keys: {}, mouse: [false, false, false, false, false] }; I.keys = {}; I.mouse = [false, false, false, false, false];
+    GM.state = 'playing'; if (A.clearUltAuras) A.clearUltAuras(); C.clear();
+    for (const e of G.enemies.list.slice()) { e.alive = false; e.remove && e.remove(); } G.enemies.list.length = 0;
+    if (P.temps && P.temps.clear) P.temps.clear(); P.recalc();
+    if (P.sliding) P.endSlide(); P.pileState = null; P.mantle = null; P.dragT = 0;
+    if (P.grapple.state !== 'none') P.detachGrapple(false);
+    P.pos.set(sp.x, sp.y + 0.01, sp.z); P.vel.set(0, 0, 0); P.yaw = sp.yaw; P.pitch = 0; P.grounded = true; P.crouching = false; P.sprinting = false; P.sprintToggle = false;
+    P.meleeMode = false; W.equip(true); W.switchT = 0; W.adsT = 0; W.anim.throwT = 0;
+    const g = P.weapon; if (g) { g.reloading = false; g.reloadT = 0; g.mag = Math.max(1, W.stats(g).mag - 4); }
+    u.frames(8);
+  };
+  u.slot = (id) => { const s = A.makeSlot(id); s.cd = 0; P.skills[0] = s; return s; };
+  u.foe = (id, d, lat, sp) => {
+    const f = V(-Math.sin(sp.yaw), 0, -Math.cos(sp.yaw)), sd = V(-f.z, 0, f.x);
+    const e = G.enemies.spawn(G.ENEMY_BY_ID[id], 5, P.pos.clone(), { noSplit: true });
+    e.maxHp = e.hp = 1e6; e.shield = e.maxShield = 0; e.update = () => {}; e.state = 'chase';
+    e.pos.set(sp.x, sp.y, sp.z).addScaledVector(f, d).addScaledVector(sd, lat || 0);
+    const g = w.floorBelow(e.pos.x, e.pos.y + 1, e.pos.z); if (g > -50) e.pos.y = g;
+    e.model.group.position.copy(e.pos); e.updateHits(); e.hasLOS = true; e.lastHitT = GM.time;
+    return e;
+  };
+  u.flat = (sp) => Math.hypot(P.pos.x - sp.x, P.pos.z - sp.z);
+  return JSON.stringify({ open: !!open, wall: wall ? +wall.at.toFixed(2) : null });
+}
+
+// ---- 支援砲撃 ----
+function barrage() {
+  const u = window.__u3, GM = G.game, P = G.player, W = G.weapons, A = G.abilities, C = G.combat, CA = G.CastAnim, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const R = {};
+  const s = u.slot('ult_barrage');
+  // taken, lit, held: no cooldown yet; the gun neither fires nor comes up to the sights
+  // (aimed a little down: it comes down within the 24 m of level floor found ahead, not over an edge)
+  u.put(u.open); u.shots = 0; u.proj.length = 0; P.pitch = -0.15;
+  u.frame(['KeyQ']);
+  R.take = { held: A.flareHeld(), cd: s.cd, motion: CA && CA.current() ? CA.current().id : null };
+  u.secs(1.2);
+  R.idle = { held: A.flareHeld(), cd: s.cd, motion: CA && CA.current() ? CA.current().id : null, adsT: W.adsT };
+  // thrown: a click
+  u.frame(null, 0); u.secs(0.5);
+  R.thrown = { flares: u.proj.length, cd: s.cd, shots: u.shots, vy: u.proj[0] ? +u.proj[0].vel.y.toFixed(2) : null };
+  u.secs(1.0);
+  R.after = { held: A.flareHeld(), motion: CA && CA.current() ? CA.current().id : null };
+  // where it lies: the shells, by a foe put there (the guns aim at foes in the ring 4 times in 10)
+  for (let i = 0; i < 300 && !u.smoke.length; i++) u.frame();
+  R.landed = u.smoke.length ? +(u.smoke[0].t - u.proj[0].t).toFixed(2) : null;
+  const c = u.smoke.length ? u.smoke[0].p : P.pos.clone();
+  const sp = { x: c.x, y: c.y, z: c.z, yaw: 0 }, dummy = u.foe('skeleton_normal', 0, 0, sp);
+  u.blasts.length = 0;
+  const t0 = GM.time;
+  u.secs(9.5);
+  const r = s.def.p.r;
+  R.shells = { n: u.blasts.length, first: u.blasts.length ? +(u.blasts[0].t - t0).toFixed(2) : null, last: u.blasts.length ? +(u.blasts[u.blasts.length - 1].t - t0).toFixed(2) : null,
+    far: u.blasts.length ? +Math.max(...u.blasts.map((b) => Math.hypot(b.x - c.x, b.z - c.z))).toFixed(2) : null, r, dummy: Math.round(1e6 - dummy.hp) };
+  // underhand: the sights' button, a lower flight; the sights do not come up
+  s.cd = 0; u.put(u.open); u.proj.length = 0; P.pitch = -0.15;
+  u.frame(['KeyQ']); u.secs(1.0);
+  u.hold(2, true); u.frame(null, 2); let ads = 0; for (let i = 0; i < 18; i++) { u.frame(); ads = Math.max(ads, W.adsT); }
+  u.hold(2, false); u.secs(0.6);
+  R.under = { flares: u.proj.length, vy: u.proj[0] ? +u.proj[0].vel.y.toFixed(2) : null, ads: +ads.toFixed(3), cd: s.cd };
+  // put away: the key again; a reload; another weapon - no flare, no cooldown
+  const away = (how) => {
+    s.cd = 0; u.put(u.open); u.proj.length = 0;
+    u.frame(['KeyQ']); u.secs(0.7);
+    const before = A.flareHeld();
+    how(); u.secs(0.5);
+    return { before, held: A.flareHeld(), cd: s.cd, flares: u.proj.length, throwT: +W.anim.throwT.toFixed(2) };
+  };
+  R.awayKey = away(() => u.frame(['KeyQ']));
+  R.awayReload = away(() => u.frame(['KeyR']));
+  R.awaySwitch = away(() => u.frame(['Digit3']));   // (the melee weapon: there is always one)
+  // its blast hurts you 2% of what it deals (as a grenade's), only with selfHit
+  u.put(u.open); u.hurt.length = 0;
+  C.explode(P.pos.clone().add(V(0, 0.4, 0)), 4, 1000, { src: 'skill', ult: true, selfHit: true });
+  const withSelf = u.hurt.filter((h) => h.src === 'explosion').reduce((a, h) => a + h.amt, 0);
+  u.hurt.length = 0;
+  C.explode(P.pos.clone().add(V(0, 0.4, 0)), 4, 1000, { src: 'skill', ult: true });
+  const without = u.hurt.filter((h) => h.src === 'explosion').reduce((a, h) => a + h.amt, 0);
+  R.self = { withSelf: +withSelf.toFixed(2), without, cap: +(1000 * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg))).toFixed(2) };
+  u.put(u.open);
+  return JSON.stringify(R);
+}
+
+// ---- 突破 ----
+function breach() {
+  const u = window.__u3, GM = G.game, P = G.player, A = G.abilities;
+  const R = {};
+  const run = (sp, setup, secs) => {
+    const s = u.slot('ult_breach'); u.put(sp); u.quakes = 0;
+    const foes = setup ? setup(sp) : {};
+    const a0 = P.stats.armor;
+    u.frame(['KeyQ']); u.secs(0.35);
+    const mid = { temp: P.temps.has('ult_breach'), armor: +(P.stats.armor - a0).toFixed(3), moved: +u.flat(sp).toFixed(2) };
+    u.secs(secs || 1.3);
+    const out = { mid, moved: +u.flat(sp).toFixed(2), cd: s.cd, quakes: u.quakes, inside: P.pos.y > G.world.killY + 1 };
+    for (const k in foes) out[k] = { dmg: Math.round(1e6 - foes[k].hp), stun: +((foes[k].st && foes[k].st.stun) || 0).toFixed(2) };
+    return out;
+  };
+  // the whole way: len m, then the ground split
+  R.free = run(u.open);
+  // a small foe on the way struck and stunned; a big one further on stops it
+  R.big = run(u.open, (sp) => ({ small: u.foe('skeleton_normal', 4, 0.3, sp), big: u.foe('brute_normal', 10, 0, sp) }));
+  // a wall
+  R.wall = u.wall ? run(u.wall) : null;
+  if (R.wall) R.wall.at = +u.wall.at.toFixed(2);
+  u.put(u.open);
+  return JSON.stringify(R);
+}
+
+// ---- 標的指定 ----
+function mark() {
+  const u = window.__u3, GM = G.game, P = G.player, A = G.abilities, C = G.combat;
+  const R = {};
+  const s = u.slot('ult_mark');
+  // none in sight: nothing, no cooldown
+  u.put(u.open);
+  u.frame(['KeyQ']); u.secs(0.3);
+  R.none = { cd: s.cd };
+  // 10 in sight: 8 marked, one after another
+  u.put(u.open);
+  const foes = [];
+  for (let i = 0; i < 10; i++) foes.push(u.foe('skeleton_normal', 7 + i * 1.6, (i % 2 ? 1 : -1) * 0.5, u.open));
+  u.frames(4);
+  const marked = () => foes.filter((e) => e._tmarkUntil > GM.time);
+  u.frame(['KeyQ']);
+  const seq = []; for (let i = 0; i < 70; i++) { u.frame(); seq.push(marked().length); }
+  R.marked = { n: marked().length, cd: s.cd, first: seq.findIndex((n) => n > 0), all: seq.findIndex((n) => n >= 8), steps: [...new Set(seq)].length };
+  // the crit on a marked foe: every hit, the crit's multiplier raised once (a forced crit too: raised, not multiplied again)
+  const e = marked()[0], st = P.stats;
+  const hit = (info) => { st.critChance = 0; const h0 = e.hp; C.damageEnemy(e, 100, Object.assign({ src: 'bullet', noBuffs: true }, info)); return h0 - e.hp; };
+  const onMark = [hit({}), hit({}), hit({})], forcedOn = hit({ forceCrit: true });
+  const mul = e._tmarkMul, cm = st.critMul;
+  // after it: an ordinary hit again
+  u.secs(s.def.p.dur + 1.2);
+  const plain = hit({}), forcedOff = hit({ forceCrit: true });
+  R.crit = { onMark: onMark.map((d) => +d.toFixed(2)), plain: +plain.toFixed(2), forcedOn: +forcedOn.toFixed(2), forcedOff: +forcedOff.toFixed(2), mul: +mul.toFixed(3), cm, left: marked().length, want: +A.markMul(s).toFixed(3) };
+  u.put(u.open);
+  return JSON.stringify(R);
+}
+
+(async () => {
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
+  let fails = 0;
+  const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails++; };
+  const near = (a, b, k) => Math.abs(a - b) <= k;
+  try {
+    // co-op: the new pictures and sounds go across (fxsync.js names them), the 2% to a friend too
+    const fx = fs.readFileSync(path.join(ROOT, 'js/coop/fxsync.js'), 'utf8');
+    const miss = ['flareSmoke', 'shellIn', 'shellBlast', 'ceilSand', 'scrape', 'quake', 'foeMark', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach'].filter((n) => !fx.includes(`'${n}'`));
+    ok(!miss.length, 'co-op sends the new pictures and sounds' + (miss.length ? ': missing ' + miss.join(', ') : ''));
+    ok(/info\.grenade \|\| info\.selfHit/.test(fx), "co-op: a shell's 2% reaches a friend as a grenade's does");
+
+    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
+    await p.until("window.G && G.game && G.game.state === 'title'", 90000);
+    await p.booted();
+    await p.eval("G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
+    await p.until('!!G.game.run && !!G.world', 30000); await sleep(400);
+    await p.running();
+    // the tables
+    const T = JSON.parse(await p.eval(`JSON.stringify((() => {
+      const B = G.Classes.BY, S = G.SKILL_BY_ID, row = (id) => S[id] ? { r: S[id].rarity, cd: S[id].cd, ult: !!S[id].ult, p: S[id].p } : null;
+      return { cls: [B.soldier.ult, B.assault.ult, B.sniper.ult], rows: ['ult_barrage', 'ult_breach', 'ult_mark'].map(row), old: ['ult_armory', 'ult_berserk', 'ult_shadow'].map((id) => !!S[id]) };
+    })())`));
+    ok(T.cls.join() === 'ult_barrage,ult_breach,ult_mark', `the classes' ultimates: ${T.cls.join(', ')}`);
+    ok(T.rows.every((r) => r && r.ult && r.r === 'epic' && r.cd >= 110 && r.cd <= 125), 'the three are epic ultimates of 110-125 s: ' + T.rows.map((r) => r && `${r.r} ${r.cd}`).join(', '));
+    ok(T.old.every(Boolean), 'the ultimates they replaced are still there');
+    // a level, open ground under the sky (dusk), as the action test uses
+    await p.eval("(() => { G.Run.field = () => 'dusk'; G.game.seed = 4242; G.game.area = 1; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(2, 'combat'); })(); 1");
+    await p.until("G.world && G.world.field === 'dusk' && G.game.state === 'playing' && !G.game.transitioning", 40000).catch(() => {});
+    await sleep(1500);
+    const S = JSON.parse(await p.eval('(' + prep.toString() + ')()'));
+    if (S.err) { ok(false, S.err); throw new Error(S.err); }
+    console.log('     places: ' + JSON.stringify(S));
+
+    const B = JSON.parse(await p.eval('(' + barrage.toString() + ')()'));
+    console.log('     barrage: ' + JSON.stringify(B));
+    ok(B.take.held && B.take.cd === 0 && B.take.motion === 'ult_barrage', `支援砲撃: the key takes the flare in the hand, no cooldown yet (${B.take.motion})`);
+    ok(B.idle.held && B.idle.cd === 0 && B.idle.motion === 'ult_barrage_hold' && B.idle.adsT === 0, `held lit in the hand, waiting (${B.idle.motion})`);
+    ok(B.thrown.flares === 1 && B.thrown.cd > 100 && B.thrown.shots === 0, `a click throws it: one flare, the cooldown starts (${B.thrown.cd.toFixed(1)} s), no shot from the gun (${B.thrown.shots})`);
+    ok(!B.after.held && !/^ult_barrage/.test(B.after.motion || ''), `the hand comes back to the gun (${B.after.motion})`);
+    ok(B.landed !== null && B.landed < 4.5, `the flare comes to rest and smokes (${B.landed} s after the throw)`);
+    ok(B.shells.n >= 10 && B.shells.n <= 14, `the shells: ${B.shells.n} come down`);
+    ok(B.shells.first !== null && B.shells.first > 1.6 && B.shells.last < 9, `from 2 s after it lands for 6 s (${B.shells.first} .. ${B.shells.last} s)`);
+    ok(B.shells.far !== null && B.shells.far <= B.shells.r + 0.6, `all within ${B.shells.r} m of it (the farthest ${B.shells.far} m; the blast from 0.4 m up)`);
+    ok(B.shells.dummy > 0, `a foe where it lies is hit (${B.shells.dummy})`);
+    ok(B.under.flares === 1 && B.under.vy !== null && B.thrown.vy !== null && B.under.vy < B.thrown.vy - 1 && B.under.ads < 0.05 && B.under.cd > 100, `the sights' button rolls it underhand (up ${B.under.vy} against ${B.thrown.vy} m/s), the sights stay down (${B.under.ads})`);
+    for (const [k, how] of [['awayKey', 'the key again'], ['awayReload', 'a reload'], ['awaySwitch', 'another weapon']]) {
+      const a = B[k];
+      ok(a.before && !a.held && a.cd === 0 && a.flares === 0 && a.throwT === 0, `${how} puts it away: no flare thrown, no cooldown (${JSON.stringify(a)})`);
+    }
+    ok(B.self.withSelf > 0 && B.self.withSelf <= B.self.cap + 0.01 && B.self.without === 0, `a shell at your feet hurts you 2% (${B.self.withSelf}, at most ${B.self.cap}); without selfHit nothing`);
+
+    const R = JSON.parse(await p.eval('(' + breach.toString() + ')()'));
+    console.log('     breach: ' + JSON.stringify(R));
+    ok(R.free.mid.temp && R.free.mid.armor >= 0.55, `突破: less damage taken while it runs (armour +${R.free.mid.armor})`);
+    ok(near(R.free.moved, 20, 1.6) && R.free.quakes === 1 && R.free.cd > 100 && R.free.inside, `the whole way: ${R.free.moved} m, then the ground split (${R.free.quakes})`);
+    ok(R.big.small && R.big.small.dmg > 0 && R.big.small.stun > 0, `a small foe on the way struck and stunned (${JSON.stringify(R.big.small)})`);
+    ok(R.big.moved < 9.8 && R.big.moved > 4 && R.big.quakes === 1 && R.big.big.dmg > 0, `a big foe stops it short of it: ${R.big.moved} m (it was at 10 m), split there, the big one hit (${R.big.big.dmg})`);
+    if (R.wall) ok(R.wall.moved < R.wall.at && R.wall.moved > R.wall.at - 3 && R.wall.quakes === 1, `a wall stops it: ${R.wall.moved} m (the wall at ${R.wall.at} m), split there`);
+    else console.log('     (no wall 7-13 m off over level floor found: the wall stop not tried)');
+
+    const M = JSON.parse(await p.eval('(' + mark.toString() + ')()'));
+    console.log('     mark: ' + JSON.stringify(M));
+    ok(M.none.cd === 0, '標的指定: no foe in sight, no cooldown');
+    ok(M.marked.n === 8 && M.marked.cd > 100, `10 in sight: 8 marked (${M.marked.n}), the cooldown starts`);
+    ok(M.marked.first >= 0 && M.marked.all > M.marked.first && M.marked.steps >= 5, `one after another (frames ${M.marked.first} .. ${M.marked.all}, ${M.marked.steps} counts on the way)`);
+    const c = M.crit, k = c.onMark[0] / c.plain, kf = c.forcedOn / c.plain;
+    ok(c.onMark.every((d) => near(d, c.onMark[0], 0.01)), `every hit on a marked foe a crit (${c.onMark.join(', ')})`);
+    ok(near(c.mul, c.want, 0.001) && near(k, c.cm + c.mul, 0.02), `the crit's multiplier raised by the mark's: ${k.toFixed(3)} = ${c.cm} + ${c.mul}`);
+    ok(near(kf, Math.max(2.5, c.cm) + c.mul, 0.02) && near(c.forcedOff / c.plain, Math.max(2.5, c.cm), 0.02), `a forced crit on it: raised once, not twice (${kf.toFixed(3)})`);
+    ok(c.left === 0, 'the marks end after their time, the hits ordinary again');
+    const errs = p.errs || [];
+    ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));
+  } catch (e) { console.log('crashed', e && e.stack || e); fails++; }
+  finally { ch.close(); srv.close(); }
+  console.log(fails ? `\nULTS3 TEST FAILED (${fails})` : '\nULTS3 TEST PASSED');
+  process.exit(fails ? 1 : 0);
+})();

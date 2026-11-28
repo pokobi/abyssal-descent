@@ -18,6 +18,8 @@ window.__bot = async function (ms, opts) {
   let lastArea = GM.area, areaT0 = GM.time;
   while (performance.now() - t0 < ms) {
     if (P.dead || GM.state === 'dead') { window.__log.push('DEAD at ' + GM.area); return 'dead'; }
+    // (a 秘伝の書 being opened in the hands: its choice comes up in a moment - the game run on until it does, not taken away)
+    if (GM.state === 'buff' && G.Tome && G.Tome.reading && !G.Tome.reading.shown) { for (let k = 0; k < 4; k++) GM.step(0.033, 1); await new Promise((r) => setTimeout(r, 30)); continue; }
     if (GM.state === 'buff') { const c = document.querySelector('#screens .card'); if (c) c.click(); await new Promise((r) => setTimeout(r, 350)); if (GM.state !== 'playing') { GM.state = 'playing'; G.ui.clearScreen(); } continue; }
     if (GM.state === 'modal' || GM.state === 'paused' || GM.state === 'resuming') {
       const ch = [...document.querySelectorAll('#screens .choice')].filter((e) => !e.classList.contains('disabled'));
@@ -44,7 +46,12 @@ window.__bot = async function (ms, opts) {
       P.yaw = Math.atan2(-d.x, -d.z); P.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); I.mouse[0] = true; I.mpressed[0] = true;
     } else {
       I.mouse[0] = false;
-      if (GM.areaCleared) {
+      const tome = GM.areaCleared && G.Tome && G.Tome.list.find((q) => q.landed && !q.gone);
+      if (tome) {
+        // a 秘伝の書 lies here (a guardian dropped it; the gates hold you until it is read): beside it, picked up as the interact key does
+        // (its choice is taken above, as a boon's card)
+        P.pos.set(tome.pos.x + 0.9, tome.pos.y + 0.05, tome.pos.z); P.vel.set(0, 0, 0); G.Tome.pick(tome);
+      } else if (GM.areaCleared) {
         const ex = (w.exits || []).find((x) => x.open);
         if (ex && !GM.transitioning) { const x = (ex.gx0 + ex.gx1) / 2; P.pos.set(x, 0.05, -5); P.vel.set(0, 0, 0); P.yaw = 0; } if (GM.transitioning) await new Promise((r) => setTimeout(r, 120));
       } else if (GM.objective && GM.objective.kind === 'ritual') {

@@ -26,6 +26,12 @@ window.__coopbot = async function (ms) {
       if (best > (tgt.boss ? 9 : 14)) { const d = P.pos.clone().sub(tgt.pos).setY(0).normalize(); const np = tgt.pos.clone().addScaledVector(d, 8); np.y = Math.max(tgt.pos.y, 0.1); P.pos.copy(np); P.vel.set(0, 0, 0); G.world.depenetrate(P.pos, P.hw, P.height); }
       C.damageEnemy(tgt, window.__cbRun ? Math.max(60, tgt.maxHp * 0.12) : window.__cbDmg || 40 + GM.area * 8, { src: 'bullet', pos: tgt.centerPos(), dir: tgt.pos.clone().sub(P.pos).normalize() });
       window.__cbs.shots++;
+    } else if (GM.areaCleared && G.Tome && G.Tome.list.some((q) => q.landed && !q.gone)) {
+      // a 秘伝の書 of yours lies here (a guardian dropped it; the gates hold you until it is read): stand beside it and pick it up as the
+      // interact key does; its choice is taken above like a boon's card
+      const t = G.Tome.list.find((q) => q.landed && !q.gone);
+      P.pos.set(t.pos.x + 0.9, t.pos.y + 0.05, t.pos.z); P.vel.set(0, 0, 0); G.world.depenetrate(P.pos, P.hw, P.height);
+      if (G.Tome.pick(t)) window.__cbs.tomes = (window.__cbs.tomes || 0) + 1;
     } else if (GM.areaCleared && w.exits && w.exits.length) {
       const ex = w.exits.find((x) => x.open) || null;
       if (ex) {

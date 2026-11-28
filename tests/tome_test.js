@@ -62,12 +62,19 @@ window.TT = {
     const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
     await p.until("window.G && G.game && G.game.state === 'title'", 90000);
     await p.booted();
-    await p.eval("G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.askTutorial = false; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
+    await p.eval("G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.askTutorial = false; G.game.debug = true; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1"); // (debug: no pause when the page gets no pointer lock - a test cannot click)
     await p.until('!!G.game.run && !!G.world', 30000); await sleep(800);
     await p.running();
     await p.eval(PAGE);
     const gt = () => p.eval('G.game.time');
     const waitT = async (dt) => { const t0 = await gt(); await p.until(`G.game.time - ${t0} > ${dt}`, 60000); };
+    // (a card taken, the game asks for the pointer back (GM.resume: 'resuming' until the player's click locks it); a test has no click: given back here)
+    // (first the card screen gone and its own hand-back done: the boon's and the perk's take effect a moment after the click)
+    const back = async (pg) => {
+      for (let i = 0; i < 40; i++) { if (await pg.eval("!document.querySelector('#screens .bs-cards, #screens .pk-card') && G.game.state !== 'buff'")) break; await sleep(100); }
+      await sleep(500);
+      return pg.eval("(() => { const GM = G.game; if (GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } return 1; })()");
+    };
     const waitJs = async (js, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { if (await p.eval(js)) return true; await sleep(150); } return false; };
     const enter = async (field, n, kind) => {
       await p.eval(`G.Run.field = () => '${field}'; G.bosses.clear && G.bosses.clear(); G.game.area = ${n - 1}; G.game.transitioning = false; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(${n}, '${kind}'); 1`);
@@ -90,7 +97,8 @@ window.TT = {
     await p.eval("(() => { const P = G.player; P.cls = 'soldier'; G.game.run.cls = 'soldier'; P.perks = []; P._cs = null; P.recalc(); G.Run.set('normal'); return 1; })()");
     const cnt = async (n, easy, perks) => {
       await p.eval(`G.Tome._clear(); G.Run.set('${easy ? 'easy' : 'normal'}'); G.player.perks = ${JSON.stringify(perks || [])}; TT.guardian(${n}); 1`);
-      await waitJs('!!document.querySelector(".bs-cards .card") || G.game.state === "playing"', 4000); await p.eval('TT.noBoon(); 1'); await sleep(1300);
+      // (the boon comes once the clear's banner is down: waited for, taken, and the game given back)
+      await waitJs('!!document.querySelector(".bs-cards .card") || !G.game.rewardPending', 8000); await p.eval('TT.noBoon(); 1'); await sleep(700); await back(p); await sleep(1300);
       return p.eval('G.Tome.list.length');
     };
     const c1 = await cnt(7), c2 = await cnt(7, true), c3 = await cnt(14, false, ['soldier_1a']), c4 = await cnt(14, false, ['soldier_1a', 'soldier_2a']);
@@ -155,8 +163,9 @@ window.TT = {
     await waitJs("!!document.querySelector('.pk-wrap.tome .pk-card')", 4000);
     await p.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(900);
     const done = await J(p, "return { perks: G.player.perks.join(), st: G.game.state, left: G.Tome.list.length, at: G.game.run.tomeAt && G.game.run.tomeAt.p.length, must: G.Tome.mustPick(), cur: (G.CastAnim.current() || {}).id || '' };");
-    check(done.perks === 'soldier_1a' && done.st === 'playing' && done.left === 0 && done.at === 0 && !done.must, `a card taken: ${done.perks}, the scroll used up and gone from the run's record, back to the game, the gates open`);
+    check(done.perks === 'soldier_1a' && done.st !== 'buff' && done.left === 0 && done.at === 0 && !done.must, `a card taken: ${done.perks}, the scroll used up and gone from the run's record, back to the game, the gates open`);
     if (g0) {
+      await back(p);
       await p.eval(`(() => { const P = G.player; P.pos.x = ${g0.x}; P.pos.z = ${g0.z}; return 1; })()`);
       const went = await waitJs('G.game.transitioning || G.game.area !== 7', 4000);
       check(went, 'and into the gate: on to the next area');

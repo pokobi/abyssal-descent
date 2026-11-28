@@ -92,37 +92,44 @@
     float ln(float d, float w, float aa) { return smoothstep(w + aa, w, d); }
     void main() {
       vec2 p = vUv * 2.0 - 1.0; float r = length(p);
-      const float RIM = 0.86; // the glass ends here; outside it, the rim of the scope
+      // the glass ends here; outside it, a thin lip of the eyepiece's metal (pokobi: thin frames). The magnification does not depend on it (p, not g, reads the picture)
+      const float RIM = 0.955;
       vec2 g = p / RIM; float rg = r / RIM;
-      float aa = fwidth(g.x) * 1.3;
+      float aa = fwidth(g.x) * 1.2;
       int k = int(uKind + 0.5);
       vec3 col;
       if (uLive > 0.5) {
-        // the world as it is (no tint, no darkened edge, no fringes): only the reticle is drawn over it
+        // the world as it is (no tint, no darkened edge, no fringes): only the reticle is drawn over it, small and fine (about 1.5 px lines,
+        // 4-5 px lit dots on a 900 px screen) so a far head is not covered by it
         col = texture2D(tMap, p * 0.5 * uCrop + 0.5).rgb;
         float blk = 0.0, li = 0.0; vec3 lit = vec3(0.0);
         float h = abs(g.y), v = abs(g.x);
-        if (k == 0) { // 2x: an amber chevron over a fine post
-          li = ln(min(seg(g, vec2(0.0), vec2(-0.07, -0.065)), seg(g, vec2(0.0), vec2(0.07, -0.065))), 0.011, aa); lit = vec3(1.0, 0.62, 0.12);
-          blk = ln(seg(g, vec2(0.0, -0.13), vec2(0.0, -1.0)), 0.004, aa);
+        if (k == 0) { // 2x: a small amber chevron over a fine post
+          li = ln(min(seg(g, vec2(0.0), vec2(-0.034, -0.03)), seg(g, vec2(0.0), vec2(0.034, -0.03))), 0.0026, aa); lit = vec3(1.0, 0.6, 0.1);
+          blk = ln(seg(g, vec2(0.0, -0.075), vec2(0.0, -1.0)), 0.0017, aa);
         } else if (k == 1) { // 2.5x: a red circle and dot
-          li = max(ln(abs(rg - 0.28), 0.006, aa), ln(rg, 0.022, aa)); lit = vec3(1.0, 0.15, 0.08);
+          li = max(ln(abs(rg - 0.17), 0.0022, aa) * 0.85, ln(rg, 0.0056, aa)); lit = vec3(1.0, 0.12, 0.06);
         } else if (k == 2) { // marksman 3x: a fine cross open at the centre, three drop marks under it, a green dot
-          blk = max(ln(h, 0.003, aa) * step(0.06, v), ln(v, 0.003, aa) * step(0.06, h) * step(0.0, g.y));
-          for (int i = 0; i < 3; i++) { float yy = -0.14 - float(i) * 0.1, w2 = 0.06 - float(i) * 0.012; blk = max(blk, ln(seg(g, vec2(-w2, yy), vec2(w2, yy)), 0.003, aa)); }
-          li = ln(rg, 0.016, aa); lit = vec3(0.3, 1.0, 0.4);
+          blk = max(ln(h, 0.0014, aa) * step(0.045, v), ln(v, 0.0014, aa) * step(0.045, h) * step(0.0, g.y));
+          for (int i = 0; i < 3; i++) { float yy = -0.126 - float(i) * 0.09, w2 = 0.05 - float(i) * 0.01; blk = max(blk, ln(seg(g, vec2(-w2, yy), vec2(w2, yy)), 0.0014, aa)); }
+          li = ln(rg, 0.0056, aa); lit = vec3(0.3, 1.0, 0.4);
         } else { // 4x: the duplex: a fine cross that thickens towards the rim
-          blk = max(max(ln(h, 0.003, aa), ln(v, 0.003, aa)), max(ln(h, 0.011, aa) * step(0.45, v), ln(v, 0.011, aa) * step(0.45, h)));
+          blk = max(max(ln(h, 0.0014, aa), ln(v, 0.0014, aa)), max(ln(h, 0.0055, aa) * step(0.5, v), ln(v, 0.0055, aa) * step(0.5, h)));
         }
-        col = mix(col, vec3(0.0), blk * step(rg, 1.0) * 0.9);
+        // a fine black line cannot be read on a dark ground: there the lines light a dim red, as an illuminated reticle does (the ground
+        // judged from four points round the centre of the picture)
+        vec2 o1 = vec2(0.15 * uCrop, 0.0), o2 = vec2(0.0, 0.15 * uCrop);
+        vec3 bgS = texture2D(tMap, vec2(0.5) + o1).rgb + texture2D(tMap, vec2(0.5) - o1).rgb + texture2D(tMap, vec2(0.5) + o2).rgb + texture2D(tMap, vec2(0.5) - o2).rgb;
+        float ill = smoothstep(0.2, 0.08, dot(bgS * 0.25, vec3(0.3, 0.59, 0.11)));
+        col = mix(col, vec3(0.42, 0.05, 0.03) * ill, blk * step(rg, 1.0) * 0.9);
         col = mix(col, lit * 1.5, li);
       } else {
         col = vec3(0.1, 0.12, 0.16) * 0.2 + vec3(0.2, 0.26, 0.34) * smoothstep(1.0, 0.0, length(g - vec2(-0.45, 0.5))) * 0.5;
       }
-      // the rim: plain dark metal, a faint edge where the glass meets it
-      vec3 rimc = vec3(0.025, 0.026, 0.03) + vec3(0.07) * exp(-abs(r - RIM - 0.012) * 70.0);
-      col = mix(col, rimc, smoothstep(RIM - 0.004, RIM + 0.004, r));
-      col *= smoothstep(1.0, 0.975, r);
+      // the rim: plain dark metal, a faint bevel where the glass meets it
+      vec3 rimc = vec3(0.025, 0.026, 0.03) + vec3(0.06) * exp(-abs(r - RIM - 0.006) * 160.0);
+      col = mix(col, rimc, smoothstep(RIM - 0.003, RIM + 0.003, r));
+      col *= smoothstep(1.0, 0.985, r);
       gl_FragColor = vec4(col, 1.0);
     }`;
   W.pipMaterial = function () {

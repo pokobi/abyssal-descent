@@ -20,12 +20,20 @@
     geo = {
       box: PG.box, cyl: new THREE.CylinderGeometry(1, 1, 1, 40),
       tube: new THREE.CylinderGeometry(1, 1, 1, 40, 1, true),
-      torThin: new THREE.TorusGeometry(1, 0.06, 8, 56), torMid: new THREE.TorusGeometry(1, 0.13, 10, 48), torFat: new THREE.TorusGeometry(1, 0.2, 10, 48),
+      torThin: new THREE.TorusGeometry(1, 0.06, 8, 56), torHair: new THREE.TorusGeometry(1, 0.022, 6, 72), torMid: new THREE.TorusGeometry(1, 0.13, 10, 48), torFat: new THREE.TorusGeometry(1, 0.2, 10, 48),
       cone: new THREE.ConeGeometry(1, 1, 12), oct: new THREE.OctahedronGeometry(1, 0),
       circle: new THREE.CircleGeometry(1, 56), plane: new THREE.PlaneGeometry(1, 1),
     };
     for (const k in geo) geo[k].userData.shared = true;
     return geo;
+  };
+  // an open tube that widens toward its front: the rear (+Y, turned to face the eye) 1 across, the front f; four flat walls or round
+  const taper = (f, round) => {
+    const Gm = GEO(), k = (round ? 'tapR' : 'tapS') + f.toFixed(3);
+    if (Gm[k]) return Gm[k];
+    let g = new THREE.CylinderGeometry(1, f, 1, round ? 48 : 4, 1, true);
+    if (!round) { g.rotateY(Math.PI / 4); g.scale(Math.SQRT2, 1, Math.SQRT2); g = g.toNonIndexed(); g.computeVertexNormals(); }
+    g.userData.shared = true; Gm[k] = g; return g;
   };
   const MATS = () => {
     if (mats) return mats;
@@ -39,16 +47,19 @@
       gold: ms({ color: 0xffc94a, metalness: 1, roughness: 0.22, emissive: 0x5a3a06, emissiveIntensity: 0.5 }),
       goldIn: ms({ color: 0xfff0c0, metalness: 0.6, roughness: 0.3, emissive: 0x806020, emissiveIntensity: 0.4, side: DS }),
       bone: ms({ color: 0xd6c9a8, metalness: 0.05, roughness: 0.6 }), horn: ms({ color: 0x2e2018, metalness: 0.1, roughness: 0.45, side: DS }),
-      leather: ms({ color: 0x5a3820, metalness: 0, roughness: 0.85 }),
+      leather: ms({ color: 0x5a3820, metalness: 0, roughness: 0.85 }), bevel: ms({ color: 0x4a4d54, metalness: 0.85, roughness: 0.38 }),
       navy: ms({ color: 0x1a2440, metalness: 0.6, roughness: 0.35, side: DS }), brass: ms({ color: 0xc89a50, metalness: 1, roughness: 0.3 }),
       glassDark: ms({ color: 0x10203a, metalness: 0.4, roughness: 0.04, emissive: 0x04101c }),
       coat: ms({ color: 0x2a1a40, metalness: 0.5, roughness: 0.05, emissive: 0x24103a, emissiveIntensity: 0.7 }),
-      red: mb(0xff3020), amber: mb(0xffa020), orange: mb(0xff7a20), green: mb(0x50ff80), cyan: mb(0x60f0ff), cyanDim: mb(0x2aa0c8), halo: mb(0xfff0c0), gem: mb(0xffe890),
+      red: mb(0xff3020), amber: mb(0xffa020), orange: mb(0xff7a20), green: mb(0x50ff80), cyan: mb(0x60f0ff), cyanDim: mb(0x2aa0c8), rune: mb(0x2a6c80), halo: mb(0xfff0c0), gem: mb(0xffe890),
     };
     return mats;
   };
 
-  // ---- the glass of a dot sight: a faint tint, darker toward its edge, a streak of reflection, and the reticle (in units of the window's half height)
+  // ---- the glass of a dot sight: a very faint tint, a touch more at its edge, and the reticle. The glass is sized to the lines of sight at its depth,
+  // so one unit here (the window's half height) is the same on the screen for every dot sight: 20% of the screen's height (180 px of 900).
+  // The marks are small and fine (pokobi: the dot was too big; a head 25 m off must stay in view beside it): the dots about 4-5 px across, the lines
+  // about 1.5 px, a hot core in each dot so it reads on a bright sky, and almost no halo (a wide glow would only make them look big again).
   const GLASS_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
   const GLASS_F = `
     uniform float uTime; uniform float uKind; uniform float uRound; uniform vec2 uAsp; uniform vec3 uTint; varying vec2 vUv;
@@ -56,45 +67,47 @@
     float ln(float d, float w, float aa) { return smoothstep(w + aa, w, d); }
     void main() {
       vec2 u = vUv * 2.0 - 1.0; vec2 p = u * uAsp; float r = length(p), an = atan(p.y, p.x);
-      float aa = fwidth(p.y) * 1.2;
+      float aa = fwidth(p.y) * 1.1;
       int k = int(uKind + 0.5);
-      float ret = 0.0, glow = 0.0; vec3 rc = vec3(1.0, 0.16, 0.08);
+      float ret = 0.0, glow = 0.0, core = 0.0; vec3 rc = vec3(1.0, 0.04, 0.02);
       if (k == 0) { // red dot
-        ret = ln(r, 0.05, aa); glow = exp(-r * 18.0) * 0.6;
-      } else if (k == 1) { // reflex: an orange dot inside four short ticks
-        rc = vec3(1.0, 0.5, 0.08);
-        float tk = min(min(seg(p, vec2(0.14, 0.0), vec2(0.24, 0.0)), seg(p, vec2(-0.14, 0.0), vec2(-0.24, 0.0))), min(seg(p, vec2(0.0, 0.14), vec2(0.0, 0.24)), seg(p, vec2(0.0, -0.14), vec2(0.0, -0.24))));
-        ret = max(ln(r, 0.042, aa), ln(tk, 0.012, aa)); glow = exp(-r * 18.0) * 0.5;
-      } else if (k == 2) { // holographic: the big ring, its four ticks and the dot
-        rc = vec3(1.0, 0.24, 0.12);
-        float tk = min(min(seg(p, vec2(0.0, 0.49), vec2(0.0, 0.6)), seg(p, vec2(0.0, -0.49), vec2(0.0, -0.6))), min(seg(p, vec2(0.49, 0.0), vec2(0.6, 0.0)), seg(p, vec2(-0.49, 0.0), vec2(-0.6, 0.0))));
-        ret = max(max(ln(r, 0.038, aa), ln(abs(r - 0.46), 0.014, aa)), ln(tk, 0.013, aa));
-        glow = exp(-abs(r - 0.46) * 30.0) * 0.25 + exp(-r * 22.0) * 0.4;
-      } else if (k == 3) { // 狩人の眼: a beast's slit pupil, breathing, in one thin ring
-        rc = vec3(1.0, 0.6, 0.1);
-        float bw = 0.055 + 0.01 * sin(uTime * 2.2);
-        float e = length(vec2(p.x / bw, p.y / 0.3));
-        float slit = ln(abs((e - 1.0) * bw), 0.008, aa);
-        ret = clamp(max(max(slit, ln(abs(r - 0.6), 0.006, aa) * 0.8), ln(r, 0.02, aa)), 0.0, 1.0);
-        glow = exp(-r * 14.0) * 0.25;
-      } else if (k == 4) { // 千里眼: a diamond in a thin ring, four short ticks turning inside it
-        rc = vec3(0.35, 0.95, 1.0);
-        float dia = ln(abs(p.x) + abs(p.y), 0.045, aa);
-        float r1 = ln(abs(r - 0.5), 0.006, aa);
+        ret = ln(r, 0.0125, aa); core = ln(r, 0.005, aa); glow = exp(-r * 120.0) * 0.3;
+      } else if (k == 1) { // reflex: an amber dot inside four short fine ticks
+        rc = vec3(1.0, 0.45, 0.04);
+        float tk = min(min(seg(p, vec2(0.075, 0.0), vec2(0.13, 0.0)), seg(p, vec2(-0.075, 0.0), vec2(-0.13, 0.0))), min(seg(p, vec2(0.0, 0.075), vec2(0.0, 0.13)), seg(p, vec2(0.0, -0.075), vec2(0.0, -0.13))));
+        ret = max(ln(r, 0.011, aa), ln(tk, 0.0032, aa) * 0.9); core = ln(r, 0.0045, aa); glow = exp(-r * 120.0) * 0.25;
+      } else if (k == 2) { // holographic: the ring, its four ticks outside it, and the dot
+        rc = vec3(1.0, 0.12, 0.06);
+        float tk = min(min(seg(p, vec2(0.0, 0.345), vec2(0.0, 0.4)), seg(p, vec2(0.0, -0.345), vec2(0.0, -0.4))), min(seg(p, vec2(0.345, 0.0), vec2(0.4, 0.0)), seg(p, vec2(-0.345, 0.0), vec2(-0.4, 0.0))));
+        ret = max(max(ln(r, 0.011, aa), ln(abs(r - 0.34), 0.0038, aa) * 0.9), ln(tk, 0.0034, aa) * 0.9);
+        core = ln(r, 0.0045, aa); glow = exp(-r * 120.0) * 0.25;
+      } else if (k == 3) { // 狩人の眼: a beast's slit pupil, breathing, in one thin ring, a pin of light at its middle
+        rc = vec3(1.0, 0.55, 0.06);
+        float bw = 0.022 + 0.004 * sin(uTime * 2.2);
+        float e = length(vec2(p.x / bw, p.y / 0.11));
+        float slit = ln(abs((e - 1.0) * bw), 0.0032, aa);
+        ret = clamp(max(max(slit, ln(abs(r - 0.42), 0.0028, aa) * 0.75), ln(r, 0.0075, aa)), 0.0, 1.0);
+        core = ln(r, 0.0035, aa); glow = exp(-r * 120.0) * 0.2;
+      } else if (k == 4) { // 千里眼: a small diamond in a thin ring, four short ticks turning inside it
+        rc = vec3(0.3, 0.92, 1.0);
+        float dia = ln(abs(p.x) + abs(p.y), 0.015, aa);
+        float r1 = ln(abs(r - 0.38), 0.0028, aa) * 0.75;
         float a1 = an + uTime * 0.4; float f1 = fract(a1 * 4.0 / 6.2832);
-        float tick = ln(abs(f1 - 0.5) * r * 1.571, 0.008, aa) * smoothstep(0.38, 0.4, r) * smoothstep(0.47, 0.45, r);
-        ret = clamp(max(max(dia, r1), tick), 0.0, 1.0);
-        glow = exp(-r * 14.0) * 0.25;
-      } else { // 神の眼: a four-pointed star in a thin ring, its light breathing
-        rc = vec3(1.0, 0.86, 0.42);
-        float star = max(step(abs(p.x) / 0.12 + abs(p.y) / 0.022, 1.0), step(abs(p.x) / 0.022 + abs(p.y) / 0.12, 1.0));
-        float ring = ln(abs(r - 0.47), 0.007, aa);
+        float tick = ln(abs(f1 - 0.5) * r * 1.571, 0.0032, aa) * smoothstep(0.295, 0.305, r) * smoothstep(0.355, 0.345, r);
+        ret = clamp(max(max(dia, r1), tick * 0.85), 0.0, 1.0);
+        core = ln(abs(p.x) + abs(p.y), 0.006, aa); glow = exp(-r * 120.0) * 0.2;
+      } else { // 神の眼: a small four-pointed star in a thin ring, its light breathing
+        rc = vec3(1.0, 0.82, 0.36);
+        float s1 = (abs(p.x) / 0.042 + abs(p.y) / 0.0085 - 1.0) * 0.0085, s2 = (abs(p.x) / 0.0085 + abs(p.y) / 0.042 - 1.0) * 0.0085;
+        float star = ln(min(s1, s2), 0.0, aa);
+        float ring = ln(abs(r - 0.36), 0.0028, aa) * 0.75;
         ret = clamp(max(star, ring), 0.0, 1.0);
-        glow = exp(-r * 12.0) * (0.3 + 0.1 * sin(uTime * 2.0));
+        core = ln(r, 0.005, aa); glow = exp(-r * 110.0) * (0.22 + 0.08 * sin(uTime * 2.0));
       }
       float edge = mix(max(abs(u.x), abs(u.y)), length(u), uRound);
-      float ga = 0.02 + 0.06 * smoothstep(0.75, 1.0, edge);
-      vec3 col = mix(uTint, rc, clamp(ret, 0.0, 1.0)) + rc * glow;
+      float ga = 0.006 + 0.018 * smoothstep(0.8, 1.0, edge); // (barely there: on a dark ground any more reads as a haze over the view)
+      vec3 lit = mix(rc, vec3(1.0, 0.72, 0.6), core * 0.3);
+      vec3 col = mix(uTint, lit, clamp(ret, 0.0, 1.0)) + rc * glow;
       gl_FragColor = vec4(col, clamp(max(ga, max(ret, glow * 0.8)), 0.0, 1.0));
     }`;
   const glassMats = {};
@@ -124,78 +137,113 @@
     M.spin = []; M.pulse = []; M.optic = v;
     const metalDS = () => { const m = metal.clone(); m.side = THREE.DoubleSide; return m; };
     const dot = (cy, winH, winZ) => { M.sightY = cy; M.dotSight = true; M.winH = winH; M.winZ = winZ; };
+    // Thin frames (pokobi: the frames were too thick, they hid the world round the window). Every dot sight's hood widens toward its front just
+    // as the lines of sight through its window do while aiming (O.DOT_T), so its walls are seen exactly edge on and only the thin lip at its back
+    // shows round the window; seen from the side it reads as a hood with a slight flare, as many are. The window (winH, its back at winZ), the
+    // line of sight (cy) and so the aim and the gun's place while aiming are as before; only the frame is thinner and the hood shorter.
+    //   hw x hh: the window's half sizes at its back (hh = winH); zr: its back; D: the hood's depth; t: the wall (and the lip round the window)
+    const flare = (D, hh) => 1 + D * O.DOT_T / hh;
+    const hoodT = (round, hw, hh, D, t, cy, zr, m, mIn) => {
+      const f = flare(D, hh), tg = taper(f, round), zc = zr - D / 2;
+      add(tg, m, hw + t, D, hh + t, 0, cy, zc, Math.PI / 2, 0, 0); // the outside
+      add(tg, mIn, hw, D, hh, 0, cy, zc, Math.PI / 2, 0, 0); // the inside, matte and dark (seen only from the side)
+      return f;
+    };
+    // the lip round the window at the back (what the eye sees of the frame), and the same at the front for the look from outside
+    // (at the back, a narrow chamfer of brighter bare metal along the window's edge, as a machined frame has)
+    const lipSq = (hw, hh, t, cy, zz, m, bev) => {
+      const d = 0.0012;
+      bx(2 * (hw + t), t, d, 0, cy + hh + t / 2, zz, m); bx(2 * (hw + t), t, d, 0, cy - hh - t / 2, zz, m);
+      bx(t, 2 * hh, d, -(hw + t / 2), cy, zz, m); bx(t, 2 * hh, d, hw + t / 2, cy, zz, m);
+      if (bev) { const c = t * 0.3, zb = zz + d / 2 + 0.0001; bx(2 * hw + 2 * c, c, 0.0002, 0, cy + hh + c / 2, zb, K.bevel); bx(2 * hw + 2 * c, c, 0.0002, 0, cy - hh - c / 2, zb, K.bevel); bx(c, 2 * hh, 0.0002, -(hw + c / 2), cy, zb, K.bevel); bx(c, 2 * hh, 0.0002, hw + c / 2, cy, zb, K.bevel); }
+    };
+    // (an ellipse with an elliptic hole, so the lip is equally thin all round even on the almond window)
+    const ringE = (hw, hh, t) => { const sh = new THREE.Shape(); sh.absellipse(0, 0, hw + t, hh + t, 0, Math.PI * 2, false); const ho = new THREE.Path(); ho.absellipse(0, 0, hw, hh, 0, Math.PI * 2, true); sh.holes.push(ho); return new THREE.ShapeGeometry(sh, 64); };
+    const lipRd = (hw, hh, t, cy, zz, m, back, bev) => {
+      const o = new THREE.Mesh(ringE(hw, hh, t), m); o.position.set(0, cy, zz); if (back) o.rotation.y = Math.PI; g.add(o);
+      if (bev) { const b = new THREE.Mesh(ringE(hw, hh, 0.3 * t), bev); b.position.set(0, cy, zz + 0.0001); g.add(b); }
+      return o;
+    };
+    // the glass at depth dz inside the hood, sized to the hood there, so its edge never shows and its marks are the same size on any sight
+    const glassAt = (round, hw, hh, dz, cy, zr, kind) => { const fg = flare(dz, hh); return glass(round, 2 * hw * fg, 2 * hh * fg, 0, cy, zr - dz, kind); };
 
     if (v === 'reddot') {
-      // square: a deep hood round a square window, the battery on the right, two buttons on the left
-      const W = 0.038, H = 0.034, D = 0.03, t = 0.0045, cy = y + 0.012 + t + H / 2;
-      bx(0.03, 0.012, 0.05, 0, y + 0.006, z);
-      bx(t, H + 2 * t, D, -(W / 2 + t / 2), cy, z); bx(t, H + 2 * t, D, W / 2 + t / 2, cy, z);
-      bx(W + 2 * t, t, D, 0, cy + H / 2 + t / 2, z); bx(W + 2 * t, t, D + 0.004, 0, cy - H / 2 - t / 2, z);
-      cx(0.0075, 0.009, W / 2 + t + 0.004, cy - 0.006, z + 0.003); cx(0.0055, 0.002, W / 2 + t + 0.0095, cy - 0.006, z + 0.003, K.ring);
-      bx(0.003, 0.006, 0.006, -(W / 2 + t + 0.0015), cy - 0.004, z - 0.006, K.rubber); bx(0.003, 0.006, 0.006, -(W / 2 + t + 0.0015), cy - 0.004, z + 0.004, K.rubber);
-      glass(false, W, H, 0, cy, z - D * 0.25, 'reddot');
-      dot(cy, H / 2, z + D / 2);
+      // square, like the boxed sights: a hood round a square window, the battery on the right, two buttons on the left, the screws of the lip
+      const W = 0.038, H = 0.034, D = 0.024, t = 0.0016, cy = y + 0.0165 + H / 2, zr = z + 0.015, hw = W / 2, hh = H / 2;
+      bx(0.03, 0.012, 0.046, 0, y + 0.006, z + 0.002); // the mount
+      const f = hoodT(false, hw, hh, D, t, cy, zr, metal, K.tubeIn);
+      lipSq(hw, hh, t, cy, zr - 0.0006, metal, true); lipSq(hw * f, hh * f, t * f, cy, zr - D + 0.0006, metal);
+      { const sl = Math.atan(O.DOT_T), yb = cy - (hh + t) * flare(D / 2, hh) - 0.0022; bx(0.03, 0.004, D, 0, yb, zr - D / 2, metal, -sl, 0, 0); } // the foot under the hood, along its floor (kept out of the window)
+      const sx = (hw + t) * flare(0.012, hh);
+      cx(0.0058, 0.008, sx + 0.0035, cy - 0.0085, zr - 0.012); cx(0.0043, 0.0018, sx + 0.0082, cy - 0.0085, zr - 0.012, K.ring); // the battery and its cap (under the line of the eye)
+      for (const dz of [0.006, 0.016]) bx(0.0026, 0.0055, 0.0055, -((hw + t) * flare(dz, hh) + 0.0012), cy - 0.004, zr - dz, K.rubber); // the buttons
+      for (const s of [-1, 1]) cx(0.0011, 0.0012, s * (hw + t + 0.0005), cy + hh * 0.6, zr - 0.003, K.ring); // the screws that hold the lip
+      glassAt(false, hw, hh, D * 0.6, cy, zr, 'reddot');
+      dot(cy, hh, zr);
     } else if (v === 'reflex') {
-      // wide and low: a thin frame round a wide pane under a sloping hood, the orange light at the back
-      const W = 0.052, H = 0.03, D = 0.012, t = 0.0035, cy = y + 0.01 + t + H / 2;
+      // wide and low: a thin frame round a wide pane, the amber light at the back (no plate over it any more: any hood above the frame shows
+      // over the window while aiming)
+      const W = 0.052, H = 0.03, D = 0.009, t = 0.0015, cy = y + 0.0135 + H / 2, zr = z + 0.006, hw = W / 2, hh = H / 2;
       bx(0.036, 0.01, 0.042, 0, y + 0.005, z);
-      bx(t, H + 2 * t, D, -(W / 2 + t / 2), cy, z); bx(t, H + 2 * t, D, W / 2 + t / 2, cy, z);
-      bx(W + 2 * t, t, D, 0, cy + H / 2 + t / 2, z); bx(W + 2 * t, t, D, 0, cy - H / 2 - t / 2, z);
-      bx(W + 2 * t, 0.003, 0.02, 0, cy + H / 2 + t + 0.002, z - 0.01, metal, -0.32, 0, 0);
-      bx(0.0025, 0.005, 0.005, W / 2 + t + 0.0015, cy - H / 2 + 0.004, z + 0.002, K.orange);
-      glass(false, W, H, 0, cy, z - 0.002, 'reflex');
-      dot(cy, H / 2, z + D / 2);
+      const f = hoodT(false, hw, hh, D, t, cy, zr, metal, K.tubeIn);
+      lipSq(hw, hh, t, cy, zr - 0.0006, metal, true); lipSq(hw * f, hh * f, t * f, cy, zr - D + 0.0006, metal);
+      bx(0.0022, 0.0045, 0.0045, (hw + t) * f + 0.0012, cy - hh + 0.004, zr - 0.004, K.orange);
+      glassAt(false, hw, hh, D * 0.6, cy, zr, 'reflex');
+      dot(cy, hh, zr);
     } else if (v === 'holo') {
-      // round: a short tube on a block, rims at both ends, buttons on the side
-      const R = 0.021, D = 0.032, cy = y + 0.015 + R + 0.003;
-      bx(0.032, 0.015, 0.05, 0, y + 0.0075, z);
-      hood(R + 0.002, R + 0.002, D, 0, cy, z, metalDS());
-      ring(Gm.torMid, R + 0.003, R + 0.003, 0, cy, z - D / 2, metal); ring(Gm.torMid, R + 0.003, R + 0.003, 0, cy, z + D / 2, metal);
+      // round: a short tube on a block, a thin lip at either end, the buttons on the side
+      const R = 0.021, D = 0.026, t = 0.0016, cy = y + 0.018 + R, zr = z + 0.016;
+      bx(0.032, 0.015, 0.044, 0, y + 0.0075, z + 0.003);
+      const f = hoodT(true, R, R, D, t, cy, zr, metal, K.tubeIn);
+      lipRd(R, R, t, cy, zr - 0.0004, metal, false, K.bevel); lipRd(R * f, R * f, t * f, cy, zr - D + 0.0004, metal, true);
       bx(0.004, 0.006, 0.006, -0.018, y + 0.008, z - 0.008, K.rubber); bx(0.004, 0.006, 0.006, -0.018, y + 0.008, z + 0.004, K.rubber);
-      glass(true, 2 * R, 2 * R, 0, cy, z - D * 0.2, 'holo');
-      dot(cy, R, z + D / 2);
+      glassAt(true, R, R, D * 0.6, cy, zr, 'holo');
+      dot(cy, R, zr);
     } else if (v === 'hunter') {
       // 狩人の眼 (epic): an eye of horn and bone, the window almond-shaped, one fang over it, an amber stone that throbs
-      const Rx = 0.03, Ry = 0.016, D = 0.03, cy = y + 0.018 + Ry + 0.004;
+      const Rx = 0.03, Ry = 0.016, D = 0.022, t = 0.0016, cy = y + 0.022 + Ry, zr = z + 0.015;
       bx(0.03, 0.016, 0.05, 0, y + 0.008, z);
-      for (const s of [-1, 1]) bx(0.006, 0.012, 0.012, s * 0.02, y + 0.017, z, K.bone, 0, 0, -s * 0.5); // the bone claws that hold it
-      hood(Rx + 0.002, Ry + 0.002, D, 0, cy, z, K.horn);
-      ring(Gm.torMid, Rx + 0.003, Ry + 0.003, 0, cy, z - D / 2, K.bone); ring(Gm.torThin, Rx + 0.002, Ry + 0.002, 0, cy, z + D / 2, K.bone);
-      add(Gm.cone, K.bone, 0.003, 0.011, 0.003, 0, cy + Ry + 0.009, z - D / 2 + 0.002, -0.3, 0, 0); // one fang over the eye
-      const gem = add(Gm.oct, K.amber, 0.005, 0.008, 0.005, Rx + 0.008, cy + 0.008, z - 0.004);
+      for (const s of [-1, 1]) bx(0.006, 0.012, 0.012, s * 0.02, y + 0.013, z, K.bone, 0, 0, -s * 0.5); // the bone claws that hold it (under the window's corners)
+      const f = hoodT(true, Rx, Ry, D, t, cy, zr, K.horn, K.horn);
+      lipRd(Rx, Ry, t, cy, zr - 0.0004, K.horn); lipRd(Rx * f, Ry * f, t * f, cy, zr - D + 0.0004, K.horn, true);
+      ring(Gm.torHair, (Rx + t) * f + 0.0006, (Ry + t) * f + 0.0006, 0, cy, zr - D, K.bone); // the bone rim round its front (fine: a thick one framed the window again)
+      add(Gm.cone, K.bone, 0.0026, 0.01, 0.0026, 0, cy + (Ry + t) * f + 0.006, zr - D + 0.001, -0.3, 0, 0); // one fang over the eye
+      const gem = add(Gm.oct, K.amber, 0.0045, 0.007, 0.0045, (Rx + t) * f + 0.006, cy + 0.007, zr - D * 0.7);
       M.pulse.push({ o: gem, s: 1, k: 0.22, w: 2.2 });
-      glass(true, 2 * Rx, 2 * Ry, 0, cy, z - D * 0.2, 'hunter');
-      dot(cy, Ry, z + D / 2);
+      glassAt(true, Rx, Ry, D * 0.6, cy, zr, 'hunter');
+      dot(cy, Ry, zr);
     } else if (v === 'seer') {
-      // 千里眼 (legendary): a navy and brass tube, a thin ring of four runes turning on its front, a crystal floating above
-      const R = 0.022, D = 0.03, cy = y + 0.016 + R + 0.004;
+      // 千里眼 (legendary): a navy and brass tube, a thin ring of four runes turning on its front, a small crystal floating above
+      const R = 0.022, D = 0.022, t = 0.0016, cy = y + 0.02 + R, zr = z + 0.015;
       bx(0.03, 0.016, 0.05, 0, y + 0.008, z, K.brass);
-      hood(R + 0.002, R + 0.002, D, 0, cy, z, K.navy);
-      ring(Gm.torMid, R + 0.003, R + 0.003, 0, cy, z - D / 2, K.brass); ring(Gm.torMid, R + 0.003, R + 0.003, 0, cy, z + D / 2, K.brass);
-      const r1 = new THREE.Group(); r1.position.set(0, cy, z - D / 2 - 0.002); g.add(r1);
-      ring(Gm.torThin, R + 0.006, R + 0.006, 0, 0, 0, K.cyanDim, r1);
-      for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.785; bx(0.0022, 0.005, 0.002, Math.cos(a) * (R + 0.006), Math.sin(a) * (R + 0.006), 0, K.cyan, 0, 0, a, r1); }
+      const f = hoodT(true, R, R, D, t, cy, zr, K.navy, K.navy);
+      lipRd(R, R, t, cy, zr - 0.0004, K.brass); lipRd(R * f, R * f, t * f, cy, zr - D + 0.0004, K.brass, true);
+      const r1 = new THREE.Group(); r1.position.set(0, cy, zr - D - 0.002); g.add(r1);
+      const rr = (R + t) * f + 0.003;
+      ring(Gm.torHair, rr, rr, 0, 0, 0, K.rune, r1);
+      for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.785; bx(0.0016, 0.0036, 0.0016, Math.cos(a) * rr, Math.sin(a) * rr, 0, K.cyanDim, 0, 0, a, r1); }
       M.spin.push({ o: r1, w: 0.5 });
-      cyv(0.0022, 0.012, 0, cy + R + 0.008, z, K.brass);
-      const cr = add(Gm.oct, K.cyan, 0.006, 0.011, 0.006, 0, cy + R + 0.024, z);
-      M.pulse.push({ o: cr, s: 1, k: 0.12, w: 1.6, bob: 0.002, y0: cr.position.y, spin: 1.2 });
-      glass(true, 2 * R, 2 * R, 0, cy, z - D * 0.2, 'seer');
-      dot(cy, R, z + D / 2);
+      cyv(0.0016, 0.006, 0, cy + (R + t) * f + 0.002, zr - D * 0.8, K.brass);
+      const cr = add(Gm.oct, K.cyanDim, 0.0032, 0.006, 0.0032, 0, cy + (R + t) * f + 0.0105, zr - D * 0.8);
+      M.pulse.push({ o: cr, s: 1, k: 0.12, w: 1.6, bob: 0.0015, y0: cr.position.y, spin: 1.2 });
+      glassAt(true, R, R, D * 0.6, cy, zr, 'seer');
+      dot(cy, R, zr);
     } else if (v === 'god') {
-      // 神の眼 (mythic): a gold tube with three short rays above it and a gem that breathes light
-      const R = 0.023, D = 0.03, cy = y + 0.018 + R + 0.004;
+      // 神の眼 (mythic): a gold tube with three short rays round its front and a gem that breathes light over it
+      const R = 0.023, D = 0.022, t = 0.0016, cy = y + 0.022 + R, zr = z + 0.015;
       bx(0.032, 0.018, 0.052, 0, y + 0.009, z, K.gold);
       for (const s of [-1, 1]) bx(0.006, 0.008, 0.03, s * 0.017, y + 0.021, z, K.gold, 0, 0, s * 0.3);
-      hood(R + 0.002, R + 0.002, D, 0, cy, z, K.goldIn);
-      ring(Gm.torMid, R + 0.003, R + 0.003, 0, cy, z - D / 2, K.gold); ring(Gm.torThin, R + 0.002, R + 0.002, 0, cy, z + D / 2, K.gold);
+      const f = hoodT(true, R, R, D, t, cy, zr, K.gold, K.goldIn);
+      lipRd(R, R, t, cy, zr - 0.0004, K.gold); lipRd(R * f, R * f, t * f, cy, zr - D + 0.0004, K.gold, true);
+      ring(Gm.torHair, (R + t) * f + 0.0005, (R + t) * f + 0.0005, 0, cy, zr - D, K.gold);
       for (const a of [Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]) { // three short rays: up, and up to either side
-        const L = a === Math.PI / 2 ? 0.014 : 0.009, rr = R + 0.005 + L / 2;
-        add(Gm.cone, K.gold, 0.003, L, 0.003, Math.cos(a) * rr, cy + Math.sin(a) * rr, z - D / 2 + 0.001, 0, 0, a - Math.PI / 2);
+        const L = a === Math.PI / 2 ? 0.011 : 0.007, rr = (R + t) * f + 0.003 + L / 2;
+        add(Gm.cone, K.gold, 0.0024, L, 0.0024, Math.cos(a) * rr, cy + Math.sin(a) * rr, zr - D + 0.001, 0, 0, a - Math.PI / 2);
       }
-      const gem = add(Gm.oct, K.gem, 0.0055, 0.009, 0.0055, 0, cy + R + 0.008, z + D / 2 - 0.002);
+      const gem = add(Gm.oct, K.gem, 0.0034, 0.0058, 0.0034, 0, cy + (R + t) * f + 0.0165, zr - D - 0.002);
       M.pulse.push({ o: gem, s: 1, k: 0.25, w: 1.8, spin: 0.8 });
-      glass(true, 2 * R, 2 * R, 0, cy, z - D * 0.2, 'god');
-      dot(cy, R, z + D / 2);
+      glassAt(true, R, R, D * 0.6, cy, zr, 'god');
+      dot(cy, R, zr);
     } else if (O.PIPK[v] !== undefined) {
       buildScope(ctx, v, { add, bx, cz, cx, cyv, ring, Gm, K });
     } else if (v === 'x8') {
@@ -231,7 +279,7 @@
       for (const s of [-1, 1]) bx(0.008, 0.008, L * 0.94, s * 0.017, cy + H / 2 - 0.001, z, K.tube, 0, 0, s * 0.8);
       cz(0.0028, L * 0.72, 0, cy + H / 2 + 0.0105, z, K.amber);
       cz(0.019, 0.026, 0, ly, z - L / 2 - 0.012, K.tube); cz(0.0175, 0.003, 0, ly, z - L / 2 - 0.022, K.glassDark);
-      cz(0.0165, 0.024, 0, ly, z + L / 2 + 0.011, K.tube); cz(0.019, 0.01, 0, ly, z + L / 2 + 0.026, K.rubber);
+      cz(0.0162, 0.024, 0, ly, z + L / 2 + 0.011, K.tube); cz(0.0168, 0.01, 0, ly, z + L / 2 + 0.026, K.rubber); // (the eyecup a thin ring round the lens while aiming)
       bx(0.006, 0.012, 0.016, 0.023, cy + 0.006, z - 0.01, K.ring); // the windage cap
       lensAt(ctx, M, 0.0155, ly, z + L / 2 + 0.0325);
     } else if (v === 'x25') {
@@ -240,7 +288,7 @@
       rings(h, r, cy, [z - len * 0.22, z + len * 0.22]);
       cz(r, len, 0, cy, z, K.tube);
       cz(r * 1.42, 0.05, 0, cy, z - len / 2 - 0.02, K.tube); cz(r * 1.5, 0.008, 0, cy, z - len / 2 - 0.048, K.ring); cz(r * 1.35, 0.003, 0, cy, z - len / 2 - 0.046, K.glassDark);
-      cz(r * 1.3, 0.04, 0, cy, z + len / 2 + 0.014, K.tube); cz(r * 1.45, 0.016, 0, cy, z + len / 2 + 0.04, K.rubber);
+      cz(r * 1.3, 0.04, 0, cy, z + len / 2 + 0.014, K.tube); cz(r * 1.36, 0.016, 0, cy, z + len / 2 + 0.04, K.rubber); // (the eyecup a thin ring round the lens while aiming)
       cx(r * 0.75, 0.014, -(r + 0.007), cy, z + len * 0.12); cx(r * 0.45, 0.003, -(r + 0.0145), cy, z + len * 0.12, K.red);
       cyv(r * 0.5, 0.014, 0, cy + r + 0.006, z - len * 0.06, K.ring); cyv(r * 0.42, 0.006, 0, cy + r + 0.016, z - len * 0.06, K.rubber);
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; bx(0.0035, 0.0035, 0.026, Math.cos(a) * r * 1.13, cy + Math.sin(a) * r * 1.13, z + len * 0.32, K.rubber, 0, 0, a); }
@@ -256,7 +304,7 @@
       for (let i = 0; i < 3; i++) cyv(r * 0.57, 0.0018, 0, cy + r + 0.014 + i * 0.008, z - len * 0.05, K.white);
       cyv(r * 0.5, 0.005, 0, cy + r + 0.041, z - len * 0.05, K.tube);
       cx(r * 0.5, 0.02, r + 0.01, cy, z - len * 0.05, K.tan);
-      cz(r * 1.3, 0.05, 0, cy, z + len / 2 + 0.02, K.tan); cz(r * 1.45, 0.016, 0, cy, z + len / 2 + 0.05, K.rubber);
+      cz(r * 1.3, 0.05, 0, cy, z + len / 2 + 0.02, K.tan); cz(r * 1.38, 0.016, 0, cy, z + len / 2 + 0.05, K.rubber); // (the eyecup a thin ring round the lens while aiming)
       bx(0.004, 0.024, 0.006, r * 1.3 + 0.004, cy + 0.01, z + len * 0.36, K.tube, 0, 0, -0.3);
       lensAt(ctx, M, r * 1.25, cy, z + len / 2 + 0.062);
     } else {
@@ -329,14 +377,15 @@
   // small readout under it; nothing else on the glass
   O.x8Svg = function () {
     const dots = [];
-    for (let i = 1; i <= 3; i++) { const d = i * 10; for (const [x, yy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) dots.push(`<circle cx="${x}" cy="${yy}" r="0.75"/>`); }
+    // (one unit is about 4 px on a 900 px screen: posts about 5 px, the fine cross 1 px, mil dots and the lit centre about 4 px across)
+    for (let i = 1; i <= 3; i++) { const d = i * 10; for (const [x, yy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) dots.push(`<circle cx="${x}" cy="${yy}" r="0.5"/>`); }
     return `<svg viewBox="-100 -100 200 200" xmlns="http://www.w3.org/2000/svg">
 <g fill="#050505" stroke="none">
-<rect x="-100" y="-1.1" width="58" height="2.2"/><rect x="42" y="-1.1" width="58" height="2.2"/><rect x="-1.1" y="42" width="2.2" height="58"/><rect x="-1.1" y="-100" width="2.2" height="58"/>
+<rect x="-100" y="-0.65" width="58" height="1.3"/><rect x="42" y="-0.65" width="58" height="1.3"/><rect x="-0.65" y="42" width="1.3" height="58"/><rect x="-0.65" y="-100" width="1.3" height="58"/>
 ${dots.join('')}
 </g>
-<g stroke="#050505" stroke-width="0.32"><line x1="-42" y1="0" x2="42" y2="0"/><line x1="0" y1="-42" x2="0" y2="42"/></g>
-<circle r="0.8" fill="#ff3020"/>
+<g stroke="#050505" stroke-width="0.26"><line x1="-42" y1="0" x2="42" y2="0"/><line x1="0" y1="-42" x2="0" y2="42"/></g>
+<circle r="0.5" fill="#ff2a18"/>
 <text class="x8rng" x="0" y="70" text-anchor="middle" font-family="monospace" font-size="5.5" fill="#ffb040" fill-opacity="0.8">--- m</text>
 </svg>`;
   };

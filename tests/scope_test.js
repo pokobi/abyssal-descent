@@ -2,7 +2,7 @@
 // The magnification while aiming comes from the sight on the gun: a scope gives its own (2x, 2.5x, 3x, 4x, 8x) whatever the gun, a dot sight does not magnify
 // (the gun's iron sights stay). No gun comes with a scope: the sniper rifles have iron sights. The sniper class's first rifle comes with the 2x scope.
 // Who takes what: handguns, SMGs and shotguns dot sights only, the 8x sniper rifles only. Every sight looks its own (optics.js): the dot sights a big
-// window close to the eye, the 2x-4x a lens in a thick rim with the world round it in view, the 8x alone black round its eyepiece with a rangefinder.
+// window close to the eye (a thin frame round it), the 2x-4x a lens in a thin rim with the world round it in view, the 8x alone black round its eyepiece with a rangefinder.
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');

@@ -244,7 +244,7 @@
     ['a_bleed', 'ammo', '破砕弾', '🔨', 'uncommon', 280, { 'shred+': 1 }, null, '同じ敵に当て続けると、1発ごとに与ダメ+3%（最大+30%）。1.5秒当てないと元に戻る。', GUNLIKE],
     ['a_vamp', 'ammo', '吸血弾', '🦇', 'epic', 560, { 'lifesteal+': 0.03 }, null, '吸血+3%。', GUNLIKE],
     // the enemy's defence (combat.js C.defK / C.defOnHit)
-    ['a_hardcore', 'ammo', '硬芯弾', '🔩', 'legendary', 650, { 'defIgnore+': 0.3 }, null, '防御無視+30%。', GUNLIKE],
+    ['a_hardcore', 'ammo', '硬芯弾', '🔩', 'legendary', 650, { 'defIgnore+': 0.6 }, null, '防御無視+60%。', GUNLIKE],
     ['a_drill', 'ammo', '削岩弾', '⛏️', 'epic', 520, { 'gnaw+': 1 }, null, '当たるたび、その敵に防御ダウン3%（重なって最大30%、最後に当ててから4秒）。', GUNLIKE],
     ['o_reflex', 'optic', 'リフレックスサイト', '🟠', 'common', 190, { adsTime: 0.8, adsSpread: 0.9 }, 'reflex', '等倍の照準器。ADS速度+20%、ADS時の拡散-10%。', GUNLIKE],
     ['o_marksman', 'optic', 'マークスマンスコープ', '🔍', 'rare', 400, { magnify: 3, headMul: 1.12, adsSpread: 0.8, range: 1.15 }, 'x3', '3倍。射程+15%、ヘッドショット倍率+12%。（ハンドガン・SMG・ショットガン、矢や擲弾などを撃ち出す武器は不可）', SCOPE_LONG],

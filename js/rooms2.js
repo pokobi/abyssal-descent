@@ -523,7 +523,7 @@
           // coins into a skill level: pick the skill (or the ultimate / the pile driver); the price follows that skill's own Lv and the altar's rising factor
           (() => {
             const costs = GM.tomeTargets().map((x) => Math.round(GM.price(1500 * Math.pow(1.25, x.lv)) * k / 10) * 10), lo = costs.length ? Math.min(...costs) : 0;
-            return { icon: '📘', label: costs.length ? `スキルの献納（${fmt(lo)}🪙〜）` : 'スキルの献納（全て最大レベル）', sub: 'スキル・アルティメット・パイルドライバーを1つ選び、レベル+1（価格は選んだものの今の Lv で決まる）', disabled: !costs.length || coins() < lo, run: () => ({ sub: R2.skillOffering }) };
+            return { icon: '📘', label: costs.length ? `スキルの献納（${fmt(lo)}🪙〜）` : 'スキルの献納（全て最大レベル）', sub: 'スキル・アルティメット・パイルドライバーを1つ選び、レベル+1', disabled: !costs.length || coins() < lo, run: () => ({ sub: R2.skillOffering }) };
           })(),
         ];
       },

@@ -1943,7 +1943,7 @@
   GM.REVIVE = { id: 'revive_ticket', name: '封魂の灯籠', icon: '🪔', rarity: 'legendary', kind: 'revive', desc: '彷徨う魂を封じた灯籠。魂の灯火が一つ増える。灯火は命尽きた時に燃え、そのエリアに入った最初から再開する（インベントリ・加護・敵はその時点に戻り、HP全快・クールタイムはリセット）。' };
   GM.revivePrice = () => GM.price(4200 + GM.area * 160);
   GM.SVC_FORGE = { id: 'svc_forge', name: '鍛冶屋の出張', icon: '⚒️', rarity: 'rare', desc: '所持している銃か近接武器を1つ選んで強化値+1（ダメージ×1.13）。' };
-  GM.SVC_TOME = { id: 'svc_tome', name: 'スキル強化の書', icon: '📘', rarity: 'epic', desc: '所持スキルを1つ選んでレベル+1（効果量UP・クールタイム-2%）。価格は、選んだスキルの今の Lv で決まる。' };
+  GM.SVC_TOME = { id: 'svc_tome', name: 'スキル強化の書', icon: '📘', rarity: 'epic', desc: '所持スキルを1つ選んでレベル+1（効果量UP・クールタイム-2%）。' };
   // what the tome can raise right now, each with its own price (the same rule as the forge: 900 x 1.25^that skill's Lv)
   GM.tomeTargets = function () {
     const MAXLV = G.abilities.MAXLV, out = [], AR = G.Areas;
@@ -2386,7 +2386,7 @@
       { const tv = G.Pawn.tradeValue(P.melee, true); if (tv > 0) note += `♻️ 今の${P.melee.def.name}は下取り +${U.fmt(tv)}🪙　`; }
       note += `⚠ 現在の ${curD.icon}${curD.name} と交換（${G.K('w3')}）`;
     } else if (o.kind === 'forge') {
-      cat = '⚒️ 強化サービス'; note = `購入時に強化する武器を選ぶ（上限はレアリティで決まる: ${G.Areas.capText()}）・価格は武器の強化値で変わる`;
+      cat = '⚒️ 強化サービス'; note = `購入時に強化する武器を選ぶ（上限はレアリティで決まる: ${G.Areas.capText()}）`;
     } else if (o.kind === 'tome') {
       cat = '📘 スキル強化'; note = '購入時に強化するスキルを選ぶ・価格はそのスキルの Lv で変わる：' + P.skills.filter((s) => s).map((s) => `${s.def.icon}Lv${(s.lv || 0) + 1}`).join(' ');
     } else if (o.kind === 'relic') {

@@ -607,6 +607,22 @@
     g.boundingSphere = new THREE.Sphere(new V3(), 2);
     return { g, rb, cs };
   }
+  // the tube's normals as three's computeVertexNormals makes them - the same sums in the same order, each kept as a 32-bit float as it
+  // goes, then each scaled by one over its length - straight on the arrays: three's made a number object of each value it read, some
+  // 160 KB a frame for the two arms
+  function tubeNormals(g) {
+    const P = g.attributes.position.array, NA = g.attributes.normal, N = NA.array, I = g.index.array, n = g.index.count;
+    N.fill(0);
+    for (let i = 0; i < n; i += 3) {
+      const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, bx = P[b], by = P[b + 1], bz = P[b + 2];
+      const cx = P[c] - bx, cy = P[c + 1] - by, cz = P[c + 2] - bz, ax = P[a] - bx, ay = P[a + 1] - by, az = P[a + 2] - bz;
+      const x = cy * az - cz * ay, y = cz * ax - cx * az, z = cx * ay - cy * ax;
+      const ax2 = N[a] + x, ay2 = N[a + 1] + y, az2 = N[a + 2] + z, bx2 = N[b] + x, by2 = N[b + 1] + y, bz2 = N[b + 2] + z, cx2 = N[c] + x, cy2 = N[c + 1] + y, cz2 = N[c + 2] + z;
+      N[a] = ax2; N[a + 1] = ay2; N[a + 2] = az2; N[b] = bx2; N[b + 1] = by2; N[b + 2] = bz2; N[c] = cx2; N[c + 1] = cy2; N[c + 2] = cz2;
+    }
+    for (let i = 0; i < N.length; i += 3) { const x = N[i], y = N[i + 1], z = N[i + 2], s = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); N[i] = x * s; N[i + 1] = y * s; N[i + 2] = z * s; }
+    NA.needsUpdate = true;
+  }
   const _zU = new V3(), _nb = new V3(), _bis = new V3(), _O = new V3(), _T1 = new V3(), _cen = new V3(), _rx = new V3(), _ry = new V3(), _rz = new V3(), _in = new V3(), _dir = new V3(), _rr = new QT(), _tv = new V3();
   // the tube laid along the arm: the elbow E, the shoulder S, the forearm's way to the elbow zF and its frame across (xF, yF)
   function bendTube(T, E, S, zF, xF, yF) {
@@ -640,7 +656,7 @@
       }
     }
     T.g.attributes.position.needsUpdate = true;
-    T.g.computeVertexNormals();
+    tubeNormals(T.g);
     // (the seam: its two columns of corners given the one normal)
     const nm = T.g.attributes.normal;
     for (let i = 0; i < NZ; i++) { const a0 = i * (NR + 1), b = a0 + NR, x = nm.getX(a0) + nm.getX(b), y = nm.getY(a0) + nm.getY(b), z = nm.getZ(a0) + nm.getZ(b), l = Math.hypot(x, y, z) || 1; nm.setXYZ(a0, x / l, y / l, z / l); nm.setXYZ(b, x / l, y / l, z / l); }
@@ -812,7 +828,7 @@
   const _q0 = new QT(), _q1 = new QT(), _qr = new QT();
   function quatLag(ks, t, out) {
     let x = 0, y = 0, z = 0, w = 0; quatAt(ks, t, _q0);
-    for (const [tau, k] of KQ) { quatAt(ks, t - tau, _q1); const sg = _q1.x * _q0.x + _q1.y * _q0.y + _q1.z * _q0.z + _q1.w * _q0.w < 0 ? -k : k; x += sg * _q1.x; y += sg * _q1.y; z += sg * _q1.z; w += sg * _q1.w; }
+    for (let q = 0; q < KQ.length; q++) { const tau = KQ[q][0], k = KQ[q][1]; quatAt(ks, t - tau, _q1); const sg = _q1.x * _q0.x + _q1.y * _q0.y + _q1.z * _q0.z + _q1.w * _q0.w < 0 ? -k : k; x += sg * _q1.x; y += sg * _q1.y; z += sg * _q1.z; w += sg * _q1.w; }
     return out.set(x, y, z, w).normalize();
   }
   // each finger a little after the hand, closing from the little finger, opening from the first; the thumb last as a hand closes
@@ -821,7 +837,7 @@
     for (let g = 0; g < 5; g++) {
       const j0 = g * 4, now = fingAt(ks, t, j0) + fingAt(ks, t, j0 + 1), was = fingAt(ks, t - 0.05, j0) + fingAt(ks, t - 0.05, j0 + 1), closing = now >= was;
       const dl = g < 4 ? 0.012 + (closing ? 3 - g : g) * 0.013 : closing ? 0.04 : 0.006;
-      for (let k = 0; k < 4; k++) { const j = j0 + k; let s = 0; for (const [tau, wk] of KF) s += wk * fingAt(ks, t - dl - tau, j); out[j] = s; }
+      for (let k = 0; k < 4; k++) { const j = j0 + k; let s = 0; for (let q = 0; q < KF.length; q++) s += KF[q][1] * fingAt(ks, t - dl - KF[q][0], j); out[j] = s; }
     }
     return out;
   }

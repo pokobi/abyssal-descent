@@ -800,6 +800,17 @@
       for (const k of ['paper', 'roll']) { try { r.initTexture(TX[k]); } catch (e) { /* sent at its first sight */ } }
     } catch (e) { console.warn('tome warm', e); }
   };
+  // the same scroll for the late kit of each area (warmup.js): made there under the area's own lights (made at boot, under the title's,
+  // the first scroll to fall in an area of other lights made its shaders again where it fell); built once, parked with the kit each area
+  let kitT = null;
+  TM.kitObj = function () {
+    if (!kitT) {
+      textures(); mats(); geos(); cordGeo();
+      const keep = world; world = null;
+      try { const t = makeTome(V(0, 0, 0), 'soldier', {}); t.shaft.material.opacity = 0.01; t.pool.material.opacity = 0.01; kitT = new THREE.Group(); kitT.add(t.g, t.fx); } finally { world = keep; }
+    }
+    return kitT;
+  };
   // (for the tools and tests: the hand prop's state; where scrolls would lie; the scrolls taken off as when the area changes)
   TM._hp = () => HP;
   TM._spots = (at, n, slot) => spots(at, n, slot);

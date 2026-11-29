@@ -29,9 +29,6 @@
       fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
       look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
   ];
-  // (the 擲弾兵's ultimate ult_bandolier is made alongside this class, in ultimates.js: until it is there, a run as the 擲弾兵 starts with
-  // 支援砲撃 so that nothing that makes the kit breaks. Once it is defined this always reads 'ult_bandolier')
-  { const gr = CL.LIST.find((c) => c.id === 'grenadier'), want = gr.ult; Object.defineProperty(gr, 'ult', { enumerable: true, get: () => (G.SKILL_BY_ID && !G.SKILL_BY_ID[want] ? 'ult_barrage' : want) }); }
   // ---------------- the class's own effect (固有効果): what every run starts with ----------------
   // rows: [what, how much]; notes: the rest of the rule in words
   const PAS = {

@@ -1127,37 +1127,39 @@
     const sys = FX._sys || (FX._sys = [FX.add, FX.flame, FX.norm]);
     for (let i = 0; i < 3; i++) { const s = sys[i]; s.mat.uniforms.uScale.value = sc; s.update(dt); }
     FX.streak.update(dt); FX.drops.update(dt); FX.arc.update(dt); SU.uT.value += dt;
-    for (const t of pools.tracer) if (t.t > 0) {
+    // (indexed loops over the pools, here run every frame: an array's iterator, when the function is not optimized, makes an object
+    // for every item it hands out)
+    for (let i = 0, A = pools.tracer; i < A.length; i++) { const t = A[i]; if (!(t.t > 0)) continue;
       t.t -= dt; const k = Math.min(1, 1 - t.t / t.ml);
       if (t.d && !t.still) { const head = t.len * Math.min(1, k * 1.12 + 0.12), st = Math.min(t.streak, head); t.m.position.copy(t.a).addScaledVector(t.d, head); t.m.scale.set(t.w, t.w, Math.max(0.001, st)); }
       t.m.material.opacity = t.still ? 1 - k : 1 - k * k * k; if (t.t <= 0) t.m.visible = false;
     }
-    if (pools.blade) { btNow += dt; for (const t of pools.blade) if (t.pts.length || t.sw) btUpdate(t, dt, cam); }
-    for (const d of pools.decal) if (d.m.visible) { d.t -= dt; if (d.t <= 0) d.m.visible = false; else if (d.t < 4 && d.op !== undefined) d.m.material.opacity = d.op * d.t / 4; }
+    if (pools.blade) { btNow += dt; for (let i = 0, A = pools.blade; i < A.length; i++) { const t = A[i]; if (t.pts.length || t.sw) btUpdate(t, dt, cam); } }
+    for (let i = 0, A = pools.decal; i < A.length; i++) { const d = A[i]; if (!d.m.visible) continue; d.t -= dt; if (d.t <= 0) d.m.visible = false; else if (d.t < 4 && d.op !== undefined) d.m.material.opacity = d.op * d.t / 4; }
     for (let i = FX.shocks.length - 1; i >= 0; i--) { const o = FX.shocks[i]; if (o.dead) { FX.shocks.splice(i, 1); continue; } o.life -= dt; if (o.life <= 0) { o.dispose(); FX.shocks.splice(i, 1); } }
-    for (const r of pools.ring) if (r.t > 0) {
+    for (let i = 0, A = pools.ring; i < A.length; i++) { const r = A[i]; if (!(r.t > 0)) continue;
       r.t -= dt; FX.ringStep(r, Math.min(1, 1 - r.t / r.ml)); if (r.t <= 0) r.m.visible = false;
     }
-    for (const pool of [pools.tele, pools.teleL]) for (const o of pool) if (o.active) {
+    for (let j = 0; j < 2; j++) for (let i = 0, A = j ? pools.teleL : pools.tele; i < A.length; i++) { const o = A[i]; if (!o.active) continue;
       o.t += dt; const u = o.m.material.uniforms;
       if (o.follow) o.m.position.set(o.follow.x, o.follow.y + 0.06, o.follow.z);
       u.uK.value = Math.min(1, o.t / o.ml); u.uA.value = Math.min(1, o.t / 0.08);
       if (o.t > o.ml + 0.05) { o.active = false; o.m.visible = false; }
     }
-    for (const b of pools.beam) if (b.t > 0) {
+    for (let i = 0, A = pools.beam; i < A.length; i++) { const b = A[i]; if (!(b.t > 0)) continue;
       b.t -= dt; b.m.material.uniforms.uA.value = Math.max(0, b.t / b.ml);
       const w = b.w * (0.94 + 0.06 * Math.random()); b.m.scale.x = b.m.scale.y = w;
       if (b.t <= 0) b.m.visible = false;
     }
-    for (const o of pools.ripple) if (o.t > 0) { o.t -= dt; const u = o.m.material.uniforms; u.uK.value = Math.min(1, 1 - o.t / o.ml); u.uA.value = 1; if (o.t <= 0) o.m.visible = false; }
-    for (const b of pools.bubble) if (b.t > 0) {
+    for (let i = 0, A = pools.ripple; i < A.length; i++) { const o = A[i]; if (!(o.t > 0)) continue; o.t -= dt; const u = o.m.material.uniforms; u.uK.value = Math.min(1, 1 - o.t / o.ml); u.uA.value = 1; if (o.t <= 0) o.m.visible = false; }
+    for (let i = 0, A = pools.bubble; i < A.length; i++) { const b = A[i]; if (!(b.t > 0)) continue;
       b.t -= dt; const k = b.t / b.ml;
       b.m.material.uniforms.uA.value = k;
       b.m.scale.setScalar(b.r * (1 + (1 - k) * 0.15));
       if (b.follow) b.m.position.copy(b.follow);
       if (b.t <= 0) b.m.visible = false;
     }
-    for (const d of pools.debris) if (d.t > 0) {
+    for (let i = 0, A = pools.debris; i < A.length; i++) { const d = A[i]; if (!(d.t > 0)) continue;
       d.t -= dt;
       d.v.y -= 18 * dt;
       d.m.position.addScaledVector(d.v, dt);
@@ -1166,7 +1168,7 @@
       if (d.t < 0.5) d.m.scale.multiplyScalar(1 - dt * 3);
       if (d.t <= 0) d.m.visible = false;
     }
-    for (const d of pools.casing) if (d.t > 0) {
+    for (let i = 0, A = pools.casing; i < A.length; i++) { const d = A[i]; if (!(d.t > 0)) continue;
       d.t -= dt;
       if (d.hits < 3) {
         d.v.y -= 9.8 * dt; d.m.position.addScaledVector(d.v, dt);
@@ -1180,6 +1182,6 @@
       if (d.t < 0.4) d.m.scale.multiplyScalar(Math.max(0, 1 - dt * 4));
       if (d.t <= 0) d.m.visible = false;
     }
-    for (const f of pools.flash) if (f.t > 0) { f.t -= dt; f.l.intensity = f.i0 * Math.max(0, f.t / f.ml); if (f.t <= 0) f.l.intensity = 0; }
+    for (let i = 0, A = pools.flash; i < A.length; i++) { const f = A[i]; if (!(f.t > 0)) continue; f.t -= dt; f.l.intensity = f.i0 * Math.max(0, f.t / f.ml); if (f.t <= 0) f.l.intensity = 0; }
   };
 })();

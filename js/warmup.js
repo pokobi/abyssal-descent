@@ -213,10 +213,14 @@
       for (const d of guns) if (d) { try { tmp.add(Wp.displayModel(d, { optic: 'o_4x', muzzle: 'm_supp', under: 'u_laser' })); } catch (e) { /* ignore */ } }
       // every sight once (their glass, their glowing stones, the open hoods seen from inside are shaders of their own)
       if (G.WEAPON_BY_ID.n_scout) for (const a of G.ATTACHMENTS || []) if (a.slot === 'optic') { try { tmp.add(Wp.displayModel(G.WEAPON_BY_ID.n_scout, { optic: a.id })); } catch (e) { /* ignore */ } }
-      if (G.MELEE && G.MELEE[0]) { try { tmp.add(Wp.meleeDisplayModel(G.MELEE[0])); } catch (e) { /* ignore */ } }
+      // (a melee weapon of each model: their blades differ in what they are made of, and the ember blade's coloured steel made its shader on the spot)
+      if (G.MELEE) { const seenM = new Set(); for (const d of G.MELEE) { if (!d || seenM.has(d.model)) continue; seenM.add(d.model); try { tmp.add(Wp.meleeDisplayModel(d)); } catch (e) { /* ignore */ } } }
       if (G.ItemAnim) { if (G.ItemAnim.warm) { try { G.ItemAnim.warm(tmp); } catch (e) { /* ignore */ } } else for (const k of ['throw', 'bandage', 'drink', 'inject', 'eat', 'plate', 'device']) { try { tmp.add(G.ItemAnim.build(k, null)); } catch (e) { /* ignore */ } } }
       if (G.GrenFX) for (const it of G.ITEMS || []) if (it.cat === 'grenade') { try { tmp.add(G.GrenFX.build(it.id, 0.42)); } catch (e) { /* ignore */ } }
       if (G.ItemAnim) { try { const h = new THREE.Group(); G.ItemAnim.hand(h, true); tmp.add(h); } catch (e) { /* ignore */ } }
+      // (one stand-in for each surface on each kind of shape held, kept: an area in the darkness of the depths makes their shaders again
+      // without the reflections, behind its fade - see the end of this file)
+      let vmSet = null; try { vmSet = W._vmSet = standIns(tmp); } catch (e) { /* ignore */ }
       // see-through hands and gun (影の舞, the invisibility draught: pstatus.js ghostMesh): their shader variants, once
       // (one arm of every kind, not one arm: their sights and fittings differ in what they are made of, and the first turn unseen
       // with a rifle in hand made a shader on the spot)
@@ -224,6 +228,10 @@
       // (and the glowing points of a sight - plain colour that the tone mapping leaves alone: no arm built bare carries one, and the first
       // turn unseen with a sight fitted made that shader on the spot)
       if (G.PStatus && G.PStatus.ghostWarm) { try { const gg = new THREE.Group(); for (const tm of [true, false]) gg.add(new THREE.Mesh(G.Props.PG.cyl, new THREE.MeshBasicMaterial({ color: 0xffa020, toneMapped: tm }))); G.PStatus.ghostWarm(gg); tmp.add(gg); } catch (e) { /* ignore */ } }
+      // (and see-through copies of all else made above - the items and their arms, the melee weapons, the sights - one for each surface on
+      // each kind of shape: a two-sided cloth, label or hood turned see-through is drawn in two passes, its back first, and the first drink
+      // of the invisibility draught made that back's shader on the spot. The copies are pstatus.js's own, kept for its materials)
+      if (G.PStatus && G.PStatus.ghostWarm && vmSet) { try { const gg = standIns(vmSet); G.PStatus.ghostWarm(gg); tmp.add(gg); } catch (e) { /* ignore */ } }
       Wp.vmScene.updateMatrixWorld(true);
       CMP(r, Wp.vmScene, Wp.vmCam); DRAW(Wp.vmScene, Wp.vmCam, true);
       uploadTextures(Wp.vmScene, r);
@@ -260,5 +268,152 @@
     const kit = lk.apply(this, arguments);
     try { const o = kit && G.SkillStone && G.SkillStone.kitObj ? G.SkillStone.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit stone', e); }
     return kit;
+  };
+})();
+
+// an area in the darkness of the depths (depth.js start_darkness, before the area's fade: game.js enterArea): the reflections are taken
+// from the world and from the hands' scene (game.js setDarkness). What the hands hold - the gun, the hands, each item, throwable, melee
+// weapon and sight - is then drawn without them, shaders made nowhere else: at the first frame some 1.6 s, at each kind of thing
+// first held there some more. And at the clear the darkness lifts (depth.js liftDarkness): the world gets its reflections back, and
+// each of the area's surfaces needed its shader as it is drawn with them. Both made here, behind the area's fade, only for such an area
+(function () {
+  const W = G.Warm, wa = W && W.worldAsync; if (!wa) return;
+  const cmp = (r, sc, cam) => (G.Post && G.Post.withTarget ? G.Post.withTarget(() => r.compile(sc, cam)) : r.compile(sc, cam));
+  W.worldAsync = function () {
+    const GM = G.game, r = G.renderer, Wp = G.weapons, d = GM && GM._dark;
+    if (d && GM._warming && r) {
+      try {
+        const vs = Wp && Wp.vmScene, set = W._vmSet;
+        if (vs && Wp.vmCam && !vs.environment) {
+          if (set) vs.add(set);
+          vs.updateMatrixWorld(true); cmp(r, vs, Wp.vmCam);
+          if (G.Post && G.Post.drawWarm) G.Post.drawWarm(vs, Wp.vmCam, true);
+          if (set) vs.remove(set);
+        }
+      } catch (e) { if (W.log) console.warn('warm dark hands', e); }
+      try {
+        const sc = G.scene, cam = G.camera, was = sc && sc.environment;
+        if (sc && cam && d.env && was !== d.env) {
+          sc.environment = d.env;
+          try { sc.updateMatrixWorld(true); if (G.fx && G.fx.withWarm) G.fx.withWarm(() => cmp(r, sc, cam)); else cmp(r, sc, cam); } finally { sc.environment = was; }
+        }
+      } catch (e) { if (W.log) console.warn('warm lifted world', e); }
+    }
+    return wa.apply(this, arguments);
+  };
+})();
+
+// more of each area's late kit (game.js enterArea, under the area's own lights):
+//  - the 秘伝の書 as it falls (tome.js kitObj): warmed only at boot, under the title's lights, the first to fall in an area of other
+//    lights made its shaders again there
+//  - what of the area lies hidden until it is wanted and casts a shadow then (the shrine's fence, rising round its trial): the shader
+//    of its shadow is made as it is drawn, and the warm-up draws only what is shown - one shown stand-in for each such surface and shape
+//  - a plain shape that casts a shadow: an area whose own shapes cast none had no shader for the shadow of a plain one (a guardian's
+//    body made it at the start of the fight)
+(function () {
+  const W = G.Warm, lk = W && W.lateKit; if (!lk) return;
+  const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  // (made again for each area - the shrine's fence is the area's own - and those of the area before let go: an instanced one holds a
+  // buffer of its own on the GPU. The plain shape is kept, by the field's material)
+  let prev = [];
+  const boxes = new WeakMap();
+  let kindsG = null;
+  function kinds() {
+    if (kindsG) return kindsG;
+    kindsG = new THREE.Group();
+    const geo = new THREE.BoxGeometry(0.1, 0.1, 0.1), tex = G.Tex && G.Tex.spr && G.Tex.spr.soft;
+    const add = (side, map, cut) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side, map, alphaTest: cut, transparent: false })); m.castShadow = true; kindsG.add(m); };
+    // (in this order: one shadow material serves every shape without a cut-out map, and three picks its shader again only when the
+    // material changes - a cut-out turned on or off - not for another side or map. Each without a cut-out comes after one with, so
+    // each kind gets its shader: in the order of the side, the map, then the cut, the plain ones never did)
+    add(THREE.FrontSide, null, 0.5);
+    for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) {
+      add(side, null, 0); add(side, null, 0.5);
+      if (tex) { add(side, tex, 0); add(side, tex, 0.5); add(side, null, 0.5); }
+    }
+    return kindsG;
+  }
+  function hiddenCasters(w) {
+    for (const c of prev) c.dispose(); prev = [];
+    const g = new THREE.Group(), seen = new Set(), dk = new Set(); g.name = 'warmCasters';
+    // (the shadow of a plain shape drawn with what the scene draws only as instanced ones - a piece knocked off a prop: its shader is
+    // the instanced one's but for the instancing. One plain shape for each kind of shadow they make: three's shadow takes the side, the
+    // map, the alpha map, the cut-out and the displacement of what casts it)
+    const dkey = (m) => (m.shadowSide != null ? 's' + m.shadowSide : 'm' + m.side) + (m.map ? '|m' + m.map.channel : '') + (m.alphaMap ? '|a' + m.alphaMap.channel : '') + (m.alphaTest > 0 ? '|t' : '') + (m.displacementMap ? '|d' : '');
+    // (one for every kind, whether a plain shape of it is shown or not: a shown one is not always drawn into the shadow - another layer,
+    // a material set not to be seen - and a kind made only by what comes later, a foe's gear or a piece knocked off, is still one the
+    // area's instanced shapes have)
+    const casts = (o) => o.castShadow && o.isMesh && !o.isSkinnedMesh && o.material && o.geometry && !o.geometry.morphAttributes.position;
+    const each = (o) => {
+      if (!casts(o)) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m || m.visible === false) continue;
+        const k = dkey(m); if (dk.has(k)) continue; dk.add(k);
+        const c = new THREE.Mesh(o.geometry, m); c.castShadow = true; g.add(c);
+      }
+    };
+    const sc = G.scene || w.group;
+    sc.traverse(each);
+    if (w.group && w.group !== sc) w.group.traverse(each);
+    // (and every kind of plain shadow whatever is in the area: a foe's body casts its shadow only once it stands in the world, and the
+    // first of a kind no shape of the area had made its shader in the fight - once a session, in whichever area came first. The kind is
+    // the side, a map, a cut-out: drawn by the plainest material with them, its own shader the smallest)
+    g.add(kinds());
+    if (w.group) w.group.traverse((o) => {
+      if (!o.castShadow || !o.isMesh || o.isSkinnedMesh || !o.material || Array.isArray(o.material) || !o.geometry || shown(o)) return;
+      const k = o.material.uuid + '|' + (o.isInstancedMesh ? 'i' + (o.instanceColor ? 'c' : '') : '') + Object.keys(o.geometry.attributes).sort().join();
+      if (seen.has(k)) return; seen.add(k);
+      let c;
+      if (o.isInstancedMesh) { c = new THREE.InstancedMesh(o.geometry, o.material, 1); if (o.instanceColor) c.setColorAt(0, new THREE.Color(1, 1, 1)); prev.push(c); } else c = new THREE.Mesh(o.geometry, o.material);
+      c.castShadow = true; g.add(c);
+    });
+    const PG = G.Props && G.Props.PG, m = w.mats && (w.mats.stone || w.mats.wall);
+    if (PG && PG.box && m) { let b = boxes.get(m); if (!b) { b = new THREE.Mesh(PG.box, m); b.castShadow = true; boxes.set(m, b); } g.add(b); }
+    return g;
+  }
+  // (a melee weapon of each model, as the shop's stand or the floor shows one: the stands above are one of each kind, and a blade of a
+  // kind's other model - the thunder hammer's old copper - made its shader as the shop came up at the clear. Built once, parked again)
+  let melees = null;
+  function meleeAll() {
+    if (melees) return melees;
+    melees = new THREE.Group();
+    const Wp = G.weapons, seen = new Set();
+    if (Wp && Wp.meleeDisplayModel && G.MELEE) for (const d of G.MELEE) { if (!d || seen.has(d.model)) continue; seen.add(d.model); try { melees.add(Wp.meleeDisplayModel(d)); } catch (e) { /* made when first shown */ } }
+    return melees;
+  }
+  W.lateKit = function () {
+    const kit = lk.apply(this, arguments);
+    if (!kit) return kit;
+    try { const o = G.Tome && G.Tome.kitObj ? G.Tome.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit tome', e); }
+    try { kit.add(meleeAll()); } catch (e) { if (W.log) console.warn('warm kit melee', e); }
+    try { const w = G.world; if (w) kit.add(hiddenCasters(w)); } catch (e) { if (W.log) console.warn('warm kit casters', e); }
+    return kit;
+  };
+})();
+
+// the late kit is in the area's scene only while its shaders are asked for (game.js enterArea: compile() is called, the kit taken out
+// at once). The draw that makes what only a draw makes - every shadow's shader - comes once the drivers are done, and the kit was gone
+// by then: the shadows of its casters (hiddenCasters above) were made only in an area with no new shader at all, the first plain shadow
+// of a kind made in a fight instead (a foe's body, once a session in whichever field). Those casters put back for that one draw, where
+// the kit stood, and returned to it (only they: the whole kit drawn there held the first area's fade some seconds longer)
+(function () {
+  const W = G.Warm, wa = W && W.worldAsync, P = G.Post, dw = P && P.drawWarm; if (!wa || !dw) return;
+  let held = null;
+  P.drawWarm = function (sc) {
+    const k = held;
+    if (!k || sc !== G.scene) return dw.apply(this, arguments);
+    held = null;
+    const c = k.children.find((o) => o.name === 'warmCasters');
+    if (k.parent || !c) return dw.apply(this, arguments);
+    const h = new THREE.Group(); h.position.copy(k.position); h.add(c); sc.add(h);
+    try { return dw.apply(this, arguments); } finally { sc.remove(h); k.add(c); }
+  };
+  W.worldAsync = function () {
+    const GM = G.game, sc = G.scene;
+    const k = GM && GM._warming && sc ? sc.children.find((o) => o.name === 'warmKit') || null : null;
+    held = k;
+    const p = wa.apply(this, arguments);
+    if (k) { const clear = () => { if (held === k) held = null; }; p.then(clear, clear); }
+    return p;
   };
 })();

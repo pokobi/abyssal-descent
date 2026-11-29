@@ -86,7 +86,10 @@ void main(){
     if (X.EXSRC) for (const k in X.EXSRC) add(pending['x:' + k] = surfMat(X.EXSRC[k][2]));
     for (const k in SPR) add(pending['s:' + k] = sprMat(SPR[k][1]));
     add(mat2);
-    try { renderer.compile(tmp, cam); } catch (e) { /* (each is then made when first used) */ }
+    // (made as they will be drawn: into a target of their own - linear colour out, no tone mapping - not as to the screen, or each was
+    // made again at its bake: the world's at the loading screen, one after another, and a field's own ones as the field was first built)
+    const rt0 = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), prev = renderer.getRenderTarget();
+    try { renderer.setRenderTarget(rt0); renderer.compile(tmp, cam); } catch (e) { /* (each is then made when first used) */ } finally { renderer.setRenderTarget(prev); rt0.dispose(); }
   };
   X.pendingMat = (key) => { const m = pending[key]; delete pending[key]; return m; };
   // bake one surface: three square targets (colour in sRGB, normal, occlusion / roughness / metalness)

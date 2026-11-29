@@ -568,6 +568,8 @@ void main(){
     try { bakeCaus(); } catch (e) { /* (made when first under the water) */ }
     try { bakeFrost(); mFin.uniforms.tFrz.value = rtFrost.texture; } catch (e) { /* (made when first frozen) */ }
     try { post(null, false, 0, true); } catch (e) { /* (a driver that will not: the frame then falls back by itself) */ }
+    // (and the middle of the world's picture copied for a scope's lens (Post.frame wantPip): the first look through a 2x sight made it)
+    try { const size = Math.max(64, Math.min(512, W, H)); if (!rtPip || pipSize !== size) { if (rtPip) rtPip.dispose(); rtPip = hdr(size, size); pipSize = size; } mPip.uniforms.tScene.value = rtScene.texture; mPip.uniforms.part.value.set(size / W, size / H); draw(mPip, rtPip); } catch (e) { /* (made at the first look through a scope) */ }
     R.setRenderTarget(prev);
   };
   let pipTex = null;

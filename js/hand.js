@@ -65,9 +65,9 @@
   const REST = { f: [0.22, 0.32, 0.2], t: [0.15, 0.22, 0.25] };
   // the angles each bone is given: per finger [knuckle, middle, last, spread] (0-15), the thumb's four (16-19), the wrist's two (20,
   // 21), the metacarpals of the ring and little fingers (22, 23)
-  const A = new Float32Array(24), _m = [0, 0, 0, 0], _p = [0, 0, 0, 0];
+  const A = new Float32Array(24), _m = [0, 0, 0, 0], _p = [0, 0, 0, 0], _cuffA = new Float32Array(24);
   const PULL = [0.1, 0.12, 0.2, 0.12];
-  const pull = (arr, i, k) => { let v = arr[i]; for (const j of [i - 1, i + 1]) if (j >= 0 && j < 4) { const dd = arr[j] - arr[i]; v += k * Math.sign(dd) * Math.max(0, Math.abs(dd) - 0.55); } return v; };
+  const pull = (arr, i, k) => { let v = arr[i]; for (let j = i - 1; j <= i + 1; j += 2) if (j >= 0 && j < 4) { const dd = arr[j] - arr[i]; v += k * Math.sign(dd) * Math.max(0, Math.abs(dd) - 0.55); } return v; };
   function solve(f, t, w) {
     for (let i = 0; i < 4; i++) { const q = (f && f[i]) || REST.f; _m[i] = clamp(+q[0] || 0, LIM.mcp[0], LIM.mcp[1]); _p[i] = clamp(+q[1] || 0, LIM.pip[0], LIM.pip[1]); }
     for (let i = 0; i < 4; i++) {
@@ -152,7 +152,7 @@
         const s = DR[o] * DR[b0] + DR[o + 1] * DR[b0 + 1] + DR[o + 2] * DR[b0 + 2] + DR[o + 3] * DR[b0 + 3] < 0 ? -w : w;
         rx += s * DR[o]; ry += s * DR[o + 1]; rz += s * DR[o + 2]; rw += s * DR[o + 3]; dx += s * DD[o]; dy += s * DD[o + 1]; dz += s * DD[o + 2]; dw += s * DD[o + 3];
       }
-      const l = 1 / (Math.hypot(rx, ry, rz, rw) || 1); rx *= l; ry *= l; rz *= l; rw *= l; dx *= l; dy *= l; dz *= l; dw *= l;
+      const l = 1 / (Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw) || 1); rx *= l; ry *= l; rz *= l; rw *= l; dx *= l; dy *= l; dz *= l; dw *= l;
       // the translation: 2 (d r*)
       const tx = 2 * (rw * dx - dw * rx + ry * dz - rz * dy), ty = 2 * (rw * dy - dw * ry + rz * dx - rx * dz), tz = 2 * (rw * dz - dw * rz + rx * dy - ry * dx);
       const i3 = i * 3;
@@ -342,7 +342,7 @@ vec3 hPerturb(vec3 sp, vec3 sn, vec2 dh, float fd) {
     for (const k in own) { own[k].computeBoundingSphere(); own[k].boundingSphere = new THREE.Sphere(new V3(0, 0, -0.06), 0.2); }
     const ang = new Float32Array(24);
     const pose = (f, t, w) => { solve(f, t, w); place(); skin(pa.array, na.array); ang.set(A); pa.needsUpdate = true; na.needsUpdate = true; };
-    const cuff = (at, dir) => { const a = A.slice(); A.set(ang); place(); cuffNow(at || new V3(), dir || new V3()); A.set(a); return { at, dir }; };
+    const cuff = (at, dir) => { const a = _cuffA; a.set(A); A.set(ang); place(); cuffNow(at || new V3(), dir || new V3()); A.set(a); return { at, dir }; };
     pose(null, null, null);
     return { hand: own.hand, pad: own.pad, strap: own.strap, pose, cuff, rest: REST };
   };

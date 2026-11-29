@@ -245,7 +245,9 @@
       if (A.dark.bg && G.scene.background && G.scene.background.isColor) G.scene.background.copy(A.dark.bg);
       G.fx.setFog(G.scene.fog.color, G.scene.fog.density);
     }
-    G.camera.remove(A.dark.spot); G.camera.remove(A.dark.spot.target); A.dark.spot.dispose && A.dark.spot.dispose();
+    // (the lamp is put out, not taken away, until the area ends: a light fewer changes the shader of every surface it lit, and each
+    // was made again as it was next drawn)
+    A.dark.spot.intensity = 0; A.spot0 = A.dark.spot;
     GM.setDarkness(false);
     A.dark = null; A.list = A.list.filter((id) => id !== 'darkness');
     G.ui.toastSmall('🌅 暗黒が晴れた');
@@ -253,6 +255,7 @@
   D.anomText = () => (D.cur && D.cur.list.length ? D.cur.list.map((id) => D.ANOM_BY_ID[id].icon + D.ANOM_BY_ID[id].name).join(' ') : '');
   D.endArea = function () {
     const A = D.cur; if (!A) return;
+    if (A.spot0) { G.camera.remove(A.spot0); G.camera.remove(A.spot0.target); A.spot0.dispose && A.spot0.dispose(); A.spot0 = null; }
     if (A.dark) { const L = GM.lights; if (A.dark.world !== G.world) { G.camera.remove(A.dark.spot); G.camera.remove(A.dark.spot.target); GM.setDarkness(false); } else { L.hemi.intensity = A.dark.h; L.amb.intensity = A.dark.a; L.moon.intensity = A.dark.m; G.scene.fog.density = A.dark.fd; G.scene.fog.color.copy(A.dark.fc); if (A.dark.bg && G.scene.background && G.scene.background.isColor) G.scene.background.copy(A.dark.bg); G.fx.setFog(G.scene.fog.color, G.scene.fog.density); G.camera.remove(A.dark.spot); G.camera.remove(A.dark.spot.target); A.dark.spot.dispose && A.dark.spot.dispose(); GM.setDarkness(false); } }
     if (A.fogs) for (const f of A.fogs) G.scene.remove(f.g);
     if (A.stalker && A.stalker.alive) { A.stalker.noReward = true; A.stalker.hp = 0; A.stalker.invuln = false; C.killEnemy(A.stalker, { src: 'clear', proc: true }, 0); }

@@ -225,8 +225,9 @@ function inPage() {
     const b0 = await J(p, "const st = G.Shrine.st; return { phase: st.phase, rec: G.game.run.ordeal && G.game.run.ordeal.s, hud: !!document.getElementById('ordeal-hud') };");
     check(b0.phase === 'call' && b0.rec === 'fight', `chosen: the bell, the call (${b0.phase}), the run's record says the trial is on (${b0.rec})`);
     // (the veil rises the moment a stone is chosen, not after the call)
-    const b0v = await J(p, 'const st = G.Shrine.st; return { up: st.fence.cols.length > 0 && st.fence.cols.every((c) => c.alive && c.veil), seen: !!st.fence.mesh.visible, inMe: !!st.inMe };');
-    check(b0v.up && b0v.seen && b0v.inMe, `the veil up the moment the stone is chosen (walls ${b0v.up}, seen ${b0v.seen}), you counted inside it (${b0v.inMe})`);
+    // (its walls stand at once; its drawing is shown by the next frame's update: waited for, a frame may not have come between two readings)
+    const b0v = await J(p, 'const st = G.Shrine.st; return { k: +st.fence.k.toFixed(2), up: st.fence.cols.length > 0 && st.fence.cols.every((c) => c.alive && c.veil), seen: !!st.fence.mesh.visible, inMe: !!st.inMe };');
+    check(b0v.up && b0v.seen && b0v.inMe, `the veil up the moment the stone is chosen (walls ${b0v.up}, seen ${b0v.seen} at once, ${b0v.k} of the way in), you counted inside it (${b0v.inMe})`);
     await waitT(await p.eval('G.Shrine.CALL') + 1.2);
     const b1 = await J(p, `const st = G.Shrine.st, f = st.foes.filter((e) => e.alive); const hud = document.getElementById('ordeal-hud');
       const snap = G.MidSave && G.MidSave.snapshot ? G.MidSave.snapshot() : null, reg = G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally && !e.stalker && e.def && G.ENEMY_BY_ID[e.def.id] && !e.ordeal).length;
@@ -256,7 +257,6 @@ function inPage() {
         return { ok: true, held: k, inMe: !!st.inMe, a, o };`);
       check(V0.ok && V0.held > 0 && !V0.inMe, `outside the veil (a clear lane across it found ${V0.ok}${V0.ok ? `: side ${V0.a}, ${V0.o} m along` : ''}), ${V0.held} of its foes held just inside${V0.why ? ' — ' + V0.why : ''}`);
       if (V0.ok) {
-        const ko = await J(p, 'const O = G.game.objective; return { killed: O ? O.killed : 0 };');
         const hit = await J(p, `const st = G.Shrine.st, P = G.player, V = (x, y, z) => new THREE.Vector3(x, y, z), C = st.spot.C, FH = st.spot.FH, { a, o } = window._vs, R = [-a[1], a[0]];
           const e = st.foes.find((q) => q.alive && !q.dying), eye = () => P.pos.clone().add(V(0, 1.6, 0)), hp = () => st.foes.filter((q) => q.alive).reduce((s, q) => s + q.hp, 0), h0 = hp(), out = {};
           const w = P.weapons.find(Boolean); if (w) { const s = G.weapons.stats(w), o = eye(), d = e.centerPos().sub(o).normalize(); for (let k = 0; k < 4; k++) G.weapons.traceShot(w, s, o, d, o.clone(), 1); } out.shot = h0 - hp();
@@ -271,8 +271,6 @@ function inPage() {
         const hit2 = await J(p, `const st = G.Shrine.st; return { lost: Math.round(window._vh0 - st.foes.filter((q) => q.alive).reduce((s, q) => s + q.hp, 0)), leaks: JSON.stringify(G.Shrine.leaks || {}), burn: st.foes.some((q) => q.alive && q.st && (q.st.burn || 0) > 0), killed: G.game.objective ? G.game.objective.killed : 0 };`);
         check(hit.shot === 0 && hit.blast === 0 && hit2.lost === 0 && !hit2.burn, `from outside: shots, a blast on the line, a burning zone, chained lightning, a grenade, a rocket: the foes inside took nothing (${hit.shot} / ${hit.blast} / ${hit2.lost}, burning ${hit2.burn})`);
         check(hit2.leaks === '{}', `none of them reached the damage-side guard: they stopped on the veil (${hit2.leaks})`);
-        // (the blasts outside may have killed some of the area's own foes there: not the shrine's, and not this test's count)
-        k0.killed += hit2.killed - ko.killed;
         // walked in from outside, the player's own moving (its box, a step of 0.5 m, the frames run between steps)
         const wi = await J(p, `const P = G.player, w = G.world, st = G.Shrine.st, { a } = window._vs, v = new THREE.Vector3(-a[0] * 6, 0, -a[1] * 6);
           for (let k = 0; k < 90; k++) { G.Shrine.tick(0); w.pp = true; try { w.moveBox(P.pos, v, 1 / 60, P.hw, P.height, { canStep: true, stepH: 0.5 }); } finally { w.pp = false; } } G.Shrine.tick(0);
@@ -326,6 +324,9 @@ function inPage() {
       check(fo.worst <= fo.FH, `its foes pushed outward stay inside it (${fo.worst.toFixed(2)} m from the middle, half side ${fo.FH})`);
       await p.eval(toStand); await p.eval('(() => { for (const e of G.Shrine.st.foes) if (e.alive) { e.speed = e.def.speed || 3; e.atkCd = 1; } G.Shrine.st.left = window._vleft; G.Shrine.tick(0); return 1; })()');
     }
+    // (the blasts and the burning outside the veil above may have killed some of the area's own foes, then or a while later: counted from
+    // here on, what the kills below add is the shrine's foes only)
+    Object.assign(k0, await J(p, 'const O = G.game.objective; return { killed: O ? O.killed : 0 };'));
     // all killed, wave on wave; the last wave's elite given 火球 first and let use it (its shot loosed at you, the cast over)
     let sk = null;
     for (let i = 0; i < 40; i++) {
@@ -363,6 +364,20 @@ function inPage() {
     // taken
     await p.eval("(() => { const P = G.player; P.skills[2] = null; P.skills[3] = null; return 1; })()");
     await waitT(1.2);
+    // (the blasts outside the veil above may have killed the area's own foes and cleared it: its boon screen comes up a moment later,
+    // over the won trial. The stone waits on the stand through it - taken once the boon is chosen)
+    await waitT(2.2);
+    let boon = 0;
+    for (let k = 0; k < 30; k++) {
+      const s = await p.eval("(() => { const GM = G.game; if (GM.state === 'buff') { const c = document.querySelector('#screens .card'); if (c) c.click(); return 'buff'; } return GM.state === 'playing' && GM.rewardPending ? 'pending' : GM.state; })()");
+      if (s === 'buff') { boon++; await sleep(400); continue; }
+      if (s === 'playing') break;
+      // (chosen, the game waits for the pointer to be locked again, which a page driven like this one never gets: as tests/bot.js does)
+      if (boon && (s === 'resuming' || s === 'paused')) await p.eval("(() => { G.ui.clearScreen(); G.game.state = 'playing'; return 1; })()");
+      await sleep(300);
+    }
+    const stay = await J(p, "const t = G.SkillStone.list.find((q) => q.shrine && !q.gone); return { state: G.game.state, stone: t ? t.id : null };");
+    check(stay.state === 'playing' && !!stay.stone, `the stone waits on the stand${boon ? ' through the boon screen of the area clear (it came up over the won trial)' : ''} (${stay.stone}, ${stay.state})`);
     const took = await p.eval('G.SkillStone.take(G.SkillStone.list.find((q) => q.shrine && !q.gone))');
     await waitT(1.4);
     const d = await J(p, `const st = G.Shrine.st, P = G.player; return { sk: P.skills.map((q) => q && q.id).join(','), gs: G.game.state, rd: !!G.SkillStone.reading, took: ${took}, has: P.skills.some((s, i) => i > 0 && s && s.id === st.offers[1]), phase: st.phase, rec: G.game.run.ordeal && G.game.run.ordeal.s, bell: G.Shrine.compass().some((c) => c[2] === '🔔') };`);

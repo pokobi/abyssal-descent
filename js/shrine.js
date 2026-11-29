@@ -788,6 +788,8 @@
   function raise(st) {
     const f = st.fence; if (!f || f.up) return;
     f.want = 1; fenceWalls(st, true);
+    // (seen from the very frame its walls stand - no unseen wall to walk into while it fades up: it starts a third of the way in)
+    setFence(st, Math.max(f.k, 0.35)); veilMat().uniforms.uK.value = ss(0, 1, f.k);
     if (G.sfx.ordeal) G.sfx.ordeal('veil', st.spot.C);
     for (const r of f.runs) for (const q of r.pts) if (Math.random() < 0.18) G.fx.smoke(V(q.x, q.f + 0.15, q.z), 1, 0.5, 0x8a7458, 0.4, 0.8);
     if (!st.inMe) G.ui.toastSmall('🔔 帳の外 — 外からの攻撃は届かない。帳は外から入れる');

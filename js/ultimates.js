@@ -331,7 +331,7 @@
   // ring of ground the guns will cover. The key again, another weapon, a reload, an item, a grenade, the pile driver, death: it is put
   // away and the cooldown is not spent - that is spent as the flare leaves the hand (A.ultDone). Where it comes to rest it burns with a
   // red smoke blown off on the wind; 2 s after it lands the shells start to come down within r of it, 2 a second for dur s, each one
-  // heard fired far off, then whistling in over 1 s with its shadow on the ground, then bursting (br m, 2% of it to you and your team:
+  // heard fired far off, then whistling in over 1 s with its shadow on the ground, then bursting (br m, G.GRENADE_SELF (5%) of it to you and your team:
   // selfHit, as a grenade's). Under a roof it comes through the roof
   const FT = { take: 0.8, lit: 0.42 };
   const MINE = new Set(['ult_barrage', 'ult_barrage_hold', 'ult_barrage_wind', 'ult_barrage_windU', 'ult_barrage_throw', 'ult_barrage_throwU', 'ult_barrage_away']);

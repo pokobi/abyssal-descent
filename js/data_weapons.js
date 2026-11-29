@@ -20,7 +20,7 @@
     minigun: { cat: 'ガトリング', icon: '🌀', dmg: 13, rpm: 1500, mag: 250, reload: 5.0, auto: true, spinup: 0.7, spread: 3.6, adsSpread: 2.4, recoil: 0.35, zoom: 1.1, range: 50, headMul: 1.5, adsTime: 0.4, moveMul: MOVE.huge, sound: 'minigun', reloadSeq: 'box', price: 1200 },
     crossbow: { cat: 'クロスボウ', icon: '🏹', dmg: 135, rpm: 80, mag: 5, reload: 2.2, auto: false, spread: 1.2, adsSpread: 0.0, recoil: 1.8, zoom: 1.6, range: 150, headMul: 2.5, adsTime: 0.2, moveMul: MOVE.long, proj: { kind: 'bolt', speed: 95, grav: 5 }, pierce: 2, sound: 'crossbow', reloadSeq: 'bolt', price: 600 },
     rocket: { cat: 'ロケットランチャー', icon: '🚀', dmg: 190, rpm: 55, mag: 3, reload: 3.0, auto: false, spread: 1, adsSpread: 0.2, recoil: 5, zoom: 1.6, range: 200, headMul: 1.0, adsTime: 0.35, moveMul: MOVE.big, proj: { kind: 'rocket', speed: 46, grav: 0, explode: 4.5 }, sound: 'rocket', reloadSeq: 'tube', price: 1400 },
-    gl: { cat: 'グレネードランチャー', icon: '💣', dmg: 125, rpm: 110, mag: 6, reload: 2.8, auto: false, spread: 1, adsSpread: 0.3, recoil: 3, zoom: 1.3, range: 80, headMul: 1.0, adsTime: 0.25, moveMul: MOVE.heavyLong, proj: { kind: 'grenade', speed: 32, grav: 18, explode: 4, fuse: 1.6 }, sound: 'gl', reloadSeq: 'cyl', price: 1100 },
+    gl: { cat: 'グレネードランチャー', icon: '💣', dmg: 125, rpm: 110, mag: 6, reload: 2.8, auto: false, spread: 1, adsSpread: 0.3, recoil: 3, zoom: 1.3, range: 80, headMul: 1.0, adsTime: 0.25, moveMul: MOVE.heavyLong, proj: { kind: 'grenade', speed: 32, grav: 18, explode: 4, fuse: 1.6, bounce: true }, sound: 'gl', reloadSeq: 'cyl', price: 1100 },
     flame: { cat: '火炎放射器', icon: '🔥', dmg: 9, rpm: 960, mag: 150, reload: 3.0, auto: true, spread: 8, adsSpread: 6, recoil: 0.1, zoom: 1.05, range: 10, headMul: 1.0, adsTime: 0.2, moveMul: MOVE.heavyLong, flame: true, element: 'fire', sound: 'flame', reloadSeq: 'tank', price: 900 },
     rail: { cat: 'レールガン', icon: '⚡', dmg: 320, rpm: 60, mag: 4, reload: 2.8, auto: false, charge: 0.7, spread: 0.5, adsSpread: 0, recoil: 7, zoom: 1.6, range: 250, headMul: 2.0, adsTime: 0.3, moveMul: MOVE.big, pierce: 99, shieldMul: 2.0, sound: 'rail', reloadSeq: 'cell', price: 1600 },
     nail: { cat: 'ネイルガン', icon: '📌', dmg: 17, rpm: 760, mag: 50, reload: 2.0, auto: true, spread: 2.4, adsSpread: 0.8, recoil: 0.5, zoom: 1.3, range: 60, headMul: 1.9, adsTime: 0.16, moveMul: MOVE.hand, proj: { kind: 'nail', speed: 140, grav: 3 }, sound: 'nail', reloadSeq: 'mag', price: 400 },
@@ -84,7 +84,7 @@
     ['k_cluster', 'rocket', 'クラスター RL', 'epic', { mag: 1.34 }, 'cluster', 'steel', 'クラスター弾頭のロケットランチャー。'],
     ['k_meteor', 'rocket', '流星', 'legendary', { dmg: 1.4, rpm: 1.4, mag: 1.67 }, 'homing', 'gold', '黄金のロケットランチャー。'],
     // (a grenade launcher fires the throwable picked with T, one of them a round: weapons.js W.shoot; the first time it is in your hands it brings some: W.glGift)
-    ['q_thumper', 'gl', 'サンパー GL', 'uncommon', {}, null, 'tan', '選んでいる投擲物を弾として撃ち出す。弾は着弾で炸裂する。初めて手にした時、破片手榴弾12個が付いてくる。'],
+    ['q_thumper', 'gl', 'サンパー GL', 'uncommon', {}, null, 'tan', '選んでいる投擲物を弾として撃ち出す。弾は跳ね、敵に当たると炸裂する。初めて手にした時、破片手榴弾12個が付いてくる。'],
     ['q_frost', 'gl', '霜嵐の擲弾筒', 'rare', {}, 'cryo', 'steel', '選んでいる投擲物を弾として撃ち出し、その爆発に冷気を乗せる。初めて手にした時、冷凍手榴弾18個が付いてくる。'],
     ['q_pandemonium', 'gl', 'パンデモニウム', 'legendary', { mag: 1.5, rpm: 1.3, dmg: 1.2 }, 'cluster', 'gold', '選んでいる投擲物を弾として撃ち出し、爆発のたびに子爆弾を撒く。初めて手にした時、破片手榴弾24個が付いてくる。'],
     ['f_scorch', 'flame', 'スコーチャー', 'rare', {}, null, 'rust', '前方を焼き払う火炎放射器。'],

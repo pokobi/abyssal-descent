@@ -1,9 +1,11 @@
 'use strict';
 // The 擲弾兵 (js/classes.js 'grenadier'): its kit (サンパー GL, サバイバルナイフ, 磁力爆弾, 弾帯一斉投擲), 火薬庫 (fragmentation grenades never
 // run out - thrown or fired, with none in the pockets -, blasts 25% wider, none of its own blasts hurts it), its weakness (+25% from
-// foes within 5 m, not from poison or the floor), and its four perks: 遠投 (throws and launcher rounds 40% faster), 爆風跳躍 (its own
-// blast throws it about three times as high as a jump), 子母弾 (three little ones of the same kind, 35% / 55%, not with 拡散),
-// 爆圧 (knocked twice as far; a foe flung into a wall is stunned 1 s and takes half the blast again; with 爆風跳躍, thrown twice as high).
+// foes within 5 m, not from poison or the floor), and its four perks: 遠投 (throws and launcher rounds 40% faster), 着発信管 (the
+// launcher's rounds burst on what they meet instead of bouncing), 子母弾 (three little ones of the same kind, 35% / 55%, not with 拡散),
+// 爆圧 (knocked twice as far; a foe flung into a wall is stunned 1 s and takes half the blast again; you are thrown twice as high).
+// Also, for every class: your own grenade, launcher round or rocket throws you about three times as high as a jump (combat.js
+// C.selfKnock), the pile driver, a skill's blast and a friend's do not; a soldier's own grenade hurts it G.GRENADE_SELF (5%).
 //   node tests/grenadier_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -60,10 +62,10 @@ window.T = {
     }
     return wv;
   },
-  // how high the player goes after a blast at its feet (0.4 m behind), and its first upward speed
-  launch(perks) {
-    const P = T.as('grenadier', perks); P.vel.set(0, 0, 0); T.step(0.4); const y0 = P.pos.y, f = T.fwd(), hp = P.hp;
-    G.combat.explode(P.pos.clone().addScaledVector(f, -0.4).add(T.V(0, 0.15, 0)), 4, 60, { grenade: true });
+  // how high the player goes after a blast at its feet (0.4 m behind), and its first upward speed (info: what the blast is marked as)
+  launch(perks, cls, info) {
+    const P = T.as(cls || 'grenadier', perks); P.vel.set(0, 0, 0); T.step(0.4); const y0 = P.pos.y, f = T.fwd(), hp = P.hp;
+    G.combat.explode(P.pos.clone().addScaledVector(f, -0.4).add(T.V(0, 0.15, 0)), 4, 60, info || { grenade: true });
     const vy = P.vel.y; let top = y0; for (let i = 0; i < 150; i++) { T.step(0.02); top = Math.max(top, P.pos.y); if (P.grounded && i > 5) break; }
     return { vy, h: top - y0, hurt: hp - P.hp };
   },
@@ -90,7 +92,7 @@ window.T = {
     const c = await J(p, "const c = G.Classes.BY.grenadier; return c && { col: c.col, kit: [c.gun, c.melee, c.skill, c.ult].join(' '), role: c.role, grapple: c.grapple, perks: (G.Classes.PERKS.grenadier || []).flat().map((x) => x.id).join(' ') };");
     console.log('      ' + JSON.stringify(c));
     check(!!c && c.col === '#d9d05a' && c.kit === 'q_thumper m_basic magnet ult_bandolier' && c.role === '爆発で群れを崩す', '擲弾兵: its colour, kit (サンパー GL, サバイバルナイフ, 磁力爆弾, 弾帯一斉投擲) and role');
-    check(!!c && /grenadier_1a/.test(c.perks) && /grenadier_1b/.test(c.perks) && /grenadier_2a/.test(c.perks) && /grenadier_2b/.test(c.perks), 'four perks: 遠投, 爆風跳躍 (一の巻), 子母弾, 爆圧 (二の巻)');
+    check(!!c && /grenadier_1a/.test(c.perks) && /grenadier_1b/.test(c.perks) && /grenadier_2a/.test(c.perks) && /grenadier_2b/.test(c.perks), 'four perks: 遠投, 着発信管 (一の巻), 子母弾, 爆圧 (二の巻)');
 
     // ---- 火薬庫: never out of fragmentation grenades, thrown or fired; the other kinds still run out; blasts 25% wider
     {
@@ -125,18 +127,35 @@ window.T = {
       console.log('      ' + JSON.stringify(r));
       check(Math.abs(r.b / r.a - 1.4) < 0.03 && Math.abs(r.tp - 0.4) < 1e-6, `遠投: thrown 40% further, launcher rounds 40% faster (${r.a.toFixed(1)} -> ${r.b.toFixed(1)} m/s)`);
     }
-    // ---- 爆風跳躍: thrown up about three times as high as a jump, unhurt; with 爆圧, twice as high again; none without the perk
+    // ---- your own grenade throws you (every class): about three times as high as a jump; the 擲弾兵 unhurt, a soldier hurt a little;
+    // with 爆圧, twice as high again; a little one half as hard; a rocket's round too; a skill's blast, the pile driver and a friend's not
     {
       const r = await J(p, `const P = T.as('grenadier'); const ok = !G.world.raycast(P.pos.clone().add(T.V(0, 2, 0)), T.V(0, 1, 0), 12);
-        const n = T.launch([]), a = T.launch(['grenadier_1b']), b = T.launch(['grenadier_1b', 'grenadier_2b']); T.as('grenadier'); return { ok, n, a, b };`);
+        const a = T.launch([]), s = T.launch([], 'soldier'), b = T.launch(['grenadier_2b']), sm = T.launch([], 'soldier', { grenade: true, isCluster: true, small: true });
+        const rk = T.launch([], 'soldier', { src: 'explosion', launcher: true }), sk = T.launch([], 'soldier', { src: 'skill' }), ex = T.launch([], 'soldier', { src: 'explosion' });
+        const pl = T.launch([], 'soldier', { src: 'skill', pile: true, grenade: true }), al = T.launch([], 'soldier', { grenade: true, ally: true });
+        const Q = T.as('soldier'); Q.vel.set(0, 0, 0); T.step(0.4); Q.pileStartY = Q.pos.y; Q.vel.set(0, 0, 0); Q.pileImpact(); const pd = Q.vel.y;
+        T.as('grenadier'); return { ok, a, s, b, sm, rk, sk, ex, pl, al, pd };`);
       console.log('      ' + JSON.stringify(r));
-      check(r.n.h < 0.4 && r.a.vy > 0 && r.a.hurt === 0, '爆風跳躍: without the perk a blast does not throw it up; with it, up and unhurt');
-      check(Math.abs((r.b.vy * r.b.vy) / (r.a.vy * r.a.vy) - 2) < 0.15, `with 爆圧 too: thrown twice as high (speed up ${r.a.vy.toFixed(2)} -> ${r.b.vy.toFixed(2)} m/s)`);
+      check(r.a.vy > 0 && r.a.hurt === 0 && r.s.vy > 0 && Math.abs(r.s.vy / r.a.vy - 1) < 0.02 && r.s.hurt > 0, `your own grenade throws you up, whatever your class (擲弾兵 ${r.a.vy.toFixed(2)} m/s unhurt, a soldier ${r.s.vy.toFixed(2)} m/s, hurt ${r.s.hurt.toFixed(1)})`);
+      check(Math.abs((r.b.vy * r.b.vy) / (r.a.vy * r.a.vy) - 2) < 0.15, `with 爆圧: thrown twice as high (speed up ${r.a.vy.toFixed(2)} -> ${r.b.vy.toFixed(2)} m/s)`);
+      check(Math.abs(r.sm.vy / r.s.vy - 0.5) < 0.05 && Math.abs(r.rk.vy / r.s.vy - 1) < 0.02, `a little one half as hard (${r.sm.vy.toFixed(2)}); a launcher's (a rocket's) round as a grenade (${r.rk.vy.toFixed(2)})`);
+      check(r.sk.h < 0.4 && r.sk.vy < 0.5 && r.ex.vy < 0.5 && r.pl.vy < 0.5 && r.al.vy < 0.5 && r.pd < 0.5, `none from a skill's blast, an unmarked one, the pile driver (even marked a grenade), a friend's (${[r.sk.vy, r.ex.vy, r.pl.vy, r.al.vy, r.pd].map((v) => v.toFixed(2)).join(' ')})`);
       if (r.ok) check(r.a.h > 3.2 && r.a.h < 4.8 && r.b.h > r.a.h * 1.7, `the heights: ${r.a.h.toFixed(2)} m (a jump: about 1.3 m), ${r.b.h.toFixed(2)} m with 爆圧`);
       else console.log('      (a roof over the start: the heights are not measured)');
     }
-    // ---- the launcher's rounds burst on what they meet (2026-11-29: no bounce, with or without a perk): fired at the floor at your feet
-    // it is gone at once; with 爆風跳躍 that throws you up at once, unhurt. A sticky grenade fired from it still sticks
+    // ---- the rounds as fired: a rocket's and a grenade launcher's are marked to throw you
+    {
+      const r = await J(p, `const P = T.as('soldier'); const W = G.weapons;
+        const mk = (id) => { const w = W.make(id); w.glg = true; P.weapons[0] = w; P.wIdx = 0; P.meleeMode = false; W.equip(true); return w; };
+        G.Inv.give(P, 'item', 'g_frag', 4); P.grenadeSel = 'g_frag';
+        mk('k_bastion'); const rk = T.fire(); mk('q_thumper'); const gl = T.fire();
+        return { rk: !!(rk && rk.info && rk.info.launcher), gl: !!(gl && gl.info && (gl.info.launcher || gl.info.grenade)) };`);
+      console.log('      ' + JSON.stringify(r));
+      check(r.rk && r.gl, 'a rocket launcher\'s and a grenade launcher\'s rounds carry the mark that throws you');
+    }
+    // ---- the launcher's rounds bounce on to their fuse: fired at the floor at your feet one is still there 0.3 s on. With 着発信管 it
+    // bursts the moment it meets the floor and throws you up at once, unhurt. A sticky grenade fired from it sticks; with 着発信管 it bursts
     {
       const r = await J(p, `const C = G.combat, W = G.weapons;
         const one = (perks) => {
@@ -149,12 +168,21 @@ window.T = {
           const vy = P.vel.y; T.dropPj(); return { bounce: !!spec.bounce, gone, vy, hurt: hp0 - P.hp };
         };
         const n = one([]), a = one(['grenadier_1b']);
-        T.as('grenadier'); T.gl('q_thumper', { g_sticky: 2 }, 'g_sticky'); const o = T.fire(); const st = o ? { bounce: !!o.bounce, sticky: !!o.sticky } : null;
-        T.as('grenadier'); return { n, a, st };`);
+        const stk = (perks) => { T.as('grenadier', perks); T.gl('q_thumper', { g_sticky: 2 }, 'g_sticky'); const o = T.fire(); return o ? { bounce: !!o.bounce, sticky: !!o.sticky } : null; };
+        const st = stk([]), sti = stk(['grenadier_1b']);
+        T.as('grenadier'); return { n, a, st, sti };`);
       console.log('      ' + JSON.stringify(r));
-      check(!!r.n && !r.n.bounce && r.n.gone > 0 && r.n.gone <= 0.2 && r.n.vy < 0.5 && r.n.hurt === 0, `the launcher's round bursts the moment it meets the floor (${r.n && r.n.gone}s); without 爆風跳躍 it does not throw you`);
-      check(!!r.a && !r.a.bounce && r.a.gone > 0 && r.a.gone <= 0.2 && r.a.vy > 3 && r.a.hurt === 0, `with 爆風跳躍: the round bursts the moment it meets the floor (${r.a && r.a.gone}s) and throws you up at once (${r.a && r.a.vy.toFixed(1)} m/s), unhurt`);
-      check(!!r.st && r.st.sticky && !r.st.bounce, 'a sticky grenade fired from it still sticks');
+      check(!!r.n && r.n.bounce && (r.n.gone < 0 || r.n.gone > 0.25) && r.n.vy < 0.5, `without 着発信管 the launcher's round bounces on the floor (still there ${r.n && r.n.gone < 0 ? '0.3 s on' : 'until ' + (r.n && r.n.gone) + 's'}) and does not throw you at once`);
+      check(!!r.a && !r.a.bounce && r.a.gone > 0 && r.a.gone <= 0.2 && r.a.vy > 3 && r.a.hurt === 0, `with 着発信管: the round bursts the moment it meets the floor (${r.a && r.a.gone}s) and throws you up at once (${r.a && r.a.vy.toFixed(1)} m/s), unhurt`);
+      check(!!r.st && r.st.sticky && !r.st.bounce && !!r.sti && !r.sti.sticky && !r.sti.bounce, 'a sticky grenade fired from it sticks; with 着発信管 it bursts where it meets');
+      // (without the perk a round that strikes a foe bursts there: a brute 4 m ahead, straight on)
+      const h = await J(p, `const C = G.combat, W = G.weapons, P = T.as('soldier'); if (!T.openWay()) return null; P.pitch = 0; G.Inv.give(P, 'item', 'g_frag', 4); T.gl('q_thumper', { g_frag: 4 }, 'g_frag');
+        const e = T.mk(P.pos.clone().addScaledVector(T.fwd(), 4)); const w = P.weapon; w.mag = Math.max(w.mag, 3); W.shoot(w, W.stats(w));
+        const q = C.projectiles[C.projectiles.length - 1]; let gone = -1; for (let i = 0; i < 30; i++) { T.step(0.02); if (C.projectiles.indexOf(q) < 0) { gone = (i + 1) * 0.02; break; } }
+        const hurt = Math.round(1e6 - e.hp); T.clean(); return { gone, hurt };`);
+      console.log('      ' + JSON.stringify(h));
+      if (!h) console.log('      (no open floor about the start: the strike on a foe is not tried)');
+      else check(h.gone > 0 && h.gone <= 0.4 && h.hurt > 0, `a round that strikes a foe bursts there (${h.gone}s, ${h.hurt} damage)`);
     }
     // ---- 子母弾: three little ones of the kind, 35% of the damage, 55% of the radius; never with 拡散 on top; the launcher's round scatters none of its own
     {

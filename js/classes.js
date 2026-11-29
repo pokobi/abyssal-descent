@@ -64,7 +64,7 @@
       [PK('heavy_2a', '携行防盾', '🔰', 'ADS中、前からの攻撃を防ぐ盾を構える。耐久は最大HPの60%で、構えていない間に回復する。壊れると20秒で戻る'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けても、HP1で耐えて2秒間無敵になる（90秒に1回）')]],
     mage: [[PK('mage_1a', '元素の奔流', '🌊', '反応のダメージが +35% になる'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム -20%')],
       [PK('mage_2a', '昂る理', '🔥', '反応を起こすたびに8秒間与ダメ +4%（最大 +40%）'), PK('mage_2b', '理の障壁', '🔷', '反応を起こすたびにオーバーシールド +8（最大80）')]],
-    grenadier: [[PK('grenadier_1a', '遠投', '🦾', '投擲物の飛距離とグレネードランチャーの弾速 +40%'), PK('grenadier_1b', '爆風跳躍', '🚀', '自分の爆発で自分もノックバックする')],
+    grenadier: [[PK('grenadier_1a', '遠投', '🦾', '投擲物の飛距離とグレネードランチャーの弾速 +40%'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する')],
       [PK('grenadier_2a', '子母弾', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）'), PK('grenadier_2b', '爆圧', '🧱', '爆発が敵に与えるノックバック 2倍。壁に当たった敵は1秒スタンし、追加で50%のダメージ')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
@@ -190,26 +190,10 @@
   // 爆圧: your blasts throw foes twice as hard; one thrown into a wall is stunned (combat.js slamWatch)
   CL.blastKnockK = () => (CL.has('grenadier_2b') ? 2 : 1);
   CL.slam = () => CL.has('grenadier_2b');
-  // 爆風跳躍: a blast of yours throws you too, away from its middle. At your feet (within 1.5 m) about three times a jump's height
-  // (13.2 m/s up against a jump's 7.6 at g 22), less toward the edge (40% there), nothing outside it. 爆圧 doubles how high and far it
-  // throws you (the speed by √2: twice the speed would be four times the height)
-  CL.blastJump = function (pos, r, info) {
-    if (!CL.has('grenadier_1b') || !pos || !(r > 0)) return;
-    const P = G.player; if (!P || P.dead || P.swimming) return;
-    const c = P.pos.clone(); c.y += 0.9;
-    const dx = c.x - pos.x, dy = c.y - pos.y, dz = c.z - pos.z, d = Math.hypot(dx, dy, dz);
-    if (d >= r) return;
-    const t = d <= 1.5 ? 1 : 1 - 0.6 * (d - 1.5) / Math.max(0.01, r - 1.5);
-    const V = 13.2 * t * (CL.blastKnockK() > 1 ? Math.SQRT2 : 1) * (info && info.small ? 0.5 : 1);
-    let nx = dx, ny = dy + 0.35 * Math.max(d, 0.5), nz = dz; const nl = Math.hypot(nx, ny, nz) || 1;
-    nx /= nl; ny /= nl; nz /= nl;
-    if (ny > 0) P.vel.y = Math.max(P.vel.y, ny * V); else P.vel.y += ny * V;
-    P.vel.x += nx * V; P.vel.z += nz * V;
-    if (ny > 0.2) { P.grounded = false; P.coyote = 0; if (P.jumps != null) P.jumps = Math.max(P.jumps, 1); }
-    S().blastJT = now();
-    if (ny > 0.2) G.fx.dust(P.pos.clone(), new THREE.Vector3(0, 1, 0), 0x6a6258, 8);
-    G.sfx.whoosh(0.45, 0.9 * t, true); P.fovKick = Math.max(P.fovKick || 0, 8 * t);
-  };
+  // 着発信管: the grenade launcher's rounds burst on whatever they meet first (a floor, a wall, a foe) instead of bouncing (or sticking)
+  // on to the fuse; one that meets nothing still bursts when the fuse runs out (weapons.js fireProjectile). The little ones scattered
+  // from them (子母弾, パンデモニウム) still bounce. Your own grenades throwing you about is for everyone: combat.js C.selfKnock
+  CL.glImpact = () => CL.has('grenadier_1b');
   // 携行防盾: while aiming down the sights a shield takes what comes from the front (60% of max HP); it refills from 2 s after it was last
   // raised, all of it in 15 s; broken, it is back whole 20 s later
   CL.shMax = () => G.player.stats.maxHp * 0.6;

@@ -1676,8 +1676,14 @@
       info: { src: 'bullet', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), shieldMul: s.shieldMul, critBonus: s.critChance, headMul: s.headMul, eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 },
     };
     if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 }; if (w.def.trait === 'cluster') base.cluster = 4; }
+    // (a grenade launcher's or a rocket launcher's round throws you too when it goes off near you: combat.js C.selfKnock)
+    if (pj.explode && (w.def.arch === 'gl' || w.def.arch === 'rocket')) base.info.launcher = true;
     if (pj.fuse) { base.fuse = pj.fuse; base.bounce = !!pj.bounce; }
     if (s.glRound && pj.explode) W.glLoad(w, s, base);
+    // 着発信管 (擲弾兵): the launcher's round bursts on whatever it meets first - the floor at your feet, a wall, a foe - instead of bouncing
+    // (or sticking) on to its fuse; one that meets nothing still bursts when the fuse runs out (classes.js CL.glImpact). The picture of
+    // it on a friend's screen goes the same way: bounce and sticky are sent with it (coop/fxsync.js)
+    if (w.def.arch === 'gl' && base.explode && G.Classes && G.Classes.glImpact && G.Classes.glImpact()) { base.bounce = false; base.sticky = false; }
     if (w.def.trait === 'homing') { base.homing = 5; }
     // 終末 (ruin): the blast leaves a black hole for 3 s, which goes off again at the end
     if (w.def.trait === 'ruin' && base.explode) {
@@ -1711,7 +1717,7 @@
   // top: the gun is what grows). Blast radius: the launcher's (4 m and what adds to it) times the kind's against a fragmentation
   // grenade's (both as they really are: data_items.js makes every throwable's blast 1.6 times the number written there, 8 m for the
   // fragmentation grenade). Fuse: the launcher's 1.6 s times the kind's against the fragmentation grenade's. It flies as the launcher's
-  // rounds do (bursts on what it meets first - a floor, a wall, a foe -, or in the air when the fuse runs out; a sticky one sticks). Going off, it does what the throwable does (abilities.js grenadeEffect),
+  // rounds do (bounces, bursts on a foe; a sticky one sticks; with 着発信管 it bursts on what it meets first). Going off, it does what the throwable does (abilities.js grenadeEffect),
   // its lasting fire or gas as strong against the launcher's damage as a thrown one's is against its own. 霜嵐 puts its cold on
   // whatever it fires; パンデモニウム scatters its 4 little blasts whatever it fires
   W.glLoad = function (w, s, base) {

@@ -581,6 +581,27 @@
     o.addScaledVector(toP, -0.3 / L);
     return w.los(o, c) || w.los(o, waist);
   };
+  // your own throwable (by hand, from the ultimate, a grenade launcher's round: info.grenade) or launcher round (a grenade launcher's or
+  // a rocket launcher's: info.launcher, weapons.js fireProjectile) throws you too, away from its middle, whatever your class. At your feet
+  // (within 1.5 m) about three times a jump's height (13.2 m/s up against a jump's 7.6 at g 22), less toward the edge (40% there),
+  // nothing outside it; a little one (子母弾, a cluster's) half as hard. 爆圧 (擲弾兵) doubles how high and far it throws you (the speed by
+  // √2: twice the speed would be four times the height). Skills, boons, melee shocks, the pile driver and barrels throw you nowhere (C.explode)
+  C.selfKnock = function (pos, r, info) {
+    if (!pos || !(r > 0)) return;
+    const P = G.player; if (!P || P.dead || P.swimming) return;
+    const c = P.pos.clone(); c.y += 0.9;
+    const dx = c.x - pos.x, dy = c.y - pos.y, dz = c.z - pos.z, d = Math.hypot(dx, dy, dz);
+    if (d >= r) return;
+    const t = d <= 1.5 ? 1 : 1 - 0.6 * (d - 1.5) / Math.max(0.01, r - 1.5);
+    const sp = 13.2 * t * (G.Classes && G.Classes.blastKnockK() > 1 ? Math.SQRT2 : 1) * (info && info.small ? 0.5 : 1);
+    let nx = dx, ny = dy + 0.35 * Math.max(d, 0.5), nz = dz; const nl = Math.hypot(nx, ny, nz) || 1;
+    nx /= nl; ny /= nl; nz /= nl;
+    if (ny > 0) P.vel.y = Math.max(P.vel.y, ny * sp); else P.vel.y += ny * sp;
+    P.vel.x += nx * sp; P.vel.z += nz * sp;
+    if (ny > 0.2) { P.grounded = false; P.coyote = 0; if (P.jumps != null) P.jumps = Math.max(P.jumps, 1); }
+    if (ny > 0.2) G.fx.dust(P.pos.clone(), V(0, 1, 0), 0x6a6258, 8);
+    G.sfx.whoosh(0.45, 0.9 * t, true); P.fovKick = Math.max(P.fovKick || 0, 8 * t);
+  };
   C.explode = function (pos, r, dmg, info) {
     info = Object.assign({ src: 'explosion' }, info || {});
     if (!info.enemy && !info.sk && C.curSk) info.sk = C.curSk;
@@ -596,11 +617,11 @@
       if (d < r + 0.4 && C.blastReaches(pos)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos, attacker: info.attacker, elem: info.elem });
       return;
     }
-    // your own grenade hurts you too: inside the blast you take G.GRENADE_SELF (2%) of its damage (it was 20%: far too much deep down, where grenades hit hard)
+    // your own grenade hurts you too: inside the blast you take G.GRENADE_SELF (5%) of its damage (it was 20%: far too much deep down, where grenades hit hard)
     // (the 擲弾兵 is not hurt by its own blasts: classes.js CL.selfBlastSafe)
-    if ((info.grenade || info.selfHit) && !info.isCluster && !info.noSelf && d < r && !(G.Classes && G.Classes.selfBlastSafe())) C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 2% of the grenade's damage (before your armour)
-    // 爆風跳躍 (擲弾兵): your own blast throws you too (not what a friend's blast shows here)
-    if (G.Classes && !info.remoteViz && !info.ally) G.Classes.blastJump(pos, r, info);
+    if ((info.grenade || info.selfHit) && !info.isCluster && !info.noSelf && d < r && !(G.Classes && G.Classes.selfBlastSafe())) C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 5% of the grenade's damage (before your armour)
+    // your own grenade, launcher round or rocket throws you too (C.selfKnock; not what a friend's blast shows here)
+    if ((info.grenade || info.launcher) && !info.pile && !info.remoteViz && !info.ally) C.selfKnock(pos, r, info);
     // 爆圧 (擲弾兵): the blast throws twice as hard, and a foe it throws into a wall is struck by half the blast again (slamWatch)
     const kb = (info.knock ?? 6) * (G.Classes ? G.Classes.blastKnockK() : 1), slam = !!(G.Classes && G.Classes.slam()) && kb > 0;
     for (const e of G.enemies.inRadius(pos, r + 0.6)) {

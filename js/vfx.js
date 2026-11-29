@@ -1665,8 +1665,8 @@
   // second it flickers; at the end it opens a little and is gone; on a foe that falls it snaps shut. The foe itself: where it is hidden,
   // a faint fill of the same brass (its shape seen through walls); where it is in sight, a thin edge of it round its outline.
   // ref: the foe, or its number in co-op (e._nid, the same foe on every screen). delay: s before it closes on it. dur: s it lasts.
-  // mul: what the mark adds to a crit's multiplier on this foe while it lasts (combat.js damageEnemy: every hit on it a crit). Set here,
-  // as the mark closes, so that the foe is marked on every screen it is drawn on (a teammate's shots crit on it too)
+  // The foe is marked (e._tmarkUntil) while it lasts: every hit on it a crit, at the usual crit multiplier (combat.js damageEnemy). Set
+  // here, as the mark closes, so that the foe is marked on every screen it is drawn on (a teammate's shots crit on it too)
   let MK = null;
   // the fill seen through walls: its depth drawn up to 1.2 m nearer than it is (where it is on the screen unchanged), so the foe's own
   // limbs and body in front of one another do not show it - only a wall or a rock well in front of the foe
@@ -1703,7 +1703,7 @@
   }
   const findFoe = (ref) => (ref && typeof ref === 'object' ? ref : G.enemies && G.enemies.list.find((e) => e._nid === ref)) || null;
   const _mc = V();
-  VX.foeMark = function (ref, delay, dur, mul) {
+  VX.foeMark = function (ref, delay, dur) {
     const e = findFoe(ref); if (!e || !e.alive || !e.model || !e.model.group) return;
     const L = markLook();
     const spr = (map) => { const m = new THREE.SpriteMaterial({ map, color: L.col, transparent: true, opacity: 0, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false }); const s = put(new THREE.Sprite(m)); s.renderOrder = 999; s.visible = false; s.raycast = () => {}; return s; };
@@ -1726,7 +1726,7 @@
         t += dt; if (t < 0) return true;
         if (!on) {
           on = true; attach(); ds.visible = bs.visible = true;
-          if (mul > 0 && G.game) { const now = G.game.time, was = (e._tmarkUntil || 0) > now; e._tmarkMul = was ? Math.max(e._tmarkMul || 0, mul) : mul; e._tmarkUntil = Math.max(was ? e._tmarkUntil : 0, now + dur - t); }
+          if (G.game) { const now = G.game.time, was = (e._tmarkUntil || 0) > now; e._tmarkUntil = Math.max(was ? e._tmarkUntil : 0, now + dur - t); }
         }
         if (!e.alive || !e.model.group.parent) dead += dt;
         const c = dead > 0 && !e.model.group.parent ? ds.position : e.centerPos(_mc);

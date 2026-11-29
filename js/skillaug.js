@@ -92,7 +92,7 @@
   // ---- definitions ----
   // generic per-skill upgrades are generated from the skill's parameters; uniques are listed below
   const NODMG = new Set(['dash', 'blink', 'chrono', 'healaura', 'berserk', 'barrier', 'cloak', 'overdrive', 'ricostorm', 'haste', 'rewind', 'warcry', 'thornarmor', 'flight', 'mark', 'harvest',
-    'ult_bastion', 'ult_timestop', 'ult_berserk', 'ult_armory', 'ult_shadow', 'ult_overcharge', 'ult_titan', 'ult_execution']);
+    'ult_bastion', 'ult_timestop', 'ult_berserk', 'ult_armory', 'ult_shadow', 'ult_overcharge', 'ult_titan', 'ult_execution', 'ult_mark']);
   // [key, name, icon, rarity, sm, desc?]  (desc defaults to the shared description of the sm keys)
   const UQ = {
     dash: [['x_fire', '炎の轍', '🔥', 'rare', { x_fire: 1 }, '突進した跡に3秒間燃える炎を残す。'], ['x_hit', '突進撃', '💥', 'uncommon', { x_hit: 1 }, '突進中に触れた敵へダメージ＋吹き飛ばし。'], ['charges', '予備の脚', '🦵', 'rare', { charges: 1 }, 'チャージ数+1。'], ['oc_ammo', '疾走装填', '♻️', 'uncommon', { oc_ammo: 1 }], ['oc_shield', '受け身', '🛡️', 'uncommon', { oc_shield: 1 }]],

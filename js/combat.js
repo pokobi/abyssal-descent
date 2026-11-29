@@ -282,9 +282,9 @@
     let crit = false;
     if (src === 'bullet' || src === 'melee' || src === 'skill' || src === 'ally') {
       let cc = st.critChance + (info.critBonus || 0);
-      // 標的指定 (ultimates.js, vfx.js foeMark): on a marked foe every hit is a crit, its multiplier raised by the mark's (once)
-      const tm = e._tmarkUntil > G.game.time ? e._tmarkMul || 0 : 0;
-      if (info.forceCrit || ctx.forceCrit || tm > 0 || Math.random() < cc) { crit = true; dmg *= (info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + tm; }
+      // 標的指定 (ultimates.js, vfx.js foeMark): on a marked foe every hit is a crit, at the usual crit multiplier (nothing added since 2026-11-29)
+      const tm = e._tmarkUntil > G.game.time;
+      if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul; }
     }
     ctx.crit = crit; info.wasCrit = crit; // (read back by the gun that fired: 月影)
     if (e.st.mark > 0) dmg *= e.st.markMul || 1.6; // 'mark' skill levels raise it

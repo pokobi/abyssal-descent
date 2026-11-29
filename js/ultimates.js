@@ -31,7 +31,7 @@
     // own block at the end of this file)
     ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を手に取り、投げた場所へ砲撃を呼ぶ。落ちて2秒後から6秒間、半径8mに砲弾が降り注ぐ。', { r: 8, dur: 6, dmg: 220, br: 4 }],
     ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '前方へ20m突進し、道中の敵を弾き飛ばす。大型の敵や壁に当たるとそこで止まり、周囲に衝撃波を放つ。突進中は被ダメ-60%。', { len: 20, r: 7, dmg: 400, hit: 180 }],
-    ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心になる（会心ダメージ+50%）。', { n: 8, dur: 8, cm: 0.5 }],
+    ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心になる。', { n: 8, dur: 8 }],
     // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
     ['ult_bandolier', '弾帯一斉投擲', '💣', 'epic', 7800, 120, '弾帯からグレネードを8個抜き、前方へ扇状に投げ撒く。持っている種類が順に混ざり、少しずつ時間をずらして次々に爆発する。手持ちの数は減らない。', { n: 8 }],
   ];
@@ -660,7 +660,7 @@
   // ---------------------------------------------------------------- 標的指定
   // The foes in sight (on the screen, 80 m at most, nothing in the way to their middle or their head), nearest the aim first, up to n:
   // marked one by one a moment apart (vfx.js foeMark: the mark, the outline seen through walls, and the crit it brings - every hit a
-  // crit, the crit's multiplier raised by cm, which its level raises as the buffs' are raised (A.effK) and its 威力強化 by 35% each).
+  // crit, at the usual crit multiplier: nothing is added to it since 2026-11-29, so it has no 威力強化 either, skillaug.js NODMG).
   // None in sight: nothing goes off, and the cooldown waits
   function mark(sk, o) {
     const { p } = o, cam = G.camera; cam.updateMatrixWorld();
@@ -676,10 +676,10 @@
     }
     if (!cand.length) { G.ui.toastSmall('💯 見えている敵がいない'); G.sfx.ui('deny'); G.ui.abilityDeny(sk); return false; }
     cand.sort((a, b) => b.k - a.k);
-    const list = cand.slice(0, p.n).map((x) => x.e), mul = A.markMul(sk), dur = p.dur;
+    const list = cand.slice(0, p.n).map((x) => x.e), dur = p.dur;
     list.forEach((e, i) => {
       const d = 0.14 + i * 0.08;
-      G.vfx.foeMark(e._nid !== undefined ? e._nid : e, d, dur, mul);
+      G.vfx.foeMark(e._nid !== undefined ? e._nid : e, d, dur);
       A.task(() => { if (G.sfx.markLock) G.sfx.markLock(i); }, d + 0.16);
     });
     const all = 0.14 + (list.length - 1) * 0.08 + dur;
@@ -687,7 +687,6 @@
     A.task(() => { if (G.sfx.markOut) G.sfx.markOut(); }, all);
     return true;
   }
-  A.markMul = (sk, bare) => sk.def.p.cm * A.effK(sk, bare) * (1 + (bare ? 0 : A.skm(sk.id).dmg));
 
   // ---- each frame, and an area left
   const uua = A.updateUltAuras;

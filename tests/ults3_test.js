@@ -5,8 +5,8 @@
 //     the gun neither fires nor comes up to the sights. Where it lies, 2 s on, the shells come down within r of it (selfHit: 2% to you)
 //   突破 (ult_breach): a charge of len m along the way you face; a wall or a big foe stops it there, where the ground is split around you;
 //     the small foes met on the way are struck and stunned; less damage taken while it runs
-//   標的指定 (ult_mark): up to n foes in sight are marked; on a marked foe every hit is a crit, the crit's multiplier raised once by the
-//     mark's (not again on a crit that was forced); it ends after dur s. No foe in sight: nothing goes off and the cooldown waits
+//   標的指定 (ult_mark): up to n foes in sight are marked; on a marked foe every hit is a crit, at the usual crit multiplier (nothing
+//     added since 2026-11-29; a forced crit keeps its own); it ends after dur s. No foe in sight: nothing goes off and the cooldown waits
 // And the tables: their place in the classes' table, epic, 110-125 s; the ones they replaced still there; co-op sends their pictures.
 //   node tests/ults3_test.js            (COOP_PORT: the port)
 const path = require('path'), fs = require('fs');
@@ -186,15 +186,19 @@ function mark() {
   u.frame(['KeyQ']);
   const seq = []; for (let i = 0; i < 70; i++) { u.frame(); seq.push(marked().length); }
   R.marked = { n: marked().length, cd: s.cd, first: seq.findIndex((n) => n > 0), all: seq.findIndex((n) => n >= 8), steps: [...new Set(seq)].length };
-  // the crit on a marked foe: every hit, the crit's multiplier raised once (a forced crit too: raised, not multiplied again)
+  // the crit on a marked foe: every hit, at the usual crit multiplier (nothing added; a forced crit keeps its own)
   const e = marked()[0], st = P.stats;
   const hit = (info) => { st.critChance = 0; const h0 = e.hp; C.damageEnemy(e, 100, Object.assign({ src: 'bullet', noBuffs: true }, info)); return h0 - e.hp; };
   const onMark = [hit({}), hit({}), hit({})], forcedOn = hit({ forceCrit: true });
-  const mul = e._tmarkMul, cm = st.critMul;
+  const cm = st.critMul, noAug = !G.BUFF_BY_ID.sk_ult_mark_dmg, desc = s.def.desc || '';
+  // a foe not marked, at the same time: an ordinary hit
+  const other = foes.find((f) => f.alive && !(f._tmarkUntil > GM.time));
+  let unmarked = null;
+  if (other) { st.critChance = 0; const h0 = other.hp; C.damageEnemy(other, 100, { src: 'bullet', noBuffs: true }); unmarked = +(h0 - other.hp).toFixed(2); }
   // after it: an ordinary hit again
   u.secs(s.def.p.dur + 1.2);
   const plain = hit({}), forcedOff = hit({ forceCrit: true });
-  R.crit = { onMark: onMark.map((d) => +d.toFixed(2)), plain: +plain.toFixed(2), forcedOn: +forcedOn.toFixed(2), forcedOff: +forcedOff.toFixed(2), mul: +mul.toFixed(3), cm, left: marked().length, want: +A.markMul(s).toFixed(3) };
+  R.crit = { onMark: onMark.map((d) => +d.toFixed(2)), plain: +plain.toFixed(2), forcedOn: +forcedOn.toFixed(2), forcedOff: +forcedOff.toFixed(2), cm, left: marked().length, unmarked, noAug, noBonusText: !/会心ダメージ/.test(desc), noCm: s.def.p.cm === undefined && !A.markMul };
   u.put(u.open);
   return JSON.stringify(R);
 }
@@ -267,8 +271,10 @@ function mark() {
     ok(M.marked.first >= 0 && M.marked.all > M.marked.first && M.marked.steps >= 5, `one after another (frames ${M.marked.first} .. ${M.marked.all}, ${M.marked.steps} counts on the way)`);
     const c = M.crit, k = c.onMark[0] / c.plain, kf = c.forcedOn / c.plain;
     ok(c.onMark.every((d) => near(d, c.onMark[0], 0.01)), `every hit on a marked foe a crit (${c.onMark.join(', ')})`);
-    ok(near(c.mul, c.want, 0.001) && near(k, c.cm + c.mul, 0.02), `the crit's multiplier raised by the mark's: ${k.toFixed(3)} = ${c.cm} + ${c.mul}`);
-    ok(near(kf, Math.max(2.5, c.cm) + c.mul, 0.02) && near(c.forcedOff / c.plain, Math.max(2.5, c.cm), 0.02), `a forced crit on it: raised once, not twice (${kf.toFixed(3)})`);
+    ok(near(k, c.cm, 0.02), `the crit on a marked foe at the usual multiplier, nothing added: ${k.toFixed(3)} = ${c.cm}`);
+    ok(near(kf, Math.max(2.5, c.cm), 0.02) && near(c.forcedOff / c.plain, Math.max(2.5, c.cm), 0.02), `a forced crit on it keeps its own multiplier (${kf.toFixed(3)})`);
+    ok(c.unmarked !== null && near(c.unmarked, c.plain, 0.01), `a foe not marked at the same time: an ordinary hit (${c.unmarked} vs ${c.plain})`);
+    ok(c.noAug && c.noBonusText && c.noCm, `no crit-damage bonus left: no 威力強化 for it (${c.noAug}), none in its text (${c.noBonusText}), no cm (${c.noCm})`);
     ok(c.left === 0, 'the marks end after their time, the hits ordinary again');
     const errs = p.errs || [];
     ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));

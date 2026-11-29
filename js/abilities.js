@@ -62,7 +62,7 @@
       case 'ult_armory': return [row('連射速度', 'fireRate', 0.8, m.x_rate ? 1.2 : 0.8)];
       case 'ult_shadow': return [row('会心率', 'critChance', 0.6), row('会心ダメージ', 'critMul', 0.5, m.x_lethal ? 1 : 0.5)];
       case 'ult_breach': return [row('突進中の被ダメ軽減', 'armor', A.breachArmor || 0.6)];
-      case 'ult_mark': return A.markMul ? [['指定した敵への会心ダメージ', 50, pc(A.markMul(sk)), '%', 0, false, pc(A.markMul(sk, true))]] : [];
+      case 'ult_mark': return []; // (every hit on a marked foe a crit, at the usual multiplier: no number of its own)
       case 'ult_titan': return [row('最大HP', 'maxHpPct', 0.8), row('近接ダメージ', 'meleeDmg', 1.5), row('パイルドライバー威力', 'pileDmg', 1), row('被ダメ軽減', 'armor', 0.25, m.x_iron ? 0.4 : 0.25)];
       case 'ult_overcharge': return [['スキルのクールタイム短縮', 70, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L))), '%', 0, false, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L0)))]];
       case 'ult_sanctuary': { const h = m.x_heal ? 7 : 4; return [['毎秒回復（最大HP比）', 4, h * k, '%', 1, false, 4 * k0]]; }

@@ -500,6 +500,9 @@
     const T = CL.FAV_ARMS + (1 - CL.FAV_ARMS) * f / n, w = Math.max(1.3, T * (n - f) / (f * (1 - T)));
     return r.weighted(list, (o) => (arm(o) ? w : CL.weight(o)));
   };
+  // a class whose own arms are every blade (the pick above cannot lean within a list that is all its own): on a shop's weapon island each
+  // pedestal holds a melee weapon this often, and this many of them may - [chance, most]. Anyone else: null (game.js keeps its own odds, one at most).
+  CL.meleeShelf = () => (G.player && G.player.cls === 'blade' ? [0.5, 2] : null);
   // the 不屈の城塞 of a team-mate near you takes a quarter off what you suffer (co-op hooks this in)
   CL.allyGuard = () => false;
 

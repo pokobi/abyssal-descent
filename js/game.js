@@ -2018,11 +2018,11 @@
     }
     const used = new Set();
     const offers = [];
-    let meleeN = mythObj && mythObj.kind === 'melee' ? 1 : 0; // never two melee weapons on the shelves
+    let meleeN = mythObj && mythObj.kind === 'melee' ? 1 : 0; // never two melee weapons on the shelves (a class of blades: up to two, classes.js)
     kinds.forEach((k, i) => {
       if (i === mythAt) k = 'mythic';
       // weapon pedestals are fully random between guns and melee, but never more than one melee weapon
-      if (k === 'arms') { k = meleeN === 0 && r.chance(G.MELEE.length / (G.MELEE.length + G.WEAPONS.length) * 1.3) ? 'melee' : 'weapon'; if (k === 'melee') meleeN++; }
+      if (k === 'arms') { const ms = G.Classes && G.Classes.meleeShelf ? G.Classes.meleeShelf() : null; k = meleeN < (ms ? ms[1] : 1) && r.chance(ms ? ms[0] : G.MELEE.length / (G.MELEE.length + G.WEAPONS.length) * 1.3) ? 'melee' : 'weapon'; if (k === 'melee') meleeN++; }
       let obj = k === 'mythic' ? mythObj : GM.pickOffer(k === 'item' ? (i === item0 ? 'grenade' : 'util') : k, used, r);
       if (!obj && (k === 'mythic' || k === 'relic' || k === 'tome')) { k = k === 'mythic' ? 'weapon' : k === 'tome' ? 'skill' : 'buff'; obj = GM.pickOffer(k, used, r); }
       if (!obj) return;

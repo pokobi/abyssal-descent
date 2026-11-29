@@ -255,6 +255,35 @@
       setTimeout(() => { try { GM.enterArea(n, kind); } catch (e) { console.error(e); } (GM._warmP || Promise.resolve()).then(() => { GM.transitioning = false; document.getElementById('fade').classList.remove('on'); }); }, 650);
     };
     K.handlers.gate = (m) => K.go(m.n, m.kind);
+    // ---------------- what a guest's choice at an event brings into the world (client.js eventRun) ----------------
+    // the foes it calls up come round that guest; an ambush is kept here, and the chest it leaves once they are down is set before that guest
+    K.handlers.evw = function (m, from) {
+      const rp = K.players.get(from); if (!rp || m.ar !== GM.area || GM.transitioning || !G.world) return;
+      const p0 = P.pos.clone(); P.pos.copy(rp.to);
+      try { for (const o of m.sp || []) { const q = Object.assign({}, o); if (o.d) q.def = G.ENEMY_BY_ID[o.d]; delete q.d; se.call(GM, q); } } finally { P.pos.copy(p0); }
+      if (m.amb) { GM.ambushReward = true; K._amb = { from, area: GM.area }; }
+    };
+    // A chest an event sets down (GM.spawnChestNear) goes up on every side alike, at the same place in the world's list (what chests are
+    // known by, sync.js); one a guest's choice sets down is asked for (chq) and set down here where that guest found room for it.
+    const pch = G.Props.chest, scn = GM.spawnChestNear;
+    const chestOut = (a) => K.send({ t: 'chn', a, i: G.world.interactables.length - 1, ar: GM.area });
+    GM.spawnChestNear = function (tier) {
+      if (!K.live) return scn.call(GM, tier);
+      let at = null, p0 = null;
+      // (the reward of an ambush a guest sprang: before that guest)
+      const rp = K._amb && K._amb.area === GM.area && !GM.ambushReward ? K.players.get(K._amb.from) : null;
+      if (K._amb && !GM.ambushReward) K._amb = null;
+      if (rp && !rp.dead) { p0 = [P.pos.clone(), P.yaw, P.pitch]; P.pos.copy(rp.to); P.yaw = rp.yaw; P.pitch = 0; }
+      G.Props.chest = function (w, x, z, y, ry, t) { const r = pch.apply(this, arguments); at = [r2(x), r2(z), r2(y), r2(ry), t]; return r; };
+      try { return scn.call(GM, tier); } finally { G.Props.chest = pch; if (p0) { P.pos.copy(p0[0]); P.yaw = p0[1]; P.pitch = p0[2]; } if (at) chestOut(at); }
+    };
+    K.handlers.chq = function (m) {
+      const w = G.world; if (!w || m.ar !== GM.area || GM.transitioning) return;
+      const a = m.a;
+      pch.call(G.Props, w, a[0], a[1], a[2], a[3], a[4]); w.flushDeferred();
+      G.fx.smoke(V(a[0], a[2], a[1]), 8, 1, 0x8a7a50, 0.5, 1);
+      chestOut(a);
+    };
     K.handlers.engage = () => K.toHall();
     K.begin = function () {
       K.started();
@@ -266,7 +295,7 @@
     K.quietKill = K.makeQuietKill(ke);
     C.killEnemy = function (e, info, ov) {
       if (info && info.remote !== undefined) { e._killer = info.remote; return K.quietKill(e, info); }
-      if (e._nid) e._killer = info && info.src === 'dot' && e._dotBy ? e._dotBy : 0;
+      if (e._nid) { e._killer = info && info.src === 'dot' && e._dotBy ? e._dotBy : 0; e._clr = !!(info && info.src === 'clear'); } // (swept away by a clear: the guests are told, see sendEnemies)
       return ke.call(C, e, info, ov);
     };
     const find = (id) => (id < 0 ? BS.active && BS.active.parts[-id - 1] : known.get(id));
@@ -395,7 +424,8 @@
       snapT -= dt;
       if (snapT <= 0) { snapT = 0.066; K.sendEnemies(); K.sendBoss(); }
       objT -= dt;
-      if (objT <= 0) { objT = 0.4; sendObjective(); checkWipe(); helpAltars(0.4); }
+      if (objT <= 0) { objT = 0.4; sendObjective(); checkWipe(); }
+      helpAltars(); // (every beat: a circle a guest stands in fills smoothly, not in steps)
       if (GM.enrage.lv !== K._enLv) { K._enLv = GM.enrage.lv; K.send({ t: 'en', lv: GM.enrage.lv, d: GM.enrage.dmg, tm: GM.enrage.tm }); }
       if (GM.areaCleared && !K._cleared) { K._cleared = true; K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }); }
       if (GM.bossEngaged && !K._engaged) { K._engaged = true; K.send({ t: 'engage' }); }
@@ -417,6 +447,7 @@
       if (GM.bossEngaged) K.send({ t: 'engage' }, from);
       else if (G.world._hallOpen) K.send({ t: 'hall' }, from);
       if (GM.areaCleared) K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }, from);
+      K._objKey = ''; // (the objective as it stands goes out again at the next beat: a ritual's circles stand still while nobody is in them)
       K.catchUp(from);
     };
     K.sendEnemies = function () {
@@ -436,7 +467,8 @@
       for (const [id, e] of known) {
         if (e.alive && !e.removed) continue;
         known.delete(id);
-        K.send({ t: 'ed', id, k: e._killer === undefined ? -1 : e._killer, r: e.dying ? 0 : 1 });
+        // (c: swept away by the clear; nr: worth nothing; nb: it left no body here - none is left on the guests' side either)
+        K.send({ t: 'ed', id, k: e._killer === undefined ? -1 : e._killer, r: e.dying ? 0 : 1, c: e._clr ? 1 : 0, nr: e.noReward ? 1 : 0, nb: e.corpse ? 0 : 1 });
       }
       if (snap.length) K.send({ t: 's', e: snap });
     };
@@ -482,8 +514,10 @@
       K.send({ t: 'o', x: text, s: sub, p: prog, ic: O.icon, sg: segs, al });
     }
     // a guest standing in a ritual circle chants too
-    function helpAltars(dt) {
+    function helpAltars() {
       const O = GM.objective;
+      // (by the game's own clock, as the host's own chanting and the fading of an empty circle go: a net beat comes with a frame, not every 0.05 s)
+      const t = GM.time, dt = G.U.clamp(t - (K._altT === undefined ? t : K._altT), 0, 0.25); K._altT = t;
       if (!O || !O.altars || GM.areaCleared) return;
       for (const a of O.altars) {
         if (a.done) continue;

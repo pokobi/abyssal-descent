@@ -46,9 +46,43 @@
     const es = E.spawn;
     let spawning = false;
     E.spawn = function (def, level, pos, opts) { const e = es.call(E, def, level, pos, opts); if (!spawning) e._stray = true; return e; };
-    G.Tutorial.update = function () {};
+    // (the objective is tamed below, so the game calls this in its place every frame: the ritual's look runs here)
+    G.Tutorial.update = function (dt) { try { guestRitual(dt); } catch (e) { console.error(e); } };
     const trap = G.Areas.springTrap;
     G.Areas.springTrap = function (it) { K.send({ t: 'trap', p: K.vec(it.pos) }); return trap.call(G.Areas, it); };
+    // ---------------- what your choice at an event brings into the world (areas.js AR.EVENTS, rooms2.js) ----------------
+    // What it does to you (coins, health, boons, things carried) is done here. Foes it calls up and the ambush's reward are asked of the host,
+    // which brings them round you (host.js evw); a chest it sets down is asked of the host too and comes to everyone alike (chq / chn below).
+    const runEv = G.Areas.runEvent;
+    G.Areas.runEvent = function (it) {
+      const ev = it && it.ev, o0 = ev && ev.opts;
+      if (!o0) return runEv.call(G.Areas, it);
+      ev.opts = function () { return o0.apply(this, arguments).map((o) => (o && o.run ? Object.assign({}, o, { run: () => eventRun(o) }) : o)); };
+      try { return runEv.call(G.Areas, it); } finally { ev.opts = o0; }
+    };
+    function eventRun(o) {
+      const sp = GM.spawnEnemy, want = [];
+      GM.spawnEnemy = (q) => { want.push(Object.assign(K.plain(q || {}), q && q.def ? { d: q.def.id } : {})); return null; };
+      let r;
+      try { r = o.run(); } finally { GM.spawnEnemy = sp; }
+      const amb = !!GM.ambushReward; GM.ambushReward = false; // (the host keeps the ambush: its chest comes once the foes it brought are down)
+      if (want.length || amb) K.send({ t: 'evw', sp: want, amb: amb ? 1 : 0, ar: GM.area });
+      return r;
+    }
+    const pch = G.Props.chest, scn = GM.spawnChestNear;
+    GM.spawnChestNear = function (tier) {
+      let at = null;
+      G.Props.chest = function (w, x, z, y, ry, t) { at = [r2(x), r2(z), r2(y), r2(ry), t]; return null; };
+      try { return scn.call(GM, tier); } finally { G.Props.chest = pch; if (at) K.send({ t: 'chq', a: at, ar: GM.area }); }
+    };
+    // a chest set down by an event (anyone's): the same one, at the same place in the world's list, as on the host
+    K.handlers.chn = function (m) {
+      const w = G.world; if (!w || m.ar !== GM.area) return;
+      const a = m.a;
+      pch.call(G.Props, w, a[0], a[1], a[2], a[3], a[4]); w.flushDeferred();
+      G.fx.smoke(V(a[0], a[2], a[1]), 8, 1, 0x8a7a50, 0.5, 1);
+      if (w.interactables.length - 1 !== m.i) console.warn('coop: an event chest is at another place in the list here', w.interactables.length - 1, m.i);
+    };
     // the waves stay the host's: the objective is kept for its look and the panel shows what the host says
     function tame() {
       const O = GM.objective;
@@ -116,6 +150,9 @@
       K.mirrorStatus(this, n, dt);
       this.burrowed = !!(n.fl & 1); this.untargetable = !!(n.fl & 2); this.invuln = !!(n.fl & 4);
       this.model.group.visible = !(n.fl & 64);
+      // whether it is in sight of you: what shows its health bar, as in solo (enemies.js works it out in the foe's own update, which a puppet does not run)
+      this.losT = (this.losT || 0) - dt;
+      if (this.losT <= 0) { this.losT = 0.2 + Math.random() * 0.1; this.hasLOS = !!(G.world && G.world.los(V(this.pos.x, this.pos.y + this.height * 0.7, this.pos.z), P.chestPos())); }
       this.animate(dt);
       this.updateHits();
     }
@@ -185,8 +222,12 @@
       if (!e.alive) return;
       if (m.r) { e.alive = false; e.remove(); return; }
       e.hp = 0; net = true;
+      // how it died on the host: swept away by the clear (no body, no reward, none of its death's doings), worth nothing, or leaving no body to search
+      if (m.nr) e.noReward = true;
+      if (m.nb) e.noLoot = true;
       try {
-        if (m.k === K.id) ke.call(C, e, e._pk || { src: 'bullet' }, 0);
+        if (m.c) ke.call(C, e, { src: 'clear', proc: true }, 0);
+        else if (m.k === K.id) ke.call(C, e, e._pk || { src: 'bullet' }, 0);
         else K.quietKill(e, { src: 'bullet' });
       } finally { net = false; }
     };
@@ -288,14 +329,77 @@
     K.handlers.o = function (m) {
       const O = GM.objective; if (!O || O.kind === 'trial') return;
       if (GM.bossEngaged) return;
-      O.text = () => m.x; O.sub = m.s ? () => m.s : null; if (m.ic) O.icon = m.ic;
-      O.segs = m.sg ? () => m.sg : null; if (m.p !== null && m.p !== undefined) O.progress = () => m.p;
-      // the ritual circles fill as the host sees them
-      if (m.al && O.altars) m.al.forEach(([p, done], i) => { const a = O.altars[i]; if (!a) return; a.p = p; if (a.fill) a.fill.scale.setScalar(Math.max(0.01, p)); if (done && !a.done) GM.altarDone(a); });
+      // (a ritual keeps its own lines and gauge: they are read off the altars, which follow the host's below, every frame)
+      if (!(m.al && O.altars)) {
+        O.text = () => m.x; O.sub = m.s ? () => m.s : null; if (m.ic) O.icon = m.ic;
+        O.segs = m.sg ? () => m.sg : null; if (m.p !== null && m.p !== undefined) O.progress = () => m.p;
+      }
+      // the ritual circles: the host's gauge and how fast it was going, which guestRitual runs on from between its words
+      if (m.al && O.altars) {
+        const now = performance.now();
+        m.al.forEach(([p, done], i) => {
+          const a = O.altars[i]; if (!a) return;
+          if (done) { altarFinished(a); return; }
+          if (a._ht !== undefined && now > a._ht + 50) a._hr = U.clamp((p - a._hp) / ((now - a._ht) / 1000), -0.2, 0.5);
+          a._hp = p; a._ht = now;
+          a.lock = Math.max(a.lock || 0, Math.floor(p * 3 + 1e-6) / 3); // (the host's held third: the gauge never falls below it)
+          if (Math.abs(a.p - p) > 0.3) { a.p = p; a._cue = a.lock; } // (far off, as on coming in: taken at once)
+        });
+      }
     };
+    // ---------------- the ritual, seen from here ----------------
+    // The host keeps the count (a circle fills while anyone stands in it, host.js helpAltars). Here the circles, the centre ring with the time
+    // left, the chanting and the sparks run every frame as in solo (game.js updateObjective), carried toward the host's gauge: its last word
+    // moved on at the pace it was going, and at least at the chant's own pace while you stand in the circle. Only the host finishes an altar.
+    const RIT_DUR = 8; // (s of chanting for one altar, game.js)
+    function guestRitual(dt) {
+      const O = GM.objective;
+      if (!O || O.kind !== 'ritual' || !O.altars || GM.areaCleared || !['combat', 'elite', 'cursed', 'vault'].includes(GM.stage)) return;
+      const now = performance.now();
+      let inAltar = null;
+      for (const a of O.altars) {
+        if (a.done) continue;
+        const inside = !P.dead && Math.hypot(P.pos.x - a.x, P.pos.z - a.z) < 2.8 && Math.abs(P.pos.y - a.y) < 2;
+        if (inside && !a._in) a._inT = now;
+        a._in = inside;
+        // (a word older than a second and a half says nothing of the pace now; the pace of standing in it counts from when you stepped in)
+        const fresh = a._ht !== undefined && now - a._ht < 1500, hp = a._hp === undefined ? a.p : a._hp;
+        const rate = inside ? Math.max(fresh ? a._hr || 0 : 0, 1 / RIT_DUR) : fresh ? a._hr || 0 : 0;
+        const want = U.clamp(hp + rate * Math.min(0.8, (now - Math.max(a._ht || 0, inside ? a._inT : 0)) / 1000), 0, 0.995);
+        // in the circle the gauge only goes on, a little faster or slower to meet the host's; out of it, it eases to the host's
+        if (inside) a.p = Math.min(0.995, a.p + dt / RIT_DUR * U.clamp(1 + (want - a.p) * 6, 0, 2));
+        else a.p += (want - a.p) * Math.min(1, dt * 5);
+        a.p = U.clamp(a.p, a.lock || 0, 0.995);
+        // (a third reached: the chime and the ring as in solo; the third is held only once the host's gauge has it, see K.handlers.o)
+        const lk = Math.floor(a.p * 3 + 1e-6) / 3;
+        if (lk < (a._cue || 0)) a._cue = lk;
+        else if (lk > (a._cue || 0)) { a._cue = lk; if (inside && lk < 1) { G.sfx.ui('level'); G.fx.ring(V(a.x, a.y, a.z), 2.8 * lk, 0xffd080, 0.5); } }
+        if (inside) {
+          inAltar = a;
+          for (let n = Math.floor(dt * (20 + a.p * 40) + Math.random()); n > 0; n--) { const an = Math.random() * 6.28; G.fx.add.spawn(a.x + Math.cos(an) * 2.7, a.y + 0.1, a.z + Math.sin(an) * 2.7, 0, 2 + a.p * 3, 0, 0.8, 0.15, 0.02, 1.4, 0.8, 0.3, 1, -0.5, 0.5); }
+          a.chT = (a.chT || 0) - dt;
+          if (a.chT <= 0) { a.chT = 0.55 - a.p * 0.33; G.sfx.chant ? G.sfx.chant(a.p, V(a.x, a.y + 1, a.z)) : G.sfx.crackle(P.pos); }
+          if (a.p > 0.85 && !a.nearCue) { a.nearCue = true; G.sfx.ui('level'); }
+        } else if (a.p < 0.8) a.nearCue = false;
+        a.fill.scale.setScalar(Math.max(0.01, a.p));
+        a.ring.material.opacity = 0.45 + Math.sin(GM.time * (4 + a.p * 8)) * 0.2 + (inside ? 0.3 : 0);
+        if (a.beam) { const k = 0.75 + Math.sin(GM.time * 3 + a.x) * 0.25 + (inside ? 0.5 : 0); a.beam.children[0].material.opacity = 0.08 * k; a.beam.children[1].material.opacity = 0.18 * k; a.beam.rotation.y += dt * 0.4; }
+      }
+      if (inAltar) G.ui.holdRing(inAltar.p, 'pry', { center: `${((1 - inAltar.p) * RIT_DUR).toFixed(1)}s`, label: '詠唱中…', cls: 'ritual' });
+      GM.ritualMarkers(O);
+    }
+    // an altar the host has finished: done here too, with the bell, the line in the feed and the flash the host had
+    function altarFinished(a) {
+      const O = GM.objective;
+      if (a.done || !O || !O.altars) return;
+      GM.altarDone(a);
+      G.sfx.ritualDone ? G.sfx.ritualDone(V(a.x, a.y + 1, a.z)) : G.sfx.bell();
+      G.ui.feed(`🕯️ 祭壇の儀式完了（${O.altars.filter((x) => x.done).length}/${O.altars.length}）`, 'big');
+      G.fx.ring(V(a.x, a.y, a.z), 4, 0xffd080, 0.8); if (G.fx.flash) G.fx.flash(V(a.x, a.y + 1.5, a.z), 0xffd080, 40, 0.3, 16);
+    }
     // a fight that drags on grows frantic for everyone (the host keeps the clock)
     K.handlers.en = function (m) { const E0 = GM.enrage; if (m.lv > E0.lv) G.ui.toast(`🔥 戦いが長引いている — 敵が激化した（激化 Lv${m.lv}）`, 'warn'); E0.lv = m.lv; E0.dmg = m.d; E0.tm = m.tm; };
-    K.handlers.clear = function (m) { if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) GM.clearArea(m.boss ? { boss: true } : {}); };
+    K.handlers.clear = function (m) { if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) { const O = GM.objective; if (O && O.kind === 'ritual' && O.altars) O.altars.forEach(altarFinished); GM.clearArea(m.boss ? { boss: true } : {}); } }; // (a rite ends only with every altar done: the last one's word can come after the clear)
     K.handlers.engage = () => K.toHall();
     K.handlers.wipe = function () { K.ended('全滅', `エリア ${GM.area} で倒れた`); };
     // ---------------- the guardian as a puppet ----------------

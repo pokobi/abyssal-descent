@@ -257,7 +257,8 @@
   // ally readability: cyan outline, an x-ray silhouette through walls, a name/Lv/HP tag, a ground ring,
   // and a screen-edge pointer while off-screen
   const ALLY_COL = 0x50d8ff;
-  function allyFx(mdl, d, m) {
+  // (o: an optional { txt, col } for the tag's line and its colour; left out, it reads "ally <name> Lv")
+  function allyFx(mdl, d, m, o) {
     const outline = new THREE.MeshBasicMaterial({ color: ALLY_COL, side: THREE.BackSide, transparent: true, opacity: 0.95, depthWrite: false });
     // silhouette through walls: only switched on while a wall blocks your line of sight to the mercenary
     const xray = new THREE.MeshBasicMaterial({ color: ALLY_COL, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -283,8 +284,8 @@
       const g = tagC.getContext('2d'); g.clearRect(0, 0, 320, 96);
       g.font = '900 30px "Noto Sans JP","Segoe UI Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.9)';
-      const txt = `${d.icon} 味方 ${d.name} Lv${m.lv}`;
-      g.fillStyle = '#9fe8ff'; (G.Icons ? G.Icons.fillText : (g2, t2, x2, y2, o2) => { if (o2 && o2.stroke) g2.strokeText(t2, x2, y2); g2.fillText(t2, x2, y2); })(g, txt, 160, 28, { stroke: true });
+      const txt = o && o.txt ? o.txt : `${d.icon} 味方 ${d.name} Lv${m.lv}`;
+      g.fillStyle = o && o.col ? o.col : '#9fe8ff'; (G.Icons ? G.Icons.fillText : (g2, t2, x2, y2, o2) => { if (o2 && o2.stroke) g2.strokeText(t2, x2, y2); g2.fillText(t2, x2, y2); })(g, txt, 160, 28, { stroke: true });
       g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(40, 58, 240, 20);
       g.fillStyle = down ? '#666' : hpK > 0.5 ? '#5fe07a' : hpK > 0.25 ? '#ffd050' : '#ff5050'; g.fillRect(43, 61, 234 * Math.max(0, hpK), 14);
       if (downs) { // the part of the bar that this area's downs have locked away
@@ -318,6 +319,7 @@
       dispose() { G.scene.remove(tag); G.scene.remove(ring); tagT.dispose(); if (el) el.remove(); },
     };
   }
+  R2.allyFx = allyFx;
   // the guardian's gate falls shut behind you (and the last field's entrance ledge is sealed): a mercenary left on the far side is brought in next to you
   R2.mercFetch = function (a) {
     const w = G.world; if (!a || !w || GM.stage !== 'boss' || !GM.bossEngaged || P.dead) return;

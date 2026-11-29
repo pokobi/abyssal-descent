@@ -223,10 +223,11 @@
       if (a && !a.dead && a.ent && m && m.left > 0 && G.combat.allies.includes(a)) {
         const e = a.ent, df = R2.mercStats(m).d.def;
         mcOn = true;
-        K.send({ t: 'mc', i: K.id, df, p: K.vec(e.pos), y: r2(e.yaw), k: r2(e.atk || 0), d: a.down > 0 ? 1 : 0, ar: GM.area });
+        const inf = a.info(); // (for its tag: type, level, HP, this area's downs; d = seconds left down, -1 = out for this area)
+        K.send({ t: 'mc', i: K.id, df, ty: m.type, lv: m.lv, h: r2(a.hp / Math.max(1, inf.maxHp)), dn: inf.downs || 0, p: K.vec(e.pos), y: r2(e.yaw), k: r2(e.atk || 0), d: a.down === Infinity ? -1 : a.down > 0 ? Math.ceil(a.down) : 0, ar: GM.area });
       } else if (mcOn) { mcOn = false; K.send({ t: 'mc', i: K.id, x: 1 }); }
     }
-    function dropMerc(id) { const s = mercs.get(id); if (!s) return; G.scene.remove(s.mdl.group); mercs.delete(id); }
+    function dropMerc(id) { const s = mercs.get(id); if (!s) return; G.scene.remove(s.mdl.group); if (s.fx) s.fx.dispose(); mercs.delete(id); }
     K.handlers.mc = function (m, from) {
       if (K.role === 'host') K.relay(m, from);
       if (m.i === K.id || !G.world) return;
@@ -237,9 +238,20 @@
         const mdl = G.enemies.buildModel(G.ENEMY_BY_ID[m.df] || G.ENEMIES[0], { ally: true });
         mdl.group.position.set(m.p[0], m.p[1], m.p[2]); mdl.group.rotation.y = m.y; G.scene.add(mdl.group);
         s = { mdl, df: m.df, world: G.world, to: V(m.p[0], m.p[1], m.p[2]), yaw: m.y, walk: 0, atk: 0 };
+        // the same ally outline and tag as its owner sees, the tag in the owner's colour and naming them
+        const d = R2.MERCS && R2.MERCS[m.ty], rp = K.players.get(m.i);
+        if (d && R2.allyFx) {
+          s.ml = { lv: m.lv || 1 }; s.hp = 1; s.dn = 0;
+          const who = rp ? rp.name : '仲間';
+          s.d = d; s.who = who; s.o = { txt: `${d.icon} ${who}の${d.name} Lv${s.ml.lv}`, col: colOf(m.i) };
+          s.fx = R2.allyFx(mdl, d, s.ml, s.o);
+          s.a = { ent: { pos: mdl.group.position }, get hp() { return s.hp; }, get down() { return s.downT; }, info: () => ({ maxHp: 1, downs: s.dn }) };
+        }
         mercs.set(m.i, s);
       }
-      s.to.set(m.p[0], m.p[1], m.p[2]); s.yaw = m.y; s.down = !!m.d; s.t = performance.now();
+      s.to.set(m.p[0], m.p[1], m.p[2]); s.yaw = m.y; s.down = !!m.d; s.downT = m.d === -1 ? Infinity : m.d || 0; s.t = performance.now();
+      if (s.ml && m.lv && m.lv !== s.ml.lv) { s.ml.lv = m.lv; s.o.txt = `${s.d.icon} ${s.who}の${s.d.name} Lv${m.lv}`; } // levelled up (the tag redraws on its level)
+      if (m.h !== undefined) s.hp = m.h; if (m.dn !== undefined) s.dn = m.dn;
       if (m.k > s.atk) s.atk = m.k;
     };
     K.mercs = mercs;
@@ -253,6 +265,7 @@
         g.position.lerp(s.to, k);
         const moving = Math.hypot(g.position.x - px, g.position.z - pz) / (dt || 1) > 0.3;
         s.walk += moving ? dt * 9 : 0; s.atk = Math.max(0, s.atk - dt);
+        if (s.fx) s.fx.update(dt, s.a);
         if (s.down) { g.rotation.set(-1.35, s.yaw, 0); continue; }
         g.rotation.set(0, g.rotation.y + U.wrapAngle(s.yaw - g.rotation.y) * k, 0);
         s.mdl.animate({ walk: s.walk, moving, atk: s.atk > 0 ? 1 - s.atk / 0.4 : 0, t: GM.time, flinch: 0, state: 'chase' });

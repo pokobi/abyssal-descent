@@ -54,13 +54,16 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await g.eval("G.Areas.runEvent({ type: 'npc', ev: G.Areas.EVENTS.find((e) => e.id === 'ambush'), pos: G.player.pos.clone(), used: false }); 1");
     await sleep(300);
     await h.eval("window.__evw = []; const hw = G.Coop.handlers.evw; G.Coop.handlers.evw = function (m, f) { window.__evw.push(JSON.stringify(m)); return hw.apply(this, arguments); }; 1");
+    // (every foe that comes up on the host from here, and what called it up: an ambush that brings more than it should is told apart)
+    await h.eval("window.__born = []; const sp = G.enemies.spawn; G.enemies.spawn = function (def) { const e = sp.apply(this, arguments); window.__born.push([def && def.id, Math.round(G.game.time * 10) / 10, (new Error().stack.split('\\n').slice(2, 5).map((s) => s.trim().replace(/^at /, '').replace(/\\(?https?:\\/\\/[^/]+\\//, '').replace(/\\)$/, '')).join(' < '))]); return e; }; 1");
     check(await g.eval(pick('近づく')), 'the guest is offered the ambush and picks 近づく');
     await h.until('G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).length >= 2', 15000).catch(() => {});
     await sleep(1500);
     console.log('the host was asked:', await h.eval('JSON.stringify(window.__evw)'), 'foes up before:', await h.eval("JSON.stringify(G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).map((e) => [e._nid, e.def.id, !!e.elite]))"));
-    const want = 2 + Math.floor(1 / (await h.eval('G.Run.CYCLE')));
+    const want = await h.eval('2 + Math.floor(G.game.area / G.Run.CYCLE)'); // (areas.js ambush: as many as the area it is sprung in calls for)
     const ah = await alive(h), ag = await alive(g);
     const near = await g.eval(`(() => { const P = G.player; return G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).map((e) => Math.round(Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z))); })()`);
+    console.log('foes born on the host since:', await h.eval('JSON.stringify(window.__born)'), 'now:', await h.eval("JSON.stringify(G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).map((e) => [e._nid, e.def.id, !!e.elite, !!e.graveSpawn, !!e.raisedBy, !!e.stalker]))"));
     console.log('after the ambush: foes host', ah, 'guest', ag, 'their distance from the guest', JSON.stringify(near), 'chests host', JSON.stringify(JSON.parse(await chests(h)).length), 'guest', JSON.parse(await chests(g)).length);
     check(ah === want && ag === want, `the ambush's foes are up on both sides (${ah} / ${ag}, ${want} wanted)`);
     check(near.length && near.every((d) => d < 25), 'they came round the guest');
@@ -133,9 +136,11 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     }
     {
       const f0 = await alive(h);
+      await h.eval('window.__born = []; 1');
       check(await draw(0.01), 'the guest draws again: the mimic');
       await sleep(2500);
       const fh = await alive(h), fg = await alive(g);
+      console.log('foes born on the host since the draw:', await h.eval('JSON.stringify(window.__born)'), 'now:', await h.eval("JSON.stringify(G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).map((e) => [e._nid, e.def.id, !!e.elite, !!e.graveSpawn, !!e.raisedBy, !!e.stalker, Math.round(e.pos.x), Math.round(e.pos.z)]))"));
       console.log('after the mimic: foes host', fh, 'guest', fg, 'before', f0);
       check(fh === f0 + 2 && fg === fh, `the mimic's foes are up on both sides (${fh} / ${fg})`);
     }
@@ -154,6 +159,20 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await sleep(2000);
     { const r = await mercAt(); console.log('the mercenary: guest', JSON.stringify(r.a), 'host', JSON.stringify(r.b));
       check(r.a && r.b && r.b[2] && r.d < 1.5, `the host sees the guest's mercenary where it stands (${r.d && r.d.toFixed(2)} m apart)`); }
+    // it wears the ally outline and a tag naming the guest, in the guest's colour; it is nothing a shot or a blast can hit
+    { const t = JSON.parse(await h.eval("JSON.stringify((() => { const s = G.Coop.mercs.get(1), rp = G.Coop.players.get(1); let ol = 0; s.mdl.group.traverse((o) => { if (o.userData.allyFx) ol++; }); return { ol, txt: s.o && s.o.txt, col: s.o && s.o.col, name: rp && rp.name, inFoes: G.enemies.list.some((e) => e.model === s.mdl || e.model && e.model.group === s.mdl.group), inAllies: G.combat.allies.some((a) => a.ent && a.ent.pos === s.mdl.group.position), tagUp: G.scene.children.some((o) => o.isSprite && o.material.map && o.material.map.image && o.material.map.image.width === 320) }; })())"));
+      console.log('the copy:', JSON.stringify(t));
+      check(t.ol > 0 && t.tagUp && t.txt && t.name && t.txt.includes(t.name + 'の') && /^#/.test(t.col || ''), 'the copy has the ally outline and a tag with the guest\'s name in the guest\'s colour');
+      check(!t.inFoes && !t.inAllies, 'the copy is no foe and no ally body (shots and blasts pass it by)');
+      const hp0 = await h.eval('G.enemies.list.filter((e) => e.alive).length');
+      // the host fires straight at it: nothing is struck (no foe hurt, the copy has no hit points to lose)
+      const hit = await h.eval("(() => { const s = G.Coop.mercs.get(1), P = G.player, p = s.mdl.group.position; P.pos.set(p.x, p.y + 0.1, p.z + 4); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.05; let n = 0; const d0 = G.combat.damageEnemy; G.combat.damageEnemy = function () { n++; return d0.apply(this, arguments); }; window.__dmgN = () => { G.combat.damageEnemy = d0; return n; }; return 1; })()");
+      const mag0 = await h.eval('G.player.weapon.mag = 30; 30');
+      // (the trigger held down for 0.6 s, set again every frame or so: a lost focus or a cleared frame lets it go otherwise)
+      await h.eval("G.game.state = 'playing'; window.__trg = setInterval(() => { G.input.mouse[0] = true; G.input.mpressed[0] = true; }, 30); 1"); await sleep(600); await h.eval("clearInterval(window.__trg); G.input.mouse[0] = false; 1");
+      const n = await h.eval('window.__dmgN()'), mag1 = await h.eval('G.player.weapon.mag');
+      console.log('fired at the copy:', mag0 - mag1, 'rounds,', n, 'foe hits');
+      check(hit === 1 && mag1 < mag0 && n === 0 && (await h.eval('G.enemies.list.filter((e) => e.alive).length')) === hp0, `firing at the copy strikes nothing (${mag0 - mag1} rounds, ${n} hits)`); }
     { const dir = (process.argv.find((x) => x.startsWith('--shots=')) || '').split('=')[1]; if (dir) { require('fs').mkdirSync(dir, { recursive: true }); await h.eval("(() => { const s = G.Coop.mercs.get(1), P = G.player, p = s.mdl.group.position; G.Coop.noBack = true; if (G.Coop.backEl) G.Coop.backEl.style.display = 'none'; P.pos.set(p.x, p.y + 0.1, p.z + 5); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.1; })(); 1"); await sleep(800); await h.shot(path.join(dir, 'host_merc.png')); } }
     // the guest walks a few metres: the host's copy follows
     await g.eval('(() => { const P = G.player; P.pos.x += 6; P.vel.set(0, 0, 0); })(); 1');
@@ -165,7 +184,8 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     for (const pg of [h, g]) await pg.running();
     await sleep(2500);
     { const r = await mercAt(), n = await h.eval('G.Coop.mercs.size'); console.log('next area: guest', JSON.stringify(r.a), 'host', JSON.stringify(r.b), 'copies', n);
-      check(r.a && r.b && r.d < 1.5 && n === 1, 'in the next area the mercenary is with the guest, and the host sees just the one'); }
+      // (a fighting area: it may be on the move, and the copy follows a tenth of a second and a little easing behind - up to ~2 m at a run)
+      check(r.a && r.b && r.d < 3 && n === 1, `in the next area the mercenary is with the guest, and the host sees just the one (${r.d && r.d.toFixed(2)} m apart)`); }
     // the guest leaves: the copy goes with it
     await g.close();
     await h.until('G.Coop.players.size === 1', 20000).catch(() => {});

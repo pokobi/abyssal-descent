@@ -34,11 +34,13 @@
     return h;
   };
   K.fpInfo = () => `${(G.world.colliders || []).length}/${G.world.interactables.length}`;
-  K.hpScale = () => 1 + 0.6 * (K.players.size - 1); // (the guardians: one body cannot be made more numerous)
+  // (each player more: SHARE more foes in an ordinary area, BOSS_SHARE more of a guardian's life - the rules in the lobby read them)
+  K.SHARE = 0.6; K.BOSS_SHARE = 0.6;
+  K.hpScale = () => 1 + K.BOSS_SHARE * (K.players.size - 1); // (the guardians: one body cannot be made more numerous)
   // the chests of an area: as many again for every player. The host builds with the players it has (and remembers how many); a guest
   // builds with the host's number, sent with the area (a newcomer: the number the area was built with)
   K.chestMul = () => (K.role === 'host' ? (K._pcUsed = Math.max(1, K.players.size)) : Math.max(1, K._pcHost || K.players.size || 1));
-  K.foeExtra = () => 0.6 * Math.max(0, K.players.size - 1); // (the foes of an ordinary area: each player brings 60% more of them, not tougher ones)
+  K.foeExtra = () => K.SHARE * Math.max(0, K.players.size - 1); // (the foes of an ordinary area: each player brings 60% more of them, not tougher ones)
 
   K.installHost = function () {
     const GM = G.game, P = G.player, E = G.enemies, C = G.combat, BS = G.bosses, FX = G.fx, Ep = E.Enemy.prototype;

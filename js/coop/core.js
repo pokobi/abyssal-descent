@@ -3,22 +3,12 @@
 // running while a menu is open. Everything here wraps the solo game from the outside: nothing in js/*.js knows about any of this, and index.html never loads it.
 // One host runs the real game; guests run their own player and a puppet of the host's enemies and guardians (see host.js, client.js).
 (function () {
-  const K = (G.Coop = { role: null, id: 0, name: '', players: new Map(), swap: null, live: false, MAX: 3 });
+  const K = (G.Coop = { role: null, id: 0, name: '', players: new Map(), pend: new Map(), swap: null, live: false, MAX: 3, rdy: false, lateInfo: null });
   const V = G.U.V;
   const GM = () => G.game;
   const qs = new URLSearchParams(location.search);
+  // (the lobby's own look, and that of the screens over the game - back to the fight, the line cut, the end: lobby.js)
   const CSS = `
-  #coop-lobby{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(8,6,4,.86);font-family:'Noto Sans JP',sans-serif;color:#e8d6b0}
-  #coop-lobby .cl-box{width:min(440px,92vw);padding:22px 24px;background:rgba(14,11,8,.97);border:1px solid rgba(220,190,130,.34);border-radius:6px;display:flex;flex-direction:column;gap:12px}
-  #coop-lobby h2{margin:0;font-family:'Cinzel',serif;letter-spacing:2px;color:#ffd27a;font-size:22px}
-  #coop-lobby label{font-size:12px;color:#a99d88;display:flex;flex-direction:column;gap:4px}
-  #coop-lobby input{padding:8px 10px;background:#0c0a08;border:1px solid rgba(220,190,130,.34);border-radius:4px;color:#f2e6cc;font:inherit}
-  #coop-lobby button{padding:9px 12px;border-radius:4px;font:inherit;font-weight:700;cursor:pointer;background:linear-gradient(180deg,rgba(255,200,80,.2),rgba(14,11,8,.96));border:1px solid rgba(255,200,80,.55);color:#ffe2a0}
-  #coop-lobby button:disabled{opacity:.4;cursor:default}
-  #coop-lobby .cl-code{font:900 30px 'Cinzel',serif;letter-spacing:6px;color:#ffd27a;text-align:center}
-  #coop-lobby .cl-note{font-size:12px;color:#a99d88;line-height:1.5}
-  #coop-lobby .cl-err{font-size:13px;color:#ff8a70;min-height:18px}
-  #coop-lobby .cl-row{display:flex;gap:8px}#coop-lobby .cl-row>*{flex:1}
   #coop-hud{position:fixed;left:14px;bottom:215px;z-index:800;display:flex;flex-direction:column;gap:7px;pointer-events:none;font:700 12px 'Noto Sans JP',sans-serif;color:#f2e6cc;text-shadow:0 1px 2px #000}
   #coop-hud .ch-p{width:218px;padding:6px 9px 7px;background:linear-gradient(160deg,rgba(32,24,14,.92),rgba(12,9,6,.94));border:1px solid rgba(220,190,130,.42);border-left:3px solid var(--pc,#ffd27a);border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
   #coop-hud .ch-top{display:flex;align-items:center;gap:6px}
@@ -41,14 +31,6 @@
   html.m #coop-hud .ch-nm{font-size:12px}html.m #coop-hud .ch-b{margin-top:2px}
   html.m #coop-marks{zoom:.66}html.m #coop-gate,html.m #coop-rv,html.m #coop-msg,html.m #coop-spec{zoom:.7}
   html.m #coop-chat{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(var(--u)*62);width:48vw;align-items:center;zoom:.7}
-  #coop-lobby .cl-diff{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  #coop-lobby .cl-diff button{padding:7px 4px;font-size:12px;background:rgba(14,11,8,.96);border:1px solid rgba(220,190,130,.3);color:#c9bda6}
-  #coop-lobby .cl-diff button.on{border-color:var(--dc,#ffd27a);color:#fff0c4;background:linear-gradient(180deg,rgba(255,200,80,.22),rgba(14,11,8,.96));box-shadow:0 0 0 1px var(--dc,#ffd27a)}
-  #coop-lobby .cl-xl{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px}
-  #coop-lobby .cl-xl button{padding:3px 10px}
-  #coop-back{position:fixed;inset:0;z-index:8500;display:none;align-items:center;justify-content:center;background:rgba(8,6,4,.55);font-family:'Noto Sans JP',sans-serif;color:#f2e6cc;cursor:pointer}
-  #coop-back .cb-box{display:flex;flex-direction:column;gap:10px;align-items:center;padding:18px 26px;background:rgba(14,11,8,.95);border:1px solid rgba(220,190,130,.34);border-radius:6px}
-  #coop-back button{padding:7px 14px;border-radius:4px;font:inherit;cursor:pointer;background:rgba(14,11,8,.96);border:1px solid rgba(220,190,130,.34);color:#e8d6b0}
   #coop-wait{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:8400;padding:8px 18px;background:rgba(14,11,8,.92);border:1px solid rgba(255,140,90,.5);border-radius:4px;font:700 14px 'Noto Sans JP',sans-serif;color:#ffb090;display:none;pointer-events:none}
   html.m #coop-wait{zoom:.7}
   #coop-msg{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:8400;padding:8px 18px;background:rgba(14,11,8,.9);border:1px solid rgba(220,190,130,.34);border-radius:4px;font:700 15px 'Noto Sans JP',sans-serif;color:#ffd27a;display:none;pointer-events:none}
@@ -64,12 +46,16 @@
     for (const id of K.players.keys()) if (id) K.net.send(id, m);
   };
   K.handlers = {};
-  const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1 };
+  // (lr: the room's classes and who is ready, before the run - K.lobbyTick)
+  const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1 };
+  // what one waiting to come into a run under way may say: its class, that it comes in, that it goes (K.pend)
+  const PEND_SAYS = { ls: 1, lj: 1, bye: 1 };
   const onMsg = (from, m) => {
     try {
       if (!m || typeof m !== 'object') return;
-      const rp = K.players.get(from);
+      const rp = K.players.get(from), pp = !rp && K.role === 'host' && K.pend.get(from);
       if (rp) rp.seen = performance.now();
+      else if (pp) { pp.seen = performance.now(); if (!PEND_SAYS[m.t]) return; }
       // a guest the host let go (it was silent too long: a tab put away, a phone on another app) that still talks on the open line is told so,
       // once a second at most, so it can come back in (K.handlers.gone) instead of playing on alone
       else if (K.role === 'host' && from && K.live && m.t !== 'hi') { const n = performance.now(); if (!gone[from] || n - gone[from] > 1000) { gone[from] = n; K.net.send(from, { t: 'gone' }); } return; }
@@ -200,8 +186,9 @@
     g.state = 'modal'; G.input.exitLock();
     if (K.waitEl) K.waitEl.style.display = 'none';
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
-    const rj = rejoin && K.role === 'guest' && K.code ? '<button id="coop-rejoin">入り直す</button>' : '';
-    b.innerHTML = `<div class="cb-box"><b style="font-size:20px;color:#ffd27a">${title}</b><div>${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}${rj}<button id="coop-quit">部屋を出る</button></div>`;
+    const rj = rejoin && K.role === 'guest' && K.code ? '<button class="btn primary" id="coop-rejoin">入り直す</button>' : '';
+    const bad = /切れ|外れ|全滅/.test(title);
+    b.innerHTML = `<div class="cb-box${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}<div class="cb-b">${rj}<button class="btn${rj ? '' : ' primary'}" id="coop-quit">部屋を出る</button></div></div>`;
     document.getElementById('coop-quit').onclick = () => K.quit();
     if (rj) document.getElementById('coop-rejoin').onclick = () => K.rejoin();
   };
@@ -209,7 +196,7 @@
   const pageUrl = (room, host) => {
     const p = new URLSearchParams();
     for (const k of ['local', 'lat', 'jit']) if (qs.has(k)) p.set(k, qs.get(k));
-    if (room) { p.set('room', room); if (host) p.set('host', '1'); p.set('name', K.name || ''); }
+    if (room) { p.set('room', room); if (host) { p.set('host', '1'); p.set('rs', '1'); } p.set('name', K.name || ''); }
     return location.pathname + '?' + p.toString();
   };
   // leaving the room: the page is loaded again, without the room in its address - so it is not joined again (the browser's "leave this page?"
@@ -297,9 +284,9 @@
     const want = K.live && g.state === 'playing' && !I.locked && !K.noBack && !G.InvUI.isOpen();
     const b = K.backEl;
     if (want && b.style.display !== 'flex') {
-      b.innerHTML = '<div class="cb-box"><b>クリックで戦闘に戻る</b><button id="coop-quit">部屋を出る</button></div>';
+      b.innerHTML = `<div class="cb-box mini"><div class="cb-t">クリックで戦闘に戻る</div><div class="cb-s">協力プレイ中は、ここでも時間が止まらない</div><div class="cb-b"><button class="btn" id="coop-quit">🚪 部屋を出る</button></div></div>`;
       b.style.display = 'flex';
-      b.onclick = (e) => { if (e.target.id === 'coop-quit') { K.quit(); return; } b.style.display = 'none'; I.requestLock(); };
+      b.onclick = (e) => { if (e.target.closest && e.target.closest('#coop-quit')) { K.quit(); return; } b.style.display = 'none'; I.requestLock(); };
     } else if (!want && b.style.display === 'flex' && K.live) b.style.display = 'none';
   }
   // How long one is heard nothing from before being let go: a guest 8 s (it can come back in with what it carried); the host 20 s, as everyone's
@@ -324,68 +311,187 @@
       K.waitEl.style.display = show ? 'block' : 'none';
     }
   }
-  K.drop = function (id) {
+  // (why: what the guest is told when it is the host that went - closed its room, or fell silent)
+  K.drop = function (id, why) {
+    if (K.pend.has(id)) { K.pend.delete(id); sendLr(); return; }
     const rp = K.players.get(id); if (!rp) return;
     K.players.delete(id);
     if (rp.body) G.scene.remove(rp.body.root);
+    if (rp.mk) { rp.mk.remove(); rp.mk = null; }
     if (K.role === 'guest') {
       if (K.live) K.ended('ホストとの接続が切れました', '周回は終了します', true);
-      else { const body = K.lobbyEl.querySelector('#cl-body'); body.innerHTML = '<button id="cl-back">↩ ロビーに戻る</button>'; body.querySelector('#cl-back').onclick = () => K.quit(); K.lobbyErr('ホストとの接続が切れました'); }
+      else K.lobbyErr(why || 'ホストとの接続が切れました');
       return;
     }
     K.msg(`${rp.name} が抜けた`);
     if (K.onLeave) K.onLeave(rp);
     K.send({ t: 'left', i: id, r: roster() });
-    if (!K.live) roomScreen();
+    if (!K.live) { K.UI.left(rp); K.UI.log(`<b>${G.U.esc(rp.name)}</b> が抜けた`); roomScreen(); sendLr(); }
   };
-  K.handlers.left = function (m) { const rp = K.players.get(m.i); if (rp) { K.players.delete(m.i); if (rp.body) G.scene.remove(rp.body.root); K.msg(`${rp.name} が抜けた`); if (!K.live) roomScreen(); } };
+  K.handlers.left = function (m) {
+    const rp = K.players.get(m.i); if (!rp) return;
+    K.players.delete(m.i); if (rp.body) G.scene.remove(rp.body.root); if (rp.mk) { rp.mk.remove(); rp.mk = null; }
+    K.msg(`${rp.name} が抜けた`);
+    if (!K.live) { K.UI.left(rp); K.UI.log(`<b>${G.U.esc(rp.name)}</b> が抜けた`); roomScreen(); }
+  };
 
   // ---------------- lobby ----------------
+  // The screens are lobby.js's (K.UI); here, what the room says and keeps: each one's class and readiness, the host's settings.
+  //   ready: a guest says it is ready (K.setReady); the host always is. Changing class takes your own ready back; the host's settings
+  //   changing, or someone coming or going, does not. One who comes in starts not ready.
+  //   on the wire: a guest -> the host { t: 'ls', k: class, r: ready } (at once on a change, and once a second); the host -> everyone
+  //   { t: 'lr', a: [[id, class, ready], ...] } (the same). Before the run only - and to those waiting to come into a run under way (K.pend).
   function lobby() {
-    const box = el('div', 'coop-lobby', `<div class="cl-box"><h2>CO-OP</h2><div id="cl-body"></div><div class="cl-err" id="cl-err"></div></div>`);
-    K.lobbyEl = box;
-    const body = box.querySelector('#cl-body'), err = (t) => { box.querySelector('#cl-err').textContent = t || ''; };
-    const join = (qs.get('join') || '').toUpperCase();
-    const name0 = (() => { try { return localStorage.getItem('abyss_coop_name') || ''; } catch (e) { return ''; } })();
-    body.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">
-      <label>名前<input id="cl-name" maxlength="12" value="${G.U.esc(name0)}" placeholder="名前"></label>
-      <button id="cl-host">部屋を作る</button>
-      <div class="cl-row"><input id="cl-code" maxlength="5" placeholder="部屋コード" value="${G.U.esc(join)}" style="text-transform:uppercase"><button id="cl-join">参加する</button></div>
-      <div class="cl-note">最大${K.MAX}人。ホストのPCで世界が動きます。ソロのセーブデータとは別に動き、途中保存はありません。</div>
-      <button id="cl-solo">↩ ソロのタイトルへ戻る</button></div>`;
-    const nm = () => { const v = (body.querySelector('#cl-name').value || '').trim() || 'プレイヤー'; try { localStorage.setItem('abyss_coop_name', v); } catch (e) { /* no storage */ } return v; };
-    body.querySelector('#cl-solo').onclick = () => { location.href = 'index.html'; };
-    body.querySelector('#cl-host').onclick = () => K.open(N().code(), true, nm());
-    body.querySelector('#cl-join').onclick = () => { const c = body.querySelector('#cl-code').value.trim().toUpperCase(); if (c.length !== 5) { err('5文字の部屋コードを入れてください'); return; } K.open(c, false, nm()); };
-    K.lobbyErr = err;
+    K.UI.mount();
+    // (keep: only the line under the code, the panel not opened - the code of the wrong length)
+    K.lobbyErr = (t, keep) => { const e = K.lobbyEl.querySelector('#cl-err'); if (keep || !t) { if (e) e.textContent = t || ''; return; } K.UI.fail(t); };
   }
   const N = () => window.CoopNet;
   // the difficulties on offer are the ones the solo save has unlocked (the host picks; the others see the choice)
   K.diff = { id: 'normal', lv: 0 };
+  // a friend's grenade or rocket hurts you as your own does: always (fxsync.js reads it; no longer a setting of the room)
   K.ff = true;
-  const diffName = (d) => (d.id === 'extra' ? G.Run.DIFFS.extra.name + d.lv : G.Run.DIFFS[d.id].name);
-  function roomScreen() {
-    const body = K.lobbyEl.querySelector('#cl-body'), R = G.Run, host = K.role === 'host';
-    const names = [...K.players.values()].map((p) => `<div>・${G.U.esc(p.name)}${p.id === 0 ? '（ホスト）' : ''}</div>`).join('');
-    const ids = ['easy', 'normal', 'hard'].concat(R.unlocked('extra', 1) ? ['extra'] : []);
-    const ffBox = host ? `<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="cl-ff"${K.ff ? ' checked' : ''}>仲間の投擲物でダメージを受ける</label>` : `<div class="cl-note">仲間の投擲物のダメージ: ${K.ff ? 'あり' : 'なし'}</div>`;
-    const dif = host
-      ? `<div class="cl-note">難易度</div><div class="cl-diff" style="grid-template-columns:repeat(${ids.length},1fr)">${ids.map((id) => `<button data-d="${id}" class="${K.diff.id === id ? 'on' : ''}" style="--dc:${R.DIFFS[id].col}">${R.DIFFS[id].icon} ${R.DIFFS[id].name}</button>`).join('')}</div>`
-        + (K.diff.id === 'extra' ? `<div class="cl-xl"><button data-x="-1">◀</button><b>エクストラ ${K.diff.lv}</b><button data-x="1">▶</button></div>` : '')
-      : `<div class="cl-note">難易度: <b style="color:${R.DIFFS[K.diff.id].col}">${diffName(K.diff)}</b>（ホストが選びます）</div>`;
-    body.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px"><div class="cl-note">部屋コード</div><div class="cl-code">${K.code}</div>${host ? '<button id="cl-link">招待リンクをコピー</button>' : ''}<div>${names}</div>${dif}${ffBox}<div class="cl-note">クラス（自分で選びます）</div><div class="cl-diff" style="grid-template-columns:repeat(3,1fr)">${G.Classes.LIST.map((c) => `<button data-k="${c.id}" class="${G.Classes.last() === c.id ? 'on' : ''}" style="--dc:${c.col}">${c.icon} ${c.name}</button>`).join('')}</div>`
-      + (host ? `<button id="cl-start"${K.players.size < 2 && !qs.has('solo') ? ' disabled' : ''}>開始する</button>` : '<div class="cl-note">ホストの開始を待っています…</div>') + '</div>';
-    const b = body.querySelector('#cl-start');
-    if (b) b.onclick = () => K.begin();
-    const fb = body.querySelector('#cl-ff');
-    if (fb) fb.onchange = () => { K.ff = fb.checked; K.send({ t: 'diff', d: K.diff, ff: K.ff }); };
-    const lk = body.querySelector('#cl-link');
-    if (lk) lk.onclick = () => { const u = location.origin + location.pathname + '?join=' + K.code; const done = () => { lk.textContent = 'コピーしました'; setTimeout(() => { lk.textContent = '招待リンクをコピー'; }, 1500); }; if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, () => { lk.textContent = u; }); else lk.textContent = u; };
-    body.querySelectorAll('[data-k]').forEach((e) => { e.onclick = () => { G.Classes.remember(e.dataset.k); roomScreen(); }; });
-    body.querySelectorAll('[data-d]').forEach((e) => { e.onclick = () => { K.diff = { id: e.dataset.d, lv: e.dataset.d === 'extra' ? Math.max(1, Math.min(K.diff.lv || R.maxExtra(), R.maxExtra())) : 0 }; K.send({ t: 'diff', d: K.diff, ff: K.ff }); roomScreen(); }; });
-    body.querySelectorAll('[data-x]').forEach((e) => { e.onclick = () => { const n = K.diff.lv + (+e.dataset.x); if (n >= 1 && n <= R.maxExtra()) { K.diff = { id: 'extra', lv: n }; K.send({ t: 'diff', d: K.diff, ff: K.ff }); roomScreen(); } }; });
+  const diffName = (d) => (d.id === 'extra' ? G.Run.DIFFS.extra.name + ' ' + d.lv : G.Run.DIFFS[d.id].name);
+  function roomScreen() { if (K.lobbyEl && K.UI) K.UI.room(); }
+  // what the room looked like a moment ago, to say what changed (the room's record, lobby.js UI.log)
+  const ROOM_KEY = 'abyss_coop_room';
+  const saveRoom = () => { try { localStorage.setItem(ROOM_KEY, JSON.stringify({ d: K.diff })); } catch (e) { /* no storage */ } };
+  // the host's last settings, as far as this save still allows them (a difficulty that is locked again falls back to normal)
+  const loadRoom = () => {
+    try {
+      const o = JSON.parse(localStorage.getItem(ROOM_KEY) || 'null'); if (!o) return;
+      const R = G.Run, d = o.d || {};
+      if (d.id === 'extra') { if (R.unlocked('extra', 1)) K.diff = { id: 'extra', lv: Math.max(1, Math.min(d.lv | 0 || 1, R.maxExtra())) }; }
+      else if (R.DIFFS[d.id]) K.diff = { id: d.id, lv: 0 };
+    } catch (e) { /* the defaults */ }
+  };
+  const clsName = (id) => { const c = G.Classes.BY[id]; return c ? c.name : ''; };
+  const setsMsg = () => ({ t: 'diff', d: K.diff });
+  K.setDiff = function (d) {
+    if (K.role !== 'host' || K.live) return;
+    K.diff = d; K.send(setsMsg()); saveRoom();
+    K.UI.log(`難易度を <b>${G.U.esc(diffName(d))}</b> にした`);
+    roomScreen();
+  };
+  K.setClass = function (id) {
+    if (!G.Classes.BY[id]) return;
+    G.Classes.remember(id);
+    const me = K.players.get(K.id); if (me) me.cls = id;
+    if (K.role === 'guest') { K.rdy = false; sayLs(); } else sendLr();
+    roomScreen();
+  };
+  K.setReady = function (on) {
+    if (K.role !== 'guest') return;
+    K.rdy = !!on; sayLs(); roomScreen();
+  };
+  const sayLs = () => { if (K.role === 'guest' && K.net && K._inRoom) K.send({ t: 'ls', k: G.Classes.last(), r: K.rdy && !K.lateInfo ? 1 : 0, n: K.name }); };
+  // a name as the way in takes it: 12 letters at most, none = プレイヤー (shown always through G.U.esc)
+  K.cleanName = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12) || 'プレイヤー';
+  // your own name changed in the room (before the run only): kept as the way in keeps it, and told to everyone - a guest's in its 'ls',
+  // the host's (and a guest's, passed on by the host) in the room's list of names
+  K.setName = function (v) {
+    const n = K.cleanName(v);
+    if (n === K.name || K.live) return;
+    const was = K.name; K.name = n;
+    try { localStorage.setItem('abyss_coop_name', n); } catch (e) { /* no storage */ }
+    const me = K.players.get(K.id); if (me) me.name = n;
+    if (K.role === 'host') { K.UI.log(`<b>${G.U.esc(was)}</b> が <b>${G.U.esc(n)}</b> に名前を変えた`); sendRoster(); } else sayLs();
+    roomScreen();
+  };
+  const sendRoster = () => { const m = { t: 'roster', r: roster() }; for (const o of K.players.keys()) if (o) K.send(m, o); for (const o of K.pend.keys()) K.net.send(o, m); };
+  function sendLr(to) {
+    if (K.role !== 'host' || !K.net) return;
+    const me = K.players.get(0); if (me) me.cls = G.Classes.last();
+    const m = { t: 'lr', a: [...K.players.values()].map((rp) => [rp.id, rp.cls || '', rp.id === 0 || rp.rdy ? 1 : 0]) };
+    if (to !== undefined) { K.net.send(to, m); return; }
+    if (!K.live) for (const id of K.players.keys()) if (id) K.net.send(id, m);
+    for (const id of K.pend.keys()) K.net.send(id, m);
   }
-  K.handlers.diff = function (m) { K.diff = m.d; if (m.ff !== undefined) K.ff = m.ff; roomScreen(); };
+  K.sendLr = sendLr;
+  // a guest's class and readiness (also from one waiting to come into a run under way)
+  K.handlers.ls = function (m, from) {
+    if (K.role !== 'host') return;
+    const rp = K.players.get(from) || K.pend.get(from); if (!rp) return;
+    const k = G.Classes.BY[m.k] ? m.k : rp.cls, r = !!m.r;
+    // (a new name: the room's list of names goes to everyone again)
+    if (m.n !== undefined && rp.name !== '…' && !K.live) {
+      const n = K.cleanName(m.n);
+      if (n !== rp.name) { const was = rp.name; rp.name = n; if (K.players.has(from)) { K.UI.log(`<b>${G.U.esc(was)}</b> が <b>${G.U.esc(n)}</b> に名前を変えた`); sendRoster(); } roomScreen(); }
+    } else if (m.n !== undefined && K.pend.has(from)) rp.name = K.cleanName(m.n);
+    if (k === rp.cls && r === !!rp.rdy) return;
+    if (!K.live && rp.name !== '…') {
+      if (k !== rp.cls && rp.cls) K.UI.log(`<b>${G.U.esc(rp.name)}</b> が ${G.U.esc(clsName(k))} を選んだ`);
+      else if (r !== !!rp.rdy) K.UI.log(r ? `<b>${G.U.esc(rp.name)}</b> 準備OK` : `<b>${G.U.esc(rp.name)}</b> が準備を取り消した`);
+    }
+    rp.cls = k; rp.rdy = r;
+    sendLr(); roomScreen();
+  };
+  K.handlers.lr = function (m) {
+    if (K.role !== 'guest' || !Array.isArray(m.a)) return;
+    let ch = false;
+    for (const [id, k, r] of m.a) {
+      const rp = K.players.get(id); if (!rp) continue;
+      const kk = G.Classes.BY[k] ? k : '';
+      if (id === K.id) continue;
+      if (kk !== (rp.cls || '') || !!r !== !!rp.rdy) {
+        if (rp.cls && kk && kk !== rp.cls) K.UI.log(`<b>${G.U.esc(rp.name)}</b> が ${G.U.esc(clsName(kk))} を選んだ`);
+        else if (rp.cls && !!r !== !!rp.rdy && id) K.UI.log(r ? `<b>${G.U.esc(rp.name)}</b> 準備OK` : `<b>${G.U.esc(rp.name)}</b> が準備を取り消した`);
+        rp.cls = kk || rp.cls; rp.rdy = !!r; ch = true;
+      }
+    }
+    if (ch) roomScreen();
+  };
+  K.handlers.diff = function (m) {
+    const was = diffName(K.diff);
+    if (m.d && G.Run.DIFFS[m.d.id]) K.diff = m.d;
+    if (diffName(K.diff) !== was) K.UI.log(`ホストが難易度を <b>${G.U.esc(diffName(K.diff))}</b> にした`);
+    roomScreen();
+  };
+  // coming into a run under way, with the class chosen (the host takes you in: lateJoin, and its 'late' starts your run - client.js)
+  K.lateEnter = function () {
+    if (K.role !== 'guest' || !K.lateInfo || !K.net) return;
+    K.send({ t: 'lj', k: G.Classes.last() });
+    K.UI.depart(true);
+  };
+  K.handlers.lj = function (m, from) {
+    if (K.role !== 'host') return;
+    const rp = K.pend.get(from); if (!rp) return;
+    if (!K.live) { K.pend.delete(from); K.send({ t: 'no', why: 'その冒険は終わりました' }, from); return; }
+    if (G.Classes.BY[m.k]) rp.cls = m.k;
+    K.pend.delete(from); rp.seen = performance.now(); K.players.set(from, rp);
+    for (const o of K.players.keys()) if (o && o !== from) K.send({ t: 'roster', r: roster() }, o);
+    K.send({ t: 'roster', r: roster() }, from);
+    K.feed(`${G.U.esc(rp.name)} が参加した`, true);
+    K.lateJoin(from, rp.name);
+  };
+  // leaving before the run (the page closed or gone elsewhere): said, so the others need not wait to notice
+  K.handlers.bye = function (m, from) {
+    if (K.role === 'host') { if (!K.live || K.pend.has(from)) K.drop(from); }
+    else if (from === 0 && !K.live) K.drop(0, 'ホストが部屋を閉じました');
+  };
+  // Before the run, once a second: everyone's classes and readiness said again (what was lost on the way is set right), and - on the
+  // test line between two tabs, which cannot tell a tab that closed - one heard nothing from for a minute let go (a page still loading
+  // the game goes silent for many seconds: it is not taken for gone). A page closed says 'bye' as it goes. (The real line tells of
+  // a closed one itself; there a tab put away, whose timers are slowed, is not let go for its silence.)
+  const LOBBY_WAIT = 60000, PEND_WAIT = 60000;
+  let lobT = 0;
+  K.lobbyTick = function () {
+    const now = performance.now();
+    if (!K.net) { lobT = now; return; }
+    if (now - lobT > 3000) { for (const rp of K.players.values()) rp.seen = Math.max(rp.seen, now); for (const rp of K.pend.values()) rp.seen = Math.max(rp.seen, now); }
+    lobT = now;
+    if (K.role === 'host') {
+      for (const rp of [...K.pend.values()]) if (now - rp.seen > PEND_WAIT) K.drop(rp.id);
+      if (!K.live && qs.has('local')) for (const rp of [...K.players.values()]) if (rp.id && now - rp.seen > LOBBY_WAIT) K.drop(rp.id);
+      sendLr();
+    } else if (K._inRoom && !K.live) {
+      sayLs();
+      const h0 = K.players.get(0);
+      if (qs.has('local') && h0 && now - h0.seen > LOBBY_WAIT) K.drop(0);
+    }
+  };
+  setInterval(() => { try { K.lobbyTick(); } catch (e) { console.error(e); } }, 1000);
+  window.addEventListener('pagehide', () => { if (K.net && !K.live) { try { if (K.role === 'host') { for (const id of [...K.players.keys(), ...K.pend.keys()]) if (id) K.net.send(id, { t: 'bye' }); } else K.send({ t: 'bye' }); } catch (e) { /* going anyway */ } } });
   K.open = function (code, isHost, name) {
     // (the game is wrapped for a room once, at the first try: a second try - after a wrong code, a refusal, a broker that did not answer -
     // starts over on a fresh page instead of wrapping it all again)
@@ -393,24 +499,27 @@
     K._opens = 1;
     K.code = code; K.name = name; K.role = isHost ? 'host' : 'guest';
     const lat = +qs.get('lat') || 0, jit = +qs.get('jit') || 0;
+    // (the host's settings of last time, when the room is made by hand - not when a test opens one by its address)
+    if (isHost && (!qs.has('room') || qs.has('rs'))) loadRoom();
+    K.UI.connecting(isHost ? 'host' : 'guest', code);
     const t = K.net = qs.has('local') ? N().local(code, isHost, { lat, jit }) : N().peer(code, isHost);
     t.onmsg = onMsg;
+    t.onstage = (s) => { if (!K._inRoom && K.role) K.UI.step(s); };
     // (net.js reports only what keeps the room from being reached; once in, a broker's trouble is no reason to stop - the lines between players stand)
     t.onerror = (m) => { if (K.live) { K.msg('⚠ ' + m); return; } K.lobbyErr(m); };
     if (!isHost) {
       // (a host that never answers - gone, stuck, or a line that opened to nobody)
-      setTimeout(() => { if (K.role === 'guest' && !K._inRoom && K.net) { K.lobbyErr('ホストから応答がありません（部屋コードを確かめるか、しばらくしてから試してください）'); try { K.net.close(); } catch (e) { /* gone */ } K.net = null; } }, +qs.get('jw') || 25000);
+      setTimeout(() => { if (K.role === 'guest' && !K._inRoom && K.net) { K.lobbyErr('ホストから応答がありません'); try { K.net.close(); } catch (e) { /* gone */ } K.net = null; } }, +qs.get('jw') || 25000);
     }
     t.onleave = (id) => K.drop(id);
     if (isHost) {
-      K.id = 0; K.addPlayer(0, name);
-      t.onopen = () => roomScreen();
+      K.id = 0; K.addPlayer(0, name).cls = G.Classes.last();
+      t.onopen = () => { K._inRoom = true; roomScreen(); K.UI.log(`部屋 <b>${G.U.esc(code)}</b> を開いた`); };
       t.onpeer = (id) => { K.addPlayer(id, '…'); };
       K.installHost();
       K.installBossObjHost();
     } else {
       t.onpeer = () => K.send({ t: 'hi', v: window.COOP_VER, name });
-      K.lobbyErr('接続中…');
       K.installGuest();
       K.installBossObjGuest();
     }
@@ -424,29 +533,56 @@
     if (m.v !== window.COOP_VER) { K.send({ t: 'no', why: 'ゲームのバージョンが違います。ページを再読み込みしてください' }, from); K.players.delete(from); return; }
     // the same name coming in while its old line has gone quiet: the same player back from a reload, not a fourth one (the old place is let go first,
     // or a full room of three turns its own member away until the old line times out). A member that is still talking is never taken for it.
-    const old = [...K.players.values()].find((p) => p.id && p.id !== from && p.name === m.name && performance.now() - p.seen > 2000);
+    const old = [...K.players.values(), ...K.pend.values()].find((p) => p.id && p.id !== from && p.name === m.name && performance.now() - p.seen > 2000);
     if (old) K.drop(old.id);
-    if (K.players.size > K.MAX) { K.send({ t: 'no', why: '部屋が満員です' }, from); K.players.delete(from); return; }
-    rp.name = m.name;
+    if (K.players.size + K.pend.size > K.MAX) { K.send({ t: 'no', why: '部屋が満員です' }, from); K.players.delete(from); return; }
+    rp.name = m.name; rp.rdy = false;
+    // a run under way: one who comes in waits outside it (K.pend) - choosing a class in the lobby - until it says it comes in ('lj')
+    if (K.live) {
+      K.players.delete(from); if (rp.body) { G.scene.remove(rp.body.root); rp.body = null; } if (rp.mk) { rp.mk.remove(); rp.mk = null; }
+      K.pend.set(from, rp);
+      K.send({ t: 'room', id: from, r: roster(), d: K.diff, live: 1, a: GM().area, st: GM().stage }, from);
+      sendLr(from);
+      return;
+    }
     for (const o of K.players.keys()) if (o && o !== from) K.send({ t: 'roster', r: roster() }, o);
-    K.send({ t: 'room', id: from, r: roster(), d: K.diff, ff: K.ff }, from);
-    if (K.live) { K.feed(`${G.U.esc(m.name)} が参加した`, true); K.lateJoin(from, m.name); } else roomScreen();
+    K.send({ t: 'room', id: from, r: roster(), d: K.diff }, from);
+    K.UI.log(`<b>${G.U.esc(m.name)}</b> が入った`);
+    sendLr(); roomScreen();
   };
   K.handlers.roster = function (m) {
     if (K.live) { for (const [id, nm] of m.r) if (!K.players.has(id)) { K.addPlayer(id, nm); K.feed(`${G.U.esc(nm)} が参加した`, true); } return; }
-    K.players.clear(); for (const [id, nm] of m.r) K.addPlayer(id, nm); roomScreen();
+    // (what each has chosen stays: the list says only who is in)
+    const was = new Map(K.players);
+    K.players.clear();
+    for (const [id, nm] of m.r) {
+      const o = was.get(id), rp = K.addPlayer(id, id === K.id ? K.name : nm);
+      if (o) { rp.cls = o.cls; rp.rdy = o.rdy; if (id !== K.id && o.name !== nm && o.name !== '…') K.UI.log(`<b>${G.U.esc(o.name)}</b> が <b>${G.U.esc(nm)}</b> に名前を変えた`); }
+      else if (id !== K.id && K._inRoom) K.UI.log(`<b>${G.U.esc(nm)}</b> が入った`);
+    }
+    for (const [id, o] of was) if (!K.players.has(id) && id !== K.id) K.UI.left(o);
+    roomScreen();
   };
   K.handlers.no = function (m) { if (K.live || !K.net) return; K.lobbyErr(m.why); K.net.close(); K.net = null; };
   K.handlers.room = function (m) {
-    K.id = m.id; K._inRoom = true; K.diff = m.d || K.diff; if (m.ff !== undefined) K.ff = m.ff;
+    K.id = m.id; K._inRoom = true; K.diff = m.d || K.diff;
+    K.lateInfo = m.live ? { a: m.a, st: m.st } : null;
+    const was = new Map(K.players);
     K.players.clear();
-    for (const [id, nm] of m.r) K.addPlayer(id, nm);
-    K.lobbyErr('');
+    for (const [id, nm] of m.r) { const o = was.get(id), rp = K.addPlayer(id, nm); if (o) { rp.cls = o.cls; rp.rdy = o.rdy; } }
+    // (one waiting to come into a run under way is not on the room's list yet: it is shown in its own place meanwhile)
+    if (!K.players.has(K.id)) K.addPlayer(K.id, K.name);
+    K.players.get(K.id).cls = G.Classes.last();
+    K.lobbyErr('', true);
     roomScreen();
+    if (!was.size) K.UI.log(K.lateInfo ? `冒険中の部屋に入った（エリア${m.a}）` : `部屋 <b>${G.U.esc(K.code)}</b> に入った`);
+    sayLs();
+    // (opened by its address - a test, or coming back in after a reload or a cut line: straight into the run, with the class of last time)
+    if (K.lateInfo && qs.has('room')) K.lateEnter();
   };
   // both sides, when the run begins
   K.started = function () {
-    K.lobbyEl.style.display = 'none'; K.live = true;
+    K.UI.depart(); K.live = true;
     for (const rp of K.players.values()) rp.seen = performance.now();
     K.hudEl.style.display = '';
     K.feed && K.feed(coopHint(), true);
@@ -511,7 +647,7 @@
     if (auto) K.open(auto, qs.has('host'), qs.get('name') || (qs.has('host') ? 'H' : 'G'));
   }
   // (the rest of js/coop and the wire must be in before the lobby opens: a room in the address is opened at once and needs every part)
-  const ready = () => window.CoopNet && K.installHost && K.installGuest && K.installSync && K.installFx && K.installTeam && K.installBossObjHost && K.installBossObjGuest && K.buildBody;
+  const ready = () => window.CoopNet && K.installHost && K.installGuest && K.installSync && K.installFx && K.installTeam && K.installBossObjHost && K.installBossObjGuest && K.buildBody && K.UI;
   const wait = () => { if (G.game && G.game.state === 'title' && ready()) start(); else setTimeout(wait, 100); };
   // (loaded after the page has finished loading - put in later by a script - it starts at once: the load event is long past)
   if (document.readyState === 'complete') wait(); else window.addEventListener('load', wait);

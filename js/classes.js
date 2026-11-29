@@ -659,6 +659,8 @@
     if (!PV.raf) PV.raf = requestAnimationFrame(pvLoop);
   }
   CL._pv = PV;
+  // a class's figure as this screen shows it (its gear, the gun across the body), for another screen's stage: { root, J }
+  CL.figure = figureOf;
   function pvLoop(t) {
     if (!PV.cv || !PV.cv.isConnected) { PV.raf = 0; pvDrop(); return; }
     PV.raf = requestAnimationFrame(pvLoop);

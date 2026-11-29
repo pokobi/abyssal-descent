@@ -19,9 +19,10 @@
     t.close = () => { closed = true; clearTimeout(tm); try { if (peer) peer.destroy(); } catch (e) { /* already gone */ } };
     // (before the room is reached, any trouble ends the try with a message; after, the broker's trouble is not the players' - their lines stand)
     const fail = (why) => { if (up || closed) return; t.close(); t.onerror(why); };
-    const tm = setTimeout(() => fail(isHost ? '仲介サーバにつながりません（しばらくしてから試してください）' : 'ホストにつながりません（部屋コードを確かめるか、しばらくしてから試してください。回線の組み合わせによっては、つながらない事があります）'), N.WAIT);
+    // (only the reason: what to do about it is the lobby's to say - lobby.js UI.fail)
+    const tm = setTimeout(() => fail(isHost ? '仲介サーバにつながりません' : peer && peer.open ? 'ホストにつながりません' : '仲介サーバにつながりません'), N.WAIT);
     // (the PeerJS script comes from a CDN: blocked or offline, there is no Peer)
-    if (typeof Peer !== 'function') { setTimeout(() => fail('通信の部品（PeerJS）を読み込めませんでした。ネットワークや広告ブロックの設定を確かめて、再読み込みしてください'), 0); return t; }
+    if (typeof Peer !== 'function') { setTimeout(() => fail('通信の部品（PeerJS）を読み込めませんでした'), 0); return t; }
     try { peer = new Peer(isHost ? PREFIX + code : undefined, { debug: 0 }); } catch (e) { setTimeout(() => fail('接続エラー: ' + e.message), 0); return t; }
     const hook = (c, id) => {
       conns.set(id, c);
@@ -32,12 +33,13 @@
     const reached = () => { up = true; clearTimeout(tm); };
     peer.on('error', (e) => fail(e.type === 'peer-unavailable' ? '部屋が見つかりません' : e.type === 'unavailable-id' ? 'その部屋コードは使われています' : '接続エラー: ' + e.type));
     if (isHost) {
-      peer.on('open', () => { reached(); if (t.onopen) t.onopen(); });
+      peer.on('open', () => { reached(); if (t.onstage) t.onstage('open'); if (t.onopen) t.onopen(); });
       peer.on('connection', (c) => { const id = next++; c.on('open', () => { hook(c, id); t.onpeer(id); }); });
       // a host that lost the broker still has its players, but nobody new can find the room: it asks again a few seconds later
       peer.on('disconnected', () => { if (up && !closed) setTimeout(() => { try { if (!closed && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) { /* tried */ } }, 3000); });
     } else {
-      peer.on('open', () => { const c = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' }); c.on('open', () => { reached(); hook(c, 0); t.onpeer(0); }); });
+      // (t.onstage: how far it got, for the lobby to show - the broker reached, then the host)
+      peer.on('open', () => { if (t.onstage) t.onstage('find'); const c = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' }); c.on('open', () => { reached(); if (t.onstage) t.onstage('join'); hook(c, 0); t.onpeer(0); }); });
     }
     return t;
   };
@@ -64,12 +66,13 @@
           const id = next++; ids.set(id, d.from); bc.postMessage({ to: d.from, ok: id }); t.onpeer(id); return;
         }
         if (d.ok && gid !== null) return;
-        if (d.ok) { gid = d.ok; t.onpeer(0); return; }
+        if (d.ok) { gid = d.ok; if (t.onstage) t.onstage('join'); t.onpeer(0); return; }
         t.onmsg(isHost ? [...ids].find(([, g]) => g === d.from)[0] : 0, d.m);
       });
     };
-    if (isHost) setTimeout(() => t.onopen && t.onopen(), 0);
+    if (isHost) setTimeout(() => { if (t.onstage) t.onstage('open'); if (t.onopen) t.onopen(); }, 0);
     else {
+      setTimeout(() => { if (t.onstage && gid === null) t.onstage('find'); }, 0);
       // (a hello can go before the host's page listens - a busy machine loads it late: said again every second until it is answered)
       const hello = () => { if (closed || gid !== null) return; bc.postMessage({ to: 0, from: me, hi: 1 }); setTimeout(hello, 1000); };
       setTimeout(hello, 0);

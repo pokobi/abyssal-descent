@@ -29,6 +29,10 @@ const PORT = +process.env.COOP_PORT || 8971;
     await sleep(1500);
     const rich = 'G.game.run.coins = 1000000; 1';
     await h.eval(rich); await g.eval(rich);
+    // what each pays, counted apart from what comes in meanwhile (the clear's speed and flawless bonuses come 0.5 - 0.9 s after a screen's own
+    // clear - later on a guest's - and a body's coins can be drawn in): every fall of the coins is added up, every rise left out
+    const track = "(() => { const run = G.game.run; let v = run.coins; window.__spent = 0; Object.defineProperty(run, 'coins', { configurable: true, enumerable: true, get: () => v, set: (x) => { if (x < v) window.__spent += v - x; v = x; } }); return 1; })()";
+    await h.eval(track); await g.eval(track);
     // (the guest haggles: its prices are its own)
     await g.eval("for (let k = 0; k < 3; k++) G.player.addBuff('e_discount'); 1");
     const calm = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
@@ -60,37 +64,40 @@ const PORT = +process.env.COOP_PORT || 8971;
       const d = t.clone().sub(P.pos.clone().setY(P.pos.y + 1.62)); P.yaw = Math.atan2(-d.x, -d.z); P.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
       setTimeout(() => { G.input.pressed[G.BIND.interact[0]] = true; }, 120); return 1; })()`;
     const sold = (i) => `!!(G.game.shop && G.game.shop.offers[${i}] && G.game.shop.offers[${i}].sold)`;
-    const coins = 'G.game.run.coins';
+    const spent = 'window.__spent';
+    // (what the ware cost on that screen: a forge's or a tome's price is the one chosen, written on it as it is bought)
+    const priceOf = (i) => `G.game.shop.offers[${i}].price`;
 
     // ---- the guest buys one (with the interact key): sold out for the host too
     if (n >= 1) {
-      const c0 = await g.eval(coins);
+      const s0 = await g.eval(spent);
       for (let k = 0; k < 6 && !(await g.eval(sold(0))); k++) { await g.eval(press('G.game.shop.offers[0].pos', 'G.game.shop.offers[0].slot.y - 1.15')); await settle(g); }
-      const c1 = await g.eval(coins);
-      check(await g.eval(sold(0)) && c1 < c0, `the guest bought ware 1 with the interact key (${c0} → ${c1})`);
+      const paid = (await g.eval(spent)) - s0, pr = await g.eval(priceOf(0));
+      check(await g.eval(sold(0)) && paid > 0 && paid === pr, `the guest bought ware 1 with the interact key (paid ${paid}, its price ${pr})`);
       await h.until(sold(0), 4000).catch(() => {});
       check(await h.eval(sold(0)), 'and it is sold out on the host\'s screen');
       check(await h.eval('!G.game.shop.offers[0].mesh.visible'), 'its stand is gone there');
     }
     // ---- the host buys one: sold out for the guest
     if (n >= 2) {
-      const c0 = await h.eval(coins);
+      const s0 = await h.eval(spent);
       await h.eval(tap(1)); await settle(h);
-      const c1 = await h.eval(coins);
-      check(await h.eval(sold(1)) && c1 < c0, `the host bought ware 2 (${c0} → ${c1})`);
+      const paid = (await h.eval(spent)) - s0, pr = await h.eval(priceOf(1));
+      check(await h.eval(sold(1)) && paid > 0 && paid === pr, `the host bought ware 2 (paid ${paid}, its price ${pr})`);
       await g.until(sold(1), 4000).catch(() => {});
       check(await g.eval(sold(1)) && await g.eval('!G.game.shop.offers[1].mesh.visible'), 'and it is sold out on the guest\'s screen');
     }
     // ---- both at once: one has it, the other pays nothing
     if (n >= 3) {
       await h.eval(rich); await g.eval(rich);
+      const hs0 = await h.eval(spent), gs0 = await g.eval(spent);
       await Promise.all([h.eval(tap(2)), g.eval(tap(2))]);
       await Promise.all([settle(h), settle(g)]);
       await sleep(800);
       await Promise.all([settle(h), settle(g)]);
-      const ch0 = await h.eval(coins), cg0 = await g.eval(coins);
+      const hp = (await h.eval(spent)) - hs0, gp = (await g.eval(spent)) - gs0;
       check(await h.eval(sold(2)) && await g.eval(sold(2)), 'the ware both went for is sold out on both screens');
-      check((ch0 < 1000000) !== (cg0 < 1000000), `only one of the two paid for it (host ${1000000 - ch0}, guest ${1000000 - cg0})`);
+      check((hp > 0) !== (gp > 0), `only one of the two paid for it (host ${hp}, guest ${gp})`);
     } else console.log(`note: ${n} wares on the stall: the two-at-once part is left out`);
 
     // ---- the healing basin: once each
@@ -109,7 +116,13 @@ const PORT = +process.env.COOP_PORT || 8971;
     await g.close();
     await sleep(9500);
     g = await ch.page(url('Guest'));
-    await g.until('window.G && G.Coop && G.Coop.id >= 2 && G.game.run && G.Coop.fpOk !== undefined', 90000);
+    await g.until('window.G && G.Coop && G.Coop.id >= 2 && G.game.run && G.Coop.fpOk !== undefined', 90000).catch(async (e) => {
+      // (the way back in timed out: what each side was at)
+      const st = "JSON.stringify(window.G && G.Coop ? { id: G.Coop.id, role: G.Coop.role, live: G.Coop.live, inRoom: !!G.Coop._inRoom, run: !!G.game.run, st: G.game.state, area: G.game.area, tr: !!G.game.transitioning, warm: !!G.game._warming, err: (document.getElementById('cl-err') || {}).textContent, players: [...G.Coop.players.values()].map((p) => [p.id, p.name, Math.round(performance.now() - p.seen)]), pend: G.Coop.pend ? [...G.Coop.pend.values()].map((p) => [p.id, p.name]) : null } : 'no G')";
+      console.log('guest', await g.eval(st).catch((x) => x.message)); console.log('host', await h.eval(st).catch((x) => x.message));
+      console.log('errs', h.errs.concat(g.errs).slice(0, 4).join(' | ').slice(0, 600));
+      throw e;
+    });
     await g.eval(off);
     await g.until(up, 15000).catch(() => {});
     check(await g.eval(list) === la, 'the returning guest sees the same stall');

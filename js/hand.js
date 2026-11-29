@@ -67,20 +67,26 @@
   // 21), the metacarpals of the ring and little fingers (22, 23)
   const A = new Float32Array(24), _m = [0, 0, 0, 0], _p = [0, 0, 0, 0], _cuffA = new Float32Array(24);
   const PULL = [0.1, 0.12, 0.2, 0.12];
-  const pull = (arr, i, k) => { let v = arr[i]; for (let j = i - 1; j <= i + 1; j += 2) if (j >= 0 && j < 4) { const dd = arr[j] - arr[i]; v += k * Math.sign(dd) * Math.max(0, Math.abs(dd) - 0.55); } return v; };
+  // (each finger's joint drawn towards its neighbours', into out: written there, not given back - a number handed across a call that
+  // is not folded into its caller is boxed anew, every frame)
+  const _mq = new Float64Array(4), _pq = new Float64Array(4);
+  const pull = (arr, out) => { for (let i = 0; i < 4; i++) { let v = arr[i]; const k = PULL[i]; for (let j = i - 1; j <= i + 1; j += 2) if (j >= 0 && j < 4) { const dd = arr[j] - arr[i]; v += k * Math.sign(dd) * Math.max(0, Math.abs(dd) - 0.55); } out[i] = v; } };
   function solve(f, t, w) {
-    for (let i = 0; i < 4; i++) { const q = (f && f[i]) || REST.f; _m[i] = clamp(+q[0] || 0, LIM.mcp[0], LIM.mcp[1]); _p[i] = clamp(+q[1] || 0, LIM.pip[0], LIM.pip[1]); }
+    // (Math.min / Math.max written out, as clamp is: no number handed across a call of ours)
+    const mn = Math.min, mx = Math.max;
+    for (let i = 0; i < 4; i++) { const q = (f && f[i]) || REST.f; _m[i] = mn(LIM.mcp[1], mx(LIM.mcp[0], +q[0] || 0)); _p[i] = mn(LIM.pip[1], mx(LIM.pip[0], +q[1] || 0)); }
+    pull(_m, _mq); pull(_p, _pq);
     for (let i = 0; i < 4; i++) {
-      const q = (f && f[i]) || REST.f, m = clamp(pull(_m, i, PULL[i]), LIM.mcp[0], LIM.mcp[1]), p = clamp(pull(_p, i, PULL[i]), LIM.pip[0], LIM.pip[1]);
+      const q = (f && f[i]) || REST.f, m = mn(LIM.mcp[1], mx(LIM.mcp[0], _mq[i])), p = mn(LIM.pip[1], mx(LIM.pip[0], _pq[i]));
       // the last joint goes with the middle one: it cannot stay straight while the middle bends far, nor bend far while it is straight
-      const d = clamp(clamp(+q[2] || 0, 0.55 * p - 0.08, 0.35 + 0.85 * p), LIM.dip[0], LIM.dip[1]);
+      const d = mn(LIM.dip[1], mx(LIM.dip[0], mn(0.35 + 0.85 * p, mx(0.55 * p - 0.08, +q[2] || 0))));
       // the fingers come together as they close
-      const s = clamp((+q[3] || 0) * (1 - 0.65 * clamp(m / 1.4, 0, 1)), LIM.spr[i][0], LIM.spr[i][1]);
+      const s = mn(LIM.spr[i][1], mx(LIM.spr[i][0], (+q[3] || 0) * (1 - 0.65 * mn(1, mx(0, m / 1.4)))));
       A[i * 4] = m; A[i * 4 + 1] = p; A[i * 4 + 2] = d; A[i * 4 + 3] = s;
     }
     const tt = t || REST.t;
-    for (let k = 0; k < 4; k++) A[16 + k] = clamp(+tt[k] || 0, LIM.thumb[k][0], LIM.thumb[k][1]);
-    A[20] = clamp(w ? +w[0] || 0 : 0, LIM.wrist[0][0], LIM.wrist[0][1]); A[21] = clamp(w ? +w[1] || 0 : 0, LIM.wrist[1][0], LIM.wrist[1][1]);
+    for (let k = 0; k < 4; k++) A[16 + k] = mn(LIM.thumb[k][1], mx(LIM.thumb[k][0], +tt[k] || 0));
+    A[20] = mn(LIM.wrist[0][1], mx(LIM.wrist[0][0], w ? +w[0] || 0 : 0)); A[21] = mn(LIM.wrist[1][1], mx(LIM.wrist[1][0], w ? +w[1] || 0 : 0));
     // the palm hollows on the little finger's side as those fingers close
     A[22] = 0.1 * Math.max(0, A[8]); A[23] = 0.24 * Math.max(0, A[12]);
     return A;
@@ -89,19 +95,21 @@
 
   // ---- each bone's place: x -> BQ x + BT (in the hand's space)
   const NB = B.length, BQ = B.map(() => new QT()), BT = B.map(() => new V3()), _ql = new QT(), _q2 = new QT(), _v = new V3(), QI = new QT();
-  const qa = (out, ax, a) => out.setFromAxisAngle(ax, a);
+  // (a turn about ax by the angle A[k], written straight into the scratch quaternion out: the angle is not handed across a call - a
+  // number handed to one that is not folded into its caller is boxed anew, for every bone of every hand, every frame)
+  const qa = (out, ax, k) => { const a = 0.5 * A[k], s = Math.sin(a); out._x = ax.x * s; out._y = ax.y * s; out._z = ax.z * s; out._w = Math.cos(a); return out; };
   function place() {
     for (let b = 0; b < NB; b++) {
       const bb = B[b];
-      if (b === 0) qa(_ql, bb.flex, A[20]).multiply(qa(_q2, bb.dev, A[21]));
-      else if (b === 1) qa(_ql, bb.abd, A[19]).multiply(qa(_q2, bb.flex, A[16]));
-      else if (b === 2) qa(_ql, bb.flex, A[17]);
-      else if (b === 3) qa(_ql, bb.flex, A[18]);
+      if (b === 0) qa(_ql, bb.flex, 20).multiply(qa(_q2, bb.dev, 21));
+      else if (b === 1) qa(_ql, bb.abd, 19).multiply(qa(_q2, bb.flex, 16));
+      else if (b === 2) qa(_ql, bb.flex, 17);
+      else if (b === 3) qa(_ql, bb.flex, 18);
       else {
         const i = (b - 4) >> 2, k = (b - 4) & 3;
-        if (k === 0) { if (i >= 2) qa(_ql, bb.flex, A[20 + i]); else _ql.identity(); }
-        else if (k === 1) qa(_ql, bb.spread, A[i * 4 + 3]).multiply(qa(_q2, bb.flex, A[i * 4]));
-        else qa(_ql, bb.flex, A[i * 4 + k - 1]);
+        if (k === 0) { if (i >= 2) qa(_ql, bb.flex, 20 + i); else _ql.identity(); }
+        else if (k === 1) qa(_ql, bb.spread, i * 4 + 3).multiply(qa(_q2, bb.flex, i * 4));
+        else qa(_ql, bb.flex, i * 4 + k - 1);
       }
       const pq = bb.parent < 0 ? QI : BQ[bb.parent], pt = bb.parent < 0 ? null : BT[bb.parent];
       BQ[b].copy(pq).multiply(_ql);
@@ -342,7 +350,9 @@ vec3 hPerturb(vec3 sp, vec3 sn, vec2 dh, float fd) {
     for (const k in own) { own[k].computeBoundingSphere(); own[k].boundingSphere = new THREE.Sphere(new V3(0, 0, -0.06), 0.2); }
     const ang = new Float32Array(24);
     const pose = (f, t, w) => { solve(f, t, w); place(); skin(pa.array, na.array); ang.set(A); pa.needsUpdate = true; na.needsUpdate = true; };
-    const cuff = (at, dir) => { const a = _cuffA; a.set(A); A.set(ang); place(); cuffNow(at || new V3(), dir || new V3()); A.set(a); return { at, dir }; };
+    // (what cuff gives back is one object, kept: made anew each call it was a new object every frame)
+    const cr = { at: null, dir: null };
+    const cuff = (at, dir) => { const a = _cuffA; a.set(A); A.set(ang); place(); cr.at = at || new V3(); cr.dir = dir || new V3(); cuffNow(cr.at, cr.dir); A.set(a); return cr; };
     pose(null, null, null);
     return { hand: own.hand, pad: own.pad, strap: own.strap, pose, cuff, rest: REST };
   };

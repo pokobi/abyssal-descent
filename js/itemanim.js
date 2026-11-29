@@ -233,7 +233,10 @@
     // (the upper arm: from the sleeve's end, over the elbow, to the shoulder - where a hand is held far out the elbow comes into view)
     if (!UPG.c) { UPG.c = new THREE.CylinderGeometry(0.047, 0.056, 1, 20, 1, true); UPG.e = new THREE.SphereGeometry(0.049, 18, 12); }
     const up = new THREE.Mesh(UPG.c, M.sleeve), el = new THREE.Mesh(UPG.e, M.sleeve); g.add(up, el); up.visible = el.visible = false;   // (shown once laid: aim)
-    g.userData.hold = { oh, hq, mr, arm, right, f: F.f, t: F.t, w: [H.GRIP.fist.w[0], H.GRIP.fist.w[1]], sh: shoulderOf(right), roll: !!(opt && opt.roll), phi: null, up, el };
+    g.userData.hold = { oh, hq, mr, arm, right, f: F.f, t: F.t, w: [H.GRIP.fist.w[0], H.GRIP.fist.w[1]], sh: shoulderOf(right), roll: !!(opt && opt.roll), up, el,
+      // (rollTo's state, numbers from the start (ps: posed yet): a field once null holds each new number in a box of its own, made anew
+      // at every write)
+      phi: 0.5, th: 0.5, ps: 0, lt: 0.5, wt: 0.5, wdt: 0.5, fx: 0.5, lc: 0.5, gk: 0, tp: 0.5, tt: 0.5 };
     g.userData.arm = arm;
     g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
     oh.pose(F.f, F.t, g.userData.hold.w); placeSleeve(g.userData.hold);
@@ -281,18 +284,24 @@
   // how far into the view the open end of the sleeve (from the wrist S towards the elbow E) would be: 0 off the screen (no upper arm
   // is drawn past it, so where it shows, the arm ends in the air)
   const _se = new V3();
+  // (the view's half-widths, read once a look (viewAt) - not in each weighing)
+  const _cv = { ok: 0, tx: 0.5, ty: 0.5 };
+  function viewAt() {
+    const cam = G.weapons.vmCam; _cv.ok = cam ? 1 : 0; if (!cam) return;
+    _cv.ty = Math.tan(cam.fov * Math.PI / 360); _cv.tx = _cv.ty * cam.aspect;
+  }
+  // (into _rw.sn)
   function seen(S, E) {
-    const cam = G.weapons.vmCam; if (!cam) return 0;
-    _se.subVectors(E, S).setLength(SLV_LEN).add(S); if (_se.z > -0.03) return 0;
-    const ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * cam.aspect;
-    const m = Math.max(Math.abs(_se.x) / (-_se.z * tx), Math.abs(_se.y) / (-_se.z * ty));
-    return m < 1.05 ? 0.8 * (1.05 - m) + 0.1 : 0;   // (mild: the upper arm is drawn on past it, placeUpper)
+    _rw.sn = 0; if (!_cv.ok) return;
+    _se.subVectors(E, S).setLength(SLV_LEN).add(S); if (_se.z > -0.03) return;
+    const m = Math.max(Math.abs(_se.x) / (-_se.z * _cv.tx), Math.abs(_se.y) / (-_se.z * _cv.ty));
+    if (m < 1.05) _rw.sn = 0.8 * (1.05 - m) + 0.1;   // (mild: the upper arm is drawn on past it, placeUpper)
   }
   // the cost of one pose of a holding hand: turned phi about the hilt, its elbow at th round the circle the elbow can lie on (shoulder
   // and wrist fixed; th 0 low and out). The wrist's bend that lays the hand's forearm onto the way to that elbow (as aim bends it) is
   // weighed by how far it is from the bend at rest and how far past the wrist's reach (kept a little inside its ends, RCH_IN); then the
   // elbow's height, the turn and the elbow moved from the last frame's, the open sleeve in view. Leaves _wj, _S, _cE, _D (the forearm's
-  // way, in g's space) and _fxv (how far the hilt is out of the reach of any bend: FIX_IN past it is left as the motion has it).
+  // way, in g's space) and _pv.fx (how far the hilt is out of the reach of any bend: FIX_IN past it is left as the motion has it).
   // Every turn is weighed with the wrist where that turn puts it: the turn is not carried from frame to frame as an iteration (it was:
   // where turning the hand moved the wrist so that the forearm's way swung on further than the turn, each frame overshot the last, and
   // a hilt held out of reach - the run's tilted blade - shook between two turns at the frame rate)
@@ -301,67 +310,136 @@
   // answered by turning the hilt, the hand on it, the least that brings the forearm into the wrist's reach (FIX_IN short of it is
   // left); and the elbow is kept out of the view (the upper arm, drawn to it, covered the screen after a heavy blow).
   const _hv = new V3(), _hc = new V3(), RCH_IN = 0.08, PHI_MAX = Math.PI, FIX_IN = 0.06;
-  let _fxv = 0, _past = 0;
+  // (_pv.fx, _pv.past: kept on an object, not in a let of the module - a number written there is boxed anew at every write)
+  const _pv = { fx: 0.5, past: 0.5 };
+  // (into _rw.iv)
   function inView(p, k) {
-    const cam = G.weapons.vmCam; if (!cam || p.z > -0.02) return 0;
-    const ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * cam.aspect, m = Math.max(Math.abs(p.x) / (-p.z * tx), Math.abs(p.y) / (-p.z * ty));
-    return m < 1.15 ? k * (1.15 - m) : 0;
+    _rw.iv = 0; if (!_cv.ok || p.z > -0.02) return;
+    const m = Math.max(Math.abs(p.x) / (-p.z * _cv.tx), Math.abs(p.y) / (-p.z * _cv.ty));
+    if (m < 1.15) _rw.iv = k * (1.15 - m);
   }
-  function poseCost(h, g, co, phi, th) {
-    const c = Math.cos(phi), s = Math.sin(phi);
+  // (the weighing in two parts: what a turn phi gives, the same wherever round its circle the elbow lies (rowAt), then the elbow's
+  // place th (costAt) - the spread weighs a whole row of places on one turn's part. Round the circle the elbow is C0 + N1 cos th +
+  // N2 sin th, and the forearm's way in the closed hand's frame B0 + B1 cos th + B2 sin th, made a unit: the turn, the mirror and
+  // the hand's own turn are each the same linear map on every part)
+  // (the numbers go between these on the fields of _rw and _wk, not as arguments or as what a function gives back: a number handed
+  // across a call that is not folded into its caller is boxed anew, and these run some hundreds of times a frame)
+  const _rw = { cp: 0.5, c: 0.5, s: 0.5, phi: 0.5, th: 0.5, ct: 0.5, st: 0.5, v: 0.5, sn: 0.5, iv: 0.5 };
+  const _C0 = new V3(), _N1 = new V3(), _N2 = new V3(), _B0 = new V3(), _B1 = new V3(), _B2 = new V3(), _gi3 = new THREE.Matrix3();
+  function toHand(out, h) {
+    const c = _rw.c, s = _rw.s;
+    out.applyMatrix3(_gi3); const x = out.x * c - out.z * s, z = out.x * s + out.z * c;
+    out.x = h.right ? x : -x; out.z = z; out.applyQuaternion(h.hqi);
+  }
+  function rowAt(h, g) {
+    const phi = _rw.phi, c = Math.cos(phi), s = Math.sin(phi); _rw.c = c; _rw.s = s;
     _wj.set(_rp.x * c + _rp.z * s, _rp.y, -_rp.x * s + _rp.z * c); _S.copy(_wj).applyMatrix4(g.matrixWorld);
     let d = h.sh.distanceTo(_S); _ax.subVectors(h.sh, _S).divideScalar(d || 1);
     const reach = d >= UPPER + FORE - 0.002; d = Math.max(d, 0.05);
     const a = reach ? FORE : (FORE * FORE - UPPER * UPPER + d * d) / (2 * d), r = reach ? 0 : Math.sqrt(Math.max(0, FORE * FORE - a * a));
     _n1.set(h.right ? 0.55 : -0.55, -1, 0.15); _n1.addScaledVector(_ax, -_n1.dot(_ax)).normalize(); _n2.crossVectors(_ax, _n1);
-    _cE.copy(_S).addScaledVector(_ax, a).addScaledVector(_n1, Math.cos(th) * r).addScaledVector(_n2, Math.sin(th) * r);
-    _D.copy(_cE).applyMatrix4(_gi).sub(_wj).normalize();
+    _C0.copy(_S).addScaledVector(_ax, a); _N1.copy(_n1).multiplyScalar(r); _N2.copy(_n2).multiplyScalar(r);
+    toHand(_B0.copy(_ax).multiplyScalar(a), h); toHand(_B1.copy(_N1), h); toHand(_B2.copy(_N2), h);
+    let dp = 0; if (h.ps) { dp = phi - h.phi; dp -= Math.round(dp / TAU) * TAU; }
+    _rw.cp = 0.3 * (1 - c) + 0.1 * dp * dp;
+  }
+  // one weighing at (_rw.phi, _rw.th), into _rw.v
+  function poseCost(h, g, co) { rowAt(h, g); const th = _rw.th; _rw.ct = Math.cos(th); _rw.st = Math.sin(th); costAt(h, co); }
+  function costAt(h, co) {
+    const th = _rw.th, ct = _rw.ct, st = _rw.st;
+    _cE.copy(_C0).addScaledVector(_N1, ct).addScaledVector(_N2, st);
     // (the forearm's way in the hand's space: turned back by phi, mirrored for the left hand, into the frame of the closed hand)
-    _hv.set(_D.x * c - _D.z * s, _D.y, _D.x * s + _D.z * c); if (!h.right) _hv.x = -_hv.x; _hv.applyQuaternion(h.hqi);
+    _hv.copy(_B0).addScaledVector(_B1, ct).addScaledVector(_B2, st).normalize();
     const fl = Math.atan2(-_hv.y, Math.max(0.05, _hv.z)), dv = Math.asin(U.clamp(_hv.x, -1, 1)), L = h.lim, w0 = h.w0;
     // (the way the wrist can give nearest the one asked for - hand.js B[0]: (sin dev, -cos dev sin flex, cos dev cos flex) - and the
     // angle it falls short by)
     const cF = U.clamp(fl, L[0], L[1]), cD = U.clamp(dv, L[2], L[3]), cc = Math.cos(cD);
     _hc.set(Math.sin(cD), -cc * Math.sin(cF), cc * Math.cos(cF));
-    _past = Math.acos(U.clamp(_hc.dot(_hv), -1, 1)); _fxv = co ? Math.max(0, _past - FIX_IN) : 0;
-    let dp = 0, dt = 0;
-    if (h.phi != null) { dp = phi - h.phi; dp -= Math.round(dp / TAU) * TAU; }
-    if (h.th != null) { dt = th - h.th; dt -= Math.round(dt / TAU) * TAU; }
-    return 0.35 * ((cF - w0[0]) * (cF - w0[0]) + (cD - w0[1]) * (cD - w0[1])) + 3 * _past * _past
-      + 1.1 * (1 - Math.cos(th)) + 0.3 * (1 - Math.cos(phi)) + 0.1 * dp * dp + 0.3 * dt * dt + seen(_S, _cE) + inView(_cE, 2);
+    const past = Math.acos(U.clamp(_hc.dot(_hv), -1, 1)); _pv.past = past; _pv.fx = co ? Math.max(0, past - FIX_IN) : 0;
+    let dt = 0;
+    if (h.ps) { dt = th - h.th; dt -= Math.round(dt / TAU) * TAU; }
+    _rw.v = 0.35 * ((cF - w0[0]) * (cF - w0[0]) + (cD - w0[1]) * (cD - w0[1])) + 3 * past * past
+      + 1.1 * (1 - ct) + _rw.cp + 0.3 * dt * dt;
+    seen(_S, _cE); inView(_cE, 2); _rw.v += _rw.sn + _rw.iv;
   }
-  // the least-cost pose near (p0, the last th): a spread of turns about p0 (on the first frame, about the hand's own grip) by the
-  // elbow's circle, then walked down to its bottom. Leaves the pose's values as poseCost does, the result in _pt
-  const _pt = { phi: 0, th: 0 }, _wk = { phi: 0, th: 0, c: 0 };
+  // the least-cost pose (bestPose): leaves the pose's values as poseCost does, the result in _pt
+  const _pt = { phi: 0.5, th: 0.5, c: 0.5 }, _wk = { phi: 0.5, th: 0.5, c: 0.5, sp: 0.5, st: 0.5, lo: 0.5 };
   // (the eight ways round, the diagonals too: the bottom is often a long valley across both - turning the hand and moving the elbow
   // trade against each other - and a walk along the axes alone stops anywhere along it, a little elsewhere each frame)
   // (walked down to 1e-5 rad: stopped at 3e-4, on a lattice laid from wherever the walk began, the answer stepped between neighbouring
   // points from frame to frame, and a still hand trembled sideways by a few hundredths of a millimetre, every frame)
-  function walk(h, g, co, bp, bt, best, sp, st) {
-    for (let it = 0; it < 140 && sp > 1e-5; it++) {
+  // (from _wk's phi, th and c (the cost there), its steps sp, st down to lo; the bottom back in _wk)
+  function walk(h, g, co) {
+    let bp = _wk.phi, bt = _wk.th, best = _wk.c, sp = _wk.sp, st = _wk.st;
+    const end = _wk.lo;
+    for (let it = 0; it < 140 && sp > end; it++) {
       let moved = false;
       for (let j = 0; j < 8; j++) {
-        const dj = j < 4 ? j : j + 1, phi = bp + ((dj % 3) - 1) * sp, th = bt + (((dj / 3) | 0) - 1) * st, v = poseCost(h, g, co, phi, th);
+        const dj = j < 4 ? j : j + 1, phi = bp + ((dj % 3) - 1) * sp, th = bt + (((dj / 3) | 0) - 1) * st;
+        _rw.phi = phi; _rw.th = th; poseCost(h, g, co); const v = _rw.v;
         if (v < best - 1e-12) { best = v; bp = phi; bt = th; moved = true; }
       }
       if (!moved) { sp *= 0.5; st *= 0.5; }
     }
     _wk.phi = bp; _wk.th = bt; _wk.c = best;
   }
-  function bestPose(h, g, co, p0) {
-    const NP = 16, NT = 16, t0 = h.th == null ? 0 : h.th;
-    let bp = 0, bt = 0, best = Infinity;
-    for (let i = 0; i < NP; i++) {
-      const phi = -PHI_MAX + (i + 0.5) * 2 * PHI_MAX / NP;
-      for (let k = 0; k < NT; k++) { const th = k * TAU / NT, v = poseCost(h, g, co, phi, th); if (v < best) { best = v; bp = phi; bt = th; } }
+  // Walked down from where the hand was (p0, t0); where full is given, the whole spread of turns by the elbow's circle is looked over
+  // too, its lowest walked down, and taken only where clearly lower: a hand at rest stays where it was, and a far better pose is still
+  // taken. (Each weighing on its own, with the walks to their ends, it cost 1300 weighings and 0.8 ms a frame: 2026-11-30)
+  // (near a smooth bottom, Newton's steps on the cost's slope and curve, read from five weighings round the point: three or four steps
+  // reach the bottom to well under 1e-5 rad, with no lattice to step between, in a fifth of the walk's weighings. Where the curve is
+  // not a bowl - a wrist at its end, a kink of the cost - or a step does not go down, the walk takes over: 0 back)
+  const NW_E = 1e-3, GCT = new Float64Array(16), GST = new Float64Array(16);
+  for (let k = 0; k < 16; k++) { GCT[k] = Math.cos(k * TAU / 16); GST[k] = Math.sin(k * TAU / 16); }
+  // (from _wk's phi, th and c; the bottom back in _wk)
+  function newton(h, g, co) {
+    let bp = _wk.phi, bt = _wk.th, best = _wk.c;
+    for (let it = 0; it < 12; it++) {
+      // (the three on bp share one turn's part)
+      _rw.phi = bp; rowAt(h, g);
+      _rw.th = bt + NW_E; _rw.ct = Math.cos(_rw.th); _rw.st = Math.sin(_rw.th); costAt(h, co); const fpy = _rw.v;
+      _rw.th = bt - NW_E; _rw.ct = Math.cos(_rw.th); _rw.st = Math.sin(_rw.th); costAt(h, co); const fmy = _rw.v;
+      _rw.phi = bp - NW_E; _rw.th = bt; poseCost(h, g, co); const fmx = _rw.v;
+      _rw.phi = bp + NW_E; rowAt(h, g); costAt(h, co); const fpx = _rw.v;
+      _rw.th = bt + NW_E; _rw.ct = Math.cos(_rw.th); _rw.st = Math.sin(_rw.th); costAt(h, co); const fxy = _rw.v;
+      const gx = (fpx - fmx) / (2 * NW_E), gy = (fpy - fmy) / (2 * NW_E), e2 = NW_E * NW_E;
+      const hxx = (fpx - 2 * best + fmx) / e2, hyy = (fpy - 2 * best + fmy) / e2, hxy = (fxy - fpx - fpy + best) / e2;
+      const det = hxx * hyy - hxy * hxy; if (!(hxx > 0) || !(det > 0)) return 0;
+      let dx = -(hyy * gx - hxy * gy) / det, dy = -(hxx * gy - hxy * gx) / det;
+      const l = Math.sqrt(dx * dx + dy * dy); if (l > 0.05) { dx *= 0.05 / l; dy *= 0.05 / l; }
+      // (on to a step under 1e-7: stopped at 1e-4, where it stopped differed a little from frame to frame, and a hand at the end of its
+      // stride shook sideways by thousandths of a millimetre. A longer step must go down)
+      _rw.phi = bp + dx; _rw.th = bt + dy; poseCost(h, g, co); const v = _rw.v;
+      if (l < 1e-7) { if (v <= best + 1e-12) { bp += dx; bt += dy; best = v; } break; }
+      if (!(v <= best)) return 0;
+      bp += dx; bt += dy; best = v;
     }
-    walk(h, g, co, bp, bt, best, PHI_MAX / (NP - 1), TAU / NT / 2); bp = _wk.phi; bt = _wk.th; best = _wk.c;
-    // (and walked down from where the hand was (p0, the last th), with short steps: kept unless the spread found a bottom clearly
-    // lower - a hand at rest stays where it was, and a far better pose is still taken)
-    walk(h, g, co, p0, t0, poseCost(h, g, co, p0, t0), 0.02, 0.02);
-    if (_wk.c <= best + 1e-4) { bp = _wk.phi; bt = _wk.th; best = _wk.c; }
-    poseCost(h, g, co, bp, bt); _pt.phi = bp; _pt.th = bt - Math.round(bt / TAU) * TAU;
-    return best;
+    _wk.phi = bp; _wk.th = bt; _wk.c = best; return 1;
+  }
+  // (from _pt's phi and th; the answer back in _pt)
+  function bestPose(h, g, co, full) {
+    const NP = 16, NT = 16, p0 = _pt.phi, t0 = _pt.th;
+    _rw.phi = p0; _rw.th = t0; poseCost(h, g, co); _wk.phi = p0; _wk.th = t0; _wk.c = _rw.v;
+    // (a newton that gives up leaves _wk as it found it)
+    if (!newton(h, g, co)) { _wk.sp = 0.02; _wk.st = 0.02; _wk.lo = 1e-5; walk(h, g, co); }
+    let bp = _wk.phi, bt = _wk.th, best = _wk.c;
+    // (full 2: the spread only where the bottom near the hand has risen since the last frame's - the motion has moved on, and a far
+    // better pose may have opened)
+    if (full === 1 || (full === 2 && best > h.lc + 0.02)) {
+      let gp = 0, gt = 0, gb = Infinity;
+      for (let i = 0; i < NP; i++) {
+        _rw.phi = -PHI_MAX + (i + 0.5) * 2 * PHI_MAX / NP; rowAt(h, g);
+        for (let k = 0; k < NT; k++) {
+          _rw.th = k * TAU / NT; _rw.ct = GCT[k]; _rw.st = GST[k]; costAt(h, co);
+          if (_rw.v < gb) { gb = _rw.v; gp = _rw.phi; gt = _rw.th; }
+        }
+      }
+      // (walked down coarsely, then Newton's steps - or the walk on to its end - from there)
+      _wk.phi = gp; _wk.th = gt; _wk.c = gb; _wk.sp = PHI_MAX / (NP - 1); _wk.st = TAU / NT / 2; _wk.lo = 0.03; walk(h, g, co);
+      if (!newton(h, g, co)) { _wk.sp = 0.03; _wk.st = 0.03; _wk.lo = 1e-5; walk(h, g, co); }
+      if (_wk.c < best - 1e-4) { bp = _wk.phi; bt = _wk.th; best = _wk.c; }
+    }
+    _rw.phi = bp; _rw.th = bt; poseCost(h, g, co); _pt.phi = bp; _pt.th = bt - Math.round(bt / TAU) * TAU; _pt.c = best;
   }
   const _ha = new V3(), _hq2 = new THREE.Quaternion(), _hy = new THREE.Quaternion();
   function rollTo(g, h, co) {
@@ -369,13 +447,19 @@
       const L = G.GFX.Hand.LIM.wrist, mF = (L[0][1] - L[0][0]) * RCH_IN, mD = (L[1][1] - L[1][0]) * RCH_IN;
       h.hqi = h.hq.quaternion.clone().invert(); h.lim = [L[0][0] + mF, L[0][1] - mF, L[1][0] + mD, L[1][1] - mD]; h.w0 = G.GFX.Hand.GRIP.fist.w;
     }
-    _rp.copy(h.hq.position); if (!h.right) _rp.x = -_rp.x;
-    let phi = h.phi == null ? 0 : h.phi, bestT = h.th == null ? 0 : h.th, fixA = 0;
+    _rp.copy(h.hq.position); if (!h.right) _rp.x = -_rp.x; viewAt();
+    // (looked for from the last frame's answer (tp, tt), not from the eased pose: a far better pose the spread found is kept to on the
+    // frames between, while the hand eases over to it)
+    let phi = h.ps ? h.tp : 0, bestT = h.ps ? h.tt : 0, fixA = 0;
     if (!h.E) h.E = new V3();
     for (let pass = 0; pass < 2; pass++) {
-      g.updateWorldMatrix(true, false); _gi.copy(g.matrixWorld).invert();
-      bestPose(h, g, co, phi);
-      phi = _pt.phi; bestT = _pt.th; fixA = _fxv;
+      g.updateWorldMatrix(true, false); _gi.copy(g.matrixWorld).invert(); _gi3.setFromMatrix4(_gi);
+      // (the second look, after the hilt is turned into reach, starts from the first's answer, near it: no spread)
+      // (the spread on every other frame, and on any frame where the bottom near the hand has risen: rollTo cost 0.3 ms a frame with it
+      // every frame)
+      _pt.phi = phi; _pt.th = bestT;
+      if (pass === 0) { h.gk ^= 1; bestPose(h, g, co, !h.ps || h.gk ? 1 : 2); h.lc = _pt.c; } else bestPose(h, g, co, 0);
+      phi = _pt.phi; bestT = _pt.th; fixA = _pv.fx;
       // (the hilt turned into the hand's reach, with what is in it: in the hand's frame, the turn that takes the way the wrist can
       // give onto the way asked for; then into the frame of g's parent - the hand's frame there is turned phi about y, mirrored in x
       // for the left hand, and the closed hand's own turn - and eased from the last frame's where it would jump far)
@@ -393,21 +477,22 @@
       if (h.fx < 0.005) break;
       const p = g.parent;
       _fr.copy(p.quaternion).multiply(h.fq).multiply(_fi.copy(p.quaternion).invert());
-      p.quaternion.multiply(h.fq); for (const o of co) if (o) o.quaternion.premultiply(_fr);
+      p.quaternion.multiply(h.fq); for (let i = 0; i < co.length; i++) if (co[i]) co[i].quaternion.premultiply(_fr);
     }
     // (the turn and the elbow follow what was found over about 1/30 s of the game's time, the same at any frame rate: where the wrist
     // is bent to its end the best turn is only loosely held, and taken bare each frame it trembled by a degree or so)
     // (the turn and the elbow's place round its circle eased, not the elbow's point: a point left behind while the wrist swept on in a
     // blow bent the wrist away from the forearm)
-    const now = G.game ? G.game.time : 0, fdt = h.lt == null ? -1 : now - h.lt; h.lt = now;
-    if (h.phi == null || h.th == null || fdt < 0 || fdt > 0.25) { h.phi = phi; h.th = bestT; }
+    const now = G.game ? G.game.time : 0, fdt = h.ps ? now - h.lt : -1; h.lt = now;
+    h.tp = phi - Math.round(phi / TAU) * TAU; h.tt = bestT;
+    if (!h.ps || fdt < 0 || fdt > 0.25) { h.phi = phi; h.th = bestT; h.ps = 1; }
     else {
       const k = 1 - Math.exp(-fdt / 0.03);
       let d = bestT - h.th; d -= Math.round(d / TAU) * TAU; h.th += d * k;
       d = phi - h.phi; d -= Math.round(d / TAU) * TAU; h.phi += d * (1 - Math.exp(-fdt / 0.05));
     }
     h.th -= Math.round(h.th / TAU) * TAU; h.phi -= Math.round(h.phi / TAU) * TAU;
-    poseCost(h, g, co, h.phi, h.th); h.E.copy(_cE);
+    _rw.phi = h.phi; _rw.th = h.th; poseCost(h, g, co); h.E.copy(_cE);
     h.mr.rotation.y = h.phi;
   }
   // (co: what the hand holds, to be turned with it where the hilt has to be brought into the hand's reach: rollTo)
@@ -426,7 +511,8 @@
     // (measured from the last frame's bend, by the game's time: a hand aimed twice in a frame moves no further)
     if (h.roll) {
       const now = G.game ? G.game.time : 0;
-      if (h.wt !== now) { h.wp = h.wp || [0, 0]; h.wp[0] = h.w[0]; h.wp[1] = h.w[1]; h.wdt = h.wt == null ? -1 : now - h.wt; h.wt = now; }
+      if (!h.wp) { h.wp = [h.w[0], h.w[1]]; h.wdt = -1; h.wt = now; }
+      else if (h.wt !== now) { h.wp[0] = h.w[0]; h.wp[1] = h.w[1]; h.wdt = now - h.wt; h.wt = now; }
       if (h.wdt > 0 && h.wdt <= 0.25) { const m = 18 * h.wdt; h.w[0] = h.wp[0] + U.clamp(wf - h.wp[0], -m, m); h.w[1] = h.wp[1] + U.clamp(wd - h.wp[1], -m, m); }
       else { h.w[0] = wf; h.w[1] = wd; }
     } else { h.w[0] = wf; h.w[1] = wd; }
@@ -576,6 +662,15 @@
     mats();
     for (const it of G.ITEMS || []) { try { p.add(buildItem(it.cat === 'grenade' ? 'throw' : LOOK[it.id] || IA.kindOf(it.id), it.id)); } catch (e) { /* made when used */ } }
     try { const F = foreArm(p, new V3(0, 0, -1), new V3(0, 0, -0.7), new V3(0, 1, 0), 0); putG(F, 'bandWrap'); putG(F, 'bandRoll'); putG(F.userData.hand, 'kit'); } catch (e) { /* made when used */ }
+    // (a turning hand's grip (rollTo) worked through in many ways once: its code compiled here, not on the first frame a melee weapon
+    // is held, which took 3 ms more)
+    try {
+      // (in a holder of its own, with a stand-in for what it holds: the hilt's turn into reach turns the holder and that, as a blade's)
+      const k = new THREE.Group(), c = new THREE.Group(); p.add(k); k.add(c);
+      const g = hand(k, true, null, { roll: true }), co = [c];
+      if (g.userData.hold) for (let i = 0; i < 240; i++) { k.rotation.set(Math.sin(i * 0.7) * 1.2, i * 0.37, Math.cos(i * 0.9) * 0.8); k.position.set(0.2, -0.2, -0.4); k.updateMatrixWorld(true); aim(g, co); }
+      p.remove(k); live.delete(g);
+    } catch (e) { /* compiled when used */ }
   };
   // the bandage: the left forearm held out across the view, the right hand winds the roll round it (see bandStep)
   const ELB_R = new V3(0.13, -0.3, 0.2);   // (where the right elbow is from the right wrist: down, out and back)

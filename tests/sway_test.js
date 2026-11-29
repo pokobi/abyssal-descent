@@ -70,14 +70,18 @@ function gripPage(id, sc) {
   const K = sc === 'heavy' ? { 0: () => { I.mouse[2] = true; I.mpressed && (I.mpressed[2] = true); }, 1: () => { I.mouse[2] = false; } }
     : { 0: () => key('KeyR', true), 22: hit, 34: hit, 46: () => key('KeyR', false) };
   GM.dev = { god: true, noCd: true, speed: 1 };
+  // (the time the holding hands' grip takes in a frame (IA.aim, rollTo in it), its most in any frame from the weapon taken in hand on)
+  const IA = G.ItemAnim, aim0 = IA.aim; let aT = 0, aimMax = 0;
+  IA.aim = function () { const t = performance.now(); try { return aim0.apply(this, arguments); } finally { aT += performance.now() - t; } };
+  const step = () => { aT = 0; GM.step(1 / 60, 1); aimMax = Math.max(aimMax, aT); };
   I.clear(); P.melee = W.makeMelee(id); P.meleeMode = true; W.equip(true); if (W.melee && W.melee.show) W.melee.show(true);
   if (window.__swayP0) P.pos.copy(window.__swayP0.p); P.vel && P.vel.set(0, 0, 0); P.yaw = Math.PI / 4; P.pitch = 0.02;
-  for (let i = 0; i < 70; i++) GM.step(1 / 60, 1);
+  for (let i = 0; i < 70; i++) step();
   try { G.enemies.clear(); } catch (e) { }
   const root = W.vmRoot.children.filter((c) => c.visible).pop(), r = root.children[0];
   const wg = r.children.find((c) => c.isGroup && c.children.length > 2) || r.children[0];
   let rh = null; root.traverse((o) => { if (o.userData && o.userData.hold && o.userData.hold.right && !rh) rh = o; });
-  if (!rh) return JSON.stringify({ none: 1 });
+  if (!rh) { IA.aim = aim0; return JSON.stringify({ none: 1 }); }
   const h = rh.userData.hold, cam = W.vmCam, v = new THREE.Vector3(), wj = new THREE.Vector3(), mi = new THREE.Matrix4();
   const q1 = new THREE.Quaternion(), qw = new THREE.Quaternion(), q2 = new THREE.Quaternion(), s = new THREE.Vector3();
   const ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * cam.aspect;
@@ -85,7 +89,7 @@ function gripPage(id, sc) {
   let lw = null, lq = null;
   for (let f = 0; f < 60; f++) {
     if (K[f]) K[f]();
-    GM.step(1 / 60, 1); if (I.mpressed) { I.mpressed[0] = false; I.mpressed[2] = false; }
+    step(); if (I.mpressed) { I.mpressed[0] = false; I.mpressed[2] = false; }
     W.vmRoot.updateMatrixWorld(true);
     h.hq.matrixWorld.decompose(wj, qw, s); wj.setFromMatrixPosition(h.hq.matrixWorld);
     v.subVectors(h.E, wj); mi.copy(h.hq.matrixWorld).invert(); v.transformDirection(mi);
@@ -107,6 +111,7 @@ function gripPage(id, sc) {
   }
   I.clear();
   for (const k of ['past', 'past1', 'dw', 'dR']) out[k] = +out[k].toFixed(3);
+  out.aimMax = +aimMax.toFixed(2); IA.aim = aim0;
   return JSON.stringify(out);
 }
 
@@ -148,6 +153,8 @@ function gripPage(id, sc) {
         check(r.past < 0.45, `${id} ${sc}: the wrist bends within its reach toward the forearm (past it by ${r.past} rad, at most 0.45)`);
         check(r.dw < 0.45, `${id} ${sc}: the wrist's bend does not jump between frames (${r.dw} rad at frame ${r.dwAt}, at most 0.45)`);
         check(r.dR < 30, `${id} ${sc}: the hand does not jump about the hilt between frames (${r.dR.toFixed(1)} degrees at frame ${r.dRAt}, under 30)`);
+        // (the grip's search took 0.3-0.6 ms at most in a frame, 2026-11-30; 1.3-4.7 before. 10 ms leaves room for a busy machine)
+        check(r.aimMax < 10, `${id} ${sc}: the grip's reckoning takes under 10 ms in any frame (at most ${r.aimMax} ms)`);
         if (id !== 'm_spear') check(r.inView <= 2, `${id} ${sc}: the elbow stays out of the view (in it ${r.inView} frames)`);
       }
     }

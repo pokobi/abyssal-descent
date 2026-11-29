@@ -1202,7 +1202,7 @@
       else if (st.fear > 0) { const l = distH || 1; mx = -toT.x / l; mz = -toT.z / l; speed *= 1.1; this.attackState = null; this.wind = 0; }
       else if (this.attackState) { const r = this.updateAttack(sdt, tgt, toT, distH); if (r) { mx = r.x; mz = r.z; speed = r.speed ?? speed; } }
       else if (probe) { const r = this.probeMove(probe, toT, distH, sdt); mx = r.x; mz = r.z; speed *= r.k; }
-      else if (blind) { this.wanderT = (this.wanderT || 0) - dt; if (this.wanderT <= 0) { this.wanderT = 2; this.wanderA = Math.random() * 6.28; } mx = Math.cos(this.wanderA); mz = Math.sin(this.wanderA); speed *= 0.4; }
+      else if (blind) { this.wanderT = (this.wanderT || 0) - dt; if (this.wanderT <= 0) { this.wanderT = 1.6 + Math.random() * 1.6; this.wanderA = Math.random() * 6.28; } if (this.wanderT > 0.9) { mx = Math.cos(this.wanderA); mz = Math.sin(this.wanderA); speed *= 0.4; } } // (it cannot see you: a few steps one way, then it stops and looks about, see the facing below)
       else {
         const mv = this.decideMove(tgt, toT, distH, sdt);
         mx = mv.x; mz = mv.z; if (mv.speed !== undefined) speed = mv.speed * sm;
@@ -1221,8 +1221,12 @@
       // aura damage (abyss)
       if (def.aura && distH < 3.5 && Math.abs(toT.y) < 2.5 && tgt.isPlayer) { this.auraT = (this.auraT || 0) - dt; if (this.auraT <= 0) { this.auraT = 1; C.damagePlayer(this.dmg * 0.25, { src: 'aoe', attacker: this, pos: this.pos }); } }
       // face movement or target
-      const faceT = this.attackState || distH < 12 || def.ai === 'ranged';
-      const wantYaw = faceT && !(st.fear > 0) ? Math.atan2(toT.x, toT.z) : (mx || mz) ? Math.atan2(mx, mz) : this.yaw;
+      // (while it cannot see you - you are unseen, or it is blinded - it never faces where you really are: it looks the way it wanders,
+      // and where it stops it turns its head left and right. A blow already begun, a shot it goes to look into, and fear keep their own facing)
+      const seek = blind && !this.attackState && !probe && !(st.fear > 0);
+      const faceT = !seek && (this.attackState || distH < 12 || def.ai === 'ranged');
+      const wantYaw = seek ? Math.atan2(Math.cos(this.wanderA || 0), Math.sin(this.wanderA || 0)) + (this.wanderT <= 0.9 ? Math.sin(G.game.time * 5 + (this.wanderA || 0)) * 0.9 : 0)
+        : faceT && !(st.fear > 0) ? Math.atan2(toT.x, toT.z) : (mx || mz) ? Math.atan2(mx, mz) : this.yaw;
       if (!(st.stun > 0 || st.frozen > 0) && !(this.attackState && this.attackState.lockYaw)) this.yaw += U.wrapAngle(wantYaw - this.yaw) * per144(Math.min(1, H144 * (this.big ? 4 : 8)), dt);
       this.physics(sdt, mx, mz, speed);
       // anti-stuck: wanted to move for a while but barely did -> sidestep / hop

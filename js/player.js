@@ -721,7 +721,7 @@
     handsBlocked() { return !!this.pileState; }
     fellInPit() {
       // a fall into the void: 30% of max HP, every field alike, straight off the HP - past the overshield, defence and armour (combat.js src 'fall')
-      let dmg = this.has('m_feather') ? 0 : Math.round(this.stats.maxHp * G.FALL_FRAC);
+      let dmg = Math.round(this.stats.maxHp * G.FALL_FRAC * (this.has('m_feather') ? 0.5 : 1)); // (羽毛の加護: half)
       if (G.world.fallSpot) { dmg = Math.min(dmg, Math.max(0, Math.floor(this.hp) - 1)); this.pos.copy(G.world.fallSpotAt ? G.world.fallSpotAt(this.pos) : G.world.fallSpot); } // the last field: a heavy fall that never kills, then back on the nearest whole tile
       else {
         this.pos.copy(this.lastSafe);

@@ -24,7 +24,7 @@
     ['h_regen', 'heal', '再生の薬', '💉', 'uncommon', 110, '10秒間、毎秒HP9回復。', { heal: 90, over: 10 }],
     ['h_troll', 'heal', 'トロールの心臓', '🫀', 'legendary', 320, '最大HP+15（永続）、HP40回復。', { heal: 40, maxHp: 15 }],
     ['h_apple', 'heal', '黄金の林檎', '🍎', 'epic', 320, 'HP50回復＋オーバーシールド40。', { heal: 50, os: 40 }],
-    ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '所持していると、死亡時に自動で使用されHP全快で復活する。', { revive: true }],
+    ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '死亡時にHP全快で復活する（持っていれば自動で使う）。', { revive: true }],
     ['h_ambrosia', 'heal', '神酒', '🍶', 'legendary', 900, 'HPを全回復する。さらに10秒間、受けたダメージの半分をすぐに回復する。', { heal: 9999, ambrosia: 10 }],
     ['h_water', 'heal', '清めの水', '⚗️', 'rare', 180, '状態異常を解除してHP10回復。さらに90秒間、状態異常の持続時間-70%・炎上と毒の被ダメ-50%。', { heal: 10, cleanse: true, resist: 90 }],
     // utilities
@@ -127,7 +127,7 @@
     ['flight', '飛翔', '🪽', 'rare', 2800, 12, '真上へ大きく飛び上がり、3秒間滑空できる。', { dur: 3 }],
     // the enemy's defence (防御ダウン: combat.js C.defDown)
     ['sk_pile', '破甲杭', '🔩', 'rare', 3000, 12, '視線の先へ杭を撃ち込む。当たった敵と、周り4mの敵に120ダメージと防御ダウン35%（8秒）。', { dmg: 120, r: 4, down: 0.35, t: 8 }],
-    ['sk_acid', '腐蝕の雨', '🌧️', 'epic', 3800, 20, '狙った所（半径6m）に8秒間、酸の雨を降らせる。中の敵に防御ダウン25%と毎秒15ダメージ。', { r: 6, dur: 8, dps: 15, down: 0.25 }],
+    ['sk_acid', '腐蝕の雨', '🌧️', 'epic', 3800, 20, '照準地点（半径6m）に8秒間、酸の雨を降らせる。中の敵に防御ダウン25%と毎秒15ダメージ。', { r: 6, dur: 8, dps: 15, down: 0.25 }],
     // the 剣士's and the 重装兵's own (abilities.js A.rushCut / A.shieldRush). w: the reach either side of the way run (the hit test's)
     ['sk_rushcut', '駆け抜け斬り', '🔪', 'uncommon', 2800, 13, '視線の先へ11m駆け抜け、通り道の敵を近接武器で斬る。この技で倒すとクールタイムが戻る。', { w: 1.2 }],
     ['sk_shieldrush', '盾突進', '⚒️', 'uncommon', 2700, 12, '盾を構えて前へ8m突進し、ぶつかった敵を吹き飛ばして1.5秒スタンさせる。突進中は正面からの被ダメ-60%。', { dmg: 110, w: 1.2, t: 1.5 }],

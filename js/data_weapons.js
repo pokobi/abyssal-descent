@@ -269,14 +269,14 @@
     ['b_blast', 'barrel', '高圧発射筒', '🎇', 'rare', 380, { 'explodeR+': 1.2, dmg: 1.1 }, null, '爆発半径+1.2m、ダメージ+10%。', (w) => !!(w.proj && w.proj.explode)],
     // レジェンダリー: each slot gets one (2026-11)
     ['o_seer', 'optic', '千里眼', '👁️', 'legendary', 680, { critChance: 0.08, 'xray+': 1 }, 'seer', 'ADS中、壁越しに敵の姿が光って見える。会心率+8%。', GUNLIKE],
-    ['m_hush', 'muzzle', '消音の極意', '🤐', 'legendary', 650, { recV: 0.85, recH: 0.85, bloomRec: 0.85, 'hush+': 0.4 }, 'supp2', '撃っても敵に気づかれにくい（発砲の音と光がない）。自分に気づいていない敵（こちらが見えていない敵・囮や味方を狙っている敵）への与ダメ+40%。縦の反動と横の振れ-15%。', NOT_PROJ],
+    ['m_hush', 'muzzle', '消音の極意', '🤐', 'legendary', 650, { recV: 0.85, recH: 0.85, bloomRec: 0.85, 'hush+': 0.4 }, 'supp2', '発砲の音と光が消え、敵に気づかれにくい。自分に気づいていない敵への与ダメ+40%。縦の反動と横の振れ-15%。', NOT_PROJ],
     ['b_star', 'barrel', '星鉄の銃身', '🌠', 'legendary', 680, { dmg: 1.2, range: 1.3, 'noFall+': 1 }, null, 'ダメージ+20%、射程+30%。距離によるダメージの減衰がなくなる。', NOT_PROJ],
     ['u_twin', 'under', '双撃の銃架', '🎯', 'legendary', 650, { 'underGL+': 1 }, 'gyro', '10発撃つごとに、照準の先へ小型の擲弾を自動で撃ち出す。', GUNLIKE],
-    ['k_gale', 'stock', '疾風の銃床', '💨', 'legendary', 620, { 'galeFire+': 1, moveMul: 1.05 }, 'skel', 'スライディング中や、ダッシュなどで高速移動している間は弾が拡散しない。移動速度+5%。', GUNLIKE],
+    ['k_gale', 'stock', '疾風の銃床', '💨', 'legendary', 620, { 'galeFire+': 1, moveMul: 1.05 }, 'skel', 'スライディング中・ダッシュなどの高速移動中は弾が拡散しない。移動速度+5%。', GUNLIKE],
     ['a_chain', 'ammo', '連鎖弾', '🔗', 'legendary', 650, { 'chainKill+': 1 }, null, '敵を倒すと、その敵から近くの敵（12m以内）へ弾が1発跳ぶ。', NOT_PROJ],
     ['t_magic', 'trigger', '魔弾の引鉄', '🔮', 'legendary', 650, { 'critChain+': 3 }, null, '会心が出ると、次の射撃も必ず会心になる（続くのは最大3回）。', GUNLIKE],
     // ミシック
-    ['c_chaos', 'core', '混沌の属性コア', '🌈', 'mythic', 1400, { 'chaos+': 1 }, null, '武器（銃・近接）の攻撃の属性が、当たるたびに、敵に付いている属性と反応する属性へ自動で切り替わる（反応を起こし続ける）。', NOEL],
+    ['c_chaos', 'core', '混沌の属性コア', '🌈', 'mythic', 1400, { 'chaos+': 1 }, null, '武器（銃・近接）の属性が、当たるたびに、敵に付いている属性と反応する属性へ切り替わる。', NOEL],
     ['g_eternal', 'mag', '永劫の弾倉', '🔄', 'mythic', 1400, { 'noReload+': 1 }, 'infdrum', 'リロードがなくなる。弾は毎秒、装弾数の15%ずつ自動で補充される。', GUNLIKE],
     ['a_soul', 'ammo', '魂喰らいの弾', '👻', 'mythic', 1400, { 'soulAmmo+': 1 }, null, 'この武器で倒すたびに、そのエリアの間ずっと与ダメ+1%（最大+40%）。次のエリアには半分を持ち越す。', GUNLIKE],
     ['o_god', 'optic', '神の眼', '🌟', 'mythic', 1400, { adsTime: 0.77, 'godEye+': 1 }, 'god', 'ADS中、敵の弱点（頭）が光って見える。ADS中の弱点への命中は必ず会心。ADS速度+30%。', GUNLIKE],

@@ -263,7 +263,7 @@
   add('rx_fireHeart', '燃え盛る心', '❤️‍🔥', 'rare', 'attr', '炎属性が付いた敵への与ダメ+15%。', { hooks: { preHit(c) { if (G.Elem.auraOf(c.e) === 'fire') c.bonus += 0.15; } } });
   add('rx_iceHeart', '氷の心臓', '❄️', 'rare', 'attr', '氷属性が付いた敵への与ダメ+15%。', { hooks: { preHit(c) { if (G.Elem.auraOf(c.e) === 'ice') c.bonus += 0.15; } } });
   add('rx_voltHeart', '雷の心臓', '🌩️', 'rare', 'attr', '雷属性が付いた敵への与ダメ+15%。', { hooks: { preHit(c) { if (G.Elem.auraOf(c.e) === 'volt') c.bonus += 0.15; } } });
-  add('rx_echo', '共鳴', '🔔', 'epic', 'attr', '反応が起きると、一番近い敵1体にも同じ反応を起こす（共鳴から共鳴は起きない）。', { flag: true });
+  add('rx_echo', '共鳴', '🔔', 'epic', 'attr', '反応が起きると、一番近い敵1体にも同じ反応を起こす。', { flag: true });
   add('rx_master', '反応の極意', '📜', 'legendary', 'attr', 'すべての効果型反応（爆轟・漏電など）のダメージ+40%、倍率型反応（沸騰・熱融）の倍率+0.2。', { mods: { reactDmg: 0.4, reactMul: 0.2 } });
   add('x_slowtime', '刹那', '⌛', 'epic', 'offense', 'ADS中、時間の流れが25%遅くなる。', { flag: true });
   add('x_curse', '呪詛', '🕯️', 'rare', 'offense', '敵の最大HP-10%。', { mods: { enemyHp: -0.1 }, max: 2 });
@@ -288,7 +288,7 @@
   add('o_meleeshock', '雷拳', '🤜', 'uncommon', 'offense', '近接攻撃の命中時、近くの敵3体へ雷撃が連鎖する（ダメージ50%）。', { hooks: { onHit(c) { if (c.src === 'melee') C.chain(c.e, 3, c.dmg * 0.5, 8, { src: 'buff', proc: true, elem: 'shock' }); } } });
   add('o_meleecd', '格闘術', '🥋', 'uncommon', 'melee', '近接攻撃の間隔-15%、近接ダメージ+15%。', { mods: { meleeDmg: 0.15, meleeCd: 0.15 } });
   add('o_grenadecd', '投擲の名手', '🎯', 'uncommon', 'offense', '投擲物の飛距離+35%、ダメージ+20%。', { mods: { grenadeDmg: 0.2, throwPow: 0.35 } });
-  add('o_scavenger', '漁り屋', '🦝', 'common', 'economy', '敵が稀に回復の雫を落とすようになる（+8%）。', { mods: { healDrop: 0.08 }, max: 3 });
+  add('o_scavenger', '漁り屋', '🦝', 'common', 'economy', '敵が回復の雫を落とす確率+8%。', { mods: { healDrop: 0.08 }, max: 3 });
   add('o_magnetism', '黄金の引力', '🧲', 'common', 'economy', 'コインの取得範囲+4m、コイン+5%。', { mods: { pickupRange: 4, coinMul: 0.05 } });
   add('o_shieldpierce', '盾貫き', '🗡️', 'rare', 'offense', 'シールドを持つ敵にも、ダメージの25%が本体へ貫通する。', { flag: true });
   add('o_cripple', '足止め', '🦵', 'uncommon', 'offense', '脚（下半身）への命中で敵を4秒間30%鈍化。', { hooks: { onHit(c) { if (c.part === 'body' && c.lowHit && !c.proc) C.status(c.e, 'slow', 1); } } });
@@ -377,11 +377,11 @@
   // ---------- hoarding: boons that reward keeping coins ----------
   const coins = () => G.game.run.coins;
   add('e_greed', '強欲の王冠', '💰', 'rare', 'economy', '所持コイン1,000枚ごとに与ダメ+2%（最大+80%）。', { hooks: { preHit(c) { c.bonus += Math.min(0.8, coins() / 1000 * 0.02); } } });
-  add('e_coinshield', '金貨の盾', '🪙', 'rare', 'economy', '被弾時、ダメージの半分をコインで肩代わりする（1ダメージにつき4枚。足りなければ通常通り）。', { hooks: { preDamaged(c) { const pay = Math.ceil(c.amount * 0.5 * 4); if (coins() >= pay && c.amount > 0) { G.game.run.coins -= pay; c.red += 0.5; } } } });
+  add('e_coinshield', '金貨の盾', '🪙', 'rare', 'economy', '被弾時、ダメージの半分をコインで肩代わりする（1ダメージにつき4枚）。', { hooks: { preDamaged(c) { const pay = Math.ceil(c.amount * 0.5 * 4); if (coins() >= pay && c.amount > 0) { G.game.run.coins -= pay; c.red += 0.5; } } } });
   add('e_vaultkeeper', '金庫番', '🗝️', 'uncommon', 'economy', 'エリアクリア時、所持コイン5,000枚ごとに装飾された宝箱が1つ現れる（最大3つ）。', { hooks: { onAreaClear() { const k = Math.min(3, Math.floor(coins() / 5000)); for (let i = 0; i < k; i++) setTimeout(() => G.game.spawnChestNear(2), 400 + i * 300); } } });
   add('e_midas', '成金の一撃', '💸', 'uncommon', 'economy', '会心時にコイン10枚を消費して、追加でダメージの60%を与える。', { hooks: { onHit(c) { if (c.crit && !c.proc && coins() >= 10) { G.game.run.coins -= 10; C.damageEnemy(c.e, c.dmg * 0.6, { src: 'buff', proc: true, noMarker: true }); } } } });
   add('e_miser', '守銭奴の執念', '🧳', 'epic', 'economy', '所持コインが5,000枚以上あれば、死亡時に半分を支払ってHP全快で復活する（エリアごとに1回）。', { flag: true });
-  add('e_goldweight', '黄金の重み', '🏋️', 'rare', 'economy', '所持コイン150枚ごとに最大HP+1（最大+200）。ただし重さで移動速度が少し落ちる（最大-15%）。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 0.5; const b = Math.min(200, Math.floor(coins() / 150)); if (b !== s.b) { s.b = b; C.temp('e_goldweight', 99999, { maxHp: b, moveSpeed: -Math.min(0.15, b / 1330) }, '🏋️'); } } } });
+  add('e_goldweight', '黄金の重み', '🏋️', 'rare', 'economy', '所持コイン150枚ごとに最大HP+1（最大+200）。移動速度が下がる（最大-15%）。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 0.5; const b = Math.min(200, Math.floor(coins() / 150)); if (b !== s.b) { s.b = b; C.temp('e_goldweight', 99999, { maxHp: b, moveSpeed: -Math.min(0.15, b / 1330) }, '🏋️'); } } } });
 
   // ---------- pile driver upgrades (innate ability that grows with you) ----------
   const PT = [['I', 'common'], ['II', 'uncommon'], ['III', 'rare']];
@@ -530,7 +530,7 @@
     if (a.length >= 6) C.defDown(e, 'o_fray', 0.15, 5); } } });
   add('el_heatarmor', '熱で緩む鎧', '🔥', 'uncommon', 'element', '燃えている敵は、防御ダウン15%（燃えている間）。', { flag: true });
   add('p_pilemark', '杭打ちの痕', '🔨', 'uncommon', 'pile', 'パイルドライバーの衝撃を受けた敵に、防御ダウン25%（6秒）。', { hooks: { onHit(c) { if (c.pile && c.e && c.e.alive) C.defDown(c.e, 'p_pilemark', 0.25, 6); } } });
-  add('o_collapse', '総崩れ', '🏚️', 'legendary', 'offense', '自分が付ける防御ダウンの割合が1.5倍になる（決闘のブレイクは別）。防御ダウン中の敵を倒すと、周り6mの敵に防御ダウン20%（6秒）が広がる。', { hooks: { onKill(c) {
+  add('o_collapse', '総崩れ', '🏚️', 'legendary', 'offense', '自分が付ける防御ダウンの割合が1.5倍になる。防御ダウン中の敵を倒すと、周り6mの敵に防御ダウン20%（6秒）が広がる。', { hooks: { onKill(c) {
     const e = c.e; if (!e || !(C.defDownOf(e) > 0)) return;
     let n = 0; for (const o of C.inRadius(e.pos, 6)) if (o !== e && o.alive && !o.ally) { C.defDown(o, 'o_collapse', 0.2, 6, { raw: true }); n++; }
     if (n) { const p = e.pos.clone(); p.y += 0.15; G.fx.ring(p, 6, 0xb8a888, 0.45); G.fx.dust(p, G.U.V(0, 1, 0), 0x6a6052, 6); } } } });

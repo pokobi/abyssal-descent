@@ -238,44 +238,93 @@ function inPage() {
     // the veil: from outside nothing reaches its foes (a shot, a grenade, a rocket, a blast, a burning zone, chained lightning), they stop on
     // the veil itself (the damage-side guard, G.Shrine.leaks, is not needed by any of them); walked into from outside; never left from inside
     {
-      const V0 = await J(p, `const st = G.Shrine.st, w = G.world, { C, FH, F } = st.spot; G.Shrine.leaks = {};
-        // a side with floor 3.5 m outside the line, and the trial's foes held 1.4 m inside it (still, 5000 hp)
-        let a = null; for (const q of [[F.x, F.z], [-F.z, F.x], [F.z, -F.x], [-F.x, -F.z]]) { const x = C.x + q[0] * (FH + 3.5), z = C.z + q[1] * (FH + 3.5), i = w.navIdx(x, z, C.y + 1.2); if (i >= 0 && !w.nb[i] && w.nf[i] > -50 && Math.abs(w.nf[i] - C.y) < 1.5) { a = q; break; } }
-        if (!a) return { ok: false }; window._vs = a; const R = [-a[1], a[0]]; let k = 0;
-        for (const e of st.foes) if (e.alive) { const x = C.x + a[0] * (FH - 1.4) + R[0] * (k - 1) * 1.6, z = C.z + a[1] * (FH - 1.4) + R[1] * (k - 1) * 1.6, i = w.navIdx(x, z, C.y + 1.2); e.pos.set(x, (i >= 0 && w.nf[i] > -50 ? w.nf[i] : C.y) + (e.flyer ? 1.2 : 0), z); e.vel && e.vel.set(0, 0, 0); e.speed = 0; e.atkCd = 99; e.hp = e.maxHp = 5000; k++; }
-        // you, out of it: put 3.5 m outside (the veil let go of you: as if you had never been in)
-        const P = G.player, x = C.x + a[0] * (FH + 3.5), z = C.z + a[1] * (FH + 3.5), i = w.navIdx(x, z, C.y + 1.2); P.pos.set(x, w.nf[i] + 0.02, z); P.vel.set(0, 0, 0); st.inMe = false; w.veilPass = true; G.Shrine.tick(0);
-        return { ok: true, held: k, inMe: !!st.inMe };`);
-      check(V0.ok && V0.held > 0 && !V0.inMe, `outside the veil (a side with floor found ${V0.ok}), ${V0.held} of its foes held just inside`);
-      const hit = await J(p, `const st = G.Shrine.st, P = G.player, V = (x, y, z) => new THREE.Vector3(x, y, z), C = st.spot.C, FH = st.spot.FH, a = window._vs;
-        const e = st.foes.find((q) => q.alive && !q.dying), eye = () => P.pos.clone().add(V(0, 1.6, 0)), hp = () => st.foes.filter((q) => q.alive).reduce((s, q) => s + q.hp, 0), h0 = hp(), out = {};
-        const w = P.weapons.find(Boolean); if (w) { const s = G.weapons.stats(w), o = eye(), d = e.centerPos().sub(o).normalize(); for (let k = 0; k < 4; k++) G.weapons.traceShot(w, s, o, d, o.clone(), 1); } out.shot = h0 - hp();
-        const mid = V(C.x + a[0] * (FH + 0.6), e.pos.y + 1, C.z + a[1] * (FH + 0.6)); G.combat.explode(mid, 5, 400, { src: 'explosion' }); out.blast = h0 - hp();
-        G.combat.zone(V(C.x + a[0] * (FH + 1), e.pos.y, C.z + a[1] * (FH + 1)), 5, 3, 'fire', 200, {}); G.combat.chain(P.chestPos(), 3, 300, 30, {});
-        const o = eye(), d = e.centerPos().sub(o); d.y = 0; d.normalize();
-        G.combat.spawnProjectile({ kind: 'grenade', pos: o.clone().addScaledVector(d, 0.6), vel: d.clone().multiplyScalar(13).add(V(0, 3, 0)), grav: 18, owner: 'player', dmg: 300, explode: 4, fuse: 2.2, bounce: true, info: { src: 'explosion', grenade: true } });
-        G.combat.spawnProjectile({ kind: 'rocket', pos: o.clone().addScaledVector(d, 0.6), vel: e.centerPos().sub(o).normalize().multiplyScalar(30), grav: 0, owner: 'player', dmg: 300, explode: 4, info: { src: 'explosion' } });
-        window._vh0 = h0; return out;`);
-      await waitT(3);
-      const hit2 = await J(p, `const st = G.Shrine.st; return { lost: Math.round(window._vh0 - st.foes.filter((q) => q.alive).reduce((s, q) => s + q.hp, 0)), leaks: JSON.stringify(G.Shrine.leaks || {}), burn: st.foes.some((q) => q.alive && q.st && (q.st.burn || 0) > 0) };`);
-      check(hit.shot === 0 && hit.blast === 0 && hit2.lost === 0 && !hit2.burn, `from outside: shots, a blast on the line, a burning zone, chained lightning, a grenade, a rocket: the foes inside took nothing (${hit.shot} / ${hit.blast} / ${hit2.lost}, burning ${hit2.burn})`);
-      check(hit2.leaks === '{}', `none of them reached the damage-side guard: they stopped on the veil (${hit2.leaks})`);
-      // walked in from outside; then, inside, run, jump, blown outward: still in
-      const walk = (dx, dz, n, dy) => J(p, `const P = G.player, w = G.world, st = G.Shrine.st, v = new THREE.Vector3(${dx}, ${dy || 0}, ${dz}); for (let k = 0; k < ${n}; k++) { G.Shrine.tick(0); w.pp = true; try { w.moveBox(P.pos, v, 1 / 60, P.hw, P.height, { canStep: true, stepH: 0.5 }); } finally { w.pp = false; } } G.Shrine.tick(0);
-        const { C, FH } = st.spot; return { inMe: !!st.inMe, inside: G.Shrine._inSq(st, P.pos.x, P.pos.z, 0), off: Math.max(Math.abs(P.pos.x - C.x), Math.abs(P.pos.z - C.z)), FH };`);
-      const a = JSON.parse(await p.eval('JSON.stringify(window._vs)'));
-      const wi = await walk(-a[0] * 6, -a[1] * 6, 90);
-      check(wi.inMe && wi.inside, `walked in through the veil from outside (in ${wi.inMe}, ${wi.off.toFixed(1)} m from the middle, half side ${wi.FH})`);
-      const wo = await walk(a[0] * 7, a[1] * 7, 200);
-      const wj = await walk(a[0] * 7, a[1] * 7, 60, 9);
-      const wb = await walk(a[0] * 40, a[1] * 40, 30, 4);
-      check([wo, wj, wb].every((r) => r.inMe && r.inside && r.off <= r.FH), `from inside it does not let you out: walking, jumping, blown outward (${[wo, wj, wb].map((r) => r.off.toFixed(2)).join(' / ')} m from the middle, half side ${wo.FH})`);
+      // (a lane across the veil with nothing else in it: floor at the square's height all along, from 3.5 m outside the line to 3 m
+      // inside it, no box but the veil's in a player's way - the area is a new one every run, a rock or a step may stand on the line)
+      const V0 = await J(p, `const st = G.Shrine.st, w = G.world, { C, FH, F } = st.spot; G.Shrine.leaks = {}; window._vleft = st.left; st.left = 1e4; // (the trial's clock held while this is tried)
+        const why = [], clear = (a, o) => { const R = [-a[1], a[0]]; let last = null;
+          for (let d = FH + 3.5; d >= FH - 3; d -= 0.25) { const x = C.x + a[0] * d + R[0] * o, z = C.z + a[1] * d + R[1] * o, i = w.navIdx(x, z, C.y + 1.2);
+            if (Math.abs(d - FH) < 0.75) continue; // (the ground plan reads the veil's own top as the floor on its line)
+            if (i < 0 || w.nb[i] || !(w.nf[i] > -50) || Math.abs(w.nf[i] - C.y) > 1.5 || (last !== null && Math.abs(w.nf[i] - last) > 0.45)) { why.push(a + '/' + o + ' floor at ' + d.toFixed(2) + ': ' + (i < 0 ? 'none' : w.nb[i] + ' ' + w.nf[i].toFixed(2) + ' last ' + last)); return false; } last = w.nf[i];
+            const hit = w.query(x - 0.45, w.nf[i] + 0.55, z - 0.45, x + 0.45, w.nf[i] + 1.8, z + 0.45).filter((c) => !c.veil && !c.tg); if (hit.length) { why.push(a + '/' + o + ' box at ' + d.toFixed(2) + ': ' + hit.map((c) => c.surf + ' ' + [c.x0, c.y0, c.z0, c.x1, c.y1, c.z1].map((v) => v.toFixed(1)).join(',')).join(' | ')); return false; } }
+          return true; };
+        let a = null, o = 0; for (const q of [[F.x, F.z], [-F.z, F.x], [F.z, -F.x], [-F.x, -F.z]]) { for (const k of [0, 2, -2, 4, -4, 6, -6, 8, -8]) if (clear(q, k)) { a = q; o = k; break; } if (a) break; }
+        if (!a) return { ok: false, why: why.filter((q, k) => k % 9 === 0).join(' ;; ') + ' C.y ' + C.y.toFixed(2) }; window._vs = { a, o }; const R = [-a[1], a[0]]; let k = 0;
+        // the trial's foes held 1.4 m inside the line on the lane (still, 5000 hp)
+        for (const e of st.foes) if (e.alive) { const x = C.x + a[0] * (FH - 1.4) + R[0] * (o + (k - 1) * 1.6), z = C.z + a[1] * (FH - 1.4) + R[1] * (o + (k - 1) * 1.6), i = w.navIdx(x, z, C.y + 1.2); e.pos.set(x, (i >= 0 && w.nf[i] > -50 ? w.nf[i] : C.y) + (e.flyer ? 1.2 : 0), z); e.vel && e.vel.set(0, 0, 0); e.speed = 0; e.atkCd = 99; e.hp = e.maxHp = 5000; k++; }
+        // you, out of it: put 3.5 m outside on the lane (the veil let go of you: as if you had never been in)
+        const P = G.player, x = C.x + a[0] * (FH + 3.5) + R[0] * o, z = C.z + a[1] * (FH + 3.5) + R[1] * o, i = w.navIdx(x, z, C.y + 1.2); P.pos.set(x, w.nf[i] + 0.02, z); P.vel.set(0, 0, 0); st.inMe = false; w.veilPass = true; G.Shrine.tick(0);
+        return { ok: true, held: k, inMe: !!st.inMe, a, o };`);
+      check(V0.ok && V0.held > 0 && !V0.inMe, `outside the veil (a clear lane across it found ${V0.ok}${V0.ok ? `: side ${V0.a}, ${V0.o} m along` : ''}), ${V0.held} of its foes held just inside${V0.why ? ' — ' + V0.why : ''}`);
+      if (V0.ok) {
+        const ko = await J(p, 'const O = G.game.objective; return { killed: O ? O.killed : 0 };');
+        const hit = await J(p, `const st = G.Shrine.st, P = G.player, V = (x, y, z) => new THREE.Vector3(x, y, z), C = st.spot.C, FH = st.spot.FH, { a, o } = window._vs, R = [-a[1], a[0]];
+          const e = st.foes.find((q) => q.alive && !q.dying), eye = () => P.pos.clone().add(V(0, 1.6, 0)), hp = () => st.foes.filter((q) => q.alive).reduce((s, q) => s + q.hp, 0), h0 = hp(), out = {};
+          const w = P.weapons.find(Boolean); if (w) { const s = G.weapons.stats(w), o = eye(), d = e.centerPos().sub(o).normalize(); for (let k = 0; k < 4; k++) G.weapons.traceShot(w, s, o, d, o.clone(), 1); } out.shot = h0 - hp();
+          const at = (d, y) => V(C.x + a[0] * d + R[0] * o, y, C.z + a[1] * d + R[1] * o);
+          G.combat.explode(at(FH + 0.6, e.pos.y + 1), 5, 400, { src: 'explosion' }); out.blast = h0 - hp();
+          G.combat.zone(at(FH + 1, e.pos.y), 5, 3, 'fire', 200, {}); G.combat.chain(P.chestPos(), 3, 300, 30, {});
+          const p0 = eye(), d = e.centerPos().sub(p0); d.y = 0; d.normalize();
+          G.combat.spawnProjectile({ kind: 'grenade', pos: p0.clone().addScaledVector(d, 0.6), vel: d.clone().multiplyScalar(13).add(V(0, 3, 0)), grav: 18, owner: 'player', dmg: 300, explode: 4, fuse: 2.2, bounce: true, info: { src: 'explosion', grenade: true } });
+          G.combat.spawnProjectile({ kind: 'rocket', pos: p0.clone().addScaledVector(d, 0.6), vel: e.centerPos().sub(p0).normalize().multiplyScalar(30), grav: 0, owner: 'player', dmg: 300, explode: 4, info: { src: 'explosion' } });
+          window._vh0 = h0; return out;`);
+        await waitT(3);
+        const hit2 = await J(p, `const st = G.Shrine.st; return { lost: Math.round(window._vh0 - st.foes.filter((q) => q.alive).reduce((s, q) => s + q.hp, 0)), leaks: JSON.stringify(G.Shrine.leaks || {}), burn: st.foes.some((q) => q.alive && q.st && (q.st.burn || 0) > 0), killed: G.game.objective ? G.game.objective.killed : 0 };`);
+        check(hit.shot === 0 && hit.blast === 0 && hit2.lost === 0 && !hit2.burn, `from outside: shots, a blast on the line, a burning zone, chained lightning, a grenade, a rocket: the foes inside took nothing (${hit.shot} / ${hit.blast} / ${hit2.lost}, burning ${hit2.burn})`);
+        check(hit2.leaks === '{}', `none of them reached the damage-side guard: they stopped on the veil (${hit2.leaks})`);
+        // (the blasts outside may have killed some of the area's own foes there: not the shrine's, and not this test's count)
+        k0.killed += hit2.killed - ko.killed;
+        // walked in from outside, the player's own moving (its box, a step of 0.5 m, the frames run between steps)
+        const wi = await J(p, `const P = G.player, w = G.world, st = G.Shrine.st, { a } = window._vs, v = new THREE.Vector3(-a[0] * 6, 0, -a[1] * 6);
+          for (let k = 0; k < 90; k++) { G.Shrine.tick(0); w.pp = true; try { w.moveBox(P.pos, v, 1 / 60, P.hw, P.height, { canStep: true, stepH: 0.5 }); } finally { w.pp = false; } } G.Shrine.tick(0);
+          const { C, FH } = st.spot, q = P.pos.clone().addScaledVector(v.clone().normalize(), 0.3), blk = w.query(q.x - P.hw, P.pos.y + 0.05, q.z - P.hw, q.x + P.hw, P.pos.y + P.height, q.z + P.hw).map((c) => (c.veil ? 'veil' : c.surf) + ' ' + c.y1.toFixed(1)).join(' | ');
+          return { inMe: !!st.inMe, inside: G.Shrine._inSq(st, P.pos.x, P.pos.z, 0), off: Math.max(Math.abs(P.pos.x - C.x), Math.abs(P.pos.z - C.z)), FH, vp: !!w.veilPass, blk };`);
+        check(wi.inMe && wi.inside, `walked in through the veil from outside (in ${wi.inMe}, ${wi.off.toFixed(1)} m from the middle, half side ${wi.FH})${wi.inMe ? '' : ` — passing ${wi.vp}, in the way: ${wi.blk || 'nothing'}`}`);
+      }
+      // from inside it never lets you out: on every side and at every corner with floor to stand on both sides of it, in the game's own
+      // frames (the player's own moving): a sprint, a slide, 盾突進, a blast jump with 爆圧 (thrown hard out and up), falling onto it from
+      // high up going outward; and the grapple's hook strikes it (it takes no hold on it, nor on anything past it)
+      const tries = await J(p, `const st = G.Shrine.st, w = G.world, { C, FH } = st.spot, out = [];
+        const fl = (x, z) => { const i = w.navIdx(x, z, C.y + 1.2); return i >= 0 && !w.nb[i] && w.nf[i] > -50 && Math.abs(w.nf[i] - C.y) < 1.5 ? w.nf[i] : null; };
+        const ways = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]];
+        for (const [sx, sz] of ways) { const n = Math.hypot(sx, sz), inn = [C.x + sx * (FH - 2), C.z + sz * (FH - 2)], far = [C.x + sx * (FH + 2), C.z + sz * (FH + 2)];
+          if (fl(inn[0], inn[1]) === null || fl(far[0], far[1]) === null) continue; out.push([sx, sz]); }
+        return out;`);
+      check(tries.length >= 2, `sides and corners with floor both sides of the veil to try leaving by: ${tries.length} (${tries.map((t) => t.join(',')).join(' ')})`);
+      const KINDS = ['sprint', 'slide', 'rush', 'blast', 'fall'];
+      const bad = [], done = [];
+      for (const [sx, sz] of tries) for (const kind of KINDS) {
+        await J(p, `const st = G.Shrine.st, w = G.world, P = G.player, { C, FH } = st.spot, sx = ${sx}, sz = ${sz}, n = Math.hypot(sx, sz), dx = sx / n, dz = sz / n;
+          const x = C.x + sx * (FH - 2), z = C.z + sz * (FH - 2), i = w.navIdx(x, z, C.y + 1.2);
+          P.pos.set(x, w.nf[i] + 0.02 + (${JSON.stringify(kind)} === 'fall' ? 7 : 0), z); P.vel.set(0, 0, 0); P.sliding = false; P.yaw = Math.atan2(-dx, -dz); P.pitch = 0; st.inMe = true; G.Shrine.tick(0);
+          window._vo = { max: 0, dx, dz, kind: ${JSON.stringify(kind)}, t: 0 };
+          const k = window._vo.kind;
+          if (k === 'slide') { P.vel.x = dx * 9; P.vel.z = dz * 9; P.sprinting = true; P.startSlide(dx, dz); }
+          if (k === 'rush') { const sk = G.abilities.makeSlot('sk_shieldrush'); G.abilities.cast(sk); }
+          if (k === 'blast') { P.vel.set(dx * 26, 11, dz * 26); P.grounded = false; }
+          clearInterval(window._voI); window._voI = setInterval(() => { const o = window._vo; o.t++;
+            if (o.kind === 'sprint' || o.kind === 'fall') { P.vel.x = o.dx * (o.kind === 'fall' ? 12 : 9.5); P.vel.z = o.dz * (o.kind === 'fall' ? 12 : 9.5); }
+            if (o.kind === 'blast' && o.t < 20) { P.vel.x = o.dx * 26; P.vel.z = o.dz * 26; }
+            o.max = Math.max(o.max, Math.max(Math.abs(P.pos.x - C.x), Math.abs(P.pos.z - C.z))); }, 8);
+          return 1;`);
+        await waitT(1.4);
+        const r = await J(p, `clearInterval(window._voI); const st = G.Shrine.st, P = G.player, { C, FH } = st.spot, o = window._vo; P.vel.set(0, 0, 0); P.sliding = false;
+          return { max: +o.max.toFixed(2), inMe: !!st.inMe, inside: G.Shrine._inSq(st, P.pos.x, P.pos.z, 0), FH };`);
+        done.push(`${sx},${sz} ${kind} ${r.max}`);
+        if (!(r.inMe && r.inside && r.max <= r.FH + 0.05)) bad.push(`${sx},${sz} ${kind}: ${r.max} m from the middle at most, in ${r.inMe}, inside ${r.inside}`);
+      }
+      check(!bad.length && done.length >= 10, `from inside it does not let you out: ${done.length} tries (${KINDS.join(', ')}; at ${tries.length} sides and corners), the farthest any got ${Math.max(...done.map((d) => +d.split(' ').pop())).toFixed(2)} m from the middle (half side ${await p.eval('G.Shrine.st.spot.FH')})${bad.length ? ' — out: ' + bad.join('; ') : ''}`);
+      const hook = await J(p, `const st = G.Shrine.st, w = G.world, { C, FH } = st.spot, out = [];
+        for (const [sx, sz] of ${JSON.stringify(tries)}) { const n = Math.hypot(sx, sz), o = new THREE.Vector3(C.x + sx * (FH - 2), C.y + 1.6, C.z + sz * (FH - 2)), d = new THREE.Vector3(sx / n, 0.15, sz / n).normalize();
+          const h = w.raycast(o, d, 40, { bars: true, filter: (c) => !c.hookThrough }); out.push(!h || (!!h.c && !!h.c.veil && h.c.noGrapple) || G.Shrine._inSq(st, h.point.x, h.point.z, 0)); } // (or it struck something inside first)
+        return out;`);
+      check(hook.length && hook.every(Boolean), `the grapple's hook, cast outward from inside, takes no hold past the veil (it strikes the veil, or something inside before it) (${hook.filter(Boolean).length} of ${hook.length})`);
       // and its foes never step out of it either; you, back by the stand
-      const fo = await J(p, `const st = G.Shrine.st, w = G.world, { C, FH } = st.spot, a = window._vs; let worst = 0;
-        for (const e of st.foes) if (e.alive && !e.flyer) { const v = new THREE.Vector3(a[0] * 8, 0, a[1] * 8); for (let k = 0; k < 60; k++) { w.moveBox(e.pos, v, 1 / 60, e.radius || 0.4, e.height || 1.6, { canStep: true, stepH: 0.5 }); G.Shrine.tick(1 / 60); } worst = Math.max(worst, Math.abs(e.pos.x - C.x), Math.abs(e.pos.z - C.z)); }
+      const fo = await J(p, `const st = G.Shrine.st, w = G.world, { C, FH } = st.spot; let worst = 0;
+        for (const [sx, sz] of ${JSON.stringify(tries)}) for (const e of st.foes) if (e.alive && !e.flyer) { const x = C.x + sx * (FH - 2), z = C.z + sz * (FH - 2), i = w.navIdx(x, z, C.y + 1.2); e.pos.set(x, w.nf[i] + 0.02, z);
+          const v = new THREE.Vector3(sx * 8, 0, sz * 8); for (let k = 0; k < 60; k++) { w.moveBox(e.pos, v, 1 / 60, e.radius || 0.4, e.height || 1.6, { canStep: true, stepH: 0.5 }); G.Shrine.tick(1 / 60); } worst = Math.max(worst, Math.abs(e.pos.x - C.x), Math.abs(e.pos.z - C.z)); }
         return { worst, FH };`);
       check(fo.worst <= fo.FH, `its foes pushed outward stay inside it (${fo.worst.toFixed(2)} m from the middle, half side ${fo.FH})`);
-      await p.eval(toStand); await p.eval('(() => { for (const e of G.Shrine.st.foes) if (e.alive) { e.speed = e.def.speed || 3; e.atkCd = 1; } G.Shrine.tick(0); return 1; })()');
+      await p.eval(toStand); await p.eval('(() => { for (const e of G.Shrine.st.foes) if (e.alive) { e.speed = e.def.speed || 3; e.atkCd = 1; } G.Shrine.st.left = window._vleft; G.Shrine.tick(0); return 1; })()');
     }
     // all killed, wave on wave; the last wave's elite given 火球 first and let use it (its shot loosed at you, the cast over)
     let sk = null;
@@ -316,8 +365,8 @@ function inPage() {
     await waitT(1.2);
     const took = await p.eval('G.SkillStone.take(G.SkillStone.list.find((q) => q.shrine && !q.gone))');
     await waitT(1.4);
-    const d = await J(p, `const st = G.Shrine.st, P = G.player; return { took: ${took}, has: P.skills.some((s, i) => i > 0 && s && s.id === st.offers[1]), phase: st.phase, rec: G.game.run.ordeal && G.game.run.ordeal.s, bell: G.Shrine.compass().some((c) => c[2] === '🔔') };`);
-    check(d.took && d.has && d.phase === 'done' && d.rec === 'taken' && !d.bell, `taken: the skill is yours (${d.has}), the shrine done, its bell off the compass`);
+    const d = await J(p, `const st = G.Shrine.st, P = G.player; return { sk: P.skills.map((q) => q && q.id).join(','), gs: G.game.state, rd: !!G.SkillStone.reading, took: ${took}, has: P.skills.some((s, i) => i > 0 && s && s.id === st.offers[1]), phase: st.phase, rec: G.game.run.ordeal && G.game.run.ordeal.s, bell: G.Shrine.compass().some((c) => c[2] === '🔔') };`);
+    check(d.took && d.has && d.phase === 'done' && d.rec === 'taken' && !d.bell, `taken: the skill is yours (${d.has}), the shrine done, its bell off the compass (took ${d.took}, skills ${d.sk}, state ${d.gs}, reading ${d.rd})`);
 
     // out of time
     await enter('battlefield', 10, 'combat');

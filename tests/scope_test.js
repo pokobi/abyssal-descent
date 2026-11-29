@@ -117,7 +117,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(aBare === '1.6:1.6' && aX2 === '2:1.41' && a8 === '8:8', 'fully aimed: 1.6x bare; the 2x zooms the screen a little and its lens the rest; the 8x zooms the whole screen');
     // ---- 疾風の銃床: a heavy gun is carried as lightly as the plain knife, aiming does not slow it, moving and the air add no spread
     {
-      const g = JSON.parse(await p.eval(`(() => { const W = G.weapons, P = G.player; const mk = (att) => { const w = W.make('l_bulwark'); w.atts = att ? { stock: 'k_gale' } : {}; return w; };
+      const g = JSON.parse(await p.eval(`(() => { const W = G.weapons, P = G.player; const mk = (att) => { const w = W.make('l_bulwark'); w.atts = att ? { stock: 'k_gale' } : {}; w.ver = (w.ver || 0) + 1; return w; };
         const a = W.stats(mk(false)), b = W.stats(mk(true)); const sp = (s, v, air) => { const v0 = P.speedH, g0 = P.grounded, t0 = W.adsT; P.speedH = v; P.grounded = !air; W.adsT = 0; const x = W.currentSpread(s); P.speedH = v0; P.grounded = g0; W.adsT = t0; return x; };
         return JSON.stringify({ m0: a.moveMul, m1: b.moveMul, knife: (G.MELEE.find((m) => m.id === 'm_basic') || {}).moveMul || null, gm: W.GALE_MOVE, s0: [sp(a, 0), sp(a, 8), sp(a, 8, true)], s1: [sp(b, 0), sp(b, 8), sp(b, 8, true)] }); })()`));
       console.log('      ' + JSON.stringify(g));

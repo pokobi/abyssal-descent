@@ -141,12 +141,12 @@ window.T = {
       const r = await J(p, `const C = G.combat, W = G.weapons;
         const one = (perks) => {
           const P = T.as('grenadier', perks); T.gl('q_thumper', {}, 'g_frag'); P.vel.set(0, 0, 0); T.step(0.4);
-          const w = P.weapon; w.mag = Math.max(w.mag, 3); W.shoot(w, W.stats(w));
+          const w = P.weapon, hp0 = P.hp; w.mag = Math.max(w.mag, 3); W.shoot(w, W.stats(w));
           const q = C.projectiles[C.projectiles.length - 1], spec = T.pj[T.pj.length - 1]; if (!q || !spec) return null;
           const fl = G.world.floorBelow(P.pos.x, P.pos.y + 1, P.pos.z);
           q.pos.set(P.pos.x, fl + 1.2, P.pos.z).addScaledVector(T.fwd(), 0.4); q.vel.set(0, -12, 0); q.prev = null; q.acc = 0;
           let gone = -1; for (let i = 0; i < 15; i++) { T.step(0.02); if (C.projectiles.indexOf(q) < 0) { gone = (i + 1) * 0.02; break; } }
-          const vy = P.vel.y; T.dropPj(); return { bounce: !!spec.bounce, gone, vy, hurt: P.stats.maxHp - P.hp };
+          const vy = P.vel.y; T.dropPj(); return { bounce: !!spec.bounce, gone, vy, hurt: hp0 - P.hp };
         };
         const n = one([]), a = one(['grenadier_1b']);
         T.as('grenadier', ['grenadier_1b']); T.gl('q_thumper', { g_sticky: 2 }, 'g_sticky'); const o = T.fire(); const st = o ? { bounce: !!o.bounce, sticky: !!o.sticky } : null;

@@ -795,10 +795,10 @@
     G.ui.cardSelect(wrap, { title: 'TRANSMUTATION', sub: title, side });
   }
   function alchOpenResult(a, b) {
-    const tA = a.tier, targetTier = tA >= 4 ? tA : tA + 1, rarName = G.RARITY[RAR_BY_TIER[targetTier]].name; // (legendary + legendary: a legendary reroll with ミシック among the weapons / armour; mythic + mythic: a mythic reroll)
+    const tA = a.tier, targetTier = tA >= 5 ? tA : tA + 1, rarName = G.RARITY[RAR_BY_TIER[targetTier]].name; // (two of a rarity make one of the next - legendary + legendary: ミシック; ミシック + ミシック: another ミシック)
     const consumeBoth = () => { a.consume(); b.consume(); };
     if (a.cat === 'armor') {
-      let pool = G.ARMOR.filter((x) => (G.RARITY[x.rarity].tier === targetTier || (tA === 4 && x.rarity === 'mythic' && Math.random() < 0.3)) && (tA < 4 || (x.id !== a.d.id && x.id !== b.d.id)));
+      let pool = G.ARMOR.filter((x) => G.RARITY[x.rarity].tier === targetTier && (tA < 5 || (x.id !== a.d.id && x.id !== b.d.id)));
       if (!pool.length) pool = G.ARMOR.filter((x) => G.RARITY[x.rarity].tier === targetTier);
       const cands = [];
       const sameSlot = pool.filter((x) => x.slot === a.d.slot || x.slot === b.d.slot);
@@ -827,10 +827,10 @@
     if (a.cat === 'weapon') {
       const newLv0 = Math.max(a.lv || 0, b.lv || 0), newForge = (a.lv || 0) >= (b.lv || 0) ? a.forge || 0 : b.forge || 0;
       const capLv = (d) => Math.min(newLv0, AR.forgeCap(d)), newLv = newLv0;
-      const allowMythic = tA >= 4;
-      let gunPool = G.WEAPONS.filter((x) => x.id !== 'starter' && x.id !== a.d.id && x.id !== b.d.id && (allowMythic ? (x.mythic || (tA === 4 && G.RARITY[x.rarity].tier === 4)) : (!x.mythic && G.RARITY[x.rarity].tier === targetTier)));
+      const allowMythic = targetTier >= 5;
+      let gunPool = G.WEAPONS.filter((x) => x.id !== 'starter' && x.id !== a.d.id && x.id !== b.d.id && (allowMythic ? !!(x.mythic || x.rarity === 'mythic') : (!x.mythic && G.RARITY[x.rarity].tier === targetTier)));
       if (!gunPool.length) gunPool = G.WEAPONS.filter((x) => x.id !== 'starter' && !x.mythic && G.RARITY[x.rarity].tier === targetTier);
-      const meleePool = G.MELEE.filter((x) => !G.isDefaultMelee(x.id) && x.id !== a.d.id && x.id !== b.d.id && (allowMythic ? (x.mythic || (tA === 4 && G.RARITY[x.rarity].tier === 4)) : (!x.mythic && G.RARITY[x.rarity].tier === targetTier)));
+      const meleePool = G.MELEE.filter((x) => !G.isDefaultMelee(x.id) && x.id !== a.d.id && x.id !== b.d.id && (allowMythic ? !!(x.mythic || x.rarity === 'mythic') : (!x.mythic && G.RARITY[x.rarity].tier === targetTier)));
       const pool = (!a.gun || !b.gun) && meleePool.length ? gunPool.concat(meleePool) : gunPool;
       const cands = U.shuffle(pool.slice()).slice(0, 3);
       const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}${capLv(d) ? ' +' + capLv(d) : ''}（${G.RARITY[d.rarity].name}）`, sub: d.kind === 'melee' ? meleeCmpCard(d, capLv(d)) : gunCmpCard(d, capLv(d)), onPick: () => {
@@ -863,7 +863,7 @@
       return;
     }
     if (a.cat === 'att') {
-      let pool = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier && (tA < 4 || (x.id !== a.d.id && x.id !== b.d.id)));
+      let pool = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier && (tA < 5 || (x.id !== a.d.id && x.id !== b.d.id)));
       if (pool.length < 3) {
         const extra = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1) && !pool.includes(x) && x.id !== a.d.id && x.id !== b.d.id);
         pool = pool.concat(U.shuffle(extra));
@@ -985,8 +985,8 @@
       };
       let prevHtml = `<div class="alch-prev wait"><div class="ap-ic">？</div><div class="ap-txt">同じ種類・同じレアリティの素材を2つ選ぶと<br><b>1段階上のレアリティ</b>の3候補から選べます</div></div>`;
       if (s1 && s2) {
-        const isReroll = s1.tier >= 4;
-        const tTier = s1.tier >= 4 ? s1.tier : s1.tier + 1;
+        const isReroll = s1.tier >= 5;
+        const tTier = s1.tier >= 5 ? s1.tier : s1.tier + 1;
         const tRar = G.RARITY[RAR_BY_TIER[tTier]];
         const catLabel = s1.cat === 'valuable' ? '防具・アタッチメント・消耗品' : ALCH_CATS[s1.cat].short;
         prevHtml = `<div class="alch-prev ready ${isReroll ? 'reroll' : ''}" style="--rc:${G.ui.R(RAR_BY_TIER[tTier])}">
@@ -994,7 +994,7 @@
           <div class="ap-info">
             <div class="ap-tag">${isReroll ? '⚠️ 同レアリティ再練成（リロール）' : '✦ レアリティ +1 確定'}</div>
             <div class="ap-main" style="color:${G.ui.R(RAR_BY_TIER[tTier])}">【${tRar.name}】の${catLabel}</div>
-            <div class="ap-sub">${isReroll ? `${G.RARITY[RAR_BY_TIER[s1.tier]].name}同士ではレアリティは上がらず、別の新品候補（3択）へ作り変えます${s1.tier === 4 && (s1.cat === 'weapon' || s1.cat === 'armor') ? '（ミシックが候補に入ることがある）' : ''}` : '3つの候補の中から好きな1つを選んで獲得できます（耐久100%・新品）'}</div>
+            <div class="ap-sub">${isReroll ? `${G.RARITY[RAR_BY_TIER[s1.tier]].name}同士ではレアリティは上がらず、別の新品候補（3択）へ作り変えます` : '3つの候補の中から好きな1つを選んで獲得できます（耐久100%・新品）'}</div>
           </div>
         </div>`;
       }
@@ -1013,7 +1013,7 @@
       if (goBtn) goBtn.onclick = () => {
         if (sel.length < 2) return;
         const [a, b] = sel;
-        if (a.tier >= 4) {
+        if (a.tier >= 5) {
           const snap = { keep: true, tab, scrollTop: invEl.scrollTop, selUids: sel.map((x) => x.uid) };
           const rn = G.RARITY[RAR_BY_TIER[a.tier]].name;
           alchChoiceModal(`⚠️ ${rn}同士の練成確認`, `これ以上レアリティは上昇しません。<br>【${U.esc(a.name)}】と【${U.esc(b.name)}】を消費し、同じ${rn}帯の別アイテム（3候補）へ作り変えます。よろしいですか？`, [

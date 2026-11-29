@@ -2339,7 +2339,9 @@
     const rest = E.restSet();
     for (const e of E.list) {
       if (e.noBar || e.boss && !e.showBar) { continue; }
-      const show = e.alive && !e.burrowed && !(e.cloakOn) && e.state !== 'spawn' && !e.untargetable && (e.marked || (e.hasLOS || G.game.time - e.lastHitT < 3 || e.showBar) && e.pos.distanceTo(P.pos) < (sharp ? 90 : 55));
+      // (in sight of this screen's player: hasLOS is toward the foe's own target, which is you unless something else measured barLOS for it)
+      const seen = e.barLOS === undefined ? e.hasLOS : e.barLOS;
+      const show = e.alive && !e.burrowed && !(e.cloakOn) && e.state !== 'spawn' && !e.untargetable && (e.marked || (seen || G.game.time - e.lastHitT < 3 || e.showBar) && e.pos.distanceTo(P.pos) < (sharp ? 90 : 55));
       if (e.marked) E.edgeMark(e, show);
       else if (rest && rest.has(e)) E.edgeMark(e, show, 'rest');
       else if (E.marks.has(e)) E.marks.get(e).style.display = 'none';
@@ -2353,7 +2355,7 @@
       const ke = !!e.elite, kc = !!e.cursed, km = !!e.marked;
       const kg = !!e.graveSpawn;
       // the foe nearest the crosshair (within ~70px) shows its traits by name
-      { const dx = scr.x - innerWidth / 2, dy = scr.y - innerHeight / 2, d2 = dx * dx + dy * dy; if (d2 < aimD2 && e.hasLOS !== false) { aimD2 = d2; aimBar = b; } }
+      { const dx = scr.x - innerWidth / 2, dy = scr.y - innerHeight / 2, d2 = dx * dx + dy * dy; if (d2 < aimD2 && seen !== false) { aimD2 = d2; aimBar = b; } }
       if (b.kl !== e.level || b.kn !== e.def.name || b.ke !== ke || b.kc !== kc || b.kmi !== (e.mutIcons || e.mutView) || b.kp !== e.pileRes || b.km !== km || b.kg !== kg || b.key === null) {
         b.kl = e.level; b.kn = e.def.name; b.ke = ke; b.kc = kc; b.kmi = e.mutIcons || e.mutView; b.kp = e.pileRes; b.km = km; b.kg = kg; b.key = 1;
         b.el.classList.toggle('grave', kg); b.el.classList.toggle('cursed', kc && !kg);

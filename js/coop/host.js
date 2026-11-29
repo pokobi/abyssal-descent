@@ -96,7 +96,12 @@
     Ep.update = function (dt) {
       if (!K.live || this.dying || this.ally) return upd.call(this, dt);
       const rp = pick(this);
-      return rp ? withTarget(rp, () => upd.call(this, dt)) : upd.call(this, dt);
+      if (!rp) { this.barLOS = undefined; return upd.call(this, dt); }
+      const r = withTarget(rp, () => upd.call(this, dt));
+      // its own sight (hasLOS) is toward that guest now: whether the host sees it, for its health bar, is looked at apart (enemies.js updateBars)
+      this._blT = (this._blT || 0) - dt;
+      if (this._blT <= 0 || this.barLOS === undefined) { this._blT = 0.2 + Math.random() * 0.1; this.barLOS = !this.removed && !!G.world && G.world.los(V(this.pos.x, this.pos.y + this.height * 0.7, this.pos.z), P.chestPos()); }
+      return r;
     };
     // each guest gets a path field of its own, so foes find the way round walls to them as well
     function updateFields(dt) {

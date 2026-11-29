@@ -39,6 +39,8 @@ const FORCE = `(() => { const GM = G.game, so = GM.setupObjective; GM.setupObjec
     // keep both pages playing (no pointer lock headless) and well
     const KEEP = "window.__keep = setInterval(() => { const GM = G.game; if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } G.player.hp = G.player.stats.maxHp; }, 100); 1";
     await h.eval(KEEP); await g.eval(KEEP);
+    // (no "click to go back" box over the middle of the screen: no pointer lock can be had headless)
+    if (shots) for (const pg of [h, g]) await pg.eval("G.Coop.noBack = true; if (G.Coop.backEl) G.Coop.backEl.style.display = 'none'; 1");
     await h.eval(FORCE); await g.eval(FORCE);
     await h.eval("G.game.transitioning = false; G.Coop.go(2, 'combat'); 1");
     await g.until('G.game.area === 2 && G.game.objective && G.game.objective.kind === "ritual" && G.Coop.fpOk !== undefined', 60000);
@@ -85,7 +87,7 @@ const FORCE = `(() => { const GM = G.game, so = GM.setupObjective; GM.setupObjec
     const stand = `(() => { const e = G.enemies.list.find((x) => x._nid === ${foeId}), P = G.player; window.__gf = e; clearInterval(window.__pin); window.__pin = setInterval(() => { P.pos.set(e.pos.x, e.pos.y + 0.1, e.pos.z + 6); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.05; }, 30); })(); 1`;
     await g.eval(stand);
     await sleep(2500);
-    const bar = (pg, id) => pg.eval(`JSON.stringify((() => { const e = G.enemies.list.find((x) => x._nid === ${id}); if (!e) return null; const b = e.bar; return { show: !!b && b.el.style.display !== 'none', w: b ? b.fl.style.width : '', hp: Math.round(e.hp), mx: Math.round(e.maxHp), los: e.hasLOS, sinceHit: +(G.game.time - e.lastHitT).toFixed(1) }; })())`);
+    const bar = (pg, id) => pg.eval(`JSON.stringify((() => { const e = G.enemies.list.find((x) => x._nid === ${id}); if (!e) return null; const b = e.bar; return { show: !!b && b.el.style.display !== 'none', w: b ? b.fl.style.width : '', hp: Math.round(e.hp), mx: Math.round(e.maxHp), los: e.hasLOS, bl: e.barLOS, sinceHit: +(G.game.time - e.lastHitT).toFixed(1) }; })())`);
     { const b = JSON.parse(await bar(g, foeId)), hb = JSON.parse(await bar(h, foeId)); console.log('a foe in sight, never hit: guest', JSON.stringify(b), 'host', JSON.stringify(hb));
       check(b && b.show, 'the guest sees the bar of a foe in sight that nobody has hit'); }
     // the guest hits it: some seconds on the bar is still there, with the host's health
@@ -97,6 +99,20 @@ const FORCE = `(() => { const GM = G.game, so = GM.setupObjective; GM.setupObjec
       check(b && hb && b.mx === hb.mx && Math.abs(b.hp - hb.hp) <= 1 && hb.hp < hb.mx, `the guest's bar has the host's health (${b && b.hp}/${b && b.mx} vs ${hb && hb.hp}/${hb && hb.mx})`);
       check(b && Math.abs(parseFloat(b.w) - b.hp / b.mx * 100) < 1.5, 'the bar\'s fill matches the health'); }
     if (shots) await g.shot(path.join(shots, 'guest_bar.png'));
+    // the host looks at the same foe from the other side, farther off than the guest: the foe goes for the guest, and the host still sees its bar
+    // (a place 9 m off with nothing between it and the foe, on the side away from the guest; the host faces the foe)
+    await h.eval(`(() => { const e = window.__foe, P = G.player, V = G.U.V; let at = null;
+      for (const a of [Math.PI, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 0.5, Math.PI * 1.5]) { const x = e.pos.x + Math.sin(a) * 9, z = e.pos.z + Math.cos(a) * 9; if (G.world.los(V(e.pos.x, e.pos.y + e.height * 0.7, e.pos.z), V(x, e.pos.y + 1.2, z))) { at = [x, z]; break; } }
+      at = at || [e.pos.x, e.pos.z - 9];
+      clearInterval(window.__pin); window.__pin = setInterval(() => { P.pos.set(at[0], e.pos.y + 0.1, at[1]); P.vel.set(0, 0, 0); P.yaw = Math.atan2(-(e.pos.x - at[0]), -(e.pos.z - at[1])); P.pitch = -0.05; }, 30); })(); 1`);
+    if (shots) await h.eval("G.Coop.noBack = true; if (G.Coop.backEl) G.Coop.backEl.style.display = 'none'; 1");
+    await sleep(4000);
+    { const b = JSON.parse(await bar(h, foeId)), cp = await h.eval('window.__foe._cp');
+      console.log('the host, the foe going for the guest:', JSON.stringify(b), 'its target', cp);
+      check(cp === 1, 'the foe goes for the guest (the nearer)');
+      check(b && b.show && Math.abs(parseFloat(b.w) - b.hp / b.mx * 100) < 1.5, 'the host sees the bar of a foe in its sight that goes for the guest'); }
+    if (shots) await h.shot(path.join(shots, 'host_bar.png'));
+    await h.eval('clearInterval(window.__pin); 1');
     // ---- bodies: one killed for a reward leaves a body on both; one worth nothing leaves none on either ----
     const bodies = (pg) => pg.eval('JSON.stringify(G.Inv.corpses.filter((c) => c.e && !c.e.removed && c.e._nid).map((c) => c.e._nid).sort((a, b) => a - b))');
     await h.eval('G.combat.damageEnemy(window.__foe, 1e6, { src: \'bullet\', pos: window.__foe.centerPos() }); 1');

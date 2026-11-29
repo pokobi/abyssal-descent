@@ -27,7 +27,7 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await g.booted(); await g.eval(MUTE);
     await g.until('window.G && G.Coop && G.Coop.id === 1', 90000);
     const off = 'G.renderer.render = (s, c) => { if (c && c.updateMatrixWorld) c.updateMatrixWorld(); }; G.renderer.compile = () => {}; G.Warm = null; 1';
-    await h.eval(off); await g.eval(off);
+    if (!process.argv.some((x) => x.startsWith('--shots='))) { await h.eval(off); await g.eval(off); } // (drawn only when pictures are wanted)
     await h.eval('G.Coop.begin(); G.game.dev = { god: true, speed: 1 }; 1');
     await g.until('G.game.run && G.game.state === "playing" && G.world && G.game.area >= 1 && G.Coop.fpOk !== undefined', 60000);
     for (const pg of [h, g]) await pg.running();
@@ -53,8 +53,11 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const c0h = JSON.parse(await chests(h)), c0g = JSON.parse(await chests(g));
     await g.eval("G.Areas.runEvent({ type: 'npc', ev: G.Areas.EVENTS.find((e) => e.id === 'ambush'), pos: G.player.pos.clone(), used: false }); 1");
     await sleep(300);
+    await h.eval("window.__evw = []; const hw = G.Coop.handlers.evw; G.Coop.handlers.evw = function (m, f) { window.__evw.push(JSON.stringify(m)); return hw.apply(this, arguments); }; 1");
     check(await g.eval(pick('近づく')), 'the guest is offered the ambush and picks 近づく');
-    await sleep(2500);
+    await h.until('G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).length >= 2', 15000).catch(() => {});
+    await sleep(1500);
+    console.log('the host was asked:', await h.eval('JSON.stringify(window.__evw)'), 'foes up before:', await h.eval("JSON.stringify(G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).map((e) => [e._nid, e.def.id, !!e.elite]))"));
     const want = 2 + Math.floor(1 / (await h.eval('G.Run.CYCLE')));
     const ah = await alive(h), ag = await alive(g);
     const near = await g.eval(`(() => { const P = G.player; return G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).map((e) => Math.round(Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z))); })()`);
@@ -102,6 +105,72 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       await other.eval('G.InvUI.close(); 1');
       await sleep(500);
     }
+    // ---- the casino's chest lottery (rooms2.js), drawn by the guest: a chest, then a mimic ----
+    await g.eval('clearInterval(window.__pin); 1');
+    await h.eval("G.game.transitioning = false; G.Coop.go(3, 'casino'); 1");
+    await g.until('G.game.area === 3 && G.game.stage === "casino" && G.Coop.fpOk !== undefined', 60000);
+    for (const pg of [h, g]) await pg.running();
+    await sleep(1500);
+    check(await g.eval('G.Coop.fpOk === true'), 'both sides built the casino alike');
+    const casino = "G.world.interactables.find((x) => x.type === 'npc' && x.ev && x.ev.id === 'casino')";
+    check(await g.eval(`!!${casino}`), 'the guest finds the croupier');
+    // the draw's luck is fixed for the test: 0.5 is a plain chest, 0.01 the mimic (rooms2.js setup_casino)
+    const draw = (r) => g.eval(`(() => { G.game.run.coins += 20000; const it = ${casino}; G.Areas.runEvent(it); const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('宝箱くじ')); if (!c) return false; const R = Math.random; Math.random = () => ${r}; try { c.click(); } finally { Math.random = R; } setTimeout(() => { G.ui.clearScreen(); G.game.state = 'playing'; }, 100); return true; })()`);
+    {
+      const a0 = JSON.parse(await chests(h)).length, b0 = JSON.parse(await chests(g)).length;
+      check(await draw(0.5), 'the guest draws the chest lottery');
+      await g.until(`G.world.interactables.filter((x) => x.type === 'chest').length > ${b0}`, 15000).catch(() => {});
+      await sleep(500);
+      const ch1 = JSON.parse(await chests(h)), cg1 = JSON.parse(await chests(g));
+      check(ch1.length === a0 + 1 && cg1.length === b0 + 1 && ch1[ch1.length - 1][0] === cg1[cg1.length - 1][0], 'the lottery\'s chest is on both sides, at the same place in the list');
+      const i = cg1[cg1.length - 1] && cg1[cg1.length - 1][0];
+      await open(g, i);
+      await g.until('G.InvUI.isOpen()', 5000).catch(() => {});
+      const n = await items(g, i);
+      check(n > 0, `the guest searches it and finds things in it (${n})`);
+      await g.eval('G.InvUI.close(); 1');
+      await sleep(500);
+    }
+    {
+      const f0 = await alive(h);
+      check(await draw(0.01), 'the guest draws again: the mimic');
+      await sleep(2500);
+      const fh = await alive(h), fg = await alive(g);
+      console.log('after the mimic: foes host', fh, 'guest', fg, 'before', f0);
+      check(fh === f0 + 2 && fg === fh, `the mimic's foes are up on both sides (${fh} / ${fg})`);
+    }
+    // ---- a mercenary hired by the guest (rooms2.js setup_merc): seen on the host's screen where it is, and with the guest into the next area ----
+    await h.eval("G.game.transitioning = false; G.Coop.go(4, 'merc'); 1");
+    await g.until('G.game.area === 4 && G.game.stage === "merc" && G.Coop.fpOk !== undefined', 60000);
+    for (const pg of [h, g]) await pg.running();
+    await sleep(1500);
+    const hire = await g.eval("(() => { G.game.run.coins += 50000; const it = G.world.interactables.find((x) => x.type === 'npc' && x.ev && x.ev.id === 'merc'); if (!it) return 'no captain'; G.Areas.runEvent(it); const c = [...document.querySelectorAll('#screens .choice:not(.disabled)')].find((x) => x.textContent.includes('雇う')); if (!c) return 'no offer'; c.click(); setTimeout(() => { G.ui.clearScreen(); G.game.state = 'playing'; }, 100); return 'ok'; })()");
+    check(hire === 'ok', 'the guest hires a mercenary (' + hire + ')');
+    const mercAt = async () => {
+      const a = JSON.parse(await g.eval('JSON.stringify(G.Rooms2.mercAlly && !G.Rooms2.mercAlly.dead ? [G.Rooms2.mercAlly.ent.pos.x, G.Rooms2.mercAlly.ent.pos.z] : null)'));
+      const b = JSON.parse(await h.eval('JSON.stringify((() => { const s = G.Coop.mercs && G.Coop.mercs.get(1); return s ? [s.mdl.group.position.x, s.mdl.group.position.z, !!s.mdl.group.parent] : null; })())'));
+      return { a, b, d: a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : null };
+    };
+    await sleep(2000);
+    { const r = await mercAt(); console.log('the mercenary: guest', JSON.stringify(r.a), 'host', JSON.stringify(r.b));
+      check(r.a && r.b && r.b[2] && r.d < 1.5, `the host sees the guest's mercenary where it stands (${r.d && r.d.toFixed(2)} m apart)`); }
+    { const dir = (process.argv.find((x) => x.startsWith('--shots=')) || '').split('=')[1]; if (dir) { require('fs').mkdirSync(dir, { recursive: true }); await h.eval("(() => { const s = G.Coop.mercs.get(1), P = G.player, p = s.mdl.group.position; G.Coop.noBack = true; if (G.Coop.backEl) G.Coop.backEl.style.display = 'none'; P.pos.set(p.x, p.y + 0.1, p.z + 5); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.1; })(); 1"); await sleep(800); await h.shot(path.join(dir, 'host_merc.png')); } }
+    // the guest walks a few metres: the host's copy follows
+    await g.eval('(() => { const P = G.player; P.pos.x += 6; P.vel.set(0, 0, 0); })(); 1');
+    await sleep(3000);
+    { const r = await mercAt(); check(r.a && r.b && r.d < 1.5, `it moves the same on the host (${r.d && r.d.toFixed(2)} m apart)`); }
+    // into the next area: it comes along (as in solo), and is seen there; nothing is left behind
+    await h.eval("G.game.transitioning = false; G.Coop.go(5, 'combat'); 1");
+    await g.until('G.game.area === 5 && G.Coop.fpOk !== undefined', 60000);
+    for (const pg of [h, g]) await pg.running();
+    await sleep(2500);
+    { const r = await mercAt(), n = await h.eval('G.Coop.mercs.size'); console.log('next area: guest', JSON.stringify(r.a), 'host', JSON.stringify(r.b), 'copies', n);
+      check(r.a && r.b && r.d < 1.5 && n === 1, 'in the next area the mercenary is with the guest, and the host sees just the one'); }
+    // the guest leaves: the copy goes with it
+    await g.close();
+    await h.until('G.Coop.players.size === 1', 20000).catch(() => {});
+    await sleep(500);
+    check(await h.eval('G.Coop.mercs.size === 0'), 'the guest gone, no copy of its mercenary is left on the host');
     check(!h.errs.length, 'no errors on the host ' + h.errs.slice(0, 4).join(' | '));
     check(!g.errs.length, 'no errors on the guest ' + g.errs.slice(0, 4).join(' | '));
   } finally { ch.close(); srv.close(); }

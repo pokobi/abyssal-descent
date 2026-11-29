@@ -211,12 +211,60 @@
     };
     const vic = G.ui.victory;
     G.ui.victory = function (o) { vic.call(G.ui, o); const p = document.querySelector('#screens .panel'); if (p) p.insertAdjacentHTML('beforeend', K.statsHTML()); };
+    // ---------------- a mercenary (rooms2.js): the one who hired it runs it, everyone else sees it ----------------
+    // Its place, facing, blows and being down go out ten times a second, and the others draw the same body there, moving the same way.
+    // What it does (its blows, its healing) stays with its owner: its blows reach the host as that player's own.
+    const R2 = G.Rooms2, mercs = new Map(); // owner's id -> { mdl, df, world, to, yaw, walk, atk, down, t }
+    const r2 = (v) => Math.round(v * 100) / 100;
+    let mcT = 0, mcOn = false;
+    function mercOut(dt) {
+      mcT -= dt; if (mcT > 0) return; mcT = 0.1;
+      const a = R2 && R2.mercAlly, m = GM.run && GM.run.merc;
+      if (a && !a.dead && a.ent && m && m.left > 0 && G.combat.allies.includes(a)) {
+        const e = a.ent, df = R2.mercStats(m).d.def;
+        mcOn = true;
+        K.send({ t: 'mc', i: K.id, df, p: K.vec(e.pos), y: r2(e.yaw), k: r2(e.atk || 0), d: a.down > 0 ? 1 : 0, ar: GM.area });
+      } else if (mcOn) { mcOn = false; K.send({ t: 'mc', i: K.id, x: 1 }); }
+    }
+    function dropMerc(id) { const s = mercs.get(id); if (!s) return; G.scene.remove(s.mdl.group); mercs.delete(id); }
+    K.handlers.mc = function (m, from) {
+      if (K.role === 'host') K.relay(m, from);
+      if (m.i === K.id || !G.world) return;
+      let s = mercs.get(m.i);
+      if (m.x || m.ar !== GM.area) { dropMerc(m.i); return; }
+      if (!s || s.df !== m.df || s.world !== G.world) {
+        dropMerc(m.i);
+        const mdl = G.enemies.buildModel(G.ENEMY_BY_ID[m.df] || G.ENEMIES[0], { ally: true });
+        mdl.group.position.set(m.p[0], m.p[1], m.p[2]); mdl.group.rotation.y = m.y; G.scene.add(mdl.group);
+        s = { mdl, df: m.df, world: G.world, to: V(m.p[0], m.p[1], m.p[2]), yaw: m.y, walk: 0, atk: 0 };
+        mercs.set(m.i, s);
+      }
+      s.to.set(m.p[0], m.p[1], m.p[2]); s.yaw = m.y; s.down = !!m.d; s.t = performance.now();
+      if (m.k > s.atk) s.atk = m.k;
+    };
+    K.mercs = mercs;
+    function mercIn(dt) {
+      const now = performance.now();
+      for (const [id, s] of mercs) {
+        const rp = K.players.get(id);
+        // (its owner gone, the area left, or nothing heard of it for a while: it goes)
+        if (!rp || s.world !== G.world || now - s.t > 2500) { dropMerc(id); continue; }
+        const g = s.mdl.group, k = Math.min(1, dt * 12), px = g.position.x, pz = g.position.z;
+        g.position.lerp(s.to, k);
+        const moving = Math.hypot(g.position.x - px, g.position.z - pz) / (dt || 1) > 0.3;
+        s.walk += moving ? dt * 9 : 0; s.atk = Math.max(0, s.atk - dt);
+        if (s.down) { g.rotation.set(-1.35, s.yaw, 0); continue; }
+        g.rotation.set(0, g.rotation.y + U.wrapAngle(s.yaw - g.rotation.y) * k, 0);
+        s.mdl.animate({ walk: s.walk, moving, atk: s.atk > 0 ? 1 - s.atk / 0.4 : 0, t: GM.time, flinch: 0, state: 'chase' });
+      }
+    }
     let tsT = 0;
     const base = K.onFrame;
     K.onFrame = function (dt) {
       if (base) base(dt);
       if (!K.live || !G.world || !GM.run) return;
       team(dt);
+      mercOut(dt); mercIn(dt);
       tsT -= dt;
       if (tsT <= 0) { tsT = 2; K.send({ t: 'ts', i: K.id, s: myStats() }); }
     };

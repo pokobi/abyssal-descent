@@ -871,6 +871,7 @@
   GM.clearScreenFx = function () {
     if (G.PStatus && G.PStatus.clearFx) G.PStatus.clearFx();
     if (G.HudX && G.HudX.clearFx) G.HudX.clearFx();
+    if (G.HpGuide) G.HpGuide.clear();
     for (const id of ['lowhp', 'dmg-flash', 'status-tint', 'trial-vig', 'mood-vig']) { const el = document.getElementById(id); if (el) { el.style.opacity = 0; delete el._s; } }
     G.ui.tintT = 0;
   };
@@ -2983,6 +2984,7 @@
     G.Depth.update(gdt);
     G.PStatus.update(gdt);
     G.HudX.update(gdt);
+    G.HpGuide.update(gdt);
     G.Rift.update(gdt);
     if (G.SkillStone) G.SkillStone.tick(gdt); // (skill stones, foes' skills, the shrine of trial: skillstone.js, foeskill.js, shrine.js)
     if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.start(G.bosses.forArea(GM.area), GM.area, G.world); }

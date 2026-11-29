@@ -69,6 +69,8 @@
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
+  // HP bar guides (hpguide.js): 背水 works below half health - a notch there, lit while it works
+  CL.PERK.assault_2b.hpGuide = () => [{ kind: 'mark', at: 0.5, side: 'below' }];
   CL.TIER = ['一の巻', '二の巻'];
   CL.BY = Object.fromEntries(CL.LIST.map((c) => [c.id, c]));
   CL.DEFAULT = 'soldier';

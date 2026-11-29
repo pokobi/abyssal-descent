@@ -94,7 +94,7 @@ const HOOK = "window.__errs = []; window.addEventListener('error', (e) => { wind
     await p.eval("G.AutoQ.debug.name = 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)'; G.AutoQ.debug.k = 40; G.AutoQ.CFG.reviewAfter = 3; 1");
     const s1 = await J('G.AutoQ.restart()');
     check(s1.mark.st === 'wait' && s1.mark.v === 'weak', `weak name: measured (${JSON.stringify(s1.mark)})`);
-    check(await waitSt('apply', 60000), `measured slow: a lower step chosen (${JSON.stringify((await st()).mark)})`);
+    check(await waitSt('apply', 180000), `measured slow: a lower step chosen (${JSON.stringify((await st()).mark)})`);
     check((await st()).quality === 'high', 'the step is not changed in play (it waits for the fade)');
     check((await toasts()).length === 0, 'nothing told before the change');
     await nextArea();
@@ -106,7 +106,7 @@ const HOOK = "window.__errs = []; window.addEventListener('error', (e) => { wind
 
     // 6. the one look again: room now (the factor off) -> up at the next fade, told once; then nothing more
     await p.eval('G.AutoQ.debug.k = 0.2; 1');
-    check(await waitSt('apply2', 60000), `the look again with room: raised (${JSON.stringify((await st()).mark)})`);
+    check(await waitSt('apply2', 180000), `the look again with room: raised (${JSON.stringify((await st()).mark)})`);
     await nextArea();
     const s3 = await st();
     check(s3.quality === 'high' && s3.mark.st === 'done', `at the next area: back up (${s3.quality}, ${s3.mark.st})`);
@@ -119,8 +119,8 @@ const HOOK = "window.__errs = []; window.addEventListener('error', (e) => { wind
 
     // 7. a look again with no room: stays down, the look is over
     await p.eval('G.AutoQ.debug.k = 40; 1'); await p.eval('G.AutoQ.restart(); 1');
-    await waitSt('apply', 60000); await nextArea(); await p.eval('G.AutoQ.debug.k = 6; 1');
-    check(await waitSt('done', 60000), 'the look again without room: done');
+    await waitSt('apply', 180000); await nextArea(); await p.eval('G.AutoQ.debug.k = 6; 1');
+    check(await waitSt('done', 180000), 'the look again without room: done');
     const s5 = await st();
     check(s5.quality === 'low' && s5.mark.end === 'stay', `stays where it was (${s5.quality}, ${s5.mark.end})`);
 

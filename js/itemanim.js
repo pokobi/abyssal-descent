@@ -270,31 +270,14 @@
     return out.copy(wj).addScaledVector(_ax, a).addScaledVector(_n, r);
   }
   // the wrist of a holding hand bent towards its elbow (each frame, once the hand is where it is going to be drawn)
-  // the hand turned about the grip's line (y), and its elbow chosen, so that the forearm runs from the wrist to the elbow with the wrist
-  // bent no further than it can. A turn about y keeps the forearm's angle to the grip; so the elbow is looked for round the circle it
-  // can lie on (shoulder and wrist fixed) - low and out first, near where it was the frame before - for a forearm at an angle to the
-  // grip that some bend of the wrist gives (FWG: the forearm's way, in the grip's space, over a spread of the wrist's bends). Then the
-  // turn that lays that forearm onto it. Twice over (the wrist moves as the hand turns); a far swing of the turn eased over frames.
-  // Where no elbow gives a forearm the wrist can bend to (a pose no arm can take: the hilt run back along the forearm), and co is given
-  // (what the hand holds, a sibling of g's parent), the hilt is turned - the hand and the thing in it together - the least that brings
-  // it into the hand's reach (fix: about the line square to both hilt and forearm), and all is looked for again
-  const _gi = new THREE.Matrix4(), _rp = new V3(), _c0 = new V3(), _n1 = new V3(), _n2 = new V3(), _cE = new V3(), _bE = new V3(), TAU = Math.PI * 2;
-  const _fn = new V3(), _fq = new THREE.Quaternion(), _fr = new THREE.Quaternion(), _fi = new THREE.Quaternion(), FIX_TOL = 0.3;
-  function fwGrid(h) {
-    if (h.fg) return h.fg;
-    const L = G.GFX.Hand.LIM.wrist, w0 = G.GFX.Hand.GRIP.fist.w, out = [];
-    h.ylo = 1; h.yhi = -1;
-    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 4; j++) {
-      const fl = L[0][0] + (L[0][1] - L[0][0]) * i / 8, dv = L[1][0] + (L[1][1] - L[1][0]) * j / 4;
-      const v = new V3(Math.sin(dv), -Math.cos(dv) * Math.sin(fl), Math.cos(dv) * Math.cos(fl)).applyQuaternion(h.hq.quaternion);
-      if (!h.right) v.x = -v.x;
-      out.push({ y: v.y, a: Math.atan2(v.x, v.z), c: (fl - w0[0]) * (fl - w0[0]) + (dv - w0[1]) * (dv - w0[1]) });
-      h.ylo = Math.min(h.ylo, v.y); h.yhi = Math.max(h.yhi, v.y);
-    }
-    // (kept a little inside the edge of the reach: a wrist bent to its very end looks broken)
-    const m = (h.yhi - h.ylo) * 0.08; h.ylo += m; h.yhi -= m;
-    return (h.fg = out);
-  }
+  // the hand turned about the grip's line (y), and its elbow chosen round the circle it can lie on (shoulder and wrist fixed), so that
+  // the forearm runs from the wrist to the elbow with the wrist bent no further than it can, and as little from its rest as may be: the
+  // pose of least cost (poseCost) over every turn and the elbow's circle (bestPose), eased over frames. Where no pose gives a forearm the
+  // wrist can bend to (a pose no arm can take: the hilt run back along the forearm), and co is given (what the hand holds, a sibling of
+  // g's parent), the hilt is turned - the hand and the thing in it together - the least that brings it into the hand's reach (fix:
+  // about the line square to both the forearm asked for and the nearest the wrist gives), and the pose is looked for again
+  const _gi = new THREE.Matrix4(), _rp = new V3(), _n1 = new V3(), _n2 = new V3(), _cE = new V3(), TAU = Math.PI * 2;
+  const _fq = new THREE.Quaternion(), _fr = new THREE.Quaternion(), _fi = new THREE.Quaternion();
   // how far into the view the open end of the sleeve (from the wrist S towards the elbow E) would be: 0 off the screen (no upper arm
   // is drawn past it, so where it shows, the arm ends in the air)
   const _se = new V3();
@@ -309,12 +292,21 @@
   // and wrist fixed; th 0 low and out). The wrist's bend that lays the hand's forearm onto the way to that elbow (as aim bends it) is
   // weighed by how far it is from the bend at rest and how far past the wrist's reach (kept a little inside its ends, RCH_IN); then the
   // elbow's height, the turn and the elbow moved from the last frame's, the open sleeve in view. Leaves _wj, _S, _cE, _D (the forearm's
-  // way, in g's space) and _fxv (how far the hilt is out of the reach of any bend: FIX_TOL past it is left as the motion has it).
+  // way, in g's space) and _fxv (how far the hilt is out of the reach of any bend: FIX_IN past it is left as the motion has it).
   // Every turn is weighed with the wrist where that turn puts it: the turn is not carried from frame to frame as an iteration (it was:
   // where turning the hand moved the wrist so that the forearm's way swung on further than the turn, each frame overshot the last, and
   // a hilt held out of reach - the run's tilted blade - shook between two turns at the frame rate)
-  const _hv = new V3(), RCH_IN = 0.08;
-  let _fxv = 0;
+  // The hand may take the hilt turned any way round it (a sword held across, on guard, is gripped from below), but a wrist bent far
+  // from its rest costs more than a turn of the hand (bent to its end, on guard, it looked broken). What the wrist cannot reach is
+  // answered by turning the hilt, the hand on it, the least that brings the forearm into the wrist's reach (FIX_IN short of it is
+  // left); and the elbow is kept out of the view (the upper arm, drawn to it, covered the screen after a heavy blow).
+  const _hv = new V3(), _hc = new V3(), RCH_IN = 0.08, PHI_MAX = Math.PI, FIX_IN = 0.06;
+  let _fxv = 0, _past = 0;
+  function inView(p, k) {
+    const cam = G.weapons.vmCam; if (!cam || p.z > -0.02) return 0;
+    const ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * cam.aspect, m = Math.max(Math.abs(p.x) / (-p.z * tx), Math.abs(p.y) / (-p.z * ty));
+    return m < 1.15 ? k * (1.15 - m) : 0;
+  }
   function poseCost(h, g, co, phi, th) {
     const c = Math.cos(phi), s = Math.sin(phi);
     _wj.set(_rp.x * c + _rp.z * s, _rp.y, -_rp.x * s + _rp.z * c); _S.copy(_wj).applyMatrix4(g.matrixWorld);
@@ -324,31 +316,31 @@
     _n1.set(h.right ? 0.55 : -0.55, -1, 0.15); _n1.addScaledVector(_ax, -_n1.dot(_ax)).normalize(); _n2.crossVectors(_ax, _n1);
     _cE.copy(_S).addScaledVector(_ax, a).addScaledVector(_n1, Math.cos(th) * r).addScaledVector(_n2, Math.sin(th) * r);
     _D.copy(_cE).applyMatrix4(_gi).sub(_wj).normalize();
-    const al = Math.acos(U.clamp(_D.y, -1, 1)), a0 = Math.acos(h.yhi) - FIX_TOL, a1 = Math.acos(h.ylo) + FIX_TOL;
-    _fxv = co ? (al < a0 ? a0 - al : al > a1 ? a1 - al : 0) : 0;
     // (the forearm's way in the hand's space: turned back by phi, mirrored for the left hand, into the frame of the closed hand)
     _hv.set(_D.x * c - _D.z * s, _D.y, _D.x * s + _D.z * c); if (!h.right) _hv.x = -_hv.x; _hv.applyQuaternion(h.hqi);
     const fl = Math.atan2(-_hv.y, Math.max(0.05, _hv.z)), dv = Math.asin(U.clamp(_hv.x, -1, 1)), L = h.lim, w0 = h.w0;
-    // (the bend as far as the wrist goes weighed against its rest; past its reach only mildly - the hilt's own turn, fx, answers
-    // for a hilt held out of reach - so that the elbow still hangs low and the hand stays near its own grip, phi 0)
-    const cF = U.clamp(fl, L[0], L[1]), cD = U.clamp(dv, L[2], L[3]), oF = fl - cF, oD = dv - cD;
+    // (the way the wrist can give nearest the one asked for - hand.js B[0]: (sin dev, -cos dev sin flex, cos dev cos flex) - and the
+    // angle it falls short by)
+    const cF = U.clamp(fl, L[0], L[1]), cD = U.clamp(dv, L[2], L[3]), cc = Math.cos(cD);
+    _hc.set(Math.sin(cD), -cc * Math.sin(cF), cc * Math.cos(cF));
+    _past = Math.acos(U.clamp(_hc.dot(_hv), -1, 1)); _fxv = co ? Math.max(0, _past - FIX_IN) : 0;
     let dp = 0, dt = 0;
     if (h.phi != null) { dp = phi - h.phi; dp -= Math.round(dp / TAU) * TAU; }
     if (h.th != null) { dt = th - h.th; dt -= Math.round(dt / TAU) * TAU; }
-    return 0.08 * ((cF - w0[0]) * (cF - w0[0]) + (cD - w0[1]) * (cD - w0[1])) + 2 * (oF * oF + oD * oD) + 1.6 * _fxv * _fxv
-      + 1.1 * (1 - Math.cos(th)) + 0.6 * (1 - Math.cos(phi)) + 0.1 * dp * dp + 0.3 * dt * dt + seen(_S, _cE);
+    return 0.35 * ((cF - w0[0]) * (cF - w0[0]) + (cD - w0[1]) * (cD - w0[1])) + 3 * _past * _past
+      + 1.1 * (1 - Math.cos(th)) + 0.3 * (1 - Math.cos(phi)) + 0.1 * dp * dp + 0.3 * dt * dt + seen(_S, _cE) + inView(_cE, 2);
   }
   // the least-cost pose near (p0, the last th): a spread of turns about p0 (on the first frame, about the hand's own grip) by the
   // elbow's circle, then walked down to its bottom. Leaves the pose's values as poseCost does, the result in _pt
   const _pt = { phi: 0, th: 0 };
   function bestPose(h, g, co, p0) {
-    const NP = 13, NT = 16, W = 0.9;
+    const NP = 16, NT = 16;
     let bp = p0, bt = h.th == null ? 0 : h.th, best = poseCost(h, g, co, bp, bt);
     for (let i = 0; i < NP; i++) {
-      const phi = p0 + (i / (NP - 1) * 2 - 1) * W;
+      const phi = -PHI_MAX + (i + 0.5) * 2 * PHI_MAX / NP;
       for (let k = 0; k < NT; k++) { const th = k * TAU / NT, v = poseCost(h, g, co, phi, th); if (v < best) { best = v; bp = phi; bt = th; } }
     }
-    let sp = W / (NP - 1), st = TAU / NT / 2;
+    let sp = PHI_MAX / (NP - 1), st = TAU / NT / 2;
     // (the eight ways round, the diagonals too: the bottom is often a long valley across both - turning the hand and moving the elbow
     // trade against each other - and a walk along the axes alone stops anywhere along it, a little elsewhere each frame)
     for (let it = 0; it < 90 && sp > 0.0003; it++) {
@@ -362,8 +354,8 @@
     poseCost(h, g, co, bp, bt); _pt.phi = bp; _pt.th = bt - Math.round(bt / TAU) * TAU;
     return best;
   }
+  const _ha = new V3(), _hq2 = new THREE.Quaternion(), _hy = new THREE.Quaternion();
   function rollTo(g, h, co) {
-    fwGrid(h);
     if (!h.hqi) {
       const L = G.GFX.Hand.LIM.wrist, mF = (L[0][1] - L[0][0]) * RCH_IN, mD = (L[1][1] - L[1][0]) * RCH_IN;
       h.hqi = h.hq.quaternion.clone().invert(); h.lim = [L[0][0] + mF, L[0][1] - mF, L[1][0] + mD, L[1][1] - mD]; h.w0 = G.GFX.Hand.GRIP.fist.w;
@@ -374,12 +366,18 @@
     for (let pass = 0; pass < 2; pass++) {
       g.updateWorldMatrix(true, false); _gi.copy(g.matrixWorld).invert();
       bestPose(h, g, co, phi);
-      phi = _pt.phi; bestT = _pt.th; fixA = _fxv; _fn.set(-_D.z, 0, _D.x); _bE.copy(_cE);
-      // (the hilt turned into the hand's reach, with what is in it: the turn, in the space of the hand's frame, eased from the last
-      // frame's where it would jump far)
+      phi = _pt.phi; bestT = _pt.th; fixA = _fxv;
+      // (the hilt turned into the hand's reach, with what is in it: in the hand's frame, the turn that takes the way the wrist can
+      // give onto the way asked for; then into the frame of g's parent - the hand's frame there is turned phi about y, mirrored in x
+      // for the left hand, and the closed hand's own turn - and eased from the last frame's where it would jump far)
       if (pass === 1 || !co) break;
-      if (_fn.lengthSq() < 1e-6) fixA = 0;
-      _fq.setFromAxisAngle(fixA ? _fn.normalize() : _uy, U.clamp(fixA, -1.2, 1.2));
+      _ha.crossVectors(_hc, _hv); if (_ha.lengthSq() < 1e-10) fixA = 0;
+      if (fixA) {
+        _fq.setFromAxisAngle(_ha.normalize(), Math.min(1, fixA));
+        _fq.premultiply(h.hq.quaternion).multiply(h.hqi);
+        if (!h.right) { _fq.y = -_fq.y; _fq.z = -_fq.z; }
+        _hy.setFromAxisAngle(_uy, phi); _fq.premultiply(_hy).multiply(_hq2.copy(_hy).invert());
+      } else _fq.identity();
       if (!h.fq) h.fq = new THREE.Quaternion();
       if (h.fq.angleTo(_fq) > 0.5) h.fq.slerp(_fq, 0.5); else h.fq.copy(_fq);   // (a lag here would swing the blade against the blow)
       h.fx = 2 * Math.acos(Math.min(1, Math.abs(h.fq.w)));
@@ -390,13 +388,17 @@
     }
     // (the turn and the elbow follow what was found over about 1/30 s of the game's time, the same at any frame rate: where the wrist
     // is bent to its end the best turn is only loosely held, and taken bare each frame it trembled by a degree or so)
+    // (the turn and the elbow's place round its circle eased, not the elbow's point: a point left behind while the wrist swept on in a
+    // blow bent the wrist away from the forearm)
     const now = G.game ? G.game.time : 0, fdt = h.lt == null ? -1 : now - h.lt; h.lt = now;
-    h.th = bestT;
-    if (h.phi == null || fdt < 0 || fdt > 0.25) { h.phi = phi; h.E.copy(_bE); }
+    if (h.phi == null || h.th == null || fdt < 0 || fdt > 0.25) { h.phi = phi; h.th = bestT; }
     else {
       const k = 1 - Math.exp(-fdt / 0.03);
-      let d = phi - h.phi; d -= Math.round(d / TAU) * TAU; h.phi += d * k; h.E.lerp(_bE, k);
+      let d = bestT - h.th; d -= Math.round(d / TAU) * TAU; h.th += d * k;
+      d = phi - h.phi; d -= Math.round(d / TAU) * TAU; h.phi += d * (1 - Math.exp(-fdt / 0.05));
     }
+    h.th -= Math.round(h.th / TAU) * TAU; h.phi -= Math.round(h.phi / TAU) * TAU;
+    poseCost(h, g, co, h.phi, h.th); h.E.copy(_cE);
     h.mr.rotation.y = h.phi;
   }
   // (co: what the hand holds, to be turned with it where the hilt has to be brought into the hand's reach: rollTo)
@@ -409,7 +411,16 @@
     if (h.roll && h.E) _E.copy(h.E); else elbowAt(_wj, h.sh, h.right, _E);
     _D.subVectors(_E, _wj); _mi.copy(h.hq.matrixWorld).invert(); _D.transformDirection(_mi);
     // (the forearm's way in the hand's space is (sin dev, -cos dev sin flex, cos dev cos flex): hand.js B[0])
-    h.w[0] = U.clamp(Math.atan2(-_D.y, Math.max(0.05, _D.z)), LIM[0][0], LIM[0][1]); h.w[1] = U.clamp(Math.asin(U.clamp(_D.x, -1, 1)), LIM[1][0], LIM[1][1]);
+    const wf = U.clamp(Math.atan2(-_D.y, Math.max(0.05, _D.z)), LIM[0][0], LIM[0][1]), wd = U.clamp(Math.asin(U.clamp(_D.x, -1, 1)), LIM[1][0], LIM[1][1]);
+    // (a turning hand's bend moves at most 18 rad a second (0.3 a frame at 60): where the forearm runs nearly across the hand, out of
+    // the wrist's reach, the bend it asks for flips from one end to the other in a frame, and the hand snapped over by 100 degrees)
+    // (measured from the last frame's bend, by the game's time: a hand aimed twice in a frame moves no further)
+    if (h.roll) {
+      const now = G.game ? G.game.time : 0;
+      if (h.wt !== now) { h.wp = h.wp || [0, 0]; h.wp[0] = h.w[0]; h.wp[1] = h.w[1]; h.wdt = h.wt == null ? -1 : now - h.wt; h.wt = now; }
+      if (h.wdt > 0 && h.wdt <= 0.25) { const m = 18 * h.wdt; h.w[0] = h.wp[0] + U.clamp(wf - h.wp[0], -m, m); h.w[1] = h.wp[1] + U.clamp(wd - h.wp[1], -m, m); }
+      else { h.w[0] = wf; h.w[1] = wd; }
+    } else { h.w[0] = wf; h.w[1] = wd; }
     h.oh.pose(h.f, h.t, h.w); placeSleeve(h); placeUpper(g, h);
   }
   IA.aim = aim;

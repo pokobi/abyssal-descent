@@ -156,7 +156,7 @@
   add('h_echo', '残響', '🔁', 'epic', 'offense', '4発命中毎に、幽霊弾が同じ敵を追撃（ダメージ50%）。', { hooks: { onHit(c, n, s) { if (c.proc || !isWeapon(c)) return; s.k = (s.k || 0) + 1; if (s.k >= 4) { s.k = 0; C.soulBolt(P.eyePos(), c.dmg * 0.5 + 4, c.e); } } } });
   add('h_boom', '爆裂弾', '💥', 'rare', 'offense', '8%で命中点が爆発（半径2.5m）。', { max: 3, hooks: { onHit(c, n) { if (!c.proc && isWeapon(c) && Math.random() < 0.08 * n) C.explode(c.pos, 2.5, c.dmg * 0.8 + sc(10), { src: 'buff', proc: true, small: true }); } } });
   add('h_critchain', '会心雷', '⚡', 'rare', 'element', '会心時に近くの敵3体へ雷撃が連鎖。', { hooks: { onHit(c) { if (c.crit && !c.proc) C.chain(c.e, 3, c.dmg * 0.4 + 5, 10, { src: 'buff', proc: true, elem: 'shock' }); } } });
-  add('h_heavy', '重弾', '⚫', 'uncommon', 'offense', '与ダメ+8%、敵を強く吹き飛ばす。', { mods: { dmg: 0.08, knock: 1 }, max: 2 });
+  add('h_heavy', '重弾', '⚫', 'uncommon', 'offense', '与ダメ+8%、敵を強くノックバックする。', { mods: { dmg: 0.08, knock: 1 }, max: 2 });
 
   // ---------- mobility ----------
   add('m_dj', '二段ジャンプ', '🪽', 'rare', 'mobility', '空中でもう1回ジャンプできる（重ねると三段）。', { mods: { maxJumps: 1 }, max: 2 });
@@ -164,7 +164,7 @@
   add('m_bunny', '慣性の達人', '🐇', 'uncommon', 'mobility', '着地時の減速がなくなり、空中制御+60%。', { mods: { airControl: 0.6 }, flag: true });
   add('m_slidereload', '滑りながら装填', '♻️', 'uncommon', 'mobility', 'スライディング開始時、リロード中なら即座に完了する。', { hooks: { onSlide() { C.finishReload(); } } });
   add('m_slideshield', '滑走の盾', '🛡️', 'uncommon', 'defense', 'スライディング中の被ダメ-50%。', { hooks: { preDamaged(c) { if (P.sliding) c.red += 0.5; } } });
-  add('m_landshock', '着地衝撃', '💥', 'uncommon', 'mobility', '高い所から着地すると、周囲4.5mに衝撃波（ダメージ＋吹き飛ばし）。', { hooks: { onLand(c) { if (c.speed > 13) C.explode(P.pos.clone().setY(P.pos.y + 0.3), 4.5, sc(25) + c.speed * 2, { src: 'buff', proc: true, color: 0xd0b080, small: true, knock: 8 }); } } });
+  add('m_landshock', '着地衝撃', '💥', 'uncommon', 'mobility', '高い所から着地すると、周囲4.5mに衝撃波（ダメージ＋ノックバック）。', { hooks: { onLand(c) { if (c.speed > 13) C.explode(P.pos.clone().setY(P.pos.y + 0.3), 4.5, sc(25) + c.speed * 2, { src: 'buff', proc: true, color: 0xd0b080, small: true, knock: 8 }); } } });
   add('m_feather', '羽毛の加護', '🪶', 'common', 'mobility', '奈落への落下ダメージ無効、空中制御+30%。', { mods: { airControl: 0.3 }, flag: true });
   add('m_grapdmg', '鉤縄の一撃', '⚓', 'rare', 'mobility', 'グラップル中と解除後2秒間、与ダメ+30%。', { hooks: { preHit(c) { if (P.grapple.state === 'attached' || G.game.time - P.grapple.endT < 2) c.bonus += 0.3; } } });
   add('m_grapenemy', '獲物の鉤爪', '🪝', 'epic', 'mobility', '敵にグラップル可能（ボス以外）。命中した敵を引き寄せてダメージ＋スタン。', { flag: true });
@@ -173,7 +173,7 @@
   add('g_oil', '鉤縄の油', '🛢️', 'uncommon', 'mobility', 'グラップルのクールタイム-25%。', { mods: { grappleCd: 0.25 }, max: 3 });
   add('g_recoil', '反動利用', '🏹', 'uncommon', 'mobility', 'グラップル使用時、4秒間 与ダメ+20%。', { max: 2, hooks: { onGrapple(c, n) { C.temp('g_recoil', 4, { dmg: 0.2 * n }, '🏹'); } } });
   add('g_gale', '疾風の鉤', '🌬️', 'uncommon', 'mobility', 'グラップル使用時、4秒間 移動速度+30%。', { hooks: { onGrapple() { C.temp('g_gale', 4, { moveSpeed: 0.3 }, '🌬️'); } } });
-  add('g_wave', '鉤縄衝撃', '💥', 'rare', 'mobility', 'グラップル使用時、周囲5mに衝撃波（ダメージ＋吹き飛ばし）。', { max: 2, hooks: { onGrapple(c, n) { C.explode(P.pos.clone().setY(P.pos.y + 0.8), 5, sc(60 * n), { src: 'buff', proc: true, knock: 8, color: 0xbfd8ff }); } } });
+  add('g_wave', '鉤縄衝撃', '💥', 'rare', 'mobility', 'グラップル使用時、周囲5mに衝撃波（ダメージ＋ノックバック）。', { max: 2, hooks: { onGrapple(c, n) { C.explode(P.pos.clone().setY(P.pos.y + 0.8), 5, sc(60 * n), { src: 'buff', proc: true, knock: 8, color: 0xbfd8ff }); } } });
   add('g_guard', '鉤縄の加護', '🛡️', 'rare', 'mobility', 'グラップル使用時、オーバーシールド+25（最大60）。', { hooks: { onGrapple() { C.overshield(25, 60); } } });
   add('g_aerial', '空中戦の流儀', '🕊️', 'epic', 'mobility', 'グラップルで移動している最中に敵を倒すと、グラップルのクールタイムを即リセット。', { hooks: { onKill() { const g = P.grapple; if (g && (g.state === 'attached' || g.state === 'firing' || g.state === 'retract' || (G.game.time - (g.endT || -10)) < 3)) { P.grappleCd = 0; G.ui.toastSmall('⚓ グラップル再使用可能'); } } } });
   add('g_twin', '双鉤', '⚓', 'legendary', 'mobility', 'グラップルのクールタイム-40%・射程+10m・巻き取り速度+25%。', { mods: { grappleCd: 0.4, grappleRange: 10, grappleSpeed: 0.25 } });
@@ -296,7 +296,7 @@
   add('o_ammohoard', '弾薬庫', '🗃️', 'uncommon', 'offense', '装弾数+30%、20%で弾を消費しない。', { mods: { magSize: 0.3, ammoSave: 0.2 } });
   add('o_frenzyshot', '連射狂', '🔥', 'rare', 'offense', '撃ち続けると連射速度が徐々に上昇（最大+40%）。', { hooks: { tick(dt, n, s) { if (G.game.time - P.lastShotT < 0.3) s.v = Math.min(0.4, (s.v || 0) + dt * 0.15); else s.v = Math.max(0, (s.v || 0) - dt * 0.5); P.dynFireRate = s.v; } } });
   add('o_sharp', '鋭敏', '👃', 'common', 'offense', '敵のHPバーが遠くからでも見える。精鋭へのダメージ+10%。', { mods: { eliteDmg: 0.1 }, flag: true });
-  add('o_thunderjump', '雷踏み', '⛈️', 'rare', 'mobility', '空中でジャンプするたびに、周囲5mの敵に雷撃（二段ジャンプが必要）。', { hooks: { onJump(c) { if (c.air) for (const e of C.inRadius(P.pos, 5)) C.damageEnemy(e, sc(30), { src: 'buff', proc: true, elem: 'shock' }); } } });
+  add('o_thunderjump', '雷踏み', '⛈️', 'rare', 'mobility', '空中でジャンプするたびに、周囲5mの敵に雷撃。', { need: 'm_dj', hooks: { onJump(c) { if (c.air) for (const e of C.inRadius(P.pos, 5)) C.damageEnemy(e, sc(30), { src: 'buff', proc: true, elem: 'shock' }); } } });
   add('o_grapplebomb', '鉤爆', '💣', 'rare', 'mobility', 'グラップルの着弾点で小爆発が起きる。', { hooks: { onGrapple(c) { C.explode(c.point, 3, sc(40), { src: 'buff', proc: true, small: true }); } } });
 
   // ---------- sturdier defence (plain, always-on survivability) ----------
@@ -498,7 +498,7 @@
     onDamaged(c, n, s) { s.acc = (s.acc || 0) + (c.amount || 0); },
     tick(dt, n, s) { s.t = (s.t || 0) + dt; if (s.t < 10) return; s.t = 0; if (s.acc > 0 && !P.dead) { C.heal(s.acc * 0.4); G.fx.ring(P.pos.clone().setY(P.pos.y + 1), 1.2, 0xffe0a0, 0.4); } s.acc = 0; } } });
   relic('r_myth2', '終わらぬ夜', '🌌', 8000, 'エリアをクリアするたびに、ランダムな加護（エピック以下）を1つ得る。', { rarity: 'mythic', hooks: {
-    onAreaClear() { const pool = G.BUFFS.filter((b) => G.RARITY[b.rarity] && G.RARITY[b.rarity].tier <= 3 && b.cat !== 'curse' && b.cat !== 'pact' && b.cat !== 'relic' && !b.skill && (P.buffs.get(b.id) || 0) < b.max && b.rarity !== 'cursed');
+    onAreaClear() { const pool = G.BUFFS.filter((b) => G.RARITY[b.rarity] && G.RARITY[b.rarity].tier <= 3 && b.cat !== 'curse' && b.cat !== 'pact' && b.cat !== 'relic' && !b.skill && (P.buffs.get(b.id) || 0) < b.max && b.rarity !== 'cursed' && G.buffNeedOk(b));
       if (!pool.length) return; const b = pool[Math.floor(Math.random() * pool.length)]; P.addBuff(b.id); G.ui.toast(`🌌 終わらぬ夜：${b.icon} ${b.name} を得た`, 'good'); } } });
   // 近接 (8)
   add('k_parryhit', '受け流し', '🗡️', 'rare', 'melee', 'ガードで攻撃を受けると、3秒以内の次の近接攻撃が必ず会心になる。', { hooks: {
@@ -541,6 +541,8 @@
     P.buffs.delete('sh_crush'); delete P.buffState.sh_crush; P.recalc(); if (G.ui) { G.ui._itemsDirty = true; G.ui.toastSmall('🙏 砕きの祈りの効き目が切れた'); } } } });
   Object.defineProperty(BUFFS[BUFFS.length - 1], 'max', { get: () => (G.Areas && G.Areas.shrineOffer && G.game && G.game.stage === 'shrine' ? 1 : 0), configurable: true }); // (in the shrine's own area only: a choice cut short never leaves it open)
   G.isTech = (b) => b.cat === 'pile' || b.cat === 'skill' || b.cat === 'ult';
+  // a boon that does nothing without another one (need: that boon's id, e.g. 雷踏み needs 二段ジャンプ) is offered only once you hold it
+  G.buffNeedOk = (b) => !b.need || !!(G.player && G.player.has(b.need));
   G.BUFFS = BUFFS;
   G.BUFF_BY_ID = Object.fromEntries(BUFFS.map((b) => [b.id, b]));
 })();

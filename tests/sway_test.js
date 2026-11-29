@@ -58,6 +58,58 @@ function page(id, mode) {
   return JSON.stringify(out);
 }
 
+// The holding hand in a heavy blow and its way back, and in a guard (raised, struck twice, let go), frame by frame at 60 a second:
+// how far past the wrist's reach the forearm asks it to bend (rad), how far the wrist's bend moves in a frame (rad), how far the hand
+// turns about the hilt in a frame (deg), and in how many frames the elbow stands inside the view (the upper arm then covers it).
+// (2026-11-30: after the turn's rewrite the wrist stood bent to its end through a guard, the back of the hand to the eye, and after a
+// heavy blow the elbow came into the view and the upper arm covered it; before it, the hand turned 20-35 degrees a frame about the hilt)
+function gripPage(id, sc) {
+  const P = G.player, I = G.input, W = G.weapons, GM = G.game, LIM = G.GFX.Hand.LIM.wrist;
+  const key = (c, on) => { if (on) { I.keys[c] = true; I.pressed[c] = true; } else delete I.keys[c]; };
+  const hit = () => { const f = P.forward(); W.guardAbsorb(10, { pos: new THREE.Vector3(P.pos.x + f.x * 2, P.pos.y, P.pos.z + f.z * 2), src: 'melee' }); };
+  const K = sc === 'heavy' ? { 0: () => { I.mouse[2] = true; I.mpressed && (I.mpressed[2] = true); }, 1: () => { I.mouse[2] = false; } }
+    : { 0: () => key('KeyR', true), 22: hit, 34: hit, 46: () => key('KeyR', false) };
+  GM.dev = { god: true, noCd: true, speed: 1 };
+  I.clear(); P.melee = W.makeMelee(id); P.meleeMode = true; W.equip(true); if (W.melee && W.melee.show) W.melee.show(true);
+  if (window.__swayP0) P.pos.copy(window.__swayP0.p); P.vel && P.vel.set(0, 0, 0); P.yaw = Math.PI / 4; P.pitch = 0.02;
+  for (let i = 0; i < 70; i++) GM.step(1 / 60, 1);
+  try { G.enemies.clear(); } catch (e) { }
+  const root = W.vmRoot.children.filter((c) => c.visible).pop(), r = root.children[0];
+  const wg = r.children.find((c) => c.isGroup && c.children.length > 2) || r.children[0];
+  let rh = null; root.traverse((o) => { if (o.userData && o.userData.hold && o.userData.hold.right && !rh) rh = o; });
+  if (!rh) return JSON.stringify({ none: 1 });
+  const h = rh.userData.hold, cam = W.vmCam, v = new THREE.Vector3(), wj = new THREE.Vector3(), mi = new THREE.Matrix4();
+  const q1 = new THREE.Quaternion(), qw = new THREE.Quaternion(), q2 = new THREE.Quaternion(), s = new THREE.Vector3();
+  const ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * cam.aspect;
+  const out = { past: 0, past1: 0, dw: 0, dwAt: -1, dR: 0, dRAt: -1, inView: 0 };
+  let lw = null, lq = null;
+  for (let f = 0; f < 60; f++) {
+    if (K[f]) K[f]();
+    GM.step(1 / 60, 1); if (I.mpressed) { I.mpressed[0] = false; I.mpressed[2] = false; }
+    W.vmRoot.updateMatrixWorld(true);
+    h.hq.matrixWorld.decompose(wj, qw, s); wj.setFromMatrixPosition(h.hq.matrixWorld);
+    v.subVectors(h.E, wj); mi.copy(h.hq.matrixWorld).invert(); v.transformDirection(mi);
+    // (the bend the forearm asks for, and how far it lies from the nearest bend the wrist can make)
+    const fl = Math.atan2(-v.y, Math.max(0.05, v.z)), dv = Math.asin(Math.max(-1, Math.min(1, v.x)));
+    const cF = Math.max(LIM[0][0], Math.min(LIM[0][1], fl)), cD = Math.max(LIM[1][0], Math.min(LIM[1][1], dv)), cc = Math.cos(cD);
+    const past = Math.acos(Math.max(-1, Math.min(1, Math.sin(cD) * v.x - cc * Math.sin(cF) * v.y + cc * Math.cos(cF) * v.z)));
+    // (a guard's steady part, and a heavy blow's way back, after the wind and the swing)
+    if (sc === 'guard' ? f >= 14 && f < 44 : f >= 20) out.past = Math.max(out.past, past);
+    out.past1 = Math.max(out.past1, past);
+    wg.getWorldQuaternion(q1); q2.copy(q1).invert().multiply(qw);
+    if (lw && f > 2) {
+      const dw = Math.max(Math.abs(h.w[0] - lw[0]), Math.abs(h.w[1] - lw[1])), dR = lq.angleTo(q2) * 57.3;
+      if (dw > out.dw) { out.dw = dw; out.dwAt = f; }
+      if (dR > out.dR) { out.dR = dR; out.dRAt = f; }
+    }
+    lw = [h.w[0], h.w[1]]; lq = q2.clone();
+    if (h.E.z < -0.02 && Math.max(Math.abs(h.E.x) / (-h.E.z * tx), Math.abs(h.E.y) / (-h.E.z * ty)) < 1) out.inView++;
+  }
+  I.clear();
+  for (const k of ['past', 'past1', 'dw', 'dR']) out[k] = +out[k].toFixed(3);
+  return JSON.stringify(out);
+}
+
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const fails = [];
@@ -83,6 +135,20 @@ function page(id, mode) {
         const bad = ['hx', 'hy', 'gx', 'gy', 'tx', 'ty'].filter((k) => r[k].med > 1.5 || r[k].p90 > 4);
         check(!bad.length, `${id} ${mode}: the wrist, the hilt and the point move along smooth paths (off the line: ${bad.map((k) => k + ' ' + r[k].med + '/' + r[k].p90).join(', ') || 'all small'})`);
         check(r.tx.flips < 20 && r.hx.flips < 20, `${id} ${mode}: their sideways motion turns back no oftener than the stride (${r.tx.flips} / ${r.hx.flips} a second)`);
+      }
+    }
+    // (the turn's rewrite of 2026-11-29 left the wrist 0.6-1.1 rad past its reach through a guard and put the elbow in the view for
+    // 15 frames after a heavy blow; the version before it was within 0.5 but turned the hand by up to 35 degrees in a frame. A spear's
+    // heavy thrust brings the hand to the middle of the view, its forearm along it, as it always has: its elbow is not counted)
+    for (const id of ['m_basic', 'm_katana', 'm_hammer', 'm_spear', 'm_scythe', 'm_buckler']) {
+      for (const sc of ['heavy', 'guard']) {
+        const r = JSON.parse(await p.eval(`(${gripPage.toString()})('${id}', '${sc}')`));
+        console.log(`      ${id} ${sc}: ` + JSON.stringify(r));
+        if (r.none) { check(false, `${id} ${sc}: a holding hand is found`); continue; }
+        check(r.past < 0.45, `${id} ${sc}: the wrist bends within its reach toward the forearm (past it by ${r.past} rad, at most 0.45)`);
+        check(r.dw < 0.45, `${id} ${sc}: the wrist's bend does not jump between frames (${r.dw} rad at frame ${r.dwAt}, at most 0.45)`);
+        check(r.dR < 30, `${id} ${sc}: the hand does not jump about the hilt between frames (${r.dR.toFixed(1)} degrees at frame ${r.dRAt}, under 30)`);
+        if (id !== 'm_spear') check(r.inView <= 2, `${id} ${sc}: the elbow stays out of the view (in it ${r.inView} frames)`);
       }
     }
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));

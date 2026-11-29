@@ -26,7 +26,7 @@
   }
   Gm.K.bell = {
     name: '弔いの鐘', icon: '🔔', rc: '#e8c070', cat: '鳴らす — 綱を引くか、鐘を撃つ',
-    desc: '三度鳴り、響きの届いた敵（約25m）が鳴るたびに怯む。一度きり。',
+    desc: '三度鳴り、響きの届いた敵（約25m）が鳴るたびにスタンする。一度きり。',
     interact: { verb: '綱を引く', doing: '綱を引いている…', dur: 1.0 },
     build(g, w) {
       const grp = new THREE.Group(); grp.position.set(g.x, g.py, g.z); w.group.add(grp);

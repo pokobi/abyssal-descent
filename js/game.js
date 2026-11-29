@@ -34,6 +34,7 @@
     renderer.domElement.addEventListener('webglcontextlost', onCtxLost, false);
     renderer.domElement.addEventListener('webglcontextrestored', onCtxRestored, false);
     G.renderer = renderer;
+    if (G.AutoQ) G.AutoQ.boot(renderer); // (a first visit: the graphics card's name read, autoq.js)
     // the finer surfaces (gfx.js) are baked on the GPU now that there is one, and the frame's passes (post.js) made ready
     if (G.GFX && MC) G.GFX.maxPx = MC.tex;
     if (G.GFX) G.GFX.upgradeTextures(renderer, MC ? MC.tex : G.save.data.settings.quality === 'high' ? 1024 : 512);
@@ -1048,6 +1049,7 @@
     G.weapons.dirty = true;
   };
   GM.enterArea = function (n, kind) {
+    if (G.AutoQ) G.AutoQ.onArea(); // (a graphics step picked for the machine is made here, behind the fade, before the world is built: autoq.js)
     GM.saveRun(n, kind);
     if (G.Elem) G.Elem.clear();
     GM.area = n;
@@ -1134,7 +1136,7 @@
       const kit = G.Warm.lateKit ? G.Warm.lateKit() : null; if (kit) G.scene.add(kit);
       // (and, while the drivers compile, where the gates' signs will hang and their faces: areas.js prepClear - they held the clear's frame)
       const prep = G.Areas.prepClear ? G.Areas.prepClear(w) : null;
-      GM._warmP = Promise.all([G.Warm.worldAsync(), prep]).then(() => { if (G.world === w) firstFrameAhead(); GM._warming = false; if (!had) fade.classList.remove('on'); });
+      GM._warmP = Promise.all([G.Warm.worldAsync(), prep, G.AutoQ ? G.AutoQ.warm() : null]).then(() => { if (G.world === w) firstFrameAhead(); GM._warming = false; if (!had) fade.classList.remove('on'); });
       if (kit) G.scene.remove(kit);
     } else { if (G.Warm) G.Warm.world(); if (G.Areas.prepClear) G.Areas.prepClear(w); }
   };
@@ -2915,7 +2917,11 @@
       else if (GM.state === 'title') titleUpdate(dt);
       else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { G.fx.update(0, camera, renderer); }
       if (G.ui.layoutCenter) G.ui.layoutCenter();
+      // (the GPU's time for the frame, on a first visit only: autoq.js)
+      const AQ = G.AutoQ;
+      if (AQ) AQ.pre(now);
       render();
+      if (AQ) AQ.post();
     } catch (e) {
       console.error(e);
       if (!GM._errShown) { GM._errShown = true; const f = document.getElementById('fatal'); f.classList.remove('hidden'); f.innerHTML += '<div>⚠ ' + U.esc(e.message) + '<br><small>' + U.esc((e.stack || '').split('\n').slice(0, 3).join(' | ')) + '</small></div>'; setTimeout(() => { GM._errShown = false; }, 4000); }

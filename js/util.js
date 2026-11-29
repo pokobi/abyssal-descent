@@ -134,7 +134,7 @@ window.G = window.G || {};
     data: null,
     defaults() {
       return {
-        settings: { sens: 1.0, adsSens: 0.8, fov: 100, volume: 0.8, bgm: 0.6, quality: 'high', sound: 'new', dmgNums: true, crouchToggle: false, sprintToggle: false, autoSprint: false, invertY: false, shake: 1.0, bob: 1.0, bright: 1.0, motionBlur: true, fullscreen: true, showFps: false, askTutorial: true, fpsCap: 0 },
+        settings: { sens: 1.0, adsSens: 0.8, fov: 100, volume: 0.8, bgm: 0.6, quality: 'high', sound: 'new', dmgNums: true, crouchToggle: false, sprintToggle: false, autoSprint: false, invertY: false, shake: 1.0, bob: 1.0, bright: 1.0, motionBlur: true, fullscreen: true, showFps: false, askTutorial: true, fpsCap: 0, autoQ: 0 },
         codex: { enemies: {}, kills: {}, items: {}, buffs: {}, bosses: {} },
         records: { bestArea: 0, bestKills: 0, runs: 0, totalKills: 0, bestCoins: 0 },
       };
@@ -143,7 +143,8 @@ window.G = window.G || {};
       let d = null;
       try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { d = null; }
       const def = this.defaults();
-      if (!d) d = def;
+      // (no save at all: a first visit. The graphics step is picked for the machine once, autoq.js; a save from before keeps its own)
+      if (!d) { d = def; d.settings.autoQ = { st: 'wait' }; }
       d.settings = Object.assign(def.settings, d.settings || {});
       d.codex = Object.assign(def.codex, d.codex || {});
       d.records = Object.assign(def.records, d.records || {});

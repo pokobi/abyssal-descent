@@ -45,6 +45,7 @@ const T = {
   grenadier: ['tests/grenadier_test.js'],
   screens: ['tests/screens_test.js'],
   sway: ['tests/sway_test.js'],
+  autoq: ['tests/autoq_test.js'],
 };
 // game file (regex on the path) -> tests. The guardians are handled apart: only the ones defined in the changed files are fought.
 const MAP = [
@@ -119,6 +120,7 @@ const MAP = [
   [/^js\/(runplan|ui)\.js$/, ['extralv']], // (the extra level picked last time is picked again; the highest cleared opens the next)
   [/^js\/(ui|classes|warmup|tome|invui|statusui|duel)\.js$|^css\/|^tests\/screens_test\.js$/, ['screens']], // (the screens first shown in play - Tab, boon, 秘伝, a guardian's duel - drawn unseen by the warm-ups, not opened by it, and their first showing holds no frame)
   [/^js\/(itemanim|hand|melee|castanim)\.js$|^tests\/sway_test\.js$/, ['sway']], // (the first-person hand on a melee weapon: no jitter in a sprint)
+  [/^js\/(autoq|util)\.js$|^tests\/autoq_test\.js$/, ['autoq']], // (the graphics step picked for the machine on a first visit)
   [/^js\/(runplan|game)\.js$/, ['fieldrot']], // (a new game passes over the fields the last one went into; a run keeps the fields it drew) // (the guardians come up from the deep work in the fields of their new tiers)
   [/^js\/bosses7\.js$/, ['boss_hp']],
   [/^js\/bosses\d?\.js$/, ['gimmick']], // (a guardian's gimmicks cleared: a share of its health)

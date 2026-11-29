@@ -2425,6 +2425,9 @@
   GM.fountainCost = () => GM.price(80 + GM.area * 8);
   GM.blessCost = () => GM.price(350 * Math.pow(1.35, GM.run.blessN || 0));
   function deny(msg) { G.sfx.ui('error'); G.ui.shakeInteract(); if (msg) G.ui.toastSmall(msg); }
+  // a purchase at a stand can be held back by a hook (returns true: held; it is made later with GM.buyOffer, or not at all)
+  GM.offerGate = null;
+  GM.buyOffer = (o) => doInteract({ type: 'offer', o, gated: true });
   function doInteract(t) {
     const run = GM.run;
     if (t.type === 'rift') return G.Rift.enter();
@@ -2447,6 +2450,7 @@
     if (t.type === 'fountain' && P.hp >= P.stats.maxHp) { const c = GM.blessCost(); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; run.blessN = (run.blessN || 0) + 1; P.permMaxHp = (P.permMaxHp || 0) + 12; P.recalc(); P.hp = P.stats.maxHp; G.sfx.heal(); G.sfx.ui('rare'); G.fx.ring(P.pos.clone(), 2, 0xff70a0, 0.6); G.ui.toast('💖 泉の祝福 — 最大HP+12', 'good'); G.ui._ikey = null; return; }
     if (t.type === 'fountain') { const c = GM.fountainCost(); if (P.hp >= P.stats.maxHp) return deny('❤️ HPは満タン'); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; G.combat.heal(9999); G.sfx.heal(); G.sfx.ui('buy'); G.ui._ikey = null; return; }
     if (t.type === 'offer') {
+      if (GM.offerGate && !t.gated && GM.offerGate(t.o)) return;
       GM._buying = true; setTimeout(() => { GM._buying = false; }, 0);
       const o = t.o, ob = o.obj;
       if (!o.free) { if (o.kind === 'forge') o.price = GM.forgeRange()[0]; if (o.kind === 'tome') o.price = GM.tomeRange()[0]; } // (a free one stays free)

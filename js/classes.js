@@ -64,7 +64,7 @@
       [PK('heavy_2a', '携行防盾', '🔰', 'ADSの間、前からの攻撃を防ぐ盾を構える。盾の耐久は最大HPの60%。構えていない間は少しずつ回復し、壊れると20秒後に元に戻る'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けても、HP1で耐えて2秒間無敵になる（90秒に1回）')]],
     mage: [[PK('mage_1a', '元素の奔流', '🌊', '反応のダメージ +20% → +35%'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム -20%')],
       [PK('mage_2a', '昂る理', '🔥', '反応を起こすたびに、8秒間与ダメ +4%（最大10回で +40%）'), PK('mage_2b', '理の障壁', '🔷', '反応を起こすたびに、オーバーシールド +8（最大80）')]],
-    grenadier: [[PK('grenadier_1a', '遠投', '🦾', '投擲物を投げる距離と、グレネードランチャーの弾の速さ +40%。弾は山なりが浅くなり、遠くまで届く'), PK('grenadier_1b', '爆風跳躍', '🚀', '自分の爆発の爆風で、自分も吹き飛ぶ（ダメージは受けない）。グレネードランチャーの弾が、何かに当たるとすぐ爆発する')],
+    grenadier: [[PK('grenadier_1a', '遠投', '🦾', '投擲物を投げる距離と、グレネードランチャーの弾の速さ +40%。弾は山なりが浅くなり、遠くまで届く'), PK('grenadier_1b', '爆風跳躍', '🚀', '自分の爆発で吹き飛ぶ')],
       [PK('grenadier_2a', '子母弾', '🎆', '自分の投擲物・グレネードランチャーの弾・アルティメットで投げた物が爆発すると、同じ種類の小さな爆弾を3個撒く（ダメージ35%・半径55%）'), PK('grenadier_2b', '爆圧', '🧱', '自分の爆発で敵を吹き飛ばす強さ 2倍。吹き飛んだ敵が壁に当たると、1秒間気絶し、その爆発のダメージの50%を受ける。爆風跳躍と合わせると、自分が飛ぶ高さも2倍になる')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
@@ -190,9 +190,6 @@
   // 爆圧: your blasts throw foes twice as hard; one thrown into a wall is stunned (combat.js slamWatch)
   CL.blastKnockK = () => (CL.has('grenadier_2b') ? 2 : 1);
   CL.slam = () => CL.has('grenadier_2b');
-  // 爆風跳躍 also fits the launcher with an impact fuse: its rounds burst on whatever they meet first (the floor at your feet, a wall,
-  // a foe) instead of bouncing on to the fuse, so a round fired at your feet throws you at once (weapons.js fireProjectile)
-  CL.glImpact = () => CL.has('grenadier_1b');
   // 爆風跳躍: a blast of yours throws you too, away from its middle. At your feet (within 1.5 m) about three times a jump's height
   // (13.2 m/s up against a jump's 7.6 at g 22), less toward the edge (40% there), nothing outside it. 爆圧 doubles how high and far it
   // throws you (the speed by √2: twice the speed would be four times the height)

@@ -135,8 +135,8 @@ window.T = {
       if (r.ok) check(r.a.h > 3.2 && r.a.h < 4.8 && r.b.h > r.a.h * 1.7, `the heights: ${r.a.h.toFixed(2)} m (a jump: about 1.3 m), ${r.b.h.toFixed(2)} m with 爆圧`);
       else console.log('      (a roof over the start: the heights are not measured)');
     }
-    // ---- 爆風跳躍's impact fuse: with the perk the launcher's round bursts on the floor it meets and throws you up at once (unhurt); a
-    // sticky grenade fired from it does too. Without it the round bounces on and is still there 0.3 s later
+    // ---- the launcher's rounds burst on what they meet (2026-11-29: no bounce, with or without a perk): fired at the floor at your feet
+    // it is gone at once; with 爆風跳躍 that throws you up at once, unhurt. A sticky grenade fired from it still sticks
     {
       const r = await J(p, `const C = G.combat, W = G.weapons;
         const one = (perks) => {
@@ -149,12 +149,12 @@ window.T = {
           const vy = P.vel.y; T.dropPj(); return { bounce: !!spec.bounce, gone, vy, hurt: hp0 - P.hp };
         };
         const n = one([]), a = one(['grenadier_1b']);
-        T.as('grenadier', ['grenadier_1b']); T.gl('q_thumper', { g_sticky: 2 }, 'g_sticky'); const o = T.fire(); const st = o ? { bounce: !!o.bounce, sticky: !!o.sticky } : null;
+        T.as('grenadier'); T.gl('q_thumper', { g_sticky: 2 }, 'g_sticky'); const o = T.fire(); const st = o ? { bounce: !!o.bounce, sticky: !!o.sticky } : null;
         T.as('grenadier'); return { n, a, st };`);
       console.log('      ' + JSON.stringify(r));
-      check(!!r.n && r.n.bounce && r.n.gone < 0, 'without 爆風跳躍 the launcher\'s round bounces on the floor and is still there 0.3 s later');
-      check(!!r.a && !r.a.bounce && r.a.gone > 0 && r.a.gone <= 0.2 && r.a.vy > 3 && r.a.hurt === 0, `着発 (爆風跳躍): the round bursts the moment it meets the floor (${r.a && r.a.gone}s) and throws you up at once (${r.a && r.a.vy.toFixed(1)} m/s), unhurt`);
-      check(!!r.st && !r.st.sticky && !r.st.bounce, 'a sticky grenade fired from it bursts on contact too');
+      check(!!r.n && !r.n.bounce && r.n.gone > 0 && r.n.gone <= 0.2 && r.n.vy < 0.5 && r.n.hurt === 0, `the launcher's round bursts the moment it meets the floor (${r.n && r.n.gone}s); without 爆風跳躍 it does not throw you`);
+      check(!!r.a && !r.a.bounce && r.a.gone > 0 && r.a.gone <= 0.2 && r.a.vy > 3 && r.a.hurt === 0, `with 爆風跳躍: the round bursts the moment it meets the floor (${r.a && r.a.gone}s) and throws you up at once (${r.a && r.a.vy.toFixed(1)} m/s), unhurt`);
+      check(!!r.st && r.st.sticky && !r.st.bounce, 'a sticky grenade fired from it still sticks');
     }
     // ---- 子母弾: three little ones of the kind, 35% of the damage, 55% of the radius; never with 拡散 on top; the launcher's round scatters none of its own
     {

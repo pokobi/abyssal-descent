@@ -47,6 +47,8 @@
     const t0 = now();
     try { sc.updateMatrixWorld(true); if (G.fx && G.fx.withWarm) G.fx.withWarm(() => CMP(r, sc, cam)); else CMP(r, sc, cam); uploadTextures(sc, r); } catch (e) { console.warn('warm world failed', e); return Promise.resolve(); }
     const tc = now() - t0;
+    // (and the choosing screens' type, laid out once while the driver compiles: ui.js warmLayout)
+    if (G.ui && G.ui.warmLayout && G.game && G.game.run) setTimeout(() => { try { G.ui.warmLayout(); } catch (e) { /* ignore */ } }, 0);
     // compile() only starts the links; the page used to block on them at the first draw. Wait for the drivers here instead (polling, not blocking).
     return new Promise((resolve) => {
       const deadline = now() + (limit || 3500);
@@ -108,6 +110,8 @@
     });
     return out;
   }
+  // (for the warm-ups added below this file's first part)
+  W.standIns = standIns;
   function enemyGroup() {
     if (!G.enemies || !G.enemies.buildModel || !G.ENEMIES) return null;
     const tmp = new THREE.Group(); tmp.position.set(0, -800, 0);
@@ -184,6 +188,9 @@
   W.bootAsync = async function () {
     const r = G.renderer; if (!r) return;
     const t0 = now();
+    // the boon / perk screens and the clear's banner, drawn once (ui.js warmChoice), with the faces of the text loaded as they will be
+    // drawn. Begun first and waited for last: it mostly waits for the frames to come quickly again, which they do once the rest is done
+    const choice = (async () => { try { if (G.ui && G.ui.warmChoice) { if (G.ui.fontsReady) await Promise.race([G.ui.fontsReady, new Promise((ok) => setTimeout(ok, 6000))]); await G.ui.warmChoice(); } } catch (e) { /* drawn by the first one shown */ } })();
     const tmp = W.enemyModels();
     // (the open-air sky: its shader and its clouds' noise, here and not with the first open-air area - game.js skyWarm)
     let skyOff = null; try { if (G.game && G.game.skyWarm) skyOff = G.game.skyWarm(); } catch (e) { /* made with the first sky */ }
@@ -200,6 +207,7 @@
     try { if (G.PStatus && G.PStatus.warm) G.PStatus.warm(); } catch (e) { /* ignore */ }
     try { const b = document.getElementById('buff-vig'); if (b && !b.className) { b.className = 'shield inv'; b.style.setProperty('--lc', '200,140,90'); b.style.opacity = 0.02; setTimeout(() => { if (b.className === 'shield inv') b.className = 'ult'; setTimeout(() => { if (b.className === 'ult') { b.className = ''; b.style.opacity = 0; } }, 250); }, 250); } } catch (e) { /* ignore */ }   // (the screen-edge looks drawn once, faintly, behind the loading screen: their first painting costs here, not on the first invulnerability)
     try { if (G.StatusUI && G.StatusUI.warm) G.StatusUI.warm(); } catch (e) { /* ignore */ }
+    await choice;
     if (W.log) console.log('[warm] bootAsync', (now() - t0).toFixed(0) + 'ms');
   };
 
@@ -381,10 +389,23 @@
     if (Wp && Wp.meleeDisplayModel && G.MELEE) for (const d of G.MELEE) { if (!d || seen.has(d.model)) continue; seen.add(d.model); try { melees.add(Wp.meleeDisplayModel(d)); } catch (e) { /* made when first shown */ } }
     return melees;
   }
+  // every class's body, dressed as a teammate's is (js/coop/body.js) and your own seen from outside: the clothes, the plate, the faces
+  // and the mage's glowing eyes and orbs have materials of their own. Made once (and kept: up to 20 ms a class), drawn with each area's
+  // shaders - not when a teammate first walks in or changes class (0.7 - 1 s held for the heavy's and the mage's)
+  let bodies = null;
+  const bodyAll = () => {
+    if (bodies) return bodies;
+    const A = G.avatar, CL = G.Classes; if (!A || !A.buildFigure || !A.dress || !CL || !CL.LIST) return null;
+    bodies = new THREE.Group(); bodies.name = 'warmBodies';
+    for (const c of CL.LIST) { try { const F = A.buildFigure(); A.dress(F.J, c.id); F.root.traverse((o) => { o.frustumCulled = false; }); bodies.add(F.root); } catch (e) { if (W.log) console.warn('warm body', c.id, e); } }
+    return bodies;
+  };
   W.lateKit = function () {
     const kit = lk.apply(this, arguments);
     if (!kit) return kit;
     try { const o = G.Tome && G.Tome.kitObj ? G.Tome.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit tome', e); }
+    try { const o = bodyAll(); if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit bodies', e); }
+    try { const o = G.Rift && G.Rift.kitObj ? G.Rift.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit rift', e); }
     try { kit.add(meleeAll()); } catch (e) { if (W.log) console.warn('warm kit melee', e); }
     try { const w = G.world; if (w) kit.add(hiddenCasters(w)); } catch (e) { if (W.log) console.warn('warm kit casters', e); }
     return kit;
@@ -415,5 +436,59 @@
     const p = wa.apply(this, arguments);
     if (k) { const clear = () => { if (held === k) held = null; }; p.then(clear, clear); }
     return p;
+  };
+})();
+
+// the Tab screen drawn once behind the first area's black of a page (invui.js ghost), while the drivers make the area's shaders: the
+// black lifts when both are done
+(function () {
+  const W = G.Warm, wa = W && W.worldAsync; if (!wa) return;
+  W.worldAsync = function () {
+    const p = wa.apply(this, arguments), GM = G.game, IU = G.InvUI;
+    if (!GM || !GM._warming || !GM.run || !IU || !IU.ghost || IU._ghost) return p;
+    let g; try { g = IU.ghost(); } catch (e) { g = null; }
+    return g ? Promise.all([p, g.catch(() => {})]).then(() => undefined) : p;
+  };
+})();
+
+// the duel's screen drawn once behind the black of the first area of a page whose guardian duels (duel.js warm): the black lifts
+// when it is done too
+(function () {
+  const W = G.Warm, wa = W && W.worldAsync; if (!wa) return;
+  W.worldAsync = function () {
+    const p = wa.apply(this, arguments), GM = G.game, D = G.Duel, bd = GM && GM.bossDef;
+    if (!GM || !GM._warming || GM.stage !== 'boss' || !bd || !D || !D.warm || !D.has(bd.id)) return p;
+    let g; try { g = D.warm(bd.name); } catch (e) { g = null; }
+    return g ? Promise.all([p, g.catch(() => {})]).then(() => undefined) : p;
+  };
+})();
+
+// what the hands' scene shows only now and then, made for the darkness of the depths too (the dark wrapper above draws W._vmSet there,
+// without the reflections):
+//  - the see-through hands and what they hold (the invisibility draught, 影の舞: pstatus.js ghostMesh): the first drink in the dark,
+//    and a throw while still unseen, made their shaders on the spot
+//  - the things some moves hold in the hand (castanim.js warmProps: the shield of シールドラッシュ): its first cast in the dark made one
+// A stand-in of each, caught as the warm-up at the start makes them and added to W._vmSet before the first dark area draws it
+(function () {
+  const W = G.Warm, wa = W && W.worldAsync, si = W && W.standIns; if (!wa || !si) return;
+  let props = null, done = false;
+  const CA = G.CastAnim;
+  if (CA && CA.warm) {
+    const cw = CA.warm;
+    CA.warm = function () {
+      const vs = G.weapons && G.weapons.vmScene; if (!vs || props) return cw.apply(this, arguments);
+      const rm = vs.remove, own = Object.prototype.hasOwnProperty.call(vs, 'remove');
+      vs.remove = function (o) { if (!props && o && o.isGroup && o.children.length) { try { props = si(o); } catch (e) { props = null; } } return rm.apply(this, arguments); };
+      try { return cw.apply(this, arguments); } finally { if (own) vs.remove = rm; else delete vs.remove; }
+    };
+  }
+  W.worldAsync = function () {
+    const GM = G.game, set = W._vmSet;
+    if (!done && set && GM && GM._dark && GM._warming) {
+      done = true;
+      try { if (props) set.add(props); } catch (e) { if (W.log) console.warn('warm dark props', e); }
+      try { if (G.PStatus && G.PStatus.ghostWarm) { const gg = si(set); G.PStatus.ghostWarm(gg); set.add(gg); } } catch (e) { if (W.log) console.warn('warm dark ghost', e); }
+    }
+    return wa.apply(this, arguments);
   };
 })();

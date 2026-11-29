@@ -89,7 +89,13 @@
   UI.coinPop = function (a, reason) {
     const d = document.createElement('div'); d.textContent = '+' + U.fmt(a) + (reason ? ' ' + reason : '');
     UI.el.coinPops.appendChild(d); setTimeout(() => d.remove(), 1100);
-    UI.el.coins.classList.remove('bump'); void UI.el.coins.offsetWidth; UI.el.coins.classList.add('bump');
+    // the purse's bump from its start again, without reading its size to restart it (that laid the whole page out on the spot, in the
+    // middle of a guardian's fall). The class comes off when the bump ends; one still running comes off now and goes back on next frame
+    // (one put on since the last frame has not started yet: it starts as it is).
+    const c = UI.el.coins;
+    if (!c._bumpW) { c._bumpW = true; const off = (e) => { if (e.target === c && e.animationName === 'bump') c.classList.remove('bump'); }; c.addEventListener('animationend', off); c.addEventListener('animationcancel', off); }
+    if (!c.classList.contains('bump')) { c.classList.add('bump'); c._bumpNew = true; requestAnimationFrame(() => { c._bumpNew = false; }); }
+    else if (!c._bumpNew) { c.classList.remove('bump'); c._bumpNew = true; requestAnimationFrame(() => { c.classList.add('bump'); requestAnimationFrame(() => { c._bumpNew = false; }); }); }
   };
   UI.hitMarker = function (kind) {
     const h = UI.el.hitmarker;
@@ -536,8 +542,9 @@
       const r = G.game.run;
       sHtml(e.runMeta, `⏱ <b>${U.time(r.playT !== undefined ? r.playT : G.game.time - r.startT)}</b>　💀 <b>${r.kills}</b>　⚔️ <b>${U.fmt(Math.round(r.dmgDealt || 0))}</b><br><span style="letter-spacing:2px">${(G.game.route || []).slice(-12).map((k) => G.Areas.TYPES[k].icon).join('')}</span>`);
       UI.updateObjective();
-      // the boon grid always sits just below the top-left panel (objective / run info grow and shrink)
-      { const tl = document.getElementById('hud-tl'); if (tl) { const y = Math.max(170, Math.round(tl.getBoundingClientRect().bottom + 10)); if (UI._bTop !== y) { UI._bTop = y; e.buffs.style.top = y + 'px'; e.buffs.style.maxHeight = `calc(100vh - ${y + 230}px)`; } } }
+      // the boon grid always sits just below the top-left panel (objective / run info grow and shrink): its place is read after the
+      // page's own layout of the frame (UI.afterLayout), not here, where it laid the page out on the spot
+      { const tl = document.getElementById('hud-tl'); if (tl) UI.afterLayout(tl); }
     }
     // directional damage indicators
     for (let i = UI.dirHits.length - 1; i >= 0; i--) {
@@ -628,11 +635,14 @@
     rb.innerHTML = UI.routeHTML();
   };
   UI.banner = function (big, sub, boss, hold) {
-    const b = UI.el.banner;
+    let b = UI.el.banner;
     UI.bannerUntil = performance.now() + 3200; if (hold) UI.bannerHold = UI.bannerUntil - 400;
+    // its animation from the start again: a fresh copy of the element (its classes and its place on the screen) takes its place.
+    // Reading its size to restart it laid the whole page out on the spot, in the frame of an area's clear.
+    if (b.classList.contains('show')) { const nb = b.cloneNode(false); nb._lcTop = b._lcTop; b.replaceWith(nb); if (b._lcRO) UI.unwatch(b); UI.el.banner = b = nb; }
     b.innerHTML = `<div class="bn-big">${big}</div><div class="bn-line"></div><div class="bn-sub">${sub}</div>`;
     b.classList.toggle('boss', !!boss);
-    b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    b.classList.add('show');
   };
   // guardians' displayed level (the boss bar and the codex use the same number)
   UI.bossLv = (lv) => Math.round(lv * 1.6 + 8) + (G.Run ? G.Run.lvOff() : 0); // + the difficulty's level offset, like every other enemy
@@ -709,7 +719,10 @@
   UI.showHud = function (on) { UI.el.hud.classList.toggle('hidden', !on); };
   UI.statusOverlay = function (on, force, compact) {
     const o = UI.el.statusOv;
-    if (!on) { if (!o._parked) o.classList.add('hidden'); if (G.StatusUI) G.StatusUI.unmount(); return; }
+    // (while the inventory is only drawn, unseen, the column is its own and is put away with it: invui.js ghost. A pause leaves it be;
+    // the status sheet shown for real puts the drawing away first)
+    if (!on) { if (UI._ghost) return; if (!o._parked) o.classList.add('hidden'); if (G.StatusUI) G.StatusUI.unmount(); return; }
+    if (UI._ghost && G.InvUI && G.InvUI.endGhost) G.InvUI.endGhost();
     // holding Tab auto-repeats keydown: only build the sheet once per press, otherwise it keeps jumping back to the top
     if (!o.classList.contains('hidden') && !o._parked && !force) return;
     if (o._inv) { o._inv = false; o._h = null; unplace(o); } // (the inventory's short sheet is replaced: the next inventory opening builds it again)
@@ -719,7 +732,8 @@
     o.scrollTop = force ? keep : 0;
     if (G.StatusUI) G.StatusUI.mount(o);
   };
-  UI.statusOpen = () => !UI.el.statusOv.classList.contains('hidden') && !UI.el.statusOv._parked;
+  // (not while the inventory is only drawn, not open: invui.js ghost)
+  UI.statusOpen = () => !UI.el.statusOv.classList.contains('hidden') && !UI.el.statusOv._parked && !UI._ghost;
   // The inventory's status column (invui.js) lives in the same overlay. It is patched in place (UI.morph: only what changed is
   // rebuilt), and while the inventory is closed - or shows a chest - it is parked instead of hidden: invisible, its contents skipped
   // (content-visibility) so the closing and opening of the inventory neither restyle nor lay it out again. Unparking replays its
@@ -816,7 +830,7 @@
     UI._scrollKeep = null; if (UI._noKeep) { keep = null; UI._noKeep = false; } // (a tab change starts from the top)
     UI.el.screens.innerHTML = `<div class="screen ${cls || ''}">${html}</div>`;
     const s = UI.el.screens.firstChild;
-    if (keep && keep.pos.length && keep.sig === sig(s)) for (const [path, top] of keep.pos) { let el = s; for (const i of path.split('/').filter(Boolean)) el = el && el.children[+i]; if (el) el.scrollTop = top; }
+    if (keep && keep.pos.length && keep.sig === sig(s)) { s._kept = true; for (const [path, top] of keep.pos) { let el = s; for (const i of path.split('/').filter(Boolean)) el = el && el.children[+i]; if (el) el.scrollTop = top; } }
     s.querySelectorAll('button, .card, .choice, .cx-tab, .cx-item').forEach((b) => b.addEventListener('mouseenter', () => G.sfx.ui('hover')));
     return s;
   };
@@ -1104,22 +1118,28 @@
   };
 
   // ---------------- buff selection ----------------
-  UI.buffSelect = function (choices, opts) {
-    opts = opts || {};
+  // the boon screen's markup (also built by the warm-ups: UI.warmChoice, UI.warmLayout)
+  const buffCard = (b, i, n) => `<div class="card" data-i="${i}" style="--rc:${R(b.rarity)};animation-delay:${i * 0.12}s"><div class="c-rar">${G.RARITY[b.rarity].name}</div><div class="c-icon">${b.icon}${G.Elem.badge(b)}</div><div class="c-name">${U.esc(b.name)}</div><div class="c-cat">${UI.catLabel(b.cat)}${b.skill ? ` · <span class="c-own">${G.SKILL_BY_ID[b.skill].icon} ${G.SKILL_BY_ID[b.skill].name}専用</span>` : b.cat === 'pile' ? ' · <span class="c-own">🔨 パイルドライバー専用</span>' : ''}</div><div class="c-desc${b.cat === 'curse' ? ' curse' : ''}">${U.descHTML(b.desc)}</div><div class="c-stack">${n ? `所持 ${n} → ${n + 1}${b.max > 1 ? ' / 最大' + b.max : ''}` : b.max > 1 ? `最大 ${b.max} 重ね` : '重ねられない'}</div></div>`;
+  const buffScreen = (cards, n, opts) => {
     const st = P.stats;
-    const sideBuffs = [...P.buffs].map(([id, n]) => { const b = G.BUFF_BY_ID[id]; return `<div class="bicon" style="--rc:${R(b.rarity)}" ${UI.tipAttr(b)}>${b.icon}${n > 1 ? `<span class="st">${n}</span>` : ''}</div>`; }).join('');
-    const cards = choices.map((b, i) => {
-      const n = P.buffs.get(b.id) || 0;
-      return `<div class="card" data-i="${i}" style="--rc:${R(b.rarity)};animation-delay:${i * 0.12}s"><div class="c-rar">${G.RARITY[b.rarity].name}</div><div class="c-icon">${b.icon}${G.Elem.badge(b)}</div><div class="c-name">${U.esc(b.name)}</div><div class="c-cat">${UI.catLabel(b.cat)}${b.skill ? ` · <span class="c-own">${G.SKILL_BY_ID[b.skill].icon} ${G.SKILL_BY_ID[b.skill].name}専用</span>` : b.cat === 'pile' ? ' · <span class="c-own">🔨 パイルドライバー専用</span>' : ''}</div><div class="c-desc${b.cat === 'curse' ? ' curse' : ''}">${U.descHTML(b.desc)}</div><div class="c-stack">${n ? `所持 ${n} → ${n + 1}${b.max > 1 ? ' / 最大' + b.max : ''}` : b.max > 1 ? `最大 ${b.max} 重ね` : '重ねられない'}</div></div>`;
-    }).join('');
-    const s = UI.screen(`<div class="bs-wrap">
-      <div class="side-info"><h3 style="margin-top:0">❤️ HP <b style="float:right">${Math.ceil(P.hp)} / ${st.maxHp}</b></h3><div class="si-stat"><span>🪙 コイン</span><b>${U.fmt(G.game.run.coins)}</b></div><div class="si-stat"><span>🗺️ エリア</span><b>${G.game.area}</b></div>${UI.statsTable()}<h3>🌟 所持加護（${P.buffs.size}）</h3><div class="si-buffs">${sideBuffs || '<span style="color:var(--dim);font-size:12px;grid-column:1/-1">なし</span>'}</div></div>
+    const sideBuffs = [...P.buffs].map(([id, k]) => { const b = G.BUFF_BY_ID[id]; return `<div class="bicon" style="--rc:${R(b.rarity)}" ${UI.tipAttr(b)}>${b.icon}${k > 1 ? `<span class="st">${k}</span>` : ''}</div>`; }).join('');
+    return `<div class="bs-wrap">
+      <div class="side-info"><h3 style="margin-top:0">❤️ HP <b style="float:right">${Math.ceil(P.hp)} / ${st.maxHp}</b></h3><div class="si-stat"><span>🪙 コイン</span><b>${U.fmt(G.game.run ? G.game.run.coins : 0)}</b></div><div class="si-stat"><span>🗺️ エリア</span><b>${G.game.area}</b></div>${UI.statsTable()}<h3>🌟 所持加護（${P.buffs.size}）</h3><div class="si-buffs">${sideBuffs || '<span style="color:var(--dim);font-size:12px;grid-column:1/-1">なし</span>'}</div></div>
       <div class="bs-title">${opts.title || 'CHOOSE A BOON'}</div>
       <div class="bs-sub">${opts.sub || '加護を一つ選べ'}　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定${opts.reroll ? ' ／ R：リロール' : ''} ／ 選択中も${['forward', 'left', 'back', 'right'].map(G.K).join('')}で移動可能</span></div>
-      <div class="bs-cards" data-n="${choices.length}"${choices.length > 4 ? ` data-rows="2" style="--cols:${Math.ceil(choices.length / 2)}"` : ''}>${cards}</div>
+      <div class="bs-cards" data-n="${n}"${n > 4 ? ` data-rows="2" style="--cols:${Math.ceil(n / 2)}"` : ''}>${cards}</div>
       <div class="bs-actions">${opts.reroll ? `<button class="btn" ${opts.reroll.afford ? '' : 'disabled'} id="bs-reroll">🎲 リロール（${opts.reroll.free > 0 ? `無料 残り${opts.reroll.free}` : `${U.fmt(opts.reroll.cost)}🪙`}）</button>` : ''}</div>
       ${UI.peekBtn()}
-    </div>`, 'live');
+    </div>`;
+  };
+  UI.buffSelect = function (choices, opts) {
+    opts = opts || {};
+    const cards = choices.map((b, i) => buffCard(b, i, P.buffs.get(b.id) || 0)).join('');
+    const s = UI.screen(buffScreen(cards, choices.length, opts), 'live');
+    // the panel on the left is laid out and its words shaped a frame after the rest (it slides in from nothing over 0.4 s: the same
+    // to the eye), so that the frame the screen comes up in does not do all of it (a screen whose scroll was put back: at once)
+    const side = !s._kept && s.querySelector('.side-info');
+    if (side) { side.style.contentVisibility = 'hidden'; requestAnimationFrame(() => requestAnimationFrame(() => { side.style.contentVisibility = ''; })); }
     let picked = false;
     const pick = (i) => {
       if (picked) return; picked = true;
@@ -1148,6 +1168,79 @@
     setTimeout(() => G.sfx.ui('card'), 100); setTimeout(() => G.sfx.ui('card'), 220); setTimeout(() => G.sfx.ui('card'), 340);
   };
   window.addEventListener('keydown', (e) => { if (G.game && G.game.state === 'buff' && UI._buffKeys) UI._buffKeys(e.code); });
+
+  // ---- the choosing screens, drawn once behind the loading screen (warmup.js bootAsync) ----
+  // After the first boon screen of a page came up, the GPU stopped the frames for 80 - 150 ms more, making the programs for the
+  // screen's shadows, gradients and glyphs. Here one boon screen (a card of every rarity, one lit as under the cursor), the perk screen
+  // in each of its looks (written on the open scroll, on a sheet of its own: tome.js; the plain one) and the clear's and a guardian's
+  // banners are drawn for a few frames at 0.2 % over the loading screen (under half a step of 255 on any pixel), their animations held
+  // still so that all of it is painted at once. Nothing of it stays. (Their layout is warmed in the run itself: UI.warmLayout.)
+  UI.warmChoice = async function () {
+    if (UI._warmed || !P || !P.stats || !document.body) return;
+    UI._warmed = true;
+    const t0 = performance.now(), frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const CL = G.Classes, BUFFS = (G.BUFFS || []).filter((b) => G.RARITY[b.rarity]);
+    const scr = (html) => `<div class="screen live" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${html}</div>`;
+    const scrT = (html) => `<div class="screen live tome" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 50%, rgba(5,4,3,0) 40%, rgba(5,4,3,0.4) 100%)">${html}</div>`;
+    const banner = (big, sub, boss) => `<div id="banner" class="show${boss ? ' boss' : ''}" style="top:${Math.round(innerHeight * 0.26)}px;opacity:1"><div class="bn-big">${big}</div><div class="bn-line" style="width:520px"></div><div class="bn-sub">${sub}</div></div>`;
+    let ov = null, sty = null;
+    try {
+      const rar = Object.keys(G.RARITY), pick = rar.map((r) => BUFFS.find((b) => b.rarity === r)).filter(Boolean).slice(0, 6);
+      const cards = pick.map((b, k) => buffCard(b, k, k === 1 ? 1 : 0)).join('').replace('class="card" data-i="0"', 'class="card hl" data-i="0"');
+      const c0 = CL && CL.LIST && CL.LIST.find((c) => CL.PERKS && CL.PERKS[c.id]);
+      sty = document.createElement('style');
+      sty.textContent = '.ui-warm, .ui-warm * { animation: none !important; transition: none !important; } .ui-warm .card.hl { transform: translateY(-10px) scale(1.04); box-shadow: 0 0 0 2px var(--rc), 0 0 28px var(--rc); }';
+      document.head.appendChild(sty);
+      ov = document.createElement('div'); ov.className = 'ui-warm';
+      // (inside the screens' own box, as a screen is: the scroll's look is written for what is in it. Not a screen of its own - none
+      // of the rules for the screen that is up, or for the HUD round it, take it for one)
+      ov.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:0.002;z-index:2147483646';
+      const pk = c0 ? (tome) => CL.perkHTML(c0, 1, [CL.PERKS[c0.id][0][0]], tome) : null;
+      ov.innerHTML = scr(buffScreen(cards, 3, { reroll: { free: 1, cost: 200, afford: true } }))
+        + (pk ? scrT(pk(true).replace('<div class="pk-sheet">', `<div class="pk-sheet" style="left:${Math.round(innerWidth * 0.3)}px;top:${Math.round(innerHeight * 0.14)}px;width:${Math.round(innerWidth * 0.4)}px;height:${Math.round(innerHeight * 0.62)}px">`))
+          + scrT(pk(true).replace('class="pk-wrap tome"', 'class="pk-wrap tome flat"')) + scr(pk(false)) : '')
+        + banner('AREA CLEAR', '— 次の道を選べ —') + banner('FALLEN', '— 守護者は倒れた —', true);
+      UI.el.screens.appendChild(ov);
+      // (the images of the screen's frames and panels are fetched and decoded only when something first uses them: drawn before they
+      // are, the warm-up drew none of them, and the GPU still stopped at the first real screen to make what draws them - 70 - 180 ms)
+      const urls = new Set(), grab = (cs) => { for (const k of ['backgroundImage', 'borderImageSource', 'maskImage', 'webkitMaskImage', 'listStyleImage']) { const v = cs[k]; if (v && v !== 'none') for (const m of v.matchAll(/url\(["']?([^"')]+)["']?\)/g)) urls.add(m[1]); } };
+      for (const el of ov.querySelectorAll('*')) { grab(getComputedStyle(el)); grab(getComputedStyle(el, '::before')); grab(getComputedStyle(el, '::after')); }
+      await Promise.race([Promise.all([...urls].map((u) => { const im = new Image(); im.src = u; return im.decode().catch(() => null); })), new Promise((ok) => setTimeout(ok, 3000))]);
+      // (then drawn until the frames come quickly again: the GPU has made what it needed - at most 3 s)
+      for (let i = 0, quick = 0, last = 0, tf = 0; i < 6 || quick < 3; i++) { await frame(); const t = performance.now(); if (!tf) tf = t; quick = last && t - last < 30 ? quick + 1 : 0; last = t; if (i >= 5 && t - tf > 3000) break; }
+      UI.warmImages = urls.size;
+    } catch (e) { console.warn('choice warm-up failed', e); }
+    if (ov) ov.remove();
+    if (sty) sty.remove();
+    UI.warmMs = Math.round(performance.now() - t0);
+    if (G.Warm && G.Warm.log) console.log('[warm] choice screens drawn', UI.warmMs + 'ms');
+  };
+  // the same, laid out only, small and quick, while an area is being prepared behind the black (warmup.js worldAsync): the boon screen
+  // as it stands now (the panel on the left with this run's numbers, three cards: a different three each time, from no random draw)
+  // and the class's perk screen. The faces of the text are made again now and then in a run (a piece of a face arriving, for words
+  // not seen before, undoes what was made from that face), and the first screen after it paid for them again.
+  let warmK = 0;
+  UI.warmLayout = function () {
+    if (!P || !P.stats || !G.game.run || !document.body) return;
+    const t0 = performance.now(), BUFFS = G.BUFFS || [], CL = G.Classes;
+    let host = null;
+    try {
+      host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;visibility:hidden;z-index:-1';
+      const pick = [0, 1, 2].map((i) => BUFFS[(warmK * 3 + i * 337) % Math.max(1, BUFFS.length)]).filter((b) => b && G.RARITY[b.rarity]);
+      warmK++;
+      const scr = (html) => `<div class="screen live" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${html}</div>`;
+      const c = CL && CL.perkHTML && CL.PERKS && CL.of && CL.of(P.cls), tier = c && CL.perksOf ? Math.min(1, CL.perksOf(P).length) : 0;
+      host.innerHTML = scr(buffScreen(pick.map((b, k) => buffCard(b, k, P.buffs.get(b.id) || 0)).join(''), 3, { reroll: { free: 1, cost: 200, afford: true } }))
+        + (c && CL.PERKS[c.id] ? scr(CL.perkHTML(c, tier, CL.perksOf(P).map((id) => CL.PERK[id]), true)) : '');
+      UI.el.screens.appendChild(host);
+      if (G.Icons && G.Icons.scan) G.Icons.scan(host);
+      void host.offsetHeight;
+    } catch (e) { /* a warm-up only */ }
+    if (host) host.remove();
+    UI.warmLayoutMs = Math.round(performance.now() - t0);
+    if (G.Warm && G.Warm.log) console.log('[warm] choice screens laid out', UI.warmLayoutMs + 'ms');
+  };
 
   // ---------------- a look at the inventory from a forced choice (boon pick, transmutation result) ----------------
   // the choice screen is only hidden meanwhile (its cards, rerolls and materials stay exactly as they were); Tab / I open it too
@@ -1388,27 +1481,66 @@
     setTimeout(() => { d.classList.add('out'); }, hold);
     setTimeout(() => { d.remove(); gainNext(); }, hold + 450);
   }
+  // ---- sizes and places read after the page's own layout of the frame ----
+  // Reading a size or a place (offsetHeight, getBoundingClientRect) in the game's frame laid the page out on the spot whenever anything
+  // had changed since (a card screen coming up, the clear's banner: 20 - 70 ms), and once more before painting. A ResizeObserver hears
+  // of each size right after that layout, and what is put in place from it (UI.layoutCenter, the boon grid) is laid out again, only
+  // where it moved, before the frame is painted: what is seen is the same frame for frame.
+  const lcH = new WeakMap(); // element -> its height (offsetHeight)
+  let lcRO = null, lcTl = null, lcAA = null, lcInRO = false;
+  const lcPlaceTl = (tl) => {
+    // the top-left panel's box, and the boon grid just below it
+    const r = tl.getBoundingClientRect(); lcTl = { right: r.right, bottom: r.bottom };
+    const e = UI.el, y = Math.max(170, Math.round(r.bottom + 10));
+    if (UI._bTop !== y) { UI._bTop = y; e.buffs.style.top = y + 'px'; e.buffs.style.maxHeight = `calc(100vh - ${y + 230}px)`; }
+  };
+  const lcObs = () => lcRO || (lcRO = new ResizeObserver((ents) => {
+    let tl = null;
+    for (const en of ents) {
+      const t = en.target, b = en.borderBoxSize && en.borderBoxSize[0];
+      lcH.set(t, b ? Math.round(b.blockSize) : Math.round(en.contentRect.height));
+      if (t.id === 'hud-tl') tl = t;
+    }
+    if (tl && tl.isConnected) lcPlaceTl(tl);
+    lcInRO = true; try { UI.layoutCenter(); } finally { lcInRO = false; }
+  }));
+  // (never from inside the observer: a box first watched there would be heard of only in the next frame, with a warning)
+  const lcWatch = (el) => { if (el && !el._lcRO && !lcInRO) { el._lcRO = true; lcObs().observe(el); } };
+  UI.unwatch = (el) => { if (lcRO) lcRO.unobserve(el); el._lcRO = false; };
+  // the top-left panel: watched for its size, and read again (once, after the next layout) when asked - every 0.2 s by UI.update,
+  // as before, since it can also be moved (the phone's layout editor) without changing its size
+  UI.afterLayout = function (tl) {
+    const ro = lcObs();
+    if (tl._lcRO) ro.unobserve(tl);
+    tl._lcRO = true; ro.observe(tl);
+  };
   // centre-screen messages are stacked top-down every frame: anomaly alert (the star) > banner > gain panel > toasts > shop panel
-  const vis = (el) => el && !el.classList.contains('hidden') && el.offsetParent !== null && getComputedStyle(el).display !== 'none';
+  // (shown: not hidden and laid out at all - a panel taken out of the layout has no height)
+  const vis = (el) => el && !el.classList.contains('hidden') && (lcH.get(el) || 0) > 0;
   UI.layoutCenter = function () {
     const H = innerHeight, tut = document.body.classList.contains('tut-on');
     let y = 0;
     const put = (el, nat, on) => {
       if (!el) return;
+      lcWatch(el);
       if (!on) { if (el._lcTop !== nat) { el.style.top = nat + 'px'; el._lcTop = nat; } return; }
       let top = Math.max(nat, y);
-      const h = el.offsetHeight;
+      const h = lcH.get(el) || 0;
       if (top + h > H - 8) top = Math.max(nat * 0.5, H - 8 - h);
       if (el._lcTop !== top) { el.style.top = top + 'px'; el._lcTop = top; }
       y = top + h + 10;
     };
     const aa = document.getElementById('anom-alert');
+    if (lcAA && lcAA !== aa) { if (lcRO) lcRO.unobserve(lcAA); lcAA._lcRO = false; lcAA = null; }
     if (aa) {
+      lcAA = aa;
       // fit between the top-left objective panel and the right-hand info: shrink, or drop below the panel when there is no room
-      const tl = document.getElementById('hud-tl'), tr = tl ? tl.getBoundingClientRect() : null;
-      const side = tr ? tr.right + 14 : 0, room = innerWidth - 2 * side;
-      if (room >= 380) { aa.style.minWidth = Math.min(440, room) + 'px'; aa.style.maxWidth = room + 'px'; put(aa, H * 0.07, true); }
-      else { aa.style.minWidth = ''; aa.style.maxWidth = ''; put(aa, Math.max(H * 0.07, tr ? tr.bottom + 10 : 0), true); }
+      // (its width is set from the game's frame only: set from the observer, its new size would be heard of again in the same frame)
+      if (!lcTl && !lcInRO) { const tl = document.getElementById('hud-tl'); if (tl && !tl._lcRO) UI.afterLayout(tl); }
+      const tr = lcTl, side = tr ? tr.right + 14 : 0, room = innerWidth - 2 * side;
+      const mn = room >= 380 ? Math.min(440, room) + 'px' : '', mx = room >= 380 ? room + 'px' : '';
+      if (!lcInRO && (aa._lcMn !== mn || aa._lcMx !== mx)) { aa._lcMn = mn; aa._lcMx = mx; aa.style.minWidth = mn; aa.style.maxWidth = mx; }
+      put(aa, room >= 380 ? H * 0.07 : Math.max(H * 0.07, tr ? tr.bottom + 10 : 0), true);
     }
     const bn = UI.el.banner, bnOn = bn.classList.contains('show') && performance.now() < (UI.bannerUntil || 0);
     put(bn, H * (tut ? 0.52 : 0.26), bnOn);

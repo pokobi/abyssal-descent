@@ -28,6 +28,8 @@
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
   });
   const add = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const poolMat = (c) => new THREE.MeshBasicMaterial({ map: G.Tex.spr.soft, color: c, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const motesMat = (c, size) => new THREE.PointsMaterial({ map: G.Tex.spr.soft, color: c, size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
 
   R.active = () => !!(cur && !cur.entering && cur.t > 1);
   // what the crosshair has to be near to interact
@@ -41,13 +43,13 @@
     // the tear always turns its face to you (upright: it only turns about y)
     o.tear = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), tearMat(col)); o.tear.scale.set(H * 0.9, H, 1); o.tear.position.y = H / 2 + 0.2; g.add(o.tear);
     // the floor under it
-    o.pool = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ map: G.Tex.spr.soft, color: col, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    o.pool = new THREE.Mesh(new THREE.CircleGeometry(1, 40), poolMat(col));
     o.pool.rotation.x = -Math.PI / 2; o.pool.position.y = 0.06; o.pool.scale.setScalar(H * 0.55); g.add(o.pool);
     // motes of light drifting up and into the seam
     const N = grand ? 180 : 70, arr = new Float32Array(N * 3); o.motes = [];
     for (let i = 0; i < N; i++) o.motes.push({ r: U.rand(0.4, H * 0.55), a: Math.random() * 6.28, y: Math.random() * H });
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-    o.pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: G.Tex.spr.soft, color: col, size: grand ? 0.34 : 0.24, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    o.pts = new THREE.Points(pg, motesMat(col, grand ? 0.34 : 0.24));
     o.pts.frustumCulled = false; g.add(o.pts);
     if (grand) {
       // a pillar of light, turning rings and shards keeping time around the tear
@@ -113,5 +115,18 @@
     cur = null;
     G.scene.remove(o.g);
     o.g.traverse((c) => { if (c.geometry && c.geometry !== G.Props.PG.oct3) c.geometry.dispose(); if (c.material) c.material.dispose(); });
+  };
+  // one of each of its materials, for the area's warm-up (warmup.js lateKit). Made once and never let go: the first rift of a run, and
+  // every one after it (each lets its own go when it closes), finds their shaders made - not 0.2 - 0.7 s held as it opens
+  let kitR = null;
+  R.kitObj = function () {
+    if (!kitR) {
+      const col = 0xffe6a8, pg = new THREE.BufferGeometry(), g = new THREE.Group();
+      pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+      g.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), tearMat(col)), new THREE.Mesh(new THREE.CircleGeometry(1, 8), poolMat(col)), new THREE.Mesh(G.Props.PG.oct3, add(col, 0.13)));
+      const pts = new THREE.Points(pg, motesMat(col, 0.24)); pts.frustumCulled = false; g.add(pts);
+      g.name = 'riftKit'; kitR = g;
+    }
+    return kitR;
   };
 })();

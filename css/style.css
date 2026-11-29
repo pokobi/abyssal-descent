@@ -1303,13 +1303,13 @@ body.boss-on #objective { display: none; }
 .iv-tip .wc-attd { display: flex; flex-direction: column; gap: 0.15em; font-size: 0.72em; line-height: 1.45; color: #93a3ad; }
 .iv-tip .wc-attd span { color: #cfe6f3; font-weight: 700; margin-right: 0.6em; }
 /* the status sheet sits over the left cell: solid, high contrast */
-body.inv-open #status-overlay { z-index: 61; font-size: calc(18px * var(--s, 1)); background: rgb(11,14,19) !important; border: 1px solid rgba(170,138,84,0.85) !important; }
-body.inv-open #status-overlay .sw { background: linear-gradient(180deg, rgba(201,164,92,0.1), transparent 10em); }
-body.inv-open #status-overlay .sh { background: rgb(14,19,26); border-bottom-color: rgba(170,138,84,0.77); flex-wrap: wrap; }
-body.inv-open #status-overlay .sp { background: rgba(28,24,18,0.72); border-color: rgba(170,138,84,0.54); }
-body.inv-open #status-overlay .sp > header { background: linear-gradient(90deg, rgba(201,164,92,0.26), rgba(201,164,92,0.05)); border-bottom-color: rgba(170,138,84,0.51); }
-body.inv-open #status-overlay .none, body.inv-open #status-overlay .sh-t span, body.inv-open #status-overlay .sp > header .jp, body.inv-open #status-overlay .t label, body.inv-open #status-overlay .it .sub { color: #a6b8c4; }
-body.inv-open #status-overlay .scols { grid-template-columns: minmax(0, 1fr); }
+body:is(.inv-open, .inv-ghost) #status-overlay { z-index: 61; font-size: calc(18px * var(--s, 1)); background: rgb(11,14,19) !important; border: 1px solid rgba(170,138,84,0.85) !important; }
+body:is(.inv-open, .inv-ghost) #status-overlay .sw { background: linear-gradient(180deg, rgba(201,164,92,0.1), transparent 10em); }
+body:is(.inv-open, .inv-ghost) #status-overlay .sh { background: rgb(14,19,26); border-bottom-color: rgba(170,138,84,0.77); flex-wrap: wrap; }
+body:is(.inv-open, .inv-ghost) #status-overlay .sp { background: rgba(28,24,18,0.72); border-color: rgba(170,138,84,0.54); }
+body:is(.inv-open, .inv-ghost) #status-overlay .sp > header { background: linear-gradient(90deg, rgba(201,164,92,0.26), rgba(201,164,92,0.05)); border-bottom-color: rgba(170,138,84,0.51); }
+body:is(.inv-open, .inv-ghost) #status-overlay .none, body:is(.inv-open, .inv-ghost) #status-overlay .sh-t span, body:is(.inv-open, .inv-ghost) #status-overlay .sp > header .jp, body:is(.inv-open, .inv-ghost) #status-overlay .t label, body:is(.inv-open, .inv-ghost) #status-overlay .it .sub { color: #a6b8c4; }
+body:is(.inv-open, .inv-ghost) #status-overlay .scols { grid-template-columns: minmax(0, 1fr); }
 body.inv-loot #status-overlay { display: none !important; }
 .iv-tip .wc-pv { display: none; }
 

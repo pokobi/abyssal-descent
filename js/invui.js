@@ -14,7 +14,7 @@
   // paint kept) and every render patches in only what changed (G.ui.morph), so an opening or a change in the bag no longer builds and
   // lays out the whole screen. The Tab view and the looting view are two screens; the one not in use is kept off the page, so the
   // page never holds a stale copy that a lookup could find.
-  let shown = false, warming = false, scr = null, geo = '', cellRect = null;
+  let shown = false, warming = false, ghosting = false, scr = null, geo = '', cellRect = null;
   const screens = { tab: null, loot: null };
   UIV.isOpen = () => shown;
   const isMine = (c) => !!c && !!P && (c === P.bag || c.kind === 'spec');
@@ -36,6 +36,7 @@
   UIV.open = function (cont, src) {
     P = G.player; GM = G.game;
     if (!P || !GM.run || P.dead) return;
+    if (ghostEnd) ghostEnd(); // (the unseen drawing of the first area's fade put away first: invui ghost)
     IV.openCont = cont || null; IV.openSrc = src || null;
     if (GM.state === 'playing') { GM.state = 'inv'; G.input.exitLock(); }
     ensureRoot();
@@ -69,6 +70,48 @@
     warming = false;
     G.sfx.ui = sfxUi; IV.openCont = keepCont; IV.openSrc = keepSrc;
   };
+  // The Tab screen drawn once, all but invisible, while an area is made ready behind the black (warmup.js: the first area of a page).
+  // Its first real opening held the page for 0.2 - 1.5 s: the browser made ready its own drawing of what it had never drawn (the
+  // panels, the type, the status column, the weapon cards' pictures), and the game's frame waited on it. Drawn here as when open, but
+  // not open: nothing is told it is (isOpen, the game's state, the pointer, a sound, the status sheet's own question UI.statusOpen),
+  // the body is marked inv-ghost, not inv-open (the status column's look only: the messages that rise over the open inventory stay
+  // where they are), at 0.2 % (under half a step of 255 on any pixel) and above the black, so that the browser does draw it. Done
+  // when the frames come quickly again (3 s at most), or at once when the real inventory opens meanwhile.
+  UIV.ghost = async function () {
+    if (shown || UIV._ghost) return;
+    P = G.player; GM = G.game; if (!P || !GM.run || P.dead) return;
+    UIV._ghost = true;
+    // (the screen built first, as the first run's own warm-up builds it - G.Warm.ui, called after this: its end puts the column away)
+    UIV.warm();
+    const t0 = performance.now(), frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const keepCont = IV.openCont, keepSrc = IV.openSrc, sfxUi = G.sfx.ui, ov = G.ui.el.statusOv;
+    G.sfx.ui = () => {};
+    ghosting = true; G.ui._ghost = true;
+    try {
+      ensureRoot(); IV.openCont = null; IV.openSrc = null;
+      render();
+      root.style.opacity = '0.002';
+      ov.style.setProperty('opacity', '0.002', 'important'); ov.style.setProperty('pointer-events', 'none', 'important');
+    } catch (e) { console.warn('inventory ghost failed', e); }
+    G.sfx.ui = sfxUi; IV.openCont = keepCont; IV.openSrc = keepSrc;
+    // (put away when the frames come quickly again, or at once when the inventory or the status sheet is to be shown for real)
+    let done = false;
+    const end = (ghostEnd = () => {
+      if (done) return;
+      done = true; ghostEnd = null;
+      if (!shown) { G.ui.statusSheet(false); G.StatusUI.unmount(); parkRoot(true); }
+      ov.style.removeProperty('opacity'); ov.style.removeProperty('pointer-events');
+      document.body.classList.remove('inv-ghost');
+      ghosting = false; G.ui._ghost = false;
+      UIV.ghostMs = Math.round(performance.now() - t0);
+    });
+    try {
+      // (at least six frames drawn, the time limit counted from the first: the area's own warm-up can hold the first frame for seconds)
+      for (let i = 0, quick = 0, last = 0, tf = 0; (i < 6 || quick < 3) && !done; i++) { await frame(); const t = performance.now(); if (!tf) tf = t; quick = last && t - last < 30 ? quick + 1 : 0; last = t; if (i >= 5 && t - tf > 3000) break; }
+    } finally { end(); }
+  };
+  let ghostEnd = null;
+  UIV.endGhost = () => { if (ghostEnd) ghostEnd(); };
   UIV.close = function () {
     if (!shown) return;
     if (drag) endDrag(null);
@@ -285,7 +328,7 @@
     scr.querySelectorAll('.iv-glow, .hover').forEach((n) => n.classList.remove('iv-glow', 'hover'));
   }
   function render() {
-    if (!root || (!shown && !warming && !bgRender)) return;
+    if (!root || (!shown && !warming && !bgRender && !ghosting)) return;
     closeMenu(); // (a menu was thrown away with the old screen: it may point at an item that has moved)
     const loot = !!IV.openCont, C = IV.openCont;
     // layout: sizes come from the window so nothing is wasted (1920x1080 = 1.0)
@@ -305,7 +348,7 @@
     const sv = (MB ? Math.max(SC, 0.5) : SC).toFixed(3);
     if (!bgRender) {
       if (document.body.style.getPropertyValue('--s') !== sv) document.body.style.setProperty('--s', sv);
-      document.body.classList.add('inv-open');
+      document.body.classList.add(ghosting && !shown ? 'inv-ghost' : 'inv-open');
       document.body.classList.toggle('inv-loot', loot);
       document.body.classList.toggle('inv-view', UIV.viewOnly);
       // the status column first: its sheet is made before the weapon previews below are queued (statusHTML starts a new queue)

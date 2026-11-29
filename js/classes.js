@@ -412,6 +412,26 @@
         ${pair.map((pk) => `<div class="cls-pk-c${pick ? (pick === pk ? ' on' : ' off') : ''}"><span class="cls-pk-ic">${pk.icon}</span><div><b>${esc(pk.name)}</b>${pick === pk ? '<i>会得</i>' : ''}<small>${esc(pk.desc)}</small></div></div>`).join('')}</div>`;
     }).join('')}</div>`;
   };
+  // the perk screen's markup: class c, tier (0 / 1), the perks already learnt; tome: written on the open scroll (tome.js lays .pk-sheet
+  // over its sheet, or makes it a sheet of its own: .flat). Also built by the warm-ups (ui.js warmChoice / warmLayout)
+  CL.perkHTML = function (c, tier, mine, tome) {
+    const pairs = PERKS[c.id], pair = pairs[tier], nextPair = pairs[tier + 1];
+    const card = (pk, i) => `<div class="card pk-card" data-i="${i}" style="--rc:${c.col};animation-delay:${i * 0.14}s"><span class="c-key">${i + 1}</span>
+      <div class="pk-ic">${pk.icon}</div><div class="pk-name">${esc(pk.name)}</div><div class="pk-desc">${esc(pk.desc)}</div></div>`;
+    const foot = (mine.length ? `<div class="pk-f"><span>会得した秘伝</span>${mine.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('')}</div>` : '')
+      + (nextPair ? `<div class="pk-f dim"><span>次の守護者で（${CL.TIER[tier + 1]}）</span>${nextPair.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('<i>／</i>')}</div>` : '');
+    const keys = '<div class="pk-keys">クリック／1・2：選択 ／ ←→・ホイール：切替 → Enter：決定（選び直しはできません）</div>';
+    return tome ? `<div class="pk-wrap tome" style="--cc:${c.col}"><div class="pk-sheet">
+      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
+      <div class="pk-cards">${pair.map(card).join('')}</div>
+      ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
+    </div>${keys}</div>` : `<div class="pk-wrap" style="--cc:${c.col}">
+      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
+      <div class="pk-cards">${pair.map(card).join('')}</div>
+      ${keys}
+      ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
+    </div>`;
+  };
   // ---- the choice of a perk: the class's colour round two big cards (not the boon screen's look).
   // after(): what comes next; none: back to the game. Click or 1 / 2; wheel / arrows + Enter.
   // o (the 秘伝の書, tome.js): { one: one scroll's choice only (easy's second is a scroll of its own), tome: written on the open scroll
@@ -424,23 +444,8 @@
     CL._offering = true;
     GM.state = 'buff';
     G.input.exitLock();
-    const pair = pairs[tier], nextPair = pairs[tier + 1];
-    const card = (pk, i) => `<div class="card pk-card" data-i="${i}" style="--rc:${c.col};animation-delay:${i * 0.14}s"><span class="c-key">${i + 1}</span>
-      <div class="pk-ic">${pk.icon}</div><div class="pk-name">${esc(pk.name)}</div><div class="pk-desc">${esc(pk.desc)}</div></div>`;
-    const mine = CL.perksOf(P).map((id) => CL.PERK[id]);
-    const foot = (mine.length ? `<div class="pk-f"><span>会得した秘伝</span>${mine.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('')}</div>` : '')
-      + (nextPair ? `<div class="pk-f dim"><span>次の守護者で（${CL.TIER[tier + 1]}）</span>${nextPair.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('<i>／</i>')}</div>` : '');
-    const keys = '<div class="pk-keys">クリック／1・2：選択 ／ ←→・ホイール：切替 → Enter：決定（選び直しはできません）</div>';
-    const s = o.tome ? G.ui.screen(`<div class="pk-wrap tome" style="--cc:${c.col}"><div class="pk-sheet">
-      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
-      <div class="pk-cards">${pair.map(card).join('')}</div>
-      ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
-    </div>${keys}</div>`, 'live tome') : G.ui.screen(`<div class="pk-wrap" style="--cc:${c.col}">
-      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
-      <div class="pk-cards">${pair.map(card).join('')}</div>
-      ${keys}
-      ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
-    </div>`, 'live');
+    const pair = pairs[tier];
+    const s = G.ui.screen(CL.perkHTML(c, tier, CL.perksOf(P).map((id) => CL.PERK[id]), !!o.tome), o.tome ? 'live tome' : 'live');
     let picked = false, hl = 0;
     const els = [...s.querySelectorAll('.pk-card')];
     const paint = () => els.forEach((el, k) => el.classList.toggle('hl', k === hl));

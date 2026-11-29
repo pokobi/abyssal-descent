@@ -414,7 +414,11 @@
       const d = G.WEAPON_BY_ID && (G.WEAPON_BY_ID.starter || G.WEAPONS[0]);
       const g = new THREE.Group();
       if (d) g.add(G.weapons.displayModel(d, {}));
-      if (G.MELEE && G.MELEE[0]) g.add(G.weapons.meleeDisplayModel(G.MELEE[0]));
+      // (and a gun of every kind, every melee weapon's model: some have materials of their own - the cast iron's metal map - and the
+      // card of the one held was drawn with them at the first opening of the inventory, 0.2 - 0.3 s)
+      const seen = new Set();
+      for (const w of G.WEAPONS || []) { if (!w || w === d || seen.has('g:' + w.arch)) continue; seen.add('g:' + w.arch); try { g.add(G.weapons.displayModel(w, {})); } catch (e) { /* drawn at its first card */ } }
+      for (const m of G.MELEE || []) { if (!m || seen.has('m:' + m.model)) continue; seen.add('m:' + m.model); try { g.add(G.weapons.meleeDisplayModel(m)); } catch (e) { /* drawn at its first card */ } }
       PV.scene.add(g); PV.scene.updateMatrixWorld(true);
       PV.cam.position.set(0, 0.1, 1.2); PV.cam.lookAt(0, 0, 0);
       SU.lend((R) => { R.setRenderTarget(PV.view.rt); R.compile(PV.scene, PV.cam); R.render(PV.scene, PV.cam); });

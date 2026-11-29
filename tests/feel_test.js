@@ -111,7 +111,7 @@ const SETUP = `(() => {
     const aj = JSON.parse(await p.eval(`(() => {
       const GM = G.game, P = G.player, m0 = P.stats.maxJumps, y0 = P.pos.y;
       const air = (mj) => { P.stats.maxJumps = mj; P.pos.y = y0 + 3; P.vel.set(0, 0, 0); P.grounded = false; P.coyote = 0; P.jumps = 0; P.sliding = false;
-        let ups = 0; for (let k = 0; k < 3; k++) { P.jumpBuf = 0.1; const v0 = P.vel.y; GM.step(0.02, 1); if (P.vel.y > v0 + 3) ups++; GM.step(0.02, 3); P.coyote = 0; }
+        let ups = 0; for (let k = 0; k < 3; k++) { P.jumpBuf = 0.1; const j0 = P.jumps; GM.step(0.02, 1); if (P.jumps > j0) ups++; GM.step(0.02, 3); P.coyote = 0; }
         for (let k = 0; k < 120 && !P.grounded; k++) GM.step(0.02, 1); return ups; };
       const a = air(1), b = air(2), c = air(3); P.stats.maxJumps = m0; return JSON.stringify({ a, b, c }); })()`));
     console.log('     ' + JSON.stringify(aj));

@@ -459,8 +459,10 @@
         sStyle(e.osTemp, 'opacity', (0.3 + 0.7 * (0.5 + 0.5 * Math.cos(UI._osPh))).toFixed(2));
       } else UI._osPh = 0;
     }
-    sStyle(e.lowhp, 'opacity', hpk < 0.3 ? ((0.5 + Math.sin(G.game.time * 6) * 0.25) * (1 - hpk / 0.3)).toFixed(3) : 0);
-    if (hpk < 0.3 && !P.dead) { UI._hb = (UI._hb || 0) - dt; if (UI._hb <= 0) { UI._hb = 0.5 + hpk * 2; G.sfx.heartbeat(1 - hpk / 0.3); } }
+    // low health: the red edge and the heartbeat begin at half health and are plain to see and hear by 30% (0.53 of their full strength there)
+    const lowk = hpk < 0.5 ? Math.pow(1 - hpk / 0.5, 0.7) : 0;
+    sStyle(e.lowhp, 'opacity', lowk > 0 ? ((0.5 + Math.sin(G.game.time * 6) * 0.25) * lowk).toFixed(3) : 0);
+    if (lowk > 0 && !P.dead) { UI._hb = (UI._hb || 0) - dt; if (UI._hb <= 0) { UI._hb = 0.5 + hpk * 1.6; G.sfx.heartbeat(lowk); } }
     // ammo
     const w = P.weapon, ws = G.weapons.curStats;
     if (P.meleeMode || !w) {

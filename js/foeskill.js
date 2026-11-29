@@ -273,7 +273,7 @@
       case 'nova': e.tele = FX.telegraph(A.c, S.r, w, S.tc || S.col); d = { c: ARR(A.c) }; break;
       case 'lanes': A.tl = A.ls.map((l) => FX.teleLine(A.a, A.a.clone().addScaledVector(l.d, l.len), l.hw || S.hw * 2, w, S.tc || S.col)); e.tele = A.tl[0]; d = { a: ARR(A.a), ls: A.ls.map((l) => [Math.round(l.d.x * 1000) / 1000, Math.round(l.d.z * 1000) / 1000, l.len]) }; break;
     }
-    A.d = d;
+    A.wd = d; // (the warning's data. Not A.d: that is the way the bolt flies, read again when it is loosed)
     windFx(e, A.id, S, d, false);
     send(e, 'w', A.id, d);
   }

@@ -250,7 +250,7 @@
   add('x_frostaura', '冷気の衣', '🥶', 'rare', 'element', '周囲5mの敵に継続的に冷気を付与。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 0.8; for (const e of C.inRadius(P.pos, 5)) C.status(e, 'frost', 1); } } });
   // ---------- elements (element.js): leaving them, and the reactions. A reaction boon is its own factor, apart from 属性熟練 ----------
   add('rx_linger', '残り香', '⌛', 'common', 'attr', '敵に付けた属性の時間+3秒。', { mods: { elAuraT: 3 }, max: 2 });
-  add('rx_sigil', '刻印の手', '🖐️', 'uncommon', 'attr', '銃の属性付与の間隔-40%（2.5秒→1.5秒）。', { mods: { elIcd: 0.4 } });
+  add('rx_sigil', '刻印の手', '🖐️', 'uncommon', 'attr', '銃の属性付与の間隔-40%。', { mods: { elIcd: 0.4 } });
   add('rx_permafrost', '永久凍土', '🥶', 'uncommon', 'attr', '凍結時間+1秒（ボスへの鈍化も+1秒）。', { mods: { rxFreezeT: 1 } });
   add('rx_chainblast', '連爆', '🎆', 'uncommon', 'attr', '爆轟の範囲+50%。', { mods: { rxBlastR: 0.5 } });
   add('rx_leakR', '導電', '🔌', 'uncommon', 'attr', '漏電が移る距離+3m、漏電のダメージ+30%。', { mods: { rxLeak: 0.3 } });
@@ -258,7 +258,7 @@
   add('rx_ward', '属性の守り', '🧿', 'uncommon', 'attr', '自分に付く属性の時間-50%、自分の身で起きた反応の被ダメ-30%。', { mods: { elSelfT: 0.5, elSelfRes: 0.3 } });
   add('rx_boilpt', '沸点', '♨️', 'rare', 'attr', '沸騰の倍率+0.3。', { mods: { rx_boil: 0.3 } });
   add('rx_meltpt', '融点', '🌡️', 'rare', 'attr', '熱融の倍率+0.3。', { mods: { rx_thaw: 0.3 } });
-  add('rx_brittle', '脆き鎧', '💔', 'rare', 'attr', '脆化した敵の被ダメ増加+10%（25%→35%）。', { mods: { rxBrittle: 0.1 } });
+  add('rx_brittle', '脆き鎧', '💔', 'rare', 'attr', '脆化した敵の被ダメ増加+10%。', { mods: { rxBrittle: 0.1 } });
   add('rx_eye', '嵐の目', '🌪️', 'rare', 'attr', '旋風の範囲+4m。旋風で広げた属性の時間+3秒。', { mods: { rxSwirlR: 4, rxSwirlT: 3 } });
   add('rx_fireHeart', '燃え盛る心', '❤️‍🔥', 'rare', 'attr', '炎属性が付いた敵への与ダメ+15%。', { hooks: { preHit(c) { if (G.Elem.auraOf(c.e) === 'fire') c.bonus += 0.15; } } });
   add('rx_iceHeart', '氷の心臓', '❄️', 'rare', 'attr', '氷属性が付いた敵への与ダメ+15%。', { hooks: { preHit(c) { if (G.Elem.auraOf(c.e) === 'ice') c.bonus += 0.15; } } });

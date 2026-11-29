@@ -59,11 +59,11 @@ const HOOK = "window.__errs = []; window.addEventListener('error', (e) => { wind
     Object.keys(names).forEach((n, i) => check(got[i] === names[n], `name "${n.slice(0, 60)}" -> ${got[i]} (want ${names[n]})`));
 
     // 2. the choice from a measured time (the numbers as they are in CFG; screen density 1)
-    const ch1 = await J("JSON.stringify((() => { const A = G.AutoQ, b = A.CFG.budget * A.CFG.lean; return { lo: A.choose(b * 0.9, 'high', null, 1), edge: A.choose(b * 0.999, 'high', null, 1), over: A.choose(b * 1.05, 'high', null, 1), far: A.choose(b * 30, 'high', null, 1), up: A.choose(A.CFG.budget * 0.3, 'low', A.CFG.raise, 1), stay: A.choose(A.CFG.budget * 0.99, 'low', A.CFG.raise, 1) }; })())");
+    const ch1 = await J("JSON.stringify((() => { const A = G.AutoQ, b = A.CFG.budget * A.CFG.lean; return { lo: A.choose(b * 0.9, 'high', null, 1), edge: A.choose(b * 0.999, 'high', null, 1), over: A.choose(b * 1.05, 'high', null, 1), far: A.choose(b * 30, 'high', null, 1), up: A.choose(A.CFG.budget * A.rel('low', 1) / A.rel('med', 1) * 0.8, 'low', A.CFG.raise, 1), stay: A.choose(A.CFG.budget * 0.99, 'low', A.CFG.raise, 1) }; })())");
     check(ch1.lo === 'high' && ch1.edge === 'high', `under budget x lean on high: high (${ch1.lo}, ${ch1.edge})`);
     check(ch1.over !== 'high', `just over budget x lean on high: one step down (${ch1.over})`);
     check(ch1.far === 'low', `far over: low (${ch1.far})`);
-    check(ch1.up !== 'low' && ch1.stay === 'low', `the look again on low: up with room (${ch1.up}), not without (${ch1.stay})`);
+    check(ch1.up !== 'low' && ch1.stay === 'low', `the look again on low: up with room (${ch1.up}: low is cheaper per frame, A.rel), not without (${ch1.stay})`);
     const pk = await J("JSON.stringify(G.AutoQ.pick([30, 4, 5, 6, 200, 5, 4, 5, 7, 6, 5, 400]))");
     check(pk <= 5, `the value taken is one of the faster frames, the slow ones do not count (${pk})`);
 

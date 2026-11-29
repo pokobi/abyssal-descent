@@ -135,6 +135,27 @@ window.T = {
       if (r.ok) check(r.a.h > 3.2 && r.a.h < 4.8 && r.b.h > r.a.h * 1.7, `the heights: ${r.a.h.toFixed(2)} m (a jump: about 1.3 m), ${r.b.h.toFixed(2)} m with 爆圧`);
       else console.log('      (a roof over the start: the heights are not measured)');
     }
+    // ---- 爆風跳躍's impact fuse: with the perk the launcher's round bursts on the floor it meets and throws you up at once (unhurt); a
+    // sticky grenade fired from it does too. Without it the round bounces on and is still there 0.3 s later
+    {
+      const r = await J(p, `const C = G.combat, W = G.weapons;
+        const one = (perks) => {
+          const P = T.as('grenadier', perks); T.gl('q_thumper', {}, 'g_frag'); P.vel.set(0, 0, 0); T.step(0.4);
+          const w = P.weapon; w.mag = Math.max(w.mag, 3); W.shoot(w, W.stats(w));
+          const q = C.projectiles[C.projectiles.length - 1], spec = T.pj[T.pj.length - 1]; if (!q || !spec) return null;
+          const fl = G.world.floorBelow(P.pos.x, P.pos.y + 1, P.pos.z);
+          q.pos.set(P.pos.x, fl + 1.2, P.pos.z).addScaledVector(T.fwd(), 0.4); q.vel.set(0, -12, 0); q.prev = null; q.acc = 0;
+          let gone = -1; for (let i = 0; i < 15; i++) { T.step(0.02); if (C.projectiles.indexOf(q) < 0) { gone = (i + 1) * 0.02; break; } }
+          const vy = P.vel.y; T.dropPj(); return { bounce: !!spec.bounce, gone, vy, hurt: P.stats.maxHp - P.hp };
+        };
+        const n = one([]), a = one(['grenadier_1b']);
+        T.as('grenadier', ['grenadier_1b']); T.gl('q_thumper', { g_sticky: 2 }, 'g_sticky'); const o = T.fire(); const st = o ? { bounce: !!o.bounce, sticky: !!o.sticky } : null;
+        T.as('grenadier'); return { n, a, st };`);
+      console.log('      ' + JSON.stringify(r));
+      check(!!r.n && r.n.bounce && r.n.gone < 0, 'without 爆風跳躍 the launcher\'s round bounces on the floor and is still there 0.3 s later');
+      check(!!r.a && !r.a.bounce && r.a.gone > 0 && r.a.gone <= 0.2 && r.a.vy > 3 && r.a.hurt === 0, `着発 (爆風跳躍): the round bursts the moment it meets the floor (${r.a && r.a.gone}s) and throws you up at once (${r.a && r.a.vy.toFixed(1)} m/s), unhurt`);
+      check(!!r.st && !r.st.sticky && !r.st.bounce, 'a sticky grenade fired from it bursts on contact too');
+    }
     // ---- 子母弾: three little ones of the kind, 35% of the damage, 55% of the radius; never with 拡散 on top; the launcher's round scatters none of its own
     {
       const r = await J(p, `const P = T.as('grenadier', ['grenadier_2a']); P.buffs.set('g_cluster', 1); P.recalc(); const at = P.pos.clone().addScaledVector(T.fwd(), 8).add(T.V(0, 0.4, 0));

@@ -1674,6 +1674,10 @@
     if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 }; if (w.def.trait === 'cluster') base.cluster = 4; }
     if (pj.fuse) { base.fuse = pj.fuse; base.bounce = !!pj.bounce; }
     if (s.glRound && pj.explode) W.glLoad(w, s, base);
+    // 爆風跳躍 (擲弾兵): the launcher's round bursts on whatever it meets first - the floor at your feet, a wall, a foe - instead of bouncing
+    // (or sticking) on to its fuse; one that meets nothing still bursts when the fuse runs out (classes.js CL.glImpact). The picture of
+    // it on a friend's screen goes the same way: bounce and sticky are sent with it (coop/fxsync.js)
+    if (w.def.arch === 'gl' && base.explode && G.Classes && G.Classes.glImpact && G.Classes.glImpact()) { base.bounce = false; base.sticky = false; }
     if (w.def.trait === 'homing') { base.homing = 5; }
     // 終末 (ruin): the blast leaves a black hole for 3 s, which goes off again at the end
     if (w.def.trait === 'ruin' && base.explode) {

@@ -270,7 +270,8 @@
         IV.remove(this.bag, it);
         if (!list.some((c) => IV.put(c, it) === 0)) IV.put(this.bag, it);
       }
-      if (this.grenades && !this.grenades[this.grenadeSel]) { const o = Object.keys(this.grenades).find((x) => this.grenades[x] > 0); if (o) { this.grenadeSel = o; if (G.GrenHold && G.GrenHold.refresh) G.GrenHold.refresh(); } }
+      // (a kind that never runs out - the grenadier's frag, classes.js - stays chosen with none of it in the pockets)
+      if (this.grenades && !this.grenades[this.grenadeSel] && !(G.abilities && G.abilities.grenInf && G.abilities.grenInf(this.grenadeSel))) { const o = Object.keys(this.grenades).find((x) => this.grenades[x] > 0); if (o) { this.grenadeSel = o; if (G.GrenHold && G.GrenHold.refresh) G.GrenHold.refresh(); } }
     }
     takeItem(id) { if (!this.itemCount(id)) return false; return G.Inv.takeAll(this, 'item', id, 1); }
     addItem(id, n) {
@@ -278,7 +279,7 @@
       n = n || 1;
       G.save.mark('items', id);
       G.Inv.give(this, 'item', id, n);
-      if (it.cat === 'grenade') { if (!this.itemCount(this.grenadeSel)) this.grenadeSel = id; }
+      if (it.cat === 'grenade') { if (!this.itemCount(this.grenadeSel) && !(G.abilities && G.abilities.grenInf && G.abilities.grenInf(this.grenadeSel))) this.grenadeSel = id; }
       const pocket = it.cat === 'grenade' || it.passive ? null : G.ITEM_SLOTS.find((S) => this.slotItems(S.id).includes(id));
       if (pocket && !this.slotItems(pocket.id).includes(this.isel[pocket.id])) this.isel[pocket.id] = id;
       if (G.game.state === 'playing' || G.game.state === 'modal') {

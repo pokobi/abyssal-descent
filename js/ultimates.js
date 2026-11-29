@@ -29,9 +29,11 @@
     ['ult_godfall', '神降ろし', '🌟', 'mythic', 10000, 160, '15秒間、与ダメ・連射速度・リロード速度・移動速度・近接ダメージ・スキルダメージ+50%、被ダメ-50%、スキルのクールタイムなし。', { dur: 15 }],
     // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 無限兵装 / 鬼神化 / 影の舞, which are still found: their
     // own block at the end of this file)
-    ['ult_barrage', '支援砲撃', '☄', 'epic', 7800, 115, '発煙筒を手に取り、投げた場所へ砲撃を呼ぶ。落ちて2秒後から6秒間、半径8mに砲弾が降り注ぐ。', { r: 8, dur: 6, dmg: 220, br: 4 }],
+    ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を手に取り、投げた場所へ砲撃を呼ぶ。落ちて2秒後から6秒間、半径8mに砲弾が降り注ぐ。', { r: 8, dur: 6, dmg: 220, br: 4 }],
     ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '前方へ20m突進し、道中の敵を弾き飛ばす。大型の敵や壁に当たるとそこで止まり、周囲に衝撃波を放つ。突進中は被ダメ-60%。', { len: 20, r: 7, dmg: 400, hit: 180 }],
     ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心になる（会心ダメージ+50%）。', { n: 8, dur: 8, cm: 0.5 }],
+    // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
+    ['ult_bandolier', '弾帯一斉投擲', '💣', 'epic', 7800, 120, '弾帯からグレネードを8個抜き、前方へ扇状に投げ撒く。持っている種類が順に混ざり、少しずつ時間をずらして次々に爆発する。手持ちの数は減らない。', { n: 8 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
   for (const u of G.ULTS) G.SKILL_BY_ID[u.id] = u;
@@ -357,7 +359,7 @@
     if (FL) { if (FL.ph !== 'throw') flareEnd(false, true); return; }
     if (P.handsBlocked && P.handsBlocked()) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; }
     P.handsHooks = P.handsHooks || {};
-    if (!P.handsHooks.flare) P.handsHooks.flare = { active: () => !!FL && FL.ph !== 'throw', stop: () => flareEnd(false), word: '☄ 発煙筒をしまった' };
+    if (!P.handsHooks.flare) P.handsHooks.flare = { active: () => !!FL && FL.ph !== 'throw', stop: () => flareEnd(false), word: '🎆 発煙筒をしまった' };
     P.beginHands('flare');   // (what else had the hands is put down: player.js stopActions)
     FL = { sk, ph: 'take', t: 0, weapon: P.weapon, melee: !!P.meleeMode, area: G.game.area, lit: false, hiss: null, queued: -1 };
     const pr = prop(); if (pr) pr.userData.light(false);
@@ -464,7 +466,7 @@
     env();
     const c = pos.clone(), fl = G.world.floorBelow(c.x, c.y + 0.4, c.z);
     // (thrown over an edge into the void: nothing to call the guns down on - it is lost, as a grenade thrown there is)
-    if (fl < -50 || c.y < G.world.killY + 1) { G.ui.toastSmall('☄ 発煙筒は奈落へ落ちた'); return; }
+    if (fl < -50 || c.y < G.world.killY + 1) { G.ui.toastSmall('🎆 発煙筒は奈落へ落ちた'); return; }
     c.y = fl;
     const ceil = ceilAbove(c, 40), room = ceil === null ? 40 : ceil - c.y, burn = 2 + p.dur + 0.6;
     G.vfx.flareSmoke(c, burn, Math.random() * Math.PI * 2, room);
@@ -514,7 +516,7 @@
     if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'gren-hint'; ((G.ui.el && G.ui.el.hud) || document.body).appendChild(hintEl); }
     if (on) {
       const M = document.documentElement.classList.contains('m'), k = (s) => `<kbd>${s}</kbd>`;
-      hintEl.innerHTML = `<b>☄ 支援砲撃</b><span>${k(M ? '射撃' : '左クリック')}投げる</span><span>${k(M ? '構え' : '右クリック')}下投げ</span><span>${k('長押し')}軌道表示</span><span>${k(M ? 'ULT' : G.input.skillKey(0))}しまう</span>`;
+      hintEl.innerHTML = `<b>🎆 支援砲撃</b><span>${k(M ? '射撃' : '左クリック')}投げる</span><span>${k(M ? '構え' : '右クリック')}下投げ</span><span>${k('長押し')}軌道表示</span><span>${k(M ? 'ULT' : G.input.skillKey(0))}しまう</span>`;
     }
     hintEl.classList.toggle('on', !!on);
   }
@@ -601,10 +603,12 @@
         if (t >= BR.wind) { ph = 1; t = 0; last.copy(P.pos); G.sfx.breach('run', P.pos.clone(), runMax); }
         else return true;
       }
-      // how far the last frame took you (the speed was set the frame before): a wall met stops it
-      const mv = Math.hypot(P.pos.x - last.x, P.pos.z - last.z);
+      // how far the last frame took you (the speed was set the frame before): a wall met stops it. Met square or near it, you are slid
+      // along its face, turned off the way you charge: a turn of more than ~41 degrees stops it too (by the distance alone, a wall met
+      // more than ~20 degrees off square was slid along, round a pillar and on). A step or a slope only slows you, it does not turn you
+      const mv = Math.hypot(P.pos.x - last.x, P.pos.z - last.z), fw = (P.pos.x - last.x) * f.x + (P.pos.z - last.z) * f.z;
       last.copy(P.pos);
-      if (n++ > 0) { ran += mv; if (mv < BR.spd * dt * 0.35) { stop(null); return false; } }
+      if (n++ > 0) { ran += mv; if (mv < BR.spd * dt * 0.35 || fw < mv * 0.75) { stop(null); return false; } }
       // a foe in the way, at the shoulder: a big one stops it; the rest are thrown aside
       const c0 = V(P.pos.x + f.x * 0.6, P.pos.y + 0.9, P.pos.z + f.z * 0.6);
       for (const e of G.enemies.inRadius(c0, 1.6)) {
@@ -690,4 +694,126 @@
   A.updateUltAuras = function (dt) { uua.call(A, dt); try { flareTick(dt); } catch (e) { console.error(e); flareEnd(false); } };
   const cua = A.clearUltAuras;
   A.clearUltAuras = function () { if (FL) flareEnd(false); cua.call(A); };
+})();
+
+// ================================================================ 弾帯一斉投擲
+// 擲弾兵's first ultimate. castUlt hands it here (A.ult3, wrapped): n grenades drawn from the bandolier and thrown out in a fan of
+// BD.fan degrees ahead. Their kinds: the ones you carry, taken in turn from the one picked (none carried: 破片手榴弾; 重力子 and
+// ダイナマイト at most BD.cap each, the rest of their turns given to the next kind); what you carry is not spent. Each is the one thrown by
+// hand (abilities.js releaseGrenade: its damage, blast, fuse kind, stickiness), its damage raised by the ultimate's level and 威力強化
+// (A.ultPower), with a fuse a little longer than the one before it from left to right, so they go off one after another across the fan.
+// The arms (castanim_ults.js u_bandolier): both hands down to the bandolier, a grenade between each two fingers drawn out of its loop
+// (the pins stay in the loops), the arms crossed before the chest and flung apart; each grenade leaves its hand as the hand sweeps past
+// its line (BD.relAt), its spoon flying off. In co-op the others see the throw (P.ubT: coop/core.js) and every grenade (fxsync.js).
+// Its sounds: audio.js bandolier
+(function () {
+  const A = G.abilities, U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), UP = new THREE.Vector3(0, 1, 0);
+  // fan: the spread (deg, the outer lines' angle apart); rel0 / relW: when the first pair of grenades leaves the hands and over how
+  // long the rest follow (s into the motion); fuse0 / fuseStep: the left-most one's fuse and how much longer each next one's is
+  const BD = (A.BANDOLIER = { fan: 70, rel0: 0.79, relW: 0.12, fuse0: 1.45, fuseStep: 0.14, cap: { g_hole: 2, g_dyna: 2 }, cur: null });
+  // the kinds of n grenades, in the order they are drawn
+  A.bandolierKinds = function (n) {
+    // (what is carried: abilities.js grenOwned, with the 擲弾兵's endless 破片手榴弾 in it)
+    const P = G.player, ok = (k) => G.ITEM_BY_ID[k] && G.ITEM_BY_ID[k].data;
+    const have = !P ? [] : (A.grenOwned ? A.grenOwned() : Object.keys(P.grenades || {}).filter((k) => P.grenades[k] > 0)).filter(ok);
+    if (!have.length) return new Array(n).fill('g_frag');
+    const s = Math.max(0, have.indexOf(P.grenadeSel)), ring = have.slice(s).concat(have.slice(0, s)), used = {}, out = [];
+    for (let i = 0, k = 0; out.length < n && k < n * ring.length + 1; k++) {
+      const id = ring[i++ % ring.length], cap = BD.cap[id];
+      if (cap !== undefined && (used[id] || 0) >= cap) continue;
+      used[id] = (used[id] || 0) + 1; out.push(id);
+    }
+    while (out.length < n) out.push('g_frag');
+    return out;
+  };
+  // when the j-th grenade (counted from the middle out) of a hand that throws per of them leaves it (s into the motion)
+  BD.relAt = (j, per) => BD.rel0 + (per > 1 ? (BD.relW * j) / (per - 1) : 0);
+  const u3 = A.ult3;
+  A.ult3 = function (sk, o) {
+    if (sk.id === 'ult_bandolier') return bandolier(sk, o);
+    return u3 ? u3.call(A, sk, o) : false;
+  };
+  function bandolier(sk, o) {
+    const P = G.player, m = o.m || A.skm(sk.id), n = (sk.def.p.n || 8) + (m.x_more ? 4 : 0), per = Math.ceil(n / 2);
+    const kinds = A.bandolierKinds(n), pw = o.pw || A.ultPower(sk), area = G.game && G.game.area;
+    // (the lines, left to right; the right hand throws the right half, each hand from the middle out as it sweeps away from it)
+    const L = [];
+    for (let i = 0; i < n; i++) L.push({ i, a: n > 1 ? (i / (n - 1) - 0.5) * BD.fan : 0, kind: null });
+    const order = [];
+    for (let j = 0; j < per; j++) { const r = Math.floor(n / 2) + j, l = Math.ceil(n / 2) - 1 - j; if (r < n) order.push({ ln: L[r], side: 1, j }); if (l >= 0 && l !== r) order.push({ ln: L[l], side: -1, j }); }
+    order.forEach((x, k) => { x.ln.kind = kinds[k]; });
+    // (what the hands hold: castanim_ults.js reads it as the motion starts - the kinds in each hand, from the middle out)
+    BD.cur = { per, R: order.filter((x) => x.side > 0).map((x) => x.ln.kind), L: order.filter((x) => x.side < 0).map((x) => x.ln.kind), t0: G.game.time };
+    P.ubT = G.game.time;
+    for (const x of order) A.task(() => { if (P.dead || (G.game && G.game.area !== area)) return; throwOne(sk, x, pw, n); }, BD.relAt(x.j, per));
+    A.task(() => { if (G.sfx.bandolier) G.sfx.bandolier('draw'); }, 0.27);
+    A.task(() => { if (G.sfx.bandolier) G.sfx.bandolier('cross'); }, 0.5);
+    return true;
+  }
+  const _v = new THREE.Vector3();
+  function throwOne(sk, x, pw, n) {
+    const P = G.player, C = G.combat, id = x.ln.kind, it = G.ITEM_BY_ID[id]; if (!it || !it.data) return;
+    const d = it.data, cam = G.camera; cam.updateMatrixWorld();
+    const eye = cam.getWorldPosition(V()), f = P.forward();
+    // (from the hand that throws it, out at its side; in a wall: from just behind the eye, as a grenade thrown by hand)
+    let o;
+    if (G.avatar && G.avatar.tpK > 0.5) o = P.handPos();
+    else o = cam.localToWorld(V(x.side * (0.16 + 0.05 * x.j), -0.1, -0.38));
+    const dd = o.clone().sub(eye), dl = dd.length();
+    if (dl > 1e-3 && G.world.raycast(eye, dd.divideScalar(dl), dl + 0.15)) o = eye.clone().addScaledVector(f, -0.1);
+    const dir = f.clone().applyAxisAngle(UP, (-x.ln.a * Math.PI) / 180);
+    // (thrown as hard as by hand; every other one a little short, so they do not all come down on one line)
+    const k = [1, 0.84, 0.95, 0.78, 0.9, 0.82][x.j % 6] * U.rand(0.97, 1.03);
+    const vel = dir.multiplyScalar(20 * (1 + (P.stats.throwPow || 0)) * k).add(V(0, 8 * (0.9 + 0.1 * k), 0)).addScaledVector(P.vel, 0.5);
+    const dmg = C.scale(d.dmg) * pw;
+    const pr = { kind: id === 'g_dyna' ? 'dyna' : 'grenade', pos: o, vel, grav: 18, owner: 'player', dmg, radius: 0.12, life: 10,
+      info: { src: 'explosion', grenade: true, shieldMul: d.shieldMul || 1, emp: !!d.emp } };
+    const sh = A.skm(sk.id).x_short;
+    pr.fuse = (sh ? BD.fuse0 - 0.4 : BD.fuse0) + x.ln.i * BD.fuseStep * (sh ? 0.5 : 1) * (8 / Math.max(8, n)); pr.bounce = true; pr.explode = d.r;
+    if (d.sticky) { pr.sticky = true; pr.bounce = false; }
+    pr.look = 'gl_' + id;
+    pr.onDetonate = (p) => A.grenadeEffect(id, p.pos.clone(), dmg);
+    const p = C.spawnProjectile(pr);
+    // (drawn from where it is seen leaving the hand - the grenade held in the arms' view - and carried onto its own way, as a shot thrown
+    // from a held throw is: combat.js visFrom / visStep)
+    const vp = CA_held(x);
+    if (p && p.mesh && vp && !p.vis) { p.vis = { off: vp.sub(p.pos), T: (G.CastAnim && G.CastAnim.VIS_T) || 0.12, s0: 1 }; p.mesh.position.add(p.vis.off); }
+    spoon(x);
+    if (G.sfx.bandolier) G.sfx.bandolier('fling', null, x.j);
+    if (x.j === 0 && x.side > 0) G.sfx.throwG();
+  }
+  // where the grenade x is seen in its hand now, out along the line of sight there (null: not drawn - no motion, or another one)
+  function CA_held(x) {
+    const CA = G.CastAnim, W = G.weapons, cam = G.camera, h = CA && CA.bandolierHeld ? CA.bandolierHeld(x.side, x.j) : null;
+    if (!h || !W.vmCam) return null;
+    h.updateMatrixWorld(true); h.getWorldPosition(_v); W.vmCam.updateMatrixWorld(); _v.project(W.vmCam);
+    if (Math.abs(_v.x) > 1.2 || Math.abs(_v.y) > 1.2) return null;
+    const e = cam.getWorldPosition(V()), d = V(_v.x, _v.y, 0.5).unproject(cam).sub(e).normalize();
+    return e.addScaledVector(d, 0.9);
+  }
+  // the spoon of the grenade x thrown off as it leaves the hand: spinning away out of the view, outward and up (as grenhold.js spoonOff)
+  function spoon(x) {
+    const CA = G.CastAnim, W = G.weapons, h = CA && CA.bandolierHeld ? CA.bandolierHeld(x.side, x.j) : null;
+    const sp = h && h.userData.spoon; if (!sp || !W.vmScene) return;
+    sp.updateMatrixWorld(true);
+    const ms = new THREE.Mesh(sp.geometry, sp.material); sp.matrixWorld.decompose(ms.position, ms.quaternion, ms.scale); W.vmScene.add(ms);
+    const v = V(x.side * U.rand(0.8, 1.3), U.rand(0.9, 1.4), U.rand(-0.6, -0.2)), w = V(U.rand(14, 26), U.rand(-6, 6), U.rand(6, 12));
+    let t = 0;
+    A.flow((dt) => {
+      t += dt; v.y -= 6 * dt; ms.position.addScaledVector(v, dt); ms.rotation.x += w.x * dt; ms.rotation.y += w.y * dt; ms.rotation.z += w.z * dt;
+      if (t > 0.5) { if (ms.parent) ms.parent.remove(ms); return false; }
+      return true;
+    });
+  }
+  // its icon: three grenades fanned out over a strap of the bandolier
+  const IC = G.Icons, PA = G.ICON_PATHS || {};
+  if (IC && IC.def && PA.grenade) {
+    const gr = (a, c, y) => ({ d: PA.grenade, c, s: 0.56, x: 113, y: y, gr: a });
+    IC.def('ult:bandolier', [
+      gr(-34, '#8f8a44', 34), gr(34, '#8f8a44', 34), gr(0, '#d0c656', 22),
+      { d: 'M40 392L472 318L482 372L50 446Z', c: '#5a3e26' },
+      { d: 'M96 392a14 14 0 1 1 28 0a14 14 0 1 1 -28 0z M196 375a14 14 0 1 1 28 0a14 14 0 1 1 -28 0z M296 358a14 14 0 1 1 28 0a14 14 0 1 1 -28 0z M396 341a14 14 0 1 1 28 0a14 14 0 1 1 -28 0z', c: '#c8a24a' },
+    ], '💣');
+    const u = G.SKILL_BY_ID.ult_bandolier; if (u) u.icon = IC.ch('ult:bandolier', u.icon);
+  }
 })();

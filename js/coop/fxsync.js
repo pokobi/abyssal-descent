@@ -124,7 +124,7 @@
     A.summonSkeleton = withOwn(A.summonSkeleton);
 
     // ---------------- projectiles ----------------
-    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing'];
+    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'lookS']; // (lookS: a grenade launcher's little ones, 子母弾, drawn as small: combat.js)
     const sp = C.spawnProjectile;
     C.spawnProjectile = function (o) {
       const p = sp.call(C, o);

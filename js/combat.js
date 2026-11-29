@@ -375,6 +375,7 @@
         if (st.elemChance > 0 && !info.proc && Math.random() < st.elemChance) { const k = info.elem || U.pick(['burn', 'frost', 'poison', 'shock']); if (!(er && er.rx && er.el && G.Elem.STATUS_EL[k] === er.el)) C.status(e, k, 1); }
       } finally { C._hit = hit0; }
       if (info.knock && !e.boss) e.knockback(info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(), info.knock);
+      if (info.slam && !e.boss && e.hp > 0) C.slamWatch(e, info.slam, info);
     }
     ctx.dmg = dealt + shieldDealt; ctx.pos = pos;
     if (!info.proc && src !== 'dot' && dealt + shieldDealt > 0) C.defOnHit(e, info, src);
@@ -538,6 +539,7 @@
   C.speedMul = function (e) {
     const s = e.st;
     if (s.frozen > 0 || s.stun > 0 || s.root > 0) return 0;
+    if (e._blastHold > G.game.time && Math.hypot(e.vel.x, e.vel.z) >= 1.5) return 0; // 爆圧 (擲弾兵): thrown, no steps of its own (C.slamWatch)
     let m = 1;
     if (s.frost > 0) m *= 1 - Math.min(0.5, (s.frostStacks || 0) * 0.1 + 0.1);
     if (s.slow > 0) m *= 0.7;
@@ -590,13 +592,18 @@
       return;
     }
     // your own grenade hurts you too: inside the blast you take G.GRENADE_SELF (2%) of its damage (it was 20%: far too much deep down, where grenades hit hard)
-    if ((info.grenade || info.selfHit) && !info.isCluster && !info.noSelf && d < r) C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 2% of the grenade's damage (before your armour)
+    // (the 擲弾兵 is not hurt by its own blasts: classes.js CL.selfBlastSafe)
+    if ((info.grenade || info.selfHit) && !info.isCluster && !info.noSelf && d < r && !(G.Classes && G.Classes.selfBlastSafe())) C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 2% of the grenade's damage (before your armour)
+    // 爆風跳躍 (擲弾兵): your own blast throws you too (not what a friend's blast shows here)
+    if (G.Classes && !info.remoteViz && !info.ally) G.Classes.blastJump(pos, r, info);
+    // 爆圧 (擲弾兵): the blast throws twice as hard, and a foe it throws into a wall is struck by half the blast again (slamWatch)
+    const kb = (info.knock ?? 6) * (G.Classes ? G.Classes.blastKnockK() : 1), slam = !!(G.Classes && G.Classes.slam()) && kb > 0;
     for (const e of G.enemies.inRadius(pos, r + 0.6)) {
       if (info.los && !C.pileLos(pos, e)) continue;
       const dd = Math.max(0, e.pos.distanceTo(pos) - e.radius);
       const k = 1 - 0.5 * Math.min(1, dd / r);
       const dir = e.pos.clone().sub(pos).setY(0); dir.y = 0.5; dir.normalize();
-      C.damageEnemy(e, dmg * k, Object.assign({}, info, { pos: e.centerPos(), dir, knock: info.knock ?? 6, noMarker: true }));
+      C.damageEnemy(e, dmg * k, Object.assign({}, info, { pos: e.centerPos(), dir, knock: kb, slam: slam ? dmg * k * 0.5 : 0, noMarker: true }));
     }
     for (const ds of G.world.destructibles) if (ds.alive && ds.pos.distanceTo(pos) < r + 0.5) C.damageDestructible(ds, dmg, pos);
     if (G.Strata.doors.length) for (const dr of G.Strata.doorsNear(pos, r + 0.5)) G.Strata.hitDoor(dr, dmg, 'explosion');
@@ -606,7 +613,8 @@
     if (!info.proc) G.buffs.emit('onExplode', { pos, radius: r });
     if (G.Fields) G.Fields.onExplode(pos, r);
     if (info.cluster) for (let i = 0; i < info.cluster; i++) C.spawnProjectile({ kind: 'grenade', pos: pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-5, 5), U.rand(5, 8), U.rand(-5, 5)), grav: 18, owner: 'player', dmg: dmg * 0.4, explode: r * 0.55, fuse: U.rand(0.5, 0.9), bounce: true, info: { src: 'explosion', sk: info.sk, isCluster: true, small: true } });
-    if (info.grenade && P.has('g_cluster') && !info.isCluster) {
+    // (子母弾 of the 擲弾兵 scatters little ones of the throwable's own kind instead: abilities.js grenadeEffect. Not both)
+    if (info.grenade && P.has('g_cluster') && !info.isCluster && !(G.Classes && G.Classes.clusterAll())) {
       for (let i = 0; i < 3; i++) C.spawnProjectile({ kind: 'grenade', pos: pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-5, 5), U.rand(5, 8), U.rand(-5, 5)), grav: 18, owner: 'player', dmg: dmg * 0.35, explode: r * 0.55, fuse: U.rand(0.6, 1.0), bounce: true, info: { src: 'explosion', grenade: true, isCluster: true, small: true } });
     }
   };
@@ -716,7 +724,7 @@
       if (atkEl && G.Elem) amount *= G.Elem.onPlayerHit(atkEl);
       if (P.elBrittle > 0) amount *= 1.15;
       if (G.Classes && G.Classes.allyGuard()) amount *= 0.75;
-      if (G.Classes) amount *= G.Classes.hurtMul();
+      if (G.Classes) amount *= G.Classes.hurtMul(info); // (the 擲弾兵's weakness: a foe within 5 m)
     }
     const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem };
     G.buffs.emit('preDamaged', ctx);
@@ -884,6 +892,8 @@
     // (how far behind the hand, along the line of sight, its drawn start is: a long thing - a spear, a stake - further, so that the whole
     // of it lies ahead of the eye; and how small a ball of fire or water is drawn as it leaves the hand, growing to its own size)
     if (p.mesh.userData.visS) { p.mesh.scale.setScalar(1); p.mesh.userData.visS = false; }
+    // a throwable's own model drawn smaller (the little ones a blast scatters: lookS); set every time, the models being used again
+    if (typeof o.look === 'string' && o.look.startsWith('gl_')) p.mesh.scale.setScalar(o.lookS || 1);
     // (the shots with a point are shaped with it to -z, and an object's lookAt turns its +z to where it looks: they flew point last.
     // Turned the other way round, they fly point first; by the shape drawn, so a foe's, yours and a friend's fly alike)
     p.headFwd = NOSE_FWD[p.mesh.userData.kind] !== undefined;
@@ -1325,8 +1335,47 @@
     updateAllies(dt);
     updateAuras(dt);
     updateDefence(dt);
+    updateSlams(dt);
   };
+  // ---- 爆圧 (擲弾兵, classes.js CL.slam): a foe a blast of yours throws is watched for 0.6 s; meeting a wall while still flying (1 m/s
+  // and faster, its own walking not counted: that is not in vel) it is stunned for 1 s and takes half the blast's damage again, once.
+  // A foe the host runs is watched there (coop/host.js, from the blow sent up) ----
+  C.slams = [];
+  C.slamWatch = function (e, dmg, info) {
+    if (!e || !e.alive || e.boss || e._rep || !(dmg > 0)) return;
+    e._blastHold = G.game.time + 0.35; // (while it flies it cannot dig its feet in: C.speedMul; else its own steps toward you undo the throw)
+    for (const s of C.slams) if (s.e === e) { s.t = 0.6; s.dmg = Math.max(s.dmg, dmg); return; }
+    const x = info || {};
+    // (a friend's blow, from the host's side: its plain damage, none of the host's own boons on it, as the friend's hits are taken)
+    const hi = x.remote !== undefined ? { src: 'dot', silent: true, noBuffs: true, remote: x.remote, proc: true, noSkOn: true, slamHit: true }
+      : { src: 'explosion', grenade: !!x.grenade, weapon: x.weapon, sk: x.sk, noMarker: true, slamHit: true };
+    C.slams.push({ e, dmg, t: 0.6, wait: 0.03, info: hi });
+  };
+  // (A foe thrown up to a wall is often stopped short of touching it: enemies.js halts a body where floor it cannot walk to begins - the
+  // strip along a wall, a step, a pit's lip - and drops its speed to nothing. Stopped dead like that while still flying (1.5 m/s and
+  // faster the frame before), it has met the wall too: the way it was going says where)
+  function updateSlams(dt) {
+    for (let i = C.slams.length - 1; i >= 0; i--) {
+      const s = C.slams[i], e = s.e; s.t -= dt; s.wait -= dt;
+      if (!e.alive || e.dying || s.t <= 0) { C.slams.splice(i, 1); continue; }
+      const sp = Math.hypot(e.vel.x, e.vel.z), pv = s.pv || 0;
+      if (sp > 0.01) { s.dx = e.vel.x / sp; s.dz = e.vel.z / sp; }
+      s.pv = sp;
+      if (s.wait > 0 || !((e.hitWallFlag && sp >= 1) || (pv >= 1.5 && sp < 0.05 && s.dx !== undefined))) continue;
+      C.slams.splice(i, 1);
+      const c = e.centerPos(), at = c.clone(); at.x += s.dx * e.radius; at.z += s.dz * e.radius;
+      G.fx.dust(at, V(-s.dx, 0.3, -s.dz), 0x7a6e5e, 9); G.fx.sparks(at, null, 6, 0xd8c8a0, 4);
+      if (G.sfx.bodySlam) G.sfx.bodySlam(at); else G.sfx.impact(at, 'stone');
+      if (P.pos.distanceTo(at) < 14) P.addShake(0.12, at);
+      e.vel.x *= 0.2; e.vel.z *= 0.2;
+      C.stun(e, 1);
+      C.damageEnemy(e, s.dmg, s.info);
+      G.fx.dmgNum(c.clone().add(V(0, 0.5, 0)), '叩きつけ', 'immune');
+      e._slamT = G.game.time;
+    }
+  }
   C.clear = function () {
+    C.slams.length = 0;
     for (const p of C.projectiles) releaseMesh(p.mesh);
     C.projectiles.length = 0;
     C.zones.length = 0;

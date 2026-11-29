@@ -17,28 +17,46 @@ const PAGE = `
 window.__s2 = {
   init() {
     const P = G.player, w = G.world, V = THREE.Vector3;
-    this.home = P.pos.clone();
-    const ray = (yaw, y, len) => w.raycast(P.pos.clone().add(new V(0, y, 0)), new V(-Math.sin(yaw), 0, -Math.cos(yaw)), len);
-    const flat = (yaw, len) => { for (let d = 1; d <= len; d++) { const q = P.pos.clone().add(new V(-Math.sin(yaw) * d, 0, -Math.cos(yaw) * d)); if (Math.abs(w.floorBelow(q.x, q.y + 1, q.z) - P.pos.y) > 0.4) return false; } return true; };
-    this.yaw = null; this.wyaw = null; this.wd = 0;
-    for (let k = 0; k < 32; k++) {
-      const yaw = P.yaw + k * Math.PI / 16;
-      if (this.yaw === null && !ray(yaw, 1.2, 17) && !ray(yaw, 0.4, 17) && !ray(yaw, 3.5, 17) && flat(yaw, 16)) this.yaw = yaw;
-      const h = ray(yaw, 1.2, 9), h2 = ray(yaw, 0.4, 9);
-      if (this.wyaw === null && h && h2 && h.t > 3.5 && h.t < 8 && Math.abs(h.t - h2.t) < 0.6 && flat(yaw, Math.floor(h.t) - 1)) { this.wyaw = yaw; this.wd = h.t; }
+    const ray = (o, yaw, y, len) => w.raycast(o.clone().add(new V(0, y, 0)), new V(-Math.sin(yaw), 0, -Math.cos(yaw)), len);
+    const flat = (o, yaw, len) => { for (let d = 1; d <= len; d++) { const q = o.clone().add(new V(-Math.sin(yaw) * d, 0, -Math.cos(yaw) * d)); if (Math.abs(w.floorBelow(q.x, q.y + 1, q.z) - o.y) > 0.4) return false; } return true; };
+    // where to stand: where the run starts, else (the area is not the same run to run) open floor elsewhere in it that can be walked to
+    const homes = [P.pos.clone()];
+    for (let i = 0; i < 400 && homes.length < 60; i++) {
+      const c = w.randomOpenCell({ next: Math.random }, (x, z, idx) => !w.reachMask || w.reachMask[idx]); if (!c) continue;
+      const y = w.floorBelow(c.x, c.y + 1, c.z); if (y > -50) homes.push(new V(c.x, y, c.z));
     }
-    return JSON.stringify({ open: this.yaw !== null, wall: this.wyaw !== null, wd: +this.wd.toFixed(2) });
+    this.home = null; this.yaw = null; this.wyaw = null; this.whome = null; this.wd = 0; let inc0 = 30;
+    for (const o of homes) {
+      for (let k = 0; k < 32; k++) {
+        const yaw = P.yaw + k * Math.PI / 16;
+        // (open ahead along the floor, and up ahead too, for the cast looking up)
+        const upAhead = () => !w.raycast(o.clone().add(new V(0, 1.2, 0)), new V(-Math.sin(yaw) * Math.cos(0.6), Math.sin(0.6), -Math.cos(yaw) * Math.cos(0.6)), 12);
+        if (this.yaw === null && !ray(o, yaw, 1.2, 17) && !ray(o, yaw, 0.4, 17) && !ray(o, yaw, 3.5, 17) && flat(o, yaw, 16) && upAhead()) { this.yaw = yaw; this.home = o; }
+        const h = ray(o, yaw, 1.2, 9), h2 = ray(o, yaw, 0.4, 9);
+        // (the wall met most nearly square, under 30 degrees off: one met glancing is slid along by design)
+        if (h && h2 && h.t > 3.5 && h.t < 8 && Math.abs(h.t - h2.t) < 0.6 && flat(o, yaw, Math.floor(h.t) - 1)) {
+          const inc = Math.acos(Math.min(1, Math.abs(Math.sin(yaw) * h.normal.x + Math.cos(yaw) * h.normal.z))) * 180 / Math.PI;
+          if (inc < inc0) { inc0 = inc; this.wyaw = yaw; this.wd = h.t; this.whome = o; }
+        }
+      }
+      if (this.yaw !== null && inc0 < 12) break;
+    }
+    const moved = !!this.home && this.home !== homes[0];
+    if (!this.home) this.home = homes[0];
+    return JSON.stringify({ open: this.yaw !== null, wall: this.wyaw !== null, wd: +this.wd.toFixed(2), inc: Math.round(inc0), elsewhere: moved, spots: homes.length });
   },
-  clean(yaw, pitch) {
+  // wall: stand where the wall was found (whome) in place of where the open way is
+  clean(yaw, pitch, wall) {
     const GM = G.game, P = G.player, A = G.abilities, C = G.combat;
     G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1 };
     C.clear(); if (A.rush) A.rush = null; if (A.charge) A.charge = null; A.guard = null;
     for (const e of G.enemies.list.slice()) { e.alive = false; e.remove && e.remove(); } G.enemies.list.length = 0;
     if (P.temps && P.temps.clear) P.temps.clear();
     P.recalc(); P._skm = null; P.stats.critChance = 0;
-    P.pos.copy(this.home); P.vel.set(0, 0, 0); P.yaw = yaw; P.pitch = pitch || 0; P.grapple.state = 'none'; P.pileState = null; P.invulnT = 0;
+    const at = wall && this.whome ? this.whome : this.home;
+    P.pos.copy(at); P.vel.set(0, 0, 0); P.yaw = yaw; P.pitch = pitch || 0; P.grapple.state = 'none'; P.pileState = null; P.invulnT = 0;
     GM.step(1 / 60, 20);
-    P.pos.copy(this.home); P.vel.set(0, 0, 0);
+    P.pos.copy(at); P.vel.set(0, 0, 0);
     this.p0 = P.pos.clone(); this.maxY = P.pos.y;
     return 1;
   },
@@ -95,7 +113,7 @@ window.__s2 = {
 
     // ---- a wall
     if (where.wall) {
-      await p.eval('__s2.clean(__s2.wyaw, 0); __s2.cast("sk_rushcut"); __s2.run(0.6)');
+      await p.eval('__s2.clean(__s2.wyaw, 0, true); __s2.cast("sk_rushcut"); __s2.run(0.6)');
       m = await J('JSON.stringify(__s2.moved())');
       // (a wall between where it started and where it ended: gone through it)
       const THRU = `(() => { const P = G.player, w = G.world, a = __s2.p0.clone(), b = P.pos.clone(); a.y += 1.2; b.y += 1.2; const d = b.clone().sub(a), L = d.length(); if (L < 0.05) return 'false'; d.divideScalar(L); return JSON.stringify(!!w.raycast(a, d, L)); })()`;
@@ -103,7 +121,7 @@ window.__s2 = {
       console.log(`      rush at a wall ${where.wd} m ahead: stopped ${m.along.toFixed(2)} m on`);
       ok(m.along < where.wd && !through, `stopped by the wall, not through it (${m.along.toFixed(2)} of ${where.wd} m)`);
       // 盾突進 at the same wall: stopped at it (met square or near it: not slid along it to the end of its 8 m), never through it
-      await p.eval('__s2.clean(__s2.wyaw, 0); G.player.cls = "heavy"; __s2.cast("sk_shieldrush"); __s2.run(0.9)');
+      await p.eval('__s2.clean(__s2.wyaw, 0, true); G.player.cls = "heavy"; __s2.cast("sk_shieldrush"); __s2.run(0.9)');
       m = await J('JSON.stringify(__s2.moved())');
       const through2 = await J(THRU), went = await J('JSON.stringify(G.player.pos.distanceTo(__s2.p0))');
       console.log(`      盾突進 at the wall: ${m.along.toFixed(2)} m on, ${went.toFixed(2)} m in all`);
@@ -143,12 +161,15 @@ window.__s2 = {
     // ---- 盾突進: a blow from ahead during it is cut by 60%, one from behind is not
     const guard = await J(`(() => {
       __s2.clean(__s2.yaw, 0); const P = G.player, C = G.combat, f = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
-      P.stats.armor = 0; G.game.dev.god = false; P.hp = P.stats.maxHp = 5000;
       __s2.cast('sk_shieldrush'); __s2.run(0.15); P.invulnT = 0;
-      const hit = (s) => { const h0 = P.hp; P.invulnT = 0; C.damagePlayer(100, { src: 'melee', pos: P.pos.clone().addScaledVector(f, 3 * s) }); return Math.round(h0 - P.hp); };
-      const a = hit(1), b = hit(-1);
-      G.game.dev.god = true;
-      return JSON.stringify({ front: a, back: b });
+      // (set after the cast, which works the stats out again: before it, max HP went back to the class's own 120 and the second blow
+      // was cut short by the HP that was left)
+      P.stats.armor = 0; G.game.dev.god = false; P.hp = P.stats.maxHp = 5000;
+      // (each blow on its own: 鉄壁 of the 重装兵, 10% less for 3 s after a hit, put out before each, or the first softens the second)
+      const hit = (s) => { const h0 = P.hp; P.invulnT = 0; if (P._cs) P._cs.ironT = 0; C.damagePlayer(100, { src: 'melee', pos: P.pos.clone().addScaledVector(f, 3 * s) }); return Math.round(h0 - P.hp); };
+      const a = hit(1), b = hit(-1), on = !!G.abilities.guard;
+      G.game.dev.god = true; P.recalc(); P.hp = P.stats.maxHp;
+      return JSON.stringify({ front: a, back: b, guardOn: on });
     })()`);
     console.log('      ' + JSON.stringify(guard));
     ok(guard.back > 0 && Math.abs(guard.front / guard.back - 0.4) < 0.08, `a blow from ahead is cut by 60% (${guard.front} of ${guard.back})`);

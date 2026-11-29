@@ -213,6 +213,24 @@
       rot(L.sh, up + 0.12, 0, 0.42 + (rp.ads || 0) * 0.08, k); rot(L.el, -0.75, 0, 0, k);
       rot(J.chest, (rp.ads || 0) * 0.08, (rp.ads || 0) * -0.18, 0, k);
     }
+    bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
   };
+  // 弾帯一斉投擲 (ultimates.js): from the moment rp.ub comes on, 1.5 s of both arms - down to the bandolier across the chest, the
+  // grenades drawn, the forearms crossed before the chest, flung apart and out to the sides (the grenades leave the hands there: the
+  // thrown ones are seen by fxsync.js), then back to the gun. Laid over whatever the arms were doing
+  const UB = [[0, -0.2, -0.3, 0.1], [0.16, -0.35, -1.9, 0.35], [0.3, -0.4, -1.9, 0.3], [0.45, -1.2, -1.5, 0.6], [0.62, -1.35, -1.2, 0.95],
+    [0.76, -1.4, -1.25, 1.0], [0.84, -1.5, -0.35, -0.6], [0.95, -1.35, -0.1, -1.25], [1.15, -0.9, -0.3, -0.7], [1.5, -1.5, -0.4, 0.2]];
+  function bandolierArms(B, rp, dt, J, R, L) {
+    if (rp.ub && !B.ubOn) { B.ubOn = 1; B.ubT = 0; } else if (!rp.ub && B.ubT >= 1.5) B.ubOn = 0;
+    if (B.ubT === undefined || B.ubT >= 1.5) return;
+    B.ubT += dt;
+    const t = Math.min(1.5, B.ubT); let i = 0; while (i < UB.length - 2 && t > UB[i + 1][0]) i++;
+    const a = UB[i], b = UB[i + 1], u0 = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))), u = u0 * u0 * (3 - 2 * u0), m = (x) => a[x] + (b[x] - a[x]) * u;
+    const kk = Math.min(1, dt * 30);
+    // (sh: the upper arm raised ahead; el: the elbow bent; z: the arm brought across the body (+) or out to its side (-))
+    rot(R.sh, m(1), 0, -m(3), kk); rot(R.el, m(2), 0, 0, kk);
+    rot(L.sh, m(1) + 0.08, 0, m(3), kk); rot(L.el, m(2), 0, 0, kk);
+    rot(J.chest, t > 0.76 && t < 1.0 ? -0.08 : 0.06, 0, 0, kk);
+  }
 })();

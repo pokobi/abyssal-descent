@@ -132,7 +132,7 @@
     holynova: [['x_heal', '大いなる癒し', '💚', 'rare', { x_heal: 1 }, '回復量×2。'], ['oc_shield', '光の盾', '🛡️', 'uncommon', { oc_shield: 1 }], ['oh_stun', '目眩まし', '💫', 'uncommon', { oh_stun: 1 }], ['x_sanct', '聖地', '☀️', 'epic', { x_sanct: 1 }, '足元に5秒間の聖なる場を残し、敵を焼き続ける。']],
     summon: [['x_more', '軍勢', '💀', 'epic', { x_more: 1 }, '骸骨兵+2体。'], ['x_explode', '屍爆', '💥', 'rare', { x_explode: 1 }, '骸骨兵が消える時に爆発する（100ダメージ）。'], ['oh_vamp', '血の盟約', '🩸', 'rare', { oh_vamp: 1 }], ['oh_burn', '業火の骸', '🔥', 'uncommon', { oh_burn: 1 }]],
     harvest: [['x_thresh', '刈り取り', '⚰️', 'epic', { x_thresh: 1 }, '即死させるHPの基準+15%。'], ['x_heal', '魂の滋養', '💚', 'uncommon', { x_heal: 1 }, '1体ごとの回復量+7。'], ['x_reset', '豊作', '🌾', 'rare', { x_reset: 1 }, '3体以上刈り取るとクールタイムが半分になる。'], ['oc_dmg', '魂の高揚', '⚔️', 'uncommon', { oc_dmg: 1 }]],
-    magnet: [['x_pull', '強磁場', '🧲', 'uncommon', { x_pull: 1 }, '引き寄せ時間+1.3秒。'], ['oh_shock', '電磁', '⚡', 'rare', { oh_shock: 1 }], ['oh_burn', '灼熱磁爆', '🔥', 'uncommon', { oh_burn: 1 }], ['x_twin', '連鎖磁爆', '💥', 'rare', { x_twin: 1 }, '0.6秒後にもう一度爆発する（60%）。']],
+    magnet: [['x_pull', '強磁場', '🧲', 'uncommon', { x_pull: 1 }, '引き寄せ時間+1.0秒。'], ['oh_shock', '電磁', '⚡', 'rare', { oh_shock: 1 }], ['oh_burn', '灼熱磁爆', '🔥', 'uncommon', { oh_burn: 1 }], ['x_twin', '連鎖磁爆', '💥', 'rare', { x_twin: 1 }, '0.6秒後にもう一度爆発する（60%）。']],
     haste: [['x_dodge', '身のこなし', '🛡️', 'rare', { x_dodge: 1 }, '効果中、被ダメ-15%。'], ['x_reload', '速射の構え', '♻️', 'uncommon', { x_reload: 1 }, '効果中、リロード速度+50%・連射速度+15%。'], ['x_jump', '翔脚', '🦘', 'uncommon', { x_jump: 1 }, 'ジャンプ力+30%。'], ['oc_heal', '息継ぎ', '💚', 'uncommon', { oc_heal: 1 }]],
     rewind: [['x_heal', '巻き戻しの癒し', '💚', 'rare', { x_heal: 1 }, '巻き戻り時に最大HPの20%を回復。'], ['x_nova', '時の爆縮', '💥', 'rare', { x_nova: 1 }, '元いた場所で爆発（半径5m・120ダメージ）。'], ['x_time', '長き逆行', '⏪', 'uncommon', { x_time: 1 }, '巻き戻る時間+2秒。'], ['oc_shield', '時の殻', '🛡️', 'uncommon', { oc_shield: 1 }]],
     lunge: [['x_vamp', '鮮血', '🩸', 'rare', { x_vamp: 1 }, '回復率+25%。'], ['x_cleave', '薙ぎ払い', '🗡️', 'rare', { x_cleave: 1 }, '周囲4mの敵にも60%のダメージ。'], ['oh_stun', '踏み込み', '💫', 'uncommon', { oh_stun: 1 }], ['x_reset', '連撃', '🔁', 'epic', { x_reset: 1 }, '斬撃で倒すとクールタイムがリセットされる。']],
@@ -172,6 +172,7 @@
     ult_titan: [['x_stomp', '地響き', '🌋', 'epic', { x_stomp: 1 }, '効果中、1.5秒ごとに周囲8mへ衝撃（80ダメージ・短いスタン）。'], ['x_heal', '巨人の生命', '💚', 'rare', { x_heal: 1 }, '発動時、最大HPの30%を回復。'], ['x_iron', '岩肌', '🛡️', 'rare', { x_iron: 1 }, '被ダメ軽減+15%。']],
     ult_bladestorm: [['x_wide', '大旋風', '⭕', 'uncommon', { x_wide: 1 }, '刃の回転半径+1.5m。'], ['oh_vamp', '吸血刃', '🩸', 'rare', { oh_vamp: 1 }], ['oh_burn', '炎刃', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_frost', '氷刃', '❄️', 'uncommon', { oh_frost: 1 }]],
     ult_execution: [['x_thresh', '裁きの線', '⚖️', 'epic', { x_thresh: 1 }, '即死させるHPの基準+10%。'], ['x_dmg', '重罰', '💥', 'rare', { x_dmg: 1 }, '最大HP割合ダメージ+10%（ボス+3%）。'], ['x_refund', '断罪の連鎖', '🔁', 'rare', { x_refund: 1 }, '倒した敵1体につき、アルティメットのクールタイム-3秒。']],
+    ult_bandolier: [['x_more', '満載の弾帯', '💣', 'epic', { x_more: 1 }, '投げる数+4個。'], ['x_short', '短い導火線', '⏱️', 'rare', { x_short: 1 }, '投げてから爆発するまでが早くなり、次々の爆発の間隔も半分になる。']],
   };
   const descOf = (sm) => Object.keys(sm).map((k) => OH[k] || '').join('');
   const list = [];

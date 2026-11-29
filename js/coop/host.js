@@ -284,6 +284,7 @@
         // the nails that blow left in it (a nail gun's round: combat.js, +3% damage taken each, up to 5, for 8 s): one count of them for everyone, kept here
         if (nl > 0 && e.alive) { e.st.nails = Math.min(5, (e.st.nails || 0) + nl); e.st.nailT = 8; }
         if (kn && !e.boss && e.knockback) e.knockback(V(kn[0], 0, kn[1]), kn[2]);
+        if (kn && kn[3] > 0 && !e.boss && e.alive && C.slamWatch) C.slamWatch(e, kn[3], { remote: from }); // (爆圧 of a guest 擲弾兵: thrown into a wall here, combat.js)
         if (hs && rp) hurtBy(e, hs, rp);
       }
     };

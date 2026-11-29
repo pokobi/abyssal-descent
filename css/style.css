@@ -154,6 +154,14 @@ button { font-family: inherit; }
 #ammo-sep { color: var(--dim); font-size: 22px; margin: 0 4px; }
 #ammo-max { font-size: 20px; color: var(--dim); }
 #ammo.low #ammo-mag { color: #ff6a4d; animation: pulse .4s infinite alternate; }
+/* the grenade launcher's round under the ammo (ui.js UI.glRound): the throwable it fires and how many are left */
+#gl-round { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; color: #e8dcc0; white-space: nowrap; }
+#gl-round .gl-l { font-size: 10px; letter-spacing: 0.12em; color: var(--dim); border: 1px solid rgba(241,215,155,0.3); border-radius: 3px; padding: 0 4px; }
+#gl-round .ic { font-size: 18px; line-height: 1; display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; }
+#gl-round .ic svg, #gl-round .ic img { width: 20px; height: 20px; }
+#gl-round .gl-c { font-weight: 900; font-size: 16px; font-variant-numeric: tabular-nums; color: #f1d79b; min-width: 30px; text-align: right; }
+#gl-round.none .gl-c, #gl-round.none .gl-n { color: #ff6a4d; }
+#gl-round.none .ic { opacity: 0.45; filter: grayscale(1); }
 #reload-bar { height: 3px; background: rgba(255,255,255,0.1); margin-top: 4px; opacity: 0; }
 #reload-bar div { height: 100%; width: 0; background: var(--gold); }
 

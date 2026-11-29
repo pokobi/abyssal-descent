@@ -4122,6 +4122,16 @@
     strike(t + 0.002, out, [[410, 0.3, 0.16], [980, 0.16, 0.1], [1720, 0.07, 0.06]], { g: 0.12, hp: 1200, d: 0.003 });
     if (wall) for (let i = 0; i < 6; i++) nz({ t: t + 0.08 + Math.random() * 0.35, f: [['bandpass', vr(2400, 0.4), 3]], g: 0.06 + Math.random() * 0.05, a: 0.001, d: 0.02, to: out });
   };
+  // ---- 擲弾兵 爆圧 (classes.js / combat.js slamWatch): a body thrown by a blast into a wall: the heavy dull thump of it, the breath
+  // knocked out of it (a short low grunt of noise), the stone's grit falling after. No ring: flesh and leather, not iron ----
+  A.bodySlam = function (pos) {
+    if (!ctx || !voice(0.5)) return;
+    const t = ctx.currentTime, out = dest(pos || null, 0.35); out.gain.value = 0.85;
+    tn({ t, f0: vr(86, 0.08), f1: 34, d: 0.2, g: 0.8, to: out, type: 'sine' });
+    nz({ t, buf: 'brown', f: [['lowpass', 520, 0.7, 160, 0.18]], g: 0.75, a: 0.002, d: 0.2, to: out });
+    nz({ t: t + 0.01, buf: 'pink', f: [['bandpass', 380, 1.4, 240, 0.12]], g: 0.18, a: 0.006, d: 0.1, to: out });
+    for (let i = 0; i < 5; i++) nz({ t: t + 0.07 + Math.random() * 0.3, f: [['bandpass', vr(2100, 0.4), 3]], g: 0.04 + Math.random() * 0.04, a: 0.001, d: 0.02, to: out });
+  };
 
   // ---------- 支援砲撃・突破・標的指定 (ultimates.js) ----------
   // noise that goes on as long as it is asked (the noise buffers are 2-3 s: these loop theirs), through one band, rising in a and dying in r
@@ -4223,6 +4233,34 @@
     const t = ctx.currentTime, out = dest(null, 0.1); out.gain.value = 0.3;
     tn({ t, f0: 1300, f1: 700, d: 0.3, g: 0.05, to: out, type: 'sine' });
     nz({ t, f: [['bandpass', 3000, 2, 1500, 0.25]], g: 0.06, a: 0.02, d: 0.25, to: out });
+  };
+
+  // ---------- 弾帯一斉投擲 (ultimates.js, its own block) ----------
+  // draw: the grenades drawn out of the bandolier's loops (the leather dragged, the pins left in the loops pinging free of their
+  // rings, the bodies knocking together in the fingers); cross: the arms crossed, the grenades in the two hands clacking together;
+  // fling: the j-th grenade of a hand let go - its spoon sprung off with a thin ring (higher for the outer ones), the next a moment after
+  A.bandolier = function (what, pos, j) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (what === 'draw') {
+      if (!voice(0.5)) return;
+      const out = dest(pos || null, 0.1); out.gain.value = 0.75;
+      scrape(t, out, 520, 300, 0.2, 0.45, { buf: 'pink', rough: 0.85 });
+      scrape(t + 0.02, out, 700, 420, 0.16, 0.3, { buf: 'pink', rough: 0.9 });
+      for (let i = 0; i < 8; i++) { const tt = t + 0.04 + i * 0.016 + Math.random() * 0.01, f = vr(3600, 0.12); strike(tt, out, [[f, 0.35, 0.09], [f * 1.62, 0.18, 0.06], [f * 2.4, 0.08, 0.04]], { g: 0.08, hp: 2600 }); }
+      for (let i = 0; i < 3; i++) { const tt = t + 0.09 + i * 0.05 + Math.random() * 0.02, f = vr(1150, 0.15); strike(tt, out, [[f, 0.4, 0.05], [f * 2.7, 0.2, 0.03]], { g: 0.1, hp: 900 }); }
+    } else if (what === 'cross') {
+      if (!voice(0.3)) return;
+      const out = dest(pos || null, 0.1); out.gain.value = 0.55;
+      for (let i = 0; i < 3; i++) { const tt = t + i * 0.035 + Math.random() * 0.015, f = vr(1300, 0.18); strike(tt, out, [[f, 0.45, 0.06], [f * 2.3, 0.2, 0.04], [f * 3.9, 0.08, 0.02]], { g: 0.08, hp: 1100 }); }
+      tn({ t, f0: 140, f1: 90, d: 0.06, g: 0.12, to: out, type: 'triangle' });
+    } else if (what === 'fling') {
+      if (!voice(0.35)) return;
+      const out = dest(pos || null, 0.15); out.gain.value = 0.42;
+      const f = vr(2900, 0.06) * Math.pow(1.06, j || 0), tt = t + Math.random() * 0.012;
+      strike(tt, out, [[f, 0.5, 0.22], [f * 1.48, 0.28, 0.16], [f * 2.62, 0.12, 0.09]], { g: 0.07, hp: 2400 });
+      nz({ t: tt, f: [['bandpass', vr(4200, 0.2), 3]], g: 0.08, d: 0.015, to: out });
+    }
   };
 
   // ---------- skill stones (skillstone.js) ----------

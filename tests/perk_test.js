@@ -1,7 +1,7 @@
 'use strict';
 // 秘伝 (js/classes.js, js/tome.js): after each guardian (its boon first) a 秘伝の書 falls; picked up, it offers the class's pair of perks
 // (一の巻, then 二の巻; easy: two scrolls at the first; none at the last guardian); the choice is saved with the run and a perk still owed is offered later. Every one of the
-// 24 perks does what its card says, the class's start effects changed (sniper: the gauge, every shot through one, a head gives the gauge back; heavy: knocked about again), and the
+// 28 perks does what its card says (the 擲弾兵's four: tests/grenadier_test.js), the class's start effects changed (sniper: the gauge, every shot through one, a head gives the gauge back; heavy: knocked about again), and the
 // pictures (飛燕's crescent, 一閃's beam) run without errors.
 //   node tests/perk_test.js
 const path = require('path');
@@ -46,8 +46,8 @@ window.T = {
       for (const c of C.LIST) { const pr = C.PERKS[c.id]; if (!pr || pr.length !== 2 || pr.some((x) => x.length !== 2)) { out.ok = false; out.bad.push(c.id); continue; }
         for (const pk of pr.flat()) { if (!pk.name || !pk.desc || !pk.icon || C.PERK[pk.id] !== pk || pk.cls !== c.id) { out.ok = false; out.bad.push(pk.id); } if (/受付|合図|作りのメモ|【提案】/.test(pk.desc)) { out.ok = false; out.bad.push(pk.id + ' (rule words)'); } } }
       out.n = Object.keys(C.PERK).length; out.cols = C.LIST.map((c) => c.col).join(' '); return out;`);
-    check(d.ok && d.n === 24, `six classes, two scrolls of two perks each (${d.n}), the card text only what the player needs ${d.bad.join(',')}`);
-    check(d.cols === '#9ab070 #ff6a50 #5aa8ff #ffb040 #c08a5a #b07aff', 'the class colours: sniper blue, blade orange, heavy brown, mage purple (' + d.cols + ')');
+    check(d.ok && d.n === 28, `seven classes, two scrolls of two perks each (${d.n}), the card text only what the player needs ${d.bad.join(',')}`);
+    check(d.cols === '#9ab070 #ff6a50 #5aa8ff #ffb040 #c08a5a #b07aff #d9d05a', 'the class colours: sniper blue, blade orange, heavy brown, mage purple, grenadier yellow (' + d.cols + ')');
 
     // ---------------- the order after a guardian (normal): the boon, then 秘伝の書 falls (picked up: 一の巻); the next guardian: 二の巻; the last guardian: nothing
     const guardian = async (area) => {

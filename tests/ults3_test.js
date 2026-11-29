@@ -37,7 +37,8 @@ function prep() {
       const yaw = a * Math.PI / 4, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
       const h = w.raycast(V(c.x, c.y + 1.0, c.z), V(fx, 0, fz), 34), lo = w.raycast(V(c.x, c.y + 0.4, c.z), V(fx, 0, fz), 34);
       if (!open && !h && !lo && flat(c, fx, fz, -1, 24)) open = { x: c.x, y: c.y, z: c.z, yaw };
-      else if (!wall && h && lo && h.t > 7 && h.t < 13 && Math.abs(h.t - lo.t) < 0.8 && flat(c, fx, fz, -1, h.t - 1.4)) wall = { x: c.x, y: c.y, z: c.z, yaw, at: Math.min(h.t, lo.t) };
+      // (the wall met square or near it, under 30 degrees off: one met glancing is slid along by design)
+      else if (!wall && h && lo && h.t > 7 && h.t < 13 && Math.abs(h.t - lo.t) < 0.8 && Math.abs(fx * h.normal.x + fz * h.normal.z) > 0.87 && flat(c, fx, fz, -1, h.t - 1.4)) wall = { x: c.x, y: c.y, z: c.z, yaw, at: Math.min(h.t, lo.t) };
     }
   }
   if (!open) return JSON.stringify({ err: 'no open place for the tries' });

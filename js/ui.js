@@ -232,6 +232,26 @@
   UI.setIc = (el, v) => { const ic = el.querySelector('.ic'); v = String(v); if (ic._v !== v) { ic._v = v; ic.textContent = v; } };
   // the element mark in a tile's corner (o: a skill / grenade / weapon, or null)
   UI.setEl = (el, o) => { const e = (o && G.Elem && G.Elem.tagOf(o)) || null; if (el._elT === e) return; el._elT = e; const b = el.querySelector(':scope > .elb'); if (b) b.remove(); if (e) el.insertAdjacentHTML('beforeend', G.Elem.badge(e)); };
+  // ---- the grenade launcher's round, under the ammo while one is in hand: the throwable chosen with T (it is what it fires), and how
+  // many are left (∞ the 擲弾兵's fragmentation grenades; none: red). weapons.js W.glNext ----
+  UI.glRound = function () {
+    const wi = UI._glWi || (UI._glWi = document.getElementById('weapon-info')); if (!wi) return;
+    let el = UI._glEl;
+    const nx = G.weapons.glNext ? G.weapons.glNext() : null;
+    if (!nx) { if (el && el._k !== '') { el._k = ''; el.style.display = 'none'; } return; }
+    if (!el) {
+      el = UI._glEl = document.createElement('div'); el.id = 'gl-round';
+      el.innerHTML = '<span class="gl-l">弾</span><span class="ic"></span><span class="gl-n"></span><span class="gl-c"></span>';
+      const am = document.getElementById('ammo'); if (am && am.parentNode === wi) am.after(el); else wi.appendChild(el);
+    }
+    const [id, n] = nx, it = G.ITEM_BY_ID[id], k = id + ':' + n;
+    if (el._k === k) return;
+    el._k = k; el.style.display = '';
+    UI.setIc(el, it ? it.icon : '💣');
+    el.querySelector('.gl-n').textContent = it && n > 0 ? it.name : '投擲物なし';
+    el.querySelector('.gl-c').textContent = n === Infinity ? '×∞' : '×' + (n || 0);
+    el.classList.toggle('none', !(n > 0));
+  };
   UI.buildAbilityRow = function () {
     const row = UI.el.abilityRow; row.innerHTML = '';
     UI.abEls = [];
@@ -322,7 +342,7 @@
     d.innerHTML = wheelHtml(n, `<div style="font-size:26px">${S.icon}</div><div>${S.name}</div>`, list.map((id) => {
       const it = G.ITEM_BY_ID[id];
       if (!it) return { empty: true, rc: '#6a5a40', icon: '', sub: '' }; // an empty cell keeps its place on the ring
-      return { sel: id === cur, rc: R(it.rarity), icon: it.icon, sub: '×' + (slot === 'g' ? P.grenades[id] : P.itemCount(id)) };
+      return { sel: id === cur, rc: R(it.rarity), icon: it.icon, sub: '×' + (slot === 'g' ? (G.abilities.grenHave(id) === Infinity ? '∞' : P.grenades[id]) : P.itemCount(id)) };
     }));
     UI.el.hud.appendChild(d);
     UI._iw = { list, sel: Math.max(0, list.indexOf(cur)), vx: 0, vy: 0, el: d };
@@ -461,6 +481,7 @@
       sStyle(e.crosshair, 'opacity', P.sprinting ? 0.25 : scoped || G.weapons.dotAds ? 0 : 1);
       sClass(e.crosshair, 'ads', ads);
     }
+    UI.glRound();
     // abilities
     for (let i = 0; i < 4; i++) {
       const sk = P.skills[i], el = UI.abEls[i];
@@ -484,12 +505,13 @@
     slowT -= dt;
     if (slowT <= 0 || UI._itemsDirty) {
       slowT = 0.2; UI._itemsDirty = false;
-      const gid = P.grenadeSel, gn = P.grenades[gid] || 0;
+      // (abilities.js grenHave: the 擲弾兵's fragmentation grenades are ∞)
+      const gid = P.grenadeSel, gn = G.abilities.grenHave(gid);
       const gi = G.ITEM_BY_ID[gid];
       UI.setIc(UI.gnEl, gi && gn ? gi.icon : '💣'); UI.setEl(UI.gnEl, gi && gn ? gi : null);
-      UI.gnEl.querySelector('.cnt').textContent = gn ? '×' + gn : '';
+      UI.gnEl.querySelector('.cnt').textContent = gn === Infinity ? '×∞' : gn ? '×' + gn : '';
       UI.gnEl.classList.toggle('empty', !gn);
-      const types = Object.keys(P.grenades).filter((k) => P.grenades[k] > 0).length;
+      const types = G.abilities.grenOwned().length;
       { const gk = G.input.keyName('grenade'); UI.gnEl.querySelector('.key').textContent = types > 1 ? `${gk} (${G.input.keyName('cycleGrenade')})` : gk; }
       G.ITEM_SLOTS.forEach((S, i) => {
         const el = UI.itEls[i], id = P.selItem(S.id), kinds = P.slotItems(S.id).length;

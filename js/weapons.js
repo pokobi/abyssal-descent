@@ -1255,6 +1255,7 @@
     G.ItemAnim.update(dt);
     if (G.CastAnim) G.CastAnim.update(dt);   // (a skill's motion of the arms: castanim.js)
     W.traitTick(dt); if (W.spearTick) W.spearTick(dt);
+    W.glGiftTick(dt); // (a grenade launcher's throwables, the first time it is yours)
     if (W.dirty) { W.ver++; W.dirty = false; }
     const w = P.weapon;
     if (w) {
@@ -1322,6 +1323,12 @@
       if (press) { G.sfx.mech('empty'); }
       if ((trig || press) && !w.reloading) W.startReload(w, s);
       if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; }
+      return W.animate(dt, s);
+    }
+    // a grenade launcher fires the throwable chosen with T (W.glLoad): with none to hand it clicks and fires nothing
+    if (w.def.arch === 'gl' && !G.abilities.grenPick()) {
+      if (press) { G.sfx.mech('empty'); if (t - (W.glNoneT ?? -9) > 1.5) { W.glNoneT = t; G.ui.toastSmall('💣 投擲物がない'); } }
+      W.trigBuf = 0;
       return W.animate(dt, s);
     }
     const interval = 60 / s.rpm / (s.trait === 'rampUp' || w.def.trait === 'rampUp' ? 1 + Math.min(0.6, w.ramp) : 1);
@@ -1460,6 +1467,11 @@
     }
     const save = st.infAmmo > 0 || Math.random() < s.ammoSave || !!w.etOn || (!!s.noReload && false);
     if (!save) w.mag--;
+    // a grenade launcher's round is one of your throwables, the one chosen with T: one is used a shot (W.glLoad)
+    if (w.def.arch === 'gl') {
+      const gid = G.abilities.grenPick();
+      if (gid) { G.abilities.grenSpend(gid); s = Object.assign({}, s, { glRound: gid }); G.buffs.emit('onGrenade', { id: gid, gl: true }); G.ui.refreshItems(); }
+    }
     P.lastShotT = t;
     const o = G.camera.position.clone();
     const fwd = P.forward();
@@ -1653,7 +1665,7 @@
     const target = wh ? wh.point : o.clone().addScaledVector(dir, 200);
     const d = target.clone().sub(muzzle).normalize();
     if (wh && wh.t < 2) d.copy(dir);
-    const speed = pj.speed * (1 + (P.stats.projSpeed || 0));
+    const speed = pj.speed * (1 + (P.stats.projSpeed || 0) + (s.glRound ? P.stats.throwPow || 0 : 0)); // (a launcher's throwable flies faster with what throws farther: 投擲の名手, 遠投)
     const base = {
       kind: pj.kind, pos: muzzle.clone(), vel: d.multiplyScalar(speed), grav: pj.grav, owner: 'player', dmg: s.dmg * (1 + (s.soulAmmo ? soulOf(w) : 0)), radius: pj.kind === 'rocket' ? 0.25 : 0.12, weapon: w,
       headMul: s.headMul, pierce: s.pierce || 0, life: 6,
@@ -1661,6 +1673,7 @@
     };
     if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 }; if (w.def.trait === 'cluster') base.cluster = 4; }
     if (pj.fuse) { base.fuse = pj.fuse; base.bounce = !!pj.bounce; }
+    if (s.glRound && pj.explode) W.glLoad(w, s, base);
     if (w.def.trait === 'homing') { base.homing = 5; }
     // 終末 (ruin): the blast leaves a black hole for 3 s, which goes off again at the end
     if (w.def.trait === 'ruin' && base.explode) {
@@ -1687,6 +1700,64 @@
     const p = G.combat.spawnProjectile(base);
     // GL rounds explode on enemy contact
     if (pj.kind === 'grenade') { p.onHitEnemy = null; }
+  };
+
+  // ---------------- a grenade launcher's round: the throwable it was loaded with (W.shoot, s.glRound) ----------------
+  // Strength: the launcher's damage (the forge in it) times the kind's own against a fragmentation grenade's 120 (no depth scaling on
+  // top: the gun is what grows). Blast radius: the launcher's (4 m and what adds to it) times the kind's against a fragmentation
+  // grenade's (both as they really are: data_items.js makes every throwable's blast 1.6 times the number written there, 8 m for the
+  // fragmentation grenade). Fuse: the launcher's 1.6 s times the kind's against the fragmentation grenade's. It flies as the launcher's
+  // rounds do (bounces, bursts on a foe; a sticky one sticks). Going off, it does what the throwable does (abilities.js grenadeEffect),
+  // its lasting fire or gas as strong against the launcher's damage as a thrown one's is against its own. 霜嵐 puts its cold on
+  // whatever it fires; パンデモニウム scatters its 4 little blasts whatever it fires
+  W.glLoad = function (w, s, base) {
+    const gid = s.glRound, it = G.ITEM_BY_ID[gid]; if (!it) return;
+    const gd = it.data, pj = s.proj, d0 = base.dmg, plain = base.info, fr = G.ITEM_BY_ID.g_frag.data;
+    base.dmg = d0 * gd.dmg / fr.dmg;
+    base.explode = pj.explode * (gd.r || fr.r) / fr.r;
+    base.fuse = (pj.fuse || 1.6) * (gd.fuse || fr.fuse) / fr.fuse;
+    if (gd.sticky) { base.sticky = true; base.bounce = false; }
+    base.look = 'gl_' + gid; base.lookS = 1;
+    base.cluster = 0;
+    const wel = G.Elem.wEl(w), gel = G.Elem.GREN[gid] || null;
+    const xi = { weapon: w, gid, noSelf: true, shieldMul: (gd.shieldMul || 1) * (s.shieldMul || 1), eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 };
+    if (!gd.elem && s.elem) { xi.elem = s.elem; xi.elemChance = s.elemChance; }
+    if (!gel && wel) { xi.el = wel; xi.icd = 2.5; xi.icdKey = 'w:' + w.def.id; }
+    const elem2 = gd.elem && s.elem && s.elem !== gd.elem ? s.elem : null; // (霜嵐's cold on a kind that has an element of its own)
+    base.info = Object.assign({ src: 'explosion', grenade: true }, plain, xi);
+    const kz = d0 / fr.dmg, pand = w.def.trait === 'cluster';
+    base.onDetonate = (p) => {
+      const at = p.pos.clone();
+      G.abilities.grenadeEffect(gid, at, p.dmg, { r: p.explode, k: kz, info: xi, elem2, elemChance2: s.elemChance });
+      if (pand) for (let i = 0; i < 4; i++) G.combat.spawnProjectile({ kind: 'grenade', pos: at.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-6, 6), U.rand(5, 9), U.rand(-6, 6)), grav: 18, owner: 'player', dmg: d0 * 0.4, explode: pj.explode * 0.6, fuse: U.rand(0.5, 1.0), bounce: true, info: Object.assign({}, plain, { small: true, isCluster: true }) });
+    };
+  };
+  // ---- a grenade launcher brings throwables the first time it is yours (data_weapons.js G.GL_GIFT), however it came (the start, a
+  // chest, the shop, a foe, a friend): once a gun, marked on it (glg; kept in saves and with it in the bag: game.js gunItem / takeGun).
+  // The guns in hand and in the bag are looked over 4 times a second. A 擲弾兵's fragmentation grenades never run out: none are given
+  // to it (the gun is left unmarked, for whoever has it next) ----
+  let glT = 0;
+  W.glGiftTick = function (dt) {
+    if ((glT -= dt) > 0) return; glT = 0.25;
+    if (!P || P.dead || !P.bag || !G.GL_GIFT || G.game.state !== 'playing') return;
+    const give = (o, id) => {
+      const g = G.GL_GIFT[id]; if (!g) return;
+      if (G.abilities.grenInf(g[0])) return;
+      o.glg = true;
+      const it = G.ITEM_BY_ID[g[0]], d = G.WEAPON_BY_ID[id]; if (!it) return;
+      G.Inv.give(P, 'item', g[0], g[1]);
+      if (!(G.abilities.grenHave(P.grenadeSel) > 0)) { P.grenadeSel = g[0]; G.GrenHold.refresh(); }
+      G.ui.toast(`${it.icon} ${d ? d.name + 'に付いていた' : ''}${it.name} ×${g[1]} を手に入れた`);
+      G.sfx.pickup(); G.ui.refreshItems();
+    };
+    for (const w of P.weapons) if (w && w.def && w.def.arch === 'gl' && !w.glg) give(w, w.def.id);
+    for (const o of P.bag.items) if (o.type === 'gun' && !(o.gun && o.gun.glg)) { const d = G.WEAPON_BY_ID[o.id]; if (d && d.arch === 'gl') give(o.gun || (o.gun = {}), o.id); }
+  };
+  // the HUD's word for what the launcher in hand fires next: [throwable id, how many (Infinity: never runs out)], or null
+  W.glNext = function () {
+    const w = P.weapon; if (!w || P.meleeMode || !w.def || w.def.arch !== 'gl') return null;
+    const A = G.abilities, id = A.grenHave(P.grenadeSel) > 0 ? P.grenadeSel : A.grenOwned()[0] || P.grenadeSel;
+    return [id, id ? A.grenHave(id) : 0];
   };
 
   // flamethrower: cone damage tick

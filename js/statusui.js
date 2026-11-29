@@ -70,6 +70,7 @@
           <div class="dps"><b>${Math.round(G.weapons.gunDps(w))}</b><span>DPS</span></div>
           ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}
           ${(() => { const el = G.Elem.wEl(w); return el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性</div>` : ''; })()}
+          ${(() => { if (d.arch !== 'gl') return ''; const id = P.grenadeSel, it = G.ITEM_BY_ID[id], n = it ? G.abilities.grenHave(id) : 0; return `<div class="tr">💣 弾：${it && n > 0 ? `${it.icon} ${esc(it.name)} ×${n === Infinity ? '∞' : n}` : '<span style="color:#ff6a4d">投擲物なし</span>'}</div>`; })()}
         </div>
       </div>
       <div class="wc-grid">${tiles}</div>${legend}
@@ -200,7 +201,7 @@
   }
   function itemsBody() {
     const row = (it, title, sub) => `<div class="it" style="--rc:${R(it.rarity)}" ${UI.tipAttr(it)}><span class="ic">${it.icon}${G.Elem.badge(it)}</span><span class="nm">${title}</span><span class="sub">${sub || ''}</span>${it.desc ? `<span class="ds">${esc(it.desc)}</span>` : ''}</div>`;
-    const g = Object.keys(P.grenades).filter((k) => P.grenades[k] > 0).map((k) => row(G.ITEM_BY_ID[k], `${G.ITEM_BY_ID[k].name} ×${P.grenades[k]}`, k === P.grenadeSel ? '◀ G' : 'G'));
+    const g = G.abilities.grenOwned().map((k) => row(G.ITEM_BY_ID[k], `${G.ITEM_BY_ID[k].name} ×${G.abilities.grenHave(k) === Infinity ? '∞' : P.grenades[k]}`, k === P.grenadeSel ? '◀ G' : 'G')); // (∞: the 擲弾兵's fragmentation grenades)
     const u = G.ITEM_SLOTS.map((S) => P.slotItems(S.id).map((id) => row(G.ITEM_BY_ID[id], `${G.ITEM_BY_ID[id].name} ×${P.itemCount(id)}`, (id === P.selItem(S.id) ? '◀ ' : '') + S.key)).join('')).filter(Boolean);
     const pv = G.passiveItems(P).map((id) => row(G.ITEM_BY_ID[id], `${G.ITEM_BY_ID[id].name} ×${P.itemCount(id)}`, '常時'));
     // attachments waiting in the stash (with what they do)

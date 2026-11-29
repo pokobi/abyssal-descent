@@ -23,7 +23,15 @@
     { id: 'mage', name: '術士', icon: '🔮', col: '#b07aff', gun: 't_rivet', atts: { core: 'c_water' }, melee: 'm_basic', skill: 'fireball', ult: 'ult_tsunami', grapple: 20,
       mods: { elIcd: 0.4, maxHp: -15 }, minus: '最大HP-15', favName: '属性コア・属性のスキル、属性・状態異常・スキル強化の加護',
       fav: (o) => (o.kind === 'attachment' && o.slot === 'core') || (o.kind === 'skill' && G.Elem && !!G.Elem.skEl(o.id)), look: '紫のフード付きローブ。フードの奥で目が光り、まわりに属性の光球が浮く', role: '属性反応で崩す' },
+    // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag); weak to foes that get in close (CL.hurtMul)
+    { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_bandolier', grapple: 18,
+      mods: { explosionRadius: 0.25 }, minus: '5m以内の敵から受けるダメージ+25%', favName: 'グレネードランチャー・ロケットランチャー（作業台でもおすすめ）、投擲物、投擲・爆発の加護',
+      fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
+      look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
   ];
+  // (the 擲弾兵's ultimate ult_bandolier is made alongside this class, in ultimates.js: until it is there, a run as the 擲弾兵 starts with
+  // 支援砲撃 so that nothing that makes the kit breaks. Once it is defined this always reads 'ult_bandolier')
+  { const gr = CL.LIST.find((c) => c.id === 'grenadier'), want = gr.ult; Object.defineProperty(gr, 'ult', { enumerable: true, get: () => (G.SKILL_BY_ID && !G.SKILL_BY_ID[want] ? 'ult_barrage' : want) }); }
   // ---------------- the class's own effect (固有効果): what every run starts with ----------------
   // rows: [what, how much]; notes: the rest of the rule in words
   const PAS = {
@@ -39,6 +47,8 @@
       notes: ['3秒の間にまた受けると、そこからさらに3秒。'] },
     mage: { name: '反応強化', icon: '🔮', short: '属性反応のダメージが大きい', rows: [['反応のダメージ（凍結の時間なども）', '+20%'], ['沸騰・熱融の倍率', '+0.1']],
       notes: ['属性熟練・反応の加護とは別の枠で掛かる。銃の属性付与の間隔が2.5秒から1.5秒になる。'] },
+    grenadier: { name: '火薬庫', icon: '💣', short: '破片手榴弾が尽きず、爆発が大きい。自分の爆発で傷つかない', rows: [['破片手榴弾', '減らない（∞）'], ['爆発の半径', '+25%'], ['自分の爆発で受けるダメージ', 'なし']],
+      notes: ['破片手榴弾を1個も持っていなくても、投げることもグレネードランチャーで撃つこともできる。', 'ほかの種類の投擲物は、使うと減る。'] },
   };
   for (const c of CL.LIST) c.pas = PAS[c.id];
   // ---------------- 秘伝: after a guardian falls, one of two. The first guardian: 一の巻 (the numbers of the class grow), the second: 二の巻
@@ -57,6 +67,8 @@
       [PK('heavy_2a', '携行防盾', '🔰', 'ADSの間、前からの攻撃を防ぐ盾を構える。盾の耐久は最大HPの60%。構えていない間は少しずつ回復し、壊れると20秒後に元に戻る'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けても、HP1で耐えて2秒間無敵になる（90秒に1回）')]],
     mage: [[PK('mage_1a', '元素の奔流', '🌊', '反応のダメージ +20% → +35%'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム -20%')],
       [PK('mage_2a', '昂る理', '🔥', '反応を起こすたびに、8秒間与ダメ +4%（最大10回で +40%）'), PK('mage_2b', '理の障壁', '🔷', '反応を起こすたびに、オーバーシールド +8（最大80）')]],
+    grenadier: [[PK('grenadier_1a', '遠投', '🦾', '投擲物を投げる距離と、グレネードランチャーの弾の速さ +40%。弾は山なりが浅くなり、遠くまで届く'), PK('grenadier_1b', '爆風跳躍', '🚀', '自分の爆発の爆風で、自分も吹き飛ぶ（ダメージは受けない）。足元で爆発させると、ジャンプの約3倍の高さまで跳べる。空中で少し向きを変えられる')],
+      [PK('grenadier_2a', '子母弾', '🎆', '自分の投擲物・グレネードランチャーの弾・アルティメットで投げた物が爆発すると、同じ種類の小さな爆弾を3個撒く（ダメージ35%・半径55%）'), PK('grenadier_2b', '爆圧', '🧱', '自分の爆発で敵を吹き飛ばす強さ 2倍。吹き飛んだ敵が壁に当たると、1秒間気絶し、その爆発のダメージの50%を受ける。爆風跳躍と合わせると、自分が飛ぶ高さも2倍になる')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
@@ -92,6 +104,7 @@
     if (on('soldier_1a')) add('buffChoices', 1);
     if (on('assault_2a')) add('slideBoost', 0.3);
     if (on('heavy_1a')) add('armor', 0.1);
+    if (on('grenadier_1a')) add('throwPow', 0.4); // 遠投 (the grenade launcher's rounds ride on throwPow too: weapons.js fireProjectile)
     if (on('soldier_2b') && P.buffs) { let a = 0; for (const [id, n] of P.buffs) { const b = G.BUFF_BY_ID[id]; if (b && b.cat !== 'curse') a += (VETERAN[b.rarity] || 0) * (n || 1); } add('dmg', a); }
     return m;
   };
@@ -162,8 +175,44 @@
   CL.ironOn = () => is('heavy') && S().ironT > now();
   CL.ironRed = () => (CL.ironOn() ? 0.1 : 0);
   CL.onHurt = function () { if (is('heavy')) S().ironT = now() + 3; };
-  CL.hurtMul = () => 1;
+  // 擲弾兵: a blow from a foe within 5 m of you (its edge, not its middle) is 25% harder. Not what burns or poisons, nor a fall, nor the
+  // field's own hazards (they have no attacker)
+  CL.hurtMul = function (info) {
+    if (!is('grenadier') || !info || info.src === 'dot' || info.src === 'fall') return 1;
+    const a = info.attacker; if (!a || !a.pos || a.isPlayer) return 1;
+    const P = G.player, d = Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) - (a.radius || 0.5);
+    return d < 5 ? 1.25 : 1;
+  };
   CL.knockK = () => (CL.has('heavy_1b') ? 0.5 : 1);
+  // ---- 擲弾兵 (the grenade launcher's side of it is in weapons.js / abilities.js / combat.js) ----
+  // 火薬庫: fragmentation grenades never run out (they can be thrown or fired with none in the pockets), your own blasts do not hurt you
+  CL.infFrag = () => is('grenadier');
+  CL.selfBlastSafe = () => is('grenadier');
+  // 子母弾: every throwable of yours (by hand, from the launcher, from the ultimate) scatters 3 small ones of its own kind
+  CL.clusterAll = () => CL.has('grenadier_2a');
+  // 爆圧: your blasts throw foes twice as hard; one thrown into a wall is stunned (combat.js slamWatch)
+  CL.blastKnockK = () => (CL.has('grenadier_2b') ? 2 : 1);
+  CL.slam = () => CL.has('grenadier_2b');
+  // 爆風跳躍: a blast of yours throws you too, away from its middle. At your feet (within 1.5 m) about three times a jump's height
+  // (13.2 m/s up against a jump's 7.6 at g 22), less toward the edge (40% there), nothing outside it. 爆圧 doubles how high and far it
+  // throws you (the speed by √2: twice the speed would be four times the height)
+  CL.blastJump = function (pos, r, info) {
+    if (!CL.has('grenadier_1b') || !pos || !(r > 0)) return;
+    const P = G.player; if (!P || P.dead || P.swimming) return;
+    const c = P.pos.clone(); c.y += 0.9;
+    const dx = c.x - pos.x, dy = c.y - pos.y, dz = c.z - pos.z, d = Math.hypot(dx, dy, dz);
+    if (d >= r) return;
+    const t = d <= 1.5 ? 1 : 1 - 0.6 * (d - 1.5) / Math.max(0.01, r - 1.5);
+    const V = 13.2 * t * (CL.blastKnockK() > 1 ? Math.SQRT2 : 1) * (info && info.small ? 0.5 : 1);
+    let nx = dx, ny = dy + 0.35 * Math.max(d, 0.5), nz = dz; const nl = Math.hypot(nx, ny, nz) || 1;
+    nx /= nl; ny /= nl; nz /= nl;
+    if (ny > 0) P.vel.y = Math.max(P.vel.y, ny * V); else P.vel.y += ny * V;
+    P.vel.x += nx * V; P.vel.z += nz * V;
+    if (ny > 0.2) { P.grounded = false; P.coyote = 0; if (P.jumps != null) P.jumps = Math.max(P.jumps, 1); }
+    S().blastJT = now();
+    if (ny > 0.2) G.fx.dust(P.pos.clone(), new THREE.Vector3(0, 1, 0), 0x6a6258, 8);
+    G.sfx.whoosh(0.45, 0.9 * t, true); P.fovKick = Math.max(P.fovKick || 0, 8 * t);
+  };
   // 携行防盾: while aiming down the sights a shield takes what comes from the front (60% of max HP); it refills from 2 s after it was last
   // raised, all of it in 15 s; broken, it is back whole 20 s later
   CL.shMax = () => G.player.stats.maxHp * 0.6;
@@ -431,11 +480,12 @@
     blade: [1.5, (b) => b.cat === 'melee' || M(b, ['meleeDmg', 'meleeCd', 'meleeRange', 'meleeRecover', 'guardHp'])],
     heavy: [1.3, (b) => b.cat === 'defense' || M(b, ['maxHp', 'armor', 'maxHpPct', 'guardHp'])],
     mage: [1.3, (b) => b.cat === 'attr' || b.cat === 'element' || b.cat === 'skill' || M(b, ['elMastery', 'skillDmg', 'skillCd'])],
+    grenadier: [1.5, (b) => M(b, ['explosionDmg', 'explosionRadius', 'grenadeDmg', 'throwPow']) || ['g_cluster', 'g_refund', 'g_radius', 'e_bandolier'].indexOf(b.id) >= 0],
   };
   CL.boonFav = (b, cls) => { const x = BOON[cls || (G.player && G.player.cls)]; return !!x && !!b && b.cat !== 'curse' && !b.skill && x[1](b); };
   CL.boonW = (b) => (CL.boonFav(b) ? BOON[G.player.cls][0] : 1);
   // weapon parts: the kinds of weapon the workbench marks as recommended for the class (parts.js; parts themselves have no kind)
-  const PART = { assault: { smg: 1.5, sg: 1.5 }, sniper: { sr: 2 }, blade: { ml: 2 }, heavy: { ml: 1.5 } };
+  const PART = { assault: { smg: 1.5, sg: 1.5 }, sniper: { sr: 2 }, blade: { ml: 2 }, heavy: { ml: 1.5 }, grenadier: { sp: 1.5 } };
   CL.partW = (fam) => { const x = G.player && PART[G.player.cls]; return (x && x[fam]) || 1; };
   CL.pick = function (r, list) { if (!list.length) return undefined; if (list.every((o) => CL.weight(o) === 1)) return r.pick(list); return r.weighted(list, (o) => CL.weight(o)); };
   // the 不屈の城塞 of a team-mate near you takes a quarter off what you suffer (co-op hooks this in)

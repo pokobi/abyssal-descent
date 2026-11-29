@@ -632,7 +632,7 @@
         const d = tgt.sub(o).normalize();
         C.spawnProjectile({ kind: 'darkorb', pos: o, vel: d.multiplyScalar(45), owner: 'player', dmg: sc(p.dmg), explode: p.r, radius: 0.3, life: 3, info: { src: 'skill' }, onDetonate: (pr) => {
           const pt = pr.pos.clone();
-          C.zone(pt, p.r, m.x_pull ? 2.5 : 1.2, 'gravity', 0, { onEnd: () => { C.explode(pt, p.r * 0.7, sc(p.dmg), { src: 'skill', color: 0xa060ff }); if (m.x_twin) later(() => C.explode(pt, p.r * 0.7, sc(p.dmg) * 0.6, { src: 'skill', color: 0xa060ff }), 600); } });
+          C.zone(pt, p.r, m.x_pull ? 2.0 : 1.0, 'gravity', 0, { onEnd: () => { C.explode(pt, p.r * 0.7, sc(p.dmg), { src: 'skill', color: 0xa060ff }); if (m.x_twin) later(() => C.explode(pt, p.r * 0.7, sc(p.dmg) * 0.6, { src: 'skill', color: 0xa060ff }), 600); } });
           G.sfx.magic(pt, 'dark');
         } });
         break;
@@ -750,7 +750,11 @@
       const b = P.chestPos();
       rushSweep(R, R.a, b);
       R.a = b; R.pts.push(b.clone());
-      if (moved < 0.45 * R.sp * dt) { rushEnd(R, true); return false; } // a wall, the floor or a ceiling stopped it
+      // a wall, the floor or a ceiling stopped it. The way made along the rush counts, not the slide along a face (as 盾突進): one met
+      // square or near it, more than ~42 degrees off its face, stops it; a glancing one is slid along. (By the whole way moved, a pillar
+      // met at 45 degrees was slid round and the rush went on past it)
+      const fwd = (P.pos.x - R.prev.x) * R.d.x + (P.pos.y - R.prev.y) * R.d.y + (P.pos.z - R.prev.z) * R.d.z;
+      if (moved < 0.45 * R.sp * dt || fwd < 0.55 * R.sp * dt) { rushEnd(R, true); return false; }
       if (R.d.y < -0.05 && P.grounded) { rushEnd(R, false); return false; } // (run down onto the floor: it ends there)
       if (R.went >= R.dist - 0.05 || R.t > A.RUSH_WIND + 0.6) { rushEnd(R, false); return false; }
     }
@@ -1020,8 +1024,29 @@
   };
 
   // ---------------- grenades ----------------
+  // ---- how many of a throwable are to hand: the 擲弾兵's fragmentation grenades never run out (classes.js CL.infFrag), with none in the
+  // pockets too. Used by the readied throw (grenhold.js), the grenade launcher (weapons.js), the T key and the HUD ----
+  A.grenInf = (id) => id === 'g_frag' && !!(G.Classes && G.Classes.infFrag && G.Classes.infFrag());
+  A.grenHave = (id) => (A.grenInf(id) ? Infinity : (P.grenades && P.grenades[id]) || 0);
+  A.grenOwned = function () {
+    const o = Object.keys(P.grenades || {}).filter((k) => P.grenades[k] > 0);
+    if (A.grenInf('g_frag') && o.indexOf('g_frag') < 0) o.unshift('g_frag');
+    return o;
+  };
+  // one is used: none is taken for the endless kind, nor 30% of the time with 再利用
+  A.grenSpend = function (id) {
+    if (A.grenInf(id)) return;
+    if (!(P.has('g_refund') && Math.random() < 0.3)) P.takeItem(id);
+  };
+  // the chosen kind, or (none of it left) the first one there is, the way the readied throw picks (GrenHold.toggle); null: nothing
+  A.grenPick = function () {
+    if (A.grenHave(P.grenadeSel) > 0) return P.grenadeSel;
+    const o = A.grenOwned()[0]; if (!o) return null;
+    P.grenadeSel = o; if (G.GrenHold) G.GrenHold.refresh(); G.ui.refreshItems();
+    return o;
+  };
   A.cycleGrenade = function () {
-    const owned = Object.keys(P.grenades).filter((k) => P.grenades[k] > 0);
+    const owned = A.grenOwned();
     if (!owned.length) return;
     const i = owned.indexOf(P.grenadeSel);
     P.grenadeSel = owned[(i + 1) % owned.length];
@@ -1043,28 +1068,50 @@
     G.buffs.emit('onGrenade', { id });
     G.ui.refreshItems();
   };
-  A.grenadeEffect = function (id, pos, dmg) {
-    const d = G.ITEM_BY_ID[id].data;
+  // A throwable going off: a thrown one, a grenade launcher's round (weapons.js W.glLoad), a little one 子母弾 scattered. x (all of it may
+  // be left out): r the blast's radius (the throwable's own if not), k what its lasting fire or gas goes by in place of the depth (the
+  // launcher's damage / 120), info more on the blast (the launcher, its element), elem2 a second status the blast puts on (霜嵐's cold),
+  // child: one of the little ones (smaller in all, scatters none)
+  A.grenadeEffect = function (id, pos, dmg, x) {
+    x = x || {};
+    const d = G.ITEM_BY_ID[id].data, R = x.r || d.r || 4, ch = !!x.child, cm = ch ? 0.35 : 1;
     const fl = G.world.floorBelow(pos.x, pos.y + 0.3, pos.z);
     const ground = V(pos.x, fl > -50 ? fl : pos.y, pos.z);
-    const info = { src: 'explosion', grenade: true, shieldMul: d.shieldMul || 1, emp: !!d.emp, elem: d.elem, stacks: d.stacks, el: G.Elem.GREN[id] || null };
-    if (G.GrenFX) G.GrenFX.boom(id, pos, ground, Object.assign({}, d, { rb: (d.r || 4) * (1 + (P.stats.explosionRadius || 0)) })); // what this one looks and sounds like on top of the shared blast below (rb: the blast's real radius)
+    const info = Object.assign({ src: 'explosion', grenade: true, shieldMul: d.shieldMul || 1, emp: !!d.emp, elem: d.elem, stacks: d.stacks, el: G.Elem.GREN[id] || null, gid: id }, x.info || {});
+    if (ch) { info.isCluster = true; info.small = true; }
+    const rb = R * (1 + (P.stats.explosionRadius || 0));
+    if (G.GrenFX) G.GrenFX.boom(id, pos, ground, Object.assign({}, d, { r: R, rb })); // what this one looks and sounds like on top of the shared blast below (rb: the blast's real radius)
+    // 子母弾 (擲弾兵): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
+    if (!ch && G.Classes && G.Classes.clusterAll()) A.grenScatter(id, pos, dmg, R, x);
+    if (x.elem2) for (const e of G.enemies.inRadius(pos, rb + 0.6)) if (Math.random() < (x.elemChance2 ?? 1)) C.status(e, x.elem2, 1);
     if (d.blackhole) {
-      C.zone(ground, d.r, d.blackhole, 'gravity', 0, { noCore: true, onEnd: () => C.explode(ground.clone().add(V(0, 1, 0)), d.r * 0.7, dmg, Object.assign({}, info, { color: 0xa070ff })) });
-      G.sfx.magic(pos, 'dark'); G.sfx.rumble(d.blackhole, 0.6);
+      C.zone(ground, R, d.blackhole * (ch ? 0.6 : 1), 'gravity', 0, { noCore: true, onEnd: () => C.explode(ground.clone().add(V(0, 1, 0)), R * 0.7, dmg, Object.assign({}, info, { color: 0xa070ff })) });
+      G.sfx.magic(pos, 'dark'); G.sfx.rumble(d.blackhole * (ch ? 0.5 : 1), ch ? 0.3 : 0.6);
       return;
     }
     if (d.stun) {
-      G.fx.flash(pos, 0xffffff, 120, 0.3, 30); G.fx.add.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.3, 6, 10, 2, 2, 2, 1, 0, 0);
-      for (const e of G.enemies.inRadius(pos, d.r)) C.stun(e, d.stun);
+      G.fx.flash(pos, 0xffffff, ch ? 60 : 120, 0.3, ch ? 15 : 30); G.fx.add.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.3, ch ? 3 : 6, 10, 2, 2, 2, 1, 0, 0);
+      for (const e of G.enemies.inRadius(pos, R)) C.stun(e, d.stun * (ch ? 0.5 : 1));
       G.sfx.explosion(pos, 0.3);
-      const dp = P.pos.distanceTo(pos); if (dp < 12 && G.world.los(G.camera.position, pos)) G.ui.whiteFlash(1 - dp / 12);
+      const dp = P.pos.distanceTo(pos); if (!ch && dp < 12 && G.world.los(G.camera.position, pos)) G.ui.whiteFlash(1 - dp / 12);
       return;
     }
-    C.explode(pos, d.r, dmg, Object.assign({}, info, { color: d.elem === 'frost' ? 0xbfe8ff : d.emp ? 0xa8d0ff : d.elem === 'shock' ? 0xe0e8ff : undefined }));
-    if (d.zone) C.zone(ground, d.r, d.dur, d.zone, C.scale(d.zone === 'fire' ? 26 : 16), { el: G.Elem.GREN[id] || undefined });
-    if (d.elem === 'shock') for (const e of G.enemies.inRadius(pos, d.r)) C.chain(e, 2, dmg * 0.3, 8, { src: 'explosion' });
-    if (d.emp) { G.fx.ring(ground, d.r, 0xa8d0ff, 0.5); G.sfx.zap(pos); if (G.bosses.active && G.bosses.active.emp) G.bosses.active.emp(pos, d.r); }
+    C.explode(pos, R, dmg, Object.assign({}, info, { color: d.elem === 'frost' ? 0xbfe8ff : d.emp ? 0xa8d0ff : d.elem === 'shock' ? 0xe0e8ff : undefined }));
+    if (d.zone) { const v = d.zone === 'fire' ? 26 : 16; C.zone(ground, R, d.dur * (ch ? 0.6 : 1), d.zone, (x.k ? v * x.k : C.scale(v)) * cm, { el: G.Elem.GREN[id] || undefined }); }
+    if (d.elem === 'shock') for (const e of G.enemies.inRadius(pos, R)) C.chain(e, 2, dmg * 0.3, 8, { src: 'explosion' });
+    if (d.emp) { G.fx.ring(ground, R, 0xa8d0ff, 0.5); G.sfx.zap(pos); if (G.bosses.active && G.bosses.active.emp) G.bosses.active.emp(pos, R); }
+  };
+  // ---- 子母弾 (擲弾兵, classes.js CL.clusterAll): a throwable of yours going off scatters 3 little ones of its own kind, each going off as
+  // that kind does with 35% of the damage and 55% of the radius (its fire or gas 35% as strong, 60% as long). They scatter none ----
+  A.grenScatter = function (id, pos, dmg, R, x) {
+    const d = G.ITEM_BY_ID[id].data, r = R * 0.55, k = x && x.k ? x.k : 0;
+    for (let i = 0; i < 3; i++) {
+      const a = Math.random() * Math.PI * 2, sp = U.rand(3.5, 5.5);
+      C.spawnProjectile({ kind: 'grenade', look: 'gl_' + id, lookS: 0.6, pos: pos.clone().add(V(0, 0.4, 0)), vel: V(Math.cos(a) * sp, U.rand(5, 8), Math.sin(a) * sp), grav: 18, owner: 'player',
+        dmg: dmg * 0.35, radius: 0.08, life: 6, explode: r, fuse: U.rand(0.6, 1.0) * Math.min(1.6, (d.fuse || 1.4) / 1.4), bounce: true,
+        info: { src: 'explosion', grenade: true, isCluster: true, small: true },
+        onDetonate: (p) => A.grenadeEffect(id, p.pos.clone(), p.dmg, { r, k, child: true, info: x && x.info ? x.info : undefined }) });
+    }
   };
 
   // ---------------- item keys: tap = use the selected item, hold = selection wheel ----------------
@@ -1078,7 +1125,7 @@
     if (I.down(pr.act)) {
       pr.t += dt;
       if (pr.t > 0.22 && !pr.wheel) {
-        const list = P.slotCells(pr.slot).map((id) => (id && (pr.slot !== 'g' || P.grenades[id] > 0) ? id : null)); // a fixed ring: every cell keeps its place, empty ones stay empty
+        const list = P.slotCells(pr.slot).map((id) => (id && (pr.slot !== 'g' || A.grenHave(id) > 0) ? id : null)); // a fixed ring: every cell keeps its place, empty ones stay empty
         if (list.filter(Boolean).length > 1) { pr.wheel = true; G.ui.itemWheel(pr.slot, list, pr.slot === 'g' ? P.grenadeSel : P.selItem(pr.slot)); G.sfx.ui('open'); }
       }
       if (pr.wheel) { G.ui.itemWheelMove(I.mx, I.my); }
@@ -1090,7 +1137,7 @@
       if (id) { if (pr.slot === 'g') { P.grenadeSel = id; G.GrenHold.refresh(); } else P.isel[pr.slot] = id; G.sfx.ui('click'); G.ui.refreshItems(); }
     } else if (pr.slot === 'g') {
       // readying a throwable takes the hands: what else had them is put down (player.js stopActions); the key again puts it away
-      if (!G.GrenHold.active() && Object.values(P.grenades || {}).some((n) => n > 0)) { if (P.handsBlocked()) { A.press = null; return; } P.beginHands('grenade'); }
+      if (!G.GrenHold.active() && A.grenOwned().length > 0) { if (P.handsBlocked()) { A.press = null; return; } P.beginHands('grenade'); }
       G.GrenHold.toggle();
     }
     else A.useSlot(pr.slot);

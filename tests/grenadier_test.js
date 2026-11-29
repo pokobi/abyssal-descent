@@ -1,0 +1,176 @@
+'use strict';
+// The 擲弾兵 (js/classes.js 'grenadier'): its kit (サンパー GL, サバイバルナイフ, 磁力爆弾, 弾帯一斉投擲), 火薬庫 (fragmentation grenades never
+// run out - thrown or fired, with none in the pockets -, blasts 25% wider, none of its own blasts hurts it), its weakness (+25% from
+// foes within 5 m, not from poison or the floor), and its four perks: 遠投 (throws and launcher rounds 40% faster), 爆風跳躍 (its own
+// blast throws it about three times as high as a jump), 子母弾 (three little ones of the same kind, 35% / 55%, not with 拡散),
+// 爆圧 (knocked twice as far; a foe flung into a wall is stunned 1 s and takes half the blast again; with 爆風跳躍, thrown twice as high).
+//   node tests/grenadier_test.js
+const path = require('path');
+const { serve, launch, sleep } = require('./coop/cdp');
+const ROOT = path.resolve(__dirname, '..');
+const PORT = +process.env.COOP_PORT || 9873;
+
+const PAGE = `
+window.T = {
+  pj: [],
+  V: (x, y, z) => new THREE.Vector3(x, y, z),
+  fwd() { const P = G.player; return T.V(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); },
+  // a dummy foe that never moves (its own update off)
+  mk(at, id) {
+    const e = G.enemies.spawn(G.ENEMY_BY_ID[id || 'brute_normal'], 5, at, { noSplit: true });
+    e.maxHp = e.hp = 1e6; e.shield = e.maxShield = 0; e.update = () => {}; e.state = 'chase';
+    e.model.group.position.copy(e.pos); e.updateHits(); e.hasLOS = true;
+    return e;
+  },
+  // a live one (it walks, it is thrown), risen already
+  live(at) { const e = G.enemies.spawn(G.ENEMY_BY_ID.skeleton_normal, 5, at, { noSplit: true }); e.maxHp = e.hp = 1e6; e.shield = e.maxShield = 0; e.state = 'chase'; e.stateT = 0; return e; },
+  clean() { for (const e of G.enemies.list.slice()) { e.alive = false; e.remove && e.remove(); } G.enemies.list.length = 0; G.combat.clear(); T.pj.length = 0; },
+  as(cls, perks) { const P = G.player; G.Classes._offering = false; P.cls = cls; P.resetRun(); P.perks = (perks || []).slice(); P._cs = null; P.recalc(); P.hp = P.stats.maxHp; P.os = 0; P.invulnT = 0; P.stats.critChance = 0; G.game.state = 'playing'; G.game.dev = { speed: 1 }; T.clean(); P.vel.set(0, 0, 0); return P; },
+  step(sec) { const n = Math.max(1, Math.round(sec / 0.02)); G.game.step(0.02, n); },
+  gl(id, have, sel) {
+    const P = G.player, W = G.weapons, w = W.make(id); w.glg = true;
+    P.weapons[0] = w; P.wIdx = 0; P.meleeMode = false; W.equip(true);
+    G.Inv.clearItems(P, true); for (const k in P.grenades) P.grenades[k] = 0;
+    for (const k in have || {}) G.Inv.give(P, 'item', k, have[k]);
+    P.grenadeSel = sel || 'g_frag'; return w;
+  },
+  fire() { const P = G.player, W = G.weapons, w = P.weapon, n = T.pj.length; w.mag = Math.max(w.mag, 3); W.shoot(w, W.stats(w)); const o = T.pj.length > n ? T.pj[T.pj.length - 1] : null; T.dropPj(); return o; },
+  dropPj() { const C = G.combat; for (const q of C.projectiles) if (q.mesh && q.mesh.parent) q.mesh.parent.remove(q.mesh); C.projectiles.length = 0; },
+  // the way with the most open floor ahead (no wall for 14 m at knee and chest height, the floor level)
+  openWay() {
+    const P = G.player, w = G.world;
+    for (let a = 0; a < 48; a++) {
+      const ang = a / 48 * Math.PI * 2, d = T.V(-Math.sin(ang), 0, -Math.cos(ang)); let ok = true;
+      for (const hy of [0.4, 1.2]) { const o = P.pos.clone(); o.y += hy; if (w.raycast(o, d, 14)) ok = false; }
+      for (let s = 1; ok && s <= 12; s += 1) { const y = w.floorBelow(P.pos.x + d.x * s, P.pos.y + 1.5, P.pos.z + d.z * s); if (!(Math.abs(y - P.pos.y) < 0.3)) ok = false; }
+      if (ok) { P.yaw = ang; return true; }
+    }
+    return false;
+  },
+  // a flat wall 5-8.5 m off (three heights and a hand to each side meet it alike)
+  flatWall() {
+    const P = G.player, w = G.world; let wv = null;
+    for (let k = 0; k < 144; k++) {
+      const a = k / 144 * 6.283, d = T.V(Math.cos(a), 0, Math.sin(a)), r = T.V(-d.z, 0, d.x); let tt = 99;
+      for (const hy of [0.35, 1.0, 1.6]) { const o = P.pos.clone(); o.y += hy; const h = w.raycast(o, d, 12); tt = Math.min(tt, h ? h.t : 99); }
+      if (!(tt > 5 && tt < 8.5)) continue;
+      let ok = true; for (const sx of [-0.4, 0.4]) { const o = P.pos.clone().addScaledVector(r, sx); o.y += 1.0; const h = w.raycast(o, d, 12); if (!h || Math.abs(h.t - tt) > 0.6) ok = false; }
+      if (ok && (!wv || tt < wv.t)) wv = { d, t: tt };
+    }
+    return wv;
+  },
+  // how high the player goes after a blast at its feet (0.4 m behind), and its first upward speed
+  launch(perks) {
+    const P = T.as('grenadier', perks); P.vel.set(0, 0, 0); T.step(0.4); const y0 = P.pos.y, f = T.fwd(), hp = P.hp;
+    G.combat.explode(P.pos.clone().addScaledVector(f, -0.4).add(T.V(0, 0.15, 0)), 4, 60, { grenade: true });
+    const vy = P.vel.y; let top = y0; for (let i = 0; i < 150; i++) { T.step(0.02); top = Math.max(top, P.pos.y); if (P.grounded && i > 5) break; }
+    return { vy, h: top - y0, hurt: hp - P.hp };
+  },
+};
+{ const C = G.combat, sp = C.spawnProjectile; C.spawnProjectile = function (o) { T.pj.push(o); return sp.call(this, o); }; }
+1;`;
+
+(async () => {
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
+  const fails = [];
+  const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+  const J = async (p, js) => JSON.parse(await p.eval(`JSON.stringify((() => { ${js} })())`));
+  try {
+    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
+    await p.until("window.G && G.game && G.game.state === 'title'", 90000);
+    await p.booted();
+    // (battlefield: open ground and walls; debug: no pause when the page gets no pointer lock - a test cannot click)
+    await p.eval("G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.askTutorial = false; G.game.debug = true; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
+    await p.until('!!G.game.run && !!G.world', 30000); await sleep(800);
+    await p.running();
+    await p.eval(PAGE);
+
+    // ---- the class
+    const c = await J(p, "const c = G.Classes.BY.grenadier; return c && { col: c.col, kit: [c.gun, c.melee, c.skill, c.ult].join(' '), role: c.role, grapple: c.grapple, perks: (G.Classes.PERKS.grenadier || []).flat().map((x) => x.id).join(' ') };");
+    console.log('      ' + JSON.stringify(c));
+    check(!!c && c.col === '#d9d05a' && c.kit === 'q_thumper m_basic magnet ult_bandolier' && c.role === '爆発で群れを崩す', '擲弾兵: its colour, kit (サンパー GL, サバイバルナイフ, 磁力爆弾, 弾帯一斉投擲) and role');
+    check(!!c && /grenadier_1a/.test(c.perks) && /grenadier_1b/.test(c.perks) && /grenadier_2a/.test(c.perks) && /grenadier_2b/.test(c.perks), 'four perks: 遠投, 爆風跳躍 (一の巻), 子母弾, 爆圧 (二の巻)');
+
+    // ---- 火薬庫: never out of fragmentation grenades, thrown or fired; the other kinds still run out; blasts 25% wider
+    {
+      const r = await J(p, `const P = T.as('grenadier'); const A = G.abilities; T.gl('q_thumper', { g_fire: 2 }, 'g_frag');
+        const a = [A.grenHave('g_frag'), A.grenOwned()[0]]; const o = T.fire(); const b = A.grenHave('g_frag'); A.grenSpend('g_frag'); const c2 = A.grenHave('g_frag');
+        P.grenadeSel = 'g_fire'; T.fire(); const d = A.grenHave('g_fire');
+        const rad = P.stats.explosionRadius; T.as('soldier'); const rad0 = G.player.stats.explosionRadius, inf0 = Number.isFinite(A.grenHave('g_frag'));
+        return { a, look: o && o.look, b, c2, d, rad, rad0, inf0 };`);
+      console.log('      ' + JSON.stringify(r).replace(/null/g, '∞'));
+      check(r.a[0] === null && r.a[1] === 'g_frag' && r.look === 'gl_g_frag' && r.b === null && r.c2 === null, 'fragmentation grenades never run out (none in the pockets): fired from サンパー GL and thrown, still ∞'); // (Infinity comes through JSON as null)
+      check(r.d === 1 && r.inf0 === true, 'the other kinds are used up as ever; another class has no endless ones');
+      check(Math.abs(r.rad - 0.25) < 1e-6 && !r.rad0, 'its blasts are 25% wider');
+    }
+    // ---- none of its own blasts hurts it (a soldier's does a little)
+    {
+      const r = await J(p, `const hurt = (cls) => { const P = T.as(cls); const hp = P.hp; G.combat.explode(P.pos.clone().add(T.V(0, 0.3, 0)), 4, 500, { grenade: true }); return hp - P.hp; };
+        return { g: hurt('grenadier'), s: hurt('soldier') };`);
+      console.log('      ' + JSON.stringify(r));
+      check(r.g === 0 && r.s > 0, `its own blast at its feet: 擲弾兵 0, a soldier ${r.s}`);
+    }
+    // ---- the weakness: +25% from a foe within 5 m, not from poison
+    {
+      const r = await J(p, `const hit = (cls, dz, src) => { const P = T.as(cls); const e = T.mk(P.pos.clone().addScaledVector(T.fwd(), dz), 'skeleton_normal'); P.hp = P.stats.maxHp; P.invulnT = 0; const hp = P.hp; G.combat.damagePlayer(20, { src, attacker: e, pos: e.pos.clone() }); const d = hp - P.hp; T.clean(); return d; };
+        return { near: hit('grenadier', 2.5, 'melee'), far: hit('grenadier', 12, 'melee'), dot: hit('grenadier', 2.5, 'dot'), dotFar: hit('grenadier', 12, 'dot'), sNear: hit('soldier', 2.5, 'melee'), sFar: hit('soldier', 12, 'melee') };`);
+      console.log('      ' + JSON.stringify(r));
+      check(r.far > 0 && Math.abs(r.near / r.far - 1.25) < 0.03 && Math.abs(r.sNear / r.sFar - 1) < 0.03 && r.dotFar > 0 && Math.abs(r.dot / r.dotFar - 1) < 0.03, 'weakness: 25% more from a foe within 5 m (not from poison; a soldier: the same near and far)');
+    }
+    // ---- 遠投: launcher rounds 40% faster
+    {
+      const r = await J(p, `const sp = (perks) => { T.as('grenadier', perks); T.gl('q_thumper', {}, 'g_frag'); const o = T.fire(); return Math.hypot(o.vel.x, o.vel.y, o.vel.z); };
+        const a = sp([]), b = sp(['grenadier_1a']); return { a, b, tp: G.player.stats.throwPow };`);
+      console.log('      ' + JSON.stringify(r));
+      check(Math.abs(r.b / r.a - 1.4) < 0.03 && Math.abs(r.tp - 0.4) < 1e-6, `遠投: thrown 40% further, launcher rounds 40% faster (${r.a.toFixed(1)} -> ${r.b.toFixed(1)} m/s)`);
+    }
+    // ---- 爆風跳躍: thrown up about three times as high as a jump, unhurt; with 爆圧, twice as high again; none without the perk
+    {
+      const r = await J(p, `const P = T.as('grenadier'); const ok = !G.world.raycast(P.pos.clone().add(T.V(0, 2, 0)), T.V(0, 1, 0), 12);
+        const n = T.launch([]), a = T.launch(['grenadier_1b']), b = T.launch(['grenadier_1b', 'grenadier_2b']); T.as('grenadier'); return { ok, n, a, b };`);
+      console.log('      ' + JSON.stringify(r));
+      check(r.n.h < 0.4 && r.a.vy > 0 && r.a.hurt === 0, '爆風跳躍: without the perk a blast does not throw it up; with it, up and unhurt');
+      check(Math.abs((r.b.vy * r.b.vy) / (r.a.vy * r.a.vy) - 2) < 0.15, `with 爆圧 too: thrown twice as high (speed up ${r.a.vy.toFixed(2)} -> ${r.b.vy.toFixed(2)} m/s)`);
+      if (r.ok) check(r.a.h > 3.2 && r.a.h < 4.8 && r.b.h > r.a.h * 1.7, `the heights: ${r.a.h.toFixed(2)} m (a jump: about 1.3 m), ${r.b.h.toFixed(2)} m with 爆圧`);
+      else console.log('      (a roof over the start: the heights are not measured)');
+    }
+    // ---- 子母弾: three little ones of the kind, 35% of the damage, 55% of the radius; never with 拡散 on top; the launcher's round scatters none of its own
+    {
+      const r = await J(p, `const P = T.as('grenadier', ['grenadier_2a']); P.buffs.set('g_cluster', 1); P.recalc(); const at = P.pos.clone().addScaledVector(T.fwd(), 8).add(T.V(0, 0.4, 0));
+        const n0 = T.pj.length; G.abilities.grenadeEffect('g_cryo', at, 100, {}); const kids = T.pj.slice(n0);
+        const R = G.ITEM_BY_ID.g_cryo.data.r; T.gl('q_thumper', {}, 'g_frag'); const o = T.fire(); const m0 = T.pj.length; G.combat.explode(at, 4, 100, { grenade: true }); const plain = T.pj.length - m0;
+        T.clean(); return { n: kids.length, looks: [...new Set(kids.map((k) => k.look))].join(' '), dmg: kids.map((k) => Math.round(k.dmg)).join(' '), rr: kids.length ? kids[0].explode / R : 0, cl: o && o.cluster, plain };`);
+      console.log('      ' + JSON.stringify(r));
+      check(r.n === 3 && r.looks === 'gl_g_cryo' && r.dmg === '35 35 35' && Math.abs(r.rr - 0.55) < 0.01, '子母弾: three little cryo grenades, 35% of the damage and 55% of the radius');
+      check(r.plain === 0 && !r.cl, 'with 拡散 too: no plain little ones on top (and the launcher\'s round makes none of its own)');
+    }
+    // ---- 爆圧: thrown twice as far; flung into a wall: stunned 1 s, half the blast's damage again, once; its own steps held while it flies
+    {
+      const r = await J(p, `const far = (perks) => { const P = T.as('grenadier', perks); if (!T.openWay()) return -1; const f = T.fwd(); const e = T.live(P.pos.clone().addScaledVector(f, 5)); T.step(0.05); G.combat.stun(e, 3); T.step(0.05); const x0 = e.pos.clone();
+          G.combat.explode(e.pos.clone().addScaledVector(f, -1.5).add(T.V(0, 0.3, 0)), 4, 100, { grenade: true }); T.step(1.2); const d = Math.hypot(e.pos.x - x0.x, e.pos.z - x0.z); T.clean(); return d; };
+        const a = far([]), b = far(['grenadier_2b']); return { a, b };`);
+      console.log('      ' + JSON.stringify(r));
+      if (r.a < 0) console.log('      (no open floor about the start: the distances are not measured)');
+      else check(r.a > 0.5 && Math.abs(r.b / r.a - 2) < 0.3, `爆圧: a foe is thrown twice as far (${r.a.toFixed(2)} -> ${r.b.toFixed(2)} m)`);
+      const s = await J(p, `const P = T.as('grenadier', ['grenadier_2b']); const C = G.combat; const e = T.mk(P.pos.clone().addScaledVector(T.fwd(), 6), 'skeleton_normal');
+        e.vel.set(6, 0, 0); e.hitWallFlag = true; C.slamWatch(e, 50, { grenade: true }); const held = C.speedMul(e) === 0; T.step(0.1); const a = [!!e._slamT, Math.round(1e6 - e.hp), +(e.st.stun || 0).toFixed(2)];
+        e.vel.set(6, 0, 0); T.step(0.2); const again = Math.round(1e6 - e.hp);
+        T.as('grenadier'); const e2 = T.mk(P.pos.clone().addScaledVector(T.fwd(), 4), 'skeleton_normal'); C.explode(e2.pos.clone().add(T.V(0, 0.3, 0)), 4, 100, { grenade: true }); const w0 = C.slams.length;
+        T.clean(); return { held, a, again, w0 };`);
+      console.log('      ' + JSON.stringify(s));
+      check(s.held && s.a[0] && s.a[1] > 0 && s.a[2] > 0.8 && s.again === s.a[1], '爆圧: flung into a wall it is stunned for 1 s and takes the half again, once; it cannot walk while it flies');
+      check(s.w0 === 0, 'without 爆圧 nothing is watched for a wall');
+      // (against a real wall: a skeleton 0.95 m before it, the blast 1.5 m behind it)
+      const wv = await J(p, `const P = T.as('grenadier', ['grenadier_2b']); const wv = T.flatWall(); if (!wv) return null; const at = P.pos.clone().addScaledVector(wv.d, wv.t - 0.95); at.y = G.world.floorBelow(at.x, P.pos.y + 2, at.z);
+        const e = T.live(at); T.step(0.05); e.pos.x = at.x; e.pos.z = at.z; e.vel.set(0, 0, 0); G.combat.explode(e.pos.clone().addScaledVector(wv.d, -1.5).add(T.V(0, 0.3, 0)), 4, 200, { grenade: true });
+        const hp = e.hp; T.step(0.5); const r = { wall: +wv.t.toFixed(1), slam: !!e._slamT, extra: Math.round(hp - e.hp) }; T.clean(); return r;`);
+      console.log('      ' + JSON.stringify(wv));
+      if (!wv) console.log('      (no flat wall 5-8.5 m from the start: the real wall is not tried)');
+      else check(wv.slam && wv.extra > 0, 'a walking skeleton 0.95 m before a real wall is flung into it and slammed');
+    }
+    check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
+  } catch (e) { console.error(e); fails.push(String(e)); }
+  finally { await ch.close(); srv.close(); }
+  console.log(fails.length ? `\nGRENADIER TEST FAILED (${fails.length})` : '\nGRENADIER TEST PASSED');
+  process.exit(fails.length ? 1 : 0);
+})();

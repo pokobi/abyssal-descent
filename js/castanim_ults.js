@@ -625,6 +625,73 @@
     body: [{ t: 0 }, { t: 0.14, f: 0.03, p: -0.01, y: 0.008 }, { t: 0.52, f: 0.03, p: -0.008, y: -0.004 }, { t: 0.8, f: 0.032, p: -0.012 }, { t: 1.4 }],
     jolt: [[0.14, 0.04]], snd: [[0, 'cl', 0.9], [0.05, 'sw', 0.14, 0.1]] }));
 
+  // 弾帯一斉投擲 (ultimates.js, its own block): both hands down to the bandolier across the chest (the right low by the hip, the left
+  // high at the chest, below the view), the fingers hooked in and closed - a grenade between each two of them, drawn out of its loop and
+  // its pin left there - brought up and crossed before the chest, the right wrist over the left, the grenades fanned out under the
+  // fists; held a moment, then flung apart: each hand sweeps out to its side, the fingers opening one after another as it passes the
+  // lines of the fan (A.BANDOLIER.relAt: each grenade leaves its hand there, its spoon flying), and on down out of the view as the gun
+  // comes back up. The grenades in each hand: what A.BANDOLIER.cur says (the kinds, from the middle out); the right hand's are the
+  // move's prop, the left's are hung on its hand by the tick
+  const BDQ = { grab: [-0.9, 0.2, -0.4], up: [0.5, 0.9, -0.6], cross: [0.15, 1.45, -0.25], rel: [0.1, 0.6, -0.25], out: [-0.15, -0.3, -0.2] };
+  // (how they lie in the hand, in its own space: each held by its neck between two fingers, its head in the palm and its body standing
+  // up off the back of the fingers. s: their size (the thrown ones' models are drawn large); x / sp: the first one's place across the
+  // hand and the space between them; y / z: how far off the back of the hand and out along the fingers their middles are; tilt: how far
+  // they lean out toward the finger tips; fan: how far the outer ones are turned out from the middle ones (rad, about the fingers' line))
+  const bdSets = { R: null, L: null }, bdPool = {};
+  const BDL = (CA.bandolierLay = { s: 0.3, x: -0.004, sp: 0.026, y: 0.02, z: -0.115, tilt: 0.3, fan: 0.75 });
+  const _bq = new THREE.Quaternion(), _bq2 = new THREE.Quaternion(), _bx = new THREE.Vector3(1, 0, 0), _bz = new THREE.Vector3(0, 0, 1);
+  // a hand's grenades: per of them, slot j from the first finger's side (the middle of the fan) to the little finger's
+  function bdSet(side) {
+    const BD = G.abilities && G.abilities.BANDOLIER, cur = BD && BD.cur, GF = G.GrenFX; if (!GF) return null;
+    const kinds = (cur && cur[side]) || ['g_frag', 'g_frag', 'g_frag', 'g_frag'], per = kinds.length;
+    let g = bdSets[side]; if (!g) { g = bdSets[side] = new THREE.Group(); g.userData.slots = []; }
+    for (const o of g.userData.slots) { g.remove(o); (bdPool[o.userData.bdKind] = bdPool[o.userData.bdKind] || []).push(o); }
+    g.userData.slots = [];
+    kinds.forEach((k, j) => {
+      const pool = bdPool[k]; let o = pool && pool.length ? pool.pop() : null;
+      if (!o) { o = GF.build(k, BDL.s); o.userData.bdKind = k; if (o.userData.pin) o.userData.pin.visible = false; }
+      o.scale.setScalar(BDL.s);
+      const u = per > 1 ? j / (per - 1) : 0.5, sp = Math.min(BDL.sp, (BDL.sp * 3) / Math.max(1, per - 1)), w = (per - 1) * sp, a = (u - 0.5) * BDL.fan;
+      o.position.set(-w / 2 + j * sp + BDL.x + Math.sin(a) * 0.02, BDL.y - 0.006 * Math.abs(u - 0.5) * 2, BDL.z);
+      o.quaternion.copy(_bq.setFromAxisAngle(_bz, -a)).multiply(_bq2.setFromAxisAngle(_bx, -BDL.tilt));
+
+      o.visible = false; g.add(o); g.userData.slots.push(o);
+    });
+    return g;
+  }
+  // the grenade in slot j of the hand on side (1: the right) while the motion plays (ultimates.js draws a thrown one from it)
+  CA.bandolierHeld = (side, j) => { const g = bdSets[side > 0 ? 'R' : 'L']; return g && g.parent && g.userData.slots[j] ? g.userData.slots[j] : null; };
+  M('u_bandolier', () => {
+    const BD = G.abilities && G.abilities.BANDOLIER, per = (BD && BD.cur && BD.cur.per) || 4;
+    const r0 = BD ? BD.relAt(0, per) : 0.79, r1 = BD ? BD.relAt(per - 1, per) : 0.91, TAKE = 0.27;
+    const k = (side) => [
+      { t: 0, p: LOW, q: LOWQ, f: 'relax' },
+      { t: 0.16, p: side > 0 ? [0.15, -0.47, -0.2] : [0.1, -0.4, -0.16], q: BDQ.grab, f: 'clawOpen', e: 'o' },
+      { t: TAKE, p: side > 0 ? [0.15, -0.48, -0.21] : [0.1, -0.41, -0.17], f: 'hold', e: 'b', s: 0.002 },
+      { t: 0.4, p: side > 0 ? [0.14, -0.22, -0.36] : [0.12, -0.25, -0.34], q: BDQ.up, e: 'o' },
+      { t: 0.56, p: side > 0 ? [-0.06, -0.1, -0.42] : [-0.04, -0.145, -0.37], q: BDQ.cross, e: 's' },
+      { t: r0 - 0.07, p: side > 0 ? [-0.07, -0.092, -0.415] : [-0.05, -0.137, -0.365], e: 's', s: 0.0015 },
+      { t: r0, p: side > 0 ? [0.08, -0.09, -0.45] : [0.08, -0.12, -0.43], q: BDQ.rel, e: 'i' },
+      { t: r1, p: side > 0 ? [0.3, -0.08, -0.42] : [0.3, -0.1, -0.41], q: BDQ.out, f: 'splay', e: 'l' },
+      { t: r1 + 0.16, p: [0.44, -0.28, -0.22], q: [-0.4, -0.5, -0.3], f: 'relax', e: 'o' },
+      { t: 1.5, p: 'rest', q: RQ, f: 'rest', e: 's' }];
+    const show = (g, t) => { if (!g) return; const s = g.userData.slots, side = g === bdSets.R ? 1 : -1; for (let j = 0; j < s.length; j++) s[j].visible = t >= TAKE && t < (BD ? BD.relAt(j, s.length) : r0); };
+    return { dur: 1.5, hit: TAKE, both: true, prop: () => bdSet('R'),
+      main: k(1), off: k(-1),
+      body: [{ t: 0 }, { t: 0.16, d: 0.02, p: -0.07, f: -0.01 }, { t: TAKE, d: 0.025, p: -0.075 }, { t: 0.56, p: 0.015, d: 0.005, f: -0.025 }, { t: r0 - 0.04, p: 0.02, f: -0.03 }, { t: r1, p: -0.01, f: 0.045, d: 0.012 }, { t: 1.5 }],
+      jolt: [[TAKE, 0.05], [r0 + 0.02, 0.06]], snd: [[0, 'cl', 1.1], [0.14, 'cl', 1.2], [0.42, 'sw', 0.16, 0.14], [0.6, 'cl', 0.9], [r0 - 0.03, 'sw', 0.5, 0.22]],
+      tick: (c, t, rig) => {
+        const R = c.prop; show(R, t);
+        let L = bdSets.L; if (!L || !L.userData.made || L.userData.made !== c) { L = bdSet('L'); if (L) L.userData.made = c; }
+        if (L) { if (t < 1.4) { if (L.parent !== rig.L.hand) rig.L.hand.add(L); } else if (L.parent) L.parent.remove(L); show(L, t); }
+      } };
+  });
+  // (the left hand's grenades taken off it as any other motion starts - one cut short before they were thrown leaves them there)
+  {
+    const play0 = CA.play;
+    CA.play = function (id, opts) { const L = bdSets.L; if (L && L.parent) L.parent.remove(L); return play0.apply(CA, arguments); };
+  }
+
   CA.table({
     ult_bastion: { m: 'u_bastion' },          // 不屈の城塞: fist into the palm, then braced
     ult_meteor: { m: 'u_meteor' },            // 星落とし: the sky taken and hauled down
@@ -658,5 +725,6 @@
     ult_breach: { m: 'u_breach' },            // 突破: the shoulder put down behind a guarding forearm
     ult_breach_end: { m: 'u_breach_end' },    //   stopped dead: thrown on and down
     ult_mark: { m: 'u_mark' },                // 標的指定: the marks pointed out one by one
+    ult_bandolier: { m: 'u_bandolier', side: 'R' },   // 弾帯一斉投擲: drawn from the bandolier, crossed, flung apart
   });
 })();

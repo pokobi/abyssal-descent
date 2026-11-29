@@ -13,6 +13,10 @@ const PAGE = `
 window.__aug = {
   init() {
     const P = G.player, w = G.world;
+    // (the sky kept out, as pillar_test does: under a stormy one a bolt now and then strikes the dummy for 8% of its health - 80000 of
+    // its million - and rain lays water on it. That is not the skill's own damage: a bolt in the bare cast and none with an upgrade
+    // made the upgrade look as if it took the skill's damage away, and skills that do no damage were tried as if they did)
+    w.sky = null; if (G.Weather && G.Weather.reset) G.Weather.reset();
     // every blow the dummy takes, one by one (the skill's own hit is its biggest: a fire left behind only adds small ticks)
     const de = G.combat.damageEnemy, self = this;
     G.combat.damageEnemy = function (e, amt) { const r = de.apply(this, arguments); if (e === self.e && typeof r === 'number' && r > self.big) self.big = r; return r; };

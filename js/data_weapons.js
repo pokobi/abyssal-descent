@@ -78,9 +78,10 @@
     ['k_bastion', 'rocket', 'バスティオン RL', 'rare', {}, null, 'tan', '対大型用のロケットランチャー。'],
     ['k_cluster', 'rocket', 'クラスター RL', 'epic', { mag: 1.34 }, 'cluster', 'steel', 'クラスター弾頭のロケットランチャー。'],
     ['k_meteor', 'rocket', '流星', 'legendary', { dmg: 1.4, rpm: 1.4, mag: 1.67 }, 'homing', 'gold', '黄金のロケットランチャー。'],
-    ['q_thumper', 'gl', 'サンパー GL', 'uncommon', {}, null, 'tan', '跳ねるグレネードを撃ち出す。'],
-    ['q_frost', 'gl', '霜嵐の擲弾筒', 'rare', {}, 'cryo', 'steel', '冷気の爆発で敵を凍らせる。'],
-    ['q_pandemonium', 'gl', 'パンデモニウム', 'legendary', { mag: 1.5, rpm: 1.3, dmg: 1.2 }, 'cluster', 'gold', '爆発が更なる爆発を呼ぶ。'],
+    // (a grenade launcher fires the throwable picked with T, one of them a round: weapons.js W.shoot; the first time it is in your hands it brings some: W.glGift)
+    ['q_thumper', 'gl', 'サンパー GL', 'uncommon', {}, null, 'tan', '選んでいる投擲物を弾として撃ち出す。弾は跳ね、敵に当たると炸裂する。初めて手にした時、破片手榴弾12個が付いてくる。'],
+    ['q_frost', 'gl', '霜嵐の擲弾筒', 'rare', {}, 'cryo', 'steel', '選んでいる投擲物を弾として撃ち出し、その爆発に冷気を乗せる。初めて手にした時、冷凍手榴弾18個が付いてくる。'],
+    ['q_pandemonium', 'gl', 'パンデモニウム', 'legendary', { mag: 1.5, rpm: 1.3, dmg: 1.2 }, 'cluster', 'gold', '選んでいる投擲物を弾として撃ち出し、爆発のたびに子爆弾を撒く。初めて手にした時、破片手榴弾24個が付いてくる。'],
     ['f_scorch', 'flame', 'スコーチャー', 'rare', {}, null, 'rust', '前方を焼き払う火炎放射器。'],
     ['f_phoenix', 'flame', '不死鳥の吐息', 'legendary', { dmg: 1.4, range: 1.3 }, 'lifesteal', 'gold', '黄金の火炎放射器。'],
     ['v_lance', 'rail', 'ランス RG', 'epic', {}, null, 'steel', '全てを貫く電磁投射砲。'],
@@ -169,6 +170,8 @@
   G.WEAPONS = WEAPONS;
   G.WEAPON_BY_ID = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
   G.WEAPON_TRAITS = TRAITS;
+  // what a grenade launcher brings the first time it is in your hands (weapons.js W.glGift): [throwable, how many]; once a gun, however it came
+  G.GL_GIFT = { q_thumper: ['g_frag', 12], q_frost: ['g_cryo', 18], q_pandemonium: ['g_frag', 24] };
 
   // ---------- attachments ----------
   // slot: optic, muzzle, barrel, mag, under, stock, ammo, trigger

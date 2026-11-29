@@ -158,20 +158,22 @@
   };
 
   // ---------------- state ----------------
-  function owned() { const p = P(); return Object.keys(p.grenades).filter((k) => p.grenades[k] > 0); }
+  // (how many are to hand: abilities.js grenHave / grenOwned - the 擲弾兵's fragmentation grenades never run out)
+  const have = (id) => G.abilities.grenHave(id);
+  function owned() { return G.abilities.grenOwned(); }
   GH.toggle = function () {
     if (h) return GH.putAway();
     const p = P();
     if (p.dead || p.pileState) return;
     let id = p.grenadeSel;
-    if (!p.grenades[id]) { const o = owned()[0]; if (!o) { G.ui.toastSmall('💣 投擲物がない'); G.sfx.ui('deny'); return; } id = p.grenadeSel = o; }
+    if (!(have(id) > 0)) { const o = owned()[0]; if (!o) { G.ui.toastSmall('💣 投擲物がない'); G.sfx.ui('deny'); return; } id = p.grenadeSel = o; }
     if (G.ItemAnim.busy()) return;
     h = { id, ph: 'raise', t: 0, weapon: p.weapon, melee: !!p.meleeMode, pose: POSE.down.slice() };
     buildModel(id);
     G.sfx.mech('click', 0, 0.7);
     showHint(true);
   };
-  GH.refresh = function () { if (h && h.ph !== 'throw' && P().grenadeSel !== h.id && P().grenades[P().grenadeSel]) { h.id = P().grenadeSel; buildModel(h.id); setPose(h.pose); G.sfx.mech('click', 0, 0.7); } };
+  GH.refresh = function () { if (h && h.ph !== 'throw' && P().grenadeSel !== h.id && have(P().grenadeSel) > 0) { h.id = P().grenadeSel; buildModel(h.id); setPose(h.pose); G.sfx.mech('click', 0, 0.7); } };
   GH.putAway = function (instant) {
     if (!h) return;
     hideGuide(); showHint(false);
@@ -182,7 +184,8 @@
     if (!hint) { hint = document.createElement('div'); hint.id = 'gren-hint'; (G.ui.el && G.ui.el.hud || document.body).appendChild(hint); }
     if (on && h) {
       const it = G.ITEM_BY_ID[h.id];
-      hint.innerHTML = `<b>${it.icon} ${it.name} ×${P().grenades[h.id] || 0}</b><span><kbd>左クリック</kbd>投げる</span><span><kbd>右クリック</kbd>下投げ</span><span><kbd>長押し</kbd>軌道表示</span><span><kbd>${G.K('grenade')}</kbd>しまう</span>`;
+      const n = have(h.id);
+      hint.innerHTML = `<b>${it.icon} ${it.name} ×${n === Infinity ? '∞' : n || 0}</b><span><kbd>左クリック</kbd>投げる</span><span><kbd>右クリック</kbd>下投げ</span><span><kbd>長押し</kbd>軌道表示</span><span><kbd>${G.K('grenade')}</kbd>しまう</span>`;
     }
     hint.classList.toggle('on', !!on);
   }
@@ -223,7 +226,7 @@
       if (!h.thrown && h.t >= 0.06) {
         h.thrown = true;
         const id = h.id;
-        if (!(p.has('g_refund') && Math.random() < 0.3)) p.takeItem(id);
+        G.abilities.grenSpend(id); // (再利用: 30% kept; the 擲弾兵's fragmentation grenades: none taken)
         spoonOff();
         if (grp && grp.userData.item) grp.userData.item.visible = false;
         G.abilities.releaseGrenade(id, h.under);

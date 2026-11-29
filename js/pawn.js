@@ -18,6 +18,16 @@
   const spendKitAtt = (id) => { const k = G.player.kitAtts || [], i = k.indexOf(id); if (i >= 0) k.splice(i, 1); };
   PW.skillValue = (sk) => (sk.kit ? Math.round((sk.def.price || 0) * PW.RATE * 0.2 * (sk.lv || 0) / 5) * 5 : Math.max(1, Math.round((sk.def.price || 0) * PW.RATE * (1 + 0.2 * (sk.lv || 0)) / 5) * 5));
 
+  // a skill given up for another (a stone learnt with every slot full, one bought): taken in at what the buyer would pay for it (a class's
+  // own first skill: only its levels). The coins are paid here; returns them. tradeText: what the choice of the slot shows
+  PW.tradeText = (sk) => { const v = sk ? PW.skillValue(sk) : 0; return v > 0 ? `換金 +${fmt(v)}🪙` : '換金なし'; };
+  PW.tradeIn = function (sk) {
+    const v = sk ? PW.skillValue(sk) : 0; if (!(v > 0) || !GM().run) return 0;
+    GM().run.coins += v;
+    G.sfx.coins && G.sfx.coins(Math.min(8, 2 + Math.floor(v / 200)));
+    G.ui.toast(`⚖️ ${sk.def.name} を換金 +${fmt(v)}🪙`, 'good');
+    return v;
+  };
   function pay(v, what) {
     GM().run.coins += v;
     G.sfx.coins && G.sfx.coins(Math.min(8, 2 + Math.floor(v / 200)));

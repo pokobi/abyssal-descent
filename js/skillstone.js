@@ -198,7 +198,7 @@
     if (free) { P.skills[free] = G.abilities.makeSlot(id); finish(free, false); return; }
     // (no free slot: which one to give up, as the shop asks; turned down, nothing is lost and the stone stays)
     GM.modal('交換するスキルスロットを選択', `${def.icon} <b>${def.name}</b> を覚えるスロットを選んでください（${G.input.skillKey(0)}はアルティメット専用）。選ばずに閉じると、刻石はその場に残ります。`,
-      P.skills.map((s, i) => [s, i]).filter(([s, i]) => i > 0 && s).map(([s, i]) => ({ icon: s.def.icon, label: G.input.skillKey(i) + ': ' + s.def.name, sub: '交換すると失われます', onPick: () => { P.skills[i] = G.abilities.makeSlot(id); finish(i, false); } })));
+      P.skills.map((s, i) => [s, i]).filter(([s, i]) => i > 0 && s).map(([s, i]) => ({ icon: s.def.icon, label: G.input.skillKey(i) + ': ' + s.def.name + ' ' + G.abilities.lvText(s), sub: G.Pawn ? G.Pawn.tradeText(s) : '交換すると失われます', onPick: () => { if (G.Pawn) G.Pawn.tradeIn(s); P.skills[i] = G.abilities.makeSlot(id); finish(i, false); } })));
     // (closing the choice without a pick: GM.resume runs; the stone is put back by the caller's watch below)
     SS._ask = { id, done, t: performance.now() };
   };

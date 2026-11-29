@@ -2477,7 +2477,7 @@
       if (o.kind === 'skill') {
         const free = [1, 2, 3].find((i) => !P.skills[i]);
         if (free) { P.skills[free] = G.abilities.makeSlot(ob.id); return done(); }
-        return modal('交換するスキルスロットを選択', `${ob.icon} <b>${ob.name}</b> を装備するスロットを選んでください（${G.input.skillKey(0)}はアルティメット専用）。`, P.skills.map((s, i) => [s, i]).filter(([, i]) => i > 0).map(([s, i]) => ({ icon: s.def.icon, label: G.input.skillKey(i) + ': ' + s.def.name, sub: '交換すると失われます', onPick: () => { P.skills[i] = G.abilities.makeSlot(ob.id); done(); } })));
+        return modal('交換するスキルスロットを選択', `${ob.icon} <b>${ob.name}</b> を装備するスロットを選んでください（${G.input.skillKey(0)}はアルティメット専用）。`, P.skills.map((s, i) => [s, i]).filter(([, i]) => i > 0).map(([s, i]) => ({ icon: s.def.icon, label: G.input.skillKey(i) + ': ' + s.def.name + (G.abilities.lvText(s) ? ' ' + G.abilities.lvText(s) : ''), sub: G.Pawn.tradeText(s), onPick: () => { G.Pawn.tradeIn(s); P.skills[i] = G.abilities.makeSlot(ob.id); done(); } })));
       }
       if (o.kind === 'attachment') {
         const ok = G.weapons.gunsInOrder().concat(ob.slot === 'core' && P.melee ? [P.melee] : []).map((pw) => [pw, P.weapons.indexOf(pw)]).filter(([pw]) => G.attOk(ob, pw)); // (a 属性コア fits the melee weapon too)

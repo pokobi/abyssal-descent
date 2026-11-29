@@ -542,6 +542,8 @@
     const w = G.world;
     if (w && w.exits) for (const ex of w.exits) if (ex.open && ex.type) items.push([rel(Math.atan2(ex.x - P.pos.x, -(ex.z - P.pos.z))), `<span class="mark" style="left:${W2}px">${G.Areas.TYPES[ex.type].icon}</span>`]);
     if (w) for (const it of w.interactables) if (it.type === 'chest' && !it.opened) items.push([rel(Math.atan2(it.pos.x - P.pos.x, -(it.pos.z - P.pos.z))), `<span class="mark" style="left:${W2}px;font-size:11px">📦</span>`]);
+    // (a shrine of trial, a skill stone on the floor: shrine.js)
+    if (w && G.Shrine && G.Shrine.compass) for (const [x, z, ic] of G.Shrine.compass()) items.push([rel(Math.atan2(x - P.pos.x, -(z - P.pos.z))), `<span class="mark" style="left:${W2}px;font-size:12px">${ic}</span>`]);
     let n = 0;
     for (const e of G.enemies.list) { if (!e.alive || e.noBar || e.boss && !e.showBar || n > 40) continue; n++; items.push([rel(Math.atan2(e.pos.x - P.pos.x, -(e.pos.z - P.pos.z))), `<span class="enemy${e.elite ? ' elite' : ''}" style="left:${W2}px"></span>`]); }
     let html = '';
@@ -564,8 +566,6 @@
     el.style.display = '';
     el.classList.toggle('done', !!o.done);
     const an = G.Depth && G.Depth.anomText();
-    // (a shrine of trial, a skill stone on the floor: shrine.js)
-    if (w && G.Shrine && G.Shrine.compass) for (const [x, z, ic] of G.Shrine.compass()) items.push([rel(Math.atan2(x - P.pos.x, -(z - P.pos.z))), `<span class="mark" style="left:${W2}px;font-size:12px">${ic}</span>`]);
     let bar = '';
     if (o.done && (o.progress || o.segs)) bar = '<div class="ob-bar"><div style="width:100%"></div></div>';
     else if (o.segs) {

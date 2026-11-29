@@ -59,8 +59,9 @@ const PORT = +process.env.COOP_PORT || 9995;
     const looks = JSON.parse(await p.eval("JSON.stringify(G.Classes.LIST.map((c) => { const P = G.player; P.cls = c.id; G.avatar.update(0.016, P); const r = G.avatar.root; let n = 0; r.traverse(() => n++); return [c.id, n]; }))"));
     console.log('      ' + JSON.stringify(looks));
     check(new Set(looks.map((l) => l[1])).size >= 3 && looks.every((l) => l[1] > 45), 'each class wears its own clothes in third person');
-    // (an orb: an unlit ball 0.05 across every way; the figure's mouth is an unlit bar 0.05 wide, and is not one)
-    check(await p.eval("(() => { const P = G.player; P.cls = 'mage'; G.avatar.update(0.016, P); const J = G.avatar.root; let orbs = 0; J.traverse((o) => { if (o.material && o.material.isMeshBasicMaterial && o.scale.x === 0.05 && o.scale.y === 0.05 && o.scale.z === 0.05) orbs++; }); return orbs === 3; })()"), 'the mage has three orbs around it');
+    // (an orb: a group named 'orb' - a core inside two shells of light, js/avatar.js dressMage - with a ball in it that is drawn, and
+    // apart from the other orbs)
+    check(await p.eval("(() => { const P = G.player; P.cls = 'mage'; G.avatar.update(0.016, P); const J = G.avatar.root; const at = []; J.traverse((o) => { if (o.name === 'orb' && o.visible && o.children.some((c) => c.isMesh && c.visible && c.geometry.attributes.position.count > 50)) at.push(o.getWorldPosition(new THREE.Vector3())); }); return at.length === 3 && at.every((p, i) => at.every((q, j) => i === j || p.distanceTo(q) > 0.2)); })()"), 'the mage has three orbs around it');
     // ---- 不屈の城塞 draws foes in
     check(await p.eval("(() => { const P = G.player; const e = G.enemies.spawn(G.ENEMY_BY_ID.brute_normal, 5, new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z - 6), { noSplit: true }); e.update = () => {}; const dec = { pos: P.pos.clone().add(new THREE.Vector3(3, 0, 0)), t: 9 }; const gd = G.combat.getDecoy; G.combat.getDecoy = () => dec; const a = !!e.target().decoy; P.temps.set('ult_bastion', { t: 5, max: 10, mods: {} }); const b = !e.target().decoy; P.temps.delete('ult_bastion'); G.combat.getDecoy = gd; e.alive = false; e.remove(); return a && b; })()"), '不屈の城塞: a foe within 15 m leaves the decoy for you');
     // ---- the nail guns make a sound when they fire (they shoot projectiles, but have a gun voice of their own); blink waits longer

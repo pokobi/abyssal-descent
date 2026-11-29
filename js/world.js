@@ -1372,6 +1372,7 @@
         for (const c of a) {
           if (c.st === this.stamp || !c.alive) continue; c.st = this.stamp;
           if (c.enemyOnly && this.pp) continue; // this.pp: set while the player moves
+          if (c.veil && this.pp && this.veilPass) continue; // (the shrine's veil, shrine.js: walked through from outside, never from inside)
           if (c.shotOnly) continue; // (something hanging in the air that only shots strike: a bell, a crucible; nobody walks into it)
           if (c.x1 > x0 && c.x0 < x1 && c.y1 > y0 && c.y0 < y1 && c.z1 > z0 && c.z0 < z1) out.push(c);
         }

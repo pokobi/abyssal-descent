@@ -1,6 +1,6 @@
 'use strict';
 // 試練の祠 (js/shrine.js, with the stones of js/skillstone.js): a small old shrine with three skills on an iron stand, in one area of
-// every few; one chosen, a fence of bars rises round the square before it, foes of the area come in three waves, all killed in time and
+// every few; one chosen, a veil of smoke closes round the square before it (walked into from outside, never out; nothing crosses it either way), foes of the area come in three waves, all killed in time and
 // the chosen skill stands on the stand to be taken; out of time, it is lost, the foes go, the shrine goes dark for good.
 //   1. Where it stands, in every field a run can draw (runplan.js R.TIERS, the blue of the deep segments too), over several seeds:
 //      - it is placed at all (an ordinary area of the field has room for it)
@@ -224,6 +224,9 @@ function inPage() {
     await p.eval('G.Shrine.begin(1, G.Shrine.me()); 1');
     const b0 = await J(p, "const st = G.Shrine.st; return { phase: st.phase, rec: G.game.run.ordeal && G.game.run.ordeal.s, hud: !!document.getElementById('ordeal-hud') };");
     check(b0.phase === 'call' && b0.rec === 'fight', `chosen: the bell, the call (${b0.phase}), the run's record says the trial is on (${b0.rec})`);
+    // (the veil rises the moment a stone is chosen, not after the call)
+    const b0v = await J(p, 'const st = G.Shrine.st; return { up: st.fence.cols.length > 0 && st.fence.cols.every((c) => c.alive && c.veil), seen: !!st.fence.mesh.visible, inMe: !!st.inMe };');
+    check(b0v.up && b0v.seen && b0v.inMe, `the veil up the moment the stone is chosen (walls ${b0v.up}, seen ${b0v.seen}), you counted inside it (${b0v.inMe})`);
     await waitT(await p.eval('G.Shrine.CALL') + 1.2);
     const b1 = await J(p, `const st = G.Shrine.st, f = st.foes.filter((e) => e.alive); const hud = document.getElementById('ordeal-hud');
       const snap = G.MidSave && G.MidSave.snapshot ? G.MidSave.snapshot() : null, reg = G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally && !e.stalker && e.def && G.ENEMY_BY_ID[e.def.id] && !e.ordeal).length;
@@ -232,6 +235,48 @@ function inPage() {
     check(b1.phase === 'fight' && b1.walls && b1.foes > 0 && b1.marked, `the fence's walls up, the first wave in (${b1.foes} of ${b1.plan}), each the shrine's own (outside the area's count)`);
     check(b1.hud && b1.time >= 40 && b1.time <= 50 && b1.left < b1.time, `the timer shown: ${b1.time} s, ${b1.left.toFixed(1)} s left`);
     check(b1.snap === -1 || b1.snap === b1.reg, `the area's save leaves the shrine's foes out (${b1.snap} saved of ${b1.reg} of the area's own)`);
+    // the veil: from outside nothing reaches its foes (a shot, a grenade, a rocket, a blast, a burning zone, chained lightning), they stop on
+    // the veil itself (the damage-side guard, G.Shrine.leaks, is not needed by any of them); walked into from outside; never left from inside
+    {
+      const V0 = await J(p, `const st = G.Shrine.st, w = G.world, { C, FH, F } = st.spot; G.Shrine.leaks = {};
+        // a side with floor 3.5 m outside the line, and the trial's foes held 1.4 m inside it (still, 5000 hp)
+        let a = null; for (const q of [[F.x, F.z], [-F.z, F.x], [F.z, -F.x], [-F.x, -F.z]]) { const x = C.x + q[0] * (FH + 3.5), z = C.z + q[1] * (FH + 3.5), i = w.navIdx(x, z, C.y + 1.2); if (i >= 0 && !w.nb[i] && w.nf[i] > -50 && Math.abs(w.nf[i] - C.y) < 1.5) { a = q; break; } }
+        if (!a) return { ok: false }; window._vs = a; const R = [-a[1], a[0]]; let k = 0;
+        for (const e of st.foes) if (e.alive) { const x = C.x + a[0] * (FH - 1.4) + R[0] * (k - 1) * 1.6, z = C.z + a[1] * (FH - 1.4) + R[1] * (k - 1) * 1.6, i = w.navIdx(x, z, C.y + 1.2); e.pos.set(x, (i >= 0 && w.nf[i] > -50 ? w.nf[i] : C.y) + (e.flyer ? 1.2 : 0), z); e.vel && e.vel.set(0, 0, 0); e.speed = 0; e.atkCd = 99; e.hp = e.maxHp = 5000; k++; }
+        // you, out of it: put 3.5 m outside (the veil let go of you: as if you had never been in)
+        const P = G.player, x = C.x + a[0] * (FH + 3.5), z = C.z + a[1] * (FH + 3.5), i = w.navIdx(x, z, C.y + 1.2); P.pos.set(x, w.nf[i] + 0.02, z); P.vel.set(0, 0, 0); st.inMe = false; w.veilPass = true; G.Shrine.tick(0);
+        return { ok: true, held: k, inMe: !!st.inMe };`);
+      check(V0.ok && V0.held > 0 && !V0.inMe, `outside the veil (a side with floor found ${V0.ok}), ${V0.held} of its foes held just inside`);
+      const hit = await J(p, `const st = G.Shrine.st, P = G.player, V = (x, y, z) => new THREE.Vector3(x, y, z), C = st.spot.C, FH = st.spot.FH, a = window._vs;
+        const e = st.foes.find((q) => q.alive && !q.dying), eye = () => P.pos.clone().add(V(0, 1.6, 0)), hp = () => st.foes.filter((q) => q.alive).reduce((s, q) => s + q.hp, 0), h0 = hp(), out = {};
+        const w = P.weapons.find(Boolean); if (w) { const s = G.weapons.stats(w), o = eye(), d = e.centerPos().sub(o).normalize(); for (let k = 0; k < 4; k++) G.weapons.traceShot(w, s, o, d, o.clone(), 1); } out.shot = h0 - hp();
+        const mid = V(C.x + a[0] * (FH + 0.6), e.pos.y + 1, C.z + a[1] * (FH + 0.6)); G.combat.explode(mid, 5, 400, { src: 'explosion' }); out.blast = h0 - hp();
+        G.combat.zone(V(C.x + a[0] * (FH + 1), e.pos.y, C.z + a[1] * (FH + 1)), 5, 3, 'fire', 200, {}); G.combat.chain(P.chestPos(), 3, 300, 30, {});
+        const o = eye(), d = e.centerPos().sub(o); d.y = 0; d.normalize();
+        G.combat.spawnProjectile({ kind: 'grenade', pos: o.clone().addScaledVector(d, 0.6), vel: d.clone().multiplyScalar(13).add(V(0, 3, 0)), grav: 18, owner: 'player', dmg: 300, explode: 4, fuse: 2.2, bounce: true, info: { src: 'explosion', grenade: true } });
+        G.combat.spawnProjectile({ kind: 'rocket', pos: o.clone().addScaledVector(d, 0.6), vel: e.centerPos().sub(o).normalize().multiplyScalar(30), grav: 0, owner: 'player', dmg: 300, explode: 4, info: { src: 'explosion' } });
+        window._vh0 = h0; return out;`);
+      await waitT(3);
+      const hit2 = await J(p, `const st = G.Shrine.st; return { lost: Math.round(window._vh0 - st.foes.filter((q) => q.alive).reduce((s, q) => s + q.hp, 0)), leaks: JSON.stringify(G.Shrine.leaks || {}), burn: st.foes.some((q) => q.alive && q.st && (q.st.burn || 0) > 0) };`);
+      check(hit.shot === 0 && hit.blast === 0 && hit2.lost === 0 && !hit2.burn, `from outside: shots, a blast on the line, a burning zone, chained lightning, a grenade, a rocket: the foes inside took nothing (${hit.shot} / ${hit.blast} / ${hit2.lost}, burning ${hit2.burn})`);
+      check(hit2.leaks === '{}', `none of them reached the damage-side guard: they stopped on the veil (${hit2.leaks})`);
+      // walked in from outside; then, inside, run, jump, blown outward: still in
+      const walk = (dx, dz, n, dy) => J(p, `const P = G.player, w = G.world, st = G.Shrine.st, v = new THREE.Vector3(${dx}, ${dy || 0}, ${dz}); for (let k = 0; k < ${n}; k++) { G.Shrine.tick(0); w.pp = true; try { w.moveBox(P.pos, v, 1 / 60, P.hw, P.height, { canStep: true, stepH: 0.5 }); } finally { w.pp = false; } } G.Shrine.tick(0);
+        const { C, FH } = st.spot; return { inMe: !!st.inMe, inside: G.Shrine._inSq(st, P.pos.x, P.pos.z, 0), off: Math.max(Math.abs(P.pos.x - C.x), Math.abs(P.pos.z - C.z)), FH };`);
+      const a = JSON.parse(await p.eval('JSON.stringify(window._vs)'));
+      const wi = await walk(-a[0] * 6, -a[1] * 6, 90);
+      check(wi.inMe && wi.inside, `walked in through the veil from outside (in ${wi.inMe}, ${wi.off.toFixed(1)} m from the middle, half side ${wi.FH})`);
+      const wo = await walk(a[0] * 7, a[1] * 7, 200);
+      const wj = await walk(a[0] * 7, a[1] * 7, 60, 9);
+      const wb = await walk(a[0] * 40, a[1] * 40, 30, 4);
+      check([wo, wj, wb].every((r) => r.inMe && r.inside && r.off <= r.FH), `from inside it does not let you out: walking, jumping, blown outward (${[wo, wj, wb].map((r) => r.off.toFixed(2)).join(' / ')} m from the middle, half side ${wo.FH})`);
+      // and its foes never step out of it either; you, back by the stand
+      const fo = await J(p, `const st = G.Shrine.st, w = G.world, { C, FH } = st.spot, a = window._vs; let worst = 0;
+        for (const e of st.foes) if (e.alive && !e.flyer) { const v = new THREE.Vector3(a[0] * 8, 0, a[1] * 8); for (let k = 0; k < 60; k++) { w.moveBox(e.pos, v, 1 / 60, e.radius || 0.4, e.height || 1.6, { canStep: true, stepH: 0.5 }); G.Shrine.tick(1 / 60); } worst = Math.max(worst, Math.abs(e.pos.x - C.x), Math.abs(e.pos.z - C.z)); }
+        return { worst, FH };`);
+      check(fo.worst <= fo.FH, `its foes pushed outward stay inside it (${fo.worst.toFixed(2)} m from the middle, half side ${fo.FH})`);
+      await p.eval(toStand); await p.eval('(() => { for (const e of G.Shrine.st.foes) if (e.alive) { e.speed = e.def.speed || 3; e.atkCd = 1; } G.Shrine.tick(0); return 1; })()');
+    }
     // all killed, wave on wave; the last wave's elite given 火球 first and let use it (its shot loosed at you, the cast over)
     let sk = null;
     for (let i = 0; i < 40; i++) {

@@ -851,6 +851,20 @@
   // A wall stops it with a crash; a foe thrown into a wall hits it (stone dust, a dull blow: 壁打ち strikes and stuns it again).
   A.CHARGE_SP = 20; A.CHARGE_WIND = 0.1; A.CHARGE_KNOCK = 18;
   A.shieldDist = (sk, bare) => (8 + (!bare && A.skm(sk.id).x_far ? 3 : 0)) * rushStretch(sk, bare);
+  // 盾突進's icon: a round shield of old bronze driven forward, the streaks of the rush behind it (its own drawing: the anvil it had
+  // was the travelling smith's, GM.SVC_FORGE)
+  {
+    const IC = G.Icons, PA = G.ICON_PATHS || {};
+    if (IC && IC.def && PA['round-shield']) {
+      IC.def('sk:shieldrush', [
+        { d: 'M24 168h118a16 16 0 0 1 0 32h-118a16 16 0 0 1 0 -32z', c: '#d8c49a' },
+        { d: 'M4 240h150a16 16 0 0 1 0 32h-150a16 16 0 0 1 0 -32z', c: '#d8c49a' },
+        { d: 'M24 312h118a16 16 0 0 1 0 32h-118a16 16 0 0 1 0 -32z', c: '#d8c49a' },
+        { d: PA['round-shield'], c: '#c8a46a', s: 0.74, x: 132, y: 66 },
+      ], '🐏');
+      const d = G.SKILL_BY_ID && G.SKILL_BY_ID.sk_shieldrush; if (d) d.icon = IC.ch('sk:shieldrush', '🐏');
+    }
+  }
   A.shieldRush = function (sk, p, m) {
     if (A.charge) return false;
     if (P.grapple && P.grapple.state === 'attached' && P.detachGrapple) P.detachGrapple(false);
@@ -859,7 +873,7 @@
       prev: P.pos.clone(), area: G.game.area, stepT: 0.04, dipT: 0 };
     A.guard = { cut: A.effStats(sk, { armor: m.x_guard ? 0.75 : 0.6 }).armor, until: Infinity, area: G.game.area };
     P.dragT = A.CHARGE_WIND + 0.05;
-    C.temp('sk_shieldrush', A.CHARGE_WIND + R.dist / A.CHARGE_SP + 0.3, {}, '⚒️', '盾突進');
+    C.temp('sk_shieldrush', A.CHARGE_WIND + R.dist / A.CHARGE_SP + 0.3, {}, (G.SKILL_BY_ID.sk_shieldrush || {}).icon || '🐏', '盾突進');
     if (G.sfx.shieldCharge) G.sfx.shieldCharge(P.chestPos());
     A.flow((dt) => chargeTick(R, dt));
     return true;

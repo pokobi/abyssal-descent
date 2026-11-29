@@ -115,6 +115,7 @@
       const rp = K.swap;
       if (!rp) return dp.call(C, amount, info);
       const i = info || {}, a = i.attacker;
+      if (G.Shrine && G.Shrine.blockHurt && G.Shrine.blockHurt(i, rp.to || rp.pos)) return 0; // (a foe of the trial, the shrine's veil between it and that guest: shrine.js)
       K.send({ t: 'dmg', a: r2(amount), s: i.src, e: i.elem, l: i.el || (i.src !== 'dot' && i.src !== 'react' && a && a.elAtk) || undefined, f: i.fixed ? 1 : 0, p: i.pos ? [r2(i.pos.x), r2(i.pos.y), r2(i.pos.z)] : null, n: a && a.def ? a.def.name : null }, rp.id);
       return amount;
     };

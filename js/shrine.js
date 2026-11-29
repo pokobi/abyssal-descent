@@ -3,8 +3,10 @@
 // shrine of stone: a stepped plinth, a back wall with a bell cut in it, two pillars and a stone roof, a bell hung under the lintel, an
 // iron stand with three skill stones (刻石, skillstone.js) set upright in it, candle ends burnt nearly out, old arms laid down as
 // offerings, and a censer whose smoke rises far over it.
-// Choose one of the stones and the trial begins: the bell is struck, an iron fence rises round the square before the shrine, the candles
-// burn up red, and foes of the area come out of the ground in three waves. Kill them all within the time (40 s at the top, up to 50 s
+// Choose one of the stones and the trial begins: the bell is struck, at once a veil rises round the square before the shrine (the
+// censer's smoke and the candles' light, hanging amber and thin: see 'the veil' below), the candles burn up red, and a moment later foes
+// of the area come out of the ground in three waves. The veil is passed from outside in, never from inside out; nothing thrown, shot or
+// cast passes it either way, so the trial's foes are fought only from inside it. Kill them all within the time (40 s at the top, up to 50 s
 // deep down) and the bell rings again, every candle is lit, and the stone you chose rises from the stand for you to take. Fail, and
 // the foes left are gone, the candles go out one by one, the stone cracks to dust, and the shrine is closed: there is no second try.
 // You may pass it by; its foes are not the area's (they do not count toward clearing it, and the clear does not sweep them away).
@@ -25,9 +27,12 @@
   SH.EVERY = 7;           // one shrine in every this many areas (normal: 3 in a run of 21; easy: 2 in 14)
   SH.FIRST_FROM = 2;      // never in area 1
   SH.TIME = [40, 50];     // the time to win in (s): the first at the top, the second from depth 31 on
-  SH.FENCE = [8, 7, 6];  // half the side of the fenced square (m): the largest the area has room for
-  SH.FENCE_OK = { 8: [0.6, 0.06, 4], 7: [0.6, 0.06, 4], 6: [0.5, 0.1, 3] };   // (for each: the least share of it to stand on, the most that harms, how far round its middle nothing harms nor drops)
-  SH.CALL = 3.4;          // from the bell to the fence and the first foes (s)
+  SH.FENCE = [12, 10, 8, 7, 6];  // half the side of the veiled square (m): the largest the area has room for
+  SH.FENCE_OK = { 12: [0.6, 0.06, 4], 10: [0.6, 0.06, 4], 8: [0.6, 0.06, 4], 7: [0.6, 0.06, 4], 6: [0.5, 0.1, 3] };   // (for each: the least share of it to stand on, the most that harms, how far round its middle nothing harms nor drops)
+  SH.CALL = 1.2;          // from the bell (the veil rising with it) to the fight; the first foes come 0.7 s into it (s)
+  SH.SPREAD = 9;          // the farthest from the middle a foe comes out (m): a wide square does not scatter the fight
+  SH.VEIL_H = 4.6;        // how high the veil is seen to hang over the floor before it thins away (m; its wall stands far higher)
+  SH.IN_M = 0.6;          // how far inside its line a player must be to count as inside (m: clear of the veil's wall, whose half-thickness is 0.16)
   SH.WAVES = [0.3, 0.35, 0.35];   // how the foes are shared out between the three waves
   SH.WAVE_GAP = 14;       // a wave comes when the last is killed, or this long after it came
   SH.FOES = (cap) => clamp(Math.round(cap * 1.5) + 1, 5, 13);   // how many foes in all (G.Run.cap: an area's foes at once; an area's
@@ -140,7 +145,7 @@
     for (let z = FH + 1.5; z <= w.D - FH - 1.5; z += 2) for (let x = FH + 1.5; x <= w.W - FH - 1.5; x += 2) {
       const i = w.navIdx(x, z); if (!cellOk(w, i)) continue;
       const y0 = w.nf[i];
-      if (Math.hypot(x - sp.x, z - sp.z) < 18 || cellKind(w, x, z, y0) !== 0) continue;
+      if (Math.hypot(x - sp.x, z - sp.z) < Math.max(18, FH + 8) || cellKind(w, x, z, y0) !== 0) continue;
       if (blocked(w, x, z, M, FH)) continue;
       const q = square(w, x, z, y0, FH, nr);
       if (q.frac < minGood || q.hurt > maxHurt || q.near) continue;
@@ -360,12 +365,14 @@
       dyn.add(g); st.bell = { g, hang, sw: 0, ph: 0 };
     }
     // the lights: one warm over the stand, one before the shrine (both low while it waits)
-    st.lamp = { pos: V(L(0, -0.4).x, y0 + 2.5, L(0, -0.4).z), color: '#d8a060', intensity: 2.2, range: 7, flame: 0, emit: false, ph: 3.1, prio: 1.3, steady: false };
+    st.lamp = { pos: V(L(0, -0.4).x, y0 + 2.5, L(0, -0.4).z), color: '#d8a060', intensity: 3.2, range: 9, flame: 0, emit: false, ph: 3.1, prio: 1.3, steady: false };
     const fr = L(0, 1.7);
-    st.lamp2 = { pos: V(fr.x, y0 + 1.4, fr.z), color: '#b88048', intensity: 1.4, range: 8, flame: 0, emit: false, ph: 1.7, prio: 1.1, steady: false };
+    st.lamp2 = { pos: V(fr.x, y0 + 1.4, fr.z), color: '#b88048', intensity: 2.0, range: 9, flame: 0, emit: false, ph: 1.7, prio: 1.1, steady: false };
     w.lightSources.push(st.lamp, st.lamp2);
-    // the fence round the square (made now, below the floor until it rises)
+    // the veil round the square (made now, unseen until it rises)
     fence(w, st);
+    // the column of the censer's smoke over it, lit from below (what tells where the shrine is from far off)
+    beacon(w, st);
     // (the ground plan, made before the shrine was: the plinth and the stand worked into it)
     if (w.navPatch && w.nf) {
       const a = L(FOOT.u0 - 0.6, FOOT.v0 - 0.6), b = L(FOOT.u1 + 0.6, FOOT.v1 + 0.6);
@@ -422,86 +429,294 @@
       }
     }
   }
-  // the fence: iron stakes every half metre, spear-pointed, two rails, standing 3 m over the square (out of deep water from its bed, over
-  // a rise from its top); a stake only where there is floor and no wall. Its walls stand only along the runs of floor: over a drop there
-  // is neither stake nor wall
+  // ------------------------------------------------ the column of smoke (seen from far off)
+  // The censer's smoke goes up in a column far over the roof, thin at the bowl and spreading as it rises, lit amber from below by the
+  // candles and the censer's coals and turning to grey smoke higher up: in the dark of a cave or a night sky a dim amber streak, by day
+  // a grey column. It is drawn through the fog more than other things (a light in the haze is seen further than the haze lets a stone
+  // be), stops at whatever roof is over it, and throws no shadow. One lathe-turned sheet, seen from all round
+  const BEAM_VS = `
+    uniform float uT;
+    varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vV; varying float vDepth;
+    void main() {
+      vUv = uv; vec3 p = position; float y = p.y;
+      // (it wavers as it rises: the higher, the further the air carries it about)
+      p.x += (sin(y * 0.17 + uT * 0.23) * 0.07 + sin(y * 0.43 + uT * 0.37 + 1.3) * 0.03) * y;
+      p.z += (cos(y * 0.13 + uT * 0.19 + 0.7) * 0.06 + sin(y * 0.37 + uT * 0.31) * 0.025) * y;
+      vec4 wp = modelMatrix * vec4(p, 1.0); vW = wp.xyz; vec4 mv = viewMatrix * wp; vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const BEAM_FS = `
+    uniform float uT, uA, uFogD; uniform vec3 uFogC, uC1, uC2;
+    varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vV; varying float vDepth;
+    float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y); }
+    float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
+    void main() {
+      float y = vUv.y;
+      float face = pow(abs(dot(normalize(vN), normalize(vV))), 1.4);
+      vec2 q = vec2((vW.x * 0.8 + vW.z * 0.6) * 0.7, vW.y * 0.13 - uT * 0.22);
+      float n = fbm(q + vec2(fbm(q * 0.7 + vec2(0.0, uT * 0.05)) * 1.8, 0.0));
+      float n2 = fbm(vec2((vW.z * 0.8 - vW.x * 0.6) * 1.6, vW.y * 0.35 - uT * 0.5));
+      float body = pow(1.0 - smoothstep(0.0, 1.0, y), 0.9) * smoothstep(0.0, 0.03, y);
+      float lit = exp(-y * 4.0);
+      float a = pow(face, 0.8) * body * smoothstep(0.22, 0.7, n) * (0.55 + 0.45 * n2) * 0.95 * uA;
+      vec3 col = mix(uC1, uC2, lit * 0.8) * (0.5 + 0.6 * n) + uC2 * lit * 0.3;
+      float d = vDepth * 0.55;
+      float fogv = exp(-uFogD * uFogD * d * d);
+      if (a < 0.003) discard;
+      gl_FragColor = vec4(mix(uFogC, col, fogv), clamp(a, 0.0, 0.8) * mix(0.2, 1.0, fogv));
+    }`;
+  let BEAM_M = null, BEAM_G = null;
+  function beaconMat() {
+    if (BEAM_M) return BEAM_M;
+    const tone = (c) => (G.fx && G.fx.tone ? G.fx.tone(c) : new THREE.Color(c));
+    BEAM_M = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uA: { value: 1 }, uFogD: { value: 0.02 }, uFogC: { value: new THREE.Color(0) }, uC1: { value: tone(0x3e3832) }, uC2: { value: tone(0xd09048) } },
+      vertexShader: BEAM_VS, fragmentShader: BEAM_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+    return BEAM_M;
+  }
+  function beaconGeo() {
+    if (BEAM_G) return BEAM_G;
+    // (its profile: a thread over the bowl, swelling past the roof, a broad drift high up)
+    const prof = [[0, 0.14], [1.5, 0.26], [3.5, 0.42], [7, 1.1], [12, 1.9], [20, 2.9], [32, 4.0]];
+    BEAM_G = new THREE.LatheGeometry(prof.map(([y, r]) => new THREE.Vector2(r, y)), 20, 0, Math.PI * 2);
+    return BEAM_G;
+  }
+  SH.BEACON_H = 32;
+  function beacon(w, st) {
+    const m = new THREE.Mesh(beaconGeo(), beaconMat());
+    m.position.copy(st.censer); m.renderOrder = 2;
+    st.dyn.add(m); st.beacon = m;
+  }
+
+  // ------------------------------------------------ the veil
+  // Round the square hangs a veil of the censer's smoke with the candles' light in it: amber and thin, thickest at the floor and gone
+  // into the air at SH.VEIL_H, drifting slowly up, an old-gold seam where it meets the floor, a low marker stone at each corner. From
+  // outside the square shows through it; from inside it is drawn a little thicker. A player walks in through it (a ring spreads where
+  // they pass); nobody walks out, and nothing shot, thrown or cast crosses it either way (a ring where it strikes).
+  // Its walls (one a run of floor round the square, as the iron fence had: over a drop there is none) are colliders as high as nobody
+  // climbs, no hook takes on them, and shots and sight stop on them (c.veil). The player's own movement passes them while not inside
+  // (world.js query: w.veilPass); foes, the trial's and the area's, are held by them both ways. Made now with the shrine (the same on
+  // every screen, in the same order), lying dead (c.alive false) until the veil rises.
+  const VEIL_VS = `
+    attribute float aH;
+    varying vec3 vW; varying float vH; varying float vDepth;
+    void main() { vH = aH; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mv = viewMatrix * wp; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const VEIL_FS = `
+    uniform float uT, uK, uIn, uH, uFogD; uniform vec3 uFogC, uC1, uC2, uGold; uniform vec4 uRip[8];
+    varying vec3 vW; varying float vH; varying float vDepth;
+    float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y); }
+    float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
+    void main() {
+      float along = vW.x + vW.z, h = vH;
+      // (rising: it climbs out of the floor; uK 0 to 1)
+      float top = uK * (uH + 0.8);
+      float rise = 1.0 - smoothstep(top - 0.9, top, h);
+      // smoke: a slow warped drift upward, finer wisps through it
+      vec2 q = vec2(along * 0.42, h * 0.38 - uT * 0.22);
+      float n = fbm(q + vec2(fbm(q * 0.8 + vec2(uT * 0.03, 0.0)) * 1.4, 0.0));
+      float wisp = fbm(vec2(along * 1.3 + 4.0, h * 0.75 - uT * 0.45));
+      float g = 1.0 - smoothstep(0.0, uH, h);
+      float low = 1.0 - smoothstep(0.0, 1.1, h);
+      float puff = smoothstep(0.28, 0.8, n);
+      float body = g * (0.1 + 0.9 * puff) + low * 0.35 * n;
+      float strk = smoothstep(0.55, 0.85, wisp) * (1.0 - smoothstep(0.3, uH * 0.95, h));
+      float a = body * 0.44 + strk * 0.14;
+      a *= mix(1.0, 1.6, uIn);
+      a *= smoothstep(-0.06, 0.16, h);
+      // the rings where it is passed or struck
+      float rp = 0.0;
+      for (int i = 0; i < 8; i++) {
+        vec4 r = uRip[i]; float age = uT - r.w;
+        if (age < 0.0 || age > 1.6) continue;
+        float d = distance(vW, r.xyz);
+        rp += exp(-pow((d - age * 2.4) / 0.14, 2.0)) * exp(-age * 2.4) + exp(-d * d * 5.0) * exp(-age * 6.0) * 0.9;
+      }
+      vec3 col = mix(uC1, uC2, clamp(n * 1.3 - 0.2, 0.0, 1.0)) * (0.5 + 0.6 * g + 0.4 * low);
+      col += uC2 * rp * 1.3;
+      a += rp * 0.4;
+      // the seam of old gold on the floor
+      float seam = (1.0 - smoothstep(0.008, 0.03, abs(h - 0.02))) * (0.75 + 0.25 * vn(vec2(along * 3.0, 0.5)));
+      col = mix(col, uGold, seam * 0.7); a = max(a, seam * 0.42);
+      a *= rise * clamp(uK * 1.4, 0.0, 1.0);
+      float fogv = exp(-uFogD * uFogD * vDepth * vDepth);
+      if (a < 0.004) discard;
+      gl_FragColor = vec4(mix(uFogC, col, fogv), clamp(a, 0.0, 0.9) * mix(0.35, 1.0, fogv));
+    }`;
+  let VEIL_M = null;
+  function veilMat() {
+    if (VEIL_M) return VEIL_M;
+    const rip = []; for (let i = 0; i < 8; i++) rip.push(new THREE.Vector4(0, -999, 0, -99));
+    const tone = (c) => (G.fx && G.fx.tone ? G.fx.tone(c) : new THREE.Color(c));
+    VEIL_M = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uK: { value: 0 }, uIn: { value: 0 }, uH: { value: SH.VEIL_H }, uFogD: { value: 0.02 }, uFogC: { value: new THREE.Color(0) },
+        uC1: { value: tone(0x56442e) }, uC2: { value: tone(0xd8aa6c) }, uGold: { value: tone(0x8a6a34) }, uRip: { value: rip } },
+      vertexShader: VEIL_VS, fragmentShader: VEIL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+    return VEIL_M;
+  }
+  // the veil's sheets: one strip a run, a pair of points every half metre, each its own floor's height (aH: height over that floor)
+  function veilGeo(runs) {
+    const pos = [], aH = [], idx = [];
+    const H = SH.VEIL_H + 0.4;
+    for (const r of runs) {
+      const p = r.pts; if (p.length < 1) continue;
+      // (half a step past each end, so the sheets of two sides meet in the corner)
+      const ext = (a, b, k) => ({ x: a.x + (a.x - b.x) * k, z: a.z + (a.z - b.z) * k, f: a.f });
+      const L = p.length > 1 ? [ext(p[0], p[1], 0.5), ...p, ext(p[p.length - 1], p[p.length - 2], 0.5)] : [p[0]];
+      if (L.length < 2) continue;
+      const b = pos.length / 3;
+      for (const q of L) { pos.push(q.x, q.f - 0.3, q.z, q.x, q.f + H, q.z); aH.push(-0.3, H); }
+      for (let i = 0; i < L.length - 1; i++) { const a = b + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aH', new THREE.Float32BufferAttribute(aH, 1));
+    g.setIndex(idx); g.computeBoundingSphere();
+    return g;
+  }
   function fence(w, st) {
-    const { C, FH } = st.spot, iron = w.mats.iron || mats(w).rust, bars = [], runs = [];
+    const { C, FH } = st.spot, runs = [];
     for (let side = 0; side < 4; side++) {
-      let run = null;
+      let run = null, lastF = C.y;
       for (let s = -FH; s <= FH - 0.25; s += 0.5) {
         const x = side === 0 ? C.x + s : side === 1 ? C.x + FH : side === 2 ? C.x - s : C.x - FH;
         const z = side === 0 ? C.z - FH : side === 1 ? C.z + s : side === 2 ? C.z + FH : C.z - s;
-        const i = w.navIdx(x, z), f = i >= 0 ? w.nf[i] : -Infinity;
+        // (the floor at the square's own storey: in a field of two storeys, not the gallery over it)
+        const i = w.navIdx(x, z, C.y + 1.2), f = i >= 0 ? w.nf[i] : -Infinity;
         if (!(f > C.y - 12) || f > C.y + 6) { run = null; continue; }
-        if (!run) { run = { side, s0: s, s1: s, lo: f, hi: f }; runs.push(run); }
+        if (!run) { run = { side, s0: s, s1: s, lo: f, hi: f, pts: [] }; runs.push(run); }
         run.s1 = s; run.lo = Math.min(run.lo, f); run.hi = Math.max(run.hi, f);
-        if (w.nb[i] && !w.boxFree(x - 0.05, f + 0.3, z - 0.05, x + 0.05, f + 2.6, z + 0.05)) continue;
-        const top = Math.max(f, C.y) + 3.0;
-        bars.push({ x, y: f, z, side, s, h: top - f });
+        // (in a wall the sheet stands hidden in it: drawn at the floor beside it)
+        const fy = w.nb[i] ? lastF : f; lastF = fy;
+        run.pts.push({ x, z, f: fy });
       }
     }
-    const n = bars.length;
-    const bg = new THREE.BoxGeometry(0.05, 1, 0.05); bg.translate(0, 0.5, 0);
-    const tg = new THREE.ConeGeometry(0.06, 0.26, 4); tg.translate(0, 0.12, 0);
-    const rg = new THREE.BoxGeometry(0.5, 0.05, 0.035);
-    const mb = new THREE.InstancedMesh(bg, iron, Math.max(1, n)), mtp = new THREE.InstancedMesh(tg, iron, Math.max(1, n)), mr = new THREE.InstancedMesh(rg, iron, Math.max(1, n * 2));
-    for (const m of [mb, mtp, mr]) { m.frustumCulled = false; m.castShadow = true; m.visible = false; st.dyn.add(m); }
-    // its walls, one a run: as high as nobody climbs, shots and sight passing between the stakes (c.bars), no hook takes on them. Made
-    // now with the shrine (the same on every screen, in the same order), lying dead (c.alive false) until the fence rises
+    const mesh = new THREE.Mesh(veilGeo(runs), veilMat());
+    mesh.visible = false; mesh.renderOrder = 9; st.dyn.add(mesh);
     const T = 0.16, cols = [];
     for (const r of runs) {
       const a = r.s0 - 0.5, b = r.s1 + 0.5, y0 = r.lo - 3, y1 = Math.max(r.hi, C.y) + 12;
       const box = r.side === 0 ? [C.x + a, C.z - FH - T, C.x + b, C.z - FH + T] : r.side === 1 ? [C.x + FH - T, C.z + a, C.x + FH + T, C.z + b]
         : r.side === 2 ? [C.x - b, C.z + FH - T, C.x - a, C.z + FH + T] : [C.x - FH - T, C.z - b, C.x - FH + T, C.z - a];
-      cols.push(w.addCollider(box[0], y0, box[1], box[2], y1, box[3], { surf: 'metal', noGrapple: true }));
+      cols.push(w.addCollider(box[0], y0, box[1], box[2], y1, box[3], { surf: 'veil', noGrapple: true }));
     }
-    for (const c of cols) { c.bars = true; c.ordeal = true; c.noFire = true; c.alive = false; }
-    st.fence = { bars, mb, mtp, mr, k: 0, want: 0, cols, up: false };
+    for (const c of cols) { c.veil = true; c.ordeal = true; c.noFire = true; c.navIgnore = false; c.alive = false; }
+    // the marker stones at the corners: low, dressed, standing whether the veil is up or not (where the corner has floor of the square's own)
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const x = C.x + sx * FH, z = C.z + sz * FH, i = w.navIdx(x, z);
+      if (i < 0 || w.nb[i] || !(Math.abs(w.nf[i] - C.y) < 1.2) || cellKind(w, x, z, C.y) !== 0) continue;
+      const f = w.nf[i], hv = h01('mk' + x + ':' + z);
+      w.solid('block', x - 0.2, f - 0.2, z - 0.2, x + 0.2, f + 0.5 + 0.08 * hv, z + 0.2, { uv: 2 });
+      w.visual('trim', x - 0.24, f + 0.5 + 0.08 * hv, z - 0.24, x + 0.24, f + 0.6 + 0.08 * hv, z + 0.24);
+      if (w.navPatch) { try { w.navPatch(x - 0.8, z - 0.8, x + 0.8, z + 0.8); } catch (e) { console.warn(e); } }
+    }
+    st.fence = { mesh, k: 0, want: 0, cols, up: false, runs };
+    for (const r of veilMat().uniforms.uRip.value) r.set(0, -999, 0, -99);
+    st.rip = 0; st.vt = 0;
     setFence(st, 0);
   }
-  const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(1, 1, 1), _p = new V3(), _yax = new V3(0, 1, 0), _one = new V3(1, 1, 1);
   function setFence(st, k) {
     const f = st.fence; if (!f) return;
-    f.k = k;
-    const vis = k > 0.001; f.mb.visible = f.mtp.visible = f.mr.visible = vis;
-    if (!vis) return;
-    const drop = (1 - k) * 3.4;
-    let ri = 0;
-    f.bars.forEach((b, i) => {
-      _q.setFromAxisAngle(_yax, (b.side % 2) * Math.PI / 2);
-      _s.set(1, b.h, 1); _p.set(b.x, b.y - drop - 0.05, b.z); _m4.compose(_p, _q, _s); f.mb.setMatrixAt(i, _m4);
-      _p.y = b.y + b.h - drop - 0.05; _m4.compose(_p, _q, _one); f.mtp.setMatrixAt(i, _m4);
-      const nx = f.bars[i + 1];
-      if (nx && nx.side === b.side && Math.abs(nx.s - b.s - 0.5) < 0.01 && Math.abs(nx.y - b.y) < 0.35 && Math.abs(nx.h - b.h) < 0.35) {
-        for (const hy of [0.42, Math.min(b.h, nx.h) - 0.45]) { _p.set((b.x + nx.x) / 2, Math.max(b.y, nx.y) + hy - drop, (b.z + nx.z) / 2); _m4.compose(_p, _q, _one); f.mr.setMatrixAt(ri++, _m4); }
-      }
-    });
-    f.mr.count = ri; f.mb.count = f.mtp.count = f.bars.length;
-    f.mb.instanceMatrix.needsUpdate = f.mtp.instanceMatrix.needsUpdate = f.mr.instanceMatrix.needsUpdate = true;
+    f.k = k; f.mesh.visible = k > 0.001;
   }
-  // the fence's walls up or down (and the ground plan along them worked out again)
+  // the veil's walls up or down (and the ground plan along them worked out again)
   function fenceWalls(st, on) {
     const f = st.fence; if (!f || f.up === on) return;
     f.up = on;
     for (const c of f.cols) c.alive = on;
     patch(st);
     if (on) pushOut(st);
+    else { st.inMe = false; if (st.w) st.w.veilPass = false; }
   }
-  // (tests/shrine_test.js: the fence's walls up without the trial)
+  // (tests/shrine_test.js: the veil's walls up without the trial)
   SH._walls = (st, on) => fenceWalls(st, on);
-  // whoever stands right where a wall of the fence rises: put to the side of it they are on
+  // inside the square (x, z) is, by m clear of its line (m < 0: as far outside it)
+  const inSq = (st, x, z, m) => { const { C, FH } = st.spot; return Math.abs(x - C.x) < FH - (m || 0) && Math.abs(z - C.z) < FH - (m || 0); };
+  SH._inSq = inSq;
+  // whoever stands on the line where a wall of the veil rises is drawn inside (the veil is passed inward only: nobody is shut out by it)
   function pushOut(st) {
     const P = G.player, { C, FH } = st.spot;
     if (!P || P.dead) return;
-    const dx = P.pos.x - C.x, dz = P.pos.z - C.z, r = (P.radius || 0.35) + 0.2;
-    for (const [d, ax] of [[dx, 'x'], [dz, 'z']]) {
-      const other = ax === 'x' ? dz : dx; if (Math.abs(other) > FH + r) continue;
-      const a = Math.abs(d); if (Math.abs(a - FH) >= r) continue;
-      const to = a < FH ? FH - r - 0.02 : FH + r + 0.02;
-      P.pos[ax] = (ax === 'x' ? C.x : C.z) + Math.sign(d || 1) * to;
-    }
+    const dx = P.pos.x - C.x, dz = P.pos.z - C.z, r = SH.IN_M + 0.05;
+    if (Math.abs(dx) > FH + 0.6 || Math.abs(dz) > FH + 0.6) { st.inMe = false; return; }
+    for (const [d, ax] of [[dx, 'x'], [dz, 'z']]) if (Math.abs(d) > FH - r) P.pos[ax] = (ax === 'x' ? C.x : C.z) + Math.sign(d || 1) * (FH - r);
+    st.inMe = true;
   }
+  // a ring spread on the veil at p (the newest takes the oldest's place; two at one spot within a moment are one)
+  SH.ripple = function (p, k) {
+    const st = SH.st; if (!st || !st.fence || st.fence.k < 0.05 || st.w !== G.world) return false;
+    const R = veilMat().uniforms.uRip.value, now = st.vt;
+    for (const r of R) if (now - r.w < 0.07 && (r.x - p.x) ** 2 + (r.y - p.y) ** 2 + (r.z - p.z) ** 2 < 0.25) return false;
+    const q = onLine(st, p);
+    R[st.rip % 8].set(q.x, p.y, q.z, now - (k === 2 ? 0.12 : 0)); st.rip++;
+    return true;
+  };
+  // the point of the veil's line nearest p
+  function onLine(st, p) {
+    const { C, FH } = st.spot, dx = p.x - C.x, dz = p.z - C.z;
+    const cx = clamp(dx, -FH, FH), cz = clamp(dz, -FH, FH);
+    if (FH - Math.abs(cx) < FH - Math.abs(cz)) return { x: C.x + Math.sign(cx || 1) * FH, z: C.z + cz };
+    return { x: C.x + cx, z: C.z + Math.sign(cz || 1) * FH };
+  }
+  // p on the veil itself (within d of its line, inside its height)
+  SH.onVeil = function (p, d) {
+    const st = SH.st; if (!st || !st.fence || !st.fence.up || st.w !== G.world) return false;
+    const { C, FH } = st.spot, ax = Math.abs(p.x - C.x), az = Math.abs(p.z - C.z), m = d || 0.3;
+    if (ax > FH + m || az > FH + m) return false;
+    if (Math.abs(ax - FH) > m && Math.abs(az - FH) > m) return false;
+    return p.y > C.y - 14 && p.y < C.y + 20;
+  };
+  // the veil stands between a and b (one inside the square, the other out): what one does cannot reach the other
+  SH.cut = function (a, b) {
+    const st = SH.st; if (!st || !st.fence || !st.fence.up || st.w !== G.world || !a || !b) return false;
+    return inSq(st, a.x, a.z, 0) !== inSq(st, b.x, b.z, 0);
+  };
+  // where the line from a to b crosses the veil (for its ring)
+  SH.cross = function (a, b) {
+    const st = SH.st; if (!st) return b.clone ? b.clone() : V(b.x, b.y, b.z);
+    const { C, FH } = st.spot;
+    let best = 1;
+    for (const [ax, c0] of [['x', C.x - FH], ['x', C.x + FH], ['z', C.z - FH], ['z', C.z + FH]]) {
+      const d = b[ax] - a[ax]; if (Math.abs(d) < 1e-6) continue;
+      const t = (c0 - a[ax]) / d; if (t < 0 || t > 1) continue;
+      const o = ax === 'x' ? a.z + (b.z - a.z) * t : a.x + (b.x - a.x) * t, oc = ax === 'x' ? C.z : C.x;
+      if (Math.abs(o - oc) <= FH + 1e-3 && t < best) best = t;
+    }
+    return V(a.x + (b.x - a.x) * best, a.y + (b.y - a.y) * best, a.z + (b.z - a.z) * best);
+  };
+  // where an attack is from: a guest's (on the host: info.remote), else this screen's player
+  SH.posOf = () => null;
+  // the last guard (combat.js damageEnemy / C.status / damagePlayer): what the veil should have stopped and did not. Counted by kind
+  // (SH.leaks, for the tests: ideally none), a ring where it would have struck the veil, and nothing else: no number, no mark, no sound
+  SH.leaks = {};
+  function leak(kind, a, b) {
+    SH.leaks[kind] = (SH.leaks[kind] || 0) + 1;
+    try { SH.ripple(SH.cross(a, b)); } catch (e) { /* (only the ring) */ }
+  }
+  SH.blockHit = function (e, info) {
+    const st = SH.st; if (!e || !e.ordeal || !st || !st.fence || !st.fence.up || st.w !== G.world) return false;
+    info = info || {};
+    if (info.src === 'dot' && info.remote === undefined) return false;   // (a burn or poison ticking: it was let on only from inside)
+    if (info.src === 'react' || info.src === 'clear') return false;
+    const from = info.remote !== undefined ? SH.posOf(info.remote) : G.player.pos;
+    if (!from || !SH.cut(from, e.pos)) return false;
+    leak((info.remote !== undefined ? 'remote:' : '') + (info.src || 'bullet') + (info.sk ? ':' + info.sk : info.weapon && info.weapon.def ? ':' + info.weapon.def.arch : ''), from, e.centerPos ? e.centerPos() : e.pos);
+    return true;
+  };
+  SH.blockStatus = function (e, kind) {
+    const st = SH.st; if (!e || !e.ordeal || !st || !st.fence || !st.fence.up || st.w !== G.world) return false;
+    if (!SH.cut(G.player.pos, e.pos)) return false;
+    leak('status:' + kind, G.player.pos, e.pos);
+    return true;
+  };
+  // a blow of the trial's foes on a player across the veil (to: where that player stands; this screen's own when not given)
+  SH.blockHurt = function (info, to) {
+    const st = SH.st, a = info && info.attacker; if (!a || !a.ordeal || !st || !st.fence || !st.fence.up || st.w !== G.world) return false;
+    const p = to || G.player.pos; if (!a.pos || !SH.cut(a.pos, p)) return false;
+    leak('hurt:' + (info.src || 'melee'), a.pos, p);
+    return true;
+  };
   function patch(st) {
     const w = st.w, { C, FH } = st.spot;
     if (!w.navPatch) return;
@@ -544,7 +759,7 @@
     if (!st || st.phase !== 'idle' || GM.state !== 'playing') return;
     G.ui.showInteract(null);
     const N = foeCount(st);
-    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）を選ぶ。<br>鐘が鳴ると鉄の柵が上がり、魔物の群れが三度現れる。<b>${st.left}秒</b>の内に全て倒すと、この技を刻んだ石が台に現れる。<br>倒しきれなければ技は失われ、祠は閉ざされる。`, [
+    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）を選ぶ。<br>鐘が鳴ると祠の帳が囲いを閉ざし、魔物の群れが三度現れる。帳の外からは攻撃が届かない。<b>${st.left}秒</b>の内に全て倒すと、この技を刻んだ石が台に現れる。<br>倒しきれなければ技は失われ、祠は閉ざされる。`, [
       { icon: '🔔', label: '試練を受ける', sub: `制限時間 ${st.left}秒・魔物 ${N}体`, onPick: () => SH.request(s.i) },
       { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
     ]);
@@ -568,6 +783,15 @@
     enter(st, 'call');
     sync(st);
   };
+  // the veil up (once): its walls alive, its sheets rising out of the floor, a breath of smoke along its foot. A player outside it is
+  // told it can be walked through (and that nothing reaches through it)
+  function raise(st) {
+    const f = st.fence; if (!f || f.up) return;
+    f.want = 1; fenceWalls(st, true);
+    if (G.sfx.ordeal) G.sfx.ordeal('veil', st.spot.C);
+    for (const r of f.runs) for (const q of r.pts) if (Math.random() < 0.18) G.fx.smoke(V(q.x, q.f + 0.15, q.z), 1, 0.5, 0x8a7458, 0.4, 0.8);
+    if (!st.inMe) G.ui.toastSmall('🔔 帳の外 — 外からの攻撃は届かない。帳は外から入れる');
+  }
   // a phase entered (on every screen)
   function enter(st, ph) {
     if (st.phase === ph) return;
@@ -578,19 +802,15 @@
       showStones(st);
       // (the stones go into the stand: the chosen one to be won; solo, the others crack to dust)
       for (const s of st.stones) { s.sink = 1; if (SH.ids().length <= 1 && s.i !== st.pick) s.crumble = true; }
-      // (the floor's warning of where the fence will stand: the host's reaches the others by itself)
-      if (SH.role() !== 'guest') { const { C, FH } = st.spot, y = C.y; for (const [ax, az, bx, bz] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) G.fx.teleLine(V(C.x + ax * FH, y, C.z + az * FH), V(C.x + bx * FH, y, C.z + bz * FH), 0.5, SH.CALL, 0xa08060); }
+      // (the veil rises at once, with the bell: the one who chose has no moment to step out of it)
+      raise(st);
       const def = G.SKILL_BY_ID[st.offers[st.pick]];
-      G.ui.banner('試練の祠', '— 鐘が鳴った。柵の内の魔物を全て倒せ —');
-      if (st.by !== me && SH.role() !== 'solo') G.ui.toast(`🔔 ${SH.nameOf(st.by)} が試練を始めた（${def ? def.icon + ' ' + def.name : ''}）— 柵の内へ`, 'warn');
+      G.ui.banner('試練の祠', '— 鐘が鳴った。帳の内の魔物を全て倒せ —');
+      if (st.by !== me && SH.role() !== 'solo') G.ui.toast(`🔔 ${SH.nameOf(st.by)} が試練を始めた（${def ? def.icon + ' ' + def.name : ''}）— 帳は外から入れる`, 'warn');
       if (G.sfx.ordeal) G.sfx.ordeal('call', st.spot.S);
     } else if (ph === 'fight') {
-      st.fence.want = 1; fenceWalls(st, true); toll(st, 0.6);
-      if (G.sfx.ordeal) G.sfx.ordeal('fence', st.spot.C);
-      for (const b of st.fence.bars) if (Math.random() < 0.3) G.fx.dust(V(b.x, b.y + 0.05, b.z), V(0, 1, 0), 0x6a6050, 2);
+      raise(st); toll(st, 0.6);
       st.wave = 0; st.waveT = 0;
-      // (a player outside the fence as it rises: told so)
-      const { C, FH } = st.spot; if (Math.abs(P.pos.x - C.x) > FH || Math.abs(P.pos.z - C.z) > FH) G.ui.toastSmall('🔔 柵の外にいる — 試練の魔物は柵越しに撃てる');
     } else if (ph === 'won') {
       toll(st, 1.2); setTimeout(() => toll(st, 0.8), 900);
       st.fence.want = 0; fenceWalls(st, false);
@@ -694,7 +914,7 @@
     const w = st.w, { C, FH } = st.spot, r = st.rng, out = [], P = G.player;
     const players = [P.pos].concat(SH.others());
     for (let g = 0; g < 500 && out.length < n; g++) {
-      const a = r.next() * Math.PI * 2, d = 3 + r.next() * (FH - 4), x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d;
+      const a = r.next() * Math.PI * 2, d = 3 + r.next() * (Math.min(FH, SH.SPREAD) - 4), x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d;
       if (Math.abs(x - C.x) > FH - 1 || Math.abs(z - C.z) > FH - 1) continue;
       const i = w.navIdx(x, z); if (!cellOk(w, i) || cellKind(w, x, z, C.y) !== 0 || Math.abs(w.nf[i] - C.y) > 1.5 || w.npen[i] > 0.4) continue;
       const p = V(x, w.nf[i], z);
@@ -753,20 +973,20 @@
     // (a guest asks for what the host has: the stand's skills, where the trial is)
     if (SH.role() === 'guest' && !st.offers && !st.asked) { st.asked = true; if (SH.net) SH.net({ t: 'osq', a: st.n }); }
     if (st.phase === 'idle' && st.offers) showStones(st);
-    if (!st.seen && st.phase === 'idle' && GM.state === 'playing') { st.seen = true; setTimeout(() => { if (SH.st === st && st.phase === 'idle') G.ui.toast('🔔 このエリアには試練の祠がある（羅針盤の 🔔）', 'good'); }, 2600); }
+    if (!st.seen && st.phase === 'idle' && GM.state === 'playing') { st.seen = true; setTimeout(() => { if (SH.st === st && st.phase === 'idle') G.ui.toast('🔔 このエリアには試練の祠がある — 琥珀の煙の柱の下（羅針盤の 🔔）', 'good'); }, 2600); }
     // (a run resumed in the middle of this area: what it remembers, put back after the area was built)
     if (GM.run && GM.run.ordeal !== st._rec && st.phase === 'idle') remembered(st);
     if (st.resumeWon && !st.mine && st.phase === 'won' && !st._rw) { st._rw = true; st.phase = 'resume'; enter(st, 'won'); }
     // the phases
     if (st.phase === 'call' && st.t >= SH.CALL && SH.role() !== 'guest') { enter(st, 'fight'); sync(st); }
     if (st.phase === 'fight') { if (SH.role() !== 'guest') hostFight(st, dt); else st.left = Math.max(0, st.left - dt); }
-    // the fence rising or going down
+    // the veil rising or going down
     const f = st.fence;
     if (f && f.k !== f.want) {
       const sp = f.want > f.k ? 1 / 1.0 : 1 / 1.4, k = f.want > f.k ? Math.min(f.want, f.k + dt * sp) : Math.max(f.want, f.k - dt * sp);
       setFence(st, k);
-      if (Math.random() < dt * 30) { const b = f.bars[Math.floor(Math.random() * f.bars.length)]; if (b) G.fx.dust(V(b.x, b.y + 0.05, b.z), V(0, 1, 0), 0x6a6050, 1); }
     }
+    veilTick(st, dt);
     // the stones: into the stand, out of it, to dust
     for (const s of st.stones) {
       if (s.gone) continue;
@@ -790,12 +1010,78 @@
     if (b && b.sw > 0.001) { b.ph += dt * 5.2; b.sw *= Math.exp(-dt * 0.9); b.hang.rotation.x = Math.sin(b.ph) * b.sw; }
     // the censer's smoke, rising far (what is seen of it from away)
     if (st.phase !== 'spent' && st.phase !== 'lost' && !st.dark && st.censer) {
-      st.smk = (st.smk || 0) + dt * 2.2;
+      st.smk = (st.smk || 0) + dt * 3.2;
       const cam = G.camera, d2 = cam ? cam.position.distanceToSquared(st.censer) : 0;
       while (st.smk >= 1) { st.smk -= 1; if (d2 < 120 * 120) G.fx.norm.spawn(st.censer.x + (Math.random() - 0.5) * 0.08, st.censer.y, st.censer.z + (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.06, 0.75 + Math.random() * 0.25, (Math.random() - 0.5) * 0.06, 10, 0.18, 2.4, 0.5, 0.47, 0.44, 0.26, -0.02, 0.05); }
     }
+    // the column over it: up while the shrine waits and while it is fought for, brighter as the candles burn up; gone when it is spent
+    if (st.beacon) {
+      const on = !st.dark && st.phase !== 'spent' && st.phase !== 'lost' && st.phase !== 'done';
+      const want = !on ? 0 : st.phase === 'call' || st.phase === 'fight' ? 1.25 : st.phase === 'won' ? 1.1 : 1;
+      st.bk = (st.bk === undefined ? want : st.bk) + (want - (st.bk === undefined ? want : st.bk)) * Math.min(1, dt * 1.5);
+      const u = beaconMat().uniforms; u.uT.value = st.vt; u.uA.value = st.bk;
+      const fg = G.scene && G.scene.fog; if (fg) { u.uFogC.value.copy(fg.color); u.uFogD.value = fg.isFogExp2 ? fg.density : 0; }
+      st.beacon.visible = st.bk > 0.01;
+    }
     hudTick(st);
   };
+  // the veil every frame: its look (time, rising, seen from inside, the fog), who is inside it, and what got where it may not be
+  function veilTick(st, dt) {
+    const f = st.fence; if (!f) return;
+    st.vt += dt;
+    const w = st.w, P = G.player, u = veilMat().uniforms;
+    if (f.mesh.visible) {
+      u.uT.value = st.vt; u.uK.value = ss(0, 1, f.k);
+      const cam = G.camera; u.uIn.value = cam && inSq(st, cam.position.x, cam.position.z, 0) ? 1 : 0;
+      const fg = G.scene && G.scene.fog; if (fg) { u.uFogC.value.copy(fg.color); u.uFogD.value = fg.isFogExp2 ? fg.density : 0; }
+    }
+    wrapFx();
+    if (!f.up) { w.veilPass = false; st._pOut = undefined; return; }
+    if (P && !P.dead) {
+      // (walked in: a ring where they went through, a breath of it heard; inside once clear of the wall, and from then on held)
+      const inNow = inSq(st, P.pos.x, P.pos.z, 0);
+      if (!st.inMe && inNow && st._pOut) { const q = onLine(st, P.pos); if (SH.ripple(V(q.x, P.pos.y + 1.1, q.z), 2) && G.sfx.ordeal) G.sfx.ordeal('veilPass', P.pos); }
+      st._pOut = !inNow;
+      if (!st.inMe && inSq(st, P.pos.x, P.pos.z, SH.IN_M)) st.inMe = true;
+      // (inside, and found past the wall all the same - a blink, a shove the walls missed: set back inside, where there is floor to
+      // stand on there; where the square's edge is a drop the veil has no wall, and the drop may be taken, as it always could)
+      if (st.inMe && !inSq(st, P.pos.x, P.pos.z, 0.25)) {
+        const { C, FH } = st.spot, to = { x: P.pos.x, z: P.pos.z }, lim = FH - SH.IN_M;
+        for (const ax of ['x', 'z']) { const c = ax === 'x' ? C.x : C.z, d = to[ax] - c; if (Math.abs(d) > lim) to[ax] = c + Math.sign(d) * lim; }
+        const i = w.navIdx(to.x, to.z), fl = i >= 0 ? w.nf[i] : -100;
+        if (fl > P.pos.y - 3 && fl < P.pos.y + 1.2 && inSq(st, P.pos.x, P.pos.z, -2.5)) {
+          if (Math.abs(P.pos.x - to.x) > 1e-6) P.vel.x = 0; if (Math.abs(P.pos.z - to.z) > 1e-6) P.vel.z = 0;
+          P.pos.x = to.x; P.pos.z = to.z;
+        } else st.inMe = false;
+      }
+    }
+    w.veilPass = !st.inMe;
+    // (the others, walking in: their ring on this screen too)
+    const seen = st._oOut || (st._oOut = new WeakMap());
+    for (const p of SH.others()) { const o = !inSq(st, p.x, p.z, 0); if (!o && seen.get(p) === true) { const q = onLine(st, p); SH.ripple(V(q.x, p.y + 1.1, q.z), 2); } seen.set(p, o); }
+    // (the trial's foes: held inside - a throw the walls missed sets them back within it; a guest's are the host's)
+    if (SH.role() !== 'guest') for (const e of st.foes) {
+      if (!e.alive || e.dying || inSq(st, e.pos.x, e.pos.z, 0.1) || !inSq(st, e.pos.x, e.pos.z, -3)) continue;
+      const { C, FH } = st.spot, lim = FH - (e.radius || 0.5) - 0.2;
+      for (const ax of ['x', 'z']) { const c = ax === 'x' ? C.x : C.z, d = e.pos[ax] - c; if (Math.abs(d) > lim) { e.pos[ax] = c + Math.sign(d) * lim; if (e.vel) e.vel[ax] = 0; } }
+    }
+  }
+  // what strikes the veil: the marks a shot or a blast leaves on a wall (a hole, sparks, dust) are a ring on it instead, and a soft
+  // dull sound. Put round the game's own drawing of them (fx.js, weapons.js, combat.js draw them where the shot stopped)
+  let wrapped = false;
+  function hitVeil(p) { if (SH.ripple(p) && G.sfx.ordeal) G.sfx.ordeal('veilHit', p); }
+  function wrapFx() {
+    if (wrapped || !G.fx || !G.sfx) return;
+    wrapped = true;
+    const dec = G.fx.decal;
+    if (dec) G.fx.decal = function (p) { if (p && SH.onVeil(p, 0.3)) { hitVeil(p); return null; } return dec.apply(this, arguments); };
+    for (const k of ['sparks', 'dust']) {
+      const f0 = G.fx[k]; if (!f0) continue;
+      G.fx[k] = function (p) { if (p && SH.onVeil(p, 0.3)) { hitVeil(p); return null; } return f0.apply(this, arguments); };
+    }
+    const imp = G.sfx.impact;
+    if (imp) G.sfx.impact = function (p, surf) { if (surf === 'veil') return; return imp.apply(this, arguments); };
+  }
   function lights(st, dt) {
     const fight = st.phase === 'call' || st.phase === 'fight', won = st.phase === 'won' || st.phase === 'done', blue = st.w.blue && G.Blue && G.Blue.light;
     const col = (c) => (blue ? G.Blue.light(c) : c);
@@ -806,7 +1092,7 @@
       if (s.flame < 0.02 && want === 0) s.flame = 0;
     }
     const L = st.lamp, L2 = st.lamp2;
-    const want = st.dark ? 0 : fight ? 4.6 : won ? 6.5 : 2.2, want2 = st.dark ? 0 : fight ? 3.4 : won ? 4.5 : 1.4;
+    const want = st.dark ? 0 : fight ? 4.6 : won ? 6.5 : 3.2, want2 = st.dark ? 0 : fight ? 3.4 : won ? 4.5 : 2.0;
     L.intensity += (want - L.intensity) * Math.min(1, dt * 2.5); L2.intensity += (want2 - L2.intensity) * Math.min(1, dt * 2.5);
     const c = fight ? '#d0502a' : won ? '#e8b870' : '#d8a060';
     if (L._c !== c) { L._c = c; L.color = col(c); L2.color = col(fight ? '#b84020' : won ? '#d8a868' : '#b88048'); }
@@ -823,7 +1109,7 @@
     const now = performance.now(); if (hud._t && now - hud._t < 90) return; hud._t = now;
     const T = SH.timeFor(st.n), left = st.phase === 'call' ? T : st.left, sec = Math.ceil(left);
     const tt = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-    const sub = st.phase === 'call' ? `柵が上がる — ${Math.max(0, SH.CALL - st.t).toFixed(1)}秒` : `第${Math.max(1, st.wave)}波 / ${st.waves || 3} ・ 残り <b>${st.alive}</b>体`;
+    const sub = st.phase === 'call' ? `魔物が来る — ${Math.max(0, SH.CALL + 0.7 - st.t).toFixed(1)}秒` : `第${Math.max(1, st.wave)}波 / ${st.waves || 3} ・ 残り <b>${st.alive}</b>体`;
     const el = hud.children;
     if (el[1].textContent !== tt) el[1].textContent = tt;
     el[2].firstChild.style.width = (clamp(left / T, 0, 1) * 100).toFixed(1) + '%';
@@ -838,13 +1124,17 @@
     const g = new THREE.Group(), M = mats(G.world || { mats: {} }), B = bellGeo();
     if (!M.relief) M.relief = new THREE.MeshStandardMaterial({ map: reliefTex(), transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3 });
     g.add(new THREE.Mesh(B.body, M.bronze), new THREE.Mesh(B.clap, M.wax), new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), M.relief), new THREE.Mesh(B.crown, M.rust));
+    // (the veil and the column of smoke: their shaders made with the rest)
+    const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 1, 0, 1, 0, 0], 3)); vg.setAttribute('aH', new THREE.Float32BufferAttribute([0, 1, 0], 1));
+    const vm = new THREE.Mesh(vg, veilMat()); vm.frustumCulled = false; g.add(vm);
+    const bm = new THREE.Mesh(beaconGeo(), beaconMat()); bm.frustumCulled = false; bm.scale.setScalar(0.05); g.add(bm);
     return g;
   };
 
   // ------------------------------------------------ the compass (ui.js): where it stands
   SH.compass = function () {
     const st = SH.st, out = [];
-    if (st && st.w === G.world && st.phase !== 'spent' && st.phase !== 'lost' && st.phase !== 'done') out.push([st.spot.S.x, st.spot.S.z, '🔔']);
+    if (st && st.w === G.world && st.phase !== 'spent' && st.phase !== 'lost' && st.phase !== 'done') out.push([st.spot.S.x, st.spot.S.z, st.phase === 'won' && st.mine ? '🪨' : '🔔']);
     // (a skill stone of yours on the floor, not on the shrine's stand)
     if (G.SkillStone) for (const t of G.SkillStone.list) if (!t.gone && !t.shrine) out.push([t.pos.x, t.pos.z, '🪨']);
     return out;

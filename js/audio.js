@@ -4509,6 +4509,31 @@
       const s = Math.max(1, Math.min(10, k || 10)), f = 620 + (10 - s) * 45;
       strike(t, out, [[f, 0.18, 0.08], [f * 2.3, 0.07, 0.05], [f * 3.9, 0.03, 0.03]], { g: 0.1, hp: 1800 });
       nz({ t, buf: 'brown', f: [['lowpass', 260]], g: 0.15, a: 0.002, d: 0.05, to: out });
+      return;
+    }
+    // veil: the shrine's veil of smoke rising round the square (a long breath of air drawn up, a low hum swelling under it);
+    // veilPass: walking through it (a soft hush past the ears); veilHit: a shot or a throw stopped on it (a dull muffled thud, no ring)
+    if (kind === 'veil') {
+      if (!voice(1.4)) return;
+      const out = dest(pos || null, 0.7); out.gain.value = 0.55;
+      nz({ t, buf: 'pink', f: [['bandpass', 260, 0.7, 1100, 1.1]], g: 0.24, a: 0.45, d: 0.9, to: out });
+      nz({ t, buf: 'brown', f: [['lowpass', 180, 0.7, 380, 1.0]], g: 0.3, a: 0.5, d: 0.8, to: out });
+      tn({ t: t + 0.1, f0: 73, f1: 77, d: 1.6, a: 0.7, g: 0.08, to: out, type: 'triangle', lp: 260 });
+      return;
+    }
+    if (kind === 'veilPass') {
+      if (!voice(0.5)) return;
+      const out = dest(null, 0.3); out.gain.value = 0.4;
+      nz({ t, buf: 'pink', f: [['bandpass', 700, 0.6, 300, 0.4]], g: 0.22, a: 0.08, d: 0.35, to: out });
+      nz({ t, buf: 'brown', f: [['lowpass', 220]], g: 0.15, a: 0.06, d: 0.3, to: out });
+      return;
+    }
+    if (kind === 'veilHit') {
+      if (!voice(0.25)) return;
+      const out = dest(pos || null, 0.35); out.gain.value = 0.45;
+      nz({ t, buf: 'brown', f: [['lowpass', 520, 0.8, 200, 0.12]], g: 0.35, a: 0.002, d: 0.14, to: out });
+      nz({ t, buf: 'pink', f: [['bandpass', 1200, 1.2, 500, 0.2]], g: 0.08, a: 0.01, d: 0.22, to: out });
+      tn({ t, f0: 110, f1: 70, d: 0.18, g: 0.06, to: out, type: 'sine' });
     }
   };
 })();

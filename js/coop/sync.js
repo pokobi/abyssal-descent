@@ -530,6 +530,8 @@
       SH.nameOf = (id) => { if (id === K.id) return K.name || ''; const rp = K.players.get(id); return rp ? rp.name : ''; };
       SH.colOf = (id) => (K.colOf ? K.colOf(id) : '#e8d6b0');
       SH.others = () => (K.live ? [...K.players.values()].filter((rp) => rp.id !== K.id && !rp.dead && rp.pos).map((rp) => rp.pos) : []);
+      // (where a guest stands, on the host: what the veil is judged by for that guest's blows)
+      SH.posOf = (id) => { const rp = K.players.get(id); return rp ? rp.to || rp.pos || null : null; };
       SH.foeMul = () => (K.live ? 1 + 0.6 * Math.max(0, K.players.size - 1) : 1);
       SH.net = (m) => { if (K.live) K.send(m); };
       K.handlers.oso = function (m) { if (K.role !== 'host') SH.apply(m); };

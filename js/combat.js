@@ -87,6 +87,7 @@
   C.stunImmune = (e) => e.boss || (e.mut && e.mut.nullify) || G.game.time < (e.stunImmuneUntil || 0);
   C.stun = function (e, d) {
     if (!e.alive || C.stunImmune(e)) return;
+    if (e.ordeal && G.Shrine && G.Shrine.blockStatus(e, 'stun')) return; // (the shrine's veil between you: shrine.js)
     const now = G.game.time;
     e.stunRes = Math.max(0, (e.stunRes || 0) - (now - (e.stunResT ?? now)) * 0.2); e.stunResT = now;
     const dur = d * (1 - Math.min(0.8, e.stunRes));
@@ -249,6 +250,9 @@
   C.damageEnemy = function (e, amount, info) {
     if (!e || !e.alive || e.dying || e.state === 'undying') return 0; // an undying foe lying down before it rises takes nothing
     info = info || {};
+    // the shrine's veil: what it should have stopped (it stops shots, throws, blasts, zones and chains where they meet it) and reached
+    // a foe of the trial across it all the same lands nothing, shows nothing (shrine.js SH.blockHit: a ring on the veil, counted)
+    if (e.ordeal && G.Shrine && G.Shrine.blockHit(e, info)) return 0;
     // no weak spot while a shield holds (the shot is an ordinary hit; see also enemies.js raycastAll)
     if (info.head && e.shield > 0) info = Object.assign({}, info, { head: false, part: 'body' });
     const src = info.src || 'bullet';
@@ -453,6 +457,7 @@
   const dotPow = (kind, floor) => Math.max(floor, (C._hit || C.refHit() * 0.6) * DOT_K[kind]);
   C.status = function (e, kind, stacks) {
     if (!e || !e.alive || (e.mut && e.mut.nullify)) return;
+    if (e.ordeal && G.Shrine && G.Shrine.blockStatus(e, kind)) return; // (the shrine's veil between you: shrine.js)
     const s = e.st; stacks = stacks || 1;
     const st = P.stats;
     const dotMul = 1 + (st.dotDmg || 0);
@@ -600,6 +605,7 @@
     const kb = (info.knock ?? 6) * (G.Classes ? G.Classes.blastKnockK() : 1), slam = !!(G.Classes && G.Classes.slam()) && kb > 0;
     for (const e of G.enemies.inRadius(pos, r + 0.6)) {
       if (info.los && !C.pileLos(pos, e)) continue;
+      if (G.Shrine && G.Shrine.cut(pos, e.pos)) continue; // (a blast does not spread through the shrine's veil)
       const dd = Math.max(0, e.pos.distanceTo(pos) - e.radius);
       const k = 1 - 0.5 * Math.min(1, dd / r);
       const dir = e.pos.clone().sub(pos).setY(0); dir.y = 0.5; dir.normalize();
@@ -625,7 +631,7 @@
     if (cur) hit.add(cur);
     for (let i = 0; i < n; i++) {
       let best = null, bd = range;
-      for (const e of G.enemies.inRadius(pos, range)) { if (hit.has(e)) continue; const d = e.centerPos().distanceTo(pos); if (d < bd) { bd = d; best = e; } }
+      for (const e of G.enemies.inRadius(pos, range)) { if (hit.has(e) || (G.Shrine && G.Shrine.cut(pos, e.pos))) continue; const d = e.centerPos().distanceTo(pos); if (d < bd) { bd = d; best = e; } }
       if (!best) break;
       const np = best.centerPos();
       G.fx.lightning(pos, np, 0xd0e4ff);
@@ -708,6 +714,7 @@
     if (!P || P.dead || (G.game.state !== 'playing' && G.game.state !== 'inv')) return 0;
     info = info || {};
     if (P.invulnT > 0 || (G.game.dev && G.game.dev.god)) return 0;
+    if (G.Shrine && G.Shrine.blockHurt(info)) return 0; // (a foe of the trial, the shrine's veil between it and you: shrine.js)
     if (G.Classes && G.Classes.parry(amount, info)) return 0; // 見切り (剣士): parried
     // info.fixed: an exact share of max HP (the last guardian's gravity crash): no scaling, defence, armour or dodge; shields and guard buffs still count.
     // A fall into the void (src 'fall') is fixed and more: straight off the HP, past the overshield, the guard, the shield and the caps below
@@ -1163,7 +1170,7 @@
         const dmg = z.dps * iv;
         if (z.enemy) {
           // hazard to the player
-          if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && Math.abs(pl.pos.y - p.y) < 2) {
+          if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && Math.abs(pl.pos.y - p.y) < 2 && !(G.Shrine && G.Shrine.cut(p, pl.pos))) {
             if (z.kind === 'web') { pl.st.slow = Math.max(pl.st.slow || 0, 0.7); }
             else C.damagePlayer(dmg, { src: 'aoe', elem: z.kind === 'acid' ? 'poison' : z.elem, pos: p });
           }
@@ -1171,6 +1178,7 @@
           const list = G.enemies.inRadius(p, r);
           for (const e of list) {
             if (Math.abs(e.pos.y - p.y) > 3 && !e.def.flyer) continue;
+            if (G.Shrine && G.Shrine.cut(p, e.pos)) continue; // (a zone stops at the shrine's veil)
             if (z.kind === 'fire') { C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, el: z.el, silent: false, proc: true, noMarker: true }); C.status(e, 'burn', 1); }
             else if (z.kind === 'poison') { C.status(e, 'poison', z.stacks || 1); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); }
             else if (z.kind === 'frost') { C.status(e, 'frost', 1); if (G.Elem) G.Elem.give(e, z.el || G.Elem.skEl(z.sk) || 'ice'); }

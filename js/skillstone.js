@@ -210,6 +210,69 @@
   // co-op is told of the ones you have and take (sync.js); the slot of this player among the players
   SS.onTake = null;
   const shaftMat = () => new THREE.MeshBasicMaterial({ map: G.Tex.spr.soft, color: 0xb89a68, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  // What makes a stone seen from across an area (as the chests' and the 秘伝の書's are): a shaft of dusty light standing over it (a
+  // sheet turned to the eye), a ring cut in old gold on the floor round it turning slowly, its grade's colour (taken down toward old
+  // gold) in both and in a thin edge of light round the slab, breathing. Each its own material (their strength is the stone's own)
+  let BTX = null;
+  function beamTex() {
+    if (BTX) return BTX;
+    const N = G.Tex.pn, W = 64, H = 256;
+    const sh = document.createElement('canvas'); sh.width = W; sh.height = H; const g = sh.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x / (W - 1), up = 1 - y / (H - 1);
+      const across = Math.pow(Math.max(0, 1 - Math.abs(u - 0.5) * 2), 1.8);
+      const along = Math.pow(1 - up, 1.6) * Math.min(1, up * 14 + 0.15);
+      const streak = 0.75 + 0.35 * N.fb(u * 9, up * 1.2, 811, 3);
+      const k = Math.max(0, Math.min(1, across * along * streak));
+      const i = (y * W + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = k * 255;
+    }
+    g.putImageData(im, 0, 0);
+    const S = 256, rc = document.createElement('canvas'); rc.width = rc.height = S; const q = rc.getContext('2d');
+    q.translate(S / 2, S / 2);
+    // (a ring of light with a cut line in it, four short notches across it, a soft glow inside fading to the stone)
+    const gr = q.createRadialGradient(0, 0, S * 0.18, 0, 0, S * 0.46); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.75, 'rgba(255,255,255,0.18)'); gr.addColorStop(0.9, 'rgba(255,255,255,0.75)'); gr.addColorStop(0.96, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    q.fillStyle = gr; q.beginPath(); q.arc(0, 0, S * 0.46, 0, Math.PI * 2); q.fill();
+    q.strokeStyle = 'rgba(255,255,255,0.9)'; q.lineWidth = 3; q.beginPath(); q.arc(0, 0, S * 0.36, 0, Math.PI * 2); q.stroke();
+    q.lineWidth = 5; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.3; q.beginPath(); q.moveTo(Math.cos(a) * S * 0.33, Math.sin(a) * S * 0.33); q.lineTo(Math.cos(a) * S * 0.45, Math.sin(a) * S * 0.45); q.stroke(); }
+    const tx = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    BTX = { beam: tx(sh), ring: tx(rc) };
+    return BTX;
+  }
+  // the grade's colour for the light: its hue kept, taken down toward old gold
+  function gradeCol(id) {
+    const def = G.SKILL_BY_ID[id], c = new THREE.Color(G.RARITY[def && def.rarity] ? G.RARITY[def.rarity].color : '#c8a060');
+    const out = G.fx && G.fx.tone ? G.fx.tone(c.getHex()) : c;
+    return out.lerp(new THREE.Color(0xc89a58), 0.4);
+  }
+  let RIMG = null, BEAMG = null, RINGG = null;
+  function markGeo() {
+    if (!RIMG) { RIMG = geo().clone(); RIMG.translate(0, -STOT / 2, 0); BEAMG = new THREE.PlaneGeometry(1.2, 6); BEAMG.translate(0, 3, 0); RINGG = new THREE.PlaneGeometry(1.5, 1.5); RINGG.rotateX(-Math.PI / 2); }
+    return { rim: RIMG, beam: BEAMG, ring: RINGG };
+  }
+  function marks(t, id, root, w, pos) {
+    const T = beamTex(), Gm = markGeo(), col = gradeCol(id);
+    const add = { transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false };
+    const fx = new THREE.Group(); fx.position.copy(pos);
+    const beam = new THREE.Mesh(Gm.beam, new THREE.MeshBasicMaterial(Object.assign({ map: T.beam, color: col.clone().lerp(new THREE.Color(0xd8c090), 0.45), side: THREE.DoubleSide }, add)));
+    beam.renderOrder = 4; fx.add(beam);
+    const ring = new THREE.Mesh(Gm.ring, new THREE.MeshBasicMaterial(Object.assign({ map: T.ring, color: col, polygonOffset: true, polygonOffsetFactor: -3 }, add)));
+    ring.position.y = 0.03; if (t.shrine) ring.scale.setScalar(0.62); fx.add(ring);
+    w.group.add(fx);
+    const rim = new THREE.Mesh(Gm.rim, new THREE.MeshBasicMaterial(Object.assign({ color: col, side: THREE.BackSide }, add)));
+    rim.position.set(0, STOT / 2, 0); rim.scale.set(1.12, 1.08, 1.6); rim.renderOrder = 3;
+    t.g.add(rim);
+    t.mk = { fx, beam, ring, rim };
+    void root;
+  }
+  // their strength (k: 0 to 1) this frame, breathing
+  function markTick(t, k, time) {
+    const M = t.mk; if (!M) return;
+    const br = 0.82 + 0.18 * Math.sin(time * 1.6 + t.pos.x * 3);
+    M.beam.material.opacity = 0.34 * k * br; M.ring.material.opacity = 0.55 * k * br; M.rim.material.opacity = 0.32 * k * (0.7 + 0.3 * Math.sin(time * 2.3 + t.pos.z));
+    M.ring.rotation.y = time * 0.25;
+    if (G.camera) M.beam.rotation.y = Math.atan2(G.camera.position.x - t.pos.x, G.camera.position.z - t.pos.z);
+    M.fx.visible = M.rim.visible = k > 0.005;
+  }
   // a stone standing in the floor: its foot sunk a few cm, leaning back, turned by where it is; a little warm light on the floor
   // before it and a small lamp of the world's light pool. o: { ghost, name, col, fall (from that height, toppling as it comes), src,
   // shrine (on the stand: no lamp of its own, no floor light), yaw }
@@ -233,6 +296,7 @@
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, opacity: 0.85 })); sp.scale.set(1.3, 0.33, 1); sp.position.y = 0.85; root.add(sp);
     }
     if (t.fall) { lean.position.y = t.fall; lean.rotation.set(0.9, 0, 0.6); }
+    if (!t.ghost) marks(t, id, root, w, pos);
     w.group.add(root);
     (t.ghost ? SS.ghosts : SS.list).push(t);
     if (!t.ghost && !t.shrine) keep();
@@ -247,6 +311,7 @@
       g.add(SS.mesh(id));
       const gm = SS.mesh(id, { mat: ghostMat(id) }); gm.position.x = 1; g.add(gm);
       const pool = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), shaftMat()); pool.rotation.x = -Math.PI / 2; g.add(pool);
+      g.add(markSample());
       if (G.FoeSkill && G.FoeSkill.warmObj) g.add(G.FoeSkill.warmObj(id));
       if (G.Shrine && G.Shrine.warmObj) g.add(G.Shrine.warmObj());
       G.scene.add(g);
@@ -265,10 +330,19 @@
       kitG.add(SS.mesh(id));
       const gm = SS.mesh(id, { mat: ghostMat(id) }); gm.position.x = 1; kitG.add(gm);
       const pool = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), shaftMat()); pool.rotation.x = -Math.PI / 2; kitG.add(pool);
+      kitG.add(markSample());
       if (G.FoeSkill && G.FoeSkill.warmObj) kitG.add(G.FoeSkill.warmObj(id));
     }
     return kitG;
   };
+  // (the marks of a stone, for warmup.js: a shaft, a ring, an edge, faint)
+  function markSample() {
+    const T = beamTex(), Gm = markGeo(), g = new THREE.Group(), add = { transparent: true, opacity: 0.01, blending: THREE.AdditiveBlending, depthWrite: false };
+    g.add(new THREE.Mesh(Gm.beam, new THREE.MeshBasicMaterial(Object.assign({ map: T.beam, side: THREE.DoubleSide }, add))));
+    g.add(new THREE.Mesh(Gm.ring, new THREE.MeshBasicMaterial(Object.assign({ map: T.ring, polygonOffset: true, polygonOffsetFactor: -3 }, add))));
+    g.add(new THREE.Mesh(Gm.rim, new THREE.MeshBasicMaterial(Object.assign({ side: THREE.BackSide }, add))));
+    return g;
+  }
   const GHOST = new Map();
   function ghostMat(id) {
     if (GHOST.has(id)) return GHOST.get(id);
@@ -278,6 +352,7 @@
     if (t.root.parent) t.root.parent.remove(t.root);
     if (t.pool) { if (t.pool.parent) t.pool.parent.remove(t.pool); t.pool.geometry.dispose(); t.pool.material.dispose(); }
     if (t.light) { t.light.intensity = 0; t.light.range = 0; }
+    if (t.mk) { if (t.mk.fx.parent) t.mk.fx.parent.remove(t.mk.fx); for (const m of [t.mk.beam, t.mk.ring, t.mk.rim]) m.material.dispose(); t.mk = null; }
     t.gone = true;
   }
   SS.remove = function (t) {
@@ -470,9 +545,12 @@
           } else { t.lean.position.y = y; const k = 1 - clamp(t.ft / 0.7, 0, 1); t.lean.rotation.set(-0.2 + 1.1 * k + Math.sin(t.ft * 11) * 0.15 * k, 0, 0.6 * k); }
           continue;
         }
-        if (t.ghost || t.shrine) continue;
+        if (t.ghost) continue;
+        // (the shrine's: its marks come up as it stands clear of the stand, and stay while it waits there)
+        if (t.shrine) { if (t.rise) { markTick(t, 0, time); continue; } t.upK = Math.min(1, (t.upK || 0) + dt / 1.2); markTick(t, ss(0, 1, t.upK), time); continue; }
         // (the light comes up after it lands and breathes slowly; dust motes drift up in it near enough to be seen)
         const age = time - (t.landT === undefined ? (t.landT = time) : t.landT), up = ss(0, 1.2, age), br = 0.85 + 0.15 * Math.sin(time * 1.4 + t.pos.x);
+        markTick(t, up, time);
         if (t.pool) t.pool.material.opacity = 0.2 * up * br;
         if (t.light) t.light.intensity = 2.2 * up * br;
         const dd = t.pos.distanceToSquared(P.pos);
@@ -487,7 +565,7 @@
   // ------------------------------------------------ where your stones lie (screen marks, through walls)
   let markEl = null;
   function markers() {
-    const GM = G.game, P = G.player, list = SS.list.filter((t) => t.landed && !t.gone && !t.shrine);
+    const GM = G.game, P = G.player, list = SS.list.filter((t) => t.landed && !t.gone && (!t.shrine || !t.rise));
     const show = GM.state === 'playing' && list.length > 0;
     if (!show) { if (markEl) markEl.style.display = 'none'; return; }
     if (!markEl) { markEl = document.createElement('div'); markEl.id = 'ss-marks'; (G.ui.el.hud || document.body).appendChild(markEl); }

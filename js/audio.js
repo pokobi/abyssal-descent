@@ -86,7 +86,7 @@
     const n = NEW(), o = outdoor() && !(n && uw);
     reverb.buffer = n ? (o ? irOut : irIn) : irOld; revSend.gain.value = (n && o ? 0.4 : 0.55) * (n && uw ? 1.35 : 1) * (n && frost ? 1.2 : 1);
     eqLo.gain.value = n ? 2.5 : 0; eqHi.gain.value = n ? 2 : 0;
-    if (n && A._setKey !== n + '|' + outdoor()) shotWarm(!outdoor());   // (the guns in your hands, ready for the new place before they are fired)
+    if (n && A._setKey !== n + '|' + outdoor()) { shotWarm(!outdoor()); setTimeout(() => A.boomPrep(), 400); }   // (the guns in your hands, and the commonest blasts, ready for the new place before they are needed)
     A._setKey = n + '|' + outdoor();
   };
   A.init = function () {
@@ -105,6 +105,7 @@
     for (let i = 0; i < 4097; i++) { const x = i / 2048 - 1, a = Math.abs(x); ec[i] = a <= 0.96 ? x : Math.sign(x) * (0.96 + 0.0395 * Math.tanh((a - 0.96) / 0.0395)); }
     edge.curve = ec;
     master.connect(muffle); muffle.connect(eqLo); eqLo.connect(eqHi); eqHi.connect(comp); comp.connect(lim); lim.connect(edge); edge.connect(ctx.destination);
+    A._stage = { comp, lim, edge, master };   // (measurements: the last stages, to be metered after the master volume)
     dry = ctx.createGain(); dry.gain.value = 1; dry.connect(master);
     reverb = ctx.createConvolver(); irOld = makeIR(2.8, 2.6); reverb.buffer = irOld;
     irIn = makeIR2(3.0, { rt: 2.3, hf: 0.5, hfFall: 1.3, er: 12, erSpan: 0.07 }); irOut = makeIR2(1.8, { rt: 1.0, hf: 0.35, hfFall: 2.6, er: 5, erSpan: 0.12, slap: 0.21, tailG: 0.6 });
@@ -182,11 +183,26 @@
     g.connect(to);
     return g;
   }
-  function voice(dur) {
-    if (voices >= MAXV) return false;
-    voices++; setTimeout(() => voices--, (dur + 0.1) * 1000);
+  // (measurements: how many sounds are held and how many were turned away, and by whom - A._tag is set by whoever measures)
+  A.vstat = { refused: 0, by: {}, most: 0 };
+  A.voicesNow = () => voices;
+  // (a kind of sound that comes in floods - every bullet's strike, every body hit, foes' guns and voices, the long roll of a blast -
+  // holds no more than VCAP[k] of the seats at once: past that, more of the same kind is dropped and the rest of the seats stay free
+  // for everything else. Before this, 37 shots a second with their strikes filled all MAXV seats and for a second at a time nothing
+  // more was heard, your own shots and the cues among it. pri: a cue that must be heard (it still holds a seat, it is never turned
+  // away). Your own shots hold no seat at all: they keep their own count, see ownBody)
+  const VCAP = { gun: 10, impact: 6, flesh: 6, ric: 3, boom: 40, boomTail: 3, foe: 12, bounce: 4 }, vk = {};
+  function voice(dur, k, pri) {
+    const cap = k ? VCAP[k] : 0;
+    if (!pri && (voices >= MAXV || (cap && (vk[k] || 0) >= cap))) { A.vstat.refused++; const t = A._tag || k || '?'; A.vstat.by[t] = (A.vstat.by[t] || 0) + 1; return false; }
+    if (voices + 1 > A.vstat.most) A.vstat.most = voices + 1;
+    voices++; if (cap) vk[k] = (vk[k] || 0) + 1;
+    setTimeout(() => { voices--; if (cap) vk[k]--; }, (dur + 0.1) * 1000);
     return true;
   }
+  // (the seat a recording's key asks for: its kind, and whether it is a cue that must be heard)
+  const smpKind = (key) => (key.startsWith('impact_') ? 'impact' : key === 'hit_flesh' ? 'flesh' : key === 'explosion_tail' ? 'boomTail' : key === 'bounce' ? 'bounce' : key.startsWith('mon_') ? 'foe' : '');
+  const SMPPRI = { hurt: 1, ult_ready: 1 };
   // filtered noise burst
   function nz(o) {
     const t0 = o.t || ctx.currentTime;
@@ -337,7 +353,7 @@
     let i = Math.floor(Math.random() * n); if (n > 1 && i === lastOf[key]) i = (i + 1) % n;   // (never the same one twice running)
     const buf = bufs[b.f[i]];
     if (!buf) { fetchBuf(b.f[i]); return false; }
-    if (!voice(Math.min(1.5, buf.duration))) return true;   // (too much sounding already: it is dropped, and nothing stands in for it)
+    if (!voice(Math.min(1.5, buf.duration), smpKind(key), !!SMPPRI[key])) return true;   // (too much sounding already: it is dropped, and nothing stands in for it)
     lastOf[key] = i;
     try {
       const src = ctx.createBufferSource(); src.buffer = buf;
@@ -1370,12 +1386,31 @@
     if (!set || !set.length) { const b = shotMake(pl); if (!pl.R) { for (let i = 0; i < 4; i++) shotQ.push(q); shotFill(); } return b; }
     let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === shotLast[pl.key]) i = (i + 1) % set.length; shotLast[pl.key] = i; return set[i];
   }
-  const tailLast = {};
+  const tailLast = {}, tailPlay = {}, tailAcc = {};
+  // (In fast fire the place's tail and the open ground's roll are not started again at every shot: one is started at most every TAILGAP s,
+  // carrying the shots since the last one - their shares added as power (sqrt of the sum of squares), so the fire's tail is as loud as
+  // before. At 37 shots a second each shot used to start three more recordings of 1-2 s, and the hundreds sounding at once took the
+  // audio thread past what it can do in time - the sound broke up, and fell seconds behind)
+  const TAILGAP = 0.085;
+  const tailFold = (k, t, share) => { tailAcc[k] = (tailAcc[k] || 0) + share * share; if (t - (tailPlay[k] === undefined ? -9 : tailPlay[k]) < TAILGAP) return 0; tailPlay[k] = t; const g = Math.sqrt(tailAcc[k]); tailAcc[k] = 0; return g; };
+  // (your own shots: no more than OWNK sounding at once - the oldest one's body let go in a short fade as a new one comes in (its tail,
+  // the place answering, is left to ring). The front and the body of a shot are its first few tens of ms; what is cut is the end of
+  // its recording, under the shots after it. At 10 shots a second OWNK reaches back 0.8 s: only the fastest fire is touched - at 37.5 a
+  // second some 37 recordings of a second each were sounding at once, now 8)
+  const OWNK = 8, ownBody = [];
+  function ownKeep(t, list) {
+    for (let i = ownBody.length - 1; i >= 0; i--) if (t - ownBody[i].t > 2.5) ownBody.splice(i, 1);
+    ownBody.push({ t, list });
+    while (ownBody.length > (A.ownK || OWNK)) {   // (A.ownK: another count, for the measurements)
+      const o = ownBody.shift(), now = ctx.currentTime;
+      for (const [s, g] of o.list) { try { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.03); s.stop(now + 0.035); } catch (e) { /* over already */ } }
+    }
+  }
   // (the sounds of a hit - the body struck, the head, the kill - are heard over your own shot, which goes off in the same frame: they
   // go the guns' own way (gunDry), round what pulls the rest down as your shot goes off (they were pulled down 4-10 dB with it), and
   // when your shot went off a moment ago they are laid in HITD after its burst, not on it. The recorded shots, brighter over 2 kHz than
   // the synthesized ones were, covered the head's crack (some 1.7-3.2 kHz): it is higher now, over the shot's top - see A.headshot)
-  let lastOwnT = -9;
+  let lastOwnT = -9, ownRun = 0;
   const HITD = 0.035;
   const hitT = () => { const t = ctx.currentTime; return t - lastOwnT < 0.1 ? Math.max(t, lastOwnT + HITD) : t; };
   function newShot(kind, opts) {
@@ -1385,8 +1420,13 @@
     // (a recorded shot: its pitch a hair off at each shot (+-1.2 %) and its level (+-0.4 dB), nothing more)
     const at = opts.pos || null, out = dest(at, p.wet, gunDry), src = ctx.createBufferSource(), rate = (opts.id && !supp ? 0.97 + hr(hs(opts.id), 1) * 0.06 : 1) * vr(1, pl.R ? 0.012 : 0.015);
     out.gain.value = v * p.lv * pl.gv * vr(1, pl.R ? 0.045 : 0.05); src.buffer = buf; src.playbackRate.value = rate;
+    // (your own shots asked for in one instant - a gun fires one a frame, but a page held up for a moment can hand over several at once -
+    // are the same front laid on itself: each one more in the same 12 ms comes in at 1/sqrt(n), so they add up as power, not as amplitude;
+    // 20 at once had come to the limiter 20 dB over its ceiling and held the whole sound down for a second)
+    if (!at && opts.id) { ownRun = t - lastOwnT < 0.012 ? ownRun + 1 : 0; if (ownRun) out.gain.value /= Math.sqrt(1 + ownRun); }
     if (pl.R) A.shotStats.play = [pl.key, pl.recs[0] && pl.recs[0].nm, rate, out.gain.value];
-    if (!pl.R) { src.connect(out); src.start(t); }
+    const mine = !at && !!opts.id, bodies = mine ? [] : null;
+    if (!pl.R) { src.connect(out); src.start(t); if (bodies) bodies.push([src, out]); }
     else {
       // A recorded shot. How far off it is: a foe's from its place; a friend's (no place and no gun's id: coop/core.js plays it at 0.8 -
       // d / 80 for d m off) from that level; opts.dist where the caller knows it. From RFAR[0] m the far recording comes in over the near
@@ -1396,22 +1436,25 @@
       if (dist === undefined && !at && !opts.id && opts.vol !== undefined) dist = Math.max(0, (0.8 - opts.vol) * 80);
       const m0 = supp ? 0 : Math.min(1, Math.max(0, ((dist || 0) - RFAR[0]) / (RFAR[1] - RFAR[0]))), m = m0 * m0 * (3 - 2 * m0), gn = Math.cos((m * Math.PI) / 2), gf = Math.sin((m * Math.PI) / 2);
       // (the place's tail: in fast fire each shot's share of it smaller, so that the fire's tail is as one shot's - a foe's fire and your own apart)
-      const tk = at || !opts.id ? 'o' : 'm', share = Math.max(0.25, Math.min(1, (t - (tailLast[tk] || -9)) / 0.35)); tailLast[tk] = t;
+      const tk = at || !opts.id ? 'o' : 'm', share = tailFold(tk, t, Math.max(0.25, Math.min(1, (t - (tailLast[tk] || -9)) / 0.35))); tailLast[tk] = t;
       const play = (b, g) => {
         const s1 = ctx.createBufferSource(), g1 = ctx.createGain(); g1.gain.value = g; s1.buffer = b; s1.playbackRate.value = rate; s1.connect(g1); g1.connect(out); s1.start(t);
-        if (b.tail) playTail(b.tail, g * share, rate, out, t);
+        if (bodies) bodies.push([s1, g1]);
+        if (b.tail && share) playTail(b.tail, g * share, rate, out, t);
       };
       if (gn > 0.02) play(buf, gn);
       if (gf > 0.02) { const fp = shotPlan(kind, false, auto, room, fl, true, rId(opts)); if (fp.R && fp.far) play(takeOf(fp, [kind, false, auto, room, fl, true, rId(opts)]), gf); else play(buf, gf); }
     }
     // (the rest pulled down round your own shot only: one asked for from a place - a foe's, a guardian's - or with no gun's id - a friend's -
     // is another's, and leaves the rest as it is)
-    const own = !at && !!opts.id;
-    if (own) lastOwnT = t;
+    const own = mine;
+    if (own) { lastOwnT = t; ownKeep(t, bodies); }
     if (own && pl.duck) duckOthers(t, pl.duck);
     // (on open ground the roll after it; in fast fire each shot's share of it is smaller, so that the fire rolls as one shot would)
-    if (!room && p.tail) {
-      const share = Math.max(0.2, Math.min(1, (t - lastTail) / 0.4)), e = dest(at, 0, gunDry), s2 = ctx.createBufferSource(); lastTail = t;
+    const rshare = !room && p.tail ? tailFold('roll', t, Math.max(0.2, Math.min(1, (t - lastTail) / 0.4))) : 0;
+    if (!room && p.tail) lastTail = t;
+    if (rshare) {
+      const share = rshare, e = dest(at, 0, gunDry), s2 = ctx.createBufferSource();
       e.gain.value = v * p.lv * p.tl * share * 0.8 * pl.gv; s2.buffer = tailTake(); s2.playbackRate.value = Math.min(2, 1.5 / p.tail) * vr(1, 0.04); s2.connect(e); s2.start(t);
     }
     if (p.cas && opts.id && t - lastCase > 0.15 && Math.random() < p.cas[0]) {   // (your own gun's empties only: a shot asked for without a gun's id is another's - a guardian's, a friend's)
@@ -1426,8 +1469,11 @@
     if (kind === 'revolver') A.mech('click', 0.2, 0.75 * mv, own);
   }
   A.gun = function (kind, opts) {
-    if (!ctx || !voice(1)) return;
+    if (!ctx) return;
     opts = opts || {};
+    // (your own shot - no place, a gun's id - is never turned away and holds no seat: it keeps its own count (ownBody). Another's - a
+    // foe's, a guardian's, a friend's - holds one of the guns' seats)
+    if (!(!opts.pos && opts.id) && !voice(1, 'gun')) return;
     // (the arc thrower's shot is the nail gun's at half, as weapons.js plays your own: a friend's comes here as 'tesla', which has no
     // shot of its own and was the assault rifle's layers)
     if (kind === 'tesla') { kind = 'nail'; opts = Object.assign({}, opts, { vol: (opts.vol || 1) * 0.5 }); }
@@ -1473,7 +1519,7 @@
   A.launcher = function (kind) {
     if (!ctx) return;
     if ((kind === 'rocket' || kind === 'rail' || kind === 'crossbow') && smp('launch_' + kind)) return;
-    if (!voice(1)) return;
+    if (!voice(1, '', true)) return;   // (your own launch: never turned away)
     if (NEW() && SHOT[kind]) {
       // (the new set: the launch itself in layers, as a shot is; then what goes on after it, its low end shorter than it was - it held
       // the whole of it under a dull roar)
@@ -1836,7 +1882,7 @@
   A.hitFlesh = function (pos, head, big) {
     if (!ctx) return;
     if (!head && smp('hit_flesh', pos, big ? 1 : 0.7, big ? 0.9 : 1, 0.15, gunDry)) return;
-    if (!voice(0.3)) return;
+    if (!voice(0.3, 'flesh')) return;
     const t = ctx.currentTime, out = dest(pos, 0.15, gunDry);
     out.gain.value = big ? 1 : 0.7;
     nz({ t, buf: 'pink', f: [['lowpass', vr(900, 0.2), 1.2]], g: 0.7, d: 0.07, to: out });
@@ -1910,7 +1956,7 @@
     if (kill) { nz({ t: t + 0.03, buf: 'pink', f: [['bandpass', 1300, 1]], g: 0.7, d: 0.12, to: out }); tn({ t: t + 0.025, f0: 420, f1: 220, d: 0.1, g: 0.35, to: out, type: 'triangle', lp: 1200 }); }
   };
   A.ricochet = function (pos) {
-    if (!ctx || !voice(0.3) || Math.random() < 0.5) return;
+    if (!ctx || Math.random() < 0.5 || !voice(0.3, 'ric')) return;   // (a seat taken only by one that is played)
     const t = ctx.currentTime, out = dest(pos, 0.3); out.gain.value = 0.3;
     if (NEW()) {
       // (the new set) a bullet glancing off: the knock of it, then the whine of it tumbling away - a falling note that throbs as it
@@ -1929,7 +1975,7 @@
     nz({ t, f: [['bandpass', 2800, 6, 1400, 0.25]], g: 0.3, d: 0.25, to: out });
   };
   A.impact = function (pos, surface) {
-    if (!ctx || smp('impact_' + (surface === 'wood' || surface === 'metal' ? surface : 'stone'), pos, 0.45, 1, 0.3) || !voice(0.2)) return;
+    if (!ctx || smp('impact_' + (surface === 'wood' || surface === 'metal' ? surface : 'stone'), pos, 0.45, 1, 0.3) || !voice(0.2, 'impact')) return;
     const t = ctx.currentTime, out = dest(pos, 0.3); out.gain.value = 0.45;
     if (surface === 'wood') { nz({ t, f: [['bandpass', 700, 2]], g: 0.5, d: 0.05, to: out }); tn({ t, f0: 220, f1: 120, d: 0.05, g: 0.2, to: out }); }
     else if (surface === 'metal') { nz({ t, f: [['bandpass', 2400, 5]], g: 0.4, d: 0.05, to: out }); tn({ t, f0: vr(1500, 0.1), d: 0.12, g: 0.06, to: out }); }
@@ -1947,9 +1993,57 @@
   A.explosion = function (pos, size) {
     if (!ctx) return;
     size = size || 1;
-    if (smp('explosion', pos, Math.min(1.6, 0.8 + size * 0.3), 1.08 - Math.min(0.3, size * 0.1), 1.0)) return;
-    const t = ctx.currentTime, out = dest(pos, 1.0); out.gain.value = Math.min(1.6, 0.8 + size * 0.3);
-    smp('explosion_tail', pos, Math.min(1, 0.45 + size * 0.2), 1.05 - Math.min(0.25, size * 0.08), 0.8); // (under it, a recorded blast rolling away)
+    // (many at once - a belt of grenades, the bomblets of a cluster - are heard as more, not as each one at full: the k-th in a quarter of
+    // a second comes in at sqrt(2 / k) of its level, so 8 together come out some 6 dB over one, not 9 dB, and 32 some 7 dB, not 15)
+    const t = ctx.currentTime;
+    while (boomHist.length && t - boomHist[0] > 0.25) boomHist.shift();
+    // (and those set off in the same instant (30 ms) - several fuses running out in one frame - start at once, their low tones in step:
+    // they add up as amplitude, not power. Each one more of them comes in a further 1/sqrt(m) down, and a little later (up to 20 ms), so
+    // that their lows fall out of step)
+    let m = 0; for (const x of boomHist) if (t - x < 0.03) m++;
+    const ck = (boomHist.length < 2 ? 1 : Math.sqrt(2 / boomHist.length)) / Math.sqrt(1 + m), bt = m ? t + Math.random() * 0.02 : t; boomHist.push(t);
+    if (smp('explosion', pos, Math.min(1.6, 0.8 + size * 0.3) * ck, 1.08 - Math.min(0.3, size * 0.1), 1.0)) return;
+    if (!voice(1.2 + size * 0.4, 'boom')) return;
+    const out = dest(pos, 1.0); out.gain.value = Math.min(1.6, 0.8 + size * 0.3) * ck;
+    smp('explosion_tail', pos, Math.min(1, 0.45 + size * 0.2) * ck, 1.05 - Math.min(0.25, size * 0.08), 0.8); // (under it, a recorded blast rolling away)
+    // (the blast is written once into a buffer for each size and place (boomBake) and played as one source: made live it was some 27
+    // sources and 90 nodes for 1-2 s, and a belt of grenades with its bomblets - 32 blasts - was a thousand sources at once, more than
+    // the audio thread could render in time. Until a size's buffer is in, it is made live, two at a time at most)
+    const od = NEW() && outdoor(), bs = boomSize(size), key = bs + '|' + od, set = boomSets[key];
+    if (set && set.length && !A.noBake) {   // (A.noBake: always made live, to measure the one against the other)
+      let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === boomLast[key]) i = (i + 1) % set.length; boomLast[key] = i;
+      const s = ctx.createBufferSource(); s.buffer = set[i]; s.connect(out); s.start(bt);
+      if (set.length < BOOMN) boomBake(bs, od);
+      return;
+    }
+    boomBake(bs, od);
+    if (boomLive >= 2 && !A.noBake) return;
+    boomLive++; setTimeout(() => boomLive--, (1.2 + size * 0.4) * 1000);
+    boomSynth(t, out, size, od, () => { const e = dest(pos, 1.0, dry); e.gain.value = 0.25; return e; });
+  };
+  // the blast itself, made into out from t; echo(): where open ground's late roll goes (its own level, 0.25)
+  const BOOMS = [0.3, 0.45, 0.65, 1, 1.5, 2.2], BOOMN = 2, boomSets = {}, boomBusy = {}, boomLast = {}, boomHist = [];
+  let boomLive = 0;
+  const boomSize = (s) => { let b = BOOMS[0]; for (const q of BOOMS) if (Math.abs(Math.log(q / s)) < Math.abs(Math.log(b / s))) b = q; return b; };
+  // (one take of a size and place, written by an offline context through the same graph: the very nodes it is made of live, so the
+  // buffer is the live blast as it would have sounded - mono, as the live one goes mono into its place)
+  function boomBake(bs, od) {
+    const key = bs + '|' + od;
+    if (boomBusy[key] || (boomSets[key] && boomSets[key].length >= BOOMN) || !window.OfflineAudioContext) return;
+    const keep = ctx, sr = ctx.sampleRate, g0 = Math.min(1.6, 0.8 + bs * 0.3);
+    let off;
+    try {
+      boomBusy[key] = 1;
+      off = new OfflineAudioContext(1, Math.ceil((2.0 + bs * 0.75) * sr), sr);
+      ctx = off;
+      const o = off.createGain(); o.connect(off.destination);
+      boomSynth(0.004, o, bs, od, () => { const e = off.createGain(); e.gain.value = 0.25 / g0; e.connect(o); return e; });
+    } catch (e) { boomBusy[key] = 0; return; } finally { ctx = keep; }
+    off.startRendering().then((b) => { boomBusy[key] = 0; (boomSets[key] || (boomSets[key] = [])).push(b); if (boomSets[key].length < BOOMN) boomBake(bs, od); }).catch(() => { boomBusy[key] = 0; });
+  }
+  A.boomPrep = function () { if (!ctx) return; const od = NEW() && outdoor(); for (const bs of [0.45, 1]) boomBake(bs, od); };
+  A.boomStats = () => Object.keys(boomSets).map((k) => k + ':' + boomSets[k].length).join(' ');
+  function boomSynth(t, out, size, od, echo) {
     tn({ t, f0: 75, f1: 28, d: 0.8 + size * 0.3, g: 1.0, to: out, type: 'sine' });
     nz({ t, buf: 'brown', f: [['lowpass', 1200, 0.6, 120, 1.2]], g: 1.0, a: 0.004, d: 1.0 + size * 0.4, to: out });
     nz({ t, f: [['lowpass', 5000, 0.5, 600, 0.3]], g: 0.6, d: 0.25, to: out });
@@ -1960,9 +2054,9 @@
       tn({ t, f0: 44, f1: 19, d: 1.1 + size * 0.4, g: 0.45, to: out, type: 'sine' });
       nz({ t, f: [['highpass', 2600]], g: 0.3, d: 0.018, to: out });
       for (let i = 0; i < 9 + Math.round(size * 3); i++) { const dl = 0.45 + Math.random() * (1.0 + size * 0.3); nz({ t: t + dl, buf: i % 3 ? 'white' : 'pink', f: [['bandpass', vr(i % 3 ? 3000 : 900, 0.4), i % 3 ? 4 : 1.5]], g: 0.05 + Math.random() * 0.05, d: 0.02 + Math.random() * 0.05, to: out }); }
-      if (outdoor()) { const e = dest(pos, 1.0, dry); e.gain.value = 0.25; nz({ t: t + 0.26, buf: 'brown', f: [['lowpass', 700, 0.6, 150, 0.9]], g: 0.8, a: 0.03, d: 1.1, to: e }); }
+      if (od) { const e = echo(); nz({ t: t + 0.26, buf: 'brown', f: [['lowpass', 700, 0.6, 150, 0.9]], g: 0.8, a: 0.03, d: 1.1, to: e }); }
     }
-  };
+  }
   A.melee = function (hit) {
     if (!ctx) return;
     if (smp('swing', null, 0.6)) { if (hit) setTimeout(() => smp('melee_blunt', null, 0.8), 80); return; }
@@ -2022,7 +2116,7 @@
     nz({ t: t + 0.08, buf: 'pink', f: [['bandpass', 600, 1, 1600, 0.2]], g: 0.35, a: 0.04, d: 0.16, to: out });
   };
   A.bounce = function (pos, v) {
-    if (!ctx || smp('bounce', pos, Math.min(1, v * 0.12), 1, 0.2) || !voice(0.1)) return;
+    if (!ctx || smp('bounce', pos, Math.min(1, v * 0.12), 1, 0.2) || !voice(0.1, 'bounce')) return;
     const t = ctx.currentTime, out = dest(pos, 0.2); out.gain.value = Math.min(1, v * 0.12);
     nz({ t, f: [['bandpass', 1300, 4]], g: 0.4, d: 0.04, to: out });
     tn({ t, f0: 300, f1: 200, d: 0.04, g: 0.2, to: out });
@@ -2553,7 +2647,7 @@
     if (kind === 'machine') { A.plantFoe(pos, 'mIdle'); return; }   // (the plant's crawler has no voice: a servo, see A.plantFoe)
     pitch = pitch || 1; vol = vol || 1;
     if (smp('mon_' + kind, pos, 0.75 * vol, pitch, 0.45)) return;
-    if (!voice(1)) return;
+    if (!voice(1, 'foe')) return;
     const t = ctx.currentTime, out = dest(pos, 0.45); out.gain.value *= 0.75 * vol;
     if (NEW() && (kind === 'wail' || kind === 'gurgle' || kind === 'slosh')) {
       out.gain.value *= NV[kind];
@@ -3076,7 +3170,7 @@
   // ---- the last guardian's sky (bosses6.js): gravity turning over, the climb into the dark, the new attacks ----
   // the warning: a low chord that bends upward with a reversed cymbal swelling into it
   A.gravWarn = function (dur) {
-    if (!ctx || !voice(dur + 0.3)) return;
+    if (!ctx || !voice(dur + 0.3, '', true)) return;   // (a warning of danger: never turned away)
     const t = ctx.currentTime, out = dest(null, 0.9); out.gain.value = 0.75;
     [55, 82.5, 110].forEach((f, i) => tn({ t, f0: f, f1: f * 2, fd: dur, d: dur, a: dur * 0.6, g: 0.22 - i * 0.04, to: out, type: i ? 'sine' : 'triangle', lp: 900 }));
     nz({ t, buf: 'pink', f: [['highpass', 1500], ['bandpass', 3000, 0.6, 9000, dur]], g: 0.3, a: dur * 0.95, d: 0.05, to: out });

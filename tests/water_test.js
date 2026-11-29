@@ -109,6 +109,44 @@ const PORT = +process.env.COOP_PORT || 9969;
     check(R.off.rms < Math.max(base.rms, base2.rms) * 1.3 && R.off.rms < R.falls.rms * 0.5, `sound: the beds fall silent when there is no water near (${R.off.rms.toFixed(3)} against ${base.rms.toFixed(3)} at the start, ${base2.rms.toFixed(3)} after)`);
     check(ex(R.splash) > ex(R.shot), 'sound: a big splash is louder than a shot into the water');
     check(ex(R.falls) > ex(R.lap), 'sound: a fall roars louder than still water laps');
+    // (a flood of sound (audio.js voice / ownKeep / tailFold / boomBake): the fastest fire, 37.5 shots a second with a strike or a hit
+    // on most of them, for 15 s, and 30 blasts at once in the middle of it. Your own shots are never turned away, nothing in the output is
+    // not a number, it never falls silent, after the master nothing goes over the ceiling, and the audio thread keeps up with the clock
+    // (it fell 2-10 s behind before: the sound broke up and then stopped). The master is turned up for it: the browser itself is muted)
+    const F = JSON.parse(await p.eval(`(async () => {
+      const A = G.sfx, wait = (ms) => new Promise((r) => setTimeout(r, ms)); A.setVolume(0.8);
+      const tap = A.tap(), ctx = tap.context, st = A._stage, L = A.listener;
+      const meter = (node) => { const pr = ctx.createScriptProcessor(1024, 2, 1), z = ctx.createGain(); z.gain.value = 0; const m = { pk: 0, ss: 0, n: 0, nan: 0, win: [] };
+        pr.onaudioprocess = (e) => { const a = e.inputBuffer.getChannelData(0), b = e.inputBuffer.getChannelData(1); let ss = 0; for (let i = 0; i < a.length; i++) { if (!Number.isFinite(a[i]) || !Number.isFinite(b[i])) { m.nan++; continue; } m.pk = Math.max(m.pk, Math.abs(a[i]), Math.abs(b[i])); ss += a[i] * a[i] + b[i] * b[i]; } m.win.push(Math.sqrt(ss / (a.length * 2))); };
+        node.connect(pr); pr.connect(z); z.connect(ctx.destination); return m; };
+      const post = meter(st.edge), pre = meter(tap);
+      const P = Object.getPrototypeOf(Object.getPrototypeOf(ctx)), mk = P.createBufferSource; let made = 0; P.createBufferSource = function () { made++; return mk.apply(this, arguments); };
+      const ahead = () => ({ x: L.x + (Math.random() - 0.5) * 6, y: L.y, z: L.z - 6 - Math.random() * 14 });
+      let own = 0, ownRef = 0;
+      const shot = () => { own++; const m0 = made; A.gun('minigun', { id: 'm_cyclone', rar: 'common', auto: true }); if (made === m0) ownRef++;
+        if (Math.random() < 0.5) A.impact(ahead(), 'stone'); if (Math.random() < 0.35) { A.hitFlesh(ahead(), false, false); A.hitConfirm(false); } if (Math.random() < 0.08) A.ricochet(ahead()); };
+      await wait(300); post.win.length = 0; pre.win.length = 0;
+      const p0 = performance.now(), c0 = ctx.currentTime; let next = p0, booms = false;
+      while (performance.now() - p0 < 15000) {
+        const now = performance.now();
+        if (next <= now) { shot(); next = now - next > 1000 / 37.5 ? now + 1000 / 37.5 : next + 1000 / 37.5; }   // (one a tick at most, as the game fires one a frame: a late tick does not fire what it missed all at once)
+        if (!booms && now - p0 > 7000) { booms = true; for (let i = 0; i < 30; i++) A.explosion(ahead(), i < 8 ? 1 : 0.4); }
+        await wait(4);
+      }
+      const lag = (performance.now() - p0) / 1000 - (ctx.currentTime - c0);
+      await wait(200);
+      // (after it: ten more of your own shots, each one played)
+      let after = 0; for (let i = 0; i < 10; i++) { const m0 = made; A.gun('minigun', { id: 'm_cyclone', rar: 'common', auto: true }); if (made > m0) after++; await wait(27); }
+      P.createBufferSource = mk; await wait(300); A.setVolume(0);
+      let run = 0, sil = 0; for (const r of post.win.slice(4)) { if (r < 3e-4) { run++; sil = Math.max(sil, run); } else run = 0; }
+      return JSON.stringify({ own, ownRef, after, nan: post.nan + pre.nan, peak: post.pk, silentMs: Math.round(sil * 1024 / ctx.sampleRate * 1000), lag, booms: A.boomStats() });
+    })()`));
+    console.log('     flood:', JSON.stringify(F));
+    check(F.own > 400 && F.ownRef === 0 && F.after === 10, `flood: none of your own shots is turned away in the fastest fire with 30 blasts (${F.ownRef} of ${F.own}, after it ${F.after} of 10)`);
+    check(F.nan === 0, `flood: nothing in the output is not a number (${F.nan})`);
+    check(F.silentMs < 60, `flood: the sound never falls silent while it is fired (longest silence ${F.silentMs} ms)`);
+    check(F.peak <= 1.0, `flood: after the master nothing goes over the ceiling (peak ${F.peak.toFixed(3)})`);
+    check(F.lag < 1.5, `flood: the audio thread keeps up with the clock (${F.lag.toFixed(2)} s behind after 15 s; a PC busy with other work can push it up)`);
     const errs = await ev("return window.__e.slice()");
     check(!errs.length && !p.errs.length, 'no errors ' + errs.concat(p.errs).slice(0, 3).join(' | ').slice(0, 300));
   } catch (e) { check(false, 'crashed: ' + (e && e.message || e)); }

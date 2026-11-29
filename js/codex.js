@@ -285,16 +285,16 @@
     if (STAGES) return STAGES;
     const R = G.Run;
     // (the new fields show once they are in the game; a tier's fields are drawn per segment, so each lists every segment of its tier)
-    const keys = Object.keys(FIELD_INFO).filter((k) => ['grave', 'gate', 'halls', 'ruin'].includes(k) || (R.ready && R.ready(k)));
+    // (a retired field is in no segment's draw while its pool has another field: it is not listed)
+    const retired = (key) => !!(R.RETIRED && R.RETIRED.has(key) && R.drawPool && R.drawPool(key).some((f) => f !== key && R.ready(f)));
+    const keys = Object.keys(FIELD_INFO).filter((k) => (['grave', 'gate', 'halls', 'ruin'].includes(k) || (R.ready && R.ready(k))) && !retired(k));
     keys.sort((a, b) => (R.tierOf ? R.tierOf(a) - R.tierOf(b) : 0));
     STAGES = keys.map((key, i) => {
       const B = G.Tex.BIOMES[key], F = FIELD_INFO[key];
       const where = [];
-      // (a retired field, met only in a run that drew it before, is in no segment's draw while its pool has another field)
-      const retired = !!(R.RETIRED && R.RETIRED.has(key) && R.drawPool && R.drawPool(key).some((f) => f !== key && R.ready(f)));
       const same = (f, D, k) => (R.drawPool ? R.drawPool(f, D, k).includes(key) : f === key); // (the segments that draw this field: the middle tiers share one pool, a harder difficulty borrows shallower tiers)
-      for (const d of ['easy', 'normal', 'hard', 'extra'].filter((x) => x !== 'extra' || extraOpen())) R.DIFFS[d].segs.forEach(([f], k) => { if (same(f, R.DIFFS[d], k) && !retired) where.push(`${R.DIFFS[d].name} 区分${k + 1}`); });
-      return { id: 'stage_' + key, key, idx: i, name: B ? B.name : R.FIELD_NAME[key] || key, icon: F.icon, rarity: F.rarity, desc: retired ? F.desc + '（新しいランには現れない）' : F.desc, where };
+      for (const d of ['easy', 'normal', 'hard', 'extra'].filter((x) => x !== 'extra' || extraOpen())) R.DIFFS[d].segs.forEach(([f], k) => { if (same(f, R.DIFFS[d], k)) where.push(`${R.DIFFS[d].name} 区分${k + 1}`); });
+      return { id: 'stage_' + key, key, idx: i, name: B ? B.name : R.FIELD_NAME[key] || key, icon: F.icon, rarity: F.rarity, desc: F.desc, where };
     });
     return STAGES;
   }

@@ -489,7 +489,17 @@
   // weapon parts: the kinds of weapon the workbench marks as recommended for the class (parts.js; parts themselves have no kind)
   const PART = { assault: { smg: 1.5, sg: 1.5 }, sniper: { sr: 2 }, blade: { ml: 2 }, heavy: { ml: 1.5 }, grenadier: { sp: 1.5 } };
   CL.partW = (fam) => { const x = G.player && PART[G.player.cls]; return (x && x[fam]) || 1; };
-  CL.pick = function (r, list) { if (!list.length) return undefined; if (list.every((o) => CL.weight(o) === 1)) return r.pick(list); return r.weighted(list, (o) => CL.weight(o)); };
+  // The class's own kinds of gun and blade: within a rarity about half the picks are one of them, however few of them there are (the rest fall
+  // evenly over the whole list); its other favourites keep x1.3. One weighted draw either way, so every class spends the random stream alike.
+  CL.FAV_ARMS = 0.5;
+  CL.pick = function (r, list) {
+    if (!list.length) return undefined;
+    if (list.every((o) => CL.weight(o) === 1)) return r.pick(list);
+    const arm = (o) => (o.kind === 'weapon' || o.kind === 'melee') && CL.weight(o) > 1, n = list.length, f = list.filter(arm).length;
+    if (!f || f === n) return r.weighted(list, (o) => CL.weight(o));
+    const T = CL.FAV_ARMS + (1 - CL.FAV_ARMS) * f / n, w = Math.max(1.3, T * (n - f) / (f * (1 - T)));
+    return r.weighted(list, (o) => (arm(o) ? w : CL.weight(o)));
+  };
   // the 不屈の城塞 of a team-mate near you takes a quarter off what you suffer (co-op hooks this in)
   CL.allyGuard = () => false;
 

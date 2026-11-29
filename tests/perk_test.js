@@ -233,9 +233,10 @@ window.T = {
     check(gr.hp1 === 1 && gr.inv >= 1.9 && gr.left >= 89 && gr.again === 500, `重装兵 不屈: a lethal blow leaves 1 HP and 2 s untouchable (${gr.hp1}, ${gr.inv} s), then not again for 90 s (${gr.left})`);
 
     // ---------------- 術士
+    // (昂る理: the dummy is taken away before the 8 s pass - the weather or the floor under it could set off a reaction of its own meanwhile)
     const mg = await J(p, `const C = G.Classes, A = G.abilities; let P = T.as('mage'); const rx0 = C.rxMul(); const fb = A.makeSlot('fireball'), dash = A.makeSlot('dash'); const c0 = [A.cdOf(fb), A.cdOf(dash)];
       P = T.as('mage', ['mage_1a']); const rx1 = C.rxMul(); P = T.as('mage', ['mage_1b']); const c1 = [A.cdOf(fb), A.cdOf(dash)];
-      P = T.as('mage', ['mage_2a']); const e = T.mk(5); for (let i = 0; i < 12; i++) C.onReaction(e, 'boil', {}); const n = C.rxStacks(), add = C.dmgAdd(P, 5); C.onReaction(e, 'boil', { echo: true }); T.step(8.1); const n2 = C.rxStacks(); T.clean();
+      P = T.as('mage', ['mage_2a']); const e = T.mk(5); for (let i = 0; i < 12; i++) C.onReaction(e, 'boil', {}); const n = C.rxStacks(), add = C.dmgAdd(P, 5); C.onReaction(e, 'boil', { echo: true }); T.clean(); T.step(8.1); const n2 = C.rxStacks();
       P = T.as('mage', ['mage_2b']); P.os = 0; const e2 = T.mk(5); C.onReaction(e2, 'freeze', {}); const os1 = P.os; for (let i = 0; i < 20; i++) C.onReaction(e2, 'freeze', {}); const os2 = P.os; T.clean();
       const r = (x) => Math.round(x * 100) / 100; return { rx: [rx0, rx1], cd: [r(c1[0] / c0[0]), r(c1[1] / c0[1])], n, add: r(add), n2, os: [os1, os2] };`);
     check(mg.rx.join() === '0.2,0.35' && mg.cd.join() === '0.8,1', `術士 元素の奔流: reactions +35% (${mg.rx}); 詠唱短縮: the fireball cools 20% faster, a skill with no element not (${mg.cd})`);

@@ -2364,6 +2364,8 @@
         for (const id of e.mut ? Object.keys(e.mut) : e.mutView || []) { const m = G.Depth.MUT_BY_ID[id]; if (m) { chips.push([m.ch || m.name[0], '#' + m.col.toString(16).padStart(6, '0')]); names.push(m.name); } }
         if (e.eliteMod2) { chips.push([e.eliteMod2.id === 'fast' ? '疾' : e.eliteMod2.id === 'rage' ? '狂' : '再', '#ff6040']); names.push(e.eliteMod2.id === 'fast' ? '俊足' : e.eliteMod2.id === 'rage' ? '狂暴' : '再生'); }
         if (e.pileRes) { chips.push(['衝' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][e.pileRes], '#b0a090']); names.push('衝撃耐性' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][e.pileRes]); }
+        // (a skill it uses, and drops when it falls: the first chip, foeskill.js)
+        if (e.fsk && G.FoeSkill) { const c = G.FoeSkill.chip(e); if (c) { chips.unshift([c[0], c[1]]); names.unshift(c[2]); } }
         const shown = chips.slice(0, 4).map(([t, c]) => `<i style="--c:${c}">${t}</i>`).join('') + (chips.length > 4 ? `<i class="more">+${chips.length - 4}</i>` : '');
         b.ch.innerHTML = shown; b.xn.textContent = names.join('・');
         // (rank: colour of the name + the 精鋭 tag; no emoji prefixes)

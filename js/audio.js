@@ -4224,4 +4224,159 @@
     tn({ t, f0: 1300, f1: 700, d: 0.3, g: 0.05, to: out, type: 'sine' });
     nz({ t, f: [['bandpass', 3000, 2, 1500, 0.25]], g: 0.06, a: 0.02, d: 0.25, to: out });
   };
+
+  // ---------- skill stones (skillstone.js) ----------
+  // land: a slab of stone dropped on the floor; lift: taken up out of the floor, grit falling off it; learn: what is cut in it read (a low
+  // hum and one soft struck note of its gold); crumble: the stone falling to dust and grit
+  A.stone = function (kind, pos) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (kind === 'land') {
+      if (!voice(0.5)) return;
+      const out = dest(pos || null, 0.35); out.gain.value = 0.75;
+      nz({ t, buf: 'brown', f: [['lowpass', 260]], g: 0.7, a: 0.002, d: 0.16, to: out });
+      strike(t + 0.003, out, [[310, 0.3, 0.07], [760, 0.16, 0.05], [1420, 0.07, 0.03], [2600, 0.03, 0.02]], { g: 0.12, hp: 1800, at: [0, 0.09, 0.15], lv: [1, 0.3, 0.12] });
+      for (let i = 0; i < 6; i++) nz({ t: t + 0.03 + Math.random() * 0.25, f: [['highpass', 2200 + Math.random() * 2500]], g: 0.04 + Math.random() * 0.05, a: 0.001, d: 0.012, to: out });
+      return;
+    }
+    if (kind === 'lift') {
+      if (!voice(0.5)) return;
+      const out = dest(null, 0.2); out.gain.value = 0.5;
+      nz({ t, buf: 'pink', f: [['bandpass', 900, 0.9, 1500, 0.3]], g: 0.22, a: 0.03, d: 0.3, to: out });
+      for (let i = 0; i < 8; i++) nz({ t: t + 0.05 + Math.random() * 0.35, f: [['highpass', 2500 + Math.random() * 2500]], g: 0.03 + Math.random() * 0.05, a: 0.001, d: 0.01, to: out });
+      A.mech('grab', 0.02, 0.7);
+      return;
+    }
+    if (kind === 'learn') {
+      if (!voice(2.2)) return;
+      const out = dest(null, 0.7); out.gain.value = 0.42;
+      tn({ t, f0: 98, f1: 104, d: 1.6, a: 0.35, g: 0.12, to: out, type: 'triangle', lp: 420 });
+      tn({ t: t + 0.05, f0: 147, d: 1.3, a: 0.3, g: 0.06, to: out, type: 'sine' });
+      strike(t + 0.12, out, [[784, 0.08, 1.6], [1568, 0.04, 1.1], [2352, 0.02, 0.7], [3920, 0.01, 0.4]], { g: 0.02, hp: 3000 });
+      nz({ t, buf: 'brown', f: [['lowpass', 380, 0.7, 180, 1.2]], g: 0.18, a: 0.25, d: 1.2, to: out });
+      return;
+    }
+    if (kind === 'crumble') {
+      if (!voice(1.0)) return;
+      const out = dest(pos || null, 0.35); out.gain.value = 0.65;
+      nz({ t, buf: 'brown', f: [['lowpass', 520, 0.7, 200, 0.6]], g: 0.4, a: 0.01, d: 0.6, to: out });
+      nz({ t, buf: 'pink', f: [['bandpass', 1800, 0.8, 900, 0.7]], g: 0.16, a: 0.02, d: 0.7, to: out });
+      strike(t, out, [[420, 0.18, 0.05], [980, 0.1, 0.03], [2100, 0.05, 0.02]], { g: 0.1, hp: 2000, at: [0, 0.04, 0.09, 0.16], lv: [1, 0.7, 0.5, 0.3] });
+      for (let i = 0; i < 16; i++) nz({ t: t + Math.random() * 0.75, f: [['highpass', 1800 + Math.random() * 3200]], g: 0.03 + Math.random() * 0.06, a: 0.001, d: 0.01 + Math.random() * 0.015, to: out });
+    }
+  };
+
+  // ---------- a foe's skill (foeskill.js) ----------
+  // wind: what comes before every foe's skill, for as long as it gathers (fire: a draw of breath into a roar; frost: a thin rising hiss;
+  // a storm: crackling; poison, acid, water: a wet bubbling; the dark and blood: a low throb; the earth: a grinding); rush: the charge
+  // breaking from a stand; throw: a hard cast; slam: a heavy body landing
+  A.foeSkill = function (kind, pos, el) {
+    if (!ctx) return;
+    const t = ctx.currentTime, k = String(el || '');
+    if (kind === 'wind') {
+      if (!voice(1.2)) return;
+      const out = dest(pos || null, 0.45); out.gain.value = 0.7;
+      if (/fire|ember|lava|meteor/.test(k)) {
+        nz({ t, buf: 'brown', f: [['lowpass', 220, 0.8, 900, 0.9]], g: 0.5, a: 0.7, d: 0.35, to: out });
+        nz({ t: t + 0.2, buf: 'pink', f: [['bandpass', 600, 0.7, 1400, 0.7]], g: 0.15, a: 0.5, d: 0.3, to: out });
+      } else if (/ice|frost/.test(k)) {
+        nz({ t, f: [['highpass', 3000], ['bandpass', 4200, 1.2, 7000, 0.9]], g: 0.16, a: 0.7, d: 0.3, to: out });
+        strike(t + 0.75, out, [[2400, 0.06, 0.25], [3700, 0.04, 0.2], [5300, 0.02, 0.12]], { g: 0.04, hp: 3500 });
+      } else if (/light|spark|storm|chain|elec/.test(k)) {
+        nz({ t, buf: 'pink', f: [['bandpass', 1500, 1.0, 3500, 0.9]], g: 0.12, a: 0.6, d: 0.3, to: out });
+        for (let i = 0; i < 10; i++) nz({ t: t + 0.1 + Math.random() * 0.75, f: [['highpass', 3000 + Math.random() * 3000]], g: 0.05 + Math.random() * 0.08, a: 0.001, d: 0.008, to: out });
+      } else if (/poison|toxic|acid|drip|water|tide/.test(k)) {
+        nz({ t, buf: 'brown', f: [['bandpass', 380, 1.1, 620, 0.9]], g: 0.35, a: 0.6, d: 0.35, to: out });
+        for (let i = 0; i < 7; i++) tn({ t: t + 0.1 + Math.random() * 0.7, f0: 240 + Math.random() * 260, f1: 600 + Math.random() * 300, d: 0.05, g: 0.05, to: out, type: 'sine' });
+      } else if (/dark|blood|shadow|grav|void/.test(k)) {
+        tn({ t, f0: 55, f1: 70, d: 0.9, a: 0.5, g: 0.22, to: out, type: 'triangle', lp: 260 });
+        nz({ t, buf: 'brown', f: [['lowpass', 300, 0.8, 160, 0.9]], g: 0.35, a: 0.6, d: 0.4, to: out });
+      } else {
+        nz({ t, buf: 'brown', f: [['lowpass', 180, 0.8, 420, 0.9]], g: 0.45, a: 0.6, d: 0.35, to: out });
+        for (let i = 0; i < 6; i++) nz({ t: t + Math.random() * 0.8, f: [['bandpass', 900 + Math.random() * 900, 1.2]], g: 0.05, a: 0.002, d: 0.03, to: out });
+      }
+      return;
+    }
+    if (kind === 'rush') {
+      if (!voice(0.5)) return;
+      const out = dest(pos || null, 0.3); out.gain.value = 0.7;
+      nz({ t, buf: 'brown', f: [['lowpass', 240]], g: 0.55, a: 0.002, d: 0.12, to: out });
+      nz({ t: t + 0.03, buf: 'pink', f: [['bandpass', 700, 0.7, 1800, 0.35]], g: 0.25, a: 0.04, d: 0.35, to: out });
+      return;
+    }
+    if (kind === 'throw') {
+      if (!voice(0.4)) return;
+      const out = dest(pos || null, 0.3); out.gain.value = 0.6;
+      nz({ t, buf: 'pink', f: [['bandpass', 500, 0.8, 2200, 0.22]], g: 0.3, a: 0.02, d: 0.24, to: out });
+      tn({ t, f0: 150, f1: 90, d: 0.12, g: 0.1, to: out, type: 'triangle', lp: 400 });
+      return;
+    }
+    if (kind === 'slam') {
+      if (!voice(0.7)) return;
+      const out = dest(pos || null, 0.5); out.gain.value = 0.8;
+      nz({ t, buf: 'brown', f: [['lowpass', 200]], g: 0.8, a: 0.002, d: 0.3, to: out });
+      tn({ t, f0: 70, f1: 38, d: 0.35, g: 0.3, to: out, type: 'sine' });
+      for (let i = 0; i < 8; i++) nz({ t: t + 0.02 + Math.random() * 0.35, f: [['highpass', 1500 + Math.random() * 2500]], g: 0.03 + Math.random() * 0.05, a: 0.001, d: 0.012, to: out });
+    }
+  };
+
+  // ---------- the shrine of trial (shrine.js) ----------
+  // bell: the shrine's bell struck once (old bronze, the size of a man's head: its hum, prime, tierce, quint and nominal ringing out
+  // for seconds; k: how hard); call: the bell's answer, a low swell under it and the candles drawing up; fence: iron stakes grinding up
+  // out of the ground, knocking; win: a warm low chord rising, the candles flaring; fail: a cold breath through the shrine, the candles
+  // guttering out, a crack; tick: a dry knock for each of the last ten seconds, a little higher as they run out
+  A.ordeal = function (kind, pos, k) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (kind === 'bell') {
+      if (!voice(5)) return;
+      const out = dest(pos || null, 0.9); out.gain.value = 0.5 * Math.min(1.3, Math.max(0.3, k || 1));
+      const f = 233;
+      strike(t, out, [[f * 0.5, 0.5, 5.5], [f, 0.42, 4.2], [f * 1.19, 0.3, 3.4], [f * 1.5, 0.16, 2.6], [f * 2.0, 0.22, 2.2], [f * 2.52, 0.1, 1.6], [f * 3.01, 0.07, 1.2], [f * 4.18, 0.04, 0.8]], { g: 0.06, hp: 1500, d: 0.006 });
+      nz({ t, buf: 'brown', f: [['lowpass', 400]], g: 0.25, a: 0.002, d: 0.08, to: out });
+      return;
+    }
+    if (kind === 'call') {
+      if (!voice(3)) return;
+      const out = dest(pos || null, 0.8); out.gain.value = 0.45;
+      tn({ t: t + 0.2, f0: 58, f1: 62, d: 2.6, a: 1.2, g: 0.2, to: out, type: 'triangle', lp: 240 });
+      nz({ t: t + 0.1, buf: 'brown', f: [['lowpass', 160, 0.7, 520, 2.4]], g: 0.3, a: 1.6, d: 1.0, to: out });
+      nz({ t: t + 0.6, buf: 'pink', f: [['bandpass', 800, 0.8, 1600, 1.0]], g: 0.08, a: 0.6, d: 0.6, to: out });
+      return;
+    }
+    if (kind === 'fence') {
+      if (!voice(1.6)) return;
+      const out = dest(pos || null, 0.6); out.gain.value = 0.7;
+      nz({ t, buf: 'brown', f: [['lowpass', 300, 0.8, 700, 1.0]], g: 0.45, a: 0.05, d: 1.0, to: out });
+      nz({ t, buf: 'pink', f: [['bandpass', 420, 1.6, 980, 1.0]], g: 0.22, a: 0.05, d: 1.0, to: out });
+      const at = [], lv = [];
+      for (let i = 0; i < 14; i++) { at.push(0.04 + Math.random() * 0.95); lv.push(0.25 + Math.random() * 0.75); }
+      at.sort((a, b) => a - b);
+      strike(t, out, [[530, 0.16, 0.18], [1260, 0.1, 0.12], [2210, 0.05, 0.08], [3400, 0.025, 0.05]], { g: 0.05, hp: 2000, at, lv });
+      strike(t + 1.05, out, [[180, 0.4, 0.2], [460, 0.18, 0.14], [1020, 0.08, 0.08]], { g: 0.05, hp: 1500 });
+      return;
+    }
+    if (kind === 'win') {
+      if (!voice(3)) return;
+      const out = dest(pos || null, 0.8); out.gain.value = 0.42;
+      [[110, 0.14], [165, 0.09], [220, 0.07], [330, 0.035]].forEach(([fq, g], i) => tn({ t: t + 0.25 + i * 0.08, f0: fq, d: 2.4, a: 0.7, g, to: out, type: i ? 'sine' : 'triangle', lp: 900 }));
+      nz({ t: t + 0.2, buf: 'brown', f: [['lowpass', 300, 0.7, 900, 0.6]], g: 0.3, a: 0.25, d: 0.8, to: out });
+      return;
+    }
+    if (kind === 'fail') {
+      if (!voice(3)) return;
+      const out = dest(pos || null, 0.8); out.gain.value = 0.5;
+      nz({ t, buf: 'pink', f: [['lowpass', 1400, 0.7, 260, 2.2]], g: 0.3, a: 0.3, d: 2.0, to: out });
+      tn({ t: t + 0.1, f0: 98, f1: 49, d: 2.2, a: 0.2, g: 0.16, to: out, type: 'triangle', lp: 300 });
+      strike(t + 0.9, out, [[380, 0.16, 0.06], [900, 0.08, 0.04], [1900, 0.04, 0.02]], { g: 0.08, hp: 1800, at: [0, 0.05], lv: [1, 0.4] });
+      return;
+    }
+    if (kind === 'tick') {
+      if (!voice(0.3)) return;
+      const out = dest(null, 0.15); out.gain.value = 0.4;
+      const s = Math.max(1, Math.min(10, k || 10)), f = 620 + (10 - s) * 45;
+      strike(t, out, [[f, 0.18, 0.08], [f * 2.3, 0.07, 0.05], [f * 3.9, 0.03, 0.03]], { g: 0.1, hp: 1800 });
+      nz({ t, buf: 'brown', f: [['lowpass', 260]], g: 0.15, a: 0.002, d: 0.05, to: out });
+    }
+  };
 })();

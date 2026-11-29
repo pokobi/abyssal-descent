@@ -193,6 +193,8 @@
     if (skyOff) skyOff();
     try { warmViewmodel(r); } catch (e) { /* ignore */ }
     try { if (G.Tome && G.Tome.warm) G.Tome.warm(r); } catch (e) { /* made at its first fall */ }   // (the 秘伝の書: its pictures and its shaders in the world, tome.js)
+    // (the skill stones, the sign over a skilled foe, the shrine of trial's bell and relief: skillstone.js)
+    try { if (G.SkillStone && G.SkillStone.warm) G.SkillStone.warm(r); } catch (e) { /* made at the first one */ }
     try { await warmShapes(); } catch (e) { /* ignore */ }
     try { if (G.Icons && G.Icons.warm) G.Icons.warm(); } catch (e) { /* ignore */ }
     try { if (G.PStatus && G.PStatus.warm) G.PStatus.warm(); } catch (e) { /* ignore */ }
@@ -247,5 +249,16 @@
   W.ui = function () {
     const UIV = G.InvUI; if (!UIV || !UIV.warm) return;
     try { UIV.warm(); } catch (e) { console.warn('warm ui failed', e); }
+  };
+})();
+
+// the skill stones (one dropped, another player's faint one, its floor light, the sign over a skilled foe: skillstone.js) parked with
+// each area's late kit: warmed only at boot, under the title's lights, the first stone of an area was made again where it fell
+(function () {
+  const W = G.Warm, lk = W && W.lateKit; if (!lk) return;
+  W.lateKit = function () {
+    const kit = lk.apply(this, arguments);
+    try { const o = kit && G.SkillStone && G.SkillStone.kitObj ? G.SkillStone.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit stone', e); }
+    return kit;
   };
 })();

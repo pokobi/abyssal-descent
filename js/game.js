@@ -1065,6 +1065,7 @@
       else if (G.Areas.ROOMS.includes(kind) || kind === 'trial') w = G.LevelGen.room(n, seed, kind, gates);
       else w = G.LevelGen.generate(n, seed, { extraChests: P.stats.extraChests, gates, kind });
     } finally { G.Run._blueGen = false; }
+    if (G.Shrine) G.Shrine.setup(w, n, kind); // (a shrine of trial in this area: built now, before the area is laid out for drawing; shrine.js)
     setWorld(w);
     if (w.field) G.save.mark('items', 'stage_' + w.field);
     if (G.Run.drawOn()) { const f = G.Run.field(n), L = G.save.data.lastFields || (G.save.data.lastFields = []); if (f && !L.includes(f)) { L.push(f); G.save.write(); } } // (a field this game went into: passed over in the next game, runplan.js)
@@ -1402,7 +1403,7 @@
   function sweepCleared() {
     if (!GM.clearSweep || !GM.areaCleared) return;
     for (const e of G.enemies.list) {
-      if (!e.alive || e.custom || e.ally || e.isTarget || e.graveSpawn || e.def.id === 'mimic_gold' || e.def.id === 'mimic_trap') continue; // a mimic that bit after the clear is a fight you chose
+      if (!e.alive || e.custom || e.ally || e.isTarget || e.graveSpawn || e.ordeal || e.def.id === 'mimic_gold' || e.def.id === 'mimic_trap') continue; // a mimic that bit after the clear is a fight you chose
       G.fx.smoke(e.centerPos(), 6, 1, 0x1a1412, 1, 1);
       e.noReward = true; e.alive = false; e.dying = false; e.remove && e.remove();
     }
@@ -1598,7 +1599,7 @@
     }
     if (bossKill && G.Run.revivesAllowed()) { P.revives++; setTimeout(() => G.ui.toast(`🪔 守護者の魂を奪い、魂の灯火が一つ灯った（${P.revives}灯）`, 'good'), 1200); }
     const O = GM.objective; if (O) O.done = true;
-    for (const e of G.enemies.list) if (e.alive && !e.boss && !e.isTarget && e.def.id !== 'mimic_gold' && e.def.id !== 'mimic_trap') { G.fx.smoke(e.centerPos(), 6, 1, 0x1a1412, 1, 1); e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: 'clear', proc: true }, 0); }
+    for (const e of G.enemies.list) if (e.alive && !e.boss && !e.isTarget && !e.ordeal && e.def.id !== 'mimic_gold' && e.def.id !== 'mimic_trap') { G.fx.smoke(e.centerPos(), 6, 1, 0x1a1412, 1, 1); e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: 'clear', proc: true }, 0); }
     G.combat.collectAllPickups();
     const n = GM.area;
     const t = GM.time - GM.areaStartT;
@@ -2174,6 +2175,7 @@
     };
     if (G.Rift.active()) { const q = G.Rift.reach(); consider(G.Rift.target(), q.r, { type: 'rift' }, q.d); }
     if (G.Tome) G.Tome.consider(consider); // (a guardian's 秘伝の書 on the floor)
+    if (G.SkillStone) G.SkillStone.consider(consider); // (a skill stone on the floor, the stones of a shrine of trial: skillstone.js, shrine.js)
     if (GM.shop) {
       for (const o of GM.shop.offers) if (!o.sold) consider(o.pos, 0.6, { type: 'offer', o });
       if (GM.stage === 'shop') {
@@ -2202,7 +2204,8 @@
         if (!nearBest || perp < nearBest.perp) nearBest = { type: 'corpse', c, perp };
       }
     }
-    if (cBest && cT < bd) { bd = cT; best = cBest; }
+    // (a skill stone the crosshair is on is what is meant, even with a body behind or about it: a stone is small, a body's box is large)
+    if (cBest && cT < bd && !(best && best.type === 'stone')) { bd = cT; best = cBest; }
     for (const g of G.Inv.ground) consider(g.pos, 0.6, { type: 'loot', g }, 3.2);
     if (w.benchPos && G.Parts) consider(w.benchPos, 1.0, { type: 'partbench' }, 3.6);
     for (const it of w.interactables) {
@@ -2297,6 +2300,10 @@
     } else if (best.type === 'tome') {
       // the 秘伝の書 (tome.js): picked up and read
       G.Tome.prompt(best, I);
+      return;
+    } else if (best.prompt) {
+      // a thing that says and does its own (skillstone.js, shrine.js)
+      best.prompt(best, I);
       return;
     }
     if (I.hit('interact')) doInteract(best);
@@ -2956,6 +2963,7 @@
     G.PStatus.update(gdt);
     G.HudX.update(gdt);
     G.Rift.update(gdt);
+    if (G.SkillStone) G.SkillStone.tick(gdt); // (skill stones, foes' skills, the shrine of trial: skillstone.js, foeskill.js, shrine.js)
     if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.start(G.bosses.forArea(GM.area), GM.area, G.world); }
     updateInteraction(gdt);
     G.Inv.tick(gdt);

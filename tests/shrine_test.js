@@ -1,0 +1,278 @@
+'use strict';
+// 試練の祠 (js/shrine.js, with the stones of js/skillstone.js): a small old shrine with three skills on an iron stand, in one area of
+// every few; one chosen, a fence of bars rises round the square before it, foes of the area come in three waves, all killed in time and
+// the chosen skill stands on the stand to be taken; out of time, it is lost, the foes go, the shrine goes dark for good.
+//   1. Where it stands, in every field a run can draw (runplan.js R.TIERS, the blue of the deep segments too), over several seeds:
+//      - it is placed at all (an ordinary area of the field has room for it)
+//      - from where you come in you walk (no jump: the player's box, a step of 0.5 m, falling anywhere, swimming up deep water, as
+//        tests/door_test.js works it out) to the stand, near enough to take a stone from it (3.2 m from the eye)
+//      - every exit of the area is still walked to with the shrine standing
+//      - its fence up: from the floor before the stand you walk to the middle of the square (the fight's floor is one), and how much of
+//        the floor outside the fence you would get to is told (not failed: the fence stands only where the floor is)
+//      - built twice from the same seed, it is the same (where it stands, every collider); the area's own colliders are the ones built
+//        without it (it is added after them), and the area's draw of foes (GM.arng) is not drawn from
+//   2. The trial, in a running game (one field): the stand's three skills (none ミシック, none you have, no two the same), the bell on
+//      the compass; begun: the fence's walls up, the foes marked as the shrine's (outside the area's count and its save), the timer;
+//      killed in time: won, the chosen stone on the stand, the fence down, taken into a free slot; out of time: lost, its foes gone, no
+//      stone, dark; a run resumed with the trial won and the stone not taken: it stands on the stand again.
+//   node tests/shrine_test.js [field ...] [--seeds=N] [--v]
+const path = require('path');
+const { serve, launch, sleep } = require('./coop/cdp');
+const ROOT = path.resolve(__dirname, '..');
+const PORT = +process.env.COOP_PORT || 9851;
+const argv = process.argv.slice(2);
+const opt = (k, d) => { const a = argv.find((s) => s.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+const only = argv.filter((a) => !a.startsWith('--')), VERB = argv.includes('--v');
+const SEEDS = +opt('seeds', 3);
+
+// ---------------------------------------------------------------- in the page
+function inPage() {
+  const T = (window.ShT = {});
+  const HW = 0.35, CH = 1.15, STEP = 0.5, S = 0.25, L = 8;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // build an ordinary area of field f (as tests/door_test.js DoorT.build)
+  T.build = function (f, kind, seed, blue) {
+    const R = G.Run, LG = G.LevelGen, f0 = R.field;
+    R.field = () => f; R._blueGen = !!blue;
+    try { return LG.generate(9, seed, { gates: 3, kind }); } finally { R.field = f0; R._blueGen = false; }
+  };
+  // the shrine built into it, as game.js enterArea does (SH.setup): the run's record of a shrine set aside meanwhile
+  T.shrine = function (w) {
+    const SH = G.Shrine, GM = G.game, p0 = SH.planned, rec = GM.run.ordeal, s0 = GM.arng ? GM.arng.s : 0, keep = SH.st;
+    SH.planned = () => true; GM.run.ordeal = null;
+    try { SH.setup(w, 9, 'combat'); } finally { SH.planned = p0; GM.run.ordeal = rec; }
+    const st = SH.st; SH.st = keep;
+    return { st, arngSame: !GM.arng || GM.arng.s === s0 };
+  };
+  // (a collider as co-op's fingerprint of an area reads it: its corners on the ground and its top, to the centimetre; and whether it stands)
+  const colKey = (c) => [c.x0, c.z0, c.x1, c.y1].map((v) => Math.round(v * 100)).join(',') + (c.alive === false ? '-' : '+');
+  T.cols = (w, from, to) => w.colliders.slice(from || 0, to).map(colKey).join(';');
+  // Where you get to from (start, or the spawn), over a grid of 0.25 m: each column's surfaces you can stand on (crouched), which of
+  // them are reached (the same reckoning as tests/door_test.js DoorT.reach, walking: up a step of 0.5 m, down anything)
+  T.reach = function (w, up, start) {
+    const pad = 8, x0 = -pad, z0 = -14, NX = Math.ceil((w.W + 2 * pad) / S), NZ = Math.ceil((w.D + 14 + pad) / S);
+    const tops = new Array(NX * NZ), vis = new Uint8Array(NX * NZ * L), q = new Int32Array(NX * NZ * L);
+    const kill = w.killY ?? -12;
+    const free = (ax, ay, az, bx, by, bz) => w.boxFree(ax, ay, az, bx, by, bz);
+    const X = (i) => x0 + ((i % NX) + 0.5) * S, Z = (i) => z0 + (((i / NX) | 0) + 0.5) * S;
+    const col = (i) => {
+      let t = tops[i]; if (t) return t;
+      const cx = X(i), cz = Z(i), ys = [];
+      for (const c of w.query(cx - HW + 0.003, kill, cz - HW + 0.003, cx + HW - 0.003, 90, cz + HW - 0.003)) {
+        if (c.tg && !(cx >= c.x0 && cx < c.x1 && cz >= c.z0 && cz < c.z1)) continue;
+        const y = c.tg ? w.tTop(c, cx, cz) : c.y1; if (y > kill && !ys.some((v) => Math.abs(v - y) < 0.005)) ys.push(y);
+      }
+      ys.sort((a, b) => a - b);
+      t = []; for (const y of ys) if (t.length < L && free(cx - HW, y + 0.02, cz - HW, cx + HW, y + CH, cz + HW)) t.push(y);
+      return (tops[i] = t);
+    };
+    const deep = (x, z, y) => { if (!w.deepWater) return null; for (const d of w.deepWater) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1 && y < d.y - 0.1) return d; return null; };
+    let n = 0, h = 0;
+    const s = start || w.spawn;
+    const sx = Math.floor((s.x - x0) / S), sz = Math.floor((s.z - z0) / S), si = sz * NX + sx, st = col(si);
+    let sk = -1, bd = 1e9; st.forEach((y, k) => { const d = Math.abs(y - (s.y || 0)); if (d < bd) { bd = d; sk = k; } });
+    if (sk >= 0) { vis[si * L + sk] = 1; q[n++] = si * L + sk; }
+    const D4 = [1, 0, -1, 0, 0, 1, 0, -1];
+    w.pp = true;
+    try {
+      while (h < n) {
+        const a = q[h++], ia = (a / L) | 0, ya = tops[ia][a % L], ax = X(ia), az = Z(ia), xi = ia % NX, zi = (ia / NX) | 0;
+        const dq = deep(ax, az, ya), base = dq ? Math.max(ya, dq.y) : ya, lim = dq ? 0.9 : STEP;
+        for (let d = 0; d < 8; d += 2) {
+          const xx = xi + D4[d], zz = zi + D4[d + 1]; if (xx < 0 || zz < 0 || xx >= NX || zz >= NZ) continue;
+          const ib = zz * NX + xx, tb = col(ib), bx = X(ib), bz = Z(ib);
+          let kw = -1; for (let k = tb.length - 1; k >= 0; k--) if (tb[k] <= base + lim + 1e-3) { kw = k; break; }
+          if (kw >= 0 && !vis[ib * L + kw]) { const yb = tb[kw]; if (yb >= ya - 0.01 || free(bx - HW, yb + 0.02, bz - HW, bx + HW, ya + CH, bz + HW)) { vis[ib * L + kw] = 1; q[n++] = ib * L + kw; } }
+          if (up > lim) for (let k = kw + 1; k < tb.length; k++) { const yb = tb[k]; if (yb > base + up + 1e-3) break; if (vis[ib * L + k]) continue; if (free(ax - HW, ya + 0.1, az - HW, ax + HW, yb + CH, az + HW)) { vis[ib * L + k] = 1; q[n++] = ib * L + k; } }
+        }
+      }
+    } finally { w.pp = false; }
+    return { vis, tops, NX, NZ, x0, z0, n, col };
+  };
+  // the reached surface within r of (x, z) for which ok(y, x, z) holds; null if there is none
+  T.near = function (R, x, z, r, ok) {
+    const { vis, tops, NX, NZ, x0, z0 } = R;
+    const a = Math.max(0, Math.floor((x - r - x0) / S)), b = Math.min(NX - 1, Math.floor((x + r - x0) / S));
+    const c = Math.max(0, Math.floor((z - r - z0) / S)), e = Math.min(NZ - 1, Math.floor((z + r - z0) / S));
+    let best = null, bd = 1e9;
+    for (let zi = c; zi <= e; zi++) for (let xi = a; xi <= b; xi++) {
+      const i = zi * NX + xi, t = tops[i]; if (!t) continue;
+      const nx = x0 + (xi + 0.5) * S, nz = z0 + (zi + 0.5) * S, d = Math.hypot(nx - x, nz - z); if (d > r || d >= bd) continue;
+      for (let k = 0; k < t.length; k++) if (vis[i * L + k] && (!ok || ok(t[k], nx, nz))) { best = { x: +nx.toFixed(2), y: +t[k].toFixed(2), z: +nz.toFixed(2) }; bd = d; break; }
+    }
+    return best;
+  };
+  // the reached surfaces at (about) the square's height outside its fence by more than a metre
+  T.outside = function (R, C, FH) {
+    const { vis, tops, NX, NZ, x0, z0 } = R; let n = 0; const at = [];
+    for (let zi = 0; zi < NZ; zi++) for (let xi = 0; xi < NX; xi++) {
+      const i = zi * NX + xi, t = tops[i]; if (!t) continue;
+      const x = x0 + (xi + 0.5) * S, z = z0 + (zi + 0.5) * S;
+      if (Math.abs(x - C.x) <= FH + 1 && Math.abs(z - C.z) <= FH + 1) continue;
+      for (let k = 0; k < t.length; k++) if (vis[i * L + k] && Math.abs(t[k] - C.y) < 2.5) { n++; if (at.length < 3) at.push([+x.toFixed(1), +t[k].toFixed(1), +z.toFixed(1)]); break; }
+    }
+    return { n, at };
+  };
+  // one area: placed; the stand, the exits walked to; the fence; the same twice; the area's own colliders kept
+  T.check = function (f, kind, seed, blue) {
+    const w0 = T.build(f, kind, seed, blue), plain = T.cols(w0), n0 = w0.colliders.length;
+    const w = T.build(f, kind, seed, blue);
+    const r = T.shrine(w), st = r.st;
+    const out = { field: w.field, placed: !!st, arngSame: r.arngSame, ownKept: T.cols(w, 0, n0) === plain };
+    if (!st) return out;
+    const { S: Sp, C, F, FH } = st.spot;
+    out.FH = FH;
+    // (what opens as you go: the exits' portcullises; the fence's walls are down while it is idle)
+    const shut = [];
+    for (const ex of w.exits || []) if (ex.col && ex.col.alive !== false) { ex.col.alive = false; shut.push(ex.col); }
+    try {
+      out.fenceDown = st.fence.cols.every((c) => c.alive === false);
+      const walk = T.reach(w, STEP);
+      const sp = V(Sp.x - F.x * 0.75, st.standY + 0.24, Sp.z - F.z * 0.75);
+      const at = T.near(walk, sp.x, sp.z, 3.2, (y, x, z) => Math.hypot(x - sp.x, y + 1.62 - sp.y, z - sp.z) <= 3.2);
+      out.stand = !!at;
+      out.exits = (w.exits || []).length;
+      out.exitsBad = (w.exits || []).filter((ex) => !T.near(walk, ex.x, -5.5, 2)).map((ex) => ex.idx);
+      // the fence up: from where you stood by the stand
+      G.Shrine._walls(st, true);
+      try {
+        const inside = at ? T.reach(w, STEP, at) : null;
+        out.middle = !!inside && !!T.near(inside, C.x, C.z, 1.5, (y) => Math.abs(y - C.y) < 1.7);
+        out.leak = inside ? T.outside(inside, C, FH) : null;
+      } finally { G.Shrine._walls(st, false); }
+    } finally { for (const c of shut) c.alive = true; }
+    // the same twice
+    const w2 = T.build(f, kind, seed, blue), r2 = T.shrine(w2), s2 = r2.st;
+    out.same = !!s2 && s2.spot.S.x === Sp.x && s2.spot.S.z === Sp.z && s2.spot.FH === FH && T.cols(w2) === T.cols(w) && (s2.offers || []).join() === (st.offers || []).join();
+    if (!out.same) out.diff = s2 ? [s2.spot.S.x, s2.spot.S.z, w2.colliders.length, w.colliders.length] : 'none';
+    return out;
+  };
+}
+
+// ---------------------------------------------------------------- the run
+(async () => {
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
+  const fails = [];
+  const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+  const J = async (p, js) => JSON.parse(await p.eval(`JSON.stringify((() => { ${js} })())`));
+  try {
+    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
+    await p.until("window.G && G.game && G.game.state === 'title'", 90000);
+    await p.booted();
+    await p.eval("G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.askTutorial = false; G.game.debug = true; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
+    await p.until('!!G.game.run && !!G.world', 30000); await sleep(800);
+    await p.running();
+    await p.eval('(' + inPage.toString() + ')(); 1');
+
+    // ---------------- 1. where it stands, every field
+    const all = await p.eval('JSON.stringify(G.Run.TIERS.flat().filter((f) => G.Run.isField(f)))').then(JSON.parse);
+    const list = only.length ? all.filter((k) => only.includes(k)) : all;
+    console.log('fields:', list.join(' '), '| seeds', SEEDS);
+    for (const f of list) {
+      const S = { n: 0, placed: 0, stand: 0, exits: 0, middle: 0, same: 0, kept: 0, arng: 0, fence: 0, bad: [], leak: 0, leakAt: null, FH: {} };
+      for (let s = 0; s < SEEDS; s++) {
+        const seed = (20261129 + s * 7919 + f.length * 131) >>> 0, blue = s % 2 === 1, kind = s % 3 === 2 ? 'elite' : 'combat';
+        const r = await p.eval(`(() => { try { return JSON.stringify(ShT.check('${f}', '${kind}', ${seed}, ${blue})); } catch (e) { return JSON.stringify({ err: e.message + ' ' + String(e.stack).split('\\n')[1] }); } })()`).then(JSON.parse);
+        S.n++;
+        if (r.err) { S.bad.push(seed + ': ' + r.err); continue; }
+        if (r.placed) S.placed++; else { S.bad.push(seed + ': not placed'); continue; }
+        S.FH[r.FH] = (S.FH[r.FH] || 0) + 1;
+        if (r.stand) S.stand++; else S.bad.push(seed + ': the stand not walked to');
+        if (!r.exitsBad.length) S.exits++; else S.bad.push(seed + ': exits not walked to with it standing ' + r.exitsBad.join(','));
+        if (r.middle) S.middle++; else S.bad.push(seed + ': the fence up, the square not walked from the stand');
+        if (r.same) S.same++; else S.bad.push(seed + ': not the same twice ' + JSON.stringify(r.diff));
+        if (r.ownKept) S.kept++; else S.bad.push(seed + ": the area's own colliders changed");
+        if (r.arngSame) S.arng++; else S.bad.push(seed + ': drew from the area\'s draw of foes');
+        if (r.fenceDown) S.fence++; else S.bad.push(seed + ': the fence\'s walls up while it is idle');
+        if (r.leak && r.leak.n > S.leak) { S.leak = r.leak.n; S.leakAt = seed + ' ' + JSON.stringify(r.leak.at); }
+        if (VERB) console.log('   ', f, seed, kind, blue ? 'blue' : '', JSON.stringify(r));
+      }
+      console.log(`${f.padEnd(11)} ${S.n} built: placed ${S.placed} (fence half-sides ${JSON.stringify(S.FH)}), stand walked to ${S.stand}, exits ${S.exits}, square inside the fence ${S.middle}, same twice ${S.same}${S.leak ? ` — the fence up, ${S.leak} cells of the floor outside it still walked to (${S.leakAt}; told, not failed)` : ''}`);
+      check(S.placed === S.n, `${f}: the shrine is placed in every area built${S.bad.length ? '' : ''}`);
+      check(S.stand === S.placed && S.exits === S.placed, `${f}: from the way in, the stand is walked to and every exit still is`);
+      check(S.middle === S.placed && S.fence === S.placed, `${f}: its fence down while idle; up, the square's floor is one with the stand`);
+      check(S.same === S.placed && S.kept === S.placed && S.arng === S.placed, `${f}: the same from the same seed; the area's own colliders and its draw of foes untouched`);
+      if (S.bad.length) console.log('     ', S.bad.slice(0, 6).join(' | '));
+    }
+
+    // ---------------- 2. the trial, in a running game
+    const gt = () => p.eval('G.game.time');
+    const waitT = async (dt) => { const t0 = await gt(); await p.until(`G.game.time - ${t0} > ${dt}`, 60000); };
+    const waitJs = async (js, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { if (await p.eval(js)) return true; await sleep(150); } return false; };
+    const enter = async (field, n, kind) => {
+      await p.eval(`G.Shrine.planned = () => true; G.Run.field = () => '${field}'; G.bosses.clear && G.bosses.clear(); G.game.area = ${n - 1}; G.game.transitioning = false; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(${n}, '${kind}'); 1`);
+      await p.until(`G.world && G.world.biome === '${field}' && !G.game.transitioning`, 60000);
+      await p.running(); await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.dev = { god: true, speed: 1 }; 1"); await waitT(0.3);
+    };
+    const killAll = "(() => { let n = 0; for (const e of G.Shrine.st.foes.slice()) if (e.alive && !e.dying) { e.hp = 0; G.combat.killEnemy(e, { src: 'bullet', pos: e.centerPos() }, 0); n++; } return n; })()";
+    // (a player put by the stand, before its middle stone)
+    const toStand = "(() => { const st = G.Shrine.st, { S, F } = st.spot, P = G.player; P.pos.set(S.x + F.x * 0.9, S.y + 0.5, S.z + F.z * 0.9); P.vel.set(0, 0, 0); return 1; })()";
+
+    await enter('battlefield', 9, 'combat');
+    const a = await J(p, `const st = G.Shrine.st, P = G.player; if (!st) return null; const own = new Set(P.skills.filter(Boolean).map((s) => s.id));
+      return { phase: st.phase, offers: st.offers, mythic: (st.offers || []).filter((id) => (G.SKILL_BY_ID[id] || {}).rarity === 'mythic').length, owned: (st.offers || []).filter((id) => own.has(id)).length,
+        ults: (st.offers || []).filter((id) => !G.SKILL_BY_ID[id]).length, bell: G.Shrine.compass().some((c) => c[2] === '🔔'), stones: st.stones.length, clear: G.game.objective && G.game.objective.total };`);
+    check(!!a && a.phase === 'idle' && a.offers && a.offers.length === 3 && new Set(a.offers).size === 3, `a shrine in the area, idle, three skills on its stand (${a && a.offers})`);
+    check(!!a && a.mythic === 0 && a.owned === 0 && a.ults === 0, 'none of them ミシック, none you have, none an ultimate');
+    check(!!a && a.bell && a.stones === 3, 'its bell on the compass, its three stones on the stand');
+    const k0 = await J(p, 'const O = G.game.objective; return { killed: O ? O.killed : 0, total: O ? O.total : 0 };');
+    // begun: the call, then the fence and the first foes
+    await p.eval(toStand);
+    await p.eval('G.Shrine.begin(1, G.Shrine.me()); 1');
+    const b0 = await J(p, "const st = G.Shrine.st; return { phase: st.phase, rec: G.game.run.ordeal && G.game.run.ordeal.s, hud: !!document.getElementById('ordeal-hud') };");
+    check(b0.phase === 'call' && b0.rec === 'fight', `chosen: the bell, the call (${b0.phase}), the run's record says the trial is on (${b0.rec})`);
+    await waitT(await p.eval('G.Shrine.CALL') + 1.2);
+    const b1 = await J(p, `const st = G.Shrine.st, f = st.foes.filter((e) => e.alive); const hud = document.getElementById('ordeal-hud');
+      const snap = G.MidSave && G.MidSave.snapshot ? G.MidSave.snapshot() : null, reg = G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally && !e.stalker && e.def && G.ENEMY_BY_ID[e.def.id] && !e.ordeal).length;
+      return { phase: st.phase, walls: st.fence.cols.every((c) => c.alive), foes: f.length, marked: f.every((e) => e.ordeal && e.ignoreCount), hud: !!hud && hud.style.display !== 'none', left: st.left, time: G.Shrine.timeFor(st.n),
+        snap: snap && snap.enemies ? snap.enemies.length : -1, reg, plan: st.plan };`);
+    check(b1.phase === 'fight' && b1.walls && b1.foes > 0 && b1.marked, `the fence's walls up, the first wave in (${b1.foes} of ${b1.plan}), each the shrine's own (outside the area's count)`);
+    check(b1.hud && b1.time >= 40 && b1.time <= 50 && b1.left < b1.time, `the timer shown: ${b1.time} s, ${b1.left.toFixed(1)} s left`);
+    check(b1.snap === -1 || b1.snap === b1.reg, `the area's save leaves the shrine's foes out (${b1.snap} saved of ${b1.reg} of the area's own)`);
+    // all killed, wave on wave
+    for (let i = 0; i < 40; i++) { if (await p.eval("G.Shrine.st.phase !== 'fight'")) break; await p.eval(killAll); await waitT(0.4); }
+    await waitT(0.8);
+    const c = await J(p, `const st = G.Shrine.st, t = G.SkillStone.list.find((q) => q.shrine && !q.gone), O = G.game.objective;
+      return { phase: st.phase, stone: t ? t.id : null, want: st.offers[1], walls: st.fence.cols.some((c) => c.alive), rec: G.game.run.ordeal && G.game.run.ordeal.s, killed: O ? O.killed : 0, left: G.enemies.list.filter((e) => e.alive && e.ordeal).length };`);
+    check(c.phase === 'won' && c.stone === c.want && !c.walls && c.rec === 'won', `all killed in time: won, the chosen stone (${c.stone}) on the stand, the fence down, the run's record kept (${c.rec})`);
+    check(c.killed === k0.killed && c.left === 0, `the shrine's foes did not count toward the area's own (${k0.killed} -> ${c.killed})`);
+    // taken
+    await p.eval("(() => { const P = G.player; P.skills[2] = null; P.skills[3] = null; return 1; })()");
+    await waitT(1.2);
+    const took = await p.eval('G.SkillStone.take(G.SkillStone.list.find((q) => q.shrine && !q.gone))');
+    await waitT(1.4);
+    const d = await J(p, `const st = G.Shrine.st, P = G.player; return { took: ${took}, has: P.skills.some((s, i) => i > 0 && s && s.id === st.offers[1]), phase: st.phase, rec: G.game.run.ordeal && G.game.run.ordeal.s, bell: G.Shrine.compass().some((c) => c[2] === '🔔') };`);
+    check(d.took && d.has && d.phase === 'done' && d.rec === 'taken' && !d.bell, `taken: the skill is yours (${d.has}), the shrine done, its bell off the compass`);
+
+    // out of time
+    await enter('battlefield', 10, 'combat');
+    const e0 = await p.eval('!!G.Shrine.st');
+    check(e0, 'a shrine in the next area too (the test asks for one)');
+    if (e0) {
+      await p.eval(toStand);
+      await p.eval('G.Shrine.begin(0, G.Shrine.me()); 1');
+      await waitT(await p.eval('G.Shrine.CALL') + 1.5);
+      await p.eval('G.Shrine.st.left = 0.05; 1');
+      await waitT(1.0);
+      const e1 = await J(p, `const st = G.Shrine.st; return { phase: st.phase, foes: G.enemies.list.filter((e) => e.alive && e.ordeal).length, stone: G.SkillStone.list.some((q) => q.shrine && !q.gone), walls: st.fence.cols.some((c) => c.alive), rec: G.game.run.ordeal && G.game.run.ordeal.s, dark: !!st.dark, bell: G.Shrine.compass().some((c) => c[2] === '🔔') };`);
+      check(e1.phase === 'lost' && e1.foes === 0 && !e1.stone && !e1.walls && e1.rec === 'lost' && e1.dark && !e1.bell, `out of time: lost, its foes gone (${e1.foes}), no stone, the fence down, dark, off the compass`);
+      const again = await J(p, 'const st = G.Shrine.st; G.Shrine.begin(1, G.Shrine.me()); return st.phase;');
+      check(again === 'lost', 'and it cannot be tried again');
+    }
+
+    // a run resumed with the trial won and its stone not taken
+    await enter('battlefield', 11, 'combat');
+    const f0 = await J(p, 'const st = G.Shrine.st; return st ? st.offers : null;');
+    if (f0) {
+      await p.eval(`G.game.run.ordeal = { a: G.game.area, s: 'won', k: '${f0[2]}', o: ${JSON.stringify(f0)} }; 1`);
+      await waitT(1.0);
+      const g = await J(p, `const st = G.Shrine.st, t = G.SkillStone.list.find((q) => q.shrine && !q.gone); return { phase: st.phase, stone: t ? t.id : null };`);
+      check(g.phase === 'won' && g.stone === f0[2], `resumed with it won and the stone not taken: the stone (${g.stone}) on the stand again`);
+    } else check(false, 'a shrine in the area for the resume');
+
+    check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
+  } catch (e) { console.error(e); fails.push(String(e)); }
+  finally { await ch.close(); srv.close(); }
+  console.log(fails.length ? `\nSHRINE TEST FAILED (${fails.length})` : '\nSHRINE TEST PASSED');
+  process.exit(fails.length ? 1 : 0);
+})();

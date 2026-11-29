@@ -38,9 +38,15 @@ const T = {
   door: ['tests/door_test.js'],
   ults3: ['tests/ults3_test.js'],
   skills2: ['tests/skills2_test.js'],
+  shrine: ['tests/shrine_test.js'],
+  foeskill: ['tests/foeskill_test.js'],
 };
 // game file (regex on the path) -> tests. The guardians are handled apart: only the ones defined in the changed files are fought.
 const MAP = [
+  // (試練の祠: placed and walked to in every field, its fence, the same on every screen, the trial won, lost, resumed)
+  [/^js\/(shrine|skillstone|foeskill|areas|levelgen|fieldgen\w*|field_\w+|terrain|strata|props|world|fields|midsave)\.js$|^js\/game\.js$|^tests\/shrine_test\.js$/, ['shrine']],
+  // (敵の技: the table, which areas, the waves' draw untouched, the warning, the blow, the stone it drops, taken)
+  [/^js\/(foeskill|skillstone|enemies|fieldfoes|data_enemies|combat|abilities|fx)\.js$|^js\/game\.js$|^tests\/foeskill_test\.js$/, ['foeskill']],
   [/^js\/(abilities|castanim_skills|skillaug|classes|data_items|pstatus|vfx)\.js$|^tests\/skills2_test\.js$/, ['skills2']], // (剣士's 駆け抜け斬り and 重装兵's 盾突進: the way, the wall, the cut, the kill's cooldown, the knock and the stun, the guard ahead)
   [/^js\/coop\/(client|host|core|fxsync)\.js$|^tests\/coop\/rest_test\.js$/, ['coop_rest']], // (co-op: a friend's burn and poison by the friend's own numbers, nails counted once and on the host's clock, a friend's gun heard as it is)
   [/^js\/elec\.js$|^js\/coop\/sync\.js$|^js\/field_plant\.js$|^tests\/coop\/elec_test\.js$/, ['coop_elec']], // (the power plant's live devices in co-op: the host decides, a guest follows, a box either of them breaks stops it for both)

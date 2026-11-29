@@ -511,6 +511,42 @@
       K.onLeave = function (rp) { try { TM.unghost(rp.id); } catch (e) { console.error(e); } if (ol2) ol2(rp); };
     }
 
+    // ---------------- skills taken from foes, the shrine of trial (foeskill.js, shrine.js, skillstone.js) ----------------
+    // a foe's skill is the host's: its wind-up and its strike are sent as they begin (its marks on the floor, its bolts and its clouds
+    // reach the others by themselves); each screen works out what the strike does to its own player. The stone a skilled foe drops is
+    // each player's own (each screen drops its own, as each has its own loot from a body). The shrine stands where each works it out
+    // from the area itself; what lies on its stand and how the trial goes is the host's (a guest's choice is sent to the host). Won,
+    // each gets a stone of their own (the chooser the one chosen, the others one each of the rest); the others' are seen faint
+    if (G.FoeSkill) {
+      const FS = G.FoeSkill;
+      FS.net = (m) => { if (K.live && K.role === 'host') K.send(m); };
+      K.handlers.fsc = function (m) { if (K.role !== 'host') FS.remote(m); };
+    }
+    if (G.Shrine) {
+      const SH = G.Shrine;
+      SH.role = () => (K.live ? K.role : 'solo');
+      SH.me = () => (K.live ? K.id : 0);
+      SH.ids = () => (K.live && K.players.size ? [...K.players.keys()] : [0]);
+      SH.nameOf = (id) => { if (id === K.id) return K.name || ''; const rp = K.players.get(id); return rp ? rp.name : ''; };
+      SH.colOf = (id) => (K.colOf ? K.colOf(id) : '#e8d6b0');
+      SH.others = () => (K.live ? [...K.players.values()].filter((rp) => rp.id !== K.id && !rp.dead && rp.pos).map((rp) => rp.pos) : []);
+      SH.foeMul = () => (K.live ? 1 + 0.6 * Math.max(0, K.players.size - 1) : 1);
+      SH.net = (m) => { if (K.live) K.send(m); };
+      K.handlers.oso = function (m) { if (K.role !== 'host') SH.apply(m); };
+      K.handlers.osp = function (m, from) { if (K.role === 'host') SH.ask(m, from); };
+      K.handlers.osq = function (m, from) { if (K.role !== 'host') return; const s = SH.snap(); if (s && s.a === m.a) K.send(s, from); };
+      // (a newcomer is told of the shrine as it stands)
+      const cu3 = K.catchUp;
+      K.catchUp = function (to) { if (cu3) cu3.call(K, to); try { const s = SH.snap(); if (s) K.send(s, to); } catch (e) { console.error(e); } };
+    }
+    if (G.SkillStone) {
+      const SS = G.SkillStone;
+      SS.onTake = (id, q, src) => { if (K.live && src === 'shrine') K.send({ t: 'ost', o: K.id, a: GM.area, k: id }); };
+      K.handlers.ost = function (m, from) { if (K.role === 'host') K.relay(m, from); if (m.a !== GM.area || m.o === K.id) return; SS.unghost(m.o, m.k); };
+      const ol3 = K.onLeave;
+      K.onLeave = function (rp) { try { SS.unghost(rp.id); } catch (e) { console.error(e); } if (ol3) ol3(rp); };
+    }
+
     // ---------------- the gates ----------------
     // which doors appear can depend on a player's own bank: everyone takes the host's
     const rg = G.Areas.rollGates;

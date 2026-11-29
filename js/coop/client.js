@@ -154,6 +154,9 @@
         if (e.marked && e.markTarget) e.markTarget(e.champion);
         if (a[15] && e.makeCurseRing) e.makeCurseRing(a[15]);
         if (a[16]) e.mutView = a[16].split(','); // (shown on the bar only: what the mutations do is the host's)
+        // (the skill it uses: its mark over it, its name on the bar, the stone it drops; a foe of the shrine of trial: not the area's)
+        if (a[17] && G.FoeSkill) G.FoeSkill.mark(e, a[17]);
+        if (a[18]) { e.ordeal = true; e.ignoreCount = true; }
         e._n = { pos: V(x, y, z), yaw, atk: 0, wind: 0, mv: 0, fl: 0 };
         e.update = repUpdate;
         e.model.inner.position.y = 0; e.model.group.scale.setScalar(1);

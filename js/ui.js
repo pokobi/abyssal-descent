@@ -564,6 +564,8 @@
     el.style.display = '';
     el.classList.toggle('done', !!o.done);
     const an = G.Depth && G.Depth.anomText();
+    // (a shrine of trial, a skill stone on the floor: shrine.js)
+    if (w && G.Shrine && G.Shrine.compass) for (const [x, z, ic] of G.Shrine.compass()) items.push([rel(Math.atan2(x - P.pos.x, -(z - P.pos.z))), `<span class="mark" style="left:${W2}px;font-size:12px">${ic}</span>`]);
     let bar = '';
     if (o.done && (o.progress || o.segs)) bar = '<div class="ob-bar"><div style="width:100%"></div></div>';
     else if (o.segs) {

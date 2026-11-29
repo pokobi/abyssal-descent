@@ -272,7 +272,7 @@
     ['m_hush', 'muzzle', '消音の極意', '🤐', 'legendary', 650, { recV: 0.85, recH: 0.85, bloomRec: 0.85, 'hush+': 0.4 }, 'supp2', '発砲の音と光が消え、敵に気づかれにくい。自分に気づいていない敵への与ダメ+40%。縦の反動と横の振れ-15%。', NOT_PROJ],
     ['b_star', 'barrel', '星鉄の銃身', '🌠', 'legendary', 680, { dmg: 1.2, range: 1.3, 'noFall+': 1 }, null, 'ダメージ+20%、射程+30%。距離によるダメージの減衰がなくなる。', NOT_PROJ],
     ['u_twin', 'under', '双撃の銃架', '🎯', 'legendary', 650, { 'underGL+': 1 }, 'gyro', '10発撃つごとに、照準の先へ小型の擲弾を自動で撃ち出す。', GUNLIKE],
-    ['k_gale', 'stock', '疾風の銃床', '💨', 'legendary', 620, { 'galeFire+': 1, moveMul: 1.05 }, 'skel', 'スライディング中・ダッシュなどの高速移動中は弾が拡散しない。移動速度+5%。', GUNLIKE],
+    ['k_gale', 'stock', '疾風の銃床', '💨', 'legendary', 620, { 'galeFire+': 1 }, 'skel', '移動速度がナイフを持っている時と同じになる。ADS中も移動速度が落ちない。移動中・空中でも弾の拡散が増えない。', GUNLIKE],
     ['a_chain', 'ammo', '連鎖弾', '🔗', 'legendary', 650, { 'chainKill+': 1 }, null, '敵を倒すと、その敵から近くの敵（12m以内）へ弾が1発跳ぶ。', NOT_PROJ],
     ['t_magic', 'trigger', '魔弾の引鉄', '🔮', 'legendary', 650, { 'critChain+': 3 }, null, '会心が出ると、次の射撃も必ず会心になる（続くのは最大3回）。', GUNLIKE],
     // ミシック

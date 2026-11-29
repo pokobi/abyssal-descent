@@ -59,6 +59,8 @@
     s.critChance += 0;
     s.doubleShot = (st.doubleShot || 0) + (d.trait === 'double' ? 0.25 : 0);
     s.sprintFire = !!s.sprintFire;
+    // 疾風の銃床: the gun is carried as lightly as the plain knife (GALE_MOVE, m_basic's moveMul), whatever its weight - a faster gun keeps its own
+    if (s.galeFire) s.moveMul = Math.max(s.moveMul || 1, W.GALE_MOVE);
     const lv = w.lv || 0;
     // forge levels are the main way guns keep up with depth (multiplicative; the cap depends on the rarity, areas.js FORGE_CAP)
     if (lv) { s.dmg *= Math.pow(1.13, lv); s.rpm *= 1 + 0.02 * Math.min(lv, 10); s.mag = Math.max(1, Math.round(s.mag * (1 + 0.05 * Math.min(lv, 10)))); }
@@ -1440,15 +1442,16 @@
   };
 
   const tmpO = V(), tmpDir = V();
+  W.GALE_MOVE = 1.12;
   W.currentSpread = function (s) {
     const st = P.stats;
     const ads = W.adsT;
     let sp = U.lerp(s.spread * Math.max(0.2, 1 + st.hipSpread), s.adsSpread, ads);
-    const mv = Math.min(1.5, P.speedH / 8);
+    // (疾風の銃床: moving and being in the air add nothing to the spread)
+    const mv = s.galeFire ? 0 : Math.min(1.5, P.speedH / 8);
     sp *= 1 + mv * 0.8 * (1 + (s.moveSpread || 0)) * (1 - ads * 0.6);
-    if (!P.grounded) sp *= 1.6;
+    if (!P.grounded && !s.galeFire) sp *= 1.6;
     if (P.crouching && P.grounded) sp *= 0.75;
-    if (s.galeFire && (P.sliding || P.speedH > 13)) sp = Math.min(sp, s.adsSpread * 0.2); // (疾風の銃床: no spread on the move at a dash or a slide)
     if (P.has('h_still') && P.speedH < 0.5) sp *= 0.7;
     if (G.Classes) sp *= G.Classes.spreadMul(ads); // (狙撃手: from the hip it scatters)
     sp += P.weapon.bloom * (1 - ads * 0.5);

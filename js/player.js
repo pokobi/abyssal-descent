@@ -424,7 +424,8 @@
       this.sprintT = this.sprinting ? (this.sprintT || 0) + dt : 0;
       if (this.sprinting) targetSpeed = 9.7 * (1 + st.moveSpeed + this.clsMove() + Math.min(3, Math.floor(this.sprintT)) * (st.sprintRamp || 0)) * this.moveMul();
       if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = 3.3 * (1 + st.moveSpeed * 0.5) * this.moveMul();
-      if (G.weapons.adsT > 0.5) targetSpeed *= 0.62;
+      // (疾風の銃床 on the gun in your hands: aiming does not slow you)
+      if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
       if (this.st.slow > 0) targetSpeed *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));
       if (this.elFrozen > 0) targetSpeed = 0; // 凍結 on you (element.js)
       if (this.inWater) targetSpeed *= 0.9;

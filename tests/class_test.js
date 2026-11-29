@@ -1,5 +1,5 @@
 'use strict';
-// Classes (js/classes.js): seven of them, their starting kit at one strength (common gun + melee, an uncommon skill, an epic ultimate; the 擲弾兵 apart), their strength and
+// Classes (js/classes.js): seven of them, their starting kit at one strength (common gun + melee, an uncommon skill, an epic ultimate; the 擲弾兵's launcher uncommon), their strength and
 // weakness, the grapple's cooldown, the choice screen after the difficulty, the class kept in a saved run, the records per class, the third-person clothes,
 // 不屈の城塞 (epic, drawing foes in).
 const path = require('path');
@@ -17,10 +17,10 @@ const PORT = +process.env.COOP_PORT || 9995;
     await p.eval("G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.askTutorial = false; 1");
     // ---- the data
     check(await p.eval("G.Classes.LIST.length === 7 && G.Classes.LIST[6].id === 'grenadier'"), 'seven classes (the 擲弾兵 the last)');
-    const kits = JSON.parse(await p.eval("JSON.stringify(G.Classes.LIST.map((c) => [c.id, G.WEAPON_BY_ID[c.gun].rarity, G.MELEE_BY_ID[c.melee].rarity, G.SKILL_BY_ID[c.skill].rarity, G.SKILL_BY_ID[c.ult].rarity]))"));
+    const kits = JSON.parse(await p.eval("JSON.stringify(G.Classes.LIST.map((c) => [c.id, G.WEAPON_BY_ID[c.gun].rarity, G.MELEE_BY_ID[c.melee].rarity, G.SKILL_BY_ID[c.skill].rarity, G.SKILL_BY_ID[c.ult].rarity, G.WEAPON_BY_ID[c.gun].arch]))"));
     console.log('      ' + JSON.stringify(kits));
-    // (the 擲弾兵 is the one apart: its kit is the grenade launcher サンパー GL, uncommon, and 磁力爆弾, rare)
-    check(kits.every(([id, g, m, s, u]) => (id === 'grenadier' ? g === 'uncommon' && s === 'rare' : g === 'common' && s === 'uncommon') && m === 'common' && u === 'epic'), 'every class: a common gun and melee weapon, an uncommon skill, an epic ultimate (擲弾兵: an uncommon launcher, a rare skill)');
+    // (the 擲弾兵's gun is the one apart: the grenade launcher サンパー GL, uncommon - there is no common launcher)
+    check(kits.every(([id, g, m, s, u, a]) => (id === 'grenadier' ? g === 'uncommon' && a === 'gl' : g === 'common') && m === 'common' && s === 'uncommon' && u === 'epic'), 'every class: a common gun and melee weapon, an uncommon skill, an epic ultimate (擲弾兵: an uncommon launcher)');
     check(await p.eval("G.SKILL_BY_ID.ult_bastion.rarity === 'epic' && G.SKILL_BY_ID.ult_bastion.price === 7800 && G.Classes.BY.heavy.ult === 'ult_bastion' && G.Classes.BY.soldier.ult === 'ult_barrage' && G.Classes.BY.assault.ult === 'ult_breach' && G.Classes.BY.sniper.ult === 'ult_mark' && !!G.SKILL_BY_ID.ult_armory && !!G.SKILL_BY_ID.ult_berserk && !!G.SKILL_BY_ID.ult_shadow"), '不屈の城塞 is epic now and belongs to the heavy; the soldier has 支援砲撃, the assault 突破, the sniper 標的指定 (無限兵装, 鬼神化, 影の舞 are still found)');
     check(await p.eval("G.WEAPON_BY_ID.n_scout.rarity === 'common' && G.WEAPON_BY_ID.n_scout.arch === 'sniper' && G.MELEE_BY_ID.m_woodshield.rarity === 'common' && !!G.MELEE_BY_ID.m_woodshield.guard"), 'new: a common sniper rifle (スカウト SR), a common shield (木の円盾)');
     // ---- the choice after the difficulty

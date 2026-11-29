@@ -23,7 +23,8 @@ window.T = {
     return e;
   },
   clean() { for (const e of G.enemies.list.slice()) { e.alive = false; e.remove && e.remove(); } G.enemies.list.length = 0; G.combat.clear(); T.pj.length = 0; },
-  as(cls, perks) { const P = G.player; G.Classes._offering = false; P.cls = cls; P.resetRun(); P.perks = (perks || []).slice(); P._cs = null; P.recalc(); P.hp = P.stats.maxHp; P.os = 0; P.invulnT = 0; P.stats.critChance = 0; G.game.state = 'playing'; G.game.dev = { speed: 1 }; T.clean(); return P; },
+  // (the area kept a fight: with every foe cleared away it would count as won, and the sweep after a win takes any foe put down later)
+  as(cls, perks) { const P = G.player, GM = G.game; GM.areaCleared = false; GM.clearSweep = false; GM.rewardPending = null; G.Classes._offering = false; P.cls = cls; P.resetRun(); P.perks = (perks || []).slice(); P._cs = null; P.recalc(); P.hp = P.stats.maxHp; P.os = 0; P.invulnT = 0; P.stats.critChance = 0; G.game.state = 'playing'; G.game.dev = { speed: 1 }; T.clean(); return P; },
   step(sec) { const n = Math.max(1, Math.round(sec / 0.02)); G.game.step(0.02, n); },
   // a launcher in hand (marked as having given its gift unless gift), these throwables and no others, this one chosen
   gl(id, have, sel, gift) {
@@ -134,7 +135,7 @@ window.T = {
     // ---- the HUD: the round under the magazine, 0 in red, gone with another weapon
     {
       const r = await J(p, `const P = T.as('soldier'); T.gl('q_frost', { g_cryo: 5 }, 'g_cryo'); G.ui.update(0.016); const el = document.getElementById('gl-round'); const a = [el && el.style.display !== 'none', el && el.textContent, el && el.classList.contains('none')];
-        T.gl('q_frost', {}, 'g_cryo'); G.ui.update(0.016); const b = [el.textContent, el.classList.contains('none'), (() => { const m = getComputedStyle(el.querySelector('.gl-c')).color.match(/\d+/g).map(Number); return m[0] - m[1] > 80; })()];
+        T.gl('q_frost', {}, 'g_cryo'); G.ui.update(0.016); const b = [el.textContent, el.classList.contains('none'), (() => { const m = getComputedStyle(el.querySelector('.gl-c')).color.match(/[0-9]+/g).map(Number); return m[0] - m[1] > 80; })()];
         P.meleeMode = true; G.ui.update(0.016); const c = el.style.display; P.meleeMode = false; return { a, b, c };`);
       console.log('      ' + JSON.stringify(r));
       check(r.a[0] && /冷凍/.test(r.a[1]) && /×5/.test(r.a[1]) && !r.a[2], 'HUD: the round (cryo ×5) under the magazine');

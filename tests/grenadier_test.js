@@ -25,7 +25,8 @@ window.T = {
   // a live one (it walks, it is thrown), risen already
   live(at) { const e = G.enemies.spawn(G.ENEMY_BY_ID.skeleton_normal, 5, at, { noSplit: true }); e.maxHp = e.hp = 1e6; e.shield = e.maxShield = 0; e.state = 'chase'; e.stateT = 0; return e; },
   clean() { for (const e of G.enemies.list.slice()) { e.alive = false; e.remove && e.remove(); } G.enemies.list.length = 0; G.combat.clear(); T.pj.length = 0; },
-  as(cls, perks) { const P = G.player; G.Classes._offering = false; P.cls = cls; P.resetRun(); P.perks = (perks || []).slice(); P._cs = null; P.recalc(); P.hp = P.stats.maxHp; P.os = 0; P.invulnT = 0; P.stats.critChance = 0; G.game.state = 'playing'; G.game.dev = { speed: 1 }; T.clean(); P.vel.set(0, 0, 0); return P; },
+  // (the area kept a fight: with every foe cleared away it would count as won, and the sweep after a win takes any foe put down later)
+  as(cls, perks) { const P = G.player, GM = G.game; GM.areaCleared = false; GM.clearSweep = false; GM.rewardPending = null; G.Classes._offering = false; P.cls = cls; P.resetRun(); P.perks = (perks || []).slice(); P._cs = null; P.recalc(); P.hp = P.stats.maxHp; P.os = 0; P.invulnT = 0; P.stats.critChance = 0; G.game.state = 'playing'; G.game.dev = { speed: 1 }; T.clean(); P.vel.set(0, 0, 0); return P; },
   step(sec) { const n = Math.max(1, Math.round(sec / 0.02)); G.game.step(0.02, n); },
   gl(id, have, sel) {
     const P = G.player, W = G.weapons, w = W.make(id); w.glg = true;

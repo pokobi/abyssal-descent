@@ -2237,12 +2237,12 @@
     if (best.type === 'offer') {
       const o = best.o, ob = o.obj;
       const info = describeOffer(o);
-      G.ui.showInteract({ key: 'o' + ob.id + coins + P.wIdx + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : ''), icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: U.esc(ob.desc), stats: info.stats, note: info.note, price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
+      G.ui.showInteract({ key: 'o' + ob.id + coins + P.wIdx + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : ''), icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: U.esc(ob.desc), stats: info.stats, note: withShopNote(info.note, 'offer'), price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
     } else if (best.type === 'sell') {
       G.ui.showInteract({ key: 'sell' + coins, icon: '⚖️', name: '買取屋', rc: '#e0c070', cat: `品を売る（買値の${Math.round(G.Pawn.RATE * 100)}%）`, desc: '武器・近接武器・アタッチメント・部品・防具・消耗品・投擲物・スキル・金品を売却できる。', action: '売る' });
     } else if (best.type === 'reroll') {
       const cost = GM.rerollCost();
-      G.ui.showInteract({ key: 'reroll' + coins, icon: '🎲', name: '運命の祭壇', cat: 'ショップの品揃えを入れ替える', desc: '売れ残った商品を全て新しいものに入れ替える。使う度に価格が上がる。', price: cost, afford: coins >= cost, action: 'リロール' });
+      G.ui.showInteract({ key: 'reroll' + coins, icon: '🎲', name: '運命の祭壇', cat: 'ショップの品揃えを入れ替える', desc: '売れ残った商品を全て新しいものに入れ替える。使う度に価格が上がる。', note: withShopNote('', 'reroll'), price: cost, afford: coins >= cost, action: 'リロール' });
     } else if (best.type === 'fountain') {
       const cost = GM.fountainCost();
       if (P.hp >= P.stats.maxHp) { const bc = GM.blessCost(); G.ui.showInteract({ key: 'bless' + coins + (GM.run.blessN || 0), icon: '💖', name: '泉の祝福', cat: '最大HP+12（永続・何度でも）', desc: `HPは満タン。祝福を受けると最大HPが永続的に増える（現在 ${P.stats.maxHp}・購入${GM.run.blessN || 0}回）`, price: bc, afford: coins >= bc, action: '祝福' }); }
@@ -2422,6 +2422,9 @@
     return { stats, note, cat, action };
   }
   GM.rerollCost = () => GM.price(120 * Math.pow(1.6, GM.shop.rerolls));
+  // a line more under a shelf's card or the reroll altar's, when something wants one said there (kind: 'offer' / 'reroll'; returns html or nothing)
+  GM.shopNote = null;
+  const withShopNote = (note, kind) => { const x = GM.shopNote ? GM.shopNote(kind) : ''; return x ? (note ? note + '<br>' : '') + x : note; };
   GM.fountainCost = () => GM.price(80 + GM.area * 8);
   GM.blessCost = () => GM.price(350 * Math.pow(1.35, GM.run.blessN || 0));
   function deny(msg) { G.sfx.ui('error'); G.ui.shakeInteract(); if (msg) G.ui.toastSmall(msg); }

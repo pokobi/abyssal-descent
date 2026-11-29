@@ -14,13 +14,13 @@
   N.WAIT = 15000;
   N.peer = function (code, isHost) {
     const t = { onpeer() {}, onmsg() {}, onleave() {}, onerror() {} };
-    const conns = new Map(); let next = 1, closed = false, up = false, peer = null;
+    const conns = new Map(); let next = 1, closed = false, up = false, peer = null, dial = null, notHere = false;
     t.send = (id, m) => { const c = conns.get(id); if (c && c.open) c.send(m); };
     t.close = () => { closed = true; clearTimeout(tm); try { if (peer) peer.destroy(); } catch (e) { /* already gone */ } };
     // (before the room is reached, any trouble ends the try with a message; after, the broker's trouble is not the players' - their lines stand)
     const fail = (why) => { if (up || closed) return; t.close(); t.onerror(why); };
     // (only the reason: what to do about it is the lobby's to say - lobby.js UI.fail)
-    const tm = setTimeout(() => fail(isHost ? '仲介サーバにつながりません' : peer && peer.open ? 'ホストにつながりません' : '仲介サーバにつながりません'), N.WAIT);
+    const tm = setTimeout(() => fail(isHost ? '仲介サーバにつながりません' : notHere ? '部屋が見つかりません' : peer && peer.open ? 'ホストにつながりません' : '仲介サーバにつながりません'), N.WAIT);
     // (the PeerJS script comes from a CDN: blocked or offline, there is no Peer)
     if (typeof Peer !== 'function') { setTimeout(() => fail('通信の部品（PeerJS）を読み込めませんでした'), 0); return t; }
     try { peer = new Peer(isHost ? PREFIX + code : undefined, { debug: 0 }); } catch (e) { setTimeout(() => fail('接続エラー: ' + e.message), 0); return t; }
@@ -31,7 +31,13 @@
       c.on('error', () => { if (conns.delete(id) && !closed) t.onleave(id); });
     };
     const reached = () => { up = true; clearTimeout(tm); };
-    peer.on('error', (e) => fail(e.type === 'peer-unavailable' ? '部屋が見つかりません' : e.type === 'unavailable-id' ? 'その部屋コードは使われています' : '接続エラー: ' + e.type));
+    // (a room not there yet - its host still opening it, or a moment behind the one who was told the code - is asked for again every
+    // 2 s while the wait lasts: only a room still not found at the end is given up on)
+    const t0 = performance.now();
+    peer.on('error', (e) => {
+      if (e.type === 'peer-unavailable' && !isHost && !up && !closed && performance.now() - t0 < N.WAIT - 2500) { notHere = true; setTimeout(() => { if (!up && !closed && dial) dial(); }, 2000); return; }
+      fail(e.type === 'peer-unavailable' ? '部屋が見つかりません' : e.type === 'unavailable-id' ? 'その部屋コードは使われています' : '接続エラー: ' + e.type);
+    });
     if (isHost) {
       peer.on('open', () => { reached(); if (t.onstage) t.onstage('open'); if (t.onopen) t.onopen(); });
       peer.on('connection', (c) => { const id = next++; c.on('open', () => { hook(c, id); t.onpeer(id); }); });
@@ -39,7 +45,8 @@
       peer.on('disconnected', () => { if (up && !closed) setTimeout(() => { try { if (!closed && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) { /* tried */ } }, 3000); });
     } else {
       // (t.onstage: how far it got, for the lobby to show - the broker reached, then the host)
-      peer.on('open', () => { if (t.onstage) t.onstage('find'); const c = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' }); c.on('open', () => { reached(); if (t.onstage) t.onstage('join'); hook(c, 0); t.onpeer(0); }); });
+      dial = () => { const c = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' }); c.on('open', () => { if (up) { try { c.close(); } catch (e) { /* one line is enough */ } return; } reached(); if (t.onstage) t.onstage('join'); hook(c, 0); t.onpeer(0); }); };
+      peer.on('open', () => { if (t.onstage) t.onstage('find'); dial(); });
     }
     return t;
   };

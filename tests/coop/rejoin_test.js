@@ -44,8 +44,13 @@ const PORT = +process.env.COOP_PORT || 9951;
     check(await g.eval('G.game.area') === await h.eval('G.game.area'), 'and stands in the same area');
     check(await g.eval('G.game.run.coins') === 777, 'with the coins they had');
     await sleep(1500);
-    const a = await h.eval('G.enemies.list.filter((e) => e.alive && !e.custom).length'), b = await g.eval('G.enemies.list.filter((e) => e.alive && !e.custom).length');
-    check(a === b, `and sees the same foes (${a} / ${b})`);
+    // (the same foes, by the host's numbers: the two are read one after the other, and a foe that falls on the host between the readings is
+    // still on the guest's screen until word of it arrives - so the lists are read again for a few seconds; one never shown stays missing)
+    const ids = "JSON.stringify(G.enemies.list.filter((e) => e.alive && !e.custom).map((e) => e._nid).sort((x, y) => x - y))";
+    let a = '', b = '';
+    for (let t0 = Date.now(); Date.now() - t0 < 5000; await sleep(250)) { a = await h.eval(ids); b = await g.eval(ids); if (a === b) break; }
+    const ha = JSON.parse(a), gb = JSON.parse(b);
+    check(a === b, `and sees the same foes (${ha.length} / ${gb.length}${a === b ? '' : ': only the host has ' + ha.filter((x) => !gb.includes(x)) + ', only the guest ' + gb.filter((x) => !ha.includes(x)) + ' ' + a + ' / ' + b})`);
     check(await h.eval('G.Coop.players.size') === 2 && await g.eval('G.Coop.players.has(0)'), 'both know each other again');
     await sleep(1000);
     check(!h.errs.length && !g.errs.length, 'no errors ' + h.errs.concat(g.errs).slice(0, 3).join(' | ').slice(0, 500));

@@ -174,6 +174,9 @@ const PORT = +process.env.COOP_PORT || 9441;
       await t.booted();
       await t.eval(`G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.Run.field = () => 'dusk'; G.Coop.open('${room}', false, 'Third'); 1`);
       await t.until('G.Coop.id === 2', 60000);
+      // (a newcomer to a run under way chooses its class in the lobby and comes in by its button)
+      await t.until('!!G.Coop.lateInfo && !!document.getElementById("cl-late")', 30000);
+      await t.eval("document.getElementById('cl-late').click(); 1");
       let inArea = false; try { await t.until("G.game.area === 5 && G.game.stage === 'combat' && !!G.world && (G.world.gims || []).length > 0", 40000); inArea = true; } catch (e) { /* */ }
       check(inArea, 'late join: the third player arrives in the area');
       if (inArea) {

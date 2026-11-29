@@ -72,7 +72,8 @@
   #coop-lobby .lb-inv{font-family:'Cinzel',serif;font-size:12px;letter-spacing:.3em;color:#e7c983;padding:3px 12px;border:1px solid rgba(201,164,92,.5);border-radius:2px;background:rgba(201,164,92,.1)}
   /* the room code: five sunk cells with cut capitals */
   #coop-lobby .lb-code{position:relative;display:flex;gap:8px;justify-content:center;padding:4px}
-  #coop-lobby .lb-code input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:text;border:0;padding:0}
+  #coop-lobby .lb-code input{position:absolute;inset:0;z-index:2;width:100%;height:100%;opacity:0;font-size:16px;cursor:text;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #coop-lobby .lb-code .lb-cell{pointer-events:none}
   #coop-lobby .lb-cell{width:52px;height:62px;display:grid;place-items:center;border-radius:2px;font:700 32px 'Cinzel',serif;color:#f3dfa6;text-shadow:0 1px 0 #000,0 0 12px rgba(236,212,154,.25);
     background:linear-gradient(180deg,rgba(0,0,0,.66),rgba(34,30,25,.5));box-shadow:inset 0 2px 6px rgba(0,0,0,.9),0 0 0 1px rgba(170,138,84,.5),0 0 0 3px rgba(0,0,0,.55);position:relative}
   #coop-lobby .lb-code.focus .lb-cell.cur{box-shadow:inset 0 2px 6px rgba(0,0,0,.9),0 0 0 1px rgba(236,212,154,.95),0 0 0 3px rgba(0,0,0,.55),0 0 16px rgba(201,164,92,.28)}
@@ -105,6 +106,12 @@
   #coop-lobby .lb-next li{padding-left:18px;background:var(--loz) left 6px/7px no-repeat}
   #coop-lobby .lb-cp.fail .lb-next{display:flex}
   #coop-lobby .lb-cp-b{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  #coop-lobby .lb-cp{position:relative}
+  #coop-lobby .lb-cpset{position:absolute;top:10px;right:10px;min-width:40px;min-height:40px;padding:0;font-size:18px}
+  html.lb-set #app{z-index:9800}
+  html.lb-set #app > :not(#screens){visibility:hidden}
+  html.lb-set #screens{position:fixed;inset:0;z-index:1}
+  html.lb-set #m-edit{z-index:9900}
   #coop-lobby .lb-cp-b .btn{min-width:150px;min-height:44px;font-size:16px}
   /* ================= the room ================= */
   #coop-lobby .lb-room{flex-direction:column}
@@ -117,6 +124,7 @@
   #coop-lobby .lb-live::before{content:'';width:8px;height:8px;border-radius:50%;background:#ff9a50;box-shadow:0 0 8px #ff8030;animation:lbPulse 1.4s ease-in-out infinite}
   #coop-lobby .lb-rh-r{margin-left:auto;display:flex;gap:10px;align-items:center}
   #coop-lobby .lb-tabs{display:none}
+  #coop-lobby .lb-codechip{display:none}
   #coop-lobby .lb-cols{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-template-columns:clamp(250px,16.5vw,320px) minmax(0,1fr) clamp(290px,19.5vw,380px);gap:16px;padding:16px 20px 14px}
   #coop-lobby .lb-col{min-height:0;display:flex;flex-direction:column}
   #coop-lobby .lb-mem,#coop-lobby .lb-set{padding:16px 16px 14px;overflow-y:auto;overflow-x:hidden}
@@ -399,6 +407,189 @@
     #coop-lobby .lb-detail{grid-column:2;grid-row:2;overflow-y:auto;min-height:0}
     #coop-lobby .lb-bar .btn{min-height:44px}
   }
+  /* phones, upright and on the side: a screen holds what the room needs - the tabs, the bar and the frames a step smaller (36-40 px still takes a
+     thumb), the class list in small rows, the chosen class's whole sheet in reach, text no smaller than about 12 px */
+  @media (max-width:900px),(max-height:520px){
+    #coop-lobby .lb-rh{padding:5px 8px;gap:6px;flex-wrap:nowrap}
+    #coop-lobby .lb-rt{display:none}
+    #coop-lobby .lb-tabs{order:0;width:auto;flex:1;gap:5px}
+    #coop-lobby .lb-tabs button{min-height:36px;font-size:13px;letter-spacing:.08em}
+    #coop-lobby .lb-rh-r{gap:5px}
+    #coop-lobby .lb-rh-r .lb-ghost{min-height:36px;min-width:36px;padding:4px 7px;font-size:14px;justify-content:center}
+    #coop-lobby .lb-cols{padding:6px 8px}
+    #coop-lobby .lb-col.lb-plate{padding:10px 10px 8px}
+    #coop-lobby .lb-h{font-size:13px;padding-bottom:6px;letter-spacing:.14em}
+    #coop-lobby .lb-bar{padding:5px 10px calc(5px + env(safe-area-inset-bottom));gap:10px}
+    #coop-lobby .lb-say{font-size:12.5px;line-height:1.35}
+    #coop-lobby .lb-bar .btn{min-height:38px;font-size:14px;padding:6px 18px;letter-spacing:.08em}
+    #coop-lobby .lb-toast{bottom:60px}
+    /* the class list: a small badge and the name in a row */
+    #coop-lobby .lb-ct{flex-direction:row;justify-content:flex-start;align-items:center;gap:6px;min-height:36px;padding:3px 7px;width:auto}
+    #coop-lobby .lb-ct:hover{transform:none}
+    #coop-lobby .lb-ct-ic{width:26px;height:26px;font-size:15px;flex:none}
+    #coop-lobby .lb-ct-nm{font-size:13px;letter-spacing:.03em}
+    #coop-lobby .lb-ct small{display:none}
+    #coop-lobby .lb-ct-who i{font-size:11px;line-height:14px;padding:0 4px}
+    /* the chosen class's sheet */
+    #coop-lobby .lb-detail{padding:8px 10px;font-size:12.5px}
+    #coop-lobby .lb-detail .cls-detail{gap:6px}
+    #coop-lobby .lb-detail .cls-head{gap:8px;padding-bottom:5px}
+    #coop-lobby .lb-detail .cls-big{font-size:26px}
+    #coop-lobby .lb-detail .cls-title{font-size:20px}
+    #coop-lobby .lb-detail .cls-sub{font-size:12.5px}
+    #coop-lobby .lb-detail .cls-sec{font-size:12px;margin-top:2px}
+    #coop-lobby .lb-detail .cls-tag{font-size:11px;padding:1px 5px}
+    #coop-lobby .lb-detail .cls-cols{grid-template-columns:1fr;gap:6px}
+    #coop-lobby .lb-detail .cls-col{gap:4px}
+    #coop-lobby .lb-detail .cls-kit,#coop-lobby .lb-detail .cls-skill,#coop-lobby .lb-detail .cls-trait{padding:5px 8px;gap:8px}
+    #coop-lobby .lb-detail .cls-kic,#coop-lobby .lb-detail .cls-skill .sc-h .ic{font-size:17px}
+    #coop-lobby .lb-detail .cls-kit b,#coop-lobby .lb-detail .cls-skill .sc-h .nm,#coop-lobby .lb-detail .cls-pas-h{font-size:13.5px}
+    #coop-lobby .lb-detail .cls-kit small,#coop-lobby .lb-detail .cls-skill .sc-l,#coop-lobby .lb-detail .cls-skill .sc-d,#coop-lobby .lb-detail .cls-pas,#coop-lobby .lb-detail .cls-trait,#coop-lobby .lb-detail .cls-trait span,#coop-lobby .lb-detail .cls-bar,#coop-lobby .lb-detail .cls-kv{font-size:12.5px}
+    #coop-lobby .lb-detail .cls-merit{padding:5px 9px;gap:9px;border-radius:3px}
+    #coop-lobby .lb-detail .cls-merit-ic{font-size:20px;width:26px;height:26px;display:grid;place-items:center}
+    #coop-lobby .lb-detail .cls-merit-ic img,#coop-lobby .lb-detail .cls-merit-ic svg,#coop-lobby .lb-detail .cls-big img,#coop-lobby .lb-detail .cls-big svg{width:100%;height:100%}
+    #coop-lobby .lb-detail .cls-big{width:30px;height:30px;display:grid;place-items:center;flex:none}
+    #coop-lobby .lb-detail .cls-merit b{font-size:13.5px;line-height:1.35}#coop-lobby .lb-detail .cls-merit small{font-size:12px}
+    #coop-lobby .lb-detail .cls-kit > div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-width:0}
+    #coop-lobby .lb-detail .cls-kit b{display:inline}
+    #coop-lobby .lb-detail .cls-skill .sc-h{margin-bottom:2px}
+    #coop-lobby .lb-detail .cls-skill .sc-d{margin-top:2px;line-height:1.45}
+    #coop-lobby .lb-detail .cls-pas{padding:5px 8px;margin-bottom:4px}
+    #coop-lobby .lb-tabs button sup{position:static;display:inline-block;margin-left:4px;vertical-align:1px;font-size:11px}
+    /* members and the room */
+    #coop-lobby .lb-slots{gap:6px}
+    #coop-lobby .lb-slot{padding:6px 8px 6px 10px;grid-template-columns:40px minmax(0,1fr);gap:2px 9px}
+    #coop-lobby .lb-sl-em,#coop-lobby .lb-slot.empty .lb-sl-em{width:40px;height:40px;font-size:21px}
+    #coop-lobby .lb-sl-em .lb-pn{width:16px;height:16px;font-size:10px}
+    #coop-lobby .lb-sl-nm b{font-size:15px}
+    #coop-lobby .lb-slot.empty b{font-size:14px}
+    #coop-lobby .lb-sl-cl{font-size:12.5px}
+    #coop-lobby .lb-memh2{margin-top:10px}
+    #coop-lobby .lb-log{font-size:12.5px;gap:3px;line-height:1.45}
+    #coop-lobby .lb-codebox{padding:8px 8px 10px;margin-bottom:10px;gap:6px}
+    #coop-lobby .lb-bigcode i{width:36px;height:44px;font-size:22px}
+    #coop-lobby .lb-diffs{gap:5px}
+    #coop-lobby .lb-diff{padding:6px 9px;grid-template-columns:30px minmax(0,1fr);gap:1px 9px}
+    #coop-lobby .lb-diff .lb-di{width:30px;height:30px;font-size:17px}
+    #coop-lobby .lb-diff b{font-size:14px}
+    #coop-lobby .lb-diff b em{font-size:11px}
+    #coop-lobby .lb-diff p{font-size:12px;line-height:1.4}
+    #coop-lobby .lb-diff .lb-dm{font-size:12px}
+    #coop-lobby .lb-pc{padding:7px 10px;gap:10px}
+    #coop-lobby .lb-pc span{width:38px;height:38px;font-size:15px}
+    #coop-lobby .lb-pc p{font-size:12.5px;line-height:1.55}
+    #coop-lobby .lb-ruleslink{padding-top:10px}
+  }
+  /* upright: the classes in two rows of four, the stage smaller, the sheet under it */
+  @media (max-width:900px) and (min-height:521px){
+    #coop-lobby .lb-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 5px;overflow:visible;padding:9px 0 2px}
+    #coop-lobby .lb-tabs button{letter-spacing:0;white-space:nowrap;padding:0 2px}
+    #coop-lobby .lb-ct{padding:3px 5px;gap:5px}
+    #coop-lobby .lb-ct-ic{width:24px;height:24px;font-size:14px}
+    #coop-lobby .lb-ct-who{top:-8px}
+    #coop-lobby .lb-cls{gap:8px}
+    #coop-lobby .lb-stage{height:30vh;min-height:200px}
+  }
+  /* on the side: stage | the seven classes in a column | the sheet - all at once */
+  @media (max-height:520px) and (orientation:landscape){
+    #coop-lobby .lb-room[data-tab="cls"] .lb-cls{display:grid;grid-template-columns:minmax(130px,22%) 116px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px;overflow:hidden}
+    #coop-lobby .lb-room[data-tab="cls"] .lb-cls .lb-strip{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:4px;padding:0;overflow-y:auto;overflow-x:visible;scroll-snap-type:none}
+    #coop-lobby .lb-room[data-tab="cls"] .lb-cls .lb-ct{flex:1 1 0;min-height:34px;max-height:48px}
+    #coop-lobby .lb-ct-who{left:auto;right:4px;top:50%;transform:translateY(-50%);gap:2px}
+    #coop-lobby .lb-ct-who i{font-size:0;width:9px;height:9px;padding:0;border-radius:50%}
+    #coop-lobby .lb-stage{grid-column:1;grid-row:1}
+    #coop-lobby .lb-tag em{display:none}
+    #coop-lobby .lb-tag b,#coop-lobby .lb-tag.me b{font-size:12.5px}
+    #coop-lobby .lb-tag b::before{width:7px;height:7px;margin-right:4px}
+    #coop-lobby .lb-detail{grid-column:3;grid-row:1}
+    @container (min-width:420px){#coop-lobby .lb-detail .cls-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}}
+    /* members: the slots beside what happened in the room; the room: its code and numbers beside the difficulties */
+    #coop-lobby .lb-room[data-tab="mem"] .lb-mem{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0 14px}
+    #coop-lobby .lb-mem > .lb-h:first-child{grid-column:1;grid-row:1}
+    #coop-lobby .lb-mem > .lb-slots{grid-column:1;grid-row:2;overflow-y:auto;min-height:0}
+    #coop-lobby .lb-mem > .lb-memh2{grid-column:2;grid-row:1;margin-top:0}
+    #coop-lobby .lb-mem > .lb-log{grid-column:2;grid-row:2;overflow-y:auto;min-height:0}
+    #coop-lobby .lb-room[data-tab="set"] .lb-set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto auto auto minmax(0,1fr);gap:0 14px;align-content:start}
+    #coop-lobby .lb-set > .lb-codebox{grid-column:1;grid-row:1/3}
+    #coop-lobby .lb-set > .lb-h:nth-child(2){grid-column:2;grid-row:1}
+    #coop-lobby .lb-set > .lb-diffs{grid-column:2;grid-row:2/6;align-self:start}
+    #coop-lobby .lb-set > .lb-h:nth-child(4){grid-column:1;grid-row:3}
+    #coop-lobby .lb-set > .lb-pcbox{grid-column:1;grid-row:4}
+    #coop-lobby .lb-set > .lb-ruleslink{grid-column:1;grid-row:5;margin-top:0}
+  }
+  /* phones, a step smaller again (32-36 px still takes a thumb; text down to about 11-12 px): the room's code always in the header (a tap copies
+     the invite link), the big code of the room tab left out */
+  @media (max-width:900px),(max-height:520px){
+    #coop-lobby .lb-rh{padding:4px 6px;gap:5px}
+    #coop-lobby .lb-tabs{gap:4px}
+    #coop-lobby .lb-tabs button{min-height:32px;font-size:12px;letter-spacing:.04em;padding:0 4px;white-space:nowrap}
+    #coop-lobby .lb-tabs button sup{font-size:10px;min-width:14px;height:14px;line-height:14px;margin-left:3px}
+    #coop-lobby .lb-rh-r{gap:4px}
+    #coop-lobby .lb-rh-r .lb-ghost{min-height:32px;min-width:32px;padding:2px 5px;font-size:13px}
+    #coop-lobby .lb-codechip{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;min-height:32px;padding:1px 9px;border:1px solid #070605;border-radius:2px;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(34,30,25,.5));box-shadow:inset 0 0 0 1px rgba(201,164,92,.45);cursor:pointer;line-height:1}
+    #coop-lobby .lb-codechip small{font-size:10px;letter-spacing:.08em;color:#9d9078}
+    #coop-lobby .lb-codechip b{font:700 15px 'Cinzel',serif;letter-spacing:.16em;color:#f3dfa6;margin-top:2px}
+    #coop-lobby .lb-codechip:active{filter:brightness(1.25)}
+    #coop-lobby .lb-codebox > span,#coop-lobby .lb-bigcode,#coop-lobby .lb-codebox > small{display:none}
+    #coop-lobby .lb-codebox{padding:6px;margin-bottom:8px}
+    #coop-lobby .lb-cols{padding:4px 6px}
+    #coop-lobby .lb-col.lb-plate{padding:7px 8px 6px}
+    #coop-lobby .lb-h{font-size:12px;padding-bottom:4px}
+    #coop-lobby .lb-bar{padding:3px 8px calc(3px + env(safe-area-inset-bottom));gap:8px}
+    #coop-lobby .lb-say{font-size:11.5px;line-height:1.3}
+    #coop-lobby .lb-bar .btn{min-height:34px;font-size:13px;padding:4px 16px}
+    #coop-lobby .lb-toast{bottom:48px}
+    #coop-lobby .lb-ct{min-height:32px;padding:2px 6px;gap:5px}
+    #coop-lobby .lb-ct-ic{width:22px;height:22px;font-size:13px}
+    #coop-lobby .lb-ct-nm{font-size:12px;letter-spacing:0}
+    #coop-lobby .lb-detail{padding:6px 8px;font-size:11.5px}
+    #coop-lobby .lb-detail .cls-detail{gap:4px}
+    #coop-lobby .lb-detail .cls-head{gap:6px;padding-bottom:3px}
+    #coop-lobby .lb-detail .cls-big{width:24px;height:24px;font-size:20px}
+    #coop-lobby .lb-detail .cls-title{font-size:16px}
+    #coop-lobby .lb-detail .cls-sub,#coop-lobby .lb-detail .cls-sec{font-size:11px}
+    #coop-lobby .lb-detail .cls-tag{font-size:11px;padding:0 4px}
+    #coop-lobby .lb-detail .cls-skill .sc-l label{font-size:11px}
+    #coop-lobby .lb-detail .cls-pk-c small,#coop-lobby .lb-detail .cls-pk-h small{font-size:11px}
+    #coop-lobby .lb-detail .cls-cols,#coop-lobby .lb-detail .cls-col{gap:3px}
+    #coop-lobby .lb-detail .cls-kit,#coop-lobby .lb-detail .cls-skill,#coop-lobby .lb-detail .cls-trait,#coop-lobby .lb-detail .cls-pas{padding:3px 7px;gap:6px}
+    #coop-lobby .lb-detail .cls-kic,#coop-lobby .lb-detail .cls-skill .sc-h .ic{font-size:15px}
+    #coop-lobby .lb-detail .cls-kit b,#coop-lobby .lb-detail .cls-skill .sc-h .nm,#coop-lobby .lb-detail .cls-pas-h{font-size:12.5px}
+    #coop-lobby .lb-detail .cls-kit small,#coop-lobby .lb-detail .cls-skill .sc-l,#coop-lobby .lb-detail .cls-skill .sc-d,#coop-lobby .lb-detail .cls-pas,#coop-lobby .lb-detail .cls-trait,#coop-lobby .lb-detail .cls-trait span,#coop-lobby .lb-detail .cls-bar,#coop-lobby .lb-detail .cls-kv{font-size:11.5px}
+    #coop-lobby .lb-detail .cls-skill .sc-d{line-height:1.4;margin-top:1px}
+    #coop-lobby .lb-detail .cls-merit{padding:3px 8px;gap:7px}
+    #coop-lobby .lb-detail .cls-merit-ic{width:22px;height:22px;font-size:17px}
+    #coop-lobby .lb-detail .cls-merit b{font-size:12.5px;line-height:1.3}#coop-lobby .lb-detail .cls-merit small{font-size:11px}
+    #coop-lobby .lb-slots{gap:4px}
+    #coop-lobby .lb-slot{padding:4px 7px 4px 8px;grid-template-columns:34px minmax(0,1fr);gap:1px 8px}
+    #coop-lobby .lb-sl-em,#coop-lobby .lb-slot.empty .lb-sl-em{width:34px;height:34px;font-size:18px}
+    #coop-lobby .lb-sl-nm b{font-size:13.5px}
+    #coop-lobby .lb-slot.empty b{font-size:12.5px}
+    #coop-lobby .lb-sl-cl,#coop-lobby .lb-log{font-size:11.5px}
+    #coop-lobby .lb-diffs{gap:4px}
+    #coop-lobby .lb-diff{padding:4px 8px;grid-template-columns:26px minmax(0,1fr);gap:0 8px}
+    #coop-lobby .lb-diff .lb-di{width:26px;height:26px;font-size:15px}
+    #coop-lobby .lb-diff b{font-size:13px}
+    #coop-lobby .lb-diff p,#coop-lobby .lb-diff .lb-dm{font-size:11.5px;line-height:1.35}
+    #coop-lobby .lb-pc{padding:5px 8px;gap:8px}
+    #coop-lobby .lb-pc span{width:32px;height:32px;font-size:13px}
+    #coop-lobby .lb-pc p{font-size:11.5px;line-height:1.45}
+    #coop-lobby .lb-ruleslink{padding-top:6px}
+    #coop-lobby .lb-ruleslink .lb-ghost{min-height:32px;font-size:12px}
+  }
+  @media (max-width:900px) and (min-height:521px){
+    #coop-lobby .lb-strip{gap:9px 4px;padding:8px 0 0}
+    #coop-lobby .lb-stage{height:24vh;min-height:170px}
+    #coop-lobby .lb-codechip{padding:1px 6px}
+    #coop-lobby .lb-codechip small{font-size:10px;letter-spacing:0}
+    #coop-lobby .lb-codechip b{font-size:13px;letter-spacing:.08em}
+  }
+  @media (max-height:520px) and (orientation:landscape){
+    #coop-lobby .lb-room[data-tab="cls"] .lb-cls{grid-template-columns:minmax(110px,18%) 100px minmax(0,1fr);gap:6px}
+    #coop-lobby .lb-room[data-tab="cls"] .lb-cls .lb-strip{gap:3px}
+    #coop-lobby .lb-room[data-tab="cls"] .lb-cls .lb-ct{min-height:30px;max-height:40px}
+    #coop-lobby .lb-tag b,#coop-lobby .lb-tag.me b{font-size:11.5px}
+  }
   `;
 
   // ---------------- small things ----------------
@@ -423,7 +614,7 @@
     const st = document.createElement('style'); st.id = 'coop-lobby-css'; st.textContent = CSS; document.head.appendChild(st);
     const root = document.createElement('div'); root.id = 'coop-lobby'; document.body.appendChild(root);
     root.innerHTML = `<div class="lb-bg"></div><section class="lb-entry"></section><section class="lb-room"></section>
-      <div class="lb-conn"><div class="lb-cp lb-plate lb-great"><div class="lb-cp-h"></div><div class="lb-cp-code"></div><ol class="lb-steps"></ol><div id="cl-err"></div><ul class="lb-next"></ul><div class="lb-cp-b"></div></div></div>
+      <div class="lb-conn"><div class="lb-cp lb-plate lb-great"><button class="lb-ghost lb-cpset" data-act="settings" aria-label="設定">⚙</button><div class="lb-cp-h"></div><div class="lb-cp-code"></div><ol class="lb-steps"></ol><div id="cl-err"></div><ul class="lb-next"></ul><div class="lb-cp-b"></div></div></div>
       <div class="lb-modal"></div><div class="lb-toast"></div>`;
     K.lobbyEl = root;
     const dp = document.createElement('div'); dp.id = 'coop-depart'; document.body.appendChild(dp); UI.departEl = dp;
@@ -443,7 +634,7 @@
     const name0 = (() => { try { return localStorage.getItem('abyss_coop_name') || ''; } catch (e) { return ''; } })();
     sec.classList.toggle('invite', !!join);
     sec.innerHTML = `<header class="lb-eh"><div class="lb-logo">ABYSSAL DESCENT</div><h1 class="lb-title">協力プレイ</h1><div class="lb-sub">最大${K.MAX}人で、同じ深淵へ降りる</div></header>
-      <div class="lb-name"><label for="cl-name">名前</label><div class="lb-field"><input id="cl-name" maxlength="12" value="${esc(name0)}" placeholder="仲間に見える名前" autocomplete="off" spellcheck="false"></div><small>12文字まで。次も同じ名前で始まる</small></div>
+      <div class="lb-name"><label for="cl-name">名前</label><div class="lb-field"><input id="cl-name" maxlength="12" value="${esc(name0)}" placeholder="仲間に見える名前" autocomplete="off" spellcheck="false"></div><small>12文字まで</small></div>
       <div class="lb-cards">
         <div class="lb-card host lb-plate lb-great${join ? ' dim' : ''}">
           <div class="lb-seal">👑</div><h2>部屋を作る</h2><div class="lb-en">HOST A ROOM</div>
@@ -454,22 +645,32 @@
         <div class="lb-card join lb-plate lb-great">
           ${join ? '<div class="lb-inv">INVITED</div>' : '<div class="lb-seal">🔗</div>'}<h2>${join ? '招待された部屋' : 'コードで参加する'}</h2><div class="lb-en">JOIN BY CODE</div>
           <p>${join ? '招待リンクの部屋コードが入っている。名前を確かめて参加する。' : 'ホストから聞いた5文字の部屋コードを入れる。'}</p>
-          <div class="lb-act"><div class="lb-code"><input id="cl-code" maxlength="64" value="${esc(join)}" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-label="部屋コード">${'<span class="lb-cell"></span>'.repeat(5)}</div>
-          <div class="lb-codehint">${join ? '' : '英字と数字の5文字（I・L・O・0・1 は使わない）'}</div>
+          <div class="lb-act"><div class="lb-code"><input id="cl-code" maxlength="64" value="${esc(join)}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" inputmode="text" enterkeyhint="go" aria-label="部屋コード">${'<span class="lb-cell"></span>'.repeat(5)}</div>
+          <div class="lb-codehint">${join ? '' : '英字と数字の5文字'}</div>
           <button class="btn${join ? ' primary' : ''}" id="cl-join">参加する</button></div>
         </div>
       </div>
-      <div class="lb-ef"><button class="lb-ghost" id="cl-solo">↩ ソロのタイトルへ戻る</button><button class="lb-ghost" data-act="rules">📜 協力プレイの決まり</button></div>
+      <div class="lb-ef"><button class="lb-ghost" id="cl-solo">↩ ソロのタイトルへ戻る</button><button class="lb-ghost" data-act="rules">📜 協力プレイの決まり</button><button class="lb-ghost" data-act="settings">⚙ 設定</button></div>
       <div class="lb-note">ソロのセーブとは別に記録する。途中保存は無い。</div>`;
     const code = $('#cl-code'), box = $('.lb-code'), cells = $$('.lb-cell'), hint = $('.lb-codehint');
     // the code: what is typed (or pasted: a whole invite link gives its code) kept to the letters a code can have, shown in its cells
-    const paint = () => { const v = code.value; const at = Math.min(4, v.length); cells.forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('cur', i === at); }); };
-    code.addEventListener('input', () => {
-      let v = code.value.toUpperCase(); const m = /JOIN=([A-Z0-9]{5})/.exec(v); if (m) v = m[1];
-      code.value = v.replace(ALPHA, '').slice(0, 5); box.classList.remove('bad'); hint.classList.remove('bad'); hint.textContent = code.value.length === 5 ? '' : '英字と数字の5文字（I・L・O・0・1 は使わない）'; paint();
-    });
-    code.addEventListener('focus', () => { box.classList.add('focus'); paint(); }); code.addEventListener('blur', () => box.classList.remove('focus'));
-    code.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#cl-join').click(); });
+    // (the cells stand under the input, which takes every press; while a Japanese input method is composing, the text is left alone and only shown - it is
+    // set right when the composing ends; full-width letters and digits count as their plain ones; the caret is kept at the end, where the next cell is)
+    const wide = (s) => s.replace(/[Ａ-Ｚａ-ｚ０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    const clean = (s) => { let v = wide(s).toUpperCase(); const m = /JOIN=([A-Z0-9]{5})/.exec(v); if (m) v = m[1]; return v.replace(ALPHA, '').slice(0, 5); };
+    const paint = () => { const v = comp ? clean(code.value) : code.value; const at = Math.min(4, v.length); cells.forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('cur', i === at); }); };
+    const toEnd = () => { try { const n = code.value.length; if (code.selectionStart !== n || code.selectionEnd !== n) code.setSelectionRange(n, n); } catch (e) { /* not a text field now */ } };
+    let comp = false;
+    const settle = () => {
+      const v = clean(code.value); if (code.value !== v) code.value = v;
+      box.classList.remove('bad'); hint.classList.remove('bad'); hint.textContent = v.length === 5 ? '' : '英字と数字の5文字'; paint(); toEnd();
+    };
+    code.addEventListener('compositionstart', () => { comp = true; });
+    code.addEventListener('compositionend', () => { comp = false; settle(); });
+    code.addEventListener('input', (e) => { if (comp || e.isComposing) { paint(); return; } settle(); });
+    code.addEventListener('focus', () => { box.classList.add('focus'); paint(); setTimeout(toEnd, 0); }); code.addEventListener('blur', () => { box.classList.remove('focus'); if (comp) { comp = false; settle(); } });
+    code.addEventListener('pointerup', () => setTimeout(toEnd, 0));
+    code.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && !comp && e.keyCode !== 229) { settle(); $('#cl-join').click(); } });
     $('#cl-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') (join ? $('#cl-join') : $('#cl-host')).click(); });
     paint();
     const nm = () => { const v = ($('#cl-name').value || '').trim() || 'プレイヤー'; try { localStorage.setItem('abyss_coop_name', v); } catch (e) { /* no storage */ } return v; };
@@ -514,13 +715,13 @@
   UI.connected = function () { conn = null; K.lobbyEl.classList.remove('conn-on'); };
   // what went wrong, in words a player acts on: the reason (as the code said it), and the next things to try
   const NEXT = [
-    [/見つかりません/, ['部屋コードの打ち間違いを確かめる（似た字の I・L・O・0・1 は使っていない）', 'ホストがまだ部屋を開いていないかもしれない。ホストの画面に部屋コードが出ているか聞く', 'ホストが部屋を出た後かもしれない。新しいコードをもらう']],
+    [/見つかりません/, ['部屋コードの打ち間違いを確かめる', 'ホストがまだ部屋を開いていないかもしれない。ホストの画面に部屋コードが出ているか聞く', 'ホストが部屋を出た後かもしれない。新しいコードをもらう']],
     [/満員/, [`部屋に入れるのは${K.MAX}人まで。誰かが抜けるのを待つ`, '自分で部屋を作り、仲間を招く']],
-    [/バージョン/, ['ページを再読み込みする（ホストも再読み込みして、同じ版にそろえる）'], 'reload'],
+    [/バージョン/, ['ホストと一緒に、ページを再読み込みする'], 'reload'],
     [/PeerJS|通信の部品/, ['ネットワークにつながっているか確かめる', '広告ブロックなどの拡張機能が通信を止めていないか確かめる', '再読み込みしてからもう一度'], 'reload'],
-    [/仲介サーバ/, ['ネットワークにつながっているか確かめる', 'しばらく待ってからもう一度（仲介サーバが混んでいる事がある）']],
-    [/使われています/, ['もう一度「部屋を作る」を押す（新しいコードで作り直す）']],
-    [/応答|時間切れ|つながりません/, ['ホストがまだ部屋を開いたままか聞く', 'しばらく待ってからもう一度', '回線の組み合わせによっては、つながらない事がある。どちらかが別の回線（スマホのテザリングなど）で試す']],
+    [/仲介サーバ/, ['ネットワークにつながっているか確かめる', 'しばらく待ってからもう一度']],
+    [/使われています/, ['もう一度「部屋を作る」を押す']],
+    [/応答|時間切れ|つながりません/, ['ホストがまだ部屋を開いたままか聞く', 'しばらく待ってからもう一度', 'どちらかが別の回線で試す']],
     [/切れ|閉じ/, ['ホストに、部屋がまだあるか聞く', '部屋があれば、同じコードでもう一度入る']],
     [/終わり/, ['ホストに、新しい部屋を作ってもらう']],
   ];
@@ -548,6 +749,7 @@
   UI.log = function (html) { logs.unshift({ html, t: Date.now() }); if (logs.length > 7) logs.length = 7; if (UI.mode === 'room') paintLog(); };
   UI.room = function () {
     if (!built) build();
+    if (UI.mode !== 'room') { tab = 'cls'; $('.lb-room').dataset.tab = tab; }
     UI.connected();
     setMode('room');
     UI.refresh();
@@ -557,8 +759,8 @@
     const sec = $('.lb-room');
     sec.dataset.tab = tab;
     sec.innerHTML = `<header class="lb-rh"><div class="lb-rt"><span>CO-OP</span><b>出撃の準備</b><em class="lb-live"></em></div>
-        <nav class="lb-tabs"><button data-tab="mem">メンバー</button><button data-tab="cls">クラス</button><button data-tab="set">部屋</button></nav>
-        <div class="lb-rh-r"><button class="lb-ghost" data-act="rules">📜<span class="lb-gt">協力プレイの決まり</span></button><button class="lb-ghost" data-act="leave">🚪<span class="lb-gt">部屋を出る</span></button></div></header>
+        <nav class="lb-tabs"><button data-tab="mem">メンバー</button><button data-tab="cls">クラス</button><button data-tab="set">部屋設定</button></nav><button class="lb-codechip" id="cl-chip" aria-label="部屋コード（押すと招待リンクをコピー）"><small>部屋コード</small><b></b></button>
+        <div class="lb-rh-r"><button class="lb-ghost" data-act="settings" aria-label="設定">⚙<span class="lb-gt">設定</span></button><button class="lb-ghost" data-act="rules">📜<span class="lb-gt">協力プレイの決まり</span></button><button class="lb-ghost" data-act="leave">🚪<span class="lb-gt">部屋を出る</span></button></div></header>
       <div class="lb-cols">
         <aside class="lb-col lb-mem lb-plate"><div class="lb-h">メンバー<small class="lb-cnt"></small></div><div class="lb-slots"></div><div class="lb-h lb-memh2">部屋の出来事</div><ol class="lb-log"></ol></aside>
         <main class="lb-col lb-cls"><div class="lb-strip"></div><div class="lb-cbody"><div class="lb-stage"><div class="lb-tags"></div><div class="lb-sthint">ドラッグで自分の体を回す</div></div><div class="lb-detail lb-plate"></div></div></main>
@@ -572,6 +774,7 @@
       <footer class="lb-bar"><div class="lb-pips"></div><div class="lb-say"></div><div class="lb-go"></div></footer>`;
     $$('.lb-tabs button', sec).forEach((b) => { b.onclick = () => { tab = b.dataset.tab; sec.dataset.tab = tab; paintTabs(); sfx('click'); if (tab === 'cls') stOpen(); }; });
     $('#cl-link', sec).onclick = (e) => UI.copyLink(e.currentTarget);
+    $('#cl-chip', sec).onclick = () => UI.copyLink();
     // the stage: drag turns your own figure
     const stg = $('.lb-stage', sec);
     stg.addEventListener('pointerdown', (e) => { ST.drag = { x: e.clientX, y: ST.myYaw }; try { stg.setPointerCapture(e.pointerId); } catch (er) { /* fine */ } });
@@ -656,7 +859,7 @@
   function paintSettings() {
     const R = G.Run, host = K.role === 'host' && !K.lateInfo, ids = ['easy', 'normal', 'hard', 'extra'];
     const box = $('.lb-diffs'), canX = R.unlocked('extra', 1), mx = Math.max(1, R.maxExtra());
-    $('.lb-who').textContent = host ? 'ホストが選ぶ' : 'ホストが選ぶ（見るだけ）';
+    $('.lb-who').textContent = 'ホストが選ぶ';
     let h = '';
     for (const id of ids) {
       const d = R.DIFFS[id], on = K.diff.id === id, lock = id === 'extra' && !canX;
@@ -679,6 +882,7 @@
     const pc = $('.lb-pcbox'); if (pc._h !== ph) { pc._h = ph; pc.innerHTML = ph; }
     const bc = $('.lb-bigcode'), ch = (K.code || '').split('').map((x) => `<i>${esc(x)}</i>`).join('');
     if (bc._h !== ch) { bc._h = ch; bc.innerHTML = ch; }
+    const cc = $('#cl-chip b'); if (cc && cc.textContent !== (K.code || '')) cc.textContent = K.code || '';
   }
   function paintBar() {
     const bar = $('.lb-bar'), list = members(), host = K.role === 'host', wait = waiting(), alone = list.length < 2;
@@ -689,14 +893,14 @@
       go = `<button class="btn primary" id="cl-late">${esc(CL().of(myCls()).name)}で途中参加する</button>`;
     } else if (host) {
       const solo = qs.has('solo');
-      say = alone ? `<b>仲間の参加を待っている</b><small>部屋コードか招待リンクを送る（2人からはじめられる）</small>`
+      say = alone ? `<b>仲間の参加を待っている</b><small>部屋コードか招待リンクを送る</small>`
         : wait.length ? `<b>${wait.map((rp) => esc(rp.name)).join('、')}</b> の準備を待っている<small>待たずに始めることもできる</small>`
         : `<b>全員の準備ができた</b><small>開始の合図を出す</small>`;
       go = `<button class="btn primary${!alone && !wait.length ? ' all' : ''}" id="cl-start"${alone && !solo ? ' disabled' : ''}>開始する</button>`;
     } else {
       const left = wait.filter((rp) => rp.id !== K.id);
       say = K.rdy ? `<b>準備OK</b> — ホストの開始を待っている<small>${left.length ? left.map((rp) => esc(rp.name)).join('、') + ' がまだ選んでいる' : 'もう一度押すと取り消す'}</small>`
-        : `クラスを選び、<b>準備完了</b>を押す<small>クラスを変えると、準備完了は外れる</small>`;
+        : `クラスを選び、<b>準備完了</b>を押す`;
       go = `<button class="btn${K.rdy ? ' on' : ' primary'}" id="cl-ready">${K.rdy ? '準備完了を取り消す' : '準備完了'}</button>`;
     }
     const pb = $('.lb-pips', bar); if (pb._h !== pips) { pb._h = pips; pb.innerHTML = pips; }
@@ -746,37 +950,35 @@
       ['🪔', '倒れた時', '灯火・起こす・全滅', [
         '<b>魂の灯火</b>が残っていれば、3秒後にその場で起き上がる。灯火を1つ使い、HPは満タン',
         `灯火が無い時は、仲間が横で ${key('interact')} を${K.REVIVE_S || 5}秒長押しすると起き上がる。HPは${pct(K.REVIVE_HP || 0.4)}`,
-        '起こされないまま次のエリアへ進むと、HP 50%で戻る。待つ間は仲間を観戦する（クリックで切り替え）',
+        '起こされないまま次のエリアへ進むと、HP 50%で戻る。待つ間は仲間を観戦する',
         '全員が倒れ、誰にも灯火が残っていなければ<b>全滅</b>。冒険は終わる',
         `${R.DIFFS.extra.name}では灯火が灯らない`]],
       ['💰', '戦利品とコイン', '分け方', [
         '敵を倒すと、誰が倒しても<b>全員</b>にコインが入る',
         '宝箱と倒した敵の持ち物は<b>全員で一つ</b>。早い者勝ちで、漁れるのは一度に1人',
         'エリアの宝箱は人数ぶん多く置かれる',
+        '<b>商人の間</b>の店は一人ずつ別。品ぞろえも、買った物も、リロールも自分だけ。守護者への道の脇の店も一人ずつ別',
+        'エリアのクリア後に来る<b>旅の商人</b>の店は全員で同じ。先に買った人の物になる',
         '地面に置いた物は全員に見え、先に拾った人の物になる',
-        '守護者を倒すと、1人に1つ<b>自分の色の宝箱</b>が出る。開けられるのは自分の箱だけ（持ち主が抜けたか、30秒倒れたままなら誰でも開けられる）']],
+        '守護者を倒すと、1人に1つ<b>自分の色の宝箱</b>が出る。開けられるのは自分の箱だけ']],
       ['✨', '加護・秘伝・刻石', '一人ずつ', [
-        '<b>加護</b>は各自が自分の画面で選ぶ。ほかの人の選択とは関係しない',
+        '<b>加護</b>は各自が選ぶ',
         '<b>秘伝の書</b>は守護者を倒すと一人に一冊ずつ落ちる。読めるのは自分の書だけ',
         '敵が落とす<b>刻石</b>は各自の物。試練の祠に勝つと全員が一つずつ受け取る']],
       ['⚔', '敵の数と強さ', '難易度と人数', [
         `敵の強さは難易度で決まる：${['easy', 'normal', 'hard'].map((id) => `${R.DIFFS[id].name} ×${fmt(R.DIFFS[id].mul)}`).join('、')}、${R.DIFFS.extra.name} ×${fmt(xMul(1))}から段ごとに上がる`,
-        `1人増えるごとに、普通のエリアの敵が<b>${pct(sh)}</b>増える（敵は強くならず、数が増える。数の上限を超えた分は敵のHPに回る。最大2倍）`,
+        `1人増えるごとに、普通のエリアの敵が<b>${pct(sh)}</b>増える`,
         `守護者のHPは1人増えるごとに<b>+${pct(K.BOSS_SHARE || 0.6)}</b>`,
         '出口の門と守護者の間は、倒れていない全員がそろうと開く']],
       ['🔗', '途中参加と入り直し', 'つながりが切れた時', [
         '冒険中の部屋にも入れる。クラスを選び、仲間のいるエリアから始める。持ち物は初めから',
-        '接続が切れたら「入り直す」で戻れる。同じ名前で入ると、最後に送った持ち物とコインで戻る（持ち物は20秒ごとにホストへ送っている）',
-        'ゲストは8秒、ホストは20秒、応答が無いと部屋から外れる（エリアを作っている間は30秒延びる）',
+        '接続が切れたら「入り直す」で戻れる。同じ名前で入ると、持ち物とコインも戻る',
         `部屋に入れるのは${K.MAX}人まで。ホストが抜けると、全員の冒険が終わる`]],
       ['📜', 'セーブ', 'ソロとは別', [
-        'ソロのセーブとは別に記録する。ソロで解放した難易度は、ここでも選べる（逆は無い）',
-        '途中保存は無い。部屋を出ると冒険は終わる',
-        '設定とキー割り当ては、初めて開いた時にソロから写す']],
-      ['💥', '仲間の爆発', 'いつも当たる', [
-        `仲間のグレネードやロケットの爆発に巻き込まれると、自分の物と同じく威力の${Math.round(G.GRENADE_SELF * 100)}%を受ける`]],
+        'ソロのセーブとは別に記録する。ソロで解放した難易度は、ここでも選べる',
+        '途中保存は無い。部屋を出ると冒険は終わる']],
     ];
-    if (!isM()) items.push(['📍', '合図とチャット', '仲間に伝える', [`${key('ping')} で見ている物に印を付ける（すばやく2回で危険の合図）`, '<kbd>Enter</kbd> でチャットを打つ', 'メニューを開いている間も、時間は止まらない']]);
+    if (!isM()) items.push(['📍', '合図とチャット', '仲間に伝える', [`${key('ping')} で見ている物に印を付ける。すばやく2回で危険の合図`, '<kbd>Enter</kbd> でチャットを打つ', 'メニューを開いている間も、時間は止まらない']]);
     return items.map(([ic, t, s, li], i) => `<div class="lb-acc${i === 0 ? ' open' : ''}"><button><span class="lb-seal">${ic}</span>${esc(t)}<small>${esc(s)}</small></button><div><ul>${li.map((x) => `<li>${x}</li>`).join('')}</ul></div></div>`).join('');
   };
   UI.rules = function () {
@@ -789,11 +991,19 @@
     sfx('click');
   };
   // the buttons that do the same thing wherever they stand
+  // the settings of the solo game (one and the same for both - coop.html), opened over whichever lobby screen is up; closing it comes back to that screen
+  UI.openSettings = function () {
+    if (!G.ui || !G.ui.settings) return;
+    sfx('open');
+    const html = document.documentElement; html.classList.add('lb-set');
+    G.ui.settings(() => { G.ui.clearScreen(); html.classList.remove('lb-set'); sfx('click'); });
+  };
   function wireActs(root) {
     root.querySelectorAll('[data-act]').forEach((b) => {
       b.onclick = () => {
         const a = b.dataset.act;
         if (a === 'rules') UI.rules();
+        else if (a === 'settings') UI.openSettings();
         else if (a === 'copy') UI.copyLink(b);
         else if (a === 'rename') UI.rename(b);
         else if (a === 'leave') UI.confirm('部屋を出る', K.role === 'host' ? 'あなたはホスト。部屋を出ると、部屋は閉じる。' : '部屋を出て、入口へ戻る。', '部屋を出る', () => K.quit());
@@ -980,13 +1190,17 @@
     if (document.hidden) return;
     if ((isM() || (!ST.drag && t - ST.actT > 1500)) && ST.n % 2) return;
     const host = ST.cv.parentNode, w = host.clientWidth, h = host.clientHeight; if (w < 20 || h < 20) return;
-    const pr = isM() ? 1 : Math.min(1.5, window.devicePixelRatio || 1), sc = Math.min(pr, Math.sqrt(1.3e6 / (w * h))), W = Math.floor(w * sc), H = Math.floor(h * sc);
+    // (the sharpness the graphics setting gives the game - so a change in the settings shows here at once)
+    const rpr = G.renderer.getPixelRatio ? G.renderer.getPixelRatio() : window.devicePixelRatio || 1;
+    const pr = Math.min(isM() ? 1 : 1.5, rpr), sc = Math.min(pr, Math.sqrt(1.3e6 / (w * h))), W = Math.floor(w * sc), H = Math.floor(h * sc);
     if (ST.cv.width !== W || ST.cv.height !== H) { ST.cv.width = W; ST.cv.height = H; }
     if (!ST.view.size(W, H)) return;
     const asp = w / h, cam = ST.cam, n = ST.figs.size;
     // the camera stands back far enough for everyone, the side ones closer in on a narrow stage
-    const sideX = n > 1 ? Math.max(0.95, Math.min(1.45, asp * 1.7)) : 0, tn = Math.tan(cam.fov * Math.PI / 360);
-    const dv = 2.05 / (2 * tn), dh = n > 1 ? (sideX + 0.5) / (asp * tn) : 0.75 / (asp * tn), d = Math.max(dv, dh) + 0.25;
+    // (a tall, narrow stage - a phone's - keeps them a body's width apart and stands back for the side ones where they are, a little behind;
+    // their names go over their heads there, so no two names share a line)
+    const tall = asp < 0.8, sideX = n > 1 ? (tall ? 1.05 : Math.max(0.95, Math.min(1.45, asp * 1.7))) : 0, tn = Math.tan(cam.fov * Math.PI / 360);
+    const dv = 2.05 / (2 * tn), dh = n > 1 ? (sideX + (tall ? 0.42 : 0.5)) / (asp * tn) : 0.75 / (asp * tn), d = Math.max(dv, dh) + 0.25;
     cam.aspect = asp; cam.position.set(0, 1.4, d); cam.lookAt(0, 0.92, -0.2); cam.updateProjectionMatrix();
     if (!ST.drag && performance.now() - ST.dragT > 1800) ST.myYaw *= Math.pow(0.04, dt);
     const tt = t / 1000;
@@ -1006,9 +1220,13 @@
       J.legs.forEach((l, i) => { const b = f.base.legs[i]; l.hip.rotation.set(b[0].x + (i ? -0.14 : 0.22) * k, b[0].y, b[0].z + (i ? 0.05 : -0.05) * k); l.kn.rotation.set(b[1].x + (i ? 0.16 : 0.04) * k, b[1].y, b[1].z); });
       if (J.orbs && G.avatar.orbTick) { const c = CL().of(f.cls); try { G.avatar.orbTick(J, dt, c.atts && c.atts.core ? G.ATT_BY_ID[c.atts.core].mods.el : null); } catch (e) { /* still */ } }
       f.disc.material.opacity = 0.18 + 0.22 * k; f.ring.material.opacity = k * (0.55 + 0.2 * Math.sin(tt * 3 + ph));
-      // the name at the feet
-      pv.set(R.position.x, 0, R.position.z + 0.75).project(cam);
-      const x = (pv.x * 0.5 + 0.5) * w, y = (-pv.y * 0.5 + 0.5) * h;
+      // the name at the feet (on a tall, narrow stage the others' over their heads)
+      const up = tall && !w2.me;
+      if (up) pv.set(R.position.x, 2.12, R.position.z); else pv.set(R.position.x, 0, R.position.z + 0.75);
+      pv.project(cam);
+      // (kept inside the stage's frame: on a narrow stage the side figures stand near its edges)
+      if (f._tww !== w || f._twh !== f.tag._h) { f._tww = w; f._twh = f.tag._h; f.tw = f.tag.offsetWidth; f.th = f.tag.offsetHeight; }
+      const m = f.tw / 2 + 6, x = Math.max(m, Math.min(w - m, (pv.x * 0.5 + 0.5) * w)), y = Math.max(4, (-pv.y * 0.5 + 0.5) * h - (up ? f.th : 0));
       f.tag.style.transform = `translate(${x.toFixed(1)}px, ${Math.min(h - (narrow() ? 42 : 62), y).toFixed(1)}px) translate(-50%, 0)`;
       f.tag.style.zIndex = w2.me ? 3 : 2;
     }

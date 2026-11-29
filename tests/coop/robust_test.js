@@ -158,6 +158,10 @@ const PORT = +process.env.COOP_PORT || 9951;
       await h.eval(`G.ui.clearScreen(); G.game.state = 'playing'; G.game.transitioning = false; G.Coop.go(G.game.area + 1, 'combat'); 1`);
       await sleep(250);
       await g2.eval(`G.Coop.open('${room}', false, 'G2'); 1`);
+      // (a newcomer to a run under way chooses its class in the lobby, and comes in by its button - pressed as soon as it shows, while the others still go)
+      await g2.until('!!G.Coop.lateInfo && !!document.getElementById("cl-late")', 30000);
+      console.log('     (the host still on its way when the newcomer pressed: ' + await h.eval('!!G.game.transitioning || !!G.game._warming') + ')');
+      await g2.eval("document.getElementById('cl-late').click(); 1");
       await h.running(); await g2.until('G.Coop.live && G.game.run && !G.game.transitioning && !G.game._warming', 60000);
       await sleep(3000);
       const [same, a, b] = await seesSame(h, g2);

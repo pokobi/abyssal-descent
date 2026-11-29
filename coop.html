@@ -12,9 +12,10 @@
    so the two can never drift apart and index.html itself never loads any of this. The version both sides must share is a hash of every script text. */
 (function () {
   var FILES = ['net', 'core', 'lobby', 'host', 'client', 'body', 'sync', 'fxsync', 'team', 'bossobj', 'duel', 'shop'];
-  // The solo save is never written from here: co-op runs write under a key of their own. The first load starts from a copy of the solo save (settings and key
-  // bindings carry over); on every load the solo clears are copied in again, so what the solo game has unlocked decides the difficulties on offer here, and
-  // never the other way round (records, codex and unlocks earned in co-op stay in the co-op key).
+  // Co-op runs write under a key of their own: records, codex and unlocks earned in co-op stay there. The first load starts from a copy of the solo save;
+  // on every load the solo clears are copied in again, so what the solo game has unlocked decides the difficulties on offer here, and never the other way round.
+  // The settings (graphics, sound, sensitivity, key bindings, the picked graphics step) are one for both: read from the solo save on every load, and written
+  // to it whenever they are written here - into the solo save as it stands in storage at that moment, its settings alone replaced, so nothing else of it is touched.
   var KEY = 'abyssal_descent_save_v1', OWN = 'abyssal_descent_coop_v1', SP = Storage.prototype, g0 = SP.getItem, s0 = SP.setItem, r0 = SP.removeItem;
   SP.getItem = function (k) {
     if (k !== KEY) return g0.call(this, k);
@@ -23,10 +24,19 @@
     try {
       var o = JSON.parse(own), so = solo ? JSON.parse(solo) : null;
       if (so && so.records) { o.records = o.records || {}; o.records.clears = so.records.clears || {}; }
+      if (so && so.settings) o.settings = so.settings;
       return JSON.stringify(o);
     } catch (e) { return own; }
   };
-  SP.setItem = function (k, v) { return s0.call(this, k === KEY ? OWN : k, v); };
+  SP.setItem = function (k, v) {
+    if (k !== KEY) return s0.call(this, k, v);
+    var r = s0.call(this, OWN, v);
+    try {
+      var n = JSON.parse(v), solo = g0.call(this, KEY), so = solo ? JSON.parse(solo) : {};
+      if (n && n.settings && so && typeof so === 'object' && JSON.stringify(so.settings) !== JSON.stringify(n.settings)) { so.settings = n.settings; s0.call(this, KEY, JSON.stringify(so)); }
+    } catch (e) { /* the solo save unreadable: left as it is */ }
+    return r;
+  };
   SP.removeItem = function (k) { return r0.call(this, k === KEY ? OWN : k); };
   var hash = function (texts) { var v = 0; for (var j = 0; j < texts.length; j++) { var h = texts[j]; for (var i = 0; i < h.length; i++) v = (v * 31 + h.charCodeAt(i)) | 0; } return (v >>> 0).toString(36); };
   fetch('index.html', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (h) {

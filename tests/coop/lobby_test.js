@@ -45,6 +45,40 @@ const ROOM = 'document.querySelector("#coop-lobby.mode-room")';
       await c.eval("document.getElementById('cl-code').select(); 1");
       await c.send('Input.insertText', { text: 'https://example.org/coop.html?join=XY2ZQ' });
       check(await val() === 'XY2ZQ|XY2ZQ', 'a whole invite link pasted: its code taken out');
+      // a press right on a cell reaches the box (the cells used to lie over it and take the press), by mouse and by a finger
+      const cellAt = async (i) => JSON.parse(await c.eval(`(() => { const r = document.querySelectorAll('.lb-cell')[${i}].getBoundingClientRect(); return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]); })()`));
+      await c.eval("document.getElementById('cl-code').blur(); 1");
+      const [x2, y2] = await cellAt(2);
+      check(await c.eval(`document.elementFromPoint(${x2}, ${y2}).id === 'cl-code'`), 'what lies under a cell is the box itself');
+      for (const type of ['mousePressed', 'mouseReleased']) await c.send('Input.dispatchMouseEvent', { type, x: x2, y: y2, button: 'left', clickCount: 1 });
+      check(await c.eval("document.activeElement && document.activeElement.id === 'cl-code' && document.getElementById('cl-code').selectionStart === 5"), 'a click on a cell: typing goes in, at the end');
+      await c.eval("document.getElementById('cl-code').blur(); 1");
+      await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      const [x4, y4] = await cellAt(4);
+      await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x4, y: y4 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await c.until("document.activeElement && document.activeElement.id === 'cl-code'", 3000).catch(() => {});
+      check(await c.eval("document.activeElement && document.activeElement.id === 'cl-code'"), 'a finger on a cell: the box takes it');
+      await c.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      // typed through a Japanese input method: nothing is lost while it composes; full-width letters count as plain ones
+      await c.eval("(() => { const e = document.getElementById('cl-code'); e.focus(); e.select(); return 1; })()");
+      await c.send('Input.insertText', { text: '' });
+      await c.send('Input.imeSetComposition', { text: 'ｋ', selectionStart: 1, selectionEnd: 1 });
+      check((await val()).split('|')[1] === 'K', 'while composing, the letter shows in its cell ' + await val());
+      await c.send('Input.imeSetComposition', { text: 'ｋｍ', selectionStart: 2, selectionEnd: 2 });
+      await c.send('Input.insertText', { text: 'ｋｍ' });
+      await c.send('Input.insertText', { text: '２ｒ7' });
+      check(await val() === 'KM2R7|KM2R7', 'composed and full-width letters come in as the code ' + await val());
+      // the settings, from the way in: over the lobby, and back
+      await c.eval("document.querySelector('.lb-entry [data-act=settings]').click(); 1");
+      await sleep(400);
+      check(await c.eval("!!document.querySelector('#screens .set-panel') && document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#screens') !== null"), 'the settings open over the way in');
+      const pr0 = await c.eval('G.renderer.getPixelRatio()');
+      await c.eval("(() => { const s = document.querySelector('#screens #s-quality'); s.value = 'low'; s.dispatchEvent(new Event('change')); return 1; })()");
+      check(await c.eval("G.save.data.settings.quality === 'low'") && await c.eval(`G.renderer.getPixelRatio() <= ${pr0}`), 'the graphics step changed there is the game\'s at once');
+      await c.eval("document.querySelector('#screens #s-back').click(); 1");
+      await sleep(300);
+      check(await c.eval("!document.querySelector('#screens .set-panel') && !document.documentElement.classList.contains('lb-set') && !!document.querySelector('#coop-lobby.mode-entry') && document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#coop-lobby') !== null"), 'closed: back on the way in');
+      await c.eval("(() => { const s = G.save.data.settings; s.quality = 'high'; G.save.write(); G.game.applyQuality(); return 1; })()");
       await c.close();
     }
     const g = await open(`join=${code}`);
@@ -111,6 +145,13 @@ const ROOM = 'document.querySelector("#coop-lobby.mode-room")';
     await g.eval("document.querySelector('[data-act=rules]').click(); 1");
     check(await g.eval("document.querySelector('.lb-modal.on') && document.querySelectorAll('.lb-acc').length >= 6 && document.querySelectorAll('.lb-acc.open').length === 1"), 'the rules open, one item open at a time');
     await g.eval("G.Coop.UI.closeModal(); 1");
+    // ---- the settings from the room: over it, and back to it; the room goes on meanwhile ----
+    await g.eval("document.querySelector('.lb-rh [data-act=settings]').click(); 1");
+    await sleep(400);
+    check(await g.eval("!!document.querySelector('#screens .set-panel') && document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#screens') !== null"), 'the settings open over the room');
+    await g.eval("document.querySelector('#screens #s-back').click(); 1");
+    await sleep(300);
+    check(await g.eval("!document.querySelector('#screens .set-panel') && !!document.querySelector('#coop-lobby.mode-room') && G.Coop.players.size === 2"), 'closed: back in the room, still two');
     // ---- a third: the start asks when someone is not ready, then starts ----
     const t = await open(`room=${code}&name=サード`);
     await t.until(ROOM, 30000);

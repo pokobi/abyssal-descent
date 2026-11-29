@@ -69,22 +69,40 @@ const SECS = +(process.env.FLY_SECS || 14);
       }
       for (const [e, st] of start) res.moved += e.pos.distanceTo(st.p);
       res.moved = Math.round(res.moved); res.maxUp = +res.maxUp.toFixed(1);
+      // the frozen lake with its ice broken out (holes under the vault): foes brought in now and the field's own (the frost wraith that
+      // floats and slips away, the warden), flyers and walkers, are never put on, nor get on to, the vault's top or a roof
+      res.vault = 0; res.iceSpawned = 0;
+      if (w.iceTiles && w.iceTiles.length) {
+        for (const tl of w.iceTiles) if (Math.random() < 0.6) G.FieldGen.iceHit(w, (tl.x0 + tl.x1) / 2, (tl.z0 + tl.z1) / 2, 0.5, 2);
+        const fdefs = [G.ENEMIES.find((d) => d.name === '大蝙蝠'), G.ENEMIES.find((d) => d.name === '怨霊'), ...G.ENEMIES.filter((d) => d.variant === 'field' && (d.fields || []).includes(field))].filter(Boolean);
+        const seen = new Set();
+        for (let k = 0; k < 8; k++) {
+          const s = spots[k % spots.length]; P.pos.set(s.x, s.y + 0.05, s.z); P.vel.set(0, 0, 0);
+          E.clear();
+          for (let j = 0; j < 24; j++) if (GM.spawnEnemy({ def: fdefs[j % fdefs.length], near: true })) res.iceSpawned++;
+          for (let st = 0; st < 30; st++) {
+            P.hp = P.stats.maxHp; GM.step(0.05, 1);
+            for (const e of E.list) if (e.alive && !seen.has(e) && (e.pos.y > (w.ceilingY ?? Infinity) - 0.3 || overRoof(e))) { seen.add(e); res.vault++; if (res.ex.length < 6) res.ex.push('vault ' + e.def.name + ' @' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1)); }
+          }
+        }
+      }
       return res;
     };
     1`);
     const fields = JSON.parse(await p.eval('JSON.stringify(G.Run.TIERS.flat().filter((f) => G.Run.isField(f)))')).filter((f) => !process.env.FLY_FIELDS || process.env.FLY_FIELDS.split(',').includes(f));
-    let tot = { samples: 0, out: 0, solid: 0, roof: 0, flyers: 0 };
+    let tot = { samples: 0, out: 0, solid: 0, roof: 0, flyers: 0, vault: 0, iceSpawned: 0 };
     for (const f of fields) {
       const r = JSON.parse(await p.eval(`window.__flyRun('${f}', ${(f.length * 7919) % 100000}, ${SECS}, ${OLD}).then(JSON.stringify)`));
       if (r.skip) { console.log(`      ${f}: skipped (${r.skip})`); continue; }
       if (r.trails) for (const tr of r.trails.slice(0, 3)) console.log('        roof trail: ' + tr);
-      console.log(`      ${f.padEnd(12)} L${r.L} flyers ${r.flyers} samples ${r.samples} moved ${r.moved}m  out ${r.out} solid ${r.solid} roof ${r.roof} maxUp ${r.maxUp}${r.ex.length ? '  e.g. ' + r.ex.join(' | ') : ''}`);
+      console.log(`      ${f.padEnd(12)} L${r.L} flyers ${r.flyers} samples ${r.samples} moved ${r.moved}m  out ${r.out} solid ${r.solid} roof ${r.roof} maxUp ${r.maxUp}${r.iceSpawned ? ` vault ${r.vault} of ${r.iceSpawned}` : ''}${r.ex.length ? '  e.g. ' + r.ex.join(' | ') : ''}`);
       for (const k of Object.keys(tot)) tot[k] += r[k];
     }
     console.log('      total ' + JSON.stringify(tot));
     check(tot.flyers > 40 && tot.samples > 5000, `flyers chased round every field (${tot.flyers} flyers, ${tot.samples} samples)`);
     check(tot.out === 0, `never out over air they may not be in (${tot.out})`);
     check(tot.roof === 0, `never over a roof (${tot.roof})`);
+    if (fields.includes('frozen')) check(tot.iceSpawned > 100 && tot.vault === 0, `with the frozen lake's ice broken out, no foe brought in is ever on the vault's top or a roof (${tot.vault} of ${tot.iceSpawned})`);
     check(tot.solid <= tot.samples * 0.002, `the middle of the body hardly ever inside a wall or rock (${tot.solid} of ${tot.samples})`);
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }

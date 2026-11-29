@@ -112,7 +112,8 @@
   // the ceiling: a solid slab (the grapple latches onto it) with beams, chains and the odd chandelier
   F.ceiling = function (w, rng, x0, z0, x1, z1, y, opts) {
     opts = opts || {};
-    w.solid('block', x0 - 3, y, z0 - 3, x1 + 3, y + 1.2, z1 + 3, { uv: 4 });
+    const vault = w.solid('block', x0 - 3, y, z0 - 3, x1 + 3, y + 1.2, z1 + 3, { uv: 4 });
+    if (vault) vault.vault = true; // (a ceiling: never a floor to the nav, world.js navPatch - its top is no place for anything)
     w.ceilingY = y;
     const zsB = [];
     for (let z = z0 + 5; z < z1 - 2; z += opts.beamStep || 7) {

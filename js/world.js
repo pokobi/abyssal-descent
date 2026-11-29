@@ -1654,12 +1654,15 @@
         tmp.length = 0;
         this.query(cx - 0.01, -60, cz - 0.01, cx + 0.01, 60, cz + 0.01, tmp);
         tmp.sort((a, b) => a.y0 - b.y0);
-        let floor = -Infinity;
+        let floor = -Infinity, low = null;
         for (const c of tmp) {
           if (c.dest || c.navIgnore) continue;
-          if (floor === -Infinity) { floor = c.y1; continue; }
+          if (floor === -Infinity) { floor = c.y1; low = c; continue; }
           if (c.y0 <= floor + 0.8) floor = Math.max(floor, c.y1);
         }
+        // (nothing under a hall's vault here any more - the frozen lake's ice broken out - is no floor: the vault's top would be read as
+        // one, and a foe brought in there, a burrower come up there, stood on the roof where nobody can get at it)
+        if (low && low.vault) floor = -Infinity;
         this.nf[i] = floor;
         if (floor === -Infinity) { this.nb[i] = 1; continue; }
         tmp.length = 0;

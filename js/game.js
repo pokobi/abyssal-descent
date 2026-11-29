@@ -2050,6 +2050,14 @@
     if (priceTexes.size > PRICE_MAX) { const [k0, t0] = priceTexes.entries().next().value; priceTexes.delete(k0); t0.dispose(); }
     return t;
   }
+  // the price over a stand that is a range (the travelling smith, the tome: from the cheapest to the dearest of what you carry) is
+  // written again when what you carry changed - a weapon sold, bought, forged, a skill learnt (it was written once, as the stand was made)
+  function retag(o) {
+    if (o.free || !o.tag || (o.kind !== 'forge' && o.kind !== 'tome') || GM.time - (o._labT || -9) < 0.3) return;
+    o._labT = GM.time;
+    const lab = GM.priceLabel(o); if (lab === o._lab) return;
+    o._lab = lab; o.tag.material.map = priceTex('🪙' + lab, '#f1d79b'); o.tag.material.needsUpdate = true;
+  }
   function buildPedestal(o, w) {
     const g = new THREE.Group();
     const s = o.slot;
@@ -2179,7 +2187,7 @@
     if (G.Tome) G.Tome.consider(consider); // (a guardian's 秘伝の書 on the floor)
     if (G.SkillStone) G.SkillStone.consider(consider); // (a skill stone on the floor, the stones of a shrine of trial: skillstone.js, shrine.js)
     if (GM.shop) {
-      for (const o of GM.shop.offers) if (!o.sold) consider(o.pos, 0.6, { type: 'offer', o });
+      for (const o of GM.shop.offers) if (!o.sold) { consider(o.pos, 0.6, { type: 'offer', o }); retag(o); }
       if (GM.stage === 'shop') {
         consider(w.rerollPos.clone().setY(1.0), 0.8, { type: 'reroll' });
         consider(w.fountainPos.clone().setY(1.0), 1.5, { type: 'fountain' }, 4);
@@ -2229,7 +2237,7 @@
     if (best.type === 'offer') {
       const o = best.o, ob = o.obj;
       const info = describeOffer(o);
-      G.ui.showInteract({ key: 'o' + ob.id + coins + P.wIdx, icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: U.esc(ob.desc), stats: info.stats, note: info.note, price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
+      G.ui.showInteract({ key: 'o' + ob.id + coins + P.wIdx + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : ''), icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: U.esc(ob.desc), stats: info.stats, note: info.note, price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
     } else if (best.type === 'sell') {
       G.ui.showInteract({ key: 'sell' + coins, icon: '⚖️', name: '買取屋', rc: '#e0c070', cat: `品を売る（買値の${Math.round(G.Pawn.RATE * 100)}%）`, desc: '武器・近接武器・アタッチメント・部品・防具・消耗品・投擲物・スキル・金品を売却できる。', action: '売る' });
     } else if (best.type === 'reroll') {

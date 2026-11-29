@@ -217,9 +217,10 @@
         return { c };
       }
       case 'nova': {
-        if (distH > S.r - 0.8 || Math.abs(dy) > 2) return null;
+        // (a flyer's ring spreads on the floor under it: from as high as it flies (2.5 - 4.5 m), with you on that floor)
+        if (distH > S.r - 0.8 || Math.abs(dy) > (e.flyer ? 5.2 : 2)) return null;
         const c = e.pos.clone(); c.y = floorY(c.x, c.z, e.pos.y + (e.flyer ? 0 : 0.2));
-        if (e.flyer && e.pos.y - c.y > 4) return null;
+        if (e.flyer && (e.pos.y - c.y > 5.2 || Math.abs(tgt.pos.y - c.y) > 1.2)) return null;
         return { c };
       }
       case 'lanes': {
@@ -274,6 +275,8 @@
       case 'lanes': A.tl = A.ls.map((l) => FX.teleLine(A.a, A.a.clone().addScaledVector(l.d, l.len), l.hw || S.hw * 2, w, S.tc || S.col)); e.tele = A.tl[0]; d = { a: ARR(A.a), ls: A.ls.map((l) => [Math.round(l.d.x * 1000) / 1000, Math.round(l.d.z * 1000) / 1000, l.len]) }; break;
     }
     A.wd = d; // (the warning's data. Not A.d: that is the way the bolt flies, read again when it is loosed)
+    // (the cast and its first warning, kept on the foe: stopped before it strikes, its warnings go with it - stopped(), FS.tick)
+    A.te = e.tele; e._fsA = A;
     windFx(e, A.id, S, d, false);
     send(e, 'w', A.id, d);
   }
@@ -285,7 +288,7 @@
     if (e) FS.winds.push({ e, S, t: 0, dur: S.wind });
     if (S.bolt === 'meteor' && d && d.c && G.vfx.meteor) {
       const c = VEC(d.c), from = c.clone().add(V(rnd(-5, 5), 24, rnd(-5, 5))), fall = 0.75, dl = Math.max(0, S.wind - fall);
-      later(dl, () => G.vfx.meteor(from, c, fall, 1.1));
+      later(dl, () => { if (e && (!e.alive || (!remote && !(e.attackState && e.attackState.kind === 'fsk')))) return; G.vfx.meteor(from, c, fall, 1.1); });
     }
     if (S.a === 'rush' && e) for (let i = 0; i < 6; i++) G.fx.dust(e.pos.clone().add(V(rnd(-0.4, 0.4), 0.05, rnd(-0.4, 0.4))), V(0, 1, 0), 0x6a6050, 1);
   }
@@ -565,7 +568,7 @@
     const had = e && e.fsk && e.alive && !e._fsDone;
     const r = ke0.apply(this, arguments);
     if (had && (!e.alive || e.dying)) {
-      e._fsDone = true; dropSign(e); FS.foes.delete(e);
+      e._fsDone = true; dropSign(e); FS.foes.delete(e); if (e._fsA) stopped(e);
       // (not when the area's clear swept it away unbeaten)
       if (!e.noReward && !(info && info.src === 'clear') && G.SkillStone) {
         // (before it, where it faced: a body falls on to its side, so the stone lies clear of it and the body's own search does not
@@ -579,6 +582,18 @@
     }
     return r;
   };
+
+  // a cast ended or stopped: done with it. Stopped before it struck (a stun or fear ends the attack state in enemies.js, a freeze or
+  // roots hold it and take its warning away, FS.tick ends it then; or the foe falls), its warnings all go at once (the lanes after the
+  // first too), rather than filling on to a blow that never comes
+  function stopped(e) {
+    const A = e._fsA; e._fsA = null;
+    if (!A || A.hit || A.shot || A.go) return;
+    if (A.tl) { for (const l of A.tl) G.fx.endTeleLine(l); A.tl = null; }
+    if (A.te && A.te.active) G.fx.endTelegraph(A.te);
+    if (e.tele === A.te) e.tele = null;
+  }
+  FS._stopped = stopped;
 
   // ------------------------------------------------ every frame (skillstone.js SS.tick)
   let world = null;
@@ -596,7 +611,12 @@
       }
     }
     const ts = G.game.enemyTimeScale ?? 1;
-    for (const e of FS.foes) if (e.fsk && !e._rep && e.alive && !e.attackState) e.fsk.cd -= dt * ts;
+    for (const e of FS.foes) {
+      if (e.fsk && !e._rep && e.alive && !e.attackState) e.fsk.cd -= dt * ts;
+      const A = e._fsA;
+      if (A && e.attackState === A && e.st && (e.st.frozen > 0 || e.st.root > 0) && !(A.hit || A.shot || A.go)) { e.attackState = null; e.atk = 0; e.wind = 0; }
+      if (A && (e.attackState !== A || !e.alive)) stopped(e);
+    }
     while (FS.pend.length) { const q = FS.pend.shift(); start(q.e, q.id, q.spec); }
     for (let i = LATER.length - 1; i >= 0; i--) { const L = LATER[i]; L.t -= dt; if (L.t <= 0) { LATER.splice(i, 1); try { L.fn(); } catch (er) { console.warn(er); } } }
     tickLive(dt);

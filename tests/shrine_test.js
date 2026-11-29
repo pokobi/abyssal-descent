@@ -15,6 +15,9 @@
 //      the compass; begun: the fence's walls up, the foes marked as the shrine's (outside the area's count and its save), the timer;
 //      killed in time: won, the chosen stone on the stand, the fence down, taken into a free slot; out of time: lost, its foes gone, no
 //      stone, dark; a run resumed with the trial won and the stone not taken: it stands on the stand again.
+//      The last wave's elite is given a skill that shoots (火球, js/foeskill.js) and made to use it before it falls: a skilled foe in
+//      the fence (one of the area's own may walk in) is fought through every time. The areas' own skilled foe is not drawn here (it
+//      would come in some runs and not others, by the seed): only that one.
 //   node tests/shrine_test.js [field ...] [--seeds=N] [--v]
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -200,7 +203,7 @@ function inPage() {
     const waitT = async (dt) => { const t0 = await gt(); await p.until(`G.game.time - ${t0} > ${dt}`, 60000); };
     const waitJs = async (js, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { if (await p.eval(js)) return true; await sleep(150); } return false; };
     const enter = async (field, n, kind) => {
-      await p.eval(`G.Shrine.planned = () => true; G.Run.field = () => '${field}'; G.bosses.clear && G.bosses.clear(); G.game.area = ${n - 1}; G.game.transitioning = false; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(${n}, '${kind}'); 1`);
+      await p.eval(`G.Shrine.planned = () => true; G.FoeSkill.planned = () => false; G.FoeSkill._resetPlan(); G.Run.field = () => '${field}'; G.bosses.clear && G.bosses.clear(); G.game.area = ${n - 1}; G.game.transitioning = false; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(${n}, '${kind}'); 1`);
       await p.until(`G.world && G.world.biome === '${field}' && !G.game.transitioning`, 60000);
       await p.running(); await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.dev = { god: true, speed: 1 }; 1"); await waitT(0.3);
     };
@@ -229,8 +232,34 @@ function inPage() {
     check(b1.phase === 'fight' && b1.walls && b1.foes > 0 && b1.marked, `the fence's walls up, the first wave in (${b1.foes} of ${b1.plan}), each the shrine's own (outside the area's count)`);
     check(b1.hud && b1.time >= 40 && b1.time <= 50 && b1.left < b1.time, `the timer shown: ${b1.time} s, ${b1.left.toFixed(1)} s left`);
     check(b1.snap === -1 || b1.snap === b1.reg, `the area's save leaves the shrine's foes out (${b1.snap} saved of ${b1.reg} of the area's own)`);
-    // all killed, wave on wave
-    for (let i = 0; i < 40; i++) { if (await p.eval("G.Shrine.st.phase !== 'fight'")) break; await p.eval(killAll); await waitT(0.4); }
+    // all killed, wave on wave; the last wave's elite given 火球 first and let use it (its shot loosed at you, the cast over)
+    let sk = null;
+    for (let i = 0; i < 40; i++) {
+      if (await p.eval("G.Shrine.st.phase !== 'fight'")) break;
+      if (!sk && await p.eval('G.Shrine.st.wave >= G.Shrine.st.plan.length')) {
+        const e0 = p.errs.length;
+        sk = await J(p, `const st = G.Shrine.st, P = G.player, w = G.world, FS = G.FoeSkill, C = st.spot.C;
+          const e = st.foes.find((q) => q.alive && !q.dying && q.elite) || st.foes.find((q) => q.alive && !q.dying); if (!e) return { ok: false };
+          // (across the square from you, on the line through its middle: in sight of you before the stand, 6 m and more away (a shot
+          // is loosed from 4.5 m on), inside the fence)
+          const dx = C.x - P.pos.x, dz = C.z - P.pos.z, d0 = Math.hypot(dx, dz) || 1, FH = st.spot.FH, k = Math.min(Math.max(6, d0), d0 + FH - 1.5);
+          let x = P.pos.x + dx / d0 * k, z = P.pos.z + dz / d0 * k, i = w.navIdx(x, z);
+          if (!(i >= 0 && w.nf[i] > -50 && Math.abs(w.nf[i] - C.y) < 1)) { x = C.x; z = C.z; i = w.navIdx(x, z); }
+          const y = w.nf[i] > -50 ? w.nf[i] : C.y; e.pos.set(x, y + (e.flyer ? 1.4 : 0), z); e.vel.set(0, 0, 0);
+          FS.arm(e, 'fireball'); e.aware = true; e.fsk.cd = 0; e.atkCd = 0.6; e.speed = 0; window._sk = e;
+          return { ok: true, id: e.def.id, elite: !!e.elite, d: Math.round(Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) * 10) / 10, shrine: !!(e.ordeal && st.foes.includes(e)) };`);
+        let r = 'wait';
+        if (sk.ok) for (let k = 0; k < 160 && r === 'wait'; k++) {
+          r = await p.eval(`(() => { const e = window._sk; if (!e.alive) return 'fell'; const A = e.attackState;
+            if (A && A.kind === 'fsk') { window._skShot = window._skShot || !!A.shot; return 'wait'; }
+            if (e.fsk.cast >= 1) return window._skShot ? 'shot' : 'ended unshot'; e.fsk.cd = 0; e.atkCd = 0.6; return 'wait'; })()`);
+          if (r === 'wait') await sleep(60);
+        }
+        sk.r = r; sk.errs = p.errs.slice(e0);
+      }
+      await p.eval(killAll); await waitT(0.4);
+    }
+    check(!!sk && sk.ok && sk.shrine && sk.r === 'shot' && !sk.errs.length, `the last wave's elite given 火球 (${sk && sk.id}, ${sk && sk.d} m off): it cast at you and loosed its shot (${sk && sk.r}), no page error from it${sk && sk.errs && sk.errs.length ? ' — ' + sk.errs[0].slice(0, 300) : ''}`);
     await waitT(0.8);
     const c = await J(p, `const st = G.Shrine.st, t = G.SkillStone.list.find((q) => q.shrine && !q.gone), O = G.game.objective;
       return { phase: st.phase, stone: t ? t.id : null, want: st.offers[1], walls: st.fence.cols.some((c) => c.alive), rec: G.game.run.ordeal && G.game.run.ordeal.s, killed: O ? O.killed : 0, left: G.enemies.list.filter((e) => e.alive && e.ordeal).length,

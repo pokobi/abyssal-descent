@@ -579,7 +579,7 @@
     const old = [...K.players.values(), ...K.pend.values()].find((p) => p.id && p.id !== from && p.name === m.name && performance.now() - p.seen > 2000);
     if (old) K.drop(old.id);
     if (K.players.size + K.pend.size > K.MAX) { K.send({ t: 'no', why: '部屋が満員です' }, from); K.players.delete(from); return; }
-    rp.name = m.name; rp.rdy = false;
+    rp.name = m.name; rp.rdy = false; rp.waitT = Math.min(rp.waitT || 0, performance.now() + 12000); // (it has spoken: of the 30 s given to a line that has just opened, 12 s are left for its page to settle; after that one that falls silent is let go as anyone is)
     // a run under way: one who comes in waits outside it (K.pend) - choosing a class in the lobby - until it says it comes in ('lj')
     if (K.live) {
       K.players.delete(from); if (rp.body) { G.scene.remove(rp.body.root); rp.body = null; } if (rp.mk) { rp.mk.remove(); rp.mk = null; }

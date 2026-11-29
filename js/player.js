@@ -492,7 +492,9 @@
           this.grounded = false; this.coyote = 0; this.jumpBuf = 0; this.jumps = 1;
           G.sfx.jump(); G.buffs.emit('onJump', { air: false });
           if (this.crouching && !wantCrouch) this.crouching = false;
-        } else if (this.jumps < st.maxJumps && this.grapple.state !== 'attached') {
+        // (in the air the jump off the ground counts as spent, taken or not: walking off a ledge - or thrown, or let go of the rope - left
+        // it unused, and it could be made in mid-air with no 二段ジャンプ. Only what maxJumps adds past the first is a jump in the air)
+        } else if (Math.max(1, this.jumps) < st.maxJumps && this.grapple.state !== 'attached') {
           this.jumps = Math.max(1, this.jumps) + 1;
           this.launchY(7.2 * (1 + st.jumpPower), dt);
           if (wl > 0) { const hs = Math.max(Math.hypot(this.vel.x, this.vel.z), targetSpeed * 0.8); this.vel.x = wx * hs; this.vel.z = wz * hs; }

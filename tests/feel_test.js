@@ -107,6 +107,17 @@ const SETUP = `(() => {
     ok(r.slowed.sprinting && r.slowed.sliding && r.slowed.v1 < 11 && r.slowed.v1 >= r.slowed.v0, `slowed: it slides, held down (${r.slowed.v0} -> ${r.slowed.v1} m/s)`);
     ok(r.shootSlide.sliding && r.shootSlide.shot, 'firing in a slide: the slide goes on');
 
+    // ---------------- no jump in mid-air without 二段ジャンプ (off a ledge with the ground jump unused) ----------------
+    const aj = JSON.parse(await p.eval(`(() => {
+      const GM = G.game, P = G.player, m0 = P.stats.maxJumps, y0 = P.pos.y;
+      const air = (mj) => { P.stats.maxJumps = mj; P.pos.y = y0 + 3; P.vel.set(0, 0, 0); P.grounded = false; P.coyote = 0; P.jumps = 0; P.sliding = false;
+        let ups = 0; for (let k = 0; k < 3; k++) { P.jumpBuf = 0.1; const v0 = P.vel.y; GM.step(0.02, 1); if (P.vel.y > v0 + 3) ups++; GM.step(0.02, 3); P.coyote = 0; }
+        for (let k = 0; k < 120 && !P.grounded; k++) GM.step(0.02, 1); return ups; };
+      const a = air(1), b = air(2), c = air(3); P.stats.maxJumps = m0; return JSON.stringify({ a, b, c }); })()`));
+    console.log('     ' + JSON.stringify(aj));
+    ok(aj.a === 0, `fallen off a ledge with no jump made: no jump in mid-air (${aj.a})`);
+    ok(aj.b === 1 && aj.c === 2, `with 二段ジャンプ: one jump in the air, with two of it two (${aj.b}, ${aj.c})`);
+
     // ---------------- recoil (PC) ----------------
     const rc = JSON.parse(await p.eval(`(() => {
       const GM = G.game, P = G.player, W = G.weapons, I = G.input, R2D = 180 / Math.PI, out = {};

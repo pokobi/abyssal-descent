@@ -332,18 +332,13 @@
   }
   // the least-cost pose near (p0, the last th): a spread of turns about p0 (on the first frame, about the hand's own grip) by the
   // elbow's circle, then walked down to its bottom. Leaves the pose's values as poseCost does, the result in _pt
-  const _pt = { phi: 0, th: 0 };
-  function bestPose(h, g, co, p0) {
-    const NP = 16, NT = 16;
-    let bp = p0, bt = h.th == null ? 0 : h.th, best = poseCost(h, g, co, bp, bt);
-    for (let i = 0; i < NP; i++) {
-      const phi = -PHI_MAX + (i + 0.5) * 2 * PHI_MAX / NP;
-      for (let k = 0; k < NT; k++) { const th = k * TAU / NT, v = poseCost(h, g, co, phi, th); if (v < best) { best = v; bp = phi; bt = th; } }
-    }
-    let sp = PHI_MAX / (NP - 1), st = TAU / NT / 2;
-    // (the eight ways round, the diagonals too: the bottom is often a long valley across both - turning the hand and moving the elbow
-    // trade against each other - and a walk along the axes alone stops anywhere along it, a little elsewhere each frame)
-    for (let it = 0; it < 90 && sp > 0.0003; it++) {
+  const _pt = { phi: 0, th: 0 }, _wk = { phi: 0, th: 0, c: 0 };
+  // (the eight ways round, the diagonals too: the bottom is often a long valley across both - turning the hand and moving the elbow
+  // trade against each other - and a walk along the axes alone stops anywhere along it, a little elsewhere each frame)
+  // (walked down to 1e-5 rad: stopped at 3e-4, on a lattice laid from wherever the walk began, the answer stepped between neighbouring
+  // points from frame to frame, and a still hand trembled sideways by a few hundredths of a millimetre, every frame)
+  function walk(h, g, co, bp, bt, best, sp, st) {
+    for (let it = 0; it < 140 && sp > 1e-5; it++) {
       let moved = false;
       for (let j = 0; j < 8; j++) {
         const dj = j < 4 ? j : j + 1, phi = bp + ((dj % 3) - 1) * sp, th = bt + (((dj / 3) | 0) - 1) * st, v = poseCost(h, g, co, phi, th);
@@ -351,6 +346,20 @@
       }
       if (!moved) { sp *= 0.5; st *= 0.5; }
     }
+    _wk.phi = bp; _wk.th = bt; _wk.c = best;
+  }
+  function bestPose(h, g, co, p0) {
+    const NP = 16, NT = 16, t0 = h.th == null ? 0 : h.th;
+    let bp = 0, bt = 0, best = Infinity;
+    for (let i = 0; i < NP; i++) {
+      const phi = -PHI_MAX + (i + 0.5) * 2 * PHI_MAX / NP;
+      for (let k = 0; k < NT; k++) { const th = k * TAU / NT, v = poseCost(h, g, co, phi, th); if (v < best) { best = v; bp = phi; bt = th; } }
+    }
+    walk(h, g, co, bp, bt, best, PHI_MAX / (NP - 1), TAU / NT / 2); bp = _wk.phi; bt = _wk.th; best = _wk.c;
+    // (and walked down from where the hand was (p0, the last th), with short steps: kept unless the spread found a bottom clearly
+    // lower - a hand at rest stays where it was, and a far better pose is still taken)
+    walk(h, g, co, p0, t0, poseCost(h, g, co, p0, t0), 0.02, 0.02);
+    if (_wk.c <= best + 1e-4) { bp = _wk.phi; bt = _wk.th; best = _wk.c; }
     poseCost(h, g, co, bp, bt); _pt.phi = bp; _pt.th = bt - Math.round(bt / TAU) * TAU;
     return best;
   }

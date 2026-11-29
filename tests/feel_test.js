@@ -65,7 +65,7 @@ const SETUP = `(() => {
       const crouch = () => { K.ControlLeft = true; G.input.pressed.ControlLeft = true; GM.step(1 / 60, 1); };   // (I.pressed is a new object every frame)
       // 1. a sprint's very first step (slow): crouch slides
       __place(); K.KeyW = true; K.ShiftLeft = true; GM.step(1 / 60, 1);
-      out.slow = { sprinting: P.sprinting, v0: +P.speedH.toFixed(2) };
+      out.slow = { sprinting: P.sprinting, v0: +P.speedH.toFixed(2), run: +((G.MOVE_BASE ? G.MOVE_BASE.sprint : 9.7) * (1 + P.stats.moveSpeed + P.clsMove()) * P.moveMul()).toFixed(3) };
       const p0 = P.pos.clone(); crouch(); out.slow.sliding = P.sliding; out.slow.v1 = +P.speedH.toFixed(2);
       let n = 0; while (P.sliding && n++ < 120) GM.step(1 / 60, 1);
       out.slow.dist = +P.pos.distanceTo(p0).toFixed(2); out.slow.t = +(n / 60).toFixed(2);
@@ -98,7 +98,7 @@ const SETUP = `(() => {
     ok(r.slow.sprinting && r.slow.v0 < 4, `sprint: the first step of the run is slow (${r.slow.v0} m/s)`);
     ok(r.slow.sliding && r.slow.v1 > 5.5 && r.slow.v1 <= 9, `sprinting, however slow: crouch slides, not launched to the full slide speed (${r.slow.v1} m/s)`);
     ok(r.boost.sliding && Math.abs(r.boost.v1 - 12.8 * 1.95) < 0.8, `滑走 stacked: out of a full run the whole boost, as before (${r.boost.v1} m/s)`);
-    ok(r.slow.dist > 1.2 && r.slow.t > 0.25 && r.slow.dist < r.slow.t * 9.7, `it goes somewhere, does not stop on the spot, and gains nothing on a run (${r.slow.dist} m in ${r.slow.t} s)`);
+    ok(r.slow.dist > 1.2 && r.slow.t > 0.25 && r.slow.dist < r.slow.t * r.slow.run, `it goes somewhere, does not stop on the spot, and gains nothing on a run (${r.slow.dist} m in ${r.slow.t} s; the run ${r.slow.run} m/s)`);
     ok(r.full.sprinting && r.full.sliding && Math.abs(r.full.v1 - 12.8) < 0.6, `out of a full sprint (${r.full.v0} m/s) a slide as before (${r.full.v1} m/s)`);
     ok(r.sj.air && r.sj.sjRun && r.sj.sprintAir, 'a slide-jump keeps the run in the air');
     ok(r.sj.landedSprint && r.sj.again, 'after landing the run goes on, and crouch slides again');

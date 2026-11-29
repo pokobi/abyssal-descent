@@ -5,6 +5,9 @@
   G.GRAPPLE_CD = 15;
   G.FALL_FRAC = 0.3; // a fall into the void costs this share of max HP (fellInPit)
   G.TUNNEL_TOP = 4.5; // m: the feet below this in an exit's opening (6 m high) to be let into its tunnel past the map's bounds
+  // m/s with the plain knife in hand (moveMul 1.00, the top of the weight tiers in data_weapons.js MOVE); anything heavier is x its own moveMul.
+  // (6.2 / 9.7 / 3.3 x 1.12: the old base was the pistol, the knife then 1.12 - the knife's speed stayed the same)
+  G.MOVE_BASE = { walk: 6.944, sprint: 10.864, crouch: 3.696 };
   G.SWIM_FLOAT = 0.75; G.SWIM_UP = 3.2; G.SWIM_SINK = 2.4; G.SWIM_HOP = 6.2; // deep water: the feet this far under the surface at the top (chest out); m/s up while jump is held; the fastest you sink; the hop out at the top (m/s)
   G.grappleCdOf = (st) => (st.grappleBase || G.GRAPPLE_CD) * (1 - Math.min(0.85, Math.max(-1, st.grappleCd || 0))); // (the class sets the base: 15-28 s, see classes.js)
   const U = G.U, I = G.input;
@@ -422,8 +425,8 @@
       let targetSpeed = spd;
       // armour: speed builds up the longer you keep sprinting (+x per second, up to 3 steps)
       this.sprintT = this.sprinting ? (this.sprintT || 0) + dt : 0;
-      if (this.sprinting) targetSpeed = 9.7 * (1 + st.moveSpeed + this.clsMove() + Math.min(3, Math.floor(this.sprintT)) * (st.sprintRamp || 0)) * this.moveMul();
-      if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = 3.3 * (1 + st.moveSpeed * 0.5) * this.moveMul();
+      if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove() + Math.min(3, Math.floor(this.sprintT)) * (st.sprintRamp || 0)) * this.moveMul();
+      if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = G.MOVE_BASE.crouch * (1 + st.moveSpeed * 0.5) * this.moveMul();
       // (疾風の銃床 on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
       if (this.st.slow > 0) targetSpeed *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));
@@ -512,7 +515,7 @@
     // A launch up (a jump, the hop out of deep water, the leap off the rope): v taken at the frame's start, with this frame's fall laid on
     // it as on any other frame (see LEAD), so that it rises as high as it did at 144 Hz at every frame rate
     launchY(v, dt) { const g = this._gN || 0; this.vel.y = v + 2 * g * LEAD - g * dt; if (this._corr) this._corr.y = -g * dt * (this._lf || 0); this._ay = -g; }
-    walkSpeed() { return 6.2 * (1 +this.stats.moveSpeed + this.clsMove()) * this.moveMul(); }
+    walkSpeed() { return G.MOVE_BASE.walk * (1 +this.stats.moveSpeed + this.clsMove()) * this.moveMul(); }
     // what is holding your run down right now (the same factors as the speed target above: slowed, frozen, wading, mud / thorns / deep
     // ground), as one share of it; your gear and class are not in it. A slide out of the run is held down with it (see startSlide)
     runDrag() {
@@ -523,6 +526,7 @@
       return k * (this.fieldSpeed || 1);
     }
     clsMove() { return G.Classes ? G.Classes.moveAdd() : 0; } // 連斬 (剣士)
+    // what is in hand (data_weapons.js MOVE tiers, knife = 1). Nothing at all in hand (no stats yet): empty hands, as the fists, 1
     moveMul() { const mm = G.weapons.meleeMoveMul(); if (mm) return mm; const cs = G.weapons.curStats; return cs ? cs.moveMul : 1; }
 
     physics(dt) {

@@ -1442,7 +1442,8 @@
   };
 
   const tmpO = V(), tmpDir = V();
-  W.GALE_MOVE = 1.12;
+  // 疾風の銃床: the plain knife's moveMul (the top weight tier, 1.00; data_weapons.js MOVE)
+  W.GALE_MOVE = (G.MELEE_BY_ID && G.MELEE_BY_ID.m_basic && G.MELEE_BY_ID.m_basic.moveMul) || 1;
   W.currentSpread = function (s) {
     const st = P.stats;
     const ads = W.adsT;

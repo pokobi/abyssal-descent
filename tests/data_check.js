@@ -108,6 +108,23 @@ if (G.U && G.U.descHTML) {
   for (const [s, want] of TONE) { const got = tones(s); if (got !== want) fail(`descHTML colours "${s}" as ${got}, expected ${want}`); }
 }
 
+// ---- move speed in hand: the weight tiers (the plain knife = 1.00 is the top, no weapon by itself goes past it) ----
+{
+  const T = G.MOVE_TIER || {};
+  const GUN = { smg: 0.95, pistol: 0.9, revolver: 0.9, nail: 0.9, rifle: 0.85, burst: 0.85, shotgun: 0.85, crossbow: 0.85, harpoon: 0.85, tesla: 0.85,
+    dmr: 0.8, autoshotgun: 0.8, gl: 0.8, flame: 0.8, sniper: 0.75, rail: 0.75, rocket: 0.75, lmg: 0.75, minigun: 0.65 };
+  const MEL = { light: 'm_basic fists m_knife m_kukri m_frost m_venom m_rapier m_midas', normal: 'm_machete m_katana m_ember m_kusanagi m_holy m_spear m_abyss',
+    heavy: 'm_axe m_scythe m_devour m_woodshield m_buckler', vheavy: 'm_hammer m_thunder m_ram m_tower' };
+  const MV = { light: 1.0, normal: 0.97, heavy: 0.94, vheavy: 0.9 };
+  for (const [k, v] of Object.entries(MV)) if (T[k] !== v) fail(`MOVE_TIER.${k} is ${T[k]}, expected ${v}`);
+  for (const [a, v] of Object.entries(GUN)) { const A = (G.WEAPON_ARCH || {})[a]; if (!A) fail(`no gun type ${a}`); else if (A.moveMul !== v) fail(`gun type ${a} moves x${A.moveMul}, its tier is x${v}`); }
+  for (const a of Object.keys(G.WEAPON_ARCH || {})) if (!(a in GUN)) fail(`gun type ${a} is in no weight tier`);
+  for (const w of G.WEAPONS || []) if (w.moveMul !== undefined && GUN[w.arch] !== undefined && w.moveMul !== GUN[w.arch]) fail(`${w.id} moves x${w.moveMul}, not its type's tier x${GUN[w.arch]}`);
+  const want = {}; for (const [t, ids] of Object.entries(MEL)) for (const id of ids.split(' ')) want[id] = MV[t];
+  for (const m of G.MELEE || []) { if (!(m.id in want)) fail(`melee ${m.id} is in no weight tier`); else if (m.moveMul !== want[m.id]) fail(`melee ${m.id} moves x${m.moveMul}, its tier is x${want[m.id]}`); }
+  for (const m of G.MELEE || []) if (m.moveMul > 1) fail(`melee ${m.id} moves x${m.moveMul}: nothing in hand goes past the knife (1.00)`);
+}
+
 for (const l of loadFails) fail('could not load ' + l);
 for (const f of fails) console.log('FAIL ' + f);
 console.log(`${total} entries in ${tables.length} tables checked`);

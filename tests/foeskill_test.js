@@ -8,7 +8,8 @@
 //   - the foe: its name says what it uses (地裂使い・…), a chip 技 on its bar; it winds up with a warning on the floor, strikes, then
 //     waits 6 - 10 s
 //   - its fall: a stone of that skill before it, on the floor, clear of the body; the run's record says it has dropped; swept away
-//     unbeaten by the area's clear, none; the stone taken: the skill is learned into a free slot
+//     unbeaten by the area's clear, none; the stone taken: the skill is learned into a free slot; dropped high in the air (8 m, 24 m,
+//     over rock, over ground no one walks) it still lies on a walked floor and lands; a place kept in the air is moved to a floor
 //   - every skill used for real (each of them by a foe on foot, and by a flyer the ones a flyer may use): warned of at least 0.6 s,
 //     cast, struck, ended; stood where it strikes it hurts, stepped out of it as it is warned of it does not; after it nothing of it is
 //     left; no page error. Stunned in its wind-up, its warnings go at once and it does not strike. What the host tells the others of
@@ -277,6 +278,29 @@ function ftSetup() {
       const none = await p.eval("G.SkillStone.list.filter((q) => q.src === 'foe' && !q.gone).length");
       check(none === 0, `swept away by the area's clear, unbeaten: no stone (${none})`);
     } else check(false, 'an elite imp armed with 火球');
+
+    // ---------------- a stone dropped high in the air (a flyer shot down high up, over rock, over ground no one walks): it lies on a
+    // floor you can walk to all the same (SS.drop never leaves it where the foe was), falls the whole way, and lands
+    {
+      const a = await J(p, `const SS = G.SkillStone, w = G.world, P = G.player, V = (x, y, z) => new THREE.Vector3(x, y, z), id = G.SKILLS.find((d) => d.rarity !== 'mythic').id;
+        for (const q of SS.list.slice()) SS.remove(q);
+        const N = w.N, L = w.L || 1, xz = (n) => { const j = n % N; return [(j % w.Wn) - w.xo + 0.5, Math.floor(j / w.Wn) - w.zo + 0.5]; };
+        let nb = -1, un = -1; for (let n = 0; n < N * L; n++) { if (n < N && w.nb[n] && nb < 0) nb = n; if (w.nf[n] > -50 && !w.nb[n] && w.reachMask && !w.reachMask[n] && un < 0) un = n; }
+        const at = [V(P.pos.x, P.pos.y + 8, P.pos.z), V(P.pos.x, P.pos.y + 24, P.pos.z)];
+        if (nb >= 0) { const [x, z] = xz(nb); at.push(V(x, (w.nf[nb] > -50 ? w.nf[nb] : P.pos.y) + 5, z)); }
+        if (un >= 0) { const [x, z] = xz(un); at.push(V(x, w.nf[un] + 6, z)); }
+        const r = at.map((q) => { const t = SS.drop(id, q); return t ? { on: SS.onFloor(t.pos), dy: +(q.y - t.pos.y).toFixed(1), fall: +t.fall.toFixed(1) } : null; });
+        return { r, n: at.length };`);
+      check(a.r.every((q) => q && q.on), `dropped high in the air (${a.n} places: 8 m and 24 m up, over rock, over ground no one walks): each on a walked floor (${JSON.stringify(a.r)})`);
+      check(a.r.every((q) => q && q.fall >= 0.6 && q.fall <= 14.01), 'each falls from up to 14 m, not from where it lies');
+      await waitT(2.4);
+      const l = await J(p, "return G.SkillStone.list.filter((q) => q.src === 'foe' && !q.gone).map((q) => q.landed);");
+      check(l.length >= 2 && l.every(Boolean), `and each has landed within 2.4 s (${l.length})`);
+      // (one kept with the run in the air, from before: put back on the floor when the area is entered again)
+      const b = await J(p, `const SS = G.SkillStone, P = G.player, q = new THREE.Vector3(P.pos.x, P.pos.y + 15, P.pos.z), s = SS.onFloor(q) ? null : SS.spot(q, true);
+        const r = { air: !SS.onFloor(q), on: !!s && SS.onFloor(s) }; for (const t of SS.list.slice()) SS.remove(t); return r;`);
+      check(b.air && b.on, 'a place kept in the air is not taken as a floor, and is moved to one');
+    }
 
     // ---------------- every skill, used for real by a foe: on foot, and by a flyer the ones a flyer may use. Warned of, cast, what it
     // strikes, its end - stood where it strikes, it hurts; stepped out of it (9 m aside) as it is warned of, it does not; after it,

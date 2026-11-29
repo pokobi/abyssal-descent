@@ -574,9 +574,15 @@
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
     const asp = tex.image && tex.image.height ? tex.image.width / tex.image.height : 1;
     tag.scale.set(0.34 * asp, 0.34, 1); tag.position.y = 0.55; g.add(tag);
-    const fl = w.floorBelow(pos.x, pos.y + 0.6, pos.z);
     const off = V(U.rand(-0.5, 0.5), 0, U.rand(-0.5, 0.5));
-    g.position.set(pos.x + off.x, (fl > -50 ? fl : pos.y), pos.z + off.z);
+    // (on the floor under it; over a pit or off an edge (nothing within 3 m below): the floor under your feet, else the nearest ground)
+    let x = pos.x + off.x, z = pos.z + off.z, fl = w.floorBelow(x, pos.y + 0.6, z);
+    if (!(fl > -50) || fl < pos.y - 3) {
+      const P = G.player, f0 = w.floorBelow(P.pos.x, P.pos.y + 0.6, P.pos.z);
+      if (f0 > -50 && f0 > P.pos.y - 3) { x = P.pos.x; z = P.pos.z; fl = f0; }
+      else { const n = w.nearestGround && w.nearestGround(P.pos.x, P.pos.y, P.pos.z, 40); if (n) { x = n.x; z = n.z; fl = n.y; } }
+    }
+    g.position.set(x, (fl > -50 ? fl : pos.y), z);
     w.group.add(g);
     IV.ground.push({ it, g, tag, pos: g.position.clone().add(V(0, 0.3, 0)) });
   };

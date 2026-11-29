@@ -321,7 +321,13 @@
     };
     if (w && w.nf) { tryFrom(at, 16); if (out.length < n) { const P = G.player; tryFrom(P.pos, 12); } }
     // (nowhere at all: at your feet)
-    while (out.length < n) { const P = G.player, f = P.forward(); f.y = 0; f.normalize(); out.push(P.pos.clone().addScaledVector(f, 1 + out.length * 0.8).setY(P.pos.y)); }
+    // (on the floor under that spot when there is one near your feet's height, else at your feet: never in the air when you jump)
+    while (out.length < n) {
+      const P = G.player, f = P.forward(); f.y = 0; f.normalize();
+      const q = P.pos.clone().addScaledVector(f, 1 + out.length * 0.8), g = w ? w.groundAt(V(q.x, P.pos.y + 0.4, q.z), 0.05, 3) : -Infinity, g0 = w ? w.groundAt(V(P.pos.x, P.pos.y + 0.4, P.pos.z), 0.05, 3) : -Infinity;
+      if (g > -50) q.y = g; else if (g0 > -50) { q.set(P.pos.x, g0, P.pos.z); } else q.y = P.pos.y;
+      out.push(q);
+    }
     return out;
   }
 

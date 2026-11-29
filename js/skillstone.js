@@ -294,32 +294,77 @@
     GM.run.stones = { a: GM.area, l: SS.list.filter((t) => !t.shrine && !t.gone).map((t) => [+t.pos.x.toFixed(2), +t.pos.y.toFixed(2), +t.pos.z.toFixed(2), t.id, t.src]) };
   }
   // a foe that used a skill fell: its stone drops out of it (foeskill.js)
+  // It always lies on a floor you can walk to: never where the foe was in the air (a flyer shot down high in the shaft, over a pit,
+  // over rock). From where it fell it drops the whole way down to that floor (to 14 m at most, and not through a roof over it).
   SS.drop = function (id, at) {
     const w = G.world; if (!w || !G.SKILL_BY_ID[id]) return null;
-    const p = SS.spot(at) || at.clone();
-    const t = SS.place(id, p, { fall: Math.max(0.6, Math.min(2.2, at.y - p.y + 0.9)), src: 'foe' });
+    // (a floor near it in height: the short drop it always had; else the floor below or the nearest walked one, from the real height)
+    const p0 = SS.spot(at), p = p0 || SS.spot(at, true);
+    const t = SS.place(id, p, { fall: p0 ? Math.max(0.6, Math.min(2.2, at.y - p.y + 0.9)) : SS.fallFrom(at, p), src: 'foe' });
     SS.announced = false;
     return t;
   };
-  // the nearest floor to at a stone may stand on (walked, level, clear, not in a hazard or a gate), or null
-  SS.spot = function (at) {
-    const w = G.world; if (!w || !w.nf) return null;
-    const ok = (x, z) => {
-      const i = w.navIdx(x, z, at.y + 1.2); if (i < 0 || w.nb[i] || !(w.nf[i] > -50) || (w.reachMask && !w.reachMask[i])) return null;
-      const f = w.nf[i]; if (Math.abs(f - at.y) > 4 || f < (w.killY || -9) + 1) return null;
+  // how far it falls to p from at: from at's height when p is under it (or near), else a short drop; never from inside
+  // the thing over p (a roof, a ledge above)
+  SS.fallFrom = function (at, p) {
+    const w = G.world, near = Math.hypot(at.x - p.x, at.z - p.z) < 6;
+    let h = near ? at.y - p.y + 0.9 : 2.2;
+    h = Math.max(0.6, Math.min(14, h));
+    if (w && w.query) for (const c of w.query(p.x - 0.2, p.y + 0.5, p.z - 0.2, p.x + 0.2, p.y + h + 0.4, p.z + 0.2)) if (c.alive !== false && c.y0 > p.y + 0.5) h = Math.min(h, c.y0 - p.y - 0.4);
+    return Math.max(0.6, h);
+  };
+  // the nearest floor to at a stone may stand on (walked, level, clear, not in a hazard or a gate), or null.
+  // far: never null. When no floor is near at in height (a foe that fell high in the air), the floor under it at any depth, then the
+  // walked floor nearest it anywhere in the area, then the floor you stand on
+  SS.spot = function (at, far) {
+    const w = G.world; if (!w || !w.nf) return far ? feet() : null;
+    // i: the cell (its storey); lim: how far from at's height it may be
+    const okAt = (x, z, i, lim) => {
+      if (i < 0 || w.nb[i] || !(w.nf[i] > -50) || (w.reachMask && !w.reachMask[i])) return null;
+      const f = w.nf[i]; if (Math.abs(f - at.y) > lim || f < (w.killY || -9) + 1) return null;
       for (const q of w.deepWater || []) if (x > q.x0 - 0.6 && x < q.x1 + 0.6 && z > q.z0 - 0.6 && z < q.z1 + 0.6) return null;
       for (const q of w.fields || []) if ((q.kind === 'lava' || q.kind === 'poison' || q.kind === 'vent') && x > q.x0 - 0.6 && x < q.x1 + 0.6 && z > q.z0 - 0.6 && z < q.z1 + 0.6) return null;
       const g = w.groundAt(V(x, f + 0.4, z), 0.05, 0.8); if (!(Math.abs(g - f) < 0.15)) return null;
+      if (w.voidBelow && w.voidBelow(x, g + 0.2, z)) return null;
       if (!w.boxFree(x - 0.25, g + 0.08, z - 0.25, x + 0.25, g + 1.2, z + 0.25)) return null;
       for (const t of SS.list) if (Math.hypot(t.pos.x - x, t.pos.z - z) < 0.8) return null;
       return g;
     };
-    for (let r = 0; r <= 6; r += 0.5) {
-      const m = Math.max(1, Math.round(r * 5));
-      for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2 + r, x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r, y = ok(x, z); if (y !== null) return V(x, y, z); }
+    const ring = (r0, r1, lim) => {
+      for (let r = r0; r <= r1; r += 0.5) {
+        const m = Math.max(1, Math.round(r * 5));
+        for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2 + r, x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r, y = okAt(x, z, w.navIdx(x, z, at.y + 1.2), lim); if (y !== null) return V(x, y, z); }
+      }
+      return null;
+    };
+    const p = ring(0, 6, 4); if (p || !far) return p;
+    // (under it, at any depth: the floor below at, then round it)
+    const q = ring(0, 10, Infinity); if (q) return q;
+    // (over a pit, over rock or ground no one walks: the walked floor nearest it, the nearer in height the better, any storey)
+    const N = w.N, L = w.L || 1;
+    const cand = [];
+    for (let n = 0; n < N * L; n++) {
+      const f = w.nf[n]; if (!(f > -50) || w.nb[n] || (w.reachMask && !w.reachMask[n])) continue;
+      const j = n % N, x = (j % w.Wn) - w.xo + 0.5, z = Math.floor(j / w.Wn) - w.zo + 0.5;
+      cand.push([Math.hypot(x - at.x, z - at.z) + Math.max(0, Math.abs(f - at.y) - 4) * 0.6, x, z, n]);
     }
-    return null;
+    cand.sort((a, b) => a[0] - b[0]);
+    for (let k = 0; k < cand.length && k < 600; k++) { const c = cand[k], y = okAt(c[1], c[2], c[3], Infinity); if (y !== null) return V(c[1], y, c[2]); }
+    return feet();
   };
+  // p lies on the drawn floor of a walked cell
+  SS.onFloor = function (p) {
+    const w = G.world; if (!w || !w.nf) return true;
+    const g = w.groundAt(V(p.x, p.y + 0.4, p.z), 0.05, 0.8); if (!(Math.abs(g - p.y) < 0.15)) return false;
+    const i = w.navIdx(p.x, p.z, p.y + 0.5);
+    return i >= 0 && !w.nb[i] && (!w.reachMask || !!w.reachMask[i]);
+  };
+  // the floor you stand on (the last way out: it is somewhere you are)
+  function feet() {
+    const P = G.player, w = G.world, p = P.pos.clone();
+    if (w) { const g = w.groundAt(V(p.x, p.y + 0.4, p.z), 0.05, 3); if (g > -50) p.y = g; else if (w.nearestGround) { const n = w.nearestGround(p.x, p.y, p.z, 40); if (n) p.copy(n); } }
+    return p;
+  }
 
   // ------------------------------------------------ taking one up (game.js updateInteraction)
   SS.consider = function (consider) {
@@ -408,7 +453,8 @@
       world = G.world;
       // (a run resumed in the area its stones lay in: they stand again)
       const K = GM.run && GM.run.stones;
-      if (world && K && K.a === GM.area && GM.state !== 'title') for (const q of K.l || []) SS.place(q[3], V(q[0], q[1], q[2]), { src: q[4] || 'foe', yaw: (q[0] * 7 + q[2] * 3) % 6.283 });
+      // (one kept where no floor is, from before stones were always put on one: laid on the walked floor nearest it)
+      if (world && K && K.a === GM.area && GM.state !== 'title') for (const q of K.l || []) { let p = V(q[0], q[1], q[2]); if (!SS.onFloor(p)) p = SS.spot(p, true); SS.place(q[3], p, { src: q[4] || 'foe', yaw: (q[0] * 7 + q[2] * 3) % 6.283 }); }
     }
     if (world) {
       watchAsk();

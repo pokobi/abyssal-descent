@@ -267,7 +267,7 @@
     const ctx = { e, bonus: 0, head: !!info.head, src, dist, weapon: info.weapon, proc: !!info.proc, execute: false, crit: false, part: info.part, lowHit: info.lowHit, shieldBonus: 0, heavy: !!info.heavy, backstab: !!info.backstab, forceCrit: false, pile: !!info.pile };
     if (!info.noBuffs && src !== 'dot') G.buffs.emit('preHit', ctx);
     let add = st.dmg + ctx.bonus;
-    if (src === 'skill') add += st.skillDmg + (info.ult ? st.ultDmg || 0 : 0);
+    if (src === 'skill') add += st.skillDmg; if (info.ult) add += st.ultDmg || 0; // (an ultimate's own damage whatever its source: the grenades of 弾帯一斉投擲 are blasts)
     if (src === 'explosion') add += st.explosionDmg;
     if (info.grenade) add += st.grenadeDmg;
     if (src === 'melee') add += st.meleeDmg;

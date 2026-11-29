@@ -766,12 +766,12 @@
     const vel = dir.multiplyScalar(20 * (1 + (P.stats.throwPow || 0)) * k).add(V(0, 8 * (0.9 + 0.1 * k), 0)).addScaledVector(P.vel, 0.5);
     const dmg = C.scale(d.dmg) * pw;
     const pr = { kind: id === 'g_dyna' ? 'dyna' : 'grenade', pos: o, vel, grav: 18, owner: 'player', dmg, radius: 0.12, life: 10,
-      info: { src: 'explosion', grenade: true, shieldMul: d.shieldMul || 1, emp: !!d.emp } };
+      info: { src: 'explosion', grenade: true, ult: true, shieldMul: d.shieldMul || 1, emp: !!d.emp } };
     const sh = A.skm(sk.id).x_short;
     pr.fuse = (sh ? BD.fuse0 - 0.4 : BD.fuse0) + x.ln.i * BD.fuseStep * (sh ? 0.5 : 1) * (8 / Math.max(8, n)); pr.bounce = true; pr.explode = d.r;
     if (d.sticky) { pr.sticky = true; pr.bounce = false; }
     pr.look = 'gl_' + id;
-    pr.onDetonate = (p) => A.grenadeEffect(id, p.pos.clone(), dmg);
+    pr.onDetonate = (p) => A.grenadeEffect(id, p.pos.clone(), dmg, { info: { ult: true } }); // (the ultimate's: boons to an ultimate's damage count, the little ones of 子母弾 too)
     const p = C.spawnProjectile(pr);
     // (drawn from where it is seen leaving the hand - the grenade held in the arms' view - and carried onto its own way, as a shot thrown
     // from a held throw is: combat.js visFrom / visStep)

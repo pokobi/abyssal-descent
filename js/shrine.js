@@ -641,9 +641,10 @@
     st.left = Math.max(0, st.left - dt);
     st.waveT += dt;
     st.foes = st.foes.filter((e) => e.alive && !e.dying);
-    const alive = st.foes.length;
     // (the next wave: the first a moment after the fence is up; the next when this one is down, or after a while)
-    if (st.wave < st.plan.length && ((st.wave === 0 && st.t > 0.7) || (st.wave > 0 && (alive === 0 || st.waveT > SH.WAVE_GAP)))) spawnWave(st);
+    if (st.wave < st.plan.length && ((st.wave === 0 && st.t > 0.7) || (st.wave > 0 && (st.foes.length === 0 || st.waveT > SH.WAVE_GAP)))) spawnWave(st);
+    // (counted after the wave that may have just come in: the last wave in, the trial is not won before it is fought)
+    const alive = st.foes.length;
     const unspawned = st.plan.slice(st.wave).reduce((a, b) => a + b, 0);
     st.alive = alive + unspawned;
     if (st.wave >= st.plan.length && alive === 0) {
@@ -672,10 +673,15 @@
     try {
       pts.forEach((p, k) => {
         const def = st.rng.weighted(pool, (q) => q[1])[0];
+        const i0 = G.enemies.list.length;
         const e = GM.spawnEnemy({ at: p, def, elite: last && k === 0 });
         if (!e) return;
-        e.ordeal = true; e.ignoreCount = true; e.aware = true;
-        st.foes.push(e);
+        // (it and any that came with it, as a pack's second does (fieldfoes.js): all the shrine's, out of the area's count, gone if it is lost)
+        for (const o of G.enemies.list.slice(i0)) {
+          if (!o.alive || o.ally || o.custom || st.foes.includes(o)) continue;
+          o.ordeal = true; o.ignoreCount = true; o.aware = true;
+          st.foes.push(o);
+        }
         // (each comes up out of the ground: a breath of dust where it stands)
         G.fx.dust(p.clone().add(V(0, 0.05, 0)), V(0, 1, 0), 0x5a5046, 6);
       });

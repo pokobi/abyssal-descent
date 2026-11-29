@@ -233,9 +233,10 @@ function inPage() {
     for (let i = 0; i < 40; i++) { if (await p.eval("G.Shrine.st.phase !== 'fight'")) break; await p.eval(killAll); await waitT(0.4); }
     await waitT(0.8);
     const c = await J(p, `const st = G.Shrine.st, t = G.SkillStone.list.find((q) => q.shrine && !q.gone), O = G.game.objective;
-      return { phase: st.phase, stone: t ? t.id : null, want: st.offers[1], walls: st.fence.cols.some((c) => c.alive), rec: G.game.run.ordeal && G.game.run.ordeal.s, killed: O ? O.killed : 0, left: G.enemies.list.filter((e) => e.alive && e.ordeal).length };`);
+      return { phase: st.phase, stone: t ? t.id : null, want: st.offers[1], walls: st.fence.cols.some((c) => c.alive), rec: G.game.run.ordeal && G.game.run.ordeal.s, killed: O ? O.killed : 0, left: G.enemies.list.filter((e) => e.alive && e.ordeal).length,
+        lo: G.enemies.list.filter((e) => e.alive && e.ordeal).map((e) => [e.def.id, e.state, Math.round(e.hp), !!e.dying, st.foes.includes(e), !!e.revived, !!e.mutRevived, e.waveNo || 0].join(':')) };`);
     check(c.phase === 'won' && c.stone === c.want && !c.walls && c.rec === 'won', `all killed in time: won, the chosen stone (${c.stone}) on the stand, the fence down, the run's record kept (${c.rec})`);
-    check(c.killed === k0.killed && c.left === 0, `the shrine's foes did not count toward the area's own (${k0.killed} -> ${c.killed})`);
+    check(c.killed === k0.killed && c.left === 0, `the shrine's foes did not count toward the area's own (${k0.killed} -> ${c.killed})${c.left ? `, ${c.left} of them left after it was won: ${c.lo.join(' ')}` : ''}`);
     // taken
     await p.eval("(() => { const P = G.player; P.skills[2] = null; P.skills[3] = null; return 1; })()");
     await waitT(1.2);
@@ -250,12 +251,23 @@ function inPage() {
     check(e0, 'a shrine in the next area too (the test asks for one)');
     if (e0) {
       await p.eval(toStand);
+      // (its first wave all of a foe that comes in packs (屍喰いの村人, fieldfoes.js), each bringing its second along: those are the shrine's too)
+      await p.eval(`(() => { const GM = G.game, sp0 = GM.spawnEnemy, pk = (window._shPack = { calls: 0, sp0 });
+        GM.spawnEnemy = function (o) {
+          const st = G.Shrine.st;
+          if (!(o && o.at && st && st.phase === 'fight' && st.wave === 1)) return sp0.apply(this, arguments);
+          pk.calls++; const R = Math.random; Math.random = () => 0.2;
+          try { return sp0.call(this, Object.assign({}, o, { def: G.ENEMY_BY_ID.ff_ghoul })); } finally { Math.random = R; }
+        }; return 1; })()`);
       await p.eval('G.Shrine.begin(0, G.Shrine.me()); 1');
       await waitT(await p.eval('G.Shrine.CALL') + 1.5);
+      const pk = await J(p, `const st = G.Shrine.st, g = G.enemies.list.filter((e) => e.alive && e.def.id === 'ff_ghoul'); G.game.spawnEnemy = window._shPack.sp0;
+        return { calls: window._shPack.calls, n: g.length, theirs: g.filter((e) => e.ordeal && e.ignoreCount && st.foes.includes(e)).length };`);
+      check(pk.calls > 0 && pk.n > pk.calls && pk.theirs === pk.n, `a wave of foes in packs: ${pk.calls} called up, ${pk.n} came (their seconds with them), ${pk.theirs} of them the shrine's`);
       await p.eval('G.Shrine.st.left = 0.05; 1');
       await waitT(1.0);
-      const e1 = await J(p, `const st = G.Shrine.st; return { phase: st.phase, foes: G.enemies.list.filter((e) => e.alive && e.ordeal).length, stone: G.SkillStone.list.some((q) => q.shrine && !q.gone), walls: st.fence.cols.some((c) => c.alive), rec: G.game.run.ordeal && G.game.run.ordeal.s, dark: !!st.dark, bell: G.Shrine.compass().some((c) => c[2] === '🔔') };`);
-      check(e1.phase === 'lost' && e1.foes === 0 && !e1.stone && !e1.walls && e1.rec === 'lost' && e1.dark && !e1.bell, `out of time: lost, its foes gone (${e1.foes}), no stone, the fence down, dark, off the compass`);
+      const e1 = await J(p, `const st = G.Shrine.st; return { phase: st.phase, foes: G.enemies.list.filter((e) => e.alive && e.ordeal).length, pack: G.enemies.list.filter((e) => e.alive && e.def.id === 'ff_ghoul').length, stone: G.SkillStone.list.some((q) => q.shrine && !q.gone), walls: st.fence.cols.some((c) => c.alive), rec: G.game.run.ordeal && G.game.run.ordeal.s, dark: !!st.dark, bell: G.Shrine.compass().some((c) => c[2] === '🔔') };`);
+      check(e1.phase === 'lost' && e1.foes === 0 && e1.pack === 0 && !e1.stone && !e1.walls && e1.rec === 'lost' && e1.dark && !e1.bell, `out of time: lost, its foes gone (${e1.foes}, of the packs ${e1.pack}), no stone, the fence down, dark, off the compass`);
       const again = await J(p, 'const st = G.Shrine.st; G.Shrine.begin(1, G.Shrine.me()); return st.phase;');
       check(again === 'lost', 'and it cannot be tried again');
     }

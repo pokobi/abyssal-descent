@@ -229,7 +229,7 @@
       if (info && info.enemy) { K._noMirror = (K._noMirror || 0) + 1; try { return ex.call(C, pos, r, dmg, info); } finally { K._noMirror--; } }
       K.own++;
       try {
-        if (info && (info.grenade || info.selfHit) && !info.isCluster && !info.noSelf) push(['x', { p: K.vec(pos), r: r2(r * (1 + P.stats.explosionRadius)), d: r2(dmg), who: K.id }]);
+        if (info && (info.grenade || info.selfHit) && !info.isCluster && !info.noSelf) push(['x', { p: K.vec(pos), r: r2(r * (1 + P.stats.explosionRadius)), d: r2(dmg), who: K.id, sl: info.selfSlow || 0 }]);
         return ex.call(C, pos, r, dmg, info);
       } finally { K.own--; }
     };
@@ -237,7 +237,7 @@
     const friendly = (m) => {
       if (!K.ff || P.dead || GM.state === 'dead' || !G.world) return;
       const d = P.pos.distanceTo(V(...m.p));
-      if (d < m.r) C.damagePlayer(m.d * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos: V(...m.p) });
+      if (d < m.r) { C.damagePlayer(m.d * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos: V(...m.p) }); if (m.sl) C.selfSlow(m.sl); }
     };
 
     // a decoy draws the foes, whoever set it down (the foes are the host's)

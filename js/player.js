@@ -430,6 +430,7 @@
       // (疾風の銃床 on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
       if (this.st.slow > 0) targetSpeed *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));
+      if (this.st.shellSlow > 0) targetSpeed *= 0.6; // 足止め: in a shell's blast of 支援砲撃 a moment ago (combat.js C.selfSlow)
       if (this.elFrozen > 0) targetSpeed = 0; // 凍結 on you (element.js)
       if (this.inWater) targetSpeed *= 0.9;
       targetSpeed *= this.fieldSpeed || 1;
@@ -523,6 +524,7 @@
     runDrag() {
       let k = 1;
       if (this.st.slow > 0) k *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));
+      if (this.st.shellSlow > 0) k *= 0.6;
       if (this.elFrozen > 0) k = 0;
       if (this.inWater) k *= 0.9;
       return k * (this.fieldSpeed || 1);
@@ -904,6 +906,7 @@
       const sdt = dt / Math.max(0.3, 1 - (this.stats.statusRes || 0)); // armour: statuses wear off sooner
       const dr = Math.max(0.1, 1 - (this.stats.dotRes || 0));
       for (const k of ['slow', 'shock']) if (s[k] > 0) { s[k] -= sdt; if (s[k] <= 0) s[k + 'Lv'] = 0; }
+      if (s.shellSlow > 0) s.shellSlow -= sdt;
       // the ticks come every 0.5 s on the clock: what a frame runs past one is carried to the next (the same number of ticks at every frame
       // rate). A tick is dealt by what is still on you at its moment in the frame: none at or after the moment a burn / poison runs out
       s.tick = (s.tick || 0) - dt;

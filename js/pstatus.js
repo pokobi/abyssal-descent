@@ -9,8 +9,9 @@
     poison: { icon: '☠️', name: '毒', col: '#6ad040', rgb: [0.35, 0.85, 0.2] },
     shock: { icon: '⚡', name: '電撃', col: '#ffe060', rgb: [1, 0.9, 0.35] },
     slow: { icon: '🐌', name: '鈍化', col: '#70b0ff', rgb: [0.45, 0.7, 1] },
+    shellSlow: { icon: '💥', name: '足止め', col: '#d0a060', rgb: [0.72, 0.52, 0.28], noLv: true },   // (a shell of 支援砲撃: combat.js C.selfSlow)
   };
-  const ORDER = ['burn', 'poison', 'shock', 'slow'];
+  const ORDER = ['burn', 'poison', 'shock', 'shellSlow', 'slow'];
   const max = {}, prev = {};
   let host = null, vig = null, hpFill = null, ghost = null, acc = 0;
   PS.els = new Map();
@@ -434,7 +435,7 @@
       const want = [];
       // (heal-over-time is shown on the HP bar only: no ring)
       const ROMAN = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'];
-      for (const k of act) { const d = PS.DEFS[k], lv = Math.min(10, Math.max(1, k === 'poison' ? s.poisonStacks || 1 : s[k + 'Lv'] || 1)), rm = ROMAN[lv] || 'Ⅰ'; want.push({ key: k, cls: 'bad st-' + k, col: d.col, icon: d.icon, name: d.name + rm, frac: U.clamp(s[k] / (max[k] || 1), 0, 1), badge: rm, t: s[k] }); }
+      for (const k of act) { const d = PS.DEFS[k], lv = Math.min(10, Math.max(1, k === 'poison' ? s.poisonStacks || 1 : s[k + 'Lv'] || 1)), rm = ROMAN[lv] || 'Ⅰ'; want.push({ key: k, cls: 'bad st-' + k, col: d.col, icon: d.icon, name: d.name + (d.noLv ? '' : rm), frac: U.clamp(s[k] / (max[k] || 1), 0, 1), badge: d.noLv ? '' : rm, t: s[k] }); }
       // the element on you and what a reaction left on you (element.js)
       { const EL = G.Elem, au = EL && EL.playerAura();
         if (au) { const left = Math.max(0, P.au.t - G.game.time), D = EL.BY[au]; want.push({ key: 'el', cls: 'bad st-el', icon: D.icon, name: D.name + '属性', col: D.col, frac: Math.min(1, left / EL.SELF_T), t: left, badge: '' }); }
@@ -475,6 +476,7 @@
       if (top === 'poison') { const st = Math.min(5, s.poisonStacks || 1); a = 0.5 + Math.sin(t * 3) * 0.12 + st * 0.04; spread = 45 + Math.sin(t * 2) * 12 + st * 6; wash = 0.025 + st * 0.008; }
       if (top === 'shock') { const fl = Math.random() < 0.35; a = fl ? 0.85 : 0.35; spread = fl ? 90 : 40; wash = fl ? 0.1 : 0.02; }
       if (top === 'slow') { a = 0.6; spread = 70; wash = 0.03; }
+      if (top === 'shellSlow') { const f = Math.min(1, s.shellSlow / 0.35); a = 0.5 + 0.35 * f; spread = 70 + 40 * f; wash = 0.05 + 0.07 * f; }   // (dust thrown over the view: thick at first, thinning as it wears off)
       vig.style.boxShadow = `inset 0 0 ${200 + spread}px ${spread}px rgba(${r},${g},${b},${a.toFixed(2)})`;
       vig.style.background = `radial-gradient(ellipse at center, rgba(${r},${g},${b},0) 55%, rgba(${r},${g},${b},${(wash * 4).toFixed(3)}) 100%), rgba(${r},${g},${b},${wash.toFixed(3)})`;
       vig.style.opacity = 1;
@@ -527,6 +529,7 @@
       else if (k === 'poison') G.fx.norm.spawn(base.x, base.y, base.z, U.rand(-0.1, 0.1), U.rand(0.3, 0.6), U.rand(-0.1, 0.1), 0.9, tp ? 0.08 : 0.03, tp ? 0.14 : 0.05, 0.4, 0.9, 0.2, 0.75, -0.2, 1);
       else if (k === 'shock') G.fx.sparks(base, null, 1, 0xfff0a0, tp ? 3 : 1.5);
       else if (k === 'slow') G.fx.norm.spawn(base.x, base.y, base.z, 0, -0.1, 0, 1.0, tp ? 0.08 : 0.03, tp ? 0.12 : 0.05, 0.75, 0.88, 1, 0.6, 0, 1);
+      else if (k === 'shellSlow') G.fx.norm.spawn(base.x, base.y, base.z, U.rand(-0.15, 0.15), -U.rand(0.2, 0.6), U.rand(-0.15, 0.15), 0.8, tp ? 0.1 : 0.035, tp ? 0.16 : 0.06, 0.55, 0.45, 0.32, 0.7, 0.8, 1);   // (grit and dust falling off you)
     }
   };
   // leaving a run (title, the clear screen): the update stops there, so the screen looks it drives are put out here

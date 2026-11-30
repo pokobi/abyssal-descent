@@ -335,7 +335,8 @@
   // its own r, squared), each one heard fired far off, then whistling in over 1 s with its shadow on the ground, then bursting (br m,
   // G.GRENADE_SELF (5%) of it to you and your team: selfHit, as a grenade's). 7 in 10 are laid by a foe in the ring, where he will be
   // as it lands (AIM: his pace watched while the guns fire, watchFoes), the rest anywhere in it; a foe in a blast is slowed a moment
-  // (shellSlow: -40% for AIM.slow s, combat.js; not a guardian). Under a roof it comes through the roof
+  // (shellSlow: -40% for AIM.slow s, combat.js; not a guardian), and so are you and a friend caught in one (selfSlow: C.selfSlow, as the
+  // 5% of it is dealt). Under a roof it comes through the roof
   const FT = { take: 0.8, lit: 0.42 };
   const MINE = new Set(['ult_barrage', 'ult_barrage_hold', 'ult_barrage_wind', 'ult_barrage_windU', 'ult_barrage_throw', 'ult_barrage_throwU', 'ult_barrage_away']);
   let FL = null;   // { sk, ph: 'take' | 'idle' | 'wind' | 'throw', t, under, btn, rel, queued, weapon, melee, area, lit, hiss, thrown, throwId }
@@ -516,7 +517,7 @@
         if (cy !== null && cy > pt.y + 1) A.task(() => G.sfx.breakObj && G.sfx.breakObj(V(pt.x, cy, pt.z), 'stone'), 0.72);
         A.task(() => {
           const at = pt.clone().add(V(0, 0.4, 0));
-          C.explode(at, p.br, dmg, { src: 'skill', ult: true, selfHit: true, color: 0xff8a40, knock: 9 });
+          C.explode(at, p.br, dmg, { src: 'skill', ult: true, selfHit: true, selfSlow: AIM.slow, color: 0xff8a40, knock: 9 });
           G.vfx.shellBlast(pt, brV);
           if (G.game.area === area) for (const e of G.enemies.inRadius(at, brV + 0.6)) if (e.alive && !e.ally && !e.boss && !(G.Shrine && G.Shrine.cut(at, e.pos))) C.status(e, 'shellSlow', AIM.slow);
         }, 1.0);

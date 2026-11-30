@@ -2,7 +2,9 @@
 // The three ultimates that took the place of the soldier's, the assault's and the sniper's (ultimates.js, castanim_ults.js, vfx.js):
 //   支援砲撃 (ult_barrage): the key takes a flare in the hand; fire throws it (the sights' button underhand), the key again or a reload or
 //     another weapon puts it away. The cooldown starts as it leaves the hand, and not at all when it is put away. While it is in the hand
-//     the gun neither fires nor comes up to the sights. Where it lies, 2 s on, the shells come down within r of it (selfHit: 2% to you)
+//     the gun neither fires nor comes up to the sights. Where it lies, 2 s on, the shells come down within r of it (selfHit: 2% to you),
+//     7 in 10 laid by a foe in the ring where he will be as it lands (a foe going round is met), the ground they cover ringed while the
+//     flare burns; a foe in a blast slowed -40% a moment (not a guardian); a wider ring, more shells (as many to the m2)
 //   突破 (ult_breach): a charge of dur s, turned after the view (not at once); a wall or a foe does not stop it. The fire button or the
 //     key again ends it (the gun does not fire), as its time running out does: the fists come down and the ground is split there. The
 //     small foes met are struck and stunned, a big one struck at most once a second; less damage taken while it runs
@@ -47,10 +49,11 @@ function prep() {
   const u = window.__u3 = { open, wall, dt, shots: 0, proj: [], blasts: [], hurt: [], quakes: 0, smoke: [] };
   const sh0 = W.shoot; W.shoot = function () { u.shots++; return sh0.apply(this, arguments); };
   const sp0 = C.spawnProjectile; C.spawnProjectile = function (o) { const r = sp0.apply(this, arguments); if (o && o.kind === 'flare') u.proj.push({ t: GM.time, vel: o.vel.clone(), pj: r }); return r; };
-  const ex0 = C.explode; C.explode = function (pos, r, dmg, info) { if (info && info.selfHit) u.blasts.push({ t: GM.time, x: pos.x, z: pos.z, r, dmg }); return ex0.apply(this, arguments); };
+  const ex0 = C.explode; C.explode = function (pos, r, dmg, info) { if (info && info.selfHit) u.blasts.push({ t: GM.time, x: pos.x, z: pos.z, r, dmg, d: u.track ? Math.hypot(pos.x - u.track.pos.x, pos.z - u.track.pos.z) : null }); return ex0.apply(this, arguments); };
+  const scp0 = A.scaleP; A.scaleP = function (sk) { const p = scp0.apply(this, arguments); if (u.wide && sk && sk.id === 'ult_barrage') p.r *= u.wide; return p; };
   const dp0 = C.damagePlayer; C.damagePlayer = function (amt, info) { u.hurt.push({ amt, src: info && info.src }); return dp0.apply(this, arguments); };
   const qk0 = G.vfx.quake; G.vfx.quake = function () { u.quakes++; return qk0.apply(this, arguments); };
-  const sm0 = G.vfx.flareSmoke; G.vfx.flareSmoke = function (pos) { u.smoke.push({ t: GM.time, p: pos.clone() }); return sm0.apply(this, arguments); };
+  const sm0 = G.vfx.flareSmoke; G.vfx.flareSmoke = function (pos, dur, wind, room, ring) { u.smoke.push({ t: GM.time, p: pos.clone(), ring }); return sm0.apply(this, arguments); };
   u.frame = (press, mb) => {
     I.keys = Object.assign({}, holds.keys); I.mouse = holds.mouse.slice();
     for (const c of press || []) { I.keys[c] = true; I.pressed[c] = true; }
@@ -110,10 +113,44 @@ function barrage() {
   const sp = { x: c.x, y: c.y, z: c.z, yaw: 0 }, dummy = u.foe('skeleton_normal', 0, 0, sp);
   u.blasts.length = 0;
   const t0 = GM.time;
-  u.secs(9.5);
+  // the ground the guns will cover, ringed on the floor round it (vfx.js areaRing: a mesh r m round where it lies, lit)
+  u.secs(0.5);
   const r = s.def.p.r;
+  const ringMesh = G.scene.children.some((o) => o.isMesh && o.geometry && o.geometry.boundingSphere && Math.abs(o.geometry.boundingSphere.radius - r) < 0.4
+    && Math.hypot(o.geometry.boundingSphere.center.x - c.x, o.geometry.boundingSphere.center.z - c.z) < 0.6 && o.material && o.material.opacity > 0.05);
+  R.ring = { arg: u.smoke[0] ? u.smoke[0].ring : null, mesh: ringMesh };
+  u.secs(9.0);
   R.shells = { n: u.blasts.length, first: u.blasts.length ? +(u.blasts[0].t - t0).toFixed(2) : null, last: u.blasts.length ? +(u.blasts[u.blasts.length - 1].t - t0).toFixed(2) : null,
-    far: u.blasts.length ? +Math.max(...u.blasts.map((b) => Math.hypot(b.x - c.x, b.z - c.z))).toFixed(2) : null, r, dummy: Math.round(1e6 - dummy.hp) };
+    far: u.blasts.length ? +Math.max(...u.blasts.map((b) => Math.hypot(b.x - c.x, b.z - c.z))).toFixed(2) : null, r, dummy: Math.round(1e6 - dummy.hp),
+    near: u.blasts.filter((b) => Math.hypot(b.x - dummy.pos.x, b.z - dummy.pos.z) < 2).length };
+  // a foe in a blast: slowed -40% a moment (C.speedMul, with and without it)
+  const slowT = dummy.st.shellSlow || 0, m1 = C.speedMul(dummy); dummy.st.shellSlow = 0; const m0 = C.speedMul(dummy);
+  R.slow = { t: +slowT.toFixed(2), k: m0 > 0 ? +(m1 / m0).toFixed(2) : null };
+  // another throw, and the foe it is thrown for set up where it lands
+  const volley = (setup) => {
+    s.cd = 0; u.put(u.open); u.proj.length = 0; u.smoke.length = 0; P.pitch = -0.15;
+    u.frame(['KeyQ']); u.secs(1.2); u.frame(null, 0); u.secs(1.5);
+    for (let i = 0; i < 300 && !u.smoke.length; i++) u.frame();
+    const cc = u.smoke.length ? u.smoke[0].p : P.pos.clone();
+    const e = setup(cc);
+    u.blasts.length = 0; u.secs(9.5);
+    return { c: cc, e };
+  };
+  // a guardian going round in the ring at 3 m a second: the shells laid for him land where he is as they land, and he is not slowed
+  const M = volley((cc) => {
+    const e = u.foe('skeleton_normal', 0, 0, { x: cc.x, y: cc.y, z: cc.z, yaw: 0 }); e.boss = true;
+    let a = 0;
+    e.update = (dt) => { a += 0.75 * dt; e.pos.set(cc.x + Math.cos(a) * 4, cc.y, cc.z + Math.sin(a) * 4); e.model.group.position.copy(e.pos); };
+    e.update(0); u.track = e;
+    return e;
+  });
+  u.track = null;
+  R.moving = { n: u.blasts.length, near: u.blasts.filter((b) => b.d !== null && b.d < 2).length, slow: +(M.e.st.shellSlow || 0).toFixed(2), hit: Math.round(1e6 - M.e.hp) };
+  // a ring half as wide again: as many more shells as it has more ground (2.25 times), all within it
+  u.wide = 1.5;
+  const Wd = volley((cc) => u.foe('skeleton_normal', 0, 0, { x: cc.x, y: cc.y, z: cc.z, yaw: 0 }));
+  u.wide = 0;
+  R.wide = { n: u.blasts.length, r: r * 1.5, far: u.blasts.length ? +Math.max(...u.blasts.map((b) => Math.hypot(b.x - Wd.c.x, b.z - Wd.c.z))).toFixed(2) : null };
   // underhand: the sights' button, a lower flight; the sights do not come up
   s.cd = 0; u.put(u.open); u.proj.length = 0; P.pitch = -0.15;
   u.frame(['KeyQ']); u.secs(1.0);
@@ -139,6 +176,19 @@ function barrage() {
   C.explode(P.pos.clone().add(V(0, 0.4, 0)), 4, 1000, { src: 'skill', ult: true });
   const without = u.hurt.filter((h) => h.src === 'explosion').reduce((a, h) => a + h.amt, 0);
   R.self = { withSelf: +withSelf.toFixed(2), without, cap: +(1000 * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg))).toFixed(2) };
+  // a shell's blast slows you too, as it does the foes (足止め: -40% for 1 s), and the screen shows it (dusted brown: pstatus.js); a
+  // grenade's (no selfSlow) does not
+  u.put(u.open); P.st.shellSlow = 0;
+  const d0 = P.runDrag();
+  C.explode(P.pos.clone().add(V(0, 0.4, 0)), 4, 1000, { src: 'skill', ult: true, selfHit: true });
+  const plain = P.st.shellSlow || 0;
+  C.explode(P.pos.clone().add(V(0, 0.4, 0)), 4, 1000, { src: 'skill', ult: true, selfHit: true, selfSlow: 1 });
+  const t1 = P.st.shellSlow || 0, d1 = P.runDrag();
+  u.secs(0.1); G.PStatus.update(0.1);
+  const vig = document.getElementById('st-vig');
+  const seen = { st: vig ? vig.dataset.st : null, op: vig ? +vig.style.opacity : 0, chip: G.PStatus.els.has('shellSlow') };
+  u.secs(1.0); G.PStatus.update(0.1);
+  R.selfSlow = { plain, t: +t1.toFixed(2), k: d0 > 0 ? +(d1 / d0).toFixed(2) : null, seen, after: { t: +(P.st.shellSlow || 0).toFixed(2), k: d0 > 0 ? +(P.runDrag() / d0).toFixed(2) : null, st: vig ? vig.dataset.st : null } };
   u.put(u.open);
   return JSON.stringify(R);
 }
@@ -310,12 +360,22 @@ function mark() {
     ok(B.shells.first !== null && B.shells.first > 1.6 && B.shells.last < 9, `from 2 s after it lands for 6 s (${B.shells.first} .. ${B.shells.last} s)`);
     ok(B.shells.far !== null && B.shells.far <= B.shells.r + 0.6, `all within ${B.shells.r} m of it (the farthest ${B.shells.far} m; the blast from 0.4 m up)`);
     ok(B.shells.dummy > 0, `a foe where it lies is hit (${B.shells.dummy})`);
+    ok(B.shells.near >= 5, `the guns aim at a foe in the ring: ${B.shells.near} of ${B.shells.n} shells within 2 m of him`);
+    ok(B.ring.arg === B.shells.r && B.ring.mesh, `the ground they cover is ringed on the floor while it burns (r ${B.ring.arg}, ring drawn ${B.ring.mesh})`);
+    ok(B.slow.t > 0 && B.slow.k !== null && Math.abs(B.slow.k - 0.6) < 0.02, `a foe in a blast is slowed -40% a moment (${B.slow.t} s left, speed x${B.slow.k})`);
+    ok(B.moving.near >= 5 && B.moving.hit > 0, `a foe going round is met where he is as they land: ${B.moving.near} of ${B.moving.n} within 2 m of him`);
+    ok(B.moving.slow === 0, `a guardian is not slowed (${B.moving.slow})`);
+    ok(B.wide.n >= 22 && B.wide.n <= 32 && B.wide.far !== null && B.wide.far <= B.wide.r + 0.6, `a ring half as wide again: ${B.wide.n} shells (12 x 2.25), all within ${B.wide.r} m (${B.wide.far})`);
     ok(B.under.flares === 1 && B.under.vy !== null && B.thrown.vy !== null && B.under.vy < B.thrown.vy - 1 && B.under.ads < 0.05 && B.under.cd > 100, `the sights' button rolls it underhand (up ${B.under.vy} against ${B.thrown.vy} m/s), the sights stay down (${B.under.ads})`);
     for (const [k, how] of [['awayKey', 'the key again'], ['awayReload', 'a reload'], ['awaySwitch', 'another weapon']]) {
       const a = B[k];
       ok(a.before && !a.held && a.cd === 0 && a.flares === 0 && a.throwT === 0, `${how} puts it away: no flare thrown, no cooldown (${JSON.stringify(a)})`);
     }
     ok(B.self.withSelf > 0 && B.self.withSelf <= B.self.cap + 0.01 && B.self.without === 0, `a shell at your feet hurts you 2% (${B.self.withSelf}, at most ${B.self.cap}); without selfHit nothing`);
+    const SS = B.selfSlow;
+    ok(SS.plain === 0 && SS.t === 1 && Math.abs(SS.k - 0.6) < 0.02, `a shell's blast slows you -40% for 1 s (x${SS.k}, ${SS.t} s); a grenade's does not (${SS.plain})`);
+    ok(SS.seen.st === 'shellSlow' && SS.seen.op > 0 && SS.seen.chip, `the screen shows it: dusted edges (${SS.seen.st}, ${SS.seen.op}), its mark by the HP bar (${SS.seen.chip})`);
+    ok(SS.after.t <= 0 && SS.after.k === 1 && SS.after.st !== 'shellSlow', `1 s on it is over: speed back (x${SS.after.k}), the screen clear (${SS.after.st || 'none'})`);
 
     const R = JSON.parse(await p.eval('(' + breach.toString() + ')()'));
     console.log('     breach: ' + JSON.stringify(R));

@@ -97,6 +97,9 @@
     if (e.stunRes >= 0.85) { e.stunImmuneUntil = now + e.st.stun + 3.5; e.stunRes = 0; G.fx.dmgNum(e.centerPos().add(new THREE.Vector3(0, 0.6, 0)), 'スタン耐性', 'immune'); }
   };
   C.fear = function (e, d) { if (!e.alive || e.boss) return; e.st.fear = Math.max(e.st.fear || 0, d); };
+  // you in the blast of a shell of 支援砲撃 (yours, or a friend's in co-op: coop/fxsync.js): -40% to your speed for t s (player.js),
+  // the screen dusted brown while it lasts (pstatus.js 足止め)
+  C.selfSlow = function (t) { const P = G.player; if (!P || P.dead || !(t > 0)) return; P.st.shellSlow = Math.max(P.st.shellSlow || 0, t); };
 
   // ---------------- coins & pickups ----------------
   // 技 augments: every skill / pile / ultimate hit may burn, chill, shock, stun or heal
@@ -621,7 +624,10 @@
     }
     // your own grenade hurts you too: inside the blast you take G.GRENADE_SELF (5%) of its damage (it was 20%: far too much deep down, where grenades hit hard)
     // (the 擲弾兵 is not hurt by its own blasts: classes.js CL.selfBlastSafe)
-    if ((info.grenade || info.selfHit) && !info.isCluster && !info.noSelf && d < r && !(G.Classes && G.Classes.selfBlastSafe())) C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 5% of the grenade's damage (before your armour)
+    if ((info.grenade || info.selfHit) && !info.isCluster && !info.noSelf && d < r && !(G.Classes && G.Classes.selfBlastSafe())) {
+      C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 5% of the grenade's damage (before your armour)
+      if (info.selfSlow) C.selfSlow(info.selfSlow); // (支援砲撃's shell: slowed as the foes in it are)
+    }
     // your own grenade, launcher round or rocket throws you too (C.selfKnock; not what a friend's blast shows here)
     if ((info.grenade || info.launcher) && !info.pile && !info.remoteViz && !info.ally) C.selfKnock(pos, r, info);
     // 爆圧 (擲弾兵): the blast throws twice as hard, and a foe it throws into a wall is struck by half the blast again (slamWatch)

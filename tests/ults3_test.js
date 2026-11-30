@@ -252,7 +252,7 @@ function breach() {
     u.secs(0.5); const h2 = Math.atan2(P.vel.x, P.vel.z);
     const ang = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
     R.turn = { early: +ang(h1, h0).toFixed(2), late: +ang(h2, h0).toFixed(2), roll: +P.roll.toFixed(3) };
-    u.frame([], 0); u.secs(0.5);
+    u.frame([], 0); u.secs(1.5);   // (the blow of this one is 0.52 s after the press: over before the next is begun)
     // its time out: the whole 5 s run (the field's walls slid along), then the fists down by themselves
     r = run(u.open);
     // (the view turned round all the while: it runs in a ring about 12 m across, and stays on the floor found)

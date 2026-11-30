@@ -640,7 +640,7 @@
         + '<ol class="ht-steps">'
         + '<li><span class="ht-ic">' + IC_SHARE + '</span><span>共有ボタンを押す</span></li>'
         + '<li><span class="ht-ic">' + IC_ADD + '</span><span>「ホーム画面に追加」を選ぶ</span></li>'
-        + '<li><span class="ht-ic ht-app"><img src="icons/icon-180.png" alt=""></span><span>追加されたアイコンから開く</span></li>'
+        + '<li><span class="ht-ic ht-app"><img src="icons/icon-180.png?v=2" alt=""></span><span>追加されたアイコンから開く</span></li>'
         + '</ol>'
         + '<div class="ht-note">ブラウザで遊んだ記録は、ホーム画面から開いた方には引き継がれません。</div>'
         + '<button class="ht-later" data-a="later">このまま遊ぶ</button></div>';

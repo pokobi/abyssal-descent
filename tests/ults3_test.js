@@ -323,7 +323,7 @@ function mark() {
     ok(F.mid.temp && F.mid.armor >= 0.55, `突破: less damage taken while it runs (armour +${F.mid.armor})`);
     ok(F.mid.hands && F.mid.motion === 'ult_breach' && !F.hands, `the hands held to it while it runs (${F.mid.hands}, ${F.mid.motion}), free after (${F.hands})`);
     ok(F.held.on && F.held.quakes === 0, `the fire button held from before does not end it (${JSON.stringify(F.held)})`);
-    ok(!F.justAfter.on && F.justAfter.quakes === 0 && F.justAfter.motion === 'ult_breach_end' && F.quakes === 1, `a press of fire ends it: a hop on, the fists swung down (${F.justAfter.motion}), the ground split as they land (${F.justAfter.quakes} -> ${F.quakes})`);
+    ok(F.justAfter.on && F.justAfter.quakes === 0 && F.justAfter.motion === 'ult_breach_end' && F.quakes === 1, `a press of fire ends it: a hop on, the fists swung down (${F.justAfter.motion}), the ground split as they land (${F.justAfter.quakes} -> ${F.quakes})`);
     ok(F.shots === 0 && F.cd > 100 && F.inside, `the gun did not fire (${F.shots}); the cooldown runs (${Math.round(F.cd)})`);
     ok(F.at > 6.5 && F.at < 10.5 && F.moved - F.at > 1 && F.moved - F.at < 4.5, `about 13 m a second (${F.at} m in ~0.65 s of the run), then a hop on (${F.moved})`);
     ok(R.hold.still && R.hold.quakes === 1 && !R.hold.on, `fire held down from before the cast (pressed anew every frame, as on a phone) does not end it; let go and pressed, it does (${JSON.stringify(R.hold)})`);

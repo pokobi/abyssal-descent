@@ -1244,7 +1244,9 @@
     const u = { id };
     const it = G.ITEM_BY_ID[id], d = it.data;
     if (d.heal) {
-      if (d.over) { const hps = d.heal / d.over; C.temp('regen_' + u.id, d.over, { hpRegen: hps }, it.icon); }
+      // (heal over time - 包帯, 再生の薬: used again while the last one still heals, what it had left is kept, its time added on, the
+      // rate the same; it was thrown away, the time started again)
+      if (d.over) { const hps = d.heal / d.over, key = 'regen_' + u.id, cur = P.temps.get(key), left = cur && cur.t > 0 ? cur.t : 0; C.temp(key, d.over + left, { hpRegen: hps }, it.icon); }
       else C.heal(d.heal);
       G.sfx.drink(); setTimeout(() => G.sfx.heal(), 300);
     }

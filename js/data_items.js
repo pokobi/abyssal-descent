@@ -18,10 +18,10 @@
     ['g_shatter', 'grenade', 'シールド粉砕弾', '💠', 'epic', 280, 'シールドに×20のダメージ（半径7m・60ダメージ）。', { dmg: 60, r: 7, fuse: 1.2, shieldMul: 20, emp: true }],
     ['g_dyna', 'grenade', 'ダイナマイト束', '🧨', 'rare', 230, '長い導火線の後、大爆発する（半径7.5m・420ダメージ）。', { dmg: 420, r: 7.5, fuse: 2.6 }],
     // heals (4-7 utility belt)
-    ['h_bandage', 'heal', '包帯', '🩹', 'common', 60, '2秒かけてHPを30回復。', { heal: 30, over: 2 }],
+    ['h_bandage', 'heal', '包帯', '🩹', 'common', 60, '2秒かけてHPを30回復。効果中に使うと時間が延びる。', { heal: 30, over: 2 }],
     ['h_medkit', 'heal', '救急キット', '🧰', 'uncommon', 120, 'HPを70即時回復。', { heal: 70 }],
     ['h_elixir', 'heal', '生命の霊薬', '🧪', 'epic', 380, 'HPを全回復する。', { heal: 9999 }],
-    ['h_regen', 'heal', '再生の薬', '💉', 'uncommon', 110, '10秒間、毎秒HP9回復。', { heal: 90, over: 10 }],
+    ['h_regen', 'heal', '再生の薬', '💉', 'uncommon', 110, '10秒間、毎秒HP9回復。効果中に飲むと時間が延びる。', { heal: 90, over: 10 }],
     ['h_troll', 'heal', 'トロールの心臓', '🫀', 'legendary', 320, '最大HP+15（永続）、HP40回復。', { heal: 40, maxHp: 15 }],
     ['h_apple', 'heal', '黄金の林檎', '🍎', 'epic', 320, 'HP50回復＋オーバーシールド40。', { heal: 50, os: 40 }],
     ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '死亡時にHP全快で復活する（持っていれば自動で使う）。', { revive: true }],

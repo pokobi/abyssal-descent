@@ -2489,7 +2489,16 @@
         if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(mkW()); done(); G.weapons.switchTo(P.weapons.length - 1); return; }
         return modal('交換する武器を選択', `${ob.icon} <b>${ob.name}</b> と交換する武器を選んでください。手放す武器は<b>下取り</b>されます（買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}＋強化に使ったコインの${Math.round(G.Areas.FORGE_REFUND * 100)}%・初期装備は強化分のみ）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, label: `${G.weapons.keyLabel(pw)}${pw.def.name}${pw.lv ? ' +' + pw.lv : ''}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個（インベントリへ移動）' : ''), onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); G.weapons.equip(false); } })));
       }
-      if (o.kind === 'ult') { P.skills[0] = G.abilities.makeSlot(ob.id); P.skills[0].cd = 20; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); return done(); }
+      if (o.kind === 'ult') {
+        const give = () => { P.skills[0] = G.abilities.makeSlot(ob.id); P.skills[0].cd = 20; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); done(); };
+        const cur = P.skills[0]; if (!cur) return give();
+        // (there is one ultimate slot: what you have goes for good - asked first, not swapped on one press)
+        const lv = cur.lv ? ` Lv${cur.lv + 1}` : '';
+        return modal('🌟 アルティメットを入れ替える？', `今の ${cur.def.icon} <b>${cur.def.name}${lv}</b> を手放して、${ob.icon} <b>${ob.name}</b> に入れ替える。<br>手放したアルティメットは戻らない${cur.lv ? '（強化したレベルも消える）' : ''}。`, [
+          { icon: ob.icon, label: `入れ替える（${o.free ? '無料' : U.fmt(o.price) + '🪙'}）`, sub: ob.desc || '', onPick: give },
+          { icon: '✖', label: 'やめる（購入しない）', sub: `${cur.def.icon} ${cur.def.name} のまま`, onPick: () => {} },
+        ]);
+      }
       if (o.kind === 'skill') {
         const free = [1, 2, 3].find((i) => !P.skills[i]);
         if (free) { P.skills[free] = G.abilities.makeSlot(ob.id); return done(); }

@@ -1859,7 +1859,7 @@
       else if (S.frost > 0) { addT(0.05, 0.065, 0.085, Math.min(1, 0.3 + (S.frostStacks || 0) * 0.15)); want(0x80c8ff, 0.7); }
       if (S.shock > 0) { addT(0.1, 0.14, 0.24, Math.random() < 0.15 ? 1 : 0); want(0xfff0a0, 0.85); }
       if (S.stun > 0 && !(S.frozen > 0)) want(0xffe040, 0.7);
-      if (S.slow > 0) addT(0.0, 0.02, 0.05, 1);
+      if (S.slow > 0 || S.shellSlow > 0) addT(0.0, 0.02, 0.05, 1);
       if (S.mark > 0) { addT(0.3, 0.035, 0.02, pulse); want(0xff4040, 0.5); }
       if (S.fear > 0) { addT(0.11, 0.115, 0.13, 0.7 + 0.3 * Math.sin(gt * 13 + ph)); want(0x8040c0, 0.6); }   // (blanched)
       { const ck = S.frozen > 0 ? 'rime' : S.poison > 0 ? 'poison' : S.frost > 0 ? 'frost' : null; if (ck !== (this._coatK || null)) this.coat(ck); }
@@ -2385,7 +2385,7 @@
       sty(b.dd, 'display', C.defDownOf && C.defDownOf(e) > 0 ? '' : 'none'); // 防御ダウン: the cracked shield while it lasts
       if (e.maxShield > 0) sty(b.sfl, 'width', (e.shield / e.maxShield * 100).toFixed(1) + '%');
       const s = e.st, R = (n) => ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ', 'XIII'][Math.min(13, Math.max(1, n || 1))] || 'Ⅰ'; let icons = '';
-      if (s.burn > 0) icons += '🔥' + R(s.burnLv || 1) + ' '; if (s.frost > 0 || s.frozen > 0) icons += (s.frozen > 0 ? '🧊' : '❄️' + R(s.frostStacks || 1)) + ' '; if (s.poison > 0) icons += '☠️' + R(s.poisonStacks || 1) + ' '; if (s.shock > 0) icons += '⚡' + R(s.shockLv || 1) + ' '; if (s.stun > 0) icons += '💫'; if (!e.boss && G.game.time < (e.stunImmuneUntil || 0)) icons += '🛡️'; if (s.slow > 0) icons += '🐌'; if (s.mark > 0) icons += '🎯'; if (s.fear > 0) icons += '😱';
+      if (s.burn > 0) icons += '🔥' + R(s.burnLv || 1) + ' '; if (s.frost > 0 || s.frozen > 0) icons += (s.frozen > 0 ? '🧊' : '❄️' + R(s.frostStacks || 1)) + ' '; if (s.poison > 0) icons += '☠️' + R(s.poisonStacks || 1) + ' '; if (s.shock > 0) icons += '⚡' + R(s.shockLv || 1) + ' '; if (s.stun > 0) icons += '💫'; if (!e.boss && G.game.time < (e.stunImmuneUntil || 0)) icons += '🛡️'; if (s.slow > 0 || s.shellSlow > 0) icons += '🐌'; if (s.mark > 0) icons += '🎯'; if (s.fear > 0) icons += '😱';
       if (b.icons !== icons) { b.icons = icons; b.st.textContent = icons; }
       // the element on it (element.js): an icon with a ring for the time left; one it was born with gets a double ring and colours the bar's frame
       { const EL = G.Elem, au = EL && EL.auraOf(e); const key = au ? au + (e.auFix ? '!' : '') : '';

@@ -374,7 +374,7 @@
       }
     };
     // what the guests are told of a foe's statuses (shown there), and what a guest puts on a foe (merged in here, where it ticks)
-    const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln'];
+    const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow'];
     K.statusBits = (e) => { let b = 0; SB.forEach((k, i) => { if (e.st[k] > 0) b |= 1 << i; }); return b; };
     K.handlers.ss = function (m, from) {
       for (const [id, o] of m.a) {

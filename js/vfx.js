@@ -1505,28 +1505,51 @@
     f.updateMatrixWorld(); f.localToWorld(_hp.copy(f.userData.head)); _hd.set(0, 1, 0).transformDirection(f.matrixWorld);
     VX.flareFire(_hp, _hd, dt, { k: 1, smoke: 0.6, s: 0.7 });
   };
+  // the ground the guns will cover, r m round c: a thin line at its edge and a band of dashes just inside it, each point of them laid on
+  // the floor under it (sampled once, as it lands: a step, a slope, a ramp are followed), drawn glowing over whatever is there
+  function areaRing(c, r) {
+    const N = Math.max(48, Math.round(r * 14)), pos = [], idx = [];
+    const yAt = (x, z) => { const f = G.world.floorBelow(x, c.y + 2.5, z); return (f > -50 && Math.abs(f - c.y) < 4 ? f : c.y) + 0.06; };
+    const ang = [], ys = [];
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; ang.push(a); ys.push(i === N ? ys[0] : yAt(c.x + Math.cos(a) * r, c.z + Math.sin(a) * r)); }
+    const quad = (i, r1, r2) => {
+      const b = pos.length / 3;
+      for (const j of [i, i + 1]) for (const rr of [r1, r2]) pos.push(c.x + Math.cos(ang[j]) * rr, ys[j], c.z + Math.sin(ang[j]) * rr);
+      idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+    };
+    for (let i = 0; i < N; i++) {
+      quad(i, r - 0.06, r + 0.05);                      // the edge
+      if (i % 3 !== 2) quad(i, r - 0.46, r - 0.22);     // the dashes (two steps on, one off)
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeBoundingSphere();
+    const m = new THREE.MeshBasicMaterial({ color: tone(0xff6a2c), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const o = new THREE.Mesh(g, m); o.renderOrder = 5;
+    return put(o);
+  }
   // the flare lying where it came to rest, burning for dur s and then going out; wind: the way its smoke is blown (rad); room: how high
-  // the smoke can rise before a ceiling (m)
-  VX.flareSmoke = function (pos, dur, wind, room) {
+  // the smoke can rise before a ceiling (m); ring: the ground the guns will cover round it (m), shown as long as it burns
+  VX.flareSmoke = function (pos, dur, wind, room, ring) {
     const g = put(VX.flareModel({ lit: true, glow: 0.24 }));
     g.position.set(pos.x, pos.y + 0.021, pos.z); g.rotation.set(0, Math.random() * 6.283, Math.PI / 2 - 0.08);
     const wv = [Math.cos(wind || 0) * 1.1, Math.sin(wind || 0) * 1.1];
     // (a picture of someone else's thrown flare that came to rest here: this one takes its place)
     const C = G.combat; if (C && C.projectiles) for (const p of C.projectiles) if (p.kind === 'flare' && p.owner !== 'player' && p.pos.distanceTo(pos) < 2.5) p.fuse = 0;
     let t = 0, fl = 0;
-    const hp = V(), hd = V();
+    const hp = V(), hd = V(), rg = ring > 0 ? areaRing(pos, ring) : null;
     live.push({
       update(dt) {
         t += dt;
         const k = t < dur ? 1 : Math.max(0, 1 - (t - dur) / 1.2);
         g.userData.burn(dt, k);
+        if (rg) rg.material.opacity = 0.42 * Math.min(1, t / 0.35) * k * (0.78 + 0.22 * Math.sin(t * 2.6));
         g.updateMatrixWorld(); g.localToWorld(hp.copy(g.userData.head)); hd.set(0, 1, 0).transformDirection(g.matrixWorld);
         if (k > 0) VX.flareFire(hp, hd, dt, { k, smoke: (t < 0.6 ? 3 : 1.6) * k, wind: wv, room, s: 1, plume: true });
         // (its red light flickering on the ground and the walls round it)
         fl -= dt; if (fl <= 0 && k > 0.2) { fl = rnd(0.22, 0.34); G.fx.flash(V(hp.x, hp.y + 0.45, hp.z), 0xff4a1c, rnd(5, 9) * k, fl + 0.06, 9); }
         return t < dur + 1.3;
       },
-      dispose() { drop(g); g.userData.dispose(); },
+      dispose() { drop(g); g.userData.dispose(); if (rg) { drop(rg); rg.geometry.dispose(); rg.material.dispose(); } },
     });
   };
 

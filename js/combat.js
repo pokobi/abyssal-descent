@@ -499,6 +499,7 @@
         if (G.Elem) G.Elem.fromStatus(e, 'volt'); // (shock leaves volt on the foe)
         break;
       case 'slow': s.slow = 4; break;
+      case 'shellSlow': s.shellSlow = Math.max(s.shellSlow || 0, stacks); break;   // (支援砲撃's shells: stacks = the s it lasts, ultimates.js)
       case 'mark': s.mark = stacks; break;
       case 'root': s.root = stacks; break;
     }
@@ -516,7 +517,7 @@
   C.updateStatus = function (e, dt) {
     const s = e.st;
     if (G.Elem) G.Elem.tick(e, dt);
-    for (const k of ['stun', 'fear', 'root', 'slow', 'wade', 'mark', 'frozen', 'shock', 'vuln']) if (s[k] > 0) s[k] -= dt;
+    for (const k of ['stun', 'fear', 'root', 'slow', 'shellSlow', 'wade', 'mark', 'frozen', 'shock', 'vuln']) if (s[k] > 0) s[k] -= dt;
     if (s.frost > 0) { s.frost -= dt; if (s.frost <= 0) s.frostStacks = 0; }
     if (s.nailT > 0) { s.nailT -= dt; if (s.nailT <= 0) s.nails = 0; }
     // the burning / poison ticks, every "0.5 s" on the foe's own clock: the 73 frames a 144 Hz screen counted for it (TICK144). The time
@@ -548,6 +549,7 @@
     let m = 1;
     if (s.frost > 0) m *= 1 - Math.min(0.5, (s.frostStacks || 0) * 0.1 + 0.1);
     if (s.slow > 0) m *= 0.7;
+    if (s.shellSlow > 0) m *= 0.6; // (in a shell's blast a moment ago: 支援砲撃, ultimates.js)
     if (s.wade > 0) m *= 0.5; // (chest-deep in the drowned town's water: as slow as you are there, fields.js)
     if (s.elSlow > 0) m *= 0.4; // a guardian caught in 凍結 (element.js)
     if (G.game.enemyTimeScale < 1) m *= 1;

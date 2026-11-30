@@ -29,7 +29,7 @@
     ['ult_godfall', '神降ろし', '🌟', 'mythic', 10000, 160, '15秒間、与ダメ・連射速度・リロード速度・移動速度・近接ダメージ・スキルダメージ+50%、被ダメ-50%、スキルのクールタイムなし。', { dur: 15 }],
     // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 無限兵装 / 鬼神化 / 影の舞, which are still found: their
     // own block at the end of this file)
-    ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を投げた場所に、2秒後から6秒間、砲弾が降り注ぐ（半径8m）。', { r: 8, dur: 6, dmg: 220, br: 4 }],
+    ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を投げた場所に、2秒後から6秒間、砲弾が降り注ぐ（半径8m）。砲弾は範囲内の敵を狙って落ち、当たった敵は1秒間移動速度-40%（ボスは無効）。', { r: 8, dur: 6, dmg: 260, br: 4 }],
     ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '5秒間突進し、ぶつかった敵をノックバックする。進む向きは視点の方へ曲がる。突進中に射撃すると、前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ。突進中は被ダメ-60%。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
     ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心。', { n: 8, dur: 8 }],
     // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
@@ -330,9 +330,12 @@
   // as a grenade is thrown (GrenHold.launch: the same flight), the sights' button rolls it underhand; held, its flight is drawn with the
   // ring of ground the guns will cover. The key again, another weapon, a reload, an item, a grenade, the pile driver, death: it is put
   // away and the cooldown is not spent - that is spent as the flare leaves the hand (A.ultDone). Where it comes to rest it burns with a
-  // red smoke blown off on the wind; 2 s after it lands the shells start to come down within r of it, 2 a second for dur s, each one
-  // heard fired far off, then whistling in over 1 s with its shadow on the ground, then bursting (br m, G.GRENADE_SELF (5%) of it to you and your team:
-  // selfHit, as a grenade's). Under a roof it comes through the roof
+  // red smoke blown off on the wind, the ground the guns will cover ringed round it (vfx.js flareSmoke) for as long as it burns; 2 s
+  // after it lands the shells start to come down within r of it, 2 a second for dur s (more in a wider ring, as many to the m2: r over
+  // its own r, squared), each one heard fired far off, then whistling in over 1 s with its shadow on the ground, then bursting (br m,
+  // G.GRENADE_SELF (5%) of it to you and your team: selfHit, as a grenade's). 7 in 10 are laid by a foe in the ring, where he will be
+  // as it lands (AIM: his pace watched while the guns fire, watchFoes), the rest anywhere in it; a foe in a blast is slowed a moment
+  // (shellSlow: -40% for AIM.slow s, combat.js; not a guardian). Under a roof it comes through the roof
   const FT = { take: 0.8, lit: 0.42 };
   const MINE = new Set(['ult_barrage', 'ult_barrage_hold', 'ult_barrage_wind', 'ult_barrage_windU', 'ult_barrage_throw', 'ult_barrage_throwU', 'ult_barrage_away']);
   let FL = null;   // { sk, ph: 'take' | 'idle' | 'wind' | 'throw', t, under, btn, rel, queued, weapon, melee, area, lit, hiss, thrown, throwId }
@@ -437,7 +440,7 @@
     const { o, vel } = G.GrenHold.launch(under);
     const p = A.scaleP(sk), pw = A.ultPower(sk);
     let done = false;
-    const settle = (pj) => { if (done) return; done = true; landed(pj.pos.clone(), p, pw); };
+    const settle = (pj) => { if (done) return; done = true; landed(pj.pos.clone(), p, pw, sk.def.p.r); };
     const pj = C.spawnProjectile({ kind: 'flare', pos: o, vel, grav: 18, bounce: true, fuse: 6, life: 8, explode: 0.01, dmg: 0, radius: 0.06, owner: 'player', info: { src: 'skill', ult: true }, onDetonate: settle, onEnd: settle });
     // (come to rest: down where it lies)
     A.flow(() => { if (done || C.projectiles.indexOf(pj) < 0) return false; if (pj.rest) pj.fuse = 0; return true; });
@@ -447,12 +450,41 @@
   // where a thing above p is (a ceiling, a roof, an arch), or null under the sky. (The invisible columns over the roofs that nobody may
   // stand on are not in a ray's way: world.js raycast)
   function ceilAbove(p, maxH) { const wh = G.world.raycast(V(p.x, p.y + 0.3, p.z), UP, maxH || 40); return wh ? wh.point.y : null; }
-  // a point on the floor within r of c for a shell: by a foe there (4 in 10), else anywhere in the ring; not in a wall, not over a drop
-  function shellPoint(c, r) {
+  // the shells laid by a foe: k of them, within ±jit m of where he will be as it lands (lead s on, at most maxLead m off where he is);
+  // a foe in a blast slowed (shellSlow) for slow s
+  const AIM = { k: 0.7, jit: 1, lead: 1, maxLead: 4, slow: 1 };
+  // the foes round the ring, watched while the guns fire: how fast each goes and which way (smoothed; one lost sight of a moment, or
+  // gone in a jump - a blink, a burrow - starts again from where it is)
+  function watchFoes(c, r, until, area) {
+    const vel = new Map();
+    A.flow((dt) => {
+      if (G.game.time > until || G.game.area !== area) return false;
+      if (!(dt > 0)) return true;
+      const now = G.game.time;
+      for (const e of G.enemies.inRadius(c, r + 8)) {
+        if (!e.alive || e.ally) continue;
+        const o = vel.get(e);
+        if (!o || now - o.t > 0.2) { vel.set(e, { x: e.pos.x, z: e.pos.z, vx: 0, vz: 0, t: now }); continue; }
+        let vx = (e.pos.x - o.x) / dt, vz = (e.pos.z - o.z) / dt;
+        if (vx * vx + vz * vz > 144) vx = vz = 0;
+        const k = Math.min(1, dt * 6);
+        o.vx += (vx - o.vx) * k; o.vz += (vz - o.vz) * k; o.x = e.pos.x; o.z = e.pos.z; o.t = now;
+      }
+      return true;
+    });
+    return vel;
+  }
+  // a point on the floor within r of c for a shell: by a foe there (AIM.k), else anywhere in the ring; not in a wall, not over a drop
+  function shellPoint(c, r, vel) {
     const foes = G.enemies.inRadius(c, r).filter((e) => e.alive && !e.ally);
     for (let k = 0; k < 6; k++) {
       let x, z;
-      if (foes.length && Math.random() < 0.4) { const e = foes[Math.floor(Math.random() * foes.length)]; x = e.pos.x + U.rand(-1.5, 1.5); z = e.pos.z + U.rand(-1.5, 1.5); }
+      if (foes.length && Math.random() < AIM.k) {
+        const e = foes[Math.floor(Math.random() * foes.length)], v = vel && vel.get(e);
+        let lx = v ? v.vx * AIM.lead : 0, lz = v ? v.vz * AIM.lead : 0;
+        const ll = Math.hypot(lx, lz); if (ll > AIM.maxLead) { lx *= AIM.maxLead / ll; lz *= AIM.maxLead / ll; }
+        x = e.pos.x + lx + U.rand(-AIM.jit, AIM.jit); z = e.pos.z + lz + U.rand(-AIM.jit, AIM.jit);
+      }
       else { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r; x = c.x + Math.cos(a) * d; z = c.z + Math.sin(a) * d; }
       const dx = x - c.x, dz = z - c.z, dl = Math.hypot(dx, dz); if (dl > r) { x = c.x + dx / dl * r; z = c.z + dz / dl * r; }
       const fl = G.world.floorBelow(x, c.y + 2.5, z);
@@ -462,28 +494,31 @@
     }
     return c.clone();
   }
-  function landed(pos, p, pw) {
+  function landed(pos, p, pw, r0) {
     env();
     const c = pos.clone(), fl = G.world.floorBelow(c.x, c.y + 0.4, c.z);
     // (thrown over an edge into the void: nothing to call the guns down on - it is lost, as a grenade thrown there is)
     if (fl < -50 || c.y < G.world.killY + 1) { G.ui.toastSmall('🎆 発煙筒は奈落へ落ちた'); return; }
     c.y = fl;
     const ceil = ceilAbove(c, 40), room = ceil === null ? 40 : ceil - c.y, burn = 2 + p.dur + 0.6;
-    G.vfx.flareSmoke(c, burn, Math.random() * Math.PI * 2, room);
+    G.vfx.flareSmoke(c, burn, Math.random() * Math.PI * 2, room, p.r);
     if (G.sfx.flareHiss) G.sfx.flareHiss(c.clone(), burn);
-    const brV = p.br * (1 + (P.stats.explosionRadius || 0)), n = Math.max(3, Math.round(p.dur * 2)), dmg = p.dmg * pw;
+    const brV = p.br * (1 + (P.stats.explosionRadius || 0)), dens = Math.pow(p.r / (r0 || p.r), 2), n = Math.max(3, Math.round(p.dur * 2 * dens)), dmg = p.dmg * pw;
+    const area = G.game.area, vel = watchFoes(c, p.r, G.game.time + burn, area);
     for (let i = 0; i < n; i++) {
       const ti = 2 + (i + Math.random() * 0.7) * p.dur / n;
       // fired far off (under a roof the dust it shakes down), then coming in for 1 s, then the blast
       A.task(() => { if (G.sfx.artyBoom) G.sfx.artyBoom(c.clone()); if (ceil !== null) G.vfx.ceilSand(V(c.x + U.rand(-3, 3), ceil, c.z + U.rand(-3, 3)), 2.5, 1.2); }, Math.max(0.05, ti - 1.8));
       A.task(() => {
-        const pt = shellPoint(c, p.r), cy = ceilAbove(pt, 60);
+        const pt = shellPoint(c, p.r, vel), cy = ceilAbove(pt, 60);
         G.vfx.shellIn(pt, brV, 1.0, cy);
         if (G.sfx.shellWhistle) G.sfx.shellWhistle(pt.clone(), 1.0);
         if (cy !== null && cy > pt.y + 1) A.task(() => G.sfx.breakObj && G.sfx.breakObj(V(pt.x, cy, pt.z), 'stone'), 0.72);
         A.task(() => {
-          C.explode(pt.clone().add(V(0, 0.4, 0)), p.br, dmg, { src: 'skill', ult: true, selfHit: true, color: 0xff8a40, knock: 9 });
+          const at = pt.clone().add(V(0, 0.4, 0));
+          C.explode(at, p.br, dmg, { src: 'skill', ult: true, selfHit: true, color: 0xff8a40, knock: 9 });
           G.vfx.shellBlast(pt, brV);
+          if (G.game.area === area) for (const e of G.enemies.inRadius(at, brV + 0.6)) if (e.alive && !e.ally && !e.boss && !(G.Shrine && G.Shrine.cut(at, e.pos))) C.status(e, 'shellSlow', AIM.slow);
         }, 1.0);
       }, ti - 1.0);
     }

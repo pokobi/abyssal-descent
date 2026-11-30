@@ -61,14 +61,19 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(Object.values(dots).every((d) => d.dot && !d.so && d.winH > 0.01), 'the dot sights: a window of their own, no scope');
     check(dots.o_seer.spin === 1 && dots.o_god.spin === 0 && dots.o_hunter.spin === 0, 'the epic and better sights kept plain: 千里眼 one thin turning ring of runes, the others none');
     {
-      // a dot sight's window covers about 40% of the screen's height while aiming
+      // a dot sight's window covers about 26% of the screen's height while aiming, a scope's lens (2x to 4x) about 60% (0.4 and 0.92 once: too much of the view)
       // (fully aimed: counted by the game's own aiming, not the clock - a busy machine's slow frames take their time)
       await vm('o_reddot'); await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.enemies.clear(); G.input.mouse[2] = true; 1");
       // (an area cleared by the clean-up may put a screen up and drop the sights: set it back, as the 8x below does)
       await p.until("(G.game.state !== 'playing' && (G.ui.clearScreen(), G.game.state = 'playing'), G.player.meleeMode = false, G.input.mouse[2] = true, G.weapons.adsT > 0.99)", 30000).catch(() => {}); await p.frames(3);
       const cover = await p.eval("(() => { const m = G.weapons.getModel(); const d = -(m.group.position.z + m.winZ); return Math.round(2 * Math.atan(m.winH / d) * 180 / Math.PI / 50 * 100) / 100; })()");
       await p.eval("G.input.mouse[2] = false; 1"); await sleep(600);
-      check(cover > 0.33 && cover < 0.47, 'aiming through a red dot, its window covers about 40% of the screen height (' + cover + ')');
+      check(cover > 0.22 && cover < 0.3, 'aiming through a red dot, its window covers about 26% of the screen height (' + cover + ')');
+      await vm('o_x2'); await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.enemies.clear(); G.input.mouse[2] = true; 1");
+      await p.until("(G.game.state !== 'playing' && (G.ui.clearScreen(), G.game.state = 'playing'), G.player.meleeMode = false, G.input.mouse[2] = true, G.weapons.adsT > 0.99)", 30000).catch(() => {}); await p.frames(3);
+      const lens = await p.eval("(() => { const m = G.weapons.getModel(); const d = -(m.group.position.z + m.lensZ); return Math.round(2 * Math.atan(m.lensR / d) * 180 / Math.PI / 50 * 100) / 100; })()");
+      await p.eval("G.input.mouse[2] = false; 1"); await sleep(600);
+      check(lens > 0.54 && lens < 0.66, 'aiming through a 2x scope, its lens covers about 60% of the screen height (' + lens + ')');
     }
     {
       // the 8x: the screen black round its eyepiece, the rangefinder reads a distance

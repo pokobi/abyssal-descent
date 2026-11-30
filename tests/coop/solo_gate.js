@@ -93,8 +93,8 @@ const coopReq = (u) => /\/js\/coop\/|peerjs|coop\.html/i.test(u);
     const m0 = JSON.parse(await p.eval(ms));
     check(m0[0] === 1 && m0[1] === 'low', 'the solo game on a phone the first time: lighter graphics ' + JSON.stringify(m0));
     await p.eval("(() => { const S = G.save.data.settings; S.quality = 'med'; S.mHud = 0.8; S.mLayout = Object.assign(S.mLayout || {}, { fire: { x: 0.8, y: 0.6, s: 1.3 } }); G.save.write(); return 1; })()");
-    // (a co-op save with button places of its own from before: the solo ones win)
-    await p.eval(`(() => { const o = JSON.parse(localStorage.getItem('${OWN}')); o.settings = Object.assign({}, o.settings, { mHud: 1.4, mLayout: { fire: { x: 0.1, y: 0.1, s: 0.6 } } }); localStorage.setItem('${OWN}', JSON.stringify(o)); return 1; })()`);
+    // (a co-op save from before, under the key co-op once had, with button places of its own: its settings are not taken in, the solo ones stay)
+    await p.eval(`(() => { const o = JSON.parse(localStorage.getItem('${OWN}') || '{}'); o.settings = Object.assign({}, o.settings, { mHud: 1.4, mLayout: { fire: { x: 0.1, y: 0.1, s: 0.6 } } }); localStorage.setItem('${OWN}', JSON.stringify(o)); return 1; })()`);
     await p.send('Page.navigate', { url: `${ORIGIN}/coop.html?mobile=1&local=1` });
     await p.until('window.G && G.Coop && G.Coop.lobbyEl && G.game.state === "title" && window.G_MOBILE === true', 90000);
     await p.booted();

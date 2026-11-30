@@ -363,7 +363,9 @@ function mark() {
     ok(B.shells.near >= 5, `the guns aim at a foe in the ring: ${B.shells.near} of ${B.shells.n} shells within 2 m of him`);
     ok(B.ring.arg === B.shells.r && B.ring.mesh, `the ground they cover is ringed on the floor while it burns (r ${B.ring.arg}, ring drawn ${B.ring.mesh})`);
     ok(B.slow.t > 0 && B.slow.k !== null && Math.abs(B.slow.k - 0.6) < 0.02, `a foe in a blast is slowed -40% a moment (${B.slow.t} s left, speed x${B.slow.k})`);
-    ok(B.moving.near >= 5 && B.moving.hit > 0, `a foe going round is met where he is as they land: ${B.moving.near} of ${B.moving.n} within 2 m of him`);
+    // (7 in 10 aimed, each a metre astray either way, the lead a straight line on a curve: about 7 of 12 come within 2 m, 4 or fewer one time in ten;
+    // with no lead at all about 1 of 12 would)
+    ok(B.moving.near >= 4 && B.moving.hit > 0, `a foe going round is met where he is as they land: ${B.moving.near} of ${B.moving.n} within 2 m of him`);
     ok(B.moving.slow === 0, `a guardian is not slowed (${B.moving.slow})`);
     ok(B.wide.n >= 22 && B.wide.n <= 32 && B.wide.far !== null && B.wide.far <= B.wide.r + 0.6, `a ring half as wide again: ${B.wide.n} shells (12 x 2.25), all within ${B.wide.r} m (${B.wide.far})`);
     ok(B.under.flares === 1 && B.under.vy !== null && B.thrown.vy !== null && B.under.vy < B.thrown.vy - 1 && B.under.ads < 0.05 && B.under.cd > 100, `the sights' button rolls it underhand (up ${B.under.vy} against ${B.thrown.vy} m/s), the sights stay down (${B.under.ads})`);

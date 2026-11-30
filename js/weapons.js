@@ -88,6 +88,10 @@
   // No second render of the world: the screen is rendered once (zoomed a little), and the central square of that finished frame is copied
   // into a texture which the scope's rear lens shows magnified further (plus vignette, a touch of colour fringing and the reticle).
   let pip = null;
+  // the lens covers this much of the screen height while aiming (0.92 once: it took most of the view - pokobi, 2026-12-01). The reticle keeps
+  // its size on the screen as it was drawn for 0.92 (q = g * LENS_RK), so its marks keep their meaning in the magnified picture
+  const LENS_Q = 0.6, LENS_RK = (LENS_Q / 0.92).toFixed(4);
+  const VM_T = Math.tan(25 * Math.PI / 180); // (the view model's camera is 50° tall while aiming)
   const PIP_FRAG = `
     uniform sampler2D tMap; uniform float uLive; uniform float uCrop; uniform float uKind; varying vec2 vUv;
     float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
@@ -97,7 +101,8 @@
       // the glass ends here; outside it, a thin lip of the eyepiece's metal (pokobi: thin frames). The magnification does not depend on it (p, not g, reads the picture)
       const float RIM = 0.955;
       vec2 g = p / RIM; float rg = r / RIM;
-      float aa = fwidth(g.x) * 1.2;
+      vec2 q = g * ${LENS_RK}; float rq = rg * ${LENS_RK}; // (the reticle's own units: its size on the screen as with the lens at 0.92)
+      float aa = fwidth(q.x) * 1.2;
       int k = int(uKind + 0.5);
       vec3 col;
       if (uLive > 0.5) {
@@ -105,18 +110,18 @@
         // 4-5 px lit dots on a 900 px screen) so a far head is not covered by it
         col = texture2D(tMap, p * 0.5 * uCrop + 0.5).rgb;
         float blk = 0.0, li = 0.0; vec3 lit = vec3(0.0);
-        float h = abs(g.y), v = abs(g.x);
+        float h = abs(q.y), v = abs(q.x);
         if (k == 0) { // 2x: a small amber chevron over a fine post
-          li = ln(min(seg(g, vec2(0.0), vec2(-0.034, -0.03)), seg(g, vec2(0.0), vec2(0.034, -0.03))), 0.0026, aa); lit = vec3(1.0, 0.6, 0.1);
-          blk = ln(seg(g, vec2(0.0, -0.075), vec2(0.0, -1.0)), 0.0017, aa);
+          li = ln(min(seg(q, vec2(0.0), vec2(-0.034, -0.03)), seg(q, vec2(0.0), vec2(0.034, -0.03))), 0.0026, aa); lit = vec3(1.0, 0.6, 0.1);
+          blk = ln(seg(q, vec2(0.0, -0.075), vec2(0.0, -1.0)), 0.0017, aa);
         } else if (k == 1) { // 2.5x: a red circle and dot
-          li = max(ln(abs(rg - 0.17), 0.0022, aa) * 0.85, ln(rg, 0.0056, aa)); lit = vec3(1.0, 0.12, 0.06);
+          li = max(ln(abs(rq - 0.17), 0.0022, aa) * 0.85, ln(rq, 0.0056, aa)); lit = vec3(1.0, 0.12, 0.06);
         } else if (k == 2) { // marksman 3x: a fine cross open at the centre, three drop marks under it, a green dot
-          blk = max(ln(h, 0.0014, aa) * step(0.045, v), ln(v, 0.0014, aa) * step(0.045, h) * step(0.0, g.y));
-          for (int i = 0; i < 3; i++) { float yy = -0.126 - float(i) * 0.09, w2 = 0.05 - float(i) * 0.01; blk = max(blk, ln(seg(g, vec2(-w2, yy), vec2(w2, yy)), 0.0014, aa)); }
-          li = ln(rg, 0.0056, aa); lit = vec3(0.3, 1.0, 0.4);
-        } else { // 4x: the duplex: a fine cross that thickens towards the rim
-          blk = max(max(ln(h, 0.0014, aa), ln(v, 0.0014, aa)), max(ln(h, 0.0055, aa) * step(0.5, v), ln(v, 0.0055, aa) * step(0.5, h)));
+          blk = max(ln(h, 0.0014, aa) * step(0.045, v), ln(v, 0.0014, aa) * step(0.045, h) * step(0.0, q.y));
+          for (int i = 0; i < 3; i++) { float yy = -0.126 - float(i) * 0.09, w2 = 0.05 - float(i) * 0.01; blk = max(blk, ln(seg(q, vec2(-w2, yy), vec2(w2, yy)), 0.0014, aa)); }
+          li = ln(rq, 0.0056, aa); lit = vec3(0.3, 1.0, 0.4);
+        } else { // 4x: the duplex: a fine cross that thickens towards the rim (from half way out to it)
+          blk = max(max(ln(h, 0.0014, aa), ln(v, 0.0014, aa)), max(ln(h, 0.0055, aa) * step(0.5 * ${LENS_RK}, v), ln(v, 0.0055, aa) * step(0.5 * ${LENS_RK}, h)));
         }
         // a fine black line cannot be read on a dark ground: there the lines light a dim red, as an illuminated reticle does (the ground
         // judged from four points round the centre of the picture)
@@ -142,7 +147,6 @@
     }
     return pip.mat;
   };
-  const LENS_Q = 0.92; // the lens covers this much of the screen height while aiming
   // how much the whole screen zooms while aiming through a scope: the rest of the magnification happens inside the lens
   W.camZoom = function () {
     const s = W.curStats; if (!s) return 1;
@@ -1814,7 +1818,7 @@
     // and home with a hint of a settle
     { const k = anim.kw || 30, T = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(k * T / 0.12)), h = T / n; for (let i = 0; i < n; i++) { anim.kv += (-k * k * anim.kick - 2 * 0.68 * k * anim.kv) * h; anim.kick += anim.kv * h; } if (anim.kick < -0.25) { anim.kick = -0.25; anim.kv = Math.max(0, anim.kv); } if (anim.kick > 1.6) { anim.kick = 1.6; anim.kv = Math.min(0, anim.kv); } }
     const sightY = model.sightY;
-    const adsZ = model.lensZ !== undefined ? -(model.lensR || 0.028) * 2.32 - model.lensZ : model.winZ !== undefined ? -model.winH / G.Optics.DOT_T - model.winZ : -0.44;
+    const adsZ = model.lensZ !== undefined ? -(model.lensR || 0.028) / (VM_T * LENS_Q) - model.lensZ : model.winZ !== undefined ? -model.winH / G.Optics.DOT_T - model.winZ : -0.44;
     const adsPos = V(0, -sightY - (model.dotSight || model.scopeOptic ? 0 : model.ironsAligned ? 0.0012 : 0.012), adsZ);   // (the post's top a hair under the point of aim)
     const p = hipPos.clone().lerp(adsPos, ads);
     let rx = 0, ry = 0, rz = 0;

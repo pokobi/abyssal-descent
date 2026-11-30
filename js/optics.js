@@ -7,7 +7,9 @@
 // - The 8x (sniper rifles only): the one sight that blacks the screen out around a full eyepiece, with a rangefinder (the SVG here, ui.js scope).
 (function () {
   const O = (G.Optics = {});
-  const DOT_Q = 0.4;
+  // (0.4 once: the frame took too much of the view (pokobi, 2026-12-01). The marks on the glass keep their size on the screen, RET_K below)
+  const DOT_Q = 0.26;
+  const RET_K = (DOT_Q / 0.4).toFixed(4); // the reticle's units: drawn as they were with the window at 0.4
   O.DOT_T = Math.tan((DOT_Q * 50) / 2 * Math.PI / 180); // (the view model's camera is 50° tall while aiming, weapons.js render)
   O.PIPK = { x2: 0, x25: 1, x3: 2, x4: 3 }; // the reticle each scope's lens draws (weapons.js PIP_FRAG)
   const DOTK = { reddot: 0, reflex: 1, holo: 2, hunter: 3, seer: 4, god: 5 };
@@ -57,7 +59,8 @@
   };
 
   // ---- the glass of a dot sight: a very faint tint, a touch more at its edge, and the reticle. The glass is sized to the lines of sight at its depth,
-  // so one unit here (the window's half height) is the same on the screen for every dot sight: 20% of the screen's height (180 px of 900).
+  // so one unit here (the window's half height) is the same on the screen for every dot sight: DOT_Q / 2 of the screen's height. The marks are
+  // drawn in units of 20% of the screen's height (180 px of 900, the window's half height when it was 0.4): p is scaled by RET_K.
   // The marks are small and fine (pokobi: the dot was too big; a head 25 m off must stay in view beside it): the dots about 4-5 px across, the lines
   // about 1.5 px, a hot core in each dot so it reads on a bright sky, and almost no halo (a wide glow would only make them look big again).
   const GLASS_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -66,7 +69,7 @@
     float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
     float ln(float d, float w, float aa) { return smoothstep(w + aa, w, d); }
     void main() {
-      vec2 u = vUv * 2.0 - 1.0; vec2 p = u * uAsp; float r = length(p), an = atan(p.y, p.x);
+      vec2 u = vUv * 2.0 - 1.0; vec2 p = u * uAsp * ${RET_K}; float r = length(p), an = atan(p.y, p.x);
       float aa = fwidth(p.y) * 1.1;
       int k = int(uKind + 0.5);
       float ret = 0.0, glow = 0.0, core = 0.0; vec3 rc = vec3(1.0, 0.04, 0.02);

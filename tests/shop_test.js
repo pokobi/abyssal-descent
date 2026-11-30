@@ -66,6 +66,24 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(eq(vw.forgeMd, vw.inv.mDps), `the forge's melee DPS matches the inventory (${JSON.stringify(vw.forgeMd)} / ${vw.inv.mDps})`);
     check(vw.gun && eq(vw.shopG, vw.inv.gDps) && eq(vw.forgeG, vw.inv.gDps), `the shop's and the forge's gun DPS match the inventory (${JSON.stringify(vw.shopG)} ${JSON.stringify(vw.forgeG)} / ${vw.inv.gDps})`);
 
+    // 4. an ultimate on the shelf while you have one: asked first (one press does not swap it); やめる leaves all as it was, 入れ替える buys it
+    const ultSet = await p.eval(`(() => { const GM = G.game, P = G.player, S = GM.shop, o = S.offers.find((x) => !x.sold && x.kind === 'skill') || S.offers.find((x) => !x.sold);
+      const [a, b] = G.ULTS; P.skills[0] = G.abilities.makeSlot(a.id); o.kind = 'ult'; o.obj = b; o.price = 100; o.free = false; GM.run.coins = 1000; GM._ultO = o;
+      G.ui.clearScreen(); GM.state = 'playing'; GM.buyOffer(o); return [a.id, b.id]; })()`);
+    await sleep(300);
+    const shown = await p.eval("(document.querySelector('#screens') || document.body).textContent.includes('アルティメットを入れ替える')");
+    const asked = await p.eval(`G.game.state === 'modal' && G.player.skills[0].id === '${ultSet[0]}' && G.game.run.coins === 1000 && !G.game._ultO.sold`);
+    await p.eval("(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => /やめる/.test(x.textContent)); if (c) c.click(); })(); 1");
+    await sleep(300);
+    const kept = await p.eval(`G.game.state !== 'modal' && G.player.skills[0].id === '${ultSet[0]}' && G.game.run.coins === 1000 && !G.game._ultO.sold`);
+    await p.eval("G.game.buyOffer(G.game._ultO); 1");
+    await sleep(300);
+    await p.eval("(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => /入れ替える（/.test(x.textContent)); if (c) c.click(); })(); 1");
+    await sleep(300);
+    const swapped = await p.eval(`G.player.skills[0].id === '${ultSet[1]}' && G.game.run.coins === 900 && G.game._ultO.sold`);
+    check(shown && asked && kept && swapped, `buying an ultimate over your own asks first: shown ${shown}, nothing done yet ${asked}, やめる keeps it ${kept}, 入れ替える swaps and pays ${swapped}`);
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
+
     // 3. the last gun can be sold, after a warning; then you fight with the melee weapon
     await p.eval("(() => { const P = G.player; P.weapons.length = 1; P.wIdx = 0; P.wOrder = null; G.weapons.order(); G.weapons.equip(false); G.ui.clearScreen(); G.game.state = 'playing'; G.Pawn.tab = 'all'; G.Pawn.open(); })(); 1");
     await sleep(300);

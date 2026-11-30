@@ -84,6 +84,27 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(shown && asked && kept && swapped, `buying an ultimate over your own asks first: shown ${shown}, nothing done yet ${asked}, やめる keeps it ${kept}, 入れ替える swaps and pays ${swapped}`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
 
+    // 5. the counter keeps its place in the list: after a sale, after a confirmation put away, and each tab its own (a heading drawn
+    // with an icon picture once read differently before and after, and every rebuilt screen went back to the top)
+    await p.eval(`(() => { const P = G.player, ar = G.ARMOR || G.ARMORS || []; for (let i = 0; i < 30; i++) { const d = ar[i % ar.length]; if (d) G.Inv.give(P, 'armor', d.id, 1, { ench: [] }); }
+      G.ui.clearScreen(); G.game.state = 'playing'; G.Pawn.tab = 'all'; G.Pawn._top = {}; G.Pawn.open(); return 1; })()`);
+    await sleep(400);
+    const lt = () => p.eval("(() => { const l = document.querySelector('#screens .pw-list'); return l ? l.scrollTop : -1; })()");
+    const setLt = (v) => p.eval(`(() => { const l = document.querySelector('#screens .pw-list'), pn = document.querySelector('#screens .pw-panel'); if (pn) pn.scrollTop = 9999; if (l) l.scrollTop = ${v}; return l ? l.scrollTop : -1; })()`);
+    const tabTo = (t) => p.eval(`(() => { const x = [...document.querySelectorAll('.pw-tab')].find((y) => y.dataset.t === '${t}'); if (x) x.click(); return !!x; })()`);
+    const a0 = await setLt(400); await sleep(100);
+    await p.eval("(() => { const b = [...document.querySelectorAll('.pw-row [data-s]')][12]; if (b) b.click(); return !!b; })()"); await sleep(400);
+    const a1 = await lt();
+    await tabTo('armor'); await sleep(300); const b0 = await lt(); const b1 = await setLt(300); await sleep(100);
+    await tabTo('all'); await sleep(300); const a2 = await lt();
+    await tabTo('armor'); await sleep(300); const b2 = await lt();
+    await p.eval("(() => { const b = document.querySelector('#pw-bulk-btn'); if (b) b.click(); return !!b; })()"); await sleep(400);
+    await p.eval("(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => /やめる/.test(x.textContent)); if (c) c.click(); return !!c; })()"); await sleep(400);
+    const b3 = await lt();
+    const near = (a, b) => Math.abs(a - b) <= 60;
+    check(a0 === 400 && near(a1, 400) && b0 === 0 && b1 === 300 && near(a2, a1) && b2 === 300 && near(b3, 300), `the counter keeps its place in the list: after a sale ${a0} -> ${a1}, a new tab at the top ${b0}, each tab its own (all ${a2}, armour ${b2}), after a confirmation put away ${b3}`);
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
+
     // 3. the last gun can be sold, after a warning; then you fight with the melee weapon
     await p.eval("(() => { const P = G.player; P.weapons.length = 1; P.wIdx = 0; P.wOrder = null; G.weapons.order(); G.weapons.equip(false); G.ui.clearScreen(); G.game.state = 'playing'; G.Pawn.tab = 'all'; G.Pawn.open(); })(); 1");
     await sleep(300);

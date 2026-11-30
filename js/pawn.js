@@ -125,6 +125,7 @@
     ]);
   }  // ---------------- the counter: categories, one row per thing, bulk sale of valuables ----------------
   PW.tab = 'all';
+  PW._top = {}; // (each tab's place in the list while the counter is open: PW.open from the counter starts it afresh)
   const CATS = [['all', '全て'], ['weapon', '🔫 武器'], ['melee', '🗡️ 近接'], ['att', '🔩 アタッチメント'], ['item', '🧪 消耗品'], ['grenade', '💣 投擲物'], ['skill', '🔮 スキル'], ['armor', '🛡️ 防具'], ['part', '🔧 部品'], ['valuable', '💰 金品']];
   function sellInst(it, n) {
     const p = P(), IV = G.Inv; n = Math.min(n || 1, it.n);
@@ -314,7 +315,13 @@
       <div class="pw-bulk">${bulk ? `<button class="btn${bulk.primary && bulk.count ? ' primary' : ''}" id="pw-bulk-btn" ${bulk.count ? '' : 'disabled'}>${bulk.label}</button>` : ''}</div>
       <div class="pw-list">${list.length ? list.map((r, i) => `<div class="pw-row${r.no ? ' no' : ''}" style="--rc:${R(r.rc || 'common')}"><span class="pw-ic${r.kc ? ' ' + r.kc : ''}">${r.icon}${G.Elem.badge(r.el)}</span><div class="pw-t"><b>${U.esc(r.name)}</b><small>${U.esc(r.sub)}</small></div><span class="pw-v">${r.no ? '—' : '+' + fmt(r.v) + '🪙' + (r.n > 1 ? '<small>/1個</small>' : '')}</span>${r.no ? '' : `<button class="btn small" data-s="${i}">売る</button>`}${r.actAll ? `<button class="btn small" data-a="${i}">すべて（+${fmt(r.v * r.n)}）</button>` : ''}</div>`).join('') : '<div class="pw-none">売れるものがない</div>'}</div>
       <div style="text-align:right;margin-top:10px"><button class="btn" id="pw-close">🚶 取引を終える</button></div></div>`, 'dim');
-    s.querySelectorAll('.pw-tab').forEach((t) => t.onclick = () => { PW.tab = t.dataset.t; G.sfx.ui('click'); PW.open(); });
+    // (each tab keeps its own place in the list: a tab opened again is where it was left; a new one starts at the top)
+    s.querySelectorAll('.pw-tab').forEach((t) => t.onclick = () => {
+      const l0 = s.querySelector('.pw-list'), pn0 = s.querySelector('.pw-panel'); PW._top[PW.tab] = [l0 ? l0.scrollTop : 0, pn0 ? pn0.scrollTop : 0];
+      PW.tab = t.dataset.t; G.sfx.ui('click'); G.ui._noKeep = true; PW.open();
+      const k = PW._top[PW.tab], s2 = document.querySelector('#screens .screen'); if (!k || !s2) return;
+      const l1 = s2.querySelector('.pw-list'), pn1 = s2.querySelector('.pw-panel'); if (pn1) pn1.scrollTop = k[1]; if (l1) l1.scrollTop = k[0];
+    });
     s.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => list[+b.dataset.s].act());
     s.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => list[+b.dataset.a].actAll());
     if (bulk) {

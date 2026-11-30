@@ -820,23 +820,30 @@
 
   // ---------------- screens ----------------
   // a screen that is rebuilt (a sale, a purchase, a key change...) keeps its scroll position: remembered per scrollable element
-  // (by its place in the tree) and put back when the new screen has the same heading
-  const sig = (s) => { const h = s.querySelector('h2, .ch-title, .c-title'); return h ? h.textContent.replace(/[\d,.]+/g, '').trim() : ''; };
+  // (by its place in the tree) and put back when the new screen has the same heading. The heading is read without its numbers, its
+  // emoji and its spaces: an emoji drawn as a picture (the icon set, glyphs) leaves no text behind, so the same heading read before
+  // and after the drawing differed and nothing was kept
+  const sig = (s) => { const h = s.querySelector('h2, .ch-title, .c-title'); return h ? h.textContent.replace(/[\d,.\s]+|\p{Extended_Pictographic}|[\p{M}\p{Cf}]/gu, '') : ''; };
+  // (a screen put over it for a moment - a confirmation - and then the screen built again: its place is kept here by its heading until
+  // the screens are closed)
+  let bySig = new Map();
   const snapScroll = () => {
     const s = UI.el.screens.firstElementChild; if (!s) return null;
     const pos = [], walk = (el, path) => { if (el.scrollTop > 0) pos.push([path, el.scrollTop]); [...el.children].forEach((c, i) => walk(c, path + '/' + i)); };
     walk(s, ''); return { sig: sig(s), pos, t: performance.now() };
   };
   UI.screen = function (html, cls) {
-    let keep = snapScroll() || (UI._scrollKeep && performance.now() - UI._scrollKeep.t < 500 ? UI._scrollKeep : null);
-    UI._scrollKeep = null; if (UI._noKeep) { keep = null; UI._noKeep = false; } // (a tab change starts from the top)
+    const snap = snapScroll(); if (snap && snap.sig) bySig.set(snap.sig, snap);
+    let keep = snap || (UI._scrollKeep && performance.now() - UI._scrollKeep.t < 500 ? UI._scrollKeep : null);
+    UI._scrollKeep = null; if (UI._noKeep) { keep = null; UI._noKeep = false; bySig.clear(); } // (a tab change starts from the top)
     UI.el.screens.innerHTML = `<div class="screen ${cls || ''}">${html}</div>`;
     const s = UI.el.screens.firstChild;
+    if (keep && keep.sig !== sig(s) && bySig.has(sig(s))) keep = bySig.get(sig(s));
     if (keep && keep.pos.length && keep.sig === sig(s)) { s._kept = true; for (const [path, top] of keep.pos) { let el = s; for (const i of path.split('/').filter(Boolean)) el = el && el.children[+i]; if (el) el.scrollTop = top; } }
     s.querySelectorAll('button, .card, .choice, .cx-tab, .cx-item').forEach((b) => b.addEventListener('mouseenter', () => G.sfx.ui('hover')));
     return s;
   };
-  UI.clearScreen = function () { UI._scrollKeep = snapScroll(); UI.el.screens.innerHTML = ''; UI.tt.style.display = 'none'; UI._buffApi = null; };
+  UI.clearScreen = function () { UI._scrollKeep = snapScroll(); bySig = new Map(); UI.el.screens.innerHTML = ''; UI.tt.style.display = 'none'; UI._buffApi = null; };
 
   UI.title = function () {
     const rec = G.save.data.records;

@@ -2441,7 +2441,7 @@
     if (t.type === 'anvil') return G.Areas.useForge(t.it);
     if (t.type === 'cauldron') return G.Areas.useAlchemy(t.it);
     if (t.type === 'partbench') return G.Parts.open(!!(G.world && G.world.benchFree));
-    if (t.type === 'sell') return G.Pawn.open();
+    if (t.type === 'sell') { G.Pawn._top = {}; return G.Pawn.open(); } // (a new visit to the counter: every tab at the top of its list)
     if (t.type === 'miniheal') { const c = G.Areas.miniHealCost(); if (P.hp >= P.stats.maxHp) return deny('❤️ HPは満タン'); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; GM.shop.healUsed = true; G.combat.heal(P.stats.maxHp * 0.5); G.sfx.heal(); G.sfx.ui('buy'); G.ui.showInteract(null); return; }
     if (t.type === 'reroll') {
       const c = GM.rerollCost(); if (run.coins < c) return deny('🪙 コインが足りない');

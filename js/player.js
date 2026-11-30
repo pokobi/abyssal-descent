@@ -718,7 +718,7 @@
       for (const w of this.weapons || []) if (w && w.reloading) { if (W.interruptReload) W.interruptReload(w); else { w.reloading = false; w.reloadT = 0; } if (w === this.weapon && !(W.stats && w.mag >= W.stats(w).mag)) cut = true; }
       if (cut) { G.sfx.mech('click', 0, 0.5); G.ui.feed('🔄 リロードを中断'); } // (not said when the skill itself filled the gun: 過負荷's x_reload)
     }
-    handsBlocked() { return !!this.pileState; }
+    handsBlocked() { return !!this.pileState || !!(G.abilities && G.abilities.breaching && G.abilities.breaching()); }   // (突破's charge: ultimates.js)
     fellInPit() {
       // a fall into the void: 30% of max HP, every field alike, straight off the HP - past the overshield, defence and armour (combat.js src 'fall')
       let dmg = Math.round(this.stats.maxHp * G.FALL_FRAC * (this.has('m_feather') ? 0.5 : 1)); // (羽毛の加護: half)
@@ -836,7 +836,7 @@
       cam.position.set(this.pos.x + rx * (bobX + shX) - rz * shZ, this.pos.y + this.eyeH + this.eyeOff + this.landDip + bobY + shY, this.pos.z + rz * (bobX + shX) + rx * shZ);
       // tilt (strafe & slide)
       const strafe = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
-      const targetRoll = (this.sliding ? 0.07 : 0) - strafe * 0.018 * (this.grounded ? 1 : 0.5) + (this.grapple.state === 'attached' ? -strafe * 0.05 : 0);
+      const targetRoll = (this.sliding ? 0.07 : 0) - strafe * 0.018 * (this.grounded ? 1 : 0.5) + (this.grapple.state === 'attached' ? -strafe * 0.05 : 0) + (this.breachRoll || 0);   // (突破: leaning into its turns)
       this.roll = U.damp(this.roll, targetRoll, 8, dt);
       cam.rotation.set(this.pitch + shp + bobP + this.hurtKick * 0.03, this.yaw + shy, this.roll + shr + bobR, 'YXZ');
       // third-person camera for grapple swings and the pile driver

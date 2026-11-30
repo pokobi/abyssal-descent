@@ -30,7 +30,7 @@
     // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 無限兵装 / 鬼神化 / 影の舞, which are still found: their
     // own block at the end of this file)
     ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を投げた場所に、2秒後から6秒間、砲弾が降り注ぐ（半径8m）。', { r: 8, dur: 6, dmg: 220, br: 4 }],
-    ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '前方へ20m突進し、敵をノックバックする。大型の敵か壁に当たると止まり、周囲に衝撃波を放つ。突進中は被ダメ-60%。', { len: 20, r: 7, dmg: 400, hit: 180 }],
+    ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '5秒間突進し、ぶつかった敵をノックバックする。進む向きは視点の方へ曲がる。もう一度押すか射撃で、その場で両拳を地面に叩きつけ、周囲に衝撃波を放つ（時間切れでも放つ）。突進中は被ダメ-60%。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
     ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心。', { n: 8, dur: 8 }],
     // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
     ['ult_bandolier', '弾帯一斉投擲', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。持っている投擲物の種類が混ざる。手持ちの数は減らない。', { n: 8 }],
@@ -569,81 +569,126 @@
   }
 
   // ---------------------------------------------------------------- 突破
-  // A breath to throw the weight forward (0.2 s, held to the spot), then a charge straight on along the way you face (level) at BR.spd
-  // m/s for len m: every foe met is struck with the shoulder (hit) and thrown ahead and aside, stunned a moment, once each. A big foe
-  // (a brute, a golem, a guardian) or a wall stops it where it is met, as does a drop of more than 2.5 m ahead (it never runs off an
-  // edge, nor out of the field); where it stops, the ground is split by a shock out to r (dmg, thrown off, stunned 1.5 s; a guardian is
-  // not stunned). Steps and slopes it takes as a run does (player.js physics: the step up, the snap down). From the cast until a moment
-  // after it stops, BR.armor less damage taken (as 不屈の城塞's: its level adds to it the same way)
-  const BR = { wind: 0.2, spd: 34, armor: 0.6 };
+  // A breath to throw the weight forward (0.2 s, held to the spot), then a charge of p.dur s at BR.spd m/s along the way you head, which
+  // turns after the view at no more than BR.turn rad/s (the weight of it: a flick of the view is followed, not jumped to; the view leans
+  // into the turn). Every foe met is struck with the shoulder (hit), a foe at most once every BR.every s: the small ones thrown ahead and
+  // aside and stunned a moment, a big one (a brute, a golem, a guardian) only struck. A wall or a foe does not stop it (a wall is slid
+  // along, as a run is); a drop is run off and the charge goes on below. It ends when its time is out, or at the ultimate's key or the
+  // fire button pressed again (after BR.minT s): both fists are swung up and hammered down (castanim_ults.js u_breach_end), and where they
+  // land, BR.slamAt s on, the ground is split by a shock out to r (dmg, thrown off, stunned 1.5 s; a guardian is not stunned). Nothing under
+  // it ahead (the edge of the world) ends it there too. While it runs the hands are held to it: the gun neither fires nor comes up to the
+  // sights, and no skill, item or grenade can be taken up (player.js handsBlocked). From the cast until a moment after the slam,
+  // BR.armor less damage taken (as 不屈の城塞's: its level adds to it the same way)
+  const BR = { wind: 0.2, spd: 18, turn: 3.5, every: 1, minT: 0.3, slamAt: 0.22, armor: 0.6, seg: 0.42 };
   A.breachArmor = BR.armor;
+  let BRK = null;   // the charge running: { want: the key or fire pressed to end it, at: the game time it last ran }
+  // (a charge whose flow no longer runs - the run or the area left, the flows cleared - holds nothing back)
+  const brk = () => (BRK && G.game.time - BRK.at < 0.5 ? BRK : null);
+  A.breaching = () => !!brk();
   function breach(sk, o) {
-    const { p, sc, tmp } = o, id = sk.id, area = G.game.area;
+    const { p, sc, tmp } = o, id = sk.id, area = G.game.area, runMax = p.dur;
     const f = P.forward(); f.y = 0; if (f.lengthSq() < 1e-6) f.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); f.normalize();
-    const side = V(-f.z, 0, f.x), runMax = p.len / BR.spd;
-    tmp('ult_breach', BR.wind + runMax + 0.4, { armor: BR.armor }, '🦏', '突破');
+    const side = V(-f.z, 0, f.x);
+    let hd = Math.atan2(-f.x, -f.z);   // the heading, as a yaw
+    tmp('ult_breach', BR.wind + runMax + BR.slamAt + 0.4, { armor: BR.armor }, '🦏', '突破');
     if (P.grapple && (P.grapple.state === 'attached' || P.grapple.state === 'firing')) P.detachGrapple(false);
     if (P.sliding) P.endSlide();
     G.sfx.breach('wind', P.pos.clone());
-    const hit = new Set(), last = P.pos.clone();
-    let t = 0, ph = 0, ran = 0, scr = 0, ended = false, n = 0;
-    const stop = (foe) => {
-      if (ended) return; ended = true;
-      P.dragT = 0; P.vel.x *= 0.15; P.vel.z *= 0.15;
-      tmp('ult_breach', 0.4, { armor: BR.armor }, '🦏', '突破');
-      slam(p, sc, f, foe);
+    const B = BRK = { want: false, at: G.game.time }, hitAt = new Map(), last = P.pos.clone();
+    let t = 0, ph = 0, scr = 0, ended = false, sndT = 0, segN = 0;
+    const quit = () => { ended = true; if (BRK === B) BRK = null; P.breachRoll = 0; };
+    const stop = () => {
+      if (ended) return;
+      quit();
+      P.dragT = BR.slamAt; P.vel.x *= 0.15; P.vel.z *= 0.15;
+      tmp('ult_breach', BR.slamAt + 0.4, { armor: BR.armor }, '🦏', '突破');
+      play('ult_breach_end');
+      const fs = f.clone();
+      A.task(() => { if (!P.dead && G.game.area === area) slam(p, sc, fs); }, BR.slamAt, id);
     };
     A.flow((dt) => {
       if (ended) return false;
-      if (P.dead || G.game.area !== area) { ended = true; return false; }
-      t += dt;
+      if (P.dead || G.game.area !== area) { quit(); if (caIs('ult_breach') && CA.stop) CA.stop(); return false; }
+      t += dt; B.at = G.game.time;
       if (ph === 0) {
         P.dragT = Math.max(P.dragT || 0, 0.05);
         const k = Math.max(0, 1 - dt * 14); P.vel.x *= k; P.vel.z *= k;
-        if (t >= BR.wind) { ph = 1; t = 0; last.copy(P.pos); G.sfx.breach('run', P.pos.clone(), runMax); }
+        B.want = false;
+        if (t >= BR.wind) { ph = 1; t = 0; last.copy(P.pos); sndT = 0; }
         else return true;
       }
-      // how far the last frame took you (the speed was set the frame before): a wall met stops it. Met square or near it, you are slid
-      // along its face, turned off the way you charge: a turn of more than ~41 degrees stops it too (by the distance alone, a wall met
-      // more than ~20 degrees off square was slid along, round a pillar and on). A step or a slope only slows you, it does not turn you
-      const mv = Math.hypot(P.pos.x - last.x, P.pos.z - last.z), fw = (P.pos.x - last.x) * f.x + (P.pos.z - last.z) * f.z;
+      if (t >= runMax || (B.want && t >= BR.minT)) { stop(); return false; }
+      B.want = false;
+      // the heading turned after the view, at most BR.turn rad/s; the view leans into the turn
+      let dy = P.yaw - hd; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      hd += U.clamp(dy, -BR.turn * dt, BR.turn * dt);
+      f.set(-Math.sin(hd), 0, -Math.cos(hd)); side.set(-f.z, 0, f.x);
+      P.breachRoll = U.clamp(dy, -0.7, 0.7) * 0.1;
+      const mv = Math.hypot(P.pos.x - last.x, P.pos.z - last.z);
       last.copy(P.pos);
-      if (n++ > 0) { ran += mv; if (mv < BR.spd * dt * 0.35 || fw < mv * 0.75) { stop(null); return false; } }
-      // a foe in the way, at the shoulder: a big one stops it; the rest are thrown aside
-      const c0 = V(P.pos.x + f.x * 0.6, P.pos.y + 0.9, P.pos.z + f.z * 0.6);
+      // the sound of it, laid down a piece at a time where you will be in the middle of the piece (heard from there in co-op too)
+      sndT -= dt;
+      if (sndT <= 0) { sndT = BR.seg; G.sfx.breach('run', P.pos.clone().addScaledVector(f, BR.spd * BR.seg * 0.5), BR.seg + 0.14, segN++); }
+      // a foe in the way, at the shoulder: struck, once every BR.every s; the small ones thrown aside and stunned
+      const c0 = V(P.pos.x + f.x * 0.6, P.pos.y + 0.9, P.pos.z + f.z * 0.6), now = G.game.time;
       for (const e of G.enemies.inRadius(c0, 1.6)) {
-        if (!e.alive || e.ally || hit.has(e)) continue;
-        const big = e.boss || e.big || (e.def && e.def.plan === 'golem');
-        if (big) { stop(e); return false; }
+        if (!e.alive || e.ally) continue;
+        if (hitAt.has(e) && now - hitAt.get(e) < BR.every) continue;
         const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, fw = dx * f.x + dz * f.z, sd = dx * side.x + dz * side.z, er = e.radius || 0.5;
         if (fw < -er || Math.abs(sd) > er + P.hw + 0.45) continue;
         if (e.pos.y > P.pos.y + P.height + 0.2 || e.pos.y + (e.height || 1.8) < P.pos.y - 0.3) continue;
-        hit.add(e);
+        hitAt.set(e, now);
+        const big = e.boss || e.big || (e.def && e.def.plan === 'golem');
         const kd = f.clone().multiplyScalar(0.75).addScaledVector(side, (sd < 0 ? -1 : 1) * 0.6); kd.y = 0.55; kd.normalize();
-        C.damageEnemy(e, sc(p.hit), { src: 'skill', ult: true, knock: 18, dir: kd, pos: e.centerPos() });
-        if (e.alive && !e.boss) C.stun(e, 1.2);
-        G.sfx.breach('hit', e.centerPos()); G.fx.dust(e.pos.clone().add(V(0, 0.2, 0)), UP, 0x8a7a60, 8); P.addShake(0.14);
+        C.damageEnemy(e, sc(p.hit), { src: 'skill', ult: true, knock: big ? 0 : 18, dir: kd, pos: e.centerPos() });
+        if (e.alive && !big) C.stun(e, 1.2);
+        G.sfx.breach('hit', e.centerPos()); G.fx.dust(e.pos.clone().add(V(0, 0.2, 0)), UP, 0x8a7a60, 8); P.addShake(big ? 0.22 : 0.14);
       }
-      // a drop ahead (or the edge of the world): stop at it
-      const fl = G.world.floorBelow(P.pos.x + f.x * 1.2, P.pos.y + 0.6, P.pos.z + f.z * 1.2);
-      if (fl < P.pos.y - 2.5) { stop(null); return false; }
-      if (ran >= p.len - 0.05) { stop(null); return false; }
+      // nothing under it ahead (the edge of the world): it ends there. (A drop to a floor below is run off; in the air the look runs
+      // further ahead, as far as the next half second takes you)
+      const ah = P.grounded ? 1.2 : Math.max(1.2, BR.spd * 0.5), fl = G.world.floorBelow(P.pos.x + f.x * ah, P.pos.y + 0.6, P.pos.z + f.z * ah);
+      if (fl < -50 || fl < G.world.killY + 1) { stop(); return false; }
       P.dragT = Math.max(P.dragT || 0, 0.1);
       P.vel.x = f.x * BR.spd; P.vel.z = f.z * BR.spd;
       P.fovKick = Math.max(P.fovKick || 0, 7);
       scr += mv; if (scr > 1.4 && P.grounded) { scr = 0; G.vfx.scrape(P.pos.clone(), f); }
       // dust hanging in the air ahead, off to the sides and low: met and passed at the charge's speed, it streams by (the speed is seen
       // without the view itself being shaken)
-      for (let i = 0; i < 3; i++) {
-        const a = Math.random() < 0.5 ? -1 : 1, lat = a * U.rand(1.2, 3.2), ah = U.rand(4, 9);
-        G.fx.norm.spawn(P.pos.x + f.x * ah + side.x * lat, P.pos.y + U.rand(0.1, 2.4), P.pos.z + f.z * ah + side.z * lat, 0, U.rand(-0.1, 0.1), 0, U.rand(0.35, 0.6), 0.03, 0.06, 0.62, 0.58, 0.52, 0.3, 0, 0);
+      for (let i = 0; i < 2; i++) {
+        const a = Math.random() < 0.5 ? -1 : 1, lat = a * U.rand(1.2, 3.2), ah2 = U.rand(4, 9);
+        G.fx.norm.spawn(P.pos.x + f.x * ah2 + side.x * lat, P.pos.y + U.rand(0.1, 2.4), P.pos.z + f.z * ah2 + side.z * lat, 0, U.rand(-0.1, 0.1), 0, U.rand(0.35, 0.6), 0.03, 0.06, 0.62, 0.58, 0.52, 0.3, 0, 0);
       }
       return true;
     }, id);
   }
-  function slam(p, sc, f, foe) {
+  // while it runs: the ultimate's key ends it, every other skill is held back; the fire button ends it too, and neither it nor the
+  // sights' button reaches the gun or the arms' motion (it would fire, or cut the motion short: castanim.js cutBy)
+  const cast0 = A.cast;
+  A.cast = function (sk) {
+    const b = brk();
+    if (b) { if (sk && A.isUlt(sk)) b.want = true; else if (sk) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); } return; }
+    return cast0.call(A, sk);
+  };
+  const wu0 = G.weapons.update;
+  G.weapons.update = function (dt) {
+    const b = brk();
+    if (!b) return wu0.call(G.weapons, dt);
+    const I = G.input, m0 = I.mouse[0], m2 = I.mouse[2], p0 = I.mpressed[0], p2 = I.mpressed[2];
+    if (p0) b.want = true;
+    I.mouse[0] = I.mouse[2] = false; I.mpressed[0] = I.mpressed[2] = false;
+    try { return wu0.call(G.weapons, dt); } finally { I.mouse[0] = m0; I.mouse[2] = m2; I.mpressed[0] = p0; I.mpressed[2] = p2; }
+  };
+  if (CA) {
+    const cu0 = CA.update;
+    CA.update = function (dt) {
+      if (!brk()) return cu0.call(CA, dt);
+      const I = G.input, m2 = I.mouse[2], p0 = I.mpressed[0];
+      I.mouse[2] = false; I.mpressed[0] = false;
+      try { return cu0.call(CA, dt); } finally { I.mouse[2] = m2; I.mpressed[0] = p0; }
+    };
+  }
+  function slam(p, sc, f) {
     const c = P.pos.clone(), fl = G.world.floorBelow(c.x, c.y + 0.3, c.z); if (fl > -50) c.y = fl;
-    play('ult_breach_end');
     G.vfx.quake(c, p.r, f);
     A.radial(c, p.r, 0.3, (e) => {
       const to = e.pos.clone().sub(c).setY(0); if (to.lengthSq() < 1e-4) to.copy(f); to.normalize(); to.y = 0.5;
@@ -653,7 +698,7 @@
     // (the things set about the floor near it shaken loose: barrels, crates, urns)
     for (const ds of G.world.destructibles || []) if (ds.alive && ds.pos.distanceTo(c) < p.r * 0.55) C.damageDestructible(ds, sc(p.dmg), c);
     G.sfx.breach('slam', c.clone());
-    P.addShake(0.6, foe ? foe.pos : null);
+    P.addShake(0.6);
     G.fx.dust(c.clone().add(V(0, 0.1, 0)), UP, 0x8a7a60, 24);
   }
 
@@ -692,7 +737,7 @@
   const uua = A.updateUltAuras;
   A.updateUltAuras = function (dt) { uua.call(A, dt); try { flareTick(dt); } catch (e) { console.error(e); flareEnd(false); } };
   const cua = A.clearUltAuras;
-  A.clearUltAuras = function () { if (FL) flareEnd(false); cua.call(A); };
+  A.clearUltAuras = function () { if (FL) flareEnd(false); if (BRK && caIs('ult_breach') && CA.stop) CA.stop(); BRK = null; if (G.player) G.player.breachRoll = 0; cua.call(A); };
 })();
 
 // ================================================================ 弾帯一斉投擲

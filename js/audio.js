@@ -4282,8 +4282,10 @@
     };
   };
   // 突破: what = 'wind' (the weight thrown forward, boots digging in), 'run' (d s of the charge: the air and the pounding of it), 'hit'
-  // (a body met with the shoulder) or 'slam' (stopped dead: the ground split under it); pos: where (the one charging, or the foe met)
-  A.breach = function (what, pos, d) {
+  // (a body met with the shoulder) or 'slam' (the fists hammered down: the ground split under them); pos: where (the one charging, or
+  // the foe met). k: 'run' laid down a piece at a time (the charge runs on, and the piece is heard where you are while it lasts): the
+  // k-th piece, each overlapping the next by its fade (the first one's air rising, the rest held at its height)
+  A.breach = function (what, pos, d, k) {
     if (!ctx) return;
     const t = ctx.currentTime;
     if (what === 'wind') {
@@ -4294,10 +4296,12 @@
       nz({ t: t + 0.05, buf: 'pink', f: [['bandpass', 380, 1.2, 1200, 0.2]], g: 0.3, a: 0.15, d: 0.08, to: out });
     } else if (what === 'run') {
       d = d || 0.6; if (!voice(d)) return;
+      const seg = k !== undefined, held = seg && k > 0, fade = seg ? 0.14 : 0.15, span = seg ? d - fade : d;
       const out = dest(pos || null, 0.12); out.gain.value = 0.75;
-      const w = hissFor(t, d, out, 500, 0.8, 0.5, 0.1, 0.15, 'pink'); w.bq.frequency.setValueAtTime(500, t); w.bq.frequency.exponentialRampToValueAtTime(1400, t + d);
-      for (let i = 0, n = Math.max(2, Math.round(d / 0.13)); i < n; i++) { const tt = t + i * (d / n); tn({ t: tt, f0: 95, f1: 45, d: 0.08, g: 0.45, to: out }); nz({ t: tt, buf: 'brown', f: [['lowpass', 500]], g: 0.4, d: 0.06, to: out }); }
-      scrape(t, out, 900, 500, d, 0.35, { buf: 'pink', rough: 0.9 });
+      const w = hissFor(t, d, out, held ? 1250 : 500, 0.8, 0.5, seg ? fade : 0.1, fade, 'pink');
+      if (!held) { w.bq.frequency.setValueAtTime(500, t); w.bq.frequency.exponentialRampToValueAtTime(seg ? 1250 : 1400, t + d); }
+      for (let i = 0, n = Math.max(2, Math.round(span / 0.13)); i < n; i++) { const tt = t + i * (span / n); tn({ t: tt, f0: vr(95, 0.06), f1: 45, d: 0.08, g: 0.45, to: out }); nz({ t: tt, buf: 'brown', f: [['lowpass', 500]], g: 0.4, d: 0.06, to: out }); }
+      scrape(t, out, held ? 720 : 900, held ? 660 : 500, d, 0.35, { buf: 'pink', rough: 0.9 });
     } else if (what === 'hit') {
       if (!voice(0.3)) return;
       if (!smp('melee_blunt', pos, 1.0, 0.72)) { const out = dest(pos, 0.2); out.gain.value = 0.9; tn({ t, f0: 120, f1: 50, d: 0.12, g: 0.8, to: out, type: 'triangle' }); nz({ t, buf: 'pink', f: [['lowpass', 900]], g: 0.7, d: 0.1, to: out }); }

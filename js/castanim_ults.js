@@ -576,36 +576,46 @@
     snd: [[0, 'cl', 0.8]] }));
 
   // 突破: the weight thrown forward behind the left shoulder - the left forearm brought across low before the chest, the fist knuckles
-  // to the middle (a guard, and what meets them), the right fist down by the hip - and held so through the charge, the body leaning in
-  // and rolled to lead with the shoulder; where it stops (ult_breach_end) the body is thrown on and down by the stop, the forearm
-  // driven down and the right fist with it, and both let fall out of the view as the gun comes back up
+  // to the middle (a guard, and what meets them), the right fist down by the hip - and held so through the charge (its BH s outlast the
+  // longest charge: the end's motion takes over where it ends), the body leaning in and rolled to lead with the shoulder, the arms
+  // jarred by the strides; where it ends (ult_breach_end) both fists are swung up by the head and hammered down, little-finger side
+  // first, into the ground ahead with the whole weight of the body (the view thrown down with them), held there as the ground splits,
+  // then let fall out of the view as the gun comes back up (巨人化's blow, u_titan, from the guard)
   const BG = [-0.02, -0.14, -0.37], BGQ = [0.1, 1.3, -0.15], BGE = [0.26, -0.22, -0.26], BF = [0.2, -0.3, -0.32];
-  M('u_breach', () => ({ dur: 1.25, hit: 0.2, both: true,
-    main: [
+  const BH = 9;
+  M('u_breach', () => {
+    // (the strides felt in the arms: a small drop and catch every 0.26 s, the guard pressed a little in at each)
+    const main = [
       { t: 0, p: LOW, q: [0.3, 0.6, -0.9], f: 'fist' },
       { t: 0.12, p: [0.06, -0.2, -0.36], q: [0.05, 1.1, -0.3], e: 'o', el: BGE },
       { t: 0.2, p: BG, q: BGQ, e: 'i', el: BGE, on: true },
-      { t: 0.26, p: [BG[0] - 0.004, BG[1] + 0.003, BG[2] + 0.006], e: 'b', s: 0.002, el: BGE },
-      { t: 1.25, p: [BG[0] - 0.006, BG[1] + 0.004, BG[2] + 0.008], e: 'l', s: 0.003, el: BGE }],
-    off: [
+      { t: 0.26, p: [BG[0] - 0.004, BG[1] + 0.003, BG[2] + 0.006], e: 'b', s: 0.002, el: BGE }];
+    const off = [
       { t: 0, p: LOW, q: Q.lowFist, f: 'fist' },
-      { t: 0.2, p: BF, q: Q.lowFist, e: 'o' },
-      { t: 1.25, p: [BF[0], BF[1] - 0.005, BF[2]], e: 'l', s: 0.002 }],
-    body: [{ t: 0 }, { t: 0.14, d: 0.035, p: -0.03, r: 0.02, f: -0.015 }, { t: 0.22, d: 0.03, p: -0.045, r: 0.035, f: 0.045 }, { t: 1.25, d: 0.03, p: -0.045, r: 0.035, f: 0.045, s: 0.0012 }],
-    jolt: [[0.2, 0.07]], snd: [[0, 'cl', 1.2], [0.12, 'cl', 1.3], [0.18, 'sw', 0.3, 0.2]] }));
-  M('u_breach_end', () => ({ dur: 0.75, hit: 0.06, both: true,
-    main: [
-      { t: 0, p: BG, q: BGQ, f: 'fist', el: BGE },
-      { t: 0.06, p: [-0.01, -0.165, -0.42], q: [-0.25, 1.25, -0.2], e: 'o', el: BGE },
-      { t: 0.12, p: [-0.009, -0.167, -0.418], e: 'b', s: 0.003 },
-      { t: 0.4, p: [0.08, -0.3, -0.38], q: [0.1, 0.8, -0.5], f: 'relax', e: 's' },
-      { t: 0.75, p: 'rest', q: RQ, f: 'rest', e: 'i' }],
-    off: [
-      { t: 0, p: BF, q: Q.lowFist, f: 'fist' },
-      { t: 0.06, p: [0.2, -0.4, -0.34], e: 'o' },
-      { t: 0.75, p: 'rest', q: RQ, f: 'rest', e: 'i' }],
-    body: [{ t: 0, d: 0.03, p: -0.045, r: 0.035, f: 0.045 }, { t: 0.06, d: 0.075, p: -0.07, r: 0.02, f: 0.07 }, { t: 0.2, d: 0.05, p: -0.04, r: 0.01, f: 0.03 }, { t: 0.75 }],
-    jolt: [[0.04, 0.2]], snd: [[0, 'cp', 1.2]] }));
+      { t: 0.2, p: BF, q: Q.lowFist, e: 'o' }];
+    for (let t = 0.4, i = 0; t < BH - 0.2; t += 0.13, i++) {
+      const dn = i % 2 === 0, y = dn ? -0.007 : 0.003, z = dn ? 0.006 : 0;
+      main.push({ t, p: [BG[0] - 0.005, BG[1] + 0.003 + y, BG[2] + 0.007 + z], e: dn ? 'i' : 's', s: 0.0025, el: BGE });
+      off.push({ t, p: [BF[0], BF[1] - 0.004 + y * 1.3, BF[2] + z * 0.5], e: dn ? 'i' : 's', s: 0.0018 });
+    }
+    main.push({ t: BH, p: [BG[0] - 0.006, BG[1] + 0.004, BG[2] + 0.008], e: 'l', s: 0.003, el: BGE });
+    off.push({ t: BH, p: [BF[0], BF[1] - 0.005, BF[2]], e: 'l', s: 0.002 });
+    return { dur: BH, hit: 0.2, both: true, main, off,
+      body: [{ t: 0 }, { t: 0.14, d: 0.035, p: -0.03, r: 0.02, f: -0.015 }, { t: 0.22, d: 0.03, p: -0.045, r: 0.035, f: 0.045 }, { t: BH, d: 0.03, p: -0.045, r: 0.035, f: 0.045, s: 0.0012 }],
+      jolt: [[0.2, 0.07]], snd: [[0, 'cl', 1.2], [0.12, 'cl', 1.3], [0.18, 'sw', 0.3, 0.2]] };
+  });
+  M('u_breach_end', () => {
+    const k = (d) => [
+      { t: 0, p: [0.2, -0.16, -0.36], q: Q.lowFist, f: 'fist' },
+      { t: 0.1 + d, p: [0.3, 0.1, -0.13], q: [1.2, 0, -1.57], e: 'o' },
+      { t: 0.22 + d, p: [0.14, -0.18, -0.48], q: Q.hammerDn, e: 'i', on: true },
+      { t: 0.28 + d, p: [0.14, -0.176, -0.478], e: 'b', s: 0.0045 },
+      { t: 0.55, p: [0.14, -0.178, -0.48], e: 'l', s: 0.0025 },
+      { t: 0.95, p: 'rest', q: RQ, f: 'rest', e: 's' }];
+    return { dur: 0.95, hit: 0.22, both: true, main: k(0), off: k(0.006),
+      body: [{ t: 0, d: 0.03, p: -0.045, r: 0.035, f: 0.045 }, { t: 0.1, d: -0.015, p: 0.035, r: 0.01 }, { t: 0.24, d: 0.14, p: -0.15, f: 0.045 }, { t: 0.55, d: 0.11, p: -0.12, f: 0.03 }, { t: 0.95 }],
+      jolt: [[0.22, 0.2]], snd: [[0, 'cl', 1.3], [0.06, 'sw', 0.35, 0.14], [0.22, 'th', 0.7]] };
+  });
 
   // 標的指定: the left hand comes off the fore-end with the first finger out, levelled ahead beside the aim (not over it), and laid on
   // the marks one after another along a short sweep, each a small push of the finger, as they close (0.08 s apart); then back to the
@@ -723,7 +733,7 @@
     ult_barrage_throwU: { m: 'u_flare_throwU', side: 'R' }, //   rolled underhand
     ult_barrage_away: { m: 'u_flare_away', side: 'R' },     //   put away, lowered out of the view
     ult_breach: { m: 'u_breach' },            // 突破: the shoulder put down behind a guarding forearm
-    ult_breach_end: { m: 'u_breach_end' },    //   stopped dead: thrown on and down
+    ult_breach_end: { m: 'u_breach_end' },    //   its end: both fists hammered into the ground
     ult_mark: { m: 'u_mark' },                // 標的指定: the marks pointed out one by one
     ult_bandolier: { m: 'u_bandolier', side: 'R' },   // 弾帯一斉投擲: drawn from the bandolier, crossed, flung apart
   });

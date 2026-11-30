@@ -165,19 +165,34 @@ function breach() {
     const held = { quakes: u.quakes, on: A.breaching() };
     u.frame([], 0);
     const at = +u.flat(u.open).toFixed(2), justAfter = { quakes: u.quakes, motion: motion(), on: A.breaching() };
-    u.secs(0.8);
+    u.secs(1.5);
     R.fire = { mid, held, at, justAfter, moved: +u.flat(u.open).toFixed(2), quakes: u.quakes, shots: u.shots, cd: r.s.cd, hands: P.handsBlocked(), inside: P.pos.y > G.world.killY + 1 };
     // ended by the ultimate's key again: the same
     r = run(u.open);
     u.frame(['KeyQ']); u.secs(0.7);
-    u.frame(['KeyQ']); u.secs(0.8);
+    u.frame(['KeyQ']); u.secs(1.5);
     R.key = { moved: +u.flat(u.open).toFixed(2), quakes: u.quakes, cd: r.s.cd, on: A.breaching() };
+    // ended by fire held down: nothing at all until the blow's motion is over (no shot, no skill, no jump, no move), and the gun not
+    // until the button is let go
+    r = run(u.open);
+    u.frame(['KeyQ']); u.secs(0.6);
+    u.hold(0, true); u.frame([], 0);
+    const y0 = P.pos.y;
+    let lockShots = 0, lockSkill = 0;
+    const cast1 = A.cast; A.cast = function (sk) { lockSkill++; return cast1.apply(this, arguments); };
+    for (let i = 0; i < Math.round(1.2 / u.dt); i++) { u.frame(i === 50 ? ['KeyQ', 'Space'] : []); }
+    A.cast = cast1;
+    const lk = { on: A.breaching(), hands: P.handsBlocked(), shots: u.shots, motion: motion(), quakes: u.quakes };
+    u.secs(0.6);
+    const after = { on: A.breaching(), shots: u.shots, motion: motion() };
+    u.hold(0, false); u.frame(); u.frame([], 0); u.secs(0.2);
+    R.lock = { lk, after, freed: u.shots, keyTried: lockSkill };
     // a fire button held down from before the cast (a phone's is pressed anew every frame while it is held) does not end it; let go
     // and pressed again, it does
     r = run(u.open); u.hold(0, true);
     u.frame(['KeyQ'], 0); for (let i = 0; i < 40; i++) u.frame([], 0);
     const still = A.breaching();
-    u.hold(0, false); u.frame(); u.frame([], 0); u.secs(0.8);
+    u.hold(0, false); u.frame(); u.frame([], 0); u.secs(1.5);
     R.hold = { still, quakes: u.quakes, on: A.breaching() };
     // turned after the view: a quarter turn of the view, followed at no more than ~200 degrees a second
     r = run(u.open);
@@ -193,21 +208,21 @@ function breach() {
     // (the view turned round all the while: it runs in a ring about 12 m across, and stays on the floor found)
     u.frame(['KeyQ']); for (let i = 0, n = Math.round((r.s.def.p.dur + 0.3) / u.dt); i < n; i++) { P.yaw += 3.0 * u.dt; u.frame(); }
     const before = u.quakes;
-    u.secs(0.8);
+    u.secs(1.5);
     R.time = { before, quakes: u.quakes, on: A.breaching(), cd: r.s.cd, inside: P.pos.y > G.world.killY + 1 };
     // a small foe on the way struck and stunned; a big one does not stop it, and is struck at most once a second
     r = run(u.open, (sp) => ({ small: u.foe('skeleton_normal', 3.5, 0.3, sp), big: u.foe('brute_normal', 9, 0, sp) }));
     u.frame(['KeyQ']); u.secs(2.4);
     const bp = r.foes.big.pos, onBig = hits.filter((h) => h.p && Math.hypot(h.p.x - bp.x, h.p.z - bp.z) < 1.5).map((h) => h.t);
     const q2 = u.quakes, gaps = onBig.slice(1).map((t, i) => +(t - onBig[i]).toFixed(2));
-    u.frame([], 0); u.secs(0.8);
+    u.frame([], 0); u.secs(1.5);
     R.big = Object.assign({ quakesBefore: q2, quakes: u.quakes, hits: onBig.length, gaps }, foeOut(r.foes));
     // a wall does not stop it
     if (u.wall) {
       r = run(u.wall);
       u.frame(['KeyQ']); u.secs(1.5);
       const q3 = u.quakes, on = A.breaching();
-      u.frame([], 0); u.secs(0.8);
+      u.frame([], 0); u.secs(1.5);
       R.wall = { quakesBefore: q3, on, quakes: u.quakes };
     }
   } finally { G.sfx.breach = bs0; }
@@ -312,6 +327,9 @@ function mark() {
     ok(F.shots === 0 && F.cd > 100 && F.inside, `the gun did not fire (${F.shots}); the cooldown runs (${Math.round(F.cd)})`);
     ok(F.at > 6.5 && F.at < 10.5 && F.moved - F.at > 1 && F.moved - F.at < 4.5, `about 13 m a second (${F.at} m in ~0.65 s of the run), then a hop on (${F.moved})`);
     ok(R.hold.still && R.hold.quakes === 1 && !R.hold.on, `fire held down from before the cast (pressed anew every frame, as on a phone) does not end it; let go and pressed, it does (${JSON.stringify(R.hold)})`);
+    ok(R.lock.lk.on && R.lock.lk.hands && R.lock.lk.shots === 0 && R.lock.lk.motion === 'ult_breach_end' && R.lock.lk.quakes === 1, `from the press to the end of the blow's motion nothing else: no shot with fire held (${R.lock.lk.shots}), the hands held (${R.lock.lk.hands}), the motion on (${R.lock.lk.motion})`);
+    ok(!R.lock.after.on && R.lock.after.shots === 0, `the motion over, fire still held: no shot until it is let go (${R.lock.after.shots})`);
+    ok(R.lock.freed >= 1, `let go and pressed: the gun fires again (${R.lock.freed})`);
     ok(R.key.quakes === 1 && !R.key.on && R.key.cd > 100 && R.key.moved > 4 && R.key.moved < 14, `the key again ends it too: ${R.key.moved} m, split (${R.key.quakes})`);
     ok(R.turn.early > 0.15 && R.turn.early < 0.75 && Math.abs(R.turn.late - Math.PI / 2) < 0.12, `turned after the view, not at once: ${R.turn.early} rad in 0.1 s, ${R.turn.late} rad after 0.6 s (the view a quarter turn)`);
     ok(R.time.before === 0 && R.time.quakes === 1 && !R.time.on && R.time.inside, `its time out: the fists down by themselves (${R.time.before} -> ${R.time.quakes}), still in the field`);

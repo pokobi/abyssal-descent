@@ -30,7 +30,7 @@
     // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 無限兵装 / 鬼神化 / 影の舞, which are still found: their
     // own block at the end of this file)
     ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を投げた場所に、2秒後から6秒間、砲弾が降り注ぐ（半径8m）。', { r: 8, dur: 6, dmg: 220, br: 4 }],
-    ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '5秒間突進し、ぶつかった敵をノックバックする。進む向きは視点の方へ曲がる。突進中に射撃すると、前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ（もう一度押しても、時間切れでも放つ）。突進中は被ダメ-60%。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
+    ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '5秒間突進し、ぶつかった敵をノックバックする。進む向きは視点の方へ曲がる。突進中に射撃すると、前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ。突進中は被ダメ-60%。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
     ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心。', { n: 8, dur: 8 }],
     // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
     ['ult_bandolier', '弾帯一斉投擲', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。持っている投擲物の種類が混ざる。手持ちの数は減らない。', { n: 8 }],
@@ -577,13 +577,16 @@
   // fire button pressed again (after BR.minT s): a hop on (BR.hop: up, and on at that speed, out of your own control), both fists swung
   // up over it and hammered down into the ground as you come down (castanim_ults.js u_breach_end: down at BR.slamAt s); where they land
   // the ground is split by a shock out to r (dmg, thrown off, stunned 1.5 s; a guardian is not stunned). (Not yet down by then - a hop off
-  // an edge - the blow waits for the ground, BR.slamMax s at most.) Nothing under
+  // an edge - the blow waits for the ground, BR.slamMax s at most.) From the press until the blow's motion is over (BR.after s after the
+  // blow) nothing else can be done: no move, jump, slide, hook, shot, sight, skill, item or grenade; a fire button still held then does
+  // not fire until it is let go. Nothing under
   // it ahead (the edge of the world) ends it there too. While it runs the hands are held to it: the gun neither fires nor comes up to the
   // sights, and no skill, item or grenade can be taken up (player.js handsBlocked). From the cast until a moment after the slam,
   // BR.armor less damage taken (as 不屈の城塞's: its level adds to it the same way)
-  const BR = { wind: 0.2, spd: 13, turn: 3.5, every: 1, minT: 0.3, slamAt: 0.52, slamMax: 1.2, hop: [5.7, 5], armor: 0.6, seg: 0.42 };
+  const BR = { wind: 0.2, spd: 13, turn: 3.5, every: 1, minT: 0.3, slamAt: 0.52, slamMax: 1.2, after: 0.83, hop: [5.7, 5], armor: 0.6, seg: 0.42 };
   A.breachArmor = BR.armor;
-  let BRK = null;   // the charge running: { want: the key or fire pressed to end it, at: the game time it last ran, free: fire seen let go }
+  let BRK = null;   // the charge running: { want: the key or fire pressed to end it, at: the game time it last ran, free: fire seen let go, end: the hop and the blow }
+  let FIREHOLD = false;   // (the blow over with the fire button still down: the gun waits until it is let go)
   // (a charge whose flow no longer runs - the run or the area left, the flows cleared - holds nothing back)
   const brk = () => (BRK && G.game.time - BRK.at < 0.5 ? BRK : null);
   A.breaching = () => !!brk();
@@ -601,22 +604,30 @@
     const quit = () => { ended = true; if (BRK === B) BRK = null; P.breachRoll = 0; };
     const stop = (dt) => {
       if (ended) return;
-      quit();
+      ended = true; P.breachRoll = 0;
+      B.end = true; B.want = false; B.at = G.game.time;   // (the charge over: the hop and the blow still hold everything else back)
       // the hop: up and on (the run's speed let go of); the blow as the fists come down, on the ground
       const fs = f.clone(), on = B.edge ? 0 : BR.hop[1];   // (at the edge of the world: straight up, not on over it)
       P.vel.x = fs.x * on; P.vel.z = fs.z * on;
       if (P.launchY) P.launchY(BR.hop[0], dt || 1 / 60); else P.vel.y = BR.hop[0];
       P.grounded = false; P.dragT = BR.slamMax;
-      tmp('ult_breach', BR.slamMax + 0.4, { armor: BR.armor }, '🦏', '突破');
+      tmp('ult_breach', BR.slamMax + BR.after + 0.2, { armor: BR.armor }, '🦏', '突破');
       play('ult_breach_end');
-      let st = 0;
+      let st = 0, hitT = -1;
+      const done = () => { P.dragT = 0; if (BRK === B) BRK = null; };
       A.flow((dt2) => {
-        if (P.dead || G.game.area !== area) { P.dragT = 0; return false; }
-        st += dt2;
+        if (P.dead || G.game.area !== area) { done(); return false; }
+        st += dt2; B.at = G.game.time;
+        if (P.sliding) P.endSlide();
         if (P.grounded && st > 0.15) { const k = Math.max(0, 1 - dt2 * 16); P.vel.x *= k; P.vel.z *= k; }   // (landed: held there)
-        if (st < BR.slamAt || (!P.grounded && st < BR.slamMax)) { P.dragT = Math.max(P.dragT, 0.05); return true; }
-        P.dragT = 0; P.vel.x *= 0.3; P.vel.z *= 0.3;
-        slam(p, sc, fs);
+        P.dragT = Math.max(P.dragT || 0, 0.1);
+        if (hitT < 0) {
+          if (st < BR.slamAt || (!P.grounded && st < BR.slamMax)) return true;
+          hitT = st; P.vel.x *= 0.3; P.vel.z *= 0.3;
+          slam(p, sc, fs);
+        }
+        if (st - hitT < BR.after) return true;
+        done(); FIREHOLD = true;
         return false;
       }, id);
     };
@@ -683,17 +694,24 @@
   const cast0 = A.cast;
   A.cast = function (sk) {
     const b = brk();
-    if (b) { if (sk && A.isUlt(sk)) b.want = true; else if (sk) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); } return; }
+    if (b) { if (!b.end && sk && A.isUlt(sk)) b.want = true; else if (sk) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); } return; }
     return cast0.call(A, sk);
   };
   const wu0 = G.weapons.update;
   G.weapons.update = function (dt) {
     const b = brk();
-    if (!b) return wu0.call(G.weapons, dt);
+    if (!b) {
+      const I = G.input;
+      if (FIREHOLD && !I.mouse[0]) FIREHOLD = false;
+      if (!FIREHOLD) return wu0.call(G.weapons, dt);
+      const m0 = I.mouse[0], p0 = I.mpressed[0];
+      I.mouse[0] = false; I.mpressed[0] = false;
+      try { return wu0.call(G.weapons, dt); } finally { I.mouse[0] = m0; I.mpressed[0] = p0; }
+    }
     // (only a press after the button has been let go: one held down from before the cast - a phone's fire button, held, is pressed anew
     // every frame - does not end it)
     const I = G.input, m0 = I.mouse[0], m2 = I.mouse[2], p0 = I.mpressed[0], p2 = I.mpressed[2];
-    if (!m0) b.free = true; else if (p0 && b.free) b.want = true;
+    if (!b.end) { if (!m0) b.free = true; else if (p0 && b.free) b.want = true; }
     I.mouse[0] = I.mouse[2] = false; I.mpressed[0] = I.mpressed[2] = false;
     try { return wu0.call(G.weapons, dt); } finally { I.mouse[0] = m0; I.mouse[2] = m2; I.mpressed[0] = p0; I.mpressed[2] = p2; }
   };
@@ -756,7 +774,7 @@
   const uua = A.updateUltAuras;
   A.updateUltAuras = function (dt) { uua.call(A, dt); try { flareTick(dt); } catch (e) { console.error(e); flareEnd(false); } };
   const cua = A.clearUltAuras;
-  A.clearUltAuras = function () { if (FL) flareEnd(false); if (BRK && caIs('ult_breach') && CA.stop) CA.stop(); BRK = null; if (G.player) G.player.breachRoll = 0; cua.call(A); };
+  A.clearUltAuras = function () { if (FL) flareEnd(false); if (BRK && caIs('ult_breach') && CA.stop) CA.stop(); BRK = null; FIREHOLD = false; if (G.player) G.player.breachRoll = 0; cua.call(A); };
 })();
 
 // ================================================================ 弾帯一斉投擲

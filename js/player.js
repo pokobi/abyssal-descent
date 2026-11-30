@@ -373,7 +373,7 @@
       this.dragT = Math.max(0, (this.dragT || 0) - dt); // reeled in by a chain / hook: no control of your own
       if (this.pullT > 0) { this.pullT -= dt; this.vel.x = this.pullDir.x * this.pullSpd; this.vel.z = this.pullDir.z * this.pullSpd; } // the gravity pull of an ordinary foe (depth.js): a fixed, short glide
       if (this.grounded && this.pileFree && !this.pileState && this._pileBounced && this.vel.y <= 0) { this.pileFree = false; this._pileBounced = false; }
-      if (crouchHit && !this.grounded && !this.pileState && !this.mantle && this.liftVy == null) {
+      if (crouchHit && !this.grounded && !this.pileState && !this.mantle && this.liftVy == null && !this.handsBlocked()) {
         const below = w.groundAt(this.pos, this.hw, 60);
         if (this.pos.y - below > (G.Tutorial && G.Tutorial.active ? 0.8 : 1.3) || below === -Infinity) {
           if (this.pileReady() && !this.duelLock) this.startPile();
@@ -384,7 +384,7 @@
       // ---- slide ----
       // (only out of a run: crouch pressed while sprinting slides, however slow the run still is; crouch at any other time is a crouch,
       // however fast a blast, a slope, a skill or the ice has you going)
-      if (this.grounded && crouchHit && this.sprinting && !this.sliding && !this.pileState && !(this.elFrozen > 0)) this.startSlide(wx, wz);
+      if (this.grounded && crouchHit && this.sprinting && !this.sliding && !this.handsBlocked() && !(this.elFrozen > 0)) this.startSlide(wx, wz);
       if (this.sliding) {
         this.slideT += dt;
         if (!wantCrouch && !S.crouchToggle && this.slideT > 0.25) this.endSlide();
@@ -995,7 +995,7 @@
         if (h) this.grapplePreview = { point: h.point, normal: h.normal, ok: h.t <= range && !h.c.noGrapple, dist: h.t, c: h.c };
         if (this.has('m_grapenemy')) { const eh = G.enemies.raycast(o, d, Math.min(range, h ? h.t : range), 0.3); if (eh && !eh.e.boss) this.grapplePreview = { point: o.clone().addScaledVector(d, eh.t), normal: d.clone().negate(), ok: true, dist: eh.t, enemy: eh.e }; }
       }
-      if (I.hit('grapple') && !this.pileState && !this.liftLock && !this.duelLock) {
+      if (I.hit('grapple') && !this.handsBlocked() && !this.liftLock && !this.duelLock) {   // (handsBlocked: the pile driver, 突破)
         if (gr.state === 'attached' || gr.state === 'firing') this.detachGrapple(false);
         else if (gr.state === 'none' && this.grappleCd <= 0) {
           const pv = this.grapplePreview;

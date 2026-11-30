@@ -1563,7 +1563,7 @@
     setTimeout(() => d.remove(), 6500);
   };
   UI.fps = function (v) { UI.el.fps.textContent = G.save.data.settings.showFps ? Math.round(v) + ' FPS' : ''; };
-  // the speed you are really going (settings.showSpeed), beside the FPS: the ground covered a second, flat (a fall not counted),
+  // the speed you are really going (settings.showSpeed), over the weapon's panel: the ground covered a second, flat (a fall not counted),
   // smoothed, its figure set 10 times a second. Counted only in play (game.js, every frame: dt 0 when not in play, the figure kept);
   // a jump in place - a new area, being put back from the void, a respawn - is not a pace
   let spdHas = false, spdX = 0, spdZ = 0, spdV = 0, spdT = 0, spdTxt = '';
@@ -1571,11 +1571,12 @@
     const GM = G.game, P = G.player, el = UI.el.spd; if (!el) return;
     const show = !!(G.save.data.settings.showSpeed && P && GM.run && GM.state !== 'title');
     if (!show) { spdHas = false; spdV = 0; if (spdTxt) { spdTxt = ''; el.textContent = ''; } return; }
-    if (!(dt > 0)) { spdHas = false; if (!spdTxt) { spdTxt = spdV.toFixed(1) + ' m/s'; el.textContent = spdTxt; } return; }
+    const put = (v) => { const s = (v < 0.05 ? 0 : v).toFixed(1); if (s !== spdTxt) { spdTxt = s; el.innerHTML = '<b>' + s + '</b><small>m/s</small>'; } };
+    if (!(dt > 0)) { spdHas = false; if (!spdTxt) put(spdV); return; }
     const x = P.pos.x, z = P.pos.z;
     if (spdHas) { const v = Math.hypot(x - spdX, z - spdZ) / dt; if (v < 80) spdV += (v - spdV) * Math.min(1, dt * 12); }
     spdHas = true; spdX = x; spdZ = z;
     spdT -= dt;
-    if (spdT <= 0 || !spdTxt) { spdT = 0.1; const s = (spdV < 0.05 ? 0 : spdV).toFixed(1) + ' m/s'; if (s !== spdTxt) { spdTxt = s; el.textContent = s; } }
+    if (spdT <= 0 || !spdTxt) { spdT = 0.1; put(spdV); }
   };
 })();

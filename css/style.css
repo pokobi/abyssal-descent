@@ -143,6 +143,11 @@ button { font-family: inherit; }
 
 #hud-br { position: absolute; right: 22px; bottom: 22px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 #weapon-slots { display: flex; gap: 6px; }
+/* the speed you are going (settings: 移動速度表示), over the weapon's panel */
+#spd { display: flex; align-items: baseline; gap: 5px; padding: 2px 12px 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--text); pointer-events: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#spd:empty { display: none; }
+#spd b { font-weight: 900; font-size: 22px; line-height: 1.15; min-width: 2.4em; text-align: right; }
+#spd small { font-size: 12px; font-weight: 700; color: var(--dim); letter-spacing: 0.04em; }
 .wslot { padding: 4px 10px; background: var(--panel); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; font-size: 12px; color: var(--dim); display: flex; gap: 6px; align-items: center; }
 .wslot.active { border-color: var(--gold); color: var(--text); }
 .wslot b { color: var(--gold); }
@@ -225,8 +230,7 @@ button { font-family: inherit; }
 #banner.boss .bn-big { color: #ff8a6a; }
 
 #status-overlay { position: absolute; z-index: 20; inset: 4vh 6vw; background: rgba(10,8,6,0.9); border: 1px solid var(--line); border-radius: 12px; padding: 20px 26px; overflow: auto; animation: popin .15s; display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
-#meters { position: absolute; right: 6px; bottom: 2px; display: flex; gap: 12px; align-items: baseline; font-size: 11px; color: #8a8; opacity: 0.7; pointer-events: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#meters > div:empty { display: none; }
+#fps { position: absolute; right: 6px; bottom: 2px; font-size: 11px; color: #8a8; opacity: 0.7; }
 
 #item-cards { position: absolute; left: 22px; bottom: 110px; display: flex; flex-direction: column; gap: 6px; width: min(380px, 34vw); }
 .icard { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; background: var(--panel2); border: 1px solid var(--rc); border-left-width: 4px; border-radius: 8px; animation: slidein .3s, fadeout .6s 5.9s forwards; }

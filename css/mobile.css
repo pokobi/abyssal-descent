@@ -4,7 +4,7 @@ html.m, html.m body { overscroll-behavior: none; -webkit-user-select: none; user
 html.m #app { touch-action: none; }
 html.m #screens { touch-action: manipulation; }
 html.m #screens * { touch-action: pan-x pan-y; }
-html.m #meters, html.m #dev-badge, html.m #dev-info { display: none !important; }
+html.m #fps, html.m #spd, html.m #dev-badge, html.m #dev-info { display: none !important; }
 
 /* ---------- controls ---------- */
 #m-ui, #m-btns { position: absolute; inset: 0; pointer-events: none; display: none; }

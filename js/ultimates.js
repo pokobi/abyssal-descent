@@ -581,7 +581,7 @@
   // BR.armor less damage taken (as 不屈の城塞's: its level adds to it the same way)
   const BR = { wind: 0.2, spd: 18, turn: 3.5, every: 1, minT: 0.3, slamAt: 0.22, armor: 0.6, seg: 0.42 };
   A.breachArmor = BR.armor;
-  let BRK = null;   // the charge running: { want: the key or fire pressed to end it, at: the game time it last ran }
+  let BRK = null;   // the charge running: { want: the key or fire pressed to end it, at: the game time it last ran, free: fire seen let go }
   // (a charge whose flow no longer runs - the run or the area left, the flows cleared - holds nothing back)
   const brk = () => (BRK && G.game.time - BRK.at < 0.5 ? BRK : null);
   A.breaching = () => !!brk();
@@ -594,7 +594,7 @@
     if (P.grapple && (P.grapple.state === 'attached' || P.grapple.state === 'firing')) P.detachGrapple(false);
     if (P.sliding) P.endSlide();
     G.sfx.breach('wind', P.pos.clone());
-    const B = BRK = { want: false, at: G.game.time }, hitAt = new Map(), last = P.pos.clone();
+    const B = BRK = { want: false, at: G.game.time, free: false }, hitAt = new Map(), last = P.pos.clone();
     let t = 0, ph = 0, scr = 0, ended = false, sndT = 0, segN = 0;
     const quit = () => { ended = true; if (BRK === B) BRK = null; P.breachRoll = 0; };
     const stop = () => {
@@ -645,9 +645,12 @@
         G.sfx.breach('hit', e.centerPos()); G.fx.dust(e.pos.clone().add(V(0, 0.2, 0)), UP, 0x8a7a60, 8); P.addShake(big ? 0.22 : 0.14);
       }
       // nothing under it ahead (the edge of the world): it ends there. (A drop to a floor below is run off; in the air the look runs
-      // further ahead, as far as the next half second takes you)
-      const ah = P.grounded ? 1.2 : Math.max(1.2, BR.spd * 0.5), fl = G.world.floorBelow(P.pos.x + f.x * ah, P.pos.y + 0.6, P.pos.z + f.z * ah);
-      if (fl < -50 || fl < G.world.killY + 1) { stop(); return false; }
+      // further ahead, as far as the next half second takes you. A wall in the way is slid along: what lies behind it is not looked at)
+      const ah = P.grounded ? 1.2 : Math.max(1.2, BR.spd * 0.5), eye = V(P.pos.x, P.pos.y + 1.0, P.pos.z);
+      if (!G.world.raycast(eye, f, ah)) {
+        const fl = G.world.floorBelow(P.pos.x + f.x * ah, P.pos.y + 0.6, P.pos.z + f.z * ah);
+        if (fl < -50 || fl < G.world.killY + 1) { stop(); return false; }
+      }
       P.dragT = Math.max(P.dragT || 0, 0.1);
       P.vel.x = f.x * BR.spd; P.vel.z = f.z * BR.spd;
       P.fovKick = Math.max(P.fovKick || 0, 7);
@@ -673,8 +676,10 @@
   G.weapons.update = function (dt) {
     const b = brk();
     if (!b) return wu0.call(G.weapons, dt);
+    // (only a press after the button has been let go: one held down from before the cast - a phone's fire button, held, is pressed anew
+    // every frame - does not end it)
     const I = G.input, m0 = I.mouse[0], m2 = I.mouse[2], p0 = I.mpressed[0], p2 = I.mpressed[2];
-    if (p0) b.want = true;
+    if (!m0) b.free = true; else if (p0 && b.free) b.want = true;
     I.mouse[0] = I.mouse[2] = false; I.mpressed[0] = I.mpressed[2] = false;
     try { return wu0.call(G.weapons, dt); } finally { I.mouse[0] = m0; I.mouse[2] = m2; I.mpressed[0] = p0; I.mpressed[2] = p2; }
   };

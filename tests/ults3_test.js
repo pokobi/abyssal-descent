@@ -3,8 +3,9 @@
 //   支援砲撃 (ult_barrage): the key takes a flare in the hand; fire throws it (the sights' button underhand), the key again or a reload or
 //     another weapon puts it away. The cooldown starts as it leaves the hand, and not at all when it is put away. While it is in the hand
 //     the gun neither fires nor comes up to the sights. Where it lies, 2 s on, the shells come down within r of it (selfHit: 2% to you)
-//   突破 (ult_breach): a charge of len m along the way you face; a wall or a big foe stops it there, where the ground is split around you;
-//     the small foes met on the way are struck and stunned; less damage taken while it runs
+//   突破 (ult_breach): a charge of dur s, turned after the view (not at once); a wall or a foe does not stop it. The fire button or the
+//     key again ends it (the gun does not fire), as its time running out does: the fists come down and the ground is split there. The
+//     small foes met are struck and stunned, a big one struck at most once a second; less damage taken while it runs
 //   標的指定 (ult_mark): up to n foes in sight are marked; on a marked foe every hit is a crit, at the usual crit multiplier (nothing
 //     added since 2026-11-29; a forced crit keeps its own); it ends after dur s. No foe in sight: nothing goes off and the cooldown waits
 // And the tables: their place in the classes' table, epic, 110-125 s; the ones they replaced still there; co-op sends their pictures.
@@ -144,26 +145,72 @@ function barrage() {
 
 // ---- 突破 ----
 function breach() {
-  const u = window.__u3, GM = G.game, P = G.player, A = G.abilities;
+  const u = window.__u3, GM = G.game, P = G.player, W = G.weapons, A = G.abilities, CA = G.CastAnim;
   const R = {};
-  const run = (sp, setup, secs) => {
-    const s = u.slot('ult_breach'); u.put(sp); u.quakes = 0;
+  const hits = [];
+  const bs0 = G.sfx.breach; G.sfx.breach = function (what, pos) { if (what === 'hit') hits.push({ t: GM.time, p: pos && pos.clone() }); return bs0.apply(this, arguments); };
+  const run = (sp, setup) => {
+    const s = u.slot('ult_breach'); u.put(sp); u.quakes = 0; u.shots = 0; hits.length = 0;
     const foes = setup ? setup(sp) : {};
-    const a0 = P.stats.armor;
-    u.frame(['KeyQ']); u.secs(0.35);
-    const mid = { temp: P.temps.has('ult_breach'), armor: +(P.stats.armor - a0).toFixed(3), moved: +u.flat(sp).toFixed(2) };
-    u.secs(secs || 1.3);
-    const out = { mid, moved: +u.flat(sp).toFixed(2), cd: s.cd, quakes: u.quakes, inside: P.pos.y > G.world.killY + 1 };
-    for (const k in foes) out[k] = { dmg: Math.round(1e6 - foes[k].hp), stun: +((foes[k].st && foes[k].st.stun) || 0).toFixed(2) };
-    return out;
+    return { s, foes, a0: P.stats.armor };
   };
-  // the whole way: len m, then the ground split
-  R.free = run(u.open);
-  // a small foe on the way struck and stunned; a big one further on stops it
-  R.big = run(u.open, (sp) => ({ small: u.foe('skeleton_normal', 4, 0.3, sp), big: u.foe('brute_normal', 10, 0, sp) }));
-  // a wall
-  R.wall = u.wall ? run(u.wall) : null;
-  if (R.wall) R.wall.at = +u.wall.at.toFixed(2);
+  const foeOut = (foes) => { const o = {}; for (const k in foes) o[k] = { dmg: Math.round(1e6 - foes[k].hp), stun: +((foes[k].st && foes[k].st.stun) || 0).toFixed(2) }; return o; };
+  const motion = () => (CA && CA.current() ? CA.current().id : null);
+  try {
+    // ended by the fire button after a second: the gun does not fire, the fists come down, the ground split there (a moment on)
+    let r = run(u.open);
+    u.frame(['KeyQ']); u.secs(0.35);
+    const mid = { temp: P.temps.has('ult_breach'), armor: +(P.stats.armor - r.a0).toFixed(3), hands: P.handsBlocked(), motion: motion() };
+    u.hold(0, true); u.secs(0.5); u.hold(0, false);   // (the button held: the charge goes on, nothing fires)
+    const held = { quakes: u.quakes, on: A.breaching() };
+    u.frame([], 0);
+    const at = +u.flat(u.open).toFixed(2), justAfter = { quakes: u.quakes, motion: motion(), on: A.breaching() };
+    u.secs(0.6);
+    R.fire = { mid, held, at, justAfter, moved: +u.flat(u.open).toFixed(2), quakes: u.quakes, shots: u.shots, cd: r.s.cd, hands: P.handsBlocked(), inside: P.pos.y > G.world.killY + 1 };
+    // ended by the ultimate's key again: the same
+    r = run(u.open);
+    u.frame(['KeyQ']); u.secs(0.7);
+    u.frame(['KeyQ']); u.secs(0.5);
+    R.key = { moved: +u.flat(u.open).toFixed(2), quakes: u.quakes, cd: r.s.cd, on: A.breaching() };
+    // a fire button held down from before the cast (a phone's is pressed anew every frame while it is held) does not end it; let go
+    // and pressed again, it does
+    r = run(u.open); u.hold(0, true);
+    u.frame(['KeyQ'], 0); for (let i = 0; i < 40; i++) u.frame([], 0);
+    const still = A.breaching();
+    u.hold(0, false); u.frame(); u.frame([], 0); u.secs(0.5);
+    R.hold = { still, quakes: u.quakes, on: A.breaching() };
+    // turned after the view: a quarter turn of the view, followed at no more than ~200 degrees a second
+    r = run(u.open);
+    u.frame(['KeyQ']); u.secs(0.4);
+    const h0 = Math.atan2(P.vel.x, P.vel.z); P.yaw += Math.PI / 2;
+    u.secs(0.1); const h1 = Math.atan2(P.vel.x, P.vel.z);
+    u.secs(0.5); const h2 = Math.atan2(P.vel.x, P.vel.z);
+    const ang = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    R.turn = { early: +ang(h1, h0).toFixed(2), late: +ang(h2, h0).toFixed(2), roll: +P.roll.toFixed(3) };
+    u.frame([], 0); u.secs(0.5);
+    // its time out: the whole 5 s run (the field's walls slid along), then the fists down by themselves
+    r = run(u.open);
+    // (the view turned round all the while: it runs in a ring about 12 m across, and stays on the floor found)
+    u.frame(['KeyQ']); for (let i = 0, n = Math.round((r.s.def.p.dur + 0.3) / u.dt); i < n; i++) { P.yaw += 3.0 * u.dt; u.frame(); }
+    const before = u.quakes;
+    u.secs(0.6);
+    R.time = { before, quakes: u.quakes, on: A.breaching(), cd: r.s.cd, inside: P.pos.y > G.world.killY + 1 };
+    // a small foe on the way struck and stunned; a big one does not stop it, and is struck at most once a second
+    r = run(u.open, (sp) => ({ small: u.foe('skeleton_normal', 3.5, 0.3, sp), big: u.foe('brute_normal', 9, 0, sp) }));
+    u.frame(['KeyQ']); u.secs(2.4);
+    const bp = r.foes.big.pos, onBig = hits.filter((h) => h.p && Math.hypot(h.p.x - bp.x, h.p.z - bp.z) < 1.5).map((h) => h.t);
+    const q2 = u.quakes, gaps = onBig.slice(1).map((t, i) => +(t - onBig[i]).toFixed(2));
+    u.frame([], 0); u.secs(0.6);
+    R.big = Object.assign({ quakesBefore: q2, quakes: u.quakes, hits: onBig.length, gaps }, foeOut(r.foes));
+    // a wall does not stop it
+    if (u.wall) {
+      r = run(u.wall);
+      u.frame(['KeyQ']); u.secs(1.5);
+      const q3 = u.quakes, on = A.breaching();
+      u.frame([], 0); u.secs(0.6);
+      R.wall = { quakesBefore: q3, on, quakes: u.quakes };
+    }
+  } finally { G.sfx.breach = bs0; }
   u.put(u.open);
   return JSON.stringify(R);
 }
@@ -257,12 +304,22 @@ function mark() {
 
     const R = JSON.parse(await p.eval('(' + breach.toString() + ')()'));
     console.log('     breach: ' + JSON.stringify(R));
-    ok(R.free.mid.temp && R.free.mid.armor >= 0.55, `突破: less damage taken while it runs (armour +${R.free.mid.armor})`);
-    ok(near(R.free.moved, 20, 1.6) && R.free.quakes === 1 && R.free.cd > 100 && R.free.inside, `the whole way: ${R.free.moved} m, then the ground split (${R.free.quakes})`);
+    const F = R.fire;
+    ok(F.mid.temp && F.mid.armor >= 0.55, `突破: less damage taken while it runs (armour +${F.mid.armor})`);
+    ok(F.mid.hands && F.mid.motion === 'ult_breach' && !F.hands, `the hands held to it while it runs (${F.mid.hands}, ${F.mid.motion}), free after (${F.hands})`);
+    ok(F.held.on && F.held.quakes === 0, `the fire button held from before does not end it (${JSON.stringify(F.held)})`);
+    ok(!F.justAfter.on && F.justAfter.quakes === 0 && F.justAfter.motion === 'ult_breach_end' && F.quakes === 1, `a press of fire ends it: the fists swung down (${F.justAfter.motion}), the ground split a moment on (${F.justAfter.quakes} -> ${F.quakes})`);
+    ok(F.shots === 0 && F.cd > 100 && F.inside, `the gun did not fire (${F.shots}); the cooldown runs (${Math.round(F.cd)})`);
+    ok(F.at > 9 && F.at < 15 && F.moved - F.at < 2, `about 18 m a second (${F.at} m in ~0.65 s of the run), and it stops there (${F.moved})`);
+    ok(R.hold.still && R.hold.quakes === 1 && !R.hold.on, `fire held down from before the cast (pressed anew every frame, as on a phone) does not end it; let go and pressed, it does (${JSON.stringify(R.hold)})`);
+    ok(R.key.quakes === 1 && !R.key.on && R.key.cd > 100 && R.key.moved > 6 && R.key.moved < 16, `the key again ends it too: ${R.key.moved} m, split (${R.key.quakes})`);
+    ok(R.turn.early > 0.15 && R.turn.early < 0.75 && Math.abs(R.turn.late - Math.PI / 2) < 0.12, `turned after the view, not at once: ${R.turn.early} rad in 0.1 s, ${R.turn.late} rad after 0.6 s (the view a quarter turn)`);
+    ok(R.time.before === 0 && R.time.quakes === 1 && !R.time.on && R.time.inside, `its time out: the fists down by themselves (${R.time.before} -> ${R.time.quakes}), still in the field`);
     ok(R.big.small && R.big.small.dmg > 0 && R.big.small.stun > 0, `a small foe on the way struck and stunned (${JSON.stringify(R.big.small)})`);
-    ok(R.big.moved < 9.8 && R.big.moved > 4 && R.big.quakes === 1 && R.big.big.dmg > 0, `a big foe stops it short of it: ${R.big.moved} m (it was at 10 m), split there, the big one hit (${R.big.big.dmg})`);
-    if (R.wall) ok(R.wall.moved < R.wall.at && R.wall.moved > R.wall.at - 3 && R.wall.quakes === 1, `a wall stops it: ${R.wall.moved} m (the wall at ${R.wall.at} m), split there`);
-    else console.log('     (no wall 7-13 m off over level floor found: the wall stop not tried)');
+    ok(R.big.big.dmg > 0 && R.big.quakesBefore === 0 && R.big.quakes === 1, `a big foe is struck (${R.big.big.dmg}) and does not stop it (${R.big.quakesBefore})`);
+    ok(R.big.hits >= 1 && R.big.gaps.every((g) => g >= 0.95), `the same foe struck at most once a second (${R.big.hits} blows, gaps ${R.big.gaps.join(', ')})`);
+    if (R.wall) ok(R.wall.quakesBefore === 0 && R.wall.on && R.wall.quakes === 1, `a wall does not stop it (${JSON.stringify(R.wall)})`);
+    else console.log('     (no wall 7-13 m off over level floor found: the wall not tried)');
 
     const M = JSON.parse(await p.eval('(' + mark.toString() + ')()'));
     console.log('     mark: ' + JSON.stringify(M));

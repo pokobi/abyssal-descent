@@ -193,8 +193,7 @@
   add('d_rest', '休息', '🛌', 'common', 'defense', 'エリア開始時にHPを25%回復。', { max: 2, hooks: { onAreaStart(c, n) { C.heal(P.stats.maxHp * 0.25 * n); } } });
   add('d_wine', '勝利の美酒', '🍷', 'common', 'defense', 'エリアクリア時にHP+30。', { max: 3, hooks: { onAreaClear(c, n) { C.heal(30 * n); } } });
   add('d_overheal', '過剰治癒', '💠', 'rare', 'defense', '最大HPを超えた回復量をオーバーシールドに変換（最大60）。', { flag: true });
-  add('d_shieldregen', '魔力障壁', '🔵', 'rare', 'defense', '4秒間被弾しないとオーバーシールドが25まで自動再生する。', {
-    hpGuide: (s, n, P) => { const el = G.game.time - P.lastHurtT; return [{ kind: 'time', left: Math.max(0, 4 - el), max: 4, on: el > 4, idle: P.os >= 25, tone: 'os' }]; }, hooks: { tick(dt) { if (G.game.time - P.lastHurtT > 4 && P.os < 25) P.os = Math.min(25, P.os + dt * 10); } } });
+  add('d_shieldregen', '魔力障壁', '🔵', 'rare', 'defense', '4秒間被弾しないとオーバーシールドが25まで自動再生する。', { hooks: { tick(dt) { if (G.game.time - P.lastHurtT > 4 && P.os < 25) P.os = Math.min(25, P.os + dt * 10); } } });
   add('d_angel', '守護天使', '👼', 'rare', 'defense', '被弾後1秒間、被ダメ-60%。', { hooks: { preDamaged(c) { if (G.game.time - P.lastHurtT < 1) c.red += 0.6; } } });
   add('d_supply', '補給', '💉', 'uncommon', 'defense', '空のマガジンをリロードするとHP+6。', { max: 3, hooks: { onReload(c, n) { if (c.empty) C.heal(6 * n); } } });
   add('d_vampcrit', '吸血会心', '🦇', 'rare', 'defense', '会心時、与ダメの8%を吸血で回復。', { hooks: { onHit(c) { if (c.crit && !c.proc) C.leech(c.dmg * 0.08, 0.08); } } });
@@ -311,9 +310,7 @@
   add('d_bloodpact', '溢れる生命', '🫀', 'uncommon', 'defense', '最大HP+25%。', { mods: { maxHpPct: 0.25 }, max: 2 });
   add('d_light', '身軽', '🍃', 'uncommon', 'defense', 'スプリント中とスライディング中、被ダメ-15%。', { hooks: { preDamaged(c) { if (P.sprinting || P.sliding) c.red += 0.15; } } });
   add('d_ward', '守りの護符', '🧿', 'uncommon', 'defense', 'エリア開始時と各WAVE開始時にオーバーシールド+35。', { hooks: { onAreaStart() { C.overshield(35, 35); }, onWave() { C.overshield(35, 35); } } });
-  add('d_spring', '生命の泉', '⛲', 'uncommon', 'defense', '3秒間被弾しないと、毎秒最大HPの2.5%を回復する。', {
-    // HP bar (hpguide.js): the 3 s without a hit filling up; full and lit while it heals, faint at full HP
-    hpGuide: (s, n, P) => { const el = G.game.time - P.lastHurtT; return [{ kind: 'time', left: Math.max(0, 3 - el), max: 3, on: el > 3, idle: P.hp >= P.stats.maxHp }]; }, hooks: { tick(dt) { if (G.game.time - P.lastHurtT > 3 && P.hp < P.stats.maxHp) C.heal(P.stats.maxHp * 0.025 * dt, true); } } });
+  add('d_spring', '生命の泉', '⛲', 'uncommon', 'defense', '3秒間被弾しないと、毎秒最大HPの2.5%を回復する。', { hooks: { tick(dt) { if (G.game.time - P.lastHurtT > 3 && P.hp < P.stats.maxHp) C.heal(P.stats.maxHp * 0.025 * dt, true); } } });
   add('d_resolve', '不退転', '🪨', 'uncommon', 'defense', '被弾する度に5秒間、被ダメ-6%（最大5層）。', { hooks: { onDamaged(c, n, s) { s.v = Math.min(5, (s.v || 0) + 1); s.t = 5; }, preDamaged(c, n, s) { c.red += (s.v || 0) * 0.06; }, tick(dt, n, s) { if (s.t > 0) { s.t -= dt; if (s.t <= 0) s.v = 0; } } }, counter: (s) => (s.v || 0) + '重' });
   add('d_eliteguard', '精鋭殺しの鎧', '🎖️', 'uncommon', 'defense', '精鋭・覇者からの被ダメ-25%。', { hooks: { preDamaged(c) { if (c.attacker && (c.attacker.elite || c.attacker.champion)) c.red += 0.25; } } });
   add('d_stoneskin', '石肌', '🗿', 'rare', 'defense', '最大HPの20%を超える大きな一撃の被ダメ-40%。', { hooks: { preDamaged(c) { if (c.amount > P.stats.maxHp * 0.2) c.red += 0.4; } } });
@@ -500,8 +497,8 @@
       if (e._blades >= 5) { e._blades = 0; const p = e.centerPos(); G.fx.ring(p, 1.4, 0xffb0d0, 0.4); G.fx.sparks(p, null, 24, 0xffd0e8, 7); G.sfx.impact && G.sfx.impact(p, 'metal'); C.damageEnemy(e, (c.dmg || 0) * 3, { src: 'melee', proc: true, pos: p }); } } } });
   // ミシック relics (2)
   relic('r_myth1', '時計仕掛けの心臓', '⚙️', 7000, '10秒ごとに、その10秒間に受けたダメージの40%を回復する。', { rarity: 'mythic',
-    // HP bar (hpguide.js): what the next turn gives back, and the time to it (faint while nothing has been taken)
-    hpGuide(s) { const acc = s.acc || 0; return [{ kind: 'band', amt: acc * 0.4 }, { kind: 'time', left: 10 - (s.t || 0), max: 10, idle: !(acc > 0) }]; },
+    // HP bar (hpguide.js): what the next turn gives back, and the time to it (nothing while nothing has been taken)
+    hpGuide(s) { const acc = s.acc || 0; return [{ kind: 'band', amt: acc * 0.4 }, { kind: 'time', left: 10 - (s.t || 0), max: 10 }]; },
     hooks: {
     onDamaged(c, n, s) { s.acc = (s.acc || 0) + (c.amount || 0); },
     tick(dt, n, s) { s.t = (s.t || 0) + dt; if (s.t < 10) return; s.t = 0; if (s.acc > 0 && !P.dead) { C.heal(s.acc * 0.4); G.fx.ring(P.pos.clone().setY(P.pos.y + 1), 1.2, 0xffe0a0, 0.4); } s.acc = 0; } } });

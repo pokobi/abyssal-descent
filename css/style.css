@@ -2165,41 +2165,25 @@ html.m #inv-ui .iv-kf button small { display: none; }
 #tome-nag b { display: block; font-size: 18px; letter-spacing: 0.08em; color: #f0dca8; text-shadow: 0 1px 0 #000; }
 #tome-nag small { display: block; margin-top: 3px; font-size: 13px; color: #b9ab90; }
 html.m #tome-nag { zoom: 0.75; } html.m #tome-marks { zoom: 0.8; }
-/* ---- HP bar guides (hpguide.js): (a) the HP coming back - a pale band past the fill; (b) the time to it - thin gauges under the bar;
-   (c) thresholds - notches of old gold on the bar. Quiet by default: they light only when something is coming or working ---- */
-.hpg-bands, .hpg-marks { position: absolute; inset: 0; pointer-events: none; }
+/* ---- HP bar guides (hpguide.js): (a) the HP coming back - a shadow of the bar's own red past the fill, and the time to it as a
+   hairline of old gold along the shadow's foot; (c) thresholds - small marks of old gold just above the bar. Nothing when nothing is coming ---- */
+.hpg-bands { position: absolute; inset: 0; pointer-events: none; }
 .hpg-band { position: absolute; top: 0; bottom: 0; left: 0; width: 0;
-  background: linear-gradient(180deg, rgba(134, 166, 100, 0.94), rgba(84, 114, 64, 0.94));
-  box-shadow: inset 1px 0 0 rgba(222, 236, 186, 0.75), inset 0 1px 0 rgba(222, 236, 186, 0.25); }
-/* (healing over time: the same green, drawn as a slow stream) */
-.hpg-band.hot { background: repeating-linear-gradient(115deg, rgba(124, 156, 94, 0.92) 0 5px, rgba(76, 104, 58, 0.92) 5px 10px); background-size: 22px 100%; animation: hpgFlow 1.4s linear infinite; }
-@keyframes hpgFlow { from { background-position: 0 0; } to { background-position: 22px 0; } }
-.hpg-melt { position: absolute; top: 0; bottom: 0; display: none; background: linear-gradient(180deg, rgba(208, 232, 168, 0.95), rgba(140, 184, 104, 0.9)); opacity: 0; }
+  background: linear-gradient(180deg, #723c33, #4e2520); box-shadow: inset 0 1px 0 rgba(255, 200, 180, 0.28); } /* (solid: the pale trail of a hit just taken does not show through it) */
+/* (healing over time: the same shadow, slowly breathing) */
+.hpg-band.hot { animation: hpgHot 1.6s ease-in-out infinite alternate; }
+@keyframes hpgHot { from { filter: brightness(0.82); } to { filter: brightness(1.12); } }
+.hpg-tl { position: absolute; bottom: 0; left: 0; width: 0; height: 2px; background: #d6b26a; box-shadow: 0 0 3px rgba(240, 206, 130, 0.6); }
+.hpg-melt { position: absolute; top: 0; bottom: 0; display: none; background: linear-gradient(180deg, rgba(255, 196, 176, 0.9), rgba(232, 96, 80, 0.8)); opacity: 0; }
 .hpg-melt.go { animation: hpgMelt .55s ease-out forwards; }
-@keyframes hpgMelt { 0% { opacity: 0.95; box-shadow: 0 0 8px rgba(220, 240, 180, 0.9); } 100% { opacity: 0; box-shadow: 0 0 0 rgba(220, 240, 180, 0); } }
-.hpg-mk { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(214, 178, 106, 0.85); box-shadow: 0 0 0 1px rgba(12, 9, 6, 0.75); }
-.hpg-mk::before { content: ''; position: absolute; left: -2px; top: 0; width: 6px; height: 3px; background: inherit; box-shadow: 0 1px 0 rgba(12, 9, 6, 0.7); }
-.hpg-mk.on { background: #f0d394; box-shadow: 0 0 0 1px rgba(12, 9, 6, 0.75), 0 0 6px rgba(240, 206, 130, 0.85); }
-.hpg-mk.wait { background: repeating-linear-gradient(180deg, rgba(150, 134, 108, 0.55) 0 3px, transparent 3px 5px); box-shadow: none; }
-.hpg-mk.wait::before { background: rgba(150, 134, 108, 0.55); }
-.hpg-mk.curse { background: rgba(156, 78, 58, 0.9); }
-.hpg-mk.curse.on { background: #c46a4e; box-shadow: 0 0 0 1px rgba(12, 9, 6, 0.75), 0 0 6px rgba(196, 90, 62, 0.8); }
-#hpg-rows { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; }
-.hpg-t { display: flex; align-items: center; gap: 5px; height: 13px; transition: opacity .3s; }
-.hpg-ic { flex: 0 0 13px; font-size: 12px; line-height: 13px; text-align: center; }
-.hpg-ic .gx { width: 13px; height: 13px; vertical-align: top; }
-.hpg-tr { position: relative; flex: 1; height: 4px; overflow: hidden; border-radius: 1px; background: linear-gradient(180deg, rgba(0, 0, 0, 0.75), rgba(30, 26, 21, 0.6)); box-shadow: 0 0 0 1px rgba(170, 138, 84, 0.38); }
-.hpg-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(92, 128, 70, 0.85), rgba(172, 204, 136, 0.95)); }
-.hpg-t.os .hpg-fill { background: linear-gradient(90deg, rgba(84, 126, 160, 0.85), rgba(170, 206, 232, 0.95)); }
-.hpg-t.idle { opacity: 0.35; }
-.hpg-t.on .hpg-fill { animation: hpgOn 1.6s ease-in-out infinite alternate; }
-.hpg-t.soon .hpg-fill { animation: hpgSoon .28s ease-in-out infinite alternate; }
-.hpg-t.fire .hpg-tr { box-shadow: 0 0 0 1px rgba(232, 214, 160, 0.9), 0 0 6px rgba(220, 236, 180, 0.8); }
-@keyframes hpgOn { from { filter: brightness(0.85); } to { filter: brightness(1.2); } }
-@keyframes hpgSoon { from { filter: brightness(1); } to { filter: brightness(1.55); } }
-/* (on a phone the whole panel is drawn at 0.6: the gauges and notches are made thicker so they still read) */
-html.m .hpg-t { height: 18px; gap: 6px; }
-html.m .hpg-ic { flex-basis: 18px; font-size: 16px; line-height: 18px; }
-html.m .hpg-ic .gx { width: 18px; height: 18px; }
-html.m .hpg-tr { height: 7px; }
-html.m .hpg-mk { width: 3px; margin-left: -1.5px; }
+@keyframes hpgMelt { 0% { opacity: 0.9; box-shadow: 0 0 8px rgba(255, 190, 160, 0.8); } 100% { opacity: 0; box-shadow: 0 0 0 rgba(255, 190, 160, 0); } }
+/* the marks stand on a strip of no height just above the bar, as wide as the bar */
+.hpg-marks { position: relative; height: 0; pointer-events: none; transition: width .2s; }
+.hpg-mk { position: absolute; bottom: 0; width: 0; height: 0; margin-left: -3px; border-left: 3px solid transparent; border-right: 3px solid transparent; border-top: 4px solid rgba(214, 178, 106, 0.7); pointer-events: auto; }
+.hpg-mk.on { border-top-color: #f3d699; filter: drop-shadow(0 0 2px rgba(243, 214, 153, 0.9)); }
+.hpg-mk.wait { border-top-color: rgba(150, 134, 108, 0.35); }
+.hpg-mk.curse { border-top-color: rgba(156, 78, 58, 0.85); }
+.hpg-mk.curse.on { border-top-color: #c46a4e; filter: drop-shadow(0 0 2px rgba(196, 90, 62, 0.8)); }
+/* (on a phone the whole panel is drawn at 0.6: the line and the marks are made larger so they still read) */
+html.m .hpg-tl { height: 3px; }
+html.m .hpg-mk { margin-left: -5px; border-left-width: 5px; border-right-width: 5px; border-top-width: 6px; }

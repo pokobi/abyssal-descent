@@ -1,6 +1,6 @@
 'use strict';
-// The HP bar guides (hpguide.js): what comes back to the bar, when, and the thresholds on it, declared by boons, perks and timed heals.
-// 時計仕掛けの心臓: the band is 40% of the damage taken since the last turn, the gauge follows its 10 s, the turn heals and the band goes;
+// The HP bar guides (hpguide.js): what comes back to the bar, when, and the thresholds above it, declared by boons, perks and timed heals.
+// 時計仕掛けの心臓: the band is 40% of the damage taken since the last turn, the line along its foot follows its 10 s, the turn heals and the band goes;
 // with nothing held nothing is seen. Then each of the others that declare a guide, one at a time: the value and the look agree.
 //   node tests/hpguide_test.js
 const path = require('path');
@@ -16,11 +16,11 @@ window.T = {
     return P.stats.maxHp;
   },
   give(ids) { const P = G.player; for (const id of ids) P.addBuff(id); P.recalc(); return [...P.buffs.keys()]; },
-  // what is on the bar (only what is drawn: a band of no width, a hidden row or notch does not count)
+  // what is on the bar (only what is drawn: a band or line of no width, a hidden mark does not count)
   read() {
     const pc = (el, k) => parseFloat(el.style[k]) || 0, vis = (el) => el.style.display !== 'none' && el.offsetParent !== null;
     const bands = [...document.querySelectorAll('.hpg-band')].filter((b) => pc(b, 'width') > 0.01).map((b) => ({ left: pc(b, 'left'), w: pc(b, 'width'), hot: b.classList.contains('hot') }));
-    const rows = [...document.querySelectorAll('.hpg-t')].filter(vis).map((r) => ({ k: pc(r.querySelector('.hpg-fill'), 'width'), cls: r.className }));
+    const rows = [...document.querySelectorAll('.hpg-tl')].filter((b) => pc(b, 'width') > 0.01).map((b) => ({ left: pc(b, 'left'), w: pc(b, 'width') }));
     const marks = [...document.querySelectorAll('.hpg-mk')].filter(vis).map((m) => ({ at: pc(m, 'left'), cls: m.className }));
     const P = G.player;
     return { bands, rows, marks, hp: P.hp, max: P.stats.maxHp, hm: Math.max(0, 1 + (P.stats.healMul || 0)), s: P.buffState.r_myth1 || {}, fired: G.HpGuide.fired };
@@ -47,19 +47,20 @@ window.T = {
     // ---- nothing held: nothing on the bar
     await J(p, 'return T.reset();'); await p.frames(4);
     let r = await J(p, 'return T.read();');
-    check(!r.bands.length && !r.rows.length && !r.marks.length, `no guide held: no band, gauge or notch (${JSON.stringify([r.bands, r.rows, r.marks])})`);
+    check(!r.bands.length && !r.rows.length && !r.marks.length, `no guide held: no band, line or mark (${JSON.stringify([r.bands, r.rows, r.marks])})`);
 
     // ---- 時計仕掛けの心臓
     await J(p, "T.give(['r_myth1']); const s = G.player.buffState.r_myth1 = {}; s.t = 1; s.acc = 0; return 1;"); await p.frames(4);
     r = await J(p, 'return T.read();');
-    check(!r.bands.length && r.rows.length === 1 && /idle/.test(r.rows[0].cls), `clockwork, nothing taken: no band, the time gauge faint (${JSON.stringify(r.rows)})`);
+    check(!r.bands.length && !r.rows.length, `clockwork, nothing taken: no band and no line (${JSON.stringify([r.bands, r.rows])})`);
     const hit = await J(p, "const P = G.player, h0 = P.hp; G.combat.damagePlayer(30, { src: 'melee' }); return h0 - P.hp;");
     await p.frames(3);
     r = await J(p, 'return T.read();');
     const want = r.s.acc * 0.4 * r.hm / r.max * 100;
     check(hit > 0 && near(r.s.acc, hit, 0.01), `the damage taken is gathered (${hit.toFixed(1)} taken, acc ${(r.s.acc || 0).toFixed(1)})`);
     check(r.bands.length === 1 && near(r.bands[0].w, want, 0.3) && near(r.bands[0].left, r.hp / r.max * 100, 0.3), `the band is 40% of it, from the end of the fill (${JSON.stringify(r.bands)}; want width ${want.toFixed(2)}%)`);
-    check(r.rows.length === 1 && !/idle/.test(r.rows[0].cls) && near(r.rows[0].k, (r.s.t || 0) / 10 * 100, 2.5), `the time gauge follows the 10 s (fill ${r.rows[0] && r.rows[0].k}%, t ${(r.s.t || 0).toFixed(2)} s)`);
+    check(r.rows.length === 1 && r.bands.length === 1 && near(r.rows[0].left, r.bands[0].left, 0.05) && near(r.rows[0].w, r.bands[0].w * (r.s.t || 0) / 10, 0.4), `the line along the band's foot follows the 10 s (${JSON.stringify(r.rows)}, band ${r.bands[0] && r.bands[0].w}%, t ${(r.s.t || 0).toFixed(2)} s)`);
+    { await J(p, "G.player.buffState.r_myth1.t = 8; return 1;"); await p.frames(2); const r2 = await J(p, 'return T.read();'); check(r2.rows.length === 1 && r2.bands.length === 1 && near(r2.rows[0].w, r2.bands[0].w * r2.s.t / 10, 0.4), `nearer the turn, the line is longer (${r2.rows[0] && r2.rows[0].w.toFixed(2)}% of a ${r2.bands[0] && r2.bands[0].w.toFixed(2)}% band, t ${r2.s.t.toFixed(2)})`); }
     const before = await J(p, "const s = G.player.buffState.r_myth1; s.t = 9.9; return { hp: G.player.hp, acc: s.acc, fired: G.HpGuide.fired };");
     await p.gameFor(0.4);
     r = await J(p, 'return T.read();');
@@ -71,6 +72,9 @@ window.T = {
     await J(p, "T.reset(); T.give(['d_lifeline']); return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && near(r.marks[0].at, 30, 0.01) && !/wait/.test(r.marks[0].cls), `命綱: a notch at 30%, ready (${JSON.stringify(r.marks)})`);
+    // (the marks stand just above the bar, on a strip as wide as it: the mark at 30% is over 30% of the bar)
+    { const g = JSON.parse(await p.eval("(() => { const a = document.querySelector('.hpg-marks').getBoundingClientRect(), b = document.getElementById('hp-bar').getBoundingClientRect(), m = document.querySelector('.hpg-mk').getBoundingClientRect(); return JSON.stringify({ sw: a.width, bw: b.width, sb: a.bottom, bt: b.top, mx: m.left + m.width / 2, x30: b.left + b.width * 0.3, mb: m.bottom }); })()"));
+      check(Math.abs(g.sw - g.bw) < 1 && Math.abs(g.sb - g.bt) < 1.5 && Math.abs(g.mx - g.x30) < 1.5 && g.mb <= g.bt + 0.5, `the mark sits just above the bar, over its 30% (${JSON.stringify(g)})`); }
     await J(p, "G.player.buffState.d_lifeline = { last: G.game.time }; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && /wait/.test(r.marks[0].cls), `命綱 used: the notch dims (${JSON.stringify(r.marks)})`);
@@ -89,10 +93,10 @@ window.T = {
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && near(r.marks[0].at, 50, 0.01) && /\bon\b/.test(r.marks[0].cls), `背水: a notch at 50%, lit below it (${JSON.stringify(r.marks)})`);
 
-    // ---- time gauges: 生命の泉 (3 s without a hit) and 魔力障壁 (4 s, the overshield's colour)
+    // ---- 生命の泉 and 魔力障壁 wait for a time with nothing promised: they draw nothing
     await J(p, "T.reset(); G.player.perks = []; T.give(['d_spring', 'd_shieldregen']); G.player.hp = G.player.stats.maxHp * 0.5; G.player.lastHurtT = G.game.time - 1.5; return 1;"); await p.frames(2);
-    r = await J(p, 'const x = T.read(); x.el = G.game.time - G.player.lastHurtT; return x;');
-    check(r.rows.length === 2 && near(r.rows[0].k, r.el / 3 * 100, 4) && near(r.rows[1].k, r.el / 4 * 100, 4) && /\bos\b/.test(r.rows[1].cls), `生命の泉 and 魔力障壁: gauges to 3 s and 4 s without a hit (${JSON.stringify(r.rows)}, ${r.el.toFixed(2)} s)`);
+    r = await J(p, 'return T.read();');
+    check(!r.bands.length && !r.rows.length && !r.marks.length, `生命の泉 and 魔力障壁: nothing on the bar (${JSON.stringify([r.bands, r.rows, r.marks])})`);
 
     // ---- healing over time (a potion's regen): the band is what is left of it
     await J(p, "T.reset(); G.player.hp = G.player.stats.maxHp * 0.3; G.combat.temp('regen_h_regen', 10, { hpRegen: 3 }, '💉'); return 1;"); await p.frames(3);

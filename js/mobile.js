@@ -587,7 +587,7 @@
     doc.getElementById('m-layout').onclick = () => editor(() => G.ui.settings(back));
     const row = (sel) => { const e = pan.querySelector(sel); return e && e.closest('.set-row'); };
     const sens = row('#s-sens'); if (sens && sens.firstElementChild) sens.firstElementChild.textContent = '👆 視点感度（ドラッグ）';
-    for (const sel of ['#s-keys', '#s-fullscreen', '#s-showFps']) {
+    for (const sel of ['#s-keys', '#s-fullscreen', '#s-showFps', '#s-showSpeed']) {
       const r = row(sel); if (!r) continue;
       const h = r.previousElementSibling; r.remove();
       if (h && h.classList.contains('set-head') && (!h.nextElementSibling || h.nextElementSibling.classList.contains('set-head'))) h.remove();

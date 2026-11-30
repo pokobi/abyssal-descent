@@ -18,7 +18,7 @@
       boss: $('bossbar'), bossName: $('boss-name'), bossFill: $('boss-fill'), bossTrail: $('boss-trail'), bossShield: $('boss-shield'), bossShieldFill: $('boss-shield-fill'), bossPhase: $('boss-phase'),
       banner: $('banner'), areaTitle: $('area-title'), areaSub: $('area-sub'), objective: $('objective'), crosshair: $('crosshair'), hitmarker: $('hitmarker'), dirind: $('dirind'),
       grappleInd: $('grapple-ind'), pileInd: $('pile-ind'), dmgFlash: $('dmg-flash'), lowhp: $('lowhp'), scope: $('scope-overlay'), speed: $('speedlines'), screens: $('screens'), fade: $('fade'),
-      statusOv: $('status-overlay'), tint: $('status-tint'), compass: $('compass-strip'), fps: $('fps'),
+      statusOv: $('status-overlay'), tint: $('status-tint'), compass: $('compass-strip'), fps: $('fps'), spd: $('spd'),
     };
     UI.speedCtx = UI.el.speed.getContext('2d');
     const tt = document.createElement('div'); tt.id = 'tooltip'; tt.style.display = 'none'; document.body.appendChild(tt); UI.tt = tt;
@@ -962,7 +962,7 @@
         + head('画質') + `<div class="set-row"><span>🖥️ 画質</span><select id="s-quality"><option value="low">低</option><option value="med">中</option><option value="high">高</option></select><span></span></div>` + rowC('motionBlur', '💨 モーションブラー（画質が中・高の時）') + rowC('fullscreen', '⛶ 開始時フルスクリーン')
         + head('揺れ') + rowR('shake', '📳 画面揺れ') + rowR('bob', '🚶 視点の揺れ')],
       ['misc', '🔊 音・その他', head('音') + rowR('volume', '🔊 音量') + rowR('bgm', '🎵 BGM の音量')
-        + head('表示') + rowC('dmgNums', '🔢 ダメージ表記') + rowC('showFps', '📈 FPS表示')
+        + head('表示') + rowC('dmgNums', '🔢 ダメージ表記') + rowC('showFps', '📈 FPS表示') + rowC('showSpeed', '🏃 移動速度表示')
         + head('ゲーム') + rowC('askTutorial', '📘 新しく始める時にチュートリアルを確認') + `<div class="set-row"><span>🗑️ データのリセット</span><button class="btn small" id="s-reset">リセットする…</button><span></span></div>`],
     ];
     const tab0 = TABS.some((t) => t[0] === UI._setTab) ? UI._setTab : 'ctrl';
@@ -993,7 +993,7 @@
       num.onchange = () => { const x = parseFloat(num.value); if (isFinite(x)) set(x / k); else num.value = shown(id, S[id]); };
       num.onkeydown = (e) => { if (e.key === 'Enter') num.blur(); };
     }
-    for (const id of ['dmgNums', 'crouchToggle', 'autoSprint', 'sprintToggle', 'invertY', 'fullscreen', 'showFps', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); }; }
+    for (const id of ['dmgNums', 'crouchToggle', 'autoSprint', 'sprintToggle', 'invertY', 'fullscreen', 'showFps', 'showSpeed', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); }; }
     s.querySelector('#s-quality').onchange = (e) => { S.quality = e.target.value; G.save.write(); G.game.applyQuality(); };
     s.querySelector('#s-back').onclick = () => { G.sfx.ui('click'); back(); };
   };
@@ -1563,4 +1563,19 @@
     setTimeout(() => d.remove(), 6500);
   };
   UI.fps = function (v) { UI.el.fps.textContent = G.save.data.settings.showFps ? Math.round(v) + ' FPS' : ''; };
+  // the speed you are really going (settings.showSpeed), beside the FPS: the ground covered a second, flat (a fall not counted),
+  // smoothed, its figure set 10 times a second. Counted only in play (game.js, every frame: dt 0 when not in play, the figure kept);
+  // a jump in place - a new area, being put back from the void, a respawn - is not a pace
+  let spdHas = false, spdX = 0, spdZ = 0, spdV = 0, spdT = 0, spdTxt = '';
+  UI.speedTick = function (dt) {
+    const GM = G.game, P = G.player, el = UI.el.spd; if (!el) return;
+    const show = !!(G.save.data.settings.showSpeed && P && GM.run && GM.state !== 'title');
+    if (!show) { spdHas = false; spdV = 0; if (spdTxt) { spdTxt = ''; el.textContent = ''; } return; }
+    if (!(dt > 0)) { spdHas = false; if (!spdTxt) { spdTxt = spdV.toFixed(1) + ' m/s'; el.textContent = spdTxt; } return; }
+    const x = P.pos.x, z = P.pos.z;
+    if (spdHas) { const v = Math.hypot(x - spdX, z - spdZ) / dt; if (v < 80) spdV += (v - spdV) * Math.min(1, dt * 12); }
+    spdHas = true; spdX = x; spdZ = z;
+    spdT -= dt;
+    if (spdT <= 0 || !spdTxt) { spdT = 0.1; const s = (spdV < 0.05 ? 0 : spdV).toFixed(1) + ' m/s'; if (s !== spdTxt) { spdTxt = s; el.textContent = s; } }
+  };
 })();

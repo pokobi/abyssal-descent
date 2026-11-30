@@ -2906,6 +2906,7 @@
     fpsAcc += real > 0 && real < 1 ? real : dt; fpsN++;
     if (fpsAcc > 0.5) { G.ui.fps(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
     try {
+      const spdDt = GM.state === 'playing' || GM.state === 'inv' || GM.state === 'buff' ? dt : 0;   // (you move in these: the speed shown, ui.js speedTick)
       if (GM.state === 'playing' || GM.state === 'dead') update(dt);
       else if (GM.state === 'inv') {
         // inventory / looting: the world keeps going, you don't move or shoot
@@ -2932,6 +2933,7 @@
       }
       else if (GM.state === 'title') titleUpdate(dt);
       else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { G.fx.update(0, camera, renderer); }
+      G.ui.speedTick(spdDt);
       if (G.ui.layoutCenter) G.ui.layoutCenter();
       // (the GPU's time for the frame, on a first visit only: autoq.js)
       const AQ = G.AutoQ;

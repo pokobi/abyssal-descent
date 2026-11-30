@@ -1307,7 +1307,7 @@
   // ---- difficulty select (new run) ----
   UI.difficulty = function (onPick, back) {
     const R = G.Run, D = R.DIFFS, rec = R.rec();
-    const canExtra = R.unlocked('extra', 1); // extra stays hidden until hard has been cleared
+    const canExtra = R.unlocked('extra', 1); // extra stays hidden until hard or any extra level has been cleared
     // the extra level: the one you picked last time (save extraLv), or the one just opened when you cleared the highest you could play (runplan.js markClear)
     const xmax = Math.max(1, R.maxExtra());
     let xlv = Math.min(xmax, Math.max(1, (G.save.data.extraLv | 0) || xmax)), extra = false, drone = null;

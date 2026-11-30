@@ -165,15 +165,14 @@
     return n + Math.round(R.blend(n, D.depth)) + (R.cur.id === 'extra' ? 2 * R.cur.lv : 0);
   };
 
-  // ---- unlocks (saved): hard clear opens extra 1; extra n clear opens extra n+1 ----
+  // ---- unlocks (saved): hard clear opens extra 1; an extra n clear opens every level up to n+1 - with or without hard or the levels below
+  // cleared (a co-op guest brought into extra 2 by the host goes on to extra 3 of their own) ----
   R.rec = function () { const r = G.save.data.records; r.clears = r.clears || {}; return r.clears; };
+  R.maxExtra = function () { const c = R.rec(); let k = 0; for (let n = 1; n <= 10; n++) if (c['extra' + n]) k = n; return k ? Math.min(10, k + 1) : c.hard ? 1 : 0; };
   R.unlocked = function (id, lv) {
-    const c = R.rec();
     if (id !== 'extra') return true;
-    if (!c.hard) return false;
-    return (lv || 1) <= 1 || !!c['extra' + ((lv || 1) - 1)];
+    return (lv || 1) <= R.maxExtra();
   };
-  R.maxExtra = function () { const c = R.rec(); if (!c.hard) return 0; let k = 1; while (k < 10 && c['extra' + k]) k++; return k; };
   R.markClear = function () { const c = R.rec(); const k = R.key(); const first = !c[k]; c[k] = (c[k] || 0) + 1; if (first && R.cur.id === 'extra' && R.cur.lv < 10) G.save.data.extraLv = R.cur.lv + 1; /* (the highest extra level you could play is cleared: the next one, just opened, is the one picked next time, ui.js) */ const r = G.save.data.records, ck = (G.player && G.player.cls) || 'soldier'; r.byClass = r.byClass || {}; const bc = r.byClass[ck] || (r.byClass[ck] = { bestArea: 0, clears: {} }); bc.clears[k] = (bc.clears[k] || 0) + 1; G.save.write(); return first; };
 
   // ---- guardians: each field has its own pool; one is drawn at random (equal odds) ----

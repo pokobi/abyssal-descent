@@ -354,7 +354,7 @@
     K.lobbyErr = (t, keep) => { const e = K.lobbyEl.querySelector('#cl-err'); if (keep || !t) { if (e) e.textContent = t || ''; return; } K.UI.fail(t); };
   }
   const N = () => window.CoopNet;
-  // the difficulties on offer are the ones the solo save has unlocked (the host picks; the others see the choice)
+  // the difficulties on offer are the ones the save has unlocked - one for solo and co-op, coop.html (the host picks; the others see the choice)
   K.diff = { id: 'normal', lv: 0 };
   // a friend's grenade or rocket hurts you as your own does: always (fxsync.js reads it; no longer a setting of the room)
   K.ff = true;

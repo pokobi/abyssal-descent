@@ -160,7 +160,8 @@ window.G = window.G || {};
         this.data.codex = def.codex; this.data.records = def.records;
         try { for (const k of ['abyss_run_v1', 'abyss_run_v1_s2', 'abyss_run_v1_s3']) localStorage.removeItem(k); } catch (e) { /* ignore */ }
       }
-      this._dirty2 = false; this.write();
+      // (_wipe: the co-op page writes the save by taking in the larger of each count already stored, coop.html; a wipe is written as it is)
+      this._dirty2 = false; this._wipe = true; this.write(); this._wipe = false;
     },
     mark(kind, id, n) {
       const c = this.data.codex[kind]; if (!c) return;

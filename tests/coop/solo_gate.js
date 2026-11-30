@@ -2,7 +2,8 @@
 // The solo game's gate: run before every merge of co-op work. Exit code 0 = solo is untouched and still plays.
 //   node tests/coop/solo_gate.js [seconds of bot play, default 45]      (COOP_PORT=n: its server on n, its browser on n + 1000)
 // What the solo page (index.html with no ?coop in its address) must never do: ask for any of js/coop/ or PeerJS, wrap the browser's Storage,
-// or have co-op code in it. And a co-op run, played in the same browser, must leave the solo save (settings, records) exactly as it was.
+// or have co-op code in it. And a co-op run, played in the same browser, writes the one save: its settings and its progress (records, codex) are the
+// solo game's too, and a solo page writing beside it loses nothing of its own.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -52,12 +53,13 @@ const coopReq = (u) => /\/js\/coop\/|peerjs|coop\.html/i.test(u);
     await p.eval("G.save.data.settings.quality = 'low'; G.save.data.settings.fov = 93; G.save.write(); 1");
     const [before, own0] = await rawSave(p);
     check(!!before, 'the solo save is there before co-op');
-    // (a co-op save from before, with settings of its own that are out of date: the solo ones win)
+    // (a co-op save from before, under the key co-op once had: its progress is taken into the solo save once, the larger of each, its settings not)
     await p.eval(`localStorage.setItem('${OWN}', JSON.stringify({ settings: { quality: 'high', fov: 77, volume: 0 }, codex: {}, records: { runs: 123 } })); 1`);
     await p.send('Page.navigate', { url: `${ORIGIN}/coop.html?room=G${Math.random().toString(36).slice(2, 6).toUpperCase()}&host=1&name=Gate&local=1` });
     await p.until('window.G && G.Coop && G.Coop.role === "host" && G.game.state === "title"', 90000);
     await p.booted();
-    check(await p.eval("G.save.data.settings.quality === 'low' && G.save.data.settings.fov === 93 && G.save.data.records.runs === 123"), 'co-op opens with the solo settings (not its own old ones) and its own records ' + await p.eval("JSON.stringify([G.save.data.settings.quality, G.save.data.settings.fov, G.save.data.records.runs])"));
+    const runs0 = Math.max(JSON.parse(before).records.runs, 123);
+    check(await p.eval(`G.save.data.settings.quality === 'low' && G.save.data.settings.fov === 93 && G.save.data.records.runs === ${runs0} && localStorage.getItem('${OWN}') === null`), 'co-op opens with the solo settings (not the old co-op ones), the old co-op records taken in, the old key gone ' + await p.eval("JSON.stringify([G.save.data.settings.quality, G.save.data.settings.fov, G.save.data.records.runs])"));
     await p.eval('G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.Coop.begin(); G.game.dev = { god: true, speed: 1 }; 1');
     await p.running(null, 90000);
     await p.gameFor(3);
@@ -65,26 +67,23 @@ const coopReq = (u) => /\/js\/coop\/|peerjs|coop\.html/i.test(u);
     const s = await ch.page(ORIGIN + '/index.html');
     await s.until("window.G && G.game && G.game.state === 'title'", 90000);
     check(await s.eval("G.save.data.settings.quality === 'low' && typeof G.Coop === 'undefined'"), 'a solo page beside it reads the same settings');
-    await s.eval('G.save.data.records.runs += 5; G.save.write(); 1');
+    await s.eval("G.save.data.records.runs += 5; G.save.data.codex.enemies.__gate = 9; G.save.write(); 1");
     const mid = await s.eval(`localStorage.getItem('${KEY}')`); // (the solo page writes its own things too: what co-op may not touch is the solo save as this page left it)
     await s.close();
     // (the volume is no marker: the test pages set it to 0 on every load)
-    // (changed in co-op: a setting and the records of a run - the setting reaches the solo save, the records stay in the co-op key)
-    await p.eval('G.save.data.settings.shake = 0.5; G.save.data.settings.quality = "high"; G.save.data.records.runs += 7; G.save.write(); 1');
+    // (changed in co-op: a setting, the records of a run and a codex entry - all of it reaches the one save)
+    await p.eval('G.save.data.settings.shake = 0.5; G.save.data.settings.quality = "high"; G.save.data.records.runs += 7; G.save.data.codex.kills.__gate = 3; G.save.write(); 1');
     await p.eval('G.Coop.quit(); 1');
     await p.until('window.G && G.Coop && G.game.state === "title" && !G.Coop.live && !G.game.run', 60000);
     const [after, own1] = await rawSave(p);
-    const b0 = JSON.parse(before), a1 = JSON.parse(after), wo = (o) => JSON.stringify(Object.assign({}, o, { settings: null, records: Object.assign({}, o.records, { runs: null }) }));
-    const mS = JSON.parse(mid);
-    check(wo(a1) === wo(mS) && a1.records.runs === b0.records.runs + 5, `the solo save keeps all but its settings as it was, with the solo page's own runs (${b0.records.runs} -> ${a1.records.runs})`);
+    const a1 = JSON.parse(after), mS = JSON.parse(mid), want = Math.max(mS.records.runs, runs0 + 7);
+    check(a1.records.runs >= want && a1.codex.enemies.__gate === 9 && a1.codex.kills.__gate === 3, `the one save holds the co-op run's progress and keeps the solo page's (runs ${a1.records.runs}, want ${want})`);
     check(a1.settings.shake === 0.5 && a1.settings.quality === 'high' && a1.settings.fov === 93, 'the settings changed in co-op are the solo settings too');
-    let ownOk = false, ownRuns = null; try { const o1 = JSON.parse(own1); ownOk = o1.settings.shake === 0.5 && o1.records.runs >= 130; ownRuns = o1.records.runs; } catch (e) { /* no co-op key */ }
-    check(ownOk && own1 !== own0, `the co-op run saved under its own key (runs ${ownRuns}, from 123 + 7)`);
+    check(own1 === null && own0 === null, 'no co-op key of its own any more');
     await p.send('Page.navigate', { url: ORIGIN + '/index.html' });
     await p.until("window.G && G.game && G.game.state === 'title' && location.pathname === '/index.html'", 90000);
     await p.booted();
-    const b = JSON.parse(before);
-    check(await p.eval(`typeof G.Coop === "undefined" && G.save.data.settings.shake === 0.5 && G.save.data.settings.quality === 'high' && G.save.data.records.runs === ${JSON.stringify(b.records.runs + 5)}`), 'the solo page after co-op: the shared settings, its own records, no co-op code');
+    check(await p.eval(`typeof G.Coop === "undefined" && G.save.data.settings.shake === 0.5 && G.save.data.settings.quality === 'high' && G.save.data.records.runs === ${a1.records.runs} && G.save.data.codex.kills.__gate === 3`), 'the solo page after co-op: the shared settings, the co-op progress, no co-op code');
     // ---- on a phone: the buttons' places and sizes are settings too, one for both; the first-launch lighter graphics happen once only ----
     await p.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
     await p.send('Page.navigate', { url: ORIGIN + '/index.html?mobile=1' });

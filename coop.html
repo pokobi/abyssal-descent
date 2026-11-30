@@ -12,32 +12,36 @@
    so the two can never drift apart and index.html itself never loads any of this. The version both sides must share is a hash of every script text. */
 (function () {
   var FILES = ['net', 'core', 'lobby', 'host', 'client', 'body', 'sync', 'fxsync', 'team', 'bossobj', 'duel', 'shop'];
-  // Co-op runs write under a key of their own: records, codex and unlocks earned in co-op stay there. The first load starts from a copy of the solo save;
-  // on every load the solo clears are copied in again, so what the solo game has unlocked decides the difficulties on offer here, and never the other way round.
-  // The settings (graphics, sound, sensitivity, key bindings, the picked graphics step) are one for both: read from the solo save on every load, and written
-  // to it whenever they are written here - into the solo save as it stands in storage at that moment, its settings alone replaced, so nothing else of it is touched.
-  var KEY = 'abyssal_descent_save_v1', OWN = 'abyssal_descent_coop_v1', SP = Storage.prototype, g0 = SP.getItem, s0 = SP.setItem, r0 = SP.removeItem;
-  SP.getItem = function (k) {
-    if (k !== KEY) return g0.call(this, k);
-    var solo = g0.call(this, KEY), own = g0.call(this, OWN);
-    if (own === null) return solo;
-    try {
-      var o = JSON.parse(own), so = solo ? JSON.parse(solo) : null;
-      if (so && so.records) { o.records = o.records || {}; o.records.clears = so.records.clears || {}; }
-      if (so && so.settings) o.settings = so.settings;
-      return JSON.stringify(o);
-    } catch (e) { return own; }
+  // One save for solo and co-op: the codex, the records and the clears (so the difficulties unlocked) earned in co-op are the solo game's too, and
+  // what either has opened is on offer in the next co-op run. A solo page open beside this one writes the same key: so a write from here takes in
+  // what is in storage at that moment, the larger of each count kept (a codex entry, a best, a clear), and never throws away what the other page
+  // wrote. A wipe of the progress (G.save.reset sets _wipe) is written as it is.
+  // (co-op once kept a key of its own, abyssal_descent_coop_v1: what it holds is taken into the solo save once, the larger of each, and it is removed)
+  var KEY = 'abyssal_descent_save_v1', OLD = 'abyssal_descent_coop_v1', SP = Storage.prototype, g0 = SP.getItem, s0 = SP.setItem, r0 = SP.removeItem;
+  var PROG = ['codex', 'records', 'extraLv'];
+  // (b the newer: numbers the larger of the two, objects key by key, anything else the newer one)
+  var more = function (a, b) {
+    if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
+    if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+      var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = k in a ? more(a[k], b[k]) : b[k]; return o;
+    }
+    return b === undefined ? a : b;
   };
+  // (the progress of `old` taken into `cur`, all else of `cur` as it is)
+  var fold = function (old, cur) { for (var i = 0; i < PROG.length; i++) { var k = PROG[i]; if (old[k] !== undefined) cur[k] = cur[k] === undefined ? old[k] : more(old[k], cur[k]); } return cur; };
+  try {
+    var was = g0.call(localStorage, OLD);
+    if (was !== null) {
+      var solo0 = g0.call(localStorage, KEY), w = JSON.parse(was);
+      s0.call(localStorage, KEY, JSON.stringify(solo0 ? fold(w, JSON.parse(solo0)) : w));
+      r0.call(localStorage, OLD);
+    }
+  } catch (e) { /* unreadable: both left as they are */ }
   SP.setItem = function (k, v) {
-    if (k !== KEY) return s0.call(this, k, v);
-    var r = s0.call(this, OWN, v);
-    try {
-      var n = JSON.parse(v), solo = g0.call(this, KEY), so = solo ? JSON.parse(solo) : {};
-      if (n && n.settings && so && typeof so === 'object' && JSON.stringify(so.settings) !== JSON.stringify(n.settings)) { so.settings = n.settings; s0.call(this, KEY, JSON.stringify(so)); }
-    } catch (e) { /* the solo save unreadable: left as it is */ }
-    return r;
+    if (k !== KEY || (window.G && G.save && G.save._wipe)) return s0.call(this, k, v);
+    try { var stored = g0.call(this, KEY); if (stored) v = JSON.stringify(fold(JSON.parse(stored), JSON.parse(v))); } catch (e) { /* written as it came */ }
+    return s0.call(this, KEY, v);
   };
-  SP.removeItem = function (k) { return r0.call(this, k === KEY ? OWN : k); };
   var hash = function (texts) { var v = 0; for (var j = 0; j < texts.length; j++) { var h = texts[j]; for (var i = 0; i < h.length; i++) v = (v * 31 + h.charCodeAt(i)) | 0; } return (v >>> 0).toString(36); };
   fetch('index.html', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (h) {
     var srcs = []; h.replace(/<script src="(js\/[^"]+)"/g, function (m, s) { srcs.push(s); });

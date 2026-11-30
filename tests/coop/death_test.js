@@ -46,7 +46,7 @@ const PORT = +process.env.COOP_PORT || 8831;
     check(true, 'everyone down ends the run on both sides');
     check(!h.errs.length, 'no errors on the host ' + h.errs.slice(0, 3).join(' | '));
     check(!g.errs.length, 'no errors on the guest ' + g.errs.slice(0, 3).join(' | '));
-    check(await g.eval("localStorage.getItem('abyssal_descent_coop_v1') !== null"), 'co-op wrote its own save key');
+    check(await g.eval("localStorage.getItem('abyssal_descent_coop_v1') === null && !!localStorage.getItem('abyssal_descent_save_v1')"), 'co-op writes the one save, no key of its own');
   } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `\nDEATH TEST FAILED (${fails.length})` : '\nDEATH TEST PASSED');
   process.exit(fails.length ? 1 : 0);

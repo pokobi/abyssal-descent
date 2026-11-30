@@ -30,7 +30,7 @@
     // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 無限兵装 / 鬼神化 / 影の舞, which are still found: their
     // own block at the end of this file)
     ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を投げた場所に、2秒後から6秒間、砲弾が降り注ぐ（半径8m）。', { r: 8, dur: 6, dmg: 220, br: 4 }],
-    ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '5秒間突進し、ぶつかった敵をノックバックする。進む向きは視点の方へ曲がる。もう一度押すか射撃で、その場で両拳を地面に叩きつけ、周囲に衝撃波を放つ（時間切れでも放つ）。突進中は被ダメ-60%。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
+    ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '5秒間突進し、ぶつかった敵をノックバックする。進む向きは視点の方へ曲がる。突進中に射撃すると、前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ（もう一度押しても、時間切れでも放つ）。突進中は被ダメ-60%。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
     ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心。', { n: 8, dur: 8 }],
     // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
     ['ult_bandolier', '弾帯一斉投擲', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。持っている投擲物の種類が混ざる。手持ちの数は減らない。', { n: 8 }],
@@ -574,12 +574,14 @@
   // into the turn). Every foe met is struck with the shoulder (hit), a foe at most once every BR.every s: the small ones thrown ahead and
   // aside and stunned a moment, a big one (a brute, a golem, a guardian) only struck. A wall or a foe does not stop it (a wall is slid
   // along, as a run is); a drop is run off and the charge goes on below. It ends when its time is out, or at the ultimate's key or the
-  // fire button pressed again (after BR.minT s): both fists are swung up and hammered down (castanim_ults.js u_breach_end), and where they
-  // land, BR.slamAt s on, the ground is split by a shock out to r (dmg, thrown off, stunned 1.5 s; a guardian is not stunned). Nothing under
+  // fire button pressed again (after BR.minT s): a hop on (BR.hop: up, and on at that speed, out of your own control), both fists swung
+  // up over it and hammered down into the ground as you come down (castanim_ults.js u_breach_end: down at BR.slamAt s); where they land
+  // the ground is split by a shock out to r (dmg, thrown off, stunned 1.5 s; a guardian is not stunned). (Not yet down by then - a hop off
+  // an edge - the blow waits for the ground, BR.slamMax s at most.) Nothing under
   // it ahead (the edge of the world) ends it there too. While it runs the hands are held to it: the gun neither fires nor comes up to the
   // sights, and no skill, item or grenade can be taken up (player.js handsBlocked). From the cast until a moment after the slam,
   // BR.armor less damage taken (as 不屈の城塞's: its level adds to it the same way)
-  const BR = { wind: 0.2, spd: 18, turn: 3.5, every: 1, minT: 0.3, slamAt: 0.22, armor: 0.6, seg: 0.42 };
+  const BR = { wind: 0.2, spd: 13, turn: 3.5, every: 1, minT: 0.3, slamAt: 0.52, slamMax: 1.2, hop: [5.7, 5], armor: 0.6, seg: 0.42 };
   A.breachArmor = BR.armor;
   let BRK = null;   // the charge running: { want: the key or fire pressed to end it, at: the game time it last ran, free: fire seen let go }
   // (a charge whose flow no longer runs - the run or the area left, the flows cleared - holds nothing back)
@@ -597,14 +599,26 @@
     const B = BRK = { want: false, at: G.game.time, free: false }, hitAt = new Map(), last = P.pos.clone();
     let t = 0, ph = 0, scr = 0, ended = false, sndT = 0, segN = 0;
     const quit = () => { ended = true; if (BRK === B) BRK = null; P.breachRoll = 0; };
-    const stop = () => {
+    const stop = (dt) => {
       if (ended) return;
       quit();
-      P.dragT = BR.slamAt; P.vel.x *= 0.15; P.vel.z *= 0.15;
-      tmp('ult_breach', BR.slamAt + 0.4, { armor: BR.armor }, '🦏', '突破');
+      // the hop: up and on (the run's speed let go of); the blow as the fists come down, on the ground
+      const fs = f.clone(), on = B.edge ? 0 : BR.hop[1];   // (at the edge of the world: straight up, not on over it)
+      P.vel.x = fs.x * on; P.vel.z = fs.z * on;
+      if (P.launchY) P.launchY(BR.hop[0], dt || 1 / 60); else P.vel.y = BR.hop[0];
+      P.grounded = false; P.dragT = BR.slamMax;
+      tmp('ult_breach', BR.slamMax + 0.4, { armor: BR.armor }, '🦏', '突破');
       play('ult_breach_end');
-      const fs = f.clone();
-      A.task(() => { if (!P.dead && G.game.area === area) slam(p, sc, fs); }, BR.slamAt, id);
+      let st = 0;
+      A.flow((dt2) => {
+        if (P.dead || G.game.area !== area) { P.dragT = 0; return false; }
+        st += dt2;
+        if (P.grounded && st > 0.15) { const k = Math.max(0, 1 - dt2 * 16); P.vel.x *= k; P.vel.z *= k; }   // (landed: held there)
+        if (st < BR.slamAt || (!P.grounded && st < BR.slamMax)) { P.dragT = Math.max(P.dragT, 0.05); return true; }
+        P.dragT = 0; P.vel.x *= 0.3; P.vel.z *= 0.3;
+        slam(p, sc, fs);
+        return false;
+      }, id);
     };
     A.flow((dt) => {
       if (ended) return false;
@@ -617,7 +631,7 @@
         if (t >= BR.wind) { ph = 1; t = 0; last.copy(P.pos); sndT = 0; }
         else return true;
       }
-      if (t >= runMax || (B.want && t >= BR.minT)) { stop(); return false; }
+      if (t >= runMax || (B.want && t >= BR.minT)) { stop(dt); return false; }
       B.want = false;
       // the heading turned after the view, at most BR.turn rad/s; the view leans into the turn
       let dy = P.yaw - hd; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -649,7 +663,7 @@
       const ah = P.grounded ? 1.2 : Math.max(1.2, BR.spd * 0.5), eye = V(P.pos.x, P.pos.y + 1.0, P.pos.z);
       if (!G.world.raycast(eye, f, ah)) {
         const fl = G.world.floorBelow(P.pos.x + f.x * ah, P.pos.y + 0.6, P.pos.z + f.z * ah);
-        if (fl < -50 || fl < G.world.killY + 1) { stop(); return false; }
+        if (fl < -50 || fl < G.world.killY + 1) { B.edge = true; stop(dt); return false; }
       }
       P.dragT = Math.max(P.dragT || 0, 0.1);
       P.vel.x = f.x * BR.spd; P.vel.z = f.z * BR.spd;

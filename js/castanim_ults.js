@@ -578,9 +578,10 @@
   // 突破: the weight thrown forward behind the left shoulder - the left forearm brought across low before the chest, the fist knuckles
   // to the middle (a guard, and what meets them), the right fist down by the hip - and held so through the charge (its BH s outlast the
   // longest charge: the end's motion takes over where it ends), the body leaning in and rolled to lead with the shoulder, the arms
-  // jarred by the strides; where it ends (ult_breach_end) both fists are swung up by the head and hammered down, little-finger side
-  // first, into the ground ahead with the whole weight of the body (the view thrown down with them), held there as the ground splits,
-  // then let fall out of the view as the gun comes back up (巨人化's blow, u_titan, from the guard)
+  // jarred by the strides; where it ends (ult_breach_end: a hop on, ultimates.js) both fists are swung up over the head as the body
+  // rises, held there a moment at the top of the hop, and hammered down, little-finger side first, into the ground ahead as you come
+  // down, with the whole weight of the body (the view thrown down with them); held there as the ground splits, then let fall out of the
+  // view as the gun comes back up (巨人化's blow, u_titan, from the guard, slower)
   const BG = [-0.02, -0.14, -0.37], BGQ = [0.1, 1.3, -0.15], BGE = [0.26, -0.22, -0.26], BF = [0.2, -0.3, -0.32];
   const BH = 9;
   M('u_breach', () => {
@@ -607,14 +608,15 @@
   M('u_breach_end', () => {
     const k = (d) => [
       { t: 0, p: [0.2, -0.16, -0.36], q: Q.lowFist, f: 'fist' },
-      { t: 0.1 + d, p: [0.24, 0.1, -0.3], q: [1.2, 0, -1.57], f: 'fist', e: 'o' },
-      { t: 0.22 + d, p: [0.14, -0.18, -0.48], q: Q.hammerDn, e: 'i', on: true },
-      { t: 0.28 + d, p: [0.14, -0.176, -0.478], e: 'b', s: 0.0045 },
-      { t: 0.55, p: [0.14, -0.178, -0.48], e: 'l', s: 0.0025 },
-      { t: 0.95, p: 'rest', q: RQ, f: 'rest', e: 's' }];
-    return { dur: 0.95, hit: 0.22, both: true, main: k(0), off: k(0.006),
-      body: [{ t: 0, d: 0.03, p: -0.045, r: 0.035, f: 0.045 }, { t: 0.1, d: -0.015, p: 0.035, r: 0.01 }, { t: 0.24, d: 0.14, p: -0.15, f: 0.045 }, { t: 0.55, d: 0.11, p: -0.12, f: 0.03 }, { t: 0.95 }],
-      jolt: [[0.22, 0.2]], snd: [[0, 'cl', 1.3], [0.06, 'sw', 0.35, 0.14], [0.22, 'th', 0.7]] };
+      { t: 0.26 + d, p: [0.24, 0.11, -0.3], q: [1.2, 0, -1.57], f: 'fist', e: 'o' },
+      { t: 0.38 + d, p: [0.25, 0.14, -0.28], q: [1.3, 0, -1.57], e: 's', s: 0.0025 },
+      { t: 0.52 + d, p: [0.14, -0.18, -0.48], q: Q.hammerDn, e: 'i', on: true },
+      { t: 0.58 + d, p: [0.14, -0.176, -0.478], e: 'b', s: 0.0045 },
+      { t: 0.9, p: [0.14, -0.178, -0.48], e: 'l', s: 0.0025 },
+      { t: 1.35, p: 'rest', q: RQ, f: 'rest', e: 's' }];
+    return { dur: 1.35, hit: 0.52, both: true, main: k(0), off: k(0.008),
+      body: [{ t: 0, d: 0.03, p: -0.045, r: 0.035, f: 0.045 }, { t: 0.26, d: -0.03, p: 0.05, r: 0.01 }, { t: 0.4, d: -0.035, p: 0.06 }, { t: 0.54, d: 0.16, p: -0.16, f: 0.05 }, { t: 0.9, d: 0.11, p: -0.12, f: 0.03 }, { t: 1.35 }],
+      jolt: [[0.52, 0.22]], snd: [[0, 'cl', 1.3], [0.2, 'cl', 1.1], [0.4, 'sw', 0.38, 0.16], [0.52, 'th', 0.75]] };
   });
 
   // 標的指定: the left hand comes off the fore-end with the first finger out, levelled ahead beside the aim (not over it), and laid on

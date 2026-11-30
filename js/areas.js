@@ -28,7 +28,8 @@
     if (G.Run.isBoss(nextArea)) return ['boss'];
     if (G.Run.isPrep(nextArea)) return ['shop']; // the area before a guardian is always a single merchant hall
     const rg = new G.RNG((GM.seed ^ U.hashStr('gates' + nextArea)) >>> 0), r = () => rg.next(); // from the run's own random key: the same doors after a restart
-    const keys = Object.keys(AR.TYPES).filter((k) => k !== 'boss' && AR.TYPES[k].min <= nextArea);
+    // (the auction house, 競売所, is not offered: pokobi, 2026-12-01. The room itself stays - the dev menu still opens it)
+    const keys = Object.keys(AR.TYPES).filter((k) => k !== 'boss' && k !== 'auction' && AR.TYPES[k].min <= nextArea);
     const out = [];
     // always offer at least one fight so the build keeps growing
     const fights = keys.filter((k) => k === 'combat' || k === 'elite' || k === 'cursed');

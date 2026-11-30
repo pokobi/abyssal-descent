@@ -619,19 +619,42 @@
       + k('バッグ', 'インベントリ・装備・ステータス（防具・アタッチメントの付け替え）') + k('バッグの中', 'ドラッグで移動／長押しでメニュー（使う・装着・分ける など）／2回タップで反対側へ移す・使う／持ったまま2本目の指でタップで回転') + k('ポーズ', 'ポーズ（図鑑・設定・操作方法）')
       + (bind('ping') ? k('ピン', '見ている所に印を付ける') : '');
   };
-  // ---- iPhone: Safari cannot go fullscreen, an app added to the home screen can. Said once on the title screen, until dismissed ----
-  const isIPhone = /iPhone|iPod/.test(navigator.userAgent), standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
-  let tip = null;
-  function homeTip() {
-    if (!isIPhone || standalone) return;
-    const S = opts(), on = GMr() && GMr().state === 'title' && !S.mNoHomeTip && !doc.querySelector('#screens .panel');
-    if (on && !tip) {
-      tip = doc.createElement('div'); tip.id = 'm-hometip';
-      tip.innerHTML = '<b>全画面で遊ぶには</b><span>Safariの共有ボタン（□↑）→「ホーム画面に追加」→ 追加したアイコンから起動。<br>Safariとは記録が別になることがあります。</span><div><button data-a="later">閉じる</button><button data-a="never">今後表示しない</button></div>';
-      tip.addEventListener('click', (e) => { const a = e.target.dataset && e.target.dataset.a; if (!a) return; if (a === 'never') { S.mNoHomeTip = 1; G.save.write(); } tip.remove(); tip = 0; });
-      doc.body.appendChild(tip);
-    } else if (!on && tip) { tip.remove(); tip = null; }
+  // ---- iPhone / iPad: the browser's bars cannot be hidden from the page; an app added to the home screen has none. Until the game is opened
+  // that way, a full-screen card says how, every time the page is opened ("このまま遊ぶ" hides it for this time only). In an app's own browser
+  // (LINE, X, ...) nothing can be added to the home screen: the card says to open the page in Safari instead. Never on Android or a computer.
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPod|iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+  const inApp = /\bLine\/|FBAN|FBAV|Instagram|Twitter|MicroMessenger|KAKAOTALK|Discord/i.test(ua);
+  const IC_SHARE = '<svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H5.5v10.5h13V10H16"/></svg>';
+  const IC_ADD = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+  if (isIOS && !standalone) {
+    const tip = doc.createElement('div'); tip.id = 'm-hometip';
+    tip.innerHTML = inApp
+      ? '<div class="ht-box"><div class="ht-t">Safariで開いてください</div>'
+        + '<div class="ht-s">このアプリの中のブラウザでは、画面の上下にバーが残り、ボタンが押しにくくなります。メニュー（… や 共有）から「Safariで開く」を選んでください。</div>'
+        + '<div class="ht-btns"><button class="ht-main" data-a="copy">アドレスをコピー</button></div>'
+        + '<button class="ht-later" data-a="later">このまま遊ぶ</button></div>'
+      : '<div class="ht-box"><div class="ht-t">ホーム画面に追加して遊んでください</div>'
+        + '<div class="ht-s">ブラウザのままでは画面の上下にバーが残り、ボタンが隠れたり押しにくくなります。</div>'
+        + '<ol class="ht-steps">'
+        + '<li><span class="ht-ic">' + IC_SHARE + '</span><span>共有ボタンを押す</span></li>'
+        + '<li><span class="ht-ic">' + IC_ADD + '</span><span>「ホーム画面に追加」を選ぶ</span></li>'
+        + '<li><span class="ht-ic ht-app"><img src="icons/icon-180.png" alt=""></span><span>追加されたアイコンから開く</span></li>'
+        + '</ol>'
+        + '<div class="ht-note">ブラウザで遊んだ記録は、ホーム画面から開いた方には引き継がれません。</div>'
+        + '<button class="ht-later" data-a="later">このまま遊ぶ</button></div>';
+    tip.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('[data-a]'), k = a && a.dataset.a; if (!k) return;
+      if (k === 'later') { tip.remove(); return; }
+      if (k === 'copy') {
+        const done = () => { a.textContent = 'コピーしました'; };
+        try { navigator.clipboard.writeText(location.href).then(done, () => { a.textContent = location.href; }); } catch (err) { a.textContent = location.href; }
+      }
+    });
+    doc.body.appendChild(tip);
+    // (upright with the lock on, the phone never turns the page: say where the lock is)
+    const ms = rot.querySelector('.mr-s'); if (ms) ms.insertAdjacentHTML('afterend', '<div class="mr-s mr-ios">横にならない時は、コントロールセンターの「画面縦向きのロック」を切ってください</div>');
   }
-  setInterval(homeTip, 500);
   window.__mobile = { kd, ku, tapKey, releaseAll, layout, editor };
 })();

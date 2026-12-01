@@ -1,5 +1,5 @@
 'use strict';
-// Duels (parry phases) for three guardians: 影縫いの剣客・朧, 虚ろなる騎士王, 狂乱の獄囚.
+// Duels (parry phases) for three guardians: シャドウデュエリストオボロ, ホロウキング, マッドプリズナー.
 // At 70% and 35% of its health the guardian calls a duel: everything else is cleared away, a golden ring closes around the two of you, your melee weapon
 // is forced into your hand and guns / skills / items / attacks are sealed. A white gauge appears under its health bar; while any of it is left its health
 // cannot fall. It attacks only in melee, with a golden flash just before each blow lands: pressing guard (reload) in that moment parries (no damage, the
@@ -68,7 +68,7 @@
   function arm(b) {
     const s = (b.duelSt = { n: 0, wg: 0, wgMax: 0, stunT: 0 });
     const pt0 = b.phaseText.bind(b);
-    b.phaseText = () => (D.cur && D.cur.b === b ? `⚔ 決闘中 — 金色に光った瞬間に${D.keyName()}でパリィ（ブレイクゲージを削り切ればブレイク）` : s.stunT > 0 ? `💥 ブレイク — 総攻撃の好機！（防御ダウン${Math.round(D.STUN_DOWN * 100)}%）` : s.wg > 0 ? '⚪ ブレイクゲージ（盾）を削り切るまで本体は無傷' : pt0());
+    b.phaseText = () => (D.cur && D.cur.b === b ? `⚔ デュエル中 — 金色に光った瞬間に${D.keyName()}でパリィ（ブレイクゲージを削り切ればブレイク）` : s.stunT > 0 ? `💥 ブレイク — 総攻撃の好機！（防御ダウン${Math.round(D.STUN_DOWN * 100)}%）` : s.wg > 0 ? '⚪ ブレイクゲージ（盾）を削り切るまで本体は無傷' : pt0());
     // its health only falls while no white gauge is left; what would have come off goes into the gauge instead (at a rate)
     let hp = b.hp;
     Object.defineProperty(b, 'hp', { configurable: true, get: () => hp, set: (v) => {
@@ -124,7 +124,7 @@
     G.sfx.monster(b.pos, 'roar', 0.6, 1.3); G.sfx.bell && G.sfx.bell(); G.player.addShake(0.4);
     D.onBegin(d);
     D.syncMe(d);
-    if (!D.mine()) G.ui.toast(`⚔ 決闘 — ${D.nameOf(d.who)} が ${b.def.name} と一騎打ち`, 'warn');
+    if (!D.mine()) G.ui.toast(`⚔ デュエル — ${D.nameOf(d.who)} が ${b.def.name} と一騎打ち`, 'warn');
     return d;
   };
   D.onBegin = () => {}; D.onEnd = () => {}; D.onCombo = () => {}; D.onParry = () => {}; D.onSwitch = () => {}; // co-op hooks
@@ -134,7 +134,7 @@
     d.who = id; d.readUntil = d.t + D.READ; d.combo = null; d.cd = 1.0; d.slotT = 0; d.lockUntil = -9; d.lastHit = undefined;
     D.onSwitch(d);
     D.syncMe(d);
-    if (!D.mine()) G.ui.toastSmall(`⚔ 決闘の相手が ${D.nameOf(id)} に代わった`);
+    if (!D.mine()) G.ui.toastSmall(`⚔ デュエルの相手が ${D.nameOf(id)} に代わった`);
   };
   // each machine puts its own player in or out of the duel as the duellist changes
   D.syncMe = function (d) {
@@ -158,7 +158,7 @@
     leaveMe(d);
     if (me) G.player.invulnT = Math.max(G.player.invulnT || 0, 1);
     if (D.authority) { stopBoss(b); if (b.recover && !broke) b.recover(1.5); }
-    if (!broke && b.duelSt.wg > 0) G.ui.toast('⏳ 決闘の時間切れ — ブレイクゲージが盾として残った（削り切るまで本体は無傷）', 'warn');
+    if (!broke && b.duelSt.wg > 0) G.ui.toast('⏳ デュエルの時間切れ — ブレイクゲージが盾として残った（削り切るまで本体は無傷）', 'warn');
     D.onEnd(d, broke);
   };
   D.abort = function () { const d = D.cur; if (!d) return; D.cur = null; dropRing(d); leaveMe(d); };
@@ -180,7 +180,7 @@
     lockHud(true);
     ov(); OV.className = 'on';
     guideReset();
-    banner(`⚔ 決闘`, `${b.def.name}との一騎打ち`);
+    banner(`⚔ デュエル`, `${b.def.name}との一騎打ち`);
     // (the rule is not a toast any more: the guide stays up, large, until the first blow can come - see hud)
   }
   function leaveMe() {
@@ -555,7 +555,7 @@ html.m #duel-ov .dv-low.me .dv-key { font-size: 1.3em; }
     if (!OV) {
       OV = document.createElement('div'); OV.id = 'duel-ov';
       OV.innerHTML = '<div class="dv-frame"></div><div class="dv-bar t"></div><div class="dv-bar b"></div><div class="dv-flash"></div><div class="dv-banner"></div><div class="dv-pop"></div><div class="dv-low"><div class="dv-lt"></div><div class="dv-time"><i></i></div></div>'
-        + '<div class="dv-guide"><div class="dg-h"><b>決闘</b></div><div class="dg-row"><div class="dg-main"><span><em>金色</em>に光った瞬間に</span><span class="dg-k"></span><span>でパリィ</span></div>'
+        + '<div class="dv-guide"><div class="dg-h"><b>デュエル</b></div><div class="dg-row"><div class="dg-main"><span><em>金色</em>に光った瞬間に</span><span class="dg-k"></span><span>でパリィ</span></div>'
         + '<div class="dg-cd"><small>開始まで</small><span><b class="dg-n"></b><small>秒</small></span></div></div><div class="dg-bar"><i></i></div>'
         + '<div class="dg-more"><div><b>押しっぱなしは効かない</b> — 光る前から押していると失敗する</div><div>パリィのたびにブレイクゲージが削れる。削り切ると<b>ブレイク</b> — 総攻撃の好機</div><div>失敗すると一撃を受ける。時間切れならブレイクゲージが盾として残る</div></div></div>'
         + '<svg class="dv-arrow"><path class="da-p"></path><path class="da-h"></path></svg><div class="dv-ring"></div>';
@@ -646,13 +646,13 @@ html.m #duel-ov .dv-low.me .dv-key { font-size: 1.3em; }
     if (mine && fight) {
       // the band in the fight: the key, drawn as a key, is the largest thing in it
       const sig = 'f|' + keySig() + '|' + d.note;
-      if (lt._t !== sig) { lt.innerHTML = `<span>⚔ 決闘中 — 金色に光ったら</span>${keyCap()}<span class="lt-b">残り <b class="lt-s"></b>秒</span>${d.note ? `<span class="lt-n">${U.esc(d.note)}</span>` : ''}`; lt._t = sig; lt._s = -1; }
+      if (lt._t !== sig) { lt.innerHTML = `<span>⚔ デュエル中 — 金色に光ったら</span>${keyCap()}<span class="lt-b">残り <b class="lt-s"></b>秒</span>${d.note ? `<span class="lt-n">${U.esc(d.note)}</span>` : ''}`; lt._t = sig; lt._s = -1; }
       const s = Math.ceil(left); if (lt._s !== s) { lt.querySelector('.lt-s').textContent = s; lt._s = s; }
       // (a phone: the band keeps to the left of the round button it names)
       const r = isM() && mbBtn() && mbBtn().getBoundingClientRect();
       low.style.left = r && r.width ? Math.max(low.offsetWidth / 2 + 8, Math.min(innerWidth / 2, r.left - 14 - low.offsetWidth / 2)).toFixed(0) + 'px' : '';
     } else {
-      const txt = !mine ? `⚔ ${U.esc(D.nameOf(d.who))} が決闘中（残り ${Math.ceil(left)}秒）${d.note ? '　' + U.esc(d.note) : ''}` : `⚔ 決闘開始まで ${wait}秒`;
+      const txt = !mine ? `⚔ ${U.esc(D.nameOf(d.who))} がデュエル中（残り ${Math.ceil(left)}秒）${d.note ? '　' + U.esc(d.note) : ''}` : `⚔ デュエル開始まで ${wait}秒`;
       if (lt._t !== txt) { lt.innerHTML = txt; lt._t = txt; }
       low.style.left = '';
     }
@@ -693,12 +693,12 @@ html.m #duel-ov .dv-low.me .dv-key { font-size: 1.3em; }
     let home = null; const extra = [];
     try {
       o.className = 'on';
-      banner('⚔ 決闘', `${name || ''}との一騎打ち`);
+      banner('⚔ デュエル', `${name || ''}との一騎打ち`);
       g.querySelector('.dg-k').innerHTML = keyCap('big'); n.textContent = Math.ceil(D.INTRO + D.READ); g.querySelector('.dg-bar i').style.width = '60%';
       g.className = 'dv-guide more'; void g.offsetWidth; g.classList.add('on');
       g.style.bottom = 'auto'; g.style.top = Math.round(innerHeight * 0.31) + 'px';
       low.className = 'dv-low wait';
-      lt.innerHTML = `<span>⚔ 決闘中 — 金色に光ったら</span>${keyCap()}<span class="lt-b">残り <b class="lt-s">${D.LIMIT}</b>秒</span><span class="lt-n">次の決闘</span>`;
+      lt.innerHTML = `<span>⚔ デュエル中 — 金色に光ったら</span>${keyCap()}<span class="lt-b">残り <b class="lt-s">${D.LIMIT}</b>秒</span><span class="lt-n">次のデュエル</span>`;
       o.querySelector('.dv-time i').style.width = '100%';
       // (and what a duel changes on the HUD, drawn the same way above the black: the guardian's white gauge - moved in here for the
       // time - an ability locked, and the bottom right greyed, as copies of them)

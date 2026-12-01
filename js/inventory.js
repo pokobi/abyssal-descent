@@ -112,7 +112,7 @@
     return [1, 1];
   };
   // guns lie flat: sidearms are short, long guns long
-  IV.gunSize = (d) => (/ハンドガン|リボルバー|ネイルガン|雷管銃/.test(d.cat) ? [2, 1] : /サブマシンガン|クロスボウ/.test(d.cat) ? [3, 1] : [4, 1]);
+  IV.gunSize = (d) => (/ハンドガン|リボルバー|ネイルガン|ライトニングガン/.test(d.cat) ? [2, 1] : /サブマシンガン|クロスボウ/.test(d.cat) ? [3, 1] : [4, 1]);
   IV.isArm = (it) => !!it && (it.type === 'gun' || it.type === 'melee');
   IV.size = function (it) { const [w, h] = IV.baseSize(it); return it.rot ? [h, w] : [w, h]; };
   IV.stacks = (it) => it.type === 'item' || it.type === 'part';
@@ -176,8 +176,8 @@
     }
     if ((c.kind === 'bag' || c.kind === 'spec') && G.save) {
       // the first repair kit ever picked up: one quiet line on how it is used (the item card keeps its short hint)
-      if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ 名工の補修具：インベントリで防具にドラッグして耐久を修復');
-      if (it.type === 'item' && it.id === 'u_hammer' && !G.save.data.codex.items.u_hammer && G.ui && G.ui.toastSmall) G.ui.toastSmall('🔨 鍛冶神の槌：インベントリで武器にドラッグして強化値+2');
+      if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ マスターリペアキット：インベントリで防具にドラッグして耐久を修復');
+      if (it.type === 'item' && it.id === 'u_hammer' && !G.save.data.codex.items.u_hammer && G.ui && G.ui.toastSmall) G.ui.toastSmall('🔨 ゴッドフォージハンマー：インベントリで武器にドラッグして強化値+2');
       G.save.mark('items', it.id);
     }
     if (it.n <= 0) { IV.changed(c); return 0; }
@@ -228,7 +228,7 @@
   IV.BAG = [14, 6];
   // special slots: 4 cells each for grenades (G), healing (key 4) and support items (key 5); they only accept their own kind
   IV.SPEC = [
-    { id: 'g', name: '投擲物', icon: '💣', key: 'grenade' },
+    { id: 'g', name: 'グレネード', icon: '💣', key: 'grenade' },
     { id: 'c1', name: '消耗品', icon: '🧪', key: 'item1' },
     { id: 'c2', name: '消耗品', icon: '🧪', key: 'item2' },
   ];
@@ -245,7 +245,7 @@
     if (!P || !r || !(n > 0)) return false;
     if (!P.parts) P.parts = {};
     P.parts[r] = (P.parts[r] || 0) + n;
-    if (!quiet && G.ui && G.ui.toastSmall) { const d = G.PART_BY_ID[G.Parts.id(r)]; G.ui.toastSmall(`${d.icon} ${d.name}${n > 1 ? ` ×${n}` : ''} → 部品の欄（${P.parts[r]}個）`); }
+    if (!quiet && G.ui && G.ui.toastSmall) { const d = G.PART_BY_ID[G.Parts.id(r)]; G.ui.toastSmall(`${d.icon} ${d.name}${n > 1 ? ` ×${n}` : ''} → パーツの欄（${P.parts[r]}個）`); }
     if (G.save) G.save.mark('items', G.Parts.id(r));
     if (P.bag) IV.changed(P.bag);
     return true;
@@ -284,7 +284,7 @@
   // ---- automatic armour choice ----
   // One score per piece, in defence points: defence + what its fixed effects and enchantments are worth - what its weight costs,
   // all scaled down as the piece wears out (a piece about to break is never chosen over a sound one).
-  // SCORE_W: defence points per 1.0 of a stat (an enchantment of v% adds v/100; 属性熟練, 最大HP and 再生 are plain numbers).
+  // SCORE_W: defence points per 1.0 of a stat (an enchantment of v% adds v/100; 属性熟練, 最大HP and リジェネ are plain numbers).
   // One point of defence is about +1% effective HP (damage x 100 / (100 + defence)), the yardstick for the rest.
   IV.SCORE_W = {
     dmg: 100, armor: 120, healMul: 40, critChance: 50, critMul: 15, moveSpeed: 80, reloadSpeed: 40, luck: 50, skillDmg: 50, meleeDmg: 40,
@@ -313,8 +313,8 @@
   // locks (🔒, set in the inventory screen): a locked part is never changed automatically. Kept with the run (IV.snap / IV.load)
   IV.locked = (P, slot) => !!(P && P.armLock && P.armLock[slot]);
   IV.setLock = function (P, slot, on) { if (!P.armLock) P.armLock = {}; if (on) P.armLock[slot] = true; else delete P.armLock[slot]; if (P.bag) IV.changed(P.bag); };
-  // the main two differences between two pieces, for the notice ("防御+3、会心率+2%")
-  const DIFF_NAME = { statusRes: '状態異常の短縮', dotRes: '炎上と毒の軽減', blastRes: '爆発の軽減', sprintRamp: 'スプリント加速', jumpPower: 'ジャンプ力', slideBoost: 'スライディング加速', airControl: '空中制御', meleeCd: '近接の間隔短縮', recoil: '反動', hpRegen: '再生/秒' };
+  // the main two differences between two pieces, for the notice ("防御+3、クリティカル率+2%")
+  const DIFF_NAME = { statusRes: '状態異常の短縮', dotRes: 'バーンとポイズンの軽減', blastRes: '爆発の軽減', sprintRamp: 'スプリント加速', jumpPower: 'ジャンプ力', slideBoost: 'スライディング加速', airControl: 'エアコントロール', meleeCd: '近接の間隔短縮', recoil: 'リコイル', hpRegen: 'リジェネ/秒' };
   const diffName = (k) => { const E = G.ENCHANTS.find((e) => e.stat === k); if (E && !E.perEl) return [E.name, !E.flat]; if (DIFF_NAME[k]) return [DIFF_NAME[k], k !== 'hpRegen']; const N = G.STAT_NAMES && G.STAT_NAMES[k]; return N ? [N[1], N[2] !== 'n'] : [k, true]; };
   const signed = (v) => (v > 0 ? '+' : '') + v;
   IV.diffText = function (a, b) {
@@ -483,7 +483,7 @@
   // chests: plain 4x3 / fine 5x4 / ornate 6x5 / guardian reliquary 8x6; contents grow with the grade and depth
   IV.chestLoot = function (tier) {
     const P = G.player, luck = (P.stats.luck || 0) + (P.stats.chestBonus || 0);
-    const c = IV.container([4, 5, 6, 8][tier] || 6, [3, 4, 5, 6][tier] || 5, ['古びた宝箱', '上等な宝箱', '装飾された宝箱', '守護者の秘宝箱'][tier] || '宝箱', 'chest');
+    const c = IV.container([4, 5, 6, 8][tier] || 6, [3, 4, 5, 6][tier] || 5, ['オールドチェスト', 'ファインチェスト', 'オーネイトチェスト', 'ガーディアンズチェスト'][tier] || '宝箱', 'chest');
     const n = ([U.randi(1, 3), U.randi(2, 4), U.randi(4, 6), U.randi(6, 8)][tier]) || 5;
     if (tier >= 3) {
       const gk = pickR({ armor: 55, att: 25, item: 20 });

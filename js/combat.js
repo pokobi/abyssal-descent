@@ -97,8 +97,8 @@
     if (e.stunRes >= 0.85) { e.stunImmuneUntil = now + e.st.stun + 3.5; e.stunRes = 0; G.fx.dmgNum(e.centerPos().add(new THREE.Vector3(0, 0.6, 0)), 'スタン耐性', 'immune'); }
   };
   C.fear = function (e, d) { if (!e.alive || e.boss) return; e.st.fear = Math.max(e.st.fear || 0, d); };
-  // you in the blast of a shell of 支援砲撃 (yours, or a friend's in co-op: coop/fxsync.js): -40% to your speed for t s (player.js),
-  // the screen dusted brown while it lasts (pstatus.js 足止め)
+  // you in the blast of a shell of アーティラリーストライク (yours, or a friend's in co-op: coop/fxsync.js): -40% to your speed for t s (player.js),
+  // the screen dusted brown while it lasts (pstatus.js サプレス)
   C.selfSlow = function (t) { const P = G.player; if (!P || P.dead || !(t > 0)) return; P.st.shellSlow = Math.max(P.st.shellSlow || 0, t); };
 
   // ---------------- coins & pickups ----------------
@@ -186,20 +186,20 @@
   // through: a hit is x 2 / (2 - down - ignore), the two together at most 100% (x2). Nothing stripped: x1, the numbers as before.
   // 防御ダウン sits on the foe: per source { v: share, t: seconds left }; a source put on again keeps the larger share and the longer
   // time, different sources add up. A guardian's whole body shares one (the boss, not each part) and takes it at half; the duel's break
-  // (duel.js) is its own 70% and is not halved. 防御無視 is the attacker's: P.stats.defIgnore, the gun's (its parts, 穿岩),
-  // a skill augment's, a boon's for this one blow, info.defIgnore. 鉄面 (a mutation) takes both at half.
+  // (duel.js) is its own 70% and is not halved. 防御無視 is the attacker's: P.stats.defIgnore, the gun's (its parts, ロックボア),
+  // a skill augment's, a boon's for this one blow, info.defIgnore. アイアンフェイス (a mutation) takes both at half.
   // Not scaled: what is an exact share or amount (info.fixed: the break's 12%, executes, a share of max HP), the field's own harm (src 'env').
   C.DEF_BREAK = 0.7;
   const defHolder = (e) => { const B = G.bosses && G.bosses.active; return e && e.multiPart && B && B.parts && B.parts.includes(e) ? B : e; };
   C.defHolder = defHolder;
-  const ddBoost = () => (P && P.has('o_collapse') ? 1.5 : 1); // 総崩れ: every share you put on x1.5 (the break is not yours)
+  const ddBoost = () => (P && P.has('o_collapse') ? 1.5 : 1); // コラプス: every share you put on x1.5 (the break is not yours)
   C.defDown = function (e, id, v, t, o) {
     const h = defHolder(e); if (!h || h.dead || (e.alive === false && !e.multiPart)) return;
     if (!(o && o.raw)) v *= ddBoost();
     const m = h.defDown || (h.defDown = {}), c = m[id];
     if (c && c.t > 0) { c.v = Math.max(c.v, v); c.t = Math.max(c.t, t); } else m[id] = { v, t };
   };
-  // a share that builds a step a hit up to max, held for t s from the last hit (削岩弾, 穿岩の長銃, 削り刃)
+  // a share that builds a step a hit up to max, held for t s from the last hit (ドリルラウンド, ロックボアライフル, グラインドブレード)
   C.defStack = function (e, id, step, max, t) {
     const h = defHolder(e); if (!h || h.dead || (e.alive === false && !e.multiPart)) return;
     const k = ddBoost(), m = h.defDown || (h.defDown = {}), c = m[id];
@@ -210,7 +210,7 @@
     const h = defHolder(e); if (!h) return 0;
     let s = 0;
     if (h.defDown) for (const id in h.defDown) { const c = h.defDown[id]; if (c.t > 0) s += c.v; }
-    if (e.st && e.st.burn > 0 && P && P.has('el_heatarmor')) s += 0.15 * ddBoost(); // 熱で緩む鎧: while it burns
+    if (e.st && e.st.burn > 0 && P && P.has('el_heatarmor')) s += 0.15 * ddBoost(); // メルティングアーマー: while it burns
     if (e.boss || h.boss) s *= 0.5;
     if (h.duelSt && h.duelSt.stunT > 0) s += (G.Duel && G.Duel.STUN_DOWN) || C.DEF_BREAK; // (the duel's break: duel.js)
     return Math.min(1, s);
@@ -222,7 +222,7 @@
     if (crit && P.has('o_vital')) v += 0.3;
     if (src === 'melee' && info.backstab && P.has('k_rearstrike')) v += 0.4;
     const sk = info.sk || ((src === 'skill' || src === 'explosion') && C.curSk);
-    if (sk && G.abilities && G.abilities.skm) v += 0.4 * (G.abilities.skm(sk).x_dpierce || 0); // 貫く穂先 (投槍)
+    if (sk && G.abilities && G.abilities.skm) v += 0.4 * (G.abilities.skm(sk).x_dpierce || 0); // ピアシングスピア (ジャベリン)
     return Math.max(0, v);
   };
   C.defK = function (e, info, src, crit) {
@@ -232,7 +232,7 @@
     const t = Math.min(1, down + ig);
     return t > 0 ? 2 / (2 - t) : 1;
   };
-  // what strips the defence as a blow lands: 削岩弾 (each round), 穿岩の長銃 (each headshot), 破城鎚 (a heavy blow)
+  // what strips the defence as a blow lands: ドリルラウンド (each round), ロックボアライフル (each headshot), バタリングラム (a heavy blow)
   C.defOnHit = function (e, info, src) {
     const w = info.weapon;
     if (src === 'bullet' && w && w.def && w.def.kind === 'weapon') {
@@ -270,7 +270,7 @@
     const ctx = { e, bonus: 0, head: !!info.head, src, dist, weapon: info.weapon, proc: !!info.proc, execute: false, crit: false, part: info.part, lowHit: info.lowHit, shieldBonus: 0, heavy: !!info.heavy, backstab: !!info.backstab, forceCrit: false, pile: !!info.pile };
     if (!info.noBuffs && src !== 'dot') G.buffs.emit('preHit', ctx);
     let add = st.dmg + ctx.bonus;
-    if (src === 'skill') add += st.skillDmg; if (info.ult) add += st.ultDmg || 0; // (an ultimate's own damage whatever its source: the grenades of 弾帯一斉投擲 are blasts)
+    if (src === 'skill') add += st.skillDmg; if (info.ult) add += st.ultDmg || 0; // (an ultimate's own damage whatever its source: the grenades of バンドリアボレー are blasts)
     if (src === 'explosion') add += st.explosionDmg;
     if (info.grenade) add += st.grenadeDmg;
     if (src === 'melee') add += st.meleeDmg;
@@ -289,20 +289,20 @@
     let crit = false;
     if (src === 'bullet' || src === 'melee' || src === 'skill' || src === 'ally') {
       let cc = st.critChance + (info.critBonus || 0);
-      // 標的指定 (ultimates.js, vfx.js foeMark): on a marked foe every hit is a crit, at the usual crit multiplier (nothing added since 2026-11-29)
+      // ターゲットマーク (ultimates.js, vfx.js foeMark): on a marked foe every hit is a crit, at the usual crit multiplier (nothing added since 2026-11-29)
       const tm = e._tmarkUntil > G.game.time;
       if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul; }
     }
-    ctx.crit = crit; info.wasCrit = crit; // (read back by the gun that fired: 月影)
+    ctx.crit = crit; info.wasCrit = crit; // (read back by the gun that fired: ムーンシャドウ)
     if (e.st.mark > 0) dmg *= e.st.markMul || 1.6; // 'mark' skill levels raise it
-    // elements (element.js): resistance, the element left on the foe, an amplifying reaction; 脆化 makes every blow land harder
+    // elements (element.js): resistance, the element left on the foe, an amplifying reaction; ブリトル makes every blow land harder
     const er = G.Elem && src !== 'dot' ? G.Elem.onEnemyHit(e, info, src) : null;
     if (er) dmg *= er.mul;
     if (e.st.brittle > 0) dmg *= 1 + (e.st.brittleK || 0.25);
     if (e.st.vuln > 0) dmg *= 1.15;
     // nails left in the foe (nail guns): +3% damage taken each, up to 5, for 8 s
     if (e.st.nails > 0) dmg *= 1 + 0.03 * e.st.nails;
-    // 破砕弾: the same gun on the same foe without a break of 1.5 s grows +3% a round (up to +30%)
+    // シュレッドラウンド: the same gun on the same foe without a break of 1.5 s grows +3% a round (up to +30%)
     if (src === 'bullet' && info.weapon && info.weapon.def && G.weapons.stats(info.weapon).shred) {
       const sh = e._shred, now = G.game.time;
       if (sh && sh.w === info.weapon && now - sh.t < 1.5) { sh.n = Math.min(10, sh.n + 1); sh.t = now; } else e._shred = { w: info.weapon, n: 0, t: now };
@@ -313,7 +313,7 @@
     { const dk = C.defK(e, info, src, crit); if (dk !== 1) dmg *= dk; }
     // front armour (beetles etc.)
     let armored = false;
-    if (e.def.frontArmor && src !== 'dot' && !e.st.stun && !(src === 'melee' && P.has('k_steel'))) { // (斬鉄: melee ignores front armour)
+    if (e.def.frontArmor && src !== 'dot' && !e.st.stun && !(src === 'melee' && P.has('k_steel'))) { // (スチールカッター: melee ignores front armour)
       const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw);
       const tx = P.pos.x - e.pos.x, tz = P.pos.z - e.pos.z, tl = Math.hypot(tx, tz) || 1;
       if ((fx * tx + fz * tz) / tl > 0.45) { dmg *= 1 - e.def.frontArmor; armored = true; }
@@ -430,12 +430,12 @@
         C.coins(Math.round(G.Run.income(bonus)), null);
       }
       if (info.head) G.ui.feed('ヘッドショット', 'hs');
-      if (e.elite) G.ui.feed(`精鋭撃破 ${e.def.name}`, 'big');
+      if (e.elite) G.ui.feed(`エリート撃破 ${e.def.name}`, 'big');
     }
     C._noCoins = !!e.bossSpawn; // kill hooks (bounties, midas...) pay nothing for boss adds either
     try { G.buffs.emit('onKill', { e, pos: e.centerPos(), head: !!info.head, src: info.src, overkill: overkill || 0, weapon: info.weapon, proc: info.proc }); } finally { C._noCoins = false; }
-    if (G.Classes) G.Classes.onKill(e, info); // (the class's own effect: 一点集中)
-    if (G.weapons && G.weapons.onKillTrait) G.weapons.onKillTrait(e, info); // (a crowned foe passes its crown on: 王権)
+    if (G.Classes) G.Classes.onKill(e, info); // (the class's own effect: フォーカス)
+    if (G.weapons && G.weapons.onKillTrait) G.weapons.onKillTrait(e, info); // (a crowned foe passes its crown on: クラウン)
     if (info.weapon && info.weapon.def && info.weapon.def.trait === 'killReload') { info.weapon.mag = G.weapons.stats(info.weapon).mag; info.weapon.reloading = false; }
     if (e.st.markKillReset) {
       const sk = P.skills.find((s) => s && s.id === 'mark'); if (sk) sk.cd = 0;
@@ -502,7 +502,7 @@
         if (G.Elem) G.Elem.fromStatus(e, 'volt'); // (shock leaves volt on the foe)
         break;
       case 'slow': s.slow = 4; break;
-      case 'shellSlow': s.shellSlow = Math.max(s.shellSlow || 0, stacks); break;   // (支援砲撃's shells: stacks = the s it lasts, ultimates.js)
+      case 'shellSlow': s.shellSlow = Math.max(s.shellSlow || 0, stacks); break;   // (アーティラリーストライク's shells: stacks = the s it lasts, ultimates.js)
       case 'mark': s.mark = stacks; break;
       case 'root': s.root = stacks; break;
     }
@@ -548,17 +548,17 @@
   C.speedMul = function (e) {
     const s = e.st;
     if (s.frozen > 0 || s.stun > 0 || s.root > 0) return 0;
-    if (e._blastHold > G.game.time && Math.hypot(e.vel.x, e.vel.z) >= 1.5) return 0; // 爆圧 (擲弾兵): thrown, no steps of its own (C.slamWatch)
+    if (e._blastHold > G.game.time && Math.hypot(e.vel.x, e.vel.z) >= 1.5) return 0; // ブラストプレッシャー (グレネーディア): thrown, no steps of its own (C.slamWatch)
     let m = 1;
     if (s.frost > 0) m *= 1 - Math.min(0.5, (s.frostStacks || 0) * 0.1 + 0.1);
     if (s.slow > 0) m *= 0.7;
-    if (s.shellSlow > 0) m *= 0.6; // (in a shell's blast a moment ago: 支援砲撃, ultimates.js)
+    if (s.shellSlow > 0) m *= 0.6; // (in a shell's blast a moment ago: アーティラリーストライク, ultimates.js)
     if (s.wade > 0) m *= 0.5; // (chest-deep in the drowned town's water: as slow as you are there, fields.js)
-    if (s.elSlow > 0) m *= 0.4; // a guardian caught in 凍結 (element.js)
+    if (s.elSlow > 0) m *= 0.4; // a guardian caught in フリーズ (element.js)
     if (G.game.enemyTimeScale < 1) m *= 1;
     return m * (1 + P.stats.enemySpeed) * G.Depth.speedMul(e);
   };
-  // 毒抜き: a headshot on a poisoned foe spends every stack at once for what the poison had left to do
+  // ポイズンドレイン: a headshot on a poisoned foe spends every stack at once for what the poison had left to do
   C.burstPoison = function (e) {
     const s = e.st; if (!(s.poison > 0 && s.poisonStacks > 0)) return;
     const d = (s.poisonPow || C.scale(2.4)) * s.poisonStacks * s.poison * (1 + P.stats.poisonDmg + (P.stats.dotDmg || 0));
@@ -589,7 +589,7 @@
   // your own throwable (by hand, from the ultimate, a grenade launcher's round: info.grenade) or launcher round (a grenade launcher's or
   // a rocket launcher's: info.launcher, weapons.js fireProjectile) throws you too, away from its middle, whatever your class. At your feet
   // (within 1.5 m) about three times a jump's height (13.2 m/s up against a jump's 7.6 at g 22), less toward the edge (40% there),
-  // nothing outside it; a little one (子母弾, a cluster's) half as hard. 爆圧 (擲弾兵) doubles how high and far it throws you (the speed by
+  // nothing outside it; a little one (クラスターシェル, a cluster's) half as hard. ブラストプレッシャー (グレネーディア) doubles how high and far it throws you (the speed by
   // √2: twice the speed would be four times the height). Skills, boons, melee shocks, the pile driver and barrels throw you nowhere (C.explode)
   C.selfKnock = function (pos, r, info) {
     if (!pos || !(r > 0)) return;
@@ -623,14 +623,14 @@
       return;
     }
     // your own grenade hurts you too: inside the blast you take G.GRENADE_SELF (5%) of its damage (it was 20%: far too much deep down, where grenades hit hard)
-    // (the 擲弾兵 is not hurt by its own blasts: classes.js CL.selfBlastSafe)
+    // (the グレネーディア is not hurt by its own blasts: classes.js CL.selfBlastSafe)
     if ((info.grenade || info.selfHit) && !info.isCluster && !info.noSelf && d < r && !(G.Classes && G.Classes.selfBlastSafe())) {
       C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 5% of the grenade's damage (before your armour)
-      if (info.selfSlow) C.selfSlow(info.selfSlow); // (支援砲撃's shell: slowed as the foes in it are)
+      if (info.selfSlow) C.selfSlow(info.selfSlow); // (アーティラリーストライク's shell: slowed as the foes in it are)
     }
     // your own grenade, launcher round or rocket throws you too (C.selfKnock; not what a friend's blast shows here)
     if ((info.grenade || info.launcher) && !info.pile && !info.remoteViz && !info.ally) C.selfKnock(pos, r, info);
-    // 爆圧 (擲弾兵): the blast throws twice as hard, and a foe it throws into a wall is struck by half the blast again (slamWatch)
+    // ブラストプレッシャー (グレネーディア): the blast throws twice as hard, and a foe it throws into a wall is struck by half the blast again (slamWatch)
     const kb = (info.knock ?? 6) * (G.Classes ? G.Classes.blastKnockK() : 1), slam = !!(G.Classes && G.Classes.slam()) && kb > 0;
     for (const e of G.enemies.inRadius(pos, r + 0.6)) {
       if (info.los && !C.pileLos(pos, e)) continue;
@@ -648,7 +648,7 @@
     if (!info.proc) G.buffs.emit('onExplode', { pos, radius: r });
     if (G.Fields) G.Fields.onExplode(pos, r);
     if (info.cluster) for (let i = 0; i < info.cluster; i++) C.spawnProjectile({ kind: 'grenade', pos: pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-5, 5), U.rand(5, 8), U.rand(-5, 5)), grav: 18, owner: 'player', dmg: dmg * 0.4, explode: r * 0.55, fuse: U.rand(0.5, 0.9), bounce: true, info: { src: 'explosion', sk: info.sk, isCluster: true, small: true } });
-    // (子母弾 of the 擲弾兵 scatters little ones of the throwable's own kind instead: abilities.js grenadeEffect. Not both)
+    // (クラスターシェル of the グレネーディア scatters little ones of the throwable's own kind instead: abilities.js grenadeEffect. Not both)
     if (info.grenade && P.has('g_cluster') && !info.isCluster && !(G.Classes && G.Classes.clusterAll())) {
       for (let i = 0; i < 3; i++) C.spawnProjectile({ kind: 'grenade', pos: pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-5, 5), U.rand(5, 8), U.rand(-5, 5)), grav: 18, owner: 'player', dmg: dmg * 0.35, explode: r * 0.55, fuse: U.rand(0.6, 1.0), bounce: true, info: { src: 'explosion', grenade: true, isCluster: true, small: true } });
     }
@@ -744,7 +744,7 @@
     info = info || {};
     if (P.invulnT > 0 || (G.game.dev && G.game.dev.god)) return 0;
     if (G.Shrine && G.Shrine.blockHurt(info)) return 0; // (a foe of the trial, the shrine's veil between it and you: shrine.js)
-    if (G.Classes && G.Classes.parry(amount, info)) return 0; // 見切り (剣士): parried
+    if (G.Classes && G.Classes.parry(amount, info)) return 0; // フォーサイト (ソードマン): parried
     // info.fixed: an exact share of max HP (the last guardian's gravity crash): no scaling, defence, armour or dodge; shields and guard buffs still count.
     // A fall into the void (src 'fall') is fixed and more: straight off the HP, past the overshield, the guard, the shield and the caps below
     const fall = info.src === 'fall';
@@ -755,26 +755,26 @@
       // defence (from armour) is its own reduction, applied before the percentage ones
       amount *= C.ENEMY_DMG * C.defMul(P.stats.defense);
       if ((info.src === 'explosion' || info.src === 'aoe') && P.stats.blastRes) amount *= Math.max(0.2, 1 - P.stats.blastRes);
-      // an element on the blow: resistance, the element left on you, a reaction (element.js); 脆化 on you makes everything land harder
+      // an element on the blow: resistance, the element left on you, a reaction (element.js); ブリトル on you makes everything land harder
       const atkEl = info.el || (info.src !== 'dot' && info.src !== 'react' && info.src !== 'fall' && info.attacker && info.attacker.elAtk) || null;
       if (atkEl && G.Elem) amount *= G.Elem.onPlayerHit(atkEl);
       if (P.elBrittle > 0) amount *= 1.15;
       if (G.Classes && G.Classes.allyGuard()) amount *= 0.75;
-      if (G.Classes) amount *= G.Classes.hurtMul(info); // (the 擲弾兵's weakness: a foe within 5 m)
+      if (G.Classes) amount *= G.Classes.hurtMul(info); // (the グレネーディア's weakness: a foe within 5 m)
     }
     const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem };
     G.buffs.emit('preDamaged', ctx);
     if (ctx.block) return 0;
     if (P.pileState === 'charge') ctx.red += 0.5;
     let armor = info.fixed ? 0 : U.clamp(P.stats.armor + ctx.red, -1, 0.85);
-    const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // 鉄壁 (重装兵): its own factor, the total still at most 85%
+    const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // アイアンウォール (ヘビー): its own factor, the total still at most 85%
     if (iron > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - iron));
-    { const kk = G.Classes ? G.Classes.knockK() : 1; if (kk < 1 && !P._knockSnap) { P._knockSnap = P.vel.clone(); P._knockK = kk; } } // 根を張る (重装兵): knocked half as far (player.js)
+    { const kk = G.Classes ? G.Classes.knockK() : 1; if (kk < 1 && !P._knockSnap) { P._knockSnap = P.vel.clone(); P._knockK = kk; } } // テイクルート (ヘビー): knocked half as far (player.js)
     let dmg = amount * (1 - armor);
     if (G.weapons.guardAbsorb && !fall) dmg = G.weapons.guardAbsorb(dmg, info); // a melee guard held up towards the hit
-    if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // 携行防盾 (重装兵): the shield raised with the sights
+    if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // ポータブルシールド (ヘビー): the shield raised with the sights
     if (P.has('d_iron') && !fall) dmg = Math.min(dmg, P.stats.maxHp * 0.25);
-    // 天秤の祈り: the foes around you take the blow instead (x3: their health runs on a bigger scale)
+    // スケールズインヴォーク: the foes around you take the blow instead (x3: their health runs on a bigger scale)
     if (dmg > 0 && P.temps.has('sk_scale') && G.abilities.scale && !info.fall) {
       const A = G.abilities, r = A.scale.r, foes = G.enemies.inRadius(P.pos, r).filter((e) => e.alive && !e.ally).slice(0, 3);
       for (const e of foes) { G.fx.beam(P.chestPos(), e.centerPos(), 0xffe090, 0.05, 0.25); C.damageEnemy(e, dmg * 3, { src: 'skill', sk: 'sk_scale', proc: true, noMarker: true }); }
@@ -782,18 +782,18 @@
       G.fx.ring(P.pos.clone().setY(P.pos.y + 1), 1, 0xffe090, 0.25);
       return 0;
     }
-    if (dmg > 0 && P.temps.has('ambrosia') && !fall) setTimeout(() => { if (!P.dead) C.heal(dmg * 0.5, true); }, 0); // (神酒)
+    if (dmg > 0 && P.temps.has('ambrosia') && !fall) setTimeout(() => { if (!P.dead) C.heal(dmg * 0.5, true); }, 0); // (アンブロシア)
     if (dmg <= 0) return 0;
     if (G.Classes && !info.fixed) G.Classes.onHurt();
     let osHit = 0;
     if (P.os > 0 && !fall) { osHit = Math.min(P.os, dmg); P.os -= osHit; dmg -= osHit; C.spendOs(osHit); }
-    // lethal-blow protection (buffs: 踏みとどまり / 不死身): from high HP a single hit can't kill you outright
+    // lethal-blow protection (buffs: スタンドファスト / アンダイイング): from high HP a single hit can't kill you outright
     const und = P.has('d_undying');
     if ((und || P.has('d_grit')) && dmg >= P.hp && P.hp >= P.stats.maxHp * (und ? 0.5 : 0.8) && G.game.time - (P.lastGuardT ?? -99) > (und ? 10 : 25)) {
       dmg = Math.max(0, P.hp - 1); P.lastGuardT = G.game.time; P.invulnT = Math.max(P.invulnT || 0, 0.8);
       G.ui.toast('💢 致命の一撃を耐えた！', 'warn'); G.sfx.heartbeat(1);
     }
-    if (G.Classes) dmg = G.Classes.lethal(dmg); // 不屈 (重装兵): before a soul lantern
+    if (G.Classes) dmg = G.Classes.lethal(dmg); // アンブレイカブル (ヘビー): before a soul lantern
     if (P.temps.has('ult_bastion') && G.PStatus && G.PStatus.guardHit) G.PStatus.guardHit(amount, dmg + osHit);
     const atk = info.attacker;
     if (atk && atk.alive && atk.isEnemy) {
@@ -849,7 +849,7 @@
     const PG = G.Props.PG;
     let g;
     if (kind.startsWith('gl_')) { g = G.GrenFX.build(kind.slice(3)); g.userData.kind = kind; G.scene.add(g); return g; } // a throwable's own model
-    if (kind === 'flare' && G.vfx.flareProj) { g = G.vfx.flareProj(); g.userData.kind = kind; G.scene.add(g); return g; } // 支援砲撃's flare, lit (vfx.js)
+    if (kind === 'flare' && G.vfx.flareProj) { g = G.vfx.flareProj(); g.userData.kind = kind; G.scene.add(g); return g; } // アーティラリーストライク's flare, lit (vfx.js)
     const add = (geo, mat, sx, sy, sz, x, y, z, rx, ry, rz) => { const mm = new THREE.Mesh(geo, mat); mm.scale.set(sx, sy, sz); mm.position.set(x || 0, y || 0, z || 0); mm.rotation.set(rx || 0, ry || 0, rz || 0); g.add(mm); return mm; };
     g = new THREE.Group();
     const glow = (c, s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: G.fx.tone ? G.fx.tone(c) : c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.setScalar(s); g.add(sp); return sp; };
@@ -1179,7 +1179,7 @@
       if (z.follow) z.pos.set(pl.pos.x, pl.pos.y, pl.pos.z);
       const p = z.pos, r = z.r;
       G.vfx.zoneTick(z, dt); // (its look: a ground area drawn exactly to r, and what rises from it: vfx.js, shared with the co-op pictures)
-      // 腐蝕の雨: the acid pool's look (vfx.js) and the rain coming down into it - thin dull streaks and the hiss where they land
+      // アシッドレイン: the acid pool's look (vfx.js) and the rain coming down into it - thin dull streaks and the hiss where they land
       if (z.rain && z.t < z.dur - 0.2) {
         // (falling streaks, slanting a little with the wind, dying out in the last 3 m; where they land, a small pale hiss)
         for (let n = 0, m = dt * r * r * 6; n < m || Math.random() < m - n; n++) {
@@ -1214,7 +1214,7 @@
             else if (z.kind === 'smoke') e.blindT = 1;
             else if (z.kind === 'gravity') { /* pull handled continuously below */ }
             else if (z.kind === 'whirl') C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true });
-            else if (z.kind === 'acid') { if (z.down) C.defDown(e, 'acidrain', z.down, iv + 0.15); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); } // 腐蝕の雨: 防御ダウン while inside
+            else if (z.kind === 'acid') { if (z.down) C.defDown(e, 'acidrain', z.down, iv + 0.15); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); } // アシッドレイン: 防御ダウン while inside
             else if (z.kind === 'arrowrain' || z.kind === 'grasp' || z.kind === 'holy') { C.damageEnemy(e, dmg * (z.kind === 'holy' && e.def.undead ? 3 : 1), { src: 'skill', sk: z.sk, proc: true, noMarker: true }); if (z.kind === 'grasp') e.st.root = Math.max(e.st.root || 0, 0.6); }
           }
           if (z.kind === 'heal' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r) { C.heal(z.hps * iv, true); pl.healZoneT = 0.6; }
@@ -1289,7 +1289,7 @@
     let cd = 0; const sk = C.curSk;
     return C.addAlly({
       t: dur, mesh: g,
-      info() { return { icon: '🏹', name: '自動弩砲', t: this.t, tMax: dur }; },
+      info() { return { icon: '🏹', name: 'オートバリスタ', t: this.t, tMax: dur }; },
       update(dt) {
         cd -= dt;
         const e = G.enemies.nearest(pos, 32);
@@ -1374,7 +1374,7 @@
     updateDefence(dt);
     updateSlams(dt);
   };
-  // ---- 爆圧 (擲弾兵, classes.js CL.slam): a foe a blast of yours throws is watched for 0.6 s; meeting a wall while still flying (1 m/s
+  // ---- ブラストプレッシャー (グレネーディア, classes.js CL.slam): a foe a blast of yours throws is watched for 0.6 s; meeting a wall while still flying (1 m/s
   // and faster, its own walking not counted: that is not in vel) it is stunned for 1 s and takes half the blast's damage again, once.
   // A foe the host runs is watched there (coop/host.js, from the blow sent up) ----
   C.slams = [];

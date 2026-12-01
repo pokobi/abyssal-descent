@@ -1,14 +1,14 @@
 'use strict';
 // The middle tier's new fields (runplan.js R.TIERS[2]): drawn instead of the storeyed halls for a segment.
-//   flooded - 水没回廊: halls drowned by the groundwater. The floor lies under shallow water; raised stone walkways and bridges run above
+//   flooded - フラッデッドコリドー: halls drowned by the groundwater. The floor lies under shallow water; raised stone walkways and bridges run above
 //             it, pillars stand in it, water falls from grates high in the walls.
-//   foundry - 溶鉱の深層 (below): the old foundries, rivers of molten iron, furnaces, iron catwalks, steam.
+//   foundry - ファーネスデプス (below): the old foundries, rivers of molten iron, furnaces, iron catwalks, steam.
 (function () {
   const LG = G.LevelGen, H = LG._, F = G.FieldGen, FB = F._, U = G.U, V = U.V;
   const P = () => G.Props, PG = () => G.Props.PG;
   const Mx = (x, y, z, sx, sy, sz, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), V(sx, sy, sz));
 
-  // ---------------------------------------------------------------- 水没回廊
+  // ---------------------------------------------------------------- フラッデッドコリドー
   // water falling from a grate high in a wall (a sheet of water, a pale haze where it lands, a glint of light)
   function waterfall(w, x, z, y, face, wd) {
     const alongX = face === 'pz' || face === 'nz', s = face === 'pz' || face === 'px' ? 1 : -1;
@@ -46,7 +46,7 @@
       for (let z = 8; z < AD - 4; z += 10) { P().vines(w, 0, rng.range(10, 16), z, 'px', rng.range(4, 7), rng); P().vines(w, W, rng.range(10, 16), z + 5, 'nx', rng.range(4, 7), rng); }
       w.animated.push({ kind: 'uvflow', mat: w.mats.water, sp: [0, -0.05] });
     },
-    text: { sub: '— 水路の奥へ —', icon: '🌊', obj: '水に沈んだ回廊を進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— フラッデッドコリドーの奥へ —', icon: '🌊', obj: '水に沈んだ回廊を進め — 石の扉をくぐると戦いが始まる' },
   };
 
   // iron straps about a square stack at the heights ys, an angle iron up each corner from y0 to y1 (to look at)
@@ -55,7 +55,7 @@
     for (const y of ys) { w.visual('iron', x0 - o, y, z0 - o, x1 + o, y + 0.16, z0, { uv: 1, tint: t }); w.visual('iron', x0 - o, y, z1, x1 + o, y + 0.16, z1 + o, { uv: 1, tint: t }); w.visual('iron', x0 - o, y, z0, x0, y + 0.16, z1, { uv: 1, tint: t }); w.visual('iron', x1, y, z0, x1 + o, y + 0.16, z1, { uv: 1, tint: t }); }
     for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) w.visual('iron', cx - 0.09, y0, cz - 0.09, cx + 0.09, y1, cz + 0.09, { uv: 1, tint: t });
   };
-  // ---------------------------------------------------------------- 溶鉱の深層
+  // ---------------------------------------------------------------- ファーネスデプス
   // a furnace: a brick mass with a glowing mouth, a chimney up to the vault, its light and its roar
   function furnace(w, rng, x, z, face, HT) {
     const s = 2.6, h = 6;
@@ -111,6 +111,6 @@
       for (const [x, z, f] of [[3.2, AD * 0.3, 'px'], [W - 3.2, AD * 0.55, 'nx']]) furnace(w, rng, x, z, f, 24);
       for (let i = 0; i < 3; i++) crucible(w, rng.range(12, W - 12), rng.range(9, 13), rng.range(10, AD - 10), 24);
     },
-    text: { sub: '— 炉の奥へ —', icon: '🔥', obj: '溶鉄の流れる回廊を進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— ファーネスの奥へ —', icon: '🔥', obj: '溶鉄の流れる回廊を進め — 石の扉をくぐると戦いが始まる' },
   };
 })();

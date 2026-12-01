@@ -1,5 +1,5 @@
 'use strict';
-// 螺旋の大縦坑 (shaft, the entrance tier): a round shaft sunk into the rock, open to the night sky, where the old way down began.
+// スパイラルシャフト (shaft, the entrance tier): a round shaft sunk into the rock, open to the night sky, where the old way down began.
 // You come in at the top on the south rim and go down a broad road cut round the shaft's wall: a spiral of a turn and a half that
 // narrows inward as it sinks, each turn some 11 m under the one before. The middle is open all the way down: from any turn you can
 // drop onto the one below (a short cut, no harm in it) and see the foes on the turns above and below. At the bottom, where the road
@@ -9,7 +9,7 @@
   const P = () => G.Props, PG = () => G.Props.PG;
   const Mx = (x, y, z, sx, sy, sz, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), V(sx, sy, sz));
 
-  G.Tex.BIOMES.shaft = { name: '螺旋の大縦坑', stone: '#8c867c', stone2: '#77716a', floor: '#6e685e', trim: '#a69e90', rock: '#5c564e', wood: '#6a5644', fog: '#1a2030', fogD: 0.0095, hemiS: '#8a9ac4', hemiG: '#3a3028', amb: 0.66, moon: '#b8ccf4', moonI: 1.7, torch: '#ff9a50', cloth: '#5a2a1e', accent: 'bones', sky: ['#04060c', '#0c1222', '#1e2840'], sunDir: [0.12, 0.95, -0.2], sunCol: [0.66, 0.74, 1.0], stars: true, night: true };
+  G.Tex.BIOMES.shaft = { name: 'スパイラルシャフト', stone: '#8c867c', stone2: '#77716a', floor: '#6e685e', trim: '#a69e90', rock: '#5c564e', wood: '#6a5644', fog: '#1a2030', fogD: 0.0095, hemiS: '#8a9ac4', hemiG: '#3a3028', amb: 0.66, moon: '#b8ccf4', moonI: 1.7, torch: '#ff9a50', cloth: '#5a2a1e', accent: 'bones', sky: ['#04060c', '#0c1222', '#1e2840'], sunDir: [0.12, 0.95, -0.2], sunCol: [0.66, 0.74, 1.0], stars: true, night: true };
 
   // ---------------------------------------------------------------- the area
   function genShaft(area, seed, extraChests, gates, kind) {
@@ -167,6 +167,6 @@
       for (let z = AD + 10; z < D - 6; z += 13) w.batch.geo('iron', PG().cyl8, Mx(cx + rng.range(-3, 3), 7, z, 0.12, 12, 0.12));
       return nook;
     },
-    text: { sub: '— 縦坑の底へ —', icon: '🌀', obj: '縦坑の底の回廊を進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— シャフトの底へ —', icon: '🌀', obj: '縦坑の底の回廊を進め — 石の扉をくぐると戦いが始まる' },
   });
 })();

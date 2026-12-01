@@ -1,8 +1,8 @@
 'use strict';
 // Field gimmicks: one device per field that belongs to its world and that you set off yourself (docs: gimmick plan).
-//   霧の廃村 the chapel bell / 黄昏の廃都 the cracked great pillars / 血月の古城 the cauldrons of boiling oil on the wall walks /
-//   水没回廊 the sluice wheels / 溶鉱の深層 the hanging crucibles / 天空の聖域 the statues that breathe the wind
-//   (地下墓所's iron gates are strata.js's cell gates, built by fieldgen_t2.js).
+//   ミストルインドビレッジ the chapel bell / トワイライトルインズ the cracked great pillars / ブラッドムーンキャッスル the cauldrons of boiling oil on the wall walks /
+//   フラッデッドコリドー the sluice wheels / ファーネスデプス the hanging crucibles / スカイサンクチュアリ the statues that breathe the wind
+//   (カタコーム's iron gates are strata.js's cell gates, built by fieldgen_t2.js).
 // Each one works once, except a kind with K.cd (the wind statues): it gathers itself again and is ready cd seconds after it was set off
 // (K.charging(g, k) shows it filling, K.ready(g) when it is whole again). The generators place them (G.Gim.add, with colliders that shots strike); this file builds their meshes when the
 // area starts, routes shots, blows, blasts and the interact key to them, runs what they set off on game time, and saves which are spent.

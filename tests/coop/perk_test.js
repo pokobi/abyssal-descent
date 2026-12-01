@@ -1,5 +1,5 @@
 'use strict';
-// 秘伝 in co-op: when a guardian falls each player's own 秘伝の書 falls (the other's seen, not taken); each picks theirs up and chooses on
+// マスタリー in co-op: when a guardian falls each player's own マスタリーブック falls (the other's seen, not taken); each picks theirs up and chooses on
 // their own screen (their own class's pair; nobody waits for anyone), a player with a perk still owed (joined later) gets a scroll once the area is clear, and 飛燕's crescent / 一閃's beam show on the other screen.
 //   node tests/coop/perk_test.js
 const path = require('path');
@@ -28,7 +28,7 @@ const PORT = +process.env.COOP_PORT || 9711;
     await sleep(3000);
     const as = (cls) => `(() => { const P = G.player; P.cls = '${cls}'; G.game.run.cls = '${cls}'; P._cs = null; P.perks = []; P.recalc(); return 1; })()`;
     await h.eval(as('heavy')); await g.eval(as('blade'));
-    // ---- a guardian falls (the host's clear goes to the guest): the boon on each screen, then each player's own 秘伝の書 falls; picked up, it
+    // ---- a guardian falls (the host's clear goes to the guest): the boon on each screen, then each player's own マスタリーブック falls; picked up, it
     // gives that player's own class's 一の巻. The other's scroll is seen (faint, their name over it) and cannot be picked up
     const boss = `(() => { const GM = G.game; for (const e of G.enemies.list.slice()) { e.alive = false; e.remove && e.remove(); } G.enemies.list.length = 0; GM.objective = null; G.ui.clearScreen(); GM.state = 'playing'; GM.rewardPending = null; G.Classes._offering = false; GM.area = 7; GM.stage = 'boss'; GM.areaCleared = false; GM._bossAt = G.player.pos.clone().add(new THREE.Vector3(0, 0, -4)); return 1; })()`;
     await h.eval(boss); await g.eval(boss);
@@ -43,7 +43,7 @@ const PORT = +process.env.COOP_PORT || 9711;
       return pg.eval("(() => { const GM = G.game; if (GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } return 1; })()");
     };
     const hb = await waitFor(h, '.bs-cards .card'), gb = await waitFor(g, '.bs-cards .card');
-    check(hb && gb && !(await h.eval("!!document.querySelector('.pk-card')")) && !(await g.eval("!!document.querySelector('.pk-card')")), 'a guardian falls: the boon on each screen first, no 秘伝 screen with it');
+    check(hb && gb && !(await h.eval("!!document.querySelector('.pk-card')")) && !(await g.eval("!!document.querySelector('.pk-card')")), 'a guardian falls: the boon on each screen first, no マスタリー screen with it');
     for (const pg of [h, g]) await pg.eval("(() => { if (document.querySelector('.bs-cards .card') && G.ui._buffApi) G.ui._buffApi.pick(0); return 1; })()");
     await sleep(700); await back(h); await back(g);
     const tomes = 'G.Tome.list.filter((t) => t.landed && !t.gone).length';
@@ -55,10 +55,10 @@ const PORT = +process.env.COOP_PORT || 9711;
     await pick(h); await pick(g);
     const hs = await waitFor(h, '.pk-card'), gs = await waitFor(g, '.pk-card');
     const ht = hs ? await h.eval("document.querySelector('.pk-wrap').textContent") : '', gt = gs ? await g.eval("document.querySelector('.pk-wrap').textContent") : '';
-    check(hs && gs && /不動の城/.test(ht) && /根を張る/.test(ht) && /深い連斬/.test(gt) && /軽身/.test(gt), 'each picks up their own: their own class\'s 一の巻 (host: 重装兵, guest: 剣士)');
+    check(hs && gs && /ステッドファスト/.test(ht) && /テイクルート/.test(ht) && /ディープチェインスラッシュ/.test(gt) && /ライトボディ/.test(gt), 'each picks up their own: their own class\'s 一の巻 (host: ヘビー, guest: 剣士)');
     await h.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(800);
     const gStill = await g.eval("!!document.querySelector('.pk-card')");
-    check(gStill && (await h.eval("G.player.perks.join()")) === 'heavy_1a' && (await h.eval("G.game.state")) !== 'buff', 'the host chose (不動の城) and plays on while the guest is still choosing: nobody waits');
+    check(gStill && (await h.eval("G.player.perks.join()")) === 'heavy_1a' && (await h.eval("G.game.state")) !== 'buff', 'the host chose (ステッドファスト) and plays on while the guest is still choosing: nobody waits');
     await g.eval("G.ui._buffKeys('Digit2'); 1"); await sleep(800);
     check((await g.eval("G.player.perks.join()")) === 'blade_1b' && (await h.eval("G.player.perks.join()")) === 'heavy_1a', 'each keeps their own choice (guest: 軽身)');
     const gone = (await waitJs(h, 'G.Tome.ghosts.length === 0 && G.Tome.list.length === 0', 4000)) && (await waitJs(g, 'G.Tome.ghosts.length === 0 && G.Tome.list.length === 0', 4000));
@@ -68,7 +68,7 @@ const PORT = +process.env.COOP_PORT || 9711;
     const lt = await waitJs(g, `${tomes} === 1`, 6000);
     await pick(g);
     const late = await waitFor(g, '.pk-card', 6000);
-    check(lt && late && /一の巻/.test(await g.eval("document.querySelector('.pk-title').textContent")), 'a player with nothing chosen at area 10 (joined later): a scroll appears once the area is clear, and gives 一の巻');
+    check(lt && late && /チャプターⅠ/.test(await g.eval("document.querySelector('.pk-title').textContent")), 'a player with nothing chosen at area 10 (joined later): a scroll appears once the area is clear, and gives 一の巻');
     await g.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(600);
     // ---- the pictures of the perks show on the other screen
     const n0 = await h.eval('G.vfx.liveCount()');

@@ -1,5 +1,5 @@
 'use strict';
-// 黄昏の廃都 (dusk, the surface tier), on a framework of its own: the city on the great bridge over the abyss, at sundown.
+// トワイライトルインズ (dusk, the surface tier), on a framework of its own: the city on the great bridge over the abyss, at sundown.
 // The area is one long bridge from the cliff at the way in (south) to the cliff with the gates (north), the dark falling away on either
 // side of it. On its deck the fallen city: an avenue down the middle, ruined houses along the parapets, the cracked great pillars
 // (gimmick_a.js) that topple across it. Inside the bridge, under the deck, runs the old service gallery, its arches open on the void;

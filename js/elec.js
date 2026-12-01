@@ -1,5 +1,5 @@
 'use strict';
-// The power plant's live devices (廃発電所, docs/plant_spec.md 3-4): live floors and high-voltage arcs that the plant switches on by itself.
+// The power plant's live devices (ルインドパワープラント, docs/plant_spec.md 3-4): live floors and high-voltage arcs that the plant switches on by itself.
 // The field (field_plant.js) writes where they are into w.elec when it generates the area:
 //   w.elec = { zones: [{ id, x0, z0, x1, z1, y, box: { x, y, z, ry } }], arcs: [{ id, a: {x,y,z}, b: {x,y,z}, box: { x, y, z, ry } }] }
 // and draws what stands still (the plates, the insulators and the wire, the switch box with its lamp dark). This file runs them:
@@ -312,7 +312,7 @@
 
   // ---------------------------------------------------------------- the switch boxes
   Gm.K.elecbox = {
-    name: '配電箱', cd: 1,
+    name: 'ブレーカーボックス', cd: 1,
     hit(g, kind, pos) {
       if (kind !== 'bullet' && kind !== 'melee' && kind !== 'explosion') return;
       const d = g.dev, b = d && d.box; if (!b) return;

@@ -1,12 +1,12 @@
 'use strict';
 // Foes that use a skill. Now and then (one in every FS.EVERY areas, at a place in the run drawn from its seed) one of an area's foes
 // comes as an elite that has learnt a skill, one of the skills you can learn yourself. It uses it on you, and when it falls the skill
-// drops out of it as a 刻石 (skillstone.js): take it up and the skill is yours. With the shrines of trial (shrine.js) these are the ways
+// drops out of it as a スキルストーン (skillstone.js): take it up and the skill is yours. With the shrines of trial (shrine.js) these are the ways
 // to a skill that cost no coin.
 // Which foe knows what (FS.TABLE) follows how it fights: a hound runs at you, an imp throws fire, a shaman calls lightning. Every cast is
 // warned of first (0.75 - 1.3 s): the foe winds up (its own wind-up pose), the skill's element gathers at it, the place it will strike is
 // marked on the floor (a circle, or lanes), and the same sound rises before each of them. A foe with a skill wears its sign over its head
-// in a small iron frame and its element trails from it; its name says what it uses ("火球使い・…") and its bar carries a 技 chip.
+// in a small iron frame and its element trails from it; its name says what it uses ("ファイアボール …") and its bar carries a 技 chip.
 // What it can do as a foe is held to a foe's measure: about as hard as the strongest blow of a foe of that depth, once in 6 - 10 s.
 // No foe is given a skill that only strengthens itself, nor one that would be unfair from a foe (time slowed, invisibility, a kill
 // outright), nor a ミシック one.
@@ -77,9 +77,9 @@
     ff_cloudguard: ['shockwave', 'chain'], ff_orebeetle: ['sk_shieldrush'], ff_slag: ['groundpound', 'firestorm'],
   };
   const BY_VARIANT = { fire: ['fireball', 'firestorm', 'meteor'], frost: ['icespear', 'frostnova'], venom: ['toxic', 'sk_acid'], storm: ['chain', 'leap'], tide: ['waterbolt', 'whirlpool'], shadow: ['grasp', 'gravity'], bone: ['spikes', 'spear'], crystal: ['icespear', 'spikes'], abyss: ['gravity', 'meteor'] };
-  // a foe's name with what it uses (as 覇者・ is written): 火球使い・…
-  const PREFIX = { dash: '疾駆', sk_shieldrush: '盾突進', lunge: '吸血刃', leap: '雷跳', fireball: '火球', icespear: '氷槍', waterbolt: '水弾', spear: '投槍', chain: '連鎖雷', meteor: '隕石', firestorm: '火炎嵐', toxic: '毒霧', sk_acid: '腐蝕雨', arrowrain: '矢の雨', gravity: '重力', whirlpool: '渦潮', grasp: '闇の手', frostnova: '氷輪', drain: '吸命', groundpound: '地裂', spikes: '大地の棘', shockwave: '衝撃波' };
-  FS.prefix = (id) => (PREFIX[id] || (G.SKILL_BY_ID[id] ? G.SKILL_BY_ID[id].name : id)) + '使い・';
+  // a foe's name with what it uses (as 'チャンピオン ' is written): ファイアボール …
+  const PREFIX = { dash: 'ダッシュ', sk_shieldrush: 'シールドラッシュ', lunge: 'ヴァンパイアブレード', leap: 'サンダーリープ', fireball: 'ファイアボール', icespear: 'アイススピア', waterbolt: 'アクアボルト', spear: 'ジャベリン', chain: 'チェインライトニング', meteor: 'メテオ', firestorm: 'ファイアストーム', toxic: 'ポイズンミスト', sk_acid: 'アシッドレイン', arrowrain: 'アローレイン', gravity: 'グラビティ', whirlpool: 'ワールプール', grasp: 'ダークハンド', frostnova: 'フロストノヴァ', drain: 'ライフドレイン', groundpound: 'グラウンドパウンド', spikes: 'アーススパイク', shockwave: 'ショックウェーブ' };
+  FS.prefix = (id) => (PREFIX[id] || (G.SKILL_BY_ID[id] ? G.SKILL_BY_ID[id].name : id)) + ' ';
 
   // ------------------------------------------------ which areas have one (a hash of the run's seed: the same on every screen)
   const h01 = (s) => { const x = U.hashStr(String(s)); return ((Math.imul(x ^ (x >>> 15), 2246822519) ^ (x >>> 13)) >>> 0) / 4294967296; };

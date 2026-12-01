@@ -73,8 +73,8 @@
       setup: (s) => { s.mag = P.weapon ? P.weapon.mag : 0; },
       check: (s) => { const w = P.weapon; if (w && !P.meleeMode) { if (w.mag < s.mag) s.shots = (s.shots || 0) + (s.mag - w.mag); s.mag = w.mag; if (w.reloading) s.rl = true; } if (G.weapons.adsT > 0.9) s.ads = true; return Math.min(1, (s.shots || 0) / 5) * 0.6 + (s.ads ? 0.2 : 0) + (s.rl ? 0.2 : 0); } },
     { ch: 2, title: '近接武器',
-      body: () => ul(pc(`${K('w3')} 近接武器に持ち替え（${K('w1')}${K('w2')} で銃へ戻る・${k('ホイール')} でも切替）`, `${K('w3')} 近接武器に持ち替え（${K('w1')}${K('w2')} で銃へ戻る）`), pc(`${k('左クリック')} 連撃　${k('右クリック')} 重撃（遅いが強い）`, `${k('射撃')} 連撃　${k('構え')} 重撃（遅いが強い）`), pc(`${K('reload')} を押している間：<b>防御</b>（正面からの攻撃を軽減。照準の右のゲージが減る）`, `${K('reload')} を<b>押し続けている間</b>：<b>防御</b>（正面からの攻撃を軽減。照準の右のゲージが減る）`), '持っている間は、移動が少し速い'),
-      goal: (s) => parts([['持ち替え', s.m], ['連撃', s.l], ['重撃', s.h], ['防御', s.gd]]),
+      body: () => ul(pc(`${K('w3')} 近接武器に持ち替え（${K('w1')}${K('w2')} で銃へ戻る・${k('ホイール')} でも切替）`, `${K('w3')} 近接武器に持ち替え（${K('w1')}${K('w2')} で銃へ戻る）`), pc(`${k('左クリック')} 連撃　${k('右クリック')} ヘビーアタック（遅いが強い）`, `${k('射撃')} 連撃　${k('構え')} ヘビーアタック（遅いが強い）`), pc(`${K('reload')} を押している間：<b>防御</b>（正面からの攻撃を軽減。照準の右のゲージが減る）`, `${K('reload')} を<b>押し続けている間</b>：<b>防御</b>（正面からの攻撃を軽減。照準の右のゲージが減る）`), '持っている間は、移動が少し速い'),
+      goal: (s) => parts([['持ち替え', s.m], ['連撃', s.l], ['ヘビーアタック', s.h], ['防御', s.gd]]),
       check: (s) => { const ms = G.weapons.ms; if (P.meleeMode) { s.m = true; if (ms && ms.ph === 'light') s.l = true; if (ms && (ms.ph === 'hwind' || ms.ph === 'hrec')) s.h = true; if (G.weapons.guarding()) s.gd = true; } return (s.m ? 0.25 : 0) + (s.l ? 0.25 : 0) + (s.h ? 0.25 : 0) + (s.gd ? 0.25 : 0); } },
     { ch: 2, title: '実戦',
       body: () => ul('敵の頭上の<b>赤いバー</b>はHP、<b>青いバー</b>はシールド（爆発・電撃に弱い）', '床に出る<b>赤い円</b>は攻撃の予告。円の外へ'),
@@ -93,15 +93,15 @@
         putCorpse(-0.5); putChest(0, 0.5);
       },
       check: (s) => { if (G.Inv.corpses.some((c) => c.searched && !s.bodies0.has(c))) s.c1 = true; if (G.world.interactables.some((i) => i.type === 'chest' && i.opened && !s.chests0.has(i))) s.c2 = true; return (s.c1 ? 0.5 : 0) + (s.c2 ? 0.5 : 0); } },
-    { ch: 3, title: '消耗品・投擲物',
-      body: () => ul(`${K('item1')} ${K('item2')}：消耗品を使う（<b>長押し</b>で種類を選ぶ）`, `${K('grenade')}：投擲物を構える → ${k(pc('左クリック', '射撃'))} 投げる／${k(pc('右クリック', '構え'))} 転がす`, pc(`投擲物の種類は ${K('grenade')} 長押し、または ${K('cycleGrenade')}`, `投擲物の種類は ${K('grenade')} を長押し`), '自分の投擲物・グレネードランチャー・ロケットランチャーの爆発で、自分もノックバックする'),
+    { ch: 3, title: '消耗品・グレネード',
+      body: () => ul(`${K('item1')} ${K('item2')}：消耗品を使う（<b>長押し</b>で種類を選ぶ）`, `${K('grenade')}：グレネードを構える → ${k(pc('左クリック', '射撃'))} 投げる／${k(pc('右クリック', '構え'))} 転がす`, pc(`グレネードの種類は ${K('grenade')} 長押し、または ${K('cycleGrenade')}`, `グレネードの種類は ${K('grenade')} を長押し`), '自分のグレネード・グレネードランチャー・ロケットランチャーの爆発で、自分もノックバックする'),
       tip: () => '回復薬と手榴弾を渡した。所持数は画面下中央。',
-      goal: (s) => parts([[`${G.K('item1')} で回復する`, s.a], ['投擲物を投げる', (s.thrown || 0) > 0]]),
+      goal: (s) => parts([[`${G.K('item1')} で回復する`, s.a], ['グレネードを投げる', (s.thrown || 0) > 0]]),
       setup: () => { P.hp = Math.min(P.hp, P.stats.maxHp * 0.6); top('h_bandage', 2); top('h_medkit', 1); top('g_frag', 2); top('g_fire', 1); G.ui.refreshItems(); },
       check: (s) => { if (G.ItemAnim.busy()) s.a = true; return (s.a ? 0.5 : 0) + ((s.thrown || 0) > 0 ? 0.5 : 0); } },
     { ch: 3, title: 'スキル・アルティメット',
-      body: () => ul(`${k(G.input.skillKey(1))}${k(G.input.skillKey(2))}${k(G.input.skillKey(3))}：スキル（商人・イベント・試練の祠・魔物が落とす刻石で手に入る）。練習用に「ダッシュ」を入れた`, `${k(G.input.skillKey(0))}：アルティメット（下中央の金色の枠）。クールタイムが長い（約2分）`, `兵士のアルティメットは ${k(G.input.skillKey(0))} で発煙筒を持ち、${k(pc('左クリック', '射撃'))} で投げる（${k(pc('右クリック', '構え'))} で下投げ、もう一度 ${k(G.input.skillKey(0))} でしまう）`),
-      tip: () => '支援砲撃：発煙筒が落ちた辺りに、2秒後から砲弾が降る。投げた時にクールタイムが始まる。アルティメットはクラスごとに違う。',
+      body: () => ul(`${k(G.input.skillKey(1))}${k(G.input.skillKey(2))}${k(G.input.skillKey(3))}：スキル（商人・イベント・トライアルシュライン・モンスターが落とすスキルストーンで手に入る）。練習用に「ダッシュ」を入れた`, `${k(G.input.skillKey(0))}：アルティメット（下中央の金色の枠）。クールタイムが長い（約2分）`, `ソルジャーのアルティメットは ${k(G.input.skillKey(0))} で発煙筒を持ち、${k(pc('左クリック', '射撃'))} で投げる（${k(pc('右クリック', '構え'))} で下投げ、もう一度 ${k(G.input.skillKey(0))} でしまう）`),
+      tip: () => 'アーティラリーストライク：発煙筒が落ちた辺りに、2秒後から砲弾が降る。投げた時にクールタイムが始まる。アルティメットはクラスごとに違う。',
       goal: (s) => parts([[`${G.input.skillKey(1)} でスキル`, s.a], [`${G.input.skillKey(0)} でアルティメット（発煙筒を投げる）`, s.b]]),
       setup: (s) => { P.skills[1] = G.abilities.makeSlot('dash'); if (G.ui.buildAbilityRow) G.ui.buildAbilityRow(); s.ch = P.skills[1].charges; const u = P.skills[0]; if (u) u.cd = 0; },
       check: (s) => { const sk = P.skills[1], u = P.skills[0]; if (sk && (sk.cd > 0 || sk.charges < s.ch)) s.a = true; if (u && u.cd > 0) s.b = true; return (s.a ? 0.5 : 0) + (s.b ? 0.5 : 0); } },
@@ -113,18 +113,18 @@
       check: (s) => { if (invOpen()) s.o = true; const att = P.weapons.some((w) => w.atts.optic === 'o_reddot'); return (s.o ? 0.4 : 0) + (att ? 0.6 : 0); } },
 
     { ch: 3, title: '属性のしくみ', info: true,
-      body: () => pc(ul('🔥炎・💧水・❄️氷・⚡雷は、当たった敵に<b>8秒残る</b>（敵のHPバーの左に印）。炎上・冷気・電撃を付けても付く',
-        '属性が残っている敵に<b>別の属性</b>を当てると<b>反応</b>が起き、両方の属性が消える',
-        '🌪️風・🪨地は残らない。風は付いた属性を周りへ広げ、地は結晶にする',
+      body: () => pc(ul('🔥炎・💧水・❄️氷・⚡雷は、当たった敵に<b>8秒残る</b>（敵のHPバーの左に印）。バーン・チル・ショックを付けても付く',
+        '属性が残っている敵に<b>別の属性</b>を当てると<b>リアクション</b>が起き、両方の属性が消える',
+        '🌪️風・🪨地は残らない。風は付いた属性を周りへ広げ、地はクリスタルにする',
         '属性が付く物は、アイコンの左下に<b>色の丸い印</b>'),
-        ul('炎・水・氷・雷は敵に<b>8秒残る</b>（HPバーの左に印）', '残った属性に<b>別の属性</b>で<b>反応</b>（水＋炎で沸騰1.5倍、水＋氷で凍結）', '属性が付く物は、アイコンの左下に<b>色の丸い印</b>')),
+        ul('炎・水・氷・雷は敵に<b>8秒残る</b>（HPバーの左に印）', '残った属性に<b>別の属性</b>で<b>リアクション</b>（水＋炎でボイル1.5倍、水＋氷でフリーズ）', '属性が付く物は、アイコンの左下に<b>色の丸い印</b>')),
       vis: () => M() ? '' : (() => { const E = G.Elem; const t = (a, b, id, sm) => [E.BY[a].icon + E.BY[b].icon, E.RX[id].name, sm, E.RX[id].col]; return tiles([t('water', 'fire', 'boil', 'ダメージ1.5倍'), t('water', 'ice', 'freeze', '凍らせる'), t('fire', 'volt', 'blast', '爆発'), t('water', 'volt', 'leak', '連続ダメージ')]); })() },
-    { ch: 3, title: '属性反応を起こす',
-      body: () => ul('目の前に<b>💧水のスライム</b>（いつも水属性。反応しても消えない）',
-        '銃に<b>🔥炎の属性コア</b>を付けた。撃つと水に炎で<b>沸騰</b>（1.5倍）',
-        `<b>❄️冷凍手榴弾</b>を ${K('grenade')} で投げると、水に氷で<b>凍結</b>`),
-      tip: () => pc('反応の名前は、敵の上に大きな文字で出る。種類と効果は図鑑の「属性反応」。', ''),
-      goal: (s) => parts([['沸騰を起こす', s.boil], ['凍結を起こす', s.freeze]]),
+    { ch: 3, title: '属性リアクションを起こす',
+      body: () => ul('目の前に<b>💧アクアスライム</b>（いつも水属性。リアクションが起きても消えない）',
+        '銃に<b>🔥フレイムコア</b>を付けた。撃つと水に炎で<b>ボイル</b>（1.5倍）',
+        `<b>❄️クライオグレネード</b>を ${K('grenade')} で投げると、水に氷で<b>フリーズ</b>`),
+      tip: () => pc('リアクションの名前は、敵の上に大きな文字で出る。種類と効果はコーデックスの「属性リアクション」。', ''),
+      goal: (s) => parts([['ボイルを起こす', s.boil], ['フリーズを起こす', s.freeze]]),
       setup: (s) => {
         const rx = (GM.run && GM.run.rx) || {}; s.rx0 = { boil: rx.boil || 0, freeze: rx.freeze || 0 };
         const w = P.weapon || G.weapons.gunsInOrder()[0];
@@ -146,36 +146,36 @@
         return (s.boil ? 0.5 : 0) + (s.freeze ? 0.5 : 0);
       },
       done: (s) => { if (s.core) { const { w, prev } = s.core; if (prev) w.atts.core = prev; else delete w.atts.core; w.ver++; if (!P.meleeMode && w === P.weapon) G.weapons.equip(true); G.ui.refreshWeapon(); } } },
-    { ch: 4, title: '加護（その周回の強化）',
-      body: () => ul('エリアの<b>目標</b>を達成すると、<b>加護</b>を1つ選べる', '加護は、その周回の間ずっと続く強化', '枠の色がレアリティ。<b>リロール</b>で候補を引き直せる'),
+    { ch: 4, title: 'パーク（その周回の強化）',
+      body: () => ul('エリアの<b>目標</b>を達成すると、<b>パーク</b>を1つ選べる', 'パークは、その周回の間ずっと続く強化', '枠の色がレアリティ。<b>リロール</b>で候補を引き直せる'),
       vis: (s) => tiles((s.sample || []).map((b) => [b.icon, b.name, RAR[b.rarity] || b.rarity, `var(--c-${b.rarity})`])),
-      goal: (s) => (s.opened ? '加護を1つ選ぶ' : pc(`<span>${NEXT()} で加護の選択画面を開く</span>`, '<button class="tut-btn" data-a="next">加護の選択画面を開く ▶</button>')),
+      goal: (s) => (s.opened ? 'パークを1つ選ぶ' : pc(`<span>${NEXT()} でパークの選択画面を開く</span>`, '<button class="tut-btn" data-a="next">パークの選択画面を開く ▶</button>')),
       setup: (s) => { s.sample = GM.rollBuffs(3); },
       check: (s) => {
         if (!s.opened && (s.tap || s.mNext || I.hit('interact') || I.pressed.Enter || I.pressed.NumpadEnter)) { // (the wheel counts when it is let go: held, it skips the step)
           nextEat(); s.opened = true;
-          GM.offerBuffs(false, { title: 'CHOOSE A BOON', sub: '練習：加護を1つ選ぶ', onPicked: () => { s.picked = true; } });
+          GM.offerBuffs(false, { title: 'CHOOSE A BOON', sub: '練習：パークを1つ選ぶ', onPicked: () => { s.picked = true; } });
         }
         return s.picked ? 1 : s.opened ? 0.5 : 0;
       } },
     { ch: 4, title: '次のエリアを選ぶ',
-      body: () => ul('エリアをクリアすると、奥の壁に<b>門が3つ</b>開く。門の上の<b>看板</b>が行き先', '戦闘・商人・祠…と中身が違う。入ったら戻れない'),
+      body: () => ul('エリアをクリアすると、奥の壁に<b>門が3つ</b>開く。門の上の<b>看板</b>が行き先', 'バトル・マーチャントホール・シュライン…と中身が違う。入ったら戻れない'),
       vis: () => tiles(['combat', 'shop', 'shrine'].map((id) => [AT(id).icon, AT(id).name, AT(id).hint.split('／')[0], AT(id).color])),
       tip: () => '練習用に門を開けた（北の壁、まっすぐ約10秒）。入っても本編には進まない。',
       goal: () => 'どれかの門に入る',
       setup: () => { G.Areas.openGates(false, ['combat', 'shop', 'shrine']); },
       check: (s) => (s.gate ? 1 : 0) },
     { ch: 4, title: '画面の見方', info: true, hud: true,
-      body: () => ul('光っている枠が、それぞれの表示', '🪔 魂の灯火：倒れた時に1つ使って、そのエリアの最初から復活') },
-    { ch: 4, title: '守護者と保存', info: true, finish: true,
-      body: () => ul('<b>7エリアごとに守護者</b>（ボス）。その手前の6つ目は<b>商人の間</b>', `進行は自動で保存。操作は ${pc(k('Esc'), k('⏸'))} →「操作方法」で確認できる`) },
+      body: () => ul('光っている枠が、それぞれの表示', '🪔 ソウルランタン：倒れた時に1つ使って、そのエリアの最初から復活') },
+    { ch: 4, title: 'ガーディアンと保存', info: true, finish: true,
+      body: () => ul('<b>7エリアごとにガーディアン</b>（ボス）。その手前の6つ目は<b>マーチャントホール</b>', `進行は自動で保存。操作は ${pc(k('Esc'), k('⏸'))} →「操作方法」で確認できる`) },
   ];
   // the screen regions the "画面の見方" step outlines: [selector(s), label, where the label goes (default: below / above)]
   const HUD_MAP = [
     [['#area-title', '#area-sub'], 'エリア名', 'r'],
     [['#compass'], 'コンパス（門や敵の方向）'],
-    [['#hud-tr'], 'コイン・時間・撃破数'],
-    [['#hud-bl'], 'HP・状態異常・魂の灯火'],
+    [['#hud-tr'], 'コイン・時間・キル数'],
+    [['#hud-bl'], 'HP・状態異常・ソウルランタン'],
     [['#hud-bc'], 'スキル・アイテム'],
     [['#hud-br'], '武器と弾'],
   ];

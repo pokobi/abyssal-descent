@@ -1027,8 +1027,8 @@
     return g;
   };
   const ELITE_MODS = [
-    { id: 'fast', name: '俊足', icon: '💨' }, { id: 'bomb', name: '爆死', icon: '💥' },
-    { id: 'vamp', name: '吸血', icon: '🩸' }, { id: 'armored', name: '装甲', icon: '🛡️' }, { id: 'rage', name: '狂暴', icon: '😡' },
+    { id: 'fast', name: 'スウィフト', icon: '💨' }, { id: 'bomb', name: 'デスボム', icon: '💥' },
+    { id: 'vamp', name: 'ライフスティール', icon: '🩸' }, { id: 'armored', name: 'アーマード', icon: '🛡️' }, { id: 'rage', name: 'バーサーク', icon: '😡' },
   ];
   class Enemy {
     constructor(def, level, pos, opts) {
@@ -1113,7 +1113,7 @@
         this.revived = true;
         this.hp = 1; this.state = 'revive'; this.stateT = 3.5; this.dyingVisual = true;
         G.sfx.monster(this.pos, 'groan', this.def.pitch, 0.8);
-        G.ui.feed('☠ 屍骨は再び立ち上がる…');
+        G.ui.feed('☠ 骨が再び立ち上がる…');
         return false;
       }
       if (this.mut && !cleared && !G.Depth.onDie(this, info)) return false;
@@ -1247,7 +1247,7 @@
       // given away (E.heardShot: shots from one place, again and again): it goes for you for a few seconds, invisible or not, decoy or not
       if (this.spotT > 0 && !P.dead) return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true, spotted: true };
       const d = C.getDecoy();
-      // 不屈の城塞 draws every foe within 15 m to you (over a decoy or the mercenary)
+      // アンブレイカブルフォート draws every foe within 15 m to you (over a decoy or the mercenary)
       const taunted = P.temps && P.temps.has('ult_bastion') && !P.dead && this.pos.distanceTo(P.pos) < 15;
       if (d && !taunted && d.pos.distanceTo(this.pos) < 40) return { pos: d.pos, eye: V(d.pos.x, d.pos.y + 1.4, d.pos.z), vel: V(), invisible: false, isPlayer: false, decoy: d };
       // the mercenary draws aggro like you do: every foe goes for whichever of you is nearer
@@ -2323,8 +2323,8 @@
     let b = E.bars.find((x) => !x.used);
     if (!b) {
       const el = document.createElement('div'); el.className = 'ebar';
-      // name row (rank by colour + a small 精鋭 tag), then: element badge | health | trait chips, the shield, the full trait names (the foe you aim at), statuses
-      el.innerHTML = '<div class="en"><span class="rk">精鋭</span><span class="lv"></span><span class="nm"></span></div><div class="hrow"><span class="eb"></span><div class="hb"><div class="tr"></div><div class="fl"></div></div><span class="ch"></span><span class="dd" style="display:none;flex:none;width:14px;height:16px;margin-left:-6px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)">' + E.DD_ICON + '</span></div><div class="sb"><div class="fl"></div></div><div class="xn"></div><div class="st"></div>';
+      // name row (rank by colour + a small エリート tag), then: element badge | health | trait chips, the shield, the full trait names (the foe you aim at), statuses
+      el.innerHTML = '<div class="en"><span class="rk">エリート</span><span class="lv"></span><span class="nm"></span></div><div class="hrow"><span class="eb"></span><div class="hb"><div class="tr"></div><div class="fl"></div></div><span class="ch"></span><span class="dd" style="display:none;flex:none;width:14px;height:16px;margin-left:-6px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)">' + E.DD_ICON + '</span></div><div class="sb"><div class="fl"></div></div><div class="xn"></div><div class="st"></div>';
       E.barRoot.appendChild(el);
       b = { el, lv: el.querySelector('.lv'), nm: el.querySelector('.nm'), tr: el.querySelector('.hb .tr'), fl: el.querySelector('.hb .fl'), sb: el.querySelector('.sb'), sfl: el.querySelector('.sb .fl'), st: el.querySelector('.st'), eb: el.querySelector('.eb'), ch: el.querySelector('.ch'), xn: el.querySelector('.xn'), dd: el.querySelector('.dd'), used: false };
       E.bars.push(b);
@@ -2368,17 +2368,17 @@
         // traits as chips: mutations, a champion's trait, shock resistance against the pile driver (at most 4, then "+n")
         const chips = [], names = [];
         for (const id of e.mut ? Object.keys(e.mut) : e.mutView || []) { const m = G.Depth.MUT_BY_ID[id]; if (m) { chips.push([m.ch || m.name[0], '#' + m.col.toString(16).padStart(6, '0')]); names.push(m.name); } }
-        if (e.eliteMod2) { chips.push([e.eliteMod2.id === 'fast' ? '疾' : e.eliteMod2.id === 'rage' ? '狂' : '再', '#ff6040']); names.push(e.eliteMod2.id === 'fast' ? '俊足' : e.eliteMod2.id === 'rage' ? '狂暴' : '再生'); }
-        if (e.pileRes) { chips.push(['衝' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][e.pileRes], '#b0a090']); names.push('衝撃耐性' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][e.pileRes]); }
+        if (e.eliteMod2) { chips.push([e.eliteMod2.id === 'fast' ? '疾' : e.eliteMod2.id === 'rage' ? '狂' : '再', '#ff6040']); names.push(e.eliteMod2.id === 'fast' ? 'スウィフト' : e.eliteMod2.id === 'rage' ? 'バーサーク' : 'リジェネ'); }
+        if (e.pileRes) { chips.push(['衝' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][e.pileRes], '#b0a090']); names.push('インパクト耐性' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][e.pileRes]); }
         // (a skill it uses, and drops when it falls: the first chip, foeskill.js)
         if (e.fsk && G.FoeSkill) { const c = G.FoeSkill.chip(e); if (c) { chips.unshift([c[0], c[1]]); names.unshift(c[2]); } }
         const shown = chips.slice(0, 4).map(([t, c]) => `<i style="--c:${c}">${t}</i>`).join('') + (chips.length > 4 ? `<i class="more">+${chips.length - 4}</i>` : '');
         b.ch.innerHTML = shown; b.xn.textContent = names.join('・');
-        // (rank: colour of the name + the 精鋭 tag; no emoji prefixes)
+        // (rank: colour of the name + the エリート tag; no emoji prefixes)
         b.el.classList.toggle('elite', !!e.elite);
         b.el.classList.toggle('target', !!e.marked); b.el.classList.toggle('champ', !!(e.marked && e.champion));
         let tg = b.el.querySelector('.tg');
-        if (e.marked) { if (!tg) { tg = document.createElement('div'); tg.className = 'tg'; b.el.prepend(tg); } tg.textContent = e.champion ? '👑 覇者 — 討伐対象' : '🎯 標的 — 討伐対象'; } else if (tg) tg.remove();
+        if (e.marked) { if (!tg) { tg = document.createElement('div'); tg.className = 'tg'; b.el.prepend(tg); } tg.textContent = e.champion ? '👑 チャンピオン — 討伐対象' : '🎯 ターゲット — 討伐対象'; } else if (tg) tg.remove();
       }
       { const hw = (Math.max(0, e.hp) / e.maxHp * 100).toFixed(1) + '%'; sty(b.fl, 'width', hw); sty(b.tr, 'width', hw); }
       sty(b.sb, 'display', e.maxShield > 0 ? '' : 'none');

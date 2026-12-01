@@ -77,7 +77,7 @@ const ID = process.argv[2] || 'madman';
     await h.eval("(() => { const d = G.Duel.cur, P = G.player; P.pos.set(d.c.x + 1, P.pos.y, d.c.z + 1); return 1; })()");
     await sleep(400);
     check(await h.eval("Math.hypot(G.player.pos.x - G.Duel.cur.c.x, G.player.pos.z - G.Duel.cur.c.z) >= G.Duel.cur.R"), 'stepping into the ring pushes the host back out');
-    check(await h.until("(() => { const rp = G.Coop.players.get(1); return !!(rp && rp.body && G.scene.children.some((o) => o.visible && o.children && o.children.some((c) => c.isSprite) && o.position.distanceTo(rp.body.root.position) < 0.5)); })()", 4000).catch(() => false), 'the host sees a golden aura with ⚔ 決闘中 on the guest');
+    check(await h.until("(() => { const rp = G.Coop.players.get(1); return !!(rp && rp.body && G.scene.children.some((o) => o.visible && o.children && o.children.some((c) => c.isSprite) && o.position.distanceTo(rp.body.root.position) < 0.5)); })()", 4000).catch(() => false), 'the host sees a golden aura with ⚔ デュエル中 on the guest');
     // shots from outside: the gauge, at 10%, never the health
     const w0 = JSON.parse(await h.eval("JSON.stringify([G.bosses.active.duelSt.wg, G.bosses.active.hp])"));
     await h.eval("G.combat.damageEnemy(G.bosses.active.main, 200, { src: 'bullet', noBuffs: true, silent: true }); 1");
@@ -107,7 +107,7 @@ const ID = process.argv[2] || 'madman';
     // (the host runs at about half speed in a two-tab headless browser: its 15 s take longer here)
     await h.until('G.Duel.cur && G.Duel.cur.warned', 90000).catch(() => {});
     await sleep(500);
-    check(await g.eval("!!(G.Duel.cur && /次の決闘/.test(G.Duel.cur.note))"), 'two seconds before, everyone is told who is next');
+    check(await g.eval("!!(G.Duel.cur && /次のデュエル/.test(G.Duel.cur.note))"), 'two seconds before, everyone is told who is next');
     await h.until('G.Duel.cur && G.Duel.cur.who === 0', 20000).catch(() => {});
     await g.until('G.Duel.cur && G.Duel.cur.who === 0', 5000).catch(() => {});
     await sleep(600);

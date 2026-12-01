@@ -83,7 +83,7 @@
         g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
         const memb = new THREE.Mesh(g, this.membM); memb.castShadow = true; sh.add(memb);
         const veins = mesh(sh, PG.box, this.veinM, 0.04, 0.04, 3.2, s * 3.5, 0.1, -1.6, 0, s * 0.6, 0);
-        const wing = this.part({ name: s < 0 ? '左翼' : '右翼', shared: false, hitW: [{ n: sh, r: 1.7, part: 'body', o: V(s * 2.6, 0.2, -1.2) }, { n: sh, r: 1.6, part: 'body', o: V(s * 5.4, 0.3, -1.6) }], radius: 1.7, height: 2, showBar: true, blood: 0x203040 });
+        const wing = this.part({ name: s < 0 ? 'レフトウィング' : 'ライトウィング', shared: false, hitW: [{ n: sh, r: 1.7, part: 'body', o: V(s * 2.6, 0.2, -1.2) }, { n: sh, r: 1.6, part: 'body', o: V(s * 5.4, 0.3, -1.6) }], radius: 1.7, height: 2, showBar: true, blood: 0x203040 });
         wing.maxHp = Math.round(this.maxHp * 0.075); wing.hp = wing.maxHp; wing.sh = sh; wing.memb = memb; wing.veins = veins; wing.s = s;
         wing.die = () => { this.wingBroken(wing); return false; };
         wing.isInvuln = () => wing.broken || this.state !== 'air';
@@ -110,7 +110,7 @@
       w.broken = true; w.memb.visible = false; w.veins.visible = false;
       G.fx.explosion(w.centerRef.clone(), 2.2, 0x80c8ff); G.sfx.shieldBreak(w.centerRef); G.sfx.monster(this.pos, 'roar', 0.6, 1.2);
       this.hp -= this.maxHp * 0.03; if (this.hp <= 0) { this.kill(); return; }
-      if (this.wings.every((x) => x.broken)) { this.state = 'crash'; this.stT = 0; this.act = null; this.from = this.pos.clone(); G.ui.toast('🐉 嵐翼の竜が墜落する！ 頭を狙え！', 'good'); }
+      if (this.wings.every((x) => x.broken)) { this.state = 'crash'; this.stT = 0; this.act = null; this.from = this.pos.clone(); G.ui.toast('🐉 テンペストドレイクが墜落する！ 頭を狙え！', 'good'); }
       else G.ui.toastSmall('🪽 片翼を撃ち抜いた！');
     }
     restoreWings() {
@@ -121,7 +121,7 @@
     update(dt) {
       if (this.dead) return this.updateDeath(dt);
       this.t += dt;
-      if (this.phase === 1 && this.hp < this.maxHp * 0.5) { this.phase = 2; G.ui.toast('⚡ 嵐翼の竜が雷を纏った！', 'warn'); G.sfx.thunder && G.sfx.thunder(1); this.veinM.emissiveIntensity = 3.2; }
+      if (this.phase === 1 && this.hp < this.maxHp * 0.5) { this.phase = 2; G.ui.toast('⚡ テンペストドレイクが雷を纏った！', 'warn'); G.sfx.thunder && G.sfx.thunder(1); this.veinM.emissiveIntensity = 3.2; }
       const sp = 1 + (this.phase - 1) * 0.25 + this.loop * 0.15;
       const c = this.world.arenaCenter;
       if (this.state === 'air') {
@@ -156,7 +156,7 @@
           if (d > 7) { this.groundMove((P.pos.x - this.pos.x) / d, (P.pos.z - this.pos.z) / d, 4.5 * sp, dt, 2.4); this.walk = (this.walk || 0) + dt * 5; }
           this.cd -= dt * sp;
           if (this.cd <= 0) { const r = Math.random(); this.act = d < 8 && r < 0.45 ? { k: 'bite', t: 0 } : r < 0.75 ? { k: 'tail', t: 0 } : { k: 'roar', t: 0 }; }
-          if (this.groundT <= 0) { this.state = 'takeoff'; this.stT = 0; if (this.crashed) { this.restoreWings(); this.wasCrashed = true; } this.crashed = false; G.sfx.whoosh(0.8, 0.6); G.ui.toastSmall('🐉 竜が再び舞い上がる'); }
+          if (this.groundT <= 0) { this.state = 'takeoff'; this.stT = 0; if (this.crashed) { this.restoreWings(); this.wasCrashed = true; } this.crashed = false; G.sfx.whoosh(0.8, 0.6); G.ui.toastSmall('🐉 ドレイクが再び舞い上がる'); }
         } else this.doGround(dt, sp);
       } else if (this.state === 'takeoff') {
         this.stT += dt; this.pos.y = Math.min(13, this.pos.y + dt * 10); this.flap += dt * 8;
@@ -201,7 +201,7 @@
           const pp = P.pos.clone().setY(0), dir = V(Math.cos(ang), 0, Math.sin(ang));
           a.A = pp.clone().addScaledVector(dir, -13); a.B = pp.clone().addScaledVector(dir, 13);
           for (const q of [a.A, a.B]) { q.x = U.clamp(q.x, 4, this.world.W - 4); q.z = U.clamp(q.z, 4, this.world.arenaD - 4); }
-          lineTele(a.A, a.B, 2.6, 2.2, 0xff6020); G.ui.toastSmall('⚠ 竜の息 — 赤い帯から離れろ！'); G.sfx.monster(this.pos, 'roar', 0.5, 0.9);
+          lineTele(a.A, a.B, 2.6, 2.2, 0xff6020); G.ui.toastSmall('⚠ ドラゴンブレス — 赤い帯から離れろ！'); G.sfx.monster(this.pos, 'roar', 0.5, 0.9);
         }
         if (a.t < 1.2) { this.moveTo(a.A.clone().setY(9).addScaledVector(a.B.clone().sub(a.A).normalize(), -6), 18, dt); return; }
         const k = Math.min(1, (a.t - 1.2) / 1.3);
@@ -274,7 +274,7 @@
         if (a.t > 0.65 && !a.hit) { a.hit = true; const f = V(Math.sin(this.yaw), 0, Math.cos(this.yaw)); const q = this.pos.clone().addScaledVector(f, 4.5); if (distH(P.pos, q) < 3.4 && P.pos.y < 3) this.hurtPlayer(32, 'melee'); G.sfx.monster(this.pos, 'snarl', 0.6, 1); }
         if (a.t > 1.1) end();
       } else if (a.k === 'tail') {
-        if (!a.tg) { a.tg = true; G.fx.telegraph(this.pos.clone().setY(0.02), 8, 0.9, 0xff8030); G.ui.toastSmall('⚠ 尾の薙ぎ払い — ジャンプ！'); }
+        if (!a.tg) { a.tg = true; G.fx.telegraph(this.pos.clone().setY(0.02), 8, 0.9, 0xff8030); G.ui.toastSmall('⚠ テイルスイープ — ジャンプ！'); }
         if (a.t > 0.9 && a.t < 1.5) this.yaw += dt * 10;
         if (a.t > 1.0 && !a.hit) { a.hit = true; if (this.playerDistH() < 8 && P.pos.y < 0.9) { this.hurtPlayer(28, 'melee'); const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 14; P.vel.z += d.z * 14; P.vel.y = 5; } G.sfx.whoosh(0.6, 0.8); }
         if (a.t > 1.6) end();
@@ -395,16 +395,16 @@
       this.state = 'rise'; this.stT = 0; this.cd = 2;
       this.light = { pos: this.pos.clone(), color: '#c06030', intensity: 10, range: 22, flame: 0, emit: false, ph: 0, prio: 5 };
       world.lightSources.push(this.light);
-      G.ui.toast('👑 深淵の王が玉座から立ち上がる……', 'warn');
+      G.ui.toast('👑 アビスキングが玉座から立ち上がる……', 'warn');
     }
     phaseText() {
-      if (this.state === 'transform') return '⚠ ……深淵が脈打つ';
-      if (this.form === 1) return this.hp < this.maxHp * 0.5 ? '👑 王冠の宝石が弱点 — 激昂' : '👑 王冠の宝石が弱点 — 薙ぎ払いはジャンプ、叩きつけの波もジャンプ';
+      if (this.state === 'transform') return '⚠ ……アビスが脈打つ';
+      if (this.form === 1) return this.hp < this.maxHp * 0.5 ? '👑 王冠の宝石が弱点 — 激昂' : '👑 王冠の宝石が弱点 — スウィープはジャンプ、叩きつけの波もジャンプ';
       const a = this.anchors.filter((x) => x.alive).length;
-      if (a) return `🔮 深淵の帳：楔 残り${a} — 楔を壊すまで化身へのダメージ大幅軽減`;
+      if (a) return `🔮 アビスヴェール：ウェッジ 残り${a} — ウェッジを壊すまでアバターへのダメージ大幅軽減`;
       const ec = this.echoes.filter((e) => e.alive).length;
-      const nx = `次の帳まで ${Math.max(0, Math.ceil(this.anchorT || 0))}秒`;
-      return (this.form === 3 ? '☠ 終焉 — 紫の壁の内側で戦え' : '👁 胸の核が弱点') + `・${nx}` + (ec ? `・👻 残響${ec}体（砕くと化身にダメージ）` : '');
+      const nx = `次のヴェールまで ${Math.max(0, Math.ceil(this.anchorT || 0))}秒`;
+      return (this.form === 3 ? '☠ ドゥーム — 紫の壁の内側で戦え' : '👁 胸のコアが弱点') + `・${nx}` + (ec ? `・👻 エコー${ec}体（砕くとアバターにダメージ）` : '');
     }
     // --------------------------------------------------------- update
     update(dt) {
@@ -453,8 +453,8 @@
         return;
       }
       if (this.phase === 1 && this.hp < this.maxHp * 0.5) {
-        this.phase = 2; G.ui.toast('👑 王が激昂した！ 近衛が召喚される', 'warn'); this.glowM.emissiveIntensity = 6;
-        for (let i = 0; i < 2; i++) { const e = G.game.spawnEnemy({ near: true, elite: true, noMut: true }); if (e) { e.ignoreCount = true; e.def = Object.assign({}, e.def, { name: '王の近衛・' + e.def.name }); } }
+        this.phase = 2; G.ui.toast('👑 キングが激昂した！ キングズガードが召喚される', 'warn'); this.glowM.emissiveIntensity = 6;
+        for (let i = 0; i < 2; i++) { const e = G.game.spawnEnemy({ near: true, elite: true, noMut: true }); if (e) { e.ignoreCount = true; e.def = Object.assign({}, e.def, { name: 'キングズガード ' + e.def.name }); } }
       }
       const sp = 1 + (this.phase - 1) * 0.25 + this.loop * 0.15;
       if (!this.act) {
@@ -481,7 +481,7 @@
       if (a.k === 'gale') { J.arms.forEach((ar) => { ar.sh.rotation.x = U.damp(ar.sh.rotation.x, -2.6, 6, dt); }); return this.galeAct(a, dt, end, this.pos.clone()); }
       if (a.k === 'sweep') {
         this.face(P.pos, dt, a.t < 0.7 ? 3 : 0);
-        if (!a.tg) { a.tg = true; G.fx.telegraph(this.pos.clone().setY(0.02), 11, 0.95, 0xb040ff); G.ui.toastSmall('⚠ 大剣の薙ぎ払い — ジャンプで躱せ！'); G.sfx.attackWind && G.sfx.attackWind(this.pos, true); }
+        if (!a.tg) { a.tg = true; G.fx.telegraph(this.pos.clone().setY(0.02), 11, 0.95, 0xb040ff); G.ui.toastSmall('⚠ グレートソードスイープ — ジャンプで躱せ！'); G.sfx.attackWind && G.sfx.attackWind(this.pos, true); }
         if (a.t < 0.95) { arm.rotation.x = U.damp(arm.rotation.x, -1.5, 6, dt); arm.rotation.z = U.damp(arm.rotation.z, 1.3, 6, dt); return; }
         if (a.t < 1.35) { arm.rotation.z = 1.3 - (a.t - 0.95) / 0.4 * 2.8; if (Math.random() < dt * 40) { this.root.updateMatrixWorld(true); const tip = this.sword.localToWorld(V(0, 0, 6.5)); G.fx.add.spawn(tip.x, tip.y, tip.z, 0, 0, 0, 0.4, 0.3, 0.05, 0.7, 0.3, 1, 1, 0, 0); } }
         if (a.t > 1.1 && !a.hit) { a.hit = true; G.sfx.whoosh(0.9, 0.5); if (this.playerDistH() < 11.5 && P.pos.y < 1.3) { this.hurtPlayer(34, 'melee'); const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 12; P.vel.z += d.z * 12; P.vel.y = 5; } }
@@ -493,7 +493,7 @@
         if (!a.hit) {
           a.hit = true; G.sfx.explosion(a.to, 2); G.fx.dust(a.to, V(0, 1, 0), 0x4a3a5a, 30); G.fx.decal(a.to.clone().setY(0.03), V(0, 1, 0), 'crack', 7, true); P.addShake(0.8);
           if (distH(P.pos, a.to) < 4.2 && P.pos.y < 2.5) this.hurtPlayer(40, 'aoe', a.to);
-          shockwave(this, a.to, 15, 26, 22, 0xb040ff); G.ui.toastSmall('⚠ 衝撃波 — ジャンプ！');
+          shockwave(this, a.to, 15, 26, 22, 0xb040ff); G.ui.toastSmall('⚠ ショックウェーブ — ジャンプ！');
           if (this.phase >= 2) setTimeout(() => { if (!this.dead && this.form === 1) shockwave(this, a.to, 14, 26, 22, 0xff4080); }, 1300); // the second ring used to follow 0.45 s behind, faster: no time to land and jump again
         }
         if (a.t > 2.0) end();
@@ -547,7 +547,7 @@
       for (const o of this.orbs) G.scene.remove(o);
       // clear the field
       for (const e of G.enemies.list) if (e.alive && !e.boss) { e.noReward = true; e.hp = 0; C.killEnemy(e, { src: 'clear', proc: true }, 0); }
-      G.ui.banner('……まだだ', '— 深淵の王は、深淵そのものとなる —', true);
+      G.ui.banner('……まだだ', '— アビスキングは、アビスそのものとなる —', true);
       G.sfx.monster(this.pos, 'roar', 0.3, 2); G.sfx.bell(); P.addShake(1);
     }
     updateTransform(dt) {
@@ -577,9 +577,9 @@
         this.kingG.visible = false;
         for (const p of [this.body, this.crownP]) { p.alive = false; p.removed = true; }
         this.form = 2; this.phase = 1; this.state = 'fight'; this.recover(3.5);
-        this.def = { id: this.baseDef.id, name: '深淵の化身', title: 'AVATAR OF THE ABYSS', icon: '👁️' };
+        this.def = { id: this.baseDef.id, name: 'アビスアバター', title: 'AVATAR OF THE ABYSS', icon: '👁️' };
         this.maxHp = Math.round(6000 * this.hpScale); this.hp = this.maxHp;
-        G.ui.banner('深淵の化身', 'AVATAR OF THE ABYSS', true);
+        G.ui.banner('アビスアバター', 'AVATAR OF THE ABYSS', true);
         G.sfx.monster(this.pos, 'roar', 0.25, 2); G.sfx.bell(); P.addShake(1);
         this.anchorT = 6; this.echoT = 13; this.pos.set(c.x, 0, c.z);
       }
@@ -617,10 +617,10 @@
       }
       av.scale.setScalar(0.05);
       // damage proxies
-      this.avBody = this.part({ name: '深淵の化身', hitW: [{ n: av, r: 3.2, part: 'body' }, { n: head, r: 1.4, part: 'body' }], radius: 3.3, height: 8 });
+      this.avBody = this.part({ name: 'アビスアバター', hitW: [{ n: av, r: 3.2, part: 'body' }, { n: head, r: 1.4, part: 'body' }], radius: 3.3, height: 8 });
       this.avBody.dmgMul = () => 0.55 * this.shieldMul();
       this.avBody.isInvuln = () => this.state === 'transform';
-      this.avCore = this.part({ name: '深淵の化身（核）', hitW: [{ n: this.coreJ, r: 1.1, part: 'head' }], radius: 1.1, height: 2 });
+      this.avCore = this.part({ name: 'アビスアバター（コア）', hitW: [{ n: this.coreJ, r: 1.1, part: 'head' }], radius: 1.1, height: 2 });
       this.avCore.dmgMul = () => 1.8 * this.shieldMul();
       this.avCore.isInvuln = this.avBody.isInvuln;
     }
@@ -672,26 +672,26 @@
     }
     spawnAnchors(n) {
       const c = this.world.arenaCenter;
-      G.ui.toast('🔮 深淵の帳 — 楔を壊せ！ 化身への攻撃がほぼ通らない', 'warn'); G.sfx.magic(this.pos, 'dark');
+      G.ui.toast('🔮 アビスヴェール — ウェッジを壊せ！ アバターへの攻撃がほぼ通らない', 'warn'); G.sfx.magic(this.pos, 'dark');
       for (let i = 0; i < n; i++) {
         const a = i / n * Math.PI * 2 + Math.random(), d = U.rand(12, 20);
         const p = V(U.clamp(c.x + Math.cos(a) * d, 6, this.world.W - 6), 0, U.clamp(c.z + Math.sin(a) * d, 6, this.world.arenaD - 8));
         const holder = new THREE.Group(); holder.position.copy(p); this.own(holder);
         const m = new THREE.Mesh(PG.oct, mat('#200030', { emissive: 0xc060ff, emissiveIntensity: 2.5, roughness: 0.1 })); m.scale.set(0.9, 2.2, 0.9); m.position.y = 2.4; holder.add(m);
         const ring = new THREE.Mesh(PG.torus, mat('#000', { emissive: 0x8040ff, emissiveIntensity: 2 })); ring.scale.set(1.4, 1.4, 1.4); ring.rotation.x = Math.PI / 2; ring.position.y = 0.3; holder.add(ring);
-        const an = this.part({ name: '深淵の楔', shared: false, hitW: [{ n: holder, r: 1.1, part: 'body', o: V(0, 2.4, 0) }], radius: 1.1, height: 4.5, showBar: true, blood: 0xc060ff });
+        const an = this.part({ name: 'アビスウェッジ', shared: false, hitW: [{ n: holder, r: 1.1, part: 'body', o: V(0, 2.4, 0) }], radius: 1.1, height: 4.5, showBar: true, blood: 0xc060ff });
         an.maxHp = Math.round(this.maxHp * 0.025); an.hp = an.maxHp; an.holder = holder;
-        an.die = () => { an.alive = false; G.scene.remove(holder); G.fx.explosion(an.centerRef.clone(), 2.5, 0xc060ff); G.sfx.shieldBreak(an.centerRef); if (!this.anchors.some((x) => x.alive)) { this.gimmickClear('深淵の楔', null, 0xc060ff); this.anchorT = this.form === 3 ? 16 : 20; G.ui.toast(`💥 帳が破れた！ ${this.anchorT}秒間、核を撃ち放題！`, 'good'); G.sfx.bell(); } return false; };
+        an.die = () => { an.alive = false; G.scene.remove(holder); G.fx.explosion(an.centerRef.clone(), 2.5, 0xc060ff); G.sfx.shieldBreak(an.centerRef); if (!this.anchors.some((x) => x.alive)) { this.gimmickClear('アビスウェッジ', null, 0xc060ff); this.anchorT = this.form === 3 ? 16 : 20; G.ui.toast(`💥 ヴェールが破れた！ ${this.anchorT}秒間、コアを撃ち放題！`, 'good'); G.sfx.bell(); } return false; };
         an.barPos = () => an.centerRef.clone().add(V(0, 2.8, 0));
         this.anchors.push(an);
         G.fx.lightning(p.clone().setY(30), p.clone().setY(0.1), 0xc060ff);
       }
     }
-    // 虚無の烈風: a telegraphed blast of wind that hurls you away from the king — toward the edge and the void.
+    // ヴォイドゲイル: a telegraphed blast of wind that hurls you away from the king — toward the edge and the void.
     // Crouching braces you (70% less), the grapple anchors you (80% less), and a pillar between you and him blocks it.
     galeAct(a, dt, end, o) {
       const WIND = 1.6;
-      if (!a.warned) { a.warned = true; G.ui.toastSmall('⚠ 虚無の烈風 — しゃがんで踏ん張るか、柱の陰へ！'); G.sfx.whoosh && G.sfx.whoosh(1.4, 0.35, true); G.sfx.magic(o, 'dark'); }
+      if (!a.warned) { a.warned = true; G.ui.toastSmall('⚠ ヴォイドゲイル — しゃがんで踏ん張るか、柱の陰へ！'); G.sfx.whoosh && G.sfx.whoosh(1.4, 0.35, true); G.sfx.magic(o, 'dark'); }
       if (a.t < WIND) {
         if (Math.random() < dt * 70) { const an = Math.random() * 6.28, r = U.rand(2, 10); G.fx.norm.spawn(o.x + Math.cos(an) * r, U.rand(0.3, 2.5), o.z + Math.sin(an) * r, Math.cos(an) * 10, 0.2, Math.sin(an) * 10, 0.9, 0.2, 0.9, 0.55, 0.35, 0.85, 0.45, 0, 0.6); }
         if (!a.ring) { a.ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: G.fx.tone(0xc080ff), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); a.ring.rotation.x = -Math.PI / 2; a.ring.position.set(o.x, 0.1, o.z); this.own(a.ring); }
@@ -715,7 +715,7 @@
     }
     edgeR() { return this.world.voidR ? this.world.voidR - 8 : 29; }
     startEnd() {
-      G.ui.banner('終焉', '— 世界の縁が崩れ落ちる —', true);
+      G.ui.banner('ドゥーム', '— 世界の縁が崩れ落ちる —', true);
       G.sfx.thunder && G.sfx.thunder(1); P.addShake(0.8);
       G.game.tintScene && G.game.tintScene('#a01850', 0.2);
       const c = this.world.arenaCenter;
@@ -742,12 +742,12 @@
             C.spawnProjectile({ kind: 'darkorb', pos: V(this.pos.x, 1.3, this.pos.z).addScaledVector(dir, 3), vel: dir.multiplyScalar(10), grav: 0, owner: 'enemy', dmg: 14 * this.dmgScale, radius: 0.45, attacker: this.avBody, life: 5 });
           }
           G.sfx.magic(this.pos, 'dark');
-          if (a.n === 1) G.ui.toastSmall('⚠ 虚無の環 — 切れ目をくぐれ（ジャンプでも越えられる）');
+          if (a.n === 1) G.ui.toastSmall('⚠ ヴォイドリング — 切れ目をくぐれ（ジャンプでも越えられる）');
         }
         if (a.n >= N && a.t > a.next) end();
       } else if (a.k === 'beams') {
         const n = this.form === 3 ? 4 : 3;
-        if (!a.ang) { a.ang = Math.random() * 6.28; a.dir = Math.random() < 0.5 ? 1 : -1; G.ui.toastSmall('⚠ 深淵の光線 — 柱の陰に隠れろ！'); }
+        if (!a.ang) { a.ang = Math.random() * 6.28; a.dir = Math.random() < 0.5 ? 1 : -1; G.ui.toastSmall('⚠ アビスビーム — 柱の陰に隠れろ！'); }
         const from = eye();
         const warm = a.t < 1.2;
         if (!warm) a.ang += a.dir * dt * 0.55;
@@ -789,7 +789,7 @@
           for (let i = 0; i < n; i++) a.pts.push(P.pos.clone().add(V(U.rand(-9, 9), 0, U.rand(-9, 9))).setY(0.02));
           a.pts[0] = P.pos.clone().setY(0.02);
           for (const p of a.pts) G.fx.telegraph(p, 2.8, 1.5, 0xff40a0);
-          G.ui.toastSmall('⚠ 星墜ち — 円から離れろ！');
+          G.ui.toastSmall('⚠ スターフォール — 円から離れろ！');
         }
         if (a.t > 0.6 && !a.fall) { a.fall = true; for (const p of a.pts) { const from = p.clone().setY(36).add(V(U.rand(-6, 6), 0, U.rand(-6, 6))); const t = 0.9; C.spawnProjectile({ kind: 'bigfire', pos: from, vel: p.clone().sub(from).divideScalar(t), grav: 0, owner: 'enemy', dmg: 0, radius: 0.5, life: t + 0.05, attacker: this.avBody }); } }
         if (a.t > 1.5 && !a.hit) {
@@ -820,7 +820,7 @@
         if (a.n >= N && a.t > a.next + 0.6) end();
       } else if (a.k === 'pull') {
         if (!a.vx) {
-          a.vx = true; G.ui.toastSmall('⚠ 深淵の渦 — 中心から離れろ！（スプリント）'); G.sfx.magic(c, 'dark');
+          a.vx = true; G.ui.toastSmall('⚠ アビスボルテックス — 中心から離れろ！（スプリント）'); G.sfx.magic(c, 'dark');
           const m = a.ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 4.5, 48), new THREE.MeshBasicMaterial({ color: G.fx.tone(0x8030ff), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
           m.rotation.x = -Math.PI / 2; m.position.set(this.pos.x, 0.08, this.pos.z); this.own(m);
         }
@@ -852,7 +852,7 @@
       const pos = V(c.x + Math.cos(pa) * R * U.rand(0.6, 1), 0, c.z + Math.sin(pa) * R * U.rand(0.6, 1));
       root.position.copy(pos); root.rotation.y = Math.atan2(P.pos.x - pos.x, P.pos.z - pos.z); this.own(root);
       const e = { id, def, root, em, pos, t: 0, life: 6.5, alive: true, h: h * sc };
-      const part = this.part({ name: '残響・' + def.name, shared: false, hitW: [{ n: root, r: Math.max(1.2, h * sc * 0.28), part: 'body', o: V(0, h * 0.5, 0) }], radius: 1.5, height: h * sc, showBar: true, blood: 0xa040ff });
+      const part = this.part({ name: 'エコー ' + def.name, shared: false, hitW: [{ n: root, r: Math.max(1.2, h * sc * 0.28), part: 'body', o: V(0, h * 0.5, 0) }], radius: 1.5, height: h * sc, showBar: true, blood: 0xa040ff });
       part.maxHp = Math.round(this.maxHp * 0.025); part.hp = part.maxHp;
       part.die = () => { if (!e.alive) return false; this.endEcho(e, true); return false; };
       part.barPos = () => part.centerRef.clone().add(V(0, h * sc * 0.6, 0));
@@ -860,7 +860,7 @@
       this.echoes.push(e);
       G.fx.lightning(pos.clone().setY(40), pos.clone().setY(0.1), 0xc060ff); G.fx.smoke(pos.clone().setY(1.5), 16, 2, 0x200830, 1, 1);
       G.sfx.magic(pos, 'dark'); G.sfx.monster(pos, 'roar', 0.6, 0.7);
-      G.ui.toast(`👻 残響「${def.name}」が現れた — 砕けば技を止められる`, 'warn');
+      G.ui.toast(`👻 エコー「${def.name}」が現れた — 砕けば技を止められる`, 'warn');
     }
     endEcho(e, broken) {
       e.alive = false; e.part.alive = false; e.part.removed = true;
@@ -869,7 +869,7 @@
       if (broken) {
         const v = this.maxHp * 0.015; this.hp = Math.max(1, this.hp - v);
         G.fx.explosion(e.pos.clone().setY(e.h * 0.5), 2.5, 0xc060ff); G.sfx.shieldBreak(e.pos);
-        G.ui.toastSmall('💥 残響を砕いた！ 化身にダメージ');
+        G.ui.toastSmall('💥 エコーを砕いた！ アバターにダメージ');
       }
       setTimeout(() => G.scene.remove(e.root), 50);
     }
@@ -890,7 +890,7 @@
         e.aimed = true; e.tele = [];
         const pp = P.pos.clone().setY(0);
         switch (e.id) {
-          case 'colossus': e.tele.push(G.fx.telegraph(e.pos.clone().setY(0.02), 5, T2 - T1, 0xb040ff)); G.ui.toastSmall('⚠ 残響の衝撃波 — ジャンプ！'); break;
+          case 'colossus': e.tele.push(G.fx.telegraph(e.pos.clone().setY(0.02), 5, T2 - T1, 0xb040ff)); G.ui.toastSmall('⚠ エコーショックウェーブ — ジャンプ！'); break;
           case 'wyrm': case 'heart': {
             e.pts = e.id === 'wyrm' ? [pp] : Array.from({ length: 6 }, (_, i) => (i ? pp.clone().add(V(U.rand(-6, 6), 0, U.rand(-6, 6))) : pp));
             for (const p of e.pts) e.tele.push(G.fx.telegraph(p.clone().setY(0.02), e.id === 'wyrm' ? 3.4 : 2.4, T2 - T1, 0xff3080)); break;
@@ -938,7 +938,7 @@
       G.bosses.purgeHazards(this);
       G.ui.bossBar(null);
       G.sfx.monster(this.pos, 'roar', 0.25, 2);
-      G.ui.banner('深淵を制した', '— 深淵の王は、静かに崩れ落ちる —', true);
+      G.ui.banner('アビスを制した', '— アビスキングは、静かに崩れ落ちる —', true);
     }
     updateFinalDeath(dt) {
       this.deathT += dt;
@@ -1002,17 +1002,17 @@
   };
   BS.order.push('drake');
   G.BOSSES.push(
-    { id: 'drake', name: '嵐翼の竜', title: 'TEMPEST DRAKE', icon: '🐉', desc: '嵐を纏う飛竜。空を旋回している間は胴体がとても硬い。両翼を撃ち抜くと墜落し、しばらく頭部が無防備になる。HP50%で雷を纏い、落雷を呼ぶ。', mech: ['飛行中は胴体ダメージ大幅軽減', '両翼の破壊で墜落（頭部が弱点）', '火炎の息（帯状）・火球・急降下', '尾の薙ぎ払い（ジャンプ）・咆哮', 'HP50%で落雷'] },
-    { id: 'abyssking', name: '深淵の王', title: 'THE ABYSS KING', icon: '👑', desc: '深淵の最奥、玉座に座す王。50エリアごとに立ちはだかる最後の守護者。王冠の宝石が弱点。倒すと深淵そのものである「化身」へと姿を変える。化身は楔に守られ、光線は柱で防げる。', mech: ['第1形態：大剣の薙ぎ払い・叩きつけ・瞬間移動の突き・魔弾', '形態変化：深淵の化身', '深淵の帳（楔を壊すまでほぼ無敵）', '光線（柱で防ぐ）・星墜ち・巨腕・渦', 'HP35%で終焉（外周が虚無に）'], final: true },
+    { id: 'drake', name: 'テンペストドレイク', title: 'TEMPEST DRAKE', icon: '🐉', desc: '嵐を纏う飛竜。空を旋回している間は胴体がとても硬い。両翼を撃ち抜くと墜落し、しばらく頭部が無防備になる。HP50%で雷を纏い、落雷を呼ぶ。', mech: ['飛行中は胴体ダメージ大幅軽減', '両翼の破壊で墜落（頭部が弱点）', 'ドラゴンブレス（帯状）・ファイアボール・急降下', 'テイルスイープ（ジャンプ）・咆哮', 'HP50%で落雷'] },
+    { id: 'abyssking', name: 'アビスキング', title: 'THE ABYSS KING', icon: '👑', desc: 'アビスの最奥、玉座に座す王。50エリアごとに立ちはだかる最後のガーディアン。王冠の宝石が弱点。倒すとアビスそのものである「アバター」へと姿を変える。アバターはウェッジに守られ、光線は柱で防げる。', mech: ['第1形態：グレートソードスイープ・叩きつけ・瞬間移動の突き・魔弾', '形態変化：アビスアバター', 'アビスヴェール（ウェッジを壊すまでほぼ無敵）', '光線（柱で防ぐ）・スターフォール・巨腕・渦', 'HP35%でドゥーム（外周が虚無に）'], final: true },
   );
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
 
   // ---------------- the cycle ----------------
   // (which guardian an area meets is drawn from the field's pool: G.Run.bossFor, wrapped in below; bosses.js keeps a plain fallback)
   BS.cycleOf = (area) => Math.floor((Math.max(1, area) - 1) / 50);
-  const CYCLE_NAMES = ['', '深淵の', '虚無の', '終焉の', '原初の'];
+  const CYCLE_NAMES = ['', 'アビサル', 'ヴォイド', 'ドゥームド', 'プライマル'];
   const CYCLE_HUE = [0, 0.62, 0.33, 0.85, 0.15];
-  BS.cyclePrefix = (c) => (c > 0 ? (CYCLE_NAMES[Math.min(c, CYCLE_NAMES.length - 1)] || '深淵の') + (c >= CYCLE_NAMES.length ? `${c}·` : '') : '');
+  BS.cyclePrefix = (c) => (c > 0 ? (CYCLE_NAMES[Math.min(c, CYCLE_NAMES.length - 1)] || 'アビサル') + (c >= CYCLE_NAMES.length ? `${c}` : '') + ' ' : '');
   BS.cycleHue = (c) => CYCLE_HUE[c % CYCLE_HUE.length] + (c >= CYCLE_HUE.length ? 0.07 : 0);
   // recolour a boss in place: bosses build their own materials, so shifting them keeps every reference the boss animates
   // (world materials are skipped so the level is not tinted)

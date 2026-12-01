@@ -1,8 +1,8 @@
 'use strict';
 // Co-op: the ground that moves and breaks is the same on every screen.
-//  沈む石柱の海 (field_pillars.js): a pillar starts to sink on the host's word: a 沈め手's stamp on the host sinks it on the guest too;
+//  シンキングピラーシー (field_pillars.js): a pillar starts to sink on the host's word: a 沈め手's stamp on the host sinks it on the guest too;
 //    over many turns the two screens keep in step; a screen that lost its way is put right when it asks.
-//  凍てつく霊廟 (field_frozen.js): the host keeps the ice. The guest's own blast cracks and breaks it on the host; the host's on the guest;
+//  フローズンモーソリアム (field_frozen.js): the host keeps the ice. The guest's own blast cracks and breaks it on the host; the host's on the guest;
 //    a foe's blast (which both screens set off) leaves both alike; broken ice freezes over on the host's word only; a screen that asks is told.
 //   node tests/coop/ground_test.js
 const path = require('path');

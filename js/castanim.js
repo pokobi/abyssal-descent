@@ -941,7 +941,7 @@
   // ------------------------------------------------ where a thrown shot is drawn from
   // The point in the world that is seen where the hand lets go (the palm, or the finger tip, of the hand that throws at the moment of
   // release, through the arms' camera onto the screen, and VIS_D m out along the line of sight there): null when no throw is being let
-  // go. dist: how far out instead (m). Asked by combat.js spawnProjectile (and abilities.js, the bolt of 連鎖雷) while a held throw goes off
+  // go. dist: how far out instead (m). Asked by combat.js spawnProjectile (and abilities.js, the bolt of チェインライトニング) while a held throw goes off
   let relC = null;
   const _vp = new V3(), _sol = { S: new V3(), E: new V3(), W: new V3(), Q: new QT(), a: 0, b: 0, tw: 0, phi: 0 };
   CA.visFrom = function (dist) {
@@ -1253,7 +1253,7 @@
     warmProps();
     return true;
   };
-  // the things some moves hold in the hand (the pocket watch of 時間減速, its face drawn on a canvas): made once here, with their shaders
+  // the things some moves hold in the hand (the pocket watch of タイムスロウ, its face drawn on a canvas): made once here, with their shaders
   // made for the hands' scene and their faces sent to the GPU. The first cast made them on the spot - a shader of their own (no other
   // thing in the hands' scene has a drawn face on that material), the canvas drawn and sent - and held that frame.
   function warmProps() {

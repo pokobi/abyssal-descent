@@ -14,17 +14,17 @@
   const F = (G.Fields = {});
   const U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
   F.KINDS = {
-    water: { name: '浅瀬', icon: '💧', tip: '浅瀬：少し遅くなる・炎上が消える・自分にも中の敵にも水属性が付く' },
-    lava: { name: '溶岩', icon: '🌋', tip: '溶岩：踏むと激しく燃え、炎属性が付く' },
+    water: { name: 'シャロウズ', icon: '💧', tip: 'シャロウズ：少し遅くなる・バーンが消える・自分にも中の敵にも水属性が付く' },
+    lava: { name: 'ラヴァ', icon: '🌋', tip: 'ラヴァ：踏むと激しく燃え、炎属性が付く' },
     // (a blue-flame patch is a 'lava' field with blue = true: the same burning, in the ruined depths)
-    moss: { name: '苔', icon: '🌿', tip: '苔：足が滑る・スライディングが伸びる' },
-    ice: { name: '氷床', icon: '❄️', tip: '氷床：とても滑る・自分にも上の敵にも氷属性が付く' },
-    mud: { name: '泥沼', icon: '🟫', tip: '泥沼：移動とジャンプが重くなる（敵も遅くなる）' },
-    poison: { name: '毒沼', icon: '☠️', tip: '毒沼：浸かると毒を受ける（敵も）' },
-    holy: { name: '聖泉', icon: '✨', tip: '聖泉：立っている間HPが回復する（枯れるまで）' },
-    oil: { name: '油溜まり', icon: '🛢️', tip: '油溜まり：炎や爆発で引火し、しばらく燃え続ける（燃えている間は炎属性が付く）' },
-    thorns: { name: '茨の茂み', icon: '🌵', tip: '茨の茂み：動くと傷つく・遅くなる（敵も傷つく）' },
-    vent: { name: '上昇気流', icon: '🌀', tip: '上昇気流：乗ると高く打ち上げられる' },
+    moss: { name: 'モス', icon: '🌿', tip: 'モス：足が滑る・スライディングが伸びる' },
+    ice: { name: 'アイスシート', icon: '❄️', tip: 'アイスシート：とても滑る・自分にも上の敵にも氷属性が付く' },
+    mud: { name: 'マッドスワンプ', icon: '🟫', tip: 'マッドスワンプ：移動とジャンプが重くなる（敵も遅くなる）' },
+    poison: { name: 'ポイズンスワンプ', icon: '☠️', tip: 'ポイズンスワンプ：浸かるとポイズンを受ける（敵も）' },
+    holy: { name: 'ホーリースプリング', icon: '✨', tip: 'ホーリースプリング：立っている間HPが回復する（枯れるまで）' },
+    oil: { name: 'オイルプール', icon: '🛢️', tip: 'オイルプール：炎や爆発で引火し、しばらく燃え続ける（燃えている間は炎属性が付く）' },
+    thorns: { name: 'ソーンブッシュ', icon: '🌵', tip: 'ソーンブッシュ：動くと傷つく・遅くなる（敵も傷つく）' },
+    vent: { name: 'アップドラフト', icon: '🌀', tip: 'アップドラフト：乗ると高く打ち上げられる' },
   };
   // which gimmicks each biome likes (plus a little of everything)
   const BIOME = {
@@ -168,7 +168,7 @@
   function deepTip(w, P) {
     if (seen.k.deep || P.dead || !w.deepWater || !P.swimming) return;
     if (!w.deepWater.some((d) => d.open && P.pos.x > d.x0 && P.pos.x < d.x1 && P.pos.z > d.z0 && P.pos.z < d.z1)) return;
-    seen.k.deep = true; G.ui.toastSmall(`💧 深い水：${G.K('jump')} 長押しで浮き上がる・縁へ進みながら長押しで上がる。沈み続けると奈落`);
+    seen.k.deep = true; G.ui.toastSmall(`💧 ディープウォーター：${G.K('jump')} 長押しで浮き上がる・縁へ進みながら長押しで上がる。沈み続けると奈落`);
   }
   function boilLava(f, dt, dist) {
     const cam = G.camera.position, blue = !!f.blue, y = f.y + 0.05;
@@ -243,13 +243,13 @@
       const onGround = P.grounded && feet.y < f.y + 0.25 && feet.y > f.y - 0.3;
       const pin = inside(f, feet) && (f.kind === 'vent' ? feet.y < f.y + 1 && feet.y > f.y - 0.3 : onGround);
       if (pin) {
-        const tk = f.blue ? 'blue' : f.kind; if (!seen.k[tk]) { seen.k[tk] = true; if (ZEL[f.kind]) seen.k['el:' + ZEL[f.kind]] = true; G.ui.toastSmall(f.blue ? '🔵 蒼炎：踏むと激しく燃え、炎属性が付く' : `${F.KINDS[f.kind].icon} ${F.KINDS[f.kind].tip}`); }
+        const tk = f.blue ? 'blue' : f.kind; if (!seen.k[tk]) { seen.k[tk] = true; if (ZEL[f.kind]) seen.k['el:' + ZEL[f.kind]] = true; G.ui.toastSmall(f.blue ? '🔵 ブルーフレイム：踏むと激しく燃え、炎属性が付く' : `${F.KINDS[f.kind].icon} ${F.KINDS[f.kind].tip}`); }
         switch (f.kind) {
           case 'moss': P.fieldSlip = 0.35; P.fieldSlide = 1.5; break;
           case 'ice': P.fieldSlip = 0.12; P.fieldSlide = 1.8; break;
           case 'mud': P.fieldSpeed = 0.62; P.fieldJump = 0.72; break;
           case 'poison': if (doTick) { P.st.poisonStacks = Math.min(5, (P.st.poison > 0 ? P.st.poisonStacks || 1 : 0) + (P.st.poison > 0 ? (Math.random() < 0.3 ? 1 : 0) : 1)); P.st.poison = Math.max(P.st.poison || 0, 2.5); } break;
-          case 'holy': if (f.cap > 0 && P.hp < P.stats.maxHp) { const h = Math.min(f.cap, 4 * dt * Math.max(1, P.stats.maxHp / 100)); f.cap -= h; C.heal(h, true); if (f.cap <= 0) { G.ui.toastSmall('✨ 聖泉が枯れた'); if (f.light) f.light.intensity = 0.5; } } break;
+          case 'holy': if (f.cap > 0 && P.hp < P.stats.maxHp) { const h = Math.min(f.cap, 4 * dt * Math.max(1, P.stats.maxHp / 100)); f.cap -= h; C.heal(h, true); if (f.cap <= 0) { G.ui.toastSmall('✨ ホーリースプリングが枯れた'); if (f.light) f.light.intensity = 0.5; } } break;
           case 'thorns': P.fieldSpeed = 0.8; if (moving && hurtT <= 0) { hurtT = 0.5; C.damagePlayer(3 + G.game.area * 0.2, { src: 'aoe', pos: P.pos.clone() }); } break;
           case 'oil': if (f.burnT > 0 && hurtT <= 0) { hurtT = 0.5; C.damagePlayer(5 + G.game.area * 0.4, { src: 'aoe', elem: 'fire', pos: P.pos.clone() }); } break;
           case 'vent': if (P.vel.y < 12) { P.vel.y = 15; P.grounded = false; G.sfx.whoosh && G.sfx.whoosh(0.5, 1.0, true); P.fovKick = 8; } break;

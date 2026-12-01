@@ -1,7 +1,7 @@
 'use strict';
-// The two first skills of 剣士 and 重装兵 (abilities.js): 駆け抜け斬り (sk_rushcut) and 盾突進 (sk_shieldrush).
-//   - the classes start with them; 加速装置 and 茨の鎧 are still skills of the shop and the chests
-//   - 駆け抜け斬り: ~11 m along the view with nothing about (up too, when you look up); stopped by a wall, never through it; through a
+// The two first skills of 剣士 and ヘビー (abilities.js): ラッシュカット (sk_rushcut) and 盾突進 (sk_shieldrush).
+//   - the classes start with them; アクセラレーター and 茨の鎧 are still skills of the shop and the chests
+//   - ラッシュカット: ~11 m along the view with nothing about (up too, when you look up); stopped by a wall, never through it; through a
 //     foe on the way, cutting it (one 連斬 layer, the held weapon's blow x its rate); a kill brings the cooldown back, a cut alone does
 //     not
 //   - 盾突進: ~8 m ahead; the foe it meets takes the blow, is knocked away and stunned (~1.5 s), and the charge goes on past it; a
@@ -87,8 +87,8 @@ window.__s2 = {
     await p.booted();
     // (the kits: before a run is made)
     const kit = await J("JSON.stringify({ blade: G.Classes.BY.blade.skill, heavy: G.Classes.BY.heavy.skill, rush: !!G.SKILL_BY_ID.sk_rushcut, shield: !!G.SKILL_BY_ID.sk_shieldrush, haste: !!G.SKILL_BY_ID.haste, thorn: !!G.SKILL_BY_ID.thornarmor, rar: [G.SKILL_BY_ID.sk_rushcut.rarity, G.SKILL_BY_ID.sk_shieldrush.rarity] })");
-    ok(kit.blade === 'sk_rushcut' && kit.heavy === 'sk_shieldrush', `剣士 starts with 駆け抜け斬り, 重装兵 with 盾突進 (${kit.blade}, ${kit.heavy})`);
-    ok(kit.rush && kit.shield && kit.haste && kit.thorn, '加速装置 and 茨の鎧 are still skills (for the shop and the chests)');
+    ok(kit.blade === 'sk_rushcut' && kit.heavy === 'sk_shieldrush', `剣士 starts with ラッシュカット, ヘビー with 盾突進 (${kit.blade}, ${kit.heavy})`);
+    ok(kit.rush && kit.shield && kit.haste && kit.thorn, 'アクセラレーター and 茨の鎧 are still skills (for the shop and the chests)');
     ok(kit.rar[0] === 'uncommon' && kit.rar[1] === 'uncommon', `both are uncommon (${kit.rar})`);
     await p.eval("G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
     await p.until('!!G.game.run && !!G.world', 30000); await sleep(800);
@@ -99,12 +99,12 @@ window.__s2 = {
     console.log('      ' + JSON.stringify(where));
     ok(where.open, 'an open way of 16 m to run along');
 
-    // ---- 駆け抜け斬り: the way, with nothing about
+    // ---- ラッシュカット: the way, with nothing about
     await p.eval('__s2.clean(__s2.yaw, 0); G.player.melee = G.weapons.makeMelee("m_machete"); __s2.cast("sk_rushcut"); __s2.run(0.6)');
     let m = await J('JSON.stringify(__s2.moved())');
     const dist = await J('JSON.stringify(G.abilities.rushDist(__s2.s))');
     console.log(`      rush on open ground: ${m.h.toFixed(2)} m (along ${m.along.toFixed(2)}, aside ${m.side.toFixed(2)}), its distance ${dist}`);
-    ok(m.along > dist - 1.5 && m.along < dist + 1.8 && m.side < 0.8, `駆け抜け斬り goes ~${dist} m along the view with no foe about (${m.along.toFixed(2)} m)`);
+    ok(m.along > dist - 1.5 && m.along < dist + 1.8 && m.side < 0.8, `ラッシュカット goes ~${dist} m along the view with no foe about (${m.along.toFixed(2)} m)`);
     ok(await J('JSON.stringify(G.abilities.ready(__s2.s) === false && __s2.s.cd > 10)'), 'with nothing cut, the cooldown runs (more than 10 s)');
     // (looking up: it goes up)
     await p.eval('__s2.clean(__s2.yaw, 0.6); __s2.cast("sk_rushcut"); __s2.run(0.5)');
@@ -165,7 +165,7 @@ window.__s2 = {
       // (set after the cast, which works the stats out again: before it, max HP went back to the class's own 120 and the second blow
       // was cut short by the HP that was left)
       P.stats.armor = 0; G.game.dev.god = false; P.hp = P.stats.maxHp = 5000;
-      // (each blow on its own: 鉄壁 of the 重装兵, 10% less for 3 s after a hit, put out before each, or the first softens the second)
+      // (each blow on its own: 鉄壁 of the ヘビー, 10% less for 3 s after a hit, put out before each, or the first softens the second)
       const hit = (s) => { const h0 = P.hp; P.invulnT = 0; if (P._cs) P._cs.ironT = 0; C.damagePlayer(100, { src: 'melee', pos: P.pos.clone().addScaledVector(f, 3 * s) }); return Math.round(h0 - P.hp); };
       const a = hit(1), b = hit(-1), on = !!G.abilities.guard;
       G.game.dev.god = true; P.recalc(); P.hp = P.stats.maxHp;

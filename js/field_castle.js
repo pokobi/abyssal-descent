@@ -1,5 +1,5 @@
 'use strict';
-// 血月の古城 (castle, the entrance tier), on a framework of its own: a castle built down a hillside in three baileys, one under the
+// ブラッドムーンキャッスル (castle, the entrance tier), on a framework of its own: a castle built down a hillside in three baileys, one under the
 // other. You come in at the top by the keep (south) and go down to the gates (north): each bailey stands some 4.5 m over the next,
 // on a retaining wall with a crenellated parapet along its edge, joined to the one below by a stair under a gatehouse arch. From a
 // parapet you look (and shoot) down into the bailey below; you can drop over it, but you climb back only by the stairs. The lowest,

@@ -1,5 +1,5 @@
 'use strict';
-// 廃発電所 (plant, the deep tier): a power station left standing in a great cave at the bottom of the way down. Three parts, all
+// ルインドパワープラント (plant, the deep tier): a power station left standing in a great cave at the bottom of the way down. Three parts, all
 // joined, each reached by more than one way (no part is a dead end, no way through is the only one):
 //  - the turbine hall (the middle and the west): a high hall of steel and brick under its roof trusses. Four turbine-generator sets
 //    stand on their concrete tables in two rows; the floor runs between and under the tables (pipe and cable trenches, the condensers,
@@ -19,7 +19,7 @@
 
   // brick (stone), the concrete of the gate stubs (stone2), concrete (trim), the cave's rock; the light of old incandescent lamps.
   // floorTex 'earth': what lies about on the floors is the mine's (iron scrap, coal, oil, rust: props.js P.dress), not the crypts' bones
-  G.Tex.BIOMES.plant = { name: '廃発電所', stone: '#7a5648', stone2: '#8a8680', floor: '#77736c', trim: '#8c8880', rock: '#56524c', wood: '#5e4c3c', fog: '#0e1218', fogD: 0.012, hemiS: '#7a889c', hemiG: '#2a2a30', amb: 0.7, moon: '#b4bcc8', moonI: 0.6, torch: '#ffd2a0', flame: 0xffb070, cloth: '#3a382e', accent: 'bones', floorTex: 'earth' };
+  G.Tex.BIOMES.plant = { name: 'ルインドパワープラント', stone: '#7a5648', stone2: '#8a8680', floor: '#77736c', trim: '#8c8880', rock: '#56524c', wood: '#5e4c3c', fog: '#0e1218', fogD: 0.012, hemiS: '#7a889c', hemiG: '#2a2a30', amb: 0.7, moon: '#b4bcc8', moonI: 0.6, torch: '#ffd2a0', flame: 0xffb070, cloth: '#3a382e', accent: 'bones', floorTex: 'earth' };
 
   // ---------------------------------------------------------------- surfaces (baked on the GPU by gfx.js, X.tex: colour, normal, occlusion / roughness / metalness)
   const SURF = {
@@ -1635,7 +1635,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       try { plantMats(w0); for (const [x, s2] of [[0.5, 1], [RW - 0.5, -1]]) { pipe([[x + s2 * 0.1, 6.2, 2], [x + s2 * 0.1, 6.2, AD - 2]], 0.24, { lag: true }); pipe([[x + s2 * 0.15, 6.8, 2], [x + s2 * 0.15, 6.8, AD - 2]], 0.14, { fl: 3 }); } flushDecals(w0); }
       finally { w = sw; }
     },
-    text: { sub: '— 発電所の奥へ —', icon: '⚡', obj: '配管の続く通路を進め — 扉をくぐると戦いが始まる' },
+    text: { sub: '— パワープラントの奥へ —', icon: '⚡', obj: '配管の続く通路を進め — 扉をくぐると戦いが始まる' },
   });
   F._plant = { hookShell, mats: plantMats, PROF };
 })();

@@ -547,12 +547,12 @@
         F.fence(w, 0.2, 0.2, W - 0.2, 0.2, 5.5, last ? [] : LG.gateXs(W, 3).map((g) => [g - 2.6, g + 2.6]));
         F.fence(w, 0.2, 0.2, 0.2, AD, 5.5, []); F.fence(w, W - 0.2, 0.2, W - 0.2, AD, 5.5, []);
       },
-      text: { sub: '— 墓所の奥へ —', icon: '⚰️', obj: '墓所の奥へ進め — 鉄柵の門をくぐると戦いが始まる' },
+      text: { sub: '— グレイブヤードの奥へ —', icon: '⚰️', obj: 'グレイブヤードの奥へ進め — 鉄柵の門をくぐると戦いが始まる' },
     },
     hall: {
       outdoor: false, road: (w, rng, W, AD, D) => roadHall(w, rng, W, AD, D, w.field === 'ruin'),
       ring(w, rng, W, AD) { F.ceiling(w, rng, 0, 0, W, AD, 24, { chandeliers: 2, ruined: w.field === 'ruin' }); },
-      text: { sub: '— 回廊の奥へ —', icon: '🚪', obj: '回廊の奥へ進め — 石の扉をくぐると戦いが始まる' },
+      text: { sub: '— コリドーの奥へ —', icon: '🚪', obj: 'コリドーの奥へ進め — 石の扉をくぐると戦いが始まる' },
     },
   };
   F.shellOf = (field) => F.SHELL[field] || (field === 'grave' ? F.SHELL.grave : F.SHELL.hall);

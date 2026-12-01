@@ -1,6 +1,6 @@
 'use strict';
 // Small, quick guardians (v7): four duellists that dart, dodge and strike from angles instead of towering over you.
-//  影縫いの剣客・朧 (oboro) / 三尾の狐火 (foxfire) / からくり刺客 (karakuri) / 迅雷の小鬼 (stormimp)
+//  シャドウデュエリストオボロ (oboro) / フォックスファイアサンビ (foxfire) / クロックワークアサシン (karakuri) / ストームインプ (stormimp)
 // They share one framework (Agile): circling at their own range, sidestepping when you aim and fire at them, after-images while
 // they dash, a second phase at half health. Each has its own rig, poses and attacks.
 (function () {
@@ -213,7 +213,7 @@
     return false;
   }
 
-  // ================================================================ 1) 影縫いの剣客・朧
+  // ================================================================ 1) シャドウデュエリストオボロ
   const OBORO_POSE = {
     idle: { torso: [0.15, 0, 0], head: [0, 0, 0], rsh: [0.5, 0, 0.25], rel: [-0.6, 0, 0], lsh: [0.2, 0, -0.2], lel: [-0.4, 0, 0], lhp: [0, 0, 0], rhp: [0, 0, 0], lkn: [0, 0, 0], rkn: [0, 0, 0] },
     run: { torso: [0.5, 0, 0], rsh: [1.1, 0, 0.5], rel: [-0.2, 0, 0], lsh: [0.6, 0, -0.3], lel: [-0.9, 0, 0] },
@@ -421,13 +421,13 @@
     if (this.phase > 1) { if (a.t > TW + 0.45) { if (!a.s2) { a.s2 = true; G.sfx.whoosh(0.5, 1.2); } d2 = ringWave(this, a, 'w2', a.c, 17, 18, 18, 0xff3050, dt); } else d2 = false; }
     return d1 && d2;
   }
-  // 影分身 (second phase): two shadow copies take up positions around you and all three cut through you, one after another
+  // シャドウクローン (second phase): two shadow copies take up positions around you and all three cut through you, one after another
   function oboroClones(a, dt) {
     const P = Pl();
     if (!a.acts) {
       a.acts = [];
       const base = Math.atan2(this.pos.x - P.pos.x, this.pos.z - P.pos.z);
-      G.ui.toastSmall('👥 影分身 — 三方から斬り込んでくる');
+      G.ui.toastSmall('👥 シャドウクローン — 三方から斬り込んでくる');
       for (let i = 0; i < 3; i++) {
         const an = base + (i - 1) * 2.1, o = i === 1 ? this.root : this.root.clone();
         const at = V(P.pos.x + Math.sin(an) * 9, 0, P.pos.z + Math.cos(an) * 9);
@@ -467,7 +467,7 @@
     return false;
   }
 
-  // ================================================================ 2) 三尾の狐火
+  // ================================================================ 2) フォックスファイアサンビ
   const FOX_POSE = {
     idle: { body: [0, 0, 0], neck: [-0.25, 0, 0], head: [0.15, 0, 0], jaw: [0.05, 0, 0] },
     crouch: { dy: -0.35, body: [0.12, 0, 0], neck: [0.2, 0, 0], head: [-0.1, 0, 0] },
@@ -646,7 +646,7 @@
     return a.t > dur && a.marks.every((m) => m.done) && a.t > dur + 1.1;
   }
 
-  // ================================================================ 3) からくり刺客
+  // ================================================================ 3) クロックワークアサシン
   const DOLL_POSE = {
     idle: { torso: [0.1, 0, 0], head: [0, 0, 0], u0: [0.3, 0, -0.5], u1: [0.3, 0, 0.5], l0: [0.6, 0, -0.2], l1: [0.6, 0, 0.2], neck: [0, 0, 0] },
     rev: { dy: -0.1, torso: [0.6, 0, 0], head: [-0.5, 0, 0], u0: [2.4, 0, -0.3], u1: [2.4, 0, 0.3], l0: [1.4, 0, -0.4], l1: [1.4, 0, 0.4] },
@@ -844,7 +844,7 @@
     return false;
   }
 
-  // ================================================================ 4) 迅雷の小鬼
+  // ================================================================ 4) ストームインプ
   const IMP_POSE = {
     idle: { body: [0.2, 0, 0], head: [-0.1, 0, 0], ls: [0.2, 0, -0.6], rs: [0.2, 0, 0.6], ll: [0.4, 0, -0.1], rl: [0.4, 0, 0.1] },
     cast: { body: [-0.2, 0, 0], head: [-0.4, 0, 0], ls: [-2.6, 0, -0.5], rs: [-2.6, 0, 0.5] },
@@ -1035,8 +1035,8 @@
         { id: 'crescent', fn: oboroCrescent, w: 1.5, max: 12 },
         { id: 'clones', fn: oboroClones, w: 1.8, phase: 2 },
       ],
-      p2msg: '🌑 朧が影を纏った — 分身を操り始める',
-      phaseText: (b) => (b.phase > 1 ? '影分身が三方から斬り込む　|　斬撃の線から横へ逃げろ' : '赤い線の上から横へ逃げろ　|　低い斬撃波はジャンプでかわせ　|　仮面（頭）が弱点'),
+      p2msg: '🌑 オボロが影を纏った — 分身を操り始める',
+      phaseText: (b) => (b.phase > 1 ? 'シャドウクローンが三方から斬り込む　|　斬撃の線から横へ逃げろ' : '赤い線の上から横へ逃げろ　|　低い斬撃波はジャンプでかわせ　|　仮面（頭）が弱点'),
       dispose: (b) => { if (b.shade) { if (b.shade.parent) b.shade.parent.remove(b.shade); b.shade.geometry.dispose(); } },
     },
     foxfire: {
@@ -1069,7 +1069,7 @@
         };
       },
       dmgMul: (b) => (b.winding ? 1.8 : 1),
-      p2msg: '⚙️ からくりの歯車が軋み、速く回り始めた',
+      p2msg: '⚙️ アサシンの歯車が軋み、速く回り始めた',
       phaseText: (b) => (b.winding ? '⚙️ ゼンマイを巻いている — 総攻撃！（×1.8・背中の鍵が弱点）' : '数回攻撃するとゼンマイ切れで止まる　|　独楽の円から離れろ'),
     },
     stormimp: {
@@ -1082,17 +1082,17 @@
         { id: 'zigzag', fn: impZigzag, w: 1.6, phase: 2 },
       ],
       dmgMul: (b) => (b.act && b.act.id === 'dive' && b.act.down ? 1.6 : 1),
-      p2msg: '⚡ 小鬼が雷鼓を打ち鳴らす — 稲妻のように駆け回る',
+      p2msg: '⚡ インプが雷鼓を打ち鳴らす — 稲妻のように駆け回る',
       phaseText: (b) => (b.act && b.act.id === 'dive' && b.act.down ? '💫 着地の隙 — 今だ！（×1.6）' : '空を飛ぶ — 頭が弱点　|　急降下の後は地面で隙ができる'),
     },
   };
 
   // ---------------- registration ----------------
   const DEFS = [
-    ['oboro', '影縫いの剣客・朧', 'OBORO, THE SHADOW DUELIST', '🥷', '仮面の剣客。目にも止まらぬ踏み込みの居合で斬り抜け、影に潜って足元から現れる。撃たれると身を翻して避けるので、攻撃の終わり際を狙え。', ['赤い線の上を一瞬で斬り抜ける（横へ逃げろ）', '影に潜っている間は無敵 — 足元の円から出ろ', '低い斬撃波はジャンプでかわせ', 'HP50%で影分身（三方からの居合）']],
-    ['foxfire', '三尾の狐火', 'SANBI, THE FOXFIRE', '🦊', '青い狐火を灯す三本の尾を持つ妖狐。飛びかかりを重ね、狐火を放ち、回転して火の輪を広げる。尾の先の炎が弱点。', ['尾の先の炎と頭が弱点', '連続の飛びかかり（着地点に円）', '火の輪はジャンプでかわせ', 'HP50%で狐火の環（周りを駆けて炎を残す）']],
-    ['karakuri', 'からくり刺客', 'KARAKURI, THE CLOCKWORK ASSASSIN', '🎎', '一輪車に乗った四本腕のからくり人形。刃を立てて走り抜け、壁で跳ね返ってまた来る。数回攻撃するとゼンマイが切れて動きが止まる。', ['ゼンマイ切れで止まる（被ダメ×1.8・背中の鍵が弱点）', '疾走斬りは壁で跳ね返る', '刃の独楽の円から離れろ', '跳びながら爆弾を落とす']],
-    ['stormimp', '迅雷の小鬼', 'JINRAI, THE STORM IMP', '👺', '雷鼓を背負って宙を飛び回る小鬼。雷を落とし、球電を放ち、地面へ急降下する。宙にいる間は狙いにくいが、急降下の後は地面で動けなくなる。', ['空を飛ぶ — 頭が弱点', '雷は円の外へ（三連・四連）', '急降下の後に隙（被ダメ×1.6）', 'HP50%で稲妻走り（走った跡が弾ける）']],
+    ['oboro', 'シャドウデュエリストオボロ', 'OBORO, THE SHADOW DUELIST', '🥷', '仮面の剣客。目にも止まらぬ踏み込みの居合で斬り抜け、影に潜って足元から現れる。撃たれると身を翻して避けるので、攻撃の終わり際を狙え。', ['赤い線の上を一瞬で斬り抜ける（横へ逃げろ）', '影に潜っている間は無敵 — 足元の円から出ろ', '低い斬撃波はジャンプでかわせ', 'HP50%でシャドウクローン（三方からの居合）']],
+    ['foxfire', 'フォックスファイアサンビ', 'SANBI, THE FOXFIRE', '🦊', '青い狐火を灯す三本の尾を持つ妖狐。飛びかかりを重ね、狐火を放ち、回転して火の輪を広げる。尾の先の炎が弱点。', ['尾の先の炎と頭が弱点', '連続の飛びかかり（着地点に円）', '火の輪はジャンプでかわせ', 'HP50%で狐火の環（周りを駆けて炎を残す）']],
+    ['karakuri', 'クロックワークアサシン', 'KARAKURI, THE CLOCKWORK ASSASSIN', '🎎', '一輪車に乗った四本腕のからくり人形。刃を立てて走り抜け、壁で跳ね返ってまた来る。数回攻撃するとゼンマイが切れて動きが止まる。', ['ゼンマイ切れで止まる（被ダメ×1.8・背中の鍵が弱点）', '疾走斬りは壁で跳ね返る', '刃の独楽の円から離れろ', '跳びながら爆弾を落とす']],
+    ['stormimp', 'ストームインプ', 'JINRAI, THE STORM IMP', '👺', '雷鼓を背負って宙を飛び回る小鬼。雷を落とし、球電を放ち、地面へ急降下する。宙にいる間は狙いにくいが、急降下の後は地面で動けなくなる。', ['空を飛ぶ — 頭が弱点', '雷は円の外へ（三連・四連）', '急降下の後に隙（被ダメ×1.6）', 'HP50%で稲妻走り（走った跡が弾ける）']],
   ];
   for (const [id, name, title, icon, desc, mech] of DEFS) if (!G.BOSS_BY_ID[id]) G.BOSSES.push({ id, name, title, icon, desc, mech, field: true, small: true });
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));

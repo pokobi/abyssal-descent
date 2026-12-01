@@ -1,5 +1,5 @@
 'use strict';
-// 凍てつく霊廟 (frozen, the deep tier), on a framework of its own: the mausoleum's great hall stands over a lake frozen solid. The floor
+// フローズンモーソリアム (frozen, the deep tier), on a framework of its own: the mausoleum's great hall stands over a lake frozen solid. The floor
 // of the fight is the ice itself: slick underfoot, and it does not hold. An explosion or a falling icicle cracks it (white lines),
 // a second blow breaks it out, and below is the lake's black water, right under the ice (WY: the ice floats on it). Whoever goes in swims (player.js swim: hold
 // jump to rise, at the face a hop, and moving at the rim of the hole with jump held you climb out onto the ice); the water leaves its

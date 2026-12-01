@@ -5,35 +5,35 @@
   const U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
   // [id, name, icon, rarity, price, cooldown, desc, params]
   const UL = [
-    ['ult_bastion', '不屈の城塞', '🏰', 'epic', 7800, 110, '10秒間、金色の障壁を纏う。被ダメ-60%・毎秒最大HPの3%回復。周囲15mの敵の狙いを自分に引き付け、周囲8mの味方の被ダメ-25%。', { dur: 10 }],
-    ['ult_meteor', '星落とし', '🌠', 'legendary', 9000, 125, '照準地点の周囲に、2.5秒かけて5つの巨大隕石を落とす。', { r: 7, dmg: 520, n: 5 }],
-    ['ult_timestop', '時止め', '⏱️', 'mythic', 9500, 140, '5秒間、敵と投射物の時間がほぼ止まる。', { dur: 5 }],
-    ['ult_berserk', '鬼神化', '👹', 'epic', 7800, 120, '12秒間、与ダメ+80%・連射速度+40%・吸血8%・移動速度+20%。', { dur: 12 }],
-    ['ult_blackhole', '虚無の渦', '🌀', 'legendary', 9200, 130, '照準地点に巨大な重力場を5秒間生み、最後に大爆縮させる。', { r: 14, dur: 5, dmg: 800 }],
-    ['ult_judgement', '天罰', '🏛️', 'epic', 8200, 120, '周囲40mの全ての敵に落雷し、ダメージと1.5秒のスタン（ボスは無効）。', { r: 40, dmg: 380 }],
-    ['ult_phoenix', '鳳凰転生', '🐦', 'legendary', 9000, 150, '15秒間、炎の衣を纏い周囲を焼く。その間に倒れるとHP50%で蘇る。', { dur: 15, dps: 90, r: 6 }],
-    ['ult_armory', '無限兵装', '♾️', 'epic', 7600, 110, '15秒間、弾薬無限・連射速度+80%。', { dur: 15 }],
-    ['ult_legion', '亡者の軍勢', '🦴', 'epic', 8400, 140, '6体の骸骨兵を25秒間召喚し、共に戦わせる。', { n: 6, dur: 25, dmg: 55 }],
-    ['ult_tsunami', '大海嘯', '🌊', 'epic', 8000, 120, '前方30mを大波で押し流す。ダメージと大きなノックバック。', { len: 30, w: 14, dmg: 450 }],
-    ['ult_cryo', '絶対零度', '🥶', 'epic', 8000, 120, '周囲25mの敵を凍結させ、ダメージを与える。', { r: 25, dmg: 300 }],
-    ['ult_inferno', '煉獄', '🏮', 'epic', 7800, 120, '8秒間、自分の周囲12mを業火で包み、敵を炎上させる。', { r: 12, dur: 8, dps: 110 }],
-    ['ult_shadow', '影の舞', '🥷', 'epic', 8200, 125, '10秒間透明になり、会心率+60%・会心ダメージ+50%。', { dur: 10 }],
-    ['ult_orbital', '衛星砲', '🛰️', 'legendary', 9400, 130, '6秒間、照準地点を追う天からの光線が地上を焼き払う。', { dur: 6, dps: 360, r: 3.2 }],
-    ['ult_sanctuary', '聖域', '⛩️', 'epic', 7200, 120, '10秒間、足元に聖域を展開。中では毎秒HP4%回復、敵は継続ダメージと鈍化。', { r: 10, dur: 10, dps: 70 }],
-    ['ult_bloodstorm', '血の嵐', '🧛', 'epic', 8000, 120, '8秒間、周囲15mの敵からHPを吸い続け、与ダメの40%を回復する。', { r: 15, dur: 8, dps: 110 }],
-    ['ult_overcharge', '過充電', '🔋', 'epic', 6800, 95, '全スキルとグラップルのクールタイムを即リセット。10秒間、スキルのクールタイム-70%。', { dur: 10 }],
-    ['ult_titan', '巨人化', '🗿', 'epic', 8600, 140, '12秒間、最大HP+80%・近接ダメージ+150%・パイルドライバー威力+100%・被ダメ-25%。', { dur: 12 }],
-    ['ult_bladestorm', '剣の嵐', '🤺', 'epic', 8200, 120, '10秒間、周囲を刃が高速回転し、触れた敵を切り刻む。', { dur: 10, dps: 240 }],
-    ['ult_execution', '断罪', '⚖️', 'mythic', 9600, 135, '周囲30mの敵に刻印し、2秒後に最大HPの25%（ボス6%）のダメージ。HP20%以下の通常敵は即死。', { r: 30 }],
-    ['ult_bell', '終焉の鐘', '🔔', 'mythic', 10000, 150, '鐘を3回鳴らす。1回ごとに、見えている60m以内の敵に最大HPの10%（ボス3%）のダメージと2秒のスタン（ボスを除く）。', { n: 3 }],
-    ['ult_godfall', '神降ろし', '🌟', 'mythic', 10000, 160, '15秒間、与ダメ・連射速度・リロード速度・移動速度・近接ダメージ・スキルダメージ+50%、被ダメ-50%、スキルのクールタイムなし。', { dur: 15 }],
-    // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 無限兵装 / 鬼神化 / 影の舞, which are still found: their
+    ['ult_bastion', 'アンブレイカブルフォート', '🏰', 'epic', 7800, 110, '10秒間、金色の障壁を纏う。被ダメ-60%・毎秒最大HPの3%回復。周囲15mの敵の狙いを自分に引き付け、周囲8mの味方の被ダメ-25%。', { dur: 10 }],
+    ['ult_meteor', 'スターフォール', '🌠', 'legendary', 9000, 125, '照準地点の周囲に、2.5秒かけて5つの巨大隕石を落とす。', { r: 7, dmg: 520, n: 5 }],
+    ['ult_timestop', 'タイムストップ', '⏱️', 'mythic', 9500, 140, '5秒間、敵と投射物の時間がほぼ止まる。', { dur: 5 }],
+    ['ult_berserk', 'デーモンフォーム', '👹', 'epic', 7800, 120, '12秒間、与ダメ+80%・連射速度+40%・ライフスティール8%・移動速度+20%。', { dur: 12 }],
+    ['ult_blackhole', 'ヴォイドボルテックス', '🌀', 'legendary', 9200, 130, '照準地点に巨大な重力場を5秒間生み、最後に大爆縮させる。', { r: 14, dur: 5, dmg: 800 }],
+    ['ult_judgement', 'ディバインスマイト', '🏛️', 'epic', 8200, 120, '周囲40mの全ての敵に落雷し、ダメージと1.5秒のスタン（ボスは無効）。', { r: 40, dmg: 380 }],
+    ['ult_phoenix', 'フェニックスリバース', '🐦', 'legendary', 9000, 150, '15秒間、炎の衣を纏い周囲を焼く。その間に倒れるとHP50%で蘇る。', { dur: 15, dps: 90, r: 6 }],
+    ['ult_armory', 'インフィニットアームズ', '♾️', 'epic', 7600, 110, '15秒間、弾薬無限・連射速度+80%。', { dur: 15 }],
+    ['ult_legion', 'アンデッドレギオン', '🦴', 'epic', 8400, 140, '6体のスケルトンソルジャーを25秒間召喚し、共に戦わせる。', { n: 6, dur: 25, dmg: 55 }],
+    ['ult_tsunami', 'タイダルウェイブ', '🌊', 'epic', 8000, 120, '前方30mを大波で押し流す。ダメージと大きなノックバック。', { len: 30, w: 14, dmg: 450 }],
+    ['ult_cryo', 'アブソリュートゼロ', '🥶', 'epic', 8000, 120, '周囲25mの敵をフリーズさせ、ダメージを与える。', { r: 25, dmg: 300 }],
+    ['ult_inferno', 'パーガトリー', '🏮', 'epic', 7800, 120, '8秒間、自分の周囲12mを業火で包み、敵にバーンを付ける。', { r: 12, dur: 8, dps: 110 }],
+    ['ult_shadow', 'シャドウダンス', '🥷', 'epic', 8200, 125, '10秒間透明になり、クリティカル率+60%・クリティカルダメージ+50%。', { dur: 10 }],
+    ['ult_orbital', 'オービタルキャノン', '🛰️', 'legendary', 9400, 130, '6秒間、照準地点を追う天からの光線が地上を焼き払う。', { dur: 6, dps: 360, r: 3.2 }],
+    ['ult_sanctuary', 'サンクチュアリ', '⛩️', 'epic', 7200, 120, '10秒間、足元に聖域を展開。中では毎秒HP4%回復、敵は継続ダメージとスロウ。', { r: 10, dur: 10, dps: 70 }],
+    ['ult_bloodstorm', 'ブラッドストーム', '🧛', 'epic', 8000, 120, '8秒間、周囲15mの敵からHPを吸い続け、与ダメの40%を回復する。', { r: 15, dur: 8, dps: 110 }],
+    ['ult_overcharge', 'オーバーチャージ', '🔋', 'epic', 6800, 95, '全スキルとグラップルのクールタイムを即リセット。10秒間、スキルのクールタイム-70%。', { dur: 10 }],
+    ['ult_titan', 'タイタンフォーム', '🗿', 'epic', 8600, 140, '12秒間、最大HP+80%・近接ダメージ+150%・パイルドライバー威力+100%・被ダメ-25%。', { dur: 12 }],
+    ['ult_bladestorm', 'ソードストーム', '🤺', 'epic', 8200, 120, '10秒間、周囲を刃が高速回転し、触れた敵を切り刻む。', { dur: 10, dps: 240 }],
+    ['ult_execution', 'コンデムネーション', '⚖️', 'mythic', 9600, 135, '周囲30mの敵に刻印し、2秒後に最大HPの25%（ボス6%）のダメージ。HP20%以下の通常敵は即死。', { r: 30 }],
+    ['ult_bell', 'ドゥームベル', '🔔', 'mythic', 10000, 150, '鐘を3回鳴らす。1回ごとに、見えている60m以内の敵に最大HPの10%（ボス3%）のダメージと2秒のスタン（ボスを除く）。', { n: 3 }],
+    ['ult_godfall', 'ゴッドディセント', '🌟', 'mythic', 10000, 160, '15秒間、与ダメ・連射速度・リロード速度・移動速度・近接ダメージ・スキルダメージ+50%、被ダメ-50%、スキルのクールタイムなし。', { dur: 15 }],
+    // (the first ultimates of ソルジャー / アサルト / スナイパー since 2026-11-29, in place of インフィニットアームズ / デーモンフォーム / シャドウダンス, which are still found: their
     // own block at the end of this file)
-    ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を投げた場所に、2秒後から6秒間、砲弾が降り注ぐ（半径8m）。砲弾は範囲内の敵を狙って落ち、当たった敵は1秒間移動速度-40%（ボスは無効）。', { r: 8, dur: 6, dmg: 260, br: 4 }],
-    ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '5秒間突進し、ぶつかった敵をノックバックする。進む向きは視点の方へ曲がる。突進中に射撃すると、前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ。突進中は被ダメ-60%。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
-    ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心。', { n: 8, dur: 8 }],
-    // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
-    ['ult_bandolier', '弾帯一斉投擲', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。持っている投擲物の種類が混ざる。手持ちの数は減らない。', { n: 8 }],
+    ['ult_barrage', 'アーティラリーストライク', '🎆', 'epic', 7800, 115, '発煙筒を投げた場所に、2秒後から6秒間、砲弾が降り注ぐ（半径8m）。砲弾は範囲内の敵を狙って落ち、当たった敵は1秒間移動速度-40%（ボスは無効）。', { r: 8, dur: 6, dmg: 260, br: 4 }],
+    ['ult_breach', 'ブレイクスルー', '🦏', 'epic', 7800, 115, '5秒間突進し、ぶつかった敵をノックバックする。進む向きは視点の方へ曲がる。突進中に射撃すると、前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ。突進中は被ダメ-60%。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
+    ['ult_mark', 'ターゲットマーク', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当ててもクリティカル。', { n: 8, dur: 8 }],
+    // (グレネーディア's first ultimate since 2026-11-29: its own block at the end of this file)
+    ['ult_bandolier', 'バンドリアボレー', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。持っているグレネードの種類が混ざる。手持ちの数は減らない。', { n: 8 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
   for (const u of G.ULTS) G.SKILL_BY_ID[u.id] = u;
@@ -60,7 +60,7 @@
     let ok = true;
     switch (id) {
       case 'ult_bastion': {
-        tmp('ult_bastion', p.dur, { armor: m.x_fort ? 0.72 : 0.6, hpRegen: st.maxHp * (m.x_regen ? 0.05 : 0.03) * A.bastionRegenK(sk) }, '🏰', '不屈の城塞');
+        tmp('ult_bastion', p.dur, { armor: m.x_fort ? 0.72 : 0.6, hpRegen: st.maxHp * (m.x_regen ? 0.05 : 0.03) * A.bastionRegenK(sk) }, '🏰', 'アンブレイカブルフォート');
         // a golden barrier around you for as long as it lasts; a ring runs out to the 15 m it draws foes' aim from
         VX.shield(P, 1.7, 0xffc040, p.dur, { c2: 0xfff4d0, alpha: 0.3, lift: 0.95 });
         VX.nova(P.pos.clone(), 15, 0.45, { style: 'gold', dome: false });
@@ -113,7 +113,7 @@
       }
       case 'ult_godfall': {
         const dur = p.dur + (m.x_long ? 5 : 0);
-        tmp('ult_godfall', dur, { dmg: 0.5, fireRate: 0.5, reloadSpeed: 0.5, moveSpeed: 0.5, meleeDmg: 0.5, skillDmg: 0.5, armor: 0.5 }, '🌟', '神降ろし');
+        tmp('ult_godfall', dur, { dmg: 0.5, fireRate: 0.5, reloadSpeed: 0.5, moveSpeed: 0.5, meleeDmg: 0.5, skillDmg: 0.5, armor: 0.5 }, '🌟', 'ゴッドディセント');
         // a column of light comes down on you; the glow stays on you for as long as it lasts
         VX.pillar(P.pos.clone(), 2.2, 45, 0xffe8a0, 1.0, { c2: 0xffffff, groundKind: 'holy', speed: 6 });
         VX.motes(P, 0xffe090, dur, 26);
@@ -124,11 +124,11 @@
       }
       case 'ult_timestop':
         G.game.chronoT = p.dur; G.game.chronoSlow = 0.95; // enemies keep 5% of their speed
-        tmp('ult_timestop', p.dur, { dmg: m.x_free ? 0.35 : 0, hpRegen: m.x_heal ? st.maxHp * 0.04 : 0 }, '⏱️', '時止め');
+        tmp('ult_timestop', p.dur, { dmg: m.x_free ? 0.35 : 0, hpRegen: m.x_heal ? st.maxHp * 0.04 : 0 }, '⏱️', 'タイムストップ');
         VX.nova(P.pos.clone(), 45, 0.7, { style: 'time', hk: 0.25 });
         G.ui.tint('chrono', p.dur); G.sfx.magic(P.pos, 'dark'); G.sfx.bell(); break;
       case 'ult_berserk':
-        tmp('ult_berserk', p.dur, { dmg: 0.8 + (m.x_rage ? 0.4 : 0), fireRate: 0.4, lifesteal: 0.08 + (m.x_blood ? 0.06 : 0), moveSpeed: 0.2, armor: m.x_iron ? 0.3 : 0 }, '👹', '鬼神化');
+        tmp('ult_berserk', p.dur, { dmg: 0.8 + (m.x_rage ? 0.4 : 0), fireRate: 0.4, lifesteal: 0.08 + (m.x_blood ? 0.06 : 0), moveSpeed: 0.2, armor: m.x_iron ? 0.3 : 0 }, '👹', 'デーモンフォーム');
         VX.nova(P.pos.clone(), 6, 0.3, { style: 'blood' }); VX.motes(P, 0xff3020, p.dur, 22);
         G.ui.tint('rage', p.dur); G.sfx.monster(null, 'roar', 1.3, 0.6); break;
       case 'ult_blackhole': {
@@ -158,12 +158,12 @@
         break;
       }
       case 'ult_phoenix':
-        tmp('ult_phoenix', p.dur, { hpRegen: m.x_heal ? st.maxHp * 0.02 : 0 }, '🐦', '鳳凰転生'); P.phoenixFull = !!m.x_rebirth;
+        tmp('ult_phoenix', p.dur, { hpRegen: m.x_heal ? st.maxHp * 0.02 : 0 }, '🐦', 'フェニックスリバース'); P.phoenixFull = !!m.x_rebirth;
         A.auras.push({ kind: 'fire', t: p.dur, r: p.r, dps: sc(p.dps), follow: true, col: 0xff7030, sk: id });
         VX.nova(P.pos.clone(), p.r, 0.3, { style: 'fire' }); VX.motes(P, 0xff8030, p.dur, 30);
         G.sfx.fire && G.sfx.fire(P.pos, true); G.fx.fireBurst(P.pos.clone(), 3); break;
       case 'ult_armory':
-        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 1.2 : 0.8, dmg: m.x_dmg ? 0.25 : 0 }, '🔫', '無限兵装'); C.refill && C.refill(1, true);
+        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 1.2 : 0.8, dmg: m.x_dmg ? 0.25 : 0 }, '🔫', 'インフィニットアームズ'); C.refill && C.refill(1, true);
         VX.nova(P.pos.clone(), 3.5, 0.3, { style: 'gold', dome: false }); VX.motes(P, 0xffd060, p.dur, 14);
         G.sfx.mech('boltBack'); G.sfx.mech('boltFwd', 0.15); break;
       case 'ult_legion': { const n = p.n + (m.x_more ? 3 : 0); for (let i = 0; i < n; i++) A.summonSkeleton(P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2.5, 0, Math.sin(i * 6.28 / n) * 2.5)), p.dur, sc(p.dmg), m.x_explode ? sc(150) : 0); G.sfx.monster(P.pos, 'groan', 1.1, 0.8); break; }
@@ -207,19 +207,19 @@
         if (m.x_heal) tmp('ult_inferno_heal', p.dur, { hpRegen: st.maxHp * 0.02 }, '💚');
         G.sfx.fire && G.sfx.fire(P.pos, true); break;
       case 'ult_shadow':
-        tmp('ult_shadow', p.dur, { invis: 1, critChance: 0.6, critMul: m.x_lethal ? 1.0 : 0.5, lifesteal: m.x_vamp ? 0.05 : 0, moveSpeed: m.x_speed ? 0.3 : 0 }, '🥷', '影の舞');
+        tmp('ult_shadow', p.dur, { invis: 1, critChance: 0.6, critMul: m.x_lethal ? 1.0 : 0.5, lifesteal: m.x_vamp ? 0.05 : 0, moveSpeed: m.x_speed ? 0.3 : 0 }, '🥷', 'シャドウダンス');
         VX.nova(P.pos.clone(), 4, 0.3, { style: 'dark' }); G.fx.smoke(P.pos.clone().add(V(0, 0.6, 0)), 18, 1.3, 0x1a1024, 0.5, 1.3);
         G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_orbital': A.auras.push({ kind: 'beam', t: p.dur, r: p.r, dps: sc(p.dps), pt: aimPt(70), track: m.x_track ? 9 : 3, sk: id }); G.sfx.zap && G.sfx.zap(P.pos); break;
       case 'ult_sanctuary': { const c = P.pos.clone(); A.auras.push({ kind: 'holy', t: p.dur, r: p.r, dps: sc(p.dps), c, heal: (m.x_heal ? 0.07 : 0.04) * A.effK(sk), follow: !!m.x_follow, sk: id }); VX.nova(c, p.r, 0.35, { style: 'holy', dome: false }); G.sfx.magic(P.pos, 'holy'); break; }
       case 'ult_bloodstorm': A.auras.push({ kind: 'drain', t: p.dur, r: p.r, dps: sc(p.dps), follow: true, ls: m.x_ls ? 0.65 : 0.4, over: !!m.x_over, sk: id }); VX.nova(P.pos.clone(), p.r, 0.4, { style: 'blood', dome: false }); G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_overcharge':
-        P.ocCd = Math.max(0.12, 0.3 * Math.pow(0.95, A.totalLv(sk))); C.cdResetAll(); P.pileCd = 0; tmp('ult_overcharge', p.dur, { skillDmg: m.x_power ? 0.3 : 0 }, '🔋', '過充電');
+        P.ocCd = Math.max(0.12, 0.3 * Math.pow(0.95, A.totalLv(sk))); C.cdResetAll(); P.pileCd = 0; tmp('ult_overcharge', p.dur, { skillDmg: m.x_power ? 0.3 : 0 }, '🔋', 'オーバーチャージ');
         VX.nova(P.pos.clone(), 4, 0.3, { style: 'emp' }); VX.motes(P, 0x80d0ff, p.dur, 16);
         G.sfx.zap && G.sfx.zap(P.pos); G.fx.flash(P.chestPos(), 0x80d0ff, 50, 0.3, 14); break;
       case 'ult_titan': {
         const before = st.maxHp;
-        tmp('ult_titan', p.dur, { maxHpPct: 0.8, meleeDmg: 1.5, pileDmg: 1.0, armor: m.x_iron ? 0.4 : 0.25 }, '🗿', '巨人化');
+        tmp('ult_titan', p.dur, { maxHpPct: 0.8, meleeDmg: 1.5, pileDmg: 1.0, armor: m.x_iron ? 0.4 : 0.25 }, '🗿', 'タイタンフォーム');
         P.hp += Math.max(0, P.stats.maxHp - before);
         if (m.x_heal) C.heal(P.stats.maxHp * 0.3);
         if (m.x_stomp) A.auras.push({ kind: 'stomp', t: p.dur, r: 8 * (1 + m.area), dmg: sc(80), follow: true, every: 1.5, sk: id });
@@ -243,13 +243,13 @@
             C.damageEnemy(e, e.maxHp * (e.boss ? 0.06 : 0.25) * k * (1 + (st.ultDmg || 0)) * (1 + m.dmg), Object.assign({ noBuffs: true }, info, { fixed: true }));
             if (!e.alive) kills++;
           }
-          if (m.x_refund && kills) { C.ultReduce(3 * kills); G.ui.toastSmall(`🔁 断罪の連鎖：CT-${3 * kills}秒`); }
+          if (m.x_refund && kills) { C.ultReduce(3 * kills); G.ui.toastSmall(`🔁 コンデムチェイン：CT-${3 * kills}秒`); }
           G.sfx.bell(); P.addShake(0.4);
         }, 2.0);
-        G.sfx.magic(P.pos, 'dark'); if (!list.length) G.ui.toastSmall('⚖️ 断罪すべき者がいない');
+        G.sfx.magic(P.pos, 'dark'); if (!list.length) G.ui.toastSmall('⚖️ コンデムネーションの対象がいない');
         break;
       }
-      // (支援砲撃 / 突破 / 標的指定: their own block at the end of this file. False: nothing has gone off yet - the flare is only taken in
+      // (アーティラリーストライク / ブレイクスルー / ターゲットマーク: their own block at the end of this file. False: nothing has gone off yet - the flare is only taken in
       // the hand, or put away again - and the cooldown waits)
       default: ok = !!(A.ult3 && A.ult3(sk, { p, pw, sc, tmp, info, m }));
     }
@@ -257,17 +257,17 @@
     if (G.CastAnim) G.CastAnim.cast(id);   // (the arms' motion of the cast: castanim.js)
     ultDone(sk);
   }
-  // ---- casting an ultimate: what every one does as it goes off (支援砲撃: as its flare leaves the hand, A.ultDone) ----
+  // ---- casting an ultimate: what every one does as it goes off (アーティラリーストライク: as its flare leaves the hand, A.ultDone) ----
   A.ultDone = function (sk) { env(); const prev = C.curSk; C.curSk = sk.id; try { ultDone(sk); } finally { C.curSk = prev; } };
   function ultDone(sk) {
     const st = P.stats, def = sk.def, id = sk.id;
     if (P.cutReload) P.cutReload(); // (an ultimate that went off puts down a reload under way: player.js cutReload)
     sk.cd = A.cdOf(sk); sk.maxCd = sk.cd;
     if (C.skOnCast(id)) sk.cd = 0;
-    if (st.ultEcho && Math.random() < 0.2) { sk.cd *= 0.5; G.ui.toastSmall('🔁 残響：アルティメットのクールタイム半減'); }
+    if (st.ultEcho && Math.random() < 0.2) { sk.cd *= 0.5; G.ui.toastSmall('🔁 ミラクルエコー：アルティメットのクールタイム半減'); }
     if (st.ultHeal) C.heal(st.maxHp * 0.25 * st.ultHeal);
     if (st.ultShield) C.timedShield(80 * st.ultShield, 10, 200);
-    if (st.ultOver) C.temp('ua_over', 8, { dmg: 0.15, fireRate: 0.1 }, '⚡', '覚醒');
+    if (st.ultOver) C.temp('ua_over', 8, { dmg: 0.15, fireRate: 0.1 }, '⚡', 'アウェイクン');
     if (st.ultTech) { for (let i = 1; i < 4; i++) { const s = P.skills[i]; if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } } P.pileCd = 0; }
     G.buffs.emit('onSkill', { skill: sk, ult: true });
     G.ui.abilityFlash(sk);
@@ -305,8 +305,8 @@
   A.clearUltAuras = function () { for (const a of A.auras) VX.auraEnd(a); A.auras.length = 0; A.tasks.length = 0; A.flows.length = 0; };
 })();
 
-// ================================================================ 支援砲撃・突破・標的指定
-// The first ultimates of 兵士 (支援砲撃), 突撃兵 (突破) and 狙撃手 (標的指定) since 2026-11-29 (classes.js). castUlt hands them here
+// ================================================================ アーティラリーストライク・ブレイクスルー・ターゲットマーク
+// The first ultimates of ソルジャー (アーティラリーストライク), アサルト (ブレイクスルー) and スナイパー (ターゲットマーク) since 2026-11-29 (classes.js). castUlt hands them here
 // (A.ult3); true when the ultimate has gone off (its motion, its cooldown and the rest: castUlt), false when nothing has yet.
 // Their arms: castanim_ults.js; their pictures: vfx.js (the block at its end); their sounds: audio.js (the block at its end).
 (function () {
@@ -325,7 +325,7 @@
     return false;
   };
 
-  // ---------------------------------------------------------------- 支援砲撃
+  // ---------------------------------------------------------------- アーティラリーストライク
   // The ultimate's key takes a flare in the right hand (the gun lowered): its cap pulled off with the left and it is lit. Fire throws it
   // as a grenade is thrown (GrenHold.launch: the same flight), the sights' button rolls it underhand; held, its flight is drawn with the
   // ring of ground the guns will cover. The key again, another weapon, a reload, an item, a grenade, the pile driver, death: it is put
@@ -552,7 +552,7 @@
     if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'gren-hint'; ((G.ui.el && G.ui.el.hud) || document.body).appendChild(hintEl); }
     if (on) {
       const M = document.documentElement.classList.contains('m'), k = (s) => `<kbd>${s}</kbd>`;
-      hintEl.innerHTML = `<b>🎆 支援砲撃</b><span>${k(M ? '射撃' : '左クリック')}投げる</span><span>${k(M ? '構え' : '右クリック')}下投げ</span><span>${k('長押し')}軌道表示</span><span>${k(M ? 'ULT' : G.input.skillKey(0))}しまう</span>`;
+      hintEl.innerHTML = `<b>🎆 アーティラリーストライク</b><span>${k(M ? '射撃' : '左クリック')}投げる</span><span>${k(M ? '構え' : '右クリック')}下投げ</span><span>${k('長押し')}軌道表示</span><span>${k(M ? 'ULT' : G.input.skillKey(0))}しまう</span>`;
     }
     hintEl.classList.toggle('on', !!on);
   }
@@ -604,7 +604,7 @@
     } else g.mark.visible = g.ring.visible = false;
   }
 
-  // ---------------------------------------------------------------- 突破
+  // ---------------------------------------------------------------- ブレイクスルー
   // A breath to throw the weight forward (0.2 s, held to the spot), then a charge of p.dur s at BR.spd m/s along the way you head, which
   // turns after the view at no more than BR.turn rad/s (the weight of it: a flick of the view is followed, not jumped to; the view leans
   // into the turn). Every foe met is struck with the shoulder (hit), a foe at most once every BR.every s: the small ones thrown ahead and
@@ -618,7 +618,7 @@
   // not fire until it is let go. Nothing under
   // it ahead (the edge of the world) ends it there too. While it runs the hands are held to it: the gun neither fires nor comes up to the
   // sights, and no skill, item or grenade can be taken up (player.js handsBlocked). From the cast until a moment after the slam,
-  // BR.armor less damage taken (as 不屈の城塞's: its level adds to it the same way)
+  // BR.armor less damage taken (as アンブレイカブルフォート's: its level adds to it the same way)
   const BR = { wind: 0.2, spd: 13, turn: 3.5, every: 1, minT: 0.3, slamAt: 0.52, slamMax: 1.2, after: 0.83, hop: [5.7, 5], armor: 0.6, seg: 0.42 };
   A.breachArmor = BR.armor;
   let BRK = null;   // the charge running: { want: the key or fire pressed to end it, at: the game time it last ran, free: fire seen let go, end: the hop and the blow }
@@ -631,7 +631,7 @@
     const f = P.forward(); f.y = 0; if (f.lengthSq() < 1e-6) f.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); f.normalize();
     const side = V(-f.z, 0, f.x);
     let hd = Math.atan2(-f.x, -f.z);   // the heading, as a yaw
-    tmp('ult_breach', BR.wind + runMax + BR.slamAt + 0.4, { armor: BR.armor }, '🦏', '突破');
+    tmp('ult_breach', BR.wind + runMax + BR.slamAt + 0.4, { armor: BR.armor }, '🦏', 'ブレイクスルー');
     if (P.grapple && (P.grapple.state === 'attached' || P.grapple.state === 'firing')) P.detachGrapple(false);
     if (P.sliding) P.endSlide();
     G.sfx.breach('wind', P.pos.clone());
@@ -647,7 +647,7 @@
       P.vel.x = fs.x * on; P.vel.z = fs.z * on;
       if (P.launchY) P.launchY(BR.hop[0], dt || 1 / 60); else P.vel.y = BR.hop[0];
       P.grounded = false; P.dragT = BR.slamMax;
-      tmp('ult_breach', BR.slamMax + BR.after + 0.2, { armor: BR.armor }, '🦏', '突破');
+      tmp('ult_breach', BR.slamMax + BR.after + 0.2, { armor: BR.armor }, '🦏', 'ブレイクスルー');
       play('ult_breach_end');
       let st = 0, hitT = -1;
       const done = () => { P.dragT = 0; if (BRK === B) BRK = null; };
@@ -775,10 +775,10 @@
     G.fx.dust(c.clone().add(V(0, 0.1, 0)), UP, 0x8a7a60, 24);
   }
 
-  // ---------------------------------------------------------------- 標的指定
+  // ---------------------------------------------------------------- ターゲットマーク
   // The foes in sight (on the screen, 80 m at most, nothing in the way to their middle or their head), nearest the aim first, up to n:
   // marked one by one a moment apart (vfx.js foeMark: the mark, the outline seen through walls, and the crit it brings - every hit a
-  // crit, at the usual crit multiplier: nothing is added to it since 2026-11-29, so it has no 威力強化 either, skillaug.js NODMG).
+  // crit, at the usual crit multiplier: nothing is added to it since 2026-11-29, so it has no パワーブースト either, skillaug.js NODMG).
   // None in sight: nothing goes off, and the cooldown waits
   function mark(sk, o) {
     const { p } = o, cam = G.camera; cam.updateMatrixWorld();
@@ -801,7 +801,7 @@
       A.task(() => { if (G.sfx.markLock) G.sfx.markLock(i); }, d + 0.16);
     });
     const all = 0.14 + (list.length - 1) * 0.08 + dur;
-    C.temp('ult_mark', all, {}, '💯', '標的指定');
+    C.temp('ult_mark', all, {}, '💯', 'ターゲットマーク');
     A.task(() => { if (G.sfx.markOut) G.sfx.markOut(); }, all);
     return true;
   }
@@ -813,11 +813,11 @@
   A.clearUltAuras = function () { if (FL) flareEnd(false); if (BRK && caIs('ult_breach') && CA.stop) CA.stop(); BRK = null; FIREHOLD = false; if (G.player) G.player.breachRoll = 0; cua.call(A); };
 })();
 
-// ================================================================ 弾帯一斉投擲
-// 擲弾兵's first ultimate. castUlt hands it here (A.ult3, wrapped): n grenades drawn from the bandolier and thrown out in a fan of
-// BD.fan degrees ahead. Their kinds: the ones you carry, taken in turn from the one picked (none carried: 破片手榴弾; 重力子 and
+// ================================================================ バンドリアボレー
+// グレネーディア's first ultimate. castUlt hands it here (A.ult3, wrapped): n grenades drawn from the bandolier and thrown out in a fan of
+// BD.fan degrees ahead. Their kinds: the ones you carry, taken in turn from the one picked (none carried: フラググレネード; グラビトンボム and
 // ダイナマイト at most BD.cap each, the rest of their turns given to the next kind); what you carry is not spent. Each is the one thrown by
-// hand (abilities.js releaseGrenade: its damage, blast, fuse kind, stickiness), its damage raised by the ultimate's level and 威力強化
+// hand (abilities.js releaseGrenade: its damage, blast, fuse kind, stickiness), its damage raised by the ultimate's level and パワーブースト
 // (A.ultPower), with a fuse a little longer than the one before it from left to right, so they go off one after another across the fan.
 // The arms (castanim_ults.js u_bandolier): both hands down to the bandolier, a grenade between each two fingers drawn out of its loop
 // (the pins stay in the loops), the arms crossed before the chest and flung apart; each grenade leaves its hand as the hand sweeps past
@@ -830,7 +830,7 @@
   const BD = (A.BANDOLIER = { fan: 70, rel0: 0.79, relW: 0.12, fuse0: 1.45, fuseStep: 0.14, cap: { g_hole: 2, g_dyna: 2 }, cur: null });
   // the kinds of n grenades, in the order they are drawn
   A.bandolierKinds = function (n) {
-    // (what is carried: abilities.js grenOwned, with the 擲弾兵's endless 破片手榴弾 in it)
+    // (what is carried: abilities.js grenOwned, with the グレネーディア's endless フラググレネード in it)
     const P = G.player, ok = (k) => G.ITEM_BY_ID[k] && G.ITEM_BY_ID[k].data;
     const have = !P ? [] : (A.grenOwned ? A.grenOwned() : Object.keys(P.grenades || {}).filter((k) => P.grenades[k] > 0)).filter(ok);
     if (!have.length) return new Array(n).fill('g_frag');
@@ -889,7 +889,7 @@
     pr.fuse = (sh ? BD.fuse0 - 0.4 : BD.fuse0) + x.ln.i * BD.fuseStep * (sh ? 0.5 : 1) * (8 / Math.max(8, n)); pr.bounce = true; pr.explode = d.r;
     if (d.sticky) { pr.sticky = true; pr.bounce = false; }
     pr.look = 'gl_' + id;
-    pr.onDetonate = (p) => A.grenadeEffect(id, p.pos.clone(), dmg, { info: { ult: true } }); // (the ultimate's: boons to an ultimate's damage count, the little ones of 子母弾 too)
+    pr.onDetonate = (p) => A.grenadeEffect(id, p.pos.clone(), dmg, { info: { ult: true } }); // (the ultimate's: boons to an ultimate's damage count, the little ones of クラスターシェル too)
     const p = C.spawnProjectile(pr);
     // (drawn from where it is seen leaving the hand - the grenade held in the arms' view - and carried onto its own way, as a shot thrown
     // from a held throw is: combat.js visFrom / visStep)

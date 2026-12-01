@@ -107,7 +107,7 @@
     }
     if (K.hudEl._h !== h) { K.hudEl.innerHTML = h; K.hudEl._h = h; }
   }
-  // 不屈の城塞 on a team-mate within 8 m: a quarter off what you suffer (G.Classes.allyGuard, read by C.damagePlayer)
+  // アンブレイカブルフォート on a team-mate within 8 m: a quarter off what you suffer (G.Classes.allyGuard, read by C.damagePlayer)
   G.Classes.allyGuard = function () { if (!K.live && !K.players.size) return false; for (const rp of K.players.values()) { if (rp.id === K.id || rp.dead || !rp.bz) continue; if (rp.to.distanceTo(G.player.pos) < 8) return true; } return false; };
   // what the hook is in, once it holds (player.js grapple.anchor): the collider (by its number, the same on every screen) and the point in
   // it - in the drawing that moves with it (1: a sliding door, a falling pillar), or off the collider's corner (0: a moving plate). The
@@ -129,7 +129,7 @@
       ha: hookOn(P),
       ps: (P.st.burn > 0 ? 1 : 0) | (P.st.poison > 0 ? 2 : 0) | (P.st.shock > 0 ? 4 : 0) | (P.st.slow > 0 ? 8 : 0) | (P.invisT > 0 || P.smokeT > 0 ? 16 : 0) | (P.wardT > 0 ? 32 : 0) | (P.elFrozen > 0 ? 64 : 0),
       tb: [...P.temps.values()].filter((t) => t.icon).slice(0, 4).map((t) => t.icon).join(''), k: P.cls, bz: P.temps.has('ult_bastion') ? 1 : 0,
-      // (弾帯一斉投擲: 1 while its throw is under way - the others' view of the arms: body.js)
+      // (バンドリアボレー: 1 while its throw is under way - the others' view of the arms: body.js)
       ub: P.ubT !== undefined && G.game.time - P.ubT >= 0 && G.game.time - P.ubT < 1.3 ? 1 : 0 });
   };
   K.handlers.p = function (m) {
@@ -167,7 +167,7 @@
     G.weapons.hidden(true);
     K.sendSelf();
     if (P.revives > 0) {
-      K.msg(`倒れた — 魂の灯火で復活する。残り ${P.revives}灯`);
+      K.msg(`倒れた — ソウルランタンで復活する。残り ランタン${P.revives}`);
       setTimeout(() => { if (P.dead && K.live) K.rise(P.pos, P.stats.maxHp, true); }, 3000);
     } else K.msg('倒れた — 仲間に起こしてもらうか、次のエリアで復帰する');
   };
@@ -565,7 +565,7 @@
       try {
         if (g.stage === 'shop' && g.run && !g.run._shopTold) {
           g.run._shopTold = 1;
-          setTimeout(() => { if (g.stage === 'shop' && K.live) G.ui.toastSmall('🛒 商人の間の店は一人ずつ別。品ぞろえも、買った物も、リロールも自分だけ'); }, 1800);
+          setTimeout(() => { if (g.stage === 'shop' && K.live) G.ui.toastSmall('🛒 マーチャントホールの店は一人ずつ別。品ぞろえも、買った物も、リロールも自分だけ'); }, 1800);
         }
       } catch (e) { console.error(e); }
       return r;

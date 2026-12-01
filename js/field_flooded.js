@@ -1,5 +1,5 @@
 'use strict';
-// 水没回廊 (flooded, the middle tier), on a framework of its own: a town drowned in a cavern. Only its walls and roofs stand out of the
+// フラッデッドコリドー (flooded, the middle tier), on a framework of its own: a town drowned in a cavern. Only its walls and roofs stand out of the
 // water, and they are the ways: the tops of its walls (wide enough to fight on), the flat roofs, the arches and planks across its
 // streets. Between them the water is deep: you can go down into it, but chest-deep you wade slowly and can hardly jump (fields.js
 // w.deepWater), while the foes of the water move as they like. Stairs climb out of it here and there. The sluice gates in the side
@@ -107,7 +107,7 @@
     }
     // stairs out of the streets onto the walls (one in every few streets)
     for (let r = 0; r < nR; r++) for (let c = 0; c < nC - 1; c++) if (rng.chance(0.35)) { const b = B(c, r); if (b.roof) continue; H.stairs(w, 'E', b.x1, b.z0 + BS / 2, 1.4, BED, TOP, 'trim'); } // (across the east-west streets only: the north-south ones carry the sluices' surges)
-    // ---- the sluice gates (水門の車輪, gimmick_b.js) in the side walls: the surge runs down a street across the town
+    // ---- the sluice gates (スルースホイール, gimmick_b.js) in the side walls: the surge runs down a street across the town
     if (G.Gim) {
       const want = 1 + (rng.chance(0.5) ? 1 : 0); let n = 0;
       for (const r of U.shuffle([...Array(nR - 1).keys()], () => rng.next())) {

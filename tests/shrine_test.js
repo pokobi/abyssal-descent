@@ -1,5 +1,5 @@
 'use strict';
-// 試練の祠 (js/shrine.js, with the stones of js/skillstone.js): a small old shrine with three skills on an iron stand, in one area of
+// トライアルシュライン (js/shrine.js, with the stones of js/skillstone.js): a small old shrine with three skills on an iron stand, in one area of
 // every few; one chosen, a veil of smoke closes round the square before it (walked into from outside, never out; nothing crosses it either way), foes of the area come in three waves, all killed in time and
 // the chosen skill stands on the stand to be taken; out of time, it is lost, the foes go, the shrine goes dark for good.
 //   1. Where it stands, in every field a run can draw (runplan.js R.TIERS, the blue of the deep segments too), over several seeds:
@@ -389,7 +389,7 @@ function inPage() {
     check(e0, 'a shrine in the next area too (the test asks for one)');
     if (e0) {
       await p.eval(toStand);
-      // (its first wave all of a foe that comes in packs (屍喰いの村人, fieldfoes.js), each bringing its second along: those are the shrine's too)
+      // (its first wave all of a foe that comes in packs (グールヴィレジャー, fieldfoes.js), each bringing its second along: those are the shrine's too)
       await p.eval(`(() => { const GM = G.game, sp0 = GM.spawnEnemy, pk = (window._shPack = { calls: 0, sp0 });
         GM.spawnEnemy = function (o) {
           const st = G.Shrine.st;

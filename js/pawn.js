@@ -126,7 +126,7 @@
   }  // ---------------- the counter: categories, one row per thing, bulk sale of valuables ----------------
   PW.tab = 'all';
   PW._top = {}; // (each tab's place in the list while the counter is open: PW.open from the counter starts it afresh)
-  const CATS = [['all', '全て'], ['weapon', '🔫 武器'], ['melee', '🗡️ 近接'], ['att', '🔩 アタッチメント'], ['item', '🧪 消耗品'], ['grenade', '💣 投擲物'], ['skill', '🔮 スキル'], ['armor', '🛡️ 防具'], ['part', '🔧 部品'], ['valuable', '💰 金品']];
+  const CATS = [['all', '全て'], ['weapon', '🔫 武器'], ['melee', '🗡️ 近接'], ['att', '🔩 アタッチメント'], ['item', '🧪 消耗品'], ['grenade', '💣 グレネード'], ['skill', '🔮 スキル'], ['armor', '🛡️ 防具'], ['part', '🔧 パーツ'], ['valuable', '💰 トレジャー']];
   function sellInst(it, n) {
     const p = P(), IV = G.Inv; n = Math.min(n || 1, it.n);
     const unit = IV.value(Object.assign({}, it, { n: 1 }));
@@ -158,13 +158,13 @@
       const d = IV.def(it); if (!d) continue;
       const cat = it.type === 'item' ? (d.cat === 'grenade' ? 'grenade' : 'item') : it.type === 'gun' ? 'weapon' : it.type;
       const unit = IV.value(Object.assign({}, it, { n: 1 })), ask = it.type === 'armor' && !!(it.ench && it.ench.length); // enchanted armour is confirmed first
-      const sub = it.type === 'armor' ? `${G.ARMOR_SLOT_BY_ID[d.slot].name}防具・防御力${d.def}${it.ench && it.ench.length ? '・' + it.ench.map(G.enchantText).join(' ') : ''}` : it.type === 'valuable' ? '金品（売却専用）' : it.type === 'att' ? 'アタッチメント（インベントリ）' : IV.isArm(it) ? `${it.type === 'gun' ? '銃' : '近接武器'}（インベントリ）${it.gun && it.gun.lv ? '・強化+' + it.gun.lv : ''}` : d.passive ? '所持品（常時効果）' : cat === 'grenade' ? '投擲物' : '消耗品';
+      const sub = it.type === 'armor' ? `${G.ARMOR_SLOT_BY_ID[d.slot].name}防具・防御力${d.def}${it.ench && it.ench.length ? '・' + it.ench.map(G.enchantText).join(' ') : ''}` : it.type === 'valuable' ? 'トレジャー（売却専用）' : it.type === 'att' ? 'アタッチメント（インベントリ）' : IV.isArm(it) ? `${it.type === 'gun' ? '銃' : '近接武器'}（インベントリ）${it.gun && it.gun.lv ? '・強化+' + it.gun.lv : ''}` : d.passive ? '所持品（常時効果）' : cat === 'grenade' ? 'グレネード' : '消耗品';
       out.push({ cat, icon: it.type === 'armor' ? G.armorIcon(d) : d.icon, kc: G.InvUI && G.InvUI.kindCls ? G.InvUI.kindCls(it) : '', el: G.Elem.itemTag(it), rc: d.rarity, name: d.name + (it.n > 1 ? ` ×${it.n}` : ''), sub, v: unit, n: it.n, act: () => { if (ask) { GM()._keepModal = true; setTimeout(() => confirmArmor(it, 1), 0); } else { sellInst(it, 1); PW.open(); } }, actAll: it.n > 1 ? () => { if (ask) { GM()._keepModal = true; setTimeout(() => confirmArmor(it, it.n), 0); } else { sellInst(it, it.n); PW.open(); } } : null });
     }
     if (G.Parts) for (const r of G.Parts.R) {
       const n = G.Parts.count(r); if (!n) continue;
       const d = G.PART_BY_ID[G.Parts.id(r)], NEED = G.Parts.NEED;
-      out.push({ cat: 'part', icon: d.icon, el: '', rc: r, name: d.name + (n > 1 ? ` ×${n}` : ''), sub: n >= NEED ? `武器の部品（${NEED}つ揃っている：作業台で武器にできる）` : '武器の部品', v: partUnit(r), n,
+      out.push({ cat: 'part', icon: d.icon, el: '', rc: r, name: d.name + (n > 1 ? ` ×${n}` : ''), sub: n >= NEED ? `ウェポンパーツ（${NEED}つ揃っている：ワークベンチで武器にできる）` : 'ウェポンパーツ', v: partUnit(r), n,
         act: () => { sellParts(r, 1); PW.open(); }, actAll: n > 1 ? () => { sellParts(r, n); PW.open(); } : null });
     }
     return out;
@@ -183,13 +183,13 @@
       const items = p.bag.items.filter((o) => o.type === 'valuable');
       const sum = items.reduce((s, o) => s + IV.value(o), 0);
       return {
-        label: `💰 金品を一括売却（${items.length}点 +${fmt(sum)}🪙）`,
+        label: `💰 トレジャーを一括売却（${items.length}点 +${fmt(sum)}🪙）`,
         count: items.length,
         primary: true,
         act: () => {
           if (!items.length) return;
           for (const o of items) IV.remove(p.bag, o);
-          pay(sum, `金品${items.length}点`);
+          pay(sum, `トレジャー${items.length}点`);
           PW.open();
         },
       };
@@ -241,17 +241,17 @@
       const count = parts.reduce((n, r) => n + G.Parts.count(r), 0);
       const sum = parts.reduce((s, r) => s + partUnit(r) * G.Parts.count(r), 0);
       return {
-        label: `🔧 部品を一括売却（${count}点 +${fmt(sum)}🪙）`,
+        label: `🔧 パーツを一括売却（${count}点 +${fmt(sum)}🪙）`,
         count,
         primary: false,
         act: () => {
           if (!parts.length) return;
           // (a set of three is a weapon at the workbench: worth a second look before it goes for a few coins)
           const sets = parts.filter((r) => G.Parts.count(r) >= G.Parts.NEED).length;
-          confirmBulk('🔧 部品を一括売却しますか？', `武器の部品 <b>${count}点</b>`, sum, sets ? `${G.Parts.NEED}つ揃って組み立てられるレアリティ <b>${sets}種</b>` : '', () => {
+          confirmBulk('🔧 パーツを一括売却しますか？', `ウェポンパーツ <b>${count}点</b>`, sum, sets ? `${G.Parts.NEED}つ揃って組み立てられるレアリティ <b>${sets}種</b>` : '', () => {
             for (const r of parts) IV.takeParts(p, r, G.Parts.count(r));
-            pay(sum, `部品${count}点`);
-            G.ui.toast(`🔧 部品 ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');
+            pay(sum, `パーツ${count}点`);
+            G.ui.toast(`🔧 パーツ ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');
           });
         },
       };
@@ -283,20 +283,20 @@
       const count = grens.reduce((n, o) => n + (o.n || 1), 0);
       const sum = grens.reduce((s, o) => s + IV.value(o), 0);
       return {
-        label: `💣 投擲物を一括売却（${count}点 +${fmt(sum)}🪙）`,
+        label: `💣 グレネードを一括売却（${count}点 +${fmt(sum)}🪙）`,
         count,
         primary: false,
         act: () => {
           if (!grens.length) return;
           const rare = grens.filter((o) => G.RARITY[G.ITEM_BY_ID[o.id].rarity]?.tier >= 3).reduce((n, o) => n + (o.n || 1), 0);
-          confirmBulk('💣 投擲物を一括売却しますか？', `投擲物 <b>${count}点</b>`, sum, rare ? `エピック以上 <b>${rare}点</b>` : '', () => {
+          confirmBulk('💣 グレネードを一括売却しますか？', `グレネード <b>${count}点</b>`, sum, rare ? `エピック以上 <b>${rare}点</b>` : '', () => {
             for (const o of grens.slice()) {
               const home = IV.pcs(p).find((c) => c.items.includes(o)) || p.bag;
               IV.remove(home, o);
             }
             if (G.GrenHold && G.GrenHold.active()) G.GrenHold.putAway(true);
-            pay(sum, `投擲物${count}点`);
-            G.ui.toast(`💣 投擲物 ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');
+            pay(sum, `グレネード${count}点`);
+            G.ui.toast(`💣 グレネード ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');
           });
         },
       };
@@ -310,7 +310,7 @@
     const bulk = getBulk(PW.tab);
     GM().state = 'modal'; G.input.exitLock();
     const s = G.ui.screen(`<div class="panel pw-panel" style="width:min(940px,96vw)">
-      <div class="pw-head"><h2>⚖️ 買取屋</h2><span>買値の<b>${Math.round(PW.RATE * 100)}%</b>で買い取る（金品は満額・武器は強化に使ったコインの${Math.round(G.Areas.FORGE_REFUND * 100)}%を上乗せ）</span>${G.ui.coinBox()}</div>
+      <div class="pw-head"><h2>⚖️ バイヤー</h2><span>買値の<b>${Math.round(PW.RATE * 100)}%</b>で買い取る（トレジャーは満額・武器は強化に使ったコインの${Math.round(G.Areas.FORGE_REFUND * 100)}%を上乗せ）</span>${G.ui.coinBox()}</div>
       <div class="pw-tabs">${CATS.map(([k, n]) => { const c = k === 'all' ? all.length : all.filter((r) => r.cat === k).length; return `<span class="pw-tab${PW.tab === k ? ' on' : ''}${c ? '' : ' none'}" data-t="${k}">${n} <small>${c}</small></span>`; }).join('')}</div>
       <div class="pw-bulk">${bulk ? `<button class="btn${bulk.primary && bulk.count ? ' primary' : ''}" id="pw-bulk-btn" ${bulk.count ? '' : 'disabled'}>${bulk.label}</button>` : ''}</div>
       <div class="pw-list">${list.length ? list.map((r, i) => `<div class="pw-row${r.no ? ' no' : ''}" style="--rc:${R(r.rc || 'common')}"><span class="pw-ic${r.kc ? ' ' + r.kc : ''}">${r.icon}${G.Elem.badge(r.el)}</span><div class="pw-t"><b>${U.esc(r.name)}</b><small>${U.esc(r.sub)}</small></div><span class="pw-v">${r.no ? '—' : '+' + fmt(r.v) + '🪙' + (r.n > 1 ? '<small>/1個</small>' : '')}</span>${r.no ? '' : `<button class="btn small" data-s="${i}">売る</button>`}${r.actAll ? `<button class="btn small" data-a="${i}">すべて（+${fmt(r.v * r.n)}）</button>` : ''}</div>`).join('') : '<div class="pw-none">売れるものがない</div>'}</div>
@@ -332,7 +332,7 @@
   };
 
   // ---------------- trade-in: a weapon that gets replaced is sold automatically ----------------
-  // same rate as the pawn counter (starter pistol / fists are worth nothing); 鉄屑回収 adds +30% of the price on top
+  // same rate as the pawn counter (starter pistol / fists are worth nothing); スクラップサルベージ adds +30% of the price on top
   PW.tradeValue = function (w, melee) {
     if (!w || (melee && w.id === (G.BARE_MELEE || 'fists'))) return 0;
     const base = melee ? PW.meleeValue(w) : PW.weaponValue(w);
@@ -371,7 +371,7 @@
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.1, 7, 16, 1, true), beamM); beam.position.y = 4.4; g.add(beam);
     w.group.add(g);
     const root = document.getElementById('worldui'), el = document.createElement('div'); el.className = 'exit-mark pawn-mark'; el.style.setProperty('--c', '#ffd060'); el.style.display = 'none';
-    el.innerHTML = '<span>💰</span><em>買取屋</em><b></b>'; if (root) root.appendChild(el);
+    el.innerHTML = '<span>💰</span><em>バイヤー</em><b></b>'; if (root) root.appendChild(el);
     PW.h = { w, g, glowM, beamM, el, d: el.querySelector('b'), t: 0, toasted: false, done: false };
   };
   PW.hintEnd = function () {
@@ -388,7 +388,7 @@
     if (near && h.t > 2) h.done = true;
     const T0 = 1.5, T1 = 11, k = h.done ? 0 : h.t < T0 ? 0 : h.t > T1 ? 0 : Math.min(1, (h.t - T0) / 0.6, (T1 - h.t) / 1.2);
     if (h.t > T1 || (h.done && h.t > 2)) { PW.hintEnd(); return; }
-    if (!h.toasted && h.t >= T0) { h.toasted = true; G.ui.toast('💰 買取屋 — 要らない物や武器を売ってコインに換えられる（カウンターの前でインタラクト）', 'good'); G.sfx.ui && G.sfx.ui('select'); }
+    if (!h.toasted && h.t >= T0) { h.toasted = true; G.ui.toast('💰 バイヤー — 要らない物や武器を売ってコインに換えられる（カウンターの前でインタラクト）', 'good'); G.sfx.ui && G.sfx.ui('select'); }
     const pulse = 0.55 + 0.45 * Math.sin(GM.time * 5);
     h.glowM.opacity = k * (0.16 + 0.16 * pulse); h.beamM.opacity = k * 0.16;
     // the screen marker: over the counter, at the screen edge when it is out of view

@@ -3,7 +3,7 @@
 (function () {
   const BS = (G.bosses = { active: null });
   // A warning circle shown for 0.8 s or less (on the guardian's own clock) gets 0.2 s more before its blow lands; a longer one is left as it
-  // is. (迅雷の小鬼's bolts set the line: warnings as short as those were too short to read.) Every guardian of the draw passes its short
+  // is. (ストームインプ's bolts set the line: warnings as short as those were too short to read.) Every guardian of the draw passes its short
   // warnings through this, its blow timed to the same longer wind-up.
   BS.TELE_SHORT = 0.8; BS.TELE_ADD = 0.2;
   BS.slow = (t) => (t <= BS.TELE_SHORT + 1e-6 ? t + BS.TELE_ADD : t);
@@ -220,7 +220,7 @@
         legs.push(hp);
       }
       // cores
-      const corePos = [[torso, 0, 1.6, 1.12, '胸の魂核'], [torso, 0, 1.4, -1.12, '背の魂核'], [arms[0].sh, 0, 0.6, 0.5, '左肩の魂核'], [arms[1].sh, 0, 0.6, 0.5, '右肩の魂核']];
+      const corePos = [[torso, 0, 1.6, 1.12, 'チェストソウルコア'], [torso, 0, 1.4, -1.12, 'バックソウルコア'], [arms[0].sh, 0, 0.6, 0.5, 'レフトショルダーソウルコア'], [arms[1].sh, 0, 0.6, 0.5, 'ライトショルダーソウルコア']];
       this.cores = corePos.map(([n, x, y, z, name]) => {
         const holder = joint(n, x, y, z);
         const m = mesh(holder, PG.sph, coreM, 0.38, 0.38, 0.38);
@@ -246,15 +246,15 @@
       this.coreLight = { pos: V(), color: '#ff7a20', intensity: 20, range: 14, flame: 0, emit: false, ph: 0, prio: 5 };
       world.lightSources.push(this.coreLight);
     }
-    phaseText() { const n = this.cores.filter((c) => !c.broken).length; return this.state === 'down' ? '⚠ 崩れ落ちた！ 頭部を狙え！' : `🔥 魂核 残り ${n}/4　— 本体は無敵${this.noTurnT > 0 ? '　|　⏳ 硬直中：背後へ回り込め！' : '　|　巨像は振り向くのが遅い'}`; }
+    phaseText() { const n = this.cores.filter((c) => !c.broken).length; return this.state === 'down' ? '⚠ 崩れ落ちた！ 頭部を狙え！' : `🔥 ソウルコア 残り ${n}/4　— 本体は無敵${this.noTurnT > 0 ? '　|　⏳ 硬直中：背後へ回り込め！' : '　|　コロッサスは振り向くのが遅い'}`; }
     coreBroken(core) {
       if (core.broken) return;
       core.broken = true; core.mesh.visible = false;
       G.fx.explosion(core.centerRef.clone(), 2.5, 0xff7a20); G.sfx.shieldBreak(core.centerRef); G.sfx.explosion(core.centerRef, 0.8);
       this.hp -= this.maxHp * 0.1;
-      G.ui.feed('🔥 魂核を破壊！', 'big');
+      G.ui.feed('🔥 ソウルコアを破壊！', 'big');
       if (this.hp <= 0) { this.kill(); return; }
-      if (this.cores.every((c) => c.broken)) { this.state = 'down'; this.downT = 9 + (this.loop ? -1 : 0); this.act = null; G.sfx.monster(this.pos, 'roar', 0.45, 1.2); G.ui.toast('巨像が崩れ落ちた！ 頭部を撃て！', 'good'); G.sfx.stoneGrind(this.pos, 1.2); }
+      if (this.cores.every((c) => c.broken)) { this.state = 'down'; this.downT = 9 + (this.loop ? -1 : 0); this.act = null; G.sfx.monster(this.pos, 'roar', 0.45, 1.2); G.ui.toast('コロッサスが崩れ落ちた！ 頭部を撃て！', 'good'); G.sfx.stoneGrind(this.pos, 1.2); }
     }
     update(dt) {
       if (this.dead) return this.updateDeath(dt);
@@ -269,7 +269,7 @@
         if (this.downT <= 0) {
           this.state = 'fight'; this.phase++;
           for (const c of this.cores) { c.broken = false; c.mesh.visible = true; c.hp = c.maxHp * (0.8 + this.phase * 0.1); c.maxHp = c.hp; }
-          G.sfx.stoneGrind(this.pos, 1.5); G.ui.toast(`魂核が再生した！（フェーズ${this.phase}）`, 'warn'); this.recover(3);
+          G.sfx.stoneGrind(this.pos, 1.5); G.ui.toast(`ソウルコアが再生した！（フェーズ${this.phase}）`, 'warn'); this.recover(3);
         }
       } else {
         J.hips.position.y = U.damp(J.hips.position.y, 4.2, 3, dt);
@@ -308,7 +308,7 @@
       if (a.k.startsWith('x_')) { if (BS.runX(this, a, dt)) { this.act = null; this.noTurnT = 1.6 / sp; this.cd = U.rand(1.2, 2) / sp; } return; }
       if (a.k === 'slam') {
         const wind = BS.slow(1.3 / sp);
-        if (a.t < wind) { for (const ar of J.arms) ar.sh.rotation.x = -2.8 * (a.t / wind); if (!a.tele) { a.tele = this.tele(this.pos, 6, wind, 0xd06020); G.ui.toastSmall('⚠ 衝撃波 — ジャンプで回避！'); } return; }
+        if (a.t < wind) { for (const ar of J.arms) ar.sh.rotation.x = -2.8 * (a.t / wind); if (!a.tele) { a.tele = this.tele(this.pos, 6, wind, 0xd06020); G.ui.toastSmall('⚠ ショックウェーブ — ジャンプで回避！'); } return; }
         if (!a.hit) {
           a.hit = true;
           for (const ar of J.arms) ar.sh.rotation.x = 0.3;
@@ -328,7 +328,7 @@
       } else if (a.k === 'sweep') {
         const wind = BS.slow(1.0 / sp);
         const arm = J.arms[1];
-        if (a.t < wind) { arm.sh.rotation.z = -1.4 * (a.t / wind); arm.sh.rotation.x = -1.2; if (!a.warn) { a.warn = true; G.ui.toastSmall('⚠ 薙ぎ払い — しゃがめ！'); G.sfx.attackWind(this.pos, true); a.tele = this.tele(this.pos.clone().add(V(Math.sin(this.yaw) * 5, 0, Math.cos(this.yaw) * 5)), 6, wind, 0xd06020); } return; }
+        if (a.t < wind) { arm.sh.rotation.z = -1.4 * (a.t / wind); arm.sh.rotation.x = -1.2; if (!a.warn) { a.warn = true; G.ui.toastSmall('⚠ スウィープ — しゃがめ！'); G.sfx.attackWind(this.pos, true); a.tele = this.tele(this.pos.clone().add(V(Math.sin(this.yaw) * 5, 0, Math.cos(this.yaw) * 5)), 6, wind, 0xd06020); } return; }
         const k = Math.min(1, (a.t - wind) / 0.5);
         arm.sh.rotation.z = -1.4 + 2.8 * k;
         if (!a.hit && k > 0.4) {
@@ -409,7 +409,7 @@
       if (this.dead) return this.updateDeath(dt);
       this.t += dt; this.stateT -= dt;
       const sp = this.hp < this.maxHp * 0.5 ? 1.35 * BS.tempo() : BS.tempo();
-      if (this.hp < this.maxHp * 0.5 && this.phase === 1) { this.phase = 2; G.ui.toast('大蛇が激昂した！', 'warn'); G.sfx.monster(this.pos, 'roar', 0.4, 1.3); }
+      if (this.hp < this.maxHp * 0.5 && this.phase === 1) { this.phase = 2; G.ui.toast('ワームが激昂した！', 'warn'); G.sfx.monster(this.pos, 'roar', 0.4, 1.3); }
       BS.xTick(this, dt, 'wyrm'); // new patterns run alongside its dives (bosses5.js)
       if (this.state === 'under') {
         // travel under the floor toward the player
@@ -544,22 +544,22 @@
         const holder = joint(this.wardGroup, 0, 0, 0);
         const m = mesh(holder, PG.sph, this.wardMat, 0.55, 0.55, 0.55);
         smesh(holder, PG.sph, mat('#000', { emissive: 0xc070ff, emissiveIntensity: 2 }), 0.22, 0.22, 0.1, 0, 0, 0.5);
-        const w = this.part({ name: '護符眼', shared: false, hitW: [{ n: holder, r: 0.75, part: 'head' }], radius: 0.7, height: 1.2, showBar: true });
+        const w = this.part({ name: 'タリスマンアイ', shared: false, hitW: [{ n: holder, r: 0.75, part: 'head' }], radius: 0.7, height: 1.2, showBar: true });
         w.hp = hpEach; w.maxHp = hpEach; w.m = holder; w.idx = i;
-        w.die = () => { w.alive = false; holder.visible = false; G.fx.explosion(w.centerRef.clone(), 1.6, 0xc070ff, { decal: false }); G.sfx.shieldBreak(w.centerRef); G.ui.feed('👁 護符眼を破壊'); if (!this.wards.some((x) => x.alive)) { this.gimmickClear('護符眼', null, 0xc070ff); this.vulnT = 12; G.ui.toast('結界が消えた！ 本体を撃て！', 'good'); G.sfx.bell(); } return false; };
+        w.die = () => { w.alive = false; holder.visible = false; G.fx.explosion(w.centerRef.clone(), 1.6, 0xc070ff, { decal: false }); G.sfx.shieldBreak(w.centerRef); G.ui.feed('👁 タリスマンアイを破壊'); if (!this.wards.some((x) => x.alive)) { this.gimmickClear('タリスマンアイ', null, 0xc070ff); this.vulnT = 12; G.ui.toast('バリアが消えた！ 本体を撃て！', 'good'); G.sfx.bell(); } return false; };
         w.barPos = () => w.centerRef.clone().add(V(0, 1.0, 0));
         this.wards.push(w);
       }
       this.maxShield = 6;
     }
-    phaseText() { const n = this.wards.filter((w) => w.alive).length; return n ? `👁 護符眼 残り ${n}/6 — 結界で本体は無敵` : `⚠ 結界消失！ 残り ${Math.max(0, Math.ceil(this.vulnT || 0))}秒`; }
+    phaseText() { const n = this.wards.filter((w) => w.alive).length; return n ? `👁 タリスマンアイ 残り ${n}/6 — バリアで本体は無敵` : `⚠ バリア消失！ 残り ${Math.max(0, Math.ceil(this.vulnT || 0))}秒`; }
     update(dt) {
       if (this.dead) return this.updateDeath(dt);
       this.t += dt;
       const sp = this.hp < this.maxHp * 0.5 ? 1.3 : 1;
-      if (sp > 1 && this.phase === 1) { this.phase = 2; G.ui.toast('司教の眼が血走る…', 'warn'); }
+      if (sp > 1 && this.phase === 1) { this.phase = 2; G.ui.toast('アルコンの眼が血走る…', 'warn'); }
       this.shield = this.wards.filter((w) => w.alive).length;
-      if (!this.shield) { this.vulnT -= dt; if (this.vulnT <= 0) { this.spawnWards(); G.sfx.magic(this.pos, 'dark'); G.ui.toast('護符眼が再生した', 'warn'); } }
+      if (!this.shield) { this.vulnT -= dt; if (this.vulnT <= 0) { this.spawnWards(); G.sfx.magic(this.pos, 'dark'); G.ui.toast('タリスマンアイが再生した', 'warn'); } }
       this.bubble.visible = this.shield > 0;
       this.bubble.material.uniforms.uA.value = 0.45 + Math.sin(this.t * 3) * 0.12;
       // wards orbit
@@ -732,13 +732,13 @@
       this.pos.set(world.arenaCenter.x, 0, world.arenaCenter.z - 8);
       this.state = 'fight';
     }
-    phaseText() { return this.state === 'stunned' ? '💫 スタン中！ 装甲が剥がれた — 総攻撃！' : '🛡 正面装甲 -85%　|　背中の傷が弱点　|　突進を柱に誘導しろ'; }
+    phaseText() { return this.state === 'stunned' ? '💫 スタン中！ 装甲が剥がれた — 総攻撃！' : '🛡 フロントアーマー -85%　|　背中の傷が弱点　|　突進を柱に誘導しろ'; }
     update(dt) {
       if (this.dead) return this.updateDeath(dt);
       this.t += dt;
       const J = this.J;
       const sp = this.hp < this.maxHp * 0.5 ? 1.3 * BS.tempo() : BS.tempo();
-      if (sp > 1 && this.phase === 1) { this.phase = 2; G.ui.toast('処刑人の怒りが増した', 'warn'); G.sfx.monster(this.pos, 'roar', 0.5, 1.2); }
+      if (sp > 1 && this.phase === 1) { this.phase = 2; G.ui.toast('エクスキューショナーの怒りが増した', 'warn'); G.sfx.monster(this.pos, 'roar', 0.5, 1.2); }
       const dh = this.playerDistH();
       if (this.state === 'stunned') {
         this.stunT -= dt;
@@ -791,7 +791,7 @@
           // crashed into terrain: pillars stun and crack the armour
           const isPillar = blocked.x1 - blocked.x0 > 1.5 && blocked.y1 > 6;
           G.sfx.explosion(this.pos, 1.5); P.addShake(0.6); G.fx.debris(this.pos.clone().add(V(fx * 2, 3, fz * 2)), this.world.mats.block, 16, 0.4, 8);
-          if (isPillar || Math.random() < 0.35) { this.state = 'stunned'; this.stunT = 5; this.breast.visible = false; G.ui.toast('処刑人が激突した！ 装甲が剥がれた！', 'good'); G.sfx.shieldBreak(this.pos); }
+          if (isPillar || Math.random() < 0.35) { this.state = 'stunned'; this.stunT = 5; this.breast.visible = false; G.ui.toast('エクスキューショナーが激突した！ 装甲が剥がれた！', 'good'); G.sfx.shieldBreak(this.pos); }
           this.act = null; this.cd = 2; return;
         }
         if (a.t > wind + 2.2) { this.act = null; this.cd = 1.5; }
@@ -876,12 +876,12 @@
       this.state = 'ground'; this.groundT = 14;
       this.eggs = [];
     }
-    phaseText() { const n = this.eggs.filter((e) => e.alive).length; return this.state === 'nest' ? `🕸 巣に退避中（無敵） — 卵嚢を破壊せよ！ 残り${n}` : '🎯 背中（腹部）の紋様が弱点'; }
+    phaseText() { const n = this.eggs.filter((e) => e.alive).length; return this.state === 'nest' ? `🕸 巣に退避中（無敵） — エッグサックを破壊せよ！ 残り${n}` : '🎯 背中（腹部）の紋様が弱点'; }
     update(dt) {
       if (this.dead) return this.updateDeath(dt);
       this.t += dt;
       const sp = this.hp < this.maxHp * 0.5 ? 1.3 * BS.tempo() : BS.tempo();
-      if (sp > 1 && this.phase === 1) { this.phase = 2; G.ui.toast('女王が狂乱した！', 'warn'); }
+      if (sp > 1 && this.phase === 1) { this.phase = 2; G.ui.toast('ブルードマザーが狂乱した！', 'warn'); }
       const dh = this.playerDistH();
       let moving = false;
       if (this.state === 'ground') {
@@ -898,7 +898,7 @@
             { const xa = BS.pickX('broodmother', this, dh); if (xa) this.act = xa; }
           }
         } else this.doAct(dt, sp);
-        if (this.groundT <= 0 && !this.act) { this.state = 'climb'; this.stateT = 1.5; this.from = this.pos.clone(); G.sfx.monster(this.pos, 'chitter', 0.5, 1.2); G.ui.toast('女王が巣へ退避した！ 卵嚢を壊せ！', 'warn'); }
+        if (this.groundT <= 0 && !this.act) { this.state = 'climb'; this.stateT = 1.5; this.from = this.pos.clone(); G.sfx.monster(this.pos, 'chitter', 0.5, 1.2); G.ui.toast('ブルードマザーが巣へ退避した！ エッグサックを壊せ！', 'warn'); }
       } else if (this.state === 'climb') {
         this.stateT -= dt;
         const k = 1 - this.stateT / 1.5;
@@ -975,9 +975,9 @@
         smesh(holder, PG.sph, sac, 0.8, 1.0, 0.8, 0, 0.9, 0);
         for (let k = 0; k < 4; k++) smesh(holder, PG.cyl8, sac, 0.03, 1.4, 0.03, Math.cos(k * 1.57) * 0.5, 0.6, Math.sin(k * 1.57) * 0.5, 0, 0, Math.cos(k * 1.57) * 0.6);
         const hp = Math.round(this.maxHp * 0.03);
-        const egg = this.part({ name: '卵嚢', shared: false, hitW: [{ n: holder, r: 0.95, part: 'body', o: V(0, 0.9, 0) }], radius: 0.9, height: 1.8, showBar: true, blood: 0x8aa040, def: { id: 'boss_egg', name: '卵嚢', plan: 'boss', big: false, flyer: false } });
+        const egg = this.part({ name: 'エッグサック', shared: false, hitW: [{ n: holder, r: 0.95, part: 'body', o: V(0, 0.9, 0) }], radius: 0.9, height: 1.8, showBar: true, blood: 0x8aa040, def: { id: 'boss_egg', name: 'エッグサック', plan: 'boss', big: false, flyer: false } });
         egg.hp = hp; egg.maxHp = hp; egg.holder = holder; egg.idx = i; egg.hatchT = 10 + i * 0.5;
-        egg.die = () => { egg.alive = false; egg.broken = true; holder.parent && holder.parent.remove(holder); G.fx.blood(egg.centerRef.clone(), null, 0x8aa040, 20); G.sfx.monster(egg.centerRef, 'gurgle', 1.2, 1); if (batch.every((x) => x.broken)) this.gimmickClear('卵嚢', null, 0x8aa040); return false; };
+        egg.die = () => { egg.alive = false; egg.broken = true; holder.parent && holder.parent.remove(holder); G.fx.blood(egg.centerRef.clone(), null, 0x8aa040, 20); G.sfx.monster(egg.centerRef, 'gurgle', 1.2, 1); if (batch.every((x) => x.broken)) this.gimmickClear('エッグサック', null, 0x8aa040); return false; };
         batch.push(egg);
         egg.barPos = () => egg.centerRef.clone().add(V(0, 1.2, 0));
         this.eggs.push(egg);

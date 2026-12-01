@@ -84,14 +84,14 @@
         float tk = min(min(seg(p, vec2(0.0, 0.345), vec2(0.0, 0.4)), seg(p, vec2(0.0, -0.345), vec2(0.0, -0.4))), min(seg(p, vec2(0.345, 0.0), vec2(0.4, 0.0)), seg(p, vec2(-0.345, 0.0), vec2(-0.4, 0.0))));
         ret = max(max(ln(r, 0.011, aa), ln(abs(r - 0.34), 0.0038, aa) * 0.9), ln(tk, 0.0034, aa) * 0.9);
         core = ln(r, 0.0045, aa); glow = exp(-r * 120.0) * 0.25;
-      } else if (k == 3) { // 狩人の眼: a beast's slit pupil, breathing, in one thin ring, a pin of light at its middle
+      } else if (k == 3) { // ハンターズアイ: a beast's slit pupil, breathing, in one thin ring, a pin of light at its middle
         rc = vec3(1.0, 0.55, 0.06);
         float bw = 0.022 + 0.004 * sin(uTime * 2.2);
         float e = length(vec2(p.x / bw, p.y / 0.11));
         float slit = ln(abs((e - 1.0) * bw), 0.0032, aa);
         ret = clamp(max(max(slit, ln(abs(r - 0.42), 0.0028, aa) * 0.75), ln(r, 0.0075, aa)), 0.0, 1.0);
         core = ln(r, 0.0035, aa); glow = exp(-r * 120.0) * 0.2;
-      } else if (k == 4) { // 千里眼: a small diamond in a thin ring, four short ticks turning inside it
+      } else if (k == 4) { // ファーサイト: a small diamond in a thin ring, four short ticks turning inside it
         rc = vec3(0.3, 0.92, 1.0);
         float dia = ln(abs(p.x) + abs(p.y), 0.015, aa);
         float r1 = ln(abs(r - 0.38), 0.0028, aa) * 0.75;
@@ -99,7 +99,7 @@
         float tick = ln(abs(f1 - 0.5) * r * 1.571, 0.0032, aa) * smoothstep(0.295, 0.305, r) * smoothstep(0.355, 0.345, r);
         ret = clamp(max(max(dia, r1), tick * 0.85), 0.0, 1.0);
         core = ln(abs(p.x) + abs(p.y), 0.006, aa); glow = exp(-r * 120.0) * 0.2;
-      } else { // 神の眼: a small four-pointed star in a thin ring, its light breathing
+      } else { // ゴッズアイ: a small four-pointed star in a thin ring, its light breathing
         rc = vec3(1.0, 0.82, 0.36);
         float s1 = (abs(p.x) / 0.042 + abs(p.y) / 0.0085 - 1.0) * 0.0085, s2 = (abs(p.x) / 0.0085 + abs(p.y) / 0.042 - 1.0) * 0.0085;
         float star = ln(min(s1, s2), 0.0, aa);
@@ -203,7 +203,7 @@
       glassAt(true, R, R, D * 0.6, cy, zr, 'holo');
       dot(cy, R, zr);
     } else if (v === 'hunter') {
-      // 狩人の眼 (epic): an eye of horn and bone, the window almond-shaped, one fang over it, an amber stone that throbs
+      // ハンターズアイ (epic): an eye of horn and bone, the window almond-shaped, one fang over it, an amber stone that throbs
       const Rx = 0.03, Ry = 0.016, D = 0.022, t = 0.0016, cy = y + 0.022 + Ry, zr = z + 0.015;
       bx(0.03, 0.016, 0.05, 0, y + 0.008, z);
       for (const s of [-1, 1]) bx(0.006, 0.012, 0.012, s * 0.02, y + 0.013, z, K.bone, 0, 0, -s * 0.5); // the bone claws that hold it (under the window's corners)
@@ -216,7 +216,7 @@
       glassAt(true, Rx, Ry, D * 0.6, cy, zr, 'hunter');
       dot(cy, Ry, zr);
     } else if (v === 'seer') {
-      // 千里眼 (legendary): a navy and brass tube, a thin ring of four runes turning on its front, a small crystal floating above
+      // ファーサイト (legendary): a navy and brass tube, a thin ring of four runes turning on its front, a small crystal floating above
       const R = 0.022, D = 0.022, t = 0.0016, cy = y + 0.02 + R, zr = z + 0.015;
       bx(0.03, 0.016, 0.05, 0, y + 0.008, z, K.brass);
       const f = hoodT(true, R, R, D, t, cy, zr, K.navy, K.navy);
@@ -232,7 +232,7 @@
       glassAt(true, R, R, D * 0.6, cy, zr, 'seer');
       dot(cy, R, zr);
     } else if (v === 'god') {
-      // 神の眼 (mythic): a gold tube with three short rays round its front and a gem that breathes light over it
+      // ゴッズアイ (mythic): a gold tube with three short rays round its front and a gem that breathes light over it
       const R = 0.023, D = 0.022, t = 0.0016, cy = y + 0.022 + R, zr = z + 0.015;
       bx(0.032, 0.018, 0.052, 0, y + 0.009, z, K.gold);
       for (const s of [-1, 1]) bx(0.006, 0.008, 0.03, s * 0.017, y + 0.021, z, K.gold, 0, 0, s * 0.3);

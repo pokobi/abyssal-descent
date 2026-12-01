@@ -30,10 +30,10 @@ window.G = window.G || {};
   const NL = String.fromCharCode(10);
   const NUM = /([+\-−＋]?\d+(?:\.\d+)?(?:%|％|秒|m|体|個|本|倍|回|発|枚|エリア)?)/g;
   // stats where a HIGHER value is worse for whoever has it (so a minus is the good direction)
-  const LOWER_BETTER = /(クールタイム|CT|被ダメ|被弾|反動|拡散|ブレ|リロード時間|装填時間|間隔|消費|コスト|価格|費用|待機|チャージ時間|回転開始時間|ディレイ|状態異常の持続|落下ダメージ|自分に付く|重さ|重量|発動までの時間|隙|硬直|詠唱時間|発動時間|溜め時間|準備時間|使用時間|巻く時間)/;
+  const LOWER_BETTER = /(クールタイム|CT|被ダメ|被弾|反動|リコイル|拡散|ブレ|リロード時間|装填時間|間隔|消費|コスト|価格|費用|待機|チャージ時間|回転開始時間|ディレイ|状態異常の持続|落下ダメージ|自分に付く|重さ|重量|発動までの時間|隙|硬直|詠唱時間|発動時間|溜め時間|準備時間|使用時間|巻く時間)/;
   // words just before the number that turn it round: "CT短縮+8%" is a gain, "被ダメ軽減+10%" too
   const REDUCER = /(短縮|軽減|減少|低減|カット|耐性|削減)$/;
-  const SEP = /[・、。,，／\n]/; // (／ splits "ナイフ：攻撃の間隔-15%／斧：重撃の範囲+50%")
+  const SEP = /[・、。,，／\n]/; // (／ splits "ナイフ：攻撃の間隔-15%／斧：ヘビーアタックの範囲+50%")
   U.numTone = (before, whole) => {
     // a number in brackets right after another one ("被ダメ+25%（ボスは+15%）") reads like that one: drop the earlier number and the bracket
     const clause = before.split(SEP).pop().replace(/[+\-−＋]?\d+(?:\.\d+)?\S*?（[^）]*$/, '');
@@ -99,7 +99,7 @@ window.G = window.G || {};
     epic: { name: 'エピック', color: '#b06be0', w: 6, tier: 3 },
     legendary: { name: 'レジェンダリー', color: '#f0a030', w: 2, tier: 4 },
     mythic: { name: 'ミシック', color: '#ff4a1a', w: 0.3, tier: 5 }, // above legendary: a red-orange, set apart from legendary's yellow-orange
-    cursed: { name: '呪い', color: '#d0405a', w: 0, tier: 0 },
+    cursed: { name: 'カース', color: '#d0405a', w: 0, tier: 0 },
   };
   G.RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
   // rarity weight scaled by progress & luck
@@ -114,10 +114,10 @@ window.G = window.G || {};
     return G.RARITY[r].w * Math.pow(1 + prog * 1.6 + (luck || 0) * 0.5, t) * gate;
   };
   G.ELEM = {
-    fire: { name: '炎上', icon: '🔥', color: '#ff8a3a' }, // (statuses: the elements of element.js are their own thing)
-    frost: { name: '冷気', icon: '❄️', color: '#a8dcff' },
-    shock: { name: '電撃', icon: '⚡', color: '#ffe36b' },
-    poison: { name: '毒', icon: '☠️', color: '#9be05a' },
+    fire: { name: 'バーン', icon: '🔥', color: '#ff8a3a' }, // (statuses: the elements of element.js are their own thing)
+    frost: { name: 'チル', icon: '❄️', color: '#a8dcff' },
+    shock: { name: 'ショック', icon: '⚡', color: '#ffe36b' },
+    poison: { name: 'ポイズン', icon: '☠️', color: '#9be05a' },
     explosive: { name: '爆発', icon: '💥', color: '#ffb050' },
   };
 

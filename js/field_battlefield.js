@@ -1,5 +1,5 @@
 'use strict';
-// 古戦場の丘 (battlefield, the surface tier): the hills where an old war was fought, under a grey sky before the dawn.
+// バトルフィールドヒル (battlefield, the surface tier): the hills where an old war was fought, under a grey sky before the dawn.
 // No walls: the ground itself rolls (a height grid, terrain.js), crags bound the area, and beyond them the hills go on to the mountains.
 // The layout is the lie of the land: a ridge with a pass and a ditch dug in front of it, a field of barrows, or a dry gully winding
 // through. On it: the wrecks of the siege engines, lines of stakes, spears left standing, banners of the two hosts, cold camp fires.
@@ -10,7 +10,7 @@
   const Mx = (x, y, z, sx, sy, sz, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), V(sx, sy, sz));
   const HOST = [[1.5, 0.42, 0.34], [0.5, 0.66, 1.25]]; // the two hosts' colours (crimson, steel blue) over the cloth
 
-  G.Tex.BIOMES.battlefield = { name: '古戦場の丘', stone: '#8a8680', stone2: '#76726c', floor: '#55583e', trim: '#a29c90', rock: '#6a665e', wood: '#6a5a46', fog: '#5e646c', fogD: 0.0105, hemiS: '#8a94a8', hemiG: '#2a2a22', amb: 0.62, moon: '#e8dcc8', moonI: 1.25, torch: '#ffa860', cloth: '#5a4a3a', accent: 'grass', outdoor: 'ruins', floorTex: 'grass', grassTint: '#5c6040', sky: ['#1c2028', '#4c5460', '#a29a8e'], sunDir: [0.25, 0.22, -0.9], sunCol: [0.98, 0.86, 0.72], mtnCol: 0x30343c, mtnEm: 0x101216, groundCol: 0x2c3222, leaf: 0x3a3a26 };
+  G.Tex.BIOMES.battlefield = { name: 'バトルフィールドヒル', stone: '#8a8680', stone2: '#76726c', floor: '#55583e', trim: '#a29c90', rock: '#6a665e', wood: '#6a5a46', fog: '#5e646c', fogD: 0.0105, hemiS: '#8a94a8', hemiG: '#2a2a22', amb: 0.62, moon: '#e8dcc8', moonI: 1.25, torch: '#ffa860', cloth: '#5a4a3a', accent: 'grass', outdoor: 'ruins', floorTex: 'grass', grassTint: '#5c6040', sky: ['#1c2028', '#4c5460', '#a29a8e'], sunDir: [0.25, 0.22, -0.9], sunCol: [0.98, 0.86, 0.72], mtnCol: 0x30343c, mtnEm: 0x101216, groundCol: 0x2c3222, leaf: 0x3a3a26 };
 
   // ---------------------------------------------------------------- pieces
   // a frame turned by ry about (x, y, z): parts are given in its own space
@@ -346,6 +346,6 @@
       for (let z = 10; z < AD - 6; z += 15) { banner(w, rng, 2.6, 0, z, 0); banner(w, rng, W - 2.6, 0, z + 7, 1); }
       if (rng.chance(0.7)) { const [x, z] = rng.pick([[9, 9], [W - 9, 9], [9, AD - 12], [W - 9, AD - 12]]); (rng.chance(0.5) ? catapult : ballista)(w, rng, x, 0, z, rng.range(0, 6.3)); }
     },
-    text: { sub: '— 古戦場の奥へ —', icon: '⚔️', obj: '丘を越えて奥へ進め — 柵の門をくぐると戦いが始まる' },
+    text: { sub: '— バトルフィールドの奥へ —', icon: '⚔️', obj: '丘を越えて奥へ進め — 柵の門をくぐると戦いが始まる' },
   };
 })();

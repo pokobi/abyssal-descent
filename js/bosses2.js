@@ -104,7 +104,7 @@
           smesh(J.arms[1].hand, PG.cone, armor, 0.3, 0.34, 0.3, 0, 0, 0.3, Math.PI / 2); smesh(J.arms[1].hand, PG.cyl8, armor, 0.07, 1.0, 0.07, 0, 0, -0.4, Math.PI / 2);     // the lance's guard, its butt
           if (!gearOf(J.arms[0].hand, 'kite', { paint: armor, steel: trim }, -0.14, 0.1, 0.2, 0, -Math.PI / 2, 0, 1.45)) smesh(J.arms[0].hand, PG.box, armor, 0.1, 1.3, 0.9, 0, 0, 0.2);
         } else { for (const a of J.arms) if (!gearOf(a.hand, 'greatsword', { leather: armor, iron: trim, blade: trim, dark: armor }, 0, 0, 0.05, 0, 0, 0, 1.15)) smesh(a.hand, PG.box, trim, 0.06, 0.08, 1.4, 0, 0, 0.7); }
-        const k = { light, g, J, pos: c.clone().add(V(light ? -6 : 6, 0, -4)), yaw: Math.PI, hp: each, maxHp: each, down: false, reviveT: 0, act: null, cd: U.rand(1.5, 3), walk: 0, name: light ? '光の騎士ソル' : '影の騎士ウンブラ', glowM: glow };
+        const k = { light, g, J, pos: c.clone().add(V(light ? -6 : 6, 0, -4)), yaw: Math.PI, hp: each, maxHp: each, down: false, reviveT: 0, act: null, cd: U.rand(1.5, 3), walk: 0, name: light ? 'ブライトナイトソル' : 'シャドウナイトウンブラ', glowM: glow };
         const part = this.part({ name: k.name, shared: false, hitW: [{ n: J.torso, r: 0.95, part: 'body', o: V(0, 0.55, 0) }, { n: J.body, r: 0.8, part: 'body' }, { n: J.head, r: 0.5, part: 'head' }], radius: 1, height: 3.6, showBar: true, blood: light ? 0xffe0a0 : 0x6020a0 });
         Object.defineProperty(part, 'hp', { get: () => k.hp, set: (v) => { k.hp = v; } });
         Object.defineProperty(part, 'maxHp', { get: () => k.maxHp });
@@ -134,7 +134,7 @@
     phaseText() {
       const d = this.K.find((k) => k.down);
       if (d) return `⚠ ${d.name}が倒れた — 復活まで ${d.reviveT.toFixed(1)}秒！ 相方も倒せ！`;
-      return this.linked ? '🔗 共鳴中：2体が近いとダメージ-60% — 引き離せ！' : '⚔ 2体同時に倒さないと互いに蘇生する';
+      return this.linked ? '🔗 レゾナンス中：2体が近いとダメージ-60% — 引き離せ！' : '⚔ 2体同時に倒さないと互いに蘇生する';
     }
     knightDown(k) {
       if (k.down || this.dead) return;
@@ -266,7 +266,7 @@
         k.yaw = Math.atan2(c.x - from.x, c.z - from.z);
         k.act = { k: 'dash', t: -0.35 };
       });
-      G.ui.toastSmall('⚠ 双影の交差 — 線の外へ！'); G.sfx.monster(c, 'roar', 0.8, 0.8);
+      G.ui.toastSmall('⚠ ツインクロス — 線の外へ！'); G.sfx.monster(c, 'roar', 0.8, 0.8);
     }
     dispose() { super.dispose(); G.scene.remove(this.linkBeam); }
     aoe() {}
@@ -301,7 +301,7 @@
         const holder = joint(this.root, Math.cos(a) * 13, 0, Math.sin(a) * 13);
         const m = mesh(holder, PG.oct, this.pyM, 0.9, 2.2, 0.9, 0, 2.2, 0);
         smesh(holder, PG.cyl8, vein, 1.1, 0.5, 1.1, 0, 0.25, 0);
-        const py = this.part({ name: '血晶柱', shared: false, hitW: [{ n: holder, r: 1.0, part: 'body', o: V(0, 2.2, 0) }], radius: 1, height: 4.4, showBar: true, blood: 0xff2040 });
+        const py = this.part({ name: 'ブラッドクリスタルピラー', shared: false, hitW: [{ n: holder, r: 1.0, part: 'body', o: V(0, 2.2, 0) }], radius: 1, height: 4.4, showBar: true, blood: 0xff2040 });
         py.maxHp = Math.round(this.maxHp * 0.055); py.hp = py.maxHp; py.mesh = m; py.holder = holder;
         py.die = () => { this.pylonBroken(py); return false; };
         py.isInvuln = () => py.broken;
@@ -315,7 +315,7 @@
     }
     phaseText() {
       if (this.state === 'exposed') return `💔 心臓が露出！ 残り ${this.expT.toFixed(1)}秒 — 撃ち込め！`;
-      return `🩸 血晶柱 残り ${this.pylons.filter((p) => !p.broken).length}/4 — 全て壊すと心臓が露出する`;
+      return `🩸 ブラッドクリスタルピラー 残り ${this.pylons.filter((p) => !p.broken).length}/4 — 全て壊すと心臓が露出する`;
     }
     pylonBroken(py) {
       if (py.broken) return;
@@ -329,7 +329,7 @@
       if (this.dead) return this.updateDeath(dt);
       this.t += dt;
       const ph = this.hp / this.maxHp, phase = ph < 0.3 ? 3 : ph < 0.6 ? 2 : 1;
-      if (phase !== this.phase) { this.phase = phase; G.ui.toast(`🫀 深淵の心臓が激しく脈打つ（フェーズ${phase}）`, 'warn'); this.summon(2 + phase); }
+      if (phase !== this.phase) { this.phase = phase; G.ui.toast(`🫀 アビサルハートが激しく脈打つ（フェーズ${phase}）`, 'warn'); this.summon(2 + phase); }
       // heartbeat
       const rate = 1.1 + this.phase * 0.35 + (this.state === 'exposed' ? 0.6 : 0);
       this.beat += dt * rate;
@@ -345,7 +345,7 @@
         if (this.expT <= 0) {
           this.state = 'guarded'; this.cycle++;
           for (const p of this.pylons) { p.broken = false; p.mesh.visible = true; p.maxHp = Math.round(this.maxHp * 0.055 * (1 + this.cycle * 0.15)); p.hp = p.maxHp; }
-          G.ui.toast('🩸 血晶柱が再生した', 'warn'); this.summon(2 + this.phase); this.recover(3);
+          G.ui.toast('🩸 ブラッドクリスタルピラーが再生した', 'warn'); this.summon(2 + this.phase); this.recover(3);
         }
       } else {
         damp(this.hg.position, 'y', 7, 2, dt);
@@ -372,7 +372,7 @@
       const end = () => { this.act = null; this.cd = U.rand(1.8, 3) / sp; };
       if (a.k === 'pulse') {
         if (!a.wave) {
-          a.wave = { r: 2 }; G.ui.toastSmall('⚠ 鼓動の波 — ジャンプで越えろ！');
+          a.wave = { r: 2 }; G.ui.toastSmall('⚠ ハートビートウェーブ — ジャンプで越えろ！');
           const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: G.fx.tone(0xff3050), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
           m.rotation.x = -Math.PI / 2; m.position.set(c.x, 0.3, c.z); G.scene.add(m); a.wave.mesh = m; G.sfx.explosion(c, 1.2); P.addShake(0.3);
         }
@@ -408,7 +408,7 @@
         }
         if (a.i >= a.n && a.t > a.next + 1) end();
       } else if (a.k === 'beam') {
-        if (!a.ang) { a.ang = Math.atan2(P.pos.x - c.x, P.pos.z - c.z) - 1.2; a.dir = Math.random() < 0.5 ? 1 : -1; if (a.dir < 0) a.ang += 2.4; G.ui.toastSmall('⚠ 血の薙ぎ払い — ジャンプで越えろ！'); }
+        if (!a.ang) { a.ang = Math.atan2(P.pos.x - c.x, P.pos.z - c.z) - 1.2; a.dir = Math.random() < 0.5 ? 1 : -1; if (a.dir < 0) a.ang += 2.4; G.ui.toastSmall('⚠ ブラッドスイープ — ジャンプで越えろ！'); }
         if (a.t < 0.8) { const to = c.clone().add(V(Math.sin(a.ang) * 24, 0.8, Math.cos(a.ang) * 24)); G.fx.beam(c.clone().setY(0.8), to, 0xff3050, 0.06, 0.05); return; }
         a.ang += a.dir * dt * 1.0 * sp;
         const dx = Math.sin(a.ang), dz = Math.cos(a.ang), BY = 0.6, BR = 0.45;
@@ -548,7 +548,7 @@
         this.face(P.pos, dt, 6);
         if (this.airT > 0.5) {
           this.slam = { to: P.pos.clone().setY(0), t: 0 };
-          G.fx.telegraph(this.slam.to.clone().setY(0.02), 4.6, 1.0, 0xff2030); G.ui.toastSmall('⚠ 影のパイルドライバー！');
+          G.fx.telegraph(this.slam.to.clone().setY(0.02), 4.6, 1.0, 0xff2030); G.ui.toastSmall('⚠ シャドウパイルドライバー！');
           G.sfx.whoosh(0.5, 0.7);
         }
         return;
@@ -565,16 +565,16 @@
       }
     }
     spawnClones() {
-      G.ui.toast('👥 影の狩人が分身した！ 分身は脆い', 'warn');
+      G.ui.toast('👥 シャドウハンターが分身した！ 分身は脆い', 'warn');
       for (let i = 0; i < 2; i++) {
         const g = new THREE.Group(); G.scene.add(g);
         const dm = mat('#100c14', { transparent: true, opacity: 0.55, emissive: 0x200818 });
         const gm = mat('#000', { emissive: 0xff4060, emissiveIntensity: 2.5 });
         const J = humanoid(g, { s: 0.9, hip: 1.8, armor: dm, trim: dm, glow: gm, cape: dm });
         const cl = { g, J, pos: this.pos.clone().add(V(i ? 4 : -4, 0, 0)), yaw: 0, cd: U.rand(1, 3), alive: true, walk: 0 };
-        const part = this.part({ name: '影の分身', shared: false, hitW: [{ n: J.torso, r: 0.7, part: 'body', o: V(0, 0.5, 0) }, { n: J.head, r: 0.4, part: 'head' }], radius: 0.7, height: 2.8, showBar: true, blood: 0x300818 });
+        const part = this.part({ name: 'シャドウダブル', shared: false, hitW: [{ n: J.torso, r: 0.7, part: 'body', o: V(0, 0.5, 0) }, { n: J.head, r: 0.4, part: 'head' }], radius: 0.7, height: 2.8, showBar: true, blood: 0x300818 });
         part.maxHp = Math.round(this.maxHp * 0.05); part.hp = part.maxHp;
-        part.die = () => { cl.alive = false; part.alive = false; G.scene.remove(g); G.fx.smoke(cl.pos.clone().setY(1.4), 12, 1.3, 0x100810, 0.6, 0.8); if (!this.clones.some((c) => c.alive)) this.gimmickClear('影の分身', null, 0xff4060); return false; };
+        part.die = () => { cl.alive = false; part.alive = false; G.scene.remove(g); G.fx.smoke(cl.pos.clone().setY(1.4), 12, 1.3, 0x100810, 0.6, 0.8); if (!this.clones.some((c) => c.alive)) this.gimmickClear('シャドウダブル', null, 0xff4060); return false; };
         part.barPos = () => part.centerRef.clone().add(V(0, 1.6, 0));
         cl.part = part;
         this.clones.push(cl);
@@ -602,9 +602,9 @@
   Object.assign(BS.CLS, { twins: Twins, heart: Heart, hunter: Hunter });
   BS.order.push('twins', 'heart', 'hunter');
   G.BOSSES.push(
-    { id: 'twins', name: '双影の騎士', title: 'TWIN KNIGHTS', icon: '⚔️', desc: '光の騎士ソルと影の騎士ウンブラ。片方を倒しても、もう片方が生きていれば数秒で蘇生する。2体が近いと共鳴してダメージを大きく軽減する。引き離し、ほぼ同時に倒せ。', mech: ['相互蘇生（ほぼ同時に倒す）', '共鳴（近いとダメージ-60%）', '光柱・突撃・短剣の扇', '双影の交差（挟み撃ちの突進）'] },
-    { id: 'heart', name: '深淵の心臓', title: 'ABYSSAL HEART', icon: '🫀', desc: '宙に浮かぶ巨大な心臓。周囲の4本の血晶柱が守っている間は無敵。全て壊すと心臓が降りてきて10秒間露出する。鼓動の波はジャンプで越えろ。', mech: ['血晶柱の破壊で露出', '鼓動の衝撃波（ジャンプ回避）', '血の雨・触手の突き上げ', '回転する血の薙ぎ払い', '眷属の召喚'] },
-    { id: 'hunter', name: '影の狩人', title: 'SHADOW HUNTER', icon: '🥷', desc: 'あなたと同じ技を使う影。柱へグラップルで飛び移り、上空からパイルドライバーで降ってくる。赤いレーザーの後に来る狙撃は柱の陰で避けろ。姿を消している間の影は、受けるダメージが大きい。', mech: ['予兆レーザー付きの狙撃', 'グラップル→影のパイルドライバー', '透明化からの背後強襲（EMPで解除）', 'HP50%で分身2体'] },
+    { id: 'twins', name: 'ツインナイツ', title: 'TWIN KNIGHTS', icon: '⚔️', desc: 'ブライトナイトソルとシャドウナイトウンブラ。片方を倒しても、もう片方が生きていれば数秒で蘇生する。2体が近いと共鳴してダメージを大きく軽減する。引き離し、ほぼ同時に倒せ。', mech: ['相互蘇生（ほぼ同時に倒す）', 'レゾナンス（近いとダメージ-60%）', '光柱・突撃・短剣の扇', 'ツインクロス（挟み撃ちの突進）'] },
+    { id: 'heart', name: 'アビサルハート', title: 'ABYSSAL HEART', icon: '🫀', desc: '宙に浮かぶ巨大な心臓。周囲の4本のブラッドクリスタルピラーが守っている間は無敵。全て壊すと心臓が降りてきて10秒間露出する。ハートビートウェーブはジャンプで越えろ。', mech: ['ブラッドクリスタルピラーの破壊で露出', 'ハートビートウェーブ（ジャンプ回避）', '血の雨・触手の突き上げ', '回転するブラッドスイープ', '眷属の召喚'] },
+    { id: 'hunter', name: 'シャドウハンター', title: 'SHADOW HUNTER', icon: '🥷', desc: 'あなたと同じ技を使う影。柱へグラップルで飛び移り、上空からパイルドライバーで降ってくる。赤いレーザーの後に来る狙撃は柱の陰で避けろ。姿を消している間の影は、受けるダメージが大きい。', mech: ['予兆レーザー付きの狙撃', 'グラップル→シャドウパイルドライバー', '透明化からの背後強襲（EMPで解除）', 'HP50%で分身2体'] },
   );
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
 })();

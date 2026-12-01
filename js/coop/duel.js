@@ -36,7 +36,7 @@
         const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 32), new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
         ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; aura.add(ring);
         const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
-        x.font = "bold 34px 'Noto Sans JP', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText('⚔ 決闘中', 128, 32); x.fillStyle = '#ffd760'; x.fillText('⚔ 決闘中', 128, 32);
+        x.font = "bold 34px 'Noto Sans JP', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText('⚔ デュエル中', 128, 32); x.fillStyle = '#ffd760'; x.fillText('⚔ デュエル中', 128, 32);
         const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
         tag.scale.set(2.2, 0.55, 1); tag.position.y = 2.75; tag.renderOrder = 998; aura.add(tag);
         aura.userData.col = col;
@@ -74,7 +74,7 @@
         if (!live.includes(d.who)) { const n = nextOf(d.who); if (n !== null) D.switchTo(n); return; }
         if (live.length < 2 || d.st !== 'fight') return;
         const n = nextOf(d.who); if (n === null) return;
-        if (!d.warned && d.slotT >= D.SLOT - 2) { d.warned = true; d.note = `次の決闘：${D.nameOf(n)}（2秒後）`; K.send({ t: 'dnx', id: n }); }
+        if (!d.warned && d.slotT >= D.SLOT - 2) { d.warned = true; d.note = `次のデュエル：${D.nameOf(n)}（2秒後）`; K.send({ t: 'dnx', id: n }); }
         if (d.slotT >= D.SLOT) D.switchTo(n);
       }
       const bu = BS.update;
@@ -120,7 +120,7 @@
         s.parried = true; D.parried(d, s, false);
       };
       K.handlers.dsw = function (m) { const d = D.cur; if (!d) return; d.t = m.ti; D.switchTo(m.w); d.readUntil = m.r; d.note = ''; };
-      K.handlers.dnx = function (m) { const d = D.cur; if (!d) return; d.note = `次の決闘：${D.nameOf(m.id)}（2秒後）`; if (m.id === K.id) G.ui.toast('⚔ まもなくあなたの決闘 — 金色の閃光に合わせて構え！', 'warn'); };
+      K.handlers.dnx = function (m) { const d = D.cur; if (!d) return; d.note = `次のデュエル：${D.nameOf(m.id)}（2秒後）`; if (m.id === K.id) G.ui.toast('⚔ まもなくあなたのデュエル — 金色の閃光に合わせて構え！', 'warn'); };
       K.handlers.dbr = function () { const b = BS.active; if (b) D.breakFx(b); };
       K.handlers.den = function (m) { const b = bossOk(); if (b) { b.duelSt.wg = m.g; b.duelSt.wgMax = m.gm; } if (D.cur) D.finish(!!m.b); };
       K.handlers.dwg = function (m) { const b = bossOk(); if (b && !D.cur) { b.duelSt.wg = m.g; b.duelSt.wgMax = m.gm; } };

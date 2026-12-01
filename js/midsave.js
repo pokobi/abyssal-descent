@@ -119,7 +119,7 @@
       P.st = Object.assign({}, pl.st || {});
       P.temps = new Map((pl.temps || []).map(([id, t]) => [id, Object.assign({}, t)])); P.recalc();
       (pl.skillCd || []).forEach((c, i) => { const s = P.skills[i]; if (s && c) { s.cd = c.cd; s.charges = c.charges; s.maxCd = G.abilities.cdOf(s); } });
-      P.grappleCd = pl.grappleCd || 0; P.pileCd = pl.pileCd || 0; P.pileFree = !!pl.pileFree; G.weapons.devour = pl.devour || 0; // (喰魂の大鎌: its stacks last the area)
+      P.grappleCd = pl.grappleCd || 0; P.pileCd = pl.pileCd || 0; P.pileFree = !!pl.pileFree; G.weapons.devour = pl.devour || 0; // (ソウルイーターサイス: its stacks last the area)
       P.hp = Math.min(P.stats.maxHp, pl.hp); P.os = pl.os || 0; P.tShields = (pl.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));
       G.weapons.equip(true);
       if (pl.meleeMode) G.weapons.setMelee();
@@ -189,7 +189,7 @@
       // guardian already slain: stand in the courtyard with the exits open
       GM.bossEngaged = true; GM.areaCleared = true; GM.bossStartT = 0; GM.dreadLifted = false;
       const c = w.arenaCenter; P.pos.set(c.x, 0, c.z + 10); P.vel.set(0, 0, 0); P.yaw = 0;
-      GM.objective = { icon: '👑', text: () => '守護者は倒れた — 次の道を選べ', done: true };
+      GM.objective = { icon: '👑', text: () => 'ガーディアンは倒れた — 次の道を選べ', done: true };
       G.Areas.openGates(true, (S.exits || []).map((e) => e.type));
       if (S.rewardPending) { GM.rewardPending = S.rewardPending; setTimeout(() => GM.giveReward(GM.rewardPending), 900); }
     } else {
@@ -211,7 +211,7 @@
     if (s.em2) e.eliteMod2 = { id: s.em2, icon: { regen: '💚', rage: '😡', fast: '💨' }[s.em2] || '' };
     if (s.cursed) { e.cursed = true; e.makeCurseRing(0x9a30ff); }
     if (s.marked && e.markTarget) e.markTarget(!!s.champ);
-    if (s.champ) { e.champion = true; e.makeCurseRing(0xff3018); e.def = Object.assign({}, e.def, { name: '覇者・' + def.name }); }
+    if (s.champ) { e.champion = true; e.makeCurseRing(0xff3018); e.def = Object.assign({}, e.def, { name: 'チャンピオン ' + def.name }); }
     if (s.mut && s.mut.length) { e.mut = {}; for (const id of s.mut) e.mut[id] = true; e.mutT = U.rand(2, 5); e.mutIcons = s.mut.map((id) => G.Depth.MUT_BY_ID[id].icon).join(''); e.mutCol = G.Depth.MUT_BY_ID[s.mut[0]].col; }
     if (s.pileRes) e.pileRes = s.pileRes;
     if (s.gs) { e.graveSpawn = true; e.ignoreCount = true; } // raised by a grave: outside the cap, the waves and the target

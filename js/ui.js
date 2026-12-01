@@ -56,12 +56,12 @@
   };
 
   // ---------------- small helpers ----------------
-  // the category of a boon as a label; the trade-off ("代償") and curse categories are marked as warnings so the player notices them
+  // the category of a boon as a label; the trade-off ("トレードオフ") and curse categories are marked as warnings so the player notices them
   UI.catLabel = (cat, suffix) => { const c = G.BUFF_CAT[cat]; if (!c) return ''; const t = `${c.icon} ${c.name}${suffix || ''}`; return cat === 'trade' || cat === 'curse' ? `<b class="cat-warn">${t}</b>` : t; };
   UI.tipFor = function (o, extra) {
     if (!o) return '';
     const rar = G.RARITY[o.rarity];
-    const cat = o.kind === 'buff' ? (G.BUFF_CAT[o.cat] ? UI.catLabel(o.cat, '加護') : '加護') : o.kind === 'weapon' ? '🔫 ' + o.cat : o.kind === 'attachment' ? G.ATT_SLOTS[o.slot].icon + ' アタッチメント / ' + G.ATT_SLOTS[o.slot].name : o.kind === 'skill' ? '🔮 スキル（CT ' + o.cd + '秒）' : o.kind === 'item' ? G.ITEM_CAT[o.cat].icon + ' ' + G.ITEM_CAT[o.cat].name : '';
+    const cat = o.kind === 'buff' ? (G.BUFF_CAT[o.cat] ? UI.catLabel(o.cat, 'パーク') : 'パーク') : o.kind === 'weapon' ? '🔫 ' + o.cat : o.kind === 'attachment' ? G.ATT_SLOTS[o.slot].icon + ' アタッチメント / ' + G.ATT_SLOTS[o.slot].name : o.kind === 'skill' ? '🔮 スキル（CT ' + o.cd + '秒）' : o.kind === 'item' ? G.ITEM_CAT[o.cat].icon + ' ' + G.ITEM_CAT[o.cat].name : '';
     const elL = (o.kind === 'weapon' || o.kind === 'melee') && o.el && G.Elem && G.Elem.BY[o.el] ? `<div style="margin-top:4px;color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性（攻撃が${G.Elem.BY[o.el].name}属性になる）</div>` : '';
     const tg = !elL && G.Elem && G.Elem.tagOf(o), tgL = tg ? `<div style="margin-top:4px">${G.Elem.chip(tg)} <span style="color:var(--dim);font-size:12px">${o.kind === 'attachment' && o.slot === 'core' ? '装着した武器の攻撃に付く' : o.kind === 'attachment' || o.kind === 'weapon' ? '状態異常と一緒に付く' : '当たった敵に付く'}</span></div>` : '';
     return `<div class="tt-name">${o.icon || ''} ${U.esc(o.name)}</div><div class="tt-cat">${rar ? rar.name + ' · ' : ''}${cat}</div>${elL}${tgL}<div style="margin-top:6px">${U.descHTML(o.desc)}</div>${extra || ''}`;
@@ -119,7 +119,7 @@
     const f = UI.el.tint; f.style.background = 'radial-gradient(ellipse at center, rgba(40,120,40,0) 50%, rgba(60,160,60,0.35) 100%)';
     f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0;
   };
-  // 血の昂り (突撃兵): a kill heals and hastens. The amount rises from the HP bar, the bar flares, a red pulse runs round the screen's edge
+  // ブラッドラッシュ (アサルト): a kill heals and hastens. The amount rises from the HP bar, the bar flares, a red pulse runs round the screen's edge
   UI.bloodRush = function (healed) {
     const hw = document.getElementById('hp-wrap');
     if (hw && healed > 0) {
@@ -214,7 +214,7 @@
     const md = P.melee && P.melee.def;
     if (!w && !(P.meleeMode && md)) return;
     if (P.meleeMode && md) {
-      UI.el.wName.innerHTML = `<span style="color:${R(md.rarity)}">${md.icon} ${U.esc(md.name)}${P.melee.lv ? ' +' + P.melee.lv : ''}</span>${G.Elem.badge(P.melee, 'in')} <span style="font-size:11px;color:var(--dim)">左:連撃 右:重撃</span>`;
+      UI.el.wName.innerHTML = `<span style="color:${R(md.rarity)}">${md.icon} ${U.esc(md.name)}${P.melee.lv ? ' +' + P.melee.lv : ''}</span>${G.Elem.badge(P.melee, 'in')} <span style="font-size:11px;color:var(--dim)">左:連撃 右:ヘビーアタック</span>`;
       UI.el.wAtts.innerHTML = '';
     } else {
       UI.el.wName.innerHTML = `<span style="color:${R(w.def.rarity)}">${w.def.icon} ${U.esc(w.def.name)}${w.lv ? ' +' + w.lv : ''}</span>${G.Elem.badge(w, 'in')}${w.def.trait ? ' <span title="">' + G.WEAPON_TRAITS[w.def.trait].icon + '</span>' : ''}`;
@@ -239,7 +239,7 @@
   // the element mark in a tile's corner (o: a skill / grenade / weapon, or null)
   UI.setEl = (el, o) => { const e = (o && G.Elem && G.Elem.tagOf(o)) || null; if (el._elT === e) return; el._elT = e; const b = el.querySelector(':scope > .elb'); if (b) b.remove(); if (e) el.insertAdjacentHTML('beforeend', G.Elem.badge(e)); };
   // ---- the grenade launcher's round, under the ammo while one is in hand: the throwable chosen with T (it is what it fires), and how
-  // many are left (∞ the 擲弾兵's fragmentation grenades; none: red). weapons.js W.glNext ----
+  // many are left (∞ the グレネーディア's fragmentation grenades; none: red). weapons.js W.glNext ----
   UI.glRound = function () {
     const wi = UI._glWi || (UI._glWi = document.getElementById('weapon-info')); if (!wi) return;
     let el = UI._glEl;
@@ -254,7 +254,7 @@
     if (el._k === k) return;
     el._k = k; el.style.display = '';
     UI.setIc(el, it ? it.icon : '💣');
-    el.querySelector('.gl-n').textContent = it && n > 0 ? it.name : '投擲物なし';
+    el.querySelector('.gl-n').textContent = it && n > 0 ? it.name : 'グレネードなし';
     el.querySelector('.gl-c').textContent = n === Infinity ? '×∞' : '×' + (n || 0);
     el.classList.toggle('none', !(n > 0));
   };
@@ -342,7 +342,7 @@
   // ---- radial item wheel (hold an item key) ----
   UI.itemWheel = function (slot, list, cur) {
     UI.itemWheelClose();
-    const S = slot === 'g' ? { name: '投擲物', icon: '💣' } : G.ITEM_SLOTS.find((s) => s.id === slot);
+    const S = slot === 'g' ? { name: 'グレネード', icon: '💣' } : G.ITEM_SLOTS.find((s) => s.id === slot);
     const d = document.createElement('div'); d.id = 'iwheel';
     const n = list.length, R0 = 120;
     d.innerHTML = wheelHtml(n, `<div style="font-size:26px">${S.icon}</div><div>${S.name}</div>`, list.map((id) => {
@@ -372,21 +372,21 @@
   UI.refreshItems = function () { UI._itemsDirty = true; };
   // change-only DOM writes: the HUD is refreshed every frame, but a write that changes nothing still costs (garbage, style work)
   const sText = (el, v) => { v = String(v); if (el._t !== v) { el._t = v; el.textContent = v; } };
-  // the class's own effect on the HUD: 鉄壁 as a chip over the HP, 鉄壁 as a gold rim on the HP, 一点集中 as a bar under the crosshair
+  // the class's own effect on the HUD: アイアンウォール as a chip over the HP, アイアンウォール as a gold rim on the HP, フォーカス as a bar under the crosshair
   UI.clsHud = function () {
     const CL = G.Classes; if (!CL || !P) return;
     let el = UI._clsEl;
     if (!el || !el.isConnected) { const bl = document.getElementById('hud-bl'); if (!bl) return; el = UI._clsEl = document.createElement('div'); el.id = 'cls-ind'; bl.prepend(el); }
     const parts = [];
-    if (P.cls === 'heavy' && CL.ironOn()) parts.push('🛡️ 鉄壁');
-    if (CL.has('heavy_2b') && CL.gritLeft() > 0) parts.push(`💢 不屈 ${Math.ceil(CL.gritLeft())}秒`);
-    if (CL.backWater()) parts.push('🌊 背水');
-    if (CL.rushLeft() > 0) parts.push(`🩸 血の昂り 移動+25% ${CL.rushLeft().toFixed(1)}秒`);
+    if (P.cls === 'heavy' && CL.ironOn()) parts.push('🛡️ アイアンウォール');
+    if (CL.has('heavy_2b') && CL.gritLeft() > 0) parts.push(`💢 アンブレイカブル ${Math.ceil(CL.gritLeft())}秒`);
+    if (CL.backWater()) parts.push('🌊 バックトゥウォール');
+    if (CL.rushLeft() > 0) parts.push(`🩸 ブラッドラッシュ 移動+25% ${CL.rushLeft().toFixed(1)}秒`);
     if (UI._rushEl) sStyle(UI._rushEl, 'opacity', (CL.rushLeft() / 5 * 0.4).toFixed(2)); // (the red edge fades with the speed)
-    if (CL.rxStacks() > 0) parts.push(`🔥 昂る理 ×${CL.rxStacks()}`);
+    if (CL.rxStacks() > 0) parts.push(`🔥 アルカナサージ ×${CL.rxStacks()}`);
     const txt = parts.join('　');
     sText(el, txt); el.classList.toggle('on', !!txt);
-    // 携行防盾 (重装兵): its strength as an upright gauge beside the crosshair while the sights are up, a blue rim round the screen
+    // ポータブルシールド (ヘビー): its strength as an upright gauge beside the crosshair while the sights are up, a blue rim round the screen
     let sg = UI._shEl;
     if (CL.has('heavy_2a')) {
       if (!sg || !sg.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; sg = UI._shEl = document.createElement('div'); sg.id = 'shield-gauge'; sg.innerHTML = '<i></i><b></b>'; hud.appendChild(sg); const v = document.createElement('div'); v.id = 'shield-veil'; hud.appendChild(v); UI._shVeil = v; }
@@ -397,7 +397,7 @@
       if (UI._shVeil) { UI._shVeil.classList.toggle('on', up && !broke); UI._shVeil.classList.toggle('hit', (st.shFlash || 0) > 0.5); }
     } else if (sg) { sg.classList.remove('on'); if (UI._shVeil) UI._shVeil.classList.remove('on', 'hit'); }
     const hw = document.getElementById('hp-wrap'); if (hw) hw.classList.toggle('iron', P.cls === 'heavy' && CL.ironOn());
-    // 連斬 (剣士): the stacks as segments (5 / 6 / 7) and the time left as one long bar, under the crosshair like the sniper's gauge
+    // チェインスラッシュ (ソードマン): the stacks as segments (5 / 6 / 7) and the time left as one long bar, under the crosshair like the sniper's gauge
     let bb = UI._bladeEl;
     if (P.cls === 'blade') {
       if (!bb || !bb.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; bb = UI._bladeEl = document.createElement('div'); bb.id = 'blade-bar'; bb.innerHTML = '<div class="bb-seg"></div><div class="bb-time"><i></i></div>'; hud.appendChild(bb); bb._max = 0; }
@@ -444,7 +444,7 @@
       else { if (lastHp - P.hp > 0.5) UI._trHold = 0.25; if (UI._trHold > 0) UI._trHold -= dt; else tr = Math.max(hpk, tr - dt * 1.1); }
       UI._tr = tr; sStyle(e.hpTrail, 'width', (tr * 100).toFixed(2) + '%'); }
     lastHp = P.hp;
-    { const hk = Math.ceil(Math.max(0, P.hp)) + '|' + st.maxHp + '|' + (P.os > 0.5 ? Math.ceil(P.os) : 0) + '|' + (P.revives || 0); if (UI._hk !== hk) { UI._hk = hk; e.hpText.innerHTML = `${Math.ceil(Math.max(0, P.hp))}<small> / ${st.maxHp}</small>${P.os > 0.5 ? ` <span class="os-num" title="オーバーシールド">${G.Icons ? G.Icons.html('ui:os') : '🛡'}+${Math.ceil(P.os)}</span>` : ''} <span class="revives" title="魂の灯火（死亡時に燃えて復活する）">🪔×${P.revives || 0}</span>`; } }
+    { const hk = Math.ceil(Math.max(0, P.hp)) + '|' + st.maxHp + '|' + (P.os > 0.5 ? Math.ceil(P.os) : 0) + '|' + (P.revives || 0); if (UI._hk !== hk) { UI._hk = hk; e.hpText.innerHTML = `${Math.ceil(Math.max(0, P.hp))}<small> / ${st.maxHp}</small>${P.os > 0.5 ? ` <span class="os-num" title="オーバーシールド">${G.Icons ? G.Icons.html('ui:os') : '🛡'}+${Math.ceil(P.os)}</span>` : ''} <span class="revives" title="ソウルランタン（死亡時に燃えて復活する）">🪔×${P.revives || 0}</span>`; } }
     { // both bars share one scale: past max HP the HP bar gets shorter and the overshield bar fills the whole length
       const mx = Math.max(st.maxHp, P.os, 50);
       // the lasting part first, then the timed part (combat.js osTemp: spent first by a hit, so it sits at the end), blinking - faster and
@@ -513,7 +513,7 @@
     slowT -= dt;
     if (slowT <= 0 || UI._itemsDirty) {
       slowT = 0.2; UI._itemsDirty = false;
-      // (abilities.js grenHave: the 擲弾兵's fragmentation grenades are ∞)
+      // (abilities.js grenHave: the グレネーディア's fragmentation grenades are ∞)
       const gid = P.grenadeSel, gn = G.abilities.grenHave(gid);
       const gi = G.ITEM_BY_ID[gid];
       UI.setIc(UI.gnEl, gi && gn ? gi.icon : '💣'); UI.setEl(UI.gnEl, gi && gn ? gi : null);
@@ -587,9 +587,9 @@
     const fmt = (t) => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
     if (E.lv > 0) {
       const into = (E.t - E.grace) % E.step, k = E.lv >= 10 ? 1 : into / E.step;
-      return `<div class="en-g hot"><span>🔥 激化 Lv${E.lv}（被ダメ+${E.lv * 15}% ／ 敵の動き+${E.lv * 3}%）${E.lv < 10 ? ' 次まで ' + fmt(E.step - into) : ''}</span><i><b style="width:${Math.round(k * 100)}%"></b></i></div>`;
+      return `<div class="en-g hot"><span>🔥 エンレイジ Lv${E.lv}（被ダメ+${E.lv * 15}% ／ 敵の動き+${E.lv * 3}%）${E.lv < 10 ? ' 次まで ' + fmt(E.step - into) : ''}</span><i><b style="width:${Math.round(k * 100)}%"></b></i></div>`;
     }
-    return `<div class="en-g"><span>⏳ 激化まで ${fmt(E.grace - E.t)}</span><i><b style="width:${Math.round(U.clamp(E.t / E.grace, 0, 1) * 100)}%"></b></i></div>`;
+    return `<div class="en-g"><span>⏳ エンレイジまで ${fmt(E.grace - E.t)}</span><i><b style="width:${Math.round(U.clamp(E.t / E.grace, 0, 1) * 100)}%"></b></i></div>`;
   };
   UI.updateObjective = function () {
     const o = G.game.objective; const el = UI.el.objective;
@@ -610,7 +610,7 @@
     const chLeft = chs.filter((it) => !it.opened).length;
     const chIcons = chs.length <= 10 ? `<span class="ob-chs">${chs.map((it) => `<i class="${it.opened ? 'op' : ''}">📦</i>`).join('')}</span>` : '';
     const chest = chs.length ? `<div class="ob-chest${chLeft ? '' : ' none'}"><span class="ob-ic">📦</span>残りの宝箱 <b>${chLeft}</b><small> / ${chs.length}</small>${chIcons}</div>` : '';
-    const html = `<div class="ob-row"><span class="ob-ic">${o.icon}</span><span>${o.text()}</span></div>${sub ? `<div class="ob-sub">${sub}</div>` : ''}${an ? `<div class="ob-row" style="color:#ff9a7a;font-size:12px">⚠ 異変: ${an}</div>` : ''}${chest}${UI.enrageGauge()}${bar}`;
+    const html = `<div class="ob-row"><span class="ob-ic">${o.icon}</span><span>${o.text()}</span></div>${sub ? `<div class="ob-sub">${sub}</div>` : ''}${an ? `<div class="ob-row" style="color:#ff9a7a;font-size:12px">⚠ アノマリー: ${an}</div>` : ''}${chest}${UI.enrageGauge()}${bar}`;
     if (el._h !== html) { el.innerHTML = html; el._h = html; }
   };
   // the whole run as a strip of nodes grouped by field: visited areas show what they were, the guardians are marked, "you are here" glows
@@ -623,10 +623,10 @@
       const f = R.field(a), last = segs[segs.length - 1];
       if (!last || last.f !== f || R.seg(a) !== last.s) segs.push({ f, s: R.seg(a), nodes: [] });
       const boss = R.isBoss(a), prep = R.isPrep(a), done = a < n, cur = a === n, kind = (GM.route || [])[a - 1];
-      segs[segs.length - 1].nodes.push(`<i class="rt-n${boss ? ' boss' : ''}${done ? ' done' : ''}${cur ? ' cur' : ''}" title="エリア${a}${boss ? '（守護者）' : prep ? '（準備の商人）' : ''}">${boss ? '👑' : done || cur ? (ROUTE_ICON[kind] || a) : prep ? '🛒' : a}</i>`);
+      segs[segs.length - 1].nodes.push(`<i class="rt-n${boss ? ' boss' : ''}${done ? ' done' : ''}${cur ? ' cur' : ''}" title="エリア${a}${boss ? '（ガーディアン）' : prep ? '（準備の商人）' : ''}">${boss ? '👑' : done || cur ? (ROUTE_ICON[kind] || a) : prep ? '🛒' : a}</i>`);
     }
     const nb = Math.min(tot, Math.ceil(n / R.CYCLE) * R.CYCLE);
-    return `<div class="rt-bar">${segs.map((s) => `<div class="rt-seg"><span class="rt-name">${G.Run.FIELD_NAME[s.f] || s.f}</span><span class="rt-nodes">${s.nodes.join('')}</span></div>`).join('')}</div><div class="rt-next">${n >= tot ? '最後の守護者が待つ' : nb === n ? '👑 守護者の間' : `👑 守護者まで あと${nb - n}エリア（エリア${nb}）`}</div>`;
+    return `<div class="rt-bar">${segs.map((s) => `<div class="rt-seg"><span class="rt-name">${G.Run.FIELD_NAME[s.f] || s.f}</span><span class="rt-nodes">${s.nodes.join('')}</span></div>`).join('')}</div><div class="rt-next">${n >= tot ? '最後のガーディアンが待つ' : nb === n ? '👑 ガーディアンホール' : `👑 ガーディアンまで あと${nb - n}エリア（エリア${nb}）`}</div>`;
   };
   UI.setArea = function (title, sub) {
     const D = G.Run.def();
@@ -852,14 +852,14 @@
       <div class="title-jp">深 淵 降 下</div>
       <div class="title-menu">
         ${G.game.slotsUsed() ? `<button class="btn primary" id="t-cont">▶ 続きから${G.game.slotsUsed() > 1 ? `（${G.game.slotsUsed()}件の記録）` : (() => { const d = G.game.loadRun(UI.firstUsedSlot()), cl = G.Classes && G.Classes.BY[d.cls || (d.run && d.run.cls)]; return `（${cl ? cl.icon + cl.name + '・' : ''}エリア ${d.area}）`; })()}</button>` : ''}
-        <button class="btn ${G.game.slotsUsed() ? '' : 'primary'}" id="t-start">⚔️ 深淵へ潜る${G.game.slotsUsed() ? '（新しく始める）' : ''}</button>
+        <button class="btn ${G.game.slotsUsed() ? '' : 'primary'}" id="t-start">⚔️ アビスへ潜る${G.game.slotsUsed() ? '（新しく始める）' : ''}</button>
         <button class="btn" id="t-mp">👥 協力プレイ（ベータ版）</button>
         <button class="btn" id="t-tut">📘 チュートリアル</button>
-        <button class="btn" id="t-codex">📖 図鑑</button>
+        <button class="btn" id="t-codex">📖 コーデックス</button>
         <button class="btn" id="t-settings">⚙️ 設定</button>
         <button class="btn" id="t-help">🎮 操作方法</button>
       </div>
-      <div class="title-rec">🏆 クリア ${['easy', 'normal', 'hard'].map((k) => `<b style="color:${(rec.clears || {})[k] ? G.Run.DIFFS[k].col : '#5a5048'}">${G.Run.DIFFS[k].name}${(rec.clears || {})[k] ? '✓' : ''}</b>`).join(' ')}${(() => { const m = G.Run.maxExtra(), c = m - ((rec.clears || {})['extra' + m] ? 0 : 1); return c > 0 ? `　<b style="color:${G.Run.DIFFS.extra.col}">エクストラ ${c}✓</b>` : ''; })()}　|　💀 最多撃破 <b>${rec.bestKills}</b>　|　🎲 挑戦回数 <b>${rec.runs}</b>　|　☠ 累計撃破 <b>${rec.totalKills}</b></div>
+      <div class="title-rec">🏆 クリア ${['easy', 'normal', 'hard'].map((k) => `<b style="color:${(rec.clears || {})[k] ? G.Run.DIFFS[k].col : '#5a5048'}">${G.Run.DIFFS[k].name}${(rec.clears || {})[k] ? '✓' : ''}</b>`).join(' ')}${(() => { const m = G.Run.maxExtra(), c = m - ((rec.clears || {})['extra' + m] ? 0 : 1); return c > 0 ? `　<b style="color:${G.Run.DIFFS.extra.col}">エクストラ ${c}✓</b>` : ''; })()}　|　💀 最多キル <b>${rec.bestKills}</b>　|　🎲 挑戦回数 <b>${rec.runs}</b>　|　☠ 累計キル <b>${rec.totalKills}</b></div>
       <div class="title-foot">クリックでゲーム開始時にマウスがロックされます</div>
     </div>`);
     let diffPick = null;
@@ -874,7 +874,7 @@
       const S = G.save.data.settings;
       if (S.askTutorial === false) return go();
       G.sfx.init(); G.sfx.ui('open');
-      UI.choice('📘 チュートリアルを受けますか？', '基本操作（移動・射撃・近接・グラップル・パイルドライバー）、アイテムと投擲物の使い方とホイール、エリアの流れ（約5〜8分）。<br>終わると、そのまま本編が始まります。', [
+      UI.choice('📘 チュートリアルを受けますか？', '基本操作（移動・射撃・近接・グラップル・パイルドライバー）、アイテムとグレネードの使い方とホイール、エリアの流れ（約5〜8分）。<br>終わると、そのまま本編が始まります。', [
         { icon: '📘', label: 'チュートリアルを受ける', onPick: () => { G.sfx.ui('select'); G.Tutorial.start({ diff: diffPick, slot: slotPick }); } },
         { icon: '⚔️', label: 'すぐに本編を始める', onPick: () => { G.sfx.ui('select'); G.game.startRun(diffPick, slotPick); } },
         { icon: '🚫', label: '今後は聞かずに本編を始める', sub: '設定からいつでも戻せます', onPick: () => { S.askTutorial = false; G.save.write(); G.sfx.ui('select'); G.game.startRun(diffPick, slotPick); } },
@@ -936,16 +936,16 @@
       <div class="keys">
         ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ（段差の前で押し続けるとよじ登り）')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
         ${k(G.K('sprint'), '歩く（標準は常に走る・設定で変更可）')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ（スプリント中でスライディング）')}
-        ${k('左クリック', '射撃 ／ 近接武器時は連撃')}${k('右クリック', 'ADS（照準） ／ 近接武器時は重撃（隙大）')}
+        ${k('左クリック', '射撃 ／ 近接武器時は連撃')}${k('右クリック', 'ADS（照準） ／ 近接武器時はヘビーアタック（隙大）')}
         ${k(G.K('reload'), 'リロード（近接武器では押している間 防御：正面の攻撃を軽減、照準右のゲージを消費）')}${k(G.K('w3'), `近接武器に持ち替え（${G.K('w3')}は近接武器の固定枠・持っている間は移動が速い）`)}
         ${k(G.K('grapple'), `グラップル（押し続けて巻き取り / 離すと解除 / ${G.K('jump')}で跳躍解除）`)}${k(G.K('interact'), 'インタラクト（購入・宝箱・出口）')}
         ${k(G.input.skillKey(0), 'アルティメット（CT約2分）')}${k([1, 2, 3].map((i) => G.input.skillKey(i)).join(' / '), 'スキル（インベントリでドラッグして入れ替え）')}
-        ${k(G.K('grenade'), '投擲物を投げる（長押しで選択ホイール）')}${k(G.K('cycleGrenade'), '投擲物の切替')}
+        ${k(G.K('grenade'), 'グレネードを投げる（長押しで選択ホイール）')}${k(G.K('cycleGrenade'), 'グレネードの切替')}
         ${k(['item1', 'item2'].map(G.K).join(' / '), '消耗品の使用（どちらの枠にも入る）・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替（ホイールは全武器を順に）')}${k(G.K('status'), '銃1・銃2の入れ替え（インベントリで銃どうしをドラッグ）')}
-        ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータスの画面（防具・アタッチメントの付け替え、武器1/2の入れ替え、インベントリの整理、加護や効果の一覧）')}${k('Esc / I', 'ポーズ（Iはもう一度押すと再開）')}
+        ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータスの画面（防具・アタッチメントの付け替え、武器1/2の入れ替え、インベントリの整理、パークや効果の一覧）')}${k('Esc / I', 'ポーズ（Iはもう一度押すと再開）')}
       </div>
       <h3>🗺️ 流れ</h3>
-      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">エリアの目標を達成すると北の3つの門が開き、行き先（戦闘・精鋭・射的・邂逅・商人・宝物庫・祠・鍛冶場・呪いの闘技場 など）を自由に選べます。門の前には旅の商人（または古の交換石機）も店を出します。7エリアごとに守護者（ボス）が待ち構え（その手前の6つ目は商人の間）、最後の守護者を倒すとクリアです。敵はエリアが進むほど強く（Lv表示）、一部はシールドを持ちます（EMP・電撃・爆発が有効）。コインは撃破・クリア・ボーナス・宝箱・破壊可能オブジェクトから得られます。</div>
+      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">エリアの目標を達成すると北の3つの門が開き、行き先（バトル・エリート・射的・エンカウンター・商人・トレジャリー・祠・フォージ・カースアリーナ など）を自由に選べます。門の前にはトラベリングマーチャント（またはオールドストーンベンダー）も店を出します。7エリアごとにガーディアン（ボス）が待ち構え（その手前の6つ目はマーチャントホール）、最後のガーディアンを倒すとクリアです。敵はエリアが進むほど強く（Lv表示）、一部はシールドを持ちます（EMP・ショック・爆発が有効）。コインは撃破・クリア・ボーナス・宝箱・破壊可能オブジェクトから得られます。</div>
       <div style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#h-back').onclick = () => { G.sfx.ui('click'); back(); };
   };
@@ -1008,7 +1008,7 @@
   UI.resetData = function (back) {
     const kinds = {
       settings: ['⚙️ 設定のみ', '操作感度・音量・画質・キー配置などを初期値に戻します。プレイ進捗はそのまま。'],
-      progress: ['📖 プレイ進捗のみ', '図鑑・記録・クリア履歴・中断データを消します。設定はそのまま。'],
+      progress: ['📖 プレイ進捗のみ', 'コーデックス・記録・クリア履歴・中断データを消します。設定はそのまま。'],
       all: ['🧹 すべて', '設定とプレイ進捗の両方を消し、初めて起動した状態に戻します。'],
     };
     const pick = () => {
@@ -1071,7 +1071,7 @@
       <div class="col">
         <button class="btn primary" id="p-resume">▶ 再開</button>
         <button class="btn" id="p-status">📊 ステータス</button>
-        <button class="btn" id="p-codex">📖 図鑑</button>
+        <button class="btn" id="p-codex">📖 コーデックス</button>
         <button class="btn" id="p-settings">⚙️ 設定</button>
         <button class="btn" id="p-help">🎮 操作方法</button>
         ${G.Dev && G.Dev.on() ? '<button class="btn" id="p-dev">🛠 デバッグ（F9）</button>' : ''}
@@ -1133,9 +1133,9 @@
     const st = P.stats;
     const sideBuffs = [...P.buffs].map(([id, k]) => { const b = G.BUFF_BY_ID[id]; return `<div class="bicon" style="--rc:${R(b.rarity)}" ${UI.tipAttr(b)}>${b.icon}${k > 1 ? `<span class="st">${k}</span>` : ''}</div>`; }).join('');
     return `<div class="bs-wrap">
-      <div class="side-info"><h3 style="margin-top:0">❤️ HP <b style="float:right">${Math.ceil(P.hp)} / ${st.maxHp}</b></h3><div class="si-stat"><span>🪙 コイン</span><b>${U.fmt(G.game.run ? G.game.run.coins : 0)}</b></div><div class="si-stat"><span>🗺️ エリア</span><b>${G.game.area}</b></div>${UI.statsTable()}<h3>🌟 所持加護（${P.buffs.size}）</h3><div class="si-buffs">${sideBuffs || '<span style="color:var(--dim);font-size:12px;grid-column:1/-1">なし</span>'}</div></div>
+      <div class="side-info"><h3 style="margin-top:0">❤️ HP <b style="float:right">${Math.ceil(P.hp)} / ${st.maxHp}</b></h3><div class="si-stat"><span>🪙 コイン</span><b>${U.fmt(G.game.run ? G.game.run.coins : 0)}</b></div><div class="si-stat"><span>🗺️ エリア</span><b>${G.game.area}</b></div>${UI.statsTable()}<h3>🌟 所持パーク（${P.buffs.size}）</h3><div class="si-buffs">${sideBuffs || '<span style="color:var(--dim);font-size:12px;grid-column:1/-1">なし</span>'}</div></div>
       <div class="bs-title">${opts.title || 'CHOOSE A BOON'}</div>
-      <div class="bs-sub">${opts.sub || '加護を一つ選べ'}　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定${opts.reroll ? ' ／ R：リロール' : ''} ／ 選択中も${['forward', 'left', 'back', 'right'].map(G.K).join('')}で移動可能</span></div>
+      <div class="bs-sub">${opts.sub || 'パークを一つ選べ'}　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定${opts.reroll ? ' ／ R：リロール' : ''} ／ 選択中も${['forward', 'left', 'back', 'right'].map(G.K).join('')}で移動可能</span></div>
       <div class="bs-cards" data-n="${n}"${n > 4 ? ` data-rows="2" style="--cols:${Math.ceil(n / 2)}"` : ''}>${cards}</div>
       <div class="bs-actions">${opts.reroll ? `<button class="btn" ${opts.reroll.afford ? '' : 'disabled'} id="bs-reroll">🎲 リロール（${opts.reroll.free > 0 ? `無料 残り${opts.reroll.free}` : `${U.fmt(opts.reroll.cost)}🪙`}）</button>` : ''}</div>
       ${UI.peekBtn()}
@@ -1208,7 +1208,7 @@
       ov.innerHTML = scr(buffScreen(cards, 3, { reroll: { free: 1, cost: 200, afford: true } }))
         + (pk ? scrT(pk(true).replace('<div class="pk-sheet">', `<div class="pk-sheet" style="left:${Math.round(innerWidth * 0.3)}px;top:${Math.round(innerHeight * 0.14)}px;width:${Math.round(innerWidth * 0.4)}px;height:${Math.round(innerHeight * 0.62)}px">`))
           + scrT(pk(true).replace('class="pk-wrap tome"', 'class="pk-wrap tome flat"')) + scr(pk(false)) : '')
-        + banner('AREA CLEAR', '— 次の道を選べ —') + banner('FALLEN', '— 守護者は倒れた —', true);
+        + banner('AREA CLEAR', '— 次の道を選べ —') + banner('FALLEN', '— ガーディアンは倒れた —', true);
       UI.el.screens.appendChild(ov);
       // (the images of the screen's frames and panels are fetched and decoded only when something first uses them: drawn before they
       // are, the warm-up drew none of them, and the GPU still stopped at the first real screen to make what draws them - 70 - 180 ms)
@@ -1398,13 +1398,13 @@
       <div class="vic-diff" style="--dc:${R.def().col}">${R.def().icon} ${R.label()}</div>
       <div class="stats-grid">
         <div class="stat-box"><div class="sv">🗺️ ${G.game.area}/${R.areas()}</div><div class="sl">踏破エリア</div></div>
-        <div class="stat-box"><div class="sv">💀 ${r.kills}</div><div class="sl">撃破数</div></div>
+        <div class="stat-box"><div class="sv">💀 ${r.kills}</div><div class="sl">キル数</div></div>
         <div class="stat-box"><div class="sv">⚔️ ${U.fmt(Math.round(r.dmgDealt || 0))}</div><div class="sl">与えたダメージ</div></div>
         <div class="stat-box"><div class="sv">🪙 ${U.fmt(r.coinsTotal)}</div><div class="sl">獲得コイン</div></div>
         <div class="stat-box"><div class="sv">⏱ ${U.time(r.playT !== undefined ? r.playT : G.game.time - r.startT)}</div><div class="sl">クリアタイム</div></div>
-        <div class="stat-box"><div class="sv">🌟 ${P.buffs.size}</div><div class="sl">取得加護</div></div>
+        <div class="stat-box"><div class="sv">🌟 ${P.buffs.size}</div><div class="sl">取得パーク</div></div>
         <div class="stat-box"><div class="sv">🩸 ${U.fmt(Math.round(r.dmgTaken || 0))}</div><div class="sl">受けたダメージ</div></div>
-        <div class="stat-box"><div class="sv">🪔 ${P.revives || 0}</div><div class="sl">残った灯火</div></div>
+        <div class="stat-box"><div class="sv">🪔 ${P.revives || 0}</div><div class="sl">残ったランタン</div></div>
       </div>
       ${o.unlock ? `<div class="vic-unlock">🔓 ${o.unlock} が解放されました</div>` : ''}
       <div style="font-size:13px;color:var(--dim)">${o.first ? '<b style="color:var(--gold2)">🏆 初クリア！</b>' : ''}</div>
@@ -1420,11 +1420,11 @@
       <div class="death-title">YOU DIED</div><div style="color:var(--dim);margin-top:-4px;letter-spacing:6px">力 尽 き た</div>
       <div class="stats-grid">
         <div class="stat-box"><div class="sv">🗺️ ${G.game.area}/${G.Run.areas()}</div><div class="sl">到達エリア（${G.Run.label()}）</div></div>
-        <div class="stat-box"><div class="sv">💀 ${r.kills}</div><div class="sl">撃破数</div></div>
+        <div class="stat-box"><div class="sv">💀 ${r.kills}</div><div class="sl">キル数</div></div>
         <div class="stat-box"><div class="sv">⚔️ ${U.fmt(Math.round(r.dmgDealt || 0))}</div><div class="sl">与えたダメージ</div></div>
         <div class="stat-box"><div class="sv">🪙 ${U.fmt(r.coinsTotal)}</div><div class="sl">獲得コイン</div></div>
         <div class="stat-box"><div class="sv">⏱ ${U.time(r.playT !== undefined ? r.playT : G.game.time - r.startT)}</div><div class="sl">生存時間</div></div>
-        <div class="stat-box"><div class="sv">🌟 ${P.buffs.size}</div><div class="sl">取得加護</div></div>
+        <div class="stat-box"><div class="sv">🌟 ${P.buffs.size}</div><div class="sl">取得パーク</div></div>
       </div>
       <div style="font-size:13px;color:var(--dim)">致命傷: ${U.esc(stats.cause || '不明')}${stats.newRecord ? '　·　<b style="color:var(--gold2)">🏆 新記録！</b>' : ''}</div>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
@@ -1437,10 +1437,10 @@
     const s = UI.screen(`<div class="panel revive-panel" style="width:min(520px,94vw);text-align:center">
       <div class="death-title" style="font-size:44px">FALLEN</div><div style="color:var(--dim);margin-top:-2px;letter-spacing:4px">致命傷: ${U.esc(cause || '不明')}</div>
       <div class="revive-ticket">🪔</div>
-      <div style="font-size:15px;color:#ecdcb8">魂の灯火を燃やし、深淵より還りますか？ <b style="color:var(--gold2)">残り ${left} 灯</b></div>
-      <div style="font-size:12px;color:var(--dim);margin-top:4px">このエリアの入口から再開します（インベントリ・加護・敵は入った時点に戻る／HP全快・クールタイムリセット）</div>
+      <div style="font-size:15px;color:#ecdcb8">ソウルランタンを燃やし、アビスより還りますか？ <b style="color:var(--gold2)">残り ランタン${left}</b></div>
+      <div style="font-size:12px;color:var(--dim);margin-top:4px">このエリアの入口から再開します（インベントリ・パーク・敵は入った時点に戻る／HP全快・クールタイムリセット）</div>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
-        <button class="btn primary" id="rv-yes">🪔 灯火を燃やす（Enter）</button><button class="btn" id="rv-no">💀 闇に還る</button>
+        <button class="btn primary" id="rv-yes">🪔 ランタンを燃やす（Enter）</button><button class="btn" id="rv-no">💀 闇に還る</button>
       </div></div>`, 'dim');
     let done = false;
     const yes = () => { if (done) return; done = true; window.removeEventListener('keydown', key); G.sfx.ui('rare'); onRevive(); };
@@ -1464,8 +1464,8 @@
   };
   function gainKind(o) {
     // [style, tag, family label]: boons (permanent blessings) and gear (things you carry / use) look clearly different
-    if (o.kind === 'buff') return o.curse || o.cat === 'curse' ? ['curse', '呪いを受けた', '呪い CURSE'] : o.cat === 'relic' ? ['boon relic', '遺物を獲得', '遺物 RELIC'] : o.cat === 'pact' ? ['curse', '誓いを結んだ', '誓約 PACT'] : ['boon', '加護を獲得', '加護 BOON'];
-    if (o.kind === 'item') return ['gear', o.cat === 'grenade' ? '投擲物を獲得' : 'アイテムを獲得', o.cat === 'grenade' ? '投擲物 THROWABLE' : 'アイテム ITEM'];
+    if (o.kind === 'buff') return o.curse || o.cat === 'curse' ? ['curse', 'カースを受けた', 'カース CURSE'] : o.cat === 'relic' ? ['boon relic', 'レリックを獲得', 'レリック RELIC'] : o.cat === 'pact' ? ['curse', '誓いを結んだ', 'オース PACT'] : ['boon', 'パークを獲得', 'パーク BOON'];
+    if (o.kind === 'item') return ['gear', o.cat === 'grenade' ? 'グレネードを獲得' : 'アイテムを獲得', o.cat === 'grenade' ? 'グレネード THROWABLE' : 'アイテム ITEM'];
     if (o.kind === 'weapon') return ['gear', '武器を獲得', '武器 WEAPON'];
     if (o.kind === 'melee') return ['gear', '近接武器を獲得', '近接武器 MELEE'];
     if (o.kind === 'skill' || o.kind === 'ult') return ['gear skill', o.ult ? 'アルティメットを獲得' : 'スキルを獲得', o.ult ? 'アルティメット ULT' : 'スキル SKILL'];

@@ -46,13 +46,13 @@
     elIcd: 0, elAuraT: 0, elSelfT: 0, elSelfRes: 0, rxFreezeT: 0, rxBlastR: 0, rxLeak: 0, rxCrystal: 0, rxBrittle: 0, rxSwirlR: 0, rxSwirlT: 0, // (the element boons: element.js)
     skillCd: 0, skillRad: 0, skillDur: 0, skillCharges: 0, techBurn: 0, techFrost: 0, techShock: 0, techStun: 0, techVamp: 0, techShield: 0,
     ultDmg: 0, ultCd: 0, ultDur: 0, ultCharge: 0, ultHeal: 0, ultShield: 0, ultOver: 0, ultEcho: 0, ultTech: 0,
-    defIgnore: 0, defIgnoreGun: 0, // the enemy's defence ignored (combat.js C.defK): every attack / the gun's only (貫徹)
+    defIgnore: 0, defIgnoreGun: 0, // the enemy's defence ignored (combat.js C.defK): every attack / the gun's only (ペネトレーション)
     pileDmg: 0, pileRadius: 0, pileCd: 0, pileFast: 0, pileFire: 0, pileShock: 0, pileFrost: 0, pileStun: 0, pileVacuum: 0, pileBounce: 0, pileShield: 0, pileHeal: 0, pileHeight: 0, pileShieldMul: 0, pileMeteor: 0,
   };
   G.PLAYER_BASE = BASE;
   // what each stat does (the tooltip on its name in the status / inventory screens)
   G.STAT_DESC = {
-    elMastery: '属性反応の強さ。爆轟・漏電などのダメージと、沸騰・熱融の倍率が上がる。値が大きいほど伸びはゆるやかになる（100で爆轟・漏電などのダメージ+50%、沸騰・熱融の倍率+0.15）。',
+    elMastery: '属性リアクションの強さ。デトネーション・リークなどのダメージと、ボイル・メルトの倍率が上がる。値が大きいほど伸びはゆるやかになる（100でデトネーション・リークなどのダメージ+50%、ボイル・メルトの倍率+0.15）。',
     elRes_fire: '炎属性の攻撃から受けるダメージを減らす（最大70%）。',
     elRes_water: '水属性の攻撃から受けるダメージを減らす（最大70%）。',
     elRes_ice: '氷属性の攻撃から受けるダメージを減らす（最大70%）。',
@@ -64,18 +64,18 @@
     dmg: '与えるダメージ全体が増える（銃・近接・スキル・爆発）。',
     fireRate: '銃の連射の速さ。近接武器の連撃の間隔にも半分だけ効く。',
     reloadSpeed: 'リロードの速さ。',
-    critChance: '会心が出る確率。会心のダメージ数字には「!!」が付く。',
-    critMul: '会心が出たときのダメージ倍率。',
+    critChance: 'クリティカルが出る確率。クリティカルのダメージ数字には「!!」が付く。',
+    critMul: 'クリティカルが出たときのダメージ倍率。',
     headMul: 'ヘッドショットのダメージ倍率への上乗せ。',
     moveSpeed: '移動の速さ。防具と、手に持つ武器の重さで変わる。',
     hpRegen: '毎秒回復するHP。',
-    lifesteal: '与えたダメージのうち、HPとして戻る割合。吸血で戻るHPは、一度に最大HPの20%まで。',
+    lifesteal: '与えたダメージのうち、HPとして戻る割合。ライフスティールで戻るHPは、一度に最大HPの20%まで。',
     cdr: 'スキルのクールタイムを短くする（最大60%。アルティメットには半分だけ効く）。',
     coinMul: '手に入るコインが増える。',
     skillDmg: 'スキルとアルティメットのダメージが増える。',
-    explosionDmg: '爆発のダメージが増える（投擲物・爆発する弾・スキルの爆発）。',
+    explosionDmg: '爆発のダメージが増える（グレネード・爆発する弾・スキルの爆発）。',
     defense: '防具の防御力。受けるダメージが ×100÷(100＋防御力) になる。',
-    weight: '防具の重さ。重いほど移動が遅くなる（布の防具は重さ0）。',
+    weight: '防具の重さ。重いほど移動が遅くなる（クロスの防具は重さ0）。',
     shieldDmg: '敵のシールドに与えるダメージが増える。',
     defIgnore: '敵の防御を無視する割合。防御ダウンと合わせて100%まで。100%で敵へのダメージが2倍。',
     defIgnoreGun: '銃の攻撃だけにかかる防御無視。防御ダウンと合わせて100%まで。100%で敵へのダメージが2倍。',
@@ -87,8 +87,8 @@
   G.STAT_NAMES = {
     elMastery: ['🔮', '属性熟練', 'n'], elRes_fire: ['🔥', '炎耐性', 'p'], elRes_water: ['💧', '水耐性', 'p'], elRes_ice: ['❄️', '氷耐性', 'p'], elRes_volt: ['⚡', '雷耐性', 'p'], elRes_wind: ['🌪️', '風耐性', 'p'], elRes_earth: ['🪨', '地耐性', 'p'],
     maxHp: ['❤️', '最大HP', 'n'], armor: ['🛡️', '被ダメ軽減', 'p'], dmg: ['💪', '与ダメ', 'p'], fireRate: ['🔁', '連射', 'p'], reloadSpeed: ['♻️', 'リロード', 'p'],
-    critChance: ['💢', '会心率', 'p'], critMul: ['💥', '会心ダメージ', 'cd'], headMul: ['🎯', 'HS倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', '再生/秒', 'n'],
-    lifesteal: ['🩸', '吸血', 'p'], cdr: ['⏳', 'CT短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
+    critChance: ['💢', 'クリティカル率', 'p'], critMul: ['💥', 'クリティカルダメージ', 'cd'], headMul: ['🎯', 'HS倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', 'リジェネ/秒', 'n'],
+    lifesteal: ['🩸', 'ライフスティール', 'p'], cdr: ['⏳', 'CT短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
     explosionDmg: ['💣', '爆発', 'p'], defense: ['🛡️', '防御力', 'n'], weight: ['⚖️', '重さ', 'n'], shieldDmg: ['🔨', '対シールド', 'p'], defIgnore: ['⛏️', '防御無視', 'p'], defIgnoreGun: ['🎯', '防御無視（銃）', 'p'], maxJumps: ['🪽', 'ジャンプ回数', 'n'], grappleRange: ['⚓', 'グラップル射程', 'n'], luck: ['🍀', '幸運', 'p'],
   };
 
@@ -179,7 +179,7 @@
       const b = G.BUFF_BY_ID[id];
       if (b && b.mods && b.mods.maxHp > 0) this.hp += b.mods.maxHp;
       if (b && b.mods && b.mods.maxHpPct) this.hp = Math.min(this.hp, this.stats.maxHp);
-      if (b && b.mastery) { const s = this.skills.find((x) => x && x.id === b.skill); if (s) s.maxCd = G.abilities.cdOf(s); } // 習熟 counts as a separate level layer (G.abilities.totalLv)
+      if (b && b.mastery) { const s = this.skills.find((x) => x && x.id === b.skill); if (s) s.maxCd = G.abilities.cdOf(s); } // プロフィシエンシー counts as a separate level layer (G.abilities.totalLv)
       G.save.mark('buffs', id);
       if (G.ui) G.ui._itemsDirty = true;
     }
@@ -189,7 +189,7 @@
       const apply = (mods, n) => { for (const k in mods) { if (typeof mods[k] === 'number') s[k] = (s[k] || 0) + mods[k] * n; } };
       for (const [id, n] of this.buffs) { const b = G.BUFF_BY_ID[id]; if (b && b.mods) apply(b.mods, n); }
       for (const [, t] of this.temps) apply(t.mods, 1);
-      // (healing over time from items and skills rides on temps; 'noRegen' (血の契約) takes away only the lasting regen, never these)
+      // (healing over time from items and skills rides on temps; 'noRegen' (ブラッドパクト) takes away only the lasting regen, never these)
       let tempRegen = 0; for (const [, t] of this.temps) tempRegen += (t.mods && t.mods.hpRegen) || 0;
       if (G.Classes) apply(G.Classes.mods(this), 1);
       if (this.devMods) apply(this.devMods, 1);
@@ -324,7 +324,7 @@
       // the pile driver's label follows its state, whatever ended it (the slam, a fall into the pit, a respawn, being carried off by a guardian ...)
       G.ui.pileIndicator(!!this.pileState && !this.dead);
       if (this.dead) return this.updateDeadCam(dt);
-      // frozen solid (凍結, element.js): only the look. A fresh press of jump cracks the ice; every other input of this frame is held
+      // frozen solid (フリーズ, element.js): only the look. A fresh press of jump cracks the ice; every other input of this frame is held
       // back (input.js I.hold: the weapons, the skills, the items, the bag read nothing pressed), jump too, once its press is taken here
       if (this.elFrozen > 0) { const tap = I.hit('jump'); I.hold(); if (tap && G.Elem) G.Elem.tapFrozen(); }
       this.updateLook(dt);
@@ -419,7 +419,7 @@
         const g0 = w.groundAt(this.pos, this.hw, 60); const c = V(this.pos.x, g0 > -Infinity ? g0 : this.pos.y, this.pos.z);
         for (const e of G.enemies.inRadius(c, 10)) { if (e.boss) continue; const d = c.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 1) e.pos.addScaledVector(d.normalize(), Math.min(l, 16 * dt)); }
       }
-      if (this._knockSnap) { const k = this._knockSnap, kk = this._knockK || 0; this._knockSnap = null; if (Math.hypot(this.vel.x, this.vel.z) > Math.hypot(k.x, k.z) + 0.5) { this.vel.x = k.x + (this.vel.x - k.x) * kk; this.vel.z = k.z + (this.vel.z - k.z) * kk; } const ky = Math.max(k.y, 0); if (this.vel.y > ky + 0.5) this.vel.y = ky + (this.vel.y - ky) * kk; } // 根を張る (重装兵): the knock taken cut to kk of itself
+      if (this._knockSnap) { const k = this._knockSnap, kk = this._knockK || 0; this._knockSnap = null; if (Math.hypot(this.vel.x, this.vel.z) > Math.hypot(k.x, k.z) + 0.5) { this.vel.x = k.x + (this.vel.x - k.x) * kk; this.vel.z = k.z + (this.vel.z - k.z) * kk; } const ky = Math.max(k.y, 0); if (this.vel.y > ky + 0.5) this.vel.y = ky + (this.vel.y - ky) * kk; } // テイクルート (ヘビー): the knock taken cut to kk of itself
       // ---- speed target ----
       const spd = this.walkSpeed();
       let targetSpeed = spd;
@@ -427,11 +427,11 @@
       this.sprintT = this.sprinting ? (this.sprintT || 0) + dt : 0;
       if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove() + Math.min(3, Math.floor(this.sprintT)) * (st.sprintRamp || 0)) * this.moveMul();
       if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = G.MOVE_BASE.crouch * (1 + st.moveSpeed * 0.5) * this.moveMul();
-      // (疾風の銃床 on the gun in your hands: aiming does not slow you)
+      // (ゲイルストック on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
       if (this.st.slow > 0) targetSpeed *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));
-      if (this.st.shellSlow > 0) targetSpeed *= 0.6; // 足止め: in a shell's blast of 支援砲撃 a moment ago (combat.js C.selfSlow)
-      if (this.elFrozen > 0) targetSpeed = 0; // 凍結 on you (element.js)
+      if (this.st.shellSlow > 0) targetSpeed *= 0.6; // サプレス: in a shell's blast of アーティラリーストライク a moment ago (combat.js C.selfSlow)
+      if (this.elFrozen > 0) targetSpeed = 0; // フリーズ on you (element.js)
       if (this.inWater) targetSpeed *= 0.9;
       targetSpeed *= this.fieldSpeed || 1;
 
@@ -494,7 +494,7 @@
           G.sfx.jump(); G.buffs.emit('onJump', { air: false });
           if (this.crouching && !wantCrouch) this.crouching = false;
         // (in the air the jump off the ground counts as spent, taken or not: walking off a ledge - or thrown, or let go of the rope - left
-        // it unused, and it could be made in mid-air with no 二段ジャンプ. Only what maxJumps adds past the first is a jump in the air)
+        // it unused, and it could be made in mid-air with no ダブルジャンプ. Only what maxJumps adds past the first is a jump in the air)
         } else if (Math.max(1, this.jumps) < st.maxJumps && this.grapple.state !== 'attached') {
           this.jumps = Math.max(1, this.jumps) + 1;
           this.launchY(7.2 * (1 + st.jumpPower), dt);
@@ -529,7 +529,7 @@
       if (this.inWater) k *= 0.9;
       return k * (this.fieldSpeed || 1);
     }
-    clsMove() { return G.Classes ? G.Classes.moveAdd() : 0; } // 連斬 (剣士)
+    clsMove() { return G.Classes ? G.Classes.moveAdd() : 0; } // チェインスラッシュ (ソードマン)
     // what is in hand (data_weapons.js MOVE tiers, knife = 1). Nothing at all in hand (no stats yet): empty hands, as the fists, 1
     moveMul() { const mm = G.weapons.meleeMoveMul(); if (mm) return mm; const cs = G.weapons.curStats; return cs ? cs.moveMul : 1; }
 
@@ -718,12 +718,12 @@
     cutReload() {
       const W = G.weapons; let cut = false;
       for (const w of this.weapons || []) if (w && w.reloading) { if (W.interruptReload) W.interruptReload(w); else { w.reloading = false; w.reloadT = 0; } if (w === this.weapon && !(W.stats && w.mag >= W.stats(w).mag)) cut = true; }
-      if (cut) { G.sfx.mech('click', 0, 0.5); G.ui.feed('🔄 リロードを中断'); } // (not said when the skill itself filled the gun: 過負荷's x_reload)
+      if (cut) { G.sfx.mech('click', 0, 0.5); G.ui.feed('🔄 リロードを中断'); } // (not said when the skill itself filled the gun: オーバーロード's x_reload)
     }
-    handsBlocked() { return !!this.pileState || !!(G.abilities && G.abilities.breaching && G.abilities.breaching()); }   // (突破's charge: ultimates.js)
+    handsBlocked() { return !!this.pileState || !!(G.abilities && G.abilities.breaching && G.abilities.breaching()); }   // (ブレイクスルー's charge: ultimates.js)
     fellInPit() {
       // a fall into the void: 30% of max HP, every field alike, straight off the HP - past the overshield, defence and armour (combat.js src 'fall')
-      let dmg = Math.round(this.stats.maxHp * G.FALL_FRAC * (this.has('m_feather') ? 0.5 : 1)); // (羽毛の加護: half)
+      let dmg = Math.round(this.stats.maxHp * G.FALL_FRAC * (this.has('m_feather') ? 0.5 : 1)); // (フェザーパーク: half)
       if (G.world.fallSpot) { dmg = Math.min(dmg, Math.max(0, Math.floor(this.hp) - 1)); this.pos.copy(G.world.fallSpotAt ? G.world.fallSpotAt(this.pos) : G.world.fallSpot); } // the last field: a heavy fall that never kills, then back on the nearest whole tile
       else {
         this.pos.copy(this.lastSafe);
@@ -838,7 +838,7 @@
       cam.position.set(this.pos.x + rx * (bobX + shX) - rz * shZ, this.pos.y + this.eyeH + this.eyeOff + this.landDip + bobY + shY, this.pos.z + rz * (bobX + shX) + rx * shZ);
       // tilt (strafe & slide)
       const strafe = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
-      const targetRoll = (this.sliding ? 0.07 : 0) - strafe * 0.018 * (this.grounded ? 1 : 0.5) + (this.grapple.state === 'attached' ? -strafe * 0.05 : 0) + (this.breachRoll || 0);   // (突破: leaning into its turns)
+      const targetRoll = (this.sliding ? 0.07 : 0) - strafe * 0.018 * (this.grounded ? 1 : 0.5) + (this.grapple.state === 'attached' ? -strafe * 0.05 : 0) + (this.breachRoll || 0);   // (ブレイクスルー: leaning into its turns)
       this.roll = U.damp(this.roll, targetRoll, 8, dt);
       cam.rotation.set(this.pitch + shp + bobP + this.hurtKick * 0.03, this.yaw + shy, this.roll + shr + bobR, 'YXZ');
       // third-person camera for grapple swings and the pile driver
@@ -880,7 +880,7 @@
       G.sfx.listener.x = cam.position.x; G.sfx.listener.y = cam.position.y; G.sfx.listener.z = cam.position.z;
       G.sfx.listenerYawNeg = -this.yaw;
       // speed lines
-      const sl = U.clamp((this.speedH - 10.5) / 12, 0, 1) + (this.pileState === 'fall' ? 0.6 : 0) + (this.grapple.state === 'attached' ? 0.25 : 0) + (G.Classes ? G.Classes.rushLines() : 0); // (血の昂り of the 突撃兵)
+      const sl = U.clamp((this.speedH - 10.5) / 12, 0, 1) + (this.pileState === 'fall' ? 0.6 : 0) + (this.grapple.state === 'attached' ? 0.25 : 0) + (G.Classes ? G.Classes.rushLines() : 0); // (ブラッドラッシュ of the アサルト)
       G.ui.speedLines(Math.min(1, sl));
       if (this.slideLoop) this.slideLoop.set(Math.min(1.4, this.speedH / 10));
     }
@@ -931,7 +931,7 @@
       const hs = Math.hypot(this.vel.x, this.vel.z);
       let dx = -Math.sin(this.yaw), dz = -Math.cos(this.yaw);
       if (hs > 0.5) { dx = this.vel.x / hs; dz = this.vel.z / hs; } else if (wx || wz) { dx = wx; dz = wz; }
-      // how fast: the slide's own speed (滑走 and gear change it), held down when the run itself is held down by more than a wade or thorns
+      // how fast: the slide's own speed (スライド and gear change it), held down when the run itself is held down by more than a wade or thorns
       // (slowed, mud, deep ground: no slide out of it faster than out of a free run). Out of the first step of a run it starts at 60% of
       // that, rising to all of it at 7 m/s (the run's own pace: a slide out of a run at 7 m/s or more is as it always was), so it is never
       // ahead of where the run would have got. It ends when it has lost 40% of its speed (at 4.5 m/s at most)
@@ -998,7 +998,7 @@
         if (h) this.grapplePreview = { point: h.point, normal: h.normal, ok: h.t <= range && !h.c.noGrapple, dist: h.t, c: h.c };
         if (this.has('m_grapenemy')) { const eh = G.enemies.raycast(o, d, Math.min(range, h ? h.t : range), 0.3); if (eh && !eh.e.boss) this.grapplePreview = { point: o.clone().addScaledVector(d, eh.t), normal: d.clone().negate(), ok: true, dist: eh.t, enemy: eh.e }; }
       }
-      if (I.hit('grapple') && !this.handsBlocked() && !this.liftLock && !this.duelLock) {   // (handsBlocked: the pile driver, 突破)
+      if (I.hit('grapple') && !this.handsBlocked() && !this.liftLock && !this.duelLock) {   // (handsBlocked: the pile driver, ブレイクスルー)
         if (gr.state === 'attached' || gr.state === 'firing') this.detachGrapple(false);
         else if (gr.state === 'none' && this.grappleCd <= 0) {
           const pv = this.grapplePreview;
@@ -1128,7 +1128,7 @@
         lvl, dmg: base, dmgMax: base * (1 + 1.5 * hk), heightPer10: 100 * hk, heightCap: 150 * hk,
         radius: this.pileRadius(), cd: this.pileCdMax(), charge: st.pileFast ? 0.16 : 0.32,
         fall: st.pileFast ? 60 : 46, shieldMul: st.pileShieldMul ? 3 : 2,
-        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ 雷撃連鎖×4', st.pileFrost && '❄️ 凍結', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && '🌀 吸引', st.pileBounce && '🦘 跳ね返り（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHP+${4 * st.pileHeal}`, st.pileMeteor && '☄️ 隕星の追加爆発'].filter(Boolean),
+        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ チェインライトニング×4', st.pileFrost && '❄️ フリーズ', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && '🌀 吸引', st.pileBounce && '🦘 リバウンド（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHP+${4 * st.pileHeal}`, st.pileMeteor && '☄️ 隕星の追加爆発'].filter(Boolean),
       };
     }
     startPile() {
@@ -1139,7 +1139,7 @@
       this.pileDir = V(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
       if (this.grapple.state === 'attached' || this.grapple.state === 'firing') this.detachGrapple(false);
       if (this.pileFree) this.pileFree = false; else this.pileCd = this.pileCdMax();
-      if (this.has('s_echo') && Math.random() < 0.25) { this.pileCd = 0; G.ui.toastSmall('🔁 残響詠唱！'); }
+      if (this.has('s_echo') && Math.random() < 0.25) { this.pileCd = 0; G.ui.toastSmall('🔁 エコーキャスト！'); }
       if (this.stats.techShield) G.combat.timedShield(20 * this.stats.techShield, 6, 120);
       G.sfx.whoosh(0.35, 0.6, true);
       G.sfx.magic(this.pos, 'dark');
@@ -1184,38 +1184,38 @@
     }
 
     onLethal() {
-      // 守銭奴の執念: buy your way back
+      // マイザーズオブセッション: buy your way back
       if (this.has('e_miser') && G.game.run.coins >= 5000 && this.miserArea !== G.game.area) {
         this.miserArea = G.game.area; G.game.run.coins -= Math.floor(G.game.run.coins / 2);
         this.hp = this.stats.maxHp; this.invulnT = 2; G.sfx.coins(8); G.fx.sparks(this.chestPos(), null, 40, 0xffd040, 7);
-        G.ui.toast('🧳 守銭奴の執念 — 金で命を買い戻した', 'good');
+        G.ui.toast('🧳 マイザーズオブセッション — 金で命を買い戻した', 'good');
         return;
       }
       if (this.temps.has('ult_phoenix')) {
         G.combat.untemp('ult_phoenix');
         this.hp = this.stats.maxHp * (this.phoenixFull ? 1 : 0.5); this.invulnT = 2;
         G.combat.explode(this.chestPos(), 8, G.combat.scale(260) * (this.phoenixFull ? 2 : 1), { src: 'skill', ult: true, sk: 'ult_phoenix', color: 0xff8030 });
-        G.ui.toast('🐦 鳳凰転生 — 炎の中から蘇った！', 'good');
+        G.ui.toast('🐦 フェニックスリバース — 炎の中から蘇った！', 'good');
         return;
       }
       // fairy bottle
       if (this.itemCount('h_fairy') > 0) {
         this.takeItem('h_fairy');
         this.hp = this.stats.maxHp; this.invulnT = 1.5;
-        G.ui.toast('🧚 妖精の小瓶が砕け、命を繋いだ！', 'good'); G.sfx.heal();
+        G.ui.toast('🧚 フェアリーボトルが砕け、命を繋いだ！', 'good'); G.sfx.heal();
         return;
       }
       if (this.has('d_secondwind') && !this.buffState.d_secondwind?.used) {
         (this.buffState.d_secondwind = this.buffState.d_secondwind || {}).used = 1;
         this.hp = this.stats.maxHp * 0.5; this.invulnT = 1.2;
-        G.ui.toast('💗 不屈 — まだ倒れない！', 'good'); G.sfx.heal();
+        G.ui.toast('💗 インドミタブル — まだ倒れない！', 'good'); G.sfx.heal();
         return;
       }
       if (this.has('d_phoenix') && !this.phoenixUsed) {
         this.phoenixUsed = true;
         this.hp = this.stats.maxHp; this.invulnT = 2;
         G.combat.explode(this.chestPos(), 12, G.combat.scale(400), { src: 'skill', color: 0xff8030 });
-        G.ui.toast('🐦 不死鳥の炎で蘇った！', 'good');
+        G.ui.toast('🐦 フェニックスの炎で蘇った！', 'good');
         return;
       }
       this.hp = 0;

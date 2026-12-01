@@ -17,7 +17,7 @@
     s.dmg = d.dmg * Math.pow(1.13, m.lv || 0);
     s.critChance = (d.critChance || 0);
     s.range = d.range + (st.meleeRange || 0);
-    if (G.player && G.player.has && G.player.has('k_weaponway')) { if (d.mcat === 'spear') s.range += 1; if (d.mcat === 'knife') s.swing *= 0.85; } // (武器の真髄)
+    if (G.player && G.player.has && G.player.has('k_weaponway')) { if (d.mcat === 'spear') s.range += 1; if (d.mcat === 'knife') s.swing *= 0.85; } // (ウェポンエッセンス)
     s.heavy = [d.heavy[0], d.heavy[1] * (1 - Math.min(0.5, (st.meleeRecover || 0) * 0.5)), d.heavy[2] * (1 - Math.min(0.6, st.meleeRecover || 0))];
     return s;
   };
@@ -108,15 +108,15 @@
   }
   W.guardRefill = () => { gd.g = 1; gd.lock = false; gd.flash = 1; }; // (残心)
   W.hideGuardUI = () => { if (gEl) gEl.classList.remove('on'); gd.on = false; gd.k = 0; };
-  const MELEM = { frost: ['❄️', '冷気'], burn: ['🔥', '炎上'], poison: ['☠️', '毒'], shock: ['⚡', '電撃'] };
+  const MELEM = { frost: ['❄️', 'チル'], burn: ['🔥', 'バーン'], poison: ['☠️', 'ポイズン'], shock: ['⚡', 'ショック'] };
   W.meleeFx = function (d) {
     const out = [];
     if (d.traitDesc) out.push('✦ ' + d.traitDesc);
     if (d.el && G.Elem && G.Elem.BY[d.el]) out.push(`${G.Elem.BY[d.el].icon} ${G.Elem.BY[d.el].name}属性`);
     if (d.elem && MELEM[d.elem]) out.push(`${MELEM[d.elem][0]} ${MELEM[d.elem][1]}付与 ${Math.round((d.elemChance || 0) * 100)}%`);
     if (d.shieldMul && d.shieldMul > 1) out.push(`🛡️ シールド特効 +${Math.round((d.shieldMul - 1) * 100)}%`);
-    if (d.lifesteal) out.push(`🩸 吸血 +${Math.round(d.lifesteal * 100)}%`);
-    if (d.critChance) out.push(`🎯 会心率 +${Math.round(d.critChance * 100)}%`);
+    if (d.lifesteal) out.push(`🩸 ライフスティール +${Math.round(d.lifesteal * 100)}%`);
+    if (d.critChance) out.push(`🎯 クリティカル率 +${Math.round(d.critChance * 100)}%`);
     if (d.headMul && d.headMul > 1.55) out.push(`💀 頭部 ×${d.headMul}`);
     return out;
   };
@@ -430,7 +430,7 @@
         tipY = 0.33; break;
       }
       case 'hammer': {
-        // (破城鎚: the war hammer's shape in blackened steel and cast iron on a black-stained haft - a siege tool, not a knight's arm)
+        // (バタリングラム: the war hammer's shape in blackened steel and cast iron on a black-stained haft - a siege tool, not a knight's arm)
         if (has('hammer')) { tipY = put(wg, 'hammer', def.id === 'm_ram' ? Object.assign({}, MMb, { blade: MMb.blackSteel, steel: MMb.iron, gold: MMb.iron, goldBr: MMb.iron, wood: MMb.darkWood }) : MMb); break; }
         cyl(wg, 0.020, 0.62, 0, 0.20, 0, mats.wood);
         for (const y of [-0.09, 0.12, 0.38]) box(wg, 0.044, 0.018, 0.044, 0, y, 0, mats.steel);
@@ -801,7 +801,7 @@
   function startHeavy(s) {
     P.beginHands('melee');
     ms.ph = 'hwind'; ms.t = 0; ms.dur = s.heavy[1]; ms.hitDone = false; ms.parried = false;
-    if (G.game.time < (W.fastHeavyUntil || 0)) { ms.dur *= 0.5; W.fastHeavyUntil = 0; } // (溜め返し)
+    if (G.game.time < (W.fastHeavyUntil || 0)) { ms.dur *= 0.5; W.fastHeavyUntil = 0; } // (チャージリターン)
     G.sfx.mech('boltBack', 0, 0.35);
   }
   function spawnGlow(col, k) {
@@ -819,7 +819,7 @@
     return G.camera.localToWorld(p);
   }
 
-  // 深淵の槍: a heavy blow throws it (a gravity well where it sticks); the next heavy blow calls it back through everything on the way
+  // アビススピア: a heavy blow throws it (a gravity well where it sticks); the next heavy blow calls it back through everything on the way
   W.spear = null;
   W.spearClear = function () { if (W.spear && W.spear.mesh) G.scene.remove(W.spear.mesh); W.spear = null; };
   W.abyssSpear = function (o, f, dmg) {
@@ -861,7 +861,7 @@
     const def = P.melee.def;
     const cleave = heavy && P.has('k_cleave');
     let range = s.range + (heavy ? 0.6 : 0) + (cleave ? 0.8 : 0);
-    if (heavy && def.mcat === 'axe' && P.has('k_weaponway')) range *= 1.5; // (武器の真髄: the axe's heavy blow)
+    if (heavy && def.mcat === 'axe' && P.has('k_weaponway')) range *= 1.5; // (ウェポンエッセンス: the axe's heavy blow)
     const arc = cleave ? -1.1 : heavy ? s.arc - 0.12 : s.arc;
     let dmg = s.dmg * (heavy ? s.heavy[0] : 1) * (1 + 0.08 * (W.devour || 0));
     if (def.trait === 'midas' && heavy && G.game.run.coins >= 50) { G.game.run.coins -= 50; dmg *= 3; G.fx.sparks(o.clone().addScaledVector(f, 1.5), null, 20, 0xffd040, 6); G.sfx.coins(5); }

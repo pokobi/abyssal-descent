@@ -740,7 +740,7 @@
     const w = G.world;
     GM.dawn = { t: 0, from: { fog: scene.fog.color.clone(), fogD: scene.fog.density, bg: scene.background && scene.background.isColor ? scene.background.clone() : new THREE.Color('#000'), hemi: hemi.color.clone(), hemiI: hemi.intensity, amb: amb.intensity, moon: moon.color.clone(), moonI: moon.intensity, sky: skyDome ? ['top', 'mid', 'hor'].map((u) => skyDome.material.uniforms[u].value.clone()) : null } };
     const c = w.arenaCenter;
-    G.ui.banner('夜明け', '— 深淵の王は滅び、世界に光が戻る —', true);
+    G.ui.banner('夜明け', '— アビスキングは滅び、世界に光が戻る —', true);
     G.sfx.ultCast && G.sfx.ultCast(); setTimeout(() => G.sfx.bell && G.sfx.bell(), 600); setTimeout(() => G.sfx.ultReady && G.sfx.ultReady(), 1400);
     // a pillar of light from the throne into the sky, waves of light across the island
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.4, 260, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe8b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide, fog: false }));
@@ -840,7 +840,7 @@
         w.addCollider(g.x - g.w / 2, 0, g.z0, g.x + g.w / 2, 7, g.z1 + 0.2, { surf: 'metal' });   // (the portcullis: iron, it holds the hook)
         GM.gateDrop = 0.0001;
         G.sfx.mech('boltFwd', 0, 1.6); G.sfx.explosion(V(g.x, 1, g.z1), 0.5); P.addShake(0.5);
-        GM.objective = { icon: '👑', text: () => '守護者を討伐せよ', progress: () => G.bosses.active ? 1 - Math.max(0, G.bosses.active.hp) / G.bosses.active.maxHp : 1 };
+        GM.objective = { icon: '👑', text: () => 'ガーディアンを討伐せよ', progress: () => G.bosses.active ? 1 - Math.max(0, G.bosses.active.hp) / G.bosses.active.maxHp : 1 };
         GM.bossStartT = 1.8;
       }
     }
@@ -1001,7 +1001,7 @@
     if (mid) {
       G.MidSave.apply(mid);
       G.MidSave.tick();
-      G.ui.toast(d.kind === 'boss' && !mid.cleared ? `💾 エリア ${d.area} — 守護者の間の手前から再開` : `💾 エリア ${d.area} — 中断した所から再開`, 'good');
+      G.ui.toast(d.kind === 'boss' && !mid.cleared ? `💾 エリア ${d.area} — ガーディアンホールの手前から再開` : `💾 エリア ${d.area} — 中断した所から再開`, 'good');
     } else G.ui.toast(`💾 エリア ${d.area} の入口から再開`, 'good');
   };
   GM.applyPlayerSnap = function (d) {
@@ -1009,7 +1009,7 @@
     P.resetRun();
     P.buffs = new Map((d.buffs || []).filter(([id]) => G.BUFF_BY_ID[id]));
     // 鋸刃 (the bleeding boon) was removed with bleeding: a run saved with it is paid back in coins
-    { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; setTimeout(() => G.ui.toast(`🪙 失われた加護の代わりに ${gone} コインを受け取った`, 'good'), 1500); } }
+    { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; setTimeout(() => G.ui.toast(`🪙 失われたパークの代わりに ${gone} コインを受け取った`, 'good'), 1500); } }
     P.buffState = d.buffState || {};
     P.permMaxHp = d.permMaxHp || 0;
     P.perks = (d.perks || []).filter((id) => G.Classes && G.Classes.PERK[id]);
@@ -1088,7 +1088,7 @@
       GM.setupShop(w);
       GM.objective = { icon: '🛒', text: () => '買い物を終えたら次の門を選べ', done: true };
       G.Areas.openGates(true); GM.areaCleared = true;
-      G.ui.banner('商人の間', '— 次なる試練に備えよ —');
+      G.ui.banner('マーチャントホール', '— 次なる試練に備えよ —');
     } else if (kind === 'boss') {
       const bid = G.bosses.forArea(n);
       const bd0 = G.BOSS_BY_ID[bid], cyc = G.bosses.cycleOf(n);
@@ -1149,7 +1149,7 @@
     try { if (G.sfx && G.sfx.applySet) G.sfx.applySet(); } catch (e) { /* readied at the first sound */ }
     try { if (GM.run && P.weapons && G.ui.update) { G.ui.update(0); if (G.ui.layoutCenter) G.ui.layoutCenter(); void document.body.offsetHeight; } } catch (e) { /* laid out in the first frame */ }
   }
-  function layoutName(l) { return { courtyard: '中庭', halls: '回廊', chasm: '大裂谷', terrace: '段丘', crypt: '納骨堂' }[l] || '遺構'; }
+  function layoutName(l) { return { courtyard: 'コートヤード', halls: 'コリドー', chasm: 'グレートチャズム', terrace: 'テラス', crypt: 'クリプト' }[l] || 'ルーインズ'; }
 
   // ---------------- objectives ----------------
   GM.setupObjective = function (n, variant) {
@@ -1173,20 +1173,20 @@
     const waveSegs = () => O.waves.map((wv, i) => ({ w: wv.n, k: i < O.wave - 1 ? 1 : i === O.wave - 1 ? (O.waveSize ? O.waveKilled / O.waveSize : 0) : 0, cur: i === O.wave - 1 }));
     const waveLeft = () => Math.max(0, (O.waveSize || 0) - (O.waveKilled || 0));
     if (pick === 'exterminate') {
-      O.title = variant === 'vault' ? '宝物庫の守護者' : variant === 'cursed' ? '呪われた殲滅戦' : '殲滅'; O.icon = variant === 'cursed' ? '☠️' : '⚔️';
-      O.text = () => `全ての敵を倒せ — 撃破 <b>${Math.min(O.killed, O.total)}/${O.total}</b>`;
+      O.title = variant === 'vault' ? 'トレジャリーガーディアン' : variant === 'cursed' ? '呪われた殲滅戦' : '殲滅'; O.icon = variant === 'cursed' ? '☠️' : '⚔️';
+      O.text = () => `全ての敵を倒せ — キル <b>${Math.min(O.killed, O.total)}/${O.total}</b>`;
       O.sub = () => O.wave === 0 ? '敵が現れる…' : O.waves.length <= 1 ? `残り <b>${waveLeft()}</b>体` : waveLeft() === 0 && O.wave < O.waves.length ? `${wavePips()} 次の群れが来る…` : `${wavePips()} この群れの残り <b>${waveLeft()}</b>体${O.wave < O.waves.length ? '・全滅させると次の群れ' : '・最後の群れ'}`;
       O.segs = waveSegs;
       O.progress = () => Math.min(1, O.killed / Math.max(1, O.total));
     } else if (pick === 'survive') {
-      O.title = '生存'; O.icon = '⏳'; O.dur = 30 + Math.min(15, n * 0.8); O.t = 0;
+      O.title = 'サバイバル'; O.icon = '⏳'; O.dur = 30 + Math.min(15, n * 0.8); O.t = 0;
       O.text = () => `生き延びろ — 残り <b>${Math.ceil(Math.max(0, O.dur - O.t))}</b> 秒`;
-      O.sub = () => `${wavePips()} 敵は倒さなくてもよい・魔物が絶え間なく湧き続ける`;
+      O.sub = () => `${wavePips()} 敵は倒さなくてもよい・モンスターが絶え間なく湧き続ける`;
       O.progress = () => Math.min(1, O.t / O.dur);
     } else if (pick === 'hunt') {
-      O.title = variant === 'elite' ? '精鋭狩り' : '狩猟'; O.icon = variant === 'elite' ? '👑' : '🎯';
+      O.title = variant === 'elite' ? 'エリートハント' : 'ハント'; O.icon = variant === 'elite' ? '👑' : '🎯';
       O.targets = waves.reduce((s, w) => s + (w.target || 0), 0); O.marked = 0; O.markKilled = 0; O.champion = variant === 'elite';
-      const mk = () => (O.champion ? '👑覇者' : '★標的');
+      const mk = () => (O.champion ? '👑チャンピオン' : '★ターゲット');
       O.text = () => `${mk()}を倒せ — <b>${O.markKilled}/${O.targets}</b>`;
       O.sub = () => {
         const alive = G.enemies.list.filter((e) => e.alive && e.marked).length;
@@ -1295,7 +1295,7 @@
       const e = GM.spawnEnemy({ wave: true, elite: isT, mark: isT, champion: isT && O.champion, def: wv.defs && wv.defs[i] });
       if (!e) continue;
       e.waveFoe = true; e.waveNo = O.wave; O.spawned++; O.waveSize++;
-      if (isT) { tg--; O.marked++; G.ui.toast(`${O.champion ? '👑' : '🎯'} 標的出現: ${e.def.name}`, 'warn'); }
+      if (isT) { tg--; O.marked++; G.ui.toast(`${O.champion ? '👑' : '🎯'} ターゲット出現: ${e.def.name}`, 'warn'); }
     }
     if (O.wave > 1) G.buffs.emit('onWave', { wave: O.wave });
     if (O.kind === 'ritual') { if (O.wave > 1) { G.ui.feed('🕯️ 儀式に呼応し、魔物が這い出た', 'big'); G.ui.banner('増援', '— 儀式に呼応し、魔物が這い出る —'); } }
@@ -1333,7 +1333,7 @@
     if (mods.cursed || P.stats.enemyDmg > 0 || P.stats.enemyHp > 0) { e.cursed = true; e.makeCurseRing(0x9a30ff); }
     if (mods.cursed && GM.stage === 'cursed') e.speed *= 1.12; // the arena's curse also quickens them
     if (opts.champion) { e.champion = true; e.makeCurseRing(0xff3018); }
-    if (opts.champion) { e.eliteMod2 = U.pick([{ id: 'rage', icon: '😡' }, { id: 'fast', icon: '💨' }]); if (e.eliteMod2.id === 'fast') e.speed *= 1.25; e.def = Object.assign({}, e.def, { name: '覇者・' + e.def.name }); }
+    if (opts.champion) { e.eliteMod2 = U.pick([{ id: 'rage', icon: '😡' }, { id: 'fast', icon: '💨' }]); if (e.eliteMod2.id === 'fast') e.speed *= 1.25; e.def = Object.assign({}, e.def, { name: 'チャンピオン ' + e.def.name }); }
     if (opts.mark) { e.marked = true; e.markTarget && e.markTarget(!!opts.champion); }
     if (opts.grave) { e.graveSpawn = true; e.ignoreCount = true; } // raised by a spawn grave: outside the cap, the waves and the kill target
     G.Depth.onSpawn(e, opts);
@@ -1371,7 +1371,7 @@
     if (e.def.id === 'mimic_gold') {
       const v = Math.round(G.Run.income(160 + GM.area * 25));
       G.combat.coins(v, e.centerPos());
-      G.ui.feed(`💰 黄金のミミック撃破！ +${v}`, 'big');
+      G.ui.feed(`💰 ゴールデンミミック撃破！ +${v}`, 'big');
       if (Math.random() < 0.6) { const it = U.pick(G.ITEMS.filter((i) => i.rarity !== 'legendary' && i.rarity !== 'mythic')); if (P.addItem(it.id, 1)) { G.ui.toast(`${it.icon} ${it.name} を手に入れた`, 'good'); G.ui.gain(it); } }
       return;
     }
@@ -1399,9 +1399,9 @@
     const lv = E.t > grace ? Math.min(10, 1 + Math.floor((E.t - grace) / step)) : 0;
     if (lv > E.lv) {
       E.lv = lv; E.dmg = 1 + 0.15 * lv; E.tm = 1 + 0.03 * lv;
-      G.ui.toast(`🔥 戦いが長引いている — 敵が激化した（激化 Lv${lv}：被ダメ+${Math.round(0.15 * lv * 100)}% 敵の動き+${Math.round(0.03 * lv * 100)}%）`, 'warn');
+      G.ui.toast(`🔥 戦いが長引いている — 敵がエンレイジ状態になった（エンレイジ Lv${lv}：被ダメ+${Math.round(0.15 * lv * 100)}% 敵の動き+${Math.round(0.03 * lv * 100)}%）`, 'warn');
       G.sfx.heartbeat && G.sfx.heartbeat(1);
-    } else if (!E.warned && E.t > grace - 20 && lv === 0) { E.warned = true; G.ui.toastSmall('⏳ 戦いが長引くと、敵が激化する'); }
+    } else if (!E.warned && E.t > grace - 20 && lv === 0) { E.warned = true; G.ui.toastSmall('⏳ 戦いが長引くと、敵がエンレイジ状態になる'); }
   };
   function sweepCleared() {
     if (!GM.clearSweep || !GM.areaCleared) return;
@@ -1425,7 +1425,7 @@
     if (!on) {
       fireT = 0;
       if (fireLv > 0) { fireCool -= dt; if (fireCool <= 0) { fireCool = 0.35; fireLv--; } }
-      fireEl.classList.toggle('on', fireLv > 0); if (fireLv > 0) fireEl.textContent = `🔥 炎上 ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
+      fireEl.classList.toggle('on', fireLv > 0); if (fireLv > 0) fireEl.textContent = `🔥 バーン ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
       return;
     }
     fireT += dt; fireTick -= dt; fireWarnT -= dt; fireCool = 0.35;
@@ -1433,7 +1433,7 @@
     if (fireT < 0.25) return;
     if (fireWarnT <= 0) { fireWarnT = 4; G.ui.toast('🔥 高所は炎に包まれている！ 降りろ！', 'warn'); }
     if (fireTick <= 0) { fireTick = 0.5; fireLv++; G.combat.damagePlayer((4 + GM.area * 0.25) * (1 + (fireLv - 1) * 0.5), { src: 'aoe', elem: 'fire', pos: P.pos.clone() }); }
-    fireEl.classList.add('on'); fireEl.textContent = `🔥 炎上 ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
+    fireEl.classList.add('on'); fireEl.textContent = `🔥 バーン ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
     fireEl.style.setProperty('--h', Math.max(0, 40 - fireLv * 4));
   }
   // green outline + glow + pillar on the healing basin while the hint is active
@@ -1462,7 +1462,7 @@
     hl.ring.scale.setScalar(1 + 0.1 * Math.sin(GM.time * 3)); hl.beam.rotation.y += dt * 0.6;
     if (!want && hl.k < 0.01) { w.group.remove(hl.g); hl.beam.geometry.dispose(); hl.ring.geometry.dispose(); hl.outline.material.dispose(); S.healHl = null; }
   }
-  // small reminder under the crosshair while a double jump is available in mid-air (needs the 二段ジャンプ perk)
+  // small reminder under the crosshair while a double jump is available in mid-air (needs the ダブルジャンプ perk)
   let airJumpEl = null, airJumpT = 0, airJumpKey = null;
   function updateAirJumpHint(dt) {
     const can = P.stats.maxJumps > 1 && !P.dead && GM.state === 'playing' && !P.grounded && P.coyote <= 0 && P.jumps < P.stats.maxJumps && P.grapple.state !== 'attached' && !P.pileState && !P.mantle && !(P.dragT > 0);
@@ -1470,7 +1470,7 @@
     const on = airJumpT > (P.jumps >= 1 ? 0.04 : 0.25); // right after a jump of your own; a little later when you merely step off a ledge
     if (!airJumpEl) { if (!on) return; airJumpEl = document.createElement('div'); airJumpEl.id = 'airjump-hint'; (G.ui.el && G.ui.el.hud || document.body).appendChild(airJumpEl); }
     const key = G.K('jump');
-    if (key !== airJumpKey) { airJumpKey = key; airJumpEl.innerHTML = `<kbd>${U.esc(key)}</kbd>で二段ジャンプ`; }
+    if (key !== airJumpKey) { airJumpKey = key; airJumpEl.innerHTML = `<kbd>${U.esc(key)}</kbd>でダブルジャンプ`; }
     airJumpEl.classList.toggle('on', on);
   }
   function updateObjective(dt) {
@@ -1541,7 +1541,7 @@
       GM.mimicT -= dt;
       if (GM.mimicT <= 0) {
         const m = GM.spawnEnemy({ def: G.ENEMY_BY_ID.mimic_gold, near: true });
-        if (m) { m.noReward = true; m.escapeT = 30; GM.mimic = m; G.ui.toast('💰 黄金のミミックが現れた！ 逃げられる前に倒せ！', 'good'); G.sfx.coins(6); }
+        if (m) { m.noReward = true; m.escapeT = 30; GM.mimic = m; G.ui.toast('💰 ゴールデンミミックが現れた！ 逃げられる前に倒せ！', 'good'); G.sfx.coins(6); }
       }
     }
     if (GM.mimic) {
@@ -1598,9 +1598,9 @@
     if (bossKill) {
       const A = G.abilities, up = [];
       for (const s of P.skills) if (s && (s.lv || 0) < A.MAXLV) { s.lv = (s.lv || 0) + 1; s.maxCd = A.cdOf(s); up.push(s); }
-      if (up.length) setTimeout(() => { G.sfx.magic(P.pos, 'holy'); G.ui.toast(`📘 守護者の力が宿り、スキル・アルティメットが全て Lv+1（${up.map((s) => s.def.name + ' ' + A.lvText(s)).join('、')}）`, 'good'); }, 1000);
+      if (up.length) setTimeout(() => { G.sfx.magic(P.pos, 'holy'); G.ui.toast(`📘 ガーディアンの力が宿り、スキル・アルティメットが全て Lv+1（${up.map((s) => s.def.name + ' ' + A.lvText(s)).join('、')}）`, 'good'); }, 1000);
     }
-    if (bossKill && G.Run.revivesAllowed()) { P.revives++; setTimeout(() => G.ui.toast(`🪔 守護者の魂を奪い、魂の灯火が一つ灯った（${P.revives}灯）`, 'good'), 1200); }
+    if (bossKill && G.Run.revivesAllowed()) { P.revives++; setTimeout(() => G.ui.toast(`🪔 ガーディアンの魂を奪い、ソウルランタンが一つ灯った（ランタン${P.revives}）`, 'good'), 1200); }
     const O = GM.objective; if (O) O.done = true;
     for (const e of G.enemies.list) if (e.alive && !e.boss && !e.isTarget && !e.ordeal && e.def.id !== 'mimic_gold' && e.def.id !== 'mimic_trap') { G.fx.smoke(e.centerPos(), 6, 1, 0x1a1412, 1, 1); e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: 'clear', proc: true }, 0); }
     G.combat.collectAllPickups();
@@ -1617,7 +1617,7 @@
     const flawless = GM.areaDamage <= 0;
     if (flawless && stage !== 'trial') { const b = Math.round(G.Run.income((80 + n * 10) * (P.has('e_flawless') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '無傷'); G.ui.feed(`🏅 無傷ボーナス +${b}`, 'big'); }, 900); }
     G.buffs.emit('onAreaClear', { flawless, time: t });
-    if (stage !== 'trial') G.ui.banner(bossKill && G.Run.isLast(GM.area) ? 'FALLEN' : 'AREA CLEAR', bossKill ? (G.Run.isLast(GM.area) ? '— 最後の守護者は倒れた —' : '— 守護者は倒れた —') : '— 次の道を選べ —');
+    if (stage !== 'trial') G.ui.banner(bossKill && G.Run.isLast(GM.area) ? 'FALLEN' : 'AREA CLEAR', bossKill ? (G.Run.isLast(GM.area) ? '— 最後のガーディアンは倒れた —' : '— ガーディアンは倒れた —') : '— 次の道を選べ —');
     if (G.Areas.later) G.Areas.later(2, () => G.sfx.ui('clear')); else G.sfx.ui('clear'); // (a frame of its own: its first making took 20 ms of the clear's frame)
     if (!(bossKill && G.Run.isLast(GM.area))) G.Areas.openGates(); // the last guardian ends the run: no road onward
     if (stage !== 'boss') setTimeout(() => G.Areas.spawnMiniShop(), 600);
@@ -1627,7 +1627,7 @@
     const reward = opts.reward || (bossKill || stage === 'elite' ? 'boost' : stage === 'cursed' ? 'double' : stage === 'vault' ? 'none' : 'buff');
     if (reward === 'none') { setTimeout(() => GM.healNotice(), 2600); return; }
     if (bossKill && G.Run.isLast(n)) return; // the run is over: the rift of light leads to the clear screen
-    // a guardian's fall drops the 秘伝の書 where it fell (tome.js): its 秘伝 is chosen when it is picked up, apart from the boon below
+    // a guardian's fall drops the マスタリーブック where it fell (tome.js): its マスタリー is chosen when it is picked up, apart from the boon below
     if (bossKill && G.Tome) { G.Tome.drop(GM._bossAt); GM._bossAt = null; }
     GM.rewardPending = { reward, boss: bossKill, n };
     setTimeout(() => GM.giveReward(GM.rewardPending), 1600);
@@ -1636,7 +1636,7 @@
     if (!rp || GM.rewardPending !== rp && !GM._forceReward) return;
     if (GM.state !== 'playing' || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(() => GM.giveReward(rp), 300); return; }
     const { reward, boss, n } = rp;
-    // (a guardian's 秘伝 is no longer offered here: it is in the scroll it dropped, chosen when that is picked up - tome.js)
+    // (a guardian's マスタリー is no longer offered here: it is in the scroll it dropped, chosen when that is picked up - tome.js)
     // once the choosing is over (not before: the clear banner and the card screen would drown it) tell a hurt player about the basin
     const fin = () => setTimeout(() => GM.healNotice(), 700);
     if (reward === 'double') GM.offerBuffs(false, { title: 'CURSED SPOILS (1/2)', after: () => setTimeout(() => GM.offerBuffs(true, { title: 'CURSED SPOILS (2/2)', after: fin }), 300) });
@@ -1648,7 +1648,7 @@
     const S = GM.shop;
     if (!GM.areaCleared || P.dead || !S || !S.healPos || S.healUsed || P.hp >= P.stats.maxHp * 0.5) return;
     GM.healHint = true;
-    G.ui.toast(`💚 HPが半分を切っている — 癒しの水盆（${G.Areas.miniHealCost()}🪙）で回復できる`, 'good');
+    G.ui.toast(`💚 HPが半分を切っている — ヒーリングベイスン（${G.Areas.miniHealCost()}🪙）で回復できる`, 'good');
     G.sfx.ui('rare');
   };
   GM.clearArea = clearArea;
@@ -1663,7 +1663,7 @@
     G.ui.victory({ first, unlock });
   };
   GM.onBossDefeated = function (boss) {
-    GM._bossAt = boss && boss.pos ? boss.pos.clone() : null; // (where it fell: its 秘伝の書 falls there, tome.js)
+    GM._bossAt = boss && boss.pos ? boss.pos.clone() : null; // (where it fell: its マスタリーブック falls there, tome.js)
     if (G.Run.isLast(GM.area)) {
       // the run ends through the rift of light that opens now (rift.js), not by itself
       const spot = boss && boss.riftSpot ? boss.riftSpot() : G.world.arenaCenter.clone().setY(0);
@@ -1674,13 +1674,13 @@
     if (boss && boss.baseDef && G.BOSS_BY_ID[boss.baseDef.id] && G.BOSS_BY_ID[boss.baseDef.id].final) {
       // the Abyss King: a hoard worthy of the deepest throne
       G.Props.chest(G.world, c.x - 5, c.z + 2, 0, 0.4, 3); G.Props.chest(G.world, c.x + 5, c.z + 2, 0, -0.4, 3);
-      P.revives += 2; G.combat.coins(3000 + GM.area * 60, c.clone().setY(1.5), '深淵の王');
+      P.revives += 2; G.combat.coins(3000 + GM.area * 60, c.clone().setY(1.5), 'アビスキング');
       GM.run.kingsSlain = (GM.run.kingsSlain || 0) + 1;
       GM.startDawn();
-      setTimeout(() => { G.ui.toast('🪔🪔 魂の灯火が二つ灯った', 'good'); G.ui.banner(`第${GM.run.kingsSlain}の深淵を踏破`, '— だが、深淵はさらに深く続いている —'); }, 2500);
+      setTimeout(() => { G.ui.toast('🪔🪔 ソウルランタンが二つ灯った', 'good'); G.ui.banner(`第${GM.run.kingsSlain}のアビスを踏破`, '— だが、アビスはさらに深く続いている —'); }, 2500);
     }
     G.world.flushDeferred();
-    if (!lastOne) G.ui.toast('🏆 守護者の秘宝箱が現れた！', 'good');
+    if (!lastOne) G.ui.toast('🏆 ガーディアンズチェストが現れた！', 'good');
     clearArea({ boss: true });
   };
   GM.spawnChestNear = function (tier) {
@@ -1837,7 +1837,7 @@
     const out = [];
     const r = Math.random;
     for (let i = 0; i < n && pool.length; i++) {
-      const rar = U.weighted(G.RARITY_ORDER.filter((k) => pool.some((b) => b.rarity === k)), (k) => G.rarityWeight(k, GM.area, luck) * (boost && G.RARITY[k].tier < 2 ? 0.25 : 1) * (G.Classes ? G.Classes.rarW(k) : 1), r); // (掘り出し物 of the 兵士: rare and better x2)
+      const rar = U.weighted(G.RARITY_ORDER.filter((k) => pool.some((b) => b.rarity === k)), (k) => G.rarityWeight(k, GM.area, luck) * (boost && G.RARITY[k].tier < 2 ? 0.25 : 1) * (G.Classes ? G.Classes.rarW(k) : 1), r); // (レアファインド of the ソルジャー: rare and better x2)
       const cands = pool.filter((b) => b.rarity === rar && !out.includes(b));
       if (!cands.length) continue;
       // prefer mechanics over plain stats a bit
@@ -1861,7 +1861,7 @@
     const done = () => { GM.rewardPending = null; GM.resume(); if (o.after) o.after(); };
     let rolls = 0;
     const getReroll = () => {
-      const freeMax = (P.has('e_reroll') ? 2 : 1) + (G.Classes ? G.Classes.freeRerolls() : 0), free = Math.max(0, freeMax - rolls); // (目利き of the 兵士: one more)
+      const freeMax = (P.has('e_reroll') ? 2 : 1) + (G.Classes ? G.Classes.freeRerolls() : 0), free = Math.max(0, freeMax - rolls); // (目利き of the ソルジャー: one more)
       const cost = GM.price(200 * Math.pow(2, Math.max(0, rolls - freeMax))); // priced like the shop (discounts, depth)
       return { free, cost, afford: free > 0 || GM.run.coins >= cost };
     };
@@ -1869,7 +1869,7 @@
       for (const b of choices) seen.add(b.id);
       const ri = getReroll();
       G.ui.buffSelect(choices, {
-        title: o.title || (boost ? 'ROYAL BOON' : 'CHOOSE A BOON'), sub: o.sub || (boost ? '強大な加護 — 一つを選べ' : undefined),
+        title: o.title || (boost ? 'ROYAL BOON' : 'CHOOSE A BOON'), sub: o.sub || (boost ? '強大なパーク — 一つを選べ' : undefined),
         reroll: o.noReroll ? null : { free: ri.free, cost: ri.cost, afford: ri.afford },
         onPick: (b) => { P.addBuff(b.id); if (o.onPicked) o.onPicked(b); G.ui.toast(`${b.icon} ${b.name} を${b.cat === 'pact' ? '結んだ' : '獲得'}`, b.cat === 'pact' ? 'warn' : 'good'); done(); },
         onReroll: () => {
@@ -1941,10 +1941,10 @@
     }
     return null;
   };
-  GM.REVIVE = { id: 'revive_ticket', name: '封魂の灯籠', icon: '🪔', rarity: 'legendary', kind: 'revive', desc: '彷徨う魂を封じた灯籠。魂の灯火が一つ増える。灯火は命尽きた時に燃え、そのエリアに入った最初から再開する（インベントリ・加護・敵はその時点に戻り、HP全快・クールタイムはリセット）。' };
+  GM.REVIVE = { id: 'revive_ticket', name: '封魂の灯籠', icon: '🪔', rarity: 'legendary', kind: 'revive', desc: '彷徨う魂を封じた灯籠。ソウルランタンが一つ増える。ランタンは命尽きた時に燃え、そのエリアに入った最初から再開する（インベントリ・パーク・敵はその時点に戻り、HP全快・クールタイムはリセット）。' };
   GM.revivePrice = () => GM.price(4200 + GM.area * 160);
   GM.SVC_FORGE = { id: 'svc_forge', name: '鍛冶屋の出張', icon: '⚒️', rarity: 'rare', desc: '所持している銃か近接武器を1つ選んで強化値+1（ダメージ×1.13）。' };
-  GM.SVC_TOME = { id: 'svc_tome', name: 'スキル強化の書', icon: '📘', rarity: 'epic', desc: '所持スキルを1つ選んでレベル+1（効果量UP・クールタイム-2%）。' };
+  GM.SVC_TOME = { id: 'svc_tome', name: 'スキルブーストの書', icon: '📘', rarity: 'epic', desc: '所持スキルを1つ選んでレベル+1（効果量UP・クールタイム-2%）。' };
   // what the tome can raise right now, each with its own price (the same rule as the forge: 900 x 1.25^that skill's Lv)
   GM.tomeTargets = function () {
     const MAXLV = G.abilities.MAXLV, out = [], AR = G.Areas;
@@ -1964,7 +1964,7 @@
       if (o.onDone) o.onDone();
     } }; });
     opts.push({ icon: '✖', label: o.cancelLabel || 'やめる', sub: o.cancelSub || '', onPick: () => { if (o.onCancel) o.onCancel(); } });
-    modal('🏺 遺物がいっぱい — 入れ替える遺物を選ぶ', `${ob.icon} <b>${ob.name}</b>：${ob.desc}<br>遺物は3つまで。手放す遺物を選んでください。`, opts);
+    modal('🏺 レリックがいっぱい — 入れ替えるレリックを選ぶ', `${ob.icon} <b>${ob.name}</b>：${ob.desc}<br>レリックは3つまで。手放すレリックを選んでください。`, opts);
   };
   GM.relicCount = () => [...P.buffs.keys()].filter((id) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].cat === 'relic').length;
   // deeper shops stock weapons that are already forged (you pay for it)
@@ -1983,12 +1983,12 @@
     GM.run.shopVisits++;
     const S = GM.shop = { offers: [], rerolls: 0, w };
     GM.fillShop();
-    S.lines = ['ほう…生きてここまで来たか。', '金さえあれば、何でも揃うさ。', '深淵の底には何があるか、知りたいかね？', 'この先の守護者は手強いぞ。', '武器は高いが、命よりは安い。', '良い品を選ぶといい。次は無いかもしれん。'];
+    S.lines = ['ほう…生きてここまで来たか。', '金さえあれば、何でも揃うさ。', 'アビスの底には何があるか、知りたいかね？', 'この先のガーディアンは手強いぞ。', '武器は高いが、命よりは安い。', '良い品を選ぶといい。次は無いかもしれん。'];
     S.talkT = 2;
     G.Pawn.setup(w);
-    // 常連客: the free offer is named 2.4 s in, looked up then on the shelves as they are: "continue" restores the mid-area save after this
+    // レギュラーカスタマー: the free offer is named 2.4 s in, looked up then on the shelves as they are: "continue" restores the mid-area save after this
     // (other shelves, the free one already bought or rerolled away), and the offer stocked here would be named again for nothing
-    if (P.has('e_free')) setTimeout(() => { const fr = GM.shop === S ? S.offers.find((o) => o.free && !o.sold) : null; if (fr) { G.ui.toast(`🎁 常連客特典：${fr.obj.icon} ${fr.obj.name} が無料！ 緑に光る台を探せ`, 'good'); G.sfx.ui('rare'); } }, 2400);
+    if (P.has('e_free')) setTimeout(() => { const fr = GM.shop === S ? S.offers.find((o) => o.free && !o.sold) : null; if (fr) { G.ui.toast(`🎁 レギュラーカスタマー特典：${fr.obj.icon} ${fr.obj.name} が無料！ 緑に光る台を探せ`, 'good'); G.sfx.ui('rare'); } }, 2400);
   };
   GM.fillShop = function () { GM._rb = G.Run.shopRarityBonus(GM.area); try { fillShopBody(); } finally { GM._rb = 0; } };
   function fillShopBody() {
@@ -2185,7 +2185,7 @@
       if (perp < r && d < bd) { bd = d; best = data; }
     };
     if (G.Rift.active()) { const q = G.Rift.reach(); consider(G.Rift.target(), q.r, { type: 'rift' }, q.d); }
-    if (G.Tome) G.Tome.consider(consider); // (a guardian's 秘伝の書 on the floor)
+    if (G.Tome) G.Tome.consider(consider); // (a guardian's マスタリーブック on the floor)
     if (G.SkillStone) G.SkillStone.consider(consider); // (a skill stone on the floor, the stones of a shrine of trial: skillstone.js, shrine.js)
     if (GM.shop) {
       for (const o of GM.shop.offers) if (!o.sold) { consider(o.pos, 0.6, { type: 'offer', o }); retag(o); }
@@ -2240,17 +2240,17 @@
       const info = describeOffer(o);
       G.ui.showInteract({ key: 'o' + ob.id + coins + P.wIdx + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : ''), icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: U.esc(ob.desc), stats: info.stats, note: withShopNote(info.note, 'offer'), price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
     } else if (best.type === 'sell') {
-      G.ui.showInteract({ key: 'sell' + coins, icon: '⚖️', name: '買取屋', rc: '#e0c070', cat: `品を売る（買値の${Math.round(G.Pawn.RATE * 100)}%）`, desc: '武器・近接武器・アタッチメント・部品・防具・消耗品・投擲物・スキル・金品を売却できる。', action: '売る' });
+      G.ui.showInteract({ key: 'sell' + coins, icon: '⚖️', name: 'バイヤー', rc: '#e0c070', cat: `品を売る（買値の${Math.round(G.Pawn.RATE * 100)}%）`, desc: '武器・近接武器・アタッチメント・パーツ・防具・消耗品・グレネード・スキル・トレジャーを売却できる。', action: '売る' });
     } else if (best.type === 'reroll') {
       const cost = GM.rerollCost();
       G.ui.showInteract({ key: 'reroll' + coins, icon: '🎲', name: '運命の祭壇', cat: 'ショップの品揃えを入れ替える', desc: '売れ残った商品を全て新しいものに入れ替える。使う度に価格が上がる。', note: withShopNote('', 'reroll'), price: cost, afford: coins >= cost, action: 'リロール' });
     } else if (best.type === 'fountain') {
       const cost = GM.fountainCost();
       if (P.hp >= P.stats.maxHp) { const bc = GM.blessCost(); G.ui.showInteract({ key: 'bless' + coins + (GM.run.blessN || 0), icon: '💖', name: '泉の祝福', cat: '最大HP+12（永続・何度でも）', desc: `HPは満タン。祝福を受けると最大HPが永続的に増える（現在 ${P.stats.maxHp}・購入${GM.run.blessN || 0}回）`, price: bc, afford: coins >= bc, action: '祝福' }); }
-      else G.ui.showInteract({ key: 'fount' + coins + Math.round(P.hp), icon: '⛲', name: '癒しの泉', cat: 'HPを全回復する', desc: `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: cost, afford: coins >= cost && P.hp < P.stats.maxHp, action: '回復' });
+      else G.ui.showInteract({ key: 'fount' + coins + Math.round(P.hp), icon: '⛲', name: 'ヒーリングスプリング', cat: 'HPを全回復する', desc: `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: cost, afford: coins >= cost && P.hp < P.stats.maxHp, action: '回復' });
     } else if (best.type === 'miniheal') {
       const cost = G.Areas.miniHealCost();
-      G.ui.showInteract({ key: 'mh' + coins + Math.round(P.hp), icon: '⛲', name: '癒しの水盆', cat: 'HPを50%回復（一度だけ）', desc: `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: cost, afford: coins >= cost && P.hp < P.stats.maxHp, action: '回復' });
+      G.ui.showInteract({ key: 'mh' + coins + Math.round(P.hp), icon: '⛲', name: 'ヒーリングベイスン', cat: 'HPを50%回復（一度だけ）', desc: `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: cost, afford: coins >= cost && P.hp < P.stats.maxHp, action: '回復' });
     } else if (best.type === 'npc') {
       G.ui.showInteract({ key: 'npc' + best.it.ev.id, icon: best.it.ev.icon, name: best.it.ev.npc, rc: '#b080e0', cat: '話しかける', desc: '何か用があるようだ…', action: '話す' });
     } else if (best.type === 'shrine') {
@@ -2259,13 +2259,13 @@
       G.ui.showInteract({ key: 'anvil' + coins, icon: '⚒️', name: '鍛冶の金床', rc: '#e08040', cat: '武器・スキルの強化', desc: P.weapon ? `${P.weapon.def.name} +${P.weapon.lv || 0}（最大+${G.Areas.forgeCap(P.weapon)}）` : '近接武器・スキルを鍛える', action: '鍛える' });
     } else if (best.type === 'cauldron') {
       const left = Math.max(0, 2 - (best.it.used || 0));
-      if (left <= 0) G.ui.showInteract({ key: 'cauldron0', icon: '⚗️', name: '練成の釜（火は消え、冷え切っている）', rc: '#7a8480', cat: '練成終了（残り 0 / 2回）', desc: '「釜の火は消え去った。深淵の恵みはここまでだ…」', action: null });
-      else G.ui.showInteract({ key: 'cauldron' + left, icon: '⚗️', name: '練成の釜', rc: '#58d898', cat: `防具・武器・部品・アタッチメント・消耗品・金品の練成（残り ${left} / 2回）`, desc: '同種・同レアリティの品を2つ掛け合わせ、1段階上位の品へと練成する。', action: '練成する' });
+      if (left <= 0) G.ui.showInteract({ key: 'cauldron0', icon: '⚗️', name: '練成の釜（火は消え、冷え切っている）', rc: '#7a8480', cat: '練成終了（残り 0 / 2回）', desc: '「釜の火は消え去った。アビスの恵みはここまでだ…」', action: null });
+      else G.ui.showInteract({ key: 'cauldron' + left, icon: '⚗️', name: '練成の釜', rc: '#58d898', cat: `防具・武器・パーツ・アタッチメント・消耗品・トレジャーの練成（残り ${left} / 2回）`, desc: '同種・同レアリティの品を2つ掛け合わせ、1段階上位の品へと練成する。', action: '練成する' });
     } else if (best.type === 'partbench') {
       const inf = G.Parts.benchInfo(!!w.benchFree);
       G.ui.showInteract(Object.assign({ key: 'bench' + coins + G.Inv.ver }, inf));
     } else if (best.type === 'rift') {
-      G.ui.showInteract({ key: 'rift', icon: '✨', name: '光の裂け目', rc: '#ffe6a8', cat: 'この先に、深淵の外の光が見える', desc: '', action: '入る' });
+      G.ui.showInteract({ key: 'rift', icon: '✨', name: 'ライトリフト', rc: '#ffe6a8', cat: 'この先に、アビスの外の光が見える', desc: '', action: '入る' });
     } else if (best.type === 'corpse') {
       const c = best.c, e = c.e;
       const S = GM.search && GM.search.it === c ? GM.search : null;
@@ -2309,7 +2309,7 @@
       G.Gim.prompt(best.it, I);
       return;
     } else if (best.type === 'tome') {
-      // the 秘伝の書 (tome.js): picked up and read
+      // the マスタリーブック (tome.js): picked up and read
       G.Tome.prompt(best, I);
       return;
     } else if (best.prompt) {
@@ -2321,7 +2321,7 @@
   }
   // ---------------- timed search (chests, corpses): one press, keep looking at it ----------------
   GM.CHEST_SEARCH = [1, 1, 2, 2];
-  GM.CHEST_NAMES = ['古びた宝箱', '上等な宝箱', '装飾された宝箱', '守護者の秘宝箱'];
+  GM.CHEST_NAMES = ['オールドチェスト', 'ファインチェスト', 'オーネイトチェスト', 'ガーディアンズチェスト'];
   GM.searchDur = (base) => base;
   GM.search = null;
   GM.startSearch = function (it, pos, base, icon, onDone, label) {
@@ -2382,18 +2382,18 @@
       // (the numbers come from weapons.js meleeView, the same as the inventory and status screens)
       const curD = P.melee.def, cur = G.weapons.meleeView(P.melee), sm = G.weapons.meleeView({ id: ob.id, def: ob, lv: o.lv || 0, atts: {} });
       const cmp = (label, a, b, fmt, better) => { const up = better === 'low' ? a < b : a > b; const cls = Math.abs(a - b) < 1e-6 ? '' : up ? 'up' : 'down'; return `<div>${label} <b class="${cls}">${fmt(a)}</b> <span style="opacity:.6">(${fmt(b)})</span></div>`; };
-      stats = cmp('💥ダメージ', sm.dmg, cur.dmg, (v) => Math.round(v)) + cmp('⚡攻撃間隔', sm.swing, cur.swing, (v) => v.toFixed(2) + 's', 'low') + cmp('📊DPS', sm.dps, cur.dps, (v) => Math.round(v)) + cmp('📏リーチ', sm.range, cur.range, (v) => +v.toFixed(1) + 'm') + cmp('🔨重撃', sm.heavyDmg, cur.heavyDmg, (v) => Math.round(v)) + cmp('👟移動', sm.moveMul, cur.moveMul, (v) => '×' + v.toFixed(2));
+      stats = cmp('💥ダメージ', sm.dmg, cur.dmg, (v) => Math.round(v)) + cmp('⚡攻撃間隔', sm.swing, cur.swing, (v) => v.toFixed(2) + 's', 'low') + cmp('📊DPS', sm.dps, cur.dps, (v) => Math.round(v)) + cmp('📏リーチ', sm.range, cur.range, (v) => +v.toFixed(1) + 'm') + cmp('🔨ヘビーアタック', sm.heavyDmg, cur.heavyDmg, (v) => Math.round(v)) + cmp('👟移動', sm.moveMul, cur.moveMul, (v) => '×' + v.toFixed(2));
       if (ob.traitDesc) note += '✦ ' + ob.traitDesc + '　';
       { const tv = G.Pawn.tradeValue(P.melee, true); if (tv > 0) note += `♻️ 今の${P.melee.def.name}は下取り +${U.fmt(tv)}🪙　`; }
       note += `⚠ 現在の ${curD.icon}${curD.name} と交換（${G.K('w3')}）`;
     } else if (o.kind === 'forge') {
       cat = '⚒️ 強化サービス'; note = `購入時に強化する武器を選ぶ（上限はレアリティで決まる: ${G.Areas.capText()}）`;
     } else if (o.kind === 'tome') {
-      cat = '📘 スキル強化'; note = '購入時に強化するスキルを選ぶ・価格はそのスキルの Lv で変わる：' + P.skills.filter((s) => s).map((s) => `${s.def.icon}Lv${(s.lv || 0) + 1}`).join(' ');
+      cat = '📘 スキルブースト'; note = '購入時に強化するスキルを選ぶ・価格はそのスキルの Lv で変わる：' + P.skills.filter((s) => s).map((s) => `${s.def.icon}Lv${(s.lv || 0) + 1}`).join(' ');
     } else if (o.kind === 'relic') {
-      cat = '🏺 遺物（常時効果・最大3つ）'; note = `所持遺物 ${GM.relicCount()}/3` + (GM.relicCount() >= 3 ? '　⚠ 購入時に手持ちの遺物と入れ替え' : '');
+      cat = '🏺 レリック（常時効果・最大3つ）'; note = `所持レリック ${GM.relicCount()}/3` + (GM.relicCount() >= 3 ? '　⚠ 購入時に手持ちのレリックと入れ替え' : '');
     } else if (o.kind === 'revive') {
-      cat = '🪔 魂の灯火 · レジェンダリー'; note = `灯火 ${P.revives} → ${P.revives + 1}`;
+      cat = '🪔 ソウルランタン · レジェンダリー'; note = `ランタン ${P.revives} → ${P.revives + 1}`;
     } else if (o.kind === 'attachment') {
       cat = `${G.ATT_SLOTS[ob.slot].icon} アタッチメント（${G.ATT_SLOTS[ob.slot].name}）`;
       const ok = P.weapons.filter((pw) => G.attOk(ob, pw));
@@ -2416,10 +2416,10 @@
       else note = `空きスロット ${G.input.skillKey(free)} に装備`;
     } else {
       const n = P.buffs.get(ob.id) || 0;
-      cat = `🌟 加護 · ${ob.cat === 'trade' || ob.cat === 'curse' ? `<b class="cat-warn">${G.BUFF_CAT[ob.cat].name}</b>` : G.BUFF_CAT[ob.cat].name}${ob.skill ? ` · ${G.SKILL_BY_ID[ob.skill].icon} ${G.SKILL_BY_ID[ob.skill].name}専用` : ob.cat === 'pile' ? ' · 🔨 パイルドライバー専用' : ''}`;
+      cat = `🌟 パーク · ${ob.cat === 'trade' || ob.cat === 'curse' ? `<b class="cat-warn">${G.BUFF_CAT[ob.cat].name}</b>` : G.BUFF_CAT[ob.cat].name}${ob.skill ? ` · ${G.SKILL_BY_ID[ob.skill].icon} ${G.SKILL_BY_ID[ob.skill].name}専用` : ob.cat === 'pile' ? ' · 🔨 パイルドライバー専用' : ''}`;
       if (n) note = `所持 ${n} → ${n + 1}`;
     }
-    if (o.free) note = '🎁 常連客特典：無料！ ' + note;
+    if (o.free) note = '🎁 レギュラーカスタマー特典：無料！ ' + note;
     return { stats, note, cat, action };
   }
   GM.rerollCost = () => GM.price(120 * Math.pow(1.6, GM.shop.rerolls));
@@ -2459,7 +2459,7 @@
       const o = t.o, ob = o.obj;
       if (!o.free) { if (o.kind === 'forge') o.price = GM.forgeRange()[0]; if (o.kind === 'tome') o.price = GM.tomeRange()[0]; } // (a free one stays free)
       if (run.coins < o.price) return deny('🪙 コインが足りない');
-      const done = () => { run.coins -= o.price; o.sold = true; GM.quietUntil = performance.now() + 1200; G.sfx.ui('buy'); G.fx.sparks(o.pos, null, 20, 0xffd070, 4); G.fx.ring(o.pos.clone().setY(o.slot.y), 0.8, 0xffd070, 0.5); o.mesh.visible = false; G.ui.showInteract(null); G.ui.toast(`${ob.icon} ${ob.name} を購入`, 'good'); if (o.kind !== 'item' && o.kind !== 'forge' && o.kind !== 'tome') G.ui.itemCard(ob, o.kind === 'skill' ? '[スキル]' : o.kind === 'ult' ? `[${G.input.skillKey(0)} アルティメット]` : o.kind === 'weapon' ? '[武器]' : o.kind === 'melee' ? `[近接:${G.K('w3')}]` : o.kind === 'revive' ? '[魂の灯火]' : o.kind === 'attachment' ? '[装着]' : '[加護]'); G.ui.refreshWeapon(); G.ui.refreshItems(); if (o.kind !== 'revive' && o.kind !== 'forge' && o.kind !== 'tome') G.save.mark(o.kind === 'buff' ? 'buffs' : 'items', ob.id); };
+      const done = () => { run.coins -= o.price; o.sold = true; GM.quietUntil = performance.now() + 1200; G.sfx.ui('buy'); G.fx.sparks(o.pos, null, 20, 0xffd070, 4); G.fx.ring(o.pos.clone().setY(o.slot.y), 0.8, 0xffd070, 0.5); o.mesh.visible = false; G.ui.showInteract(null); G.ui.toast(`${ob.icon} ${ob.name} を購入`, 'good'); if (o.kind !== 'item' && o.kind !== 'forge' && o.kind !== 'tome') G.ui.itemCard(ob, o.kind === 'skill' ? '[スキル]' : o.kind === 'ult' ? `[${G.input.skillKey(0)} アルティメット]` : o.kind === 'weapon' ? '[武器]' : o.kind === 'melee' ? `[近接:${G.K('w3')}]` : o.kind === 'revive' ? '[ソウルランタン]' : o.kind === 'attachment' ? '[装着]' : '[パーク]'); G.ui.refreshWeapon(); G.ui.refreshItems(); if (o.kind !== 'revive' && o.kind !== 'forge' && o.kind !== 'tome') G.save.mark(o.kind === 'buff' ? 'buffs' : 'items', ob.id); };
       if (o.kind === 'buff') { P.addBuff(ob.id); return done(); }
       if (o.kind === 'armor') { G.Inv.give(P, 'armor', ob.id, 1, { ench: (o.inst && o.inst.ench) || [] }); return done(); }
       if (o.kind === 'revive') { P.revives++; G.sfx.ui('rare'); return done(); }
@@ -2487,7 +2487,7 @@
       if (o.kind === 'weapon') {
         const mkW = () => { const nw = G.weapons.make(ob.id); nw.lv = o.lv || 0; nw.ver++; nw.mag = G.weapons.stats(nw).mag; return nw; };
         if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(mkW()); done(); G.weapons.switchTo(P.weapons.length - 1); return; }
-        return modal('交換する武器を選択', `${ob.icon} <b>${ob.name}</b> と交換する武器を選んでください。手放す武器は<b>下取り</b>されます（買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}＋強化に使ったコインの${Math.round(G.Areas.FORGE_REFUND * 100)}%・初期装備は強化分のみ）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, label: `${G.weapons.keyLabel(pw)}${pw.def.name}${pw.lv ? ' +' + pw.lv : ''}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個（インベントリへ移動）' : ''), onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); G.weapons.equip(false); } })));
+        return modal('交換する武器を選択', `${ob.icon} <b>${ob.name}</b> と交換する武器を選んでください。手放す武器は<b>下取り</b>されます（買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋スクラップサルベージ30%' : ''}＋強化に使ったコインの${Math.round(G.Areas.FORGE_REFUND * 100)}%・初期装備は強化分のみ）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, label: `${G.weapons.keyLabel(pw)}${pw.def.name}${pw.lv ? ' +' + pw.lv : ''}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個（インベントリへ移動）' : ''), onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); G.weapons.equip(false); } })));
       }
       if (o.kind === 'ult') {
         const give = () => { P.skills[0] = G.abilities.makeSlot(ob.id); P.skills[0].cd = 20; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); done(); };
@@ -2581,7 +2581,7 @@
     for (const t of w.triggers) {
       if (t.kind === 'exit' && t.exit && t.exit.open && P.pos.x > t.x0 && P.pos.x < t.x1 && P.pos.z > t.z0 && P.pos.z < t.z1) {
         if (G.Tutorial.active) { G.Tutorial.onGate(t.exit); return; } // practice gates lead nowhere
-        if (G.Tome && G.Tome.gate(t)) return; // (your 秘伝の書 still lies here: held at the gate and told where it is, tome.js)
+        if (G.Tome && G.Tome.gate(t)) return; // (your マスタリーブック still lies here: held at the gate and told where it is, tome.js)
         GM.transitioning = true;
         G.sfx.whoosh(0.8, 0.8); G.sfx.rumble(1, 0.6);
         document.getElementById('fade').classList.add('on');
@@ -2677,7 +2677,7 @@
     GM.enterArea(d.area, d.kind);
     P.hp = P.stats.maxHp; P.invulnT = 3;
     G.sfx.heal();
-    G.ui.toast(`🪔 魂の灯火が燃え尽き、エリア ${d.area} の入口から再び（残り ${P.revives}灯）`, 'good');
+    G.ui.toast(`🪔 ソウルランタンが燃え尽き、エリア ${d.area} の入口から再び（残り ランタン${P.revives}）`, 'good');
     G.ui.showHud(true);
     GM.resume();
   };

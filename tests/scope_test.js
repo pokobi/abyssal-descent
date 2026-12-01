@@ -120,14 +120,14 @@ const PORT = +process.env.COOP_PORT || 9995;
     const aBare = await aim(null), aX2 = await aim('o_x2'), a8 = await aim('o_8x');
     console.log(`      aim (ads:cam): bare ${aBare}, 2x ${aX2}, 8x ${a8}`);
     check(aBare === '1.6:1.6' && aX2 === '2:1.41' && a8 === '8:8', 'fully aimed: 1.6x bare; the 2x zooms the screen a little and its lens the rest; the 8x zooms the whole screen');
-    // ---- 疾風の銃床: a heavy gun is carried as lightly as the plain knife, aiming does not slow it, moving and the air add no spread
+    // ---- ゲイルストック: a heavy gun is carried as lightly as the plain knife, aiming does not slow it, moving and the air add no spread
     {
       const g = JSON.parse(await p.eval(`(() => { const W = G.weapons, P = G.player; const mk = (att) => { const w = W.make('l_bulwark'); w.atts = att ? { stock: 'k_gale' } : {}; w.ver = (w.ver || 0) + 1; return w; };
         const a = W.stats(mk(false)), b = W.stats(mk(true)); const sp = (s, v, air) => { const v0 = P.speedH, g0 = P.grounded, t0 = W.adsT; P.speedH = v; P.grounded = !air; W.adsT = 0; const x = W.currentSpread(s); P.speedH = v0; P.grounded = g0; W.adsT = t0; return x; };
         return JSON.stringify({ m0: a.moveMul, m1: b.moveMul, knife: (G.MELEE.find((m) => m.id === 'm_basic') || {}).moveMul || null, gm: W.GALE_MOVE, s0: [sp(a, 0), sp(a, 8), sp(a, 8, true)], s1: [sp(b, 0), sp(b, 8), sp(b, 8, true)] }); })()`));
       console.log('      ' + JSON.stringify(g));
-      check(g.m0 < 1 && Math.abs(g.m1 - g.gm) < 1e-6 && (g.knife == null || Math.abs(g.knife - g.gm) < 1e-6), `疾風の銃床: a machine gun (x${g.m0}) is carried at the plain knife's speed (x${g.m1})`);
-      check(g.s0[1] > g.s0[0] * 1.2 && g.s0[2] > g.s0[1] && Math.abs(g.s1[1] - g.s1[0]) < 1e-6 && Math.abs(g.s1[2] - g.s1[0]) < 1e-6, '疾風の銃床: moving and the air add no spread (without it they do)');
+      check(g.m0 < 1 && Math.abs(g.m1 - g.gm) < 1e-6 && (g.knife == null || Math.abs(g.knife - g.gm) < 1e-6), `ゲイルストック: a machine gun (x${g.m0}) is carried at the plain knife's speed (x${g.m1})`);
+      check(g.s0[1] > g.s0[0] * 1.2 && g.s0[2] > g.s0[1] && Math.abs(g.s1[1] - g.s1[0]) < 1e-6 && Math.abs(g.s1[2] - g.s1[0]) < 1e-6, 'ゲイルストック: moving and the air add no spread (without it they do)');
     }
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }

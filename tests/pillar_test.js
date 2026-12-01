@@ -1,5 +1,5 @@
 'use strict';
-// 沈む石柱の海 (field_pillars.js): a pillar that sinks takes you down with it (into the dark: back on safe ground, 30% of your max HP),
+// シンキングピラーシー (field_pillars.js): a pillar that sinks takes you down with it (into the dark: back on safe ground, 30% of your max HP),
 // foes stop counting it as ground while it goes, and it comes back up whole. Also: the sinking ones run on their own clock.
 //   node tests/pillar_test.js
 const path = require('path');

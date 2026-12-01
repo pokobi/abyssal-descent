@@ -98,7 +98,7 @@
   const act = (fn) => () => { try { fn(); } catch (e) { console.error(e); G.ui.toast('⚠ ' + e.message, 'warn'); } after(); render(); };
   const toast = (t) => G.ui.toastSmall('🛠 ' + t);
 
-  const TABS = [['run', '🎮 ラン'], ['stat', '🧍 能力値'], ['gear', '🔫 武器'], ['skill', '🔮 スキル'], ['buff', '🌟 加護'], ['item', '🧪 アイテム'], ['spawn', '👹 出現'], ['world', '🌀 異変・他']];
+  const TABS = [['run', '🎮 ラン'], ['stat', '🧍 ステータス'], ['gear', '🔫 武器'], ['skill', '🔮 スキル'], ['buff', '🌟 パーク'], ['item', '🧪 アイテム'], ['spawn', '👹 出現'], ['world', '🌀 アノマリー・他']];
   function render() {
     if (!panel) return;
     saveScroll();
@@ -124,7 +124,7 @@
   function body() {
     for (const k in ACT) delete ACT[k];
     const T = G.Areas.TYPES;
-    const kindName = (k) => (T[k] ? T[k].icon + ' ' + T[k].name : { casino: '🎰 賭場', bank: '🏦 銀行', auction: '🔨 競売', merc: '🗡️ 傭兵', offering: '🙏 献納' }[k] || k);
+    const kindName = (k) => (T[k] ? T[k].icon + ' ' + T[k].name : { casino: '🎰 カジノ', bank: '🏦 アビスバンク', auction: '🔨 オークション', merc: '🗡️ マーセナリー', offering: '🙏 オファリング' }[k] || k);
     if (tab === 'run') {
       ACT.start = () => { const df = panel.querySelector('#dv-diff').value.split(':'); if (panel) panel.remove(); panel = null; back = null; D.keep = true; GM.startRun({ id: df[0], lv: +df[1] || 0 }, null); D.keep = false; GM.run.dev = true; };
       ACT.unlockAll = () => { const c = G.Run.rec(); c.easy = c.normal = c.hard = c.easy || 1; for (let k = 1; k <= 10; k++) c['extra' + k] = c['extra' + k] || 1; G.save.write(); toast('全難易度を解放'); };
@@ -133,22 +133,22 @@
         D.bossOverride = k === 'boss' && b ? b : null; D.bossArea = n;
         GM.area = n; GM.enterArea(n, k); toast(`AREA ${n} ${kindName(k)} へ移動`);
       };
-      const toFinal = () => { const n = G.Run.areas(); D.bossOverride = 'sovereign'; D.bossArea = n; GM.area = n; GM.enterArea(n, 'boss'); toast(`AREA ${n} ラスボス（虚無の君主）へ移動`); };
+      const toFinal = () => { const n = G.Run.areas(); D.bossOverride = 'sovereign'; D.bossArea = n; GM.area = n; GM.enterArea(n, 'boss'); toast(`AREA ${n} ラスボス（ヴォイドソヴリン）へ移動`); };
       ACT.final = toFinal;
       ACT.startFinal = () => { ACT.start(); setTimeout(() => { toFinal(); }, 400); };
-      ACT.skipHalf = () => { const b = G.bosses.active; if (!b || b.def.id !== 'sovereign' || b.form !== 1 || b.state !== 'fight') return toast('前半の虚無の君主と戦っていない'); b.hp = 0; b.onPartDeath(b.main); };
+      ACT.skipHalf = () => { const b = G.bosses.active; if (!b || b.def.id !== 'sovereign' || b.form !== 1 || b.state !== 'fight') return toast('前半のヴォイドソヴリンと戦っていない'); b.hp = 0; b.onPartDeath(b.main); };
       ACT.clear = () => { if (!GM.areaCleared) GM.clearArea(); };
       ACT.bossNow = () => { const w = G.world; if (GM.stage !== 'boss' || !w.arenaCenter) return toast('ボスエリアではない'); P.pos.set(w.arenaCenter.x, (w.roadFloorY ? 0 : P.pos.y) + 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); }; // (the last field starts once you are on the tiles, past its ledge)
       ACT.gates = () => { G.Areas.openGates(true); GM.areaCleared = true; };
       ACT.next = () => { const n = GM.area + 1; GM.area = n; GM.enterArea(n, G.Run.isBoss(n) ? 'boss' : 'combat'); };
       // the class (its own effect and strengths; the gear in hand stays)
-      for (const c of G.Classes ? G.Classes.LIST : []) ACT['cls_' + c.id] = () => { P.cls = c.id; GM.run.cls = c.id; P._cs = null; P.perks = []; P.recalc(); P.hp = Math.min(P.hp, P.stats.maxHp); toast(`${c.icon} ${c.name}に変更（秘伝はなし）`); };
-      // 秘伝: on / off (a perk of the same scroll is swapped for it)
-      for (const id in (G.Classes ? G.Classes.PERK : {})) ACT['pk_' + id] = () => { const pk = G.Classes.PERK[id]; if (pk.cls !== P.cls) return; const had = (P.perks || []).indexOf(id) >= 0; P.perks = (P.perks || []).filter((x) => !G.Classes.PERK[x] || G.Classes.PERK[x].tier !== pk.tier); if (!had) P.perks.push(id); P._cs = null; P.recalc(); toast(`${pk.icon} 秘伝「${pk.name}」を${had ? '外した' : '付けた'}`); };
+      for (const c of G.Classes ? G.Classes.LIST : []) ACT['cls_' + c.id] = () => { P.cls = c.id; GM.run.cls = c.id; P._cs = null; P.perks = []; P.recalc(); P.hp = Math.min(P.hp, P.stats.maxHp); toast(`${c.icon} ${c.name}に変更（マスタリーはなし）`); };
+      // マスタリー: on / off (a perk of the same scroll is swapped for it)
+      for (const id in (G.Classes ? G.Classes.PERK : {})) ACT['pk_' + id] = () => { const pk = G.Classes.PERK[id]; if (pk.cls !== P.cls) return; const had = (P.perks || []).indexOf(id) >= 0; P.perks = (P.perks || []).filter((x) => !G.Classes.PERK[x] || G.Classes.PERK[x].tier !== pk.tier); if (!had) P.perks.push(id); P._cs = null; P.recalc(); toast(`${pk.icon} マスタリー「${pk.name}」を${had ? '外した' : '付けた'}`); };
       ACT.heal = () => { P.dead = false; P.hp = P.stats.maxHp; P.st = {}; };
       ACT.kill = () => { for (const e of G.enemies.list) if (e.alive && !e.boss) { e.hp = 0; G.combat.killEnemy(e, { src: 'clear', proc: true }, 0); } };
       ACT.killBoss = () => { const b = G.bosses.active; if (b && !b.dead) { if (b.parts) for (const p of b.parts) p.hp = 0; b.hp = 0; b.kill(); } };
-      ACT.codex = () => { const c = G.save.data.codex; for (const e of G.ENEMIES) c.enemies[e.id] = 1; for (const b of G.BOSSES) c.bosses[b.id] = 1; for (const b of G.BUFFS) c.buffs[b.id] = 1; for (const a of [].concat(G.WEAPONS, G.MELEE, G.ATTACHMENTS, G.ITEMS, G.SKILLS)) c.items[a.id] = 1; G.save.data.records.bestArea = Math.max(G.save.data.records.bestArea || 0, 300); G.save.write(); toast('図鑑を全開放'); };
+      ACT.codex = () => { const c = G.save.data.codex; for (const e of G.ENEMIES) c.enemies[e.id] = 1; for (const b of G.BOSSES) c.bosses[b.id] = 1; for (const b of G.BUFFS) c.buffs[b.id] = 1; for (const a of [].concat(G.WEAPONS, G.MELEE, G.ATTACHMENTS, G.ITEMS, G.SKILLS)) c.items[a.id] = 1; G.save.data.records.bestArea = Math.max(G.save.data.records.bestArea || 0, 300); G.save.write(); toast('コーデックスを全開放'); };
       ACT.tut = () => { if (panel) panel.remove(); panel = null; back = null; G.Tutorial && G.Tutorial.start ? G.Tutorial.start() : toast('チュートリアルなし'); };
       ACT.off = () => { D.disable(); D.close(); G.ui.toast('🛠 デバッグモードを終了しました', 'good'); };
       // rebuild the area you are in, in the picked field (same area number and kind)
@@ -161,7 +161,7 @@
       const fieldSec = `${sec('フィールド（試し遊び）')}
         <div class="dv-row">場所 <select id="dv-field"><option value="" ${D.pick.field ? '' : 'selected'}>自動（抽選のまま）</option>${fieldOpts}</select> 青の深層 ${blueSel}</div>
         ${inRun() ? `<div class="dv-row">${btn('rebuild', '🔁 今のエリアをこの場所で作り直す', 'pri')}${btn('next', '⏭ 次のエリア')}<span class="dv-note">今: ${esc(RP.FIELD_NAME[fieldNow] || fieldNow || '—')}${drawn ? ' ・ このランの抽選: ' + drawn.map((f) => esc(RP.FIELD_NAME[f] || f)).join(' → ') : ''}</span></div>` : ''}
-        <div class="dv-note">指定している間、どの区間も（商人の間・守護者の間も）この場所で作られます。深さ・敵の強さ・守護者は区間のまま。変えると次に入るエリアから効きます。指定は再読み込みしても残り、デバッグモードの間だけ効きます。</div>`;
+        <div class="dv-note">指定している間、どの区間も（マーチャントホール・ガーディアンホールも）この場所で作られます。深さ・敵の強さ・ガーディアンは区間のまま。変えると次に入るエリアから効きます。指定は再読み込みしても残り、デバッグモードの間だけ効きます。</div>`;
       const bosses = G.BOSSES.filter((b) => !b.codexOnly).map((b) => `<option value="${b.id}">${b.icon || '👿'} ${esc(b.name)}</option>`).join('');
       return `${sec('ラン')}
         <div class="dv-row">難易度 <select id="dv-diff">${['easy', 'normal', 'hard'].map((k) => `<option value="${k}:0" ${G.Run.cur.id === k ? 'selected' : ''}>${G.Run.DIFFS[k].name}</option>`).join('')}${Array.from({ length: 10 }, (_, i) => `<option value="extra:${i + 1}" ${G.Run.cur.id === 'extra' && G.Run.cur.lv === i + 1 ? 'selected' : ''}>エクストラ${i + 1}</option>`).join('')}</select></div>
@@ -176,10 +176,10 @@
         <div class="dv-row">${btn('heal', '❤️ 全回復・状態異常解除')}${btn('kill', '💀 敵を全滅')}${btn('killBoss', '👑 ボスを倒す')}</div>
         <div class="dv-row">${tog('god', '無敵')}${tog('oneHit', '一撃必殺')}${tog('noCd', 'クールタイムなし')}${tog('freeze', '敵を停止')}</div>
         <div class="dv-row">クラス ${(G.Classes ? G.Classes.LIST : []).map((c) => btn('cls_' + c.id, c.icon + ' ' + c.name, P.cls === c.id ? 'pri' : '')).join('')}</div>
-        <div class="dv-row">秘伝 ${(G.Classes && G.Classes.PERKS[P.cls] ? G.Classes.PERKS[P.cls].flat() : []).map((pk) => btn('pk_' + pk.id, pk.icon + ' ' + pk.name, (P.perks || []).indexOf(pk.id) >= 0 ? 'pri' : '')).join('')}</div>
-        <div class="dv-row">ゲーム速度 ${[0.25, 0.5, 1, 2, 4].map((v) => `<button class="dv-b${GM.dev.speed === v ? ' pri' : ''}" data-speed="${v}">×${v}</button>`).join('')}</div>` : '<div class="dv-note">ランを開始すると、エリア移動・能力値・装備などのタブが使えます。</div>'}
+        <div class="dv-row">マスタリー ${(G.Classes && G.Classes.PERKS[P.cls] ? G.Classes.PERKS[P.cls].flat() : []).map((pk) => btn('pk_' + pk.id, pk.icon + ' ' + pk.name, (P.perks || []).indexOf(pk.id) >= 0 ? 'pri' : '')).join('')}</div>
+        <div class="dv-row">ゲーム速度 ${[0.25, 0.5, 1, 2, 4].map((v) => `<button class="dv-b${GM.dev.speed === v ? ' pri' : ''}" data-speed="${v}">×${v}</button>`).join('')}</div>` : '<div class="dv-note">ランを開始すると、エリア移動・ステータス・装備などのタブが使えます。</div>'}
         ${sec('その他')}
-        <div class="dv-row">${btn('codex', '📖 図鑑を全開放')}${btn('unlockAll', '🔓 全難易度を解放')}${btn('off', '⏏ デバッグモード終了', 'warn')}</div>
+        <div class="dv-row">${btn('codex', '📖 コーデックスを全開放')}${btn('unlockAll', '🔓 全難易度を解放')}${btn('off', '⏏ デバッグモード終了', 'warn')}</div>
         <div class="dv-note">F9 でいつでもこのパネルを開閉できます。デバッグを使ったランは記録に残りません。</div>`;
     }
     if (tab === 'stat') {
@@ -201,7 +201,7 @@
           const cur = P.stats[k], mod = P.devMods[k] || 0;
           if (Math.abs(want - cur) > 1e-9) P.devMods[k] = mod + (want - cur);
         }
-        P.recalc(); toast('能力値を反映');
+        P.recalc(); toast('ステータスを反映');
       };
       const SN = G.STAT_NAMES;
       const rows = keys.filter((k) => k !== 'maxHp' && (!query.stat || k.toLowerCase().includes(query.stat.toLowerCase()) || (SN[k] && SN[k][1].includes(query.stat)))).map((k) => `<div class="dv-st"><span>${SN[k] ? SN[k][0] + ' ' + SN[k][1] : ''}<small>${k}</small></span>${num('dvs-' + k, +(+P.stats[k]).toFixed(4), 0.01)}${P.devMods && P.devMods[k] ? '<em>✎</em>' : ''}</div>`).join('');
@@ -209,11 +209,11 @@
         <div class="dv-grid">
           <label>HP ${num('dv-hp', Math.ceil(P.hp))}</label><label>最大HP永続ボーナス ${num('dv-pmh', P.permMaxHp || 0)}</label>
           <label>オーバーシールド ${num('dv-os', Math.ceil(P.os || 0))}</label><label>コイン ${num('dv-coin', GM.run.coins)}</label>
-          <label>魂の灯火 ${num('dv-rev', P.revives || 0)}</label><label>パイル書Lv ${num('dv-pile', P.pileTome || 0)}</label>
+          <label>ソウルランタン ${num('dv-rev', P.revives || 0)}</label><label>パイル書Lv ${num('dv-pile', P.pileTome || 0)}</label>
         </div>
         <div class="dv-row">${btn('setBasic', '✔ 反映', 'pri')}${btn('addCoin', '🪙 +10,000')}<span class="dv-note">最大HP: ${P.stats.maxHp}・パイルLv: ${P.pileLevel()}</span></div>
-        ${sec('全能力値（最終値を入力 → 反映）')}
-        <div class="dv-row">${search('stat', '能力値を絞り込み')}${btn('setStats', '✔ 反映', 'pri')}${btn('resetMods', '↺ 変更を戻す')}</div>
+        ${sec('全ステータス（最終値を入力 → 反映）')}
+        <div class="dv-row">${search('stat', 'ステータスを絞り込み')}${btn('setStats', '✔ 反映', 'pri')}${btn('resetMods', '↺ 変更を戻す')}</div>
         <div class="dv-stats">${rows}</div>`;
     }
     if (tab === 'gear') {
@@ -254,7 +254,7 @@
         return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)}</span>${[1, 2, 3].map((i) => btn(`ss${i}-` + o.id, G.input.skillKey(i))).join('')}</div>`;
       }).join('');
       return `${sec('スロット')}${[0, 1, 2, 3].map(slotRow).join('')}
-        <div class="dv-note">スキル強化（各スキル専用の加護）は「加護」タブで「skill」や名前で検索できます。</div>
+        <div class="dv-note">スキルブースト（各スキル専用のパーク）は「パーク」タブで「skill」や名前で検索できます。</div>
         ${search('s', 'スキル・アルティメットを検索')}
         ${sec('アルティメット')}<div class="dv-list">${list(G.ULTS, true)}</div>
         ${sec('スキル')}<div class="dv-list">${list(G.SKILLS.filter((s) => !s.ult), false)}</div>`;
@@ -265,11 +265,11 @@
       ACT.clearBuffs = () => { P.buffs.clear(); P.buffState = {}; P.recalc(); };
       const rows = G.BUFFS.filter((b) => (!fc || b.cat === fc) && match('b', b)).map((b) => {
         const n = P.buffs.get(b.id) || 0;
-        ACT['b+' + b.id] = () => { if (b.cat === 'relic' && !n && GM.relicCount() >= 3) toast('遺物は3つまで（上限無視で追加）'); P.addBuff(b.id); };
+        ACT['b+' + b.id] = () => { if (b.cat === 'relic' && !n && GM.relicCount() >= 3) toast('レリックは3つまで（上限無視で追加）'); P.addBuff(b.id); };
         ACT['b-' + b.id] = () => { const c = P.buffs.get(b.id) || 0; if (c > 1) P.buffs.set(b.id, c - 1); else P.buffs.delete(b.id); P.recalc(); };
         return `<div class="dv-it${n ? ' own' : ''}" style="--rc:${R(b.rarity)}" title="${esc(b.desc)}"><span>${b.icon} ${esc(b.name)} <small>${b.cat}${b.skill ? '·' + b.skill : ''}</small>${n ? ` <b>×${n}</b>` : ''}</span>${n ? btn('b-' + b.id, '−') : ''}${btn('b+' + b.id, '+')}</div>`;
       }).join('');
-      return `${sec(`加護（所持 ${P.buffs.size}）`)}
+      return `${sec(`パーク（所持 ${P.buffs.size}）`)}
         <div class="dv-row">${search('b', '名前・効果・id で検索')}<select id="dv-bcat"><option value="">全カテゴリ</option>${cats.map((c) => `<option ${c === fc ? 'selected' : ''}>${c}</option>`).join('')}</select>${btn('clearBuffs', '全て外す', 'warn')}</div>
         <div class="dv-list tall">${rows}</div>`;
     }
@@ -286,9 +286,9 @@
       const vl = G.VALUABLES.filter((o) => match('i', o)).map((o) => { ACT['vl-' + o.id] = () => G.Inv.give(P, 'valuable', o.id, cnt()); return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)} <small>${o.value}🪙</small></span>${btn('vl-' + o.id, '+個数')}</div>`; }).join('');
       ACT.clearBag = () => { P.bag.items = []; for (const k in P.spec || {}) P.spec[k].items = []; G.Inv.changed(P.bag); };
       ACT.openInv = () => { D.close(); setTimeout(() => G.InvUI.open(null), 50); };
-      return `${sec('インベントリ')}<div class="dv-row">${btn('openInv', '🎒 インベントリを開く')}${btn('clearBag', 'インベントリを空にする', 'warn')}</div>${search('i', 'アイテム・防具・金品を検索')}
-        <div class="dv-row">個数 ${num('dv-icount', query.icount || 10)}<span class="dv-note">「+個数」はこの数だけ入る（アイテム・金品。入りきらない分は入らない）</span></div>
-        ${sec('アイテム')}<div class="dv-list">${rows}</div>${sec('防具（125種）')}<div class="dv-list">${ar}</div>${sec('金品')}<div class="dv-list">${vl}</div>`;
+      return `${sec('インベントリ')}<div class="dv-row">${btn('openInv', '🎒 インベントリを開く')}${btn('clearBag', 'インベントリを空にする', 'warn')}</div>${search('i', 'アイテム・防具・トレジャーを検索')}
+        <div class="dv-row">個数 ${num('dv-icount', query.icount || 10)}<span class="dv-note">「+個数」はこの数だけ入る（アイテム・トレジャー。入りきらない分は入らない）</span></div>
+        ${sec('アイテム')}<div class="dv-list">${rows}</div>${sec('防具（125種）')}<div class="dv-list">${ar}</div>${sec('トレジャー')}<div class="dv-list">${vl}</div>`;
     }
     if (tab === 'spawn') {
       const ensSel = query.en || G.ENEMIES[0].id;
@@ -303,7 +303,7 @@
           if (def.flyer) p.y += 3;
           const e = G.enemies.spawn(def, lv, p, { elite: el || ch, hpMul: (GM.areaMods ? GM.areaMods.hp : 1) * (ch ? 2.2 : 1), scale: ch ? 1.3 : 1 });
           if (!e) continue;
-          if (ch) { e.champion = true; e.makeCurseRing(0xff3018); e.def = Object.assign({}, e.def, { name: '覇者・' + e.def.name }); }
+          if (ch) { e.champion = true; e.makeCurseRing(0xff3018); e.def = Object.assign({}, e.def, { name: 'チャンピオン ' + e.def.name }); }
           if (mk) { e.marked = true; e.markTarget(ch); }
           G.Depth.onSpawn(e, {});
         }
@@ -317,9 +317,9 @@
         <div class="dv-row">${search('e', 'モンスターを検索')}</div>
         <div class="dv-row"><select id="dv-en" class="wide">${opts}</select></div>
         <div class="dv-row">数 ${num('dv-ecount', 1)} レベル ${num('dv-elv', Math.max(1, GM.area))}
-          <label class="dv-tog"><input type="checkbox" id="dv-eelite"> 精鋭</label><label class="dv-tog"><input type="checkbox" id="dv-echamp"> 覇者</label><label class="dv-tog"><input type="checkbox" id="dv-emark"> 標的</label></div>
+          <label class="dv-tog"><input type="checkbox" id="dv-eelite"> エリート</label><label class="dv-tog"><input type="checkbox" id="dv-echamp"> チャンピオン</label><label class="dv-tog"><input type="checkbox" id="dv-emark"> ターゲット</label></div>
         <div class="dv-row">${btn('spawn', '👹 出現', 'pri')}${btn('kill2', '💀 全滅')}${btn('tele', '🌀 照準位置へテレポート')}${btn('mimic', '🎁 宝箱（豪華）を置く')}</div>
-        <div class="dv-note">ボスと戦うには「ラン」タブでボス・種類「守護者の間」を選んで移動してください。</div>`;
+        <div class="dv-note">ボスと戦うには「ラン」タブでボス・種類「ガーディアンホール」を選んで移動してください。</div>`;
     }
     if (tab === 'world') {
       const A = G.Depth.ANOMS;
@@ -329,8 +329,8 @@
       ACT.shop = () => G.Areas.spawnMiniShop && G.Areas.spawnMiniShop(true);
       ACT.dawn = () => GM.startDawn && GM.startDawn();
       return `${sec('報酬・施設')}
-        <div class="dv-row">${btn('reward', '🌟 加護選択を出す')}${btn('boost', '👑 強大な加護選択')}${btn('shop', '🛒 ミニショップを出す')}${btn('dawn', '🌅 夜明け演出')}</div>
-        ${sec('異変（このエリアに追加）')}<div class="dv-list">${rows}</div>`;
+        <div class="dv-row">${btn('reward', '🌟 パーク選択を出す')}${btn('boost', '👑 強大なパーク選択')}${btn('shop', '🛒 ミニショップを出す')}${btn('dawn', '🌅 夜明け演出')}</div>
+        ${sec('アノマリー（このエリアに追加）')}<div class="dv-list">${rows}</div>`;
     }
     return '';
   }

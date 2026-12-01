@@ -1,5 +1,5 @@
 'use strict';
-// 地下墓所 (catacombs, the entrance tier): 納骨壁の大回廊, the great ossuary nave.
+// カタコーム (catacombs, the entrance tier): 納骨壁の大回廊, the great ossuary nave.
 //   A long, narrow nave under a high vault, from the stair hall at the south to the vestibule with the gates at the north. Its two long
 //   walls rise in tiers of burial niches: the nave's floor, a terrace 4.5 m up, a second one 9 m up against the wall, then the wall
 //   up to the vault. Stairs climb the terraces' faces; stone bridges cross the nave between the first terraces. Small burial chapels

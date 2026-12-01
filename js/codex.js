@@ -19,7 +19,7 @@
     ['boss', '👑 ボス', () => G.BOSSES.filter((b) => !(G.RETIRED_BOSSES || []).includes(b.id) && !extraHidden('boss', b))],
     ['stage', '🗺️ フィールド', () => stages()],
     ['depth', '🌀 アビス', () => G.Depth.CODEX],
-    ['rx', '🌈 属性リアクション', () => G.Elem.CODEX],
+    ['rx', '🌈 属性反応', () => G.Elem.CODEX],
   ];
   let tab = 'buff', sel = null, query = '', backFn = null;
   // The hidden top difficulty (エクストラ) does not exist for a player who has not cleared Hard: what only belongs to it (the abyssal variants of the
@@ -191,7 +191,7 @@
       html += bar('🔨', 'ヘビーアタックダメージ', o.dmg * o.heavy[0], 320, String(Math.round(o.dmg * o.heavy[0])));
       html += bar('🔨', 'ヘビーアタック倍率', o.heavy[0], 3.5, '×' + o.heavy[0]);
       html += bar('👟', '移動速度', o.moveMul - 0.6, 0.4, '×' + o.moveMul.toFixed(2)); // (the knife = x1.00, the top; the bar runs from x0.60)
-      html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / 左:連撃 / 右:ヘビーアタック</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.elem ? `<span class="tag">${{ burn: '🔥 バーン', frost: '❄️ チル', poison: '☠️ ポイズン', shock: '⚡ ショック' }[o.elem]} ${Math.round(o.elemChance * 100)}%</span>` : ''}${o.critChance ? `<span class="tag">💢 クリティカル+${Math.round(o.critChance * 100)}%</span>` : ''}${o.lifesteal ? `<span class="tag">🩸 ライフスティール${Math.round(o.lifesteal * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
+      html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / 左:連撃 / 右:ヘビーアタック</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.elem ? `<span class="tag">${{ burn: '🔥 炎上', frost: '❄️ 冷気', poison: '☠️ 毒', shock: '⚡ 電撃' }[o.elem]} ${Math.round(o.elemChance * 100)}%</span>` : ''}${o.critChance ? `<span class="tag">💢 会心+${Math.round(o.critChance * 100)}%</span>` : ''}${o.lifesteal ? `<span class="tag">🩸 吸血${Math.round(o.lifesteal * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
     } else if (tab === 'enemy') {
       const lv = Math.max(1, o.minArea);
       html += bar('❤️', 'HP (Lv.1)', o.hp, 900);
@@ -276,7 +276,7 @@
     foundry: { icon: '🔥', rarity: 'epic', desc: '溶けた鉄の湖の上に建つ、まだ機械の動く溶鉱炉。溶鉄に落ちると熱に弾き返され、元の場所に戻る。吊られたるつぼを撃つと、真下に溶鉄が降り注ぐ。' },
     frozen: { icon: '❄️', rarity: 'rare', desc: '凍りついた地底湖の上の霊廟。氷の床はよく滑り、爆発や落ちる氷柱でひびが入って二度目で割れる。水に落ちると最後に立っていた岸へ戻される。' },
     sanctum: { icon: '☁️', rarity: 'epic', desc: 'フォルススカイに浮かぶ、白い石の島々の聖域。雲の下は闇。島の縁のウィンドスタチューを目覚めさせると、突風が敵を奈落へ押し流す。' },
-    ruin: { icon: '🕳️', rarity: 'epic', desc: '蒼い炎が燃える、迷宮の最奥の廃都。谷で二分された3階建てで、谷底と床の裂け目からブルーフレイムが噴き出す（触れると高レベルのバーン）。「湧き墓」が中層より多い。' },
+    ruin: { icon: '🕳️', rarity: 'epic', desc: '蒼い炎が燃える、迷宮の最奥の廃都。谷で二分された3階建てで、谷底と床の裂け目からブルーフレイムが噴き出す（触れると高レベルの炎上）。「湧き墓」が中層より多い。' },
     spire: { icon: '⛪', rarity: 'epic', desc: '奈落へ逆さに落ち、谷に挟まった大聖堂。天井だったヴォールトの上を歩く。交差部の大穴と東西の切れ目の先は奈落。' },
     plant: { icon: '⚡', rarity: 'epic', desc: '地下の洞窟に建つ、放棄された発電所。時々電源が入り、床の鉄板や電線に電気が流れる（触れるとダメージ）。近くの配電箱を壊すと、その仕掛けがしばらく止まる。' },
   };

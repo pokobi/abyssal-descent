@@ -158,7 +158,7 @@
   };
 
   // ---------------- state ----------------
-  // (how many are to hand: abilities.js grenHave / grenOwned - the グレネーディア's fragmentation grenades never run out)
+  // (how many are to hand: abilities.js grenHave / grenOwned - the 擲弾兵's fragmentation grenades never run out)
   const have = (id) => G.abilities.grenHave(id);
   function owned() { return G.abilities.grenOwned(); }
   GH.toggle = function () {
@@ -226,7 +226,7 @@
       if (!h.thrown && h.t >= 0.06) {
         h.thrown = true;
         const id = h.id;
-        G.abilities.grenSpend(id); // (再利用: 30% kept; the グレネーディア's fragmentation grenades: none taken)
+        G.abilities.grenSpend(id); // (再利用: 30% kept; the 擲弾兵's fragmentation grenades: none taken)
         spoonOff();
         if (grp && grp.userData.item) grp.userData.item.visible = false;
         G.abilities.releaseGrenade(id, h.under);

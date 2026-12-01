@@ -14,13 +14,13 @@
   const F = (G.Fields = {});
   const U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
   F.KINDS = {
-    water: { name: 'シャロウズ', icon: '💧', tip: 'シャロウズ：少し遅くなる・バーンが消える・自分にも中の敵にも水属性が付く' },
+    water: { name: 'シャロウズ', icon: '💧', tip: 'シャロウズ：少し遅くなる・炎上が消える・自分にも中の敵にも水属性が付く' },
     lava: { name: 'ラヴァ', icon: '🌋', tip: 'ラヴァ：踏むと激しく燃え、炎属性が付く' },
     // (a blue-flame patch is a 'lava' field with blue = true: the same burning, in the ruined depths)
     moss: { name: 'モス', icon: '🌿', tip: 'モス：足が滑る・スライディングが伸びる' },
     ice: { name: 'アイスシート', icon: '❄️', tip: 'アイスシート：とても滑る・自分にも上の敵にも氷属性が付く' },
     mud: { name: 'マッドスワンプ', icon: '🟫', tip: 'マッドスワンプ：移動とジャンプが重くなる（敵も遅くなる）' },
-    poison: { name: 'ポイズンスワンプ', icon: '☠️', tip: 'ポイズンスワンプ：浸かるとポイズンを受ける（敵も）' },
+    poison: { name: 'ポイズンスワンプ', icon: '☠️', tip: 'ポイズンスワンプ：浸かると毒を受ける（敵も）' },
     holy: { name: 'ホーリースプリング', icon: '✨', tip: 'ホーリースプリング：立っている間HPが回復する（枯れるまで）' },
     oil: { name: 'オイルプール', icon: '🛢️', tip: 'オイルプール：炎や爆発で引火し、しばらく燃え続ける（燃えている間は炎属性が付く）' },
     thorns: { name: 'ソーンブッシュ', icon: '🌵', tip: 'ソーンブッシュ：動くと傷つく・遅くなる（敵も傷つく）' },

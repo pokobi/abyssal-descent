@@ -1,7 +1,7 @@
 'use strict';
 // What an arm's own effect and a part's promise do where the shot lands (weapons.js / combat.js), and what a save keeps of them:
 // 吸血 (ブラッドヴァイパー, ファイナルロア, フェニックスブレス), 撃破で即装填 (リーパーズシックスシューター), サイレントアート's +40%, 連鎖雷 on a bolt (雷霆弩),
-// the parts on rounds that fly (bolts, nails, harpoons: シルバーバレット, 吸血弾, ソウルイーターラウンド, the sure crits of 隠密 and マジックバレットトリガー, the スナイパー's
+// the parts on rounds that fly (bolts, nails, harpoons: シルバーバレット, 吸血弾, ソウルイーターラウンド, the sure crits of 隠密 and マジックバレットトリガー, the 狙撃手's
 // gauge on a head), 魂喰らい's count through a checkpoint and the bag, 喰魂's layers through a mid-area save, ファーストショット's five rounds,
 // フラッシュハイダー's smaller flash, and the coins a bank, a bet or a slot hands back (no coin-gain bonus on them, no onCoin).
 //   node tests/trait_test.js
@@ -108,14 +108,14 @@ window.T = {
     check(near(cr.magic, cr.cm, 0.02) && cr.next && near(cr.none, 1, 0.02) && !cr.noneNext, `マジックバレットトリガー on a bolt: the sure crit (x${r2(cr.magic)}) and the next one armed; a bolt that did not crit arms nothing (x${r2(cr.none)})`);
     check(near(cr.both, Math.max(4, cr.cm), 0.02) && near(cr.gBoth, Math.max(4, cr.cm), 0.02) && near(cr.gMagic, cr.cm, 0.02), `隠密 with another sure crit keeps its own multiplier (bolt x${r2(cr.both)}, gun x${r2(cr.gBoth)}; 魔弾 alone x${r2(cr.gMagic)})`);
 
-    // ---------------- スナイパー: a bolt in the head gives the gauge back like any round
+    // ---------------- 狙撃手: a bolt in the head gives the gauge back like any round
     const sn = await J(p, `const P = T.as('sniper'); const W = G.weapons, C = G.Classes; T.clean(); const w = T.gun('c_hunter'); const e = T.mk(6);
       const hd = e.hitW.find((h) => h.part === 'head'); if (!hd) return { parts: e.hitW.map((h) => h.part) };
       let n = 0, f2 = -1; const f0 = C.focusHit; C.focusHit = function (e2, info, s) { if (info.head && s && s.focusShot) n++; const r = f0.apply(this, arguments); f2 = C.state().focus; return r; };
       const d0 = G.combat.damageEnemy; let part = ''; G.combat.damageEnemy = function (e2, a, info) { if (e2 === e && info) part += (info.part || '?') + ' '; return d0.apply(this, arguments); };
       try { const d = new THREE.Vector3(-Math.sin(T.yaw), 0, -Math.cos(T.yaw)), o = hd.w.clone().addScaledVector(d, -4); C.state().focus = 1; W.adsT = 1; const s = C.shot(W.stats(w)); W.fireProjectile(w, s, o.clone(), o, d); const f1 = C.state().focus; T.step(0.3);
         return { n, f1, f2, part, lost: T.lost(e), full: !!(s.focusShot && s.focusShot.full) }; } finally { C.focusHit = f0; G.combat.damageEnemy = d0; W.adsT = 0; T.clean(); }`);
-    check(sn.full && sn.lost > 0 && sn.n === 1 && sn.f1 === 0 && sn.f2 === 0.5 && /^head/.test(sn.part || ''), `スナイパー: a bolt in the head gives the gauge back (${sn.n} head hit told to the class; the gauge ${r2(sn.f1 || 0)} -> ${r2(sn.f2 || 0)}; it struck: ${sn.part || ''}) ${sn.parts ? 'no head on the dummy: ' + sn.parts : ''}`);
+    check(sn.full && sn.lost > 0 && sn.n === 1 && sn.f1 === 0 && sn.f2 === 0.5 && /^head/.test(sn.part || ''), `狙撃手: a bolt in the head gives the gauge back (${sn.n} head hit told to the class; the gauge ${r2(sn.f1 || 0)} -> ${r2(sn.f2 || 0)}; it struck: ${sn.part || ''}) ${sn.parts ? 'no head on the dummy: ' + sn.parts : ''}`);
 
     // ---------------- ソウルイーターラウンド: on a hit, on a bolt, +1% a kill, halved in the next area, kept by a checkpoint and by the bag
     const so = await J(p, `const P = T.as('assault'); const W = G.weapons, GM = G.game, C = G.combat; T.clean();

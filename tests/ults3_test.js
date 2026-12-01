@@ -310,7 +310,7 @@ function mark() {
   // after it: an ordinary hit again
   u.secs(s.def.p.dur + 1.2);
   const plain = hit({}), forcedOff = hit({ forceCrit: true });
-  R.crit = { onMark: onMark.map((d) => +d.toFixed(2)), plain: +plain.toFixed(2), forcedOn: +forcedOn.toFixed(2), forcedOff: +forcedOff.toFixed(2), cm, left: marked().length, unmarked, noAug, noBonusText: !/クリティカルダメージ/.test(desc), noCm: s.def.p.cm === undefined && !A.markMul };
+  R.crit = { onMark: onMark.map((d) => +d.toFixed(2)), plain: +plain.toFixed(2), forcedOn: +forcedOn.toFixed(2), forcedOff: +forcedOff.toFixed(2), cm, left: marked().length, unmarked, noAug, noBonusText: !/会心ダメージ/.test(desc), noCm: s.def.p.cm === undefined && !A.markMul };
   u.put(u.open);
   return JSON.stringify(R);
 }

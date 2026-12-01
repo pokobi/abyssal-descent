@@ -2,7 +2,7 @@
 // Field gimmicks (gimmick.js) of the depths:
 //   sluice   - フラッデッドコリドー: a sluice gate in the wall and the wheel that opens it, on the nearest walkway. Turn the wheel: the gate rises,
 //              a surge rolls out across the hall (8 m wide, its front is where it hits) and a current runs behind it for a few seconds.
-//              Monsters in the water are swept along, slowed, soaked (water: volt on them is リーク); you are only carried if you are in it.
+//              Monsters in the water are swept along, slowed, soaked (water: volt on them is 漏電); you are only carried if you are in it.
 //   crucible - ファーネスデプス: a crucible of molten iron hanging from the vault on two red-hot chains. Shoot it or a chain: a chain snaps, the
 //              crucible swings down and pours; where the iron lands (3 m round) it burns terribly, and the pool stays molten for 10 s.
 //   gale     - スカイサンクチュアリ: a statue on an island's rim that breathes the wind. Wake it (the key, a shot, a blow): after a breath in, a gale
@@ -25,7 +25,7 @@
   const SL = { open: 0.8, wave: 0.5, speed: 11, hw: 4, flow: 4.6, H: 1.0 };
   Gm.K.sluice = {
     name: 'スルースホイール', icon: '🛞', rc: '#7ac8e0', cat: '回す — 調べる',
-    desc: '壁の水門が開き、激流（幅約8m）が広間を横切る。水の中の敵は押し流され、遅くなり、水属性が付く（雷でリーク）。歩廊の上は安全。一度きり。',
+    desc: '壁の水門が開き、激流（幅約8m）が広間を横切る。水の中の敵は押し流され、遅くなり、水属性が付く（雷で漏電）。歩廊の上は安全。一度きり。',
     interact: { verb: '回す', doing: '車輪を回している…', dur: 1.5 },
     build(g, w) {
       const iron = w.mats.iron, stone = w.mats.block, trim = w.mats.trim, s = g.sgn; // (s: the way the water runs, away from the wall)

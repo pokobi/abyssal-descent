@@ -1425,7 +1425,7 @@
     if (!on) {
       fireT = 0;
       if (fireLv > 0) { fireCool -= dt; if (fireCool <= 0) { fireCool = 0.35; fireLv--; } }
-      fireEl.classList.toggle('on', fireLv > 0); if (fireLv > 0) fireEl.textContent = `🔥 バーン ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
+      fireEl.classList.toggle('on', fireLv > 0); if (fireLv > 0) fireEl.textContent = `🔥 炎上 ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
       return;
     }
     fireT += dt; fireTick -= dt; fireWarnT -= dt; fireCool = 0.35;
@@ -1433,7 +1433,7 @@
     if (fireT < 0.25) return;
     if (fireWarnT <= 0) { fireWarnT = 4; G.ui.toast('🔥 高所は炎に包まれている！ 降りろ！', 'warn'); }
     if (fireTick <= 0) { fireTick = 0.5; fireLv++; G.combat.damagePlayer((4 + GM.area * 0.25) * (1 + (fireLv - 1) * 0.5), { src: 'aoe', elem: 'fire', pos: P.pos.clone() }); }
-    fireEl.classList.add('on'); fireEl.textContent = `🔥 バーン ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
+    fireEl.classList.add('on'); fireEl.textContent = `🔥 炎上 ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
     fireEl.style.setProperty('--h', Math.max(0, 40 - fireLv * 4));
   }
   // green outline + glow + pillar on the healing basin while the hint is active
@@ -1837,7 +1837,7 @@
     const out = [];
     const r = Math.random;
     for (let i = 0; i < n && pool.length; i++) {
-      const rar = U.weighted(G.RARITY_ORDER.filter((k) => pool.some((b) => b.rarity === k)), (k) => G.rarityWeight(k, GM.area, luck) * (boost && G.RARITY[k].tier < 2 ? 0.25 : 1) * (G.Classes ? G.Classes.rarW(k) : 1), r); // (レアファインド of the ソルジャー: rare and better x2)
+      const rar = U.weighted(G.RARITY_ORDER.filter((k) => pool.some((b) => b.rarity === k)), (k) => G.rarityWeight(k, GM.area, luck) * (boost && G.RARITY[k].tier < 2 ? 0.25 : 1) * (G.Classes ? G.Classes.rarW(k) : 1), r); // (レアファインド of the 兵士: rare and better x2)
       const cands = pool.filter((b) => b.rarity === rar && !out.includes(b));
       if (!cands.length) continue;
       // prefer mechanics over plain stats a bit
@@ -1861,7 +1861,7 @@
     const done = () => { GM.rewardPending = null; GM.resume(); if (o.after) o.after(); };
     let rolls = 0;
     const getReroll = () => {
-      const freeMax = (P.has('e_reroll') ? 2 : 1) + (G.Classes ? G.Classes.freeRerolls() : 0), free = Math.max(0, freeMax - rolls); // (目利き of the ソルジャー: one more)
+      const freeMax = (P.has('e_reroll') ? 2 : 1) + (G.Classes ? G.Classes.freeRerolls() : 0), free = Math.max(0, freeMax - rolls); // (目利き of the 兵士: one more)
       const cost = GM.price(200 * Math.pow(2, Math.max(0, rolls - freeMax))); // priced like the shop (discounts, depth)
       return { free, cost, afford: free > 0 || GM.run.coins >= cost };
     };

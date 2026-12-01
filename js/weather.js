@@ -5,7 +5,7 @@
 // kept up while it lasts, but it never sets off a reaction by itself. An element already on you or on a foe stays, and one just spent
 // in a reaction is left bare a moment before the weather comes back. Guardians are left out of it.
 // Lightning (the stormy moods, `bolt`): while you fight, a bolt now and then comes down near you or near a foe, a ring on the ground
-// a moment first. It hurts whoever is inside and leaves volt: on someone wet from the rain that is リーク.
+// a moment first. It hurts whoever is inside and leaves volt: on someone wet from the rain that is 漏電.
 // Each screen runs its own weather around its own player (in co-op the foes are the host's: a guest's bolts never hit them).
 // Under a roof the sky does not reach: no element is laid on whoever stands under one (you or a foe), and no bolt comes down there.
 (function () {

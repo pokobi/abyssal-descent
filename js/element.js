@@ -18,28 +18,28 @@
     { id: 'earth', name: '地', icon: '🪨', col: '#e0a640', hex: 0xe0a640, aura: false },
   ];
   EL.IDS = EL.LIST.map((x) => x.id);
-  EL.LIST.forEach((x) => { x.desc = { fire: 'バーンを付けると炎も付く。水が付いた敵に当てるとボイル（×1.5）、氷が付いた敵に当てるとメルト（×2.0）。', water: '他の属性の下地。炎でボイル、氷でフリーズ、雷でリーク。バーン中の敵に当てるとバーンが消える。', ice: 'チルを付けると氷も付く。水でフリーズ、炎が付いた敵に当てるとメルト（×1.5）、雷でブリトル。', volt: 'ショックを付けると雷も付く。炎でデトネーション、水でリーク、氷でブリトル。', wind: '敵に残らない。付いている属性を周囲6mの敵へ広げる（ワールウィンド）。', earth: '敵に残らない。付いている属性でクリスタルを作る（クリスタルウォール）。フリーズ中の敵を砕く（シャター）。' }[x.id]; });
+  EL.LIST.forEach((x) => { x.desc = { fire: '炎上を付けると炎も付く。水が付いた敵に当てると沸騰（×1.5）、氷が付いた敵に当てると熱融（×2.0）。', water: '他の属性の下地。炎で沸騰、氷で凍結、雷で漏電。炎上中の敵に当てると炎上が消える。', ice: '冷気を付けると氷も付く。水で凍結、炎が付いた敵に当てると熱融（×1.5）、雷で脆化。', volt: '電撃を付けると雷も付く。炎で爆轟、水で漏電、氷で脆化。', wind: '敵に残らない。付いている属性を周囲6mの敵へ広げる（旋風）。', earth: '敵に残らない。付いている属性でクリスタルを作る（晶壁）。凍結中の敵を砕く（粉砕）。' }[x.id]; });
   EL.BY = Object.fromEntries(EL.LIST.map((x) => [x.id, x]));
   EL.idx = (id) => EL.IDS.indexOf(id) + 1; // 0 = none (wire format)
   EL.of = (i) => EL.IDS[i - 1] || null;
 
   EL.RX = {
-    boil: { name: 'ボイル', col: '#ff9a5a', desc: '炎と水。炎が付いた敵に水で×2.0、水が付いた敵に炎で×1.5。' },
-    thaw: { name: 'メルト', col: '#ffb0c8', desc: '炎と氷。炎が付いた敵に氷で×1.5、氷が付いた敵に炎で×2.0。' },
-    freeze: { name: 'フリーズ', col: '#9fe0ff', desc: '水と氷。通常の敵は3秒、エリートは1.5秒凍る。ボスは凍らず3秒間60%スロウになる。' },
-    shatter: { name: 'シャター', col: '#e8f8ff', desc: 'フリーズ中の敵に地属性・近接のヘビーアタック・パイルドライバー。フリーズを割って大ダメージ。' },
-    blast: { name: 'デトネーション', col: '#ff6aa8', desc: '炎と雷。半径4mの爆発とノックバック。' },
-    leak: { name: 'リーク', col: '#7aa8ff', desc: '水と雷。4秒間0.5秒ごとにダメージ。近くの水が付いた敵にも移る。ショックを付ける。' },
-    brittle: { name: 'ブリトル', col: '#d0b8ff', desc: '氷と雷。8秒間その敵の被ダメ+25%（ボスは+15%）。' },
-    swirl: { name: 'ワールウィンド', col: '#4fd8c0', desc: '風と炎・水・氷・雷。周囲6mの敵に同じ属性をばらまく。' },
-    crystal: { name: 'クリスタルウォール', col: '#e0a640', desc: '地と炎・水・氷・雷。クリスタルが落ち、拾うとシールドとその属性の耐性を得る。' },
+    boil: { name: '沸騰', col: '#ff9a5a', desc: '炎と水。炎が付いた敵に水で×2.0、水が付いた敵に炎で×1.5。' },
+    thaw: { name: '熱融', col: '#ffb0c8', desc: '炎と氷。炎が付いた敵に氷で×1.5、氷が付いた敵に炎で×2.0。' },
+    freeze: { name: '凍結', col: '#9fe0ff', desc: '水と氷。通常の敵は3秒、エリートは1.5秒凍る。ボスは凍らず3秒間60%鈍化する。' },
+    shatter: { name: '粉砕', col: '#e8f8ff', desc: '凍結中の敵に地属性・近接のヘビーアタック・パイルドライバー。凍結を割って大ダメージ。' },
+    blast: { name: '爆轟', col: '#ff6aa8', desc: '炎と雷。半径4mの爆発とノックバック。' },
+    leak: { name: '漏電', col: '#7aa8ff', desc: '水と雷。4秒間0.5秒ごとにダメージ。近くの水が付いた敵にも移る。電撃を付ける。' },
+    brittle: { name: '脆化', col: '#d0b8ff', desc: '氷と雷。8秒間その敵の被ダメ+25%（ボスは+15%）。' },
+    swirl: { name: '旋風', col: '#4fd8c0', desc: '風と炎・水・氷・雷。周囲6mの敵に同じ属性をばらまく。' },
+    crystal: { name: '晶壁', col: '#e0a640', desc: '地と炎・水・氷・雷。クリスタルが落ち、拾うとシールドとその属性の耐性を得る。' },
   };
 
   // the codex page (js/codex.js): the elements are always shown, a reaction once you have set it off
   EL.CODEX = [
-    { id: 'el_about', name: '属性について', icon: '🌈', rarity: 'common', cat: '属性', always: true, desc: '炎・水・氷・雷は当たった敵に8秒間残る（自分にも6秒）。バーン・チル・ショックを付けると、炎・氷・雷も付く。属性が残っている敵に違う属性が当たるとリアクションが起き、どちらの属性も、それに伴う状態異常（バーン・チル・ショック）も消える。風と地は残らず、付いている属性に作用するだけ。\n銃は同じ敵へ2.5秒に1回、近接は1秒に1回だけ属性を残す。スキル・アルティメット・グレネードは毎回。\n常に属性を帯びた敵は上書きされず、他の属性で必ずリアクションを起こす（同じ敵では1秒に1回）。\n属性熟練：リアクションが強くなる。属性耐性：その属性から受けるダメージが減る。' },
+    { id: 'el_about', name: '属性について', icon: '🌈', rarity: 'common', cat: '属性', always: true, desc: '炎・水・氷・雷は当たった敵に8秒間残る（自分にも6秒）。炎上・冷気・電撃を付けると、炎・氷・雷も付く。属性が残っている敵に違う属性が当たると反応が起き、どちらの属性も、それに伴う状態異常（炎上・冷気・電撃）も消える。風と地は残らず、付いている属性に作用するだけ。\n銃は同じ敵へ2.5秒に1回、近接は1秒に1回だけ属性を残す。スキル・アルティメット・グレネードは毎回。\n常に属性を帯びた敵は上書きされず、他の属性で必ず反応を起こす（同じ敵では1秒に1回）。\n属性熟練：反応が強くなる。属性耐性：その属性から受けるダメージが減る。' },
     ...['fire', 'water', 'ice', 'volt', 'wind', 'earth'].map((id) => ({ id: 'el_' + id, always: true, cat: '属性' })),
-    ...Object.entries({ boil: '♨️', thaw: '🌡️', freeze: '🧊', shatter: '💎', blast: '💥', leak: '🔌', brittle: '💔', swirl: '🌀', crystal: '💠' }).map(([id, icon]) => ({ id: 'rx_' + id, icon, rarity: 'rare', cat: 'リアクション' })),
+    ...Object.entries({ boil: '♨️', thaw: '🌡️', freeze: '🧊', shatter: '💎', blast: '💥', leak: '🔌', brittle: '💔', swirl: '🌀', crystal: '💠' }).map(([id, icon]) => ({ id: 'rx_' + id, icon, rarity: 'rare', cat: '反応' })),
   ];
   // does the player have any way to leave an element? (the element boons are offered only then)
   // an element on a gun / melee weapon, an elemental skill or ultimate, an elemental grenade in the bag, or anything that burns / chills / shocks
@@ -78,10 +78,10 @@
   EL.isChaos = (w) => !!(w && w.atts && w.atts.core === 'c_chaos');
   EL.chaosFor = function (e) {
     const a = EL.auraOf(e);
-    if (a === 'fire') return 'water'; // ボイル (×2.0)
-    if (a === 'ice') return 'fire'; // メルト (×2.0)
-    if (a === 'water') return 'volt'; // リーク
-    if (a === 'volt') return 'fire'; // デトネーション
+    if (a === 'fire') return 'water'; // 沸騰 (×2.0)
+    if (a === 'ice') return 'fire'; // 熱融 (×2.0)
+    if (a === 'water') return 'volt'; // 漏電
+    if (a === 'volt') return 'fire'; // 爆轟
     EL._chaosI = ((EL._chaosI || 0) + 1) % 4; return ['fire', 'water', 'ice', 'volt'][EL._chaosI]; // nothing on it yet: lay one down
   };
   EL.wEl = function (w) {
@@ -141,7 +141,7 @@
   EL.mulK = (M) => 0.75 * M / (M + 400);
   const sx = (k) => (P && P.stats[k]) || 0;
   // effect reactions: base x (1 + mastery curve) x (1 + reaction boons): two separate factors
-  // リアクションブースト (キャスター): a third factor of its own
+  // リアクションブースト (術士): a third factor of its own
   const cls = () => 1 + (G.Classes ? G.Classes.rxMul() : 0);
   EL.effMul = (id) => (1 + EL.effK(EL.mastery())) * (1 + sx('reactDmg') + sx('rx_' + id)) * cls();
   // amplifying reactions: the base factor plus mastery plus boons, added up
@@ -310,7 +310,7 @@
   const RX_ELS = { boil: ['fire', 'water'], thaw: ['fire', 'ice'], freeze: ['water', 'ice'], blast: ['fire', 'volt'], leak: ['volt', 'water'], brittle: ['ice', 'volt'], shatter: ['earth', 'ice'] };
   EL.after = function (e, id, withEl, opts) {
     if (!e || !id) return;
-    if (G.Classes && G.Classes.onReaction) G.Classes.onReaction(e, id, opts); // アルカナサージ / アルカナバリア (キャスター)
+    if (G.Classes && G.Classes.onReaction) G.Classes.onReaction(e, id, opts); // アルカナサージ / アルカナバリア (術士)
     if (P && P.has && P.has('x_myth') && !(opts && opts.echo)) { const els = (RX_ELS[id] || []).concat(withEl ? [withEl] : [], id === 'swirl' ? ['wind'] : id === 'crystal' ? ['earth'] : []); for (const sk of P.skills) if (sk && !(sk.def && sk.def.ult) && sk.cd > 0 && els.includes(EL.skEl(sk.id))) sk.cd = Math.max(0, sk.cd - 1); }
     opts = opts || {};
     if (EL._depth > 3) return;
@@ -452,7 +452,7 @@
     G.ui.toastSmall(`${EL.BY[s[0]].icon} アビスキングが${EL.BY[s[0]].name}属性を纏った`);
   };
 
-  // ---------------------------------------------------------------- crystals (クリスタルウォール)
+  // ---------------------------------------------------------------- crystals (晶壁)
   EL.crystals = [];
   EL.dropCrystal = function (pos, el) {
     if (!G.scene) return;
@@ -463,7 +463,7 @@
     G.scene.add(m);
     EL.crystals.push({ m, el, t: 10, base: floor + 0.7 });
   };
-  // (クリスタルウォール: a growth of crystal on a broken lump of rock - seven six-sided columns of unequal girth and length, each ending in a point,
+  // (晶壁: a growth of crystal on a broken lump of rock - seven six-sided columns of unequal girth and length, each ending in a point,
   // leaning out from one root. Each face its own shade, darker toward the root and where it is thick: a mineral with body, not a pane.
   // The colour is in the vertices, so one shape is made per element and kept)
   const crysGeos = {};
@@ -505,9 +505,9 @@
   EL.pickCrystal = function (c) {
     const sh = 40 * (1 + sx('rxCrystal'));
     P.os = Math.min(Math.max(P.os || 0, 0) + sh, Math.max(80, sh * 2));
-    C.temp('el_crystal_' + c.el, 10, { ['elRes_' + c.el]: 0.4 }, EL.BY[c.el].icon, `クリスタルウォール（${EL.BY[c.el].name}耐性）`);
+    C.temp('el_crystal_' + c.el, 10, { ['elRes_' + c.el]: 0.4 }, EL.BY[c.el].icon, `晶壁（${EL.BY[c.el].name}耐性）`);
     G.sfx.ui && G.sfx.ui('ok');
-    G.ui.toastSmall(`💠 クリスタルウォール — シールド+${Math.round(sh)}・${EL.BY[c.el].name}耐性+40%`);
+    G.ui.toastSmall(`💠 晶壁 — シールド+${Math.round(sh)}・${EL.BY[c.el].name}耐性+40%`);
   };
   EL.update = function (dt) {
     if (!P) return;

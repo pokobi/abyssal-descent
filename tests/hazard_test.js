@@ -6,7 +6,7 @@
 //   - water, lava, an ice sheet and burning oil leave their element on you and on the foes in them (fields.js); the grates in the
 //     works' rooms only glow: they burn nothing;
 //   - the weather keeps its element on everyone (rain: water, snow: ice, embers: fire), never over another one, and lightning
-//     strikes (on a wet foe: リーク); the falling icicles leave ice (weather.js, fieldgen_t4.js).
+//     strikes (on a wet foe: 漏電); the falling icicles leave ice (weather.js, fieldgen_t4.js).
 //   node tests/hazard_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -296,7 +296,7 @@ async function hotGrate() {
       const r = await p.eval(`(async () => { const H = window.__H, P = G.player; H.enter('grave', 'mist'); await H.sl(300); P.au = null; G.game.dev.god = true; await H.sl(3200); G.game.dev.god = false; return JSON.stringify({ el: G.world.sky.el || null, me: G.Elem.playerAura() }); })()`).then(JSON.parse);
       check(!r.el && !r.me, `grave «mist»: no element (${JSON.stringify(r)})`);
     }
-    // lightning: a bolt on a wet foe is リーク; on you it hurts and leaves volt; in a storm they keep coming while you fight
+    // lightning: a bolt on a wet foe is 漏電; on you it hurts and leaves volt; in a storm they keep coming while you fight
     {
       const r = await p.eval(`(async () => {
         const H = window.__H, P = G.player, EL = G.Elem, Wx = G.Weather; H.enter('grave', 'rain'); await H.sl(300);
@@ -326,8 +326,8 @@ async function hotGrate() {
         return JSON.stringify(res);
       })()`).then(JSON.parse);
       console.log('lightning:', JSON.stringify(r));
-      check(r.wet === 'water' && r.leak && r.took > 0, `a bolt on a foe wet from the rain: it takes damage and リーク runs through it (${r.took})`);
-      check(r.meWet === 'water' && r.hurt > 0 && r.myLeak, `a bolt on you in the rain: it hurts (${r.hurt}) and リーク runs through you`);
+      check(r.wet === 'water' && r.leak && r.took > 0, `a bolt on a foe wet from the rain: it takes damage and 漏電 runs through it (${r.took})`);
+      check(r.meWet === 'water' && r.hurt > 0 && r.myLeak, `a bolt on you in the rain: it hurts (${r.hurt}) and 漏電 runs through you`);
       check(r.natural >= 1, `in the rain bolts come down by themselves while you fight (${r.natural} within 30 s)`);
     }
     // the falling icicles leave ice

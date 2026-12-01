@@ -3635,7 +3635,7 @@
     tn({ t: t + 0.02, f0: 150, f1: 55, d: 0.28, g: 0.7, to: out });
     for (let i = 0; i < 3; i++) tn({ t: t + 0.09 + i * 0.07, f0: 1500 + i * 450, d: 0.5, g: 0.07, to: out });
   };
-  // フォーカス (スナイパー): k = 1..3 a soft rising blip as the gauge fills, 4 = full (a small two-note chime)
+  // フォーカス (狙撃手): k = 1..3 a soft rising blip as the gauge fills, 4 = full (a small two-note chime)
   A.focus = function (k) {
     if (!ctx) return;
     if (NEW()) { SN.focus(k); return; }
@@ -4216,7 +4216,7 @@
     strike(t + 0.002, out, [[410, 0.3, 0.16], [980, 0.16, 0.1], [1720, 0.07, 0.06]], { g: 0.12, hp: 1200, d: 0.003 });
     if (wall) for (let i = 0; i < 6; i++) nz({ t: t + 0.08 + Math.random() * 0.35, f: [['bandpass', vr(2400, 0.4), 3]], g: 0.06 + Math.random() * 0.05, a: 0.001, d: 0.02, to: out });
   };
-  // ---- グレネーディア ブラストプレッシャー (classes.js / combat.js slamWatch): a body thrown by a blast into a wall: the heavy dull thump of it, the breath
+  // ---- 擲弾兵 ブラストプレッシャー (classes.js / combat.js slamWatch): a body thrown by a blast into a wall: the heavy dull thump of it, the breath
   // knocked out of it (a short low grunt of noise), the stone's grit falling after. No ring: flesh and leather, not iron ----
   A.bodySlam = function (pos) {
     if (!ctx || !voice(0.5)) return;

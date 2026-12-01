@@ -84,7 +84,7 @@ window.T = {
     await J(p, "T.give(['d_undying']); G.player.hp = G.player.stats.maxHp * 0.4; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && near(r.marks[0].at, 50, 0.01) && !/\bon\b/.test(r.marks[0].cls), `不死身 with スタンドファスト: only its notch at 50%, not lit below it (${JSON.stringify(r.marks)})`);
-    // ラストスタンド (25%) lights below it; ブラッドデット is a curse's notch at 40%; 背水 (アサルト) at 50%
+    // ラストスタンド (25%) lights below it; ブラッドデット is a curse's notch at 40%; 背水 (突撃兵) at 50%
     await J(p, "T.reset(); T.give(['d_laststand', 'c_debt']); G.player.hp = G.player.stats.maxHp * 0.2; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     const ls = r.marks.find((m) => near(m.at, 25, 0.01)), debt = r.marks.find((m) => near(m.at, 40, 0.01));

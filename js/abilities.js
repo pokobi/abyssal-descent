@@ -7,7 +7,7 @@
   let P, C;
   A.init = function () {
     P = G.player; C = G.combat; buildRope();
-    // シールドラッシュ's guard takes its share where the ヘビー's own shield does (after the armour, the same front): hooked in once
+    // シールドラッシュ's guard takes its share where the 重装兵's own shield does (after the armour, the same front): hooked in once
     const CL = G.Classes;
     if (CL && CL.shieldAbsorb && !CL.shieldAbsorb._rush) { const sa = CL.shieldAbsorb; CL.shieldAbsorb = function (dmg, info) { return sa.call(this, A.rushGuard ? A.rushGuard(dmg, info || {}) : dmg, info); }; CL.shieldAbsorb._rush = true; }
   };
@@ -32,7 +32,7 @@
     const L = bare ? (sk && sk.lv) || 0 : A.totalLv(sk), lvK = 1 - Math.min(0.36, 0.02 * L);
     if (bare) return sk.def.cd * (sk.def.ult ? 1 : A.SKILL_CD_MUL) * lvK;
     const st = P.stats, own = 1 - Math.min(0.5, A.skm ? A.skm(sk.id).cd : 0);
-    const cls = G.Classes ? G.Classes.cdMul(sk) : 1; // キャストカット (キャスター): the skills and ultimates of an element
+    const cls = G.Classes ? G.Classes.cdMul(sk) : 1; // キャストカット (術士): the skills and ultimates of an element
     if (sk.def.ult) return sk.def.cd * (1 - st.cdr * 0.5) * (1 - (st.ultCd || 0)) * lvK * own * cls;
     return sk.def.cd * A.SKILL_CD_MUL * (1 - st.cdr) * (1 - (st.skillCd || 0)) * lvK * own * cls * (P.temps.has('ult_overcharge') ? (P.ocCd || 0.3) : 1);
   };
@@ -58,21 +58,21 @@
     const row = (lab, key, v0, vCur) => { const v = vCur !== undefined ? vCur : v0; return [lab, pc(v0), pc(es(key, v, false)), '%', undefined, false, pc(es(key, v0, true))]; };
     switch (id) {
       case 'ult_bastion': { const r = m.x_regen ? 5 : 3, rk = A.bastionRegenK ? A.bastionRegenK(sk) : 1 + 0.04 * L, rk0 = A.bastionRegenK ? A.bastionRegenK(sk, true) : 1 + 0.04 * L0; return [row('被ダメ軽減', 'armor', 0.6, m.x_fort ? 0.72 : 0.6), ['毎秒回復（最大HP比）', 3, r * rk, '%', 1, false, 3 * rk0]]; }
-      case 'ult_berserk': return [row('与ダメ', 'dmg', 0.8, 0.8 + (m.x_rage ? 0.4 : 0)), row('連射速度', 'fireRate', 0.4), row('ライフスティール', 'lifesteal', 0.08, 0.08 + (m.x_blood ? 0.06 : 0)), row('移動速度', 'moveSpeed', 0.2)];
+      case 'ult_berserk': return [row('与ダメ', 'dmg', 0.8, 0.8 + (m.x_rage ? 0.4 : 0)), row('連射速度', 'fireRate', 0.4), row('吸血', 'lifesteal', 0.08, 0.08 + (m.x_blood ? 0.06 : 0)), row('移動速度', 'moveSpeed', 0.2)];
       case 'ult_armory': return [row('連射速度', 'fireRate', 0.8, m.x_rate ? 1.2 : 0.8)];
-      case 'ult_shadow': return [row('クリティカル率', 'critChance', 0.6), row('クリティカルダメージ', 'critMul', 0.5, m.x_lethal ? 1 : 0.5)];
+      case 'ult_shadow': return [row('会心率', 'critChance', 0.6), row('会心ダメージ', 'critMul', 0.5, m.x_lethal ? 1 : 0.5)];
       case 'ult_breach': return [row('突進中の被ダメ軽減', 'armor', A.breachArmor || 0.6)];
       case 'ult_mark': return []; // (every hit on a marked foe a crit, at the usual multiplier: no number of its own)
       case 'ult_titan': return [row('最大HP', 'maxHpPct', 0.8), row('近接ダメージ', 'meleeDmg', 1.5), row('パイルドライバー威力', 'pileDmg', 1), row('被ダメ軽減', 'armor', 0.25, m.x_iron ? 0.4 : 0.25)];
       case 'ult_overcharge': return [['スキルのクールタイム短縮', 70, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L))), '%', 0, false, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L0)))]];
       case 'ult_sanctuary': { const h = m.x_heal ? 7 : 4; return [['毎秒回復（最大HP比）', 4, h * k, '%', 1, false, 4 * k0]]; }
-      case 'berserk': return [row('与ダメ', 'dmg', 0.5, m.x_fury ? 0.8 : 0.5), row('連射速度', 'fireRate', 0.3), row('ライフスティール', 'lifesteal', 0.05)];
+      case 'berserk': return [row('与ダメ', 'dmg', 0.5, m.x_fury ? 0.8 : 0.5), row('連射速度', 'fireRate', 0.3), row('吸血', 'lifesteal', 0.05)];
       case 'haste': return [row('移動速度', 'moveSpeed', 0.6), row('ジャンプ力', 'jumpPower', 0.3, m.x_jump ? 0.6 : 0.3)];
       case 'overdrive': return [row('連射速度', 'fireRate', 0.6, m.x_rate ? 0.9 : 0.6)];
       case 'thornarmor': return [row('被ダメ軽減', 'armor', 0.35, m.x_harden ? 0.5 : 0.35), ['反射ダメージ', 100, (m.x_reflect ? 200 : 100) * k, '%', 0, false, 100 * k0]];
       case 'healaura': return [row('被ダメ軽減', 'armor', 0.2, m.x_armor ? 0.35 : 0.2)];
       case 'warcry': return [row('与ダメ', 'dmg', 0.25, m.x_rally ? 0.45 : 0.25)];
-      case 'cloak': return [['最初の一撃のクリティカル倍率', 2.5, 1 + 1.5 * k, '倍', 2, false, 1 + 1.5 * k0]];
+      case 'cloak': return [['最初の一撃の会心倍率', 2.5, 1 + 1.5 * k, '倍', 2, false, 1 + 1.5 * k0]];
       case 'chrono': { const b = m.x_deep ? 0.2 : 0.4; return [['敵を遅くする割合', 60, pc(1 - Math.max(0.08, b * Math.pow(0.93, L))), '%', 0, false, pc(1 - Math.max(0.08, 0.4 * Math.pow(0.93, L0)))]]; }
       case 'mark': return [['受けるダメージ増加', 40, 40 * (1 + 0.5 * (k - 1)), '%', 0, false, 40 * (1 + 0.5 * (k0 - 1))]];
       case 'rewind': return [['巻き戻り時の回復（最大HP比）', 0, 2 * L, '%', 0, false, 2 * L0]];
@@ -692,7 +692,7 @@
     if (G.CastAnim) { if (ok) G.CastAnim.cast(id); else G.CastAnim.fail(id); }
   }
 
-  // ---------------- ラッシュカット (ソードマン) / シールドラッシュ (ヘビー) ----------------
+  // ---------------- ラッシュカット (剣士) / シールドラッシュ (重装兵) ----------------
   // ラッシュカット: after a breath's draw (RUSH_WIND), a run along the view (up and down too; on the ground a look down runs along it) at
   // RUSH_SP, its 11 m in about 0.2 s, through the foes on the way. It moves by the player's own physics (moveBox, as a dash): a wall, a
   // floor or a ceiling ends it where it stops, and the map's bounds hold. Each foe it passes within p.w of (and in sight of) is cut with
@@ -790,7 +790,7 @@
       if (!e.alive) return;
       const h0 = e.hp, at = e.centerPos();
       C.damageEnemy(e, R.raw * k, { src: 'melee', sk: R.id, pos: at, dir: d.clone(), knock: 3 * k, elem: s.elem, elemChance: s.elemChance, el: R.el, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal });
-      if (!R.landed) { R.landed = true; if (G.Classes) G.Classes.onMeleeHit(); G.buffs.emit('onMeleeHit', { heavy: false }); if (P.addShake) P.addShake(0.1); } // チェインスラッシュ +1 (ソードマン), once a cast; the blows landing behind you felt as they fall
+      if (!R.landed) { R.landed = true; if (G.Classes) G.Classes.onMeleeHit(); G.buffs.emit('onMeleeHit', { heavy: false }); if (P.addShake) P.addShake(0.1); } // チェインスラッシュ +1 (剣士), once a cast; the blows landing behind you felt as they fall
       G.fx.blood(at, d, e.bloodColor || 0x6a0a0a, Math.round(12 * k));
       G.fx.sparks(at, d, Math.round(5 * k), 0xffe2b0, 5);
       if (G.sfx.rushSever) G.sfx.rushSever(at, k);
@@ -1038,7 +1038,7 @@
   };
 
   // ---------------- grenades ----------------
-  // ---- how many of a throwable are to hand: the グレネーディア's fragmentation grenades never run out (classes.js CL.infFrag), with none in the
+  // ---- how many of a throwable are to hand: the 擲弾兵's fragmentation grenades never run out (classes.js CL.infFrag), with none in the
   // pockets too. Used by the readied throw (grenhold.js), the grenade launcher (weapons.js), the T key and the HUD ----
   A.grenInf = (id) => id === 'g_frag' && !!(G.Classes && G.Classes.infFrag && G.Classes.infFrag());
   A.grenHave = (id) => (A.grenInf(id) ? Infinity : (P.grenades && P.grenades[id]) || 0);
@@ -1095,7 +1095,7 @@
     if (ch) { info.isCluster = true; info.small = true; }
     const rb = R * (1 + (P.stats.explosionRadius || 0));
     if (G.GrenFX) G.GrenFX.boom(id, pos, ground, Object.assign({}, d, { r: R, rb })); // what this one looks and sounds like on top of the shared blast below (rb: the blast's real radius)
-    // クラスターシェル (グレネーディア): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
+    // クラスターシェル (擲弾兵): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
     if (!ch && G.Classes && G.Classes.clusterAll()) A.grenScatter(id, pos, dmg, R, x);
     if (x.elem2) for (const e of G.enemies.inRadius(pos, rb + 0.6)) if (Math.random() < (x.elemChance2 ?? 1)) C.status(e, x.elem2, 1);
     if (d.blackhole) {
@@ -1115,7 +1115,7 @@
     if (d.elem === 'shock') for (const e of G.enemies.inRadius(pos, R)) C.chain(e, 2, dmg * 0.3, 8, { src: 'explosion' });
     if (d.emp) { G.fx.ring(ground, R, 0xa8d0ff, 0.5); G.sfx.zap(pos); if (G.bosses.active && G.bosses.active.emp) G.bosses.active.emp(pos, R); }
   };
-  // ---- クラスターシェル (グレネーディア, classes.js CL.clusterAll): a throwable of yours going off scatters 3 little ones of its own kind, each going off as
+  // ---- クラスターシェル (擲弾兵, classes.js CL.clusterAll): a throwable of yours going off scatters 3 little ones of its own kind, each going off as
   // that kind does with 35% of the damage and 55% of the radius (its fire or gas 35% as strong, 60% as long). They scatter none ----
   A.grenScatter = function (id, pos, dmg, R, x) {
     const d = G.ITEM_BY_ID[id].data, r = R * 0.55, k = x && x.k ? x.k : 0;

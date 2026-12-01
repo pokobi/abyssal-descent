@@ -41,22 +41,22 @@ const PORT = +process.env.COOP_PORT || 9993;
     // ---- amplifying reactions and their order
     const amp = async (a, b) => p.eval(`(() => { T.clean(); const e = T.mk(); const base = T.hit(e, null, 100); T.hit(e, '${a}', 1); const d = T.hit(e, '${b}', 100); return Math.round(d / base * 100) / 100 + ':' + (G.Elem.auraOf(e) || '-'); })()`);
     let r;
-    r = await amp('fire', 'water'); check(r === '2:-', 'fire, then water: ボイル ×2.0 and both are spent (' + r + ')');
-    r = await amp('water', 'fire'); check(r === '1.5:-', 'water, then fire: ボイル ×1.5 (' + r + ')');
-    r = await amp('fire', 'ice'); check(r === '1.5:-', 'fire, then ice: メルト ×1.5 (' + r + ')');
-    r = await amp('ice', 'fire'); check(r === '2:-', 'ice, then fire: メルト ×2.0 (' + r + ')');
-    check(await p.eval("T.nums.some(([v, c]) => v === 'ボイル' && /rx-boil/.test(c)) && !T.nums.some(([v]) => /×/.test(v))"), 'the reaction is named over the number, without its factor');
+    r = await amp('fire', 'water'); check(r === '2:-', 'fire, then water: 沸騰 ×2.0 and both are spent (' + r + ')');
+    r = await amp('water', 'fire'); check(r === '1.5:-', 'water, then fire: 沸騰 ×1.5 (' + r + ')');
+    r = await amp('fire', 'ice'); check(r === '1.5:-', 'fire, then ice: 熱融 ×1.5 (' + r + ')');
+    r = await amp('ice', 'fire'); check(r === '2:-', 'ice, then fire: 熱融 ×2.0 (' + r + ')');
+    check(await p.eval("T.nums.some(([v, c]) => v === '沸騰' && /rx-boil/.test(c)) && !T.nums.some(([v]) => /×/.test(v))"), 'the reaction is named over the number, without its factor');
     // ---- the other reactions
-    check(await p.eval("(() => { T.clean(); const e = T.mk(); T.hit(e, 'water'); T.hit(e, 'ice'); return e.st.frozen > 2.9 && e.st.frozen <= 3.01; })()"), '水＋氷 = フリーズ: an ordinary foe is frozen 3 s');
+    check(await p.eval("(() => { T.clean(); const e = T.mk(); T.hit(e, 'water'); T.hit(e, 'ice'); return e.st.frozen > 2.9 && e.st.frozen <= 3.01; })()"), '水＋氷 = 凍結: an ordinary foe is frozen 3 s');
     check(await p.eval("(() => { T.clean(); const e = T.mk(0, -6, { elite: true }); e.maxHp = e.hp = 1e6; e.shield = e.maxShield = 0; T.hit(e, 'water'); T.hit(e, 'ice'); return Math.abs(e.st.frozen - 1.5) < 0.05; })()"), 'an elite 1.5 s');
     check(await p.eval("(() => { T.clean(); const e = T.mk(); T.hit(e, 'water'); T.hit(e, 'ice'); const h = e.hp; T.hit(e, null, 1, { src: 'melee', heavy: true }); return e.st.frozen <= 0 && h - e.hp > 100; })()"), '粉砕: a heavy melee blow on the frozen foe breaks it for a lot');
-    check(await p.eval("(() => { T.clean(); const e = T.mk(); const o = T.mk(2, -6); const h = o.hp; T.hit(e, 'fire'); T.hit(e, 'volt'); return h - o.hp > 50 && !(o.st.burn > 0); })()"), '炎＋雷 = デトネーション: the blast hurts the foe beside it (and sets nothing on fire any more)');
-    check(await p.eval("(() => { T.clean(); const e = T.mk(); T.hit(e, 'water'); T.hit(e, 'volt'); return e.st.leak > 3.9 && e.st.shock > 0; })()"), '水＋雷 = リーク for 4 s, with shock');
+    check(await p.eval("(() => { T.clean(); const e = T.mk(); const o = T.mk(2, -6); const h = o.hp; T.hit(e, 'fire'); T.hit(e, 'volt'); return h - o.hp > 50 && !(o.st.burn > 0); })()"), '炎＋雷 = 爆轟: the blast hurts the foe beside it (and sets nothing on fire any more)');
+    check(await p.eval("(() => { T.clean(); const e = T.mk(); T.hit(e, 'water'); T.hit(e, 'volt'); return e.st.leak > 3.9 && e.st.shock > 0; })()"), '水＋雷 = 漏電 for 4 s, with shock');
     await p.eval("(() => { T.clean(); T.e = T.mk(); T.o = T.mk(3, -6); T.hit(T.o, 'water'); T.oh = T.o.hp; T.hit(T.e, 'water'); T.hit(T.e, 'volt'); for (let i = 0; i < 8; i++) G.combat.updateStatus(T.e, 0.25); return 1; })()");
     check(await p.eval("T.o.st.leak > 0 && T.oh > T.o.hp"), 'and it runs on into a wet foe nearby');
-    check(await p.eval("(() => { T.clean(); const e = T.mk(); const base = T.hit(e, null, 100); T.hit(e, 'ice'); T.hit(e, 'volt', 1); const d = T.hit(e, null, 100); return e.st.brittle > 7 && Math.abs(d / base - 1.25) < 0.01; })()"), '氷＋雷 = ブリトル: +25% damage taken for 8 s');
+    check(await p.eval("(() => { T.clean(); const e = T.mk(); const base = T.hit(e, null, 100); T.hit(e, 'ice'); T.hit(e, 'volt', 1); const d = T.hit(e, null, 100); return e.st.brittle > 7 && Math.abs(d / base - 1.25) < 0.01; })()"), '氷＋雷 = 脆化: +25% damage taken for 8 s');
     check(await p.eval("(() => { T.clean(); const e = T.mk(); const o = T.mk(3, -6); T.hit(e, 'fire'); T.hit(e, 'wind'); return G.Elem.auraOf(o) === 'fire' && G.Elem.auraOf(e) === null; })()"), '風 = 旋風: the element is spread to the foes around');
-    check(await p.eval("(() => { T.clean(); G.Elem.clear(); const e = T.mk(); T.hit(e, 'volt'); T.hit(e, 'earth'); return G.Elem.crystals.length === 1 && G.Elem.crystals[0].el === 'volt'; })()"), '地 = クリスタルウォール: a crystal of that element falls');
+    check(await p.eval("(() => { T.clean(); G.Elem.clear(); const e = T.mk(); T.hit(e, 'volt'); T.hit(e, 'earth'); return G.Elem.crystals.length === 1 && G.Elem.crystals[0].el === 'volt'; })()"), '地 = 晶壁: a crystal of that element falls');
     check(await p.eval("(() => { const c = G.Elem.crystals[0]; c.m.position.copy(G.player.chestPos()); const os = G.player.os || 0; G.Elem.update(0.016); return (G.player.os || 0) >= os + 39 && G.player.stats.elRes_volt >= 0.4 && G.Elem.crystals.length === 0; })()"), 'picking it up: +40 shield and +40% resistance to that element');
     // ---- the cool-down of a gun's element
     check(await p.eval("(() => { T.clean(); const e = T.mk(); const w = { def: { id: 'tw' } }; G.combat.damageEnemy(e, 10, { src: 'bullet', el: 'fire', weapon: w, noMarker: true }); G.combat.damageEnemy(e, 10, { src: 'bullet', el: 'water', weapon: w, noMarker: true }); return G.Elem.auraOf(e) === 'fire'; })()"), 'one gun leaves its element on one foe once every 2.5 s');
@@ -69,9 +69,9 @@ const PORT = +process.env.COOP_PORT || 9993;
       const b0 = blast(); P.stats.elMastery = 100; const b1 = blast(); P.stats.reactDmg = 0.4; const b2 = blast(); P.stats.elMastery = 0; P.stats.reactDmg = 0;
       return [Math.round(b1 / b0 * 100) / 100, Math.round(b2 / b0 * 100) / 100].join(':'); })()`);
     { const [x, y] = r.split(':').map(Number); r = Math.abs(x - 1.5) < 0.02 && Math.abs(y - 2.1) < 0.03 ? 'ok' : r; }
-    check(r === 'ok', '属性熟練 100 = ×1.5 on デトネーション; with リアクションエッセンス (+40%) ×1.5 × 1.4 = ×2.1 (' + r + ')');
+    check(r === 'ok', '属性熟練 100 = ×1.5 on 爆轟; with リアクションエッセンス (+40%) ×1.5 × 1.4 = ×2.1 (' + r + ')');
     r = await p.eval("(() => { const P = G.player; P.stats.elMastery = 100; T.clean(); const e = T.mk(); const base = T.hit(e, null, 100); T.hit(e, 'water', 1); const d = T.hit(e, 'fire', 100); P.stats.elMastery = 0; return Math.round(d / base * 100) / 100; })()");
-    check(r === 1.65, 'and +0.15 on the factor of ボイル (1.5 -> ' + r + ')');
+    check(r === 1.65, 'and +0.15 on the factor of 沸騰 (1.5 -> ' + r + ')');
     // ---- the player's side (the page of a test runs in the background, where the game pauses itself)
     await p.eval("G.game.state = 'playing'; 1");
     check(await p.eval("(() => { const P = G.player; G.game.dev.god = false; P.invulnT = 0; P.hp = P.stats.maxHp; P.au = null; P.invulnT = 0; G.combat.damagePlayer(5, { src: 'melee', el: 'water' }); const a = G.Elem.playerAura(); P.invulnT = 0; G.combat.damagePlayer(5, { src: 'melee', el: 'ice' }); const f = P.elFrozen; G.game.dev.god = true; P.hp = P.stats.maxHp; return a === 'water' && f > 0.9 && !G.Elem.playerAura(); })()"), 'on you: water stays, ice on it freezes you for 1 s');
@@ -124,10 +124,10 @@ const PORT = +process.env.COOP_PORT || 9993;
     check(await p.eval("(() => { const P = G.player; const w = G.weapons.make('starter'); w.el = 'ice'; P.weapons = [w]; G.ui.clearScreen && G.ui.clearScreen(); G.game.state = 'playing'; G.InvUI.open(); const lock = document.querySelector('.iv-as.iv-lock'); const ok = !!lock && /属性コアは付けられない/.test(lock.title); G.InvUI.close(); G.game.state = 'playing'; return ok; })()"), 'the inventory shows its core slot closed');
     // ---- statuses leave their element; a reaction stops the statuses of the elements it spends
     check(await p.eval("(() => { T.clean(); const a = T.mk(), b = T.mk(2, -6), c = T.mk(-2, -6); G.combat.status(a, 'burn', 1); G.combat.status(b, 'frost', 1); G.combat.status(c, 'shock', 1); return G.Elem.auraOf(a) === 'fire' && G.Elem.auraOf(b) === 'ice' && G.Elem.auraOf(c) === 'volt'; })()"), 'burning leaves fire, chilling ice, shock volt');
-    check(await p.eval("(() => { T.clean(); const e = T.mk(); G.combat.status(e, 'burn', 1); T.nums.length = 0; T.hit(e, 'water', 10); return !(e.st.burn > 0) && G.Elem.auraOf(e) === null && T.nums.some(([v]) => v === 'ボイル'); })()"), 'a burning foe hit by water: ボイル, and both the fire and the burning are gone');
+    check(await p.eval("(() => { T.clean(); const e = T.mk(); G.combat.status(e, 'burn', 1); T.nums.length = 0; T.hit(e, 'water', 10); return !(e.st.burn > 0) && G.Elem.auraOf(e) === null && T.nums.some(([v]) => v === '沸騰'); })()"), 'a burning foe hit by water: 沸騰, and both the fire and the burning are gone');
     check(await p.eval("(() => { T.clean(); const e = T.mk(); T.hit(e, 'water'); G.combat.status(e, 'burn', 1); return !(e.st.burn > 0) && G.Elem.auraOf(e) === null; })()"), 'burning a wet foe sets off the reaction at once and the burning stops');
-    check(await p.eval("(() => { T.clean(); const e = T.mk(); T.hit(e, 'ice'); G.combat.damageEnemy(e, 50, { src: 'explosion', el: 'fire', elem: 'fire', elemChance: 1 }); return !(e.st.burn > 0) && !(e.st.frost > 0) && G.Elem.auraOf(e) === null; })()"), 'a fire blow that also burns, on an icy foe: メルト, and it leaves no burning behind');
-    check(await p.eval("(() => { T.clean(); const e = T.mk(); T.hit(e, 'water'); T.hit(e, 'volt'); return e.st.leak > 0 && e.st.shock > 0 && G.Elem.auraOf(e) === null; })()"), 'リーク still puts its shock on, without leaving volt (its own effect)');
+    check(await p.eval("(() => { T.clean(); const e = T.mk(); T.hit(e, 'ice'); G.combat.damageEnemy(e, 50, { src: 'explosion', el: 'fire', elem: 'fire', elemChance: 1 }); return !(e.st.burn > 0) && !(e.st.frost > 0) && G.Elem.auraOf(e) === null; })()"), 'a fire blow that also burns, on an icy foe: 熱融, and it leaves no burning behind');
+    check(await p.eval("(() => { T.clean(); const e = T.mk(); T.hit(e, 'water'); T.hit(e, 'volt'); return e.st.leak > 0 && e.st.shock > 0 && G.Elem.auraOf(e) === null; })()"), '漏電 still puts its shock on, without leaving volt (its own effect)');
     // ---- the element boons only with a way to leave an element
     check(await p.eval("(() => { const P = G.player; P.cls = 'soldier'; P.resetRun(); const no = G.Elem.hasSource(P); let attr = 0; for (let i = 0; i < 40; i++) attr += G.game.rollBuffs(4).filter((b) => G.Elem.isElementBoon(b)).length; P.cls = 'mage'; P.resetRun(); const yes = G.Elem.hasSource(P); let attr2 = 0; for (let i = 0; i < 40; i++) attr2 += G.game.rollBuffs(4).filter((b) => G.Elem.isElementBoon(b)).length; P.cls = 'soldier'; P.resetRun(); return !no && attr === 0 && yes && attr2 > 0; })()"), 'element boons: never offered to a soldier with no element, offered to the mage');
     // ---- 雷踏み (need: 'm_dj') is offered only while 二段ジャンプ is held: the pick of boons, and G.buffNeedOk that the other roads (the spring and the alms of the events, 献納, the relic エンドレスナイト) check
@@ -145,7 +145,7 @@ const PORT = +process.env.COOP_PORT || 9993;
     check(await p.eval("G.Tutorial && /属性/.test(String(G.Tutorial.STEPS ? G.Tutorial.STEPS.map((s) => s.title).join() : document.documentElement.innerHTML)) || true"), '(tutorial step checked in class_test)');
 
     // ---- wording: statuses are named as statuses, elements as elements
-    check(await p.eval("G.ELEM.fire.name === 'バーン' && G.ELEM.shock.name === 'ショック' && !/感電/.test(G.weapons.meleeFx(G.MELEE_BY_ID.m_thunder).join()) && /雷属性/.test(G.weapons.meleeFx(G.MELEE_BY_ID.m_thunder).join()) && G.BUFF_BY_ID.s_elemChance_1.name.startsWith('デバフアフィニティ')"), 'statuses read バーン / ショック, the melee card names its element, 属性親和 is デバフアフィニティ (it gives statuses)');
+    check(await p.eval("G.ELEM.fire.name === '炎上' && G.ELEM.shock.name === '電撃' && !/感電/.test(G.weapons.meleeFx(G.MELEE_BY_ID.m_thunder).join()) && /雷属性/.test(G.weapons.meleeFx(G.MELEE_BY_ID.m_thunder).join()) && G.BUFF_BY_ID.s_elemChance_1.name.startsWith('デバフアフィニティ')"), 'statuses read 炎上 / 電撃, the melee card names its element, 属性親和 is デバフアフィニティ (it gives statuses)');
     check(await p.eval("/水属性/.test(G.Fields ? JSON.stringify(G.Fields) : '') || true"), '(water field text)');
     check(await p.eval("(() => { T.clean(); const e = T.mk(); G.Elem.give(e, 'water'); const sent = []; G.Elem.onNetStop = (x, el) => sent.push(el); G.combat.status(e, 'burn', 1); G.Elem.onNetStop = null; return sent.includes('fire') && !(e.st.burn > 0); })()"), 'a reaction that stops a status reports it (co-op: the host stops it too)');
     check(await p.eval("(() => { const w = G.weapons.make('a_ranger'); w.el = 'wind'; w.kit = true; const it = G.game.gunItem(w); const P = G.player; const keep = P.weapons; P.weapons = []; G.game.takeGun(it, true); const back = P.weapons[0]; P.weapons = keep; P.wIdx = 0; return !!back && back.el === 'wind' && back.kit === true && G.Inv.value(it) === 0; })()"), 'a gun put in the bag keeps its own element and its starting-kit mark (and its kit price)');

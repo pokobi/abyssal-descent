@@ -22,10 +22,10 @@
   const VARIANTS = [
     { key: 'normal', prefix: '', icon: '', minAdd: 0, hp: 1, dmg: 1, spd: 1, size: 1, desc: '', color: null },
     { key: 'elder', prefix: 'エルダー', icon: '🦴', minAdd: 5, hp: 1.9, dmg: 1.3, spd: 0.92, size: 1.28, desc: '長い年月を生きた大型個体。角と装甲を持つ。', orn: 'horns', shield: 0.15 },
-    { key: 'fire', prefix: 'インフェルノ', icon: '🔥', minAdd: 2, hp: 1.1, dmg: 1.15, spd: 1.05, size: 1, elem: 'fire', el: 'fire', desc: '攻撃がバーンを付与する。体が燻り続けている。', orn: 'ember', color: '#5a2a1a', eye: '#ffb050' },
-    { key: 'frost', prefix: 'フローズン', icon: '❄️', minAdd: 3, hp: 1.2, dmg: 1.05, spd: 0.95, size: 1.05, elem: 'frost', el: 'ice', desc: '攻撃がチルを付与し、動きを鈍らせる。', orn: 'ice', color: '#8aa8c0', eye: '#d0f0ff' },
-    { key: 'venom', prefix: 'ヴェノム', icon: '☠️', minAdd: 3, hp: 1.1, dmg: 1.1, spd: 1.05, size: 1, elem: 'poison', desc: '攻撃がポイズンを付与する。ポイズンは重なるほど危険。', orn: 'spikes', color: '#4a5a2a', eye: '#b0f060' },
-    { key: 'storm', prefix: 'サンダー', icon: '⚡', minAdd: 4, hp: 1.05, dmg: 1.1, spd: 1.22, size: 0.95, elem: 'shock', el: 'volt', desc: '素早く、攻撃がショックを伴う。', orn: 'sparks', color: '#4a4a5a', eye: '#ffe880' },
+    { key: 'fire', prefix: 'インフェルノ', icon: '🔥', minAdd: 2, hp: 1.1, dmg: 1.15, spd: 1.05, size: 1, elem: 'fire', el: 'fire', desc: '攻撃が炎上を付与する。体が燻り続けている。', orn: 'ember', color: '#5a2a1a', eye: '#ffb050' },
+    { key: 'frost', prefix: 'フローズン', icon: '❄️', minAdd: 3, hp: 1.2, dmg: 1.05, spd: 0.95, size: 1.05, elem: 'frost', el: 'ice', desc: '攻撃が冷気を付与し、動きを鈍らせる。', orn: 'ice', color: '#8aa8c0', eye: '#d0f0ff' },
+    { key: 'venom', prefix: 'ヴェノム', icon: '☠️', minAdd: 3, hp: 1.1, dmg: 1.1, spd: 1.05, size: 1, elem: 'poison', desc: '攻撃が毒を付与する。毒は重なるほど危険。', orn: 'spikes', color: '#4a5a2a', eye: '#b0f060' },
+    { key: 'storm', prefix: 'サンダー', icon: '⚡', minAdd: 4, hp: 1.05, dmg: 1.1, spd: 1.22, size: 0.95, elem: 'shock', el: 'volt', desc: '素早く、攻撃が電撃を伴う。', orn: 'sparks', color: '#4a4a5a', eye: '#ffe880' },
     { key: 'tide', prefix: 'フラッド', icon: '💧', minAdd: 3, hp: 1.15, dmg: 1.1, spd: 1.0, size: 1, el: 'water', desc: '体から絶えず水が滴っている。', orn: 'wisps', color: '#2a4a6a', eye: '#80c8ff' },
     { key: 'shadow', prefix: 'シャドウ', icon: '🌑', minAdd: 6, hp: 1.15, dmg: 1.2, spd: 1.15, size: 1, desc: '照準を感知して回避し、短距離を瞬間移動する。', orn: 'wisps', color: '#1a1820', eye: '#c060ff', dodge: true },
     { key: 'bone', prefix: 'ボーン', icon: '☠', minAdd: 7, hp: 1.3, dmg: 1.15, spd: 0.95, size: 1.05, desc: '一度倒しても数秒後に蘇る。骨の鎧を纏う。', orn: 'bones', color: '#c8bca0', eye: '#80ffd0', revive: true, undead: true },
@@ -104,7 +104,7 @@
     { id: 'wyrm', name: 'アビスワーム', title: 'ABYSS WYRM', icon: '🐍', desc: '地中を泳ぐ巨大な蛇。地面が揺れる場所から飛び出してくる。弱点は頭部のみで、胴体へのダメージは大きく軽減される。酸の溜まりを残す。', mech: ['地中からの奇襲', '頭部のみが弱点', '酸弾の連射', '第2形態で同時潜行'] },
     { id: 'archon', name: 'ハンドレッドアイアルコン', title: 'HUNDRED-EYED ARCHON', icon: '👁️', desc: '宙に浮かぶ大司教。周囲を回る6つのタリスマンアイがシールドを張っている。タリスマンアイを全て破壊すると本体が無防備になる。回転する熱線は柱の陰へ。', mech: ['タリスマンアイのシールド', '弾幕', '回転熱線（遮蔽で回避）', '眷属召喚・瞬間移動'] },
     { id: 'executioner', name: 'チェインエクスキューショナー', title: 'CHAINED EXECUTIONER', icon: '🪓', desc: '鎖を纏う巨大な処刑人。正面の装甲は銃弾をほとんど通さない。突進を柱に激突させるとスタンし、装甲が剥がれる。背中の傷は常に弱点。', mech: ['フロントアーマー（-85%）', '突進→柱で自滅スタン', '鎖の引き寄せ', '大斧の叩き付け'] },
-    { id: 'broodmother', name: 'ブルードマザー', title: 'BROOD MOTHER', icon: '🕷️', desc: '巨大な母蜘蛛。高所の巣に登ると攻撃が届かなくなり、エッグサックから子蜘蛛が孵化する。エッグサックを破壊し、降りてきた所で腹部の弱点を撃て。', mech: ['巣への退避（無敵）', 'エッグサックと子蜘蛛', '粘着糸でスロウ', '跳躍のしかかり'] },
+    { id: 'broodmother', name: 'ブルードマザー', title: 'BROOD MOTHER', icon: '🕷️', desc: '巨大な母蜘蛛。高所の巣に登ると攻撃が届かなくなり、エッグサックから子蜘蛛が孵化する。エッグサックを破壊し、降りてきた所で腹部の弱点を撃て。', mech: ['巣への退避（無敵）', 'エッグサックと子蜘蛛', '粘着糸で鈍化', '跳躍のしかかり'] },
   ];
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
 })();

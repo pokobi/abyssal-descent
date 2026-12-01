@@ -86,7 +86,7 @@ const SETUP = `(() => {
       crouch(); out.fast = { sprinting: P.sprinting, sliding: P.sliding, crouching: P.crouching, v: +P.speedH.toFixed(2) };
       // 5. standing still with crouch: no slide
       __place(); crouch(); out.still = { sliding: P.sliding, crouching: P.crouching };
-      // 6. slowed (スロウ): the slide is held down with the run
+      // 6. slowed (鈍化): the slide is held down with the run
       __place(); P.st.slow = 9; P.st.slowLv = 1; K.KeyW = true; K.ShiftLeft = true; GM.step(1 / 60, 40);
       out.slowed = { sprinting: P.sprinting, v0: +P.speedH.toFixed(2) }; P.st.slow = 9; crouch(); out.slowed.sliding = P.sliding; out.slowed.v1 = +P.speedH.toFixed(2);
       // 7. shooting while sliding does not end the slide

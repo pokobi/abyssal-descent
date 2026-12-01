@@ -8,18 +8,18 @@
     ['ult_bastion', 'アンブレイカブルフォート', '🏰', 'epic', 7800, 110, '10秒間、金色の障壁を纏う。被ダメ-60%・毎秒最大HPの3%回復。周囲15mの敵の狙いを自分に引き付け、周囲8mの味方の被ダメ-25%。', { dur: 10 }],
     ['ult_meteor', 'スターフォール', '🌠', 'legendary', 9000, 125, '照準地点の周囲に、2.5秒かけて5つの巨大隕石を落とす。', { r: 7, dmg: 520, n: 5 }],
     ['ult_timestop', 'タイムストップ', '⏱️', 'mythic', 9500, 140, '5秒間、敵と投射物の時間がほぼ止まる。', { dur: 5 }],
-    ['ult_berserk', 'デーモンフォーム', '👹', 'epic', 7800, 120, '12秒間、与ダメ+80%・連射速度+40%・ライフスティール8%・移動速度+20%。', { dur: 12 }],
+    ['ult_berserk', 'デーモンフォーム', '👹', 'epic', 7800, 120, '12秒間、与ダメ+80%・連射速度+40%・吸血8%・移動速度+20%。', { dur: 12 }],
     ['ult_blackhole', 'ヴォイドボルテックス', '🌀', 'legendary', 9200, 130, '照準地点に巨大な重力場を5秒間生み、最後に大爆縮させる。', { r: 14, dur: 5, dmg: 800 }],
     ['ult_judgement', 'ディバインスマイト', '🏛️', 'epic', 8200, 120, '周囲40mの全ての敵に落雷し、ダメージと1.5秒のスタン（ボスは無効）。', { r: 40, dmg: 380 }],
     ['ult_phoenix', 'フェニックスリバース', '🐦', 'legendary', 9000, 150, '15秒間、炎の衣を纏い周囲を焼く。その間に倒れるとHP50%で蘇る。', { dur: 15, dps: 90, r: 6 }],
     ['ult_armory', 'インフィニットアームズ', '♾️', 'epic', 7600, 110, '15秒間、弾薬無限・連射速度+80%。', { dur: 15 }],
     ['ult_legion', 'アンデッドレギオン', '🦴', 'epic', 8400, 140, '6体のスケルトンソルジャーを25秒間召喚し、共に戦わせる。', { n: 6, dur: 25, dmg: 55 }],
     ['ult_tsunami', 'タイダルウェイブ', '🌊', 'epic', 8000, 120, '前方30mを大波で押し流す。ダメージと大きなノックバック。', { len: 30, w: 14, dmg: 450 }],
-    ['ult_cryo', 'アブソリュートゼロ', '🥶', 'epic', 8000, 120, '周囲25mの敵をフリーズさせ、ダメージを与える。', { r: 25, dmg: 300 }],
-    ['ult_inferno', 'パーガトリー', '🏮', 'epic', 7800, 120, '8秒間、自分の周囲12mを業火で包み、敵にバーンを付ける。', { r: 12, dur: 8, dps: 110 }],
-    ['ult_shadow', 'シャドウダンス', '🥷', 'epic', 8200, 125, '10秒間透明になり、クリティカル率+60%・クリティカルダメージ+50%。', { dur: 10 }],
+    ['ult_cryo', 'アブソリュートゼロ', '🥶', 'epic', 8000, 120, '周囲25mの敵を凍結させ、ダメージを与える。', { r: 25, dmg: 300 }],
+    ['ult_inferno', 'パーガトリー', '🏮', 'epic', 7800, 120, '8秒間、自分の周囲12mを業火で包み、敵に炎上を付ける。', { r: 12, dur: 8, dps: 110 }],
+    ['ult_shadow', 'シャドウダンス', '🥷', 'epic', 8200, 125, '10秒間透明になり、会心率+60%・会心ダメージ+50%。', { dur: 10 }],
     ['ult_orbital', 'オービタルキャノン', '🛰️', 'legendary', 9400, 130, '6秒間、照準地点を追う天からの光線が地上を焼き払う。', { dur: 6, dps: 360, r: 3.2 }],
-    ['ult_sanctuary', 'サンクチュアリ', '⛩️', 'epic', 7200, 120, '10秒間、足元に聖域を展開。中では毎秒HP4%回復、敵は継続ダメージとスロウ。', { r: 10, dur: 10, dps: 70 }],
+    ['ult_sanctuary', 'サンクチュアリ', '⛩️', 'epic', 7200, 120, '10秒間、足元に聖域を展開。中では毎秒HP4%回復、敵は継続ダメージと鈍化。', { r: 10, dur: 10, dps: 70 }],
     ['ult_bloodstorm', 'ブラッドストーム', '🧛', 'epic', 8000, 120, '8秒間、周囲15mの敵からHPを吸い続け、与ダメの40%を回復する。', { r: 15, dur: 8, dps: 110 }],
     ['ult_overcharge', 'オーバーチャージ', '🔋', 'epic', 6800, 95, '全スキルとグラップルのクールタイムを即リセット。10秒間、スキルのクールタイム-70%。', { dur: 10 }],
     ['ult_titan', 'タイタンフォーム', '🗿', 'epic', 8600, 140, '12秒間、最大HP+80%・近接ダメージ+150%・パイルドライバー威力+100%・被ダメ-25%。', { dur: 12 }],
@@ -27,12 +27,12 @@
     ['ult_execution', 'コンデムネーション', '⚖️', 'mythic', 9600, 135, '周囲30mの敵に刻印し、2秒後に最大HPの25%（ボス6%）のダメージ。HP20%以下の通常敵は即死。', { r: 30 }],
     ['ult_bell', 'ドゥームベル', '🔔', 'mythic', 10000, 150, '鐘を3回鳴らす。1回ごとに、見えている60m以内の敵に最大HPの10%（ボス3%）のダメージと2秒のスタン（ボスを除く）。', { n: 3 }],
     ['ult_godfall', 'ゴッドディセント', '🌟', 'mythic', 10000, 160, '15秒間、与ダメ・連射速度・リロード速度・移動速度・近接ダメージ・スキルダメージ+50%、被ダメ-50%、スキルのクールタイムなし。', { dur: 15 }],
-    // (the first ultimates of ソルジャー / アサルト / スナイパー since 2026-11-29, in place of インフィニットアームズ / デーモンフォーム / シャドウダンス, which are still found: their
+    // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of インフィニットアームズ / デーモンフォーム / シャドウダンス, which are still found: their
     // own block at the end of this file)
     ['ult_barrage', 'アーティラリーストライク', '🎆', 'epic', 7800, 115, '発煙筒を投げた場所に、2秒後から6秒間、砲弾が降り注ぐ（半径8m）。砲弾は範囲内の敵を狙って落ち、当たった敵は1秒間移動速度-40%（ボスは無効）。', { r: 8, dur: 6, dmg: 260, br: 4 }],
     ['ult_breach', 'ブレイクスルー', '🦏', 'epic', 7800, 115, '5秒間突進し、ぶつかった敵をノックバックする。進む向きは視点の方へ曲がる。突進中に射撃すると、前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ。突進中は被ダメ-60%。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
-    ['ult_mark', 'ターゲットマーク', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当ててもクリティカル。', { n: 8, dur: 8 }],
-    // (グレネーディア's first ultimate since 2026-11-29: its own block at the end of this file)
+    ['ult_mark', 'ターゲットマーク', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心。', { n: 8, dur: 8 }],
+    // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
     ['ult_bandolier', 'バンドリアボレー', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。持っているグレネードの種類が混ざる。手持ちの数は減らない。', { n: 8 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
@@ -306,7 +306,7 @@
 })();
 
 // ================================================================ アーティラリーストライク・ブレイクスルー・ターゲットマーク
-// The first ultimates of ソルジャー (アーティラリーストライク), アサルト (ブレイクスルー) and スナイパー (ターゲットマーク) since 2026-11-29 (classes.js). castUlt hands them here
+// The first ultimates of 兵士 (アーティラリーストライク), 突撃兵 (ブレイクスルー) and 狙撃手 (ターゲットマーク) since 2026-11-29 (classes.js). castUlt hands them here
 // (A.ult3); true when the ultimate has gone off (its motion, its cooldown and the rest: castUlt), false when nothing has yet.
 // Their arms: castanim_ults.js; their pictures: vfx.js (the block at its end); their sounds: audio.js (the block at its end).
 (function () {
@@ -814,7 +814,7 @@
 })();
 
 // ================================================================ バンドリアボレー
-// グレネーディア's first ultimate. castUlt hands it here (A.ult3, wrapped): n grenades drawn from the bandolier and thrown out in a fan of
+// 擲弾兵's first ultimate. castUlt hands it here (A.ult3, wrapped): n grenades drawn from the bandolier and thrown out in a fan of
 // BD.fan degrees ahead. Their kinds: the ones you carry, taken in turn from the one picked (none carried: フラググレネード; グラビトンボム and
 // ダイナマイト at most BD.cap each, the rest of their turns given to the next kind); what you carry is not spent. Each is the one thrown by
 // hand (abilities.js releaseGrenade: its damage, blast, fuse kind, stickiness), its damage raised by the ultimate's level and パワーブースト
@@ -830,7 +830,7 @@
   const BD = (A.BANDOLIER = { fan: 70, rel0: 0.79, relW: 0.12, fuse0: 1.45, fuseStep: 0.14, cap: { g_hole: 2, g_dyna: 2 }, cur: null });
   // the kinds of n grenades, in the order they are drawn
   A.bandolierKinds = function (n) {
-    // (what is carried: abilities.js grenOwned, with the グレネーディア's endless フラググレネード in it)
+    // (what is carried: abilities.js grenOwned, with the 擲弾兵's endless フラググレネード in it)
     const P = G.player, ok = (k) => G.ITEM_BY_ID[k] && G.ITEM_BY_ID[k].data;
     const have = !P ? [] : (A.grenOwned ? A.grenOwned() : Object.keys(P.grenades || {}).filter((k) => P.grenades[k] > 0)).filter(ok);
     if (!have.length) return new Array(n).fill('g_frag');

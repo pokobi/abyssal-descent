@@ -284,7 +284,7 @@
   // ---- automatic armour choice ----
   // One score per piece, in defence points: defence + what its fixed effects and enchantments are worth - what its weight costs,
   // all scaled down as the piece wears out (a piece about to break is never chosen over a sound one).
-  // SCORE_W: defence points per 1.0 of a stat (an enchantment of v% adds v/100; 属性熟練, 最大HP and リジェネ are plain numbers).
+  // SCORE_W: defence points per 1.0 of a stat (an enchantment of v% adds v/100; 属性熟練, 最大HP and 再生 are plain numbers).
   // One point of defence is about +1% effective HP (damage x 100 / (100 + defence)), the yardstick for the rest.
   IV.SCORE_W = {
     dmg: 100, armor: 120, healMul: 40, critChance: 50, critMul: 15, moveSpeed: 80, reloadSpeed: 40, luck: 50, skillDmg: 50, meleeDmg: 40,
@@ -313,8 +313,8 @@
   // locks (🔒, set in the inventory screen): a locked part is never changed automatically. Kept with the run (IV.snap / IV.load)
   IV.locked = (P, slot) => !!(P && P.armLock && P.armLock[slot]);
   IV.setLock = function (P, slot, on) { if (!P.armLock) P.armLock = {}; if (on) P.armLock[slot] = true; else delete P.armLock[slot]; if (P.bag) IV.changed(P.bag); };
-  // the main two differences between two pieces, for the notice ("防御+3、クリティカル率+2%")
-  const DIFF_NAME = { statusRes: '状態異常の短縮', dotRes: 'バーンとポイズンの軽減', blastRes: '爆発の軽減', sprintRamp: 'スプリント加速', jumpPower: 'ジャンプ力', slideBoost: 'スライディング加速', airControl: 'エアコントロール', meleeCd: '近接の間隔短縮', recoil: 'リコイル', hpRegen: 'リジェネ/秒' };
+  // the main two differences between two pieces, for the notice ("防御+3、会心率+2%")
+  const DIFF_NAME = { statusRes: '状態異常の短縮', dotRes: '炎上と毒の軽減', blastRes: '爆発の軽減', sprintRamp: 'スプリント加速', jumpPower: 'ジャンプ力', slideBoost: 'スライディング加速', airControl: 'エアコントロール', meleeCd: '近接の間隔短縮', recoil: 'リコイル', hpRegen: '再生/秒' };
   const diffName = (k) => { const E = G.ENCHANTS.find((e) => e.stat === k); if (E && !E.perEl) return [E.name, !E.flat]; if (DIFF_NAME[k]) return [DIFF_NAME[k], k !== 'hpRegen']; const N = G.STAT_NAMES && G.STAT_NAMES[k]; return N ? [N[1], N[2] !== 'n'] : [k, true]; };
   const signed = (v) => (v > 0 ? '+' : '') + v;
   IV.diffText = function (a, b) {

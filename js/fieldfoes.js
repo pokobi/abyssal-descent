@@ -1159,7 +1159,7 @@
   const spawn0 = E.spawn;
   E.spawn = function (def, level, pos, opts) {
     const e = spawn0.call(this, def, level, pos, opts);
-    if (e && def.drain && !e.eliteMod) e.eliteMod = { id: 'vamp', name: 'ライフスティール', icon: '🩸', silent: true }; // (the leech drinks: the same as the 'vamp' trait)
+    if (e && def.drain && !e.eliteMod) e.eliteMod = { id: 'vamp', name: '吸血', icon: '🩸', silent: true }; // (the leech drinks: the same as the 'vamp' trait)
     // the ghouls come in packs: now and then one brings another with it (a little weaker)
     if (e && def.pack && !(opts && opts.packChild) && Math.random() < 0.45) { const a = Math.random() * Math.PI * 2, q = pos.clone().add(V(Math.cos(a) * 1.6, 0, Math.sin(a) * 1.6)); const w = G.world, y = w && w.floorBelow ? w.floorBelow(q.x, pos.y + 1, q.z) : pos.y; if (isFinite(y) && Math.abs(y - pos.y) < 0.6) { q.y = y; const o2 = Object.assign({}, opts || {}, { packChild: true, hpMul: (opts && opts.hpMul || 1) * 0.7 }); const k = spawn0.call(this, def, level, q, o2); if (k) { k.waveFoe = e.waveFoe; k.ignoreCount = false; } } }
     return e;

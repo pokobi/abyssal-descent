@@ -212,7 +212,7 @@ const PORT = +process.env.COOP_PORT || 9877;
       // --- what is shown: the shell (Post.frost or the low-quality picture), the word, the bar; gone after the thaw
       home(); EL.freezePlayer(); GM.step(0.05, 8);
       const msg = document.getElementById('frz-msg'), PF = G.Post && G.Post.frost;
-      out.show = { msg: !!msg && msg.classList.contains('on'), key: msg && msg.querySelector('kbd').textContent, post: !!(G.Post && G.Post.active), frost: PF ? +PF.k.toFixed(2) : null, ring: !!document.querySelector('.pst .pst-n') && [...document.querySelectorAll('.pst .pst-n')].some((e) => e.textContent === 'フリーズ') };
+      out.show = { msg: !!msg && msg.classList.contains('on'), key: msg && msg.querySelector('kbd').textContent, post: !!(G.Post && G.Post.active), frost: PF ? +PF.k.toFixed(2) : null, ring: !!document.querySelector('.pst .pst-n') && [...document.querySelectorAll('.pst .pst-n')].some((e) => e.textContent === '凍結') };
       thaw(); GM.step(0.05, 14); out.shown = { msg: !!msg && msg.classList.contains('on'), frost: !!(G.Post && G.Post.frost) };
       // --- dying frozen: no thaw burst left behind, nothing held
       EL.freezePlayer(); P.dead = true; GM.step(0.05, 2); out.dead = P.elFrozen; P.dead = false; thaw();
@@ -242,7 +242,7 @@ const PORT = +process.env.COOP_PORT || 9877;
     ok(!c.grace.at0 && c.grace.after, `C: no freeze in the 2 s after a thaw; after them, again (${JSON.stringify(c.grace)})`);
     ok(c.walkOut.frozen && c.walkOut.moved > 1, `C: wet on the ice: frozen, mashed out of it and walked away (${JSON.stringify(c.walkOut)})`);
     ok(Math.abs(c.dmg[0] - c.dmg[1]) < 0.01 && c.dmg[1] > 0, `C: blows land while frozen as they would, no shatter (${JSON.stringify(c.dmg)})`);
-    ok(c.show.msg && c.show.key && c.show.ring && (c.show.post ? c.show.frost > 0.9 : true), `C: shown: the ice, フリーズ and the key, its ring (${JSON.stringify(c.show)})`);
+    ok(c.show.msg && c.show.key && c.show.ring && (c.show.post ? c.show.frost > 0.9 : true), `C: shown: the ice, 凍結 and the key, its ring (${JSON.stringify(c.show)})`);
     ok(!c.shown.msg && !c.shown.frost, `C: gone after the thaw (${JSON.stringify(c.shown)})`);
     ok(!(c.dead > 0), `C: dying frozen thaws you (${c.dead})`);
     const errs = p.errs || [];

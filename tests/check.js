@@ -54,14 +54,14 @@ const T = {
 const MAP = [
   // (grenade launchers: the throwable chosen with T, one a shot, none: a click; each kind's own effect; 投擲 once; the first-time gift, kept in saves; the HUD's round)
   [/^js\/(weapons|abilities|combat|grenhold|data_weapons|data_items|data_buffs|inventory|ui)\.js$|^js\/game\.js$|^tests\/gl_test\.js$/, ['gl']],
-  // (グレネーディア: endless fragmentation grenades, wider blasts, unhurt by its own; +25% from near foes; 遠投, 爆風跳躍, 子母弾, 爆圧 by the numbers)
+  // (擲弾兵: endless fragmentation grenades, wider blasts, unhurt by its own; +25% from near foes; 遠投, 爆風跳躍, 子母弾, 爆圧 by the numbers)
   [/^js\/(classes|combat|abilities|weapons|player|grenhold|enemies)\.js$|^tests\/grenadier_test\.js$/, ['grenadier']],
   // (トライアルシュライン: placed and walked to in every field, its fence, the same on every screen, the trial won, lost, resumed)
   [/^js\/(shrine|skillstone|foeskill|areas|levelgen|fieldgen\w*|field_\w+|terrain|strata|props|world|fields|midsave)\.js$|^js\/game\.js$|^tests\/shrine_test\.js$/, ['shrine']],
   // (敵の技: the table, which areas, the waves' draw untouched, the warning, the blow, the stone it drops, taken)
   [/^js\/(foeskill|skillstone|enemies|fieldfoes|data_enemies|combat|abilities|fx)\.js$|^js\/game\.js$|^tests\/foeskill_test\.js$/, ['foeskill']],
-  [/^js\/(ultimates|castanim_ults|skillaug|grenfx|abilities|combat|data_items|audio)\.js$|^js\/coop\/(core|body)\.js$|^tests\/bandolier_test\.js$/, ['bandolier']], // (グレネーディア's バンドリアボレー: the fan, the kinds carried in turn, nothing spent, the fuses in turn, its branches)
-  [/^js\/(abilities|castanim_skills|skillaug|classes|data_items|pstatus|vfx)\.js$|^tests\/skills2_test\.js$/, ['skills2']], // (剣士's ラッシュカット and ヘビー's 盾突進: the way, the wall, the cut, the kill's cooldown, the knock and the stun, the guard ahead)
+  [/^js\/(ultimates|castanim_ults|skillaug|grenfx|abilities|combat|data_items|audio)\.js$|^js\/coop\/(core|body)\.js$|^tests\/bandolier_test\.js$/, ['bandolier']], // (擲弾兵's バンドリアボレー: the fan, the kinds carried in turn, nothing spent, the fuses in turn, its branches)
+  [/^js\/(abilities|castanim_skills|skillaug|classes|data_items|pstatus|vfx)\.js$|^tests\/skills2_test\.js$/, ['skills2']], // (剣士's ラッシュカット and 重装兵's 盾突進: the way, the wall, the cut, the kill's cooldown, the knock and the stun, the guard ahead)
   [/^js\/coop\/(client|host|core|fxsync)\.js$|^tests\/coop\/rest_test\.js$/, ['coop_rest']], // (co-op: a friend's burn and poison by the friend's own numbers, nails counted once and on the host's clock, a friend's gun heard as it is)
   [/^js\/elec\.js$|^js\/coop\/sync\.js$|^js\/field_plant\.js$|^tests\/coop\/elec_test\.js$/, ['coop_elec']], // (the power plant's live devices in co-op: the host decides, a guest follows, a box either of them breaks stops it for both)
   [/^js\/game\.js$|^tests\/quality_test\.js$/, ['quality']], // (the quality setting changed in a run: normal maps set aside on low come back whole on high, clones too, no error)

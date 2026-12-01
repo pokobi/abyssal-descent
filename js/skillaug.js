@@ -49,9 +49,9 @@
 
   // ---- shared effects (on hit / on cast), described automatically ----
   const OH = {
-    oh_burn: '命中した敵にバーンを付ける。', oh_frost: '命中した敵にチルを付与し鈍らせる。', oh_poison: '命中した敵にポイズンを付ける。',
+    oh_burn: '命中した敵に炎上を付ける。', oh_frost: '命中した敵に冷気を付与し鈍らせる。', oh_poison: '命中した敵に毒を付ける。',
     oh_shock: '命中時35%で近くの敵2体へ雷撃が連鎖する。', oh_stun: '命中した敵を0.8秒スタンさせる（同じ敵には2秒に1回・ボス無効）。',
-    oh_vamp: 'このスキルの与ダメの6%をライフスティールで回復する。', oh_mark: '命中した敵に3秒間の刻印（受けるダメージ+60%）。',
+    oh_vamp: 'このスキルの与ダメの6%を吸血で回復する。', oh_mark: '命中した敵に3秒間の刻印（受けるダメージ+60%）。',
     oh_blast: '命中時30%で小爆発（与ダメの40%）が起きる。', oh_exec: 'HP12%以下になった通常敵を即死させる。',
     oc_heal: '使用時、HP12＋最大HPの4%を回復。', oc_shield: '使用時、6秒間持続するシールド+25。', oc_dmg: '使用後4秒間、与ダメ+15%。',
     oc_haste: '使用後3秒間、移動速度+25%。', oc_ammo: '使用時、構えている武器のマガジンを満タンにする。', oc_echo: '使用時20%でクールタイムが発生しない。',
@@ -116,7 +116,7 @@
     berserk: [['x_fury', 'アウトレイジ', '😡', 'rare', { x_fury: 1 }, '与ダメ+30%。'], ['x_guard', 'スチールフューリー', '🛡️', 'rare', { x_guard: 1 }, '効果中、被ダメ-20%。'], ['oc_heal', 'ブラッドタイド', '💚', 'uncommon', { oc_heal: 1 }], ['x_speed', 'ランペイジ', '🏃', 'uncommon', { x_speed: 1 }, '効果中、移動速度+25%。']],
     barrier: [['x_wide', 'ランパート', '🧱', 'uncommon', { x_wide: 1 }, '壁の幅+60%・高さ+30%。'], ['x_spikes', 'スパイクウォール', '🌵', 'rare', { x_spikes: 1 }, '壁の周囲3mの敵に毎秒40ダメージ。'], ['x_heal', 'ヒーリングウォール', '💚', 'rare', { x_heal: 1 }, '壁の近くにいる間、毎秒HP6回復。'], ['oc_shield', 'シールドスタンス', '🛡️', 'uncommon', { oc_shield: 1 }]],
     decoy: [['x_twin', 'ツインイリュージョン', '🎭', 'rare', { x_twin: 1 }, '囮を2体生み出す。'], ['x_nova', 'グレートブラスト', '💥', 'rare', { x_nova: 1 }, '消滅時の爆発の範囲+60%・ダメージ+50%。'], ['x_cloak', 'スケープゴート', '👻', 'epic', { x_cloak: 1 }, '使用時、2.5秒間透明になる。'], ['oh_stun', 'ダズル', '💫', 'uncommon', { oh_stun: 1 }]],
-    cloak: [['x_assassin', 'アサシンアーツ', '🗡️', 'epic', { x_assassin: 1 }, '透明中、クリティカルダメージ+100%。'], ['x_speed', 'シャドウスプリント', '🏃', 'uncommon', { x_speed: 1 }, '透明中、移動速度+30%。'], ['x_heal', 'シャドウヒール', '💚', 'rare', { x_heal: 1 }, '透明中、毎秒最大HPの4%回復。'], ['x_smoke', 'スモークスクリーン', '💨', 'uncommon', { x_smoke: 1 }, '使用時、足元に煙幕を張る。']],
+    cloak: [['x_assassin', 'アサシンアーツ', '🗡️', 'epic', { x_assassin: 1 }, '透明中、会心ダメージ+100%。'], ['x_speed', 'シャドウスプリント', '🏃', 'uncommon', { x_speed: 1 }, '透明中、移動速度+30%。'], ['x_heal', 'シャドウヒール', '💚', 'rare', { x_heal: 1 }, '透明中、毎秒最大HPの4%回復。'], ['x_smoke', 'スモークスクリーン', '💨', 'uncommon', { x_smoke: 1 }, '使用時、足元に煙幕を張る。']],
     overdrive: [['x_rate', 'オーバーヒート', '🔥', 'rare', { x_rate: 1 }, '連射速度+30%。'], ['x_dmg', 'ハイプレッシャーラウンド', '🎯', 'rare', { x_dmg: 1 }, '効果中、与ダメ+20%。'], ['x_reload', 'フルリロード', '♻️', 'uncommon', { x_reload: 1 }, '使用時、全ての武器のマガジンを満タンにする。'], ['oc_haste', 'ラッシュ', '👟', 'uncommon', { oc_haste: 1 }]],
     blades: [['x_more', 'エクストラブレード', '🌀', 'rare', { x_more: 1 }, '刃の数+3。'], ['x_wide', 'グレートワールウィンド', '⭕', 'uncommon', { x_wide: 1 }, '刃の回転半径+1.5m。'], ['oh_burn', 'フレイムブレード', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_frost', 'アイスブレード', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_vamp', 'ライフスティールブレード', '🩸', 'rare', { oh_vamp: 1 }], ['x_rasp', 'グラインドブレード', '⚙️', 'uncommon', { x_rasp: 1 }, '当たるたび防御ダウン4%（重なって最大20%、4秒）。']],
     leap: [['x_far', 'グレートリープ', '🦘', 'uncommon', { x_far: 1 }, '跳躍距離+40%。'], ['oh_stun', 'サンダークエイク', '💫', 'uncommon', { oh_stun: 1 }], ['oc_shield', 'ランディングスタンス', '🛡️', 'uncommon', { oc_shield: 1 }], ['oh_burn', 'フレイムランディング', '🔥', 'uncommon', { oh_burn: 1 }], ['charges', 'チェインリープ', '🦵', 'rare', { charges: 1 }, 'チャージ数+1。']],
@@ -126,7 +126,7 @@
     sk_scale: [['x_heal', 'スケールマーシー', '💚', 'rare', { x_heal: 1 }, '肩代わりさせたダメージの20%を回復する。'], ['x_long', 'ロングヴィジル', '⏳', 'uncommon', { x_long: 1 }, '効果時間+3秒。'], ['x_wide', 'ワイドスケール', '⭕', 'rare', { x_wide: 1 }, '肩代わりさせる範囲+6m。']],
     ult_bell: [['x_four', 'フォースベル', '🔔', 'epic', { x_four: 1 }, '鐘を4回鳴らす。'], ['x_heal', 'ピュリファイングベル', '💚', 'rare', { x_heal: 1 }, '鐘が鳴るたびにHP5%回復。']],
     ult_godfall: [['x_long', 'ロングアドベント', '⏳', 'rare', { x_long: 1 }, '効果時間+5秒。'], ['x_nova', 'アドベントライト', '✨', 'epic', { x_nova: 1 }, '発動時、周囲15mの敵に大ダメージ。']],
-    toxic: [['x_virulent', 'デッドリーポイズン', '☠️', 'rare', { x_virulent: 1 }, '霧のポイズンの蓄積が2倍になる。'], ['oh_mark', 'コロージョン', '🎯', 'rare', { oh_mark: 1 }], ['oh_frost', 'パラライズポイズン', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_vamp', 'ミアズマドレイン', '🩸', 'rare', { oh_vamp: 1 }]],
+    toxic: [['x_virulent', 'デッドリーポイズン', '☠️', 'rare', { x_virulent: 1 }, '霧の毒の蓄積が2倍になる。'], ['oh_mark', 'コロージョン', '🎯', 'rare', { oh_mark: 1 }], ['oh_frost', 'パラライズポイズン', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_vamp', 'ミアズマドレイン', '🩸', 'rare', { oh_vamp: 1 }]],
     ricostorm: [['x_dmg', 'リコシェブースト', '🎯', 'rare', { x_dmg: 1 }, '効果中、与ダメ+20%。'], ['x_rate', 'チェインラピッドファイア', '🔁', 'rare', { x_rate: 1 }, '効果中、連射速度+25%。'], ['oc_ammo', 'クイックロード', '♻️', 'uncommon', { oc_ammo: 1 }], ['oc_haste', 'バウンシングステップ', '👟', 'uncommon', { oc_haste: 1 }]],
     grasp: [['x_crush', 'クラッシュグリップ', '✊', 'epic', { x_crush: 1 }, '拘束が終わる時に握り潰す（150ダメージの爆発）。'], ['oh_poison', 'ロッティングハンド', '☠️', 'uncommon', { oh_poison: 1 }], ['oh_vamp', 'ソウルサッキングハンド', '🩸', 'rare', { oh_vamp: 1 }], ['oh_mark', 'カースバインド', '🎯', 'uncommon', { oh_mark: 1 }]],
     holynova: [['x_heal', 'グレーターヒール', '💚', 'rare', { x_heal: 1 }, '回復量×2。'], ['oc_shield', 'ライトシールド', '🛡️', 'uncommon', { oc_shield: 1 }], ['oh_stun', 'ブラインドフラッシュ', '💫', 'uncommon', { oh_stun: 1 }], ['x_sanct', 'ホーリーグラウンド', '☀️', 'epic', { x_sanct: 1 }, '足元に5秒間の聖なる場を残し、敵を焼き続ける。']],
@@ -136,10 +136,10 @@
     haste: [['x_dodge', 'アジリティ', '🛡️', 'rare', { x_dodge: 1 }, '効果中、被ダメ-15%。'], ['x_reload', 'ラピッドスタンス', '♻️', 'uncommon', { x_reload: 1 }, '効果中、リロード速度+50%・連射速度+15%。'], ['x_jump', 'ソアリングステップ', '🦘', 'uncommon', { x_jump: 1 }, 'ジャンプ力+30%。'], ['oc_heal', 'セカンドウィンド', '💚', 'uncommon', { oc_heal: 1 }]],
     rewind: [['x_heal', 'リワインドヒール', '💚', 'rare', { x_heal: 1 }, '巻き戻り時に最大HPの20%を回復。'], ['x_nova', 'タイムインプロージョン', '💥', 'rare', { x_nova: 1 }, '元いた場所で爆発（半径5m・120ダメージ）。'], ['x_time', 'ロングリワインド', '⏪', 'uncommon', { x_time: 1 }, '巻き戻る時間+2秒。'], ['oc_shield', 'タイムシェル', '🛡️', 'uncommon', { oc_shield: 1 }]],
     lunge: [['x_vamp', 'フレッシュブラッド', '🩸', 'rare', { x_vamp: 1 }, '回復率+25%。'], ['x_cleave', 'スウィープ', '🗡️', 'rare', { x_cleave: 1 }, '周囲4mの敵にも60%のダメージ。'], ['oh_stun', 'ステップイン', '💫', 'uncommon', { oh_stun: 1 }], ['x_reset', 'コンボストライク', '🔁', 'epic', { x_reset: 1 }, '斬撃で倒すとクールタイムがリセットされる。']],
-    warcry: [['x_rally', 'ラリー', '📯', 'rare', { x_rally: 1 }, '与ダメ+20%。'], ['x_long', 'ドレッド', '😱', 'uncommon', { x_long: 1 }, 'フィアー時間+2秒。'], ['oc_heal', 'ウォークライヒール', '💚', 'uncommon', { oc_heal: 1 }], ['oc_shield', 'ウォリアーズスピリット', '🛡️', 'uncommon', { oc_shield: 1 }]],
+    warcry: [['x_rally', 'ラリー', '📯', 'rare', { x_rally: 1 }, '与ダメ+20%。'], ['x_long', 'ドレッド', '😱', 'uncommon', { x_long: 1 }, '恐怖時間+2秒。'], ['oc_heal', 'ウォークライヒール', '💚', 'uncommon', { oc_heal: 1 }], ['oc_shield', 'ウォリアーズスピリット', '🛡️', 'uncommon', { oc_shield: 1 }]],
     arrowrain: [['oh_poison', 'ポイズンアロー', '☠️', 'uncommon', { oh_poison: 1 }], ['oh_burn', 'ファイアアロー', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_frost', 'アイスアロー', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_stun', 'ピンダウン', '💫', 'rare', { oh_stun: 1 }]],
     quake: [['x_after', 'アフターショック', '🌋', 'epic', { x_after: 1 }, '1秒後にもう一度揺れる（50%）。'], ['x_long', 'メガクエイク', '💫', 'rare', { x_long: 1 }, 'スタン時間+1.5秒。'], ['oh_mark', 'グラウンドクラック', '🎯', 'uncommon', { oh_mark: 1 }], ['oh_burn', 'ラヴァイラプション', '🔥', 'rare', { oh_burn: 1 }]],
-    icespear: [['x_triple', 'アイストライデント', '🧊', 'epic', { x_triple: 1 }, '扇状に3本放つ（左右は70%）。'], ['x_deep', 'パーマフリーズ', '❄️', 'uncommon', { x_deep: 1 }, 'フリーズの蓄積×2。'], ['oh_blast', 'アイスシャッターブラスト', '💥', 'rare', { oh_blast: 1 }], ['oh_mark', 'フロストバーン', '🎯', 'uncommon', { oh_mark: 1 }]],
+    icespear: [['x_triple', 'アイストライデント', '🧊', 'epic', { x_triple: 1 }, '扇状に3本放つ（左右は70%）。'], ['x_deep', 'パーマフリーズ', '❄️', 'uncommon', { x_deep: 1 }, '凍結の蓄積×2。'], ['oh_blast', 'アイスシャッターブラスト', '💥', 'rare', { oh_blast: 1 }], ['oh_mark', 'フロストバーン', '🎯', 'uncommon', { oh_mark: 1 }]],
     waterbolt: [['x_triple', 'トリプルアクアショット', '💧', 'epic', { x_triple: 1 }, '扇状に3つ放つ（左右は70%）。'], ['oh_stun', 'アクアプレッシャー', '💫', 'uncommon', { oh_stun: 1 }], ['oh_mark', 'フォルスチャージ', '🎯', 'uncommon', { oh_mark: 1 }]],
     whirlpool: [['x_wide', 'グレートヴォルテックス', '🌀', 'rare', { x_wide: 1 }, '渦の範囲+30%。'], ['oh_frost', 'コールドヴォルテックス', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_mark', 'ヴォルテックスアイ', '🎯', 'uncommon', { oh_mark: 1 }]],
     fireball: [['x_triple', 'トリプルファイアボール', '🌞', 'epic', { x_triple: 1 }, '扇状に3つ放つ（左右は70%）。'], ['x_napalm', 'ナパーム', '🔥', 'rare', { x_napalm: 1 }, '爆発地点に4秒間燃える炎を残す。'], ['oh_stun', 'ブラストプレッシャー', '💫', 'uncommon', { oh_stun: 1 }], ['oh_mark', 'ブランド', '🎯', 'uncommon', { oh_mark: 1 }]],
@@ -155,7 +155,7 @@
     ult_bastion: [['x_fort', 'アダマント', '🏰', 'rare', { x_fort: 1 }, '被ダメ軽減+12%。'], ['x_thorns', 'カウンターフォートレス', '🌵', 'epic', { x_thorns: 1 }, '効果中に攻撃してきた敵へ、受けるはずだったダメージの200%を返す。'], ['x_regen', 'ヒーリングフォートレス', '💚', 'rare', { x_regen: 1 }, '毎秒回復+2%（最大HP比）。'], ['x_nova', 'フォートレスブレイカー', '💥', 'uncommon', { x_nova: 1 }, '発動時、周囲8mの敵をノックバックする（150ダメージ）。']],
     ult_meteor: [['x_more', 'メテオシャワー', '🌠', 'epic', { x_more: 1 }, '隕石+3個。'], ['x_crater', 'ラヴァフィールド', '🔥', 'rare', { x_crater: 1 }, '落下地点に5秒間燃える炎を残す。'], ['oh_stun', 'コリジョンインパクト', '💫', 'uncommon', { oh_stun: 1 }]],
     ult_timestop: [['x_free', 'スティルワールド', '🗡️', 'epic', { x_free: 1 }, '効果中、与ダメ+35%。'], ['x_heal', 'サイレントヒール', '💚', 'rare', { x_heal: 1 }, '効果中、毎秒最大HPの4%回復。'], ['oc_ammo', 'タイムリロード', '♻️', 'uncommon', { oc_ammo: 1 }]],
-    ult_berserk: [['x_blood', 'ブラッドサースト', '🩸', 'rare', { x_blood: 1 }, 'ライフスティール+6%。'], ['x_iron', 'イモーバブル', '🛡️', 'rare', { x_iron: 1 }, '効果中、被ダメ-30%。'], ['x_rage', 'デモニックオーラ', '😡', 'epic', { x_rage: 1 }, '与ダメ+40%。']],
+    ult_berserk: [['x_blood', 'ブラッドサースト', '🩸', 'rare', { x_blood: 1 }, '吸血+6%。'], ['x_iron', 'イモーバブル', '🛡️', 'rare', { x_iron: 1 }, '効果中、被ダメ-30%。'], ['x_rage', 'デモニックオーラ', '😡', 'epic', { x_rage: 1 }, '与ダメ+40%。']],
     ult_blackhole: [['x_tear', 'ヴォイドファング', '🌀', 'rare', { x_tear: 1 }, '吸い込んでいる間も毎秒80ダメージ。'], ['x_crush', 'シンギュラリティ', '🕳️', 'epic', { x_crush: 1 }, '大爆縮のダメージ+60%。'], ['oh_mark', 'ワープドアーマー', '🎯', 'uncommon', { oh_mark: 1 }]],
     ult_judgement: [['x_twice', 'リトライアル', '⚡', 'epic', { x_twice: 1 }, '1秒後にもう一度落雷する（60%）。'], ['x_stun', 'ヘヴンズラス', '💫', 'rare', { x_stun: 1 }, 'スタン時間+1.5秒。'], ['oh_mark', 'ジャッジメントマーク', '🎯', 'uncommon', { oh_mark: 1 }]],
     ult_phoenix: [['x_rebirth', 'リボーンフェニックス', '🐦', 'epic', { x_rebirth: 1 }, '蘇生時のHP+50%（全回復）、蘇生時の爆発ダメージ×2。'], ['x_heal', 'リジェネフレイム', '💚', 'rare', { x_heal: 1 }, '効果中、毎秒最大HPの2%回復。'], ['oc_shield', 'フレイムマント', '🛡️', 'uncommon', { oc_shield: 1 }]],
@@ -164,7 +164,7 @@
     ult_tsunami: [['x_second', 'グレートタイダルウェーブ', '🌊', 'epic', { x_second: 1 }, '0.8秒後に二の波（70%）が来る。'], ['oh_frost', 'フリージングタイド', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_stun', 'ドラウン', '💫', 'uncommon', { oh_stun: 1 }]],
     ult_cryo: [['x_shatter', 'シャタードグレイシャー', '💠', 'epic', { x_shatter: 1 }, '1.5秒後、凍った敵が砕けて60%のダメージ。'], ['x_armor', 'グレイシャーアーマー', '🛡️', 'rare', { x_armor: 1 }, '発動後8秒間、被ダメ-30%。'], ['oh_mark', 'フロストバーン', '🎯', 'uncommon', { oh_mark: 1 }]],
     ult_inferno: [['x_heal', 'ピュアフレイム', '💚', 'rare', { x_heal: 1 }, '効果中、毎秒最大HPの2%回復。'], ['x_end', 'グレートフレイムブラスト', '💥', 'epic', { x_end: 1 }, '終了時に大爆発（半径12m・400ダメージ）。'], ['oh_mark', 'ブランド', '🎯', 'uncommon', { oh_mark: 1 }]],
-    ult_shadow: [['x_lethal', 'リーサル', '🗡️', 'epic', { x_lethal: 1 }, 'クリティカルダメージ+50%。'], ['x_vamp', 'シャドウイーター', '🩸', 'rare', { x_vamp: 1 }, '効果中、ライフスティール+5%。'], ['x_speed', 'シャドウスプリント', '🏃', 'uncommon', { x_speed: 1 }, '効果中、移動速度+30%。']],
+    ult_shadow: [['x_lethal', 'リーサル', '🗡️', 'epic', { x_lethal: 1 }, '会心ダメージ+50%。'], ['x_vamp', 'シャドウイーター', '🩸', 'rare', { x_vamp: 1 }, '効果中、吸血+5%。'], ['x_speed', 'シャドウスプリント', '🏃', 'uncommon', { x_speed: 1 }, '効果中、移動速度+30%。']],
     ult_orbital: [['x_track', 'トラッキングアルゴリズム', '🛰️', 'rare', { x_track: 1 }, '光線が照準へ素早く追従する。'], ['oh_burn', 'スコーチドアース', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_mark', 'エイムマーク', '🎯', 'uncommon', { oh_mark: 1 }]],
     ult_sanctuary: [['x_heal', 'グレートサンクチュアリ', '💚', 'rare', { x_heal: 1 }, '毎秒回復+3%（最大HP比）。'], ['x_follow', 'セインツウォーク', '🚶', 'epic', { x_follow: 1 }, 'サンクチュアリが自分についてくる。'], ['oc_shield', 'ホーリーシールド', '🛡️', 'uncommon', { oc_shield: 1 }]],
     ult_bloodstorm: [['x_ls', 'ブラッドトレント', '🩸', 'rare', { x_ls: 1 }, '回復率+25%。'], ['x_over', 'ブラッドアーマー', '🛡️', 'epic', { x_over: 1 }, '溢れた回復を、8秒間持続するシールドにする（最大120）。'], ['oh_poison', 'ロットンブラッド', '☠️', 'uncommon', { oh_poison: 1 }]],
@@ -189,7 +189,7 @@
     if (p.r || p.len || p.range || p.w || ['blades', 'ult_bladestorm'].includes(s.id)) mk('area', 'レンジエクステンド', '⭕', 'uncommon', { area: 0.25 }, '範囲・射程+25%。', 2);
     if (p.dur) mk('dur', 'ロングデュレーション', '⌛', 'uncommon', { dur: 0.3 }, '効果時間+30%。', 2);
     for (const [key, name, icon, rarity, sm, desc] of UQ[s.id] || []) mk(key, name, icon, rarity, sm, desc, key === 'charges' ? 2 : 1);
-    { const el = G.Elem && G.Elem.skEl(s.id); if (el) { const E = G.Elem.BY[el]; mk('elT', 'ラスティング' + (EL_KATA[el] || E.name), E.icon, 'uncommon', { x_elT: 1 }, `付ける${E.name}属性の時間+4秒。`); mk('elCd', 'リアクションチャージ', '🔄', 'rare', { x_elCd: 1 }, 'この技で属性リアクションが起きると、クールタイム-1秒（1秒に1回まで）。'); } }
+    { const el = G.Elem && G.Elem.skEl(s.id); if (el) { const E = G.Elem.BY[el]; mk('elT', 'ラスティング' + (EL_KATA[el] || E.name), E.icon, 'uncommon', { x_elT: 1 }, `付ける${E.name}属性の時間+4秒。`); mk('elCd', 'リアクションチャージ', '🔄', 'rare', { x_elCd: 1 }, 'この技で属性反応が起きると、クールタイム-1秒（1秒に1回まで）。'); } }
   }
   for (const b of list) { G.BUFFS.push(b); G.BUFF_BY_ID[b.id] = b; }
   G.SKILL_AUGS = list;

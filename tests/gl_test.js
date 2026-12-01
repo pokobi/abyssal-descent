@@ -61,7 +61,7 @@ window.T = {
     // ---- the data
     check(await p.eval("['q_thumper', 'q_frost', 'q_pandemonium'].every((id) => G.WEAPON_BY_ID[id].arch === 'gl' && /グレネード/.test(G.WEAPON_BY_ID[id].desc || ''))"), 'the three launchers say they fire the throwable chosen with T');
     check(await p.eval("JSON.stringify(G.GL_GIFT) === JSON.stringify({ q_thumper: ['g_frag', 12], q_frost: ['g_cryo', 18], q_pandemonium: ['g_frag', 24] })"), 'what each brings the first time: サンパー 12 fragmentation, 霜嵐 18 cryo, パンデモニウム 24 fragmentation');
-    check(await p.eval("G.BUFFS.some((b) => b.name === 'スローイング I') && !G.BUFFS.some((b) => /^グレネーディア /.test(b.name || ''))"), "the throwables' damage boon is called スローイング (no longer グレネーディア)");
+    check(await p.eval("G.BUFFS.some((b) => b.name === 'スローイング I') && !G.BUFFS.some((b) => /^擲弾兵 /.test(b.name || ''))"), "the throwables' damage boon is called スローイング (no longer 擲弾兵)");
 
     // ---- the chosen kind, one a shot; damage, radius and fuse in its proportion to the fragmentation grenade's; the GL's flight
     {

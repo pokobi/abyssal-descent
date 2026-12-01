@@ -5,11 +5,11 @@
   const U = G.U;
   const V = G.U.V;
   PS.DEFS = {
-    burn: { icon: '🔥', name: 'バーン', col: '#ff7a20', rgb: [1, 0.45, 0.1] },
-    poison: { icon: '☠️', name: 'ポイズン', col: '#6ad040', rgb: [0.35, 0.85, 0.2] },
-    shock: { icon: '⚡', name: 'ショック', col: '#ffe060', rgb: [1, 0.9, 0.35] },
-    slow: { icon: '🐌', name: 'スロウ', col: '#70b0ff', rgb: [0.45, 0.7, 1] },
-    shellSlow: { icon: '💥', name: 'サプレス', col: '#d0a060', rgb: [0.72, 0.52, 0.28], noLv: true },   // (a shell of アーティラリーストライク: combat.js C.selfSlow)
+    burn: { icon: '🔥', name: '炎上', col: '#ff7a20', rgb: [1, 0.45, 0.1] },
+    poison: { icon: '☠️', name: '毒', col: '#6ad040', rgb: [0.35, 0.85, 0.2] },
+    shock: { icon: '⚡', name: '電撃', col: '#ffe060', rgb: [1, 0.9, 0.35] },
+    slow: { icon: '🐌', name: '鈍化', col: '#70b0ff', rgb: [0.45, 0.7, 1] },
+    shellSlow: { icon: '💥', name: '足止め', col: '#d0a060', rgb: [0.72, 0.52, 0.28], noLv: true },   // (a shell of アーティラリーストライク: combat.js C.selfSlow)
   };
   const ORDER = ['burn', 'poison', 'shock', 'shellSlow', 'slow'];
   const max = {}, prev = {};
@@ -261,13 +261,13 @@
     if (G.weapons.vmScene) G.weapons.vmScene.traverse((o) => ghostMesh(o, op));
     if (G.avatar && G.avatar.root) G.avatar.root.traverse((o) => ghostMesh(o, op));
   }
-  // ---- frozen solid (フリーズ, element.js) ----
+  // ---- frozen solid (凍結, element.js) ----
   // The view shut in ice. On medium and high quality the frame draws it (post.js, from Post.frost, set here every frame): the shell
   // closes in from the edges in 0.3 s; through it the world is bent, clouded and blue-grey, thick and white at the edges and thin in the
   // middle (the foes stay in sight); the hands and the gun are shut in a block of it. Each press of jump runs a crack out from where it
   // struck (on a phone the jump button; else a place on the ice toward the edges) and clouds it more, and the view jolts a little.
   // Thawed, the shell breaks into pieces that fly off the screen and the view is clear at once. On low quality (no frame passes) a
-  // picture of the same is laid over the screen (#frz-vig, painted once at the start) and the cracks are drawn on it. Under it all: フリーズ
+  // picture of the same is laid over the screen (#frz-vig, painted once at the start) and the cracks are drawn on it. Under it all: 凍結
   // and the key to press, the time left as a thin bar; on a phone the jump button marked; the hands and the gun a cold white.
   const FR = { on: false, t: 0, k: 0, thaw: -1, cloud: 0, taps: [] };
   let frEl = null, frPic = null, frCrk = null, frMsg = null, frBar = null, frKey = null, frJump = null, frCss = false;
@@ -344,7 +344,7 @@
     frCrk = document.createElement('canvas'); frCrk.width = FW; frCrk.height = FHt;
     frEl.appendChild(frPic); frEl.appendChild(frCrk); (document.getElementById('canvas-wrap') || document.body).appendChild(frEl); // (over the world, under the HUD)
     frMsg = document.createElement('div'); frMsg.id = 'frz-msg';
-    frMsg.innerHTML = '<b>フリーズ</b><span><kbd></kbd>連打で解除</span><i><em></em></i>';
+    frMsg.innerHTML = '<b>凍結</b><span><kbd></kbd>連打で解除</span><i><em></em></i>';
     frKey = frMsg.querySelector('kbd'); frBar = frMsg.querySelector('em');
     (G.ui.el && G.ui.el.hud || document.body).appendChild(frMsg);
   }
@@ -439,9 +439,9 @@
       // the element on you and what a reaction left on you (element.js)
       { const EL = G.Elem, au = EL && EL.playerAura();
         if (au) { const left = Math.max(0, P.au.t - G.game.time), D = EL.BY[au]; want.push({ key: 'el', cls: 'bad st-el', icon: D.icon, name: D.name + '属性', col: D.col, frac: Math.min(1, left / EL.SELF_T), t: left, badge: '' }); }
-        if (P.elFrozen > 0) want.push({ key: 'elfz', cls: 'bad st-el', icon: '🧊', name: 'フリーズ', col: '#c8d4dc', frac: Math.min(1, P.elFrozen / (P.frzT0 || 1)), t: P.elFrozen, badge: '' });
-        if (P.elLeak > 0) want.push({ key: 'ellk', cls: 'bad st-el', icon: '⚡', name: 'リーク', col: '#7aa8ff', frac: Math.min(1, P.elLeak / 3), t: P.elLeak, badge: '' });
-        if (P.elBrittle > 0) want.push({ key: 'elbr', cls: 'bad st-el', icon: '💔', name: 'ブリトル', col: '#d0b8ff', frac: Math.min(1, P.elBrittle / 5), t: P.elBrittle, badge: '' }); }
+        if (P.elFrozen > 0) want.push({ key: 'elfz', cls: 'bad st-el', icon: '🧊', name: '凍結', col: '#c8d4dc', frac: Math.min(1, P.elFrozen / (P.frzT0 || 1)), t: P.elFrozen, badge: '' });
+        if (P.elLeak > 0) want.push({ key: 'ellk', cls: 'bad st-el', icon: '⚡', name: '漏電', col: '#7aa8ff', frac: Math.min(1, P.elLeak / 3), t: P.elLeak, badge: '' });
+        if (P.elBrittle > 0) want.push({ key: 'elbr', cls: 'bad st-el', icon: '💔', name: '脆化', col: '#d0b8ff', frac: Math.min(1, P.elBrittle / 5), t: P.elBrittle, badge: '' }); }
       const keep = new Set(want.map((w) => w.key));
       for (const [key, el] of PS.els) if (!keep.has(key)) { el.classList.add('out'); PS.els.delete(key); setTimeout(() => el.remove(), 220); }
       want.forEach((w, i) => {

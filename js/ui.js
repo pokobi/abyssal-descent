@@ -119,7 +119,7 @@
     const f = UI.el.tint; f.style.background = 'radial-gradient(ellipse at center, rgba(40,120,40,0) 50%, rgba(60,160,60,0.35) 100%)';
     f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0;
   };
-  // ブラッドラッシュ (アサルト): a kill heals and hastens. The amount rises from the HP bar, the bar flares, a red pulse runs round the screen's edge
+  // ブラッドラッシュ (突撃兵): a kill heals and hastens. The amount rises from the HP bar, the bar flares, a red pulse runs round the screen's edge
   UI.bloodRush = function (healed) {
     const hw = document.getElementById('hp-wrap');
     if (hw && healed > 0) {
@@ -239,7 +239,7 @@
   // the element mark in a tile's corner (o: a skill / grenade / weapon, or null)
   UI.setEl = (el, o) => { const e = (o && G.Elem && G.Elem.tagOf(o)) || null; if (el._elT === e) return; el._elT = e; const b = el.querySelector(':scope > .elb'); if (b) b.remove(); if (e) el.insertAdjacentHTML('beforeend', G.Elem.badge(e)); };
   // ---- the grenade launcher's round, under the ammo while one is in hand: the throwable chosen with T (it is what it fires), and how
-  // many are left (∞ the グレネーディア's fragmentation grenades; none: red). weapons.js W.glNext ----
+  // many are left (∞ the 擲弾兵's fragmentation grenades; none: red). weapons.js W.glNext ----
   UI.glRound = function () {
     const wi = UI._glWi || (UI._glWi = document.getElementById('weapon-info')); if (!wi) return;
     let el = UI._glEl;
@@ -386,7 +386,7 @@
     if (CL.rxStacks() > 0) parts.push(`🔥 アルカナサージ ×${CL.rxStacks()}`);
     const txt = parts.join('　');
     sText(el, txt); el.classList.toggle('on', !!txt);
-    // ポータブルシールド (ヘビー): its strength as an upright gauge beside the crosshair while the sights are up, a blue rim round the screen
+    // ポータブルシールド (重装兵): its strength as an upright gauge beside the crosshair while the sights are up, a blue rim round the screen
     let sg = UI._shEl;
     if (CL.has('heavy_2a')) {
       if (!sg || !sg.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; sg = UI._shEl = document.createElement('div'); sg.id = 'shield-gauge'; sg.innerHTML = '<i></i><b></b>'; hud.appendChild(sg); const v = document.createElement('div'); v.id = 'shield-veil'; hud.appendChild(v); UI._shVeil = v; }
@@ -397,7 +397,7 @@
       if (UI._shVeil) { UI._shVeil.classList.toggle('on', up && !broke); UI._shVeil.classList.toggle('hit', (st.shFlash || 0) > 0.5); }
     } else if (sg) { sg.classList.remove('on'); if (UI._shVeil) UI._shVeil.classList.remove('on', 'hit'); }
     const hw = document.getElementById('hp-wrap'); if (hw) hw.classList.toggle('iron', P.cls === 'heavy' && CL.ironOn());
-    // チェインスラッシュ (ソードマン): the stacks as segments (5 / 6 / 7) and the time left as one long bar, under the crosshair like the sniper's gauge
+    // チェインスラッシュ (剣士): the stacks as segments (5 / 6 / 7) and the time left as one long bar, under the crosshair like the sniper's gauge
     let bb = UI._bladeEl;
     if (P.cls === 'blade') {
       if (!bb || !bb.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; bb = UI._bladeEl = document.createElement('div'); bb.id = 'blade-bar'; bb.innerHTML = '<div class="bb-seg"></div><div class="bb-time"><i></i></div>'; hud.appendChild(bb); bb._max = 0; }
@@ -513,7 +513,7 @@
     slowT -= dt;
     if (slowT <= 0 || UI._itemsDirty) {
       slowT = 0.2; UI._itemsDirty = false;
-      // (abilities.js grenHave: the グレネーディア's fragmentation grenades are ∞)
+      // (abilities.js grenHave: the 擲弾兵's fragmentation grenades are ∞)
       const gid = P.grenadeSel, gn = G.abilities.grenHave(gid);
       const gi = G.ITEM_BY_ID[gid];
       UI.setIc(UI.gnEl, gi && gn ? gi.icon : '💣'); UI.setEl(UI.gnEl, gi && gn ? gi : null);
@@ -945,7 +945,7 @@
         ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータスの画面（防具・アタッチメントの付け替え、武器1/2の入れ替え、インベントリの整理、パークや効果の一覧）')}${k('Esc / I', 'ポーズ（Iはもう一度押すと再開）')}
       </div>
       <h3>🗺️ 流れ</h3>
-      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">エリアの目標を達成すると北の3つの門が開き、行き先（バトル・エリート・射的・エンカウンター・商人・トレジャリー・祠・フォージ・カースアリーナ など）を自由に選べます。門の前にはトラベリングマーチャント（またはオールドストーンベンダー）も店を出します。7エリアごとにガーディアン（ボス）が待ち構え（その手前の6つ目はマーチャントホール）、最後のガーディアンを倒すとクリアです。敵はエリアが進むほど強く（Lv表示）、一部はシールドを持ちます（EMP・ショック・爆発が有効）。コインは撃破・クリア・ボーナス・宝箱・破壊可能オブジェクトから得られます。</div>
+      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">エリアの目標を達成すると北の3つの門が開き、行き先（バトル・エリート・射的・エンカウンター・商人・トレジャリー・祠・フォージ・カースアリーナ など）を自由に選べます。門の前にはトラベリングマーチャント（またはオールドストーンベンダー）も店を出します。7エリアごとにガーディアン（ボス）が待ち構え（その手前の6つ目はマーチャントホール）、最後のガーディアンを倒すとクリアです。敵はエリアが進むほど強く（Lv表示）、一部はシールドを持ちます（EMP・電撃・爆発が有効）。コインは撃破・クリア・ボーナス・宝箱・破壊可能オブジェクトから得られます。</div>
       <div style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#h-back').onclick = () => { G.sfx.ui('click'); back(); };
   };

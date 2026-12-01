@@ -52,7 +52,7 @@
   G.PLAYER_BASE = BASE;
   // what each stat does (the tooltip on its name in the status / inventory screens)
   G.STAT_DESC = {
-    elMastery: '属性リアクションの強さ。デトネーション・リークなどのダメージと、ボイル・メルトの倍率が上がる。値が大きいほど伸びはゆるやかになる（100でデトネーション・リークなどのダメージ+50%、ボイル・メルトの倍率+0.15）。',
+    elMastery: '属性反応の強さ。爆轟・漏電などのダメージと、沸騰・熱融の倍率が上がる。値が大きいほど伸びはゆるやかになる（100で爆轟・漏電などのダメージ+50%、沸騰・熱融の倍率+0.15）。',
     elRes_fire: '炎属性の攻撃から受けるダメージを減らす（最大70%）。',
     elRes_water: '水属性の攻撃から受けるダメージを減らす（最大70%）。',
     elRes_ice: '氷属性の攻撃から受けるダメージを減らす（最大70%）。',
@@ -64,12 +64,12 @@
     dmg: '与えるダメージ全体が増える（銃・近接・スキル・爆発）。',
     fireRate: '銃の連射の速さ。近接武器の連撃の間隔にも半分だけ効く。',
     reloadSpeed: 'リロードの速さ。',
-    critChance: 'クリティカルが出る確率。クリティカルのダメージ数字には「!!」が付く。',
-    critMul: 'クリティカルが出たときのダメージ倍率。',
+    critChance: '会心が出る確率。会心のダメージ数字には「!!」が付く。',
+    critMul: '会心が出たときのダメージ倍率。',
     headMul: 'ヘッドショットのダメージ倍率への上乗せ。',
     moveSpeed: '移動の速さ。防具と、手に持つ武器の重さで変わる。',
     hpRegen: '毎秒回復するHP。',
-    lifesteal: '与えたダメージのうち、HPとして戻る割合。ライフスティールで戻るHPは、一度に最大HPの20%まで。',
+    lifesteal: '与えたダメージのうち、HPとして戻る割合。吸血で戻るHPは、一度に最大HPの20%まで。',
     cdr: 'スキルのクールタイムを短くする（最大60%。アルティメットには半分だけ効く）。',
     coinMul: '手に入るコインが増える。',
     skillDmg: 'スキルとアルティメットのダメージが増える。',
@@ -87,8 +87,8 @@
   G.STAT_NAMES = {
     elMastery: ['🔮', '属性熟練', 'n'], elRes_fire: ['🔥', '炎耐性', 'p'], elRes_water: ['💧', '水耐性', 'p'], elRes_ice: ['❄️', '氷耐性', 'p'], elRes_volt: ['⚡', '雷耐性', 'p'], elRes_wind: ['🌪️', '風耐性', 'p'], elRes_earth: ['🪨', '地耐性', 'p'],
     maxHp: ['❤️', '最大HP', 'n'], armor: ['🛡️', '被ダメ軽減', 'p'], dmg: ['💪', '与ダメ', 'p'], fireRate: ['🔁', '連射', 'p'], reloadSpeed: ['♻️', 'リロード', 'p'],
-    critChance: ['💢', 'クリティカル率', 'p'], critMul: ['💥', 'クリティカルダメージ', 'cd'], headMul: ['🎯', 'HS倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', 'リジェネ/秒', 'n'],
-    lifesteal: ['🩸', 'ライフスティール', 'p'], cdr: ['⏳', 'CT短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
+    critChance: ['💢', '会心率', 'p'], critMul: ['💥', '会心ダメージ', 'cd'], headMul: ['🎯', 'HS倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', '再生/秒', 'n'],
+    lifesteal: ['🩸', '吸血', 'p'], cdr: ['⏳', 'CT短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
     explosionDmg: ['💣', '爆発', 'p'], defense: ['🛡️', '防御力', 'n'], weight: ['⚖️', '重さ', 'n'], shieldDmg: ['🔨', '対シールド', 'p'], defIgnore: ['⛏️', '防御無視', 'p'], defIgnoreGun: ['🎯', '防御無視（銃）', 'p'], maxJumps: ['🪽', 'ジャンプ回数', 'n'], grappleRange: ['⚓', 'グラップル射程', 'n'], luck: ['🍀', '幸運', 'p'],
   };
 
@@ -324,7 +324,7 @@
       // the pile driver's label follows its state, whatever ended it (the slam, a fall into the pit, a respawn, being carried off by a guardian ...)
       G.ui.pileIndicator(!!this.pileState && !this.dead);
       if (this.dead) return this.updateDeadCam(dt);
-      // frozen solid (フリーズ, element.js): only the look. A fresh press of jump cracks the ice; every other input of this frame is held
+      // frozen solid (凍結, element.js): only the look. A fresh press of jump cracks the ice; every other input of this frame is held
       // back (input.js I.hold: the weapons, the skills, the items, the bag read nothing pressed), jump too, once its press is taken here
       if (this.elFrozen > 0) { const tap = I.hit('jump'); I.hold(); if (tap && G.Elem) G.Elem.tapFrozen(); }
       this.updateLook(dt);
@@ -419,7 +419,7 @@
         const g0 = w.groundAt(this.pos, this.hw, 60); const c = V(this.pos.x, g0 > -Infinity ? g0 : this.pos.y, this.pos.z);
         for (const e of G.enemies.inRadius(c, 10)) { if (e.boss) continue; const d = c.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 1) e.pos.addScaledVector(d.normalize(), Math.min(l, 16 * dt)); }
       }
-      if (this._knockSnap) { const k = this._knockSnap, kk = this._knockK || 0; this._knockSnap = null; if (Math.hypot(this.vel.x, this.vel.z) > Math.hypot(k.x, k.z) + 0.5) { this.vel.x = k.x + (this.vel.x - k.x) * kk; this.vel.z = k.z + (this.vel.z - k.z) * kk; } const ky = Math.max(k.y, 0); if (this.vel.y > ky + 0.5) this.vel.y = ky + (this.vel.y - ky) * kk; } // テイクルート (ヘビー): the knock taken cut to kk of itself
+      if (this._knockSnap) { const k = this._knockSnap, kk = this._knockK || 0; this._knockSnap = null; if (Math.hypot(this.vel.x, this.vel.z) > Math.hypot(k.x, k.z) + 0.5) { this.vel.x = k.x + (this.vel.x - k.x) * kk; this.vel.z = k.z + (this.vel.z - k.z) * kk; } const ky = Math.max(k.y, 0); if (this.vel.y > ky + 0.5) this.vel.y = ky + (this.vel.y - ky) * kk; } // テイクルート (重装兵): the knock taken cut to kk of itself
       // ---- speed target ----
       const spd = this.walkSpeed();
       let targetSpeed = spd;
@@ -430,8 +430,8 @@
       // (ゲイルストック on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
       if (this.st.slow > 0) targetSpeed *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));
-      if (this.st.shellSlow > 0) targetSpeed *= 0.6; // サプレス: in a shell's blast of アーティラリーストライク a moment ago (combat.js C.selfSlow)
-      if (this.elFrozen > 0) targetSpeed = 0; // フリーズ on you (element.js)
+      if (this.st.shellSlow > 0) targetSpeed *= 0.6; // 足止め: in a shell's blast of アーティラリーストライク a moment ago (combat.js C.selfSlow)
+      if (this.elFrozen > 0) targetSpeed = 0; // 凍結 on you (element.js)
       if (this.inWater) targetSpeed *= 0.9;
       targetSpeed *= this.fieldSpeed || 1;
 
@@ -529,7 +529,7 @@
       if (this.inWater) k *= 0.9;
       return k * (this.fieldSpeed || 1);
     }
-    clsMove() { return G.Classes ? G.Classes.moveAdd() : 0; } // チェインスラッシュ (ソードマン)
+    clsMove() { return G.Classes ? G.Classes.moveAdd() : 0; } // チェインスラッシュ (剣士)
     // what is in hand (data_weapons.js MOVE tiers, knife = 1). Nothing at all in hand (no stats yet): empty hands, as the fists, 1
     moveMul() { const mm = G.weapons.meleeMoveMul(); if (mm) return mm; const cs = G.weapons.curStats; return cs ? cs.moveMul : 1; }
 
@@ -880,7 +880,7 @@
       G.sfx.listener.x = cam.position.x; G.sfx.listener.y = cam.position.y; G.sfx.listener.z = cam.position.z;
       G.sfx.listenerYawNeg = -this.yaw;
       // speed lines
-      const sl = U.clamp((this.speedH - 10.5) / 12, 0, 1) + (this.pileState === 'fall' ? 0.6 : 0) + (this.grapple.state === 'attached' ? 0.25 : 0) + (G.Classes ? G.Classes.rushLines() : 0); // (ブラッドラッシュ of the アサルト)
+      const sl = U.clamp((this.speedH - 10.5) / 12, 0, 1) + (this.pileState === 'fall' ? 0.6 : 0) + (this.grapple.state === 'attached' ? 0.25 : 0) + (G.Classes ? G.Classes.rushLines() : 0); // (ブラッドラッシュ of the 突撃兵)
       G.ui.speedLines(Math.min(1, sl));
       if (this.slideLoop) this.slideLoop.set(Math.min(1.4, this.speedH / 10));
     }
@@ -1128,7 +1128,7 @@
         lvl, dmg: base, dmgMax: base * (1 + 1.5 * hk), heightPer10: 100 * hk, heightCap: 150 * hk,
         radius: this.pileRadius(), cd: this.pileCdMax(), charge: st.pileFast ? 0.16 : 0.32,
         fall: st.pileFast ? 60 : 46, shieldMul: st.pileShieldMul ? 3 : 2,
-        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ チェインライトニング×4', st.pileFrost && '❄️ フリーズ', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && '🌀 吸引', st.pileBounce && '🦘 リバウンド（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHP+${4 * st.pileHeal}`, st.pileMeteor && '☄️ 隕星の追加爆発'].filter(Boolean),
+        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ チェインライトニング×4', st.pileFrost && '❄️ 凍結', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && '🌀 吸引', st.pileBounce && '🦘 リバウンド（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHP+${4 * st.pileHeal}`, st.pileMeteor && '☄️ 隕星の追加爆発'].filter(Boolean),
       };
     }
     startPile() {

@@ -98,7 +98,7 @@
   };
   C.fear = function (e, d) { if (!e.alive || e.boss) return; e.st.fear = Math.max(e.st.fear || 0, d); };
   // you in the blast of a shell of アーティラリーストライク (yours, or a friend's in co-op: coop/fxsync.js): -40% to your speed for t s (player.js),
-  // the screen dusted brown while it lasts (pstatus.js サプレス)
+  // the screen dusted brown while it lasts (pstatus.js 足止め)
   C.selfSlow = function (t) { const P = G.player; if (!P || P.dead || !(t > 0)) return; P.st.shellSlow = Math.max(P.st.shellSlow || 0, t); };
 
   // ---------------- coins & pickups ----------------
@@ -295,7 +295,7 @@
     }
     ctx.crit = crit; info.wasCrit = crit; // (read back by the gun that fired: ムーンシャドウ)
     if (e.st.mark > 0) dmg *= e.st.markMul || 1.6; // 'mark' skill levels raise it
-    // elements (element.js): resistance, the element left on the foe, an amplifying reaction; ブリトル makes every blow land harder
+    // elements (element.js): resistance, the element left on the foe, an amplifying reaction; 脆化 makes every blow land harder
     const er = G.Elem && src !== 'dot' ? G.Elem.onEnemyHit(e, info, src) : null;
     if (er) dmg *= er.mul;
     if (e.st.brittle > 0) dmg *= 1 + (e.st.brittleK || 0.25);
@@ -548,13 +548,13 @@
   C.speedMul = function (e) {
     const s = e.st;
     if (s.frozen > 0 || s.stun > 0 || s.root > 0) return 0;
-    if (e._blastHold > G.game.time && Math.hypot(e.vel.x, e.vel.z) >= 1.5) return 0; // ブラストプレッシャー (グレネーディア): thrown, no steps of its own (C.slamWatch)
+    if (e._blastHold > G.game.time && Math.hypot(e.vel.x, e.vel.z) >= 1.5) return 0; // ブラストプレッシャー (擲弾兵): thrown, no steps of its own (C.slamWatch)
     let m = 1;
     if (s.frost > 0) m *= 1 - Math.min(0.5, (s.frostStacks || 0) * 0.1 + 0.1);
     if (s.slow > 0) m *= 0.7;
     if (s.shellSlow > 0) m *= 0.6; // (in a shell's blast a moment ago: アーティラリーストライク, ultimates.js)
     if (s.wade > 0) m *= 0.5; // (chest-deep in the drowned town's water: as slow as you are there, fields.js)
-    if (s.elSlow > 0) m *= 0.4; // a guardian caught in フリーズ (element.js)
+    if (s.elSlow > 0) m *= 0.4; // a guardian caught in 凍結 (element.js)
     if (G.game.enemyTimeScale < 1) m *= 1;
     return m * (1 + P.stats.enemySpeed) * G.Depth.speedMul(e);
   };
@@ -589,7 +589,7 @@
   // your own throwable (by hand, from the ultimate, a grenade launcher's round: info.grenade) or launcher round (a grenade launcher's or
   // a rocket launcher's: info.launcher, weapons.js fireProjectile) throws you too, away from its middle, whatever your class. At your feet
   // (within 1.5 m) about three times a jump's height (13.2 m/s up against a jump's 7.6 at g 22), less toward the edge (40% there),
-  // nothing outside it; a little one (クラスターシェル, a cluster's) half as hard. ブラストプレッシャー (グレネーディア) doubles how high and far it throws you (the speed by
+  // nothing outside it; a little one (クラスターシェル, a cluster's) half as hard. ブラストプレッシャー (擲弾兵) doubles how high and far it throws you (the speed by
   // √2: twice the speed would be four times the height). Skills, boons, melee shocks, the pile driver and barrels throw you nowhere (C.explode)
   C.selfKnock = function (pos, r, info) {
     if (!pos || !(r > 0)) return;
@@ -623,14 +623,14 @@
       return;
     }
     // your own grenade hurts you too: inside the blast you take G.GRENADE_SELF (5%) of its damage (it was 20%: far too much deep down, where grenades hit hard)
-    // (the グレネーディア is not hurt by its own blasts: classes.js CL.selfBlastSafe)
+    // (the 擲弾兵 is not hurt by its own blasts: classes.js CL.selfBlastSafe)
     if ((info.grenade || info.selfHit) && !info.isCluster && !info.noSelf && d < r && !(G.Classes && G.Classes.selfBlastSafe())) {
       C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 5% of the grenade's damage (before your armour)
       if (info.selfSlow) C.selfSlow(info.selfSlow); // (アーティラリーストライク's shell: slowed as the foes in it are)
     }
     // your own grenade, launcher round or rocket throws you too (C.selfKnock; not what a friend's blast shows here)
     if ((info.grenade || info.launcher) && !info.pile && !info.remoteViz && !info.ally) C.selfKnock(pos, r, info);
-    // ブラストプレッシャー (グレネーディア): the blast throws twice as hard, and a foe it throws into a wall is struck by half the blast again (slamWatch)
+    // ブラストプレッシャー (擲弾兵): the blast throws twice as hard, and a foe it throws into a wall is struck by half the blast again (slamWatch)
     const kb = (info.knock ?? 6) * (G.Classes ? G.Classes.blastKnockK() : 1), slam = !!(G.Classes && G.Classes.slam()) && kb > 0;
     for (const e of G.enemies.inRadius(pos, r + 0.6)) {
       if (info.los && !C.pileLos(pos, e)) continue;
@@ -648,7 +648,7 @@
     if (!info.proc) G.buffs.emit('onExplode', { pos, radius: r });
     if (G.Fields) G.Fields.onExplode(pos, r);
     if (info.cluster) for (let i = 0; i < info.cluster; i++) C.spawnProjectile({ kind: 'grenade', pos: pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-5, 5), U.rand(5, 8), U.rand(-5, 5)), grav: 18, owner: 'player', dmg: dmg * 0.4, explode: r * 0.55, fuse: U.rand(0.5, 0.9), bounce: true, info: { src: 'explosion', sk: info.sk, isCluster: true, small: true } });
-    // (クラスターシェル of the グレネーディア scatters little ones of the throwable's own kind instead: abilities.js grenadeEffect. Not both)
+    // (クラスターシェル of the 擲弾兵 scatters little ones of the throwable's own kind instead: abilities.js grenadeEffect. Not both)
     if (info.grenade && P.has('g_cluster') && !info.isCluster && !(G.Classes && G.Classes.clusterAll())) {
       for (let i = 0; i < 3; i++) C.spawnProjectile({ kind: 'grenade', pos: pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-5, 5), U.rand(5, 8), U.rand(-5, 5)), grav: 18, owner: 'player', dmg: dmg * 0.35, explode: r * 0.55, fuse: U.rand(0.6, 1.0), bounce: true, info: { src: 'explosion', grenade: true, isCluster: true, small: true } });
     }
@@ -744,7 +744,7 @@
     info = info || {};
     if (P.invulnT > 0 || (G.game.dev && G.game.dev.god)) return 0;
     if (G.Shrine && G.Shrine.blockHurt(info)) return 0; // (a foe of the trial, the shrine's veil between it and you: shrine.js)
-    if (G.Classes && G.Classes.parry(amount, info)) return 0; // フォーサイト (ソードマン): parried
+    if (G.Classes && G.Classes.parry(amount, info)) return 0; // フォーサイト (剣士): parried
     // info.fixed: an exact share of max HP (the last guardian's gravity crash): no scaling, defence, armour or dodge; shields and guard buffs still count.
     // A fall into the void (src 'fall') is fixed and more: straight off the HP, past the overshield, the guard, the shield and the caps below
     const fall = info.src === 'fall';
@@ -755,24 +755,24 @@
       // defence (from armour) is its own reduction, applied before the percentage ones
       amount *= C.ENEMY_DMG * C.defMul(P.stats.defense);
       if ((info.src === 'explosion' || info.src === 'aoe') && P.stats.blastRes) amount *= Math.max(0.2, 1 - P.stats.blastRes);
-      // an element on the blow: resistance, the element left on you, a reaction (element.js); ブリトル on you makes everything land harder
+      // an element on the blow: resistance, the element left on you, a reaction (element.js); 脆化 on you makes everything land harder
       const atkEl = info.el || (info.src !== 'dot' && info.src !== 'react' && info.src !== 'fall' && info.attacker && info.attacker.elAtk) || null;
       if (atkEl && G.Elem) amount *= G.Elem.onPlayerHit(atkEl);
       if (P.elBrittle > 0) amount *= 1.15;
       if (G.Classes && G.Classes.allyGuard()) amount *= 0.75;
-      if (G.Classes) amount *= G.Classes.hurtMul(info); // (the グレネーディア's weakness: a foe within 5 m)
+      if (G.Classes) amount *= G.Classes.hurtMul(info); // (the 擲弾兵's weakness: a foe within 5 m)
     }
     const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem };
     G.buffs.emit('preDamaged', ctx);
     if (ctx.block) return 0;
     if (P.pileState === 'charge') ctx.red += 0.5;
     let armor = info.fixed ? 0 : U.clamp(P.stats.armor + ctx.red, -1, 0.85);
-    const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // アイアンウォール (ヘビー): its own factor, the total still at most 85%
+    const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // アイアンウォール (重装兵): its own factor, the total still at most 85%
     if (iron > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - iron));
-    { const kk = G.Classes ? G.Classes.knockK() : 1; if (kk < 1 && !P._knockSnap) { P._knockSnap = P.vel.clone(); P._knockK = kk; } } // テイクルート (ヘビー): knocked half as far (player.js)
+    { const kk = G.Classes ? G.Classes.knockK() : 1; if (kk < 1 && !P._knockSnap) { P._knockSnap = P.vel.clone(); P._knockK = kk; } } // テイクルート (重装兵): knocked half as far (player.js)
     let dmg = amount * (1 - armor);
     if (G.weapons.guardAbsorb && !fall) dmg = G.weapons.guardAbsorb(dmg, info); // a melee guard held up towards the hit
-    if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // ポータブルシールド (ヘビー): the shield raised with the sights
+    if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // ポータブルシールド (重装兵): the shield raised with the sights
     if (P.has('d_iron') && !fall) dmg = Math.min(dmg, P.stats.maxHp * 0.25);
     // スケールズインヴォーク: the foes around you take the blow instead (x3: their health runs on a bigger scale)
     if (dmg > 0 && P.temps.has('sk_scale') && G.abilities.scale && !info.fall) {
@@ -793,7 +793,7 @@
       dmg = Math.max(0, P.hp - 1); P.lastGuardT = G.game.time; P.invulnT = Math.max(P.invulnT || 0, 0.8);
       G.ui.toast('💢 致命の一撃を耐えた！', 'warn'); G.sfx.heartbeat(1);
     }
-    if (G.Classes) dmg = G.Classes.lethal(dmg); // アンブレイカブル (ヘビー): before a soul lantern
+    if (G.Classes) dmg = G.Classes.lethal(dmg); // アンブレイカブル (重装兵): before a soul lantern
     if (P.temps.has('ult_bastion') && G.PStatus && G.PStatus.guardHit) G.PStatus.guardHit(amount, dmg + osHit);
     const atk = info.attacker;
     if (atk && atk.alive && atk.isEnemy) {
@@ -1374,7 +1374,7 @@
     updateDefence(dt);
     updateSlams(dt);
   };
-  // ---- ブラストプレッシャー (グレネーディア, classes.js CL.slam): a foe a blast of yours throws is watched for 0.6 s; meeting a wall while still flying (1 m/s
+  // ---- ブラストプレッシャー (擲弾兵, classes.js CL.slam): a foe a blast of yours throws is watched for 0.6 s; meeting a wall while still flying (1 m/s
   // and faster, its own walking not counted: that is not in vel) it is stunned for 1 s and takes half the blast's damage again, once.
   // A foe the host runs is watched there (coop/host.js, from the blow sent up) ----
   C.slams = [];

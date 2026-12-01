@@ -1458,7 +1458,7 @@
     if (!P.grounded && !s.galeFire) sp *= 1.6;
     if (P.crouching && P.grounded) sp *= 0.75;
     if (P.has('h_still') && P.speedH < 0.5) sp *= 0.7;
-    if (G.Classes) sp *= G.Classes.spreadMul(ads); // (スナイパー: from the hip it scatters)
+    if (G.Classes) sp *= G.Classes.spreadMul(ads); // (狙撃手: from the hip it scatters)
     sp += P.weapon.bloom * (1 - ads * 0.5);
     return sp;
   };
@@ -1484,7 +1484,7 @@
     const o = G.camera.position.clone();
     const fwd = P.forward();
     const spreadDeg = W.currentSpread(s);
-    if (G.Classes) s = G.Classes.shot(s); // フォーカス (スナイパー): the gauge makes this shot hit harder; it pierces one
+    if (G.Classes) s = G.Classes.shot(s); // フォーカス (狙撃手): the gauge makes this shot hit harder; it pierces one
     const pellets = s.pellets || 1;
     const muzzle = W.muzzleWorld();
     const doubled = Math.random() < s.doubleShot;
@@ -1573,7 +1573,7 @@
     const maxD = 300;
     const wh = G.world.raycast(o, dir, maxD);
     const limit = wh ? wh.t : maxD;
-    const hits = G.enemies.raycastAll(o, dir, limit, exclude, s.beam || 0); // (一閃 of the スナイパー: a shaft of light 0.8 m across)
+    const hits = G.enemies.raycastAll(o, dir, limit, exclude, s.beam || 0); // (一閃 of the 狙撃手: a shaft of light 0.8 m across)
     // ガイデッドバリスティクス: a round that hits no foe turns, 0.4 s later, towards the nearest one within 20 m (70%)
     if (!hits.length && depth === 0 && !s.guided && P.has('h_myth')) { const end0 = wh ? wh.point.clone() : o.clone().addScaledVector(dir, 40), area = G.game.area, dd = s.dmg * 0.7; setTimeout(() => { if (G.game.area !== area || P.dead) return; let best = null, bd = 20; for (const e of G.enemies.inRadius(end0, 20)) { if (!e.alive || e.ally) continue; const d = e.centerPos().distanceTo(end0); if (d < bd) { bd = d; best = e; } } if (!best) return; G.fx.tracer(end0, best.centerPos(), 0xa0e0ff, 0.025, 0.2); G.combat.damageEnemy(best, dd, { src: 'bullet', weapon: w, proc: true, noMarker: true }); }, 400); }
     let pierce = s.pierce || 0;
@@ -1601,7 +1601,7 @@
       if (info.forceExecute) dmg = h.e.hp + h.e.shield + 1;
       sureCrit(s, info, P.adsActive); // (隠密, ムーンシャドウ / マジックバレットトリガー, ゴッズアイ, バイタルピアス)
       G.combat.damageEnemy(h.e, dmg, info);
-      if (s.focusShot && G.Classes) G.Classes.focusHit(h.e, info, s); // the gauge back on a head, ワンショットソウル's rounds (スナイパー)
+      if (s.focusShot && G.Classes) G.Classes.focusHit(h.e, info, s); // the gauge back on a head, ワンショットソウル's rounds (狙撃手)
       if (s.beam) { G.fx.sparks(hp, null, 12, 0x9fd4ff, 8); G.fx.flash(hp, 0x9fd4ff, 30, 0.12, 6); }
       if (s.explo || w.def.trait === 'explosiveRounds') G.combat.explode(hp, 1.6, s.dmg * 0.6 * fall, { src: 'explosion', small: true, proc: true });
       if (w.def.trait === 'chainHit' && Math.random() < 0.5) { G.combat.chain(h.e, 2, s.dmg * 0.5, 9, { src: 'bullet', proc: true }); G.fx.strike(h.e.centerPos()); }
@@ -1684,7 +1684,7 @@
     if (pj.explode && (w.def.arch === 'gl' || w.def.arch === 'rocket')) base.info.launcher = true;
     if (pj.fuse) { base.fuse = pj.fuse; base.bounce = !!pj.bounce; }
     if (s.glRound && pj.explode) W.glLoad(w, s, base);
-    // インパクトフューズ (グレネーディア): the launcher's round bursts on whatever it meets first - the floor at your feet, a wall, a foe - instead of bouncing
+    // インパクトフューズ (擲弾兵): the launcher's round bursts on whatever it meets first - the floor at your feet, a wall, a foe - instead of bouncing
     // (or sticking) on to its fuse; one that meets nothing still bursts when the fuse runs out (classes.js CL.glImpact). The picture of
     // it on a friend's screen goes the same way: bounce and sticky are sent with it (coop/fxsync.js)
     if (w.def.arch === 'gl' && base.explode && G.Classes && G.Classes.glImpact && G.Classes.glImpact()) { base.bounce = false; base.sticky = false; }
@@ -1708,7 +1708,7 @@
       base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (隠密, マジックバレットトリガー, ゴッズアイ, バイタルピアス)
       if (w.def.trait === 'chainHit') hits.push((e) => { if (Math.random() < 0.5) { G.combat.chain(e, 2, s.dmg * 0.5, 9, { src: 'bullet', proc: true }); G.fx.strike(e.centerPos()); } }); // チェインライトニング (サンダーボルトボウ)
       if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // マジックバレットトリガー
-      if (s.focusShot && G.Classes) hits.push((e, hp, info) => G.Classes.focusHit(e, info, s)); // スナイパー: the gauge back on a head
+      if (s.focusShot && G.Classes) hits.push((e, hp, info) => G.Classes.focusHit(e, info, s)); // 狙撃手: the gauge back on a head
     }
     if (hits.length) base.onHitEnemy = (e, hp, info) => { for (const f of hits) f(e, hp, info); };
     const p = G.combat.spawnProjectile(base);
@@ -1748,7 +1748,7 @@
   };
   // ---- a grenade launcher brings throwables the first time it is yours (data_weapons.js G.GL_GIFT), however it came (the start, a
   // chest, the shop, a foe, a friend): once a gun, marked on it (glg; kept in saves and with it in the bag: game.js gunItem / takeGun).
-  // The guns in hand and in the bag are looked over 4 times a second. A グレネーディア's fragmentation grenades never run out: none are given
+  // The guns in hand and in the bag are looked over 4 times a second. A 擲弾兵's fragmentation grenades never run out: none are given
   // to it (the gun is left unmarked, for whoever has it next) ----
   let glT = 0;
   W.glGiftTick = function (dt) {

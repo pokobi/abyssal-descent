@@ -1,5 +1,5 @@
 'use strict';
-// The two first skills of 剣士 and ヘビー (abilities.js): ラッシュカット (sk_rushcut) and 盾突進 (sk_shieldrush).
+// The two first skills of 剣士 and 重装兵 (abilities.js): ラッシュカット (sk_rushcut) and 盾突進 (sk_shieldrush).
 //   - the classes start with them; アクセラレーター and 茨の鎧 are still skills of the shop and the chests
 //   - ラッシュカット: ~11 m along the view with nothing about (up too, when you look up); stopped by a wall, never through it; through a
 //     foe on the way, cutting it (one 連斬 layer, the held weapon's blow x its rate); a kill brings the cooldown back, a cut alone does
@@ -87,7 +87,7 @@ window.__s2 = {
     await p.booted();
     // (the kits: before a run is made)
     const kit = await J("JSON.stringify({ blade: G.Classes.BY.blade.skill, heavy: G.Classes.BY.heavy.skill, rush: !!G.SKILL_BY_ID.sk_rushcut, shield: !!G.SKILL_BY_ID.sk_shieldrush, haste: !!G.SKILL_BY_ID.haste, thorn: !!G.SKILL_BY_ID.thornarmor, rar: [G.SKILL_BY_ID.sk_rushcut.rarity, G.SKILL_BY_ID.sk_shieldrush.rarity] })");
-    ok(kit.blade === 'sk_rushcut' && kit.heavy === 'sk_shieldrush', `剣士 starts with ラッシュカット, ヘビー with 盾突進 (${kit.blade}, ${kit.heavy})`);
+    ok(kit.blade === 'sk_rushcut' && kit.heavy === 'sk_shieldrush', `剣士 starts with ラッシュカット, 重装兵 with 盾突進 (${kit.blade}, ${kit.heavy})`);
     ok(kit.rush && kit.shield && kit.haste && kit.thorn, 'アクセラレーター and 茨の鎧 are still skills (for the shop and the chests)');
     ok(kit.rar[0] === 'uncommon' && kit.rar[1] === 'uncommon', `both are uncommon (${kit.rar})`);
     await p.eval("G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
@@ -165,7 +165,7 @@ window.__s2 = {
       // (set after the cast, which works the stats out again: before it, max HP went back to the class's own 120 and the second blow
       // was cut short by the HP that was left)
       P.stats.armor = 0; G.game.dev.god = false; P.hp = P.stats.maxHp = 5000;
-      // (each blow on its own: 鉄壁 of the ヘビー, 10% less for 3 s after a hit, put out before each, or the first softens the second)
+      // (each blow on its own: 鉄壁 of the 重装兵, 10% less for 3 s after a hit, put out before each, or the first softens the second)
       const hit = (s) => { const h0 = P.hp; P.invulnT = 0; if (P._cs) P._cs.ironT = 0; C.damagePlayer(100, { src: 'melee', pos: P.pos.clone().addScaledVector(f, 3 * s) }); return Math.round(h0 - P.hp); };
       const a = hit(1), b = hit(-1), on = !!G.abilities.guard;
       G.game.dev.god = true; P.recalc(); P.hp = P.stats.maxHp;

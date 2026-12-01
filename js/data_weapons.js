@@ -57,7 +57,7 @@
     ['b_tempest', 'burst', 'テンペスト', 'legendary', { burst: 5, dmg: 1.2, mag: 1.33 }, 'shock', 'gold', '5点バースト。嵐の如き連射。'],
     ['d_marksman', 'dmr', 'マークスマン DMR', 'uncommon', {}, null, 'tan', '中〜遠距離用の半自動狙撃銃。'],
     ['d_hawk', 'dmr', 'ホークアイ', 'rare', { dmg: 1.15, headMul: 1.15 }, null, 'black', '鷹の目のような精度。'],
-    ['d_glacier', 'dmr', 'グレイシャー', 'epic', { dmg: 1.25 }, 'cryo', 'steel', '冷気弾で敵をフリーズさせる。'],
+    ['d_glacier', 'dmr', 'グレイシャー', 'epic', { dmg: 1.25 }, 'cryo', 'steel', '冷気弾で敵を凍結させる。'],
     ['d_saint', 'dmr', 'セインツヴァーディクト', 'legendary', { dmg: 1.4, rpm: 1.2 }, 'pierce', 'gold', '貫通弾を撃つ黄金の選抜射手銃。'],
     ['d_borer', 'dmr', 'ロックボアライフル', 'legendary', { dmg: 1.35, rpm: 1.1, headMul: 1.1 }, 'borer', 'steel', '岩をも穿つ重い弾を撃つ、鈍い鉄色の選抜射手銃。'],
     ['n_scout', 'sniper', 'スカウト SR', 'common', { dmg: 0.82, rpm: 1.15 }, null, 'tan', '軽量なボルトアクション式の狙撃銃。威力は控えめだが扱いやすい。'],
@@ -110,18 +110,18 @@
     ['y_hive', 'smg', 'クイーンズバズ', 'mythic', { dmg: 1.25, rpm: 1.1, mag: 1.5 }, 'hive', 'gold', '撃ち込んだ弾が敵に「蜂」を残す。蜂は3秒ごとに近くの別の敵へ飛び移って刺す（同時に最大12匹）。'],
     ['y_ruin', 'rocket', 'ドゥームズデイロア', 'mythic', { dmg: 1.5 }, 'ruin', 'black', '着弾点に3秒間ブラックホールを残し、敵を吸い寄せて最後に再び爆発する。'],
     ['y_eternal', 'lmg', 'エンドレスバレッジ', 'mythic', { dmg: 1.3, rpm: 1.1 }, 'eternal', 'gold', '撃ち続けて4秒たつと、リロードするまで弾が減らなくなる。'],
-    ['y_moon', 'pistol', 'ムーンシャドウピストル', 'mythic', { dmg: 1.6, rpm: 1.1, mag: 1.5 }, 'moon', 'steel', '6発目ごとに必ずクリティカル・2体貫通・チルを付与する弾になる。クリティカルで倒すと、6発目までのカウントが2進む。'],
+    ['y_moon', 'pistol', 'ムーンシャドウピストル', 'mythic', { dmg: 1.6, rpm: 1.1, mag: 1.5 }, 'moon', 'steel', '6発目ごとに必ず会心・2体貫通・冷気を付与する弾になる。会心で倒すと、6発目までのカウントが2進む。'],
     ['y_crown', 'dmr', 'クラウンヴァーディクト', 'mythic', { dmg: 1.45, rpm: 1.15 }, 'crown', 'gold', 'ヘッドショットした敵に「王印」（受けるダメージ増加）。王印の敵が倒れると、周囲10mの敵全員に王印が移る。'],
     ['y_tide', 'shotgun', 'オーシャンロア', 'mythic', { dmg: 1.35, pellets: 1.2 }, 'tide', 'steel', '水属性の散弾。水が付いた敵を狙うと、散弾が全弾中心に収束する。'],
     ['y_storm', 'sniper', 'ヘヴンサンダーボウ', 'mythic', { dmg: 1.5, rpm: 1.25, mag: 1.4 }, 'stormcall', 'steel', 'ヘッドショットで天から雷が落ち、周囲5体へ連鎖する。'],
   ];
   const WEAPONS = [];
   const TRAITS = {
-    incendiary: { icon: '🔥', name: 'インセンディアリー', desc: '命中時にバーンを付与' },
-    cryo: { icon: '❄️', name: 'チル', desc: '命中時にチルを付与（スロウ→フリーズ）' },
-    toxic: { icon: '☠️', name: 'トキシック', desc: '命中時にポイズンを付与（蓄積）' },
-    shock: { icon: '⚡', name: 'ショック', desc: 'ショックを付与。シールドに追加ダメージ' },
-    lifesteal: { icon: '🩸', name: 'ライフスティール', desc: 'ライフスティール+4%' },
+    incendiary: { icon: '🔥', name: 'インセンディアリー', desc: '命中時に炎上を付与' },
+    cryo: { icon: '❄️', name: '冷気', desc: '命中時に冷気を付与（鈍化→凍結）' },
+    toxic: { icon: '☠️', name: 'トキシック', desc: '命中時に毒を付与（蓄積）' },
+    shock: { icon: '⚡', name: '電撃', desc: '電撃を付与。シールドに追加ダメージ' },
+    lifesteal: { icon: '🩸', name: '吸血', desc: '吸血+4%' },
     ricochet: { icon: '↪️', name: 'リコシェ', desc: '40%で近くの敵へ跳弾' },
     pierce: { icon: '➶', name: 'ピアース', desc: '敵を2体まで貫通する' },
     execute: { icon: '⚰️', name: 'エクセキュート', desc: 'HP20%以下の敵を即死させる（ボス除く）' },
@@ -142,7 +142,7 @@
     hive: { icon: '🐝', name: 'ハイヴ', desc: '命中した敵に蜂を残し、3秒ごとに別の敵へ飛び移って刺す（最大12匹）' },
     ruin: { icon: '🌀', name: 'ドゥームズデイ', desc: '着弾点に3秒間ブラックホールを残し、最後に再爆発' },
     eternal: { icon: '♾️', name: 'エンドレス', desc: '撃ち続けて4秒たつと、リロードまで弾が減らない' },
-    moon: { icon: '🌙', name: 'ムーンシャドウ', desc: '6発目ごとに確定クリティカル・2体貫通・チル。クリティカルで倒すとカウント+2' },
+    moon: { icon: '🌙', name: 'ムーンシャドウ', desc: '6発目ごとに確定会心・2体貫通・冷気。会心で倒すとカウント+2' },
     crown: { icon: '👑', name: 'クラウン', desc: 'ヘッドショットで王印。王印の敵が倒れると周囲10mの敵へ移る' },
     tide: { icon: '🌊', name: 'オーシャン', desc: '水属性。水が付いた敵には散弾が全弾収束' },
     borer: { icon: '⛏️', name: 'ロックボア', desc: '防御無視+25%。ヘッドショットのたびに防御ダウン10%（重なって最大30%、5秒）' },
@@ -164,7 +164,7 @@
   }
   // weapons born with an element (element.js): no 属性コア fits them
   // (the common guns are set to one standard: about 150 sustained DPS; a shotgun 170 with every pellet, a sniper rifle 120 on the body)
-  // (a gun whose rounds burn, chill or shock is a gun of that element too: インセンディアリー fire, チル ice, ショック volt)
+  // (a gun whose rounds burn, chill or shock is a gun of that element too: インセンディアリー fire, 冷気 ice, 電撃 volt)
   const INNATE = { p_cinder: 'fire', n_dragon: 'fire', y_storm: 'volt', y_tide: 'water' };
   const TRAIT_INNATE = { incendiary: 'fire', cryo: 'ice', shock: 'volt' };
   for (const w of WEAPONS) { const el = INNATE[w.id] || TRAIT_INNATE[w.trait] || (w.arch === 'flame' ? 'fire' : w.arch === 'tesla' ? 'volt' : null); if (el) w.el = el; }
@@ -202,7 +202,7 @@
     ['o_2x', 'optic', '2.5倍スコープ', '🔍', 'uncommon', 300, { magnify: 2.5, adsTime: 1.15, adsSpread: 0.75 }, 'x25', '2.5倍。ADS時の拡散-25%、ADS速度-15%。（ハンドガン・SMG・ショットガン不可）', SCOPE],
     ['o_4x', 'optic', '4倍スコープ', '🔭', 'rare', 380, { magnify: 4, adsTime: 1.3, adsSpread: 0.5, headMul: 1.08 }, 'x4', '4倍。ADS時の拡散-50%、ヘッドショット倍率+8%、ADS速度-30%。（ハンドガン・SMG・ショットガン、矢や擲弾などを撃ち出す武器は不可）', SCOPE_LONG],
     ['o_8x', 'optic', '8倍スナイパースコープ', '🔭', 'epic', 480, { magnify: 8, adsTime: 1.45, adsSpread: 0.3, headMul: 1.15 }, 'x8', '8倍。距離計付き。ADS時の拡散-70%、ヘッドショット倍率+15%、ADS速度-45%。（スナイパーライフル専用）', SNIPER],
-    ['o_hunter', 'optic', 'ハンターズアイ', '👁️', 'epic', 520, { critChance: 0.08 }, 'hunter', 'クリティカル率+8%。等倍の照準器。', GUNLIKE],
+    ['o_hunter', 'optic', 'ハンターズアイ', '👁️', 'epic', 520, { critChance: 0.08 }, 'hunter', '会心率+8%。等倍の照準器。', GUNLIKE],
     ['m_supp', 'muzzle', 'サプレッサー', '🔇', 'common', 220, { recV: 0.9, recH: 0.9, bloomRec: 0.9, range: 0.95 }, 'supp', '発射音を抑え、銃声で敵が寄ってくる範囲が狭くなる。縦の反動-10%、横の振れ-10%、射程-5%。', NOT_PROJ],
     ['m_comp', 'muzzle', 'コンペンセイター', '🔩', 'common', 200, { recH: 0.6, recV: 0.9, bloomRec: 0.75 }, 'comp', '横の振れ-40%、縦の反動-10%。', GUNLIKE],
     ['m_brake', 'muzzle', 'マズルブレーキ', '⚙️', 'uncommon', 260, { recV: 0.75, recKick: 0.7, bloomRec: 0.8, spread: 0.9 }, 'brake', '縦の反動-25%、銃の跳ね上がり-30%、拡散-10%。', GUNLIKE],
@@ -232,17 +232,17 @@
     ['k_skel', 'stock', 'スケルトンストック', '🦴', 'rare', 340, { moveMul: 1.08, adsTime: 0.8, 'sprintFire+': 1 }, 'skel', '移動速度+8%、ADS速度+20%。撃った直後でもすぐスプリントに戻れる。', GUNLIKE],
     ['a_hollow', 'ammo', 'ホローポイントラウンド', '🔸', 'common', 240, { dmg: 1.12, shieldMul: 0.6 }, null, 'ダメージ+12%（シールドへは-40%）。', NOT_PROJ],
     ['a_ap', 'ammo', 'APラウンド', '🔷', 'uncommon', 300, { shieldMul: 1.9 }, null, 'シールドへのダメージ+90%。', GUNLIKE],
-    ['a_fire', 'ammo', 'インセンディアリーラウンド', '🔥', 'uncommon', 320, { 'elem': 'fire', 'elemChance+': 0.3 }, null, '30%でバーン付与。', GUNLIKE],
-    ['a_cryo', 'ammo', 'クライオラウンド', '❄️', 'uncommon', 320, { 'elem': 'frost', 'elemChance+': 0.3 }, null, '30%でチル付与。', GUNLIKE],
-    ['a_toxic', 'ammo', 'ポイズンラウンド', '☠️', 'uncommon', 320, { 'elem': 'poison', 'elemChance+': 0.35 }, null, '35%でポイズン付与。', GUNLIKE],
-    ['a_shock', 'ammo', 'ショックラウンド', '⚡', 'rare', 360, { 'elem': 'shock', 'elemChance+': 0.25, shieldMul: 1.3 }, null, '25%でショック付与、シールドへのダメージ+30%。', GUNLIKE],
+    ['a_fire', 'ammo', 'インセンディアリーラウンド', '🔥', 'uncommon', 320, { 'elem': 'fire', 'elemChance+': 0.3 }, null, '30%で炎上付与。', GUNLIKE],
+    ['a_cryo', 'ammo', 'クライオラウンド', '❄️', 'uncommon', 320, { 'elem': 'frost', 'elemChance+': 0.3 }, null, '30%で冷気付与。', GUNLIKE],
+    ['a_toxic', 'ammo', 'ポイズンラウンド', '☠️', 'uncommon', 320, { 'elem': 'poison', 'elemChance+': 0.35 }, null, '35%で毒付与。', GUNLIKE],
+    ['a_shock', 'ammo', 'ショックラウンド', '⚡', 'rare', 360, { 'elem': 'shock', 'elemChance+': 0.25, shieldMul: 1.3 }, null, '25%で電撃付与、シールドへのダメージ+30%。', GUNLIKE],
     ['a_explo', 'ammo', 'エクスプローシブラウンド', '💥', 'epic', 520, { 'explo+': 1 }, null, '着弾時に小爆発（半径1.6m）。', NOT_PROJ],
     ['a_rico', 'ammo', 'リコシェラウンド', '↪️', 'rare', 380, { 'ricochet+': 0.35 }, null, '35%で近くの敵へ跳弾。', NOT_PROJ],
     ['a_silver', 'ammo', 'シルバーバレット', '🥈', 'rare', 400, { 'eliteDmg+': 0.25 }, null, 'エリート・ボスへのダメージ+25%。', GUNLIKE],
     ['a_slug', 'ammo', 'スラッグラウンド', '⚫', 'uncommon', 260, { 'slug+': 1 }, null, '散弾を一発の重い弾に変える（射程・精度大幅向上）。', SHOTGUN],
     ['a_pierce', 'ammo', 'ピアシングラウンド', '➶', 'rare', 420, { 'pierce+': 1 }, null, '敵を1体追加で貫通。', GUNLIKE],
     ['a_bleed', 'ammo', 'シュレッドラウンド', '🔨', 'uncommon', 280, { 'shred+': 1 }, null, '同じ敵に当て続けると、1発ごとに与ダメ+3%（最大+30%）。1.5秒当てないと元に戻る。', GUNLIKE],
-    ['a_vamp', 'ammo', 'ヴァンパイアラウンド', '🦇', 'epic', 560, { 'lifesteal+': 0.03 }, null, 'ライフスティール+3%。', GUNLIKE],
+    ['a_vamp', 'ammo', 'ヴァンパイアラウンド', '🦇', 'epic', 560, { 'lifesteal+': 0.03 }, null, '吸血+3%。', GUNLIKE],
     // the enemy's defence (combat.js C.defK / C.defOnHit)
     ['a_hardcore', 'ammo', 'ハードコアラウンド', '🔩', 'legendary', 650, { 'defIgnore+': 0.6 }, null, '防御無視+60%。', GUNLIKE],
     ['a_drill', 'ammo', 'ドリルラウンド', '⛏️', 'epic', 520, { 'gnaw+': 1 }, null, '当たるたび、その敵に防御ダウン3%（重なって最大30%、最後に当ててから4秒）。', GUNLIKE],
@@ -259,7 +259,7 @@
     ['t_hair', 'trigger', 'ヘアトリガー', '☝️', 'common', 200, { rpm: 1.12 }, null, '連射速度+12%。', GUNLIKE],
     ['t_auto', 'trigger', 'フルオートキット', '🔁', 'rare', 450, { 'auto+': 1, rpm: 1.1 }, null, 'セミオート武器をフルオート化。', SEMI],
     ['t_bolt', 'trigger', 'ラピッドボルト', '🔩', 'rare', 380, { rpm: 1.3 }, null, '連射速度+30%。（連射の遅い武器専用）', (w) => w.rpm < 160],
-    ['t_crit', 'trigger', 'デッドリートリガー', '💢', 'epic', 500, { critChance: 0.1 }, null, 'クリティカル率+10%。', GUNLIKE],
+    ['t_crit', 'trigger', 'デッドリートリガー', '💢', 'epic', 500, { critChance: 0.1 }, null, '会心率+10%。', GUNLIKE],
     ['t_charge', 'trigger', 'チャージコイル', '🔋', 'rare', 360, { charge: 0.6 }, null, 'チャージ時間-40%。', (w) => !!w.charge],
     ['t_spin', 'trigger', 'プレスピンモーター', '🌀', 'rare', 360, { spinup: 0.4 }, null, '回転開始時間-60%。', (w) => !!w.spinup],
     ['g_fuel', 'mag', 'ラージフューエルタンク', '🛢️', 'uncommon', 280, { mag: 1.6 }, 'tank', '燃料容量+60%。', (w) => !!w.flame],
@@ -273,18 +273,18 @@
     ['c_earth', 'core', 'アースコア', '🪨', 'epic', 520, { el: 'earth' }, null, '武器（銃・近接）の攻撃が地属性になる（敵に付いた属性でクリスタルを作る）。', NOEL],
     ['b_blast', 'barrel', 'ハイプレッシャーチューブ', '🎇', 'rare', 380, { 'explodeR+': 1.2, dmg: 1.1 }, null, '爆発半径+1.2m、ダメージ+10%。', (w) => !!(w.proj && w.proj.explode)],
     // レジェンダリー: each slot gets one (2026-11)
-    ['o_seer', 'optic', 'ファーサイト', '👁️', 'legendary', 680, { critChance: 0.08, 'xray+': 1 }, 'seer', 'ADS中、壁越しに敵の姿が光って見える。クリティカル率+8%。', GUNLIKE],
+    ['o_seer', 'optic', 'ファーサイト', '👁️', 'legendary', 680, { critChance: 0.08, 'xray+': 1 }, 'seer', 'ADS中、壁越しに敵の姿が光って見える。会心率+8%。', GUNLIKE],
     ['m_hush', 'muzzle', 'サイレントアート', '🤐', 'legendary', 650, { recV: 0.85, recH: 0.85, bloomRec: 0.85, 'hush+': 0.4 }, 'supp2', '発砲の音と光が消え、敵に気づかれにくい。自分に気づいていない敵への与ダメ+40%。縦の反動と横の振れ-15%。', NOT_PROJ],
     ['b_star', 'barrel', 'スターアイアンバレル', '🌠', 'legendary', 680, { dmg: 1.2, range: 1.3, 'noFall+': 1 }, null, 'ダメージ+20%、射程+30%。距離によるダメージの減衰がなくなる。', NOT_PROJ],
     ['u_twin', 'under', 'ツインストライクマウント', '🎯', 'legendary', 650, { 'underGL+': 1 }, 'gyro', '10発撃つごとに、照準の先へ小型の擲弾を自動で撃ち出す。', GUNLIKE],
     ['k_gale', 'stock', 'ゲイルストック', '💨', 'legendary', 620, { 'galeFire+': 1 }, 'skel', '移動速度がナイフを持っている時と同じになる。ADS中も移動速度が落ちない。移動中・空中でも弾の拡散が増えない。', GUNLIKE],
     ['a_chain', 'ammo', 'チェインラウンド', '🔗', 'legendary', 650, { 'chainKill+': 1 }, null, '敵を倒すと、その敵から近くの敵（12m以内）へ弾が1発跳ぶ。', NOT_PROJ],
-    ['t_magic', 'trigger', 'マジックバレットトリガー', '🔮', 'legendary', 650, { 'critChain+': 3 }, null, 'クリティカルが出ると、次の射撃も必ずクリティカルになる（続くのは最大3回）。', GUNLIKE],
+    ['t_magic', 'trigger', 'マジックバレットトリガー', '🔮', 'legendary', 650, { 'critChain+': 3 }, null, '会心が出ると、次の射撃も必ず会心になる（続くのは最大3回）。', GUNLIKE],
     // ミシック
     ['c_chaos', 'core', 'カオスコア', '🌈', 'mythic', 1400, { 'chaos+': 1 }, null, '武器（銃・近接）の属性が、当たるたびに、敵に付いている属性と反応する属性へ切り替わる。', NOEL],
     ['g_eternal', 'mag', 'エターナルマガジン', '🔄', 'mythic', 1400, { 'noReload+': 1 }, 'infdrum', 'リロードがなくなる。弾は毎秒、装弾数の15%ずつ自動で補充される。', GUNLIKE],
     ['a_soul', 'ammo', 'ソウルイーターラウンド', '👻', 'mythic', 1400, { 'soulAmmo+': 1 }, null, 'この武器で倒すたびに、そのエリアの間ずっと与ダメ+1%（最大+40%）。次のエリアには半分を持ち越す。', GUNLIKE],
-    ['o_god', 'optic', 'ゴッズアイ', '🌟', 'mythic', 1400, { adsTime: 0.77, 'godEye+': 1 }, 'god', 'ADS中、敵の弱点（頭）が光って見える。ADS中の弱点への命中は必ずクリティカル。ADS速度+30%。', GUNLIKE],
+    ['o_god', 'optic', 'ゴッズアイ', '🌟', 'mythic', 1400, { adsTime: 0.77, 'godEye+': 1 }, 'god', 'ADS中、敵の弱点（頭）が光って見える。ADS中の弱点への命中は必ず会心。ADS速度+30%。', GUNLIKE],
     ['t_time', 'trigger', 'タイムピアサートリガー', '⏳', 'mythic', 1400, { 'echoShot+': 1 }, null, '撃った弾が0.5秒後に同じ軌道でもう一度飛ぶ（ダメージ60%）。', GUNLIKE],
   ];
   const ATTACHMENTS = AT.map(([id, slot, name, icon, rarity, price, mods, visual, desc, compat]) => ({ id, slot, name, icon, rarity, price, mods, visual, desc, compat, kind: 'attachment' }));
@@ -316,17 +316,17 @@
     // bare hands when no melee weapon is held (weaker than the starting knife)
     ['fists', '素手', '👊', 'common', 'fist', { guard: [0.3, 25, 40], dmg: 12, swing: 0.38, range: 2.0, arc: 0.6, heavy: [2.2, 0.38, 0.45], moveMul: MOVE.light, knock: 3 }, null, 'fists', '近接武器を持たない素手の状態。リーチが短く威力も控えめだが、右クリックでストレートを放てる。'],
     ['m_knife', 'コンバットナイフ', '🔪', 'common', 'knife', { guard: [0.3, 30, 45], dmg: 36, swing: 0.3, range: 2.5, arc: 0.62, heavy: [2.8, 0.32, 0.4], moveMul: MOVE.light, knock: 3, critChance: 0.1 }, null, 'knife', '軍用の頑丈なナイフ。素早い連撃と高い機動力。'],
-    ['m_kukri', 'ククリ', '🗡️', 'uncommon', 'knife', { guard: [0.4, 35, 50], dmg: 46, swing: 0.36, range: 2.6, arc: 0.55, heavy: [2.8, 0.36, 0.45], moveMul: MOVE.light, knock: 4, critChance: 0.15, critSlash: 0.5 }, null, 'kukri', '湾曲した刃で急所を裂く。クリティカル率が高く、クリティカル時はもう一度斬りつける（ダメージ50%）。'],
+    ['m_kukri', 'ククリ', '🗡️', 'uncommon', 'knife', { guard: [0.4, 35, 50], dmg: 46, swing: 0.36, range: 2.6, arc: 0.55, heavy: [2.8, 0.36, 0.45], moveMul: MOVE.light, knock: 4, critChance: 0.15, critSlash: 0.5 }, null, 'kukri', '湾曲した刃で急所を裂く。会心率が高く、会心時はもう一度斬りつける（ダメージ50%）。'],
     ['m_machete', 'マチェーテ', '🗡️', 'common', 'blade', { guard: [0.5, 50, 60], dmg: 50, swing: 0.44, range: 2.8, arc: 0.35, heavy: [2.6, 0.42, 0.5], moveMul: MOVE.normal, knock: 5 }, 'sweep', 'machete', '幅広の山刀。横薙ぎで複数の敵を巻き込む。'],
     ['m_katana', '打刀「時雨」', '⚔️', 'rare', 'blade', { guard: [0.65, 50, 55], dmg: 66, swing: 0.4, range: 3.0, arc: 0.5, heavy: [3.0, 0.3, 0.55], moveMul: MOVE.normal, knock: 4, critChance: 0.12 }, 'lunge', 'katana', 'ヘビーアタックは踏み込みの居合。一瞬で間合いを詰めて斬り抜ける。'],
-    ['m_rapier', 'レイピア', '🤺', 'rare', 'blade', { guard: [0.45, 40, 40], dmg: 42, swing: 0.27, range: 3.2, arc: 0.75, heavy: [3.2, 0.3, 0.4], moveMul: MOVE.light, knock: 2, critChance: 0.3, headMul: 2.2 }, null, 'rapier', '細身の刺突剣。クリティカル率+30%、頭部への突きは2.2倍。'],
+    ['m_rapier', 'レイピア', '🤺', 'rare', 'blade', { guard: [0.45, 40, 40], dmg: 42, swing: 0.27, range: 3.2, arc: 0.75, heavy: [3.2, 0.3, 0.4], moveMul: MOVE.light, knock: 2, critChance: 0.3, headMul: 2.2 }, null, 'rapier', '細身の刺突剣。会心率+30%、頭部への突きは2.2倍。'],
     ['m_axe', 'バトルアックス', '🪓', 'uncommon', 'axe', { guard: [0.55, 75, 60], dmg: 78, swing: 0.62, range: 2.8, arc: 0.45, heavy: [3.0, 0.55, 0.65], moveMul: MOVE.heavy, knock: 9, shieldMul: 1.8 }, null, 'axe', '重い斧刃でシールドを叩き割る（シールドへ+80%）。'],
     ['m_hammer', 'バトルハンマー', '🔨', 'rare', 'blunt', { guard: [0.6, 100, 65], dmg: 92, swing: 0.72, range: 2.7, arc: 0.4, heavy: [2.6, 0.62, 0.7], moveMul: MOVE.vheavy, knock: 14, shieldMul: 1.4 }, 'quake', 'hammer', 'ヘビーアタックで地面を叩き、周囲に衝撃波とスタンを起こす。'],
     ['m_spear', 'ロングスピア', '🔱', 'uncommon', 'spear', { guard: [0.5, 60, 50], dmg: 58, swing: 0.5, range: 4.3, arc: 0.82, heavy: [2.7, 0.45, 0.5], moveMul: MOVE.normal, knock: 7 }, 'pierceLine', 'spear', '長いリーチの刺突。直線上の敵をまとめて貫く。'],
     ['m_frost', 'アイスファングダガー', '❄️', 'rare', 'knife', { guard: [0.3, 30, 45], dmg: 40, swing: 0.3, range: 2.5, arc: 0.6, heavy: [2.8, 0.32, 0.4], moveMul: MOVE.light, knock: 3, elem: 'frost', elemChance: 0.6 }, null, 'frostknife', '冷気の刃。斬るたびに敵を凍てつかせる。'],
     ['m_ember', '焔刃「緋桜」', '🔥', 'epic', 'blade', { guard: [0.5, 50, 55], dmg: 72, swing: 0.42, range: 3.0, arc: 0.45, heavy: [2.8, 0.42, 0.5], moveMul: MOVE.normal, knock: 5, elem: 'burn', elemChance: 0.7 }, 'flameWave', 'emberblade', '燃え盛る刀身。ヘビーアタックは前方へ炎の斬撃波を放つ。'],
-    ['m_venom', 'ヴァイパーツインダガー', '🐍', 'epic', 'knife', { dmg: 30, swing: 0.2, range: 2.4, arc: 0.6, heavy: [3.4, 0.28, 0.35], moveMul: MOVE.light, knock: 2, elem: 'poison', elemChance: 0.8 }, null, 'twin', '左右交互の超高速連撃。ポイズンを重ねる。'],
-    ['m_scythe', 'リーパーズサイス', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 84, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.06 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。ライフスティール+6%。ヘビーアタックはHP25%以下の敵を即死させる（ボス除く）。'],
+    ['m_venom', 'ヴァイパーツインダガー', '🐍', 'epic', 'knife', { dmg: 30, swing: 0.2, range: 2.4, arc: 0.6, heavy: [3.4, 0.28, 0.35], moveMul: MOVE.light, knock: 2, elem: 'poison', elemChance: 0.8 }, null, 'twin', '左右交互の超高速連撃。毒を重ねる。'],
+    ['m_scythe', 'リーパーズサイス', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 84, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.06 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。吸血+6%。ヘビーアタックはHP25%以下の敵を即死させる（ボス除く）。'],
     ['m_thunder', '雷槌「鳴神」', '⚡', 'legendary', 'blunt', { guard: [0.55, 80, 60], dmg: 105, swing: 0.68, range: 2.9, arc: 0.4, heavy: [2.8, 0.55, 0.6], moveMul: MOVE.vheavy, knock: 12, elem: 'shock', elemChance: 0.6, shieldMul: 2.0 }, 'thunder', 'thunder', '雷を纏う戦鎚。命中時に40%で雷撃が連鎖し、ヘビーアタックは落雷を呼ぶ。'],
     ['m_devour', 'ソウルイーターサイス', '🌑', 'mythic', 'scythe', { guard: [0.35, 45, 75], dmg: 95, swing: 0.55, range: 3.6, arc: -0.15, heavy: [2.8, 0.45, 0.55], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.04 }, 'devour', 'scythe', 'ミューテーション持ちの敵を喰らうほど強くなる（エリア内で最大10層・1層につき+8%、HP5%回復）。'],
     ['m_midas', 'ゴールデンフィスト', '🥇', 'mythic', 'fist', { guard: [0.7, 50, 50], dmg: 60, swing: 0.3, range: 2.5, arc: 0.6, heavy: [3.0, 0.35, 0.4], moveMul: MOVE.light, knock: 8, critChance: 0.15 }, 'midas', 'fists', '殴るたびにコインがこぼれる。ヘビーアタックはコイン50枚を込めて威力3倍。'],
@@ -341,7 +341,7 @@
   ];
   const MTRAIT = {
     sweep: 'スイープ：攻撃範囲が広い', lunge: '居合：ヘビーアタックで前方へ踏み込む', quake: 'クエイク：ヘビーアタックで周囲に衝撃波＋スタン', pierceLine: 'ピアース：直線上の敵をまとめて貫く',
-    flameWave: 'フレイムウェーブ：ヘビーアタックで炎の斬撃波を放つ', bash: 'シールドスラム：ヘビーアタックで盾を叩きつけ、長くスタンさせる', devour: 'ソウルイーター：ミューテーション持ちを倒すほど強化', midas: 'ゴールド：殴るとコイン、ヘビーアタックでコインを消費して威力3倍', reap: 'ハーヴェスト：ほぼ全方位攻撃・ライフスティール', thunder: 'サンダーストライク：チェインライトニング、ヘビーアタックで落雷', beam: 'ライトブレード：ヘビーアタックで貫通する光の斬撃',
+    flameWave: 'フレイムウェーブ：ヘビーアタックで炎の斬撃波を放つ', bash: 'シールドスラム：ヘビーアタックで盾を叩きつけ、長くスタンさせる', devour: 'ソウルイーター：ミューテーション持ちを倒すほど強化', midas: 'ゴールド：殴るとコイン、ヘビーアタックでコインを消費して威力3倍', reap: 'ハーヴェスト：ほぼ全方位攻撃・吸血', thunder: 'サンダーストライク：チェインライトニング、ヘビーアタックで落雷', beam: 'ライトブレード：ヘビーアタックで貫通する光の斬撃',
     iai: '居合：ヘビーアタックで前方20mを斬り抜け、0.6秒後にまとめて大ダメージ', breach: 'ブリーチ：ヘビーアタックが当たった敵に防御ダウン40%（6秒）', abyssSpear: 'アビススピア：ヘビーアタックで投げて重力場、もう一度ヘビーアタックで呼び戻して貫く',
   };
   G.MELEE = ML.map(([id, name, icon, rarity, mcat, s, trait, model, desc]) => Object.assign({ id, name, icon, rarity, mcat, cat: MCAT[mcat], trait, traitDesc: trait ? MTRAIT[trait] : null, model, desc, kind: 'melee', price: id === 'fists' || id === 'm_basic' ? 0 : MPRICE[rarity] + Math.round(s.dmg / s.swing / 10) * 10, critChance: 0, headMul: 1.5, shieldMul: 1, lifesteal: 0, elem: null, elemChance: 0 }, s));

@@ -113,7 +113,7 @@
     B.inv = inv;
   }
 
-  // frozen solid (フリーズ on their own screen, ps & 64): shut in ice - a rime over every part of them and what they hold (the foes' own,
+  // frozen solid (凍結 on their own screen, ps & 64): shut in ice - a rime over every part of them and what they hold (the foes' own,
   // vfx.js rimeMat, as enemies.js coat lays it), a rough lump of clear ice round the whole body, the pose held as it was. When it goes
   // it breaks off in chips and a cold puff
   let lumpGeo = null;

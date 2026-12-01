@@ -22,7 +22,7 @@ ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
 vm.createContext(ctx);
 const loadFails = [];
 for (const f of FILES) {
-  if (f === 'ultimates') vm.runInContext('G.abilities = G.abilities || {}; G.combat = G.combat || {};', ctx);
+  if (f === 'ultimates') vm.runInContext('G.abilities = G.abilities || {}; G.combat = G.combat || {}; G.weapons = G.weapons || {};', ctx); // (ultimates.js wraps G.weapons.update)
   try { vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8'), ctx, { filename: 'js/' + f + '.js' }); }
   catch (e) { loadFails.push(`js/${f}.js: ${e.message.slice(0, 120)}`); }
 }
@@ -94,11 +94,11 @@ for (const id of ['u_repair', 'u_hammer']) { const d = G.ITEM_BY_ID[id]; if (!d 
 if (G.U && G.U.descHTML) {
   const tones = (s) => [...G.U.descHTML(s).matchAll(/<b class="cd-n (up|dn)">([^<]*)<\/b>/g)].map((m) => m[1]).join(' ');
   const TONE = [
-    ['ブリトルした敵の被ダメ増加+10%（25%→35%）。', 'up'],
+    ['脆化した敵の被ダメ増加+10%（25%→35%）。', 'up'],
     ['8秒間その敵の被ダメ+25%（ボスは+15%）', 'up up'],
     ['自分に付く属性の時間-50%、自分の身で起きた反応の被ダメ-30%。', 'up up'],
     ['ナイフ：攻撃の間隔-15%／斧：ヘビーアタックの範囲+50%／格闘：近接ダメージ+30%。', 'up up up'],
-    ['バーンと毒の被ダメ-30%', 'up'],
+    ['炎上と毒の被ダメ-30%', 'up'],
     ['大ダメージを与え、8秒間その敵の被ダメ+15%。', 'up'],
     ['与ダメ+40%・最大HP-30%', 'up dn'],
     ['ダメージ+12%（シールドへは-40%）', 'up dn'],

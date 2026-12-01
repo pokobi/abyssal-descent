@@ -1,5 +1,5 @@
 'use strict';
-// The グレネーディア (js/classes.js 'grenadier'): its kit (サンパー GL, サバイバルナイフ, 磁力爆弾, バンドリアボレー), 火薬庫 (fragmentation grenades never
+// The 擲弾兵 (js/classes.js 'grenadier'): its kit (サンパー GL, サバイバルナイフ, 磁力爆弾, バンドリアボレー), 火薬庫 (fragmentation grenades never
 // run out - thrown or fired, with none in the pockets -, blasts 25% wider, none of its own blasts hurts it), its weakness (+25% from
 // foes within 5 m, not from poison or the floor), and its four perks: 遠投 (throws and launcher rounds 40% faster), インパクトフューズ (the
 // launcher's rounds burst on what they meet instead of bouncing), 子母弾 (three little ones of the same kind, 35% / 55%, not with 拡散),
@@ -91,7 +91,7 @@ window.T = {
     // ---- the class
     const c = await J(p, "const c = G.Classes.BY.grenadier; return c && { col: c.col, kit: [c.gun, c.melee, c.skill, c.ult].join(' '), role: c.role, grapple: c.grapple, perks: (G.Classes.PERKS.grenadier || []).flat().map((x) => x.id).join(' ') };");
     console.log('      ' + JSON.stringify(c));
-    check(!!c && c.col === '#d9d05a' && c.kit === 'q_thumper m_basic magnet ult_bandolier' && c.role === '爆発で群れを崩す', 'グレネーディア: its colour, kit (サンパー GL, サバイバルナイフ, 磁力爆弾, バンドリアボレー) and role');
+    check(!!c && c.col === '#d9d05a' && c.kit === 'q_thumper m_basic magnet ult_bandolier' && c.role === '爆発で群れを崩す', '擲弾兵: its colour, kit (サンパー GL, サバイバルナイフ, 磁力爆弾, バンドリアボレー) and role');
     check(!!c && /grenadier_1a/.test(c.perks) && /grenadier_1b/.test(c.perks) && /grenadier_2a/.test(c.perks) && /grenadier_2b/.test(c.perks), 'four perks: 遠投, インパクトフューズ (一の巻), 子母弾, 爆圧 (二の巻)');
 
     // ---- 火薬庫: never out of fragmentation grenades, thrown or fired; the other kinds still run out; blasts 25% wider
@@ -111,7 +111,7 @@ window.T = {
       const r = await J(p, `const hurt = (cls) => { const P = T.as(cls); const hp = P.hp; G.combat.explode(P.pos.clone().add(T.V(0, 0.3, 0)), 4, 500, { grenade: true }); return hp - P.hp; };
         return { g: hurt('grenadier'), s: hurt('soldier') };`);
       console.log('      ' + JSON.stringify(r));
-      check(r.g === 0 && r.s > 0, `its own blast at its feet: グレネーディア 0, a soldier ${r.s}`);
+      check(r.g === 0 && r.s > 0, `its own blast at its feet: 擲弾兵 0, a soldier ${r.s}`);
     }
     // ---- the weakness: +25% from a foe within 5 m, not from poison
     {
@@ -127,7 +127,7 @@ window.T = {
       console.log('      ' + JSON.stringify(r));
       check(Math.abs(r.b / r.a - 1.4) < 0.03 && Math.abs(r.tp - 0.4) < 1e-6, `遠投: thrown 40% further, launcher rounds 40% faster (${r.a.toFixed(1)} -> ${r.b.toFixed(1)} m/s)`);
     }
-    // ---- your own grenade throws you (every class): about three times as high as a jump; the グレネーディア unhurt, a soldier hurt a little;
+    // ---- your own grenade throws you (every class): about three times as high as a jump; the 擲弾兵 unhurt, a soldier hurt a little;
     // with 爆圧, twice as high again; a little one half as hard; a rocket's round too; a skill's blast, the pile driver and a friend's not
     {
       const r = await J(p, `const P = T.as('grenadier'); const ok = !G.world.raycast(P.pos.clone().add(T.V(0, 2, 0)), T.V(0, 1, 0), 12);
@@ -137,7 +137,7 @@ window.T = {
         const Q = T.as('soldier'); Q.vel.set(0, 0, 0); T.step(0.4); Q.pileStartY = Q.pos.y; Q.vel.set(0, 0, 0); Q.pileImpact(); const pd = Q.vel.y;
         T.as('grenadier'); return { ok, a, s, b, sm, rk, sk, ex, pl, al, pd };`);
       console.log('      ' + JSON.stringify(r));
-      check(r.a.vy > 0 && r.a.hurt === 0 && r.s.vy > 0 && Math.abs(r.s.vy / r.a.vy - 1) < 0.02 && r.s.hurt > 0, `your own grenade throws you up, whatever your class (グレネーディア ${r.a.vy.toFixed(2)} m/s unhurt, a soldier ${r.s.vy.toFixed(2)} m/s, hurt ${r.s.hurt.toFixed(1)})`);
+      check(r.a.vy > 0 && r.a.hurt === 0 && r.s.vy > 0 && Math.abs(r.s.vy / r.a.vy - 1) < 0.02 && r.s.hurt > 0, `your own grenade throws you up, whatever your class (擲弾兵 ${r.a.vy.toFixed(2)} m/s unhurt, a soldier ${r.s.vy.toFixed(2)} m/s, hurt ${r.s.hurt.toFixed(1)})`);
       check(Math.abs((r.b.vy * r.b.vy) / (r.a.vy * r.a.vy) - 2) < 0.15, `with 爆圧: thrown twice as high (speed up ${r.a.vy.toFixed(2)} -> ${r.b.vy.toFixed(2)} m/s)`);
       check(Math.abs(r.sm.vy / r.s.vy - 0.5) < 0.05 && Math.abs(r.rk.vy / r.s.vy - 1) < 0.02, `a little one half as hard (${r.sm.vy.toFixed(2)}); a launcher's (a rocket's) round as a grenade (${r.rk.vy.toFixed(2)})`);
       check(r.sk.h < 0.4 && r.sk.vy < 0.5 && r.ex.vy < 0.5 && r.pl.vy < 0.5 && r.al.vy < 0.5 && r.pd < 0.5, `none from a skill's blast, an unmarked one, the pile driver (even marked a grenade), a friend's (${[r.sk.vy, r.ex.vy, r.pl.vy, r.al.vy, r.pd].map((v) => v.toFixed(2)).join(' ')})`);

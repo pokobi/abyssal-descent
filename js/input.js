@@ -167,7 +167,7 @@
       }).catch(() => {});
     }
   };
-  // ---- a hold on the game's input: the player frozen solid (フリーズ, element.js), set by player.js at the start of its update. From I.hold()
+  // ---- a hold on the game's input: the player frozen solid (凍結, element.js), set by player.js at the start of its update. From I.hold()
   // to the end of that frame every key bound to an action reads as up (pressed, released: none) and the mouse buttons and the wheel as
   // still; the look (mx, my) goes on, and keys bound to nothing (Esc, the menu's I) too. What the keys and buttons really are is kept and
   // is back at the end of the frame: a key held all through is still held after, and works again at once. I.frozen: is the player frozen

@@ -52,7 +52,7 @@
   // head / chest / legs: toughness, legs / feet: movement, hands: weapons and handling
   const FX = {
     toughA: { desc: '状態異常の持続時間-20%', mods: { statusRes: 0.2 } },
-    toughB: { desc: 'バーンとポイズンの被ダメ-30%', mods: { dotRes: 0.3 } },
+    toughB: { desc: '炎上と毒の被ダメ-30%', mods: { dotRes: 0.3 } },
     toughC: { desc: '爆発・範囲攻撃の被ダメ-20%', mods: { blastRes: 0.2 } },
     toughD: { desc: '最大HP+25', mods: { maxHp: 25 } },
     toughE: { desc: '毎秒HP+0.6回復', mods: { hpRegen: 0.6 } },
@@ -70,7 +70,7 @@
     mToughC: { desc: '爆発・範囲攻撃の被ダメ-30%', mods: { blastRes: 0.3 } },
     mToughF: { desc: '全属性耐性+15%', mods: { elRes_fire: 0.15, elRes_water: 0.15, elRes_ice: 0.15, elRes_volt: 0.15, elRes_wind: 0.15, elRes_earth: 0.15 } },
     mToughD: { desc: '最大HP+40', mods: { maxHp: 40 } },
-    mToughB: { desc: 'バーンとポイズンの被ダメ-45%', mods: { dotRes: 0.45 } },
+    mToughB: { desc: '炎上と毒の被ダメ-45%', mods: { dotRes: 0.45 } },
     mToughE: { desc: '毎秒HP+0.9回復', mods: { hpRegen: 0.9 } },
     mMoveA: { desc: 'スプリント開始から1秒ごとに移動速度+7.5%（最大+22.5%）', mods: { sprintRamp: 0.075 } },
     mMoveD: { desc: '空中での制御+60%', mods: { airControl: 0.6 } },
@@ -107,8 +107,8 @@
     { id: 'dmg', name: '与ダメ', min: 1, max: 10, stat: 'dmg' },
     { id: 'red', name: '被ダメ軽減', min: 1, max: 10, stat: 'armor' },
     { id: 'heal', name: '回復力', min: 1, max: 10, stat: 'healMul' },
-    { id: 'crit', name: 'クリティカル率', min: 0.5, max: 5, stat: 'critChance' },
-    { id: 'critd', name: 'クリティカルダメ', min: 1, max: 10, stat: 'critMul' },
+    { id: 'crit', name: '会心率', min: 0.5, max: 5, stat: 'critChance' },
+    { id: 'critd', name: '会心ダメ', min: 1, max: 10, stat: 'critMul' },
     { id: 'move', name: '移動速度', min: 1, max: 10, stat: 'moveSpeed' },
     { id: 'reload', name: 'リロード速度', min: 1, max: 10, stat: 'reloadSpeed' },
     { id: 'luck', name: '幸運', min: 1, max: 10, stat: 'luck' },              // +0.01 .. +0.10 luck (a 幸運 boon is +0.35)
@@ -118,7 +118,7 @@
     { id: 'cdr', name: 'スキルCT短縮', min: 1, max: 8, stat: 'cdr' },
     { id: 'grapple', name: 'グラップルCT短縮', min: 1, max: 10, stat: 'grappleCd' },
     { id: 'coin', name: 'コイン獲得', min: 1, max: 10, stat: 'coinMul' },
-    { id: 'vamp', name: 'ライフスティール', min: 0.5, max: 3, stat: 'lifesteal' },
+    { id: 'vamp', name: '吸血', min: 0.5, max: 3, stat: 'lifesteal' },
     { id: 'defign', name: '防御無視', min: 1, max: 6, stat: 'defIgnore' },   // the enemy's defence ignored (combat.js C.defK)
     // elements (element.js): 属性熟練 is a plain number, 属性耐性 is drawn for one element
     { id: 'elm', name: '属性熟練', min: 4, max: 30, stat: 'elMastery', flat: true },

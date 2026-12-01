@@ -55,7 +55,7 @@ const PORT = +process.env.COOP_PORT || 9711;
     await pick(h); await pick(g);
     const hs = await waitFor(h, '.pk-card'), gs = await waitFor(g, '.pk-card');
     const ht = hs ? await h.eval("document.querySelector('.pk-wrap').textContent") : '', gt = gs ? await g.eval("document.querySelector('.pk-wrap').textContent") : '';
-    check(hs && gs && /ステッドファスト/.test(ht) && /テイクルート/.test(ht) && /ディープチェインスラッシュ/.test(gt) && /ライトボディ/.test(gt), 'each picks up their own: their own class\'s 一の巻 (host: ヘビー, guest: 剣士)');
+    check(hs && gs && /ステッドファスト/.test(ht) && /テイクルート/.test(ht) && /ディープチェインスラッシュ/.test(gt) && /ライトボディ/.test(gt), 'each picks up their own: their own class\'s 一の巻 (host: 重装兵, guest: 剣士)');
     await h.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(800);
     const gStill = await g.eval("!!document.querySelector('.pk-card')");
     check(gStill && (await h.eval("G.player.perks.join()")) === 'heavy_1a' && (await h.eval("G.game.state")) !== 'buff', 'the host chose (ステッドファスト) and plays on while the guest is still choosing: nobody waits');

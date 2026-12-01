@@ -120,8 +120,8 @@ function cast() {
     ok(T.row && T.row.ult && T.row.r === 'epic' && T.row.cd === 120 && T.row.n === 8, 'バンドリアボレー: an epic ultimate of 120 s, 8 grenades: ' + JSON.stringify(T.row));
     ok(T.row && T.row.icon, 'its own drawn icon');
     ok(T.br.includes('sk_ult_bandolier_x_more') && T.br.includes('sk_ult_bandolier_x_short'), 'its branches: ' + T.br.join(', '));
-    if (T.cls) ok(T.cls === 'ult_bandolier', `グレネーディア's ultimate: ${T.cls}`);
-    else console.log('     (no グレネーディア in the classes\' table yet: its ultimate not checked)');
+    if (T.cls) ok(T.cls === 'ult_bandolier', `擲弾兵's ultimate: ${T.cls}`);
+    else console.log('     (no 擲弾兵 in the classes\' table yet: its ultimate not checked)');
     await p.eval("(() => { G.Run.field = () => 'dusk'; G.game.seed = 4242; G.game.area = 1; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(2, 'combat'); })(); 1");
     await p.until("G.world && G.world.field === 'dusk' && G.game.state === 'playing' && !G.game.transitioning", 40000).catch(() => {});
     await sleep(1500);

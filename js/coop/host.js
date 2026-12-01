@@ -310,7 +310,7 @@
         const e = find(id); if (!e || !e.alive || e.dying) continue;
         if (ds && e.shield > 0) { e.shield = Math.max(0, e.shield - ds); if (e.shield <= 0 && e.onShieldBreak) e.onShieldBreak(); }
         if (dh > 0) {
-          // the guest's machine already worked out armour, marks, shields, ブリトル, the nails in it and the defence (its own 防御無視, the 防御ダウン the host sends
+          // the guest's machine already worked out armour, marks, shields, 脆化, the nails in it and the defence (its own 防御無視, the 防御ダウン the host sends
           // it, the duel's break): this is the plain result. Nothing of the host's own is put on it again (C.defK would add the host's 防御無視 and count the
           // 防御ダウン twice; the nails, the host's count of them, are the guest's too and were counted there).
           const mul = e.dmgMul, sh = e.shield, mk = e.st.mark, br = e.st.brittle, vu = e.st.vuln, na = e.st.nails, dk = C.defK;
@@ -321,7 +321,7 @@
         // the nails that blow left in it (a nail gun's round: combat.js, +3% damage taken each, up to 5, for 8 s): one count of them for everyone, kept here
         if (nl > 0 && e.alive) { e.st.nails = Math.min(5, (e.st.nails || 0) + nl); e.st.nailT = 8; }
         if (kn && !e.boss && e.knockback) e.knockback(V(kn[0], 0, kn[1]), kn[2]);
-        if (kn && kn[3] > 0 && !e.boss && e.alive && C.slamWatch) C.slamWatch(e, kn[3], { remote: from }); // (ブラストプレッシャー of a guest グレネーディア: thrown into a wall here, combat.js)
+        if (kn && kn[3] > 0 && !e.boss && e.alive && C.slamWatch) C.slamWatch(e, kn[3], { remote: from }); // (ブラストプレッシャー of a guest 擲弾兵: thrown into a wall here, combat.js)
         if (hs && rp) hurtBy(e, hs, rp);
       }
     };

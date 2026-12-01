@@ -54,8 +54,8 @@
       tile('装弾数', dv(s.mag, d.mag, { dec: 0, mid: s0.mag })),
       tile('リロード', dv(s.reload, d.reload, { unit: '秒', lowerBetter: true, mid: s0.reload })),
       tile('射程', dv(s.range, d.range, { unit: 'm', dec: 0, mid: s0.range })),
-      tile('クリティカル率', dv(crit * 100, B.critChance * 100, { unit: '%', dec: 0, abs: true, mid: (B.critChance + (s0.critChance || 0)) * 100 })),
-      tile('クリティカルダメージ', dv((st.critMul - 1) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true, mid: (B.critMul - 1) * 100 })),
+      tile('会心率', dv(crit * 100, B.critChance * 100, { unit: '%', dec: 0, abs: true, mid: (B.critChance + (s0.critChance || 0)) * 100 })),
+      tile('会心ダメージ', dv((st.critMul - 1) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true, mid: (B.critMul - 1) * 100 })),
       tile('ヘッドショット', dv(s.headMul, d.headMul, { unit: '倍', mid: s0.headMul })),
     ].join('');
     const attDesc = (() => { const on = Object.keys(G.ATT_SLOTS).map((sl) => w.atts[sl] && G.ATT_BY_ID[w.atts[sl]]).filter(Boolean); return on.length ? `<div class="wc-attd">${on.map((a) => `<div><span>${a.icon} ${esc(a.name)}</span>${esc(a.desc || '')}</div>`).join('')}</div>` : ''; })();
@@ -86,8 +86,8 @@
       tile('リーチ', dv(s.range, d.range, { unit: 'm', mid: d.range })),
       tile('ヘビーアタックダメージ', dv(s.dmg * dmgMul * s.heavy[0], d.dmg * d.heavy[0], { mid: d.dmg * Math.pow(1.13, m.lv || 0) * d.heavy[0] })),
       tile('ヘビーアタック倍率', `<b class="sv">×${s.heavy[0]}</b>`),
-      tile('クリティカル率', dv(crit * 100, (d.critChance || 0) * 100 + B.critChance * 100, { unit: '%', dec: 0, abs: true, mid: ((d.critChance || 0) + B.critChance) * 100 })),
-      tile('クリティカルダメージ', dv((st.critMul - 1) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true, mid: (B.critMul - 1) * 100 })),
+      tile('会心率', dv(crit * 100, (d.critChance || 0) * 100 + B.critChance * 100, { unit: '%', dec: 0, abs: true, mid: ((d.critChance || 0) + B.critChance) * 100 })),
+      tile('会心ダメージ', dv((st.critMul - 1) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true, mid: (B.critMul - 1) * 100 })),
       tile('ヘッドショット', `<b class="sv">${num(d.headMul || 1)}倍</b>`),
       tile('移動', `<b class="sv">×${num(d.moveMul)}</b>`),
       ...G.weapons.guardStats(d).map(([k, v]) => tile(k, `<b class="sv">${v}</b>`)),
@@ -201,7 +201,7 @@
   }
   function itemsBody() {
     const row = (it, title, sub) => `<div class="it" style="--rc:${R(it.rarity)}" ${UI.tipAttr(it)}><span class="ic">${it.icon}${G.Elem.badge(it)}</span><span class="nm">${title}</span><span class="sub">${sub || ''}</span>${it.desc ? `<span class="ds">${esc(it.desc)}</span>` : ''}</div>`;
-    const g = G.abilities.grenOwned().map((k) => row(G.ITEM_BY_ID[k], `${G.ITEM_BY_ID[k].name} ×${G.abilities.grenHave(k) === Infinity ? '∞' : P.grenades[k]}`, k === P.grenadeSel ? '◀ G' : 'G')); // (∞: the グレネーディア's fragmentation grenades)
+    const g = G.abilities.grenOwned().map((k) => row(G.ITEM_BY_ID[k], `${G.ITEM_BY_ID[k].name} ×${G.abilities.grenHave(k) === Infinity ? '∞' : P.grenades[k]}`, k === P.grenadeSel ? '◀ G' : 'G')); // (∞: the 擲弾兵's fragmentation grenades)
     const u = G.ITEM_SLOTS.map((S) => P.slotItems(S.id).map((id) => row(G.ITEM_BY_ID[id], `${G.ITEM_BY_ID[id].name} ×${P.itemCount(id)}`, (id === P.selItem(S.id) ? '◀ ' : '') + S.key)).join('')).filter(Boolean);
     const pv = G.passiveItems(P).map((id) => row(G.ITEM_BY_ID[id], `${G.ITEM_BY_ID[id].name} ×${P.itemCount(id)}`, '常時'));
     // attachments waiting in the stash (with what they do)

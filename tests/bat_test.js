@@ -13,20 +13,20 @@ window.__batRun = async function (field, seed, secs) {
   GM.enterArea(3, 'combat');
   await new Promise((r) => setTimeout(r, 2500));
   G.enemies.clear(); GM.objective = null; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1 };
-  const w = G.world, def = G.ENEMIES.find((d) => d.name === 'ジャイアントバット');
+  const w = G.world, def = G.ENEMIES.find((d) => d.name === '大蝙蝠');
   const spots = []; for (let i = 0; i < 400 && spots.length < 9; i++) { const c = w.randomOpenCell({ next: Math.random }, (x, z, idx) => w.reachMask && w.reachMask[idx] && w.nf[idx] < 1); if (c) spots.push(c); }
   const log = []; let t = 0, si = 0, nextMove = 0;
   const track = new Map();
   while (t < secs) {
     if (t >= nextMove) { const s = spots[si++ % spots.length]; P.pos.set(s.x, s.y + 0.05, s.z); P.vel.set(0, 0, 0); nextMove = t + 10;
-      for (const e of G.enemies.list.slice()) if (e.def.name === 'ジャイアントバット') e.alive && (e.hp = 0, e.alive = false, e.removed = true);
+      for (const e of G.enemies.list.slice()) if (e.def.name === '大蝙蝠') e.alive && (e.hp = 0, e.alive = false, e.removed = true);
       G.enemies.list = G.enemies.list.filter((e) => e.alive);
       for (let k = 0; k < 5; k++) GM.spawnEnemy({ def, near: true }); }
     P.hp = P.stats.maxHp;
     { const s = spots[(si - 1) % spots.length], an = t * 1.6; const nx = s.x + Math.cos(an) * 3.5, nz = s.z + Math.sin(an) * 3.5; const fl = w.navFloor ? w.navFloor(nx, nz, s.y) : s.y; if (isFinite(fl) && Math.abs(fl - s.y) < 1.2 && w.boxFree(nx - 0.35, fl + 0.05, nz - 0.35, nx + 0.35, fl + 1.8, nz + 0.35)) { P.pos.set(nx, fl + 0.02, nz); } }
     GM.step(0.05, 1); t += 0.05;
     for (const e of G.enemies.list) {
-      if (!e.alive || e.def.name !== 'ジャイアントバット') continue;
+      if (!e.alive || e.def.name !== '大蝙蝠') continue;
       const A = e.attackState;
       let r = track.get(e);
       if (A && A.kind === 'swoop' && A.t >= A.wind) {

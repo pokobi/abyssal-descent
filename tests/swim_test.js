@@ -64,7 +64,7 @@ const PORT = +process.env.COOP_PORT || 9871;
         K[B.forward[0]] = false; K[B.jump[0]] = false; GM.step(0.05, 6);
         out.outY = +P.pos.y.toFixed(2); out.outG = P.grounded;
         // a foe in the water after you, standing on the wall's top: it wades at half speed and climbs out onto the ledge
-        const def = G.ENEMIES.find((q) => q.name === 'スケルトンソルジャー' || (q.ai !== 'flyer' && !q.flyer && q.el !== 'water' && (q.ai === 'melee' || q.ai === 'flank')));
+        const def = G.ENEMIES.find((q) => q.name === 'スケルトン' || (q.ai !== 'flyer' && !q.flyer && q.el !== 'water' && (q.ai === 'melee' || q.ai === 'flank')));
         const sx = edge.x - edge.dx * 2.5, sz = edge.z - edge.dz * 2.5, fs = w.navFloor(sx, sz, -1.5);
         out.foeDef = def && def.name;
         if (def && fs < -1) {

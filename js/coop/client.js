@@ -245,7 +245,7 @@
       if (nl) e._nlT = performance.now();
       // a blow that throws the foe back must throw the real one
       let kn = 0;
-      if (info && info.knock && !e.boss) { const d = info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(); kn = [r2(d.x), r2(d.z), r2(info.knock)]; if (info.slam > 0) kn.push(r2(info.slam)); } // (4th: ブラストプレッシャー of the 擲弾兵, the host watches the foe for a wall: combat.js slamWatch)
+      if (info && info.knock && !e.boss) { const d = info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(); kn = [r2(d.x), r2(d.z), r2(info.knock)]; if (info.slam > 0) kn.push(r2(info.slam)); } // (4th: 爆圧 of the 擲弾兵, the host watches the foe for a wall: combat.js slamWatch)
       // (what it was hit by goes up too: a foe the host owns turns to look where the blow came from, as in solo E.onDamaged; a proc does not)
       const hs = info && info.proc ? 0 : (info && info.src) || 'bullet';
       if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; pushHit(e, dh, ds, kn, hs, nl); }
@@ -256,7 +256,7 @@
     function pushHit(e, dh, ds, kn, hs, nl) { const a = [e._nid, r2(Math.max(0, dh)), r2(Math.max(0, ds)), kn || 0, hs || 0]; if (nl) a.push(nl); hits.push(a); }
     // the host's count of the nails in a foe (or in a guardian's parts), unless you have just put one in yourself and its word has not caught up
     K.applyNails = function (e, n) { if (!e || !e.st || e._nlT > performance.now() - 600) return; e.st.nails = n | 0; e.st.nailT = n ? 8 : 0; };
-    // 防御ダウン (combat.js C.defDown / C.defStack) you put on a foe: worked out here with your build (コラプス's x1.5 included), shown at once, and sent
+    // 防御ダウン (combat.js C.defDown / C.defStack) you put on a foe: worked out here with your build (総崩れ's x1.5 included), shown at once, and sent
     // to the host as the share and time it came to, where it is merged in as it is (raw). The host's whole map of it comes back with each snapshot.
     const dd0 = C.defDown, dst0 = C.defStack, ddOut = new Map();
     const noteDD = (e, id) => {
@@ -292,7 +292,7 @@
     G.Elem.onNetStatus = function (e) { if (remoteOf(e)) sendStatus(e); };
     const xsOut = [];
     G.Elem.onNetStop = function (e, el) { if (remoteOf(e)) xsOut.push([e._nid, el]); };
-    // (what of your build the burning and poison you put on count with where they tick, on the host: your 防御無視, メルティングアーマー, コラプス, poison and
+    // (what of your build the burning and poison you put on count with where they tick, on the host: your 防御無視, 熱で緩む鎧, 総崩れ, poison and
     // damage-over-time boons - host.js C.defK)
     const dotBuild = () => [+(P.stats.defIgnore || 0).toFixed(3), P.has('el_heatarmor') ? 1 : 0, P.has('o_collapse') ? 1 : 0, +(P.stats.poisonDmg || 0).toFixed(3), +(P.stats.dotDmg || 0).toFixed(3)];
     K.flushStatus = function () { if (ssOut.size) { K.send({ t: 'ss', a: [...ssOut], b: dotBuild() }); ssOut.clear(); } if (axOut.size) { K.send({ t: 'ax', a: [...axOut.values()] }); axOut.clear(); } if (xsOut.length) { K.send({ t: 'xs', a: xsOut.splice(0) }); } };

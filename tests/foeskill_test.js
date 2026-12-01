@@ -5,7 +5,7 @@
 //     warns at least 0.6 s; a foe uses it every 6 - 10 s
 //   - which areas: the same from the same seed, one or two in a run of the normal difficulty, and with the shrines of trial three to
 //     five ways to a skill without coins; the foe made one comes from the waves' own draw (GM.arng draws the same, with it or without)
-//   - the foe: its name says what it uses (グラウンドパウンド …), a chip 技 on its bar; it winds up with a warning on the floor, strikes, then
+//   - the foe: its name says what it uses (地裂使い・…), a chip 技 on its bar; it winds up with a warning on the floor, strikes, then
 //     waits 6 - 10 s
 //   - its fall: a stone of that skill before it, on the floor, clear of the body; the run's record says it has dropped; swept away
 //     unbeaten by the area's clear, none; the stone taken: the skill is learned into a free slot; dropped high in the air (8 m, 24 m,
@@ -181,12 +181,12 @@ function ftSetup() {
       const plans = new Set(G.ENEMIES.map((e) => e.plan).filter(Boolean));
       return { n: ids.length, used: used.size, missing: ids.filter((id) => !G.SKILL_BY_ID[id]), mythic: ids.filter((id) => G.SKILL_BY_ID[id] && G.SKILL_BY_ID[id].rarity === 'mythic'),
         notUsed: [...used].filter((id) => !FS.SK[id]), foes: Object.keys(FS.TABLE).filter((k) => !G.ENEMY_BY_ID[k] && !plans.has(k)),
-        fast: ids.filter((id) => !(FS.SK[id].wind >= 0.6)), cd: FS.CD, prefix: ids.filter((id) => !/ $/.test(FS.prefix(id))) };`);
+        fast: ids.filter((id) => !(FS.SK[id].wind >= 0.6)), cd: FS.CD, prefix: ids.filter((id) => !/使い・$/.test(FS.prefix(id))) };`);
     check(t.missing.length === 0 && t.notUsed.length === 0, `every skill a foe may use is a real skill (${t.n}; missing ${t.missing.join(',') || 'none'})`);
     check(t.mythic.length === 0 && t.used >= 10, `none ミシック (${t.mythic.join(',') || 'none'}), ${t.used} of them in the foes' table (at least 10)`);
     check(t.foes.length === 0, `every foe in the table is a real foe or a kind of one (${t.foes.join(',') || 'all'})`);
     check(t.fast.length === 0 && t.cd[0] >= 6 && t.cd[1] <= 10, `each warns at least 0.6 s (${t.fast.join(',') || 'all'}); used every ${t.cd[0]} - ${t.cd[1]} s`);
-    check(t.prefix.length === 0, 'each has its name for the foe (〇〇 + a space)');
+    check(t.prefix.length === 0, 'each has its name for the foe (〇〇使い・)');
 
     // ---------------- which areas (the route taken as ordinary fights all the way)
     const plan = await J(p, `const GM = G.game, R = G.Run, s0 = GM.seed, r0 = GM.route, out = [];
@@ -238,7 +238,7 @@ function ftSetup() {
     if (ok) {
       await waitT(0.6);
       const n = await J(p, "const e = window._fe, c = G.FoeSkill.chip(e); return { name: e.def.name, chip: c, fsk: e.fsk && e.fsk.id, rec: G.game.run.fsk };");
-      check(/^グラウンドパウンド /.test(n.name) && n.chip && n.chip[0] === '技' && /を使う$/.test(n.chip[2]), `its name says what it uses (${n.name}), a chip on its bar (${n.chip && n.chip[2]})`);
+      check(/^地裂使い・/.test(n.name) && n.chip && n.chip[0] === '技' && /を使う$/.test(n.chip[2]), `its name says what it uses (${n.name}), a chip on its bar (${n.chip && n.chip[2]})`);
       check(n.rec && n.rec.id === 'groundpound' && n.rec.got === 0, "the run's record of this area's one");
       // the cast: from the moment it begins
       await p.eval("(() => { const P = G.player; P.hp = P.stats.maxHp; P.invulnT = 0; window._d0 = G.game.run.dmgTaken || 0; window._fe.fsk.cd = 0; window._fe.atkCd = 0; return 1; })()");

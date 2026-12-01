@@ -84,7 +84,7 @@
       }
       let best = P.dead ? null : 0, bd = P.dead ? 1e9 : e.pos.distanceTo(P.pos);
       if (e._cp === 0) bd *= 0.8;
-      if (!P.dead && bd < 15 && P.temps.has('ult_bastion')) bd *= 0.01; // (アンブレイカブルフォート draws them in)
+      if (!P.dead && bd < 15 && P.temps.has('ult_bastion')) bd *= 0.01; // (不屈の城塞 draws them in)
       for (const rp of alivePlayers()) {
         let d = e.pos.distanceTo(rp.to); if (e._cp === rp.id) d *= 0.8; if (rp.bz && d < 15) d *= 0.01;
         if (d < bd) { bd = d; best = rp.id; }
@@ -321,7 +321,7 @@
         // the nails that blow left in it (a nail gun's round: combat.js, +3% damage taken each, up to 5, for 8 s): one count of them for everyone, kept here
         if (nl > 0 && e.alive) { e.st.nails = Math.min(5, (e.st.nails || 0) + nl); e.st.nailT = 8; }
         if (kn && !e.boss && e.knockback) e.knockback(V(kn[0], 0, kn[1]), kn[2]);
-        if (kn && kn[3] > 0 && !e.boss && e.alive && C.slamWatch) C.slamWatch(e, kn[3], { remote: from }); // (ブラストプレッシャー of a guest 擲弾兵: thrown into a wall here, combat.js)
+        if (kn && kn[3] > 0 && !e.boss && e.alive && C.slamWatch) C.slamWatch(e, kn[3], { remote: from }); // (爆圧 of a guest 擲弾兵: thrown into a wall here, combat.js)
         if (hs && rp) hurtBy(e, hs, rp);
       }
     };
@@ -333,7 +333,7 @@
       E.probe(e, (src === 'bullet' || src === 'explosion') && ls && now - ls.t < 3 && now >= ls.t ? ls.p : rp.to, true);
       if (src === 'melee') { const p0 = P.pos.clone(); P.pos.copy(rp.to); try { E.noise(rp.to, E.MELEE_R); } finally { P.pos.copy(p0); } } // (E.noise sends them to "the player": here the guest)
     }
-    // 防御ダウン a guest put on a foe (client.js): the share and time it came to there, merged in as it is (the guest's own コラプス is already in it)
+    // 防御ダウン a guest put on a foe (client.js): the share and time it came to there, merged in as it is (the guest's own 総崩れ is already in it)
     K.handlers.dd = function (m) {
       for (const [nid, id, v, t] of m.a) { const e = find(nid); if (e && (e.alive || e.multiPart)) C.defDown(e, id, v, t, { raw: true }); }
     };
@@ -386,7 +386,7 @@
       if (rp && m.b) rp.dotB = m.b;
     };
     // The burning and the poison a guest put on a foe tick here (combat.js C.updateStatus), as solo's would on that guest's own screen: the foe's defence
-    // is stripped by that guest's 防御無視, メルティングアーマー and コラプス (sent with its statuses: [defIgnore, heat armour, collapse, poison damage, damage over
+    // is stripped by that guest's 防御無視, 熱で緩む鎧 and 総崩れ (sent with its statuses: [defIgnore, heat armour, collapse, poison damage, damage over
     // time]), never the host's, and the poison's ticks grow by that guest's poison and damage-over-time boons. A status the host puts on is the host's again.
     const dk0 = C.defK, st0 = C.status;
     C.defK = function (e, info, src, crit) {

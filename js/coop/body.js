@@ -216,7 +216,7 @@
     bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
   };
-  // バンドリアボレー (ultimates.js): from the moment rp.ub comes on, 1.5 s of both arms - down to the bandolier across the chest, the
+  // 弾帯一斉投擲 (ultimates.js): from the moment rp.ub comes on, 1.5 s of both arms - down to the bandolier across the chest, the
   // grenades drawn, the forearms crossed before the chest, flung apart and out to the sides (the grenades leave the hands there: the
   // thrown ones are seen by fxsync.js), then back to the gun. Laid over whatever the arms were doing
   const UB = [[0, -0.2, -0.3, 0.1], [0.16, -0.35, -1.9, 0.35], [0.3, -0.4, -1.9, 0.3], [0.45, -1.2, -1.5, 0.6], [0.62, -1.35, -1.2, 0.95],

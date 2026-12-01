@@ -1,10 +1,10 @@
 'use strict';
 // Field gimmicks (gimmick.js) of the upper fields:
-//   bell   - ミストルインドビレッジ: the chapel's bell. Pull its rope or shoot it: it tolls three times, and every toll is a golden wave that spreads 25 m
+//   bell   - 霧の廃村: the chapel's bell. Pull its rope or shoot it: it tolls three times, and every toll is a golden wave that spreads 25 m
 //            over the village; each monster it reaches staggers (about 2.5 s in all). Nothing happens to you.
-//   pillar - トワイライトルインズ: a great cracked pillar, leaning. A few shots or a heavy blow or a blast and it falls the way it leans: whatever the
+//   pillar - 黄昏の廃都: a great cracked pillar, leaning. A few shots or a heavy blow or a blast and it falls the way it leans: whatever the
 //            falling shaft passes through is crushed (the lane on the floor is exactly where it lands), and it stays where it fell as low cover.
-//   oil    - ブラッドムーンキャッスル: a cauldron of boiling oil on the wall walk. Tip it (the key, a shot, a blow): the oil pours over the parapet and
+//   oil    - 血月の古城: a cauldron of boiling oil on the wall walk. Tip it (the key, a shot, a blow): the oil pours over the parapet and
 //            spreads burning over the scorched patch below the wall (7 x 4 m): a scald for whoever is there, then it burns for 9 s.
 (function () {
   const Gm = G.Gim, U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
@@ -12,7 +12,7 @@
   const ease = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k);
   const C = () => G.combat, P = () => G.player;
 
-  // ================================================================ ミストルインドビレッジ: the chapel bell
+  // ================================================================ 霧の廃村: the chapel bell
   const BELL_R = 25, TOLL = [0.45, 1.35, 2.25], WAVE_T = 0.6;
   let bellGeo = null;
   function bellShape() {
@@ -25,7 +25,7 @@
     return bellGeo;
   }
   Gm.K.bell = {
-    name: 'フューネラルベル', icon: '🔔', rc: '#e8c070', cat: '鳴らす — 綱を引くか、鐘を撃つ',
+    name: '弔いの鐘', icon: '🔔', rc: '#e8c070', cat: '鳴らす — 綱を引くか、鐘を撃つ',
     desc: '三度鳴り、響きの届いた敵（約25m）が鳴るたびにスタンする。一度きり。',
     interact: { verb: '綱を引く', doing: '綱を引いている…', dur: 1.0 },
     build(g, w) {
@@ -154,7 +154,7 @@
     return g;
   };
 
-  // ================================================================ トワイライトルインズ: the cracked great pillars
+  // ================================================================ 黄昏の廃都: the cracked great pillars
   const PIL = { R: 0.72, H: 7.55, base: 0.5, drums: 5, lean: 0.035, k: 4.5, w0: 0.6, creak: 0.8, laneHW: 1.25, laneL: 9.0, cap: 0.82 };
   // a fluted drum: a cylinder whose surface dips into 20 flutes
   function flutedDrum(r0, r1, h, seed) {
@@ -192,7 +192,7 @@
   // as it comes down it slides off its plinth (the last stretch): how far forward and how high its foot is
   const slideOf = (th) => { const k = smooth(U.clamp((th - 1.15) / (Math.PI / 2 - 1.15), 0, 1)); return { s: PIL.R + 0.28 * k, y: PIL.base * (1 - k) }; };
   Gm.K.pillar = {
-    name: 'クランブリングピラー', icon: '🏛️', rc: '#e0b080', cat: '撃つ・叩く・爆発で倒れる',
+    name: '崩れかけた大柱', icon: '🏛️', rc: '#e0b080', cat: '撃つ・叩く・爆発で倒れる',
     desc: '傾いている向きへ倒れ、下にいる者を押し潰す（自分も）。倒れた柱は低い遮蔽物として残る。一度きり。',
     build(g, w) {
       const stone = w.mats.block, dark = new THREE.MeshBasicMaterial({ color: 0x120a05 });
@@ -378,7 +378,7 @@
   };
   Gm.PIL = PIL;
 
-  // ================================================================ ブラッドムーンキャッスル: the cauldrons of boiling oil
+  // ================================================================ 血月の古城: the cauldrons of boiling oil
   const OIL = { tip: 0.55, imp: 0.75, spread: 0.3, burn: 9, ang: 1.75 };
   let potGeo = null, potInner = null;
   // a cauldron that turns on trunnions through its middle (y = 0): rounded belly, a heavy rolled rim
@@ -443,8 +443,8 @@
     }`;
   Gm.warmMats.push(() => Gm.mat(POUR_VS, POUR_FS, { uFront: { value: 0 }, uTail: { value: 0 }, uA: { value: 0 } }, { blending: THREE.AdditiveBlending }));
   Gm.K.oil = {
-    name: 'ホットオイルコルドロン', icon: '🫕', rc: '#e09040', cat: '傾ける — 調べる・撃つ・叩く',
-    desc: '城壁の下の焦げ跡（7×4m）に煮え油が流れ落ち、9秒燃える。油が届いた者はダメージを受けて炎上状態になる（自分も）。一度きり。',
+    name: '煮え油の大釜', icon: '🫕', rc: '#e09040', cat: '傾ける — 調べる・撃つ・叩く',
+    desc: '城壁の下の焦げ跡（7×4m）に煮え油が流れ落ち、9秒燃える。油が届いた者はダメージを受けて炎上する（自分も）。一度きり。',
     interact: { verb: '傾ける', doing: '大釜を傾けている…', dur: 1.0 },
     build(g, w) {
       potShape();

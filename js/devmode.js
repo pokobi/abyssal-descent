@@ -98,7 +98,7 @@
   const act = (fn) => () => { try { fn(); } catch (e) { console.error(e); G.ui.toast('⚠ ' + e.message, 'warn'); } after(); render(); };
   const toast = (t) => G.ui.toastSmall('🛠 ' + t);
 
-  const TABS = [['run', '🎮 ラン'], ['stat', '🧍 ステータス'], ['gear', '🔫 武器'], ['skill', '🔮 スキル'], ['buff', '🌟 加護'], ['item', '🧪 アイテム'], ['spawn', '👹 出現'], ['world', '🌀 異変・他']];
+  const TABS = [['run', '🎮 ラン'], ['stat', '🧍 能力値'], ['gear', '🔫 武器'], ['skill', '🔮 スキル'], ['buff', '🌟 加護'], ['item', '🧪 アイテム'], ['spawn', '👹 出現'], ['world', '🌀 異変・他']];
   function render() {
     if (!panel) return;
     saveScroll();
@@ -124,7 +124,7 @@
   function body() {
     for (const k in ACT) delete ACT[k];
     const T = G.Areas.TYPES;
-    const kindName = (k) => (T[k] ? T[k].icon + ' ' + T[k].name : { casino: '🎰 カジノ', bank: '🏦 アビスバンク', auction: '🔨 オークション', merc: '🗡️ 傭兵', offering: '🙏 献納' }[k] || k);
+    const kindName = (k) => (T[k] ? T[k].icon + ' ' + T[k].name : { casino: '🎰 賭場', bank: '🏦 銀行', auction: '🔨 競売', merc: '🗡️ 傭兵', offering: '🙏 献納' }[k] || k);
     if (tab === 'run') {
       ACT.start = () => { const df = panel.querySelector('#dv-diff').value.split(':'); if (panel) panel.remove(); panel = null; back = null; D.keep = true; GM.startRun({ id: df[0], lv: +df[1] || 0 }, null); D.keep = false; GM.run.dev = true; };
       ACT.unlockAll = () => { const c = G.Run.rec(); c.easy = c.normal = c.hard = c.easy || 1; for (let k = 1; k <= 10; k++) c['extra' + k] = c['extra' + k] || 1; G.save.write(); toast('全難易度を解放'); };
@@ -133,10 +133,10 @@
         D.bossOverride = k === 'boss' && b ? b : null; D.bossArea = n;
         GM.area = n; GM.enterArea(n, k); toast(`AREA ${n} ${kindName(k)} へ移動`);
       };
-      const toFinal = () => { const n = G.Run.areas(); D.bossOverride = 'sovereign'; D.bossArea = n; GM.area = n; GM.enterArea(n, 'boss'); toast(`AREA ${n} ラスボス（ヴォイドソヴリン）へ移動`); };
+      const toFinal = () => { const n = G.Run.areas(); D.bossOverride = 'sovereign'; D.bossArea = n; GM.area = n; GM.enterArea(n, 'boss'); toast(`AREA ${n} ラスボス（虚無の君主）へ移動`); };
       ACT.final = toFinal;
       ACT.startFinal = () => { ACT.start(); setTimeout(() => { toFinal(); }, 400); };
-      ACT.skipHalf = () => { const b = G.bosses.active; if (!b || b.def.id !== 'sovereign' || b.form !== 1 || b.state !== 'fight') return toast('前半のヴォイドソヴリンと戦っていない'); b.hp = 0; b.onPartDeath(b.main); };
+      ACT.skipHalf = () => { const b = G.bosses.active; if (!b || b.def.id !== 'sovereign' || b.form !== 1 || b.state !== 'fight') return toast('前半の虚無の君主と戦っていない'); b.hp = 0; b.onPartDeath(b.main); };
       ACT.clear = () => { if (!GM.areaCleared) GM.clearArea(); };
       ACT.bossNow = () => { const w = G.world; if (GM.stage !== 'boss' || !w.arenaCenter) return toast('ボスエリアではない'); P.pos.set(w.arenaCenter.x, (w.roadFloorY ? 0 : P.pos.y) + 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); }; // (the last field starts once you are on the tiles, past its ledge)
       ACT.gates = () => { G.Areas.openGates(true); GM.areaCleared = true; };
@@ -161,7 +161,7 @@
       const fieldSec = `${sec('フィールド（試し遊び）')}
         <div class="dv-row">場所 <select id="dv-field"><option value="" ${D.pick.field ? '' : 'selected'}>自動（抽選のまま）</option>${fieldOpts}</select> 青の深層 ${blueSel}</div>
         ${inRun() ? `<div class="dv-row">${btn('rebuild', '🔁 今のエリアをこの場所で作り直す', 'pri')}${btn('next', '⏭ 次のエリア')}<span class="dv-note">今: ${esc(RP.FIELD_NAME[fieldNow] || fieldNow || '—')}${drawn ? ' ・ このランの抽選: ' + drawn.map((f) => esc(RP.FIELD_NAME[f] || f)).join(' → ') : ''}</span></div>` : ''}
-        <div class="dv-note">指定している間、どの区間も（マーチャントホール・ガーディアンホールも）この場所で作られます。深さ・敵の強さ・守護者は区間のまま。変えると次に入るエリアから効きます。指定は再読み込みしても残り、デバッグモードの間だけ効きます。</div>`;
+        <div class="dv-note">指定している間、どの区間も（商人の間・守護者の間も）この場所で作られます。深さ・敵の強さ・守護者は区間のまま。変えると次に入るエリアから効きます。指定は再読み込みしても残り、デバッグモードの間だけ効きます。</div>`;
       const bosses = G.BOSSES.filter((b) => !b.codexOnly).map((b) => `<option value="${b.id}">${b.icon || '👿'} ${esc(b.name)}</option>`).join('');
       return `${sec('ラン')}
         <div class="dv-row">難易度 <select id="dv-diff">${['easy', 'normal', 'hard'].map((k) => `<option value="${k}:0" ${G.Run.cur.id === k ? 'selected' : ''}>${G.Run.DIFFS[k].name}</option>`).join('')}${Array.from({ length: 10 }, (_, i) => `<option value="extra:${i + 1}" ${G.Run.cur.id === 'extra' && G.Run.cur.lv === i + 1 ? 'selected' : ''}>エクストラ${i + 1}</option>`).join('')}</select></div>
@@ -177,7 +177,7 @@
         <div class="dv-row">${tog('god', '無敵')}${tog('oneHit', '一撃必殺')}${tog('noCd', 'クールタイムなし')}${tog('freeze', '敵を停止')}</div>
         <div class="dv-row">クラス ${(G.Classes ? G.Classes.LIST : []).map((c) => btn('cls_' + c.id, c.icon + ' ' + c.name, P.cls === c.id ? 'pri' : '')).join('')}</div>
         <div class="dv-row">秘伝 ${(G.Classes && G.Classes.PERKS[P.cls] ? G.Classes.PERKS[P.cls].flat() : []).map((pk) => btn('pk_' + pk.id, pk.icon + ' ' + pk.name, (P.perks || []).indexOf(pk.id) >= 0 ? 'pri' : '')).join('')}</div>
-        <div class="dv-row">ゲーム速度 ${[0.25, 0.5, 1, 2, 4].map((v) => `<button class="dv-b${GM.dev.speed === v ? ' pri' : ''}" data-speed="${v}">×${v}</button>`).join('')}</div>` : '<div class="dv-note">ランを開始すると、エリア移動・ステータス・装備などのタブが使えます。</div>'}
+        <div class="dv-row">ゲーム速度 ${[0.25, 0.5, 1, 2, 4].map((v) => `<button class="dv-b${GM.dev.speed === v ? ' pri' : ''}" data-speed="${v}">×${v}</button>`).join('')}</div>` : '<div class="dv-note">ランを開始すると、エリア移動・能力値・装備などのタブが使えます。</div>'}
         ${sec('その他')}
         <div class="dv-row">${btn('codex', '📖 図鑑を全開放')}${btn('unlockAll', '🔓 全難易度を解放')}${btn('off', '⏏ デバッグモード終了', 'warn')}</div>
         <div class="dv-note">F9 でいつでもこのパネルを開閉できます。デバッグを使ったランは記録に残りません。</div>`;
@@ -201,7 +201,7 @@
           const cur = P.stats[k], mod = P.devMods[k] || 0;
           if (Math.abs(want - cur) > 1e-9) P.devMods[k] = mod + (want - cur);
         }
-        P.recalc(); toast('ステータスを反映');
+        P.recalc(); toast('能力値を反映');
       };
       const SN = G.STAT_NAMES;
       const rows = keys.filter((k) => k !== 'maxHp' && (!query.stat || k.toLowerCase().includes(query.stat.toLowerCase()) || (SN[k] && SN[k][1].includes(query.stat)))).map((k) => `<div class="dv-st"><span>${SN[k] ? SN[k][0] + ' ' + SN[k][1] : ''}<small>${k}</small></span>${num('dvs-' + k, +(+P.stats[k]).toFixed(4), 0.01)}${P.devMods && P.devMods[k] ? '<em>✎</em>' : ''}</div>`).join('');
@@ -212,8 +212,8 @@
           <label>魂の灯火 ${num('dv-rev', P.revives || 0)}</label><label>パイル書Lv ${num('dv-pile', P.pileTome || 0)}</label>
         </div>
         <div class="dv-row">${btn('setBasic', '✔ 反映', 'pri')}${btn('addCoin', '🪙 +10,000')}<span class="dv-note">最大HP: ${P.stats.maxHp}・パイルLv: ${P.pileLevel()}</span></div>
-        ${sec('全ステータス（最終値を入力 → 反映）')}
-        <div class="dv-row">${search('stat', 'ステータスを絞り込み')}${btn('setStats', '✔ 反映', 'pri')}${btn('resetMods', '↺ 変更を戻す')}</div>
+        ${sec('全能力値（最終値を入力 → 反映）')}
+        <div class="dv-row">${search('stat', '能力値を絞り込み')}${btn('setStats', '✔ 反映', 'pri')}${btn('resetMods', '↺ 変更を戻す')}</div>
         <div class="dv-stats">${rows}</div>`;
     }
     if (tab === 'gear') {
@@ -254,7 +254,7 @@
         return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)}</span>${[1, 2, 3].map((i) => btn(`ss${i}-` + o.id, G.input.skillKey(i))).join('')}</div>`;
       }).join('');
       return `${sec('スロット')}${[0, 1, 2, 3].map(slotRow).join('')}
-        <div class="dv-note">スキルブースト（各スキル専用の加護）は「加護」タブで「skill」や名前で検索できます。</div>
+        <div class="dv-note">スキル強化（各スキル専用の加護）は「加護」タブで「skill」や名前で検索できます。</div>
         ${search('s', 'スキル・アルティメットを検索')}
         ${sec('アルティメット')}<div class="dv-list">${list(G.ULTS, true)}</div>
         ${sec('スキル')}<div class="dv-list">${list(G.SKILLS.filter((s) => !s.ult), false)}</div>`;
@@ -319,7 +319,7 @@
         <div class="dv-row">数 ${num('dv-ecount', 1)} レベル ${num('dv-elv', Math.max(1, GM.area))}
           <label class="dv-tog"><input type="checkbox" id="dv-eelite"> 精鋭</label><label class="dv-tog"><input type="checkbox" id="dv-echamp"> 覇者</label><label class="dv-tog"><input type="checkbox" id="dv-emark"> 標的</label></div>
         <div class="dv-row">${btn('spawn', '👹 出現', 'pri')}${btn('kill2', '💀 全滅')}${btn('tele', '🌀 照準位置へテレポート')}${btn('mimic', '🎁 宝箱（豪華）を置く')}</div>
-        <div class="dv-note">ボスと戦うには「ラン」タブでボス・種類「ガーディアンホール」を選んで移動してください。</div>`;
+        <div class="dv-note">ボスと戦うには「ラン」タブでボス・種類「守護者の間」を選んで移動してください。</div>`;
     }
     if (tab === 'world') {
       const A = G.Depth.ANOMS;

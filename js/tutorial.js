@@ -100,8 +100,8 @@
       setup: () => { P.hp = Math.min(P.hp, P.stats.maxHp * 0.6); top('h_bandage', 2); top('h_medkit', 1); top('g_frag', 2); top('g_fire', 1); G.ui.refreshItems(); },
       check: (s) => { if (G.ItemAnim.busy()) s.a = true; return (s.a ? 0.5 : 0) + ((s.thrown || 0) > 0 ? 0.5 : 0); } },
     { ch: 3, title: 'スキル・アルティメット',
-      body: () => ul(`${k(G.input.skillKey(1))}${k(G.input.skillKey(2))}${k(G.input.skillKey(3))}：スキル（商人・イベント・トライアルシュライン・魔物が落とす刻石で手に入る）。練習用に「ダッシュ」を入れた`, `${k(G.input.skillKey(0))}：アルティメット（下中央の金色の枠）。クールタイムが長い（約2分）`, `兵士のアルティメットは ${k(G.input.skillKey(0))} で発煙筒を持ち、${k(pc('左クリック', '射撃'))} で投げる（${k(pc('右クリック', '構え'))} で下投げ、もう一度 ${k(G.input.skillKey(0))} でしまう）`),
-      tip: () => 'アーティラリーストライク：発煙筒が落ちた辺りに、2秒後から砲弾が降る。投げた時にクールタイムが始まる。アルティメットはクラスごとに違う。',
+      body: () => ul(`${k(G.input.skillKey(1))}${k(G.input.skillKey(2))}${k(G.input.skillKey(3))}：スキル（商人・イベント・試練の祠・魔物が落とす刻石で手に入る）。練習用に「ダッシュ」を入れた`, `${k(G.input.skillKey(0))}：アルティメット（下中央の金色の枠）。クールタイムが長い（約2分）`, `兵士のアルティメットは ${k(G.input.skillKey(0))} で発煙筒を持ち、${k(pc('左クリック', '射撃'))} で投げる（${k(pc('右クリック', '構え'))} で下投げ、もう一度 ${k(G.input.skillKey(0))} でしまう）`),
+      tip: () => '支援砲撃：発煙筒が落ちた辺りに、2秒後から砲弾が降る。投げた時にクールタイムが始まる。アルティメットはクラスごとに違う。',
       goal: (s) => parts([[`${G.input.skillKey(1)} でスキル`, s.a], [`${G.input.skillKey(0)} でアルティメット（発煙筒を投げる）`, s.b]]),
       setup: (s) => { P.skills[1] = G.abilities.makeSlot('dash'); if (G.ui.buildAbilityRow) G.ui.buildAbilityRow(); s.ch = P.skills[1].charges; const u = P.skills[0]; if (u) u.cd = 0; },
       check: (s) => { const sk = P.skills[1], u = P.skills[0]; if (sk && (sk.cd > 0 || sk.charges < s.ch)) s.a = true; if (u && u.cd > 0) s.b = true; return (s.a ? 0.5 : 0) + (s.b ? 0.5 : 0); } },
@@ -120,9 +120,9 @@
         ul('炎・水・氷・雷は敵に<b>8秒残る</b>（HPバーの左に印）', '残った属性に<b>別の属性</b>で<b>反応</b>（水＋炎で沸騰1.5倍、水＋氷で凍結）', '属性が付く物は、アイコンの左下に<b>色の丸い印</b>')),
       vis: () => M() ? '' : (() => { const E = G.Elem; const t = (a, b, id, sm) => [E.BY[a].icon + E.BY[b].icon, E.RX[id].name, sm, E.RX[id].col]; return tiles([t('water', 'fire', 'boil', 'ダメージ1.5倍'), t('water', 'ice', 'freeze', '凍らせる'), t('fire', 'volt', 'blast', '爆発'), t('water', 'volt', 'leak', '連続ダメージ')]); })() },
     { ch: 3, title: '属性反応を起こす',
-      body: () => ul('目の前に<b>💧アクアスライム</b>（いつも水属性。反応が起きても消えない）',
-        '銃に<b>🔥フレイムコア</b>を付けた。撃つと水に炎で<b>沸騰</b>（1.5倍）',
-        `<b>❄️クライオグレネード</b>を ${K('grenade')} で投げると、水に氷で<b>凍結</b>`),
+      body: () => ul('目の前に<b>💧水のスライム</b>（いつも水属性。反応しても消えない）',
+        '銃に<b>🔥炎の属性コア</b>を付けた。撃つと水に炎で<b>沸騰</b>（1.5倍）',
+        `<b>❄️冷凍手榴弾</b>を ${K('grenade')} で投げると、水に氷で<b>凍結</b>`),
       tip: () => pc('反応の名前は、敵の上に大きな文字で出る。種類と効果は図鑑の「属性反応」。', ''),
       goal: (s) => parts([['沸騰を起こす', s.boil], ['凍結を起こす', s.freeze]]),
       setup: (s) => {
@@ -159,7 +159,7 @@
         return s.picked ? 1 : s.opened ? 0.5 : 0;
       } },
     { ch: 4, title: '次のエリアを選ぶ',
-      body: () => ul('エリアをクリアすると、奥の壁に<b>門が3つ</b>開く。門の上の<b>看板</b>が行き先', 'バトル・マーチャントホール・シュライン…と中身が違う。入ったら戻れない'),
+      body: () => ul('エリアをクリアすると、奥の壁に<b>門が3つ</b>開く。門の上の<b>看板</b>が行き先', '戦闘・商人・祠…と中身が違う。入ったら戻れない'),
       vis: () => tiles(['combat', 'shop', 'shrine'].map((id) => [AT(id).icon, AT(id).name, AT(id).hint.split('／')[0], AT(id).color])),
       tip: () => '練習用に門を開けた（北の壁、まっすぐ約10秒）。入っても本編には進まない。',
       goal: () => 'どれかの門に入る',
@@ -168,13 +168,13 @@
     { ch: 4, title: '画面の見方', info: true, hud: true,
       body: () => ul('光っている枠が、それぞれの表示', '🪔 魂の灯火：倒れた時に1つ使って、そのエリアの最初から復活') },
     { ch: 4, title: '守護者と保存', info: true, finish: true,
-      body: () => ul('<b>7エリアごとに守護者</b>（ボス）。その手前の6つ目は<b>マーチャントホール</b>', `進行は自動で保存。操作は ${pc(k('Esc'), k('⏸'))} →「操作方法」で確認できる`) },
+      body: () => ul('<b>7エリアごとに守護者</b>（ボス）。その手前の6つ目は<b>商人の間</b>', `進行は自動で保存。操作は ${pc(k('Esc'), k('⏸'))} →「操作方法」で確認できる`) },
   ];
   // the screen regions the "画面の見方" step outlines: [selector(s), label, where the label goes (default: below / above)]
   const HUD_MAP = [
     [['#area-title', '#area-sub'], 'エリア名', 'r'],
     [['#compass'], 'コンパス（門や敵の方向）'],
-    [['#hud-tr'], 'コイン・時間・キル数'],
+    [['#hud-tr'], 'コイン・時間・撃破数'],
     [['#hud-bl'], 'HP・状態異常・魂の灯火'],
     [['#hud-bc'], 'スキル・アイテム'],
     [['#hud-br'], '武器と弾'],

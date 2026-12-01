@@ -229,7 +229,7 @@
       // (one stand-in for each surface on each kind of shape held, kept: an area in the darkness of the depths makes their shaders again
       // without the reflections, behind its fade - see the end of this file)
       let vmSet = null; try { vmSet = W._vmSet = standIns(tmp); } catch (e) { /* ignore */ }
-      // see-through hands and gun (シャドウダンス, the invisibility draught: pstatus.js ghostMesh): their shader variants, once
+      // see-through hands and gun (影の舞, the invisibility draught: pstatus.js ghostMesh): their shader variants, once
       // (one arm of every kind, not one arm: their sights and fittings differ in what they are made of, and the first turn unseen
       // with a rifle in hand made a shader on the spot)
       if (G.PStatus && G.PStatus.ghostWarm && Wp.buildGun && G.WEAPONS) { const seen = new Set(); for (const d of G.WEAPONS) { if (!d || seen.has(d.arch)) continue; seen.add(d.arch); try { const gm = Wp.buildGun(d, {}, true).group; G.PStatus.ghostWarm(gm); tmp.add(gm); } catch (e) { /* ignore */ } } }
@@ -465,7 +465,7 @@
 
 // what the hands' scene shows only now and then, made for the darkness of the depths too (the dark wrapper above draws W._vmSet there,
 // without the reflections):
-//  - the see-through hands and what they hold (the invisibility draught, シャドウダンス: pstatus.js ghostMesh): the first drink in the dark,
+//  - the see-through hands and what they hold (the invisibility draught, 影の舞: pstatus.js ghostMesh): the first drink in the dark,
 //    and a throw while still unseen, made their shaders on the spot
 //  - the things some moves hold in the hand (castanim.js warmProps: the shield of シールドラッシュ): its first cast in the dark made one
 // A stand-in of each, caught as the warm-up at the start makes them and added to W._vmSet before the first dark area draws it

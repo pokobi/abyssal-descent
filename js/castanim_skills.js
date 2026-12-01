@@ -74,7 +74,7 @@
   }
 
   // ================================================ movement
-  // ---- サンダーゲイル: both hands driven out low before the chest, fingertips first and palms in (a diver's), then torn wide apart and
+  // ---- 疾風迅雷: both hands driven out low before the chest, fingertips first and palms in (a diver's), then torn wide apart and
   // swept back past the edges of the view, turning palm out (the rush parting the air), crackling
   mv('sk_dive', () => {
     const keys = (d) => [
@@ -98,7 +98,7 @@
     GE(0.46)],
     body: [{ t: 0 }, { t: 0.09, f: 0.03, p: -0.006 }, { t: 0.2, f: 0.008 }, { t: 0.46 }],
     snd: [[0, 'cl', 0.7], [0.05, 'sw', 0.18, 0.12]] }));
-  // ---- サンダーリープ: a standing jump's arm swing: both arms from low behind the hips swung forward and up to before the shoulders, the
+  // ---- 雷鳴の跳躍: a standing jump's arm swing: both arms from low behind the hips swung forward and up to before the shoulders, the
   // hands loosely closed, then let fall as you fly
   mv('sk_jump', () => {
     const keys = (d) => [
@@ -112,7 +112,7 @@
       body: [{ t: 0 }, { t: 0.05, d: 0.03, p: -0.025, f: 0.01 }, { t: 0.16, d: -0.02, p: 0.035, f: 0.02 }, { t: 0.45, p: 0.01 }, { t: 0.7 }],
       jolt: [[0.12, 0.04]], snd: [[0, 'cl', 1], [0.04, 'sw', 0.34, 0.24]] };
   });
-  // ---- フライト: both palms pressed down hard on the air before the hips (pushing off), then the arms spread out to the sides, palms
+  // ---- 飛翔: both palms pressed down hard on the air before the hips (pushing off), then the arms spread out to the sides, palms
   // down and the fingers apart, held through the climb with a slow beat
   mv('sk_wings', () => {
     const keys = (d) => [
@@ -127,7 +127,7 @@
       body: [{ t: 0 }, { t: 0.08, d: 0.025, p: -0.01 }, { t: 0.24, d: -0.02, p: 0.04 }, { t: 0.65, p: 0.03, d: -0.01 }, { t: 0.95 }],
       jolt: [[0.08, 0.05]], snd: [[0, 'cl', 1], [0.06, 'sw', 0.3, 0.2], [0.2, 'sw', 0.2, 0.3]] };
   });
-  // ---- ヴァンパイアブレード: a knife-hand cut: the hand thrown up outside the shoulder, edge on, and slashed down across the body as the strike
+  // ---- 吸血の刃: a knife-hand cut: the hand thrown up outside the shoulder, edge on, and slashed down across the body as the strike
   // lands (the little finger's edge leading), through, and back
   mv('sk_slash', () => ({ dur: 0.62, hit: 0.12, main: [
     ...OFF(0.032),
@@ -138,7 +138,7 @@
     GE(0.62)],
     body: [{ t: 0 }, { t: 0.07, y: -0.015, p: 0.008 }, { t: 0.16, f: 0.06, y: 0.025, r: 0.02, p: -0.015, d: 0.01 }, { t: 0.35, f: 0.015, y: 0.006 }, { t: 0.62 }],
     jolt: [[0.15, 0.06]], snd: [[0, 'cl', 0.9], [0.09, 'sw', 0.3, 0.16]] }));
-  // ---- アクセラレーター: a fist pump: the fist raised before the shoulder, its back to the eye, and driven down hard to the hip (set to go)
+  // ---- 加速装置: a fist pump: the fist raised before the shoulder, its back to the eye, and driven down hard to the hip (set to go)
   mv('sk_pump', () => ({ dur: 0.72, hit: 0.1, main: [
     ...OFF(0.045),
     { t: 0.1, p: [0.18, -0.13, -0.54], q: FIST_Q, f: 'fist', e: 'o', on: true },
@@ -151,7 +151,7 @@
     jolt: [[0.3, 0.04]], snd: [[0, 'cl', 0.8], [0.22, 'sw', 0.2, 0.12], [0.3, 'cl', 1.2]] }));
 
   // ================================================ thrown / shot from the hand
-  // ---- ジャベリン: the hand carried high back by the ear (out of sight), the elbow up and out, the shaft along the forearm; the arm driven
+  // ---- 投槍: the hand carried high back by the ear (out of sight), the elbow up and out, the shaft along the forearm; the arm driven
   // forward over the elbow and let go before the face, following on down and across the body
   mv('sk_javelin', () => {
     const r = 0.12;
@@ -166,7 +166,7 @@
         { t: 0.42, f: 0.018, y: 0.005 }, { t: 0.72 }],
       snd: [[0, 'cl', 1], [0.03, 'sw', 0.3, 0.24]] };
   });
-  // ---- アイススピア: a knife's throw: the hand cocked up beside the shoulder, palm in, and the forearm snapped down forward over the elbow, the
+  // ---- 氷槍: a knife's throw: the hand cocked up beside the shoulder, palm in, and the forearm snapped down forward over the elbow, the
   // wrist flicking as the shard leaves the fingers; the open hand following on low
   mv('sk_dart', () => {
     const r = 0.12;
@@ -180,7 +180,7 @@
       body: [{ t: 0 }, { t: 0.06, p: 0.012, d: -0.006 }, { t: r + 0.03, p: -0.03, d: 0.014, f: 0.04 }, { t: 0.4, f: 0.01 }, { t: 0.66 }],
       jolt: [[r, 0.035]], snd: [[0, 'cl', 0.9], [0.04, 'sw', 0.24, 0.14]] };
   });
-  // ---- ファイアボール: the fire held in the cupped palm by the shoulder and put out from it like a shot-put, the arm driven straight, the
+  // ---- 火球: the fire held in the cupped palm by the shoulder and put out from it like a shot-put, the arm driven straight, the
   // fingers spreading as it leaves the palm
   mv('sk_hurl', () => {
     const r = 0.12;
@@ -195,7 +195,7 @@
       body: [{ t: 0 }, { t: 0.06, d: 0.01, p: -0.012, f: -0.01 }, { t: r + 0.04, f: 0.05, p: 0.004, d: -0.004 }, { t: 0.42, f: 0.012 }, { t: 0.7 }],
       jolt: [[r, 0.03]], snd: [[0, 'cl', 0.9], [0.05, 'sw', 0.26, 0.2]] };
   });
-  // ---- アクアボルト: a side-arm throw (a stone skimmed): the arm out to the side, palm to the front, swept in level and let go before the
+  // ---- 水弾: a side-arm throw (a stone skimmed): the arm out to the side, palm to the front, swept in level and let go before the
   // chest with a flick of the wrist, following through past the middle
   mv('sk_skim', () => {
     const r = 0.12;
@@ -209,7 +209,7 @@
       body: [{ t: 0 }, { t: 0.06, y: -0.02, r: -0.008 }, { t: r + 0.05, y: 0.022, r: 0.012, f: 0.03 }, { t: 0.4, y: 0.005 }, { t: 0.64 }],
       snd: [[0, 'cl', 0.8], [0.04, 'sw', 0.26, 0.18]] };
   });
-  // ---- マグネットボム: the open hand thrust out with the charge, held, then clenched and yanked back low to the body - the pull that follows
+  // ---- 磁力爆弾: the open hand thrust out with the charge, held, then clenched and yanked back low to the body - the pull that follows
   mv('sk_magnet', () => {
     const r = 0.12;
     return { dur: 0.78, rel: r, hit: r, release: true, relP: [0.11, -0.1, -0.54], main: [
@@ -224,7 +224,7 @@
       body: [{ t: 0 }, { t: 0.06, f: -0.01 }, { t: r + 0.03, f: 0.04, d: 0.006 }, { t: 0.36, f: 0.02 }, { t: 0.48, f: -0.025, p: 0.01 }, { t: 0.78 }],
       jolt: [[r, 0.03], [0.44, 0.04]], snd: [[0, 'cl', 0.8], [0.04, 'sw', 0.22, 0.14], [0.35, 'cl', 1.4], [0.38, 'sw', 0.16, 0.12]] };
   });
-  // ---- アーマーブレイクスパイク: the fist cocked at the hip, thumb up, and driven straight out like a ram, turning over as it lands; the stake goes and
+  // ---- 破甲杭: the fist cocked at the hip, thumb up, and driven straight out like a ram, turning over as it lands; the stake goes and
   // the arm is kicked back up by it, the hand shaken open
   mv('sk_ram', () => {
     const r = 0.12;
@@ -239,7 +239,7 @@
       body: [{ t: 0 }, { t: 0.06, y: -0.014, f: -0.01 }, { t: r, f: 0.05, y: 0.014, d: 0.01 }, { t: r + 0.05, f: -0.02, p: 0.022 }, { t: 0.42, f: 0.004 }, { t: 0.7 }],
       jolt: [[r, 0.1]], snd: [[0, 'cl', 1], [0.03, 'sw', 0.22, 0.12]] };
   });
-  // ---- チェインライトニング: the arm snapped out, the first finger levelled at the foe beside the aim (the bolt leaves its tip), held crackling, the
+  // ---- 連鎖雷: the arm snapped out, the first finger levelled at the foe beside the aim (the bolt leaves its tip), held crackling, the
   // fingers then thrown open as the charge goes out of them
   mv('sk_zap', () => {
     const r = 0.12;
@@ -254,7 +254,7 @@
       body: [{ t: 0 }, { t: r + 0.02, f: 0.03, y: 0.01, s: 0.0015 }, { t: 0.3, f: 0.02, s: 0.0015 }, { t: 0.4, f: 0.005 }, { t: 0.66 }],
       jolt: [[r, 0.03]], snd: [[0, 'cl', 0.9], [0.05, 'sw', 0.16, 0.1]] };
   });
-  // ---- サンダージャッジメント: two fingers raised high at the edge of the view and brought down on the foe like a sentence passed, the bolt
+  // ---- 雷神の裁き: two fingers raised high at the edge of the view and brought down on the foe like a sentence passed, the bolt
   // leaving their tips; held trembling
   mv('sk_smite', () => {
     const r = 0.12;
@@ -268,7 +268,7 @@
       body: [{ t: 0 }, { t: 0.06, p: 0.025, d: -0.008 }, { t: r + 0.03, p: -0.03, d: 0.014, f: 0.03, s: 0.002 }, { t: 0.45, p: -0.015, d: 0.008, s: 0.002 }, { t: 0.8 }],
       jolt: [[r, 0.06]], snd: [[0, 'cl', 1], [0.03, 'sw', 0.3, 0.16]] };
   });
-  // ---- アンカーストーム: the chains caught and hauled in hand over hand: one hand reaches out and closes on them while the other draws back
+  // ---- 鉤鎖乱舞: the chains caught and hauled in hand over hand: one hand reaches out and closes on them while the other draws back
   // low past the hip
   mv('sk_haul', () => {
     const A = [0.1, -0.17, -0.54], B = [0.21, -0.35, -0.28], qa = [0.4, 0.05, -1.5], qb = [0.2, 0.15, -1.4];
@@ -293,7 +293,7 @@
       body: [{ t: 0 }, { t: 0.08, f: 0.02 }, { t: 0.24, f: -0.03, p: 0.01, y: 0.01 }, { t: 0.36, f: -0.01, y: -0.01 }, { t: 0.52, f: -0.035, p: 0.012, y: 0.008 }, { t: 0.8 }],
       jolt: [[0.24, 0.05], [0.36, 0.04], [0.52, 0.05]], snd: [[0, 'cl', 1], [0.1, 'cl', 1.3], [0.22, 'cl', 1.1], [0.38, 'cl', 1.3], [0.5, 'cl', 1.1]] };
   });
-  // ---- スキャッターマイン: a low side-arm sow: the handful swung up from beside the hip and swept across the body, palm up, the fingers opening
+  // ---- 地雷散布: a low side-arm sow: the handful swung up from beside the hip and swept across the body, palm up, the fingers opening
   // as it goes so the mines fan out
   mv('sk_sow', () => {
     const r = 0.12;
@@ -307,7 +307,7 @@
       body: [{ t: 0 }, { t: 0.06, d: 0.012, y: -0.018, p: -0.012 }, { t: r + 0.06, y: 0.028, r: 0.012, f: 0.025, d: 0.006 }, { t: 0.42, y: 0.008 }, { t: 0.68 }],
       snd: [[0, 'cl', 0.9], [0.04, 'sw', 0.24, 0.24]] };
   });
-  // ---- ファントムデコイ: a gentle lift: the cupped hand rises low before the body and opens upward, letting the phantom go like a bird,
+  // ---- 幻影の囮: a gentle lift: the cupped hand rises low before the body and opens upward, letting the phantom go like a bird,
   // held open a moment, palm up
   mv('sk_loft', () => {
     const r = 0.12;
@@ -323,7 +323,7 @@
   });
 
   // ================================================ at a point aimed at
-  // ---- メテオフォール: the open hand raised to the sky at the edge of the view and held there, straining, the fingers slowly closing on
+  // ---- 隕石落とし: the open hand raised to the sky at the edge of the view and held there, straining, the fingers slowly closing on
   // what it calls; then wrenched down into a fist before the chest as the stone comes
   mv('sk_calldown', () => ({ dur: 1.15, hit: 0.12, main: [
     ...UP(0.04, 0.08, 'splay'),
@@ -335,7 +335,7 @@
     GE(1.15)],
     body: [{ t: 0 }, { t: 0.14, p: 0.035, d: -0.01 }, { t: 0.58, p: 0.045, d: -0.012, s: 0.0012 }, { t: 0.74, p: -0.035, d: 0.022, f: 0.02 }, { t: 0.9, p: -0.015, d: 0.01 }, { t: 1.15 }],
     jolt: [[0.72, 0.08]], snd: [[0, 'cl', 1], [0.05, 'sw', 0.14, 0.14], [0.66, 'sw', 0.3, 0.12]] }));
-  // ---- アローレイン: the archers' signal: the flat hand raised high at the edge of the view, edge on, held, and chopped forward and down at
+  // ---- 矢の雨: the archers' signal: the flat hand raised high at the edge of the view, edge on, held, and chopped forward and down at
   // the ground marked
   mv('sk_volley', () => ({ dur: 0.85, hit: 0.1, main: [
     ...UP(0.035, 0.065, 'blade'),
@@ -346,7 +346,7 @@
     GE(0.85)],
     body: [{ t: 0 }, { t: 0.12, p: 0.025, d: -0.008 }, { t: 0.32, p: 0.028 }, { t: 0.44, p: -0.02, f: 0.035, d: 0.008 }, { t: 0.85 }],
     jolt: [[0.42, 0.04]], snd: [[0, 'cl', 1], [0.05, 'sw', 0.14, 0.12], [0.35, 'sw', 0.3, 0.12]] }));
-  // ---- ファイアストーム: the hand held out low over the mark, palm down, and turned in a small rising circle, then flung up open as the fire
+  // ---- 火炎嵐: the hand held out low over the mark, palm down, and turned in a small rising circle, then flung up open as the fire
   // climbs
   mv('sk_kindle', () => {
     const c = [0.13, -0.2, -0.54];
@@ -364,7 +364,7 @@
       body: [{ t: 0 }, { t: 0.1, f: 0.015 }, { t: 0.5, p: 0.012, f: 0.01 }, { t: 0.62, p: 0.03, d: -0.008 }, { t: 0.95 }],
       jolt: [[0.6, 0.03]], snd: [[0, 'cl', 0.8], [0.2, 'sw', 0.1, 0.4], [0.55, 'sw', 0.22, 0.14]] };
   });
-  // ---- ポイズンミスト: a handful tossed out forward: the cupped hand drawn back low beside the hip and swung forward and up, the fingers
+  // ---- 毒霧: a handful tossed out forward: the cupped hand drawn back low beside the hip and swung forward and up, the fingers
   // flung open at the mark as the cloud rises there
   mv('sk_toss', () => ({ dur: 0.85, hit: 0.1, main: F([
     G0(),
@@ -376,7 +376,7 @@
     GE(0.85)]),
     body: [{ t: 0 }, { t: 0.05, d: 0.01, p: -0.012 }, { t: 0.14, p: 0.008, f: 0.03 }, { t: 0.42, f: 0.008 }, { t: 0.85 }],
     snd: [[0, 'cl', 0.8], [0.04, 'sw', 0.2, 0.22]] }));
-  // ---- アシッドレイン: the closed hand held out over the mark, palm down, and the fingers flicked open three times - a sprinkling
+  // ---- 腐蝕の雨: the closed hand held out over the mark, palm down, and the fingers flicked open three times - a sprinkling
   mv('sk_sprinkle', () => {
     const P0 = [0.14, -0.1, -0.5], dip = (t, y) => ({ t, p: [P0[0], P0[1] + y, P0[2]] });
     return { dur: 0.95, hit: 0.1, main: F([
@@ -392,7 +392,7 @@
       body: [{ t: 0 }, { t: 0.12, p: 0.012 }, { t: 0.5, p: 0.012 }, { t: 0.95 }],
       snd: [[0, 'cl', 0.8], [0.16, 'sw', 0.06, 0.08], [0.31, 'sw', 0.06, 0.08], [0.46, 'sw', 0.07, 0.08]] };
   });
-  // ---- ワールプール: the hand held out flat over the mark and stirred round in a tightening circle, sinking, the fingers drawing in as the
+  // ---- 渦潮: the hand held out flat over the mark and stirred round in a tightening circle, sinking, the fingers drawing in as the
   // water is drawn round
   mv('sk_stir', () => {
     const c = [0.13, -0.17, -0.54];
@@ -408,7 +408,7 @@
       body: [{ t: 0 }, { t: 0.12, f: 0.015, p: -0.01 }, { t: 0.6, d: 0.012, p: -0.02, f: 0.015 }, { t: 0.95 }],
       snd: [[0, 'cl', 0.8], [0.15, 'sw', 0.08, 0.45]] };
   });
-  // ---- グラビティウェル: the hand laid out palm down over the mark and borne down, slowly, under a weight that grows, the fingers clawing in,
+  // ---- 重力井戸: the hand laid out palm down over the mark and borne down, slowly, under a weight that grows, the fingers clawing in,
   // until it is crushed shut and dragged down
   mv('sk_weigh', () => ({ dur: 1.05, hit: 0.12, main: [
     ...OFF(0.054),
@@ -420,7 +420,7 @@
     GE(1.05)],
     body: [{ t: 0 }, { t: 0.14, f: 0.015 }, { t: 0.62, d: 0.02, p: -0.02, f: 0.015, s: 0.0015 }, { t: 0.72, d: 0.035, p: -0.035, f: 0.02 }, { t: 0.85, d: 0.015, p: -0.015 }, { t: 1.05 }],
     jolt: [[0.7, 0.06]], snd: [[0, 'cl', 0.8], [0.5, 'cl', 0.8], [0.68, 'cl', 1.5]] }));
-  // ---- ダークハンド: a grip taken from below: the open hand, palm up, rises from low before the body and snaps shut, held, trembling with
+  // ---- 闇の手: a grip taken from below: the open hand, palm up, rises from low before the body and snaps shut, held, trembling with
   // the strain
   mv('sk_rise', () => ({ dur: 0.9, hit: 0.1, main: [
     G0(),
@@ -432,7 +432,7 @@
     GE(0.9)],
     body: [{ t: 0 }, { t: 0.1, p: -0.015 }, { t: 0.26, p: 0.01, f: 0.015 }, { t: 0.6, f: 0.012, s: 0.0012 }, { t: 0.9 }],
     jolt: [[0.26, 0.05]], snd: [[0, 'cl', 0.8], [0.12, 'sw', 0.14, 0.12], [0.25, 'cl', 1.5]] }));
-  // ---- エクスキューションマーク: two fingers levelled at the foe and a small cross cut on him in two strokes, then a jab that seals it
+  // ---- 処刑の刻印: two fingers levelled at the foe and a small cross cut on him in two strokes, then a jab that seals it
   mv('sk_brand', () => {
     const q = [0.25, 0.3, -1.35];
     return { dur: 0.78, hit: 0.09, main: [
@@ -450,7 +450,7 @@
   });
 
   // ================================================ round you / ahead of you
-  // ---- アーススパイク: the hand slapped down flat on the ground before the knee and raked forward and up, the fingers clawing - the stone
+  // ---- 大地の棘: the hand slapped down flat on the ground before the knee and raked forward and up, the fingers clawing - the stone
   // torn up ahead
   mv('sk_rip', () => ({ dur: 0.7, hit: 0.09, main: [
     ...OFF(0.035, [0.15, -0.3, -0.42]),
@@ -461,7 +461,7 @@
     GE(0.7)],
     body: [{ t: 0 }, { t: 0.1, d: 0.075, p: -0.085, f: 0.02 }, { t: 0.28, d: 0.03, p: -0.03, f: 0.035 }, { t: 0.4, p: 0.005, f: 0.01 }, { t: 0.7 }],
     jolt: [[0.09, 0.08], [0.26, 0.04]], snd: [[0, 'cl', 0.9], [0.09, 'th', 0.22], [0.2, 'sw', 0.22, 0.14]] }));
-  // ---- ストーンウォール: both hands down low, hooked under the slab, and hauled up to the chest with the whole back as the wall rises
+  // ---- 石壁: both hands down low, hooked under the slab, and hauled up to the chest with the whole back as the wall rises
   mv('sk_lift', () => {
     const keys = (d) => [
       { t: 0, p: [0.18, -0.46, -0.36], q: [0.0, 0.1, 2.9], f: 'hook' },
@@ -474,7 +474,7 @@
       body: [{ t: 0 }, { t: 0.06, d: 0.05, p: -0.07, f: 0.02, s: 0.001 }, { t: 0.24, d: -0.01, p: 0.015, s: 0.002 }, { t: 0.45, p: 0.01 }, { t: 0.75 }],
       jolt: [[0.22, 0.07]], snd: [[0, 'cl', 1.2], [0.08, 'cl', 1], [0.2, 'sw', 0.18, 0.18]] };
   });
-  // ---- ライフドレイン: the hand held out at the foes, its fingers working, and drawn slowly back low to the body, closing
+  // ---- 生命吸収: the hand held out at the foes, its fingers working, and drawn slowly back low to the body, closing
   mv('sk_siphon', () => ({ dur: 1.0, hit: 0.1, main: [
     ...OFF(0.045),
     { t: 0.1, p: [0.15, -0.12, -0.53], q: [0.9, -0.1, -0.3], f: 'clawOpen', e: 'o', on: true },
@@ -485,7 +485,7 @@
     GE(1.0)],
     body: [{ t: 0 }, { t: 0.12, f: 0.02 }, { t: 0.4, f: 0.01, s: 0.001 }, { t: 0.64, f: -0.02, p: 0.012, d: -0.005 }, { t: 1.0 }],
     jolt: [[0.62, 0.03]], snd: [[0, 'cl', 0.8], [0.22, 'cl', 0.9], [0.44, 'cl', 0.9], [0.6, 'cl', 1.2]] }));
-  // ---- ソウルハーベスト: a reaper's stroke: the edge of the hand swung from high out at the side down across the body, then the souls taken
+  // ---- 魂の収穫: a reaper's stroke: the edge of the hand swung from high out at the side down across the body, then the souls taken
   // in the closing hand and drawn back low to the body
   mv('sk_reap', () => ({ dur: 0.85, hit: 0.05, main: [
     { t: 0, p: [0.34, 0.04, -0.28], q: [0.6, -0.4, -1.45], f: 'blade', el: [0.44, -0.08, -0.04] },
@@ -497,7 +497,7 @@
     GE(0.85)],
     body: [{ t: 0, y: -0.02, p: 0.012 }, { t: 0.12, y: 0.035, r: 0.02, p: -0.02, d: 0.01 }, { t: 0.48, f: -0.015, p: 0.01 }, { t: 0.85 }],
     jolt: [[0.05, 0.03], [0.46, 0.03]], snd: [[0, 'cl', 0.9], [0.01, 'sw', 0.32, 0.2], [0.44, 'cl', 1.2]] }));
-  // ---- ディメンションスラッシュ: the edge of the hand raised high at the edge of the view and cut straight down the line of sight - the air split
+  // ---- 次元斬: the edge of the hand raised high at the edge of the view and cut straight down the line of sight - the air split
   mv('sk_cleave', () => ({ dur: 0.66, hit: 0.05, main: [
     { t: 0, p: [0.23, 0.1, -0.34], q: [1.7, 0.0, -1.57], f: 'blade', el: [0.4, -0.05, -0.08] },
     { t: 0.05, p: [0.11, -0.08, -0.5], q: [0.9, 0.1, -1.57], e: 'i', on: true },
@@ -506,7 +506,7 @@
     GE(0.66)],
     body: [{ t: 0, p: 0.02, d: -0.008 }, { t: 0.09, p: -0.035, d: 0.016, f: 0.025 }, { t: 0.32, p: -0.01 }, { t: 0.66 }],
     jolt: [[0.06, 0.06]], snd: [[0, 'cl', 0.9], [0.0, 'sw', 0.34, 0.14]] }));
-  // ---- ブレードワールウィンド: the flat hand, palm down, swung round in a flat circle low before the body - the blades set spinning
+  // ---- 刃の旋風: the flat hand, palm down, swung round in a flat circle low before the body - the blades set spinning
   mv('sk_whirl', () => {
     const c = [0.11, -0.18, -0.54];
     const ks = loop(0.06, 0.42, 12, (u) => {
@@ -523,7 +523,7 @@
       body: [{ t: 0 }, { t: 0.15, y: 0.02, r: 0.01 }, { t: 0.3, y: -0.02, r: -0.01 }, { t: 0.45, y: 0.005 }, { t: 0.72 }],
       snd: [[0, 'cl', 0.8], [0.08, 'sw', 0.26, 0.36]] };
   });
-  // ---- ウォークライ: the fist thrust up high at the edge of the view, its back to the eye, and shaken with the roar, the head thrown back
+  // ---- 鬨の声: the fist thrust up high at the edge of the view, its back to the eye, and shaken with the roar, the head thrown back
   mv('sk_roar', () => ({ dur: 0.9, hit: 0.1, main: [
     ...UP(0.035, 0.065, 'fist'),
     { t: 0.1, p: [0.24, 0.12, -0.3], q: [0.3, 0, 0.5], f: 'fist', e: 'o', on: true },
@@ -535,7 +535,7 @@
     GE(0.9)],
     body: [{ t: 0 }, { t: 0.12, p: 0.05, d: -0.012, f: 0.01, s: 0.002 }, { t: 0.5, p: 0.045, d: -0.01, s: 0.0025 }, { t: 0.9 }],
     jolt: [[0.1, 0.06], [0.36, 0.03]], snd: [[0, 'cl', 1.2], [0.05, 'sw', 0.22, 0.12]] }));
-  // ---- サモンスケルトン: the puppeteer's hand: held out low, palm down, the fingers hanging, and lifted slowly, the fingers curling up as if
+  // ---- スケルトン召喚: the puppeteer's hand: held out low, palm down, the fingers hanging, and lifted slowly, the fingers curling up as if
   // drawing the dead up out of the ground on strings; then a last tug up
   mv('sk_puppet', () => ({ dur: 1.0, hit: 0.12, main: F([
     ...OFF(0.054),
@@ -561,7 +561,7 @@
       body: [{ t: 0 }, { t: h + 0.03, d: 0.01, p: -0.012 }, { t: h + hold, d: 0.012, p: -0.014 }, { t: h + hold + 0.1, d: -0.008, p: 0.016, f: 0.02 }, { t: h + hold + 0.45 }],
       jolt: [[h + hold + 0.06, 0.06]], snd: [[0, 'cl', 1], [h, 'cp', 1], [h + hold + 0.02, 'sw', 0.24, 0.18]] };
   });
-  // ---- グラウンドパウンド: the open hand drawn up short beside the shoulder, edge on (no time for more: the blow lands at 0.085 s), and struck down
+  // ---- 地裂掌: the open hand drawn up short beside the shoulder, edge on (no time for more: the blow lands at 0.085 s), and struck down
   // flat on the ground at the foot of the view, palm down, the fingers spread; pressed there, then back to the gun
   mv('sk_strike', () => {
     const h = 0.085;
@@ -577,7 +577,7 @@
   });
 
   // ================================================ on yourself
-  // ---- タイムスロウ: a pocket watch of old brass is held up in the palm before the chest, its face to the eye; the thumb is lifted and
+  // ---- 時間減速: a pocket watch of old brass is held up in the palm before the chest, its face to the eye; the thumb is lifted and
   // pressed hard down on its crown (the moment time slows), and the hand closes over the watch as it goes back to the gun
   let watch = null;
   function watchProp() {
@@ -621,7 +621,7 @@
     GE(0.95)]),
     body: [{ t: 0 }, { t: 0.14, p: -0.04, d: 0.006 }, { t: 0.3, p: -0.045, d: 0.008 }, { t: 0.6, p: -0.03, d: 0.006 }, { t: 0.95 }],
     jolt: [[0.3, 0.02]], snd: [[0, 'cl', 0.8], [0.3, 'cl', 1.6]] }));
-  // ---- タイムリワインド: a dial in the air taken between the thumb and the first two fingers and wound back hard, twice (the hand lets go and
+  // ---- 時間逆行: a dial in the air taken between the thumb and the first two fingers and wound back hard, twice (the hand lets go and
   // takes it again between the turns), then snatched back low to the body
   mv('sk_unwind', () => {
     const P0 = [0.14, -0.12, -0.51], qa = (z) => [0.85, 0.0, z];
@@ -639,7 +639,7 @@
       body: [{ t: 0 }, { t: 0.1, f: 0.012 }, { t: 0.44, f: 0.012 }, { t: 0.56, f: -0.04, p: 0.015 }, { t: 0.78 }],
       jolt: [[0.54, 0.03]], snd: [[0, 'cl', 0.8], [0.11, 'cl', 0.9], [0.33, 'cl', 0.9], [0.48, 'sw', 0.2, 0.1]] };
   });
-  // ---- クローク: the hood drawn up: the hand reaches up past the edge of the view to the hood behind the head, takes its edge and pulls it
+  // ---- 透明化: the hood drawn up: the hand reaches up past the edge of the view to the hood behind the head, takes its edge and pulls it
   // forward down over the brow, and lets go
   mv('sk_hood', () => ({ dur: 0.62, hit: 0.1, main: F([
     ...UP(0.035, 0.065, 'relax'),
@@ -651,7 +651,7 @@
     GE(0.62)]),
     body: [{ t: 0 }, { t: 0.12, p: 0.01 }, { t: 0.32, p: -0.025, d: 0.01 }, { t: 0.62 }],
     snd: [[0, 'cl', 0.9], [0.14, 'cl', 1.1], [0.2, 'sw', 0.08, 0.16]] }));
-  // ---- シャドウクローン: both hands brought together low before the body, then swept out to either side, palms out, sending the shadows to
+  // ---- 影分身: both hands brought together low before the body, then swept out to either side, palms out, sending the shadows to
   // stand there; held out a moment
   mv('sk_send', () => {
     const keys = (d) => [
@@ -665,7 +665,7 @@
       body: [{ t: 0 }, { t: 0.12, d: 0.012, p: -0.015 }, { t: 0.32, f: 0.015, p: 0.005 }, { t: 0.55, d: 0.004 }, { t: 0.85 }],
       jolt: [[0.3, 0.025]], snd: [[0, 'cl', 1], [0.1, 'cp', 0.35], [0.2, 'sw', 0.22, 0.2]] };
   });
-  // ---- スケールズインヴォーク: both hands held out low to the sides, palms up like the pans of a scale, rocking against each other and coming to
+  // ---- 天秤の祈り: both hands held out low to the sides, palms up like the pans of a scale, rocking against each other and coming to
   // rest level
   mv('sk_scales', () => {
     const keys = (s) => [
@@ -680,7 +680,7 @@
       body: [{ t: 0 }, { t: 0.14, d: 0.006, r: -0.008 }, { t: 0.34, r: 0.007 }, { t: 0.52, r: -0.003 }, { t: 0.7, p: -0.008 }, { t: 1.1 }],
       snd: [[0, 'cl', 1], [0.3, 'cl', 0.5]] };
   });
-  // ---- ヒーリングスプリング: both hands cupped together low before the body, as water is taken from a spring, lifted, and parted palms up
+  // ---- 癒しの泉: both hands cupped together low before the body, as water is taken from a spring, lifted, and parted palms up
   mv('sk_spring', () => {
     const keys = (d) => [
       { t: 0, p: [0.17, -0.44, -0.3], q: [0.1, 0, 2.9], f: 'relax' },
@@ -693,7 +693,7 @@
       body: [{ t: 0 }, { t: 0.14, p: -0.04, d: 0.015 }, { t: 0.42, p: -0.015, d: 0.006 }, { t: 0.62, p: 0.008 }, { t: 0.95 }],
       snd: [[0, 'cl', 1], [0.12, 'cp', 0.3], [0.5, 'sw', 0.08, 0.2]] };
   });
-  // ---- ソーンアーマー: the fists brought up in a guard before the chest, the forearms upright, braced and trembling as the hide hardens, then
+  // ---- 茨の鎧: the fists brought up in a guard before the chest, the forearms upright, braced and trembling as the hide hardens, then
   // struck out and down to the sides as the thorns burst from the ground
   mv('sk_brace', () => {
     const keys = (d) => [
@@ -707,7 +707,7 @@
       body: [{ t: 0 }, { t: 0.1, d: 0.02, p: -0.02, f: -0.01 }, { t: 0.38, d: 0.03, p: -0.025, s: 0.002 }, { t: 0.5, d: -0.008, p: 0.015, f: 0.02 }, { t: 0.8 }],
       jolt: [[0.1, 0.04], [0.48, 0.07]], snd: [[0, 'cl', 1.2], [0.1, 'cl', 1], [0.44, 'sw', 0.26, 0.16]] };
   });
-  // ---- バラージ: the gun is slapped twice on its side with the flat of the hand, as if to wake it (or, a hand weapon held, the fist struck
+  // ---- 弾幕: the gun is slapped twice on its side with the flat of the hand, as if to wake it (or, a hand weapon held, the fist struck
   // into the palm): its bolt goes back with it
   mv('sk_slap', () => {
     const g = CA.gunNow ? CA.gunNow() : null;
@@ -745,7 +745,7 @@
       body: [{ t: 0 }, { t: 0.1, d: 0.006, p: -0.008 }, { t: 0.22, d: 0.008, p: -0.01 }, { t: 0.6 }],
       jolt: [[0.1, 0.03], [0.22, 0.04]], snd: [[0.09, 'cp', 0.7], [0.21, 'cp', 0.9]] };
   });
-  // ---- リコシェストーム: the first finger traces a bullet's way off one wall and another: a quick zig-zag below the aim, each turn sharp
+  // ---- 跳弾の嵐: the first finger traces a bullet's way off one wall and another: a quick zig-zag below the aim, each turn sharp
   mv('sk_zigzag', () => ({ dur: 0.66, hit: 0.08, main: [
     ...OFF(0.036),
     { t: 0.08, p: [0.2, -0.09, -0.5], q: [0.3, 0.45, -1.3], f: 'point', e: 'o', on: true },
@@ -871,7 +871,7 @@
     g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
     return (shields[key] = g);
   }
-  // ---- ラッシュカット: the hand weapon drawn from the left hip as you go and cut across in one stroke, low before the body, from the
+  // ---- 駆け抜け斬り: the hand weapon drawn from the left hip as you go and cut across in one stroke, low before the body, from the
   // left to the right (an iai draw): held out at the right at the stop (残心), the blood flicked off it, and laid back along the left
   // hip (sheathed) as the hand drops. Bare hands: the edge of the hand cut across the same way
   mv('sk_dashcut', () => {
@@ -923,7 +923,7 @@
         { t: 0.52, d: 0.015, y: -0.03 }, { t: 0.6, d: 0.02, y: -0.025, p: -0.008 }, { t: 0.85, d: 0.01, y: 0.01 }, { t: 1.06 }],
       jolt: [[0.12, 0.03]], snd: [[0, 'cl', 0.9], [0.55, 'sw', 0.14, 0.07], [0.76, 'cl', 0.7]] };
   });
-  // ---- シールドラッシュ: the left hand off the gun's fore-end and up behind a shield, the fist thumb up behind its boss, its face ahead and
+  // ---- 盾突進: the left hand off the gun's fore-end and up behind a shield, the fist thumb up behind its boss, its face ahead and
   // turned a little in; the shoulder put in behind it and the head down, the whole of it shaking with each step of the charge; the
   // blow taken on it, then the shield let down and dropped out of the view
   mv('sk_shieldcharge', () => {
@@ -948,64 +948,64 @@
   CA.table({
     // ---- movement
     dash: { m: 'part' },                                         // ダッシュ: both hands part the air
-    dash2: { m: 'sk_dive' },                                     // サンダーゲイル: driven out together, torn apart crackling
+    dash2: { m: 'sk_dive' },                                     // 疾風迅雷: driven out together, torn apart crackling
     blink: { m: 'sk_flick' },                                    // ブリンク: two fingers flicked at where you go
-    leap: { m: 'sk_jump' },                                      // サンダーリープ: both arms swung up into the jump
-    flight: { m: 'sk_wings' },                                   // フライト: pushed off the air, the arms spread
-    lunge: { m: 'sk_slash', at: 0.16 },                          // ヴァンパイアブレード: a knife-hand cut as the strike lands (0.16 s)
-    haste: { m: 'sk_pump' },                                     // アクセラレーター: a fist pump
-    // ラッシュカット: the hand weapon drawn and cut across on the run, sheathed (its click as it goes home)
+    leap: { m: 'sk_jump' },                                      // 雷鳴の跳躍: both arms swung up into the jump
+    flight: { m: 'sk_wings' },                                   // 飛翔: pushed off the air, the arms spread
+    lunge: { m: 'sk_slash', at: 0.16 },                          // 吸血の刃: a knife-hand cut as the strike lands (0.16 s)
+    haste: { m: 'sk_pump' },                                     // 加速装置: a fist pump
+    // 駆け抜け斬り: the hand weapon drawn and cut across on the run, sheathed (its click as it goes home)
     sk_rushcut: { m: 'sk_dashcut', side: 'R', tick: (c, t) => { if (c.prop && !c.shut && t >= 0.95) { c.shut = 1; if (G.sfx && G.sfx.rushSheathe) G.sfx.rushSheathe(); } } },
-    // シールドラッシュ: a shield carried in on the left fist (shown only while the hand is up out of the gun's fore-end)
+    // 盾突進: a shield carried in on the left fist (shown only while the hand is up out of the gun's fore-end)
     sk_shieldrush: { m: 'sk_shieldcharge', tick: (c, t) => { if (c.prop) c.prop.visible = t > 0.035 && t < 0.8; } },
     // ---- thrown / shot from the hand
-    spear: { m: 'sk_javelin' },                                  // ジャベリン
-    icespear: { m: 'sk_dart' },                                  // アイススピア: a knife's throw
-    fireball: { m: 'sk_hurl' },                                  // ファイアボール: put from the palm like a shot
-    waterbolt: { m: 'sk_skim' },                                 // アクアボルト: a side-arm throw
-    magnet: { m: 'sk_magnet' },                                  // マグネットボム: thrust out, then clenched and yanked back
-    sk_pile: { m: 'sk_ram' },                                    // アーマーブレイクスパイク: a ram from the hip, kicked back
-    chain: { m: 'sk_zap' },                                      // チェインライトニング: the bolt leaves the finger tip
-    chain2: { m: 'sk_smite' },                                   // サンダージャッジメント: two fingers brought down from on high
-    anchorstorm: { m: 'sk_haul' },                               // アンカーストーム: the chains hauled in hand over hand
-    mines: { m: 'sk_sow' },                                      // スキャッターマイン: sown across the body
-    decoy: { m: 'sk_loft' },                                     // ファントムデコイ: let go upward from the palm
-    turret: { m: 'underhand' },                                  // オートバリスタ: tossed underhand onto the spot
+    spear: { m: 'sk_javelin' },                                  // 投槍
+    icespear: { m: 'sk_dart' },                                  // 氷槍: a knife's throw
+    fireball: { m: 'sk_hurl' },                                  // 火球: put from the palm like a shot
+    waterbolt: { m: 'sk_skim' },                                 // 水弾: a side-arm throw
+    magnet: { m: 'sk_magnet' },                                  // 磁力爆弾: thrust out, then clenched and yanked back
+    sk_pile: { m: 'sk_ram' },                                    // 破甲杭: a ram from the hip, kicked back
+    chain: { m: 'sk_zap' },                                      // 連鎖雷: the bolt leaves the finger tip
+    chain2: { m: 'sk_smite' },                                   // 雷神の裁き: two fingers brought down from on high
+    anchorstorm: { m: 'sk_haul' },                               // 鉤鎖乱舞: the chains hauled in hand over hand
+    mines: { m: 'sk_sow' },                                      // 地雷散布: sown across the body
+    decoy: { m: 'sk_loft' },                                     // 幻影の囮: let go upward from the palm
+    turret: { m: 'underhand' },                                  // 自動弩砲: tossed underhand onto the spot
     // ---- at a point aimed at
-    meteor: { m: 'sk_calldown' },                                // メテオフォール: called from the sky, dragged down
-    arrowrain: { m: 'sk_volley' },                               // アローレイン: the archers' signal
-    firestorm: { m: 'sk_kindle' },                               // ファイアストーム: a rising circle, flung up
-    toxic: { m: 'sk_toss' },                                     // ポイズンミスト: a handful tossed out
-    sk_acid: { m: 'sk_sprinkle' },                               // アシッドレイン: sprinkled
-    whirlpool: { m: 'sk_stir' },                                 // ワールプール: stirred in a tightening circle
-    gravity: { m: 'sk_weigh' },                                  // グラビティウェル: borne down by a weight, crushed shut
-    grasp: { m: 'sk_rise' },                                     // ダークハンド: a grip taken from below
-    mark: { m: 'sk_brand' },                                     // エクスキューションマーク: a cross cut with two fingers
+    meteor: { m: 'sk_calldown' },                                // 隕石落とし: called from the sky, dragged down
+    arrowrain: { m: 'sk_volley' },                               // 矢の雨: the archers' signal
+    firestorm: { m: 'sk_kindle' },                               // 火炎嵐: a rising circle, flung up
+    toxic: { m: 'sk_toss' },                                     // 毒霧: a handful tossed out
+    sk_acid: { m: 'sk_sprinkle' },                               // 腐蝕の雨: sprinkled
+    whirlpool: { m: 'sk_stir' },                                 // 渦潮: stirred in a tightening circle
+    gravity: { m: 'sk_weigh' },                                  // 重力井戸: borne down by a weight, crushed shut
+    grasp: { m: 'sk_rise' },                                     // 闇の手: a grip taken from below
+    mark: { m: 'sk_brand' },                                     // 処刑の刻印: a cross cut with two fingers
     // ---- round you / ahead of you
-    shockwave: { m: 'push2' },                                   // ショックウェーブ
+    shockwave: { m: 'push2' },                                   // 衝撃波
     emp: { m: 'sk_burst' },                                      // EMPバースト: a clap low, flung open
     frostnova: { m: 'plant', both: true, hold: 0.3 },            // フロストノヴァ: both palms on the ground
-    groundpound: { m: 'sk_strike' },                             // グラウンドパウンド: the palm struck on the ground
-    quake: { m: 'slam', both: true },                            // アースクエイク: both fists
-    spikes: { m: 'sk_rip' },                                     // アーススパイク: slapped down, raked forward and up
-    barrier: { m: 'sk_lift' },                                   // ストーンウォール: hauled up out of the ground
-    drain: { m: 'sk_siphon' },                                   // ライフドレイン: drawn back to the body
-    harvest: { m: 'sk_reap' },                                   // ソウルハーベスト: a reaper's stroke, the souls taken in
-    holynova: { m: 'clasp', open: true },                        // ホーリーライト: a prayer, flung open
-    sk_rift: { m: 'sk_cleave' },                                 // ディメンションスラッシュ: cut straight down
-    blades: { m: 'sk_whirl' },                                   // ブレードワールウィンド: swung round in a circle
-    warcry: { m: 'sk_roar' },                                    // ウォークライ: the fist shaken overhead
-    summon: { m: 'sk_puppet' },                                  // サモンスケルトン: drawn up on strings
+    groundpound: { m: 'sk_strike' },                             // 地裂掌: the palm struck on the ground
+    quake: { m: 'slam', both: true },                            // 地震: both fists
+    spikes: { m: 'sk_rip' },                                     // 大地の棘: slapped down, raked forward and up
+    barrier: { m: 'sk_lift' },                                   // 石壁: hauled up out of the ground
+    drain: { m: 'sk_siphon' },                                   // 生命吸収: drawn back to the body
+    harvest: { m: 'sk_reap' },                                   // 魂の収穫: a reaper's stroke, the souls taken in
+    holynova: { m: 'clasp', open: true },                        // 聖なる光: a prayer, flung open
+    sk_rift: { m: 'sk_cleave' },                                 // 次元斬: cut straight down
+    blades: { m: 'sk_whirl' },                                   // 刃の旋風: swung round in a circle
+    warcry: { m: 'sk_roar' },                                    // 鬨の声: the fist shaken overhead
+    summon: { m: 'sk_puppet' },                                  // スケルトン召喚: drawn up on strings
     // ---- on yourself
-    chrono: { m: 'sk_watch', tick: (c, t) => { if (c.prop) c.prop.visible = t < 0.8; } },   // タイムスロウ: a pocket watch's crown pressed
-    rewind: { m: 'sk_unwind' },                                  // タイムリワインド: a dial pinched and wound back, snatched back
-    cloak: { m: 'sk_hood' },                                     // クローク: the hood drawn up over the brow
-    sk_shadow: { m: 'sk_send' },                                 // シャドウクローン: the shadows sent out to either side
-    sk_scale: { m: 'sk_scales' },                                // スケールズインヴォーク: the pans of a scale
-    healaura: { m: 'sk_spring' },                                // ヒーリングスプリング: water cupped from a spring
-    thornarmor: { m: 'sk_brace' },                               // ソーンアーマー: a braced guard, struck out
-    berserk: { m: 'channel', f: 'fist', hold: 0.4, body: 1.3 },  // バーサーク: fists clenched and trembling, torn apart
-    overdrive: { m: 'sk_slap' },                                 // バラージ: the gun slapped awake
-    ricostorm: { m: 'sk_zigzag' },                               // リコシェストーム: a ricochet's way traced
+    chrono: { m: 'sk_watch', tick: (c, t) => { if (c.prop) c.prop.visible = t < 0.8; } },   // 時間減速: a pocket watch's crown pressed
+    rewind: { m: 'sk_unwind' },                                  // 時間逆行: a dial pinched and wound back, snatched back
+    cloak: { m: 'sk_hood' },                                     // 透明化: the hood drawn up over the brow
+    sk_shadow: { m: 'sk_send' },                                 // 影分身: the shadows sent out to either side
+    sk_scale: { m: 'sk_scales' },                                // 天秤の祈り: the pans of a scale
+    healaura: { m: 'sk_spring' },                                // 癒しの泉: water cupped from a spring
+    thornarmor: { m: 'sk_brace' },                               // 茨の鎧: a braced guard, struck out
+    berserk: { m: 'channel', f: 'fist', hold: 0.4, body: 1.3 },  // 狂戦士化: fists clenched and trembling, torn apart
+    overdrive: { m: 'sk_slap' },                                 // 弾幕: the gun slapped awake
+    ricostorm: { m: 'sk_zigzag' },                               // 跳弾の嵐: a ricochet's way traced
   });
 })();

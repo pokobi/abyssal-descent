@@ -140,7 +140,7 @@ window.TT = {
     const k = await p.eval('TT.pick()');
     const up = await waitJs("!!document.querySelector('.pk-wrap.tome .pk-card')", 4000);
     const s = await J(p, "return { at: G.Tome.shownAt, st: G.game.state, anim: G.Tome.reading && G.Tome.reading.anim, n: document.querySelectorAll('.pk-card').length, t: (document.querySelector('.pk-title') || {}).textContent, hid: !G.Tome.list[0].g.visible };");
-    check(k && up && s.n === 2 && /チャプターⅠ/.test(s.t) && s.st === 'buff' && s.hid, `picked up: 一の巻 on the open scroll (${s.n} cards), the game held as on the perk screen (${s.st}), the scroll off the floor`);
+    check(k && up && s.n === 2 && /一の巻/.test(s.t) && s.st === 'buff' && s.hid, `picked up: 一の巻 on the open scroll (${s.n} cards), the game held as on the perk screen (${s.st}), the scroll off the floor`);
     check(s.anim && s.at > 0 && s.at <= 1.2, `the hands open it, the choice is up ${s.at && s.at.toFixed(2)} s after it is picked up (no more than 1.2 s)`);
 
     // ---------------- the choice taken away unchosen: laid back down, still owed

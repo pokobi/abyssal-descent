@@ -8,25 +8,25 @@
   let P, C, GM;
   D.init = function () { P = G.player; C = G.combat; GM = G.game; };
 
-  D.TIERS = [{ name: 'アッパー', from: 1 }, { name: 'ディープ', from: 26 }, { name: 'ネザー', from: 51 }];
+  D.TIERS = [{ name: '上層', from: 1 }, { name: '深層', from: 26 }, { name: '奈落', from: 51 }];
   D.tier = (n) => (n >= 51 ? 2 : n >= 26 ? 1 : 0);
 
   // ---------------------------------------------------------------- mutations
   // Each mutation changes how a foe behaves. Shown as icons on the HP bar and as a coloured aura.
   D.MUTS = [
-    { id: 'blink', name: 'ブリンク', icon: '🌀', col: 0x60a0ff, desc: '被弾すると一定確率でプレイヤーの近くへ瞬間移動する。' },
-    { id: 'warden', name: 'ウォード', icon: '🛡️', col: 0x80d0ff, desc: '周囲の仲間にシールドを張り続ける。' },
-    { id: 'volatile', name: 'バースト', icon: '💥', col: 0xff7020, desc: '倒されると少し遅れて爆発する。' },
-    { id: 'undying', name: 'アンダイイング', icon: '♻️', col: 0xe0e0a0, desc: '一度だけHP40%で蘇る。' },
-    { id: 'haste', name: 'ヘイスト', icon: '💨', col: 0x80ffb0, desc: '自分と周囲の仲間の移動速度を上げる。' },
-    { id: 'leech', name: 'ソウルドレイン', icon: '🩸', col: 0xc01030, desc: '攻撃を当てると少し回復する。' },
-    { id: 'gravity', name: 'グラビティ', icon: '🧲', col: 0x9060ff, desc: '定期的にプレイヤーを引き寄せる。' },
-    { id: 'mirror', name: 'ミラー', icon: '🪞', col: 0xd0e8ff, desc: '7〜10秒ごとに青く光る。光っている間（約2秒）に銃で撃つと、一部が自分に跳ね返る。' },
-    { id: 'splitter', name: 'スプリット', icon: '🧬', col: 0xa0e040, desc: '倒されると小さな分身を2体生む。' },
-    { id: 'frenzy', name: 'フレンジー', icon: '😈', col: 0xff3030, desc: 'HPが40%を切ると速く、攻撃間隔も短くなる。' },
-    { id: 'nullify', name: 'イミューン', icon: '🚫', col: 0xb0b0b0, desc: '状態異常・属性とスタンを一切受けない。' },
-    { id: 'hardshell', name: 'ハードシェル', icon: '🐚', col: 0xc8b89a, desc: '最大HPの60%にあたる硬いシールドを纏っている。' },
-    { id: 'ironface', name: 'アイアンフェイス', icon: '⛓️', col: 0x8a8c90, desc: '防御ダウンと防御無視が、半分しか効かない。' }, // (combat.js C.defK)
+    { id: 'blink', name: '瞬身', icon: '🌀', col: 0x60a0ff, desc: '被弾すると一定確率でプレイヤーの近くへ瞬間移動する。' },
+    { id: 'warden', name: '守護', icon: '🛡️', col: 0x80d0ff, desc: '周囲の仲間にシールドを張り続ける。' },
+    { id: 'volatile', name: '爆裂', icon: '💥', col: 0xff7020, desc: '倒されると少し遅れて爆発する。' },
+    { id: 'undying', name: '不屈', icon: '♻️', col: 0xe0e0a0, desc: '一度だけHP40%で蘇る。' },
+    { id: 'haste', name: '疾風', icon: '💨', col: 0x80ffb0, desc: '自分と周囲の仲間の移動速度を上げる。' },
+    { id: 'leech', name: '吸魂', icon: '🩸', col: 0xc01030, desc: '攻撃を当てると少し回復する。' },
+    { id: 'gravity', name: '重力', icon: '🧲', col: 0x9060ff, desc: '定期的にプレイヤーを引き寄せる。' },
+    { id: 'mirror', name: '鏡面', icon: '🪞', col: 0xd0e8ff, desc: '7〜10秒ごとに青く光る。光っている間（約2秒）に銃で撃つと、一部が自分に跳ね返る。' },
+    { id: 'splitter', name: '分裂', icon: '🧬', col: 0xa0e040, desc: '倒されると小さな分身を2体生む。' },
+    { id: 'frenzy', name: '狂乱', icon: '😈', col: 0xff3030, desc: 'HPが40%を切ると速く、攻撃間隔も短くなる。' },
+    { id: 'nullify', name: '無効化', icon: '🚫', col: 0xb0b0b0, desc: '状態異常・属性とスタンを一切受けない。' },
+    { id: 'hardshell', name: '硬殻', icon: '🐚', col: 0xc8b89a, desc: '最大HPの60%にあたる硬いシールドを纏っている。' },
+    { id: 'ironface', name: '鉄面', icon: '⛓️', col: 0x8a8c90, desc: '防御ダウンと防御無視が、半分しか効かない。' }, // (combat.js C.defK)
   ];
   // the one-character chip each shows on the HP bar (enemies.js)
   const CHIP = { blink: '瞬', warden: '守', volatile: '爆', undying: '不', haste: '疾', leech: '吸', gravity: '重', mirror: '鏡', splitter: '分', frenzy: '狂', nullify: '無', hardshell: '硬', ironface: '鉄' };
@@ -86,7 +86,7 @@
       } else if (e.mirT <= 0 && e.hasLOS !== false && !P.dead && P.pos.distanceTo(e.pos) < 40) {
         e.mirT = U.rand(7, 10); e.mirWarn = 0.8;
         G.fx.ring(e.pos.clone().setY(e.pos.y + 0.1), 2.4, 0xd0e8ff, 0.8); G.fx.flash(e.centerPos(), 0xd0e8ff, 45, 0.5, 9); G.sfx.magic(e.pos, 'holy');
-        if (!P.mirTip) { P.mirTip = true; G.ui.toastSmall && G.ui.toastSmall('🪞 ミラー — 青く光っている間に撃つと、ダメージが跳ね返る'); }
+        if (!P.mirTip) { P.mirTip = true; G.ui.toastSmall && G.ui.toastSmall('🪞 鏡面 — 青く光っている間に撃つと、ダメージが跳ね返る'); }
       }
     }
     if (m.haste) for (const o of G.enemies.inRadius(e.pos, 8)) if (!o.boss) o.hasteT = 0.5;
@@ -169,7 +169,7 @@
       for (let i = 0; i < 26; i++) G.fx.add.spawn(c.x, c.y, c.z, U.rand(-4, 4), U.rand(2, 7), U.rand(-4, 4), 0.9, 0.16, 0.02, 1.6, 1.4, 0.75, 1, 6, 1);
       G.sfx.monster(e.pos, 'roar', e.def.pitch * 1.15, 0.9);
       G.sfx.heal && G.sfx.heal();
-      G.ui.feed(`♻️ ${e.def.name} がアンダイイングの力で蘇った`);
+      G.ui.feed(`♻️ ${e.def.name} が不屈の力で蘇った`);
     }
     if (e.stateT <= 0) {
       e.hp = e.maxHp * 0.4; e.state = 'chase'; e.stateT = 0; e.atkCd = Math.max(e.atkCd, 0.6);
@@ -209,10 +209,10 @@
 
   // ---------------------------------------------------------------- anomalies
   D.ANOMS = [
-    { id: 'darkness', name: 'ダークネス', icon: '🌑', desc: '光が奪われる。手元の灯りだけが頼り。' },
-    { id: 'meteor', name: 'メテオレイン', icon: '☄️', desc: '頭上から火球が降り注ぐ。落ちる所に赤い円が出る。' },
-    { id: 'stalker', name: 'チェイサー', icon: '👁️‍🗨️', desc: 'しばらくすると倒せないチェイサーが現れ、ゆっくり追ってくる。エリアを片付けると消える。' },
-    { id: 'miasma', name: 'ミアズマ', icon: '☁️', desc: '毒の霧が漂い、プレイヤーに寄ってくる。中にいるとHPが削れる。' },
+    { id: 'darkness', name: '暗黒', icon: '🌑', desc: '光が奪われる。手元の灯りだけが頼り。' },
+    { id: 'meteor', name: '隕石雨', icon: '☄️', desc: '頭上から火球が降り注ぐ。落ちる所に赤い円が出る。' },
+    { id: 'stalker', name: '追跡者', icon: '👁️‍🗨️', desc: 'しばらくすると倒せない追跡者が現れ、ゆっくり追ってくる。エリアを片付けると消える。' },
+    { id: 'miasma', name: '瘴気', icon: '☁️', desc: '毒の霧が漂い、プレイヤーに寄ってくる。中にいるとHPが削れる。' },
   ];
   D.ANOM_BY_ID = Object.fromEntries(D.ANOMS.map((a) => [a.id, a]));
   const COMBAT_KINDS = ['combat', 'elite', 'cursed', 'vault', 'trial'];
@@ -250,7 +250,7 @@
     A.dark.spot.intensity = 0; A.spot0 = A.dark.spot;
     GM.setDarkness(false);
     A.dark = null; A.list = A.list.filter((id) => id !== 'darkness');
-    G.ui.toastSmall('🌅 ダークネスが晴れた');
+    G.ui.toastSmall('🌅 暗黒が晴れた');
   };
   D.anomText = () => (D.cur && D.cur.list.length ? D.cur.list.map((id) => D.ANOM_BY_ID[id].icon + D.ANOM_BY_ID[id].name).join(' ') : '');
   D.endArea = function () {
@@ -311,9 +311,9 @@
         const e = GM.spawnEnemy({ def: G.ENEMY_BY_ID.wraith_normal || G.ENEMIES.find((x) => x.plan === 'wraith'), noMut: true });
         if (e) {
           A.stalker = e; e.stalker = true; e.invuln = true; e.ignoreCount = true; e.noReward = true; e.champion = true;
-          e.speed = 3.0; e.dmg = P.stats.maxHp * 0.35; e.def = Object.assign({}, e.def, { name: 'アビスチェイサー', flyer: true });
+          e.speed = 3.0; e.dmg = P.stats.maxHp * 0.35; e.def = Object.assign({}, e.def, { name: '深淵の追跡者', flyer: true });
           e.model.group.scale.setScalar(1.6); e.makeCurseRing(0x400010);
-          G.ui.toast('👁️‍🗨️ チェイサーが現れた — 倒せない。急いでエリアを片付けろ！', 'warn'); G.sfx.monster(e.pos, 'roar', 0.35, 1.3);
+          G.ui.toast('👁️‍🗨️ 追跡者が現れた — 倒せない。急いでエリアを片付けろ！', 'warn'); G.sfx.monster(e.pos, 'roar', 0.35, 1.3);
         } else A.stalkT = 5;
       }
     }
@@ -340,7 +340,7 @@
 
   // codex entries (mutations & anomalies are "discovered" when first met)
   D.CODEX = [
-    { id: 'mut_pileres', name: 'インパクト耐性 Ⅰ〜Ⅲ', icon: '🪨', rarity: 'epic', desc: 'パイルドライバーの衝撃を受け流す。Ⅰ: -30% / Ⅱ: -55% / Ⅲ: -75%。', cat: '耐性' },
+    { id: 'mut_pileres', name: '衝撃耐性 Ⅰ〜Ⅲ', icon: '🪨', rarity: 'epic', desc: 'パイルドライバーの衝撃を受け流す。Ⅰ: -30% / Ⅱ: -55% / Ⅲ: -75%。', cat: '耐性' },
     ...D.MUTS.map((m) => ({ id: 'mut_' + m.id, name: '変異: ' + m.name, icon: m.icon, rarity: 'epic', desc: m.desc, cat: '変異' })),
     ...D.ANOMS.map((a) => ({ id: 'anom_' + a.id, name: '異変: ' + a.name, icon: a.icon, rarity: 'legendary', desc: a.desc + '\n（深層の戦闘エリアで発生することがある）', cat: '異変' })),
   ];

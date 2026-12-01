@@ -76,7 +76,7 @@ const secs = +process.argv[2] || 5;
     }
     check(doorDone, 'a door was found to test');
     check(destDone, 'a breakable thing was found to test');
-    // ---- the works' steel drums (ルインドパワープラント, field_plant.js): one broken on either screen leaves its crushed drum and oil on the other too
+    // ---- the works' steel drums (廃発電所, field_plant.js): one broken on either screen leaves its crushed drum and oil on the other too
     {
       // (the run's own choice of field kept, to be put back once the tests on chosen fields are done)
       const keep = 'window.__rf0 = window.__rf0 || G.Run.field; window.__lg0 = G.Run.legacy; 1';

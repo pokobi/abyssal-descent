@@ -847,7 +847,7 @@
     });
   };
 
-  // ================================================================ a spectral bell hanging above you (ドゥームベル): it swings and flares at each toll
+  // ================================================================ a spectral bell hanging above you (終焉の鐘): it swings and flares at each toll
   let bellGeo = null;
   VX.bell = function (follow, dur, tolls) {
     if (!bellGeo) { const pts = []; for (let i = 0; i <= 16; i++) { const y = i / 16; pts.push(new THREE.Vector2(0.2 + 0.8 * Math.pow(1 - y, 2.2) + (y < 0.06 ? 0.08 : 0), y)); } pts.push(new THREE.Vector2(0.001, 1.02)); bellGeo = new THREE.LatheGeometry(pts, 32); } // (wide mouth at the bottom, a closed crown on top)
@@ -915,7 +915,7 @@
       if (a < 0.01) discard;
       gl_FragColor = vec4(mix(uC, vec3(1.0), edge * trail * 0.5) * fogv * 0.45, clamp(a, 0.0, 1.0));
     }`;
-  // the ring of blades (ブレードワールウィンド / ソードストーム / the blade boon): r = their radius, hw = how far either side of it they cut (the hit reach)
+  // the ring of blades (刃の旋風 / 剣の嵐 / the blade boon): r = their radius, hw = how far either side of it they cut (the hit reach)
   VX.spinRing = function () {
     const m = new THREE.Mesh(areaGeo, mk(SPIN_VS, SPIN_FS, { uS: { value: 1 }, uR: { value: 3 }, uHW: { value: 1.2 }, uN: { value: 6 }, uPh: { value: 0 }, uA: { value: 0 }, uC: { value: tone(0xc8dcff) } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     m.frustumCulled = false; m.renderOrder = 6; m.visible = false; scene.add(m);
@@ -1173,7 +1173,7 @@
     add(new THREE.Mesh(arcGeo(0.5, 1, 1, 4), mk(SLASH_VS, SLASH_FS, { uP: { value: 0 }, uA: { value: 0 }, uC: { value: col3(0xffffff) }, uTail: { value: 0.5 } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
     add(new THREE.Mesh(waveGeo(4, 2), mk(WAVE_VS, WAVE_FS, { uA: { value: 0 }, uHalf: { value: 2 } }, { side: THREE.DoubleSide })));
     add(new THREE.Mesh(arcGeo(0.5, 1, 1, 4), crescentMat(0xffffff)));
-    add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mk(SHEET_VS, SHEET_FS, { uA: { value: 0 }, uFront: { value: 0 }, uHalf: { value: 1 } }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); // (the great wave's sheet of water on the ground: タイダルウェイブ)
+    add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mk(SHEET_VS, SHEET_FS, { uA: { value: 0 }, uFront: { value: 0 }, uHalf: { value: 1 } }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); // (the great wave's sheet of water on the ground: 大海嘯)
     for (const k of ['rock', 'ice', 'bone', 'blood', 'dark']) spikeKind(k);
     // the rime over a frozen foe (enemies.js rime) and the crystal a reaction drops (element.js): made here, so that they are warm
     // (coats over a foe's body, enemies.js coat: frost settling on what faces up - shoulders, head, the top of a blade - and a sick
@@ -1210,7 +1210,7 @@
   VX.warmShow = function () { const saved = warmMeshes.map((m) => [m, m.visible]); for (const m of warmMeshes) { m.visible = true; m.position.set(0, -500, 0); } return () => { for (const [m, v] of saved) m.visible = v; }; };
   VX.setFog = function (color, density) { FOG.c.value.set(color); FOG.d.value = density; };
   VX.setLit = function (k) { LIT.value = k; };
-  // ================================================================ 秘伝 (classes.js): フライングスワロー's flying crescent, フラッシュストローク's shaft of light
+  // ================================================================ 秘伝 (classes.js): 飛燕's flying crescent, 一閃's shaft of light
   // a crescent of a blade's edge: thick in the middle, tapering to two points, its leading (outer) edge white-hot, shimmering as it flies
   const CRES_FS = `uniform float uT; uniform float uA; uniform vec3 uC; uniform float uSeed; ${FOG_U}
     varying float vU; varying float vV2;
@@ -1231,7 +1231,7 @@
   const crescentMat = (col) => mk(SLASH_VS, CRES_FS, { uA: { value: 1 }, uC: { value: tone(col) }, uSeed: { value: Math.random() } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   let cresGeo = null, cresGlowGeo = null, scarGeo = null;
   const cresGeos = () => { if (cresGeo) return; cresGeo = arcGeo(0.86, 1.25, 2.4, 36); cresGlowGeo = arcGeo(0.6, 1.5, 2.7, 36); scarGeo = new THREE.PlaneGeometry(1, 1); scarGeo.rotateX(-Math.PI / 2); };
-  // フライングスワロー: from a along dir for len (the caller stops it short of a wall: broke = 1, it shatters there) at speed m/s, tilted about its line of
+  // 飛燕: from a along dir for len (the caller stops it short of a wall: broke = 1, it shatters there) at speed m/s, tilted about its line of
   // flight. Its edge in three thin layers (some body to it) inside a wide glow; afterimages left behind it; a shallow glowing cut and
   // sparks on the floor under it (when the floor is near); at a wall it bursts into splinters of light. The hits are classes.js's own.
   VX.skySlash = function (a, dir, len, speed, col, broke, tilt) {
@@ -1296,7 +1296,7 @@
       dispose() { scene.remove(g); for (const [mt] of mats) mt.dispose(); for (const gh of ghosts) { scene.remove(gh.m); gh.m.material.dispose(); } for (const m of scar.parts) scene.remove(m); scar.dark.dispose(); scar.glow.dispose(); },
     });
   };
-  // フラッシュストローク: a thick shaft of light from a to b (0.8 m across, the width its hit test uses), there at once, held a moment with a wide halo
+  // 一閃: a thick shaft of light from a to b (0.8 m across, the width its hit test uses), there at once, held a moment with a wide halo
   // round it, then thinning to a thread and gone in half a second
   VX.focusBeam = function (a, b, col) {
     const d = b.clone().sub(a), len = d.length() || 0.01, q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
@@ -1332,7 +1332,7 @@
     for (let i = dbg.length - 1; i >= 0; i--) { const d = dbg[i]; d.t -= dt; if (d.t <= 0) { scene.remove(d.o); d.o.geometry.dispose(); dbg.splice(i, 1); } }
   };
   VX.liveCount = () => live.length;
-  // ================================================================ ラッシュカット (abilities.js A.rushCut)
+  // ================================================================ 駆け抜け斬り (abilities.js A.rushCut)
   // Both are drawn with the slash's and the crescent's shaders (warmed in VX.init): no program of their own.
   // The wake: the air torn along the run, laid frame by frame from a to b (the blade's height): two thin sheets crossed along the way
   // (one level, one upright, so that it reads from any side), a line of steel bright down the middle of each, fading out w to either
@@ -1397,10 +1397,10 @@
   };
 })();
 
-// ================================================================ アーティラリーストライク・ブレイクスルー・ターゲットマーク (ultimates.js)
-// アーティラリーストライク: the flare (in the hand, thrown, lying where it fell with its coloured smoke blown off by the wind), each shell coming in (its
+// ================================================================ 支援砲撃・突破・標的指定 (ultimates.js)
+// 支援砲撃: the flare (in the hand, thrown, lying where it fell with its coloured smoke blown off by the wind), each shell coming in (its
 // shadow on the ground and the warning ring, the shell falling - through the ceiling where there is one) and the earth it throws up;
-// ブレイクスルー: the ground scraped by the charge and broken where it stops; ターゲットマーク: the marks on the targets (a thin diamond that closes on
+// 突破: the ground scraped by the charge and broken where it stops; 標的指定: the marks on the targets (a thin diamond that closes on
 // each, their outlines seen through walls). They keep a list of their own (VX.update and VX.clear run it too). Each takes positions,
 // numbers and, for a mark, the foe (or its number in co-op): coop/fxsync.js replays them by name on the other screens.
 (function () {
@@ -1625,7 +1625,7 @@
     G.fx.decal(V(x, y + 0.02, z), V(0, 1, 0), 'crack', r * 1.1, true);
   };
 
-  // ---------------- ブレイクスルー ----------------
+  // ---------------- 突破 ----------------
   // the ground scraped up under the charge at p (the feet), dir its way: dirt and grit kicked out to both sides and back
   VX.scrape = function (p, dir) {
     const sx = -dir.z, sz = dir.x;
@@ -1682,7 +1682,7 @@
     });
   };
 
-  // ---------------- ターゲットマーク: the mark on a target ----------------
+  // ---------------- 標的指定: the mark on a target ----------------
   // A thin diamond of pale brass that closes on the foe from three times its size in a fifth of a second, turning a quarter as it closes,
   // and stays on it at one size on the screen, seen through walls; a short line under it runs down with the time left. In its last
   // second it flickers; at the end it opens a little and is gone; on a foe that falls it snaps shut. The foe itself: where it is hidden,

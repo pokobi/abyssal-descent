@@ -1,6 +1,6 @@
 'use strict';
 // The HP bar guides (hpguide.js): what comes back to the bar, when, and the thresholds above it, declared by boons, perks and timed heals.
-// クロックワークハート: the band is 40% of the damage taken since the last turn, the line along its foot follows its 10 s, the turn heals and the band goes;
+// 時計仕掛けの心臓: the band is 40% of the damage taken since the last turn, the line along its foot follows its 10 s, the turn heals and the band goes;
 // with nothing held nothing is seen. Then each of the others that declare a guide, one at a time: the value and the look agree.
 //   node tests/hpguide_test.js
 const path = require('path');
@@ -49,7 +49,7 @@ window.T = {
     let r = await J(p, 'return T.read();');
     check(!r.bands.length && !r.rows.length && !r.marks.length, `no guide held: no band, line or mark (${JSON.stringify([r.bands, r.rows, r.marks])})`);
 
-    // ---- クロックワークハート
+    // ---- 時計仕掛けの心臓
     await J(p, "T.give(['r_myth1']); const s = G.player.buffState.r_myth1 = {}; s.t = 1; s.acc = 0; return 1;"); await p.frames(4);
     r = await J(p, 'return T.read();');
     check(!r.bands.length && !r.rows.length, `clockwork, nothing taken: no band and no line (${JSON.stringify([r.bands, r.rows])})`);
@@ -68,7 +68,7 @@ window.T = {
     check(!r.bands.length && r.fired > before.fired, `the band goes into the bar (bands ${r.bands.length}, fired ${before.fired} -> ${r.fired})`);
     check(await p.eval("!!document.querySelector('.hpg-melt.go')"), 'the melting flash was started over the healed part');
 
-    // ---- thresholds: 命綱 (30%, ready then cooling), スタンドファスト (80%) and 不死身 (50%, in its place when both are held)
+    // ---- thresholds: 命綱 (30%, ready then cooling), 踏みとどまり (80%) and 不死身 (50%, in its place when both are held)
     await J(p, "T.reset(); T.give(['d_lifeline']); return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && near(r.marks[0].at, 30, 0.01) && !/wait/.test(r.marks[0].cls), `命綱: a notch at 30%, ready (${JSON.stringify(r.marks)})`);
@@ -80,23 +80,23 @@ window.T = {
     check(r.marks.length === 1 && /wait/.test(r.marks[0].cls), `命綱 used: the notch dims (${JSON.stringify(r.marks)})`);
     await J(p, "T.reset(); T.give(['d_grit']); return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
-    check(r.marks.length === 1 && near(r.marks[0].at, 80, 0.01) && /\bon\b/.test(r.marks[0].cls), `スタンドファスト: a notch at 80%, lit at full HP (${JSON.stringify(r.marks)})`);
+    check(r.marks.length === 1 && near(r.marks[0].at, 80, 0.01) && /\bon\b/.test(r.marks[0].cls), `踏みとどまり: a notch at 80%, lit at full HP (${JSON.stringify(r.marks)})`);
     await J(p, "T.give(['d_undying']); G.player.hp = G.player.stats.maxHp * 0.4; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
-    check(r.marks.length === 1 && near(r.marks[0].at, 50, 0.01) && !/\bon\b/.test(r.marks[0].cls), `不死身 with スタンドファスト: only its notch at 50%, not lit below it (${JSON.stringify(r.marks)})`);
-    // ラストスタンド (25%) lights below it; ブラッドデット is a curse's notch at 40%; 背水 (突撃兵) at 50%
+    check(r.marks.length === 1 && near(r.marks[0].at, 50, 0.01) && !/\bon\b/.test(r.marks[0].cls), `不死身 with 踏みとどまり: only its notch at 50%, not lit below it (${JSON.stringify(r.marks)})`);
+    // 最後の抵抗 (25%) lights below it; 血の負債 is a curse's notch at 40%; 背水 (突撃兵) at 50%
     await J(p, "T.reset(); T.give(['d_laststand', 'c_debt']); G.player.hp = G.player.stats.maxHp * 0.2; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     const ls = r.marks.find((m) => near(m.at, 25, 0.01)), debt = r.marks.find((m) => near(m.at, 40, 0.01));
-    check(!!ls && /\bon\b/.test(ls.cls) && !!debt && /curse/.test(debt.cls) && !/\bon\b/.test(debt.cls), `ラストスタンド lit below 25%, ブラッドデット a curse's notch at 40%, not draining below it (${JSON.stringify(r.marks)})`);
+    check(!!ls && /\bon\b/.test(ls.cls) && !!debt && /curse/.test(debt.cls) && !/\bon\b/.test(debt.cls), `最後の抵抗 lit below 25%, 血の負債 a curse's notch at 40%, not draining below it (${JSON.stringify(r.marks)})`);
     await J(p, "T.reset(); G.player.cls = 'assault'; G.player.perks = ['assault_2b']; G.player.recalc(); G.player.hp = G.player.stats.maxHp * 0.3; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && near(r.marks[0].at, 50, 0.01) && /\bon\b/.test(r.marks[0].cls), `背水: a notch at 50%, lit below it (${JSON.stringify(r.marks)})`);
 
-    // ---- ライフファウンテン and マジックバリア wait for a time with nothing promised: they draw nothing
+    // ---- 生命の泉 and 魔力障壁 wait for a time with nothing promised: they draw nothing
     await J(p, "T.reset(); G.player.perks = []; T.give(['d_spring', 'd_shieldregen']); G.player.hp = G.player.stats.maxHp * 0.5; G.player.lastHurtT = G.game.time - 1.5; return 1;"); await p.frames(2);
     r = await J(p, 'return T.read();');
-    check(!r.bands.length && !r.rows.length && !r.marks.length, `ライフファウンテン and マジックバリア: nothing on the bar (${JSON.stringify([r.bands, r.rows, r.marks])})`);
+    check(!r.bands.length && !r.rows.length && !r.marks.length, `生命の泉 and 魔力障壁: nothing on the bar (${JSON.stringify([r.bands, r.rows, r.marks])})`);
 
     // ---- healing over time (a potion's regen): the band is what is left of it
     await J(p, "T.reset(); G.player.hp = G.player.stats.maxHp * 0.3; G.combat.temp('regen_h_regen', 10, { hpRegen: 3 }, '💉'); return 1;"); await p.frames(3);

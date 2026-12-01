@@ -21,7 +21,7 @@
       mods: { armor: 0.1, maxHp: 20, moveSpeed: -0.12, slideBoost: -0.4 }, minus: '移動速度-12%、スライディングの距離-40%', favName: '防具・盾、防御の加護',
       fav: (o) => o.kind === 'armor' || (o.kind === 'melee' && !!o.guard && o.guard[0] >= 0.75), look: '板金の鎧と大きな肩当て、茶色の陣羽織とマント、顔まで覆う兜', role: '前に立って受け止める' },
     { id: 'mage', name: '術士', icon: '🔮', col: '#b07aff', gun: 't_rivet', atts: { core: 'c_water' }, melee: 'm_basic', skill: 'fireball', ult: 'ult_tsunami', grapple: 20,
-      mods: { elIcd: 0.4, maxHp: -15 }, minus: '最大HP-15', favName: '属性コア・属性のスキル、属性・状態異常・スキルブーストの加護',
+      mods: { elIcd: 0.4, maxHp: -15 }, minus: '最大HP-15', favName: '属性コア・属性のスキル、属性・状態異常・スキル強化の加護',
       fav: (o) => (o.kind === 'attachment' && o.slot === 'core') || (o.kind === 'skill' && G.Elem && !!G.Elem.skEl(o.id)), look: '紫のフード付きローブ。フードの奥で目が光り、まわりに属性の光球が浮く', role: '属性反応で崩す' },
     // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag); weak to foes that get in close (CL.hurtMul)
     { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_bandolier', grapple: 18,
@@ -29,49 +29,49 @@
       fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
       look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
   ];
-  // ---------------- the class's own effect (トレイト): what every run starts with ----------------
+  // ---------------- the class's own effect (固有効果): what every run starts with ----------------
   // rows: [what, how much]; notes: the rest of the rule in words
   const PAS = {
     soldier: { name: '目利き', icon: '🃏', short: '加護の選択肢が1枚多く、無料リロールも1回多い', rows: [['加護の選択肢', '+1枚'], ['加護の無料リロール', '+1回']],
       notes: [] },
-    assault: { name: 'ブリッツ', icon: '💨', short: '近い敵ほど大ダメージ', rows: [['近い敵への与ダメ（0mで最大、12mで0）', '+30%']],
+    assault: { name: '突貫', icon: '💨', short: '近い敵ほど大ダメージ', rows: [['近い敵への与ダメ（0mで最大、12mで0）', '+30%']],
       notes: [] },
-    sniper: { name: 'フォーカス', icon: '🎯', short: 'ためるほど強い1発。頭を撃てばゲージが戻る', rows: [['ゲージに応じた与ダメ（満タン時）', '+40%'], ['撃った弾', '1体ピアース'], ['ヘッドショットで戻るゲージ', '50%'], ['ヘッドショットで倒した時', '全部戻る']],
+    sniper: { name: '一点集中', icon: '🎯', short: 'ためるほど強い1発。頭を撃てばゲージが戻る', rows: [['ゲージに応じた与ダメ（満タン時）', '+40%'], ['撃った弾', '1体貫通'], ['ヘッドショットで戻るゲージ', '50%'], ['ヘッドショットで倒した時', '全部戻る']],
       notes: ['ADS中にゲージがたまる（1.5秒で満タン）。撃つと0、ADSをやめると1秒で半分減る。', '腰だめ撃ちには乗らない。'] },
-    blade: { name: 'チェインスラッシュ', icon: '⚔️', short: '近接を当て続けるほど、攻撃も移動も速くなる', rows: [['近接を当てるとたまる層の上限', '5層']],
+    blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど、攻撃も移動も速くなる', rows: [['近接を当てるとたまる層の上限', '5層']],
       notes: ['1層につき近接の攻撃速度+5%・移動速度+3%。', '当てるたびに7.5秒続く。切れると全部なくなる。'] },
-    heavy: { name: 'アイアンウォール', icon: '🛡️', short: '攻撃を受けると、しばらく硬くなる', rows: [['ダメージを受けた後3秒間の被ダメ', '-10%'], ['常に被ダメ', '-10%']],
+    heavy: { name: '鉄壁', icon: '🛡️', short: '攻撃を受けると、しばらく硬くなる', rows: [['ダメージを受けた後3秒間の被ダメ', '-10%'], ['常に被ダメ', '-10%']],
       notes: [] },
-    mage: { name: 'リアクションブースト', icon: '🔮', short: '属性反応のダメージが大きい', rows: [['反応のダメージ（凍結の時間なども）', '+20%'], ['沸騰・熱融の倍率', '+0.1'], ['銃の属性付与の間隔', '1.5秒']],
+    mage: { name: '反応強化', icon: '🔮', short: '属性反応のダメージが大きい', rows: [['反応のダメージ（凍結の時間なども）', '+20%'], ['沸騰・熱融の倍率', '+0.1'], ['銃の属性付与の間隔', '1.5秒']],
       notes: [] },
-    grenadier: { name: 'パウダーケグ', icon: '💣', short: 'フラググレネードが尽きず、爆発が大きい。自分の爆発で傷つかない', rows: [['フラググレネード', '減らない（∞）'], ['爆発の半径', '+25%'], ['自分の爆発で受けるダメージ', 'なし']],
-      notes: ['フラググレネードは持っていなくても投げられ、グレネードランチャーでも撃てる。'] },
+    grenadier: { name: '火薬庫', icon: '💣', short: '破片手榴弾が尽きず、爆発が大きい。自分の爆発で傷つかない', rows: [['破片手榴弾', '減らない（∞）'], ['爆発の半径', '+25%'], ['自分の爆発で受けるダメージ', 'なし']],
+      notes: ['破片手榴弾は持っていなくても投げられ、グレネードランチャーでも撃てる。'] },
   };
   for (const c of CL.LIST) c.pas = PAS[c.id];
-  // ---------------- 秘伝: after a guardian falls, one of two. The first guardian: チャプターⅠ (the numbers of the class grow), the second: チャプターⅡ
+  // ---------------- 秘伝: after a guardian falls, one of two. The first guardian: 一の巻 (the numbers of the class grow), the second: 二の巻
   // (a new way to fight). Easy has two guardians, the last ending the run: both at the first. The pairs are fixed (seen on the class screen).
   const PK = (id, name, icon, desc) => ({ id, name, icon, desc });
   const PERKS = {
-    soldier: [[PK('soldier_1a', 'セレクション', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', 'リドロー', '🎲', '加護の無料リロール +1回')],
-      [PK('soldier_2a', 'レアファインド', '💎', '加護の選択肢に、レア以上の加護が2倍出やすくなる'), PK('soldier_2b', 'ベテランズレディネス', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +2.5%、レア +5%、エピック +10%、レジェンダリー +20%、ミシック +40%）')]],
-    assault: [[PK('assault_1a', 'クローズイン', '👊', 'ブリッツの与ダメが +40%、効く距離が 15m になる'), PK('assault_1b', 'ブラッドラッシュ', '🩸', '敵を倒すとHP30回復。5秒間移動速度 +25%')],
-      [PK('assault_2a', 'ランペイジ', '🐗', 'スライディングでぶつかった敵に重撃のダメージを与え、1秒間スタンさせる。スライディングの距離 +30%'), PK('assault_2b', 'バックトゥウォール', '🌊', 'HPが半分未満の間、与ダメ +30%・連射速度 +20%')]],
-    sniper: [[PK('sniper_1a', 'ホークアイ', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大 +40%）'), PK('sniper_1b', 'ワンショットソウル', '🔂', 'ゲージのたまる速さ +100%。満タンの1発のヘッドショットで弾が1発戻り、倒せばさらに1発戻る')],
-      [PK('sniper_2a', 'バイタルピアス', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', 'フラッシュストローク', '⚡', '満タンの1発が太い光の筋になり、線上の敵をすべて貫く。ピアースでダメージが落ちない')]],
-    blade: [[PK('blade_1a', 'ディープチェインスラッシュ', '🌀', 'チェインスラッシュの層の上限が7層になる'), PK('blade_1b', 'ライトボディ', '🍃', '近接武器を持っている間、移動速度 +10%')],
-      [PK('blade_2a', 'フォーサイト', '👁️', '近接武器を持っている間、被弾直前のガード（リロード）でパリィする。近接攻撃には重撃の200%のダメージを返す。遠距離攻撃は防ぐだけ'), PK('blade_2b', 'フライングスワロー', '🕊️', '重撃で前へ斬撃を飛ばす。斬撃は敵を貫き、重撃の60%のダメージを与える')]],
-    heavy: [[PK('heavy_1a', 'ステッドファスト', '🏯', '常時の被ダメが -20% になる'), PK('heavy_1b', 'テイクルート', '🌳', '自分が受けるノックバック -50%')],
-      [PK('heavy_2a', 'ポータブルシールド', '🔰', 'ADS中、前からの攻撃を防ぐ盾を構える。耐久は最大HPの60%で、構えていない間に回復する。壊れると20秒で戻る'), PK('heavy_2b', 'アンブレイカブル', '💢', 'HPが0になる攻撃を受けても、HP1で耐えて2秒間無敵になる（90秒に1回）')]],
-    mage: [[PK('mage_1a', 'エレメンタルトレント', '🌊', '反応のダメージが +35% になる'), PK('mage_1b', 'キャストカット', '📜', '属性を持つスキル・アルティメットのクールタイム -20%')],
-      [PK('mage_2a', 'アルカナサージ', '🔥', '反応を起こすたびに8秒間与ダメ +4%（最大 +40%）'), PK('mage_2b', 'アルカナバリア', '🔷', '反応を起こすたびにオーバーシールド +8（最大80）')]],
-    grenadier: [[PK('grenadier_1a', 'ロングスロー', '🦾', '投擲物の飛距離とグレネードランチャーの弾速 +40%'), PK('grenadier_1b', 'インパクトフューズ', '💥', 'グレネードランチャーの弾が着弾で爆発する')],
-      [PK('grenadier_2a', 'クラスターシェル', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）'), PK('grenadier_2b', 'ブラストプレッシャー', '🧱', '爆発が敵に与えるノックバック 2倍。壁に当たった敵は1秒スタンし、追加で50%のダメージ')]],
+    soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', '仕切り直し', '🎲', '加護の無料リロール +1回')],
+      [PK('soldier_2a', '掘り出し物', '💎', '加護の選択肢に、レア以上の加護が2倍出やすくなる'), PK('soldier_2b', '百戦の備え', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +2.5%、レア +5%、エピック +10%、レジェンダリー +20%、ミシック +40%）')]],
+    assault: [[PK('assault_1a', '肉薄', '👊', '突貫の与ダメが +40%、効く距離が 15m になる'), PK('assault_1b', '血の昂り', '🩸', '敵を倒すとHP30回復。5秒間移動速度 +25%')],
+      [PK('assault_2a', '猛進', '🐗', 'スライディングでぶつかった敵に重撃のダメージを与え、1秒間スタンさせる。スライディングの距離 +30%'), PK('assault_2b', '背水', '🌊', 'HPが半分未満の間、与ダメ +30%・連射速度 +20%')]],
+    sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大 +40%）'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ +100%。満タンの1発のヘッドショットで弾が1発戻り、倒せばさらに1発戻る')],
+      [PK('sniper_2a', '急所穿ち', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり、線上の敵をすべて貫く。貫通でダメージが落ちない')]],
+    blade: [[PK('blade_1a', '深い連斬', '🌀', '連斬の層の上限が7層になる'), PK('blade_1b', '軽身', '🍃', '近接武器を持っている間、移動速度 +10%')],
+      [PK('blade_2a', '見切り', '👁️', '近接武器を持っている間、被弾直前のガード（リロード）でパリィする。近接攻撃には重撃の200%のダメージを返す。遠距離攻撃は防ぐだけ'), PK('blade_2b', '飛燕', '🕊️', '重撃で前へ斬撃を飛ばす。斬撃は敵を貫き、重撃の60%のダメージを与える')]],
+    heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメが -20% になる'), PK('heavy_1b', '根を張る', '🌳', '自分が受けるノックバック -50%')],
+      [PK('heavy_2a', '携行防盾', '🔰', 'ADS中、前からの攻撃を防ぐ盾を構える。耐久は最大HPの60%で、構えていない間に回復する。壊れると20秒で戻る'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けても、HP1で耐えて2秒間無敵になる（90秒に1回）')]],
+    mage: [[PK('mage_1a', '元素の奔流', '🌊', '反応のダメージが +35% になる'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム -20%')],
+      [PK('mage_2a', '昂る理', '🔥', '反応を起こすたびに8秒間与ダメ +4%（最大 +40%）'), PK('mage_2b', '理の障壁', '🔷', '反応を起こすたびにオーバーシールド +8（最大80）')]],
+    grenadier: [[PK('grenadier_1a', '遠投', '🦾', '投擲物の飛距離とグレネードランチャーの弾速 +40%'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する')],
+      [PK('grenadier_2a', '子母弾', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）'), PK('grenadier_2b', '爆圧', '🧱', '爆発が敵に与えるノックバック 2倍。壁に当たった敵は1秒スタンし、追加で50%のダメージ')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
-  // HP bar guides (hpguide.js): バックトゥウォール works below half health - a notch there, lit while it works
+  // HP bar guides (hpguide.js): 背水 works below half health - a notch there, lit while it works
   CL.PERK.assault_2b.hpGuide = () => [{ kind: 'mark', at: 0.5, side: 'below' }];
-  CL.TIER = ['チャプターⅠ', 'チャプターⅡ'];
+  CL.TIER = ['一の巻', '二の巻'];
   CL.BY = Object.fromEntries(CL.LIST.map((c) => [c.id, c]));
   CL.DEFAULT = 'soldier';
   CL.of = (id) => CL.BY[id] || CL.BY[CL.DEFAULT];
@@ -94,7 +94,7 @@
   // the perks a player holds (only those of their class: a class changed in the dev menu leaves none behind)
   CL.perksOf = (P) => ((P && P.perks) || []).filter((id) => CL.PERK[id] && CL.PERK[id].cls === P.cls);
   CL.has = (id) => { const P = G.player; return !!P && !!P.perks && P.perks.indexOf(id) >= 0 && !!CL.PERK[id] && CL.PERK[id].cls === P.cls; };
-  // ベテランズレディネス (兵士): damage for every boon held, by its rarity (each stack counts)
+  // 百戦の備え (兵士): damage for every boon held, by its rarity (each stack counts)
   const VETERAN = { common: 0.025, uncommon: 0.025, rare: 0.05, epic: 0.1, legendary: 0.2, mythic: 0.4 };
   // the class's strength / weakness as stats (folded in by Player.recalc), the grapple's own cooldown, and what its perks add to them
   CL.mods = function (P) {
@@ -103,7 +103,7 @@
     if (on('soldier_1a')) add('buffChoices', 1);
     if (on('assault_2a')) add('slideBoost', 0.3);
     if (on('heavy_1a')) add('armor', 0.1);
-    if (on('grenadier_1a')) add('throwPow', 0.4); // ロングスロー (the grenade launcher's rounds ride on throwPow too: weapons.js fireProjectile)
+    if (on('grenadier_1a')) add('throwPow', 0.4); // 遠投 (the grenade launcher's rounds ride on throwPow too: weapons.js fireProjectile)
     if (on('soldier_2b') && P.buffs) { let a = 0; for (const [id, n] of P.buffs) { const b = G.BUFF_BY_ID[id]; if (b && b.cat !== 'curse') a += (VETERAN[b.rarity] || 0) * (n || 1); } add('dmg', a); }
     return m;
   };
@@ -121,11 +121,11 @@
   // the running state (stacks, gauges, timers), kept on the player and cleared with the kit
   const S = () => { const P = G.player; return P._cs || (P._cs = { blade: 0, bladeT: 0, focus: 0, ironT: 0 }); };
   CL.state = S;
-  // 突撃兵: close range (smooth, 0 m best, 12 m nothing; クローズイン: 15 m, +40%), far away a little less; バックトゥウォール: below half health. 術士 アルカナサージ: its stacks.
-  // 狙撃手 ホークアイ: a gun's hit farther off, stronger
+  // 突撃兵: close range (smooth, 0 m best, 12 m nothing; 肉薄: 15 m, +40%), far away a little less; 背水: below half health. 術士 昂る理: its stacks.
+  // 狙撃手 鷹の目: a gun's hit farther off, stronger
   CL.dmgAdd = function (P, dist, src) {
     let a = 0;
-    if (is('sniper') && CL.has('sniper_1a') && src === 'bullet') a += 0.4 * Math.min(1, dist / 30); // ホークアイ (0 m nothing, 30 m and beyond +40%)
+    if (is('sniper') && CL.has('sniper_1a') && src === 'bullet') a += 0.4 * Math.min(1, dist / 30); // 鷹の目 (0 m nothing, 30 m and beyond +40%)
     if (is('assault')) {
       if (dist >= 20) a -= 0.2;
       else { const far = CL.has('assault_1a'); a += Math.max(0, 1 - dist / (far ? 15 : 12)) * (far ? 0.4 : 0.3); }
@@ -135,21 +135,21 @@
     return a;
   };
   CL.backWater = () => CL.has('assault_2b') && G.player.hp < G.player.stats.maxHp * 0.5;
-  CL.fireAdd = () => (CL.backWater() ? 0.2 : 0); // バックトゥウォール (突撃兵)
-  // 剣士: its stacks (+3% each), ライトボディ with the melee weapon in hand; 突撃兵 ブラッドラッシュ: a burst of speed after a kill
+  CL.fireAdd = () => (CL.backWater() ? 0.2 : 0); // 背水 (突撃兵)
+  // 剣士: its stacks (+3% each), 軽身 with the melee weapon in hand; 突撃兵 血の昂り: a burst of speed after a kill
   CL.moveAdd = function () {
     let a = 0;
     if (is('blade')) { a += CL.blade() * 0.03; if (CL.has('blade_1b') && G.player.meleeMode) a += 0.1; }
     if (CL.rushLeft() > 0) a += 0.25;
     return a;
   };
-  // 剣士: stacks on every melee swing that lands (ディープチェインスラッシュ: up to 7)
+  // 剣士: stacks on every melee swing that lands (深い連斬: up to 7)
   CL.bladeMax = () => (CL.has('blade_1a') ? 7 : 5);
   CL.blade = () => { if (!is('blade')) return 0; const s = S(); if (s.blade && s.bladeT <= now()) s.blade = 0; return s.blade; };
   CL.onMeleeHit = function () { if (!is('blade')) return; const s = S(); s.blade = Math.min(CL.bladeMax(), CL.blade() + 1); s.bladeT = now() + 7.5; };
   CL.meleeSpeed = () => 1 + CL.blade() * 0.05;
   // 狙撃手: the focus gauge (filled while aiming down the sights): a shot is stronger by as much as the gauge holds (full +40%, half +20%) and
-  // every shot goes through one foe. Only a full shot is バイタルピアス's sure crit and フラッシュストローク's beam (through all, 0.8 m across)
+  // every shot goes through one foe. Only a full shot is 急所穿ち's sure crit and 一閃's beam (through all, 0.8 m across)
   CL.focus = () => (is('sniper') ? S().focus : 0);
   CL.spreadMul = (ads) => (is('sniper') ? 1 + 0.4 * (1 - ads) : 1);
   CL.shot = function (s) {
@@ -161,7 +161,7 @@
     return o;
   };
   // a shot has struck (weapons.js traceShot, after the blow): a head gives half the gauge back, a head kill all of it (the start effect);
-  // ワンショットソウル: a full shot's head a round, its kill one more
+  // 一発入魂: a full shot's head a round, its kill one more
   CL.focusHit = function (e, info, s) {
     const f = s && s.focusShot; if (!f || !info.head || !is('sniper')) return;
     const P = G.player, st = S(), w = P.weapon, killed = !e.alive;
@@ -169,8 +169,8 @@
     if (!f.head) { f.head = true; st.focus = Math.max(st.focus, 0.5); if (f.full && CL.has('sniper_1b')) mag(1); }
     if (killed && !f.kill) { f.kill = true; st.focus = 1; if (f.full && CL.has('sniper_1b')) mag(1); }
   };
-  CL.sureCrit = (s, info) => !!(s && s.focusShot && s.focusShot.full && info.head && CL.has('sniper_2a')); // バイタルピアス (a full shot only)
-  // 重装兵: a hit opens 3 s of アイアンウォール (-10%); テイクルート halves the knockback taken (combat.js damagePlayer / player.js)
+  CL.sureCrit = (s, info) => !!(s && s.focusShot && s.focusShot.full && info.head && CL.has('sniper_2a')); // 急所穿ち (a full shot only)
+  // 重装兵: a hit opens 3 s of 鉄壁 (-10%); 根を張る halves the knockback taken (combat.js damagePlayer / player.js)
   CL.ironOn = () => is('heavy') && S().ironT > now();
   CL.ironRed = () => (CL.ironOn() ? 0.1 : 0);
   CL.onHurt = function () { if (is('heavy')) S().ironT = now() + 3; };
@@ -184,19 +184,19 @@
   };
   CL.knockK = () => (CL.has('heavy_1b') ? 0.5 : 1);
   // ---- 擲弾兵 (the grenade launcher's side of it is in weapons.js / abilities.js / combat.js) ----
-  // パウダーケグ: fragmentation grenades never run out (they can be thrown or fired with none in the pockets), your own blasts do not hurt you
+  // 火薬庫: fragmentation grenades never run out (they can be thrown or fired with none in the pockets), your own blasts do not hurt you
   CL.infFrag = () => is('grenadier');
   CL.selfBlastSafe = () => is('grenadier');
-  // クラスターシェル: every throwable of yours (by hand, from the launcher, from the ultimate) scatters 3 small ones of its own kind
+  // 子母弾: every throwable of yours (by hand, from the launcher, from the ultimate) scatters 3 small ones of its own kind
   CL.clusterAll = () => CL.has('grenadier_2a');
-  // ブラストプレッシャー: your blasts throw foes twice as hard; one thrown into a wall is stunned (combat.js slamWatch)
+  // 爆圧: your blasts throw foes twice as hard; one thrown into a wall is stunned (combat.js slamWatch)
   CL.blastKnockK = () => (CL.has('grenadier_2b') ? 2 : 1);
   CL.slam = () => CL.has('grenadier_2b');
-  // インパクトフューズ: the grenade launcher's rounds burst on whatever they meet first (a floor, a wall, a foe) instead of bouncing (or sticking)
+  // 着発信管: the grenade launcher's rounds burst on whatever they meet first (a floor, a wall, a foe) instead of bouncing (or sticking)
   // on to the fuse; one that meets nothing still bursts when the fuse runs out (weapons.js fireProjectile). The little ones scattered
-  // from them (クラスターシェル, パンデモニウム) still bounce. Your own grenades throwing you about is for everyone: combat.js C.selfKnock
+  // from them (子母弾, パンデモニウム) still bounce. Your own grenades throwing you about is for everyone: combat.js C.selfKnock
   CL.glImpact = () => CL.has('grenadier_1b');
-  // ポータブルシールド: while aiming down the sights a shield takes what comes from the front (60% of max HP); it refills from 2 s after it was last
+  // 携行防盾: while aiming down the sights a shield takes what comes from the front (60% of max HP); it refills from 2 s after it was last
   // raised, all of it in 15 s; broken, it is back whole 20 s later
   CL.shMax = () => G.player.stats.maxHp * 0.6;
   const SH = () => { const s = S(); if (s.shHp == null) s.shHp = CL.shMax(); return s; };
@@ -218,11 +218,11 @@
       s.shHp = 0; s.shBrokeT = now() + 20;
       G.fx.sparks(at, null, 30, 0xcfe8ff, 9); G.fx.flash(at, 0x9fd0ff, 40, 0.2, 8);
       if (G.sfx.shieldBreak) G.sfx.shieldBreak(P.pos);
-      G.ui.toastSmall('🔰 ポータブルシールドが壊れた（20秒で元に戻る）');
+      G.ui.toastSmall('🔰 携行防盾が壊れた（20秒で元に戻る）');
     }
     return dmg - cut;
   };
-  // アンブレイカブル: a blow that would leave you at 0 leaves you at 1 and untouchable for 2 s, once every 90 s (before a soul lantern is spent)
+  // 不屈: a blow that would leave you at 0 leaves you at 1 and untouchable for 2 s, once every 90 s (before a soul lantern is spent)
   CL.gritLeft = () => Math.max(0, (S().gritT || 0) - now());
   CL.lethal = function (dmg) {
     const P = G.player;
@@ -232,24 +232,24 @@
     const c = P.pos.clone(); c.y += 1;
     G.fx.ring(P.pos.clone().setY(P.pos.y + 0.1), 2.2, 0xffd060, 0.5); G.fx.flash(c, 0xffc040, 50, 0.3, 10); G.fx.sparks(c, null, 24, 0xffd890, 8);
     if (G.sfx.invulnOn) G.sfx.invulnOn(); G.sfx.heartbeat(1);
-    G.ui.toast('💢 アンブレイカブル — HP1で踏みとどまった（2秒間無敵）', 'warn');
+    G.ui.toast('💢 不屈 — HP1で踏みとどまった（2秒間無敵）', 'warn');
     return Math.max(0, P.hp - 1);
   };
-  // 術士: reactions (エレメンタルトレント: +35%); キャストカット: the skills and ultimates of an element cool down 20% faster
+  // 術士: reactions (元素の奔流: +35%); 詠唱短縮: the skills and ultimates of an element cool down 20% faster
   CL.rxMul = () => (is('mage') ? (CL.has('mage_1a') ? 0.35 : 0.2) : 0);
   CL.ampAdd = () => (is('mage') ? 0.1 : 0);
   CL.cdMul = (sk) => (sk && CL.has('mage_1b') && G.Elem && G.Elem.skEl(sk.id) ? 0.8 : 1);
-  // アルカナサージ: +4% a reaction for 8 s (up to 10; each new one starts the 8 s again, then all go together); アルカナバリア: +8 overshield a reaction (up to 80)
+  // 昂る理: +4% a reaction for 8 s (up to 10; each new one starts the 8 s again, then all go together); 理の障壁: +8 overshield a reaction (up to 80)
   CL.rxStacks = () => { if (!CL.has('mage_2a')) return 0; const s = S(); if (s.rxN && (s.rxT || 0) <= now()) s.rxN = 0; return s.rxN || 0; };
   CL.onReaction = function (e, id, opts) {
     if (!is('mage') || (opts && (opts.echo || opts.enemy || opts.remote !== undefined))) return;
     if (CL.has('mage_2a')) { const s = S(); s.rxN = Math.min(10, CL.rxStacks() + 1); s.rxT = now() + 8; }
     if (CL.has('mage_2b')) G.combat.overshield(8, 80);
   };
-  // 兵士: one more free reroll on every boon screen (リドロー: two); レアファインド: rare and better twice as likely
+  // 兵士: one more free reroll on every boon screen (仕切り直し: two); 掘り出し物: rare and better twice as likely
   CL.freeRerolls = () => (is('soldier') ? (CL.has('soldier_1b') ? 2 : 1) : 0);
   CL.rarW = (k) => (CL.has('soldier_2a') && G.RARITY[k] && G.RARITY[k].tier >= 2 ? 2 : 1);
-  // a kill by the player (C.killEnemy): ブラッドラッシュ
+  // a kill by the player (C.killEnemy): 血の昂り
   CL.onKill = function (e, info) {
     const P = G.player; if (!P || !e || (info && (info.enemy || info.remote !== undefined))) return;
     if (CL.has('assault_1b') && !P.dead) {
@@ -265,8 +265,8 @@
     }
   };
   CL.rushLeft = () => (CL.has('assault_1b') ? Math.max(0, (S().rushT || 0) - now()) : 0);
-  CL.rushLines = () => CL.rushLeft() / 5 * 0.45; // (the speed lines while ブラッドラッシュ lasts, fading with it)
-  // ---- フォーサイト (剣士): the guard key pressed just before a blow lands parries it (the guardians' duel window, duel.js D.win: no gold flash here).
+  CL.rushLines = () => CL.rushLeft() / 5 * 0.45; // (the speed lines while 血の昂り lasts, fading with it)
+  // ---- 見切り (剣士): the guard key pressed just before a blow lands parries it (the guardians' duel window, duel.js D.win: no gold flash here).
   // A melee blow is struck back at 200% of the heavy blow; a shot is only stopped. Pressing again too soon after a press that caught nothing does nothing.
   CL.parryPress = function () {
     const P = G.player; if (!CL.has('blade_2a') || !P.meleeMode || P.dead) return;
@@ -294,7 +294,7 @@
     }
     return true;
   };
-  // ---- ランペイジ (突撃兵): a slide into a foe is a body blow (the heavy blow's damage, a 1 s stagger; the same foe once every 3 s)
+  // ---- 猛進 (突撃兵): a slide into a foe is a body blow (the heavy blow's damage, a 1 s stagger; the same foe once every 3 s)
   function tackle() {
     const P = G.player; if (!CL.has('assault_2a') || !P.sliding || P.dead) return;
     const d = P.vel.clone().setY(0), sp = d.length(); if (sp < 4) return;
@@ -312,7 +312,7 @@
       G.sfx.meleeHit(true, 'blunt', true); P.addShake(0.4);
     }
   }
-  // ---- フライングスワロー (剣士): the heavy blow sends a crescent of its edge flying 12 m on (through foes, 60% of the blow); it breaks on a wall
+  // ---- 飛燕 (剣士): the heavy blow sends a crescent of its edge flying 12 m on (through foes, 60% of the blow); it breaks on a wall
   const slashes = [];
   CL.onHeavy = function (o, f, dmg) {
     if (!CL.has('blade_2b')) return;
@@ -356,7 +356,7 @@
     if (CL.has('heavy_2a')) {
       const s = SH(), mx = CL.shMax();
       if (CL.shieldRaised()) s.shUpT = now();
-      if (s.shBrokeT && s.shBrokeT <= now()) { s.shBrokeT = 0; s.shHp = mx; if (G.sfx.shieldUp) G.sfx.shieldUp(); G.ui.toastSmall('🔰 ポータブルシールドが元に戻った'); }
+      if (s.shBrokeT && s.shBrokeT <= now()) { s.shBrokeT = 0; s.shHp = mx; if (G.sfx.shieldUp) G.sfx.shieldUp(); G.ui.toastSmall('🔰 携行防盾が元に戻った'); }
       else if (!s.shBrokeT && now() - (s.shUpT || -9) > 2) s.shHp = Math.min(mx, s.shHp + mx / 15 * dt);
       if (s.shHp > mx) s.shHp = mx;
       s.shFlash = Math.max(0, (s.shFlash || 0) - dt * 4);
@@ -377,7 +377,7 @@
     const Wp = G.weapons, w = P.weapon, an = Wp.anim || {};
     const aiming = !P.meleeMode && !!w && Wp.adsT > 0.9 && !w.reloading && !(Wp.switchT > 0) && !(an.melee > 0) && !(an.throwT > 0) && !P.mantle && !P.pileState
       && !(G.ItemAnim && G.ItemAnim.busy()) && !(G.GrenHold && G.GrenHold.active()) && !(G.abilities.wheelOpen && G.abilities.wheelOpen());
-    if (aiming) st.focus = Math.min(1, st.focus + dt / 1.5 * (CL.has('sniper_1b') ? 2 : 1)); // (ワンショットソウル: twice as fast)
+    if (aiming) st.focus = Math.min(1, st.focus + dt / 1.5 * (CL.has('sniper_1b') ? 2 : 1)); // (一発入魂: twice as fast)
     else if (st.focus > 0) st.focus = Math.max(0, st.focus - dt * 0.5);
     const q = Math.floor(st.focus * 4 + 1e-6);
     if (q > q0 && G.sfx && G.sfx.focus) G.sfx.focus(q); // (a quiet blip each quarter, a chime when full)
@@ -489,7 +489,7 @@
   // a class whose own arms are every blade (the pick above cannot lean within a list that is all its own): on a shop's weapon island each
   // pedestal holds a melee weapon this often, and this many of them may - [chance, most]. Anyone else: null (game.js keeps its own odds, one at most).
   CL.meleeShelf = () => (G.player && G.player.cls === 'blade' ? [0.5, 2] : null);
-  // the アンブレイカブルフォート of a team-mate near you takes a quarter off what you suffer (co-op hooks this in)
+  // the 不屈の城塞 of a team-mate near you takes a quarter off what you suffer (co-op hooks this in)
   CL.allyGuard = () => false;
 
   // ---------------- the choice: a list on the left, the chosen class on the right (a turning 3D figure, its kit, its numbers) ----------------
@@ -521,7 +521,7 @@
     const st = CL.stats(c);
     const skRow = (tag, id, ult) => { let card = ''; try { card = G.StatusUI.previewSkill(id, st); } catch (e) { const d = sk(id); card = `<div class="sc"><div class="sc-d">${esc(d.desc)}</div></div>`; } return `<div class="cls-skill${ult ? ' ult' : ''}"><span class="cls-tag">${tag}</span>${card}</div>`; };
     return `<div class="cls-head"><span class="cls-big">${c.icon}</span><div><div class="cls-title">${c.name}</div><div class="cls-sub">${esc(c.role)}</div></div></div>
-      ${c.pas ? `<div class="cls-merit"><span class="cls-merit-ic">${c.pas.icon}</span><div><small>トレイト「${esc(c.pas.name)}」</small><b>${esc(c.pas.short)}</b></div></div>` : ''}
+      ${c.pas ? `<div class="cls-merit"><span class="cls-merit-ic">${c.pas.icon}</span><div><small>固有効果「${esc(c.pas.name)}」</small><b>${esc(c.pas.short)}</b></div></div>` : ''}
       <div class="cls-cols">
         <div class="cls-col">
           <div class="cls-sec">装備</div>
@@ -532,12 +532,12 @@
           ${skRow('アルティメット', c.ult, true)}
         </div>
         <div class="cls-col">
-          <div class="cls-sec">トレイト</div>
+          <div class="cls-sec">固有効果</div>
           ${CL.pasHTML(c)}
           <div class="cls-sec">秘伝（守護者を倒すたびに2枚から1枚）</div>
           ${CL.perksHTML(c)}
           <div class="cls-trait dn"><span>▼ 短所</span>${esc(c.minus)}</div>
-          <div class="cls-sec">ステータス</div>
+          <div class="cls-sec">能力</div>
           ${bar('最大HP', n.hp, 70, 140, n.hp, n.hp >= BASE_HP)}
           ${bar('移動速度', n.move, 85, 110, n.move + '%', n.move >= 100)}
           ${bar('グラップル', 32 - n.grapple, 0, 18, 'CT ' + n.grapple + '秒', n.grapple <= 18)}

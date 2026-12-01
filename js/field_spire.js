@@ -1,5 +1,5 @@
 'use strict';
-// インバーテッドスパイア (spire, the deep tier): a cathedral that fell into the abyss upside down and stuck, wedged across a chasm between its two
+// 逆さの尖塔 (spire, the deep tier): a cathedral that fell into the abyss upside down and stuck, wedged across a chasm between its two
 // walls of rock, its crossing tower and spire hanging down into the dark. You walk on what was its vaulting.
 // Turned over, a rib vault's inner face is a run of shallow dishes: each bay sinks to its keystone in the middle, and the diagonal
 // ribs run up out of it as ridges to the corners where the piers stood; the transverse ribs cross the nave between the bays, low in
@@ -16,7 +16,7 @@
   const Mx = (x, y, z, sx, sy, sz, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), V(sx, sy, sz));
 
   // (the stone a pale cool limestone; the light of the place comes up from below: the hemisphere's ground colour is the abyss's cold glow)
-  G.Tex.BIOMES.spire = { name: 'インバーテッドスパイア', stone: '#8c8984', stone2: '#837f78', floor: '#77736c', trim: '#9c978e', rock: '#6a6964', wood: '#5a4a3c', fog: '#0e141e', fogD: 0.0135, hemiS: '#44474e', hemiG: '#62769a', amb: 0.6, moon: '#a8b4c8', moonI: 0.55, torch: '#ff9a50', cloth: '#3a2222', accent: 'bones' };
+  G.Tex.BIOMES.spire = { name: '逆さの尖塔', stone: '#8c8984', stone2: '#837f78', floor: '#77736c', trim: '#9c978e', rock: '#6a6964', wood: '#5a4a3c', fog: '#0e141e', fogD: 0.0135, hemiS: '#44474e', hemiG: '#62769a', amb: 0.6, moon: '#a8b4c8', moonI: 0.55, torch: '#ff9a50', cloth: '#3a2222', accent: 'bones' };
 
   // ---------------------------------------------------------------- small helpers (no dice: shapes from where they are)
   const hsh = (x, z, k) => { let h = Math.imul(Math.round(x * 97) | 0, 374761393) ^ Math.imul(Math.round(z * 89) | 0, 668265263) ^ Math.imul((k | 0) + 1, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };

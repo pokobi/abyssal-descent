@@ -66,7 +66,7 @@ const FIELDS = ['grave', 'hamlet', 'dusk', 'battlefield', 'gate', 'catacombs', '
     await sleep(1500);
     const vk = await ev("return G.world.interactables.filter((i) => i.type === 'chest').slice(window.__c0).map((i) => i.tier)");
     check(vk.length === 2 && vk.every((t) => t === 2), `金庫番: 10,500 coins bring two ornate chests (${vk.join(',')})`);
-    check(await ev("return G.BUFF_BY_ID.e_vaultkeeper.desc.includes('オーネイトチェスト')"), '金庫番: the description says ornate chests');
+    check(await ev("return G.BUFF_BY_ID.e_vaultkeeper.desc.includes('装飾された宝箱')"), '金庫番: the description says ornate chests');
     check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 300));
   } catch (e) { check(false, 'crashed: ' + (e && e.message || e)); }
   finally { ch.close(); srv.close(); }

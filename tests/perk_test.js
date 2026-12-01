@@ -80,7 +80,7 @@ window.T = {
     check(fell && !(await p.eval("!!document.querySelector('.pk-card')")), `...and 秘伝の書 falls where the guardian fell: one in normal (${await p.eval(tomes)}) ${await p.eval("JSON.stringify({ st: G.game.state, n: G.Tome.list.length, rp: !!G.game.rewardPending, due: G.Classes.perkDue(), t: G.game.time })")}`);
     const k1 = await pickTome();
     const s1 = await J(p, "const t = document.querySelector('.pk-title'); return { t: t && t.textContent, n: document.querySelectorAll('.pk-card').length, txt: document.querySelector('.pk-wrap').textContent, tome: document.querySelector('.pk-wrap').classList.contains('tome'), st: G.game.state };");
-    check(k1.ok && k1.up && /チャプターⅠ/.test(s1.t) && s1.n === 2 && s1.tome && /クローズイン/.test(s1.txt) && /ブラッドラッシュ/.test(s1.txt) && /ランペイジ/.test(s1.txt) && s1.st === 'buff', `picked up: 秘伝 一の巻 on the open scroll with the two cards, the next scroll below (${s1.t}, ${s1.n} cards, ${k1.ms} ms)`);
+    check(k1.ok && k1.up && /一の巻/.test(s1.t) && s1.n === 2 && s1.tome && /肉薄/.test(s1.txt) && /血の昂り/.test(s1.txt) && /猛進/.test(s1.txt) && s1.st === 'buff', `picked up: 秘伝 一の巻 on the open scroll with the two cards, the next scroll below (${s1.t}, ${s1.n} cards, ${k1.ms} ms)`);
     await p.eval("G.ui._buffKeys('Digit2'); 1"); await sleep(700);
     const r1 = await J(p, "return { perks: G.player.perks, pk: !!document.querySelector('.pk-card'), st: G.game.state, left: G.Tome.list.length, boon: !!document.querySelector('.bs-cards') };");
     check(r1.perks.join() === 'assault_1b' && !r1.pk && !r1.boon && r1.st !== 'buff' && r1.left === 0, `key 2 takes the second card (${r1.perks}); the scroll is used up, back to the game (${r1.st})`);
@@ -88,9 +88,9 @@ window.T = {
     await waitFor('.bs-cards .card', 4000); await p.eval('G.ui._buffApi && G.ui._buffApi.pick(0); 1'); await sleep(600); await back(p);
     await pickTome();
     const s2 = await J(p, "return { t: document.querySelector('.pk-title').textContent, txt: document.querySelector('.pk-wrap').textContent };");
-    check(/チャプターⅡ/.test(s2.t) && /ランペイジ/.test(s2.txt) && /バックトゥウォール/.test(s2.txt) && /会得した秘伝.*ブラッドラッシュ/.test(s2.txt), '2nd guardian: 二の巻, with what was taken before');
+    check(/二の巻/.test(s2.t) && /猛進/.test(s2.txt) && /背水/.test(s2.txt) && /会得した秘伝.*血の昂り/.test(s2.txt), '2nd guardian: 二の巻, with what was taken before');
     await p.eval("document.querySelectorAll('.pk-card')[0].click(); 1"); await sleep(700); await back(p);
-    check(await p.eval("G.player.perks.join() === 'assault_1b,assault_2a' && G.Classes.perkDue() === 0"), 'a click takes a card: ブラッドラッシュ and 猛進 now');
+    check(await p.eval("G.player.perks.join() === 'assault_1b,assault_2a' && G.Classes.perkDue() === 0"), 'a click takes a card: 血の昂り and 猛進 now');
     await guardian(21);
     await sleep(3500);
     check(await p.eval("!document.querySelector('.pk-card') && G.Classes.perkDue() === 0 && G.Tome.list.length === 0"), 'the last guardian (the run ends): no 秘伝, no scroll');
@@ -108,7 +108,7 @@ window.T = {
     const e2 = await p.eval("document.querySelector('.pk-title') ? document.querySelector('.pk-title').textContent : ''");
     await p.eval('G.ui._buffApi.move(1); G.ui._buffApi.confirm(); 1'); await sleep(700); await back(p);
     const ep = await p.eval('G.player.perks.join()'), eLeft = await p.eval('G.Tome.list.length');
-    check(two && /チャプターⅠ/.test(e1) && !e1n.pk && e1n.left === 1 && /チャプターⅡ/.test(e2) && ep === 'mage_1a,mage_2b' && eLeft === 0, `easy: two scrolls at the first guardian, each picked up on its own: 一の巻, then 二の巻 (wheel + Enter took the second) (${ep})`);
+    check(two && /一の巻/.test(e1) && !e1n.pk && e1n.left === 1 && /二の巻/.test(e2) && ep === 'mage_1a,mage_2b' && eLeft === 0, `easy: two scrolls at the first guardian, each picked up on its own: 一の巻, then 二の巻 (wheel + Enter took the second) (${ep})`);
     await p.eval("G.Run.set('normal'); G.ui.clearScreen(); G.game.state = 'playing'; 1");
     // kept with the run; a perk still owed: its scroll appears once the area is quiet
     check(await p.eval("(() => { const P = T.as('heavy', ['heavy_1b']); const snap = G.game.playerSnap(); P.perks = []; G.game.applyPlayerSnap(snap); return snap.perks.join() === 'heavy_1b' && G.player.perks.join() === 'heavy_1b' && G.Classes.has('heavy_1b'); })()"), 'the perks are saved with the run and come back');
@@ -116,12 +116,12 @@ window.T = {
     await p.eval('T.step(0.1); 1');
     const owed = await waitJs(`${tomes} === 1`, 4000);
     await pickTome();
-    check(owed && /チャプターⅠ/.test(await p.eval("document.querySelector('.pk-title') ? document.querySelector('.pk-title').textContent : ''")), 'joined later (area 10, nothing chosen): a scroll appears once the area is clear, and gives 一の巻');
+    check(owed && /一の巻/.test(await p.eval("document.querySelector('.pk-title') ? document.querySelector('.pk-title').textContent : ''")), 'joined later (area 10, nothing chosen): a scroll appears once the area is clear, and gives 一の巻');
     await p.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(700);
     check(await p.eval("G.player.perks.join() === 'blade_1a' && !document.querySelector('.pk-card') && G.game.state !== 'buff'"), '...taken, and back to the game');
 
     // ---------------- the screens: the class screen shows the four, the status sheet the chosen one
-    check(await p.eval("(() => { const c = G.Classes.BY.sniper, h = G.Classes.detailHTML(c); return ['ホークアイ', 'ワンショットソウル', 'バイタルピアス', 'フラッシュストローク'].every((n) => h.includes(n)) && /秘伝/.test(h) && !/Lv3/.test(h) && /\\+40%/.test(h); })()"), 'class screen: the start effect (+40%) and the four perks, no Lv');
+    check(await p.eval("(() => { const c = G.Classes.BY.sniper, h = G.Classes.detailHTML(c); return ['鷹の目', '一発入魂', '急所穿ち', '一閃'].every((n) => h.includes(n)) && /秘伝/.test(h) && !/Lv3/.test(h) && /\\+40%/.test(h); })()"), 'class screen: the start effect (+40%) and the four perks, no Lv');
     check(await p.eval("(() => { const c = G.Classes.BY.heavy, h = G.Classes.perksHTML(c, ['heavy_1a']); const d = document.createElement('div'); d.innerHTML = h; return d.querySelectorAll('.cls-pk-c.on').length === 1 && d.querySelectorAll('.cls-pk-c.off').length === 1 && /次の守護者で選ぶ/.test(d.textContent); })()"), 'status sheet: the perk taken, the other one dimmed, the next scroll still to come');
 
     // ---------------- 兵士
@@ -132,8 +132,8 @@ window.T = {
       P.perks = ['soldier_2b']; P.recalc(); const d1 = P.stats.dmg;
       const want = ['h_synergy', 'x_master', 'rx_echo'].map((id) => ({ common: 0.025, uncommon: 0.025, rare: 0.05, epic: 0.1, legendary: 0.2, mythic: 0.4 })[G.BUFF_BY_ID[id].rarity]).reduce((a, b) => a + b, 0);
       return { ch: [ch0, ch1], rr: [rr0, rr1], w, dd: Math.round((d1 - d0) * 1000) / 1000, want: Math.round(want * 1000) / 1000 };`);
-    check(so.ch[1] === so.ch[0] + 1 && so.rr[0] === 1 && so.rr[1] === 2, `兵士 セレクション: one more card (${so.ch}); リドロー: two free rerolls (${so.rr})`);
-    check(so.w.join() === '1,1,2,2' && so.dd === so.want && so.dd > 0, `兵士 掘り出し物: rare and better x2 (${so.w}); ベテランズレディネス: +${so.dd} damage for the boons held (${so.want})`);
+    check(so.ch[1] === so.ch[0] + 1 && so.rr[0] === 1 && so.rr[1] === 2, `兵士 選り取り: one more card (${so.ch}); 仕切り直し: two free rerolls (${so.rr})`);
+    check(so.w.join() === '1,1,2,2' && so.dd === so.want && so.dd > 0, `兵士 掘り出し物: rare and better x2 (${so.w}); 百戦の備え: +${so.dd} damage for the boons held (${so.want})`);
 
     // ---------------- 突撃兵
     const as = await J(p, `const C = G.Classes; let P = T.as('assault'); const a = [C.dmgAdd(P, 5), C.dmgAdd(P, 13)]; P = T.as('assault', ['assault_1a']); const b = [C.dmgAdd(P, 5), C.dmgAdd(P, 13), C.dmgAdd(P, 25)];
@@ -145,8 +145,8 @@ window.T = {
       const r = (x) => Math.round(x * 1000) / 1000;
       return { a: a.map(r), b: b.map(r), hi: hi.map(r), lo: lo.map(r), heal: hp1 - 20, m: [m0, m1, m2].map(r), sl: r(sl1 - sl0), fx };`);
     check(as.a.join() === '0.175,0' && as.b.join() === '0.267,0.053,-0.2', `突撃兵 肉薄: +40% reaching 15 m (5 m: ${as.b[0]}, 13 m: ${as.b[1]}; without: ${as.a}); still -20% far away`);
-    check(as.heal === 30 && as.m.join() === '0,0.25,0', `突撃兵 ブラッドラッシュ: a kill heals 30 (${as.heal}) and +25% speed for 5 s (${as.m})`);
-    check(/\+30/.test(as.fx.pop) && as.fx.flare && as.fx.veil && as.fx.beams >= 1 && as.fx.fov >= 6 && as.fx.lines > 0.4 && /ブラッドラッシュ/.test(as.fx.chip) && /移動\+25%/.test(as.fx.chip) && as.fx.after[0] === 0 && !/ブラッドラッシュ/.test(as.fx.after[1]), `突撃兵 ブラッドラッシュ shows: the life drawn in from the foe, "${as.fx.pop}" from the HP bar, the bar's flare, the red pulse, the view widened, speed lines, "${as.fx.chip}"; all gone 5 s on`);
+    check(as.heal === 30 && as.m.join() === '0,0.25,0', `突撃兵 血の昂り: a kill heals 30 (${as.heal}) and +25% speed for 5 s (${as.m})`);
+    check(/\+30/.test(as.fx.pop) && as.fx.flare && as.fx.veil && as.fx.beams >= 1 && as.fx.fov >= 6 && as.fx.lines > 0.4 && /血の昂り/.test(as.fx.chip) && /移動\+25%/.test(as.fx.chip) && as.fx.after[0] === 0 && !/血の昂り/.test(as.fx.after[1]), `突撃兵 血の昂り shows: the life drawn in from the foe, "${as.fx.pop}" from the HP bar, the bar's flare, the red pulse, the view widened, speed lines, "${as.fx.chip}"; all gone 5 s on`);
     check(as.hi.join() === '-0.2,0' && as.lo.join() === '0.1,0.2' && as.sl === 0.3, `突撃兵 背水: below half health +30% damage, +20% fire rate (${as.hi} -> ${as.lo}); 猛進: slides +30% further (${as.sl})`);
     const tk = await J(p, `const C = G.Classes; const P = T.as('assault', ['assault_2a']); const e = T.mk(0.9); const hp0 = e.hp;
       const f = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); P.sliding = true; P.vel.set(f.x * 12, 0, f.z * 12); C.tick(0.016);
@@ -171,8 +171,8 @@ window.T = {
     check(sn.mul.join() === '1.4,1.2,1,1' && sn.pierce.join() === '1,1,1,1', `狙撃手 start: the shot as strong as the gauge (full / half / empty / hip ×${sn.mul}), every shot through one more (${sn.pierce})`);
     check(sn.f.join() === '0,0.5,1', `狙撃手 start: a body hit gives nothing back, a head half the gauge, a head kill all of it (${sn.f})`);
     check(sn.far0 === 0 && sn.far.join() === '0,0.2,0.4,0.4,0', `狙撃手 鷹の目: a gun's hit +0 / +20 / +40 / +40% at 0 / 15 / 30 / 60 m, not a melee blow; nothing without it (${sn.far}; ${sn.far0})`);
-    check(sn.fill >= 0.99 && sn.m.join() === '2,3,3,3', `狙撃手 ワンショットソウル: the gauge full in 0.8 s (${sn.fill}); a full shot's head a round, one more on the kill, no more, none for a shot not full (${sn.m})`);
-    check(sn.sure.join() === 'true,false,false', `狙撃手 バイタルピアス: a full shot to the head is a sure crit; not the body, not a shot that was not full (${sn.sure})`);
+    check(sn.fill >= 0.99 && sn.m.join() === '2,3,3,3', `狙撃手 一発入魂: the gauge full in 0.8 s (${sn.fill}); a full shot's head a round, one more on the kill, no more, none for a shot not full (${sn.m})`);
+    check(sn.sure.join() === 'true,false,false', `狙撃手 急所穿ち: a full shot to the head is a sure crit; not the body, not a shot that was not full (${sn.sure})`);
     // 一閃: more foes in a row than a plain full shot goes through (the beam takes them all); one foe just off the line, where a thin shot
     // misses it (the beam, 0.8 m across, still takes it). No spread on the shots.
     const beam = async (perks) => J(p, `const C = G.Classes, W = G.weapons; const P = T.as('sniper', ${JSON.stringify(perks)}); P.pitch = 0;
@@ -197,7 +197,7 @@ window.T = {
       P = T.as('blade', ['blade_1a']); for (let i = 0; i < 9; i++) C.onMeleeHit(); const n1 = C.blade();
       P = T.as('blade', ['blade_1b']); P.meleeMode = false; const g = C.moveAdd(); P.meleeMode = true; const m = C.moveAdd(); P.meleeMode = false;
       return { n: [n0, n1], mv: [g, m] };`);
-    check(bl.n.join() === '5,7' && bl.mv.join() === '0,0.1', `剣士 ディープチェインスラッシュ: 7 stacks (${bl.n}); 軽身: +10% with the melee weapon in hand only (${bl.mv})`);
+    check(bl.n.join() === '5,7' && bl.mv.join() === '0,0.1', `剣士 深い連斬: 7 stacks (${bl.n}); 軽身: +10% with the melee weapon in hand only (${bl.mv})`);
     const pa = await J(p, `const C = G.Classes; const P = T.as('blade', ['blade_2a']); P.meleeMode = true; const e = T.mk(1.5); const hp0 = e.hp;
       C.parryPress(); T.step(0.1); const h0 = P.hp; const a = G.combat.damagePlayer(40, { src: 'melee', attacker: e, pos: e.pos.clone() }); const keep = P.hp === h0, back = hp0 - e.hp;
       P.invulnT = 0; T.step(0.7); C.parryPress(); T.step(0.1); const r = G.combat.damagePlayer(40, { src: 'ranged', pos: e.pos.clone() }); const keep2 = P.hp === h0; const back2 = hp0 - e.hp;
@@ -217,7 +217,7 @@ window.T = {
       P = T.as('heavy', ['heavy_1a']); const ar1 = P.stats.armor; P = T.as('heavy', ['heavy_1b']); G.combat.damagePlayer(30, { src: 'melee' }); const kk = P._knockSnap ? P._knockK : null; P._knockSnap = null;
       return { ar: Math.round((ar1 - ar0) * 100) / 100, iron, snap0, kk };`);
     check(hv.iron === 0.1 && !hv.snap0, `重装兵 start: 鉄壁 -10% after a hit, and knocked about like anyone (no immunity now)`);
-    check(hv.ar === 0.1 && hv.kk === 0.5, `重装兵 ステッドファスト: -10% more at all times (${hv.ar}); 根を張る: the knock taken halved (${hv.kk})`);
+    check(hv.ar === 0.1 && hv.kk === 0.5, `重装兵 不動の城: -10% more at all times (${hv.ar}); 根を張る: the knock taken halved (${hv.kk})`);
     const sh = await J(p, `const C = G.Classes, W = G.weapons; const P = T.as('heavy', ['heavy_2a']); P.meleeMode = false; P.pitch = 0; G.game.step(0.02, 2);
       const f = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), front = P.pos.clone().addScaledVector(f, 5), back = P.pos.clone().addScaledVector(f, -5);
       const mx = C.shMax(); W.adsT = 1; const up = C.shieldUp(); const h0 = P.hp; G.combat.damagePlayer(30, { src: 'ranged', pos: front }); const kept = P.hp === h0, sh1 = C.state().shHp;
@@ -226,8 +226,8 @@ window.T = {
       W.adsT = 1; const through = C.shieldAbsorb(1e4, { src: 'ranged', pos: front }); const broke = C.state().shBrokeT > G.game.time && through > 0, upB = C.shieldUp(); W.adsT = 0;
       C.state().shBrokeT = G.game.time - 0.01; C.tick(0.02); const back2 = C.state().shHp;
       return { up, kept, hurtBack, used: Math.round(mx - sh1), mx: Math.round(mx), regen: [Math.round(s1 - s0), Math.round(s2 - s1)], broke, upB, back2: Math.round(back2) };`);
-    check(sh.up && sh.kept && sh.used > 0 && sh.hurtBack && sh.mx === Math.round(sh.mx), `重装兵 ポータブルシールド: up with the sights, it takes a blow from the front (${sh.used} of ${sh.mx} = 60% of max HP), not one from behind`);
-    check(sh.regen[0] === 0 && sh.regen[1] > 0 && sh.broke && !sh.upB && sh.back2 === sh.mx, `重装兵 ポータブルシールド: refills only 2 s after it was down (${sh.regen}), broken it is down, then whole again after 20 s (${sh.back2})`);
+    check(sh.up && sh.kept && sh.used > 0 && sh.hurtBack && sh.mx === Math.round(sh.mx), `重装兵 携行防盾: up with the sights, it takes a blow from the front (${sh.used} of ${sh.mx} = 60% of max HP), not one from behind`);
+    check(sh.regen[0] === 0 && sh.regen[1] > 0 && sh.broke && !sh.upB && sh.back2 === sh.mx, `重装兵 携行防盾: refills only 2 s after it was down (${sh.regen}), broken it is down, then whole again after 20 s (${sh.back2})`);
     const gr = await J(p, `const C = G.Classes; const P = T.as('heavy', ['heavy_2b']); P.hp = 10; G.combat.damagePlayer(500, { src: 'melee', fixed: true }); const hp1 = P.hp, inv = P.invulnT;
       const left = C.gritLeft(), again = C.lethal(500); P.hp = P.stats.maxHp; P.invulnT = 0; return { hp1, inv: Math.round(inv * 10) / 10, left: Math.round(left), again };`);
     check(gr.hp1 === 1 && gr.inv >= 1.9 && gr.left >= 89 && gr.again === 500, `重装兵 不屈: a lethal blow leaves 1 HP and 2 s untouchable (${gr.hp1}, ${gr.inv} s), then not again for 90 s (${gr.left})`);
@@ -239,16 +239,16 @@ window.T = {
       P = T.as('mage', ['mage_2a']); const e = T.mk(5); for (let i = 0; i < 12; i++) C.onReaction(e, 'boil', {}); const n = C.rxStacks(), add = C.dmgAdd(P, 5); C.onReaction(e, 'boil', { echo: true }); T.clean(); T.step(8.1); const n2 = C.rxStacks();
       P = T.as('mage', ['mage_2b']); P.os = 0; const e2 = T.mk(5); C.onReaction(e2, 'freeze', {}); const os1 = P.os; for (let i = 0; i < 20; i++) C.onReaction(e2, 'freeze', {}); const os2 = P.os; T.clean();
       const r = (x) => Math.round(x * 100) / 100; return { rx: [rx0, rx1], cd: [r(c1[0] / c0[0]), r(c1[1] / c0[1])], n, add: r(add), n2, os: [os1, os2] };`);
-    check(mg.rx.join() === '0.2,0.35' && mg.cd.join() === '0.8,1', `術士 エレメンタルトレント: reactions +35% (${mg.rx}); キャストカット: the fireball cools 20% faster, a skill with no element not (${mg.cd})`);
+    check(mg.rx.join() === '0.2,0.35' && mg.cd.join() === '0.8,1', `術士 元素の奔流: reactions +35% (${mg.rx}); 詠唱短縮: the fireball cools 20% faster, a skill with no element not (${mg.cd})`);
     check(mg.n === 10 && mg.add === 0.4 && mg.n2 === 0, `術士 昂る理: +4% a reaction up to 10 (${mg.n}, +${mg.add}), all gone 8 s after the last (${mg.n2})`);
-    check(mg.os.join() === '8,80', `術士 アルカナバリア: +8 overshield a reaction, up to 80 (${mg.os})`);
+    check(mg.os.join() === '8,80', `術士 理の障壁: +8 overshield a reaction, up to 80 (${mg.os})`);
 
     // ---------------- the pictures: the crescent (on to a wall and broken there, in the open and spent), the beam; the HUD's chips and gauge
     const fx = await J(p, `const P = T.as('heavy', ['heavy_2a', 'heavy_1a']); const n0 = G.vfx.liveCount(); const f = P.forward(); f.y = 0; f.normalize(); const a = P.pos.clone(); a.y += 1.15;
       G.vfx.skySlash(a, f, 12, 32, 0xbfe4ff, 0, 0.3); G.vfx.skySlash(a, f.clone().negate(), 3, 32, 0xffa040, 1, -0.3); G.vfx.focusBeam(a, a.clone().addScaledVector(f, 30), 0x6ab8ff);
       const n1 = G.vfx.liveCount(); T.step(0.25); G.weapons.adsT = 1; G.ui.clsHud(); const g = document.getElementById('shield-gauge'), on = !!g && g.classList.contains('on'); G.weapons.adsT = 0; G.ui.clsHud(); T.step(3.2); const n2 = G.vfx.liveCount();
       return { n0, n1, n2, on };`);
-    check(fx.n1 >= fx.n0 + 3 && fx.n2 <= fx.n0 && fx.on, `the pictures run and end (${fx.n0} -> ${fx.n1} -> ${fx.n2}); ポータブルシールド's gauge shows with the sights up`);
+    check(fx.n1 >= fx.n0 + 3 && fx.n2 <= fx.n0 && fx.on, `the pictures run and end (${fx.n0} -> ${fx.n1} -> ${fx.n2}); 携行防盾's gauge shows with the sights up`);
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }
   finally { await ch.close(); srv.close(); }

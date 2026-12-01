@@ -1,5 +1,5 @@
 'use strict';
-// ファーネスデプス (foundry, the middle tier), on a framework of its own: a works over a lake of molten iron, and its machines still run.
+// 溶鉱の深層 (foundry, the middle tier), on a framework of its own: a works over a lake of molten iron, and its machines still run.
 // There is no floor: iron-plated work bays stand up out of the glowing melt at two heights, joined by catwalks (always a way across),
 // and between them the machines move: carriages that shuttle across a gap and back, lifts that rise from a low bay to a high one,
 // belts that carry whoever stands on them. The melt is lava as the halls' trench is (fields.js, player.js): fall in and you stand in it

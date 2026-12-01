@@ -59,7 +59,7 @@
     s.critChance += 0;
     s.doubleShot = (st.doubleShot || 0) + (d.trait === 'double' ? 0.25 : 0);
     s.sprintFire = !!s.sprintFire;
-    // ゲイルストック: the gun is carried as lightly as the plain knife (GALE_MOVE, m_basic's moveMul), whatever its weight - a faster gun keeps its own
+    // 疾風の銃床: the gun is carried as lightly as the plain knife (GALE_MOVE, m_basic's moveMul), whatever its weight - a faster gun keeps its own
     if (s.galeFire) s.moveMul = Math.max(s.moveMul || 1, W.GALE_MOVE);
     const lv = w.lv || 0;
     // forge levels are the main way guns keep up with depth (multiplicative; the cap depends on the rarity, areas.js FORGE_CAP)
@@ -272,7 +272,7 @@
       metal.metalness = 0.9; metal.roughness = 0.42;   // (old gilt, worn: the steel's own grain under it, no light of its own to speak of)
       if (def.id === 'y_maw') { metal.color.setHex(0x241a2a); metal.emissive.setHex(0x120618); metal.emissiveIntensity = 0.2; poly.color.setHex(0x8c7036); }
       else if (def.id === 'y_storm') { metal.color.setHex(0xb8c4cc); metal.emissive.setHex(0x16303e); metal.emissiveIntensity = 0.2; poly.color.setHex(0x8c7036); }
-      else if (def.id === 'd_borer') { metal.color.setHex(0x4c4a48); metal.metalness = 0.85; metal.roughness = 0.55; poly.color.setHex(0x3a2a1c); } // ロックボアライフル: dull dark iron and an old dark stock, no gilt
+      else if (def.id === 'd_borer') { metal.color.setHex(0x4c4a48); metal.metalness = 0.85; metal.roughness = 0.55; poly.color.setHex(0x3a2a1c); } // 穿岩の長銃: dull dark iron and an old dark stock, no gilt
       else if (def.id === 'm_hell') { metal.color.setHex(0x9a6428); metal.emissive.setHex(0x2c0e02); metal.emissiveIntensity = 0.22; poly.color.setHex(0x220c0a); }
       else { metal.color.setHex(0x86693a); metal.emissive.setHex(0x120a02); metal.emissiveIntensity = 0.12; poly.color.setHex(0x2a1014); poly.emissive.setHex(0x0a0204); poly.emissiveIntensity = 0.1; }
     }
@@ -1199,7 +1199,7 @@
     anim.kickR = THREE.MathUtils.clamp(hz * 0.05 + (Math.random() - 0.5) * 0.02 * pr.vk, -0.08, 0.08);
   };
   // ---- the ミシック guns' lasting effects ----
-  // ハイヴ (hive): each bee sits on a foe and every 3 s hops to the nearest other foe within 10 m and stings it
+  // 蜂群 (hive): each bee sits on a foe and every 3 s hops to the nearest other foe within 10 m and stings it
   W.bees = [];
   W.traitTick = function (dt) {
     for (let i = W.bees.length - 1; i >= 0; i--) {
@@ -1217,7 +1217,7 @@
       b.e = best; b.pos = to; b.t = 3;
     }
   };
-  // クラウン (crown): a crowned foe takes more damage; when it falls the crown jumps to every foe within 10 m
+  // 王権 (crown): a crowned foe takes more damage; when it falls the crown jumps to every foe within 10 m
   W.crown = function (e) {
     if (!e || !e.alive || e._crown) return;
     e._crown = true; G.combat.status(e, 'mark', 10);
@@ -1267,7 +1267,7 @@
     if (w) {
       const s0 = W.stats(w);
       W.sightFx(s0);
-      // エターナルマガジン: no reloads; the rounds come back by themselves
+      // 永劫の弾倉: no reloads; the rounds come back by themselves
       if (s0.noReload && w.mag < s0.mag) { w.regenAcc = (w.regenAcc || 0) + s0.mag * 0.15 * dt; while (w.regenAcc >= 1 && w.mag < s0.mag) { w.mag++; w.regenAcc -= 1; } }
     } else W.sightFx(null);
     if (!w) { // every gun put away: melee only (1 / 2 / the wheel have nothing else to switch to)
@@ -1379,7 +1379,7 @@
     r = n * H144; if (w144.size > 512) w144.clear(); w144.set(iv, r); return r;
   }
   W.startReload = function (w, s) {
-    if (w.reloading || w.mag >= s.mag || s.noReload) return; // (エターナルマガジン: never)
+    if (w.reloading || w.mag >= s.mag || s.noReload) return; // (永劫の弾倉: never)
     if (P.handsBlocked()) return;
     P.beginHands('reload');   // (an item, a throwable, a search ... are put down: player.js stopActions)
     let dur = s.reload;
@@ -1446,13 +1446,13 @@
   };
 
   const tmpO = V(), tmpDir = V();
-  // ゲイルストック: the plain knife's moveMul (the top weight tier, 1.00; data_weapons.js MOVE)
+  // 疾風の銃床: the plain knife's moveMul (the top weight tier, 1.00; data_weapons.js MOVE)
   W.GALE_MOVE = (G.MELEE_BY_ID && G.MELEE_BY_ID.m_basic && G.MELEE_BY_ID.m_basic.moveMul) || 1;
   W.currentSpread = function (s) {
     const st = P.stats;
     const ads = W.adsT;
     let sp = U.lerp(s.spread * Math.max(0.2, 1 + st.hipSpread), s.adsSpread, ads);
-    // (ゲイルストック: moving and being in the air add nothing to the spread)
+    // (疾風の銃床: moving and being in the air add nothing to the spread)
     const mv = s.galeFire ? 0 : Math.min(1.5, P.speedH / 8);
     sp *= 1 + mv * 0.8 * (1 + (s.moveSpread || 0)) * (1 - ads * 0.6);
     if (!P.grounded && !s.galeFire) sp *= 1.6;
@@ -1467,10 +1467,10 @@
     if (G.game.search) G.game.cancelSearch('撃ったので探索を中断した');
     const st = P.stats, t = G.game.time;
     // ammo
-    // エンドレス (eternal): after 4 s of unbroken fire the rounds stop running out until the next reload
+    // 無尽 (eternal): after 4 s of unbroken fire the rounds stop running out until the next reload
     if (w.def.trait === 'eternal') {
       w.contT = t - (w.lastFireT ?? -9) < 0.45 ? (w.contT || 0) + (t - w.lastFireT) : 0; w.lastFireT = t;
-      if (w.contT >= 4 && !w.etOn) { w.etOn = true; G.ui.toastSmall('♾️ エンドレス：リロードまで弾が減らない'); G.sfx.magic && G.sfx.magic(null, 'holy'); }
+      if (w.contT >= 4 && !w.etOn) { w.etOn = true; G.ui.toastSmall('♾️ 無尽：リロードまで弾が減らない'); G.sfx.magic && G.sfx.magic(null, 'holy'); }
       if (w.contT < 4) w.etOn = false;
     }
     const save = st.infAmmo > 0 || Math.random() < s.ammoSave || !!w.etOn || (!!s.noReload && false);
@@ -1484,17 +1484,17 @@
     const o = G.camera.position.clone();
     const fwd = P.forward();
     const spreadDeg = W.currentSpread(s);
-    if (G.Classes) s = G.Classes.shot(s); // フォーカス (狙撃手): the gauge makes this shot hit harder; it pierces one
+    if (G.Classes) s = G.Classes.shot(s); // 一点集中 (狙撃手): the gauge makes this shot hit harder; it pierces one
     const pellets = s.pellets || 1;
     const muzzle = W.muzzleWorld();
     const doubled = Math.random() < s.doubleShot;
-    // ゴールデンルール: load coins into the round
+    // 黄金律: load coins into the round
     if (w.def.trait === 'goldrush') { const run = G.game.run; if (run.coins >= 3) { run.coins -= 3; s = Object.assign({}, s, { dmg: s.dmg * 2.2, goldShot: true }); } }
-    // ムーンシャドウ (moon): every 6th round is a sure crit that pierces two and chills
+    // 月影 (moon): every 6th round is a sure crit that pierces two and chills
     if (w.def.trait === 'moon') { w.moonN = (w.moonN || 0) + 1; if (w.moonN >= 6) { w.moonN = 0; s = Object.assign({}, s, { pierce: (s.pierce || 0) + 2, moonShot: true, elem: 'frost', elemChance: 1 }); G.fx.flash(muzzle, 0xbfd8ff, 60, 0.12, 14); } }
-    // マジックバレットトリガー: a crit leaves the next shot a sure crit
+    // 魔弾の引鉄: a crit leaves the next shot a sure crit
     if (s.critChain && w.critNext) { w.critNext = false; s = Object.assign({}, s, { forceCrit: true }); }
-    // オーシャン (tide): aimed at a foe with water on it, every pellet goes to the centre
+    // 蒼海 (tide): aimed at a foe with water on it, every pellet goes to the centre
     let tideLock = false;
     if (w.def.trait === 'tide') { const th = G.enemies.raycast(o, fwd, 45, 0.3); if (th && G.Elem.auraOf(th.e) === 'water') tideLock = true; }
     const sets = doubled ? 2 : 1;
@@ -1502,10 +1502,10 @@
       const dir = tideLock ? coneDir(fwd, THREE.MathUtils.degToRad(0.4)) : coneDir(fwd, THREE.MathUtils.degToRad(spreadDeg + (k ? 0.6 : 0)));
       if (s.proj) W.fireProjectile(w, s, muzzle, o, dir);
       else W.traceShot(w, s, o, dir, muzzle, pellets);
-      // タイムピアサートリガー: the same round again along the same line, 0.5 s later
+      // 時穿ちの引鉄: the same round again along the same line, 0.5 s later
       if (s.echoShot) { const o2 = o.clone(), d2 = dir.clone(), m2 = muzzle.clone(), s2 = Object.assign({}, s, { dmg: s.dmg * 0.6, echoShot: 0, critChain: 0 }), area = G.game.area; setTimeout(() => { if (!G.game || G.game.area !== area || P.dead) return; if (s2.proj) W.fireProjectile(w, s2, m2, o2, d2); else W.traceShot(w, s2, o2, d2, m2, pellets); G.fx.flash(m2, 0xb0a0ff, 20, 0.06, 6); }, 500); }
     }
-    // ツインストライクマウント: every 10th shot, a small grenade goes out towards the aim point
+    // 双撃の銃架: every 10th shot, a small grenade goes out towards the aim point
     if (s.underGL) {
       w.ugN = (w.ugN || 0) + 1;
       if (w.ugN >= 10) {
@@ -1558,14 +1558,14 @@
     return fwd.clone().addScaledVector(right, Math.cos(th) * r).addScaledVector(u2, Math.sin(th) * r).normalize();
   }
   W.coneDir = coneDir;
-  // ソウルイーターラウンド: what this arm has taken so far (half of it carries into a new area)
+  // 魂喰らいの弾: what this arm has taken so far (half of it carries into a new area)
   const soulOf = (w) => { if (w.soulArea !== G.game.area) { w.soul = (w.soul || 0) / 2; w.soulArea = G.game.area; } return w.soul || 0; };
-  // a sure crit, whatever kind of round it is: the first hit out of 隠密 (with its own multiplier), ムーンシャドウ / マジックバレットトリガー, ゴッズアイ (aimed, on the head), バイタルピアス
+  // a sure crit, whatever kind of round it is: the first hit out of 隠密 (with its own multiplier), 月影 / 魔弾の引鉄, 神の眼 (aimed, on the head), 急所穿ち
   const sureCrit = (s, info, ads) => {
     if (P.temps.has('cloak') && !W._cloakUsed) { info.forceCrit = true; info.cloakMul = W._cloakMul; W._cloakUsed = true; G.combat.untemp('cloak'); }
     if (s.moonShot || s.forceCrit || (s.godEye && ads && info.head) || (G.Classes && G.Classes.sureCrit(s, info))) { info.forceCrit = true; info.cloakMul = info.cloakMul || 1; }
   };
-  // マジックバレットトリガー: a crit leaves the next shot a sure crit, for as many in a row as it allows
+  // 魔弾の引鉄: a crit leaves the next shot a sure crit, for as many in a row as it allows
   const critRun = (w, s, info) => { if (info.wasCrit) { w.critRun = (w.critRun || 0) + 1; if (w.critRun <= s.critChain) w.critNext = true; else { w.critRun = 0; w.critNext = false; } } else if (!s.forceCrit) w.critRun = 0; };
 
   W.traceShot = function (w, s, o, dir, muzzle, pellets, depth, exclude) {
@@ -1574,7 +1574,7 @@
     const wh = G.world.raycast(o, dir, maxD);
     const limit = wh ? wh.t : maxD;
     const hits = G.enemies.raycastAll(o, dir, limit, exclude, s.beam || 0); // (一閃 of the 狙撃手: a shaft of light 0.8 m across)
-    // ガイデッドバリスティクス: a round that hits no foe turns, 0.4 s later, towards the nearest one within 20 m (70%)
+    // 導きの弾道: a round that hits no foe turns, 0.4 s later, towards the nearest one within 20 m (70%)
     if (!hits.length && depth === 0 && !s.guided && P.has('h_myth')) { const end0 = wh ? wh.point.clone() : o.clone().addScaledVector(dir, 40), area = G.game.area, dd = s.dmg * 0.7; setTimeout(() => { if (G.game.area !== area || P.dead) return; let best = null, bd = 20; for (const e of G.enemies.inRadius(end0, 20)) { if (!e.alive || e.ally) continue; const d = e.centerPos().distanceTo(end0); if (d < bd) { bd = d; best = e; } } if (!best) return; G.fx.tracer(end0, best.centerPos(), 0xa0e0ff, 0.025, 0.2); G.combat.damageEnemy(best, dd, { src: 'bullet', weapon: w, proc: true, noMarker: true }); }, 400); }
     let pierce = s.pierce || 0;
     let end = wh ? wh.point : o.clone().addScaledVector(dir, maxD);
@@ -1587,7 +1587,7 @@
       // distance falloff: full damage up close, fading towards the weapon's range (long-range arms such as snipers / marksman rifles keep full damage)
       const FP = W.FALLOFF[w.def.arch];
       if (FP) fall = Math.min(fall, 1 - (1 - FP[1]) * U.clamp((dist / s.range - FP[0]) / (1 - FP[0]), 0, 1));
-      if (h.e.noFalloff || s.noFall) fall = 1; // the last guardian stands across the void: every gun has to reach it (スターアイアンバレル: always)
+      if (h.e.noFalloff || s.noFall) fall = 1; // the last guardian stands across the void: every gun has to reach it (星鉄の銃身: always)
       const info = {
         src: 'bullet', head: h.part === 'head', part: h.part, headMul: s.headMul, weapon: w, dir: dir.clone(), pos: hp,
         elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), shieldMul: s.shieldMul, critBonus: s.critChance, eliteBonus: s.eliteDmg || 0,
@@ -1595,13 +1595,13 @@
         lowHit: hp.y < h.e.pos.y + h.e.height * 0.35, lifesteal: s.lifesteal || 0,
       };
       if (w.def.trait === 'execute' && !h.e.boss && h.e.hp < h.e.maxHp * 0.2) info.forceExecute = true;
-      // サイレントアート: a foe that is not on to you (cannot see you, or is after a decoy) takes more
+      // 消音の極意: a foe that is not on to you (cannot see you, or is after a decoy) takes more
       if (s.hush && (!h.e.hasLOS || (G.combat.getDecoy && G.combat.getDecoy()))) info.hushMul = 1 + s.hush;
       let dmg = s.dmg * fall * pmul * (info.hushMul || 1) * (1 + (s.soulAmmo ? soulOf(w) : 0)); // (魂喰らい: what the arm has taken so far)
       if (info.forceExecute) dmg = h.e.hp + h.e.shield + 1;
-      sureCrit(s, info, P.adsActive); // (隠密, ムーンシャドウ / マジックバレットトリガー, ゴッズアイ, バイタルピアス)
+      sureCrit(s, info, P.adsActive); // (隠密, 月影 / 魔弾の引鉄, 神の眼, 急所穿ち)
       G.combat.damageEnemy(h.e, dmg, info);
-      if (s.focusShot && G.Classes) G.Classes.focusHit(h.e, info, s); // the gauge back on a head, ワンショットソウル's rounds (狙撃手)
+      if (s.focusShot && G.Classes) G.Classes.focusHit(h.e, info, s); // the gauge back on a head, 一発入魂's rounds (狙撃手)
       if (s.beam) { G.fx.sparks(hp, null, 12, 0x9fd4ff, 8); G.fx.flash(hp, 0x9fd4ff, 30, 0.12, 6); }
       if (s.explo || w.def.trait === 'explosiveRounds') G.combat.explode(hp, 1.6, s.dmg * 0.6 * fall, { src: 'explosion', small: true, proc: true });
       if (w.def.trait === 'chainHit' && Math.random() < 0.5) { G.combat.chain(h.e, 2, s.dmg * 0.5, 9, { src: 'bullet', proc: true }); G.fx.strike(h.e.centerPos()); }
@@ -1673,7 +1673,7 @@
     const target = wh ? wh.point : o.clone().addScaledVector(dir, 200);
     const d = target.clone().sub(muzzle).normalize();
     if (wh && wh.t < 2) d.copy(dir);
-    const speed = pj.speed * (1 + (P.stats.projSpeed || 0) + (s.glRound ? P.stats.throwPow || 0 : 0)); // (a launcher's throwable flies faster with what throws farther: スローイングエース, 遠投)
+    const speed = pj.speed * (1 + (P.stats.projSpeed || 0) + (s.glRound ? P.stats.throwPow || 0 : 0)); // (a launcher's throwable flies faster with what throws farther: 投擲の名手, 遠投)
     const base = {
       kind: pj.kind, pos: muzzle.clone(), vel: d.multiplyScalar(speed), grav: pj.grav, owner: 'player', dmg: s.dmg * (1 + (s.soulAmmo ? soulOf(w) : 0)), radius: pj.kind === 'rocket' ? 0.25 : 0.12, weapon: w,
       headMul: s.headMul, pierce: s.pierce || 0, life: 6,
@@ -1684,12 +1684,12 @@
     if (pj.explode && (w.def.arch === 'gl' || w.def.arch === 'rocket')) base.info.launcher = true;
     if (pj.fuse) { base.fuse = pj.fuse; base.bounce = !!pj.bounce; }
     if (s.glRound && pj.explode) W.glLoad(w, s, base);
-    // インパクトフューズ (擲弾兵): the launcher's round bursts on whatever it meets first - the floor at your feet, a wall, a foe - instead of bouncing
+    // 着発信管 (擲弾兵): the launcher's round bursts on whatever it meets first - the floor at your feet, a wall, a foe - instead of bouncing
     // (or sticking) on to its fuse; one that meets nothing still bursts when the fuse runs out (classes.js CL.glImpact). The picture of
     // it on a friend's screen goes the same way: bounce and sticky are sent with it (coop/fxsync.js)
     if (w.def.arch === 'gl' && base.explode && G.Classes && G.Classes.glImpact && G.Classes.glImpact()) { base.bounce = false; base.sticky = false; }
     if (w.def.trait === 'homing') { base.homing = 5; }
-    // ドゥームズデイ (ruin): the blast leaves a black hole for 3 s, which goes off again at the end
+    // 終末 (ruin): the blast leaves a black hole for 3 s, which goes off again at the end
     if (w.def.trait === 'ruin' && base.explode) {
       const inf = base.info;
       base.onDetonate = (p) => {
@@ -1705,9 +1705,9 @@
     if (s.pull || w.def.pull) hits.push((e) => { if (!e.boss) { const toMe = P.pos.clone().sub(e.pos).setY(0); e.knockback(toMe.normalize(), Math.min(22, toMe.length() * 2.2)); G.combat.stun(e, 0.8); } G.sfx.chain(0.4, 0.4); });
     if (!pj.explode) {
       const ads = P.adsActive;
-      base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (隠密, マジックバレットトリガー, ゴッズアイ, バイタルピアス)
-      if (w.def.trait === 'chainHit') hits.push((e) => { if (Math.random() < 0.5) { G.combat.chain(e, 2, s.dmg * 0.5, 9, { src: 'bullet', proc: true }); G.fx.strike(e.centerPos()); } }); // チェインライトニング (サンダーボルトボウ)
-      if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // マジックバレットトリガー
+      base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (隠密, 魔弾の引鉄, 神の眼, 急所穿ち)
+      if (w.def.trait === 'chainHit') hits.push((e) => { if (Math.random() < 0.5) { G.combat.chain(e, 2, s.dmg * 0.5, 9, { src: 'bullet', proc: true }); G.fx.strike(e.centerPos()); } }); // 連鎖雷 (雷霆弩)
+      if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // 魔弾の引鉄
       if (s.focusShot && G.Classes) hits.push((e, hp, info) => G.Classes.focusHit(e, info, s)); // 狙撃手: the gauge back on a head
     }
     if (hits.length) base.onHitEnemy = (e, hp, info) => { for (const f of hits) f(e, hp, info); };
@@ -1721,7 +1721,7 @@
   // top: the gun is what grows). Blast radius: the launcher's (4 m and what adds to it) times the kind's against a fragmentation
   // grenade's (both as they really are: data_items.js makes every throwable's blast 1.6 times the number written there, 8 m for the
   // fragmentation grenade). Fuse: the launcher's 1.6 s times the kind's against the fragmentation grenade's. It flies as the launcher's
-  // rounds do (bounces, bursts on a foe; a sticky one sticks; with インパクトフューズ it bursts on what it meets first). Going off, it does what the throwable does (abilities.js grenadeEffect),
+  // rounds do (bounces, bursts on a foe; a sticky one sticks; with 着発信管 it bursts on what it meets first). Going off, it does what the throwable does (abilities.js grenadeEffect),
   // its lasting fire or gas as strong against the launcher's damage as a thrown one's is against its own. 霜嵐 puts its cold on
   // whatever it fires; パンデモニウム scatters its 4 little blasts whatever it fires
   W.glLoad = function (w, s, base) {

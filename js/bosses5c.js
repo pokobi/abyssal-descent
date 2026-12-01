@@ -1,6 +1,6 @@
 'use strict';
 // Guardians (v5, part 3): five new guardians built on the data-driven framework (bosses4.js) and the pattern library (bosses5.js).
-//  dungeon / ruin: アイアンウォーデン (warden), サンダーアービター (arbiter), ラビリンスミノタウロス (minotaur)    ruin only: ブルーフレイムプリースト (cinder priest), ブルーフレイムボーンドラゴン (ash drake)
+//  dungeon / ruin: 鉄塊の看守 (warden), 雷霆の審判者 (arbiter), 迷宮の牛頭王 (minotaur)    ruin only: 蒼炎の司祭 (cinder priest), 蒼炎の骸竜 (ash drake)
 (function () {
   const BS = G.bosses, U = G.U;
   const { mat, mesh, joint } = BS.h;
@@ -34,7 +34,7 @@
       { k: 'lines', pose: 'slam', mode: 'cross', n: 4, len: 40, wid: 3.2, dmg: 34, col: 0xffa040, w: 1.2, phase: 2, heavy: true },
       { k: 'shockline', pose: 'swing', n: 3, spread: 0.45, wid: 4.5, dmg: 30, col: 0xc8c8d0, w: 1.3 },
     ],
-    phases: [{ at: 0.6, speed: 1.25, msg: '⛓️ ウォーデンの鎧が砕け散った（被ダメ増加・攻撃が激化）' }],
+    phases: [{ at: 0.6, speed: 1.25, msg: '⛓️ 看守の鎧が砕け散った（被ダメ増加・攻撃が激化）' }],
     phaseText: (b) => (b.phase > 1 ? '⛓️ 鎧が砕けた — 今が好機　|　鎖の旋回はジャンプで' : '🛡 鎧が硬い（ダメージ×0.65）　|　HP60%で鎧が砕ける'),
     dmgMul: (b) => (b.phase > 1 ? 1.25 : 0.65),
   };
@@ -60,8 +60,8 @@
       { k: 'rings', pose: 'cast', n: 3, gap: 0.7, speed: 15, dmg: 28, col: 0xffe060, w: 1.2, phase: 2, heavy: true },
       { k: 'lines', pose: 'cast', mode: 'around', n: 6, len: 40, wid: 2.8, dmg: 30, col: 0xcfe0ff, w: 1.2, phase: 2, heavy: true },
     ],
-    phases: [{ at: 0.5, speed: 1.3, msg: '⚡ アービターが雷を呼んだ — ライトニングロッドを壊せ！', fn: (b) => b.raiseTotems({ n: 3, hp: 260, col: 0xffe060, totem: 'ライトニングロッド', msg: '⚡ ライトニングロッドがアービターを守っている — 壊せ！' }) }],
-    phaseText: (b) => (b.totems.length ? `⚡ ライトニングロッド 残り${b.totems.length} — 全て壊すまで無敵` : '落雷は予兆の円から出る　|　光の線は遮蔽物で防げ'),
+    phases: [{ at: 0.5, speed: 1.3, msg: '⚡ 審判者が雷を呼んだ — 避雷針を壊せ！', fn: (b) => b.raiseTotems({ n: 3, hp: 260, col: 0xffe060, totem: '避雷針', msg: '⚡ 避雷針が審判者を守っている — 壊せ！' }) }],
+    phaseText: (b) => (b.totems.length ? `⚡ 避雷針 残り${b.totems.length} — 全て壊すまで無敵` : '落雷は予兆の円から出る　|　光の線は遮蔽物で防げ'),
   };
 
   SP.minotaur = {
@@ -86,8 +86,8 @@
       { k: 'rings', pose: 'slam', n: 3, gap: 0.8, speed: 14, dmg: 32, col: 0xd08040, w: 1.2, phase: 2, heavy: true },
       { k: 'shockline', pose: 'swing', n: 3, spread: 0.4, wid: 4.5, dmg: 28, col: 0xd08040, w: 1.2, phase: 2 },
     ],
-    phases: [{ at: 0.55, speed: 1.3, msg: '🐂 ミノタウロスが激昂した（動きが速くなる）' }],
-    phaseText: (b) => (b.state === 'stunned' ? '💫 壁に激突 — 総攻撃！' : '突進を壁や柱にぶつけると怯む　|　チェインリープに注意'),
+    phases: [{ at: 0.55, speed: 1.3, msg: '🐂 牛頭王が激昂した（動きが速くなる）' }],
+    phaseText: (b) => (b.state === 'stunned' ? '💫 壁に激突 — 総攻撃！' : '突進を壁や柱にぶつけると怯む　|　連続跳躍に注意'),
     dmgMul: (b) => (b.state === 'stunned' ? 1.6 : 1),
   };
 
@@ -105,15 +105,15 @@
       { k: 'nova', pose: 'cast', wind: 0.8, n: 20, waves: 2, proj: 'soul', speed: 12, dmg: 15, elem: 'fire', w: 1.4, max: 10, col: 0x4aa0ff },
       { id: 'blink', k: 'blink', wind: 0.4, then: 'novaClose', w: 1.4, min: 0, max: 7 },
       { id: 'novaClose', k: 'nova', pose: 'cast', wind: 0.45, n: 14, proj: 'soul', speed: 14, dmg: 16, elem: 'fire', w: 0, max: 0, col: 0x4aa0ff },
-      { k: 'summon', pose: 'cast', wind: 0.8, n: 3, ids: ['wraith_normal'], minions: true, cap: 4, w: 1.1, msg: '🔥 プリーストがレイスをブルーフレイムで喚んだ' },
+      { k: 'summon', pose: 'cast', wind: 0.8, n: 3, ids: ['wraith_normal'], minions: true, cap: 4, w: 1.1, msg: '🔥 司祭がレイスを蒼炎で喚んだ' },
       { k: 'trail', pose: 'cast', dur: 3.2, delay: 1.1, r: 2.6, dmg: 24, col: 0x4aa0ff, zone: { kind: 'fire', dur: 3, dps: 8 }, w: 1.3, phase: 2, heavy: true },
       { k: 'beam', pose: 'cast', wind: 1.0, arms: 3, dur: 3.2, dmg: 9, col: 0x4aa0ff, h: 1.2, low: true, rot: 0.75, w: 1.2, phase: 3, heavy: true },
     ],
     phases: [
-      { at: 0.66, msg: '🔥 プリーストがブルーフレイムランプを灯した — 壊せ！', fn: (b) => b.raiseTotems({ n: 3, hp: 300, col: 0x4aa0ff, totem: 'ブルーフレイムランプ', msg: '🔥 ブルーフレイムランプがプリーストを守っている — 壊せ！' }) },
-      { at: 0.33, speed: 1.3, msg: '🔥 ブルーフレイムが燃え広がった（詠唱が速くなる）' },
+      { at: 0.66, msg: '🔥 司祭が蒼炎の灯を灯した — 壊せ！', fn: (b) => b.raiseTotems({ n: 3, hp: 300, col: 0x4aa0ff, totem: '蒼炎の灯', msg: '🔥 蒼炎の灯が司祭を守っている — 壊せ！' }) },
+      { at: 0.33, speed: 1.3, msg: '🔥 蒼炎が燃え広がった（詠唱が速くなる）' },
     ],
-    phaseText: (b) => (b.totems.length ? `🔥 ブルーフレイムランプ 残り${b.totems.length} — 全て壊すまで無敵` : '足元の円から離れ続けろ　|　近づくと瞬間移動する'),
+    phaseText: (b) => (b.totems.length ? `🔥 蒼炎の灯 残り${b.totems.length} — 全て壊すまで無敵` : '足元の円から離れ続けろ　|　近づくと瞬間移動する'),
   };
 
   SP.ashdrake = {
@@ -142,18 +142,18 @@
       { k: 'meteors', pose: 'breath', n: 8, r: 3.6, dmg: 32, col: 0x4aa0ff, elem: 'fire', w: 1.3, phase: 2, heavy: true },
       { k: 'leapx', pose: 'leap', hops: 3, dmg: 34, r: 5, height: 8, min: 8, w: 1.2, phase: 2, heavy: true, col: 0x4aa0ff },
     ],
-    phases: [{ at: 0.5, speed: 1.25, msg: '🔥 ボーンドラゴンの背が蒼く燃え上がった（動きが速くなる）' }],
+    phases: [{ at: 0.5, speed: 1.25, msg: '🔥 骸竜の背が蒼く燃え上がった（動きが速くなる）' }],
     phaseText: (b) => (b.state === 'stunned' ? '💫 壁に激突 — 頭を撃て！' : '頭が弱点　|　突進を壁にぶつけると怯む　|　蒼い息の範囲から離れろ'),
     dmgMul: (b) => (b.state === 'stunned' ? 1.6 : 0.9),
   };
 
   // ---------------- registration ----------------
   const DEFS = [
-    ['warden', 'アイアンウォーデン', 'IRON WARDEN', '⛓️', '地下牢の最深部で鍵を守り続けた鉄の巨人。鎖つきの鉄球で薙ぎ払い、鎖で獲物を引きずり寄せる。鎧が砕けるまでは、ほとんど刃を通さない。', ['鎧が硬い（ダメージ×0.65）— HP60%で砕ける', '鎖の旋回はジャンプでかわせる', '鎖に捕まると叩きつけが来る']],
-    ['arbiter', 'サンダーアービター', 'ARBITER OF STORMS', '⚡', '裁きの雷を操る浮遊する審判者。予兆の円に落雷し、回転する光の線で逃げ場を奪う。追い詰められるとライトニングロッドで身を守る。', ['HP50%でライトニングロッド（3つ壊すまで無敵）', '落雷は予兆の円から', '近づくと瞬間移動する']],
-    ['minotaur', 'ラビリンスミノタウロス', 'MINOS, KING OF THE LABYRINTH', '🐂', '迷宮の主。二本の斧と圧倒的な突進で獲物を追い詰める。突進を壁にぶつけて怯ませろ。三連の跳躍と、地を裂く衝撃にも注意。', ['突進を壁や柱にぶつけると怯む（×1.6）', '三連跳躍は一つずつ踏み込みを見ろ', 'HP55%で激昂']],
-    ['cinderpriest', 'ブルーフレイムプリースト', 'BLUE-FLAME PRIEST', '🔥', '廃都を蒼い炎で満たす司祭。足元に灯る円と炎の筋が、逃げ場を少しずつ焼く。ブルーフレイムランプが健在な間は傷つかない。', ['HP66%でブルーフレイムランプ（全て壊すまで無敵）', '足元の予兆の円・炎の筋から離れ続けろ', 'HP33%で詠唱が速くなり、光線が加わる']],
-    ['ashdrake', 'ブルーフレイムボーンドラゴン', 'ASHEN DRAKE', '🐉', '朽ちた竜の骸がブルーフレイムで動き出したもの。長く吐く蒼い息、薙ぎ払う爪、そして突進。頭が弱点で、壁への激突で大きく怯む。', ['頭が弱点', '突進を壁にぶつけると怯む', 'HP50%で跳躍の連続と隕石']],
+    ['warden', '鉄塊の看守', 'IRON WARDEN', '⛓️', '地下牢の最深部で鍵を守り続けた鉄の巨人。鎖つきの鉄球で薙ぎ払い、鎖で獲物を引きずり寄せる。鎧が砕けるまでは、ほとんど刃を通さない。', ['鎧が硬い（ダメージ×0.65）— HP60%で砕ける', '鎖の旋回はジャンプでかわせる', '鎖に捕まると叩きつけが来る']],
+    ['arbiter', '雷霆の審判者', 'ARBITER OF STORMS', '⚡', '裁きの雷を操る浮遊する審判者。予兆の円に落雷し、回転する光の線で逃げ場を奪う。追い詰められると避雷針で身を守る。', ['HP50%で避雷針（3つ壊すまで無敵）', '落雷は予兆の円から', '近づくと瞬間移動する']],
+    ['minotaur', '迷宮の牛頭王', 'MINOS, KING OF THE LABYRINTH', '🐂', '迷宮の主。二本の斧と圧倒的な突進で獲物を追い詰める。突進を壁にぶつけて怯ませろ。三連の跳躍と、地を裂く衝撃にも注意。', ['突進を壁や柱にぶつけると怯む（×1.6）', '三連跳躍は一つずつ踏み込みを見ろ', 'HP55%で激昂']],
+    ['cinderpriest', '蒼炎の司祭', 'BLUE-FLAME PRIEST', '🔥', '廃都を蒼い炎で満たす司祭。足元に灯る円と炎の筋が、逃げ場を少しずつ焼く。蒼炎の灯が健在な間は傷つかない。', ['HP66%で蒼炎の灯（全て壊すまで無敵）', '足元の予兆の円・炎の筋から離れ続けろ', 'HP33%で詠唱が速くなり、光線が加わる']],
+    ['ashdrake', '蒼炎の骸竜', 'ASHEN DRAKE', '🐉', '朽ちた竜の骸が蒼炎で動き出したもの。長く吐く蒼い息、薙ぎ払う爪、そして突進。頭が弱点で、壁への激突で大きく怯む。', ['頭が弱点', '突進を壁にぶつけると怯む', 'HP50%で跳躍の連続と隕石']],
   ];
   for (const [id, name, title, icon, desc, mech] of DEFS) if (!G.BOSS_BY_ID[id]) G.BOSSES.push({ id, name, title, icon, desc, mech, field: true });
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));

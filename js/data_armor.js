@@ -13,11 +13,11 @@
   ];
   G.ARMOR_SLOT_BY_ID = Object.fromEntries(G.ARMOR_SLOTS.map((s) => [s.id, s]));
   G.ARMOR_MATS = [
-    { id: 'cloth', name: 'クロス', def: 0.5, w: 0, col: '#b8a888' },
-    { id: 'leather', name: 'レザー', def: 0.8, w: 0.35, col: '#8a5a32' },
-    { id: 'scale', name: 'スケイル', def: 1.05, w: 0.7, col: '#5e8a6a' },
-    { id: 'chain', name: 'チェイン', def: 1.3, w: 1.0, col: '#9aa4ae' },
-    { id: 'plate', name: 'プレート', def: 1.65, w: 1.5, col: '#c8ccd2' },
+    { id: 'cloth', name: '布', def: 0.5, w: 0, col: '#b8a888' },
+    { id: 'leather', name: '革', def: 0.8, w: 0.35, col: '#8a5a32' },
+    { id: 'scale', name: '鱗', def: 1.05, w: 0.7, col: '#5e8a6a' },
+    { id: 'chain', name: '鎖', def: 1.3, w: 1.0, col: '#9aa4ae' },
+    { id: 'plate', name: '板金', def: 1.65, w: 1.5, col: '#c8ccd2' },
   ];
   G.ARMOR_MAT_BY_ID = Object.fromEntries(G.ARMOR_MATS.map((m) => [m.id, m]));
   // the material shows at a glance: the piece sits on a disc of the material's colour with a small tag naming the body part (頭 胴 脚 手 足)
@@ -26,27 +26,27 @@
   const RMUL = { common: 1, uncommon: 1.3, rare: 1.65, epic: 2.05, legendary: 2.5, mythic: 3.0 };
   const RPRICE = { common: 120, uncommon: 220, rare: 420, epic: 800, legendary: 1500, mythic: 2800 };
   const NOUN = {
-    head: { cloth: 'クロスフード', leather: 'レザーキャップ', scale: 'スケイルヘルム', chain: 'チェインコイフ', plate: 'スチールグレートヘルム' },
-    chest: { cloth: 'クロスクローク', leather: 'レザーアーマー', scale: 'スケイルアーマー', chain: 'チェインメイル', plate: 'スチールキュイラス' },
-    legs: { cloth: 'クロスレギンス', leather: 'レザーレギンス', scale: 'スケイルグリーヴ', chain: 'チェインレギンス', plate: 'スチールキュイス' },
-    hands: { cloth: 'クロスグローブ', leather: 'レザーグローブ', scale: 'スケイルガントレット', chain: 'チェインブレイサー', plate: 'スチールガントレット' },
-    feet: { cloth: 'クロスシューズ', leather: 'レザーブーツ', scale: 'スケイルシューズ', chain: 'チェインゲートル', plate: 'スチールサバトン' },
+    head: { cloth: '布の頭巾', leather: '革の帽子', scale: '鱗の兜', chain: '鎖の頭巾', plate: '鋼の大兜' },
+    chest: { cloth: '布の外套', leather: '革の鎧', scale: '鱗の鎧', chain: '鎖帷子', plate: '鋼の胸甲' },
+    legs: { cloth: '布の脚衣', leather: '革の脚衣', scale: '鱗の脚甲', chain: '鎖の脚衣', plate: '鋼の腿甲' },
+    hands: { cloth: '布の手袋', leather: '革の手袋', scale: '鱗の籠手', chain: '鎖の手甲', plate: '鋼の籠手' },
+    feet: { cloth: '布の靴', leather: '革の長靴', scale: '鱗の靴', chain: '鎖の脚絆', plate: '鋼の具足' },
   };
-  const PREFIX = { common: 'クルード ', uncommon: 'スターディ ', rare: 'ファイン ', epic: 'マスター ' };
+  const PREFIX = { common: '粗末な', uncommon: '丈夫な', rare: '精巧な', epic: '名工の' };
   const LEGEND = {
-    head: { cloth: 'ムーンシーアフード', leather: 'ハンターキングズキャップ', scale: 'ブラックドラゴンヘルム', chain: 'テンプルナイトコイフ', plate: 'フォートレスロードヘルム' },
-    chest: { cloth: 'スターウーヴンクローク', leather: 'ナイトレイダーアーマー', scale: 'ドラゴンブラッドアーマー', chain: 'マーターズメイル', plate: 'ジャイアントキラーキュイラス' },
-    legs: { cloth: 'ミストウォーカーレギンス', leather: 'シャドウランナーレギンス', scale: 'サーペントグリーヴ', chain: 'ガーディアンレギンス', plate: 'ランパートキュイス' },
-    hands: { cloth: 'アルケミストグローブ', leather: 'シーフキングズグローブ', scale: 'ドラゴンクローガントレット', chain: 'エクスキューショナーブレイサー', plate: 'フォージゴッドガントレット' },
-    feet: { cloth: 'ウィンドウォーカーシューズ', leather: 'スカンダブーツ', scale: 'アクアサーペントシューズ', chain: 'ピルグリムゲートル', plate: 'トラバーサーアイアンブーツ' },
+    head: { cloth: '月詠みの頭巾', leather: '狩人王の革帽', scale: '黒竜の鱗兜', chain: '聖堂騎士の鎖頭巾', plate: '不落城主の大兜' },
+    chest: { cloth: '星織りの外套', leather: '夜駆けの革鎧', scale: '竜血の鱗鎧', chain: '殉教者の鎖帷子', plate: '巨人殺しの胸甲' },
+    legs: { cloth: '霧渡りの脚衣', leather: '影走りの脚衣', scale: '大蛇の脚甲', chain: '守護者の鎖の脚衣', plate: '城壁の腿甲' },
+    hands: { cloth: '錬金術師の手袋', leather: '盗賊王の革手袋', scale: '竜爪の籠手', chain: '処刑人の手甲', plate: '鍛冶神の籠手' },
+    feet: { cloth: '風歩きの布靴', leather: '韋駄天の長靴', scale: '水蛇の靴', chain: '巡礼者の脚絆', plate: '踏破者の鉄靴' },
   };
   // ミシック: names of their own
   const MYTHN = {
-    head: { cloth: 'レベレーションヴェール', leather: 'ゴッドハンターホーンヘルム', scale: 'スタードラゴンクラウン', chain: 'ヘヴンズリージョンコイフ', plate: 'アビスキンググレートヘルム' },
-    chest: { cloth: 'ヘヴンズフェザーローブ', leather: 'ゴッドハンターコート', scale: 'スタードラゴンスケイル', chain: 'ヘヴンズリージョンメイル', plate: 'アビスキングキュイラス' },
-    legs: { cloth: 'スカイソアラーレギンス', leather: 'ゴッドハンターレギンス', scale: 'スタードラゴングリーヴ', chain: 'ヘヴンズリージョンレギンス', plate: 'アビスキングキュイス' },
-    hands: { cloth: 'ゴッドウーヴングローブ', leather: 'ゴッドハンターブレイサー', scale: 'スタードラゴンクロー', chain: 'ヘヴンズリージョンブレイサー', plate: 'アビスキングガントレット' },
-    feet: { cloth: 'スカイソアラーシューズ', leather: 'ゴッドハンターブーツ', scale: 'スタードラゴンシューズ', chain: 'ヘヴンズリージョンゲートル', plate: 'アビスキングアイアンブーツ' },
+    head: { cloth: '天啓の聖冠布', leather: '神狩りの角兜', scale: '星竜の宝冠', chain: '天軍の聖頭巾', plate: '深淵王の大兜' },
+    chest: { cloth: '天の羽衣', leather: '神狩りの狩衣', scale: '星竜の逆鱗鎧', chain: '天軍の聖鎖帷子', plate: '深淵王の胸甲' },
+    legs: { cloth: '天翔の袴', leather: '神狩りの脚衣', scale: '星竜の脚甲', chain: '天軍の鎖の脚衣', plate: '深淵王の腿甲' },
+    hands: { cloth: '神織りの手袋', leather: '神狩りの手甲', scale: '星竜の爪籠手', chain: '天軍の聖手甲', plate: '深淵王の籠手' },
+    feet: { cloth: '天翔の沓', leather: '神狩りの長靴', scale: '星竜の鱗靴', chain: '天軍の脚絆', plate: '深淵王の鉄靴' },
   };
   // fixed (non-random) effects on high-rarity pieces, listed in the codex.
   // head / chest / legs: toughness, legs / feet: movement, hands: weapons and handling
@@ -154,26 +154,26 @@
   // ---------------- valuables (no effect: worth coins at a merchant) ----------------
   // [id, name, icon, rarity, value, w, h, desc]
   const VL = [
-    ['v_coinold', 'オールドゴールドコイン', '🪙', 'common', 35, 1, 1, '刻印の擦り切れた古代の金貨。'],
-    ['v_ring', 'シルバーリング', '💍', 'common', 55, 1, 1, '名も知れぬ誰かの指から外れたシルバーリング。'],
-    ['v_beads', 'ロザリオ', '📿', 'common', 45, 1, 1, '黒ずんだ木の数珠。'],
-    ['v_bone', 'ボーンダイス', '🎲', 'common', 40, 1, 1, '墓守たちの手慰み。'],
-    ['v_shard', 'オブシディアンシャード', '🔷', 'uncommon', 90, 1, 1, '鏡のように磨かれた火山硝子。'],
-    ['v_amulet', 'アンバーアミュレット', '🧿', 'uncommon', 120, 1, 1, '虫を閉じ込めた琥珀のお守り。'],
-    ['v_candle', 'シルバーキャンドルスタンド', '🕯️', 'uncommon', 150, 1, 2, '礼拝堂から持ち出された燭台。'],
-    ['v_dagger', 'セレモニアルダガー', '🗡️', 'uncommon', 170, 2, 1, '刃の潰された祭具の短剣。'],
-    ['v_ruby', 'ブラッドルビー', '❤️‍🔥', 'rare', 320, 1, 1, '血のように赤い宝石。'],
-    ['v_sapph', 'アビスサファイア', '💎', 'rare', 360, 1, 1, '光を吸い込む蒼い宝石。'],
-    ['v_neck', 'ゴールドネックレス', '📿', 'rare', 300, 2, 1, '貴人の墓に納められていた首飾り。'],
-    ['v_scepter', 'ラスティセプター', '🪄', 'rare', 380, 1, 3, 'かつての王の権威の名残。'],
-    ['v_idol', 'エボニースタチュエット', '🗿', 'rare', 340, 1, 2, '名も無き神を象った小さな像。'],
-    ['v_chalice', 'ゴールデングレイル', '🏆', 'epic', 780, 2, 2, '聖別された黄金の杯。ずしりと重い。'],
-    ['v_skull', 'セインツスカル', '💀', 'epic', 700, 2, 2, '金箔で装飾された聖遺物。'],
-    ['v_casket', 'ジュエリーボックス', '🧰', 'epic', 860, 2, 2, '宝石が詰まった小箱。'],
-    ['v_crown', 'フォールンクラウン', '👑', 'legendary', 1600, 2, 2, '深淵に呑まれた王の冠。'],
-    ['v_icon', 'エンシェントイコン', '🖼️', 'legendary', 1800, 2, 3, '失われた聖堂の祭壇画。'],
-    ['v_heart', 'アビスハートコア', '❤️‍🔥', 'mythic', 4000, 2, 2, '深淵の底で脈打ち続ける、赤熱した結晶。'],
-    ['v_relic', 'プライモーディアルレリック', '🏺', 'mythic', 5000, 2, 3, '世界が生まれた頃の神々の器と伝わる壺。'],
+    ['v_coinold', '古びた金貨', '🪙', 'common', 35, 1, 1, '刻印の擦り切れた古代の金貨。'],
+    ['v_ring', '銀の指輪', '💍', 'common', 55, 1, 1, '名も知れぬ誰かの指から外れた銀の指輪。'],
+    ['v_beads', '祈りの数珠', '📿', 'common', 45, 1, 1, '黒ずんだ木の数珠。'],
+    ['v_bone', '骨細工の賽子', '🎲', 'common', 40, 1, 1, '墓守たちの手慰み。'],
+    ['v_shard', '黒曜石の欠片', '🔷', 'uncommon', 90, 1, 1, '鏡のように磨かれた火山硝子。'],
+    ['v_amulet', '琥珀の護符', '🧿', 'uncommon', 120, 1, 1, '虫を閉じ込めた琥珀のお守り。'],
+    ['v_candle', '銀の燭台', '🕯️', 'uncommon', 150, 1, 2, '礼拝堂から持ち出された燭台。'],
+    ['v_dagger', '儀礼の短剣', '🗡️', 'uncommon', 170, 2, 1, '刃の潰された祭具の短剣。'],
+    ['v_ruby', '血紅玉', '❤️‍🔥', 'rare', 320, 1, 1, '血のように赤い宝石。'],
+    ['v_sapph', '深淵の蒼玉', '💎', 'rare', 360, 1, 1, '光を吸い込む蒼い宝石。'],
+    ['v_neck', '金の首飾り', '📿', 'rare', 300, 2, 1, '貴人の墓に納められていた首飾り。'],
+    ['v_scepter', '錆びた王笏', '🪄', 'rare', 380, 1, 3, 'かつての王の権威の名残。'],
+    ['v_idol', '黒檀の小像', '🗿', 'rare', 340, 1, 2, '名も無き神を象った小さな像。'],
+    ['v_chalice', '黄金の聖杯', '🏆', 'epic', 780, 2, 2, '聖別された黄金の杯。ずしりと重い。'],
+    ['v_skull', '聖者の頭骨', '💀', 'epic', 700, 2, 2, '金箔で装飾された聖遺物。'],
+    ['v_casket', '宝石箱', '🧰', 'epic', 860, 2, 2, '宝石が詰まった小箱。'],
+    ['v_crown', '堕ちた王冠', '👑', 'legendary', 1600, 2, 2, '深淵に呑まれた王の冠。'],
+    ['v_icon', '古の聖像画', '🖼️', 'legendary', 1800, 2, 3, '失われた聖堂の祭壇画。'],
+    ['v_heart', '深淵の心核', '❤️‍🔥', 'mythic', 4000, 2, 2, '深淵の底で脈打ち続ける、赤熱した結晶。'],
+    ['v_relic', '原初の聖遺物', '🏺', 'mythic', 5000, 2, 3, '世界が生まれた頃の神々の器と伝わる壺。'],
   ];
   G.VALUABLES = VL.map(([id, name, icon, rarity, value, w, h, desc]) => ({ id, kind: 'valuable', name, icon, rarity, value, price: value, size: [w, h], desc }));
   G.VALUABLE_BY_ID = Object.fromEntries(G.VALUABLES.map((v) => [v.id, v]));

@@ -1,5 +1,5 @@
 'use strict';
-// シンキングピラーシー (pillars, the deep tier): a sea of stone pillars standing up out of the dark, no floor under them, a violet mist far below.
+// 沈む石柱の海 (pillars, the deep tier): a sea of stone pillars standing up out of the dark, no floor under them, a violet mist far below.
 // The pillars stand shoulder to shoulder at heights half a step apart, so the tops make a broken ground you can walk; channels of the
 // dark run between their clusters, crossed by narrow stone beams. And the ground does not stay: while you fight, pillar after pillar
 // lights up along its seams, sinks into the dark (whoever stays on it goes down with it) and some seconds later rises again.
@@ -9,7 +9,7 @@
   const P = () => G.Props, PG = () => G.Props.PG;
   const Mx = (x, y, z, sx, sy, sz, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), V(sx, sy, sz));
 
-  G.Tex.BIOMES.pillars = { name: 'シンキングピラーシー', stone: '#868a92', stone2: '#72767e', floor: '#767a82', trim: '#a0a4ac', rock: '#44484e', wood: '#54504c', fog: '#0a0e14', fogD: 0.014, hemiS: '#6a7890', hemiG: '#12141a', amb: 0.5, moon: '#b8c8e0', moonI: 1.0, torch: '#a8c8e8', cloth: '#2a3040', accent: 'bones', outdoor: 'sky', sky: ['#010204', '#060a12', '#141c2a'], sunDir: [0.2, 0.8, -0.4], sunCol: [0.62, 0.7, 0.9], cloudCol: 0x1a2230, isletGrass: 0x30363c, stars: true };
+  G.Tex.BIOMES.pillars = { name: '沈む石柱の海', stone: '#868a92', stone2: '#72767e', floor: '#767a82', trim: '#a0a4ac', rock: '#44484e', wood: '#54504c', fog: '#0a0e14', fogD: 0.014, hemiS: '#6a7890', hemiG: '#12141a', amb: 0.5, moon: '#b8c8e0', moonI: 1.0, torch: '#a8c8e8', cloth: '#2a3040', accent: 'bones', outdoor: 'sky', sky: ['#010204', '#060a12', '#141c2a'], sunDir: [0.2, 0.8, -0.4], sunCol: [0.62, 0.7, 0.9], cloudCol: 0x1a2230, isletGrass: 0x30363c, stars: true };
   const C = 4;           // a pillar's width (the grid it stands on)
   const SINK = 13;       // how far a pillar goes down
   const DOWN_Y = -SINK;
@@ -213,5 +213,5 @@
   // the sinking pillar at (x, z), if any; and making one start to sink now (a foe's stamp: fieldfoes.js K.quake)
   F.pillarAt = (w, x, z) => (w && w.pillars ? w.pillars.find((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) || null : null);
   F.sinkNow = (w, p) => { if (p.st === 'up') p.next = p.t; };
-  F.SHELL.pillars = Object.assign({}, F.SHELL.sanctum || F.SHELL.hall, { text: { sub: '— ピラーシーの奥へ —', icon: '🗿', obj: 'ピラーシーを渡れ — 門をくぐると戦いが始まる' } });
+  F.SHELL.pillars = Object.assign({}, F.SHELL.sanctum || F.SHELL.hall, { text: { sub: '— 石柱の海の奥へ —', icon: '🗿', obj: '石柱の海を渡れ — 門をくぐると戦いが始まる' } });
 })();

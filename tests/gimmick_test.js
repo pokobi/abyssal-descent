@@ -27,8 +27,8 @@ const PORT = +process.env.COOP_PORT || 9993;
       ['broodmother', 'b.layEggs()', 'b.eggs.filter((e) => e.alive)'],
       ['hunter', 'b.spawnClones()', 'b.clones.map((c) => c.part)'],
       ['abyssking', 'b.spawnAnchors(3)', 'b.anchors.filter((a) => a.alive)'],
-      ['boneking', "b.raiseTotems({ n: 3, hp: 300, totem: 'ボーンクリスタル' })", 'b.totems.map((t) => t.p)'],
-      ['arbiter', "b.raiseTotems({ n: 3, hp: 260, totem: 'ライトニングロッド' })", 'b.totems.map((t) => t.p)'],
+      ['boneking', "b.raiseTotems({ n: 3, hp: 300, totem: '骨の結晶' })", 'b.totems.map((t) => t.p)'],
+      ['arbiter', "b.raiseTotems({ n: 3, hp: 260, totem: '避雷針' })", 'b.totems.map((t) => t.p)'],
     ];
     // into the guardian's room, then step into the arena so the fight starts
     const fight = async (id) => {

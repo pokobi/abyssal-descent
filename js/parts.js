@@ -11,10 +11,10 @@
     { id: 'hg', name: 'ハンドガン', icon: '🔫', arch: ['pistol', 'revolver'] },
     { id: 'smg', name: 'SMG', icon: '🔫', arch: ['smg'] },
     { id: 'ar', name: 'アサルト', icon: '🎯', arch: ['rifle', 'burst'] },
-    { id: 'sr', name: 'スナイパー', icon: '🔭', arch: ['dmr', 'sniper'] },
+    { id: 'sr', name: '狙撃', icon: '🔭', arch: ['dmr', 'sniper'] },
     { id: 'sg', name: 'ショットガン', icon: '💥', arch: ['shotgun', 'autoshotgun'] },
-    { id: 'mg', name: 'マシンガン', icon: '🌀', arch: ['lmg', 'minigun'] },
-    { id: 'sp', name: 'スペシャル', icon: '🚀', arch: ['rocket', 'gl', 'flame', 'rail', 'nail', 'harpoon', 'tesla', 'crossbow'] },
+    { id: 'mg', name: '機関銃', icon: '🌀', arch: ['lmg', 'minigun'] },
+    { id: 'sp', name: '特殊・爆発', icon: '🚀', arch: ['rocket', 'gl', 'flame', 'rail', 'nail', 'harpoon', 'tesla', 'crossbow'] },
     { id: 'ml', name: '近接', icon: '🗡️', melee: true },
   ];
   // each kind shows the drawn icon of its first archetype (icons.js has already given the archetypes theirs); melee shows a blade

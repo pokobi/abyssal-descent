@@ -1,7 +1,7 @@
 'use strict';
 // The surface tier's new fields (runplan.js R.TIERS[0]): drawn instead of the graveyard for a segment.
-//   hamlet - ミストルインドビレッジ: the village's pieces (its area: field_hamlet.js) and the guardian's approach down its main street.
-//   dusk   - トワイライトルインズ: the fallen city's pieces (its area: field_dusk.js) and its guardian approach.
+//   hamlet - 霧の廃村: the village's pieces (its area: field_hamlet.js) and the guardian's approach down its main street.
+//   dusk   - 黄昏の廃都: the fallen city's pieces (its area: field_dusk.js) and its guardian approach.
 (function () {
   const LG = G.LevelGen, H = LG._, F = G.FieldGen, FB = F._, U = G.U, V = U.V;
   const P = () => G.Props, PG = () => G.Props.PG;
@@ -96,7 +96,7 @@
     w.solid('trim', x - s - 0.2, h, z - s - 0.2, x + s + 0.2, h + 0.4, z + s + 0.2, { uv: 2 });
     // the open belfry: four corner piers and the bell, then the steep roof
     for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) w.solid('trim', x + dx * (s - 0.35) - 0.35, h + 0.4, z + dz * (s - 0.35) - 0.35, x + dx * (s - 0.35) + 0.35, h + 3.2, z + dz * (s - 0.35) + 0.35, { uv: 1 });
-    if (G.Gim) G.Gim.bellTower(w, x, z, h, s, rx || 1); // (the bell: フューネラルベル, gimmick_a.js; its rope hangs down the rx face)
+    if (G.Gim) G.Gim.bellTower(w, x, z, h, s, rx || 1); // (the bell: 弔いの鐘, gimmick_a.js; its rope hangs down the rx face)
     else w.batch.geo('brass', PG().bowl, Mx(x, h + 2.4, z, 1.5, 2.6, 1.5, Math.PI, 0, 0)); // (the bell, mouth down)
     w.solid('trim', x - s - 0.3, h + 3.2, z - s - 0.3, x + s + 0.3, h + 3.55, z + s + 0.3, { uv: 2 });
     w.batch.geo('woodDark', PG().cone, Mx(x, h + 5.4, z, s * 1.55, 3.7, s * 1.55, 0, Math.PI / 8, 0));
@@ -105,7 +105,7 @@
     w.addLight(x, h + 1.6, z, { flame: 0.2, intensity: 6, range: 12, color: '#ffb070', prio: 0.8 });
   }
 
-  // ---------------------------------------------------------------- ミストルインドビレッジ
+  // ---------------------------------------------------------------- 霧の廃村
   // (the hamlet's area itself: field_hamlet.js, houses to walk into and roofs to walk on; it builds with these pieces)
   F._hamlet = { haystack, cart, stall, scarecrow, belltower };
 
@@ -157,10 +157,10 @@
       if (rng.chance(0.7)) cart(w, rng, rng.chance(0.5) ? 7 : W - 7, AD / 2 + rng.range(-8, 8), false);
       for (let z = 12; z < AD - 6; z += 16) { F.lantern(w, 1.6, z, '#ffb070'); F.lantern(w, W - 1.6, z, '#ffb070'); }
     },
-    text: { sub: '— ビレッジの奥へ —', icon: '🏚️', obj: '村の奥へ進め — 柵の門をくぐると戦いが始まる' },
+    text: { sub: '— 村の奥へ —', icon: '🏚️', obj: '村の奥へ進め — 柵の門をくぐると戦いが始まる' },
   };
 
-  // ---------------------------------------------------------------- トワイライトルインズ
+  // ---------------------------------------------------------------- 黄昏の廃都
   // A two-storey ruin: roofless outer walls (doorways, broken window rows) round a court; an upper floor along one side reached by
   // a stair inside, its parapet open toward the court: the rooftops you shoot from. Returns its upper floor (a platTop).
   function ruinBlock(w, rng, R, h2) {
@@ -391,6 +391,6 @@
     dress(w, rng, W, AD) {
       for (let i = 0; i < 3; i++) fallenColumn(w, rng, rng.chance(0.5) ? rng.range(5, 10) : rng.range(W - 10, W - 5), rng.range(8, AD - 12), rng.chance(0.5));
     },
-    text: { sub: '— シティの奥へ —', icon: '🏛️', obj: '大通りを進め — 凱旋門をくぐると戦いが始まる' },
+    text: { sub: '— 都の奥へ —', icon: '🏛️', obj: '大通りを進め — 凱旋門をくぐると戦いが始まる' },
   };
 })();

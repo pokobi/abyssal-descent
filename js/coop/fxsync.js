@@ -37,7 +37,7 @@
     }
     // the mesh effects (vfx.js) go the same way; what one of them makes on its own (a nova's spikes, its bolts) is not sent again
     const VX = G.vfx;
-    // (アーティラリーストライク's flare lying in its smoke and its shells, ブレイクスルー's scraped ground and its split floor, ターゲットマーク's marks - by the foe's
+    // (支援砲撃's flare lying in its smoke and its shells, 突破's scraped ground and its split floor, 標的指定's marks - by the foe's
     // number: vfx.js, the block at its end)
     for (const fn of ['nova', 'wave', 'pillar', 'slash', 'spikes', 'meteor', 'bell', 'shield', 'motes', 'area', 'wall', 'tube', 'fan', 'vortex', 'flareSmoke', 'shellIn', 'shellBlast', 'ceilSand', 'scrape', 'quake', 'foeMark']) {
       const f = VX[fn]; if (!f) continue;
@@ -47,7 +47,7 @@
         try { return f.apply(VX, arguments); } finally { K._vxDepth--; }
       };
     }
-    // the 秘伝's pictures (フラッシュストローク's shaft of light, フライングスワロー's flying crescent: classes.js) come only from the player's own blows
+    // the 秘伝's pictures (一閃's shaft of light, 飛燕's flying crescent: classes.js) come only from the player's own blows
     for (const fn of ['focusBeam', 'skySlash']) {
       const f = VX[fn]; if (!f) continue;
       VX[fn] = function () {
@@ -87,7 +87,7 @@
         return f.apply(G.sfx, arguments);
       };
     }
-    // ラッシュカット・シールドラッシュ (abilities.js): the wake and the cuts, and their sounds (each given where it is, so that it is heard from there)
+    // 駆け抜け斬り・盾突進 (abilities.js): the wake and the cuts, and their sounds (each given where it is, so that it is heard from there)
     for (const fn of ['rushTrail', 'rushMark']) {
       const f = VX[fn]; if (!f) continue;
       VX[fn] = function () {
@@ -124,7 +124,7 @@
     A.summonSkeleton = withOwn(A.summonSkeleton);
 
     // ---------------- projectiles ----------------
-    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'lookS']; // (lookS: a grenade launcher's little ones, クラスターシェル, drawn as small: combat.js)
+    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'lookS']; // (lookS: a grenade launcher's little ones, 子母弾, drawn as small: combat.js)
     const sp = C.spawnProjectile;
     C.spawnProjectile = function (o) {
       const p = sp.call(C, o);

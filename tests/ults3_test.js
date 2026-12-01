@@ -8,7 +8,7 @@
 //   突破 (ult_breach): a charge of dur s, turned after the view (not at once); a wall or a foe does not stop it. The fire button or the
 //     key again ends it (the gun does not fire), as its time running out does: the fists come down and the ground is split there. The
 //     small foes met are struck and stunned, a big one struck at most once a second; less damage taken while it runs
-//   ターゲットマーク (ult_mark): up to n foes in sight are marked; on a marked foe every hit is a crit, at the usual crit multiplier (nothing
+//   標的指定 (ult_mark): up to n foes in sight are marked; on a marked foe every hit is a crit, at the usual crit multiplier (nothing
 //     added since 2026-11-29; a forced crit keeps its own); it ends after dur s. No foe in sight: nothing goes off and the cooldown waits
 // And the tables: their place in the classes' table, epic, 110-125 s; the ones they replaced still there; co-op sends their pictures.
 //   node tests/ults3_test.js            (COOP_PORT: the port)
@@ -280,7 +280,7 @@ function breach() {
   return JSON.stringify(R);
 }
 
-// ---- ターゲットマーク ----
+// ---- 標的指定 ----
 function mark() {
   const u = window.__u3, GM = G.game, P = G.player, A = G.abilities, C = G.combat;
   const R = {};
@@ -403,7 +403,7 @@ function mark() {
 
     const M = JSON.parse(await p.eval('(' + mark.toString() + ')()'));
     console.log('     mark: ' + JSON.stringify(M));
-    ok(M.none.cd === 0, 'ターゲットマーク: no foe in sight, no cooldown');
+    ok(M.none.cd === 0, '標的指定: no foe in sight, no cooldown');
     ok(M.marked.n === 8 && M.marked.cd > 100, `10 in sight: 8 marked (${M.marked.n}), the cooldown starts`);
     ok(M.marked.first >= 0 && M.marked.all > M.marked.first && M.marked.steps >= 5, `one after another (frames ${M.marked.first} .. ${M.marked.all}, ${M.marked.steps} counts on the way)`);
     const c = M.crit, k = c.onMark[0] / c.plain, kf = c.forcedOn / c.plain;
@@ -411,7 +411,7 @@ function mark() {
     ok(near(k, c.cm, 0.02), `the crit on a marked foe at the usual multiplier, nothing added: ${k.toFixed(3)} = ${c.cm}`);
     ok(near(kf, Math.max(2.5, c.cm), 0.02) && near(c.forcedOff / c.plain, Math.max(2.5, c.cm), 0.02), `a forced crit on it keeps its own multiplier (${kf.toFixed(3)})`);
     ok(c.unmarked !== null && near(c.unmarked, c.plain, 0.01), `a foe not marked at the same time: an ordinary hit (${c.unmarked} vs ${c.plain})`);
-    ok(c.noAug && c.noBonusText && c.noCm, `no crit-damage bonus left: no パワーブースト for it (${c.noAug}), none in its text (${c.noBonusText}), no cm (${c.noCm})`);
+    ok(c.noAug && c.noBonusText && c.noCm, `no crit-damage bonus left: no 威力強化 for it (${c.noAug}), none in its text (${c.noBonusText}), no cm (${c.noCm})`);
     ok(c.left === 0, 'the marks end after their time, the hits ordinary again');
     const errs = p.errs || [];
     ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));

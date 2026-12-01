@@ -1,15 +1,15 @@
 'use strict';
 // The deep tier's new fields (runplan.js R.TIERS[3]): drawn instead of the blue-fire ruin for a segment.
-//   frozen  - フローズンモーソリアム: a mausoleum frozen solid. Pillars sheathed in ice, crystal growths, frozen statues, slick ice underfoot,
+//   frozen  - 凍てつく霊廟: a mausoleum frozen solid. Pillars sheathed in ice, crystal growths, frozen statues, slick ice underfoot,
 //             and icicles that break from the vault: a shadow on the floor, then the fall.
-//   sanctum - スカイサンクチュアリ (below): a sanctuary floating in a false sky at the bottom of the abyss; broad islands of white stone and wide bridges
+//   sanctum - 天空の聖域 (below): a sanctuary floating in a false sky at the bottom of the abyss; broad islands of white stone and wide bridges
 //             over clouds with darkness under them.
 (function () {
   const LG = G.LevelGen, H = LG._, F = G.FieldGen, FB = F._, U = G.U, V = U.V;
   const P = () => G.Props, PG = () => G.Props.PG;
   const Mx = (x, y, z, sx, sy, sz, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), V(sx, sy, sz));
 
-  // ---------------------------------------------------------------- フローズンモーソリアム
+  // ---------------------------------------------------------------- 凍てつく霊廟
   // (ice in its own shapes, gfx.js; the plain cone, rod and box where there is none)
   const IG = (name, fb) => { const d = G.GFX && G.GFX.propGeo ? G.GFX.propGeo(name) : null; return d ? d[0].g : fb; };
   // a pillar in a sheath of ice, icicles hanging from where it meets the vault
@@ -71,10 +71,10 @@
       for (const [x, z] of [[5, 5], [W - 5, 5], [5, AD - 9], [W - 5, AD - 9]]) P().crystals(w, x, 0, z, rng, 2);
       for (let z = 8; z < AD - 4; z += 9) for (const side of [0, W]) { const y0 = rng.range(3, 8), y1 = rng.range(12, 18), z1 = z + rng.range(1.5, 3); if (!P().put(w, 'icefall', side === 0 ? 0.02 : W - 0.02, y0, (z + z1) / 2, side === 0 ? Math.PI / 2 : -Math.PI / 2, 1, { sx: (z1 - z) * 1.5, sy: y1 - y0, sz: 0.3 })) w.visual('ice', side === 0 ? 0 : W - 0.03, y0, z, side === 0 ? 0.03 : W, y1, z1, { uv: 2, grad: false }); }
     },
-    text: { sub: '— モーソリアムの奥へ —', icon: '❄️', obj: '凍てつく回廊を進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— 霊廟の奥へ —', icon: '❄️', obj: '凍てつく回廊を進め — 石の扉をくぐると戦いが始まる' },
   };
 
-  // ---------------------------------------------------------------- スカイサンクチュアリ
+  // ---------------------------------------------------------------- 天空の聖域
   // white stone islands over a sea of clouds: the floor exists only on the islands and the bridges between them.
   // The sky fields are laid out wider than the others (most of the area is sky): a great island in the middle, broad islands round it
   // (each a round body with a lobe or two) and bridges wide enough to fight on, so the floor comes near what the other fields of the
@@ -233,6 +233,6 @@
     dress(w, rng, W, AD) {
       for (const [x, z] of [[5, 5], [W - 5, 5]]) P().brazier(w, x, 0, z, 1.2);
     },
-    text: { sub: '— サンクチュアリの奥へ —', icon: '☁️', obj: '雲の上の橋を渡れ — 白い門をくぐると戦いが始まる' },
+    text: { sub: '— 聖域の奥へ —', icon: '☁️', obj: '雲の上の橋を渡れ — 白い門をくぐると戦いが始まる' },
   };
 })();

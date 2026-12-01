@@ -1,5 +1,5 @@
 'use strict';
-// レギュラーカスタマー (e_free): one offer of the merchant's hall is free, once an area. Rerolls give no second one; "continue" (the area restarts from its
+// 常連客 (e_free): one offer of the merchant's hall is free, once an area. Rerolls give no second one; "continue" (the area restarts from its
 // checkpoint, then the mid-area save puts the shelves back) gives no second one and does not name a free offer that is gone (it used to
 // announce the stocked-again one: "〇〇 が無料！" after it was bought or rerolled away). Without a mid-area save the area is replayed from its
 // start (your purchases undone too), so its free offer is there again.
@@ -19,7 +19,7 @@ const PORT = +process.env.COOP_PORT || 9905;
     await p.eval("G.save.data.settings.volume = 0; G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.askTutorial = false; G.game.startRun({ id: 'normal', lv: 0 }, 1); 1");
     await p.until('!!G.game.run && !!G.world', 30000); await sleep(800);
     await p.running();
-    await p.eval(`window.__toasts = []; const t0 = G.ui.toast; G.ui.toast = function (m) { if (/レギュラーカスタマー/.test(m)) window.__toasts.push(m); return t0.apply(this, arguments); };
+    await p.eval(`window.__toasts = []; const t0 = G.ui.toast; G.ui.toast = function (m) { if (/常連客/.test(m)) window.__toasts.push(m); return t0.apply(this, arguments); };
       setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') G.game.state = 'playing'; }, 100); // (headless: no pointer lock)
       window.__free = () => (G.game.shop ? G.game.shop.offers.filter((o) => o.free).map((o) => ({ sold: !!o.sold, kind: o.kind, name: o.obj.name })) : []); 1`);
     const J = async (js) => JSON.parse(await p.eval(`JSON.stringify(${js})`));

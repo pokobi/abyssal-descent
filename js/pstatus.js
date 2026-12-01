@@ -9,7 +9,7 @@
     poison: { icon: '☠️', name: '毒', col: '#6ad040', rgb: [0.35, 0.85, 0.2] },
     shock: { icon: '⚡', name: '電撃', col: '#ffe060', rgb: [1, 0.9, 0.35] },
     slow: { icon: '🐌', name: '鈍化', col: '#70b0ff', rgb: [0.45, 0.7, 1] },
-    shellSlow: { icon: '💥', name: '足止め', col: '#d0a060', rgb: [0.72, 0.52, 0.28], noLv: true },   // (a shell of アーティラリーストライク: combat.js C.selfSlow)
+    shellSlow: { icon: '💥', name: '足止め', col: '#d0a060', rgb: [0.72, 0.52, 0.28], noLv: true },   // (a shell of 支援砲撃: combat.js C.selfSlow)
   };
   const ORDER = ['burn', 'poison', 'shock', 'shellSlow', 'slow'];
   const max = {}, prev = {};
@@ -90,11 +90,11 @@
     chrono_fx: { rgb: [0.55, 0.75, 1], col: '140,190,255', glow: 0.15, mote: [0.7, 0.85, 1] },
     blades: { rgb: [0.85, 0.9, 1], col: '210,225,255', glow: 0.15, mote: [0.9, 0.95, 1] },
     flight_sky: { rgb: [0.8, 0.95, 1], col: '200,240,255', glow: 0.14, mote: [0.85, 0.95, 1] },
-    // ラッシュカット (the run, a moment: cold steel) / its アフターガード / シールドラッシュ (the charge and its guard: iron and old gold)
+    // 駆け抜け斬り (the run, a moment: cold steel) / its 残心 / 盾突進 (the charge and its guard: iron and old gold)
     sk_rushcut: { rgb: [0.8, 0.84, 0.9], col: '205,215,228', glow: 0.1, mote: [0.85, 0.88, 0.92], body: 0.07 },
     rush_zan: { rgb: [0.72, 0.76, 0.82], col: '185,195,210', glow: 0.1, mote: [0.8, 0.82, 0.86], body: 0.05 },
     sk_shieldrush: { rgb: [0.85, 0.68, 0.42], col: '215,175,110', glow: 0.12, mote: [0.82, 0.66, 0.42], body: 0.08 },
-    // ブレイクスルー (the charge, under a second: earth and dust) / ターゲットマーク (the marks' time: old brass, quiet - the marks themselves are the show)
+    // 突破 (the charge, under a second: earth and dust) / 標的指定 (the marks' time: old brass, quiet - the marks themselves are the show)
     ult_breach: { ult: true, rgb: [0.82, 0.62, 0.4], col: '210,160,105', glow: 0.22, mote: [0.34, 0.29, 0.22], fx: 'stone' },
     ult_mark: { rgb: [0.85, 0.76, 0.52], col: '216,192,132', glow: 0.08, mote: [0.36, 0.32, 0.23] },
   };

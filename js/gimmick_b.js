@@ -1,11 +1,11 @@
 'use strict';
 // Field gimmicks (gimmick.js) of the depths:
-//   sluice   - フラッデッドコリドー: a sluice gate in the wall and the wheel that opens it, on the nearest walkway. Turn the wheel: the gate rises,
+//   sluice   - 水没回廊: a sluice gate in the wall and the wheel that opens it, on the nearest walkway. Turn the wheel: the gate rises,
 //              a surge rolls out across the hall (8 m wide, its front is where it hits) and a current runs behind it for a few seconds.
 //              Monsters in the water are swept along, slowed, soaked (water: volt on them is 漏電); you are only carried if you are in it.
-//   crucible - ファーネスデプス: a crucible of molten iron hanging from the vault on two red-hot chains. Shoot it or a chain: a chain snaps, the
+//   crucible - 溶鉱の深層: a crucible of molten iron hanging from the vault on two red-hot chains. Shoot it or a chain: a chain snaps, the
 //              crucible swings down and pours; where the iron lands (3 m round) it burns terribly, and the pool stays molten for 10 s.
-//   gale     - スカイサンクチュアリ: a statue on an island's rim that breathes the wind. Wake it (the key, a shot, a blow): after a breath in, a gale
+//   gale     - 天空の聖域: a statue on an island's rim that breathes the wind. Wake it (the key, a shot, a blow): after a breath in, a gale
 //              blows across the island for 3 s (6 m wide): monsters in it are driven toward the edge, and over it (as by your own blow).
 //              You are carried too, slower than you walk: walk into the wind and you hold your ground (or step out of it); in the air
 //              it takes you farther. It gathers itself again: ready once more 20 s after it was woken (the orb fills back up).
@@ -21,10 +21,10 @@
     w.pp = true; try { w.moveBox(Pl.pos, v, dt, Pl.hw, Pl.height, { canStep: true, stepH: 0.5 }); } finally { w.pp = false; }
   }
 
-  // ================================================================ フラッデッドコリドー: the sluice gates
+  // ================================================================ 水没回廊: the sluice gates
   const SL = { open: 0.8, wave: 0.5, speed: 11, hw: 4, flow: 4.6, H: 1.0 };
   Gm.K.sluice = {
-    name: 'スルースホイール', icon: '🛞', rc: '#7ac8e0', cat: '回す — 調べる',
+    name: '水門の車輪', icon: '🛞', rc: '#7ac8e0', cat: '回す — 調べる',
     desc: '壁の水門が開き、激流（幅約8m）が広間を横切る。水の中の敵は押し流され、遅くなり、水属性が付く（雷で漏電）。歩廊の上は安全。一度きり。',
     interact: { verb: '回す', doing: '車輪を回している…', dur: 1.5 },
     build(g, w) {
@@ -124,7 +124,7 @@
     return g;
   };
 
-  // ================================================================ ファーネスデプス: the hanging crucibles
+  // ================================================================ 溶鉱の深層: the hanging crucibles
   const CR = { imp: 1.0, r: 3, pool: 10, swing: -0.85 };
   let crGeo = null, crIn = null;
   function crShape() {
@@ -148,7 +148,7 @@
     }`;
   Gm.warmMats.push(() => Gm.mat(STREAM_VS, STREAM_FS, { uFront: { value: 0 }, uTail: { value: 0 }, uA: { value: 0 } }, { blending: THREE.AdditiveBlending }));
   Gm.K.crucible = {
-    name: 'ハンギングクルーシブル', icon: '🔥', rc: '#ff8a40', cat: '撃つと落ちる — 鎖かるつぼを撃つ',
+    name: '吊りるつぼ', icon: '🔥', rc: '#ff8a40', cat: '撃つと落ちる — 鎖かるつぼを撃つ',
     desc: '鎖が切れて傾き、真下（半径3m）に溶鉄が落ちる。中の敵に大ダメージと炎属性。溶鉄は10秒残る（自分も燃える）。一度きり。',
     build(g, w) {
       crShape();
@@ -302,10 +302,10 @@
   };
   Gm.CR = CR;
 
-  // ================================================================ スカイサンクチュアリ: the statues that breathe the wind
+  // ================================================================ 天空の聖域: the statues that breathe the wind
   const GA = { inhale: 1.0, blow: 3.0, hw: 3, speed: 28, push: 62, me: 4.6, meAir: 7.5, cd: 20 }; // (me / meAir: how fast it carries you, m/s; you walk at 6.2. cd: ready again, s after it was woken)
   Gm.K.gale = {
-    name: 'ウィンドスタチュー', icon: '🌬️', rc: '#bfe8ff', cat: '目覚めさせる — 調べる・撃つ・叩く',
+    name: '風の像', icon: '🌬️', rc: '#bfe8ff', cat: '目覚めさせる — 調べる・撃つ・叩く',
     desc: '息を吸い、島を横切る突風（幅6m）を3秒吹く。風の中の敵は奈落の方へ押し流される。自分も流されるが、風上へ歩けば踏みとどまれる（空中ではより大きく流される）。像ごとに、使ってから20秒で再び風が溜まる。',
     cd: GA.cd, recharge: '風を溜めている',
     interact: { verb: '目覚めさせる', doing: '像に触れている…', dur: 1.0 },

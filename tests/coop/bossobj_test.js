@@ -23,7 +23,7 @@ const PORT = +process.env.COOP_PORT || 9971;
     await g.until('G.game.run && G.Coop.fpOk !== undefined', 60000);
     for (const pg of [h, g]) await pg.running();
     await g.eval('G.game.dev = { god: true, speed: 1 }; 1');
-    for (const [id, call, name] of [['broodmother', 'b.layEggs()', 'エッグサック'], ['hunter', 'b.spawnClones()', 'シャドウダブル'], ['abyssking', 'b.spawnAnchors(3)', 'アビスウェッジ'], ['warden', 'b.raiseTotems({ n: 3 })', '']]) {
+    for (const [id, call, name] of [['broodmother', 'b.layEggs()', '卵嚢'], ['hunter', 'b.spawnClones()', '影の分身'], ['abyssking', 'b.spawnAnchors(3)', '深淵の楔'], ['warden', 'b.raiseTotems({ n: 3 })', '']]) {
       await h.eval(`G.bosses.forArea = () => '${id}'; G.bosses.clear(); G.game.area = 4; G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; 1`);
       await g.eval(`G.bosses.forArea = () => '${id}'; G.bosses.clear(); G.Coop.fpOk = undefined; G.ui.clearScreen(); G.game.state = 'playing'; 1`);
       await h.eval("G.Coop.go(5, 'boss'); 1");

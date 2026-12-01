@@ -1,5 +1,5 @@
 'use strict';
-// トライアルシュライン (the shrine of trial). Now and then (one in every SH.EVERY areas, and one in the first few) a fighting area holds a small old
+// 試練の祠 (the shrine of trial). Now and then (one in every SH.EVERY areas, and one in the first few) a fighting area holds a small old
 // shrine of stone: a stepped plinth, a back wall with a bell cut in it, two pillars and a stone roof, a bell hung under the lintel, an
 // iron stand with three skill stones (刻石, skillstone.js) set upright in it, candle ends burnt nearly out, old arms laid down as
 // offerings, and a censer whose smoke rises far over it.
@@ -748,10 +748,10 @@
   const RN = (r) => (G.RARITY[r] ? G.RARITY[r].name : r);
   SH.prompt = function (best, I) {
     const st = SH.st;
-    if (best.spent) { const shut = st.phase === 'lost' || st.phase === 'spent'; G.ui.showInteract({ key: 'ordealx' + st.phase, icon: '🔔', name: shut ? 'クローズドシュライン' : 'クリアドシュライン', rc: '#8a7a60', cat: 'トライアルシュライン', desc: shut ? '灯は消え、祠はもう応えない。' : '試練は越えた。台は空になり、祠はもう応えない。', action: null }); return; }
+    if (best.spent) { const shut = st.phase === 'lost' || st.phase === 'spent'; G.ui.showInteract({ key: 'ordealx' + st.phase, icon: '🔔', name: shut ? '閉ざされた祠' : '試練を終えた祠', rc: '#8a7a60', cat: '試練の祠', desc: shut ? '灯は消え、祠はもう応えない。' : '試練は越えた。台は空になり、祠はもう応えない。', action: null }); return; }
     const s = best.s, def = G.SKILL_BY_ID[s.id]; if (!def) return;
     const T = st.left, own = G.player.skills.find((k, i) => i > 0 && k && k.id === s.id);
-    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `トライアルシュライン — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>選ぶと試練が始まる：囲いの中で魔物の群れを ${T}秒以内に全て倒すと、このスキルを得る。${own ? '（覚えている技：得ると Lv+1）' : ''}</small>`, action: '選ぶ' });
+    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>選ぶと試練が始まる：囲いの中で魔物の群れを ${T}秒以内に全て倒すと、このスキルを得る。${own ? '（覚えている技：得ると Lv+1）' : ''}</small>`, action: '選ぶ' });
     if (I.hit('interact')) confirm(s);
   };
   function confirm(s) {
@@ -759,7 +759,7 @@
     if (!st || st.phase !== 'idle' || GM.state !== 'playing') return;
     G.ui.showInteract(null);
     const N = foeCount(st);
-    GM.modal('トライアルシュライン', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）を選ぶ。<br>鐘が鳴ると祠の帳が囲いを閉ざし、魔物の群れが三度現れる。帳の外からは攻撃が届かない。<b>${st.left}秒</b>の内に全て倒すと、この技を刻んだ石が台に現れる。<br>倒しきれなければ技は失われ、祠は閉ざされる。`, [
+    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）を選ぶ。<br>鐘が鳴ると祠の帳が囲いを閉ざし、魔物の群れが三度現れる。帳の外からは攻撃が届かない。<b>${st.left}秒</b>の内に全て倒すと、この技を刻んだ石が台に現れる。<br>倒しきれなければ技は失われ、祠は閉ざされる。`, [
       { icon: '🔔', label: '試練を受ける', sub: `制限時間 ${st.left}秒・魔物 ${N}体`, onPick: () => SH.request(s.i) },
       { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
     ]);
@@ -807,7 +807,7 @@
       // (the veil rises at once, with the bell: the one who chose has no moment to step out of it)
       raise(st);
       const def = G.SKILL_BY_ID[st.offers[st.pick]];
-      G.ui.banner('トライアルシュライン', '— 鐘が鳴った。帳の内の魔物を全て倒せ —');
+      G.ui.banner('試練の祠', '— 鐘が鳴った。帳の内の魔物を全て倒せ —');
       if (st.by !== me && SH.role() !== 'solo') G.ui.toast(`🔔 ${SH.nameOf(st.by)} が試練を始めた（${def ? def.icon + ' ' + def.name : ''}）— 帳は外から入れる`, 'warn');
       if (G.sfx.ordeal) G.sfx.ordeal('call', st.spot.S);
     } else if (ph === 'fight') {
@@ -975,7 +975,7 @@
     // (a guest asks for what the host has: the stand's skills, where the trial is)
     if (SH.role() === 'guest' && !st.offers && !st.asked) { st.asked = true; if (SH.net) SH.net({ t: 'osq', a: st.n }); }
     if (st.phase === 'idle' && st.offers) showStones(st);
-    if (!st.seen && st.phase === 'idle' && GM.state === 'playing') { st.seen = true; setTimeout(() => { if (SH.st === st && st.phase === 'idle') G.ui.toast('🔔 このエリアにはトライアルシュラインがある — 琥珀の煙の柱の下（羅針盤の 🔔）', 'good'); }, 2600); }
+    if (!st.seen && st.phase === 'idle' && GM.state === 'playing') { st.seen = true; setTimeout(() => { if (SH.st === st && st.phase === 'idle') G.ui.toast('🔔 このエリアには試練の祠がある — 琥珀の煙の柱の下（羅針盤の 🔔）', 'good'); }, 2600); }
     // (a run resumed in the middle of this area: what it remembers, put back after the area was built)
     if (GM.run && GM.run.ordeal !== st._rec && st.phase === 'idle') remembered(st);
     if (st.resumeWon && !st.mine && st.phase === 'won' && !st._rw) { st._rw = true; st.phase = 'resume'; enter(st, 'won'); }
@@ -1106,7 +1106,7 @@
   function hudTick(st) {
     const on = st.phase === 'call' || st.phase === 'fight';
     if (!on) { if (hud) hud.style.display = 'none'; return; }
-    if (!hud) { hud = document.createElement('div'); hud.id = 'ordeal-hud'; hud.innerHTML = '<div class="oh-h">🔔 トライアルシュライン</div><div class="oh-t"></div><div class="oh-bar"><i></i></div><div class="oh-s"></div>'; (G.ui.el.hud || document.body).appendChild(hud); }
+    if (!hud) { hud = document.createElement('div'); hud.id = 'ordeal-hud'; hud.innerHTML = '<div class="oh-h">🔔 試練の祠</div><div class="oh-t"></div><div class="oh-bar"><i></i></div><div class="oh-s"></div>'; (G.ui.el.hud || document.body).appendChild(hud); }
     hud.style.display = '';
     const now = performance.now(); if (hud._t && now - hud._t < 90) return; hud._t = now;
     const T = SH.timeFor(st.n), left = st.phase === 'call' ? T : st.left, sec = Math.ceil(left);

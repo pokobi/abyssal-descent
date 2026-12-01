@@ -1,5 +1,5 @@
 'use strict';
-// アバンダンドマイン (mine, the middle tier): the old diggings, given up long ago. No hall: a net of caves of no particular shape, each
+// 捨てられた坑道 (mine, the middle tier): the old diggings, given up long ago. No hall: a net of caves of no particular shape, each
 // on its own level, joined by narrow galleries that climb and fall between them. Timber props hold the galleries up, rails run along
 // them with a cart left here and there, veins of ore glow in the rock. You come in at a timbered mouth in the south; each gate opens
 // at the back of a cave of its own in the north.
@@ -8,7 +8,7 @@
   const P = () => G.Props, PG = () => G.Props.PG;
   const Mx = (x, y, z, sx, sy, sz, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), V(sx, sy, sz));
 
-  G.Tex.BIOMES.mine = { name: 'アバンダンドマイン', stone: '#7e7062', stone2: '#6a5e52', floor: '#5e5246', trim: '#9a8a76', rock: '#54483e', wood: '#7a5e40', fog: '#18120c', fogD: 0.02, hemiS: '#8a7e70', hemiG: '#2a2016', amb: 0.44, moon: '#d0b890', moonI: 0.45, torch: '#ffa050', cloth: '#5a3a1e', accent: 'bones', floorTex: 'earth' };
+  G.Tex.BIOMES.mine = { name: '捨てられた坑道', stone: '#7e7062', stone2: '#6a5e52', floor: '#5e5246', trim: '#9a8a76', rock: '#54483e', wood: '#7a5e40', fog: '#18120c', fogD: 0.02, hemiS: '#8a7e70', hemiG: '#2a2016', amb: 0.44, moon: '#d0b890', moonI: 0.45, torch: '#ffa050', cloth: '#5a3a1e', accent: 'bones', floorTex: 'earth' };
   const ORE = [[0x4ad8ff, [0.5, 0.95, 1.4]], [0xffb040, [1.5, 1.05, 0.5]], [0x8aff70, [0.75, 1.45, 0.65]]];
 
   // ---------------------------------------------------------------- pieces
@@ -204,6 +204,6 @@
       for (let z = AD + 9; z < D - 6; z += 14) F.lantern(w, cx + 5.6, z, '#ffb060');
       return nook;
     },
-    text: { sub: '— マインの奥へ —', icon: '⛏️', obj: 'マインの奥へ進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— 坑道の奥へ —', icon: '⛏️', obj: '坑道の奥へ進め — 石の扉をくぐると戦いが始まる' },
   });
 })();

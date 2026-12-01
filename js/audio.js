@@ -3051,7 +3051,7 @@
     [[3300, 0.24, 0.5], [4950, 0.17, 0.4], [6600, 0.11, 0.3], [8250, 0.06, 0.22]].forEach(([f, g, d]) => tn({ t: t + 0.04, f0: f, f1: f * 1.004, d, g, to: out, type: 'sine' }));
     nz({ t: t + 0.04, f: [['bandpass', 7400, 7]], g: 0.16, d: 0.2, to: out });
   };
-  // フライングスワロー: the air torn open as the crescent leaves the blade (a hiss sweeping up and away, a thin whistle over it, a low swish under it)
+  // 飛燕: the air torn open as the crescent leaves the blade (a hiss sweeping up and away, a thin whistle over it, a low swish under it)
   A.skySlash = function () {
     if (!ctx || !voice(0.6)) return;
     const t = ctx.currentTime, out = dest(null, 0.35); out.gain.value = 0.8;
@@ -3060,7 +3060,7 @@
     tn({ t, f0: 1300, f1: 3600, d: 0.32, g: 0.07, to: out, type: 'sine' });
     nz({ t, buf: 'brown', f: [['lowpass', 380]], g: 0.35, a: 0.01, d: 0.26, to: out });
   };
-  // フラッシュストローク: a heavy, sharp crack (the snap, a deep thump under it, a bright ring left hanging in the air)
+  // 一閃: a heavy, sharp crack (the snap, a deep thump under it, a bright ring left hanging in the air)
   A.focusBeam = function () {
     if (!ctx || !voice(1.0)) return;
     const t = ctx.currentTime, out = dest(null, 0.5); out.gain.value = 0.9;
@@ -3635,7 +3635,7 @@
     tn({ t: t + 0.02, f0: 150, f1: 55, d: 0.28, g: 0.7, to: out });
     for (let i = 0; i < 3; i++) tn({ t: t + 0.09 + i * 0.07, f0: 1500 + i * 450, d: 0.5, g: 0.07, to: out });
   };
-  // フォーカス (狙撃手): k = 1..3 a soft rising blip as the gauge fills, 4 = full (a small two-note chime)
+  // 一点集中 (狙撃手): k = 1..3 a soft rising blip as the gauge fills, 4 = full (a small two-note chime)
   A.focus = function (k) {
     if (!ctx) return;
     if (NEW()) { SN.focus(k); return; }
@@ -3990,7 +3990,7 @@
     const t = ctx.currentTime, out = dest(pos, 0.4); out.gain.value = 0.3;
     nz({ t, buf: 'brown', f: [['bandpass', vr(200, 0.3), 3, 90, 0.4]], g: 0.6, a: 0.02, d: 0.4, to: out });
   };
-  // ---------- the power station's own two (fieldfoes.js: ショックドワーカー, ランナウェイローバー) ----------
+  // ---------- the power station's own two (fieldfoes.js: 感電した作業員, 暴走した点検機) ----------
   // The dead lineman: the knock of its good boot and the scuff of the dragged one, the crackle when the current jerks through it, the
   // buzz rising in its arms (with a breath drawn) before it takes hold, the hold's strike, the charge gathering as it falls and its
   // going. The inspection crawler: its motor's whine with the rattle of its track plates and their rumble (a take a little over 0.4 s,
@@ -4160,9 +4160,9 @@
   // readied then, after its black screen: not in it, where the slices would wait on the area's own warm-up and it on them)
   { const init1 = A.init; A.init = function () { const had = !!ctx; init1.apply(this, arguments); if (!had && ctx) setTimeout(() => { const GM = G.game; (GM && GM._warming && GM._warmP ? GM._warmP : Promise.resolve()).then(() => setTimeout(() => A.sndPrep(), 300), () => A.sndPrep()); }, 1200); }; }
 
-  // ---------- ラッシュカット・シールドラッシュ (abilities.js A.rushCut / A.shieldRush) ----------
+  // ---------- 駆け抜け斬り・盾突進 (abilities.js A.rushCut / A.shieldRush) ----------
   // the run: the blade drawn (steel along the scabbard's mouth, a short rising scrape), then the air torn open (a hiss sweeping down,
-  // the push of air under it). k < 1: シックルウィンド's second cut, the air alone, fainter
+  // the push of air under it). k < 1: 鎌鼬's second cut, the air alone, fainter
   A.rushCut = function (k, pos) {
     if (!ctx || !voice(0.5)) return;
     k = k ?? 1;
@@ -4216,7 +4216,7 @@
     strike(t + 0.002, out, [[410, 0.3, 0.16], [980, 0.16, 0.1], [1720, 0.07, 0.06]], { g: 0.12, hp: 1200, d: 0.003 });
     if (wall) for (let i = 0; i < 6; i++) nz({ t: t + 0.08 + Math.random() * 0.35, f: [['bandpass', vr(2400, 0.4), 3]], g: 0.06 + Math.random() * 0.05, a: 0.001, d: 0.02, to: out });
   };
-  // ---- 擲弾兵 ブラストプレッシャー (classes.js / combat.js slamWatch): a body thrown by a blast into a wall: the heavy dull thump of it, the breath
+  // ---- 擲弾兵 爆圧 (classes.js / combat.js slamWatch): a body thrown by a blast into a wall: the heavy dull thump of it, the breath
   // knocked out of it (a short low grunt of noise), the stone's grit falling after. No ring: flesh and leather, not iron ----
   A.bodySlam = function (pos) {
     if (!ctx || !voice(0.5)) return;
@@ -4227,7 +4227,7 @@
     for (let i = 0; i < 5; i++) nz({ t: t + 0.07 + Math.random() * 0.3, f: [['bandpass', vr(2100, 0.4), 3]], g: 0.04 + Math.random() * 0.04, a: 0.001, d: 0.02, to: out });
   };
 
-  // ---------- アーティラリーストライク・ブレイクスルー・ターゲットマーク (ultimates.js) ----------
+  // ---------- 支援砲撃・突破・標的指定 (ultimates.js) ----------
   // noise that goes on as long as it is asked (the noise buffers are 2-3 s: these loop theirs), through one band, rising in a and dying in r
   function hissFor(t, d, to, f, q, g, a, r, buf) {
     const src = ctx.createBufferSource(); src.buffer = buf === 'brown' ? brown : buf === 'pink' ? pink : white; src.loop = true;
@@ -4281,7 +4281,7 @@
       },
     };
   };
-  // ブレイクスルー: what = 'wind' (the weight thrown forward, boots digging in), 'run' (d s of the charge: the air and the pounding of it), 'hit'
+  // 突破: what = 'wind' (the weight thrown forward, boots digging in), 'run' (d s of the charge: the air and the pounding of it), 'hit'
   // (a body met with the shoulder) or 'slam' (the fists hammered down: the ground split under them); pos: where (the one charging, or
   // the foe met). k: 'run' laid down a piece at a time (the charge runs on, and the piece is heard where you are while it lasts): the
   // k-th piece, each overlapping the next by its fade (the first one's air rising, the rest held at its height)
@@ -4318,7 +4318,7 @@
       for (let i = 0; i < 12; i++) nz({ t: t + 0.3 + Math.random() * 0.9, buf: i % 2 ? 'white' : 'pink', f: [['bandpass', vr(i % 2 ? 2800 : 900, 0.4), 3]], g: 0.05 + Math.random() * 0.05, d: 0.02 + Math.random() * 0.04, to: out });
     }
   };
-  // ターゲットマーク: the i-th mark closing on its foe - a small dry tick, like a sight's turret, a step higher each time; and the marks running out
+  // 標的指定: the i-th mark closing on its foe - a small dry tick, like a sight's turret, a step higher each time; and the marks running out
   A.markLock = function (i) {
     if (!ctx || !voice(0.2)) return;
     const t = ctx.currentTime, out = dest(null, 0.08); out.gain.value = 0.4;
@@ -4333,7 +4333,7 @@
     nz({ t, f: [['bandpass', 3000, 2, 1500, 0.25]], g: 0.06, a: 0.02, d: 0.25, to: out });
   };
 
-  // ---------- バンドリアボレー (ultimates.js, its own block) ----------
+  // ---------- 弾帯一斉投擲 (ultimates.js, its own block) ----------
   // draw: the grenades drawn out of the bandolier's loops (the leather dragged, the pins left in the loops pinging free of their
   // rings, the bodies knocking together in the fingers); cross: the arms crossed, the grenades in the two hands clacking together;
   // fling: the j-th grenade of a hand let go - its spoon sprung off with a thin ring (higher for the outer ones), the next a moment after

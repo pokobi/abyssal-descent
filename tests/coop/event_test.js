@@ -118,7 +118,7 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const casino = "G.world.interactables.find((x) => x.type === 'npc' && x.ev && x.ev.id === 'casino')";
     check(await g.eval(`!!${casino}`), 'the guest finds the croupier');
     // the draw's luck is fixed for the test: 0.5 is a plain chest, 0.01 the mimic (rooms2.js setup_casino)
-    const draw = (r) => g.eval(`(() => { G.game.run.coins += 20000; const it = ${casino}; G.Areas.runEvent(it); const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('チェストロッテリー')); if (!c) return false; const R = Math.random; Math.random = () => ${r}; try { c.click(); } finally { Math.random = R; } setTimeout(() => { G.ui.clearScreen(); G.game.state = 'playing'; }, 100); return true; })()`);
+    const draw = (r) => g.eval(`(() => { G.game.run.coins += 20000; const it = ${casino}; G.Areas.runEvent(it); const c = [...document.querySelectorAll('#screens .choice')].find((x) => x.textContent.includes('宝箱くじ')); if (!c) return false; const R = Math.random; Math.random = () => ${r}; try { c.click(); } finally { Math.random = R; } setTimeout(() => { G.ui.clearScreen(); G.game.state = 'playing'; }, 100); return true; })()`);
     {
       const a0 = JSON.parse(await chests(h)).length, b0 = JSON.parse(await chests(g)).length;
       check(await draw(0.5), 'the guest draws the chest lottery');

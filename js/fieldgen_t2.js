@@ -1,13 +1,13 @@
 'use strict';
 // The entrance tier's new fields (runplan.js R.TIERS[1]): drawn instead of the dungeon entrance for a segment.
-//   catacombs - カタコーム: the pieces of the ossuary nave (its area: field_catacombs.js) and its guardian approach.
-//   castle    - ブラッドムーンキャッスル: the pieces of the castle (its area: field_castle.js) and its guardian approach.
+//   catacombs - 地下墓所: the pieces of the ossuary nave (its area: field_catacombs.js) and its guardian approach.
+//   castle    - 血月の古城: the pieces of the castle (its area: field_castle.js) and its guardian approach.
 (function () {
   const LG = G.LevelGen, H = LG._, F = G.FieldGen, FB = F._, U = G.U, V = U.V;
   const P = () => G.Props, PG = () => G.Props.PG;
   const Mx = (x, y, z, sx, sy, sz, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), V(sx, sy, sz));
 
-  // ---------------------------------------------------------------- カタコーム
+  // ---------------------------------------------------------------- 地下墓所
   // an iron gate in a wall (a chapel's, off the nave): the opening walled up with bones to an arch 3 m wide and 4 m high, a two-leaved iron gate in it
   // (strata.js draws and works it), skulls over the arch and candles at its feet. It stands open; shut it behind you (the key) and the
   // monsters must batter it down to follow.
@@ -84,10 +84,10 @@
       for (let z = 10; z < AD - 8; z += 10) { ossuary(w, rng, z - 3, z + 3, 0.02, false, 1, 0); ossuary(w, rng, z - 3, z + 3, W - 0.02, false, -1, 0); }
       for (let i = 0; i < 6; i++) P().web(w, rng.chance(0.5) ? rng.range(2, 8) : rng.range(W - 8, W - 2), rng.range(8, 16), rng.range(4, AD - 6), rng.range(0, 3), rng.range(2.5, 4));
     },
-    text: { sub: '— カタコームの底へ —', icon: '💀', obj: '納骨の回廊を進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— 墓所の底へ —', icon: '💀', obj: '納骨の回廊を進め — 石の扉をくぐると戦いが始まる' },
   };
 
-  // ---------------------------------------------------------------- ブラッドムーンキャッスル
+  // ---------------------------------------------------------------- 血月の古城
   const RED = 0x5a0a0a;
   // a wall walk along the inside of the west or east curtain wall: a solid ledge with a stair at each end and a parapet toward the bailey
   function wallWalk(w, rng, occ, x0, x1, z0, z1, h, side, avoid) {
@@ -102,7 +102,7 @@
     for (let z = z0 + L + 2; z < z1 - L - 1; z += 3) w.solid('block', ex - 0.05, h + 1.0, z, ex + 0.4, h + 1.45, z + 1.2, { uv: 1 });
     occ.mark(x0 - 1, z0, x1 + 1, z1);
     for (let z = z0 + L + 4; z < z1 - L - 3; z += 10) { P().brazier(w, (x0 + x1) / 2, h, z, 0.8); P().banner(w, ex + (side < 0 ? 0.36 : -0.01), h - 0.3, z + 5, side < 0 ? 'px' : 'nx', 3, RED); }
-    // a cauldron of boiling oil (ホットオイルコルドロン, gimmick_a.js) set in one of the crenels, over a patch of the bailey kept clear below it:
+    // a cauldron of boiling oil (煮え油の大釜, gimmick_a.js) set in one of the crenels, over a patch of the bailey kept clear below it:
     // not by a brazier or a banner, not where the inner curtain will cross (avoid)
     if (G.Gim) {
       const wall = side < 0 ? x1 : x0, sg = -side, out = [];
@@ -234,6 +234,6 @@
       for (let z = 10; z < AD - 6; z += 14) { P().banner(w, 1.2, 5.6, z, 'px', 3.6, RED); P().banner(w, W - 1.2, 5.6, z + 7, 'nx', 3.6, RED); }
       for (const [x, z] of [[4, 4], [W - 4, 4]]) P().brazier(w, x, 0, z, 1.2);
     },
-    text: { sub: '— キャッスルの奥へ —', icon: '🏰', obj: '城壁の間を進め — 城門をくぐると戦いが始まる' },
+    text: { sub: '— 城の奥へ —', icon: '🏰', obj: '城壁の間を進め — 城門をくぐると戦いが始まる' },
   };
 })();

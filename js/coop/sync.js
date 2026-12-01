@@ -221,7 +221,7 @@
     }
 
     // ---------------- ground that moves and breaks: the host's is everyone's ----------------
-    // The sea of pillars (field_pillars.js): a pillar starts to sink on the host's word (its own clock, or a シンカー's stamp); every step of
+    // The sea of pillars (field_pillars.js): a pillar starts to sink on the host's word (its own clock, or a 沈め手's stamp); every step of
     // its turn after that (warning, sinking, down, rising, up) is the host's word too, each screen playing it out from that moment: a
     // screen whose clock runs slow (a heavy frame, a menu) is set right at every step, never drifting away from the host's.
     // The frozen lake (field_frozen.js): the host keeps the ice. A blow seen only on a guest's screen (its own blast, the icicles that fall
@@ -570,7 +570,7 @@
       if (w._hall && p.z > hallZ(w) && p.z - hallZ(w) < 10) return 'hall';
       return null;
     };
-    const kindName = (k) => { if (k === 'hall') return '👑 ガーディアンホール'; const T = G.Areas.TYPES[k]; return T ? `${T.icon} ${T.name}` : k; };
+    const kindName = (k) => { if (k === 'hall') return '👑 守護者の間'; const T = G.Areas.TYPES[k]; return T ? `${T.icon} ${T.name}` : k; };
     const standing = () => [...K.players.values()].filter((p) => !p.dead);
     // the guardian's hall opens the same way: everyone in front of its door first (an unseen wall until then)
     const hallZ = (w) => (w.ledgeZ ? w.ledgeZ - 1 : w.arenaD - 2);
@@ -591,7 +591,7 @@
         if (y > -1.5 && w.boxFree(x - 0.6, y + 0.05, z - 0.6, x + 0.6, y + 2, z + 0.6)) { at = [x, y, z]; break; }
       }
       P.pos.set(...(at || [x0, 0.2, z0])); P.vel.set(0, 0, 0); P.grounded = true;
-      K.msg('仲間がガーディアンホールへ入った');
+      K.msg('仲間が守護者の間へ入った');
     };
     K.handlers.hall = function () { if (G.world) hallOpen(G.world); };
     K.handlers.at = function (m, from) {
@@ -641,7 +641,7 @@
         const live = standing();
         if (live.length && live.every((p) => p.at) && new Set(live.map((p) => p.at)).size === 1) {
           const kind = live[0].at;
-          if (kind === 'hall') { hallOpen(G.world); K.send({ t: 'hall' }); K.msg('ガーディアンホールの扉が開く'); K.send({ t: 'gn', x: 'ガーディアンホールの扉が開く' }); }
+          if (kind === 'hall') { hallOpen(G.world); K.send({ t: 'hall' }); K.msg('守護者の間の扉が開く'); K.send({ t: 'gn', x: '守護者の間の扉が開く' }); }
           else if (!(K._goT > 0)) { K._goT = 1.5; const x = live.length > 1 ? '全員そろった — まもなく出発' : '次のエリアへ'; K.msg(x); K.send({ t: 'gn', x }); }
           K._goT -= dt;
           if (kind !== 'hall' && K._goT <= 0) { K._goT = 0; K.go(GM.area + 1, kind); }

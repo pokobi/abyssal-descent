@@ -1,6 +1,6 @@
 'use strict';
 // Grenade launchers (js/weapons.js W.glLoad / W.glGiftTick, js/abilities.js A.grenadeEffect, js/ui.js UI.glRound): every class's launcher
-// (サンパー GL, フロストストームランチャー, パンデモニウム) fires the throwable chosen with T, one a shot, and with none to hand clicks and fires nothing;
+// (サンパー GL, 霜嵐の擲弾筒, パンデモニウム) fires the throwable chosen with T, one a shot, and with none to hand clicks and fires nothing;
 // the next kind to hand is taken when the chosen one runs out; the round is that kind's (its look, its own effect; damage, radius and
 // fuse in the kind's proportion to the fragmentation grenade's); 投擲 boons count once; the first time a launcher is yours it brings
 // throwables (once a gun, kept in saves and in the bag); the HUD names the round under the magazine (0 in red).
@@ -61,7 +61,7 @@ window.T = {
     // ---- the data
     check(await p.eval("['q_thumper', 'q_frost', 'q_pandemonium'].every((id) => G.WEAPON_BY_ID[id].arch === 'gl' && /投擲物/.test(G.WEAPON_BY_ID[id].desc || ''))"), 'the three launchers say they fire the throwable chosen with T');
     check(await p.eval("JSON.stringify(G.GL_GIFT) === JSON.stringify({ q_thumper: ['g_frag', 12], q_frost: ['g_cryo', 18], q_pandemonium: ['g_frag', 24] })"), 'what each brings the first time: サンパー 12 fragmentation, 霜嵐 18 cryo, パンデモニウム 24 fragmentation');
-    check(await p.eval("G.BUFFS.some((b) => b.name === 'スローイング I') && !G.BUFFS.some((b) => /^擲弾兵 /.test(b.name || ''))"), "the throwables' damage boon is called スローイング (no longer 擲弾兵)");
+    check(await p.eval("G.BUFFS.some((b) => b.name === '投擲 I') && !G.BUFFS.some((b) => /^擲弾兵 /.test(b.name || ''))"), "the throwables' damage boon is called 投擲 (no longer 擲弾兵)");
 
     // ---- the chosen kind, one a shot; damage, radius and fuse in its proportion to the fragmentation grenade's; the GL's flight
     {
@@ -113,7 +113,7 @@ window.T = {
         T.gl('q_pandemonium', { g_frag: 2 }, 'g_frag'); const b = T.fire(); const n0 = T.pj.length; T.boom(b, P.pos.clone().add(new THREE.Vector3(0, 0.3, -8))); const kids = T.pj.slice(n0).filter((o) => o.kind === 'grenade' && !/^gl_/.test(o.look || '')).length;
         T.clean(); return { el: a && a.info && a.info.elem, kids };`);
       console.log('      ' + JSON.stringify(r));
-      check(r.el === 'frost' && r.kids === 4, 'フロストストームランチャー still chills (a fragmentation round), パンデモニウム still scatters four little ones');
+      check(r.el === 'frost' && r.kids === 4, '霜嵐の擲弾筒 still chills (a fragmentation round), パンデモニウム still scatters four little ones');
     }
     // ---- the first time a launcher is yours
     {
@@ -127,7 +127,7 @@ window.T = {
         T.step(0.6); const g = G.abilities.grenHave('g_frag');
         return { a, b, c, d, e, f, g };`);
       console.log('      ' + JSON.stringify(r));
-      check(r.a[0] === 18 && r.a[1] && r.a[2] === 'g_cryo' && r.b === 18, 'フロストストームランチャー brings 18 cryo grenades once (chosen, the chosen kind being empty)');
+      check(r.a[0] === 18 && r.a[1] && r.a[2] === 'g_cryo' && r.b === 18, '霜嵐の擲弾筒 brings 18 cryo grenades once (chosen, the chosen kind being empty)');
       check(r.c[0] === 18 && r.c[1], 'the mark is kept in a saved run: nothing given twice');
       check(r.d === 12 && r.e === 24, 'サンパー GL brings 12 fragmentation grenades, パンデモニウム 24');
       check(r.f[0] === 24 && r.f[1] && r.g === 24, 'a launcher in the bag brings its own too, once');
@@ -138,7 +138,7 @@ window.T = {
         T.gl('q_frost', {}, 'g_cryo'); G.ui.update(0.016); const b = [el.textContent, el.classList.contains('none'), (() => { const m = getComputedStyle(el.querySelector('.gl-c')).color.match(/[0-9]+/g).map(Number); return m[0] - m[1] > 80; })()];
         P.meleeMode = true; G.ui.update(0.016); const c = el.style.display; P.meleeMode = false; return { a, b, c };`);
       console.log('      ' + JSON.stringify(r));
-      check(r.a[0] && /クライオ/.test(r.a[1]) && /×5/.test(r.a[1]) && !r.a[2], 'HUD: the round (cryo ×5) under the magazine');
+      check(r.a[0] && /冷凍/.test(r.a[1]) && /×5/.test(r.a[1]) && !r.a[2], 'HUD: the round (cryo ×5) under the magazine');
       check(/投擲物なし/.test(r.b[0]) && /×0/.test(r.b[0]) && r.b[1] && r.b[2] === true && r.c === 'none', 'none to hand: ×0 in red; another weapon in hand: no round shown');
     }
     check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));

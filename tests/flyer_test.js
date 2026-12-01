@@ -29,7 +29,7 @@ const SECS = +(process.env.FLY_SECS || 14);
       E.clear(); GM.objective = null; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1 };
       const w = G.world; if (w.field !== field) return { field, skip: 'field ' + w.field };
       E.airMask();
-      const defs = [G.ENEMIES.find((d) => d.name === 'ジャイアントバット'), G.ENEMIES.find((d) => d.name === 'ガーゴイル'), ...G.ENEMIES.filter((d) => d.flyer && d.variant === 'field' && (d.fields || []).includes(field))].filter(Boolean);
+      const defs = [G.ENEMIES.find((d) => d.name === '大蝙蝠'), G.ENEMIES.find((d) => d.name === 'ガーゴイル'), ...G.ENEMIES.filter((d) => d.flyer && d.variant === 'field' && (d.fields || []).includes(field))].filter(Boolean);
       const spots = []; for (let i = 0; i < 600 && spots.length < 10; i++) { const c = w.randomOpenCell({ next: Math.random }, (x, z, idx) => w.reachMask && w.reachMask[idx]); if (c) spots.push(c); }
       if (!spots.length) return { field, skip: 'no spots' };
       const airOk = window.__airOk || (window.__airOk = E.airOk); // (the real mask, for the checks: the 'old' run switches the limit off)
@@ -74,7 +74,7 @@ const SECS = +(process.env.FLY_SECS || 14);
       res.vault = 0; res.iceSpawned = 0;
       if (w.iceTiles && w.iceTiles.length) {
         for (const tl of w.iceTiles) if (Math.random() < 0.6) G.FieldGen.iceHit(w, (tl.x0 + tl.x1) / 2, (tl.z0 + tl.z1) / 2, 0.5, 2);
-        const fdefs = [G.ENEMIES.find((d) => d.name === 'ジャイアントバット'), G.ENEMIES.find((d) => d.name === 'レイス'), ...G.ENEMIES.filter((d) => d.variant === 'field' && (d.fields || []).includes(field))].filter(Boolean);
+        const fdefs = [G.ENEMIES.find((d) => d.name === '大蝙蝠'), G.ENEMIES.find((d) => d.name === 'レイス'), ...G.ENEMIES.filter((d) => d.variant === 'field' && (d.fields || []).includes(field))].filter(Boolean);
         const seen = new Set();
         for (let k = 0; k < 8; k++) {
           const s = spots[k % spots.length]; P.pos.set(s.x, s.y + 0.05, s.z); P.vel.set(0, 0, 0);

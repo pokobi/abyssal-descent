@@ -1,7 +1,7 @@
 'use strict';
 // The moving ground of the new fields:
-//   ファーネスデプス (field_foundry.js): a carriage carries you across its gap; a lift raises you to the high bay; a belt carries you along.
-//   フラッデッドコリドー (field_flooded.js): chest-deep in the water you are slowed and can hardly jump.
+//   溶鉱の深層 (field_foundry.js): a carriage carries you across its gap; a lift raises you to the high bay; a belt carries you along.
+//   水没回廊 (field_flooded.js): chest-deep in the water you are slowed and can hardly jump.
 //   node tests/works_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');

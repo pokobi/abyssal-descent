@@ -2843,7 +2843,7 @@
   LG.chestSpotFree = chestSpotFree;
   // How many chests an area holds, the same in every field: one to three, more the further into the run and the harder the difficulty
   // (the average: easy 1 at the start, 2 at the end; normal 1.25 -> 2.25; hard 1.5 -> 2.5; extra 1.75 -> 2.75). A treasure vault keeps its six.
-  // extra: the トレジャーハント boon (on top of it). LG.chestMul: how many players share the area (each brings the same again; 1 alone).
+  // extra: the 宝探し boon (on top of it). LG.chestMul: how many players share the area (each brings the same again; 1 alone).
   LG.CHEST_DIFF = { easy: 0, normal: 0.25, hard: 0.5, extra: 0.75 };
   LG.chestMul = 1;
   LG.chestCount = function (rng, area, kind, extra) {
@@ -3149,7 +3149,7 @@
     // slot order is fixed (the shop fills them in this order): weapons, skills, parts, consumables, armour, boons
     const place = {
       0: [[10, 20], [1, 0], [0, 1], { low: true, gold: true, extra: '⚒ 武器強化', extraBack: true }], // islands straight ahead of the door: the weapons (the upgrade on the near end) ...
-      1: [[23, 20], [1, 0], [0, 1], { low: true, extra: '📖 スキルブースト' }],          // ... and the skills (the skill tome on the far end)
+      1: [[23, 20], [1, 0], [0, 1], { low: true, extra: '📖 スキル強化' }],          // ... and the skills (the skill tome on the far end)
       2: [[0.6, 8.5], [0, 1], [1, 0]],                                               // west wall: attachments in the north, boons in the south
       3: [[W - 0.6, 8.5], [0, 1], [-1, 0]],                                          // east wall: consumables, armour
       4: [[W - 0.6, 21], [0, 1], [-1, 0]],
@@ -3166,7 +3166,7 @@
     w.solid('wood', pcx - 2.0, 1.1, pz - 0.8, pcx + 2.0, 1.2, pz + 0.8, { uv: 1.5 });
     P().rug(w, pcx, pz - 2.4, 0.02, 7.6, 4.2, [0.75, 0.55, 0.12]);
     w.addLight(pcx, 3.2, pz - 0.8, { flame: 0, emit: false, intensity: 10, range: 11, color: '#ffd070', prio: 1.2, steady: true });
-    P().label(w, '💰 バイヤー', pcx, 3.6, pz + 0.4, Math.PI, 5, { color: '#ffe08a', size: 96 });
+    P().label(w, '💰 買取屋', pcx, 3.6, pz + 0.4, Math.PI, 5, { color: '#ffe08a', size: 96 });
     P().crate(w, pcx - 3.1, pz + 0.9, 0, rng); P().urn && P().urn(w, pcx + 3.0, pz + 0.9, 0, rng);
     w.sellPos = new THREE.Vector3(pcx, 1.2, pz - 1.4);
     w.pawnNpc = { x: pcx, z: pz + 0.8, ry: Math.PI };
@@ -3184,7 +3184,7 @@
     const fxp = 3.4, fzp = D - 6.5;
     w.fountainPos = new THREE.Vector3(fxp, 0, fzp);
     P().well(w, fxp, fzp, 0);
-    P().label(w, '💧 ヒーリングスプリング', fxp + 0.7, 4.4, fzp, Math.PI / 2, 3.6, { color: '#a8e8ff' }); // above the well's roof, so nothing cuts through it
+    P().label(w, '💧 癒しの泉', fxp + 0.7, 4.4, fzp, Math.PI / 2, 3.6, { color: '#a8e8ff' }); // above the well's roof, so nothing cuts through it
     for (const [x, z] of [[3, 4], [W - 3, 4], [3, D - 3], [W - 3, D - 3]]) P().brazier(w, x, 0, z, 1);
     w.spawn = { x: W / 2, y: 0, z: D - 4.5, yaw: 0 };
     w.isShop = true;

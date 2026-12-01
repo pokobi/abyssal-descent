@@ -26,7 +26,7 @@
   EL.RX = {
     boil: { name: '沸騰', col: '#ff9a5a', desc: '炎と水。炎が付いた敵に水で×2.0、水が付いた敵に炎で×1.5。' },
     thaw: { name: '熱融', col: '#ffb0c8', desc: '炎と氷。炎が付いた敵に氷で×1.5、氷が付いた敵に炎で×2.0。' },
-    freeze: { name: '凍結', col: '#9fe0ff', desc: '水と氷。通常の敵は3秒、精鋭は1.5秒凍る。ボスは凍らず3秒間60%鈍化する。' },
+    freeze: { name: '凍結', col: '#9fe0ff', desc: '水と氷。通常の敵は3秒、精鋭は1.5秒凍る。ボスは凍らず3秒間60%鈍化。' },
     shatter: { name: '粉砕', col: '#e8f8ff', desc: '凍結中の敵に地属性・近接の重撃・パイルドライバー。凍結を割って大ダメージ。' },
     blast: { name: '爆轟', col: '#ff6aa8', desc: '炎と雷。半径4mの爆発とノックバック。' },
     leak: { name: '漏電', col: '#7aa8ff', desc: '水と雷。4秒間0.5秒ごとにダメージ。近くの水が付いた敵にも移る。電撃を付ける。' },
@@ -37,7 +37,7 @@
 
   // the codex page (js/codex.js): the elements are always shown, a reaction once you have set it off
   EL.CODEX = [
-    { id: 'el_about', name: '属性について', icon: '🌈', rarity: 'common', cat: '属性', always: true, desc: '炎・水・氷・雷は当たった敵に8秒間残る（自分にも6秒）。炎上・冷気・電撃を付けると、炎・氷・雷も付く。属性が残っている敵に違う属性が当たると反応が起き、どちらの属性も、それに伴う状態異常（炎上・冷気・電撃）も消える。風と地は残らず、付いている属性に作用するだけ。\n銃は同じ敵へ2.5秒に1回、近接は1秒に1回だけ属性を残す。スキル・アルティメット・投擲物は毎回。\n常に属性を帯びた敵は上書きされず、他の属性で必ず反応を起こす（同じ敵では1秒に1回）。\n属性熟練：反応が強くなる。属性耐性：その属性から受けるダメージが減る。' },
+    { id: 'el_about', name: '属性について', icon: '🌈', rarity: 'common', cat: '属性', always: true, desc: '炎・水・氷・雷は当たった敵に8秒間残る（自分にも6秒）。炎上・冷気・電撃を付けると、炎・氷・雷も付く。属性が残っている敵に違う属性が当たると反応が起き、どちらの属性も、それに伴う状態異常（炎上・冷気・電撃）も消える。風と地は残らず、付いている属性に作用するだけ。\n銃は同じ敵へ2.5秒に1回、近接は1秒に1回だけ属性を残す。スキル・アルティメット・投擲物は毎回。\n常に属性を帯びた敵は上書きされず、他の属性で必ず反応する（同じ敵では1秒に1回）。\n属性熟練：反応が強くなる。属性耐性：その属性から受けるダメージが減る。' },
     ...['fire', 'water', 'ice', 'volt', 'wind', 'earth'].map((id) => ({ id: 'el_' + id, always: true, cat: '属性' })),
     ...Object.entries({ boil: '♨️', thaw: '🌡️', freeze: '🧊', shatter: '💎', blast: '💥', leak: '🔌', brittle: '💔', swirl: '🌀', crystal: '💠' }).map(([id, icon]) => ({ id: 'rx_' + id, icon, rarity: 'rare', cat: '反応' })),
   ];
@@ -141,7 +141,7 @@
   EL.mulK = (M) => 0.75 * M / (M + 400);
   const sx = (k) => (P && P.stats[k]) || 0;
   // effect reactions: base x (1 + mastery curve) x (1 + reaction boons): two separate factors
-  // リアクションブースト (術士): a third factor of its own
+  // 反応強化 (術士): a third factor of its own
   const cls = () => 1 + (G.Classes ? G.Classes.rxMul() : 0);
   EL.effMul = (id) => (1 + EL.effK(EL.mastery())) * (1 + sx('reactDmg') + sx('rx_' + id)) * cls();
   // amplifying reactions: the base factor plus mastery plus boons, added up
@@ -206,7 +206,7 @@
     if (e.st && e.st.frozen > 0 && e._elFrozen && ownHit(info, src) && src !== 'react' && (info.heavy || info.pile || EL.hitEl(info, src) === 'earth')) {
       out.rx = 'shatter';
     }
-    // カオスコア: the hit takes whichever element reacts with what this foe carries
+    // 混沌の属性コア: the hit takes whichever element reacts with what this foe carries
     if (ownHit(info, src) && (src === 'bullet' || src === 'melee')) { const w = info.weapon || (src === 'melee' ? P && P.melee : null); if (EL.isChaos(w)) info.el = EL.chaosFor(e); }
     const el = EL.hitEl(info, src);
     if (!el) return out.rx ? out : null;
@@ -306,11 +306,11 @@
     const p = e.centerPos(); p.y += (e.height || 1.6) * 0.45 + 0.35;
     G.fx.dmgNum(p, EL.RX[id].name, 'rxl rx-' + id);
   };
-  // which elements each reaction is made of (エレメンタルルーラー: the skills of those elements cool down 1 s)
+  // which elements each reaction is made of (元素の支配者: the skills of those elements cool down 1 s)
   const RX_ELS = { boil: ['fire', 'water'], thaw: ['fire', 'ice'], freeze: ['water', 'ice'], blast: ['fire', 'volt'], leak: ['volt', 'water'], brittle: ['ice', 'volt'], shatter: ['earth', 'ice'] };
   EL.after = function (e, id, withEl, opts) {
     if (!e || !id) return;
-    if (G.Classes && G.Classes.onReaction) G.Classes.onReaction(e, id, opts); // アルカナサージ / アルカナバリア (術士)
+    if (G.Classes && G.Classes.onReaction) G.Classes.onReaction(e, id, opts); // 昂る理 / 理の障壁 (術士)
     if (P && P.has && P.has('x_myth') && !(opts && opts.echo)) { const els = (RX_ELS[id] || []).concat(withEl ? [withEl] : [], id === 'swirl' ? ['wind'] : id === 'crystal' ? ['earth'] : []); for (const sk of P.skills) if (sk && !(sk.def && sk.def.ult) && sk.cd > 0 && els.includes(EL.skEl(sk.id))) sk.cd = Math.max(0, sk.cd - 1); }
     opts = opts || {};
     if (EL._depth > 3) return;
@@ -381,9 +381,9 @@
         case 'crystal': EL.dropCrystal(e.pos.clone(), withEl); break;
       }
       EL.netAura(e); if (EL.onNetStatus) EL.onNetStatus(e);
-      // リアクションチャージ: the skill that set it off gets 1 s back (once a second)
+      // 反応充填: the skill that set it off gets 1 s back (once a second)
       { const sk = opts.sk || ((opts.src === 'skill' || opts.src === 'explosion') && C.curSk); const now = G.game.time; if (sk && !opts.echo && G.abilities.skm(sk).x_elCd && (EL._cdT || 0) <= now) { EL._cdT = now + 1; const s = P.skills.find((x) => x && x.id === sk); if (s) s.cd = Math.max(0, (s.cd || 0) - 1); } }
-      // レゾナンス: the nearest other foe suffers the same reaction (never from an echo; the damage-only reactions just echo their burst)
+      // 共鳴: the nearest other foe suffers the same reaction (never from an echo; the damage-only reactions just echo their burst)
       if (!opts.echo && P.has('rx_echo') && id !== 'crystal') {
         let best = null, bd = 12;
         for (const o of G.enemies.inRadius(e.pos, 12)) { if (o === e || !o.alive) continue; const d = o.pos.distanceTo(e.pos); if (d < bd) { bd = d; best = o; } }
@@ -432,7 +432,7 @@
     drake: ['wind', 'ice'], hunter: ['wind', 'earth'], oboro: ['wind', 'volt'],
     broodmother: [null, 'fire'],
   };
-  EL.KING = [['fire', 'water'], ['ice', 'fire'], ['volt', 'earth']]; // アビスキング: by phase
+  EL.KING = [['fire', 'water'], ['ice', 'fire'], ['volt', 'earth']]; // 深淵の王: by phase
   const resFor = (el, weak) => { const r = {}; if (el) r[el] = 0.25; if (weak) r[weak] = -0.25; return r; };
   EL.bossInit = function (b, id) {
     const parts = b.parts || [b];
@@ -449,7 +449,7 @@
     if (b.elAtk === s[0]) return;
     b.elAtk = s[0];
     for (const p of b.parts || []) { p.elAtk = s[0]; p.elRes = resFor(s[0], s[1]); }
-    G.ui.toastSmall(`${EL.BY[s[0]].icon} アビスキングが${EL.BY[s[0]].name}属性を纏った`);
+    G.ui.toastSmall(`${EL.BY[s[0]].icon} 深淵の王が${EL.BY[s[0]].name}属性を纏った`);
   };
 
   // ---------------------------------------------------------------- crystals (晶壁)

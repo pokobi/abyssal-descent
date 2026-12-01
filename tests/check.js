@@ -56,12 +56,12 @@ const MAP = [
   [/^js\/(weapons|abilities|combat|grenhold|data_weapons|data_items|data_buffs|inventory|ui)\.js$|^js\/game\.js$|^tests\/gl_test\.js$/, ['gl']],
   // (擲弾兵: endless fragmentation grenades, wider blasts, unhurt by its own; +25% from near foes; 遠投, 爆風跳躍, 子母弾, 爆圧 by the numbers)
   [/^js\/(classes|combat|abilities|weapons|player|grenhold|enemies)\.js$|^tests\/grenadier_test\.js$/, ['grenadier']],
-  // (トライアルシュライン: placed and walked to in every field, its fence, the same on every screen, the trial won, lost, resumed)
+  // (試練の祠: placed and walked to in every field, its fence, the same on every screen, the trial won, lost, resumed)
   [/^js\/(shrine|skillstone|foeskill|areas|levelgen|fieldgen\w*|field_\w+|terrain|strata|props|world|fields|midsave)\.js$|^js\/game\.js$|^tests\/shrine_test\.js$/, ['shrine']],
   // (敵の技: the table, which areas, the waves' draw untouched, the warning, the blow, the stone it drops, taken)
   [/^js\/(foeskill|skillstone|enemies|fieldfoes|data_enemies|combat|abilities|fx)\.js$|^js\/game\.js$|^tests\/foeskill_test\.js$/, ['foeskill']],
-  [/^js\/(ultimates|castanim_ults|skillaug|grenfx|abilities|combat|data_items|audio)\.js$|^js\/coop\/(core|body)\.js$|^tests\/bandolier_test\.js$/, ['bandolier']], // (擲弾兵's バンドリアボレー: the fan, the kinds carried in turn, nothing spent, the fuses in turn, its branches)
-  [/^js\/(abilities|castanim_skills|skillaug|classes|data_items|pstatus|vfx)\.js$|^tests\/skills2_test\.js$/, ['skills2']], // (剣士's ラッシュカット and 重装兵's 盾突進: the way, the wall, the cut, the kill's cooldown, the knock and the stun, the guard ahead)
+  [/^js\/(ultimates|castanim_ults|skillaug|grenfx|abilities|combat|data_items|audio)\.js$|^js\/coop\/(core|body)\.js$|^tests\/bandolier_test\.js$/, ['bandolier']], // (擲弾兵's 弾帯一斉投擲: the fan, the kinds carried in turn, nothing spent, the fuses in turn, its branches)
+  [/^js\/(abilities|castanim_skills|skillaug|classes|data_items|pstatus|vfx)\.js$|^tests\/skills2_test\.js$/, ['skills2']], // (剣士's 駆け抜け斬り and 重装兵's 盾突進: the way, the wall, the cut, the kill's cooldown, the knock and the stun, the guard ahead)
   [/^js\/coop\/(client|host|core|fxsync)\.js$|^tests\/coop\/rest_test\.js$/, ['coop_rest']], // (co-op: a friend's burn and poison by the friend's own numbers, nails counted once and on the host's clock, a friend's gun heard as it is)
   [/^js\/elec\.js$|^js\/coop\/sync\.js$|^js\/field_plant\.js$|^tests\/coop\/elec_test\.js$/, ['coop_elec']], // (the power plant's live devices in co-op: the host decides, a guest follows, a box either of them breaks stops it for both)
   [/^js\/game\.js$|^tests\/quality_test\.js$/, ['quality']], // (the quality setting changed in a run: normal maps set aside on low come back whole on high, clones too, no error)
@@ -74,7 +74,7 @@ const MAP = [
   [/^js\/runplan\.js$/, ['runplan', 'solo_smoke']],
   [/^js\/(mobile|input)\.js$/, ['mobile']],
   [/^js\/(abilities|ultimates|skillaug|grenfx|grenhold|itemanim)\.js$/, ['skill']],
-  [/^js\/(ultimates|castanim_ults|castanim|combat|vfx|audio|classes|weapons|grenhold)\.js$|^js\/coop\/fxsync\.js$|^tests\/ults3_test\.js$/, ['ults3']], // (支援砲撃 held then thrown, its cooldown on the throw; 突破 stopped by a wall or a big foe; ターゲットマーク's crit raised once)
+  [/^js\/(ultimates|castanim_ults|castanim|combat|vfx|audio|classes|weapons|grenhold)\.js$|^js\/coop\/fxsync\.js$|^tests\/ults3_test\.js$/, ['ults3']], // (支援砲撃 held then thrown, its cooldown on the throw; 突破 stopped by a wall or a big foe; 標的指定's crit raised once)
   [/^js\/(abilities|ultimates|skillaug|combat)\.js$|^tests\/skillaug_test\.js$/, ['skillaug']], // (a skill's upgrade never takes its own damage away)
   [/^js\/(classes|combat|weapons|melee|element|abilities|player|vfx|ui|statusui|midsave|tome)\.js$|^js\/game\.js$|^tests\/perk_test\.js$/, ['perk']],
   [/^js\/(tome|classes|castanim|hand|midsave|areas)\.js$|^js\/game\.js$|^tests\/tome_test\.js$/, ['tome']], // (秘伝の書: falls on floor you can stand on, holds the gates until read, put back after a resume; the hands open it) // (秘伝: offered after the guardians, every perk does what it says)
@@ -131,7 +131,7 @@ const MAP = [
   [/^js\/(runplan|game)\.js$/, ['fieldrot']], // (a new game passes over the fields the last one went into; a run keeps the fields it drew) // (the guardians come up from the deep work in the fields of their new tiers)
   [/^js\/bosses7\.js$/, ['boss_hp']],
   [/^js\/bosses\d?\.js$/, ['gimmick']], // (a guardian's gimmicks cleared: a share of its health)
-  [/^js\/(game|midsave)\.js$|^tests\/free_test\.js$/, ['free']], // (レギュラーカスタマー: one free offer an area, not again after a reroll or "continue", and never named when it is gone)
+  [/^js\/(game|midsave)\.js$|^tests\/free_test\.js$/, ['free']], // (常連客: one free offer an area, not again after a reroll or "continue", and never named when it is gone)
   [/^js\/(fx|statusui|pstatus|hudextra|ui|codex|devmode|perfmon|audio|textures|icons|icondata|avatar|warmup|util|smoothscroll)\.js$/, ['solo_smoke']],
   [/^js\/(hpguide|data_buffs|classes|combat|player)\.js$|^css\/style\.css$|^tests\/hpguide_test\.js$/, ['hpguide']], // (the HP bar's guides: the clockwork heart's band and time, thresholds, timed heals)
   [/^js\/coop\//, ['coop', 'world', 'run']],
@@ -160,7 +160,7 @@ for (const f of files) {
 // the guardian sweep itself changed: a few guardians of different kinds (all of them with --all)
 if (files.includes('tests/coop/boss_sweep.js')) for (const id of ['colossus', 'twins', 'heart', 'sovereign']) bossIds.add(id);
 // the aim trial is long (it times eight clears): only when the game code (js/) changed says so
-if (/^[+-].*(試練|トライアル|trial|TRIAL)/m.test(diffText)) add('trial', 'diff mentions the trial');
+if (/^[+-].*(試練|trial|TRIAL)/m.test(diffText)) add('trial', 'diff mentions the trial');
 if (gameCode) add('solo_gate', 'game code');
 let order = (ALL ? Object.keys(T) : Object.keys(T).filter((t) => want.has(t))).filter((t) => !SKIP.includes(t));
 if (ALL) bossIds = new Set(ALL_BOSSES);

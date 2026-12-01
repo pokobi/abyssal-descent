@@ -1,7 +1,7 @@
 'use strict';
 // Field guardians (v4): a data-driven boss framework (three rigs + an attack library) and the ten new guardians.
-//  graveyard: グレイヴハウンドガルム, ボーンキング   dungeon: ネザーゲートウォーロック, ヘルハウンドケルベロス, マッドプリズナー
-//  the ruined depths: ボーンパイルジャイアント, ホロウキング, アンデッドキングリッチ, ピットベヒモス, アビサルウィーバー
+//  graveyard: 墓守の魔犬ガルム, 骸の王   dungeon: 冥門の妖術師, 冥府の番犬ケルベロス, 狂乱の獄囚
+//  the ruined depths: 骨積みの巨人, 虚ろなる騎士王, 不死王リッチ, 奈落の巨獣, 深淵の紡ぎ女
 (function () {
   const BS = G.bosses, U = G.U;
   const SLOW_K = { swipe: 1, slam: 1, charge: 1, nova: 1 }; // (the attacks whose circle lasts exactly the wind-up: BS.slow lengthens the short ones)
@@ -599,7 +599,7 @@
       G.ui.toast(`💫 ${this.def.name}が怯んだ！ 好機だ`, 'good'); G.sfx.monster(this.pos, 'roar', this.S.pitch || 0.5, 1);
     }
     raiseTotems(a) {
-      const n = a.n || 3, w = this.world; this.totemName = a.totem || 'ガードクリスタル';
+      const n = a.n || 3, w = this.world; this.totemName = a.totem || '守りの結晶';
       for (let i = 0; i < n; i++) {
         const an = (i / n) * Math.PI * 2 + Math.random(), R = U.rand(10, 15);
         const x = U.clamp(this.pos.x + Math.cos(an) * R, 5, w.W - 5), z = U.clamp(this.pos.z + Math.sin(an) * R, 5, (w.arenaD || w.D) - 5), y = 2.2;
@@ -607,7 +607,7 @@
         smesh(g, PG().oct, glowM(a.col || 0x9a50ff, 2.2), 0.6, 1.1, 0.6);
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.05, 6, 24), glowM(a.col || 0x9a50ff, 1.5)); ring.rotation.x = Math.PI / 2; g.add(ring);
         G.scene.add(g);
-        const p = this.part({ name: a.totem || 'ガードクリスタル', shared: false, hp: Math.round((a.hp || 260) * this.hpScale), maxHp: Math.round((a.hp || 260) * this.hpScale), hitW: [{ r: 0.9, part: 'body', w: g.position.clone() }], radius: 0.9, height: 1.8, showBar: true });
+        const p = this.part({ name: a.totem || '守りの結晶', shared: false, hp: Math.round((a.hp || 260) * this.hpScale), maxHp: Math.round((a.hp || 260) * this.hpScale), hitW: [{ r: 0.9, part: 'body', w: g.position.clone() }], radius: 0.9, height: 1.8, showBar: true });
         p.die = () => { if (!p.alive) return false; p.alive = false; G.scene.remove(g); G.fx.explosion(g.position.clone(), 2, a.col || 0x9a50ff); G.sfx.explosion(g.position, 0.7); return true; };
         this.totems.push({ g, p, y, ph: i });
       }
@@ -641,11 +641,11 @@
         { k: 'swipe', pose: 'swing', wind: 0.75, r: 6.5, arc: -0.1, dmg: 30, knock: 10, max: 8, w: 3, combo: 2 },
         { k: 'slam', pose: 'slam', wind: 1.0, r: 6, dmg: 34, jumpable: true, shards: 10, shardKind: 'boulder', w: 2, max: 12 },
         { k: 'leap', pose: 'leap', wind: 0.7, air: 0.8, r: 5, dmg: 34, min: 9, w: 1.5 },
-        { k: 'summon', pose: 'cast', wind: 0.9, n: 3, ids: ['skeleton_normal'], minions: true, cap: 4, w: 1.3, msg: '💀 ボーンキングが兵を呼び起こした' },
+        { k: 'summon', pose: 'cast', wind: 0.9, n: 3, ids: ['skeleton_normal'], minions: true, cap: 4, w: 1.3, msg: '💀 骸の王が兵を呼び起こした' },
         { k: 'rain', pose: 'cast', n: 7, r: 2.4, delay: 1.2, dmg: 22, col: 0x60d0ff, w: 1.5, phase: 2 },
       ],
-      phases: [{ at: 0.6, msg: '💀 ボーンキングがボーンガードを張った — 結晶を壊せ！', fn: (b) => b.raiseTotems({ n: 3, hp: 300, col: 0x60d0ff, totem: 'ボーンクリスタル', msg: '💀 ボーンガード — 3つの結晶を壊すまで無敵' }) }, { at: 0.3, speed: 1.25, msg: '💀 ボーンキングが怒り狂う' }],
-      phaseText: (b) => (b.totems.length ? `🛡 ボーンガード — 結晶 残り${b.totems.length}` : '叩きつけの骨片はジャンプでかわせ　|　頭が弱点'),
+      phases: [{ at: 0.6, msg: '💀 骸の王が骨の守りを張った — 結晶を壊せ！', fn: (b) => b.raiseTotems({ n: 3, hp: 300, col: 0x60d0ff, totem: '骨の結晶', msg: '💀 骨の守り — 3つの結晶を壊すまで無敵' }) }, { at: 0.3, speed: 1.25, msg: '💀 骸の王が怒り狂う' }],
+      phaseText: (b) => (b.totems.length ? `🛡 骨の守り — 結晶 残り${b.totems.length}` : '叩きつけの骨片はジャンプでかわせ　|　頭が弱点'),
     },
     // ---- 2 / 3: dungeon ----
     warlock: {
@@ -657,10 +657,10 @@
         { k: 'nova', pose: 'cast', wind: 0.8, n: 18, waves: 2, proj: 'soul', speed: 12, dmg: 14, w: 1.5, max: 10 },
         { id: 'blink', k: 'blink', wind: 0.4, then: 'novaClose', w: 1.5, min: 0, max: 7 },
         { id: 'novaClose', k: 'nova', pose: 'cast', wind: 0.5, n: 14, proj: 'darkorb', speed: 14, dmg: 16, w: 0, max: 0 },
-        { k: 'summon', pose: 'cast', wind: 0.8, n: 3, ids: ['imp_normal'], minions: true, cap: 4, w: 1.1, msg: '🔥 ウォーロックがインプを喚んだ' },
+        { k: 'summon', pose: 'cast', wind: 0.8, n: 3, ids: ['imp_normal'], minions: true, cap: 4, w: 1.1, msg: '🔥 妖術師がインプを喚んだ' },
       ],
-      phases: [{ at: 0.5, speed: 1.3, msg: '🧙 ウォーロックの詠唱が速くなった', fn: (b) => b.raiseTotems({ n: 2, hp: 240, col: 0xb060ff, totem: 'マナクリスタル' }) }],
-      phaseText: (b) => (b.totems.length ? `🛡 マナバリア — 結晶 残り${b.totems.length}` : '近づくと瞬間移動して離れる　|　遮蔽物で弾を防げ'),
+      phases: [{ at: 0.5, speed: 1.3, msg: '🧙 妖術師の詠唱が速くなった', fn: (b) => b.raiseTotems({ n: 2, hp: 240, col: 0xb060ff, totem: '魔力の結晶' }) }],
+      phaseText: (b) => (b.totems.length ? `🛡 魔力の障壁 — 結晶 残り${b.totems.length}` : '近づくと瞬間移動して離れる　|　遮蔽物で弾を防げ'),
     },
     cerberus: {
       hp: 4800, rig: 'quad', speed: 6.2, radius: 2.8, range: 5.5, stride: 5, pitch: 0.4, blood: 0x4a0a08,
@@ -687,7 +687,7 @@
         { id: 'frenzy', k: 'swipe', pose: 'swing', wind: 0.5, r: 4.6, arc: -0.2, dmg: 20, knock: 6, combo: 3, rec: 0.5, w: 0, max: 0 },
         { k: 'volley', pose: 'throw', wind: 0.45, n: 2, spread: 0.18, salvos: 3, gap: 0.3, proj: 'spear', speed: 30, dmg: 16, min: 8, w: 1.5, snd: 'dark' },
       ],
-      phases: [{ at: 0.5, speed: 1.4, msg: '😱 プリズナーが狂乱した！（動きと攻撃が速くなる）' }],
+      phases: [{ at: 0.5, speed: 1.4, msg: '😱 獄囚が狂乱した！（動きと攻撃が速くなる）' }],
       phaseText: (b) => (b.phase > 1 ? '😱 狂乱 — 鎖に捕まるな！' : '鎖に捕まると引き寄せられて連撃を受ける'),
     },
     // ---- 4: the ruined depths ----
@@ -701,8 +701,8 @@
         { k: 'summon', pose: 'slam', wind: 1.0, n: 4, ids: ['skeleton_normal', 'skeleton_bone'], minions: true, cap: 5, w: 1.3, msg: '🦴 骨の山から亡者が這い出る' },
         { k: 'slam', pose: 'slam', at: 'player', wind: 1.1, r: 5, dmg: 42, w: 1.5, min: 10, phase: 2, zone: { kind: 'acid', dps: 10, dur: 5 } },
       ],
-      phases: [{ at: 0.6, msg: '🦴 ボーンパイルジャイアントの胸に核が露わになった（胸を撃て）' }, { at: 0.3, speed: 1.3, msg: '🦴 ジャイアントが崩れかけながら暴れ出した' }],
-      phaseText: (b) => (b.phase > 1 ? '胸の核が露出 — 胴体へのダメージ×1.6' : 'ボーンガードが固い（ダメージ×0.6）　|　叩きつけの骨片はジャンプでかわせ'),
+      phases: [{ at: 0.6, msg: '🦴 骨積みの巨人の胸に核が露わになった（胸を撃て）' }, { at: 0.3, speed: 1.3, msg: '🦴 巨人が崩れかけながら暴れ出した' }],
+      phaseText: (b) => (b.phase > 1 ? '胸の核が露出 — 胴体へのダメージ×1.6' : '骨の守りが固い（ダメージ×0.6）　|　叩きつけの骨片はジャンプでかわせ'),
       dmgMul: (b) => (b.phase > 1 ? 1.6 : 0.6),
     },
     hollowknight: {
@@ -715,7 +715,7 @@
         { k: 'volley', pose: 'swing', wind: 0.7, n: 3, spread: 0.4, salvos: 2, gap: 0.5, proj: 'icespear', speed: 28, dmg: 22, w: 2, phase: 2 },
         { k: 'slam', pose: 'slam', wind: 0.9, r: 7.5, dmg: 38, jumpable: true, shards: 12, shardKind: 'icespear', w: 1.5, phase: 2 },
       ],
-      phases: [{ at: 0.5, speed: 1.25, msg: '⚔️ ホロウキングの剣が蒼く燃え上がった（斬撃が飛ぶ）' }],
+      phases: [{ at: 0.5, speed: 1.25, msg: '⚔️ 騎士王の剣が蒼く燃え上がった（斬撃が飛ぶ）' }],
       phaseText: () => '🛡 正面は盾で硬い（×0.3）— 背後か側面を狙え',
       dmgMul: (b, info) => {
         const P = Pl(), fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), tx = P.pos.x - b.pos.x, tz = P.pos.z - b.pos.z, l = Math.hypot(tx, tz) || 1;
@@ -733,11 +733,11 @@
         { k: 'rain', pose: 'cast', n: 8, r: 3, delay: 1.1, dmg: 26, elem: 'frost', col: 0x60e0ff, w: 2 },
         { id: 'blink', k: 'blink', wind: 0.4, then: 'chill', w: 1.5, max: 8 },
         { id: 'chill', k: 'nova', pose: 'cast', wind: 0.4, n: 16, proj: 'frostorb', speed: 13, dmg: 16, elem: 'frost', w: 0, max: 0 },
-        { k: 'summon', pose: 'cast', wind: 0.9, n: 3, ids: ['wraith_normal'], minions: true, cap: 4, w: 1.2, msg: '👻 リッチがレイスを喚んだ' },
-        { k: 'shield', pose: 'cast', wind: 0.8, n: 3, hp: 320, col: 0x60e0ff, totem: 'ソウルアーク', w: 0.8, phase: 2, msg: '💠 ソウルアークがリッチを守っている — 壊せ！' },
+        { k: 'summon', pose: 'cast', wind: 0.9, n: 3, ids: ['wraith_normal'], minions: true, cap: 4, w: 1.2, msg: '👻 不死王がレイスを喚んだ' },
+        { k: 'shield', pose: 'cast', wind: 0.8, n: 3, hp: 320, col: 0x60e0ff, totem: '魂の聖櫃', w: 0.8, phase: 2, msg: '💠 魂の聖櫃が不死王を守っている — 壊せ！' },
       ],
-      phases: [{ at: 0.66, msg: '💠 リッチがソウルアークを喚んだ', fn: (b) => b.raiseTotems({ n: 3, hp: 320, col: 0x60e0ff, totem: 'ソウルアーク', msg: '💠 ソウルアークがリッチを守っている — 壊せ！' }) }, { at: 0.33, speed: 1.3, msg: '❄️ リッチの冷気が増した' }],
-      phaseText: (b) => (b.totems.length ? `💠 ソウルアーク 残り${b.totems.length} — 全て壊すまで無敵` : '凍える弾幕は遮蔽物で防げ　|　近づくと瞬間移動する'),
+      phases: [{ at: 0.66, msg: '💠 不死王が魂の聖櫃を喚んだ', fn: (b) => b.raiseTotems({ n: 3, hp: 320, col: 0x60e0ff, totem: '魂の聖櫃', msg: '💠 魂の聖櫃が不死王を守っている — 壊せ！' }) }, { at: 0.33, speed: 1.3, msg: '❄️ 不死王の冷気が増した' }],
+      phaseText: (b) => (b.totems.length ? `💠 聖櫃 残り${b.totems.length} — 全て壊すまで無敵` : '凍える弾幕は遮蔽物で防げ　|　近づくと瞬間移動する'),
     },
     behemoth: {
       hp: 7600, rig: 'quad', speed: 5.4, radius: 3.4, range: 6, stride: 3.5, pitch: 0.25, blood: 0x3a0a08,
@@ -749,7 +749,7 @@
         { k: 'volley', pose: 'bite', wind: 0.8, n: 3, spread: 0.35, salvos: 2, gap: 0.6, proj: 'boulder', speed: 24, grav: 9, dmg: 30, min: 10, w: 2 },
         { k: 'leap', pose: 'leap', wind: 0.8, air: 0.9, r: 7, dmg: 46, min: 12, w: 1.5, height: 10, phase: 2, zone: { kind: 'fire', dps: 10, dur: 5 } },
       ],
-      phases: [{ at: 0.5, speed: 1.2, msg: '🔥 ピットベヒモスの背が燃え上がった' }],
+      phases: [{ at: 0.5, speed: 1.2, msg: '🔥 奈落の巨獣の背が燃え上がった' }],
       phaseText: (b) => (b.state === 'stunned' ? '💫 壁に激突 — 総攻撃！' : '突進を壁にぶつけると長く怯む　|　足踏みはジャンプでかわせ'),
       dmgMul: (b) => (b.state === 'stunned' ? 1.6 : 0.85),
     },
@@ -761,26 +761,26 @@
         { k: 'volley', pose: 'spit', wind: 0.5, n: 3, spread: 0.3, salvos: 2, gap: 0.4, proj: 'web', speed: 24, dmg: 10, web: true, w: 2.5 },
         { k: 'volley', pose: 'spit', wind: 0.6, n: 4, spread: 0.45, salvos: 2, gap: 0.5, proj: 'acid', speed: 20, grav: 8, dmg: 16, pool: 'acid', w: 2, min: 6 },
         { k: 'leap', pose: 'leap', wind: 0.5, air: 0.6, r: 5, dmg: 34, min: 8, w: 2, height: 7, zone: { kind: 'web', dps: 0, dur: 5 } },
-        { k: 'summon', pose: 'spit', wind: 0.8, n: 4, ids: ['spider_normal'], minions: true, cap: 5, w: 1.3, msg: '🕷️ エッグサックが破れ、子蜘蛛が溢れ出た', smoke: 0x2a4a10 },
+        { k: 'summon', pose: 'spit', wind: 0.8, n: 4, ids: ['spider_normal'], minions: true, cap: 5, w: 1.3, msg: '🕷️ 卵嚢が破れ、子蜘蛛が溢れ出た', smoke: 0x2a4a10 },
         { k: 'rain', pose: 'spit', n: 7, r: 2.6, delay: 1.0, dmg: 22, elem: 'poison', col: 0x80ff40, w: 1.5, phase: 2, zone: { kind: 'acid', dps: 8, dur: 4 } },
       ],
-      phases: [{ at: 0.5, speed: 1.25, msg: '🕸️ ウィーバーが毒の雨を降らせ始めた' }],
-      phaseText: () => '糸に当たると鈍化する　|　人の上半身が弱点',
+      phases: [{ at: 0.5, speed: 1.25, msg: '🕸️ 紡ぎ女が毒の雨を降らせ始めた' }],
+      phaseText: () => '糸に当たると鈍化　|　人の上半身が弱点',
     },
   };
 
   // ---------------- registration ----------------
   const DEFS = [
-    ['houndlord', 'グレイヴハウンドガルム', 'GARM', '🐺', 'グレイブヤードを守る巨大な魔犬。噛みつきと飛びかかりで間合いを詰め、遠吠えでハウンドの群れを呼ぶ。突進を墓石や壁にぶつけると怯む。', ['頭が弱点', '突進を壁にぶつけると3秒怯む', 'HP50%で鬼火を吐くようになり、動きが速くなる']],
-    ['boneking', 'ボーンキング', 'KING OF BONES', '💀', '納骨堂に眠っていた王の骸。大剣と骨片の衝撃波で戦い、兵を呼び起こす。追い詰められるとボーンクリスタルで身を守る。', ['HP60%でボーンガード（3つの結晶を壊すまで無敵）', '叩きつけの骨片はジャンプでかわせる', '頭が弱点']],
-    ['warlock', 'ネザーゲートウォーロック', 'NETHER WARLOCK', '🧙', '冥門を開いた妖術師。距離を取って闇の弾を撃ち、近づくと瞬間移動して弾をばらまく。マナクリスタルで障壁を張る。', ['近づくと瞬間移動', 'HP50%でマナバリア（結晶を壊せ）', '遮蔽物で弾を防げる']],
-    ['cerberus', 'ヘルハウンドケルベロス', 'CERBERUS', '🐕', '三つの頭を持つ冥府の番犬。炎・氷・毒の息を吐き分ける。三つの頭それぞれが弱点。', ['三つの頭が弱点', '突進を壁にぶつけると怯む', 'HP55%から氷と毒の息も吐く']],
-    ['madman', 'マッドプリズナー', 'THE MADMAN', '😱', '地下牢に繋がれていた狂人。二本の肉切り包丁で猛然と斬りかかり、鎖で獲物を引き寄せる。', ['鎖に捕まると引き寄せられ、連撃を受ける', 'HP50%で狂乱（さらに速くなる）', '包丁を投げてくる']],
-    ['ossuary', 'ボーンパイルジャイアント', 'OSSUARY GIANT', '🦴', '幾千の骨が積み上がって生まれた巨人。ボーンガードは固いが、弱るにつれ胸の核が露わになる。', ['HP60%までは被ダメ×0.6、以降は胸の核が露出して×1.6', '叩きつけの骨片はジャンプでかわせる', '骨の雨と亡者の召喚']],
-    ['hollowknight', 'ホロウキング', 'THE HOLLOW KING', '⚔️', '魂を失ってなお戦い続ける騎士の王。盾を構えた正面からの攻撃はほとんど通らない。', ['正面は×0.3 — 背後は×1.4', '飛びかかりと突進', 'HP50%で蒼い斬撃を飛ばす']],
-    ['lich', 'アンデッドキングリッチ', 'THE LICH', '☠️', '死を超えた魔導の王。凍える弾幕と瞬間移動を操り、ソウルアークが健在な限り傷つかない。', ['ソウルアーク（結晶）を全て壊すまで無敵', '近づくと瞬間移動', '冷気で動きが鈍る']],
-    ['behemoth', 'ピットベヒモス', 'BEHEMOTH', '🦏', '奈落の底を這う岩の皮膚の巨獣。岩を投げ、地を揺らし、全てを薙ぎ倒しながら突進する。', ['岩の皮膚（被ダメ×0.85）', '突進を壁にぶつけると4秒怯む（×1.6）', '足踏みの衝撃はジャンプでかわせる']],
-    ['weaver', 'アビサルウィーバー', 'ABYSSAL WEAVER', '🕸️', '人の上半身を持つ巨大な蜘蛛。糸で獲物の足を止め、毒液と子蜘蛛で追い詰める。', ['糸に当たると鈍化する', '人の上半身と頭が弱点', 'HP50%で毒の雨']],
+    ['houndlord', '墓守の魔犬ガルム', 'GARM', '🐺', '墓所を守る巨大な魔犬。噛みつきと飛びかかりで間合いを詰め、遠吠えでハウンドの群れを呼ぶ。突進を墓石や壁にぶつけると怯む。', ['頭が弱点', '突進を壁にぶつけると3秒怯む', 'HP50%で鬼火を吐くようになり、動きが速くなる']],
+    ['boneking', '骸の王', 'KING OF BONES', '💀', '納骨堂に眠っていた王の骸。大剣と骨片の衝撃波で戦い、兵を呼び起こす。追い詰められると骨の結晶で身を守る。', ['HP60%で骨の守り（3つの結晶を壊すまで無敵）', '叩きつけの骨片はジャンプでかわせる', '頭が弱点']],
+    ['warlock', '冥門の妖術師', 'NETHER WARLOCK', '🧙', '冥門を開いた妖術師。距離を取って闇の弾を撃ち、近づくと瞬間移動して弾をばらまく。魔力の結晶で障壁を張る。', ['近づくと瞬間移動', 'HP50%で魔力の障壁（結晶を壊せ）', '遮蔽物で弾を防げる']],
+    ['cerberus', '冥府の番犬ケルベロス', 'CERBERUS', '🐕', '三つの頭を持つ冥府の番犬。炎・氷・毒の息を吐き分ける。三つの頭それぞれが弱点。', ['三つの頭が弱点', '突進を壁にぶつけると怯む', 'HP55%から氷と毒の息も吐く']],
+    ['madman', '狂乱の獄囚', 'THE MADMAN', '😱', '地下牢に繋がれていた狂人。二本の肉切り包丁で猛然と斬りかかり、鎖で獲物を引き寄せる。', ['鎖に捕まると引き寄せられ、連撃を受ける', 'HP50%で狂乱（さらに速くなる）', '包丁を投げてくる']],
+    ['ossuary', '骨積みの巨人', 'OSSUARY GIANT', '🦴', '幾千の骨が積み上がって生まれた巨人。骨の守りは固いが、弱るにつれ胸の核が露わになる。', ['HP60%までは被ダメ×0.6、以降は胸の核が露出して×1.6', '叩きつけの骨片はジャンプでかわせる', '骨の雨と亡者の召喚']],
+    ['hollowknight', '虚ろなる騎士王', 'THE HOLLOW KING', '⚔️', '魂を失ってなお戦い続ける騎士の王。盾を構えた正面からの攻撃はほとんど通らない。', ['正面は×0.3 — 背後は×1.4', '飛びかかりと突進', 'HP50%で蒼い斬撃を飛ばす']],
+    ['lich', '不死王リッチ', 'THE LICH', '☠️', '死を超えた魔導の王。凍える弾幕と瞬間移動を操り、魂の聖櫃が健在な限り傷つかない。', ['魂の聖櫃（結晶）を全て壊すまで無敵', '近づくと瞬間移動', '冷気で動きが鈍る']],
+    ['behemoth', '奈落の巨獣', 'BEHEMOTH', '🦏', '奈落の底を這う岩の皮膚の巨獣。岩を投げ、地を揺らし、全てを薙ぎ倒しながら突進する。', ['岩の皮膚（被ダメ×0.85）', '突進を壁にぶつけると4秒怯む（×1.6）', '足踏みの衝撃はジャンプでかわせる']],
+    ['weaver', '深淵の紡ぎ女', 'ABYSSAL WEAVER', '🕸️', '人の上半身を持つ巨大な蜘蛛。糸で獲物の足を止め、毒液と子蜘蛛で追い詰める。', ['糸に当たると鈍化', '人の上半身と頭が弱点', 'HP50%で毒の雨']],
   ];
   for (const [id, name, title, icon, desc, mech] of DEFS) if (!G.BOSS_BY_ID[id]) G.BOSSES.push({ id, name, title, icon, desc, mech, field: true });
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));

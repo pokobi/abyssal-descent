@@ -7,7 +7,7 @@
   let P, C;
   A.init = function () {
     P = G.player; C = G.combat; buildRope();
-    // シールドラッシュ's guard takes its share where the 重装兵's own shield does (after the armour, the same front): hooked in once
+    // 盾突進's guard takes its share where the 重装兵's own shield does (after the armour, the same front): hooked in once
     const CL = G.Classes;
     if (CL && CL.shieldAbsorb && !CL.shieldAbsorb._rush) { const sa = CL.shieldAbsorb; CL.shieldAbsorb = function (dmg, info) { return sa.call(this, A.rushGuard ? A.rushGuard(dmg, info || {}) : dmg, info); }; CL.shieldAbsorb._rush = true; }
   };
@@ -32,7 +32,7 @@
     const L = bare ? (sk && sk.lv) || 0 : A.totalLv(sk), lvK = 1 - Math.min(0.36, 0.02 * L);
     if (bare) return sk.def.cd * (sk.def.ult ? 1 : A.SKILL_CD_MUL) * lvK;
     const st = P.stats, own = 1 - Math.min(0.5, A.skm ? A.skm(sk.id).cd : 0);
-    const cls = G.Classes ? G.Classes.cdMul(sk) : 1; // キャストカット (術士): the skills and ultimates of an element
+    const cls = G.Classes ? G.Classes.cdMul(sk) : 1; // 詠唱短縮 (術士): the skills and ultimates of an element
     if (sk.def.ult) return sk.def.cd * (1 - st.cdr * 0.5) * (1 - (st.ultCd || 0)) * lvK * own * cls;
     return sk.def.cd * A.SKILL_CD_MUL * (1 - st.cdr) * (1 - (st.skillCd || 0)) * lvK * own * cls * (P.temps.has('ult_overcharge') ? (P.ocCd || 0.3) : 1);
   };
@@ -80,7 +80,7 @@
       case 'dash': case 'dash2': return [['突進の距離', 100, 100 * (1 + 0.03 * L), '%', 0, false, 100 * (1 + 0.03 * L0)]];
       case 'sk_rushcut': return [['1体へのダメージ', A.rushCutDmg(sk, 'base'), A.rushCutDmg(sk), '', 0, false, A.rushCutDmg(sk, 'mid')], ['駆け抜ける距離', 11, A.rushDist(sk), 'm', 0, false, 11]];
       case 'sk_shieldrush': return [row('正面からの被ダメ軽減', 'armor', 0.6, m.x_guard ? 0.75 : 0.6)];
-      case 'ricostorm': return [['リコシェのダメージ', 100, 100 * (1 + 0.06 * L), '%', 0, false, 100 * (1 + 0.06 * L0)]];
+      case 'ricostorm': return [['跳弾のダメージ', 100, 100 * (1 + 0.06 * L), '%', 0, false, 100 * (1 + 0.06 * L0)]];
     }
     return [];
   };
@@ -91,14 +91,14 @@
     G.buffs.emit('onSkill', { skill: sk });
     if (P.stats.techShield) C.timedShield(20 * P.stats.techShield, 6, 120);
     if (C.skOnCast(sk.id)) return;
-    if (P.has('s_echo') && Math.random() < 0.25) { G.ui.toastSmall('🔁 エコーキャスト！'); return; }
+    if (P.has('s_echo') && Math.random() < 0.25) { G.ui.toastSmall('🔁 残響詠唱！'); return; }
     if (sk.maxCharges) { sk.charges--; if (sk.cd <= 0) sk.cd = A.cdOf(sk); }
     else sk.cd = A.cdOf(sk);
-    if (sk.halfCd) { sk.cd *= 0.5; sk.halfCd = false; G.ui.toastSmall('🌾 バンパークロップ：クールタイム半減'); }
+    if (sk.halfCd) { sk.cd *= 0.5; sk.halfCd = false; G.ui.toastSmall('🌾 豊作：クールタイム半減'); }
     sk.maxCd = A.cdOf(sk);
     G.ui.abilityFlash(sk);
   };
-  // ---- ディメンションスラッシュ / シャドウクローン / スケールズインヴォーク / ゴッドディセント: what lasts after the cast ----
+  // ---- 次元斬 / 影分身 / 天秤の祈り / 神降ろし: what lasts after the cast ----
   A.rifts = [];
   const segDist = (p, a, b) => { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / ab.lengthSq())); return p.distanceTo(a.clone().addScaledVector(ab, t)); };
   A.riftTick = function (dt) {
@@ -139,12 +139,12 @@
     A.tickTasks(dt);
     A.updateUltAuras && A.updateUltAuras(dt);
     A.riftTick(dt); A.shadowTick(dt);
-    if (P.temps && P.temps.has('ult_godfall')) for (const sk of P.skills) if (sk && !(sk.def && sk.def.ult) && sk.cd > 0) sk.cd = 0; // (ゴッドディセント: no cooldowns)
+    if (P.temps && P.temps.has('ult_godfall')) for (const sk of P.skills) if (sk && !(sk.def && sk.def.ult) && sk.cd > 0) sk.cd = 0; // (神降ろし: no cooldowns)
     A.tickUseCut();
     A.tickUseQueue();
     for (let i = 0; i < 4; i++) {
       const sk = P.skills[i]; if (!sk) continue;
-      // charges: the skill's own + マルチチャージ (charge skills only) + this skill's charge augments
+      // charges: the skill's own + 多重充填 (charge skills only) + this skill's charge augments
       { const base = sk.def.p.charges || 0, ex = A.skm(sk.id).charges + (base && !sk.def.ult ? P.stats.skillCharges || 0 : 0), mc = base ? base + ex : ex ? 1 + ex : 0;
         if (mc !== sk.maxCharges) { if (!sk.maxCharges) sk.charges = sk.cd > 0 ? mc - 1 : mc; else sk.charges = Math.max(0, sk.charges + mc - sk.maxCharges); sk.maxCharges = mc; } }
       if (sk.cd > 0) {
@@ -184,7 +184,7 @@
           const d = C.damageEnemy(L.e, L.dmg, { src: 'skill', sk: L.sk, head: false, forceCrit: false, pos: L.e.centerPos() }); C.leech(d * (L.vamp || 0.3), L.vamp || 0.3); G.fx.blood(L.e.centerPos(), null, L.e.bloodColor, 20);
           G.vfx.slash(L.e.centerPos(), L.e.pos.clone().sub(L.from).setY(0).normalize(), 1.9, 2.4, 0xff3050, { tilt: 0.7, dur: 0.14 });
           if (L.cleave) { G.vfx.nova(L.e.pos.clone(), 4, 0.12, { style: 'blood', dome: false }); for (const e of G.enemies.inRadius(L.e.pos, 4)) if (e !== L.e) C.damageEnemy(e, L.dmg * 0.6, { src: 'skill', sk: L.sk }); }
-          if (L.reset && !L.e.alive && L.slot) { L.slot.cd = 0; G.ui.toastSmall('🔁 コンボストライク：クールタイムリセット'); }
+          if (L.reset && !L.e.alive && L.slot) { L.slot.cd = 0; G.ui.toastSmall('🔁 連撃：クールタイムリセット'); }
         }
         G.sfx.melee(true); P.addShake(0.4);
         P.lunge = null;
@@ -258,7 +258,7 @@
     const fan = (n) => (n ? [0, -0.18, 0.18] : [0]);
     switch (id) {
       case 'groundpound': {
-        // a shock runs out over the floor (a fan of ±66°, a full ring with フルサークル) and hits each foe as its front reaches him; rock bursts up along it
+        // a shock runs out over the floor (a fan of ±66°, a full ring with 全周) and hits each foe as its front reaches him; rock bursts up along it
         const f = P.forward(); f.y = 0; f.normalize();
         const c = P.pos.clone(), dur = 0.3;
         if (m.x_full) G.vfx.nova(c, p.r, dur, { style: 'shock', dome: false }); else G.vfx.fan(c, f, p.r, Math.acos(0.4), dur, { near: 0.5, col: 0xe8c890 });
@@ -414,7 +414,7 @@
         break;
       }
       case 'sk_rift': {
-        // ディメンションスラッシュ: a 12 m tear along the aim, at chest height; touching it erases plain foes and enemy shots, elites / guardians take heavy damage
+        // 次元斬: a 12 m tear along the aim, at chest height; touching it erases plain foes and enemy shots, elites / guardians take heavy damage
         const len = p.len * (m.x_long ? 1.5 : 1), dur = p.dur + (m.x_linger ? 3 : 0);
         const f = P.forward(), o = P.chestPos().addScaledVector(f, 1.2);
         const cuts = [[o.clone(), o.clone().addScaledVector(f, len)]];
@@ -425,7 +425,7 @@
         break;
       }
       case 'sk_shadow': {
-        // シャドウクローン: two (three) shadows stand beside you, move with you and copy your attacks at half strength
+        // 影分身: two (three) shadows stand beside you, move with you and copy your attacks at half strength
         A.shadowEnd();
         const n = p.n + (m.x_three ? 1 : 0), dur = p.dur + (m.x_long ? 5 : 0);
         const mat = new THREE.MeshStandardMaterial({ color: 0x1a1030, emissive: 0x4a2a8a, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, roughness: 0.6 });
@@ -444,7 +444,7 @@
       }
       case 'sk_scale': {
         const dur = p.dur + (m.x_long ? 3 : 0);
-        tmp('sk_scale', dur, {}, '⚖️', 'スケールズインヴォーク');
+        tmp('sk_scale', dur, {}, '⚖️', '天秤の祈り');
         A.scale = { r: p.r + (m.x_wide ? 6 : 0), heal: !!m.x_heal };
         G.fx.ring(P.pos.clone().setY(P.pos.y + 0.1), A.scale.r, 0xffe090, 0.8); G.vfx.area(P.pos.clone(), A.scale.r, 'holy', dur, { follow: P, alpha: 0.5 }); G.sfx.magic(P.pos, 'holy');
         break;
@@ -476,7 +476,7 @@
         break;
       }
       case 'waterbolt': {
-        // アクアボルト: a ball of water that bursts on what it hits and soaks everything around (element.js)
+        // 水弾: a ball of water that bursts on what it hits and soaks everything around (element.js)
         const o = P.handPos(); const a = aim(80); const tgt = a.e ? a.e.centerPos() : a.wh ? a.wh.point : a.o.clone().addScaledVector(a.d, 80);
         const d0 = tgt.sub(o).normalize();
         for (const ang of fan(m.x_triple)) {
@@ -487,14 +487,14 @@
         break;
       }
       case 'whirlpool': {
-        // ワールプール: a whirl of water on the floor: it soaks, hurts and draws the small ones in
+        // 渦潮: a whirl of water on the floor: it soaks, hurts and draws the small ones in
         const a = aim(40); const pt = a.floorPt.clone();
         C.zone(pt, p.r * (m.x_wide ? 1.3 : 1), p.dur, 'whirl', sc(p.dmg));
         G.sfx.whoosh(0.8, 0.5);
         break;
       }
       case 'sk_pile': {
-        // アーマーブレイクスパイク: an iron stake shot where you look. Where it strikes (a foe or a wall), the foe it hit and every foe within r take the
+        // 破甲杭: an iron stake shot where you look. Where it strikes (a foe or a wall), the foe it hit and every foe within r take the
         // blow and lose their defence (防御ダウン, combat.js C.defDown)
         const o = P.handPos(); const a = aim(80, true); const tgt = a.e ? a.e.centerPos() : a.wh ? a.wh.point : a.o.clone().addScaledVector(a.d, 80);
         const d = tgt.sub(o).normalize();
@@ -514,7 +514,7 @@
         break;
       }
       case 'sk_acid': {
-        // アシッドレイン: acid rain over the spot you aim at for dur s: 防御ダウン while inside and a little damage every second
+        // 腐蝕の雨: acid rain over the spot you aim at for dur s: 防御ダウン while inside and a little damage every second
         // (the pool's look: the acid zone, vfx.js; the rain: combat.js updateZones)
         const a = aim(45); const r = p.r + 2 * (m.x_wide || 0);
         C.zone(a.floorPt, r, p.dur, 'acid', sc(p.dps), { rain: true, down: p.down + 0.1 * (m.x_thick || 0), interval: 0.5 });
@@ -623,7 +623,7 @@
         }
         if (!n) { G.ui.toastSmall('⚰️ 収穫できる魂がない'); ok = false; break; }
         G.vfx.area(P.pos.clone(), p.r, 'dark', 0.6, { col: [0x2a4a6a, 0x9fd8ff] });
-        C.heal((m.x_heal ? 12 : 5) * n * ek); G.sfx.magic(P.pos, 'dark'); G.ui.feed(`ソウルハーベスト ×${n}`, 'big');
+        C.heal((m.x_heal ? 12 : 5) * n * ek); G.sfx.magic(P.pos, 'dark'); G.ui.feed(`魂の収穫 ×${n}`, 'big');
         if (m.x_reset && n >= 3) sk.halfCd = true;
         break;
       }
@@ -692,18 +692,18 @@
     if (G.CastAnim) { if (ok) G.CastAnim.cast(id); else G.CastAnim.fail(id); }
   }
 
-  // ---------------- ラッシュカット (剣士) / シールドラッシュ (重装兵) ----------------
-  // ラッシュカット: after a breath's draw (RUSH_WIND), a run along the view (up and down too; on the ground a look down runs along it) at
+  // ---------------- 駆け抜け斬り (剣士) / 盾突進 (重装兵) ----------------
+  // 駆け抜け斬り: after a breath's draw (RUSH_WIND), a run along the view (up and down too; on the ground a look down runs along it) at
   // RUSH_SP, its 11 m in about 0.2 s, through the foes on the way. It moves by the player's own physics (moveBox, as a dash): a wall, a
   // floor or a ceiling ends it where it stops, and the map's bounds hold. Each foe it passes within p.w of (and in sight of) is cut with
   // the melee weapon held: a hit of the weapon's damage a second x RUSH_K (so a slow heavy blade is worth no more than a quick one; the
-  // forge, チェインスラッシュ and the swing boons come in through meleeStats; bare fists cut as a RUSH_FLOOR-a-second blade), x the skill's power. It is a
-  // melee hit (近接ダメージ, the weapon's element and crit, チェインスラッシュ +1 when it lands), struck a moment after the blade went through (the cut
+  // forge, 連斬 and the swing boons come in through meleeStats; bare fists cut as a RUSH_FLOOR-a-second blade), x the skill's power. It is a
+  // melee hit (近接ダメージ, the weapon's element and crit, 連斬 +1 when it lands), struck a moment after the blade went through (the cut
   // seen first, the blood after). A kill with it gives the cooldown back.
   A.RUSH_K = 2.0; A.RUSH_SP = 55; A.RUSH_FLOOR = 60; A.RUSH_WIND = 0.06;
   A.rush = null; A.charge = null; A.guard = null;
   const rushMelee = () => P.melee || G.weapons.makeMelee(G.BARE_MELEE || 'fists');
-  // (レンジエクステンド and the skill-range boons stretch the run as they widen its reach)
+  // (範囲拡張 and the skill-range boons stretch the run as they widen its reach)
   const rushStretch = (sk, bare) => (bare || !sk.def.p.w ? 1 : A.scaleP(sk).w / sk.def.p.w);
   A.rushDist = (sk, bare) => (11 + (!bare && A.skm(sk.id).x_far ? 3 : 0)) * rushStretch(sk, bare);
   A.rushRate = function () { const s = G.weapons.meleeStats(rushMelee()); return Math.max(A.RUSH_FLOOR, s.dmg / Math.max(0.15, s.swing)); };
@@ -730,7 +730,7 @@
       el: G.Elem && G.Elem.wEl ? G.Elem.wEl(mel) : null, a: P.chestPos(), prev: P.pos.clone(), pts: [], area: G.game.area, landed: false, reset: false, ended: false };
     R.pts.push(R.a.clone());
     P.dragT = A.RUSH_WIND + 0.05; P.invulnT = Math.max(P.invulnT || 0, 0.3);
-    C.temp('sk_rushcut', 0.55, {}, '🔪', 'ラッシュカット');
+    C.temp('sk_rushcut', 0.55, {}, '🔪', '駆け抜け斬り');
     if (G.sfx.rushCut) G.sfx.rushCut(1, P.chestPos()); else G.sfx.whoosh(0.3, 1);
     A.flow((dt) => rushTick(R, dt));
     return true;
@@ -750,7 +750,7 @@
       const b = P.chestPos();
       rushSweep(R, R.a, b);
       R.a = b; R.pts.push(b.clone());
-      // a wall, the floor or a ceiling stopped it. The way made along the rush counts, not the slide along a face (as シールドラッシュ): one met
+      // a wall, the floor or a ceiling stopped it. The way made along the rush counts, not the slide along a face (as 盾突進): one met
       // square or near it, more than ~42 degrees off its face, stops it; a glancing one is slid along. (By the whole way moved, a pillar
       // met at 45 degrees was slid round and the rush went on past it)
       const fwd = (P.pos.x - R.prev.x) * R.d.x + (P.pos.y - R.prev.y) * R.d.y + (P.pos.z - R.prev.z) * R.d.z;
@@ -781,7 +781,7 @@
     if (G.vfx.rushTrail) G.vfx.rushTrail(a, b, RUSH_COL, { w: 0.3 });
   }
   // one foe cut: its cut flashes across it at once; the blow lands (blood, sparks, the sound of it) a moment after - the later ones a
-  // little later still, so that a line of them falls one after another. k: the share of a full cut (シックルウィンド's second one)
+  // little later still, so that a line of them falls one after another. k: the share of a full cut (鎌鼬's second one)
   function rushStrike(R, e, c, i, k) {
     const s = R.ms, dly = 0.1 + 0.035 * Math.min(i, 6), d = R.d.clone().setY(0);
     if (d.lengthSq() < 1e-4) d.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); d.normalize();
@@ -790,7 +790,7 @@
       if (!e.alive) return;
       const h0 = e.hp, at = e.centerPos();
       C.damageEnemy(e, R.raw * k, { src: 'melee', sk: R.id, pos: at, dir: d.clone(), knock: 3 * k, elem: s.elem, elemChance: s.elemChance, el: R.el, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal });
-      if (!R.landed) { R.landed = true; if (G.Classes) G.Classes.onMeleeHit(); G.buffs.emit('onMeleeHit', { heavy: false }); if (P.addShake) P.addShake(0.1); } // チェインスラッシュ +1 (剣士), once a cast; the blows landing behind you felt as they fall
+      if (!R.landed) { R.landed = true; if (G.Classes) G.Classes.onMeleeHit(); G.buffs.emit('onMeleeHit', { heavy: false }); if (P.addShake) P.addShake(0.1); } // 連斬 +1 (剣士), once a cast; the blows landing behind you felt as they fall
       G.fx.blood(at, d, e.bloodColor || 0x6a0a0a, Math.round(12 * k));
       G.fx.sparks(at, d, Math.round(5 * k), 0xffe2b0, 5);
       if (G.sfx.rushSever) G.sfx.rushSever(at, k);
@@ -806,7 +806,7 @@
     if (!P.skills.includes(sk)) return;
     if (sk.maxCharges) { if (sk.charges < sk.maxCharges) { sk.charges++; if (sk.charges >= sk.maxCharges) sk.cd = 0; } }
     else if (sk.cd > 0.01) sk.cd = 0.01; // (the ready sound and flash come with the next frame, as for any cooldown run out)
-    G.ui.toastSmall('🔪 ラッシュカット：クールタイムが戻った');
+    G.ui.toastSmall('🔪 駆け抜け斬り：クールタイムが戻った');
   }
   function rushEnd(R, hit) {
     if (A.rush === R) A.rush = null;
@@ -820,16 +820,16 @@
       if (wh) { G.fx.dust(wh.point, wh.normal, 0x8a8070, 5); G.sfx.impact(wh.point, wh.c && wh.c.surf); }
       P.vel.set(0, P.grounded ? 0 : Math.min(0, P.vel.y), 0); P.addShake(0.22);
     } else P.vel.set(d.x * 5, P.grounded ? 0 : d.y * 5, d.z * 5); // (the body's own weight carries on a little)
-    // アフターガード: the air the run tore open catches up with you; dust settles at the feet
+    // 残心: the air the run tore open catches up with you; dust settles at the feet
     const c = P.chestPos();
     for (let i = 0; i < 12; i++) G.fx.norm.spawn(c.x - d.x * U.rand(0.5, 2.5), c.y + U.rand(-0.6, 0.4), c.z - d.z * U.rand(0.5, 2.5), d.x * U.rand(3, 7) + U.rand(-0.6, 0.6), U.rand(-0.2, 0.4), d.z * U.rand(3, 7) + U.rand(-0.6, 0.6), 0.45, 0.25, 0.9, 0.74, 0.74, 0.76, 0.3, 0, 2);
     if (P.grounded) G.fx.dust(P.pos.clone().setY(P.pos.y + 0.05), V(0, 1, 0), 0x8a8070, 5);
     const m = R.m;
-    if (m.x_zan) C.temp('rush_zan', 1.5, A.effStats(R.sk, { armor: 0.3 }), '🧘', 'アフターガード');
+    if (m.x_zan) C.temp('rush_zan', 1.5, A.effStats(R.sk, { armor: 0.3 }), '🧘', '残心');
     if (m.x_wake && R.pts.length > 1) A.task(() => rushWake(R), 0.6);
     if (R.reset) rushReset(R.sk);
   }
-  // シックルウィンド: 0.6 s after the run, a second cut of the torn air down the same way (40%)
+  // 鎌鼬: 0.6 s after the run, a second cut of the torn air down the same way (40%)
   function rushWake(R) {
     if (G.game.area !== R.area) return;
     const seen = new Set(), q = V();
@@ -845,13 +845,13 @@
     if (G.sfx.rushCut) G.sfx.rushCut(0.5, R.pts[R.pts.length - 1]);
   }
 
-  // シールドラッシュ: shield up and the shoulder in (CHARGE_WIND), then 8 m along the level of the view at CHARGE_SP. A foe in the way is thrown off
+  // 盾突進: shield up and the shoulder in (CHARGE_WIND), then 8 m along the level of the view at CHARGE_SP. A foe in the way is thrown off
   // to the side it stood on (CHARGE_KNOCK) and stunned p.t s; a guardian is only struck (it does not give: the charge stops on it). What
   // comes from the front (70 degrees either side of the view) is cut by the guard for the charge and a moment after (A.rushGuard).
-  // A wall stops it with a crash; a foe thrown into a wall hits it (stone dust, a dull blow: ウォールスラム strikes and stuns it again).
+  // A wall stops it with a crash; a foe thrown into a wall hits it (stone dust, a dull blow: 壁打ち strikes and stuns it again).
   A.CHARGE_SP = 20; A.CHARGE_WIND = 0.1; A.CHARGE_KNOCK = 18;
   A.shieldDist = (sk, bare) => (8 + (!bare && A.skm(sk.id).x_far ? 3 : 0)) * rushStretch(sk, bare);
-  // シールドラッシュ's icon: a round shield of old bronze driven forward, the streaks of the rush behind it (its own drawing: the anvil it had
+  // 盾突進's icon: a round shield of old bronze driven forward, the streaks of the rush behind it (its own drawing: the anvil it had
   // was the travelling smith's, GM.SVC_FORGE)
   {
     const IC = G.Icons, PA = G.ICON_PATHS || {};
@@ -873,7 +873,7 @@
       prev: P.pos.clone(), area: G.game.area, stepT: 0.04, dipT: 0 };
     A.guard = { cut: A.effStats(sk, { armor: m.x_guard ? 0.75 : 0.6 }).armor, until: Infinity, area: G.game.area };
     P.dragT = A.CHARGE_WIND + 0.05;
-    C.temp('sk_shieldrush', A.CHARGE_WIND + R.dist / A.CHARGE_SP + 0.3, {}, (G.SKILL_BY_ID.sk_shieldrush || {}).icon || '🐏', 'シールドラッシュ');
+    C.temp('sk_shieldrush', A.CHARGE_WIND + R.dist / A.CHARGE_SP + 0.3, {}, (G.SKILL_BY_ID.sk_shieldrush || {}).icon || '🐏', '盾突進');
     if (G.sfx.shieldCharge) G.sfx.shieldCharge(P.chestPos());
     A.flow((dt) => chargeTick(R, dt));
     return true;
@@ -987,7 +987,7 @@
     }
     P.vel.x = d.x * 4; P.vel.z = d.z * 4; // (run out: the weight carries on a little)
   }
-  // the guard of シールドラッシュ (combat.js damagePlayer, by way of G.Classes.shieldAbsorb: hooked in A.init): what comes from in front of the view
+  // the guard of 盾突進 (combat.js damagePlayer, by way of G.Classes.shieldAbsorb: hooked in A.init): what comes from in front of the view
   A.rushGuard = function (dmg, info) {
     const g = A.guard;
     if (!g || !(dmg > 0) || G.game.time > g.until || G.game.area !== g.area || info.fixed || info.src === 'dot' || info.src === 'fall') return dmg;
@@ -1014,7 +1014,7 @@
     const ent = { pos: pos.clone(), vel: V(), yaw: 0, radius: 0.4, height: 1.8, def, anim: m, cd: 0, walk: 0, atk: 0 };
     C.addAlly({
       t: dur,
-      info() { return { icon: '💀', name: 'スケルトンサーヴァント', t: this.t, tMax: dur }; },
+      info() { return { icon: '💀', name: '骸骨の従者', t: this.t, tMax: dur }; },
       update(dt) {
         ent.cd -= dt;
         const e = G.enemies.nearest(ent.pos, 30);
@@ -1047,7 +1047,7 @@
     if (A.grenInf('g_frag') && o.indexOf('g_frag') < 0) o.unshift('g_frag');
     return o;
   };
-  // one is used: none is taken for the endless kind, nor 30% of the time with リユース
+  // one is used: none is taken for the endless kind, nor 30% of the time with 再利用
   A.grenSpend = function (id) {
     if (A.grenInf(id)) return;
     if (!(P.has('g_refund') && Math.random() < 0.3)) P.takeItem(id);
@@ -1082,7 +1082,7 @@
     G.buffs.emit('onGrenade', { id });
     G.ui.refreshItems();
   };
-  // A throwable going off: a thrown one, a grenade launcher's round (weapons.js W.glLoad), a little one クラスターシェル scattered. x (all of it may
+  // A throwable going off: a thrown one, a grenade launcher's round (weapons.js W.glLoad), a little one 子母弾 scattered. x (all of it may
   // be left out): r the blast's radius (the throwable's own if not), k what its lasting fire or gas goes by in place of the depth (the
   // launcher's damage / 120), info more on the blast (the launcher, its element), elem2 a second status the blast puts on (霜嵐's cold),
   // child: one of the little ones (smaller in all, scatters none)
@@ -1095,7 +1095,7 @@
     if (ch) { info.isCluster = true; info.small = true; }
     const rb = R * (1 + (P.stats.explosionRadius || 0));
     if (G.GrenFX) G.GrenFX.boom(id, pos, ground, Object.assign({}, d, { r: R, rb })); // what this one looks and sounds like on top of the shared blast below (rb: the blast's real radius)
-    // クラスターシェル (擲弾兵): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
+    // 子母弾 (擲弾兵): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
     if (!ch && G.Classes && G.Classes.clusterAll()) A.grenScatter(id, pos, dmg, R, x);
     if (x.elem2) for (const e of G.enemies.inRadius(pos, rb + 0.6)) if (Math.random() < (x.elemChance2 ?? 1)) C.status(e, x.elem2, 1);
     if (d.blackhole) {
@@ -1115,7 +1115,7 @@
     if (d.elem === 'shock') for (const e of G.enemies.inRadius(pos, R)) C.chain(e, 2, dmg * 0.3, 8, { src: 'explosion' });
     if (d.emp) { G.fx.ring(ground, R, 0xa8d0ff, 0.5); G.sfx.zap(pos); if (G.bosses.active && G.bosses.active.emp) G.bosses.active.emp(pos, R); }
   };
-  // ---- クラスターシェル (擲弾兵, classes.js CL.clusterAll): a throwable of yours going off scatters 3 little ones of its own kind, each going off as
+  // ---- 子母弾 (擲弾兵, classes.js CL.clusterAll): a throwable of yours going off scatters 3 little ones of its own kind, each going off as
   // that kind does with 35% of the damage and 55% of the radius (its fire or gas 35% as strong, 60% as long). They scatter none ----
   A.grenScatter = function (id, pos, dmg, R, x) {
     const d = G.ITEM_BY_ID[id].data, r = R * 0.55, k = x && x.k ? x.k : 0;
@@ -1244,14 +1244,14 @@
     const u = { id };
     const it = G.ITEM_BY_ID[id], d = it.data;
     if (d.heal) {
-      // (heal over time - バンデージ, リジェネポーション: used again while the last one still heals, what it had left is kept, its time added on, the
+      // (heal over time - 包帯, 再生の薬: used again while the last one still heals, what it had left is kept, its time added on, the
       // rate the same; it was thrown away, the time started again)
       if (d.over) { const hps = d.heal / d.over, key = 'regen_' + u.id, cur = P.temps.get(key), left = cur && cur.t > 0 ? cur.t : 0; C.temp(key, d.over + left, { hpRegen: hps }, it.icon); }
       else C.heal(d.heal);
       G.sfx.drink(); setTimeout(() => G.sfx.heal(), 300);
     }
     if (d.maxHp) { P.permMaxHp += d.maxHp; P.recalc(); }
-    if (d.ambrosia) C.temp('ambrosia', d.ambrosia, {}, it.icon, 'アンブロシア'); // (combat.js: half of each hit taken comes straight back)
+    if (d.ambrosia) C.temp('ambrosia', d.ambrosia, {}, it.icon, '神酒'); // (combat.js: half of each hit taken comes straight back)
     if (d.forge) { const w = P.meleeMode || !P.weapon ? P.melee : P.weapon; if (w) { const cap = G.Areas.forgeCap(w); w.lv = Math.min(cap, (w.lv || 0) + d.forge); w.ver = (w.ver || 0) + 1; G.weapons.dirty = true; if (w === P.weapon) G.weapons.equip(true); G.ui.refreshWeapon && G.ui.refreshWeapon(); G.ui.toast(`🔨 ${w.def.name} +${w.lv}`, 'good'); G.sfx.mech('magIn'); G.fx.sparks(P.handPos(), null, 20, 0xffb060, 6); } }
     if (d.os) { C.overshield(d.os); G.sfx.mech('cell'); G.fx.bubble(P.chestPos(), 1.2, 0xa8d0ff); }
     if (d.cleanse) { P.st = {}; }

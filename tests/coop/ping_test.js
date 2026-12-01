@@ -34,9 +34,9 @@ const PORT = +process.env.COOP_PORT || 9991;
     await sleep(200);
     await aim(g, 'G.Inv.ground[0].pos');
     // (a page in the background runs without animation frames here, and a key press between two steps can be lost: pressed again until it lands)
-    for (let i = 0; i < 6 && !(await g.eval(`${marks}.includes('メディキット')`)); i++) { await aim(g, 'G.Inv.ground[0].pos'); await sleep(150); await g.eval("G.input.pressed.KeyH = true; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH', key: 'h', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyH', key: 'h', bubbles: true })); 1"); await sleep(500); }
+    for (let i = 0; i < 6 && !(await g.eval(`${marks}.includes('救急キット')`)); i++) { await aim(g, 'G.Inv.ground[0].pos'); await sleep(150); await g.eval("G.input.pressed.KeyH = true; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH', key: 'h', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyH', key: 'h', bubbles: true })); 1"); await sleep(500); }
     const name = await g.eval("G.ITEM_BY_ID.h_medkit.name");
-    await h.until(`${marks}.includes(${JSON.stringify('メディキット')})`, 5000).catch(() => {});
+    await h.until(`${marks}.includes(${JSON.stringify('救急キット')})`, 5000).catch(() => {});
     const itemHid = await g.eval('(() => { const c = G.Inv.ground[0].pos, o = G.camera.position.clone(), d = c.clone().sub(o), l = d.length(); d.normalize(); const w = G.world.raycast(o, d, l); return !!(w && w.t < l - 1.5); })()');
     check(itemHid || (await h.eval(marks)).includes(name), `a ping on an item names it for the other player (${name}${itemHid ? ', behind a wall this time' : ''})`);
     const gm = JSON.parse(await g.eval(marks)).find((m) => m[0] === name), hm = JSON.parse(await h.eval(marks)).find((m) => m[0] === name);

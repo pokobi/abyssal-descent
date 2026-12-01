@@ -1,5 +1,5 @@
 'use strict';
-// ミストルインドビレッジ (hamlet, the surface tier), on a framework of its own: indoors and on the roofs.
+// 霧の廃村 (hamlet, the surface tier), on a framework of its own: indoors and on the roofs.
 // The village is packed tight: houses shoulder to shoulder along narrow lanes, a high street through the middle, the square with the
 // well and the bell tower. Nearly every house can be walked into (one or two doors, a room with what was left in it). The low houses
 // have flat roofs you can walk on, joined across the lanes by planks; wooden stairs go up the outside walls to them, and the tall

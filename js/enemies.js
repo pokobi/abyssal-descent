@@ -1027,8 +1027,8 @@
     return g;
   };
   const ELITE_MODS = [
-    { id: 'fast', name: 'スウィフト', icon: '💨' }, { id: 'bomb', name: 'デスボム', icon: '💥' },
-    { id: 'vamp', name: '吸血', icon: '🩸' }, { id: 'armored', name: 'アーマード', icon: '🛡️' }, { id: 'rage', name: 'バーサーク', icon: '😡' },
+    { id: 'fast', name: '俊足', icon: '💨' }, { id: 'bomb', name: '爆死', icon: '💥' },
+    { id: 'vamp', name: '吸血', icon: '🩸' }, { id: 'armored', name: '装甲', icon: '🛡️' }, { id: 'rage', name: '狂暴', icon: '😡' },
   ];
   class Enemy {
     constructor(def, level, pos, opts) {
@@ -1113,7 +1113,7 @@
         this.revived = true;
         this.hp = 1; this.state = 'revive'; this.stateT = 3.5; this.dyingVisual = true;
         G.sfx.monster(this.pos, 'groan', this.def.pitch, 0.8);
-        G.ui.feed('☠ 骨が再び立ち上がる…');
+        G.ui.feed('☠ 屍骨は再び立ち上がる…');
         return false;
       }
       if (this.mut && !cleared && !G.Depth.onDie(this, info)) return false;
@@ -1247,7 +1247,7 @@
       // given away (E.heardShot: shots from one place, again and again): it goes for you for a few seconds, invisible or not, decoy or not
       if (this.spotT > 0 && !P.dead) return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true, spotted: true };
       const d = C.getDecoy();
-      // アンブレイカブルフォート draws every foe within 15 m to you (over a decoy or the mercenary)
+      // 不屈の城塞 draws every foe within 15 m to you (over a decoy or the mercenary)
       const taunted = P.temps && P.temps.has('ult_bastion') && !P.dead && this.pos.distanceTo(P.pos) < 15;
       if (d && !taunted && d.pos.distanceTo(this.pos) < 40) return { pos: d.pos, eye: V(d.pos.x, d.pos.y + 1.4, d.pos.z), vel: V(), invisible: false, isPlayer: false, decoy: d };
       // the mercenary draws aggro like you do: every foe goes for whichever of you is nearer
@@ -2368,8 +2368,8 @@
         // traits as chips: mutations, a champion's trait, shock resistance against the pile driver (at most 4, then "+n")
         const chips = [], names = [];
         for (const id of e.mut ? Object.keys(e.mut) : e.mutView || []) { const m = G.Depth.MUT_BY_ID[id]; if (m) { chips.push([m.ch || m.name[0], '#' + m.col.toString(16).padStart(6, '0')]); names.push(m.name); } }
-        if (e.eliteMod2) { chips.push([e.eliteMod2.id === 'fast' ? '疾' : e.eliteMod2.id === 'rage' ? '狂' : '再', '#ff6040']); names.push(e.eliteMod2.id === 'fast' ? 'スウィフト' : e.eliteMod2.id === 'rage' ? 'バーサーク' : '再生'); }
-        if (e.pileRes) { chips.push(['衝' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][e.pileRes], '#b0a090']); names.push('インパクト耐性' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][e.pileRes]); }
+        if (e.eliteMod2) { chips.push([e.eliteMod2.id === 'fast' ? '疾' : e.eliteMod2.id === 'rage' ? '狂' : '再', '#ff6040']); names.push(e.eliteMod2.id === 'fast' ? '俊足' : e.eliteMod2.id === 'rage' ? '狂暴' : '再生'); }
+        if (e.pileRes) { chips.push(['衝' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][e.pileRes], '#b0a090']); names.push('衝撃耐性' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][e.pileRes]); }
         // (a skill it uses, and drops when it falls: the first chip, foeskill.js)
         if (e.fsk && G.FoeSkill) { const c = G.FoeSkill.chip(e); if (c) { chips.unshift([c[0], c[1]]); names.unshift(c[2]); } }
         const shown = chips.slice(0, 4).map(([t, c]) => `<i style="--c:${c}">${t}</i>`).join('') + (chips.length > 4 ? `<i class="more">+${chips.length - 4}</i>` : '');

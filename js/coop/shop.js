@@ -65,8 +65,8 @@
       if (!GM.shop) return false;
       GM.shop._msA = m.a;
       if (m.q) return true;
-      if (!m.rs) { const s0 = w.miniSlots[1] || w.miniSlots[0]; G.fx.smoke(s0 ? U.V(s0.x, s0.y - 0.65, s0.z) : U.V(w.W / 2, 0.5, 12), 14, 1.5, 0x5a4a30, 0.6, 1.2); G.ui.toast('🛒 トラベリングマーチャントが店を広げた（北の門の前）', 'good'); }
-      else setTimeout(() => G.ui.toastSmall('🛒 道の脇に商人とヒーリングベイスンがある'), 3200);
+      if (!m.rs) { const s0 = w.miniSlots[1] || w.miniSlots[0]; G.fx.smoke(s0 ? U.V(s0.x, s0.y - 0.65, s0.z) : U.V(w.W / 2, 0.5, 12), 14, 1.5, 0x5a4a30, 0.6, 1.2); G.ui.toast('🛒 旅の商人が店を広げた（北の門の前）', 'good'); }
+      else setTimeout(() => G.ui.toastSmall('🛒 道の脇に商人と癒しの水盆がある'), 3200);
       return true;
     };
 

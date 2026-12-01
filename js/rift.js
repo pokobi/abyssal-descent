@@ -70,8 +70,8 @@
     if (G.sfx.riftOpen) G.sfx.riftOpen();
     if (grand && G.sfx.bell) G.sfx.bell();
     G.player.addShake(grand ? 0.8 : 0.35);
-    G.ui.toast('✨ 空間にライトリフトが開いた', 'good');
-    G.game.objective = { icon: '✨', text: () => 'ライトリフトへ入れ', progress: () => 1, done: false };
+    G.ui.toast('✨ 空間に光の裂け目が開いた', 'good');
+    G.game.objective = { icon: '✨', text: () => '光の裂け目へ入れ', progress: () => 1, done: false };
   };
   R.update = function (dt) {
     const o = cur; if (!o) return;

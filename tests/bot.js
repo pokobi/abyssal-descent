@@ -18,7 +18,7 @@ window.__bot = async function (ms, opts) {
   let lastArea = GM.area, areaT0 = GM.time;
   while (performance.now() - t0 < ms) {
     if (P.dead || GM.state === 'dead') { window.__log.push('DEAD at ' + GM.area); return 'dead'; }
-    // (a マスタリーブック being opened in the hands: its choice comes up in a moment - the game run on until it does, not taken away)
+    // (a 秘伝の書 being opened in the hands: its choice comes up in a moment - the game run on until it does, not taken away)
     if (GM.state === 'buff' && G.Tome && G.Tome.reading && !G.Tome.reading.shown) { for (let k = 0; k < 4; k++) GM.step(0.033, 1); await new Promise((r) => setTimeout(r, 30)); continue; }
     if (GM.state === 'buff') { const c = document.querySelector('#screens .card'); if (c) c.click(); await new Promise((r) => setTimeout(r, 350)); if (GM.state !== 'playing') { GM.state = 'playing'; G.ui.clearScreen(); } continue; }
     if (GM.state === 'modal' || GM.state === 'paused' || GM.state === 'resuming') {
@@ -48,7 +48,7 @@ window.__bot = async function (ms, opts) {
       I.mouse[0] = false;
       const tome = GM.areaCleared && G.Tome && G.Tome.list.find((q) => q.landed && !q.gone);
       if (tome) {
-        // a マスタリーブック lies here (a guardian dropped it; the gates hold you until it is read): beside it, picked up as the interact key does
+        // a 秘伝の書 lies here (a guardian dropped it; the gates hold you until it is read): beside it, picked up as the interact key does
         // (its choice is taken above, as a boon's card)
         P.pos.set(tome.pos.x + 0.9, tome.pos.y + 0.05, tome.pos.z); P.vel.set(0, 0, 0); G.Tome.pick(tome);
       } else if (GM.areaCleared) {

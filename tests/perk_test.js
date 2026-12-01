@@ -1,5 +1,5 @@
 'use strict';
-// マスタリー (js/classes.js, js/tome.js): after each guardian (its boon first) a マスタリーブック falls; picked up, it offers the class's pair of perks
+// 秘伝 (js/classes.js, js/tome.js): after each guardian (its boon first) a 秘伝の書 falls; picked up, it offers the class's pair of perks
 // (一の巻, then 二の巻; easy: two scrolls at the first; none at the last guardian); the choice is saved with the run and a perk still owed is offered later. Every one of the
 // 28 perks does what its card says (the 擲弾兵's four: tests/grenadier_test.js), the class's start effects changed (sniper: the gauge, every shot through one, a head gives the gauge back; heavy: knocked about again), and the
 // pictures (飛燕's crescent, 一閃's beam) run without errors.
@@ -49,7 +49,7 @@ window.T = {
     check(d.ok && d.n === 28, `seven classes, two scrolls of two perks each (${d.n}), the card text only what the player needs ${d.bad.join(',')}`);
     check(d.cols === '#9ab070 #ff6a50 #5aa8ff #ffb040 #c08a5a #b07aff #d9d05a', 'the class colours: sniper blue, blade orange, heavy brown, mage purple, grenadier yellow (' + d.cols + ')');
 
-    // ---------------- the order after a guardian (normal): the boon, then マスタリーブック falls (picked up: 一の巻); the next guardian: 二の巻; the last guardian: nothing
+    // ---------------- the order after a guardian (normal): the boon, then 秘伝の書 falls (picked up: 一の巻); the next guardian: 二の巻; the last guardian: nothing
     const guardian = async (area) => {
       await p.eval(`(() => { const GM = G.game; G.ui.clearScreen(); GM.state = 'playing'; GM.rewardPending = null; G.Classes._offering = false; GM.area = ${area}; GM.stage = 'boss'; GM.areaCleared = false; GM._bossAt = G.player.pos.clone().add(new THREE.Vector3(0, 0, -4)); GM.clearArea({ boss: true }); })(); 1`);
     };
@@ -74,13 +74,13 @@ window.T = {
     await guardian(7);
     const b0 = await waitFor('.bs-cards .card', 4000);
     const s0 = await J(p, "return { pk: !!document.querySelector('.pk-card'), boon: document.querySelector('.bs-title') ? document.querySelector('.bs-title').textContent : '' };");
-    check(b0 && !s0.pk && /ROYAL BOON/.test(s0.boon), `1st guardian: the boon comes first, alone (${s0.boon}), no マスタリー screen with it`);
+    check(b0 && !s0.pk && /ROYAL BOON/.test(s0.boon), `1st guardian: the boon comes first, alone (${s0.boon}), no 秘伝 screen with it`);
     await p.eval('G.ui._buffApi.pick(0); 1'); await sleep(600); await back(p);
     const fell = await waitJs(`${tomes} === 1`, 5000);
-    check(fell && !(await p.eval("!!document.querySelector('.pk-card')")), `...and マスタリーブック falls where the guardian fell: one in normal (${await p.eval(tomes)}) ${await p.eval("JSON.stringify({ st: G.game.state, n: G.Tome.list.length, rp: !!G.game.rewardPending, due: G.Classes.perkDue(), t: G.game.time })")}`);
+    check(fell && !(await p.eval("!!document.querySelector('.pk-card')")), `...and 秘伝の書 falls where the guardian fell: one in normal (${await p.eval(tomes)}) ${await p.eval("JSON.stringify({ st: G.game.state, n: G.Tome.list.length, rp: !!G.game.rewardPending, due: G.Classes.perkDue(), t: G.game.time })")}`);
     const k1 = await pickTome();
     const s1 = await J(p, "const t = document.querySelector('.pk-title'); return { t: t && t.textContent, n: document.querySelectorAll('.pk-card').length, txt: document.querySelector('.pk-wrap').textContent, tome: document.querySelector('.pk-wrap').classList.contains('tome'), st: G.game.state };");
-    check(k1.ok && k1.up && /チャプターⅠ/.test(s1.t) && s1.n === 2 && s1.tome && /クローズイン/.test(s1.txt) && /ブラッドラッシュ/.test(s1.txt) && /ランペイジ/.test(s1.txt) && s1.st === 'buff', `picked up: マスタリー 一の巻 on the open scroll with the two cards, the next scroll below (${s1.t}, ${s1.n} cards, ${k1.ms} ms)`);
+    check(k1.ok && k1.up && /チャプターⅠ/.test(s1.t) && s1.n === 2 && s1.tome && /クローズイン/.test(s1.txt) && /ブラッドラッシュ/.test(s1.txt) && /ランペイジ/.test(s1.txt) && s1.st === 'buff', `picked up: 秘伝 一の巻 on the open scroll with the two cards, the next scroll below (${s1.t}, ${s1.n} cards, ${k1.ms} ms)`);
     await p.eval("G.ui._buffKeys('Digit2'); 1"); await sleep(700);
     const r1 = await J(p, "return { perks: G.player.perks, pk: !!document.querySelector('.pk-card'), st: G.game.state, left: G.Tome.list.length, boon: !!document.querySelector('.bs-cards') };");
     check(r1.perks.join() === 'assault_1b' && !r1.pk && !r1.boon && r1.st !== 'buff' && r1.left === 0, `key 2 takes the second card (${r1.perks}); the scroll is used up, back to the game (${r1.st})`);
@@ -88,12 +88,12 @@ window.T = {
     await waitFor('.bs-cards .card', 4000); await p.eval('G.ui._buffApi && G.ui._buffApi.pick(0); 1'); await sleep(600); await back(p);
     await pickTome();
     const s2 = await J(p, "return { t: document.querySelector('.pk-title').textContent, txt: document.querySelector('.pk-wrap').textContent };");
-    check(/チャプターⅡ/.test(s2.t) && /ランペイジ/.test(s2.txt) && /バックトゥウォール/.test(s2.txt) && /会得したマスタリー.*ブラッドラッシュ/.test(s2.txt), '2nd guardian: 二の巻, with what was taken before');
+    check(/チャプターⅡ/.test(s2.t) && /ランペイジ/.test(s2.txt) && /バックトゥウォール/.test(s2.txt) && /会得した秘伝.*ブラッドラッシュ/.test(s2.txt), '2nd guardian: 二の巻, with what was taken before');
     await p.eval("document.querySelectorAll('.pk-card')[0].click(); 1"); await sleep(700); await back(p);
     check(await p.eval("G.player.perks.join() === 'assault_1b,assault_2a' && G.Classes.perkDue() === 0"), 'a click takes a card: ブラッドラッシュ and 猛進 now');
     await guardian(21);
     await sleep(3500);
-    check(await p.eval("!document.querySelector('.pk-card') && G.Classes.perkDue() === 0 && G.Tome.list.length === 0"), 'the last guardian (the run ends): no マスタリー, no scroll');
+    check(await p.eval("!document.querySelector('.pk-card') && G.Classes.perkDue() === 0 && G.Tome.list.length === 0"), 'the last guardian (the run ends): no 秘伝, no scroll');
     // easy: two scrolls fall at the first guardian; each picked up on its own (一の巻, then 二の巻)
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; T.as('mage'); G.Run.set('easy'); 1");
     await guardian(7);
@@ -121,8 +121,8 @@ window.T = {
     check(await p.eval("G.player.perks.join() === 'blade_1a' && !document.querySelector('.pk-card') && G.game.state !== 'buff'"), '...taken, and back to the game');
 
     // ---------------- the screens: the class screen shows the four, the status sheet the chosen one
-    check(await p.eval("(() => { const c = G.Classes.BY.sniper, h = G.Classes.detailHTML(c); return ['ホークアイ', 'ワンショットソウル', 'バイタルピアス', 'フラッシュストローク'].every((n) => h.includes(n)) && /マスタリー/.test(h) && !/Lv3/.test(h) && /\\+40%/.test(h); })()"), 'class screen: the start effect (+40%) and the four perks, no Lv');
-    check(await p.eval("(() => { const c = G.Classes.BY.heavy, h = G.Classes.perksHTML(c, ['heavy_1a']); const d = document.createElement('div'); d.innerHTML = h; return d.querySelectorAll('.cls-pk-c.on').length === 1 && d.querySelectorAll('.cls-pk-c.off').length === 1 && /次のガーディアンで選ぶ/.test(d.textContent); })()"), 'status sheet: the perk taken, the other one dimmed, the next scroll still to come');
+    check(await p.eval("(() => { const c = G.Classes.BY.sniper, h = G.Classes.detailHTML(c); return ['ホークアイ', 'ワンショットソウル', 'バイタルピアス', 'フラッシュストローク'].every((n) => h.includes(n)) && /秘伝/.test(h) && !/Lv3/.test(h) && /\\+40%/.test(h); })()"), 'class screen: the start effect (+40%) and the four perks, no Lv');
+    check(await p.eval("(() => { const c = G.Classes.BY.heavy, h = G.Classes.perksHTML(c, ['heavy_1a']); const d = document.createElement('div'); d.innerHTML = h; return d.querySelectorAll('.cls-pk-c.on').length === 1 && d.querySelectorAll('.cls-pk-c.off').length === 1 && /次の守護者で選ぶ/.test(d.textContent); })()"), 'status sheet: the perk taken, the other one dimmed, the next scroll still to come');
 
     // ---------------- 兵士
     const so = await J(p, `const C = G.Classes; let P = T.as('soldier'); const ch0 = P.stats.buffChoices, rr0 = C.freeRerolls();

@@ -398,13 +398,13 @@
       G.ui.toast('👑 アビスキングが玉座から立ち上がる……', 'warn');
     }
     phaseText() {
-      if (this.state === 'transform') return '⚠ ……アビスが脈打つ';
+      if (this.state === 'transform') return '⚠ ……深淵が脈打つ';
       if (this.form === 1) return this.hp < this.maxHp * 0.5 ? '👑 王冠の宝石が弱点 — 激昂' : '👑 王冠の宝石が弱点 — スウィープはジャンプ、叩きつけの波もジャンプ';
       const a = this.anchors.filter((x) => x.alive).length;
       if (a) return `🔮 アビスヴェール：ウェッジ 残り${a} — ウェッジを壊すまでアバターへのダメージ大幅軽減`;
       const ec = this.echoes.filter((e) => e.alive).length;
       const nx = `次のヴェールまで ${Math.max(0, Math.ceil(this.anchorT || 0))}秒`;
-      return (this.form === 3 ? '☠ ドゥーム — 紫の壁の内側で戦え' : '👁 胸のコアが弱点') + `・${nx}` + (ec ? `・👻 エコー${ec}体（砕くとアバターにダメージ）` : '');
+      return (this.form === 3 ? '☠ ドゥーム — 紫の壁の内側で戦え' : '👁 胸のコアが弱点') + `・${nx}` + (ec ? `・👻 残響${ec}体（砕くとアバターにダメージ）` : '');
     }
     // --------------------------------------------------------- update
     update(dt) {
@@ -547,7 +547,7 @@
       for (const o of this.orbs) G.scene.remove(o);
       // clear the field
       for (const e of G.enemies.list) if (e.alive && !e.boss) { e.noReward = true; e.hp = 0; C.killEnemy(e, { src: 'clear', proc: true }, 0); }
-      G.ui.banner('……まだだ', '— アビスキングは、アビスそのものとなる —', true);
+      G.ui.banner('……まだだ', '— アビスキングは、深淵そのものとなる —', true);
       G.sfx.monster(this.pos, 'roar', 0.3, 2); G.sfx.bell(); P.addShake(1);
     }
     updateTransform(dt) {
@@ -852,7 +852,7 @@
       const pos = V(c.x + Math.cos(pa) * R * U.rand(0.6, 1), 0, c.z + Math.sin(pa) * R * U.rand(0.6, 1));
       root.position.copy(pos); root.rotation.y = Math.atan2(P.pos.x - pos.x, P.pos.z - pos.z); this.own(root);
       const e = { id, def, root, em, pos, t: 0, life: 6.5, alive: true, h: h * sc };
-      const part = this.part({ name: 'エコー ' + def.name, shared: false, hitW: [{ n: root, r: Math.max(1.2, h * sc * 0.28), part: 'body', o: V(0, h * 0.5, 0) }], radius: 1.5, height: h * sc, showBar: true, blood: 0xa040ff });
+      const part = this.part({ name: '残響・' + def.name, shared: false, hitW: [{ n: root, r: Math.max(1.2, h * sc * 0.28), part: 'body', o: V(0, h * 0.5, 0) }], radius: 1.5, height: h * sc, showBar: true, blood: 0xa040ff });
       part.maxHp = Math.round(this.maxHp * 0.025); part.hp = part.maxHp;
       part.die = () => { if (!e.alive) return false; this.endEcho(e, true); return false; };
       part.barPos = () => part.centerRef.clone().add(V(0, h * sc * 0.6, 0));
@@ -860,7 +860,7 @@
       this.echoes.push(e);
       G.fx.lightning(pos.clone().setY(40), pos.clone().setY(0.1), 0xc060ff); G.fx.smoke(pos.clone().setY(1.5), 16, 2, 0x200830, 1, 1);
       G.sfx.magic(pos, 'dark'); G.sfx.monster(pos, 'roar', 0.6, 0.7);
-      G.ui.toast(`👻 エコー「${def.name}」が現れた — 砕けば技を止められる`, 'warn');
+      G.ui.toast(`👻 残響「${def.name}」が現れた — 砕けば技を止められる`, 'warn');
     }
     endEcho(e, broken) {
       e.alive = false; e.part.alive = false; e.part.removed = true;
@@ -869,7 +869,7 @@
       if (broken) {
         const v = this.maxHp * 0.015; this.hp = Math.max(1, this.hp - v);
         G.fx.explosion(e.pos.clone().setY(e.h * 0.5), 2.5, 0xc060ff); G.sfx.shieldBreak(e.pos);
-        G.ui.toastSmall('💥 エコーを砕いた！ アバターにダメージ');
+        G.ui.toastSmall('💥 残響を砕いた！ アバターにダメージ');
       }
       setTimeout(() => G.scene.remove(e.root), 50);
     }
@@ -938,7 +938,7 @@
       G.bosses.purgeHazards(this);
       G.ui.bossBar(null);
       G.sfx.monster(this.pos, 'roar', 0.25, 2);
-      G.ui.banner('アビスを制した', '— アビスキングは、静かに崩れ落ちる —', true);
+      G.ui.banner('深淵を制した', '— アビスキングは、静かに崩れ落ちる —', true);
     }
     updateFinalDeath(dt) {
       this.deathT += dt;
@@ -1003,7 +1003,7 @@
   BS.order.push('drake');
   G.BOSSES.push(
     { id: 'drake', name: 'テンペストドレイク', title: 'TEMPEST DRAKE', icon: '🐉', desc: '嵐を纏う飛竜。空を旋回している間は胴体がとても硬い。両翼を撃ち抜くと墜落し、しばらく頭部が無防備になる。HP50%で雷を纏い、落雷を呼ぶ。', mech: ['飛行中は胴体ダメージ大幅軽減', '両翼の破壊で墜落（頭部が弱点）', 'ドラゴンブレス（帯状）・ファイアボール・急降下', 'テイルスイープ（ジャンプ）・咆哮', 'HP50%で落雷'] },
-    { id: 'abyssking', name: 'アビスキング', title: 'THE ABYSS KING', icon: '👑', desc: 'アビスの最奥、玉座に座す王。50エリアごとに立ちはだかる最後のガーディアン。王冠の宝石が弱点。倒すとアビスそのものである「アバター」へと姿を変える。アバターはウェッジに守られ、光線は柱で防げる。', mech: ['第1形態：グレートソードスイープ・叩きつけ・瞬間移動の突き・魔弾', '形態変化：アビスアバター', 'アビスヴェール（ウェッジを壊すまでほぼ無敵）', '光線（柱で防ぐ）・スターフォール・巨腕・渦', 'HP35%でドゥーム（外周が虚無に）'], final: true },
+    { id: 'abyssking', name: 'アビスキング', title: 'THE ABYSS KING', icon: '👑', desc: '深淵の最奥、玉座に座す王。50エリアごとに立ちはだかる最後の守護者。王冠の宝石が弱点。倒すと深淵そのものである「アバター」へと姿を変える。アバターはウェッジに守られ、光線は柱で防げる。', mech: ['第1形態：グレートソードスイープ・叩きつけ・瞬間移動の突き・魔弾', '形態変化：アビスアバター', 'アビスヴェール（ウェッジを壊すまでほぼ無敵）', '光線（柱で防ぐ）・スターフォール・巨腕・渦', 'HP35%でドゥーム（外周が虚無に）'], final: true },
   );
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
 

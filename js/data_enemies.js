@@ -30,7 +30,7 @@
     { key: 'shadow', prefix: 'シャドウ', icon: '🌑', minAdd: 6, hp: 1.15, dmg: 1.2, spd: 1.15, size: 1, desc: '照準を感知して回避し、短距離を瞬間移動する。', orn: 'wisps', color: '#1a1820', eye: '#c060ff', dodge: true },
     { key: 'bone', prefix: 'ボーン', icon: '☠', minAdd: 7, hp: 1.3, dmg: 1.15, spd: 0.95, size: 1.05, desc: '一度倒しても数秒後に蘇る。骨の鎧を纏う。', orn: 'bones', color: '#c8bca0', eye: '#80ffd0', revive: true, undead: true },
     { key: 'crystal', prefix: 'クリスタル', icon: '💎', minAdd: 9, hp: 1.3, dmg: 1.2, spd: 0.95, size: 1.1, desc: '結晶の殻が強固なシールドとなる。EMPや電撃で砕け。', orn: 'crystal', color: '#4a5a7a', eye: '#a0e0ff', shield: 0.8 },
-    { key: 'abyss', prefix: 'アビサル', icon: '🕳️', minAdd: 13, hp: 2.3, dmg: 1.45, spd: 1.08, size: 1.35, desc: 'アビスから這い出た最上位種。シールドと威圧のオーラを持つ。', orn: 'abyss', color: '#140c18', eye: '#ff3040', shield: 0.6, aura: true },
+    { key: 'abyss', prefix: 'アビサル', icon: '🕳️', minAdd: 13, hp: 2.3, dmg: 1.45, spd: 1.08, size: 1.35, desc: '深淵から這い出た最上位種。シールドと威圧のオーラを持つ。', orn: 'abyss', color: '#140c18', eye: '#ff3040', shield: 0.6, aura: true },
   ];
   const ENEMIES = [];
   const ELN0 = { fire: '炎', water: '水', ice: '氷', volt: '雷' };
@@ -100,7 +100,7 @@
   G.ENEMY_BY_ID = Object.fromEntries(ENEMIES.map((e) => [e.id, e]));
 
   G.BOSSES = [
-    { id: 'colossus', name: 'サーコファガスコロッサス', title: 'SARCOPHAGUS COLOSSUS', icon: '🗿', desc: '古代の守護像。本体は無敵で、体に埋め込まれた4つのソウルコアを破壊すると崩れ落ち、頭部が露出する。地面を叩くショックウェーブはジャンプで、スウィープはしゃがみで避けろ。', mech: ['ソウルコアの破壊でダウン', 'ショックウェーブ（ジャンプで回避）', '岩塊投擲', 'スウィープ（しゃがみ回避）'] },
+    { id: 'colossus', name: 'サーコファガスコロッサス', title: 'SARCOPHAGUS COLOSSUS', icon: '🗿', desc: '古代の守護像。本体は無敵で、体に埋め込まれた4つの魂核を破壊すると崩れ落ち、頭部が露出する。地面を叩くショックウェーブはジャンプで、スウィープはしゃがみで避けろ。', mech: ['魂核の破壊でダウン', 'ショックウェーブ（ジャンプで回避）', '岩塊投擲', 'スウィープ（しゃがみ回避）'] },
     { id: 'wyrm', name: 'アビスワーム', title: 'ABYSS WYRM', icon: '🐍', desc: '地中を泳ぐ巨大な蛇。地面が揺れる場所から飛び出してくる。弱点は頭部のみで、胴体へのダメージは大きく軽減される。酸の溜まりを残す。', mech: ['地中からの奇襲', '頭部のみが弱点', '酸弾の連射', '第2形態で同時潜行'] },
     { id: 'archon', name: 'ハンドレッドアイアルコン', title: 'HUNDRED-EYED ARCHON', icon: '👁️', desc: '宙に浮かぶ大司教。周囲を回る6つのタリスマンアイがシールドを張っている。タリスマンアイを全て破壊すると本体が無防備になる。回転する熱線は柱の陰へ。', mech: ['タリスマンアイのシールド', '弾幕', '回転熱線（遮蔽で回避）', '眷属召喚・瞬間移動'] },
     { id: 'executioner', name: 'チェインエクスキューショナー', title: 'CHAINED EXECUTIONER', icon: '🪓', desc: '鎖を纏う巨大な処刑人。正面の装甲は銃弾をほとんど通さない。突進を柱に激突させるとスタンし、装甲が剥がれる。背中の傷は常に弱点。', mech: ['フロントアーマー（-85%）', '突進→柱で自滅スタン', '鎖の引き寄せ', '大斧の叩き付け'] },

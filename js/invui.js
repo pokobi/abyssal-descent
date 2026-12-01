@@ -177,7 +177,7 @@
   };
   UIV.kindCls = function (it) { const k = UIV.kindOf(it); return !k ? '' : k.u ? 'k-' + k.k + ' u-' + k.u : 'k-' + k.k; };
   // the filter over the bag: everything not of the picked kind is dimmed where it lies (nothing moves, so places stay learnt)
-  const KINDS = [['all', '全部'], ['gear', '装備'], ['use', '消耗品'], ['val', 'トレジャー']];
+  const KINDS = [['all', '全部'], ['gear', '装備'], ['use', '消耗品'], ['val', '金品']];
   let KF = 'all';
   function kindBar() {
     return `<div class="iv-kf" role="tablist">${KINDS.map(([k, n], i) => `<button class="${k === KF ? 'on' : ''}" data-kf="${k}" title="${n}を明るく表示（${i + 1} キー）"><i class="kfm k-${k}${k === 'use' ? ' u-heal' : ''}"></i>${n}<small>${i + 1}</small></button>`).join('')}</div>`;
@@ -265,7 +265,7 @@
     });
     const m = P.melee, md = m.def, mv = W.meleeView(m), mfx = W.meleeFx ? W.meleeFx(md) : [];
     out.push(`<div class="iv-wbox mel" data-melee="1" style="--rc:${R(md.rarity)}"><div class="iv-wh"><kbd>${G.K('w3')}</kbd><span class="wnm"><b style="color:${R(md.rarity)}">${U.esc(md.name)}${m.lv ? ' +' + m.lv : ''}${G.Elem.badge(m, 'in')}</b><small>${U.esc(md.cat || '')}${md.id === (G.BARE_MELEE || 'fists') ? '・素手' : mfx.length ? ' · ' + U.esc(mfx[0]) : ''}</small>${md.id === (G.BARE_MELEE || 'fists') ? '' : G.ui.forgeBar(m.lv, G.ui.forgeCap(m))}</span><span class="wdps"><b>${Math.round(mv.dps)}</b><small>DPS</small></span></div><div class="iv-wpv">${G.StatusUI.preview('melee', md)}</div>${meleeCore(m)}
-      <div class="iv-mst"><div><small>ダメージ</small><b>${Math.round(mv.dmg)}</b></div><div><small>ヘビーアタック</small><b>${Math.round(mv.heavyDmg)}</b></div><div><small>間隔</small><b>${mv.swing.toFixed(2)}s</b></div><div><small>リーチ</small><b>${mv.range}m</b></div></div></div>`);
+      <div class="iv-mst"><div><small>ダメージ</small><b>${Math.round(mv.dmg)}</b></div><div><small>重撃</small><b>${Math.round(mv.heavyDmg)}</b></div><div><small>間隔</small><b>${mv.swing.toFixed(2)}s</b></div><div><small>リーチ</small><b>${mv.range}m</b></div></div></div>`);
     return out.join('');
   }
   function skillBoxes() {
@@ -366,7 +366,7 @@
       setAttr(s, 'data-kf', KF);
       setAttr(s, 'style', loot ? `--cs:${CS}px;--gap:${gap}px;width:${IW}px;height:${IH}px;left:${padX}px;top:${padY}px` : `--cs:${CS}px;--sw:${sw}px;--aw:${aw}px;--hw:${hW}px;--hs:${hS}px;--ft:${footH}px;--gap:${gap}px;width:${IW}px;height:${IH}px;left:${padX}px;top:${padY}px`);
       // (the kind filter: in the title line of the Tab screen; on a line of its own when looting, where the title line holds the parts)
-      patch(sec.invh, `<b>🎒 インベントリ</b>${loot ? partsBox(true) : kindBar()}<span>${P.bag.items.length}個　·　トレジャーの価値 <b>${U.fmt(valTotal)}</b>🪙${UIV.viewOnly ? '' : '<button class="iv-sort" id="iv-sort" title="種類 → レアリティ順に並べて左上へ詰める">⇅ 整理</button>'}</span>`);
+      patch(sec.invh, `<b>🎒 インベントリ</b>${loot ? partsBox(true) : kindBar()}<span>${P.bag.items.length}個　·　金品の価値 <b>${U.fmt(valTotal)}</b>🪙${UIV.viewOnly ? '' : '<button class="iv-sort" id="iv-sort" title="種類 → レアリティ順に並べて左上へ詰める">⇅ 整理</button>'}</span>`);
       if (loot) patch(sec.kf, kindBar());
       patch(sec.bag, gridEl(P.bag, 'bag'));
       patch(sec.specs, specs);
@@ -407,13 +407,13 @@
   function partsBox(strip) {
     const PT = G.Parts; if (!PT || !PT.R.length) return '';
     const chips = PT.R.map((r) => { const n = PT.count(r); return `<button class="iv-pt${n ? ' have' : ''}${n >= PT.NEED ? ' ok' : ''}" data-pr="${r}" style="--rc:${R(r)}"><span class="iv-pti">${PT.ICON}</span><b>${n}</b></button>`; }).join('');
-    if (strip) return `<div class="iv-parts iv-ptstrip"><em>ウェポンパーツ</em>${chips}</div>`;
-    return `<div class="iv-spec iv-parts" data-spec="parts"><div class="iv-sph"><span>${PT.ICON} ウェポンパーツ</span></div><div class="iv-ptrow">${chips}</div></div>`;
+    if (strip) return `<div class="iv-parts iv-ptstrip"><em>武器の部品</em>${chips}</div>`;
+    return `<div class="iv-spec iv-parts" data-spec="parts"><div class="iv-sph"><span>${PT.ICON} 武器の部品</span></div><div class="iv-ptrow">${chips}</div></div>`;
   }
   function partTip(r) {
     const PT = G.Parts, d = G.PART_BY_ID[PT.id(r)], n = PT.count(r);
-    return `<div class="ivt-h" style="color:${R(r)}">${d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${G.RARITY[r].name} · ウェポンパーツ（枠を取らない）${n ? ` · ×${n}` : ''}</div><div class="ivt-d">${U.esc(d.desc)}</div>`
-      + `<div class="ivt-r">${n >= PT.NEED ? `<b style="color:${R(r)}">${PT.NEED}つ揃っている</b> — ワークベンチで武器にできる` : `ワークベンチで武器にするには あと <b>${PT.NEED - n}</b> 個`}</div><div class="ivt-v">売値 ${U.fmt(IV.value(IV.make('part', d.id, 1)))}🪙／1個${UIV.viewOnly ? '' : '　クリックでメニュー（捨てる）'}</div>`;
+    return `<div class="ivt-h" style="color:${R(r)}">${d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${G.RARITY[r].name} · 武器の部品（枠を取らない）${n ? ` · ×${n}` : ''}</div><div class="ivt-d">${U.esc(d.desc)}</div>`
+      + `<div class="ivt-r">${n >= PT.NEED ? `<b style="color:${R(r)}">${PT.NEED}つ揃っている</b> — 作業台で武器にできる` : `作業台で武器にするには あと <b>${PT.NEED - n}</b> 個`}</div><div class="ivt-v">売値 ${U.fmt(IV.value(IV.make('part', d.id, 1)))}🪙／1個${UIV.viewOnly ? '' : '　クリックでメニュー（捨てる）'}</div>`;
   }
   // throw parts on the ground / put them in what is being looted
   function partOut(r, k, into) {
@@ -977,7 +977,7 @@
       return G.StatusUI.gunTip(w) + `<div class="ivt-v">ダブルクリック／武器枠へドラッグで装備　売値 ${U.fmt(IV.value(it))}🪙</div>`;
     }
     const rar = G.RARITY[d.rarity];
-    let body = `<div class="ivt-h" style="color:${R(d.rarity)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${rar ? rar.name : ''} · ${{ item: d.cat === 'grenade' ? 'グレネード' : d.passive ? '所持品（常時効果）' : d.kit ? (d.data.forge ? 'ツール（武器へドラッグして使う）' : 'リペアキット（防具へドラッグして使う）') : '消耗品', armor: '防具', valuable: 'トレジャー（売却専用）', att: 'アタッチメント', part: `ウェポンパーツ（取るとパーツの欄へ・枠を取らない）` }[it.type]}${it.n > 1 ? ` · ×${it.n}` : ''}</div>`;
+    let body = `<div class="ivt-h" style="color:${R(d.rarity)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${rar ? rar.name : ''} · ${{ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品（常時効果）' : d.kit ? (d.data.forge ? 'ツール（武器へドラッグして使う）' : 'リペアキット（防具へドラッグして使う）') : '消耗品', armor: '防具', valuable: '金品（売却専用）', att: 'アタッチメント', part: `武器の部品（取ると部品の欄へ・枠を取らない）` }[it.type]}${it.n > 1 ? ` · ×${it.n}` : ''}</div>`;
     { const tg = G.Elem.itemTag(it), core = it.gun && it.gun.atts && it.gun.atts.core && G.ATT_BY_ID[it.gun.atts.core];
       if (tg) body += `<div class="ivt-r">${G.Elem.chip(tg)} <span style="color:var(--dim)">${core && !d.el ? `${core.icon} ${U.esc(core.name)}を装着中` : it.type === 'item' ? '当たった敵に付く' : it.type === 'att' && d.slot === 'core' ? '装着した武器の攻撃に付く' : it.type === 'att' ? '状態異常と一緒に付く' : '攻撃に付く'}</span></div>`; }
     if (it.type === 'armor') {

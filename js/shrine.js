@@ -1,7 +1,7 @@
 'use strict';
 // トライアルシュライン (the shrine of trial). Now and then (one in every SH.EVERY areas, and one in the first few) a fighting area holds a small old
 // shrine of stone: a stepped plinth, a back wall with a bell cut in it, two pillars and a stone roof, a bell hung under the lintel, an
-// iron stand with three skill stones (スキルストーン, skillstone.js) set upright in it, candle ends burnt nearly out, old arms laid down as
+// iron stand with three skill stones (刻石, skillstone.js) set upright in it, candle ends burnt nearly out, old arms laid down as
 // offerings, and a censer whose smoke rises far over it.
 // Choose one of the stones and the trial begins: the bell is struck, at once a veil rises round the square before the shrine (the
 // censer's smoke and the candles' light, hanging amber and thin: see 'the veil' below), the candles burn up red, and a moment later foes
@@ -751,7 +751,7 @@
     if (best.spent) { const shut = st.phase === 'lost' || st.phase === 'spent'; G.ui.showInteract({ key: 'ordealx' + st.phase, icon: '🔔', name: shut ? 'クローズドシュライン' : 'クリアドシュライン', rc: '#8a7a60', cat: 'トライアルシュライン', desc: shut ? '灯は消え、祠はもう応えない。' : '試練は越えた。台は空になり、祠はもう応えない。', action: null }); return; }
     const s = best.s, def = G.SKILL_BY_ID[s.id]; if (!def) return;
     const T = st.left, own = G.player.skills.find((k, i) => i > 0 && k && k.id === s.id);
-    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `トライアルシュライン — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>選ぶとトライアルが始まる：囲いの中で魔物の群れを ${T}秒以内に全て倒すと、このスキルを得る。${own ? '（覚えている技：得ると Lv+1）' : ''}</small>`, action: '選ぶ' });
+    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `トライアルシュライン — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>選ぶと試練が始まる：囲いの中で魔物の群れを ${T}秒以内に全て倒すと、このスキルを得る。${own ? '（覚えている技：得ると Lv+1）' : ''}</small>`, action: '選ぶ' });
     if (I.hit('interact')) confirm(s);
   };
   function confirm(s) {
@@ -760,7 +760,7 @@
     G.ui.showInteract(null);
     const N = foeCount(st);
     GM.modal('トライアルシュライン', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）を選ぶ。<br>鐘が鳴ると祠の帳が囲いを閉ざし、魔物の群れが三度現れる。帳の外からは攻撃が届かない。<b>${st.left}秒</b>の内に全て倒すと、この技を刻んだ石が台に現れる。<br>倒しきれなければ技は失われ、祠は閉ざされる。`, [
-      { icon: '🔔', label: 'トライアルを受ける', sub: `制限時間 ${st.left}秒・魔物 ${N}体`, onPick: () => SH.request(s.i) },
+      { icon: '🔔', label: '試練を受ける', sub: `制限時間 ${st.left}秒・魔物 ${N}体`, onPick: () => SH.request(s.i) },
       { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
     ]);
   }
@@ -808,7 +808,7 @@
       raise(st);
       const def = G.SKILL_BY_ID[st.offers[st.pick]];
       G.ui.banner('トライアルシュライン', '— 鐘が鳴った。帳の内の魔物を全て倒せ —');
-      if (st.by !== me && SH.role() !== 'solo') G.ui.toast(`🔔 ${SH.nameOf(st.by)} がトライアルを始めた（${def ? def.icon + ' ' + def.name : ''}）— 帳は外から入れる`, 'warn');
+      if (st.by !== me && SH.role() !== 'solo') G.ui.toast(`🔔 ${SH.nameOf(st.by)} が試練を始めた（${def ? def.icon + ' ' + def.name : ''}）— 帳は外から入れる`, 'warn');
       if (G.sfx.ordeal) G.sfx.ordeal('call', st.spot.S);
     } else if (ph === 'fight') {
       raise(st); toll(st, 0.6);
@@ -827,7 +827,7 @@
       }
       for (const s of st.stones) s.hide = true;
       if (!st.resumeWon) {
-        G.ui.banner('試練を越えた', '— 台のスキルストーンを手に取れ —');
+        G.ui.banner('試練を越えた', '— 台の刻石を手に取れ —');
         if (G.sfx.ordeal) G.sfx.ordeal('win', st.spot.S);
       }
       const GM2 = G.game; if (GM2.run && SH.role() !== 'guest' && as[me]) GM2.run.ordeal = { a: st.n, s: 'won', k: as[me], o: st.offers.slice() };

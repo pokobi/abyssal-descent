@@ -1,5 +1,5 @@
 'use strict';
-// マスタリー in co-op: when a guardian falls each player's own マスタリーブック falls (the other's seen, not taken); each picks theirs up and chooses on
+// 秘伝 in co-op: when a guardian falls each player's own 秘伝の書 falls (the other's seen, not taken); each picks theirs up and chooses on
 // their own screen (their own class's pair; nobody waits for anyone), a player with a perk still owed (joined later) gets a scroll once the area is clear, and 飛燕's crescent / 一閃's beam show on the other screen.
 //   node tests/coop/perk_test.js
 const path = require('path');
@@ -28,7 +28,7 @@ const PORT = +process.env.COOP_PORT || 9711;
     await sleep(3000);
     const as = (cls) => `(() => { const P = G.player; P.cls = '${cls}'; G.game.run.cls = '${cls}'; P._cs = null; P.perks = []; P.recalc(); return 1; })()`;
     await h.eval(as('heavy')); await g.eval(as('blade'));
-    // ---- a guardian falls (the host's clear goes to the guest): the boon on each screen, then each player's own マスタリーブック falls; picked up, it
+    // ---- a guardian falls (the host's clear goes to the guest): the boon on each screen, then each player's own 秘伝の書 falls; picked up, it
     // gives that player's own class's 一の巻. The other's scroll is seen (faint, their name over it) and cannot be picked up
     const boss = `(() => { const GM = G.game; for (const e of G.enemies.list.slice()) { e.alive = false; e.remove && e.remove(); } G.enemies.list.length = 0; GM.objective = null; G.ui.clearScreen(); GM.state = 'playing'; GM.rewardPending = null; G.Classes._offering = false; GM.area = 7; GM.stage = 'boss'; GM.areaCleared = false; GM._bossAt = G.player.pos.clone().add(new THREE.Vector3(0, 0, -4)); return 1; })()`;
     await h.eval(boss); await g.eval(boss);
@@ -43,7 +43,7 @@ const PORT = +process.env.COOP_PORT || 9711;
       return pg.eval("(() => { const GM = G.game; if (GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } return 1; })()");
     };
     const hb = await waitFor(h, '.bs-cards .card'), gb = await waitFor(g, '.bs-cards .card');
-    check(hb && gb && !(await h.eval("!!document.querySelector('.pk-card')")) && !(await g.eval("!!document.querySelector('.pk-card')")), 'a guardian falls: the boon on each screen first, no マスタリー screen with it');
+    check(hb && gb && !(await h.eval("!!document.querySelector('.pk-card')")) && !(await g.eval("!!document.querySelector('.pk-card')")), 'a guardian falls: the boon on each screen first, no 秘伝 screen with it');
     for (const pg of [h, g]) await pg.eval("(() => { if (document.querySelector('.bs-cards .card') && G.ui._buffApi) G.ui._buffApi.pick(0); return 1; })()");
     await sleep(700); await back(h); await back(g);
     const tomes = 'G.Tome.list.filter((t) => t.landed && !t.gone).length';

@@ -41,7 +41,7 @@
     const pl = G.player, real = pl.stats, cache = w._sc, dyn = pl.dynFireRate, atts = w.atts;
     try { pl.stats = Object.assign({}, G.PLAYER_BASE); pl.dynFireRate = 0; w.atts = {}; w._sc = null; return Object.assign({}, G.weapons.stats(w)); } finally { pl.stats = real; pl.dynFireRate = dyn; w.atts = atts; w._sc = cache; }
   }
-  const legend = '<div class="wc-legend"><span class="sdw">■ 武器の強化 +n（固定値）</span><span class="sdb">■ アタッチメント・パーク・与ダメなど（%）</span></div>';
+  const legend = '<div class="wc-legend"><span class="sdw">■ 武器の強化 +n（固定値）</span><span class="sdb">■ アタッチメント・加護・与ダメなど（%）</span></div>';
   function gunCard(w) {
     const d = w.def, s = G.weapons.stats(w), st = P.stats, cur = w === P.weapon && !P.meleeMode;
     const trait = d.trait ? G.WEAPON_TRAITS[d.trait] : null;
@@ -70,7 +70,7 @@
           <div class="dps"><b>${Math.round(G.weapons.gunDps(w))}</b><span>DPS</span></div>
           ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}
           ${(() => { const el = G.Elem.wEl(w); return el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性</div>` : ''; })()}
-          ${(() => { if (d.arch !== 'gl') return ''; const id = P.grenadeSel, it = G.ITEM_BY_ID[id], n = it ? G.abilities.grenHave(id) : 0; return `<div class="tr">💣 弾：${it && n > 0 ? `${it.icon} ${esc(it.name)} ×${n === Infinity ? '∞' : n}` : '<span style="color:#ff6a4d">グレネードなし</span>'}</div>`; })()}
+          ${(() => { if (d.arch !== 'gl') return ''; const id = P.grenadeSel, it = G.ITEM_BY_ID[id], n = it ? G.abilities.grenHave(id) : 0; return `<div class="tr">💣 弾：${it && n > 0 ? `${it.icon} ${esc(it.name)} ×${n === Infinity ? '∞' : n}` : '<span style="color:#ff6a4d">投擲物なし</span>'}</div>`; })()}
         </div>
       </div>
       <div class="wc-grid">${tiles}</div>${legend}
@@ -84,8 +84,8 @@
       tile('ダメージ', dv(s.dmg * dmgMul, d.dmg, { mid: d.dmg * Math.pow(1.13, m.lv || 0) })),
       tile('攻撃間隔', dv(s.swing, d.swing, { unit: '秒', lowerBetter: true, mid: d.swing })),
       tile('リーチ', dv(s.range, d.range, { unit: 'm', mid: d.range })),
-      tile('ヘビーアタックダメージ', dv(s.dmg * dmgMul * s.heavy[0], d.dmg * d.heavy[0], { mid: d.dmg * Math.pow(1.13, m.lv || 0) * d.heavy[0] })),
-      tile('ヘビーアタック倍率', `<b class="sv">×${s.heavy[0]}</b>`),
+      tile('重撃ダメージ', dv(s.dmg * dmgMul * s.heavy[0], d.dmg * d.heavy[0], { mid: d.dmg * Math.pow(1.13, m.lv || 0) * d.heavy[0] })),
+      tile('重撃倍率', `<b class="sv">×${s.heavy[0]}</b>`),
       tile('会心率', dv(crit * 100, (d.critChance || 0) * 100 + B.critChance * 100, { unit: '%', dec: 0, abs: true, mid: ((d.critChance || 0) + B.critChance) * 100 })),
       tile('会心ダメージ', dv((st.critMul - 1) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true, mid: (B.critMul - 1) * 100 })),
       tile('ヘッドショット', `<b class="sv">${num(d.headMul || 1)}倍</b>`),
@@ -109,7 +109,7 @@
   }
 
   // ---------------- skills ----------------
-  const skLegend = '<div class="wc-legend"><span class="sdw">■ スキルブースト Lv（固定値）</span><span class="sdb">■ パーク・専用強化・ステータス（%）</span></div>';
+  const skLegend = '<div class="wc-legend"><span class="sdw">■ スキルブースト Lv（固定値）</span><span class="sdb">■ 加護・専用強化・ステータス（%）</span></div>';
   const AREA_K = ['r', 'len', 'range', 'w'];
   const POW_K = ['dmg', 'dps', 'heal', 'hps'];
   // the class screen's preview (classes.js): the same card as here, for a level-0 skill, with the stats the class starts with
@@ -192,7 +192,7 @@
   const statsBody = () => GROUPS.map(([title, keys]) => `<div class="sgh">${title}</div><div class="sgrid">${keys.map(statRow).join('')}</div>`).join('');
   function perksBody() {
     const list = [...P.buffs];
-    if (!list.length) return '<div class="none">まだパークはありません</div>';
+    if (!list.length) return '<div class="none">まだ加護はありません</div>';
     return `<div class="pgrid">${list.map(([id, n]) => {
       const b = G.BUFF_BY_ID[id]; if (!b) return '';
       const cnt = b.counter ? ` <span class="cnt">[${b.counter(P.buffState[id] || {})}]</span>` : '';
@@ -220,11 +220,11 @@
     const empty = Math.max(0, st.weaponSlots - P.weapons.length);
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
     const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
-    if (compact) return `<div class="sw cp">${head}<div class="scols"><div class="col">${panel('ROUTE', 'ルート', UI.routeHTML())}${clsP}${panel('STATS', 'ステータス', statsBody())}</div></div><div class="srow">${panel(`PERKS・${P.buffs.size}`, 'パーク', perksBody(), 'perks')}</div></div>`;
+    if (compact) return `<div class="sw cp">${head}<div class="scols"><div class="col">${panel('ROUTE', 'ルート', UI.routeHTML())}${clsP}${panel('STATS', 'ステータス', statsBody())}</div></div><div class="srow">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div></div>`;
     const loadout = panel('LOADOUT', '武器', G.weapons.gunsInOrder().map(gunCard).join('') + Array.from({ length: empty }, () => `<div class="wc empty"><div class="wc-h0"><span class="key">＋</span><span class="nm">武器スロット：空き</span></div></div>`).join('') + meleeCard());
     const abil = panel('ABILITIES', 'スキル', P.skills.map((sk, i) => (sk ? skillCard(sk, G.input.skillKey(i)) : `<div class="sc empty"><div class="sc-h"><span class="key">${G.input.skillKey(i)}</span><span class="nm">— 空き —</span></div></div>`)).join('') + pileCard());
     const right = clsP + panel('STATS', 'ステータス', statsBody()) + panel('ITEMS', '所持アイテム', `<div class="igrid">${itemsBody()}</div>`);
-    const perks = panel(`PERKS・${P.buffs.size}`, 'パーク', perksBody(), 'perks');
+    const perks = panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks');
     return `<div class="sw">${head}<div class="scols"><div class="col">${loadout}</div><div class="col">${abil}</div><div class="col">${right}</div></div><div class="srow">${perks}</div></div>`;
   };
 

@@ -1,5 +1,5 @@
 'use strict';
-// マスタリーブック (js/tome.js): a guardian's fall drops a scroll (two in easy at the first, none at the last guardian or with nothing left to
+// 秘伝の書 (js/tome.js): a guardian's fall drops a scroll (two in easy at the first, none at the last guardian or with nothing left to
 // choose); it lies on floor you can walk to and stand by (never in a pit, lava, water or a wall: checked in the guardian halls and an
 // ordinary area of several fields, from many points); picked up, the hands open it and the choice is up within 1.2 s, the game held as on
 // the perk screen; a gate does not let you on while it lies there (you are put back out of the gate, told, and its marker shown); the
@@ -116,7 +116,7 @@ window.TT = {
       await waitT(0.25);
       const h = await J(p, `const P = G.player, r = TT.gate(), nag = document.getElementById('tome-nag');
         return { trans: !!G.game.transitioning, out: !(P.pos.x > r.x0 && P.pos.x < r.x1 && P.pos.z > r.z0 && P.pos.z < r.z1), nag: !!nag && nag.classList.contains('on'), txt: nag ? nag.textContent : '', mark: !!document.querySelector('#tome-marks .tm') };`);
-      check(!h.trans && h.out && h.nag && /マスタリーブックを拾っていない/.test(h.txt) && h.mark, `into the gate with the scroll still lying there: kept back out of it, told ("${h.txt.slice(0, 40)}"), the marker shown`);
+      check(!h.trans && h.out && h.nag && /秘伝の書を拾っていない/.test(h.txt) && h.mark, `into the gate with the scroll still lying there: kept back out of it, told ("${h.txt.slice(0, 40)}"), the marker shown`);
     }
 
     // ---------------- the safety valve: held back a third time (1.5 s or more apart) with the scroll more than 6 m off, it is brought to your feet

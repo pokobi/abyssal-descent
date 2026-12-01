@@ -482,7 +482,7 @@
       return ss.apply(GM, arguments);
     };
 
-    // ---------------- the マスタリーブック (tome.js): each player drops and reads only their own; the others' are seen (faint, their name over them) ----------------
+    // ---------------- the 秘伝の書 (tome.js): each player drops and reads only their own; the others' are seen (faint, their name over them) ----------------
     // (each side runs the guardian's fall and the clear itself, so each drops its own scrolls: laid round the spot by the order of the players
     // listed when the guardian fell, the same order as the chests; the others are told where, and when one is taken)
     if (G.Tome) {
@@ -626,7 +626,7 @@
       if (GM.area !== lastArea) { lastArea = GM.area; for (const id of Object.keys(locks)) delete locks[id]; hold = null; pending = null; G.ui.trialClock(-1); if (K.clearViz) K.clearViz(); }
       const me = K.players.get(K.id);
       let want = !P.dead && !GM.transitioning ? gateAt(P.pos) : null;
-      // (a マスタリーブック of yours still lying here: held back at the gate, shown where it is - you are not counted as at the gate)
+      // (a 秘伝の書 of yours still lying here: held back at the gate, shown where it is - you are not counted as at the gate)
       if (want && want !== 'hall' && G.Tome && G.Tome.gate()) want = null;
       if (want !== at) {
         at = want; if (me) me.at = at;

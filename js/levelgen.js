@@ -3144,7 +3144,7 @@
     };
     const ZONES = [
       ['⚔ 武器', [0.62, 0.1, 0.08], [0.85, 0.45, 0.4], '#ffb0a0', 3], ['✨ スキル', [0.12, 0.25, 0.65], [0.5, 0.65, 0.95], '#a8c8ff', 5], ['🔩 アタッチメント', [0.38, 0.4, 0.44], [0.75, 0.78, 0.82], '#e0e4ea', 3],
-      ['🧪 消耗品', [0.1, 0.5, 0.18], [0.5, 0.85, 0.55], '#a0f0b0', 3], ['🛡 防具', [0.6, 0.4, 0.1], [0.92, 0.75, 0.4], '#ffd890', 5], ['🔮 パーク', [0.42, 0.12, 0.6], [0.75, 0.55, 0.9], '#e0b8ff', 5],
+      ['🧪 消耗品', [0.1, 0.5, 0.18], [0.5, 0.85, 0.55], '#a0f0b0', 3], ['🛡 防具', [0.6, 0.4, 0.1], [0.92, 0.75, 0.4], '#ffd890', 5], ['🔮 加護', [0.42, 0.12, 0.6], [0.75, 0.55, 0.9], '#e0b8ff', 5],
     ];
     // slot order is fixed (the shop fills them in this order): weapons, skills, parts, consumables, armour, boons
     const place = {
@@ -3202,7 +3202,7 @@
     box(0.55, 0.95, -0.2, 0.2, 1.02, 1.3, 'iron', false);
     box(-0.9, -0.5, -0.3, 0.1, 1.02, 1.12, 'iron', false);
     P().candles(w, x - 0.6 * c, 1.02, z + 0.6 * s, rng, true);
-    P().label(w, free ? '🔧 パーツワークベンチ（無料）' : '🔧 パーツワークベンチ', x, 2.55, z, ry, 3.4, { color: '#f0d8a8', size: 72 });
+    P().label(w, free ? '🔧 部品の作業台（無料）' : '🔧 部品の作業台', x, 2.55, z, ry, 3.4, { color: '#f0d8a8', size: 72 });
     w.addLight(x, 2.8, z, { flame: 0, emit: false, intensity: 6, range: 7, color: '#ffd8a0', prio: 1.0, steady: true });
     w.benchPos = new THREE.Vector3(x, 1.05, z); w.benchFree = !!free;
   }

@@ -39,7 +39,7 @@
   G.ITEM_BY_ID = Object.fromEntries(G.ITEMS.map((i) => [i.id, i]));
   // consumables that were retired (the kit was cut down to what gets used; 2026-11: the grenades 21 -> 12, アーマープレート took in 魔力電池): a held one is turned into coins when a saved run loads (inventory.js IV.load)
   G.RETIRED_ITEMS = {'g_frag2': 150, 'g_emp': 170, 'g_cluster': 210, 'g_holy': 120, 'g_molotov': 90, 'g_mine': 170, 'g_smoke': 70, 'g_thermite': 200, 'g_decoy': 160, 'h_blood': 110, 'u_battery': 190, 'u_oil_fire': 60, 'u_oil_water': 60, 'u_oil_ice': 60, 'u_oil_volt': 60, 'h_herb': 45, 'u_adren': 120, 'u_rage': 130, 'u_focus': 170, 'u_infinite': 170, 'u_sand': 230, 'u_turret': 210, 'u_doll': 120, 'u_wind': 110, 'u_lucky': 180, 'u_map': 150, 'u_feather': 60, 'u_ward': 210, 'u_ammo': 40, 'u_berserk': 260, 'u_lantern': 280, 'u_whet': 70};
-  G.ITEM_CAT = { grenade: { name: 'グレネード', icon: '💣' }, heal: { name: '回復', icon: '❤️' }, util: { name: 'ユーティリティ', icon: '🧰' } };
+  G.ITEM_CAT = { grenade: { name: '投擲物', icon: '💣' }, heal: { name: '回復', icon: '❤️' }, util: { name: 'ユーティリティ', icon: '🧰' } };
   // fixed keys by category: 4 = heal, 5 = guard, 6 = boost, 7 = tools (G = grenades). Hold the key for a selection wheel.
   // keys 4 and 5 are two identical consumable pockets: any item except grenades goes into either (G = grenades only)
   // the fairy bottle (a free revive) is far too strong to be common: whenever a drop / shop roll lands on it, it only stays with this chance
@@ -91,7 +91,7 @@
     ['mines', 'スキャッターマイン', '⚙️', 'uncommon', 2800, 15, '前方に5つの地雷をばら撒く。', { n: 5, dmg: 140 }],
     ['meteor', 'メテオフォール', '☄️', 'legendary', 4900, 22, '1.2秒後、照準地点に巨大な隕石が落下する。', { r: 9, dmg: 520 }],
     // ミシック (2026-11)
-    ['sk_rift', 'ディメンションスラッシュ', '🌌', 'mythic', 9000, 24, '照準方向の空間を12m裂く。裂け目は6秒残り、触れた通常の敵を消し去り、敵の弾を消す（エリート・ボスには大ダメージ）。', { len: 12, dur: 6, dmg: 300 }],
+    ['sk_rift', 'ディメンションスラッシュ', '🌌', 'mythic', 9000, 24, '照準方向の空間を12m裂く。裂け目は6秒残り、触れた通常の敵を消し去り、敵の弾を消す（精鋭・ボスには大ダメージ）。', { len: 12, dur: 6, dmg: 300 }],
     ['sk_shadow', 'シャドウクローン', '👥', 'mythic', 9000, 30, '10秒間、自分の動きをまねる分身を2体出す。分身は自分と一緒に撃ち、斬る（攻撃は本体の50%）。', { dur: 10, n: 2 }],
     ['sk_scale', 'スケールズインヴォーク', '🙏', 'mythic', 9000, 35, '8秒間、受けるダメージをすべて周囲12mの敵に肩代わりさせる。', { dur: 8, r: 12 }],
     ['spear', 'ジャベリン', '🔱', 'uncommon', 2600, 6, '全てを貫く槍を投げる。シールドに×3。', { dmg: 200, shieldMul: 3 }],

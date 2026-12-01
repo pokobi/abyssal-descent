@@ -1,7 +1,7 @@
 'use strict';
-// スキルストーン (skill stones): a skill cut into a small slab of dark stone, its sign and its name laid in with old gold. The two ways to a skill
+// 刻石 (skill stones): a skill cut into a small slab of dark stone, its sign and its name laid in with old gold. The two ways to a skill
 // that cost no coin both give one: the shrine of trial's iron stand holds them (shrine.js), and a foe that used a skill drops it where
-// it fell (foeskill.js). A stone is told apart from the shop's scrolls and the マスタリーブック at a glance: it stands upright, half a hand sunk
+// it fell (foeskill.js). A stone is told apart from the shop's scrolls and the 秘伝の書 at a glance: it stands upright, half a hand sunk
 // in the floor, leaning back a little, the gold of its sign catching the light.
 // Taken up, it is read: lifted toward you, the gold warms, and it falls to dust as what is cut in it passes to you. The skill goes into
 // a free slot; with none free, which one to give up is asked (as the shop asks), and the stone is left where it stood if none is.
@@ -178,7 +178,7 @@
     if (!def) { if (done) done(false); return; }
     const finish = (slot, up) => {
       SS._ask = null;
-      G.ui.itemCard(def, up ? `[${G.input.skillKey(slot)}] Lv+1` : `[${G.input.skillKey(slot)}] ${o.src === 'foe' ? '奪ったスキル' : 'トライアルで得たスキル'}`);
+      G.ui.itemCard(def, up ? `[${G.input.skillKey(slot)}] Lv+1` : `[${G.input.skillKey(slot)}] ${o.src === 'foe' ? '奪ったスキル' : '試練で得たスキル'}`);
       if (G.ui.buildAbilityRow) G.ui.buildAbilityRow();
       G.ui.refreshWeapon(); G.ui.refreshItems();
       G.save.mark('items', id);
@@ -197,7 +197,7 @@
     const free = [1, 2, 3].find((i) => !P.skills[i]);
     if (free) { P.skills[free] = G.abilities.makeSlot(id); finish(free, false); return; }
     // (no free slot: which one to give up, as the shop asks; turned down, nothing is lost and the stone stays)
-    GM.modal('交換するスキルスロットを選択', `${def.icon} <b>${def.name}</b> を覚えるスロットを選んでください（${G.input.skillKey(0)}はアルティメット専用）。選ばずに閉じると、スキルストーンはその場に残ります。`,
+    GM.modal('交換するスキルスロットを選択', `${def.icon} <b>${def.name}</b> を覚えるスロットを選んでください（${G.input.skillKey(0)}はアルティメット専用）。選ばずに閉じると、刻石はその場に残ります。`,
       P.skills.map((s, i) => [s, i]).filter(([s, i]) => i > 0 && s).map(([s, i]) => ({ icon: s.def.icon, label: G.input.skillKey(i) + ': ' + s.def.name + ' ' + G.abilities.lvText(s), sub: G.Pawn ? G.Pawn.tradeText(s) : '交換すると失われます', onPick: () => { if (G.Pawn) G.Pawn.tradeIn(s); P.skills[i] = G.abilities.makeSlot(id); finish(i, false); } })));
     // (closing the choice without a pick: GM.resume runs; the stone is put back by the caller's watch below)
     SS._ask = { id, done, t: performance.now() };
@@ -210,7 +210,7 @@
   // co-op is told of the ones you have and take (sync.js); the slot of this player among the players
   SS.onTake = null;
   const shaftMat = () => new THREE.MeshBasicMaterial({ map: G.Tex.spr.soft, color: 0xb89a68, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-  // What makes a stone seen from across an area (as the chests' and the マスタリーブック's are): a shaft of dusty light standing over it (a
+  // What makes a stone seen from across an area (as the chests' and the 秘伝の書's are): a shaft of dusty light standing over it (a
   // sheet turned to the eye), a ring cut in old gold on the floor round it turning slowly, its grade's colour (taken down toward old
   // gold) in both and in a thin edge of light round the slab, breathing. Each its own material (their strength is the stone's own)
   let BTX = null;
@@ -453,10 +453,10 @@
     const t = best.t, def = G.SKILL_BY_ID[t.id], P = G.player;
     if (!def) return;
     const rc = G.ui.R(def.rarity);
-    if (t.ghost) { G.ui.showInteract({ key: 'stg' + t.owner + t.id, icon: def.icon, name: `${t.name || '仲間'} のスキルストーン — ${def.name}`, rc, cat: '拾えるのは本人だけ', desc: def.desc, action: null }); return; }
+    if (t.ghost) { G.ui.showInteract({ key: 'stg' + t.owner + t.id, icon: def.icon, name: `${t.name || '仲間'} の刻石 — ${def.name}`, rc, cat: '拾えるのは本人だけ', desc: def.desc, action: null }); return; }
     const own = P.skills.find((s, i) => i > 0 && s && s.id === t.id);
     const full = [1, 2, 3].every((i) => P.skills[i]);
-    const cat = `スキルストーン（${RN(def.rarity)}）${t.src === 'foe' ? '・モンスターから奪った技' : '・トライアルの褒美'}`;
+    const cat = `刻石 — スキル（${RN(def.rarity)}）${t.src === 'foe' ? '・魔物から奪った技' : '・試練の褒美'}`;
     const note = own ? `<br><small>覚えている技：拾うと Lv+1</small>` : full ? `<br><small>スロットが埋まっている：拾うと入れ替える技を選ぶ</small>` : '';
     G.ui.showInteract({ key: 'st' + t.id + (own ? 'o' : full ? 'f' : ''), icon: def.icon, name: def.name, rc, cat, desc: def.desc + note, action: '拾う' });
     if (I.hit('interact')) SS.take(t);
@@ -570,7 +570,7 @@
     if (!show) { if (markEl) markEl.style.display = 'none'; return; }
     if (!markEl) { markEl = document.createElement('div'); markEl.id = 'ss-marks'; (G.ui.el.hud || document.body).appendChild(markEl); }
     markEl.style.display = '';
-    if (!SS.announced) { SS.announced = true; G.ui.toast('🪨 スキルストーンが落ちた — 拾うとそのスキルを覚える', 'good'); }
+    if (!SS.announced) { SS.announced = true; G.ui.toast('🪨 刻石が落ちた — 拾うとそのスキルを覚える', 'good'); }
     const W = window.innerWidth, Hh = window.innerHeight, v = new V3(), cam = G.camera;
     list.forEach((t, i) => {
       let el = markEl.children[i];

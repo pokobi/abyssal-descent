@@ -9,30 +9,30 @@
       mods: { buffChoices: 1 }, minus: 'なし', favName: 'なし', fav: null,
       look: 'オリーブ色の戦闘服とヘルメット', role: '何でもこなす' },
     { id: 'assault', name: '突撃兵', icon: '💨', col: '#ff6a50', gun: 's_wasp', melee: 'm_basic', skill: 'dash', ult: 'ult_breach', grapple: 15,
-      mods: { moveSpeed: 0.1 }, minus: '20m以上の敵への与ダメ-20%', favName: 'SMG・ショットガン、機動・連射・装填のパーク',
+      mods: { moveSpeed: 0.1 }, minus: '20m以上の敵への与ダメ-20%', favName: 'SMG・ショットガン、機動・連射・装填の加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '近距離で暴れる' },
     { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'decoy', ult: 'ult_mark', grapple: 18,
-      mods: {}, minus: '腰だめ撃ちの拡散+40%', favName: '狙撃銃・DMR、会心・ヘッドショットのパーク',
+      mods: {}, minus: '腰だめ撃ちの拡散+40%', favName: '狙撃銃・DMR、会心・ヘッドショットの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'sniper' || o.arch === 'dmr'), look: '青いフード付きマントとマスク、右目の照準鏡', role: '遠くから急所を撃つ' },
     { id: 'blade', name: '剣士', icon: '⚔️', col: '#ffb040', gun: 'p_viper', melee: 'm_machete', skill: 'sk_rushcut', ult: 'ult_bladestorm', grapple: 15,
-      mods: { magSize: -0.25, moveSpeed: 0.1 }, minus: '銃の装弾数-25%', favName: '近接武器、近接のパーク',
+      mods: { magSize: -0.25, moveSpeed: 0.1 }, minus: '銃の装弾数-25%', favName: '近接武器、近接の加護',
       fav: (o) => o.kind === 'melee', look: '橙の羽織と紺の袴、白い鉢巻、背中に鞘', role: '近接で斬り込む' },
     { id: 'heavy', name: '重装兵', icon: '🛡️', col: '#c08a5a', gun: 'g_breacher', melee: 'm_woodshield', skill: 'sk_shieldrush', ult: 'ult_bastion', grapple: 28,
-      mods: { armor: 0.1, maxHp: 20, moveSpeed: -0.12, slideBoost: -0.4 }, minus: '移動速度-12%、スライディングの距離-40%', favName: '防具・盾、防御のパーク',
+      mods: { armor: 0.1, maxHp: 20, moveSpeed: -0.12, slideBoost: -0.4 }, minus: '移動速度-12%、スライディングの距離-40%', favName: '防具・盾、防御の加護',
       fav: (o) => o.kind === 'armor' || (o.kind === 'melee' && !!o.guard && o.guard[0] >= 0.75), look: '板金の鎧と大きな肩当て、茶色の陣羽織とマント、顔まで覆う兜', role: '前に立って受け止める' },
     { id: 'mage', name: '術士', icon: '🔮', col: '#b07aff', gun: 't_rivet', atts: { core: 'c_water' }, melee: 'm_basic', skill: 'fireball', ult: 'ult_tsunami', grapple: 20,
-      mods: { elIcd: 0.4, maxHp: -15 }, minus: '最大HP-15', favName: '属性コア・属性のスキル、属性・状態異常・スキルブーストのパーク',
+      mods: { elIcd: 0.4, maxHp: -15 }, minus: '最大HP-15', favName: '属性コア・属性のスキル、属性・状態異常・スキルブーストの加護',
       fav: (o) => (o.kind === 'attachment' && o.slot === 'core') || (o.kind === 'skill' && G.Elem && !!G.Elem.skEl(o.id)), look: '紫のフード付きローブ。フードの奥で目が光り、まわりに属性の光球が浮く', role: '属性反応で崩す' },
     // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag); weak to foes that get in close (CL.hurtMul)
     { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_bandolier', grapple: 18,
-      mods: { explosionRadius: 0.25 }, minus: '5m以内の敵から受けるダメージ+25%', favName: 'グレネードランチャー・ロケットランチャー、グレネード、投擲・爆発のパーク',
+      mods: { explosionRadius: 0.25 }, minus: '5m以内の敵から受けるダメージ+25%', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
       fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
       look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
   ];
   // ---------------- the class's own effect (トレイト): what every run starts with ----------------
   // rows: [what, how much]; notes: the rest of the rule in words
   const PAS = {
-    soldier: { name: '目利き', icon: '🃏', short: 'パークの選択肢が1枚多く、無料リロールも1回多い', rows: [['パークの選択肢', '+1枚'], ['パークの無料リロール', '+1回']],
+    soldier: { name: '目利き', icon: '🃏', short: '加護の選択肢が1枚多く、無料リロールも1回多い', rows: [['加護の選択肢', '+1枚'], ['加護の無料リロール', '+1回']],
       notes: [] },
     assault: { name: 'ブリッツ', icon: '💨', short: '近い敵ほど大ダメージ', rows: [['近い敵への与ダメ（0mで最大、12mで0）', '+30%']],
       notes: [] },
@@ -48,24 +48,24 @@
       notes: ['フラググレネードは持っていなくても投げられ、グレネードランチャーでも撃てる。'] },
   };
   for (const c of CL.LIST) c.pas = PAS[c.id];
-  // ---------------- マスタリー: after a guardian falls, one of two. The first guardian: チャプターⅠ (the numbers of the class grow), the second: チャプターⅡ
+  // ---------------- 秘伝: after a guardian falls, one of two. The first guardian: チャプターⅠ (the numbers of the class grow), the second: チャプターⅡ
   // (a new way to fight). Easy has two guardians, the last ending the run: both at the first. The pairs are fixed (seen on the class screen).
   const PK = (id, name, icon, desc) => ({ id, name, icon, desc });
   const PERKS = {
-    soldier: [[PK('soldier_1a', 'セレクション', '🗂️', 'パークの選択肢 +1枚'), PK('soldier_1b', 'リドロー', '🎲', 'パークの無料リロール +1回')],
-      [PK('soldier_2a', 'レアファインド', '💎', 'パークの選択肢に、レア以上のパークが2倍出やすくなる'), PK('soldier_2b', 'ベテランズレディネス', '🎖️', '持っているパーク1つにつき与ダメ上昇（コモン・アンコモン +2.5%、レア +5%、エピック +10%、レジェンダリー +20%、ミシック +40%）')]],
+    soldier: [[PK('soldier_1a', 'セレクション', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', 'リドロー', '🎲', '加護の無料リロール +1回')],
+      [PK('soldier_2a', 'レアファインド', '💎', '加護の選択肢に、レア以上の加護が2倍出やすくなる'), PK('soldier_2b', 'ベテランズレディネス', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +2.5%、レア +5%、エピック +10%、レジェンダリー +20%、ミシック +40%）')]],
     assault: [[PK('assault_1a', 'クローズイン', '👊', 'ブリッツの与ダメが +40%、効く距離が 15m になる'), PK('assault_1b', 'ブラッドラッシュ', '🩸', '敵を倒すとHP30回復。5秒間移動速度 +25%')],
-      [PK('assault_2a', 'ランペイジ', '🐗', 'スライディングでぶつかった敵にヘビーアタックのダメージを与え、1秒間スタンさせる。スライディングの距離 +30%'), PK('assault_2b', 'バックトゥウォール', '🌊', 'HPが半分未満の間、与ダメ +30%・連射速度 +20%')]],
+      [PK('assault_2a', 'ランペイジ', '🐗', 'スライディングでぶつかった敵に重撃のダメージを与え、1秒間スタンさせる。スライディングの距離 +30%'), PK('assault_2b', 'バックトゥウォール', '🌊', 'HPが半分未満の間、与ダメ +30%・連射速度 +20%')]],
     sniper: [[PK('sniper_1a', 'ホークアイ', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大 +40%）'), PK('sniper_1b', 'ワンショットソウル', '🔂', 'ゲージのたまる速さ +100%。満タンの1発のヘッドショットで弾が1発戻り、倒せばさらに1発戻る')],
       [PK('sniper_2a', 'バイタルピアス', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', 'フラッシュストローク', '⚡', '満タンの1発が太い光の筋になり、線上の敵をすべて貫く。ピアースでダメージが落ちない')]],
     blade: [[PK('blade_1a', 'ディープチェインスラッシュ', '🌀', 'チェインスラッシュの層の上限が7層になる'), PK('blade_1b', 'ライトボディ', '🍃', '近接武器を持っている間、移動速度 +10%')],
-      [PK('blade_2a', 'フォーサイト', '👁️', '近接武器を持っている間、被弾直前のガード（リロード）でパリィする。近接攻撃にはヘビーアタックの200%のダメージを返す。遠距離攻撃は防ぐだけ'), PK('blade_2b', 'フライングスワロー', '🕊️', 'ヘビーアタックで前へ斬撃を飛ばす。斬撃は敵を貫き、ヘビーアタックの60%のダメージを与える')]],
+      [PK('blade_2a', 'フォーサイト', '👁️', '近接武器を持っている間、被弾直前のガード（リロード）でパリィする。近接攻撃には重撃の200%のダメージを返す。遠距離攻撃は防ぐだけ'), PK('blade_2b', 'フライングスワロー', '🕊️', '重撃で前へ斬撃を飛ばす。斬撃は敵を貫き、重撃の60%のダメージを与える')]],
     heavy: [[PK('heavy_1a', 'ステッドファスト', '🏯', '常時の被ダメが -20% になる'), PK('heavy_1b', 'テイクルート', '🌳', '自分が受けるノックバック -50%')],
       [PK('heavy_2a', 'ポータブルシールド', '🔰', 'ADS中、前からの攻撃を防ぐ盾を構える。耐久は最大HPの60%で、構えていない間に回復する。壊れると20秒で戻る'), PK('heavy_2b', 'アンブレイカブル', '💢', 'HPが0になる攻撃を受けても、HP1で耐えて2秒間無敵になる（90秒に1回）')]],
     mage: [[PK('mage_1a', 'エレメンタルトレント', '🌊', '反応のダメージが +35% になる'), PK('mage_1b', 'キャストカット', '📜', '属性を持つスキル・アルティメットのクールタイム -20%')],
       [PK('mage_2a', 'アルカナサージ', '🔥', '反応を起こすたびに8秒間与ダメ +4%（最大 +40%）'), PK('mage_2b', 'アルカナバリア', '🔷', '反応を起こすたびにオーバーシールド +8（最大80）')]],
-    grenadier: [[PK('grenadier_1a', 'ロングスロー', '🦾', 'グレネードの飛距離とグレネードランチャーの弾速 +40%'), PK('grenadier_1b', 'インパクトフューズ', '💥', 'グレネードランチャーの弾が着弾で爆発する')],
-      [PK('grenadier_2a', 'クラスターシェル', '🎆', 'グレネード・グレネードランチャーの弾・アルティメットで投げた物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）'), PK('grenadier_2b', 'ブラストプレッシャー', '🧱', '爆発が敵に与えるノックバック 2倍。壁に当たった敵は1秒スタンし、追加で50%のダメージ')]],
+    grenadier: [[PK('grenadier_1a', 'ロングスロー', '🦾', '投擲物の飛距離とグレネードランチャーの弾速 +40%'), PK('grenadier_1b', 'インパクトフューズ', '💥', 'グレネードランチャーの弾が着弾で爆発する')],
+      [PK('grenadier_2a', 'クラスターシェル', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）'), PK('grenadier_2b', 'ブラストプレッシャー', '🧱', '爆発が敵に与えるノックバック 2倍。壁に当たった敵は1秒スタンし、追加で50%のダメージ')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
@@ -89,7 +89,7 @@
     P.skills[0].kit = true; P.skills[1].kit = true;
     P.kitAtts = Object.values(c.atts || {}); // (the mage's water core sells for nothing, once)
     P._cs = null; // (the class effect's stacks and gauges)
-    P.perks = []; // (マスタリー: chosen after the guardians)
+    P.perks = []; // (秘伝: chosen after the guardians)
   };
   // the perks a player holds (only those of their class: a class changed in the dev menu leaves none behind)
   CL.perksOf = (P) => ((P && P.perks) || []).filter((id) => CL.PERK[id] && CL.PERK[id].cls === P.cls);
@@ -361,7 +361,7 @@
       if (s.shHp > mx) s.shHp = mx;
       s.shFlash = Math.max(0, (s.shFlash || 0) - dt * 4);
     }
-    // the マスタリーブック (tome.js): the scrolls lying about, the one in the hands, the markers
+    // the 秘伝の書 (tome.js): the scrolls lying about, the one in the hands, the markers
     if (G.Tome) G.Tome.tick(dt);
     // a perk still owed with no scroll for it (joined a run under way, a run resumed before its scroll was read): its scroll is
     // brought back once the area is quiet (tome.js TM.owed: where it lay, or before you)
@@ -394,7 +394,7 @@
     const got = taken || [];
     return `<div class="cls-pk">${pairs.map((pair, t) => {
       const pick = pair.find((pk) => got.indexOf(pk.id) >= 0), open = !taken || t <= got.length;
-      return `<div class="cls-pk-t${taken && !pick && !open ? ' later' : ''}"><div class="cls-pk-h">📜 マスタリー ${CL.TIER[t]}${taken && !pick ? `<em>${t === got.length ? '次のガーディアンで選ぶ' : 'まだ選べない'}</em>` : ''}</div>
+      return `<div class="cls-pk-t${taken && !pick && !open ? ' later' : ''}"><div class="cls-pk-h">📜 秘伝 ${CL.TIER[t]}${taken && !pick ? `<em>${t === got.length ? '次の守護者で選ぶ' : 'まだ選べない'}</em>` : ''}</div>
         ${pair.map((pk) => `<div class="cls-pk-c${pick ? (pick === pk ? ' on' : ' off') : ''}"><span class="cls-pk-ic">${pk.icon}</span><div><b>${esc(pk.name)}</b>${pick === pk ? '<i>会得</i>' : ''}<small>${esc(pk.desc)}</small></div></div>`).join('')}</div>`;
     }).join('')}</div>`;
   };
@@ -404,15 +404,15 @@
     const pairs = PERKS[c.id], pair = pairs[tier], nextPair = pairs[tier + 1];
     const card = (pk, i) => `<div class="card pk-card" data-i="${i}" style="--rc:${c.col};animation-delay:${i * 0.14}s"><span class="c-key">${i + 1}</span>
       <div class="pk-ic">${pk.icon}</div><div class="pk-name">${esc(pk.name)}</div><div class="pk-desc">${esc(pk.desc)}</div></div>`;
-    const foot = (mine.length ? `<div class="pk-f"><span>会得したマスタリー</span>${mine.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('')}</div>` : '')
-      + (nextPair ? `<div class="pk-f dim"><span>次のガーディアンで（${CL.TIER[tier + 1]}）</span>${nextPair.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('<i>／</i>')}</div>` : '');
+    const foot = (mine.length ? `<div class="pk-f"><span>会得した秘伝</span>${mine.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('')}</div>` : '')
+      + (nextPair ? `<div class="pk-f dim"><span>次の守護者で（${CL.TIER[tier + 1]}）</span>${nextPair.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('<i>／</i>')}</div>` : '');
     const keys = '<div class="pk-keys">クリック／1・2：選択 ／ ←→・ホイール：切替 → Enter：決定（選び直しはできません）</div>';
     return tome ? `<div class="pk-wrap tome" style="--cc:${c.col}"><div class="pk-sheet">
-      <div class="pk-head"><div class="pk-title">マスタリー ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
+      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
       <div class="pk-cards">${pair.map(card).join('')}</div>
       ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
     </div>${keys}</div>` : `<div class="pk-wrap" style="--cc:${c.col}">
-      <div class="pk-head"><div class="pk-title">マスタリー ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
+      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
       <div class="pk-cards">${pair.map(card).join('')}</div>
       ${keys}
       ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
@@ -420,7 +420,7 @@
   };
   // ---- the choice of a perk: the class's colour round two big cards (not the boon screen's look).
   // after(): what comes next; none: back to the game. Click or 1 / 2; wheel / arrows + Enter.
-  // o (the マスタリーブック, tome.js): { one: one scroll's choice only (easy's second is a scroll of its own), tome: written on the open scroll
+  // o (the 秘伝の書, tome.js): { one: one scroll's choice only (easy's second is a scroll of its own), tome: written on the open scroll
   // in the hands (tome.js lays .pk-sheet over its sheet each frame), done(pk): told once a perk is taken }
   CL.offerPerks = function (after, o) {
     o = o || {};
@@ -444,7 +444,7 @@
         P.perks = (P.perks || []).filter((id) => CL.PERK[id] && CL.PERK[id].tier !== pk.tier).concat(pk.id);
         P._skm = null; P.recalc();
         if (pk.id === 'heavy_2a') { const st = S(); st.shHp = CL.shMax(); st.shBrokeT = 0; }
-        G.ui.toast(`📜 マスタリー「${pk.name}」を会得した`, 'good');
+        G.ui.toast(`📜 秘伝「${pk.name}」を会得した`, 'good');
         G.ui.clearScreen(); G.ui._buffKeys = null;
         if (!o.one && CL.perkDue() > 0) { CL.offerPerks(after); return; } // (easy without the scrolls: the second right after the first)
         CL._offering = false; CL._dueT = now() + 2;
@@ -534,7 +534,7 @@
         <div class="cls-col">
           <div class="cls-sec">トレイト</div>
           ${CL.pasHTML(c)}
-          <div class="cls-sec">マスタリー（ガーディアンを倒すたびに2枚から1枚）</div>
+          <div class="cls-sec">秘伝（守護者を倒すたびに2枚から1枚）</div>
           ${CL.perksHTML(c)}
           <div class="cls-trait dn"><span>▼ 短所</span>${esc(c.minus)}</div>
           <div class="cls-sec">ステータス</div>

@@ -12,9 +12,9 @@
   R2.TYPES = {
     casino: { name: 'カジノ', icon: '🎰', hint: 'コインを賭けて一攫千金', color: '#e0a040', w: 0.8, min: 5 },
     bank: { name: 'アビスバンク', icon: '🏦', hint: '預けたコインに利息が付く', color: '#60c0a0', w: 0.75, min: 6 },
-    auction: { name: 'オークション', icon: '🔨', hint: 'アーティファクト・レリックを競り落とせ', color: '#c080e0', w: 0.7, min: 10 },
-    merc: { name: 'マーセナリーバラック', icon: '🛡️', hint: 'コインでマーセナリーを雇う', color: '#a0a0c0', w: 0.7, min: 8 },
-    offering: { name: 'オファリングアルター', icon: '🏛️', hint: '大金を捧げて上位のパークを得る', color: '#f0d070', w: 0.65, min: 12 },
+    auction: { name: 'オークション', icon: '🔨', hint: '神器・遺物を競り落とせ', color: '#c080e0', w: 0.7, min: 10 },
+    merc: { name: 'マーセナリーバラック', icon: '🛡️', hint: 'コインで傭兵を雇う', color: '#a0a0c0', w: 0.7, min: 8 },
+    offering: { name: 'オファリングアルター', icon: '🏛️', hint: '大金を捧げて上位の加護を得る', color: '#f0d070', w: 0.65, min: 12 },
   };
   const coins = () => GM.run.coins;
   const fmt = (v) => U.fmt(Math.round(v));
@@ -66,7 +66,7 @@
       get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば、品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 薬は多めに持っておきな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
       opts: () => {
         const out = stock.filter((s) => s.n > 0).map((s) => {
-          if (s.revive) return { icon: GM.REVIVE.icon, label: `${GM.REVIVE.name}（${fmt(s.price)}🪙）`, sub: GM.REVIVE.desc, disabled: coins() < s.price, run: () => { pay(s.price); s.n--; P.revives++; G.ui.toast('🪔 ソウルランタンが一つ灯った', 'good'); return { reopen: true }; } };
+          if (s.revive) return { icon: GM.REVIVE.icon, label: `${GM.REVIVE.name}（${fmt(s.price)}🪙）`, sub: GM.REVIVE.desc, disabled: coins() < s.price, run: () => { pay(s.price); s.n--; P.revives++; G.ui.toast('🪔 魂の灯火が一つ灯った', 'good'); return { reopen: true }; } };
           const S = null;
           const full = !P.canAddItem(s.it.id);
           return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}/${G.K('item2')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '（インベントリがいっぱい）' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; P.addItem(s.it.id, 1); return { reopen: true }; } };
@@ -83,7 +83,7 @@
     let lotsLeft = 2;
     npc(G.ENEMY_BY_ID.skeleton_bone, c, {
       id: 'casino', npc: 'ボーンディーラー', icon: '🎰', repeat: true,
-      get text() { return `「さぁ張った張った！ アビスでは運も実力のうちさ」<br>所持 🪙${fmt(coins())}`; },
+      get text() { return `「さぁ張った張った！ 深淵では運も実力のうちさ」<br>所持 🪙${fmt(coins())}`; },
       opts: () => {
         const bet = Math.max(100, Math.round(coins() * 0.25 / 10) * 10), lot = GM.price(500), slot = GM.price(150);
         return [
@@ -130,7 +130,7 @@
     // money left in the bank draws you back: every area its door gets a little likelier (no limit), until you take the money out
     if (GM.run.bank > 0) GM.run.bankUp = (GM.run.bankUp || 0) + 1;
     if (GM.run.bank > 0) { const it = Math.round(GM.run.bank * 0.08); GM.run.bank += it; G.ui.feed(`🏦 利息 +${fmt(it)}（預金 ${fmt(GM.run.bank)}）`); }
-    if (GM.run.merc && GM.run.merc.left > 0) { GM.run.merc.left--; if (GM.run.merc.left <= 0) { const m = GM.run.merc; rosterSave(m); G.ui.toast(`🛡️ マーセナリーの契約が満了した（Lv${m.lv} は名簿に残る）`, 'warn'); GM.run.merc = null; } }
+    if (GM.run.merc && GM.run.merc.left > 0) { GM.run.merc.left--; if (GM.run.merc.left <= 0) { const m = GM.run.merc; rosterSave(m); G.ui.toast(`🛡️ 傭兵の契約が満了した（Lv${m.lv} は名簿に残る）`, 'warn'); GM.run.merc = null; } }
   };
 
   // ---------------- auction ----------------
@@ -151,7 +151,7 @@
       get text() { return `「さぁ本日の目玉だ。競り相手は手強いぞ…」<br>所持 🪙${fmt(coins())}`; },
       opts: () => lots.filter((l) => !l.sold).map((l) => {
         const bid = Math.round(l.price * 1.15 / 10) * 10;
-        return { icon: l.obj.icon, label: `${l.obj.name}　入札 ${fmt(bid)}🪙`, sub: `${l.kind === 'relic' ? '🏺 レリック' : l.kind === 'buff' ? '🌟 レジェンダリーのパーク' : '✴️ アーティファクト'} · 現在値 ${fmt(l.price)}　— ${U.esc(l.obj.desc || '')}`, disabled: coins() < bid || (l.kind === 'relic' && GM.relicCount() >= 3), run: () => {
+        return { icon: l.obj.icon, label: `${l.obj.name}　入札 ${fmt(bid)}🪙`, sub: `${l.kind === 'relic' ? '🏺 遺物' : l.kind === 'buff' ? '🌟 レジェンダリーの加護' : '✴️ 神器'} · 現在値 ${fmt(l.price)}　— ${U.esc(l.obj.desc || '')}`, disabled: coins() < bid || (l.kind === 'relic' && GM.relicCount() >= 3), run: () => {
           if (bid > l.rival || Math.random() < 0.18) {
             pay(bid); l.sold = true; G.ui.toast(`🔨 落札！ ${l.obj.icon} ${l.obj.name}`, 'good'); G.sfx.ui('rare'); G.sfx.bell();
             // a 4th relic: close the auction and ask which one to give up
@@ -169,7 +169,7 @@
   R2.grant = function (l) {
     if (l.kind === 'weapon') GM.giveWeapon(l.obj.id);
     else if (l.kind === 'melee') GM.giveMelee(l.obj.id); // (the one in hand stays: the new one goes into the bag)
-    else { P.addBuff(l.obj.id); G.ui.itemCard(l.obj, l.kind === 'relic' ? '[レリック]' : '[パーク]'); }
+    else { P.addBuff(l.obj.id); G.ui.itemCard(l.obj, l.kind === 'relic' ? '[遺物]' : '[加護]'); }
   };
 
   // ---------------- mercenaries ----------------
@@ -233,7 +233,7 @@
       + row('射程', d.range <= 2 ? '近接' : `${d.range}m`)
       + (sp.length ? `<div class="ivt-fx">✦ ${sp.join('／')}</div>` : '')
       + `<div class="ivt-v">ダウン: ${lockTxt}</div>`
-      + `<div class="ivt-s" style="margin-top:0.3em">敵を倒すと経験値（通常1・エリート5・ガーディアン20）。バラックでコインでも鍛えられる。</div>`;
+      + `<div class="ivt-s" style="margin-top:0.3em">敵を倒すと経験値（通常1・精鋭5・守護者20）。バラックでコインでも鍛えられる。</div>`;
   };
   R2.setup_merc = function (c) {
     npc(G.ENEMY_BY_ID.brute_normal, c, {
@@ -504,7 +504,7 @@
       } };
     });
     out.push({ icon: '↩', label: '戻る', onPick: () => { GM._keepModal = true; setTimeout(back, 0); } });
-    GM.modal('📘 スキルオファリング', `どれを捧げて強化する？　所持 🪙${fmt(coins())}`, out);
+    GM.modal('📘 スキルの献納', `どれを捧げて強化する？　所持 🪙${fmt(coins())}`, out);
   };
 
   // ---------------- offering altar ----------------
@@ -512,20 +512,20 @@
     R2.offerN = 0;
     npc(G.ENEMY_BY_ID.wraith_normal, c, {
       id: 'offering', npc: 'ゴールデンプリースト', icon: '🏛️', repeat: true,
-      get text() { return `「捧げよ。捧げた分だけ、アビスは応えよう」<br>所持 🪙${fmt(coins())}`; },
+      get text() { return `「捧げよ。捧げた分だけ、深淵は応えよう」<br>所持 🪙${fmt(coins())}`; },
       opts: () => {
         const k = Math.pow(1.5, R2.offerN || 0);
         const t1 = GM.price(1500 * k), t2 = GM.price(4000 * k), t3 = GM.price(10000 * k), t4 = GM.price(25000 * k);
         const after = () => { R2.offerN = (R2.offerN || 0) + 1; G.fx.ring(P.pos.clone(), 3, 0xffd070, 0.6); G.sfx.bell(); };
         return [
-          { icon: '🪙', label: `スモールオファリング（${fmt(t1)}🪙）`, sub: 'レア以上のパークをランダムに1つ', disabled: coins() < t1, run: () => { pay(t1); after(); const b = U.pick(G.BUFFS.filter((x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 2 && G.RARITY[x.rarity].tier <= 4 && !x.relic && !x.pact && x.cat !== 'curse' && (P.buffs.get(x.id) || 0) < x.max && G.buffNeedOk(x) && (!x.skill || P.skills.some((s) => s && s.id === x.skill)))); if (b) { P.addBuff(b.id); G.ui.itemCard(b, '[オファリング]', { now: true }); } return { reopen: true }; } },
-          { icon: '💰', label: `グレートオファリング（${fmt(t2)}🪙）`, sub: 'エピック以上のパークを3つから選ぶ', disabled: coins() < t2, run: () => { pay(t2); after(); return { offer: (x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 3 && G.RARITY[x.rarity].tier <= 4 && x.cat !== 'pact' && x.cat !== 'relic' }; } },
-          { icon: '👑', label: `スプリームオファリング（${fmt(t3)}🪙）`, sub: 'レジェンダリーのパークを3つから選ぶ', disabled: coins() < t3, run: () => { pay(t3); after(); return { offer: (x) => x.rarity === 'legendary' && x.cat !== 'pact' && x.cat !== 'relic' }; } },
-          { icon: '🌟', label: `ディヴァインオファリング（${fmt(t4)}🪙）`, sub: 'ミシックのパークを選ぶ', disabled: coins() < t4, run: () => { pay(t4); after(); return { offer: (x) => x.rarity === 'mythic' && x.cat !== 'pact' && x.cat !== 'relic' && !x.skill }; } },
+          { icon: '🪙', label: `小献納（${fmt(t1)}🪙）`, sub: 'レア以上の加護をランダムに1つ', disabled: coins() < t1, run: () => { pay(t1); after(); const b = U.pick(G.BUFFS.filter((x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 2 && G.RARITY[x.rarity].tier <= 4 && !x.relic && !x.pact && x.cat !== 'curse' && (P.buffs.get(x.id) || 0) < x.max && G.buffNeedOk(x) && (!x.skill || P.skills.some((s) => s && s.id === x.skill)))); if (b) { P.addBuff(b.id); G.ui.itemCard(b, '[献納]', { now: true }); } return { reopen: true }; } },
+          { icon: '💰', label: `大献納（${fmt(t2)}🪙）`, sub: 'エピック以上の加護を3つから選ぶ', disabled: coins() < t2, run: () => { pay(t2); after(); return { offer: (x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 3 && G.RARITY[x.rarity].tier <= 4 && x.cat !== 'pact' && x.cat !== 'relic' }; } },
+          { icon: '👑', label: `至高の献納（${fmt(t3)}🪙）`, sub: 'レジェンダリーの加護を3つから選ぶ', disabled: coins() < t3, run: () => { pay(t3); after(); return { offer: (x) => x.rarity === 'legendary' && x.cat !== 'pact' && x.cat !== 'relic' }; } },
+          { icon: '🌟', label: `神域の献納（${fmt(t4)}🪙）`, sub: 'ミシックの加護を選ぶ', disabled: coins() < t4, run: () => { pay(t4); after(); return { offer: (x) => x.rarity === 'mythic' && x.cat !== 'pact' && x.cat !== 'relic' && !x.skill }; } },
           // coins into a skill level: pick the skill (or the ultimate / the pile driver); the price follows that skill's own Lv and the altar's rising factor
           (() => {
             const costs = GM.tomeTargets().map((x) => Math.round(GM.price(1500 * Math.pow(1.25, x.lv)) * k / 10) * 10), lo = costs.length ? Math.min(...costs) : 0;
-            return { icon: '📘', label: costs.length ? `スキルオファリング（${fmt(lo)}🪙〜）` : 'スキルオファリング（全て最大レベル）', sub: 'スキル・アルティメット・パイルドライバーを1つ選び、レベル+1', disabled: !costs.length || coins() < lo, run: () => ({ sub: R2.skillOffering }) };
+            return { icon: '📘', label: costs.length ? `スキルの献納（${fmt(lo)}🪙〜）` : 'スキルの献納（全て最大レベル）', sub: 'スキル・アルティメット・パイルドライバーを1つ選び、レベル+1', disabled: !costs.length || coins() < lo, run: () => ({ sub: R2.skillOffering }) };
           })(),
         ];
       },

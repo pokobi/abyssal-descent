@@ -3070,7 +3070,7 @@
     tn({ t: t + 0.01, f0: 3200, f1: 2600, d: 0.55, g: 0.07, to: out, type: 'triangle' });
     nz({ t: t + 0.02, f: [['bandpass', 6000, 6]], g: 0.12, d: 0.42, to: out });
   };
-  // マスタリーブック (tome.js): drop - a scroll landing on the floor (a dull thump, the wooden rollers' knock, the sheet's slap); pick - picked
+  // 秘伝の書 (tome.js): drop - a scroll landing on the floor (a dull thump, the wooden rollers' knock, the sheet's slap); pick - picked
   // up (leather and parchment rustling); seal - the wax seal cracked by the thumbs (a few tiny brittle snaps, crumbs); unroll - the sheet
   // drawn off the rolls (a dry crackling rustle, the rollers creaking); roll - wound up again (shorter); nag - the gate will not let you
   // on (a dull iron knock)

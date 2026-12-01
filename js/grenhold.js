@@ -166,7 +166,7 @@
     const p = P();
     if (p.dead || p.pileState) return;
     let id = p.grenadeSel;
-    if (!(have(id) > 0)) { const o = owned()[0]; if (!o) { G.ui.toastSmall('💣 グレネードがない'); G.sfx.ui('deny'); return; } id = p.grenadeSel = o; }
+    if (!(have(id) > 0)) { const o = owned()[0]; if (!o) { G.ui.toastSmall('💣 投擲物がない'); G.sfx.ui('deny'); return; } id = p.grenadeSel = o; }
     if (G.ItemAnim.busy()) return;
     h = { id, ph: 'raise', t: 0, weapon: p.weapon, melee: !!p.meleeMode, pose: POSE.down.slice() };
     buildModel(id);

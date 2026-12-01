@@ -20,7 +20,7 @@
 //   gl      every throwable fired from each grenade launcher
 //   status    the player hurt by each element, low, dead and revived
 //   anoms     each anomaly of the depths (the darkness: each kind of thing held, used and cast in it, then lifted at the clear)
-//   world     chests of each tier, a foe's skills, the skill stone, the マスタリーブック, the shrine of trial and its waves, the rooms
+//   world     chests of each tier, a foe's skills, the skill stone, the 秘伝の書, the shrine of trial and its waves, the rooms
 //   ui        the inventory (with guns), the pause menu, the settings, the codex
 //   COOP_PORT=9962 node tests/shader_test.js [groups, e.g. fields,bosses]
 const path = require('path'), fs = require('fs');
@@ -282,7 +282,7 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
         // the skill stone: dropped, then taken
         await step('stone', "const P = G.player; const at = P.pos.clone().addScaledVector(WP.fwd(), 2); G.SkillStone.drop('sk_fireball' in G.SKILL_BY_ID ? 'sk_fireball' : G.SKILLS[0].id, at); return 1", 1500);
         const stone = await step('stone take', "const t = (G.SkillStone.list || []).find((x) => x.landed && !x.gone && !x.locked); if (t) G.SkillStone.take(t); return t ? 'taken' : 'none'", 2000);
-        // the マスタリーブック (one owed: as after a guardian): dropped, landed, picked and opened between the hands, its choice taken
+        // the 秘伝の書 (one owed: as after a guardian): dropped, landed, picked and opened between the hands, its choice taken
         await step('tome', 'const C = G.Classes, R = G.Run; C._pd = C._pd || C.perkDue; C.perkDue = () => 2; R._il = R._il || R.isLast; R.isLast = () => false; G.player.perks = []; const P = G.player; G.Tome.drop(P.pos.clone().addScaledVector(WP.fwd(), 2)); for (let i = 0; i < 40 && !(G.Tome.list || []).some((x) => x.landed && !x.gone); i++) await WP.wait(100); return 1', 300);
         const tome = await step('tome pick', "const t = (G.Tome.list || []).find((x) => x.landed && !x.gone); return t ? (G.Tome.pick(t) ? 'picked' : 'not picked') : 'none'", 3200);
         await step('tome choose', "const a = G.ui._buffApi; if (a) a.pick(0); await WP.wait(1800); const C = G.Classes, R = G.Run; if (C._pd) { C.perkDue = C._pd; C._pd = null; } if (R._il) { R.isLast = R._il; R._il = null; } WP.play(); return 1", 600);

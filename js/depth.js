@@ -233,7 +233,7 @@
     for (const id of A.list) { G.save.mark('items', 'anom_' + id); D['start_' + id] && D['start_' + id](A); }
     const names = A.list.map((id) => D.ANOM_BY_ID[id].icon + ' ' + D.ANOM_BY_ID[id].name).join('　');
     const ids = A.list.slice();
-    setTimeout(() => { if (D.cur === A) G.HudX.anomalyAlert(ids); else G.ui.toast(`⚠ アノマリー: ${names}`, 'warn'); }, 450);
+    setTimeout(() => { if (D.cur === A) G.HudX.anomalyAlert(ids); else G.ui.toast(`⚠ 異変: ${names}`, 'warn'); }, 450);
   };
   // the area is cleared: the darkness lifts (other anomalies end with the area as before)
   D.liftDarkness = function () {
@@ -332,8 +332,8 @@
   // ---------------------------------------------------------------- pacts
   D.offerPact = function (after) {
     GM.offerBuffs(false, {
-      filter: (b) => b.cat === 'pact', title: 'ABYSSAL PACT', sub: 'アビスは代償を求める — 誓いを一つ結べ（必須・報酬付き）', noReroll: true,
-      onPicked: (b) => { if (b.id === 'pact_merciless') { P.revives++; G.ui.toast('🪔 ソウルランタンが一つ灯った', 'good'); } },
+      filter: (b) => b.cat === 'pact', title: 'ABYSSAL PACT', sub: '深淵は代償を求める — 誓いを一つ結べ（必須・報酬付き）', noReroll: true,
+      onPicked: (b) => { if (b.id === 'pact_merciless') { P.revives++; G.ui.toast('🪔 魂の灯火が一つ灯った', 'good'); } },
       after,
     });
   };
@@ -341,7 +341,7 @@
   // codex entries (mutations & anomalies are "discovered" when first met)
   D.CODEX = [
     { id: 'mut_pileres', name: 'インパクト耐性 Ⅰ〜Ⅲ', icon: '🪨', rarity: 'epic', desc: 'パイルドライバーの衝撃を受け流す。Ⅰ: -30% / Ⅱ: -55% / Ⅲ: -75%。', cat: '耐性' },
-    ...D.MUTS.map((m) => ({ id: 'mut_' + m.id, name: 'ミューテーション: ' + m.name, icon: m.icon, rarity: 'epic', desc: m.desc, cat: 'ミューテーション' })),
-    ...D.ANOMS.map((a) => ({ id: 'anom_' + a.id, name: 'アノマリー: ' + a.name, icon: a.icon, rarity: 'legendary', desc: a.desc + '\n（深層の戦闘エリアで発生することがある）', cat: 'アノマリー' })),
+    ...D.MUTS.map((m) => ({ id: 'mut_' + m.id, name: '変異: ' + m.name, icon: m.icon, rarity: 'epic', desc: m.desc, cat: '変異' })),
+    ...D.ANOMS.map((a) => ({ id: 'anom_' + a.id, name: '異変: ' + a.name, icon: a.icon, rarity: 'legendary', desc: a.desc + '\n（深層の戦闘エリアで発生することがある）', cat: '異変' })),
   ];
 })();

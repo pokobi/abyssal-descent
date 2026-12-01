@@ -33,7 +33,7 @@ window.G = window.G || {};
   const LOWER_BETTER = /(クールタイム|CT|被ダメ|被弾|反動|リコイル|拡散|ブレ|リロード時間|装填時間|間隔|消費|コスト|価格|費用|待機|チャージ時間|回転開始時間|ディレイ|状態異常の持続|落下ダメージ|自分に付く|重さ|重量|発動までの時間|隙|硬直|詠唱時間|発動時間|溜め時間|準備時間|使用時間|巻く時間)/;
   // words just before the number that turn it round: "CT短縮+8%" is a gain, "被ダメ軽減+10%" too
   const REDUCER = /(短縮|軽減|減少|低減|カット|耐性|削減)$/;
-  const SEP = /[・、。,，／\n]/; // (／ splits "ナイフ：攻撃の間隔-15%／斧：ヘビーアタックの範囲+50%")
+  const SEP = /[・、。,，／\n]/; // (／ splits "ナイフ：攻撃の間隔-15%／斧：重撃の範囲+50%")
   U.numTone = (before, whole) => {
     // a number in brackets right after another one ("被ダメ+25%（ボスは+15%）") reads like that one: drop the earlier number and the bracket
     const clause = before.split(SEP).pop().replace(/[+\-−＋]?\d+(?:\.\d+)?\S*?（[^）]*$/, '');
@@ -99,7 +99,7 @@ window.G = window.G || {};
     epic: { name: 'エピック', color: '#b06be0', w: 6, tier: 3 },
     legendary: { name: 'レジェンダリー', color: '#f0a030', w: 2, tier: 4 },
     mythic: { name: 'ミシック', color: '#ff4a1a', w: 0.3, tier: 5 }, // above legendary: a red-orange, set apart from legendary's yellow-orange
-    cursed: { name: 'カース', color: '#d0405a', w: 0, tier: 0 },
+    cursed: { name: '呪い', color: '#d0405a', w: 0, tier: 0 },
   };
   G.RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
   // rarity weight scaled by progress & luck

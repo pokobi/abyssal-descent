@@ -367,7 +367,7 @@
         if (ph.fn) ph.fn(this);
       }
       // shield (totems up)
-      if (this.totems.length) { this.totems = this.totems.filter((t) => t.p.alive); this.main.invuln = this.totems.length > 0; if (!this.main.invuln) { this.gimmickClear(this.totemName || 'クリスタル'); G.ui.toast(S.shieldDown || '守りが崩れた — 今だ！', 'good'); G.sfx.explosion(this.pos, 0.8); } for (const t of this.totems) { t.g.rotation.y += dt; t.g.position.y = t.y + Math.sin(this.t * 2 + t.ph) * 0.3; t.p.pos.copy(t.g.position); t.p.centerRef.copy(t.g.position); t.p.hitW[0].w.copy(t.g.position); } }
+      if (this.totems.length) { this.totems = this.totems.filter((t) => t.p.alive); this.main.invuln = this.totems.length > 0; if (!this.main.invuln) { this.gimmickClear(this.totemName || '結晶'); G.ui.toast(S.shieldDown || '守りが崩れた — 今だ！', 'good'); G.sfx.explosion(this.pos, 0.8); } for (const t of this.totems) { t.g.rotation.y += dt; t.g.position.y = t.y + Math.sin(this.t * 2 + t.ph) * 0.3; t.p.pos.copy(t.g.position); t.p.centerRef.copy(t.g.position); t.p.hitW[0].w.copy(t.g.position); } }
       this.minions = this.minions.filter((e) => e.alive);
       const dh = this.playerDistH();
       this.cd -= dt * this.speedK * this.tempo;
@@ -612,7 +612,7 @@
         this.totems.push({ g, p, y, ph: i });
       }
       this.main.invuln = true;
-      G.ui.toast(a.msg || `${this.def.name}が守りを張った — クリスタルを壊せ！`, 'warn');
+      G.ui.toast(a.msg || `${this.def.name}が守りを張った — 結晶を壊せ！`, 'warn');
     }
   }
 
@@ -644,8 +644,8 @@
         { k: 'summon', pose: 'cast', wind: 0.9, n: 3, ids: ['skeleton_normal'], minions: true, cap: 4, w: 1.3, msg: '💀 ボーンキングが兵を呼び起こした' },
         { k: 'rain', pose: 'cast', n: 7, r: 2.4, delay: 1.2, dmg: 22, col: 0x60d0ff, w: 1.5, phase: 2 },
       ],
-      phases: [{ at: 0.6, msg: '💀 ボーンキングがボーンガードを張った — クリスタルを壊せ！', fn: (b) => b.raiseTotems({ n: 3, hp: 300, col: 0x60d0ff, totem: 'ボーンクリスタル', msg: '💀 ボーンガード — 3つのクリスタルを壊すまで無敵' }) }, { at: 0.3, speed: 1.25, msg: '💀 ボーンキングが怒り狂う' }],
-      phaseText: (b) => (b.totems.length ? `🛡 ボーンガード — クリスタル 残り${b.totems.length}` : '叩きつけの骨片はジャンプでかわせ　|　頭が弱点'),
+      phases: [{ at: 0.6, msg: '💀 ボーンキングがボーンガードを張った — 結晶を壊せ！', fn: (b) => b.raiseTotems({ n: 3, hp: 300, col: 0x60d0ff, totem: 'ボーンクリスタル', msg: '💀 ボーンガード — 3つの結晶を壊すまで無敵' }) }, { at: 0.3, speed: 1.25, msg: '💀 ボーンキングが怒り狂う' }],
+      phaseText: (b) => (b.totems.length ? `🛡 ボーンガード — 結晶 残り${b.totems.length}` : '叩きつけの骨片はジャンプでかわせ　|　頭が弱点'),
     },
     // ---- 2 / 3: dungeon ----
     warlock: {
@@ -660,7 +660,7 @@
         { k: 'summon', pose: 'cast', wind: 0.8, n: 3, ids: ['imp_normal'], minions: true, cap: 4, w: 1.1, msg: '🔥 ウォーロックがインプを喚んだ' },
       ],
       phases: [{ at: 0.5, speed: 1.3, msg: '🧙 ウォーロックの詠唱が速くなった', fn: (b) => b.raiseTotems({ n: 2, hp: 240, col: 0xb060ff, totem: 'マナクリスタル' }) }],
-      phaseText: (b) => (b.totems.length ? `🛡 マナバリア — クリスタル 残り${b.totems.length}` : '近づくと瞬間移動して離れる　|　遮蔽物で弾を防げ'),
+      phaseText: (b) => (b.totems.length ? `🛡 マナバリア — 結晶 残り${b.totems.length}` : '近づくと瞬間移動して離れる　|　遮蔽物で弾を防げ'),
     },
     cerberus: {
       hp: 4800, rig: 'quad', speed: 6.2, radius: 2.8, range: 5.5, stride: 5, pitch: 0.4, blood: 0x4a0a08,
@@ -772,13 +772,13 @@
   // ---------------- registration ----------------
   const DEFS = [
     ['houndlord', 'グレイヴハウンドガルム', 'GARM', '🐺', 'グレイブヤードを守る巨大な魔犬。噛みつきと飛びかかりで間合いを詰め、遠吠えでハウンドの群れを呼ぶ。突進を墓石や壁にぶつけると怯む。', ['頭が弱点', '突進を壁にぶつけると3秒怯む', 'HP50%で鬼火を吐くようになり、動きが速くなる']],
-    ['boneking', 'ボーンキング', 'KING OF BONES', '💀', '納骨堂に眠っていた王の骸。大剣と骨片の衝撃波で戦い、兵を呼び起こす。追い詰められるとボーンクリスタルで身を守る。', ['HP60%でボーンガード（3つのクリスタルを壊すまで無敵）', '叩きつけの骨片はジャンプでかわせる', '頭が弱点']],
-    ['warlock', 'ネザーゲートウォーロック', 'NETHER WARLOCK', '🧙', '冥門を開いた妖術師。距離を取って闇の弾を撃ち、近づくと瞬間移動して弾をばらまく。マナクリスタルで障壁を張る。', ['近づくと瞬間移動', 'HP50%でマナバリア（クリスタルを壊せ）', '遮蔽物で弾を防げる']],
+    ['boneking', 'ボーンキング', 'KING OF BONES', '💀', '納骨堂に眠っていた王の骸。大剣と骨片の衝撃波で戦い、兵を呼び起こす。追い詰められるとボーンクリスタルで身を守る。', ['HP60%でボーンガード（3つの結晶を壊すまで無敵）', '叩きつけの骨片はジャンプでかわせる', '頭が弱点']],
+    ['warlock', 'ネザーゲートウォーロック', 'NETHER WARLOCK', '🧙', '冥門を開いた妖術師。距離を取って闇の弾を撃ち、近づくと瞬間移動して弾をばらまく。マナクリスタルで障壁を張る。', ['近づくと瞬間移動', 'HP50%でマナバリア（結晶を壊せ）', '遮蔽物で弾を防げる']],
     ['cerberus', 'ヘルハウンドケルベロス', 'CERBERUS', '🐕', '三つの頭を持つ冥府の番犬。炎・氷・毒の息を吐き分ける。三つの頭それぞれが弱点。', ['三つの頭が弱点', '突進を壁にぶつけると怯む', 'HP55%から氷と毒の息も吐く']],
     ['madman', 'マッドプリズナー', 'THE MADMAN', '😱', '地下牢に繋がれていた狂人。二本の肉切り包丁で猛然と斬りかかり、鎖で獲物を引き寄せる。', ['鎖に捕まると引き寄せられ、連撃を受ける', 'HP50%で狂乱（さらに速くなる）', '包丁を投げてくる']],
     ['ossuary', 'ボーンパイルジャイアント', 'OSSUARY GIANT', '🦴', '幾千の骨が積み上がって生まれた巨人。ボーンガードは固いが、弱るにつれ胸の核が露わになる。', ['HP60%までは被ダメ×0.6、以降は胸の核が露出して×1.6', '叩きつけの骨片はジャンプでかわせる', '骨の雨と亡者の召喚']],
     ['hollowknight', 'ホロウキング', 'THE HOLLOW KING', '⚔️', '魂を失ってなお戦い続ける騎士の王。盾を構えた正面からの攻撃はほとんど通らない。', ['正面は×0.3 — 背後は×1.4', '飛びかかりと突進', 'HP50%で蒼い斬撃を飛ばす']],
-    ['lich', 'アンデッドキングリッチ', 'THE LICH', '☠️', '死を超えた魔導の王。凍える弾幕と瞬間移動を操り、ソウルアークが健在な限り傷つかない。', ['ソウルアーク（クリスタル）を全て壊すまで無敵', '近づくと瞬間移動', '冷気で動きが鈍る']],
+    ['lich', 'アンデッドキングリッチ', 'THE LICH', '☠️', '死を超えた魔導の王。凍える弾幕と瞬間移動を操り、ソウルアークが健在な限り傷つかない。', ['ソウルアーク（結晶）を全て壊すまで無敵', '近づくと瞬間移動', '冷気で動きが鈍る']],
     ['behemoth', 'ピットベヒモス', 'BEHEMOTH', '🦏', '奈落の底を這う岩の皮膚の巨獣。岩を投げ、地を揺らし、全てを薙ぎ倒しながら突進する。', ['岩の皮膚（被ダメ×0.85）', '突進を壁にぶつけると4秒怯む（×1.6）', '足踏みの衝撃はジャンプでかわせる']],
     ['weaver', 'アビサルウィーバー', 'ABYSSAL WEAVER', '🕸️', '人の上半身を持つ巨大な蜘蛛。糸で獲物の足を止め、毒液と子蜘蛛で追い詰める。', ['糸に当たると鈍化する', '人の上半身と頭が弱点', 'HP50%で毒の雨']],
   ];

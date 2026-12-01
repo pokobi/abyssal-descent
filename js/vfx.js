@@ -1210,7 +1210,7 @@
   VX.warmShow = function () { const saved = warmMeshes.map((m) => [m, m.visible]); for (const m of warmMeshes) { m.visible = true; m.position.set(0, -500, 0); } return () => { for (const [m, v] of saved) m.visible = v; }; };
   VX.setFog = function (color, density) { FOG.c.value.set(color); FOG.d.value = density; };
   VX.setLit = function (k) { LIT.value = k; };
-  // ================================================================ マスタリー (classes.js): フライングスワロー's flying crescent, フラッシュストローク's shaft of light
+  // ================================================================ 秘伝 (classes.js): フライングスワロー's flying crescent, フラッシュストローク's shaft of light
   // a crescent of a blade's edge: thick in the middle, tapering to two points, its leading (outer) edge white-hot, shimmering as it flies
   const CRES_FS = `uniform float uT; uniform float uA; uniform vec3 uC; uniform float uSeed; ${FOG_U}
     varying float vU; varying float vV2;

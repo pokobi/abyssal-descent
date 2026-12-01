@@ -2323,8 +2323,8 @@
     let b = E.bars.find((x) => !x.used);
     if (!b) {
       const el = document.createElement('div'); el.className = 'ebar';
-      // name row (rank by colour + a small エリート tag), then: element badge | health | trait chips, the shield, the full trait names (the foe you aim at), statuses
-      el.innerHTML = '<div class="en"><span class="rk">エリート</span><span class="lv"></span><span class="nm"></span></div><div class="hrow"><span class="eb"></span><div class="hb"><div class="tr"></div><div class="fl"></div></div><span class="ch"></span><span class="dd" style="display:none;flex:none;width:14px;height:16px;margin-left:-6px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)">' + E.DD_ICON + '</span></div><div class="sb"><div class="fl"></div></div><div class="xn"></div><div class="st"></div>';
+      // name row (rank by colour + a small 精鋭 tag), then: element badge | health | trait chips, the shield, the full trait names (the foe you aim at), statuses
+      el.innerHTML = '<div class="en"><span class="rk">精鋭</span><span class="lv"></span><span class="nm"></span></div><div class="hrow"><span class="eb"></span><div class="hb"><div class="tr"></div><div class="fl"></div></div><span class="ch"></span><span class="dd" style="display:none;flex:none;width:14px;height:16px;margin-left:-6px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)">' + E.DD_ICON + '</span></div><div class="sb"><div class="fl"></div></div><div class="xn"></div><div class="st"></div>';
       E.barRoot.appendChild(el);
       b = { el, lv: el.querySelector('.lv'), nm: el.querySelector('.nm'), tr: el.querySelector('.hb .tr'), fl: el.querySelector('.hb .fl'), sb: el.querySelector('.sb'), sfl: el.querySelector('.sb .fl'), st: el.querySelector('.st'), eb: el.querySelector('.eb'), ch: el.querySelector('.ch'), xn: el.querySelector('.xn'), dd: el.querySelector('.dd'), used: false };
       E.bars.push(b);
@@ -2374,11 +2374,11 @@
         if (e.fsk && G.FoeSkill) { const c = G.FoeSkill.chip(e); if (c) { chips.unshift([c[0], c[1]]); names.unshift(c[2]); } }
         const shown = chips.slice(0, 4).map(([t, c]) => `<i style="--c:${c}">${t}</i>`).join('') + (chips.length > 4 ? `<i class="more">+${chips.length - 4}</i>` : '');
         b.ch.innerHTML = shown; b.xn.textContent = names.join('・');
-        // (rank: colour of the name + the エリート tag; no emoji prefixes)
+        // (rank: colour of the name + the 精鋭 tag; no emoji prefixes)
         b.el.classList.toggle('elite', !!e.elite);
         b.el.classList.toggle('target', !!e.marked); b.el.classList.toggle('champ', !!(e.marked && e.champion));
         let tg = b.el.querySelector('.tg');
-        if (e.marked) { if (!tg) { tg = document.createElement('div'); tg.className = 'tg'; b.el.prepend(tg); } tg.textContent = e.champion ? '👑 チャンピオン — 討伐対象' : '🎯 ターゲット — 討伐対象'; } else if (tg) tg.remove();
+        if (e.marked) { if (!tg) { tg = document.createElement('div'); tg.className = 'tg'; b.el.prepend(tg); } tg.textContent = e.champion ? '👑 覇者 — 討伐対象' : '🎯 標的 — 討伐対象'; } else if (tg) tg.remove();
       }
       { const hw = (Math.max(0, e.hp) / e.maxHp * 100).toFixed(1) + '%'; sty(b.fl, 'width', hw); sty(b.tr, 'width', hw); }
       sty(b.sb, 'display', e.maxShield > 0 ? '' : 'none');

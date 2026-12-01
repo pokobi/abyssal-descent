@@ -59,7 +59,7 @@ window.T = {
     await p.eval(PAGE);
 
     // ---- the data
-    check(await p.eval("['q_thumper', 'q_frost', 'q_pandemonium'].every((id) => G.WEAPON_BY_ID[id].arch === 'gl' && /グレネード/.test(G.WEAPON_BY_ID[id].desc || ''))"), 'the three launchers say they fire the throwable chosen with T');
+    check(await p.eval("['q_thumper', 'q_frost', 'q_pandemonium'].every((id) => G.WEAPON_BY_ID[id].arch === 'gl' && /投擲物/.test(G.WEAPON_BY_ID[id].desc || ''))"), 'the three launchers say they fire the throwable chosen with T');
     check(await p.eval("JSON.stringify(G.GL_GIFT) === JSON.stringify({ q_thumper: ['g_frag', 12], q_frost: ['g_cryo', 18], q_pandemonium: ['g_frag', 24] })"), 'what each brings the first time: サンパー 12 fragmentation, 霜嵐 18 cryo, パンデモニウム 24 fragmentation');
     check(await p.eval("G.BUFFS.some((b) => b.name === 'スローイング I') && !G.BUFFS.some((b) => /^擲弾兵 /.test(b.name || ''))"), "the throwables' damage boon is called スローイング (no longer 擲弾兵)");
 
@@ -139,7 +139,7 @@ window.T = {
         P.meleeMode = true; G.ui.update(0.016); const c = el.style.display; P.meleeMode = false; return { a, b, c };`);
       console.log('      ' + JSON.stringify(r));
       check(r.a[0] && /クライオ/.test(r.a[1]) && /×5/.test(r.a[1]) && !r.a[2], 'HUD: the round (cryo ×5) under the magazine');
-      check(/グレネードなし/.test(r.b[0]) && /×0/.test(r.b[0]) && r.b[1] && r.b[2] === true && r.c === 'none', 'none to hand: ×0 in red; another weapon in hand: no round shown');
+      check(/投擲物なし/.test(r.b[0]) && /×0/.test(r.b[0]) && r.b[1] && r.b[2] === true && r.c === 'none', 'none to hand: ×0 in red; another weapon in hand: no round shown');
     }
     check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }

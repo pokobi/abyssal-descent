@@ -47,7 +47,7 @@
         try { return f.apply(VX, arguments); } finally { K._vxDepth--; }
       };
     }
-    // the マスタリー's pictures (フラッシュストローク's shaft of light, フライングスワロー's flying crescent: classes.js) come only from the player's own blows
+    // the 秘伝's pictures (フラッシュストローク's shaft of light, フライングスワロー's flying crescent: classes.js) come only from the player's own blows
     for (const fn of ['focusBeam', 'skySlash']) {
       const f = VX[fn]; if (!f) continue;
       VX[fn] = function () {

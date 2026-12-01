@@ -77,9 +77,9 @@ const MAP = [
   [/^js\/(ultimates|castanim_ults|castanim|combat|vfx|audio|classes|weapons|grenhold)\.js$|^js\/coop\/fxsync\.js$|^tests\/ults3_test\.js$/, ['ults3']], // (支援砲撃 held then thrown, its cooldown on the throw; 突破 stopped by a wall or a big foe; ターゲットマーク's crit raised once)
   [/^js\/(abilities|ultimates|skillaug|combat)\.js$|^tests\/skillaug_test\.js$/, ['skillaug']], // (a skill's upgrade never takes its own damage away)
   [/^js\/(classes|combat|weapons|melee|element|abilities|player|vfx|ui|statusui|midsave|tome)\.js$|^js\/game\.js$|^tests\/perk_test\.js$/, ['perk']],
-  [/^js\/(tome|classes|castanim|hand|midsave|areas)\.js$|^js\/game\.js$|^tests\/tome_test\.js$/, ['tome']], // (マスタリーブック: falls on floor you can stand on, holds the gates until read, put back after a resume; the hands open it) // (マスタリー: offered after the guardians, every perk does what it says)
+  [/^js\/(tome|classes|castanim|hand|midsave|areas)\.js$|^js\/game\.js$|^tests\/tome_test\.js$/, ['tome']], // (秘伝の書: falls on floor you can stand on, holds the gates until read, put back after a resume; the hands open it) // (秘伝: offered after the guardians, every perk does what it says)
   [/^js\/(weapons|combat|classes|player|rooms2|areas|data_weapons|data_buffs|midsave|inventory)\.js$|^js\/game\.js$|^tests\/trait_test\.js$/, ['trait']], // (an arm's own effect and a part's promise where the shot lands, bolts too; what a save keeps of them; a bank's and a bet's coins as shown)
-  [/^js\/(classes|vfx|tome)\.js$|^js\/coop\/(fxsync|client|host|sync)\.js$|^tests\/coop\/perk_test\.js$/, ['coop_perk']], // (マスタリー in co-op: each chooses their own, a late joiner is offered theirs, the pictures go across)
+  [/^js\/(classes|vfx|tome)\.js$|^js\/coop\/(fxsync|client|host|sync)\.js$|^tests\/coop\/perk_test\.js$/, ['coop_perk']], // (秘伝 in co-op: each chooses their own, a late joiner is offered theirs, the pictures go across)
   [/^js\/(warmup|perfmon|inventory|areas|enemies|props|vfx|fx)\.js$|^js\/game\.js$|^tests\/warm_test\.js$/, ['warm']], // (after an area's fade nothing makes a shader on the spot; the perf monitor puts a slow frame where it belongs)
   [/^js\/data_(items|weapons)\.js$/, ['skill']],
   [/^js\/(data_weapons|weapons|classes|optics)\.js$|^tests\/scope_test\.js$/, ['scope']], // (the magnification while aiming is the scope's own; iron sights on the sniper rifles; the sniper class's 2x scope)
@@ -88,7 +88,7 @@ const MAP = [
   [/^js\/areas\.js$|^tests\/alch_test\.js$/, ['alch']], // (the transmutation hall: two of a rarity make one of the next)
   [/^js\/(enemies|world|fieldfoes|data_enemies|fieldgen\w*|field_\w+|levelgen|terrain)\.js$|^tests\/flyer_test\.js$/, ['flyer']], // (flyers never leave the field: never into the rock, over the outer wall or a roof)
   [/^js\/(fx|vfx|pstatus|warmup|ultimates)\.js$|^tests\/reuse_test\.js$/, ['reuse']], // (what comes and goes makes no shader on the spot: shock rings, see-through hands, the great wave)
-  [/^js\/(warmup|post|weapons|melee|itemanim|optics|hand|pstatus|statusui|invui|castanim\w*|abilities|ultimates|grenfx|grenhold|depth|bosses\d*|shrine|tome|skillstone)\.js$|^tests\/shader_test\.js$/, ['shader']], // (nothing the play brings up makes a shader on the spot: each gun, sight, melee weapon, item, grenade, skill, the inventory, the darkness and its lifting, the shrine, the マスタリーブック, a guardian)
+  [/^js\/(warmup|post|weapons|melee|itemanim|optics|hand|pstatus|statusui|invui|castanim\w*|abilities|ultimates|grenfx|grenhold|depth|bosses\d*|shrine|tome|skillstone)\.js$|^tests\/shader_test\.js$/, ['shader']], // (nothing the play brings up makes a shader on the spot: each gun, sight, melee weapon, item, grenade, skill, the inventory, the darkness and its lifting, the shrine, the 秘伝の書, a guardian)
   [/^js\/(enemies|world|levelgen|fieldgen\w*|field_\w+|terrain|strata|fieldfoes|data_enemies)\.js$|^tests\/clear_test\.js$/, ['clear']], // (no foe moved to you, none where you cannot reach it: every field's fight clears)
   [/^js\/(melee|weapons|optics)\.js$/, ['solo_smoke', 'skill']],
   [/^js\/(combat|enemies|player|game|data_enemies|data_buffs|depth)\.js$/, ['solo_smoke', 'run']],
@@ -124,7 +124,7 @@ const MAP = [
   [/^js\/(enemies|data_enemies)\.js$/, ['bat']], // (the bats' swoop: never at the air, never into a wall)
   [/^js\/runplan\.js$|^tests\/bossfield_test\.js$/, ['bossfield']],
   [/^js\/(runplan|ui)\.js$/, ['extralv']], // (the extra level picked last time is picked again; the highest cleared opens the next)
-  [/^js\/(ui|classes|warmup|tome|invui|statusui|duel)\.js$|^css\/|^tests\/screens_test\.js$/, ['screens']], // (the screens first shown in play - Tab, boon, マスタリー, a guardian's duel - drawn unseen by the warm-ups, not opened by it, and their first showing holds no frame)
+  [/^js\/(ui|classes|warmup|tome|invui|statusui|duel)\.js$|^css\/|^tests\/screens_test\.js$/, ['screens']], // (the screens first shown in play - Tab, boon, 秘伝, a guardian's duel - drawn unseen by the warm-ups, not opened by it, and their first showing holds no frame)
   [/^js\/(itemanim|hand|melee|castanim)\.js$|^tests\/sway_test\.js$/, ['sway']], // (the first-person hand on a melee weapon: no jitter in a sprint)
   [/^js\/(autoq|util)\.js$|^tests\/autoq_test\.js$/, ['autoq']], // (the graphics step picked for the machine on a first visit)
   [/^js\/(areas|midsave)\.js$|^js\/game\.js$|^js\/coop\/(shop|sync|core|host|client)\.js$|^tests\/coop\/minishop_test\.js$/, ['coop_minishop']], // (the mini shop in co-op: the host's wares on every screen, one of each for everyone, each one's prices and basin)

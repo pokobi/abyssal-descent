@@ -33,7 +33,7 @@
     ['ult_breach', 'ブレイクスルー', '🦏', 'epic', 7800, 115, '5秒間突進し、ぶつかった敵をノックバックする。進む向きは視点の方へ曲がる。突進中に射撃すると、前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ。突進中は被ダメ-60%。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
     ['ult_mark', 'ターゲットマーク', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見え、どこに当てても会心。', { n: 8, dur: 8 }],
     // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
-    ['ult_bandolier', 'バンドリアボレー', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。持っているグレネードの種類が混ざる。手持ちの数は減らない。', { n: 8 }],
+    ['ult_bandolier', 'バンドリアボレー', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。持っている投擲物の種類が混ざる。手持ちの数は減らない。', { n: 8 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
   for (const u of G.ULTS) G.SKILL_BY_ID[u.id] = u;

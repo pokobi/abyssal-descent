@@ -1,7 +1,7 @@
 'use strict';
 // Foes that use a skill. Now and then (one in every FS.EVERY areas, at a place in the run drawn from its seed) one of an area's foes
 // comes as an elite that has learnt a skill, one of the skills you can learn yourself. It uses it on you, and when it falls the skill
-// drops out of it as a スキルストーン (skillstone.js): take it up and the skill is yours. With the shrines of trial (shrine.js) these are the ways
+// drops out of it as a 刻石 (skillstone.js): take it up and the skill is yours. With the shrines of trial (shrine.js) these are the ways
 // to a skill that cost no coin.
 // Which foe knows what (FS.TABLE) follows how it fights: a hound runs at you, an imp throws fire, a shaman calls lightning. Every cast is
 // warned of first (0.75 - 1.3 s): the foe winds up (its own wind-up pose), the skill's element gathers at it, the place it will strike is
@@ -77,7 +77,7 @@
     ff_cloudguard: ['shockwave', 'chain'], ff_orebeetle: ['sk_shieldrush'], ff_slag: ['groundpound', 'firestorm'],
   };
   const BY_VARIANT = { fire: ['fireball', 'firestorm', 'meteor'], frost: ['icespear', 'frostnova'], venom: ['toxic', 'sk_acid'], storm: ['chain', 'leap'], tide: ['waterbolt', 'whirlpool'], shadow: ['grasp', 'gravity'], bone: ['spikes', 'spear'], crystal: ['icespear', 'spikes'], abyss: ['gravity', 'meteor'] };
-  // a foe's name with what it uses (as 'チャンピオン ' is written): ファイアボール …
+  // a foe's name with what it uses (the skill's name, then a space): ファイアボール …
   const PREFIX = { dash: 'ダッシュ', sk_shieldrush: 'シールドラッシュ', lunge: 'ヴァンパイアブレード', leap: 'サンダーリープ', fireball: 'ファイアボール', icespear: 'アイススピア', waterbolt: 'アクアボルト', spear: 'ジャベリン', chain: 'チェインライトニング', meteor: 'メテオ', firestorm: 'ファイアストーム', toxic: 'ポイズンミスト', sk_acid: 'アシッドレイン', arrowrain: 'アローレイン', gravity: 'グラビティ', whirlpool: 'ワールプール', grasp: 'ダークハンド', frostnova: 'フロストノヴァ', drain: 'ライフドレイン', groundpound: 'グラウンドパウンド', spikes: 'アーススパイク', shockwave: 'ショックウェーブ' };
   FS.prefix = (id) => (PREFIX[id] || (G.SKILL_BY_ID[id] ? G.SKILL_BY_ID[id].name : id)) + ' ';
 

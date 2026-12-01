@@ -228,7 +228,7 @@
   IV.BAG = [14, 6];
   // special slots: 4 cells each for grenades (G), healing (key 4) and support items (key 5); they only accept their own kind
   IV.SPEC = [
-    { id: 'g', name: 'グレネード', icon: '💣', key: 'grenade' },
+    { id: 'g', name: '投擲物', icon: '💣', key: 'grenade' },
     { id: 'c1', name: '消耗品', icon: '🧪', key: 'item1' },
     { id: 'c2', name: '消耗品', icon: '🧪', key: 'item2' },
   ];
@@ -245,7 +245,7 @@
     if (!P || !r || !(n > 0)) return false;
     if (!P.parts) P.parts = {};
     P.parts[r] = (P.parts[r] || 0) + n;
-    if (!quiet && G.ui && G.ui.toastSmall) { const d = G.PART_BY_ID[G.Parts.id(r)]; G.ui.toastSmall(`${d.icon} ${d.name}${n > 1 ? ` ×${n}` : ''} → パーツの欄（${P.parts[r]}個）`); }
+    if (!quiet && G.ui && G.ui.toastSmall) { const d = G.PART_BY_ID[G.Parts.id(r)]; G.ui.toastSmall(`${d.icon} ${d.name}${n > 1 ? ` ×${n}` : ''} → 部品の欄（${P.parts[r]}個）`); }
     if (G.save) G.save.mark('items', G.Parts.id(r));
     if (P.bag) IV.changed(P.bag);
     return true;

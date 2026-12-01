@@ -1,11 +1,11 @@
 'use strict';
-// マスタリーブック. A guardian's fall drops a scroll where it fell (one for each マスタリー owed: two at easy's first guardian), on floor that is
+// 秘伝の書. A guardian's fall drops a scroll where it fell (one for each 秘伝 owed: two at easy's first guardian), on floor that is
 // walked to (not in a pit, lava, deep water or a wall). Picked up, it is raised in both hands, its wax seal broken and its cord let
-// fall, opened between the hands, and the マスタリー choice (classes.js CL.offerPerks) is written over its open sheet; once a perk is taken
+// fall, opened between the hands, and the 秘伝 choice (classes.js CL.offerPerks) is written over its open sheet; once a perk is taken
 // it is rolled up again and the hands go down. The guardian's boon (game.js giveReward) no longer waits on it: two screens never
 // follow one another now.
 // The gates do not let you on while one of your scrolls lies unpicked (game.js checkTriggers; co-op: coop/sync.js): you are held at
-// the gate, told so, and the scroll's marker is shown. A マスタリー owed with no scroll for it (a run resumed before the scroll was read, a
+// the gate, told so, and the scroll's marker is shown. A 秘伝 owed with no scroll for it (a run resumed before the scroll was read, a
 // player who joined later) brings the scroll back once the area is quiet (classes.js CL.tick -> TM.owed): where it lay, if this is
 // the area it fell in, else before your feet. Nothing is lost by leaving before it was read.
 // In co-op each player's own scrolls fall for them (each chooses on their own screen, as before); the others' are shown faded with
@@ -34,7 +34,7 @@
   let TX = null;
   const pn = () => G.Tex.pn;
   // the sheet: old parchment (mottled, fibres, tide lines of an old wetting, brown spots, edges darkened and worn), an inked double
-  // frame round the part that is seen open, a rule under the head and a faint line down the middle between the two マスタリー
+  // frame round the part that is seen open, a rule under the head and a faint line down the middle between the two 秘伝
   function paperTex() {
     const N = pn(), W = 800, Hh = 262, c = document.createElement('canvas'); c.width = W; c.height = Hh;
     const g = c.getContext('2d'), im = g.createImageData(W, Hh), d = im.data;
@@ -342,7 +342,7 @@
   // drop the scrolls owed after a guardian's fall (game.js clearArea). at: where it fell (its body; else the last place it was seen)
   TM.drop = function (at) {
     const GM = G.game; if (!GM || !GM.run || GM.tutorial) return;
-    if (G.Run.isLast(GM.area)) return;   // (the run ends there: no マスタリー)
+    if (G.Run.isLast(GM.area)) return;   // (the run ends there: no 秘伝)
     at = (at && at.clone()) || (lastBoss && lastBoss.clone()) || (G.world && G.world.arenaCenter && G.world.arenaCenter.clone()) || G.player.pos.clone();
     const area = GM.area, w0 = G.world;
     // (a moment after the guardian's last burst: it falls out of the smoke. And by then the co-op chests round the centre stand)
@@ -376,7 +376,7 @@
       const F = G.fx; if (F && F.norm) for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, s = 0.4 + Math.random() * 0.5; F.norm.spawn(t.pos.x + Math.cos(a) * 0.15, t.pos.y + 0.05, t.pos.z + Math.sin(a) * 0.15, Math.cos(a) * s, 0.15 + Math.random() * 0.2, Math.sin(a) * s, 0.8 + Math.random() * 0.5, 0.12, 0.45, 0.42, 0.38, 0.33, 0.35, -0.2, 2.5); }
     }
   }
-  // a マスタリー owed and no scroll for it: brought back once the area is quiet (classes.js CL.tick asks every 2 s)
+  // a 秘伝 owed and no scroll for it: brought back once the area is quiet (classes.js CL.tick asks every 2 s)
   TM.owed = function () {
     const GM = G.game, P = G.player; if (!GM || !GM.run || !G.world || GM.tutorial || P.dead) return false;
     if (GM.stage === 'boss' && G.Run.isLast(GM.area)) return false;
@@ -389,7 +389,7 @@
     if (rest > 0) {
       const f = P.forward(); f.y = 0; f.normalize();
       place(rest, P.pos.clone().addScaledVector(f, 2.2), { fallH: 1.6 });
-      G.ui.toast('📜 まだ選んでいないマスタリーがある — マスタリーブックが現れた', 'good');
+      G.ui.toast('📜 まだ選んでいない秘伝がある — 秘伝の書が現れた', 'good');
     }
     return true;
   };
@@ -414,9 +414,9 @@
   };
   TM.prompt = function (best, I) {
     const t = best.t, C = CLS(), c = C.of(G.player.cls);
-    if (t.ghost) { G.ui.showInteract({ key: 'tomeg' + t.owner, icon: '📜', name: `${t.name || '仲間'} のマスタリーブック`, rc: '#b8a07a', cat: '拾えるのは本人だけ', desc: '', action: null }); return; }
+    if (t.ghost) { G.ui.showInteract({ key: 'tomeg' + t.owner, icon: '📜', name: `${t.name || '仲間'} の秘伝の書`, rc: '#b8a07a', cat: '拾えるのは本人だけ', desc: '', action: null }); return; }
     const tier = C.perksOf(G.player).length;
-    G.ui.showInteract({ key: 'tome' + tier, icon: '📜', name: 'マスタリーブック', rc: c.col, cat: `マスタリー ${C.TIER[Math.min(1, tier)]} — ${c.icon} ${c.name}`, desc: '封を解き、二つのマスタリーから一つを選ぶ。', action: '拾う' });
+    G.ui.showInteract({ key: 'tome' + tier, icon: '📜', name: '秘伝の書', rc: c.col, cat: `秘伝 ${C.TIER[Math.min(1, tier)]} — ${c.icon} ${c.name}`, desc: '封を解き、二つの秘伝から一つを選ぶ。', action: '拾う' });
     if (I.hit('interact')) TM.pick(t);
   };
   // read: the scroll in the hands ({ t, at: seconds since picked, shown: the choice is up, picked: a perk was taken })
@@ -512,7 +512,7 @@
     const at = outOk ? _out.clone() : P.pos.clone();
     place(far.length, at, { fallH: 1.6 }); TM.announced = true;
     resetHolds();
-    G.ui.toast('📜 マスタリーブックが足元に現れた', 'good');
+    G.ui.toast('📜 秘伝の書が足元に現れた', 'good');
     return true;
   };
   let nagT = -9, nagEl = null, nagUntil = 0;
@@ -523,7 +523,7 @@
     nagT = now;
     const t = nearest(), P = G.player, d = t ? Math.round(Math.hypot(t.pos.x - P.pos.x, t.pos.z - P.pos.z)) : 0;
     if (!nagEl) { nagEl = document.createElement('div'); nagEl.id = 'tome-nag'; document.body.appendChild(nagEl); }
-    nagEl.innerHTML = `<b>📜 マスタリーブックを拾っていない</b><small>書を拾ってマスタリーを選ぶまで、門は通れない${t ? `（${d}m 先・📜 の印）` : ''}</small>`;
+    nagEl.innerHTML = `<b>📜 秘伝の書を拾っていない</b><small>書を拾って秘伝を選ぶまで、門は通れない${t ? `（${d}m 先・📜 の印）` : ''}</small>`;
     nagEl.classList.remove('on'); void nagEl.offsetWidth; nagEl.classList.add('on');
     clearTimeout(nagEl._t); nagEl._t = setTimeout(() => nagEl.classList.remove('on'), 2800);
     if (G.sfx.tome) G.sfx.tome('nag'); else G.sfx.ui('error');
@@ -586,7 +586,7 @@
     if (!show) { if (markEl) markEl.style.display = 'none'; return; }
     if (!markEl) { markEl = document.createElement('div'); markEl.id = 'tome-marks'; (G.ui.el.hud || document.body).appendChild(markEl); }
     markEl.style.display = '';
-    if (!TM.announced) { TM.announced = true; G.ui.toast('📜 マスタリーブックが落ちている — 拾うとマスタリーを一つ選べる', 'good'); }
+    if (!TM.announced) { TM.announced = true; G.ui.toast('📜 秘伝の書が落ちている — 拾うと秘伝を一つ選べる', 'good'); }
     const W = window.innerWidth, Hh = window.innerHeight, v = new V3(), cam = G.camera, list = own(), nag = performance.now() < nagUntil;
     list.forEach((t, i) => {
       let el = markEl.children[i];

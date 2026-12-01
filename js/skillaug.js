@@ -85,7 +85,7 @@
     if (m.oc_haste) C.temp('skh_' + id, 3, { moveSpeed: 0.25 * m.oc_haste }, '👟');
     if (m.oc_ammo) { const w = P.weapons[P.wIdx]; if (w && w.mag !== undefined) { w.mag = G.weapons.stats(w).mag; G.sfx.mech('magIn'); } }
     if (m.oc_nova) { C.explode(P.pos.clone().add(V(0, 1, 0)), 5, C.scale(80) * m.oc_nova, { src: 'skill', sk: id, color: 0xffe0a0, knock: 10 }); }
-    if (m.oc_echo && Math.random() < 0.2 * m.oc_echo) { G.ui.toastSmall('🔁 エコー：クールタイムなし'); return true; }
+    if (m.oc_echo && Math.random() < 0.2 * m.oc_echo) { G.ui.toastSmall('🔁 残響：クールタイムなし'); return true; }
     return false;
   };
 

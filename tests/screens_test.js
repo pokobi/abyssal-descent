@@ -1,9 +1,9 @@
 'use strict';
 // The screens first shown in the middle of play are drawn once, unseen, by the warm-ups, so that their first real showing does not
 // wait while the browser makes what draws them (Chrome makes the GPU's ways of drawing a kind of 2D drawing - a gradient, a mask,
-// a blend, text in a face - the first time a page uses them: 0.2 - 1 s on the first boon screen, マスタリー or Tab screen without this).
+// a blend, text in a face - the first time a page uses them: 0.2 - 1 s on the first boon screen, 秘伝 or Tab screen without this).
 // What is looked at, in a browser of its own (nothing kept from an earlier run):
-//  1. the boot (ui.js warmChoice): the choice screens - the boon cards, the マスタリー scroll in its three forms, the clear and guardian
+//  1. the boot (ui.js warmChoice): the choice screens - the boon cards, the 秘伝 scroll in its three forms, the clear and guardian
 //     banners - put on the page inside the screens' box, laid out, at an opacity that is drawn (above 0) and no more than 0.002, for
 //     at least five frames, then taken away again: nothing of it left on the page
 //  2. the first area's fade (invui.js ghost): the Tab screen with its status column drawn the same way, and not opened - the game's
@@ -13,7 +13,7 @@
 //     its frames come seconds apart):
 //     what was shown with it and without it is the same, to the pixel's level (and the same picture taken at an opacity of 0.3 does
 //     show it: the comparison can see the screen)
-//  3. then, in the area: the first real Tab screen, boon screen and マスタリー screen - no frame held longer than the same screen's second
+//  3. then, in the area: the first real Tab screen, boon screen and 秘伝 screen - no frame held longer than the same screen's second
 //     showing by more than SLACK ms (the second showing finds everything made: what it holds is the page's own load, not the warm-up's
 //     gap) and none over LONG ms
 //  4. the area of a guardian that duels (duel.js warm): behind its black, the duel's screen drawn the same way - the banner, the guide
@@ -123,7 +123,7 @@ const SCREENS = [
   ['Tab screen', 'G.InvUI.open(null); return G.InvUI.isOpen()', 'G.InvUI.close(); FG.play(); return 1'],
   ['boon screen', "const b = G.BUFFS.filter((x) => G.RARITY[x.rarity] && x.cat !== 'curse' && x.cat !== 'relic'); G.game.state = 'buff'; G.ui.buffSelect([b[3], b[40], b[77]], { reroll: { free: 1, cost: 200, afford: true } }); return !!document.querySelector('#screens .card')",
     'G.ui.clearScreen(); G.ui._buffApi = null; G.ui._buffKeys = null; FG.play(); return 1'],
-  ['マスタリー screen', "const C = G.Classes; C._pd = C._pd || C.perkDue; C.perkDue = () => 2; const P = G.player; P.perks = []; G.Tome.drop(P.pos.clone().addScaledVector(FG.fwd(), 1.5)); for (let i = 0; i < 60 && !(G.Tome.list || []).some((x) => x.landed && !x.gone); i++) await new Promise((r) => setTimeout(r, 100)); FG.start(); const t = (G.Tome.list || []).find((x) => x.landed && !x.gone); return !!t && !!G.Tome.pick(t)",
+  ['秘伝 screen', "const C = G.Classes; C._pd = C._pd || C.perkDue; C.perkDue = () => 2; const P = G.player; P.perks = []; G.Tome.drop(P.pos.clone().addScaledVector(FG.fwd(), 1.5)); for (let i = 0; i < 60 && !(G.Tome.list || []).some((x) => x.landed && !x.gone); i++) await new Promise((r) => setTimeout(r, 100)); FG.start(); const t = (G.Tome.list || []).find((x) => x.landed && !x.gone); return !!t && !!G.Tome.pick(t)",
     'const a = G.ui._buffApi; if (a) a.pick(0); await new Promise((r) => setTimeout(r, 1600)); if (G.Classes._pd) G.Classes.perkDue = G.Classes._pd; FG.play(); return 1', 3200],
 ];
 
@@ -145,7 +145,7 @@ const SCREENS = [
     // ---- 1. the boot's warm-up of the choice screens ----
     const wm = JSON.parse(await p.eval('JSON.stringify({ ms: G.ui.warmMs || 0, done: !!G.ui._warmed, left: document.querySelectorAll(".ui-warm").length, sty: [...document.querySelectorAll("style")].filter((s) => s.textContent.includes(".ui-warm")).length, f: SCW.warm, err: SCW.err || "" })'));
     const drawn = wm.f.filter((f) => f.op > 0 && f.op <= 0.0021 && f.vis && f.inScr && f.w >= 800 && f.h >= 500);
-    // (six boon cards, the マスタリー screen's cards in its three looks - two of them on a scroll sheet - and the two banners)
+    // (six boon cards, the 秘伝 screen's cards in its three looks - two of them on a scroll sheet - and the two banners)
     const full = drawn.filter((f) => f.cards >= 7 && f.sheets >= 2 && f.banners >= 2 && f.sheetVis >= 8);
     check(wm.done && wm.ms > 0, `boot: the choice screens' warm-up ran (${wm.ms} ms)`);
     check(full.length >= 5, `boot: drawn on ${full.length} frames (of ${wm.f.length} with it on the page; 5 at least): inside #screens, laid out, at opacity ${[...new Set(wm.f.map((f) => f.op))].join('/')} (above 0, at most 0.002), with ${wm.f[0] ? `${wm.f[0].cards} cards, ${wm.f[0].sheets} scroll sheets, ${wm.f[0].banners} banners` : 'nothing'}`);

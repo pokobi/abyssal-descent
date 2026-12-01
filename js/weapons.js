@@ -1333,7 +1333,7 @@
     }
     // a grenade launcher fires the throwable chosen with T (W.glLoad): with none to hand it clicks and fires nothing
     if (w.def.arch === 'gl' && !G.abilities.grenPick()) {
-      if (press) { G.sfx.mech('empty'); if (t - (W.glNoneT ?? -9) > 1.5) { W.glNoneT = t; G.ui.toastSmall('💣 グレネードがない'); } }
+      if (press) { G.sfx.mech('empty'); if (t - (W.glNoneT ?? -9) > 1.5) { W.glNoneT = t; G.ui.toastSmall('💣 投擲物がない'); } }
       W.trigBuf = 0;
       return W.animate(dt, s);
     }
@@ -1539,7 +1539,7 @@
     }
     G.buffs.emit('onShoot', { weapon: w });
     if (G.abilities.shadows) G.abilities.shadowCopy(s.dmg * (s.pellets || 1) * 0.5, false); // (影分身: the shadows fire with you)
-    // エコー: every 4th shot, phantom rounds chase nearby foes
+    // 残響: every 4th shot, phantom rounds chase nearby foes
     if (w.def.trait === 'echo') {
       w.echoN = (w.echoN || 0) + 1;
       if (w.echoN % 4 === 0) {

@@ -246,13 +246,13 @@
       this.coreLight = { pos: V(), color: '#ff7a20', intensity: 20, range: 14, flame: 0, emit: false, ph: 0, prio: 5 };
       world.lightSources.push(this.coreLight);
     }
-    phaseText() { const n = this.cores.filter((c) => !c.broken).length; return this.state === 'down' ? '⚠ 崩れ落ちた！ 頭部を狙え！' : `🔥 ソウルコア 残り ${n}/4　— 本体は無敵${this.noTurnT > 0 ? '　|　⏳ 硬直中：背後へ回り込め！' : '　|　コロッサスは振り向くのが遅い'}`; }
+    phaseText() { const n = this.cores.filter((c) => !c.broken).length; return this.state === 'down' ? '⚠ 崩れ落ちた！ 頭部を狙え！' : `🔥 魂核 残り ${n}/4　— 本体は無敵${this.noTurnT > 0 ? '　|　⏳ 硬直中：背後へ回り込め！' : '　|　コロッサスは振り向くのが遅い'}`; }
     coreBroken(core) {
       if (core.broken) return;
       core.broken = true; core.mesh.visible = false;
       G.fx.explosion(core.centerRef.clone(), 2.5, 0xff7a20); G.sfx.shieldBreak(core.centerRef); G.sfx.explosion(core.centerRef, 0.8);
       this.hp -= this.maxHp * 0.1;
-      G.ui.feed('🔥 ソウルコアを破壊！', 'big');
+      G.ui.feed('🔥 魂核を破壊！', 'big');
       if (this.hp <= 0) { this.kill(); return; }
       if (this.cores.every((c) => c.broken)) { this.state = 'down'; this.downT = 9 + (this.loop ? -1 : 0); this.act = null; G.sfx.monster(this.pos, 'roar', 0.45, 1.2); G.ui.toast('コロッサスが崩れ落ちた！ 頭部を撃て！', 'good'); G.sfx.stoneGrind(this.pos, 1.2); }
     }
@@ -269,7 +269,7 @@
         if (this.downT <= 0) {
           this.state = 'fight'; this.phase++;
           for (const c of this.cores) { c.broken = false; c.mesh.visible = true; c.hp = c.maxHp * (0.8 + this.phase * 0.1); c.maxHp = c.hp; }
-          G.sfx.stoneGrind(this.pos, 1.5); G.ui.toast(`ソウルコアが再生した！（フェーズ${this.phase}）`, 'warn'); this.recover(3);
+          G.sfx.stoneGrind(this.pos, 1.5); G.ui.toast(`魂核が再生した！（フェーズ${this.phase}）`, 'warn'); this.recover(3);
         }
       } else {
         J.hips.position.y = U.damp(J.hips.position.y, 4.2, 3, dt);

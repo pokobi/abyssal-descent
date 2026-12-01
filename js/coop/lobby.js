@@ -633,7 +633,7 @@
     const sec = $('.lb-entry'), join = (qs.get('join') || '').toUpperCase().replace(ALPHA, '').slice(0, 5);
     const name0 = (() => { try { return localStorage.getItem('abyss_coop_name') || ''; } catch (e) { return ''; } })();
     sec.classList.toggle('invite', !!join);
-    sec.innerHTML = `<header class="lb-eh"><div class="lb-logo">ABYSSAL DESCENT</div><h1 class="lb-title">協力プレイ</h1><div class="lb-sub">最大${K.MAX}人で、同じアビスへ降りる</div></header>
+    sec.innerHTML = `<header class="lb-eh"><div class="lb-logo">ABYSSAL DESCENT</div><h1 class="lb-title">協力プレイ</h1><div class="lb-sub">最大${K.MAX}人で、同じ深淵へ降りる</div></header>
       <div class="lb-name"><label for="cl-name">名前</label><div class="lb-field"><input id="cl-name" maxlength="12" value="${esc(name0)}" placeholder="仲間に見える名前" autocomplete="off" spellcheck="false"></div><small>12文字まで</small></div>
       <div class="lb-cards">
         <div class="lb-card host lb-plate lb-great${join ? ' dim' : ''}">
@@ -864,7 +864,7 @@
     for (const id of ids) {
       const d = R.DIFFS[id], on = K.diff.id === id, lock = id === 'extra' && !canX;
       const lv = id === 'extra' ? (on ? K.diff.lv : mx) : 0, mul = id === 'extra' ? xMul(Math.max(1, lv)) : d.mul;
-      const meta = lock ? 'ハードをクリアすると解放' : `全${d.areas}エリア・ガーディアン${d.areas / R.CYCLE}体・敵の強さ ×${fmt(mul)}${id === 'extra' ? '・ソウルランタンなし' : ''}`;
+      const meta = lock ? 'ハードをクリアすると解放' : `全${d.areas}エリア・守護者${d.areas / R.CYCLE}体・敵の強さ ×${fmt(mul)}${id === 'extra' ? '・魂の灯火なし' : ''}`;
       const xl = id === 'extra' && on && !lock ? `<div class="lb-xl">${host ? `<button data-x="-1"${K.diff.lv <= 1 ? ' disabled' : ''}>◀</button>` : ''}<span>EXTRA ${K.diff.lv}</span>${host ? `<button data-x="1"${K.diff.lv >= R.maxExtra() ? ' disabled' : ''}>▶</button>` : ''}</div>` : '';
       const attr = lock ? '' : host ? ` data-d="${id}"` : ` data-dv="${id}"`;
       h += `<${host && !lock ? 'button' : 'div'} class="lb-diff${on ? ' on' : ''}${lock ? ' lock' : ''}${host ? '' : ' ro'}"${attr} style="--dc:${d.col}">
@@ -878,7 +878,7 @@
     }
     // what the number of players does to this run (the same numbers the host's world uses: host.js K.SHARE, K.BOSS_SHARE)
     const n = members().length, sh = K.SHARE || 0.6, bs = K.BOSS_SHARE || 0.6;
-    const ph = `<div class="lb-pc"><span>${n}人</span><p>普通のエリアの敵の数 <b>×${fmt(1 + sh * (n - 1))}</b><br>ガーディアンのHP <b>×${fmt(1 + bs * (n - 1))}</b><br>宝箱 <b>×${n}</b></p></div>`;
+    const ph = `<div class="lb-pc"><span>${n}人</span><p>普通のエリアの敵の数 <b>×${fmt(1 + sh * (n - 1))}</b><br>守護者のHP <b>×${fmt(1 + bs * (n - 1))}</b><br>宝箱 <b>×${n}</b></p></div>`;
     const pc = $('.lb-pcbox'); if (pc._h !== ph) { pc._h = ph; pc.innerHTML = ph; }
     const bc = $('.lb-bigcode'), ch = (K.code || '').split('').map((x) => `<i>${esc(x)}</i>`).join('');
     if (bc._h !== ch) { bc._h = ch; bc.innerHTML = ch; }
@@ -947,28 +947,28 @@
     const R = G.Run, sh = K.SHARE || 0.6, pct = (v) => Math.round(v * 100) + '%';
     const key = (a) => { try { return `<kbd>${esc(G.K(a))}</kbd>`; } catch (e) { return a; } };
     const items = [
-      ['🪔', '倒れた時', 'ランタン・起こす・全滅', [
-        '<b>ソウルランタン</b>が残っていれば、3秒後にその場で起き上がる。ランタンを1つ使い、HPは満タン',
-        `ランタンが無い時は、仲間が横で ${key('interact')} を${K.REVIVE_S || 5}秒長押しすると起き上がる。HPは${pct(K.REVIVE_HP || 0.4)}`,
+      ['🪔', '倒れた時', '灯火・起こす・全滅', [
+        '<b>魂の灯火</b>が残っていれば、3秒後にその場で起き上がる。灯火を1つ使い、HPは満タン',
+        `灯火が無い時は、仲間が横で ${key('interact')} を${K.REVIVE_S || 5}秒長押しすると起き上がる。HPは${pct(K.REVIVE_HP || 0.4)}`,
         '起こされないまま次のエリアへ進むと、HP 50%で戻る。待つ間は仲間を観戦する',
-        '全員が倒れ、誰にもランタンが残っていなければ<b>全滅</b>。冒険は終わる',
-        `${R.DIFFS.extra.name}ではランタンが灯らない`]],
+        '全員が倒れ、誰にも灯火が残っていなければ<b>全滅</b>。冒険は終わる',
+        `${R.DIFFS.extra.name}では灯火が灯らない`]],
       ['💰', '戦利品とコイン', '分け方', [
         '敵を倒すと、誰が倒しても<b>全員</b>にコインが入る',
         '宝箱と倒した敵の持ち物は<b>全員で一つ</b>。早い者勝ちで、漁れるのは一度に1人',
         'エリアの宝箱は人数ぶん多く置かれる',
-        '<b>マーチャントホール</b>の店は一人ずつ別。品ぞろえも、買った物も、リロールも自分だけ。ガーディアンへの道の脇の店も一人ずつ別',
+        '<b>マーチャントホール</b>の店は一人ずつ別。品ぞろえも、買った物も、リロールも自分だけ。守護者への道の脇の店も一人ずつ別',
         'エリアのクリア後に来る<b>トラベリングマーチャント</b>の店は全員で同じ。先に買った人の物になる',
         '地面に置いた物は全員に見え、先に拾った人の物になる',
-        'ガーディアンを倒すと、1人に1つ<b>自分の色の宝箱</b>が出る。開けられるのは自分の箱だけ']],
-      ['✨', 'パーク・マスタリー・スキルストーン', '一人ずつ', [
-        '<b>パーク</b>は各自が選ぶ',
-        '<b>マスタリーブック</b>はガーディアンを倒すと一人に一冊ずつ落ちる。読めるのは自分のブックだけ',
-        '敵が落とす<b>スキルストーン</b>は各自の物。トライアルシュラインに勝つと全員が一つずつ受け取る']],
+        '守護者を倒すと、1人に1つ<b>自分の色の宝箱</b>が出る。開けられるのは自分の箱だけ']],
+      ['✨', '加護・秘伝・刻石', '一人ずつ', [
+        '<b>加護</b>は各自が選ぶ',
+        '<b>秘伝の書</b>は守護者を倒すと一人に一冊ずつ落ちる。読めるのは自分のブックだけ',
+        '敵が落とす<b>刻石</b>は各自の物。トライアルシュラインに勝つと全員が一つずつ受け取る']],
       ['⚔', '敵の数と強さ', '難易度と人数', [
         `敵の強さは難易度で決まる：${['easy', 'normal', 'hard'].map((id) => `${R.DIFFS[id].name} ×${fmt(R.DIFFS[id].mul)}`).join('、')}、${R.DIFFS.extra.name} ×${fmt(xMul(1))}から段ごとに上がる`,
         `1人増えるごとに、普通のエリアの敵が<b>${pct(sh)}</b>増える`,
-        `ガーディアンのHPは1人増えるごとに<b>+${pct(K.BOSS_SHARE || 0.6)}</b>`,
+        `守護者のHPは1人増えるごとに<b>+${pct(K.BOSS_SHARE || 0.6)}</b>`,
         '出口の門とガーディアンホールは、倒れていない全員がそろうと開く']],
       ['🔗', '途中参加と入り直し', 'つながりが切れた時', [
         '冒険中の部屋にも入れる。クラスを選び、仲間のいるエリアから始める。持ち物は初めから',

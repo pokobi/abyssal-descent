@@ -167,7 +167,7 @@
     G.weapons.hidden(true);
     K.sendSelf();
     if (P.revives > 0) {
-      K.msg(`倒れた — ソウルランタンで復活する。残り ランタン${P.revives}`);
+      K.msg(`倒れた — 魂の灯火で復活する。残り ${P.revives}灯`);
       setTimeout(() => { if (P.dead && K.live) K.rise(P.pos, P.stats.maxHp, true); }, 3000);
     } else K.msg('倒れた — 仲間に起こしてもらうか、次のエリアで復帰する');
   };

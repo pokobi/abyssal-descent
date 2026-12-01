@@ -40,8 +40,8 @@
   for (const r of ORD) {
     if (!PT.FAMS.some((f) => PT.famOk(f.id, r))) continue; // a rarity no kind has a weapon of has no part either (no ミシック parts)
     const rn = G.RARITY[r].name;
-    G.PARTS.push({ id: `pt_${r}`, kind: 'part', rarity: r, name: `ウェポンパーツ（${rn}）`, short: 'ウェポンパーツ', icon: PT.ICON, value: Math.round(WPRICE[r] * 0.03),
-      desc: `武器を組み立てるためのパーツ。${rn}のパーツを${PT.NEED}つ集めると、ワークベンチで${rn}の武器を1つ作れる（武器の系統はその場で選ぶ）。下のレアリティのパーツ${PT.NEED}つで、1つ上のレアリティのパーツにもできる。インベントリの枠は取らない。` });
+    G.PARTS.push({ id: `pt_${r}`, kind: 'part', rarity: r, name: `武器の部品（${rn}）`, short: '武器の部品', icon: PT.ICON, value: Math.round(WPRICE[r] * 0.03),
+      desc: `武器を組み立てるための部品。${rn}の部品を${PT.NEED}つ集めると、作業台で${rn}の武器を1つ作れる（武器の系統はその場で選ぶ）。下のレアリティの部品${PT.NEED}つで、1つ上のレアリティの部品にもできる。インベントリの枠は取らない。` });
   }
   G.PART_BY_ID = Object.fromEntries(G.PARTS.map((p) => [p.id, p]));
   PT.R = G.PARTS.map((p) => p.rarity); // the rarities parts come in, lowest first
@@ -128,7 +128,7 @@
       if (PT.count(r) < PT.NEED || run.coins < cost || !cands.includes(w)) return false;
       PT.take(r, PT.NEED); run.coins -= cost;
       PT.give(w);
-      G.ui.toast(`🔧 ${d.name}×${PT.NEED} → ${w.icon} ${w.name}`, 'good'); G.ui.itemCard(w, '[パーツから組み立て]');
+      G.ui.toast(`🔧 ${d.name}×${PT.NEED} → ${w.icon} ${w.name}`, 'good'); G.ui.itemCard(w, '[部品から組み立て]');
       if (done) done();
       return true;
     } };
@@ -149,8 +149,8 @@
   const costTxt = (c) => (c ? `${U.fmt(c)}🪙` : '無料');
   PT.benchInfo = function (free) {
     const have = PT.total(), ready = PT.R.filter((r) => PT.count(r) >= PT.NEED).length;
-    return { icon: '🔧', name: free ? 'パーツワークベンチ（無料）' : 'パーツワークベンチ', rc: '#c8a878', cat: free ? 'パーツの組み立て・繰り上げ（無料・何度でも）' : 'パーツの組み立て・繰り上げ（有料）',
-      desc: have ? `所持しているパーツ ${have}個 — 組み立てられるレアリティ ${ready}` : 'パーツを持っていない。亡骸や宝箱から見つかる。', action: '使う' };
+    return { icon: '🔧', name: free ? '部品の作業台（無料）' : '部品の作業台', rc: '#c8a878', cat: free ? '部品の組み立て・繰り上げ（無料・何度でも）' : '部品の組み立て・繰り上げ（有料）',
+      desc: have ? `所持している部品 ${have}個 — 組み立てられるレアリティ ${ready}` : '部品を持っていない。亡骸や宝箱から見つかる。', action: '使う' };
   };
   // the bench: (1) the rarity (how many parts of each you hold), (2) the kind of weapon, then on the right what it can become
   const esc = U.esc;
@@ -171,8 +171,8 @@
     const dots = (n) => `<span class="pb-dots">${Array.from({ length: PT.NEED }, (_, k) => `<em class="${k < Math.min(n, PT.NEED) ? 'on' : ''}"></em>`).join('')}</span>`;
     const render = () => {
       const coins = gm.run.coins;
-      const head = `<div class="pb-head"><div class="pb-title">🔧 パーツワークベンチ <span class="pb-tag ${free ? 'free' : ''}">${free ? '無料・何度でも' : '有料'}</span></div><div class="pb-coins">🪙 ${U.fmt(coins)}</div></div>
-        <div class="pb-rule">パーツ${PT.NEED}つで武器を1つ組み立てる：① パーツのレアリティを選ぶ → ② 武器の系統を選ぶ → ③ 出る武器から1つ選ぶ。下のレアリティのパーツ${PT.NEED}つで、1つ上のレアリティのパーツにもできる。</div>`;
+      const head = `<div class="pb-head"><div class="pb-title">🔧 部品の作業台 <span class="pb-tag ${free ? 'free' : ''}">${free ? '無料・何度でも' : '有料'}</span></div><div class="pb-coins">🪙 ${U.fmt(coins)}</div></div>
+        <div class="pb-rule">部品${PT.NEED}つで武器を1つ組み立てる：① 部品のレアリティを選ぶ → ② 武器の系統を選ぶ → ③ 出る武器から1つ選ぶ。下のレアリティの部品${PT.NEED}つで、1つ上のレアリティの部品にもできる。</div>`;
       const rars = PT.R.map((r) => {
         const n = PT.count(r), ok = n >= PT.NEED;
         return `<button class="pb-c pb-r${n ? ' have' : ''}${ok ? ' ok' : ''}${selR === r ? ' sel' : ''}" data-r="${r}" style="--rc:${G.ui.R(r)}"><span class="pb-rn">${G.RARITY[r].name}</span><span class="pb-rc"><b>${n}</b><i>/${PT.NEED}</i></span>${dots(n)}</button>`;
@@ -182,7 +182,7 @@
         if (!pool.length) return `<div class="pb-f none" title="${esc(G.RARITY[selR].name)}の${esc(f.name)}武器はない"><span class="pb-fi">${f.icon}</span><span class="pb-fn">${esc(f.name)}</span><small>なし</small></div>`;
         return `<button class="pb-f${selF === f.id ? ' sel' : ''}${fav ? ' fav' : ''}" data-f="${f.id}" style="--rc:${G.ui.R(selR)}"><span class="pb-fi">${f.icon}</span><span class="pb-fn">${esc(f.name)}</span><small>${pool.length}種</small>${fav ? '<em class="pb-fav">おすすめ</em>' : ''}</button>`;
       }).join('');
-      const left = `<div class="pb-pick"><div class="pb-step"><b>1</b>パーツのレアリティ</div><div class="pb-rars">${rars}</div>
+      const left = `<div class="pb-pick"><div class="pb-step"><b>1</b>部品のレアリティ</div><div class="pb-rars">${rars}</div>
         <div class="pb-step"><b>2</b>武器の系統<small>（${RN(selR)}の武器があるもの）</small></div><div class="pb-fams">${fams}</div></div>`;
       wrap.innerHTML = `${head}<div class="pb-main">${left}<div class="pb-side">${side(coins)}</div></div><div class="pb-foot"><button class="btn" id="pb-close">閉じる</button></div>`;
       wrap.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { selR = b.dataset.r; if (selF && !PT.famOk(selF, selR)) selF = null; cands = null; G.sfx.ui('click'); render(); }; });
@@ -196,16 +196,16 @@
     const side = (coins) => {
       const r = selR, d = G.PART_BY_ID[PT.id(r)], f = selF && PT.FAM_BY_ID[selF], n = PT.count(r), to = PT.next(r);
       const mc = PT.makeCost(r, free), uc = to ? PT.upCost(to, free) : 0;
-      const top = `<div class="pb-sel" style="--rc:${G.ui.R(r)}"><span class="pb-big">${f ? f.icon : PT.ICON}</span><div><div class="pb-nm">${f ? `${esc(f.name)}の武器` : esc(d.short)}</div><div>${RN(r)}のパーツ　所持 <b>${n}</b> / ${PT.NEED}</div></div></div>`;
+      const top = `<div class="pb-sel" style="--rc:${G.ui.R(r)}"><span class="pb-big">${f ? f.icon : PT.ICON}</span><div><div class="pb-nm">${f ? `${esc(f.name)}の武器` : esc(d.short)}</div><div>${RN(r)}の部品　所持 <b>${n}</b> / ${PT.NEED}</div></div></div>`;
       if (cands) {
         return `${top}<div class="pb-sec">組み立てる武器<small>（${esc(f.name)}・${RN(r)}の全${cands.cands.length}種）</small></div><div class="pb-cands${cands.cands.length > 3 ? ' many' : ''}">${cands.cands.map((w, i) => `<button class="pb-cand" data-w="${i}" style="--rc:${G.ui.R(w.rarity)}"><span class="pb-ci">${w.icon}</span><div><b>${esc(w.name)}</b><small>${esc(w.cat || '')}</small><div class="pb-cs">${w.kind === 'melee' ? G.Areas.meleeCard(w) : G.Areas.gunCard(w)}</div></div></button>`).join('')}</div>
-          <div class="pb-note">パーツ${PT.NEED}つ${mc ? `と ${U.fmt(mc)}🪙` : ''}は、選んだときに使う。</div><button class="btn" id="pb-cback">↩ やめる</button>`;
+          <div class="pb-note">部品${PT.NEED}つ${mc ? `と ${U.fmt(mc)}🪙` : ''}は、選んだときに使う。</div><button class="btn" id="pb-cback">↩ やめる</button>`;
       }
       const canMake = !!f && n >= PT.NEED && coins >= mc, canUp = !!to && n >= PT.NEED && coins >= uc;
       const actions = `<div class="pb-acts">
-        <button class="btn primary" id="pb-make"${canMake ? '' : ' disabled'}><span>🔧 組み立てる</span><small>${G.RARITY[r].name}のパーツ×${PT.NEED}・${costTxt(mc)}</small></button>
-        ${to ? `<button class="btn" id="pb-up"${canUp ? '' : ' disabled'}><span>⏫ 繰り上げ → ${G.RARITY[to].name}</span><small>パーツ×${PT.NEED} → 1・${costTxt(uc)}</small></button>` : '<div class="pb-note">これより上のレアリティのパーツはない。</div>'}
-      </div>${n < PT.NEED ? `<div class="pb-note">${RN(r)}のパーツがあと ${PT.NEED - n} 個で使える。</div>` : !f ? '<div class="pb-note">② で武器の系統を選ぶと組み立てられる。</div>' : coins < Math.min(mc, to ? uc : mc) ? '<div class="pb-note">コインが足りない。</div>' : ''}`;
+        <button class="btn primary" id="pb-make"${canMake ? '' : ' disabled'}><span>🔧 組み立てる</span><small>${G.RARITY[r].name}の部品×${PT.NEED}・${costTxt(mc)}</small></button>
+        ${to ? `<button class="btn" id="pb-up"${canUp ? '' : ' disabled'}><span>⏫ 繰り上げ → ${G.RARITY[to].name}</span><small>部品×${PT.NEED} → 1・${costTxt(uc)}</small></button>` : '<div class="pb-note">これより上のレアリティの部品はない。</div>'}
+      </div>${n < PT.NEED ? `<div class="pb-note">${RN(r)}の部品があと ${PT.NEED - n} 個で使える。</div>` : !f ? '<div class="pb-note">② で武器の系統を選ぶと組み立てられる。</div>' : coins < Math.min(mc, to ? uc : mc) ? '<div class="pb-note">コインが足りない。</div>' : ''}`;
       if (!f) return `${top}${actions}`;
       const pool = PT.pool(f.id, r);
       const chips = pool.slice(0, 18).map((w) => `<span class="pb-chip" title="${esc(w.name)}">${w.icon}<em>${esc(w.name)}</em></span>`).join('') + (pool.length > 18 ? `<span class="pb-chip more">ほか${pool.length - 18}種</span>` : '');

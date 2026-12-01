@@ -199,7 +199,7 @@
     if (tmp) { G.scene.remove(tmp); }
     if (skyOff) skyOff();
     try { warmViewmodel(r); } catch (e) { /* ignore */ }
-    try { if (G.Tome && G.Tome.warm) G.Tome.warm(r); } catch (e) { /* made at its first fall */ }   // (the マスタリーブック: its pictures and its shaders in the world, tome.js)
+    try { if (G.Tome && G.Tome.warm) G.Tome.warm(r); } catch (e) { /* made at its first fall */ }   // (the 秘伝の書: its pictures and its shaders in the world, tome.js)
     // (the skill stones, the sign over a skilled foe, the shrine of trial's bell and relief: skillstone.js)
     try { if (G.SkillStone && G.SkillStone.warm) G.SkillStone.warm(r); } catch (e) { /* made at the first one */ }
     try { await warmShapes(); } catch (e) { /* ignore */ }
@@ -312,7 +312,7 @@
 })();
 
 // more of each area's late kit (game.js enterArea, under the area's own lights):
-//  - the マスタリーブック as it falls (tome.js kitObj): warmed only at boot, under the title's lights, the first to fall in an area of other
+//  - the 秘伝の書 as it falls (tome.js kitObj): warmed only at boot, under the title's lights, the first to fall in an area of other
 //    lights made its shaders again there
 //  - what of the area lies hidden until it is wanted and casts a shadow then (the shrine's fence, rising round its trial): the shader
 //    of its shadow is made as it is drawn, and the warm-up draws only what is shown - one shown stand-in for each such surface and shape

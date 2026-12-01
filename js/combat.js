@@ -430,7 +430,7 @@
         C.coins(Math.round(G.Run.income(bonus)), null);
       }
       if (info.head) G.ui.feed('ヘッドショット', 'hs');
-      if (e.elite) G.ui.feed(`エリート撃破 ${e.def.name}`, 'big');
+      if (e.elite) G.ui.feed(`精鋭撃破 ${e.def.name}`, 'big');
     }
     C._noCoins = !!e.bossSpawn; // kill hooks (bounties, midas...) pay nothing for boss adds either
     try { G.buffs.emit('onKill', { e, pos: e.centerPos(), head: !!info.head, src: info.src, overkill: overkill || 0, weapon: info.weapon, proc: info.proc }); } finally { C._noCoins = false; }

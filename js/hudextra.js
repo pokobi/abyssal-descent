@@ -26,7 +26,7 @@
   // each: { icon, name, n (count badge), ready (bool), frac (cooldown progress 0..1, 1 = ready), note }
   function guards() {
     const out = [], t = G.game.time, mx = P.stats.maxHp, run = G.game.run;
-    if (P.revives > 0) out.push({ kind: 'revive', icon: '🪔', name: 'ソウルランタン', n: P.revives, ready: true, frac: 1, note: '死亡時に復活できる' });
+    if (P.revives > 0) out.push({ kind: 'revive', icon: '🪔', name: '魂の灯火', n: P.revives, ready: true, frac: 1, note: '死亡時に復活できる' });
     const fairy = P.itemCount ? P.itemCount('h_fairy') : 0;
     if (fairy > 0) out.push({ kind: 'revive', icon: '🧚', name: 'フェアリーボトル', n: fairy > 1 ? fairy : 0, ready: true, frac: 1, note: '死亡時に自動で全快復活' });
     if (P.has('d_phoenix') && !P.phoenixUsed) out.push({ kind: 'revive', icon: '🐦', name: 'フェニックス', ready: true, frac: 1, note: '1回だけ全快復活＋大爆発' });
@@ -123,7 +123,7 @@
   HX.anomalyAlert = function (ids) {
     const D = G.Depth;
     const el = document.createElement('div'); el.id = 'anom-alert';
-    el.innerHTML = `<div class="aa-head">⚠ アノマリー発生 ⚠</div>` + ids.map((id) => { const a = D.ANOM_BY_ID[id]; return `<div class="aa-row"><span class="aa-ic">${a.icon}</span><div><b>${a.name}</b><div>${a.desc}</div></div></div>`; }).join('');
+    el.innerHTML = `<div class="aa-head">⚠ 異変発生 ⚠</div>` + ids.map((id) => { const a = D.ANOM_BY_ID[id]; return `<div class="aa-row"><span class="aa-ic">${a.icon}</span><div><b>${a.name}</b><div>${a.desc}</div></div></div>`; }).join('');
     document.getElementById('anom-alert') && document.getElementById('anom-alert').remove();
     G.ui.el.hud.appendChild(el);
     const fl = document.createElement('div'); fl.id = 'anom-flash'; document.body.appendChild(fl);

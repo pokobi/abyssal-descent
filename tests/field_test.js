@@ -41,7 +41,7 @@ const only = process.argv.slice(2);
             } catch (e) { out.errs.push('area ' + area + ' seed ' + s + ': ' + e.message); }
           }
           out.ms = Math.round((performance.now() - t0) / Math.max(1, out.n));
-          for (const kind of ['event', 'shrine', 'forge', 'alchemy', 'vault', 'casino', 'trial', 'dojo']) {
+          for (const kind of ['event', 'shrine', 'forge', 'alchemy', 'vault', 'casino', 'trial', 'dojo', 'arsenal']) {
             try { const w = LG.room(9, 4242 + kind.length, kind, 3); if (w && w.exits && w.exits.length) out.rooms++; else out.errs.push('room ' + kind + ': no exits'); } catch (e) { out.errs.push('room ' + kind + ': ' + e.message); }
           }
           try { const w = LG.shop(6, 777, 1); if (w) out.rooms++; } catch (e) { out.errs.push('shop: ' + e.message); }
@@ -60,7 +60,7 @@ const only = process.argv.slice(2);
       check(r.falls <= 1, `${key}: its own generator builds the areas (${r.n - r.falls}/${r.n}, at most one fall-back)`);
       check(r.exits === r.n, `${key}: three exits in every area (${r.exits}/${r.n})`);
       check(r.chests >= r.n * 0.8, `${key}: chests are placed (${r.chests} in ${r.n} areas)`);
-      check(r.rooms === 9, `${key}: rooms and the merchant's hall build (${r.rooms}/9)`);
+      check(r.rooms === 10, `${key}: rooms and the merchant's hall build (${r.rooms}/10)`);
       check(r.boss === 5, `${key}: the guardian's hall builds for 5 guardians (${r.boss}/5)`);
       check(r.ms < 400, `${key}: an area builds in ${r.ms} ms`);
     }

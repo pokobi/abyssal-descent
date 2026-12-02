@@ -626,6 +626,7 @@
     forge: { c: '#d05010', k: 0.32, fog: 1.05, amb: 1.0, vig: 'rgba(120,40,0,0.45)', p: [1, 0.5, 0.15] },
     alchemy: { c: '#28a868', k: 0.28, fog: 0.95, amb: 1.05, vig: 'rgba(10,75,45,0.4)', p: [0.4, 1, 0.7] },
     dojo: { c: '#a07a40', k: 0.18, fog: 1.0, amb: 1.0, vig: 'rgba(80,55,20,0.35)', p: [1, 0.85, 0.55] },
+    arsenal: { c: '#6a7480', k: 0.16, fog: 1.0, amb: 0.95, vig: 'rgba(30,34,40,0.4)', p: [0.85, 0.85, 0.8] },
   };
   GM.applyMood = function (kind) {
     GM.sceneTint = null; GM._skyBase = null;
@@ -1112,6 +1113,7 @@
       if (kind === 'shrine') { G.Areas.setupShrine(); GM.objective = { icon: '⛩️', text: () => `祭壇で祈れ（${G.K('interact')}）`, done: true }; }
       if (G.Rooms2.KINDS.includes(kind)) G.Rooms2.setup(kind);
       if (G.Rooms3 && G.Rooms3.KINDS.includes(kind)) G.Rooms3.setup(kind);
+      if (G.Arsenal && G.Arsenal.KINDS.includes(kind)) G.Arsenal.setup(kind);
       if (kind === 'forge') { G.Areas.setupForge(); GM.objective = { icon: '⚒️', text: () => `金床で防具の引き直しと修理ができる（${G.K('interact')}）`, done: true }; }
       if (kind === 'alchemy') { G.Areas.setupAlchemy(); GM.objective = { icon: '⚗️', text: () => { const cz = G.world && G.world.interactables.find((i) => i.type === 'cauldron'), left = Math.max(0, 2 - (cz && cz.used || 0)); return left > 0 ? `練成釜で装備や品を練成しろ（残り${left}回 · ${G.K('interact')}）` : '練成を終えたら次の門へ進め'; }, done: true }; }
       G.Areas.openGates(true); GM.areaCleared = true;
@@ -2200,6 +2202,7 @@
     if (G.Tome) G.Tome.consider(consider); // (a guardian's 秘伝の書 on the floor)
     if (G.SkillStone) G.SkillStone.consider(consider); // (a skill stone on the floor, the stones of a shrine of trial: skillstone.js, shrine.js)
     if (G.Lobby) G.Lobby.consider(consider); // (the stations of the hall of descent, lobby.js)
+    if (G.Arsenal) G.Arsenal.consider(consider); // (the three plinths of the armoury, arsenal.js)
     if (GM.shop) {
       for (const o of GM.shop.offers) if (!o.sold) { consider(o.pos, 0.6, { type: 'offer', o }); retag(o); }
       if (GM.stage === 'shop') {

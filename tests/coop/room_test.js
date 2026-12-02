@@ -24,7 +24,7 @@ const PORT = +process.env.COOP_PORT || 9961;
     for (const pg of [h, g]) await pg.running();
     await g.eval('G.game.dev = { god: true, speed: 1 }; G.game.run.coins = 99999; 1');
     await sleep(1000);
-    const kinds = ['shop', 'event', 'shrine', 'forge', 'alchemy', 'casino', 'bank', 'auction', 'merc', 'offering', 'dojo'];
+    const kinds = ['shop', 'event', 'shrine', 'forge', 'alchemy', 'casino', 'bank', 'auction', 'merc', 'offering', 'dojo', 'arsenal'];
     let n = 2, used = 0;
     const errs = () => h.errs.length + g.errs.length;
     for (const kind of kinds) {

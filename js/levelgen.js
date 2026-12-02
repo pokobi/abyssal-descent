@@ -3610,6 +3610,7 @@
       w.npcSpots.push(c);
       G.Rooms2.decor(w, kind, c, rng);
     } else if (G.Rooms3 && G.Rooms3.KINDS.includes(kind)) G.Rooms3.build(w, kind, W, D, cz); // (the training hall: rooms3.js)
+    else if (G.Arsenal && G.Arsenal.KINDS.includes(kind)) G.Arsenal.build(w, kind, W, D, cz); // (the armoury: arsenal.js)
     w.spawn = { x: W / 2, y: 0, z: D - 4.5, yaw: 0 };
     w.isRoom = kind;
     validate(w);

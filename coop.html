@@ -44,11 +44,11 @@
   };
   var hash = function (texts) { var v = 0; for (var j = 0; j < texts.length; j++) { var h = texts[j]; for (var i = 0; i < h.length; i++) v = (v * 31 + h.charCodeAt(i)) | 0; } return (v >>> 0).toString(36); };
   fetch('index.html', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (h) {
-    var srcs = []; h.replace(/<script src="(js\/[^"]+)"/g, function (m, s) { srcs.push(s); });
+    var srcs = []; h.replace(/<script src="(js\/[^"?]+)[^"]*"/g, function (m, s) { srcs.push(s); });
     var all = srcs.concat(FILES.map(function (f) { return 'js/coop/' + f + '.js'; }));
     return Promise.all(all.map(function (s) { return fetch(s, { cache: 'no-cache' }).then(function (r) { return r.text(); }).catch(function () { return ''; }); })).then(function (t) { return [h, hash([h].concat(t))]; });
   }).then(function (a) {
-    var cb = '?v=' + a[1], h = a[0].replace(/(<script src="js\/[^"]+?)"/g, '$1' + cb + '"'), v = a[1];
+    var cb = '?v=' + a[1], h = a[0].replace(/(<script src="js\/[^"?]+)[^"]*"/g, '$1' + cb + '"'), v = a[1];
     var tags = '<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>'
       + FILES.map(function (f) { return '<script src="js/coop/' + f + '.js' + cb + '"><\/script>'; }).join('');
     window.COOP_VER = v;

@@ -73,7 +73,7 @@
         </div>
       </div>
       <div class="wc-grid">${tiles}</div>${legend}
-      <div class="wc-att">${atts}</div>${G.weapons.FALLOFF[d.arch] ? `<div class="wc-attd"><div><span>📉 距離減衰</span>遠くの敵ほどダメージが下がる</div></div>` : `<div class="wc-attd"><div><span>🎯 減衰なし</span>距離によってダメージが下がらない</div></div>`}${attDesc}</div>`;
+      <div class="wc-att">${atts}</div>${G.weapons.FALLOFF[d.arch] ? `<div class="wc-attd"><div><span>📉 距離減衰</span>遠くの敵ほどダメージが下がる</div></div>` : `<div class="wc-attd"><div><span>🎯 減衰なし</span>距離によってダメージが下がらない</div></div>`}${trait ? `<div class="wc-attd"><div><span>${trait.icon} ${esc(trait.name)}</span>${esc(trait.desc)}</div></div>` : ''}${attDesc}</div>`;
   }
   function meleeCard() {
     const m = P.melee, d = m.def, s = G.weapons.meleeStats(m), st = P.stats, B = G.PLAYER_BASE;

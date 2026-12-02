@@ -60,7 +60,7 @@ const only = process.argv.slice(2);
       check(r.falls <= 1, `${key}: its own generator builds the areas (${r.n - r.falls}/${r.n}, at most one fall-back)`);
       check(r.exits === r.n, `${key}: three exits in every area (${r.exits}/${r.n})`);
       check(r.chests >= r.n * 0.8, `${key}: chests are placed (${r.chests} in ${r.n} areas)`);
-      check(r.rooms === 8, `${key}: rooms and the merchant's hall build (${r.rooms}/8)`);
+      check(r.rooms === 9, `${key}: rooms and the merchant's hall build (${r.rooms}/9)`);
       check(r.boss === 5, `${key}: the guardian's hall builds for 5 guardians (${r.boss}/5)`);
       check(r.ms < 400, `${key}: an area builds in ${r.ms} ms`);
     }

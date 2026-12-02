@@ -396,7 +396,7 @@
       <div class="mc-row"><span class="cls-tag">銃</span>${piece(kg, Object.values(kit.atts).map((a) => G.ATT_BY_ID[a]).filter(Boolean).map((a) => `${a.icon}${esc(a.name)}付き`).join('・'))}</div>
       <div class="mc-row"><span class="cls-tag">近接</span>${piece(km, '')}</div>
       <div class="mc-row"><span class="cls-tag">スキル</span>${piece(ks, `Lv${(kit.lv | 0) + 1}`)}</div>
-      <div class="mc-row"><span class="cls-tag">アルト</span>${piece(ku, '')}</div>
+      <div class="mc-row"><span class="cls-tag">アルティメット</span>${piece(ku, '')}</div>
       <div class="mc-row"><span class="cls-tag">防具</span><span class="mc-pc${kit.armor.length ? '' : ' none'}"><b>${esc(armorTxt)}</b></span></div>
       ${kit.gren ? `<div class="mc-row"><span class="cls-tag">投擲</span>${piece(G.ITEM_BY_ID[kit.gren.id], `×${kit.gren.n}`)}</div>` : ''}
       <div class="mc-note">育てなくてもクリアできる。上がるのはレア・Lv3・アンコモンの防具まで。</div></div>`;

@@ -1081,9 +1081,10 @@
   };
   // the player's money in a bold framed box (merchant, pawn shop, vending stone, gambling ...)
   UI.coinBox = (cls) => `<div class="coinbox ${cls || ''}"><span>🪙</span><b>${U.fmt((G.game.run && G.game.run.coins) || 0)}</b><small>所持金</small></div>`;
-  UI.choice = function (title, desc, options, cancel) {
-    // the money is shown once, in the framed box at the top right: a "所持 🪙n" written in the text is taken out of it
-    const coins = /所持 🪙/.test(desc || '');
+  UI.choice = function (title, desc, options, cancel, opt) {
+    // the money is shown once, in the framed box at the top right: a "所持 🪙n" written in the text is taken out of it (opt.coins: the box
+    // without one - a counter you come back to shows it always)
+    const coins = !!(opt && opt.coins) || /所持 🪙/.test(desc || '');
     if (coins) desc = desc.replace(/所持 🪙[\d,]+[　 ]*/g, '').replace(/(?:<br>|[　 ])+$/, '');
     const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);position:relative">${coins ? UI.coinBox('float') : ''}<h2>${title}</h2><div style="font-size:13.5px;color:#ddd3c0;line-height:1.6">${desc || ''}</div><div class="choice-list">${options.map((o, i) => `<div class="choice${o.disabled ? ' disabled' : ''}" data-i="${i}" ${o.tip ? o.tip : ''}><span class="ci">${o.icon}</span><div style="flex:1"><b>${U.esc(o.label)}</b>${o.sub ? `<div style="font-size:12px;color:var(--dim)">${o.sub}</div>` : ''}</div>${o.aside ? `<button class="choice-aside" data-i="${i}" title="${U.esc(o.aside.tip || '')}"${o.aside.hidden ? ' style="visibility:hidden" tabindex="-1"' : ''}>${o.aside.icon}</button>` : ''}</div>`).join('')}</div>${cancel ? '<div style="margin-top:14px;text-align:right"><button class="btn small" id="c-cancel">キャンセル</button></div>' : ''}</div>`, 'dim');
     s.querySelectorAll('.choice-aside').forEach((el) => el.onclick = (ev) => { ev.stopPropagation(); G.sfx.ui('click'); const a = options[+el.dataset.i].aside; if (a && a.onPick) a.onPick(); });
@@ -1182,7 +1183,9 @@
       UI.el.screens.appendChild(ov);
       // (the images of the screen's frames and panels are fetched and decoded only when something first uses them: drawn before they
       // are, the warm-up drew none of them, and the GPU still stopped at the first real screen to make what draws them - 70 - 180 ms)
-      const urls = new Set(), grab = (cs) => { for (const k of ['backgroundImage', 'borderImageSource', 'maskImage', 'webkitMaskImage', 'listStyleImage']) { const v = cs[k]; if (v && v !== 'none') for (const m of v.matchAll(/url\(["']?([^"')]+)["']?\)/g)) urls.add(m[1]); } };
+      // (a url is read whole, quotes and all: the frames are SVG data urls with ' inside and url(%23g) - a gradient of their own - in
+      // them, and a looser pattern took that inner '%23g' for an address of the page: a 404, and the frames themselves never decoded)
+      const urls = new Set(), grab = (cs) => { for (const k of ['backgroundImage', 'borderImageSource', 'maskImage', 'webkitMaskImage', 'listStyleImage']) { const v = cs[k]; if (v && v !== 'none') for (const m of v.matchAll(/url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^"'()\s]+))\s*\)/g)) urls.add((m[1] ?? m[2] ?? m[3]).replace(/\\(.)/g, '$1')); } };
       for (const el of ov.querySelectorAll('*')) { grab(getComputedStyle(el)); grab(getComputedStyle(el, '::before')); grab(getComputedStyle(el, '::after')); }
       await Promise.race([Promise.all([...urls].map((u) => { const im = new Image(); im.src = u; return im.decode().catch(() => null); })), new Promise((ok) => setTimeout(ok, 3000))]);
       // (then drawn until the frames come quickly again: the GPU has made what it needed - at most 3 s)

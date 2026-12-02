@@ -82,7 +82,7 @@
   const PSC = [[1, 0xff7a20], [2, 0x6ad040], [4, 0xffe060], [8, 0x70b0ff], [32, 0xd0b0ff]];
   function effects(B, rp, dt) {
     const hk = Math.max(0.001, Math.min(1, rp.hp / (rp.maxHp || 1)));
-    B.hpFg.scale.x = 0.8 * hk; B.hpFg.material.color.setHex(hk < 0.3 ? 0xff5a40 : hk < 0.6 ? 0xffc040 : 0x6fd06f); B.hpFg.visible = B.hpBg.visible = !rp.dead;
+    B.hpFg.scale.x = 0.8 * hk; B.hpFg.center.x = 0.5 / hk; /* (it empties from the right: its left end stays where the full bar's is) */ B.hpFg.material.color.setHex(hk < 0.3 ? 0xff5a40 : hk < 0.6 ? 0xffc040 : 0x6fd06f); B.hpFg.visible = B.hpBg.visible = !rp.dead;
     // the grapple line
     const end = K.hookEnd(rp);
     if (end) G.fx.seg(V(rp.pos.x, rp.pos.y + 1.2, rp.pos.z), end, 0xc0b090, 0.03, 0.05);

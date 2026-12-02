@@ -1139,7 +1139,7 @@
     // (a one-off meeting offers leaving as one of its choices; a counter you come back to - a shop, the bank, the stele - is left by
     // its cancel button alone)
     if (!ev.repeat) choices.push({ icon: '🚶', label: '立ち去る', sub: '何もしない', onPick: () => {} });
-    GM.modal(`${ev.icon} ${ev.npc}`, ev.text.replace(/\n/g, '<br>'), choices);
+    GM.modal(`${ev.icon} ${ev.npc}`, ev.text.replace(/\n/g, '<br>'), choices, { coins: !!ev.repeat });
   };
 
   // ---------------- shrine / forge ----------------

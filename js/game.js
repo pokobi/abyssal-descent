@@ -2525,12 +2525,12 @@
       }
     }
   }
-  GM.modal = (t, d, o) => modal(t, d, o);
-  function modal(title, desc, options) {
+  GM.modal = (t, d, o, opt) => modal(t, d, o, opt);
+  function modal(title, desc, options, opt) {
     GM.state = 'modal';
     I.exitLock();
     const wrap = options.map((o) => Object.assign({}, o, { onPick: () => { o.onPick(); if (GM._keepModal) { GM._keepModal = false; return; } GM.resume(); } }));
-    G.ui.choice(title, desc, wrap, () => GM.resume());
+    G.ui.choice(title, desc, wrap, () => GM.resume(), opt);
   }
   const C_orb = (pos) => G.combat.spawnPickup('orb', pos, 15 + GM.area);
   // one item at most per chest; the chest's grade decides how rare it is

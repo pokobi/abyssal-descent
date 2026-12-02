@@ -183,7 +183,7 @@
     G.weapons.hidden(false);
     G.sfx.heal(); G.ui.showHud(true);
   };
-  // (rejoin: a guest cut off is offered the way back into the same room, with what it carried - the host keeps it by name, host.js K.saved)
+  // (rejoin: a guest cut off is offered the way back into the same room, with what it carried - the host keeps it by the page's id, host.js K.saved)
   K.ended = function (title, sub, rejoin) {
     K.live = false;
     const g = GM();
@@ -554,7 +554,7 @@
       K.installHost();
       K.installBossObjHost();
     } else {
-      t.onpeer = () => { K._lineUp = 1; K.send({ t: 'hi', v: window.COOP_VER, name }); };
+      t.onpeer = () => { K._lineUp = 1; K.send({ t: 'hi', v: window.COOP_VER, name, pid: K.pid() }); };
       K.installGuest();
       K.installBossObjGuest();
     }
@@ -581,6 +581,15 @@
       return r;
     };
   };
+  // This page's own short id, said with its name: what the host keeps for one cut off is kept under it (host.js K.saved), so two of one
+  // name do not take each other's things. Kept for the tab (sessionStorage): a reload or the way back in (K.rejoin) keeps it; another tab
+  // of the same browser - a second player on the same machine - has its own
+  K.pid = function () {
+    if (K._pid) return K._pid;
+    try { K._pid = sessionStorage.getItem('abyss_coop_pid') || ''; } catch (e) { /* no storage */ }
+    if (!K._pid) { K._pid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); try { sessionStorage.setItem('abyss_coop_pid', K._pid); } catch (e) { /* no storage: this page's life only */ } }
+    return K._pid;
+  };
   K.handlers.hi = function (m, from) {
     const rp = K.players.get(from); if (!rp) return;
     if (m.v !== window.COOP_VER) { K.send({ t: 'no', why: 'ゲームのバージョンが違います。ページを再読み込みしてください' }, from); K.players.delete(from); return; }
@@ -589,6 +598,7 @@
     const old = [...K.players.values(), ...K.pend.values()].find((p) => p.id && p.id !== from && p.name === m.name && performance.now() - p.seen > 2000);
     if (old) K.drop(old.id);
     if (K.players.size + K.pend.size > K.MAX) { K.send({ t: 'no', why: '部屋が満員です' }, from); K.players.delete(from); return; }
+    rp.pid = typeof m.pid === 'string' ? m.pid.slice(0, 16) : '';
     rp.name = m.name; rp.rdy = false; rp.waitT = Math.min(rp.waitT || 0, performance.now() + 12000); // (it has spoken: of the 30 s given to a line that has just opened, 12 s are left for its page to settle; after that one that falls silent is let go as anyone is)
     // a run under way: one who comes in waits outside it (K.pend) - choosing a class in the lobby - until it says it comes in ('lj')
     if (K.live) {

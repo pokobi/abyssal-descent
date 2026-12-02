@@ -439,13 +439,22 @@
     // (17: the skill it uses, foeskill.js; 18: a foe of the shrine of trial, shrine.js)
     const esRow = (e) => [e._nid, e.def.id, e.level, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), e.maxHp, Math.round(e.shield), e.maxShield, e.elite ? 1 : 0, r2(e.model.scale / (e.elite ? 1.15 : 1)), e.def.name, (e.noReward ? 1 : 0) | (e.noLoot ? 2 : 0) | (e.bossSpawn ? 4 : 0) | (e.cursed ? 8 : 0) | (e.champion ? 16 : 0) | (e.marked ? 32 : 0) | (e.graveSpawn ? 64 : 0), e.mut ? e.mutCol || 0xffffff : 0, e.mut ? Object.keys(e.mut).join(',') : '', e.fsk ? e.fsk.id : 0, e.ordeal ? 1 : 0];
     // ---------------- someone joins a run under way (or comes back after losing the connection, with what they carried when last seen) ----------------
+    // (kept under the page's own id (core.js K.pid), not the name: two players may well share a name, the default プレイヤー first of all,
+    // and each one's things are their own. A page that said no id is kept under its name)
     K.saved = {};
-    K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp) K.saved[rp.name] = m.d; };
+    const saveKey = (rp) => (rp.pid ? 'p:' + rp.pid : 'n:' + rp.name);
+    K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp) K.saved[saveKey(rp)] = { name: rp.name, d: m.d }; };
     K.lateJoin = function (to, name) {
-      // (what was kept under a name is given back only to one coming back: while another of that name is still here, it is theirs - two
-      // players may well share a name, the default プレイヤー first of all)
-      const taken = [...K.players.values()].some((rp) => rp.id !== to && rp.name === name);
-      K.send({ t: 'late', pc: K._pcUsed || 1, n: GM.area, kind: GM.stage, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), route: GM.route, snap: (!taken && K.saved[name]) || null }, to);
+      const me = K.players.get(to) || K.pend.get(to);
+      let snap = me && K.saved[saveKey(me)];
+      // (one coming back from another tab, or a browser opened again, has a new id: what was kept for a player of its name who is no
+      // longer here is given - only when there is one such, and never what is kept for one still here)
+      if (!snap) {
+        const here = new Set([...K.players.values()].filter((rp) => rp.id !== to).map(saveKey));
+        const left = Object.keys(K.saved).filter((k) => K.saved[k].name === name && !here.has(k));
+        if (left.length === 1) { snap = K.saved[left[0]]; delete K.saved[left[0]]; if (me) K.saved[saveKey(me)] = snap; } // (theirs from now on, under the new id)
+      }
+      K.send({ t: 'late', pc: K._pcUsed || 1, n: GM.area, kind: GM.stage, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), route: GM.route, snap: (snap && snap.d) || null }, to);
     };
     K.handlers.need = function (m, from) { const e = known.get(m.id); if (e && e.alive) K.send({ t: 'es', a: [esRow(e)] }, from); };
     K.handlers.ready = function (m, from) {

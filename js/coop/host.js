@@ -442,7 +442,10 @@
     K.saved = {};
     K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp) K.saved[rp.name] = m.d; };
     K.lateJoin = function (to, name) {
-      K.send({ t: 'late', pc: K._pcUsed || 1, n: GM.area, kind: GM.stage, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), route: GM.route, snap: K.saved[name] || null }, to);
+      // (what was kept under a name is given back only to one coming back: while another of that name is still here, it is theirs - two
+      // players may well share a name, the default プレイヤー first of all)
+      const taken = [...K.players.values()].some((rp) => rp.id !== to && rp.name === name);
+      K.send({ t: 'late', pc: K._pcUsed || 1, n: GM.area, kind: GM.stage, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), route: GM.route, snap: (!taken && K.saved[name]) || null }, to);
     };
     K.handlers.need = function (m, from) { const e = known.get(m.id); if (e && e.alive) K.send({ t: 'es', a: [esRow(e)] }, from); };
     K.handlers.ready = function (m, from) {

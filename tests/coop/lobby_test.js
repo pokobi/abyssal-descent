@@ -85,7 +85,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(await h.eval("G.Coop.players.get(1).name === 'プレイヤー'"), 'an empty name is プレイヤー');
     await g.eval("G.Coop.setName('<img src=x onerror=window.__x=1>'); 1"); await h.until("/img/.test(G.Coop.players.get(1).name)", 8000).catch(() => {});
     await sleep(500);
-    check(await h.eval("!window.__x && !document.querySelector('#coop-hall img, #coop-chat img') && /&lt;img/.test(document.getElementById('coop-hall').innerHTML)"), 'a name with a tag in it is shown as letters, never run');
+    // (the game's own drawn signs are pictures too - an icon's <i class="gx"><img>: those are not the name's)
+    check(await h.eval("!window.__x && ![...document.querySelectorAll('#coop-hall img, #coop-chat img')].some((e) => !e.closest('.gx')) && /&lt;img/.test(document.getElementById('coop-hall').innerHTML)"), 'a name with a tag in it is shown as letters, never run');
     await g.eval("G.Coop.setName('ミラ'); 1"); await h.until("G.Coop.players.get(1).name === 'ミラ'", 8000).catch(() => {});
     // ---- only the host changes the difficulty ----
     await g.eval("G.Coop.setDiff({ id: 'hard', lv: 0 }); play(); G.Lobby.open('stele'); 1"); await sleep(600);

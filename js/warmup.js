@@ -184,6 +184,8 @@
     if (G.CastAnim && G.CastAnim.warm) { try { G.CastAnim.warm(); } catch (e) { /* made with the first cast */ } }
     // (and each class's clothes over the common figure: melted once here, so that the first frame of a run does not stop to do it)
     if (G.avatar && G.avatar.buildFigure && G.Classes && G.Classes.BY) for (const c in G.Classes.BY) { try { const F = G.avatar.buildFigure(); G.avatar.dress(F.J, c); } catch (e) { /* when it is first worn */ } await new Promise((r) => setTimeout(r, 0)); }
+    // (the armour worn on the figure, every piece in every material: armorlook.js)
+    if (G.ArmorLook && G.ArmorLook.warm) { try { await G.ArmorLook.warm(); } catch (e) { /* made when first worn */ } }
     // (the hall of descent's carved stele, the dummies' sack, the cuirass, the bell: lobby_look.js)
     if (G.LobbyLook && G.LobbyLook.warm) { try { await G.LobbyLook.warm(); } catch (e) { /* made when the hall is first built */ } }
   }
@@ -400,6 +402,8 @@
     const A = G.avatar, CL = G.Classes; if (!A || !A.buildFigure || !A.dress || !CL || !CL.LIST) return null;
     bodies = new THREE.Group(); bodies.name = 'warmBodies';
     for (const c of CL.LIST) { try { const F = A.buildFigure(); A.dress(F.J, c.id); F.root.traverse((o) => { o.frustumCulled = false; }); bodies.add(F.root); } catch (e) { if (W.log) console.warn('warm body', c.id, e); } }
+    // (and in armour: armorlook.js)
+    try { if (G.ArmorLook && G.ArmorLook.warmBodies) bodies.add(G.ArmorLook.warmBodies()); } catch (e) { if (W.log) console.warn('warm armour', e); }
     return bodies;
   };
   W.lateKit = function () {

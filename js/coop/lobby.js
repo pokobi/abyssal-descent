@@ -1145,6 +1145,8 @@
       }
       if (!f.w || f.w.rdy !== w.rdy) ST.actT = performance.now();
       f.w = w;
+      // (the armour each wears: armorlook.js)
+      if (G.ArmorLook) { const rq = K.players.get(id); G.ArmorLook.sync(f.F.J, w.me ? G.ArmorLook.code(G.player && G.player.equip) : (rq && rq.ar) || ''); }
       const c = CL().of(w.cls);
       f.tag.className = 'lb-tag' + (w.rdy ? ' rdy' : '') + (w.me ? ' me' : '');
       f.tag.style.setProperty('--pc', pcol(id)); f.tag.style.setProperty('--cc', c.col);

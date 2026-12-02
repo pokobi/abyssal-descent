@@ -2431,7 +2431,11 @@
     return { soldier, assault, FACE, faceFn, helmetFn, bandanaFn, carve, kit, wearOf, GC, MG };
   })();
   AV.KA = KA;
+  // (what the armour worn over the clothes is shaped and dressed with: armorlook.js)
+  AV.KC = KC; AV.PAL = PAL;
+  AV.B = { sheetB, catB, filterB, rayB, gradB, faceFnB, faceB, eyesB, browsB, EYB, nz, nz2 };
   AV.dress = function (J, cls) {
+    if (G.ArmorLook) G.ArmorLook.strip(J);
     if (J.sootUndo) { try { J.sootUndo(); } catch (e) { /* as it is */ } J.sootUndo = null; }
     for (const o of J.dressed || []) if (o.parent) o.parent.remove(o);
     J.afterFuse = null;
@@ -2502,6 +2506,7 @@
       } catch (e) { /* as it was built */ }
     }
     if (J.afterFuse) { try { J.afterFuse(); } catch (e) { /* the clothes without their soot */ } J.afterFuse = null; }
+    if (G.ArmorLook) G.ArmorLook.redress(J);
     if (J === AV._J) AV.mats = mats(root);
   };
   // the mage's orbs turn and take the colour of the element in hand
@@ -2521,6 +2526,7 @@
 
   AV.update = function (dt, P) {
     if (J.chest && J.dressCls !== P.cls) AV.dress(J, P.cls);
+    if (G.ArmorLook) { G.ArmorLook.sync(J, P.equip); G.ArmorLook.fp(P.equip); }
     if (J.orbs) AV.orbTick(J, dt, G.Elem && G.Elem.wEl(P.meleeMode ? P.melee : P.weapon));
     if (!root) return;
     // while easing back to first person, hide the body before the camera can pass through it

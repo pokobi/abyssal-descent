@@ -60,6 +60,7 @@ const T = {
   clean: ['tests/clean_test.js'],
   lobby_look: ['tests/lobby_look_test.js'],
   arsenal: ['tests/arsenal_test.js'],
+  armorlook: ['tests/armorlook_test.js'],
 };
 // game file (regex on the path) -> tests. The guardians are handled apart: only the ones defined in the changed files are fought.
 const MAP = [
@@ -116,6 +117,7 @@ const MAP = [
   [/^js\/(rooms3|areas|castanim)\.js$|^tests\/dojo_test\.js$/, ['dojo', 'room']], // (the training hall: its stele raises a skill for coins, the gates' weights and the kinds not seen for a while)
   [/^js\/(areas|inventory|invui|ui|data_items|rooms3|midsave|itemanim|icons)\.js$|^js\/game\.js$|^tests\/clean_test\.js$/, ['clean']], // (no forging of weapons left anywhere, an old save's hammer and forge levels; the stele's screen; skillUp's icon)
   [/^js\/arsenal\.js$|^tests\/arsenal_test\.js$/, ['arsenal', 'room', 'geom_rooms']], // (the armoury: three plinths, one weapon taken, the rest go down; its gate)
+  [/^js\/(armorlook|avatar|warmup|classes|data_armor|weapons)\.js$|^js\/coop\/(core|body|lobby)\.js$|^tests\/armorlook_test\.js$/, ['armorlook']], // (the armour worn shows: each piece on its bones, the rarity's coat, broken, the eyes clear, the others' copy, the arms in first person)
   [/^js\/(world|enemies|element|fields|skyvary|weather|fieldgen_t4)\.js$/, ['hazard']], // (the void's edge, bodies by it, the elements of the ground and the weather)
   [/^js\/(gimmick\w*|fieldgen_t\d|field_\w+|terrain|strata|midsave|world|fields)\.js$/, ['device']], // (the new fields' devices: built, reached, what they hit, saved)
   [/^js\/(field_pillars|field_frozen)\.js$|^js\/coop\/(sync|host|client)\.js$|^tests\/coop\/ground_test\.js$/, ['coop_ground']], // (the sinking pillars and the breaking ice: the host's on every screen)

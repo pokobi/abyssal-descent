@@ -150,6 +150,8 @@
     holdModel(B, rp);
     frozenLook(B, rp, !!(rp.ps & 64) && !rp.dead);
     if (B.frz) return; // (frozen: held in the pose it had)
+    // (the armour they wear: put on again only when it changed, armorlook.js)
+    if (G.ArmorLook) G.ArmorLook.sync(J, rp.ar || '');
     if (rp.sw && B.sw === 0) {
       B.sw = 1; B.swT = 0;
       // the swing itself: the trail one's own swing leaves (melee.js), along a short arc in front of them

@@ -630,6 +630,8 @@
   function figureOf(c) {
     const F = G.avatar.buildFigure(), J = F.J;
     G.avatar.dress(J, c.id);
+    // the armour the class starts its run with (meta.js kitOf); in a run, your own class in what you wear (armorlook.js)
+    if (G.ArmorLook) { const P = G.player, mine = P && P.cls === c.id && P.equip && G.game && G.game.state !== 'title'; G.ArmorLook.sync(J, mine ? P.equip : G.ArmorLook.kitCode(c.id)); }
     // an easy stance: the gun held across the body
     J.arms[1].sh.rotation.set(-0.5, 0, 0.12); J.arms[1].el.rotation.set(-0.55, 0, 0);
     J.arms[0].sh.rotation.set(-0.35, 0, -0.2); J.arms[0].el.rotation.set(-0.6, 0, 0);

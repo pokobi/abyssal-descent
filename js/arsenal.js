@@ -462,27 +462,38 @@
       w.batch.geo('iron', Geo.lathe([[0.075, 0], [0.06, 0.06], [0.04, 0.12], [0.035, top - 0.2], [0.05, top - 0.12], [0.03, top - 0.06], [0.06, top]], 10), Pr.M(x, y0, z, 1, 1, 1, 0, 0, 0), { tint: [0.6, 0.58, 0.56] });
       for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.3; w.batch.geo('iron', Geo.rod([Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36], [Math.cos(a) * 0.05, 0.3, Math.sin(a) * 0.05], 0.022, 6), Pr.M(x, y0, z, 1, 1, 1, 0, 0, 0), { tint: [0.55, 0.53, 0.5] }); }
       Pr.brazier(w, x, y0 + top, z, s, false);
-      w.roundCollider(x, z, 0.3, y0, y0 + top + 0.5, { surf: 'metal' });
+      w.roundCollider(x, z, 0.24, y0, y0 + top + 0.5, { surf: 'metal' }); // (its shaft and the basket on top: the feet spread under it are only ankle-high)
     };
     for (const [x, z] of [[DS.x0 + 0.45, DS.z0 + 0.45], [DS.x1 - 0.45, DS.z0 + 0.45], [DS.x0 + 0.45, DS.z1 - 0.45], [DS.x1 - 0.45, DS.z1 - 0.45]]) lamp(x, z, DS.y, 1.5, 0.36);
     // -- the side walls: a rack of guns, a rack of blades, a rack of guns; turned to the room
     for (const sx of [-1, 1]) {
       const x = sx < 0 ? 8.4 : W - 8.4, ry = sx < 0 ? HX : -HX;
-      put(w, sx < 0 ? 'ar_gunrack_a' : 'ar_gunrack_b', x, 0, 12.6, ry); col(x - 0.28, 0, 12.6 - 1.0, x + 0.28, 2.1, 12.6 + 1.0);
-      put(w, sx < 0 ? 'ar_gunrack_b' : 'ar_gunrack_a', x, 0, 21.2, ry); col(x - 0.28, 0, 21.2 - 1.0, x + 0.28, 2.1, 21.2 + 1.0);
-      put(w, sx < 0 ? 'ar_swordrack_a' : 'ar_swordrack_b', x - sx * 0.05, 0, 16.9, ry); col(x - 0.3, 0, 16.9 - 0.7, x + 0.3, 1.65, 16.9 + 0.7);
+      // (a rack's front is the room's side: its own +z, turned. A gun rack is solid from its boards to the line of the guns standing in it;
+      // a rack of blades is an open frame, seen through between its arms and stopping you as a grate does)
+      const out = (z0, z1) => (sx < 0 ? [x + z0, x + z1] : [x - z1, x - z0]);
+      for (const z of [12.6, 21.2]) { const [a, b] = out(-0.26, 0.08); col(a, 0, z - 0.97, b, 2.08, z + 0.97); }
+      put(w, sx < 0 ? 'ar_gunrack_a' : 'ar_gunrack_b', x, 0, 12.6, ry);
+      put(w, sx < 0 ? 'ar_gunrack_b' : 'ar_gunrack_a', x, 0, 21.2, ry);
+      put(w, sx < 0 ? 'ar_swordrack_a' : 'ar_swordrack_b', x - sx * 0.05, 0, 16.9, ry);
+      { const [a, b] = out(-0.14, 0.22); w.addCollider(a - sx * 0.05, 0, 16.9 - 0.62, b - sx * 0.05, 1.62, 16.9 + 0.62, { surf: 'wood', tag: 'grate' }); }
       for (const z of [14.85, 18.95]) lamp(x, z, 0, 1.6, 0.34);
       w.addLight(x - sx * 1.6, 2.8, 16.9, { flame: 0, intensity: 1.4, range: 7, color: '#ffd2a0', emit: false, prio: 0.8, steady: true });
     }
     // -- the barred cupboards behind the dais, turned to it
-    for (const [x, ry] of [[15.0, 0.1], [25.0, -0.1]]) { put(w, 'ar_cage', x, 0, 8.4, ry); colR(x, 8.4, 0.98, 0.34, ry, 0, 2.2); }
+    // (its body of boards; in front of it the leaves of bars, seen through and stopping you as a grate does)
+    for (const [x, ry] of [[15.0, 0.1], [25.0, -0.1]]) {
+      put(w, 'ar_cage', x, 0, 8.4, ry);
+      const zc = 8.4 - 0.045 * Math.cos(ry), xc = x - 0.045 * Math.sin(ry); colR(xc, zc, 0.98, 0.3, ry, 0, 2.23);
+      const zb = 8.4 + 0.3 * Math.cos(ry), xb = x + 0.3 * Math.sin(ry), c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)), ax = 0.96 * c + 0.05 * s, az = 0.96 * s + 0.05 * c;
+      w.addCollider(xb - ax, 0, zb - az, xb + ax, 2.23, zb + az, { surf: 'metal', tag: 'grate' });
+    }
     // -- crates: stacked by the cupboards and by the gates' walls, one open near the way in; a barrel of polearms, the cleaning table
     const crates = [[17.15, 8.3, 0.06, 0], [17.1, 8.32, -0.1, 1], [22.85, 8.3, -0.05, 0], [7.2, 8.6, 0.3, 0], [7.0, 9.3, -0.2, 0], [7.15, 8.95, 0.12, 1], [32.8, 8.8, -0.25, 0], [33.0, 9.6, 0.2, 0],
       [5.3, 14.9, 1.5, 0], [5.25, 15.0, 1.62, 1], [5.4, 18.9, 1.4, 0], [34.7, 14.6, -1.5, 0], [34.6, 19.1, -1.62, 0], [34.65, 19.0, -1.5, 1]];
     for (const [x, z, ry, lv] of crates) { put(w, 'ar_crate', x, lv * 0.43, z, ry, 1, { tint: [0.9 + hs(x, z, 1) * 0.2, 0.9 + hs(x, z, 2) * 0.15, 0.9 + hs(x, z, 3) * 0.1] }); if (!lv) colR(x, z, 0.42, 0.25, ry, 0, 0.43 * (crates.some((c) => c[3] && Math.abs(c[0] - x) < 0.3 && Math.abs(c[1] - z) < 0.3) ? 2 : 1)); }
     put(w, 'ar_crate_open', 6.6, 0, 26.4, 0.35); colR(6.6, 26.4, 0.42, 0.25, 0.35, 0, 0.45); col(6.4, 0, 26.6, 6.9, 0.6, 27.0);
     put(w, 'ar_barrel', 33.6, 0, 26.6, 0.2); w.roundCollider(33.6, 26.6, 0.34, 0, 0.9, { surf: 'wood' });
-    put(w, 'ar_table', 31.2, 0, 24.6, -0.25); colR(31.2, 24.6, 0.88, 0.4, -0.25, 0, 0.88);
+    put(w, 'ar_table', 31.2, 0, 24.6, -0.25); colR(31.2, 24.6, 0.86, 0.37, -0.25, 0.7, 0.88); // (its top: open under it between the trestles)
     // spent cartridges and scraps of oiled rag about the table and the crates
     for (let i = 0; i < 26; i++) {
       const t = i < 14, a = hs(i, 1, 51) * TAU, r = 0.3 + hs(i, 2, 51) * 1.3, x = (t ? 31.2 : 7.1) + Math.cos(a) * r, z = (t ? 24.6 : 9.0) + Math.sin(a) * r * 0.8;
@@ -644,13 +655,16 @@
     const o = best.o, ob = o.obj, P = G.player, GM = G.game;
     const info = GM.describeOffer({ kind: o.kind, obj: ob });
     const free = handsFree(o), room = free || roomFor(o);
-    let note = '';
-    if (o.kind === 'weapon' && ob.trait && G.WEAPON_TRAITS[ob.trait]) { const t = G.WEAPON_TRAITS[ob.trait]; note += `${t.icon} ${t.name}: ${t.desc}　`; }
-    if (o.kind === 'melee' && ob.traitDesc) note += '✦ ' + ob.traitDesc + '　';
-    if (!room) note += '⚠ インベントリに空きがない';
-    else if (free) note += o.kind === 'melee' ? '素手の代わりにそのまま持つ' : '空いている武器スロットにそのまま持つ';
-    else note += `インベントリにしまう（${G.K('status')} で開いて持ち替え）`;
-    note += '　選ばなかった2つは台座に沈む';
+    // (its own effect on a line of its own, then where it goes and what becomes of the other two: each on its line, as the shop's
+    // notes are put under what it says of the ware - game.js withShopNote)
+    const lines = [];
+    if (o.kind === 'weapon' && ob.trait && G.WEAPON_TRAITS[ob.trait]) { const t = G.WEAPON_TRAITS[ob.trait]; lines.push(`${t.icon} ${t.name}: ${t.desc}`); }
+    if (o.kind === 'melee' && ob.traitDesc) lines.push('✦ ' + ob.traitDesc);
+    if (!room) lines.push('⚠ インベントリに空きがない');
+    else if (free) lines.push(o.kind === 'melee' ? '素手の代わりにそのまま持つ' : '空いている武器スロットにそのまま持つ');
+    else lines.push(`インベントリにしまう（${G.K('status')} で開いて持ち替え）`);
+    lines.push('選ばなかった2つは台座に沈む');
+    const note = lines.join('<br>');
     G.ui.showInteract({ key: 'ars' + o.i + ob.id + P.wIdx + P.weapons.length + (P.melee && P.melee.id) + G.Inv.ver + (room ? 1 : 0), icon: ob.icon, el: G.Elem && G.Elem.tagOf ? G.Elem.tagOf(ob) : '', name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: G.U.esc(ob.desc || ''), stats: info.stats, note, action: '持って行く' });
     if (I.hit('interact')) take(o);
   }

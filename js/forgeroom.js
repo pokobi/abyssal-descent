@@ -695,16 +695,21 @@
     // the hearth behind the master to the west: its bed glowing, a flame on it, its light; the bellows on its west side
     const hx = cx - 4.6, hz = cz - 5.2;
     put(w, 'fg_hearth', hx, 0, hz, 0);
-    col(hx - 1.2, 0, hz - 0.75, hx + 1.2, 1.56, hz + 0.75, 'stone');
+    // (its colliders as it is drawn: the base of rubble up to the coping, the breast of stone behind the fire, the hood over it. The fire's
+    // front is open between them, too low under the hood for anyone to climb into)
+    col(hx - 1.21, 0, hz - 0.76, hx + 1.21, 0.86, hz + 0.8, 'stone');
+    col(hx - 1.23, 0.86, hz - 0.79, hx + 1.23, 1.57, hz - 0.45, 'stone');
+    col(hx - 1.0, 1.82, hz - 0.71, hx + 1.0, 2.6, hz + 0.61, 'metal');
     w.addLight(hx, 1.3, hz + 0.25, { flame: 0.55, intensity: 14, range: 12, color: '#ff7428', prio: 1.5, fp: new THREE.Vector3(hx, 0.86, hz - 0.02) });
     w.addLight(hx, 1.55, hz + 1.4, { flame: 0, intensity: 4, range: 6, color: '#ff5a18', emit: false, prio: 0.7 });
     put(w, 'fg_bellows', hx - 1.5, 0, hz + 0.12, 0);
-    col(hx - 2.95, 0, hz - 0.3, hx - 1.5, 0.95, hz + 0.55); col(hx - 2.27, 0, hz - 0.68, hx - 2.13, 2.15, hz - 0.32);
+    col(hx - 2.97, 0, hz - 0.42, hx - 1.5, 0.86, hz + 0.44); col(hx - 2.26, 0, hz - 0.56, hx - 2.14, 2.15, hz - 0.44);   // (the boards on their trestles; the post of the rocking pole)
     put(w, 'fg_coal', hx + 1.85, 0, hz + 0.6, 0.3); col(hx + 1.35, 0, hz + 0.25, hx + 2.35, 0.3, hz + 0.95, 'stone');
     // the bench and its board behind the master to the east, a brazier for the rivets before it, the grindstone beyond
     const bx = cx + 4.7, bz = cz - 5.0;
     put(w, 'fg_bench', bx, 0, bz, 0);
-    col(bx - 1.3, 0, bz - 0.43, bx + 1.3, 0.92, bz + 0.43); col(bx - 1.3, 0, bz - 0.56, bx + 1.3, 2.25, bz - 0.45);
+    // (its top and the board behind it: open under the top between the legs, as a bench is; nobody fits under it)
+    col(bx - 1.3, 0.76, bz - 0.56, bx + 1.36, 0.92, bz + 0.44); col(bx - 1.3, 1.07, bz - 0.56, bx + 1.3, 2.25, bz - 0.43);
     w.addLight(bx + 1.12, TOPLIGHT, bz - 0.3, { flame: 0.3, intensity: 3.2, range: 6, prio: 0.8 });
     Pr.brazier(w, cx + 3.8, 0, cz - 2.2, 0.85);
     put(w, 'fg_grind', bx + 2.4, 0, bz + 1.3, -0.35); col(bx + 2.4 - 0.45, 0, bz + 1.3 - 0.45, bx + 2.4 + 0.45, 1.1, bz + 1.3 + 0.45);
@@ -713,7 +718,9 @@
     for (const [x, z, k] of stands) {
       const face = Math.atan2(cx - x, (cz + 3.5) - z) + (Pr.hsh(x, z, 3) - 0.5) * 0.35;
       put(w, 'fg_stand_' + k, x, 0, z, face);
-      col(x - 0.32, 0, z - 0.32, x + 0.32, 1.95, z + 0.32);
+      // (the dummy's trunk and what it wears, turned as it stands: under it only the post on its cross foot)
+      const [ha, hb, top] = STAND_BOX[k], c = Math.abs(Math.cos(face)), s = Math.abs(Math.sin(face)), ax = ha * c + hb * s, az = ha * s + hb * c;
+      col(x - ax, 0.7, z - az, x + ax, top, z + az);
     }
     // further out: the shelf of helms (west), the rack of plate and shields and a box of scrap (east)
     put(w, 'fg_helms', cx - 8.2, 0, cz + 4.6, HX); col(cx - 8.2 - 0.24, 0, cz + 4.6 - 1.0, cx - 8.2 + 0.24, 1.95, cz + 4.6 + 1.0);
@@ -731,6 +738,8 @@
     // (the three barrels of the old forge stand by the hearth's west end: the level's dice are drawn for them as they always were)
   };
   const TOPLIGHT = 0.9 + 0.035 + 0.1;
+  // each stand's trunk as dressed: half its width across the shoulders (arms, pauldrons), half its depth, the top of its head
+  const STAND_BOX = { plate: [0.3, 0.2, 2.0], sallet: [0.24, 0.2, 1.92], mail: [0.34, 0.2, 1.97], jack: [0.34, 0.14, 1.84], brig: [0.34, 0.2, 1.97], half: [0.2, 0.15, 1.62] };
 
   // ---------------- the master ----------------
   FR.keeper = function () {

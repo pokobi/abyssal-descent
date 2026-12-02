@@ -262,6 +262,11 @@
     p.deferred = { push: (f) => w.deferred.push((grp) => { if (!sub || sub.parent !== grp) { sub = new THREE.Group(); sub.name = 'lobby_look'; sub.position.set(ox, 0, oz); grp.add(sub); } f(sub); }) };
     return p;
   }
+  // the buttresses: [the wall (the hall's side it stands on), where along it, width, how far out of it] (solids() stands them up too)
+  const BUTT = [['z1', -13.0, 0.78, 0.36], ['z1', -5.3, 0.7, 0.32], ['z1', 5.0, 0.74, 0.34], ['z1', 11.6, 0.82, 0.38],
+    ['x0', -8.9, 0.76, 0.34], ['x0', 0.6, 0.7, 0.32], ['x0', 7.9, 0.8, 0.36],
+    ['x1', -10.2, 0.74, 0.34], ['x1', 1.9, 0.7, 0.32], ['x1', 9.7, 0.78, 0.36],
+    ['z0', 12.3, 0.76, 0.34], ['z0', -14.1, 0.6, 0.3]];
   function buildAt(w, A) {
     const B = w.batch, H = A.hall, R = A.range, Lf = A.lift;
     const box = (mk, x0, y0, z0, x1, y1, z1, o) => { if (Math.abs(x1 - x0) < 1e-3 || Math.abs(y1 - y0) < 1e-3 || Math.abs(z1 - z0) < 1e-3) return; B.box(mk, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), o); };
@@ -330,10 +335,7 @@
       wallBox(axis, p, -out, dp + 0.08, a - wd / 2 - 0.06, a + wd / 2 + 0.06, STR - 0.3, STR - 0.06, 'trim', { uv: 1.4 });
       wallBox(axis, p, -out, dp + 0.1, a - wd / 2 - 0.08, a + wd / 2 + 0.08, 0, 0.5, 'trim', { uv: 1.4 });
     };
-    butt('z', H.z1, 1, -13.0, 0.78, 0.36); butt('z', H.z1, 1, -5.3, 0.7, 0.32); butt('z', H.z1, 1, 5.0, 0.74, 0.34); butt('z', H.z1, 1, 11.6, 0.82, 0.38);
-    butt('x', H.x0, -1, -8.9, 0.76, 0.34); butt('x', H.x0, -1, 0.6, 0.7, 0.32); butt('x', H.x0, -1, 7.9, 0.8, 0.36);
-    butt('x', H.x1, 1, -10.2, 0.74, 0.34); butt('x', H.x1, 1, 1.9, 0.7, 0.32); butt('x', H.x1, 1, 9.7, 0.78, 0.36);
-    butt('z', H.z0, -1, 12.3, 0.76, 0.34); butt('z', H.z0, -1, -14.1, 0.6, 0.3);
+    for (const [k, a, wd, dp] of BUTT) butt(k[0], H[k], k === 'z1' || k === 'x1' ? 1 : -1, a, wd, dp);
     // -- the ceiling: raw rock hanging lower here and higher there
     {
       const nx = 6, nz = 5;
@@ -1738,29 +1740,56 @@
   };
   // solids(L): where what is drawn here would want a collider ([x0, y0, z0, x1, y1, z1, name], in the layout's frame, before the origin):
   // the pillars, each station's footprint as it is drawn (turned as placed), the winch, the stores and the benches, the berms and the
-  // backstop of the range. G.Lobby lays the colliders; this is what they would be to fit the look
+  // backstop of the range, what stands out of the walls. G.Lobby lays the colliders (from these, when this file draws the hall)
   const FOOT = {
-    // (about each station's foot, its front to +z, before it is turned: [x0, z0, x1, z1, height])
-    stele: [[-1.0, -0.72, 1.0, 0.72, 3.0], [-1.3, 0.63, -0.66, 1.27, 1.0]],
-    armory: [[-2.45, -1.5, 2.35, -0.3, 2.3]],
-    merit: [[-1.2, -0.55, 0.75, 0.4, 1.2]],
-    codex: [[-1.08, -0.38, 0.5, 0.42, 1.65], [-1.0, -1.5, 1.0, -1.0, 2.4]],
-    bell: [[-1.4, -0.25, 1.4, 0.25, 3.6]],
+    // (about each station's foot, its front to +z, before it is turned: [x0, z0, x1, z1, height, from the height (0 when left out)])
+    // the stele: its plinth, the stone, the brazier at its corner
+    stele: [[-1.0, -0.72, 1.0, 0.72, 0.38], [-0.7, -0.36, 0.7, 0.36, 3.0], [-1.5, 0.68, -0.7, 1.32, 1.2]],
+    // the armory: the rack against the wall, the boxes of rounds at one end, the armour stand at the other
+    armory: [[-1.45, -1.5, 1.45, -1.1, 2.3], [1.65, -1.15, 2.32, -0.25, 0.62], [-2.42, -1.3, -1.68, -0.55, 1.0], [-2.3, -1.25, -1.8, -0.75, 1.95, 1.0]],
+    // the merit table: the desk, the stool before it
+    merit: [[-0.85, -0.45, 0.8, 0.4, 1.4], [-1.15, -0.35, -0.7, 0.1, 0.6]],
+    // the codex: the lectern, the candle on its stand beside it, the shelves against the wall
+    codex: [[-0.5, -0.4, 0.5, 0.3, 1.4], [-1.0, 0.12, -0.8, 0.32, 1.85], [-1.0, -1.5, 1.0, -1.0, 2.4]],
+    // the bell: its two posts on their footings, the beam over them, the bell (you can walk between the posts, under it)
+    bell: [[-1.37, -0.22, -0.93, 0.22, 3.56], [0.93, -0.22, 1.37, 0.22, 3.56], [-0.93, -0.17, 0.93, 0.17, 3.56, 3.24], [-0.42, -0.42, 0.42, 0.42, 3.24, 2.15]],
     lever: [[-0.2, -0.17, 0.2, 0.23, 1.15]],
   };
   LL.solids = function (L) {
     const A = lay(L), out = [], H = A.hall, R = A.range;
-    const turned = (x, z, ry, f, name) => { const c = Math.cos(ry), s = Math.sin(ry), xs = [], zs = []; for (const [u, v] of [[f[0], f[1]], [f[2], f[1]], [f[0], f[3]], [f[2], f[3]]]) { xs.push(x + u * c + v * s); zs.push(z - u * s + v * c); } out.push([Math.min(...xs), 0, Math.min(...zs), Math.max(...xs), f[4], Math.max(...zs), name].map((q) => (typeof q === 'number' ? Math.round(q * 100) / 100 : q))); };
+    const turned = (x, z, ry, f, name) => { const c = Math.cos(ry), s = Math.sin(ry), xs = [], zs = []; for (const [u, v] of [[f[0], f[1]], [f[2], f[1]], [f[0], f[3]], [f[2], f[3]]]) { xs.push(x + u * c + v * s); zs.push(z - u * s + v * c); } out.push([Math.min(...xs), f[5] || 0, Math.min(...zs), Math.max(...xs), f[4], Math.max(...zs), name].map((q) => (typeof q === 'number' ? Math.round(q * 100) / 100 : q))); };
     for (const [x, z] of A.pillars) turned(x, z, 0, [-A.pillarS / 2, -A.pillarS / 2, A.pillarS / 2, A.pillarS / 2, H.h], 'pillar');
     for (const id in FOOT) if (A.st[id]) for (const f of FOOT[id]) turned(A.st[id][0], A.st[id][1], A.face[id], f, id);
     for (const v of R.levers) turned(v.x, v.z, v.ry, FOOT.lever[0], 'lever_' + v.id);
-    const W = winchGeom(A); turned(A.lift.x + W.D.x, A.lift.z + W.D.z, W.ang, [-1.65, -0.8, 1.4, 1.32, 2.6], 'winch');
-    for (const b of [[12.4, -11.85, 14.45, -10.6, 1.75, 'crates'], [13.1, -10.3, 14.7, -9.0, 0.95, 'barrels'], [-14.95, 8.75, -13.75, 11.25, 0.78, 'sandbags'], [-13.62, 10.95, -12.78, 11.78, 0.75, 'crate'],
+    // (the winch stands at a slant, in its own frame (u along the drum, v across): its frame and drum, the sill and the feet under all,
+    // the crank at the one end. Each piece is cut into squares and each square's box set in the hall, so that none stands far out of it)
+    { const W = winchGeom(A), wx = A.lift.x + W.D.x, wz = A.lift.z + W.D.z;
+      for (const f of [[-1.0, -0.65, 1.25, 0.75, 2.6], [-1.7, -0.8, 1.65, 1.0, 0.6], [-1.7, -0.65, -1.35, 0.05, 1.8]]) {
+        const nu = Math.ceil((f[2] - f[0]) / 0.35 - 1e-6), nv = Math.ceil((f[3] - f[1]) / 0.35 - 1e-6);
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) turned(wx, wz, W.ang, [f[0] + (f[2] - f[0]) * i / nu, f[1] + (f[3] - f[1]) * j / nv, f[0] + (f[2] - f[0]) * (i + 1) / nu, f[1] + (f[3] - f[1]) * (j + 1) / nv, f[4]], 'winch');
+      } }
+    for (const b of [[13.4, -11.75, 14.5, -10.6, 1.75, 'crates'], [12.4, -11.85, 13.35, -10.85, 1.0, 'crates'], [13.1, -10.3, 14.7, -9.0, 0.95, 'barrels'], [-13.62, 10.95, -12.78, 11.78, 0.75, 'crate'],
       [-4.75, 11.3, -3.65, 11.85, 0.5, 'bench'], [3.72, 11.18, 4.38, 11.88, 0.85, 'barrel']]) out.push([b[0], 0, b[1], b[2], b[4], b[3], b[5]]);
-    for (const tx of R.tx) { const bx0 = Math.min(tx + 1.0, R.x1 - 1.3); out.push([Math.round((bx0 - 0.32) * 100) / 100, 0, R.tz - 1.85, Math.round((bx0 + 1.1) * 100) / 100, 0.75, R.tz + 1.85, 'berm']); }
+    // the sandbags in the south-west corner, course by course (each shorter than the one under it: buildHallThings)
+    for (let c = 0; c < 4; c++) { const zc = 10.0 + (c % 2) * 0.1, hz = (3 - c) / 2 * 0.62 + 0.3; out.push([-14.95, c * 0.19, zc - hz, -13.75 + c * 0.04, c < 3 ? (c + 1) * 0.19 : 0.78, zc + hz, 'sandbags']); }
+    // the berm behind each target: its two deep courses, the shorter ones over them (buildRange)
+    for (const tx of R.tx) {
+      const bx0 = Math.min(tx + 1.0, R.x1 - 1.3);
+      out.push([bx0 - 0.27, 0, R.tz - 1.85, bx0 + 0.8, 0.364, R.tz + 1.85, 'berm'], [bx0 - 0.05, 0.364, R.tz - 1.65, bx0 + 0.5, 0.546, R.tz + 1.35, 'berm'], [bx0 - 0.05, 0.546, R.tz - 1.05, bx0 + 0.5, 0.75, R.tz + 1.35, 'berm']);
+    }
     out.push([R.x1 - 0.55, 0, R.z0, R.x1, 3.25, R.z1, 'backstop']);
     out.push([H.x1 + 0.6 + 0.15, 0, R.z0 + 0.1, H.x1 + 0.6 + 0.95, 0.72, R.z0 + 0.9, 'range_crate']);
-    return out;
+    // what stands out of the walls into the hall: the buttresses, the jambs of the shaft's mouth, of the gate and of the range's mouth
+    // (each to the wall's inner face, where G.Lobby's wall begins)
+    for (const [k, a, wd, dp] of BUTT) {
+      const p = H[k], q = k === 'z1' || k === 'x1' ? p - dp : p + dp, u0 = Math.min(p, q), u1 = Math.max(p, q);
+      out.push(k[0] === 'z' ? [a - wd / 2, 0, u0, a + wd / 2, 4.44, u1, 'buttress'] : [u0, 0, a - wd / 2, u1, 4.44, a + wd / 2, 'buttress']);
+    }
+    const lx0 = A.lift.x - A.lift.w / 2, lx1 = A.lift.x + A.lift.w / 2;
+    out.push([lx0 - 0.95, 0, H.z0, lx0, 4.6, H.z0 + 0.34, 'mouth_jamb'], [lx1, 0, H.z0, lx1 + 0.95, 4.6, H.z0 + 0.34, 'mouth_jamb']);
+    out.push([-3.46, 0, H.z1 - 0.4, -2.6, 3.07, H.z1, 'gate_jamb'], [2.6, 0, H.z1 - 0.4, 3.46, 3.07, H.z1, 'gate_jamb']);
+    out.push([H.x1 - 0.32, 0, R.gz0 - 0.6, H.x1, 3.8, R.gz0, 'range_jamb'], [H.x1 - 0.32, 0, R.gz1, H.x1, 3.8, R.gz1 + 0.6, 'range_jamb']);
+    return out.map((b) => b.map((q) => (typeof q === 'number' ? Math.round(q * 100) / 100 : q)));
   };
 
   // ---------------- preview(): only what is drawn here, set out to walk round (for the pictures and the checks) ----------------

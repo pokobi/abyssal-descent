@@ -158,7 +158,7 @@
       for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.3; geo(w, 'iron', Geo.rod([Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36], [Math.cos(a) * 0.05, 0.3, Math.sin(a) * 0.05], 0.022, 6), m4(x, 0, z), [0.55, 0.53, 0.5]); }
       for (const y of [0.42, top - 0.55]) geo(w, 'iron', PG.torus, m4(x, y, z, Math.PI / 2, 0, 0, 0.05, 0.05, 0.3), [0.6, 0.58, 0.55]);
       Pr.brazier(w, x, top, z, s, false);
-      w.roundCollider(x, z, 0.28, 0, top + 0.5, { surf: 'metal' });
+      w.roundCollider(x, z, 0.24, 0, top + 0.5, { surf: 'metal' }); // (its shaft and the basket on top: the feet spread under it are only ankle-high)
     };
     const posts = [[15.4, 17.4, 1.25], [24.6, 17.4, 1.2], [20, 18.9, 1.0]]; // (where feet have worn the sand: the pell, the straw man, the ring)
     // -- the sand: a sheet over the floor, swelling a little, trodden hollow and dark round the posts and the ring, damp along the curb
@@ -293,7 +293,9 @@
       };
       for (let k = 0; k < 5; k++) { const a = hsh(k, 1, 19) * 6.28, r = 0.05 + hsh(k, 2, 19) * 0.38; arrow(B(Math.cos(a) * r, Math.sin(a) * r, -0.06, (hsh(k, 3, 19) - 0.5) * 0.3, (hsh(k, 4, 19) - 0.5) * 0.3, 0)); }
       for (let k = 0; k < 2; k++) arrow(F(-0.5 + k * 0.9, 0.02, -1.1 - k * 0.4, -0.7 - k * 0.2, 0.3 - k * 0.6, 0));
-      w.addCollider(x - 0.45, 0, z - 0.6, x + 0.45, 1.85, z + 0.6, { surf: 'wood' });
+      // (the boss turned to the sand, as it is drawn: narrower under its middle, where it rounds off over the legs)
+      w.addCollider(x - 0.24, 0, z - 0.42, x + 0.24, 0.9, z + 0.42, { surf: 'wood' });
+      w.addCollider(x - 0.32, 0.9, z - 0.62, x + 0.32, 1.9, z + 0.62, { surf: 'wood' });
     }
     // -- the stand of wooden swords, west: two posts, a rail with notches; the swords lean in it, their grips bound in leather
     {

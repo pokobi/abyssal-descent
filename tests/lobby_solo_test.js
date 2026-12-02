@@ -1,6 +1,7 @@
 'use strict';
 // The hall of descent (js/lobby.js), played alone: the title stands in it and goes in without loading anything; the first time in, the
-// training is offered; the stations show their prompt and open their screens (and go back); the bench puts a class on at once (its kit in
+// training is offered; the stations show their prompt and open their screens (and go back); what is drawn stops you, and nothing that is
+// not (G.LobbyLook.solids against the colliders, the stations' plain footprints); the bench puts a class on at once (its kit in
 // hand); the hall's rules (no damage, nothing used up, a cooldown a fifth, the ultimate ten seconds at most, no record slot); the firing
 // range (its numbers, the targets standing up again, statuses and reactions taken, no reward and no record, the levers); the hooks a shared
 // game takes over (G.Lobby.hooks); the lift (counted while stood on, given up by stepping off, held by canDescend, then the run in the next
@@ -55,6 +56,19 @@ const PORT = +process.env.COOP_PORT || 9995;
       check(/功績の表（試し）/.test(await p.eval("document.getElementById('screens').textContent")), 'and E there opens it');
       await p.eval("document.querySelector('#c-cancel').click(); G.Meta = window.__meta; play()");
     }
+
+    // ---- what stops you is what is drawn: every thing G.LobbyLook.solids() gives has its collider, and where the layout's plain
+    // footprint of a station reaches past what is drawn, nothing stops you (no unseen box left of it)
+    const fit = await J(`const L = G.Lobby.LAYOUT, O = L.origin, w = G.world, merit = !!(window.__meta || G.Meta || {}).openTable;
+      const hit = (x, y, z) => w.query(x + O.x - 0.01, y - 0.01, z + O.z - 0.01, x + O.x + 0.01, y + 0.01, z + O.z + 0.01).some((c) => !c.trigger && !c.shotOnly && !c.enemyOnly && c.alive !== false);
+      const sol = G.LobbyLook && G.LobbyLook.solids ? G.LobbyLook.solids(L) : [], miss = [], loose = [];
+      for (const b of sol) { if (b[6] === 'merit' && !merit) continue; const y = (b[1] + b[4]) / 2; if (!hit((b[0] + b[3]) / 2, y, (b[2] + b[5]) / 2)) miss.push(b[6]); }
+      const inSol = (x, z) => sol.some((b) => x > b[0] - 0.05 && x < b[3] + 0.05 && z > b[2] - 0.05 && z < b[5] + 0.05);
+      for (const id in L.stations) { const s = L.stations[id]; if (id === 'training' || id === 'merit') continue;
+        for (let a = -0.45; a <= 0.451; a += 0.15) for (let c = -0.45; c <= 0.451; c += 0.15) { const x = s.x + a * s.w * 2, z = s.z + c * s.d * 2; if (!inSol(x, z) && hit(x, 1.0, z)) loose.push(id + '@' + x.toFixed(1) + ',' + z.toFixed(1)); } }
+      return { n: sol.length, miss, loose: loose.slice(0, 8), nl: loose.length };`);
+    check(fit.n >= 30 && !fit.miss.length, `each thing drawn in the hall stops you (${fit.n} boxes) ` + JSON.stringify(fit.miss));
+    check(!fit.nl, 'no unseen box where a station\'s plain footprint reaches past what is drawn ' + JSON.stringify(fit.loose));
 
     // ---- each station's screen, and back
     const open = async (id, sel, re, then) => {

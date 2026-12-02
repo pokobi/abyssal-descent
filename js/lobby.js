@@ -141,28 +141,40 @@
     solid('block', H.x0 - t, H.h, H.z0 - t, H.x1 + t, H.h + 0.6, H.z1 + t, { uv: 3 });
     // the shaft round the lift
     const lx0 = lf.x - lf.w / 2, lx1 = lf.x + lf.w / 2, lz0 = lf.z - lf.d / 2;
-    solid('rock', lx0 - t, 0, lz0 - t, lx0, sH, H.z0 - t, { uv: 3 });
-    solid('rock', lx1, 0, lz0 - t, lx1 + t, sH, H.z0 - t, { uv: 3 });
-    solid('rock', lx0 - t, 0, lz0 - t, lx1 + t, sH, lz0, { uv: 3 });
+    // (drawn by the look, what stands there is the cage's barred sides, the rock well back: a grate, the way bars are)
+    for (const c of [solid('rock', lx0 - t, 0, lz0 - t, lx0, sH, H.z0 - t, { uv: 3 }), solid('rock', lx1, 0, lz0 - t, lx1 + t, sH, H.z0 - t, { uv: 3 }),
+      solid('rock', lx0 - t, 0, lz0 - t, lx1 + t, sH, lz0, { uv: 3 })]) if (look && c) c.tag = 'grate';
     solid('rock', lx0 - t, sH, lz0 - t, lx1 + t, sH + 0.5, H.z0 - t, { uv: 3 });
     // the range: its walls and roof
     solid('wall', H.x1 + t, 0, rg.z0 - t, rg.x1 + t, rg.h, rg.z0, { uv: 3 });
     solid('wall', H.x1 + t, 0, rg.z1, rg.x1 + t, rg.h, rg.z1 + t, { uv: 3 });
     solid('wall', rg.x1, 0, rg.z0, rg.x1 + t, rg.h, rg.z1, { uv: 3 });
     solid('block', H.x1 + t, rg.h, rg.z0 - t, rg.x1 + t, rg.h + 0.5, rg.z1 + t, { uv: 3 });
-    // pillars
-    const ps = LA.pillarS / 2;
-    for (const [x, z] of LA.pillars) {
-      const c = w.addCollider(x - ps + O.x, 0, z - ps + O.z, x + ps + O.x, H.h, z + ps + O.z); c.vis = true; c.mk = 'block';
-      if (!look) G.Props.pillarSquare(w, x + O.x, z + O.z, 0, H.h, LA.pillarS - 0.3, 'block');
-    }
-    // the stations and the levers: their footprints
+    // the pillars, the stations and the levers. Drawn by the look, they stand as it draws them (its solids(): with them the winch,
+    // the stores, the benches, the berms, the backstop and what stands out of the walls); else the layout's footprints
     const merit = !!(G.Meta && G.Meta.openTable);
-    for (const id in LA.stations) {
-      const s = LA.stations[id]; if (id === 'merit' && !merit) continue;
-      if (id !== 'training') { const c = w.addCollider(s.x - s.w / 2 + O.x, 0, s.z - s.d / 2 + O.z, s.x + s.w / 2 + O.x, s.h, s.z + s.d / 2 + O.z); c.vis = true; c.mk = 'block'; }
+    let fit = null;
+    if (look && look.solids) { try { fit = look.solids(LA); } catch (e) { console.warn('lobby solids', e); } }
+    if (fit && fit.length) {
+      // (the masonry - pillars, buttresses, jambs - is a drawn face, and takes the marks laid along drawn faces; the things are not)
+      const WOOD = /^(armory|codex|winch|crates?|barrels?|bench|backstop|range_crate)$/, METAL = /^(bell|lever_)/, MASON = /^(pillar|buttress|\w+_jamb)$/;
+      for (const b of fit) {
+        const n = String(b[6] || ''); if (n === 'merit' && !merit) continue;
+        const c = w.addCollider(b[0] + O.x, b[1], b[2] + O.z, b[3] + O.x, b[4], b[5] + O.z, { surf: WOOD.test(n) ? 'wood' : METAL.test(n) ? 'metal' : 'stone' });
+        if (MASON.test(n)) { c.vis = true; c.mk = 'block'; }
+      }
+    } else {
+      const ps = LA.pillarS / 2;
+      for (const [x, z] of LA.pillars) {
+        const c = w.addCollider(x - ps + O.x, 0, z - ps + O.z, x + ps + O.x, H.h, z + ps + O.z); c.vis = true; c.mk = 'block';
+        if (!look) G.Props.pillarSquare(w, x + O.x, z + O.z, 0, H.h, LA.pillarS - 0.3, 'block');
+      }
+      for (const id in LA.stations) {
+        const s = LA.stations[id]; if (id === 'merit' && !merit) continue;
+        if (id !== 'training') { const c = w.addCollider(s.x - s.w / 2 + O.x, 0, s.z - s.d / 2 + O.z, s.x + s.w / 2 + O.x, s.h, s.z + s.d / 2 + O.z); c.vis = true; c.mk = 'block'; }
+      }
+      for (const k in rg.levers) { const v = rg.levers[k]; w.addCollider(v.x - 0.2 + O.x, 0, v.z - 0.2 + O.z, v.x + 0.2 + O.x, 1.15, v.z + 0.2 + O.z, { surf: 'metal' }); }
     }
-    for (const k in rg.levers) { const v = rg.levers[k]; w.addCollider(v.x - 0.2 + O.x, 0, v.z - 0.2 + O.z, v.x + 0.2 + O.x, 1.15, v.z + 0.2 + O.z, { surf: 'metal' }); }
     if (look) {
       try { look.build(w, LA); } catch (e) { console.warn('lobby look failed', e); }
       if (!w.lightSources.length) {

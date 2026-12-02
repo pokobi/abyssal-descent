@@ -2594,6 +2594,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // ---- the furniture of the halls (props.js), in metres, standing on the origin and looking to +z: lists of parts { g, m (which of
   // the world's materials), tint }. What is carved - the statues - is cut from a field like the hands and the skull ----
   const PROP = {}, propC = {};
+  X.PROP = PROP;
   const ppart = (m, list, k, tint) => ({ g: boxUV(Geo.merge(Array.isArray(list) ? list : [list]), k || 0.5), m, tint: tint || null });
   // (what is set down by the hundred is drawn with no more faces than it shows at a few metres: a box with its edges rounded in one strip
   // (makeCbox), a ball of w around and h down; a bar of iron with no ends where they are hidden in what holds it)
@@ -3530,16 +3531,6 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const lining = []; for (const sx of [-1, 1]) lining.push(sheet(-H * 0.94, H * 0.94, () => 0.006, (x, v) => { const y = -H + 2 * H * v, xx = sx * (W * (0.92 + 0.08 * v) - 0.004); return bend(xx, y) - 0.0045; }, 8, 1, 0.002).translate(sx * (W * 0.96 - 0.004), 0, 0));
     const stamp = [new THREE.TorusGeometry(0.008, 0.0009, 4, 18).translate(0, H * 0.55, bend(0, H * 0.55) + 0.0004), rbx(0.0016, 0.009, 0.0008, 0.0003, 0, H * 0.55, bend(0, H * 0.55) + 0.0004)];
     return [gq('plateSteel', [face, edge(H, 1), edge(-H, 0), side(-1), side(1)].concat(stamp)), gq('brassOld', rv), gq('leather', lining)];
-  };
-  // ---- the smith-god's hammer: a cross-peen hammer, its head forged and chamfered, the face a little domed and bright with use, the
-  // peen drawn to a rounded edge, a band of old gold let into it; the handle of ash through the eye, wedged, dark where it is held ----
-  ITEM.smithHammer = () => {
-    const head = [rbx(0.07, 0.036, 0.034, 0.005, 0, 0, 0), hl([[0.0005, -0.048], [0.0175, -0.048], [0.0195, -0.045], [0.0195, -0.034], [0.017, -0.03], [0.0005, -0.03]], 1, 1, 18).rotateZ(-HX).translate(0, 0, 0),
-      ext([[0.033, 0.018], [0.058, 0.009], [0.066, 0.004], [0.068, 0], [0.066, -0.004], [0.058, -0.009], [0.033, -0.018]], 0.034, 0.003)];
-    const face = hl([[0.0005, -0.0505], [0.0185, -0.0495], [0.0192, -0.048], [0.0005, -0.0478]], 1, 1, 18).rotateZ(-HX);
-    const band = [rbx(0.008, 0.0372, 0.0352, 0.0052, 0.012, 0, 0), rbx(0.008, 0.0372, 0.0352, 0.0052, -0.012, 0, 0)];
-    const handle = hl([[0.0005, -0.33], [0.0155, -0.33], [0.017, -0.31], [0.0165, -0.27], [0.0135, -0.2], [0.0122, -0.1], [0.0128, -0.03], [0.0118, 0.02], [0.0005, 0.02]], 0.72, 1, 14).rotateY(HX);
-    return [gq('forged', head), gq('steel', face), gq('goldOld', band), gq('wood', [handle, rbx(0.004, 0.003, 0.02, 0.001, 0, 0.0195, 0)]), gq('steel', rbx(0.0016, 0.004, 0.022, 0.0006, 0.004, 0.0205, 0))];
   };
   // ---- the master's repair kit: a roll of oiled leather laid open, its pockets holding an awl, a pair of pliers, a needle and a spool
   // of waxed thread, a small hammer; the rest of it still rolled up at one end, its tie hanging ----

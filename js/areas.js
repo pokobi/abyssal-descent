@@ -16,7 +16,7 @@
     shop: { name: '商人の間', icon: '🛒', hint: '武器・スキル・アイテムを購入', color: '#7acb6a', w: 0.9, min: 2 },
     vault: { name: '宝物庫', icon: '💰', hint: '大量の宝箱（ミミック注意）', color: '#f0c040', w: 1.0, min: 3 },
     shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復＋強化を一つ', color: '#60d0c0', w: 0.9, min: 3 },
-    forge: { name: '鍛冶場', icon: '⚒️', hint: '武器とスキルを鍛える', color: '#e08040', w: 0.9, min: 3 },
+    forge: { name: '防具工房', icon: '⚒️', hint: '防具の引き直しと修理', color: '#e08040', w: 2.0, min: 3 },
     alchemy: { name: '練成所', icon: '⚗️', hint: '防具や品を掛け合わせて練成', color: '#58d898', w: 0.85, min: 3 },
     cursed: { name: '呪いの闘技場', icon: '☠️', hint: '強化された敵／報酬: 加護×2', color: '#d0405a', w: 0.8, min: 4 },
     boss: { name: '守護者の間', icon: '👿', hint: '守護者が待ち構える', color: '#ff5030', w: 0, min: 5 },
@@ -35,11 +35,30 @@
     const fights = keys.filter((k) => k === 'combat' || k === 'elite' || k === 'cursed');
     out.push(U.weighted(fights, (k) => AR.TYPES[k].w, r));
     while (out.length < 3) {
-      const k = U.weighted(keys.filter((x) => !out.includes(x)), (k) => (k === 'bank' ? AR.TYPES.bank.w + 0.3 * ((GM.run && GM.run.bankUp) || 0) : AR.TYPES[k].w) * (k === 'combat' ? 0.8 : 1), r);
+      const k = U.weighted(keys.filter((x) => !out.includes(x)), (k) => AR.gateWeight(k, nextArea), r);
       out.push(k);
     }
     return U.shuffle(out, r);
   };
+  // A kind of room that has not been at a gate for a while comes up more often: its weight x(1 + GATE_FRESH x the ordinary areas since
+  // its gate was last offered), at most GATE_FRESH_MAX times. The fights keep their own weight. What each gate offered is kept in the run
+  // (GM.run.gateSeen: kind -> the area that gate led to; _from: the first area counted - a run saved before it was kept starts there), so
+  // a run picked up again draws the same gates. rollGates only reads it; openGates writes it.
+  AR.GATE_FRESH = 0.4; AR.GATE_FRESH_MAX = 3;
+  AR.FIGHTS = ['combat', 'elite', 'cursed'];
+  AR.unseen = function (k, nextArea) {
+    const S = GM.run && GM.run.gateSeen, T = AR.TYPES[k]; if (!S || !T) return 0;
+    const last = S[k] != null ? S[k] : Math.max(T.min - 1, (S._from || 2) - 1);
+    let n = 0; for (let a = last + 1; a < nextArea; a++) if (!G.Run.isBoss(a) && !G.Run.isPrep(a)) n++; // (the merchant's area and the guardian draw no gates of their own)
+    return n;
+  };
+  AR.gateWeight = function (k, nextArea) {
+    const T = AR.TYPES[k];
+    let w = (k === 'bank' ? T.w + 0.3 * ((GM.run && GM.run.bankUp) || 0) : T.w) * (k === 'combat' ? 0.8 : 1);
+    if (!AR.FIGHTS.includes(k)) w *= Math.min(AR.GATE_FRESH_MAX, 1 + AR.GATE_FRESH * AR.unseen(k, nextArea));
+    return w;
+  };
+  AR.noteGates = function (types, n) { if (!GM.run) return; const S = GM.run.gateSeen || (GM.run.gateSeen = { _from: n }); for (const k of types) S[k] = n; };
 
   // ---------------- gates ----------------
   function labelTex(t) {
@@ -106,9 +125,10 @@
     // fewer exits than choices: the fight is the one that must survive
     const nEx = w.exits.filter((ex) => !ex.open).length;
     if (!preset && nEx < types.length) { const pri = (t) => (t === 'combat' || t === 'elite' || t === 'cursed' ? 0 : 1); types = types.slice().sort((a, b) => pri(a) - pri(b)); }
+    const shown = [];
     w.exits.forEach((ex, i) => {
       if (ex.open) return;
-      ex.type = types[i % types.length];
+      ex.type = types[i % types.length]; shown.push(ex.type);
       const T = AR.TYPES[ex.type];
       ex.open = true; ex.openT = instant ? 1.999 : 0;
       ex.col.alive = false;
@@ -120,6 +140,7 @@
       sp.scale.set(SIGN_W * sg.k, SIGN_H * sg.k, 1); sp.position.set(ex.x, ex.labelY, sg.z);
       w.group.add(sp); ex.label = sp;
     });
+    AR.noteGates(shown, GM.area + 1);
     if (!instant) { const at = V(w.W / 2, 2, 0); AR.later(3, () => G.sfx.stoneGrind(at, 2)); AR.later(4, () => G.sfx.bell()); }
   };
 
@@ -259,7 +280,7 @@
       used.add(obj.id);
       const slot = w.miniSlots[i];
       buildStand(w, slot.x, slot.z, (slot.y || 1.15) - 1.15);
-      S.offers.push({ kind: k === 'pile' || k === 'tech' ? 'buff' : k, obj, price: GM.offerPrice(k === 'pile' || k === 'tech' ? 'buff' : k, obj), sold: false, slot, lv: k === 'weapon' || k === 'melee' ? GM.shopLvOf(obj) : 0 });
+      S.offers.push({ kind: k === 'pile' || k === 'tech' ? 'buff' : k, obj, price: GM.offerPrice(k === 'pile' || k === 'tech' ? 'buff' : k, obj), sold: false, slot });
     });
     // very rarely the travelling merchant carries a revive charm
     if (Math.random() < 0.05) { const o = S.offers.find((x) => x.kind !== 'weapon'); if (o) { o.kind = 'revive'; o.obj = GM.REVIVE; o.price = Math.round(GM.revivePrice() * 1.1 / 10) * 10; } }
@@ -559,8 +580,13 @@
     { id: 'lost_soul', npc: '迷える魂', icon: '👻', text: '「…さむい…なにか…わけて…」\n施せば何かを返してくれそうだ。',
       opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を一つ得る', disabled: GM.run.coins < cost(80), run: () => { GM.run.coins -= cost(80); AR.randomGoodBuff(2); } },
         { icon: '🗡️', label: '魂を斬り払う', sub: '+' + cost(150) + '🪙 ／ 呪い「狩られる者」', run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
-    { id: 'ghost_smith', npc: '亡霊の鍛冶師', icon: '⚒️', text: '「その武器、鍛え直してやろう。代価は…お前の運だ」',
-      opts: () => [{ icon: '⚒️', label: '鍛えてもらう', sub: P.weapon ? `${P.weapon.def.name} の強化値+2 ／ ランダムな呪い` : '銃を持っていない', disabled: !P.weapon || (P.weapon.lv || 0) >= AR.forgeCap(P.weapon), run: () => { P.weapon.lv = Math.min(AR.forgeCap(P.weapon), (P.weapon.lv || 0) + 2); P.weapon.ver++; G.ui.refreshWeapon(); G.ui.toast(`⚒️ ${P.weapon.def.name} +${P.weapon.lv}`, 'good'); AR.addCurse(); } }] },
+    // a worn piece of armour forged anew: every enchantment on it at the top of its kind's range, for a curse
+    { id: 'ghost_smith', npc: '亡霊の鍛冶師', icon: '⚒️', text: '「その鎧、鍛え直してやろう。代価は…お前の運だ」',
+      opts: () => { const top = (it) => (it.ench || []).some((e) => { const E = G.ENCHANT_BY_ID[e.id]; return E && e.v < E.max; });
+        const worn = G.ARMOR_SLOTS.map((S) => P.equip && P.equip[S.id]).filter((it) => it && G.ARMOR_BY_ID[it.id] && !it.broken && top(it));
+        if (!worn.length) return [{ icon: '⚒️', label: '鍛えてもらう', sub: '鍛え直せる防具を着ていない', disabled: true, run: () => {} }];
+        return worn.map((it) => { const d = G.ARMOR_BY_ID[it.id]; return { icon: G.armorIcon(d), label: `${d.name} を鍛えてもらう`, sub: `エンチャントの値がすべて最大になる（${it.ench.map((e) => U.esc(G.enchantText(e))).join('・')}） ／ ランダムな呪い`,
+          run: () => { for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; if (E && e.v < E.max) e.v = E.max; } P.recalc(); G.ui.toast(`⚒️ ${d.name} を鍛え直した`, 'good'); AR.addCurse(); } }; }); } },
     { id: 'peddler', npc: '怪しい行商人', icon: '🎁', text: '「中身は開けてのお楽しみさ。損はさせない…たぶんね」',
       opts: () => [{ icon: '🎁', label: `謎の箱を買う（${cost(160)}🪙）`, sub: '武器／スキル／アイテム／呪い のどれか', disabled: GM.run.coins < cost(160), run: () => {
         GM.run.coins -= cost(160);
@@ -665,27 +691,27 @@
   };
   const RAR_BY_TIER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
   // what an item has, as the inventory's hover card shows it: extra effects in gold (◆), enchantments in purple (✦), one per line
-  const fxLine = (d, ench) => d.fixed.map((f) => `<span class="cd-line cd-fx">◆ ${U.esc(f.desc)}</span>`).concat((ench || []).map((e) => `<span class="cd-line cd-en">✦ ${U.esc(G.enchantText(e))}</span>`)).join('');
-  const fxInline = (d, ench) => d.fixed.map((f) => `<span class="cd-fx">◆${U.esc(f.desc)}</span>`).concat((ench || []).map((e) => `<span class="cd-en">✦${U.esc(G.enchantText(e))}</span>`)).join(' ');
+  const fxLine = (d, ench) => G.armorFixed(d).map((f) => `<span class="cd-line cd-fx${f.mythic ? ' cd-mfx' : ''}">◆ ${U.esc(G.armorFixedText(f))}</span>`).concat((ench || []).map((e) => `<span class="cd-line cd-en">✦ ${U.esc(G.enchantText(e))}</span>`)).join('');
+  const fxInline = (d, ench) => G.armorFixed(d).map((f) => `<span class="cd-fx${f.mythic ? ' cd-mfx' : ''}">◆${U.esc(G.armorFixedText(f))}</span>`).concat((ench || []).map((e) => `<span class="cd-en">✦${U.esc(G.enchantText(e))}</span>`)).join(' ');
   const armorCard = (d, ench) => `<span class="cd-line cd-dim">${U.esc(G.ARMOR_SLOT_BY_ID[d.slot].name)}（${U.esc(G.ARMOR_MAT_BY_ID[d.mat].name)}）</span><span class="cd-line">🛡️ 防御力 <b class="cd-n">${d.def}</b></span><span class="cd-line">🔧 耐久 <b class="cd-good">100%</b>（新品）</span>${fxLine(d, ench)}`;
   const r1 = (v) => Math.round(v * 10) / 10;
   const gunCard = (d) => { const tr = d.trait && G.WEAPON_TRAITS[d.trait]; return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span><span class="cd-line">ダメージ <b class="cd-n">${r1(d.dmg)}</b></span><span class="cd-line">連射 <b class="cd-n">${r1(d.rpm)}</b>　装弾 <b class="cd-n">${r1(d.mag)}</b></span>${tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : ''}${d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : ''}`; };
   AR.gunCard = (d) => gunCard(d); AR.meleeCard = (d) => meleeCard(d);
-  // the same cards set against what you hold, as the shop does (game.js describeOffer): each number as you would hold the result - its
-  // forge level and your own stats - with the one in your hand after it in brackets, green where it is better, red where worse
+  // the same cards set against what you hold, as the shop does (game.js describeOffer): each number as you would hold the result - with
+  // your own stats - with the one in your hand after it in brackets, green where it is better, red where worse
   const cmpLine = (label, a, b, fmt, low) => { const c = b == null || Math.abs(a - b) < 1e-6 ? '' : (low ? a < b : a > b) ? ' cd-up' : ' cd-down'; return `<span class="cd-line">${label} <b class="cd-n${c}">${fmt(a)}</b>${b == null ? '' : ` <span class="cd-was">(${fmt(b)})</span>`}</span>`; };
-  const gunCmpCard = (d, lv) => {
+  const gunCmpCard = (d) => {
     const tr = d.trait && G.WEAPON_TRAITS[d.trait], W = G.weapons;
     // (the numbers come from weapons.js gunView, the same as the shop, inventory and status screens)
-    const s = W.gunView({ id: d.id, def: d, atts: {}, lv: lv || 0, ver: 0 }), c = P.weapon ? W.gunView(P.weapon) : null, R0 = (v) => Math.round(v);
+    const s = W.gunView({ id: d.id, def: d, atts: {}, ver: 0 }), c = P.weapon ? W.gunView(P.weapon) : null, R0 = (v) => Math.round(v);
     return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span>` + cmpLine('ダメージ', s.shot, c && c.shot, R0) + cmpLine('連射', s.rpm, c && c.rpm, R0)
       + cmpLine('DPS', s.dps, c && c.dps, R0) + cmpLine('装弾', s.mag, c && c.mag, R0) + cmpLine('リロード', s.reload, c && c.reload, (v) => v.toFixed(1) + '秒', true)
       + (tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : '') + (d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : '');
   };
-  AR.gunCmpCard = (d, lv) => gunCmpCard(d, lv);
-  AR.meleeCmpCard = (d, lv) => meleeCmpCard(d, lv);
-  const meleeCmpCard = (d, lv) => {
-    const W = G.weapons, s = W.meleeView({ id: d.id, def: d, lv: lv || 0, atts: {} }), c = P.melee ? W.meleeView(P.melee) : null, R0 = (v) => Math.round(v);
+  AR.gunCmpCard = (d) => gunCmpCard(d);
+  AR.meleeCmpCard = (d) => meleeCmpCard(d);
+  const meleeCmpCard = (d) => {
+    const W = G.weapons, s = W.meleeView({ id: d.id, def: d, atts: {} }), c = P.melee ? W.meleeView(P.melee) : null, R0 = (v) => Math.round(v);
     return `<span class="cd-line cd-dim">🗡️ 近接武器（${U.esc(d.cat || '')}）</span>` + cmpLine('ダメージ', s.dmg, c && c.dmg, R0) + cmpLine('間隔', s.swing, c && c.swing, (v) => v.toFixed(2) + '秒', true)
       + cmpLine('DPS', s.dps, c && c.dps, R0) + cmpLine('リーチ', s.range, c && c.range, (v) => +v.toFixed(1) + 'm')
       + (d.traitDesc ? `<span class="cd-line cd-fx">◆ ${U.esc(d.traitDesc)}</span>` : '') + (d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : '');
@@ -704,7 +730,7 @@
       const S = G.ARMOR_SLOT_BY_ID[d.slot], M = G.ARMOR_MAT_BY_ID[d.mat], dur = Math.round(G.Inv.durFrac(it) * 100);
       const fx = fxInline(d, it.ench);
       out.push({ uid: 'eq:' + sl.id, cat: 'armor', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: G.armorIcon(d), name: d.name, badge: '装備中',
-        sub: `${S.name}（${M.name}）・防御力${d.def}・耐久${dur}%`, subHTML: fx, d, it, eq: sl.id,
+        sub: `${S.name}（${M.name}）・防御力${d.def}・${it.broken ? '壊れている' : `耐久${dur}%`}`, subHTML: fx, d, it, eq: sl.id,
         consume: () => { if (P.equip[sl.id] === it) P.equip[sl.id] = null; } });
     }
     for (const it of (P.bag ? P.bag.items : [])) {
@@ -712,30 +738,30 @@
         const d = G.ARMOR_BY_ID[it.id], S = G.ARMOR_SLOT_BY_ID[d.slot], M = G.ARMOR_MAT_BY_ID[d.mat], dur = Math.round(G.Inv.durFrac(it) * 100);
         const fx = fxInline(d, it.ench);
         out.push({ uid: 'bag:' + it.uid, cat: 'armor', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: G.armorIcon(d), name: d.name, badge: '',
-          sub: `${S.name}（${M.name}）・防御力${d.def}・耐久${dur}%`, subHTML: fx, d, it, eq: null,
+          sub: `${S.name}（${M.name}）・防御力${d.def}・${it.broken ? '壊れている' : `耐久${dur}%`}`, subHTML: fx, d, it, eq: null,
           consume: () => { G.Inv.remove(P.bag, it); } });
       }
     }
     for (const pw of G.weapons.gunsInOrder()) {
-      const d = pw.def, lv = pw.lv || 0;
-      out.push({ uid: 'wep:' + P.weapons.indexOf(pw), cat: 'weapon', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: `${d.name}${lv ? ' +' + lv : ''}`, badge: '装備中',
-        sub: `銃（${d.cat}）${lv ? ' · 強化+' + lv : ''}`, d, w: pw, gun: true, lv, forge: pw.forge || 0,
+      const d = pw.def;
+      out.push({ uid: 'wep:' + P.weapons.indexOf(pw), cat: 'weapon', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: d.name, badge: '装備中',
+        sub: `銃（${d.cat}）`, d, w: pw, gun: true,
         consume: () => { GM.stashAtts(pw); GM.releaseGun(pw); } });
     }
     for (const it of (P.bag ? P.bag.items : [])) {
       if (!G.Inv.isArm(it) || !G.Inv.def(it)) continue;
-      const d = G.Inv.def(it), gun = it.type === 'gun', lv = (it.gun && it.gun.lv) || 0, forge = (it.gun && it.gun.forge) || 0;
-      out.push({ uid: 'bagw:' + it.uid, cat: 'weapon', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: `${d.name}${lv ? ' +' + lv : ''}`, badge: '',
-        sub: `${gun ? `銃（${d.cat}）` : '近接武器'}${lv ? ' · 強化+' + lv : ''}`, d, it, gun, lv, forge,
+      const d = G.Inv.def(it), gun = it.type === 'gun';
+      out.push({ uid: 'bagw:' + it.uid, cat: 'weapon', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: d.name, badge: '',
+        sub: gun ? `銃（${d.cat}）` : '近接武器', d, it, gun,
         consume: () => {
           G.Inv.remove(P.bag, it);
           for (const a of Object.values((gun && it.gun && it.gun.atts) || {})) if (G.ATT_BY_ID[a]) G.Inv.give(P, 'att', a, 1); // its attachments come off into the bag first
         } });
     }
     if (P.melee && P.melee.id !== (G.BARE_MELEE || 'fists')) {
-      const d = P.melee.def, lv = P.melee.lv || 0;
-      out.push({ uid: 'wep:melee', cat: 'weapon', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: `${d.name}${lv ? ' +' + lv : ''}`, badge: '装備中',
-        sub: `近接武器${lv ? ' · 強化+' + lv : ''}`, d, w: P.melee, gun: false, lv, forge: P.melee.forge || 0,
+      const d = P.melee.def;
+      out.push({ uid: 'wep:melee', cat: 'weapon', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: d.name, badge: '装備中',
+        sub: '近接武器', d, w: P.melee, gun: false,
         consume: () => { P.melee = G.weapons.makeMelee(G.BARE_MELEE || 'fists'); } });
     }
     for (const pw of G.weapons.gunsInOrder()) for (const sl in pw.atts) {
@@ -826,30 +852,28 @@
       return;
     }
     if (a.cat === 'weapon') {
-      const newLv0 = Math.max(a.lv || 0, b.lv || 0), newForge = (a.lv || 0) >= (b.lv || 0) ? a.forge || 0 : b.forge || 0;
-      const capLv = (d) => Math.min(newLv0, AR.forgeCap(d)), newLv = newLv0;
       const allowMythic = targetTier >= 5;
       let gunPool = G.WEAPONS.filter((x) => x.id !== 'starter' && x.id !== a.d.id && x.id !== b.d.id && (allowMythic ? !!(x.mythic || x.rarity === 'mythic') : (!x.mythic && G.RARITY[x.rarity].tier === targetTier)));
       if (!gunPool.length) gunPool = G.WEAPONS.filter((x) => x.id !== 'starter' && !x.mythic && G.RARITY[x.rarity].tier === targetTier);
       const meleePool = G.MELEE.filter((x) => !G.isDefaultMelee(x.id) && x.id !== a.d.id && x.id !== b.d.id && (allowMythic ? !!(x.mythic || x.rarity === 'mythic') : (!x.mythic && G.RARITY[x.rarity].tier === targetTier)));
       const pool = (!a.gun || !b.gun) && meleePool.length ? gunPool.concat(meleePool) : gunPool;
       const cands = U.shuffle(pool.slice()).slice(0, 3);
-      const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}${capLv(d) ? ' +' + capLv(d) : ''}（${G.RARITY[d.rarity].name}）`, sub: d.kind === 'melee' ? meleeCmpCard(d, capLv(d)) : gunCmpCard(d, capLv(d)), onPick: () => {
+      const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: d.kind === 'melee' ? meleeCmpCard(d) : gunCmpCard(d), onPick: () => {
         consumeBoth();
         const stash = (it) => { if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0))); G.ui.toastSmall('🎒 インベントリに空きがないので足元に置いた'); } };
         if (d.kind === 'melee') {
           if (P.melee && P.melee.id !== (G.BARE_MELEE || 'fists')) stash(GM.meleeItem(P.melee)); // the one in hand was not a material: it goes into the bag
-          P.melee = G.weapons.makeMelee(d.id); P.melee.lv = capLv(d); P.melee.forge = newForge;
+          P.melee = G.weapons.makeMelee(d.id);
           if (P.meleeMode) G.weapons.melee.equip(false);
         } else {
-          const nw = G.weapons.make(d.id); nw.lv = capLv(d); nw.forge = newForge; nw.ver++; nw.mag = G.weapons.stats(nw).mag;
+          const nw = G.weapons.make(d.id); nw.ver++; nw.mag = G.weapons.stats(nw).mag;
           if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(nw); G.weapons.switchTo(P.weapons.length - 1); }
           else stash(GM.gunItem(nw));
         }
         G.weapons.order(); G.ui.refreshWeapon(); G.ui.refreshItems(); P.recalc();
-        alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}${capLv(d) ? ' +' + capLv(d) : ''}`, 'good'); G.ui.itemCard(d, '[武器練成]');
+        alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[武器練成]');
       } }));
-      alchChoiceModal(`🔫 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} から、次のうち1つを練成する${newLv ? `（強化値 +${newLv} を継承・武器の上限まで）` : ''}。（ ）内は今持っている武器の値。`, opts, RAR_BY_TIER[targetTier], a, b);
+      alchChoiceModal(`🔫 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} から、次のうち1つを練成する。（ ）内は今持っている武器の値。`, opts, RAR_BY_TIER[targetTier], a, b);
       return;
     }
     if (a.cat === 'part') {
@@ -1112,7 +1136,9 @@
       if (res.boon === 'boost') setTimeout(() => GM.offerBuffs(true), 50);
       else if (res.boon === 'pile') setTimeout(() => GM.offerBuffs(false, { filter: G.isTech, title: 'SKILL TRAINING', sub: 'スキル・アルティメットの強化を一つ選べ' }), 50);
     } }));
-    choices.push({ icon: '🚶', label: '立ち去る', sub: '何もしない', onPick: () => {} });
+    // (a one-off meeting offers leaving as one of its choices; a counter you come back to - a shop, the bank, the stele - is left by
+    // its cancel button alone)
+    if (!ev.repeat) choices.push({ icon: '🚶', label: '立ち去る', sub: '何もしない', onPick: () => {} });
     GM.modal(`${ev.icon} ${ev.npc}`, ev.text.replace(/\n/g, '<br>'), choices);
   };
 
@@ -1131,58 +1157,29 @@
   };
   AR.setupForge = function () {
     const w = G.world;
-    const m = G.enemies.buildModel(G.ENEMY_BY_ID.brute_normal, { scale: 0.75 });
+    const m = (G.ForgeRoom && G.ForgeRoom.keeper()) || G.enemies.buildModel(G.ENEMY_BY_ID.brute_normal, { scale: 0.75 });
     m.group.position.copy(w.npcSpots[0]); w.group.add(m.group); AR.keeperCol(w, m);
     w.interactables.push({ type: 'anvil', pos: w.anvilPos.clone(), used: 0, model: m });
   };
-  AR.FORGE_MAX = 15;
-  // how far a weapon can be forged depends on its rarity (a cheap weapon tops out early; 神器 go all the way)
-  AR.FORGE_CAP = { common: 6, uncommon: 8, rare: 10, epic: 12, legendary: 15, mythic: 15 };
-  AR.forgeCap = (w) => { const d = w && (w.def || w); return !d || d.mythic ? AR.FORGE_MAX : AR.FORGE_CAP[d.rarity] ?? AR.FORGE_MAX; };
-  AR.capText = () => Object.entries(AR.FORGE_CAP).map(([r, n]) => G.RARITY[r].name + '+' + n).join('・');
-  AR.FORGE_REFUND = 0.5; // the coins paid for forging: this share comes back when the weapon is sold or traded in (pawn.js)
-  AR.forgeCost = (w) => GM.price(300 * Math.pow(1.27, w.lv || 0) + GM.area * 15);
-  // skill levels at the forge: +1 for a chosen skill / ultimate / the pile driver; the price follows that skill's own level
+  // skill levels (they were the forge's; the armour workshop no longer raises them): +1 for a chosen skill / ultimate / the pile
+  // driver; the price follows that skill's own level
   AR.skillLvCost = (lv) => GM.price(900 * Math.pow(1.25, lv));
-  AR.skillForge = function () {
-    const MAXLV = G.abilities.MAXLV, out = [];
-    const fx = () => { G.sfx.mech('magIn'); G.sfx.explosion(G.world.anvilPos, 0.3); G.fx.sparks(G.world.anvilPos.clone().add(V(0, 0.3, 0)), V(0, 1, 0), 30, 0xffb060, 7); };
-    const pl = P.pileLevel(), pc = AR.skillLvCost(pl);
-    out.push({ icon: '🔨', label: `[${G.input.keyName('crouch')}] パイルドライバー Lv${pl + 1}${pl >= MAXLV ? '（最大）' : ` → Lv${pl + 2}（${pc}🪙）`}`, sub: pl >= MAXLV ? '最大レベル' : '威力+60%', disabled: pl >= MAXLV || GM.run.coins < pc, onPick: () => { GM.run.coins -= pc; P.pileTome = (P.pileTome || 0) + 1; fx(); G.ui.toast(`⚒️ パイルドライバー Lv${P.pileLevel() + 1}`, 'good'); } });
-    P.skills.forEach((s, i) => {
-      if (!s) return;
-      const lv = s.lv || 0, c = AR.skillLvCost(lv), mx = lv >= MAXLV, ult = !!s.def.ult;
-      out.push({ icon: s.def.icon, label: `[${G.input.skillKey(i)}]${ult ? '（ULT）' : ''} ${s.def.name} Lv${lv + 1}${mx ? '（最大）' : ` → Lv${lv + 2}（${c}🪙）`}`, sub: mx ? '最大レベル' : '効果量UP・クールタイム-2%', disabled: mx || GM.run.coins < c, onPick: () => { GM.run.coins -= c; s.lv = lv + 1; fx(); G.ui.toast(`⚒️ ${s.def.name} Lv${s.lv + 1}`, 'good'); } });
-    });
-    out.push({ icon: '↩', label: '戻る', onPick: () => { GM._keepModal = true; setTimeout(() => AR.useForge(), 0); } });
-    GM.modal('⚒️ スキルを Lv+1', 'どのスキルを鍛える？', out);
+  // the price of a skill's next level (s: one of P.skills, or 'pile' for the pile driver); null at the top level
+  AR.skillUpCost = (s) => { const lv = s === 'pile' ? P.pileLevel() : (s && s.lv) || 0; return lv >= G.abilities.MAXLV ? null : AR.skillLvCost(lv); };
+  // raise it by one, paid (i: the index in P.skills, or 'pile'); false when it is at the top or the coins are short. The room that
+  // calls it shows its own sparks and sounds; icon: the one its toast carries (the room's own, ⚒️ when none is given).
+  AR.skillUp = function (i, icon) {
+    const pile = i === 'pile', s = pile ? 'pile' : P.skills[i];
+    if (!s) return false;
+    const c = AR.skillUpCost(s);
+    if (c == null || GM.run.coins < c) return false;
+    GM.run.coins -= c;
+    const ic = icon || '⚒️';
+    if (pile) { P.pileTome = (P.pileTome || 0) + 1; G.ui.toast(`${ic} パイルドライバー Lv${P.pileLevel() + 1}`, 'good'); } else { s.lv = (s.lv || 0) + 1; G.ui.toast(`${ic} ${s.def.name} Lv${s.lv + 1}`, 'good'); }
+    return true;
   };
-  AR.useForge = function () {
-    const opts = G.weapons.gunsInOrder().map((pw) => {
-      const lv = pw.lv || 0, c = AR.forgeCost(pw), cap = AR.forgeCap(pw);
-      const mx = lv >= cap;
-      return { _tok: pw, icon: pw.def.icon, label: `${G.weapons.keyLabel(pw)}${pw.def.name} +${lv}${mx ? '' : ` → +${lv + 1}（${c}🪙）`}`, sub: G.ui.forgeBar(lv, cap, mx ? 0 : 1) + ' ' + (mx ? `最大強化（${G.RARITY[pw.def.rarity] ? G.RARITY[pw.def.rarity].name + 'は' : ''}+${cap}まで）` : `ダメージ×1.13（現在 ×${Math.pow(1.13, lv).toFixed(2)}）`), disabled: mx || GM.run.coins < c, onPick: () => {
-        GM.run.coins -= c; pw.lv = lv + 1; pw.forge = (pw.forge || 0) + c; pw.ver++; G.sfx.mech('magIn'); G.sfx.explosion(G.world.anvilPos, 0.3); G.fx.sparks(G.world.anvilPos.clone().add(V(0, 0.3, 0)), V(0, 1, 0), 30, 0xffb060, 7);
-        if (pw === P.weapon) G.weapons.equip(true); G.ui.refreshWeapon(); G.ui.toast(`⚒️ ${pw.def.name} +${pw.lv}`, 'good');
-      } };
-    });
-    {
-      const mw = P.melee, lv = mw.lv || 0, c = AR.forgeCost(mw), cap = AR.forgeCap(mw);
-      const mx = lv >= cap;
-      if (mw.id !== (G.BARE_MELEE || 'fists')) opts.push({ _tok: 'm', icon: mw.def.icon, label: `${G.weapons.keyLabel('m')}${mw.def.name} +${lv}${mx ? '' : ` → +${lv + 1}（${c}🪙）`}`, sub: G.ui.forgeBar(lv, cap, mx ? 0 : 1) + ' ' + (mx ? `最大強化（${G.RARITY[mw.def.rarity] ? G.RARITY[mw.def.rarity].name + 'は' : ''}+${cap}まで）` : `近接ダメージ×1.13（現在 ×${Math.pow(1.13, lv).toFixed(2)}）`), disabled: mx || GM.run.coins < c, onPick: () => {
-        GM.run.coins -= c; mw.lv = lv + 1; mw.forge = (mw.forge || 0) + c; G.sfx.mech('magIn'); G.sfx.explosion(G.world.anvilPos, 0.3); G.fx.sparks(G.world.anvilPos.clone().add(V(0, 0.3, 0)), V(0, 1, 0), 30, 0xffb060, 7);
-        G.ui.refreshWeapon(); G.ui.toast(`⚒️ ${mw.def.name} +${mw.lv}`, 'good');
-      } });
-    }
-    { const ord = G.weapons.order(), head = opts.splice(0, opts.length).sort((a, b) => ord.indexOf(a._tok) - ord.indexOf(b._tok)); opts.push(...head); }
-    const pc = GM.price(450 + GM.area * 20);
-    opts.push({ icon: '📘', label: 'スキルを Lv+1', sub: 'スキル・アルティメット・パイルドライバーのレベルを上げる', onPick: () => { GM._keepModal = true; setTimeout(() => AR.skillForge(), 0); } });
-    opts.push({ icon: '🔨', label: `スキルの加護を得る（${pc}🪙）`, sub: 'スキル・アルティメットの強化を一つ選ぶ', disabled: GM.run.coins < pc, onPick: () => { GM.run.coins -= pc; setTimeout(() => GM.offerBuffs(false, { filter: G.isTech, title: 'FORGED SKILL', sub: 'スキル・アルティメットの強化を一つ選べ' }), 50); } });
-    { const c = repairPrice('all', 1), n = G.Inv.damaged(P, 'all').length;
-      opts.push({ icon: '🛡️', label: `防具をすべて修理（${c}🪙）`, sub: n ? `傷んでいる防具 ${n}点（インベントリの中も含む）→ 耐久を全回復` : '傷んでいる防具はない', disabled: !n || GM.run.coins < c, onPick: () => { GM.run.coins -= c; G.Inv.repair(P, 'all', 1); G.sfx.explosion(G.world.anvilPos, 0.2); G.ui.toast('🛡️ 防具を修理した', 'good'); } }); }
-    opts.push({ icon: '🚶', label: 'やめておく', onPick: () => {} });
-    GM.modal('⚒️ 鍛冶場', '炉の熱気が肌を焼く。武器を鍛えるか？（何度でも利用可能）', opts);
-  };
+  // the armour workshop itself (forge.js): re-rolling armour enchantments, repairs
+  AR.useForge = () => G.Forge.open();
 
   // ---------------- vault: some chests bite ----------------
   AR.setupVault = function () {

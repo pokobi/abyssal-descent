@@ -1,0 +1,203 @@
+'use strict';
+// The hall of descent (js/lobby.js), played alone: the title stands in it and goes in without loading anything; the first time in, the
+// training is offered; the stations show their prompt and open their screens (and go back); the bench puts a class on at once (its kit in
+// hand); the hall's rules (no damage, nothing used up, a cooldown a fifth, the ultimate ten seconds at most, no record slot); the firing
+// range (its numbers, the targets standing up again, statuses and reactions taken, no reward and no record, the levers); the hooks a shared
+// game takes over (G.Lobby.hooks); the lift (counted while stood on, given up by stepping off, held by canDescend, then the run in the next
+// free record, with the class put on); the run's shaders made while standing there; the stele's 続きから; back after a death and after the
+// training; and a page reloaded after a lost drawing context comes back into the hall, on the pause menu.
+const path = require('path');
+const { serve, launch, sleep } = require('./coop/cdp');
+const ROOT = path.resolve(__dirname, '..');
+const PORT = +process.env.COOP_PORT || 9995;
+(async () => {
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
+  const fails = [];
+  const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+  try {
+    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
+    const J = async (expr) => JSON.parse(await p.eval(`JSON.stringify((() => { ${expr} })())`));
+    await p.until("window.G && G.game && G.game.state === 'title'", 90000);
+    await p.booted();
+    // (debug: the page cannot hold the pointer headless, and would pause at once)
+    await p.eval("G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.game.debug = true; 1");
+    // places in the hall: x, z from its centre (LAYOUT), the way to face
+    await p.eval(`window.goTo = (x, z, yaw) => { const P = G.player, O = G.Lobby.LAYOUT.origin; P.pos.set(x + O.x, 0.001, z + O.z); P.vel.set(0, 0, 0); P.yaw = yaw || 0; P.pitch = -0.12; return 1; };
+      window.play = () => { G.ui.clearScreen(); G.game.state = 'playing'; return 1; }; 1`);
+
+    // ---- the title, and in
+    const t0 = await J("window.__w0 = G.world; return { lobby: !!G.world.lobby, btn: [...document.querySelectorAll('.title-menu .btn')].map((b) => b.id).join() };");
+    check(t0.lobby && t0.btn === 't-enter,t-mp,t-settings', 'the title stands in the hall of descent, with 入る / 協力プレイ / 設定 only ' + JSON.stringify(t0));
+    await p.eval("document.getElementById('t-enter').click(); 1"); await sleep(500);
+    const e1 = await J("return { act: G.Lobby.active, same: G.world === window.__w0, stage: G.game.stage, area: G.game.area, slot: G.game.slot, hud: document.body.classList.contains('in-lobby'), ask: /訓練を受けますか/.test(document.getElementById('screens').textContent), runs: G.save.data.records.runs || 0, used: G.game.slotsUsed() };");
+    check(e1.act && e1.same && e1.stage === 'lobby' && e1.area === 0 && e1.slot === null && e1.hud, 'in at once: the same world (nothing loaded), area 0, no record slot, coins and clock off the HUD ' + JSON.stringify(e1));
+    check(e1.ask, 'the first time in, the training is offered');
+    await p.eval("[...document.querySelectorAll('#screens .choice')].find((c) => /今は受けない/.test(c.textContent)).click(); play()"); await sleep(200);
+    await p.eval("G.ui.clearScreen(); G.game.toTitle(); G.Lobby.enter(); 1"); await sleep(400);
+    const e2 = await J("return { act: G.Lobby.active, ask: /訓練を受けますか/.test(document.getElementById('screens').textContent), runs: G.save.data.records.runs || 0, used: G.game.slotsUsed(), saved: !!G.game.loadRun(1) };");
+    check(e2.act && !e2.ask, 'the second time in, it is not asked again');
+    check(e2.runs === e1.runs && e2.used === 0 && !e2.saved, 'standing in the hall counts no run and saves no record');
+    // ---- the pause menu here
+    const pz = await J("G.game.state = 'paused'; G.ui.pause(); const q = document.querySelector('#p-quit'); const t = document.getElementById('screens').textContent; play(); return { q: q && q.textContent, hall: /降下口/.test(t), area: /エリア 0/.test(t) };");
+    check(/タイトルへ/.test(pz.q || '') && pz.hall && !pz.area, 'the pause menu: to the title, and the hall\'s name where the area\'s number is ' + JSON.stringify(pz));
+
+    // ---- the prompts
+    const S = await J('return G.Lobby.LAYOUT.stations;');
+    const near = { stele: [0, 3.2, 0], armory: [3.2, 0, Math.PI / 2], merit: [3.2, 0, Math.PI / 2], codex: [-3.2, 0, -Math.PI / 2], training: [0, -3.2, Math.PI], bell: [0, -3.2, Math.PI] };
+    const promptAt = async (id) => { const s = S[id], n = near[id]; await p.eval(`play(); goTo(${s.x + n[0]}, ${s.z + n[1]}, ${n[2]})`); await p.frames(4); await sleep(150); return J('const el = G.ui.el.interact; return { on: !el.classList.contains("hidden"), t: el.textContent.replace(/\\s+/g, " ").slice(0, 80) };'); };
+    for (const id of ['stele', 'armory', 'codex', 'training', 'bell']) { const r = await promptAt(id); check(r.on && r.t.includes(S[id].name), `in front of ${S[id].name}: its prompt ${JSON.stringify(r.t)}`); }
+    const hasMeta = await p.eval('!!(G.Meta && G.Meta.openTable)');
+    if (!hasMeta) {
+      const r = await promptAt('merit'); check(!(r.on && r.t.includes(S.merit.name)), 'no table of merits to open (G.Meta.openTable): no prompt at its stand');
+      await p.eval("window.__meta = G.Meta; G.Meta = Object.assign({}, G.Meta, { openTable: (back) => G.ui.choice('功績の表（試し）', '', [{ icon: '↩', label: '戻る', onPick: back }], back) }); 1");
+      const r2 = await promptAt('merit'); check(r2.on && r2.t.includes(S.merit.name), 'with G.Meta.openTable there, the stand has its prompt');
+      await p.eval("G.Lobby.open('merit'); 1"); await sleep(200);
+      check(/功績の表（試し）/.test(await p.eval("document.getElementById('screens').textContent")), 'and E there opens it');
+      await p.eval("document.querySelector('#c-cancel').click(); G.Meta = window.__meta; play()");
+    }
+
+    // ---- each station's screen, and back
+    const open = async (id, sel, re, then) => {
+      await p.eval(`play(); G.Lobby.open('${id}'); 1`); await sleep(400);
+      if (then) { await p.eval(then); await sleep(300); }
+      const r = await J(`return { st: G.game.state, n: document.querySelectorAll(${JSON.stringify(sel)}).length, t: document.getElementById('screens').textContent.replace(/\\s+/g, ' ').slice(0, 6000) };`);
+      // (read in the same turn as the click: 400 ms on, a page that could not take the pointer back puts up its "click to resume" - game.js GM.resume)
+      const back = await J("(document.querySelector('#cls-back, #cx-back, #c-cancel') || { click() {} }).click(); const o = { st: G.game.state, empty: !document.querySelector('#screens .screen') }; play(); return o;");
+      return { ok: r.st === 'modal' && r.n > 0 && re.test(r.t) && back.empty && back.st !== 'modal', r, back };
+    };
+    const os = [
+      ['stele', '#screens .choice', /難易度の碑[\s\S]*新しく潜る[\s\S]*続きから/],
+      ['armory', '.cls-item', /クラスを選択[\s\S]*にする/],
+      ['codex', '.cx-tab[data-t="rec"].on', /全体の記録[\s\S]*挑戦回数/, "document.querySelector('.cx-tab[data-t=\"rec\"]').click(); document.querySelector('.cx-item') && document.querySelector('.cx-item').click(); 1"],
+      ['training', '#screens .choice', /訓練場[\s\S]*訓練を始める/],
+      ['bell', '#screens .choice', /合流の鐘[\s\S]*協力プレイのページ/],
+    ];
+    for (const [id, sel, re, then] of os) { const r = await open(id, sel, re, then); check(r.ok, `${S[id].name}: its screen opens, and goes back to the hall ` + (r.ok ? '' : JSON.stringify(r).slice(0, 500))); }
+    check(await J("G.Lobby.open('stele'); const d = document.querySelectorAll('#screens .choice')[1].classList.contains('disabled'); document.querySelector('#c-cancel').click(); play(); return d;"), 'the stele: 続きから greyed out with no record');
+
+    // ---- the levers, and the difficulty the targets follow
+    const lv = await J(`const L = G.Lobby, o = {}; L.setRange({ kind: 'plain', power: 1 }); L.open('lever_kind'); o.kind = L.range().kind; o.shield = L.dummies().every((d) => d.maxShield > 0 && d.def.frontArmor > 0);
+      L.open('lever_power'); o.power = L.range().power; o.hp7 = L.dummies().every((d) => d.maxHp === L.dummyHp(7)); o.hp1 = L.dummyHp(1);
+      L.open('lever_kind'); o.kind2 = L.range().kind; o.weak = L.dummies().every((d) => d.hitW.length === 4 && !d.maxShield);
+      L.setDiff({ id: 'hard', lv: 0 }); o.hard = L.dummies()[0].maxHp; o.diff = G.Run.cur.id; L.setDiff({ id: 'normal', lv: 0 }); o.norm = L.dummies()[0].maxHp;
+      L.setRange({ kind: 'plain', power: 1 }); o.n = L.dummies().length; o.inList = L.dummies().every((d) => G.enemies.list.includes(d)); o.list = G.enemies.list.filter((e) => e.lobbyDummy).length; return o;`);
+    check(lv.kind === 'armored' && lv.shield && lv.power === 7 && lv.hp7 && lv.kind2 === 'weak' && lv.weak, 'the levers: plain → armoured (front armour and a shield) → weak spot; power 1 → 7, the targets\' health that deep ' + JSON.stringify(lv));
+    check(lv.diff === 'hard' && lv.hard > lv.norm && lv.n === 3 && lv.inList && lv.list === 3, 'the targets follow the difficulty set at the stele; three of them, made again without piling up');
+
+    // ---- the bench: a class put on at once
+    await p.eval("window.__cls = []; G.Lobby.hooks.onClass = (id) => __cls.push(id); play(); G.Lobby.open('armory'); 1"); await sleep(400);
+    await p.eval("document.querySelector('.cls-item[data-c=\"mage\"]').click(); 1"); await sleep(150);
+    const goTxt = await p.eval("document.querySelector('#cls-go').textContent");
+    await p.eval("document.querySelector('#cls-go').click(); 1"); await sleep(300);
+    const cl = await J("const P = G.player, c = G.Classes.BY.mage, ids = P.skills.filter(Boolean).map((s) => s.id); return { act: G.Lobby.active, cls: P.cls, last: G.Classes.last(), gun: P.weapons[0].id === c.gun, melee: P.melee.id === c.melee, sk: ids.includes(c.skill) && ids.includes(c.ult), hook: __cls.join(), hp: P.hp === P.stats.maxHp, run: G.game.run.cls };");
+    check(/術士にする/.test(goTxt) && cl.act && cl.cls === 'mage' && cl.last === 'mage' && cl.gun && cl.melee && cl.sk && cl.hp && cl.run === 'mage', 'the bench: 術士にする puts on the class there and then: its gun, melee weapon, skill and ultimate, full health, remembered ' + JSON.stringify(cl));
+    check(cl.hook === 'mage', 'hooks.onClass hears the class');
+    await p.eval('G.Lobby.hooks.onClass = null; play()');
+
+    // ---- the rules of the hall
+    const ru = await J(`const P = G.player, C = G.combat, A = G.abilities; const h0 = P.hp; C.damagePlayer(60, { src: 'test' }); const h1 = P.hp;
+      const g = Object.keys(P.grenades || {}).find((k) => P.grenades[k] > 0); const n0 = g ? P.grenades[g] : -1; if (g) A.grenSpend(g); const n1 = g ? P.grenades[g] : -1;
+      const s = P.skills.find((x) => x && !A.isUlt(x)), u = P.skills.find((x) => x && A.isUlt(x)); s._lbCd = 0; s.cd = 10; u._lbCd = 0; u.cd = 115; G.Lobby.tick(0.016);
+      return { h0, h1, g, n0, n1, inf: !!(P.devMods && P.devMods.infAmmo), s: s.cd, u: u.cd };`);
+    check(ru.h1 === ru.h0, 'no damage taken in the hall ' + JSON.stringify([ru.h0, ru.h1]));
+    check(ru.inf && ru.n1 === ru.n0 && ru.n0 > 0, 'nothing used up: the magazine is endless, a throw leaves the count as it was ' + JSON.stringify([ru.g, ru.n0, ru.n1]));
+    check(ru.s > 1.9 && ru.s <= 2 && ru.u === 10, 'a skill\'s cooldown a fifth (10 s → 2 s), the ultimate\'s ten seconds at most ' + JSON.stringify([ru.s, ru.u]));
+    await p.eval("for (const s of G.player.skills) if (s) { s.cd = 0; s._lbCd = 0; } 1");
+
+    // ---- the firing range
+    const fr = await J(`const D = G.Lobby.dummies(), T = D[0], R = G.save.data.records, run = G.game.run, cx = JSON.stringify(G.save.data.codex).length;
+      const k0 = [R.totalKills || 0, run.kills, run.coins, cx]; const hp0 = T.hp; G.combat.damageEnemy(T, 40, { src: 'bullet', el: null }); const hp1 = T.hp; T.update(0.016); const l1 = G.Lobby.dps(T);
+      G.combat.damageEnemy(T, T.hp + T.shield + 500, { src: 'bullet', el: null }); const back = T.alive && !T.removed && T.hp === T.maxHp && T.fallT > 0; T.update(0.016); const l2 = G.Lobby.dps(T);
+      const k1 = [R.totalKills || 0, run.kills, run.coins, JSON.stringify(G.save.data.codex).length]; return { hp0, hp1, l1, back, l2, k0, k1, drops: G.combat.pickups ? G.combat.pickups.length : 0 };`);
+    check(fr.hp1 < fr.hp0 && fr.l1.sum > 0 && fr.l1.dps > 0, 'a hit on a target: its health down, its board counts it ' + JSON.stringify([fr.hp0, fr.hp1, fr.l1]));
+    check(fr.back && fr.l2.sum > fr.l1.sum, 'a killing blow: it goes over and stands again with full health, the blow counted');
+    check(JSON.stringify(fr.k0) === JSON.stringify(fr.k1), 'no kill, coin or codex mark from a target ' + JSON.stringify([fr.k0, fr.k1]));
+    const st = await J(`const T = G.Lobby.dummies()[1]; G.combat.status(T, 'burn', 3); window.__T = T; window.__h = T.hp; window.__cx = JSON.stringify(G.save.data.codex).length; return { burn: T.st.burn || 0 };`);
+    await p.gameFor(1.5);
+    const st2 = await J(`const T = __T, E = G.Elem; const ks = Object.keys(E.BY).filter((k) => E.BY[k].aura); let rx = null; for (const a of ks) for (const b of ks) if (a !== b && !rx) { E.setAura(T, null); E.give(T, a); rx = E.give(T, b); } return { hp: T.hp, h: __h, rx, alive: T.alive, cx: JSON.stringify(G.save.data.codex).length === __cx };`);
+    check(st.burn > 0 && st2.hp < st2.h, 'a status takes on a target (burning, its health going down) ' + JSON.stringify([st, st2.h, st2.hp]));
+    check(!!st2.rx && st2.alive && st2.cx, 'and an elemental reaction is set off on it (' + st2.rx + '), not marked in the codex');
+
+    // ---- the hooks a shared game takes over
+    const hk = await J(`const L = G.Lobby, H = L.hooks, o = {}; H.bell = () => { o.bell = 1; }; L.open('bell'); H.bell = null; o.scr = !!document.querySelector('#screens .screen');
+      H.canSetDiff = () => false; L.open('stele'); o.lock = document.querySelectorAll('#screens .choice')[0].classList.contains('disabled'); G.ui.clearScreen(); H.canSetDiff = null; play();
+      H.onDiff = (d) => { o.diff = d.id; }; L.setDiff({ id: 'easy', lv: 0 }); L.setDiff({ id: 'normal', lv: 0 }); H.onDiff = null;
+      H.descend = () => { o.desc = 1; }; L.descend(); o.going = L.liftState().going; H.descend = null; L.resetLift(); o.after = L.liftState().going; return o;`);
+    check(hk.bell === 1 && !hk.scr, 'hooks.bell takes the bell over');
+    check(hk.lock === true, 'hooks.canSetDiff false: the stele cannot change the difficulty');
+    check(hk.diff === 'normal', 'hooks.onDiff hears the difficulty');
+    check(hk.desc === 1 && hk.going === true && hk.after === false, 'hooks.descend takes the departure over; resetLift gives the lift back');
+
+    // ---- the lift
+    const lift = await J('return G.Lobby.LAYOUT.lift;');
+    const onLift = `play(); goTo(${lift.x}, ${lift.z}, Math.PI); 1`;
+    await p.eval(`window.__board = []; G.Lobby.hooks.onBoard = (on) => __board.push(on); G.Lobby.hooks.canDescend = () => '仲間を待っている'; ${onLift}`);
+    await p.gameFor(2.6);
+    const l1 = await J("return { st: G.game.stage, t: G.Lobby.liftState().t, on: G.Lobby.liftState().on, ring: /仲間を待っている/.test(document.body.textContent) };");
+    check(l1.st === 'lobby' && l1.on && l1.t === 0 && l1.ring, 'hooks.canDescend holds the lift, its reason on the ring ' + JSON.stringify(l1));
+    await p.eval('G.Lobby.hooks.canDescend = null; 1');
+    await p.gameFor(1.0);
+    const l2 = await J('return G.Lobby.liftState();');
+    await p.eval('goTo(0, -8, Math.PI); 1'); await p.gameFor(0.3);
+    const l3 = await J('return { s: G.Lobby.liftState(), st: G.game.stage, board: __board.join() };');
+    check(l2.t > 0.5 && l2.t < 2 && !l3.s.on && l3.s.t === 0 && l3.st === 'lobby', 'stood on, the lift counts; stepping off gives it up ' + JSON.stringify([l2, l3.s]));
+    check(/^true,false/.test(l3.board), 'hooks.onBoard hears getting on and off ' + l3.board);
+    const warmed = await J('return G.Lobby.warmed();');
+    check(warmed.length > 0, 'the first stretch\'s fields are being made ready while standing here ' + JSON.stringify(warmed));
+    const runs0 = await p.eval('G.save.data.records.runs || 0');
+    await p.eval(`G.Lobby.hooks.onBoard = null; ${onLift}`);
+    await p.until("G.game.stage !== 'lobby' && !!G.world && !G.world.lobby && !!G.game.run && !G.game.run.lobby", 30000);
+    await p.running(null, 90000); await p.eval('play()');
+    const dn = await J("const P = G.player; return { st: G.game.stage, area: G.game.area, slot: G.game.slot, diff: G.game.run.diff && G.game.run.diff.id, cls: P.cls, gun: P.weapons[0].id === G.Classes.BY.mage.gun, inf: !!(P.devMods && P.devMods.infAmmo), act: G.Lobby.active, runs: G.save.data.records.runs || 0, hud: document.body.classList.contains('in-lobby'), dummies: G.enemies.list.filter((e) => e.lobbyDummy).length, fade: document.getElementById('fade').classList.contains('on') };");
+    check(dn.st !== 'lobby' && dn.area === 1 && dn.slot === 1 && dn.diff === 'normal' && !dn.act, 'two seconds on the lift: down into area 1, the run in the first free record ' + JSON.stringify(dn));
+    check(dn.cls === 'mage' && dn.gun && !dn.inf && dn.runs === runs0 + 1 && !dn.hud && !dn.dummies && !dn.fade, 'the run starts as the class put on, the hall\'s rules left behind, one run counted');
+
+    // ---- back, and 続きから at the stele
+    await p.eval('G.game.saveRun(G.game.area, G.game.stage); G.game.toLobby(); 1'); await sleep(500);
+    const bk = await J("return { act: G.Lobby.active, cls: G.player.cls, slot: G.game.slot, saved: !!G.game.loadRun(1) };");
+    check(bk.act && bk.cls === 'mage' && bk.slot === null && bk.saved, 'back in the hall, the record kept ' + JSON.stringify(bk));
+    await p.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
+    const ct = await J("const c = document.querySelectorAll('#screens .choice')[1]; return { dis: c.classList.contains('disabled'), t: c.textContent };");
+    check(!ct.dis && /1件/.test(ct.t), 'the stele: 続きから with one record ' + JSON.stringify(ct.t));
+    await p.eval("document.querySelectorAll('#screens .choice')[1].click(); 1"); await sleep(300);
+    await p.eval("[...document.querySelectorAll('#screens .choice')].find((c) => !c.classList.contains('disabled')).click(); 1");
+    await p.until("!G.Lobby.active && !!G.game.run && !G.game.run.lobby && !G.world.lobby", 30000);
+    await p.running(null, 90000); await p.eval('play()');
+    const cn = await J("return { area: G.game.area, slot: G.game.slot, cls: G.player.cls };");
+    check(cn.area === 1 && cn.slot === 1 && cn.cls === 'mage', 'the record picked: the run goes on from it ' + JSON.stringify(cn));
+
+    // ---- a death, and back
+    await p.eval("window.__ret = 0; G.Lobby.hooks.onReturn = () => { __ret++; return false; }; G.Lobby.hooks.onEnter = () => { window.__ent = (window.__ent || 0) + 1; }; G.player.revives = 0; G.game.lastCause = 'テスト'; G.game.playerDied(); 1");
+    await p.until("!!document.querySelector('#d-title')", 20000);
+    const dt = await J("return [document.querySelector('#d-title').textContent, document.querySelector('#d-retry').textContent];");
+    await p.eval("document.querySelector('#d-title').click(); 1"); await sleep(600);
+    const db = await J("return { act: G.Lobby.active, st: G.game.state, ret: __ret, ent: window.__ent || 0, saved: !!G.game.loadRun(1), cls: G.player.cls, hp: G.player.hp === G.player.stats.maxHp };");
+    check(/降下口へ戻る/.test(dt[0]) && /同じ条件でもう一度/.test(dt[1]), 'the death screen: 降下口へ戻る, 同じ条件でもう一度 ' + JSON.stringify(dt));
+    check(db.act && db.st === 'playing' && db.cls === 'mage' && db.hp && !db.saved, 'after a death, back standing in the hall (the record gone, the class kept) ' + JSON.stringify(db));
+    check(db.ret === 1 && db.ent === 1, 'hooks.onReturn and hooks.onEnter are heard on the way back');
+    await p.eval('G.Lobby.hooks.onReturn = null; G.Lobby.hooks.onEnter = null; play()');
+
+    // ---- the training, and back
+    await p.eval("G.Lobby.open('training'); 1"); await sleep(300);
+    await p.eval("[...document.querySelectorAll('#screens .choice')].find((c) => /訓練を始める/.test(c.textContent)).click(); 1");
+    await p.until('G.Tutorial.active && !!G.world && !G.world.lobby', 30000); await p.running(null, 90000); await p.eval('play()');
+    const tu = await J("return { cls: G.player.cls, slot: G.game.slot };");
+    await p.eval('G.Tutorial.finish(); 1'); await sleep(600);
+    const ta = await J("return { act: G.Lobby.active, tut: G.Tutorial.active, cls: G.player.cls, used: G.game.slotsUsed() };");
+    check(tu.cls === 'soldier' && tu.slot === null, 'the training: played as the soldier, saving nothing ' + JSON.stringify(tu));
+    check(ta.act && !ta.tut && ta.cls === 'mage' && ta.used === 0, 'at its end, back in the hall in the class put on ' + JSON.stringify(ta));
+
+    // ---- the drawing context lost in the hall: the page reloads into it, on the pause menu
+    await p.eval("play(); window.__lc = G.renderer.getContext().getExtension('WEBGL_lose_context'); __lc.loseContext(); 1");
+    await p.until("!window.__lc && window.G && G.Lobby && G.Lobby.active && G.game.state === 'paused'", 90000).then(() => true, () => false).then(async (ok) => {
+      const q = ok ? await p.eval("(document.querySelector('#p-quit') || {}).textContent || ''") : '';
+      check(ok && /タイトルへ/.test(q), 'a lost drawing context: the page reloads back into the hall, on its pause menu');
+    });
+
+    const errs = p.errs.filter((e) => !/WebGL|CONTEXT_LOST|context lost|favicon/i.test(e));
+    check(!errs.length, 'no errors ' + errs.slice(0, 3).join(' | ').slice(0, 600));
+  } catch (e) { console.error(e); fails.push(String(e.message || e)); }
+  finally { ch.close(); srv.close(); }
+  console.log(fails.length ? `\nLOBBY SOLO TEST FAILED (${fails.length})` : '\nLOBBY SOLO TEST PASSED');
+  process.exit(fails.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

@@ -9,10 +9,19 @@
 
   // ---------------- item instances ----------------
   // { uid, type: 'item' | 'armor' | 'valuable' | 'att', id, n, x, y, rot, ench? }
-  IV.make = function (type, id, n, extra) { return Object.assign({ uid: uidN++, type, id, n: n || 1, x: 0, y: 0, rot: false }, extra || {}); };
+  IV.make = function (type, id, n, extra) { const it = Object.assign({ uid: uidN++, type, id, n: n || 1, x: 0, y: 0, rot: false }, extra || {}); if (type === 'armor') IV.fillEnch(it); return it; };
+  // a piece with fewer enchantments than its rarity's slots (one from an older save) is filled up; one at 0 durability is broken
+  IV.fillEnch = function (it) {
+    const d = G.ARMOR_BY_ID[it.id]; if (!d) return it;
+    const ench = Array.isArray(it.ench) ? it.ench.slice() : [], n = G.ENCH_SLOTS[d.rarity] || 0;
+    while (ench.length < n) { const o = G.rollEnchant(d.rarity, null, d.slot, ench.map((e) => e.id)); if (!o) break; ench.push(o); }
+    it.ench = ench;
+    if (it.dur !== undefined && it.dur <= 0) { it.dur = 0; it.broken = true; }
+    return it;
+  };
   // worn = true for found loot: 0 - 90% of the durability is already gone
   IV.makeArmor = function (id, rnd, worn) {
-    const d = G.ARMOR_BY_ID[id], extra = { ench: G.rollEnchants(d.rarity, rnd) };
+    const d = G.ARMOR_BY_ID[id], extra = { ench: G.rollEnchants(d.rarity, rnd, d.slot) };
     if (worn) extra.dur = Math.max(1, Math.round(G.armorMaxDur(d) * (1 - 0.9 * (rnd || Math.random)())));
     return IV.make('armor', id, 1, extra);
   };
@@ -25,7 +34,7 @@
   IV.WEAR_K = 30; // durability points a hit of your whole max HP costs, summed over all worn pieces
   IV.wear = function (P, dmg) {
     if (!P.equip || !(dmg > 0)) return;
-    const worn = Object.keys(P.equip).filter((k) => P.equip[k]);
+    const worn = Object.keys(P.equip).filter((k) => P.equip[k] && !P.equip[k].broken);
     if (!worn.length) return;
     const tot = worn.reduce((s, k) => s + (WEAR_SHARE[k] || 0.1), 0), pts = IV.WEAR_K * dmg / Math.max(20, P.stats.maxHp);
     const broke = [];
@@ -34,17 +43,18 @@
       it.dur = IV.durOf(it) - pts * (WEAR_SHARE[k] || 0.1) / tot;
       const d = G.ARMOR_BY_ID[it.id];
       if (it.dur <= 0) {
-        P.equip[k] = null; broke.push(k);
+        // broken: it stays on, doing nothing, until it is repaired (or a spare takes its place below)
+        it.dur = 0; it.broken = true; broke.push(k);
         G.sfx.shieldBreak && G.sfx.shieldBreak(P.pos); G.sfx.mech('magOut', 0, 1);
-        G.ui.toast(`💥 ${d.name} が壊れた！`, 'warn'); G.ui.feed(`💥 ${d.name} が壊れた`, 'big');
+        G.ui.toast(`💥 ${d.name} が壊れた！`, 'warn'); G.ui.feed(`💥 ${d.name} が壊れた — 直すまで効果なし`, 'big');
       } else if (was > 0.2 && IV.durFrac(it) <= 0.2) {
         G.ui.toastSmall(`⚠ ${d.name} の耐久が残りわずか`); G.sfx.ui('deny');
       }
     }
     if (broke.length) P.recalc();
-    // a spare of the same part from the bag goes on in place of a broken piece (IV.spareFor; locked parts are left bare)
+    // a spare of the same part from the bag goes on in place of a broken piece, which goes to the bag (IV.spareFor; locked parts keep theirs)
     for (const k of broke) {
-      if (IV.noAuto || IV.locked(P, k) || P.equip[k]) continue;
+      if (IV.noAuto || IV.locked(P, k)) continue;
       const sp = IV.spareFor(P, k); if (!sp || !IV.equip(P, sp, P.bag)) continue;
       G.ui.toastSmall(`🛡 予備の ${G.ARMOR_BY_ID[sp.id].name} を装備した`);
     }
@@ -52,10 +62,18 @@
   };
   // repair: which = 'equip' | 'all' (also what is in the bag); frac = share of the missing durability restored (1 = fully)
   IV.damaged = (P, which) => { const out = []; for (const k in P.equip) if (P.equip[k]) out.push(P.equip[k]); if (which === 'all') for (const o of P.bag.items) if (o.type === 'armor') out.push(o); return out.filter((o) => IV.durFrac(o) < 0.995); };
-  IV.repairCost = (P, which, frac) => { let c = 0; for (const o of IV.damaged(P, which)) c += G.ARMOR_BY_ID[o.id].price * 0.3 * (1 - IV.durFrac(o)) * (frac || 1); return c; };
+  IV.repairCostOf = (o, frac) => G.ARMOR_BY_ID[o.id].price * 0.3 * (1 - IV.durFrac(o)) * (frac || 1);
+  IV.repairCost = (P, which, frac) => { let c = 0; for (const o of IV.damaged(P, which)) c += IV.repairCostOf(o, frac); return c; };
+  // a broken piece works again as soon as it has any durability back
+  const mended = (o) => { if (o.broken && IV.durOf(o) > 0) { delete o.broken; return true; } return false; };
+  IV.repairOne = function (P, o, frac) {
+    const m = IV.durMax(o); o.dur = Math.min(m, IV.durOf(o) + (m - IV.durOf(o)) * (frac || 1));
+    return mended(o);
+  };
   IV.repair = function (P, which, frac) {
-    let n = 0;
-    for (const o of IV.damaged(P, which)) { const m = IV.durMax(o); o.dur = Math.min(m, IV.durOf(o) + (m - IV.durOf(o)) * (frac || 1)); n++; }
+    let n = 0, back = false;
+    for (const o of IV.damaged(P, which)) { if (IV.repairOne(P, o, frac)) back = true; n++; }
+    if (back) P.recalc();
     if (n) { G.sfx.mech('magIn', 0, 0.9); if (G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen()) IV.onChange && IV.onChange(); }
     return n;
   };
@@ -67,28 +85,10 @@
     if (!IV.isKit(kit) || !piece || piece.type !== 'armor') return -1;
     const gain = IV.kitGain(kit, piece); if (gain <= 0) return -1;
     piece.dur = IV.durOf(piece) + gain;
+    if (mended(piece)) P.recalc();
     kit.n--; if (kit.n <= 0 && from) IV.remove(from, kit); else if (from) IV.changed(from);
     G.sfx.mech('magIn', 0, 0.9); setTimeout(() => G.sfx.mech('magOut', 0, 0.8), 110);
     return gain;
-  };
-  // forge kit (u_hammer, the same kind of bag tool): +2 forge levels on one weapon, dropped on it in the inventory screen.
-  // the target is a weapon in hand (a gun object / the melee weapon) or a gun / melee item lying in the bag
-  IV.isForgeKit = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.forge;
-  const armLv = (t) => (t.type === 'gun' || t.type === 'melee' ? (t.gun && t.gun.lv) || 0 : t.lv || 0);
-  const armDef = (t) => (t.type === 'gun' ? G.WEAPON_BY_ID[t.id] : t.type === 'melee' ? G.MELEE_BY_ID[t.id] : t.def);
-  IV.forgeLv = armLv;
-  IV.forgeGain = function (kit, t) {
-    if (!t || t.id === (G.BARE_MELEE || 'fists') || !armDef(t) || !G.Areas) return 0;
-    return Math.max(0, Math.min(G.ITEM_BY_ID[kit.id].data.forge || 2, G.Areas.forgeCap(armDef(t)) - armLv(t)));
-  };
-  IV.useForgeKit = function (P, kit, from, t) {
-    if (!IV.isForgeKit(kit)) return -1;
-    const k = IV.forgeGain(kit, t); if (k <= 0) return -1;
-    if (t.type === 'gun' || t.type === 'melee') { t.gun = t.gun || {}; t.gun.lv = armLv(t) + k; IV.changed(P.bag); }
-    else { t.lv = (t.lv || 0) + k; t.ver = (t.ver || 0) + 1; G.weapons.dirty = true; if (t === P.weapon) G.weapons.equip(true); if (G.ui.refreshWeapon) G.ui.refreshWeapon(); P.recalc && P.recalc(); }
-    kit.n--; if (kit.n <= 0 && from) IV.remove(from, kit); else if (from) IV.changed(from);
-    G.sfx.mech('magIn', 0, 0.7); setTimeout(() => G.sfx.mech('magIn', 0, 0.6), 140);
-    return k;
   };
   IV.def = function (it) {
     if (!it) return null;
@@ -131,11 +131,10 @@
     if (it.type === 'valuable') return Math.max(1, Math.round(d.value * it.n * (G.Run ? G.Run.valuableMul() : 1)));
     if (it.type === 'part') return Math.max(5, Math.round(d.value / 5) * 5) * it.n;
     if (it.type === 'armor') return Math.max(5, Math.round(d.price * R * IV.enchMul(it) * (0.2 + 0.8 * IV.durFrac(it)) / 5) * 5); // the more worn, the less it sells for
-    if (IV.isArm(it)) { // like the one in your hands: level and any attachments on it count
-      const lv = (it.gun && it.gun.lv) || 0, base = d.price && !(it.gun && it.gun.kit) ? Math.max(5, Math.round(d.price * R * (1 + 0.2 * lv) / 5) * 5) : lv * 60;
-      const forgeBack = G.Pawn ? G.Pawn.forgeBack(it.gun || {}) : 0; // (a share of what forging it cost)
+    if (IV.isArm(it)) { // like the one in your hands: any attachments on it count
+      const base = d.price && !(it.gun && it.gun.kit) ? Math.max(5, Math.round(d.price * R / 5) * 5) : 0;
       const atts = (it.type === 'gun' || it.type === 'melee') && it.gun && it.gun.atts ? Object.values(it.gun.atts).filter((a) => G.ATT_BY_ID[a]) : [];
-      return base + forgeBack + atts.reduce((sum, a) => sum + (G.Pawn ? G.Pawn.attValue(a) : 0), 0);
+      return base + atts.reduce((sum, a) => sum + (G.Pawn ? G.Pawn.attValue(a) : 0), 0);
     }
     return Math.max(1, Math.round((d.price || 0) * R / 5) * 5) * it.n;
   };
@@ -177,7 +176,6 @@
     if ((c.kind === 'bag' || c.kind === 'spec') && G.save) {
       // the first repair kit ever picked up: one quiet line on how it is used (the item card keeps its short hint)
       if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ 名工の補修具：インベントリで防具にドラッグして耐久を修復');
-      if (it.type === 'item' && it.id === 'u_hammer' && !G.save.data.codex.items.u_hammer && G.ui && G.ui.toastSmall) G.ui.toastSmall('🔨 鍛冶神の槌：インベントリで武器にドラッグして強化値+2');
       G.save.mark('items', it.id);
     }
     if (it.n <= 0) { IV.changed(c); return 0; }
@@ -298,13 +296,14 @@
   IV.durK = (it) => 0.25 + 0.75 * Math.min(1, IV.durFrac(it) / 0.6);
   // the stat mods one piece brings (fixed effects + enchantments), the way applyArmor adds them
   IV.pieceMods = function (it) {
-    const d = it && G.ARMOR_BY_ID[it.id], m = {}; if (!d) return m;
+    const d = it && G.ARMOR_BY_ID[it.id], m = {}; if (!d || it.broken) return m;
     for (const f of d.fixed) for (const k in f.mods) m[k] = (m[k] || 0) + f.mods[k];
     for (const e of it.ench || []) { const E = G.ENCHANT_BY_ID[e.id]; if (!E) continue; const k = E.perEl ? E.stat + (e.el || 'fire') : E.stat; m[k] = (m[k] || 0) + (E.flat ? e.v : e.v / 100); }
     return m;
   };
   IV.score = function (it) {
     const d = it && G.ARMOR_BY_ID[it.id]; if (!d) return 0;
+    if (it.broken) return -1 - d.weight * IV.SCORE_WT; // (worth less than nothing worn: any sound piece replaces it)
     let s = d.def - d.weight * IV.SCORE_WT;
     const m = IV.pieceMods(it); for (const k in m) s += m[k] * scoreW(k);
     return s * IV.durK(it);
@@ -334,7 +333,7 @@
   // A: a piece you pick up (whatever way it comes in through IV.stow) goes on when its part is bare, or when it scores 10% or more above
   // what is worn there; the piece taken off goes to the bag, or onto the floor at your feet when the bag is full
   IV.autoWear = function (P, it) {
-    const d = G.ARMOR_BY_ID[it.id]; if (!d || IV.locked(P, d.slot)) return false;
+    const d = G.ARMOR_BY_ID[it.id]; if (!d || it.broken || IV.locked(P, d.slot)) return false;
     const cur = P.equip[d.slot];
     if (!cur) { if (!IV.equip(P, it, null)) return false; if (G.ui && G.ui.toastSmall) G.ui.toastSmall(`🛡 ${d.name} を装備した`); return true; }
     if (!IV.better(it, cur)) return false;
@@ -347,7 +346,7 @@
   // E: a piece that broke is replaced by the best spare of that part in the bag (not on a locked part)
   IV.spareFor = function (P, slot) {
     let best = null, bs = -Infinity;
-    for (const o of P.bag ? P.bag.items : []) { if (o.type !== 'armor') continue; const d = G.ARMOR_BY_ID[o.id]; if (!d || d.slot !== slot) continue; const s = IV.score(o); if (s > bs) { bs = s; best = o; } }
+    for (const o of P.bag ? P.bag.items : []) { if (o.type !== 'armor' || o.broken) continue; const d = G.ARMOR_BY_ID[o.id]; if (!d || d.slot !== slot) continue; const s = IV.score(o); if (s > bs) { bs = s; best = o; } }
     return best;
   };
   // a picked-up attachment goes straight onto a gun that can use it and has the socket free (the gun on key 1 first, then key 2)
@@ -412,7 +411,9 @@
     for (const k in P.equip) {
       const it = P.equip[k]; if (!it) continue;
       const d = G.ARMOR_BY_ID[it.id]; if (!d) continue;
-      def += d.def; wt += d.weight;
+      wt += d.weight;
+      if (it.broken) continue; // (a broken piece is still worn, so it still weighs; nothing else of it works)
+      def += d.def;
       for (const f of d.fixed) for (const m in f.mods) s[m] = (s[m] || 0) + f.mods[m];
       for (const e of it.ench || []) { const E = G.ENCHANT_BY_ID[e.id]; if (!E) continue; const k = E.perEl ? E.stat + (e.el || 'fire') : E.stat; s[k] = (s[k] || 0) + (E.flat ? e.v : e.v / 100); }
     }
@@ -439,8 +440,11 @@
   };
 
   // ---------------- serialisation (mid-run save) ----------------
-  IV.ser = (it) => ({ t: it.type, id: it.id, n: it.n, x: it.x, y: it.y, r: it.rot ? 1 : 0, e: it.ench, d: it.dur, g: it.gun });
-  IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: o.g } : {}));
+  // (armour: b = broken, rr = how many times its enchantments were re-rolled at the forge)
+  IV.ser = (it) => ({ t: it.type, id: it.id, n: it.n, x: it.x, y: it.y, r: it.rot ? 1 : 0, e: it.ench, d: it.dur, g: it.gun, b: it.broken ? 1 : undefined, rr: it.rr || undefined });
+  // (a weapon's forge levels from an old save, gun.lv / gun.forge, are left behind: there is no forging any more)
+  const unforged = (g) => { const c = Object.assign({}, g); delete c.lv; delete c.forge; return c; };
+  IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}));
   IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), parts: Object.assign({}, P.parts || {}), lock: Object.keys(P.armLock || {}).filter((k) => P.armLock[k]) });
   IV.load = function (P, d) {
     IV.setupPlayer(P);

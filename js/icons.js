@@ -983,14 +983,6 @@
     L('M250 160C246 120 258 84 280 58L294 66C274 92 264 122 266 160Z', '#4a3420'),
     L('M286 98C320 62 382 58 418 80C392 120 330 132 290 112Z', '#55603a'),
   ];
-  // the smith-god's hammer: a cross-peen head forged and chamfered, its face bright with use, a band of old gold let into it; the
-  // handle of ash, dark where it is held
-  II.u_hammer = Z([
-    L(PG(244, 186, 270, 186, 284, 470, 250, 478), '#7a5636'), L(PG(247, 370, 280, 368, 284, 470, 250, 478), '#4e3424'),
-    L(R(150, 108, 202, 86, 10), '#5c5e5c'), L(PG(350, 112, 412, 136, 428, 151, 412, 166, 350, 190), '#5c5e5c'),
-    L(R(108, 98, 54, 106, 14), '#9a9c98'), L(R(196, 106, 16, 90, 4), '#8e7238'), L(R(290, 106, 16, 90, 4), '#8e7238'),
-    L(R(242, 96, 30, 12, 3), '#7a5636'),
-  ], 1.05, -16);
   // the master's repair kit: a roll of leather laid open, the rest of it still rolled, tools in its pockets - an awl, pliers, a small
   // hammer, a spool of waxed thread
   II.u_repair = [

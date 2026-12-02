@@ -34,7 +34,7 @@
   // texts that name a key ("[4 で使用]", "Tab で…") name the on-screen button instead
   // (the four ways of the stick are one control: texts that list all four, "WASD", say "スティック" once - back / left / right name nothing)
   const TOUCH_NAME = { forward: 'スティック', back: '', left: '', right: '', jump: 'ジャンプボタン', sprint: 'スティック全押し', crouch: 'しゃがみ', reload: 'リロード',
-    interact: '対象をタップ', grapple: 'グラップル', grenade: '投擲', cycleGrenade: '投擲の長押し', skill1: 'ULT', skill2: 'スキル1', skill3: 'スキル2', skill4: 'スキル3', item1: '消耗品1', item2: '消耗品2',
+    interact: '対象をタップ', grapple: 'グラップル', grenade: '投擲', cycleGrenade: '投擲の長押し', skill1: 'ULT', skill2: 'スキル1', skill3: 'スキル2', skill4: 'スキル3', skill5: 'スキル4', item1: '消耗品1', item2: '消耗品2',
     w1: '武器1', w2: '武器2', w3: '近接', status: 'バッグ', inventory: 'バッグ', ping: 'ピン' };
   const keyName0 = I.keyName;
   I.keyName = (a) => (a in TOUCH_NAME ? TOUCH_NAME[a] : keyName0(a));
@@ -337,6 +337,7 @@
   const TILES = [
     { id: 'ult', t: 'ULT', g: 0, get: () => G.ui.abEls && G.ui.abEls[0] }, { id: 's1', t: 'スキル1', g: 0, get: () => G.ui.abEls && G.ui.abEls[1] },
     { id: 's2', t: 'スキル2', g: 0, get: () => G.ui.abEls && G.ui.abEls[2] }, { id: 's3', t: 'スキル3', g: 0, get: () => G.ui.abEls && G.ui.abEls[3] },
+    { id: 's4', t: 'スキル4', g: 0, get: () => G.ui.abEls && G.ui.abEls[4] },
     { id: 'pile', t: 'パイル', g: 1, get: () => G.ui.pileEl }, { id: 'grap', t: 'グラップル', g: 1, get: () => G.ui.grEl },
     { id: 'gren', t: '投擲', g: 2, get: () => G.ui.gnEl }, { id: 'it1', t: '消耗品1', g: 2, get: () => G.ui.itEls && G.ui.itEls[0] },
     { id: 'it2', t: '消耗品2', g: 2, get: () => G.ui.itEls && G.ui.itEls[1] },
@@ -348,7 +349,8 @@
   doc.body.appendChild(probe);
   function readSafe() { try { const cs = getComputedStyle(probe); sa.t = parseFloat(cs.paddingTop) || 0; sa.r = parseFloat(cs.paddingRight) || 0; sa.b = parseFloat(cs.paddingBottom) || 0; sa.l = parseFloat(cs.paddingLeft) || 0; } catch (e) { /* ignore */ } }
   readSafe();
-  // the row of tiles: as big as the room allows (30..40 u), between the HP panel's right edge and the fire button's left edge, on the bottom edge
+  // the row of tiles: as big as the room allows (30..40 u), between the HP panel's right edge and the fire button's left edge, on the bottom edge.
+  // Where the ten tiles are short of room (a small phone) the gaps close up first; only below that do the tiles go under 30 u
   let rowEdge = -1;
   function tileRow() {
     const u = unit(), W = window.innerWidth, S = opts(), hb = doc.getElementById('hud-bl'), hr = hb ? hb.getBoundingClientRect() : null;
@@ -358,12 +360,23 @@
     rowEdge = hr ? Math.round(hr.right) : -1;
     L += 6 * u;
     const R = (fo && fo.x !== undefined) ? W - sa.r - 120 * u : centre(fire)[0] - sizeOf(fire) / 2 - 6 * u;
-    const gap = 4 * u, gg = 9 * u, n = TILES.length, room = R - L;
-    const t = Math.max(30 * u, Math.min(40 * u, (room - (n - 3) * gap - 2 * gg) / n)), total = n * t + (n - 3) * gap + 2 * gg;
+    const row = TILES.filter((tl) => !tl.only || tl.only()), n = row.length, room = R - L, fit = (g1, g2) => (room - (n - 3) * g1 - 2 * g2) / n;
+    const tight = fit(4 * u, 9 * u) < 30 * u, gap = (tight ? 2.5 : 4) * u, gg = (tight ? 6 : 9) * u;
+    const t = Math.max(26 * u, Math.min(40 * u, fit(gap, gg))), total = n * t + (n - 3) * gap + 2 * gg;
     let x = L + Math.max(0, (room - total) / 2) + t / 2;
-    TILES.forEach((tl, i) => { if (i && tl.g !== TILES[i - 1].g) x += gg - gap; tl.cx = x; tl.s = t / u; tl.by = (t / 2 + 4 * u) / u; x += t + gap; });
+    row.forEach((tl, i) => { if (i && tl.g !== row[i - 1].g) x += gg - gap; tl.cx = x; tl.s = t / u; tl.by = (t / 2 + 4 * u) / u; x += t + gap; });
   }
-  const adopt = () => { for (const t of TILES) { const el = t.get(); if (el && el.parentNode !== tileLayer) { tileLayer.appendChild(el); t.el = el; place(t); } else if (el) t.el = el; } };
+  // (a HUD row built anew - the keys changed, a run resumed - leaves its old tiles here: they go, and the row is laid out again)
+  const adopt = () => {
+    let fresh = false;
+    for (const t of TILES) {
+      const el = t.get() || null;
+      if (t.el && t.el !== el && t.el.parentNode === tileLayer) { t.el.remove(); fresh = true; }
+      if (el && el.parentNode !== tileLayer) { tileLayer.appendChild(el); fresh = true; }
+      t.el = el;
+    }
+    if (fresh) { tileRow(); for (const t of TILES) place(t); }
+  };
   // The HUD's information panels can be placed too: S.mLayout[id] = { x, y (the panel's top left corner, 0..1 of the screen), s (size factor) }.
   // def: where it sits (in u) until it is moved, only used to draw its frame in the editor while the HUD is not on screen.
   const PANELS = [
@@ -407,7 +420,7 @@
   // (a tablet's taller screen shows the panels bigger, as it does the buttons; a narrow phone gives the HP bar less length, so that the tiles keep their size)
   const devK = () => Math.max(1, Math.min(1.45, window.innerHeight / 390));
   function hudScale() {
-    const S = opts(), k = 0.8 * (S.mHud || 1) * devK(), z = (v, id) => (v * k * (id ? factor(id) : 1)).toFixed(3), fb = factor('i_bl') * ((window.innerWidth - sa.l - sa.r) / unit() < 700 ? 0.78 : 1);
+    const S = opts(), k = 0.8 * (S.mHud || 1) * devK(), z = (v, id) => (v * k * (id ? factor(id) : 1)).toFixed(3), wu = (window.innerWidth - sa.l - sa.r) / unit(), fb = factor('i_bl') * (wu < 660 ? 0.64 : wu < 700 ? 0.78 : 1);
     hudCss.textContent = `html.m #hud-tl > * { zoom: ${z(0.62, 'i_tl')}; } html.m #hud-tr > * { zoom: ${z(0.62, 'i_tr')}; } html.m #hud-br > * { zoom: ${z(0.62, 'i_br')}; } html.m #hud-buffs { zoom: ${z(0.62, 'i_bf')}; }
       html.m #hud-bl > *, html.m #pstatus { zoom: ${z(0.6, 'i_bl')}; }
       html.m #interact-panel { zoom: ${z(0.62)}; } html.m #bossbar { zoom: ${z(0.72)}; } html.m #toasts { zoom: ${z(0.72)}; } html.m #banner { zoom: ${z(0.7)}; }

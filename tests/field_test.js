@@ -41,7 +41,7 @@ const only = process.argv.slice(2);
             } catch (e) { out.errs.push('area ' + area + ' seed ' + s + ': ' + e.message); }
           }
           out.ms = Math.round((performance.now() - t0) / Math.max(1, out.n));
-          for (const kind of ['event', 'shrine', 'forge', 'alchemy', 'vault', 'casino', 'trial']) {
+          for (const kind of ['event', 'shrine', 'forge', 'alchemy', 'vault', 'casino', 'trial', 'dojo']) {
             try { const w = LG.room(9, 4242 + kind.length, kind, 3); if (w && w.exits && w.exits.length) out.rooms++; else out.errs.push('room ' + kind + ': no exits'); } catch (e) { out.errs.push('room ' + kind + ': ' + e.message); }
           }
           try { const w = LG.shop(6, 777, 1); if (w) out.rooms++; } catch (e) { out.errs.push('shop: ' + e.message); }

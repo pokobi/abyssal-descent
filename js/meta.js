@@ -1,0 +1,453 @@
+'use strict';
+// 功績: points earned at the end of every run (the difficulty and how far it went) and kept across runs. They buy nothing for the run in
+// progress: only how the next ones start - the class's starting kit (a better or another gun, melee weapon, skill, a set of armour) and a few
+// things for every class (a boon chosen at the start, a third card on the 秘伝の書, coins and a medkit to start with, the first reroll of a
+// run free). Kept small on purpose: the kit never goes past rare, a skill past Lv3, armour past uncommon. Anything
+// bought can be refunded in full at any time.
+// The save: G.save.data.meta (one save for solo and co-op). Each player earns into their own save; what they bought works for them alone.
+(function () {
+  const M = (G.Meta = {});
+  const U = G.U, esc = U.esc;
+  const SAVE_KEY = 'abyssal_descent_save_v1'; // (util.js G.save)
+
+  // ---------------- the words (the name of the points is not settled: change it here) ----------------
+  const W = (M.WORDS = {
+    pt: '功績', icon: '🎖️', table: '功績の台', common: '共通の育成', cls: 'クラスの育成', kit: '初期装備',
+    left: '残り', got: 'これまでに得た', buy: '解放', refund: '払い戻す', refundAll: 'すべて払い戻す', back: '戻る', pick: '選ぶ', picked: '使用中',
+    result: '獲得した功績',
+  });
+
+  // ---------------- what a run earns: ONE table and ONE function (to be replaced as a whole when the difficulties are remade) ----------------
+  // (the guardians felled: the 1st 10, the 2nd 20, the 3rd 30; the clear 30) x the difficulty x (a first clear x2, a clear without a soul
+  // lantern spent x1.2 where lanterns are given at all)
+  M.AWARD = { boss: [10, 20, 30], clear: 30, diff: { easy: 1, normal: 2, hard: 3 }, extra: (lv) => 3 + 0.5 * lv, first: 2, noLantern: 1.2 };
+  // o: { diff: { id, lv }, bosses, clear, first, lanterns, lanternsOn } -> { rows: [{ label, v } | { label, x }], base, mul, total }
+  M.calc = function (o) {
+    const A = M.AWARD, d = o.diff || { id: 'normal', lv: 0 }, rows = [];
+    let base = 0;
+    const nb = Math.max(0, o.bosses | 0);
+    for (let i = 0; i < nb; i++) base += A.boss[Math.min(i, A.boss.length - 1)];
+    if (nb) rows.push({ label: `守護者 ${nb}体`, v: base });
+    if (o.clear) { base += A.clear; rows.push({ label: 'クリア', v: A.clear }); }
+    const dk = d.id === 'extra' ? A.extra(Math.max(1, d.lv | 0)) : A.diff[d.id] || 1;
+    const D = G.Run && G.Run.DIFFS[d.id];
+    let mul = dk; rows.push({ label: `難易度（${D ? (d.id === 'extra' ? D.name + ' ' + (d.lv | 0) : D.name) : d.id}）`, x: dk });
+    if (o.clear && o.first) { mul *= A.first; rows.push({ label: '初めてのクリア', x: A.first }); }
+    if (o.clear && o.lanternsOn && !(o.lanterns > 0)) { mul *= A.noLantern; rows.push({ label: '魂の灯火を使わずにクリア', x: A.noLantern }); }
+    return { rows, base, mul, total: Math.round(base * mul) };
+  };
+
+  // ---------------- what can be bought ----------------
+  // the common branch: one row each, a step per price
+  M.COMMON = [
+    { id: 'boon', icon: '🌟', name: '最初の加護', desc: '出発してすぐ、加護を3つから1つ選ぶ', price: [200] },
+    { id: 'tome', icon: '📜', name: '秘伝の書の選択肢', desc: '秘伝の書の選択肢が3つになる。3つ目は、もう一方の巻の秘伝', price: [300] },
+    { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
+    { id: 'potion', icon: '🧰', name: '最初の回復薬', desc: '救急キットを1つ多く持って出発する', price: [80] },
+    { id: 'freeForge', icon: '⚒️', name: '防具工房の引き直し', desc: 'ランごとに、防具の最初の引き直しが無料', price: [120] },
+    { id: 'freeShop', icon: '🎲', name: '店の品の入れ替え', desc: 'ランごとに、運命の祭壇の最初の入れ替えが無料', price: [120] },
+  ];
+  M.COMMON_BY = Object.fromEntries(M.COMMON.map((c) => [c.id, c]));
+  // the class branch: the prices
+  M.PRICE = { gun: [100, 250], melee: [60, 150], lv: [80, 200], armor: [60, 150], gunKind: 80, meleeKind: 80, skill: 100, core: 80, gren: 80 };
+  M.RAR = ['common', 'uncommon', 'rare']; // (the grades of the kit: never past rare - 11.5)
+  M.LV_MAX = 2; // (the starting skill: stored 0..2, shown as Lv1..Lv3)
+  M.ARMOR_R = [null, 'common', 'uncommon'];
+  // Per class: the kinds of gun and melee weapon (r: the piece at each grade, common / uncommon / rare; a kind with none at the grade
+  // chosen takes the best one below it, and one with none at all below it waits for the grade), the other skills / ultimates it can start
+  // with, the 属性コア (術士) or the grenades it can start with (擲弾兵), and the material of its armour. The first gun and melee kind is
+  // the class's own (r at its grade is the class's own piece: nothing bought, nothing changes).
+  const K = (key, name, r) => ({ key, name, r });
+  M.TREE = {
+    soldier: { gun: [K('rifle', 'アサルトライフル', ['a_ranger', 'a_warden', 'a_crusader']), K('burst', 'バーストライフル', [null, 'b_triad', null]), K('dmr', 'マークスマンライフル', [null, 'd_marksman', 'd_hawk'])],
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['barrier', 'ult_armory'], armor: 'leather' },
+    assault: { gun: [K('smg', 'サブマシンガン', ['s_wasp', 's_vector', 's_ghost']), K('shotgun', 'ショットガン', ['g_breacher', 'g_brute', 'g_dragon']), K('autoshotgun', 'オートショットガン', [null, null, 'x_striker'])],
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['toxic', 'ult_berserk'], armor: 'leather' },
+    sniper: { gun: [K('sniper', 'スナイパーライフル', ['n_scout', null, 'n_longbow']), K('dmr', 'マークスマンライフル', [null, 'd_marksman', 'd_sentinel']), K('crossbow', 'クロスボウ', [null, 'c_hunter', 'c_venom'])],
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['mines', 'ult_shadow'], armor: 'cloth' },
+    blade: { gun: [K('pistol', 'ハンドガン', ['p_viper', 'p_hornet', 'p_ember'])],
+      melee: [K('blade', '刀剣', ['m_machete', 'm_kukri', 'm_katana']), K('axe', '斧と鎚', [null, 'm_axe', 'm_hammer']), K('rapier', '細身の刃', ['m_knife', null, 'm_rapier'])], skill: ['haste', 'ult_titan'], armor: 'leather' },
+    heavy: { gun: [K('shotgun', 'ショットガン', ['g_breacher', 'g_widow', 'g_dragon']), K('lmg', 'ライトマシンガン', [null, null, 'l_bulwark'])],
+      melee: [K('shield', '盾', ['m_woodshield', 'm_buckler', 'm_tower']), K('axe', '斧と鎚', [null, 'm_axe', 'm_hammer'])], skill: ['thornarmor', 'barrier'], armor: 'scale' },
+    mage: { gun: [K('nail', 'ネイルガン', ['t_rivet', null, 't_impaler'])],
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['icespear', 'waterbolt'], core: ['c_fire', 'c_ice', 'c_volt'], armor: 'cloth' },
+    grenadier: { gun: [K('gl', 'グレネードランチャー', [null, 'q_thumper', 'q_frost'])],
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['mines', 'toxic'], gren: ['g_fire', 'g_cryo'], gren_n: 3, armor: 'leather' },
+  };
+  const CLS = () => G.Classes;
+  const tree = (id) => M.TREE[id] || M.TREE.soldier;
+  const rIdx = (r) => M.RAR.indexOf(r);
+  // the grade a class's own gun / melee weapon is at (the 擲弾兵's launcher: uncommon, so one step only)
+  M.baseGrade = (cls, what) => { const c = CLS().of(cls), d = what === 'gun' ? G.WEAPON_BY_ID[c.gun] : G.MELEE_BY_ID[c.melee]; return Math.max(0, rIdx(d && d.rarity)); };
+  // the piece of a kind at a grade (the best at or below it), or null
+  M.pieceAt = (kind, g) => { for (let i = Math.min(g, kind.r.length - 1); i >= 0; i--) if (kind.r[i]) return kind.r[i]; return null; };
+
+  // ---------------- the save ----------------
+  const fresh = () => ({ pts: 0, got: 0, buy: {}, cls: {}, seeded: false, rev: 0 });
+  const norm = (m) => {
+    m = m && typeof m === 'object' ? m : fresh();
+    m.got = Math.max(0, +m.got || 0); m.buy = m.buy && typeof m.buy === 'object' ? m.buy : {}; m.cls = m.cls && typeof m.cls === 'object' ? m.cls : {};
+    m.rev = +m.rev || 0; m.seeded = !!m.seeded;
+    return m;
+  };
+  const data = () => { const d = G.save.data; if (!d.meta || typeof d.meta !== 'object') d.meta = fresh(); return d.meta; };
+  const cs = (m, id) => { const o = m.cls[id] || (m.cls[id] = {}); o.k = o.k || {}; o.pick = o.pick || {}; return o; };
+  // what everything bought cost (at today's prices: the points left are what was earned less this, so a change of the prices never loses any)
+  M.spent = function (m) {
+    m = m || data(); let n = 0;
+    for (const c of M.COMMON) for (let i = 0; i < Math.min(c.price.length, m.buy[c.id] | 0); i++) n += c.price[i];
+    for (const id in m.cls) {
+      const s = m.cls[id], T = M.TREE[id]; if (!T || !s) continue;
+      const P = M.PRICE, bg = M.baseGrade(id, 'gun'), bm = M.baseGrade(id, 'melee');
+      for (let i = 0; i < (s.g | 0); i++) n += P.gun[Math.min(P.gun.length - 1, bg + i)];
+      for (let i = 0; i < (s.m | 0); i++) n += P.melee[Math.min(P.melee.length - 1, bm + i)];
+      for (let i = 0; i < (s.lv | 0); i++) n += P.lv[i] || 0;
+      for (let i = 0; i < (s.a | 0); i++) n += P.armor[i] || 0;
+      for (const k in s.k || {}) if (s.k[k]) n += M.kindPrice(id, k);
+    }
+    return n;
+  };
+  const settle = (m) => { m.pts = Math.max(0, m.got - M.spent(m)); return m; };
+  // Another page (a co-op page open beside a solo one) may have written the save since: the newer meta (by its count of changes) is taken
+  // before anything is written, so a refund or a purchase made there is never undone from here. Every change here re-reads first.
+  function sync() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (s && s.meta && (+s.meta.rev || 0) > (data().rev || 0)) G.save.data.meta = norm(s.meta);
+    } catch (e) { /* unreadable: ours stands */ }
+  }
+  function tx(fn) {
+    sync();
+    const m = norm(data()); G.save.data.meta = m;
+    const r = fn(m);
+    m.rev = (m.rev || 0) + 1; settle(m);
+    G.save.write();
+    return r;
+  }
+  M.data = () => settle(norm(data()));
+  M.pts = () => M.data().pts;
+  M.got = () => M.data().got;
+  // has(id): a common item bought (its steps: has('coins') is 0, 1 or 2)
+  M.has = (id) => (norm(data()).buy[id] | 0);
+  // the free first reroll of a run (forge / shop): free(kind) says whether it is still there, useFree(kind) spends it
+  M.free = (kind) => { const GM = G.game; const id = kind === 'forge' ? 'freeForge' : 'freeShop'; return !!(GM && GM.run && !GM.run.dev && M.has(id) && !(GM.run.metaFree && GM.run.metaFree[kind])); };
+  M.useFree = (kind) => { const GM = G.game; if (!M.free(kind)) return false; GM.run.metaFree = Object.assign({}, GM.run.metaFree, { [kind]: 1 }); return true; };
+  // the write of the save takes in a newer meta first; a wipe of the progress (G.save.reset) clears it too
+  { const w0 = G.save.write; G.save.write = function () { if (!this._wipe && this.data) sync(); return w0.apply(this, arguments); }; }
+  { const r0 = G.save.reset; G.save.reset = function (what) { if (what === 'progress' || what === 'all') { sync(); const rev = (data().rev || 0) + 1; this.data.meta = Object.assign(fresh(), { seeded: true, rev }); } return r0.apply(this, arguments); }; }
+
+  // ---------------- the old save: what its clears would have earned, once (a first clear of each difficulty) ----------------
+  M.seedFrom = function (clears) {
+    let n = 0;
+    for (const k in clears || {}) {
+      if (!(clears[k] > 0)) continue;
+      const x = /^extra(\d+)$/.exec(k), id = x ? 'extra' : k, D = G.Run.DIFFS[id];
+      if (!D) continue;
+      n += M.calc({ diff: { id, lv: x ? +x[1] : 0 }, bosses: Math.floor(D.areas / G.Run.CYCLE), clear: true, first: true, lanterns: 1 }).total;
+    }
+    return n;
+  };
+  function seed() {
+    if (norm(data()).seeded) return;
+    tx((m) => {
+      if (m.seeded) return;
+      m.seeded = true;
+      const n = M.seedFrom(G.save.data.records && G.save.data.records.clears);
+      if (n > 0) { m.got += n; m.gift = n; }
+    });
+  }
+
+  // ---------------- buying and refunding ----------------
+  M.kindPrice = (cls, key) => { const [t] = key.split(':'); return t === 'gun' ? M.PRICE.gunKind : t === 'melee' ? M.PRICE.meleeKind : t === 'skill' ? M.PRICE.skill : t === 'core' ? M.PRICE.core : t === 'gren' ? M.PRICE.gren : 0; };
+  // the step a common item / a class grade would buy next: { price } or null at the top
+  M.nextCommon = (id) => { const c = M.COMMON_BY[id], n = M.has(id); return c && n < c.price.length ? { price: c.price[n] } : null; };
+  const GRADE = { g: 'gun', m: 'melee', lv: 'lv', a: 'armor' };
+  M.gradeOf = (cls, k) => { const s = norm(data()).cls[cls]; return (s && s[k]) | 0; };
+  M.gradeMax = (cls, k) => (k === 'g' ? 2 - M.baseGrade(cls, 'gun') : k === 'm' ? 2 - M.baseGrade(cls, 'melee') : k === 'lv' ? M.LV_MAX : 2);
+  M.nextGrade = (cls, k) => { const n = M.gradeOf(cls, k); if (n >= M.gradeMax(cls, k)) return null; const p = M.PRICE[GRADE[k]], b = k === 'g' ? M.baseGrade(cls, 'gun') : k === 'm' ? M.baseGrade(cls, 'melee') : 0; return { price: p[Math.min(p.length - 1, b + n)] }; };
+  M.owns = (cls, key) => !!((norm(data()).cls[cls] || {}).k || {})[key];
+  const say = (t, ok) => { if (G.ui && G.ui.toastSmall) G.ui.toastSmall(t); if (G.sfx && G.sfx.ui) G.sfx.ui(ok ? 'buy' : 'deny'); };
+  // what: { common: id } | { cls, grade: 'g'|'m'|'lv'|'a' } | { cls, kind: key }. Returns true when bought.
+  M.buy = function (what) {
+    return tx((m) => {
+      let price = 0, apply = null;
+      if (what.common) { const c = M.COMMON_BY[what.common], n = m.buy[what.common] | 0; if (!c || n >= c.price.length) return false; price = c.price[n]; apply = () => { m.buy[what.common] = n + 1; }; }
+      else if (what.grade) { const nx = M.nextGrade(what.cls, what.grade); if (!nx) return false; price = nx.price; apply = () => { const s = cs(m, what.cls); s[what.grade] = (s[what.grade] | 0) + 1; }; }
+      else if (what.kind) { const s = cs(m, what.cls); if (s.k[what.kind] || !M.kindList(what.cls).some((k) => k.key === what.kind && !k.base)) return false; price = M.kindPrice(what.cls, what.kind); apply = () => { s.k[what.kind] = 1; const [t] = what.kind.split(':'); s.pick[t === 'skill' ? (M.kindOf(what.cls, what.kind).ult ? 'ult' : 'skill') : t] = what.kind; }; }
+      if (!apply) return false;
+      if (settle(m).pts < price) { say(`${W.icon} ${W.pt}が足りない`, false); return false; }
+      apply(); return true;
+    });
+  };
+  M.refund = function (what) {
+    return tx((m) => {
+      if (what.common) { if (!(m.buy[what.common] > 0)) return false; m.buy[what.common]--; if (!m.buy[what.common]) delete m.buy[what.common]; return true; }
+      const s = cs(m, what.cls);
+      if (what.grade) { if (!(s[what.grade] > 0)) return false; s[what.grade]--; return true; }
+      if (what.kind) { if (!s.k[what.kind]) return false; delete s.k[what.kind]; for (const t in s.pick) if (s.pick[t] === what.kind) delete s.pick[t]; return true; }
+      return false;
+    });
+  };
+  // a class's branch, or everything (cls null), back to nothing: all of it returned
+  M.refundAll = function (cls) { return tx((m) => { if (cls) delete m.cls[cls]; else { m.buy = {}; m.cls = {}; } return true; }); };
+  // the kit chosen among what is unlocked (t: gun / melee / skill / ult / core / gren; key: the kind, or null for the class's own)
+  M.choose = function (cls, t, key) { return tx((m) => { const s = cs(m, cls); if (key && !s.k[key]) return false; if (key) s.pick[t] = key; else delete s.pick[t]; return true; }); };
+
+  // ---------------- a class's kinds, and the kit that results ----------------
+  // every kind of the class: { key, t: gun|melee|skill|ult|core|gren, name, base, ... }
+  M.kindList = function (cls) {
+    const T = tree(cls), c = CLS().of(cls), out = [];
+    T.gun.forEach((k, i) => out.push({ key: i ? 'gun:' + k.key : null, t: 'gun', name: k.name, base: !i, r: k.r }));
+    T.melee.forEach((k, i) => out.push({ key: i ? 'melee:' + k.key : null, t: 'melee', name: k.name, base: !i, r: k.r }));
+    out.push({ key: null, t: 'skill', id: c.skill, base: true }, { key: null, t: 'ult', id: c.ult, base: true });
+    for (const id of T.skill) { const d = G.SKILL_BY_ID[id]; if (d) out.push({ key: 'skill:' + id, t: d.ult ? 'ult' : 'skill', id, ult: !!d.ult }); }
+    if (T.core) { out.push({ key: null, t: 'core', id: (c.atts || {}).core, base: true }); for (const id of T.core) out.push({ key: 'core:' + id, t: 'core', id }); }
+    if (T.gren) { out.push({ key: null, t: 'gren', id: null, base: true }); for (const id of T.gren) out.push({ key: 'gren:' + id, t: 'gren', id }); }
+    return out;
+  };
+  M.kindOf = (cls, key) => M.kindList(cls).find((k) => k.key === key) || null;
+  // the starting kit of a class as its branch makes it: { gun, atts, melee, skill, ult, lv, armor: [ids], gren: { id, n } }
+  // (raw: what is bought and chosen, even where it is switched off - the class screen shows it)
+  M.kitOf = function (cls) {
+    const c = CLS().of(cls), m = norm(data()), s = m.cls[c.id] || {}, pick = s.pick || {}, own = s.k || {};
+    const out = { cls: c.id, gun: c.gun, atts: Object.assign({}, c.atts || {}), melee: c.melee, skill: c.skill, ult: c.ult, lv: Math.min(M.LV_MAX, s.lv | 0), armor: [], gren: null };
+    const list = M.kindList(c.id), chosen = (t) => { const k = pick[t] && own[pick[t]] ? list.find((x) => x.key === pick[t]) : null; return k || list.find((x) => x.t === t && x.base); };
+    const g = M.baseGrade(c.id, 'gun') + (s.g | 0), mg = M.baseGrade(c.id, 'melee') + (s.m | 0);
+    { const k = chosen('gun'), id = k && M.pieceAt(k, g); out.gun = id || M.pieceAt(list.find((x) => x.t === 'gun' && x.base), g) || c.gun; out.gunKind = id ? k.key : null; }
+    { const k = chosen('melee'), id = k && M.pieceAt(k, mg); out.melee = id || M.pieceAt(list.find((x) => x.t === 'melee' && x.base), mg) || c.melee; out.meleeKind = id ? k.key : null; }
+    { const k = chosen('skill'); if (k && k.id) out.skill = k.id; }
+    { const k = chosen('ult'); if (k && k.id) out.ult = k.id; }
+    if (tree(c.id).core) { const k = chosen('core'); if (k && k.id) out.atts.core = k.id; }
+    if (tree(c.id).gren) { const k = chosen('gren'); if (k && k.id) out.gren = { id: k.id, n: tree(c.id).gren_n || 3 }; }
+    const ar = M.ARMOR_R[Math.min(2, s.a | 0)];
+    if (ar) for (const sl of G.ARMOR_SLOTS) { const id = `ar_${sl.id}_${tree(c.id).armor}_${ar}`; if (G.ARMOR_BY_ID[id]) out.armor.push(id); }
+    return out;
+  };
+  // whether the branch works now: not in the tutorial (its run is the soldier's plain kit), not in a run with no slot to save it in
+  // (the tutorial and the developer's runs; co-op's is slot 0)
+  M.on = () => { const GM = G.game; return !!GM && !GM.tutorial && !GM.tutorialRun && GM.slot !== null && !(G.Tutorial && G.Tutorial.active); };
+
+  // ---------------- the kit put into a run (Player.resetRun, after G.Classes.kit) ----------------
+  M.kit = function (P) {
+    if (!M.on() || !P) return;
+    const c = CLS().of(P.cls), k = M.kitOf(c.id), m = M.data();
+    const A = G.abilities, Wp = G.weapons;
+    let changed = false;
+    // the gun (the class's own parts go on it where they fit: the sniper's scope, the mage's core)
+    const w0 = P.weapons && P.weapons[0];
+    const attsSame = JSON.stringify(k.atts) === JSON.stringify(c.atts || {}); // (nothing of the branch: the class's own gun as G.Classes.kit made it stays)
+    if (!w0 || w0.id !== k.gun || !attsSame) {
+      const w = Wp.make(k.gun); w.kit = true;
+      for (const sl in k.atts) { const a = G.ATT_BY_ID[k.atts[sl]]; if (a && G.attOk(a, w)) w.atts[a.slot] = a.id; }
+      w.ver++; w.mag = Wp.stats(w).mag;
+      P.weapons = [w]; P.wIdx = 0; P.kitAtts = Object.values(w.atts);
+      changed = true;
+    }
+    if (!P.melee || P.melee.id !== k.melee) { P.melee = Wp.makeMelee(k.melee); P.melee.kit = true; changed = true; }
+    if (!P.skills[1] || P.skills[1].id !== k.skill) { P.skills[1] = A.makeSlot(k.skill); P.skills[1].kit = true; changed = true; }
+    if (!P.skills[0] || P.skills[0].id !== k.ult) { P.skills[0] = A.makeSlot(k.ult); P.skills[0].kit = true; changed = true; }
+    if (k.lv > 0) { P.skills[1].lv = k.lv; changed = true; }
+    // the armour: a fresh set, straight on (enchanted as any piece of its rarity is: Inv.make)
+    if (k.armor.length && P.equip) {
+      for (const id of k.armor) { const d = G.ARMOR_BY_ID[id]; if (!d || P.equip[d.slot]) continue; P.equip[d.slot] = G.Inv.make('armor', id, 1); G.save.mark('items', id); }
+      changed = true;
+    }
+    const IV = G.Inv;
+    if (k.gren && IV) { IV.stow(P, IV.make('item', k.gren.id, k.gren.n)); changed = true; }
+    if (m.buy.potion && IV) { IV.stow(P, IV.make('item', 'h_medkit', m.buy.potion)); changed = true; }
+    // what is given once a run (a resumed run, a lantern's restart, a co-op player coming back keep what they had): the coins, the boon
+    const GM = G.game, run = GM && GM.run;
+    if (run && !run.metaKit) {
+      run.metaKit = 1;
+      const coins = M.COMMON_BY.coins.amount[Math.min(2, m.buy.coins | 0)];
+      if (coins) run.coins = (run.coins || 0) + coins;
+      if (m.buy.boon) run.metaBoon = 'due';
+    }
+    if (changed) { P.recalc(); P.hp = P.stats.maxHp; for (const s of P.skills) if (s) s.maxCd = A.cdOf(s); Wp.dirty = true; }
+  };
+  // the first boon: offered once the run has begun (the first area in, the screen free); a run that already holds boons (a co-op player
+  // coming back in) is not offered one
+  setInterval(() => {
+    const GM = G.game, run = GM && GM.run, P = G.player;
+    if (!run || run.metaBoon !== 'due' || !M.on() || GM.state !== 'playing' || GM.transitioning || (GM.time || 0) < 4 || !P || P.dead) return;
+    if (G.ui && performance.now() < (G.ui.bannerHold || 0)) return;
+    run.metaBoon = 1;
+    if (P.buffs && P.buffs.size) return;
+    GM.offerBuffs(false, { title: 'FIRST BOON', sub: '出発の加護 — 一つを選べ' });
+  }, 400);
+
+  // ---------------- the 秘伝の書 (classes.js CL.offerPerks): a third card - a perk of the other volume, not yet held ----------------
+  M.perkOffer = function (c, tier, P) {
+    const pairs = CLS().PERKS[c.id] || [], held = (P && P.perks) || [];
+    const own = (pairs[tier] || []).filter((pk) => held.indexOf(pk.id) < 0);
+    const n = M.has('tome') && M.on() ? 3 : 2;
+    const others = pairs.filter((p, t) => t !== tier).flat().filter((pk) => held.indexOf(pk.id) < 0);
+    const out = own.slice();
+    while (out.length < n && others.length) out.push(others.splice(Math.floor(Math.random() * others.length), 1)[0]);
+    return out;
+  };
+
+  // ---------------- the end of a run ----------------
+  // result: { end: 'clear' | 'death' | 'quit', first } -> the breakdown (also kept as M.last for the result screen), or null when nothing is
+  // due (a developer's run, the tutorial, a run already paid). Paid once a run whatever the way it ends (each co-op page pays its own player)
+  M.award = function (result) {
+    const GM = G.game, run = GM && GM.run, R = G.Run;
+    if (!run || run.dev || run.metaPaid || !M.on() || !R) return null;
+    run.metaPaid = 1;
+    const o = result || {}, clear = o.end === 'clear';
+    let bosses;
+    if (clear) bosses = Math.floor(R.areas() / R.CYCLE);
+    else { bosses = Math.floor((Math.max(1, GM.area) - 1) / R.CYCLE); if (R.isBoss(GM.area) && GM.areaCleared) bosses++; }
+    const res = M.calc({ diff: run.diff || R.cur, bosses, clear, first: !!o.first, lanterns: run.lanterns || 0, lanternsOn: R.revivesAllowed() });
+    res.end = o.end; res.run = run;
+    if (res.total > 0) tx((m) => { m.got += res.total; });
+    res.left = M.pts();
+    M.last = res;
+    if (o.end === 'quit' && res.total > 0 && G.ui && G.ui.toast) G.ui.toast(`${W.icon} ${W.pt} +${U.fmt(res.total)}`, 'good');
+    return res;
+  };
+  // the block of the result screens (the breakdown of this run's award)
+  M.resultHTML = function (res) {
+    res = res || M.last;
+    const GM = G.game; if (!res || (GM && GM.run && res.run !== GM.run)) return '';
+    const fmtX = (x) => '×' + (Math.round(x * 100) / 100);
+    return `<div class="mt-res"><div class="mt-res-h">${W.icon} ${W.result}</div>
+      <div class="mt-res-rows">${res.rows.map((r) => `<div class="mt-res-r"><span>${esc(r.label)}</span><b>${r.x !== undefined ? fmtX(r.x) : U.fmt(r.v)}</b></div>`).join('') || `<div class="mt-res-r"><span>倒した守護者なし</span><b>0</b></div>`}</div>
+      <div class="mt-res-t"><span>合計</span><b>+${U.fmt(res.total)}</b></div>
+      <div class="mt-res-l">${W.left} ${U.fmt(res.left || 0)}</div></div>`;
+  };
+
+  // ---------------- the screens ----------------
+  const RNAME = (r) => (G.RARITY[r] ? G.RARITY[r].name : r);
+  const RCOL = (r) => (G.RARITY[r] ? G.RARITY[r].color : '#ccc');
+  const purse = () => { const m = M.data(); return `<div class="mt-purse"><span class="mt-coin">${W.icon}</span><b>${U.fmt(m.pts)}</b><small>${W.pt}　${W.got} ${U.fmt(m.got)}</small></div>`; };
+  const pips = (n, max) => `<span class="mt-pips">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+  const keyBack = (s, back) => {
+    const k = (e) => { if (!s.isConnected) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); back(); } };
+    window.addEventListener('keydown', k, true);
+  };
+  const sfx = (k) => { if (G.sfx && G.sfx.ui) G.sfx.ui(k); };
+  // 功績の台: the points, the common branch, refunding, the way into each class's branch
+  M.openTable = function (back) {
+    back = back || (() => G.ui.title());
+    const UI = G.ui, m = M.data();
+    const card = (c) => {
+      const n = m.buy[c.id] | 0, max = c.price.length, nx = M.nextCommon(c.id), done = n >= max;
+      const step = c.steps ? `<em>${n ? esc(c.steps[n - 1]) : 'なし'}</em>` : '';
+      return `<div class="mt-card${n ? ' own' : ''}${done ? ' full' : ''}" data-id="${c.id}"><div class="mt-ic">${c.icon}</div>
+        <div class="mt-tx"><b>${esc(c.name)}${step}</b><small>${esc(c.desc)}</small>${max > 1 ? pips(n, max) : ''}</div>
+        <div class="mt-act">${nx ? `<button class="btn small mt-buy${m.pts >= nx.price ? '' : ' poor'}" data-buy="${c.id}">${n ? (c.steps ? esc(c.steps[n]) : '') : W.buy} <i>${W.icon}${U.fmt(nx.price)}</i></button>` : `<span class="mt-done">${W.picked}</span>`}
+        ${n ? `<button class="mt-ref" data-ref="${c.id}">${W.refund}</button>` : ''}</div></div>`;
+    };
+    const clsRow = (c) => { const sp = M.spent({ buy: {}, cls: { [c.id]: m.cls[c.id] || {} } }); return `<button class="mt-clsb" data-c="${c.id}" style="--cc:${c.col}"><span class="mt-clsi">${c.icon}</span><b>${esc(c.name)}</b><small>${sp ? `${W.icon}${U.fmt(sp)}` : '—'}</small></button>`; };
+    const s = UI.screen(`<div class="panel mt-wrap"><h2>${W.icon} ${W.table}</h2>${purse()}
+      <div class="mt-sec">${W.common}</div><div class="mt-grid">${M.COMMON.map(card).join('')}</div>
+      <div class="mt-sec">${W.cls}</div><div class="mt-clss">${CLS().LIST.map(clsRow).join('')}</div>
+      <div class="mt-foot"><button class="btn small" id="mt-all">${W.refundAll}</button><button class="btn primary" id="mt-back">↩ ${W.back}</button></div></div>`, 'dim mt-screen');
+    const again = () => M.openTable(back);
+    s.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { if (M.buy({ common: b.dataset.buy })) sfx('buy'); again(); }; });
+    s.querySelectorAll('[data-ref]').forEach((b) => { b.onclick = () => { if (M.refund({ common: b.dataset.ref })) sfx('click'); again(); }; });
+    s.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { sfx('click'); M.openClass(b.dataset.c, again); }; });
+    s.querySelector('#mt-all').onclick = () => {
+      sfx('click');
+      UI.choice(`${W.refundAll}？`, `買った物をすべて払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: W.refundAll, onPick: () => { M.refundAll(null); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again);
+    };
+    const bk = () => { sfx('back'); back(); };
+    s.querySelector('#mt-back').onclick = bk; keyBack(s, bk);
+    const g = M.data().gift; if (g) { tx((mm) => { delete mm.gift; }); UI.toast(`${W.icon} これまでのクリアの記録から ${W.pt} ${U.fmt(g)} を受け取った`, 'good'); }
+    return s;
+  };
+  // the class's branch and the choice of its starting kit
+  M.openClass = function (cls, back) {
+    back = back || (() => M.openTable());
+    const UI = G.ui, CLx = CLS(), c = CLx.of(cls), m = M.data(), s0 = m.cls[c.id] || {}, own = s0.k || {}, kit = M.kitOf(c.id), list = M.kindList(c.id);
+    const gun = (id) => G.WEAPON_BY_ID[id], mel = (id) => G.MELEE_BY_ID[id], skd = (id) => G.SKILL_BY_ID[id];
+    const piece = (d, sub) => (d ? `<span class="mc-pc" style="--rc:${RCOL(d.rarity)}"><i>${d.icon || ''}</i><b>${esc(d.name)}</b>${sub ? `<small>${sub}</small>` : ''}</span>` : '<span class="mc-pc none">—</span>');
+    // a ladder of grades: [names], the grade reached (absolute), the base grade; k: the save's key
+    const ladder = (k, names, cols, reach, base, label) => {
+      const nx = M.nextGrade(c.id, k), bought = M.gradeOf(c.id, k);
+      return `<div class="mc-lad"><span class="mc-lab">${label}</span><span class="mc-steps">${names.map((n, i) => `<i class="${i <= reach ? 'on' : ''}${i < base ? ' base' : ''}" style="--rc:${cols[i]}">${esc(n)}</i>`).join('<em>›</em>')}</span>
+        <span class="mc-ba">${nx ? `<button class="btn small mt-buy${m.pts >= nx.price ? '' : ' poor'}" data-g="${k}">${esc(names[reach + 1])} <i>${W.icon}${U.fmt(nx.price)}</i></button>` : '<span class="mt-done">最大</span>'}${bought ? `<button class="mt-ref" data-gr="${k}">${W.refund}</button>` : ''}</span></div>`;
+    };
+    const RN = M.RAR.map(RNAME), RC = M.RAR.map(RCOL);
+    const g = M.baseGrade(c.id, 'gun') + (s0.g | 0), mg = M.baseGrade(c.id, 'melee') + (s0.m | 0);
+    // the kinds of one sort: chips (the class's own first); one owned can be chosen, one not owned bought
+    const chips = (t, label, show) => {
+      const ks = list.filter((x) => x.t === t);
+      if (ks.length < 2) return '';
+      const cur = t === 'gun' ? kit.gunKind : t === 'melee' ? kit.meleeKind : null;
+      return `<div class="mc-kinds"><span class="mc-lab">${label}</span><div class="mc-chips">${ks.map((x) => {
+        const mine = x.base || own[x.key], body = show(x);
+        const on = t === 'gun' || t === 'melee' ? (x.base ? !cur : cur === x.key) : t === 'skill' ? kit.skill === x.id : t === 'ult' ? kit.ult === x.id : t === 'core' ? kit.atts.core === x.id : t === 'gren' ? (x.id ? !!kit.gren && kit.gren.id === x.id : !kit.gren) : false;
+        const act = mine ? (on ? `<span class="mc-on">${W.picked}</span>` : `<button class="btn small" data-pick="${t}" data-k="${x.key || ''}">${W.pick}</button>`)
+          : `<button class="btn small mt-buy${m.pts >= M.kindPrice(c.id, x.key) ? '' : ' poor'}" data-k="${x.key}" data-buyk="1">${W.buy} <i>${W.icon}${U.fmt(M.kindPrice(c.id, x.key))}</i></button>`;
+        return `<div class="mc-chip${on ? ' on' : ''}${mine ? '' : ' locked'}">${body}<div class="mc-ca">${act}${!x.base && own[x.key] ? `<button class="mt-ref" data-refk="${x.key}">${W.refund}</button>` : ''}</div></div>`;
+      }).join('')}</div></div>`;
+    };
+    const gunBody = (x) => { const id = M.pieceAt(x, g), d = id && gun(id); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">銃の格が${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
+    const melBody = (x) => { const id = M.pieceAt(x, mg), d = id && mel(id); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">近接の格が${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
+    const skBody = (x) => { const d = skd(x.id); return `<div class="mc-kn">${x.t === 'ult' ? 'アルティメット' : 'スキル'}${x.base ? '<em>クラスの物</em>' : ''}</div>${piece(d, d ? esc(d.desc) : '')}`; };
+    const coreBody = (x) => { const a = G.ATT_BY_ID[x.id]; return `<div class="mc-kn">属性コア${x.base ? '<em>クラスの物</em>' : ''}</div>${piece(a, '')}`; };
+    const grenBody = (x) => { const d = x.id && G.ITEM_BY_ID[x.id]; return `<div class="mc-kn">投擲物${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, `${tree(c.id).gren_n || 3}個持って出発`) : '<span class="mc-pc none"><b>追加なし</b></span>'}`; };
+    // the kit as it will start (the right-hand summary)
+    const kg = gun(kit.gun), km = mel(kit.melee), ks = skd(kit.skill), ku = skd(kit.ult);
+    const armorTxt = kit.armor.length ? `${G.ARMOR_MAT_BY_ID[tree(c.id).armor].name}の防具（${RNAME(M.ARMOR_R[s0.a | 0])}）一式` : 'なし';
+    const sum = `<div class="mc-sum"><div class="mc-sec">${W.kit}</div>
+      <div class="mc-row"><span class="cls-tag">銃</span>${piece(kg, Object.values(kit.atts).map((a) => G.ATT_BY_ID[a]).filter(Boolean).map((a) => `${a.icon}${esc(a.name)}付き`).join('・'))}</div>
+      <div class="mc-row"><span class="cls-tag">近接</span>${piece(km, '')}</div>
+      <div class="mc-row"><span class="cls-tag">スキル</span>${piece(ks, `Lv${(kit.lv | 0) + 1}`)}</div>
+      <div class="mc-row"><span class="cls-tag">アルト</span>${piece(ku, '')}</div>
+      <div class="mc-row"><span class="cls-tag">防具</span><span class="mc-pc${kit.armor.length ? '' : ' none'}"><b>${esc(armorTxt)}</b></span></div>
+      ${kit.gren ? `<div class="mc-row"><span class="cls-tag">投擲</span>${piece(G.ITEM_BY_ID[kit.gren.id], `×${kit.gren.n}`)}</div>` : ''}
+      <div class="mc-note">育てなくてもクリアできる。上がるのはレア・Lv3・アンコモンの防具まで。</div></div>`;
+    const T = tree(c.id);
+    const body = `
+      ${ladder('g', RN, RC, g, M.baseGrade(c.id, 'gun'), '銃の格')}
+      ${chips('gun', '銃の種類', gunBody)}
+      ${ladder('m', RN, RC, mg, M.baseGrade(c.id, 'melee'), '近接の格')}
+      ${chips('melee', '近接の種類', melBody)}
+      ${ladder('lv', ['Lv1', 'Lv2', 'Lv3'], ['#c8bca4', '#e8d8a8', '#ffd27a'], s0.lv | 0, 0, 'スキルのLv')}
+      ${chips('skill', 'スキルの種類', skBody)}
+      ${chips('ult', 'アルティメットの種類', skBody)}
+      ${T.core ? chips('core', '属性コア', coreBody) : ''}
+      ${T.gren ? chips('gren', '投擲物', grenBody) : ''}
+      ${ladder('a', ['なし', RNAME('common') + '一式', RNAME('uncommon') + '一式'], ['#8a7e68', RCOL('common'), RCOL('uncommon')], s0.a | 0, 0, '防具')}`;
+    const tabs = CLx.LIST.map((x) => `<button class="mc-tab${x.id === c.id ? ' on' : ''}" data-tab="${x.id}" style="--cc:${x.col}" title="${esc(x.name)}">${x.icon}<b>${esc(x.name)}</b></button>`).join('');
+    const s = UI.screen(`<div class="panel mc-wrap" style="--cc:${c.col}"><h2>${c.icon} ${esc(c.name)}の育成</h2>${purse()}
+      <div class="mc-tabs">${tabs}</div>
+      <div class="mc-main"><div class="mc-body">${body}</div>${sum}</div>
+      <div class="mt-foot"><button class="btn small" id="mc-all">このクラスを払い戻す</button><button class="btn small" id="mc-table">${W.icon} ${W.table}</button><button class="btn primary" id="mc-back">↩ ${W.back}</button></div></div>`, 'dim mt-screen');
+    const again = () => M.openClass(c.id, back);
+    s.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { if (M.buy({ cls: c.id, grade: b.dataset.g })) sfx('buy'); again(); }; });
+    s.querySelectorAll('[data-gr]').forEach((b) => { b.onclick = () => { if (M.refund({ cls: c.id, grade: b.dataset.gr })) sfx('click'); again(); }; });
+    s.querySelectorAll('[data-buyk]').forEach((b) => { b.onclick = () => { if (M.buy({ cls: c.id, kind: b.dataset.k })) sfx('buy'); again(); }; });
+    s.querySelectorAll('[data-refk]').forEach((b) => { b.onclick = () => { if (M.refund({ cls: c.id, kind: b.dataset.refk })) sfx('click'); again(); }; });
+    s.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { M.choose(c.id, b.dataset.pick, b.dataset.k || null); sfx('select'); again(); }; });
+    s.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (b.dataset.tab === c.id) return; sfx('click'); M.openClass(b.dataset.tab, back); }; });
+    s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の育成を払い戻す？`, `このクラスで買った物をすべて払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again); };
+    s.querySelector('#mc-table').onclick = () => { sfx('click'); M.openTable(again); };
+    const bk = () => { sfx('back'); back(); };
+    s.querySelector('#mc-back').onclick = bk; keyBack(s, bk);
+    // (the lobby's armoury re-dresses the player on a change: told here)
+    if (M.onChange) try { M.onChange(c.id); } catch (e) { console.error(e); }
+    return s;
+  };
+
+  // ---------------- the free first reroll of the shop (game.js GM.rerollCost / the altar's reroll) ----------------
+  {
+    const GM = G.game;
+    if (GM && GM.rerollCost && GM.fillShop) {
+      const rc = GM.rerollCost, fs = GM.fillShop;
+      GM.rerollCost = function () { return M.free('shop') ? 0 : rc.apply(this, arguments); };
+      GM.fillShop = function () { if (GM.shop && GM.shop.rerolls > 0) M.useFree('shop'); return fs.apply(this, arguments); };
+    }
+  }
+
+  // Items taken off the shelf (the fifth skill slot: every player has it now, Player.maxSkills): one bought in an older save is refunded
+  // once, as it is read - the points come back whole (M.refund), and the mark goes
+  M.GONE = ['slot5'];
+  function dropGone() { for (const id of M.GONE) while (norm(data()).buy[id] > 0 && M.refund({ common: id })); }
+
+  seed();
+  dropGone();
+})();

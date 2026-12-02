@@ -158,10 +158,11 @@ const PORT = +process.env.COOP_PORT || 9951;
       await h.eval(`G.ui.clearScreen(); G.game.state = 'playing'; G.game.transitioning = false; G.Coop.go(G.game.area + 1, 'combat'); 1`);
       await sleep(250);
       await g2.eval(`G.Coop.open('${room}', false, 'G2'); 1`);
-      // (a newcomer to a run under way chooses its class in the lobby, and comes in by its button - pressed as soon as it shows, while the others still go)
-      await g2.until('!!G.Coop.lateInfo && !!document.getElementById("cl-late")', 30000);
+      // (a newcomer to a run under way stands in a hall of its own and comes in by its lift - G.Coop.lateEnter is what the lift calls (hall.js) -
+      // as soon as it can, while the others still go)
+      await g2.until('!!G.Coop.lateInfo && G.Coop.hall', 30000);
       console.log('     (the host still on its way when the newcomer pressed: ' + await h.eval('!!G.game.transitioning || !!G.game._warming') + ')');
-      await g2.eval("document.getElementById('cl-late').click(); 1");
+      await g2.eval("G.Coop.lateEnter(); 1");
       await h.running(); await g2.until('G.Coop.live && G.game.run && !G.game.transitioning && !G.game._warming', 60000);
       await sleep(3000);
       const [same, a, b] = await seesSame(h, g2);
@@ -273,10 +274,10 @@ const PORT = +process.env.COOP_PORT || 9951;
       await g2.eval('document.getElementById("coop-quit").click(); 1');
       await sleep(1500);
       await g2.booted();
-      await g2.until('G.Coop && G.Coop.lobbyEl && G.game.state === "title"', 30000);
-      const lob = await g2.eval('JSON.stringify({ role: G.Coop.role, shown: G.Coop.lobbyEl.style.display !== "none", url: location.search, join: !!document.getElementById("cl-join") })');
+      await g2.until('G.Coop && G.Coop.lobbyEl && G.Coop.hall', 30000);
+      const lob = await g2.eval('JSON.stringify({ role: G.Coop.role, hall: G.Coop.hall, room: !!G.Coop._inRoom, url: location.search })');
       const L = JSON.parse(lob);
-      check(!L.role && L.shown && L.join && !/room=/.test(L.url), 'leaving goes to the lobby, not back into the dead room ' + lob);
+      check(!L.role && L.hall && !L.room && !/room=/.test(L.url), 'leaving goes to a hall of its own, not back into the dead room ' + lob);
     });
     console.log('errors left: host ' + (h ? h.errs.length : '-') + ', G2 ' + (g2 ? g2.errs.length : '-') + ' ' + (g2 ? g2.errs.slice(0, 3).join(' | ').slice(0, 400) : ''));
   } finally { ch.close(); srv.close(); }

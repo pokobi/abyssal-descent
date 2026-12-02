@@ -74,7 +74,9 @@
         }
         if (d.ok && gid !== null) return;
         if (d.ok) { gid = d.ok; if (t.onstage) t.onstage('join'); t.onpeer(0); return; }
-        t.onmsg(isHost ? [...ids].find(([, g]) => g === d.from)[0] : 0, d.m);
+        // (a line not taken in yet carries nothing: what came before its hello was answered is dropped, as the real line drops it)
+        const k = isHost ? [...ids].find(([, g]) => g === d.from) : [0];
+        if (k) t.onmsg(k[0], d.m);
       });
     };
     if (isHost) setTimeout(() => { if (t.onstage) t.onstage('open'); if (t.onopen) t.onopen(); }, 0);
@@ -84,7 +86,8 @@
       const hello = () => { if (closed || gid !== null) return; bc.postMessage({ to: 0, from: me, hi: 1 }); setTimeout(hello, 1000); };
       setTimeout(hello, 0);
     }
-    t.send = (id, m) => { if (closed) return; bc.postMessage({ to: isHost ? ids.get(id) : 0, from: me, m }); };
+    // (a guest's words before the host answered its hello go nowhere - like N.peer's, whose line is not open yet)
+    t.send = (id, m) => { if (closed || (!isHost && gid === null)) return; bc.postMessage({ to: isHost ? ids.get(id) : 0, from: me, m }); };
     t.close = () => { closed = true; bc.close(); };
     return t;
   };

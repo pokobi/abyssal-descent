@@ -25,8 +25,8 @@
       this.def = def; this.level = level; this.world = world;
       const L = Math.max(0, level - 5);
       const RN = G.Run, an = G.game.area || level;
-      this.hpScale = 1.7 * (1 + 0.24 * L) * Math.pow(1.04, L) * Math.max(0.3, 1 + P.stats.enemyHp) * RN.bossHpMul(an);
-      this.dmgScale = (1 + 0.08 * L) * RN.bossDmgMul(an);
+      this.hpScale = G.Nums.bossHp(L) * Math.max(0.3, 1 + P.stats.enemyHp) * RN.bossHpMul(an);
+      this.dmgScale = G.Nums.bossDmg(L) * RN.bossDmgMul(an);
       { const tk = RN.bossTierK && def && RN.bossTierK(def.id, an); if (tk) { this.hpScale *= tk.hp; this.dmgScale *= tk.dmg; } } // (away from its own depth: that depth's strength, runplan.js)
       this.loop = Math.floor((level - 1) / 25);
       this.parts = [];

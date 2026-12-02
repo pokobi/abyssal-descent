@@ -69,6 +69,9 @@ const coopReq = (u) => /\/js\/coop\/|peerjs|coop\.html/i.test(u);
     check(await s.eval("G.save.data.settings.quality === 'low' && typeof G.Coop === 'undefined'"), 'a solo page beside it reads the same settings');
     await s.eval("G.save.data.records.runs += 5; G.save.data.codex.enemies.__gate = 9; G.save.write(); 1");
     const mid = await s.eval(`localStorage.getItem('${KEY}')`); // (the solo page writes its own things too: what co-op may not touch is the solo save as this page left it)
+    // (and nothing more from it: its codex marks (the hall's kit, given at the title) are written by its own 5 s timer (util.js), and a page
+    // being closed may still run one - a write of its older copy after co-op's below took the co-op changes away, now and then)
+    await s.eval('G.save._dirty2 = false; G.save.write = () => {}; 1');
     await s.close();
     // (the volume is no marker: the test pages set it to 0 on every load)
     // (changed in co-op: a setting, the records of a run and a codex entry - all of it reaches the one save)

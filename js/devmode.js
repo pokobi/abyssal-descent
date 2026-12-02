@@ -120,7 +120,7 @@
   const R = (r) => G.ui.R(r || 'common');
   const ACT = {}; // data-act id -> fn
 
-  const AREA_KINDS = ['combat', 'elite', 'cursed', 'vault', 'trial', 'shop', 'event', 'shrine', 'forge', 'alchemy', 'casino', 'bank', 'auction', 'merc', 'offering', 'boss'];
+  const AREA_KINDS = ['combat', 'elite', 'cursed', 'vault', 'trial', 'shop', 'event', 'shrine', 'forge', 'alchemy', 'casino', 'bank', 'auction', 'merc', 'offering', 'dojo', 'boss'];
   function body() {
     for (const k in ACT) delete ACT[k];
     const T = G.Areas.TYPES;
@@ -219,12 +219,8 @@
     if (tab === 'gear') {
       const cur = P.weapons;
       cur.forEach((w, i) => {
-        ACT['wl+' + i] = () => { w.lv = Math.min(G.Areas.forgeCap(w), (w.lv || 0) + 1); w.ver++; G.weapons.dirty = true; };
-        ACT['wl-' + i] = () => { w.lv = Math.max(0, (w.lv || 0) - 1); w.ver++; G.weapons.dirty = true; };
         ACT['wx' + i] = () => { if (P.weapons.length > 1) { GM.stashAtts(w); P.weapons.splice(i, 1); P.wIdx = 0; G.weapons.equip(false); } };
       });
-      ACT['ml+'] = () => { P.melee.lv = Math.min(G.Areas.forgeCap(P.melee), (P.melee.lv || 0) + 1); G.weapons.dirty = true; };
-      ACT['ml-'] = () => { P.melee.lv = Math.max(0, (P.melee.lv || 0) - 1); G.weapons.dirty = true; };
       const wl = G.WEAPONS.filter((o) => match('w', o)).map((o) => { ACT['gw-' + o.id] = () => GM.giveWeapon(o.id); return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)} <small>${esc(o.cat || '')}</small></span>${btn('gw-' + o.id, '入手')}</div>`; }).join('');
       const ml = G.MELEE.filter((o) => match('m', o)).map((o) => { ACT['gm-' + o.id] = () => { G.Pawn.tradeIn(P.melee, true); P.melee = G.weapons.makeMelee(o.id); if (P.meleeMode) G.weapons.melee.equip(false); }; return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)}</span>${btn('gm-' + o.id, '装備')}</div>`; }).join('');
       const al = G.ATTACHMENTS.filter((o) => match('a', o)).map((o) => {
@@ -233,8 +229,8 @@
         return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)} <small>${G.ATT_SLOTS[o.slot].name}</small></span>${btn('ga-' + o.id, '装着')}${btn('gs-' + o.id, 'インベントリ')}</div>`;
       }).join('');
       return `${sec('所持武器')}
-        ${cur.map((w, i) => `<div class="dv-it" style="--rc:${R(w.def.rarity)}"><span>${i === P.wIdx ? '▶ ' : ''}${w.def.icon} ${esc(w.def.name)} <b>Lv${w.lv || 0}</b></span>${btn('wl-' + i, '−')}${btn('wl+' + i, '+')}${btn('wx' + i, '捨てる', 'warn')}</div>`).join('')}
-        <div class="dv-it"><span>🗡️ ${esc(P.melee.def.name)} <b>Lv${P.melee.lv || 0}</b></span>${btn('ml-', '−')}${btn('ml+', '+')}</div>
+        ${cur.map((w, i) => `<div class="dv-it" style="--rc:${R(w.def.rarity)}"><span>${i === P.wIdx ? '▶ ' : ''}${w.def.icon} ${esc(w.def.name)}</span>${btn('wx' + i, '捨てる', 'warn')}</div>`).join('')}
+        <div class="dv-it"><span>🗡️ ${esc(P.melee.def.name)}</span></div>
         ${sec('銃')}${search('w', '銃を検索')}<div class="dv-list">${wl}</div>
         ${sec('近接武器')}${search('m', '近接武器を検索')}<div class="dv-list">${ml}</div>
         ${sec('アタッチメント（手に持つ銃へ）')}${search('a', 'アタッチメントを検索')}<div class="dv-list">${al}</div>`;
@@ -250,10 +246,11 @@
       };
       const list = (arr, isUlt) => arr.filter((o) => match('s', o)).map((o) => {
         if (isUlt) { ACT['su-' + o.id] = () => { P.skills[0] = G.abilities.makeSlot(o.id); }; return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)}</span>${btn('su-' + o.id, '[' + G.input.skillKey(0) + '] に装備')}</div>`; }
-        for (const i of [1, 2, 3]) ACT[`ss${i}-` + o.id] = () => { P.skills[i] = G.abilities.makeSlot(o.id); };
-        return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)}</span>${[1, 2, 3].map((i) => btn(`ss${i}-` + o.id, G.input.skillKey(i))).join('')}</div>`;
+        for (const i of slots) ACT[`ss${i}-` + o.id] = () => { P.skills[i] = G.abilities.makeSlot(o.id); };
+        return `<div class="dv-it" style="--rc:${R(o.rarity)}"><span>${o.icon} ${esc(o.name)}</span>${slots.map((i) => btn(`ss${i}-` + o.id, G.input.skillKey(i))).join('')}</div>`;
       }).join('');
-      return `${sec('スロット')}${[0, 1, 2, 3].map(slotRow).join('')}
+      const slots = P.skills.map((s, i) => i).filter((i) => i > 0);
+      return `${sec('スロット')}${P.skills.map((s, i) => i).map(slotRow).join('')}
         <div class="dv-note">スキル強化（各スキル専用の加護）は「加護」タブで「skill」や名前で検索できます。</div>
         ${search('s', 'スキル・アルティメットを検索')}
         ${sec('アルティメット')}<div class="dv-list">${list(G.ULTS, true)}</div>

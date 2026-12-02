@@ -1042,11 +1042,11 @@
       this.elAtk = def.el || def.auFix || null; this.auFix = def.auFix || null; this.elRes = def.elRes ? Object.assign({}, def.elRes) : null;
       const st = P.stats;
       const L = level - 1;
-      const hpScale = (1 + 0.11 * L) * Math.pow(1.015, L) * Math.max(0.3, 1 + st.enemyHp) * (opts.hpMul || 1);
+      const hpScale = G.Nums.foeHp(L) * Math.max(0.3, 1 + st.enemyHp) * (opts.hpMul || 1);
       this.maxHp = Math.round(def.hp * hpScale * (this.elite ? 2.6 : 1));
       this.hp = this.maxHp;
       const ease = G.game.area <= 2 ? 0.7 : G.game.area <= 4 ? 0.82 : G.game.area <= 7 ? 0.92 : 1;
-      this.dmg = ease * def.dmg * (1 + 0.04 * L) * (this.elite ? 1.35 : 1) * (this.eliteMod && this.eliteMod.id === 'rage' ? 1.4 : 1);
+      this.dmg = ease * def.dmg * G.Nums.foeDmg(L) * (this.elite ? 1.35 : 1) * (this.eliteMod && this.eliteMod.id === 'rage' ? 1.4 : 1);
       this.speed = def.speed * (this.elite ? 1.08 : 1) * (this.eliteMod && this.eliteMod.id === 'fast' ? 1.35 : 1) * (opts.speedMul || 1);
       let sh = def.shield;
       if (this.elite) sh += 0.35;

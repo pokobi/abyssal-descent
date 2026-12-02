@@ -639,7 +639,7 @@
         <div class="lb-card host lb-plate lb-great${join ? ' dim' : ''}">
           <div class="lb-seal">👑</div><h2>部屋を作る</h2><div class="lb-en">HOST A ROOM</div>
           <p>あなたがホスト。世界はあなたのPCで動く。</p>
-          <ul><li>難易度と部屋の決まりを選ぶ</li><li>部屋コードか招待リンクを仲間に送る</li><li>全員がそろったら、開始の合図を出す</li></ul>
+          <ul><li>難易度を選ぶ</li><li>部屋コードか招待リンクを仲間に送る</li><li>全員が昇降機に乗ると出発する</li></ul>
           <div class="lb-act"><button class="btn${join ? '' : ' primary'}" id="cl-host">${join ? '自分で部屋を作る' : '部屋を作る'}</button></div>
         </div>
         <div class="lb-card join lb-plate lb-great">
@@ -651,7 +651,7 @@
         </div>
       </div>
       <div class="lb-ef"><button class="lb-ghost" id="cl-solo">↩ ソロのタイトルへ戻る</button><button class="lb-ghost" data-act="rules">📜 協力プレイの決まり</button><button class="lb-ghost" data-act="settings">⚙ 設定</button></div>
-      <div class="lb-note">ソロのセーブとは別に記録する。途中保存は無い。</div>`;
+      <div class="lb-note">図鑑・記録・解放した難易度は、ソロと同じセーブに入る。途中保存は無い。</div>`;
     const code = $('#cl-code'), box = $('.lb-code'), cells = $$('.lb-cell'), hint = $('.lb-codehint');
     // the code: what is typed (or pasted: a whole invite link gives its code) kept to the letters a code can have, shown in its cells
     // (the cells stand under the input, which takes every press; while a Japanese input method is composing, the text is left alone and only shown - it is
@@ -736,9 +736,9 @@
     conn = null;
     $('#cl-err').textContent = msg;
     const n = NEXT.find((r) => r[0].test(msg));
-    $('.lb-next', cp).innerHTML = (n ? n[1] : ['しばらく待ってからもう一度', '入口へ戻り、部屋コードを確かめる']).map((t) => `<li>${esc(t)}</li>`).join('');
+    $('.lb-next', cp).innerHTML = (n ? n[1] : ['しばらく待ってからもう一度', '合流の鐘で、合言葉を確かめる']).map((t) => `<li>${esc(t)}</li>`).join('');
     const again = K.role === 'host' ? '<button class="btn primary" data-act="rehost">部屋を作り直す</button>' : K.code ? '<button class="btn primary" data-act="retry">もう一度</button>' : '';
-    $('.lb-cp-b', cp).innerHTML = (n && n[2] === 'reload' ? '<button class="btn primary" data-act="reload">再読み込み</button>' : again) + '<button class="btn" data-act="out">入口へ戻る</button>';
+    $('.lb-cp-b', cp).innerHTML = (n && n[2] === 'reload' ? '<button class="btn primary" data-act="reload">再読み込み</button>' : again) + '<button class="btn" data-act="out">降下口へ戻る</button>';
     wireActs(cp);
     sfx('deny');
   };
@@ -971,11 +971,15 @@
         `守護者のHPは1人増えるごとに<b>+${pct(K.BOSS_SHARE || 0.6)}</b>`,
         '出口の門と守護者の間は、倒れていない全員がそろうと開く']],
       ['🔗', '途中参加と入り直し', 'つながりが切れた時', [
-        '冒険中の部屋にも入れる。クラスを選び、仲間のいるエリアから始める。持ち物は初めから',
+        '冒険中の部屋にも入れる。自分だけの降下口でクラスを選び、昇降機に乗ると、仲間のいるエリアから始める。持ち物は初めから',
         '接続が切れたら「入り直す」で戻れる。同じ名前で入ると、持ち物とコインも戻る',
         `部屋に入れるのは${K.MAX}人まで。ホストが抜けると、全員の冒険が終わる`]],
-      ['📜', 'セーブ', 'ソロとは別', [
-        'ソロのセーブとは別に記録する。ソロで解放した難易度は、ここでも選べる',
+      ['⬇️', '降下口', '出発と、その後', [
+        '昇降機に全員が乗って2秒たつと、全員で降りる。ホストは昇降機の札から、全員で降りられる',
+        '難易度はホストが碑で選ぶ。クラス・図鑑・功績・試し撃ちの場は各自',
+        '冒険が終わると、全員が同じ降下口へ戻る。部屋は開いたまま']],
+      ['📜', 'セーブ', 'ソロと同じ', [
+        '図鑑・記録・解放した難易度は、ソロと同じセーブに入る。ソロで解放した難易度は、ここでも選べる',
         '途中保存は無い。部屋を出ると冒険は終わる']],
     ];
     if (!isM()) items.push(['📍', '合図とチャット', '仲間に伝える', [`${key('ping')} で見ている物に印を付ける。すばやく2回で危険の合図`, '<kbd>Enter</kbd> でチャットを打つ', 'メニューを開いている間も、時間は止まらない']]);

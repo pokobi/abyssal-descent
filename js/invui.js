@@ -198,9 +198,9 @@
     const big = Math.min(w, h);
     const ench = it.ench && it.ench.length ? `<i class="iv-ench">${'✦'.repeat(it.ench.length)}</i>` : '';
     const fit = it.type === 'att' && attFits(it);
-    const dur = it.type === 'armor' ? durBar(it) : IV.isArm(it) ? G.ui.forgeBar((it.gun && it.gun.lv) || 0, G.ui.forgeCap(d), 0, 'thin') : ''; // (a weapon: its forge level against the cap)
-    return `<div class="iv-it t-${it.type} ${UIV.kindCls(it)}${fit ? ' iv-fit' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px">
-      <span class="iv-ic" style="font-size:${px((big >= 2 ? 0.8 : 0.56) * cell)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</span>${G.Elem.badge(G.Elem.itemTag(it))}${it.n > 1 ? `<b class="iv-n">${it.n}</b>` : ''}${it.type === 'armor' ? `<em class="iv-def">🛡${d.def}</em>` : ''}${fit ? '<b class="iv-fitb">装着可</b>' : ''}${ench}${it.type === 'valuable' ? `<em class="iv-val">${U.fmt(IV.value(it))}</em>` : ''}${dur}</div>`;
+    const dur = it.type === 'armor' ? durBar(it) : '';
+    return `<div class="iv-it t-${it.type} ${UIV.kindCls(it)}${fit ? ' iv-fit' : ''}${it.broken ? ' iv-broken' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px">
+      <span class="iv-ic" style="font-size:${px((big >= 2 ? 0.8 : 0.56) * cell)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</span>${G.Elem.badge(G.Elem.itemTag(it))}${it.n > 1 ? `<b class="iv-n">${it.n}</b>` : ''}${it.type === 'armor' ? `<em class="iv-def">🛡${d.def}</em>` : ''}${fit ? '<b class="iv-fitb">装着可</b>' : ''}${ench}${it.type === 'valuable' ? `<em class="iv-val">${U.fmt(IV.value(it))}</em>` : ''}${dur}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>`;
   }
   // armour durability: a thin bar along the bottom of the cell (green > amber > red)
   function durBar(it) {
@@ -238,7 +238,7 @@
   function eqBox(S, cls) {
     const it = P.equip[S.id], d = it && IV.def(it);
     return `<div class="iv-eq ${cls || ''}${it ? ' on' : ''}" data-eq="${S.id}" style="--rc:${d ? R(d.rarity) : '#3a332a'}">
-      <span class="iv-eql">${S.name}</span>${IV.locked(P, S.id) ? '<b class="iv-eqlock" title="自動で替えない">🔒</b>' : ''}${it ? `<div class="iv-it t-armor" data-uid="${it.uid}" data-where="eq:${S.id}" style="--rc:${R(d.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic" style="font-size:${px(CS * 0.95)}">${G.armorIcon(d)}</span><em class="iv-def">🛡${d.def}</em>${it.ench && it.ench.length ? `<i class="iv-ench">${'✦'.repeat(it.ench.length)}</i>` : ''}${durBar(it)}</div>` : `<span class="iv-ghosticon">${S.icon}</span>`}</div>`;
+      <span class="iv-eql">${S.name}</span>${IV.locked(P, S.id) ? '<b class="iv-eqlock" title="自動で替えない">🔒</b>' : ''}${it ? `<div class="iv-it t-armor${it.broken ? ' iv-broken' : ''}" data-uid="${it.uid}" data-where="eq:${S.id}" style="--rc:${R(d.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic" style="font-size:${px(CS * 0.95)}">${G.armorIcon(d)}</span><em class="iv-def">🛡${d.def}</em>${it.ench && it.ench.length ? `<i class="iv-ench">${'✦'.repeat(it.ench.length)}</i>` : ''}${durBar(it)}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>` : `<span class="iv-ghosticon">${S.icon}</span>`}</div>`;
   }
   // the melee weapon's one socket: the 属性コア (closed on a weapon with an element of its own, absent on bare hands)
   function meleeCore(m) {
@@ -261,10 +261,10 @@
         return `<div class="iv-as${a ? ' on' : ''}${want ? ' iv-fitslot' : ''}" data-as="${i}:${sl}" style="--rc:${a ? R(a.rarity) : '#3a332a'}">${a ? `<div class="iv-it t-att" data-uid="0" data-where="as:${i}:${sl}" style="--rc:${R(a.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic" style="font-size:${px(CS * 0.5)}">${a.icon}</span></div>` : `<span class="iv-asl">${S.icon}<small>${S.name}</small></span>`}</div>`;
       }).join('');
       const dps = Math.round(W.gunDps(w)); // (same number as the status screen: 与ダメ included)
-      return `<div class="iv-wbox" data-wslot="${i}" style="--rc:${R(w.def.rarity)}"><div class="iv-wh"><kbd>${i + 1}</kbd><span class="wnm"><b style="color:${R(w.def.rarity)}">${U.esc(w.def.name)}${w.lv ? ' +' + w.lv : ''}${G.Elem.badge(w, 'in')}</b><small>${U.esc(w.def.cat || '')}</small>${G.ui.forgeBar(w.lv, G.ui.forgeCap(w))}</span><span class="wdps"><b>${dps}</b><small>DPS</small></span></div><div class="iv-wpv">${G.StatusUI.preview('gun', w.def, w.atts)}</div><div class="iv-asg">${cells}</div></div>`;
+      return `<div class="iv-wbox" data-wslot="${i}" style="--rc:${R(w.def.rarity)}"><div class="iv-wh"><kbd>${i + 1}</kbd><span class="wnm"><b style="color:${R(w.def.rarity)}">${U.esc(w.def.name)}${G.Elem.badge(w, 'in')}</b><small>${U.esc(w.def.cat || '')}</small></span><span class="wdps"><b>${dps}</b><small>DPS</small></span></div><div class="iv-wpv">${G.StatusUI.preview('gun', w.def, w.atts)}</div><div class="iv-asg">${cells}</div></div>`;
     });
     const m = P.melee, md = m.def, mv = W.meleeView(m), mfx = W.meleeFx ? W.meleeFx(md) : [];
-    out.push(`<div class="iv-wbox mel" data-melee="1" style="--rc:${R(md.rarity)}"><div class="iv-wh"><kbd>${G.K('w3')}</kbd><span class="wnm"><b style="color:${R(md.rarity)}">${U.esc(md.name)}${m.lv ? ' +' + m.lv : ''}${G.Elem.badge(m, 'in')}</b><small>${U.esc(md.cat || '')}${md.id === (G.BARE_MELEE || 'fists') ? '・素手' : mfx.length ? ' · ' + U.esc(mfx[0]) : ''}</small>${md.id === (G.BARE_MELEE || 'fists') ? '' : G.ui.forgeBar(m.lv, G.ui.forgeCap(m))}</span><span class="wdps"><b>${Math.round(mv.dps)}</b><small>DPS</small></span></div><div class="iv-wpv">${G.StatusUI.preview('melee', md)}</div>${meleeCore(m)}
+    out.push(`<div class="iv-wbox mel" data-melee="1" style="--rc:${R(md.rarity)}"><div class="iv-wh"><kbd>${G.K('w3')}</kbd><span class="wnm"><b style="color:${R(md.rarity)}">${U.esc(md.name)}${G.Elem.badge(m, 'in')}</b><small>${U.esc(md.cat || '')}${md.id === (G.BARE_MELEE || 'fists') ? '・素手' : mfx.length ? ' · ' + U.esc(mfx[0]) : ''}</small></span><span class="wdps"><b>${Math.round(mv.dps)}</b><small>DPS</small></span></div><div class="iv-wpv">${G.StatusUI.preview('melee', md)}</div>${meleeCore(m)}
       <div class="iv-mst"><div><small>ダメージ</small><b>${Math.round(mv.dmg)}</b></div><div><small>重撃</small><b>${Math.round(mv.heavyDmg)}</b></div><div><small>間隔</small><b>${mv.swing.toFixed(2)}s</b></div><div><small>リーチ</small><b>${mv.range}m</b></div></div></div>`);
     return out.join('');
   }
@@ -319,7 +319,7 @@
     el.addEventListener('mousemove', (e) => { if (!drag && tip) placeTip(e); });
     el.addEventListener('mouseleave', hideTip);
   }
-  // what a drag left on the cells (lit targets, the drop outline, the repair / forge previews): taken off when it ends, as a new
+  // what a drag left on the cells (lit targets, the drop outline, the repair previews): taken off when it ends, as a new
   // screen had none of it
   function clearMarks() {
     if (!scr) return;
@@ -380,7 +380,7 @@
         patch(sec.arm, `${eqBox(SL.head, 'head')}${eqBox(SL.chest)}${eqBox(SL.legs)}${eqBox(SL.feet)}${help}${mercChip()}`);
         patch(sec.weap, weaponBoxes());
         patch(sec.foot, foot);
-        patch(sec.skill, `${eqBox(SL.hands, 'hand')}<div class="iv-sks">${skillBoxes()}</div>`);
+        patch(sec.skill, `${eqBox(SL.hands, 'hand')}<div class="iv-sks"${P.skills.length > 4 ? ` style="grid-template-columns:repeat(${P.skills.length + 1},1fr)"` : ''}>${skillBoxes()}</div>`);
       }
       wireAll(s);
       const pb = s.querySelector('#iv-peekback'); if (pb) pb.onclick = () => UIV.close();
@@ -537,25 +537,8 @@
     if (t.grid && t.key === 'bag') { const [bw, bh] = IV.baseSize(it), [w, h] = rot ? [bh, bw] : [bw, bh]; return overlapping(P.bag, it, t.cx, t.cy, w, h).find((o) => o.type === 'armor') || null; }
     return null;
   }
-  // the forge hammer (a bag tool like the repair kit): the weapon under it - a gun box (or one of its sockets), the melee box, or a gun / melee item in the bag
-  const isRepair = (it) => IV.isKit(it) && !IV.isForgeKit(it);
-  function forgeTarget(t, it, rot) {
-    if (!t) return null;
-    if (t.wslot !== undefined) return G.weapons.gunSlots()[t.wslot] || null;
-    if (t.as) return slotW(t.as.split(':')[0]) || null;
-    if (t.melee) return P.melee || null;
-    if (t.grid && t.key === 'bag') { const [bw, bh] = IV.baseSize(it), [w, h] = rot ? [bh, bw] : [bw, bh]; return overlapping(P.bag, it, t.cx, t.cy, w, h).find((o) => IV.isArm(o)) || null; }
-    return null;
-  }
-  const armDef = (w) => (IV.isArm(w) ? IV.def(w) : w.def);
-  // the weapons it can still raise: the one in hand first, then the other weapons held
-  function forgeables(it) { const held = P.meleeMode || !P.weapon ? P.melee : P.weapon; return [held, ...armsAll()].filter((w, i, a) => w && a.indexOf(w) === i && IV.forgeGain(it, w) > 0); }
-  function forge(f, it, w) {
-    const d = armDef(w), lv = IV.forgeLv(w), k = IV.useForgeKit(P, it, f.from, w);
-    if (k < 0) { G.sfx.ui('deny'); G.ui.toastSmall(w.id === (G.BARE_MELEE || 'fists') ? '🔨 素手は強化できない' : `🔨 ${d.name} は強化上限（+${G.Areas.forgeCap(d)}）に達している`); }
-    else G.ui.toastSmall(`🔨 ${d.name} の強化値 +${lv} → +${lv + k}`);
-    render();
-  }
+  // the bag tools are the repair kits (dropped on a piece of armour)
+  const isRepair = (it) => IV.isKit(it);
   function mend(f, it, piece) {
     const d = G.ARMOR_BY_ID[piece.id], gain = IV.useKit(P, it, f.from, piece);
     if (gain < 0) { G.sfx.ui('deny'); G.ui.toastSmall(`🛠️ ${d.name} は傷んでいない（耐久は最大）`); }
@@ -570,7 +553,6 @@
     if (IV.isArm(it)) { if (GM.equipArm(it, f.from)) G.sfx.mech('switch'); else G.sfx.ui('deny'); render(); return; }
     if (it.type === 'att' && isMine(f.from)) { equipAtt(it); return; }
     if (!isMine(f.from)) { quickMove(f); return; }
-    if (IV.isForgeKit(it)) { const w = forgeables(it)[0]; if (w) forge(f, it, w); else { G.sfx.ui('deny'); G.ui.toastSmall('🔨 強化できる武器を持っていない（どれも上限）'); } return; }
     if (isRepair(it)) { const w = worstWorn(); if (w) mend(f, it, w); else { G.sfx.ui('deny'); G.ui.toastSmall('🛠️ 修復が必要な防具は装備していない（インベントリの防具にもドラッグで使える）'); } return; }
     if (usable(it)) { UIV.close(); G.abilities.useItemId(it.id); return; }
     if (IV.openCont) quickMove(f);
@@ -629,7 +611,8 @@
     G.ui.toastSmall(`🔁 [${G.K('w1')}] ${a ? a.def.name : '空き'}　[${G.K('w2')}] ${b ? b.def.name : '空き'}`);
   }
   function swapSkills(i, j) {
-    if (i === j || ![1, 2, 3].includes(i) || ![1, 2, 3].includes(j)) { G.sfx.ui('deny'); return; }
+    const ok = (k) => Number.isInteger(k) && k >= 1 && k < P.skills.length; // (the skill slots: not the ultimate's)
+    if (i === j || !ok(i) || !ok(j)) { G.sfx.ui('deny'); return; }
     const t = P.skills[i]; P.skills[i] = P.skills[j]; P.skills[j] = t;
     G.ui.buildAbilityRow && G.ui.buildAbilityRow(); G.ui.refreshItems && G.ui.refreshItems();
     G.sfx.ui('click');
@@ -655,14 +638,8 @@
   function glow(f) {
     const add = (sel) => root.querySelectorAll(sel).forEach((n) => n.classList.add('iv-glow'));
     if (f.wslot !== undefined) { add(`.iv-wbox[data-wslot]:not([data-wslot="${f.wslot}"])`); return; }
-    if (f.sk !== undefined) { for (const k of [1, 2, 3]) if (k !== f.sk) add(`.iv-sk[data-sk="${k}"]`); return; }
+    if (f.sk !== undefined) { for (let k = 1; k < P.skills.length; k++) if (k !== f.sk) add(`.iv-sk[data-sk="${k}"]`); return; }
     const it = f.it; if (!it) return;
-    if (IV.isForgeKit(it)) { // the forge hammer: the weapons it can still raise (in hand and in the bag)
-      G.weapons.gunSlots().forEach((w, i) => { if (w && IV.forgeGain(it, w) > 0) add(`.iv-wbox[data-wslot="${i}"]`); });
-      if (P.melee && IV.forgeGain(it, P.melee) > 0) add('.iv-wbox[data-melee]');
-      for (const p of P.bag.items) if (IV.isArm(p) && IV.forgeGain(it, p) > 0) add(`.iv-it[data-where="bag"][data-uid="${p.uid}"]`);
-      return;
-    }
     if (IV.isKit(it)) { // a repair kit: only the pieces that are actually worn down light up (worn ones and the ones lying in the bag)
       for (const k in P.equip) { const p = P.equip[k]; if (p && IV.durFrac(p) < 0.995) add(`.iv-eq[data-eq="${k}"]`); }
       for (const p of P.bag.items) if (p.type === 'armor' && IV.durFrac(p) < 0.995) add(`.iv-it[data-where="bag"][data-uid="${p.uid}"]`);
@@ -683,20 +660,10 @@
     el.appendChild(note);
     const bar = el.querySelector('.iv-dur'); if (bar && gain > 0) { bar.classList.add('iv-mend'); bar.style.setProperty('--pf', ((IV.durOf(piece) + gain) / m).toFixed(3)); }
   }
-  // the forge hammer held over a weapon: "+3 → +5" on it (or "強化上限")
-  function previewForge(w, kit) {
-    const i = G.weapons.gunSlots().indexOf(w);
-    const el = IV.isArm(w) ? root.querySelector(`.iv-it[data-uid="${w.uid}"]`) : w === P.melee ? root.querySelector('.iv-wbox[data-melee]') : i >= 0 ? root.querySelector(`.iv-wbox[data-wslot="${i}"]`) : null;
-    if (!el) return;
-    const k = IV.forgeGain(kit, w), lv = IV.forgeLv(w);
-    const note = document.createElement('b'); note.className = 'iv-kitnote forge' + (k > 0 ? '' : ' no'); if (k > 0) note.innerHTML = G.ui.forgeBar(lv, G.ui.forgeCap(armDef(w)), k); else note.textContent = w.id === (G.BARE_MELEE || 'fists') ? '素手は不可' : `強化上限（+${G.ui.forgeCap(armDef(w))}）`;
-    el.appendChild(note);
-  }
   // a bag tool in hand: one line beside the cursor on where it goes (or that there is nothing to use it on)
   function kitGuide(it) {
     const n = root.querySelectorAll('.iv-glow').length, g = document.createElement('div'); g.className = 'iv-kitguide';
-    if (IV.isForgeKit(it)) g.innerHTML = n ? `<span>🔨 光っている武器へ落とすと<b>強化値+${G.ITEM_BY_ID[it.id].data.forge}</b></span>${IV.openCont ? '<small>手に持っている武器はダブルクリックで強化</small>' : ''}` : '<span>🔨 強化できる武器がない（どれも上限）</span>';
-    else g.innerHTML = n ? `<span>🛠️ 光っている防具へ落とすと<b>耐久+${IV.kitPower(it)}</b></span>` : '<span>🛠️ 傷んでいる防具がない</span>';
+    g.innerHTML = n ? `<span>🛠️ 光っている防具へ落とすと<b>耐久+${IV.kitPower(it)}</b></span>` : '<span>🛠️ 傷んでいる防具がない</span>';
     if (!n) g.classList.add('no');
     document.body.appendChild(g); return g;
   }
@@ -714,11 +681,9 @@
     root.querySelectorAll('.iv-dur.iv-mend').forEach((n) => { n.classList.remove('iv-mend'); n.style.removeProperty('--pf'); });
     const kp = isRepair(drag.f.it) ? kitPiece(t, drag.f.it, drag.rot) : null; // a repair kit over an armour piece: preview what it would restore instead of the cell highlight
     if (kp) previewKit(kp, drag.f.it);
-    const fw = IV.isForgeKit(drag.f.it) ? forgeTarget(t, drag.f.it, drag.rot) : null; // the forge hammer over a weapon: the levels it would add
-    if (fw) previewForge(fw, drag.f.it);
     if (drag.guide) { drag.guide.style.left = drag.ghost.style.left; drag.guide.style.top = parseFloat(drag.ghost.style.top) + h + 8 + 'px'; // (just under the held item)
-      drag.guide.style.display = kp || fw ? 'none' : ''; }
-    if (t && t.grid && drag.f.it && !kp && !fw) {
+      drag.guide.style.display = kp ? 'none' : ''; }
+    if (t && t.grid && drag.f.it && !kp) {
       const ok = canDrop(t);
       const [gw, gh] = dims();
       const hl = document.createElement('div'); hl.className = 'iv-hl' + (ok ? '' : ' bad');
@@ -818,8 +783,6 @@
     if (f.sk !== undefined) { if (t && t.sk !== undefined && +t.sk !== f.sk) swapSkills(f.sk, +t.sk); render(); return; }
     if (!t) { render(); return; }
     if (t.ground) { if (f.as) { render(); return; } discard(f); return; }
-    // the forge hammer dropped on a weapon (its box, a socket of it, or a weapon in the bag) raises it instead of moving
-    if (IV.isForgeKit(it)) { const w = forgeTarget(t, it, rot); if (w) { forge(f, it, w); return; } if (t.eq || t.sk !== undefined) { G.sfx.ui('deny'); render(); return; } }
     // a part dropped anywhere on a gun's box (even on the wrong little socket) goes into the socket it belongs to
     if (t.as && t.as[0] !== 'm' && it.type === 'att' && G.ATT_BY_ID[it.id] && !(f.as && f.as.w === G.weapons.gunSlots()[+t.as.split(':')[0]])) t = { wslot: +t.as.split(':')[0] };
     if (t.melee && it.type === 'att') t = { as: 'm:core' }; // (a part dropped on the melee weapon's box goes to its core socket)
@@ -918,7 +881,6 @@
     if (f.as) { popMenu(opts, e); return; }
     if (isMine(f.from) && usable(it)) opts.push(['🍶 使う', () => { UIV.close(); G.abilities.useItemId(it.id); }]);
     if (isMine(f.from) && usable(it) && P.itemCount(it.id) > 1) { const n = P.itemCount(it.id); opts.push([`🍶 まとめて使う（×${n}）`, () => { UIV.close(); G.abilities.queueUse(it.id, n); }]); }
-    if (isMine(f.from) && IV.isForgeKit(it)) for (const w of forgeables(it)) { const lv = IV.forgeLv(w); opts.push([`🔨 強化：${armDef(w).name} +${lv} → +${lv + IV.forgeGain(it, w)}`, () => forge(f, it, w)]); }
     if (isMine(f.from) && isRepair(it)) { const w = worstWorn(), wd = w && G.ARMOR_BY_ID[w.id]; if (w) opts.push([`🛠️ 最も傷んだ防具を修復：${wd.name} ${Math.ceil(IV.durOf(w))}/${IV.durMax(w)}`, () => mend(f, it, w)]); }
     if (it.type === 'armor' && !f.eq) opts.push(['🛡️ 装備する', () => { IV.equip(P, it, f.from); render(); }]);
     if (IV.isArm(it)) opts.push([`${it.type === 'gun' ? '🔫' : '🗡️'} 装備する${it.type === 'gun' && P.weapons.length >= P.stats.weaponSlots ? '（持っている銃と入れ替え）' : it.type === 'melee' && P.melee && P.melee.id !== (G.BARE_MELEE || 'fists') ? '（今の近接武器と入れ替え）' : ''}`, () => { if (GM.equipArm(it, f.from)) G.sfx.mech('switch'); else G.sfx.ui('deny'); render(); }]);
@@ -973,20 +935,21 @@
     const d = IV.def(it); if (!d) return '';
     if (it && it.type === 'gun') { // the same card as a gun in your hands
       const x = it.gun || {}, w = G.weapons.make(it.id);
-      w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.lv = x.lv || 0; w.forge = x.forge || 0; w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true;
+      w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true;
       return G.StatusUI.gunTip(w) + `<div class="ivt-v">ダブルクリック／武器枠へドラッグで装備　売値 ${U.fmt(IV.value(it))}🪙</div>`;
     }
     const rar = G.RARITY[d.rarity];
-    let body = `<div class="ivt-h" style="color:${R(d.rarity)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${rar ? rar.name : ''} · ${{ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品（常時効果）' : d.kit ? (d.data.forge ? '道具（武器へドラッグして使う）' : '補修具（防具へドラッグして使う）') : '消耗品', armor: '防具', valuable: '金品（売却専用）', att: 'アタッチメント', part: `武器の部品（取ると部品の欄へ・枠を取らない）` }[it.type]}${it.n > 1 ? ` · ×${it.n}` : ''}</div>`;
+    let body = `<div class="ivt-h" style="color:${R(d.rarity)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${rar ? rar.name : ''} · ${{ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品（常時効果）' : d.kit ? '補修具（防具へドラッグして使う）' : '消耗品', armor: '防具', valuable: '金品（売却専用）', att: 'アタッチメント', part: `武器の部品（取ると部品の欄へ・枠を取らない）` }[it.type]}${it.n > 1 ? ` · ×${it.n}` : ''}</div>`;
     { const tg = G.Elem.itemTag(it), core = it.gun && it.gun.atts && it.gun.atts.core && G.ATT_BY_ID[it.gun.atts.core];
       if (tg) body += `<div class="ivt-r">${G.Elem.chip(tg)} <span style="color:var(--dim)">${core && !d.el ? `${core.icon} ${U.esc(core.name)}を装着中` : it.type === 'item' ? '当たった敵に付く' : it.type === 'att' && d.slot === 'core' ? '装着した武器の攻撃に付く' : it.type === 'att' ? '状態異常と一緒に付く' : '攻撃に付く'}</span></div>`; }
     if (it.type === 'armor') {
       const M = G.ARMOR_MAT_BY_ID[d.mat], S = G.ARMOR_SLOT_BY_ID[d.slot];
       body += `<div class="ivt-r">部位 <b>${S.name}</b>　素材 <b>${M.name}</b></div><div class="ivt-r">🛡️ 防御力 <b>${d.def}</b>　⚖️ 重さ <b>${d.weight || 'なし'}</b></div>`;
-      for (const fx of d.fixed) body += `<div class="ivt-fx">◆ ${fx.desc}</div>`;
+      for (const fx of G.armorFixed(d)) body += `<div class="ivt-fx${fx.mythic ? ' ivt-mfx' : ''}">◆ ${U.esc(G.armorFixedText(fx))}</div>`;
       for (const e of it.ench || []) body += `<div class="ivt-en">✦ ${G.enchantText(e)}</div>`;
       { const f = IV.durFrac(it), col = f > 0.5 ? '#6ee06a' : f > 0.2 ? '#f0b040' : '#ff4a3a';
-        body += `<div class="ivt-r">🔧 耐久 <b style="color:${col}">${Math.ceil(IV.durOf(it))} / ${IV.durMax(it)}</b>（${Math.round(f * 100)}%）</div>`; }
+        body += `<div class="ivt-r">🔧 耐久 <b style="color:${col}">${Math.ceil(IV.durOf(it))} / ${IV.durMax(it)}</b>（${Math.round(f * 100)}%）${it.rr ? `　✦ 引き直し ${it.rr}回` : ''}</div>`;
+        if (it.broken) body += '<div class="ivt-brk">⚠ 壊れている：直すまで、防御力・エンチャント・固定効果が働かない</div>'; }
     } else {
       body += `<div class="ivt-d">${U.esc(d.desc || '')}</div>`;
       // (a weapon's own description is one line of character: what its trait does is told here, with the numbers)
@@ -994,7 +957,7 @@
       if (T && it.type !== 'melee') body += `<div class="ivt-fx">${T.icon} ${T.name}：${T.desc}</div>`;
       else if (d.traitDesc) body += `<div class="ivt-fx">✦ ${d.traitDesc}</div>`;
     }
-    if (it.type === 'melee') body += `<div class="ivt-r">${G.weapons.guardStats(d).map(([k, v]) => `${k} <b>${v}</b>`).join('　')}</div><div class="ivt-r">⚒️ 強化 ${G.ui.forgeBar((it.gun && it.gun.lv) || 0, G.ui.forgeCap(d))}　ダブルクリック／近接枠へドラッグで装備</div>`;
+    if (it.type === 'melee') body += `<div class="ivt-r">${G.weapons.guardStats(d).map(([k, v]) => `${k} <b>${v}</b>`).join('　')}</div><div class="ivt-r">ダブルクリック／近接枠へドラッグで装備</div>`;
     body += `<div class="ivt-v">売値 ${U.fmt(IV.value(it))}🪙</div>`;
     return body;
   };

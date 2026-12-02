@@ -268,7 +268,7 @@
     if (st.ultHeal) C.heal(st.maxHp * 0.25 * st.ultHeal);
     if (st.ultShield) C.timedShield(80 * st.ultShield, 10, 200);
     if (st.ultOver) C.temp('ua_over', 8, { dmg: 0.15, fireRate: 0.1 }, '⚡', '覚醒');
-    if (st.ultTech) { for (let i = 1; i < 4; i++) { const s = P.skills[i]; if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } } P.pileCd = 0; }
+    if (st.ultTech) { for (let i = 1; i < P.skills.length; i++) { const s = P.skills[i]; if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } } P.pileCd = 0; }
     G.buffs.emit('onSkill', { skill: sk, ult: true });
     G.ui.abilityFlash(sk);
     G.ui.banner(`${def.icon} ${def.name}`, '— ULTIMATE —');

@@ -7,7 +7,7 @@
 //   node tests/data_check.js            (exit code 0 = all fine)
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = process.env.DATA_ROOT ? path.resolve(process.env.DATA_ROOT) : path.resolve(__dirname, '..'); // (DATA_ROOT: check another copy)
-const FILES = ['util', 'data_weapons', 'data_items', 'data_armor', 'inventory', 'data_buffs', 'element', 'ultimates', 'skillaug', 'parts', 'classes'];
+const FILES = ['util', 'nums', 'data_weapons', 'data_items', 'data_armor', 'inventory', 'data_buffs', 'element', 'ultimates', 'skillaug', 'parts', 'classes'];
 
 // ---- a page that is not there: anything touched returns something harmless ----
 const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : stub()), apply: () => stub(), construct: () => stub() });
@@ -87,8 +87,9 @@ const CAT = G.BUFF_CAT || {};
 for (const b of G.BUFFS || []) if (!CAT[b.cat]) fail(`BUFFS ${b.id}: category "${b.cat}" does not exist`);
 for (const a of G.SKILL_AUGS || []) if (!skOrUlt(a.skill)) fail(`SKILL_AUGS ${a.id}: skill ${a.skill} does not exist`);
 
-// the bag tools (repair kit, forge hammer) take no consumable pocket: they stay in the bag and are dropped on what they work on
-for (const id of ['u_repair', 'u_hammer']) { const d = G.ITEM_BY_ID[id]; if (!d || !d.kit || d.slot !== 'kit') fail(`ITEMS ${id}: should be a bag tool (kit), not a pocket consumable`); }
+// the bag tools (the repair kit) take no consumable pocket: they stay in the bag and are dropped on what they work on
+// (the forge hammer, u_hammer, was retired with the forging of weapons: it is in G.RETIRED_ITEMS, checked above with the others)
+for (const id of ['u_repair']) { const d = G.ITEM_BY_ID[id]; if (!d || !d.kit || d.slot !== 'kit') fail(`ITEMS ${id}: should be a bag tool (kit), not a pocket consumable`); }
 
 // green / red numbers in descriptions (U.descHTML): gains must not show red, losses must not show green
 if (G.U && G.U.descHTML) {

@@ -37,7 +37,7 @@
     return sk.def.cd * A.SKILL_CD_MUL * (1 - st.cdr) * (1 - (st.skillCd || 0)) * lvK * own * cls * (P.temps.has('ult_overcharge') ? (P.ocCd || 0.3) : 1);
   };
   // skill power grows with its level (raised with skill tomes / buying the same skill again)
-  A.power = (sk, bare) => Math.pow(1.3, bare ? (sk && sk.lv) || 0 : A.totalLv(sk)) * A.SKILL_POW_MUL * (1 + (!bare && sk && A.skm ? A.skm(sk.id).dmg : 0));
+  A.power = (sk, bare) => G.Nums.skill(bare ? (sk && sk.lv) || 0 : A.totalLv(sk)) * A.SKILL_POW_MUL * (1 + (!bare && sk && A.skm ? A.skm(sk.id).dmg : 0));
   // the other half of levelling: buffs and heals grow too (damage uses A.power). +10% of every buff amount per level; damage reduction closes in on a cap
   A.effK = (sk, bare) => 1 + 0.1 * (bare ? (sk && sk.lv) || 0 : A.totalLv(sk));
   const AMT = ['dmg', 'fireRate', 'lifesteal', 'moveSpeed', 'jumpPower', 'reloadSpeed', 'critChance', 'critMul', 'skillDmg', 'meleeDmg', 'pileDmg', 'maxHpPct'];
@@ -142,7 +142,8 @@
     if (P.temps && P.temps.has('ult_godfall')) for (const sk of P.skills) if (sk && !(sk.def && sk.def.ult) && sk.cd > 0) sk.cd = 0; // (神降ろし: no cooldowns)
     A.tickUseCut();
     A.tickUseQueue();
-    for (let i = 0; i < 4; i++) {
+    if (P.skills.length < 1 + P.maxSkills()) P.fitSkills(); // (a kit or a save that laid out fewer slots: padded with empty ones)
+    for (let i = 0; i < P.skills.length; i++) {
       const sk = P.skills[i]; if (!sk) continue;
       // charges: the skill's own + 多重充填 (charge skills only) + this skill's charge augments
       { const base = sk.def.p.charges || 0, ex = A.skm(sk.id).charges + (base && !sk.def.ult ? P.stats.skillCharges || 0 : 0), mc = base ? base + ex : ex ? 1 + ex : 0;
@@ -713,7 +714,7 @@
   A.rushCutDmg = function (sk, mode) {
     const m = rushMelee(), d = m.def;
     if (mode === 'base') return Math.max(A.RUSH_FLOOR, d.dmg / d.swing) * A.RUSH_K * A.SKILL_POW_MUL;
-    if (mode === 'mid') return Math.max(A.RUSH_FLOOR, d.dmg * Math.pow(1.13, m.lv || 0) / d.swing) * A.RUSH_K * A.power(sk, true);
+    if (mode === 'mid') return Math.max(A.RUSH_FLOOR, d.dmg / d.swing) * A.RUSH_K * A.power(sk, true);
     const st = P.stats; return A.rushRaw(sk) * Math.max(0.1, 1 + (st.dmg || 0) + (st.meleeDmg || 0));
   };
   // (a foe of the host's on a guest's screen stands at 1 until the host's word comes: that is its kill here)
@@ -1223,7 +1224,6 @@
     const it = G.ITEM_BY_ID[id], d = it.data;
     if (d.revive) { G.ui.toastSmall('🧚 所持しているだけで効果を発揮'); return; }
     if (d.heal && P.hp >= P.stats.maxHp && !d.temp && !d.maxHp && !d.os && !d.cleanse && !d.ambrosia) { G.ui.toastSmall('❤️ HPは満タン'); G.sfx.ui('deny'); return; }
-    if (d.forge) { const w = P.meleeMode || !P.weapon ? P.melee : P.weapon; if (!w || w.id === (G.BARE_MELEE || 'fists') || (w.lv || 0) >= G.Areas.forgeCap(w)) { G.ui.toastSmall('🔨 強化できる武器を持っていない（上限に達している）'); G.sfx.ui('deny'); return; } }
     // the same item already in the hands: the key again changes nothing. Another one: the one in the hands is put down (given back if it
     // has not taken effect yet) and this one is used (player.js stopActions)
     if (G.ItemAnim.busy() && G.ItemAnim.left(id)) return;
@@ -1252,7 +1252,6 @@
     }
     if (d.maxHp) { P.permMaxHp += d.maxHp; P.recalc(); }
     if (d.ambrosia) C.temp('ambrosia', d.ambrosia, {}, it.icon, '神酒'); // (combat.js: half of each hit taken comes straight back)
-    if (d.forge) { const w = P.meleeMode || !P.weapon ? P.melee : P.weapon; if (w) { const cap = G.Areas.forgeCap(w); w.lv = Math.min(cap, (w.lv || 0) + d.forge); w.ver = (w.ver || 0) + 1; G.weapons.dirty = true; if (w === P.weapon) G.weapons.equip(true); G.ui.refreshWeapon && G.ui.refreshWeapon(); G.ui.toast(`🔨 ${w.def.name} +${w.lv}`, 'good'); G.sfx.mech('magIn'); G.fx.sparks(P.handPos(), null, 20, 0xffb060, 6); } }
     if (d.os) { C.overshield(d.os); G.sfx.mech('cell'); G.fx.bubble(P.chestPos(), 1.2, 0xa8d0ff); }
     if (d.cleanse) { P.st = {}; }
     if (d.resist) C.temp('item_resist', d.resist, { statusRes: 0.7, dotRes: 0.5 }, it.icon, '状態異常耐性'); // status time -70%, burn / poison damage -50% (see player.js updateStatuses)

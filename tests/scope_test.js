@@ -43,13 +43,14 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(await p.eval("(() => { const P = G.player; P.cls = 'sniper'; P.resetRun(); const w = P.weapons[0]; return w.id === 'n_scout' && w.atts.optic === 'o_x2' && G.weapons.stats(w).zoom === 2 && (P.kitAtts || []).includes('o_x2'); })()"), 'the sniper class starts with its rifle and a 2x scope on it');
     check(await p.eval("(() => { const P = G.player; P.cls = 'soldier'; P.resetRun(); return !P.weapons[0].atts.optic; })()"), 'another class\'s first gun has no scope');
     // ---- the view model: iron sights on a bare rifle, the scope drawn when fitted
-    await p.eval("G.ui.title(); document.querySelector('#t-start').click(); 1"); await sleep(500);
-    await p.eval("(() => { const b = document.querySelector('.slot-new, [data-slot]'); if (b) b.click(); return 1; })()"); await sleep(400);
-    await p.eval("(() => { const c = document.querySelector('.df-card[data-id=\"normal\"]'); if (c) c.click(); return 1; })()"); await sleep(500);
-    await p.eval("document.querySelector('.cls-item[data-c=\"sniper\"]').click(); document.querySelector('#cls-go').click(); 1");
-    await p.until("!!G.game.run && !!G.world && G.game.state === 'playing'", 60000);
-    // (the first area's shaders are made behind the black screen, and nothing runs until they are (game.js GM._warming): no aiming either)
-    await p.running(); await sleep(800);
+    // (the class is put on at the bench of the hall of descent, and the lift takes it down: lobby.js)
+    await p.eval("G.game.debug = true; G.save.data.settings.lobbyAsked = true; G.Lobby.enter({ noAsk: true, quiet: true }); G.Lobby.open('armory'); 1"); await sleep(500);
+    await p.eval("document.querySelector('.cls-item[data-c=\"sniper\"]').click(); document.querySelector('#cls-go').click(); 1"); await sleep(300);
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.debug = false; G.Lobby.descend(); 1");
+    await p.until("!!G.game.run && !G.game.run.lobby && !!G.world && !G.world.lobby", 60000);
+    // (the first area's shaders are made behind the black screen, and nothing runs until they are (game.js GM._warming): no aiming either.
+    // The run starts from the lift's timer, not a click: headless, the pointer cannot be held and the run pauses at once - put back here)
+    await p.running(null, 90000); await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1"); await sleep(800);
     const vm = (optic) => p.eval(`(() => { const P = G.player; const w = P.weapons[0]; ${optic === null ? 'delete w.atts.optic;' : `w.atts.optic = '${optic}';`} w.ver++; P.meleeMode = false; G.weapons.equip(true); const m = G.weapons.getModel(); return JSON.stringify({ so: !!m.scopeOptic, pip: !!m.pip, sy: m.sightY, kind: m.scopeKind || '', dot: !!m.dotSight, winH: m.winH || 0, spin: (m.spin || []).length, pk: m.pip ? G.weapons.pipMaterial().uniforms.uKind.value : -1 }); })()`).then(JSON.parse);
     const kitVm = await vm('o_x2');
     check(kitVm.so && kitVm.pip && kitVm.kind === 'x2' && kitVm.pk === 0, 'the class rifle shows the 2x scope: a lens with its own reticle ' + JSON.stringify(kitVm));

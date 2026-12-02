@@ -48,52 +48,45 @@
     hands: { cloth: '神織りの手袋', leather: '神狩りの手甲', scale: '星竜の爪籠手', chain: '天軍の聖手甲', plate: '深淵王の籠手' },
     feet: { cloth: '天翔の沓', leather: '神狩りの長靴', scale: '星竜の鱗靴', chain: '天軍の脚絆', plate: '深淵王の鉄靴' },
   };
-  // fixed (non-random) effects on high-rarity pieces, listed in the codex.
-  // head / chest / legs: toughness, legs / feet: movement, hands: weapons and handling
+  // fixed (non-random) effects of the epic and higher pieces, by body part alone (the material never changes them), listed in the codex.
+  // Each is something no enchantment gives. Epic: the first of its part; legendary: both; ミシック: both at the stronger numbers of FXM
+  // instead (never on top of the legendary ones), marked mythic so the cards show them in the mythic colour.
   const FX = {
-    toughA: { desc: '状態異常の持続時間-20%', mods: { statusRes: 0.2 } },
-    toughB: { desc: '炎上と毒の被ダメ-30%', mods: { dotRes: 0.3 } },
-    toughC: { desc: '爆発・範囲攻撃の被ダメ-20%', mods: { blastRes: 0.2 } },
-    toughD: { desc: '最大HP+25', mods: { maxHp: 25 } },
-    toughE: { desc: '毎秒HP+0.6回復', mods: { hpRegen: 0.6 } },
-    moveA: { desc: 'スプリント開始から1秒ごとに移動速度+5%（最大+15%）', mods: { sprintRamp: 0.05 } },
-    moveB: { desc: 'ジャンプ力+15%', mods: { jumpPower: 0.15 } },
-    moveC: { desc: 'スライディングの加速+25%', mods: { slideBoost: 0.25 } },
-    moveD: { desc: '空中での制御+40%', mods: { airControl: 0.4 } },
-    handA: { desc: 'リロード速度+20%', mods: { reloadSpeed: 0.2 } },
-    handB: { desc: '近接攻撃の間隔-20%', mods: { meleeCd: 0.2 } },
-    handC: { desc: 'リロード速度+12%', mods: { reloadSpeed: 0.12 } },
-    handD: { desc: '反動-15%', mods: { recoil: -0.15 } },
-    toughF: { desc: '全属性耐性+10%', mods: { elRes_fire: 0.1, elRes_water: 0.1, elRes_ice: 0.1, elRes_volt: 0.1, elRes_wind: 0.1, elRes_earth: 0.1 } },
-    // ミシック: the legendary pair at x1.5 and one more of the same family (no new mechanics)
-    mToughA: { desc: '状態異常の持続時間-30%', mods: { statusRes: 0.3 } },
-    mToughC: { desc: '爆発・範囲攻撃の被ダメ-30%', mods: { blastRes: 0.3 } },
-    mToughF: { desc: '全属性耐性+15%', mods: { elRes_fire: 0.15, elRes_water: 0.15, elRes_ice: 0.15, elRes_volt: 0.15, elRes_wind: 0.15, elRes_earth: 0.15 } },
-    mToughD: { desc: '最大HP+40', mods: { maxHp: 40 } },
-    mToughB: { desc: '炎上と毒の被ダメ-45%', mods: { dotRes: 0.45 } },
-    mToughE: { desc: '毎秒HP+0.9回復', mods: { hpRegen: 0.9 } },
-    mMoveA: { desc: 'スプリント開始から1秒ごとに移動速度+7.5%（最大+22.5%）', mods: { sprintRamp: 0.075 } },
-    mMoveD: { desc: '空中での制御+60%', mods: { airControl: 0.6 } },
-    mHandA: { desc: 'リロード速度+30%', mods: { reloadSpeed: 0.3 } },
-    mHandB: { desc: '近接攻撃の間隔-30%', mods: { meleeCd: 0.3 } },
+    head1: { desc: '状態異常の持続時間-20%', mods: { statusRes: 0.2 } },
+    head2: { desc: '爆発・範囲攻撃の被ダメ-20%', mods: { blastRes: 0.2 } },
+    chest1: { desc: '最大HP+25', mods: { maxHp: 25 } },
+    chest2: { desc: '炎上と毒の被ダメ-30%', mods: { dotRes: 0.3 } },
+    legs1: { desc: '毎秒HP+0.6回復', mods: { hpRegen: 0.6 } },
+    legs2: { desc: 'スプリント開始から1秒ごとに移動速度+5%（最大+15%）', mods: { sprintRamp: 0.05 } },
+    hands1: { desc: '反動-15%', mods: { recoil: -0.15 } },
+    hands2: { desc: '近接攻撃の間隔-20%', mods: { meleeCd: 0.2 } },
+    feet1: { desc: 'スライディングの加速+25%', mods: { slideBoost: 0.25 } },
+    feet2: { desc: '空中での制御+40%', mods: { airControl: 0.4 } },
   };
-  const FX_FOR = {
-    head: { epic: 'toughA', legendary: ['toughA', 'toughC'], mythic: ['mToughA', 'mToughC', 'mToughF'] },
-    chest: { epic: 'toughD', legendary: ['toughD', 'toughB'], mythic: ['mToughD', 'mToughB', 'toughE'] },
-    legs: { epic: 'toughF', legendary: ['toughE', 'moveA'], mythic: ['mToughE', 'mMoveA', 'moveC'] },
-    hands: { epic: 'handC', legendary: ['handA', 'handB'], mythic: ['mHandA', 'mHandB', 'handD'] },
-    feet: { epic: 'moveC', legendary: ['moveA', 'moveD'], mythic: ['mMoveA', 'mMoveD', 'moveB'] },
+  for (const k in FX) FX[k].id = k;
+  // ミシック: the same two effects of its part, much stronger (all the mythic numbers are here)
+  const FXM = {
+    head1: { desc: '状態異常の持続時間-40%', mods: { statusRes: 0.4 } },
+    head2: { desc: '爆発・範囲攻撃の被ダメ-40%', mods: { blastRes: 0.4 } },
+    chest1: { desc: '最大HP+60', mods: { maxHp: 60 } },
+    chest2: { desc: '炎上と毒の被ダメ-60%', mods: { dotRes: 0.6 } },
+    legs1: { desc: '毎秒HP+1.5回復', mods: { hpRegen: 1.5 } },
+    legs2: { desc: 'スプリント開始から1秒ごとに移動速度+8%（最大+24%）', mods: { sprintRamp: 0.08 } },
+    hands1: { desc: '反動-30%', mods: { recoil: -0.3 } },
+    hands2: { desc: '近接攻撃の間隔-35%', mods: { meleeCd: 0.35 } },
+    feet1: { desc: 'スライディングの加速+50%', mods: { slideBoost: 0.5 } },
+    feet2: { desc: '空中での制御+80%', mods: { airControl: 0.8 } },
   };
-  // the leather / cloth epics of the hands and feet lean towards handling and speed
-  const FX_ALT = { hands: { cloth: { epic: 'handA' }, leather: { epic: 'handD' } }, feet: { cloth: { epic: 'moveD' }, leather: { epic: 'moveA' } } };
+  for (const k in FXM) Object.assign(FXM[k], { id: k, mythic: true });
+  G.ARMOR_FX = FX; G.ARMOR_FX_MYTHIC = FXM;
+  const FX_N = { epic: 1, legendary: 2, mythic: 2 };
   G.ARMOR = [];
   for (const S of G.ARMOR_SLOTS) for (const M of G.ARMOR_MATS) for (const r of G.RARITY_ORDER) {
     const name = r === 'mythic' ? MYTHN[S.id][M.id] : r === 'legendary' ? LEGEND[S.id][M.id] : PREFIX[r] + NOUN[S.id][M.id];
-    let fx = (FX_ALT[S.id] && FX_ALT[S.id][M.id] && FX_ALT[S.id][M.id][r]) || FX_FOR[S.id][r] || null;
-    if (fx && !Array.isArray(fx)) fx = [fx];
+    const fx = [S.id + '1', S.id + '2'].slice(0, FX_N[r] || 0);
     const def = Math.max(1, Math.round(S.def * M.def * RMUL[r]));
     const weight = Math.round(S.w * M.w * 100) / 100;
-    const fixed = (fx || []).map((k) => FX[k]);
+    const fixed = fx.map((k) => (r === 'mythic' ? FXM : FX)[k]);
     G.ARMOR.push({
       id: `ar_${S.id}_${M.id}_${r}`, kind: 'armor', slot: S.id, mat: M.id, rarity: r, name, icon: S.icon, def, weight, fixed,
       price: Math.round(RPRICE[r] * (0.7 + M.def * 0.5) * (S.id === 'chest' ? 1.3 : S.id === 'hands' ? 0.75 : 1) / 10) * 10,
@@ -102,54 +95,79 @@
     });
   }
   G.ARMOR_BY_ID = Object.fromEntries(G.ARMOR.map((a) => [a.id, a]));
-  // random enchantments: none below rare; kind and value fully random (0.1 steps). No duplicates on one piece.
+  // random enchantments: a piece has a set number of them by rarity (G.ENCH_SLOTS); kind and value random (0.1 steps), no kind twice on one piece.
+  // cat: the group the status screen adds them up in (G.ENCHANT_CATS)
+  G.ENCHANT_CATS = [{ id: 'atk', name: '攻め' }, { id: 'use', name: '扱い' }, { id: 'def', name: '守り' }, { id: 'mov', name: '動き' }, { id: 'earn', name: '稼ぎ' }];
   G.ENCHANTS = [
-    { id: 'dmg', name: '与ダメ', min: 1, max: 10, stat: 'dmg' },
-    { id: 'red', name: '被ダメ軽減', min: 1, max: 10, stat: 'armor' },
-    { id: 'heal', name: '回復力', min: 1, max: 10, stat: 'healMul' },
-    { id: 'crit', name: '会心率', min: 0.5, max: 5, stat: 'critChance' },
-    { id: 'critd', name: '会心ダメ', min: 1, max: 10, stat: 'critMul' },
-    { id: 'move', name: '移動速度', min: 1, max: 10, stat: 'moveSpeed' },
-    { id: 'reload', name: 'リロード速度', min: 1, max: 10, stat: 'reloadSpeed' },
-    { id: 'luck', name: '幸運', min: 1, max: 10, stat: 'luck' },              // +0.01 .. +0.10 luck (a 幸運 boon is +0.35)
-    { id: 'skill', name: 'スキルダメ', min: 1, max: 10, stat: 'skillDmg' },
-    { id: 'melee', name: '近接ダメ', min: 1, max: 10, stat: 'meleeDmg' },
-    { id: 'blast', name: '爆発ダメ', min: 1, max: 10, stat: 'explosionDmg' },
-    { id: 'cdr', name: 'スキルCT短縮', min: 1, max: 8, stat: 'cdr' },
-    { id: 'grapple', name: 'グラップルCT短縮', min: 1, max: 10, stat: 'grappleCd' },
-    { id: 'coin', name: 'コイン獲得', min: 1, max: 10, stat: 'coinMul' },
-    { id: 'vamp', name: '吸血', min: 0.5, max: 3, stat: 'lifesteal' },
-    { id: 'defign', name: '防御無視', min: 1, max: 6, stat: 'defIgnore' },   // the enemy's defence ignored (combat.js C.defK)
+    { id: 'dmg', name: '与ダメ', min: 1, max: 6, stat: 'dmg', cat: 'atk' },
+    { id: 'crit', name: '会心率', min: 0.5, max: 4, stat: 'critChance', cat: 'atk' },
+    { id: 'critd', name: '会心ダメ', min: 2, max: 10, stat: 'critMul', cat: 'atk' },
+    { id: 'defign', name: '防御無視', min: 1, max: 6, stat: 'defIgnore', cat: 'atk' },   // the enemy's defence ignored (combat.js C.defK)
+    { id: 'skill', name: 'スキルダメ', min: 2, max: 10, stat: 'skillDmg', cat: 'atk' },
+    { id: 'melee', name: '近接ダメ', min: 2, max: 10, stat: 'meleeDmg', cat: 'atk' },
+    { id: 'blast', name: '爆発ダメ', min: 2, max: 10, stat: 'explosionDmg', cat: 'atk' },
     // elements (element.js): 属性熟練 is a plain number, 属性耐性 is drawn for one element
-    { id: 'elm', name: '属性熟練', min: 4, max: 30, stat: 'elMastery', flat: true },
-    { id: 'elres', name: '属性耐性', min: 2, max: 15, stat: 'elRes_', perEl: true },
+    { id: 'elm', name: '属性熟練', min: 4, max: 30, stat: 'elMastery', flat: true, cat: 'atk' },
+    { id: 'reload', name: 'リロード速度', min: 2, max: 10, stat: 'reloadSpeed', cat: 'use' },
+    { id: 'cdr', name: 'スキルCT短縮', min: 1, max: 8, stat: 'cdr', cat: 'use' },
+    { id: 'grapple', name: 'グラップルCT短縮', min: 1, max: 10, stat: 'grappleCd', cat: 'use' },
+    { id: 'red', name: '被ダメ軽減', min: 1, max: 6, stat: 'armor', cat: 'def' },
+    { id: 'heal', name: '回復力', min: 2, max: 10, stat: 'healMul', cat: 'def' },
+    { id: 'vamp', name: '吸血', min: 0.5, max: 3, stat: 'lifesteal', cat: 'def' },
+    { id: 'elres', name: '属性耐性', min: 2, max: 15, stat: 'elRes_', perEl: true, cat: 'def' },
+    { id: 'move', name: '移動速度', min: 1, max: 6, stat: 'moveSpeed', cat: 'mov' },
+    { id: 'luck', name: '幸運', min: 1, max: 10, stat: 'luck', cat: 'earn' },              // +0.01 .. +0.10 luck (a 幸運 boon is +0.35)
+    { id: 'coin', name: 'コイン獲得', min: 1, max: 10, stat: 'coinMul', cat: 'earn' },
   ];
   G.ENCHANT_BY_ID = Object.fromEntries(G.ENCHANTS.map((e) => [e.id, e]));
   G.ENCHANT_BY_ID.op = G.ENCHANT_BY_ID.reload; // saves from before 操作速度 became リロード速度 still carry id 'op'
   // ---------------- durability ----------------
-  // every piece has a total durability by rarity; hits you take wear the pieces you are wearing; at 0 the piece breaks and is gone for good.
+  // every piece has a total durability by rarity; hits you take wear the pieces you are wearing. At 0 the piece is broken (it.broken):
+  // it stays where it is, but its defence, enchantments and fixed effects do nothing until it is repaired (inventory.js).
   // (an item with no 'dur' field is brand new: shop stock, older saves)
   G.ARMOR_DUR = { common: 100, uncommon: 150, rare: 220, epic: 320, legendary: 450, mythic: 650 };
   G.armorMaxDur = (d) => (d ? G.ARMOR_DUR[d.rarity] || 100 : 0);
-  const ENCH_COUNT = { common: [[0, 100]], uncommon: [[0, 100]], rare: [[0, 90], [1, 10]], epic: [[0, 20], [1, 70], [2, 10]], legendary: [[1, 20], [2, 70], [3, 10]], mythic: [[2, 60], [3, 40]] };
-  G.rollEnchants = function (rarity, rnd) {
+  // ---------------- enchantment slots ----------------
+  // the number of enchantments is set by the rarity. A piece from an older save with fewer is filled up when it is made (inventory.js IV.make);
+  // one that has more keeps them (G.armorSlots is the larger of the two).
+  G.ENCH_SLOTS = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 4 };
+  G.armorSlots = (it) => { const d = it && G.ARMOR_BY_ID[it.id]; return Math.max(d ? G.ENCH_SLOTS[d.rarity] || 0 : 0, (it && it.ench ? it.ench.length : 0)); };
+  // each part draws some kinds three times as often (head: the crits and skills; chest: the guarding; legs: guarding and moving;
+  // hands: handling and the plain damage; feet: moving and earning). The material leans no way.
+  const ENCH_LEAN = { head: ['crit', 'critd', 'skill'], chest: ['red', 'heal', 'vamp', 'elres'], legs: ['red', 'heal', 'vamp', 'elres', 'move'], hands: ['reload', 'cdr', 'grapple', 'dmg', 'melee'], feet: ['move', 'luck', 'coin'] };
+  G.ENCH_LEAN_W = 3;
+  G.enchLeans = (slot, id) => !!(ENCH_LEAN[slot] && ENCH_LEAN[slot].includes(id));
+  // the lowest value a kind is drawn at: its min, a ミシック's the middle of the range (up to the next 0.1, so a draw never falls under it)
+  G.enchantLo = (E, rarity) => (rarity === 'mythic' ? Math.ceil((E.min + E.max) / 2 * 10 - 1e-9) / 10 : E.min);
+  // one enchantment of a kind not in `not` (ids), drawn with the part's lean; null when every kind is taken
+  G.rollEnchant = function (rarity, rnd, slot, not) {
     rnd = rnd || Math.random;
-    const t = ENCH_COUNT[rarity] || ENCH_COUNT.common;
-    let x = rnd() * 100, n = 0;
-    for (const [k, w] of t) { if (x < w) { n = k; break; } x -= w; }
-    const pool = G.ENCHANTS.slice(), out = [];
-    for (let i = 0; i < n && pool.length; i++) {
-      const e = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
-      // every 0.1 step from min to max is equally likely (ミシック: only the upper half)
-      const lo = rarity === 'mythic' ? (e.min + e.max) / 2 : e.min, steps = Math.round((e.max - lo) * 10);
-      const o = { id: e.id, v: Math.round((lo + Math.floor(rnd() * (steps + 1)) / 10) * 10) / 10 };
-      if (e.flat) o.v = Math.round(o.v);
-      if (e.perEl) o.el = ['fire', 'water', 'ice', 'volt', 'wind', 'earth'][Math.floor(rnd() * 6)];
-      out.push(o);
-    }
+    const pool = G.ENCHANTS.filter((e) => !(not && not.includes(e.id)));
+    if (!pool.length) return null;
+    const wt = (e) => (G.enchLeans(slot, e.id) ? G.ENCH_LEAN_W : 1);
+    let x = rnd() * pool.reduce((s, e) => s + wt(e), 0), e = pool[pool.length - 1];
+    for (const q of pool) { x -= wt(q); if (x < 0) { e = q; break; } }
+    // every 0.1 step from min to max is equally likely (ミシック: only the upper half)
+    const lo = G.enchantLo(e, rarity), steps = Math.round((e.max - lo) * 10);
+    const o = { id: e.id, v: Math.round((lo + Math.floor(rnd() * (steps + 1)) / 10) * 10) / 10 };
+    if (e.flat) o.v = Math.round(o.v);
+    if (e.perEl) o.el = ['fire', 'water', 'ice', 'volt', 'wind', 'earth'][Math.floor(rnd() * 6)];
+    return o;
+  };
+  // the full set for a new piece (slot: the body part, for its lean)
+  G.rollEnchants = function (rarity, rnd, slot) {
+    const out = [], n = G.ENCH_SLOTS[rarity] || 0;
+    for (let i = 0; i < n; i++) { const o = G.rollEnchant(rarity, rnd, slot, out.map((e) => e.id)); if (o) out.push(o); }
     return out;
   };
-  G.enchantText = (e) => { const E = G.ENCHANT_BY_ID[e.id]; if (E.perEl) { const L = G.Elem && G.Elem.BY[e.el]; return `${L ? L.icon + L.name : ''}耐性+${e.v}%`; } return E.flat ? `${E.name}+${e.v}` : `${E.name}+${e.v}%`; };
+  // re-rolling one enchantment at the forge (forge.js): the price by rarity, x1.5 for every time this piece was re-rolled before (it.rr)
+  G.REROLL_BASE = { common: 60, uncommon: 60, rare: 100, epic: 160, legendary: 240, mythic: 360 };
+  // the fixed effects to show for a piece (a ミシック's are marked mythic: shown in the mythic colour)
+  G.armorFixed = (d) => (d && d.fixed) || [];
+  G.armorFixedText = (f) => f.desc || '';
+  // how far a value sits between its kind's lowest and highest (0..1; outside the range when an older piece carries it)
+  G.enchantQ = (e) => { const E = G.ENCHANT_BY_ID[e.id]; return E && E.max > E.min ? (e.v - E.min) / (E.max - E.min) : 0.5; };
+  G.enchantText = (e) => { const E = G.ENCHANT_BY_ID[e.id]; if (!E) return '?'; if (E.perEl) { const L = G.Elem && G.Elem.BY[e.el]; return `${L ? L.icon + L.name : ''}耐性+${e.v}%`; } return E.flat ? `${E.name}+${e.v}` : `${E.name}+${e.v}%`; };
 
   // ---------------- valuables (no effect: worth coins at a merchant) ----------------
   // [id, name, icon, rarity, value, w, h, desc]

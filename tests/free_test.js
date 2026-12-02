@@ -32,7 +32,7 @@ const PORT = +process.env.COOP_PORT || 9905;
     const a = await J('window.__free()'), ta = await J('window.__toasts');
     check(a.length === 1 && !a[0].sold && ta.length === 1 && ta[0].includes(a[0].name), `into the hall: one free offer (${a.map((x) => x.kind + ' ' + x.name)}), named once (${ta.length})`);
     // bought, then rerolled: no second free offer
-    const skill0 = await p.eval("(() => { const o = G.game.shop.offers.find((x) => x.free); o.sold = true; o.mesh.visible = false; if (o.kind === 'skill') { const i = [1, 2, 3].find((k) => !G.player.skills[k]) || 3; G.player.skills[i] = G.abilities.makeSlot(o.obj.id); return o.obj.id; } return ''; })()");
+    const skill0 = await p.eval("(() => { const o = G.game.shop.offers.find((x) => x.free); o.sold = true; o.mesh.visible = false; if (o.kind === 'skill') { const i = G.player.freeSkill() || G.player.skills.length - 1; G.player.skills[i] = G.abilities.makeSlot(o.obj.id); return o.obj.id; } return ''; })()");
     let rer = 0; for (let i = 0; i < 4; i++) { await p.eval("G.game.shop.rerolls++; G.game.fillShop(); 1"); rer += (await J('window.__free()')).length; }
     check(rer === 0, `four rerolls: no second free offer (${rer})`);
     // "continue" with the mid-area save: the shelves as they were, and no free offer named

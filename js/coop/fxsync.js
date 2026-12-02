@@ -13,7 +13,11 @@
   K.installFx = function () {
     const C = G.combat, FX = G.fx, A = G.abilities, P = G.player, GM = G.game;
     K.own = 0;
-    const own = () => K.live && !K._fxNet && !K._noMirror && (K.own > 0 || !!C.curSk);
+    // a mythic taken does not slow the world in co-op (the others are playing on): only its picture and sound (mythic_stage.js)
+    if (G.MythicStage) G.MythicStage.hooks.slow = false;
+    // (in the hall of descent too: a skill tried there is seen by the others standing in it - hall.js)
+    const here = () => K.live || K.hall;
+    const own = () => here() && !K._fxNet && !K._noMirror && (K.own > 0 || !!C.curSk);
     const withOwn = (fn) => function () { K.own++; try { return fn.apply(this, arguments); } finally { K.own--; } };
     const enc = (v) => {
       if (v && v.isVector3) return { $v: [r2(v.x), r2(v.y), r2(v.z)] };
@@ -51,7 +55,7 @@
     for (const fn of ['focusBeam', 'skySlash']) {
       const f = VX[fn]; if (!f) continue;
       VX[fn] = function () {
-        if (K.live && !K._fxNet && !K._noMirror && !(K._vxDepth > 0)) push(['v', fn, Array.prototype.map.call(arguments, enc)]);
+        if (here() && !K._fxNet && !K._noMirror && !(K._vxDepth > 0)) push(['v', fn, Array.prototype.map.call(arguments, enc)]);
         K._vxDepth = (K._vxDepth || 0) + 1;
         try { return f.apply(VX, arguments); } finally { K._vxDepth--; }
       };
@@ -80,7 +84,7 @@
     const putRay = (m) => { let h = rays.get(m.id); if (!h || h.gone) { K._fxNet = true; try { h = vray.call(VX, m.c, m.c2 ?? undefined, m.al ?? undefined); } finally { K._fxNet = false; } rays.set(m.id, h); } h.set(V(...m.a), V(...m.b), m.r, m.rv ?? undefined); if (rays.size > 40) for (const [k, v] of rays) if (v.gone) rays.delete(k); };
     // sounds go the same way, a few at a time: skills, the guardian's attacks, and on the host the foes' growls and swings (the guests' foes are puppets and make none)
     let sndN = 0;
-    for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach']) {
+    for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach', 'mythic']) {
       const f = G.sfx[fn]; if (!f) continue;
       G.sfx[fn] = function () {
         if ((own() || (K.ownS > 0 && !K._fxNet)) && sndN < 10) { sndN++; push(['s', fn, Array.prototype.map.call(arguments, enc)]); }
@@ -128,7 +132,7 @@
     const sp = C.spawnProjectile;
     C.spawnProjectile = function (o) {
       const p = sp.call(C, o);
-      if (K.live && !K._pjNet && o.owner === 'player' && !o.mine && o.pos && o.vel) {
+      if (here() && !K._pjNet && o.owner === 'player' && !o.mine && o.pos && o.vel) {
         const m = { pos: enc(o.pos), vel: enc(o.vel), who: K.id };
         if (o.homing && o.target && o.target._nid) m.tg = o.target._nid; // (the foe a homing one is aimed at: the same foe on every screen)
         for (const k of PJ) if (o[k] !== undefined && typeof o[k] !== 'function' && typeof o[k] !== 'object') m[k] = o[k];
@@ -219,12 +223,12 @@
     // (both after every step of the shots: a page that gets no animation frames - a tab not on screen, a busy machine - has its world
     // run in a run of steps at once by core.js, and a homing picture must find its foe and end at it on each of them, as the real one does)
     const cu = C.update;
-    C.update = function () { const r = cu.apply(this, arguments); if (K.live) { if (sticks.length) stickNow(); if (homers.length) homeNow(); } return r; };
+    C.update = function () { const r = cu.apply(this, arguments); if (here()) { if (sticks.length) stickNow(); if (homers.length) homeNow(); } return r; };
     // ---------------- explosions ----------------
     const ex = C.explode;
     C.explode = function (pos, r, dmg, info) {
       if (info && info.remoteViz) return; // a picture of someone else's shot: the real blast is theirs
-      if (!K.live) return ex.call(C, pos, r, dmg, info);
+      if (!here()) return ex.call(C, pos, r, dmg, info);
       // (a foe's blast is sent on its own: not twice)
       if (info && info.enemy) { K._noMirror = (K._noMirror || 0) + 1; try { return ex.call(C, pos, r, dmg, info); } finally { K._noMirror--; } }
       K.own++;
@@ -250,10 +254,10 @@
     // ---------------- things a skill sets down: walls (they stop everyone), the bolt turret ----------------
     const Wp = G.world.constructor.prototype, ac = Wp.addCollider;
     let lastCol = null;
-    Wp.addCollider = function () { const c = ac.apply(this, arguments); if (K.live && C.curSk && !K._net) lastCol = c; return c; };
+    Wp.addCollider = function () { const c = ac.apply(this, arguments); if (here() && C.curSk && !K._net) lastCol = c; return c; };
     C.walls.push = function (o) {
       const r = Array.prototype.push.call(this, o);
-      if (K.live && lastCol && !K._net) { const c = lastCol; push(['wl', { b: [c.x0, c.y0, c.z0, c.x1, c.y1, c.z1].map(r2), t: r2(o.t) }]); }
+      if (here() && lastCol && !K._net) { const c = lastCol; push(['wl', { b: [c.x0, c.y0, c.z0, c.x1, c.y1, c.z1].map(r2), t: r2(o.t) }]); }
       lastCol = null;
       return r;
     };
@@ -264,13 +268,13 @@
       Array.prototype.push.call(C.walls, { t: a.t, remove() { col.alive = false; G.scene.remove(mesh); G.fx.debris(V((x0 + x1) / 2, y0 + 1, (z0 + z1) / 2), G.world.mats.block, 10, 0.3, 4); } });
     };
     const tu = C.spawnTurret;
-    C.spawnTurret = function (pos, dur, dmg) { const r = tu.call(C, pos, dur, dmg); if (K.live && !K._net) push(['tu', { p: K.vec(pos), t: r2(dur) }]); return r; };
+    C.spawnTurret = function (pos, dur, dmg) { const r = tu.call(C, pos, dur, dmg); if (here() && !K._net) push(['tu', { p: K.vec(pos), t: r2(dur) }]); return r; };
     const putTurret = (a) => { K._net = true; let r; try { r = tu.call(C, V(...a.p), a.t, 0); } finally { K._net = false; } if (r) { r.update = function () {}; r.info = () => null; } };
     // ---------------- zones ----------------
     const zn = C.zone, vz = [];
     C.zone = function (pos, r, dur, kind, dps, opts) {
       const z = zn.call(C, pos, r, dur, kind, dps, opts);
-      if (K.live && !(opts && opts.enemy) && !K._net) push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0 }]);
+      if (here() && !(opts && opts.enemy) && !K._net) push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0 }]);
       return z;
     };
     const zoneVisual = (z, dt) => { G.vfx.zoneTick(z, dt); };
@@ -306,7 +310,7 @@
     const bm = G.enemies.buildModel;
     G.enemies.buildModel = function (def, opts) {
       const m = bm.call(G.enemies, def, opts);
-      if (K.live && opts && opts.ally && !K._net) myAllies.push({ m, id: K.id + '-' + Math.random().toString(36).slice(2, 7), did: def.id, walk: 0, lp: m.group.position.clone() });
+      if (here() && opts && opts.ally && !K._net) myAllies.push({ m, id: K.id + '-' + Math.random().toString(36).slice(2, 7), did: def.id, walk: 0, lp: m.group.position.clone() });
       return m;
     };
     const sendAllies = () => {
@@ -364,12 +368,12 @@
     let sendT = 0;
     K.onFrame = function (dt) {
       if (base) base(dt);
-      if (!K.live) return;
+      if (!here()) return;
       sendT -= dt;
       sndN = 0;
       scanAuras();
       // time slowed or stopped by a guest's ultimate must slow the real foes: the host is told
-      if (K.role === 'guest' && GM.chronoT > 0 && !(K._chT > 0)) K.send({ t: 'cr', d: r2(GM.chronoT), s: GM.chronoSlow });
+      if (K.role === 'guest' && K.live && GM.chronoT > 0 && !(K._chT > 0)) K.send({ t: 'cr', d: r2(GM.chronoT), s: GM.chronoSlow });
       K._chT = GM.chronoT;
       if (sendT <= 0) {
         sendT = 0.05;
@@ -413,7 +417,7 @@
           else if (kind === 'z') {
             vz.push({ pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps });
             // what pulls or blinds has to work on the real foes
-            if (K.role === 'host' && (a.k === 'gravity' || a.k === 'smoke')) { K._net = true; try { zn.call(C, V(...a.p), a.r, a.dur, a.k, 0, {}); } finally { K._net = false; } }
+            if (K.role === 'host' && K.live && (a.k === 'gravity' || a.k === 'smoke')) { K._net = true; try { zn.call(C, V(...a.p), a.r, a.dur, a.k, 0, {}); } finally { K._net = false; } }
           }
           else if (kind === 'a') vAuras.push({ id: a.id, k: a.k, t: a.t, r: a.r, col: a.col, fol: a.fol, who: a.who, heal: a.heal, c: a.c ? V(...a.c) : null, pt: a.pt ? V(...a.pt) : null, age: 0 });
           else if (kind === 'b') { const v = vAuras.find((x) => x.id === a.id); if (v) { if (!v.pt) v.pt = V(...a.pt); else v.pt.lerp(V(...a.pt), 0.5); } }

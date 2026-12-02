@@ -29,7 +29,6 @@
     ['h_water', 'heal', '清めの水', '⚗️', 'rare', 180, '状態異常を解除してHP10回復。さらに90秒間、状態異常の持続時間-70%・炎上と毒の被ダメ-50%。', { heal: 10, cleanse: true, resist: 90 }],
     // utilities
     ['u_plate', 'util', '鎧板', '🛡️', 'epic', 280, 'オーバーシールド+50。', { os: 50 }],
-    ['u_hammer', 'util', '鍛冶神の槌', '🔨', 'legendary', 1200, '鍛冶の神が振るったと伝わる槌。インベントリで武器へドラッグ＆ドロップして使う。対象の武器（銃か近接武器）の強化値+2（武器の上限まで）。', { forge: 2 }],
     ['u_iron', 'util', '鉄皮の薬', '🪨', 'uncommon', 130, '10秒間、被ダメ-50%。', { temp: { armor: 0.5 }, dur: 10 }],
     ['u_invis', 'util', '透明薬', '👻', 'rare', 190, '8秒間透明になり、敵に狙われなくなる（同じ場所から撃ち続けると見つかる）。', { invis: 8 }],
     // repair kit: not a pocket item - it is dragged onto an armour piece on the inventory screen (see js/invui.js)
@@ -37,8 +36,9 @@
   ];
   G.ITEMS = IT.map(([id, cat, name, icon, rarity, price, desc, data]) => ({ id, cat, name, icon, rarity, price, desc, data, kind: 'item' }));
   G.ITEM_BY_ID = Object.fromEntries(G.ITEMS.map((i) => [i.id, i]));
-  // consumables that were retired (the kit was cut down to what gets used; 2026-11: the grenades 21 -> 12, 鎧板 took in 魔力電池): a held one is turned into coins when a saved run loads (inventory.js IV.load)
-  G.RETIRED_ITEMS = {'g_frag2': 150, 'g_emp': 170, 'g_cluster': 210, 'g_holy': 120, 'g_molotov': 90, 'g_mine': 170, 'g_smoke': 70, 'g_thermite': 200, 'g_decoy': 160, 'h_blood': 110, 'u_battery': 190, 'u_oil_fire': 60, 'u_oil_water': 60, 'u_oil_ice': 60, 'u_oil_volt': 60, 'h_herb': 45, 'u_adren': 120, 'u_rage': 130, 'u_focus': 170, 'u_infinite': 170, 'u_sand': 230, 'u_turret': 210, 'u_doll': 120, 'u_wind': 110, 'u_lucky': 180, 'u_map': 150, 'u_feather': 60, 'u_ward': 210, 'u_ammo': 40, 'u_berserk': 260, 'u_lantern': 280, 'u_whet': 70};
+  // consumables that were retired (the kit was cut down to what gets used; 2026-11: the grenades 21 -> 12, 鎧板 took in 魔力電池;
+  // 2026-12: 鍛冶神の槌, weapons are not forged any more): a held one is turned into coins when a saved run loads (inventory.js IV.load)
+  G.RETIRED_ITEMS = {'u_hammer': 1200, 'g_frag2': 150, 'g_emp': 170, 'g_cluster': 210, 'g_holy': 120, 'g_molotov': 90, 'g_mine': 170, 'g_smoke': 70, 'g_thermite': 200, 'g_decoy': 160, 'h_blood': 110, 'u_battery': 190, 'u_oil_fire': 60, 'u_oil_water': 60, 'u_oil_ice': 60, 'u_oil_volt': 60, 'h_herb': 45, 'u_adren': 120, 'u_rage': 130, 'u_focus': 170, 'u_infinite': 170, 'u_sand': 230, 'u_turret': 210, 'u_doll': 120, 'u_wind': 110, 'u_lucky': 180, 'u_map': 150, 'u_feather': 60, 'u_ward': 210, 'u_ammo': 40, 'u_berserk': 260, 'u_lantern': 280, 'u_whet': 70};
   G.ITEM_CAT = { grenade: { name: '投擲物', icon: '💣' }, heal: { name: '回復', icon: '❤️' }, util: { name: '補助', icon: '🧰' } };
   // fixed keys by category: 4 = heal, 5 = guard, 6 = boost, 7 = tools (G = grenades). Hold the key for a selection wheel.
   // keys 4 and 5 are two identical consumable pockets: any item except grenades goes into either (G = grenades only)
@@ -66,8 +66,8 @@
   // items that work just by being carried (e.g. the fairy bottle) take no key slot at all
   for (const it of G.ITEMS) if (it.data && it.data.revive) { it.passive = true; it.slot = 'passive'; }
   // the bag tools take no key slot either: they stay in the bag (1x2 cells) and are used by dropping them on what they work on
-  // (the repair kit on an armour piece, the forge hammer on a weapon: js/invui.js)
-  for (const it of G.ITEMS) if (it.data && (it.data.repair || it.data.forge)) { it.kit = true; it.slot = 'kit'; it.sub = 'tool'; it.size = [1, 2]; }
+  // (the repair kit on an armour piece: js/invui.js)
+  for (const it of G.ITEMS) if (it.data && it.data.repair) { it.kit = true; it.slot = 'kit'; it.sub = 'tool'; it.size = [1, 2]; }
   G.passiveItems = (P) => Object.keys(P.inv).filter((id) => P.inv[id] > 0 && G.ITEM_BY_ID[id] && G.ITEM_BY_ID[id].passive);
   G.ITEM_CAP = 9;
 

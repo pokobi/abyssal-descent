@@ -74,6 +74,7 @@
     else w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0)));
     w.scale.setScalar(rp.mm ? 0.9 : 1);
     B.hold = w; B.J.hold.add(w);
+    if (G.MythicStage) G.MythicStage.dressHeld(w, (rp.mm ? G.MELEE_BY_ID : G.WEAPON_BY_ID)[rp.w]); // (a mythic in a friend's hand carries its motes)
   }
 
   let bladeM = null;

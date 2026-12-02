@@ -16,8 +16,8 @@
     const unit = o.unit || '', txt = (o.fmt ? o.fmt(cur) : num(cur, o.dec)) + unit;
     if (!base || Math.abs(cur - base) < Math.max(1e-6, Math.abs(base) * 0.005)) return `<b class="sv">${txt}</b>`;
     const pct = o.abs ? cur - base : (cur / base - 1) * 100, better = o.lowerBetter ? pct < 0 : pct > 0;
-    // split: o.mid = the value with only the weapon's upgrade level (+n) applied.
-    //   amber = the +n upgrade, as a fixed amount (e.g. +9.8);  cyan = everything else (attachments, buffs, 与ダメ, enchantments), as a % of the upgraded value.
+    // split: o.mid = the weapon's own value, before anything of yours (there are no forge levels any more, so it is mostly the base).
+    //   amber = the weapon's own change, as a fixed amount (e.g. +9.8);  cyan = everything else (attachments, buffs, 与ダメ, enchantments), as a % of it.
     if (o.mid != null) {
       const eps = Math.max(1e-6, Math.abs(base) * 0.005);
       const dl = o.mid - base, hasL = Math.abs(dl) >= eps, hasB = Math.abs(cur - o.mid) >= eps;
@@ -36,18 +36,18 @@
   const preview = (kind, def, atts) => { if (noPv) return ''; const id = pend.length; pend.push({ id, kind, def, atts }); return `<canvas class="pv" data-pv="${id}" width="448" height="256"></canvas>`; };
 
   // ---------------- weapons ----------------
-  // the weapon's stats with only its upgrade level (+n): no attachments, no player bonuses; used to tell the +n part from everything else
+  // the weapon's stats by itself: no attachments, no player bonuses; used to tell the weapon's own part from everything else
   function bareStats(w) {
     const pl = G.player, real = pl.stats, cache = w._sc, dyn = pl.dynFireRate, atts = w.atts;
     try { pl.stats = Object.assign({}, G.PLAYER_BASE); pl.dynFireRate = 0; w.atts = {}; w._sc = null; return Object.assign({}, G.weapons.stats(w)); } finally { pl.stats = real; pl.dynFireRate = dyn; w.atts = atts; w._sc = cache; }
   }
-  const legend = '<div class="wc-legend"><span class="sdw">■ 武器の強化 +n（固定値）</span><span class="sdb">■ アタッチメント・加護・与ダメなど（%）</span></div>';
+  const legend = '<div class="wc-legend"><span class="sdb">■ アタッチメント・加護・与ダメなど（%）</span></div>';
   function gunCard(w) {
     const d = w.def, s = G.weapons.stats(w), st = P.stats, cur = w === P.weapon && !P.meleeMode;
     const trait = d.trait ? G.WEAPON_TRAITS[d.trait] : null;
     const crit = st.critChance + (s.critChance || 0), B = G.PLAYER_BASE;
     const dmgMul = G.weapons.dmgMul(); // 与ダメ (boons, enchantments ...) counts in the shown damage and DPS
-    const s0 = bareStats(w); // the weapon with its +n level only
+    const s0 = bareStats(w); // the weapon by itself (none of your stats or attachments)
     const tiles = [
       tile('ダメージ', dv(s.dmg * dmgMul, d.dmg, { mid: s0.dmg }) + (s.pellets > 1 ? `<span class="sx">×${s.pellets}</span>` : '')),
       tile('連射', dv(s.rpm, d.rpm, { unit: '/分', dec: 0, mid: s0.rpm })),
@@ -64,9 +64,8 @@
       <div class="wc-top">
         <div class="wc-pv">${preview('gun', d, w.atts)}<span class="key">${G.weapons.keyLabel(w).replace(/[\[\]]/g, '') || '·'}</span></div>
         <div class="wc-info">
-          <div class="nm">${esc(d.name)}${w.lv ? `<b class="lv">+${w.lv}</b>` : ''}</div>
+          <div class="nm">${esc(d.name)}</div>
           <div class="cat">${esc(d.cat || '')}・${G.RARITY[d.rarity].name}</div>
-          <div class="fg">${G.ui.forgeBar(w.lv, G.ui.forgeCap(w))}</div>
           <div class="dps"><b>${Math.round(G.weapons.gunDps(w))}</b><span>DPS</span></div>
           ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}
           ${(() => { const el = G.Elem.wEl(w); return el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性</div>` : ''; })()}
@@ -81,10 +80,10 @@
     const dmgMul = G.weapons.meleeDmgMul(); // 与ダメ + 近接ダメージ (both always apply to a melee weapon) count in the shown damage and DPS
     const crit = st.critChance + (s.critChance || 0), dps = G.weapons.meleeDps(m), dps0 = d.dmg / d.swing;
     const tiles = [
-      tile('ダメージ', dv(s.dmg * dmgMul, d.dmg, { mid: d.dmg * Math.pow(1.13, m.lv || 0) })),
+      tile('ダメージ', dv(s.dmg * dmgMul, d.dmg, { mid: d.dmg })),
       tile('攻撃間隔', dv(s.swing, d.swing, { unit: '秒', lowerBetter: true, mid: d.swing })),
       tile('リーチ', dv(s.range, d.range, { unit: 'm', mid: d.range })),
-      tile('重撃ダメージ', dv(s.dmg * dmgMul * s.heavy[0], d.dmg * d.heavy[0], { mid: d.dmg * Math.pow(1.13, m.lv || 0) * d.heavy[0] })),
+      tile('重撃ダメージ', dv(s.dmg * dmgMul * s.heavy[0], d.dmg * d.heavy[0], { mid: d.dmg * d.heavy[0] })),
       tile('重撃倍率', `<b class="sv">×${s.heavy[0]}</b>`),
       tile('会心率', dv(crit * 100, (d.critChance || 0) * 100 + B.critChance * 100, { unit: '%', dec: 0, abs: true, mid: ((d.critChance || 0) + B.critChance) * 100 })),
       tile('会心ダメージ', dv((st.critMul - 1) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true, mid: (B.critMul - 1) * 100 })),
@@ -97,9 +96,8 @@
       <div class="wc-top">
         <div class="wc-pv">${preview('melee', d)}<span class="key">${G.weapons.keyLabel('m').replace(/[\[\]]/g, '') || '·'}</span></div>
         <div class="wc-info">
-          <div class="nm">${esc(d.name)}${m.lv ? `<b class="lv">+${m.lv}</b>` : ''}</div>
+          <div class="nm">${esc(d.name)}</div>
           <div class="cat">${esc(d.cat)}・${G.RARITY[d.rarity].name}</div>
-          ${d.id === (G.BARE_MELEE || 'fists') ? '' : `<div class="fg">${G.ui.forgeBar(m.lv, G.ui.forgeCap(m))}</div>`}
           <div class="dps"><b>${Math.round(dps)}</b><span>DPS</span>${Math.abs(dps - dps0) > dps0 * 0.005 ? `<span class="sd ${dps > dps0 ? 'up' : 'dn'}">(${dps > dps0 ? '+' : ''}${Math.round((dps / dps0 - 1) * 100)}%)</span>` : ''}</div>
           ${fxLines.map((x) => `<div class="tr">${esc(x)}</div>`).join('')}
           ${(() => { const a = m.atts && m.atts.core && G.ATT_BY_ID[m.atts.core], L = a && G.Elem.BY[a.mods.el]; return L ? `<div class="tr" style="color:${L.col}" ${UI.tipAttr(a)}>${a.icon} ${esc(a.name)}（${L.name}属性）</div>` : ''; })()}
@@ -211,6 +209,8 @@
     return all.length ? all.join('') : '<div class="none">アイテムなし</div>';
   }
 
+  // the armour worn and what its enchantments add up to (forge.js)
+  const armorP = () => (G.Forge ? panel('ARMOR', '防具', G.Forge.statusBody()) : '');
   UI.statusHTML = function (compact) {
     P = G.player; pend = [];
     const st = P.stats, run = G.game.run || {};
@@ -220,10 +220,10 @@
     const empty = Math.max(0, st.weaponSlots - P.weapons.length);
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
     const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
-    if (compact) return `<div class="sw cp">${head}<div class="scols"><div class="col">${panel('ROUTE', '道程', UI.routeHTML())}${clsP}${panel('STATS', '能力値', statsBody())}</div></div><div class="srow">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div></div>`;
+    if (compact) return `<div class="sw cp">${head}<div class="scols"><div class="col">${panel('ROUTE', '道程', UI.routeHTML())}${clsP}${panel('STATS', '能力値', statsBody())}${armorP()}</div></div><div class="srow">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div></div>`;
     const loadout = panel('LOADOUT', '武器', G.weapons.gunsInOrder().map(gunCard).join('') + Array.from({ length: empty }, () => `<div class="wc empty"><div class="wc-h0"><span class="key">＋</span><span class="nm">武器スロット：空き</span></div></div>`).join('') + meleeCard());
     const abil = panel('ABILITIES', 'スキル', P.skills.map((sk, i) => (sk ? skillCard(sk, G.input.skillKey(i)) : `<div class="sc empty"><div class="sc-h"><span class="key">${G.input.skillKey(i)}</span><span class="nm">— 空き —</span></div></div>`)).join('') + pileCard());
-    const right = clsP + panel('STATS', '能力値', statsBody()) + panel('ITEMS', '所持アイテム', `<div class="igrid">${itemsBody()}</div>`);
+    const right = clsP + panel('STATS', '能力値', statsBody()) + armorP() + panel('ITEMS', '所持アイテム', `<div class="igrid">${itemsBody()}</div>`);
     const perks = panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks');
     return `<div class="sw">${head}<div class="scols"><div class="col">${loadout}</div><div class="col">${abil}</div><div class="col">${right}</div></div><div class="srow">${perks}</div></div>`;
   };

@@ -395,25 +395,27 @@
     return `<div class="cls-pk">${pairs.map((pair, t) => {
       const pick = pair.find((pk) => got.indexOf(pk.id) >= 0), open = !taken || t <= got.length;
       return `<div class="cls-pk-t${taken && !pick && !open ? ' later' : ''}"><div class="cls-pk-h">📜 秘伝 ${CL.TIER[t]}${taken && !pick ? `<em>${t === got.length ? '次の守護者で選ぶ' : 'まだ選べない'}</em>` : ''}</div>
-        ${pair.map((pk) => `<div class="cls-pk-c${pick ? (pick === pk ? ' on' : ' off') : ''}"><span class="cls-pk-ic">${pk.icon}</span><div><b>${esc(pk.name)}</b>${pick === pk ? '<i>会得</i>' : ''}<small>${esc(pk.desc)}</small></div></div>`).join('')}</div>`;
+        ${pair.map((pk) => { const has = got.indexOf(pk.id) >= 0; return `<div class="cls-pk-c${pick ? (has ? ' on' : ' off') : ''}"><span class="cls-pk-ic">${pk.icon}</span><div><b>${esc(pk.name)}</b>${has ? '<i>会得</i>' : ''}<small>${esc(pk.desc)}</small></div></div>`; }).join('')}</div>`;
     }).join('')}</div>`;
   };
   // the perk screen's markup: class c, tier (0 / 1), the perks already learnt; tome: written on the open scroll (tome.js lays .pk-sheet
   // over its sheet, or makes it a sheet of its own: .flat). Also built by the warm-ups (ui.js warmChoice / warmLayout)
-  CL.perkHTML = function (c, tier, mine, tome) {
-    const pairs = PERKS[c.id], pair = pairs[tier], nextPair = pairs[tier + 1];
+  // (offer: the cards to show, when not the tier's own two - a third from the other volume, 功績 meta.js M.perkOffer)
+  CL.perkHTML = function (c, tier, mine, tome, offer) {
+    const pairs = PERKS[c.id], pair = offer || pairs[tier], nextPair = pairs[tier + 1];
     const card = (pk, i) => `<div class="card pk-card" data-i="${i}" style="--rc:${c.col};animation-delay:${i * 0.14}s"><span class="c-key">${i + 1}</span>
-      <div class="pk-ic">${pk.icon}</div><div class="pk-name">${esc(pk.name)}</div><div class="pk-desc">${esc(pk.desc)}</div></div>`;
+      ${pk.tier !== tier + 1 ? `<span class="pk-other">${CL.TIER[pk.tier - 1]}</span>` : ''}<div class="pk-ic">${pk.icon}</div><div class="pk-name">${esc(pk.name)}</div><div class="pk-desc">${esc(pk.desc)}</div></div>`;
     const foot = (mine.length ? `<div class="pk-f"><span>会得した秘伝</span>${mine.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('')}</div>` : '')
       + (nextPair ? `<div class="pk-f dim"><span>次の守護者で（${CL.TIER[tier + 1]}）</span>${nextPair.map((pk) => `<b>${pk.icon} ${esc(pk.name)}</b>`).join('<i>／</i>')}</div>` : '');
-    const keys = '<div class="pk-keys">クリック／1・2：選択 ／ ←→・ホイール：切替 → Enter：決定（選び直しはできません）</div>';
+    const keys = `<div class="pk-keys">クリック／${pair.map((p, i) => i + 1).join('・')}：選択 ／ ←→・ホイール：切替 → Enter：決定（選び直しはできません）</div>`;
+    const cards = `<div class="pk-cards${pair.length > 2 ? ' n3' : ''}">${pair.map(card).join('')}</div>`;
     return tome ? `<div class="pk-wrap tome" style="--cc:${c.col}"><div class="pk-sheet">
       <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
-      <div class="pk-cards">${pair.map(card).join('')}</div>
+      ${cards}
       ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
     </div>${keys}</div>` : `<div class="pk-wrap" style="--cc:${c.col}">
       <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
-      <div class="pk-cards">${pair.map(card).join('')}</div>
+      ${cards}
       ${keys}
       ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
     </div>`;
@@ -430,8 +432,8 @@
     CL._offering = true;
     GM.state = 'buff';
     G.input.exitLock();
-    const pair = pairs[tier];
-    const s = G.ui.screen(CL.perkHTML(c, tier, CL.perksOf(P).map((id) => CL.PERK[id]), !!o.tome), o.tome ? 'live tome' : 'live');
+    const pair = G.Meta && G.Meta.perkOffer ? G.Meta.perkOffer(c, tier, P) : pairs[tier]; // (功績: a third card from the other volume)
+    const s = G.ui.screen(CL.perkHTML(c, tier, CL.perksOf(P).map((id) => CL.PERK[id]), !!o.tome, pair), o.tome ? 'live tome' : 'live');
     let picked = false, hl = 0;
     const els = [...s.querySelectorAll('.pk-card')];
     const paint = () => els.forEach((el, k) => el.classList.toggle('hl', k === hl));
@@ -441,7 +443,7 @@
       G.sfx.ui('rare');
       const pk = pair[i];
       setTimeout(() => {
-        P.perks = (P.perks || []).filter((id) => CL.PERK[id] && CL.PERK[id].tier !== pk.tier).concat(pk.id);
+        P.perks = (P.perks || []).filter((id) => CL.PERK[id] && id !== pk.id && (CL.PERK[id].tier !== pk.tier || pk.tier !== tier + 1)).concat(pk.id); // (one from the other volume is added to what is held)
         P._skm = null; P.recalc();
         if (pk.id === 'heavy_2a') { const st = S(); st.shHp = CL.shMax(); st.shBrokeT = 0; }
         G.ui.toast(`📜 秘伝「${pk.name}」を会得した`, 'good');
@@ -455,7 +457,7 @@
     els.forEach((el, k) => { el.onclick = () => pick(k); el.addEventListener('mouseenter', () => { if (!picked) { hl = k; paint(); } }); });
     paint();
     G.ui._buffApi = { pick: (i) => pick(i), move: (d) => { if (picked) return; hl = (hl + d + pair.length) % pair.length; paint(); G.sfx.ui('click'); }, confirm: () => pick(hl), reroll: () => {} };
-    G.ui._buffKeys = (code) => { if (code === 'Digit1' || code === 'Numpad1') pick(0); else if (code === 'Digit2' || code === 'Numpad2') pick(1); else if (code === 'ArrowLeft' || code === 'ArrowRight') G.ui._buffApi.move(code === 'ArrowLeft' ? -1 : 1); };
+    G.ui._buffKeys = (code) => { if (code === 'Digit1' || code === 'Numpad1') pick(0); else if (code === 'Digit2' || code === 'Numpad2') pick(1); else if (code === 'Digit3' || code === 'Numpad3') pick(2); else if (code === 'ArrowLeft' || code === 'ArrowRight') G.ui._buffApi.move(code === 'ArrowLeft' ? -1 : 1); };
     setTimeout(() => G.sfx.ui('card'), 120); setTimeout(() => G.sfx.ui('card'), 260);
   };
   // what turns up more often for the class (x1.3)
@@ -513,8 +515,9 @@
   const rec = (c) => { const r = G.save && G.save.data.records.byClass && G.save.data.records.byClass[c.id]; if (!r) return '—'; const cl = Object.keys(r.clears || {}).filter((k) => G.Run.DIFFS[k]).map((k) => G.Run.DIFFS[k].name).join('・'); return `最深エリア ${r.bestArea}${cl ? `／クリア ${cl}` : ''}`; };
   const bar = (label, v, lo, hi, txt, good) => { const k = Math.max(0.04, Math.min(1, (v - lo) / (hi - lo))); return `<div class="cls-bar"><span>${label}</span><i><b style="width:${(k * 100).toFixed(0)}%;background:${good ? 'var(--cc)' : '#c06050'}"></b></i><em>${txt}</em></div>`; };
   CL.detailHTML = function (c) {
-    const n = CL.numbers(c), g = wDef(c.gun), mel = wDef(c.melee);
-    const kitAtts = Object.values(c.atts || {}).map((id) => G.ATT_BY_ID[id]).filter(Boolean);
+    const k = G.Meta && G.Meta.kitOf ? G.Meta.kitOf(c.id) : c; // (the kit as the class's 功績 branch makes it, meta.js)
+    const n = CL.numbers(c), g = wDef(k.gun), mel = wDef(k.melee);
+    const kitAtts = Object.values(k.atts || {}).map((id) => G.ATT_BY_ID[id]).filter(Boolean);
     const R = (r) => (G.RARITY[r] ? G.RARITY[r].color : '#ccc');
     const kitRow = (tag, icon, name, rar, sub) => `<div class="cls-kit"><span class="cls-tag">${tag}</span><span class="cls-kic">${icon}</span><div><b style="color:${R(rar)}">${esc(name)}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
     // the skill and the ultimate: the status screen's own card for them (its cooldown, damage, range and the numbers in the text are the game's)
@@ -528,8 +531,8 @@
           ${kitRow('銃', g.icon || '🔫', g.name, g.rarity, esc(g.cat || '') + kitAtts.map((a) => `・${a.icon}${a.name}付き`).join(''))}
           ${kitRow('近接', mel.icon || '🗡️', mel.name, mel.rarity, esc(mel.cat || ''))}
           <div class="cls-sec">スキル</div>
-          ${skRow('スキル', c.skill, false)}
-          ${skRow('アルティメット', c.ult, true)}
+          ${skRow('スキル', k.skill, false)}
+          ${skRow('アルティメット', k.ult, true)}
         </div>
         <div class="cls-col">
           <div class="cls-sec">固有効果</div>
@@ -679,12 +682,15 @@
     PV.cam.position.set(0, 1.3, 5.6); PV.cam.lookAt(0, 0.95, 0);
     PV.view.frame([{ ctx: PV.ctx, draw: (R) => R.render(PV.scene, PV.cam) }], now);
   };
-  CL.select = function (onPick, back) {
+  // opts (the hall of descent's bench, lobby.js): look - the screen's backdrop; goText - what the button after the class's name says;
+  // extra - { label, onClick(cur) } a further button
+  CL.select = function (onPick, back, opts) {
+    opts = opts || {};
     const UI = G.ui; let cur = CL.last();
     const s = UI.screen(`<div class="cls-wrap"><h2 class="df-title">クラスを選択</h2>
       <div class="cls-main"><div class="cls-list"></div>
         <div class="cls-view"><div class="cls-model"><div class="cls-host"></div><div class="cls-hint">ドラッグで回転</div></div><div class="cls-detail"></div></div></div>
-      <div class="cls-foot"><span class="cls-note">拾った物はどのクラスでも使える。</span><span><button class="btn" id="cls-back">↩ 戻る</button> <button class="btn primary" id="cls-go"></button></span></div></div>`, G.game.state === 'title' ? '' : 'solid'); // (from the end of the tutorial: over the game, not see-through)
+      <div class="cls-foot"><span class="cls-note">拾った物はどのクラスでも使える。</span><span>${opts.extra ? `<button class="btn" id="cls-extra">${esc(opts.extra.label)}</button> ` : ''}<button class="btn" id="cls-back">↩ 戻る</button> <button class="btn primary" id="cls-go"></button></span></div></div>`, opts.look !== undefined ? opts.look : G.game.state === 'title' ? '' : 'solid'); // (from the end of the tutorial: over the game, not see-through)
     const wrap = s.querySelector('.cls-wrap'), list = s.querySelector('.cls-list'), det = s.querySelector('.cls-detail'), host = s.querySelector('.cls-host');
     list.innerHTML = CL.LIST.map((c) => `<button class="cls-item" data-c="${c.id}" style="--cc:${c.col}"><span class="cls-iic">${c.icon}</span><span class="cls-in"><b>${c.name}</b><small>${esc(c.role)}</small></span></button>`).join('');
     const show = () => {
@@ -692,7 +698,7 @@
       list.querySelectorAll('.cls-item').forEach((b) => b.classList.toggle('on', b.dataset.c === cur));
       wrap.style.setProperty('--cc', c.col);
       det.innerHTML = CL.detailHTML(c);
-      s.querySelector('#cls-go').textContent = `${c.icon} ${c.name}で始める`;
+      s.querySelector('#cls-go').textContent = `${c.icon} ${c.name}${opts.goText || 'で始める'}`;
       pvShow(c, host);
     };
     let onKey = null;
@@ -714,6 +720,7 @@
     const up = () => { PV.drag = null; }; md.addEventListener('pointerup', up); md.addEventListener('pointercancel', up);
     s.querySelector('#cls-go').onclick = go;
     s.querySelector('#cls-back').onclick = () => { done(); G.sfx.ui('back'); if (back) back(); };
+    { const x = s.querySelector('#cls-extra'); if (x) x.onclick = () => { done(); G.sfx.ui('open'); opts.extra.onClick(cur); }; }
     show();
     return s;
   };

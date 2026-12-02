@@ -194,7 +194,7 @@
       finish(have, true);
       return;
     }
-    const free = [1, 2, 3].find((i) => !P.skills[i]);
+    const free = P.freeSkill();
     if (free) { P.skills[free] = G.abilities.makeSlot(id); finish(free, false); return; }
     // (no free slot: which one to give up, as the shop asks; turned down, nothing is lost and the stone stays)
     GM.modal('交換するスキルスロットを選択', `${def.icon} <b>${def.name}</b> を覚えるスロットを選んでください（${G.input.skillKey(0)}はアルティメット専用）。選ばずに閉じると、刻石はその場に残ります。`,
@@ -455,7 +455,7 @@
     const rc = G.ui.R(def.rarity);
     if (t.ghost) { G.ui.showInteract({ key: 'stg' + t.owner + t.id, icon: def.icon, name: `${t.name || '仲間'} の刻石 — ${def.name}`, rc, cat: '拾えるのは本人だけ', desc: def.desc, action: null }); return; }
     const own = P.skills.find((s, i) => i > 0 && s && s.id === t.id);
-    const full = [1, 2, 3].every((i) => P.skills[i]);
+    const full = !P.freeSkill();
     const cat = `刻石 — スキル（${RN(def.rarity)}）${t.src === 'foe' ? '・魔物から奪った技' : '・試練の褒美'}`;
     const note = own ? `<br><small>覚えている技：拾うと Lv+1</small>` : full ? `<br><small>スロットが埋まっている：拾うと入れ替える技を選ぶ</small>` : '';
     G.ui.showInteract({ key: 'st' + t.id + (own ? 'o' : full ? 'f' : ''), icon: def.icon, name: def.name, rc, cat, desc: def.desc + note, action: '拾う' });

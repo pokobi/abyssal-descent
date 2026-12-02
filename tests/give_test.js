@@ -18,19 +18,19 @@ const PORT = +process.env.COOP_PORT || 9991;
     await p.running();
     await sleep(600);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
-    // every gun slot taken (two guns of their own, forged, with a part on) and a melee weapon in hand
+    // every gun slot taken (two guns of their own, each with a kill count to tell it by) and a melee weapon in hand
     const setup = (bagFull) => p.eval(`(() => {
       const P = G.player, IV = G.Inv, W = G.WEAPONS.filter((x) => !x.mythic && x.id !== 'starter');
-      P.weapons = []; for (let i = 0; i < P.stats.weaponSlots; i++) { const w = G.weapons.make(W[i].id); w.lv = 3; P.weapons.push(w); }
+      P.weapons = []; for (let i = 0; i < P.stats.weaponSlots; i++) { const w = G.weapons.make(W[i].id); w.kills = 3 + i; P.weapons.push(w); }
       P.wIdx = 0; P.wOrder = null; G.weapons.order(); G.weapons.equip(false);
-      P.melee = G.weapons.makeMelee(G.MELEE.find((x) => !x.mythic && x.id !== (G.BARE_MELEE || 'fists')).id); P.melee.lv = 2;
+      P.melee = G.weapons.makeMelee(G.MELEE.find((x) => !x.mythic && x.id !== (G.BARE_MELEE || 'fists')).id);
       P.bag.items = []; IV.changed(P.bag); IV.ground.length = 0;
       if (${bagFull}) while (IV.findSpot(P.bag, IV.make('valuable', G.VALUABLES[0].id, 1))) IV.put(P.bag, IV.make('valuable', G.VALUABLES[0].id, 1));
       G.game.run.coins = 5000;
-      window.__before = { guns: P.weapons.map((w) => w.id + '+' + w.lv), melee: P.melee.id, coins: G.game.run.coins };
+      window.__before = { guns: P.weapons.map((w) => w.id + '+' + w.kills), melee: P.melee.id, coins: G.game.run.coins };
       return P.weapons.length;
     })()`);
-    const state = () => p.eval(`(() => { const P = G.player, IV = G.Inv; return { guns: P.weapons.map((w) => w.id + '+' + w.lv), melee: P.melee.id, coins: G.game.run.coins,
+    const state = () => p.eval(`(() => { const P = G.player, IV = G.Inv; return { guns: P.weapons.map((w) => w.id + '+' + w.kills), melee: P.melee.id, coins: G.game.run.coins,
       bag: P.bag.items.filter((o) => IV.isArm(o)).map((o) => o.type + ':' + o.id), ground: IV.ground.filter((g) => IV.isArm(g.it)).map((g) => g.it.type + ':' + g.it.id), before: window.__before }; })()`);
     const kept = (s) => JSON.stringify(s.guns) === JSON.stringify(s.before.guns) && s.melee === s.before.melee;
 

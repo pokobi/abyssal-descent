@@ -3105,7 +3105,7 @@
       bx(0.45, L - 0.45, 3.14, 3.18, 0.15, 0.95, 'v', 'cloth2', { uv: 1, tint: col, grad: false });
       for (let i = 0; i < nf; i++) { const p = wp(1.1 + sp * (i + 0.5), 2.5); w.shopSlots.push({ x: p[0], y: 1.15, z: p[1], face: 1, nx: n[0], nz: n[1], big: !!opt.gold }); }
       for (let j = 0; j < nb; j++) { const p = wp(1.1 + sp * (j + 1), 0.95); w.shopSlots.push({ x: p[0], y: 2.05, z: p[1], face: 1, nx: n[0], nz: n[1] }); }
-      // a ware of its own beside the stall (the weapon / skill upgrade): a separate plinth with its own little sign
+      // a ware of its own beside the stall (the armour re-roll / the skill tome): a separate plinth with its own little sign
       if (opt.extra) {
         const eu = opt.extraBack ? -1.2 : L + 1.2; // on the near side or the far side of the stall
         bx(eu - 0.7, eu + 0.7, 1.9, 3.1, 0, 1.05, 's', 'block'); bx(eu - 0.8, eu + 0.8, 1.8, 3.2, 1.05, 1.15, 's', 'trim');
@@ -3148,7 +3148,7 @@
     ];
     // slot order is fixed (the shop fills them in this order): weapons, skills, parts, consumables, armour, boons
     const place = {
-      0: [[10, 20], [1, 0], [0, 1], { low: true, gold: true, extra: '⚒ 武器強化', extraBack: true }], // islands straight ahead of the door: the weapons (the upgrade on the near end) ...
+      0: [[10, 20], [1, 0], [0, 1], { low: true, gold: true, extra: '⚒ 防具の引き直し', extraBack: true }], // islands straight ahead of the door: the weapons (the armour re-roll on the near end) ...
       1: [[23, 20], [1, 0], [0, 1], { low: true, extra: '📖 スキル強化' }],          // ... and the skills (the skill tome on the far end)
       2: [[0.6, 8.5], [0, 1], [1, 0]],                                               // west wall: attachments in the north, boons in the south
       3: [[W - 0.6, 8.5], [0, 1], [-1, 0]],                                          // east wall: consumables, armour
@@ -3205,6 +3205,27 @@
     P().label(w, free ? '🔧 部品の作業台（無料）' : '🔧 部品の作業台', x, 2.55, z, ry, 3.4, { color: '#f0d8a8', size: 72 });
     w.addLight(x, 2.8, z, { flame: 0, emit: false, intensity: 6, range: 7, color: '#ffd8a0', prio: 1.0, steady: true });
     w.benchPos = new THREE.Vector3(x, 1.05, z); w.benchFree = !!free;
+  }
+
+  // a suit of armour on its stand (the armour workshop), facing ry: an iron foot, a wooden post, a bar for the shoulders, the shop's
+  // breastplate at life size hung on it (gfx.js wareGeo 'armor'), and on some a great helm on the post's top (gfx.js foeGear 'helm')
+  function armourStand(w, x, z, ry, helm) {
+    w.addCollider(x - 0.34, 0, z - 0.34, x + 0.34, helm ? 1.95 : 1.7, z + 0.34, { surf: 'metal' });
+    w.deferred.push((grp) => {
+      const GX = G.GFX, WM = (G.weapons && G.weapons.mats) || {}, PG = G.Props.PG, wood = w.mats.woodDark, iron = w.mats.iron;
+      const steel = WM.steel || iron, hide = WM.bracer || wood, brass = WM.brass || iron, dark = WM.gun || iron;
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
+      const mesh = (geo, m, px, py, pz, sx, sy, sz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.scale.set(sx, sy, sz); o.castShadow = true; g.add(o); return o; };
+      mesh(PG.oct, iron, 0, 0.04, 0, 0.3, 0.08, 0.3);
+      mesh(PG.cyl, wood, 0, 0.82, 0, 0.035, 1.56, 0.035);
+      mesh(PG.box, wood, 0, 1.43, -0.03, 0.66, 0.05, 0.05);
+      mesh(PG.sph, wood, 0, 1.62, 0, 0.05, 0.05, 0.05);
+      const plate = GX && GX.wareGeo ? GX.wareGeo('armor') : null;
+      if (plate) { const b = new THREE.Group(); b.position.set(0, 1.17, 0.02); b.scale.setScalar(1.75); for (const q of plate) { const o = new THREE.Mesh(q.g, q.m === 'leather' ? hide : steel); o.castShadow = true; b.add(o); } g.add(b); }
+      const hm = helm && GX && GX.foeGear ? GX.foeGear('helm') : null;
+      if (hm) { const h = new THREE.Group(); h.position.set(0, 1.62, 0); h.scale.setScalar(0.78); for (const q of hm) { const o = new THREE.Mesh(q.g, q.m === 'steel' ? steel : q.m === 'trim' ? brass : dark); o.castShadow = true; h.add(o); } g.add(h); }
+      grp.add(g);
+    });
   }
 
   // ---------------- small rooms (event / shrine / forge) ----------------
@@ -3530,12 +3551,19 @@
       P().candles(w, W / 2 - 0.5, 1.4, cz, rng, true);
       w.altarPos = new THREE.Vector3(W / 2, 1.4, cz);
       for (let i = 0; i < 4; i++) P().pillarRound(w, W / 2 + (i < 2 ? -6 : 6), cz + (i % 2 ? 3 : -3), 0, 7, 0.4, false, rng);
+    } else if (kind === 'forge' && G.ForgeRoom) {
+      // the armour workshop (forgeroom.js): hearth, anvil, bench, the stands of armour; the three barrels by the hearth (same dice)
+      G.ForgeRoom.build(w, W, D, cz);
+      for (const [x, z] of [[W / 2 - 9.0, cz - 5.4], [W / 2 - 8.85, cz - 4.5], [W / 2 - 8.1, cz - 4.05]]) P().barrel(w, x, z, 0, rng);
+      w.npcSpots.push(new THREE.Vector3(W / 2, 0, cz - 2));
     } else if (kind === 'forge') {
       w.solid('iron', W / 2 - 0.9, 0, cz - 0.4, W / 2 + 0.9, 0.8, cz + 0.4, { uv: 1 });
       w.solid('iron', W / 2 - 1.2, 0.8, cz - 0.5, W / 2 + 1.2, 1.0, cz + 0.5, { uv: 1 });
       w.anvilPos = new THREE.Vector3(W / 2, 1.0, cz);
       P().brazier(w, W / 2 + 4, 0, cz - 2, 1.4); P().brazier(w, W / 2 - 4, 0, cz - 2, 1.4);
-      P().weaponRack(w, 1, cz, 0, false); P().weaponRack(w, W - 1, cz, 0, false);
+      // the armour workshop: suits of armour on their stands along both walls, facing the anvil (a post on a foot, a bar for the
+      // shoulders, a breastplate hung on it, a great helm on the top of some)
+      for (const [x, z, ry, helm] of [[1.5, cz - 1.6, Math.PI / 2, true], [1.5, cz + 1.6, Math.PI / 2, false], [W - 1.5, cz - 1.6, -Math.PI / 2, false], [W - 1.5, cz + 1.6, -Math.PI / 2, true]]) armourStand(w, x, z, ry, helm);
       for (let i = 0; i < 3; i++) P().barrel(w, W / 2 + 6 + i, cz + 3, 0, rng);
       w.npcSpots.push(new THREE.Vector3(W / 2, 0, cz - 2));
     } else if (kind === 'alchemy') {
@@ -3581,7 +3609,7 @@
       const c = new THREE.Vector3(W / 2, 0, cz);
       w.npcSpots.push(c);
       G.Rooms2.decor(w, kind, c, rng);
-    }
+    } else if (G.Rooms3 && G.Rooms3.KINDS.includes(kind)) G.Rooms3.build(w, kind, W, D, cz); // (the training hall: rooms3.js)
     w.spawn = { x: W / 2, y: 0, z: D - 4.5, yaw: 0 };
     w.isRoom = kind;
     validate(w);

@@ -70,9 +70,9 @@ const PORT = +process.env.COOP_PORT || 9991;
     s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; IV.stow(P, __mk('ar_feet_chain_common', [], 1)); IV.stow(P, __mk('ar_head_chain_common', [], 1));
       IV.noAuto = true; IV.stow(P, __mk('ar_feet_cloth_common')); IV.stow(P, __mk('ar_feet_leather_common')); IV.stow(P, __mk('ar_head_leather_common')); IV.noAuto = false;
       IV.setLock(P, 'head', true);
-      IV.wear(P, P.stats.maxHp * 5); return __st(); })()`);
+      IV.wear(P, P.stats.maxHp * 5); const o = __st(); o.headBroken = !!(P.equip.head && P.equip.head.broken); return o; })()`);
     check(s.equip.feet && s.equip.feet.startsWith('ar_feet_leather_common') && s.bag.some((x) => x.startsWith('ar_feet_cloth_common')), `(6) boots broke: the better spare (leather) goes on, the cloth stays in the bag (${s.equip.feet})`);
-    check(!s.equip.head && s.bag.some((x) => x.startsWith('ar_head_leather_common')), `(6) ... the locked head broke and stays bare (${s.equip.head})`);
+    check(s.equip.head && s.equip.head.startsWith('ar_head_chain_common') && s.headBroken && s.bag.some((x) => x.startsWith('ar_head_leather_common')), `(6) ... the locked head broke: it stays on, broken (not taken off), the spare stays in the bag (${s.equip.head})`);
     check(s.toasts.some((t) => t.includes('予備')), `(6) ... with a notice`);
 
     // (7) 「まとめて取る」 from a chest: the same rules

@@ -1,6 +1,6 @@
 'use strict';
-// The perk that makes one ware free: the weapon upgrade and the skill tome (which choose what to raise only when bought) must stay free all the way, and a free one is never
-// picked when there is nothing for it to raise.
+// The perk that makes one ware free: the armour re-roll and the skill tome (which choose what to work on only when bought) must stay free all the way, and a free one is
+// never picked when there is nothing for it to raise. The armour re-roll is once a merchant's hall: stocked again, the shelves leave its plinth bare.
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -43,12 +43,25 @@ const PORT = +process.env.COOP_PORT || 9989;
       return { asked, label, sold: await p.eval('window.__offer.sold'), coins: await p.eval('G.game.run.coins') };
     };
     await enter(6);
-    // the weapon upgrade, free, with too little money for it
-    let lv0 = await p.eval('G.player.weapon.lv || 0');
-    let r = await buy('forge', true, 5);
+    // the armour re-roll, free, with too little money for it: the workshop's screen, one piece and one slot, three candidates, then shut
+    await p.eval("(() => { const P = G.player, it = G.Inv.makeArmor('ar_chest_plate_legendary'); P.equip.chest = it; P.recalc(); window.__rr = it; })(); 1");
+    await p.eval(`(() => { const S = G.game.shop, o = S.offers.find((x) => x.kind === 'forge'), P = G.player; o.sold = false; if (o.mesh) o.mesh.visible = true; o.free = true; o.price = 0; G.game.run.coins = 5;
+      const s = o.slot, x = o.pos.x + s.nx * 1.6, z = o.pos.z + s.nz * 1.6; P.pos.set(x, s.y - 1.15 + 0.01, z); P.vel.set(0, 0, 0);
+      const eye = new THREE.Vector3(x, P.pos.y + 1.6, z), v = o.pos.clone().sub(eye).normalize(); P.yaw = Math.atan2(-v.x, -v.z); P.pitch = Math.asin(v.y); window.__offer = o; })(); 1`);
+    for (let i = 0; i < 40; i++) { await p.eval(`G.input.pressed[G.BIND.interact[0]] = true; 1`); await sleep(120); if (await p.eval("!!document.querySelector('#screens .fg-panel')")) break; }
+    let r = await p.eval(`(() => { const it = window.__rr, rr0 = it.rr || 0, b = [...document.querySelectorAll('#screens .fg-it')].find((x) => x.classList.contains('sel')); if (!b) return { open: !!document.querySelector('#screens .fg-panel') };
+      document.querySelector('#screens [data-slot="0"]').click(); const go = document.getElementById('fg-roll'), label = go.textContent; go.click();
+      const cands = document.querySelectorAll('#screens .fg-cand:not(.keep)').length;
+      return { open: true, label, cands, rr: (it.rr || 0) - rr0, sold: window.__offer.sold, coins: G.game.run.coins }; })()`);
     console.log('     ', JSON.stringify(r));
-    check(r.asked > 0 && r.sold === true && r.coins === 5 && (await p.eval('G.player.weapon.lv || 0')) === lv0 + 1, 'a free weapon upgrade costs nothing, even with 5 coins in the purse');
-    check(/無料/.test(r.label || ''), 'and its choice says so');
+    check(r.open && r.cands === 3 && r.sold === true && r.coins === 5 && r.rr === 1, 'a free armour re-roll costs nothing, even with 5 coins in the purse, and draws three');
+    check(/無料/.test(r.label || ''), 'and its button says so');
+    await p.eval("document.querySelector('#screens [data-cand=\"0\"]').click(); 1");
+    await sleep(200);
+    check(!(await p.eval("!!document.querySelector('#screens .fg-panel')")), 'one re-roll and the screen shuts');
+    await p.eval('G.game.shop.rerolls++; G.game.fillShop(); 1');
+    check(!(await p.eval("G.game.shop.offers.some((o) => o.kind === 'forge')")), 'once bought, the shelves stocked again have no re-roll');
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     // the skill tome, free, with too little money for it
     const sk0 = await p.eval('G.player.skills[1].lv || 0');
     r = await buy('tome', true, 5);

@@ -1,7 +1,8 @@
 'use strict';
 // The run plan's numbers (foe cap, strength, depth, coin income): eased across segment boundaries instead of jumping, and untouched where they were fine.
-// Plain node: runplan.js only needs a G to hang itself on.
+// Plain node: runplan.js only needs a G to hang itself on (and the number curves, nums.js).
 global.G = {};
+require('../js/nums.js');
 require('../js/runplan.js');
 const R = G.Run;
 const fails = [];
@@ -13,7 +14,7 @@ const old = {
   mul: (n) => { const m = R.baseMul(), s = R.seg(n); return m <= 1 ? m : Math.pow(m, s === 0 ? 0.35 : s === 1 ? 0.85 : 1); },
   depth: (n) => { const D = R.def(), s = R.seg(n); return R.cur.id === 'easy' ? Math.floor(n * 0.6) : n + (D.depth[s] || 0) + (R.cur.id === 'extra' ? 2 * R.cur.lv : 0); },
 };
-const fHp = (L) => (1 + 0.11 * L) * Math.pow(1.015, L);
+const fHp = (L) => G.Nums.foeHp(L);
 // the total toughness of the foes an area brings: foes allowed (cap) x one foe's health (area-based part x the segment multiplier)
 const threat = (cap, mul, n) => cap(n) * fHp(n - 1) * mul(n);
 const skip = (n) => R.isBoss(n) || R.isPrep(n); // (no foes of this kind there)

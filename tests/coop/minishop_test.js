@@ -29,6 +29,9 @@ const PORT = +process.env.COOP_PORT || 8971;
     await sleep(1500);
     const rich = 'G.game.run.coins = 1000000; 1';
     await h.eval(rich); await g.eval(rich);
+    // (a piece with enchantments on each: the armour re-roll on the stall has something to work on)
+    const dress = "G.player.equip.chest = G.Inv.makeArmor('ar_chest_plate_legendary'); G.player.recalc(); 1";
+    await h.eval(dress); await g.eval(dress);
     // what each pays, counted apart from what comes in meanwhile (the clear's speed and flawless bonuses come 0.5 - 0.9 s after a screen's own
     // clear - later on a guest's - and a body's coins can be drawn in): every fall of the coins is added up, every rise left out
     const track = "(() => { const run = G.game.run; let v = run.coins; window.__spent = 0; Object.defineProperty(run, 'coins', { configurable: true, enumerable: true, get: () => v, set: (x) => { if (x < v) window.__spent += v - x; v = x; } }); return 1; })()";
@@ -56,7 +59,8 @@ const PORT = +process.env.COOP_PORT || 8971;
 
     // helpers: buy as the interact key does (the hook first, then the game's own purchase), and answer a choice it opens with its first option
     const tap = (i) => `(() => { const GM = G.game, o = GM.shop.offers[${i}]; G.ui.clearScreen(); GM.state = 'playing'; if (!(GM.offerGate && GM.offerGate(o))) GM.buyOffer(o); return 1; })()`;
-    const pick = "(() => { if (G.game.state !== 'modal') return 0; for (const el of document.querySelectorAll('.choice')) { el.click(); if (G.game.state !== 'modal') return 1; } return 2; })()";
+    // (the armour re-roll opens the workshop's screen: its first slot, the re-roll, the first of the three)
+    const pick = "(() => { if (G.game.state !== 'modal') return 0; if (document.querySelector('#screens .fg-panel')) { const s = document.querySelector('#screens .fg-slot'); if (s) s.click(); const r = document.getElementById('fg-roll'); if (r) r.click(); const c = document.querySelector('#screens .fg-cand'); if (c) c.click(); return 1; } for (const el of document.querySelectorAll('.choice')) { el.click(); if (G.game.state !== 'modal') return 1; } return 2; })()";
     const settle = async (pg) => { await sleep(700); await pg.eval(pick); await sleep(300); await pg.eval(calm); };
     // (stand a step from a thing, look at it, press the interact key once)
     const press = (posExpr, floorExpr) => `(() => { const GM = G.game, P = G.player, t = ${posExpr}, f = ${floorExpr}; const k = (window.__pk = (window.__pk || 0) + 1) % 4, dir = [[0, 1.7], [1.7, 0], [0, -1.7], [-1.7, 0]][k];

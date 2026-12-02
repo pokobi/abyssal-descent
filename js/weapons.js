@@ -8,7 +8,8 @@
   let model = null; // current viewmodel {group, muzzle, sightY, mag, bolt, ...}
 
   // ---------------- stats ----------------
-  const ELEM_OF = { incendiary: ['fire', 0.35], cryo: ['frost', 0.4], toxic: ['poison', 0.4], shock: ['shock', 0.3] };
+  const ELEM_OF = {}; // a status trait's [status, chance], from its row in data_weapons.js (the same numbers its text tells)
+  for (const k in G.WEAPON_TRAITS) { const t = G.WEAPON_TRAITS[k]; if (t.st) ELEM_OF[k] = [t.st, t.p]; }
   W.make = function (id) {
     const def = G.WEAPON_BY_ID[id];
     const w = { id, def, atts: {}, mag: 0, reloading: false, reloadT: 0, bloom: 0, magAcc: 0, ver: 0, ramp: 0, burstQ: 0, charge: 0, spin: 0, kills: 0 };
@@ -61,9 +62,7 @@
     s.sprintFire = !!s.sprintFire;
     // 疾風の銃床: the gun is carried as lightly as the plain knife (GALE_MOVE, m_basic's moveMul), whatever its weight - a faster gun keeps its own
     if (s.galeFire) s.moveMul = Math.max(s.moveMul || 1, W.GALE_MOVE);
-    const lv = w.lv || 0;
-    // forge levels are the main way guns keep up with depth (multiplicative; the cap depends on the rarity, areas.js FORGE_CAP)
-    if (lv) { s.dmg *= Math.pow(1.13, lv); s.rpm *= 1 + 0.02 * Math.min(lv, 10); s.mag = Math.max(1, Math.round(s.mag * (1 + 0.05 * Math.min(lv, 10)))); }
+    // (no forge levels: a gun is as strong as its rarity makes it, data_weapons.js / nums.js)
     w._sc = { ver: w.ver, gv: W.ver, dyn, s };
     return s;
   };
@@ -71,7 +70,7 @@
   // the DPS every screen shows (status, inventory): the gun's own numbers x 与ダメ; a melee weapon also takes 近接ダメージ
   W.dmgMul = () => Math.max(0.1, 1 + (G.player.stats.dmg || 0));
   W.meleeDmgMul = () => { const st = G.player.stats; return Math.max(0.1, 1 + (st.dmg || 0) + (st.meleeDmg || 0)); };
-  // The shown numbers of a weapon, as it hits in your hands (its forge level, your stats, 与ダメ / 近接ダメージ).
+  // The shown numbers of a weapon, as it hits in your hands (its parts, your stats, 与ダメ / 近接ダメージ).
   // Every screen that shows a weapon's damage or DPS (shop, forge, inventory, status) takes them from here, so they can never disagree.
   W.gunView = (w) => {
     const s = W.stats(w), hit = s.dmg * W.dmgMul(), pellets = s.pellets || 1, shot = hit * pellets;
@@ -1224,6 +1223,7 @@
     const c = e.centerPos(); G.fx.ring(c.clone().add(V(0, 0.8, 0)), 0.6, 0xffd040, 0.5); G.fx.sparks(c, null, 8, 0xffd040, 3);
   };
   W.onKillTrait = function (e, info) {
+    if (G.MythicStage) G.MythicStage.kill(e, info); // (a foe killed with a mythic dies its own way: mythic_stage.js)
     const w = info && info.weapon;
     if (w && w.def && w.def.kind !== 'melee' && (info.src === 'bullet' || info.src === 'explosion')) {
       const s = W.stats(w);
@@ -1547,6 +1547,7 @@
         for (const e of tg) { G.fx.tracer(muzzle, e.centerPos(), 0xb0d8ff, 0.03, 0.25); G.combat.damageEnemy(e, s.dmg * 0.9, { src: 'bullet', weapon: w, proc: true, noMarker: true }); }
       }
     }
+    if (G.MythicStage && w.def.mythic) G.MythicStage.shot(w, s, muzzle, fwd, tideLock); // (a mythic's own muzzle, trail and sound: mythic_stage.js)
   };
   function coneDir(fwd, ang) {
     if (ang <= 0) return fwd.clone();
@@ -1614,6 +1615,7 @@
       if (w.def.trait === 'moon' && info.wasCrit && !h.e.alive) w.moonN = Math.min(5, (w.moonN || 0) + 2);
       if (s.critChain) critRun(w, s, info);
       if (w.def.trait === 'stormcall' && info.head) { G.fx.strike(hp, 0xd0e0ff, true); G.combat.chain(h.e, 5, s.dmg * 1.2, 14, { src: 'bullet', proc: true }); G.sfx.zap(hp); }
+      if (G.MythicStage && w.def.mythic) G.MythicStage.hit(w, h.e, hp, info, s);
       if (w.def.pull || s.pull) { /* projectile only */ }
       // ricochet to another enemy
       if (depth < 2 && (Math.random() < s.ricochet || P.temps.has('ricostorm'))) {
@@ -1697,6 +1699,7 @@
         const fl = G.world.floorBelow(p.pos.x, p.pos.y + 0.3, p.pos.z), g = V(p.pos.x, fl > -50 ? fl : p.pos.y, p.pos.z);
         G.combat.zone(g, 4.5, 3, 'gravity', 0, { onEnd: () => G.combat.explode(g.clone().add(V(0, 1, 0)), 4, p.dmg * 0.8, Object.assign({}, inf, { color: 0xa070ff })) });
         G.sfx.magic(p.pos, 'dark'); G.fx.ring(g.clone().add(V(0, 0.1, 0)), 4.5, 0xa070ff, 0.6);
+        if (G.MythicStage) G.MythicStage.proc('ruin', g);
       };
     }
     if (pj.kind === 'grenade') base.onHitEnemyExplode = true;
@@ -1717,7 +1720,7 @@
   };
 
   // ---------------- a grenade launcher's round: the throwable it was loaded with (W.shoot, s.glRound) ----------------
-  // Strength: the launcher's damage (the forge in it) times the kind's own against a fragmentation grenade's 120 (no depth scaling on
+  // Strength: the launcher's damage (its rarity in it) times the kind's own against a fragmentation grenade's 120 (no depth scaling on
   // top: the gun is what grows). Blast radius: the launcher's (4 m and what adds to it) times the kind's against a fragmentation
   // grenade's (both as they really are: data_items.js makes every throwable's blast 1.6 times the number written there, 8 m for the
   // fragmentation grenade). Fuse: the launcher's 1.6 s times the kind's against the fragmentation grenade's. It flies as the launcher's
@@ -1884,6 +1887,7 @@
     p.x += 0.03 * gpl; rz -= 0.25 * gpl;
     g.position.copy(p);
     g.rotation.set(rx, ry, rz);
+    if (G.MythicStage) G.MythicStage.vmPose(g, model, dt); // (a mythic's draw and inspect motions: mythic_stage.js)
     // muzzle flash
     if (anim.flash > 0) {
       anim.flash -= dt;

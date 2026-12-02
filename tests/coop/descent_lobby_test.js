@@ -1,0 +1,156 @@
+'use strict';
+// The hall of descent as the co-op room (js/coop/hall.js): alone in it the lift does not leave; the bell makes a room; a friend comes in by
+// the invite link straight into the same hall; each sees the other there (body, name, class, the gun in hand; a change of class seen at
+// once); only the host changes the difficulty (the guest is told so; the host's choice reaches the guest's stele, sign and targets); the
+// lift waits for everyone (the count on its board and ring), and with both aboard for two seconds the two go down into the same run, in
+// their classes, at the host's difficulty; after the run (won) each comes back to the same hall from the clear screen, the room still
+// open, and sees the other again only once the other is back.
+// Rooms on the local test line (&local=1). Sound off.
+//   COOP_PORT=n node tests/coop/descent_lobby_test.js
+//   COOP_SHOTS=<folder>: pictures of the two in the hall, and of the lift being waited on, saved there
+const path = require('path'), fs = require('fs');
+const { serve, launch, sleep } = require('./cdp');
+const ROOT = path.resolve(__dirname, '..', '..');
+const PORT = +process.env.COOP_PORT || 8851, ORIGIN = `http://127.0.0.1:${PORT}`;
+const SHOTS = process.env.COOP_SHOTS || '';
+const fails = [];
+const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+// (debug: a headless page cannot hold the pointer and would pause at once. play(): back to playing from any screen of the game)
+const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.volume = 0; } catch (e) {}
+  G.game.debug = true;
+  window.goTo = (x, z, yaw) => { const P = G.player, O = G.Lobby.LAYOUT.origin; P.pos.set(x + O.x, 0.001, z + O.z); P.vel.set(0, 0, 0); P.yaw = yaw || 0; P.pitch = -0.08; return 1; };
+  window.play = () => { if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } return 1; };
+  window.ring = () => { const e = document.getElementById('hold-ring'); return e ? e.textContent : ''; }; 1`;
+(async () => {
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
+  const open = async (q) => {
+    const p = await ch.page(`${ORIGIN}/coop.html?local=1&pc=1${q ? '&' + q : ''}`);
+    await p.until('window.G && G.Coop && G.Lobby && G.Lobby.active && G.game.stage === "lobby"', 150000);
+    await p.booted(); await p.eval(PREP); return p;
+  };
+  const J = async (p, expr) => JSON.parse(await p.eval(`JSON.stringify((() => { ${expr} })())`));
+  const shot = async (p, name) => {
+    if (!SHOTS) return;
+    fs.mkdirSync(SHOTS, { recursive: true });
+    await p.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+    await p.frames(8); await sleep(400);
+    await p.shot(path.join(SHOTS, name));
+    await p.send('Emulation.clearDeviceMetricsOverride'); await p.frames(3);
+    console.log('     picture', name);
+  };
+  try {
+    // ---- alone in the hall: the lift does not leave ----
+    const h = await open('');
+    const a0 = await J(h, "return { net: !!G.Coop.net, room: !!G.Coop._inRoom, hall: G.Coop.hall, lobby: G.Coop.lobbyEl.style.display, panel: (document.getElementById('coop-hall') || {}).textContent || '' };");
+    check(a0.hall && !a0.net && !a0.room && a0.lobby === 'none' && /合流の鐘/.test(a0.panel), 'the co-op page stands in the hall of descent at once, alone, the bell named as the way into a room ' + JSON.stringify(a0));
+    const lift = await J(h, 'return G.Lobby.LAYOUT.lift;');
+    await h.eval(`play(); goTo(${lift.x}, ${lift.z}, 0)`);
+    await h.gameFor(2.8);
+    const a1 = await J(h, "return { st: G.game.stage, on: G.Lobby.liftState().on, live: G.Coop.live, ring: ring() };");
+    check(a1.st === 'lobby' && a1.on && !a1.live && /合流の鐘/.test(a1.ring), 'alone on the lift: it does not leave, its ring says why ' + JSON.stringify(a1));
+    await h.eval('goTo(0, 4, 0)');
+    // ---- the bell: a room ----
+    await h.eval("G.Lobby.open('bell'); 1"); await sleep(300);
+    check(await h.eval("['cl-name', 'cl-host', 'cl-code', 'cl-join', 'cl-solo'].every((i) => !!document.getElementById(i)) && G.Coop.lobbyEl.style.display !== 'none'"), 'the bell: name, make a room, a code to join by, back to solo');
+    await h.eval("document.getElementById('cl-name').value = 'ホスト'; document.getElementById('cl-host').click(); 1");
+    await h.until("G.Coop.role === 'host' && G.Coop._inRoom && !!G.Coop.code", 30000);
+    await h.until("G.Coop.lobbyEl.style.display === 'none'", 5000).catch(() => {});
+    const code = await h.eval('G.Coop.code');
+    const r0 = await J(h, "return { hall: G.Coop.hall, shell: G.Coop.lobbyEl.style.display, panel: document.getElementById('coop-hall').textContent, name: G.Coop.name };");
+    check(r0.hall && r0.shell === 'none' && r0.panel.includes(code) && r0.name === 'ホスト', 'the room is open, still standing in the hall; its code on the panel ' + JSON.stringify(r0));
+    await h.eval("Object.defineProperty(navigator, 'clipboard', { value: { writeText: (u) => { window.__link = u; return Promise.resolve(); } }, configurable: true }); G.Lobby.open('bell'); 1"); await sleep(300);
+    check(await h.eval(`document.querySelector('.lb-bigcode').textContent === '${code}'`), 'the bell in a room shows its code');
+    await h.eval("document.getElementById('cl-link').click(); 1");
+    const link = await h.until('window.__link', 5000);
+    check(link === `${ORIGIN}/coop.html?join=${code}`, 'the invite link copied is coop.html?join=CODE ' + link);
+    await h.eval("G.Coop.UI.closeModal(); play()");
+    // ---- a friend by the invite link: straight into the same hall ----
+    const g = await open(`join=${code}`);
+    await g.until("G.Coop.role === 'guest' && G.Coop._inRoom && G.Coop.hall", 60000);
+    await h.until('G.Coop.players.size === 2', 15000).catch(() => {});
+    check(await h.eval('G.Coop.players.size === 2') && await g.eval("G.Coop.players.size === 2 && G.Coop.lobbyEl.style.display === 'none'"), 'the invite link came straight into the room, standing in the hall');
+    // its name, changed at the bell
+    await g.eval("G.Lobby.open('bell'); 1"); await sleep(300);
+    await g.eval("document.getElementById('cl-name').value = 'ゲスト'; document.getElementById('hb-rename').click(); G.Coop.UI.closeModal(); play()");
+    await h.until("G.Coop.players.get(1).name === 'ゲスト'", 8000).catch(() => {});
+    check(await h.eval("G.Coop.players.get(1).name === 'ゲスト'"), 'a name changed at the bell reaches the host');
+    // ---- each sees the other ----
+    await h.eval('play(); goTo(-2, 2, -Math.PI / 2)'); await g.eval('play(); goTo(2, 2, Math.PI / 2)');
+    await h.until("(() => { const rp = G.Coop.players.get(1); return rp && rp.body && rp.body.root.visible && rp.inHall && rp.pos.distanceTo(G.Lobby.toWorld(2, 0, 2)) < 0.6; })()", 15000).catch(() => {});
+    await g.until("(() => { const rp = G.Coop.players.get(0); return rp && rp.body && rp.body.root.visible && rp.inHall && rp.pos.distanceTo(G.Lobby.toWorld(-2, 0, 2)) < 0.6; })()", 15000).catch(() => {});
+    const see = async (p, id, x) => J(p, `const rp = G.Coop.players.get(${id}); return { body: !!(rp && rp.body), vis: !!(rp && rp.body && rp.body.root.visible), hall: !!(rp && rp.inHall), d: rp ? +rp.pos.distanceTo(G.Lobby.toWorld(${x}, 0, 2)).toFixed(2) : -1, hp: !!(rp && rp.body && rp.body.hpFg.visible) };`);
+    const s1 = await see(h, 1, 2), s2 = await see(g, 0, -2);
+    check(s1.vis && s1.hall && s1.d < 0.6 && !s1.hp, 'the host sees the guest standing where it stands, no health bar in the hall ' + JSON.stringify(s1));
+    check(s2.vis && s2.hall && s2.d < 0.6, 'the guest sees the host where it stands ' + JSON.stringify(s2));
+    // a class put on at the bench: the other sees the clothes change, and the gun in hand
+    await g.eval("G.Lobby.setClass('heavy'); 1");
+    await h.until("(() => { const rp = G.Coop.players.get(1); return rp.cls === 'heavy' && rp.body && rp.body.cls === 'heavy'; })()", 10000).catch(() => {});
+    const gw = await g.eval('G.player.weapon ? G.player.weapon.id : ""');
+    await h.until(`G.Coop.players.get(1).w === '${gw}'`, 5000).catch(() => {});
+    const c1 = await J(h, "const rp = G.Coop.players.get(1); return { cls: rp.cls, body: rp.body && rp.body.cls, w: rp.w, panel: /重装兵/.test(document.getElementById('coop-hall').textContent) };");
+    check(c1.cls === 'heavy' && c1.body === 'heavy' && c1.w === gw && c1.panel, 'the guest changed class at the bench: its body is dressed for it on the host, its kit\'s gun in hand, the panel says so ' + JSON.stringify(c1));
+    await h.eval("G.Lobby.setClass('mage'); 1");
+    await g.until("G.Coop.players.get(0).cls === 'mage'", 10000).catch(() => {});
+    check(await g.eval("G.Coop.players.get(0).cls === 'mage' && G.Coop.players.get(0).body.cls === 'mage'"), 'and the host\'s class the same way on the guest');
+    await h.eval('goTo(-2, 2, -Math.PI / 2 + 0.05)'); // (looking at the guest: a yaw of -pi/2 faces +x)
+    await shot(h, 'progress_1_hall.png');
+    // ---- the difficulty: the host's ----
+    await g.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
+    const gs = await J(g, "return { modal: G.game.state === 'modal', toast: document.getElementById('toasts') ? document.getElementById('toasts').textContent : document.body.textContent.slice(0, 0), d: G.Coop.diff.id };");
+    check(!gs.modal && /ホストが決める/.test(gs.toast) && gs.d === 'normal', 'the guest at the stele is told the host chooses ' + JSON.stringify(gs));
+    await h.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
+    check(await h.eval("/難易度を選ぶ/.test(document.getElementById('screens').textContent)"), 'the host at the stele can choose');
+    await h.eval("G.ui.clearScreen(); play(); G.Lobby.setDiff({ id: 'hard', lv: 0 }); 1");
+    await g.until("G.Coop.diff.id === 'hard' && G.Run.cur.id === 'hard'", 8000).catch(() => {});
+    const gd = await J(g, "return { diff: G.Coop.diff.id, run: G.Run.cur.id, hall: G.game.run && G.game.run.diff && G.game.run.diff.id, hp: G.Lobby.dummies()[0] && G.Lobby.dummies()[0].maxHp, hp1: G.Lobby.dummyHp(G.Lobby.range().power) };");
+    check(gd.diff === 'hard' && gd.run === 'hard' && gd.hall === 'hard' && gd.hp === gd.hp1, 'the host chose hard: the guest\'s stele, sign and targets follow ' + JSON.stringify(gd));
+    // ---- the lift: waits for everyone ----
+    await h.eval(`play(); goTo(${lift.x - 1}, ${lift.z}, 0)`);
+    await h.gameFor(2.8);
+    await g.until('G.Coop.players.get(0).rdy', 8000).catch(() => {});
+    const l1 = await J(h, "return { st: G.game.stage, live: G.Coop.live, ring: ring(), board: G.world.lobbyRefs && true };");
+    const l1g = await J(g, "const rp = G.Coop.players.get(0); return { rdy: !!rp.rdy, mark: !!(rp.body && rp.body.ab && rp.body.ab.visible), panel: document.getElementById('coop-hall').textContent };");
+    check(l1.st === 'lobby' && !l1.live && /1 \/ 2/.test(l1.ring), 'the host alone on the lift: it waits, its ring counts who is aboard ' + JSON.stringify(l1));
+    check(l1g.rdy && l1g.mark && /昇降機/.test(l1g.panel), 'the guest sees the host aboard: the mark over its name, the panel ' + JSON.stringify(l1g));
+    await g.eval('play(); goTo(0, -7, 0)');
+    await shot(g, 'progress_2_lift.png');
+    // the guest steps on: two seconds, and both go down
+    await g.eval(`play(); goTo(${lift.x + 1}, ${lift.z}, 0)`);
+    await h.until("G.Coop.live && !!G.game.run && !G.game.run.lobby && !!G.world && !G.world.lobby", 60000);
+    await g.until("G.Coop.live && !!G.game.run && !G.game.run.lobby && !!G.world && !G.world.lobby && G.Coop.fpOk !== undefined", 60000);
+    await h.running(null, 90000); await g.running(null, 90000);
+    for (const p of [h, g]) await p.eval("G.game.dev = { god: true, speed: 1 }; play()");
+    const rh = await J(h, "return { area: G.game.area, diff: G.Run.cur.id, cls: G.player.cls, lobby: G.Lobby.active };");
+    const rg = await J(g, "return { area: G.game.area, diff: G.Run.cur.id, cls: G.player.cls, fp: G.Coop.fpOk, lobby: G.Lobby.active };");
+    check(rh.area === 1 && rg.area === 1 && rh.diff === 'hard' && rg.diff === 'hard' && rg.fp && !rh.lobby && !rg.lobby, 'both aboard: down into the same run, at the host\'s difficulty, the same world ' + JSON.stringify([rh, rg]));
+    check(rh.cls === 'mage' && rg.cls === 'heavy', 'each in the class put on at the bench ' + JSON.stringify([rh.cls, rg.cls]));
+    await sleep(800);
+    check(await h.eval("(() => { const rp = G.Coop.players.get(1); return !rp.inHall && rp.body.root.visible; })()"), 'in the run the host sees the guest there');
+    // ---- the run won: back to the same hall, the room open ----
+    await h.eval('G.game.run.dev = true; G.game.victory(); 1');
+    await g.until("!!document.getElementById('v-title')", 20000).catch(() => {});
+    const vs = await J(g, "return { title: (document.getElementById('v-title') || {}).textContent || '', again: !!document.getElementById('v-again') };");
+    check(/降下口へ戻る/.test(vs.title) && !vs.again, 'the clear screen on both: back to the hall, no "the same again" ' + JSON.stringify(vs));
+    await h.eval("document.getElementById('v-title').click(); 1");
+    await h.until('G.Coop.hall && G.Lobby.active', 20000);
+    await h.eval('play(); goTo(-2, 2, Math.PI / 2)');
+    await sleep(1200);
+    const b1 = await J(h, "const rp = G.Coop.players.get(1); return { live: G.Coop.live, room: G.Coop._inRoom, n: G.Coop.players.size, gVis: !!(rp && rp.body && rp.body.root.visible), gHall: !!rp.inHall, diff: G.Run.cur.id, cls: G.player.cls };");
+    check(!b1.live && b1.room && b1.n === 2 && b1.diff === 'hard' && b1.cls === 'mage', 'the host back in the hall: the room still open, its difficulty and class kept ' + JSON.stringify(b1));
+    check(!b1.gVis && !b1.gHall, 'the guest, still on its clear screen, is not drawn in the hall yet');
+    await g.eval("document.getElementById('v-title').click(); 1");
+    await g.until('G.Coop.hall && G.Lobby.active', 20000);
+    await g.eval('play(); goTo(2, 2, -Math.PI / 2)');
+    await h.until("(() => { const rp = G.Coop.players.get(1); return rp.inHall && rp.body && rp.body.root.visible && rp.pos.distanceTo(G.Lobby.toWorld(2, 0, 2)) < 0.8; })()", 15000).catch(() => {});
+    const b2 = await J(h, "const rp = G.Coop.players.get(1); return { vis: !!(rp.body && rp.body.root.visible), hall: !!rp.inHall, rdy: !!rp.rdy };");
+    const b2g = await J(g, "const rp = G.Coop.players.get(0); return { live: G.Coop.live, room: G.Coop._inRoom, vis: !!(rp && rp.body && rp.body.root.visible), diff: G.Run.cur.id, cls: G.player.cls };");
+    check(b2.vis && b2.hall && !b2.rdy, 'the guest back too: the two see each other in the same hall again, nobody aboard ' + JSON.stringify(b2));
+    check(!b2g.live && b2g.room && b2g.vis && b2g.diff === 'hard' && b2g.cls === 'heavy', 'on the guest: the room open, the host seen, the difficulty and class kept ' + JSON.stringify(b2g));
+    const errs = [];
+    for (const [n, p] of [['host', h], ['guest', g]]) { const e = p.errs.filter((x) => !/peerjs|cdn\.jsdelivr|favicon/i.test(x)); if (e.length) errs.push(n + ': ' + e.slice(0, 3).join(' | ')); }
+    check(!errs.length, 'no errors on the pages ' + errs.join(' / ').slice(0, 600));
+  } catch (e) { console.error(e); fails.push(String(e.message || e)); }
+  finally { ch.close(); srv.close(); }
+  console.log(fails.length ? `\nDESCENT LOBBY TEST FAILED (${fails.length})` : '\nDESCENT LOBBY TEST PASSED');
+  process.exit(fails.length ? 1 : 0);
+})();

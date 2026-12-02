@@ -618,7 +618,8 @@
       if (gateEl._h !== h) { gateEl._h = h; gateEl.innerHTML = h; gateEl.style.display = h ? 'block' : 'none'; }
     };
     K.onFrame = function (dt) {
-      if (!G.world || !GM.run) return;
+      // (the hall of descent has no gates: hall.js)
+      if (!G.world || !GM.run || K.hall) return;
       if (G.world !== lastWorld) { lastWorld = G.world; K._owned = []; prep(); at = null; for (const p of K.players.values()) p.at = null; }
       hallDoor(G.world);
       if (GM.bossEngaged) hallOpen(G.world);

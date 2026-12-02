@@ -177,13 +177,15 @@
   // the loading screen, a breath between each - not in the middle of a fight, where each held a frame for a quarter of a second
   async function warmShapes() {
     const GP = G.GFX && G.GFX.propGeo; if (!GP) return;
-    for (const n of ['statue0', 'statue1', 'statue2', 'statue3', 'tuft', 'crate', 'shelf', 'book', 'rack', 'cage', 'wellhead', 'brazier', 'sconce', 'chandelier']) { try { GP(n); } catch (e) { /* made when asked for */ } await new Promise((r) => setTimeout(r, 0)); }
+    for (const n of ['statue0', 'statue1', 'statue2', 'statue3', 'tuft', 'crate', 'shelf', 'book', 'rack', 'cage', 'wellhead', 'brazier', 'sconce', 'chandelier', 'fg_anvil', 'fg_hearth']) { try { GP(n); } catch (e) { /* made when asked for */ } await new Promise((r) => setTimeout(r, 0)); }
     // (the hands: the open one that searches is carved and given its bones here, not with the first body searched: gfx.js warmHands)
     if (G.GFX && G.GFX.warmHands) { try { G.GFX.warmHands(); } catch (e) { /* made when first searched */ } await new Promise((r) => setTimeout(r, 0)); }
     // (the arms of the skills' motions: their own open hands and sleeves, made and posed once - castanim.js warm)
     if (G.CastAnim && G.CastAnim.warm) { try { G.CastAnim.warm(); } catch (e) { /* made with the first cast */ } }
     // (and each class's clothes over the common figure: melted once here, so that the first frame of a run does not stop to do it)
     if (G.avatar && G.avatar.buildFigure && G.Classes && G.Classes.BY) for (const c in G.Classes.BY) { try { const F = G.avatar.buildFigure(); G.avatar.dress(F.J, c); } catch (e) { /* when it is first worn */ } await new Promise((r) => setTimeout(r, 0)); }
+    // (the hall of descent's carved stele, the dummies' sack, the cuirass, the bell: lobby_look.js)
+    if (G.LobbyLook && G.LobbyLook.warm) { try { await G.LobbyLook.warm(); } catch (e) { /* made when the hall is first built */ } }
   }
   W.bootAsync = async function () {
     const r = G.renderer; if (!r) return;
@@ -490,5 +492,21 @@
       try { if (G.PStatus && G.PStatus.ghostWarm) { const gg = si(set); G.PStatus.ghostWarm(gg); set.add(gg); } } catch (e) { if (W.log) console.warn('warm dark ghost', e); }
     }
     return wa.apply(this, arguments);
+  };
+})();
+
+// the mythic weapons' presentation (mythic_stage.js): its shaft of light, engraved ring and the coats laid over a body killed with one,
+// parked with each area's late kit; and the motes in the hands' scene, drawn once with the warm-up at the start
+(function () {
+  const W = G.Warm, lk = W && W.lateKit, ba = W && W.bootAsync; if (!lk) return;
+  W.lateKit = function () {
+    const kit = lk.apply(this, arguments);
+    try { const o = kit && G.MythicStage && G.MythicStage.kitObj ? G.MythicStage.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit mythic', e); }
+    return kit;
+  };
+  if (ba) W.bootAsync = async function () {
+    const r = await ba.apply(this, arguments);
+    try { if (G.MythicStage && G.MythicStage.warmVm) G.MythicStage.warmVm(G.renderer); } catch (e) { if (W.log) console.warn('warm vm mythic', e); }
+    return r;
   };
 })();

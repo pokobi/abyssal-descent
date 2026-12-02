@@ -1,6 +1,6 @@
 'use strict';
 // The shop: a ミシック is set out on the stall of its own kind (no armour or skill on the weapons island), the last gun can be sold
-// (after a warning: you go on with the melee weapon), and a weapon's price skips the per-visit rise and adds +10% per forged level.
+// (after a warning: you go on with the melee weapon), and a weapon's price skips the per-visit rise (weapons come unforged).
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -40,12 +40,12 @@ const PORT = +process.env.COOP_PORT || 9995;
     })()`);
     check(r.n > 10 && !r.bad.length, `every ミシック sits on the stall of its own kind (${r.n} seen: ${JSON.stringify(r.seen)}) ${r.bad.join(', ')}`);
 
-    // 2. weapon prices: no per-visit rise, +10% per forged level
-    const pr = await p.eval(`(() => { const GM = G.game; GM.run.shopVisits = 6; const d = G.WEAPONS.find((x) => x.rarity === 'legendary' && !x.mythic), lv = GM.shopLvOf(d);
+    // 2. weapon prices: no per-visit rise (weapons come unforged: their own price x the area)
+    const pr = await p.eval(`(() => { const GM = G.game; GM.run.shopVisits = 6; const d = G.WEAPONS.find((x) => x.rarity === 'legendary' && !x.mythic);
       const got = GM.offerPrice('weapon', d), area = 1 + 0.03 * Math.max(0, GM.area - 1), disc = Math.max(0.3, 1 - G.player.stats.shopDiscount);
-      const want = Math.round(d.price * (1 + 0.1 * lv) * disc * area / 10) * 10, skill = GM.offerPrice('skill', G.SKILLS[0]), skill0 = Math.round(G.SKILLS[0].price * disc * 1.3 * area / 10) * 10;
-      return { got, want, lv, skill, skill0 }; })()`);
-    check(pr.got === pr.want, `a forged legendary costs base x (1 + 0.1 x ${pr.lv}) x area, with no per-visit rise (${pr.got} / want ${pr.want})`);
+      const want = Math.round(d.price * disc * area / 10) * 10, skill = GM.offerPrice('skill', G.SKILLS[0]), skill0 = Math.round(G.SKILLS[0].price * disc * 1.3 * area / 10) * 10;
+      return { got, want, skill, skill0 }; })()`);
+    check(pr.got === pr.want, `a legendary costs its price x area, with no per-visit rise (${pr.got} / want ${pr.want})`);
     check(pr.skill === pr.skill0, `other wares keep the per-visit rise (${pr.skill} / want ${pr.skill0})`);
 
     // 3. the shop and the forge show the same damage / DPS as the inventory (与ダメ and 近接ダメージ included)
@@ -86,7 +86,8 @@ const PORT = +process.env.COOP_PORT || 9995;
 
     // 5. the counter keeps its place in the list: after a sale, after a confirmation put away, and each tab its own (a heading drawn
     // with an icon picture once read differently before and after, and every rebuilt screen went back to the top)
-    await p.eval(`(() => { const P = G.player, ar = G.ARMOR || G.ARMORS || []; for (let i = 0; i < 30; i++) { const d = ar[i % ar.length]; if (d) G.Inv.give(P, 'armor', d.id, 1, { ench: [] }); }
+    // (common pieces: every other rarity is given its enchantments (inventory.js fillEnch), and enchanted armour asks before it is sold)
+    await p.eval(`(() => { const P = G.player, all = G.ARMOR || G.ARMORS || [], plain = all.filter((d) => !(G.ENCH_SLOTS[d.rarity] || 0)), ar = plain.length ? plain : all; for (let i = 0; i < 30; i++) { const d = ar[i % ar.length]; if (d) G.Inv.give(P, 'armor', d.id, 1, { ench: [] }); }
       G.ui.clearScreen(); G.game.state = 'playing'; G.Pawn.tab = 'all'; G.Pawn._top = {}; G.Pawn.open(); return 1; })()`);
     await sleep(400);
     const lt = () => p.eval("(() => { const l = document.querySelector('#screens .pw-list'); return l ? l.scrollTop : -1; })()");

@@ -3660,6 +3660,35 @@
     nz({ t, buf: 'pink', f: [['bandpass', vr(450, 0.4), 0.9]], g: 0.25, a: 0.6 + Math.random() * 0.6, d: 1.8 + Math.random() * 1.4, to: out });
     nz({ t: t + 0.3, buf: 'pink', f: [['bandpass', vr(1300, 0.3), 2.5]], g: 0.07, a: 0.8, d: 1.6, to: out });
   };
+  // ---------- the hall of descent (lobby_look.js) ----------
+  // a noise that does not run out (looped), through its filters, swelling and dying away
+  function airLoop(o) {
+    const t0 = o.t, src = ctx.createBufferSource(); src.buffer = o.buf === 'pink' ? pink : brown; src.loop = true;
+    let node = src;
+    for (const f of o.f) { const bq = ctx.createBiquadFilter(); bq.type = f[0]; bq.frequency.setValueAtTime(f[1], t0); if (f[3]) bq.frequency.exponentialRampToValueAtTime(Math.max(20, f[3]), t0 + o.a + o.d); bq.Q.value = f[2] || 0.7; node.connect(bq); node = bq; }
+    node.connect(envGain(t0, o.a, o.g, o.d, o.to));
+    src.start(t0, Math.random() * 2); src.stop(t0 + o.a + o.d + 0.1);
+  }
+  // the draught up the shaft: a low moan of moving air and a hollow rush over it (v 0..1: how near the shaft you are)
+  A.shaftWind = function (pos, v) {
+    if (!ctx || !voice(3.4)) return;
+    v = Math.max(0.1, Math.min(1, v ?? 1));
+    const t = ctx.currentTime, out = dest(pos, 0.9); out.gain.value *= 0.2 * v;
+    const a = 0.9 + Math.random() * 0.8, d = 1.6 + Math.random() * 1.0;
+    airLoop({ t, buf: 'brown', f: [['bandpass', vr(170, 0.25), 1.1, vr(250, 0.2)], ['lowpass', 650]], g: 0.55, a, d, to: out });
+    airLoop({ t: t + 0.3, buf: 'pink', f: [['bandpass', vr(640, 0.3), 2.6, vr(480, 0.2)]], g: 0.07, a: a * 0.9, d, to: out });
+  };
+  // a rope or a chain working against its iron under a load: a groan under a run of dry ticks (the fibres or the links slipping), a
+  // chain's link ringing after. k: 'rope' / 'chain'
+  A.lobbyCreak = function (pos, k) {
+    if (!ctx || !voice(1.6)) return;
+    const t = ctx.currentTime, out = dest(pos, 0.7), ch = k === 'chain'; out.gain.value *= 0.16;
+    const f = vr(ch ? 240 : 140, 0.2);
+    tn({ t, f0: f, f1: f * vr(0.82, 0.08), fd: 0.6, a: 0.12, d: 0.5 + Math.random() * 0.4, g: 0.1, to: out, type: 'sawtooth', lp: 850 });
+    let tt = t + 0.05;
+    for (let i = 0, n = 6 + Math.floor(Math.random() * 8); i < n; i++) { nz({ t: tt, f: [['bandpass', vr(ch ? 2600 : 1300, 0.25), 6]], g: 0.22 * (0.4 + Math.random() * 0.6), a: 0.001, d: 0.018, to: out }); tt += 0.03 + Math.random() * 0.05; }
+    if (ch) tn({ t: tt + 0.05, f0: vr(3100, 0.1), f1: vr(2900, 0.05), fd: 0.2, d: 0.25, g: 0.035, to: out });
+  };
   // ---------- the power plant's electricity (elec.js: live floors, high-voltage arcs, their switch boxes) ----------
   // Real current, not rays: the hum of 50 Hz mains and its overtones (a transformer's core hums at twice the line, 100 Hz, and the
   // overtones carry it to small speakers), the sizzle of a discharge bunched at every half cycle of the current, the crack of an arc
@@ -4539,5 +4568,208 @@
       nz({ t, buf: 'pink', f: [['bandpass', 1200, 1.2, 500, 0.2]], g: 0.08, a: 0.01, d: 0.22, to: out });
       tn({ t, f0: 110, f1: 70, d: 0.18, g: 0.06, to: out, type: 'sine' });
     }
+  };
+
+  // ---------- the mythic weapons (mythic_stage.js): what each one sounds like over its usual sound ----------
+  // kind: 'reveal' (one seen for the first time: a low struck note, far off), 'hum' (standing near one: a low drone with a slow beat),
+  // 'pickup' (taken: a deep strike, a swell under it, a ring of metal), 'draw' / 'inspect' (in the hands: a weighty turn of metal),
+  // 'shot' (each round: a thin layer of its own), 'proc' (its own effect going off), 'swing' (a mythic blade's swing), 'kill'.
+  // o.id: which of the fourteen; the rest of o as each kind needs (heat, stage, heavy, late ...)
+  const MY = {
+    y_midas: { f: 520, tone: 'gold' }, y_echo: { f: 300, tone: 'air' }, y_maw: { f: 70, tone: 'void' }, y_hive: { f: 180, tone: 'buzz' },
+    y_ruin: { f: 48, tone: 'void' }, y_eternal: { f: 240, tone: 'heat' }, y_moon: { f: 1480, tone: 'glass' }, y_crown: { f: 330, tone: 'gold' },
+    y_tide: { f: 140, tone: 'water' }, y_storm: { f: 90, tone: 'crack' }, m_devour: { f: 110, tone: 'air' }, m_midas: { f: 420, tone: 'gold' },
+    m_kusanagi: { f: 2350, tone: 'glass' }, m_abyss: { f: 55, tone: 'void' },
+  };
+  A.mythic = function (kind, pos, o) {
+    if (!ctx) return;
+    o = o || {};
+    const M = MY[o.id] || MY.y_midas, t = ctx.currentTime, f = M.f;
+    // a bell-like metal struck: f its lowest mode
+    const ringOf = (at, out, g, d, base) => strike(at, out, [[base, 0.5 * g, d], [base * 2.76, 0.28 * g, d * 0.7], [base * 5.4, 0.12 * g, d * 0.45], [base * 8.9, 0.05 * g, d * 0.3]], { g: 0.05, hp: 2500 });
+    if (kind === 'reveal') {
+      if (!voice(3, null, true)) return;
+      const out = dest(pos || null, 1.1); out.gain.value = 0.7;
+      ringOf(t, out, 0.9, 3.2, 98);
+      tn({ t, f0: 49, f1: 46, d: 2.6, a: 0.04, g: 0.18, to: out, type: 'sine' });
+      nz({ t: t + 0.05, buf: 'pink', f: [['bandpass', 420, 0.9, 900, 2.4]], g: 0.12, a: 0.6, d: 1.8, to: out });
+      return;
+    }
+    if (kind === 'hum') {
+      if (!voice(2.6)) return;
+      const out = dest(pos || null, 0.6); out.gain.value = 0.32;
+      tn({ t, f0: 55, f1: 55.6, d: 2.2, a: 0.7, g: 0.14, to: out, type: 'sine' });
+      tn({ t, f0: 82.5, f1: 83.4, d: 2.0, a: 0.8, g: 0.06, to: out, type: 'triangle', lp: 400 });
+      nz({ t, buf: 'brown', f: [['lowpass', 180]], g: 0.08, a: 0.8, d: 1.4, to: out });
+      return;
+    }
+    if (kind === 'pickup') {
+      if (!voice(4, null, true)) return;
+      const out = dest(null, 1.2); out.gain.value = 0.85;
+      // the floor of it: a deep thud and a slow swell
+      tn({ t, f0: 62, f1: 38, d: 0.9, a: 0.004, g: 0.55, to: out, type: 'sine' });
+      nz({ t, buf: 'brown', f: [['lowpass', 320, 0.8, 90, 0.8]], g: 0.7, a: 0.003, d: 0.9, to: out });
+      tn({ t: t + 0.05, f0: 73.4, f1: 73.4, d: 2.8, a: 0.5, g: 0.12, to: out, type: 'triangle', lp: 600 });
+      tn({ t: t + 0.05, f0: 110, f1: 110, d: 2.6, a: 0.6, g: 0.07, to: out, type: 'triangle', lp: 900 });
+      // a great bell, struck once, and its own voice after it
+      ringOf(t + 0.02, out, 1.1, 3.6, 73.4);
+      ringOf(t + 0.34, out, 0.35, 1.8, M.tone === 'glass' ? f * 0.25 : M.tone === 'gold' ? f * 0.5 : 196);
+      nz({ t: t + 0.1, buf: 'pink', f: [['bandpass', 900, 0.7, 2400, 2.2]], g: 0.1, a: 0.9, d: 1.6, to: out });
+      return;
+    }
+    if (kind === 'draw' || kind === 'inspect') {
+      if (!voice(1)) return;
+      const out = dest(null, 0.25); out.gain.value = kind === 'inspect' ? 0.35 : 0.45;
+      strike(t, out, [[f < 200 ? 380 : f * 0.9, 0.22, 0.25], [f < 200 ? 930 : f * 2.1, 0.1, 0.18], [2900, 0.04, 0.1]], { g: 0.12, hp: 2200 });
+      nz({ t, buf: 'pink', f: [['bandpass', 1400, 0.8, 600, 0.3]], g: 0.07, a: 0.04, d: 0.3, to: out });
+      tn({ t: t + 0.02, f0: Math.min(160, f), f1: Math.min(160, f) * 0.8, d: 0.35, g: 0.08, to: out, type: 'sine' });
+      return;
+    }
+    if (kind === 'shot') {
+      if (!voice(0.4, 'gun')) return;
+      const out = dest(pos || null, 0.2); out.gain.value = 0.3;
+      switch (M.tone) {
+        case 'gold': strike(t + 0.01, out, [[f * 4, 0.1, 0.2], [f * 6.2, 0.06, 0.15]], { g: 0.04, hp: 3000 }); break;
+        case 'air': for (const dl of [0.11, 0.23]) nz({ t: t + dl, buf: 'pink', f: [['bandpass', 700, 0.8], ['lowpass', 1800]], g: 0.14 / (dl * 6), a: 0.005, d: 0.18, to: out }); break;
+        case 'void': nz({ t, buf: 'brown', f: [['lowpass', 260, 0.9, 60, 0.4]], g: 0.4, a: 0.004, d: 0.4, to: out }); tn({ t, f0: f, f1: f * 0.6, d: 0.35, g: 0.18, to: out, type: 'sine' }); break;
+        case 'buzz': tn({ t, f0: f, f1: f * 1.04, d: 0.12, g: 0.05, to: out, type: 'sawtooth', lp: 1400 }); break;
+        case 'heat': tn({ t, f0: f + (o.heat || 0) * 500, f1: f + (o.heat || 0) * 520, d: 0.1, g: 0.03 + (o.heat || 0) * 0.04, to: out, type: 'triangle', lp: 3000 }); break;
+        case 'glass': tn({ t, f0: f, f1: f * 0.995, d: 0.25, g: 0.04, to: out, type: 'sine' }); break;
+        case 'water': nz({ t, buf: 'pink', f: [['bandpass', 600, 0.9, 1300, 0.2]], g: 0.18, a: 0.01, d: 0.22, to: out }); break;
+        case 'crack': nz({ t, buf: 'white', f: [['highpass', 2800]], g: 0.12, a: 0.001, d: 0.05, to: out }); nz({ t: t + 0.03, buf: 'white', f: [['highpass', 3600]], g: 0.07, a: 0.001, d: 0.04, to: out }); break;
+      }
+      return;
+    }
+    if (kind === 'swing') {
+      if (!voice(0.6)) return;
+      const out = dest(null, 0.3); out.gain.value = o.heavy ? 0.5 : 0.32;
+      if (M.tone === 'void') { nz({ t, buf: 'brown', f: [['lowpass', 300, 0.8, 120, 0.4]], g: 0.4, a: 0.05, d: 0.4, to: out }); tn({ t, f0: 60, f1: 42, d: 0.45, g: 0.12, to: out, type: 'sine' }); }
+      else if (M.tone === 'air') { nz({ t, buf: 'pink', f: [['bandpass', 500, 0.6, 260, 0.4]], g: 0.25, a: 0.08, d: 0.45, to: out }); }
+      else if (M.tone === 'glass') { nz({ t, buf: 'white', f: [['bandpass', 3200, 1.2, 6000, 0.15]], g: 0.12, a: 0.02, d: 0.16, to: out }); }
+      else strike(t + 0.02, out, [[f * 2, 0.08, 0.2]], { g: 0.03, hp: 3000 });
+      return;
+    }
+    if (kind === 'proc') {
+      if (!voice(2.5, null, true)) return;
+      const out = dest(pos || null, 0.7); out.gain.value = 0.62;
+      switch (o.id) {
+        case 'y_midas': case 'm_midas': {
+          // coins spent: a heavy ring of gold and the coins themselves scattering
+          ringOf(t, out, 0.8, 1.4, o.id === 'm_midas' ? 180 : 260);
+          strike(t + 0.03, out, [[3150, 0.1, 0.25], [4700, 0.07, 0.2], [6300, 0.04, 0.15]], { g: 0.06, hp: 3000, at: [0, 0.04, 0.09, 0.15, 0.22], lv: [1, 0.7, 0.6, 0.4, 0.3] });
+          if (o.id === 'm_midas') { tn({ t, f0: 90, f1: 50, d: 0.5, g: 0.4, to: out, type: 'sine' }); nz({ t, buf: 'brown', f: [['lowpass', 400]], g: 0.5, a: 0.002, d: 0.3, to: out }); }
+          break;
+        }
+        case 'y_echo': {
+          // the air rings: a breath and its echoes, each further off
+          for (let i = 0; i < 4; i++) nz({ t: t + i * 0.16, buf: 'pink', f: [['bandpass', 1100 - i * 150, 1.4]], g: 0.2 * Math.pow(0.6, i), a: 0.04, d: 0.5, to: out });
+          tn({ t, f0: 440, f1: 436, d: 1.4, a: 0.05, g: 0.04, to: out, type: 'sine' });
+          break;
+        }
+        case 'y_maw': {
+          // a suck of air into a hole
+          nz({ t, buf: 'brown', f: [['lowpass', 900, 1.2, 120, 0.4]], g: 0.45, a: 0.12, d: 0.3, to: out });
+          tn({ t, f0: 180, f1: 45, d: 0.45, g: 0.2, to: out, type: 'sine' });
+          break;
+        }
+        case 'y_hive': {
+          tn({ t, f0: 170, f1: 210, d: 0.4, a: 0.05, g: 0.06, to: out, type: 'sawtooth', lp: 1600 });
+          tn({ t, f0: 230, f1: 190, d: 0.35, a: 0.05, g: 0.04, to: out, type: 'sawtooth', lp: 1800 });
+          break;
+        }
+        case 'y_ruin': {
+          if (o.end) { tn({ t, f0: 45, f1: 25, d: 1.5, g: 0.6, to: out, type: 'sine' }); nz({ t, buf: 'brown', f: [['lowpass', 220]], g: 0.8, a: 0.01, d: 1.4, to: out }); break; }
+          tn({ t, f0: 38, f1: 30, d: 2.8, a: 0.4, g: 0.45, to: out, type: 'sine' });
+          nz({ t, buf: 'brown', f: [['lowpass', 160, 0.8, 90, 2.8]], g: 0.55, a: 0.5, d: 2.4, to: out });
+          break;
+        }
+        case 'y_eternal': {
+          // the barrel's whine rising, steam off it
+          tn({ t, f0: 300, f1: 1500, d: 0.9, a: 0.3, g: 0.07, to: out, type: 'triangle', lp: 4000 });
+          nz({ t, buf: 'white', f: [['highpass', 3000], ['lowpass', 9000]], g: 0.2, a: 0.02, d: 0.8, to: out });
+          ringOf(t, out, 0.4, 0.8, 520);
+          break;
+        }
+        case 'y_moon': ringOf(t, out, 0.7, 2.2, 1180); tn({ t, f0: 2360, f1: 2350, d: 1.6, g: 0.03, to: out, type: 'sine' }); break;
+        case 'y_crown': {
+          // a toll: low, slow, regal
+          ringOf(t, out, o.spread ? 1 : 0.8, 3.4, o.spread ? 82 : 110);
+          if (o.spread) tn({ t, f0: 41, f1: 40, d: 2.5, a: 0.05, g: 0.2, to: out, type: 'sine' });
+          break;
+        }
+        case 'y_tide': {
+          nz({ t, buf: 'pink', f: [['bandpass', 380, 0.6, 1600, 0.35]], g: 0.4, a: 0.06, d: 0.7, to: out });
+          nz({ t: t + 0.25, buf: 'pink', f: [['lowpass', 900, 0.7, 300, 0.5]], g: 0.25, a: 0.08, d: 0.6, to: out });
+          break;
+        }
+        case 'y_storm': nz({ t, buf: 'white', f: [['highpass', 1800]], g: 0.3, a: 0.001, d: 0.12, to: out }); tn({ t, f0: 70, f1: 40, d: 0.8, g: 0.3, to: out, type: 'sine' }); break;
+        case 'm_devour': {
+          // a whisper drawn in, and a low breath out
+          nz({ t, buf: 'pink', f: [['bandpass', 2200, 3, 900, 0.8]], g: 0.18, a: 0.25, d: 0.7, to: out });
+          nz({ t: t + 0.5, buf: 'pink', f: [['bandpass', 400, 1]], g: 0.15, a: 0.1, d: 0.6, to: out });
+          tn({ t, f0: 98, f1: 92, d: 1.1, a: 0.2, g: 0.08, to: out, type: 'triangle', lp: 500 });
+          break;
+        }
+        case 'm_kusanagi': {
+          // the line drawn: a thin hiss; the cuts landing: a sheath's "kin", high and clean
+          if (!o.stage) { nz({ t, buf: 'white', f: [['bandpass', 5200, 2]], g: 0.14, a: 0.02, d: 0.5, to: out }); break; }
+          strike(t, out, [[2350, 0.5, 1.6], [3920, 0.25, 1.1], [6110, 0.12, 0.7]], { g: 0.1, hp: 3000 });
+          nz({ t, buf: 'brown', f: [['lowpass', 300]], g: 0.4, a: 0.002, d: 0.25, to: out });
+          break;
+        }
+        case 'm_abyss': {
+          if (o.stage) { strike(t, out, [[760, 0.2, 0.25], [1730, 0.1, 0.2]], { g: 0.08, hp: 1500, at: [0, 0.05, 0.11, 0.16, 0.24, 0.3], lv: [1, 0.8, 0.9, 0.6, 0.5, 0.4] }); tn({ t, f0: 60, f1: 35, d: 0.6, g: 0.3, to: out, type: 'sine' }); break; }
+          tn({ t, f0: 44, f1: 33, d: 1.6, a: 0.05, g: 0.4, to: out, type: 'sine' });
+          nz({ t, buf: 'brown', f: [['lowpass', 200, 0.8, 70, 1.5]], g: 0.5, a: 0.02, d: 1.5, to: out });
+          break;
+        }
+      }
+      return;
+    }
+    if (kind === 'kill') {
+      if (!voice(1.5)) return;
+      const out = dest(pos || null, 0.5); out.gain.value = 0.45;
+      switch (M.tone) {
+        case 'gold': ringOf(t + (o.late ? 0 : 0.05), out, 0.5, 1.2, 190); break;
+        case 'air': nz({ t, buf: 'pink', f: [['bandpass', 800, 1.2, 300, 1]], g: 0.18, a: 0.1, d: 1.0, to: out }); break;
+        case 'void': tn({ t, f0: 70, f1: 30, d: 0.7, g: 0.3, to: out, type: 'sine' }); nz({ t, buf: 'brown', f: [['lowpass', 300, 0.8, 80, 0.6]], g: 0.35, a: 0.05, d: 0.6, to: out }); break;
+        case 'buzz': tn({ t, f0: 200, f1: 150, d: 0.5, a: 0.02, g: 0.05, to: out, type: 'sawtooth', lp: 1500 }); break;
+        case 'heat': strike(t, out, [[2600, 0.08, 0.15], [3900, 0.05, 0.1]], { g: 0.04, hp: 2500, at: [0, 0.03, 0.07, 0.1], lv: [1, 0.8, 0.6, 0.5] }); break;
+        case 'glass': if (o.late) { strike(t, out, [[1900, 0.2, 0.5], [3300, 0.12, 0.35], [5100, 0.08, 0.25]], { g: 0.1, hp: 2500, at: [0, 0.02, 0.05], lv: [1, 0.7, 0.5] }); } else nz({ t, buf: 'white', f: [['bandpass', 4000, 2]], g: 0.06, a: 0.02, d: 0.25, to: out }); break;
+        case 'water': nz({ t, buf: 'pink', f: [['bandpass', 500, 0.7, 200, 0.4]], g: 0.35, a: 0.01, d: 0.45, to: out }); break;
+        case 'crack': nz({ t, buf: 'white', f: [['highpass', 2400]], g: 0.1, a: 0.002, d: 0.3, to: out }); break;
+      }
+    }
+  };
+
+  // ---- the armour workshop's work (forge.js, forgeroom.js FR.strike): kind 'roll' (three blows on the anvil, the last the hardest),
+  // 'apply' (one heavy blow, then the piece plunged hissing into the slack tub), 'fix' (two blows and the quick taps of planishing).
+  // A blow: the knock of the hammer's mass, a crack of noise, then the anvil's steel ringing (its modes, the higher dying first) ----
+  const blowIn = (L, R, i0, k, sr) => {
+    if (i0 >= L.length) return;
+    const f = vr(1180, 0.05);
+    knockIn(L, R, i0, vr(820, 0.08), 0.9 * k, 0, sr);
+    thudIn(L, R, i0, 2600, 0.004, 0.5 * k, sr);
+    ringIn(L, R, i0, [[f, 0.55, 0.62], [f * 1.97, 0.38, 0.42], [f * 3.21, 0.24, 0.24], [f * 4.66, 0.13, 0.13], [f * 0.52, 0.2, 0.3]], 0.55 * k, 1.4 * k, Math.random() * 0.3 - 0.2, sr);
+  };
+  // the quench: a hiss rising at once and falling away over a second, jagged with the boiling; bubbles bursting through it
+  const quenchIn = (L, R, i0, d, sr) => {
+    const n = Math.min(L.length - i0, Math.round(d * sr)); if (n <= 0) return;
+    const x = new Float32Array(n), y = new Float32Array(n);
+    let s = 1;
+    for (let j = 0; j < n; j++) { if (j % 40 === 0) s += (0.3 + Math.random() * 1.4 - s) * 0.5; const u = j / n, e = Math.min(1, j / (0.012 * sr)) * Math.pow(1 - u, 1.4); x[j] = (Math.random() * 2 - 1) * e * s; y[j] = x[j]; }
+    bqRun(x, 'bp', 4200, 0.7, sr); bqRun(y, 'bp', 1500, 1.2, sr);
+    for (let j = 0; j < n; j++) { const v = x[j] * 1.1 + y[j] * 0.45; L[i0 + j] += v * vr(1, 0.05); R[i0 + j] += v * vr(1, 0.05); }
+    for (let i = 0; i < 16; i++) bubIn(L, R, i0 + Math.round(Math.random() * d * 0.6 * sr), vr(700, 0.4), vr(0.02, 0.4), 0.08 + Math.random() * 0.1, sr);
+  };
+  const FORGE = {
+    roll: [3, 1.5, (L, R, sr, at) => { blowIn(L, R, 0, 0.75, sr); blowIn(L, R, at(0.16), 0.8, sr); blowIn(L, R, at(0.43), 1, sr); }],
+    apply: [3, 2.2, (L, R, sr, at) => { blowIn(L, R, 0, 1, sr); lowIn(L, R, 0, 150, 80, 0.05, 0.25, sr); quenchIn(L, R, at(0.34), 1.6, sr); }],
+    fix: [3, 1.4, (L, R, sr, at) => { blowIn(L, R, 0, 0.85, sr); blowIn(L, R, at(0.19), 0.7, sr); for (const s of [0.32, 0.42, 0.5]) blowIn(L, R, at(s + Math.random() * 0.02), 0.32, sr); }],
+  };
+  A.forge = function (kind) {
+    if (!ctx) return;
+    const F = FORGE[kind] || FORGE.roll;
+    fxPlay('forge:' + kind, F[0], F[1], F[2], kind === 'apply' ? 0.36 : 0.32, null, 0.22, vr(1, 0.02), 9000);
   };
 })();

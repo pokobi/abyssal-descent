@@ -1,0 +1,753 @@
+'use strict';
+// 降下口 (the hall of descent): the room you stand in between runs, solo side (docs/game_rework_spec.md 13).
+// Built as area 0 of its own (no foes, no saving): a hall with its stations (the difficulty stele, the class bench, the merit table, the
+// codex lectern, the training door, the gathering bell), the lift down in the north and the firing range off the east wall.
+// What it looks like may be drawn by G.LobbyLook (its build / station / dummy); what stops you is always made here, from LAYOUT.
+// The shared game is laid over it from outside through L.hooks (all null here); nothing of it is written in this file.
+(function () {
+  const L = (G.Lobby = {});
+  const U = G.U;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const GM = () => G.game, P = () => G.player;
+
+  // ---------------- the layout ----------------
+  // metres; the hall's middle on the floor is (0, 0, 0), the floor is y = 0, north is -z. The world itself starts at 0 (world.js hashes and
+  // casts rays from there), so everything stands at its place + origin in the world: L.toWorld.
+  L.LAYOUT = {
+    origin: { x: 17, z: 21 },
+    W: 80, D: 36,
+    wall: 0.6,
+    hall: { x0: -15, x1: 15, z0: -12, z1: 12, h: 7 },
+    // the lift: its floor 6 x 6 m, reached through the gap in the north wall; the shaft over it rises to y 12
+    lift: { x: 0, z: -15.5, w: 6, d: 6, gap: { x0: -3, x1: 3, h: 5 }, shaftH: 12, sign: { x: 0, y: 6, z: -11.93, w: 4.4 }, ring: 2.35 },
+    // the stations: where they stand, their footprint (w along x, d along z), height, and the way they face
+    stations: {
+      stele: { x: -5, z: -9.5, w: 1.8, d: 0.8, h: 2.8, face: 'pz', name: '難易度の碑', icon: '🗿' },
+      armory: { x: -13.5, z: -3, w: 1.0, d: 3.2, h: 2.2, face: 'px', name: '装備台', icon: '⚔️' },
+      merit: { x: -13.5, z: 4, w: 1.4, d: 1.4, h: 1.2, face: 'px', name: '功績の台', icon: '🏅' },
+      codex: { x: 13.5, z: 6, w: 1.0, d: 1.0, h: 1.25, face: 'nx', name: '図鑑の書見台', icon: '📖' },
+      training: { x: -9, z: 12, w: 2.6, d: 0.3, h: 3.4, face: 'nz', name: '訓練場の扉', icon: '📘' },
+      bell: { x: 8, z: 9.5, w: 2.2, d: 1.0, h: 3.4, face: 'nz', name: '合流の鐘', icon: '🔔' },
+    },
+    entry: { x: 0, z: 9, yaw: 0 },
+    pillars: [[-8, -4], [8, -4], [-8, 4], [8, 4]], pillarS: 1.1,
+    // the firing range: off the gap in the east wall, the line to shoot from at x = 18, three targets 10 / 25 / 40 m beyond it
+    range: {
+      x0: 15, x1: 60, z0: -8, z1: 0, h: 6, gap: { z0: -7, z1: -1, h: 4.2 }, line: 18,
+      targets: [{ x: 28, z: -4 }, { x: 43, z: -4 }, { x: 58, z: -4 }],
+      levers: { kind: { x: 16.8, z: -7.35, face: 'pz' }, power: { x: 16.8, z: -0.65, face: 'nz' } },
+      board: { x: 21, y: 4.6, z: -4, w: 4.8 },
+    },
+  };
+  const LA = L.LAYOUT, O = LA.origin;
+  L.toWorld = (x, y, z) => V(x + O.x, y, z + O.z);
+  const FACE = { pz: 0, nz: Math.PI, px: Math.PI / 2, nx: -Math.PI / 2 };
+
+  // the seams the shared game fills in (js/coop): null in solo
+  //  canDescend() -> true | false | a reason (string): may the lift leave now; onBoard(on): you stepped on / off the lift; descend(): leave
+  //  (instead of solo's start); canSetDiff() -> bool: may the difficulty be changed here; onDiff(d): it was; onClass(id): you changed class;
+  //  bell(): the gathering bell rung; onEnter(): you stand in the hall; onReturn() -> true when it took the way back from a run over itself
+  L.hooks = { canDescend: null, onBoard: null, descend: null, canSetDiff: null, onDiff: null, onClass: null, bell: null, onEnter: null, onReturn: null };
+
+  // the HUD in the hall: nothing of money or of a run's clock (body.in-lobby: game.js setWorld)
+  { const st = document.createElement('style'); st.textContent = 'body.in-lobby #coins, body.in-lobby #coin-pops, body.in-lobby #run-meta { display: none !important; }'; document.head.appendChild(st); }
+  // in the hall and playing (paused or behind one of its screens included): what the hall's rules hang on
+  Object.defineProperty(L, 'active', { get: () => !!(G.world && G.world.lobby && GM() && GM().stage === 'lobby') });
+
+  // the hall's own stone: dark, iron and old gold, lamp-lit (textures.js materials)
+  if (G.Tex && G.Tex.BIOMES && G.Tex.BIOMES.gate) {
+    G.Tex.BIOMES.lobby = Object.assign({}, G.Tex.BIOMES.gate, {
+      name: '降下口', stone: '#7a746b', stone2: '#666058', floor: '#5c564e', trim: '#a08c66', rock: '#48433d', wood: '#5a4634',
+      fog: '#0b0a09', fogD: 0.012, hemiS: '#6c6874', hemiG: '#1e1812', amb: 0.42, moon: '#d8b888', moonI: 0.45, torch: '#ffa050', cloth: '#4a1a16', grates: false,
+    });
+  }
+
+  // ---------------- the targets: kinds and strengths ----------------
+  const KINDS = ['plain', 'armored', 'weak'];
+  const KIND = {
+    plain: { name: 'ふつう', desc: '体と頭だけの的' },
+    armored: { name: '装甲つき', desc: '正面の装甲（正面からの攻撃を軽減）とシールド' },
+    weak: { name: '弱点つき', desc: '胸に光る弱点（頭と同じ大きなダメージ）' },
+  };
+  const POWERS = [1, 7, 14, 21];
+  const DUMMY_BASE = 100; // (the hp of an ordinary foe of the first area before the depth's growth: between a skeleton and a beetle)
+  const range = { kind: 'plain', power: 1 };
+  // what a foe of area n of the chosen difficulty has (enemies.js: level growth, runplan.js hpMul, game.js setupObjective's toughness)
+  L.dummyHp = function (n) {
+    const R = G.Run, lv = R.enemyLv(n) - 1, f = (1 + 0.11 * lv) * Math.pow(1.015, lv), tough = Math.min(1.3, 1.14 + n * 0.006);
+    return Math.max(1, Math.round(DUMMY_BASE * f * R.hpMul(n) * tough));
+  };
+
+  // ---------------- building the hall (area 0) ----------------
+  let PLANE = null;
+  const plane = () => { if (!PLANE) { PLANE = new THREE.PlaneGeometry(1, 1); PLANE.userData.shared = true; } return PLANE; };
+  // a drawn board of text: a canvas on a plane (or a sprite, always turned to you)
+  function board(w, wm, hm, pxW, pxH, sprite) {
+    const c = document.createElement('canvas'); c.width = pxW; c.height = pxH;
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.own = true;
+    const o = { transparent: true, depthWrite: false, fog: false, toneMapped: false, map: tex };
+    const m = sprite ? new THREE.Sprite(new THREE.SpriteMaterial(o)) : new THREE.Mesh(plane(), new THREE.MeshBasicMaterial(Object.assign(o, { side: THREE.DoubleSide })));
+    m.scale.set(wm, hm, 1);
+    w.group.add(m);
+    return { c, g: c.getContext('2d'), tex, m, sig: '' };
+  }
+  const FONT = '"Noto Sans JP","Segoe UI Emoji",sans-serif';
+  function plate(b, col) {
+    const { g, c } = b; g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = 'rgba(10,8,6,0.72)'; g.beginPath(); if (g.roundRect) g.roundRect(4, 4, c.width - 8, c.height - 8, 18); else g.rect(4, 4, c.width - 8, c.height - 8); g.fill();
+    g.strokeStyle = col || '#b89a5a'; g.globalAlpha = 0.65; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+  }
+  function text(b, s, x, y, size, col, weight) {
+    const g = b.g, f = (z) => (weight || 800) + ' ' + z + 'px ' + FONT, room = b.c.width - 56;
+    g.font = f(size);
+    const wd = g.measureText(s).width; if (wd > room) g.font = f(Math.floor(size * room / wd));
+    g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 10;
+    if (G.Icons && G.Icons.fillText) G.Icons.fillText(g, s, x, y); else g.fillText(s, x, y);
+    g.shadowBlur = 0;
+  }
+
+  L.build = function () {
+    const w = new G.World(LA.W, LA.D, 'lobby');
+    w.lobby = true;
+    const look = G.LobbyLook && G.LobbyLook.build ? G.LobbyLook : null;
+    const refs = (w.lobbyRefs = { stations: {}, levers: {}, ring: null, ringBack: null, sign: null, board: null });
+    const sh = (a) => [a[0] + O.x, a[1], a[2] + O.z, a[3] + O.x, a[4], a[5] + O.z];
+    // what stops you: always a collider of the layout; drawn by this file only when there is no look
+    const solid = (mk, x0, y0, z0, x1, y1, z1, o) => {
+      const a = sh([x0, y0, z0, x1, y1, z1]);
+      if (!look) return w.solid(mk, ...a, o);
+      const c = w.addCollider(...a, { surf: mk === 'iron' ? 'metal' : mk.startsWith('wood') ? 'wood' : 'stone' });
+      c.vis = true; c.mk = mk; return c;
+    };
+    const vis = (mk, x0, y0, z0, x1, y1, z1, o) => { if (!look) w.visual(mk, ...sh([x0, y0, z0, x1, y1, z1]), o); };
+    const H = LA.hall, t = LA.wall, lf = LA.lift, rg = LA.range, sH = lf.shaftH;
+    // floors (and a slab under all of them: nothing falls out of the hall)
+    w.addCollider(-1 + O.x - 16, -3, -1 + O.z - 19, 62 + O.x, -0.4, 14 + O.z);
+    solid('floor', H.x0, -0.4, H.z0, H.x1, 0, H.z1, { uv: 2.5 });
+    solid('floor', lf.gap.x0, -0.4, H.z0 - t, lf.gap.x1, 0, H.z0, { uv: 2.5 });
+    solid('iron', lf.x - lf.w / 2, -0.4, lf.z - lf.d / 2, lf.x + lf.w / 2, 0, H.z0 - t, { uv: 1.5 });
+    solid('floor', H.x1, -0.4, rg.gap.z0, H.x1 + t, 0, rg.gap.z1, { uv: 2.5 });
+    solid('cobble', H.x1 + t, -0.4, rg.z0, rg.x1, 0, rg.z1, { uv: 2.5 });
+    // the hall's walls, the gaps to the lift (north) and to the range (east), the ceiling
+    solid('wall', H.x0 - t, 0, H.z0 - t, H.x0, H.h, H.z1 + t, { uv: 3 });
+    solid('wall', H.x0 - t, 0, H.z1, H.x1 + t, H.h, H.z1 + t, { uv: 3 });
+    solid('wall', H.x0 - t, 0, H.z0 - t, lf.gap.x0, H.h, H.z0, { uv: 3 });
+    solid('wall', lf.gap.x1, 0, H.z0 - t, H.x1 + t, H.h, H.z0, { uv: 3 });
+    solid('wall', lf.gap.x0, lf.gap.h, H.z0 - t, lf.gap.x1, H.h, H.z0, { uv: 3 });
+    solid('wall', H.x1, 0, H.z0 - t, H.x1 + t, H.h, rg.gap.z0, { uv: 3 });
+    solid('wall', H.x1, 0, rg.gap.z1, H.x1 + t, H.h, H.z1 + t, { uv: 3 });
+    solid('wall', H.x1, rg.gap.h, rg.gap.z0, H.x1 + t, H.h, rg.gap.z1, { uv: 3 });
+    solid('block', H.x0 - t, H.h, H.z0 - t, H.x1 + t, H.h + 0.6, H.z1 + t, { uv: 3 });
+    // the shaft round the lift
+    const lx0 = lf.x - lf.w / 2, lx1 = lf.x + lf.w / 2, lz0 = lf.z - lf.d / 2;
+    solid('rock', lx0 - t, 0, lz0 - t, lx0, sH, H.z0 - t, { uv: 3 });
+    solid('rock', lx1, 0, lz0 - t, lx1 + t, sH, H.z0 - t, { uv: 3 });
+    solid('rock', lx0 - t, 0, lz0 - t, lx1 + t, sH, lz0, { uv: 3 });
+    solid('rock', lx0 - t, sH, lz0 - t, lx1 + t, sH + 0.5, H.z0 - t, { uv: 3 });
+    // the range: its walls and roof
+    solid('wall', H.x1 + t, 0, rg.z0 - t, rg.x1 + t, rg.h, rg.z0, { uv: 3 });
+    solid('wall', H.x1 + t, 0, rg.z1, rg.x1 + t, rg.h, rg.z1 + t, { uv: 3 });
+    solid('wall', rg.x1, 0, rg.z0, rg.x1 + t, rg.h, rg.z1, { uv: 3 });
+    solid('block', H.x1 + t, rg.h, rg.z0 - t, rg.x1 + t, rg.h + 0.5, rg.z1 + t, { uv: 3 });
+    // pillars
+    const ps = LA.pillarS / 2;
+    for (const [x, z] of LA.pillars) {
+      const c = w.addCollider(x - ps + O.x, 0, z - ps + O.z, x + ps + O.x, H.h, z + ps + O.z); c.vis = true; c.mk = 'block';
+      if (!look) G.Props.pillarSquare(w, x + O.x, z + O.z, 0, H.h, LA.pillarS - 0.3, 'block');
+    }
+    // the stations and the levers: their footprints
+    const merit = !!(G.Meta && G.Meta.openTable);
+    for (const id in LA.stations) {
+      const s = LA.stations[id]; if (id === 'merit' && !merit) continue;
+      if (id !== 'training') { const c = w.addCollider(s.x - s.w / 2 + O.x, 0, s.z - s.d / 2 + O.z, s.x + s.w / 2 + O.x, s.h, s.z + s.d / 2 + O.z); c.vis = true; c.mk = 'block'; }
+    }
+    for (const k in rg.levers) { const v = rg.levers[k]; w.addCollider(v.x - 0.2 + O.x, 0, v.z - 0.2 + O.z, v.x + 0.2 + O.x, 1.15, v.z + 0.2 + O.z, { surf: 'metal' }); }
+    if (look) {
+      try { look.build(w, LA); } catch (e) { console.warn('lobby look failed', e); }
+      if (!w.lightSources.length) {
+        for (const [x, y, z, i, r] of [[0, 5.5, 0, 14, 20], [-9, 4.5, -8, 9, 14], [9, 4.5, -8, 9, 14], [-9, 4.5, 8, 9, 14], [9, 4.5, 8, 9, 14], [0, 5, -15.5, 10, 12], [30, 4.5, -4, 9, 16], [48, 4.5, -4, 9, 16]]) w.addLight(x + O.x, y, z + O.z, { flame: 0, emit: false, intensity: i, range: r });
+      }
+    } else dress(w);
+    // the stations drawn: the look's own, else plain ones (dress); their names hung over them
+    for (const id in LA.stations) {
+      const s = LA.stations[id]; if (id === 'merit' && !merit) continue;
+      let o = null;
+      if (G.LobbyLook && G.LobbyLook.station) { try { o = G.LobbyLook.station(id); } catch (e) { console.warn('lobby station', id, e); } }
+      if (o) { o.position.set(s.x + O.x, 0, s.z + O.z); o.rotation.y = FACE[s.face] || 0; w.group.add(o); refs.stations[id] = o; }
+      else if (!look) station(w, id, s);
+      if (!(G.LobbyLook && G.LobbyLook.noLabels)) G.Props.label(w, `${s.icon} ${s.name}`, s.x + O.x, s.h + 0.75, s.z + O.z + (s.face === 'nz' ? -0.4 : 0), FACE[s.face] || 0, 2.4, { size: 70 });
+    }
+    for (const k in rg.levers) { const v = rg.levers[k]; refs.levers[k] = lever(w, v); }
+    // the line to shoot from
+    vis('trim', rg.line - 0.08, 0, rg.z0, rg.line + 0.08, 0.015, rg.z1, { uv: 1 });
+    // the lift: a ring on its floor that fills while you stand on it, and the sign of the difficulty it goes down to
+    {
+      const R0 = lf.ring, mk = (op) => new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+      const back = new THREE.Mesh(new THREE.RingGeometry(R0 - 0.16, R0, 64, 1), mk(0.12)); back.rotation.x = -Math.PI / 2; back.position.set(lf.x + O.x, 0.025, lf.z + O.z); w.group.add(back);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(R0 - 0.16, R0, 64, 1, Math.PI / 2, -Math.PI * 2), mk(0.85)); ring.rotation.x = -Math.PI / 2; ring.position.set(lf.x + O.x, 0.03, lf.z + O.z);
+      ring.geometry.setDrawRange(0, 0); w.group.add(ring);
+      refs.ring = ring; refs.ringBack = back;
+      const sg = lf.sign; refs.sign = board(w, sg.w, sg.w * 0.25, 1024, 256, false); refs.sign.m.position.set(sg.x + O.x, sg.y, sg.z + O.z);
+      const bd = rg.board; refs.board = board(w, bd.w, bd.w * 0.19, 1024, 196, false); refs.board.m.position.set(bd.x + O.x, bd.y, bd.z + O.z); refs.board.m.rotation.y = -Math.PI / 2;
+    }
+    // nothing in the hall burns you (a brazier's flames are only light here)
+    w.fireSpots = [];
+    w.spawn = { x: LA.entry.x + O.x, y: 0, z: LA.entry.z + O.z, yaw: LA.entry.yaw };
+    w.buildNav();
+    // the title's camera: drifting slowly in the south-west of the hall, looking at the lift
+    w.titleCam = (cam, tt) => {
+      cam.position.set(O.x - 6 + Math.sin(tt * 0.05) * 3.5, 3.1 + Math.sin(tt * 0.09) * 0.35, O.z + 7.5 + Math.cos(tt * 0.04) * 1.2);
+      cam.lookAt(O.x + Math.sin(tt * 0.03) * 1.5, 2.6, O.z + lf.z + 2);
+    };
+    drawSign(w); drawBoard(w);
+    return w;
+  };
+
+  // the plain look of the hall, when there is no other (the lamps, the chandeliers, the banners of the difficulties cleared)
+  function dress(w) {
+    const PR = G.Props, H = LA.hall, rg = LA.range, lf = LA.lift, X = (x) => x + O.x, Z = (z) => z + O.z;
+    // trim along the foot and the top of the walls, beams under the ceiling
+    for (const [x0, z0, x1, z1] of [[H.x0, H.z0, H.x0 + 0.12, H.z1], [H.x1 - 0.12, H.z0, H.x1, H.z1], [H.x0, H.z1 - 0.12, H.x1, H.z1], [H.x0, H.z0, H.x1, H.z0 + 0.12]]) {
+      w.visual('trim', X(x0), 0, Z(z0), X(x1), 0.35, Z(z1), { uv: 1 });
+      w.visual('trim', X(x0), H.h - 0.4, Z(z0), X(x1), H.h - 0.2, Z(z1), { uv: 1 });
+    }
+    for (let z = H.z0 + 3; z < H.z1; z += 6) w.visual('woodDark', X(H.x0), H.h - 0.7, Z(z - 0.3), X(H.x1), H.h, Z(z + 0.3), { uv: 2 });
+    // a runner of old red from the entry to the lift
+    PR.rug(w, X(0), Z(-1.5), 0.01, 3, 19, [0.36, 0.1, 0.08]);
+    // the lift: an iron rim, chains up into the shaft, a winch over it
+    for (const [x0, z0, x1, z1] of [[lf.x - lf.w / 2, lf.z - lf.d / 2, lf.x - lf.w / 2 + 0.2, H.z0 - 0.6], [lf.x + lf.w / 2 - 0.2, lf.z - lf.d / 2, lf.x + lf.w / 2, H.z0 - 0.6], [lf.x - lf.w / 2, lf.z - lf.d / 2, lf.x + lf.w / 2, lf.z - lf.d / 2 + 0.2]]) w.visual('brass', X(x0), 0, Z(z0), X(x1), 0.06, Z(z1), { uv: 1 });
+    for (const [x, z] of [[-2.7, -18.2], [2.7, -18.2], [-2.7, -12.9], [2.7, -12.9]]) PR.chain(w, X(x), 0.05, Z(z), lf.shaftH - 0.4);
+    w.visual('iron', X(-3), lf.shaftH - 1.4, Z(-16.3), X(3), lf.shaftH - 0.8, Z(-14.7), { uv: 1 });
+    w.visual('woodDark', X(-3), lf.shaftH - 0.8, Z(-18.5), X(3), lf.shaftH - 0.4, Z(-12.6), { uv: 2 });
+    // light: chandeliers over the hall, lamps on the walls, braziers at the lift's mouth, lamps down the range
+    PR.chandelier(w, X(0), 4.7, Z(-2), H.h);
+    PR.chandelier(w, X(0), 4.9, Z(7), H.h);
+    for (const z of [-8, 0, 8]) PR.torch(w, X(H.x0), 2.9, Z(z), 'px');
+    for (const z of [-9, 1, 10]) PR.torch(w, X(H.x1), 2.9, Z(z), 'nx');
+    for (const x of [-3.5, 3.5, 12]) PR.torch(w, X(x), 2.9, Z(H.z1), 'nz');
+    for (const x of [-10, 10]) PR.torch(w, X(x), 2.9, Z(H.z0), 'pz');
+    PR.torch(w, X(lf.x - lf.w / 2), 3.2, Z(lf.z), 'px'); PR.torch(w, X(lf.x + lf.w / 2), 3.2, Z(lf.z), 'nx');
+    for (const x of [-4.6, 4.6]) PR.brazier(w, X(x), 0, Z(H.z0 + 1.4), 1, false);
+    for (const x of [24, 38, 52]) PR.torch(w, X(x), 3, Z(rg.z0), 'pz');
+    for (const x of [31, 45]) PR.torch(w, X(x), 3, Z(rg.z1), 'nz');
+    // the banners of the difficulties cleared, on the north wall (extra: one for the highest level cleared, its number on the sign)
+    const rec = G.Run.rec(), D = G.Run.DIFFS, ex = Object.keys(rec).filter((k) => /^extra\d+$/.test(k) && rec[k]).map((k) => +k.slice(5));
+    const flags = ['easy', 'normal', 'hard'].filter((k) => rec[k]).map((k) => [D[k].col, D[k].name]);
+    if (ex.length) flags.push([D.extra.col, `${D.extra.name} ${Math.max(...ex)}`]);
+    flags.forEach(([col, name], i) => {
+      const x = -13 + i * 2.2;
+      PR.banner(w, X(x), 6.2, Z(H.z0), 'pz', 2.8, col);
+      PR.label(w, name, X(x), 3.05, Z(H.z0 + 0.25), 0, 1.6, { size: 64, color: col });
+    });
+  }
+  // a station drawn plainly (no look)
+  function station(w, id, s) {
+    const X = (x) => x + s.x + O.x, Z = (z) => z + s.z + O.z, ry = FACE[s.face] || 0;
+    const box = (mk, x0, y0, z0, x1, y1, z1, o) => w.visual(mk, X(x0), y0, Z(z0), X(x1), y1, Z(z1), o || { uv: 1 });
+    if (id === 'stele') {
+      box('trim', -0.9, 0, -0.4, 0.9, 0.3, 0.4);
+      box('block', -0.7, 0.3, -0.25, 0.7, 2.6, 0.25, { uv: 1.2 });
+      box('gold', -0.75, 2.6, -0.3, 0.75, 2.8, 0.3);
+      box('gold', -0.5, 1.4, 0.25, 0.5, 1.45, 0.27);
+    } else if (id === 'armory') {
+      G.Props.weaponRack(w, X(0), Z(0), 0, false);
+      box('woodDark', -0.5, 0, -1.6, 0.5, 0.12, 1.6);
+    } else if (id === 'merit') {
+      box('trim', -0.7, 0, -0.7, 0.7, 0.25, 0.7);
+      box('block', -0.55, 0.25, -0.55, 0.55, 1.0, 0.55);
+      box('brass', -0.6, 1.0, -0.6, 0.6, 1.2, 0.6);
+    } else if (id === 'codex') {
+      box('woodDark', -0.12, 0, -0.12, 0.12, 1.05, 0.12);
+      box('woodDark', -0.45, 1.05, -0.4, 0.45, 1.15, 0.4);
+      box('cloth', -0.32, 1.15, -0.25, 0.32, 1.22, 0.25);
+    } else if (id === 'training') {
+      box('woodDark', -1.2, 0, -0.28, 1.2, 3.2, -0.02, { uv: 1.5 });
+      for (const y of [0.6, 1.6, 2.6]) box('iron', -1.2, y, -0.31, 1.2, y + 0.12, -0.02);
+      box('trim', -1.4, 3.2, -0.3, 1.4, 3.5, 0);
+    } else if (id === 'bell') {
+      for (const x of [-1.0, 1.0]) box('woodDark', x - 0.12, 0, -0.12, x + 0.12, 3.2, 0.12);
+      box('woodDark', -1.2, 3.2, -0.15, 1.2, 3.45, 0.15);
+      box('iron', -0.08, 2.95, -0.08, 0.08, 3.2, 0.08);
+      w.deferred.push((grp) => {
+        // a cast bell: crown, waist, the flared sound bow and its lip (turned from one profile, its inside hollow), a clapper hanging in it
+        const pr = [[0, 0.64], [0.14, 0.63], [0.2, 0.58], [0.23, 0.46], [0.25, 0.32], [0.29, 0.18], [0.37, 0.07], [0.45, 0], [0.44, -0.03], [0.36, 0.02], [0.27, 0.14], [0.22, 0.3], [0.2, 0.46], [0.15, 0.56], [0, 0.58]];
+        const b = new THREE.Mesh(new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 32), w.mats.brass);
+        b.scale.setScalar(1.45); b.position.set(X(0), 2.02, Z(0)); grp.add(b);
+        const cl = new THREE.Mesh(G.Props.PG.sph || new THREE.SphereGeometry(1, 12, 8), w.mats.iron); cl.scale.setScalar(0.09); cl.position.set(X(0), 2.12, Z(0)); grp.add(cl);
+      });
+    }
+    void ry;
+  }
+  // a lever on its post: the handle swings to one notch per setting (refs.levers.kind / .power: { arm, n })
+  function lever(w, v) {
+    const g = new THREE.Group(); g.position.set(v.x + O.x, 0, v.z + O.z); g.rotation.y = FACE[v.face] || 0;
+    const M = w.mats, PG = G.Props.PG;
+    let o = null;
+    if (G.LobbyLook && G.LobbyLook.lever) { try { o = G.LobbyLook.lever(); } catch (e) { console.warn('lobby lever', e); } }
+    if (o) g.add(o);
+    else {
+      const post = new THREE.Mesh(PG.box, M.iron); post.scale.set(0.34, 1.0, 0.24); post.position.y = 0.5; g.add(post);
+      const head = new THREE.Mesh(PG.box, M.brass); head.scale.set(0.42, 0.14, 0.3); head.position.y = 1.05; g.add(head);
+    }
+    const arm = new THREE.Group(); arm.position.set(0, 1.08, 0.12); g.add(arm);
+    const rod = new THREE.Mesh(PG.cyl8, M.iron); rod.scale.set(0.03, 0.5, 0.03); rod.position.y = 0.25; arm.add(rod);
+    const knob = new THREE.Mesh(PG.sph, M.brass); knob.scale.setScalar(0.07); knob.position.y = 0.52; arm.add(knob);
+    w.group.add(g);
+    return { g, arm };
+  }
+
+  // ---------------- the signs ----------------
+  function drawSign(w) {
+    const b = w && w.lobbyRefs && w.lobbyRefs.sign; if (!b) return;
+    const R = G.Run, D = R.def(), sig = R.key();
+    if (b.sig === sig) return; b.sig = sig;
+    plate(b, D.col);
+    text(b, `⬇ 昇降機 — ${D.icon} ${R.label()}`, b.c.width / 2, b.c.height * 0.42, 96, D.col, 900);
+    text(b, `乗って ${LIFT_T} 秒で降下　全 ${D.areas} エリア`, b.c.width / 2, b.c.height * 0.78, 40, '#d8c8a8', 700);
+    b.tex.needsUpdate = true;
+  }
+  function drawBoard(w) {
+    const b = w && w.lobbyRefs && w.lobbyRefs.board; if (!b) return;
+    const R = G.Run, hp = L.dummyHp(range.power), sig = range.kind + range.power + R.key();
+    if (b.sig === sig) return; b.sig = sig;
+    plate(b);
+    text(b, `的：${KIND[range.kind].name}　強さ：エリア ${range.power} 相当（${R.label()}）`, b.c.width / 2, b.c.height * 0.38, 54, '#f0d890', 900);
+    text(b, `体力 ${U.fmt(hp)}${range.kind === 'armored' ? `　シールド ${U.fmt(Math.round(hp * ARMOR_SHIELD))}` : ''}　—　${KIND[range.kind].desc}`, b.c.width / 2, b.c.height * 0.74, 34, '#d8c8a8', 700);
+    b.tex.needsUpdate = true;
+  }
+
+  // ---------------- the targets ----------------
+  const ARMOR_FRONT = 0.6, ARMOR_SHIELD = 0.3;
+  let dmats = null;
+  const dmat = () => dmats || (dmats = {
+    straw: new THREE.MeshStandardMaterial({ color: 0xb09a6a, roughness: 0.95 }),
+    rope: new THREE.MeshStandardMaterial({ color: 0x6a5434, roughness: 0.9 }),
+    plate: new THREE.MeshStandardMaterial({ color: 0x8a8a8e, roughness: 0.45, metalness: 0.8 }),
+    weak: new THREE.MeshStandardMaterial({ color: 0x401008, emissive: 0xff5a20, emissiveIntensity: 1.6, roughness: 0.4 }),
+  });
+  // a target's body, facing +z (it is turned toward the line): userData.head = the middle of its head, userData.h = its height
+  function dummyModel(kind) {
+    if (G.LobbyLook && G.LobbyLook.dummy) { try { const o = G.LobbyLook.dummy(kind); if (o) return o; } catch (e) { console.warn('lobby dummy', e); } }
+    const g = new THREE.Group(), PG = G.Props.PG, M = G.world.mats, D = dmat();
+    const add = (geo, mat, x, y, z, sx, sy, sz, rx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); if (rx) m.rotation.x = rx; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    add(PG.cyl, M.iron, 0, 0.05, 0, 0.42, 0.1, 0.42);
+    add(PG.cyl8, M.woodDark, 0, 0.45, 0, 0.06, 0.8, 0.06);
+    add(PG.cyl, D.straw, 0, 1.1, 0, 0.34, 0.86, 0.28);
+    add(PG.cyl8, M.woodDark, 0, 1.28, 0, 0.05, 0.05, 0.05).scale.set(0.95, 0.05, 0.05);
+    for (const y of [0.82, 1.38]) add(PG.torus, D.rope, 0, y, 0, 0.35, 0.29, 0.6, Math.PI / 2);
+    add(PG.sph, D.straw, 0, 1.68, 0, 0.19, 0.2, 0.19);
+    if (kind === 'armored') {
+      add(PG.box, D.plate, 0, 1.12, 0.27, 0.62, 0.72, 0.05);
+      add(PG.box, D.plate, 0, 1.7, 0.17, 0.34, 0.16, 0.05);
+    }
+    if (kind === 'weak') { const s = add(PG.sph, D.weak, 0, 1.15, 0.27, 0.13, 0.13, 0.06); g.userData.weakMesh = s; g.userData.weak = V(0, 1.15, 0.3); }
+    g.userData.head = 1.68; g.userData.h = 1.9;
+    return g;
+  }
+  const dummies = [];
+  function clearDummies() {
+    for (const d of dummies) { d.alive = false; d.removed = true; if (d.holder.parent) d.holder.parent.remove(d.holder); if (d.board && d.board.m.parent) d.board.m.parent.remove(d.board.m); if (d.board) { d.board.tex.dispose(); d.board.m.material.dispose(); } }
+    const el = G.enemies.list; for (let i = el.length - 1; i >= 0; i--) if (el[i].lobbyDummy) el.splice(i, 1);
+    dummies.length = 0;
+  }
+  function spawnDummies() {
+    clearDummies();
+    const w = G.world; if (!w || !w.lobby) return;
+    LA.range.targets.forEach((s, i) => dummies.push(makeDummy(w, s, i)));
+  }
+  function makeDummy(w, s, i) {
+    const kind = range.kind, model = dummyModel(kind), ud = model.userData, hH = ud.head || 1.68, hT = ud.h || 1.9;
+    const pos = V(s.x + O.x, 0, s.z + O.z), yaw = -Math.PI / 2;
+    const holder = new THREE.Group(); holder.position.copy(pos); holder.rotation.y = yaw; holder.add(model); w.group.add(holder);
+    const hp = L.dummyHp(range.power), shield = kind === 'armored' ? Math.round(hp * ARMOR_SHIELD) : 0;
+    // local (x, y, z) of the body, turned with the yaw: forward (+z) looks down -x toward the line
+    const at = (lx, ly, lz) => V(pos.x - lz, ly, pos.z + lx);
+    const hitW = [{ w: at(0, hT * 0.29, 0), r: 0.36, part: 'body' }, { w: at(0, hT * 0.58, 0), r: 0.4, part: 'body' }, { w: at(0, hH, 0), r: 0.2, part: 'head' }];
+    if (kind === 'weak') { const p = ud.weak || V(0, hH - 0.53, 0.3); hitW.push({ w: at(p.x, p.y, p.z), r: 0.14, part: 'head' }); }
+    const bd = board(w, 2.2, 0.62, 512, 144, true); bd.m.position.set(pos.x, hT + 0.62, pos.z);
+    const T = {
+      isEnemy: true, custom: true, alive: true, noBar: true, ignoreCount: true, noReward: true, isTarget: true, lobbyDummy: true,
+      def: { id: 'lobby_dummy', name: '練習用の的', plan: 'target', frontArmor: kind === 'armored' ? ARMOR_FRONT : 0 },
+      st: {}, level: G.Run.enemyLv(range.power), hp, maxHp: hp, shield, maxShield: shield, radius: 0.45, height: hT, pos, vel: V(), yaw,
+      centerRef: V(pos.x, hT * 0.55, pos.z), hitW, bloodColor: 0xc8b070, lastHitT: -10, flinch: 0, elRes: null,
+      holder, model, board: bd, log: [], last: hp + shield, fallT: 0, idx: i, drawT: 0,
+      centerPos() { return this.centerRef.clone(); }, knockback() {},
+      remove() { this.removed = true; },
+      take(n) { if (n > 0) this.log.push([GM().time, n]); },
+      update(dt) {
+        if (this.removed) return;
+        G.combat.updateStatus(this, dt);
+        const tot = Math.max(0, this.hp) + this.shield;
+        if (tot < this.last - 1e-6) this.take(this.last - tot);
+        this.last = tot;
+        const now = GM().time; while (this.log.length && now - this.log[0][0] > 5) this.log.shift();
+        // knocked over: back, and up again
+        if (this.fallT > 0) { this.fallT = Math.max(0, this.fallT - dt); const k = this.fallT > 0.55 ? (0.9 - this.fallT) / 0.35 : this.fallT / 0.55; this.model.rotation.x = -1.2 * Math.sin(Math.min(1, k) * Math.PI / 2); }
+        else this.model.rotation.x = Math.sin(now * 30) * 0.04 * this.flinch;
+        this.flinch = Math.max(0, this.flinch - dt * 3);
+        if (ud.weakMesh) ud.weakMesh.material.emissiveIntensity = 1.3 + Math.sin(now * 4) * 0.5;
+        this.drawT -= dt; if (this.drawT <= 0) { this.drawT = 0.15; drawDps(this); }
+      },
+      // never dies: it takes the blow that would have, goes over and stands again full (no reward, no kill, no record: combat.js killEnemy)
+      die() {
+        this.take(this.last - this.shield);
+        this.hp = this.maxHp; this.shield = this.maxShield; this.last = this.hp + this.shield; this.fallT = 0.9;
+        G.fx.dmgNum(this.centerPos().add(V(0, 0.9, 0)), '撃破', 'shield');
+        G.sfx.impact && G.sfx.impact(this.centerPos(), 'wood');
+        return false;
+      },
+    };
+    G.enemies.add(T);
+    drawDps(T);
+    return T;
+  }
+  function dps(T) {
+    if (!T.log.length) return { dps: 0, sum: 0 };
+    const now = GM().time, sum = T.log.reduce((a, e) => a + e[1], 0), span = Math.min(5, Math.max(1, now - T.log[0][0]));
+    return { dps: sum / span, sum };
+  }
+  function drawDps(T) {
+    const b = T.board, d = dps(T), sig = Math.round(d.dps) + '/' + Math.round(d.sum) + '/' + Math.round(T.hp) + '/' + Math.round(T.shield);
+    if (b.sig === sig) return; b.sig = sig;
+    plate(b, d.dps > 0 ? '#f0c860' : '#6a5a40');
+    const W = b.c.width, Hh = b.c.height;
+    text(b, d.dps > 0 ? `毎秒 ${U.fmt(d.dps)}` : '毎秒 —', W / 2, Hh * 0.33, 54, d.dps > 0 ? '#ffe090' : '#a89878', 900);
+    text(b, `5秒の合計 ${U.fmt(d.sum)}`, W / 2, Hh * 0.66, 28, '#d8c8a8', 700);
+    // its health (and shield) as a thin bar at the foot
+    const g = b.g, x0 = 40, x1 = W - 40, y = Hh - 22, k = Math.max(0, T.hp) / T.maxHp;
+    g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x0, y, x1 - x0, 8);
+    g.fillStyle = '#c84030'; g.fillRect(x0, y, (x1 - x0) * k, 8);
+    if (T.maxShield > 0) { g.fillStyle = '#9ad0ff'; g.fillRect(x0, y - 7, (x1 - x0) * (T.shield / T.maxShield), 5); }
+    b.tex.needsUpdate = true;
+  }
+  L.dummies = () => dummies;
+  L.dps = dps; // (what a target's board shows: per second over the last 5 s, and their sum)
+  L.range = () => Object.assign({}, range);
+  L.setRange = function (o) {
+    if (o.kind && KIND[o.kind]) range.kind = o.kind;
+    if (o.power && POWERS.includes(o.power)) range.power = o.power;
+    const w = G.world; if (!L.active) return;
+    const lv = w.lobbyRefs.levers;
+    if (lv.kind) lv.kind.arm.rotation.x = -0.6 + KINDS.indexOf(range.kind) * 0.6;
+    if (lv.power) lv.power.arm.rotation.x = -0.9 + POWERS.indexOf(range.power) * 0.6;
+    drawBoard(w); spawnDummies();
+  };
+
+  // ---------------- the lift ----------------
+  const LIFT_T = 2;
+  const lift = { on: false, t: 0, going: false, hold: false, msg: '' };
+  const onLift = () => {
+    const p = P().pos, lf = LA.lift, x = p.x - O.x, z = p.z - O.z;
+    return Math.abs(x - lf.x) < lf.w / 2 - 0.2 && z > lf.z - lf.d / 2 + 0.2 && z < LA.hall.z0 - LA.wall - 0.1 && p.y < 1.2;
+  };
+  function liftTick(dt) {
+    const on = onLift();
+    if (on !== lift.on) { lift.on = on; lift.t = 0; lift.hold = false; if (L.hooks.onBoard) L.hooks.onBoard(on); if (on) G.sfx.ui('click'); }
+    let k = 0;
+    if (on && !lift.going && !lift.hold) {
+      const ok = L.hooks.canDescend ? L.hooks.canDescend() : true;
+      if (ok === true) {
+        lift.t += dt; k = Math.min(1, lift.t / LIFT_T);
+        G.ui.holdRing(k, null, { center: Math.max(0, LIFT_T - lift.t).toFixed(1), label: `降下まで — ${G.Run.label()}` });
+        if (lift.t >= LIFT_T) L.descend();
+      } else { lift.t = 0; G.ui.holdRing(0, null, { center: '…', label: typeof ok === 'string' ? ok : '出発を待っている' }); }
+    } else if (on && lift.hold) G.ui.holdRing(0, null, { center: '↩', label: '一度降りると、また数える' });
+    if (lift.going) k = 1;
+    const r = G.world.lobbyRefs.ring; if (r) { const n = r.geometry.index ? r.geometry.index.count : 0; r.geometry.setDrawRange(0, Math.floor(n * k / 6) * 6); }
+  }
+  // leave now (the lift's count ran out; also what a shared game's "all go down" may call)
+  L.descend = function () {
+    if (lift.going) return;
+    if (L.hooks.descend) { lift.going = true; L.hooks.descend(); return; }
+    const gm = GM(), free = gm.firstEmptySlot();
+    if (free) return depart(free);
+    // all three records are taken: asked now, which gives way (13.5)
+    lift.going = true;
+    openUI(() => G.ui.slotForNew((s) => { G.ui.clearScreen(); gm.state = 'playing'; lift.going = false; depart(s); }, () => { lift.going = false; lift.hold = true; closeUI(); }));
+  };
+  L.liftState = () => ({ on: lift.on, t: lift.t, going: lift.going });
+  L.resetLift = function () { lift.going = false; lift.t = 0; lift.hold = lift.on; };
+  function depart(slot) {
+    const gm = GM(), fade = document.getElementById('fade');
+    lift.going = true; gm.transitioning = true;
+    G.ui.holdRing(1, 'done', { label: '降下！' });
+    if (G.sfx.mech) G.sfx.mech('boltFwd', 0, 1.4);
+    if (G.sfx.rumble) G.sfx.rumble(1, 0.8);
+    if (G.sfx.whoosh) G.sfx.whoosh(1.0, 0.7);
+    P().addShake(0.3);
+    fade.classList.add('on');
+    setTimeout(() => {
+      gm.transitioning = false;
+      if (!L.active) { fade.classList.remove('on'); lift.going = false; return; }
+      clearDummies();
+      gm.startRun(Object.assign({}, G.Run.cur), slot);
+      gm.transitioning = true;
+      (gm._warmP || Promise.resolve()).then(() => { gm.transitioning = false; fade.classList.remove('on'); });
+    }, 700);
+  }
+
+  // ---------------- the stations ----------------
+  const RC = '#d8b070';
+  function openUI(fn) { const gm = GM(); if (gm.state === 'playing') { gm.state = 'modal'; G.input.exitLock(); } G.sfx.ui('open'); fn(); }
+  function closeUI() { G.ui.clearScreen(); refog(); const gm = GM(); if (L.active && gm.state !== 'playing') gm.resume(); }
+  // the fog as the hall has it (the difficulty screen's hidden mode thickens it: ui.js applyLevel)
+  function refog() {
+    const gm = GM(), f = G.scene && G.scene.fog; if (!f || gm._fogBase === undefined) return;
+    const q = (gm.QP && (gm.QP[G.save.data.settings.quality] || gm.QP.high)) || { fogK: 1 };
+    f.density = gm._fogBase * q.fogK; f._b = undefined;
+  }
+  L.closeUI = closeUI;
+  const ST = {
+    stele: {
+      info: () => ({ cat: `今の難易度：${G.Run.label()}`, desc: '新しく潜る難易度を選ぶ。途中の記録から再開する。', action: '調べる' }),
+      use: () => openUI(steleMenu),
+    },
+    armory: {
+      info: () => { const c = G.Classes && G.Classes.of(P().cls); return { cat: c ? `今のクラス：${c.icon} ${c.name}` : '', desc: 'クラスを選ぶと、その場で体と持ち物がそのクラスの初期装備に変わる。', action: '開く' }; },
+      use: () => openUI(armory),
+    },
+    merit: {
+      info: () => ({ cat: '功績', desc: '功績で、共通の枝を育てる。', action: '開く' }),
+      use: () => openUI(() => G.Meta.openTable(closeUI)),
+    },
+    codex: {
+      info: () => ({ cat: '図鑑と記録', desc: '出会った物の図鑑と、これまでの記録。', action: '読む' }),
+      use: () => openUI(() => G.codex.open(closeUI)),
+    },
+    training: {
+      info: () => ({ cat: '訓練（チュートリアル）', desc: '基本操作と、エリアの流れを覚える。終わると降下口へ戻る。', action: '入る' }),
+      use: () => openUI(trainingMenu),
+    },
+    bell: {
+      info: () => ({ cat: '協力プレイ', desc: '仲間と同じ降下口に立ち、一緒に潜る。', action: '鳴らす' }),
+      use: () => { if (L.hooks.bell) return L.hooks.bell(); openUI(bellMenu); },
+    },
+    lever_kind: {
+      name: '的の種類のレバー', icon: '🎯',
+      info: () => { const n = KINDS[(KINDS.indexOf(range.kind) + 1) % KINDS.length]; return { cat: `今：${KIND[range.kind].name}`, desc: KINDS.map((k) => `${k === range.kind ? '▶ ' : '・'}${KIND[k].name}：${KIND[k].desc}`).join('<br>'), action: `${KIND[n].name}にする`, k: range.kind }; },
+      use: () => { pull('kind'); L.setRange({ kind: KINDS[(KINDS.indexOf(range.kind) + 1) % KINDS.length] }); },
+    },
+    lever_power: {
+      name: '的の強さのレバー', icon: '💪',
+      info: () => { const n = POWERS[(POWERS.indexOf(range.power) + 1) % POWERS.length]; return { cat: `今：エリア ${range.power} 相当（体力 ${U.fmt(L.dummyHp(range.power))}）`, desc: `${G.Run.label()}の、その深さの敵と同じ体力。難易度の碑で難易度を変えると、合わせて変わる。`, action: `エリア ${n} 相当にする`, k: range.power + G.Run.key() }; },
+      use: () => { pull('power'); L.setRange({ power: POWERS[(POWERS.indexOf(range.power) + 1) % POWERS.length] }); },
+    },
+  };
+  // the firing range as one screen (both levers' settings at once; also what the list's 'range' opens)
+  ST.range = {
+    name: '試し撃ちの場', icon: '🎯',
+    info: () => ({ cat: `的：${KIND[range.kind].name}／エリア ${range.power} 相当`, desc: '的の種類と強さを選ぶ。', action: '選ぶ' }),
+    use: () => openUI(rangeMenu),
+  };
+  function rangeMenu() {
+    const kinds = KINDS.map((k) => ({ icon: k === range.kind ? '▶' : '🎯', label: `的：${KIND[k].name}`, sub: KIND[k].desc, onPick: () => { pull(); L.setRange({ kind: k }); rangeMenu(); } }));
+    const pows = POWERS.map((n) => ({ icon: n === range.power ? '▶' : '💪', label: `強さ：エリア ${n} 相当`, sub: `体力 ${U.fmt(L.dummyHp(n))}（${G.Run.label()}）`, onPick: () => { pull(); L.setRange({ power: n }); rangeMenu(); } }));
+    G.ui.choice('🎯 試し撃ちの場', '東の壁の先の、3体の的。壁ぎわのレバーでも変えられる。', kinds.concat(pows), closeUI);
+  }
+  function pull() { if (G.sfx.mech) G.sfx.mech('boltBack', 0, 0.9); else G.sfx.ui('click'); }
+  L.STATIONS = ST;
+  // the stations as a list: { id, name, icon, pos (in the world, on the floor), open() } - lift, stele, armory, merit (only with a table to
+  // open), codex, range, training, bell. open() does what using it does: the lift leaves, the others open their screens
+  Object.defineProperty(L, 'stations', { get: () => {
+    const lf = LA.lift, rg = LA.range, S = LA.stations, out = [];
+    const st = (id) => ({ id, name: S[id].name, icon: S[id].icon, pos: L.toWorld(S[id].x, 0, S[id].z), open: () => L.open(id) });
+    out.push({ id: 'lift', name: '昇降機', icon: '⬇️', pos: L.toWorld(lf.x, 0, lf.z), open: () => { if (L.active) L.descend(); } });
+    out.push(st('stele'), st('armory'));
+    if (G.Meta && G.Meta.openTable) out.push(st('merit'));
+    out.push(st('codex'));
+    out.push({ id: 'range', name: ST.range.name, icon: ST.range.icon, pos: L.toWorld(rg.line, 0, (rg.z0 + rg.z1) / 2), open: () => L.open('range') });
+    out.push(st('training'), st('bell'));
+    return out;
+  } });
+  // the candidates for the "use" prompt (game.js updateInteraction)
+  L.consider = function (consider) {
+    if (!L.active || lift.going) return;
+    for (const id in LA.stations) {
+      const s = LA.stations[id]; if (id === 'merit' && !(G.Meta && G.Meta.openTable)) continue;
+      const y = id === 'training' ? 1.7 : id === 'bell' ? 2.2 : Math.min(1.4, s.h * 0.75);
+      const z = id === 'training' ? s.z - 0.35 : s.z;
+      consider(V(s.x + O.x, y, z + O.z), id === 'training' || id === 'bell' ? 1.3 : 1.0, { type: 'lobby', id, prompt: L.prompt }, 3.8);
+    }
+    const lv = LA.range.levers;
+    consider(V(lv.kind.x + O.x, 1.1, lv.kind.z + O.z), 0.55, { type: 'lobby', id: 'lever_kind', prompt: L.prompt }, 3.2);
+    consider(V(lv.power.x + O.x, 1.1, lv.power.z + O.z), 0.55, { type: 'lobby', id: 'lever_power', prompt: L.prompt }, 3.2);
+  };
+  L.prompt = function (best, I) {
+    const id = best.id, st = ST[id], s = LA.stations[id] || st, inf = st.info();
+    G.ui.showInteract({ key: 'lobby_' + id + (inf.k || '') + inf.cat, icon: s.icon, name: s.name, rc: RC, cat: inf.cat, desc: inf.desc, action: inf.action });
+    if (I.hit('interact')) st.use();
+  };
+  L.open = function (id) { const st = ST[id]; if (st && L.active) st.use(); };
+
+  function steleMenu() {
+    refog();
+    const gm = GM(), R = G.Run, n = gm.slotsUsed(), lock = !!(L.hooks.canSetDiff && !L.hooks.canSetDiff());
+    G.ui.choice('🗿 難易度の碑', `昇降機は <b style="color:${R.def().col}">${R.def().icon} ${R.label()}</b> で降りる。`, [
+      { icon: '⚔️', label: '新しく潜る — 難易度を選ぶ', sub: lock ? '難易度は、今は変えられない' : '選ぶと、昇降機の札が変わる', disabled: lock, onPick: () => G.ui.difficulty((d) => { L.setDiff(d); closeUI(); G.ui.toast(`⬇️ 昇降機：${R.def().icon} ${R.label()}`, 'good'); }, steleMenu) },
+      { icon: '▶', label: n ? `続きから（${n}件の記録）` : '続きから', sub: n ? '記録を選ぶと、その場で再開する' : '途中の記録はない', disabled: !n, onPick: () => G.ui.slotMenu(steleMenu) },
+    ], closeUI);
+  }
+  // the difficulty the lift goes down to (also how a shared game sets the host's)
+  L.setDiff = function (d) {
+    G.Run.set(d.id, d.lv);
+    const gm = GM(); if (gm.run && L.active) gm.run.diff = Object.assign({}, G.Run.cur);
+    if (L.active) { drawSign(G.world); drawBoard(G.world); spawnDummies(); G.ui.setArea('降下口', AREA_SUB); }
+    if (L.hooks.onDiff) L.hooks.onDiff(Object.assign({}, G.Run.cur));
+  };
+  function armory() {
+    const ex = G.Meta && G.Meta.openClass ? { label: '🎒 初期装備・クラスの枝', onClick: (cur) => G.Meta.openClass(cur, armory) } : null;
+    G.Classes.select((id) => { L.setClass(id); closeUI(); const c = G.Classes.of(id); G.ui.toast(`${c.icon} ${c.name}の装備に替えた`, 'good'); }, closeUI, { look: 'solid', goText: 'にする', extra: ex });
+  }
+  function trainingMenu() {
+    G.ui.choice('📘 訓練場', '基本操作（移動・射撃・近接・グラップル・パイルドライバー）、アイテムと投擲物の使い方とホイール、エリアの流れ（約5〜8分）。<br>終わると、降下口へ戻る。', [
+      { icon: '📘', label: '訓練を始める', onPick: startTraining },
+      { icon: '↩', label: 'やめる', onPick: closeUI },
+    ], closeUI);
+  }
+  function startTraining() { G.sfx.ui('select'); G.ui.clearScreen(); clearDummies(); G.Tutorial.start({ lobby: true }); }
+  function bellMenu() {
+    G.ui.choice('🔔 合流の鐘', '仲間と潜るための、協力プレイのページへ移る（数秒の読み込みがある）。', [
+      { icon: '🔔', label: '鐘を鳴らして移る', onPick: () => { if (G.sfx.bell) G.sfx.bell(); location.href = 'coop.html'; } },
+      { icon: '↩', label: 'やめる', onPick: closeUI },
+    ], closeUI);
+  }
+
+  // ---------------- your class (and what you carry) ----------------
+  function kit() {
+    const Pl = P();
+    Pl.resetRun();
+    Pl.devMods = { infAmmo: 1 };
+    Pl.recalc(); Pl.hp = Pl.stats.maxHp;
+    if (G.abilities.clearUltAuras) G.abilities.clearUltAuras();
+    for (const s of Pl.skills) if (s) { s.cd = G.abilities.isUlt && G.abilities.isUlt(s) ? Math.min(s.cd || 0, ULT_T) : 0; if (s.maxCharges) s.charges = s.maxCharges; s._lbCd = s.cd; }
+    G.weapons.dirty = true;
+  }
+  L.setClass = function (id) {
+    if (!G.Classes || !G.Classes.BY[id]) return;
+    const Pl = P(), gm = GM();
+    Pl.cls = id; G.Classes.remember(id);
+    if (L.active) {
+      if (gm.run) gm.run.cls = id;
+      kit();
+      G.weapons.equip(true); G.weapons.hidden(false);
+      G.ui.refreshWeapon(); G.ui.refreshItems(); if (G.ui.buildAbilityRow) G.ui.buildAbilityRow();
+    }
+    if (L.hooks.onClass) L.hooks.onClass(id);
+  };
+
+  // ---------------- the rules of the hall (13.8) ----------------
+  const ULT_T = 10;
+  function rules() {
+    const Pl = P();
+    if (Pl.hp < Pl.stats.maxHp) Pl.hp = Pl.stats.maxHp;
+    if (!(Pl.devMods && Pl.devMods.infAmmo)) { Pl.devMods = Object.assign({}, Pl.devMods, { infAmmo: 1 }); Pl.recalc(); }
+    // a cooldown that has just begun: a fifth of it (the ultimate: ten seconds at most)
+    for (const s of Pl.skills) {
+      if (!s) continue;
+      if (s.cd > (s._lbCd || 0) + 0.05) s.cd = G.abilities.isUlt && G.abilities.isUlt(s) ? Math.min(s.cd, ULT_T) : s.cd / 5;
+      s._lbCd = s.cd;
+    }
+  }
+  // the throwables are not used up here (abilities.js A.grenSpend)
+  { const A = G.abilities, gs = A && A.grenSpend; if (gs) A.grenSpend = function (id) { if (L.active) return; return gs.call(this, id); }; }
+  // nothing done here is written into the codex (a reaction set off on a target, the kit put on at the bench: util.js save.mark)
+  { const sv = G.save, mk = sv.mark; sv.mark = function () { if (L.active) return; return mk.apply(this, arguments); }; }
+  // the pause menu here: to the title (nothing to give up), and the hall's name where the area's number is
+  { const up = G.ui.pause; G.ui.pause = function () {
+    up.apply(this, arguments);
+    if (!L.active) return;
+    const q = document.querySelector('#p-quit'); if (q) { q.textContent = '🏠 タイトルへ'; q.onclick = () => { G.sfx.ui('click'); GM().toTitle(); }; }
+    const ft = [...document.querySelectorAll('#screens .panel > div')].find((d) => /^エリア /.test(d.textContent)); if (ft) ft.textContent = '降下口';
+  }; }
+
+  // ---------------- the shaders of the run, made while you stand here ----------------
+  // One field of the first segment at a time: every surface of it on a small box, parked far under the hall, compiled without holding
+  // the page (warmup.js worldAsync). The first area's own warm-up behind its fade has less left to do.
+  const warm = { t: 0, busy: false, done: new Set() };
+  L.warmed = () => [...warm.done]; // (the fields made so far)
+  function warmTick(dt) {
+    const W = G.Warm; if (warm.busy || !W || !W.worldAsync) return;
+    warm.t += dt; if (warm.t < 3) return;
+    warm.t = 0;
+    const gm = GM();
+    if (!gm._uiWarmed && W.ui) { gm._uiWarmed = true; try { W.ui(); } catch (e) { console.warn('lobby warm ui', e); } return; }
+    const R = G.Run, D = R.def(), base = D.segs[0][0];
+    let pool = [base]; try { pool = R.drawPool(base, D, 0).filter((f) => f === base || R.isField(f)); } catch (e) { pool = [base]; }
+    const f = pool.find((x) => !warm.done.has(x) && G.Tex.BIOMES[x]); if (!f) return;
+    warm.done.add(f); warm.busy = true;
+    let w = null, holder = null;
+    try {
+      w = new G.World(4, 4, f);
+      let i = 0;
+      for (const k of Object.keys(w.mats.vc || {})) { if (k === 'tuft') continue; const x = (i % 8) * 0.5, z = Math.floor(i / 8) * 0.5; w.batch.box(k, x, 0, z, x + 0.3, 0.3, z + 0.3, { uv: 1 }); i++; }
+      holder = new THREE.Group(); holder.position.set(O.x, -800, O.z);
+      w.finalize(holder, G.save.data.settings.quality);
+      G.scene.add(holder);
+    } catch (e) { console.warn('lobby warm', f, e); warm.busy = false; return; }
+    W.worldAsync(4000).catch(() => {}).then(() => { G.scene.remove(holder); try { w.dispose(holder); } catch (e) { /* its boxes stay to the next world */ } warm.busy = false; });
+  }
+
+  // ---------------- in and out ----------------
+  const AREA_SUB = '⬇️ 深淵へ降りる縦穴の縁';
+  const toTitle0 = GM().toTitle;
+  // stand in the hall: from the title (its world is the hall already: nothing is loaded), or from anywhere else through the title.
+  // o.paused: come in on the pause menu (the page was reloaded under you: game.js ctxAfterBoot)
+  L.enter = function (o) {
+    o = o || {};
+    const gm = GM(), Pl = P();
+    if (!(G.world && G.world.lobby) || gm.state !== 'title') gm.toTitle();
+    const w = G.world;
+    G.sfx.init();
+    G.ui.clearScreen(); gm.clearScreenFx();
+    if (G.Elem) G.Elem.clear();
+    gm.stage = 'lobby'; gm.area = 0; gm.slot = null; gm.won = false; gm.route = []; gm.rewardPending = null; gm.transitioning = false;
+    gm.seed = (Math.random() * 999999999) >>> 0; gm.rng = new G.RNG(gm.seed); gm.arng = new G.RNG(gm.seed ^ 0x51ed);
+    gm.run = { lobby: true, dev: true, coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: gm.time, areasCleared: 0, shopVisits: 0, diff: Object.assign({}, G.Run.cur) };
+    Pl.cls = G.Classes ? G.Classes.last() : 'soldier'; gm.run.cls = Pl.cls;
+    kit();
+    Pl.spawnAt(w);
+    G.weapons.equip(true); G.weapons.hidden(false);
+    gm.areaCleared = true; gm.areaDamage = 0; gm.areaStartT = gm.time; gm.areaKills = 0; if (gm.enrageReset) gm.enrageReset();
+    gm.objective = { icon: '⬇️', text: () => `昇降機に ${LIFT_T} 秒乗ると降下 — ${G.Run.label()}`, done: true };
+    gm.waves = null; gm.shop = null; if (gm.clearMarkers) gm.clearMarkers(); gm.mimic = null; gm.mimicT = -1; gm.ambushReward = false; gm.areaMods = { hp: 1, dmg: 1 };
+    G.ui.showHud(true); G.ui.bossBar(null);
+    G.ui.setArea('降下口', AREA_SUB);
+    G.ui.refreshWeapon(); G.ui.refreshItems(); if (G.ui.buildAbilityRow) G.ui.buildAbilityRow();
+    lift.on = false; lift.t = 0; lift.going = false; lift.hold = false; warm.t = 0;
+    gm.state = 'playing';
+    if (G.sfx.setAmbience) G.sfx.setAmbience(0.7);
+    L.setRange({});
+    if (L.hooks.onEnter) L.hooks.onEnter();
+    if (o.paused) { gm.state = 'paused'; G.input.exitLock(); G.ui.pause(); return; }
+    // the first time in: the training is offered (it was asked before every new run; settings askTutorial still says never)
+    const S = G.save.data.settings;
+    if (!S.lobbyAsked && S.askTutorial !== false && G.Tutorial && !o.noAsk) {
+      S.lobbyAsked = true; G.save.write();
+      openUI(() => G.ui.choice('📘 訓練を受けますか？', '基本操作（移動・射撃・近接・グラップル・パイルドライバー）、アイテムと投擲物の使い方とホイール、エリアの流れ（約5〜8分）。<br>終わると降下口へ戻る。南の壁の訓練場の扉から、いつでも受けられる。', [
+        { icon: '📘', label: '訓練を受ける', onPick: startTraining },
+        { icon: '⬇️', label: '今は受けない', onPick: closeUI },
+        { icon: '🚫', label: '今後は聞かない', sub: '設定からいつでも戻せます', onPick: () => { S.askTutorial = false; G.save.write(); closeUI(); } },
+      ], closeUI));
+      return;
+    }
+    G.input.requestLock();
+    if (!o.quiet) G.ui.banner('降 下 口', '— 深淵へ降りる縦穴の縁 —');
+  };
+  // back from a run (the result screens, the end of the training): into the hall, standing. Where the title has been taken over by a
+  // page of its own (its toTitle replaced) that is followed instead, unless onReturn took the way back over
+  L.home = function () {
+    const gm = GM();
+    if (L.hooks.onReturn && L.hooks.onReturn()) return;
+    if (gm.toTitle !== toTitle0) return gm.toTitle();
+    gm.toTitle();
+    L.enter({ noAsk: true });
+  };
+  // each frame of play in the hall (game.js update)
+  L.tick = function (dt) {
+    if (!L.active) return;
+    rules();
+    liftTick(dt);
+    warmTick(dt);
+  };
+})();

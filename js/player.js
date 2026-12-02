@@ -155,9 +155,10 @@
       this.attStash = []; // detached attachments (kept when moving parts around or swapping a weapon out)
       this.meleeMode = false;
       this.revives = G.Run ? G.Run.startRevives() : 3;
-      // Q = ultimate, X / Z / V = skills (the class's own kit is put in by G.Classes.kit below)
-      this.skills = [G.abilities.makeSlot(G.DEFAULT_ULT || 'ult_bastion'), null, null, null];
+      // Q = ultimate, X / Z / V and the fourth skill's key = skills (the class's own kit is put in by G.Classes.kit below)
+      this.skills = [G.abilities.makeSlot(G.DEFAULT_ULT || 'ult_bastion'), null, null, null, null];
       if (G.Classes) { G.Classes.kit(this); this.recalc(); this.hp = this.stats.maxHp; } // the class's gun, melee weapon, skill and ultimate (classes.js)
+      this.fitSkills(true);
       this.grenades = { g_frag: 2 };
       this.grenadeSel = 'g_frag';
       this.inv = { h_bandage: 3, h_medkit: 1 };
@@ -169,8 +170,21 @@
       this.dynFireRate = 0;
       this.wardT = 0; this.bladesT = 0; this.invisT = 0;
       this.pileCd = 0; this.pileFree = false; this._pileBounced = false;
+      if (G.Meta) G.Meta.kit(this); // the starting kit as the class's 功績 branch makes it (meta.js), after the bag and pockets are filled
     }
     get weapon() { return this.weapons ? this.weapons[this.wIdx] : null; }
+    // Skill slots besides the ultimate: 4 (Q = the ultimate, then four skills).
+    // P.skills is [ultimate, skill, ...]: everything reads its length as the number of slots, which never falls below 1 + maxSkills()
+    // (fitSkills pads it: a kit that lays out fewer, a run saved when there were three). It shrinks only when asked (a new run).
+    maxSkills() { return 4; }
+    fitSkills(trim) {
+      const n = 1 + this.maxSkills(), s = this.skills || (this.skills = [null]);
+      while (s.length < n) s.push(null);
+      if (trim) s.length = Math.max(n, 1);
+      return s;
+    }
+    // the first empty skill slot (1..), or undefined when every slot is taken
+    freeSkill() { for (let i = 1; i < this.skills.length; i++) if (!this.skills[i]) return i; return undefined; }
     has(id) { return this.buffs.has(id); }
     addBuff(id) {
       const n = (this.buffs.get(id) || 0) + 1;
@@ -286,7 +300,7 @@
       const pocket = it.cat === 'grenade' || it.passive ? null : G.ITEM_SLOTS.find((S) => this.slotItems(S.id).includes(id));
       if (pocket && !this.slotItems(pocket.id).includes(this.isel[pocket.id])) this.isel[pocket.id] = id;
       if (G.game.state === 'playing' || G.game.state === 'modal') {
-        G.ui.itemCard(it, it.cat === 'grenade' ? `[${G.K('grenade')} で構え→クリックで投擲・長押しで選択]` : it.passive ? '[常時：持っているだけで自動発動]' : it.kit ? (it.data.forge ? '[インベントリで武器へドラッグして強化]' : '[インベントリで防具へドラッグして修復]') : pocket ? `[${G.K('item' + (G.ITEM_SLOTS.indexOf(pocket) + 1))} で使用・長押しで選択]` : '[インベントリから使用（消耗品枠が満杯）]');
+        G.ui.itemCard(it, it.cat === 'grenade' ? `[${G.K('grenade')} で構え→クリックで投擲・長押しで選択]` : it.passive ? '[常時：持っているだけで自動発動]' : it.kit ? '[インベントリで防具へドラッグして修復]' : pocket ? `[${G.K('item' + (G.ITEM_SLOTS.indexOf(pocket) + 1))} で使用・長押しで選択]` : '[インベントリから使用（消耗品枠が満杯）]');
       }
       G.ui.refreshItems && G.ui.refreshItems();
       return true;

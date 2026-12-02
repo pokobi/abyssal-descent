@@ -14,7 +14,7 @@
     // 連射速度 counts at half for the light swings (and slows them at half when it is negative); with 近接攻撃の間隔 at most -50% in all
     W.meleeCut = Math.min(0.5, (st.meleeCd || 0) + 0.5 * ((st.fireRate || 0) + ((G.player && G.player.dynFireRate) || 0)));
     s.swing = d.swing * (1 - W.meleeCut) / (G.Classes ? G.Classes.meleeSpeed() : 1); // (連斬 of the 剣士: its own factor, past the -50% cap)
-    s.dmg = d.dmg * Math.pow(1.13, m.lv || 0);
+    s.dmg = d.dmg; // (no forge levels: the rarity is in d.dmg, data_weapons.js)
     s.critChance = (d.critChance || 0);
     s.range = d.range + (st.meleeRange || 0);
     if (G.player && G.player.has && G.player.has('k_weaponway')) { if (d.mcat === 'spear') s.range += 1; if (d.mcat === 'knife') s.swing *= 0.85; } // (武器の真髄)
@@ -108,12 +108,10 @@
   }
   W.guardRefill = () => { gd.g = 1; gd.lock = false; gd.flash = 1; }; // (残心)
   W.hideGuardUI = () => { if (gEl) gEl.classList.remove('on'); gd.on = false; gd.k = 0; };
-  const MELEM = { frost: ['❄️', '冷気'], burn: ['🔥', '炎上'], poison: ['☠️', '毒'], shock: ['⚡', '電撃'] };
   W.meleeFx = function (d) {
     const out = [];
-    if (d.traitDesc) out.push('✦ ' + d.traitDesc);
+    if (d.traitDesc) out.push('✦ ' + d.traitDesc); // (a status it gives is told in this line too, data_weapons.js mFx)
     if (d.el && G.Elem && G.Elem.BY[d.el]) out.push(`${G.Elem.BY[d.el].icon} ${G.Elem.BY[d.el].name}属性`);
-    if (d.elem && MELEM[d.elem]) out.push(`${MELEM[d.elem][0]} ${MELEM[d.elem][1]}付与 ${Math.round((d.elemChance || 0) * 100)}%`);
     if (d.shieldMul && d.shieldMul > 1) out.push(`🛡️ シールド特効 +${Math.round((d.shieldMul - 1) * 100)}%`);
     if (d.lifesteal) out.push(`🩸 吸血 +${Math.round(d.lifesteal * 100)}%`);
     if (d.critChance) out.push(`🎯 会心率 +${Math.round(d.critChance * 100)}%`);
@@ -732,7 +730,7 @@
   W.selectTok = function (t) { if (G.player.handsBlocked()) return; if (t === 'm') W.setMelee(); else if (t) W.switchTo(G.player.weapons.indexOf(t)); }; // (not in the pile driver's slam)
   W.tokInfo = function (t) {
     if (t === 'm') { const d = G.player.melee.def; return { icon: d.icon, name: d.name, rarity: d.rarity, sub: '近接' }; }
-    return { icon: t.def.icon, name: t.def.name, rarity: t.def.rarity, sub: t.lv ? '+' + t.lv : '' };
+    return { icon: t.def.icon, name: t.def.name, rarity: t.def.rarity, sub: '' };
   };
   // 1/2/3 switch straight to that slot (which gun sits on 1 or 2 is changed by drag & drop in the Tab screen)
   W.handleSwitch = function () {
@@ -1149,6 +1147,7 @@
     if (twin && mm.l.userData.knife) mm.l.userData.knife.rotation.set(Lp[3] || -0.95, 0, Lp[5] || -0.25);
     if (twin && ms.ph === 'idle') { mm.l.userData.knife.rotation.set(-0.95 + spinX, 0, -0.25); mm.l.userData.knife.position.y = tossY; }
     if (mm.hl) { if (ms.ph === 'idle') mm.hl.rotation.set(-0.95, 0, -0.25); else mm.hl.rotation.set(Lp[3] || -0.95, 0, Lp[5] || -0.25); }
+    if (G.MythicStage) G.MythicStage.meleePose(mm, ms, dt, striking); // (a mythic's motions, trail and effects: mythic_stage.js)
     // (each hand's wrist bent towards its elbow, now that it is where it will be drawn)
     // (a hilt held where no arm could hold it so is turned, with the weapon, into the hand's reach - not while it is in the air)
     if (G.ItemAnim.aim) {

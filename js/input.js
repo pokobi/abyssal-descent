@@ -11,6 +11,8 @@
     jump: ['Space'], sprint: ['ShiftLeft', 'ShiftRight'], crouch: ['ControlLeft', 'KeyC'],
     reload: ['KeyR'], interact: ['KeyE'], grapple: ['KeyF'], grenade: ['KeyG'], cycleGrenade: ['KeyT'],
     skill1: ['KeyQ'], skill2: ['KeyX'], skill3: ['KeyZ'], skill4: ['KeyV'],
+    // the fourth skill: the mouse's thumb button, Y on the keyboard - both away from the keys pressed while moving
+    skill5: ['Mouse4', 'KeyY'],
     item1: ['Digit4'], item2: ['Digit5'],
     w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'],
     status: ['Tab'], inventory: ['KeyB'],
@@ -19,7 +21,7 @@
   // MouseMiddle / Mouse4 / Mouse5 (side buttons) / WheelUp / WheelDown. They are sent as key events (see below), so everything that reads keys just works ----
   const DEF = JSON.parse(JSON.stringify(B)); I.DEFAULT_BIND = DEF;
   I.BIND_LIST = [
-    ['skill1', '🌟 アルティメット'], ['skill2', '✨ スキル1'], ['skill3', '✨ スキル2'], ['skill4', '✨ スキル3'],
+    ['skill1', '🌟 アルティメット'], ['skill2', '✨ スキル1'], ['skill3', '✨ スキル2'], ['skill4', '✨ スキル3'], ['skill5', '✨ スキル4'],
     ['crouch', '🧎 しゃがみ／🔨 パイルドライバー（空中）'], ['grapple', '⚓ グラップル'], ['interact', '✋ インタラクト'], ['reload', '🔄 リロード／🛡️ 防御（近接武器・押している間）'],
     ['grenade', '💣 投擲物'], ['cycleGrenade', '🔁 投擲物の切替'],
     ['item1', '🧪 消耗品（枠1）'], ['item2', '🧪 消耗品（枠2）'],
@@ -29,7 +31,9 @@
   let bound = new Set();
   I.slots = (a) => {
     const S = G.save && G.save.data && G.save.data.settings, o = S && S.keys && S.keys[a];
-    const d = Array.isArray(o) ? o : DEF[a];
+    let d = Array.isArray(o) ? o : DEF[a];
+    // an action newer than the player's own key settings (the fourth skill) takes its default keys only where no saved action already has them
+    if (!Array.isArray(o) && S && S.keys) { const used = new Set(Object.keys(S.keys).filter((b) => b !== a && Array.isArray(S.keys[b])).flatMap((b) => S.keys[b])); d = d.map((k) => (used.has(k) ? null : k)); }
     return [d[0] || null, d[1] || null];
   };
   I.applyBinds = function () {
@@ -54,6 +58,11 @@
   I.codeName = (c) => (!c ? '—' : KN[c] || (/^Key/.test(c) ? c.slice(3) : /^Digit/.test(c) ? c.slice(5) : /^Numpad/.test(c) ? 'Num' + c.slice(6) : c));
   I.keyName = (a) => I.codeName(B[a] && B[a][0]);
   I.skillKey = (i) => I.keyName('skill' + (i + 1));
+  // the keys of the skill slots (not the ultimate's): X / Z / V and the fourth skill's
+  I.skillKeys = () => { const P = G.player, n = P && P.maxSkills ? Math.max(P.skills ? P.skills.length - 1 : 0, P.maxSkills()) : 4; return Array.from({ length: n }, (_, i) => I.skillKey(i + 1)); };
+  // the short tag of a key on the HUD's small tiles (the mouse's extra buttons as M3 / M4 / M5, the wheel as W↑ / W↓; the rest as keyName)
+  const SHORT = { MouseMiddle: 'M3', Mouse4: 'M4', Mouse5: 'M5', WheelUp: 'W↑', WheelDown: 'W↓' };
+  I.tagName = (a) => { const c = B[a] && B[a][0]; return SHORT[c] || I.keyName(a); };
   G.K = (a) => I.keyName(a); // shorthand for texts: the key currently bound to an action
   I.down = (a) => B[a].some((k) => I.keys[k]);
   I.hit = (a) => B[a].some((k) => I.pressed[k]);

@@ -20,7 +20,29 @@
     ['stage', '🗺️ フィールド', () => stages()],
     ['depth', '🌀 深淵', () => G.Depth.CODEX],
     ['rx', '🌈 属性反応', () => G.Elem.CODEX],
+    ['rec', '🏆 記録', () => recList()],
   ];
+  // the records: the whole game's, then each class's (save records, records.byClass)
+  const recList = () => [{ id: 'rec_all', name: '全体', icon: '🏆', rarity: 'legendary', rec: '' }].concat(G.Classes ? G.Classes.LIST.map((c) => ({ id: 'rec_' + c.id, name: c.name, icon: c.icon, rarity: 'rare', rec: c.id })) : []);
+  // the difficulties cleared and how often (keys of records.clears: easy / normal / hard / extraN)
+  const clearRows = (cl) => {
+    const D = G.Run.DIFFS, ks = ['easy', 'normal', 'hard'].concat(Object.keys(cl || {}).filter((k) => /^extra\d+$/.test(k)).sort((a, b) => +a.slice(5) - +b.slice(5)));
+    const rows = ks.filter((k) => D[k] || (cl && cl[k])).map((k) => { const d = D[k] || D.extra, n = (cl && cl[k]) || 0; return `<div class="si-stat"><span>${d.icon} ${k.startsWith('extra') ? d.name + ' ' + k.slice(5) : d.name}</span><b style="color:${n ? d.col : '#5a5048'}">${n ? n + ' 回' : '—'}</b></div>`; });
+    return rows.join('');
+  };
+  function recDetail(o) {
+    const R = G.save.data.records, st = (k, v) => `<div class="si-stat"><span>${k}</span><b>${v}</b></div>`;
+    let h = `<div style="--rc:${G.ui.R(o.rarity)}"><div class="cd-icon">${o.icon}</div><div class="cd-name">${U.esc(o.name)}の記録</div><div class="cd-desc">`;
+    if (!o.rec) {
+      h += st('🎲 挑戦回数', U.fmt(R.runs || 0)) + st('🗺️ 最深エリア', R.bestArea || 0) + st('💀 一度の最多撃破', U.fmt(R.bestKills || 0)) + st('☠ 累計撃破', U.fmt(R.totalKills || 0)) + st('🪙 一度の最多獲得コイン', U.fmt(R.bestCoins || 0));
+      h += `<h3 style="margin:12px 0 4px">クリア</h3>${clearRows(R.clears)}`;
+    } else {
+      const c = (R.byClass || {})[o.rec];
+      h += st('🗺️ 最深エリア', c ? c.bestArea || 0 : '—');
+      h += `<h3 style="margin:12px 0 4px">クリア</h3>${clearRows(c && c.clears)}`;
+    }
+    return h + '</div></div>';
+  }
   let tab = 'buff', sel = null, query = '', backFn = null;
   // The hidden top difficulty (エクストラ) does not exist for a player who has not cleared Hard: what only belongs to it (the abyssal variants of the
   // monsters, the last guardian and its avatar) is left out of the lists altogether, and no text names the mode. A foe that was met anyway stays listed.
@@ -41,7 +63,7 @@
     disc: ['未発見を先に', '未発見のものを上に集める'],
     def: ['標準の並び', ''],
   };
-  const TAB_SORTS = { enemy: ['kind', 'area', 'name', 'disc', 'def'], boss: ['def', 'name', 'disc'], stage: [], depth: [], rx: [] };
+  const TAB_SORTS = { enemy: ['kind', 'area', 'name', 'disc', 'def'], boss: ['def', 'name', 'disc'], stage: [], depth: [], rx: [], rec: [] };
   const sortsOf = (t) => TAB_SORTS[t] || ['rarity', 'rarityHi', 'cat', 'name', 'disc', 'def'];
   const sortMode = () => { const m = G.save.data.settings.cxSort, ok = sortsOf(tab); return ok.includes(m) ? m : ok[0]; };
   const tierOf = (o) => (G.RARITY[o.rarity] ? G.RARITY[o.rarity].tier : -1);
@@ -82,6 +104,7 @@
     if (kind === 'boss') return !!c.bosses[o.id];
     if (kind === 'stage') return !!G.save.data.codex.items['stage_' + o.key];
     if (kind === 'buff') return !!c.buffs[o.id];
+    if (kind === 'rec') return true;
     return !!c.items[o.id];
   };
   // not yet met: monsters and guardians are hidden completely (name, icon, model, text); everything else is shown as it is
@@ -89,8 +112,9 @@
   const secret = (kind, o) => SECRET.has(kind) && !disc(kind, o);
   CX.open = function (back) {
     backFn = back;
-    const total = TABS.reduce((a, t) => a + t[2]().length, 0);
-    const found = TABS.reduce((a, t) => a + t[2]().filter((o) => disc(t[0], o)).length, 0);
+    const ent = TABS.filter((t) => t[0] !== 'rec'); // (the records are not things to find)
+    const total = ent.reduce((a, t) => a + t[2]().length, 0);
+    const found = ent.reduce((a, t) => a + t[2]().filter((o) => disc(t[0], o)).length, 0);
     const s = G.ui.screen(`<div class="codex"><div class="cx-head"><h2>📖 深淵図鑑</h2>${TABS.map((t) => `<span class="cx-tab ${t[0] === tab ? 'on' : ''}" data-t="${t[0]}">${t[1]} <span class="cx-count">${t[2]().length}</span></span>`).join('')}<span class="cx-count" style="margin-left:8px">発見 ${found}/${total}</span>${sortsOf(tab).length > 1 ? `<label class="cx-sort">並び順 <select id="cx-sort">${sortsOf(tab).map((k) => `<option value="${k}"${k === sortMode() ? ' selected' : ''}>${SORTS[k][0]}</option>`).join('')}</select></label>` : ''}<input id="cx-q" placeholder="🔍 検索" value="${U.esc(query)}"><button class="btn small" id="cx-back">↩ 戻る</button></div><div class="cx-body"><div class="cx-grid" id="cx-grid"></div><div class="cx-detail" id="cx-detail"></div></div></div>`, 'dim');
     s.querySelectorAll('.cx-tab').forEach((el) => el.onclick = () => { tab = el.dataset.t; sel = null; G.sfx.ui('click'); G.ui._noKeep = true; CX.open(back); });
     s.querySelector('#cx-back').onclick = () => { G.sfx.ui('click'); CX.close(); back(); };
@@ -147,7 +171,7 @@
     // (an unmet entry shows nothing but its rarity colour)
     g.innerHTML = a.map((o, i) => secret(tab, o)
       ? `<div class="cx-item undisc ${sel === o ? 'sel' : ''}" data-i="${i}" style="--rc:${G.ui.R(o.rarity || 'epic')}"><span class="ci">❔</span><span class="cn">？？？</span></div>`
-      : `<div class="cx-item ${disc(tab, o) ? '' : 'undisc'} ${sel === o ? 'sel' : ''}" data-i="${i}" style="--rc:${G.ui.R(o.rarity || 'epic')}"><span class="ci">${o.mat ? G.armorIcon(o) : o.icon}${disc(tab, o) ? G.Elem.badge(o) : ''}${o.vicon ? '<small style="font-size:11px">' + o.vicon + '</small>' : ''}</span><span class="cn">${U.esc(o.name)}</span></div>`).join('');
+      : `<div class="cx-item ${disc(tab, o) ? '' : 'undisc'} ${sel === o ? 'sel' : ''}${o.mythic ? ' myth' : ''}" data-i="${i}" style="--rc:${G.ui.R(o.rarity || 'epic')}"><span class="ci">${o.mat ? G.armorIcon(o) : o.icon}${disc(tab, o) ? G.Elem.badge(o) : ''}${o.vicon ? '<small style="font-size:11px">' + o.vicon + '</small>' : ''}</span><span class="cn">${U.esc(o.name)}</span></div>`).join('');
     g.querySelectorAll('.cx-item').forEach((el) => el.onclick = () => { sel = a[+el.dataset.i]; G.sfx.ui('click'); g.querySelectorAll('.cx-item').forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); renderDetail(); });
     if (!sel && a.length) sel = a[0];
     renderDetail();
@@ -161,9 +185,10 @@
       d.innerHTML = `<div style="--rc:${G.ui.R(o.rarity || 'epic')}"><div class="cd-icon">❔</div><div class="cd-name">？？？</div><div class="cd-cat">❔ 未発見</div><div class="cd-desc">まだ出会っていない。</div></div>`;
       return;
     }
+    if (tab === 'rec') { d.innerHTML = recDetail(o); return; }
     const rc = G.ui.R(o.rarity || 'epic');
     const rar = G.RARITY[o.rarity];
-    let html = `<div style="--rc:${rc}">`;
+    let html = `<div${o.mythic ? ' class="cd-myth"' : ''} style="--rc:${rc}">`;
     const want3d = tab === 'weapon' || tab === 'enemy' || tab === 'melee' || tab === 'boss';
     if (want3d) html += `<div id="cx-3d"></div>`; else html += `<div class="cd-icon">${o.mat ? G.armorIcon(o) : o.icon}</div>`;
     html += `<div class="cd-name">${U.esc(o.name)}</div><div class="cd-cat">${rar ? rar.name + ' · ' : ''}${catText(o)}${disc(tab, o) ? ' · ✅ 発見済み' : ' · ❔ 未発見'}</div>${G.Elem.tagOf(o) ? `<div style="text-align:center;margin-top:4px">${G.Elem.chip(o)}</div>` : ''}`;
@@ -191,7 +216,7 @@
       html += bar('🔨', '重撃ダメージ', o.dmg * o.heavy[0], 320, String(Math.round(o.dmg * o.heavy[0])));
       html += bar('🔨', '重撃倍率', o.heavy[0], 3.5, '×' + o.heavy[0]);
       html += bar('👟', '移動速度', o.moveMul - 0.6, 0.4, '×' + o.moveMul.toFixed(2)); // (the knife = x1.00, the top; the bar runs from x0.60)
-      html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / 左:連撃 / 右:重撃</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.elem ? `<span class="tag">${{ burn: '🔥 炎上', frost: '❄️ 冷気', poison: '☠️ 毒', shock: '⚡ 電撃' }[o.elem]} ${Math.round(o.elemChance * 100)}%</span>` : ''}${o.critChance ? `<span class="tag">💢 会心+${Math.round(o.critChance * 100)}%</span>` : ''}${o.lifesteal ? `<span class="tag">🩸 吸血${Math.round(o.lifesteal * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
+      html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / 左:連撃 / 右:重撃</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.critChance ? `<span class="tag">💢 会心+${Math.round(o.critChance * 100)}%</span>` : ''}${o.lifesteal ? `<span class="tag">🩸 吸血${Math.round(o.lifesteal * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
     } else if (tab === 'enemy') {
       const lv = Math.max(1, o.minArea);
       html += bar('❤️', 'HP (Lv.1)', o.hp, 900);
@@ -220,19 +245,19 @@
       html += bar('🛡️', '防御力', o.def, 42, String(o.def));
       html += bar('⚖️', '重さ', o.weight, 2.1, o.weight ? String(o.weight) : 'なし');
       html += `<div style="margin-top:8px"><span class="tag">${S.icon} 部位: ${S.name}</span><span class="tag">🧵 素材: ${M.name}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
-      if (o.fixed.length) html += `<div style="margin-top:6px">${o.fixed.map((f) => `<div style="padding:3px 0;color:#ffd890">◆ ${f.desc}</div>`).join('')}</div>`;
+      { const fx = G.armorFixed(o); if (fx.length) html += `<div style="margin-top:6px">${fx.map((f) => `<div style="padding:3px 0;color:${f.mythic ? '#ffb36a' : '#ffd890'}${f.mythic ? ';font-weight:700' : ''}">◆ ${U.esc(G.armorFixedText(f))}</div>`).join('')}</div>`; }
       html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">🔧 総耐久 <b style="color:var(--text)">${G.armorMaxDur(o)}</b></div>`;
-      html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">${{ rare: 'まれにエンチャントが1つ付く（10%）。', epic: 'エンチャントが付くことが多い（1つ70%・2つ10%）。', legendary: 'エンチャントが必ず付く（1つ20%・2つ70%・3つ10%）。', mythic: 'エンチャントが必ず2つ以上付く（2つ60%・3つ40%）。数値は高い方の半分から選ばれる。' }[o.rarity] || 'エンチャントは付かない。'}</div>`;
+      { const n = G.ENCH_SLOTS[o.rarity] || 0; html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">${n ? `エンチャントの枠 <b style="color:#c9a0ff">${'✦'.repeat(n)}</b>（${n}つ）。防具工房で1枠ずつ引き直せる。${o.rarity === 'mythic' ? '数値は高い方の半分から選ばれる。' : ''}` : 'エンチャントは付かない。'}</div>`; }
     } else if (tab === 'valuable') {
       html += `<div style="margin-top:8px"><span class="tag">💰 売値 ${U.fmt(o.value)}🪙</span><span class="tag">📐 大きさ ${o.size[0]}×${o.size[1]}</span><span class="tag">⚖️ 商人で売却専用</span></div>`;
     } else if (tab === 'item') {
-      html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→左クリック投擲/右クリック下投げ` : (o.passive ? '常時：持っているだけで発動' : o.kit ? (o.data.forge ? 'インベントリで武器へドラッグ' : 'インベントリで防具へドラッグ') : `${G.K('item1')} / ${G.K('item2')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
+      html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→左クリック投擲/右クリック下投げ` : (o.passive ? '常時：持っているだけで発動' : o.kit ? 'インベントリで防具へドラッグ' : `${G.K('item1')} / ${G.K('item2')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
     } else if (tab === 'ult') {
       html += bar('⏳', 'クールタイム', o.cd, 160, o.cd + '秒');
       html += `<div><span class="tag">🔑 ${G.input.skillKey(0)}（アルティメット専用枠）</span>${(() => { const c = G.Classes && G.Classes.LIST.find((x) => x.ult === o.id); return c ? `<span class="tag">🎁 ${c.icon}${c.name}の初期装備</span><span class="tag">🪙 ${U.fmt(o.price)}</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`; })()}</div>`;
     } else if (tab === 'skill') {
       html += bar('⏳', 'クールタイム', o.cd, 35, o.cd + '秒');
-      html += `<div><span class="tag">🔑 ${[0, 1, 2, 3].map((i) => G.input.skillKey(i)).join(' / ')}</span>${o.p.charges ? `<span class="tag">🔋 チャージ ${o.p.charges}</span>` : ''}<span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
+      html += `<div><span class="tag">🔑 ${G.input.skillKeys().join(' / ')}</span>${o.p.charges ? `<span class="tag">🔋 チャージ ${o.p.charges}</span>` : ''}<span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
     } else if (tab === 'buff') {
       html += `<div><span class="tag">${G.ui.catLabel(o.cat)}</span><span class="tag">${o.max > 1 ? '📚 最大' + o.max + '重ね' : '✨ 固有'}</span></div>`;
     }

@@ -93,6 +93,7 @@
       K.animBody(b, rp, dt);
     }
   }
+  K.updateBodies = updateBodies;
   const wname = (rp) => { const d = rp.mm ? G.MELEE_BY_ID[rp.w] : G.WEAPON_BY_ID[rp.w]; return d ? `${d.icon || '🗡'} ${d.name}` : ''; };
   function hud() {
     if (!K.hudEl) return;
@@ -100,7 +101,7 @@
     for (const rp of K.players.values()) {
       if (rp.id === K.id) continue;
       const pct = Math.round(Math.max(0, Math.min(1, rp.hp / (rp.maxHp || 1))) * 100), col = COLS[rp.id % COLS.length];
-      const tags = (rp.dead ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">戦闘不能</span>' : '') + (rp.at ? '<span class="ch-tag">🚪 門で待機</span>' : '') + (rp.stats && rp.stats.tr !== undefined ? `<span class="ch-tag">🎯 ${rp.stats.tr}</span>` : '');
+      const tags = (rp.dead ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">戦闘不能</span>' : '') + (rp.at ? '<span class="ch-tag">🚪 門で待機</span>' : '') + (rp.inHall ? '<span class="ch-tag">⬇️ 降下口</span>' : '') + (rp.stats && rp.stats.tr !== undefined ? `<span class="ch-tag">🎯 ${rp.stats.tr}</span>` : '');
       h += `<div class="ch-p${rp.dead ? ' down' : pct < 30 ? ' low' : ''}" style="--pc:${col}"><div class="ch-top"><div class="ch-ic">${G.U.esc((rp.name || '?').slice(0, 1))}</div><div class="ch-nm">${G.U.esc(rp.name)}</div><div class="ch-ping">${rp.rtt ? rp.rtt + 'ms' : ''}</div></div>`
         + `<div class="ch-b"><i style="width:${pct}%"></i><b>${Math.max(0, Math.round(rp.hp))} / ${Math.round(rp.maxHp)}</b></div>`
         + `<div class="ch-row"><span style="flex:1;min-width:0">${G.U.esc(wname(rp))}</span><span>🪔×${Math.max(0, rp.rev)}</span></div>${tags ? `<div class="ch-row ch-t">${tags}</div>` : ''}</div>`;
@@ -148,7 +149,7 @@
     // the host's foes hear a guest's shot (host.js)
     if (K.role === 'host' && K.remoteShot && from) { try { K.remoteShot(m, from); } catch (e) { console.error(e); } }
     if (m.i !== K.id) {
-      G.fx.tracer(V(...m.a), V(...m.b), 0xffd080, 0.03, 0.09);
+      if (!(G.MythicStage && G.MythicStage.remoteShot(m.gi, V(...m.a), V(...m.b)))) G.fx.tracer(V(...m.a), V(...m.b), 0xffd080, 0.03, 0.09); // (a mythic's shot: its own trail, mythic_stage.js)
       try {
         // (how far off it is goes as the level: audio.js reads the distance back from it, 0.8 - d / 80, and mixes in the far recording from 12 m. The
         // gun's id goes as rid, not id: an id marks your own gun there, its empties and the rest pulled down. Suppressed or not: m.q, as the foes hear it)
@@ -173,7 +174,7 @@
   };
   K.rise = function (pos, hp, lantern) {
     const P = G.player;
-    if (lantern) P.revives--;
+    if (lantern) { P.revives--; if (GM().run) GM().run.lanterns = (GM().run.lanterns || 0) + 1; } // (a lantern spent: the 功績 of a clear without one, meta.js)
     P.dead = false; P.deathT = 0; P.pos.copy(pos); P.pos.y += 0.05; P.vel.set(0, 0, 0); G.world.depenetrate(P.pos, P.hw, P.height);
     P.hp = hp; P.invulnT = 3; P.st = {}; P.grapple.state = 'none'; P.pileState = null;
     GM().state = 'playing'; GM().deathFrozen = false;
@@ -184,12 +185,16 @@
   K.ended = function (title, sub, rejoin) {
     K.live = false;
     const g = GM();
+    // 功績 (meta.js): the run is over for this player - everyone down, or the host gone. One cut off who may come back in is paid when it
+    // leaves the room instead (K.quit); a run paid already (a clear) is not paid again
+    if (G.Meta && /全滅|ホスト/.test(title)) G.Meta.award({ end: /全滅/.test(title) ? 'death' : 'quit' });
+    const mh = G.Meta ? G.Meta.resultHTML() : '';
     g.state = 'modal'; G.input.exitLock();
     if (K.waitEl) K.waitEl.style.display = 'none';
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
     const rj = rejoin && K.role === 'guest' && K.code ? '<button class="btn primary" id="coop-rejoin">入り直す</button>' : '';
     const bad = /切れ|外れ|全滅/.test(title);
-    b.innerHTML = `<div class="cb-box${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}<div class="cb-b">${rj}<button class="btn${rj ? '' : ' primary'}" id="coop-quit">部屋を出る</button><button class="btn" id="coop-set">⚙ 設定</button></div></div>`;
+    b.innerHTML = `<div class="cb-box${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}${mh}<div class="cb-b">${rj}<button class="btn${rj ? '' : ' primary'}" id="coop-quit">部屋を出る</button><button class="btn" id="coop-set">⚙ 設定</button></div></div>`;
     document.getElementById('coop-quit').onclick = () => K.quit();
     document.getElementById('coop-set').onclick = () => { if (K.UI && K.UI.openSettings) K.UI.openSettings(); };
     if (rj) document.getElementById('coop-rejoin').onclick = () => K.rejoin();
@@ -203,7 +208,7 @@
   };
   // leaving the room: the page is loaded again, without the room in its address - so it is not joined again (the browser's "leave this page?"
   // question is for solo runs, so it is switched off first)
-  K.quit = function () { GM().debug = true; location.href = pageUrl(); };
+  K.quit = function () { if (G.Meta && GM().run) G.Meta.award({ end: 'quit' }); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
   K.rejoin = function () { GM().debug = true; location.href = pageUrl(K.code, false); };
   // the host let this guest go while it was away
   // (or while it waited in the lobby to come into a run under way: it is shown so, with a way back in, not left waiting under the dark)
@@ -409,7 +414,10 @@
   function sendLr(to) {
     if (K.role !== 'host' || !K.net) return;
     const me = K.players.get(0); if (me) me.cls = G.Classes.last();
-    const m = { t: 'lr', a: [...K.players.values()].map((rp) => [rp.id, rp.cls || '', rp.id === 0 || rp.rdy ? 1 : 0]) };
+    // (ready: aboard the hall's lift - hall.js; the host outside the hall, as when a test starts the run itself, counts as ready. ar: the
+    // area of the run under way, for one waiting in its own hall)
+    const m = { t: 'lr', a: [...K.players.values()].map((rp) => [rp.id, rp.cls || '', (rp.id === 0 && !K.hall) || rp.rdy ? 1 : 0]) };
+    if (K.live) m.ar = GM().area;
     if (to !== undefined) { K.net.send(to, m); return; }
     if (!K.live) for (const id of K.players.keys()) if (id) K.net.send(id, m);
     for (const id of K.pend.keys()) K.net.send(id, m);
@@ -428,7 +436,7 @@
     if (k === rp.cls && r === !!rp.rdy) return;
     if (!K.live && rp.name !== '…') {
       if (k !== rp.cls && rp.cls) K.UI.log(`<b>${G.U.esc(rp.name)}</b> が ${G.U.esc(clsName(k))} を選んだ`);
-      else if (r !== !!rp.rdy) K.UI.log(r ? `<b>${G.U.esc(rp.name)}</b> 準備OK` : `<b>${G.U.esc(rp.name)}</b> が準備を取り消した`);
+      else if (r !== !!rp.rdy) K.UI.log(r ? `<b>${G.U.esc(rp.name)}</b> が昇降機に乗った` : `<b>${G.U.esc(rp.name)}</b> が昇降機を降りた`);
     }
     rp.cls = k; rp.rdy = r;
     sendLr(); roomScreen();
@@ -442,7 +450,7 @@
       if (id === K.id) continue;
       if (kk !== (rp.cls || '') || !!r !== !!rp.rdy) {
         if (rp.cls && kk && kk !== rp.cls) K.UI.log(`<b>${G.U.esc(rp.name)}</b> が ${G.U.esc(clsName(kk))} を選んだ`);
-        else if (rp.cls && !!r !== !!rp.rdy && id) K.UI.log(r ? `<b>${G.U.esc(rp.name)}</b> 準備OK` : `<b>${G.U.esc(rp.name)}</b> が準備を取り消した`);
+        else if (rp.cls && !!r !== !!rp.rdy) K.UI.log(r ? `<b>${G.U.esc(rp.name)}</b> が昇降機に乗った` : `<b>${G.U.esc(rp.name)}</b> が昇降機を降りた`);
         rp.cls = kk || rp.cls; rp.rdy = !!r; ch = true;
       }
     }
@@ -653,7 +661,7 @@
       let r; try { r = sh.call(G.weapons, w, st); } finally { K.own--; }
       if (heard && (!loud || (loud.quiet && !heard.quiet))) loud = heard;
       const now = performance.now();
-      if (K.live && now - shotT > 110) {
+      if ((K.live || K.hall) && K.net && now - shotT > 110) {
         shotT = now;
         const P = G.player, c = G.camera, d = V(0, 0, -1).applyQuaternion(c.quaternion), a = P.chestPos().add(d.clone().multiplyScalar(0.6)), b = a.clone().addScaledVector(d, st && st.proj ? 12 : 45);
         const m = { t: 'sh', i: K.id, a: K.vec(a), b: K.vec(b), snd: st && st.sound || '', pj: st && st.proj ? 1 : 0 };
@@ -684,13 +692,15 @@
       return tf.call(G.ui, k, dt);
     };
     lobby();
+    // (the hall of descent as the room: hall.js)
+    if (K.installHall) K.installHall();
     last = performance.now();
     requestAnimationFrame(loop);
     const auto = qs.get('room');
     if (auto) K.open(auto, qs.has('host'), qs.get('name') || (qs.has('host') ? 'H' : 'G'));
   }
   // (the rest of js/coop and the wire must be in before the lobby opens: a room in the address is opened at once and needs every part)
-  const ready = () => window.CoopNet && K.installHost && K.installGuest && K.installSync && K.installFx && K.installTeam && K.installBossObjHost && K.installBossObjGuest && K.buildBody && K.UI;
+  const ready = () => window.CoopNet && K.installHall && K.installHost && K.installGuest && K.installSync && K.installFx && K.installTeam && K.installBossObjHost && K.installBossObjGuest && K.buildBody && K.UI;
   const wait = () => { if (G.game && G.game.state === 'title' && ready()) start(); else setTimeout(wait, 100); };
   // (loaded after the page has finished loading - put in later by a script - it starts at once: the load event is long past)
   if (document.readyState === 'complete') wait(); else window.addEventListener('load', wait);

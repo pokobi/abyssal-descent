@@ -109,8 +109,8 @@
     return v;
   };
   R.cap = (n) => R.blend(n, R.def().segs.map((s) => s[1]));
-  // overall strength multiplier; extra n = 3 x 1.5^(n-1)
-  R.baseMul = () => (R.cur.id === 'extra' ? 3 * Math.pow(1.5, R.cur.lv - 1) : R.def().mul);
+  // overall strength multiplier; the extra levels' is nums.js G.Nums.extraMul
+  R.baseMul = () => (R.cur.id === 'extra' ? G.Nums.extraMul(R.cur.lv) : R.def().mul);
   // the first segment is never brutal: the multiplier is softened there, and comes in fully from segment 2 on (eased in over the boundary)
   const MUL_EXP = [0.35, 0.85, 1];
   R.mul = function (n) {
@@ -143,12 +143,12 @@
   R.LV_OFF = { easy: 0, normal: 2, hard: 8, extra: 18 };
   R.lvOff = () => (R.LV_OFF[R.cur.id] || 0) + (R.cur.id === 'extra' ? 7 * R.cur.lv : 0);
   R.enemyLv = (n) => Math.max(1, n + R.lvOff());
-  const fHp = (L) => (1 + 0.11 * L) * Math.pow(1.015, L), fDmg = (L) => 1 + 0.04 * L;
+  const fHp = (L) => G.Nums.foeHp(L), fDmg = (L) => G.Nums.foeDmg(L);
   // guardians keep their own level curve (area based), so they use the plain multipliers
   R.bossHpMul = (n) => R.stepMul(n);
-  R.bossDmgMul = (n) => Math.pow(R.stepMul(n), 0.8);
+  R.bossDmgMul = (n) => G.Nums.dmgOf(R.stepMul(n));
   R.hpMul = (n) => Math.max(0.15, R.mul(n) * fHp(n - 1) / fHp(n - 1 + R.lvOff()));
-  R.dmgMul = (n) => Math.max(0.15, Math.pow(R.mul(n), 0.8) * fDmg(n - 1) / fDmg(n - 1 + R.lvOff())); // damage climbs a little slower than toughness
+  R.dmgMul = (n) => Math.max(0.15, G.Nums.dmgOf(R.mul(n)) * fDmg(n - 1) / fDmg(n - 1 + R.lvOff())); // damage climbs slower than toughness (nums.js dmgOf)
   // the depth that decides the RARITY of drops (chests, corpses): hard / extra push their mutation depth far ahead of the area number,
   // but loot only follows about a third of that lead (at least +3 in hard / +5 in extra, at most 9 ahead), so epic / legendary stay late-run things there too
   R.lootDepth = (n) => { const d = R.depthArea(n); if (R.cur.id === 'easy' || R.cur.id === 'normal') return d; return n + Math.max(R.cur.id === 'extra' ? 5 : 3, Math.min(9, (d - n) * 0.35)); };

@@ -105,10 +105,9 @@
       appleSkin: mk(Object.assign({ color: 0xffffff, roughness: 1 }, sf(it('appleSkin')))), stalk: mk(Object.assign({ color: 0x3e2a1a, roughness: 1 }, sf(hide))),
       leaf: mk({ color: 0x4a5430, roughness: 0.7, side: THREE.DoubleSide }),
       flesh: mk(Object.assign({ color: 0xe0d0d0, roughness: 1.3 }, sf(it('flesh')))), vessel: mk({ color: 0x3a1018, roughness: 0.34 }), fat: mk({ color: 0x6a5a3a, roughness: 0.5 }), lumen: mk({ color: 0x160606, roughness: 0.6 }),
-      // forged steel and iron, old gold, a darker leather (the plate, the hammer, the tool roll)
+      // forged steel, a darker leather (the plate, the tool roll)
       plateSteel: mk(Object.assign({ color: 0x86888a, metalness: 0.85, roughness: 0.8 }, sf(steelT))),
-      forged: mk(Object.assign({ color: 0x6a6c68, roughness: 1 }, (() => { const t = it('castIron'); return t ? Object.assign(sf(t), { metalnessMap: t.orm, metalness: 1 }) : {}; })())),
-      goldOld: mk(Object.assign({ color: 0x8e7238, metalness: 0.85, roughness: 0.6 }, sf(steelT))), leatherDk: mk(Object.assign({ color: 0x2e1e14, roughness: 1, side: THREE.DoubleSide }, sf(hide))),
+      leatherDk: mk(Object.assign({ color: 0x2e1e14, roughness: 1, side: THREE.DoubleSide }, sf(hide))),
       // (the rest, as they were)
       cloth: mk({ color: 0xf0ece0, roughness: 0.95 }),
       gold: mk({ color: 0xb08a3a, metalness: 0.9, roughness: 0.32 }), stone: mk({ color: 0x5a5a58, roughness: 1 }),
@@ -634,7 +633,7 @@
   // an item as it is shown in the world - on a shop's stand, lying on the ground - rather than in the hand: its own shape (the kit and
   // the tools have shapes of their own here), grown from its true size by k (between min and max across) or fitted to fit across, its
   // middle at the origin; lie: laid down on its side if it stands taller than it is wide, its foot at y = 0. null for what has none
-  const SHOWN = { h_medkit: 'kit', u_hammer: 'smithHammer', u_repair: 'toolRoll' };
+  const SHOWN = { h_medkit: 'kit', u_repair: 'toolRoll' };
   IA.display = function (id, o) {
     mats(); o = o || {};
     const it = G.ITEM_BY_ID[id]; if (!it) return null;

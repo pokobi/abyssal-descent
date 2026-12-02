@@ -1,0 +1,153 @@
+'use strict';
+// The fourth skill slot, open from the start for everyone (P.maxSkills() is 4: the ultimate, then four skills).
+//  - a new run: P.skills of 5, the fourth skill slot empty, its tile on the HUD with its key (the thumb button, shown as M4); the key lists name four skills
+//  - a skill taken goes into the empty slot; its key (thumb button, Y) casts it; the inventory swaps it with the others;
+//    with every slot full a skill stone asks which slot to give up, the fourth skill's among them; a skill given with the slots full replaces the last one
+//  - a run saved with it comes back with it (levels too); an older save of four slots comes back with five; a new run keeps five
+//  - the key settings: the new action takes its default keys only where no saved action already holds them
+//  - a phone: ten tiles along the bottom, clear of the buttons and the HP block, at 844x390 and 667x375; a tap on the fourth skill's tile casts it
+const path = require('path');
+const { serve, launch, sleep } = require('./coop/cdp');
+const ROOT = path.resolve(__dirname, '..');
+const PORT = +process.env.COOP_PORT || 9993;
+(async () => {
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
+  const fails = [];
+  const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+  try {
+    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
+    await p.until("window.G && G.game && G.game.state === 'title'", 90000);
+    await p.booted();
+    await p.eval("G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.save.data.settings.keys = {}; G.input.applyBinds(); G.game.startRun({ id: 'normal', lv: 0 }, 1); 1");
+    await p.until('!!G.game.run && !!G.world', 30000);
+    await p.running();
+    await sleep(600);
+    // (headless: no pointer lock - the game is kept playing; no foe in the way)
+    await p.eval("setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 100); G.ui.clearScreen(); G.game.state = 'playing'; G.game.dev = { god: true, speed: 1 }; G.enemies.list.forEach((e) => { e.alive = false; }); 1");
+    const J = async (js) => JSON.parse(await p.eval(`JSON.stringify(${js})`));
+    const st = () => J(`(() => { const P = G.player; return { n: P.skills.length, max: P.maxSkills(), ids: P.skills.map((s) => (s ? s.id : null)), lv: P.skills.map((s) => (s ? s.lv || 0 : 0)),
+      ab: G.ui.abEls.length, row: document.querySelectorAll('#ability-row .ab').length, keys: [...document.querySelectorAll('#ability-row .ab .key')].map((e) => e.textContent), sk: G.input.skillKeys() }; })()`);
+    const frame = () => sleep(250);
+    // (skills that go off anywhere with no foe about - the one that lands in the last slot is cast below - and none the class starts with)
+    const SK = await J(`(() => { const kit = G.player.skills[1] && G.player.skills[1].id, pref = ['shockwave', 'frostnova', 'emp', 'chrono', 'healaura', 'blink', 'dash2'];
+      const ok = (id) => G.SKILL_BY_ID[id] && !G.SKILL_BY_ID[id].ult && id !== kit;
+      return pref.filter(ok).concat(G.SKILLS.filter((s) => ok(s.id) && !s.mythic && !pref.includes(s.id)).map((s) => s.id)); })()`);
+    const press = async (code) => { await p.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}', key: '${code}', bubbles: true })); 1`); await sleep(120); await p.eval(`window.dispatchEvent(new KeyboardEvent('keyup', { code: '${code}', key: '${code}', bubbles: true })); 1`); await frame(); };
+
+    // 1. a new run: four skill slots, the last one empty, on the HUD with its key
+    let s = await st();
+    check(s.max === 4 && s.n === 5 && s.ids[4] === null, `a new run: 4 skill slots, P.skills of 5, the last empty (${s.ids.join(', ')})`);
+    check(s.ab === 5 && s.row === 7 && s.keys[4] === 'M4', `the HUD's row of five (+ pile, grapple), the last with the thumb button's short tag (${s.row} / ${s.keys.join(' ')})`);
+    check(JSON.stringify(s.sk) === JSON.stringify(['X', 'Z', 'V', 'サイド1']), `the skill keys X / Z / V / サイド1 (${s.sk.join('/')})`);
+    check(JSON.stringify(await J('G.BIND.skill5')) === JSON.stringify(['Mouse4', 'KeyY']), 'the fourth skill\'s keys: the thumb button and Y');
+    check(await J("(() => { const n = (G.Meta && G.Meta.COMMON || []).map((c) => c.id); return !n.includes('slot5') && !(G.Meta && G.Meta.slot5) && !(G.Dev && 'slot5' in G.Dev); })()"), 'nothing to buy or switch for it (no slot5 on the shelf, in G.Meta or G.Dev)');
+
+    // 2. taken: two skills, then a skill stone fills the empty last slot
+    await p.eval(`(() => { const P = G.player; P.skills[2] = G.abilities.makeSlot('${SK[0]}'); P.skills[3] = G.abilities.makeSlot('${SK[1]}'); })(); 1`); await frame();
+    check(await J('G.player.freeSkill() === 4'), 'with three skills: the last slot is the free one');
+    await p.eval(`G.SkillStone.learn('${SK[3]}', () => {}, { src: 'shrine' }); 1`); await frame();
+    s = await st();
+    check(s.ids[4] === SK[3], `a skill stone fills the last slot (${s.ids.join(', ')})`);
+    check(await J("G.player.freeSkill() === undefined"), 'all filled: no free slot');
+    // used: Y casts it, the thumb button too
+    const cd4 = () => J('(() => { const k = G.player.skills[4]; return k.maxCharges ? k.maxCharges - k.charges + (k.cd > 0 ? 0.5 : 0) : k.cd; })()');
+    const reset4 = () => p.eval('(() => { const k = G.player.skills[4]; k.cd = 0; if (k.maxCharges) k.charges = k.maxCharges; })(); 1');
+    await reset4(); await press('KeyY'); await sleep(400);
+    check((await cd4()) > 0, 'Y casts the fourth skill');
+    await reset4(); await sleep(1500); await reset4();
+    await p.eval("window.dispatchEvent(new MouseEvent('mousedown', { button: 3, bubbles: true })); 1"); await sleep(120);
+    await p.eval("window.dispatchEvent(new MouseEvent('mouseup', { button: 3, bubbles: true })); 1"); await frame(); await sleep(400);
+    check((await cd4()) > 0, 'the mouse\'s thumb button casts the fourth skill');
+    await p.eval("G.player.skills.forEach((k) => { if (k) { k.cd = 0; if (k.maxCharges) k.charges = k.maxCharges; } }); 1");
+    // swapped in the inventory: the last dragged onto the first
+    await p.eval("G.InvUI.open(null); 1"); await sleep(700);
+    const sw = await J(`(() => {
+      const a = document.querySelector('#inv-ui .iv-sk[data-sk="4"]'), b = document.querySelector('#inv-ui .iv-sk[data-sk="1"]'); if (!a || !b) return 'no boxes';
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), ax = ra.left + ra.width / 2, ay = ra.top + ra.height / 2, bx = rb.left + rb.width / 2, by = rb.top + rb.height / 2;
+      const ev = (t, x, y, el) => (el || window).dispatchEvent(new PointerEvent(t, { pointerId: 1, button: 0, buttons: t === 'pointerup' ? 0 : 1, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'mouse' }));
+      ev('pointerdown', ax, ay, a); ev('pointermove', (ax + bx) / 2, (ay + by) / 2); ev('pointermove', bx, by); ev('pointerup', bx, by);
+      return 'ok'; })()`);
+    await sleep(300);
+    const cols = await J("document.querySelectorAll('#inv-ui .iv-sks > .iv-sk').length");
+    s = await st();
+    check(sw === 'ok' && s.ids[1] === SK[3] && s.ids[4] !== SK[3] && s.ids[4] !== null, `the inventory swaps the last with the first (${sw}; ${s.ids.join(', ')})`);
+    check(cols === 6, `the inventory's skill row holds five slots and the pile driver (${cols})`);
+    await p.eval("G.InvUI.close(); G.ui.clearScreen(); G.game.state = 'playing'; 1"); await frame();
+    // every slot full: a stone asks which slot to give up, the fourth skill's among them
+    await p.eval(`G.SkillStone.learn('${SK[4]}', () => {}, { src: 'shrine' }); 1`); await sleep(300);
+    const opts = await J("[...document.querySelectorAll('#screens .choice')].map((e) => e.textContent)");
+    check(opts.length === 4 && opts.some((t) => t.includes('サイド1')), `full: the stone offers the four skill slots, the fourth's key among them (${opts.length})`);
+    const before4 = (await st()).ids[4];
+    await p.eval("[...document.querySelectorAll('#screens .choice')].find((e) => e.textContent.includes('サイド1')).click(); 1"); await sleep(300);
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
+    s = await st();
+    check(s.ids[4] === SK[4] && !s.ids.includes(before4), `full: the slot given up takes the new skill (${s.ids.join(', ')})`);
+    // full: a skill given (a reward) replaces the last slot, no sixth appears
+    await p.eval(`G.game.giveSkill('${SK[2]}'); 1`); await frame();
+    s = await st();
+    check(s.n === 5 && s.ids[4] === SK[2], `full: a skill given replaces the last slot (${s.ids.join(', ')})`);
+
+    // 3. saved and resumed with the fourth skill (levels too)
+    await p.eval('G.player.skills[4].lv = 2; 1');
+    const saved = (await st()).ids;
+    await p.eval("G.game.saveRun(G.game.area, 'combat'); G.player.skills = [G.player.skills[0], null, null, null, null]; 1");
+    await p.eval('G.game.continueRun(1); 1'); await sleep(3500);
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1"); await frame();
+    s = await st();
+    check(JSON.stringify(s.ids) === JSON.stringify(saved) && s.lv[4] === 2 && s.ab === 5, `resumed: the five slots as saved, the last at Lv3 (${s.ids.join(', ')} · lv ${s.lv[4]})`);
+    // an older save of four slots: comes back with the empty fifth
+    // (the run's save and its mid-area save, both of four)
+    await p.eval("(() => { const k = G.game.runKey(1), d = JSON.parse(localStorage.getItem(k)); for (const o of [d, d.mid && d.mid.player]) if (o) for (const f of ['skills', 'skillLv', 'skillKit', 'skillCd']) if (o[f]) o[f] = o[f].slice(0, 4); localStorage.setItem(k, JSON.stringify(d)); })(); 1");
+    await p.eval('G.game.continueRun(1); 1'); await sleep(3500);
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1"); await frame();
+    s = await st();
+    check(s.n === 5 && s.ab === 5 && s.ids[4] === null && JSON.stringify(s.ids.slice(0, 4)) === JSON.stringify(saved.slice(0, 4)), `an older save of four slots: resumed with the four, the fifth empty (${s.ids.join(', ')})`);
+    // a new run: five slots, the class's kit in the first two
+    await p.eval('G.player.resetRun(); 1'); await frame(); await frame();
+    s = await st();
+    check(s.n === 5 && s.ab === 5 && s.ids[4] === null && !!s.ids[0] && !!s.ids[1], `a new run: five slots, the class's kit in the first two (${s.ids.join(', ')})`);
+
+    // 4. the key settings: an older save's keys keep theirs; the new action takes only what is free
+    const ks = await J(`(() => { const S = G.save.data.settings, I = G.input;
+      S.keys = {}; for (const [a] of I.BIND_LIST) if (a !== 'skill5') S.keys[a] = I.DEFAULT_BIND[a] ? [I.DEFAULT_BIND[a][0] || null, I.DEFAULT_BIND[a][1] || null] : [null, null];
+      S.keys.reload = ['KeyR', 'Mouse4']; I.applyBinds(); const a = { skill5: G.BIND.skill5.slice(), reload: G.BIND.reload.slice(), name: (I.BIND_LIST.find((b) => b[0] === 'skill5') || [])[1] || '' };
+      S.keys = {}; I.applyBinds(); return a; })()`);
+    check(JSON.stringify(ks.skill5) === JSON.stringify(['KeyY']) && ks.reload.includes('Mouse4'), `an older key setting holding the thumb button keeps it; the fourth skill takes Y only (${ks.skill5.join(',')})`);
+    check(ks.name.includes('スキル4'), `the key settings list the fourth skill as スキル4 (${ks.name})`);
+
+    check(!p.errs.length, 'no errors' + (p.errs.length ? ': ' + p.errs.slice(-2).join(' | ').slice(0, 300) : ''));
+    await p.close();
+
+    // 5. a phone: ten tiles along the bottom, clear of the buttons and the HP block, at both sizes; a tap on the fourth skill's tile casts it
+    const m = await ch.page(`http://127.0.0.1:${PORT}/index.html?mobile=1`);
+    await m.until("window.G && G.game && G.game.state === 'title' && window.__mobile", 90000);
+    await m.booted();
+    await m.eval("G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); G.game.dev = { god: true, speed: 1 }; 1");
+    await m.until("document.documentElement.classList.contains('m-play')", 60000); await m.running('playing'); await sleep(600);
+    await m.eval(`(() => { const P = G.player; P.skills[4] = G.abilities.makeSlot('${SK[3]}'); })(); 1`);
+    const lay = () => m.eval(`(() => { const W = innerWidth, H = innerHeight, bl = document.getElementById('hud-bl'), els = [...document.querySelectorAll('#m-btns .mb'), ...document.querySelectorAll('#m-tiles .ab')].filter((e) => e.offsetParent && getComputedStyle(e).display !== 'none'), bad = [];
+      const R = els.map((e) => [e.dataset.id || e.className.split(' ').slice(0, 2).join('.'), e.getBoundingClientRect(), e.classList.contains('mb')]);
+      for (const [n, r] of R) if (r.left < 0 || r.top < 0 || r.right > W || r.bottom > H) bad.push(n + ' off screen');
+      for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+        const [na, a, ca] = R[i], [nb, b, cb] = R[j];
+        const hit = ca && cb ? Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2) < (a.width + b.width) / 2 - 1
+          : Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        if (hit) bad.push(na + ' x ' + nb);
+      }
+      if (bl && bl.offsetParent) { const h = bl.getBoundingClientRect(); for (const e of document.querySelectorAll('#m-tiles .ab')) { const r = e.getBoundingClientRect(); if (Math.min(r.right, h.right) - Math.max(r.left, h.left) > 1 && Math.min(r.bottom, h.bottom) - Math.max(r.top, h.top) > 1) bad.push('tile x HP block'); } }
+      return JSON.stringify({ W, tiles: document.querySelectorAll('#m-tiles .ab').length, bad, min: Math.round(Math.min(...[...document.querySelectorAll('#m-tiles .ab')].map((e) => e.getBoundingClientRect().width))) }); })()`).then(JSON.parse);
+    for (const [w, h, least] of [[844, 390, 38], [667, 375, 31]]) {
+      await m.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(400); await m.eval('window.__mobile.layout(); 1'); await sleep(700);
+      const L = await lay();
+      check(L.tiles === 10 && !L.bad.length && L.min >= least, `phone ${w}x${h}: ten tiles, none over another, a button or the HP block, none under ${least}px (${JSON.stringify(L)})`);
+    }
+    const tapped = await m.eval(`(() => { const el = G.ui.abEls[4], r = el.getBoundingClientRect(), o = { pointerId: 7, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, pointerType: 'touch' };
+      const k = G.player.skills[4]; k.cd = 0; if (k.maxCharges) k.charges = k.maxCharges; el.dispatchEvent(new PointerEvent('pointerdown', o)); setTimeout(() => el.dispatchEvent(new PointerEvent('pointerup', o)), 150); return 1; })()`);
+    await sleep(900);
+    check(tapped && (await m.eval('(() => { const k = G.player.skills[4]; return k.cd > 0 || (k.maxCharges && k.charges < k.maxCharges); })()')), 'phone: a tap on the fourth skill\'s tile casts it');
+    check(!m.errs.length, 'phone: no errors' + (m.errs.length ? ': ' + m.errs.slice(-2).join(' | ').slice(0, 300) : ''));
+  } catch (e) { check(false, 'crashed: ' + (e && e.message || e)); }
+  finally { ch.close(); srv.close(); }
+  console.log(fails.length ? `\nSLOT5 TEST FAILED (${fails.length})` : '\nSLOT5 TEST PASSED');
+  process.exit(fails.length ? 1 : 0);
+})();

@@ -89,7 +89,7 @@
   // fight: a guardian fight under way, last: the run's last guardian
   B.trackOf = function (o) {
     const T = B.TABLE;
-    if (o.st === 'title' || o.stage === 'title' || !o.stage) return T.title;
+    if (o.st === 'title' || o.stage === 'title' || o.stage === 'lobby' || !o.stage) return T.title; // (the hall of descent goes on with the title's: lobby.js)
     if (o.stage === 'shop') return T.shop;
     if (((G.Areas && G.Areas.ROOMS) || ROOMS).includes(o.stage)) return T.room;
     if (o.stage === 'boss' && o.fight) return o.last ? T.boss.last : o.blue ? T.boss.deep : B.MACHINE.includes(o.field) ? T.boss.machine : T.boss.other;

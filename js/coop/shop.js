@@ -1,6 +1,6 @@
 'use strict';
 // Co-op: the travelling merchant's stall (the mini shop after an area is cleared) is one for everyone.
-//  - what is on its stands (kind, ware, a weapon's forge level, where each stand is) is the host's roll: a guest never rolls it, it builds the stall from what the
+//  - what is on its stands (kind, ware, where each stand is) is the host's roll: a guest never rolls it, it builds the stall from what the
 //    host sends (msh). A newcomer, one back after a lost line, or one who came into the area late is sent the stall as it stands, the stands sold out included.
 //  - one of each ware for everyone: whoever buys it first has it, and it is gone from every screen. The host decides who is first: a buyer asks (msb), the host
 //    holds the stand for them while they choose (a forge, a tome, a weapon to trade in), and the stand is then sold (mss) or let go (msr). Nobody pays before
@@ -30,7 +30,8 @@
       if (!isMine(S) || !w || !w.miniSlots) return null;
       return {
         t: 'msh', a: GM.area, q: quiet ? 1 : 0, rs: S._rs ? 1 : 0, h: w.miniHeal ? K.vec(w.miniHeal) : null,
-        o: S.offers.map((o) => [o.kind, o.obj.id, o.lv || 0, w.miniSlots.indexOf(o.slot), r2(o.slot.x), r2(o.slot.y), r2(o.slot.z), o.sold ? 1 : 0]),
+        // (the third place held a forge level once: always 0 now, kept so the message keeps its shape)
+        o: S.offers.map((o) => [o.kind, o.obj.id, 0, w.miniSlots.indexOf(o.slot), r2(o.slot.x), r2(o.slot.y), r2(o.slot.z), o.sold ? 1 : 0]),
       };
     };
     // sold out: the stand goes as it does when you buy it yourself (the sparks, the ring); said in the feed when somebody else bought it
@@ -54,11 +55,11 @@
       if (!w.road) AR.miniPlace(w);
       for (const r of m.o) { const s = w.miniSlots[r[3]]; if (s) Object.assign(s, { x: r[4], y: r[5], z: r[6] }); }
       if (m.h && w.miniHeal) w.miniHeal.set(m.h[0], m.h[1], m.h[2]);
-      const preset = m.o.map(([kind, id, lv, si, , , , sold]) => {
+      const preset = m.o.map(([kind, id, , si, , , , sold]) => {
         const obj = G.MidSave.objByKind(kind, id), slot = w.miniSlots[si];
         if (!obj || !slot) return null;
         const price = kind === 'revive' ? Math.round(GM.revivePrice() * 1.1 / 10) * 10 : GM.offerPrice(kind, obj);
-        return { kind, obj, price, sold: !!sold, slot, lv: lv || 0 };
+        return { kind, obj, price, sold: !!sold, slot };
       });
       if (preset.some((o) => !o)) { console.error('coop: a ware of the mini shop is unknown here', m.o); return false; }
       AR.spawnMiniShop(false, false, preset, true);

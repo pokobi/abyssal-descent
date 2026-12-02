@@ -21,7 +21,7 @@
 
   C.init = function () { P = G.player; };
   C.area = () => (G.game && G.game.area) || 1;
-  C.scale = (v) => v * (1 + 0.14 * (C.area() - 1));
+  C.scale = (v) => v * G.Nums.depth(C.area()); // (grows with the area like the foes' health: nums.js)
 
   // ---------------- player-side helpers used by buffs/skills ----------------
   // life drain is paid out of a refilling pool tied to max HP: damage grows far faster than HP over a run,
@@ -742,7 +742,7 @@
   C.damagePlayer = function (amount, info) {
     if (!P || P.dead || (G.game.state !== 'playing' && G.game.state !== 'inv')) return 0;
     info = info || {};
-    if (P.invulnT > 0 || (G.game.dev && G.game.dev.god)) return 0;
+    if (P.invulnT > 0 || (G.game.dev && G.game.dev.god) || (G.Lobby && G.Lobby.active)) return 0; // (the hall of descent hurts nobody: lobby.js)
     if (G.Shrine && G.Shrine.blockHurt(info)) return 0; // (a foe of the trial, the shrine's veil between it and you: shrine.js)
     if (G.Classes && G.Classes.parry(amount, info)) return 0; // 見切り (剣士): parried
     // info.fixed: an exact share of max HP (the last guardian's gravity crash): no scaling, defence, armour or dodge; shields and guard buffs still count.

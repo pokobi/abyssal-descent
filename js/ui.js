@@ -214,10 +214,10 @@
     const md = P.melee && P.melee.def;
     if (!w && !(P.meleeMode && md)) return;
     if (P.meleeMode && md) {
-      UI.el.wName.innerHTML = `<span style="color:${R(md.rarity)}">${md.icon} ${U.esc(md.name)}${P.melee.lv ? ' +' + P.melee.lv : ''}</span>${G.Elem.badge(P.melee, 'in')} <span style="font-size:11px;color:var(--dim)">左:連撃 右:重撃</span>`;
+      UI.el.wName.innerHTML = `<span style="color:${R(md.rarity)}">${md.icon} ${U.esc(md.name)}</span>${G.Elem.badge(P.melee, 'in')} <span style="font-size:11px;color:var(--dim)">左:連撃 右:重撃</span>`;
       UI.el.wAtts.innerHTML = '';
     } else {
-      UI.el.wName.innerHTML = `<span style="color:${R(w.def.rarity)}">${w.def.icon} ${U.esc(w.def.name)}${w.lv ? ' +' + w.lv : ''}</span>${G.Elem.badge(w, 'in')}${w.def.trait ? ' <span title="">' + G.WEAPON_TRAITS[w.def.trait].icon + '</span>' : ''}`;
+      UI.el.wName.innerHTML = `<span style="color:${R(w.def.rarity)}">${w.def.icon} ${U.esc(w.def.name)}</span>${G.Elem.badge(w, 'in')}${w.def.trait ? ' <span title="">' + G.WEAPON_TRAITS[w.def.trait].icon + '</span>' : ''}`;
       UI.el.wAtts.innerHTML = Object.keys(G.ATT_SLOTS).map((s) => w.atts[s] ? G.ATT_BY_ID[w.atts[s]].icon : '').join('');
     }
     UI.el.wSlots.innerHTML = '';
@@ -262,16 +262,16 @@
     const row = UI.el.abilityRow; row.innerHTML = '';
     UI.abEls = [];
     const mk = (key, small) => { const d = document.createElement('div'); d.className = 'ab' + (small ? ' small' : ''); d.innerHTML = `<span class="key">${key}</span><span class="ic"></span><div class="cd"></div><div class="cdt"></div><span class="cnt"></span><div class="bar"></div>`; return d; };
-    const keys = [0, 1, 2, 3].map((i) => G.input.skillKey(i));
-    // Q = ultimate (big, gold), then the skills X/Z/V and the pile driver (also a skill), then the grapple
-    for (let i = 0; i < 4; i++) { const d = mk(keys[i]); if (i === 0) { d.classList.add('ult'); d.insertAdjacentHTML('beforeend', '<span class="ulttag">ULT</span>'); } row.appendChild(d); UI.abEls.push(d); if (i === 0) row.insertAdjacentHTML('beforeend', '<span class="ab-sep"></span>'); }
-    UI.pileEl = mk(G.input.keyName('crouch')); UI.pileEl.classList.add('pileab'); UI.pileEl.title = `パイルドライバー（空中で${G.input.keyName('crouch')}）`; UI.setIc(UI.pileEl, '🔨'); row.appendChild(UI.pileEl);
+    const n = P.skills ? P.skills.length : 5, keys = Array.from({ length: n }, (_, i) => G.input.tagName('skill' + (i + 1))); // (the tiles' short key tags: the thumb button as M4)
+    // Q = ultimate (big, gold), then the four skills (X/Z/V and the thumb button) and the pile driver (also a skill), then the grapple
+    for (let i = 0; i < n; i++) { const d = mk(keys[i]); if (i === 0) { d.classList.add('ult'); d.insertAdjacentHTML('beforeend', '<span class="ulttag">ULT</span>'); } row.appendChild(d); UI.abEls.push(d); if (i === 0) row.insertAdjacentHTML('beforeend', '<span class="ab-sep"></span>'); }
+    UI.pileEl = mk(G.input.tagName('crouch')); UI.pileEl.classList.add('pileab'); UI.pileEl.title = `パイルドライバー（空中で${G.input.keyName('crouch')}）`; UI.setIc(UI.pileEl, '🔨'); row.appendChild(UI.pileEl);
     row.insertAdjacentHTML('beforeend', '<span class="ab-sep"></span>');
-    UI.grEl = mk(G.input.keyName('grapple')); UI.setIc(UI.grEl, '⚓'); row.appendChild(UI.grEl);
+    UI.grEl = mk(G.input.tagName('grapple')); UI.setIc(UI.grEl, '⚓'); row.appendChild(UI.grEl);
     const irow = UI.el.itemRow; irow.innerHTML = '';
-    UI.gnEl = mk(G.input.keyName('grenade'), true); irow.appendChild(UI.gnEl);
+    UI.gnEl = mk(G.input.tagName('grenade'), true); irow.appendChild(UI.gnEl);
     UI.itEls = [];
-    for (const [si, S] of G.ITEM_SLOTS.entries()) { const d = mk(G.input.keyName('item' + (si + 1)), true); d.title = S.name; d.insertAdjacentHTML('beforeend', `<span class="slotcap">${S.icon}</span>`); irow.appendChild(d); UI.itEls.push(d); }
+    for (const [si, S] of G.ITEM_SLOTS.entries()) { const d = mk(G.input.tagName('item' + (si + 1)), true); d.title = S.name; d.insertAdjacentHTML('beforeend', `<span class="slotcap">${S.icon}</span>`); irow.appendChild(d); UI.itEls.push(d); }
   };
   // ---- big timer for the shooting gallery ----
   UI.trialClock = function (left, dur) {
@@ -366,9 +366,9 @@
   UI.itemWheelClose = function () { const w = UI._iw; if (!w) return null; w.el.remove(); UI._iw = null; return w.list[w.sel]; };
   UI.abilityFlash = function (sk) {
     const i = P.skills.indexOf(sk); if (i < 0) return;
-    const el = UI.abEls[i]; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    const el = UI.abEls[i]; if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   };
-  UI.abilityDeny = function (sk) { const i = P.skills.indexOf(sk); if (i >= 0) { const el = UI.abEls[i]; el.style.transform = 'translateX(3px)'; setTimeout(() => el.style.transform = '', 80); } };
+  UI.abilityDeny = function (sk) { const i = P.skills.indexOf(sk); if (i >= 0 && UI.abEls[i]) { const el = UI.abEls[i]; el.style.transform = 'translateX(3px)'; setTimeout(() => el.style.transform = '', 80); } };
   UI.refreshItems = function () { UI._itemsDirty = true; };
   // change-only DOM writes: the HUD is refreshed every frame, but a write that changes nothing still costs (garbage, style work)
   const sText = (el, v) => { v = String(v); if (el._t !== v) { el._t = v; el.textContent = v; } };
@@ -491,7 +491,8 @@
     }
     UI.glRound();
     // abilities
-    for (let i = 0; i < 4; i++) {
+    if (UI.abEls.length !== P.skills.length) UI.buildAbilityRow(); // (a different number of slots: an older save resumed)
+    for (let i = 0; i < P.skills.length; i++) {
       const sk = P.skills[i], el = UI.abEls[i];
       if (!sk) { sClass(el, 'empty', true); UI.setIc(el, '·'); UI.setEl(el, null); setCd(el, 0, 0, false); sText(el._cnt || (el._cnt = el.querySelector('.cnt')), ''); if (el.hasAttribute('data-tip')) el.removeAttribute('data-tip'); continue; }
       sClass(el, 'empty', false);
@@ -614,10 +615,10 @@
     if (el._h !== html) { el.innerHTML = html; el._h = html; }
   };
   // the whole run as a strip of nodes grouped by field: visited areas show what they were, the guardians are marked, "you are here" glows
-  const ROUTE_ICON = { combat: '⚔', elite: '💀', cursed: '☠', vault: '🗝', trial: '🎯', shop: '🛒', boss: '👑', event: '？', shrine: '⛩', forge: '⚒', alchemy: '⚗', casino: '🎰', bank: '🏦', auction: '🔨', merc: '🗡', offering: '🕯' };
+  const ROUTE_ICON = { combat: '⚔', elite: '💀', cursed: '☠', vault: '🗝', trial: '🎯', shop: '🛒', boss: '👑', event: '？', shrine: '⛩', forge: '⚒', alchemy: '⚗', casino: '🎰', bank: '🏦', auction: '🔨', merc: '🗡', offering: '🕯', dojo: '🤺' };
   UI.routeHTML = function () {
     const R = G.Run, GM = G.game, n = GM.area || 1, tot = R.areas();
-    if (!GM.run) return '';
+    if (!GM.run || GM.run.lobby) return ''; // (the hall of descent is before the way: lobby.js)
     const segs = [];
     for (let a = 1; a <= tot; a++) {
       const f = R.field(a), last = segs[segs.length - 1];
@@ -851,42 +852,18 @@
       <div class="title-logo">ABYSSAL DESCENT</div>
       <div class="title-jp">深 淵 降 下</div>
       <div class="title-menu">
-        ${G.game.slotsUsed() ? `<button class="btn primary" id="t-cont">▶ 続きから${G.game.slotsUsed() > 1 ? `（${G.game.slotsUsed()}件の記録）` : (() => { const d = G.game.loadRun(UI.firstUsedSlot()), cl = G.Classes && G.Classes.BY[d.cls || (d.run && d.run.cls)]; return `（${cl ? cl.icon + cl.name + '・' : ''}エリア ${d.area}）`; })()}</button>` : ''}
-        <button class="btn ${G.game.slotsUsed() ? '' : 'primary'}" id="t-start">⚔️ 深淵へ潜る${G.game.slotsUsed() ? '（新しく始める）' : ''}</button>
+        <button class="btn primary" id="t-enter">⬇️ 入る</button>
         <button class="btn" id="t-mp">👥 協力プレイ（ベータ版）</button>
-        <button class="btn" id="t-tut">📘 チュートリアル</button>
-        <button class="btn" id="t-codex">📖 図鑑</button>
         <button class="btn" id="t-settings">⚙️ 設定</button>
-        <button class="btn" id="t-help">🎮 操作方法</button>
       </div>
       <div class="title-rec">🏆 クリア ${['easy', 'normal', 'hard'].map((k) => `<b style="color:${(rec.clears || {})[k] ? G.Run.DIFFS[k].col : '#5a5048'}">${G.Run.DIFFS[k].name}${(rec.clears || {})[k] ? '✓' : ''}</b>`).join(' ')}${(() => { const m = G.Run.maxExtra(), c = m - ((rec.clears || {})['extra' + m] ? 0 : 1); return c > 0 ? `　<b style="color:${G.Run.DIFFS.extra.col}">エクストラ ${c}✓</b>` : ''; })()}　|　💀 最多撃破 <b>${rec.bestKills}</b>　|　🎲 挑戦回数 <b>${rec.runs}</b>　|　☠ 累計撃破 <b>${rec.totalKills}</b></div>
       <div class="title-foot">クリックでゲーム開始時にマウスがロックされます</div>
     </div>`);
-    let diffPick = null;
-    const go = () => { G.sfx.init(); G.sfx.ui('select'); G.game.startRun(diffPick, slotPick); };
-    const tut = () => { G.sfx.init(); G.sfx.ui('select'); G.Tutorial.start(); };
-    // a new run first asks whether you want the tutorial (can be turned off)
-    // a new run goes into the first free slot; with all three taken you choose which record to replace
-    let slotPick;
-    const newRun = () => UI.difficulty((d) => { diffPick = d; G.Classes.select(() => askTut(), newRun); }, () => UI.title());
-    const slotThen = (fn) => UI.slotForNew((s) => { slotPick = s; fn(); }, () => UI.title());
-    const askTut = () => {
-      const S = G.save.data.settings;
-      if (S.askTutorial === false) return go();
-      G.sfx.init(); G.sfx.ui('open');
-      UI.choice('📘 チュートリアルを受けますか？', '基本操作（移動・射撃・近接・グラップル・パイルドライバー）、アイテムと投擲物の使い方とホイール、エリアの流れ（約5〜8分）。<br>終わると、そのまま本編が始まります。', [
-        { icon: '📘', label: 'チュートリアルを受ける', onPick: () => { G.sfx.ui('select'); G.Tutorial.start({ diff: diffPick, slot: slotPick }); } },
-        { icon: '⚔️', label: 'すぐに本編を始める', onPick: () => { G.sfx.ui('select'); G.game.startRun(diffPick, slotPick); } },
-        { icon: '🚫', label: '今後は聞かずに本編を始める', sub: '設定からいつでも戻せます', onPick: () => { S.askTutorial = false; G.save.write(); G.sfx.ui('select'); G.game.startRun(diffPick, slotPick); } },
-      ], () => UI.title());
-    };
-    s.querySelector('#t-start').onclick = () => slotThen(newRun);
+    // in: standing in the hall of descent behind this screen, at once (lobby.js). The difficulty, the records to go on with, the class,
+    // the codex and the training are its stations now
+    s.querySelector('#t-enter').onclick = () => { G.sfx.init(); G.sfx.ui('select'); if (G.Lobby) G.Lobby.enter(); else G.game.startRun(); };
     s.querySelector('#t-mp').onclick = () => { location.href = 'coop.html'; }; // its own page: nothing of it is loaded here
-    const ct = s.querySelector('#t-cont'); if (ct) ct.onclick = () => { G.sfx.init(); G.sfx.ui('select'); UI.slotMenu(() => UI.title()); };
-    s.querySelector('#t-codex').onclick = () => { G.sfx.init(); G.sfx.ui('open'); G.codex.open(() => UI.title()); };
-    s.querySelector('#t-tut').onclick = () => tut();
     s.querySelector('#t-settings').onclick = () => { G.sfx.init(); G.sfx.ui('open'); UI.settings(() => UI.title()); };
-    s.querySelector('#t-help').onclick = () => { G.sfx.init(); G.sfx.ui('open'); UI.help(() => UI.title()); };
   };
   // ---- save slots (three records of a run in progress) ----
   UI.firstUsedSlot = () => { for (let i = 1; i <= G.game.SLOTS; i++) if (G.game.loadRun(i)) return i; return 0; };
@@ -913,7 +890,7 @@
   UI.slotConfirmDelete = function (i, back) {
     const GM = G.game, tx = slotText(i), again = () => UI.slotMenu(back);
     UI.choice('記録を消しますか？', `${tx.label}（${tx.sub}）を消します。元に戻せません。`, [
-      { icon: '🗑', label: '消す', onPick: () => { GM.clearRun(i); if (GM.slot === i) GM.slot = null; if (GM.slotsUsed()) again(); else UI.title(); } },
+      { icon: '🗑', label: '消す', onPick: () => { GM.clearRun(i); if (GM.slot === i) GM.slot = null; if (GM.slotsUsed()) again(); else back(); } },
       { icon: '↩', label: 'やめる', onPick: again },
     ], again);
   };
@@ -939,13 +916,13 @@
         ${k('左クリック', '射撃 ／ 近接武器時は連撃')}${k('右クリック', 'ADS（照準） ／ 近接武器時は重撃（隙大）')}
         ${k(G.K('reload'), 'リロード（近接武器では押している間 防御：正面の攻撃を軽減、照準右のゲージを消費）')}${k(G.K('w3'), `近接武器に持ち替え（${G.K('w3')}は近接武器の固定枠・持っている間は移動が速い）`)}
         ${k(G.K('grapple'), `グラップル（押し続けて巻き取り / 離すと解除 / ${G.K('jump')}で跳躍解除）`)}${k(G.K('interact'), 'インタラクト（購入・宝箱・出口）')}
-        ${k(G.input.skillKey(0), 'アルティメット（CT約2分）')}${k([1, 2, 3].map((i) => G.input.skillKey(i)).join(' / '), 'スキル（インベントリでドラッグして入れ替え）')}
+        ${k(G.input.skillKey(0), 'アルティメット（CT約2分）')}${k(G.input.skillKeys().join(' / '), 'スキル（インベントリでドラッグして入れ替え）')}
         ${k(G.K('grenade'), '投擲物を投げる（長押しで選択ホイール）')}${k(G.K('cycleGrenade'), '投擲物の切替')}
         ${k(['item1', 'item2'].map(G.K).join(' / '), '消耗品の使用（どちらの枠にも入る）・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替（ホイールは全武器を順に）')}${k(G.K('status'), '銃1・銃2の入れ替え（インベントリで銃どうしをドラッグ）')}
         ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータスの画面（防具・アタッチメントの付け替え、武器1/2の入れ替え、インベントリの整理、加護や効果の一覧）')}${k('Esc / I', 'ポーズ（Iはもう一度押すと再開）')}
       </div>
       <h3>🗺️ 流れ</h3>
-      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">エリアの目標を達成すると北の3つの門が開き、行き先（戦闘・精鋭・射的・邂逅・商人・宝物庫・祠・鍛冶場・呪いの闘技場 など）を自由に選べます。門の前には旅の商人（または古の交換石機）も店を出します。7エリアごとに守護者（ボス）が待ち構え（その手前の6つ目は商人の間）、最後の守護者を倒すとクリアです。敵はエリアが進むほど強く（Lv表示）、一部はシールドを持ちます（EMP・電撃・爆発が有効）。コインは撃破・クリア・ボーナス・宝箱・破壊可能オブジェクトから得られます。</div>
+      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">エリアの目標を達成すると北の3つの門が開き、行き先（戦闘・精鋭・射的・邂逅・商人・宝物庫・祠・防具工房・修練場・呪いの闘技場 など）を自由に選べます。門の前には旅の商人（または古の交換石機）も店を出します。7エリアごとに守護者（ボス）が待ち構え（その手前の6つ目は商人の間）、最後の守護者を倒すとクリアです。敵はエリアが進むほど強く（Lv表示）、一部はシールドを持ちます（EMP・電撃・爆発が有効）。コインは撃破・クリア・ボーナス・宝箱・破壊可能オブジェクトから得られます。</div>
       <div style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#h-back').onclick = () => { G.sfx.ui('click'); back(); };
   };
@@ -1075,7 +1052,7 @@
         <button class="btn" id="p-settings">⚙️ 設定</button>
         <button class="btn" id="p-help">🎮 操作方法</button>
         ${G.Dev && G.Dev.on() ? '<button class="btn" id="p-dev">🛠 デバッグ（F9）</button>' : ''}
-        ${G.Tutorial.active ? '<button class="btn" id="p-tutend">📘 チュートリアルを終了して本編へ</button>' : ''}
+        ${G.Tutorial.active ? '<button class="btn" id="p-tutend">📘 チュートリアルを終了して' + (G.Lobby ? '降下口へ' : '本編へ') + '</button>' : ''}
         ${G.game.canSuspend() ? '<button class="btn" id="p-susp">🏠 タイトルへ（中断）<small style="display:block;font-size:11px;color:var(--dim);margin-top:2px">周回はこのまま残り、タイトルの「続きから」で再開できます</small></button>' : ''}
         <button class="btn" id="p-quit">🏳 諦めてタイトルへ</button>
       </div><div style="margin-top:12px;font-size:12px;color:var(--dim)">エリア ${G.game.area}</div></div>`, 'dim');
@@ -1103,19 +1080,12 @@
     s.onclick = () => G.game.resume();
   };
   // the player's money in a bold framed box (merchant, pawn shop, vending stone, gambling ...)
-  // a weapon's forge level against its cap (the cap follows the rarity): one notch per level up to the cap, gold up to the level,
-  // the levels about to be added pulsing cyan. 'thin' = a bare strip along the bottom of a weapon lying in the bag.
-  UI.forgeCap = (w) => (G.Areas ? G.Areas.forgeCap(w && (w.def || w)) : 15);
-  UI.forgeBar = function (lv, cap, add, cls) {
-    lv = Math.min(lv || 0, cap); add = Math.max(0, Math.min(add || 0, cap - lv));
-    let n = ''; for (let i = 1; i <= cap; i++) n += `<i class="${i <= lv ? 'on' : i <= lv + add ? 'add' : ''}"></i>`;
-    const max = lv + add >= cap;
-    const txt = cls === 'thin' ? '' : `<em>${add ? `+${lv}→<b>+${lv + add}</b>` : '+' + lv}<small>/${cap}${max ? ' 最大' : ''}</small></em>`;
-    return `<span class="fgb${cls ? ' ' + cls : ''}${max ? ' max' : ''}" title="強化 +${lv}（このレアリティの上限 +${cap}）"><span class="fgb-n">${n}</span>${txt}</span>`;
-  };
   UI.coinBox = (cls) => `<div class="coinbox ${cls || ''}"><span>🪙</span><b>${U.fmt((G.game.run && G.game.run.coins) || 0)}</b><small>所持金</small></div>`;
   UI.choice = function (title, desc, options, cancel) {
-    const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);position:relative">${/所持 🪙/.test(desc || '') ? UI.coinBox('float') : ''}<h2>${title}</h2><div style="font-size:13.5px;color:#ddd3c0;line-height:1.6">${desc || ''}</div><div class="choice-list">${options.map((o, i) => `<div class="choice${o.disabled ? ' disabled' : ''}" data-i="${i}" ${o.tip ? o.tip : ''}><span class="ci">${o.icon}</span><div style="flex:1"><b>${U.esc(o.label)}</b>${o.sub ? `<div style="font-size:12px;color:var(--dim)">${o.sub}</div>` : ''}</div>${o.aside ? `<button class="choice-aside" data-i="${i}" title="${U.esc(o.aside.tip || '')}"${o.aside.hidden ? ' style="visibility:hidden" tabindex="-1"' : ''}>${o.aside.icon}</button>` : ''}</div>`).join('')}</div>${cancel ? '<div style="margin-top:14px;text-align:right"><button class="btn small" id="c-cancel">キャンセル</button></div>' : ''}</div>`, 'dim');
+    // the money is shown once, in the framed box at the top right: a "所持 🪙n" written in the text is taken out of it
+    const coins = /所持 🪙/.test(desc || '');
+    if (coins) desc = desc.replace(/所持 🪙[\d,]+[　 ]*/g, '').replace(/(?:<br>|[　 ])+$/, '');
+    const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);position:relative">${coins ? UI.coinBox('float') : ''}<h2>${title}</h2><div style="font-size:13.5px;color:#ddd3c0;line-height:1.6">${desc || ''}</div><div class="choice-list">${options.map((o, i) => `<div class="choice${o.disabled ? ' disabled' : ''}" data-i="${i}" ${o.tip ? o.tip : ''}><span class="ci">${o.icon}</span><div style="flex:1"><b>${U.esc(o.label)}</b>${o.sub ? `<div style="font-size:12px;color:var(--dim)">${o.sub}</div>` : ''}</div>${o.aside ? `<button class="choice-aside" data-i="${i}" title="${U.esc(o.aside.tip || '')}"${o.aside.hidden ? ' style="visibility:hidden" tabindex="-1"' : ''}>${o.aside.icon}</button>` : ''}</div>`).join('')}</div>${cancel ? '<div style="margin-top:14px;text-align:right"><button class="btn small" id="c-cancel">キャンセル</button></div>' : ''}</div>`, 'dim');
     s.querySelectorAll('.choice-aside').forEach((el) => el.onclick = (ev) => { ev.stopPropagation(); G.sfx.ui('click'); const a = options[+el.dataset.i].aside; if (a && a.onPick) a.onPick(); });
     s.querySelectorAll('.choice').forEach((el) => el.onclick = () => {
       const o = options[+el.dataset.i];
@@ -1408,10 +1378,11 @@
       </div>
       ${o.unlock ? `<div class="vic-unlock">🔓 ${o.unlock} が解放されました</div>` : ''}
       <div style="font-size:13px;color:var(--dim)">${o.first ? '<b style="color:var(--gold2)">🏆 初クリア！</b>' : ''}</div>
+      ${G.Meta ? G.Meta.resultHTML() : ''}
       <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
-        <button class="btn primary" id="v-title">🏠 タイトルへ</button><button class="btn" id="v-again">🎲 同じ難易度でもう一度</button>
+        <button class="btn primary" id="v-title">⬇️ 降下口へ戻る</button><button class="btn" id="v-again">🎲 同じ条件でもう一度</button>
       </div></div>`, 'dim');
-    s.querySelector('#v-title').onclick = () => { G.sfx.ui('click'); G.game.toTitle(); };
+    s.querySelector('#v-title').onclick = () => { G.sfx.ui('click'); G.game.toLobby(); };
     s.querySelector('#v-again').onclick = () => { G.sfx.ui('select'); G.game.startRun(Object.assign({}, R.cur)); };
   };
   UI.death = function (stats) {
@@ -1427,11 +1398,12 @@
         <div class="stat-box"><div class="sv">🌟 ${P.buffs.size}</div><div class="sl">取得加護</div></div>
       </div>
       <div style="font-size:13px;color:var(--dim)">致命傷: ${U.esc(stats.cause || '不明')}${stats.newRecord ? '　·　<b style="color:var(--gold2)">🏆 新記録！</b>' : ''}</div>
+      ${G.Meta ? G.Meta.resultHTML() : ''}
       <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
-        <button class="btn primary" id="d-retry">🔁 もう一度挑戦</button><button class="btn" id="d-title">🏠 タイトルへ</button>
+        <button class="btn primary" id="d-title">⬇️ 降下口へ戻る</button><button class="btn" id="d-retry">🔁 同じ条件でもう一度</button>
       </div></div>`, 'dim');
     s.querySelector('#d-retry').onclick = () => { G.sfx.ui('select'); G.game.startRun(); };
-    s.querySelector('#d-title').onclick = () => { G.sfx.ui('click'); G.game.toTitle(); };
+    s.querySelector('#d-title').onclick = () => { G.sfx.ui('click'); G.game.toLobby(); };
   };
   UI.revivePrompt = function (left, cause, onRevive, onGiveUp) {
     const s = UI.screen(`<div class="panel revive-panel" style="width:min(520px,94vw);text-align:center">

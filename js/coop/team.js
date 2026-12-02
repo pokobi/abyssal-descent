@@ -49,8 +49,10 @@
       if (K.role === 'host') K.relay(m, from);
     };
     const closeChat = () => { K.chatting = false; input.style.display = 'none'; input.value = ''; input.blur(); };
+    // (in a run, and in the hall of descent while in a room: hall.js)
+    const on = () => K.live || (K.hall && !!K.net);
     window.addEventListener('keydown', (e) => {
-      if (!K.live) return;
+      if (!on()) return;
       if (K.chatting) {
         e.stopImmediatePropagation();
         if (e.isComposing) return; // (Enter that settles a Japanese conversion is not "send")
@@ -151,7 +153,7 @@
     };
     const pu = P.update;
     P.update = function (dt) {
-      if (K.live && !K.chatting && GM.state === 'playing' && I.hit('ping')) ping();
+      if (on() && !K.chatting && GM.state === 'playing' && I.hit('ping')) ping();
       // the pile driver's landing is seen by the others like a skill
       const big = this.pileState || this.pileLandT > 0;
       if (big) K.own++;
@@ -163,6 +165,8 @@
     function team(dt) {
       for (const rp of K.players.values()) {
         if (rp.id === K.id) continue;
+        // (one standing elsewhere - in the hall while you are in the run, or the other way round - has no mark here)
+        if (K.samePlace && !K.samePlace(rp)) { if (rp.mk) rp.mk.style.display = 'none'; continue; }
         if (!rp.mk) { rp.mk = document.createElement('div'); rp.mk.className = 'cm'; rp.mk.style.setProperty('--pc', colOf(rp.id)); rp.mk.innerHTML = '<i></i><b></b><span></span>'; rp.mk.children[1].textContent = rp.name; marks.appendChild(rp.mk); }
         const d = rp.pos.distanceTo(P.pos), m = rp.mk;
         m.children[0].textContent = rp.dead ? '💀' : '▼';
@@ -275,8 +279,9 @@
     const base = K.onFrame;
     K.onFrame = function (dt) {
       if (base) base(dt);
-      if (!K.live || !G.world || !GM.run) return;
+      if (!on() || !G.world || !GM.run) return;
       team(dt);
+      if (!K.live) return;
       mercOut(dt); mercIn(dt);
       tsT -= dt;
       if (tsT <= 0) { tsT = 2; K.send({ t: 'ts', i: K.id, s: myStats() }); }

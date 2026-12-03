@@ -265,7 +265,7 @@
       html += `<div style="margin-top:8px"><span class="tag">${S.icon} 部位: ${S.name}</span><span class="tag">🧵 素材: ${M.name}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
       { const fx = G.armorFixed(o); if (fx.length) html += `<div style="margin-top:6px">${fx.map((f) => `<div style="padding:3px 0;color:${f.mythic ? '#ffb36a' : '#ffd890'}${f.mythic ? ';font-weight:700' : ''}">◆ ${U.esc(G.armorFixedText(f))}</div>`).join('')}</div>`; }
       html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">🔧 総耐久 <b style="color:var(--text)">${G.armorMaxDur(o)}</b></div>`;
-      { const n = G.ENCH_SLOTS[o.rarity] || 0; html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">${n ? `エンチャントの枠 <b style="color:#c9a0ff">${'✦'.repeat(n)}</b>（${n}つ）。格が高いほど、高い値が出る。防具工房で1枠ずつ引き直せる。` : 'エンチャントは付かない。'}</div>`; }
+      { const n = G.ENCH_SLOTS[o.rarity] || 0; html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">${n ? `エンチャントの枠 <b style="color:#c9a0ff">${'✦'.repeat(n)}</b>（${n}つ）。格が高いほど、高い値が出る。防具工房で1枠ずつリロールできる。` : 'エンチャントは付かない。'}</div>`; }
     } else if (tab === 'valuable') {
       html += `<div style="margin-top:8px"><span class="tag">💰 売値 ${U.fmt(o.value)}🪙</span><span class="tag">📐 大きさ ${o.size[0]}×${o.size[1]}</span><span class="tag">⚖️ 商人で売却専用</span></div>`;
     } else if (tab === 'item') {

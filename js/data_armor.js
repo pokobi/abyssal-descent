@@ -180,6 +180,9 @@
 
   // ---------------- valuables (no effect: worth coins at a merchant) ----------------
   // [id, name, icon, rarity, value, w, h, desc]
+  // The values go by what a cell is worth (value / cells): a rarity's valuables are worth about what armour a rarity above sells for
+  // a cell, and within a rarity the bigger thing is worth a little more a cell (pokobi 2026-12-04: four small gems no longer beat one
+  // large treasure of a higher rarity).
   const VL = [
     ['v_coinold', '古びた金貨', '🪙', 'common', 35, 1, 1, '刻印の擦り切れた古代の金貨。'],
     ['v_ring', '銀の指輪', '💍', 'common', 55, 1, 1, '名も知れぬ誰かの指から外れた銀の指輪。'],
@@ -187,20 +190,20 @@
     ['v_bone', '骨細工の賽子', '🎲', 'common', 40, 1, 1, '墓守たちの手慰み。'],
     ['v_shard', '黒曜石の欠片', '🔷', 'uncommon', 90, 1, 1, '鏡のように磨かれた火山硝子。'],
     ['v_amulet', '琥珀の護符', '🧿', 'uncommon', 120, 1, 1, '虫を閉じ込めた琥珀のお守り。'],
-    ['v_candle', '銀の燭台', '🕯️', 'uncommon', 150, 1, 2, '礼拝堂から持ち出された燭台。'],
-    ['v_dagger', '儀礼の短剣', '🗡️', 'uncommon', 170, 2, 1, '刃の潰された祭具の短剣。'],
-    ['v_ruby', '血紅玉', '❤️‍🔥', 'rare', 320, 1, 1, '血のように赤い宝石。'],
-    ['v_sapph', '深淵の蒼玉', '💎', 'rare', 360, 1, 1, '光を吸い込む蒼い宝石。'],
-    ['v_neck', '金の首飾り', '📿', 'rare', 300, 2, 1, '貴人の墓に納められていた首飾り。'],
-    ['v_scepter', '錆びた王笏', '🪄', 'rare', 380, 1, 3, 'かつての王の権威の名残。'],
-    ['v_idol', '黒檀の小像', '🗿', 'rare', 340, 1, 2, '名も無き神を象った小さな像。'],
-    ['v_chalice', '黄金の聖杯', '🏆', 'epic', 780, 2, 2, '聖別された黄金の杯。ずしりと重い。'],
-    ['v_skull', '聖者の頭骨', '💀', 'epic', 700, 2, 2, '金箔で装飾された聖遺物。'],
-    ['v_casket', '宝石箱', '🧰', 'epic', 860, 2, 2, '宝石が詰まった小箱。'],
-    ['v_crown', '堕ちた王冠', '👑', 'legendary', 1600, 2, 2, '深淵に呑まれた王の冠。'],
-    ['v_icon', '古の聖像画', '🖼️', 'legendary', 1800, 2, 3, '失われた聖堂の祭壇画。'],
+    ['v_candle', '銀の燭台', '🕯️', 'uncommon', 190, 1, 2, '礼拝堂から持ち出された燭台。'],
+    ['v_dagger', '儀礼の短剣', '🗡️', 'uncommon', 200, 2, 1, '刃の潰された祭具の短剣。'],
+    ['v_ruby', '血紅玉', '❤️‍🔥', 'rare', 170, 1, 1, '血のように赤い宝石。'],
+    ['v_sapph', '深淵の蒼玉', '💎', 'rare', 190, 1, 1, '光を吸い込む蒼い宝石。'],
+    ['v_neck', '金の首飾り', '📿', 'rare', 340, 2, 1, '貴人の墓に納められていた首飾り。'],
+    ['v_scepter', '錆びた王笏', '🪄', 'rare', 570, 1, 3, 'かつての王の権威の名残。'],
+    ['v_idol', '黒檀の小像', '🗿', 'rare', 370, 1, 2, '名も無き神を象った小さな像。'],
+    ['v_chalice', '黄金の聖杯', '🏆', 'epic', 1160, 2, 2, '聖別された黄金の杯。ずしりと重い。'],
+    ['v_skull', '聖者の頭骨', '💀', 'epic', 1100, 2, 2, '金箔で装飾された聖遺物。'],
+    ['v_casket', '宝石箱', '🧰', 'epic', 1240, 2, 2, '宝石が詰まった小箱。'],
+    ['v_crown', '堕ちた王冠', '👑', 'legendary', 2200, 2, 2, '深淵に呑まれた王の冠。'],
+    ['v_icon', '古の聖像画', '🖼️', 'legendary', 3480, 2, 3, '失われた聖堂の祭壇画。'],
     ['v_heart', '深淵の心核', '❤️‍🔥', 'mythic', 4000, 2, 2, '深淵の底で脈打ち続ける、赤熱した結晶。'],
-    ['v_relic', '原初の聖遺物', '🏺', 'mythic', 5000, 2, 3, '世界が生まれた頃の神々の器と伝わる壺。'],
+    ['v_relic', '原初の聖遺物', '🏺', 'mythic', 6300, 2, 3, '世界が生まれた頃の神々の器と伝わる壺。'],
   ];
   G.VALUABLES = VL.map(([id, name, icon, rarity, value, w, h, desc]) => ({ id, kind: 'valuable', name, icon, rarity, value, price: value, size: [w, h], desc }));
   G.VALUABLE_BY_ID = Object.fromEntries(G.VALUABLES.map((v) => [v.id, v]));

@@ -951,7 +951,7 @@
       for (const fx of G.armorFixed(d)) body += `<div class="ivt-fx${fx.mythic ? ' ivt-mfx' : ''}">◆ ${U.esc(G.armorFixedText(fx))}</div>`;
       for (const e of it.ench || []) body += `<div class="ivt-en">✦ ${G.enchantText(e)}</div>`;
       { const f = IV.durFrac(it), col = f > 0.5 ? '#6ee06a' : f > 0.2 ? '#f0b040' : '#ff4a3a';
-        body += `<div class="ivt-r">🔧 耐久 <b style="color:${col}">${Math.ceil(IV.durOf(it))} / ${IV.durMax(it)}</b>（${Math.round(f * 100)}%）${it.rr ? `　✦ 引き直し ${it.rr}回` : ''}</div>`;
+        body += `<div class="ivt-r">🔧 耐久 <b style="color:${col}">${Math.ceil(IV.durOf(it))} / ${IV.durMax(it)}</b>（${Math.round(f * 100)}%）${it.rr ? `　✦ リロール ${it.rr}回` : ''}</div>`;
         if (it.broken) body += '<div class="ivt-brk">⚠ 壊れている：直すまで、防御力・エンチャント・固定効果が働かない</div>'; }
     } else {
       body += `<div class="ivt-d">${U.esc(d.desc || '')}</div>`;

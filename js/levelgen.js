@@ -3152,7 +3152,7 @@
     ];
     // slot order is fixed (the shop fills them in this order): weapons, skills, parts, consumables, armour, boons
     const place = {
-      0: [[10, 20], [1, 0], [0, 1], { low: true, gold: true, extra: '⚒ 防具の引き直し', extraBack: true }], // islands straight ahead of the door: the weapons (the armour re-roll on the near end) ...
+      0: [[10, 20], [1, 0], [0, 1], { low: true, gold: true, extra: '⚒ エンチャントのリロール', extraBack: true }], // islands straight ahead of the door: the weapons (the armour re-roll on the near end) ...
       1: [[23, 20], [1, 0], [0, 1], { low: true, extra: '📖 スキル強化' }],          // ... and the skills (the skill tome on the far end)
       2: [[0.6, 8.5], [0, 1], [1, 0]],                                               // west wall: attachments in the north, boons in the south
       3: [[W - 0.6, 8.5], [0, 1], [-1, 0]],                                          // east wall: consumables, armour

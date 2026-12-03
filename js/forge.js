@@ -19,7 +19,7 @@
 
   // ---------------- prices ----------------
   // a re-roll: the rarity's base x1.5 for every earlier re-roll of that piece, risen with depth as the shops' prices are (GM.price)
-  // (nothing for the run's first, with 防具工房の引き直し bought (meta.js): at the workshop and at a stand alike)
+  // (nothing for the run's first, with 防具工房のリロール bought (meta.js): at the workshop and at a stand alike)
   FG.rerollCost = (it) => { if (G.Meta && G.Meta.free('forge')) return 0; const d = G.ARMOR_BY_ID[it.id]; return GM().price((G.REROLL_BASE[d.rarity] || 100) * Math.pow(1.5, it.rr || 0), true); };
   // a repair: by the durability missing (inventory.js IV.repairCostOf), as the armourer's and the shop's
   FG.repairPrice = (it) => Math.max(10, Math.round(GM().price(G.Inv.repairCostOf(it)) / 10) * 10);
@@ -103,7 +103,7 @@
     S = { tab: once ? 'ench' : tab === 'fix' ? 'fix' : 'ench', sel: null, cands: null, slot: -1, once: once || null };
     GM().state = 'modal';
     G.input.exitLock();
-    const hd = once ? '<b>✦ 防具の引き直し</b><span>防具を1つ選び、エンチャントを1枠だけ引き直す（1回）</span>' : '<b>⚒️ 防具工房</b><span>エンチャントのリロールと修理。何度でも使える</span>';
+    const hd = once ? '<b>✦ エンチャントのリロール</b><span>防具を1つ選び、エンチャントを1枠だけリロールする（1回）</span>' : '<b>⚒️ 防具工房</b><span>エンチャントのリロールと修理。何度でも使える</span>';
     const s = G.ui.screen(`<div class="panel alch-panel fg-panel${once ? ' fg-once' : ''}">
       <div class="alch-ph">${hd}<div class="alch-uses fg-coins"></div></div>
       <div class="pw-tabs alch-tabs fg-tabs"></div>
@@ -122,7 +122,7 @@
     if (S.tab === 'ench') {
       for (const it of FG.rerollTargets()) {
         const n = (it.ench || []).length;
-        out.push({ it, html: (k, sel) => itemTile(it, k, sel, `<span class="cd-en">${'✦'.repeat(n)}</span>${it.rr ? `<span class="fg-rr">引き直し ${it.rr}回</span>` : ''}`, isWorn(it) ? '装備中' : '') });
+        out.push({ it, html: (k, sel) => itemTile(it, k, sel, `<span class="cd-en">${'✦'.repeat(n)}</span>${it.rr ? `<span class="fg-rr">リロール ${it.rr}回</span>` : ''}`, isWorn(it) ? '装備中' : '') });
       }
     } else {
       for (const it of FG.damagedList()) {
@@ -141,7 +141,7 @@
     if (!list.some((r) => keyOf(r) === S.sel)) { S.sel = list.length ? keyOf(list[0]) : null; S.cands = null; S.slot = -1; }
     root.querySelector('.fg-coins').innerHTML = `<span>所持金</span><b>🪙 ${fmt(run.coins)}</b>`;
     const nFix = FG.damagedList().length;
-    const tabs = S.once ? [] : [['ench', '✦ エンチャントの引き直し', ''], ['fix', '🛡️ 修理', nFix ? String(nFix) : '']];
+    const tabs = S.once ? [] : [['ench', '✦ エンチャントのリロール', ''], ['fix', '🛡️ 修理', nFix ? String(nFix) : '']];
     const tabsEl = root.querySelector('.fg-tabs');
     tabsEl.innerHTML = tabs.map(([k, n, c]) => `<span class="pw-tab${S.tab === k ? ' on' : ''}${S.cands && S.tab !== k ? ' none' : ''}" data-tab="${k}">${n}${c ? ` <small>${c}</small>` : ''}</span>`).join('');
     tabsEl.style.display = tabs.length ? '' : 'none';
@@ -160,7 +160,7 @@
     work.querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => { if (S.cands) return; G.sfx.ui('click'); S.slot = +b.dataset.slot; render(); }; });
     on('#fg-roll', () => {
       const it = S.sel, i = S.slot;
-      if (!it || i < 0) return deny('引き直す枠を選ぶ');
+      if (!it || i < 0) return deny('リロールする枠を選ぶ');
       const c = S.once ? standPrice(S.once.o, it) : FG.rerollCost(it); if (run.coins < c) return deny('🪙 コインが足りない');
       if (S.once) {
         // a stand's one re-roll: the stand is bought here (done() charges o.price and takes it off the shelf), the piece's count goes up
@@ -200,9 +200,9 @@
     }
     const slots = (it.ench || []).map((e, i) => `<button class="fg-slot${S.slot === i ? ' on' : ''}" data-slot="${i}"><span class="fg-stx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`).join('');
     const c = S.once ? standPrice(S.once.o, it) : FG.rerollCost(it), ok = S.slot >= 0 && run.coins >= c;
-    return `${head}${fixed}<div class="fg-sh">エンチャント <small>${(it.ench || []).length}枠${it.rr ? `・引き直し ${it.rr}回` : ''}</small></div><div class="fg-slots">${slots}</div>
-      <div class="fg-note">${S.slot >= 0 ? '選んだ枠に新しい候補が3つ出る。どれかを選ぶか、元のままにできる' : '引き直す枠を選ぶ'}。引き直すたびに、この防具の値段は1.5倍になる${S.once ? '。ここで引き直せるのは1回だけ' : ''}${!c && !(S.once && S.once.o.free) ? '。<b class="fg-free">このランの最初の引き直しは無料</b>' : ''}</div>
-      <button class="btn primary alch-go" id="fg-roll" ${ok ? '' : 'disabled'}>✦ この枠を引き直す（${c ? fmt(c) + '🪙' : '無料'}）</button>${leave}`;
+    return `${head}${fixed}<div class="fg-sh">エンチャント <small>${(it.ench || []).length}枠${it.rr ? `・リロール ${it.rr}回` : ''}</small></div><div class="fg-slots">${slots}</div>
+      <div class="fg-note">${S.slot >= 0 ? '選んだ枠に新しい候補が3つ出る。どれかを選ぶか、元のままにできる' : 'リロールする枠を選ぶ'}。リロールするたびに、この防具の値段は1.5倍になる${S.once ? '。ここでリロールできるのは1回だけ' : ''}${!c && !(S.once && S.once.o.free) ? '。<b class="fg-free">このエリアの最初のリロールは無料</b>' : ''}</div>
+      <button class="btn primary alch-go" id="fg-roll" ${ok ? '' : 'disabled'}>✦ この枠をリロールする（${c ? fmt(c) + '🪙' : '無料'}）</button>${leave}`;
   }
   // a stand's price for a piece: the workshop's (nothing when the stand is free, 常連客)
   const standPrice = (o, it) => (o.free ? 0 : FG.rerollCost(it));

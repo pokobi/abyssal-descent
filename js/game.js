@@ -1123,7 +1123,7 @@
       if (G.Rooms2.KINDS.includes(kind)) G.Rooms2.setup(kind);
       if (G.Rooms3 && G.Rooms3.KINDS.includes(kind)) G.Rooms3.setup(kind);
       if (G.Arsenal && G.Arsenal.KINDS.includes(kind)) G.Arsenal.setup(kind);
-      if (kind === 'forge') { G.Areas.setupForge(); GM.objective = { icon: '⚒️', text: () => `金床で防具の引き直しと修理ができる（${G.K('interact')}）`, done: true }; }
+      if (kind === 'forge') { G.Areas.setupForge(); GM.objective = { icon: '⚒️', text: () => `金床でエンチャントのリロールと修理ができる（${G.K('interact')}）`, done: true }; }
       if (kind === 'alchemy') { G.Areas.setupAlchemy(); GM.objective = { icon: '⚗️', text: () => { const cz = G.world && G.world.interactables.find((i) => i.type === 'cauldron'), left = Math.max(0, 2 - (cz && cz.used || 0)); return left > 0 ? `練成釜で装備や品を練成しろ（残り${left}回 · ${G.K('interact')}）` : '練成を終えたら次の門へ進め'; }, done: true }; }
       G.Areas.openGates(true); GM.areaCleared = true;
       G.ui.banner(T.name, `— ${T.hint} —`);
@@ -1934,11 +1934,11 @@
     if (!c.length) c = arr;
     return G.thinFairy(() => (G.Classes ? G.Classes.pick(r, c) : r.pick(c))); // (a class's favourites turn up x1.3)
   }
-  // the armour shelf is where gear is bought: mostly epic / legendary (a little less of the legendary in the first few areas)
+  // the armour shelf is where gear is bought: epic at the least (pokobi 2026-12-04), a little less of the legendary in the first few areas
   function pickArmor(r, luck) {
     const ramp = 0.45 + 0.55 * Math.min(1, (GM.area || 1) / 8), lk = 1 + Math.max(0, luck) * 0.5;
     const deep = Math.max(0, Math.min(1, ((G.Run ? G.Run.depthArea(GM.area || 1) : GM.area || 1) - 30) / 20)); // ミシック: from depth 30, fully at 50
-    const W = { common: 3, uncommon: 9, rare: 28, epic: 38 * lk, legendary: 22 * ramp * lk, mythic: 4 * deep * lk };
+    const W = { epic: 38 * lk, legendary: 22 * ramp * lk, mythic: 4 * deep * lk };
     const rar = r.weighted(G.RARITY_ORDER.filter((k) => W[k] !== undefined), (k) => W[k]);
     const c = G.ARMOR.filter((o) => o.rarity === rar);
     return G.Classes ? G.Classes.pick(r, c.length ? c : G.ARMOR) : r.pick(c.length ? c : G.ARMOR); // (the heavy's favourites: x1.3)
@@ -1972,7 +1972,7 @@
   };
   GM.REVIVE = { id: 'revive_ticket', name: '封魂の灯籠', icon: '🪔', rarity: 'legendary', kind: 'revive', desc: '彷徨う魂を封じた灯籠。魂の灯火が一つ増える。灯火は命尽きた時に燃え、そのエリアに入った最初から再開する（インベントリ・加護・敵はその時点に戻り、HP全快・クールタイムはリセット）。' };
   GM.revivePrice = () => GM.price(4200 + GM.area * 160);
-  GM.SVC_FORGE = { id: 'svc_forge', name: '防具の引き直し', icon: '⚒️', rarity: 'rare', desc: '防具を1つとエンチャントの枠を1つ選び、3つの候補から引き直す（1回）。' };
+  GM.SVC_FORGE = { id: 'svc_forge', name: 'エンチャントのリロール', icon: '⚒️', rarity: 'rare', desc: '防具を1つとエンチャントの枠を1つ選び、3つの候補からリロールする（1回）。' };
   GM.SVC_TOME = { id: 'svc_tome', name: 'スキル強化の書', icon: '📘', rarity: 'epic', desc: '所持スキルを1つ選んでレベル+1（効果量UP・クールタイム-2%）。' };
   // what the tome can raise right now, each with its own price (the same rule as the dojo: 1500 x 1.25^that skill's Lv, AR.skillLvCost)
   GM.tomeTargets = function () {
@@ -2254,7 +2254,7 @@
     } else if (best.type === 'shrine') {
       G.ui.showInteract({ key: 'shrine', icon: '⛩️', name: '祈りの祭壇', rc: '#60d0c0', cat: '全回復＋強化を一つ', desc: '一度だけ祈ることができる。', action: '祈る' });
     } else if (best.type === 'anvil') {
-      G.ui.showInteract({ key: 'anvil' + coins, icon: '⚒️', name: '工房の金床', rc: '#e08040', cat: '防具工房', desc: '防具のエンチャントの引き直し・防具の修理', action: '使う' });
+      G.ui.showInteract({ key: 'anvil' + coins, icon: '⚒️', name: '工房の金床', rc: '#e08040', cat: '防具工房', desc: 'エンチャントのリロール・防具の修理', action: '使う' });
     } else if (best.type === 'cauldron') {
       const left = Math.max(0, 2 - (best.it.used || 0));
       if (left <= 0) G.ui.showInteract({ key: 'cauldron0', icon: '⚗️', name: '練成の釜（火は消え、冷え切っている）', rc: '#7a8480', cat: '練成終了（残り 0 / 2回）', desc: '「釜の火は消え去った。深淵の恵みはここまでだ…」', action: null });
@@ -2368,7 +2368,7 @@
       { const tv = G.Pawn.tradeValue(P.melee, true); if (tv > 0) note += `♻️ 今の${P.melee.def.name}は下取り +${U.fmt(tv)}🪙　`; }
       note += `⚠ 現在の ${curD.icon}${curD.name} と交換（${G.K('w3')}）`;
     } else if (o.kind === 'forge') {
-      { const n = GM.forgeTargets().length; cat = '✦ 防具の引き直し（1回）'; note = n ? `購入時に防具と枠を選ぶ（エンチャントの付いた防具 ${n}点）` : 'エンチャントの付いた防具を持っていない'; }
+      { const n = GM.forgeTargets().length; cat = '✦ エンチャントのリロール（1回）'; note = n ? `購入時に防具と枠を選ぶ（エンチャントの付いた防具 ${n}点）` : 'エンチャントの付いた防具を持っていない'; }
     } else if (o.kind === 'tome') {
       cat = '📘 スキル強化'; note = '購入時に強化するスキルを選ぶ・価格はそのスキルの Lv で変わる：' + P.skills.filter((s) => s).map((s) => `${s.def.icon}Lv${(s.lv || 0) + 1}`).join(' ');
     } else if (o.kind === 'relic') {

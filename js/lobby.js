@@ -803,7 +803,7 @@
     gm.seed = (Math.random() * 999999999) >>> 0; gm.rng = new G.RNG(gm.seed); gm.arng = new G.RNG(gm.seed ^ 0x51ed);
     // (the depth chosen the last time in the hall: kept with the save)
     { const s = G.save.data.settings, d = s && s.hallDiff; if (d && G.Run.DIFFS[d.id] && (!L.hooks.canSetDiff || L.hooks.canSetDiff()) && (d.id !== 'extra' || G.Run.unlocked('extra', d.lv))) G.Run.set(d.id, d.lv); }
-    L.refreshResume();
+    L.refreshResume(); drawSign(w); // (the sign was painted when the hall was built, before the kept depth and the run left part-way were known)
     gm.run = { lobby: true, dev: true, coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: gm.time, areasCleared: 0, shopVisits: 0, diff: Object.assign({}, G.Run.cur) };
     Pl.cls = G.Classes ? G.Classes.last() : 'soldier'; gm.run.cls = Pl.cls;
     kit();

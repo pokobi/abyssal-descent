@@ -84,9 +84,10 @@ const PORT = +process.env.COOP_PORT || 9897;
     // the banners: one for each difficulty cleared, the extra one only with a level
     const bn = await J(p, `
       const n = (c) => { const g = G.LobbyLook.banners(c, G.world); return g ? g.userData.cloth.length : -1; };
-      return { none: n({}), two: n({ easy: 1, hard: 1 }), all: n({ easy: 1, normal: 1, hard: 1, extra3: 1 }), noLv: n({ extra: 1 }), groups: G.world.group.children.filter((c) => c.name === 'lobby_banners').length };
+      return { none: n({}), two: n({ easy: 1, normal: 1 }), hard: n({ hard: 1 }), x3: n({ extra3: 1 }), all: n({ easy: 1, normal: 1, hard: 1, extra3: 1 }), noLv: n({ extra: 1 }), groups: G.world.group.children.filter((c) => c.name === 'lobby_banners').length };
     `);
-    check(bn.none === 0 && bn.two === 2 && bn.all === 4 && bn.noLv === 0, `banners follow the clears (none ${bn.none}, two ${bn.two}, all ${bn.all}, extra without a level ${bn.noLv})`);
+    // (a harder clear counts every easier difficulty as cleared: hard alone puts up three, extra 3 alone all four)
+    check(bn.none === 0 && bn.two === 2 && bn.hard === 3 && bn.x3 === 4 && bn.all === 4 && bn.noLv === 0, `banners follow the clears (none ${bn.none}, two ${bn.two}, hard only ${bn.hard}, extra 3 only ${bn.x3}, all ${bn.all}, extra without a level ${bn.noLv})`);
     check(bn.groups === 1, `a new set of banners replaces the old (${bn.groups} set)`);
 
     await sleep(200);

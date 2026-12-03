@@ -847,7 +847,7 @@
   UI.clearScreen = function () { UI._scrollKeep = snapScroll(); bySig = new Map(); UI.el.screens.innerHTML = ''; UI.tt.style.display = 'none'; UI._buffApi = null; };
 
   UI.title = function () {
-    const rec = G.save.data.records;
+    // (the records - clears, foes felled, runs - are read in the hall: the codex's 記録 page and the banners of the clears)
     const s = UI.screen(`<div class="title-wrap">
       <div class="title-logo">ABYSSAL DESCENT</div>
       <div class="title-jp">深 淵 降 下</div>
@@ -855,7 +855,6 @@
         <button class="btn primary" id="t-enter">⬇️ 入る</button>
         <button class="btn" id="t-settings">⚙️ 設定</button>
       </div>
-      <div class="title-rec">🏆 クリア ${['easy', 'normal', 'hard'].map((k) => `<b style="color:${(rec.clears || {})[k] ? G.Run.DIFFS[k].col : '#5a5048'}">${G.Run.DIFFS[k].name}${(rec.clears || {})[k] ? '✓' : ''}</b>`).join(' ')}${(() => { const m = G.Run.maxExtra(), c = m - ((rec.clears || {})['extra' + m] ? 0 : 1); return c > 0 ? `　<b style="color:${G.Run.DIFFS.extra.col}">エクストラ ${c}✓</b>` : ''; })()}　|　💀 最多撃破 <b>${rec.bestKills}</b>　|　🎲 挑戦回数 <b>${rec.runs}</b>　|　☠ 累計撃破 <b>${rec.totalKills}</b></div>
       <div class="title-foot">クリックでゲーム開始時にマウスがロックされます</div>
     </div>`);
     // in: standing in the hall of descent behind this screen, at once (lobby.js). The difficulty, the records to go on with, the class,
@@ -924,6 +923,9 @@
       <div style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#h-back').onclick = () => { G.sfx.ui('click'); back(); };
   };
+  // words without the picture in front of them (the settings' rows and tabs, the key-binding screen's names)
+  const noPic = (t) => String(t).replace(/^(?:[\p{Extended_Pictographic}←-⇿️‍]+\s*)+/u, '');
+  UI.noPic = noPic;
   UI.settings = function (back) {
     const S = G.save.data.settings;
     if (S.askTutorial === undefined) S.askTutorial = true;
@@ -932,26 +934,28 @@
     // number settings: [min, max, step, shown as (x100 = percent), unit]; each has a slider and a box to type the value in
     const NUM = { sens: [0.1, 3, 0.01, 1, ''], adsSens: [0.2, 1.5, 0.01, 1, ''], fov: [80, 120, 1, 1, '°'], bright: [0.5, 2, 0.01, 100, '%'], volume: [0, 1, 0.01, 100, '%'], bgm: [0, 1, 0.01, 100, '%'], shake: [0, 1.5, 0.01, 100, '%'], bob: [0, 1.5, 0.01, 100, '%'] };
     const shown = (id, v) => { const [, , st, k] = NUM[id]; return k === 100 ? String(Math.round(v * 100)) : st >= 1 ? String(Math.round(v)) : (+v).toFixed(2); };
-    const rowR = (id, label) => { const [min, max, step, k, unit] = NUM[id]; return `<div class="set-row"><span>${label}</span><input type="range" id="s-${id}" min="${min}" max="${max}" step="${step}" value="${S[id]}"><span class="v" id="v-${id}"><input type="number" class="set-num" id="n-${id}" min="${min * k}" max="${max * k}" step="${step * k}" value="${shown(id, S[id])}"><span class="set-unit">${unit}</span></span></div>`; };
-    const rowC = (id, label) => `<div class="set-row"><span>${label}</span><input type="checkbox" id="s-${id}" ${S[id] ? 'checked' : ''}><span></span></div>`;
+    // (the rows' words without their old pictures: the screen's heading carries the one drawing)
+    const rowR = (id, label) => { label = noPic(label); const [min, max, step, k, unit] = NUM[id]; return `<div class="set-row"><span>${label}</span><input type="range" id="s-${id}" min="${min}" max="${max}" step="${step}" value="${S[id]}"><span class="v" id="v-${id}"><input type="number" class="set-num" id="n-${id}" min="${min * k}" max="${max * k}" step="${step * k}" value="${shown(id, S[id])}"><span class="set-unit">${unit}</span></span></div>`; };
+    const rowC = (id, label) => `<div class="set-row"><span>${noPic(label)}</span><input type="checkbox" id="s-${id}" ${S[id] ? 'checked' : ''}><span></span></div>`;
     const head = (t) => `<div class="set-head">${t}</div>`;
     // the tabs and what is on each (the frame-rate cap is put in after the quality row by game.js, the phone's layout button above the tabs by mobile.js)
     const TABS = [
       ['ctrl', '🎮 操作', head('視点') + rowR('sens', '🖱️ マウス感度') + rowR('adsSens', '🎯 ADS感度倍率') + rowC('invertY', '↕️ 上下反転')
         + head('移動') + rowC('crouchToggle', '🧎 しゃがみ切替式') + rowC('autoSprint', `🏃 常に走る（${G.K('sprint')}で歩く）`) + rowC('sprintToggle', '🏃 スプリント切替式（常に走るがOFFの時）')
-        + head('キー') + `<div class="set-row"><span>⌨️ キー配置</span><button class="btn small" id="s-keys">キー設定を開く</button><span></span></div>`],
+        + head('キー') + `<div class="set-row"><span>キー配置</span><button class="btn small" id="s-keys">キー設定を開く</button><span></span></div>`],
       ['view', '🖥️ 映像', head('見え方') + rowR('bright', '☀️ 明るさ') + rowR('fov', '👁️ 視野角（水平）')
-        + head('画質') + `<div class="set-row"><span>🖥️ 画質</span><select id="s-quality"><option value="low">低</option><option value="med">中</option><option value="high">高</option></select><span></span></div>` + rowC('motionBlur', '💨 モーションブラー（画質が中・高の時）') + rowC('fullscreen', '⛶ 開始時フルスクリーン')
+        + head('画質') + `<div class="set-row"><span>画質</span><select id="s-quality"><option value="low">低</option><option value="med">中</option><option value="high">高</option></select><span></span></div>` + rowC('motionBlur', '💨 モーションブラー（画質が中・高の時）') + rowC('fullscreen', '⛶ 開始時フルスクリーン')
         + head('揺れ') + rowR('shake', '📳 画面揺れ') + rowR('bob', '🚶 視点の揺れ')],
       ['misc', '🔊 音・その他', head('音') + rowR('volume', '🔊 音量') + rowR('bgm', '🎵 BGM の音量')
         + head('表示') + rowC('dmgNums', '🔢 ダメージ表記') + rowC('showFps', '📈 FPS表示') + rowC('showSpeed', '🏃 移動速度表示')
-        + head('ゲーム') + rowC('askTutorial', '📘 新しく始める時にチュートリアルを確認') + `<div class="set-row"><span>🗑️ データのリセット</span><button class="btn small" id="s-reset">リセットする…</button><span></span></div>`],
+        + head('ゲーム') + rowC('askTutorial', '初めて降下口に入った時に訓練を勧める') + `<div class="set-row"><span>データのリセット</span><button class="btn small" id="s-reset">リセットする…</button><span></span></div>`],
     ];
     const tab0 = TABS.some((t) => t[0] === UI._setTab) ? UI._setTab : 'ctrl';
-    const s = UI.screen(`<div class="panel set-panel"><h2>⚙️ 設定</h2>
-      <div class="set-tabs">${TABS.map(([k, t]) => `<button class="set-tab${k === tab0 ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
+    const HU = G.HallUI;
+    const s = UI.screen(`<div class="panel set-panel">${HU ? HU.title('settings', '設定') : '<h2>⚙️ 設定</h2>'}
+      <div class="set-tabs">${TABS.map(([k, t]) => `<button class="set-tab${k === tab0 ? ' on' : ''}" data-tab="${k}">${noPic(t)}</button>`).join('')}</div>
       <div class="set-body">${TABS.map(([k, , h]) => `<div class="set-page" data-page="${k}"${k === tab0 ? '' : ' hidden'}>${h}</div>`).join('')}</div>
-      <div style="margin-top:18px;text-align:right"><button class="btn" id="s-back">↩ 戻る</button></div></div>`, 'dim');
+      <div class="hs-foot" style="margin-top:18px;text-align:right"><button class="btn" id="s-back">↩ ${HU ? HU.leaveWord(back) : '戻る'}</button></div></div>`, 'dim');
     s.querySelectorAll('.set-tab').forEach((b) => b.onclick = () => {
       G.sfx.ui('click'); UI._setTab = b.dataset.tab;
       s.querySelectorAll('.set-tab').forEach((x) => x.classList.toggle('on', x === b));
@@ -982,12 +986,12 @@
   // data reset: choose what, then confirm (nothing can be undone); the page reloads afterwards
   UI.resetData = function (back) {
     const kinds = {
-      settings: ['⚙️ 設定のみ', '操作感度・音量・画質・キー配置などを初期値に戻します。プレイ進捗はそのまま。'],
-      progress: ['📖 プレイ進捗のみ', '図鑑・記録・クリア履歴・中断データを消します。設定はそのまま。'],
-      all: ['🧹 すべて', '設定とプレイ進捗の両方を消し、初めて起動した状態に戻します。'],
+      settings: ['設定のみ', '操作感度・音量・画質・キー配置などを初期値に戻します。プレイ進捗はそのまま。'],
+      progress: ['プレイ進捗のみ', '図鑑・記録・クリア履歴・中断データを消します。設定はそのまま。'],
+      all: ['すべて', '設定とプレイ進捗の両方を消し、初めて起動した状態に戻します。'],
     };
     const pick = () => {
-      const s = UI.screen(`<div class="panel" style="width:min(560px,94vw)"><h2>🗑️ データのリセット</h2>
+      const s = UI.screen(`<div class="panel" style="width:min(560px,94vw)">${G.HallUI ? G.HallUI.title('settings', 'データのリセット') : '<h2>🗑️ データのリセット</h2>'}
         <div style="font-size:13.5px;color:#ddd3c0;line-height:1.6;margin-bottom:10px">消すものを選んでください。リセット後、ゲームを再読み込みします。</div>
         <div class="col">${Object.entries(kinds).map(([k, [t, d]]) => `<button class="choice" data-k="${k}" style="display:block;width:100%;text-align:left;color:#e8dcc0;font:inherit"><b>${t}</b><div style="font-size:12px;opacity:.8;margin-top:2px">${d}</div></button>`).join('')}</div>
         <div style="margin-top:14px;text-align:right"><button class="btn" id="rs-back">↩ 戻る</button></div></div>`, 'dim');
@@ -995,7 +999,7 @@
       s.querySelector('#rs-back').onclick = () => { G.sfx.ui('click'); back(); };
     };
     const confirm = (k) => {
-      const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);text-align:center"><h2>⚠️ 本当にリセットしますか？</h2>
+      const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);text-align:center">${G.HallUI ? G.HallUI.title('warn', '本当にリセットしますか？') : '<h2>⚠️ 本当にリセットしますか？</h2>'}
         <div style="font-size:15px;color:#ecdcb8;margin:8px 0"><b>${kinds[k][0]}</b></div>
         <div style="font-size:13px;color:#ddd3c0;line-height:1.6">${kinds[k][1]}<br><b style="color:#ff8a7a">この操作は元に戻せません。</b>${G.game && G.game.run && G.game.state !== 'title' ? '<br>プレイ中の周回は、そのまま終了します。' : ''}</div>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:18px"><button class="btn primary" id="rs-yes" style="background:#8a2a2a">リセットする</button><button class="btn" id="rs-no">やめる</button></div></div>`, 'dim');
@@ -1013,8 +1017,8 @@
     const done = () => { I.applyBinds(); G.save.write(); if (UI.buildAbilityRow && G.player && G.player.skills) UI.buildAbilityRow(); };
     const render = () => {
       I.capturing = !!waiting;
-      const rows = I.BIND_LIST.map(([a, label]) => { const sl = I.slots(a); return `<div class="set-row kc-row"><span>${label}</span><span class="kc-btns">${[0, 1].map((i) => { const w = waiting && waiting.a === a && waiting.i === i; return `<button class="btn small kc-btn${w ? ' wait' : ''}" data-a="${a}" data-i="${i}">${w ? '入力待ち…' : I.codeName(sl[i])}</button>`; }).join('')}</span></div>`; }).join('');
-      const s = UI.screen(`<div class="panel" style="width:min(680px,94vw);max-height:90vh;overflow:auto"><h2>⌨️ キー設定</h2>
+      const rows = I.BIND_LIST.map(([a, label]) => { const sl = I.slots(a); return `<div class="set-row kc-row"><span>${String(label).replace(/[\p{Extended_Pictographic}️‍]\s*/gu, '')}</span><span class="kc-btns">${[0, 1].map((i) => { const w = waiting && waiting.a === a && waiting.i === i; return `<button class="btn small kc-btn${w ? ' wait' : ''}" data-a="${a}" data-i="${i}">${w ? '入力待ち…' : I.codeName(sl[i])}</button>`; }).join('')}</span></div>`; }).join('');
+      const s = UI.screen(`<div class="panel" style="width:min(680px,94vw);max-height:90vh;overflow:auto">${G.HallUI ? G.HallUI.title('keys', 'キー設定') : '<h2>⌨️ キー設定</h2>'}
         <div class="kc-note">各操作に、キーを2つまで割り当てられます。枠をクリックして、新しいキー・マウスのホイール（回す／クリック）・サイドボタンを押してください（Escで取消、右クリックで空にする）。他の操作で使っているキーを選ぶと、そちらは空になります。</div>
         ${rows}
         <div style="margin-top:18px;display:flex;justify-content:space-between"><button class="btn small" id="kc-reset">↺ 初期設定に戻す</button><button class="btn" id="kc-back">↩ 戻る</button></div></div>`, 'dim');
@@ -1292,7 +1296,7 @@
     const lvK = () => (xlv - 1) / 9; // 0 .. 1 over extra 1 .. 10
     const card = (id) => {
       const d = D[id];
-      const cleared = id === 'extra' ? Object.keys(rec).filter((k) => /^extra\d+$/.test(k)).length : rec[id];
+      const cleared = R.cleared(id);
       const sw = id === 'hard' && canExtra ? `<button class="df-up" data-sw="1">▲ 裏難易度<small>上げる</small></button>` : id === 'extra' ? `<button class="df-up down" data-sw="0">▼ ハードへ戻る</button>` : '';
       return `<div class="df-card${id === 'extra' ? ' extra' : ''}" data-id="${id}" style="--dc:${d.col}">
         ${id === 'extra' ? '<div class="df-flame"></div>' : ''}

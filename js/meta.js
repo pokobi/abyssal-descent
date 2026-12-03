@@ -342,10 +342,10 @@
         ${n ? `<button class="mt-ref" data-ref="${c.id}">${W.refund}</button>` : ''}</div></div>`;
     };
     const clsRow = (c) => { const sp = M.spent({ buy: {}, cls: { [c.id]: m.cls[c.id] || {} } }); return `<button class="mt-clsb" data-c="${c.id}" style="--cc:${c.col}"><span class="mt-clsi">${c.icon}</span><b>${esc(c.name)}</b><small>${sp ? `${W.icon}${U.fmt(sp)}` : '—'}</small></button>`; };
-    const s = UI.screen(`<div class="panel mt-wrap"><h2>${W.icon} ${W.table}</h2>${purse()}
+    const HU = G.HallUI, s = UI.screen(`<div class="panel mt-wrap">${HU ? HU.title('merit', W.table) : `<h2>${W.icon} ${W.table}</h2>`}${purse()}
       <div class="mt-sec">${W.common}</div><div class="mt-grid">${M.COMMON.map(card).join('')}</div>
       <div class="mt-sec">${W.cls}</div><div class="mt-clss">${CLS().LIST.map(clsRow).join('')}</div>
-      <div class="mt-foot"><button class="btn small" id="mt-all">${W.refundAll}</button><button class="btn primary" id="mt-back">↩ ${W.back}</button></div></div>`, 'dim mt-screen');
+      <div class="mt-foot"><button class="btn small" id="mt-all">${W.refundAll}</button><button class="btn" id="mt-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, 'dim mt-screen');
     const again = () => M.openTable(back);
     s.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { if (M.buy({ common: b.dataset.buy })) sfx('buy'); again(); }; });
     s.querySelectorAll('[data-ref]').forEach((b) => { b.onclick = () => { if (M.refund({ common: b.dataset.ref })) sfx('click'); again(); }; });
@@ -415,10 +415,10 @@
       ${T.gren ? chips('gren', '投擲物', grenBody) : ''}
       ${ladder('a', ['なし', RNAME('common') + '一式', RNAME('uncommon') + '一式'], ['#8a7e68', RCOL('common'), RCOL('uncommon')], s0.a | 0, 0, '防具')}`;
     const tabs = CLx.LIST.map((x) => `<button class="mc-tab${x.id === c.id ? ' on' : ''}" data-tab="${x.id}" style="--cc:${x.col}" title="${esc(x.name)}">${x.icon}<b>${esc(x.name)}</b></button>`).join('');
-    const s = UI.screen(`<div class="panel mc-wrap" style="--cc:${c.col}"><h2>${c.icon} ${esc(c.name)}の育成</h2>${purse()}
+    const HU = G.HallUI, s = UI.screen(`<div class="panel mc-wrap" style="--cc:${c.col}"><h2>${c.icon} ${esc(c.name)}の育成</h2>${purse()}
       <div class="mc-tabs">${tabs}</div>
       <div class="mc-main"><div class="mc-body">${body}</div>${sum}</div>
-      <div class="mt-foot"><button class="btn small" id="mc-all">このクラスを払い戻す</button><button class="btn small" id="mc-table">${W.icon} ${W.table}</button><button class="btn primary" id="mc-back">↩ ${W.back}</button></div></div>`, 'dim mt-screen');
+      <div class="mt-foot"><button class="btn small" id="mc-all">このクラスを払い戻す</button><button class="btn small" id="mc-table">${HU ? HU.ic('merit') : W.icon + ' '}${W.table}</button><button class="btn" id="mc-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, 'dim mt-screen');
     const again = () => M.openClass(c.id, back);
     s.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { if (M.buy({ cls: c.id, grade: b.dataset.g })) sfx('buy'); again(); }; });
     s.querySelectorAll('[data-gr]').forEach((b) => { b.onclick = () => { if (M.refund({ cls: c.id, grade: b.dataset.gr })) sfx('click'); again(); }; });

@@ -599,7 +599,7 @@
     p.insertAdjacentHTML('afterend', '<button class="btn" id="m-layout" style="width:100%;margin-bottom:8px">ボタン配置・UIの大きさ</button>');
     doc.getElementById('m-layout').onclick = () => editor(() => G.ui.settings(back));
     const row = (sel) => { const e = pan.querySelector(sel); return e && e.closest('.set-row'); };
-    const sens = row('#s-sens'); if (sens && sens.firstElementChild) sens.firstElementChild.textContent = '👆 視点感度（ドラッグ）';
+    const sens = row('#s-sens'); if (sens && sens.firstElementChild) sens.firstElementChild.textContent = '視点感度（ドラッグ）';
     for (const sel of ['#s-keys', '#s-fullscreen', '#s-showFps', '#s-showSpeed']) {
       const r = row(sel); if (!r) continue;
       const h = r.previousElementSibling; r.remove();
@@ -608,8 +608,8 @@
     const S = opts(), page = pan.querySelector('.set-page[data-page=ctrl]'); if (!page) return;
     const pc = (v) => Math.round(v * 100) + '%';
     page.insertAdjacentHTML('beforeend', `<div class="set-head">タッチ操作</div>
-      <div class="set-row"><span>🔠 メニューの文字の大きさ</span><input type="range" id="m-menu" min="0.85" max="1.25" step="0.05" value="${S.mMenu || 1}"><span class="v" id="m-menu-v">${pc(S.mMenu || 1)}</span></div>
-      <div class="set-row"><span>📳 ボタンを押した時の振動</span><input type="checkbox" id="m-vib"${S.mNoVib ? '' : ' checked'}><span></span></div>`);
+      <div class="set-row"><span>メニューの文字の大きさ</span><input type="range" id="m-menu" min="0.85" max="1.25" step="0.05" value="${S.mMenu || 1}"><span class="v" id="m-menu-v">${pc(S.mMenu || 1)}</span></div>
+      <div class="set-row"><span>ボタンを押した時の振動</span><input type="checkbox" id="m-vib"${S.mNoVib ? '' : ' checked'}><span></span></div>`);
     const mi = page.querySelector('#m-menu');
     // (applied when the finger lets go: the panel under the finger changing size while it is dragged would move the slider away from it)
     mi.oninput = () => { page.querySelector('#m-menu-v').textContent = pc(+mi.value); };

@@ -512,7 +512,7 @@
   };
   const wDef = (id) => G.WEAPON_BY_ID[id] || G.MELEE_BY_ID[id];
   const sk = (id) => G.SKILL_BY_ID[id] || (G.ULTS || []).find((u) => u.id === id) || { name: id, icon: '', desc: '' };
-  const rec = (c) => { const r = G.save && G.save.data.records.byClass && G.save.data.records.byClass[c.id]; if (!r) return '—'; const cl = Object.keys(r.clears || {}).filter((k) => G.Run.DIFFS[k]).map((k) => G.Run.DIFFS[k].name).join('・'); return `最深エリア ${r.bestArea}${cl ? `／クリア ${cl}` : ''}`; };
+  const rec = (c) => { const r = G.save && G.save.data.records.byClass && G.save.data.records.byClass[c.id]; if (!r) return '—'; const R = G.Run, x = R.topExtra(r.clears || {}), cl = ['easy', 'normal', 'hard'].filter((k) => R.cleared(k, r.clears || {})).map((k) => R.DIFFS[k].name).concat(x ? [R.DIFFS.extra.name + ' ' + x] : []).join('・'); return `最深エリア ${r.bestArea}${cl ? `／クリア ${cl}` : ''}`; };
   const bar = (label, v, lo, hi, txt, good) => { const k = Math.max(0.04, Math.min(1, (v - lo) / (hi - lo))); return `<div class="cls-bar"><span>${label}</span><i><b style="width:${(k * 100).toFixed(0)}%;background:${good ? 'var(--cc)' : '#c06050'}"></b></i><em>${txt}</em></div>`; };
   CL.detailHTML = function (c) {
     const k = G.Meta && G.Meta.kitOf ? G.Meta.kitOf(c.id) : c; // (the kit as the class's 功績 branch makes it, meta.js)
@@ -688,11 +688,11 @@
   // extra - { label, onClick(cur) } a further button
   CL.select = function (onPick, back, opts) {
     opts = opts || {};
-    const UI = G.ui; let cur = CL.last();
-    const s = UI.screen(`<div class="cls-wrap"><h2 class="df-title">クラスを選択</h2>
+    const UI = G.ui, HU = G.Lobby && G.Lobby.active && G.HallUI; let cur = CL.last();
+    const s = UI.screen(`<div class="cls-wrap"><h2 class="df-title${HU ? ' hs-h' : ''}">${HU ? HU.ic('armory', 'hs-big') : ''}クラスを選択</h2>
       <div class="cls-main"><div class="cls-list"></div>
         <div class="cls-view"><div class="cls-model"><div class="cls-host"></div><div class="cls-hint">ドラッグで回転</div></div><div class="cls-detail"></div></div></div>
-      <div class="cls-foot"><span class="cls-note">拾った物はどのクラスでも使える。</span><span>${opts.extra ? `<button class="btn" id="cls-extra">${esc(opts.extra.label)}</button> ` : ''}<button class="btn" id="cls-back">↩ 戻る</button> <button class="btn primary" id="cls-go"></button></span></div></div>`, opts.look !== undefined ? opts.look : G.game.state === 'title' ? '' : 'solid'); // (from the end of the tutorial: over the game, not see-through)
+      <div class="cls-foot"><span class="cls-note">拾った物はどのクラスでも使える。</span><span>${opts.extra ? `<button class="btn" id="cls-extra">${esc(opts.extra.label)}</button> ` : ''}<button class="btn" id="cls-back" data-esc>↩ ${HU ? HU.leaveWord(back) : '戻る'}</button> <button class="btn primary" id="cls-go"></button></span></div></div>`, opts.look !== undefined ? opts.look : G.game.state === 'title' ? '' : 'solid'); // (from the end of the tutorial: over the game, not see-through)
     const wrap = s.querySelector('.cls-wrap'), list = s.querySelector('.cls-list'), det = s.querySelector('.cls-detail'), host = s.querySelector('.cls-host');
     list.innerHTML = CL.LIST.map((c) => `<button class="cls-item" data-c="${c.id}" style="--cc:${c.col}"><span class="cls-iic">${c.icon}</span><span class="cls-in"><b>${c.name}</b><small>${esc(c.role)}</small></span></button>`).join('');
     const show = () => {

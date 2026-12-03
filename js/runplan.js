@@ -168,12 +168,26 @@
   // ---- unlocks (saved): hard clear opens extra 1; an extra n clear opens every level up to n+1 - with or without hard or the levels below
   // cleared (a co-op guest brought into extra 2 by the host goes on to extra 3 of their own) ----
   R.rec = function () { const r = G.save.data.records; r.clears = r.clears || {}; return r.clears; };
-  R.maxExtra = function () { const c = R.rec(); let k = 0; for (let n = 1; n <= 10; n++) if (c['extra' + n]) k = n; return k ? Math.min(10, k + 1) : c.hard ? 1 : 0; };
+  // ---- "cleared": a difficulty counts as cleared once it or any harder one has been (easy < normal < hard < extra 1 < .. < extra 10).
+  // Asked here and only here, from the clears the save holds (records.clears, or a class's records.byClass[c].clears), so an old save
+  // reads the same way and nothing is written for the ones below. ----
+  R.ORDER = ['easy', 'normal', 'hard'].concat(Array.from({ length: 10 }, (_, i) => 'extra' + (i + 1)));
+  R.rank = (k) => R.ORDER.indexOf(k === 'extra' ? 'extra1' : k);
+  // the rank of the hardest difficulty cleared in clears (default: the save's), -1 for none
+  R.topClear = function (clears) { const c = clears || R.rec(); let t = -1; R.ORDER.forEach((k, i) => { if (c[k] > 0) t = i; }); return t; };
+  // cleared(key, clears): key 'easy' | 'normal' | 'hard' | 'extraN' ('extra' asks for any extra level)
+  R.cleared = (k, clears) => { const i = R.rank(k); return i >= 0 && R.topClear(clears) >= i; };
+  // every difficulty that counts as cleared: { key: times cleared for real (0 for one only passed by a harder clear) }
+  R.clearView = function (clears) { const c = clears || R.rec(), t = R.topClear(c), o = {}; R.ORDER.forEach((k, i) => { if (i <= t) o[k] = c[k] > 0 ? c[k] : 0; }); return o; };
+  // the highest extra level cleared (0 for none)
+  R.topExtra = (clears) => Math.max(0, R.topClear(clears) - 2);
+  R.maxExtra = function () { const k = R.topExtra(); return k ? Math.min(10, k + 1) : R.cleared('hard') ? 1 : 0; };
   R.unlocked = function (id, lv) {
     if (id !== 'extra') return true;
     return (lv || 1) <= R.maxExtra();
   };
-  R.markClear = function () { const c = R.rec(); const k = R.key(); const first = !c[k]; c[k] = (c[k] || 0) + 1; if (first && R.cur.id === 'extra' && R.cur.lv < 10) G.save.data.extraLv = R.cur.lv + 1; /* (the highest extra level you could play is cleared: the next one, just opened, is the one picked next time, ui.js) */ const r = G.save.data.records, ck = (G.player && G.player.cls) || 'soldier'; r.byClass = r.byClass || {}; const bc = r.byClass[ck] || (r.byClass[ck] = { bestArea: 0, clears: {} }); bc.clears[k] = (bc.clears[k] || 0) + 1; G.save.write(); return first; };
+  // first: the difficulty did not count as cleared before (one a harder clear already passed brings no first-clear reward)
+  R.markClear = function () { const c = R.rec(); const k = R.key(); const first = !R.cleared(k, c); c[k] = (c[k] || 0) + 1; if (first && R.cur.id === 'extra' && R.cur.lv < 10) G.save.data.extraLv = R.cur.lv + 1; /* (the highest extra level you could play is cleared: the next one, just opened, is the one picked next time, ui.js) */ const r = G.save.data.records, ck = (G.player && G.player.cls) || 'soldier'; r.byClass = r.byClass || {}; const bc = r.byClass[ck] || (r.byClass[ck] = { bestArea: 0, clears: {} }); bc.clears[k] = (bc.clears[k] || 0) + 1; G.save.write(); return first; };
 
   // ---- guardians: each field has its own pool; one is drawn at random (equal odds) ----
   R.BOSS_POOLS = {

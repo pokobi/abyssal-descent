@@ -244,9 +244,9 @@
     for (const x of [24, 38, 52]) PR.torch(w, X(x), 3, Z(rg.z0), 'pz');
     for (const x of [31, 45]) PR.torch(w, X(x), 3, Z(rg.z1), 'nz');
     // the banners of the difficulties cleared, on the north wall (extra: one for the highest level cleared, its number on the sign)
-    const rec = G.Run.rec(), D = G.Run.DIFFS, ex = Object.keys(rec).filter((k) => /^extra\d+$/.test(k) && rec[k]).map((k) => +k.slice(5));
-    const flags = ['easy', 'normal', 'hard'].filter((k) => rec[k]).map((k) => [D[k].col, D[k].name]);
-    if (ex.length) flags.push([D.extra.col, `${D.extra.name} ${Math.max(...ex)}`]);
+    const D = G.Run.DIFFS, ex = G.Run.topExtra();
+    const flags = ['easy', 'normal', 'hard'].filter((k) => G.Run.cleared(k)).map((k) => [D[k].col, D[k].name]);
+    if (ex) flags.push([D.extra.col, `${D.extra.name} ${ex}`]);
     flags.forEach(([col, name], i) => {
       const x = -13 + i * 2.2;
       PR.banner(w, X(x), 6.2, Z(H.z0), 'pz', 2.8, col);
@@ -553,7 +553,9 @@
     info: () => ({ cat: `的：${KIND[range.kind].name}／エリア ${range.power} 相当`, desc: '的の種類と強さを選ぶ。', action: '選ぶ' }),
     use: () => openUI(rangeMenu),
   };
+  L.RANGE = { KINDS, KIND, POWERS }; // (the hall's screen of it: js/hallui.js)
   function rangeMenu() {
+    if (G.HallUI) return G.HallUI.range(closeUI);
     const kinds = KINDS.map((k) => ({ icon: k === range.kind ? '▶' : '🎯', label: `的：${KIND[k].name}`, sub: KIND[k].desc, onPick: () => { pull(); L.setRange({ kind: k }); rangeMenu(); } }));
     const pows = POWERS.map((n) => ({ icon: n === range.power ? '▶' : '💪', label: `強さ：エリア ${n} 相当`, sub: `体力 ${U.fmt(L.dummyHp(n))}（${G.Run.label()}）`, onPick: () => { pull(); L.setRange({ power: n }); rangeMenu(); } }));
     G.ui.choice('🎯 試し撃ちの場', '東の壁の先の、3体の的。壁ぎわのレバーでも変えられる。', kinds.concat(pows), closeUI);
@@ -609,7 +611,7 @@
     if (L.hooks.onDiff) L.hooks.onDiff(Object.assign({}, G.Run.cur));
   };
   function armory() {
-    const ex = G.Meta && G.Meta.openClass ? { label: '🎒 初期装備・クラスの枝', onClick: (cur) => G.Meta.openClass(cur, armory) } : null;
+    const ex = G.Meta && G.Meta.openClass ? { label: '初期装備・クラスの枝', onClick: (cur) => G.Meta.openClass(cur, armory) } : null;
     G.Classes.select((id) => { L.setClass(id); closeUI(); const c = G.Classes.of(id); G.ui.toast(`${c.icon} ${c.name}の装備に替えた`, 'good'); }, closeUI, { look: 'solid', goText: 'にする', extra: ex });
   }
   function trainingMenu() {

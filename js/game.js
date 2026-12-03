@@ -2903,7 +2903,7 @@
     const hz = GM.screenHz(), cur = GM.fpsCap();
     const caps = FPS_CAPS.filter((c) => !hz || c <= hz * 1.03 || c === cur);
     const opts = [`<option value="0">画面に合わせる${hz ? `（${Math.round(hz)}）` : ''}</option>`].concat(caps.map((c) => `<option value="${c}">${c}</option>`)).join('');
-    q.closest('.set-row').insertAdjacentHTML('afterend', `<div class="set-row"><span>⏱️ フレームレートの上限</span><select id="s-fpsCap">${opts}</select><span></span></div>`);
+    q.closest('.set-row').insertAdjacentHTML('afterend', `<div class="set-row"><span>フレームレートの上限</span><select id="s-fpsCap">${opts}</select><span></span></div>`);
     const sel = document.getElementById('s-fpsCap');
     sel.value = String(caps.includes(cur) ? cur : 0);
     sel.onchange = () => { S.fpsCap = +sel.value; G.save.write(); capGate.reset(); };

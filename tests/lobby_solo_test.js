@@ -76,7 +76,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       if (then) { await p.eval(then); await sleep(300); }
       const r = await J(`return { st: G.game.state, n: document.querySelectorAll(${JSON.stringify(sel)}).length, t: document.getElementById('screens').textContent.replace(/\\s+/g, ' ').slice(0, 6000) };`);
       // (read in the same turn as the click: 400 ms on, a page that could not take the pointer back puts up its "click to resume" - game.js GM.resume)
-      const back = await J("(document.querySelector('#cls-back, #cx-back, #c-cancel, #fr-back') || { click() {} }).click(); const o = { st: G.game.state, empty: !document.querySelector('#screens .screen') }; play(); return o;");
+      const back = await J("(document.querySelector('#cls-back, #cx-back, #c-cancel, #fr-back, #hs-back') || { click() {} }).click(); const o = { st: G.game.state, empty: !document.querySelector('#screens .screen') }; play(); return o;");
       return { ok: r.st === 'modal' && r.n > 0 && re.test(r.t) && back.empty && back.st !== 'modal', r, back };
     };
     const os = [
@@ -88,6 +88,17 @@ const PORT = +process.env.COOP_PORT || 9995;
     ];
     for (const [id, sel, re, then] of os) { const r = await open(id, sel, re, then); check(r.ok, `${S[id].name}: its screen opens, and goes back to the hall ` + (r.ok ? '' : JSON.stringify(r).slice(0, 500))); }
     check(await J("G.Lobby.open('stele'); const d = document.querySelectorAll('#screens .choice')[1].classList.contains('disabled'); document.querySelector('#c-cancel').click(); play(); return d;"), 'the stele: 続きから greyed out with no record');
+    // the firing range's screen: the kinds and strengths as cards, the one chosen marked; a pick sets the targets; Esc leaves (one step)
+    const rs = await J(`play(); G.Lobby.setRange({ kind: 'plain', power: 1 }); G.Lobby.open('range'); const o = { t: document.getElementById('screens').textContent.replace(/\s+/g, ' '), n: document.querySelectorAll('#screens .hs-opt').length, on: [...document.querySelectorAll('#screens .hs-opt.on')].map((e) => e.dataset.kind || e.dataset.pow).join() };
+      document.querySelector('#screens [data-kind="armored"]').click(); o.kind = G.Lobby.range().kind; o.on2 = [...document.querySelectorAll('#screens .hs-opt.on')].map((e) => e.dataset.kind || e.dataset.pow).join();
+      document.querySelector('#screens [data-pow="7"]').click(); o.pow = G.Lobby.range().power; o.shield = G.Lobby.dummies().every((d) => d.maxShield > 0);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); o.st = G.game.state; o.gone = !document.querySelector('#screens .screen'); G.Lobby.setRange({ kind: 'plain', power: 1 }); play(); return o;`);
+    check(/試し撃ちの場[\s\S]*的の種類[\s\S]*的の強さ[\s\S]*閉じる/.test(rs.t) && rs.n === 7 && rs.on === 'plain,1', 'the firing range: its screen, three kinds and four strengths, the ones set marked ' + JSON.stringify([rs.n, rs.on]));
+    check(rs.kind === 'armored' && rs.on2 === 'armored,1' && rs.pow === 7 && rs.shield, 'a kind and a strength picked there set the targets ' + JSON.stringify(rs));
+    check(rs.gone && rs.st !== 'modal', 'Esc closes it, back to the hall ' + JSON.stringify([rs.st, rs.gone]));
+    // the bench's class screen: Esc is its 閉じる too
+    const ce = await J(`play(); G.Lobby.open('armory'); const t = (document.querySelector('#cls-back') || {}).textContent; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); const o = { t, gone: !document.querySelector('#screens .cls-wrap'), st: G.game.state }; play(); return o;`);
+    check(/閉じる/.test(ce.t || '') && ce.gone && ce.st !== 'modal', 'the class screen: 閉じる, and Esc closes it ' + JSON.stringify(ce));
 
     // ---- the levers, and the difficulty the targets follow
     const lv = await J(`const L = G.Lobby, o = {}; L.setRange({ kind: 'plain', power: 1 }); L.open('lever_kind'); o.kind = L.range().kind; o.shield = L.dummies().every((d) => d.maxShield > 0 && d.def.frontArmor > 0);

@@ -1666,6 +1666,8 @@
     const A = LL._A || lay(), z0 = A.hall.z0;
     if (!clears) { try { clears = G.Run && G.Run.rec ? G.Run.rec() : {}; } catch (e) { clears = {}; } }
     clears = clears || {};
+    // (a difficulty counts as cleared when a harder one is: runplan.js R.clearView fills in the ones below)
+    if (G.Run && G.Run.clearView) { const v = G.Run.clearView(clears); clears = {}; for (const k in v) clears[k] = 1; }
     if (w._lookBanners) { const o = w._lookBanners; if (o.parent) o.parent.remove(o); w.animated = (w.animated || []).filter((a) => !o.userData.cloth.includes(a.m)); }
     const grp = new THREE.Group(); grp.name = 'lobby_banners'; grp.position.set(A.ox, 0, A.oz); grp.userData.cloth = [];
     let ex = 0; for (let n = 1; n <= 10; n++) if (clears['extra' + n]) ex = n;

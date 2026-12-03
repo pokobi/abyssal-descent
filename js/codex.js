@@ -25,9 +25,11 @@
   // the records: the whole game's, then each class's (save records, records.byClass)
   const recList = () => [{ id: 'rec_all', name: '全体', icon: '🏆', rarity: 'legendary', rec: '' }].concat(G.Classes ? G.Classes.LIST.map((c) => ({ id: 'rec_' + c.id, name: c.name, icon: c.icon, rarity: 'rare', rec: c.id })) : []);
   // the difficulties cleared and how often (keys of records.clears: easy / normal / hard / extraN)
+  // A difficulty passed by a harder clear counts as cleared (runplan.js R.cleared): it shows a mark instead of a count
   const clearRows = (cl) => {
-    const D = G.Run.DIFFS, ks = ['easy', 'normal', 'hard'].concat(Object.keys(cl || {}).filter((k) => /^extra\d+$/.test(k)).sort((a, b) => +a.slice(5) - +b.slice(5)));
-    const rows = ks.filter((k) => D[k] || (cl && cl[k])).map((k) => { const d = D[k] || D.extra, n = (cl && cl[k]) || 0; return `<div class="si-stat"><span>${d.icon} ${k.startsWith('extra') ? d.name + ' ' + k.slice(5) : d.name}</span><b style="color:${n ? d.col : '#5a5048'}">${n ? n + ' 回' : '—'}</b></div>`; });
+    const R = G.Run, D = R.DIFFS, v = R.clearView(cl || {}), x = R.topExtra(cl || {});
+    const ks = ['easy', 'normal', 'hard'].concat(Array.from({ length: x }, (_, i) => 'extra' + (i + 1)));
+    const rows = ks.map((k) => { const d = D[k] || D.extra, on = k in v, n = v[k] || 0; return `<div class="si-stat"><span>${d.icon} ${k.startsWith('extra') ? d.name + ' ' + k.slice(5) : d.name}</span><b style="color:${on ? d.col : '#5a5048'}">${n ? n + ' 回' : on ? '✓' : '—'}</b></div>`; });
     return rows.join('');
   };
   function recDetail(o) {
@@ -115,7 +117,7 @@
     const ent = TABS.filter((t) => t[0] !== 'rec'); // (the records are not things to find)
     const total = ent.reduce((a, t) => a + t[2]().length, 0);
     const found = ent.reduce((a, t) => a + t[2]().filter((o) => disc(t[0], o)).length, 0);
-    const s = G.ui.screen(`<div class="codex"><div class="cx-head"><h2>📖 深淵図鑑</h2>${TABS.map((t) => `<span class="cx-tab ${t[0] === tab ? 'on' : ''}" data-t="${t[0]}">${t[1]} <span class="cx-count">${t[2]().length}</span></span>`).join('')}<span class="cx-count" style="margin-left:8px">発見 ${found}/${total}</span>${sortsOf(tab).length > 1 ? `<label class="cx-sort">並び順 <select id="cx-sort">${sortsOf(tab).map((k) => `<option value="${k}"${k === sortMode() ? ' selected' : ''}>${SORTS[k][0]}</option>`).join('')}</select></label>` : ''}<input id="cx-q" placeholder="🔍 検索" value="${U.esc(query)}"><button class="btn small" id="cx-back">↩ 戻る</button></div><div class="cx-body"><div class="cx-grid" id="cx-grid"></div><div class="cx-detail" id="cx-detail"></div></div></div>`, 'dim');
+    const s = G.ui.screen(`<div class="codex"><div class="cx-head">${G.HallUI ? G.HallUI.title('codex', '深淵図鑑') : '<h2>📖 深淵図鑑</h2>'}${TABS.map((t) => `<span class="cx-tab ${t[0] === tab ? 'on' : ''}" data-t="${t[0]}">${t[1]} <span class="cx-count">${t[2]().length}</span></span>`).join('')}<span class="cx-count" style="margin-left:8px">発見 ${found}/${total}</span>${sortsOf(tab).length > 1 ? `<label class="cx-sort">並び順 <select id="cx-sort">${sortsOf(tab).map((k) => `<option value="${k}"${k === sortMode() ? ' selected' : ''}>${SORTS[k][0]}</option>`).join('')}</select></label>` : ''}<input id="cx-q" placeholder="🔍 検索" value="${U.esc(query)}"><button class="btn small" id="cx-back">↩ ${G.HallUI ? G.HallUI.leaveWord(back) : '戻る'}</button></div><div class="cx-body"><div class="cx-grid" id="cx-grid"></div><div class="cx-detail" id="cx-detail"></div></div></div>`, 'dim');
     s.querySelectorAll('.cx-tab').forEach((el) => el.onclick = () => { tab = el.dataset.t; sel = null; G.sfx.ui('click'); G.ui._noKeep = true; CX.open(back); });
     s.querySelector('#cx-back').onclick = () => { G.sfx.ui('click'); CX.close(); back(); };
     const sq = s.querySelector('#cx-sort');

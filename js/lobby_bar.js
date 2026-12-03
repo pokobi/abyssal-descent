@@ -40,6 +40,8 @@
     bag: svg('<path d="M4.2 9.4h15.6v10.4a1.2 1.2 0 0 1-1.2 1.2H5.4a1.2 1.2 0 0 1-1.2-1.2z"/><path d="M4.2 9.4 6 5.6h12l1.8 3.8"/><path d="M8.6 5.6V3.8h6.8v1.8"/><path d="M10 9.4v3.8h4V9.4"/>'),
     settings: svg(cog),
   };
+  // (the same drawings for the hall's screens: their headings and buttons, js/hallui.js)
+  L.ICON = ICON;
 
   // ---------------- what the row holds ----------------
   const station = (id) => () => { const s = L.stations.find((x) => x.id === id); if (s) s.open(); };
@@ -51,7 +53,8 @@
   function openSettings() {
     const gm = GM();
     if (gm.state === 'playing') { gm.state = 'modal'; I.exitLock(); }
-    G.sfx.ui('open'); G.ui.settings(() => { G.sfx.ui('click'); L.closeUI(); });
+    const back = () => { G.sfx.ui('click'); L.closeUI(); }; back.hallCloses = true; // (its button says 閉じる: back to the hall)
+    G.sfx.ui('open'); G.ui.settings(back);
   }
   const ITEMS = [
     { id: 'stele', name: '難易度' },

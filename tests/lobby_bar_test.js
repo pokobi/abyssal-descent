@@ -60,7 +60,7 @@ const PORT = +process.env.COOP_PORT || 9987;
     check(dim < 0.8, 'faint while walking ' + dim);
 
     // ---- Alt+n: each screen
-    const close = "(document.querySelector('#screens :is(#c-cancel, #cx-back, #s-back, #cls-back, #fr-back, #df-back, #kc-back, #mt-back)') || { click() {} }).click(); if (G.InvUI.isOpen()) G.InvUI.close(); 1";
+    const close = "(document.querySelector('#screens :is(#c-cancel, #cx-back, #s-back, #cls-back, #fr-back, #df-back, #kc-back, #mt-back, #hs-back)') || { click() {} }).click(); if (G.InvUI.isOpen()) G.InvUI.close(); 1";
     const SEEN = { stele: "/難易度の碑/.test(T)", armory: "!!document.querySelector('#screens .cls-wrap, #cls-back')", merit: "document.querySelectorAll('#screens > *').length > 0", codex: "!!document.querySelector('#cx-back')", range: "/試し撃ち/.test(T)", training: "/訓練場/.test(T)", bell: "/フレンド/.test(T)", bag: "G.InvUI.isOpen()", settings: "!!document.querySelector('#s-back')" };
     for (let i = 0; i < b1.list.length; i++) {
       const it = b1.list[i];

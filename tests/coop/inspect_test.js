@@ -81,6 +81,22 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await a.eval("window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); 1");
     await sleep(300);
     check(await a.eval("!G.Coop.Inspect.isOpen() && document.getElementById('status-overlay').classList.contains('hidden') && G.Lobby.active"), 'Esc closes it: back in the hall');
+    // (a PC with the pointer out of the view's lock - headless never holds it: a team-mate's line takes a real mouse press, nothing
+    // lies over it, and the sheet opens)
+    {
+      // (a PC's window: the headless default is too low for the list, which stands up from the bottom)
+      await a.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false }); await a.frames(4);
+      await a.eval('play(); G.Coop.Inspect.last = null; 1'); await sleep(300);
+      const pt = await J(a, "const row = [...document.querySelectorAll('#coop-hall .hl-p:not(.empty)')].find((x) => !x.classList.contains('me')), r = row.getBoundingClientRect(), x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2), top = document.elementFromPoint(x, y); return { x, y, top: !!top && row.contains(top), pe: getComputedStyle(row).pointerEvents };");
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await a.send('Input.dispatchMouseEvent', { type, x: pt.x, y: pt.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+      await a.until('!!G.Coop.Inspect.last', 8000).catch(() => {});
+      await sleep(300);
+      const al = await J(a, "return { open: G.Coop.Inspect.isOpen(), got: !!G.Coop.Inspect.last, st: G.game.state };");
+      check(pt.top && pt.pe === 'auto' && al.open && al.got && al.st === 'modal', 'a PC, the pointer out: a team-mate\'s line pressed with the mouse opens the sheet ' + JSON.stringify([pt, al]));
+      await a.eval("window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); 1"); await sleep(300);
+      check(await a.eval('!G.Coop.Inspect.isOpen() && G.Lobby.active'), 'and Esc closes it as before');
+      await a.send('Emulation.clearDeviceMetricsOverride'); await a.frames(2);
+    }
 
     // ---- 2. a phone: C opens it and closes it with its button ----
     const c = await open(C, 'mobile=1');

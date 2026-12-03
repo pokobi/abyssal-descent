@@ -67,5 +67,27 @@ R.set('normal', 0);
 check(R.shopRarityBonus(1) === 10 && R.shopRarityBonus(6) === 10 && R.shopRarityBonus(11) === 5 && R.shopRarityBonus(16) === 0 && R.shopRarityBonus(30) === 0, 'normal: shops judge rarity 10 deeper in the first fields, fading out by area 16');
 R.set('hard', 0); check(R.shopRarityBonus(1) === 0, 'hard: no bonus'); R.set('extra', 1); check(R.shopRarityBonus(1) === 0, 'extra: no bonus');
 
+// "cleared": a harder clear counts every easier difficulty as cleared, read from the save as it is (nothing written for the ones below)
+{
+  const save = (clears) => { G.save = { data: { records: { clears }, extraLv: 0 }, write() {} }; return clears; };
+  const all = ['easy', 'normal', 'hard', 'extra1', 'extra2', 'extra3', 'extra4'];
+  const seen = () => all.filter((k) => R.cleared(k)).join(',');
+  save({});
+  check(seen() === '' && !R.cleared('extra') && R.maxExtra() === 0 && !R.unlocked('extra', 1) && R.topExtra() === 0, 'nothing cleared: none counts, extra closed');
+  check(Object.keys(R.clearView()).length === 0, 'nothing cleared: the view is empty');
+  save({ hard: 1 });
+  check(seen() === 'easy,normal,hard' && !R.cleared('extra') && R.maxExtra() === 1 && R.unlocked('extra', 1) && !R.unlocked('extra', 2), `hard only: easy and normal count too, extra 1 opens (${seen()})`);
+  { const v = R.clearView(); check(v.easy === 0 && v.normal === 0 && v.hard === 1 && !('extra1' in v), 'hard only: the view keeps the real count, 0 for the ones passed'); }
+  const c = save({ extra3: 2 });
+  check(seen() === 'easy,normal,hard,extra1,extra2,extra3' && R.cleared('extra') && R.topExtra() === 3 && R.maxExtra() === 4, `extra 3 only: everything below counts, extra 4 opens (${seen()})`);
+  check(JSON.stringify(c) === '{"extra3":2}', 'nothing is written for the ones below');
+  // the first-clear reward: none for a difficulty a harder clear already passed; a real first clear above still is one
+  R.set('normal', 0); check(R.markClear() === false && c.normal === 1, 'normal cleared after extra 3: not a first clear, counted');
+  R.set('extra', 4); check(R.markClear() === true && G.save.data.extraLv === 5, 'extra 4 cleared after extra 3: a first clear, extra 5 picked next');
+  // a class's own clears read the same way
+  check(R.cleared('hard', { extra1: 1 }) && !R.cleared('extra2', { extra1: 1 }) && R.topExtra({ hard: 3 }) === 0, 'a given set of clears (a class\'s) reads the same way');
+  R.set('normal', 0);
+}
+
 console.log(fails.length ? `\nRUN PLAN TEST FAILED (${fails.length})` : '\nRUN PLAN TEST PASSED');
 process.exit(fails.length ? 1 : 0);

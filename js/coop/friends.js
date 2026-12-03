@@ -367,12 +367,14 @@
   const canGo = (p) => !!(p && p.on && !p.x && !p.ver && p.s && !p.s.full && p.s.pol !== 'closed');
   // (in that friend's room now, and it still there: a host gone leaves the room standing on this page until it is left)
   const withHost = (c) => K.role === 'guest' && K.code === c && !!K._inRoom && K.players.has(0);
+  // a card's drawing (the hall's line drawings, js/hallui.js; the old picture where that is not loaded)
+  const ICN = (id, emo) => (G.HallUI ? G.HallUI.ic(id) : emo);
   function card(e) {
     const p = pres.get(e.c), on = p && p.on && !p.x, run = on && p.s && p.s.w === 'run';
     const bad = p && (p.ver || p.x);
     const here = withHost(e.c), go = canGo(p) && !here;
     const call = called.get(e.c) && performance.now() - called.get(e.c) < 60000;
-    return `<div class="mt-card fr-card${on ? ' on' : ' off'}${run ? ' run' : ''}${call ? ' own' : ''}" data-c="${e.c}"><div class="mt-ic">👤</div>
+    return `<div class="mt-card fr-card${on ? ' on' : ' off'}${run ? ' run' : ''}${call ? ' own' : ''}" data-c="${e.c}"><div class="mt-ic">${ICN('person', '👤')}</div>
       <div class="mt-tx"><b>${esc(e.n || show(e.c))}</b><small class="${bad ? 'bad' : ''}">${here ? '一緒にいる' : call ? '呼んでいる — ' + esc(stateText(p)) : esc(stateText(p))}</small>${K.FriendRec ? K.FriendRec.line(e.c) : ''}</div>
       <div class="mt-act">${go ? `<button class="btn small primary" data-go="${e.c}">合流する</button>` : ''}${on && !p.x && !here ? `<button class="btn small" data-call="${e.c}">呼ぶ</button>` : ''}<button class="mt-ref" data-rm="${e.c}">消す</button></div></div>`;
   }
@@ -381,15 +383,15 @@
     const S = N().station;
     const rec2 = R().recent.filter((r) => !entry(r.c) && !R().block.includes(r.c));
     let h = '';
-    if (pending.size) h += `<div class="mt-sec">入りたい人</div><div class="fr-list">${[...pending].map(([c, o]) => `<div class="mt-card own"><div class="mt-ic">🚪</div><div class="mt-tx"><b>${esc(o.n)}</b><small>${show(c)}</small></div><div class="mt-act fr-row"><button class="btn small primary" data-adm="${c}">入れる</button><button class="btn small" data-deny="${c}">断る</button></div></div>`).join('')}</div>`;
-    if (inn.length) h += `<div class="mt-sec">届いた申請</div><div class="fr-list">${inn.map((e) => `<div class="mt-card own"><div class="mt-ic">📨</div><div class="mt-tx"><b>${esc(e.n || '？')}</b><small>${show(e.c)}</small></div><div class="mt-act fr-row"><button class="btn small primary" data-acc="${e.c}">承諾</button><button class="mt-ref" data-no="${e.c}">断る</button></div></div>`).join('')}</div>`;
+    if (pending.size) h += `<div class="mt-sec">入りたい人</div><div class="fr-list">${[...pending].map(([c, o]) => `<div class="mt-card own"><div class="mt-ic">${ICN('door', '🚪')}</div><div class="mt-tx"><b>${esc(o.n)}</b><small>${show(c)}</small></div><div class="mt-act fr-row"><button class="btn small primary" data-adm="${c}">入れる</button><button class="btn small" data-deny="${c}">断る</button></div></div>`).join('')}</div>`;
+    if (inn.length) h += `<div class="mt-sec">届いた申請</div><div class="fr-list">${inn.map((e) => `<div class="mt-card own"><div class="mt-ic">${ICN('letter', '📨')}</div><div class="mt-tx"><b>${esc(e.n || '？')}</b><small>${show(e.c)}</small></div><div class="mt-act fr-row"><button class="btn small primary" data-acc="${e.c}">承諾</button><button class="mt-ref" data-no="${e.c}">断る</button></div></div>`).join('')}</div>`;
     h += `<div class="mt-sec">フレンド ${ok.length ? ok.length + ' / ' + MAX_F : ''}</div>`;
     h += ok.length ? `<div class="fr-list">${ok.map(card).join('')}</div>` : '<div class="fr-note">まだいない。相手のコードを上の欄に入れて申請する。</div>';
     if (S.state === 'fail') h += `<div class="fr-note" style="color:#f0a084;margin-top:6px">通信に繋がっていない <button class="mt-ref" data-retry="1">もう一度</button></div>`;
     else if (S.state === 'wait') h += '<div class="fr-note" style="margin-top:6px">通信を繋いでいる…</div>';
     else if (S.temp) h += '<div class="fr-note" style="margin-top:6px">同じコードのゲームが、別のタブか別の機械で開いている。フレンドはそちらで。</div>';
-    if (out.length) h += `<div class="mt-sec">申請中</div><div class="fr-list">${out.map((e) => { const p = pres.get(e.c); return `<div class="mt-card"><div class="mt-ic">⏳</div><div class="mt-tx"><b>${show(e.c)}</b><small>${p && p.on ? '承諾を待っている' : '相手が開いている時に届ける'}</small></div><div class="mt-act"><button class="mt-ref" data-rm="${e.c}">取り消す</button></div></div>`; }).join('')}</div>`;
-    if (rec2.length) h += `<div class="mt-sec">最近一緒に潜った人</div><div class="fr-list">${rec2.map((r) => `<div class="mt-card"><div class="mt-ic">🕯</div><div class="mt-tx"><b>${esc(r.n)}</b><small>${show(r.c)}</small>${K.FriendRec ? K.FriendRec.line(r.c) : ''}</div><div class="mt-act"><button class="btn small" data-add="${r.c}">申請する</button></div></div>`).join('')}</div>`;
+    if (out.length) h += `<div class="mt-sec">申請中</div><div class="fr-list">${out.map((e) => { const p = pres.get(e.c); return `<div class="mt-card"><div class="mt-ic">${ICN('hourglass', '⏳')}</div><div class="mt-tx"><b>${show(e.c)}</b><small>${p && p.on ? '承諾を待っている' : '相手が開いている時に届ける'}</small></div><div class="mt-act"><button class="mt-ref" data-rm="${e.c}">取り消す</button></div></div>`; }).join('')}</div>`;
+    if (rec2.length) h += `<div class="mt-sec">最近一緒に潜った人</div><div class="fr-list">${rec2.map((r) => `<div class="mt-card"><div class="mt-ic">${ICN('candle', '🕯')}</div><div class="mt-tx"><b>${esc(r.n)}</b><small>${show(r.c)}</small>${K.FriendRec ? K.FriendRec.line(r.c) : ''}</div><div class="mt-act"><button class="btn small" data-add="${r.c}">申請する</button></div></div>`).join('')}</div>`;
     return h;
   }
   F.open = function (back, addC) {
@@ -397,7 +399,7 @@
     const g = G.game;
     if (g.state === 'playing') { g.state = 'modal'; G.input.exitLock(); }
     const pol = R().pol, P = [['open', 'いつでも入れる'], ['ask', '承諾してから'], ['closed', '入れない']];
-    const s = G.ui.screen(`<div class="panel mt-wrap fr-wrap"><h2>🔔 フレンド</h2>
+    const s = G.ui.screen(`<div class="panel mt-wrap fr-wrap">${G.HallUI ? G.HallUI.title('bell', 'フレンド') : '<h2>🔔 フレンド</h2>'}
       <div class="mt-sec">自分</div>
       <div class="fr-me"><div class="fr-row"><input class="fr-in" id="fr-name" maxlength="12" value="${esc(F.name())}" autocomplete="off" spellcheck="false" aria-label="名前"><button class="btn small" id="fr-rename">名前を変える</button></div>
         <div class="fr-code" id="fr-code">${show(F.code())}<small>自分のコード</small></div>
@@ -408,7 +410,7 @@
       <div id="fr-body">${body()}</div>
       <div class="mt-sec">入り方</div>
       <div class="fr-pol">${P.map(([k, t]) => `<button class="btn small${pol === k ? ' on' : ''}" data-pol="${k}">${t}</button>`).join('')}</div>
-      <div class="mt-foot"><button class="btn small" id="fr-rules">📜 決まり</button>${K.inRoom && K.inRoom() && K.role === 'guest' && !K.live ? '<button class="btn small" id="fr-leave">🚪 抜ける</button>' : ''}<button class="btn primary" id="fr-back">↩ 閉じる</button></div></div>`, 'dim mt-screen');
+      <div class="mt-foot"><button class="btn small" id="fr-rules">${ICN('rules', '📜 ')}決まり</button>${K.inRoom && K.inRoom() && K.role === 'guest' && !K.live ? `<button class="btn small" id="fr-leave">${ICN('door', '🚪 ')}抜ける</button>` : ''}<button class="btn" id="fr-back">↩ ${back0 ? '戻る' : '閉じる'}</button></div></div>`, 'dim mt-screen');
     scrEl = s;
     const $ = (q) => s.querySelector(q);
     const name = $('#fr-name');

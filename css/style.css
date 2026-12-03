@@ -659,25 +659,6 @@ html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: s
 #obj-markers .om.off span { opacity: 0.8; font-size: 18px; }
 @keyframes omBob { from { margin-top: -20px; } to { margin-top: -26px; } }
 
-/* tutorial panel */
-#tut { position: fixed; right: 18px; top: 50%; transform: translateY(-50%) translateX(24px); width: 360px; max-width: calc(100vw - 32px); z-index: 12; pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s;
-  background: linear-gradient(180deg, rgba(24,18,12,0.94), rgba(14,11,8,0.94)); border: 1px solid rgba(241,215,155,0.55); border-radius: 12px; padding: 12px 16px 12px; box-shadow: 0 6px 30px rgba(0,0,0,0.6); color: #e8dcc4; }
-#tut.on { opacity: 1; transform: translateY(-50%); }
-#tut.pop { animation: tutPop .35s ease-out; }
-#tut.done { border-color: #80ff90; box-shadow: 0 0 26px rgba(120,255,140,0.55); }
-#tut .tut-h { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 1px; color: #c8b890; margin-bottom: 4px; }
-#tut .tut-t { font-family: Cinzel, 'Noto Sans JP', serif; font-weight: 700; font-size: 19px; color: #f1d79b; margin-bottom: 8px; }
-#tut .tut-b { font-size: 13px; line-height: 1.75; }
-#tut .tut-b small { color: #a89c88; font-size: 11.5px; }
-#tut kbd { display: inline-block; font: inherit; font-size: 11.5px; line-height: 1.5; padding: 0 6px; margin: 0 1px; border-radius: 4px; background: rgba(241,215,155,0.16); border: 1px solid rgba(241,215,155,0.45); color: #fff2d0; }
-#tut .tut-goal { margin-top: 10px; font-size: 13.5px; font-weight: 700; color: #ffe8a0; }
-#tut .tut-bar { height: 6px; margin-top: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
-#tut .tut-bar div { height: 100%; background: linear-gradient(90deg, #c08a30, #ffe08a); transition: width .15s; }
-#tut.done .tut-bar div { background: #80ff90; }
-#tut .tut-foot { display: flex; justify-content: space-between; margin-top: 10px; font-size: 11.5px; color: #a89c88; }
-@keyframes tutPop { 0% { transform: translateY(-50%) scale(0.94); } 60% { transform: translateY(-50%) scale(1.02); } 100% { transform: translateY(-50%) scale(1); } }
-@media (max-width: 700px) { #tut { top: auto; bottom: 120px; transform: none; } #tut.on { transform: none; } }
-
 #hp-fill.hp-inv.hp-inv-end { animation: invShine .6s linear infinite, invBlink .18s steps(2) infinite !important; }
 @keyframes invBlink { 50% { filter: brightness(0.55); } }
 
@@ -769,39 +750,8 @@ html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: s
 #ally-markers .am span { font-size: 22px; filter: drop-shadow(0 0 6px #50d8ff) drop-shadow(0 0 2px #000); }
 #ally-markers .am b { font-size: 11px; color: #bff0ff; background: rgba(8,30,44,0.85); border: 1px solid #50d8ff; border-radius: 4px; padding: 0 5px; }
 
-/* tutorial v2: a wide reading panel at the upper centre (below the compass), not crammed to the right edge */
-#tut { right: auto; left: 50%; top: 64px; transform: translateX(-50%) translateY(-12px); width: min(640px, calc(100vw - 32px)); padding: 14px 22px 12px;
-  background: linear-gradient(180deg, rgba(20,15,10,0.96), rgba(12,9,7,0.94)); border: 1px solid rgba(241,215,155,0.6); border-top: 3px solid #f1d79b; border-radius: 10px;  }
-#tut.on { transform: translateX(-50%); }
-#tut.pop { animation: tutPop2 .35s ease-out; }
-#tut .tut-h { font-size: 11.5px; }
-#tut .tut-t { font-size: 21px; text-align: center; margin-bottom: 8px; }
-#tut .tut-b { font-size: 14px; line-height: 1.8; color: #efe4cc; }
-#tut .tut-goal { text-align: center; font-size: 14.5px; padding: 6px 10px; margin-top: 10px; border-radius: 6px; background: rgba(255,224,140,0.08); border: 1px solid rgba(255,224,140,0.25); }
-#tut .tut-bar { height: 7px; }
-@keyframes tutPop2 { 0% { transform: translateX(-50%) translateY(-10px) scale(0.97); opacity: 0.4; } 100% { transform: translateX(-50%); opacity: 1; } }
-@media (max-width: 700px) { #tut { top: 56px; bottom: auto; } #tut.on { transform: translateX(-50%); } }
-
-#tut .tut-b ul { margin: 0; padding: 0; list-style: none; }
-#tut .tut-b li { position: relative; padding-left: 1.1em; margin: 0.15em 0; }
-#tut .tut-b li::before { content: '▸'; position: absolute; left: 0; color: #c8a050; }
-#tut .tut-tip { margin-top: 6px; font-size: 12.5px; color: #b8ab92; }
-/* menus (pause, settings, choices...) cover the tutorial panel instead of sitting under it */
-body.tut-menu #tut, body.tut-menu #tut-map { visibility: hidden; } /* set from tutorial.js (not for the small 'click to resume' prompt) */
 /* the Tab screen fills the window: the panel shrinks into the lower part of the status column so the step can still be read */
-body.inv-open #tut.on { left: 2.4vw; right: auto; top: auto; bottom: 4vh; transform: none; width: min(380px, 23vw); padding: 10px 14px; z-index: 62; }
-body.inv-open #tut .tut-t { font-size: 16px; margin-bottom: 4px; }
 /* the loot screen has no status column: the panel sits centred in the free strip under the three panels */
-body.inv-loot #tut.on { left: 50%; right: auto; bottom: 1vh; width: min(540px, calc(100vw - 32px)); transform: translateX(-50%); }
-body.inv-loot #tut .tut-tip, body.inv-loot #tut .tut-foot { display: none; }
-body.inv-open:not(.inv-loot) #tut.pop { animation: tutPopIv .3s ease-out; } /* the corner panel pops in place (the centred one keeps its own pop) */
-@keyframes tutPopIv { 0% { transform: scale(0.97); opacity: 0.4; } 100% { transform: none; opacity: 1; } }
-body.tut-on.inv-loot .iv-lootnote { visibility: hidden; } /* the panel takes its place (it explains the same keys) */
-body.inv-open #tut .tut-b { font-size: 12.5px; line-height: 1.6; }
-/* while the tutorial panel occupies the upper centre, notices move below it */
-body.tut-on #toasts { top: 60%; }
-body.tut-on #banner { top: 52%; }
-
 /* codex: stage monster table */
 .cx-pool { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin-top: 4px; font-size: 12.5px; max-height: 220px; overflow: auto; padding-right: 4px; }
 .cx-pool div { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
@@ -1556,11 +1506,6 @@ body.inv-open #toasts, body.inv-open #feed, body.inv-open #banner, body.inv-open
 .bs-cards[data-n="5"] .card .c-desc, .bs-cards[data-n="6"] .card .c-desc { font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
 .bs-cards[data-n="6"] .card .c-desc { font-size: 12px; }
 html.m .bs-wrap { padding-left: 24px; }
-#tut .tut-vis { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
-#tut .tut-tile { flex: 1 1 0; max-width: 170px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 7px; border-radius: 8px; background: rgba(20,15,10,0.7); border: 2px solid var(--tc); box-shadow: 0 0 12px color-mix(in srgb, var(--tc) 35%, transparent); }
-#tut .tut-tile i { font-style: normal; font-size: 28px; line-height: 1.2; }
-#tut .tut-tile b { font-size: 12.5px; color: var(--tc); text-align: center; }
-#tut .tut-tile small { font-size: 10.5px; color: #b8ab92; text-align: center; line-height: 1.35; }
 .kc-btns { display: flex; gap: 6px; }
 .kc-btn { min-width: 112px; }
 /* time slowing / stopping: a plain slow-down is only a quiet blue frame; a full time stop adds the ripple and the burst */
@@ -1655,39 +1600,9 @@ html.m .alch-item .ai-ic { animation: none !important; }
   .alch-body { grid-template-columns: 1fr; overflow-y: auto; }
   .alch-inv { max-height: 36vh; min-height: 180px; }
 }
-/* tutorial v3: the panel takes the top-left corner, where the route bar and the objective sit (both hidden meanwhile), so the middle of the view stays clear */
-body.tut-on #route-bar, body.tut-on #objective { display: none; }
-#tut { left: 22px; right: auto; top: 84px; transform: translateX(-16px); width: min(390px, calc(100vw - 44px)); max-height: calc(100vh - 84px - 190px); overflow: hidden; padding: 12px 16px 10px; }
-#tut.on { transform: none; }
-#tut.pop { animation: tutPop3 .3s ease-out; }
-@keyframes tutPop3 { 0% { transform: translateX(-10px); opacity: 0.4; } 100% { transform: none; opacity: 1; } }
-#tut .tut-h span { color: #e0c27a; font-weight: 700; }
-#tut .tut-t { font-size: 18px; text-align: left; margin-bottom: 6px; }
-#tut .tut-b { font-size: 13px; line-height: 1.7; }
-#tut .tut-goal { text-align: left; font-size: 13px; padding: 6px 9px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
-#tut .tut-part { color: #c8bca0; font-weight: 600; }
-#tut .tut-part.ok { color: #9dffa8; }
-#tut .tut-vis { gap: 6px; }
-#tut .tut-tile { padding: 6px 4px 5px; }
-#tut .tut-tile i { font-size: 22px; }
-#tut .tut-tile b { font-size: 11.5px; }
-#tut .tut-tile small { font-size: 10px; }
-@media (max-width: 700px) { #tut { top: 70px; left: 12px; width: calc(100vw - 24px); } }
-body.tut-on #toasts { top: 22%; }
-body.tut-on #banner { top: 34%; }
 /* while the inventory is open the kill feed would sit on the loot panel */
 body.inv-open #feed { display: none; }
 /* the HUD tour: an outline and a label round each part of the screen */
-#tut-map { position: fixed; inset: 0; pointer-events: none; z-index: 11; opacity: 0; transition: opacity .25s; }
-#tut-map.on { opacity: 1; }
-#tut-map .tut-box { position: absolute; border: 2px solid #ffd870; border-radius: 8px; box-shadow: 0 0 14px rgba(255,210,110,0.55), inset 0 0 10px rgba(255,210,110,0.25); animation: tutBox 1.4s ease-in-out infinite alternate; }
-#tut-map .tut-box span { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 2px 9px; border-radius: 5px; background: rgba(30,22,10,0.92); border: 1px solid #ffd870; color: #ffe8a8; font-size: 12.5px; font-weight: 700; }
-#tut-map .tut-box span.b { top: calc(100% + 6px); }
-#tut-map .tut-box span.a { bottom: calc(100% + 6px); }
-@keyframes tutBox { from { border-color: rgba(255,216,112,0.55); } to { border-color: #ffe9a8; } }
-body.inv-open #tut.on { max-height: 92vh; background: rgba(14,10,6,0.97); }
-body.inv-open #tut .tut-tip { display: none; }
-#tut-map .tut-box span.r { left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
 /* melee guard gauge: a thin upright bar just right of the crosshair; it drains as blocked damage is cut and refills after a rest */
 #guard-gauge { position: absolute; left: calc(50% + 64px); top: 50%; width: 9px; height: 118px; transform: translateY(-50%); border-radius: 5px; background: rgba(10,8,6,0.55); border: 1px solid rgba(220,200,160,0.45); box-shadow: 0 0 8px rgba(0,0,0,0.5); opacity: 0; transition: opacity .25s; pointer-events: none; }
 #guard-gauge.on { opacity: 0.55; }
@@ -1703,11 +1618,9 @@ body.inv-open #tut .tut-tip { display: none; }
 #iv-dropring i { position: absolute; inset: 0; border-radius: 50%; --p: 0; background: conic-gradient(#ff5a40 calc(var(--p) * 1turn), rgba(255,255,255,0.16) 0); -webkit-mask: radial-gradient(farthest-side, transparent 68%, #000 71%); mask: radial-gradient(farthest-side, transparent 68%, #000 71%); }
 #iv-dropring span { font-size: 18px; filter: drop-shadow(0 0 3px #000); }
 /* the skip hint fills while the wheel is held */
-#tut .tut-skip { --p: 0%; padding: 1px 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,224,140,0.45) var(--p), transparent var(--p)); }
 /* the bottom quarter of the bar is marked as a red frame: a guard can only be raised above it */
 #guard-gauge u { position: absolute; left: -3px; right: -3px; bottom: -3px; height: calc(25% + 3px); border: 1px solid rgba(255,80,60,0.8); border-radius: 3px; background: rgba(255,50,30,0.12); box-shadow: 0 0 6px rgba(255,60,40,0.4); text-decoration: none; box-sizing: border-box; }
 #guard-gauge.low i { background: linear-gradient(0deg, #8a2a1c, #e0705a); }
-#tut .tut-wait { color: #9dffa8; font-weight: 700; }
 /* stepping into the rift of light */
 #rift-fade { position: fixed; inset: 0; z-index: 9000; pointer-events: none; opacity: 0; background: radial-gradient(circle, #fff 0%, var(--c) 70%); transition: opacity 1.3s ease-in; }
 #rift-fade.on { opacity: 1; }

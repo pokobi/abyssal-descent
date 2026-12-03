@@ -50,6 +50,13 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await h.eval("G.Lobby.setClass('mage'); 1");
     await g.until("G.Coop.players.get(0).cls === 'mage'", 8000).catch(() => {});
     check(await g.eval("G.Coop.players.get(0).cls === 'mage'"), 'the guest sees the host\'s class');
+    // ---- the hall's rules on both pages: every wait one second at most; the range's 弾を減らさない each one's own ----
+    const waits = "(() => { const P = G.player, A = G.abilities, s = P.skills.find((x) => x && !A.isUlt(x)), u = P.skills[0]; s.cd = 0; u.cd = 0; A.consume(s); A.consume(u); P.grapple.state = 'attached'; P.detachGrapple(false); P.grapple.state = 'none'; P.pileCd = P.pileCdMax(); G.Lobby.tick(0.016); const r = [s.cd, u.cd, P.grappleCd, P.pileCd].every((x) => x > 0.9 && x <= 1); for (const k of P.skills) if (k) k.cd = 0; P.grappleCd = 0; P.pileCd = 0; return r; })()";
+    check(await h.eval(waits) && await g.eval(waits), 'in the shared hall too, every wait after a use is one second at most (host and guest)');
+    await g.eval("G.Lobby.setRange({ inf: true }); G.Lobby.tick(0.016); 1"); await h.eval('G.Lobby.tick(0.016); 1');
+    const infG = await g.eval("G.player.stats.infAmmo > 0"), infH = await h.eval("G.player.stats.infAmmo > 0");
+    await g.eval("G.Lobby.setRange({ inf: false }); G.Lobby.tick(0.016); 1");
+    check(infG && !infH && !(await g.eval("G.player.stats.infAmmo > 0")), 'the guest\'s 弾を減らさない is the guest\'s alone, and goes off again ' + JSON.stringify([infG, infH]));
     // ---- names changed at the friends' bell ----
     await bell(g);
     await g.eval("document.getElementById('fr-name').value = 'ミラ'; 1");

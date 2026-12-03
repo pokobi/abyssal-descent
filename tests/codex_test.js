@@ -38,6 +38,19 @@ const PORT = +process.env.COOP_PORT || 9895;
     check(miss.length === 0, `every field a new run can draw is listed (${r.drawn.length} drawn; missing: ${miss.join(', ') || 'none'})`);
     check(r.shown.every((n) => n !== '？？？'), 'every listed field shows its name');
     check(r.body < 0, 'no "not in new runs" note is left');
+    // a gun's trait shows its own numbers (data_weapons.js G.traitInfo) in the gear group's weapon tab
+    const w = await J(p, `
+      G.save.data.codex.items.s_swarm = true;
+      G.codex.open();
+      const grp = [...document.querySelectorAll('.cx-grp')].find((e) => e.dataset.g === 'gear'); if (grp && !grp.classList.contains('on')) grp.click();
+      const t = [...document.querySelectorAll('.cx-tab')].find((e) => e.dataset.t === 'weapon'); if (!t.classList.contains('on')) t.click();
+      // data-i counts within the tab's own sorted list, so the gun is found by its name
+      const def = G.WEAPONS.find((x) => x.id === 's_swarm'), it = [...document.querySelectorAll('.cx-item')].find((e) => (e.querySelector('.cn') || {}).textContent === def.name); if (it) it.click();
+      const ti = G.traitInfo(def), body = document.querySelector('.codex').textContent;
+      const t2 = document.querySelector('.cx-tab[data-t="weapon"]');
+      return { tab: t2.classList.contains('on') && !t2.classList.contains('cx-off'), item: !!it, desc: ti.desc, has: body.indexOf(ti.name + ': ' + ti.desc) >= 0 };
+    `);
+    check(w.tab && w.item && w.has && /75%/.test(w.desc), `the gear group's weapon tab shows s_swarm's trait with its own numbers (${w.desc})`);
     await sleep(200);
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }

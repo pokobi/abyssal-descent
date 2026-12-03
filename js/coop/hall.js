@@ -490,10 +490,7 @@
     H.onClass = (id) => { if (inRoom()) K.setClass(id); paint(); };
     H.bell = bell;
     H.onReturn = () => { if (!K.live && !inRoom()) return false; backToHall(null); return true; };
-    // the training is for one: not while others are here
-    const trInfo0 = S.training.info, trUse0 = S.training.use;
-    S.training.info = () => (!inRoom() ? trInfo0() : { cat: '訓練（チュートリアル）', desc: '仲間といる間は入れない。', action: '調べる' });
-    S.training.use = () => { if (!inRoom()) return trUse0(); snd('ui', 'deny'); G.ui.toast('📘 訓練場は、仲間といる間は入れない', ''); };
+    // (the 手引き station is each player's own, alone or with others: left as solo's)
     // the host on the lift, not everyone aboard: the board on the shaft wall takes everyone down
     S.coop_lift = { name: '全員で降りる', icon: '⬇️', info: () => ({ cat: '最初にいた人だけ', desc: '乗っていない仲間も、今のクラスのまま一緒に降りる。', action: '選ぶ' }), use: allDown };
     const cons0 = LB().consider;

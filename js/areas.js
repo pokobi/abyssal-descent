@@ -16,7 +16,7 @@
     shop: { name: '商人の間', icon: '🛒', hint: '武器・スキル・アイテムを購入', color: '#7acb6a', w: 0.9, min: 2 },
     vault: { name: '宝物庫', icon: '💰', hint: '大量の宝箱（ミミック注意）', color: '#f0c040', w: 1.0, min: 3 },
     shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復＋強化を一つ', color: '#60d0c0', w: 0.9, min: 3 },
-    forge: { name: '防具工房', icon: '⚒️', hint: '防具の引き直しと修理', color: '#e08040', w: 2.0, min: 3 },
+    forge: { name: '防具工房', icon: '⚒️', hint: 'エンチャントのリロールと修理', color: '#e08040', w: 2.0, min: 3 },
     alchemy: { name: '練成所', icon: '⚗️', hint: '防具や品を掛け合わせて練成', color: '#58d898', w: 0.85, min: 3 },
     cursed: { name: '呪いの闘技場', icon: '☠️', hint: '強化された敵／報酬: 加護×2', color: '#d0405a', w: 0.8, min: 4 },
     boss: { name: '守護者の間', icon: '👿', hint: '守護者が待ち構える', color: '#ff5030', w: 0, min: 5 },
@@ -695,13 +695,13 @@
   const fxInline = (d, ench) => G.armorFixed(d).map((f) => `<span class="cd-fx${f.mythic ? ' cd-mfx' : ''}">◆${U.esc(G.armorFixedText(f))}</span>`).concat((ench || []).map((e) => `<span class="cd-en">✦${U.esc(G.enchantText(e))}</span>`)).join(' ');
   const armorCard = (d, ench) => `<span class="cd-line cd-dim">${U.esc(G.ARMOR_SLOT_BY_ID[d.slot].name)}（${U.esc(G.ARMOR_MAT_BY_ID[d.mat].name)}）</span><span class="cd-line">🛡️ 防御力 <b class="cd-n">${d.def}</b></span><span class="cd-line">🔧 耐久 <b class="cd-good">100%</b>（新品）</span>${fxLine(d, ench)}`;
   const r1 = (v) => Math.round(v * 10) / 10;
-  const gunCard = (d) => { const tr = d.trait && G.WEAPON_TRAITS[d.trait]; return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span><span class="cd-line">ダメージ <b class="cd-n">${r1(d.dmg)}</b></span><span class="cd-line">連射 <b class="cd-n">${r1(d.rpm)}</b>　装弾 <b class="cd-n">${r1(d.mag)}</b></span>${tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : ''}${d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : ''}`; };
+  const gunCard = (d) => { const tr = G.traitInfo(d); return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span><span class="cd-line">ダメージ <b class="cd-n">${r1(d.dmg)}</b></span><span class="cd-line">連射 <b class="cd-n">${r1(d.rpm)}</b>　装弾 <b class="cd-n">${r1(d.mag)}</b></span>${tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : ''}${d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : ''}`; };
   AR.gunCard = (d) => gunCard(d); AR.meleeCard = (d) => meleeCard(d);
   // the same cards set against what you hold, as the shop does (game.js describeOffer): each number as you would hold the result - with
   // your own stats - with the one in your hand after it in brackets, green where it is better, red where worse
   const cmpLine = (label, a, b, fmt, low) => { const c = b == null || Math.abs(a - b) < 1e-6 ? '' : (low ? a < b : a > b) ? ' cd-up' : ' cd-down'; return `<span class="cd-line">${label} <b class="cd-n${c}">${fmt(a)}</b>${b == null ? '' : ` <span class="cd-was">(${fmt(b)})</span>`}</span>`; };
   const gunCmpCard = (d) => {
-    const tr = d.trait && G.WEAPON_TRAITS[d.trait], W = G.weapons;
+    const tr = G.traitInfo(d), W = G.weapons;
     // (the numbers come from weapons.js gunView, the same as the shop, inventory and status screens)
     const s = W.gunView({ id: d.id, def: d, atts: {}, ver: 0 }), c = P.weapon ? W.gunView(P.weapon) : null, R0 = (v) => Math.round(v);
     return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span>` + cmpLine('ダメージ', s.shot, c && c.shot, R0) + cmpLine('連射', s.rpm, c && c.rpm, R0)
@@ -1163,7 +1163,8 @@
   };
   // skill levels (they were the forge's; the armour workshop no longer raises them): +1 for a chosen skill / ultimate / the pile
   // driver; the price follows that skill's own level
-  AR.skillLvCost = (lv) => GM.price(900 * Math.pow(1.25, lv));
+  AR.SKILL_BASE = 1500; // (the coins weapon upgrades took are gone: skill levels take more of them)
+  AR.skillLvCost = (lv) => GM.price(AR.SKILL_BASE * Math.pow(1.25, lv));
   // the price of a skill's next level (s: one of P.skills, or 'pile' for the pile driver); null at the top level
   AR.skillUpCost = (s) => { const lv = s === 'pile' ? P.pileLevel() : (s && s.lv) || 0; return lv >= G.abilities.MAXLV ? null : AR.skillLvCost(lv); };
   // raise it by one, paid (i: the index in P.skills, or 'pile'); false when it is at the top or the coins are short. The room that

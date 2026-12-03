@@ -60,6 +60,29 @@ const PORT = +process.env.COOP_PORT || 9951;
     check(a === b && (await h.eval('window.__gh.length')) === 6, `foes that come in packs: the guest has the same ones as the host (${a} / ${b})`);
     await h.eval("for (const e of G.enemies.list) if (e.def.id === 'ff_ghoul' && e.alive) { e.alive = false; e.remove(); e.removed = true; } 1"); // (taken away, not killed: no coins to anyone)
     check(await h.eval('G.Coop.players.size') === 2 && await g.eval('G.Coop.players.has(0)'), 'both know each other again');
+    // Back into an area cleared while it was there: the area stands cleared on its page as on the host's (its gates open, its objective done),
+    // but the clear is not paid again - its coins, bonuses, the max health it gives and the count of areas were in what it carried - nor a
+    // boon offered again. (Each time back in, the host's word of the clear paid it all once more: some hundreds of coins a time)
+    const enter0 = async (pg) => { await pg.until('window.G && G.Coop && G.Coop.id >= 2 && G.game.run && G.Coop.fpOk !== undefined', 90000); await pg.eval(off); };
+    await h.eval('G.game.clearArea(); 1');
+    await g.until('G.game.areaCleared', 15000);
+    await sleep(2500); // (the clear's bonuses come in 0.5 / 0.9 s; its boon offer at 1.6 s)
+    for (const pg of [h, g]) await pg.eval("G.game.rewardPending = null; if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } 1");
+    const paid = "JSON.stringify({ c: G.game.run.coins, a: G.game.run.areasCleared, m: G.player.permMaxHp || 0, r: G.player.revives })";
+    await sleep(800);
+    const pay0 = await g.eval(paid);
+    await g.close();
+    await sleep(9500);
+    g = await ch.page(url('Guest'));
+    await enter0(g);
+    await sleep(3000);
+    const look = "JSON.stringify({ cl: !!G.game.areaCleared, fp: G.Coop.fingerprint(), fi: G.Coop.fpInfo(), od: !G.game.objective || !!G.game.objective.done })";
+    const lh = await h.eval(look), lg = await g.eval(look);
+    check(await g.eval(paid) === pay0, `back into the area cleared while it was there: nothing of the clear paid again (${pay0} / ${await g.eval(paid)})`);
+    check(lg === lh, `and it stands as on the host's: cleared, its gates open, its objective done (${lh} / ${lg})`);
+    check(await g.eval('G.Coop.fpOk') === true, 'its check of the world as it came in holds (the area as built, not with the gates its clear opened)');
+    // (its state may be 'paused': a page in a tab behind another stops its game - game.js, visibilitychange - not a screen up)
+    check(await g.eval("!G.game.rewardPending && G.game.state !== 'modal'"), `and no boon is offered again (${await g.eval("G.game.state + ' ' + JSON.stringify(G.game.rewardPending || null)")})`);
     // Two of one name: a second "Guest" comes in while the first is still here. Neither is given the other's things - not on coming in,
     // not on coming back (in a new tab: by the name, from the one of it no longer here; reloaded: by its own page's id)
     const coins = (pg) => pg.eval('G.game.run.coins');

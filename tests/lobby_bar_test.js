@@ -1,6 +1,6 @@
 'use strict';
 // Alt held on a PC (js/freeptr.js) and the hall's row of menus (js/lobby_bar.js).
-// The row: at the top right while walking the hall, and nowhere else (the title, a screen open, going down, the training); Alt+1..9 open
+// The row: at the top right while walking the hall, and nowhere else (the title, a screen open, going down, out of the hall); Alt+1..9 open
 // each screen from the left, and the number is not also a weapon's key; a click on a sign while Alt is held opens its screen; Alt cannot be
 // set to an action in the key settings and a save with an action on it gets that action's defaults back.
 // Alt held, in the hall and in a run: the pointer out of its lock and the game goes on (time runs, the foes move, the keys move you), only
@@ -70,7 +70,7 @@ const PORT = +process.env.COOP_PORT || 9987;
 
     // ---- Alt+n: each screen
     const close = "(document.querySelector('#screens :is(#c-cancel, #cx-back, #s-back, #cls-back, #fr-back, #df-back, #kc-back, #mt-back, #hs-back, #ls-close)') || { click() {} }).click(); if (G.InvUI.isOpen()) G.InvUI.close(); 1";
-    const SEEN = { stele: "/難易度の碑/.test(T)", armory: "!!document.querySelector('#screens .cls-wrap, #cls-back')", merit: "document.querySelectorAll('#screens > *').length > 0", codex: "!!document.querySelector('#cx-back')", range: "/試し撃ち/.test(T)", training: "/訓練場/.test(T)", bell: "/フレンド/.test(T)", bag: "G.InvUI.isOpen()", settings: "!!document.querySelector('#s-back')" };
+    const SEEN = { stele: "/難易度の碑/.test(T)", armory: "!!document.querySelector('#screens .cls-wrap, #cls-back')", merit: "document.querySelectorAll('#screens > *').length > 0", codex: "!!document.querySelector('#cx-back')", range: "/試し撃ち/.test(T)", training: "/手引き/.test(T) && /最初から/.test(T)", bell: "/フレンド/.test(T)", bag: "G.InvUI.isOpen()", settings: "!!document.querySelector('#s-back')" };
     for (let i = 0; i < b1.list.length; i++) {
       const it = b1.list[i];
       await p.eval('play()'); await settle();
@@ -117,7 +117,7 @@ const PORT = +process.env.COOP_PORT || 9987;
     await key('rawKeyDown', 'AltLeft', true); await settle();
     const hid1s = await J('return { st: G.game.state, free: !!G.input.free };');
     await key('keyUp', 'AltLeft', false);
-    await p.eval("G.game.transitioning = false; G.game.stage = 'tutorial'; 1"); await settle();
+    await p.eval("G.game.transitioning = false; G.game.stage = 'combat'; 1"); await settle();
     const hid2 = (await J('return bar();')).on;
     await p.eval("G.game.stage = 'lobby'; play()"); await settle();
     check(!hid1 && !hid2 && hid1s.st === 'playing' && !hid1s.free, 'no row going down, nor out of the hall; going down, Alt does nothing ' + JSON.stringify([hid1, hid2, hid1s]));
@@ -141,7 +141,7 @@ const PORT = +process.env.COOP_PORT || 9987;
     check(!kc.any && kc.wait, 'the key settings: Alt pressed for a slot is not taken, the slot still waits ' + JSON.stringify(kc));
     await p.eval("document.querySelector('#kc-back').click(); 1"); await sleep(200);
 
-    // ---- a button the HUD carries (a task card's own, as the training's): pressed with the pointer while Alt is held, not otherwise
+    // ---- a button the HUD carries (a task card's own, as the guide's): pressed with the pointer while Alt is held, not otherwise
     await p.eval("play(); window.__hb = 0; const b = document.createElement('button'); b.id = 'hb-test'; b.textContent = '飛ばす'; b.onclick = () => __hb++; document.getElementById('hud-tl').appendChild(b); 1"); await settle();
     const hbPt = await J("const b = document.getElementById('hb-test').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, getComputedStyle(document.getElementById('hb-test')).pointerEvents];");
     await key('rawKeyDown', 'AltLeft', true); await settle();

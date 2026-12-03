@@ -107,13 +107,14 @@ window.T = {
       console.log('      ' + JSON.stringify(r));
       check(r.a > 0 && Math.abs(r.k - 1.4) < 0.03, '投擲 +40% makes a launcher\'s round 1.4 times as strong: counted once (' + r.k.toFixed(3) + ')');
     }
-    // ---- 霜嵐: its cold rides on a kind without an element; パンデモニウム: its four little ones still burst out
+    // ---- 霜嵐: its cold rides on a kind without an element; パンデモニウム: its little ones (as many as its trait says, data_weapons.js TP_OF) burst out
     {
+      const G_PAND_N = await p.eval('G.WEAPON_BY_ID.q_pandemonium.tp.n');
       const r = await J(p, `const P = T.as('soldier'); T.gl('q_frost', { g_frag: 2 }, 'g_frag'); const a = T.fire();
         T.gl('q_pandemonium', { g_frag: 2 }, 'g_frag'); const b = T.fire(); const n0 = T.pj.length; T.boom(b, P.pos.clone().add(new THREE.Vector3(0, 0.3, -8))); const kids = T.pj.slice(n0).filter((o) => o.kind === 'grenade' && !/^gl_/.test(o.look || '')).length;
         T.clean(); return { el: a && a.info && a.info.elem, kids };`);
       console.log('      ' + JSON.stringify(r));
-      check(r.el === 'frost' && r.kids === 4, '霜嵐の擲弾筒 still chills (a fragmentation round), パンデモニウム still scatters four little ones');
+      check(r.el === 'frost' && r.kids === G_PAND_N, '霜嵐の擲弾筒 still chills (a fragmentation round), パンデモニウム scatters its little ones (' + r.kids + ', its trait number ' + G_PAND_N + ')');
     }
     // ---- the first time a launcher is yours
     {

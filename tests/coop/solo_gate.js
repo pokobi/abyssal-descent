@@ -64,7 +64,8 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     const al = await p.eval(ALONE);
     check(al === ALONE_OK, 'the hall alone is solo\'s: no seam of the room filled, no panel, no room ' + al);
     // (a menu stops the world alone, as solo's does: the game's own clock does not move behind the stele's screen)
-    await p.eval("G.Lobby.open('stele'); 1"); await p.frames(3);
+    // (headless the pointer is never held, so the hall stands at "click to go on": walked in as a player does first)
+    await p.eval("if (G.game.state === 'paused') { G.ui.clearScreen(); G.game.state = 'playing'; } G.Lobby.open('stele'); 1"); await p.frames(3);
     const t0 = await p.eval('G.game.time'); await sleep(1200); const t1 = await p.eval('G.game.time');
     check(t1 === t0 && (await p.eval("G.game.state === 'modal' && !!document.querySelector('#screens .choice, #screens .card, #screens .panel')")), `a screen in the hall stops the world alone (time ${t0} -> ${t1})`);
     check(await p.eval("/途中の記録/.test(document.getElementById('screens').textContent) && !document.querySelector('#screens .ls-why')"), 'the stele alone is solo\'s (its records are there, nothing held from you)');

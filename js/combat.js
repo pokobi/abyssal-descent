@@ -239,7 +239,7 @@
       if (G.weapons.stats(w).gnaw) C.defStack(e, 'gnaw', 0.03, 0.3, 4);
       if (w.def.trait === 'borer' && info.head) C.defStack(e, 'borer', 0.1, 0.3, 5);
     }
-    if (src === 'melee' && info.heavy && P.melee && P.melee.def && P.melee.def.trait === 'breach') C.defDown(e, 'breach', 0.4, 6);
+    if (src === 'melee' && info.heavy && P.melee && P.melee.def && P.melee.def.trait === 'breach') C.defDown(e, 'breach', 0.6, 8);
   };
   function tickDefMap(m, dt) { for (const id in m) { m[id].t -= dt; if (m[id].t <= 0) delete m[id]; } }
   function updateDefence(dt) {
@@ -367,7 +367,7 @@
       }
       // lifesteal (direct hits only)
       if (!info.proc && src !== 'dot') {
-        const ls = st.lifesteal + (info.weapon && info.weapon.def && info.weapon.def.trait === 'lifesteal' ? 0.04 : 0) + (info.lifesteal || 0);
+        const ls = st.lifesteal + (info.weapon && info.weapon.def && info.weapon.def.trait === 'lifesteal' ? info.weapon.def.tp.ls : 0) + (info.lifesteal || 0);
         if (ls > 0) C.leech(dealt * ls, ls);
       }
     }
@@ -1156,7 +1156,7 @@
     if (p.owner === 'enemy') { C.explode(p.pos, p.explode, p.dmg, Object.assign(info, { enemy: true, attacker: p.attacker })); if (p.onEnd) p.onEnd(p); p.onEnd = null; return; }
     if (p.onDetonate) { p.onDetonate(p); return; }
     C.explode(p.pos, p.explode, p.dmg, info);
-    if (p.cluster) for (let i = 0; i < p.cluster; i++) C.spawnProjectile({ kind: 'grenade', pos: p.pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-6, 6), U.rand(5, 9), U.rand(-6, 6)), grav: 18, owner: 'player', dmg: p.dmg * 0.4, explode: p.explode * 0.6, fuse: U.rand(0.5, 1.0), bounce: true, info: Object.assign({}, info, { small: true, isCluster: true }) });
+    if (p.cluster) for (let i = 0; i < p.cluster; i++) C.spawnProjectile({ kind: 'grenade', pos: p.pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-6, 6), U.rand(5, 9), U.rand(-6, 6)), grav: 18, owner: 'player', dmg: p.dmg * (p.clusterK || 0.4), explode: p.explode * 0.6, fuse: U.rand(0.5, 1.0), bounce: true, info: Object.assign({}, info, { small: true, isCluster: true }) });
   }
 
   // ---------------- zones ----------------

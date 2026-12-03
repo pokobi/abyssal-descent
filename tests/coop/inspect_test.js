@@ -30,6 +30,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     P.equip.head = { type: 'armor', id: pick('head', 'epic').id, ench: [{ id: en[0].id, v: 6 }, { id: en[1].id, v: 4 }, { id: en[2].id, v: 3 }] };
     P.equip.chest = { type: 'armor', id: pick('chest', 'rare').id, ench: [{ id: en[3].id, v: 5 }, { id: en[4].id, v: 2 }], dur: 40 };
     P.equip.feet = { type: 'armor', id: pick('feet', 'uncommon').id, ench: [{ id: en[5].id, v: 7 }], broken: true, dur: 0 };
+    P.weapons[1] = G.weapons.make('s_swarm'); // (a legendary whose trait has its own numbers: told on the sheet with them)
     const s = P.skills.find((x, i) => i > 0 && x); if (s) s.lv = 4; return 1; }; 1`;
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
@@ -76,6 +77,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(want1 && want1 === got1, 'the hall: A asked from the list sees B\'s own equipment (class, guns and parts, melee, armour and enchantments, skills and levels) ' + got1.slice(0, 300));
     const t1 = await a.eval('ovText()'), names1 = await J(b, "const P = G.player; return { w: P.weapons.map((w) => w.def.name), a: Object.values(P.equip).filter(Boolean).map((it) => G.ARMOR_BY_ID[it.id].name), c: G.Classes.of(P.cls).name, u: P.skills[0].def.name };");
     check(names1.w.every((n) => t1.includes(n)) && names1.a.every((n) => t1.includes(n)) && t1.includes(names1.c) && t1.includes(names1.u) && /アルティメット/.test(t1) && /ベニ の装備/.test(t1), 'the sheet names them: guns, armour, class, the ultimate ' + JSON.stringify(names1));
+    check(t1.includes(await a.eval("G.traitInfo(G.WEAPON_BY_ID.s_swarm).desc")) && /75%/.test(t1), 'a gun\'s trait is told with its own numbers (群蜂: 75%, 4 bounces)');
     check(!/ビルド|ULT\b/.test(t1) && await a.eval("G.game.state === 'modal'"), 'no 「ビルド」 or a shortened アルティメット on it; the hall held under it as its stations hold it');
     await shot(a, 'progress_1_inspect_hall_pc.png');
     await a.eval("window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); 1");

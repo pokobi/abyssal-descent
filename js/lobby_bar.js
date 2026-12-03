@@ -33,8 +33,8 @@
     codex: svg('<path d="M12 6.6C10 5.2 7 4.8 3.4 5.2v13.2c3.6-.4 6.6 0 8.6 1.4 2-1.4 5-1.8 8.6-1.4V5.2c-3.6-.4-6.6 0-8.6 1.4z"/><path d="M12 6.6v13.2"/><path d="M5.9 8.7c1.4-.1 2.7 0 3.8.4M5.9 11.7c1.4-.1 2.7 0 3.8.4M14.3 9.1c1.1-.4 2.4-.5 3.8-.4M14.3 12.1c1.1-.4 2.4-.5 3.8-.4" opacity=".6"/>'),
     // a round target on its legs, one hole near the middle
     range: svg('<circle cx="12" cy="10.4" r="7.2"/><circle cx="12" cy="10.4" r="3.9"/><circle cx="12.9" cy="9.7" r="1.15" class="f"/><path d="M8.4 16.6l-1.8 4.8M15.6 16.6l1.8 4.8"/>'),
-    // a practice dummy: the sack of its head, the cross bar, its body bound on the post
-    training: svg('<circle cx="12" cy="5.3" r="2.3"/><path d="M12 7.6v13.6"/><path d="M5 10.4h14"/><path d="M8.7 10.4v5.2h6.6v-5.2"/><path d="M8.2 21.2h7.6"/>'),
+    // a closed book of instructions: its boards, the spine's line, two lines on the cover, a ribbon marker hanging out
+    training: svg('<path d="M6 3.4h11.2a1.2 1.2 0 0 1 1.2 1.2v13.2H7.2A1.6 1.6 0 0 0 5.6 19.4V4.8A1.4 1.4 0 0 1 6 3.4z"/><path d="M5.6 19.4a1.6 1.6 0 0 0 1.6 1.6h11.2v-3.2"/><path d="M8.6 3.4v14.4" opacity=".6"/><path d="M11 8h4.8M11 10.8h4.8" opacity=".7"/><path d="M14.2 17.8v4.4l1.3-1 1.3 1v-4.4" class="f"/>'),
     // two people, the one behind a little fainter
     bell: svg('<circle cx="9.2" cy="8.2" r="3.1"/><path d="M3.4 19.8c.4-3.6 2.7-5.7 5.8-5.7s5.4 2.1 5.8 5.7"/><path d="M15.2 5.6a2.7 2.7 0 1 1 1.2 5.2M16.6 13.9c2.4.3 3.9 2.2 4.2 5" opacity=".75"/>'),
     // a satchel: flap, strap, buckle (the phone's bag button)
@@ -43,6 +43,8 @@
     // two bars (the phone's pause button)
     pause: svg('<path d="M8.6 5.4v13.2M15.4 5.4v13.2" stroke-width="2.4"/>'),
   };
+  // (the guide's station, by the name the hall's screens and its name boards ask for: the same closed book)
+  ICON.guide = ICON.training;
   // (the same drawings for the hall's screens: their headings and buttons, js/hallui.js)
   L.ICON = ICON;
 
@@ -70,7 +72,7 @@
     { id: 'merit', name: '功績', only: () => !!(G.Meta && G.Meta.openTable) },
     { id: 'codex', name: '図鑑' },
     { id: 'range', name: '試し撃ち' },
-    { id: 'training', name: '訓練' },
+    { id: 'training', name: '手引き' },
     { id: 'bell', name: 'フレンド' },
     // (a phone has its bag button at the top right already, beside this row)
     { id: 'bag', name: '持ち物', open: openBag, only: () => !phone(), run: true },

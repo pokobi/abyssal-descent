@@ -90,7 +90,7 @@
     ['f_scorch', 'flame', 'スコーチャー', 'rare', { dmg: 1.06 }, null, 'rust', '前方を焼き払う火炎放射器。'],
     ['f_phoenix', 'flame', '不死鳥の吐息', 'legendary', { dmg: 0.96, range: 1.3 }, 'lifesteal', 'gold', '黄金の火炎放射器。'],
     ['v_lance', 'rail', 'ランス RG', 'epic', { dmg: 1.06 }, null, 'steel', '全てを貫く電磁投射砲。'],
-    ['v_judgement', 'rail', '雷罰', 'legendary', { dmg: 1.03, charge: 0.7 }, 'chainHit', 'gold', '貫いた敵の一体ずつから、確率で雷撃が連鎖する。'],
+    ['v_judgement', 'rail', '雷罰', 'legendary', { dmg: 1.03, charge: 0.7 }, 'chainHit', 'gold', '貫いた敵の一体ずつから、雷撃が連鎖する。'],
     ['t_rivet', 'nail', 'リベッター', 'common', { dmg: 0.83 }, null, 'rust', '工業用ネイルガンを改造した物。当たった釘は刺さったまま残り、敵の被ダメを上げる（1本+3%・最大5本）。'],
     ['t_impaler', 'nail', 'インペイラー', 'rare', { dmg: 1.05 }, 'pierce', 'black', '釘が敵を串刺しにする。刺さった釘は残り、敵の被ダメを上げる（1本+3%・最大5本）。'],
     ['h_whaler', 'harpoon', 'ホエーラー', 'uncommon', { dmg: 0.83 }, null, 'wood', '敵を引き寄せる銛撃ち銃。'],
@@ -102,7 +102,7 @@
     ['d_sentinel', 'dmr', 'センチネル', 'rare', { dmg: 0.92, mag: 1.4, rpm: 1.15 }, null, 'tan', '大容量マガジンの選抜射手銃。'],
     ['n_phantom', 'sniper', 'ファントム', 'epic', { rpm: 1.6, dmg: 0.65, mag: 1.6 }, 'pierce', 'black', 'セミオート狙撃銃。'],
     ['g_widow', 'shotgun', 'ダブルバレル', 'uncommon', { dmg: 0.89, rpm: 2.2, mag: 0.34 }, null, 'wood', '2連発の水平二連銃。'],
-    ['p_cinder', 'pistol', 'シンダー', 'uncommon', { dmg: 0.84 }, 'incendiary', 'rust', '小型焼夷拳銃。'],
+    ['p_cinder', 'pistol', 'シンダー', 'uncommon', { dmg: 0.84 }, null, 'rust', '煤けた小型の拳銃。軽く、扱いやすい。'],
     // 神器 (mythic, deep shops / auctions only)
     ['y_midas', 'revolver', '神器「黄金律」', 'mythic', { dmg: 0.91, rpm: 1.2 }, 'goldrush', 'gold', '撃つたびにコインを3枚弾丸に込める。コインがある限り威力2.2倍。'],
     ['y_echo', 'rifle', '神器「残響のアリア」', 'mythic', { dmg: 0.85, rpm: 1.1, mag: 1.3 }, 'echo', 'gold', '4発ごとに、周囲の敵3体へ亡霊の弾が追撃する。'],
@@ -118,25 +118,28 @@
   const WEAPONS = [];
   // a status trait: st = the status its hits give, p = the chance (weapons.js reads both), el = the element it makes the gun (below, TRAIT_INNATE).
   // Its text is made from these, when it is shown (element.js, which names the elements, loads after this file)
-  const stTrait = (icon, name, st, p, el, tail) => ({ icon, name, st, p, el, get desc() { return (el && G.Elem ? G.Elem.BY[el].name + '属性。' : '') + `命中時に${Math.round(p * 100)}%で${G.ELEM[st].name}を付与` + tail; } });
+  // A trait's numbers (tp) are its default (TP below) unless a gun has its own (TP_OF): weapons.js / combat.js read them from def.tp,
+  // and a trait's text (txt) is written from the same numbers, so what it says is what it does (G.traitInfo(def) for a given gun).
+  const pc = (v) => Math.round(v * 100) + '%';
+  const stTrait = (icon, name, st, p, el, tail) => ({ icon, name, st, p, el, txt: (t) => (el && G.Elem ? G.Elem.BY[el].name + '属性。' : '') + `命中時に${pc(t.p)}で${G.ELEM[st].name}を付与` + tail(t) });
   const TRAITS = {
-    incendiary: stTrait('🔥', '焼夷', 'fire', 0.35, 'fire', ''),
-    cryo: stTrait('❄️', '冷気', 'frost', 0.4, 'ice', '（鈍化→凍結）'),
-    toxic: stTrait('☠️', '猛毒', 'poison', 0.4, null, '（蓄積）'),
-    shock: stTrait('⚡', '電撃', 'shock', 0.3, 'volt', '。シールドに追加ダメージ'),
-    lifesteal: { icon: '🩸', name: '吸血', desc: '吸血+4%' },
-    ricochet: { icon: '↪️', name: '跳弾', desc: '40%で近くの敵へ跳弾' },
-    pierce: { icon: '➶', name: '貫通', desc: '敵を2体まで貫通する' },
-    execute: { icon: '⚰️', name: '処刑', desc: 'HP20%以下の敵を即死させる（ボス除く）' },
-    double: { icon: '👯', name: '二重射撃', desc: '25%で弾が2発発射される' },
-    killReload: { icon: '♻️', name: '即装填', desc: '撃破すると即座に全弾装填' },
-    explosiveRounds: { icon: '💥', name: '炸裂弾', desc: '着弾時に小爆発' },
-    headhunter: { icon: '🎯', name: '首狩り', desc: 'ヘッドショットで弾薬2発回復' },
-    chainHit: { icon: '⛓️', name: '連鎖雷', desc: '命中時に50%で雷撃が近くの敵へ連鎖' },
-    knockback: { icon: '💨', name: '衝撃', desc: '敵を大きくノックバックする' },
-    rampUp: { icon: '📈', name: '加熱', desc: '連射し続けると連射速度上昇（最大+60%）' },
-    homing: { icon: '🧲', name: '追尾', desc: '弾が敵を追尾する' },
-    cluster: { icon: '🎆', name: '分裂', desc: '爆発時に子爆弾を撒く' },
+    incendiary: stTrait('🔥', '焼夷', 'fire', 0.35, 'fire', () => ''),
+    cryo: stTrait('❄️', '冷気', 'frost', 0.4, 'ice', () => '（鈍化→凍結）'),
+    toxic: stTrait('☠️', '猛毒', 'poison', 0.4, null, () => '（蓄積）'),
+    shock: stTrait('⚡', '電撃', 'shock', 0.3, 'volt', (t) => `。シールドへのダメージ+${pc(t.sh - 1)}`),
+    lifesteal: { icon: '🩸', name: '吸血', txt: (t) => `与えたダメージの${pc(t.ls)}を吸収` },
+    ricochet: { icon: '↪️', name: '跳弾', txt: (t) => `命中時に${pc(t.p)}で近くの敵へ跳ねる（${t.n}回まで）` },
+    pierce: { icon: '➶', name: '貫通', txt: (t) => `敵を${t.n + 1}体まで貫通する` },
+    execute: { icon: '⚰️', name: '処刑', txt: (t) => `HP${pc(t.hp)}未満の敵を即死させる（ボス・精鋭を除く）` },
+    double: { icon: '👯', name: '二重射撃', txt: (t) => `${pc(t.p)}で弾が2発発射される` },
+    killReload: { icon: '♻️', name: '即装填', txt: () => '撃破すると即座に全弾装填' },
+    explosiveRounds: { icon: '💥', name: '炸裂弾', txt: (t) => `着弾点で爆発する（半径${t.r}m・弾のダメージの${pc(t.k)}）` },
+    headhunter: { icon: '🎯', name: '首狩り', txt: () => 'ヘッドショットで弾薬2発回復' },
+    chainHit: { icon: '⛓️', name: '連鎖雷', txt: (t) => `命中時に${t.p >= 1 ? '必ず' : pc(t.p) + 'で'}雷撃が近くの敵${t.n}体へ連鎖（弾のダメージの${pc(t.k)}）` },
+    knockback: { icon: '💨', name: '衝撃', txt: () => '敵を大きくノックバックする' },
+    rampUp: { icon: '📈', name: '加熱', txt: (t) => `連射し続けると連射速度上昇（最大+${pc(t.max)}）` },
+    homing: { icon: '🧲', name: '追尾', txt: () => '弾が敵を追尾する' },
+    cluster: { icon: '🎆', name: '分裂', txt: (t) => `爆発時に子爆弾を${t.n}個撒く（1個につき爆発のダメージの${pc(t.k)}）` },
     silent: { icon: '🤫', name: '消音', desc: '射撃音とマズルフラッシュが小さく、銃声で敵が寄ってくる範囲が狭い' },
     goldrush: { icon: '🪙', name: '黄金律', desc: '1発ごとにコイン3枚を消費して威力2.2倍' },
     echo: { icon: '👻', name: '残響', desc: '4発ごとに周囲3体へ追撃' },
@@ -150,6 +153,26 @@
     tide: { icon: '🌊', name: '蒼海', desc: '水属性。水が付いた敵には散弾が全弾収束' },
     borer: { icon: '⛏️', name: '穿岩', desc: '防御無視+25%。ヘッドショットのたびに防御ダウン10%（重なって最大30%、5秒）' },
   };
+  // the numbers of a trait: p chance, sh shield multiplier, ls lifesteal share, n count (pierce: foes passed through beyond the type's
+  // own; ricochet: bounces; chainHit: foes the lightning jumps to; cluster: bomblets), hp execute threshold, r radius (m), k damage share,
+  // max / up 加熱's top and rise a second
+  const TP = {
+    incendiary: { p: 0.35 }, cryo: { p: 0.4 }, toxic: { p: 0.4 }, shock: { p: 0.3, sh: 1.3 }, lifesteal: { ls: 0.04 }, ricochet: { p: 0.4, n: 2 },
+    pierce: { n: 1 }, execute: { hp: 0.12 }, double: { p: 0.25 }, explosiveRounds: { r: 1.6, k: 0.6 }, chainHit: { p: 0.5, n: 2, k: 0.5 },
+    rampUp: { max: 0.6, up: 0.25 }, cluster: { n: 4, k: 0.4 },
+  };
+  // a legendary's trait is the same as a rarer gun's, taken further along its own numbers (nothing new is added to it)
+  const TP_OF = {
+    p_twin: { p: 0.5 }, r_sun: { r: 2.6, k: 1 }, n_dragon: { r: 3.2, k: 1.2 }, s_swarm: { p: 0.75, n: 4 },
+    b_tempest: { p: 0.6, sh: 1.6 }, x_maelstrom: { p: 0.5, sh: 1.6 }, d_saint: { n: 4 }, g_doom: { ls: 0.08 }, f_phoenix: { ls: 0.08 },
+    m_hell: { p: 0.7 }, l_wrath: { max: 1, up: 0.4 }, v_judgement: { p: 1, k: 0.6 }, e_zeus: { p: 1 }, q_pandemonium: { n: 8, k: 0.45 },
+  };
+  for (const k in TRAITS) { const T = TRAITS[k]; if (T.txt) Object.defineProperty(T, 'desc', { get: () => T.txt(TP[k] || {}), enumerable: true }); }
+  // { icon, name, desc } of the trait of this gun (or definition), its desc told with the gun's own numbers; null without a trait
+  G.traitInfo = function (d) {
+    d = d && (d.def || d); const T = d && d.trait && TRAITS[d.trait]; if (!T) return null;
+    return { icon: T.icon, name: T.name, desc: T.txt ? T.txt(d.tp || TP[d.trait] || {}) : T.desc };
+  };
   for (const [id, arch, name, rarity, mods, trait, finish, desc] of V) {
     const A = ARCH[arch];
     const w = Object.assign({}, A, { id, arch, name, rarity, trait, finish, desc, kind: 'weapon' });
@@ -160,7 +183,8 @@
       else if (k === 'charge') w.charge = A.charge * mods[k];
       else if (typeof A[k] === 'number') w[k] = A[k] * mods[k];
     }
-    if (trait === 'pierce') w.pierce = Math.max(w.pierce || 0, 1) + 1;
+    if (TP[trait]) w.tp = Object.assign({}, TP[trait], TP_OF[id]);
+    if (trait === 'pierce') w.pierce = Math.max(w.pierce || 0, 1) + w.tp.n;
     w.dmg *= G.Nums.arms(rarity); // (the rarity's step: the type's dmg above is its common strength, the mods' dmg the gun's own flavour, 1 on average in a rarity)
     w.icon = A.icon;
     w.price = id === 'starter' ? 0 : Math.round((RPRICE[rarity] + A.price) / 50) * 50;
@@ -170,7 +194,7 @@
   // (the common guns are set to one standard: about 150 sustained DPS; a shotgun 170 with every pellet, a sniper rifle 120 on the body;
   // a rarity above multiplies that by its step, nums.js G.Nums.ARMS)
   // (a gun whose rounds burn, chill or shock is a gun of that element too: 焼夷 fire, 冷気 ice, 電撃 volt)
-  const INNATE = { p_cinder: 'fire', n_dragon: 'fire', y_storm: 'volt', y_tide: 'water' };
+  const INNATE = { n_dragon: 'fire', y_storm: 'volt', y_tide: 'water' };
   const TRAIT_INNATE = Object.fromEntries(Object.keys(TRAITS).filter((k) => TRAITS[k].el).map((k) => [k, TRAITS[k].el]));
   for (const w of WEAPONS) { const el = INNATE[w.id] || TRAIT_INNATE[w.trait] || (w.arch === 'flame' ? 'fire' : w.arch === 'tesla' ? 'volt' : null); if (el) w.el = el; }
   const MYTH = { y_midas: 7000, y_echo: 8000, y_maw: 9000, y_storm: 12000, y_hive: 8000, y_ruin: 10000, y_eternal: 9000, y_moon: 7500, y_crown: 10000, y_tide: 9000 };
@@ -342,12 +366,12 @@
     ['m_kusanagi', '神器「天叢雲」', '🌀', 'mythic', 'blade', { guard: [0.6, 60, 60], dmg: 48, swing: 0.38, range: 3.2, arc: 0.5, heavy: [3.2, 0.5, 0.5], moveMul: MOVE.normal, knock: 5, critChance: 0.15 }, 'iai', 'katana', '雲を裂いたと伝わる神剣。重撃は居合：前方20mの敵を一瞬で斬り抜け、0.6秒後にまとめて大ダメージを与える。'],
     ['m_abyss', '神器「深淵の槍」', '🔱', 'mythic', 'spear', { guard: [0.5, 60, 50], dmg: 43, swing: 0.5, range: 4.4, arc: 0.82, heavy: [2.6, 0.45, 0.5], moveMul: MOVE.normal, knock: 7 }, 'abyssSpear', 'spear', '深淵の底で鍛えられた投げ槍。重撃で投げると刺さった場所に重力場ができる。もう一度重撃で手元へ呼び戻し、通り道の敵を貫く。'],
     ['m_holy', '聖剣「黎明」', '✨', 'legendary', 'blade', { guard: [0.55, 65, 60], dmg: 53, swing: 0.4, range: 3.2, arc: 0.45, heavy: [2.6, 0.38, 0.45], moveMul: MOVE.normal, knock: 6, critChance: 0.1 }, 'beam', 'holy', '光の聖剣。重撃で貫通する光の斬撃を飛ばす。'],
-    ['m_ram', '破城鎚', '🔨', 'legendary', 'blunt', { guard: [0.6, 110, 65], dmg: 65, swing: 0.76, range: 2.8, arc: 0.4, heavy: [2.8, 0.64, 0.7], moveMul: MOVE.vheavy, knock: 16, shieldMul: 1.6 }, 'breach', 'hammer', '城門を打ち破るための鉄の大槌。重撃が当たると、その敵に防御ダウン40%（6秒）。'],
+    ['m_ram', '破城鎚', '🔨', 'legendary', 'blunt', { guard: [0.6, 110, 65], dmg: 65, swing: 0.76, range: 2.8, arc: 0.4, heavy: [2.8, 0.64, 0.7], moveMul: MOVE.vheavy, knock: 16, shieldMul: 1.6 }, 'breach', 'hammer', '城門を打ち破るための鉄の大槌。重撃が当たると、その敵に防御ダウン60%（8秒）。'],
   ];
   const MTRAIT = {
     sweep: '横薙ぎ：攻撃範囲が広い', lunge: '居合：重撃で前方へ踏み込む', quake: '地震：重撃で周囲に衝撃波＋スタン', pierceLine: '貫通：直線上の敵をまとめて貫く',
-    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけ、長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', midas: '黄金：殴るとコイン、重撃でコインを消費して威力3倍', reap: '刈取：ほぼ全方位攻撃・吸血。重撃はHP25%以下の敵を即死（ボス除く）', thunder: '落雷：連鎖雷、重撃で落雷', beam: '光刃：重撃で貫通する光の斬撃',
-    iai: '居合：重撃で前方20mを斬り抜け、0.6秒後にまとめて大ダメージ', breach: '破城：重撃が当たった敵に防御ダウン40%（6秒）', abyssSpear: '深淵の槍：重撃で投げて重力場、もう一度重撃で呼び戻して貫く',
+    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけ、長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', midas: '黄金：殴るとコイン、重撃でコインを消費して威力3倍', reap: '刈取：ほぼ全方位攻撃・吸血。重撃はHP25%以下の敵を即死（ボス除く）', thunder: '落雷：連鎖雷、重撃で落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
+    iai: '居合：重撃で前方20mを斬り抜け、0.6秒後にまとめて大ダメージ', breach: '破城：重撃が当たった敵に防御ダウン60%（8秒）', abyssSpear: '深淵の槍：重撃で投げて重力場、もう一度重撃で呼び戻して貫く',
   };
   // (a row's dmg is the weapon at common strength; its rarity's step is multiplied in here, nums.js G.Nums.ARMS)
   // the effect line: the trait's text, then what a row's own numbers do on a hit (追い斬り, a status) - read from those numbers
@@ -357,6 +381,10 @@
   const MYTHM = { m_devour: 9500, m_midas: 6500, m_kusanagi: 9000, m_abyss: 9500 };
   for (const m of G.MELEE) if (MYTHM[m.id]) m.price = MYTHM[m.id];
   for (const m of G.MELEE) if (m.rarity === 'mythic') m.mythic = true;
+  // 横薙ぎ (a wide blade), 貫通 (a long shaft) and 盾撃 (a shield) are what the weapon's form does, not a trait of its rarity: they are
+  // left out of the traits a rarity is held to (kindTrait), and are still shown the same way on the weapon
+  G.MELEE_KIND_TRAITS = ['sweep', 'pierceLine', 'bash'];
+  for (const m of G.MELEE) if (G.MELEE_KIND_TRAITS.includes(m.trait)) m.kindTrait = true;
   G.MELEE_BY_ID = Object.fromEntries(G.MELEE.map((m) => [m.id, m]));
   // melee weapons born with an element (element.js): 焔刃 fire, 氷牙 ice, 鳴神 volt
   for (const [id, el] of [['m_ember', 'fire'], ['m_frost', 'ice'], ['m_thunder', 'volt']]) if (G.MELEE_BY_ID[id]) G.MELEE_BY_ID[id].el = el;

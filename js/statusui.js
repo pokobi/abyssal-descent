@@ -44,7 +44,7 @@
   const legend = '<div class="wc-legend"><span class="sdb">■ アタッチメント・加護・与ダメなど（%）</span></div>';
   function gunCard(w) {
     const d = w.def, s = G.weapons.stats(w), st = P.stats, cur = w === P.weapon && !P.meleeMode;
-    const trait = d.trait ? G.WEAPON_TRAITS[d.trait] : null;
+    const trait = G.traitInfo(d);
     const crit = st.critChance + (s.critChance || 0), B = G.PLAYER_BASE;
     const dmgMul = G.weapons.dmgMul(); // 与ダメ (boons, enchantments ...) counts in the shown damage and DPS
     const s0 = bareStats(w); // the weapon by itself (none of your stats or attachments)

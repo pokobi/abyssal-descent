@@ -149,7 +149,7 @@
       ACT.kill = () => { for (const e of G.enemies.list) if (e.alive && !e.boss) { e.hp = 0; G.combat.killEnemy(e, { src: 'clear', proc: true }, 0); } };
       ACT.killBoss = () => { const b = G.bosses.active; if (b && !b.dead) { if (b.parts) for (const p of b.parts) p.hp = 0; b.hp = 0; b.kill(); } };
       ACT.codex = () => { const c = G.save.data.codex; for (const e of G.ENEMIES) c.enemies[e.id] = 1; for (const b of G.BOSSES) c.bosses[b.id] = 1; for (const b of G.BUFFS) c.buffs[b.id] = 1; for (const a of [].concat(G.WEAPONS, G.MELEE, G.ATTACHMENTS, G.ITEMS, G.SKILLS)) c.items[a.id] = 1; G.save.data.records.bestArea = Math.max(G.save.data.records.bestArea || 0, 300); G.save.write(); toast('図鑑を全開放'); };
-      ACT.tut = () => { if (panel) panel.remove(); panel = null; back = null; G.Tutorial && G.Tutorial.start ? G.Tutorial.start() : toast('チュートリアルなし'); };
+      ACT.tut = () => { if (panel) panel.remove(); panel = null; back = null; if (G.Guide) { G.Guide.restart(); toast('📘 案内を最初から'); } };
       ACT.off = () => { D.disable(); D.close(); G.ui.toast('🛠 デバッグモードを終了しました', 'good'); };
       // rebuild the area you are in, in the picked field (same area number and kind)
       ACT.rebuild = () => { const n = GM.area, k = GM.stage; D.bossArea = n; GM.enterArea(n, k); toast(`AREA ${n} を ${RP.FIELD_NAME[RP.field(n)] || RP.field(n)} で作り直した`); };

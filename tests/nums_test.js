@@ -31,9 +31,14 @@ const PORT = +process.env.COOP_PORT || 9957;
       // the foes' damage multiplier is their health multiplier ^ 0.5 (the level offset taken out again), the guardians' the same
       const dm = {}; for (const [id, lv] of [['easy', 0], ['normal', 0], ['hard', 0], ['extra', 1], ['extra', 5], ['extra', 10]]) { R.set(id, lv); let ok = true;
         for (let n = 1; n <= R.areas(); n++) { if (R.isBoss(n) || R.isPrep(n)) continue; const want = Math.max(0.15, N.dmgOf(R.mul(n)) * N.foeDmg(n - 1) / N.foeDmg(n - 1 + R.lvOff())); if (Math.abs(R.dmgMul(n) - want) > 1e-9) ok = false; }
-        for (let n = R.CYCLE; n <= R.areas(); n += R.CYCLE) if (Math.abs(R.bossDmgMul(n) - N.dmgOf(R.stepMul(n))) > 1e-9) ok = false;
+        for (let n = R.CYCLE; n <= R.areas(); n += R.CYCLE) if (Math.abs(R.bossDmgMul(n) - N.bossBlow(N.dmgOf(R.stepMul(n)))) > 1e-9) ok = false;
         dm[id + lv] = { ok, last: Math.round(R.mul(R.areas() - 1) * 100) / 100, dmg: Math.round(N.dmgOf(R.mul(R.areas() - 1)) * 100) / 100 }; }
-      out.dm = dm; R.set(cur.id, cur.lv);
+      out.dm = dm;
+      // the guardians' blows at the top: nothing changes up to the last guardian of extra Lv4; above, still rising, extra Lv10's last one under 2.3
+      const bl = []; for (let lv = 1; lv <= 10; lv++) { R.set('extra', lv); bl.push(R.bossDmgMul(R.areas())); }
+      R.set('hard', 0); out.blowHard = Math.abs(R.bossDmgMul(R.areas()) - N.dmgOf(R.stepMul(R.areas()))) < 1e-9;
+      out.blow = bl; out.blowUp = bl.every((v, i) => !i || v > bl[i - 1]); out.blow4 = Math.abs(bl[3] - N.dmgOf(N.extraMul(4))) < 1e-9;
+      R.set(cur.id, cur.lv);
       return JSON.stringify(out); })()`));
     console.log('      ' + JSON.stringify(c));
     check(near(c.skill1, 1.15) && near(c.skill14, Math.pow(1.15, 14)) && near(c.pow4, Math.pow(1.15, 4)) && near(c.powMax, Math.pow(1.15, c.maxLv)) && c.maxLv === 14, `a skill: x1.15 a level, Lv15 the cap (x${c.powMax.toFixed(2)})`);
@@ -42,6 +47,7 @@ const PORT = +process.env.COOP_PORT || 9957;
     check(near(c.x1, 3) && near(c.x5, 3 * Math.pow(1.15, 4)) && near(c.x10, 3 * Math.pow(1.15, 9)) && near(c.base10, c.x10), `the extra levels: x3 at Lv1, x1.15 a level (Lv5 x${c.x5.toFixed(2)}, Lv10 x${c.x10.toFixed(2)})`);
     check(near(c.d4, 2) && near(c.dEasy, Math.pow(0.65, 0.8)), 'damage = health ^ 0.5 above x1, easy keeps its ^0.8 below');
     check(Object.values(c.dm).every((x) => x.ok), 'every difficulty: the foes\' and the guardians\' damage multiplier follow it');
+    check(c.blowHard && c.blow4 && c.blowUp && c.blow[9] < 2.3 && c.blow[9] > 2.15, `the guardians' blows: as before up to extra Lv4's last, still rising above, extra Lv10's last x${c.blow[9].toFixed(2)} (was x3.25)`);
     check(c.dm.hard0.dmg < c.dm.hard0.last && c.dm.extra10.dmg < 4, `hard deep down x${c.dm.hard0.dmg} for x${c.dm.hard0.last} health; extra Lv10 x${c.dm.extra10.dmg} for x${c.dm.extra10.last}`);
 
     // ---- 2. a foe as it comes into the game

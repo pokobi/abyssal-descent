@@ -12,9 +12,10 @@
 
   // ---------------- the words (the name of the points is not settled: change it here) ----------------
   const W = (M.WORDS = {
-    pt: '功績', icon: '🎖️', table: '功績の台', common: '共通の育成', cls: 'クラスの育成', kit: '初期装備',
+    pt: '功績', icon: '🎖️', table: '功績の台', common: '共通の強化', cls: 'クラスの強化', kit: '初期装備',
     left: '残り', got: 'これまでに得た', buy: '解放', refund: '払い戻す', refundAll: 'すべて払い戻す', back: '戻る', pick: '選ぶ', picked: '使用中',
     result: '獲得した功績',
+    lead: 'ランで得た功績で、次の出発を強くする。いつでも払い戻せる。', how: '守護者を倒すか、クリアすると功績が入る。',
   });
 
   // ---------------- what a run earns: ONE table and ONE function (to be replaced as a whole when the difficulties are remade) ----------------
@@ -223,9 +224,8 @@
     if (ar) for (const sl of G.ARMOR_SLOTS) { const id = `ar_${sl.id}_${tree(c.id).armor}_${ar}`; if (G.ARMOR_BY_ID[id]) out.armor.push(id); }
     return out;
   };
-  // whether the branch works now: not in the tutorial (its run is the soldier's plain kit), not in a run with no slot to save it in
-  // (the tutorial and the developer's runs; co-op's is slot 0)
-  M.on = () => { const GM = G.game; return !!GM && !GM.tutorial && !GM.tutorialRun && GM.slot !== null && !(G.Tutorial && G.Tutorial.active); };
+  // whether the branch works now: not in a run with no slot to save it in (the developer's runs; co-op's is slot 0)
+  M.on = () => { const GM = G.game; return !!GM && GM.slot !== null; };
 
   // ---------------- the kit put into a run (Player.resetRun, after G.Classes.kit) ----------------
   // o.hall: the kit put in hand in the hall of descent (lobby.js), as the run will start with it - the once-a-run gifts are left for the run
@@ -323,6 +323,7 @@
   const RNAME = (r) => (G.RARITY[r] ? G.RARITY[r].name : r);
   const RCOL = (r) => (G.RARITY[r] ? G.RARITY[r].color : '#ccc');
   const purse = () => { const m = M.data(); return `<div class="mt-purse"><span class="mt-coin">${W.icon}</span><b>${U.fmt(m.pts)}</b><small>${W.pt}　${W.got} ${U.fmt(m.got)}</small></div>`; };
+  const lead = () => `<div class="hs-lead mt-lead">${W.lead}${M.got() > 0 ? '' : `<br>${W.how}`}</div>`;
   const pips = (n, max) => `<span class="mt-pips">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const keyBack = (s, back) => {
     const k = (e) => { if (!s.isConnected) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); back(); } };
@@ -348,7 +349,7 @@
       return `<span class="mt-kit"><span>${nm(G.WEAPON_BY_ID[k.gun])}・${nm(G.MELEE_BY_ID[k.melee])}</span><span>${nm(sk[k.skill])} Lv${(k.lv | 0) + 1}・${nm(sk[k.ult])}</span></span>`;
     };
     const clsRow = (c) => { const sp = M.spent({ buy: {}, cls: { [c.id]: m.cls[c.id] || {} } }); return `<button class="mt-clsb" data-c="${c.id}" style="--cc:${c.col}"><span class="mt-clsi">${c.icon}</span><b>${esc(c.name)}</b>${kitLines(c)}<small>${sp ? `${W.icon}${U.fmt(sp)}` : '—'}</small></button>`; };
-    const HU = G.HallUI, s = UI.screen(`<div class="panel mt-wrap">${HU ? HU.title('merit', W.table) : `<h2>${W.icon} ${W.table}</h2>`}${purse()}
+    const HU = G.HallUI, s = UI.screen(`<div class="panel mt-wrap">${HU ? HU.title('merit', W.table) : `<h2>${W.icon} ${W.table}</h2>`}${purse()}${lead()}
       <div class="mt-sec">${W.common}</div><div class="mt-grid">${M.COMMON.map(card).join('')}</div>
       <div class="mt-sec">${W.cls}</div><div class="mt-clss">${CLS().LIST.map(clsRow).join('')}</div>
       <div class="mt-foot"><button class="btn small" id="mt-all">${W.refundAll}</button><button class="btn" id="mt-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, 'dim mt-screen');
@@ -409,7 +410,7 @@
       <div class="mc-row"><span class="cls-tag">アルティメット</span>${piece(ku, '')}</div>
       <div class="mc-row"><span class="cls-tag">防具</span><span class="mc-pc${kit.armor.length ? '' : ' none'}"><b>${esc(armorTxt)}</b></span></div>
       ${kit.gren ? `<div class="mc-row"><span class="cls-tag">投擲</span>${piece(G.ITEM_BY_ID[kit.gren.id], `×${kit.gren.n}`)}</div>` : ''}
-      <div class="mc-note">育てなくてもクリアできる。上がるのはレア・Lv3・アンコモンの防具まで。</div></div>`;
+      <div class="mc-note">強化しなくてもクリアできる。上がるのはレア・Lv3・アンコモンの防具まで。</div></div>`;
     const T = tree(c.id);
     const body = `
       ${ladder('g', RN, RC, g, M.baseGrade(c.id, 'gun'), '銃の格')}
@@ -423,8 +424,8 @@
       ${T.gren ? chips('gren', '投擲物', grenBody) : ''}
       ${ladder('a', ['なし', RNAME('common') + '一式', RNAME('uncommon') + '一式'], ['#8a7e68', RCOL('common'), RCOL('uncommon')], s0.a | 0, 0, '防具')}`;
     const tabs = CLx.LIST.map((x) => `<button class="mc-tab${x.id === c.id ? ' on' : ''}" data-tab="${x.id}" style="--cc:${x.col}" title="${esc(x.name)}">${x.icon}<b>${esc(x.name)}</b></button>`).join('');
-    const HU = G.HallUI, TB = HU && o.tabs, head = TB ? HU.title('armory', '装備台') + TB.html('tree') : `<h2>${c.icon} ${esc(c.name)}の育成</h2>`;
-    const s = UI.screen(`<div class="panel mc-wrap${TB ? ' hs-tabbed' : ''}" style="--cc:${c.col}">${head}${purse()}
+    const HU = G.HallUI, TB = HU && o.tabs, head = TB ? HU.title('armory', '装備台') + TB.html('tree') : `<h2>${c.icon} ${esc(c.name)}の強化</h2>`;
+    const s = UI.screen(`<div class="panel mc-wrap${TB ? ' hs-tabbed' : ''}" style="--cc:${c.col}">${head}${purse()}${lead()}
       <div class="mc-tabs">${tabs}</div>
       <div class="mc-main"><div class="mc-body">${body}</div>${sum}</div>
       <div class="mt-foot"><button class="btn small" id="mc-all">このクラスを払い戻す</button><button class="btn small" id="mc-table">${HU ? HU.ic('merit') : W.icon + ' '}${W.table}</button><button class="btn" id="mc-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, TB ? 'solid mt-screen' : 'dim mt-screen'); // (the bench's: the backdrop of its first tab)
@@ -436,7 +437,7 @@
     s.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { M.choose(c.id, b.dataset.pick, b.dataset.k || null); sfx('select'); again(); }; });
     s.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (b.dataset.tab === c.id) return; sfx('click'); M.openClass(b.dataset.tab, back, o); }; });
     if (TB) TB.wire(s, 'tree', () => c.id);
-    s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の育成を払い戻す？`, `このクラスで買った物をすべて払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again); };
+    s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の強化を払い戻す？`, `このクラスで買った物をすべて払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again); };
     s.querySelector('#mc-table').onclick = () => { sfx('click'); M.openTable(again); };
     const bk = () => { sfx('back'); back(); };
     s.querySelector('#mc-back').onclick = bk; keyBack(s, bk);

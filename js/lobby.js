@@ -1,7 +1,7 @@
 'use strict';
 // 降下口 (the hall of descent): the room you stand in between runs, solo side (docs/game_rework_spec.md 13).
 // Built as area 0 of its own (no foes, no saving): a hall with its stations (the difficulty stele, the class bench, the merit table, the
-// codex lectern, the training door, the gathering bell), the lift down in the north and the firing range off the east wall.
+// codex lectern, the guide's board (手引き: guide.js), the gathering bell), the lift down in the north and the firing range off the east wall.
 // What it looks like may be drawn by G.LobbyLook (its build / station / dummy); what stops you is always made here, from LAYOUT.
 // The shared game is laid over it from outside through L.hooks (all null here); nothing of it is written in this file.
 (function () {
@@ -26,7 +26,7 @@
       armory: { x: -13.5, z: -3, w: 1.0, d: 3.2, h: 2.2, face: 'px', name: '装備台', icon: '⚔️' },
       merit: { x: -13.5, z: 4, w: 1.4, d: 1.4, h: 1.2, face: 'px', name: '功績の台', icon: '🏅' },
       codex: { x: 13.5, z: 6, w: 1.0, d: 1.0, h: 1.25, face: 'nx', name: '図鑑の書見台', icon: '📖' },
-      training: { x: -9, z: 12, w: 2.6, d: 0.3, h: 3.4, face: 'nz', name: '訓練場の扉', icon: '📘' },
+      training: { x: -9, z: 12, w: 2.6, d: 0.6, h: 3.0, face: 'nz', name: '手引きの台', icon: '📘' },
       bell: { x: 8, z: 9.5, w: 2.2, d: 1.0, h: 3.4, face: 'nz', name: 'フレンドの鐘', icon: '🔔' },
     },
     entry: { x: 0, z: 9, yaw: 0 },
@@ -73,7 +73,8 @@
   };
   const POWERS = [1, 7, 14, 21];
   const DUMMY_BASE = 100; // (the hp of an ordinary foe of the first area before the depth's growth: between a skeleton and a beetle)
-  const range = { kind: 'plain', power: 1 };
+  // inf: the range's 弾を減らさない (off by default: the hall's guns run dry and reload as in a run). Like the rest, kept for this page only
+  const range = { kind: 'plain', power: 1, inf: false };
   // what a foe of area n of the chosen difficulty has (enemies.js: level growth, runplan.js hpMul, game.js setupObjective's toughness)
   L.dummyHp = function (n) {
     const R = G.Run, lv = R.enemyLv(n) - 1, f = (1 + 0.11 * lv) * Math.pow(1.015, lv), tough = Math.min(1.3, 1.14 + n * 0.006);
@@ -159,7 +160,7 @@
     if (look && look.solids) { try { fit = look.solids(LA); } catch (e) { console.warn('lobby solids', e); } }
     if (fit && fit.length) {
       // (the masonry - pillars, buttresses, jambs - is a drawn face, and takes the marks laid along drawn faces; the things are not)
-      const WOOD = /^(armory|codex|winch|crates?|barrels?|bench|backstop|range_crate|range_board)$/, METAL = /^(bell|lever_)/, MASON = /^(pillar|buttress|\w+_jamb)$/;
+      const WOOD = /^(armory|codex|training|winch|crates?|barrels?|bench|backstop|range_crate|range_board)$/, METAL = /^(bell|lever_)/, MASON = /^(pillar|buttress|\w+_jamb)$/;
       for (const b of fit) {
         const n = String(b[6] || ''); if (n === 'merit' && !merit) continue;
         const c = w.addCollider(b[0] + O.x, b[1], b[2] + O.z, b[3] + O.x, b[4], b[5] + O.z, { surf: WOOD.test(n) ? 'wood' : METAL.test(n) ? 'metal' : 'stone' });
@@ -173,7 +174,9 @@
       }
       for (const id in LA.stations) {
         const s = LA.stations[id]; if (id === 'merit' && !merit) continue;
-        if (id !== 'training') { const c = w.addCollider(s.x - s.w / 2 + O.x, 0, s.z - s.d / 2 + O.z, s.x + s.w / 2 + O.x, s.h, s.z + s.d / 2 + O.z); c.vis = true; c.mk = 'block'; }
+        // (the guide's board stands against the south wall: its footprint is before the wall's face)
+        const z0 = id === 'training' ? s.z - s.d : s.z - s.d / 2, z1 = id === 'training' ? s.z : s.z + s.d / 2;
+        const c = w.addCollider(s.x - s.w / 2 + O.x, 0, z0 + O.z, s.x + s.w / 2 + O.x, s.h, z1 + O.z); c.vis = true; c.mk = 'block';
       }
       for (const k in rg.levers) { const v = rg.levers[k]; w.addCollider(v.x - 0.2 + O.x, 0, v.z - 0.2 + O.z, v.x + 0.2 + O.x, 1.15, v.z + 0.2 + O.z, { surf: 'metal' }); }
     }
@@ -276,9 +279,9 @@
       box('woodDark', -0.45, 1.05, -0.4, 0.45, 1.15, 0.4);
       box('cloth', -0.32, 1.15, -0.25, 0.32, 1.22, 0.25);
     } else if (id === 'training') {
-      box('woodDark', -1.2, 0, -0.28, 1.2, 3.2, -0.02, { uv: 1.5 });
-      for (const y of [0.6, 1.6, 2.6]) box('iron', -1.2, y, -0.31, 1.2, y + 0.12, -0.02);
-      box('trim', -1.4, 3.2, -0.3, 1.4, 3.5, 0);
+      for (const x of [-1.2, 1.1]) box('woodDark', x, 0, -0.5, x + 0.1, 2.9, -0.4);
+      box('woodDark', -1.1, 1.0, -0.5, 1.1, 2.6, -0.44, { uv: 1.5 });
+      box('cloth', -0.8, 1.3, -0.52, 0.8, 2.3, -0.5);
     } else if (id === 'bell') {
       for (const x of [-1.0, 1.0]) box('woodDark', x - 0.12, 0, -0.12, x + 0.12, 3.2, 0.12);
       box('woodDark', -1.2, 3.2, -0.15, 1.2, 3.45, 0.15);
@@ -454,7 +457,9 @@
   L.setRange = function (o) {
     if (o.kind && KIND[o.kind]) range.kind = o.kind;
     if (o.power && POWERS.includes(o.power)) range.power = o.power;
+    if (o.inf !== undefined) range.inf = !!o.inf;
     const w = G.world; if (!L.active) return;
+    ammoRule();
     const lv = w.lobbyRefs.levers;
     if (lv.kind) lv.kind.arm.rotation.x = -0.6 + KINDS.indexOf(range.kind) * 0.6;
     if (lv.power) lv.power.arm.rotation.x = -0.9 + POWERS.indexOf(range.power) * 0.6;
@@ -537,7 +542,7 @@
       use: () => openUI(armory),
     },
     merit: {
-      info: () => ({ cat: '功績', desc: '功績で、共通の枝を育てる。', action: '開く' }),
+      info: () => ({ cat: '功績', desc: '功績で、次の出発を強くする。', action: '開く' }),
       use: () => openUI(() => G.Meta.openTable(closeUI)),
     },
     codex: {
@@ -545,8 +550,8 @@
       use: () => openUI(() => G.codex.open(closeUI)),
     },
     training: {
-      info: () => ({ cat: '訓練（チュートリアル）', desc: '基本操作と、エリアの流れを覚える。終わると降下口へ戻る。', action: '入る' }),
-      use: () => openUI(trainingMenu),
+      info: () => ({ icon: L.ICON && L.ICON.guide ? `<i class="gd-ic">${L.ICON.guide}</i>` : undefined, cat: '手引き', desc: '案内をもう一度受ける。操作とランの流れを見直す。', action: '読む' }),
+      use: () => openUI(() => G.Guide.menu(closeUI)),
     },
     bell: {
       info: () => ({ cat: 'フレンド', desc: 'フレンドの所へ行く・呼ぶ。名前もここで変える。', action: '鳴らす' }),
@@ -597,7 +602,7 @@
     for (const id in LA.stations) {
       const s = LA.stations[id]; if (id === 'merit' && !(G.Meta && G.Meta.openTable)) continue;
       const y = id === 'training' ? 1.7 : id === 'bell' ? 2.2 : Math.min(1.4, s.h * 0.75);
-      const z = id === 'training' ? s.z - 0.35 : s.z;
+      const z = id === 'training' ? s.z - 0.55 : s.z;
       consider(V(s.x + O.x, y, z + O.z), id === 'training' || id === 'bell' ? 1.3 : 1.0, { type: 'lobby', id, prompt: L.prompt }, 3.8);
     }
     const lv = LA.range.levers;
@@ -607,9 +612,9 @@
   L.prompt = function (best, I) {
     const id = best.id, st = ST[id], s = LA.stations[id] || st, inf = st.info();
     G.ui.showInteract({ key: 'lobby_' + id + (inf.k || '') + inf.cat, icon: inf.icon || s.icon, name: s.name, rc: inf.rc || RC, cat: inf.cat, desc: inf.desc, stats: inf.stats, note: inf.note, action: inf.action });
-    if (I.hit('interact')) st.use();
+    if (I.hit('interact')) { if (G.Guide) G.Guide.used(id); st.use(); }
   };
-  L.open = function (id) { const st = ST[id]; if (st && L.active) st.use(); };
+  L.open = function (id) { const st = ST[id]; if (st && L.active) { if (G.Guide) G.Guide.used(id); st.use(); } };
 
   // the difficulty the lift goes down to (also how a shared game sets the host's)
   L.setDiff = function (d) {
@@ -622,16 +627,9 @@
   function armory(cur) {
     const meta = G.Meta && G.Meta.openClass;
     const tabs = meta && G.HallUI ? G.HallUI.benchTabs((id, c) => (id === 'tree' ? G.Meta.openClass(c, closeUI, { tabs }) : armory(c))) : null;
-    const ex = meta && !tabs ? { label: '初期装備・クラスの枝', onClick: (c) => G.Meta.openClass(c, armory) } : null;
+    const ex = meta && !tabs ? { label: 'クラスの強化', onClick: (c) => G.Meta.openClass(c, armory) } : null;
     G.Classes.select((id) => { L.setClass(id); closeUI(); const c = G.Classes.of(id); G.ui.toast(`${c.icon} ${c.name}の装備に替えた`, 'good'); }, closeUI, { look: 'solid', goText: 'にする', extra: ex, tabs, cur: typeof cur === 'string' ? cur : null });
   }
-  function trainingMenu() {
-    G.ui.choice('📘 訓練場', '基本操作（移動・射撃・近接・グラップル・パイルドライバー）、アイテムと投擲物の使い方とホイール、エリアの流れ（約5〜8分）。<br>終わると、降下口へ戻る。', [
-      { icon: '📘', label: '訓練を始める', onPick: startTraining },
-      { icon: '↩', label: 'やめる', onPick: closeUI },
-    ], closeUI);
-  }
-  function startTraining() { G.sfx.ui('select'); G.ui.clearScreen(); clearDummies(); G.Tutorial.start({ lobby: true }); }
   function bellMenu() {
     G.ui.choice('🔔 フレンドの鐘', '鐘は鳴らない。', [{ icon: '↩', label: '戻る', onPick: closeUI }], closeUI);
   }
@@ -647,10 +645,10 @@
     if (G.Meta && G.Meta.kit) G.Meta.kit(Pl, { hall: true });
     L.applyOrder(Pl); orderDealt();
     kitWas = kitSig();
-    Pl.devMods = { infAmmo: 1 };
+    Pl.devMods = range.inf ? { infAmmo: 1 } : {};
     Pl.recalc(); Pl.hp = Pl.stats.maxHp;
     if (G.abilities.clearUltAuras) G.abilities.clearUltAuras();
-    for (const s of Pl.skills) if (s) { s.cd = G.abilities.isUlt && G.abilities.isUlt(s) ? Math.min(s.cd || 0, ULT_T) : 0; if (s.maxCharges) s.charges = s.maxCharges; s._lbCd = s.cd; }
+    for (const s of Pl.skills) if (s) { s.cd = G.abilities.isUlt && G.abilities.isUlt(s) ? Math.min(s.cd || 0, HALL_CD) : 0; if (s.maxCharges) s.charges = s.maxCharges; }
     G.weapons.dirty = true;
   }
   L.setClass = function (id) {
@@ -707,17 +705,27 @@
   function orderDealt() { const a = arrOf(P()); ordWas = JSON.stringify(a); ordSet = setOf(a); }
 
   // ---------------- the rules of the hall (13.8) ----------------
-  const ULT_T = 10;
+  // Every wait after a use is HALL_CD seconds at most here: the skills (a charge skill gets one charge back a second), the ultimate, the
+  // grapple, the pile driver, the guard's gauge (full again once nothing has been blocked for that long). Shorter ones are left as they are.
+  // The HUD's rings measure against it too (ui.js L.cdCap). The run starts from nothing of it: Player.resetRun (game.js startRun)
+  const HALL_CD = 1;
+  L.HALL_CD = HALL_CD;
+  L.cdCap = (max) => (L.active ? Math.min(max, HALL_CD) : max);
+  // the guns: as in a run, unless the range's 弾を減らさない is on
+  function ammoRule() {
+    const Pl = P(), on = !!(Pl.devMods && Pl.devMods.infAmmo);
+    if (on === range.inf) return;
+    const m = Object.assign({}, Pl.devMods); if (range.inf) m.infAmmo = 1; else delete m.infAmmo;
+    Pl.devMods = m; Pl.recalc();
+  }
   function rules() {
     const Pl = P();
     if (Pl.hp < Pl.stats.maxHp) Pl.hp = Pl.stats.maxHp;
-    if (!(Pl.devMods && Pl.devMods.infAmmo)) { Pl.devMods = Object.assign({}, Pl.devMods, { infAmmo: 1 }); Pl.recalc(); }
-    // a cooldown that has just begun: a fifth of it (the ultimate: ten seconds at most)
-    for (const s of Pl.skills) {
-      if (!s) continue;
-      if (s.cd > (s._lbCd || 0) + 0.05) s.cd = G.abilities.isUlt && G.abilities.isUlt(s) ? Math.min(s.cd, ULT_T) : s.cd / 5;
-      s._lbCd = s.cd;
-    }
+    ammoRule();
+    for (const s of Pl.skills) if (s && s.cd > HALL_CD) s.cd = HALL_CD;
+    if (Pl.grappleCd > HALL_CD) Pl.grappleCd = HALL_CD;
+    if (Pl.pileCd > HALL_CD) Pl.pileCd = HALL_CD;
+    const gd = G.weapons.gd; if (gd && gd.g < 1 && gd.rest > HALL_CD) gd.g = 1;
   }
   // the throwables are not used up here (abilities.js A.grenSpend)
   { const A = G.abilities, gs = A && A.grenSpend; if (gs) A.grenSpend = function (id) { if (L.active) return; return gs.call(this, id); }; }
@@ -789,26 +797,16 @@
     L.setRange({});
     if (L.hooks.onEnter) L.hooks.onEnter();
     if (o.paused) { gm.state = 'paused'; G.input.exitLock(); G.ui.pause(); return; }
-    // the first time in: the training is offered (it was asked before every new run; settings askTutorial still says never)
-    const S = G.save.data.settings;
-    if (!S.lobbyAsked && S.askTutorial !== false && G.Tutorial && !o.noAsk) {
-      S.lobbyAsked = true; G.save.write();
-      openUI(() => G.ui.choice('📘 訓練を受けますか？', '基本操作（移動・射撃・近接・グラップル・パイルドライバー）、アイテムと投擲物の使い方とホイール、エリアの流れ（約5〜8分）。<br>終わると降下口へ戻る。南の壁の訓練場の扉から、いつでも受けられる。', [
-        { icon: '📘', label: '訓練を受ける', onPick: startTraining },
-        { icon: '⬇️', label: '今は受けない', onPick: closeUI },
-        { icon: '🚫', label: '今後は聞かない', sub: '設定からいつでも戻せます', onPick: () => { S.askTutorial = false; G.save.write(); closeUI(); } },
-      ], closeUI));
-      return;
-    }
+    // (the first time in, the guide's goals begin of themselves: guide.js)
     G.input.requestLock();
     if (!o.quiet) G.ui.banner('降 下 口', '— 深淵へ降りる縦穴の縁 —');
   };
-  // back from a run (the result screens, the end of the training): into the hall, standing (unless onReturn took the way back over)
+  // back from a run (the result screens): into the hall, standing (unless onReturn took the way back over)
   L.home = function () {
     const gm = GM();
     if (L.hooks.onReturn && L.hooks.onReturn()) return;
     gm.toTitle();
-    L.enter({ noAsk: true });
+    L.enter();
   };
   // each frame of play in the hall (game.js update)
   L.tick = function (dt) {

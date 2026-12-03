@@ -31,4 +31,10 @@
   // level is long fights rather than being dropped by one blow. Below 1 (easy) it stays ^0.8 as it was, so easy keeps its gentleness
   N.DMG_EXP = 0.5;
   N.dmgOf = (mul) => Math.pow(mul, mul > 1 ? N.DMG_EXP : 0.8);
+  // ---- the guardians' blows at the top: above the last guardian of extra Lv4 (the knee) a guardian's damage multiplier climbs only
+  // BOSS_SOFT of the way, so a big blow missed at extra Lv10 takes about 85-90% of a well-built player's health (150 HP, defence 95)
+  // instead of all of it. Below the knee nothing changes (every other difficulty and extra Lv1-4); higher levels still hit harder.
+  N.BOSS_SOFT = 0.094;
+  N.bossKnee = () => N.dmgOf(N.extraMul(4));
+  N.bossBlow = (x) => { const k = N.bossKnee(); return x <= k ? x : k + (x - k) * N.BOSS_SOFT; };
 })();

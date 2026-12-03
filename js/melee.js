@@ -917,17 +917,18 @@
         for (const e of G.enemies.inRadius(pos, 5.3)) C.stun(e, 1.2);
         G.fx.ring(pos.clone().setY(pos.y + 0.1), 5, 0xd0b080, 0.5); G.fx.dust(pos, V(0, 1, 0), 0x8a7a60, 16); G.sfx.explosion(pos, 0.5); P.addShake(0.6);
       } else if (tr === 'flameWave' || tr === 'beam') {
-        const len = 16, from = o.clone().addScaledVector(f, 0.8), to = o.clone().addScaledVector(f, len);
+        const bm = tr === 'beam', len = bm ? 28 : 16, wid = bm ? 2 : 1.4, from = o.clone().addScaledVector(f, 0.8); // (光刃 (the legendary 聖剣) reaches further, wider and harder than 炎波)
+        const to = o.clone().addScaledVector(f, len);
         const wh = G.world.raycast(o, f, len); if (wh) to.copy(wh.point);
         const L = to.distanceTo(o);
         for (const e of G.enemies.inRadius(o.clone().addScaledVector(f, L / 2), L / 2 + 1.5)) {
           if (targets.has(e)) continue;
           const c = e.centerPos(); const t = c.clone().sub(o).dot(f); if (t < 0 || t > L) continue;
-          const perp = c.clone().sub(o.clone().addScaledVector(f, t)).length(); if (perp > 1.4 + e.radius) continue;
-          C.damageEnemy(e, dmg * 0.7, { src: 'melee', pos: c, dir: f.clone(), knock: 4, elem: tr === 'flameWave' ? 'burn' : null, elemChance: 1, noMarker: false, shieldMul: 1.4 });
+          const perp = c.clone().sub(o.clone().addScaledVector(f, t)).length(); if (perp > wid + e.radius) continue;
+          C.damageEnemy(e, dmg * (bm ? 1.2 : 0.7), { src: 'melee', pos: c, dir: f.clone(), knock: 4, elem: tr === 'flameWave' ? 'burn' : null, elemChance: 1, noMarker: false, shieldMul: 1.4 });
         }
         if (tr === 'flameWave') { G.fx.beam(from, to, 0xff7a20, 0.35, 0.3); for (let i = 0; i < 18; i++) { const p = from.clone().lerp(to, i / 18); G.fx.flameLick(p.x, p.y - 0.3, p.z, 1.2); } G.sfx.whoosh(0.5, 0.8); }
-        else { G.fx.beam(from, to, 0xffe8a0, 0.4, 0.35); G.fx.beam(from, to, 0xffffff, 0.12, 0.25); G.fx.flash(from, 0xffe0a0, 30, 0.2, 10); G.sfx.launcher('rail'); }
+        else { G.fx.beam(from, to, 0xffe8a0, 0.55, 0.35); G.fx.beam(from, to, 0xffffff, 0.16, 0.25); G.fx.flash(from, 0xffe0a0, 30, 0.2, 10); G.sfx.launcher('rail'); }
       } else if (tr === 'iai') {
         // 居合: everything on a 20 m line in front is cut through at once; the cuts land together 0.6 s later
         const len = 20, wh = G.world.raycast(o, f, len), L = wh ? wh.t : len, to = o.clone().addScaledVector(f, L), hit = [];

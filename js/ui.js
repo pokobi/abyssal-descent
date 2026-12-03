@@ -492,7 +492,8 @@
       sClass(e.crosshair, 'ads', ads);
     }
     UI.glRound();
-    // abilities
+    // abilities (cap: the hall of descent's shorter waits, lobby.js L.cdCap - the rings measure against what the wait is there)
+    const cap = G.Lobby && G.Lobby.cdCap ? G.Lobby.cdCap : (m) => m;
     if (UI.abEls.length !== P.skills.length) UI.buildAbilityRow(); // (a different number of slots: an older save resumed)
     for (let i = 0; i < P.skills.length; i++) {
       const sk = P.skills[i], el = UI.abEls[i];
@@ -500,15 +501,16 @@
       sClass(el, 'empty', false);
       UI.setIc(el, sk.def.icon); UI.setEl(el, sk.def);
       const ready = G.abilities.ready(sk);
-      const frac = sk.maxCharges ? (sk.charges > 0 ? 0 : sk.cd / Math.max(0.01, sk.maxCd)) : sk.cd / Math.max(0.01, sk.maxCd);
+      const mcd = Math.max(0.01, cap(sk.maxCd));
+      const frac = sk.maxCharges ? (sk.charges > 0 ? 0 : sk.cd / mcd) : sk.cd / mcd;
       setCd(el, Math.max(0, Math.min(1, frac)), sk.maxCharges && sk.charges > 0 ? 0 : sk.cd, ready);
       sHtml(el._cnt || (el._cnt = el.querySelector('.cnt')), (sk.maxCharges ? sk.charges + '/' + sk.maxCharges : '') + (G.abilities.lvHTML(sk) ? ' ' + G.abilities.lvHTML(sk) : ''));
-      const bar = el._bar || (el._bar = el.querySelector('.bar')); sStyle(bar, 'width', sk.maxCharges && sk.charges < sk.maxCharges ? ((1 - sk.cd / Math.max(0.01, sk.maxCd)) * 100).toFixed(1) + '%' : '0');
+      const bar = el._bar || (el._bar = el.querySelector('.bar')); sStyle(bar, 'width', sk.maxCharges && sk.charges < sk.maxCharges ? ((1 - sk.cd / mcd) * 100).toFixed(1) + '%' : '0');
     }
-    const gcd = P.grappleCd, gmax = G.grappleCdOf(st);
+    const gcd = P.grappleCd, gmax = cap(G.grappleCdOf(st));
     setCd(UI.grEl, gcd / Math.max(0.01, gmax), gcd, gcd <= 0);
     sClass(UI.grEl, 'active-on', P.grapple.state === 'attached');
-    const pmax = P.pileCdMax();
+    const pmax = cap(P.pileCdMax());
     setCd(UI.pileEl, P.pileFree ? 0 : (P.pileCd || 0) / pmax, P.pileFree ? 0 : P.pileCd || 0, P.pileReady());
     sClass(UI.pileEl, 'active-on', !!P.pileState);
     const lv = P.pileLevel(); sText(UI.pileEl._cnt || (UI.pileEl._cnt = UI.pileEl.querySelector('.cnt')), 'Lv' + (lv + 1));
@@ -898,7 +900,7 @@
   };
   UI.help = function (back) {
     const k = (a, b) => `<kbd>${a}</kbd><span>${b}</span>`;
-    const s = UI.screen(`<div class="panel" style="width:min(820px,94vw)"><h2>🎮 操作方法</h2>
+    const s = UI.screen(`<div class="panel" style="width:min(820px,94vw)">${G.HallUI ? G.HallUI.title('keys', '操作方法') : '<h2>🎮 操作方法</h2>'}
       <div class="keys">
         ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ（段差の前で押し続けるとよじ登り）')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
         ${k(G.K('sprint'), '歩く（標準は常に走る・設定で変更可）')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ（スプリント中でスライディング）')}
@@ -910,7 +912,7 @@
         ${k(['item1', 'item2'].map(G.K).join(' / '), '消耗品の使用（どちらの枠にも入る）・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替（ホイールは全武器を順に）')}${k(G.K('status'), '銃1・銃2の入れ替え（インベントリで銃どうしをドラッグ）')}
         ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータスの画面（防具・アタッチメントの付け替え、武器1/2の入れ替え、インベントリの整理、加護や効果の一覧）')}${k('Esc / I', 'ポーズ（Iはもう一度押すと再開）')}
       </div>
-      <h3>🗺️ 流れ</h3>
+      <h3>流れ</h3>
       <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">エリアの目標を達成すると北の3つの門が開き、行き先（戦闘・精鋭・射的・邂逅・商人・宝物庫・祠・防具工房・修練場・武器庫・呪いの闘技場 など）を自由に選べます。門の前には旅の商人（または古の交換石機）も店を出します。7エリアごとに守護者（ボス）が待ち構え（その手前の6つ目は商人の間）、最後の守護者を倒すとクリアです。敵はエリアが進むほど強く（Lv表示）、一部はシールドを持ちます（EMP・電撃・爆発が有効）。コインは撃破・クリア・ボーナス・宝箱・破壊可能オブジェクトから得られます。</div>
       <div style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#h-back').onclick = () => { G.sfx.ui('click'); back(); };
@@ -940,7 +942,7 @@
         + head('揺れ') + rowR('shake', '📳 画面揺れ') + rowR('bob', '🚶 視点の揺れ')],
       ['misc', '🔊 音・その他', head('音') + rowR('volume', '🔊 音量') + rowR('bgm', '🎵 BGM の音量')
         + head('表示') + rowC('dmgNums', '🔢 ダメージ表記') + rowC('showFps', '📈 FPS表示') + rowC('showSpeed', '🏃 移動速度表示')
-        + head('ゲーム') + rowC('askTutorial', '初めて降下口に入った時に訓練を勧める') + `<div class="set-row"><span>データのリセット</span><button class="btn small" id="s-reset">リセットする…</button><span></span></div>`],
+        + head('ゲーム') + rowC('askTutorial', '案内を出す') + `<div class="set-row"><span>データのリセット</span><button class="btn small" id="s-reset">リセットする…</button><span></span></div>`],
     ];
     const tab0 = TABS.some((t) => t[0] === UI._setTab) ? UI._setTab : 'ctrl';
     const HU = G.HallUI;
@@ -1038,7 +1040,7 @@
     render();
   };
   UI.pause = function () {
-    const s = UI.screen(`<div class="panel" style="min-width:340px;text-align:center"><h2>⏸ PAUSED</h2>
+    const s = UI.screen(`<div class="panel" style="min-width:340px;text-align:center">${G.HallUI ? G.HallUI.title('pause', 'PAUSED') : '<h2>⏸ PAUSED</h2>'}
       <div class="col">
         <button class="btn primary" id="p-resume">▶ 再開</button>
         <button class="btn" id="p-status">📊 ステータス</button>
@@ -1046,7 +1048,6 @@
         <button class="btn" id="p-settings">⚙️ 設定</button>
         <button class="btn" id="p-help">🎮 操作方法</button>
         ${G.Dev && G.Dev.on() ? '<button class="btn" id="p-dev">🛠 デバッグ（F9）</button>' : ''}
-        ${G.Tutorial.active ? '<button class="btn" id="p-tutend">📘 チュートリアルを終了して' + (G.Lobby ? '降下口へ' : '本編へ') + '</button>' : ''}
         ${G.game.canSuspend() ? '<button class="btn" id="p-susp">🏠 中断してタイトルへ<small style="display:block;font-size:11px;color:var(--dim);margin-top:2px">この周回は残る。降下口の難易度の碑の「続きから」で再開できる</small></button>' : ''}
         <button class="btn" id="p-quit">🏳 諦めてタイトルへ</button>
       </div><div style="margin-top:12px;font-size:12px;color:var(--dim)">エリア ${G.game.area}</div></div>`, 'dim');
@@ -1064,7 +1065,6 @@
     s.querySelector('#p-settings').onclick = () => { G.sfx.ui('open'); UI.settings(() => UI.pause()); };
     s.querySelector('#p-help').onclick = () => { G.sfx.ui('open'); UI.help(() => UI.pause()); };
     { const d = s.querySelector('#p-dev'); if (d) d.onclick = () => { G.sfx.ui('open'); G.ui.clearScreen(); G.Dev.open(() => UI.pause()); }; }
-    const te = s.querySelector('#p-tutend'); if (te) te.onclick = () => { G.sfx.ui('select'); G.Tutorial.finish(); };
     { const b = s.querySelector('#p-susp'); if (b) b.onclick = () => { G.sfx.ui('click'); G.game.suspend(); }; }
     s.querySelector('#p-quit').onclick = () => { G.sfx.ui('click'); UI.choice('本当に諦めますか？', 'この周回の進行は失われます（記録は保存されます）。', [{ icon: '🏳', label: '諦める', onPick: () => G.game.abandon() }], () => UI.pause()); };
   };
@@ -1278,86 +1278,6 @@
     return s;
   };
 
-  // ---- difficulty select (new run) ----
-  UI.difficulty = function (onPick, back) {
-    const R = G.Run, D = R.DIFFS, rec = R.rec();
-    const canExtra = R.unlocked('extra', 1); // extra stays hidden until hard or any extra level has been cleared
-    // the extra level: the one you picked last time (save extraLv), or the one just opened when you cleared the highest you could play (runplan.js markClear)
-    const xmax = Math.max(1, R.maxExtra());
-    let xlv = Math.min(xmax, Math.max(1, (G.save.data.extraLv | 0) || xmax)), extra = false, drone = null;
-    const lvK = () => (xlv - 1) / 9; // 0 .. 1 over extra 1 .. 10
-    const card = (id) => {
-      const d = D[id];
-      const cleared = R.cleared(id);
-      const sw = id === 'hard' && canExtra ? `<button class="df-up" data-sw="1">▲ 裏難易度<small>上げる</small></button>` : id === 'extra' ? `<button class="df-up down" data-sw="0">▼ ハードへ戻る</button>` : '';
-      return `<div class="df-card${id === 'extra' ? ' extra' : ''}" data-id="${id}" style="--dc:${d.col}">
-        ${id === 'extra' ? '<div class="df-flame"></div>' : ''}
-        <div class="df-ic">${d.icon}</div><div class="df-en">${d.en}</div><div class="df-name">${d.name}${cleared ? '<span class="df-clr">CLEAR</span>' : ''}</div>
-        <div class="df-desc">${d.desc}</div>
-        <div class="df-meta">全${d.areas}エリア・ボス${d.areas / G.Run.CYCLE}体</div>
-        ${id === 'extra' ? `<div class="df-lv"><button class="btn small" data-x="-1">◀</button><b id="df-xlv">エクストラ ${xlv}</b><button class="btn small" data-x="1">▶</button></div><div class="df-meta" id="df-xmul"></div>` : ''}
-        ${sw}
-      </div>`;
-    };
-    const s = UI.screen(`<div class="df-wrap"><h2 class="df-title">難易度を選択</h2><div class="df-cards"></div>
-      <div style="text-align:center;margin-top:22px"><button class="btn" id="df-back">↩ 戻る</button></div></div>`, G.game.state === 'title' ? '' : 'solid');
-    const cardsEl = s.querySelector('.df-cards'), wrap = s.querySelector('.df-wrap');
-    const stopDrone = (restore) => { if (drone) { drone.stop(); drone = null; } if (watch) { clearInterval(watch); watch = null; } if (restore && G.game.titleWorld) G.game.titleWorld(false); };
-    // the backdrop of the hidden mode is one of the deep segments' fields, in their blue (game.js titleWorld: swapped in, and swapped back)
-    let watch = null;
-    // the higher the level, the thicker the fog of the ruin behind the cards
-    const applyLevel = () => { const k = lvK(); s.style.setProperty('--hk', k.toFixed(3)); const f = extra && G.scene && G.scene.fog; if (f && f.density !== undefined) { if (f._b === undefined) f._b = f.density; f.density = f._b * (1 + k * 0.9); } };
-    const render = () => {
-      cardsEl.innerHTML = (extra ? ['extra'] : ['easy', 'normal', 'hard']).map(card).join(''); // in the hidden mode the extra card stands alone, in the middle
-      cardsEl.classList.toggle('solo', extra);
-      s.classList.toggle('df-hell', extra); applyLevel();
-      const upd = () => { const b = s.querySelector('#df-xlv'); if (b) { b.textContent = `エクストラ ${xlv}`; s.querySelector('#df-xmul').textContent = xlv >= 10 ? '至高の試練' : ''; } };
-      upd();
-      s.querySelectorAll('[data-x]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const nx = xlv + (+b.dataset.x); if (nx >= 1 && nx <= R.maxExtra()) { xlv = nx; upd(); applyLevel(); G.sfx.ui('click'); if (G.sfx.hellSting) G.sfx.hellSting(lvK() * 0.8, true); if (drone) drone.set(lvK()); } else G.sfx.ui('deny'); });
-      s.querySelectorAll('[data-sw]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); setExtra(b.dataset.sw === '1'); });
-      cardsEl.querySelectorAll('.df-card').forEach((c) => c.onclick = () => {
-        const id = c.dataset.id; G.sfx.ui('select'); stopDrone(false);
-        if (id === 'extra') { G.save.data.extraLv = xlv; G.save.write(); } // (picked again next time)
-        onPick({ id, lv: id === 'extra' ? xlv : 0 });
-      });
-    };
-    // Going down to the hidden mode (and back up): the cards sink away as the dark closes in from the edges of the screen, the world is
-    // changed in the dark, then the one card comes up out of it while a pale blue light climbs the screen once. The sound (audio.js
-    // hellSting) draws breath with the dark and strikes as the world changes.
-    let veiling = false;
-    const veil = (swap, down) => {
-      if (veiling) return; veiling = true;
-      const c = G.renderer && G.renderer.domElement, dy = down ? 44 : -44;
-      let ov = s.querySelector('.df-veil'); if (!ov) { ov = document.createElement('div'); ov.className = 'df-veil'; s.insertBefore(ov, s.firstChild); }
-      wrap.style.transition = 'filter 0.44s ease-in, transform 0.44s ease-in, opacity 0.4s ease-in';
-      wrap.style.opacity = '0'; wrap.style.filter = 'blur(5px)'; wrap.style.transform = `translateY(${dy}px) scale(0.97)`;
-      if (c) { c.style.transition = 'filter 0.46s ease-in, transform 0.5s ease-in'; c.style.filter = 'brightness(0.06) blur(3px)'; c.style.transform = 'scale(1.045)'; }
-      ov.classList.add('on');
-      setTimeout(() => {
-        swap();
-        wrap.style.transition = 'none'; wrap.style.transform = `translateY(${-dy * 0.55}px) scale(0.985)`; void wrap.offsetWidth;
-        wrap.style.transition = 'filter 0.7s ease-out, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease-out';
-        wrap.style.opacity = '1'; wrap.style.filter = 'none'; wrap.style.transform = 'none';
-        if (c) { c.style.transition = 'filter 1.2s ease-out, transform 1.4s ease-out'; c.style.filter = ''; c.style.transform = ''; }
-        ov.classList.remove('on');
-        if (down && s.isConnected) { const r = document.createElement('div'); r.className = 'df-rise'; s.insertBefore(r, wrap); setTimeout(() => r.remove(), 1500); }
-        setTimeout(() => { wrap.style.transition = ''; wrap.style.filter = ''; wrap.style.transform = ''; wrap.style.opacity = ''; if (c) c.style.transition = ''; veiling = false; }, 900);
-      }, 540);
-    };
-    const setExtra = (on) => { if (veiling) return; if (on && G.sfx.hellSting) G.sfx.hellSting(lvK()); else if (!on && G.sfx.hellRise) G.sfx.hellRise(); veil(() => {
-      if (!s.isConnected) return;
-      extra = on; render();
-      if (on) {
-        if (!drone && G.sfx.hellDrone) drone = G.sfx.hellDrone(lvK());
-        if (G.game.titleWorld) G.game.titleWorld(true);
-        if (G.scene.fog) G.scene.fog._b = undefined;
-        applyLevel();
-        if (!watch) watch = setInterval(() => { if (!s.isConnected) stopDrone(false); }, 300);
-      } else stopDrone(true);
-    }, on); };
-    render();
-    s.querySelector('#df-back').onclick = () => { G.sfx.ui('click'); stopDrone(extra); back(); };
-  };
   UI.victory = function (o) {
     const r = G.game.run, R = G.Run;
     const s = UI.screen(`<div class="panel victory-panel" style="width:min(780px,94vw);text-align:center">

@@ -102,7 +102,7 @@
   const panel = (en, jp, body, cls) => `<section class="sp ${cls || ''}"><header><span class="en">${en}</span><span class="jp">${jp}</span></header><div class="sp-b">${body}</div></section>`;
   const SU = () => G.StatusUI;
   function gunCard(w) {
-    const d = w.def, trait = d.trait && G.WEAPON_TRAITS ? G.WEAPON_TRAITS[d.trait] : null, el = G.Elem.wEl(w);
+    const d = w.def, trait = G.traitInfo ? G.traitInfo(d) : null, el = G.Elem.wEl(w); // (the trait told with this gun's own numbers)
     const atts = Object.keys(G.ATT_SLOTS).map((sl) => { const a = w.atts[sl] && G.ATT_BY_ID[w.atts[sl]]; return a ? `<span class="att on">${a.icon}<em>${esc(a.name)}</em></span>` : `<span class="att" title="${G.ATT_SLOTS[sl].name}">${G.ATT_SLOTS[sl].icon}</span>`; }).join('');
     const on = Object.keys(G.ATT_SLOTS).map((sl) => w.atts[sl] && G.ATT_BY_ID[w.atts[sl]]).filter(Boolean);
     return `<div class="wc" style="--rc:${R(d.rarity)}">

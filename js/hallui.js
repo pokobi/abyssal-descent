@@ -30,6 +30,16 @@
     rules: svg('<path d="M7.2 4.2h10.4a2 2 0 0 1 0 4H16v10.6a2 2 0 0 1-2 2H5.6a2 2 0 0 1 0-4h1.6z"/><path d="M7.2 16.8V4.2a2 2 0 0 0-2 2v1.2"/><path d="M9.8 9.6h3.8M9.8 12.4h3.8" opacity=".7"/>'),
     // the cut of a warning: a triangle and its mark
     warn: svg('<path d="M12 3.6 21.2 19.6H2.8z"/><path d="M12 9.4v5"/><circle cx="12" cy="17" r=".9" class="f"/>'),
+    // the pause menu's: going on (a point to the right)
+    play: svg('<path d="M8.2 4.8v14.4L19.4 12z"/>'),
+    // one's figures: three bars on a ground line
+    status: svg('<path d="M3.8 20.4h16.4"/><path d="M7 17.4v-5.2M12 17.4V6.4M17 17.4V9.6" stroke-width="2.6"/>'),
+    // giving up: a flag on its pole
+    flag: svg('<path d="M5.8 21.2V3.2"/><path d="M5.8 4.2c2.5-1.5 4.9-1.5 7.1 0s4.6 1.5 6.9 0v8.6c-2.3 1.5-4.6 1.5-6.9 0s-4.6-1.5-7.1 0"/>'),
+    // leaving off to come back: a ribbon laid in a book
+    bookmark: svg('<path d="M6.8 3.4h10.4v17.4L12 16.6l-5.2 4.2z"/><path d="M9.4 7.4h5.2" opacity=".7"/>'),
+    // the tools of the debugger: a spanner
+    wrench: svg('<path d="M14.8 3.4a4.8 4.8 0 0 0-4.5 6.4L3.8 16.3a2 2 0 0 0 2.9 2.9l6.5-6.5a4.8 4.8 0 0 0 6.4-4.5l-2.8 2.8-2.6-.6-.6-2.6z"/>'),
   };
   const ICON = () => Object.assign({}, MORE, L.ICON || {});
   H.svg = (id) => ICON()[id] || '';
@@ -60,6 +70,7 @@
   .hs-lead b{color:var(--gold2);font-weight:700}
   .hs-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .hs-opts.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .hs-opts.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hs-opt{pointer-events:auto;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:74px;padding:11px 14px 12px;text-align:left;font:inherit;color:var(--text);
     background:rgba(10,8,6,.62);border:1px solid rgba(170,138,84,.22);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6);transition:border-color .12s,background .12s}
   .hs-opt:hover{border-color:var(--gold);background:rgba(30,24,16,.86)}
@@ -87,6 +98,11 @@
   .cls-wrap .hs-tabs{margin-top:0}
   .mc-wrap.hs-tabbed > h2.hs-h{margin-bottom:4px}
   html.m .hs-tab{min-height:44px;font-size:14px}
+  /* the pause menu's buttons: the drawing in the row's old gold, the gap of the emoji's space */
+  .pz-line .btn .hs-ic.pz-ic{width:20px;height:20px;margin:0 -3px 0 0;color:#dcc690;transition:color .12s}
+  .pz-line .btn .hs-ic.pz-ic svg{stroke-width:1.5}
+  .pz-line .btn:hover .hs-ic.pz-ic{color:#fff0c8}
+  .pz-line .btn.primary .hs-ic.pz-ic{color:inherit}
   `;
   { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
 
@@ -102,7 +118,7 @@
 
   // ---------------- the bench's two tabs: the classes (classes.js CL.select), their kits and branches (meta.js M.openClass) ----------------
   // go(id, cls): open that tab on that class. The two are one screen: its heading, these tabs, one button that leaves for the hall
-  const BENCH = [['select', 'クラスの選択'], ['tree', '初期装備・クラスの枝']];
+  const BENCH = [['select', 'クラスの選択'], ['tree', 'クラスの強化']];
   H.benchTabs = (go) => ({
     go,
     html: (on) => `<div class="hs-tabs" role="tablist">${BENCH.map(([id, t]) => `<button class="hs-tab${id === on ? ' on' : ''}" role="tab" data-hstab="${id}">${t}</button>`).join('')}</div>`,
@@ -110,20 +126,44 @@
     wire: (s, on, cls, leave) => s.querySelectorAll('[data-hstab]').forEach((b) => { b.onclick = () => { if (b.dataset.hstab === on) return; if (leave) leave(); sfx('click'); go(b.dataset.hstab, cls()); }; }),
   });
 
+  // ---------------- the pause menu: its buttons in the same line drawings as the row at the top right (its heading: ui.js UI.pause) ----------------
+  // (in the hall and in a run). The buttons are put in by more than one hand (ui.js UI.pause, the friends', a shared game's), so the
+  // drawings go in once all of them are done: the emoji at the head of each button's words is taken off and the drawing set before them.
+  const PZ = { 'p-resume': 'play', 'p-status': 'status', 'p-codex': 'codex', 'p-friends': 'bell', 'p-settings': 'settings', 'p-help': 'keys', 'p-dev': 'wrench', 'p-susp': 'bookmark' };
+  const EMO = /^[\s\p{Extended_Pictographic}️‍]+/u;
+  function pzDraw() {
+    const p = document.querySelector('#screens .panel'), h = p && p.querySelector(':scope > h2');
+    if (!h || p.classList.contains('pz-line') || !/PAUSED/.test(h.textContent)) return;
+    p.classList.add('pz-line');
+    p.querySelectorAll('.col .btn').forEach((b) => {
+      const id = b.id === 'p-quit' ? (/諦め/.test(b.textContent) ? 'flag' : 'door') : b.dataset.insp ? 'person' : PZ[b.id];
+      const t = [...b.childNodes].find((n) => n.nodeType === 3 && n.data.replace(EMO, '').trim()); if (!id || !t) return;
+      // (the emoji may already be a drawing of icons.js's by now: whatever stands before the words goes)
+      while (b.firstChild && b.firstChild !== t) b.removeChild(b.firstChild);
+      t.data = t.data.replace(EMO, '');
+      b.insertAdjacentHTML('afterbegin', H.ic(id, 'pz-ic'));
+    });
+  }
+  { const pz0 = G.ui.pause; G.ui.pause = function () { const r = pz0.apply(this, arguments); queueMicrotask(pzDraw); return r; }; }
+
   // ---------------- the firing range ----------------
   H.range = function (close) {
     const R = L.RANGE, cur = L.range(), Run = G.Run;
     const kinds = R.KINDS.map((k) => `<button class="hs-opt${k === cur.kind ? ' on' : ''}" data-kind="${k}"><em>選択中</em><b>${esc(R.KIND[k].name)}</b><small>${esc(R.KIND[k].desc)}</small></button>`).join('');
     const pows = R.POWERS.map((n) => `<button class="hs-opt${n === cur.power ? ' on' : ''}" data-pow="${n}"><em>選択中</em><small>エリア</small><span class="hs-n">${n}</span><small>体力 ${U.fmt(L.dummyHp(n))}</small></button>`).join('');
+    // 弾を減らさない: off (as in a run) or on, for your own guns only
+    const infs = [[0, '切', 'ランと同じく、撃つと減る。弾を込め直す。'], [1, '入', '撃っても減らない。']].map(([v, t, d]) => `<button class="hs-opt${!!v === !!cur.inf ? ' on' : ''}" data-inf="${v}"><em>選択中</em><b>${t}</b><small>${d}</small></button>`).join('');
     const s = G.ui.screen(`<div class="panel mt-wrap hs-wrap">${H.title('range', '試し撃ちの場')}
       <div class="hs-lead">東の壁の先に、的が3体。壁ぎわのレバーでも変えられる。</div>
       <div class="mt-sec">的の種類</div><div class="hs-opts">${kinds}</div>
       <div class="mt-sec">的の強さ</div><div class="hs-opts n4">${pows}</div>
       <div class="hs-note">体力は、${esc(Run.label())}のその深さの敵と同じ。難易度を変えると、合わせて変わる。</div>
+      <div class="mt-sec">弾を減らさない</div><div class="hs-opts n2">${infs}</div>
       <div class="mt-foot"><span class="hs-sp"></span><button class="btn" id="hs-back" data-esc>↩ ${H.leaveWord(close)}</button></div></div>`, 'dim mt-screen');
     const pull = () => { if (G.sfx.mech) G.sfx.mech('boltBack', 0, 0.9); else sfx('click'); };
     s.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => { if (b.dataset.kind === L.range().kind) return; pull(); L.setRange({ kind: b.dataset.kind }); H.range(close); }; });
     s.querySelectorAll('[data-pow]').forEach((b) => { b.onclick = () => { if (+b.dataset.pow === L.range().power) return; pull(); L.setRange({ power: +b.dataset.pow }); H.range(close); }; });
+    s.querySelectorAll('[data-inf]').forEach((b) => { b.onclick = () => { const v = b.dataset.inf === '1'; if (v === !!L.range().inf) return; pull(); L.setRange({ inf: v }); H.range(close); }; });
     s.querySelector('#hs-back').onclick = () => { sfx('back'); close(); };
     return s;
   };

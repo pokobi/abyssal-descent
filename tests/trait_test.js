@@ -63,13 +63,29 @@ window.T = {
     const room = await J(p, "T.yaw = 0; T.clean(); G.game.objective = null; T.as('assault'); return { room: T.room, ls: G.player.stats.lifesteal, crit: G.player.stats.critMul };");
     check(room.room >= 9, `a clear way of ${r2(room.room)} m ahead for the shots (the foes stand 5-6 m down it)`);
 
-    // ---------------- 吸血: 4% of the damage dealt comes back (it read w.trait, which no arm has, and never healed)
+    // ---------------- 吸血: 4% of the damage dealt comes back, 8% on the legendary ones (it read w.trait, which no arm has, and never healed)
     const ls = await J(p, `const P = T.as('assault'); const out = {};
       for (const id of ['s_viper', 'g_doom', 'f_phoenix', 's_wasp']) { T.clean(); const w = T.gun(id); const e = T.mk(5); const h0 = T.hurt(); T.fire(w); out[id] = { heal: P.hp - h0, lost: T.lost(e) }; }
-      T.clean(); return out;`);
+      T.clean(); out.pool = P.stats.maxHp * 0.2; return out;`);
     const rate = (x) => (x.lost > 0 ? x.heal / x.lost : -1);
-    check(near(rate(ls.s_viper), 0.04, 0.002) && near(rate(ls.g_doom), 0.04, 0.002) && near(rate(ls.f_phoenix), 0.04, 0.002) && ls.s_wasp.lost > 0 && ls.s_wasp.heal === 0,
-      `吸血: ブラッドヴァイパー, 終焉の咆哮 and 不死鳥の吐息 give back 4% of what they deal (${r2(rate(ls.s_viper))}, ${r2(rate(ls.g_doom))}, ${r2(rate(ls.f_phoenix))}); an arm without it none (${r2(ls.s_wasp.heal)})`);
+    // (what one shot drains comes out of the lifesteal pool, combat.js C.leech: at most 20% of max HP at once - a whole shotgun blast at 8% can meet it)
+    const want = (x, k) => Math.min(k, ls.pool / x.lost);
+    check(near(rate(ls.s_viper), 0.04, 0.002) && near(rate(ls.g_doom), want(ls.g_doom, 0.08), 0.004) && near(rate(ls.f_phoenix), want(ls.f_phoenix, 0.08), 0.004) && rate(ls.g_doom) > 0.05 && ls.s_wasp.lost > 0 && ls.s_wasp.heal === 0,
+      `吸血: ブラッドヴァイパー gives back 4% of what it deals, 終焉の咆哮 and 不死鳥の吐息 (legendary) 8% (${r2(rate(ls.s_viper))}, ${r2(rate(ls.g_doom))}, ${r2(rate(ls.f_phoenix))}); an arm without it none (${r2(ls.s_wasp.heal)})`);
+
+    // ---------------- 処刑: under 12% of its health a foe dies at once, not an elite (慈悲の一撃)
+    const ex = await J(p, `const P = T.as('assault'); const out = {};
+      for (const [k, frac, elite] of [['low', 0.11, false], ['high', 0.14, false], ['elite', 0.11, true]]) { T.clean(); const w = T.gun('p_mercy'); const e = T.mk(5, 0, 1e5); e.hp = e.maxHp * frac; if (elite) e.elite = true; T.fire(w); out[k] = { dead: !e.alive || e.hp <= 0, left: e.hp / e.maxHp }; }
+      T.clean(); return out;`);
+    check(ex.low.dead && !ex.high.dead && !ex.elite.dead, `処刑: a foe under 12% dies at once (${ex.low.dead}), one at 14% does not (${r2(ex.high.left)}), nor an elite under 12% (${r2(ex.elite.left)})`);
+
+    // ---------------- a legendary's trait goes further along its own numbers (the text tells the same numbers)
+    const lg = await J(p, `const W = G.weapons, out = {};
+      for (const id of ['s_swarm', 'p_twin', 'b_tempest', 's_frost', 'd_saint', 'a_crusader']) { const w = W.make(id), s = W.stats(w); out[id] = { rico: s.ricochet, ricoN: s.ricoN, dbl: s.doubleShot, el: s.elemChance, sh: s.shieldMul, pierce: s.pierce, txt: G.traitInfo(w.def).desc }; }
+      return out;`);
+    check(near(lg.s_swarm.rico, 0.75) && lg.s_swarm.ricoN === 4 && near(lg.p_twin.dbl, 0.5) && near(lg.b_tempest.el, 0.6) && near(lg.b_tempest.sh, 1.6) && near(lg.s_frost.el, 0.4) && lg.d_saint.pierce === 5 && lg.a_crusader.pierce === 2,
+      `legendary traits: 群蜂 75% x4, 双子 50%, テンペスト 60% / shield x1.6; a rare keeps the default (霜噛み 40%, クルセイダー pierce 2; 聖者 ${lg.d_saint.pierce})`);
+    check(/75%/.test(lg.s_swarm.txt) && /4回/.test(lg.s_swarm.txt) && /5体/.test(lg.d_saint.txt) && /60%/.test(lg.b_tempest.txt), `the text tells the gun's own numbers (${lg.s_swarm.txt} / ${lg.d_saint.txt})`);
 
     // ---------------- 撃破で即装填: a kill fills the cylinder
     const kr = await J(p, `const P = T.as('assault'); const W = G.weapons; const out = {};

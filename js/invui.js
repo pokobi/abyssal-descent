@@ -956,7 +956,7 @@
     } else {
       body += `<div class="ivt-d">${U.esc(d.desc || '')}</div>`;
       // (a weapon's own description is one line of character: what its trait does is told here, with the numbers)
-      const T = d.trait && G.WEAPON_TRAITS && G.WEAPON_TRAITS[d.trait];
+      const T = d.kind === 'weapon' ? G.traitInfo(d) : null;
       if (T && it.type !== 'melee') body += `<div class="ivt-fx">${T.icon} ${T.name}：${T.desc}</div>`;
       else if (d.traitDesc) body += `<div class="ivt-fx">✦ ${d.traitDesc}</div>`;
     }

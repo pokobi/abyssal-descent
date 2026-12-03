@@ -1,7 +1,7 @@
 'use strict';
 // The ping and the chat alone (js/coop/team.js), with the network off - nothing to send them to: in the hall of descent, in a run (a spot,
-// a foe followed, danger by two quick presses, the marks going in time), in the training (Enter and the wheel still move its pages on, H
-// still pings) and on a phone (the short calls behind their button). The key settings name the ping without a word of co-op; the
+// a foe followed, danger by two quick presses, the marks going in time), back in the hall with the guide's card up (Enter, the wheel and
+// H do what they always do) and on a phone (the short calls behind their button). The key settings name the ping without a word of co-op; the
 // pause menu alone says the keys and nothing of teammates; Enter never stops the game nor opens over a menu.
 //   COOP_PORT=n node tests/coop/alone_test.js
 const path = require('path');
@@ -81,23 +81,23 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(t1 > t0, `the world goes on while typing (${t0} -> ${t1})`);
     await p.eval("typed('Escape'); 1");
     check(await p.eval('!G.Coop.chatting'), 'Escape shuts the box');
-    // ---- the training ----
-    await p.eval('G.renderer.compile = () => {}; G.Warm = null; G.Tutorial.start(); 1');
-    await p.running();
-    await p.eval('play(); 1');
-    const info = await p.eval('(() => { const i = G.Tutorial.STEPS.findIndex((s) => s.info); if (i < 0) return -1; G.Tutorial.goto(i); return i; })()');
-    if (info >= 0) {
-      await p.frames(3);
-      const s0 = await p.eval('(window.__st = G.Tutorial.state(), 1)');
-      let moved = false;
-      for (let i = 0; i < 5 && !moved; i++) { await p.eval("play(); key('Enter'); 1"); await p.frames(3); moved = await p.eval('G.Tutorial.state() !== window.__st'); }
-      check(s0 && moved && !(await p.eval('G.Coop.chatting')), 'the training: Enter moves its page on, no chat opened');
-      await p.eval(`G.Tutorial.goto(${info}); 1`); await p.frames(3);
-      const n0 = await p.eval('marks().length');
-      await p.eval('window.__st = G.Tutorial.state(); play(); wheel(); 1'); await p.frames(4);
-      check(await p.eval(`marks().length === ${n0} && G.Tutorial.state() !== window.__st`), 'the training: the wheel moves its page on, no ping');
-    } else check(false, 'the training has a page to read');
-    check(await press(p, 'KeyH', 'marks().length > 0'), 'the training: H pings');
+    // ---- the guide's card up in the hall: the chat and the ping are as ever ----
+    await p.eval("G.game.dev = null; G.Lobby.enter(); play(); G.Guide.restart(); 1");
+    await p.until("G.game.stage === 'lobby' && !!document.querySelector('#guide.on')", 30000).catch(() => {});
+    await p.eval('play(); 1'); await p.frames(3);
+    check(await p.eval("!!document.querySelector('#guide.on')"), 'the guide: its card is up in the hall');
+    await p.eval("play(); key('Enter'); 1");
+    check(await p.eval("G.Coop.chatting === true && G.game.state === 'playing'"), 'the guide up: Enter opens the chat');
+    await p.eval("typed('Escape'); 1");
+    check(await p.eval('!G.Coop.chatting'), 'the guide up: Escape shuts the box');
+    let n0 = await p.eval('marks().length');
+    let wp = false;
+    for (let i = 0; i < 5 && !wp; i++) { await p.eval('play(); wheel(); 1'); await p.frames(4); wp = await p.eval(`marks().length > ${n0}`); }
+    check(wp, 'the guide up: the wheel pings');
+    // (a press soon after the last ping is the danger call, which takes that ping's place: a moment between them)
+    await sleep(700);
+    n0 = await p.eval('marks().length');
+    check(await press(p, 'KeyH', `marks().length > ${n0}`), 'the guide up: H pings');
     check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | '));
     p.close();
     // ---- a phone ----

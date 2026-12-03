@@ -28,8 +28,9 @@
     const s = Object.assign({}, d);
     s.shieldMul = d.shieldMul || 1; s.critChance = 0; s.pierce = d.pierce || 0; s.ricochet = 0; s.lifesteal = 0; s.explo = 0; s.moveSpread = 0; s.crouchRecoil = 0; s.melee = 0; s.ammoSave = 0; s.eliteDmg = 0;
     s.elem = d.element || null; s.elemChance = d.elemChance || (d.element ? 0.25 : 0);
-    if (d.trait && ELEM_OF[d.trait]) { s.elem = ELEM_OF[d.trait][0]; s.elemChance = Math.max(s.elemChance, ELEM_OF[d.trait][1]); if (d.trait === 'shock') s.shieldMul *= 1.3; }
-    if (d.trait === 'ricochet') s.ricochet += 0.4;
+    const tp = d.tp || {}; // (the trait's numbers, this gun's own: data_weapons.js TP / TP_OF)
+    if (d.trait && ELEM_OF[d.trait]) { s.elem = ELEM_OF[d.trait][0]; s.elemChance = Math.max(s.elemChance, tp.p || ELEM_OF[d.trait][1]); if (d.trait === 'shock') s.shieldMul *= tp.sh || 1.3; }
+    s.ricoN = 2; if (d.trait === 'ricochet') { s.ricochet += tp.p; s.ricoN = tp.n; }
     for (const slot in w.atts) {
       const a = G.ATT_BY_ID[w.atts[slot]]; if (!a) continue;
       for (const k in a.mods) {
@@ -58,7 +59,7 @@
     s.ricochet += st.ricochet;
     s.ammoSave += st.ammoSave;
     s.critChance += 0;
-    s.doubleShot = (st.doubleShot || 0) + (d.trait === 'double' ? 0.25 : 0);
+    s.doubleShot = (st.doubleShot || 0) + (d.trait === 'double' ? tp.p : 0);
     s.sprintFire = !!s.sprintFire;
     // 疾風の銃床: the gun is carried as lightly as the plain knife (GALE_MOVE, m_basic's moveMul), whatever its weight - a faster gun keeps its own
     if (s.galeFire) s.moveMul = Math.max(s.moveMul || 1, W.GALE_MOVE);
@@ -1337,8 +1338,8 @@
       W.trigBuf = 0;
       return W.animate(dt, s);
     }
-    const interval = 60 / s.rpm / (s.trait === 'rampUp' || w.def.trait === 'rampUp' ? 1 + Math.min(0.6, w.ramp) : 1);
-    if (w.def.trait === 'rampUp') { if (trig) w.ramp += dt * 0.25; else w.ramp = Math.max(0, w.ramp - dt); }
+    const interval = 60 / s.rpm / (s.trait === 'rampUp' || w.def.trait === 'rampUp' ? 1 + Math.min(w.def.tp ? w.def.tp.max : 0.6, w.ramp) : 1);
+    if (w.def.trait === 'rampUp') { if (trig) w.ramp += dt * w.def.tp.up; else w.ramp = Math.max(0, w.ramp - dt); }
     if (s.flame) {
       if (trig) { if (!W.flameLoop) W.flameLoop = G.sfx.loop('flame'); if (W.cool <= COOL_EPS) { W.cool = due() + interval; W.fireFlame(w, s); } }
       else if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; }
@@ -1595,7 +1596,7 @@
         knock: (s.trait === 'knockback' || w.def.trait === 'knockback' ? 8 : 0) + (P.stats.knock ? 3 : 0) + (pellets > 1 ? 0.6 : 0.3),
         lowHit: hp.y < h.e.pos.y + h.e.height * 0.35, lifesteal: s.lifesteal || 0,
       };
-      if (w.def.trait === 'execute' && !h.e.boss && h.e.hp < h.e.maxHp * 0.2) info.forceExecute = true;
+      if (w.def.trait === 'execute' && !h.e.boss && !h.e.elite && h.e.hp < h.e.maxHp * w.def.tp.hp) info.forceExecute = true; // (処刑: not on guardians nor elites)
       // 消音の極意: a foe that is not on to you (cannot see you, or is after a decoy) takes more
       if (s.hush && (!h.e.hasLOS || (G.combat.getDecoy && G.combat.getDecoy()))) info.hushMul = 1 + s.hush;
       let dmg = s.dmg * fall * pmul * (info.hushMul || 1) * (1 + (s.soulAmmo ? soulOf(w) : 0)); // (魂喰らい: what the arm has taken so far)
@@ -1604,8 +1605,8 @@
       G.combat.damageEnemy(h.e, dmg, info);
       if (s.focusShot && G.Classes) G.Classes.focusHit(h.e, info, s); // the gauge back on a head, 一発入魂's rounds (狙撃手)
       if (s.beam) { G.fx.sparks(hp, null, 12, 0x9fd4ff, 8); G.fx.flash(hp, 0x9fd4ff, 30, 0.12, 6); }
-      if (s.explo || w.def.trait === 'explosiveRounds') G.combat.explode(hp, 1.6, s.dmg * 0.6 * fall, { src: 'explosion', small: true, proc: true });
-      if (w.def.trait === 'chainHit' && Math.random() < 0.5) { G.combat.chain(h.e, 2, s.dmg * 0.5, 9, { src: 'bullet', proc: true }); G.fx.strike(h.e.centerPos()); }
+      if (s.explo || w.def.trait === 'explosiveRounds') G.combat.explode(hp, w.def.trait === 'explosiveRounds' ? Math.max(1.6, w.def.tp.r) : 1.6, s.dmg * (w.def.trait === 'explosiveRounds' ? Math.max(0.6, w.def.tp.k) : 0.6) * fall, { src: 'explosion', small: true, proc: true });
+      if (w.def.trait === 'chainHit' && Math.random() < w.def.tp.p) { G.combat.chain(h.e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(h.e.centerPos()); }
       if (s.chain) { G.combat.chain(h.e, s.chain, s.dmg * 0.6, 8, { src: 'bullet', proc: true, elem: 'shock', elemChance: 0.3 }); if (Math.random() < 0.35) G.fx.strike(h.e.centerPos()); }
       if (w.def.trait === 'shock' && Math.random() < 0.2) G.fx.strike(h.e.centerPos());
       if (w.def.trait === 'headhunter' && info.head) G.combat.refillN(2);
@@ -1618,7 +1619,7 @@
       if (G.MythicStage && w.def.mythic) G.MythicStage.hit(w, h.e, hp, info, s);
       if (w.def.pull || s.pull) { /* projectile only */ }
       // ricochet to another enemy
-      if (depth < 2 && (Math.random() < s.ricochet || P.temps.has('ricostorm'))) {
+      if (depth < (s.ricoN || 2) && (Math.random() < s.ricochet || P.temps.has('ricostorm'))) {
         const t2 = G.enemies.nearest(hp, 16, h.e);
         if (t2) {
           const d2 = t2.centerPos().sub(hp).normalize();
@@ -1681,7 +1682,7 @@
       headMul: s.headMul, pierce: s.pierce || 0, life: 6,
       info: { src: 'bullet', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), shieldMul: s.shieldMul, critBonus: s.critChance, headMul: s.headMul, eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 },
     };
-    if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 }; if (w.def.trait === 'cluster') base.cluster = 4; }
+    if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 }; if (w.def.trait === 'cluster') { base.cluster = w.def.tp.n; base.clusterK = w.def.tp.k; } }
     // (a grenade launcher's or a rocket launcher's round throws you too when it goes off near you: combat.js C.selfKnock)
     if (pj.explode && (w.def.arch === 'gl' || w.def.arch === 'rocket')) base.info.launcher = true;
     if (pj.fuse) { base.fuse = pj.fuse; base.bounce = !!pj.bounce; }
@@ -1709,7 +1710,7 @@
     if (!pj.explode) {
       const ads = P.adsActive;
       base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (隠密, 魔弾の引鉄, 神の眼, 急所穿ち)
-      if (w.def.trait === 'chainHit') hits.push((e) => { if (Math.random() < 0.5) { G.combat.chain(e, 2, s.dmg * 0.5, 9, { src: 'bullet', proc: true }); G.fx.strike(e.centerPos()); } }); // 連鎖雷 (雷霆弩)
+      if (w.def.trait === 'chainHit') hits.push((e) => { if (Math.random() < w.def.tp.p) { G.combat.chain(e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(e.centerPos()); } }); // 連鎖雷 (雷霆弩)
       if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // 魔弾の引鉄
       if (s.focusShot && G.Classes) hits.push((e, hp, info) => G.Classes.focusHit(e, info, s)); // 狙撃手: the gauge back on a head
     }
@@ -1746,7 +1747,7 @@
     base.onDetonate = (p) => {
       const at = p.pos.clone();
       G.abilities.grenadeEffect(gid, at, p.dmg, { r: p.explode, k: kz, info: xi, elem2, elemChance2: s.elemChance });
-      if (pand) for (let i = 0; i < 4; i++) G.combat.spawnProjectile({ kind: 'grenade', pos: at.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-6, 6), U.rand(5, 9), U.rand(-6, 6)), grav: 18, owner: 'player', dmg: d0 * 0.4, explode: pj.explode * 0.6, fuse: U.rand(0.5, 1.0), bounce: true, info: Object.assign({}, plain, { small: true, isCluster: true }) });
+      if (pand) for (let i = 0; i < w.def.tp.n; i++) G.combat.spawnProjectile({ kind: 'grenade', pos: at.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-6, 6), U.rand(5, 9), U.rand(-6, 6)), grav: 18, owner: 'player', dmg: d0 * w.def.tp.k, explode: pj.explode * 0.6, fuse: U.rand(0.5, 1.0), bounce: true, info: Object.assign({}, plain, { small: true, isCluster: true }) });
     };
   };
   // ---- a grenade launcher brings throwables the first time it is yours (data_weapons.js G.GL_GIFT), however it came (the start, a

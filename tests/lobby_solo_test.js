@@ -1,12 +1,13 @@
 'use strict';
 // The hall of descent (js/lobby.js), played alone: the title stands in it and goes in without loading anything; the first time in, the
-// training is offered; the stations show their prompt and open their screens (and go back); what is drawn stops you, and nothing that is
+// guide's first goal is up and nothing is asked; the stations show their prompt and open their screens (and go back); what is drawn stops you, and nothing that is
 // not (G.LobbyLook.solids against the colliders, the stations' plain footprints); the bench puts a class on at once (its kit in
-// hand); the hall's rules (no damage, nothing used up, a cooldown a fifth, the ultimate ten seconds at most, no record slot); the firing
+// hand); the hall's rules (no damage, no throwable used up, every wait after a use one second at most, the guns running dry and reloading
+// unless the range's 弾を減らさない is on, no record slot); the words of the merit table and the bench's second tab; the firing
 // range (its numbers, the targets standing up again, statuses and reactions taken, no reward and no record, the levers); the hooks a shared
 // game takes over (G.Lobby.hooks); the lift (counted while stood on, given up by stepping off, held by canDescend, then the run in the next
-// free record, with the class put on); the run's shaders made while standing there; a record taken up at the stele; back after a death and after the
-// training; and a page reloaded after a lost drawing context comes back into the hall, on the pause menu.
+// free record, with the class put on); the run's shaders made while standing there; a record taken up at the stele; back after a death;
+// and a page reloaded after a lost drawing context comes back into the hall, on the pause menu.
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -30,17 +31,21 @@ const PORT = +process.env.COOP_PORT || 9995;
     const t0 = await J("window.__w0 = G.world; return { lobby: !!G.world.lobby, btn: [...document.querySelectorAll('.title-menu .btn')].map((b) => b.id).join() };");
     check(t0.lobby && t0.btn === 't-enter,t-settings', 'the title stands in the hall of descent, with 入る / 設定 only ' + JSON.stringify(t0));
     await p.eval("document.getElementById('t-enter').click(); 1"); await sleep(500);
-    const e1 = await J("return { act: G.Lobby.active, same: G.world === window.__w0, stage: G.game.stage, area: G.game.area, slot: G.game.slot, hud: document.body.classList.contains('in-lobby'), ask: /訓練を受けますか/.test(document.getElementById('screens').textContent), runs: G.save.data.records.runs || 0, used: G.game.slotsUsed() };");
+    const e1 = await J("return { act: G.Lobby.active, same: G.world === window.__w0, stage: G.game.stage, area: G.game.area, slot: G.game.slot, hud: document.body.classList.contains('in-lobby'), ask: document.querySelectorAll('#screens > *').length > 0, guide: G.Guide && G.Guide.state().step, runs: G.save.data.records.runs || 0, used: G.game.slotsUsed() };");
     check(e1.act && e1.same && e1.stage === 'lobby' && e1.area === 0 && e1.slot === null && e1.hud, 'in at once: the same world (nothing loaded), area 0, no record slot, coins and clock off the HUD ' + JSON.stringify(e1));
-    check(e1.ask, 'the first time in, the training is offered');
-    await p.eval("[...document.querySelectorAll('#screens .choice')].find((c) => /今は受けない/.test(c.textContent)).click(); play()"); await sleep(200);
+    check(!e1.ask && e1.guide === 'look', 'the first time in, nothing is asked: the guide\'s first goal is up ' + JSON.stringify([e1.ask, e1.guide]));
+    await p.eval('play()'); await sleep(200);
     await p.eval("G.ui.clearScreen(); G.game.toTitle(); G.Lobby.enter(); 1"); await sleep(400);
-    const e2 = await J("return { act: G.Lobby.active, ask: /訓練を受けますか/.test(document.getElementById('screens').textContent), runs: G.save.data.records.runs || 0, used: G.game.slotsUsed(), saved: !!G.game.loadRun(1) };");
-    check(e2.act && !e2.ask, 'the second time in, it is not asked again');
+    const e2 = await J("return { act: G.Lobby.active, ask: document.querySelectorAll('#screens > *').length > 0, runs: G.save.data.records.runs || 0, used: G.game.slotsUsed(), saved: !!G.game.loadRun(1) };");
+    check(e2.act && !e2.ask, 'the second time in, nothing is asked either');
     check(e2.runs === e1.runs && e2.used === 0 && !e2.saved, 'standing in the hall counts no run and saves no record');
     // ---- the pause menu here
     const pz = await J("G.game.state = 'paused'; G.ui.pause(); const q = document.querySelector('#p-quit'); const t = document.getElementById('screens').textContent; play(); return { q: q && q.textContent, hall: /降下口/.test(t), area: /エリア 0/.test(t) };");
     check(/タイトルへ/.test(pz.q || '') && pz.hall && !pz.area, 'the pause menu: to the title, and the hall\'s name where the area\'s number is ' + JSON.stringify(pz));
+    // its heading and every button: the row's line drawings, nothing else before the words
+    await p.eval("G.game.state = 'paused'; G.ui.pause(); 1"); await sleep(100);
+    const pzi = await J("const bs = [...document.querySelectorAll('#screens .panel .col .btn')]; const r = { n: bs.length, drawn: bs.filter((b) => b.firstElementChild && b.firstElementChild.classList.contains('pz-ic') && b.firstElementChild === b.firstChild && b.querySelectorAll('.hs-ic').length === 1 && !b.querySelector('.gx')).length, head: !!document.querySelector('#screens .panel > h2.hs-h .hs-ic svg'), q: (document.querySelector('#p-quit') || {}).textContent }; play(); return r;");
+    check(pzi.n >= 6 && pzi.drawn === pzi.n && pzi.head && pzi.q === 'タイトルへ', 'the pause menu: a line drawing at its heading and before each button\'s words ' + JSON.stringify(pzi));
 
     // ---- the prompts
     const S = await J('return G.Lobby.LAYOUT.stations;');
@@ -81,20 +86,20 @@ const PORT = +process.env.COOP_PORT || 9995;
     };
     const os = [
       ['stele', '#screens .ls-a [data-d]', /難易度の碑[\s\S]*難易度[\s\S]*途中の記録/],
-      ['armory', '.cls-item', /装備台[\s\S]*クラスの選択[\s\S]*初期装備・クラスの枝[\s\S]*にする/],
+      ['armory', '.cls-item', /装備台[\s\S]*クラスの選択[\s\S]*クラスの強化[\s\S]*にする/],
       ['codex', '.cx-tab[data-t="rec"].on', /全体の記録[\s\S]*挑戦回数/, "document.querySelector('.cx-tab[data-t=\"rec\"]').click(); document.querySelector('.cx-item') && document.querySelector('.cx-item').click(); 1"],
-      ['training', '#screens .choice', /訓練場[\s\S]*訓練を始める/],
+      ['training', '#screens .hs-opt', /手引き[\s\S]*最初から[\s\S]*操作の一覧/],
       ['bell', '#screens .fr-wrap', /フレンド[\s\S]*自分のコード[\s\S]*入り方/],
     ];
     for (const [id, sel, re, then] of os) { const r = await open(id, sel, re, then); check(r.ok, `${S[id].name}: its screen opens, and goes back to the hall ` + (r.ok ? '' : JSON.stringify(r).slice(0, 500))); }
     check(await J("G.Lobby.open('stele'); const d = !document.querySelector('#screens [data-go]') && document.querySelectorAll('#screens .ls-rec.none').length === 3; document.querySelector('#ls-close').click(); play(); return d;"), 'the stele: no record to take up, its three slots empty');
     // the firing range's screen: the kinds and strengths as cards, the one chosen marked; a pick sets the targets; Esc leaves (one step)
-    const rs = await J(`play(); G.Lobby.setRange({ kind: 'plain', power: 1 }); G.Lobby.open('range'); const o = { t: document.getElementById('screens').textContent.replace(/\s+/g, ' '), n: document.querySelectorAll('#screens .hs-opt').length, on: [...document.querySelectorAll('#screens .hs-opt.on')].map((e) => e.dataset.kind || e.dataset.pow).join() };
-      document.querySelector('#screens [data-kind="armored"]').click(); o.kind = G.Lobby.range().kind; o.on2 = [...document.querySelectorAll('#screens .hs-opt.on')].map((e) => e.dataset.kind || e.dataset.pow).join();
+    const rs = await J(`play(); G.Lobby.setRange({ kind: 'plain', power: 1 }); G.Lobby.open('range'); const o = { t: document.getElementById('screens').textContent, n: document.querySelectorAll('#screens .hs-opt').length, on: [...document.querySelectorAll('#screens .hs-opt.on')].map((e) => e.dataset.kind || e.dataset.pow || 'inf' + e.dataset.inf).join() };
+      document.querySelector('#screens [data-kind="armored"]').click(); o.kind = G.Lobby.range().kind; o.on2 = [...document.querySelectorAll('#screens .hs-opt.on')].map((e) => e.dataset.kind || e.dataset.pow || 'inf' + e.dataset.inf).join();
       document.querySelector('#screens [data-pow="7"]').click(); o.pow = G.Lobby.range().power; o.shield = G.Lobby.dummies().every((d) => d.maxShield > 0);
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); o.st = G.game.state; o.gone = !document.querySelector('#screens .screen'); G.Lobby.setRange({ kind: 'plain', power: 1 }); play(); return o;`);
-    check(/試し撃ちの場[\s\S]*的の種類[\s\S]*的の強さ[\s\S]*閉じる/.test(rs.t) && rs.n === 7 && rs.on === 'plain,1', 'the firing range: its screen, three kinds and four strengths, the ones set marked ' + JSON.stringify([rs.n, rs.on]));
-    check(rs.kind === 'armored' && rs.on2 === 'armored,1' && rs.pow === 7 && rs.shield, 'a kind and a strength picked there set the targets ' + JSON.stringify(rs));
+    check(/試し撃ちの場[\s\S]*的の種類[\s\S]*的の強さ[\s\S]*閉じる/.test(rs.t) && rs.n === 9 && rs.on === 'plain,1,inf0', 'the firing range: its screen, three kinds, four strengths and 弾を減らさない off / on, the ones set marked ' + JSON.stringify([rs.n, rs.on]));
+    check(rs.kind === 'armored' && rs.on2 === 'armored,1,inf0' && rs.pow === 7 && rs.shield, 'a kind and a strength picked there set the targets ' + JSON.stringify(rs));
     check(rs.gone && rs.st !== 'modal', 'Esc closes it, back to the hall ' + JSON.stringify([rs.st, rs.gone]));
     // the bench's class screen: Esc is its 閉じる too
     const ce = await J(`play(); G.Lobby.open('armory'); const t = (document.querySelector('#cls-back') || {}).textContent; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); const o = { t, gone: !document.querySelector('#screens .cls-wrap'), st: G.game.state }; play(); return o;`);
@@ -131,12 +136,60 @@ const PORT = +process.env.COOP_PORT || 9995;
     // ---- the rules of the hall
     const ru = await J(`const P = G.player, C = G.combat, A = G.abilities; const h0 = P.hp; C.damagePlayer(60, { src: 'test' }); const h1 = P.hp;
       const g = Object.keys(P.grenades || {}).find((k) => P.grenades[k] > 0); const n0 = g ? P.grenades[g] : -1; if (g) A.grenSpend(g); const n1 = g ? P.grenades[g] : -1;
-      const s = P.skills.find((x) => x && !A.isUlt(x)), u = P.skills.find((x) => x && A.isUlt(x)); s._lbCd = 0; s.cd = 10; u._lbCd = 0; u.cd = 115; G.Lobby.tick(0.016);
-      return { h0, h1, g, n0, n1, inf: !!(P.devMods && P.devMods.infAmmo), s: s.cd, u: u.cd };`);
+      const s = P.skills.find((x) => x && !A.isUlt(x)), u = P.skills.find((x) => x && A.isUlt(x));
+      // each as its use sets it: the skill and the ultimate (A.consume), the grapple let go (Player.detachGrapple), the pile driver landed
+      s.cd = 0; u.cd = 0; A.consume(s); A.consume(u); const full = [A.cdOf(s), A.cdOf(u), G.grappleCdOf(P.stats), P.pileCdMax()];
+      P.grapple.state = 'attached'; P.detachGrapple(false); P.grapple.state = 'none'; P.pileCd = P.pileCdMax();
+      G.Lobby.tick(0.016);
+      return { h0, h1, g, n0, n1, inf: !!(P.devMods && P.devMods.infAmmo), full, s: s.cd, u: u.cd, gr: P.grappleCd, pile: P.pileCd, cap: G.Lobby.HALL_CD };`);
     check(ru.h1 === ru.h0, 'no damage taken in the hall ' + JSON.stringify([ru.h0, ru.h1]));
-    check(ru.inf && ru.n1 === ru.n0 && ru.n0 > 0, 'nothing used up: the magazine is endless, a throw leaves the count as it was ' + JSON.stringify([ru.g, ru.n0, ru.n1]));
-    check(ru.s > 1.9 && ru.s <= 2 && ru.u === 10, 'a skill\'s cooldown a fifth (10 s → 2 s), the ultimate\'s ten seconds at most ' + JSON.stringify([ru.s, ru.u]));
-    await p.eval("for (const s of G.player.skills) if (s) { s.cd = 0; s._lbCd = 0; } 1");
+    check(!ru.inf && ru.n1 === ru.n0 && ru.n0 > 0, 'a throw leaves the count as it was; the guns are not endless by default ' + JSON.stringify([ru.g, ru.n0, ru.n1, ru.inf]));
+    check(ru.cap === 1 && ru.full.every((x) => x > 1) && [ru.s, ru.u, ru.gr, ru.pile].every((x) => x > 0.9 && x <= 1), 'every wait after a use is one second at most: the skill, the ultimate, the grapple, the pile driver ' + JSON.stringify(ru));
+    // the HUD's rings measure against the second (a wait half gone shows half), and count down to ready within it
+    const hr = await J(`const P = G.player, A = G.abilities, U = G.ui, i = P.skills.findIndex((x) => x && !A.isUlt(x)), s = P.skills[i]; s.cd = 0.5; P.grappleCd = 0.5; U.update(0.016);
+      const rd = (el) => ({ p: el.querySelector('.cd').style.getPropertyValue('--p'), t: el.querySelector('.cdt').textContent });
+      return { sk: rd(U.abEls[i]), gr: rd(U.grEl), cap: G.Lobby.cdCap(30) };`);
+    check(hr.cap === 1 && hr.sk.p === '50%' && hr.gr.p === '50%' && hr.sk.t === '0.5' && hr.gr.t === '0.5', 'the HUD measures the hall\'s waits against one second: half a second left shows half the ring and 0.5 ' + JSON.stringify(hr));
+    await p.gameFor(1.2);
+    const rr = await J(`const P = G.player, A = G.abilities; return { cd: P.skills.filter(Boolean).map((s) => s.cd), gr: P.grappleCd, pile: P.pileCd, ready: P.skills.filter(Boolean).every((s) => A.ready(s)) };`);
+    check(rr.ready && rr.gr <= 0 && rr.pile <= 0, 'a second later all of them are ready again ' + JSON.stringify(rr));
+    // a charge skill: one charge back a second
+    const cg = await J(`const P = G.player, A = G.abilities; window.__sk2 = P.skills[2]; const d = A.makeSlot('dash'); P.skills[2] = d; A.update(0.001); const m = d.maxCharges;
+      A.consume(d); A.consume(d); G.Lobby.tick(0.016); return { m, c: d.charges, cd: d.cd, full: A.cdOf(d) };`);
+    await p.gameFor(1.15);
+    const ch2 = await J(`const d = G.player.skills[2]; const o = { c: d.charges, cd: d.cd }; return o;`);
+    check(cg.m === 2 && cg.c === 0 && cg.cd <= 1 && cg.full > 1 && ch2.c >= 1, 'a charge skill gets a charge back in a second ' + JSON.stringify([cg, ch2]));
+    await p.gameFor(1.1);
+    check(await p.eval('G.player.skills[2].charges === 2'), 'and the next one a second after that');
+    await p.eval("G.player.skills[2] = window.__sk2; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); for (const s of G.player.skills) if (s) s.cd = 0; 1");
+    // the guns: a shot takes a round, a reload fills the magazine, the HUD shows the count
+    const am = await J(`const P = G.player, W = G.weapons; P.meleeMode = false; const w = P.weapon, s = W.stats(w); w.mag = s.mag; const m0 = w.mag;
+      for (let i = 0; i < 8; i++) W.shoot(w, W.stats(w)); const m1 = w.mag; G.ui.update && G.ui.update(0.016); const hud = document.getElementById('ammo-mag').textContent;
+      W.startReload(w, W.stats(w)); return { m0, m1, hud, rl: !!w.reloading, dur: w.reloadDur || 0 };`);
+    check(am.m1 < am.m0 && am.hud === String(am.m1) && am.rl, 'in the hall a shot takes a round (the HUD counts it) and the gun reloads ' + JSON.stringify(am));
+    await p.gameFor(Math.min(6, am.dur + 0.6));
+    const am2 = await J(`const P = G.player, w = P.weapon; return { mag: w.mag, full: G.weapons.stats(w).mag, rl: !!w.reloading };`);
+    check(!am2.rl && am2.mag === am2.full, 'the reload fills the magazine ' + JSON.stringify(am2));
+    // the range's 弾を減らさない: its two cards, off at first; on, a shot takes nothing and the HUD shows ∞; off again, as before
+    const inf = await J(`play(); G.Lobby.open('range'); const o = { t: document.getElementById('screens').textContent, on: (document.querySelector('#screens .hs-opt.on[data-inf]') || {}).dataset };
+      o.on0 = o.on && o.on.inf; document.querySelector('#screens [data-inf="1"]').click(); o.on1 = (document.querySelector('#screens .hs-opt.on[data-inf]') || { dataset: {} }).dataset.inf;
+      const P = G.player, W = G.weapons, w = P.weapon; o.st = P.stats.infAmmo; const m0 = w.mag; for (let i = 0; i < 6; i++) W.shoot(w, W.stats(w)); o.same = w.mag === m0;
+      G.ui.update && G.ui.update(0.016); o.hud = document.getElementById('ammo-mag').textContent; o.keep = G.Lobby.range().inf;
+      document.querySelector('#screens [data-inf="0"]').click(); o.st2 = P.stats.infAmmo; for (let i = 0; i < 3; i++) W.shoot(w, W.stats(w)); o.less = w.mag < m0;
+      G.ui.update && G.ui.update(0.016); o.hud2 = document.getElementById('ammo-mag').textContent; delete o.on; document.querySelector('#hs-back').click(); play(); return o;`);
+    check(/弾を減らさない[\s\S]*切[\s\S]*入/.test(inf.t) && inf.on0 === '0' && inf.on1 === '1', 'the firing range: 弾を減らさない, off at first, turned on there ' + JSON.stringify([inf.on0, inf.on1]));
+    check(inf.st > 0 && inf.same && inf.hud === '∞' && inf.keep === true, 'on: a shot takes no round, the HUD shows ∞ ' + JSON.stringify(inf));
+    check(!(inf.st2 > 0) && inf.less && inf.hud2 !== '∞', 'off again: the rounds run down as before ' + JSON.stringify(inf));
+    // what the merit table and the bench's second tab are called, and the line that says what they are for
+    const mw = await J(`play(); const o = {}; G.Lobby.open('merit'); const t = document.getElementById('screens').textContent; o.table = /共通の強化[^]*クラスの強化/.test(t); o.lead = t.includes('ランで得た功績で、次の出発を強くする。いつでも払い戻せる。');
+      o.how = t.includes('守護者を倒すか、クリアすると功績が入る。') === !(G.Meta.got() > 0);
+      document.querySelector('#screens [data-c="soldier"]').click(); o.head = (document.querySelector('#screens .mc-wrap h2') || {}).textContent; o.lead2 = document.getElementById('screens').textContent.includes('次の出発を強くする');
+      G.ui.clearScreen(); play(); G.Lobby.open('armory'); document.querySelector('#screens [data-hstab="tree"]').click(); o.tab = (document.querySelector('#screens .hs-tab.on') || {}).textContent; o.lead3 = document.getElementById('screens').textContent.includes('次の出発を強くする');
+      const all = document.getElementById('screens').textContent; o.old = /育成|枝/.test(all + t); G.ui.clearScreen(); play();
+      const card = G.Lobby.STATIONS.merit.info(); o.desc = card.desc; return o;`);
+    check(mw.table && mw.lead && mw.how, 'the merit table: 共通の強化 and クラスの強化, the line saying what they are for (and, before any merit, how it comes) ' + JSON.stringify(mw));
+    check(/兵士の強化/.test(mw.head || '') && mw.lead2 && mw.tab === 'クラスの強化' && mw.lead3 && !mw.old, 'a class\'s screen is 兵士の強化; the bench\'s second tab クラスの強化, with the line; no 育成 or 枝 left ' + JSON.stringify(mw));
+    check(mw.desc === '功績で、次の出発を強くする。', 'the stand\'s card: 功績で、次の出発を強くする。 ' + JSON.stringify(mw.desc));
 
     // ---- the firing range
     const fr = await J(`const D = G.Lobby.dummies(), T = D[0], R = G.save.data.records, run = G.game.run, cx = JSON.stringify(G.save.data.codex).length;
@@ -185,6 +238,11 @@ const PORT = +process.env.COOP_PORT || 9995;
     const dn = await J("const P = G.player; return { st: G.game.stage, area: G.game.area, slot: G.game.slot, diff: G.game.run.diff && G.game.run.diff.id, cls: P.cls, gun: P.weapons[0].id === G.Classes.BY.mage.gun, inf: !!(P.devMods && P.devMods.infAmmo), act: G.Lobby.active, runs: G.save.data.records.runs || 0, hud: document.body.classList.contains('in-lobby'), dummies: G.enemies.list.filter((e) => e.lobbyDummy).length, fade: document.getElementById('fade').classList.contains('on') };");
     check(dn.st !== 'lobby' && dn.area === 1 && dn.slot === 1 && dn.diff === 'normal' && !dn.act, 'two seconds on the lift: down into area 1, the run in the first free record ' + JSON.stringify(dn));
     check(dn.cls === 'mage' && dn.gun && !dn.inf && dn.runs === runs0 + 1 && !dn.hud && !dn.dummies && !dn.fade, 'the run starts as the class put on, the hall\'s rules left behind, one run counted');
+    // the hall's one second stays there: a skill and the grapple used in the run wait their whole time
+    const rw = await J(`const P = G.player, A = G.abilities, s = P.skills.find((x) => x && !A.isUlt(x)); s.cd = 0; A.consume(s); P.grapple.state = 'attached'; P.detachGrapple(false); P.grapple.state = 'none'; G.Lobby.tick(0.016);
+      return { s: s.cd, full: A.cdOf(s), gr: P.grappleCd, gfull: G.grappleCdOf(P.stats), cap: G.Lobby.cdCap(30) };`);
+    check(rw.s === rw.full && rw.s > 1 && rw.gr === rw.gfull && rw.gr > 1 && rw.cap === 30, 'in the run the waits are whole again ' + JSON.stringify(rw));
+    await p.eval('for (const s of G.player.skills) if (s) s.cd = 0; G.player.grappleCd = 0; 1');
 
     // ---- back, and the record taken up at the stele
     await p.eval('G.game.saveRun(G.game.area, G.game.stage); G.game.toLobby(); 1'); await sleep(500);
@@ -209,16 +267,6 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(db.act && db.st === 'playing' && db.cls === 'mage' && db.hp && !db.saved, 'after a death, back standing in the hall (the record gone, the class kept) ' + JSON.stringify(db));
     check(db.ret === 1 && db.ent === 1, 'hooks.onReturn and hooks.onEnter are heard on the way back');
     await p.eval('G.Lobby.hooks.onReturn = null; G.Lobby.hooks.onEnter = null; play()');
-
-    // ---- the training, and back
-    await p.eval("G.Lobby.open('training'); 1"); await sleep(300);
-    await p.eval("[...document.querySelectorAll('#screens .choice')].find((c) => /訓練を始める/.test(c.textContent)).click(); 1");
-    await p.until('G.Tutorial.active && !!G.world && !G.world.lobby', 30000); await p.running(null, 90000); await p.eval('play()');
-    const tu = await J("return { cls: G.player.cls, slot: G.game.slot };");
-    await p.eval('G.Tutorial.finish(); 1'); await sleep(600);
-    const ta = await J("return { act: G.Lobby.active, tut: G.Tutorial.active, cls: G.player.cls, used: G.game.slotsUsed() };");
-    check(tu.cls === 'soldier' && tu.slot === null, 'the training: played as the soldier, saving nothing ' + JSON.stringify(tu));
-    check(ta.act && !ta.tut && ta.cls === 'mage' && ta.used === 0, 'at its end, back in the hall in the class put on ' + JSON.stringify(ta));
 
     // ---- the drawing context lost in the hall: the page reloads into it, on the pause menu
     await p.eval("play(); window.__lc = G.renderer.getContext().getExtension('WEBGL_lose_context'); __lc.loseContext(); 1");

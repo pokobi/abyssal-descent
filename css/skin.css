@@ -26,7 +26,6 @@ select, input, textarea, button { font-family: var(--serif); }
 #trial-clock b,
 #trial-hud .th-rank,
 #trial-hud .th-score,
-#tut .tut-t,
 .bs-title,
 .cx-head h2,
 .df-card .df-en,
@@ -65,11 +64,9 @@ select, input, textarea, button { font-family: var(--serif); }
 .iv-menu,
 .iv-hs,
 .iv-kitguide,
-#tut .tut-tile,
 .panel.alch-panel,
 .alch-work,
 .alch-prev,
-#tut-map .tut-box,
 .cls-view,
 .pk-cards,
 .pb-cand {
@@ -85,7 +82,6 @@ select, input, textarea, button { font-family: var(--serif); }
 .icard,
 .side-info,
 .alch-work,
-#tut-map .tut-box,
 .pk-cards {
   background-image: var(--s-tl), var(--s-tr), var(--s-br), var(--s-bl), var(--grain), linear-gradient(180deg, rgba(34, 30, 25, 0.97), rgba(17, 15, 12, 0.98));
   background-position: left 2px top 2px, right 2px top 2px, right 2px bottom 2px, left 2px bottom 2px, 0 0, 0 0;
@@ -102,7 +98,7 @@ select, input, textarea, button { font-family: var(--serif); }
   box-shadow: var(--frame), 0 18px 60px rgba(0, 0, 0, 0.75);
 }
 /* ---- headings: gold letters over a rule ---- */
-.panel h2, .cx-head h2, .df-title, #tut .tut-t {
+.panel h2, .cx-head h2, .df-title {
   background: var(--rule) center bottom no-repeat; padding-bottom: 13px; letter-spacing: 0.14em;
   text-shadow: 0 1px 0 #000, 0 0 18px rgba(201, 164, 92, 0.28);
 }

@@ -172,13 +172,6 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await p.eval("forget(); hall()"); await p.frames(4);
     const none = await J('const s = snapP(); return { skills: s.skills, order: s.order };');
     check([bad1, bad2, none].every((x) => x.skills === hall0.skills && x.order === hall0.order), '8.5', 'a save with no order kept (an old one), or a broken one: the kit\'s own order', { bad1, bad2, none });
-    // the tutorial is the soldier's kit as dealt (the hall's order does not reach it)
-    await p.eval('swapSk(1, 3); 1'); await p.frames(4);
-    await p.eval("G.game.tutorialRun = true; G.game.startRun(Object.assign({}, G.Run.cur), 1); 1");
-    await p.running(null, 90000); await p.eval('play()'); await p.frames(3);
-    const tutR = await J('const s = snapP(); return { skills: s.skills, order: s.order };');
-    check(tutR.skills === hall0.skills, '8.6', 'a run started as the tutorial: the kit\'s own order', tutR);
-    await p.eval("forget(); 1");
 
     // ---- case: a skill and the ultimate used, a grenade thrown, the gun fired ----
     await p.eval('hall()'); await p.frames(4);

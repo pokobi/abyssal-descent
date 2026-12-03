@@ -234,6 +234,7 @@
       scaleFoes();
       K.clearBossObjsHost();
       const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), pc: K._pcUsed || 1 };
+      K._fpArea = [am.fp, am.fi]; // (the area as built: what one coming in later builds too - its clear's gates come after, with the word of it)
       if (late) { for (const id of K.players.keys()) if (id && !late.some((rp) => rp.id === id)) K.send(am, id); } else K.send(am);
       // (those who waited: the area as it now stands, as one coming into a run under way is given it)
       if (late) for (const rp of late) { if (K.players.has(rp.id)) K.lateJoin(rp.id, rp.name); }
@@ -487,7 +488,8 @@
       // (this area's gates as drawn here go first: a page that opens them as it builds the area - one cleared already, its gates open from the
       // start - opens these, not a draw of its own weighed by its own bank. 'ready' sends them again for a clear still to come)
       if (K._gtLast && K._gtLast.n === GM.area + 1) K.send(K._gtLast, to);
-      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: K.fingerprint(), fi: K.fpInfo(), snap: (snap && snap.d) || null }, K.runState()), to);
+      const fp = K._fpArea || [K.fingerprint(), K.fpInfo()];
+      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], snap: (snap && snap.d) || null }, K.runState()), to);
     };
     K.handlers.need = function (m, from) { const e = known.get(m.id); if (e && e.alive) K.send({ t: 'es', a: [esRow(e)] }, from); };
     K.handlers.ready = function (m, from) {
@@ -498,7 +500,9 @@
       else if (G.world._hallOpen) K.send({ t: 'hall' }, from);
       // (the gates drawn at the clear go before the word of the clear: its own clear on that page opens the same ones)
       if (GM.areaCleared && K._gtLast) K.send(K._gtLast, from);
-      if (GM.areaCleared) K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }, from);
+      // (late: 1 - the area was cleared before this one came in: it stands cleared on that page as here, but the clear is not paid to it
+      // again - one coming back had its pay with it, kept in what it carried - nor to one who was not there for it)
+      if (GM.areaCleared) K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0, late: 1 }, from);
       if (GM.enrage.lv) K.send({ t: 'en', lv: GM.enrage.lv, d: GM.enrage.dmg, tm: GM.enrage.tm }, from); // (the fight's enrage as it stands: sent before only when it rose)
       K._objKey = ''; // (the objective as it stands goes out again at the next beat: a ritual's circles stand still while nobody is in them)
       K.catchUp(from);

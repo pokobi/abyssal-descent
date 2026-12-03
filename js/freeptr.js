@@ -29,7 +29,6 @@
     const gm = GM(), P = G.player;
     if (!gm || phone() || gm.state !== 'playing' || !gm.run || gm.transitioning || gm._warming || gm.deathFrozen) return false;
     if (!P || P.dead || P.duelLock) return false;
-    if (G.Tutorial && G.Tutorial.active) return false;
     const L = G.Lobby; if (L && L.active && L.liftState && L.liftState().going) return false;
     if (G.ui && G.ui.statusOpen && G.ui.statusOpen()) return false;
     return true;

@@ -245,7 +245,8 @@ const secs = +process.argv[2] || 5;
     await h.eval("G.Coop.send({ t: 'ch', n: 'Host', i: 0, x: 'テスト' }); 1");
     await sleep(500); await g.until("document.getElementById('coop-chat').textContent.includes('テスト')", 8000).catch(() => {});   // (by what arrives: a busy machine is slower)
     check(await g.eval("document.getElementById('coop-chat').textContent.includes('テスト')"), 'a chat line reaches the other player');
-    await g.eval("window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' })); 1");
+    // (a short press: down and up - the ping goes out on letting go, since holding the key brings up the call wheel)
+    await g.eval("window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' })); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyH' })), 80); 1");
     await sleep(600); await h.until("document.querySelectorAll('#coop-marks .cm').length >= 2", 8000).catch(() => {});
     check(await h.eval("document.querySelectorAll('#coop-marks .cm').length >= 2"), 'a ping shows up on the other screen');
     check(!h.errs.length, 'no errors on the host ' + h.errs.slice(0, 3).join(' | ').slice(0, 400));

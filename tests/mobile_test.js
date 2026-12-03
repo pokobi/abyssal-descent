@@ -316,40 +316,37 @@ const PORT = +process.env.COOP_PORT || 9981;
     await sleep(500);
     check(!p.errs.length, 'no errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
     await p.close();
-    // the tutorial on a phone: the panel has its own buttons and names the on-screen buttons, not keys and a mouse
+    // the guide on a phone: the card has its own buttons, a finger passes every goal with them, and the goals name the on-screen buttons
     const t = await ch.page(`http://127.0.0.1:${PORT}/index.html?mobile=1`);
     await t.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await t.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: false });
     await t.until("window.G && G.game && G.game.state === 'title' && window.__mobile", 90000);
     await t.booted();
-    await t.eval('G.renderer.compile = () => {}; G.Warm = null; G.Tutorial.start(); 1');
-    await t.until("G.game.state === 'playing' && !!document.querySelector('#tut.on [data-a]')", 30000);
+    await t.eval("G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.volume = 0; G.sfx.setVolume && G.sfx.setVolume(0); G.Lobby.enter(); G.ui.clearScreen(); G.game.state = 'playing'; G.Guide.restart(); 1");
+    await t.until("G.game.state === 'playing' && !!document.querySelector('#guide.on button[data-a=skip]')", 30000);
     await sleep(500);
     const tap = async (sel) => {
-      const pt = await t.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+      const pt = await t.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
       if (!pt) return false;
       await t.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 21, x: pt[0], y: pt[1] }] });
       await t.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       return true;
     };
-    const seen = [], badWords = /ホイール|マウス|クリック|Esc|Enter|WASD/;
-    let last = '', bad = [], noBtn = 0, total = '';
-    for (let i = 0; i < 60; i++) {
-      await sleep(350);
-      const txt = await t.eval("document.querySelector('#tut').textContent");
-      const mm = txt.match(/(\d+) \/ (\d+)/) || [], step = mm[1]; if (mm[2]) total = mm[2]; // (the number of steps is read off the screen)
-      if (step && step === total) { seen.push(step); break; }
-      if (!seen.includes(step)) seen.push(step);
-      if (badWords.test(txt)) bad.push(step + ': ' + (txt.match(badWords) || [])[0]);
-      const ok = (await tap('#tut [data-a=next]')) || (await tap('#tut [data-a=skip]'));
-      if (!ok) noBtn++;
-      for (let j = 0; j < 12 && last === step; j++) { await sleep(150); const x = await t.eval("(document.querySelector('#tut').textContent.match(/(\\d+) \\/ \\d+/) || [])[1]"); if (x !== step) break; }
-      last = step;
+    const seen = [], badWords = /ホイール|マウス|クリック|Esc|Enter|WASD|Shift|Ctrl|Space/;
+    let bad = [], noBtn = 0, total = 0;
+    for (let i = 0; i < 40; i++) {
+      const g = await t.eval("JSON.stringify({ s: G.Guide.state(), txt: (document.querySelector('#guide.on') || {}).innerText || '' })").then(JSON.parse);
+      if (!g.s.step) break;
+      total = g.s.n; if (!seen.includes(g.s.step)) seen.push(g.s.step);
+      // (the line of the key held to skip is not shown on a phone: innerText leaves it out)
+      if (badWords.test(g.txt)) bad.push(g.s.step + ': ' + (g.txt.match(badWords) || [])[0]);
+      if (!(await tap('#guide.on button[data-a=skip]'))) noBtn++;
+      for (let j = 0; j < 12; j++) { await sleep(120); if ((await t.eval('G.Guide.state().step')) !== g.s.step) break; }
     }
-    check(!!total && seen.includes(total), 'a phone can tap its way through all of the tutorial (' + seen.join(',') + ' of ' + total + ')');
-    check(noBtn === 0, 'every step has a button to tap');
-    check(!bad.length, 'no step names a mouse or a key a phone does not have ' + bad.join(' | '));
-    check(!t.errs.length, 'no errors in the tutorial ' + t.errs.slice(0, 3).join(' | ').slice(0, 500));
+    check(total > 0 && seen.length === total && !(await t.eval('G.Guide.state().step')), 'a phone can tap its way past every goal of the guide (' + seen.length + ' of ' + total + ')');
+    check(noBtn === 0, 'every goal has a button to tap');
+    check(!bad.length, 'no goal names a mouse or a key a phone does not have ' + bad.join(' | '));
+    check(!t.errs.length, 'no errors in the guide ' + t.errs.slice(0, 3).join(' | ').slice(0, 500));
   } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `\nMOBILE TEST FAILED (${fails.length})` : '\nMOBILE TEST PASSED');
   process.exit(fails.length ? 1 : 0);

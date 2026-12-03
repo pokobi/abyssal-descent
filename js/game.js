@@ -883,7 +883,7 @@
   };
   GM.toTitle = function () {
     GM.clearScreenFx();
-    if (G.Tutorial.active) G.Tutorial.stop();
+    if (G.Guide) G.Guide.clear();
     G.Rift.clear();
     GM.state = 'title';
     GM.mood = null; GM.stage = 'title'; GM.stopDread(); G.Depth.endArea(); if (G.Sky) G.Sky.stop(); const mv = document.getElementById('mood-vig'); if (mv) mv.style.opacity = 0;
@@ -896,9 +896,9 @@
     G.weapons.hidden(true);
     G.ui.title();
   };
-  // back from a run (the result screens, the end of the training): standing in the hall of descent (lobby.js); without it, the title
+  // back from a run (the result screens): standing in the hall of descent (lobby.js); without it, the title
   GM.toLobby = function () { if (G.Lobby) G.Lobby.home(); else GM.toTitle(); };
-  // slot: 1..3 = save there (the old run in that slot is replaced by the first checkpoint); null = no saving (tutorial, dev); undefined = the slot in use
+  // slot: 1..3 = save there (the old run in that slot is replaced by the first checkpoint); null = no saving (dev); undefined = the slot in use
   GM.startRun = function (diff, slot) {
     G.sfx.init();
     // whatever was under way as the last place was left (an item in the hands, a throwable held, a reload, a swing, a search; the time
@@ -921,11 +921,10 @@
     { const nf = G.Run.nextFields; G.Run.nextFields = null;
       if (!G.Run.legacy && G.Run.drawOn()) { GM.run.fields = nf ? nf.slice() : G.Run.fieldsFor(seed, G.Run.cur, G.save.data.lastFields || []); G.save.data.lastFields = []; } }
     G.save.data.records.runs++; G.save.write();
-    const tut = !!GM.tutorialRun;
-    P.cls = G.Classes && !GM.tutorialRun ? G.Classes.last() : 'soldier'; GM.run.cls = P.cls; GM.tutorialRun = false; // (the tutorial is always the soldier)
+    P.cls = G.Classes ? G.Classes.last() : 'soldier'; GM.run.cls = P.cls;
     P.resetRun();
     // the skills' slots and the guns' keys as they were set out in the hall of descent for this class (lobby.js L.applyOrder)
-    if (!tut && G.Lobby && G.Lobby.applyOrder) G.Lobby.applyOrder(P);
+    if (G.Lobby && G.Lobby.applyOrder) G.Lobby.applyOrder(P);
     G.abilities.clearUltAuras && G.abilities.clearUltAuras();
     G.weapons.dirty = true;
     GM.area = 1;
@@ -968,7 +967,7 @@
   }
 
   // ---------------- run checkpoint (saved on every area entry; resume restarts that area) ----------------
-  // three save slots for the run in progress (slot 1 keeps the old key, so an existing save is simply slot 1). GM.slot = the slot of the run being played (null: no saving, e.g. the tutorial)
+  // three save slots for the run in progress (slot 1 keeps the old key, so an existing save is simply slot 1). GM.slot = the slot of the run being played (null: no saving, e.g. the hall of descent)
   GM.SLOTS = 3; GM.slot = null;
   GM.runKey = (s) => ((s || GM.slot) === 1 ? 'abyss_run_v1' : 'abyss_run_v1_s' + (s || GM.slot));
   GM.firstEmptySlot = () => { for (let i = 1; i <= GM.SLOTS; i++) if (!GM.loadRun(i)) return i; return 0; };
@@ -1494,7 +1493,7 @@
   function updateObjective(dt) {
     sweepCleared();
     const O = GM.objective;
-    if (O && O.tutorial) return G.Tutorial.update(dt);
+    if (O && O.tutorial) return G.Tutorial.update(dt); // (an objective run from elsewhere: its update is put in G.Tutorial - guide.js)
     if (!O || GM.areaCleared || !['combat', 'elite', 'cursed', 'vault'].includes(GM.stage)) return;
     const n = GM.area;
     const alive = G.enemies.aliveCount();
@@ -1605,36 +1604,41 @@
     if (opts === true) opts = { boss: true };
     opts = opts || {};
     const stage = GM.stage, bossKill = !!opts.boss;
+    // (opts.noPay: the area stands cleared - its gates open, what is left of its foes gone - but nothing of the clear is paid, nor a boon
+    // offered: for one coming into an area already cleared, who had its pay with the clear or was not there for it)
+    const pay = !opts.noPay;
     GM.areaCleared = true; GM.clearSweep = true;
     G.Depth.liftDarkness();
     GM.clearMarkers();
+    if (pay) {
     GM.run.areasCleared++;
     // the abyss hardens the survivor: a little permanent max HP per cleared area
     P.permMaxHp = (P.permMaxHp || 0) + 4; P.recalc();
     G.Rooms2.onAreaClear();
+    }
     // a guardian's fall teaches every skill and ultimate you carry: +1 level (the normal level, not mastery; Lv 15 is the cap)
-    if (bossKill) {
+    if (bossKill && pay) {
       const A = G.abilities, up = [];
       for (const s of P.skills) if (s && (s.lv || 0) < A.MAXLV) { s.lv = (s.lv || 0) + 1; s.maxCd = A.cdOf(s); up.push(s); }
       if (up.length) setTimeout(() => { G.sfx.magic(P.pos, 'holy'); G.ui.toast(`📘 守護者の力が宿り、スキル・アルティメットが全て Lv+1（${up.map((s) => s.def.name + ' ' + A.lvText(s)).join('、')}）`, 'good'); }, 1000);
     }
-    if (bossKill && G.Run.revivesAllowed()) { P.revives++; setTimeout(() => G.ui.toast(`🪔 守護者の魂を奪い、魂の灯火が一つ灯った（${P.revives}灯）`, 'good'), 1200); }
+    if (bossKill && pay && G.Run.revivesAllowed()) { P.revives++; setTimeout(() => G.ui.toast(`🪔 守護者の魂を奪い、魂の灯火が一つ灯った（${P.revives}灯）`, 'good'), 1200); }
     const O = GM.objective; if (O) O.done = true;
     for (const e of G.enemies.list) if (e.alive && !e.boss && !e.isTarget && !e.ordeal && e.def.id !== 'mimic_gold' && e.def.id !== 'mimic_trap') { G.fx.smoke(e.centerPos(), 6, 1, 0x1a1412, 1, 1); e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: 'clear', proc: true }, 0); }
     G.combat.collectAllPickups();
     const n = GM.area;
     const t = GM.time - GM.areaStartT;
-    if (!opts.noBase) {
+    if (pay && !opts.noBase) {
       let base = bossKill ? 420 + n * 45 : 110 + n * 18;
       if (stage === 'cursed') base *= 2;
       if (stage === 'elite') base *= 1.4;
       G.combat.coins(Math.round(G.Run.income(base)), null, 'エリアクリア');
     }
     const par = 45 + (O && O.total ? O.total * 3 : 40);
-    if (!bossKill && stage !== 'trial' && t < par) { const b = Math.round(G.Run.income((60 + n * 8) * (P.has('e_speedrun') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '速攻'); G.ui.feed(`⏱ 速攻ボーナス +${b}`, 'big'); }, 500); }
+    if (pay && !bossKill && stage !== 'trial' && t < par) { const b = Math.round(G.Run.income((60 + n * 8) * (P.has('e_speedrun') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '速攻'); G.ui.feed(`⏱ 速攻ボーナス +${b}`, 'big'); }, 500); }
     const flawless = GM.areaDamage <= 0;
-    if (flawless && stage !== 'trial') { const b = Math.round(G.Run.income((80 + n * 10) * (P.has('e_flawless') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '無傷'); G.ui.feed(`🏅 無傷ボーナス +${b}`, 'big'); }, 900); }
-    G.buffs.emit('onAreaClear', { flawless, time: t });
+    if (pay && flawless && stage !== 'trial') { const b = Math.round(G.Run.income((80 + n * 10) * (P.has('e_flawless') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '無傷'); G.ui.feed(`🏅 無傷ボーナス +${b}`, 'big'); }, 900); }
+    if (pay) G.buffs.emit('onAreaClear', { flawless, time: t });
     if (stage !== 'trial') G.ui.banner(bossKill && G.Run.isLast(GM.area) ? 'FALLEN' : 'AREA CLEAR', bossKill ? (G.Run.isLast(GM.area) ? '— 最後の守護者は倒れた —' : '— 守護者は倒れた —') : '— 次の道を選べ —');
     if (G.Areas.later) G.Areas.later(2, () => G.sfx.ui('clear')); else G.sfx.ui('clear'); // (a frame of its own: its first making took 20 ms of the clear's frame)
     if (!(bossKill && G.Run.isLast(GM.area))) G.Areas.openGates(); // the last guardian ends the run: no road onward
@@ -1642,6 +1646,7 @@
     if (G.save.data.records.bestArea < n) G.save.data.records.bestArea = n;
     { const R = G.save.data.records, k = P.cls || 'soldier'; R.byClass = R.byClass || {}; const c = R.byClass[k] || (R.byClass[k] = { bestArea: 0, clears: {} }); if (c.bestArea < n) c.bestArea = n; } // the best per class too
     G.save.write();
+    if (!pay) return;
     const reward = opts.reward || (bossKill || stage === 'elite' ? 'boost' : stage === 'cursed' ? 'double' : stage === 'vault' ? 'none' : 'buff');
     if (reward === 'none') { setTimeout(() => GM.healNotice(), 2600); return; }
     if (bossKill && G.Run.isLast(n)) return; // the run is over: the rift of light leads to the clear screen
@@ -1964,7 +1969,7 @@
   GM.revivePrice = () => GM.price(4200 + GM.area * 160);
   GM.SVC_FORGE = { id: 'svc_forge', name: '防具の引き直し', icon: '⚒️', rarity: 'rare', desc: '防具を1つとエンチャントの枠を1つ選び、3つの候補から引き直す（1回）。' };
   GM.SVC_TOME = { id: 'svc_tome', name: 'スキル強化の書', icon: '📘', rarity: 'epic', desc: '所持スキルを1つ選んでレベル+1（効果量UP・クールタイム-2%）。' };
-  // what the tome can raise right now, each with its own price (the same rule as the dojo: 900 x 1.25^that skill's Lv, AR.skillLvCost)
+  // what the tome can raise right now, each with its own price (the same rule as the dojo: 1500 x 1.25^that skill's Lv, AR.skillLvCost)
   GM.tomeTargets = function () {
     const MAXLV = G.abilities.MAXLV, out = [], AR = G.Areas;
     if (P.pileLevel() < MAXLV) out.push({ pile: true, lv: P.pileLevel(), cost: AR.skillLvCost(P.pileLevel()) });
@@ -2397,7 +2402,7 @@
       // (the numbers come from weapons.js gunView, the same as the inventory and status screens)
       const sh = G.weapons.gunView({ id: ob.id, def: ob, atts: {}, ver: 0 });
       stats = cmp('💥ダメージ', sh.shot, cur.shot, (v) => Math.round(v)) + cmp('🔁連射', sh.rpm, cur.rpm, (v) => Math.round(v)) + cmp('📊DPS', sh.dps, cur.dps, (v) => Math.round(v)) + cmp('📦装弾数', sh.mag, cur.mag, (v) => v) + cmp('♻️リロード', sh.reload, cur.reload, (v) => v.toFixed(1) + 's', 'low') + cmp('🎯拡散', sh.spread, cur.spread, (v) => v.toFixed(1) + '°', 'low');
-      if (ob.trait) note += `${G.WEAPON_TRAITS[ob.trait].icon} ${G.WEAPON_TRAITS[ob.trait].name}: ${G.WEAPON_TRAITS[ob.trait].desc}　`;
+      if (G.traitInfo(ob)) { const t = G.traitInfo(ob); note += `${t.icon} ${t.name}: ${t.desc}　`; }
       if (P.weapons.length >= P.stats.weaponSlots) note += '⚠ 武器スロット満杯：購入時に交換する武器を選択（旧武器は下取り）';
     } else if (o.kind === 'melee') {
       cat = `🗡️ 近接武器（${ob.cat}） · ${G.RARITY[ob.rarity].name}`;
@@ -2599,7 +2604,6 @@
     if (GM.transitioning || !w.exits || GM.state !== 'playing') return;
     for (const t of w.triggers) {
       if (t.kind === 'exit' && t.exit && t.exit.open && P.pos.x > t.x0 && P.pos.x < t.x1 && P.pos.z > t.z0 && P.pos.z < t.z1) {
-        if (G.Tutorial.active) { G.Tutorial.onGate(t.exit); return; } // practice gates lead nowhere
         if (G.Tome && G.Tome.gate(t)) return; // (your 秘伝の書 still lies here: held at the gate and told where it is, tome.js)
         GM.transitioning = true;
         G.sfx.whoosh(0.8, 0.8); G.sfx.rumble(1, 0.6);
@@ -2647,7 +2651,7 @@
   };
   GM.abandon = function () { GM.clearRun(); recordRun(); if (G.Meta) G.Meta.award({ end: 'quit' }); GM.toTitle(); };
   // leave for the title and keep the run: the slot keeps it, and the mid-area snapshot (taken right now) lets 続きから pick up where you stood
-  GM.canSuspend = () => !!(GM.run && GM.slot && !GM.run.dev && !GM.tutorial && !G.Tutorial.active && !(G.Dev && G.Dev.on()) && GM.loadRun());
+  GM.canSuspend = () => !!(GM.run && GM.slot && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.loadRun());
   GM.suspend = function () {
     if (!GM.canSuspend()) return;
     G.MidSave.tick();
@@ -3023,6 +3027,7 @@
     G.Rift.update(gdt);
     if (G.SkillStone) G.SkillStone.tick(gdt); // (skill stones, foes' skills, the shrine of trial: skillstone.js, foeskill.js, shrine.js)
     if (G.Lobby) G.Lobby.tick(gdt); // (the hall of descent: its lift and its rules, lobby.js)
+    if (G.Guide) G.Guide.tick(gdt); // (the guide: the hall's goals, the first run's notes - guide.js)
     if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.start(G.bosses.forArea(GM.area), GM.area, G.world); }
     updateInteraction(gdt);
     G.Inv.tick(gdt);

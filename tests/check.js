@@ -31,7 +31,7 @@ files = files.map((f) => f.replace(/\\/g, '/')).filter((f) => !f.startsWith('doc
 const T = {
   solo_gate: ['tests/coop/solo_gate.js'], solo_smoke: ['tests/solo_smoke.js'], class: ['tests/class_test.js'], element: ['tests/element_test.js'],
   parts: ['tests/parts_test.js'], shop_free: ['tests/shop_free_test.js'], duel: ['tests/duel_test.js'], runplan: ['tests/runplan_test.js'],
-  mobile: ['tests/mobile_test.js'], quality: ['tests/quality_test.js'], trial: ['tests/trial_test.js'], boss_hp: ['tests/boss_hp_test.js'],
+  mobile: ['tests/mobile_test.js'], guide: ['tests/guide_test.js'], quality: ['tests/quality_test.js'], trial: ['tests/trial_test.js'], boss_hp: ['tests/boss_hp_test.js'],
   skill: ['tests/coop/skill_test.js'], coop: ['tests/coop/coop_test.js'], world: ['tests/coop/world_test.js'], sky: ['tests/coop/sky_test.js'], coop_elec: ['tests/coop/elec_test.js'], coop_rest: ['tests/coop/rest_test.js'],
   run: ['tests/coop/run_test.js', 'normal', '5'], field: ['tests/field_test.js'], foe: ['tests/foe_test.js'], coop_duel: ['tests/coop/duel_test.js'], bossobj: ['tests/coop/bossobj_test.js'],
   lobby: ['tests/coop/lobby_test.js'], coop_ritual: ['tests/coop/ritual_test.js'], coop_event: ['tests/coop/event_test.js'], hazard: ['tests/hazard_test.js'], device: ['tests/device_test.js'], chest: ['tests/chest_test.js'], water: ['tests/water_test.js'], coop_device: ['tests/coop/device_test.js'], coop_ground: ['tests/coop/ground_test.js'], rest: ['tests/rest_test.js'], geom: ['tests/geom_audit.js', 'all', 'combat', '1'], geom_rooms: ['tests/geom_audit.js', 'all', 'shop,event,shrine,forge,alchemy,dojo,arsenal,boss', '1'], signs: ['tests/geom_audit.js', 'all', 'combat,shop,event,shrine,forge,alchemy,boss', '1', 'signs'], shopview: ['tests/geom_audit.js', 'all', 'shop', '1', 'shopview'], swim: ['tests/swim_test.js'], grapple: ['tests/grapple_test.js'], rim: ['tests/rim_test.js'], skillaug: ['tests/skillaug_test.js'], perk: ['tests/perk_test.js'], tome: ['tests/tome_test.js'], dojo: ['tests/dojo_test.js'], trait: ['tests/trait_test.js'], scope: ['tests/scope_test.js'], flyer: ['tests/flyer_test.js'], reuse: ['tests/reuse_test.js'], shader: ['tests/shader_test.js'], clear: ['tests/clear_test.js'], coop_perk: ['tests/coop/perk_test.js'], warm: ['tests/warm_test.js'], free: ['tests/free_test.js'], bat: ['tests/bat_test.js'], bossfield: ['tests/bossfield_test.js'], fieldrot: ['tests/fieldrot_test.js'], extralv: ['tests/extralv_test.js'], minishop: ['tests/geom_audit.js', 'all', 'combat', '1', 'mini'], loot: ['tests/coop/loot_test.js'], give: ['tests/give_test.js'], gimmick: ['tests/gimmick_test.js'], shop: ['tests/shop_test.js'], fx: ['tests/coop/fx_test.js'], room: ['tests/coop/room_test.js'], playtest: ['tests/coop/playtest_test.js'], pillar: ['tests/pillar_test.js'], works: ['tests/works_test.js'], feel: ['tests/feel_test.js'], action: ['tests/action_test.js'], freeze: ['tests/freeze_test.js'],
@@ -87,7 +87,8 @@ const MAP = [
   [/^js\/game\.js$|^tests\/quality_test\.js$/, ['quality']], // (the quality setting changed in a run: normal maps set aside on low come back whole on high, clones too, no error)
   [/^js\/element\.js$/, ['element', 'skill']],
   [/^js\/classes\.js$/, ['class']],
-  [/^js\/tutorial\.js$/, ['class', 'mobile']],
+  [/^js\/guide\.js$|^tests\/guide_test\.js$/, ['guide', 'mobile', 'hall', 'alone']], // (the guide: the hall's goals one by one, done by doing them, skipped and quit, the run's first-time notes, its board, a phone)
+  [/^js\/(lobby|lobby_look|lobby_bar|game|ui|input|mobile)\.js$/, ['guide']],
   [/^js\/(parts|pawn)\.js$/, ['parts', 'shop_free']],
   [/^js\/(inventory|invui)\.js$/, ['parts', 'shop_free', 'loot']],
   // (armour: the enchantment slots by rarity, the fixed effects by part, the workshop's re-roll and repair, a broken piece kept on and mended, old saves; the auto-wear)
@@ -96,7 +97,7 @@ const MAP = [
   [/^js\/duel\.js$/, ['duel', 'coop_duel']],
   [/^js\/runplan\.js$/, ['runplan', 'solo_smoke']],
   [/^js\/(mobile|input)\.js$/, ['mobile']],
-  [/^js\/(player|abilities|ui|input|mobile|invui|skillstone|devmode|midsave|ultimates|codex|tutorial)\.js$|^js\/game\.js$|^tests\/slot5_test\.js$/, ['slot5']], // (the fourth skill slot, open from the start: on the HUD, taken, cast by its keys, swapped, saved and resumed (an older save too); the key settings; the phone's tiles)
+  [/^js\/(player|abilities|ui|input|mobile|invui|skillstone|devmode|midsave|ultimates|codex|guide)\.js$|^js\/game\.js$|^tests\/slot5_test\.js$/, ['slot5']], // (the fourth skill slot, open from the start: on the HUD, taken, cast by its keys, swapped, saved and resumed (an older save too); the key settings; the phone's tiles)
   [/^js\/(abilities|ultimates|skillaug|grenfx|grenhold|itemanim)\.js$/, ['skill']],
   [/^js\/(ultimates|castanim_ults|castanim|combat|vfx|audio|classes|weapons|grenhold)\.js$|^js\/coop\/fxsync\.js$|^tests\/ults3_test\.js$/, ['ults3']], // (支援砲撃 held then thrown, its cooldown on the throw; 突破 stopped by a wall or a big foe; 標的指定's crit raised once)
   [/^js\/(abilities|ultimates|skillaug|combat)\.js$|^tests\/skillaug_test\.js$/, ['skillaug']], // (a skill's upgrade never takes its own damage away)
@@ -182,9 +183,9 @@ const MAP = [
   // (the hall of descent shared: two in it see each other and each other's class, the host's difficulty reaches the guest, both aboard go down into the same run, back to the same hall after it)
   [/^js\/coop\/(core|lobby|net|hall|body|sync|fxsync|team|client|host)\.js$|^js\/lobby\.js$|^coop\.html$|^tests\/coop\/descent_lobby_test\.js$/, ['descent']],
   // (the ping and the chat alone: in the hall, a run, the training and on a phone; and the ping between two, as before)
-  [/^js\/coop\/(team|core)\.js$|^js\/(input|tutorial|mobile)\.js$|^tests\/coop\/(alone|ping)_test\.js$/, ['alone', 'ping']],
+  [/^js\/coop\/(team|core)\.js$|^js\/(input|guide|mobile)\.js$|^tests\/coop\/(alone|ping)_test\.js$/, ['alone', 'ping']],
   [/^js\/lobby\.js$/, ['hall', 'class', 'scope']], // (the class test and the scope test start their runs at the hall's bench and lift)
-  [/^js\/(game|ui|tutorial|classes|codex|combat|abilities|bgm|util)\.js$|^index\.html$|^tests\/lobby_solo_test\.js$/, ['hall']], // (the hall of descent alone: the title in it, its stations, the bench, its rules, the firing range, the lift, back after a death and the training, the hooks a shared game takes over)
+  [/^js\/(game|ui|guide|classes|codex|combat|abilities|bgm|util)\.js$|^index\.html$|^tests\/lobby_solo_test\.js$/, ['hall']], // (the hall of descent alone: the title in it, its stations, the bench, its rules, the firing range, the lift, back after a death, the guide's board, the hooks a shared game takes over)
   // (what you carry in the hall of descent and the run it leads to: the merit kit dealt there, the once-a-run gifts in the run only, what was under way left behind, the skills' slots and the guns' keys kept for each class, nothing thrown away there - a phone too)
   [/^js\/(lobby|invui|meta|player|game|skillaug|mobile)\.js$|^tests\/lobby_inv_audit_test\.js$/, ['hall_inv']],
   [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)

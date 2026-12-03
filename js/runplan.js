@@ -54,7 +54,7 @@
   R.ready = (f) => !!(G.FieldGen && G.FieldGen.gen && G.FieldGen.gen[f]);
   // legacy: a run saved before the draw existed keeps the fields it was made with (its saved area is rebuilt from them)
   R.legacy = false; R._nextLegacy = false;
-  R.drawOn = () => !R.legacy && !!(G.game && G.game.seed) && !(G.game.tutorial || (G.Tutorial && G.Tutorial.active));
+  R.drawOn = () => !R.legacy && !!(G.game && G.game.seed);
   // avoid: the fields you went into in your last game (any difficulty): passed over while the tier has another (a new game is a new place)
   R.fieldsFor = function (seed, d, avoid) {
     const D = R.DIFFS[d.id] || R.DIFFS.normal, out = [], used = new Set(), av = new Set(avoid || []);
@@ -146,7 +146,7 @@
   const fHp = (L) => G.Nums.foeHp(L), fDmg = (L) => G.Nums.foeDmg(L);
   // guardians keep their own level curve (area based), so they use the plain multipliers
   R.bossHpMul = (n) => R.stepMul(n);
-  R.bossDmgMul = (n) => G.Nums.dmgOf(R.stepMul(n));
+  R.bossDmgMul = (n) => G.Nums.bossBlow(G.Nums.dmgOf(R.stepMul(n))); // (softened at the top: nums.js N.bossBlow)
   R.hpMul = (n) => Math.max(0.15, R.mul(n) * fHp(n - 1) / fHp(n - 1 + R.lvOff()));
   R.dmgMul = (n) => Math.max(0.15, G.Nums.dmgOf(R.mul(n)) * fDmg(n - 1) / fDmg(n - 1 + R.lvOff())); // damage climbs slower than toughness (nums.js dmgOf)
   // the depth that decides the RARITY of drops (chests, corpses): hard / extra push their mutation depth far ahead of the area number,

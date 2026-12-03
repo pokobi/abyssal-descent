@@ -102,7 +102,7 @@
     S = { tab: once ? 'ench' : tab === 'fix' ? 'fix' : 'ench', sel: null, cands: null, slot: -1, once: once || null };
     GM().state = 'modal';
     G.input.exitLock();
-    const hd = once ? '<b>✦ 防具の引き直し</b><span>防具を1つ選び、エンチャントを1枠だけ引き直す（1回）</span>' : '<b>⚒️ 防具工房</b><span>防具の引き直しと修理。何度でも使える</span>';
+    const hd = once ? '<b>✦ 防具の引き直し</b><span>防具を1つ選び、エンチャントを1枠だけ引き直す（1回）</span>' : '<b>⚒️ 防具工房</b><span>エンチャントのリロールと修理。何度でも使える</span>';
     const s = G.ui.screen(`<div class="panel alch-panel fg-panel${once ? ' fg-once' : ''}">
       <div class="alch-ph">${hd}<div class="alch-uses fg-coins"></div></div>
       <div class="pw-tabs alch-tabs fg-tabs"></div>

@@ -275,7 +275,6 @@
     const STR = 4.5, STR1 = 4.72;   // the string course between the dressed stone below and the raw rock above
     const lg = { x0: Lf.x - Lf.w / 2, x1: Lf.x + Lf.w / 2, z0: Lf.z - Lf.d / 2, z1: Lf.z + Lf.d / 2 };   // the cage's floor
     const sh = { x0: lg.x0 - 2, x1: lg.x1 + 2, z0: lg.z0 - 1.5, z1: H.z0 - T };   // the shaft round it
-    const tr = A.st.training;
     // -- the floor: a field of flags in big slabs (each its own shade, the way to the lift worn darker), a kerb round it, setts to the walls
     const fx0 = H.x0 + 1.7, fx1 = H.x1 - 1.7, fz0 = H.z0 + 1.5, fz1 = H.z1 - 1.5;
     const xs = [fx0, -8.1, Lf.x - 3, Lf.x + 3, 7.9, fx1], zs = [fz0, -5.6, 0.3, 5.4, fz1];
@@ -322,13 +321,10 @@
       }
     };
     const lw0 = lg.x0 - 0.9, lw1 = lg.x1 + 0.9;   // the lift's mouth, with its jambs
-    const tw0 = tr[0] - 1.3, tw1 = tr[0] + 1.3;   // the training door's opening
     wall('z', H.z0, -1, T, H.x0 - TS, H.x1 + TS, [[lg.x0, lg.x1, 4.6]], 1);
-    wall('z', H.z1, 1, TS, H.x0 - TS, H.x1 + TS, [[tw0, tw1, 3.1], [-2.6, 2.6, 4.25]], 2);
+    wall('z', H.z1, 1, TS, H.x0 - TS, H.x1 + TS, [[-2.6, 2.6, 4.25]], 2);
     wall('x', H.x0, -1, TS, H.z0, H.z1, [], 3);
     wall('x', H.x1, 1, TS, H.z0, H.z1, [[R.gz0 - 0.6, R.gz1 + 0.6, 3.8]], 4);
-    // (behind the training door, and in the gate: the dark of what is closed off)
-    box('dark', tw0, 0, H.z1 + 0.42, tw1, 3.1, H.z1 + TS, { grad: false });
     // buttresses of dressed stone, set where nothing stands against the wall, each its own width
     const butt = (axis, p, out, a, wd, dp) => {
       wallBox(axis, p, -out, dp, a - wd / 2, a + wd / 2, 0, STR - 0.3, 'block', { uv: 2 });
@@ -1341,55 +1337,116 @@
     return root;
   };
 
-  // -- the training door: an arched opening of dressed stone in the south wall, an oak door of planks with iron straps, a target
-  // painted on it (rings, worn), a lantern beside. Its foot on the wall's inner face; +z goes into the wall
+  // -- the guide's board (手引き): an oak notice board on two posts against the south wall, under a little pent roof of boards; sheets
+  // of the guide pinned to it (drawings in ink: a figure running, a gun, a rope and hook, the three gates, the lift; lines of writing),
+  // a shelf along its foot with a bound book, rolled sheets and a pot of pins, a lantern on an arm out of the wall beside it.
+  // Its foot on the wall's face; +z comes out into the hall
+  const guideSheet = (n) => canvasTex('lobby_guide' + n, 256, 340, (g, w, h) => {
+    const base = ['#d6c8a2', '#cbbb92', '#d9cda8', '#c8b68c', '#d2c49c', '#cfc099'][n % 6];
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    // the paper's foxing and a darker edge
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(110,80,40,${0.03 + hs(i, n, 1) * 0.06})`; g.beginPath(); g.arc(hs(i, n, 2) * w, hs(i, n, 3) * h, 4 + hs(i, n, 4) * 22, 0, TAU); g.fill(); }
+    const eg = g.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w * 0.8); eg.addColorStop(0, 'rgba(60,40,20,0)'); eg.addColorStop(1, 'rgba(60,40,20,0.4)'); g.fillStyle = eg; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(36,24,14,0.88)'; g.fillStyle = 'rgba(36,24,14,0.88)'; g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round';
+    const lines = (y0, rows, x0, x1) => { g.save(); g.lineWidth = 1.3; g.strokeStyle = 'rgba(36,24,14,0.7)'; for (let r = 0; r < rows; r++) { const y = y0 + r * 13, e = x1 - hs(r, n, 5) * 50; g.beginPath(); g.moveTo(x0, y); for (let x = x0; x < e; x += 7) g.lineTo(x + 7, y + (hs(x, r, n) - 0.5) * 2.4); g.stroke(); } g.restore(); };
+    // a heading struck in red
+    g.fillStyle = 'rgba(112,24,16,0.85)'; g.font = FONT(30, 800); g.fillText(['一', '二', '三', '四', '五', '六'][n % 6], 18, 44);
+    g.fillStyle = 'rgba(36,24,14,0.88)';
+    g.save(); g.translate(w / 2, 150);
+    if (n === 0) {
+      // a figure running, then leaping: the lines of the moves
+      const fig = (x, y, lean, legs) => { g.beginPath(); g.arc(x, y - 52, 9, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(x, y - 43); g.lineTo(x + lean, y - 8); g.moveTo(x + lean * 0.3, y - 34); g.lineTo(x - 16, y - 20); g.moveTo(x + lean * 0.3, y - 34); g.lineTo(x + 18, y - 30); g.moveTo(x + lean, y - 8); g.lineTo(x + lean - legs, y + 22); g.moveTo(x + lean, y - 8); g.lineTo(x + lean + legs, y + 18); g.stroke(); };
+      fig(-55, 40, 8, 16); fig(30, 4, 12, 20);
+      g.setLineDash([5, 6]); g.beginPath(); g.moveTo(-40, 50); g.quadraticCurveTo(-5, -40, 40, 20); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(-100, 64); g.lineTo(100, 64); g.stroke();
+    } else if (n === 1) {
+      // a long gun from the side: stock, grip, receiver, barrel; the sight's ring above
+      g.beginPath(); g.moveTo(-100, 6); g.lineTo(-62, -6); g.lineTo(-20, -8); g.lineTo(-20, -20); g.lineTo(50, -20); g.lineTo(50, -12); g.lineTo(100, -12); g.lineTo(100, -6); g.lineTo(50, -6); g.lineTo(30, -4); g.lineTo(22, 26); g.lineTo(8, 26); g.lineTo(10, -2); g.lineTo(-20, 0); g.lineTo(-62, 22); g.lineTo(-100, 26); g.closePath(); g.stroke();
+      g.beginPath(); g.arc(14, -40, 13, 0, TAU); g.moveTo(14, -58); g.lineTo(14, -22); g.moveTo(-4, -40); g.lineTo(32, -40); g.stroke();
+      g.beginPath(); g.moveTo(-6, 8); g.lineTo(-14, 40); g.lineTo(0, 40); g.lineTo(4, 10); g.stroke();
+    } else if (n === 2) {
+      // the rope: a hook bitten into a beam, the line down to a hand
+      g.beginPath(); g.rect(-100, -70, 200, 16); g.stroke();
+      g.beginPath(); g.moveTo(-10, -54); g.quadraticCurveTo(-24, -40, -12, -30); g.moveTo(10, -54); g.quadraticCurveTo(24, -40, 12, -30); g.moveTo(0, -54); g.lineTo(0, -28); g.stroke();
+      g.beginPath(); g.moveTo(0, -28); g.bezierCurveTo(10, 10, -16, 40, -4, 74); g.stroke();
+      g.beginPath(); g.ellipse(-4, 82, 10, 8, 0.3, 0, TAU); g.stroke();
+      g.beginPath(); g.moveTo(40, 40); g.lineTo(40, 80); g.moveTo(30, 70); g.lineTo(40, 82); g.lineTo(50, 70); g.stroke();
+    } else if (n === 3) {
+      // the three gates at the far wall, a sign over each
+      for (let i = -1; i <= 1; i++) { const x = i * 66; g.beginPath(); g.moveTo(x - 22, 50); g.lineTo(x - 22, -6); g.arc(x, -6, 22, Math.PI, 0); g.lineTo(x + 22, 50); g.stroke(); g.strokeRect(x - 18, -58, 36, 16); }
+      g.beginPath(); g.moveTo(-110, 50); g.lineTo(110, 50); g.stroke();
+      g.beginPath(); g.moveTo(0, 104); g.lineTo(0, 66); g.moveTo(-9, 76); g.lineTo(0, 64); g.lineTo(9, 76); g.stroke();
+    } else if (n === 4) {
+      // the lift in its shaft: the cage, its chains, an arrow down
+      g.strokeRect(-46, -20, 92, 70); g.beginPath(); for (let x = -30; x <= 30; x += 15) { g.moveTo(x, -20); g.lineTo(x, 50); } g.stroke();
+      g.beginPath(); g.moveTo(-40, -20); g.lineTo(-20, -80); g.moveTo(40, -20); g.lineTo(20, -80); g.stroke();
+      g.beginPath(); g.moveTo(70, -30); g.lineTo(70, 60); g.moveTo(58, 46); g.lineTo(70, 62); g.lineTo(82, 46); g.stroke();
+    } else {
+      // a page of writing only
+      g.restore(); lines(70, 18, 22, w - 20); weather(g, w, h, 0.4, n + 31); return;
+    }
+    g.restore();
+    lines(238, 6, 22, w - 20);
+    weather(g, w, h, 0.4, n + 31);
+  });
   ST.training = function () {
-    const root = new THREE.Group(), B = new G.Batch(), lights = [], ac = 1.9, R0 = 1.0, R1 = 1.38;
+    const root = new THREE.Group(), B = new G.Batch(), lights = [];
+    const PX = 1.18, Y0 = 0.98, Y1 = 2.5, ZB = 0.3;   // the posts' x, the board's foot and head, the board's face out of the wall
+    // the posts on their footings of dressed stone, each a little out of true
     for (const sx of [-1, 1]) {
-      let y = 0, i = 0;
-      while (y < 2.37) { const hh = Math.min(2.38 - y, 0.56 + hs(i, sx, 3) * 0.16), wd = i % 2 ? 0.36 : 0.48, k = 0.9 + hs(i, sx, 4) * 0.12; B.box('block', sx * 0.88, y, -0.14, sx * (0.88 + wd), y + hh, 0.55, { uv: 1.4, tint: [k, k * 0.97, k * 0.93] }); y += hh; i++; }
+      B.box('block', sx * PX - 0.17, 0, ZB - 0.2, sx * PX + 0.17, 0.2, ZB + 0.16, { uv: 1.2, tint: [0.82, 0.79, 0.74] });
+      B.geo('woodDark', boxUV(cb(0.15, 2.66, 0.15, 0.018, 0, 0, 0), 1.4), M4(sx * PX, 0.2 + 1.33, ZB - 0.02, 1, 0, 0, sx * 0.008), { tint: [0.66, 0.56, 0.47] });
     }
-    const a0 = Math.acos(0.88 / R0), n = 7, vs = [];
-    for (let i = 0; i < n; i++) {
-      const t0 = a0 + (Math.PI - 2 * a0) * i / n, t1 = a0 + (Math.PI - 2 * a0) * (i + 1) / n, key = i === 3, ro = R1 + (key ? 0.1 : (hs(i, 5) - 0.5) * 0.08);
-      const g = ext([[Math.cos(t1) * R0, ac + Math.sin(t1) * R0], [Math.cos(t1) * ro, ac + Math.sin(t1) * ro], [Math.cos(t0) * ro, ac + Math.sin(t0) * ro], [Math.cos(t0) * R0, ac + Math.sin(t0) * R0]], key ? 0.72 : 0.68, 0.015);
-      g.translate(0, 0, key ? 0.19 : 0.2); vs.push(g);
+    // the board: upright planks, each its own width and shade, the joints a little open; a batten across the back top and foot
+    { let x = -PX + 0.08, i = 0; while (x < PX - 0.09) { const wd = Math.min(PX - 0.08 - x, 0.3 + hs(i, 2, 1) * 0.16), k = 0.8 + hs(i, 2, 2) * 0.22;
+        B.geo('woodDark', boxUV(cb(wd - 0.012, Y1 - Y0 + (hs(i, 2, 3) - 0.5) * 0.03, 0.045, 0.006, 0, 0, 0), 1.6), M4(x + wd / 2, (Y0 + Y1) / 2, ZB - 0.07), { tint: [0.74 * k, 0.63 * k, 0.52 * k] }); x += wd; i++; } }
+    for (const y of [Y0 + 0.1, Y1 - 0.1]) B.geo('woodDark', boxUV(cb(2 * PX + 0.06, 0.09, 0.04, 0.008, 0, 0, 0), 1.6), M4(0, y, ZB - 0.115), { tint: [0.55, 0.47, 0.4] });
+    // a frame of thin oak round its face, iron corner plates with nails
+    const fr = [cb(2 * PX - 0.04, 0.05, 0.035, 0.006, 0, Y1 - 0.025, ZB - 0.03), cb(2 * PX - 0.04, 0.05, 0.035, 0.006, 0, Y0 + 0.025, ZB - 0.03)];
+    B.geo('woodDark', boxUV(merge(fr), 1.6), new THREE.Matrix4(), { tint: [0.5, 0.42, 0.35] });
+    const ir = [], nl = [];
+    for (const sx of [-1, 1]) for (const y of [Y0 + 0.06, Y1 - 0.06]) { ir.push(bx(0.14, 0.12, 0.006, sx * (PX - 0.16), y, ZB - 0.008)); for (const d of [-0.04, 0.04]) nl.push(ball(0.009, [sx * (PX - 0.16) + d, y, ZB - 0.003], [1, 1, 0.5], 6, 4)); }
+    B.geo('iron', boxUV(merge(ir), 3), new THREE.Matrix4(), { tint: [0.4, 0.37, 0.34] });
+    B.geo('iron', boxUV(merge(nl), 3), new THREE.Matrix4(), { tint: [0.5, 0.46, 0.42] });
+    // the pent roof over it: boards on two brackets, sloping out from the wall, its edge dripped dark
+    { const rz = 0.62, ry0 = Y1 + 0.34, tilt = 0.32;
+      for (let i = 0; i < 6; i++) { const x = -PX - 0.14 + i * (2 * PX + 0.28) / 6 + (2 * PX + 0.28) / 12, k = 0.72 + hs(i, 4) * 0.2;
+        B.geo('woodDark', boxUV(cb((2 * PX + 0.28) / 6 - 0.01, 0.035, rz, 0.006, 0, 0, 0), 1.6), M4(x, ry0 - Math.sin(tilt) * rz / 2 + 0.06, ZB - 0.12 + rz / 2, 1, tilt, 0, (hs(i, 5) - 0.5) * 0.02), { tint: [0.5 * k, 0.43 * k, 0.37 * k] }); }
+      for (const sx of [-1, 1]) B.geo('woodDark', boxUV(merge([tube([[sx * PX, Y1 + 0.02, ZB - 0.02], [sx * PX, Y1 + 0.12, ZB + 0.2], [sx * PX, ry0 - 0.02, ZB + 0.34]], 0.03, 6, 6)]), 1.6), new THREE.Matrix4(), { tint: [0.5, 0.43, 0.37] });
     }
-    B.geo('trim', boxUV(merge(vs), 1.3), new THREE.Matrix4(), { tint: [0.92, 0.9, 0.86] });
-    { const pts = [[-1.3, 3.12], [-1.3, 2.36]]; for (let i = 0; i <= 16; i++) { const a = Math.PI - a0 - (Math.PI - 2 * a0) * i / 16; pts.push([Math.cos(a) * R1, ac + Math.sin(a) * R1]); } pts.push([1.3, 2.36], [1.3, 3.12]);
-      B.geo('block', boxUV(ext(pts, 0.5, 0.01), 1.4), M4(0, 0, 0.3), { tint: [0.84, 0.81, 0.77] }); }
-    // the door
-    const pl = [], ir = [], st = [];
-    for (let i = 0; i < 5; i++) {
-      const x0 = -0.87 + i * 0.348, x1 = x0 + 0.342, xm = (x0 + x1) / 2, top = ac + Math.sqrt(Math.max(0, R0 * R0 - xm * xm)) - 0.02;
-      pl.push(bx(x1 - x0, top, 0.08, xm, top / 2, 0.22 + (hs(i, 6) - 0.5) * 0.008));
-    }
-    for (const y of [0.42, 1.38, 2.18]) {
-      ir.push(bx(1.55, 0.075, 0.012, -0.08, y, 0.172), tube([[0.7, y, 0.168], [0.78, y + 0.04, 0.166], [0.8, y - 0.03, 0.166]], 0.014, 5, 8));
-      for (let x = -0.78; x < 0.66; x += 0.2) st.push(ball(0.016, [x, y, 0.163], [1, 1, 0.6], 6, 4));
-      ir.push(cy(0.03, 0.12, [-0.9, y, 0.2], null, 8));
-    }
-    ir.push(tor(0.08, 0.012, [0.56, 0.98, 0.15], null, 5, 14), cy(0.035, 0.02, [0.56, 1.06, 0.165], [HX, 0, 0], 10), bx(0.06, 0.14, 0.01, 0.56, 1.2, 0.17));
-    B.geo('woodDark', boxUV(merge(pl), 1.1), new THREE.Matrix4(), { tint: [0.86, 0.74, 0.6] });
-    B.geo('iron', boxUV(merge(ir), 2), new THREE.Matrix4(), { tint: [0.42, 0.4, 0.37] });
-    B.geo('iron', boxUV(merge(st), 2), new THREE.Matrix4(), { tint: [0.5, 0.47, 0.43] });
-    // the target painted on the planks: red and white rings, rubbed and flaked
-    { const tex = canvasTex('lobby_target_door', 256, 256, (g, w, h) => {
-        const cx = w / 2, cy2 = h / 2, cols = ['#d8cfb8', '#8e2a1e', '#d8cfb8', '#8e2a1e', '#d8cfb8', '#8e2a1e'];
-        for (let i = 0; i < cols.length; i++) { g.fillStyle = cols[i]; g.beginPath(); g.arc(cx, cy2, 124 - i * 20, 0, TAU); g.fill(); }
-        g.strokeStyle = '#1e1612'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, 4); g.lineTo(cx, h - 4); g.moveTo(4, cy2); g.lineTo(w - 4, cy2); g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1;
-        weather(g, w, h, 1.3, 21);
-        for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(10,8,6,0.9)'; g.beginPath(); g.arc(cx + (hs(i, 1) - 0.5) * 90, cy2 + (hs(i, 2) - 0.5) * 90, 3 + hs(i, 3) * 2, 0, TAU); g.fill(); }
-      });
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.82), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, alphaTest: 0.5, transparent: false }));
-      m.position.set(0.0, 1.5, 0.176); m.rotation.y = Math.PI; m.receiveShadow = true; root.add(m); }
-    // the lantern on its arm beside it
-    lay3(B, bracketParts(), M4(1.62, 2.5, 0));
-    lay3(B, lanternParts(), M4(1.62, 1.94, -0.5));
-    lights.push({ p: [1.62, 2.16, -0.55], o: { flame: 0, emit: false, intensity: 5.5, range: 8.5, prio: 1.6, color: '#ffa850', card: 1, halo: 0.6 } });
+    // the shelf along its foot, on two iron knees, and what lies on it
+    B.geo('woodDark', boxUV(cb(2 * PX - 0.1, 0.045, 0.24, 0.008, 0, 0, 0), 1.6), M4(0, Y0 - 0.03, ZB + 0.08), { tint: [0.6, 0.5, 0.42] });
+    for (const sx of [-0.7, 0.7]) B.geo('iron', boxUV(merge([tube([[sx, Y0 - 0.06, ZB - 0.07], [sx, Y0 - 0.2, ZB - 0.05], [sx, Y0 - 0.06, ZB + 0.17]], 0.011, 5, 6)]), 3), new THREE.Matrix4(), { tint: [0.4, 0.37, 0.34] });
+    B.geo('leather', boxUV(cb(0.26, 0.06, 0.18, 0.012, 0, 0, 0), 4), M4(-0.62, Y0 + 0.022, ZB + 0.09, 1, 0, 0.18, 0), { tint: [0.55, 0.3, 0.22] });
+    B.geo('leather', boxUV(cb(0.24, 0.045, 0.17, 0.012, 0, 0, 0), 4), M4(-0.6, Y0 + 0.074, ZB + 0.08, 1, 0, -0.1, 0), { tint: [0.38, 0.34, 0.3] });
+    B.geo('paper', boxUV(merge([cy(0.022, 0.34, [0.1, Y0 + 0.022, ZB + 0.06], [0, 0, HX], 10), cy(0.02, 0.3, [0.16, Y0 + 0.06, ZB + 0.1], [0, 0.3, HX], 10), cy(0.024, 0.32, [0.22, Y0 + 0.024, ZB + 0.13], [0, -0.2, HX], 10)]), 5), new THREE.Matrix4(), { tint: [0.86, 0.8, 0.66] });
+    B.geo('iron', boxUV(lathe([[0.0005, 0], [0.045, 0], [0.05, 0.05], [0.04, 0.08], [0.0005, 0.075]], 10), 3), M4(0.72, Y0 - 0.008, ZB + 0.1), { tint: [0.34, 0.31, 0.28] });
     bake(B, root, false);
-    root.userData.lights = lights;
-    return root;
+    // the sheets: each its own size, a little turned, pinned at the top (some at the corners), one curling off its lower pin
+    const SH2 = [[-0.66, 2.02, 0.5, 0.62, 0.04, 0], [0.02, 2.06, 0.46, 0.6, -0.03, 1], [0.66, 1.98, 0.48, 0.6, 0.05, 3], [-0.36, 1.38, 0.44, 0.56, -0.05, 2], [0.34, 1.4, 0.42, 0.52, 0.02, 4], [0.86, 1.4, 0.3, 0.4, -0.08, 5]];
+    const pins = [];
+    SH2.forEach(([x, y, w, h, rz, n], i) => {
+      const pg = new THREE.PlaneGeometry(w, h, 6, 6), p = pg.attributes.position;
+      // (the paper bows off the boards a little, more toward its free foot)
+      for (let j = 0; j < p.count; j++) { const yy = p.getY(j) / h + 0.5, xx = p.getX(j) / w; p.setZ(j, (1 - yy) * (1 - yy) * (i === 4 ? 0.06 : 0.012) + Math.abs(xx) * 0.004); }
+      pg.computeVertexNormals();
+      const m = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ map: guideSheet(n), roughness: 0.94, side: THREE.DoubleSide }));
+      m.position.set(x, y, ZB - 0.04 + 0.004 * i); m.rotation.z = rz; m.receiveShadow = true; root.add(m);
+      const c = Math.cos(rz), s = Math.sin(rz), at = (u, v) => [x + u * c - v * s, y + u * s + v * c, ZB - 0.03 + 0.004 * i];
+      pins.push(ball(0.013, at(0, h / 2 - 0.035), [1, 1, 0.7], 8, 5));
+      if (hs(i, 9) > 0.5) pins.push(ball(0.011, at(-w / 2 + 0.03, h / 2 - 0.035), [1, 1, 0.7], 6, 4), ball(0.011, at(w / 2 - 0.03, h / 2 - 0.035), [1, 1, 0.7], 6, 4));
+    });
+    { const B2 = new G.Batch(); B2.geo('brass', boxUV(merge(pins), 6), new THREE.Matrix4(), { tint: [0.7, 0.56, 0.38] }); bake(B2, root, false); }
+    // the lantern on its arm out of the wall, beside the board
+    { const B3 = new G.Batch();
+      lay3(B3, bracketParts(), M4(PX + 0.5, 2.42, 0, 1, 0, Math.PI, 0));
+      lay3(B3, lanternParts(), M4(PX + 0.5, 1.88, 0.5));
+      bake(B3, root, false); }
+    // (built with its face to +z: turned half round inside, so that it is drawn with its front to -z as every station is; its light too)
+    lights.push({ p: [-(PX + 0.5), 2.1, -0.55], o: { flame: 0, emit: false, intensity: 5.5, range: 8.5, prio: 1.6, color: '#ffa850', card: 1, halo: 0.6 } });
+    const outer = new THREE.Group(); root.rotation.y = Math.PI; outer.add(root);
+    outer.userData.lights = lights;
+    return outer;
   };
 
   // -- the bell: a frame of oak on stone footings, a bronze bell on a headstock swinging about an axle, its clapper, the rope from an
@@ -1761,7 +1818,7 @@
   // station comes up and says the same, it is gone (the two stood one behind the other); while a pillar or a wall stands between it and
   // you it fades out (drawn over the place, it would show through them). y: the height of its middle; out: how far before the station
   LL.noLabels = true;
-  const LABEL = { near: 3.9, fade: 1.5, k: 0.046, min: 0.36, y: { stele: 3.5, armory: 3.05, merit: 3.3, codex: 3.1, training: 3.75, bell: 4.2 }, out: { armory: 0.8, merit: 0.8, codex: 0.8, training: 1.0 } };
+  const LABEL = { near: 3.9, fade: 1.5, k: 0.046, min: 0.36, y: { stele: 3.5, armory: 3.05, merit: 3.3, codex: 3.1, training: 3.45, bell: 4.2 }, out: { armory: 0.8, merit: 0.8, codex: 0.8, training: 1.0 } };
   const LFONT = (px) => '700 ' + px + 'px "Shippori Mincho","Noto Serif JP","Yu Mincho","Hiragino Mincho ProN",serif';
   // The sign's mark: the same line drawing as the hall's row of menus (js/lobby_bar.js G.Lobby.ICON) - an id with none of its own borrows
   // one (ICON_AS) - drawn in the plate's gold over a dark edge, its lines thicker than on the screen so that it reads across the hall.
@@ -1937,6 +1994,8 @@
     // the codex: the lectern, the candle on its stand beside it, the shelves against the wall
     codex: [[-0.5, -0.4, 0.5, 0.3, 1.4], [-1.0, 0.12, -0.8, 0.32, 1.85], [-1.0, -1.5, 1.0, -1.0, 2.4]],
     // the bell: its two posts on their footings, the beam over them, the bell (you can walk between the posts, under it)
+    // the guide's board: its posts and the board, the roof over them (from the wall's face out into the hall)
+    training: [[-1.36, 0, 1.36, 0.5, 2.9]],
     bell: [[-1.37, -0.22, -0.93, 0.22, 3.56], [0.93, -0.22, 1.37, 0.22, 3.56], [-0.93, -0.17, 0.93, 0.17, 3.56, 3.24], [-0.42, -0.42, 0.42, 0.42, 3.24, 2.15]],
     lever: [[-0.2, -0.17, 0.2, 0.23, 1.15]],
   };

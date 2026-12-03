@@ -161,6 +161,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     g = await openPage('guest', guestUrl, GOD_EARLY);
     await g.booted();
     await g.eval(`G.game.dev = { god: true, speed: 1 }; window.__dn = [['booted', G.game.state, !!G.game.run, G.game.area, !!G.Coop.live, Math.round(performance.now())]];
+      { window.__cl = []; const c0 = G.combat.coins; G.combat.coins = function (a, at, why) { const r = c0.apply(this, arguments); if (G.game.run) window.__cl.push([Math.round(+a || 0), why || '', G.game.run.coins, !!G.game.areaCleared, G.game.stage]); return r; }; } // (each coin this page is paid as it comes back, and why)
       { const d0 = G.game.playerDied; G.game.playerDied = function () { window.__dn.push(['died', G.game.area, G.game.lastCause, !!(G.game.dev && G.game.dev.god), G.player.invulnT, Math.round(performance.now())]); return d0.apply(this, arguments); }; } 1`);
     try { await g.until('G.Coop.live && !!G.game.run && !G.game.run.lobby && G.Coop.fpOk !== undefined', 120000); } catch (e) {
       // (what the page was doing instead: in the room or not, waiting to come in, in the hall)
@@ -511,22 +512,27 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       // the host's copy of the guest (K.saved, every 20 s): wait for a fresh one, then change something on the guest at once, then lose the line
       await h.eval('window.__svN = 0; if (!window.__svW) { window.__svW = 1; const f = G.Coop.handlers.sv; G.Coop.handlers.sv = function () { window.__svN++; return f.apply(this, arguments); }; } 1');
       await h.until('window.__svN > 0', 30000);
+      // (what the host is sent of the guest from here on, and when the area's clear comes: [coins, ms, cleared])
+      await h.eval("window.__svL = []; window.__clT = null; if (!window.__svLW) { window.__svLW = 1; const f = G.Coop.handlers.sv; G.Coop.handlers.sv = function (m) { window.__svL.push([m && m.d && m.d.coins, Math.round(performance.now()), !!G.game.areaCleared]); return f.apply(this, arguments); }; const s0 = G.Coop.send; G.Coop.send = function (m) { if (m && m.t === 'clear' && window.__clT === null) window.__clT = Math.round(performance.now()); return s0.apply(this, arguments); }; } 1");
       // (a coin got a moment before - a kill pays one - and its copy sent: the reroll is paid well within the 0.1 s the gains are held to, and
       // the page closed at once. What is paid still goes before the page is gone: client.js saveMe)
       pre = JSON.parse(await g.eval(`(async () => { G.game.run.coins += 3; await new Promise((r) => setTimeout(r, 15));
-        const FG = G.Forge, it = FG.rerollTargets()[0]; let o = null; if (it) { const c = FG.roll(it, 0); o = { id: it.id, rr: it.rr | 0 }; } return JSON.stringify({ me: SA.me(), roll: o, save: SA.save() }); })()`));
+        const FG = G.Forge, it = FG.rerollTargets()[0]; let o = null; if (it) { const c = FG.roll(it, 0); o = { id: it.id, rr: it.rr | 0 }; } return JSON.stringify({ me: SA.me(), roll: o, save: SA.save(), ac: !!G.game.areaCleared }); })()`));
       const lvBefore = await h.eval('G.game.enrage.lv');
       const gid0 = await guestId();
+      const closeT = await h.eval('Math.round(performance.now())');
       await g.close();
       await sleep(4000);
       await reopenGuest();
       await h.until('G.Coop.players.size === 2', 20000).catch(() => {});
       await sleep(1500);
-      const post = await g.J('return { me: SA.me(), save: SA.save(), w: SA.world(), fp: G.Coop.fpOk };');
+      const post = await g.J('return { me: SA.me(), save: SA.save(), w: SA.world(), fp: G.Coop.fpOk, cl: window.__cl, ac: !!G.game.areaCleared };');
+      const hac = await h.eval('!!G.game.areaCleared');
+      const svl = await h.eval("JSON.stringify({ sv: window.__svL, clT: window.__clT, why: G.game.objective && G.game.objective.kind })");
       const wh = await h.J('return SA.world();');
       rec('8.rejoin.world', 'same', post.fp === true && post.w.area === wh.area && post.w.stage === wh.stage && post.w.seed === wh.seed, 'back in: the same area and world', [wh.area, wh.stage, wh.fp], [post.w.area, post.w.stage, post.w.fp], 'its own check as it came in (K.fpOk): ' + post.fp + ', now ' + wh.fi + ' / ' + post.w.fi);
       rec('8.rejoin.class', 'own', post.me.cls === pre.me.cls, 'back in: the same class', pre.me.cls, post.me.cls);
-      rec('8.rejoin.coins', 'own', post.me.coins === pre.me.coins, 'back in: the coins it had when the line was lost (a reroll paid just before: within the 20 s between copies)', pre.me.coins, post.me.coins);
+      rec('8.rejoin.coins', 'own', post.me.coins === pre.me.coins, 'back in: the coins it had when the line was lost (a reroll paid just before: within the 20 s between copies)', pre.me.coins, post.me.coins, 'cleared before ' + pre.ac + ', now host ' + hac + ' guest ' + post.ac + '; paid since it came back [amount, why, coins after, cleared, stage] ' + JSON.stringify(post.cl) + '; the host was sent [coins, ms, cleared] / its clear at ms / the objective ' + svl + ', the line lost at ' + closeT);
       if (pre.roll) {
         const it = Object.values(post.me.eq).find((o) => o && o.id === pre.roll.id);
         rec('8.rejoin.reroll-count', 'own', it && it.rr === pre.roll.rr, "back in: the piece's reroll count as it was (it.rr: the price of the next reroll)", pre.roll.rr, it ? it.rr : null);

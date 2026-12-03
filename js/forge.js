@@ -76,7 +76,8 @@
   const durBar = (it) => { const f = G.Inv.durFrac(it); return `<i class="iv-dur" style="--f:${f.toFixed(3)};--dc:${durCol(f)}"></i>`; };
   // where a value lies in its kind's range (the bar under an enchantment)
   const qBar = (e) => { const q = U.clamp(G.enchantQ(e), 0, 1); return `<span class="fg-q"><i style="width:${Math.round(q * 100)}%"></i></span>`; };
-  const range = (e, d) => { const E = G.ENCHANT_BY_ID[e.id]; if (!E) return ''; const lo = G.enchantLo(E, d && d.rarity); return `${+lo.toFixed(1)}〜${E.max}${E.flat ? '' : '%'}`; };
+  // (the band this piece's rarity draws from)
+  const range = (e, d) => { const E = G.ENCHANT_BY_ID[e.id]; if (!E) return ''; const [lo, hi] = G.enchantBand(E, d && d.rarity); return `${lo}〜${hi}${E.flat ? '' : '%'}`; };
   const fixedLines = (d, cls) => G.armorFixed(d).map((f) => `<div class="${cls}${f.mythic ? ' fg-mfx' : ''}">◆ ${esc(G.armorFixedText(f))}</div>`).join('');
   const slotName = (d) => (G.ARMOR_SLOT_BY_ID[d.slot] || {}).name || '';
   const itemTile = (it, k, sel, sub, badge) => {

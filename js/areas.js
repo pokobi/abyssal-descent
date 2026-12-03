@@ -581,13 +581,14 @@
     { id: 'lost_soul', npc: '迷える魂', icon: '👻', text: '「…さむい…なにか…わけて…」\n施せば何かを返してくれそうだ。',
       opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を一つ得る', disabled: GM.run.coins < cost(80), run: () => { GM.run.coins -= cost(80); AR.randomGoodBuff(2); } },
         { icon: '🗡️', label: '魂を斬り払う', sub: '+' + cost(150) + '🪙 ／ 呪い「狩られる者」', run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
-    // a worn piece of armour forged anew: every enchantment on it at the top of its kind's range, for a curse
+    // a worn piece of armour forged anew: every enchantment on it at the top of what its rarity draws (G.enchantBand), for a curse
     { id: 'ghost_smith', npc: '亡霊の鍛冶師', icon: '⚒️', text: '「その鎧、鍛え直してやろう。代価は…お前の運だ」',
-      opts: () => { const top = (it) => (it.ench || []).some((e) => { const E = G.ENCHANT_BY_ID[e.id]; return E && e.v < E.max; });
+      opts: () => { const hi = (it, E) => G.enchantBand(E, G.ARMOR_BY_ID[it.id].rarity)[1]; // (the top of what the piece's rarity draws)
+        const top = (it) => (it.ench || []).some((e) => { const E = G.ENCHANT_BY_ID[e.id]; return E && e.v < hi(it, E); });
         const worn = G.ARMOR_SLOTS.map((S) => P.equip && P.equip[S.id]).filter((it) => it && G.ARMOR_BY_ID[it.id] && !it.broken && top(it));
         if (!worn.length) return [{ icon: '⚒️', label: '鍛えてもらう', sub: '鍛え直せる防具を着ていない', disabled: true, run: () => {} }];
         return worn.map((it) => { const d = G.ARMOR_BY_ID[it.id]; return { icon: G.armorIcon(d), label: `${d.name} を鍛えてもらう`, sub: `エンチャントの値がすべて最大になる（${it.ench.map((e) => U.esc(G.enchantText(e))).join('・')}） ／ ランダムな呪い`,
-          run: () => { for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; if (E && e.v < E.max) e.v = E.max; } P.recalc(); G.ui.toast(`⚒️ ${d.name} を鍛え直した`, 'good'); AR.addCurse(); } }; }); } },
+          run: () => { for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; if (E && e.v < hi(it, E)) e.v = hi(it, E); } P.recalc(); G.ui.toast(`⚒️ ${d.name} を鍛え直した`, 'good'); AR.addCurse(); } }; }); } },
     { id: 'peddler', npc: '怪しい行商人', icon: '🎁', text: '「中身は開けてのお楽しみさ。損はさせない…たぶんね」',
       opts: () => [{ icon: '🎁', label: `謎の箱を買う（${cost(160)}🪙）`, sub: '武器／スキル／アイテム／呪い のどれか', disabled: GM.run.coins < cost(160), run: () => {
         GM.run.coins -= cost(160);

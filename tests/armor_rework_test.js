@@ -1,6 +1,6 @@
 'use strict';
 // The armour rework (data_armor.js, inventory.js, forge.js):
-//  - enchantment slots fixed by rarity (0/1/2/3/4/4), no kind twice, every value inside its kind's range (ミシック: the upper half)
+//  - enchantment slots fixed by rarity (0/1/2/3/4/4), no kind twice, every value inside its rarity's band of its kind's range (G.enchantBand)
 //  - fixed effects by part: none up to rare, the part's first at epic, both at legendary and ミシック; never a kind an enchantment has
 //  - the armour workshop's re-roll: three new kinds (none the piece already has), the price the rarity's base x1.5 per earlier re-roll,
 //    the count kept on the piece; on the screen: a slot, three candidates and "keep", the keep leaving the piece as it was
@@ -33,7 +33,7 @@ const PORT = +process.env.COOP_PORT || 9993;
       for (const d of G.ARMOR) for (let k = 0; k < 6; k++) { const it = G.Inv.makeArmor(d.id); out.made++;
         (out.n[d.rarity] = out.n[d.rarity] || new Set()).add(it.ench.length);
         if (new Set(it.ench.map((e) => e.id)).size !== it.ench.length) out.dup++;
-        for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; if (!E || e.v < G.enchantLo(E, d.rarity) - 1e-9 || e.v > E.max + 1e-9) out.out++; } }
+        for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; const b = E && G.enchantBand(E, d.rarity); if (!E || e.v < b[0] - 1e-9 || e.v > b[1] + 1e-9) out.out++; } }
       out.n = Object.fromEntries(Object.entries(out.n).map(([k, s]) => [k, [...s]])); return out; })()`);
     console.log('     slots', JSON.stringify(r.n));
     const want = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 4 };

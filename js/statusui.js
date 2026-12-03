@@ -170,7 +170,7 @@
   const GROUPS = [
     ['攻撃', ['dmg', 'fireRate', 'reloadSpeed', 'critChance', 'critMul', 'headMul', 'skillDmg', 'explosionDmg', 'shieldDmg', 'defIgnore', 'defIgnoreGun']],
     ['生存', ['maxHp', 'defense', 'armor', 'hpRegen', 'lifesteal']],
-    ['属性', ['elMastery', 'elRes_fire', 'elRes_water', 'elRes_ice', 'elRes_volt', 'elRes_wind', 'elRes_earth']],
+    ['属性', ['elMastery', 'elDmg_fire', 'elDmg_water', 'elDmg_ice', 'elDmg_volt', 'elDmg_wind', 'elDmg_earth', 'elRes_fire', 'elRes_water', 'elRes_ice', 'elRes_volt', 'elRes_wind', 'elRes_earth']],
     ['機動・その他', ['moveSpeed', 'weight', 'maxJumps', 'grappleRange', 'cdr', 'coinMul', 'luck']],
   ];
   const LOWER_STATS = new Set(['weight']);

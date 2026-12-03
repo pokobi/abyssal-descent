@@ -198,7 +198,14 @@
     return null;
   };
 
-  // Called by C.damageEnemy before the hit lands. Returns { el, mul, rx } (or null for a hit without an element).
+  // Called by C.damageEnemy first: settles the element of a player's own hit (混沌の属性コア picks it here, by what the foe carries)
+  // and returns it, for 属性ダメ (elDmg_*). A reaction's own damage, a status's ticks and a hit without an element: null.
+  EL.preHit = function (e, info, src) {
+    if (!e || !ownHit(info, src) || src === 'react') return null;
+    if (src === 'bullet' || src === 'melee') { const w = info.weapon || (src === 'melee' ? P && P.melee : null); if (EL.isChaos(w)) info.el = EL.chaosFor(e); }
+    return EL.hitEl(info, src);
+  };
+  // Called by C.damageEnemy before the hit lands (after EL.preHit). Returns { el, mul, rx } (or null for a hit without an element).
   EL.onEnemyHit = function (e, info, src) {
     if (!e || !e.alive) return null;
     const out = { el: null, mul: 1, rx: null, rxWith: null };
@@ -206,8 +213,6 @@
     if (e.st && e.st.frozen > 0 && e._elFrozen && ownHit(info, src) && src !== 'react' && (info.heavy || info.pile || EL.hitEl(info, src) === 'earth')) {
       out.rx = 'shatter';
     }
-    // 混沌の属性コア: the hit takes whichever element reacts with what this foe carries
-    if (ownHit(info, src) && (src === 'bullet' || src === 'melee')) { const w = info.weapon || (src === 'melee' ? P && P.melee : null); if (EL.isChaos(w)) info.el = EL.chaosFor(e); }
     const el = EL.hitEl(info, src);
     if (!el) return out.rx ? out : null;
     if (e.mut && e.mut.nullify) return out.rx ? out : null;

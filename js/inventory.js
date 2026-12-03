@@ -124,7 +124,9 @@
     if (d && (d.passive || d.kit)) return 3;
     return 50; // consumables and grenades stack up to 50 in one cell; relic-like passives keep their small stacks
   };
-  IV.enchMul = (it) => (it && it.ench && it.ench.length ? 1.65 + it.ench.reduce((s, e) => { const E = G.ENCHANT_BY_ID[e.id], q = E && E.max > E.min ? U.clamp((e.v - E.min) / (E.max - E.min), 0, 1) : 0.5; return s + 0.35 + 0.35 * q; }, 0) : 1);
+  // what the enchantments add to a piece's price (bought and sold): +0.1 each, +0.1 more by where its value sits in its kind's whole range
+  // (G.enchantQ, so a rarer piece's higher band counts). Set so an エピック costs about half and a レジェンダリー about all of a run's coins to area 7.
+  IV.enchMul = (it) => (it && it.ench && it.ench.length ? 1 + it.ench.reduce((s, e) => { const q = G.ENCHANT_BY_ID[e.id] ? U.clamp(G.enchantQ(e), 0, 1) : 0.5; return s + 0.1 + 0.1 * q; }, 0) : 1);
   IV.value = function (it) {
     const d = IV.def(it); if (!d) return 0;
     const R = G.Pawn ? G.Pawn.RATE : 0.4;
@@ -303,12 +305,12 @@
   // One point of defence is about +1% effective HP (damage x 100 / (100 + defence)), the yardstick for the rest.
   IV.SCORE_W = {
     dmg: 100, armor: 120, healMul: 40, critChance: 50, critMul: 15, moveSpeed: 80, reloadSpeed: 40, luck: 50, skillDmg: 50, meleeDmg: 40,
-    explosionDmg: 40, cdr: 80, grappleCd: 30, coinMul: 40, lifesteal: 200, defIgnore: 70, elMastery: 0.25, elRes_: 12,
+    explosionDmg: 40, cdr: 80, grappleCd: 30, coinMul: 40, lifesteal: 200, defIgnore: 70, elMastery: 0.25, elRes_: 12, elDmg_: 30,
     statusRes: 20, dotRes: 12, blastRes: 25, maxHp: 0.6, hpRegen: 10, sprintRamp: 60, jumpPower: 15, slideBoost: 8, airControl: 5, meleeCd: 30, recoil: -40,
   };
   IV.SCORE_WT = 1.8; // per 1.0 of weight: it costs 2.2% move speed (applyArmor), at 80 points per 1.0 of speed
   IV.AUTO_GAIN = 1.1; // a piece must score this much of the worn one to replace it
-  const scoreW = (k) => IV.SCORE_W[k] ?? (k.startsWith('elRes_') ? IV.SCORE_W.elRes_ : 0);
+  const scoreW = (k) => IV.SCORE_W[k] ?? (k.startsWith('elRes_') ? IV.SCORE_W.elRes_ : k.startsWith('elDmg_') ? IV.SCORE_W.elDmg_ : 0);
   // full value down to 60% durability, then falling to a quarter at 0
   IV.durK = (it) => 0.25 + 0.75 * Math.min(1, IV.durFrac(it) / 0.6);
   // the stat mods one piece brings (fixed effects + enchantments), the way applyArmor adds them

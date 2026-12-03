@@ -278,6 +278,8 @@
     if (e.elite || e.boss) add += st.eliteDmg + (info.eliteBonus || 0);
     if (P.adsActive && src === 'bullet') add += st.adsDmg;
     if (G.Classes && !info.enemy && src !== 'dot' && src !== 'react') add += G.Classes.dmgAdd(P, dist, src);
+    // 属性ダメ: a hit of your own carrying an element (the gun's / blade's, a skill's, a grenade's), added with 与ダメ (not reactions, not ticks)
+    { const hel = G.Elem && src !== 'dot' ? G.Elem.preHit(e, info, src) : null; if (hel) add += st['elDmg_' + hel] || 0; }
     if (src === 'dot' || src === 'react') add = 0; // (a reaction's strength is its own: 属性熟練 and the reaction boons, see element.js)
     let dmg = amount * Math.max(0.1, 1 + add);
     const baseHit = dmg; // what a status this hit applies is measured by (no crit, head or mark: those would make it swing wildly)

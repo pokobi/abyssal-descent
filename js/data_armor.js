@@ -98,26 +98,29 @@
   // random enchantments: a piece has a set number of them by rarity (G.ENCH_SLOTS); kind and value random (0.1 steps), no kind twice on one piece.
   // cat: the group the status screen adds them up in (G.ENCHANT_CATS)
   G.ENCHANT_CATS = [{ id: 'atk', name: '攻め' }, { id: 'use', name: '扱い' }, { id: 'def', name: '守り' }, { id: 'mov', name: '動き' }, { id: 'earn', name: '稼ぎ' }];
+  // min..max: the whole range of a kind. A piece draws from a band of it set by its rarity (G.ENCH_BAND), so the rarer the piece, the higher
+  // the values. The kinds that work whatever you play keep a narrow range; the ones that work only for one way of playing a wide, high one.
   G.ENCHANTS = [
-    { id: 'dmg', name: '与ダメ', min: 1, max: 6, stat: 'dmg', cat: 'atk' },
-    { id: 'crit', name: '会心率', min: 0.5, max: 4, stat: 'critChance', cat: 'atk' },
-    { id: 'critd', name: '会心ダメ', min: 2, max: 10, stat: 'critMul', cat: 'atk' },
+    { id: 'dmg', name: '与ダメ', min: 2, max: 5, stat: 'dmg', cat: 'atk' },
+    { id: 'crit', name: '会心率', min: 1.5, max: 12, stat: 'critChance', cat: 'atk' },
+    { id: 'critd', name: '会心ダメ', min: 3, max: 24, stat: 'critMul', cat: 'atk' },
     { id: 'defign', name: '防御無視', min: 1, max: 6, stat: 'defIgnore', cat: 'atk' },   // the enemy's defence ignored (combat.js C.defK)
-    { id: 'skill', name: 'スキルダメ', min: 2, max: 10, stat: 'skillDmg', cat: 'atk' },
-    { id: 'melee', name: '近接ダメ', min: 2, max: 10, stat: 'meleeDmg', cat: 'atk' },
-    { id: 'blast', name: '爆発ダメ', min: 2, max: 10, stat: 'explosionDmg', cat: 'atk' },
-    // elements (element.js): 属性熟練 is a plain number, 属性耐性 is drawn for one element
-    { id: 'elm', name: '属性熟練', min: 4, max: 30, stat: 'elMastery', flat: true, cat: 'atk' },
-    { id: 'reload', name: 'リロード速度', min: 2, max: 10, stat: 'reloadSpeed', cat: 'use' },
+    { id: 'skill', name: 'スキルダメ', min: 3, max: 16, stat: 'skillDmg', cat: 'atk' },
+    { id: 'melee', name: '近接ダメ', min: 3, max: 16, stat: 'meleeDmg', cat: 'atk' },
+    { id: 'blast', name: '爆発ダメ', min: 3, max: 16, stat: 'explosionDmg', cat: 'atk' },
+    // elements (element.js): 属性熟練 is a plain number; 属性ダメ and 属性耐性 are drawn for one element (elWord: how it reads after the element's name)
+    { id: 'eldmg', name: '属性ダメ', min: 4, max: 20, stat: 'elDmg_', perEl: true, elWord: '属性ダメ', cat: 'atk' },
+    { id: 'elm', name: '属性熟練', min: 6, max: 45, stat: 'elMastery', flat: true, cat: 'atk' },
+    { id: 'reload', name: 'リロード速度', min: 4, max: 8, stat: 'reloadSpeed', cat: 'use' },
     { id: 'cdr', name: 'スキルCT短縮', min: 1, max: 8, stat: 'cdr', cat: 'use' },
     { id: 'grapple', name: 'グラップルCT短縮', min: 1, max: 10, stat: 'grappleCd', cat: 'use' },
-    { id: 'red', name: '被ダメ軽減', min: 1, max: 6, stat: 'armor', cat: 'def' },
-    { id: 'heal', name: '回復力', min: 2, max: 10, stat: 'healMul', cat: 'def' },
+    { id: 'red', name: '被ダメ軽減', min: 2, max: 5, stat: 'armor', cat: 'def' },
+    { id: 'heal', name: '回復力', min: 4, max: 8, stat: 'healMul', cat: 'def' },
     { id: 'vamp', name: '吸血', min: 0.5, max: 3, stat: 'lifesteal', cat: 'def' },
-    { id: 'elres', name: '属性耐性', min: 2, max: 15, stat: 'elRes_', perEl: true, cat: 'def' },
-    { id: 'move', name: '移動速度', min: 1, max: 6, stat: 'moveSpeed', cat: 'mov' },
-    { id: 'luck', name: '幸運', min: 1, max: 10, stat: 'luck', cat: 'earn' },              // +0.01 .. +0.10 luck (a 幸運 boon is +0.35)
-    { id: 'coin', name: 'コイン獲得', min: 1, max: 10, stat: 'coinMul', cat: 'earn' },
+    { id: 'elres', name: '属性耐性', min: 2, max: 15, stat: 'elRes_', perEl: true, elWord: '耐性', cat: 'def' },
+    { id: 'move', name: '移動速度', min: 2, max: 5, stat: 'moveSpeed', cat: 'mov' },
+    { id: 'luck', name: '幸運', min: 3.5, max: 7.5, stat: 'luck', cat: 'earn' },          // +0.035 .. +0.075 luck (a 幸運 boon is +0.35)
+    { id: 'coin', name: 'コイン獲得', min: 3.5, max: 7.5, stat: 'coinMul', cat: 'earn' },
   ];
   G.ENCHANT_BY_ID = Object.fromEntries(G.ENCHANTS.map((e) => [e.id, e]));
   G.ENCHANT_BY_ID.op = G.ENCHANT_BY_ID.reload; // saves from before 操作速度 became リロード速度 still carry id 'op'
@@ -137,8 +140,15 @@
   const ENCH_LEAN = { head: ['crit', 'critd', 'skill'], chest: ['red', 'heal', 'vamp', 'elres'], legs: ['red', 'heal', 'vamp', 'elres', 'move'], hands: ['reload', 'cdr', 'grapple', 'dmg', 'melee'], feet: ['move', 'luck', 'coin'] };
   G.ENCH_LEAN_W = 3;
   G.enchLeans = (slot, id) => !!(ENCH_LEAN[slot] && ENCH_LEAN[slot].includes(id));
-  // the lowest value a kind is drawn at: its min, a ミシック's the middle of the range (up to the next 0.1, so a draw never falls under it)
-  G.enchantLo = (E, rarity) => (rarity === 'mythic' ? Math.ceil((E.min + E.max) / 2 * 10 - 1e-9) / 10 : E.min);
+  // the part of a kind's range a rarity draws from (fractions of min..max): the rarer, the higher. A コモン has no enchantments; one from an
+  // older save is treated as an アンコモン.
+  G.ENCH_BAND = { common: [0, 0.5], uncommon: [0, 0.5], rare: [0.15, 0.65], epic: [0.3, 0.8], legendary: [0.45, 0.95], mythic: [0.6, 1] };
+  // [lo, hi] a kind is drawn at for a rarity: rounded to the 0.1 (a whole number for a flat kind), halves up
+  G.enchantBand = function (E, rarity) {
+    const b = G.ENCH_BAND[rarity] || G.ENCH_BAND.uncommon, u = E.flat ? 1 : 10;
+    const at = (f) => Math.round((E.min + (E.max - E.min) * f) * u + 1e-6) / u;
+    return [at(b[0]), at(b[1])];
+  };
   // one enchantment of a kind not in `not` (ids), drawn with the part's lean; null when every kind is taken
   G.rollEnchant = function (rarity, rnd, slot, not) {
     rnd = rnd || Math.random;
@@ -147,10 +157,9 @@
     const wt = (e) => (G.enchLeans(slot, e.id) ? G.ENCH_LEAN_W : 1);
     let x = rnd() * pool.reduce((s, e) => s + wt(e), 0), e = pool[pool.length - 1];
     for (const q of pool) { x -= wt(q); if (x < 0) { e = q; break; } }
-    // every 0.1 step from min to max is equally likely (ミシック: only the upper half)
-    const lo = G.enchantLo(e, rarity), steps = Math.round((e.max - lo) * 10);
-    const o = { id: e.id, v: Math.round((lo + Math.floor(rnd() * (steps + 1)) / 10) * 10) / 10 };
-    if (e.flat) o.v = Math.round(o.v);
+    // every step (0.1, a flat kind's 1) of the rarity's band is equally likely
+    const [lo, hi] = G.enchantBand(e, rarity), u = e.flat ? 1 : 10, steps = Math.round((hi - lo) * u);
+    const o = { id: e.id, v: Math.round((lo + Math.floor(rnd() * (steps + 1)) / u) * u) / u };
     if (e.perEl) o.el = ['fire', 'water', 'ice', 'volt', 'wind', 'earth'][Math.floor(rnd() * 6)];
     return o;
   };
@@ -167,7 +176,7 @@
   G.armorFixedText = (f) => f.desc || '';
   // how far a value sits between its kind's lowest and highest (0..1; outside the range when an older piece carries it)
   G.enchantQ = (e) => { const E = G.ENCHANT_BY_ID[e.id]; return E && E.max > E.min ? (e.v - E.min) / (E.max - E.min) : 0.5; };
-  G.enchantText = (e) => { const E = G.ENCHANT_BY_ID[e.id]; if (!E) return '?'; if (E.perEl) { const L = G.Elem && G.Elem.BY[e.el]; return `${L ? L.icon + L.name : ''}耐性+${e.v}%`; } return E.flat ? `${E.name}+${e.v}` : `${E.name}+${e.v}%`; };
+  G.enchantText = (e) => { const E = G.ENCHANT_BY_ID[e.id]; if (!E) return '?'; if (E.perEl) { const L = G.Elem && G.Elem.BY[e.el]; return `${L ? L.icon + L.name : ''}${E.elWord}+${e.v}%`; } return E.flat ? `${E.name}+${e.v}` : `${E.name}+${e.v}%`; };
 
   // ---------------- valuables (no effect: worth coins at a merchant) ----------------
   // [id, name, icon, rarity, value, w, h, desc]

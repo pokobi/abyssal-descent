@@ -43,6 +43,7 @@
     healMul: 0, enemyDmg: 0, enemySpeed: 0, enemyHp: 0, infAmmo: 0, lowGrav: 0, soulLantern: 0, adsDmg: 0, hipSpread: 0, extraChests: 0, chestBonus: 0,
     healDrop: 0, throwPow: 0, invis: 0, extraEnemies: 0, defense: 0, weight: 0, statusRes: 0, dotRes: 0, blastRes: 0, sprintRamp: 0,
     grappleBase: 0, guardHp: 0, elMastery: 0, elRes_fire: 0, elRes_water: 0, elRes_ice: 0, elRes_volt: 0, elRes_wind: 0, elRes_earth: 0, reactDmg: 0, reactMul: 0,
+    elDmg_fire: 0, elDmg_water: 0, elDmg_ice: 0, elDmg_volt: 0, elDmg_wind: 0, elDmg_earth: 0, // a hit carrying that element: added to dmg (combat.js; not the reactions)
     elIcd: 0, elAuraT: 0, elSelfT: 0, elSelfRes: 0, rxFreezeT: 0, rxBlastR: 0, rxLeak: 0, rxCrystal: 0, rxBrittle: 0, rxSwirlR: 0, rxSwirlT: 0, // (the element boons: element.js)
     skillCd: 0, skillRad: 0, skillDur: 0, skillCharges: 0, techBurn: 0, techFrost: 0, techShock: 0, techStun: 0, techVamp: 0, techShield: 0,
     ultDmg: 0, ultCd: 0, ultDur: 0, ultCharge: 0, ultHeal: 0, ultShield: 0, ultOver: 0, ultEcho: 0, ultTech: 0,
@@ -59,6 +60,12 @@
     elRes_volt: '雷属性の攻撃から受けるダメージを減らす（最大70%）。',
     elRes_wind: '風属性の攻撃から受けるダメージを減らす（最大70%）。',
     elRes_earth: '地属性の攻撃から受けるダメージを減らす（最大70%）。',
+    elDmg_fire: '炎属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
+    elDmg_water: '水属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
+    elDmg_ice: '氷属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
+    elDmg_volt: '雷属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
+    elDmg_wind: '風属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
+    elDmg_earth: '地属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
     maxHp: 'HPの上限。',
     armor: '受けるダメージを割合で減らす（最大85%）。',
     dmg: '与えるダメージ全体が増える（銃・近接・スキル・爆発）。',
@@ -86,6 +93,7 @@
   G.statTip = (k) => { const n = G.STAT_NAMES[k], d = G.STAT_DESC[k]; return n && d ? `data-tip="${('<b>' + n[0] + ' ' + n[1] + '</b><br>' + d).replace(/"/g, '&quot;')}"` : ''; };
   G.STAT_NAMES = {
     elMastery: ['🔮', '属性熟練', 'n'], elRes_fire: ['🔥', '炎耐性', 'p'], elRes_water: ['💧', '水耐性', 'p'], elRes_ice: ['❄️', '氷耐性', 'p'], elRes_volt: ['⚡', '雷耐性', 'p'], elRes_wind: ['🌪️', '風耐性', 'p'], elRes_earth: ['🪨', '地耐性', 'p'],
+    elDmg_fire: ['🔥', '炎属性ダメ', 'p'], elDmg_water: ['💧', '水属性ダメ', 'p'], elDmg_ice: ['❄️', '氷属性ダメ', 'p'], elDmg_volt: ['⚡', '雷属性ダメ', 'p'], elDmg_wind: ['🌪️', '風属性ダメ', 'p'], elDmg_earth: ['🪨', '地属性ダメ', 'p'],
     maxHp: ['❤️', '最大HP', 'n'], armor: ['🛡️', '被ダメ軽減', 'p'], dmg: ['💪', '与ダメ', 'p'], fireRate: ['🔁', '連射', 'p'], reloadSpeed: ['♻️', 'リロード', 'p'],
     critChance: ['💢', '会心率', 'p'], critMul: ['💥', '会心ダメージ', 'cd'], headMul: ['🎯', 'HS倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', '再生/秒', 'n'],
     lifesteal: ['🩸', '吸血', 'p'], cdr: ['⏳', 'CT短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],

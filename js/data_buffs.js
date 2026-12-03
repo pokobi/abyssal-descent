@@ -50,6 +50,10 @@
   for (const [k, name, icon, vals, df] of ST) {
     vals.forEach((v, i) => add(`s_${k}_${i + 1}`, `${name} ${TIER[i][0]}`, icon, TIER[i][1], 'stat', df(v), { mods: { [k]: v }, max: 5 }));
   }
+  // 属性ダメ by element, in the same three tiers: about 1.6x 火力強化's, since it works only for that element's hits. Element boons (cat 'attr'):
+  // offered only to one who can leave an element (element.js EL.hasSource); the 術士 sees them more often (classes.js)
+  const EL_NAMES = [['fire', '炎', '🔥'], ['water', '水', '💧'], ['ice', '氷', '❄️'], ['volt', '雷', '⚡'], ['wind', '風', '🌪️'], ['earth', '地', '🪨']];
+  for (const [el, nm, icon] of EL_NAMES) [0.13, 0.22, 0.35].forEach((v, i) => add(`s_elDmg_${el}_${i + 1}`, `${nm}属性ダメ ${TIER[i][0]}`, icon, TIER[i][1], 'attr', `${nm}属性の攻撃で与えるダメージ+${Math.round(v * 100)}%。`, { mods: { ['elDmg_' + el]: v }, max: 5 }));
 
   // ---------- trade-offs ----------
   add('t_glass', 'ガラスの大砲', '🏺', 'rare', 'trade', '与ダメ+40%、最大HP-30%。', { mods: { dmg: 0.4, maxHpPct: -0.3 } });

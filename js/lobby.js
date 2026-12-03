@@ -157,7 +157,7 @@
     if (look && look.solids) { try { fit = look.solids(LA); } catch (e) { console.warn('lobby solids', e); } }
     if (fit && fit.length) {
       // (the masonry - pillars, buttresses, jambs - is a drawn face, and takes the marks laid along drawn faces; the things are not)
-      const WOOD = /^(armory|codex|winch|crates?|barrels?|bench|backstop|range_crate)$/, METAL = /^(bell|lever_)/, MASON = /^(pillar|buttress|\w+_jamb)$/;
+      const WOOD = /^(armory|codex|winch|crates?|barrels?|bench|backstop|range_crate|range_board)$/, METAL = /^(bell|lever_)/, MASON = /^(pillar|buttress|\w+_jamb)$/;
       for (const b of fit) {
         const n = String(b[6] || ''); if (n === 'merit' && !merit) continue;
         const c = w.addCollider(b[0] + O.x, b[1], b[2] + O.z, b[3] + O.x, b[4], b[5] + O.z, { surf: WOOD.test(n) ? 'wood' : METAL.test(n) ? 'metal' : 'stone' });

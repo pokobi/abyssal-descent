@@ -425,7 +425,7 @@
       t: 1e9, ent, hp: maxHp(), down: 0, lastHurt: -10,
       taunt: d.taunt || 0,
       info() { const s = R2.mercStats(m); return { merc: true, icon: d.icon, name: d.name, lv: m.lv, hp: this.hp, maxHp: s.full, cap: s.cap, downs: s.downs, down: this.down, left: m.left, xp: m.xp || 0, need: m.lv >= MERC.cap ? 0 : mercNeed(m.lv) }; },
-      targetable() { return this.down <= 0; },
+      targetable() { return this.down <= 0 && !(G.Arrival && G.Arrival.mine()); }, // (waits with you in the lift chamber: arrival.js)
       hurt(v) {
         if (this.down > 0) return;
         if (d.reduce) v *= 1 - d.reduce;
@@ -463,9 +463,10 @@
         ent.cd -= dt;
         let moving = false;
         const reach = d.range;
-        if (G.world.navLayers > 1) moving = stratMove(this, dt, reach);
+        const held = G.Arrival && G.Arrival.mine(); // (you in the lift chamber: it stays by you, arrival.js)
+        if (G.world.navLayers > 1 && !held) moving = stratMove(this, dt, reach);
         else {
-        const e = G.enemies.nearest(ent.pos, 40);
+        const e = held ? null : G.enemies.nearest(ent.pos, 40);
         if (e && !e.ally) {
           const to = e.pos.clone().sub(ent.pos); to.y = 0; const l = to.length();
           ent.yaw = Math.atan2(to.x, to.z);

@@ -1137,7 +1137,7 @@
     const ox = Math.cos(P.bobPhase) * 0.012 * bob + W.anim.swayX, oy = -Math.abs(Math.sin(P.bobPhase)) * 0.014 * bob + W.anim.swayY + Math.sin(G.game.time * 1.6) * 0.002 + P.landDip * 0.15 + P.eyeOff * 0.1;
     W.anim.swayX = U.damp(W.anim.swayX, U.clamp(-I.mx * 0.0006, -0.05, 0.05), 10, dt);
     W.anim.swayY = U.damp(W.anim.swayY, U.clamp(I.my * 0.0006, -0.05, 0.05), 10, dt);
-    const spr = W._spr = U.damp(W._spr || 0, P.sprinting ? 1 : 0, 10, dt);
+    const spr = W._spr = U.damp(W._spr || 0, P.sprinting || (G.Arrival && G.Arrival.noFight()) ? 1 : 0, 10, dt); // (held low in the lift chamber too: arrival.js)
     let sw = 0; if (W.switchT > 0) sw = W.switchT / 0.3;
     mm.r.position.set(R[0] + ox + 0.03 * spr, R[1] + oy - 0.04 * spr - 0.3 * sw, R[2]);
     mm.r.rotation.set(fist ? R[3] - 0.25 * spr : 0, R[4], fist ? R[5] : 0);

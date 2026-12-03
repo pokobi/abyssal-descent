@@ -278,6 +278,7 @@
   // in the grace after a thaw the new one only takes the other's place. No other pair reacts from the ground or the sky
   EL.envPlayer = function (el, wait, react) {
     if (!P || P.dead || !el || !EL.BY[el] || !EL.BY[el].aura) return false;
+    if (G.Arrival && G.Arrival.safe()) return false; // (in the lift chamber nothing is left on you: arrival.js)
     const cur = EL.playerAura(), now = G.game.time, dur = EL.SELF_T * Math.max(0.1, 1 - sx('elSelfT'));
     if (react && cur && cur !== el && (pair(cur, el) || {}).id === 'freeze') {
       if (EL.freezePlayer()) return true;
@@ -572,7 +573,7 @@
   const sfx = (k, a, alt) => { const f = G.sfx && G.sfx[k]; if (f) f(a); else if (alt) alt(); }; // (a sound of the ice when audio.js has it, else the plain ice)
   EL.canFreeze = () => !!P && !P.dead && !(P.elFrozen > 0) && !(P.invulnT > 0) && G.game.time >= (P.frzGrace || 0);
   EL.freezePlayer = function () {
-    if (!EL.canFreeze()) return false;
+    if (!EL.canFreeze() || (G.Arrival && G.Arrival.safe())) return false;
     const F = EL.PFZ;
     P.au = null; P.elFrozen = F.T; P.frzT0 = F.T; P.frzEl = 0; P.frzTaps = 0;
     if (P.stopActions) P.stopActions('freeze');

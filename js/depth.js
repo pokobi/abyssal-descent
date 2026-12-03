@@ -289,6 +289,7 @@
   };
   D.update = function (dt) {
     const A = D.cur; if (!A || !A.list.length || GM.state !== 'playing') return;
+    if (G.Arrival && G.Arrival.holding()) return; // (nobody out of the lift chamber yet: the area's clock has not started, arrival.js)
     A.t += dt;
     const cleared = GM.areaCleared;
     if (A.meteorT !== undefined && !cleared) {

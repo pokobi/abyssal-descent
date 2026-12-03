@@ -82,16 +82,20 @@
       }
     }
     // ---------------- foes go for whoever is nearest (a little stickiness so they do not flip between two) ----------------
+    // (one in the lift chamber who has never stepped out of it is nobody's to go for: coop/arrival.js, arrival.js)
+    const arrSafe = (rp) => !!(K.arrSafe && K.arrSafe(rp)), hostSafe = () => !!(G.Arrival && G.Arrival.mine());
     function pick(e) {
       // given away by someone's shots (E.heardShot / K.remoteShot): it goes for the one who fired, while that lasts
       if (e.spotT > 0 && e._spotBy !== undefined) {
         if (e._spotBy === 0) { if (!P.dead) { e._cp = 0; return null; } }
-        else { const rp = K.players.get(e._spotBy); if (rp && !rp.dead) { e._cp = rp.id; return rp; } }
+        else { const rp = K.players.get(e._spotBy); if (rp && !rp.dead && !arrSafe(rp)) { e._cp = rp.id; return rp; } }
       }
-      let best = P.dead ? null : 0, bd = P.dead ? 1e9 : e.pos.distanceTo(P.pos);
+      const hs = P.dead || hostSafe();
+      let best = hs ? null : 0, bd = hs ? 1e9 : e.pos.distanceTo(P.pos);
       if (e._cp === 0) bd *= 0.8;
       if (!P.dead && bd < 15 && P.temps.has('ult_bastion')) bd *= 0.01; // (不屈の城塞 draws them in)
       for (const rp of alivePlayers()) {
+        if (arrSafe(rp)) continue;
         let d = e.pos.distanceTo(rp.to); if (e._cp === rp.id) d *= 0.8; if (rp.bz && d < 15) d *= 0.01;
         if (d < bd) { bd = d; best = rp.id; }
       }
@@ -128,6 +132,7 @@
       const rp = K.swap;
       if (!rp) return dp.call(C, amount, info);
       const i = info || {}, a = i.attacker;
+      if (arrSafe(rp)) return 0; // (that guest in the lift chamber: arrival.js)
       if (G.Shrine && G.Shrine.blockHurt && G.Shrine.blockHurt(i, rp.to || rp.pos)) return 0; // (a foe of the trial, the shrine's veil between it and that guest: shrine.js)
       // (the foe that struck goes with it - its id, where it stood and its size: what the guest's page counts of it is what solo counts, a 擲弾兵's
       // weakness to one close by, thorns on it)
@@ -169,7 +174,7 @@
       if (!K.live || !pos || this.dead || (src !== 'aoe' && src !== 'explosion')) return;
       const a0 = this.parts[0] && this.parts[0].pos ? this.parts[0] : this, ai = [-1, r2(a0.pos.x), r2(a0.pos.z), r2(a0.radius || 0.5)];
       for (const rp of alivePlayers()) {
-        if (rp === sw) continue;
+        if (rp === sw || arrSafe(rp)) continue;
         if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai }, rp.id);
       }
       if (sw && !P.dead && Math.hypot(tv0.x - pos.x, tv0.z - pos.z) < BS.SPLASH_R && Math.abs(tv0.y - pos.y) < 4) {

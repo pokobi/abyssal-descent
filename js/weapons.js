@@ -1837,7 +1837,7 @@
     p.x += anim.swayX * (1 - ads * 0.7); p.y += anim.swayY * (1 - ads * 0.7);
     ry += anim.swayX * 2 * (1 - ads * 0.7);
     // sprint pose
-    const spr = W._spr = U.damp(W._spr || 0, P.sprinting ? 1 : 0, 10, dt);
+    const spr = W._spr = U.damp(W._spr || 0, P.sprinting || (G.Arrival && G.Arrival.noFight()) ? 1 : 0, 10, dt); // (held low as in a sprint in the lift chamber too: arrival.js)
     p.x += 0.04 * spr; p.y -= 0.05 * spr; rx -= 0.25 * spr; ry += 0.6 * spr; rz += 0.15 * spr;
     // slide / air
     const sl = W._sl = U.damp(W._sl || 0, P.sliding ? 1 : 0, 10, dt);

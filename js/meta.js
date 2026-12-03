@@ -271,7 +271,9 @@
   // coming back in) is not offered one
   setInterval(() => {
     const GM = G.game, run = GM && GM.run, P = G.player;
-    if (!run || run.metaBoon !== 'due' || !M.on() || GM.state !== 'playing' || GM.transitioning || (GM.time || 0) < 4 || !P || P.dead) return;
+    // (in the lift chamber of the first area, arrival.js: as soon as the area is up, while you are still inside)
+    const inRoom = !!(G.Arrival && G.Arrival.mine());
+    if (!run || run.metaBoon !== 'due' || !M.on() || GM.state !== 'playing' || GM.transitioning || GM._warming || (GM.time || 0) < (inRoom ? 1.5 : 4) || !P || P.dead) return;
     if (G.ui && performance.now() < (G.ui.bannerHold || 0)) return;
     run.metaBoon = 1;
     if (P.buffs && P.buffs.size) return;

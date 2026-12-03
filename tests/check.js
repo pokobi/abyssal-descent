@@ -65,6 +65,7 @@ const T = {
   lobby_stele: ['tests/lobby_stele_test.js'],
   arsenal: ['tests/arsenal_test.js'],
   haul: ['tests/haul_test.js'],
+  arrival: ['tests/arrival_test.js'], coop_arrival: ['tests/coop/arrival_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   inspect: ['tests/coop/inspect_test.js'],
   // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
@@ -95,6 +96,9 @@ const MAP = [
   // (what the fallen carry and what is in a chest: flying in, in the bag on arrival, the box, the swap, the marks, the lines at the side; co-op: the chest to its opener)
   [/^js\/(haul|inventory|invui|combat|midsave)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/haul_test\.js$/, ['haul']],
   [/^js\/haul\.js$|^js\/coop\/sync\.js$|^tests\/coop\/loot_test\.js$/, ['loot']],
+  // (the lift chamber of the first area: built in every field, the shelter, no fighting in it, the clock from the first step out, the grate, kept in saves; co-op: the host's word)
+  [/^js\/(arrival|enemies|combat|element|depth|meta|rooms2|fieldgen\w*|field_\w+|levelgen|world)\.js$|^js\/game\.js$|^tests\/arrival_test\.js$/, ['arrival']],
+  [/^js\/arrival\.js$|^js\/coop\/(arrival|host|core)\.js$|^tests\/coop\/arrival_test\.js$/, ['coop_arrival']],
   // (armour: the enchantment slots by rarity, the fixed effects by part, the workshop's re-roll and repair, a broken piece kept on and mended, old saves; the auto-wear)
   [/^js\/(data_armor|inventory|invui|forge|forgeroom|statusui|codex)\.js$|^tests\/armor_(rework_)?test\.js$/, ['armor_rework', 'armor']],
   [/^js\/forge\.js$/, ['shop_free', 'coop_minishop']],

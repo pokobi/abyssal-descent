@@ -1087,6 +1087,7 @@
       else if (G.Areas.ROOMS.includes(kind) || kind === 'trial') w = G.LevelGen.room(n, seed, kind, gates);
       else w = G.LevelGen.generate(n, seed, { extraChests: P.stats.extraChests, gates, kind });
     } finally { G.Run._blueGen = false; }
+    if (G.Arrival) G.Arrival.build(w, n, kind); // (the run's first area: the lift chamber round the spawn, arrival.js)
     if (G.Shrine) G.Shrine.setup(w, n, kind); // (a shrine of trial in this area: built now, before the area is laid out for drawing; shrine.js)
     setWorld(w);
     if (w.field) G.save.mark('items', 'stage_' + w.field);
@@ -1341,7 +1342,7 @@
     const pool = enemyPool(n);
     const def = opts.def || r.weighted(pool, (p) => p[1])[0];
     // opts.at: a fixed spot (a spawn grave) instead of a random open cell
-    const c = opts.at ? { x: opts.at.x, y: opts.at.y, z: opts.at.z } : w.randomOpenCell(r, (x, z, idx) => (!w.reachMask || w.reachMask[idx]) && Math.hypot(x - P.pos.x, z - P.pos.z) > (opts.near ? 10 : opts.wave ? 13 : 17) && Math.hypot(x - P.pos.x, z - P.pos.z) < (opts.wave ? 40 : 60));
+    const c = opts.at ? { x: opts.at.x, y: opts.at.y, z: opts.at.z } : w.randomOpenCell(r, (x, z, idx) => (!w.reachMask || w.reachMask[idx]) && !(G.Arrival && G.Arrival.near(x, z, 8)) && Math.hypot(x - P.pos.x, z - P.pos.z) > (opts.near ? 10 : opts.wave ? 13 : 17) && Math.hypot(x - P.pos.x, z - P.pos.z) < (opts.wave ? 40 : 60));
     if (!c) return null;
     const pos = V(c.x, c.y + (def.flyer ? (opts.at ? 1.4 : 3) : 0), c.z);
     const mods = GM.areaMods || { hp: 1, dmg: 1 };
@@ -1415,6 +1416,7 @@
       // combat areas only (guardian fights are not timed); the grace grows with the number of foes
       if (['combat', 'elite', 'cursed', 'vault'].includes(GM.stage) && O && O.waves && O.wave > 0) { on = true; grace = (150 + 15 * (O.total || 6)) * (id === 'extra' ? 0.85 : 1); step = 25; }
     }
+    if (on && G.Arrival && G.Arrival.holding()) on = false; // (nobody out of the lift chamber yet: the fight has not begun, arrival.js)
     E.on = on;
     if (!on) { if (E.lv && GM.areaCleared) GM.enrageReset(); return; }
     E.t += dt; E.grace = grace; E.step = step;
@@ -2922,7 +2924,12 @@
     I.endFrame();
     if (PF && PF.on) PF.end();
   }
+  // (in the lift chamber the inputs of an attack are held back for the frame: arrival.js)
   function update(dt) {
+    const ar = G.Arrival ? G.Arrival.mask() : null;
+    try { update0(dt); } finally { if (ar) G.Arrival.unmask(ar); }
+  }
+  function update0(dt) {
     const S = G.save.data.settings;
     GM.timeScale = (P.has('x_slowtime') && G.weapons.adsT > 0.5 ? 0.75 : 1) * (G.Duel ? G.Duel.timeK() : 1) * (G.MythicStage ? G.MythicStage.timeK() : 1); // a parry slows the world for a moment (duel.js); so does a mythic taken (mythic_stage.js)
     const gdt = dt * GM.timeScale * (GM.dev ? GM.dev.speed : 1);
@@ -2939,6 +2946,7 @@
     if (GM.state === 'dead') { if (GM.deathFrozen) return; P.update(gdt); G.enemies.update(gdt); G.bosses.update(gdt); G.combat.update(gdt); G.fx.update(gdt, camera, renderer); G.LightPool.update(gdt, G.world, camera.position, GM.time); return; }
     if (G.world) G.world.pp = true; // the player's own movement does not see monster-only colliders (the tightrope)
     try { P.update(gdt); } finally { if (G.world) G.world.pp = false; }
+    if (G.Arrival) G.Arrival.tick(gdt);
     G.weapons.update(gdt);
     G.abilities.update(gdt);
     G.enemies.update(gdt);

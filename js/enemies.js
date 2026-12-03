@@ -1244,6 +1244,13 @@
       this.updateHits();
     }
     target() {
+      // a player in the lift chamber who has never stepped out of it (arrival.js): not there for the foes - it looks about where it is,
+      // and what it had begun against you is let go
+      if (G.Arrival && G.Arrival.safe()) {
+        if (this.attackState) { this.attackState = null; this.atk = 0; this.wind = 0; if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } }
+        this.spotT = 0;
+        return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: true, isPlayer: true, sheltered: true };
+      }
       // given away (E.heardShot: shots from one place, again and again): it goes for you for a few seconds, invisible or not, decoy or not
       if (this.spotT > 0 && !P.dead) return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true, spotted: true };
       const d = C.getDecoy();

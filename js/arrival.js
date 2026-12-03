@@ -1,0 +1,273 @@
+'use strict';
+// The lift chamber (昇降機の間): the first area of a run is come into inside a small stone room set round the spawn. Until a player has
+// once stepped out over its threshold that player is out of the fight: nothing hurts it or puts a status on it, no foe sees it or goes
+// for it, and it cannot fight (its weapon is held low; guns, blades, skills, the ultimate and throwables are held back). Stepping out is
+// one way: from then on that player is in the area like anywhere else, back inside or not. Once everyone is out an iron grate drops in
+// the doorway. The area's own clock (the speed bonus, the frenzy, the anomalies) starts when the first player steps out.
+// The protection is a state of the player (GM.run.arrOut not set, standing inside), never the walls: the walls only show the place.
+// State, kept with the run (midsave.js and the run's checkpoint carry GM.run as it is):
+//   GM.run.arrOut  this page's player has stepped out
+//   GM.run.arrGo   someone has stepped out: the area's clock runs
+//   GM.run.arrShut the grate is down
+// The shared game fills AR.hooks from js/coop (nothing of it is written here).
+(function () {
+  const AR = (G.Arrival = {});
+  const V = G.U.V;
+  const GM = () => G.game, PL = () => G.player;
+  // who: () => true / false for the one a foe is acting on just now (another player), undefined for this page's own
+  // allOut: () => true when the grate may drop (everyone out, nobody inside); null: alone - this page's player out and not inside
+  // onOut: () => this page's player has just stepped out
+  AR.hooks = { who: null, allOut: null, onOut: null };
+
+  // ---------------- the room ----------------
+  const WT = 0.6, H = 3.6, RT = 0.4, OW = 1.2, OH = 3.0; // wall thickness, wall height, roof thickness, half the doorway's width, its height
+  // the back of the room: the inner faces of the piers of the gate you came in by (levelgen.js gateFrame: z D-1.3; the spawn is at D-4.5)
+  const BACK = 3.2;
+  // the run's first area, a fight, of a run that counts (not the training)
+  // (window.ABYSS_NOARR: the room left out - the tests of other things set it on every page, tests/coop/cdp.js, so that their first area
+  // is as it was; the room's own tests take it away)
+  AR.wanted = (n, kind) => { const g = GM(); return !window.ABYSS_NOARR && n === 1 && kind === 'combat' && !!g.run && !g.run.lobby && !g.tutorial && !(G.Tutorial && G.Tutorial.active); };
+  // what stands in the box (x0..x1, y0..y1, z0..z1) above a floor at fy: anything but the floor itself (a terrain's column only where its
+  // drawn surface rises above the floor)
+  function blocked(w, x0, y0, z0, x1, y1, z1, fy) {
+    for (const c of w.query(x0, y0, z0, x1, y1, z1)) {
+      if (c.skyCap || (c.ghost && c.navIgnore)) continue;
+      if (c.tg) { const t = w.tTop(c, (Math.max(x0, c.x0) + Math.min(x1, c.x1)) / 2, (Math.max(z0, c.z0) + Math.min(z1, c.z1)) / 2); if (t <= fy + 0.12) continue; }
+      if (c.y1 <= fy + 0.08) continue;
+      return true;
+    }
+    return false;
+  }
+  // where the room can stand: hx (half the inside's width) and zF (the inner face of the front wall), or null
+  function fit(w, s, fy) {
+    const cx = s.x, zB = s.z + BACK;
+    for (const hx of [3.3, 2.7]) {
+      for (let zF = s.z - 3.5; zF <= s.z - 0.6 + 1e-6; zF += 0.25) {
+        // nothing inside
+        // (up to a hair short of the gate's piers, whose faces stand at zB)
+        if (blocked(w, cx - hx, fy + 0.08, zF, cx + hx, fy + H, zB - 0.05, fy)) continue;
+        // the floor inside: nothing standing up out of it; a gap here and there is covered by the room's own floor
+        let low = 0, n = 0, high = false;
+        for (let x = cx - hx + 0.3; x <= cx + hx - 0.3 + 1e-6; x += 0.75) for (let z = zF + 0.3; z <= zB - 0.2 + 1e-6; z += 0.75) {
+          const f = w.floorBelow(x, fy + 0.6, z); n++;
+          if (f > fy + 0.12) high = true; else if (f < fy - 0.5) low++;
+        }
+        if (high || low > n * 0.25) continue;
+        // the way out: clear for a body, on a floor at about the same height - the whole doorway's width for the first 1.2 m beyond it,
+        // then on one side or the other at least as far as 2.5 m (a rock face standing in half of it further on is no wall in the way)
+        const zo = zF - WT;
+        const way = (x0, x1, za, zb) => {
+          if (blocked(w, x0, fy + 0.35, za, x1, fy + 2.0, zb, fy)) return false;
+          for (const x of [x0 + 0.25, (x0 + x1) / 2, x1 - 0.25]) for (let z = zb - 0.3; z >= za; z -= 0.6) { const f = w.floorBelow(x, fy + 0.6, z); if (f < fy - 0.35 || f > fy + 0.45) return false; }
+          return true;
+        };
+        if (!way(cx - OW, cx + OW, zo - 1.2, zo)) continue;
+        if (!way(cx - OW, cx + 0.1, zo - 2.5, zo - 1.2) && !way(cx - 0.1, cx + OW, zo - 2.5, zo - 1.2)) continue;
+        return { hx, zF };
+      }
+    }
+    return null;
+  }
+  // built into the world of the first area (game.js enterArea, before the world is laid out for drawing). The same on every page of a
+  // shared game (nothing random, nothing of this page's own: the grate's box is always there, alive only once it is down)
+  AR.build = function (w, n, kind) {
+    if (!w || !AR.wanted(n, kind) || !w.spawn) return null;
+    const s = w.spawn;
+    let fy = s.y;
+    { const g = w.groundAt(V(s.x, s.y + 0.5, s.z), 0.3, 2); if (g > -Infinity) fy = g; }
+    const f = fit(w, s, fy);
+    if (!f) { w.arrivalNone = true; console.warn('arrival: no room for the lift chamber in', w.field || w.biome); return null; }
+    const cx = s.x, hx = f.hx, zF = f.zF, zB = s.z + BACK, zo = zF - WT, xa = cx - hx - WT, xb = cx + hx + WT;
+    const tag = 'arrival', cols = [];
+    const solid = (mk, x0, y0, z0, x1, y1, z1, o) => { const c = w.solid(mk, x0, y0, z0, x1, y1, z1, Object.assign({ tag }, o)); if (c) { c.noFire = true; cols.push(c); } return c; };
+    // the floor: flagstones a little over the ground (a gap under it, a terrain's ripple, all covered), a threshold stone in the doorway
+    solid('cobble', cx - hx, fy - 0.3, zo, cx + hx, fy + 0.03, zB, { uv: 2, grad: false }); // (cobbles, not the field's floor: out of doors that is grass)
+    w.visual('trim', cx - OW, fy + 0.03, zo, cx + OW, fy + 0.07, zF, { uv: 1 });
+    // the side walls, back to the piers of the gate you came in by (the gate itself is the back of the room)
+    solid('block', xa, fy, zo, cx - hx, fy + H, zB, { uv: 2.5 });
+    solid('block', cx + hx, fy, zo, xb, fy + H, zB, { uv: 2.5 });
+    // the front wall, its doorway, the lintel over it
+    solid('block', xa, fy, zo, cx - OW, fy + H, zF, { uv: 2.5 });
+    solid('block', cx + OW, fy, zo, xb, fy + H, zF, { uv: 2.5 });
+    solid('block', cx - OW, fy + OH, zo, cx + OW, fy + H, zF, { uv: 2 });
+    // the roof (a slab, nothing to walk on for the foes' ways: navIgnore)
+    const roof = solid('block', xa, fy + H, zo, xb, fy + H + RT, zB, { uv: 3 });
+    if (roof) roof.navIgnore = true;
+    // dressing (drawn only): a plinth course inside, a cornice round the top, the doorway framed in dressed stone and iron straps
+    w.visual('trim', cx - hx, fy, zF, cx - hx + 0.12, fy + 0.35, zB, { uv: 1 }); w.visual('trim', cx + hx - 0.12, fy, zF, cx + hx, fy + 0.35, zB, { uv: 1 });
+    w.visual('trim', cx - hx, fy, zF, cx - OW - 0.25, fy + 0.35, zF + 0.12, { uv: 1 }); w.visual('trim', cx + OW + 0.25, fy, zF, cx + hx, fy + 0.35, zF + 0.12, { uv: 1 });
+    w.visual('trim', xa - 0.12, fy + H, zo - 0.12, xb + 0.12, fy + H + 0.22, zo + 0.3, { uv: 1 });
+    w.visual('trim', xa - 0.12, fy + H, zo, xa + 0.3, fy + H + 0.22, zB, { uv: 1 }); w.visual('trim', xb - 0.3, fy + H, zo, xb + 0.12, fy + H + 0.22, zB, { uv: 1 });
+    for (const sx of [-1, 1]) {
+      const j = cx + sx * OW;
+      w.visual('trim', Math.min(j, j + sx * 0.32), fy, zo - 0.1, Math.max(j, j + sx * 0.32), fy + OH + 0.3, zo + 0.02, { uv: 1 });
+      for (const y of [0.7, 2.2]) w.visual('iron', Math.min(j, j + sx * 0.36), fy + y, zo - 0.13, Math.max(j, j + sx * 0.36), fy + y + 0.09, zo - 0.08, { uv: 1, grad: false });
+    }
+    w.visual('trim', cx - OW - 0.32, fy + OH, zo - 0.1, cx + OW + 0.32, fy + OH + 0.3, zo + 0.02, { uv: 1 });
+    w.visual('iron', cx - OW - 0.1, fy + OH - 0.06, zo - 0.04, cx + OW + 0.1, fy + OH, zF + 0.04, { uv: 1, grad: false }); // (the slot the grate drops from)
+    // light: a brand on each side wall, a little low
+    const zm = (zF + zB) / 2;
+    if (G.Props && G.Props.torch) { G.Props.torch(w, cx - hx, fy + 2.0, zm, 'px'); G.Props.torch(w, cx + hx, fy + 2.0, zm, 'nx'); }
+    // the grate: its box (alive once it is down) and the iron bars, hanging from the slot over the doorway (drawn when it drops)
+    const gate = w.addCollider(cx - OW, fy, zo, cx + OW, fy + OH, zF, { surf: 'metal', tag });
+    gate.alive = false;
+    const R = { cx, fy, hx, zF, zo, zB, gate, pc: null, k: 0, t0: performance.now(), cols, world: w };
+    const pcf = G.LevelGen && G.LevelGen._ && G.LevelGen._.portcullis;
+    if (pcf) w.deferred.push((grp) => {
+      const hang = new THREE.Group(), bars = pcf(w, OW * 2 - 0.1, OH);
+      bars.position.y = -OH; hang.add(bars);
+      hang.position.set(cx, fy + OH, (zo + zF) / 2); hang.scale.y = 0.001; hang.visible = false;
+      grp.add(hang); R.pc = hang;
+    });
+    // the spawn: in the room, a step back from the doorway
+    if (s.z < zF + 1.2) s.z = (zF + zB) / 2;
+    s.y = fy + 0.03; s.yaw = 0;
+    R.out = { x: cx, y: fy, z: zo - 0.9 }; // (just outside the doorway, in the strip fit() found clear: where one comes in once the room is behind everyone)
+    // the foes' ways through it: worked out again round it
+    if (w.nf) {
+      if ((w.L || 1) === 1 && w.navPatch) w.navPatch(xa - 1, zo - 1, xb + 1, zB + 1);
+      else { w.buildNav(); w._vn = null; }
+      const si = w.navIdx(s.x, s.z, s.y);
+      if (si >= 0 && w.reach) w.reachMask = w.reach(si);
+    }
+    w.arrival = R;
+    AR.reset();
+    // a run that has stepped out already (a run taken up again, the host gone and the run gone on alone): in at the doorway, outside
+    const run = GM().run;
+    if (run && run.arrOut) { s.x = R.out.x; s.z = R.out.z; s.y = fy; }
+    return R;
+  };
+
+  // ---------------- the state ----------------
+  const room = () => { const w = G.world, g = GM(); return w && w.arrival && w.arrival.world === w && g.area === 1 && g.stage === 'combat' ? w.arrival : null; };
+  AR.room = room;
+  // inside the room (a position): from the doorway's outer face back to the gate, between the side walls, under the roof
+  AR.inside = function (p) {
+    const R = room(); if (!R || !p) return false;
+    return p.x > R.cx - R.hx - 0.05 && p.x < R.cx + R.hx + 0.05 && p.z > R.zo && p.z < R.zB + 1.4 && p.y > R.fy - 1.5 && p.y < R.fy + H + 0.3;
+  };
+  // this page's player is sheltered: in the room and has never stepped out of it
+  AR.mine = function () {
+    const g = GM(), P = PL();
+    if (!g || !g.run || g.run.arrOut || g.areaCleared || !P || P.dead) return false;
+    return AR.inside(P.pos);
+  };
+  // the one the game is acting on now is sheltered (in a shared game a foe may be acting on another player: hooks.who)
+  AR.safe = function () {
+    const h = AR.hooks.who ? AR.hooks.who() : undefined;
+    return h === undefined ? AR.mine() : !!h;
+  };
+  // no fighting from this page: the weapon is held low, attacks held back
+  AR.noFight = () => AR.mine();
+  // the area's clock is held: the room is there and nobody has stepped out yet
+  AR.holding = function () { const g = GM(); return !!(room() && g.run && !g.run.arrGo && !g.areaCleared); };
+  // for the spawning of foes: a point near the room (r metres round it)
+  AR.near = function (x, z, r) { const R = room(); if (!R) return false; return x > R.cx - R.hx - r && x < R.cx + R.hx + r && z > R.zo - r && z < R.zB + r; };
+
+  // stepping out (once, one way)
+  let warned = false, greeted = false, refuseT = 0;
+  function stepOut(quiet) {
+    const g = GM(); if (!g.run || g.run.arrOut) return;
+    g.run.arrOut = 1;
+    AR.go();
+    if (!quiet && !warned) G.ui.toastSmall('⚔️ ここから先は、敵に見つかる');
+    warned = true;
+    if (AR.hooks.onOut) AR.hooks.onOut();
+  }
+  AR.stepOut = stepOut;
+  // the area's clock starts (the first one out, here or on another page)
+  AR.go = function () { const g = GM(); if (!g.run || g.run.arrGo) return; g.run.arrGo = 1; g.areaStartT = g.time; };
+  // the grate drops
+  AR.shut = function () {
+    const g = GM(), R = room(); if (!R || !g.run) return;
+    g.run.arrShut = 1;
+  };
+  // put out at the doorway (the grate came down while this player was inside, never having stepped out: one come into the area late)
+  function putOut(R) {
+    const P = PL();
+    P.pos.set(R.out.x, R.out.y + 0.02, R.out.z); P.vel.set(0, 0, 0); P.yaw = 0;
+    const gy = R.world.groundAt(V(P.pos.x, R.fy + 1, P.pos.z), P.hw, 3); if (gy > -Infinity) P.pos.y = gy;
+    P.lastSafe.copy(P.pos);
+  }
+  function tickGate(R, dt) {
+    const g = GM(), want = g.run && g.run.arrShut ? 1 : 0;
+    if (want && !R.gate.alive) {
+      R.gate.alive = true;
+      if (R.world.nf && (R.world.L || 1) === 1 && R.world.navPatch) R.world.navPatch(R.cx - 1.5, R.zo - 1, R.cx + 1.5, R.zF + 1);
+      const fresh = !R.ticked || performance.now() - R.t0 < 2500; // (down already as the area came up - a run taken up again: no drop, no sound)
+      if (fresh) R.k = 1;
+      else {
+        const at = V(R.cx, R.fy + 1, R.zo);
+        G.sfx.mech('boltFwd', 0, 1.6); G.sfx.explosion(at, 0.3);
+        if (PL().pos.distanceTo(at) < 14) PL().addShake(0.25);
+      }
+      // nobody may be left behind it who never stepped out: put out at the doorway
+      if (AR.inside(PL().pos) && !g.run.arrOut) { putOut(R); stepOut(true); }
+    }
+    if (want && R.k < 1) {
+      R.k = Math.min(1, R.k + dt * 3.5);
+      if (R.k >= 1 && G.fx.dust) G.fx.dust(V(R.cx, R.fy + 0.2, R.zo - 0.2), V(0, 1, 0), 0x6a5a48, 12);
+    }
+    if (R.pc) { R.pc.visible = R.k > 0.001; R.pc.scale.y = Math.max(0.001, R.k * R.k); }
+    R.ticked = true;
+  }
+  // every frame of play (game.js update)
+  AR.tick = function (dt) {
+    const R = room(); if (!R) return;
+    const g = GM(), P = PL(), run = g.run; if (!run) return;
+    // the clock held: the area counts from the first step out (the speed bonus, the guide's notes: game.js areaStartT; the frenzy and the anomalies look at AR.holding)
+    if (!run.arrGo) g.areaStartT = g.time;
+    if (!P.dead && !run.arrOut) {
+      if (!AR.inside(P.pos)) stepOut(false);
+      else {
+        if (!greeted && run.arrHi !== 1) { greeted = true; run.arrHi = 1; setTimeout(() => { if (AR.mine()) G.ui.toastSmall('🛗 昇降機の間 — ここにいる間は、敵に見つからない'); }, 1800); }
+        // a step from the doorway: what lies past it
+        if (!warned && P.pos.z < R.zF + 1.0) { warned = true; G.ui.toastSmall('⚔️ ここから先は、敵に見つかる'); }
+      }
+    }
+    if (AR.mine()) scrub(P);
+    // the grate: alone, once out of the room; with others, when everyone is (hooks.allOut, the host's word)
+    if (!run.arrShut) {
+      let all = AR.hooks.allOut ? AR.hooks.allOut() : undefined;
+      if (all === undefined || all === null) all = run.arrOut && !AR.inside(P.pos);
+      if (all) AR.shut();
+    }
+    tickGate(R, dt);
+  };
+  // what a foe or the place might have left on a sheltered player in spite of everything (a cloud drifting in, the sky's element, a pull
+  // begun the frame it came in): gone at once
+  function scrub(P) {
+    const st = P.st;
+    for (const k of ['burn', 'poison', 'slow', 'shock', 'shellSlow']) if (st[k] > 0) st[k] = 0;
+    if (P.elFrozen > 0) { if (G.Elem && G.Elem.thawPlayer) G.Elem.thawPlayer(true); P.elFrozen = 0; }
+    P.elBrittle = 0; if (P.au) P.au = null;
+    P.pullT = 0; P.dragT = 0; P.joltT = 0; if (P.liftVy != null) P.liftVy = null; P.liftLock = false;
+  }
+  // the room built again (a new run, the area started over): its notes may come again
+  AR.reset = function () { warned = false; greeted = false; };
+
+  // ---------------- no fighting in the room ----------------
+  // The inputs of an attack are held back for the frame (game.js update wraps the frame in mask / unmask): the fire and aim buttons, the
+  // skills and the ultimate, the throwable's key. Moving, the bag, the items, the map and the menus are left as they are.
+  const ATK = ['skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'grenade'];
+  AR.mask = function () {
+    if (!AR.noFight()) return null;
+    const I = G.input, B = G.BIND, codes = new Set(ATK.flatMap((a) => B[a] || []));
+    let tried = !!(I.mpressed[0] || I.mpressed[2]);
+    const saved = { m0: I.mouse[0], m2: I.mouse[2], keys: {} };
+    I.mouse[0] = false; I.mouse[2] = false; I.mpressed[0] = false; I.mpressed[2] = false;
+    for (const c of codes) {
+      if (I.pressed[c]) { tried = true; delete I.pressed[c]; }
+      if (I.keys[c]) { saved.keys[c] = true; I.keys[c] = false; }
+    }
+    if (tried && performance.now() > refuseT) { refuseT = performance.now() + 1800; G.ui.toastSmall('🛗 昇降機の間では、武器を構えられない'); }
+    return saved;
+  };
+  AR.unmask = function (saved) {
+    if (!saved) return;
+    const I = G.input;
+    if (saved.m0) I.mouse[0] = true;
+    if (saved.m2) I.mouse[2] = true;
+    for (const c in saved.keys) if (I.keys[c] === false) I.keys[c] = true;
+  };
+})();

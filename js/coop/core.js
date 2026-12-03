@@ -53,6 +53,13 @@
   const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1 };
   // what one waiting to come into a run under way may say: its class, that it comes in, that it goes (K.pend)
   const PEND_SAYS = { ls: 1, lj: 1, bye: 1 };
+  // What some kinds cannot do without, and what it must be (a: a list, o: an object, s: a word, n: a number): a message without it is let be
+  // quietly - a page of another make, or a message cut short, is no reason for an error
+  const SHAPE = { hit: { h: 'a' }, dd: { a: 'a' }, ss: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
+    zn: { a: 'a' }, bm: { a: 'a' }, tg: { a: 'a' }, tl: { a: 'a' }, bstart: { id: 's' }, bo: { d: 'o' }, bn: { r: 'a' }, copen: { id: 's' }, cs: { id: 's', d: 'o' },
+    cset: { id: 's', d: 'o' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, mk: { p: 'a' } };
+  const IS = { a: Array.isArray, o: (v) => !!v && typeof v === 'object' && !Array.isArray(v), s: (v) => typeof v === 'string' && v.length > 0, n: (v) => Number.isFinite(v) };
+  const fits = (m) => { const sh = SHAPE[m.t]; if (!sh) return true; for (const k in sh) if (!IS[sh[k]](m[k])) return false; return true; };
   const onMsg = (from, m) => {
     try {
       if (!m || typeof m !== 'object') return;
@@ -66,7 +73,7 @@
       // 'roster' rewrote its list of players - one bad message took the whole room down)
       if (K.role === 'host' ? FROM_HOST[m.t] : m.t === 'hi') return;
       const h = K.handlers[m.t];
-      if (!h) return;
+      if (!h || !fits(m)) return;
       h(m, from);
     } catch (e) { console.error(e); }
   };
@@ -150,15 +157,18 @@
   K.handlers.pg = function (m, from) { K.send({ t: 'pn', ts: m.ts }, from); };
   K.handlers.pn = function (m, from) { const rp = K.players.get(from); if (rp) rp.rtt = Math.round(performance.now() - m.ts); };
 
+  // A point in a message ([x, y, z]), or null when it is not one: a message of the wrong shape is let be, not thrown over
+  K.v3 = (a) => (Array.isArray(a) && a.length >= 3 && Number.isFinite(a[0] + a[1] + a[2]) ? V(+a[0], +a[1], +a[2]) : null);
   K.handlers.sh = function (m, from) {
+    const a = K.v3(m.a), b = K.v3(m.b); if (!a || !b) return;
     // the host's foes hear a guest's shot (host.js)
     if (K.role === 'host' && K.remoteShot && from) { try { K.remoteShot(m, from); } catch (e) { console.error(e); } }
     if (m.i !== K.id) {
-      if (!(G.MythicStage && G.MythicStage.remoteShot(m.gi, V(...m.a), V(...m.b)))) G.fx.tracer(V(...m.a), V(...m.b), 0xffd080, 0.03, 0.09); // (a mythic's shot: its own trail, mythic_stage.js)
+      if (!(G.MythicStage && G.MythicStage.remoteShot(m.gi, a.clone(), b.clone()))) G.fx.tracer(a.clone(), b.clone(), 0xffd080, 0.03, 0.09); // (a mythic's shot: its own trail, mythic_stage.js)
       try {
         // (how far off it is goes as the level: audio.js reads the distance back from it, 0.8 - d / 80, and mixes in the far recording from 12 m. The
         // gun's id goes as rid, not id: an id marks your own gun there, its empties and the rest pulled down. Suppressed or not: m.q, as the foes hear it)
-        const d = G.player.pos.distanceTo(V(...m.a)), vol = Math.max(0.05, 0.8 - d / 80);
+        const d = G.player.pos.distanceTo(a), vol = Math.max(0.05, 0.8 - d / 80);
         if (m.snd) { if (m.pj && m.snd !== 'nail') G.sfx.launcher(m.snd); else G.sfx.gun(m.snd, { vol, suppressed: !!m.q, auto: !!m.au, rid: m.gi, rar: m.gr }); }
       } catch (e) { /* a sound that cannot be played is not worth an error */ }
     }
@@ -229,6 +239,8 @@
     if (/全滅/.test(title) && g.slot && g.clearRun) g.clearRun();
     const mh = G.Meta ? G.Meta.resultHTML() : '';
     g.state = 'modal'; G.input.exitLock();
+    // (the cards of the team as they are now: one gone is not left standing behind the screen)
+    hud();
     if (K.waitEl) K.waitEl.style.display = 'none';
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
     const rj = rejoin && K.role === 'guest' && K.code && !/ホスト/.test(title) ? '<button class="btn primary" id="coop-rejoin">入り直す</button>' : '';
@@ -387,9 +399,12 @@
     }
   }
   // (why: what the guest is told when it is the host that went - closed its room, or fell silent)
+  // (one who left a run under way keeps its line in the run's table of numbers: team.js K.statsHTML)
+  const keepRow = (rp) => { const g = GM(); if (!g.run || g.run.lobby || rp.id === K.id) return; g.run._gone = (g.run._gone || []).filter((o) => o.n !== rp.name).concat({ i: rp.id, n: rp.name, s: rp.stats || null }); };
   K.drop = function (id, why) {
     if (K.pend.has(id)) { K.pend.delete(id); sendLr(); return; }
     const rp = K.players.get(id); if (!rp) return;
+    keepRow(rp);
     K.players.delete(id);
     if (rp.body) G.scene.remove(rp.body.root);
     if (rp.mk) { rp.mk.remove(); rp.mk = null; }
@@ -405,6 +420,7 @@
   };
   K.handlers.left = function (m) {
     const rp = K.players.get(m.i); if (!rp) return;
+    keepRow(rp);
     K.players.delete(m.i); if (rp.body) G.scene.remove(rp.body.root); if (rp.mk) { rp.mk.remove(); rp.mk = null; }
     K.msg(`${rp.name} が抜けた`);
     if (!K.live) { K.UI.left(rp); K.UI.log(`<b>${G.U.esc(rp.name)}</b> が抜けた`); roomScreen(); }
@@ -572,7 +588,7 @@
   // leaving before the run (the page closed or gone elsewhere): said, so the others need not wait to notice
   K.handlers.bye = function (m, from) {
     if (K.role === 'host') { if (!K.live || K.pend.has(from)) K.drop(from); }
-    else if (from === 0 && !K.live) K.drop(0, 'ホストが部屋を閉じました');
+    else if (from === 0 && (!K.live || m.end)) K.drop(0, K.live ? '' : 'ホストが部屋を閉じました');
   };
   // Before the run, once a second: everyone's classes and readiness said again (what was lost on the way is set right), and - on the
   // test line between two tabs, which cannot tell a tab that closed - one heard nothing from for a minute let go (a page still loading
@@ -597,6 +613,22 @@
   };
   setInterval(() => { try { K.lobbyTick(); } catch (e) { console.error(e); } }, 1000);
   window.addEventListener('pagehide', () => { if (K.net && !K.live) { try { if (K.role === 'host') { for (const id of [...K.players.keys(), ...K.pend.keys()]) if (id) K.net.send(id, { t: 'bye' }); } else K.send({ t: 'bye' }); } catch (e) { /* going anyway */ } } });
+  // (the host's page going in the middle of a run says so too: the guests are told at once, not after its silence - a line that closes with
+  // the page is not always heard at the other end)
+  window.addEventListener('pagehide', (ev) => { if (K.net && K.live && K.role === 'host' && !(ev && ev.persisted)) { try { for (const id of K.players.keys()) if (id) K.net.send(id, { t: 'bye', end: 1 }); } catch (e) { /* going anyway */ } } });
+  // A guest's page loaded again (the browser's reload) while it was in a room: back into that room by itself, as after a cut line - into the
+  // run under way, with what it carried (the host keeps it by the tab's id). Kept for the tab when the page goes; taken once, within two
+  // minutes, and only by a page with nowhere else in its address (every way out of a room on purpose loads the page with one: K.pageUrl)
+  const BACK_KEY = 'abyss_coop_back';
+  window.addEventListener('pagehide', () => { if (K.role === 'guest' && K._inRoom && K.code && K.players.has(0)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ c: K.code, t: Date.now() })); } catch (e) { /* not kept */ } } });
+  K._back = (() => {
+    let d = null; try { d = JSON.parse(sessionStorage.getItem(BACK_KEY) || 'null'); sessionStorage.removeItem(BACK_KEY); } catch (e) { d = null; }
+    if (!d || typeof d.c !== 'string' || !/^[A-Z0-9]{4,16}$/.test(d.c) || !(Date.now() - d.t < 120000)) return '';
+    for (const k of ['room', 'go', 'join', 'hall', 'coop', 'f']) if (qs.has(k)) return '';
+    return d.c;
+  })();
+  // (opened by its address - a test's room, a way back in after a cut line - or back after a reload: straight into a run under way)
+  K.byAddr = () => qs.has('room') || !!K._back;
   // Into a room: as its host (code: this page's own station - the room is opened at a friend's knock, CoopNet.admit below), or as a guest of the
   // room at station `code`. The game is wrapped for a room once, at the first try: another room after that is gone to on a fresh page.
   K.open = function (code, isHost, name) {
@@ -774,7 +806,7 @@
     if (!was.size) K.UI.log(K.lateInfo ? `冒険中の仲間に合流する：エリア${m.a}` : `${G.U.esc((K.players.get(0) || {}).name || '')} の降下口に入った`);
     sayLs();
     // (opened by its address - a test, or coming back in after a reload or a cut line: straight into the run, with the class of last time)
-    if (K.lateInfo && qs.has('room')) K.lateEnter();
+    if (K.lateInfo && K.byAddr()) K.lateEnter();
   };
   // both sides, when the run begins (quiet: the host's own run, going on - no dark between)
   K.started = function (quiet) {
@@ -794,6 +826,13 @@
     // your own falling in a shared run: the world must not stop behind a death screen
     const pd0 = GM().playerDied;
     GM().playerDied = function () { if (K.live) return K.onDown(); return pd0.apply(this, arguments); };
+    // every run begun or taken up on this page is a run of its own (K.runId): what the host keeps of its guests' things belongs to one run, and
+    // goes when another begins (host.js K.saved) - the next run, shared or alone, never hands out the last one's
+    K.runId = () => K._rid || (K._rid = Math.random().toString(36).slice(2, 10));
+    for (const fn of ['startRun', 'continueRun']) {
+      const f0 = GM()[fn];
+      GM()[fn] = function () { K._rid = ''; K.saved = {}; return f0.apply(this, arguments); };
+    }
     // to the title from a shared run (giving it up, leaving it): out of the room instead - the page comes up again in the hall
     const tt0 = GM().toTitle;
     GM().toTitle = function () { if (K.live) { K.live = false; return K.quit(); } return tt0.apply(this, arguments); };
@@ -857,6 +896,7 @@
     const auto = qs.get('room'), nm = qs.get('name');
     if (nm && K.Friends) K.Friends.setName(nm, true);
     if (auto) K.open(auto, qs.has('host'), K.cleanName(nm || (qs.has('host') ? 'H' : 'G')));
+    else if (K._back) K.open(K._back, false, K.myName());
   }
   // (the rest of js/coop and the wire must be in before the lobby opens: a room in the address is opened at once and needs every part)
   const ready = () => window.CoopNet && K.installHall && K.installHost && K.installGuest && K.installSync && K.installFx && K.installTeam && K.installBossObjHost && K.installBossObjGuest && K.buildBody && K.UI && K.Friends;

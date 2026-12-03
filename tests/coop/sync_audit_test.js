@@ -10,7 +10,7 @@
 //
 //   COOP_PORT=n node tests/coop/sync_audit_test.js
 //   SYNC_OUT=<folder>: the rows also written there as sync_audit_result.json
-//   SYNC_SKIP=a,b: phases left out (hall,start,damage,coins,gates,forge,dojo,arsenal,enrage,rejoin,boss,victory,gone)
+//   SYNC_SKIP=a,b: phases left out (hall,start,damage,coins,gates,forge,dojo,arsenal,rejoin-clear,enrage,clock,thorns,rejoin,boss,victory,wipe,gone)
 const path = require('path'), fs = require('fs');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -421,6 +421,72 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       const en = await both('return G.game.enrage.lv + "/" + G.game.enrage.dmg;');
       rec('2.enrage', 'same', en[0] === en[1] && !/^0\//.test(en[0]), 'enrage (hard): the host\'s level and damage reach the guest', en[0], en[1]);
     });
+    // ================= C3. the frenzy's clock while the host has a menu up =================
+    await phase('clock', async () => {
+      const st0 = await h.J('const E = G.game.enrage; return { on: E.on, lv: E.lv, stage: G.game.stage, cleared: G.game.areaCleared };');
+      await h.eval("G.game.state = 'paused'; 1");
+      const t0 = await h.eval('G.game.enrage.t'), T0 = Date.now();
+      await sleep(2500);
+      const t1 = await h.eval('G.game.enrage.t'), T1 = Date.now(), s1 = await h.eval('G.game.state');
+      await h.eval('SA.play()');
+      const real = (T1 - T0) / 1000;
+      rec('C3.enrage-clock', 'own', st0.on && t1 - t0 > real * 0.5, "the frenzy's clock runs on while the host has a menu up (in co-op time stops for nobody's menu)", [Math.round(t0 * 10) / 10, Math.round(t1 * 10) / 10], null, `${real.toFixed(1)} s real, the host's state ${s1}, ${str(st0)}`);
+    });
+    // ================= B4/B5. a foe's blow on the guest: whose thorns answer it, and what a foe that drinks blood takes =================
+    await phase('thorns', async () => {
+      const gid = await guestId();
+      // the guest takes real blows here (not unhurt: its armour and thorns at work), but is never brought down - full before and after each
+      await g.eval(`(() => { window.__dp = []; window.__gth = 0; if (!window.__dpW) { window.__dpW = 1; const C = G.combat, P = G.player, d0 = C.damagePlayer, e0 = C.damageEnemy;
+        C.damagePlayer = function (a, i) { const k = window.__keep; if (k) P.hp = 1e7; const r = d0.apply(this, arguments); if (k) { window.__dp.push([i && i.src, Math.round(a * 100) / 100, Math.round(r * 100) / 100]); P.hp = P.stats.maxHp; P.dead = false; } return r; };
+        C.damageEnemy = function (e, a, i) { if (i && i.sk === 'thornarmor') window.__gth++; return e0.apply(this, arguments); }; } })(); G.game.dev = null; G.player.invulnT = 0; window.__keep = 1; 1`);
+      // (on the host: each blow a foe lands on the guest - through the swap, host.js withTarget - and any thorns it takes back in that moment)
+      await h.eval(`(() => { window.__th = []; if (!window.__thW) { window.__thW = 1; const C = G.combat, K = G.Coop, d0 = C.damagePlayer, e0 = C.damageEnemy; let att = null;
+        C.damagePlayer = function (a, i) { const r = d0.apply(this, arguments); if (K.swap && i && i.attacker) { att = i.attacker; window.__th.push(['hit', i.attacker._nid, i.src, Math.round(a * 100) / 100, Math.round(r * 1000) / 1000, K.swap.tk]); } return r; };
+        C.damageEnemy = function (e, a, i) { if (K.swap && e === att && i && i.src === 'skill' && i.proc) window.__th.push(['thorn', e._nid, Math.round(a * 100) / 100]); return e0.apply(this, arguments); }; } })(); 1`);
+      // foes that strike in close, put on the far side of the guest from the host (so the guest is the one they go for)
+      const place = () => h.J(`const K = G.Coop, rp = K.players.get(${gid}), P = G.player; if (!rp || !rp.to) return null;
+        // (the attacks whose blow is a close one - 'melee', what thorns answer; a slime's bounce and a slam land as 'aoe')
+        const MELEE = ['lunge', 'pounce', 'slash', 'dashslash', 'charge'];
+        const ok = (e) => e.alive && !e.dying && !e.ally && !e.custom && !e.isBoss && e._nid > 0 && MELEE.includes(e.def.attack);
+        let dx = rp.to.x - P.pos.x, dz = rp.to.z - P.pos.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (l < 0.01) { dx = 1; dz = 0; }
+        // (whatever the area holds: two skeletons brought in by the guest, once - the area's own may all be slimes and fliers)
+        const sk = G.ENEMY_BY_ID.skeleton_normal || Object.values(G.ENEMY_BY_ID).find((d) => d.attack === 'slash' && !d.special && !d.boss);
+        if (!window.__skel && sk) { window.__skel = []; for (let i = 0; i < 2; i++) { const e = G.game.spawnEnemy({ def: sk, at: { x: rp.to.x + dx * 1.2 + dz * (i - 0.5), y: rp.to.y, z: rp.to.z + dz * 1.2 - dx * (i - 0.5) } }); if (e) e._audit = 1; window.__skel.push(e ? [e.def.id, e.state, !!e.alive] : null); } }
+        const near = (e) => Math.hypot(e.pos.x - rp.to.x, e.pos.z - rp.to.z) - (e._audit ? 100 : 0);
+        const fs = G.enemies.list.filter(ok).sort((a, b) => near(a) - near(b)).slice(0, 3);
+        // (moved only when it has drifted off: one in the middle of its blow is left to land it)
+        // (each told the guest is the one to go for - as a guest's shot gives it away, host.js pick: the two may stand on one spot)
+        fs.forEach((e) => { e.spotT = 5; e._spotBy = ${gid}; });
+        fs.forEach((e, i) => { if (e.attackState || Math.hypot(e.pos.x - rp.to.x, e.pos.z - rp.to.z) < 2.6) return; const a = (i - 1) * 0.6, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a); e.pos.set(rp.to.x + cx * 1.4, rp.to.y + 0.05, rp.to.z + cz * 1.4); if (e.vel) e.vel.set(0, 0, 0); if (!(e.atkCd < 0.3)) e.atkCd = 0.2; });
+        const al = G.enemies.list.filter((e) => e.alive && !e.dying);
+        return { fs: fs.map((e) => [e._nid, e.def.id, e.def.attack, e.state, Math.round(Math.hypot(e.pos.x - rp.to.x, e.pos.z - rp.to.z) * 10) / 10]), alive: al.length, kinds: [...new Set(al.map((e) => e.def.attack))], sk: sk && sk.id, spawned: window.__skel || null, ours: G.enemies.list.filter((e) => e._audit).map((e) => [e._nid, !!e.alive, e.state]) };`);
+      const blows = async (n, ms) => { const T = Date.now(); let fs = null; while (Date.now() - T < ms) { fs = await place(); await h.eval('SA.play()'); await g.eval('SA.play()'); await sleep(400); const k = await h.eval("window.__th.filter((r) => r[0] === 'hit' && r[2] === 'melee').length"); if (k >= n) break; } console.log('     foes put by the guest', str(fs)); return fs && fs.fs; };
+      // ---- B4 (a): the host in its thorns, the guest not: a blow on the guest is not answered by the host's thorns ----
+      await h.eval("G.combat.temp('thornarmor', 120, { armor: 0.35 }, '🌵'); 1"); await g.eval("G.combat.untemp('thornarmor'); 1");
+      await sleep(600);
+      const fsA = await blows(2, 20000);
+      const thA = await h.J('return window.__th.slice();');
+      const hitsA = thA.filter((r) => r[0] === 'hit' && r[2] === 'melee').length, thornA = thA.filter((r) => r[0] === 'thorn').length;
+      rec('B4.host-thorns', 'own', hitsA > 0 && thornA === 0, "the host in 茨の鎧, the guest not: a foe's close blow on the guest takes no thorns back on the host", { hits: hitsA, thorns: thornA }, null, 'foes ' + str(fsA));
+      // ---- B4 (b): the guest in its thorns: each close blow on it is answered on the host (as solo answers the player's) ----
+      await h.eval("G.combat.untemp('thornarmor'); window.__th = []; 1"); await g.eval("G.combat.temp('thornarmor', 120, { armor: 0.35 }, '🌵'); window.__gth = 0; 1");
+      await h.until(`(G.Coop.players.get(${gid}).ps & 128) > 0`, 8000).catch(() => {});
+      await h.eval('window.__th = []; 1');
+      const fsB = await blows(2, 20000);
+      const thB = await h.J('return window.__th.slice();');
+      const hitsB = thB.filter((r) => r[0] === 'hit' && r[2] === 'melee').length, thornB = thB.filter((r) => r[0] === 'thorn').length;
+      rec('B4.guest-thorns', 'own', hitsB > 0 && thornB === hitsB, "the guest in 茨の鎧: each foe's close blow on it is answered with thorns on the host", { hits: hitsB, thorns: thornB, ps128: await h.eval(`(G.Coop.players.get(${gid}).ps & 128) > 0`) }, { reflectedOnGuest: await g.eval('window.__gth') }, 'foes ' + str(fsB));
+      // ---- B5: what the host counts the guest to have lost (a foe that drinks blood heals by it): the blow times the share the guest said ----
+      await sleep(800);
+      const tkH = await h.eval(`G.Coop.players.get(${gid}).tk`), tkG = await g.eval('G.Coop._tk'), dpG = await g.J('return window.__dp.slice(-6);');
+      const all = thA.concat(thB).filter((r) => r[0] === 'hit'), bad = all.filter((r) => typeof r[5] === 'number' && Math.abs(r[4] - r[3] * r[5]) > 0.02);
+      // (the share said is what the guest really lost of the last blow sent to it - the frenzy and its weakness to one close by in it)
+      const lastG = dpG.filter((r) => r[0] !== 'dot' && r[1] > 0).pop(), want = lastG ? Math.round(Math.min(5, lastG[2] / lastG[1]) * 20) / 20 : null;
+      rec('B5.tk', 'same', typeof tkG === 'number' && tkH === tkG && want !== null && Math.abs(tkG - want) <= 0.051 && all.length > 0 && !bad.length, "a blow on the guest as the host counts it = the blow times the share the guest's armour lets through (rp.tk = the guest's K._tk)", { tk: tkH, hits: all.slice(-4) }, { tk: tkG, taken: dpG }, bad.length ? 'off: ' + str(bad.slice(0, 3)) : '');
+      // (back as the other phases want it: both unhurt, nobody in thorns)
+      await h.eval("G.combat.untemp('thornarmor'); 1");
+      await g.eval("G.combat.untemp('thornarmor'); window.__keep = 0; G.game.dev = { god: true, speed: 1 }; G.player.hp = G.player.stats.maxHp; 1");
+    });
     await phase('rejoin', async () => {
       // the host's copy of the guest (K.saved, every 20 s): wait for a fresh one, then change something on the guest at once, then lose the line
       await h.eval('window.__svN = 0; if (!window.__svW) { window.__svW = 1; const f = G.Coop.handlers.sv; G.Coop.handlers.sv = function () { window.__svN++; return f.apply(this, arguments); }; } 1');
@@ -495,6 +561,49 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       rec('6.records.clears', 'own', cl(s1[0]) === cl(s0[0]) + 1 && cl(s1[1]) === cl(s0[1]) + 1, 'each save marks the clear of hard once', [cl(s0[0]), cl(s1[0])], [cl(s0[1]), cl(s1[1])]);
       rec('6.records.bestArea', 'own', true, 'the deepest area each save holds', s1[0].bestArea, s1[1].bestArea, 'info');
       rec('6.records.runs', 'own', s1[1].runs === s1[0].runs, 'runs counted by the end (the host started one; the guest started the same one and came back into it - one run each)', s1[0].runs, s1[1].runs, 'compare 8.rejoin.records');
+    });
+
+    // ================= C3. everyone down: each page pays its run once =================
+    await phase('wipe', async () => {
+      for (const p of [h, g]) await p.eval("(() => { const b = document.getElementById('v-title'); if (b) b.click(); })(); 1");
+      await h.until('G.Coop.hall && G.Lobby.active', 30000).catch(() => {});
+      await g.until('G.Coop.hall && G.Lobby.active', 30000).catch(() => {});
+      await sleep(1500);
+      await h.eval('G.Coop.begin(); 1');
+      await g.until('G.Coop.live && G.game.run && !G.game.run.lobby && G.Coop.fpOk !== undefined', 90000);
+      for (const p of [h, g]) await p.running();
+      await godBoth(true); await playBoth();
+      // (deep enough that a death pays something: a guardian behind it)
+      await go(8, 'combat');
+      // (the payments and the bests written, counted on each page)
+      for (const p of [h, g]) await p.eval("window.__aw = []; window.__rr = 0; if (!window.__awW) { window.__awW = 1; const a0 = G.Meta.award; G.Meta.award = function (r) { window.__aw.push(r && r.end); return a0.apply(this, arguments); }; const r0 = G.game.recordRun; G.game.recordRun = function () { window.__rr++; return r0.apply(this, arguments); }; } 1");
+      const s0 = await both('return SA.save();');
+      const gid = await guestId();
+      for (const p of [h, g]) await p.eval('G.game.dev = null; G.player.invulnT = 0; G.player.revives = 0; 1');
+      const down = "(() => { const P = G.player; P.invulnT = 0; P.hp = 1; G.combat.damagePlayer(1e5, { src: 'melee', fixed: true }); })(); 1";
+      await g.eval(down);
+      await g.until('G.player.dead', 8000).catch(() => {});
+      await h.until(`!!(G.Coop.players.get(${gid}) || {}).dead`, 8000).catch(() => {});
+      await h.eval(down);
+      const endT = "/全滅/.test((document.querySelector('#coop-back .cb-t') || {}).textContent || '')";
+      await h.until(endT, 15000).catch(() => {});
+      await g.until(endT, 15000).catch(() => {});
+      await sleep(800);
+      const s1 = await both('return SA.save();');
+      const st = await both(`const L = G.Meta.last; return { shown: ${endT}, end: L && L.end, total: L && L.total, aw: window.__aw.slice(), rr: window.__rr, paid: !!(G.game.run && G.game.run.metaPaid) };`);
+      for (const [i, who] of [[0, 'host'], [1, 'guest']]) {
+        const o = st[i];
+        rec('C3.wipe.' + who, 'own', o.shown && o.end === 'death' && eqJ(o.aw, ['death']) && o.total > 0 && s1[i].got - s0[i].got === o.total && o.rr === 1 && s1[i].runs === s0[i].runs,
+          `everyone down: the ${who}'s page shows 全滅, pays its run once as a death (M.award) and writes its bests once (recordRun); no run counted again`, i ? null : { o, got: [s0[i].got, s1[i].got], runs: [s0[i].runs, s1[i].runs] }, i ? { o, got: [s0[i].got, s1[i].got], runs: [s0[i].runs, s1[i].runs] } : null);
+      }
+      rec('C3.wipe.same-run', 'same', st[0].total === st[1].total, 'the same run, the same payment (neither spent a lantern)', st[0].total, st[1].total);
+      // (back to the hall from the result: not paid a second time on the way out)
+      for (const p of [h, g]) await p.eval("(() => { const b = document.getElementById('coop-tohall'); if (b) b.click(); })(); 1");
+      await h.until('G.Coop.hall && G.Lobby.active', 30000).catch(() => {});
+      await g.until('G.Coop.hall && G.Lobby.active', 30000).catch(() => {});
+      await sleep(800);
+      const s2 = await both('return SA.save();'), aw2 = await both('return window.__aw.slice();');
+      rec('C3.wipe.back-to-hall', 'own', eqJ(aw2[0], ['death']) && eqJ(aw2[1], ['death']) && s2[0].got === s1[0].got && s2[1].got === s1[1].got, 'back to the hall after the wipe: nothing paid again', { aw: aw2[0], got: s2[0].got }, { aw: aw2[1], got: s2[1].got });
     });
 
     // ================= 6. a guest let go by the host: its run's points =================

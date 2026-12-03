@@ -2140,7 +2140,7 @@
   function treeGeo(kind, vi, lod) {
     const key = 'tree_' + kind + vi + '_' + lod; if (_shape[key]) return _shape[key];
     const sk = treeSkel(kind, vi * 31 + (kind === 'dead' ? 7 : kind === 'conifer' ? 3 : 1)), L = TLOD[lod], R = _prng(vi * 977 + lod * 13 + 5), rnd = (a, b) => a + (b - a) * R();
-    const P = [], N = [], U = [], C = [], I = [];
+    const P = [], N = [], U = [], C = [], I = []; let trunkI = 0;
     // ---- the wood: each limb a tube, its rings carried along it without twisting (parallel transport)
     for (const lb of sk.limbs) {
       const sides = L.sides[lb.lvl], nr = Math.min(L.rings[lb.lvl], lb.pts.length); if (!sides || !nr) continue;
@@ -2170,8 +2170,12 @@
         }
         if (k) for (let s = 0; s < sides; s++) { const a = base + (k - 1) * (sides + 1) + s, b = a + 1, c = a + sides + 1, d = c + 1; I.push(a, b, c, b, d, c); }
       }
+      if (lb.lvl === 0) trunkI = I.length;
     }
     const wood = new THREE.BufferGeometry();
+    // (trunkI: the indices of the trunk, first in the wood; the boughs and branches after it. The trunk is what a tree's collider stands
+    // for: the boughs, like the twigs, are drawn only - for the tools that compare what is drawn with what is solid, tests/geom_audit.js)
+    wood.userData.trunkI = trunkI;
     wood.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); wood.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); wood.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); wood.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); wood.setIndex(I);
     wood.userData.shared = true;
     // ---- the cards

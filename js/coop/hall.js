@@ -373,7 +373,7 @@
       if (connUp) { connUp = false; UI.connected(); r.classList.remove('conn-on'); hideShell(); freeGame(); }
       else UI.connected();
       if (K.live || K._post) return;
-      if (K.lateInfo && qs.has('room')) return;
+      if (K.lateInfo && K.byAddr()) return;
       if (!LB().active) { if (booted() && GM().state === 'title') enterHall(); return; }
       // (the first one in: the room starts with the hall's difficulty, the host's)
       if (inRoom() && !K._roomSaid) {
@@ -515,9 +515,10 @@
     // back from a room; coop: an old address of the co-op page; a room of a test's, ?room=), on to a friend's room (go=, and an old room link's join=), or a friend's invite (f=,
     // friends.js). A run handed over to go on alone (K.handoff) is taken up first.
     const ALPHA = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
-    const clean = (v) => String(v || '').toUpperCase().replace(ALPHA, '').slice(0, 16);
-    const go = clean(qs.get('go') || qs.get('join'));
-    const want = qs.has('room') || qs.has('hall') || qs.has('coop') || !!go || qs.has('f');
+    // (a friend code is of the codes' own letters; the room of an old link or of a test's address may be any letters and digits - L, O, 0 ...)
+    const clean = (v, any) => String(v || '').toUpperCase().replace(any ? /[^A-Z0-9]/g : ALPHA, '').slice(0, 16);
+    const go = clean(qs.get('go') || qs.get('join'), true);
+    const want = qs.has('room') || qs.has('hall') || qs.has('coop') || !!go || qs.has('f') || !!K._back;
     const boot = setInterval(() => {
       if (K.live || (LB().active && !want)) { clearInterval(boot); return; }
       if (!booted() || GM().state !== 'title') return;
@@ -526,7 +527,7 @@
       if (!want) return;
       // (the address is set back to the page's own: a reload later does not go there again - a test's room stays, it is the way back in)
       if (!qs.has('room')) { try { const p = new URLSearchParams(location.search); for (const k of ['go', 'join', 'hall', 'coop', 'f']) p.delete(k); history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash); } catch (e) { /* kept */ } }
-      if (K.lateInfo && qs.has('room')) return;
+      if (K.lateInfo && K.byAddr()) return;
       if (!LB().active) enterHall();
       if (K.Friends) K.Friends.boot();
       let say = ''; try { say = sessionStorage.getItem('abyss_hall_say') || ''; sessionStorage.removeItem('abyss_hall_say'); } catch (e) { /* none */ }

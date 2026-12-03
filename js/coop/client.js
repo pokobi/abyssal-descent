@@ -125,9 +125,11 @@
     };
     // what you carry (core.js K.mine) goes to the host as soon as it changes - looked at four times a second - and every 20 s besides: if your
     // line drops, you come back with what you had a moment before. (Health and the like change all through a fight and alone do not make it go)
-    let svKey = '', svT = 0;
+    let svKey = '', svT = 0, svRun = null;
     const saveMe = (force) => {
       if (!GM.run || GM.run.lobby || P.dead) return;
+      // (a run of its own: what was last said of the one before is no measure of this one - it goes at once)
+      if (GM.run !== svRun) { svRun = GM.run; svKey = ''; }
       const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0 }) }));
       const now = performance.now();
       if (!force && s === svKey && now - svT < 20000) return;
@@ -335,10 +337,12 @@
       return { pos: V(+ai[1] || 0, P.pos.y, +ai[2] || 0), radius: +ai[3] || 0.5, def: { name: n || '' }, isEnemy: true, alive: false };
     };
     K.handlers.dmg = function (m) {
-      const d = C.damagePlayer(m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: m.p ? V(...m.p) : null, attacker: striker(m.ai, m.n) });
+      if (!Number.isFinite(+m.a) || !(+m.a >= 0)) return;
+      const d = C.damagePlayer(+m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: K.v3(m.p), attacker: striker(m.ai, m.n) });
       if (m.n && P.dead) GM.lastCause = m.n;
-      // (how much of a blow this one's armour lets through, said when it changes: what a foe that drinks its blood takes from it on the host - host.js)
-      if (d > 0 && m.a > 0) { const r = Math.round(Math.min(2, d / m.a) * 20) / 20; if (r !== K._tk) { K._tk = r; K.send({ t: 'tk', r }); } }
+      // (how much of a blow this one's armour lets through, said when it changes: what a foe that drinks its blood takes from it on the host - host.js.
+      // More than the blow itself when the frenzy and a weakness add to it: x2.5 and a grenadier's x1.2 close by go past 3)
+      if (d > 0 && m.a > 0) { const r = Math.round(Math.min(5, d / m.a) * 20) / 20; if (r !== K._tk) { K._tk = r; K.send({ t: 'tk', r }); } }
     };
     K.handlers.kick = function (m) { P.vel.x += m.v[0]; P.vel.y += m.v[1]; P.vel.z += m.v[2]; };
     // what a foe did to you besides the damage: grabs, pulls, slows, being thrown off a grapple

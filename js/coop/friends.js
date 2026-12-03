@@ -227,7 +227,7 @@
     const e = entry(c), p = pres.get(c) || {};
     if (!e || e.st !== 'ok') return;
     if (p.ver) { say(p.ver === 'me' ? '版が違う — こちらのページが古い。読み込み直してください' : p.ver === 'you' ? '版が違う — 相手のページが古い' : '版が違う'); return; }
-    if (K.role === 'guest' && K.code === c && K._inRoom) { say('もう一緒にいる'); return; }
+    if (withHost(c)) { say('もう一緒にいる'); return; }
     unnote('call' + c);
     const g = G.game;
     const go = () => {
@@ -324,6 +324,12 @@
   .fr-note{font-size:12px;color:var(--dim);line-height:1.6}
   html.m .fr-list{grid-template-columns:1fr}
   html.m .fr-me{grid-template-columns:1fr}
+  html.m .fr-wrap .btn.small{min-height:54px;padding:6px 18px;font-size:16px}
+  html.m .fr-wrap .mt-ref{min-height:52px;min-width:64px;padding:6px 14px;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
+  html.m .fr-in{height:56px;font-size:18px}
+  html.m #fr-notes .fr-n .btn{min-height:44px;padding:4px 18px}
+  html.m #screens .col.p-more{gap:6px}
+  html.m #screens .col.p-more > .btn{padding-top:9px;padding-bottom:9px}
   `;
   let notesEl = null;
   const notes = new Map();
@@ -358,11 +364,12 @@
     return `開いている${who}`;
   }
   const canGo = (p) => !!(p && p.on && !p.x && !p.ver && p.s && !p.s.full && p.s.pol !== 'closed');
+  // (in that friend's room now, and it still there: a host gone leaves the room standing on this page until it is left)
+  const withHost = (c) => K.role === 'guest' && K.code === c && !!K._inRoom && K.players.has(0);
   function card(e) {
     const p = pres.get(e.c), on = p && p.on && !p.x, run = on && p.s && p.s.w === 'run';
     const bad = p && (p.ver || p.x);
-    const go = canGo(p) && !(K.role === 'guest' && K.code === e.c && K._inRoom);
-    const here = K.role === 'guest' && K.code === e.c && K._inRoom;
+    const here = withHost(e.c), go = canGo(p) && !here;
     const call = called.get(e.c) && performance.now() - called.get(e.c) < 60000;
     return `<div class="mt-card fr-card${on ? ' on' : ' off'}${run ? ' run' : ''}${call ? ' own' : ''}" data-c="${e.c}"><div class="mt-ic">👤</div>
       <div class="mt-tx"><b>${esc(e.n || show(e.c))}</b><small class="${bad ? 'bad' : ''}">${here ? '一緒にいる' : call ? '呼んでいる — ' + esc(stateText(p)) : esc(stateText(p))}</small></div>
@@ -378,7 +385,8 @@
     h += `<div class="mt-sec">フレンド ${ok.length ? ok.length + ' / ' + MAX_F : ''}</div>`;
     h += ok.length ? `<div class="fr-list">${ok.map(card).join('')}</div>` : '<div class="fr-note">まだいない。相手のコードを上の欄に入れて申請する。</div>';
     if (S.state === 'fail') h += `<div class="fr-note" style="color:#f0a084;margin-top:6px">通信に繋がっていない <button class="mt-ref" data-retry="1">もう一度</button></div>`;
-    else if (S.temp) h += '<div class="fr-note" style="margin-top:6px">このゲームは別のタブでも開いている。フレンドはそちらで。</div>';
+    else if (S.state === 'wait') h += '<div class="fr-note" style="margin-top:6px">通信を繋いでいる…</div>';
+    else if (S.temp) h += '<div class="fr-note" style="margin-top:6px">同じコードのゲームが、別のタブか別の機械で開いている。フレンドはそちらで。</div>';
     if (out.length) h += `<div class="mt-sec">申請中</div><div class="fr-list">${out.map((e) => { const p = pres.get(e.c); return `<div class="mt-card"><div class="mt-ic">⏳</div><div class="mt-tx"><b>${show(e.c)}</b><small>${p && p.on ? '承諾を待っている' : '相手が開いている時に届ける'}</small></div><div class="mt-act"><button class="mt-ref" data-rm="${e.c}">取り消す</button></div></div>`; }).join('')}</div>`;
     if (rec2.length) h += `<div class="mt-sec">最近一緒に潜った人</div><div class="fr-list">${rec2.map((r) => `<div class="mt-card"><div class="mt-ic">🕯</div><div class="mt-tx"><b>${esc(r.n)}</b><small>${show(r.c)}</small></div><div class="mt-act"><button class="btn small" data-add="${r.c}">申請する</button></div></div>`).join('')}</div>`;
     return h;
@@ -467,6 +475,8 @@
       const col = document.querySelector('#screens .panel .col'), cx = document.querySelector('#p-codex');
       if (!col || document.getElementById('p-friends')) return;
       const b = document.createElement('button'); b.className = 'btn'; b.id = 'p-friends'; b.textContent = '👥 フレンド';
+      // (one more button: kept within a phone's screen - the CSS above)
+      col.classList.add('p-more');
       if (cx && cx.nextSibling) col.insertBefore(b, cx.nextSibling); else col.appendChild(b);
       b.onclick = () => { sfx('open'); F.open(() => G.ui.pause()); };
     };

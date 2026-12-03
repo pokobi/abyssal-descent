@@ -126,6 +126,20 @@
       const a = Math.floor(x) + R.xo, b = Math.floor(z) + R.zo; if (a < 0 || b < 0 || a >= R.Wn || b >= R.Dn) return false;
       const i = b * R.Wn + a; return y > R.dl[i] - 1.5 && y < R.dh[i] + 4.5;
     }
+    // the same as a weight going smoothly from 1 where someone walks by to 0 at the edge of byPlay: over a metre in height at the top and
+    // the bottom of the band, and between the cells' middles across (so that what it changes on a face has no step in it)
+    function playW(C, x, y, z) {
+      const R = C.reach; if (!R) return 1;
+      const fx = x - 0.5 + R.xo, fz = z - 0.5 + R.zo, a0 = Math.floor(fx), b0 = Math.floor(fz), u = fx - a0, v = fz - b0;
+      let s = 0;
+      for (let k = 0; k < 4; k++) {
+        const a = a0 + (k & 1), b = b0 + (k >> 1), wt = ((k & 1) ? u : 1 - u) * ((k >> 1) ? v : 1 - v); if (wt <= 0) continue;
+        if (a < 0 || b < 0 || a >= R.Wn || b >= R.Dn) continue;
+        const i = b * R.Wn + a, lo = R.dl[i], hi = R.dh[i]; if (!(lo < Infinity)) continue;
+        s += wt * sst(lo - 1.5, lo - 0.5, y) * (1 - sst(hi + 3.5, hi + 4.5, y));
+      }
+      return s;
+    }
     // [lowest, highest] reachable floor within r of x0..x1, z0..z1; null: none; nothing known: everything counts as near
     function reachNear(R, x0, z0, x1, z1, r) {
       if (!R) return [-Infinity, Infinity];
@@ -898,9 +912,14 @@
         let r = fa + 0.25 * (2 * n0 - 1), gx = FGX, gy = FGY, gz = FGZ;
         if (X.walk && ddy > 0.7) { r = 0.012 * (2 * n0 - 1); gx = gy = gz = 0; }
         else {
-          // (by the ways people walk: out a quarter metre at most, back 0.6 m - where the way before it is narrow, not out at all; elsewhere
+          // (by the ways people walk: out a quarter metre at most, back 0.6 m at the edge of the ways and 0.3 m along them (below) - where
+          // the way before it is narrow, not out at all; elsewhere
           // out 0.35, back 0.9. Where it is held, the face is level there)
           const play = byPlay(X.C, x, y, z), rIn = play ? -0.6 : -0.9, rOut = play ? (narrowFront(X.C, x, y, z, ddx, ddz) ? 0.03 : 0.25) : 0.35;
+          // (and by the ways people walk the hollows are shallow, as the swells are: a body stopped by the box stands no farther than
+          // a hand's breadth from the rock. Down to 0.15 m in a hollow is as it was; deeper is eased in towards 0.3 m. The facet keeps
+          // its slope - its light and shade - as if it went as deep as before)
+          if (r < -0.15) { const wp = playW(X.C, x, y, z); if (wp > 0) { const d = -r, dc = 0.15 + 0.15 * Math.tanh((d - 0.15) / 0.15); r = -(d + (dc - d) * wp); } }
           if (r < rIn) { r = rIn; gx = gy = gz = 0; } else if (r > rOut) { r = rOut; gx = gy = gz = 0; }
         }
         r *= al;

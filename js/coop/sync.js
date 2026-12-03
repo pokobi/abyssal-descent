@@ -126,12 +126,13 @@
       return ok;
     };
     K.handlers.gd = function (m, from) {
-      if (!G.world) return;
+      const p = K.v3(m.p);
+      if (!G.world || !p || !m.it) return;
       K._net = true;
       try {
-        dg.call(IV, IV.de(m.it), V(...m.p));
+        dg.call(IV, IV.de(m.it), p.clone());
         const gr = IV.ground[IV.ground.length - 1];
-        gr.gid = m.gid; gr.g.position.set(...m.p); gr.pos = gr.g.position.clone().add(V(0, 0.3, 0));
+        gr.gid = m.gid; gr.g.position.copy(p); gr.pos = gr.g.position.clone().add(V(0, 0.3, 0));
       } finally { K._net = false; }
       if (K.role === 'host') K.relay(m, from);
     };

@@ -80,8 +80,8 @@
       }
       return h;
     };
-    const putCurtain = (m) => { let h = curts.get(m.id); if (!h || h.gone) { K._fxNet = true; try { h = vcurt.call(VX, m.c); } finally { K._fxNet = false; } curts.set(m.id, h); } h.set(V(...m.a), V(...m.b), m.ha, m.hb); if (curts.size > 40) for (const [k, v] of curts) if (v.gone) curts.delete(k); };
-    const putRay = (m) => { let h = rays.get(m.id); if (!h || h.gone) { K._fxNet = true; try { h = vray.call(VX, m.c, m.c2 ?? undefined, m.al ?? undefined); } finally { K._fxNet = false; } rays.set(m.id, h); } h.set(V(...m.a), V(...m.b), m.r, m.rv ?? undefined); if (rays.size > 40) for (const [k, v] of rays) if (v.gone) rays.delete(k); };
+    const putCurtain = (m) => { const a = K.v3(m && m.a), b = K.v3(m && m.b); if (!a || !b) return; let h = curts.get(m.id); if (!h || h.gone) { K._fxNet = true; try { h = vcurt.call(VX, m.c); } finally { K._fxNet = false; } curts.set(m.id, h); } h.set(a, b, m.ha, m.hb); if (curts.size > 40) for (const [k, v] of curts) if (v.gone) curts.delete(k); };
+    const putRay = (m) => { const a = K.v3(m && m.a), b = K.v3(m && m.b); if (!a || !b) return; let h = rays.get(m.id); if (!h || h.gone) { K._fxNet = true; try { h = vray.call(VX, m.c, m.c2 ?? undefined, m.al ?? undefined); } finally { K._fxNet = false; } rays.set(m.id, h); } h.set(a, b, m.r, m.rv ?? undefined); if (rays.size > 40) for (const [k, v] of rays) if (v.gone) rays.delete(k); };
     // sounds go the same way, a few at a time: skills, the guardian's attacks, and on the host the foes' growls and swings (the guests' foes are puppets and make none)
     let sndN = 0;
     for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach', 'mythic']) {
@@ -167,7 +167,8 @@
     };
     const sticks = [], homers = [];
     const putProjectile = (m) => {
-      const o = { owner: 'remote', dmg: 0, info: { src: 'explosion', remoteViz: true }, pos: V(...m.pos.$v), vel: V(...m.vel.$v) };
+      const p0 = K.v3(m && m.pos && m.pos.$v), v0 = K.v3(m && m.vel && m.vel.$v); if (!p0 || !v0) return;
+      const o = { owner: 'remote', dmg: 0, info: { src: 'explosion', remoteViz: true }, pos: p0, vel: v0 };
       for (const k of PJ) if (m[k] !== undefined) o[k] = m[k];
       o.life = Math.min(o.life || 6, 8);
       // (the foe it ends at: the first if it sticks or bursts, else the one past as many as it pierces)
@@ -240,8 +241,9 @@
     // a grenade of someone else: 5% of its damage (G.GRENADE_SELF), as for its own thrower
     const friendly = (m) => {
       if (!K.ff || P.dead || GM.state === 'dead' || !G.world) return;
-      const d = P.pos.distanceTo(V(...m.p));
-      if (d < m.r) { C.damagePlayer(m.d * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos: V(...m.p) }); if (m.sl) C.selfSlow(m.sl); }
+      const p = K.v3(m && m.p); if (!p || !(+m.d > 0)) return;
+      const d = P.pos.distanceTo(p);
+      if (d < m.r) { C.damagePlayer(m.d * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos: p }); if (m.sl) C.selfSlow(m.sl); }
     };
 
     // a decoy draws the foes, whoever set it down (the foes are the host's)
@@ -397,7 +399,10 @@
       }
     };
     K.handlers.fx = function (m, from) {
-      for (const [kind, a, b] of m.e) {
+      if (!Array.isArray(m.e)) return;
+      for (const ent of m.e) {
+        if (!Array.isArray(ent)) continue;
+        const [kind, a, b] = ent;
         try {
           if (kind === 'f') { K._fxNet = true; try { FX[a](...b.map(dec)); } finally { K._fxNet = false; } if (a === 'explosion' && b[0] && b[0].$v) G.sfx.explosion(V(...b[0].$v), (b[1] || 4) / 4); }
           else if (kind === 'v') { K._fxNet = true; try { if (G.vfx[a]) G.vfx[a](...b.map(dec)); } finally { K._fxNet = false; } }

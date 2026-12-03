@@ -136,7 +136,7 @@
       // (what the guest is taken to have lost: the blow as its armour lets it through, by the share it last said - a foe that drinks blood heals by that)
       return amount * (rp.tk >= 0 ? rp.tk : 1);
     };
-    K.handlers.tk = function (m, from) { const rp = K.players.get(from); if (rp && m.r >= 0 && m.r <= 2) rp.tk = +m.r; };
+    K.handlers.tk = function (m, from) { const rp = K.players.get(from); if (rp && m.r >= 0 && m.r <= 5) rp.tk = +m.r; };
     // the foes' frenzy keeps its clock while the host has a menu up: in co-op time stops for nobody's menu (game.js counts it only while playing)
     const ue = GM.updateEnrage;
     GM.updateEnrage = function (dt) {
@@ -384,7 +384,7 @@
       const rp = K.players.get(from);
       if (m.ar === undefined || !rp || !rp.id || rp.dead || !E.HEAR) return;
       const now = GM.time, S = E.SPOT, r = (E.HEAR[m.ar] || 40) * (m.q ? E.QUIET : 1);
-      const h = m.o ? V(...m.o) : rp.to.clone(), pos = m.m ? V(...m.m) : h;
+      const h = K.v3(m.o) || rp.to.clone(), pos = K.v3(m.m) || h;
       rp.lastShot = { p: h, t: now };
       const log = rp.shotLog || (rp.shotLog = []);
       while (log.length && (now - log[0].t > S.t || log[0].t > now)) log.shift();
@@ -467,19 +467,26 @@
     // ---------------- someone joins a run under way (or comes back after losing the connection, with what they carried when last seen) ----------------
     // (kept under the page's own id (core.js K.pid), not the name: two players may well share a name, the default プレイヤー first of all,
     // and each one's things are their own. A page that said no id is kept under its name)
+    // (each kept with the run it is of, K.runId: one back in the same run takes it; one coming into a later run - shared or the host's own
+    // alone - comes in with a fresh kit, as anyone new to a run does, and it counts as a run begun. A new run lets them all go: core.js)
     K.saved = {};
     const saveKey = (rp) => (rp.pid ? 'p:' + rp.pid : 'n:' + rp.name);
-    K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp) K.saved[saveKey(rp)] = { name: rp.name, d: m.d }; };
+    const ofThisRun = (s) => !!s && s.r === K.runId();
+    K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp && GM.run && !GM.run.lobby) K.saved[saveKey(rp)] = { name: rp.name, d: m.d, r: K.runId() }; };
     K.lateJoin = function (to, name) {
       const me = K.players.get(to) || K.pend.get(to);
       let snap = me && K.saved[saveKey(me)];
+      if (!ofThisRun(snap)) snap = null;
       // (one coming back from another tab, or a browser opened again, has a new id: what was kept for a player of its name who is no
       // longer here is given - only when there is one such, and never what is kept for one still here)
       if (!snap) {
         const here = new Set([...K.players.values()].filter((rp) => rp.id !== to).map(saveKey));
-        const left = Object.keys(K.saved).filter((k) => K.saved[k].name === name && !here.has(k));
+        const left = Object.keys(K.saved).filter((k) => K.saved[k].name === name && !here.has(k) && ofThisRun(K.saved[k]));
         if (left.length === 1) { snap = K.saved[left[0]]; delete K.saved[left[0]]; if (me) K.saved[saveKey(me)] = snap; } // (theirs from now on, under the new id)
       }
+      // (this area's gates as drawn here go first: a page that opens them as it builds the area - one cleared already, its gates open from the
+      // start - opens these, not a draw of its own weighed by its own bank. 'ready' sends them again for a clear still to come)
+      if (K._gtLast && K._gtLast.n === GM.area + 1) K.send(K._gtLast, to);
       K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: K.fingerprint(), fi: K.fpInfo(), snap: (snap && snap.d) || null }, K.runState()), to);
     };
     K.handlers.need = function (m, from) { const e = known.get(m.id); if (e && e.alive) K.send({ t: 'es', a: [esRow(e)] }, from); };

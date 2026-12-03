@@ -47,7 +47,14 @@ exports.launch = async function (port) {
         if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'warning' && process.env.COOP_WARN) console.log('WARN', m.params.args.map((a) => a.value || '').join(' ').slice(0, 400));
         if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errs.push(m.params.args.map((a) => a.value || a.description || '').join(' ').slice(0, 400));
       };
-      const send = (method, params) => new Promise((r) => { const i = ++id; wait.set(i, r); ws.send(JSON.stringify({ id: i, method, params: params || {} })); });
+      // (a page that never answers - its frames stopped under a GPU shared with too many busy browsers - fails the test after a while; it used
+      // to hold the test for good, and the list of tests behind it)
+      const SEND_MS = +process.env.COOP_SEND_MS || 600000;
+      const send = (method, params) => new Promise((r, x) => {
+        const i = ++id, tm = setTimeout(() => { wait.delete(i); x(new Error(`no answer from the page in ${SEND_MS / 1000}s: ${method} ${String((params && params.expression) || '').slice(0, 160)}`)); }, SEND_MS);
+        if (tm.unref) tm.unref();
+        wait.set(i, (m) => { clearTimeout(tm); r(m); }); ws.send(JSON.stringify({ id: i, method, params: params || {} }));
+      });
       await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setFocusEmulationEnabled', { enabled: true });
       // (a page behind the others is never frozen by the browser: a frozen page runs nothing and hears nothing - BroadcastChannel included)
       await send('Page.setWebLifecycleState', { state: 'active' });

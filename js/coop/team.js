@@ -23,6 +23,18 @@
   #coop-quick{position:fixed;right:14px;bottom:179px;z-index:9100;display:none;flex-wrap:nowrap;justify-content:flex-end;gap:4px;pointer-events:none;font:600 12px 'Noto Sans JP',sans-serif}
   #coop-quick span{padding:2px 7px;background:rgba(12,10,8,.88);border:1px solid rgba(190,158,94,.45);border-radius:3px;color:#e8d6b0;white-space:nowrap}
   #coop-quick b{color:#ffd27a;margin-right:4px;font-weight:700}
+  #coop-qbtn{position:fixed;z-index:9050;display:none;align-items:center;justify-content:center;width:calc(var(--u,1px)*40);height:calc(var(--u,1px)*40);
+    right:calc(env(safe-area-inset-right,0px) + var(--u,1px)*150);top:calc(var(--u,1px)*6);border-radius:50%;color:#e2cd9c;font-size:calc(var(--u,1px)*19);touch-action:none;
+    background:radial-gradient(circle at 50% 32%,rgba(40,35,28,.74),rgba(12,10,8,.74) 70%);border:1.5px solid rgba(201,164,92,.62);
+    box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),inset 0 0 0 3px rgba(201,164,92,.16),0 2px 8px rgba(0,0,0,.55)}
+  html.m-play #coop-qbtn.on{display:flex}
+  #coop-qbtn svg{height:calc(var(--u,1px)*19);width:auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.9))}
+  html.m-play.coop-qon #hud-tr{right:calc(var(--trR,0px) + var(--u,1px)*48)}
+  #coop-qbtn.open{color:#1a140c;background:radial-gradient(circle at 50% 35%,rgba(236,212,154,.86),rgba(170,132,66,.8) 72%)}
+  #coop-qmenu{position:fixed;z-index:9060;display:none;flex-direction:column;gap:5px;right:calc(env(safe-area-inset-right,0px) + var(--u,1px)*128);top:calc(var(--u,1px)*52)}
+  #coop-qmenu.on{display:flex}
+  #coop-qmenu button{min-width:calc(var(--u,1px)*120);min-height:calc(var(--u,1px)*38);padding:0 14px;font:700 calc(var(--u,1px)*15) 'Noto Sans JP',sans-serif;color:#efe2c4;text-align:left;
+    background:linear-gradient(180deg,rgba(34,30,25,.95),rgba(15,13,10,.96));border:1px solid rgba(201,164,92,.55);border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.6);touch-action:none}
   .coop-stats{margin:10px auto 0;border-collapse:collapse;font:600 12px 'Noto Sans JP',sans-serif;color:#e8d6b0}
   .coop-stats th{font-size:11px;color:#a99d88;font-weight:600;padding:2px 9px;border-bottom:1px solid rgba(220,190,130,.3)}
   .coop-stats td{padding:2px 9px;text-align:right}.coop-stats td:first-child{text-align:left;color:#ffd27a}
@@ -60,6 +72,22 @@
     K.say = say;
     // (in a run, and in the hall of descent while in a room: hall.js)
     const on = () => K.live || (K.hall && !!K.net);
+    // ---- a phone: the short calls behind one small button at the top (no keys to open the chat with) ----
+    if (document.documentElement.classList.contains('m')) {
+      const qb = el('div', 'coop-qbtn'), qm = el('div', 'coop-qmenu');
+      // (a speech bubble in line, like the other buttons' signs: an emoji is drawn by the phone in its own colours)
+      qb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.6h16a1.2 1.2 0 0 1 1.2 1.2v9.4a1.2 1.2 0 0 1-1.2 1.2h-9.6l-4.6 3.8v-3.8H4a1.2 1.2 0 0 1-1.2-1.2V5.8A1.2 1.2 0 0 1 4 4.6z"/><path d="M7 9h10M7 12.2h6.6"/></svg>';
+      qm.innerHTML = QUICK.map((q, i) => `<button data-q="${i}">${q}</button>`).join('');
+      const shut = () => { qm.classList.remove('on'); qb.classList.remove('open'); };
+      // (a press here is the button's own: the look and the move under it are not touched)
+      for (const e of [qb, qm]) for (const t of ['pointerdown', 'touchstart', 'mousedown']) e.addEventListener(t, (ev) => ev.stopPropagation());
+      qb.addEventListener('pointerup', (ev) => { ev.stopPropagation(); const op = !qm.classList.contains('on'); qm.classList.toggle('on', op); qb.classList.toggle('open', op); G.sfx.ui('click'); });
+      qm.addEventListener('pointerup', (ev) => { ev.stopPropagation(); const b = ev.target.closest && ev.target.closest('[data-q]'); if (!b) return; say(QUICK[+b.dataset.q]); shut(); });
+      // (shown while there is someone to call; a tap anywhere else, or the game leaving play, folds the calls away)
+      // (the coins at the top right step left of it while it is there)
+      setInterval(() => { const ok = on() && GM.state === 'playing'; qb.classList.toggle('on', ok); document.documentElement.classList.toggle('coop-qon', ok); if (!ok) shut(); }, 250);
+      window.addEventListener('pointerdown', (ev) => { if (qm.classList.contains('on') && !qm.contains(ev.target) && ev.target !== qb) shut(); }, true);
+    }
     window.addEventListener('keydown', (e) => {
       if (!on()) return;
       if (K.chatting) {
@@ -119,7 +147,8 @@
       K.send(m); putPing(m);
     }
     function putPing(m) {
-      const pos = V(...m.p), col = parseInt(colOf(m.i).slice(1), 16);
+      const pos = K.v3(m.p); if (!pos) return;
+      const col = parseInt(colOf(m.i).slice(1), 16);
       FX.ring(pos.clone(), m.k === 'danger' ? 2.2 : 1.2, col, 0.7); FX.beam(pos.clone(), pos.clone().setY(pos.y + 7), col, 0.05, 1.2);
       // heard by everyone wherever they stand
       G.sfx.ui(m.k === 'danger' ? 'deny' : 'select'); if (G.sfx.chime) G.sfx.chime(G.camera.position.clone());
@@ -221,9 +250,12 @@
     const myStats = () => { const r = GM.run || {}, O = GM.objective; return { k: r.kills || 0, d: Math.round(r.dmgDealt || 0), t: Math.round(r.dmgTaken || 0), c: r.coinsTotal || 0, tr: O && O.kind === 'trial' ? O.score : undefined }; };
     K.handlers.ts = function (m, from) { const rp = K.players.get(m.i); if (rp) rp.stats = m.s; if (K.role === 'host') K.relay(m, from); };
     K.statsHTML = function () {
-      const row = (n, s) => `<tr><td>${U.esc(n)}</td><td>${s.k}</td><td>${s.d.toLocaleString()}</td><td>${s.t.toLocaleString()}</td><td>${s.c.toLocaleString()}</td></tr>`;
+      const n0 = { k: 0, d: 0, t: 0, c: 0 }, num = (v) => (+v || 0).toLocaleString();
+      const row = (n, s, gone) => `<tr${gone ? ' style="opacity:.6"' : ''}><td>${U.esc(n)}${gone ? ' <small>（抜けた）</small>' : ''}</td><td>${+s.k || 0}</td><td>${num(s.d)}</td><td>${num(s.t)}</td><td>${num(s.c)}</td></tr>`;
       let h = `<table class="coop-stats"><tr><th></th><th>撃破</th><th>与ダメ</th><th>被ダメ</th><th>獲得コイン</th></tr>` + row(K.name, myStats());
-      for (const rp of K.players.values()) if (rp.id !== K.id) h += row(rp.name, rp.stats || { k: 0, d: 0, t: 0, c: 0 });
+      for (const rp of K.players.values()) if (rp.id !== K.id) h += row(rp.name, rp.stats || n0);
+      // (those who left the run on the way: their numbers as last heard - the host gone included; one back in under its name has its own line)
+      for (const o of (GM.run && GM.run._gone) || []) if (![...K.players.values()].some((rp) => rp.name === o.n)) h += row(o.n, o.s || n0, true);
       return h + '</table>';
     };
     const vic = G.ui.victory;

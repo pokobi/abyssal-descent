@@ -17,7 +17,7 @@ const OUT = process.env.AUDIT_OUT || null; // (a file to write every finding to,
 // ---------------------------------------------------------------- in the page
 function audit(o) {
   const w = G.world, THREE_ = THREE, V3 = THREE_.Vector3;
-  const SKIPMAT = new Set(o.skipMats || []);
+  const SKIPMAT = new Set(o.skipMats || []), TREEWOOD = new Set(['tree_bark', 'tree_dead']);
   // ---- the materials by name (the world's own: its batches use them)
   const names = new Map();
   for (const src of [w.mats, w.mats && w.mats.vc]) if (src) for (const k in src) { const m = src[k]; if (m && m.isMaterial && !names.has(m)) names.set(m, k); }
@@ -44,7 +44,10 @@ function audit(o) {
       for (const gr of groups) {
         const m = Array.isArray(ob.material) ? mats[gr.materialIndex || 0] : ob.material; if (!drawn(m)) continue; // (one material: every group of the geometry is drawn with it)
         const id = midx(m); if (SKIPMAT.has(mlist[id])) continue;
-        const end = Math.min(gr.start + gr.count, idx ? idx.count : pos.count);
+        // (a tree's wood: its trunk only, which its collider stands for. Its boughs and branches are drawn only, as its twigs and leaves are.
+        // levelgen.js treeGeo puts the trunk first and marks where it ends. The trees are kept out of the area's merged meshes while it is
+        // looked at, so that the mark is still on them: see auditTrees below. Other things drawn with the same bark are looked at whole)
+        const end = Math.min(gr.start + gr.count, idx ? idx.count : pos.count, g.userData.trunkI != null && TREEWOOD.has(mlist[id]) ? g.userData.trunkI : Infinity);
         for (let i = gr.start; i + 2 < end; i += 3) {
           const a = idx ? idx.getX(i) : i, b = idx ? idx.getX(i + 1) : i + 1, c = idx ? idx.getX(i + 2) : i + 2;
           va.fromBufferAttribute(pos, a).applyMatrix4(M); vb.fromBufferAttribute(pos, b).applyMatrix4(M); vc.fromBufferAttribute(pos, c).applyMatrix4(M);
@@ -254,6 +257,7 @@ function audit(o) {
           if (!near.some((hf) => y - hf >= 0.25 && y - hf <= 1.75)) continue;
           if (c.y1 - Math.max(...near.filter((hf) => hf <= y)) <= 0.55) continue; // (a step you walk up anyway)
           if (inside(sx + nx * 0.06, y, sz + nz * 0.06, 0)) continue; // (against another collider: not a face anyone touches)
+          // (the drawn face may stand back of the box a hand's breadth: rock too, whose hollows by the ways people walk go no deeper, world.js Fine)
           const d = ray(sx + nx * 0.45, y, sz + nz * 0.45, -nx, 0, -nz, 0.75);
           if (d < 0.75) continue;
           if (res.ghost.length < cap) res.ghost.push([+sx.toFixed(2), +y.toFixed(2), +sz.toFixed(2), nx, nz, 'side']);
@@ -299,8 +303,8 @@ const FIELDS_ALL = ['grave', 'gate', 'halls', 'ruin', ...FIELDS];
   const want = (process.argv[2] && process.argv[2] !== 'all') ? process.argv[2].split(',') : SIGNS || SHOPV || MINIV ? FIELDS_ALL : FIELDS;
   const kinds = (process.argv[3] || 'combat,shop,event,shrine,forge,alchemy,boss').split(',');
   const seeds = +(process.argv[4] || 2);
-  // (a tree's leaves and its thin twigs are not stood on nor walked into: drawn only, as they are meant to be. Its trunk and boughs,
-  // tree_bark / tree_dead, are still looked at)
+  // (a tree's leaves and its thin twigs are not stood on nor walked into: drawn only, as they are meant to be. Its wood, tree_bark /
+  // tree_dead, is looked at along its trunk - what every tree's collider stands for - not along its boughs: see TREEWOOD in the page)
   const skipMats = (process.env.AUDIT_SKIP || 'water,lava,glow,web,fire,flame,vine,tree_leaf,tree_twig').split(',');
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const out = OUT ? fs.createWriteStream(OUT) : null;
@@ -314,6 +318,9 @@ const FIELDS_ALL = ['grave', 'gate', 'halls', 'ruin', ...FIELDS];
     await p.running();
     await sleep(500);
     if (process.env.AUDIT_PRE) await p.eval(process.env.AUDIT_PRE + '; 1'); // (debugging: code run in the page before the areas are built)
+    // (auditTrees: each tree's wood kept a mesh of its own, out of the area's merged meshes - mergeStatic leaves alone a mesh with userData -
+    // so that the trunk's mark, levelgen.js treeGeo, is still on its geometry when it is looked at; see TREEWOOD in the page. Only here)
+    await p.eval(`const MS = G.World.prototype.mergeStatic; G.World.prototype.mergeStatic = function () { this.group.traverse((ob) => { if (ob.isMesh && ob.geometry && ob.geometry.userData.trunkI) ob.userData.auditTree = true; }); return MS.apply(this, arguments); }; 1`);
     await p.eval(`window.__audit = ${audit.toString()}; const pl = G.FieldGen.pickLayout; G.FieldGen.pickLayout = function (rng, field, list) { (window.__lay = window.__lay || {})[field] = list; return pl.apply(this, arguments); }; 1`);
     const enter = async (field, n, kind, layout, seed) => {
       await p.eval('window.__w0 = G.world; 1');

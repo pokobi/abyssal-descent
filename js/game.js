@@ -1678,15 +1678,6 @@
     G.sfx.ui('rare');
   };
   GM.clearArea = clearArea;
-  // the area is cleared and no foe is left standing in it (a run's area, not the hall of descent): moving is quicker then (player.js).
-  // (worked out once a frame)
-  let calmF = -1, calmV = false;
-  GM.calm = function () {
-    if (calmF === GM.time) return calmV;
-    calmF = GM.time;
-    calmV = !!(GM.run && GM.area > 0 && GM.areaCleared && !GM.transitioning && !G.enemies.list.some((e) => e.alive && !e.ally && !e.custom && !e.dying && !e.ignoreCount));
-    return calmV;
-  };
   GM.victory = function () {
     if (GM.won || P.dead) return;
     GM.won = true;

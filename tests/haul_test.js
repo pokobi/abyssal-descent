@@ -3,8 +3,8 @@
 //  - a foe that falls leaves its things owed, not in the bag; the clear brings them all in (flying, then in the bag or the pockets);
 //  - a foe that falls after the clear is paid at once; bodies past the 24 kept never lose what they carried;
 //  - what does not fit waits in one box by the gates (its count and colour over it); one press opens it, and its things can go to the bag;
-//  - a chest, a body-free area: a chest opens on one press; the boon choice comes half a second after the clear; moving is quicker once
-//    the area is quiet; an area left without a clear (a soul lantern, the next area) pays nothing of what was owed;
+//  - a chest, a body-free area: a chest opens on one press; the boon choice comes half a second after the clear;
+//    an area left without a clear (a soul lantern, the next area) pays nothing of what was owed;
 //  - the tidy-up packs guns too, the biggest first, and never gives up the whole arrangement for one thing that would not fit.
 //   COOP_PORT=9890 node tests/haul_test.js        (OUT=dir for the pictures)
 const path = require('path');
@@ -64,10 +64,9 @@ const OUT = process.env.OUT || '';
     await p.eval('(() => { const ob = G.game.offerBuffs; G.game.offerBuffs = function () { window.__tb = window.__tb || performance.now(); return ob.apply(this, arguments); }; })(); HT.foes().forEach(HT.kill); window.__t0 = performance.now(); if (!G.game.areaCleared) G.game.clearArea(); 1');
     await sleep(350);
     if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.shot(path.join(OUT, 'haul_clear.png')); }
-    const C = await ev(`return { owed: G.Haul.owed.length, bag: HT.bagN(), lines: document.querySelectorAll('#loot-feed div').length, boxes: G.Haul.boxes.length, calm: G.game.calm() };`);
+    const C = await ev(`return { owed: G.Haul.owed.length, bag: HT.bagN(), lines: document.querySelectorAll('#loot-feed div').length, boxes: G.Haul.boxes.length };`);
     console.log('     ', JSON.stringify(C));
     check(C.owed === 0 && C.bag > 0, `the clear brings what was owed in (${owedN} owed, ${C.bag} carried now)`);
-    check(C.calm === true, 'the cleared area counts as quiet');
     await p.until("document.querySelectorAll('#loot-feed div').length > 0", 6000).catch(() => {});
     const L = await ev(`return { n: document.querySelectorAll('#loot-feed div').length };`);
     check(L.n > 0 && L.n <= 10, `the things are named at the side, ten lines at most (${L.n})`);
@@ -76,18 +75,12 @@ const OUT = process.env.OUT || '';
     const dt = await p.eval('(window.__tb || performance.now()) - __t0');
     check(dt < 1500, `the boon choice comes soon after the clear (${Math.round(dt)} ms)`);
     await p.eval("G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; 1");
-    // moving is quicker while the area is quiet
-    const M = await ev(`const P = G.player; P.pos.set(G.world.W / 2, P.pos.y, G.world.D / 2); return { calm: G.game.calm() };`);
-    check(M.calm, 'quiet: the way to the gates is quicker');
     // ---- after the clear: a foe that falls is paid at once
     const D = await ev(`
       G.game.clearSweep = false; const e = G.game.spawnEnemy({ def: G.ENEMIES.find((d) => !d.boss && d.hp < 200), near: true });
       window.__e = e; return { e: !!e };`);
     await p.frames(3);
-    D.calm0 = await p.eval('G.game.calm()');
-    if (D.calm0) console.log('      foe: ' + await p.eval("JSON.stringify((({ alive, dying, ally, custom, ignoreCount, removed }) => ({ alive, dying, ally, custom, ignoreCount, removed }))(__e))"));
     await p.eval('window.__b0 = HT.bagN(); if (__e) HT.kill(__e); 1');
-    check(!D.e || D.calm0 === false, 'a foe about: not quiet');
     await sleep(900);
     const D2 = await ev(`return { owed: G.Haul.owed.length, bag: HT.bagN(), b0: __b0 };`);
     check(!D.e || (D2.owed === 0 && D2.bag >= D2.b0), `a foe that falls after the clear is paid at once (${JSON.stringify(D2)})`);

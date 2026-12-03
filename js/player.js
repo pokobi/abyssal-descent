@@ -443,8 +443,6 @@
       // armour: speed builds up the longer you keep sprinting (+x per second, up to 3 steps)
       this.sprintT = this.sprinting ? (this.sprintT || 0) + dt : 0;
       if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove() + Math.min(3, Math.floor(this.sprintT)) * (st.sprintRamp || 0)) * this.moveMul();
-      // the area is cleared and nothing hostile is about: walking and running are half as fast again (the way to the gates is quick; game.js GM.calm)
-      if (G.game.calm && G.game.calm()) targetSpeed *= 1.5;
       if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = G.MOVE_BASE.crouch * (1 + st.moveSpeed * 0.5) * this.moveMul();
       // (疾風の銃床 on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;

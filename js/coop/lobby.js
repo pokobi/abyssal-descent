@@ -146,9 +146,10 @@
   let toastT = 0;
   UI.toast = function (t) { const e = $('.lb-toast'); if (!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1800); };
   // a link that brings one to the hall and on to you: your friend code in it (friends.js), copied - or shown when the page may not write to the clipboard
-  UI.copyLink = function (btn, url) {
-    const u = url || (K.Friends ? K.Friends.link() : location.origin + location.pathname);
-    const done = () => { if (G.ui && G.ui.toastSmall) G.ui.toastSmall('🔗 招待リンクを写した'); UI.toast('招待リンクを写した'); if (btn) { const t = btn.textContent; btn.textContent = '写した'; setTimeout(() => { btn.textContent = t; }, 1500); } };
+  // (what: what is said copied - the invite link unless told)
+  UI.copyLink = function (btn, url, what) {
+    const u = url || (K.Friends ? K.Friends.link() : location.origin + location.pathname), w = (what || '招待リンク') + 'をコピーした';
+    const done = () => { if (G.ui && G.ui.toastSmall) G.ui.toastSmall('🔗 ' + w); UI.toast(w); if (btn) { const t = btn.textContent; btn.textContent = 'コピーした'; setTimeout(() => { btn.textContent = t; }, 1500); } };
     const show = () => { UI.toast(u); if (G.ui && G.ui.toast) G.ui.toast(u, ''); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, show); else show();
     sfx('click');

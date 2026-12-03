@@ -134,7 +134,24 @@
       svKey = s; svT = now;
       K.send({ t: 'sv', d });
     };
-    setInterval(() => { if (K.live) { try { saveMe(); } catch (e) { console.error(e); } } }, 250);
+    // (coins paid or got - a reroll, a purchase, a free reroll spent - go at once, at the end of what paid them: a page closed a moment
+    // later still leaves them with the host. The run's coins are watched for that; at most every 0.1 s, a change sooner than that waits out the rest)
+    let soonQ = false, soonT = 0;
+    const soon = () => {
+      if (soonQ || !K.live) return; soonQ = true;
+      queueMicrotask(() => {
+        const wait = 100 - (performance.now() - soonT);
+        const go = () => { soonQ = false; soonT = performance.now(); if (K.live) { try { saveMe(); } catch (e) { console.error(e); } } };
+        if (wait > 0) setTimeout(go, wait); else go();
+      });
+    };
+    const watchRun = (r) => {
+      const pd = r && !r.lobby && Object.getOwnPropertyDescriptor(r, 'coins');
+      if (!pd || pd.get) return;
+      let v = r.coins;
+      Object.defineProperty(r, 'coins', { get: () => v, set: (x) => { v = x; soon(); }, enumerable: true, configurable: true });
+    };
+    setInterval(() => { if (K.live) { try { watchRun(GM.run); saveMe(); } catch (e) { console.error(e); } } }, 250);
     window.addEventListener('pagehide', () => { if (K.live) { try { saveMe(true); } catch (e) { /* going anyway */ } } });
     K.handlers.area = function (m) {
       seed0 = m.seed; K._pcHost = m.pc || 1; // (the area's chests: built for as many players as the host built it for)
@@ -318,8 +335,10 @@
       return { pos: V(+ai[1] || 0, P.pos.y, +ai[2] || 0), radius: +ai[3] || 0.5, def: { name: n || '' }, isEnemy: true, alive: false };
     };
     K.handlers.dmg = function (m) {
-      C.damagePlayer(m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: m.p ? V(...m.p) : null, attacker: striker(m.ai, m.n) });
+      const d = C.damagePlayer(m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: m.p ? V(...m.p) : null, attacker: striker(m.ai, m.n) });
       if (m.n && P.dead) GM.lastCause = m.n;
+      // (how much of a blow this one's armour lets through, said when it changes: what a foe that drinks its blood takes from it on the host - host.js)
+      if (d > 0 && m.a > 0) { const r = Math.round(Math.min(2, d / m.a) * 20) / 20; if (r !== K._tk) { K._tk = r; K.send({ t: 'tk', r }); } }
     };
     K.handlers.kick = function (m) { P.vel.x += m.v[0]; P.vel.y += m.v[1]; P.vel.z += m.v[2]; };
     // what a foe did to you besides the damage: grabs, pulls, slows, being thrown off a grapple

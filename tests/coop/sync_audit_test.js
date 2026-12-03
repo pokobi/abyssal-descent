@@ -58,6 +58,9 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     world() { const GM = G.game; return { area: GM.area, stage: GM.stage, seed: GM.seed, fields: GM.run && GM.run.fields, diff: [G.Run.cur.id, G.Run.cur.lv | 0], legacy: !!G.Run.legacy, fp: G.Coop.fingerprint(), fi: G.Coop.fpInfo() }; },
   };
   // (test instruments, not the game's: the coins each kill pays on this page, before the page's own coin bonus)
+  if (!window.__riseW) { window.__riseW = 1; window.__lan = []; const r0 = G.Coop.rise, v0 = G.game.revive;
+    G.Coop.rise = function (pos, hp, lan) { if (lan) window.__lan.push(['rise', G.game.area, G.game.stage, G.game.lastCause, !!(G.game.dev && G.game.dev.god)]); return r0.apply(this, arguments); };
+    G.game.revive = function () { window.__lan.push(['revive', G.game.area, G.game.stage, G.game.lastCause, !!(G.game.dev && G.game.dev.god)]); return v0.apply(this, arguments); }; }
   if (!window.__coinW) { window.__coinW = 1; window.__coin = []; const c0 = G.combat.coins; G.combat.coins = function (a) { if (G.game.run && !G.combat._noCoins) window.__coin.push(+a || 0); return c0.apply(this, arguments); }; }
   1`;
 
@@ -152,6 +155,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   const reopenGuest = async () => {
     g = await openPage('guest', guestUrl);
     await g.booted();
+    // (unhurt from the first moment: the host's foes are at full enrage by then, and a lantern spent while coming back would set the awards apart)
+    await g.eval('G.game.dev = { god: true, speed: 1 }; 1');
     await g.until('G.Coop.live && !!G.game.run && !G.game.run.lobby && G.Coop.fpOk !== undefined', 120000);
     await g.eval(PREP); await g.eval('SA.off()');
     await g.running();
@@ -406,6 +411,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       await go(5, 'combat');
       // (the persistence of the guest's own changes over several areas)
       const now = await g.J('return SA.me();');
+      console.log('     the guest\'s lanterns spent: after the workshop', afterForge && afterForge.lanterns, '/ now', now.lanterns, str(await g.J('return window.__lan || null;')));
       if (afterForge) rec('3.persist', 'own', eqJ(now.eq, afterForge.eq), "the guest's rerolled armour is still as it left the workshop, two areas on (nothing of the host's wrote over it)", null, [afterForge.eq, now.eq].map((e) => Object.values(e).filter(Boolean).map((o) => o.id + ':' + o.rr + ':' + o.e.join('|'))));
       await h.gameFor(3, 60000).catch(() => {});
       await h.until('G.game.objective && G.game.objective.waves && G.game.objective.wave > 0', 30000).catch(() => {});
@@ -445,7 +451,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       rec('8.rejoin.records', 'own', post.save.runs === pre.save.runs, 'back in: the save does not count a second run (records.runs)', pre.save.runs, post.save.runs);
       const lvNow = await h.eval('G.game.enrage.lv');
       rec('2.enrage.rejoin', 'same', post.me.en.lv === lvNow, "back in: the enrage the host's foes are at (the guest takes the host's blows times its own GM.enrage.dmg)", lvNow + ' (was ' + lvBefore + ')', post.me.en.lv);
-      console.log('     guest ids', gid0, '->', await guestId());
+      console.log('     guest ids', gid0, '->', await guestId(), '/ the guest\'s lanterns spent before and after', pre.me.lanterns, post.me.lanterns, '/ revives', pre.me.revives, post.me.revives);
       await h.eval('for (const e of G.enemies.list) if (e.alive) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: "clear" }, 0); } G.game.clearArea(); SA.play()');
       await sleep(1500);
     });
@@ -475,6 +481,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await phase('victory', async () => {
       await playBoth();
       const s0 = await both('return SA.save();');
+      const lan = await both('return [G.game.run.lanterns || 0, window.__lan || null];');
+      rec('6.award.lanterns', 'own', true, 'lanterns spent in the run by each, and where (each its own: the award is x1.2 without one)', lan[0], lan[1], 'info');
       await h.eval('G.game.victory(); 1');
       await g.until('G.game.won', 20000).catch(() => {});
       await sleep(800);

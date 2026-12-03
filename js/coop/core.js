@@ -131,7 +131,7 @@
       bl: (P.buffs.get('z_blades') || 0) * 2 + (P.bladesT > 0 ? P.bladesN || 6 : 0),
       hk: P.grapple && P.grapple.hook && (P.grapple.state === 'attached' || P.grapple.state === 'firing') ? [f(P.grapple.hook.x), f(P.grapple.hook.y), f(P.grapple.hook.z)] : 0,
       ha: hookOn(P),
-      ps: (P.st.burn > 0 ? 1 : 0) | (P.st.poison > 0 ? 2 : 0) | (P.st.shock > 0 ? 4 : 0) | (P.st.slow > 0 ? 8 : 0) | (P.invisT > 0 || P.smokeT > 0 ? 16 : 0) | (P.wardT > 0 ? 32 : 0) | (P.elFrozen > 0 ? 64 : 0),
+      ps: (P.st.burn > 0 ? 1 : 0) | (P.st.poison > 0 ? 2 : 0) | (P.st.shock > 0 ? 4 : 0) | (P.st.slow > 0 ? 8 : 0) | (P.invisT > 0 || P.smokeT > 0 ? 16 : 0) | (P.wardT > 0 ? 32 : 0) | (P.elFrozen > 0 ? 64 : 0) | (P.temps.has('thornarmor') ? 128 : 0),
       tb: [...P.temps.values()].filter((t) => t.icon).slice(0, 4).map((t) => t.icon).join(''), k: P.cls, bz: P.temps.has('ult_bastion') ? 1 : 0,
       // (弾帯一斉投擲: 1 while its throw is under way - the others' view of the arms: body.js)
       ub: P.ubT !== undefined && G.game.time - P.ubT >= 0 && G.game.time - P.ubT < 1.3 ? 1 : 0,
@@ -219,9 +219,9 @@
     K.live = false;
     const g = GM();
     // 功績 (meta.js): the run is over for this player - everyone down, or the host gone. One cut off who may come back in is paid when it
-    // leaves the room instead (K.quit); a run paid already (a clear) is not paid again
+    // leaves the room instead (K.quit, or back to the hall: hall.js); a run paid already (a clear) is not paid again
     // (the host gone: paid when this player leaves it - it may go on alone from here instead, hall.js)
-    if (G.Meta && /全滅/.test(title)) G.Meta.award({ end: 'death' });
+    if (/全滅/.test(title)) K.payRun('death');
     else if (/ホスト/.test(title)) K._owe = 1;
     // (the bests of the run - the area reached, the kills, the coins - written as solo writes them at its end; once a run)
     if (g.run && !g.run._rec && g.recordRun) { g.run._rec = 1; try { g.recordRun(); } catch (e) { console.error(e); } }
@@ -268,7 +268,10 @@
   K.pageUrl = pageUrl;
   // leaving the room: the page is loaded again, without the room in its address - so it is not joined again (the browser's "leave this page?"
   // question is for solo runs, so it is switched off first). It comes up in the hall, alone
-  K.quit = function () { if (G.Meta && GM().run && !GM().run.lobby) G.Meta.award({ end: 'quit' }); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
+  // the run's 功績, once: every way out of a run in co-op comes here (left, cut off and gone back to the hall, everyone down, gone to a
+  // friend). meta.js pays a run once - a clear or a wipe paid already is not paid again
+  K.payRun = function (end) { const g = GM(); if (G.Meta && g.run && !g.run.lobby && !g.run.metaPaid) G.Meta.award({ end: end || 'quit' }); };
+  K.quit = function () { K.payRun('quit'); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
   K.rejoin = function () { GM().debug = true; location.href = pageUrl(K.code, false); };
   // the host let this guest go while it was away
   // (or while it waited in the lobby to come into a run under way: it is shown so, with a way back in, not left waiting under the dark)

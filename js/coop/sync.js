@@ -553,7 +553,8 @@
     // which doors appear can depend on a player's own bank: everyone takes the host's
     const rg = G.Areas.rollGates;
     G.Areas.rollGates = function (n) {
-      if (K.role === 'host') { const l = rg.call(G.Areas, n); if (K.live) K.send({ t: 'gt', n, l }); return l; }
+      // (the last draw kept: one coming in after the clear is told it too - host.js ready)
+      if (K.role === 'host') { const l = rg.call(G.Areas, n); K._gtLast = { t: 'gt', n, l }; if (K.live) K.send(K._gtLast); return l; }
       return K._gates && K._gates.n === n ? K._gates.l : rg.call(G.Areas, n);
     };
     K.handlers.gt = function (m) { K._gates = m; };

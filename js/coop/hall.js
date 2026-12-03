@@ -344,8 +344,8 @@
   // back from a run: everyone into the same hall, the room as it was
   function backToHall(alone) {
     const g = GM(), P = G.player;
-    // (the run's 功績 when the host went: paid now, as this player leaves it - core.js K.ended)
-    if (K._owe) { K._owe = 0; if (G.Meta && g.run && !g.run.lobby) G.Meta.award({ end: 'quit' }); }
+    // (the run's 功績, as this player leaves it - the host gone, or this one cut off by the host: core.js K.ended. Not twice: K.payRun)
+    K._owe = 0; K.payRun('quit');
     K.live = false; K._post = false; goWait = 0;
     for (const e of [K.backEl, K.waitEl, K.msgEl, document.getElementById('coop-gate'), document.getElementById('coop-spec'), document.getElementById('coop-rv')]) if (e) e.style.display = 'none';
     if (K.hudEl) K.hudEl.style.display = 'none';

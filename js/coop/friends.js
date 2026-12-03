@@ -70,10 +70,12 @@
   const pres = new Map();
   const asked = new Map(); // c -> when last asked
   let lines = 0;
+  // (on a run only once its first area is in: until then the hall, so the difficulty and the area said with it are the run's own, at once)
   const myState = () => {
-    const g = G.game, run = K.live || K.soloRun();
+    const g = G.game, run = (K.live || K.soloRun()) && !!g.run && !g.run.lobby && (g.area | 0) > 0;
+    const d = run && g.run.diff && G.Run.DIFFS[g.run.diff.id] ? g.run.diff : G.Run.cur;
     const n = K.inRoom && K.inRoom() ? K.players.size : 1;
-    const s = { w: run ? 'run' : LB() && LB().active ? 'hall' : 'menu', d: G.Run.cur.id, lv: G.Run.cur.lv | 0, a: run ? g.area | 0 : 0, n, full: n >= K.MAX ? 1 : 0, pol: R().pol };
+    const s = { w: run ? 'run' : K.live || (LB() && LB().active) ? 'hall' : 'menu', d: d.id, lv: d.lv | 0, a: run ? g.area | 0 : 0, n, full: n >= K.MAX ? 1 : 0, pol: R().pol };
     if (G.Tutorial && G.Tutorial.active) s.w = 'menu';
     return s;
   };
@@ -233,7 +235,7 @@
       // (a run left: a solo one kept to go on with where it can be, else ended as giving it up ends it - its records and 功績, once)
       try {
         if (K.soloRun() && g.canSuspend && g.canSuspend()) G.MidSave.tick();
-        else if (g.run && !g.run.lobby) { if (g.slot && !K.live) g.clearRun(); if (g.recordRun && !g.run._rec) { g.run._rec = 1; g.recordRun(); } if (G.Meta) G.Meta.award({ end: 'quit' }); }
+        else if (g.run && !g.run.lobby) { if (g.slot && !K.live) g.clearRun(); if (g.recordRun && !g.run._rec) { g.run._rec = 1; g.recordRun(); } K.payRun('quit'); }
       } catch (e2) { console.error(e2); }
       g.debug = true; location.href = K.pageUrl(null, false, c);
     };
@@ -390,7 +392,7 @@
       <div class="mt-sec">自分</div>
       <div class="fr-me"><div class="fr-row"><input class="fr-in" id="fr-name" maxlength="12" value="${esc(F.name())}" autocomplete="off" spellcheck="false" aria-label="名前"><button class="btn small" id="fr-rename">名前を変える</button></div>
         <div class="fr-code" id="fr-code">${show(F.code())}<small>自分のコード</small></div>
-        <div class="fr-row"><button class="btn small" id="fr-link">招待リンクを写す</button><button class="btn small" id="fr-copy">コードを写す</button></div></div>
+        <div class="fr-row"><button class="btn small" id="fr-link">招待リンクをコピー</button><button class="btn small" id="fr-copy">コードをコピー</button></div></div>
       <div class="mt-sec">フレンドを足す</div>
       <div class="fr-row"><input class="fr-in code" id="fr-add" maxlength="64" value="${esc(show(addFor))}" placeholder="相手のコード" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters"><button class="btn small primary" id="fr-req">申請する</button></div>
       <div class="fr-err" id="fr-err">${addFor ? '招待リンクのコード。申請すると、相手が承諾した時に一覧に入る' : ''}</div>
@@ -405,7 +407,7 @@
     $('#fr-rename').onclick = rn;
     name.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) rn(); e.stopPropagation(); });
     $('#fr-link').onclick = () => K.UI.copyLink($('#fr-link'), F.link());
-    $('#fr-copy').onclick = () => K.UI.copyLink($('#fr-copy'), F.code());
+    $('#fr-copy').onclick = () => K.UI.copyLink($('#fr-copy'), F.code(), 'コード');
     const add = $('#fr-add'), err = $('#fr-err');
     add.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) $('#fr-req').click(); e.stopPropagation(); });
     $('#fr-req').onclick = () => { const why = F.request(add.value); if (why) { err.textContent = why; sfx('deny'); return; } addFor = ''; err.textContent = ''; add.value = ''; sfx('select'); };

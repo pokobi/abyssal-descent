@@ -267,7 +267,7 @@ const PORT = +process.env.COOP_PORT || 9951;
       await g1.eval('G.Coop.net.onleave(0); 1');
       await sleep(800);
       const txt = await g1.eval('document.getElementById("coop-back").style.display + " " + document.getElementById("coop-back").textContent');
-      check(/flex/.test(txt) && /切れ/.test(txt) && /部屋を出る/.test(txt), 'the guest is told the line to the host closed: ' + txt.slice(0, 90));
+      check(/flex/.test(txt) && /切れ/.test(txt) && /抜ける|部屋を出る/.test(txt), 'the guest is told the line to the host closed: ' + txt.slice(0, 90));
       check(errN([h, g2]) === e0, 'no errors on the others');
       await g1.close();
     });
@@ -275,8 +275,9 @@ const PORT = +process.env.COOP_PORT || 9951;
     await sec('the host gone', async () => {
       await h.close();
       await sleep(4500);
-      const w = await g2.eval('(document.getElementById("coop-wait") || {}).textContent || ""');
-      check(/ホスト/.test(w), 'a guest says it is waiting for the host: ' + w.slice(0, 60));
+      // (a page that closes says so on its way out: the guest may know at once, with no wait to show)
+      const w = await g2.eval('(document.getElementById("coop-wait") || {}).textContent || ""'), gone = await g2.eval('document.getElementById("coop-back").style.display === "flex" && /切れ/.test(document.getElementById("coop-back").textContent)');
+      check(/ホスト/.test(w) || gone, 'a guest says it is waiting for the host, or already that it is gone: ' + (gone ? 'gone' : w.slice(0, 60)));
       await g2.until('document.getElementById("coop-back").style.display === "flex" && /切れ/.test(document.getElementById("coop-back").textContent)', 40000).catch(() => {});
       check(await g2.eval('/切れ/.test(document.getElementById("coop-back").textContent)'), 'then that the host is gone');
       await g2.eval('document.getElementById("coop-quit").click(); 1');

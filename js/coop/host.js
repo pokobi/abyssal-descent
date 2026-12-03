@@ -54,6 +54,8 @@
     // run fn as if guest rp were the player. Whatever the foe does to "the player" meanwhile (a grab, a slow, a pull) is not the host's: it is taken back and sent to the guest
     const SW = ['dragT', 'pullT', 'pullSpd', 'liftVy', 'liftLock', 'gravFreeAt', 'invulnT', 'mirTip', 'joltT', 'joltDmg'];   // (joltT / joltDmg: the current a grab leaves in you, fieldfoes.js)
     const s0 = new Array(SW.length);
+    // (the player's skills in force while a foe goes for a guest are the guest's: its thorns, not the host's - core.js says which, ps 128)
+    const swTemps = new Map(), THORN = { t: 1 };
     function withTarget(rp, fn) {
       tv0.copy(P.pos); tv1.copy(P.vel);
       const d0 = P.dead, w = G.world, nd = w.ndist, smk = P.smokeT, inv = P.stats.invis, gr = P.grapple.state, pile = P.pileState, gnd = P.grounded, stS = P.st.slow, stK = P.st.shock, pd = P.pullDir;
@@ -61,6 +63,8 @@
       P.pos.copy(rp.to); P.vel.copy(rp.vel); P.dead = false; K.swap = rp; P.smokeT = rp.ps & 16 ? 1 : 0; P.stats.invis = 0; P.grounded = !!rp.gnd;
       if (rp.field && rp.field.length === nd.length) w.ndist = rp.field;
       const vx = P.vel.x, vy = P.vel.y, vz = P.vel.z, px = P.pos.x, py = P.pos.y, pz = P.pos.z;
+      const tp = P.temps;
+      swTemps.clear(); if (rp.ps & 128) swTemps.set('thornarmor', THORN); P.temps = swTemps;
       try { return fn(); } finally {
         const dx = P.vel.x - vx, dy = P.vel.y - vy, dz = P.vel.z - vz;
         if (dx * dx + dy * dy + dz * dz > 1) K.send({ t: 'kick', v: [r2(dx), r2(dy), r2(dz)] }, rp.id);
@@ -74,7 +78,7 @@
         if (P.pullDir !== pd) { if (P.pullDir) put('pd', [r2(P.pullDir.x), r2(P.pullDir.y || 0), r2(P.pullDir.z)]); P.pullDir = pd; }
         if (Math.abs(P.pos.x - px) + Math.abs(P.pos.y - py) + Math.abs(P.pos.z - pz) > 0.05) put('dp', [r2(P.pos.x - px), r2(P.pos.y - py), r2(P.pos.z - pz)]);
         if (o) K.send({ t: 'pfx', o }, rp.id);
-        K.swap = null; w.ndist = nd; P.pos.copy(tv0); P.vel.copy(tv1); P.dead = d0; P.smokeT = smk; P.stats.invis = inv; P.grounded = gnd;
+        K.swap = null; w.ndist = nd; P.pos.copy(tv0); P.vel.copy(tv1); P.dead = d0; P.smokeT = smk; P.stats.invis = inv; P.grounded = gnd; P.temps = tp;
       }
     }
     // ---------------- foes go for whoever is nearest (a little stickiness so they do not flip between two) ----------------
@@ -129,7 +133,16 @@
       // weakness to one close by, thorns on it)
       const ai = a && a.pos && !a.isPlayer ? [a._nid != null ? a._nid : -1, r2(a.pos.x), r2(a.pos.z), r2(a.radius || 0.5)] : undefined;
       K.send({ t: 'dmg', a: r2(amount), s: i.src, e: i.elem, l: i.el || (i.src !== 'dot' && i.src !== 'react' && a && a.elAtk) || undefined, f: i.fixed ? 1 : 0, p: i.pos ? [r2(i.pos.x), r2(i.pos.y), r2(i.pos.z)] : null, n: a && a.def ? a.def.name : null, ai }, rp.id);
-      return amount;
+      // (what the guest is taken to have lost: the blow as its armour lets it through, by the share it last said - a foe that drinks blood heals by that)
+      return amount * (rp.tk >= 0 ? rp.tk : 1);
+    };
+    K.handlers.tk = function (m, from) { const rp = K.players.get(from); if (rp && m.r >= 0 && m.r <= 2) rp.tk = +m.r; };
+    // the foes' frenzy keeps its clock while the host has a menu up: in co-op time stops for nobody's menu (game.js counts it only while playing)
+    const ue = GM.updateEnrage;
+    GM.updateEnrage = function (dt) {
+      if (!K.live || GM.state === 'playing') return ue.call(GM, dt);
+      const s = GM.state; GM.state = 'playing';
+      try { return ue.call(GM, dt); } finally { GM.state = s; }
     };
     // the guardian: one player per attack, as with the mercenary; an area blow also catches whoever stands near its centre
     const bu = BS.update;
@@ -476,6 +489,8 @@
       if (BS.active && !BS.active.dead && K._bs) { K.send(K._bs, from); K._bossLast = []; K.resendBossObjs(from); }
       if (GM.bossEngaged) K.send({ t: 'engage' }, from);
       else if (G.world._hallOpen) K.send({ t: 'hall' }, from);
+      // (the gates drawn at the clear go before the word of the clear: its own clear on that page opens the same ones)
+      if (GM.areaCleared && K._gtLast) K.send(K._gtLast, from);
       if (GM.areaCleared) K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }, from);
       if (GM.enrage.lv) K.send({ t: 'en', lv: GM.enrage.lv, d: GM.enrage.dmg, tm: GM.enrage.tm }, from); // (the fight's enrage as it stands: sent before only when it rose)
       K._objKey = ''; // (the objective as it stands goes out again at the next beat: a ritual's circles stand still while nobody is in them)

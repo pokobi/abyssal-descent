@@ -24,6 +24,7 @@
   H.boxes = [];  // the boxes by the gates: { cont, pos, g, tag, ring, col, owner }
   let soon = -1; // (what is owed is gathered for a moment, then let go together)
   H.GATHER = 0.25;
+  H.SPILL_T = 0.25; // (a chest lets all of it out within this long; the fallen's things within SPREAD)
   // hooks (coop/sync.js): the share of a foe's things that is yours (below 1 when more players bring more foes); your place among the
   // players (each one's box a little apart); a player's colour; told when beads fly to you, when your box changes
   H.share = () => 1;
@@ -57,7 +58,7 @@
     const list = items.filter((it) => IV.def(it)).map((it) => ({ it, at: at.clone() }));
     if (!list.length) return;
     if (GM().transitioning || GM().state === 'dead') { for (const o of list) arrive(flight(o, null), true); return; }
-    launch(list);
+    launch(list, H.SPILL_T);
   };
   // everything owed, waiting to be let go or in the air, put where it would have gone, now and quietly (leaving the area, falling, a
   // save part-way, the run's end)
@@ -166,19 +167,19 @@
   let plan = null;
   const boxTo = () => { const b = H.boxes.find((x) => x.mine); if (b) return boxPt(b); if (!plan) plan = place(); return plan.clone().setY(plan.y + 0.8); };
   // let beads go: list [{ at, hex, shape (combat.js C.LOOT_SHAPES: what kind of thing, by its outline), to, land, F? }]
-  H.fly = function (list) {
+  H.fly = function (list, within) {
     for (const q of list) queue.push(q);
-    rate = Math.max(rate, queue.length / SPREAD);
+    rate = Math.max(rate, queue.length / (within || SPREAD));
   };
-  function launch(list) {
+  function launch(list, within) {
     list.sort((a, b) => tierOf(b.it) - tierOf(a.it) || cells(b.it) - cells(a.it));
     const batch = { lines: new Map(), more: 0, moreEl: null };
-    send(list.map((o) => flight(o, batch)));
+    send(list.map((o) => flight(o, batch)), within);
   }
-  function send(Fs) {
+  function send(Fs, within) {
     const qs = Fs.map((F) => ({ at: F.at, hex: hexOf(IV.def(F.it)), shape: G.combat.lootShapeOf(F.it), to: F.dest === 'box' ? boxTo : null, land: () => arrive(F), F }));
     for (const F of Fs) { flying.add(F); if (F.dest === 'box') H.beads.box++; else H.beads.me++; }
-    H.fly(qs);
+    H.fly(qs, within);
     // (the others see them come to you, and to your box: coop/sync.js)
     if (H.onFly) H.onFly(qs.map((q) => ({ at: q.at, hex: q.hex, shape: q.shape, box: q.to ? boxTo() : null })));
   }

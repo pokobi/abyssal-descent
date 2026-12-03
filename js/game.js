@@ -2515,7 +2515,7 @@
       // health orbs sometimes spill out (instead of the old near-guaranteed consumables)
       if (Math.random() < ([0.5, 0.6, 0.7, 1.0][tier] || 0.7)) { const k = tier >= 3 ? U.randi(4, 6) : tier >= 2 ? U.randi(2, 3) : U.randi(1, 2); for (let i = 0; i < k; i++) C_orb(it.pos.clone().add(V(U.rand(-0.4, 0.4), 0.7, U.rand(-0.4, 0.4)))); }
       G.buffs.emit('onChest', {});
-    }, 350);
+    }, 120);
     // what a chest holds is fixed by the run seed, the area and the chest's place: restarting the area (a soul lantern) opens the same contents
     { const rng = new G.RNG((GM.seed ^ U.hashStr('chest' + GM.area + ':' + Math.round(it.pos.x) + ',' + Math.round(it.pos.z))) >>> 0), keep = Math.random;
       Math.random = () => rng.next();
@@ -2743,7 +2743,7 @@
       if (ex.glow && ex.open) ex.glow.material.opacity = Math.min(0.85, (ex.openT || 0) * 0.4) * (0.8 + Math.sin(GM.time * 2 + ex.idx) * 0.2);
     }
     // chests
-    for (const it of w.interactables) if (it.type === 'chest' && it.opened && it.lid && it.openAnim < 1) { it.openAnim = Math.min(1, it.openAnim + dt * 2.5); it.lid.rotation.x = -it.openAnim * 1.9; }
+    for (const it of w.interactables) if (it.type === 'chest' && it.opened && it.lid && it.openAnim < 1) { it.openAnim = Math.min(1, it.openAnim + dt * 7); it.lid.rotation.x = -it.openAnim * 1.9; }
     updateHealHint(dt);
     updateAirJumpHint(dt);
     // once the area is cleared, unopened chests get a pulsing beam, ring and ripple (visible through walls) so they aren't forgotten

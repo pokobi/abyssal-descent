@@ -238,7 +238,8 @@
       ea.call(GM, n, kind);
       scaleFoes();
       K.clearBossObjsHost();
-      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), pc: K._pcUsed || 1 };
+      // (ob: the objective panel as built here - the foes counted for every player - shown on the guest's page from the start, not its own count first)
+      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), pc: K._pcUsed || 1, ob: K.objSnap() };
       K._fpArea = [am.fp, am.fi]; // (the area as built: what one coming in later builds too - its clear's gates come after, with the word of it)
       if (late) { for (const id of K.players.keys()) if (id && !late.some((rp) => rp.id === id)) K.send(am, id); } else K.send(am);
       // (those who waited: the area as it now stands, as one coming into a run under way is given it)
@@ -264,6 +265,18 @@
       O.total = total0 + add;
       if (want > total0 + add) GM.areaMods.hp *= Math.min(2, want / (total0 + add));
     }
+    // a wave's coming: the guests' pages run no waves of their own, so its word, banner and bell, its marked foes and the boons that answer
+    // a wave (data_buffs.js onWave) are told to them (wv)
+    const sw = GM.startWave;
+    GM.startWave = function () {
+      const O = GM.objective, w0 = O ? O.wave : 0;
+      const r = sw.apply(GM, arguments);
+      if (K.live && O && O === GM.objective && O.wave > w0) {
+        const tg = E.list.filter((e) => e.alive && e.marked && e.waveNo === O.wave).map((e) => [O.champion ? 1 : 0, e.def.name]);
+        K.send({ t: 'wv', ar: GM.area, k: O.kind, w: O.wave, n: O.waves.length, tg });
+      }
+      return r;
+    };
     // the steady stream of a survival area grows the same way
     function surviveStream(dt) {
       const O = GM.objective, x = K.foeExtra();
@@ -463,7 +476,7 @@
       objT -= dt;
       if (objT <= 0) { objT = 0.4; sendObjective(); checkWipe(); }
       helpAltars(); // (every beat: a circle a guest stands in fills smoothly, not in steps)
-      if (GM.enrage.lv !== K._enLv) { K._enLv = GM.enrage.lv; K.send({ t: 'en', lv: GM.enrage.lv, d: GM.enrage.dmg, tm: GM.enrage.tm }); }
+      sendEnrage(dt);
       if (GM.areaCleared && !K._cleared) { K._cleared = true; K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }); }
       if (GM.bossEngaged && !K._engaged) { K._engaged = true; K.send({ t: 'engage' }); }
     };
@@ -494,7 +507,7 @@
       // start - opens these, not a draw of its own weighed by its own bank. 'ready' sends them again for a clear still to come)
       if (K._gtLast && K._gtLast.n === GM.area + 1) K.send(K._gtLast, to);
       const fp = K._fpArea || [K.fingerprint(), K.fpInfo()];
-      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], snap: (snap && snap.d) || null }, K.runState()), to);
+      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], snap: (snap && snap.d) || null, ob: K.objSnap() }, K.runState()), to);
     };
     K.handlers.need = function (m, from) { const e = known.get(m.id); if (e && e.alive) K.send({ t: 'es', a: [esRow(e)] }, from); };
     K.handlers.ready = function (m, from) {
@@ -508,7 +521,7 @@
       // (late: 1 - the area was cleared before this one came in: it stands cleared on that page as here, but the clear is not paid to it
       // again - one coming back had its pay with it, kept in what it carried - nor to one who was not there for it)
       if (GM.areaCleared) K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0, late: 1 }, from);
-      if (GM.enrage.lv) K.send({ t: 'en', lv: GM.enrage.lv, d: GM.enrage.dmg, tm: GM.enrage.tm }, from); // (the fight's enrage as it stands: sent before only when it rose)
+      if (GM.enrage.lv || GM.enrage.on) K.send(K.enMsg(), from); // (the fight's enrage as it stands, its clock with it: sent before only when it changed)
       K._objKey = ''; // (the objective as it stands goes out again at the next beat: a ritual's circles stand still while nobody is in them)
       K.catchUp(from);
     };
@@ -565,15 +578,32 @@
         dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0,
         st: typeof b.state === 'string' ? b.state : '', tl: BS.terrain && G.world.final ? scan(BS.terrain.tiles()) : undefined, sg: b.stg ? scan(b.stg.segs) : undefined });
     };
-    function sendObjective() {
-      const O = GM.objective; if (!O) return;
+    // the objective panel as it stands here (rs: the last foes are being pointed at, enemies.js E.restSet - a guest's page runs no waves to tell)
+    function objSnap() {
+      const O = GM.objective; if (!O) return null;
       let text = '', sub = '', prog = null, segs = null;
-      try { text = O.text ? O.text() : ''; sub = !O.done && O.sub ? O.sub() : ''; segs = O.segs ? O.segs().map((x) => ({ w: x.w, k: r2(x.k), cur: x.cur ? 1 : 0, ticks: x.ticks || 0 })) : null; prog = O.segs ? null : O.progress ? O.progress() : null; } catch (e) { return; }
+      try { text = O.text ? O.text() : ''; sub = !O.done && O.sub ? O.sub() : ''; segs = O.segs ? O.segs().map((x) => ({ w: x.w, k: r2(x.k), cur: x.cur ? 1 : 0, ticks: x.ticks || 0 })) : null; prog = O.segs ? null : O.progress ? O.progress() : null; } catch (e) { return null; }
       const al = O.altars ? O.altars.map((a) => [r2(a.p), a.done ? 1 : 0]) : null;
-      const key = text + '|' + sub + '|' + (prog === null ? '' : Math.round(prog * 50)) + JSON.stringify(segs) + JSON.stringify(al);
+      return { t: 'o', x: text, s: sub, p: prog, ic: O.icon, sg: segs, al, rs: E.restSet(true) ? 1 : 0 };
+    }
+    K.objSnap = objSnap;
+    function sendObjective() {
+      const m = objSnap(); if (!m) return;
+      const key = m.x + '|' + m.s + '|' + (m.p === null ? '' : Math.round(m.p * 50)) + JSON.stringify(m.sg) + JSON.stringify(m.al) + m.rs;
       if (key === K._objKey) return;
       K._objKey = key;
-      K.send({ t: 'o', x: text, s: sub, p: prog, ic: O.icon, sg: segs, al });
+      K.send(m);
+    }
+    // the frenzy's clock (game.js updateEnrage): sent when it starts, stops or steps up, and every 10 s while it runs (the guest's page runs it on
+    // between, by its own clock)
+    K.enMsg = () => { const E0 = GM.enrage; return { t: 'en', lv: E0.lv, d: E0.dmg, tm: E0.tm, on: E0.on ? 1 : 0, et: r2(E0.t), g: r2(E0.grace), st: E0.step, ar: GM.area }; };
+    let enT = 0;
+    function sendEnrage(dt) {
+      const E0 = GM.enrage, key = E0.lv + '|' + (E0.on ? 1 : 0) + '|' + E0.grace + '|' + E0.step + '|' + GM.area;
+      enT -= dt;
+      if (key === K._enKey && !(E0.on && enT <= 0)) return;
+      K._enKey = key; enT = 10;
+      K.send(K.enMsg());
     }
     // a guest standing in a ritual circle chants too
     function helpAltars() {

@@ -2309,18 +2309,23 @@
     return m[i] === 1 || m[i] === true || w.nb[i] === 1;
   };
   let restAt = -1, restS = null;
-  E.restSet = function () {
+  // (anyState: asked whatever screen is up here - for players elsewhere still in the fight; not kept for the frame)
+  E.restSet = function (anyState) {
     const GM = G.game, O = GM.objective;
-    if (GM.time === restAt) return restS;
-    restAt = GM.time; restS = null;
-    if (!O || O.tutorial || GM.areaCleared || GM.state !== 'playing' || !['combat', 'elite', 'cursed', 'vault'].includes(GM.stage)) return null;
-    const left = E.list.filter((e) => e.alive && e.isEnemy && !e.ally && !e.custom && !e.boss && !e.ignoreCount && e.def.id !== 'mimic_gold');
+    if (!anyState && GM.time === restAt) return restS;
+    if (!anyState) { restAt = GM.time; restS = null; }
+    if (!O || O.tutorial || GM.areaCleared || (!anyState && GM.state !== 'playing') || !['combat', 'elite', 'cursed', 'vault'].includes(GM.stage)) return null;
+    const left = E.restLeft();
     if (!left.length) return null;
     let fight = Math.max(P.lastHurtT || -99, GM.areaStartT || 0);
     for (const e of left) if (e.lastHitT > fight) fight = e.lastHitT;
     if (left.length > E.REST.n && GM.time - fight < E.REST.quiet) return null;
-    return (restS = new Set(left));
+    const s = new Set(left);
+    if (!anyState) restS = s;
+    return s;
   };
+  // the foes the area still waits on (what the clear counts)
+  E.restLeft = () => E.list.filter((e) => e.alive && e.isEnemy && !e.ally && !e.custom && !e.boss && !e.ignoreCount && e.def.id !== 'mimic_gold');
 
   // ---------------- health bars (DOM, pooled) ----------------
   // 防御ダウン on the foe (combat.js C.defDownOf): a small shield split by a crack, beside the trait chips while it lasts. No number (pokobi

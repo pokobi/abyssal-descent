@@ -87,7 +87,36 @@
     function tame() {
       const O = GM.objective;
       if (O && O.waves) { O.tutorial = true; }
+      restAr = -1; enH = null;
     }
+    // ---- what the waves show besides the panel, kept by the host (host.js): the last foes pointed at, a wave's coming, the frenzy's clock ----
+    let restAr = -1, enH = null, restAt = -1, restS = null;
+    // the last foes: pointed at here when the host says the fight has come to them (the host's page knows the quiet of the whole fight)
+    const rs0 = E.restSet;
+    E.restSet = function (anyState) {
+      const O = GM.objective;
+      if (!O || !O.tutorial || !O.waves) return rs0.call(E, anyState);
+      if (GM.time === restAt) return restS;
+      restAt = GM.time; restS = null;
+      if (restAr !== GM.area || GM.areaCleared || !['combat', 'elite', 'cursed', 'vault'].includes(GM.stage)) return null;
+      const left = E.restLeft();
+      return (restS = left.length ? new Set(left) : null);
+    };
+    K.handlers.wv = function (m) {
+      if (!GM.run || m.ar !== GM.area || GM.areaCleared || !GM.objective) return;
+      GM.waveCue(m.k, m.w | 0, m.n | 0);
+      for (const t of Array.isArray(m.tg) ? m.tg : []) GM.targetCue(!!t[0], G.U.esc(String(t[1] || '')));
+      if (m.w > 1) G.buffs.emit('onWave', { wave: m.w | 0 });
+    };
+    // the frenzy's clock runs here from the host's last word of it (the guest's page has no waves begun to start its own: game.js updateEnrage)
+    const ue = GM.updateEnrage;
+    GM.updateEnrage = function (dt) {
+      const E0 = GM.enrage;
+      if (!enH || !enH.on || enH.ar !== GM.area || GM.areaCleared) return ue.call(GM, dt);
+      E0.on = true; E0.grace = enH.g; E0.step = enH.st;
+      E0.t = enH.t + (performance.now() - enH.at) / 1000;
+      GM.enrageWarn();
+    };
     // ---------------- areas ----------------
     const ea = GM.enterArea, sr = GM.startRun;
     GM.enterArea = function (n, kind) {
@@ -114,6 +143,7 @@
       if (m.snap) G.save.data.records.runs = Math.max(0, (G.save.data.records.runs || 0) - 1);
       try { K.started(); G.Run.set(m.diff, m.lv); G.Run._nextLegacy = !!m.of; G.Run.nextFields = m.fl || null; sr.call(GM, { id: m.diff, lv: m.lv }, 0); } finally { fromHost = false; G.Run.nextFields = null; }
       K.takeRunState(m);
+      if (m.ob && GM.area === m.n) K.handlers.o(m.ob); // (the fight's panel as the host has it, before its next beat)
       // (into a fight under way, the foes perhaps at the door and at full enrage, while this page is still getting up: the moment's grace
       // of one stood up again - core.js K.rise)
       P.invulnT = 3;
@@ -171,6 +201,7 @@
         if (!GM.run) { if (!K.live) K.started(); G.Run.set(m.diff, m.lv); G.Run._nextLegacy = !!m.of; G.Run.nextFields = m.fl || null; sr.call(GM, { id: m.diff, lv: m.lv }, 0); }
         else { G.Run.legacy = !!m.of; if (m.fl) GM.run.fields = m.fl.slice(); GM.enterArea(m.n, m.kind); } // (the host's fields: its runs pass over the fields its last game went into)
       } finally { fromHost = false; }
+      if (m.ob && GM.area === m.n) K.handlers.o(m.ob); // (the host's panel from the start: its foes are counted for every player, this page's own count is not)
       const fp = K.fingerprint();
       K.fpOk = fp === m.fp;
       if (!K.fpOk) { console.error('coop: world differs from the host', fp, m.fp, K.fpInfo(), m.fi); K.fpMsg = `ホストと地形が一致していません（${K.fpInfo()} / ${m.fi}）。両方のページを Ctrl+F5 で再読み込みしてください`; K.msg('⚠ ' + K.fpMsg); K.fail = true; }
@@ -228,7 +259,7 @@
         // own; one made here with this one was the guest's alone, never told of, and it hunted the guest for good)
         for (let i = E.list.length - 1; i >= n0; i--) { const o = E.list[i]; if (o !== e && !o._rep && !o.custom) { o.alive = false; o.remove(); o.removed = true; } }
         e._rep = true; e._nid = id; e.yaw = yaw; e.hp = hp; e.maxHp = mx; e.shield = sh; e.maxShield = msh;
-        e.bossSpawn = !!(fl & 4); e.cursed = !!(fl & 8); e.champion = !!(fl & 16); e.marked = !!(fl & 32); e.graveSpawn = !!(fl & 64);
+        e.bossSpawn = !!(fl & 4); e.cursed = !!(fl & 8); e.champion = !!(fl & 16); e.marked = !!(fl & 32); e.graveSpawn = !!(fl & 64); if (e.graveSpawn) e.ignoreCount = true; // (as on the host: outside the area's count, game.js spawnEnemy)
         if (name !== def.name) e.def = Object.assign({}, e.def, { name });
         e.revived = true; e.eliteMod = null; e.split = false; e.state = 'chase';
         if (e.cursed && e.makeCurseRing) e.makeCurseRing(0x9a30ff);
@@ -384,6 +415,7 @@
     // ---------------- the state of the area ----------------
     K.handlers.o = function (m) {
       const O = GM.objective; if (!O || O.kind === 'trial') return;
+      if (m.rs !== undefined) restAr = m.rs ? GM.area : -1;
       if (GM.bossEngaged) return;
       // (a ritual keeps its own lines and gauge: they are read off the altars, which follow the host's below, every frame)
       if (!(m.al && O.altars)) {
@@ -454,7 +486,12 @@
       G.fx.ring(V(a.x, a.y, a.z), 4, 0xffd080, 0.8); if (G.fx.flash) G.fx.flash(V(a.x, a.y + 1.5, a.z), 0xffd080, 40, 0.3, 16);
     }
     // a fight that drags on grows frantic for everyone (the host keeps the clock)
-    K.handlers.en = function (m) { const E0 = GM.enrage; if (m.lv > E0.lv) G.ui.toast(`🔥 戦いが長引いている — 敵が激化した（激化 Lv${m.lv}）`, 'warn'); E0.lv = m.lv; E0.dmg = m.d; E0.tm = m.tm; };
+    K.handlers.en = function (m) {
+      const E0 = GM.enrage;
+      if (m.lv > E0.lv) GM.enrageCue(m.lv);
+      E0.lv = m.lv; E0.dmg = m.d; E0.tm = m.tm;
+      if (m.on !== undefined) enH = { on: !!m.on, t: +m.et || 0, g: +m.g || 0, st: +m.st || 20, ar: m.ar, at: performance.now() };
+    };
     K.handlers.clear = function (m) { if (!GM.run) return; if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) { const O = GM.objective; if (O && O.kind === 'ritual' && O.altars) O.altars.forEach(altarFinished); GM.clearArea({ boss: !!m.boss, noPay: !!m.late }); } }; // (a rite ends only with every altar done: the last one's word can come after the clear)
     K.handlers.engage = () => K.toHall();
     K.handlers.wipe = function () { K.ended('全滅', `エリア ${GM.area} で倒れた`); };

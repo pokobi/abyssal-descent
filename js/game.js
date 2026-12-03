@@ -1318,13 +1318,18 @@
       const e = GM.spawnEnemy({ wave: true, elite: isT, mark: isT, champion: isT && O.champion, def: wv.defs && wv.defs[i] });
       if (!e) continue;
       e.waveFoe = true; e.waveNo = O.wave; O.spawned++; O.waveSize++;
-      if (isT) { tg--; O.marked++; G.ui.toast(`${O.champion ? '👑' : '🎯'} 標的出現: ${e.def.name}`, 'warn'); }
+      if (isT) { tg--; O.marked++; GM.targetCue(O.champion, e.def.name); }
     }
     if (O.wave > 1) G.buffs.emit('onWave', { wave: O.wave });
-    if (O.kind === 'ritual') { if (O.wave > 1) { G.ui.feed('🕯️ 儀式に呼応し、魔物が這い出た', 'big'); G.ui.banner('増援', '— 儀式に呼応し、魔物が這い出る —'); } }
-    else if (O.waves.length > 1) { G.ui.feed(`⚔️ WAVE ${O.wave}/${O.waves.length}`, 'big'); if (O.wave > 1) G.ui.banner(`WAVE ${O.wave} / ${O.waves.length}`, O.wave === O.waves.length ? '— 最終WAVE —' : '— 増援が現れた —'); }
+    GM.waveCue(O.kind, O.wave, O.waves.length);
+  };
+  // what a wave's coming says and sounds like (also played on a screen that does not run the waves itself)
+  GM.waveCue = function (kind, wave, count) {
+    if (kind === 'ritual') { if (wave > 1) { G.ui.feed('🕯️ 儀式に呼応し、魔物が這い出た', 'big'); G.ui.banner('増援', '— 儀式に呼応し、魔物が這い出る —'); } }
+    else if (count > 1) { G.ui.feed(`⚔️ WAVE ${wave}/${count}`, 'big'); if (wave > 1) G.ui.banner(`WAVE ${wave} / ${count}`, wave === count ? '— 最終WAVE —' : '— 増援が現れた —'); }
     G.sfx.bell && G.sfx.bell();
   };
+  GM.targetCue = function (champion, name) { G.ui.toast(`${champion ? '👑' : '🎯'} 標的出現: ${name}`, 'warn'); };
   function enemyPool(n, biomeKey) {
     const B = biomeKey || G.world.biome;
     const fav = { grave: ['skeleton', 'hound', 'bat', 'wraith', 'gargoyle'], gate: ['skeleton', 'imp', 'spider', 'shaman', 'gargoyle'], halls: ['golem', 'mantis', 'brute', 'shaman', 'spider'], ruin: ['wraith', 'golem', 'worm', 'mantis', 'brute'], spire: ['wraith', 'gargoyle', 'skeleton', 'mantis', 'bat'], plant: ['golem', 'beetle', 'spider', 'brute', 'bat'], abyss: ['wraith', 'shaman', 'golem', 'mantis'], catacombs: ['skeleton', 'spider', 'wraith', 'slime', 'bat'], flooded: ['slime', 'worm', 'spider', 'mushroom', 'wraith'], forge: ['imp', 'golem', 'brute'], frozen: ['wraith', 'gargoyle', 'golem', 'mantis', 'skeleton'], temple: ['spider', 'mantis', 'mushroom'], ruins: ['brute', 'mantis', 'skeleton', 'worm'], sky: ['gargoyle', 'bat', 'wraith', 'golem'], void: ['wraith', 'gargoyle', 'imp', 'slime'], bloodmoon: ['skeleton', 'bat', 'brute', 'wraith'], hamlet: ['hound', 'skeleton', 'bat', 'slime', 'wraith'], battlefield: ['skeleton', 'hound', 'brute', 'wraith', 'bat'], shaft: ['bat', 'gargoyle', 'skeleton', 'spider', 'wraith'], mine: ['worm', 'spider', 'golem', 'bat', 'beetle'], pillars: ['wraith', 'gargoyle', 'mantis', 'shaman', 'bat'], dusk: ['gargoyle', 'imp', 'bat', 'beetle', 'skeleton'], castle: ['skeleton', 'gargoyle', 'brute', 'shaman', 'hound'], foundry: ['golem', 'imp', 'brute', 'beetle', 'gargoyle'], sanctum: ['gargoyle', 'wraith', 'shaman', 'mantis', 'bat'] }[B] || [];
@@ -1423,9 +1428,17 @@
     const lv = E.t > grace ? Math.min(10, 1 + Math.floor((E.t - grace) / step)) : 0;
     if (lv > E.lv) {
       E.lv = lv; E.dmg = 1 + 0.15 * lv; E.tm = 1 + 0.03 * lv;
-      G.ui.toast(`🔥 戦いが長引いている — 敵が激化した（激化 Lv${lv}：被ダメ+${Math.round(0.15 * lv * 100)}% 敵の動き+${Math.round(0.03 * lv * 100)}%）`, 'warn');
-      G.sfx.heartbeat && G.sfx.heartbeat(1);
-    } else if (!E.warned && E.t > grace - 20 && lv === 0) { E.warned = true; G.ui.toastSmall('⏳ 戦いが長引くと、敵が激化する'); }
+      GM.enrageCue(lv);
+    } else GM.enrageWarn(lv);
+  };
+  // what the frenzy says: when it rises, and once, 20 s before it first does (also on a screen whose clock is kept elsewhere)
+  GM.enrageCue = function (lv) {
+    G.ui.toast(`🔥 戦いが長引いている — 敵が激化した（激化 Lv${lv}：被ダメ+${Math.round(0.15 * lv * 100)}% 敵の動き+${Math.round(0.03 * lv * 100)}%）`, 'warn');
+    G.sfx.heartbeat && G.sfx.heartbeat(1);
+  };
+  GM.enrageWarn = function (lv) {
+    const E = GM.enrage;
+    if (!E.warned && E.t > E.grace - 20 && !(lv === undefined ? E.lv : lv)) { E.warned = true; G.ui.toastSmall('⏳ 戦いが長引くと、敵が激化する'); }
   };
   function sweepCleared() {
     if (!GM.clearSweep || !GM.areaCleared) return;

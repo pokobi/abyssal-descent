@@ -1,8 +1,8 @@
 'use strict';
 // What the fallen carry (no body is searched):
-//  - a foe that falls rolls what it carried at once (inventory.js IV.addCorpse -> IV.onLoot). It is owed to you and kept here, and comes
-//    in when the area is cleared, as part of the clear's pay (game.js clearArea: H.pay; one who came in after the clear is paid none of
-//    it: H.forfeit). A foe that falls after the clear is paid at once. Bodies come and go (the last 24 lie about); their things stay owed.
+//  - a foe that falls rolls what it carried at once (inventory.js IV.addCorpse -> IV.onLoot) and it comes in a moment later (those that
+//    fall together are gathered: H.GATHER), in the fight as after it; the clear pays what is still on its way (game.js clearArea: H.pay;
+//    one who came in after the clear is paid none of it: H.forfeit). Bodies come and go (the last 24 lie about).
 //  - it comes flying in, as coins do, and is packed by itself (IV.stow): consumables and throwables into their pockets first, stacks
 //    topped up, the rest into the bag, the biggest first, each turned if it fits better so. Nothing in the bag is pushed out for it;
 //    armour goes on by itself as it always has (IV.autoWear, the locks); a weapon only goes in the bag.
@@ -16,7 +16,8 @@
   const U = G.U, V = G.U.V, IV = G.Inv;
   H.owed = [];   // [{ it, at }]: rolled, not yet yours
   H.boxes = [];  // the boxes by the gates: { cont, pos, g, tag, ring, col, owner }
-  let soon = -1; // (owed after the clear: gathered for a moment, then paid together)
+  let soon = -1; // (what is owed is gathered for a moment, then paid together)
+  H.GATHER = 0.25;
   // hooks (coop/sync.js): the share of a foe's things that is yours (below 1 when more players bring more foes); your place among the
   // players (each one's box a little apart); a player's colour; told when beads fly to you, when your box changes
   H.share = () => 1;
@@ -35,7 +36,7 @@
     if (!GM().run || !(GM().area > 0)) return; // (a run's areas only: not the hall of descent's training)
     const at = e && e.centerPos ? e.centerPos() : G.player.pos.clone().setY(G.player.pos.y + 1), k = H.share();
     for (const it of items) { if (k < 1 && Math.random() >= k) continue; H.owed.push({ it, at: at.clone() }); }
-    if (GM().areaCleared && !GM().transitioning && H.owed.length && soon < 0) soon = 0.4;
+    if (!GM().transitioning && H.owed.length && soon < 0) soon = H.GATHER;
   };
   H.pay = function () { soon = -1; const list = H.owed; H.owed = []; if (list.length) haulIn(list); };
   H.forfeit = function () { soon = -1; H.owed = []; };
@@ -209,7 +210,7 @@
   let ver = -1;
   H.tick = function (dt) {
     const P = G.player;
-    if (soon >= 0) { soon -= dt; if (soon < 0 && GM().areaCleared) H.pay(); }
+    if (soon >= 0) { soon -= dt; if (soon < 0) H.pay(); }
     if (queue.length) {
       acc += rate * dt;
       for (let k = Math.max(1, Math.floor(acc)); k > 0 && queue.length; k--) { const q = queue.shift(); G.combat.spawnPickup('loot', q.at, 0, { color: q.hex, to: q.to, land: q.land }); }
@@ -241,6 +242,6 @@
       for (const o of s.box.it) if (IV.def({ type: o.t, id: o.id })) b.cont.items.push(IV.de(o));
       H.boxes.push(b); paintBox(b);
     }
-    if (H.owed.length && GM().areaCleared) soon = 0.6;
+    if (H.owed.length) soon = 0.6;
   };
 })();

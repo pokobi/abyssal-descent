@@ -853,16 +853,14 @@
       <div class="title-jp">深 淵 降 下</div>
       <div class="title-menu">
         <button class="btn primary" id="t-enter">⬇️ 入る</button>
-        <button class="btn" id="t-mp">👥 協力プレイ（ベータ版）</button>
         <button class="btn" id="t-settings">⚙️ 設定</button>
       </div>
       <div class="title-rec">🏆 クリア ${['easy', 'normal', 'hard'].map((k) => `<b style="color:${(rec.clears || {})[k] ? G.Run.DIFFS[k].col : '#5a5048'}">${G.Run.DIFFS[k].name}${(rec.clears || {})[k] ? '✓' : ''}</b>`).join(' ')}${(() => { const m = G.Run.maxExtra(), c = m - ((rec.clears || {})['extra' + m] ? 0 : 1); return c > 0 ? `　<b style="color:${G.Run.DIFFS.extra.col}">エクストラ ${c}✓</b>` : ''; })()}　|　💀 最多撃破 <b>${rec.bestKills}</b>　|　🎲 挑戦回数 <b>${rec.runs}</b>　|　☠ 累計撃破 <b>${rec.totalKills}</b></div>
       <div class="title-foot">クリックでゲーム開始時にマウスがロックされます</div>
     </div>`);
     // in: standing in the hall of descent behind this screen, at once (lobby.js). The difficulty, the records to go on with, the class,
-    // the codex and the training are its stations now
+    // the codex, the training and the friends (the bell) are its stations now
     s.querySelector('#t-enter').onclick = () => { G.sfx.init(); G.sfx.ui('select'); if (G.Lobby) G.Lobby.enter(); else G.game.startRun(); };
-    s.querySelector('#t-mp').onclick = () => { location.href = 'coop.html'; }; // its own page: nothing of it is loaded here
     s.querySelector('#t-settings').onclick = () => { G.sfx.init(); G.sfx.ui('open'); UI.settings(() => UI.title()); };
   };
   // ---- save slots (three records of a run in progress) ----

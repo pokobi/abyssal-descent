@@ -1,11 +1,11 @@
 'use strict';
-// The co-op room in the hall of descent (js/coop/hall.js, the room's talk in core.js, the bell's dialog in lobby.js's frame): a room made at the
-// bell, its code box (typed, pasted, an invite link pasted), a friend by the invite link straight into the hall, classes seen across, names
-// changed at the bell (cut, emptied, never run as a tag), only the host changes the difficulty, the bell's rules, a third by the room's address
+// The shared hall of descent (js/coop/hall.js, the room's talk in core.js): a room of a test's (?room=X&host=1) - alone in it, the hall is
+// solo's -, a friend into it by an old room link (?join=), classes seen across, names changed at the friends' bell (cut, emptied, never run
+// as a tag), only the host changes the difficulty, the rules from the friends' screen, a third by the room's address
 // and its leaving seen, the lift's count, the host's "everyone down" (offered from the shaft's board, asked first), one into the run under
 // way from a hall of its own by the lift, the run's end (all down) back to the same hall with the late one now in the room, and the host
 // leaving: the others alone in their halls, told the room closed.
-// Rooms on the local test line (&local=1). Sound off.
+// Rooms on the local test line (cdp.js). Sound off.
 //   COOP_PORT=n node tests/coop/lobby_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
@@ -22,7 +22,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const open = async (q) => {
-    const p = await ch.page(`${ORIGIN}/coop.html?local=1&pc=1${q ? '&' + q : ''}`);
+    const p = await ch.page(`${ORIGIN}/index.html?pc=1${q ? '&' + q : ''}`);
     await p.until('window.G && G.Coop && G.Lobby && G.Lobby.active && G.game.stage === "lobby"', 150000);
     await p.booted(); await p.eval(PREP); return p;
   };
@@ -31,29 +31,12 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   const errs = [];
   try {
     const lift = { x: 0, z: -15.5 };
-    // ---- a room made at the bell ----
-    const h = await open('');
-    await bell(h);
-    check(await h.eval("['cl-name', 'cl-host', 'cl-code', 'cl-join', 'cl-solo'].every((i) => document.getElementById(i))"), 'the bell: name, make a room, the code and join, back to solo');
-    // the code box: typed in capitals, five at most, letters a code cannot have left out, an invite link pasted gives its code
-    const val = () => h.eval("document.getElementById('cl-code').value");
-    await h.eval("document.getElementById('cl-code').focus(); 1");
-    await h.send('Input.insertText', { text: 'ab' }); await h.send('Input.insertText', { text: '3' });
-    check(await val() === 'AB3', 'the code: lower case made capitals');
-    await h.send('Input.insertText', { text: 'cdEFG' });
-    check(await val() === 'AB3CD', 'past five letters it stops');
-    await h.eval("document.getElementById('cl-code').select(); 1"); await h.send('Input.insertText', { text: 'q1o0l-z9' });
-    check(await val() === 'QZ9', 'pasted: the letters a code cannot have (I L O 0 1, signs) left out');
-    await h.eval("document.getElementById('cl-code').select(); 1"); await h.send('Input.insertText', { text: 'https://example.org/coop.html?join=XY2ZQ' });
-    check(await val() === 'XY2ZQ', 'a whole invite link pasted: its code taken out');
-    await h.eval("document.getElementById('cl-code').value = 'AB'; document.getElementById('cl-join').click(); 1");
-    check(await h.eval("/5文字/.test(document.getElementById('hb-err').textContent) && !G.Coop.net"), 'a code of the wrong length: said, nothing opened');
-    await h.eval("document.getElementById('cl-name').value = 'ホスト'; document.getElementById('cl-host').click(); 1");
-    await h.until("G.Coop.role === 'host' && G.Coop._inRoom && !!G.Coop.code && G.Coop.hall", 30000);
-    const code = await h.eval('G.Coop.code');
-    await h.eval(`play(); goTo(${lift.x}, ${lift.z}, 0)`); await h.gameFor(1.5);
-    check(/一人では降りられない/.test(await h.eval('ring()')), 'alone in the room, the lift does not leave: it says so');
-    await h.eval('goTo(-3, 3, 0)');
+    // ---- a room of a test's: alone in it, the hall is solo's ----
+    const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', code = 'L' + Array.from({ length: 6 }, () => AL[Math.floor(Math.random() * AL.length)]).join('');
+    const h = await open(`room=${code}&host=1&name=ホスト`);
+    await h.until("G.Coop.role === 'host' && G.Coop._inRoom && G.Coop.hall", 30000);
+    check(await h.eval("!G.Coop.inRoom() && !G.Lobby.hooks.descend && !G.Lobby.hooks.canDescend && document.getElementById('coop-hall').style.display === 'none'"), 'the host alone: the hall is solo\'s (the lift its own, no panel)');
+    // ---- a friend by an old room link ----
     // ---- a friend by the invite link ----
     const g = await open(`join=${code}`);
     await g.until("G.Coop.role === 'guest' && G.Coop._inRoom && G.Coop.hall", 60000);
@@ -67,15 +50,15 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await h.eval("G.Lobby.setClass('mage'); 1");
     await g.until("G.Coop.players.get(0).cls === 'mage'", 8000).catch(() => {});
     check(await g.eval("G.Coop.players.get(0).cls === 'mage'"), 'the guest sees the host\'s class');
-    // ---- names changed at the bell ----
+    // ---- names changed at the friends' bell ----
     await bell(g);
-    await g.eval("document.getElementById('cl-name').value = 'ミラ'; 1");
+    await g.eval("document.getElementById('fr-name').value = 'ミラ'; 1");
     await sleep(800);
     check(await h.eval("G.Coop.players.get(1).name !== 'ミラ'"), 'nothing goes while it is typed');
-    await g.eval("document.getElementById('hb-rename').click(); G.Coop.UI.closeModal(); 1");
+    await g.eval("document.getElementById('fr-rename').click(); G.Coop.Friends.close(); 1");
     await h.until("G.Coop.players.get(1).name === 'ミラ'", 8000).catch(() => {});
     check(await h.eval("G.Coop.players.get(1).name === 'ミラ' && /ミラ/.test(document.getElementById('coop-hall').textContent) && /に名前を変えた/.test(feed())"), 'the guest\'s new name on the host: its line on the panel, said in the chat lines');
-    check(await g.eval("localStorage.getItem('abyss_coop_name') === 'ミラ' && G.Coop.name === 'ミラ'"), 'and it is kept for next time');
+    check(await g.eval("localStorage.getItem('abyss_coop_name') === 'ミラ' && G.Coop.name === 'ミラ' && G.Coop.Friends.name() === 'ミラ'"), 'and it is kept for next time');
     await h.eval("G.Coop.setName('アルド'); 1");
     await g.until("G.Coop.players.get(0).name === 'アルド'", 8000).catch(() => {});
     check(await g.eval("G.Coop.players.get(0).name === 'アルド' && /アルド/.test(document.getElementById('coop-hall').textContent)"), 'the host\'s new name reaches the guest');
@@ -90,7 +73,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await g.eval("G.Coop.setName('ミラ'); 1"); await h.until("G.Coop.players.get(1).name === 'ミラ'", 8000).catch(() => {});
     // ---- only the host changes the difficulty ----
     await g.eval("G.Coop.setDiff({ id: 'hard', lv: 0 }); play(); G.Lobby.open('stele'); 1"); await sleep(600);
-    check(await h.eval("G.Coop.diff.id === 'normal' && G.Coop.ff === true") && await g.eval("G.game.state !== 'modal' && /ホストが決める/.test(document.getElementById('toasts').textContent)"), 'the guest cannot change it (told so at the stele); a friend\'s blasts always hurt');
+    check(await h.eval("G.Coop.diff.id === 'normal' && G.Coop.ff === true") && await g.eval("G.game.state !== 'modal' && /アルド が決める/.test(document.getElementById('toasts').textContent)"), 'the guest cannot change it (told so at the stele); a friend\'s blasts always hurt');
     await h.eval("play(); G.Lobby.setDiff({ id: 'hard', lv: 0 }); 1");
     await g.until("G.Coop.diff.id === 'hard' && G.Run.cur.id === 'hard'", 8000).catch(() => {});
     check(await g.eval("G.Coop.diff.id === 'hard' && G.Run.cur.id === 'hard' && /ハード|hard/i.test(document.getElementById('coop-hall').textContent + G.Run.label())"), 'the host changed it: the guest\'s hall follows');
@@ -99,14 +82,14 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(await h.eval('!!G.Coop.players.get(1).rdy') && await g.eval("G.Run.cur.id === 'normal'"), 'a difficulty changed does not take the guest off the lift');
     check(await h.eval("JSON.parse(localStorage.getItem('abyss_coop_room')).d.id === 'normal'"), 'the host\'s choice is kept');
     await g.eval('goTo(3, 3, 0)'); await h.until('!G.Coop.players.get(1).rdy', 8000).catch(() => {});
-    // ---- the rules, from the bell and back to it ----
+    // ---- the rules, from the friends' screen and back to it ----
     await bell(g);
-    await g.eval("document.querySelector('[data-hb=rules]').click(); 1");
+    await g.eval("document.getElementById('fr-rules').click(); 1");
     check(await g.eval("!!document.querySelector('.lb-modal.on') && document.querySelectorAll('.lb-acc').length >= 7 && document.querySelectorAll('.lb-acc.open').length === 1 && /降下口/.test(document.querySelector('.lb-modal').textContent)"), 'the rules open, one item open at a time, the hall among them');
     await g.eval("document.querySelector('.lb-modal [data-n]').click(); 1");
-    check(await g.eval("!!document.querySelector('.lb-modal.on #cl-link')"), 'closed: back at the bell');
-    await g.eval("G.Coop.UI.closeModal(); 1");
-    check(await g.eval("G.Coop.lobbyEl.style.display === 'none' && !document.querySelector('.lb-modal.on')"), 'the bell closed: nothing over the hall');
+    check(await g.eval("!document.querySelector('.lb-modal.on') && !!document.getElementById('fr-add')"), 'closed: back at the friends\' screen');
+    await g.eval("G.Coop.Friends.close(); 1");
+    check(await g.eval("G.Coop.lobbyEl.style.display === 'none' && !document.querySelector('.lb-modal.on') && !document.getElementById('fr-add')"), 'the screen closed: nothing over the hall');
     // ---- a third by the room's address, and its leaving ----
     const t = await open(`room=${code}&name=サード`);
     await t.until('G.Coop._inRoom && G.Coop.hall', 60000);
@@ -161,10 +144,11 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const back = await Promise.all([h, g, l].map((p) => J(p, "return { hall: G.Coop.hall, room: G.Coop._inRoom, n: G.Coop.players.size, late: !!G.Coop.lateInfo, back: document.getElementById('coop-back').style.display };")));
     check(back.every((b) => b.hall && b.room && b.n === 3 && !b.late && b.back === 'none'), 'everyone back in the hall, the three of them in the room (the late one now a member) ' + JSON.stringify(back));
     // ---- the host leaves: the others alone in their halls ----
+    for (const p of [g, l]) await p.eval('window.__old = 1; 1');
     await h.eval('G.Coop.quit(); 1');
-    for (const p of [g, l]) await p.until('!G.Coop._inRoom && G.Coop.hall', 70000).catch(() => {});
-    const alone = await Promise.all([g, l].map((p) => J(p, "return { room: G.Coop._inRoom, hall: G.Coop.hall, n: G.Coop.players.size, net: !!G.Coop.net, toast: /部屋が閉じました/.test(document.getElementById('toasts').textContent), conn: G.Coop.lobbyEl.classList.contains('conn-on') };")));
-    check(alone.every((a) => !a.room && a.hall && a.n === 0 && !a.net && a.toast && !a.conn), 'the host gone: each guest alone in its hall, told the room closed ' + JSON.stringify(alone));
+    for (const p of [g, l]) { await p.until('!window.__old && window.G && G.Coop && G.Lobby && G.Lobby.active && !G.Coop._inRoom', 90000).catch(() => {}); await p.booted().catch(() => {}); await sleep(1200); }
+    const alone = await Promise.all([g, l].map((p) => J(p, "return { old: !!window.__old, room: G.Coop._inRoom, solo: !G.Coop.inRoom() && !G.Lobby.hooks.descend, net: !!G.Coop.net, toast: /部屋が閉じました/.test(document.getElementById('toasts').textContent), conn: !!G.Coop.lobbyEl && G.Coop.lobbyEl.classList.contains('conn-on') };")));
+    check(alone.every((a) => !a.old && !a.room && a.solo && !a.net && a.toast && !a.conn), 'the host gone: each guest\'s page up again in its own hall, alone, told the room closed ' + JSON.stringify(alone));
     for (const [n, p] of [['host', h], ['guest', g], ['late', l]]) { const e = p.errs.filter((x) => !/peerjs|cdn\.jsdelivr|favicon/i.test(x)); if (e.length) errs.push(n + ': ' + e.slice(0, 3).join(' | ')); }
     check(!errs.length, 'no errors on the pages ' + errs.join(' / ').slice(0, 400));
   } catch (e) { console.error(e); fails.push(String(e.message || e)); }

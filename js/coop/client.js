@@ -107,12 +107,15 @@
       for (const e of E.list) if (!e.custom && !e._rep) { e.alive = false; e.remove(); e.removed = true; }
     };
     K.handlers.go = function () { K.started(); };
+    // (a run under way: the host's state of it (core.js K.runState) - and, coming back after a lost line, what this player had (K.mine), its
+    // save not counting the run a second time)
     K.handlers.late = function (m) {
       K.late = m; seed0 = m.seed; fromHost = true; K._pcHost = m.pc || 1;
+      if (m.snap) G.save.data.records.runs = Math.max(0, (G.save.data.records.runs || 0) - 1);
       try { K.started(); G.Run.set(m.diff, m.lv); G.Run._nextLegacy = !!m.of; G.Run.nextFields = m.fl || null; sr.call(GM, { id: m.diff, lv: m.lv }, 0); } finally { fromHost = false; G.Run.nextFields = null; }
+      K.takeRunState(m);
       if (m.snap) {
-        GM.applyPlayerSnap(m.snap);
-        if (m.snap.coins !== undefined) GM.run.coins = m.snap.coins;
+        K.takeMine(m.snap);
         G.weapons.dirty = true; G.weapons.equip(true); G.ui.refreshWeapon(); G.ui.refreshItems();
         K.msg('🔗 復帰した — インベントリは最後の状態に戻っている');
       }
@@ -120,9 +123,19 @@
       K.fpOk = fp === m.fp;
       K.send({ t: 'ready' });
     };
-    // what you carry goes to the host now and then: if your connection drops, you come back with it
-    const saveMe = () => { if (GM.run && !P.dead) K.send({ t: 'sv', d: Object.assign(GM.playerSnap(), { coins: GM.run.coins }) }); };
-    setInterval(() => { if (K.live) saveMe(); }, 20000);
+    // what you carry (core.js K.mine) goes to the host as soon as it changes - looked at four times a second - and every 20 s besides: if your
+    // line drops, you come back with what you had a moment before. (Health and the like change all through a fight and alone do not make it go)
+    let svKey = '', svT = 0;
+    const saveMe = (force) => {
+      if (!GM.run || GM.run.lobby || P.dead) return;
+      const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0 }) }));
+      const now = performance.now();
+      if (!force && s === svKey && now - svT < 20000) return;
+      svKey = s; svT = now;
+      K.send({ t: 'sv', d });
+    };
+    setInterval(() => { if (K.live) { try { saveMe(); } catch (e) { console.error(e); } } }, 250);
+    window.addEventListener('pagehide', () => { if (K.live) { try { saveMe(true); } catch (e) { /* going anyway */ } } });
     K.handlers.area = function (m) {
       seed0 = m.seed; K._pcHost = m.pc || 1; // (the area's chests: built for as many players as the host built it for)
       fromHost = true;
@@ -297,8 +310,15 @@
     const dotBuild = () => [+(P.stats.defIgnore || 0).toFixed(3), P.has('el_heatarmor') ? 1 : 0, P.has('o_collapse') ? 1 : 0, +(P.stats.poisonDmg || 0).toFixed(3), +(P.stats.dotDmg || 0).toFixed(3)];
     K.flushStatus = function () { if (ssOut.size) { K.send({ t: 'ss', a: [...ssOut], b: dotBuild() }); ssOut.clear(); } if (axOut.size) { K.send({ t: 'ax', a: [...axOut.values()] }); axOut.clear(); } if (xsOut.length) { K.send({ t: 'xs', a: xsOut.splice(0) }); } };
     // ---------------- what comes down the wire and hurts ----------------
+    // (the foe that struck: this page's copy of it, or where it stood when there is none - a guardian's part, one not seen yet)
+    const striker = (ai, n) => {
+      if (!Array.isArray(ai)) return undefined;
+      const e = ai[0] >= 0 ? reps.get(ai[0]) : null;
+      if (e && e.alive) return e;
+      return { pos: V(+ai[1] || 0, P.pos.y, +ai[2] || 0), radius: +ai[3] || 0.5, def: { name: n || '' }, isEnemy: true, alive: false };
+    };
     K.handlers.dmg = function (m) {
-      C.damagePlayer(m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: m.p ? V(...m.p) : null });
+      C.damagePlayer(m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: m.p ? V(...m.p) : null, attacker: striker(m.ai, m.n) });
       if (m.n && P.dead) GM.lastCause = m.n;
     };
     K.handlers.kick = function (m) { P.vel.x += m.v[0]; P.vel.y += m.v[1]; P.vel.z += m.v[2]; };

@@ -28,7 +28,7 @@ const PORT = +process.env.COOP_PORT || 9995;
 
     // ---- the title, and in
     const t0 = await J("window.__w0 = G.world; return { lobby: !!G.world.lobby, btn: [...document.querySelectorAll('.title-menu .btn')].map((b) => b.id).join() };");
-    check(t0.lobby && t0.btn === 't-enter,t-mp,t-settings', 'the title stands in the hall of descent, with 入る / 協力プレイ / 設定 only ' + JSON.stringify(t0));
+    check(t0.lobby && t0.btn === 't-enter,t-settings', 'the title stands in the hall of descent, with 入る / 設定 only ' + JSON.stringify(t0));
     await p.eval("document.getElementById('t-enter').click(); 1"); await sleep(500);
     const e1 = await J("return { act: G.Lobby.active, same: G.world === window.__w0, stage: G.game.stage, area: G.game.area, slot: G.game.slot, hud: document.body.classList.contains('in-lobby'), ask: /訓練を受けますか/.test(document.getElementById('screens').textContent), runs: G.save.data.records.runs || 0, used: G.game.slotsUsed() };");
     check(e1.act && e1.same && e1.stage === 'lobby' && e1.area === 0 && e1.slot === null && e1.hud, 'in at once: the same world (nothing loaded), area 0, no record slot, coins and clock off the HUD ' + JSON.stringify(e1));
@@ -76,7 +76,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       if (then) { await p.eval(then); await sleep(300); }
       const r = await J(`return { st: G.game.state, n: document.querySelectorAll(${JSON.stringify(sel)}).length, t: document.getElementById('screens').textContent.replace(/\\s+/g, ' ').slice(0, 6000) };`);
       // (read in the same turn as the click: 400 ms on, a page that could not take the pointer back puts up its "click to resume" - game.js GM.resume)
-      const back = await J("(document.querySelector('#cls-back, #cx-back, #c-cancel') || { click() {} }).click(); const o = { st: G.game.state, empty: !document.querySelector('#screens .screen') }; play(); return o;");
+      const back = await J("(document.querySelector('#cls-back, #cx-back, #c-cancel, #fr-back') || { click() {} }).click(); const o = { st: G.game.state, empty: !document.querySelector('#screens .screen') }; play(); return o;");
       return { ok: r.st === 'modal' && r.n > 0 && re.test(r.t) && back.empty && back.st !== 'modal', r, back };
     };
     const os = [
@@ -84,7 +84,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       ['armory', '.cls-item', /クラスを選択[\s\S]*にする/],
       ['codex', '.cx-tab[data-t="rec"].on', /全体の記録[\s\S]*挑戦回数/, "document.querySelector('.cx-tab[data-t=\"rec\"]').click(); document.querySelector('.cx-item') && document.querySelector('.cx-item').click(); 1"],
       ['training', '#screens .choice', /訓練場[\s\S]*訓練を始める/],
-      ['bell', '#screens .choice', /合流の鐘[\s\S]*協力プレイのページ/],
+      ['bell', '#screens .fr-wrap', /フレンド[\s\S]*自分のコード[\s\S]*入り方/],
     ];
     for (const [id, sel, re, then] of os) { const r = await open(id, sel, re, then); check(r.ok, `${S[id].name}: its screen opens, and goes back to the hall ` + (r.ok ? '' : JSON.stringify(r).slice(0, 500))); }
     check(await J("G.Lobby.open('stele'); const d = document.querySelectorAll('#screens .choice')[1].classList.contains('disabled'); document.querySelector('#c-cancel').click(); play(); return d;"), 'the stele: 続きから greyed out with no record');

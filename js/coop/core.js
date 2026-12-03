@@ -1,6 +1,8 @@
 'use strict';
-// Co-op, the part both sides share: the lobby, the other players (position, body, HUD line), what happens when someone falls, and the loop that keeps the world
-// running while a menu is open. Everything here wraps the solo game from the outside: nothing in js/*.js knows about any of this, and index.html never loads it.
+// Co-op, the part both sides share: the room, the other players (position, body, HUD line), what happens when someone falls, and the loop that keeps the world
+// running while a menu is open. Everything here wraps the solo game from the outside: nothing in js/*.js knows about any of this. The page loads it always,
+// and until a friend comes (or you go to one) none of it acts: alone, the game is the solo game. The room is opened at the first friend's knock
+// (CoopNet.admit, below) and its wraps are put on then; most of them act only while a shared run is under way (K.live).
 // One host runs the real game; guests run their own player and a puppet of the host's enemies and guardians (see host.js, client.js).
 (function () {
   const K = (G.Coop = { role: null, id: 0, name: '', players: new Map(), pend: new Map(), swap: null, live: false, MAX: 3, rdy: false, lateInfo: null });
@@ -76,7 +78,6 @@
     K.players.set(id, rp);
     return rp;
   };
-  function roster() { return [...K.players.values()].map((p) => [p.id, p.name]); }
   const COLS = ['#ffd27a', '#7ad0ff', '#ff9ab0', '#9aef8a'];
   function updateBodies(dt) {
     for (const rp of K.players.values()) {
@@ -89,7 +90,9 @@
       const b = rp.body;
       b.root.position.copy(rp.pos);
       b.root.rotation.y = rp.yaw + Math.PI;
-      b.root.visible = !!G.world;
+      // (one standing where you stand - both just come in at the same entrance - is not drawn around your eyes)
+      const cp = G.camera.position, inMe = Math.hypot(cp.x - rp.pos.x, cp.z - rp.pos.z) < 0.6 && cp.y > rp.pos.y - 0.2 && cp.y < rp.pos.y + 2.4;
+      b.root.visible = !!G.world && !inMe;
       K.animBody(b, rp, dt);
     }
   }
@@ -183,34 +186,89 @@
     G.weapons.hidden(false);
     G.sfx.heal(); G.ui.showHud(true);
   };
+  // What a run hands over, in one place: to one coming into it under way (a newcomer, or one back after its line was lost - host.js
+  // K.lateJoin), and to one going on alone once the host is gone (hall.js K.handoff).
+  //   the run's own, the host's (K.runState): the area and its kind, the world's seed, the difficulty and its extra level, the old fields or
+  //   the drawn ones, the road so far, the gates offered (gateSeen: the weights of the next draws), the enrage of the fight under way
+  //   each player's own (K.mine): what it carries (game.js playerSnap), its coins, and the rest of its book of the run (GM.run but the run's
+  //   own keys: the free reroll spent, the bank, the stones taken, the kills ...). Sent to the host whenever it changes (client.js), so
+  //   one cut off comes back with what it had a moment before, not twenty seconds before
+  const RUN_OWN = ['diff', 'fd', 'fields', 'gateSeen', 'dev', 'lobby'];
+  K.runState = function () {
+    const g = GM(), E = g.enrage;
+    return { n: g.area, kind: g.stage, seed: g.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (g.run && g.run.fields) || null, route: g.route, gs: g.run && g.run.gateSeen ? Object.assign({}, g.run.gateSeen) : null, en: E && E.lv ? { lv: E.lv, d: E.dmg, tm: E.tm } : null };
+  };
+  K.takeRunState = function (s) {
+    const g = GM();
+    if (g.run && s.gs && typeof s.gs === 'object') g.run.gateSeen = Object.assign({}, s.gs);
+    if (s.en && g.enrage) { g.enrage.lv = s.en.lv | 0; g.enrage.dmg = +s.en.d || 1; g.enrage.tm = +s.en.tm || 0; }
+  };
+  K.mine = function () {
+    const g = GM(), run = {};
+    if (g.run) for (const k of Object.keys(g.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') run[k] = g.run[k];
+    return Object.assign(g.playerSnap(), { coins: g.run ? g.run.coins : 0, run });
+  };
+  K.takeMine = function (d) {
+    const g = GM();
+    g.applyPlayerSnap(d);
+    if (g.run && d.run && typeof d.run === 'object') for (const k of Object.keys(d.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') g.run[k] = d.run[k];
+    if (g.run && d.coins !== undefined) g.run.coins = d.coins;
+  };
   // (rejoin: a guest cut off is offered the way back into the same room, with what it carried - the host keeps it by the page's id, host.js K.saved)
   K.ended = function (title, sub, rejoin) {
     K.live = false;
     const g = GM();
     // 功績 (meta.js): the run is over for this player - everyone down, or the host gone. One cut off who may come back in is paid when it
     // leaves the room instead (K.quit); a run paid already (a clear) is not paid again
-    if (G.Meta && /全滅|ホスト/.test(title)) G.Meta.award({ end: /全滅/.test(title) ? 'death' : 'quit' });
+    // (the host gone: paid when this player leaves it - it may go on alone from here instead, hall.js)
+    if (G.Meta && /全滅/.test(title)) G.Meta.award({ end: 'death' });
+    else if (/ホスト/.test(title)) K._owe = 1;
+    // (the bests of the run - the area reached, the kills, the coins - written as solo writes them at its end; once a run)
+    if (g.run && !g.run._rec && g.recordRun) { g.run._rec = 1; try { g.recordRun(); } catch (e) { console.error(e); } }
+    // (a solo run of the host's that friends came into is over with them: its saved place goes)
+    if (/全滅/.test(title) && g.slot && g.clearRun) g.clearRun();
     const mh = G.Meta ? G.Meta.resultHTML() : '';
     g.state = 'modal'; G.input.exitLock();
     if (K.waitEl) K.waitEl.style.display = 'none';
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
-    const rj = rejoin && K.role === 'guest' && K.code ? '<button class="btn primary" id="coop-rejoin">入り直す</button>' : '';
+    const rj = rejoin && K.role === 'guest' && K.code && !/ホスト/.test(title) ? '<button class="btn primary" id="coop-rejoin">入り直す</button>' : '';
     const bad = /切れ|外れ|全滅/.test(title);
     b.innerHTML = `<div class="cb-box${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}${mh}<div class="cb-b">${rj}<button class="btn${rj ? '' : ' primary'}" id="coop-quit">部屋を出る</button><button class="btn" id="coop-set">⚙ 設定</button></div></div>`;
     document.getElementById('coop-quit').onclick = () => K.quit();
     document.getElementById('coop-set').onclick = () => { if (K.UI && K.UI.openSettings) K.UI.openSettings(); };
-    if (rj) document.getElementById('coop-rejoin').onclick = () => K.rejoin();
+    if (rj) { document.getElementById('coop-rejoin').onclick = () => K.rejoin(); autoRejoin(b); }
   };
+  // (a guest let go for its silence - the host still there: back in by itself after a few seconds, with what it carried. Three times in ten
+  // minutes at most for the tab, so a line that keeps failing is left to the player; a button pressed meanwhile stops it)
+  function autoRejoin(box) {
+    let tries = [];
+    try { tries = JSON.parse(sessionStorage.getItem('abyss_autorj') || '[]').filter((t) => Date.now() - t < 600000); } catch (e) { /* none kept */ }
+    if (tries.length >= 3) return;
+    const tok = (K._arTok = {}), s = box.querySelector('.cb-s'), base = s ? s.textContent : '';
+    if (!box._arL) { box._arL = 1; box.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button')) K._arTok = null; }, true); }
+    let n = 5;
+    const tick = () => {
+      if (K._arTok !== tok || box.style.display !== 'flex' || !document.getElementById('coop-rejoin')) { if (s && s.isConnected) s.textContent = base; return; }
+      if (n <= 0) { tries.push(Date.now()); try { sessionStorage.setItem('abyss_autorj', JSON.stringify(tries)); } catch (e) { /* not kept */ } K.rejoin(); return; }
+      if (s) s.textContent = `${base}（${n}秒後に自動で入り直す）`;
+      n--; setTimeout(tick, 1000);
+    };
+    tick();
+  }
   // the page again, with only the line's own settings of this one (the test line and its delays) and, to go straight into a room, its code and the name
-  const pageUrl = (room, host) => {
+  // (go: a friend's room to go to once the page is up, in its hall - friends.js; without a room, the page comes up in the hall: hall=1)
+  const pageUrl = (room, host, go) => {
     const p = new URLSearchParams();
-    for (const k of ['local', 'lat', 'jit']) if (qs.has(k)) p.set(k, qs.get(k));
+    for (const k of ['local', 'lat', 'jit', 'net', 'fid', 'mobile', 'pc', 'name']) if (qs.has(k)) p.set(k, qs.get(k));
     if (room) { p.set('room', room); if (host) { p.set('host', '1'); p.set('rs', '1'); } p.set('name', K.name || ''); }
+    else if (go) p.set('go', go);
+    else p.set('hall', '1');
     return location.pathname + '?' + p.toString();
   };
+  K.pageUrl = pageUrl;
   // leaving the room: the page is loaded again, without the room in its address - so it is not joined again (the browser's "leave this page?"
-  // question is for solo runs, so it is switched off first)
-  K.quit = function () { if (G.Meta && GM().run) G.Meta.award({ end: 'quit' }); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
+  // question is for solo runs, so it is switched off first). It comes up in the hall, alone
+  K.quit = function () { if (G.Meta && GM().run && !GM().run.lobby) G.Meta.award({ end: 'quit' }); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
   K.rejoin = function () { GM().debug = true; location.href = pageUrl(K.code, false); };
   // the host let this guest go while it was away
   // (or while it waited in the lobby to come into a run under way: it is shown so, with a way back in, not left waiting under the dark)
@@ -361,6 +419,9 @@
     K.lobbyErr = (t, keep) => { const e = K.lobbyEl.querySelector('#cl-err'); if (keep || !t) { if (e) e.textContent = t || ''; return; } K.UI.fail(t); };
   }
   const N = () => window.CoopNet;
+  // the build of the page (index.html sets it; the release tool writes its own mark) and when this copy of it was made (to say whose is the older)
+  K.ver = () => String(window.BUILD || 'dev');
+  K.bt = () => { const t = Date.parse(document.lastModified); return Number.isFinite(t) ? t : 0; };
   // the difficulties on offer are the ones the save has unlocked - one for solo and co-op, coop.html (the host picks; the others see the choice)
   K.diff = { id: 'normal', lv: 0 };
   // a friend's grenade or rocket hurts you as your own does: always (fxsync.js reads it; no longer a setting of the room)
@@ -407,7 +468,7 @@
     const n = K.cleanName(v);
     if (n === K.name || K.live) return;
     const was = K.name; K.name = n;
-    try { localStorage.setItem('abyss_coop_name', n); } catch (e) { /* no storage */ }
+    if (K.Friends) K.Friends.keepName(n);
     const me = K.players.get(K.id); if (me) me.name = n;
     if (K.role === 'host') { K.UI.log(`<b>${G.U.esc(was)}</b> が <b>${G.U.esc(n)}</b> に名前を変えた`); sendRoster(); } else sayLs();
     roomScreen();
@@ -419,7 +480,7 @@
     // (ready: aboard the hall's lift - hall.js; the host outside the hall, as when a test starts the run itself, counts as ready. ar: the
     // area of the run under way, for one waiting in its own hall)
     const m = { t: 'lr', a: [...K.players.values()].map((rp) => [rp.id, rp.cls || '', (rp.id === 0 && !K.hall) || rp.rdy ? 1 : 0]) };
-    if (K.live) m.ar = GM().area;
+    if (K.live || K.soloRun()) m.ar = GM().area;
     if (to !== undefined) { K.net.send(to, m); return; }
     if (!K.live) for (const id of K.players.keys()) if (id) K.net.send(id, m);
     for (const id of K.pend.keys()) K.net.send(id, m);
@@ -480,6 +541,8 @@
   K.handlers.lj = function (m, from) {
     if (K.role !== 'host') return;
     const rp = K.pend.get(from); if (!rp) return;
+    // (the host's own run, alone so far: the newcomer comes in at the next area, which is built for two - K.takeWaiting, host.js)
+    if (!K.live && K.soloRun()) { if (G.Classes.BY[m.k]) rp.cls = m.k; if (!rp.lj) { rp.lj = 1; G.ui.toastSmall(`👥 ${rp.name} が次のエリアから合流する`); } K.send({ t: 'lw' }, from); return; }
     if (!K.live) { K.pend.delete(from); K.send({ t: 'no', why: 'その冒険は終わりました' }, from); return; }
     if (G.Classes.BY[m.k]) rp.cls = m.k;
     // (it builds the area next: waited for as for one that said so (K.handlers.wt) - its own word of it may come only once its page is free again)
@@ -489,6 +552,20 @@
     K.feed(`${G.U.esc(rp.name)} が参加した`, true);
     K.lateJoin(from, rp.name);
   };
+  // the host's run alone: is one under way (not the hall, not the training)
+  K.soloRun = function () { const g = GM(); return !!(g.run && !g.run.lobby && !g.run.dev && !(G.Tutorial && G.Tutorial.active) && g.state !== 'title' && !(G.Lobby && G.Lobby.active)); };
+  // the next area of the host's solo run is being entered: those waiting for it come in now (the run is a shared one from here). host.js asks
+  K.takeWaiting = function () {
+    if (K.role !== 'host' || K.live) return null;
+    const w = [...K.pend.values()].filter((rp) => rp.lj);
+    if (!w.length) return null;
+    K.started(true);
+    for (const rp of w) { K.pend.delete(rp.id); rp.lj = 0; rp.seen = performance.now(); rp.waitT = rp.seen + 30000; K.players.set(rp.id, rp); if (K.feed) K.feed(`${G.U.esc(rp.name)} が参加した`, true); }
+    for (const o of K.players.keys()) if (o) K.send({ t: 'roster', r: roster() }, o);
+    return w;
+  };
+  // a guest told to wait for the host's next area: the wait for an answer is over, it stands in its hall meanwhile
+  K.handlers.lw = function () { if (K.role !== 'guest' || K.live || !K.lateInfo) return; clearInterval(K._ljT); if (!K.lateInfo.w) { K.lateInfo.w = 1; if (K.onLateWait) K.onLateWait(); } };
   // leaving before the run (the page closed or gone elsewhere): said, so the others need not wait to notice
   K.handlers.bye = function (m, from) {
     if (K.role === 'host') { if (!K.live || K.pend.has(from)) K.drop(from); }
@@ -517,21 +594,23 @@
   };
   setInterval(() => { try { K.lobbyTick(); } catch (e) { console.error(e); } }, 1000);
   window.addEventListener('pagehide', () => { if (K.net && !K.live) { try { if (K.role === 'host') { for (const id of [...K.players.keys(), ...K.pend.keys()]) if (id) K.net.send(id, { t: 'bye' }); } else K.send({ t: 'bye' }); } catch (e) { /* going anyway */ } } });
+  // Into a room: as its host (code: this page's own station - the room is opened at a friend's knock, CoopNet.admit below), or as a guest of the
+  // room at station `code`. The game is wrapped for a room once, at the first try: another room after that is gone to on a fresh page.
   K.open = function (code, isHost, name) {
-    // (the game is wrapped for a room once, at the first try: a second try - after a wrong code, a refusal, a broker that did not answer -
-    // starts over on a fresh page instead of wrapping it all again)
-    if (K._opens) { K.name = name; GM().debug = true; location.href = pageUrl(code, isHost); return; }
+    if (K.net && K.role === 'host' && isHost) return;
+    if (K._opens) { K.name = name; GM().debug = true; location.href = isHost ? pageUrl() : qs.has('room') ? pageUrl(code, false) : pageUrl(null, false, code); return; }
     K._opens = 1;
     K.code = code; K.name = name; K.role = isHost ? 'host' : 'guest';
-    const lat = +qs.get('lat') || 0, jit = +qs.get('jit') || 0;
     // (the host's settings of last time, when the room is made by hand - not when a test opens one by its address)
     if (isHost && (!qs.has('room') || qs.has('rs'))) loadRoom();
-    K.UI.connecting(isHost ? 'host' : 'guest', code);
-    const t = K.net = qs.has('local') ? N().local(code, isHost, { lat, jit }) : N().peer(code, isHost);
+    if (!isHost) K.UI.connecting('guest', '');
+    K.station();
+    const t = K.net = isHost ? N().host() : N().guest(code, { v: K.ver(), bt: K.bt(), n: name, pid: K.pid() });
     t.onmsg = onMsg;
-    t.onstage = (s) => { if (!K._inRoom && K.role) K.UI.step(s); };
+    // (ask: the host is asked whether to let this one in - waited on longer, said so)
+    t.onstage = (s) => { if (s === 'ask') { K._lineUp = 1; if (!K._inRoom) K.UI.step('join', '相手の承諾を待っている…'); return; } if (!K._inRoom && K.role) K.UI.step(s); };
     // (net.js reports only what keeps the room from being reached; once in, a broker's trouble is no reason to stop - the lines between players stand)
-    t.onerror = (m) => { if (K.live) { K.msg('⚠ ' + m); return; } K.lobbyErr(m); };
+    t.onerror = (why, w) => { const m = K.whyText(why, w); if (K.live) { K.msg('⚠ ' + m); return; } K.lobbyErr(m); };
     if (!isHost) {
       // (a host that never answers - gone, stuck, or a line that opened to nobody). Only the time this page was itself awake counts: a page
       // busy loading - or a machine busy with something else - does not give up on a host it simply had no time to hear. Once the line has
@@ -541,20 +620,20 @@
         const now = performance.now(), d = now - last; last = now;
         if (K.role !== 'guest' || K._inRoom || !K.net) { clearInterval(look); return; }
         if (d < 2000) waited += d;
-        if (waited > (K._lineUp ? Math.max(jw, 45000) : jw)) { clearInterval(look); K.lobbyErr('ホストから応答がありません'); try { K.net.close(); } catch (e) { /* gone */ } K.net = null; }
+        if (waited > (K._lineUp ? Math.max(jw, 45000) : jw)) { clearInterval(look); K.lobbyErr(K.whyText('time')); try { K.net.close(); } catch (e) { /* gone */ } K.net = null; }
       }, 500);
     }
     t.onleave = (id) => K.drop(id);
     if (isHost) {
       K.id = 0; K.addPlayer(0, name).cls = G.Classes.last();
-      t.onopen = () => { K._inRoom = true; roomScreen(); K.UI.log(`部屋 <b>${G.U.esc(code)}</b> を開いた`); };
+      t.onopen = () => { K._inRoom = true; roomScreen(); };
       // (a line just opened: the page behind it may still be loading - a reload, a busy phone - before it says who it is, so it is given the time
-      // one building an area is given (K.handlers.wt), not the few seconds of one gone quiet in play)
-      t.onpeer = (id) => { K.addPlayer(id, '…').waitT = performance.now() + 30000; };
+      // one building an area is given (K.handlers.wt), not the few seconds of one gone quiet in play). addr: its station, for the list of those met
+      t.onpeer = (id, k, addr) => { const rp = K.addPlayer(id, '…'); rp.waitT = performance.now() + 30000; rp.addr = addr || ''; };
       K.installHost();
       K.installBossObjHost();
     } else {
-      t.onpeer = () => { K._lineUp = 1; K.send({ t: 'hi', v: window.COOP_VER, name, pid: K.pid() }); };
+      t.onpeer = () => { K._lineUp = 1; K.code = t.to; K.send({ t: 'hi', v: K.ver(), name, pid: K.pid(), c: N().station.id }); };
       K.installGuest();
       K.installBossObjGuest();
     }
@@ -564,6 +643,48 @@
     K.installTeam();
     if (K.installDuel) K.installDuel();
   };
+  // what a refusal or a failed line is called, as a player is told it
+  K.whyText = function (why, w) {
+    const T = { na: '相手が見つからない。相手がゲームを開いている時にもう一度', net: '通信に繋がっていない', time: '相手から応答がない', full: '満員', closed: '今は入れない設定になっている', nf: 'フレンドではない', deny: '断られた', busy: '相手は今、入れる所にいない', end: 'その冒険は終わった' };
+    if (why === 'ver') return w === 'you' ? '版が違う — こちらのページが古い。読み込み直してください' : w === 'me' ? '版が違う — 相手のページが古い。相手に読み込み直してもらう' : '版が違う — どちらも読み込み直してください';
+    return T[why] || String(why || '繋がらなかった');
+  };
+  // this page's station (net.js): its address is the friend code (friends.js), the room's code of a test (?room=X&host=1) or the one the
+  // address gives (?fid=). Started once; it stays up through runs
+  K.station = function () {
+    const S = N().station; if (S.state === 'wait' || S.state === 'up') return;
+    const fixed = (qs.has('room') && qs.has('host') && qs.get('room')) || qs.get('fid') || '';
+    N().start(fixed || (K.Friends ? K.Friends.code() : N().code(8)), !!fixed);
+  };
+  // A knock on this page's station (net.js): who may come into the room here. The build must match; a guest sends the asker on to its own
+  // host (vouching for it there when it is a friend of this page); a host takes friends by its rule (friends.js K.Friends.admit) - and opens
+  // the room at the first one let in. A room opened by its address (a test's) takes anyone.
+  const olderOf = (bt) => { const mine = K.bt(); if (!bt || !mine || Math.abs(bt - mine) < 60000) return ''; return bt < mine ? 'you' : 'me'; };
+  const admit = function (k, l) {
+    if (String(k.v || '') !== K.ver()) return { no: 'ver', w: olderOf(+k.bt || 0) };
+    if (K.role === 'guest') {
+      if (!K.net || !K._inRoom) return { no: 'busy' };
+      if (!(K.Friends && K.Friends.isFriend(l.id))) return { no: 'nf' };
+      K.send({ t: 'vc', c: l.id });
+      return { go: K.net.to };
+    }
+    if (G.Tutorial && G.Tutorial.active) return { no: 'busy' };
+    const testRoom = qs.has('room') && qs.has('host');
+    // (full: not for one whose old line is still counted - the same station back from a reload; core.js hi lets the old place go)
+    const full = () => K.role === 'host' && K.players.size + K.pend.size >= K.MAX && ![...K.players.values(), ...K.pend.values()].some((p) => p.id && p.addr === l.id);
+    if (full()) return { no: 'full' };
+    const ok = () => { if (!K.net) K.open(N().station.id, true, K.myName()); return K.net && K.role === 'host' ? { ok: 1 } : { no: 'busy' }; };
+    if (testRoom) return ok();
+    // (one who was in this room since the page came up - its line lost, its page reloaded - comes back in, whatever the rule: it is no newcomer)
+    if (been.has(l.id) && K.net && K.role === 'host' && !(K.Friends && K.Friends.blocked(l.id))) return ok();
+    if (!K.Friends) return { no: 'closed' };
+    return Promise.resolve(K.Friends.admit(k, l, !!vouched[l.id] && performance.now() - vouched[l.id] < 60000)).then((d) => (d && d.ok ? (full() ? { no: 'full' } : ok()) : d || { no: 'closed' }));
+  };
+  // a guest of this room vouches for a friend of its own it sent on here (for a minute); the stations of everyone who has been in the room
+  const vouched = {}, been = new Set();
+  K.handlers.vc = function (m, from) { if (K.role === 'host' && K.players.has(from) && typeof m.c === 'string') vouched[m.c.slice(0, 16)] = performance.now(); };
+  // your name, as kept (12 letters at most; friends.js keeps it)
+  K.myName = () => (K.Friends ? K.Friends.name() : K.cleanName(''));
   // a shop area's shop is each one's own (what is on the shelves, what was bought, the rerolls): said under a shelf's card and the reroll altar's,
   // and once a run as a shop area is entered - in the words of the rules (lobby.js); a travelling merchant's (GM.shop.mini) is everyone's, nothing said
   K.installShopWord = function () {
@@ -592,16 +713,22 @@
   };
   K.handlers.hi = function (m, from) {
     const rp = K.players.get(from); if (!rp) return;
-    if (m.v !== window.COOP_VER) { K.send({ t: 'no', why: 'ゲームのバージョンが違います。ページを再読み込みしてください' }, from); K.players.delete(from); return; }
+    if (m.v !== K.ver()) { K.send({ t: 'no', why: K.whyText('ver') }, from); K.players.delete(from); return; }
     // the same name coming in while its old line has gone quiet: the same player back from a reload, not a fourth one (the old place is let go first,
     // or a full room of three turns its own member away until the old line times out). A member that is still talking is never taken for it.
-    const old = [...K.players.values(), ...K.pend.values()].find((p) => p.id && p.id !== from && p.name === m.name && performance.now() - p.seen > 2000);
+    // (the same station is the same player at once: its page reloaded)
+    const old = [...K.players.values(), ...K.pend.values()].find((p) => p.id && p.id !== from && ((rp.addr && p.addr === rp.addr) || (p.name === m.name && performance.now() - p.seen > 2000)));
     if (old) K.drop(old.id);
-    if (K.players.size + K.pend.size > K.MAX) { K.send({ t: 'no', why: '部屋が満員です' }, from); K.players.delete(from); return; }
+    if (K.players.size + K.pend.size > K.MAX) { K.send({ t: 'no', why: K.whyText('full') }, from); K.players.delete(from); return; }
     rp.pid = typeof m.pid === 'string' ? m.pid.slice(0, 16) : '';
-    rp.name = m.name; rp.rdy = false; rp.waitT = Math.min(rp.waitT || 0, performance.now() + 12000); // (it has spoken: of the 30 s given to a line that has just opened, 12 s are left for its page to settle; after that one that falls silent is let go as anyone is)
-    // a run under way: one who comes in waits outside it (K.pend) - choosing a class in the lobby - until it says it comes in ('lj')
-    if (K.live) {
+    if (typeof m.c === 'string' && !rp.addr) rp.addr = m.c.slice(0, 16);
+    if (rp.addr) been.add(rp.addr);
+    rp.name = K.cleanName(m.name); m.name = rp.name; rp.rdy = false; rp.waitT = Math.min(rp.waitT || 0, performance.now() + 12000); // (it has spoken: of the 30 s given to a line that has just opened, 12 s are left for its page to settle; after that one that falls silent is let go as anyone is)
+    // a run under way (a shared one, or the host's own alone): one who comes in waits outside it (K.pend) - choosing a class in its hall - until it
+    // says it comes in ('lj')
+    if (K.live || K.soloRun()) {
+      // (the host's run alone: its own difficulty, not the room's of last time)
+      if (!K.live) K.diff = { id: G.Run.cur.id, lv: G.Run.cur.lv | 0 };
       K.players.delete(from); if (rp.body) { G.scene.remove(rp.body.root); rp.body = null; } if (rp.mk) { rp.mk.remove(); rp.mk = null; }
       K.pend.set(from, rp);
       K.send({ t: 'room', id: from, r: roster(), d: K.diff, live: 1, a: GM().area, st: GM().stage }, from);
@@ -613,13 +740,16 @@
     K.UI.log(`<b>${G.U.esc(m.name)}</b> が入った`);
     sendLr(); roomScreen();
   };
+  // the room's list of names, with each one's station (a, for the list of those met: friends.js)
+  const roster = () => [...K.players.values()].map((p) => [p.id, p.name, p.id === K.id ? (N().station.id || '') : p.addr || '']);
+  K.roster = roster;
   K.handlers.roster = function (m) {
-    if (K.live) { for (const [id, nm] of m.r) if (!K.players.has(id)) { K.addPlayer(id, nm); K.feed(`${G.U.esc(nm)} が参加した`, true); } return; }
+    if (K.live) { for (const [id, nm, a] of m.r) if (!K.players.has(id)) { K.addPlayer(id, nm).addr = typeof a === 'string' ? a.slice(0, 16) : ''; K.feed(`${G.U.esc(nm)} が参加した`, true); } return; }
     // (what each has chosen stays: the list says only who is in)
     const was = new Map(K.players);
     K.players.clear();
-    for (const [id, nm] of m.r) {
-      const o = was.get(id), rp = K.addPlayer(id, id === K.id ? K.name : nm);
+    for (const [id, nm, a] of m.r) {
+      const o = was.get(id), rp = K.addPlayer(id, id === K.id ? K.name : nm); if (typeof a === 'string') rp.addr = a.slice(0, 16);
       if (o) { rp.cls = o.cls; rp.rdy = o.rdy; if (id !== K.id && o.name !== nm && o.name !== '…') K.UI.log(`<b>${G.U.esc(o.name)}</b> が <b>${G.U.esc(nm)}</b> に名前を変えた`); }
       else if (id !== K.id && K._inRoom) K.UI.log(`<b>${G.U.esc(nm)}</b> が入った`);
     }
@@ -632,20 +762,21 @@
     K.lateInfo = m.live ? { a: m.a, st: m.st } : null;
     const was = new Map(K.players);
     K.players.clear();
-    for (const [id, nm] of m.r) { const o = was.get(id), rp = K.addPlayer(id, nm); if (o) { rp.cls = o.cls; rp.rdy = o.rdy; } }
+    for (const [id, nm, a] of m.r) { const o = was.get(id), rp = K.addPlayer(id, nm); if (typeof a === 'string') rp.addr = a.slice(0, 16); if (o) { rp.cls = o.cls; rp.rdy = o.rdy; } }
     // (one waiting to come into a run under way is not on the room's list yet: it is shown in its own place meanwhile)
     if (!K.players.has(K.id)) K.addPlayer(K.id, K.name);
     K.players.get(K.id).cls = G.Classes.last();
     K.lobbyErr('', true);
     roomScreen();
-    if (!was.size) K.UI.log(K.lateInfo ? `冒険中の部屋に入った：エリア${m.a}` : `部屋 <b>${G.U.esc(K.code)}</b> に入った`);
+    if (!was.size) K.UI.log(K.lateInfo ? `冒険中の仲間に合流する：エリア${m.a}` : `${G.U.esc((K.players.get(0) || {}).name || '')} の降下口に入った`);
     sayLs();
     // (opened by its address - a test, or coming back in after a reload or a cut line: straight into the run, with the class of last time)
     if (K.lateInfo && qs.has('room')) K.lateEnter();
   };
-  // both sides, when the run begins
-  K.started = function () {
-    K.UI.depart(); K.live = true;
+  // both sides, when the run begins (quiet: the host's own run, going on - no dark between)
+  K.started = function (quiet) {
+    if (!quiet) K.UI.depart();
+    K.live = true;
     for (const rp of K.players.values()) rp.seen = performance.now();
     K.hudEl.style.display = '';
     K.feed && K.feed(coopHint(), true);
@@ -657,10 +788,12 @@
     K.backEl = el('div', 'coop-back');
     K.msgEl = el('div', 'coop-msg');
     K.waitEl = el('div', 'coop-wait');
-    // your own falling: the world must not stop behind a death screen
-    GM().playerDied = function () { K.onDown(); };
-    // the title screens have no place here: back to the title means back to the lobby
-    GM().toTitle = function () { K.live = false; K.quit(); };
+    // your own falling in a shared run: the world must not stop behind a death screen
+    const pd0 = GM().playerDied;
+    GM().playerDied = function () { if (K.live) return K.onDown(); return pd0.apply(this, arguments); };
+    // to the title from a shared run (giving it up, leaving it): out of the room instead - the page comes up again in the hall
+    const tt0 = GM().toTitle;
+    GM().toTitle = function () { if (K.live) { K.live = false; return K.quit(); } return tt0.apply(this, arguments); };
     // your shots are drawn on the others' screens (a line from you along your aim, a few per second at most)
     const sh = G.weapons.shoot;
     let shotT = 0, heard = null, loud = null;
@@ -693,9 +826,15 @@
       return dp.call(G.combat, a, i);
     };
     const up = G.ui.pause;
-    G.ui.pause = function () { up.call(G.ui); const p = document.querySelector('#screens .panel'); const q = document.querySelector('#p-quit'); if (q) q.textContent = '🚪 部屋を出る'; if (p) p.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;font-size:11px;color:#c9a070">協力プレイ中は、メニューを開いている間も時間が止まりません。<br>' + coopHint() + '</div>' + (K.statsHTML ? K.statsHTML() : '')); };
+    G.ui.pause = function () {
+      up.apply(G.ui, arguments);
+      if (!K.live) return;
+      const p = document.querySelector('#screens .panel'), q = document.querySelector('#p-quit');
+      if (q) { q.textContent = '🚪 抜ける'; q.onclick = () => { G.sfx.ui('click'); G.ui.choice('抜けますか？', K.role === 'host' ? '仲間の冒険も、ここで終わる。' : 'この冒険から抜けて、降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); }; }
+      if (p) p.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;font-size:11px;color:#c9a070">仲間といる間は、メニューを開いていても時間が止まらない。<br>' + coopHint() + '</div>' + (K.statsHTML ? K.statsHTML() : ''));
+    };
     const pu = G.player.update;
-    G.player.update = function (dt) { if (this.dead) clearKeys(); return pu.call(this, dt); };
+    G.player.update = function (dt) { if (this.dead && K.live) clearKeys(); return pu.call(this, dt); };
     // the item wheel slows the foes in solo; here the foes are everyone's, so it does not
     const tf = G.ui.timeFx;
     G.ui.timeFx = function (k, dt) {
@@ -704,15 +843,20 @@
       return tf.call(G.ui, k, dt);
     };
     lobby();
-    // (the hall of descent as the room: hall.js)
+    // (the hall of descent as the room: hall.js; the friends: friends.js)
     if (K.installHall) K.installHall();
+    N().admit = admit;
+    if (K.Friends) K.Friends.install();
     last = performance.now();
     requestAnimationFrame(loop);
-    const auto = qs.get('room');
-    if (auto) K.open(auto, qs.has('host'), qs.get('name') || (qs.has('host') ? 'H' : 'G'));
+    // (a room in the address - the tests' way, and the way back in after a cut line: opened at once)
+    // (a name in the address - a test's: this page's only, not kept)
+    const auto = qs.get('room'), nm = qs.get('name');
+    if (nm && K.Friends) K.Friends.setName(nm, true);
+    if (auto) K.open(auto, qs.has('host'), K.cleanName(nm || (qs.has('host') ? 'H' : 'G')));
   }
   // (the rest of js/coop and the wire must be in before the lobby opens: a room in the address is opened at once and needs every part)
-  const ready = () => window.CoopNet && K.installHall && K.installHost && K.installGuest && K.installSync && K.installFx && K.installTeam && K.installBossObjHost && K.installBossObjGuest && K.buildBody && K.UI;
+  const ready = () => window.CoopNet && K.installHall && K.installHost && K.installGuest && K.installSync && K.installFx && K.installTeam && K.installBossObjHost && K.installBossObjGuest && K.buildBody && K.UI && K.Friends;
   const wait = () => { if (G.game && G.game.state === 'title' && ready()) start(); else setTimeout(wait, 100); };
   // (loaded after the page has finished loading - put in later by a script - it starts at once: the load event is long past)
   if (document.readyState === 'complete') wait(); else window.addEventListener('load', wait);

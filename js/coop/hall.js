@@ -1,9 +1,10 @@
 'use strict';
-// Co-op: the hall of descent (js/lobby.js, G.Lobby) as the room. Everyone in the room stands in the same hall: the others walk there in their
-// class's clothes, the gun of their kit in hand, their name over them. The lift is the ready button - all aboard for two seconds and the
-// room goes down together; the host may take everyone down at once from the board on the shaft wall. The stele's difficulty is the host's
-// (everyone's sign and board follow it); the bench, the codex, the merits and the firing range are each one's own. The bell is the way in
-// and out of a room. After a run - won, wiped, cut off - everyone comes back to this hall, the room still open.
+// Co-op: the hall of descent (js/lobby.js, G.Lobby) as the room. Alone, the hall is solo's own and nothing here acts (no seam is filled, the
+// panel and the lift's lights are not shown). Once a friend has come (or you went to one) everyone stands in the same hall: the others walk
+// there in their class's clothes, the gun of their kit in hand, their name over them. The lift is the ready button - all aboard for two
+// seconds and the room goes down together; the host may take everyone down at once from the board on the shaft wall. The stele's difficulty
+// is the host's (everyone's sign and board follow it); the bench, the codex, the merits and the firing range are each one's own. The bell is
+// the friends' (friends.js). After a run - won, wiped, cut off - everyone comes back to this hall, the room still open.
 // Everything here goes through the hall's seams (G.Lobby.hooks, G.Lobby.STATIONS) and wraps core.js / lobby.js from outside.
 //   on the wire: 'p' / 'fx' / 'sh' / 'mk' carry h (1: said from the hall), so what is said in the hall is not drawn in a run and the other
 //   way round; 'ls' r and 'lr' rdy mean "aboard the lift"; 'lr' ar is the area of the run under way (for one waiting in its own hall)
@@ -11,8 +12,6 @@
   const K = G.Coop, U = G.U, esc = U.esc, V = U.V;
   const GM = () => G.game, LB = () => G.Lobby;
   const qs = new URLSearchParams(location.search);
-  // (game.js's own way to the title, before core.js takes it over: L.enter goes through it on the way back from a run)
-  const toTitle0 = G.game.toTitle;
   const COLS = ['#ffd27a', '#7ad0ff', '#ff9ab0', '#9aef8a'];
   const pcol = (id) => (K.colOf ? K.colOf(id) : COLS[id % COLS.length]);
   const snd = (k, a, b, c) => { try { if (G.sfx && G.sfx[k]) G.sfx[k](a, b, c); } catch (e) { /* no sound now */ } };
@@ -64,27 +63,10 @@
   #coop-hall .hl-alone b{color:var(--gold2)}
   @keyframes hlPulse{0%,100%{opacity:1}50%{opacity:.55}}
   html.m #coop-hall{left:8px;bottom:auto;top:calc(var(--u)*30);zoom:.66}
-  #coop-lobby .hb{display:flex;flex-direction:column;gap:14px;align-items:center}
-  #coop-lobby .hb-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
-  #coop-lobby .hb-row label{font-family:var(--display);font-size:14px;letter-spacing:.24em;color:var(--gold2);min-width:58px;text-align:right}
-  #coop-lobby .hb .lb-field{width:min(260px,58vw);height:42px}
-  #coop-lobby .hb .lb-field input{font-size:17px}
-  #coop-lobby .hb .hb-code input{text-transform:uppercase;letter-spacing:.3em;font-family:'Cinzel',var(--serif)}
-  #coop-lobby .hb .btn{min-width:200px;min-height:46px;font-size:16px}
-  #coop-lobby .hb .hb-sm{min-width:96px}
-  #coop-lobby .hb-or{display:flex;align-items:center;gap:12px;width:100%;font-size:12px;letter-spacing:.3em;color:#8f846f}
-  #coop-lobby .hb-or::before,#coop-lobby .hb-or::after{content:'';flex:1;height:1px;background:rgba(170,138,84,.3)}
-  #coop-lobby .hb-note{font-size:12px;color:var(--dim);text-align:center;line-height:1.6}
-  #coop-lobby .hb-err{min-height:18px;font-size:13px;color:#f09a7a;text-align:center}
-  #coop-lobby .hb-who{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:13px;color:#d8caa8}
-  #coop-lobby .hb-who span{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:2px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(170,138,84,.25)}
-  #coop-lobby .hb-who i{width:8px;height:8px;transform:rotate(45deg);background:var(--pc)}
-  #coop-lobby .hb .lb-codebox{width:100%;margin:0}
-  #coop-lobby .lb-dlg-f .lb-ghost{min-height:46px}
   `;
 
   // ---------------- the shell: lobby.js's frame, holding only its dialog and the connection's steps over the hall ----------------
-  let connUp = false, reBell = false, bellOpen = false;
+  let connUp = false, bellOpen = false;
   const shell = () => K.lobbyEl;
   function showShell() { const r = shell(); if (!r) return; r.classList.add('hall'); r.classList.remove('leave'); r.style.display = ''; }
   function hideShell() { const r = shell(); if (!r) return; const m = r.querySelector('.lb-modal'); if ((m && m.classList.contains('on')) || r.classList.contains('conn-on')) return; r.style.display = 'none'; }
@@ -94,19 +76,18 @@
   const booted = () => { const l = document.getElementById('loading'); return !l || l.classList.contains('done'); };
 
   // ---------------- into the hall ----------------
-  function enterHall(o) {
-    o = o || {};
+  function enterHall() {
     if (K.live) return;
-    const g = GM(), cur = g.toTitle;
-    g.toTitle = toTitle0;
-    try { LB().enter({ noAsk: true, quiet: true }); } finally { g.toTitle = cur; }
-    if (K._inRoom) { if (K.role === 'host') LB().setDiff(K.diff); else syncDiff(true); }
+    LB().enter({ noAsk: true, quiet: true });
+    if (inRoom()) { if (K.role === 'host') LB().setDiff(K.diff); else syncDiff(true); }
     else K.diff = { id: G.Run.cur.id, lv: G.Run.cur.lv };
     hideShell();
-    G.ui.banner('降 下 口', K._inRoom ? `— 部屋 ${K.code || ''} —` : '— 協力プレイ —');
-    if (!K._chatSaid && K._inRoom && K.feed && !document.documentElement.classList.contains('m')) { K._chatSaid = 1; K.feed(`${esc(G.K('ping'))}: ピン　Enter: チャット`, true); }
+    G.ui.banner('降 下 口', inRoom() && K.role === 'guest' ? `— ${esc((K.players.get(0) || {}).name || '')} の降下口 —` : '— 深淵へ降りる縦穴の縁 —');
+    chatHint();
     paint(true);
   }
+  const chatHint = () => { if (!K._chatSaid && inRoom() && K.feed && !document.documentElement.classList.contains('m')) { K._chatSaid = 1; K.feed(`${esc(G.K('ping'))}: ピン　Enter: チャット`, true); } };
+  K.enterHall = enterHall;
   // the difficulty the host chose, on this hall's sign, board and targets
   function syncDiff(quiet) {
     const c = G.Run.cur, d = K.diff;
@@ -119,12 +100,13 @@
   const members = () => [...K.players.values()];
   const myAboard = () => !!(LB().active && LB().liftState().on);
   const aboard = (rp) => (rp.id === K.id ? myAboard() : !!rp.rdy && K.samePlace(rp));
-  const inRoom = () => !!(K.net && K._inRoom);
+  // in a room with someone (a host alone in its own hall is not: the hall is solo's then)
+  const inRoom = () => !!(K.net && K._inRoom && (K.role === 'guest' || K.players.size + K.pend.size > 1));
+  K.inRoom = inRoom;
   function canDescend() {
-    if (!inRoom()) return '合流の鐘で部屋を作るか、仲間の部屋に入る';
+    if (K.lateInfo && K.lateInfo.w) return '仲間が次のエリアへ進むと、合流する';
     if (K.lateInfo) return true;
     const m = members(), n = m.filter(aboard).length;
-    if (m.length < 2 && !qs.has('solo')) return '一人では降りられない — 仲間を待っている';
     return n === m.length ? true : `仲間を待っている　${n} / ${m.length}`;
   }
   function setAboard(on) {
@@ -216,12 +198,9 @@
     x.fillStyle = 'rgba(201,164,92,0.8)'; for (const [rx, ry] of [[30, 30], [W - 30, 30], [30, H - 30], [W - 30, H - 30]]) { x.beginPath(); x.arc(rx, ry, 6, 0, Math.PI * 2); x.fill(); }
     const T = (s, px, py, size, col, wt, al) => { x.font = `${wt || 700} ${size}px 'Shippori Mincho','Noto Serif JP',serif`; x.textAlign = al || 'center'; x.textBaseline = 'middle'; x.lineWidth = Math.max(3, size / 9); x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText(s, px, py); x.fillStyle = col; x.fillText(s, px, py); };
     T('⬇ 昇 降 機', W / 2, 62, 38, '#c9a45c', 700);
-    if (st.alone) { T('部屋に入ると、仲間と降りられる', W / 2, H / 2 + 6, 34, '#d8c8a8', 700); T('🔔 合流の鐘', W / 2, H - 78, 30, '#ecd49a', 700); }
-    else {
-      T(`${st.n} / ${st.tot}`, 150, H / 2 + 8, 92, st.all ? '#ffe7a8' : '#ecd49a', 900);
-      st.list.forEach((p, i) => { const y = 128 + i * 58; x.fillStyle = p.c; x.save(); x.translate(312, y); x.rotate(Math.PI / 4); x.fillRect(-8, -8, 16, 16); x.restore(); T(p.nm, 340, y, 34, p.on ? '#fff0c8' : '#8f846f', p.on ? 800 : 600, 'left'); T(p.on ? '乗った' : '…', W - 56, y, 28, p.on ? '#ecd49a' : '#6f6656', 700, 'right'); });
-      T(st.foot, W / 2, H - 50, 28, st.all ? '#ffe7a8' : '#bfb196', 700);
-    }
+    T(`${st.n} / ${st.tot}`, 150, H / 2 + 8, 92, st.all ? '#ffe7a8' : '#ecd49a', 900);
+    st.list.forEach((p, i) => { const y = 128 + i * 58; x.fillStyle = p.c; x.save(); x.translate(312, y); x.rotate(Math.PI / 4); x.fillRect(-8, -8, 16, 16); x.restore(); T(p.nm, 340, y, 34, p.on ? '#fff0c8' : '#8f846f', p.on ? 800 : 600, 'left'); T(p.on ? '乗った' : '…', W - 56, y, 28, p.on ? '#ecd49a' : '#6f6656', 700, 'right'); });
+    T(st.foot, W / 2, H - 50, 28, st.all ? '#ffe7a8' : '#bfb196', 700);
     b.tex.needsUpdate = true;
   }
   // the mark over a name while its player stands on the lift
@@ -258,8 +237,11 @@
     if (!LB().active) return;
     if (vis.world !== G.world || !vis.grp || !vis.grp.parent) buildVis();
     const m = members(), room = inRoom(), lift = LB().liftState();
-    const list = room ? m : [];
-    const on = list.filter(aboard), all = room && !K.lateInfo && list.length > 1 && on.length === list.length;
+    // (alone: the hall as solo has it - no lights round the lift, no board)
+    vis.grp.visible = room;
+    if (!room) { vis.n = -1; return; }
+    const list = m;
+    const on = list.filter(aboard), all = !K.lateInfo && list.length > 1 && on.length === list.length;
     // the places round the ring: one per member, in the colour of each one aboard
     vis.pips.forEach((p, i) => {
       const rp = list[i], lit = rp && aboard(rp);
@@ -274,8 +256,8 @@
     vis.col.material.map.offset.x = (vis.col.material.map.offset.x + dt * 0.03) % 1;
     vis.col.visible = vis.col.material.opacity > 0.005;
     // what is heard: someone else stepping on and off; all aboard: the bell
-    const n = room ? on.length : 0;
-    if (vis.n >= 0 && n !== vis.n && room) {
+    const n = on.length;
+    if (vis.n >= 0 && n !== vis.n) {
       const me = lift.on !== vis.me;
       if (!me) snd('mech', n > vis.n ? 'click' : 'boltBack', 0, 0.8);
       if (all && !vis.all) { snd('bell'); }
@@ -285,11 +267,12 @@
     // the board
     const host = K.role === 'host';
     let foot;
-    if (K.lateInfo) foot = '乗ると、降下中の仲間に合流する';
+    if (K.lateInfo && K.lateInfo.w) foot = '仲間が次のエリアへ進むと、合流する';
+    else if (K.lateInfo) foot = '乗ると、降下中の仲間に合流する';
     else if (all) foot = 'まもなく降下';
     else if (host && list.length > 1) foot = lift.on ? `〔${G.K('interact')}〕この札で、全員で降りる` : '全員が乗ると、2秒で降下';
     else foot = list.length < 2 ? '仲間を待っている' : '全員が乗ると、2秒で降下';
-    boardDraw(room ? { n: K.lateInfo ? (lift.on ? 1 : 0) : on.length, tot: K.lateInfo ? 1 : list.length, all, foot, list: list.slice(0, K.MAX).map((rp) => ({ nm: rp.name + (rp.id === K.id ? '（自分）' : ''), c: pcol(rp.id), on: aboard(rp) })) } : { alone: true });
+    boardDraw({ n: K.lateInfo ? (lift.on ? 1 : 0) : on.length, tot: K.lateInfo ? 1 : list.length, all, foot, list: list.slice(0, K.MAX).map((rp) => ({ nm: rp.name + (rp.id === K.id ? '（自分）' : ''), c: pcol(rp.id), on: aboard(rp) })) });
     // a guest that counted its two seconds waits for the host's word; one stepping off meanwhile, or no word, gives it up
     if (goWait) {
       if (K.live) goWait = 0;
@@ -306,11 +289,12 @@
     if (!show) { if (hallEl.style.display !== 'none') hallEl.style.display = 'none'; return; }
     hallEl.style.display = 'block';
     let h;
-    if (!inRoom()) h = `<div class="hl-box"><div class="hl-alone">🔔 <b>合流の鐘</b>で部屋を作るか、合言葉で仲間の部屋に入る</div></div>`;
+    // (alone: nothing - the hall as solo has it)
+    if (!inRoom()) { if (hallEl.style.display !== 'none') hallEl.style.display = 'none'; return; }
     else {
-      const m = members(), D = G.Run.DIFFS[K.diff.id] || G.Run.DIFFS.normal;
-      h = `<div class="hl-box"><div class="hl-h"><span>部屋</span><b>${esc(K.code || '')}</b><em>${m.length} / ${K.MAX}</em></div>`
-        + `<div class="hl-d">難易度　<b style="color:${D.col || '#ecd49a'}">${D.icon || ''} ${esc(diffName(K.diff))}</b>${K.role === 'host' ? '' : '　<small>（ホストが決める）</small>'}</div>`;
+      const m = members(), D = G.Run.DIFFS[K.diff.id] || G.Run.DIFFS.normal, h0 = K.players.get(0);
+      h = `<div class="hl-box"><div class="hl-h"><span>降下口</span><b>${esc(h0 ? h0.name : '')}</b><em>${m.length} / ${K.MAX}</em></div>`
+        + `<div class="hl-d">難易度　<b style="color:${D.col || '#ecd49a'}">${D.icon || ''} ${esc(diffName(K.diff))}</b></div>`;
       for (const rp of m) {
         const C = clsOf(rp.id === K.id ? G.Classes.last() : rp.cls), on = aboard(rp), me = rp.id === K.id;
         const away = !me && !K.samePlace(rp);
@@ -318,107 +302,38 @@
         h += `<div class="hl-p${on ? ' on' : ''}${me ? ' me' : ''}${away ? ' away' : ''}" style="--pc:${pcol(rp.id)};--cc:${C ? C.col : '#c9b88f'}"><i></i><div class="nm">${rp.id === 0 ? '👑 ' : ''}${esc(rp.name)}<small>${C ? C.icon + ' ' + esc(C.name) : ''}</small></div><em>${where}</em></div>`;
       }
       for (let i = m.length; i < K.MAX; i++) h += '<div class="hl-p empty"><i></i><div class="nm">空き</div></div>';
-      if (K.lateInfo) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>装備台でクラスを選び、昇降機に乗ると合流する</small></div>`;
+      if (K.lateInfo && K.lateInfo.w) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>仲間が次のエリアへ進むと、そのまま合流する</small></div>`;
+      else if (K.lateInfo) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>装備台でクラスを選び、昇降機に乗ると合流する</small></div>`;
       else {
         const n = m.filter(aboard).length, all = m.length > 1 && n === m.length;
         h += all ? '<div class="hl-f go">全員が乗った — まもなく降下</div>'
-          : m.length < 2 ? `<div class="hl-f">仲間を待っている。<b>合流の鐘</b>で合言葉と招待リンク</div>`
-          : `<div class="hl-f">昇降機に全員が乗ると降下　<b>${n} / ${m.length}</b>${K.role === 'host' ? '<br>ホストは昇降機の札から全員で降りられる' : ''}</div>`;
+          : `<div class="hl-f">昇降機に全員が乗ると降下　<b>${n} / ${m.length}</b>${K.role === 'host' ? '<br>昇降機の札から、全員で降りられる' : ''}</div>`;
       }
       h += '</div>';
     }
     if (force || hallEl._h !== h) { hallEl._h = h; hallEl.innerHTML = h; }
   }
 
-  // ---------------- the bell: the way into a room and out of it ----------------
-  const ALPHA = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
-  const savedName = () => { try { return localStorage.getItem('abyss_coop_name') || ''; } catch (e) { return ''; } };
-  const keepName = (v) => { const n = K.cleanName(v); try { localStorage.setItem('abyss_coop_name', n); } catch (e) { /* no storage */ } return n; };
-  function bell() {
-    snd('bell');
-    openBell();
-  }
-  function openBell() {
-    const r = shell(); if (!r) return;
-    const m = r.querySelector('.lb-modal');
-    holdGame(); showShell(); bellOpen = true;
-    const room = inRoom(), nm = esc(room ? K.name : savedName());
-    let body, foot;
-    if (!room) {
-      body = `<div class="hb">
-        <div class="hb-row"><label for="cl-name">名前</label><div class="lb-field"><input id="cl-name" maxlength="12" value="${nm}" placeholder="仲間に見える名前" autocomplete="off" spellcheck="false"></div></div>
-        <button class="btn primary" id="cl-host">部屋を作る</button>
-        <div class="hb-note">あなたがホスト。合言葉か招待リンクを仲間に送る</div>
-        <div class="hb-or">または</div>
-        <div class="hb-row"><label for="cl-code">合言葉</label><div class="lb-field hb-code"><input id="cl-code" maxlength="64" value="" placeholder="5文字" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters"></div><button class="btn hb-sm" id="cl-join">入る</button></div>
-        <div class="hb-err" id="hb-err"></div></div>`;
-      foot = `<button class="lb-ghost" data-hb="rules">📜 協力プレイの決まり</button><button class="lb-ghost" id="cl-solo">↩ ソロへ戻る</button><button class="btn" data-hb="close">閉じる</button>`;
-    } else {
-      const who = members().map((rp) => `<span style="--pc:${pcol(rp.id)}"><i></i>${rp.id === 0 ? '👑 ' : ''}${esc(rp.name)}</span>`).join('');
-      body = `<div class="hb">
-        <div class="lb-codebox"><span>合言葉</span><div class="lb-bigcode">${String(K.code || '').split('').map((ch) => `<i>${esc(ch)}</i>`).join('')}</div><small>仲間はこの合言葉か、招待リンクで同じ降下口に来る</small></div>
-        <button class="btn primary" id="cl-link">招待リンクを写す</button>
-        <div class="hb-who">${who}</div>
-        <div class="hb-row"><label for="cl-name">名前</label><div class="lb-field"><input id="cl-name" maxlength="12" value="${nm}" autocomplete="off" spellcheck="false"></div><button class="btn hb-sm" id="hb-rename">変える</button></div>
-        <div class="hb-err" id="hb-err"></div></div>`;
-      foot = `<button class="lb-ghost" data-hb="rules">📜 協力プレイの決まり</button><button class="lb-ghost" id="cl-leave">🚪 部屋を出る</button><button class="lb-ghost" id="cl-solo">↩ ソロへ戻る</button><button class="btn" data-hb="close">閉じる</button>`;
-    }
-    m.innerHTML = `<div class="lb-dlg small lb-plate lb-great"><div class="lb-dlg-h">🔔 合流の鐘</div><div class="lb-dlg-b">${body}</div><div class="lb-dlg-f">${foot}</div></div>`;
-    m.classList.add('on');
-    const $ = (s) => m.querySelector(s), err = (t) => { const e = $('#hb-err'); if (e) e.textContent = t; snd('ui', 'deny'); };
-    m.onclick = (e) => { if (e.target === m) K.UI.closeModal(); };
-    m.querySelector('[data-hb="close"]').onclick = () => { snd('ui', 'click'); K.UI.closeModal(); };
-    m.querySelector('[data-hb="rules"]').onclick = () => { reBell = true; K.UI.rules(); };
-    const solo = $('#cl-solo');
-    solo.onclick = () => {
-      if (!room) { snd('ui', 'click'); GM().debug = true; location.href = 'index.html'; return; }
-      ask('ソロへ戻る', K.role === 'host' ? 'あなたはホスト。ソロへ戻ると、部屋は閉じる。' : '部屋を出て、ソロの降下口へ戻る。', 'ソロへ戻る', () => { GM().debug = true; location.href = 'index.html'; });
-    };
-    if (!room) {
-      const code = $('#cl-code'), name = $('#cl-name');
-      code.addEventListener('input', () => { const v = code.value.toUpperCase(); const mm = /JOIN=([A-Z0-9]{5})/.exec(v); const c = (mm ? mm[1] : v).replace(/[Ａ-Ｚａ-ｚ０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).toUpperCase().replace(ALPHA, '').slice(0, 5); if (c !== code.value) code.value = c; });
-      code.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) $('#cl-join').click(); });
-      name.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) $('#cl-host').click(); });
-      $('#cl-host').onclick = () => { snd('ui', 'select'); bellOpen = false; K.UI.closeModal(true); K.open(window.CoopNet.code(), true, keepName(name.value)); };
-      $('#cl-join').onclick = () => {
-        const c = (code.value || '').trim().toUpperCase();
-        if (c.length !== 5) { err('合言葉は英字と数字の5文字'); code.focus(); return; }
-        snd('ui', 'select'); bellOpen = false; K.UI.closeModal(true); K.open(c, false, keepName(name.value));
-      };
-    } else {
-      $('#cl-link').onclick = () => K.UI.copyLink($('#cl-link'));
-      const name = $('#cl-name');
-      const rn = () => { const v = K.cleanName(name.value); if (v === K.name) return; K.setName(v); name.value = K.name; snd('ui', 'select'); G.ui.toastSmall(`名前を ${K.name} にした`); };
-      $('#hb-rename').onclick = rn;
-      name.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) rn(); });
-      $('#cl-leave').onclick = () => ask('部屋を出る', K.role === 'host' ? 'あなたはホスト。部屋を出ると、部屋は閉じる。仲間は一人の降下口に残る。' : '部屋を出て、一人の降下口に立つ。', '部屋を出る', () => K.quit());
-    }
-    snd('ui', 'open');
-  }
-  // a question in the same frame (yes / no)
-  function ask(title, html, yes, onYes) {
-    const m = shell().querySelector('.lb-modal');
-    m.innerHTML = `<div class="lb-dlg small lb-plate lb-great"><div class="lb-dlg-h">${esc(title)}</div><div class="lb-dlg-b"><p>${html}</p></div><div class="lb-dlg-f"><button class="btn primary" data-y="1">${esc(yes)}</button><button class="btn" data-n="1">やめる</button></div></div>`;
-    m.querySelector('[data-y]').onclick = () => { snd('ui', 'select'); onYes(); };
-    m.querySelector('[data-n]').onclick = () => { snd('ui', 'click'); openBell(); };
-    snd('ui', 'click');
-  }
+  // ---------------- the bell: the friends (friends.js) ----------------
+  function bell() { snd('bell'); if (K.Friends) K.Friends.open(); }
 
   // ---------------- alone again: the room closed, or left behind ----------------
+  // (a guest: its page is wrapped for the host's world and cannot be unwrapped - it comes up again in its own hall, told why. A host: the
+  // others gone, its hall is solo's again)
   function goAlone(msg) {
+    if (K.role === 'guest') { try { if (msg) sessionStorage.setItem('abyss_hall_say', msg); } catch (e) { /* not said */ } GM().debug = true; location.href = K.pageUrl(); return; }
     clearInterval(K._ljT); goWait = 0;
-    const n = K.net; K.net = null; try { if (n) n.close(); } catch (e) { /* gone */ }
-    for (const rp of K.players.values()) { if (rp.body) G.scene.remove(rp.body.root); if (rp.mk) { rp.mk.remove(); rp.mk = null; } }
-    K.players.clear(); K.pend.clear();
-    K._inRoom = false; K.lateInfo = null; K.role = null; K.code = null; K.rdy = false;
+    for (const rp of K.players.values()) { if (rp.id === K.id) continue; if (rp.body) G.scene.remove(rp.body.root); if (rp.mk) { rp.mk.remove(); rp.mk = null; } }
+    for (const id of [...K.players.keys()]) if (id !== K.id) K.players.delete(id);
+    K.pend.clear(); K.lateInfo = null; K.rdy = false;
     hideDepart();
     if (LB().active) LB().resetLift();
     const r = shell(); if (r) { r.classList.remove('conn-on'); hideShell(); }
-    if (msg) { snd('ui', 'deny'); G.ui.toast('🔔 ' + msg + ' — 一人の降下口に立っている', ''); }
+    if (msg) { snd('ui', 'deny'); G.ui.toast('🔔 ' + msg, ''); }
     paint(true);
   }
   function hideDepart() { const dp = K.UI.departEl; if (dp) { dp._live = false; dp.classList.remove('show', 'on'); } }
-  const roster = () => [...K.players.values()].map((p) => [p.id, p.name]);
+  const roster = () => K.roster();
   // the host back in the hall: those who waited outside the run come into the room as everyone does
   function absorbPend() {
     if (K.role !== 'host' || !K.net) return;
@@ -429,6 +344,8 @@
   // back from a run: everyone into the same hall, the room as it was
   function backToHall(alone) {
     const g = GM(), P = G.player;
+    // (the run's 功績 when the host went: paid now, as this player leaves it - core.js K.ended)
+    if (K._owe) { K._owe = 0; if (G.Meta && g.run && !g.run.lobby) G.Meta.award({ end: 'quit' }); }
     K.live = false; K._post = false; goWait = 0;
     for (const e of [K.backEl, K.waitEl, K.msgEl, document.getElementById('coop-gate'), document.getElementById('coop-spec'), document.getElementById('coop-rv')]) if (e) e.style.display = 'none';
     if (K.hudEl) K.hudEl.style.display = 'none';
@@ -447,13 +364,10 @@
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     hallEl = document.createElement('div'); hallEl.id = 'coop-hall'; document.body.appendChild(hallEl);
     const UI = K.UI;
-    // the old screens of the room are not drawn any more: the hall is the room (its stage's shaders are not made either)
-    UI.warmStage = function () {};
     const r = shell(); r.classList.add('hall'); r.style.display = 'none';
-    const ent = r.querySelector('.lb-entry'); if (ent) ent.innerHTML = '';
     // what was said in the room's record goes to the chat lines
     const log0 = UI.log;
-    UI.log = function (html) { log0.call(UI, html); if (K.feed && K.hall) K.feed(html, true); };
+    UI.log = function (html) { log0.call(UI, html); if (K.feed && K.hall && inRoom()) K.feed(html, true); };
     // the room's state changed (in, out, a name, a class, the difficulty): the hall follows
     UI.room = function () {
       if (connUp) { connUp = false; UI.connected(); r.classList.remove('conn-on'); hideShell(); freeGame(); }
@@ -461,13 +375,16 @@
       if (K.live || K._post) return;
       if (K.lateInfo && qs.has('room')) return;
       if (!LB().active) { if (booted() && GM().state === 'title') enterHall(); return; }
-      if (K._inRoom && !K._roomSaid) {
+      // (the first one in: the room starts with the hall's difficulty, the host's)
+      if (inRoom() && !K._roomSaid) {
         K._roomSaid = 1; snd('bell');
-        if (K.role === 'host') G.ui.toast(`🔔 部屋を開いた — 合言葉 ${K.code}`, 'good');
-        else { const h0 = K.players.get(0); G.ui.toast(`🔔 ${h0 ? h0.name : 'ホスト'} の部屋に入った`, 'good'); }
-        if (!K._chatSaid && K.feed && !document.documentElement.classList.contains('m')) { K._chatSaid = 1; K.feed(`${esc(G.K('ping'))}: ピン　Enter: チャット`, true); }
-        if (K.role === 'host') LB().setDiff(K.diff);
+        if (K.role === 'guest') { const h0 = K.players.get(0); G.ui.toast(`🔔 ${h0 ? h0.name : ''} の降下口に入った`, 'good'); }
+        chatHint();
+        if (K.role === 'host') { K.diff = { id: G.Run.cur.id, lv: G.Run.cur.lv | 0 }; K.send({ t: 'diff', d: K.diff }); }
       }
+      // (all gone: the hall is solo's again - the lift as it was)
+      if (!inRoom() && K._roomSaid) { K._roomSaid = 0; goWait = 0; if (LB().active) LB().resetLift(); }
+      syncHooks();
       if (K.role === 'guest') syncDiff();
       paint();
     };
@@ -475,27 +392,31 @@
       return function (keep) {
         c0.call(UI);
         bellOpen = false;
-        if (reBell) { reBell = false; openBell(); return; }
+        // (the rules opened from the friends' screen: back to it)
+        if (K._rulesBack) { const f = K._rulesBack; K._rulesBack = null; const r0 = shell(); if (r0) r0.style.display = 'none'; f(); return; }
         hideShell();
         if (keep !== true) freeGame();
       };
     })(UI.closeModal);
-    // a connection that failed: "back" closes the steps over the hall (the page is not loaded again for nothing)
+    // a connection that failed (or given up while under way): "back" closes the steps over the hall - as the page is wrapped for that room
+    // already, it comes up again in the hall
     const quit0 = K.quit;
     K.quit = function () {
-      if (!K._inRoom && !K.live && LB().active && r.classList.contains('conn-on')) {
+      if (!K._inRoom && !K.live && LB().active && r.classList.contains('conn-on') && K.role === 'guest') {
         const n = K.net; K.net = null; try { if (n) n.close(); } catch (e) { /* gone */ }
-        K.role = null; connUp = false; r.classList.remove('conn-on'); hideShell(); freeGame(); return;
+        connUp = false; r.classList.remove('conn-on'); hideShell(); freeGame();
+        GM().debug = true; location.href = K.pageUrl(); return;
       }
       return quit0.call(K);
     };
-    // into a room from the bell (or by the address): its steps shown over the hall
+    // into a friend's room (from the friends' screen, or by the address): its steps shown over the hall
     const open0 = K.open;
     K.open = function (code, isHost, name) {
       const first = !K._opens;
-      if (first && LB().active) { showShell(); holdGame(); connUp = true; }
+      if (first && !isHost && LB().active) { showShell(); holdGame(); connUp = true; }
       open0.call(K, code, isHost, name);
       if (first && K._opens) wireRoom();
+      syncHooks();
     };
     // the result of a run: back to the hall from it (a guest cut off: to a hall of its own)
     const ended0 = K.ended;
@@ -508,25 +429,53 @@
       if (!rj) b.querySelectorAll('.btn.primary').forEach((x) => x.classList.remove('primary'));
       b.insertAdjacentHTML('afterbegin', `<button class="btn${rj ? '' : ' primary'}" id="coop-tohall">⬇️ 降下口へ戻る</button>`);
       document.getElementById('coop-tohall').onclick = () => { snd('ui', 'click'); backToHall(cut ? title : null); };
+      // the host gone in the middle of a run: the others may go on alone, from the entrance of the area they stood in (C)
+      const g = GM();
+      if (K.role === 'guest' && /ホスト/.test(title) && g.run && !g.run.lobby && g.area > 0) {
+        b.querySelectorAll('.btn.primary').forEach((x) => x.classList.remove('primary'));
+        b.insertAdjacentHTML('afterbegin', `<button class="btn primary" id="coop-alone">▶ 一人で続ける</button>`);
+        const s0 = K.backEl.querySelector('.cb-s'); if (s0) s0.textContent = `一人で続けると、エリア ${g.area} の入口から。持ち物・コイン・加護はそのまま`;
+        document.getElementById('coop-alone').onclick = () => { snd('ui', 'select'); K.handoff(); };
+      }
+      // (the quit button of a room: out of it, to one's own hall)
+      const q = document.getElementById('coop-quit'); if (q) q.textContent = '🚪 抜ける';
+    };
+    // going on alone: the run as it stood at this area's entrance is kept for the tab, and the page comes up again with it (the hall's boot
+    // below picks it up). What is kept: the kit, the coins, the boons, the area's number, the difficulty, the road so far; what is lost: this
+    // area's own progress (its foes, its chests) - it is built again, this time by this page alone
+    K.handoff = function () {
+      const g = GM(), P = G.player;
+      if (!g.run || g.run.lobby) return;
+      const d = Object.assign({ v: 1, t: Date.now(), seed: g.seed, area: g.area, kind: g.stage, route: (g.route || []).slice(), run: Object.assign({}, g.run) }, g.playerSnap());
+      delete d.run.metaPaid; delete d.run._rec;
+      if (P.dead || !(d.hp > 0)) d.hp = Math.max(1, Math.round(P.stats.maxHp * 0.5));
+      K._owe = 0;
+      try { sessionStorage.setItem('abyss_handoff', JSON.stringify(d)); } catch (e) { G.ui.toast('⚠ 続けられなかった', ''); return; }
+      g.debug = true; location.href = K.pageUrl();
     };
     // the clear screen: back to the hall (its "the same again" is solo's own way and is not offered)
     const vic0 = G.ui.victory;
-    G.ui.victory = function () { const rr = vic0.apply(this, arguments); const a = document.getElementById('v-again'); if (a) a.remove(); return rr; };
+    G.ui.victory = function () { const rr = vic0.apply(this, arguments); if (K.role === 'guest' || K.players.size > 1) { const a = document.getElementById('v-again'); if (a) a.remove(); } return rr; };
     // the pause menu in the hall
     const pz0 = G.ui.pause;
     G.ui.pause = function () {
       pz0.apply(this, arguments);
-      if (!K.hall) return;
+      if (!K.hall || !inRoom()) return;
       const q = document.querySelector('#p-quit'); if (!q) return;
-      if (inRoom()) { q.textContent = '🚪 部屋を出る'; q.onclick = () => { snd('ui', 'click'); K.quit(); }; }
-      else { q.textContent = '↩ ソロへ戻る'; q.onclick = () => { snd('ui', 'click'); GM().debug = true; location.href = 'index.html'; }; }
+      q.textContent = '🚪 抜ける';
+      q.onclick = () => { snd('ui', 'click'); G.ui.choice('抜けますか？', K.role === 'host' ? '仲間は、それぞれの降下口へ戻る。' : '自分の降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); };
     };
     // the seams of the hall
     const H = LB().hooks, S = LB().STATIONS;
-    H.canDescend = canDescend;
-    H.onBoard = setAboard;
-    H.descend = descend;
-    H.canSetDiff = () => !inRoom() || (K.role === 'host' && !K.lateInfo);
+    // (the lift's seams are filled only while others are here: alone, the lift is solo's - its count, its records to go on with)
+    syncHooks = () => {
+      const on = inRoom();
+      H.canDescend = on ? canDescend : null;
+      H.onBoard = on ? setAboard : null;
+      H.descend = on ? descend : null;
+      H.canSetDiff = on ? () => K.role === 'host' && !K.lateInfo : null;
+    };
+    syncHooks();
     H.onDiff = (d) => {
       const nd = { id: d.id, lv: d.lv | 0 };
       if (K.role === 'host' && inRoom()) { if (nd.id !== K.diff.id || nd.lv !== (K.diff.lv | 0)) K.setDiff(nd); }
@@ -535,25 +484,26 @@
     };
     H.onClass = (id) => { if (inRoom()) K.setClass(id); paint(); };
     H.bell = bell;
-    H.onReturn = () => { backToHall(null); return true; };
+    H.onReturn = () => { if (!K.live && !inRoom()) return false; backToHall(null); return true; };
     // the stele: the host's (one waiting to come into a run under way, or a guest, is told so)
-    const stele0 = S.stele.use;
-    S.stele.info = () => ({ cat: `今の難易度：${G.Run.label()}`, desc: !inRoom() ? '仲間と降りる難易度を選ぶ。部屋を作ると、その難易度で始まる。' : K.role === 'host' ? '仲間と降りる難易度を選ぶ。全員の碑と昇降機の札が変わる。' : '難易度はホストが選ぶ。', action: !inRoom() || K.role === 'host' ? '調べる' : '見る' });
+    const stele0 = S.stele.use, steleInfo0 = S.stele.info;
+    S.stele.info = () => (!inRoom() ? steleInfo0() : { cat: `今の難易度：${G.Run.label()}`, desc: K.role === 'host' ? '仲間と降りる難易度を選ぶ。全員の碑と昇降機の札が変わる。' : '難易度は、最初にいた人が選ぶ。', action: K.role === 'host' ? '調べる' : '見る' });
     S.stele.use = () => {
+      if (!inRoom()) return stele0();
       if (inRoom() && K.lateInfo) { snd('ui', 'deny'); G.ui.toast('🗿 冒険の途中からは、難易度を変えられない', ''); return; }
-      if (inRoom() && K.role !== 'host') { snd('ui', 'deny'); G.ui.toast(`🗿 難易度はホストが決める — 今は ${G.Run.label()}`, ''); return; }
+      if (inRoom() && K.role !== 'host') { snd('ui', 'deny'); G.ui.toast(`🗿 難易度は ${esc((K.players.get(0) || {}).name || '')} が決める — 今は ${G.Run.label()}`, ''); return; }
       holdGame(); snd('ui', 'open');
       G.ui.choice('🗿 難易度の碑', `昇降機は <b style="color:${G.Run.def().col}">${G.Run.def().icon} ${G.Run.label()}</b> で降りる。${inRoom() ? '<br>仲間全員の碑と札も変わる。' : ''}`, [
         { icon: '⚔️', label: '難易度を選ぶ', sub: '選ぶと、昇降機の札が変わる', onPick: () => G.ui.difficulty((d) => { LB().setDiff(d); freeGame(); G.ui.toast(`⬇️ 昇降機：${G.Run.def().icon} ${G.Run.label()}`, 'good'); }, () => S.stele.use()) },
         { icon: '↩', label: 'やめる', onPick: () => freeGame() },
       ], () => freeGame());
     };
-    void stele0;
-    // the training is solo's
-    S.training.info = () => ({ cat: '訓練（チュートリアル）', desc: '協力プレイのページからは入れない。ソロの降下口の扉から受けられる。', action: '調べる' });
-    S.training.use = () => { snd('ui', 'deny'); G.ui.toast('📘 訓練場は、ソロの降下口から入る', ''); };
+    // the training is for one: not while others are here
+    const trInfo0 = S.training.info, trUse0 = S.training.use;
+    S.training.info = () => (!inRoom() ? trInfo0() : { cat: '訓練（チュートリアル）', desc: '仲間といる間は入れない。', action: '調べる' });
+    S.training.use = () => { if (!inRoom()) return trUse0(); snd('ui', 'deny'); G.ui.toast('📘 訓練場は、仲間といる間は入れない', ''); };
     // the host on the lift, not everyone aboard: the board on the shaft wall takes everyone down
-    S.coop_lift = { name: '全員で降りる', icon: '⬇️', info: () => ({ cat: 'ホストだけ', desc: '乗っていない仲間も、今のクラスのまま一緒に降りる。', action: '選ぶ' }), use: allDown };
+    S.coop_lift = { name: '全員で降りる', icon: '⬇️', info: () => ({ cat: '最初にいた人だけ', desc: '乗っていない仲間も、今のクラスのまま一緒に降りる。', action: '選ぶ' }), use: allDown };
     const cons0 = LB().consider;
     LB().consider = function (consider) {
       cons0.call(LB(), consider);
@@ -561,17 +511,44 @@
       const m = members(); if (m.length < 2 || m.every(aboard)) return;
       consider(vis.at, 1.6, { type: 'lobby', id: 'coop_lift', prompt: LB().prompt }, 7);
     };
-    // into the hall once the page is up (and, from an invite link, straight into the friend's room)
+    // Once the page is up: the title, as solo has it - unless the address (or this tab, a moment ago) says where to go: into the hall (hall=1:
+    // back from a room; coop: an old address of the co-op page; a room of a test's, ?room=), on to a friend's room (go=, and an old room link's join=), or a friend's invite (f=,
+    // friends.js). A run handed over to go on alone (K.handoff) is taken up first.
+    const ALPHA = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
+    const clean = (v) => String(v || '').toUpperCase().replace(ALPHA, '').slice(0, 16);
+    const go = clean(qs.get('go') || qs.get('join'));
+    const want = qs.has('room') || qs.has('hall') || qs.has('coop') || !!go || qs.has('f');
     const boot = setInterval(() => {
-      if (K.live || LB().active) { clearInterval(boot); return; }
+      if (K.live || (LB().active && !want)) { clearInterval(boot); return; }
       if (!booted() || GM().state !== 'title') return;
       clearInterval(boot);
+      if (takeHandoff()) return;
+      if (!want) return;
+      // (the address is set back to the page's own: a reload later does not go there again - a test's room stays, it is the way back in)
+      if (!qs.has('room')) { try { const p = new URLSearchParams(location.search); for (const k of ['go', 'join', 'hall', 'coop', 'f']) p.delete(k); history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash); } catch (e) { /* kept */ } }
       if (K.lateInfo && qs.has('room')) return;
-      enterHall();
-      const join = (qs.get('join') || '').toUpperCase().replace(ALPHA, '').slice(0, 5);
-      if (join.length === 5 && !K._opens && !qs.has('room')) K.open(join, false, keepName(savedName()));
+      if (!LB().active) enterHall();
+      if (K.Friends) K.Friends.boot();
+      let say = ''; try { say = sessionStorage.getItem('abyss_hall_say') || ''; sessionStorage.removeItem('abyss_hall_say'); } catch (e) { /* none */ }
+      if (say) setTimeout(() => G.ui.toast('🔔 ' + say, ''), 600);
+      if (go && !K._opens && !qs.has('room')) K.open(go, false, K.myName());
+      if (qs.has('f') && K.Friends) K.Friends.invited(clean(qs.get('f')));
     }, 100);
   };
+  // a run handed over by K.handoff, taken up on the fresh page: into a free record if there is one (it is saved there from now on), else
+  // played without one
+  function takeHandoff() {
+    let d = null; try { d = JSON.parse(sessionStorage.getItem('abyss_handoff') || 'null'); sessionStorage.removeItem('abyss_handoff'); } catch (e) { d = null; }
+    if (!d || d.v !== 1) return false;
+    const g = GM(), free = g.firstEmptySlot(), s = free || 9;
+    try { localStorage.setItem(g.runKey(s), JSON.stringify(d)); } catch (e) { return false; }
+    try { g.continueRun(s); } catch (e) { console.error(e); g.clearRun(s); return false; }
+    if (!free) { g.clearRun(9); g.slot = null; }
+    setTimeout(() => G.ui.toast(`▶ 一人で続ける — エリア ${d.area} の入口から${free ? '' : '（記録は残らない）'}`, 'good'), 900);
+    if (K.Friends) K.Friends.boot();
+    return true;
+  }
+  let syncHooks = () => {};
 
   // ---------------- once a room is opened: the messages and the run's own seams ----------------
   function wireRoom() {
@@ -595,7 +572,9 @@
     const area0 = Hd.area;
     if (area0) Hd.area = function (m, from) { const g = GM(); if (g.run && g.run.lobby) g.run = null; return area0(m, from); };
     const late0 = Hd.late;
-    if (late0) Hd.late = function (m, from) { const g = GM(); if (g.run && g.run.lobby) g.run = null; return late0(m, from); };
+    // (the card says the run's own difficulty and the area it comes into)
+    if (late0) Hd.late = function (m, from) { const g = GM(); if (K.lateInfo && m && m.n) K.lateInfo.a = m.n; if (m && m.diff && G.Run.DIFFS[m.diff]) K.diff = { id: m.diff, lv: m.lv | 0 }; if (K.lateInfo && K.lateInfo.w && K.UI.departEl && !K.UI.departEl._live) { K.UI.depart(true); departFx(); } if (g.run && g.run.lobby) g.run = null; return late0(m, from); };
+    K.onLateWait = () => { hideDepart(); goWait = 0; if (LB().active) LB().resetLift(); freeGame(); G.ui.toast('⬇️ 仲間が次のエリアへ進むと、そのまま合流する', 'good'); paint(true); };
     // the area of the run under way, for one waiting in its own hall
     const lr0 = Hd.lr;
     Hd.lr = function (m, from) { if (m && m.ar && K.lateInfo) K.lateInfo.a = m.ar; return lr0(m, from); };
@@ -606,10 +585,10 @@
       room0(m, from);
       if (wasLate && !K.lateInfo) { clearInterval(K._ljT); hideDepart(); goWait = 0; if (LB().active) LB().resetLift(); else if (!K.live) enterHall(); G.ui.toast('⬇️ 仲間が降下口に戻ってきた', 'good'); }
     };
-    // one who asked to come into a run that has just ended: taken into the room instead
+    // one who asked to come into a run that has just ended: taken into the room instead (the host's own run alone is not over: it comes in at its next area, core.js)
     const lj0 = Hd.lj;
     Hd.lj = function (m, from) {
-      if (K.role === 'host' && !K.live && K.pend.has(from)) { absorbPend(); return; }
+      if (K.role === 'host' && !K.live && !K.soloRun() && K.pend.has(from)) { absorbPend(); return; }
       return lj0(m, from);
     };
     // turned away while standing in a room's hall (the run asked for is over): alone in it
@@ -635,9 +614,10 @@
     if (!K.hall) { if (hallEl && hallEl.style.display !== 'none') paint(); return; }
     const g = GM();
     try {
-      // (time does not stop here either: the others are still walking about)
-      if (!g._warming && K.net && stopped(g.state)) { K.clearKeys(); g.step(Math.min(0.05, dt)); }
-      if (K.net) { netT -= dt; if (netT <= 0) { netT = 0.05; K.sendSelf(); } }
+      // (time does not stop here either while others are here: they are still walking about)
+      const room = inRoom();
+      if (!g._warming && room && stopped(g.state)) { K.clearKeys(); g.step(Math.min(0.05, dt)); }
+      if (room) { netT -= dt; if (netT <= 0) { netT = 0.05; K.sendSelf(); } }
       if (K.updateBodies) K.updateBodies(dt);
       if (K.onFrame) K.onFrame(dt); else applySeen();
       liftVis(dt);
@@ -648,7 +628,7 @@
   requestAnimationFrame(loop);
   // (a page put away gets no frames: the hall still goes on for the others, as a run does - core.js)
   setInterval(() => {
-    if (!K.hall) return;
+    if (!K.hall || !inRoom()) return;
     const now = performance.now(), el = Math.min(1, (now - last) / 1000);
     if (el < 0.25) return;
     const g = GM();

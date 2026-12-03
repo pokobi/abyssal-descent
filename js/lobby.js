@@ -27,7 +27,7 @@
       merit: { x: -13.5, z: 4, w: 1.4, d: 1.4, h: 1.2, face: 'px', name: '功績の台', icon: '🏅' },
       codex: { x: 13.5, z: 6, w: 1.0, d: 1.0, h: 1.25, face: 'nx', name: '図鑑の書見台', icon: '📖' },
       training: { x: -9, z: 12, w: 2.6, d: 0.3, h: 3.4, face: 'nz', name: '訓練場の扉', icon: '📘' },
-      bell: { x: 8, z: 9.5, w: 2.2, d: 1.0, h: 3.4, face: 'nz', name: '合流の鐘', icon: '🔔' },
+      bell: { x: 8, z: 9.5, w: 2.2, d: 1.0, h: 3.4, face: 'nz', name: 'フレンドの鐘', icon: '🔔' },
     },
     entry: { x: 0, z: 9, yaw: 0 },
     pillars: [[-8, -4], [8, -4], [-8, 4], [8, 4]], pillarS: 1.1,
@@ -532,7 +532,7 @@
       use: () => openUI(trainingMenu),
     },
     bell: {
-      info: () => ({ cat: '協力プレイ', desc: '仲間と同じ降下口に立ち、一緒に潜る。', action: '鳴らす' }),
+      info: () => ({ cat: 'フレンド', desc: 'フレンドの所へ行く・呼ぶ。名前もここで変える。', action: '鳴らす' }),
       use: () => { if (L.hooks.bell) return L.hooks.bell(); openUI(bellMenu); },
     },
     lever_kind: {
@@ -619,10 +619,7 @@
   }
   function startTraining() { G.sfx.ui('select'); G.ui.clearScreen(); clearDummies(); G.Tutorial.start({ lobby: true }); }
   function bellMenu() {
-    G.ui.choice('🔔 合流の鐘', '仲間と潜るための、協力プレイのページへ移る（数秒の読み込みがある）。', [
-      { icon: '🔔', label: '鐘を鳴らして移る', onPick: () => { if (G.sfx.bell) G.sfx.bell(); location.href = 'coop.html'; } },
-      { icon: '↩', label: 'やめる', onPick: closeUI },
-    ], closeUI);
+    G.ui.choice('🔔 フレンドの鐘', '鐘は鳴らない。', [{ icon: '↩', label: '戻る', onPick: closeUI }], closeUI);
   }
 
   // ---------------- your class (and what you carry) ----------------
@@ -702,7 +699,6 @@
 
   // ---------------- in and out ----------------
   const AREA_SUB = '⬇️ 深淵へ降りる縦穴の縁';
-  const toTitle0 = GM().toTitle;
   // stand in the hall: from the title (its world is the hall already: nothing is loaded), or from anywhere else through the title.
   // o.paused: come in on the pause menu (the page was reloaded under you: game.js ctxAfterBoot)
   L.enter = function (o) {
@@ -746,12 +742,10 @@
     G.input.requestLock();
     if (!o.quiet) G.ui.banner('降 下 口', '— 深淵へ降りる縦穴の縁 —');
   };
-  // back from a run (the result screens, the end of the training): into the hall, standing. Where the title has been taken over by a
-  // page of its own (its toTitle replaced) that is followed instead, unless onReturn took the way back over
+  // back from a run (the result screens, the end of the training): into the hall, standing (unless onReturn took the way back over)
   L.home = function () {
     const gm = GM();
     if (L.hooks.onReturn && L.hooks.onReturn()) return;
-    if (gm.toTitle !== toTitle0) return gm.toTitle();
     gm.toTitle();
     L.enter({ noAsk: true });
   };

@@ -130,6 +130,24 @@ window.G = window.G || {};
 
   // persistent save
   const SAVE_KEY = 'abyssal_descent_save_v1';
+  // Another page of the game open beside this one (a second tab, a second player on the same machine) writes the same key. So a write
+  // takes in what is stored at that moment: of the codex and the records, the larger of each count is kept (an entry, a best, a clear),
+  // and nothing the other page wrote is lost. A wipe of the progress (reset sets _wipe) is written as it is.
+  // (b the newer: numbers the larger of the two, objects key by key, anything else the newer one)
+  const more = (a, b) => {
+    if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
+    if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+      const o = {}; for (const k in a) o[k] = a[k]; for (const k in b) o[k] = k in a ? more(a[k], b[k]) : b[k]; return o;
+    }
+    return b === undefined ? a : b;
+  };
+  const PROG = ['codex', 'records'];
+  const fold = (old, cur) => { for (const k of PROG) if (old && old[k] !== undefined) cur[k] = cur[k] === undefined ? old[k] : more(old[k], cur[k]); return cur; };
+  // (an older save of the shared game kept a key of its own: what it holds is taken in once, the larger of each, and it is removed)
+  try {
+    const OLD = 'abyssal_descent_coop_v1', was = localStorage.getItem(OLD);
+    if (was !== null) { const cur = localStorage.getItem(SAVE_KEY), w = JSON.parse(was); if (w && typeof w === 'object') localStorage.setItem(SAVE_KEY, JSON.stringify(cur ? fold(w, JSON.parse(cur)) : w)); localStorage.removeItem(OLD); }
+  } catch (e) { /* unreadable: both left as they are */ }
   G.save = {
     data: null,
     defaults() {
@@ -151,7 +169,13 @@ window.G = window.G || {};
       this.data = d;
       return d;
     },
-    write() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch (e) { /* storage unavailable */ } },
+    write() {
+      try {
+        let v = JSON.stringify(this.data);
+        if (!this._wipe) { try { const st = localStorage.getItem(SAVE_KEY); if (st) v = JSON.stringify(fold(JSON.parse(st), JSON.parse(v))); } catch (e) { /* written as it is */ } }
+        localStorage.setItem(SAVE_KEY, v);
+      } catch (e) { /* storage unavailable */ }
+    },
     // what: 'settings' (options and key bindings), 'progress' (codex, records, clears, the saved run) or 'all'. The page reloads afterwards.
     reset(what) {
       const def = this.defaults();
@@ -160,7 +184,7 @@ window.G = window.G || {};
         this.data.codex = def.codex; this.data.records = def.records;
         try { for (const k of ['abyss_run_v1', 'abyss_run_v1_s2', 'abyss_run_v1_s3']) localStorage.removeItem(k); } catch (e) { /* ignore */ }
       }
-      // (_wipe: the co-op page writes the save by taking in the larger of each count already stored, coop.html; a wipe is written as it is)
+      // (_wipe: a write takes in the larger of each count already stored - write() above; a wipe is written as it is)
       this._dirty2 = false; this._wipe = true; this.write(); this._wipe = false;
     },
     mark(kind, id, n) {

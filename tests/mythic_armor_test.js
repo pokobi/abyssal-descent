@@ -18,10 +18,9 @@ const PORT = +process.env.COOP_PORT || 9991;
   const fails = [];
   const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
   // ---- the files: nothing of the striking effects is loaded ----
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), coop = fs.readFileSync(path.join(ROOT, 'coop.html'), 'utf8');
-  const filesLine = (coop.match(/var FILES = \[[^\]]*\]/) || [''])[0];
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   check(!/mythic_armor\.js/.test(html) && !fs.existsSync(path.join(ROOT, 'js/mythic_armor.js')), 'js/mythic_armor.js is gone and not loaded');
-  check(!!filesLine && !/'mythic'/.test(filesLine) && !fs.existsSync(path.join(ROOT, 'js/coop/mythic.js')), 'co-op: js/coop/mythic.js is gone and not in coop.html\'s FILES');
+  check(!/js\/coop\/mythic\.js/.test(html) && !fs.existsSync(path.join(ROOT, 'js/coop/mythic.js')), 'co-op: js/coop/mythic.js is gone and not loaded');
   const jsAll = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f)
     .concat(fs.readdirSync(path.join(ROOT, 'js/coop')).filter((f) => f.endsWith('.js')).map((f) => 'js/coop/' + f));
   const left = jsAll.filter((f) => /MythicArmor|installMythic|sfx\.myth\(|A\.myth =/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));

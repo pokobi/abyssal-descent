@@ -52,7 +52,12 @@ exports.launch = async function (port) {
       // (a page behind the others is never frozen by the browser: a frozen page runs nothing and hears nothing - BroadcastChannel included)
       await send('Page.setWebLifecycleState', { state: 'active' });
       if (process.env.COOP_W) await send('Emulation.setDeviceMetricsOverride', { width: +process.env.COOP_W, height: +process.env.COOP_H, deviceScaleFactor: 1, mobile: false });
+      // (the shared game's line runs between this browser's own tabs - net.js 'local' - on every page: no test reaches the public broker)
+      await send('Page.addScriptToEvaluateOnNewDocument', { source: "window.ABYSS_NET='local';" });
       await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{const k='abyssal_descent_save_v1';const d=JSON.parse(localStorage.getItem(k)||'{}');d.settings=Object.assign(d.settings||{},{volume:0});"+(process.env.COOP_HARD?"d.records=d.records||{};d.records.clears={hard:1};":"")+"localStorage.setItem(k,JSON.stringify(d));}catch(e){}" });
+      // (the game is one page: an address of the old co-op page is that page, with the same query - and, as coop.html itself does, standing
+      // in the hall at once when the query says nowhere else to go)
+      url = String(url).replace(/\/coop\.html(\?[^#]*)?(?=#|$)/, (m, q) => { q = q || ''; if (!/[?&](join|room|go|f|hall)(=|&|$)/.test(q)) q += (q ? '&' : '?') + 'hall=1'; return '/index.html' + q; });
       await send('Page.navigate', { url });
       return {
         errs, reqs, send,
@@ -65,7 +70,7 @@ exports.launch = async function (port) {
           // (a co-op page turned away for another version: a script was changed on disk between the loads of two pages - another hand editing js/ meanwhile -
           // and the test's failure is not the game's. Said so, with what the lobby says)
           let lob = ''; try { lob = await this.eval("(document.getElementById('cl-err') || {}).textContent || ''"); } catch (e) { /* no page */ }
-          throw new Error('timeout: ' + expr + (/バージョン/.test(lob || '') ? ' [VERSION MISMATCH: a script changed between page loads - ' + lob + ']' : lob ? ' [lobby: ' + lob + ']' : '')); },
+          throw new Error('timeout: ' + expr + (/版が違う|バージョン/.test(lob || '') ? ' [VERSION MISMATCH: a script changed between page loads - ' + lob + ']' : lob ? ' [lobby: ' + lob + ']' : '')); },
         // The boot is over: the loading screen gone and the game's frames running (game.js boot). The title (G.game.state 'title') is up
         // well before that - its shaders and the faces of the text are still being made, the loading screen still covers it, and no frame
         // has run yet: a player cannot start a run then, and a test that does acts on a game that is not going yet.

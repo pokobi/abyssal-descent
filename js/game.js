@@ -2702,6 +2702,8 @@
     G.save.write();
     return nr;
   }
+  // (a run that ends some other way than these - a shared game's - is written down the same way)
+  GM.recordRun = recordRun;
 
   // ---------------- world ambience ----------------
   const flameAcc = new Map();

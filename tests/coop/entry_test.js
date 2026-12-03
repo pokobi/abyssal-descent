@@ -1,8 +1,8 @@
 'use strict';
-// The ways into co-op: the solo title's button, an address with ?coop (index.html moves it to coop.html), the invite link a host copies at the
-// hall's bell (coop.html?join=CODE, also the form of the links already handed out: straight into the friend's hall), and the way back to solo
-// from the bell. The co-op page stands in the hall of descent at once (js/coop/hall.js). Rooms run on the local test line (&local=1): no
-// broker is reached.
+// The ways in, now that the game is one page (index.html): its title has 入る and 設定 only, and the shared game is reached from the hall
+// (the friends' bell). The old addresses still lead somewhere sensible: coop.html (and index.html?coop) to the hall, an old room link
+// (coop.html?join=CODE) on to that code, an invite link (?f=CODE) to the friends' screen with the code filled in. A guest who leaves stands
+// in its own hall again, alone. Everything runs on the local test line (cdp.js sets it): no broker is reached.
 //   COOP_PORT=n node tests/coop/entry_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
@@ -10,94 +10,73 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const PORT = +process.env.COOP_PORT || 8796, ORIGIN = `http://127.0.0.1:${PORT}`;
 const fails = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const coopReq = (u) => /\/js\/coop\/|peerjs|coop\.html/i.test(u);
-const broker = (u) => /peerjs\.com|0\.peerjs/i.test(u);
-const SOLO = "typeof G.Coop === 'undefined' && typeof Peer === 'undefined' && typeof CoopNet === 'undefined' && typeof COOP_VER === 'undefined' && !document.getElementById('coop-lobby')"
+const netReq = (u) => /peerjs/i.test(u);
+// the page alone: the room's parts loaded but not acting, Storage the browser's own
+const ALONE = "!!G.Coop && !G.Coop.net && !G.Coop._inRoom && !G.Coop.live && !G.Coop.inRoom() && (!G.Coop.lobbyEl || G.Coop.lobbyEl.style.display === 'none')"
   + " && ['getItem', 'setItem', 'removeItem'].every((k) => /\\[native code\\]/.test(Storage.prototype[k].toString()))";
-// the co-op page up: standing in its hall
-const HALL = "window.G && G.Coop && G.Lobby && G.Lobby.active && G.Coop.hall && !!document.getElementById('coop-hall')";
+// standing in the hall
+const HALL = "window.G && G.Coop && G.Lobby && G.Lobby.active && G.game.state !== 'title'";
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const open = async (url) => { const p = await ch.page('about:blank'); await p.send('Network.enable'); await p.send('Page.navigate', { url }); return p; };
-  // the bell rung (its dialog over the hall), then one of its buttons pressed, the name box filled first when given
-  const bell = (p) => p.eval("G.game.debug = true; G.Lobby.open('bell'); 1");
-  const press = (p, id, name) => p.eval(`(() => { const n = document.getElementById('cl-name'); if (n && ${JSON.stringify(name || '')}) n.value = ${JSON.stringify(name || '')}; document.getElementById('${id}').click(); return 1; })()`);
+  const pages = [];
   try {
-    // ---- 1. the solo title has the way in; pressing it opens the co-op page, standing in its hall ----
-    const s = await open(ORIGIN + '/index.html');
+    // ---- 1. the title: 入る and 設定, on screen, neither over the other; nothing of the network asked for ----
+    const s = await open(ORIGIN + '/index.html'); pages.push(s);
     await s.until("window.G && G.game && G.game.state === 'title'", 90000);
     await s.booted();
-    check(await s.eval(SOLO) && !s.reqs.some(coopReq), 'the solo page has nothing of co-op in it and asked for none of it');
-    const btn = await s.eval(`(() => { const b = document.getElementById('t-mp'); if (!b) return null; const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      const over = [...document.querySelectorAll('.title-menu .btn')].filter((o) => o !== b).some((o) => { const q = o.getBoundingClientRect(); return q.x < r.right && r.x < q.right && q.y < r.bottom && r.y < q.bottom; });
-      return { text: b.textContent, w: r.width, h: r.height, inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, top: !!hit && (hit === b || b.contains(hit)), over }; })()`);
-    console.log('button', JSON.stringify(btn));
-    check(!!btn && /協力プレイ/.test(btn.text) && btn.inView && btn.top && !btn.over && btn.h >= 28, 'the solo title shows a 協力プレイ button, on screen, not covered, not over another button');
-    await s.eval("document.getElementById('t-mp').click(); 1");
-    await s.until(`location.pathname === '/coop.html' && ${HALL}`, 120000);
-    await s.booted();
-    check(await s.eval('!G.Coop.net && !G.Coop._inRoom && G.Coop.lobbyEl.style.display === "none"'), 'the button opened the co-op page (coop.html): standing in the hall, alone, nothing over it');
-    check(!s.reqs.some(broker), 'the page reached no broker before a room was asked for');
-    // ---- 2. the bell goes back to solo, and that page has nothing of co-op ----
-    const n0 = s.reqs.length;
-    await bell(s); await sleep(300);
-    check(await s.eval("['cl-name', 'cl-host', 'cl-code', 'cl-join', 'cl-solo'].every((i) => !!document.getElementById(i))"), 'the bell: name, make a room, the code and join, back to solo');
-    await press(s, 'cl-solo');
-    await s.until("location.pathname === '/index.html' && window.G && G.game && G.game.state === 'title'", 90000);
-    await s.booted();
-    check(await s.eval(SOLO), 'back on the solo title: no co-op code, no lobby, Storage not wrapped');
-    check(!s.reqs.slice(n0).some(coopReq), 'the solo page after co-op asked for nothing of co-op ' + s.reqs.slice(n0).filter(coopReq).slice(0, 3).join(' '));
-    s.close();
-    // ---- 3. a room made from an index.html?coop address ----
-    // (what index.html had run when it was left: noted in the tab's sessionStorage, which the move keeps. The browser's look-ahead may
-    // already be fetching the files named further down - only fetched, never run, as the rest of the page is turned to text)
-    const h = await ch.page('about:blank'); await h.send('Network.enable');
-    await h.send('Page.addScriptToEvaluateOnNewDocument', { source: "if (location.pathname === '/index.html' && /coop/.test(location.search)) { const f = () => { try { sessionStorage.setItem('wy_pre', JSON.stringify({ G: typeof window.G, THREE: typeof window.THREE, scripts: document.scripts.length })); } catch (e) {} }; document.addEventListener('DOMContentLoaded', f); addEventListener('pagehide', f); }" });
-    await h.send('Page.navigate', { url: ORIGIN + '/index.html?coop&local=1' });
-    await h.until(`location.pathname === '/coop.html' && ${HALL}`, 120000);
-    check(await h.eval("location.search === '?coop&local=1'"), 'index.html?coop moved to coop.html with its query');
-    const k = h.reqs.findIndex((u) => /\/coop\.html/.test(u)), early = h.reqs.slice(0, k).filter((u) => !/\/index\.html\?coop/.test(u));
-    console.log('fetched ahead before the move (not run)', early.length);
-    const pre = await h.eval("sessionStorage.getItem('wy_pre')");
-    console.log('index.html when it was left', pre);
-    check(k > 0 && !!pre && JSON.parse(pre).G === 'undefined' && JSON.parse(pre).THREE === 'undefined' && JSON.parse(pre).scripts === 1, 'index.html?coop ran none of the solo game before the move to coop.html');
+    const btns = await s.eval(`JSON.stringify([...document.querySelectorAll('.title-menu .btn')].map((b) => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return { id: b.id, h: r.height, inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, top: !!hit && (hit === b || b.contains(hit)) }; }))`).then(JSON.parse);
+    console.log('title', JSON.stringify(btns));
+    check(btns.map((b) => b.id).join(',') === 't-enter,t-settings' && btns.every((b) => b.inView && b.top && b.h >= 28), 'the title: 入る and 設定 only, on screen, not covered');
+    check(await s.eval(ALONE + " && CoopNet.station.state === 'off'") && !s.reqs.some(netReq), 'the title alone: the station not up, nothing of the network asked for');
+    // ---- 2. 入る: the hall alone, the station up (the friend code its address) ----
+    await s.eval("document.getElementById('t-enter').click(); 1");
+    await s.until(`${HALL} && CoopNet.station.state === 'up'`, 60000);
+    check(await s.eval(ALONE + ' && CoopNet.station.id === G.Coop.Friends.code() && /^[A-Z2-9]{8}$/.test(CoopNet.station.id)'), 'into the hall: alone, the station up at the friend code ' + await s.eval('CoopNet.station.id'));
+    check(!s.reqs.some(netReq), 'the test line: no network library fetched');
+    await s.close();
+    // ---- 3. the old addresses: coop.html and index.html?coop stand in the hall, alone; the address is the page's own after ----
+    const o1 = await open(ORIGIN + '/coop.html'); pages.push(o1);
+    await o1.until(`${HALL} && location.pathname === '/index.html'`, 120000);
+    await o1.booted();
+    check(await o1.eval(ALONE + " && location.search === ''"), 'coop.html: moved to index.html, standing in the hall alone, the address cleaned ' + await o1.eval('location.search'));
+    await o1.close();
+    const o2 = await open(ORIGIN + '/index.html?coop'); pages.push(o2);
+    await o2.until(HALL, 120000);
+    await o2.booted();
+    check(await o2.eval(ALONE + " && location.search === ''"), 'index.html?coop (an old address): standing in the hall alone');
+    await o2.close();
+    // ---- 4. an old room link (coop.html?join=CODE): on to that code. A test's room (?room=X&host=1) takes anyone ----
+    const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', room = 'E' + Array.from({ length: 6 }, () => AL[Math.floor(Math.random() * AL.length)]).join('');
+    const h = await open(`${ORIGIN}/index.html?room=${room}&host=1&name=Host`); pages.push(h);
+    await h.until(`${HALL} && G.Coop.role === 'host' && G.Coop._inRoom && CoopNet.station.id === '${room}'`, 120000);
     await h.booted();
-    await bell(h); await sleep(300);
-    await press(h, 'cl-host', 'Host');
-    await h.until("G.Coop.role === 'host' && !!G.Coop.code && G.Coop._inRoom && G.Coop.hall", 30000);
-    const code = await h.eval('G.Coop.code');
-    await h.eval("Object.defineProperty(navigator, 'clipboard', { value: { writeText: (u) => { window.__link = u; return Promise.resolve(); } }, configurable: true }); 1");
-    await bell(h); await sleep(300);
-    await h.eval("document.getElementById('cl-link').click(); 1");
-    const link = await h.until('window.__link', 5000);
-    console.log('invite link', link);
-    check(link === `${ORIGIN}/coop.html?join=${code}`, 'the invite link is coop.html?join=CODE');
-    await h.eval('G.Coop.UI.closeModal(); 1');
-    // ---- 4. guests: the invite link as it is (the old form too): straight into the room; and an index.html?coop&join= address ----
-    const g1 = await open(link + '&local=1');
+    const g1 = await open(`${ORIGIN}/coop.html?join=${room}&name=G1`); pages.push(g1);
     await g1.until(`${HALL} && G.Coop.role === 'guest' && G.Coop.id >= 1 && G.Coop._inRoom`, 120000);
     await g1.booted();
-    check(true, 'a guest came in by the invite link (coop.html?join=), straight into the hall of the room');
-    const g2 = await open(`${ORIGIN}/index.html?coop&join=${code}&local=1`);
-    await g2.until(`location.pathname === '/coop.html' && ${HALL} && G.Coop.id >= 1 && G.Coop._inRoom`, 120000);
+    check(await g1.eval("location.pathname === '/index.html' && !/join/.test(location.search)"), 'an old room link (coop.html?join=): straight into that room\'s hall');
+    const g2 = await open(`${ORIGIN}/index.html?coop&join=${room}&name=G2`); pages.push(g2);
+    await g2.until(`${HALL} && G.Coop.id >= 1 && G.Coop._inRoom`, 120000);
     await g2.booted();
     await h.until('G.Coop.players.size === 3', 20000).catch(() => 0);
-    check(await h.eval('G.Coop.players.size') === 3, 'a guest came in by index.html?coop&join=; the room has 3');
-    // ---- 5. a guest leaves the room, standing alone in the hall; then goes back to solo from the bell ----
-    await g2.eval('G.Coop.quit(); 1');
-    await g2.until(`location.pathname === '/coop.html' && location.search.indexOf('room') < 0 && location.search.indexOf('join') < 0 && ${HALL} && !G.Coop._inRoom`, 120000);
+    check(await h.eval('G.Coop.players.size') === 3, 'index.html?coop&join= too; the room has 3');
+    check(await g2.eval('CoopNet.station.temp') === true, 'a second tab of the same browser stands on an address of its own for now (not the friend code)');
+    // ---- 5. a guest leaves: its own hall again, alone; the room has 2 ----
+    await g2.eval('window.__old = 1; G.Coop.quit(); 1');
+    await g2.until(`!window.__old && ${HALL} && !G.Coop._inRoom && !/room|join/.test(location.search)`, 120000);
     await g2.booted();
+    await g2.until(ALONE, 20000).catch(() => 0);
+    check(await g2.eval(ALONE), 'the one who left stands in its own hall, alone');
     await h.until('G.Coop.players.size === 2', 20000).catch(() => 0);
     check(await h.eval('G.Coop.players.size') === 2, 'the one who left is gone from the room');
-    const n2 = g2.reqs.length;
-    await bell(g2); await sleep(300);
-    await press(g2, 'cl-solo');
-    await g2.until("location.pathname === '/index.html' && window.G && G.game && G.game.state === 'title'", 90000);
-    await g2.booted();
-    check(await g2.eval(SOLO) && !g2.reqs.slice(n2).some(coopReq), 'out of the room, back to solo: nothing of co-op on the solo page');
-    const errs = [s, h, g1, g2].map((p) => p.errs).flat().filter((e) => !/peerjs|cdn\.jsdelivr/i.test(e));
+    // ---- 6. an invite link (?f=CODE): the friends' screen, the code filled in ----
+    const iv = await open(`${ORIGIN}/index.html?f=ABCD2345&fid=WXYZ6789`); pages.push(iv);
+    await iv.until(`${HALL} && !!document.getElementById('fr-add')`, 120000);
+    check(await iv.eval("document.getElementById('fr-add').value === 'ABCD-2345' && !/f=/.test(location.search.replace(/fid=/, ''))"), 'an invite link: the friends\' screen with its code filled in ' + await iv.eval("document.getElementById('fr-add').value"));
+    const errs = pages.map((p) => p.errs).flat().filter((e) => !/peerjs|cdn\.jsdelivr/i.test(e));
     check(!errs.length, 'no errors on any page ' + errs.slice(0, 3).join(' | '));
-    check(!h.reqs.concat(g1.reqs, g2.reqs).some(broker), 'no broker reached (the local line only)');
+    check(!pages.some((p) => p.reqs.some(netReq)), 'no network library fetched (the local line only)');
   } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `\nENTRY TEST FAILED (${fails.length})` : '\nENTRY TEST PASSED');
   process.exit(fails.length ? 1 : 0);

@@ -1,6 +1,7 @@
 'use strict';
 // What real play does to a room: bad messages, a tab put away and brought back (guest and host), a lost drawing context, a reload, joining
-// while the others change area / stand in a room / fight a guardian, a full room, another version, a broker that never answers, a closed channel,
+// while the others change area / stand in a room / fight a guardian, a full room, another build, a broker that never answers (and its script
+// blocked), a closed channel,
 // the host gone. Three pages: Host, G1, G2 (G2 draws for real, for the lost context).
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
@@ -22,7 +23,7 @@ const PORT = +process.env.COOP_PORT || 9951;
   const newErrs = (pg, n0) => pg.errs.slice(n0).join(' | ').slice(0, 400);
   // a guest page that joins (or a fresh page that is told to join later: join=false)
   const guest = async (n, join) => {
-    const pg = await ch.page(join === false ? `http://127.0.0.1:${PORT}/coop.html?name=${n}${tq}` : url(n));
+    const pg = await ch.page(join === false ? `http://127.0.0.1:${PORT}/index.html?hall=1&name=${n}${tq}` : url(n));
     await pg.booted();
     return pg;
   };
@@ -37,7 +38,7 @@ const PORT = +process.env.COOP_PORT || 9951;
       await h.until('window.G && G.Coop && G.Coop.role === "host" && G.game.state === "title"', 90000);
       await h.booted();
       await sleep(300);
-      const st = "JSON.stringify(window.G && G.Coop ? { id: G.Coop.id, role: G.Coop.role, inRoom: !!G.Coop._inRoom, net: !!G.Coop.net, ver: window.COOP_VER, err: (document.getElementById('cl-err') || {}).textContent, players: [...G.Coop.players.values()].map((p) => [p.id, p.name]), st: G.game.state } : 'no G')";
+      const st = "JSON.stringify(window.G && G.Coop ? { id: G.Coop.id, role: G.Coop.role, inRoom: !!G.Coop._inRoom, net: !!G.Coop.net, ver: window.BUILD, err: (document.getElementById('cl-err') || {}).textContent, players: [...G.Coop.players.values()].map((p) => [p.id, p.name]), st: G.game.state } : 'no G')";
       const why = async (e) => { for (const [n, p] of [['host', h], ['G1', g1], ['G2', g2]]) if (p) console.log(n, await p.eval(st).catch((x) => x.message)); throw e; };
       g1 = await guest('G1'); await g1.until('window.G && G.Coop && G.Coop.id >= 1', 90000).catch(why);
       g2 = await guest('G2');
@@ -139,14 +140,15 @@ const PORT = +process.env.COOP_PORT || 9951;
       check(await g2.eval('!G.Coop.players.has(1)'), 'and the other guest heard of it');
       await g1.until('document.getElementById("coop-back").style.display === "flex"', 25000);
       const txt = await g1.eval('document.getElementById("coop-back").textContent');
-      check(/入り直す/.test(txt), 'the guest that came back is told it was let go, with a way back in: ' + txt.slice(0, 80));
-      await g1.eval('document.getElementById("coop-rejoin").click(); 1');
-      await sleep(1500);
+      check(/入り直す/.test(txt) && /秒後に自動で入り直す/.test(txt), 'the guest that came back is told it was let go, with a way back in (by itself in a few seconds): ' + txt.slice(0, 80));
+      // (nothing pressed: it goes back in by itself)
+      await g1.eval('window.__old = 1');
+      await g1.until('!window.__old && !!window.G', 30000);
       await g1.booted();
       await g1.until('G.Coop && G.Coop.live && G.game.run && G.Coop.fpOk !== undefined', 60000);
       await g1.eval(off);
       const [same, a, b] = await seesSame(h, g1);
-      check(same && await g1.eval('G.Coop.fpOk'), `one click and it is back in the same area and world (${a} / ${b})`);
+      check(same && await g1.eval('G.Coop.fpOk'), `back in the same area and world (${a} / ${b})`);
       check(await h.eval('G.Coop.players.size') === 3, 'three again');
     });
 
@@ -213,9 +215,9 @@ const PORT = +process.env.COOP_PORT || 9951;
 
     await sec('another version', async () => {
       const v = await guest('V', false);
-      await v.eval(`window.COOP_VER = 'other'; G.Coop.open('${room}', false, 'V'); 1`);
-      await v.until('/バージョン/.test(document.getElementById("cl-err").textContent)', 20000).catch(() => {});
-      check(/バージョン/.test(await v.eval('document.getElementById("cl-err").textContent')), 'another version is told so');
+      await v.eval(`window.BUILD = 'other'; G.Coop.open('${room}', false, 'V'); 1`);
+      await v.until('/版が違う/.test(document.getElementById("cl-err").textContent)', 20000).catch(() => {});
+      check(/版が違う/.test(await v.eval('document.getElementById("cl-err").textContent')), 'another build is told so: ' + await v.eval('document.getElementById("cl-err").textContent'));
       // trying again from the same page starts over clean (a new page load), instead of wrapping the game twice
       await v.eval(`G.Coop.open('${room}', false, 'V'); 1`).catch(() => {});
       await sleep(1500);
@@ -228,23 +230,29 @@ const PORT = +process.env.COOP_PORT || 9951;
     });
 
     await sec('a broker that never answers', async () => {
+      // (the network of the real game - PeerJS - on these pages, put in place before the page runs: a broker that never answers, then its
+      // script not to be had. Nothing leaves the machine either way)
       const stub = "window.Peer = function () { const o = { on() { return o; }, destroy() {}, reconnect() {}, connect() { return { on() {} }; } }; return o; };";
-      for (const [nm, isHost] of [['PG', false], ['PH', true]]) {
-        const p = await ch.page(`http://127.0.0.1:${PORT}/coop.html?name=${nm}`);
+      const at = async (nm, pre, block) => {
+        const p = await ch.page('about:blank');
+        if (block) { await p.send('Network.enable'); await p.send('Network.setBlockedURLs', { urls: ['*peerjs*'] }); }
+        if (pre) await p.send('Page.addScriptToEvaluateOnNewDocument', { source: pre });
+        await p.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html?net=peer&name=${nm}` });
         await p.booted();
-        await p.eval(`${stub} CoopNet.WAIT = 2500; G.Coop.open('ZZZZZ', ${isHost}, '${nm}'); 1`);
-        await p.until('/つながりません/.test(document.getElementById("cl-err").textContent)', 12000).catch(() => {});
-        const t = await p.eval('document.getElementById("cl-err").textContent');
-        check(/つながりません/.test(t), `${isHost ? 'making' : 'joining'} a room with no answer ends in a message (${t.slice(0, 60)})`);
-        await p.close();
-      }
-      const p = await ch.page(`http://127.0.0.1:${PORT}/coop.html?name=PN`);
-      await p.booted();
-      await p.eval("window.Peer = undefined; G.Coop.open('ZZZZZ', false, 'PN'); 1").catch(() => {});
-      await sleep(800);
-      const t = await p.eval('document.getElementById("cl-err").textContent');
-      check(/PeerJS/.test(t), `no PeerJS (blocked script) ends in a message (${t.slice(0, 60)})`);
-      await p.close();
+        return p;
+      };
+      const p1 = await at('PG', stub);
+      await p1.eval("CoopNet.WAIT = 2500; G.Coop.open('ZZZZZ', false, 'PG'); 1");
+      await p1.until('/通信に繋がっていない/.test(document.getElementById("cl-err").textContent)', 12000).catch(() => {});
+      const t1 = await p1.eval('document.getElementById("cl-err").textContent');
+      check(/通信に繋がっていない/.test(t1), `joining with no answer from the broker ends in a message (${t1.slice(0, 60)})`);
+      await p1.close();
+      const p2 = await at('PN', '', true);
+      await p2.eval("CoopNet.WAIT = 2500; G.Coop.open('ZZZZZ', false, 'PN'); 1").catch(() => {});
+      await p2.until('/通信に繋がっていない/.test(document.getElementById("cl-err").textContent)', 12000).catch(() => {});
+      const t2 = await p2.eval('document.getElementById("cl-err").textContent');
+      check(/通信に繋がっていない/.test(t2) && !(await p2.eval('!!window.__loadFail')), `no PeerJS (its script blocked) ends in a message, not in "the game did not load" (${t2.slice(0, 60)})`);
+      await p2.close();
     });
 
     await sec('a channel that closes', async () => {

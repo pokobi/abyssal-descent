@@ -12,11 +12,13 @@
     try { return fn(); } finally { Math.random = m; }
   };
   // levels: what the level generator draws from Math.random must match too, and a boon of one player must not change the map of the other
+  // (in a shared run only: alone, the levels are solo's own)
   K.wrapLevels = function () {
     const L = G.LevelGen;
     for (const k of ['generate', 'shop', 'boss', 'room']) {
       const f = L[k];
       L[k] = function (...a) {
+        if (!K.live) return f.apply(L, a);
         const seed = a[1];
         // (the others are told first: building an area holds this page for some seconds on a slow machine, and that silence is not a lost line - core.js)
         if (K.building) K.building();
@@ -123,7 +125,10 @@
       if (!rp) return dp.call(C, amount, info);
       const i = info || {}, a = i.attacker;
       if (G.Shrine && G.Shrine.blockHurt && G.Shrine.blockHurt(i, rp.to || rp.pos)) return 0; // (a foe of the trial, the shrine's veil between it and that guest: shrine.js)
-      K.send({ t: 'dmg', a: r2(amount), s: i.src, e: i.elem, l: i.el || (i.src !== 'dot' && i.src !== 'react' && a && a.elAtk) || undefined, f: i.fixed ? 1 : 0, p: i.pos ? [r2(i.pos.x), r2(i.pos.y), r2(i.pos.z)] : null, n: a && a.def ? a.def.name : null }, rp.id);
+      // (the foe that struck goes with it - its id, where it stood and its size: what the guest's page counts of it is what solo counts, a 擲弾兵's
+      // weakness to one close by, thorns on it)
+      const ai = a && a.pos && !a.isPlayer ? [a._nid != null ? a._nid : -1, r2(a.pos.x), r2(a.pos.z), r2(a.radius || 0.5)] : undefined;
+      K.send({ t: 'dmg', a: r2(amount), s: i.src, e: i.elem, l: i.el || (i.src !== 'dot' && i.src !== 'react' && a && a.elAtk) || undefined, f: i.fixed ? 1 : 0, p: i.pos ? [r2(i.pos.x), r2(i.pos.y), r2(i.pos.z)] : null, n: a && a.def ? a.def.name : null, ai }, rp.id);
       return amount;
     };
     // the guardian: one player per attack, as with the mercenary; an area blow also catches whoever stands near its centre
@@ -149,9 +154,10 @@
       const sw = K.swap;
       hp.call(this, dmg, src, pos, elem);
       if (!K.live || !pos || this.dead || (src !== 'aoe' && src !== 'explosion')) return;
+      const a0 = this.parts[0] && this.parts[0].pos ? this.parts[0] : this, ai = [-1, r2(a0.pos.x), r2(a0.pos.z), r2(a0.radius || 0.5)];
       for (const rp of alivePlayers()) {
         if (rp === sw) continue;
-        if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name }, rp.id);
+        if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai }, rp.id);
       }
       if (sw && !P.dead && Math.hypot(tv0.x - pos.x, tv0.z - pos.z) < BS.SPLASH_R && Math.abs(tv0.y - pos.y) < 4) {
         const k = K.swap; K.swap = null;
@@ -162,6 +168,7 @@
     // a guardian is built the same on both sides, then its pose is sent out node by node
     const bs = BS.start;
     BS.start = function (id, level, world) {
+      if (!K.live) return bs.call(BS, id, level, world);
       const seed = (GM.seed ^ G.U.hashStr('bossbody' + GM.area)) >>> 0;
       const b = K.seeded(seed, () => bs.call(BS, id, level, world));
       const k = K.hpScale();
@@ -204,13 +211,19 @@
     // ---------------- areas ----------------
     const ea = GM.enterArea;
     GM.enterArea = function (n, kind) {
+      // (the host's own run, alone: solo's area - unless friends wait to come in at this one: then the run is a shared one from here, core.js K.takeWaiting)
+      const late = !K.live && K.takeWaiting ? K.takeWaiting() : null;
+      if (!K.live) return ea.call(GM, n, kind);
       known.clear(); K._cleared = false; K._engaged = false; K._objKey = '';
       if (P.dead) K.rise(P.pos, P.stats.maxHp * 0.5, false);
       K._svT = undefined;
       ea.call(GM, n, kind);
       scaleFoes();
       K.clearBossObjsHost();
-      K.send({ t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), pc: K._pcUsed || 1 });
+      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), pc: K._pcUsed || 1 };
+      if (late) { for (const id of K.players.keys()) if (id && !late.some((rp) => rp.id === id)) K.send(am, id); } else K.send(am);
+      // (those who waited: the area as it now stands, as one coming into a run under way is given it)
+      if (late) for (const rp of late) { if (K.players.has(rp.id)) K.lateJoin(rp.id, rp.name); }
     };
     // ---------------- more players, more foes (not tougher ones) ----------------
     // Each wave grows by the same share for every player beyond the first. The extra foes are drawn from the area's own pool with a stream of their own, so the seeded rolls
@@ -454,7 +467,7 @@
         const left = Object.keys(K.saved).filter((k) => K.saved[k].name === name && !here.has(k));
         if (left.length === 1) { snap = K.saved[left[0]]; delete K.saved[left[0]]; if (me) K.saved[saveKey(me)] = snap; } // (theirs from now on, under the new id)
       }
-      K.send({ t: 'late', pc: K._pcUsed || 1, n: GM.area, kind: GM.stage, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), route: GM.route, snap: (snap && snap.d) || null }, to);
+      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: K.fingerprint(), fi: K.fpInfo(), snap: (snap && snap.d) || null }, K.runState()), to);
     };
     K.handlers.need = function (m, from) { const e = known.get(m.id); if (e && e.alive) K.send({ t: 'es', a: [esRow(e)] }, from); };
     K.handlers.ready = function (m, from) {
@@ -464,6 +477,7 @@
       if (GM.bossEngaged) K.send({ t: 'engage' }, from);
       else if (G.world._hallOpen) K.send({ t: 'hall' }, from);
       if (GM.areaCleared) K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }, from);
+      if (GM.enrage.lv) K.send({ t: 'en', lv: GM.enrage.lv, d: GM.enrage.dmg, tm: GM.enrage.tm }, from); // (the fight's enrage as it stands: sent before only when it rose)
       K._objKey = ''; // (the objective as it stands goes out again at the next beat: a ritual's circles stand still while nobody is in them)
       K.catchUp(from);
     };

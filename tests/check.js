@@ -57,6 +57,7 @@ const T = {
   hall: ['tests/lobby_solo_test.js'],
   mythic: ['tests/mythic_armor_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
+  friends: ['tests/coop/friends_test.js'], entry: ['tests/coop/entry_test.js'], handoff: ['tests/coop/handoff_test.js'],
   clean: ['tests/clean_test.js'],
   lobby_look: ['tests/lobby_look_test.js'],
   arsenal: ['tests/arsenal_test.js'],
@@ -165,7 +166,11 @@ const MAP = [
   [/^js\/(nums|runplan|data_weapons|weapons|melee|enemies|bosses|abilities|inventory|pawn|midsave)\.js$|^js\/game\.js$|^tests\/nums_test\.js$/, ['nums']], // (the number curves: rarity steps, no forge levels and an old save's dropped, skill x1.15 a level, foes by level, the extra levels, damage ^0.5)
   [/^js\/(meta|player|classes|runplan|forge)\.js$|^css\/meta\.css$|^tests\/meta_test\.js$/, ['meta']], // (功績: the award once a run and its table, the old save's gift, buying and refunding, the caps, the kit it makes, the third 秘伝 card, the free reroll, the screens)
   [/^js\/coop\/(core|lobby|net)\.js$|^coop\.html$|^tests\/coop\/lobby_test\.js$/, ['lobby']], // (the lobby: two in a room, classes and ready seen by the other, the host's settings, the start, coming in late, leaving)
-  [/^js\/coop\/(core|lobby|net|hall)\.js$|^coop\.html$|^tests\/coop\/lobby_test\.js$/, ['lobby']], // (the room in the hall of descent: made at the bell, its code box, names, the host's difficulty, the lift's count, everyone down, coming in late by the lift, back after all down, the host leaving)
+  [/^js\/coop\/(core|lobby|net|hall|friends)\.js$|^coop\.html$|^tests\/coop\/lobby_test\.js$/, ['lobby']], // (the room in the hall of descent: alone in it solo's, names changed at the bell, the host's difficulty, the lift's count, everyone down, coming in late by the lift, back after all down, the host leaving)
+  // (friends: the code kept, a request and its answer, seen in the list, into a friend's hall or run in one press, the three rules of the door, a call, another build turned away; the ways in by address)
+  [/^js\/coop\/(core|net|hall|friends|lobby)\.js$|^(index|coop)\.html$|^tests\/coop\/(friends|entry)_test\.js$/, ['friends', 'entry']],
+  // (the host gone in a run: a guest goes on alone from the area's entrance, its kit kept)
+  [/^js\/coop\/(core|hall|host|client)\.js$|^js\/(game|midsave)\.js$|^tests\/coop\/handoff_test\.js$/, ['handoff']],
   // (the hall of descent shared: two in it see each other and each other's class, the host's difficulty reaches the guest, both aboard go down into the same run, back to the same hall after it)
   [/^js\/coop\/(core|lobby|net|hall|body|sync|fxsync|team|client|host)\.js$|^js\/lobby\.js$|^coop\.html$|^tests\/coop\/descent_lobby_test\.js$/, ['descent']],
   [/^js\/lobby\.js$/, ['hall', 'class', 'scope']], // (the class test and the scope test start their runs at the hall's bench and lift)

@@ -126,7 +126,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   }
   const room = 'S' + Math.random().toString(36).slice(2, 6).toUpperCase();
   const q = '&local=1&lat=30&jit=' + (process.env.COOP_JIT || 10);
-  const hostUrl = `${ORIGIN}/coop.html?room=${room}&host=1&name=Host${q}`, guestUrl = `${ORIGIN}/coop.html?room=${room}&name=Guest${q}`;
+  // (one page for solo and co-op: a test room by its address)
+  const hostUrl = `${ORIGIN}/index.html?room=${room}&host=1&name=Host${q}`, guestUrl = `${ORIGIN}/index.html?room=${room}&name=Guest${q}`;
   let h = null, g = null;
   const phase = async (name, fn) => {
     if (SKIP.has(name)) { console.log(`---- ${name}: skipped`); return; }
@@ -264,7 +265,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       const tk = await g.J(`const P = G.player, C = G.combat, V = (x, y, z) => new THREE.Vector3(x, y, z);
         const A = { pos: P.pos.clone().add(V(2, 0, 0)), radius: 0.5, def: { name: 'test' }, isEnemy: true, alive: true };
         const one = (fn) => { const o = []; for (let i = 0; i < 6; i++) { P.hp = P.stats.maxHp; P.invulnT = 0; P.dead = false; const h0 = P.hp; fn(); o.push(Math.round((h0 - P.hp) * 100) / 100); } P.hp = P.stats.maxHp; P.invulnT = 0; return o; };
-        const msg = one(() => G.Coop.handlers.dmg({ a: 20, s: 'melee', p: [A.pos.x, A.pos.y, A.pos.z], n: 'test' }));
+        const msg = one(() => G.Coop.handlers.dmg({ a: 20, s: 'melee', p: [A.pos.x, A.pos.y, A.pos.z], n: 'test', ai: [-1, A.pos.x, A.pos.z, A.radius] }));
         const solo = one(() => C.damagePlayer(20, { src: 'melee', attacker: A, pos: A.pos }));
         return { msg, solo, hurtMulWith: G.Classes.hurtMul({ src: 'melee', attacker: A }), hurtMulMsg: G.Classes.hurtMul({ src: 'melee' }) };`);
       await g.eval('G.game.dev = { god: true, speed: 1 }; 1');

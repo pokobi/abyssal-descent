@@ -1,0 +1,475 @@
+'use strict';
+// Friends, without a server of our own. Each player has a friend code (made once, kept in the save of the browser: 8 letters and digits
+// with none that look alike) - it is the address of this page's station on the network (net.js). Two players exchange codes (or an invite
+// link, ?f=CODE) once; after that each sees the other in a list while both have the game open, and goes to the other in one press.
+//   asking after a friend: a short line of kind 'f' to its station - { t: 'q', n: my name, v / bt: my build, rel: 'ok' (a friend) or 'out'
+//   (I ask to be one), s: my state (to a friend only) }. The answer: { t: 'st', n, v, bt, s } from a friend; { t: 'got' } - a request taken,
+//   or still waiting for an answer (nothing more is said to one not yet a friend); { t: 'x' } - not known there (removed, refused).
+//   calling a friend: { t: 'call', n, v, s } - a small notice there; taking it goes to the caller.
+//   What goes out: the name, the code (the address itself), and the state of play (where: the hall / a run / elsewhere, the difficulty,
+//   the area, how many are together, full, the rule of the door). Nothing else of the player, and nothing at all to an unknown code.
+// The rule of the door (who may come into your hall or run): 'open' every friend / 'ask' asked first / 'closed' nobody. A friend of a friend
+// who is with you (sent on to you by them, core.js) is held to the same rule.
+// How often: a friend is asked after every 8 s while this screen is open, 20 s while you stand in the hall, 60 s in a run; 4 lines at most
+// at once; 30 friends at most; a line gets 6 s to answer.
+(function () {
+  const K = G.Coop, U = G.U, esc = U.esc;
+  const N = () => window.CoopNet;
+  const LB = () => G.Lobby;
+  const qs = new URLSearchParams(location.search);
+  const F = (K.Friends = {});
+  const MAX_F = 30, AT_ONCE = 4, EVERY_OPEN = 8000, EVERY_HALL = 20000, EVERY_RUN = 60000, Q_WAIT = 6000;
+  const ALPHA = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
+  const wide = (s) => String(s || '').replace(/[Ａ-Ｚａ-ｚ０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  // a code as typed or pasted (a whole invite link gives its code; a hyphen or spaces are let be)
+  const cleanCode = (v) => { let s = wide(v).toUpperCase(); const m = /[?&]F=([A-Z0-9-]+)/.exec(s); if (m) s = m[1]; return s.replace(ALPHA, '').slice(0, 8); };
+  const show = (c) => (c && c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c || '');
+  const snd = (k, a) => { try { if (G.sfx && G.sfx[k]) G.sfx[k](a); } catch (e) { /* no sound now */ } };
+  const sfx = (k) => snd('ui', k);
+  // (a page with ?fid= is a test's player of its own: its list and name are kept apart from the browser's own)
+  const fid = cleanCode(qs.get('fid') || '').length === 8 ? cleanCode(qs.get('fid')) : '';
+  const KEY = 'abyss_friends_v1' + (fid ? '@' + fid : ''), NKEY = 'abyss_coop_name' + (fid ? '@' + fid : '');
+
+  // ---------------- what is kept ----------------
+  // { code, list: [{ c, n, st: 'ok' | 'out' (asked by me) | 'in' (asked of me), at }], pol, recent: [{ c, n, t }], block: [c] }
+  let rec = null;
+  const load = () => {
+    let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
+    if (!d || typeof d !== 'object') d = {};
+    d.code = fid || (typeof d.code === 'string' && cleanCode(d.code).length === 8 ? cleanCode(d.code) : N().code(8));
+    d.list = Array.isArray(d.list) ? d.list.filter((e) => e && typeof e.c === 'string' && e.c.length === 8 && /^(ok|out|in)$/.test(e.st)).slice(0, MAX_F * 2) : [];
+    d.pol = /^(open|ask|closed)$/.test(d.pol) ? d.pol : 'open';
+    d.recent = Array.isArray(d.recent) ? d.recent.filter((r) => r && typeof r.c === 'string').slice(0, 8) : [];
+    d.block = Array.isArray(d.block) ? d.block.filter((c) => typeof c === 'string').slice(0, 50) : [];
+    return d;
+  };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) { /* no storage: this page's life only */ } };
+  const R = () => rec || (rec = load(), save(), rec);
+  const entry = (c) => R().list.find((e) => e.c === c);
+  F.code = () => R().code;
+  F.link = () => location.origin + location.pathname + '?f=' + F.code();
+  F.isFriend = (c) => { const e = entry(c); return !!(e && e.st === 'ok'); };
+  F.blocked = (c) => R().block.includes(c);
+  F.list = () => R().list.slice();
+  F.policy = () => R().pol;
+  let tempName = '';
+  F.name = () => { if (tempName) return tempName; let n = ''; try { n = localStorage.getItem(NKEY) || ''; } catch (e) { /* none */ } return K.cleanName(n); };
+  // (temp: for this page only - a test's name in its address)
+  F.keepName = function (n) { tempName = ''; try { localStorage.setItem(NKEY, n); } catch (e) { /* no storage */ } };
+  F.setName = function (v, temp) {
+    const n = K.cleanName(v);
+    if (temp) { tempName = n; return n; }
+    F.keepName(n);
+    // (said to the room at once; in a run, from the next room on)
+    if (K.net && K._inRoom && !K.live) K.setName(n);
+    return n;
+  };
+
+  // ---------------- what friends are doing (heard, not kept) ----------------
+  // pres: c -> { on: the game open, s: its state, t: when heard, ver: '' or 'me' / 'you' / '?' (a build unlike ours: whose is the older), x: not known there }
+  const pres = new Map();
+  const asked = new Map(); // c -> when last asked
+  let lines = 0;
+  const myState = () => {
+    const g = G.game, run = K.live || K.soloRun();
+    const n = K.inRoom && K.inRoom() ? K.players.size : 1;
+    const s = { w: run ? 'run' : LB() && LB().active ? 'hall' : 'menu', d: G.Run.cur.id, lv: G.Run.cur.lv | 0, a: run ? g.area | 0 : 0, n, full: n >= K.MAX ? 1 : 0, pol: R().pol };
+    if (G.Tutorial && G.Tutorial.active) s.w = 'menu';
+    return s;
+  };
+  // a state from the other side, kept only in its plain parts
+  const takeState = (s) => {
+    if (!s || typeof s !== 'object') return null;
+    const D = G.Run.DIFFS;
+    return { w: /^(run|hall|menu)$/.test(s.w) ? s.w : 'menu', d: D[s.d] ? s.d : 'normal', lv: Math.max(0, Math.min(99, s.lv | 0)), a: Math.max(0, Math.min(999, s.a | 0)), n: Math.max(1, Math.min(8, s.n | 0)), full: s.full ? 1 : 0, pol: /^(open|ask|closed)$/.test(s.pol) ? s.pol : 'open' };
+  };
+  const olderOf = (bt) => { const mine = K.bt(); if (!bt || !mine || Math.abs(bt - mine) < 60000) return '?'; return bt < mine ? 'me' : 'you'; };
+  const heard = (c, m) => {
+    const p = pres.get(c) || {};
+    p.on = true; p.t = performance.now(); p.x = false;
+    if (m && m.v !== undefined) p.ver = String(m.v) === K.ver() ? '' : olderOf(+m.bt || 0);
+    if (m && m.s) p.s = takeState(m.s);
+    pres.set(c, p);
+  };
+  const nameOf = (v) => K.cleanName(typeof v === 'string' ? v : '');
+
+  // ---------------- asking ----------------
+  // why: '' (the usual look), 'req' (a request just made: its answer is said)
+  function ask(c, why) {
+    const e = entry(c); if (!e || e.st === 'in') return;
+    if (N().station.state !== 'up' || N().station.temp) return;
+    asked.set(c, performance.now());
+    lines++;
+    const l = N().connect(c, 'f');
+    let done = false;
+    const end = (what) => {
+      if (done) return; done = true; lines--;
+      try { l.close(); } catch (e2) { /* gone */ }
+      if (what === 'none') { const p = pres.get(c) || {}; p.on = false; p.t = performance.now(); pres.set(c, p); if (why === 'req') say(`📨 ${show(c)} は今ゲームを開いていない。開いている時に届ける`); }
+      repaint();
+    };
+    const tm = setTimeout(() => end('none'), Q_WAIT);
+    l.onopen = () => { const ee = entry(c); if (!ee) { end(); return; } const m = { t: 'q', n: F.name(), v: K.ver(), bt: K.bt(), rel: ee.st === 'ok' ? 'ok' : 'out' }; if (ee.st === 'ok') m.s = myState(); l.send(m); };
+    l.ondata = (m) => {
+      if (!m || done) return;
+      clearTimeout(tm);
+      const ee = entry(c);
+      if (m.t === 'st' && ee) {
+        if (ee.st === 'out') { ee.st = 'ok'; say(`👥 ${nameOf(m.n)} とフレンドになった`, 'good'); }
+        ee.n = nameOf(m.n); save(); heard(c, m);
+      } else if (m.t === 'got' && ee) {
+        const p = pres.get(c) || {}; p.on = true; p.t = performance.now(); pres.set(c, p);
+        if (why === 'req') say(`📨 ${show(c)} に申請を届けた。承諾されると一覧に入る`, 'good');
+      } else if (m.t === 'x' && ee) {
+        const p = pres.get(c) || {}; p.x = true; p.on = true; p.t = performance.now(); pres.set(c, p);
+        if (why === 'req') { say(`📨 ${show(c)} には申請できなかった`); R().list = R().list.filter((x) => x !== ee); save(); }
+      }
+      end();
+    };
+    l.onclose = () => { clearTimeout(tm); end(l.na ? 'none' : ''); };
+  }
+  // who is due to be asked after, now
+  function poll() {
+    const S = N().station; if (S.state !== 'up' || S.temp) return;
+    const now = performance.now(), every = scr() ? EVERY_OPEN : LB() && LB().active ? EVERY_HALL : EVERY_RUN;
+    for (const e of R().list) {
+      if (lines >= AT_ONCE) break;
+      if (e.st === 'in') continue;
+      if (now - (asked.get(e.c) || -1e9) >= every) ask(e.c);
+    }
+  }
+
+  // ---------------- asked ----------------
+  let inN = 0, inT = 0;
+  function inbound(l) {
+    // (a burst of lines from anywhere is let be: forty a minute at most)
+    const now = performance.now(); if (now - inT > 60000) { inT = now; inN = 0; }
+    if (++inN > 40 || l.kind !== 'f') { l.close(); return; }
+    const c = l.id;
+    l.ondata = (m) => {
+      if (!m || typeof m !== 'object') return;
+      const e = entry(c), blocked = R().block.includes(c);
+      const reply = (r) => { l.send(r); setTimeout(() => { try { l.close(); } catch (e2) { /* gone */ } }, 3000); };
+      if (m.t === 'q') {
+        if (blocked || c.length !== 8) { reply({ t: 'x' }); return; }
+        if (!e) {
+          // a request from a code not known here: kept to be answered, and nothing told back but that it came
+          if (m.rel !== 'out' || R().list.length >= MAX_F * 2) { reply({ t: 'x' }); return; }
+          R().list.push({ c, n: nameOf(m.n), st: 'in', at: Date.now() }); save();
+          note({ key: 'req' + c, icon: '📨', text: `${esc(nameOf(m.n))} からフレンド申請`, sub: show(c), acts: [['承諾', () => F.accept(c)], ['あとで', null]], t: 20000 });
+          snd('chime'); repaint();
+          reply({ t: 'got' }); return;
+        }
+        if (e.st === 'in') { e.n = nameOf(m.n); save(); repaint(); reply({ t: 'got' }); return; }
+        if (e.st === 'out') { e.st = 'ok'; say(`👥 ${nameOf(m.n)} とフレンドになった`, 'good'); }
+        if (m.rel !== 'ok' && m.rel !== 'out') { reply({ t: 'x' }); return; }
+        e.n = nameOf(m.n); save(); heard(c, m); repaint();
+        reply({ t: 'st', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() });
+        return;
+      }
+      if (m.t === 'call') {
+        if (!e || e.st !== 'ok' || blocked) { reply({ t: 'x' }); return; }
+        heard(c, m); e.n = nameOf(m.n); save();
+        called.set(c, performance.now());
+        note({ key: 'call' + c, icon: '🔔', text: `${esc(e.n)} が呼んでいる`, sub: stateText(pres.get(c)), acts: [['合流する', () => F.join(c)], ['あとで', null]], t: 30000 });
+        snd('bell'); repaint();
+        reply({ t: 'st', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() });
+      }
+    };
+    setTimeout(() => { try { l.close(); } catch (e) { /* gone */ } }, 10000);
+  }
+  const called = new Map(); // c -> when it called
+
+  // ---------------- what a player does ----------------
+  // a request to the code typed (or the invite's): kept as asked, and sent now - or when that one is next seen
+  F.request = function (v) {
+    const c = cleanCode(v);
+    if (c.length !== 8) return '8文字のコードを入れる';
+    if (c === F.code()) return '自分のコード';
+    const e = entry(c);
+    if (e && e.st === 'ok') return 'もうフレンド';
+    if (e && e.st === 'in') { F.accept(c); return ''; }
+    if (R().list.filter((x) => x.st !== 'in').length >= MAX_F) return `フレンドは${MAX_F}人まで`;
+    R().block = R().block.filter((x) => x !== c);
+    if (!e) R().list.push({ c, n: '', st: 'out', at: Date.now() });
+    save(); ask(c, 'req'); repaint();
+    return '';
+  };
+  F.accept = function (c) {
+    const e = entry(c); if (!e || e.st !== 'in') return;
+    if (R().list.filter((x) => x.st !== 'in').length >= MAX_F) { say(`フレンドは${MAX_F}人まで`); return; }
+    e.st = 'ok'; save(); unnote('req' + c); sfx('select');
+    say(`👥 ${e.n || show(c)} とフレンドになった`, 'good');
+    ask(c); repaint();
+  };
+  F.remove = function (c, block) {
+    R().list = R().list.filter((x) => x.c !== c); pres.delete(c);
+    if (block && !R().block.includes(c)) R().block.push(c);
+    save(); unnote('req' + c); repaint();
+  };
+  F.setPolicy = function (p) { if (/^(open|ask|closed)$/.test(p)) { R().pol = p; save(); repaint(); } };
+  // a friend called over: a small notice on its screen
+  const callT = new Map();
+  F.call = function (c) {
+    const e = entry(c); if (!e || e.st !== 'ok') return;
+    if (performance.now() - (callT.get(c) || -1e9) < 15000) { say('🔔 さっき呼んだ'); return; }
+    callT.set(c, performance.now());
+    const l = N().connect(c, 'f');
+    l.onopen = () => l.send({ t: 'call', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() });
+    l.ondata = (m) => { if (m && m.t === 'st') { heard(c, m); say(`🔔 ${e.n} を呼んだ`, 'good'); } else if (m && m.t === 'x') say('🔔 呼べなかった'); try { l.close(); } catch (e2) { /* gone */ } repaint(); };
+    l.onclose = () => { if (l.na) { const p = pres.get(c) || {}; p.on = false; pres.set(c, p); say(`🔔 ${e.n} は今ゲームを開いていない`); repaint(); } };
+    sfx('select');
+  };
+  // to a friend: into its hall, or its run under way. Leaving where you are is asked first
+  F.join = function (c) {
+    const e = entry(c), p = pres.get(c) || {};
+    if (!e || e.st !== 'ok') return;
+    if (p.ver) { say(p.ver === 'me' ? '版が違う — こちらのページが古い。読み込み直してください' : p.ver === 'you' ? '版が違う — 相手のページが古い' : '版が違う'); return; }
+    if (K.role === 'guest' && K.code === c && K._inRoom) { say('もう一緒にいる'); return; }
+    unnote('call' + c);
+    const g = G.game;
+    const go = () => {
+      if (!K._opens && LB() && LB().active && !K.live) { close(); K.open(c, false, F.name()); return; }
+      // (a run left: a solo one kept to go on with where it can be, else ended as giving it up ends it - its records and 功績, once)
+      try {
+        if (K.soloRun() && g.canSuspend && g.canSuspend()) G.MidSave.tick();
+        else if (g.run && !g.run.lobby) { if (g.slot && !K.live) g.clearRun(); if (g.recordRun && !g.run._rec) { g.run._rec = 1; g.recordRun(); } if (G.Meta) G.Meta.award({ end: 'quit' }); }
+      } catch (e2) { console.error(e2); }
+      g.debug = true; location.href = K.pageUrl(null, false, c);
+    };
+    const confirm = (html, yes) => G.ui.choice(`${esc(e.n || show(c))} の所へ`, html, [{ icon: '👥', label: yes, onPick: go }, { icon: '↩', label: 'やめる', onPick: () => F.open(back0) }], () => F.open(back0));
+    if (K.live) { confirm('今の冒険から抜けて、合流する。', '抜けて合流する'); return; }
+    if (K.soloRun()) {
+      const keep = g.canSuspend && g.canSuspend();
+      confirm(keep ? '今の冒険はここで中断し、記録に残る（続きから再開できる）。' : '今の冒険はここで終わる。', '中断して合流する');
+      return;
+    }
+    if (K.inRoom && K.inRoom()) { confirm(K.role === 'host' ? '今いる仲間は、それぞれの降下口へ戻る。' : '今の仲間から抜ける。', '合流する'); return; }
+    sfx('select'); go();
+  };
+  // (asked by the knock of one wanting to come in - core.js: friends and those vouched for, by the rule of the door)
+  const okUntil = {};
+  F.admit = function (k, l, vouched) {
+    const c = l.id, e = entry(c);
+    if (R().block.includes(c)) return { no: 'nf' };
+    if (!(e && e.st === 'ok') && !vouched) return { no: 'nf' };
+    if (e && e.st === 'ok' && typeof k.n === 'string') { e.n = nameOf(k.n); save(); }
+    const pol = R().pol;
+    if (pol === 'closed') return { no: 'closed' };
+    if (pol === 'ask' && !(okUntil[c] > performance.now())) {
+      return new Promise((ok) => {
+        let done = false;
+        const fin = (yes) => { if (done) return; done = true; unnote('adm' + c); if (yes) okUntil[c] = performance.now() + 120000; ok(yes ? { ok: 1 } : { no: 'deny' }); repaint(); };
+        pending.set(c, { n: nameOf(k.n), fin });
+        note({ key: 'adm' + c, icon: '🚪', text: `${esc(nameOf(k.n))} が入りたがっている`, sub: vouched && !(e && e.st === 'ok') ? '仲間のフレンド' : '', acts: [['入れる', () => fin(true)], ['断る', () => fin(false)]], t: 30000, onEnd: () => fin(false) });
+        snd('chime'); repaint();
+        setTimeout(() => { pending.delete(c); fin(false); }, 30000);
+      });
+    }
+    return { ok: 1 };
+  };
+  const pending = new Map(); // c -> { n, fin }: one at the door, waiting for the answer
+  // the invite link (?f=CODE): asked first whether to send the request
+  F.invited = function (c) {
+    if (c.length !== 8 || c === F.code()) return;
+    const e = entry(c);
+    if (e && e.st === 'ok') { say(`👥 ${e.n || show(c)} はもうフレンド`, 'good'); return; }
+    F.open(null, c);
+  };
+  // the people met in a room (their station is a friend code: a stand-in of a second tab is not kept)
+  function met() {
+    if (!K.inRoom || !K.inRoom()) return;
+    for (const rp of K.players.values()) {
+      const c = rp.addr; if (rp.id === K.id || !c || c.length !== 8 || c === F.code()) continue;
+      const r = R().recent.find((x) => x.c === c);
+      if (r && r.n === rp.name && Date.now() - r.t < 60000) continue;
+      R().recent = [{ c, n: rp.name, t: Date.now() }].concat(R().recent.filter((x) => x.c !== c)).slice(0, 8);
+      save();
+    }
+  }
+
+  // ---------------- notices ----------------
+  const CSS = `
+  #fr-notes{position:fixed;right:14px;top:96px;z-index:8700;display:flex;flex-direction:column;gap:8px;width:min(300px,80vw);pointer-events:none;font-family:var(--serif)}
+  #fr-notes .fr-n{pointer-events:auto;display:grid;grid-template-columns:34px 1fr;gap:4px 10px;align-items:center;padding:10px 12px;color:#efe2c4;border:1px solid #070605;border-radius:2px;
+    background:linear-gradient(180deg,rgba(34,30,25,.96),rgba(15,13,10,.97));box-shadow:inset 0 0 0 1px rgba(201,164,92,.45),0 8px 22px rgba(0,0,0,.6);animation:frIn .25s both}
+  #fr-notes .fr-n > i{grid-row:span 2;width:34px;height:34px;display:grid;place-items:center;font-style:normal;font-size:17px;border-radius:50%;background:radial-gradient(circle at 50% 40%,rgba(60,48,30,.9),rgba(12,10,7,.95));box-shadow:inset 0 0 0 1px rgba(201,164,92,.5)}
+  #fr-notes .fr-n b{font-size:14px;color:#f3e3bd;letter-spacing:.03em}
+  #fr-notes .fr-n small{font-size:11px;color:#a99d88}
+  #fr-notes .fr-n div{grid-column:2;display:flex;gap:6px;margin-top:4px}
+  #fr-notes .fr-n .btn{min-height:30px;padding:3px 12px;font-size:13px}
+  @keyframes frIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+  html.m #fr-notes{top:calc(var(--u,1px)*110);zoom:.8}
+  .fr-wrap{width:min(860px,95vw)}
+  .fr-me{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;padding:12px 14px;background:rgba(10,8,6,.62);border:1px solid rgba(170,138,84,.3);border-radius:3px}
+  .fr-code{font:700 26px 'Cinzel',var(--serif);letter-spacing:.18em;color:var(--gold2);text-shadow:0 1px 0 #000,0 0 14px rgba(201,164,92,.25)}
+  .fr-code small{display:block;font:500 11px var(--serif);letter-spacing:.1em;color:var(--dim)}
+  .fr-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .fr-in{flex:1;min-width:150px;height:38px;padding:0 10px;font:600 16px var(--serif);color:#f3e3bd;background:rgba(0,0,0,.45);border:1px solid rgba(170,138,84,.4);border-radius:2px;outline:none}
+  .fr-in:focus{border-color:var(--gold2)}
+  .fr-in.code{font-family:'Cinzel',var(--serif);letter-spacing:.14em;text-transform:uppercase}
+  .fr-err{min-height:16px;font-size:12px;color:#f09a7a}
+  .fr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:8px}
+  .fr-card .mt-ic{position:relative}
+  .fr-card .mt-ic::after{content:'';position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#4a4238;box-shadow:0 0 0 2px #0c0a07}
+  .fr-card.on .mt-ic::after{background:#8fd07a;box-shadow:0 0 0 2px #0c0a07,0 0 8px rgba(143,208,122,.6)}
+  .fr-card.run .mt-ic::after{background:#e0b050}
+  .fr-card.off{opacity:.72}
+  .fr-card .mt-act{flex-direction:row;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .fr-card .mt-tx small.bad{color:#f0a084}
+  .fr-pol{display:flex;gap:6px;flex-wrap:wrap}
+  .fr-pol .btn.on{box-shadow:inset 0 0 0 1px var(--gold2),0 0 10px rgba(201,164,92,.3);color:var(--gold2)}
+  .fr-note{font-size:12px;color:var(--dim);line-height:1.6}
+  html.m .fr-list{grid-template-columns:1fr}
+  html.m .fr-me{grid-template-columns:1fr}
+  `;
+  let notesEl = null;
+  const notes = new Map();
+  function note(o) {
+    if (!notesEl) return;
+    unnote(o.key);
+    const d = document.createElement('div'); d.className = 'fr-n';
+    d.innerHTML = `<i>${o.icon}</i><b>${o.text}</b><small>${esc(o.sub || '')}</small>${o.acts ? `<div>${o.acts.map(([t], i) => `<button class="btn small${i ? '' : ' primary'}" data-i="${i}">${esc(t)}</button>`).join('')}</div>` : ''}`;
+    d.querySelectorAll('[data-i]').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); const a = o.acts[+b.dataset.i]; unnote(o.key, true); sfx('click'); if (a && a[1]) a[1](); }; });
+    notesEl.appendChild(d);
+    const tm = setTimeout(() => unnote(o.key), o.t || 8000);
+    notes.set(o.key, { d, tm, onEnd: o.onEnd });
+    while (notesEl.children.length > 3) { const k = [...notes.keys()][0]; unnote(k); }
+  }
+  function unnote(key, picked) { const n = notes.get(key); if (!n) return; notes.delete(key); clearTimeout(n.tm); n.d.remove(); if (!picked && n.onEnd) n.onEnd(); }
+  const say = (t, cls) => { try { G.ui.toast(t, cls || ''); } catch (e) { /* no screen yet */ } };
+
+  // ---------------- the screen (the bell, and the pause menu) ----------------
+  let back0 = null, scrEl = null, addFor = '';
+  const scr = () => !!(scrEl && scrEl.isConnected);
+  const D = (s) => (s && G.Run.DIFFS[s.d] ? (s.d === 'extra' ? G.Run.DIFFS.extra.name + s.lv : G.Run.DIFFS[s.d].name) : '');
+  function stateText(p) {
+    if (!p) return '確かめている…';
+    if (p.x) return '相手の一覧にいない';
+    if (!p.on) return '開いていない';
+    if (p.ver) return p.ver === 'me' ? '版が違う（こちらが古い）' : p.ver === 'you' ? '版が違う（相手が古い）' : '版が違う';
+    const s = p.s; if (!s) return '開いている';
+    const who = s.n > 1 ? `　${s.n}人` : '';
+    if (s.full) return `満員${who}`;
+    if (s.w === 'run') return `冒険中：${D(s)}・エリア${s.a}${who}`;
+    if (s.w === 'hall') return `降下口に居る${who}`;
+    return `開いている${who}`;
+  }
+  const canGo = (p) => !!(p && p.on && !p.x && !p.ver && p.s && !p.s.full && p.s.pol !== 'closed');
+  function card(e) {
+    const p = pres.get(e.c), on = p && p.on && !p.x, run = on && p.s && p.s.w === 'run';
+    const bad = p && (p.ver || p.x);
+    const go = canGo(p) && !(K.role === 'guest' && K.code === e.c && K._inRoom);
+    const here = K.role === 'guest' && K.code === e.c && K._inRoom;
+    const call = called.get(e.c) && performance.now() - called.get(e.c) < 60000;
+    return `<div class="mt-card fr-card${on ? ' on' : ' off'}${run ? ' run' : ''}${call ? ' own' : ''}" data-c="${e.c}"><div class="mt-ic">👤</div>
+      <div class="mt-tx"><b>${esc(e.n || show(e.c))}</b><small class="${bad ? 'bad' : ''}">${here ? '一緒にいる' : call ? '呼んでいる — ' + esc(stateText(p)) : esc(stateText(p))}</small></div>
+      <div class="mt-act">${go ? `<button class="btn small primary" data-go="${e.c}">合流する</button>` : ''}${on && !p.x && !here ? `<button class="btn small" data-call="${e.c}">呼ぶ</button>` : ''}<button class="mt-ref" data-rm="${e.c}">消す</button></div></div>`;
+  }
+  function body() {
+    const L = R().list, ok = L.filter((e) => e.st === 'ok'), inn = L.filter((e) => e.st === 'in'), out = L.filter((e) => e.st === 'out');
+    const S = N().station;
+    const rec2 = R().recent.filter((r) => !entry(r.c) && !R().block.includes(r.c));
+    let h = '';
+    if (pending.size) h += `<div class="mt-sec">入りたい人</div><div class="fr-list">${[...pending].map(([c, o]) => `<div class="mt-card own"><div class="mt-ic">🚪</div><div class="mt-tx"><b>${esc(o.n)}</b><small>${show(c)}</small></div><div class="mt-act fr-row"><button class="btn small primary" data-adm="${c}">入れる</button><button class="btn small" data-deny="${c}">断る</button></div></div>`).join('')}</div>`;
+    if (inn.length) h += `<div class="mt-sec">届いた申請</div><div class="fr-list">${inn.map((e) => `<div class="mt-card own"><div class="mt-ic">📨</div><div class="mt-tx"><b>${esc(e.n || '？')}</b><small>${show(e.c)}</small></div><div class="mt-act fr-row"><button class="btn small primary" data-acc="${e.c}">承諾</button><button class="mt-ref" data-no="${e.c}">断る</button></div></div>`).join('')}</div>`;
+    h += `<div class="mt-sec">フレンド ${ok.length ? ok.length + ' / ' + MAX_F : ''}</div>`;
+    h += ok.length ? `<div class="fr-list">${ok.map(card).join('')}</div>` : '<div class="fr-note">まだいない。相手のコードを上の欄に入れて申請する。</div>';
+    if (S.state === 'fail') h += `<div class="fr-note" style="color:#f0a084;margin-top:6px">通信に繋がっていない <button class="mt-ref" data-retry="1">もう一度</button></div>`;
+    else if (S.temp) h += '<div class="fr-note" style="margin-top:6px">このゲームは別のタブでも開いている。フレンドはそちらで。</div>';
+    if (out.length) h += `<div class="mt-sec">申請中</div><div class="fr-list">${out.map((e) => { const p = pres.get(e.c); return `<div class="mt-card"><div class="mt-ic">⏳</div><div class="mt-tx"><b>${show(e.c)}</b><small>${p && p.on ? '承諾を待っている' : '相手が開いている時に届ける'}</small></div><div class="mt-act"><button class="mt-ref" data-rm="${e.c}">取り消す</button></div></div>`; }).join('')}</div>`;
+    if (rec2.length) h += `<div class="mt-sec">最近一緒に潜った人</div><div class="fr-list">${rec2.map((r) => `<div class="mt-card"><div class="mt-ic">🕯</div><div class="mt-tx"><b>${esc(r.n)}</b><small>${show(r.c)}</small></div><div class="mt-act"><button class="btn small" data-add="${r.c}">申請する</button></div></div>`).join('')}</div>`;
+    return h;
+  }
+  F.open = function (back, addC) {
+    back0 = back || null; addFor = addC || addFor || '';
+    const g = G.game;
+    if (g.state === 'playing') { g.state = 'modal'; G.input.exitLock(); }
+    const pol = R().pol, P = [['open', 'いつでも入れる'], ['ask', '承諾してから'], ['closed', '入れない']];
+    const s = G.ui.screen(`<div class="panel mt-wrap fr-wrap"><h2>🔔 フレンド</h2>
+      <div class="mt-sec">自分</div>
+      <div class="fr-me"><div class="fr-row"><input class="fr-in" id="fr-name" maxlength="12" value="${esc(F.name())}" autocomplete="off" spellcheck="false" aria-label="名前"><button class="btn small" id="fr-rename">名前を変える</button></div>
+        <div class="fr-code" id="fr-code">${show(F.code())}<small>自分のコード</small></div>
+        <div class="fr-row"><button class="btn small" id="fr-link">招待リンクを写す</button><button class="btn small" id="fr-copy">コードを写す</button></div></div>
+      <div class="mt-sec">フレンドを足す</div>
+      <div class="fr-row"><input class="fr-in code" id="fr-add" maxlength="64" value="${esc(show(addFor))}" placeholder="相手のコード" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters"><button class="btn small primary" id="fr-req">申請する</button></div>
+      <div class="fr-err" id="fr-err">${addFor ? '招待リンクのコード。申請すると、相手が承諾した時に一覧に入る' : ''}</div>
+      <div id="fr-body">${body()}</div>
+      <div class="mt-sec">入り方</div>
+      <div class="fr-pol">${P.map(([k, t]) => `<button class="btn small${pol === k ? ' on' : ''}" data-pol="${k}">${t}</button>`).join('')}</div>
+      <div class="mt-foot"><button class="btn small" id="fr-rules">📜 決まり</button>${K.inRoom && K.inRoom() && K.role === 'guest' && !K.live ? '<button class="btn small" id="fr-leave">🚪 抜ける</button>' : ''}<button class="btn primary" id="fr-back">↩ 閉じる</button></div></div>`, 'dim mt-screen');
+    scrEl = s;
+    const $ = (q) => s.querySelector(q);
+    const name = $('#fr-name');
+    const rn = () => { const v = K.cleanName(name.value); if (v === F.name()) return; F.setName(v); name.value = F.name(); sfx('select'); say(`名前を ${F.name()} にした`, 'good'); };
+    $('#fr-rename').onclick = rn;
+    name.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) rn(); e.stopPropagation(); });
+    $('#fr-link').onclick = () => K.UI.copyLink($('#fr-link'), F.link());
+    $('#fr-copy').onclick = () => K.UI.copyLink($('#fr-copy'), F.code());
+    const add = $('#fr-add'), err = $('#fr-err');
+    add.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) $('#fr-req').click(); e.stopPropagation(); });
+    $('#fr-req').onclick = () => { const why = F.request(add.value); if (why) { err.textContent = why; sfx('deny'); return; } addFor = ''; err.textContent = ''; add.value = ''; sfx('select'); };
+    s.querySelectorAll('[data-pol]').forEach((b) => { b.onclick = () => { sfx('click'); F.setPolicy(b.dataset.pol); s.querySelectorAll('[data-pol]').forEach((x) => x.classList.toggle('on', x === b)); }; });
+    $('#fr-rules').onclick = () => { sfx('click'); const r = K.lobbyEl; if (r) { r.style.display = ''; r.classList.add('hall'); } const b = back0; K._rulesBack = () => F.open(b); K.UI.rules(); };
+    { const lv = $('#fr-leave'); if (lv) lv.onclick = () => { sfx('click'); G.ui.choice('抜けますか？', '自分の降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => F.open(back0)); }; }
+    $('#fr-back').onclick = () => { sfx('back'); close(); };
+    const k = (e) => { if (!s.isConnected) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); close(); } };
+    window.addEventListener('keydown', k, true);
+    wireBody(s);
+    // (everyone is asked after now: what the list says is fresh)
+    for (const e of R().list) if (e.st !== 'in' && performance.now() - (asked.get(e.c) || -1e9) > 3000) asked.set(e.c, -1e9);
+    if (N().station.state === 'off') K.station();
+    poll();
+    return s;
+  };
+  function wireBody(s) {
+    const on = (sel, fn) => s.querySelectorAll(sel).forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); fn(b); }; });
+    on('[data-go]', (b) => F.join(b.dataset.go));
+    on('[data-call]', (b) => F.call(b.dataset.call));
+    on('[data-rm]', (b) => { const c = b.dataset.rm, e = entry(c); sfx('click'); G.ui.choice(`${esc((e && e.n) || show(c))} を消す`, e && e.st === 'out' ? '申請を取り消す。' : '一覧から消す。相手の一覧には残る。', [{ icon: '🗑', label: '消す', onPick: () => { F.remove(c); F.open(back0); } }, { icon: '🚫', label: '消して、受け付けない', onPick: () => { F.remove(c, true); F.open(back0); } }], () => F.open(back0)); });
+    on('[data-acc]', (b) => F.accept(b.dataset.acc));
+    on('[data-no]', (b) => { sfx('click'); F.remove(b.dataset.no); });
+    on('[data-add]', (b) => { const why = F.request(b.dataset.add); if (why) say(why); });
+    on('[data-adm]', (b) => { const p = pending.get(b.dataset.adm); if (p) p.fin(true); pending.delete(b.dataset.adm); repaint(); });
+    on('[data-deny]', (b) => { const p = pending.get(b.dataset.deny); if (p) p.fin(false); pending.delete(b.dataset.deny); repaint(); });
+    on('[data-retry]', () => { sfx('click'); N().stop(); K.station(); repaint(); });
+  }
+  function repaint() {
+    if (!scr()) return;
+    const b = scrEl.querySelector('#fr-body'); if (!b) return;
+    const h = body(); if (b._h === h) return;
+    b._h = h; b.innerHTML = h; wireBody(b);
+  }
+  F.repaint = repaint;
+  function close() {
+    scrEl = null;
+    if (back0) { const b = back0; back0 = null; b(); return; }
+    G.ui.clearScreen();
+    const L = LB(); if (L && L.active) L.closeUI(); else if (G.game.state === 'modal') G.game.resume();
+  }
+  F.close = close;
+
+  // ---------------- installed by core.js, once the rest is in ----------------
+  F.install = function () {
+    R();
+    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    notesEl = document.createElement('div'); notesEl.id = 'fr-notes'; document.body.appendChild(notesEl);
+    N().oninbound = inbound;
+    // (the station is opened as you first stand in the hall; it stays up through runs)
+    const H = LB().hooks, en0 = H.onEnter;
+    H.onEnter = function () { if (en0) en0.apply(this, arguments); F.boot(); };
+    // the pause menu: the friends' screen
+    const pz = G.ui.pause;
+    G.ui.pause = function () {
+      pz.apply(this, arguments);
+      const col = document.querySelector('#screens .panel .col'), cx = document.querySelector('#p-codex');
+      if (!col || document.getElementById('p-friends')) return;
+      const b = document.createElement('button'); b.className = 'btn'; b.id = 'p-friends'; b.textContent = '👥 フレンド';
+      if (cx && cx.nextSibling) col.insertBefore(b, cx.nextSibling); else col.appendChild(b);
+      b.onclick = () => { sfx('open'); F.open(() => G.ui.pause()); };
+    };
+    N().onstate = () => repaint();
+    setInterval(() => { try { poll(); met(); } catch (e) { console.error(e); } }, 1000);
+  };
+  F.boot = function () { K.station(); };
+})();

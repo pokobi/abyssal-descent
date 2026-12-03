@@ -19,6 +19,10 @@
   #coop-chat div{padding:1px 6px;background:rgba(10,8,6,.5);border-radius:3px;transition:opacity .5s}
   #coop-chat div.sys{color:#c9bda6;font-size:12px}#coop-chat b{color:var(--pc,#ffd27a)}
   #coop-chatin{position:fixed;right:14px;bottom:145px;z-index:9100;width:330px;padding:6px 9px;background:#0c0a08;border:1px solid rgba(255,200,80,.6);border-radius:4px;color:#f2e6cc;font:600 13px 'Noto Sans JP',sans-serif;display:none;outline:none}
+  #coop-chat.up{bottom:208px}
+  #coop-quick{position:fixed;right:14px;bottom:179px;z-index:9100;display:none;flex-wrap:nowrap;justify-content:flex-end;gap:4px;pointer-events:none;font:600 12px 'Noto Sans JP',sans-serif}
+  #coop-quick span{padding:2px 7px;background:rgba(12,10,8,.88);border:1px solid rgba(190,158,94,.45);border-radius:3px;color:#e8d6b0;white-space:nowrap}
+  #coop-quick b{color:#ffd27a;margin-right:4px;font-weight:700}
   .coop-stats{margin:10px auto 0;border-collapse:collapse;font:600 12px 'Noto Sans JP',sans-serif;color:#e8d6b0}
   .coop-stats th{font-size:11px;color:#a99d88;font-weight:600;padding:2px 9px;border-bottom:1px solid rgba(220,190,130,.3)}
   .coop-stats td{padding:2px 9px;text-align:right}.coop-stats td:first-child{text-align:left;color:#ffd27a}
@@ -30,9 +34,12 @@
   K.installTeam = function () {
     const GM = G.game, P = G.player, I = G.input, FX = G.fx;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    const marks = el('div', 'coop-marks'), rv = el('div', 'coop-rv'), spec = el('div', 'coop-spec'), log = el('div', 'coop-chat'), input = el('input', 'coop-chatin');
+    const marks = el('div', 'coop-marks'), rv = el('div', 'coop-rv'), spec = el('div', 'coop-spec'), log = el('div', 'coop-chat'), input = el('input', 'coop-chatin'), quick = el('div', 'coop-quick');
     rv.innerHTML = '<span></span><div><i></i></div>';
-    input.maxLength = 80; input.placeholder = 'メッセージ（Enterで送信 / Escで閉じる）';
+    input.maxLength = 80; input.placeholder = 'Enterで送信・Escで閉じる・数字で合図';
+    // short calls: with the box open and nothing typed, a number key sends one at once
+    const QUICK = ['了解', '待って', 'こっちへ', '助けて', 'ありがとう', '先に行く'];
+    quick.innerHTML = QUICK.map((q, i) => `<span><b>${i + 1}</b>${q}</span>`).join('');
     const v = V();
 
     // ---------------- messages ----------------
@@ -48,7 +55,9 @@
       G.sfx.ui('click');
       if (K.role === 'host') K.relay(m, from);
     };
-    const closeChat = () => { K.chatting = false; input.style.display = 'none'; input.value = ''; input.blur(); };
+    const closeChat = () => { K.chatting = false; input.style.display = 'none'; quick.style.display = 'none'; log.classList.remove('up'); input.value = ''; input.blur(); };
+    const say = (x) => { K.send({ t: 'ch', n: K.name, i: K.id, x }); K.feed(`<b>${U.esc(K.name)}</b> ${U.esc(x)}`, false, K.id); };
+    K.say = say;
     // (in a run, and in the hall of descent while in a room: hall.js)
     const on = () => K.live || (K.hall && !!K.net);
     window.addEventListener('keydown', (e) => {
@@ -56,10 +65,12 @@
       if (K.chatting) {
         e.stopImmediatePropagation();
         if (e.isComposing) return; // (Enter that settles a Japanese conversion is not "send")
+        const qn = /^Digit[1-9]$/.test(e.code) && !input.value ? +e.code.slice(5) : 0;
+        if (qn && qn <= QUICK.length) { e.preventDefault(); say(QUICK[qn - 1]); closeChat(); return; }
         if (e.code === 'Enter') {
           e.preventDefault();
           const x = input.value.trim();
-          if (x) { K.send({ t: 'ch', n: K.name, i: K.id, x }); K.feed(`<b>${U.esc(K.name)}</b> ${U.esc(x)}`, false, K.id); }
+          if (x) say(x);
           closeChat();
         } else if (e.code === 'Escape') closeChat();
         return;
@@ -67,7 +78,7 @@
       // a boon choice stays up while the others go on: its inventory button also answers to the usual key
       if (GM.state === 'buff' && !e.repeat && (G.BIND.status.includes(e.code) || G.BIND.inventory.includes(e.code))) { const b = document.querySelector('#bs-inv'); if (b) { e.preventDefault(); b.click(); } return; }
       if (e.repeat || GM.state !== 'playing') return;
-      if (e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); K.clearKeys(); K.chatting = true; input.style.display = 'block'; input.focus(); }
+      if (e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); K.clearKeys(); K.chatting = true; input.style.display = 'block'; quick.style.display = 'flex'; log.classList.add('up'); input.focus(); }
     }, true);
     for (const t of ['keyup', 'keypress']) window.addEventListener(t, (e) => { if (K.chatting) e.stopImmediatePropagation(); }, true);
 
@@ -173,6 +184,8 @@
         m.children[2].textContent = Math.round(d) + 'm';
         const near = d < 16 && !rp.dead;
         place(m, v.clone().copy(rp.pos).setY(rp.pos.y + (rp.dead ? 0.7 : 2.6)), !near);
+        // (one standing where you stand: no mark pinned to the edge of the screen)
+        if (d < 1.2 && !rp.dead) m.style.display = 'none';
         // (a teammate's fall and return are announced once)
         if (rp._wd !== rp.dead) { if (rp._wd !== undefined) K.feed(`${U.esc(rp.name)} ${rp.dead ? 'が倒れた' : 'が起き上がった'}`, true); rp._wd = rp.dead; }
       }

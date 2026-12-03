@@ -195,7 +195,7 @@ async function hotGrate() {
       console.log(field, 'knocked off:', JSON.stringify(r));
       if (r.err) { check(false, `${field}: set up (${r.err})`); continue; }
       check(r.fell === 1 && !r.alive, `${field}: your knockback can still throw a foe into the void (it dies)`);
-      check(r.corpse && !r.overVoid && r.aboveFloor < 0.1 && r.dEdge < 8, `${field}: its body lies on the ground by the edge, ${r.dEdge} m from where it went over, and can be searched`);
+      check(r.corpse && !r.overVoid && r.aboveFloor < 0.1 && r.dEdge < 8, `${field}: its body lies on the ground by the edge, ${r.dEdge} m from where it went over`);
       // a flyer shot down over the void
       const f = await p.eval(`(async () => {
         const H = window.__H, P = G.player, w = G.world, edge = H.edgeCells();
@@ -210,7 +210,7 @@ async function hotGrate() {
         return JSON.stringify({ def: def.id, was, alive: e.alive, corpse: !!corpse, overVoid: w.voidBelow(e.pos.x, e.pos.y, e.pos.z), aboveFloor: +(e.pos.y - w.floorBelow(e.pos.x, e.pos.y + 0.3, e.pos.z)).toFixed(2) });
       })()`).then(JSON.parse);
       console.log(field, 'flyer shot down over the void:', JSON.stringify(f));
-      check(f.was && !f.alive && f.corpse && !f.overVoid && f.aboveFloor < 0.5, `${field}: a ${f.def} shot down over the void comes to lie on the ground (searchable)`);
+      check(f.was && !f.alive && f.corpse && !f.overVoid && f.aboveFloor < 0.5, `${field}: a ${f.def} shot down over the void comes to lie on the ground`);
     }
     // a body killed in the air over solid ground drops on to it
     {

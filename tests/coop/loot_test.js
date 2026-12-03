@@ -60,13 +60,10 @@ const PORT = +process.env.COOP_PORT || 8961;
     await sleep(1200);
     const eid = +(await h.eval('window.__eid'));
     check(eid > 0 && await h.eval(`G.Inv.corpses.some((x) => x.e._nid === ${eid})`) && await g.eval(`G.Inv.corpses.some((x) => x.e && x.e._nid === ${eid})`), 'the body is there on both sides');
-    const nb = await h.eval(`G.Inv.corpses.find((x) => x.e._nid === ${eid}).cont.items.length`);
-    await g.eval(`(() => { const c = G.Inv.corpses.find((x) => x.e && x.e._nid === ${eid}); G.InvUI.open(c.cont, c); })(); 1`);
-    await g.until('G.InvUI.isOpen()', 4000);
-    check(await g.eval(`G.Inv.corpses.find((x) => x.e && x.e._nid === ${eid}).cont.items.length === ${nb}`), 'the body holds what the host rolled for it');
-    await g.eval(`(() => { const c = G.Inv.corpses.find((x) => x.e && x.e._nid === ${eid}); if (c.cont.items.length) G.Inv.remove(c.cont, c.cont.items[0]); G.InvUI.close(); })(); 1`);
-    await sleep(600);
-    check(await h.eval(`(() => { const c = G.Inv.corpses.find((x) => x.e._nid === ${eid}); return c && c.searched && c.cont.items.length === ${Math.max(0, nb - 1)}; })()`), 'the body is kept, searched, with the rest left');
+    // what it carried is each player's own: each screen rolls its own share of it (haul.js), cut by the extra foes more players bring
+    const sh = [await h.eval('G.Haul.share()'), await g.eval('G.Haul.share()')];
+    check(sh.every((v) => Math.abs(v - 1 / 1.6) < 1e-6), `each one's share of a foe is cut to what playing alone would give (${sh.map((v) => v.toFixed(3)).join(' / ')})`);
+    check(await h.eval(`typeof G.Inv.corpses.find((x) => x.e._nid === ${eid}).cont === 'undefined'`), 'a body holds nothing to search');
     // ---- the gate
     await h.eval('for (const e of G.enemies.list) if (e.alive) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: "clear" }, 0); } G.game.clearArea(); G.ui.clearScreen(); G.game.state = "playing"; 1');
     await g.until('G.game.areaCleared', 8000);

@@ -135,7 +135,6 @@
       };
       const IV = G.Inv;
       for (const g of IV.ground) { const df = IV.def(g.it); if (df) look(g.pos, df.icon, df.name, 'item'); }
-      for (const q of IV.corpses) if (q.e && !q.e.removed && !(q.searched && !q.cont.items.length)) look(q.e.pos.clone().setY(q.e.pos.y + 0.4), '💀', q.e.def.name + 'の亡骸', 'item');
       for (const it of G.world.interactables) { const T = THINGS[it.type]; if (T && it.pos && !(it.type === 'chest' && it.opened && !(it.cont && it.cont.items.length))) look(it.pos, T[0], T[1], 'item'); }
       for (const ex of G.world.exits || []) if (ex.open) look(V(ex.x, 2, ex.z), '🚪', '門', 'item');
       for (const rp of K.players.values()) if (rp.id !== K.id) look(rp.pos.clone().setY(rp.pos.y + 1), '👤', rp.name, 'item');

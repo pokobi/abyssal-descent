@@ -1092,6 +1092,7 @@
     G.weapons.equip(true);
     G.weapons.hidden(false);
     GM.areaCleared = false; GM.areaDamage = 0; GM.areaStartT = GM.time; GM.areaKills = 0; GM.enrageReset();
+    if (G.Haul) G.Haul.newArea();
     GM.objective = null; GM.waves = null; GM.shop = null; GM.clearMarkers(); GM.clearSweep = false; { const fmk = document.getElementById('free-markers'); if (fmk) fmk.innerHTML = ''; } GM.mimic = null; GM.mimicT = -1; GM.ambushReward = false;
     GM.areaMods = { hp: G.Run.hpMul(n), dmg: G.Run.dmgMul(n) };
     GM.arng = new G.RNG(seed ^ 0x51ed);
@@ -1616,6 +1617,8 @@
     P.permMaxHp = (P.permMaxHp || 0) + 4; P.recalc();
     G.Rooms2.onAreaClear();
     }
+    // what the fallen carried comes in now (haul.js): flying in, packed into the bag; what does not fit waits in a box by the gates
+    if (G.Haul) { if (pay) G.Haul.pay(); else G.Haul.forfeit(); }
     // a guardian's fall teaches every skill and ultimate you carry: +1 level (the normal level, not mastery; Lv 15 is the cap)
     if (bossKill && pay) {
       const A = G.abilities, up = [];
@@ -1653,7 +1656,7 @@
     // a guardian's fall drops the 秘伝の書 where it fell (tome.js): its 秘伝 is chosen when it is picked up, apart from the boon below
     if (bossKill && G.Tome) { G.Tome.drop(GM._bossAt); GM._bossAt = null; }
     GM.rewardPending = { reward, boss: bossKill, n };
-    setTimeout(() => GM.giveReward(GM.rewardPending), 1600);
+    setTimeout(() => GM.giveReward(GM.rewardPending), 500);
   }
   GM.giveReward = function (rp) {
     if (!rp || GM.rewardPending !== rp && !GM._forceReward) return;
@@ -1675,6 +1678,15 @@
     G.sfx.ui('rare');
   };
   GM.clearArea = clearArea;
+  // the area is cleared and no foe is left standing in it (a run's area, not the hall of descent): moving is quicker then (player.js).
+  // (worked out once a frame)
+  let calmF = -1, calmV = false;
+  GM.calm = function () {
+    if (calmF === GM.time) return calmV;
+    calmF = GM.time;
+    calmV = !!(GM.run && GM.area > 0 && GM.areaCleared && !GM.transitioning && !G.enemies.list.some((e) => e.alive && !e.ally && !e.custom && !e.dying && !e.ignoreCount));
+    return calmV;
+  };
   GM.victory = function () {
     if (GM.won || P.dead) return;
     GM.won = true;
@@ -2187,18 +2199,6 @@
 
   // ---------------- interaction ----------------
   let lookTarget = null;
-  const _cdv = new THREE.Vector3(), _cbx = new THREE.Box3(), _cray = new THREE.Ray(), _chit = new THREE.Vector3(), _csz = new THREE.Vector3(), _cctr = new THREE.Vector3();
-  // the world-space box of a corpse's model (re-measured while it is still falling, then kept)
-  function corpseBox(c) {
-    const e = c.e, m = e.model && e.model.group; if (!m) return null;
-    if (!c.box || (!(e.deathT > 0.75) && GM.time - (c.boxT || -9) > 0.1)) {
-      m.updateMatrixWorld(true); c.box = (c.box || new THREE.Box3()).setFromObject(m); c.boxT = GM.time;
-      // a model with a broken part gives an empty / NaN box: fall back to a box around where the body lies
-      const b = c.box;
-      if (![b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite) || b.isEmpty()) { const r = Math.max(0.5, e.radius || 0.6), h = Math.max(0.4, (e.height || 1) * 0.4); b.min.set(e.pos.x - r, e.pos.y, e.pos.z - r); b.max.set(e.pos.x + r, e.pos.y + h, e.pos.z + r); }
-    }
-    return c.box;
-  }
   function updateInteraction(dt) {
     const w = G.world;
     const eye = camera.position, f = P.forward();
@@ -2212,6 +2212,7 @@
     };
     if (G.Rift.active()) { const q = G.Rift.reach(); consider(G.Rift.target(), q.r, { type: 'rift' }, q.d); }
     if (G.Tome) G.Tome.consider(consider); // (a guardian's 秘伝の書 on the floor)
+    if (G.Haul) G.Haul.consider(consider); // (the box of what did not fit in the bag, by the gates: haul.js)
     if (G.SkillStone) G.SkillStone.consider(consider); // (a skill stone on the floor, the stones of a shrine of trial: skillstone.js, shrine.js)
     if (G.Lobby) G.Lobby.consider(consider); // (the stations of the hall of descent, lobby.js)
     if (G.Arsenal) G.Arsenal.consider(consider); // (the three plinths of the armoury, arsenal.js)
@@ -2224,27 +2225,6 @@
       if (GM.shop.mini && !GM.shop.healUsed && GM.shop.healPos) consider(GM.shop.healPos, 0.9, { type: 'miniheal' }, 3.4);
       if (!GM.shop.mini && w.sellPos) consider(w.sellPos, 1.3, { type: 'sell' }, 3.6);
     }
-    // a corpse lies on its side, so its body is metres away from where the foe stood: aim at the body itself (a ray against its bounding box),
-    // the nearest one you are looking at wins; a near miss on the centre still counts a little further down
-    // when several bodies lie in line, the one whose middle is nearest the crosshair (relative to its size) is the one you mean
-    // a body that has been searched and emptied is never a target (it only dims on the ground): it can't cover a full body or a chest behind it
-    let cBest = null, cScore = Infinity, cT = 0, nearBest = null;
-    for (const c of G.Inv.corpses) {
-      if (c.searched && !c.cont.items.length) continue;
-      const e = c.e; if (!e || e.removed || Math.hypot(e.pos.x - eye.x, e.pos.z - eye.z) > 9) continue;
-      const b = corpseBox(c); if (!b) continue;
-      _cbx.copy(b).expandByScalar(0.3);
-      let t = Infinity;
-      if (_cbx.containsPoint(eye)) t = 0; else { _cray.set(eye, f); const hp = _cray.intersectBox(_cbx, _chit); if (hp) t = eye.distanceTo(hp); }
-      const ctr = b.getCenter(_cctr), sz = b.getSize(_csz), half = Math.max(0.5, Math.max(sz.x, sz.y, sz.z) / 2);
-      const along = _cdv.copy(ctr).sub(eye).dot(f), perp = Math.sqrt(Math.max(0, ctr.distanceToSquared(eye) - along * along));
-      if (t <= 4.4) { const score = perp / half; if (score < cScore) { cScore = score; cBest = { type: 'corpse', c }; cT = t; } } // the crosshair is on the body
-      else if (along > 0 && perp < Math.min(1.3, Math.max(0.7, Math.max(sz.x, sz.z) * 0.4)) && ctr.distanceTo(eye) <= 4.4) { // a near miss on the middle: only when nothing else is aimed at (below)
-        if (!nearBest || perp < nearBest.perp) nearBest = { type: 'corpse', c, perp };
-      }
-    }
-    // (a skill stone the crosshair is on is what is meant, even with a body behind or about it: a stone is small, a body's box is large)
-    if (cBest && cT < bd && !(best && best.type === 'stone')) { bd = cT; best = cBest; }
     for (const g of G.Inv.ground) consider(g.pos, 0.6, { type: 'loot', g }, 3.2);
     if (w.benchPos && G.Parts) consider(w.benchPos, 1.0, { type: 'partbench' }, 3.6);
     for (const it of w.interactables) {
@@ -2257,9 +2237,8 @@
       else if (it.type === 'celldoor' && it.door.state !== 'broken') consider(it.pos, 1.0, { type: 'celldoor', it }, 3.4);
       else if (it.type === 'gimmick' && (!it.gim.used || (G.Gim.K[it.gim.kind] || {}).cd)) consider(it.pos, it.r, { type: 'gimmick', it }, it.reach); // (one gathering itself again tells you how long)
     }
-    if (!best && nearBest) best = nearBest;
     lookTarget = best;
-    G.ui.holdRing(-1); // shown again below while a search is running
+    G.ui.holdRing(-1); // shown again below while a device is being worked
     updateSearch(dt);
     if (!best) { G.ui.showInteract(null); return; }
     const coins = GM.run.coins;
@@ -2294,16 +2273,6 @@
       G.ui.showInteract(Object.assign({ key: 'bench' + coins + G.Inv.ver }, inf));
     } else if (best.type === 'rift') {
       G.ui.showInteract({ key: 'rift', icon: '✨', name: '光の裂け目', rc: '#ffe6a8', cat: 'この先に、深淵の外の光が見える', desc: '', action: '入る' });
-    } else if (best.type === 'corpse') {
-      const c = best.c, e = c.e;
-      const S = GM.search && GM.search.it === c ? GM.search : null;
-      const n = c.cont.items.length;
-      G.ui.showInteract({ key: 'corpse' + (S ? 's' : '') + n + (c.searched ? 'o' : ''), icon: '💀', name: `${e.def.name}の亡骸`, rc: '#a89a88', cat: c.searched ? (n ? `中身 ${n}個` : '空っぽ') : `亡骸を漁る — ${GM.searchDur(1).toFixed(1)}秒`, desc: S ? '漁っている… 視点を大きく外したり離れると最初からやり直し' : c.searched ? (n ? '中身を確認できる' : '何も残っていない') : '一度押すと漁り始める。', action: c.searched ? (n ? '開く' : null) : S ? '漁っている…' : '漁る' });
-      if (I.hit('interact') && !S) {
-        if (c.searched) { if (n) G.InvUI.open(c.cont, c); }
-        else GM.startSearch(c, (c.box ? c.box.getCenter(V()) : e.pos.clone().setY(e.pos.y + 0.45)), 1, '💀', () => { c.searched = true; if (e.clearTarget) e.clearTarget(); G.sfx.ui('open'); G.InvUI.open(c.cont, c); }, '亡骸を漁っている…');
-      }
-      return;
     } else if (best.type === 'loot') {
       const g = best.g, d = G.Inv.def(g.it);
       G.ui.showInteract({ key: 'loot' + g.it.uid, icon: d.icon, kc: G.InvUI.kindCls ? G.InvUI.kindCls(g.it) : '', el: G.Elem.itemTag(g.it), name: d.name + (g.it.n > 1 ? ` ×${g.it.n}` : ''), rc: G.ui.R(d.rarity), cat: '地面に落ちている', desc: '', action: '拾う' });
@@ -2316,21 +2285,19 @@
       return;
     } else if (best.type === 'chest') {
       const it = best.it;
-      const S = GM.search && GM.search.it === it ? GM.search : null;
-      const dur = GM.searchDur(GM.CHEST_SEARCH[it.tier]);
-      G.ui.showInteract({ key: 'chest' + it.tier + (S ? 's' : ''), icon: it.icon, name: GM.CHEST_NAMES[it.tier], rc: ['#b8b2a7', '#4d9be6', '#f0a030', '#ff68d8'][it.tier], cat: `宝箱 — 探索 ${dur.toFixed(1)}秒`, desc: S ? '探索中… 視点を大きく外したり離れると最初からやり直し' : '一度押すと探索を始める。終わるまで宝箱から目を離さないこと。', action: S ? '探索中…' : '探す' });
-      if (I.hit('interact') && !S) GM.startSearch(it, it.pos, GM.CHEST_SEARCH[it.tier], it.icon, () => { G.sfx.chestUnlock && G.sfx.chestUnlock(it.pos); doInteract(best); });
+      G.ui.showInteract({ key: 'chest' + it.tier, icon: it.icon, name: GM.CHEST_NAMES[it.tier], rc: ['#b8b2a7', '#4d9be6', '#f0a030', '#ff68d8'][it.tier], cat: '宝箱', desc: '', action: '開ける' });
+      if (I.hit('interact') && GM.mayOpen(it)) { G.sfx.chestUnlock && G.sfx.chestUnlock(it.pos); doInteract(best); }
       return;
     } else if (best.type === 'celldoor') {
-      // a prison cell's iron gate (strata fields): one press, keep looking at it for 2 s
-      const it = best.it, closing = it.door.state === 'open', tgt = closing ? (it.closer || (it.closer = { door: it.door })) : it, S = GM.search && GM.search.it === tgt ? GM.search : null, dur = GM.searchDur(1);
-      if (closing) { // an open gate can be shut again: the same hold, and only when nobody stands in the doorway
-        G.ui.showInteract({ key: 'cdoorc' + (S ? 's' : ''), icon: '🔒', name: '鉄格子の扉', rc: '#9aa4b0', cat: `閉める — ${dur.toFixed(1)}秒`, desc: S ? '閉めている… 視点を大きく外したり離れると最初からやり直し' : '一度押して、そのまま扉を見続ける', action: '閉める' });
-        if (I.hit('interact') && !S) GM.startSearch(tgt, it.pos, 1, '🔒', () => { if (!G.Strata.closeDoor(it.door)) G.ui.toastSmall('🚪 扉の前に誰かいて閉められない'); }, '扉を閉めている…');
+      // a prison cell's iron gate (strata fields): one press opens it, or shuts an open one (only when nobody stands in the doorway)
+      const it = best.it, closing = it.door.state === 'open';
+      if (closing) {
+        G.ui.showInteract({ key: 'cdoorc', icon: '🔒', name: '鉄格子の扉', rc: '#9aa4b0', cat: '閉める', desc: '', action: '閉める' });
+        if (I.hit('interact') && GM.mayOpen(it) && !G.Strata.closeDoor(it.door)) G.ui.toastSmall('🚪 扉の前に誰かいて閉められない');
         return;
       }
-      G.ui.showInteract({ key: 'cdoor' + (S ? 's' : ''), icon: '🔓', name: '鉄格子の扉', rc: '#9aa4b0', cat: `開ける — ${dur.toFixed(1)}秒`, desc: S ? '開けている… 視点を大きく外したり離れると最初からやり直し' : '一度押すと開け始める。終わるまで扉から目を離さないこと。', action: S ? '開けている…' : '開ける' });
-      if (I.hit('interact') && !S) GM.startSearch(it, it.pos, 1, '🔓', () => G.Strata.openDoor(it.door), '扉を開けている…');
+      G.ui.showInteract({ key: 'cdoor', icon: '🔓', name: '鉄格子の扉', rc: '#9aa4b0', cat: '開ける', desc: '', action: '開ける' });
+      if (I.hit('interact') && GM.mayOpen(it)) G.Strata.openDoor(it.door);
       return;
     } else if (best.type === 'gimmick') {
       // the field's device (gimmick.js): worked with the key (one press, keep looking at it), or only named when it is set off by shooting it
@@ -2347,39 +2314,34 @@
     }
     if (I.hit('interact')) doInteract(best);
   }
-  // ---------------- timed search (chests, corpses): one press, keep looking at it ----------------
-  GM.CHEST_SEARCH = [1, 1, 2, 2];
   GM.CHEST_NAMES = ['古びた宝箱', '上等な宝箱', '装飾された宝箱', '守護者の秘宝箱'];
-  GM.searchDur = (base) => base;
+  // whether a chest, a body or a cell's gate opens on the key now (one press: nothing to hold). Not with the hands taken (the pile
+  // driver's slam); a hook may hold one back (returns false)
+  GM.mayOpen = (it) => !P.handsBlocked();
+  // ---------------- timed use (the fields' devices, gimmick.js): one press, keep looking at it ----------------
   GM.search = null;
   GM.startSearch = function (it, pos, base, icon, onDone, label) {
     if (P.handsBlocked()) return; // (both hands go into it: not in the pile driver's slam; a reload, an item ... are put down, player.js stopActions)
     P.beginHands('search');
-    GM.search = { it, pos: pos.clone(), t: 0, dur: GM.searchDur(base), icon, onDone, label: label || '探索中…', pryT: 0 };
+    GM.search = { it, pos: pos.clone(), t: 0, dur: base, icon, onDone, label: label || '探索中…', pryT: 0 };
     G.sfx.mech('boltBack', 0, 0.8);
   };
   GM.cancelSearch = function (why) {
     const S = GM.search; if (!S) return;
     GM.search = null;
-    if (S.it && S.it.lid) S.it.lid.rotation.x = 0;
     if (why) { G.sfx.ui('deny'); G.ui.toastSmall(why); }
   };
   function updateSearch(dt) {
     const S = GM.search; if (!S) return;
-    if (P.dead || GM.state !== 'playing' || (S.it && (S.it.opened || S.it.looted))) { GM.cancelSearch(); return; }
+    if (P.dead || GM.state !== 'playing') { GM.cancelSearch(); return; }
     const eye = camera.position, f = P.forward();
-    const to = S.pos.clone().sub(eye), box = S.it && S.it.box; // a corpse is judged by its whole body, not just its middle
-    let d = to.length(); if (box) d = Math.min(d, box.distanceToPoint(eye) + 1);
-    if (d > 4.4) { GM.cancelSearch('離れたので探索をやめた'); return; }
-    let aimed = to.normalize().dot(f) >= 0.72; // ~44° off the target resets
-    if (!aimed && box) { _cbx.copy(box).expandByScalar(0.5); aimed = _cbx.containsPoint(eye) || !!_cray.set(eye, f).intersectBox(_cbx, _chit); }
-    if (!aimed) { GM.cancelSearch('目を離したので探索をやめた'); return; }
+    const to = S.pos.clone().sub(eye);
+    if (to.length() > 4.4) { GM.cancelSearch('離れたので探索をやめた'); return; }
+    if (to.normalize().dot(f) < 0.72) { GM.cancelSearch('目を離したので探索をやめた'); return; } // ~44° off the target resets
     S.t += dt;
     const k = Math.min(1, S.t / S.dur);
-    const it = S.it;
-    if (it && it.lid) it.lid.rotation.x = -Math.min(0.12, k * 0.12) + Math.sin(GM.time * (30 + k * 30)) * (0.006 + k * 0.016);
     S.pryT -= dt;
-    if (S.pryT <= 0) { S.pryT = 0.3 - 0.18 * k; G.sfx.chestPry ? G.sfx.chestPry(k, S.pos, !(it && it.lid)) : G.sfx.mech('click'); } // (a thing with a lid is pried; anything else is gone through by hand)
+    if (S.pryT <= 0) { S.pryT = 0.3 - 0.18 * k; G.sfx.chestPry ? G.sfx.chestPry(k, S.pos, true) : G.sfx.mech('click'); } // (worked by hand)
     G.ui.holdRing(k, 'pry', { center: S.icon, label: S.label, cls: 'search' });
     if (k >= 1) { GM.search = null; G.ui.holdRing(1, 'done'); S.onDone(); }
   }
@@ -3030,7 +2992,7 @@
     if (G.Guide) G.Guide.tick(gdt); // (the guide: the hall's goals, the first run's notes - guide.js)
     if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.start(G.bosses.forArea(GM.area), GM.area, G.world); }
     updateInteraction(gdt);
-    G.Inv.tick(gdt);
+    G.Inv.tick(gdt); if (G.Haul) G.Haul.tick(gdt);
     if (G.FieldGen) G.FieldGen.tickDoor(gdt);
     checkTriggers();
     updateWorldFx(gdt);

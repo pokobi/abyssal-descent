@@ -89,13 +89,13 @@ const PORT = +process.env.COOP_PORT || 9985;
     console.log('     host chests', JSON.stringify(ch0));
     check(ch0.length === 3 && ch0.map((c) => c[1]).sort().join() === '0,1,2', 'three players: three chests, one for each');
     check(JSON.stringify(ch0) === JSON.stringify(ch1) && JSON.stringify(ch0) === JSON.stringify(ch2), 'the same chests in the same places and order for everyone');
-    const trySearch = (p, idx) => p.eval(`(() => { const it = G.world.interactables[${idx}]; G.game.search = null; G.game.startSearch(it, it.pos, 1, '📦', () => {}); const ok = !!G.game.search; G.game.search = null; return ok; })()`);
+    const trySearch = (p, idx) => p.eval(`(() => { const it = G.world.interactables[${idx}]; return G.game.mayOpen(it) === true; })()`);
     const of = (id) => ch0.find((c) => c[1] === id)[0];
     check((await trySearch(h, of(0))) === true && (await trySearch(h, of(1))) === false && (await trySearch(h, of(2))) === false, 'the host can open only their own chest');
     check((await trySearch(a, of(1))) === true && (await trySearch(a, of(0))) === false, 'a guest can open only their own chest');
     check((await trySearch(b, of(2))) === true && (await trySearch(b, of(1))) === false, 'and so can the other');
     // a chest whose owner has been down for half a minute is anybody's
-    check(await h.eval(`(() => { const rp = G.Coop.players.get(2), it = G.world.interactables[${of(2)}]; rp.dead = true; it._deadT = 31; G.game.search = null; G.game.startSearch(it, it.pos, 1, '📦', () => {}); const ok = !!G.game.search; G.game.search = null; rp.dead = false; return ok; })()`), 'one whose owner has been down for half a minute is free to take');
+    check(await h.eval(`(() => { const rp = G.Coop.players.get(2), it = G.world.interactables[${of(2)}]; rp.dead = true; it._deadT = 31; const ok = G.game.mayOpen(it) === true; rp.dead = false; return ok; })()`), 'one whose owner has been down for half a minute is free to take');
     // the guardian itself still has the extra health of three players
     check(hpRatio > 0, 'the guardian has its health (' + Math.round(hpRatio) + ')');
     check(!h.errs.length, 'no errors on the host ' + h.errs.slice(0, 2).join(' | ').slice(0, 400));

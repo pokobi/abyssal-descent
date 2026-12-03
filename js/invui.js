@@ -144,7 +144,7 @@
     const s = IV.openSrc, at = s.e ? s.e.pos : s.pos; if (!at || !P) return;
     if (Math.hypot(P.pos.x - at.x, P.pos.z - at.z) > (s.e ? 5.5 : 4.5) || Math.abs(P.pos.y - at.y) > 3.5) {
       UIV.close();
-      G.ui.toastSmall(s.e ? '💀 亡骸から離れた' : '📦 宝箱から離れた');
+      G.ui.toastSmall(s.e ? '💀 亡骸から離れた' : s.type === 'chest' ? '📦 宝箱から離れた' : '📦 箱から離れた');
     }
   };
   // While the inventory is closed, a change in your own bag or pockets (a pickup, an item used) is patched into the parked Tab screen

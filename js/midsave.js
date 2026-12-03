@@ -68,9 +68,10 @@
     S.chests = chests.slice(0, base).map((c) => (c.opened ? 1 : c.trap ? 2 : 0)); // 1 opened, 2 trapped (vault mimics)
     S.extraChests = chests.slice(base).map((c) => ({ x: r2(c.pos.x), y: r2(c.pos.y - 0.5), z: r2(c.pos.z), ry: c.mesh ? r2(c.mesh.rotation.y) : 0, tier: c.tier, opened: !!c.opened, trap: !!c.trap }));
     S.pickups = (G.combat.pickups || []).filter((p) => p.m).map((p) => ({ kind: p.kind, pos: vec(p.m.position), value: p.value }));
-    // what is left inside opened chests, the bodies you can still search (and what they hold) and things lying on the floor
+    // what is left inside opened chests, the bodies lying about, things on the floor, and what the fallen carried (owed, or in the box: haul.js)
     S.chestCont = chests.map((c) => serCont(c.cont));
-    S.corpses = G.Inv.corpses.filter((c) => c.e && !c.e.removed && c.e.def && G.ENEMY_BY_ID[c.e.def.id]).map((c) => ({ id: c.e.def.id, lv: c.e.level, pos: vec(c.e.pos), yaw: r2(c.e.yaw), sc: r2((c.e.model && c.e.model.scale || 1) / (c.e.elite ? 1.15 : 1)), searched: !!c.searched, cont: serCont(c.cont) }));
+    S.corpses = G.Inv.corpses.filter((c) => c.e && !c.e.removed && c.e.def && G.ENEMY_BY_ID[c.e.def.id]).map((c) => ({ id: c.e.def.id, lv: c.e.level, pos: vec(c.e.pos), yaw: r2(c.e.yaw), sc: r2((c.e.model && c.e.model.scale || 1) / (c.e.elite ? 1.15 : 1)) }));
+    if (G.Haul) S.haul = G.Haul.save();
     S.ground = G.Inv.ground.map((g) => ({ it: G.Inv.ser(g.it), pos: vec(g.g.position) }));
     if (GM.stage === 'boss') { S.boss = { engaged: !!GM.bossEngaged }; S.exits = (w.exits || []).map((ex) => ({ type: ex.type || null, open: !!ex.open })); return S; }
     S.elapsed = GM.time - (GM.areaStartT || 0); S.areaDamage = GM.areaDamage || 0; S.areaKills = GM.areaKills || 0; S.areaMods = GM.areaMods;
@@ -178,7 +179,8 @@
     for (const c of S.extraChests || []) { const it = G.Props.chest(w, c.x, c.z, c.y, c.ry, c.tier); it.trap = c.trap; w.flushDeferred(); if (c.opened) openSilently(it); }
     // what was still inside (opened chests keep their loot; unopened ones roll it when you open them)
     w.interactables.filter((i) => i.type === 'chest').forEach((c, i) => { const o = S.chestCont && S.chestCont[i]; if (c.opened && o) c.cont = deCont(o); });
-    for (const s of S.corpses || []) G.Inv.restoreCorpse(s, deCont(s.cont));
+    for (const s of S.corpses || []) G.Inv.restoreCorpse(s);
+    if (G.Haul) G.Haul.load(S.haul);
     for (const g of S.ground || []) { if (G.Inv.def({ type: g.it.t, id: g.it.id })) G.Inv.dropToGround(G.Inv.de(g.it), V(...g.pos)); }
   }
   function restorePickups(S) { for (const p of S.pickups || []) G.combat.spawnPickup(p.kind, V(...p.pos), p.value); }

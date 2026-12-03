@@ -229,6 +229,7 @@
     if (!free(x - 0.6, f + 0.15, z + MINI.hs, x + 0.6, f + 1.9, z + MINI.hs + MINI.front)) return null; // (where you stand to buy)
     return f;
   }
+  AR.freeSpot = miniSpot; // (the same test for the box of what did not fit in the bag: haul.js)
   AR.miniPlace = function (w) {
     if (w.miniPlaced || !w.miniSlots || !w.miniSlots.length || !w.nf) return;
     w.miniPlaced = true;

@@ -1,7 +1,9 @@
 'use strict';
 // Co-op: what the players share on the ground of an area.
-//  - chests and bodies: the one who opens a chest or searches a body holds it while the screen is up (the others are told it is busy); everything taken or moved is
-//    sent as it happens, so the rest stay where the others left them and what is left can still be taken. Contents are the host's: a body or chest is filled once.
+//  - chests: the one who opens a chest holds it while the screen is up (the others are told it is busy); everything taken or moved is
+//    sent as it happens, so the rest stay where the others left them and what is left can still be taken. Contents are the host's: a chest is filled once.
+//  - what the fallen carry is each player's own: every screen rolls its own player's share from each foe that falls on it (haul.js); more
+//    players bring more foes (host.js K.foeExtra), so each one's share of a foe is cut to match, and one player gets what playing alone would.
 //  - things dropped on the ground are seen by everyone and gone for everyone once picked up.
 //  - the gates: the way on opens only when everyone who is up stands in the same gate; the others are told who has arrived.
 (function () {
@@ -17,31 +19,26 @@
     // ---------------- chests and bodies ----------------
     const cidOf = (src) => {
       if (!src || !G.world) return null;
-      if (src.e) return src.e._nid ? 'b' + src.e._nid : null;
       if (src.type === 'chest' && src.tier !== undefined) { const i = G.world.interactables.indexOf(src); return i >= 0 ? 'c' + i : null; }
       return null;
     };
     const find = (id) => {
-      if (id[0] === 'c') { const it = G.world.interactables[+id.slice(1)]; return it && it.type === 'chest' ? it : null; }
-      const n = +id.slice(1);
-      return IV.corpses.find((c) => c.e && c.e._nid === n) || null;
+      const it = G.world.interactables[+id.slice(1)]; return it && it.type === 'chest' ? it : null;
     };
     const snap = (c) => ({ cols: c.cols, rows: c.rows, name: c.name, k: c.kind, it: c.items.map(IV.ser) });
     const apply = (src, id, d) => {
       const c = IV.container(d.cols, d.rows, d.name, d.k);
       c.items = d.it.map(IV.de);
       src.cont = c;
-      if (id[0] === 'c') { src.opened = true; if (src.openAnim === undefined) src.openAnim = 0; }
-      else { src.searched = true; if (src.e && src.e.clearTarget) src.e.clearTarget(); }
+      src.opened = true; if (src.openAnim === undefined) src.openAnim = 0;
       IV.ver++;
     };
-    // the host fills a chest (the same seeded contents the game itself would roll) or marks a body searched
-    const ensure = (src, id) => {
-      if (id[0] === 'c') {
-        if (!src.cont) src.cont = K.seeded((GM.seed ^ U.hashStr('chest' + GM.area + ':' + Math.round(src.pos.x) + ',' + Math.round(src.pos.z))) >>> 0, () => IV.chestLoot(src.tier));
-        src.opened = true; if (src.openAnim === undefined) src.openAnim = 0;
-      } else { src.searched = true; if (src.e && src.e.clearTarget) src.e.clearTarget(); }
+    // the host fills a chest (the same seeded contents the game itself would roll)
+    const ensure = (src) => {
+      if (!src.cont) src.cont = K.seeded((GM.seed ^ U.hashStr('chest' + GM.area + ':' + Math.round(src.pos.x) + ',' + Math.round(src.pos.z))) >>> 0, () => IV.chestLoot(src.tier));
+      src.opened = true; if (src.openAnim === undefined) src.openAnim = 0;
     };
+    if (G.Haul) G.Haul.share = () => (K.live && K.foeExtra ? 1 / (1 + K.foeExtra()) : 1);
     const release = () => { if (!hold) return; const h = hold; hold = null; if (K.role === 'host') delete locks[h.id]; else K.send({ t: 'cclose', id: h.id }); };
 
     const open0 = UIV.open, close0 = UIV.close;
@@ -74,7 +71,7 @@
       const pd = pending; pending = null;
       if (!pd || pd.id !== m.id) return;
       const src = find(m.id) || pd.src;
-      if (m.gone) { apply(src, m.id, { cols: 3, rows: 2, name: '', k: 'corpse', it: [] }); K.msg('中身はもう残っていない'); return; }
+      if (m.gone) { K.msg('中身はもう残っていない'); return; }
       apply(src, m.id, m.d);
       if (!m.ok) { K.msg('仲間が漁っています'); return; }
       hold = { id: m.id, cont: src.cont, src };
@@ -474,13 +471,13 @@
       });
     };
     // only its owner opens it (the others are told whose it is); one whose owner is gone, or has been down for half a minute, is anybody's
-    const ss = GM.startSearch;
-    GM.startSearch = function (it) {
+    const mo = GM.mayOpen;
+    GM.mayOpen = function (it) {
       if (K.live && it && it.type === 'chest' && it.owner !== undefined && it.owner !== K.id) {
         const rp = K.players.get(it.owner);
         if (rp && !(rp.dead && (it._deadT || 0) > 30)) { G.ui.toastSmall(`🔒 ${rp.name} の宝箱です（開けられるのは自分の色の宝箱）`); G.sfx.ui('deny'); return; }
       }
-      return ss.apply(GM, arguments);
+      return mo.apply(GM, arguments);
     };
 
     // ---------------- the 秘伝の書 (tome.js): each player drops and reads only their own; the others' are seen (faint, their name over them) ----------------

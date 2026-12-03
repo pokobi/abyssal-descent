@@ -186,10 +186,19 @@
     return 0;
   };
   IV.canPut = function (c, type, id, n) { const tmp = { cols: c.cols, rows: c.rows, items: c.items.map((o) => Object.assign({}, o)) }; return IV.put(tmp, IV.make(type, id, n || 1)) === 0; };
-  // tidy a container: same-kind stacks merged, then ordered by kind (armour, attachments, consumables, valuables) and, within a kind, by rarity
-  // (best first), packed from the top left. Returns false (nothing changed) if the new arrangement would not fit.
-  const KIND_RANK = { armor: 0, att: 1, item: 2, part: 2.5, valuable: 3 };
+  // tidy a container: same-kind stacks merged, then ordered by kind (guns, melee weapons, armour, attachments, consumables, valuables) and,
+  // within a kind, the bigger first, then by rarity (best first), packed from the top left, each turned if it fits better so.
+  // Should that order not fit it all, the biggest things go first whatever their kind; anything still left over goes back where it lay
+  // (or wherever there is room). Returns false (nothing changed) only when even that leaves something without a place.
+  const KIND_RANK = { gun: 0, melee: 0.5, armor: 1, att: 2, item: 3, part: 3.5, valuable: 4 };
   const ITEM_CAT = { heal: 0, util: 1, grenade: 2 };
+  const cells = (it) => { const [w, h] = IV.baseSize(it); return w * h; };
+  // put the list into a fresh copy of the grid in that order: the ones that found a place, and the ones that did not
+  const packIn = (c, list) => {
+    const tmp = { cols: c.cols, rows: c.rows, items: [] }, miss = [];
+    for (const it of list) { const sp = IV.findSpot(tmp, Object.assign({}, it, { rot: false })); if (sp) { Object.assign(it, sp); tmp.items.push(it); } else miss.push(it); }
+    return { tmp, miss };
+  };
   IV.sortContainer = function (c) {
     const items = c.items.slice(), merged = [], snap = items.map((o) => [o, o.n, o.x, o.y, o.rot]);
     const byId = {};
@@ -202,11 +211,19 @@
       for (const o of list) { if (total <= 0) break; o.n = Math.min(cap, total); total -= o.n; merged.push(o); }
     }
     const tier = (it) => { const d = IV.def(it); return d && G.RARITY[d.rarity] ? G.RARITY[d.rarity].tier : 0; };
-    const key = (it) => { const d = IV.def(it) || {}; return [KIND_RANK[it.type] ?? 9, it.type === 'item' ? (ITEM_CAT[d.cat] ?? 9) : 0, -tier(it), -(d.price || d.value || 0), String(d.name || it.id), -it.n]; };
-    merged.sort((a, b) => { const ka = key(a), kb = key(b); for (let i = 0; i < ka.length; i++) { if (ka[i] < kb[i]) return -1; if (ka[i] > kb[i]) return 1; } return 0; });
-    const tmp = { cols: c.cols, rows: c.rows, items: [] };
-    for (const it of merged) { const sp = IV.findSpot(tmp, it); if (!sp) { for (const [o, n, x, y, r] of snap) Object.assign(o, { n, x, y, rot: r }); return false; } Object.assign(it, sp); tmp.items.push(it); }
-    c.items = tmp.items;
+    const key = (it) => { const d = IV.def(it) || {}; return [KIND_RANK[it.type] ?? 9, it.type === 'item' ? (ITEM_CAT[d.cat] ?? 9) : 0, -cells(it), -tier(it), -(d.price || d.value || 0), String(d.name || it.id), -it.n]; };
+    const cmp = (f) => (a, b) => { const ka = f(a), kb = f(b); for (let i = 0; i < ka.length; i++) { if (ka[i] < kb[i]) return -1; if (ka[i] > kb[i]) return 1; } return 0; };
+    let r = packIn(c, merged.slice().sort(cmp(key)));
+    if (r.miss.length) { const r2 = packIn(c, merged.slice().sort(cmp((it) => [-cells(it)].concat(key(it))))); if (r2.miss.length <= r.miss.length) r = r2; }
+    // (what is still left over: back where it lay if that is free in the new order, else any room there is)
+    const old = new Map(snap.map(([o, , x, y, rr]) => [o, [x, y, rr]]));
+    for (const it of r.miss) {
+      const o = old.get(it), [w, h] = o && o[2] ? [IV.baseSize(it)[1], IV.baseSize(it)[0]] : IV.baseSize(it);
+      if (o && IV.fits(r.tmp, w, h, o[0], o[1])) Object.assign(it, { x: o[0], y: o[1], rot: o[2] });
+      else { const sp = IV.findSpot(r.tmp, it); if (!sp) { for (const [q, n, x, y, rr] of snap) Object.assign(q, { n, x, y, rot: rr }); return false; } Object.assign(it, sp); }
+      r.tmp.items.push(it);
+    }
+    c.items = r.tmp.items;
     IV.changed(c);
     return true;
   };
@@ -533,21 +550,24 @@
   // ---------------- corpses ----------------
   IV.corpses = [];
   IV.MAX_CORPSES = 24;
+  // A body stays where it fell (the last 24 of them) and is not searched: what it carried is rolled now and handed on (IV.onLoot, haul.js),
+  // to come in when the area is cleared.
+  IV.onLoot = null;
   IV.addCorpse = function (e) {
-    const cont = IV.corpseLoot(e);
-    const c = { e, cont, pos: e.pos.clone(), looted: false };
+    const c = { e, pos: e.pos.clone() };
     e.corpse = c;
     IV.corpses.push(c);
     while (IV.corpses.length > IV.MAX_CORPSES) { const old = IV.corpses.shift(); if (old.e) old.e.corpse = null; }
+    if (IV.onLoot) IV.onLoot(IV.corpseLoot(e).items, e);
   };
-  // a body that was already lying there when the game was saved (rebuilt dead, with whatever is left to search)
-  IV.restoreCorpse = function (s, cont) {
-    const def = G.ENEMY_BY_ID[s.id]; if (!def || !cont) return;
+  // a body that was already lying there when the game was saved (rebuilt dead, as it lay)
+  IV.restoreCorpse = function (s) {
+    const def = G.ENEMY_BY_ID[s.id]; if (!def) return;
     const e = G.enemies.spawn(def, s.lv, V(...s.pos), { scale: s.sc || 1, noSplit: true, noLoot: true });
     e.noReward = true; e.alive = false; e.dying = true; e.deathT = 2; e.state = 'dead'; e.yaw = s.yaw || 0;
     e.hp = 0;
     const m = e.model; m.inner.rotation.z = 1.45 * (e.yaw > 0 ? 1 : -1); m.inner.position.y = -e.radius * 0.4; m.group.scale.setScalar(1); m.group.position.copy(e.pos);
-    const c = { e, cont, pos: e.pos.clone(), looted: false, searched: !!s.searched };
+    const c = { e, pos: e.pos.clone() };
     e.corpse = c; IV.corpses.push(c);
   };
   // ---------------- things on the ground ----------------
@@ -618,12 +638,11 @@
     tickLooks(dt);
   };
 
-  // ---------------- how a corpse / chest looks: unsearched · searched with things left · empty ----------------
+  // ---------------- how a chest looks: unopened · opened with things left · empty ----------------
   // new   : gold silhouette outline, pulsing gold ring + glow, the odd sparkle
   // loot  : steady cyan outline + ring, a floating "🎒 n" tag
   // empty : no outline / ring, model darkened and greyed, a faint "空" tag up close
-  const BOX = new THREE.Box3();
-  const LOOKS = new Map(); // source (corpse record or chest interactable) -> look
+  const LOOKS = new Map(); // chest interactable -> look
   const OL = {};
   function outlineMat(hex) {
     if (OL[hex]) return OL[hex];
@@ -637,10 +656,7 @@
     }));
   }
   const COL = { new: 0xffc040, loot: 0x48d8ff };
-  function stateOf(src, isChest) {
-    if (isChest) return !src.opened ? 'new' : src.cont && src.cont.items.length ? 'loot' : 'empty';
-    return !src.searched ? 'new' : src.cont.items.length ? 'loot' : 'empty';
-  }
+  function stateOf(src) { return !src.opened ? 'new' : src.cont && src.cont.items.length ? 'loot' : 'empty'; }
   // the same pieces as that highlight (ring, glow, tag, outline shell), for the warm-up (warmup.js W.lateKit): their shaders are made
   // with the area's, not when the first foe falls
   IV.lookSample = function () {
@@ -653,17 +669,16 @@
     g.add(body);
     return g;
   };
-  function modelOf(src, isChest) { return isChest ? src.mesh : src.e && src.e.model && src.e.model.group; }
-  function makeLook(src, isChest) {
-    const w = G.world, root = modelOf(src, isChest);
+  function makeLook(src) {
+    const w = G.world, root = src.mesh;
     const g = new THREE.Group();
-    const R = isChest ? 0.95 : 0.85;
+    const R = 0.95;
     const ring = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.09, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.035; g.add(ring);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: COL.new, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     glow.scale.set(2.2, 1.3, 1); glow.position.y = 0.45; g.add(glow);
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, opacity: 0 }));
-    tag.position.y = isChest ? 1.45 : 1.15; tag.visible = false; g.add(tag);
+    tag.position.y = 1.45; tag.visible = false; g.add(tag);
     w.group.add(g);
     // outline shells: one per mesh, sharing the mesh's geometry (skips sprites, effects and skinned meshes)
     const shells = [];
@@ -673,13 +688,10 @@
       shells.push(o);
     });
     const outl = shells.map((o) => { const sh = new THREE.Mesh(o.geometry, outlineMat(COL.new)); sh.userData.olShell = true; sh.castShadow = sh.receiveShadow = false; o.add(sh); return sh; });
-    // per-instance materials so darkening one empty chest doesn't darken them all (corpse materials are already per-enemy)
-    let mats;
-    if (isChest) {
-      mats = []; const seen = new Map();
-      for (const o of shells) { let c = seen.get(o.material); if (!c) { c = o.material.clone(); seen.set(o.material, c); mats.push(c); } o.material = c; }
-    } else mats = (src.e.model.M.all || []).filter((m) => m !== src.e.model.M.eye && m.color);
-    return { g, ring, glow, tag, outl, mats, state: null, n: -1, isChest, ph: Math.random() * 6 };
+    // per-instance materials so darkening one empty chest doesn't darken them all
+    const mats = [], seen = new Map();
+    for (const o of shells) { let c = seen.get(o.material); if (!c) { c = o.material.clone(); seen.set(o.material, c); mats.push(c); } o.material = c; }
+    return { g, ring, glow, tag, outl, mats, state: null, n: -1, ph: Math.random() * 6 };
   }
   function setTag(L, text, color) {
     if (L.tagText === text) return;
@@ -706,7 +718,7 @@
         if (m.emissive) m.emissive.setRGB(0, 0, 0);
       } else { m.color.copy(o.c); if (m.emissive && o.e) m.emissive.copy(o.e); }
     }
-    if (L.isChest && L.src) {
+    if (L.src) {
       if (L.src.halo) L.src.halo.visible = st !== 'empty';
       // the chest's warm glint light goes out once it's empty
       for (const ls of G.world.lightSources) if (ls.chest === L.src) ls.on = st !== 'empty';
@@ -715,23 +727,15 @@
   function tickLooks(dt) {
     const w = G.world, P = G.player; if (!w || !P) return;
     const t = G.game.time;
-    const srcs = [];
-    for (const c of IV.corpses) if (c.e && !c.e.removed && c.e.model) srcs.push([c, false]);
-    for (const it of w.interactables) if (it.type === 'chest' && it.mesh && !it.removed) srcs.push([it, true]);
     const live = new Set();
-    for (const [src, isChest] of srcs) {
+    for (const src of w.interactables) {
+      if (src.type !== 'chest' || !src.mesh || src.removed) continue;
       live.add(src);
       let L = LOOKS.get(src);
-      if (!L) { L = makeLook(src, isChest); L.src = src; LOOKS.set(src, L); }
-      const st = stateOf(src, isChest);
+      if (!L) { L = makeLook(src); L.src = src; LOOKS.set(src, L); }
+      const st = stateOf(src);
       if (st !== L.state) applyState(L, st);
-      // follow the body (a corpse can still be sliding / falling)
-      if (isChest) L.g.position.set(src.pos.x, src.pos.y - 0.5, src.pos.z);
-      else {
-        // a body topples sideways, so centre the ring on where it actually lies
-        if (!L.ctr || t - L.ctrT > 0.5) { L.ctr = BOX.setFromObject(modelOf(src, false)).getCenter(L.ctr || V()); L.ctrT = t; }
-        const p = src.e.pos, fl = w.floorBelow(L.ctr.x, p.y + 0.6, L.ctr.z); L.g.position.set(L.ctr.x, fl > -50 ? Math.max(fl, p.y - 0.6) : p.y, L.ctr.z);
-      }
+      L.g.position.set(src.pos.x, src.pos.y - 0.5, src.pos.z);
       const d = L.g.position.distanceTo(P.pos);
       const near = d < 26;
       for (const sh of L.outl) sh.visible = near && st !== 'empty';
@@ -748,14 +752,14 @@
         const n = src.cont.items.length;
         setTag(L, `🎒 ${n}`, '#9fe4ff');
         L.tag.visible = d < 18; L.tag.material.opacity = 0.95;
-        L.tag.position.y = (L.isChest ? 1.8 : 1.15) + Math.sin(t * 2 + L.ph) * 0.05;
+        L.tag.position.y = 1.8 + Math.sin(t * 2 + L.ph) * 0.05;
       } else {
         setTag(L, '空', '#8a8a8a');
         L.tag.visible = d < 7; L.tag.material.opacity = Math.max(0, Math.min(0.75, (7 - d) / 3));
-        L.tag.position.y = L.isChest ? 1.75 : 0.9;
+        L.tag.position.y = 1.75;
       }
     }
-    // forget corpses that got recycled / chests that vanished
+    // forget chests that vanished
     for (const [src, L] of LOOKS) if (!live.has(src)) { L.g.parent && L.g.parent.remove(L.g); for (const sh of L.outl) sh.parent && sh.parent.remove(sh); if (L.tag.material.map) L.tag.material.map.dispose(); LOOKS.delete(src); }
   }
 })();

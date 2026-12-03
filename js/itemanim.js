@@ -975,7 +975,7 @@
     }
     c.item.scale.setScalar(sc * c.item.userData.bs);
   }
-  // ------------------------------------------------ searching a chest / corpse: both hands go into it in front of you, in a loop
+  // ------------------------------------------------ working a field device by hand (gimmick.js): both hands go into it in front of you, in a loop
   // (the gun is lowered meanwhile). Each hand reaches in open, its fingers spread; presses down; closes, raking back what is there, the
   // wrist turning; lifts and opens again - each finger a little after the one before, the two hands out of step. Faster as the search
   // nears its end; the hands sink in and out smoothly.

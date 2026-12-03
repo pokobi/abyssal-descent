@@ -68,7 +68,8 @@ const SHOTS = process.env.SHOTS || '';
     await p.eval("key('Digit1')"); await p.gameFor(0.4);
     await shot(p, 'progress_guide_05_skill');
     await step('skill', "await key('KeyX'); await wait(500); await key('KeyQ'); await wait(700); await btn(0, 100); await wait(800);", 20000);
-    await step('items', "await key('KeyG'); await wait(400); await btn(0, 100); await wait(900); for (const c of ['KeyG', 'Digit4', 'Digit5']) { if (G.Guide.state().step !== 'items') break; kd(c); await wait(600); ku(c); await wait(400); if (G.GrenHold && G.GrenHold.active()) await btn(0, 100); await wait(300); }", 20000);
+    // (the hall's guns now spend their rounds: the reload of the shooting goal can still be going - the hands are waited for, and the throw is tried again)
+    await step('items', "for (let i = 0; i < 40 && (G.player.handsBlocked() || (G.player.weapon && G.player.weapon.reloading) || (G.GrenHold && G.GrenHold.active())); i++) await wait(100); for (let i = 0; i < 2; i++) { if (G.Guide.state().step !== 'items' || (G.Guide.state().s || {}).thrown) break; await key('KeyG'); await wait(400); await btn(0, 100); await wait(900); } for (const c of ['KeyG', 'Digit4', 'Digit5']) { if (G.Guide.state().step !== 'items') break; kd(c); await wait(600); ku(c); await wait(400); if (G.GrenHold && G.GrenHold.active()) await btn(0, 100); await wait(300); }", 20000);
     await p.eval("goTo(0, 2, 0, 0)"); await p.gameFor(0.3);
     await shot(p, 'progress_guide_06_rope');
     await step('rope', "G.player.pitch = 1.2; kd('KeyF'); for (let i = 0; i < 40 && G.player.pos.y < 2.2; i++) await wait(80); await key('KeyC', 150); ku('KeyF'); G.player.pitch = 0; await wait(1200);", 20000);
@@ -125,7 +126,8 @@ const SHOTS = process.env.SHOTS || '';
     await p.gameFor(2);
     const cnt2 = await J("return Object.keys(G.save.data.guide.seen).length;");
     check(cnt2 >= cnt, 'notes are kept as seen');
-    // the area cleared: the boon's note, then the gates' (each once)
+    // the area cleared: the boon's note, then the gates' (each once); what the fallen carried comes in (its note)
+    await p.eval("G.Haul.owed.push({ it: G.Inv.make('valuable', G.VALUABLES[0].id, 1), at: G.player.pos.clone() }); 1");
     await p.eval("G.enemies.list.forEach((e) => { if (e.alive && !e.isTarget) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: 'clear' }, 0); } }); G.game.objective && (G.game.objective.wave = G.game.objective.waves ? G.game.objective.waves.length : 0); 1");
     await p.until('G.game.areaCleared', 30000).catch(() => {});
     await p.until("G.Guide.notes().seen.includes('clear')", 15000).catch(() => {});
@@ -137,6 +139,8 @@ const SHOTS = process.env.SHOTS || '';
     await p.until("G.Guide.notes().seen.includes('gate')", 20000).catch(() => {});
     const n3 = await J('return G.Guide.notes();');
     check(n3.seen.includes('clear') && n3.seen.includes('gate'), 'the area cleared: the boon\'s note and the gates\' ' + JSON.stringify(n3));
+    await p.until("G.Guide.notes().seen.includes('haul_in')", 20000).catch(() => {});
+    check(await p.eval("G.Guide.notes().seen.includes('haul_in')"), 'the area cleared: the note on what came into the bag');
     const n3b = await J("const n = G.Guide.notes(), all = n.queue.concat(n.now ? [n.now] : []); return all.filter((q, i) => all.indexOf(q) !== i);");
     check(!n3b.length, 'a note met is not queued twice ' + JSON.stringify(n3b));
 

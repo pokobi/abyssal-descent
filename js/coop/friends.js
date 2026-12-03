@@ -449,6 +449,8 @@
   }
   function repaint() {
     if (!scr()) return;
+    // (a button of the list being pressed now: drawn once it is let go - drawn under it, the press never became a click)
+    if (G.ui.afterPress && G.ui.pressing()) { G.ui.afterPress(repaint); return; }
     const b = scrEl.querySelector('#fr-body'); if (!b) return;
     const h = body(); if (b._h === h) return;
     b._h = h; b.innerHTML = h; wireBody(b);

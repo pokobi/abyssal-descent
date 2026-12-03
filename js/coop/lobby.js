@@ -235,7 +235,8 @@
     m.classList.add('on');
     m.querySelector('[data-y]').onclick = () => { UI.closeModal(); onYes(); };
     m.querySelector('[data-n]').onclick = () => { sfx('click'); UI.closeModal(); };
-    m.onclick = (e) => { if (e.target === m) UI.closeModal(); };
+    m.onpointerdown = (e) => { m._down = e.target === m; };
+    m.onclick = (e) => { if (e.target === m && m._down) UI.closeModal(); }; // (a press begun in the box and let go outside it does not close it)
     sfx('click');
   };
   const xMul = (lv) => { const R = G.Run, c = R.cur; try { R.cur = { id: 'extra', lv }; return R.baseMul(); } finally { R.cur = c; } };
@@ -295,7 +296,8 @@
     m.classList.add('on');
     $$('.lb-acc > button', m).forEach((b) => { b.onclick = () => { const a = b.parentNode, o = a.classList.contains('open'); $$('.lb-acc', m).forEach((x) => x.classList.remove('open')); if (!o) a.classList.add('open'); sfx('click'); }; });
     m.querySelector('[data-n]').onclick = () => { sfx('click'); UI.closeModal(); };
-    m.onclick = (e) => { if (e.target === m) UI.closeModal(); };
+    m.onpointerdown = (e) => { m._down = e.target === m; };
+    m.onclick = (e) => { if (e.target === m && m._down) UI.closeModal(); }; // (a press begun in the box and let go outside it does not close it)
     sfx('click');
   };
   // the settings of the game, opened over whichever screen of ours is up; closing it comes back to that screen

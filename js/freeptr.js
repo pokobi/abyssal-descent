@@ -110,11 +110,24 @@
     // (Alt pressed and let go alone would put the browser's menu in focus)
     if (!inGame()) return;
     e.preventDefault();
-    if (!e.repeat) start();
+    if (!e.repeat) { endDue = false; start(); } // (held again before a pending end: it stays)
+  }, true);
+  // Alt let go while the mouse's button is still down on something it let you press (a quick Alt+click: the hall's row of menus, a
+  // card's button, the stele's key - each acts on its click): the hold ends just after that click, not before it. Ended at once, the
+  // row and the buttons took no pointer any more, the button's let-go fell on the view, and the click came to nothing.
+  const PRESS = '#hud :is(button,.btn,[data-press]), #lbar .lb-i';
+  let downOn = null, endDue = false;
+  doc.addEventListener('pointerdown', (e) => { downOn = I.free && e.button === 0 && e.target.closest ? e.target.closest(PRESS) : null; }, true);
+  window.addEventListener('pointerup', (e) => {
+    if (e.button !== 0 || !downOn) return;
+    downOn = null;
+    if (endDue) { endDue = false; setTimeout(() => end(true), 0); } // (after the click this let-go makes)
   }, true);
   window.addEventListener('keyup', (e) => {
     if (!isAlt(e.code)) return;
     if (inGame() && !phone()) e.preventDefault();
+    // (a let-go that never comes - the button let go outside the window: ended all the same a moment later)
+    if (I.free && downOn && downOn.isConnected) { endDue = true; setTimeout(() => { if (endDue) { endDue = false; downOn = null; end(true); } }, 1500); return; }
     end(true);
   }, true);
   // away from the window with Alt held (Alt+Tab): the hold ends, and the game is paused as losing the window pauses it

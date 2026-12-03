@@ -160,6 +160,9 @@
   #status-overlay .insp-wait.bad{color:#f0a084}
   #coop-hall .hl-p:not(.me):not(.empty){pointer-events:auto;cursor:pointer}
   #coop-hall .hl-p:not(.me):not(.empty):hover{box-shadow:inset 0 0 0 1px rgba(236,212,154,.55)}
+  /* (but not while anything is up over the hall: the panel stands above the screens and the bag, and its lines took the presses meant
+     for the buttons under them) */
+  html:has(#screens > .screen) #coop-hall *,body:is(.inv-open,.inv-ghost) #coop-hall *{pointer-events:none!important}
   .insp-pz{margin-top:10px;display:flex;flex-direction:column;gap:6px}
   .insp-pz .insp-h{font-size:11px;letter-spacing:.12em;color:var(--dim)}
   html.insp-on :is(#coop-hall,#coop-hud,#coop-chat,#coop-quick,#coop-marks,#coop-gate,#coop-rv,#coop-spec){visibility:hidden!important}

@@ -823,6 +823,23 @@
     return rows.join('');
   };
 
+  // ---------------- a press under way ----------------
+  // From a button's pointerdown to its click: a part of a screen drawn again in that time (a timer, a message from the net) takes the
+  // pressed button away, and the click never comes (or lands on what took its place). Such redraws wait for the press to end:
+  // UI.afterPress(fn) runs fn now, or once the button is let go (after its click). A press held over 2 s waits for nothing.
+  let pressT = 0, pressQ = [];
+  const pressOn = () => pressT && performance.now() - pressT < 2000;
+  const pressEnd = () => {
+    if (!pressT) return;
+    pressT = 0;
+    setTimeout(() => { const q = pressQ; pressQ = []; for (const f of q) { try { f(); } catch (e) { console.error(e); } } }, 0);
+  };
+  document.addEventListener('pointerdown', (e) => { if (e.button === 0 && !(G.input && G.input.locked)) pressT = performance.now(); }, true);
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, pressEnd, true);
+  window.addEventListener('blur', pressEnd);
+  UI.pressing = () => !!pressOn();
+  UI.afterPress = (f) => { if (!pressOn()) return f(); if (!pressQ.includes(f)) pressQ.push(f); };
+
   // ---------------- screens ----------------
   // a screen that is rebuilt (a sale, a purchase, a key change...) keeps its scroll position: remembered per scrollable element
   // (by its place in the tree) and put back when the new screen has the same heading. The heading is read without its numbers, its
@@ -843,6 +860,9 @@
     UI._scrollKeep = null; if (UI._noKeep) { keep = null; UI._noKeep = false; bySig.clear(); } // (a tab change starts from the top)
     UI.el.screens.innerHTML = `<div class="screen ${cls || ''}">${html}</div>`;
     const s = UI.el.screens.firstChild;
+    // the same screen built again (a purchase, a tab, a key set): it does not come in again. Its fade and its panel's pop from 92 %
+    // moved every button under the pointer for a quarter of a second, and a second press in that time missed or took the one beside it
+    if (snap && snap.sig && snap.sig === sig(s)) s.classList.add('again');
     if (keep && keep.sig !== sig(s) && bySig.has(sig(s))) keep = bySig.get(sig(s));
     if (keep && keep.pos.length && keep.sig === sig(s)) { s._kept = true; for (const [path, top] of keep.pos) { let el = s; for (const i of path.split('/').filter(Boolean)) el = el && el.children[+i]; if (el) el.scrollTop = top; } }
     s.querySelectorAll('button, .card, .choice, .cx-tab, .cx-item').forEach((b) => b.addEventListener('mouseenter', () => G.sfx.ui('hover')));
@@ -1163,7 +1183,7 @@
       const cards = pick.map((b, k) => buffCard(b, k, k === 1 ? 1 : 0)).join('').replace('class="card" data-i="0"', 'class="card hl" data-i="0"');
       const c0 = CL && CL.LIST && CL.LIST.find((c) => CL.PERKS && CL.PERKS[c.id]);
       sty = document.createElement('style');
-      sty.textContent = '.ui-warm, .ui-warm * { animation: none !important; transition: none !important; } .ui-warm .card.hl { transform: translateY(-10px) scale(1.04); box-shadow: 0 0 0 2px var(--rc), 0 0 28px var(--rc); }';
+      sty.textContent = '.ui-warm, .ui-warm * { animation: none !important; transition: none !important; pointer-events: none !important; } .ui-warm .card.hl { transform: translateY(-10px) scale(1.04); box-shadow: 0 0 0 2px var(--rc), 0 0 28px var(--rc); }';
       document.head.appendChild(sty);
       ov = document.createElement('div'); ov.className = 'ui-warm';
       // (inside the screens' own box, as a screen is: the scroll's look is written for what is in it. Not a screen of its own - none

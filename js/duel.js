@@ -459,6 +459,7 @@
       CSS.textContent = `
 #duel-ov { position: fixed; inset: 0; pointer-events: none; z-index: 40; display: none; }
 #duel-ov.on, #duel-ov.fx { display: block; }
+#duel-ov.warm, #duel-ov.warm * { pointer-events: none !important; } /* (drawn unseen above everything: nothing in it, the HUD's copies included, takes a press) */
 #duel-ov.fx > :not(.dv-flash):not(.dv-pop):not(.dv-banner) { display: none; }
 #duel-ov.watch { display: block; } #duel-ov.watch > :not(.dv-low):not(.dv-pop):not(.dv-flash) { display: none; }
 #duel-ov.watch .dv-low { bottom: 120px; color: #ffe8b0; }
@@ -692,7 +693,7 @@ html.m #duel-ov .dv-low.me .dv-key { font-size: 1.3em; }
     o.style.setProperty('opacity', '0.002', 'important'); o.style.setProperty('z-index', '2147483646', 'important');
     let home = null; const extra = [];
     try {
-      o.className = 'on';
+      o.className = 'on warm';
       banner('⚔ 決闘', `${name || ''}との一騎打ち`);
       g.querySelector('.dg-k').innerHTML = keyCap('big'); n.textContent = Math.ceil(D.INTRO + D.READ); g.querySelector('.dg-bar i').style.width = '60%';
       g.className = 'dv-guide more'; void g.offsetWidth; g.classList.add('on');

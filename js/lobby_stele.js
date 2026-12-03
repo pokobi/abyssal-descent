@@ -84,7 +84,7 @@
     if (locked()) { G.sfx.ui('deny'); return false; }
     if (d.id === 'extra' && !R.unlocked('extra', d.lv)) { G.sfx.ui('deny'); return false; }
     const was = R.key();
-    L.setDiff({ id: d.id, lv: d.id === 'extra' ? d.lv : 0 });
+    L.setDiff({ id: d.id, lv: d.id === 'extra' ? d.lv : 0 }); L.keepDiff();
     if (d.id === 'extra') { G.save.data.extraLv = d.lv; G.save.write(); }
     if (!quiet && R.key() !== was) {
       if (d.id === 'extra' && G.sfx.hellSting) G.sfx.hellSting(((d.lv | 0) - 1) / 9 * 0.6, true); else G.sfx.ui('select');

@@ -330,11 +330,11 @@
   }
   function drawSign(w) {
     const b = w && w.lobbyRefs && w.lobbyRefs.sign; if (!b) return;
-    const R = G.Run, D = R.def(), sig = R.key();
+    const R = G.Run, rd = resumeN && resumeD ? resumeD : null, D = rd ? R.DIFFS[rd.diff.id] : R.def(), sig = rd ? 'resume' + resumeN + ':' + rd.area + R.key(rd.diff) : R.key();
     if (b.sig === sig) return; b.sig = sig;
     plate(b, D.col);
-    liftLine(b, `昇降機 — ${R.label()}`, b.c.height * 0.42, 96, D.col);
-    text(b, `乗って ${LIFT_T} 秒で降下　全 ${D.areas} エリア`, b.c.width / 2, b.c.height * 0.78, 40, '#d8c8a8', 700);
+    liftLine(b, rd ? `昇降機 — 続きから` : `昇降機 — ${R.label()}`, b.c.height * 0.42, 96, D.col);
+    text(b, rd ? `${R.label(rd.diff)}　エリア ${rd.area}　乗って ${LIFT_T} 秒で降下` : `乗って ${LIFT_T} 秒で降下　全 ${D.areas} エリア`, b.c.width / 2, b.c.height * 0.78, 40, '#d8c8a8', 700);
     b.tex.needsUpdate = true;
   }
   function drawBoard(w) {
@@ -468,6 +468,25 @@
 
   // ---------------- the lift ----------------
   const LIFT_T = 2;
+  // the run left part-way (the record last played, while it is still under way): the lift goes on with it, until a depth is chosen at
+  // the stele (L.setDiff) - then it starts a new run. Not in a shared game.
+  let resumeN = 0, resumeD = null;
+  const resumeText = () => (resumeD ? `${G.Run.label(resumeD.diff)}・エリア ${resumeD.area}` : '');
+  L.refreshResume = function () {
+    resumeN = 0; resumeD = null;
+    if (L.hooks.descend || (L.hooks.canResume && !L.hooks.canResume())) return 0;
+    const s = G.save.data.settings, n = s ? s.hallSlot | 0 : 0, d = n ? GM().loadRun(n) : null;
+    if (d) { const df = d.run && d.run.diff && G.Run.DIFFS[d.run.diff.id] ? d.run.diff : { id: 'normal', lv: 0 }; resumeN = n; resumeD = { area: d.area, diff: df }; }
+    return resumeN;
+  };
+  L.resumeSlot = () => resumeN;
+  // a depth chosen by hand at the stele (lobby_stele.js): kept for the next time in the hall, and it means a new run, not the one left
+  // part-way (a shared game's depth, set from the room, is not kept so)
+  L.keepDiff = function () {
+    const s = G.save.data.settings; if (!s) return;
+    s.hallDiff = { id: G.Run.cur.id, lv: G.Run.cur.lv }; if (!L.hooks.descend) s.hallSlot = 0; G.save.write();
+    resumeN = 0; resumeD = null; if (L.active) drawSign(G.world);
+  };
   const lift = { on: false, t: 0, going: false, hold: false, msg: '' };
   const onLift = () => {
     const p = P().pos, lf = LA.lift, x = p.x - O.x, z = p.z - O.z;
@@ -481,7 +500,7 @@
       const ok = L.hooks.canDescend ? L.hooks.canDescend() : true;
       if (ok === true) {
         lift.t += dt; k = Math.min(1, lift.t / LIFT_T);
-        G.ui.holdRing(k, null, { center: Math.max(0, LIFT_T - lift.t).toFixed(1), label: `降下まで — ${G.Run.label()}` });
+        G.ui.holdRing(k, null, { center: Math.max(0, LIFT_T - lift.t).toFixed(1), label: resumeN ? `続きから降下まで — ${resumeText()}` : `降下まで — ${G.Run.label()}` });
         if (lift.t >= LIFT_T) L.descend();
       } else { lift.t = 0; G.ui.holdRing(0, null, { center: '…', label: typeof ok === 'string' ? ok : '出発を待っている' }); }
     } else if (on && lift.hold) G.ui.holdRing(0, null, { center: '↩', label: '一度降りると、また数える' });
@@ -494,6 +513,8 @@
     noteOrder();
     if (L.hooks.descend) { lift.going = true; L.hooks.descend(); return; }
     const gm = GM(), free = gm.firstEmptySlot();
+    L.refreshResume();
+    if (resumeN) return depart(resumeN, true); // (the run left part-way: the lift goes on with it)
     if (free) return depart(free);
     // all three records are taken: asked now, which gives way (13.5)
     lift.going = true;
@@ -501,7 +522,7 @@
   };
   L.liftState = () => ({ on: lift.on, t: lift.t, going: lift.going });
   L.resetLift = function () { lift.going = false; lift.t = 0; lift.hold = lift.on; };
-  function depart(slot) {
+  function depart(slot, resume) {
     const gm = GM(), fade = document.getElementById('fade');
     lift.going = true; gm.transitioning = true;
     G.ui.holdRing(1, 'done', { label: '降下！' });
@@ -514,7 +535,7 @@
       gm.transitioning = false;
       if (!L.active) { fade.classList.remove('on'); lift.going = false; return; }
       clearDummies(); noteOrder();
-      gm.startRun(Object.assign({}, G.Run.cur), slot);
+      if (resume && gm.loadRun(slot)) gm.continueRun(slot); else gm.startRun(Object.assign({}, G.Run.cur), slot);
       gm.transitioning = true;
       (gm._warmP || Promise.resolve()).then(() => { gm.transitioning = false; fade.classList.remove('on'); });
     }, 700);
@@ -523,7 +544,7 @@
   // ---------------- the stations ----------------
   const RC = '#d8b070';
   function openUI(fn) { const gm = GM(); if (gm.state === 'playing') { gm.state = 'modal'; G.input.exitLock(); } G.sfx.ui('open'); fn(); }
-  function closeUI() { G.ui.clearScreen(); refog(); L.refreshKit(); const gm = GM(); if (L.active && gm.state !== 'playing') gm.resume(); }
+  function closeUI() { G.ui.clearScreen(); refog(); L.refreshKit(); if (L.active) { L.refreshResume(); drawSign(G.world); } const gm = GM(); if (L.active && gm.state !== 'playing') gm.resume(); }
   // the fog as the hall has it (the difficulty screen's hidden mode thickens it: ui.js applyLevel)
   function refog() {
     const gm = GM(), f = G.scene && G.scene.fog; if (!f || gm._fogBase === undefined) return;
@@ -780,13 +801,16 @@
     if (G.Elem) G.Elem.clear();
     gm.stage = 'lobby'; gm.area = 0; gm.slot = null; gm.won = false; gm.route = []; gm.rewardPending = null; gm.transitioning = false;
     gm.seed = (Math.random() * 999999999) >>> 0; gm.rng = new G.RNG(gm.seed); gm.arng = new G.RNG(gm.seed ^ 0x51ed);
+    // (the depth chosen the last time in the hall: kept with the save)
+    { const s = G.save.data.settings, d = s && s.hallDiff; if (d && G.Run.DIFFS[d.id] && (!L.hooks.canSetDiff || L.hooks.canSetDiff()) && (d.id !== 'extra' || G.Run.unlocked('extra', d.lv))) G.Run.set(d.id, d.lv); }
+    L.refreshResume();
     gm.run = { lobby: true, dev: true, coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: gm.time, areasCleared: 0, shopVisits: 0, diff: Object.assign({}, G.Run.cur) };
     Pl.cls = G.Classes ? G.Classes.last() : 'soldier'; gm.run.cls = Pl.cls;
     kit();
     Pl.spawnAt(w);
     G.weapons.equip(true); G.weapons.hidden(false);
     gm.areaCleared = true; gm.areaDamage = 0; gm.areaStartT = gm.time; gm.areaKills = 0; if (gm.enrageReset) gm.enrageReset();
-    gm.objective = { icon: '⬇️', text: () => `昇降機に ${LIFT_T} 秒乗ると降下 — ${G.Run.label()}`, done: true };
+    gm.objective = { icon: '⬇️', text: () => (resumeN ? `昇降機に ${LIFT_T} 秒乗ると、続きから降下 — ${resumeText()}（新しく始めるなら、石碑で難易度を選ぶ）` : `昇降機に ${LIFT_T} 秒乗ると降下 — ${G.Run.label()}`), done: true };
     gm.waves = null; gm.shop = null; if (gm.clearMarkers) gm.clearMarkers(); gm.mimic = null; gm.mimicT = -1; gm.ambushReward = false; gm.areaMods = { hp: 1, dmg: 1 };
     G.ui.showHud(true); G.ui.bossBar(null);
     G.ui.setArea('降下口', AREA_SUB);

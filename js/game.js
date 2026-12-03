@@ -906,6 +906,7 @@
     if (P.stopActions) P.stopActions('run');
     GM.chronoT = 0; GM.enemyTimeScale = 1;
     GM.slot = slot === undefined ? (GM.slot || GM.firstEmptySlot() || 1) : slot;
+    if (GM.slot && G.save.data.settings) G.save.data.settings.hallSlot = GM.slot; // (the run the hall's lift goes on with, while it is under way: lobby.js)
     if (G.Dev && !G.Dev.keep && G.Dev.on()) G.Dev.disable();
     if (diff) G.Run.set(diff.id, diff.lv);
     // every run is generated at random; this key only lets a reloaded / restarted area be rebuilt exactly as it was (never shown, never chosen)
@@ -995,6 +996,7 @@
   GM.continueRun = function (s) {
     const d = GM.loadRun(s); if (!d) return;
     GM.slot = s || GM.slot;
+    if (GM.slot && G.save.data.settings && G.save.data.settings.hallSlot !== GM.slot) { G.save.data.settings.hallSlot = GM.slot; G.save.write(); }
     G.sfx.init();
     GM.seed = d.seed; GM.rng = new G.RNG((d.seed ^ U.hashStr('resume' + d.area)) >>> 0);
     GM.time = 0;

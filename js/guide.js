@@ -330,7 +330,7 @@
     { id: 'tele', when: () => areaT() > 4 && foesNear(18).length > 0, text: () => '床に出る<b>赤い円</b>は攻撃の予告。円の外へ。' },
     { id: 'shield', when: () => foesNear(28).some((e) => e.shield > 0), text: () => '敵の<b>青いバー</b>はシールド。爆発と電撃がよく効く。' },
     { id: 'loot', when: () => G.world && G.world.interactables.some((i) => i.type === 'chest' && !i.opened && i.pos && near(i.pos, 4.5)),
-      text: () => pc(`宝箱は ${K('interact')} で開ける。中身は「すべて取る」でまとめて取れる。`, '宝箱は、タップして開ける。中身は「すべて取る」でまとめて取れる。') },
+      text: () => pc(`宝箱は ${K('interact')} で開ける。中身は飛び出して手元に届く。`, '宝箱は、タップして開ける。中身は飛び出して手元に届く。') },
     { id: 'haul_in', when: () => G.Haul && G.Haul.gotN > 0,
       text: () => '倒した敵の持ち物は、飛んできてバッグに入る。入った品は左に出る。' },
     { id: 'haul', when: () => GM().areaCleared && G.Haul && G.Haul.boxes.some((b) => b.mine && b.cont.items.length),

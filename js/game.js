@@ -267,6 +267,7 @@
 
   // ---------------- world setup ----------------
   function setWorld(w) {
+    if (G.Haul) G.Haul.settle(); // (what the fallen carried, still on its way, is put away before the world goes: haul.js)
     GM.dawn = null; GM.deathFrozen = false; liftHint = false; GM.search = null; if (G.InvUI) G.InvUI.close(); G.Inv.reset(); GM.healHint = false;
     if (G.world) G.world.dispose(scene);
     G.combat.clear(); G.enemies.clear(); G.bosses.clear(); G.fx.clear();
@@ -1067,6 +1068,7 @@
     G.weapons.dirty = true;
   };
   GM.enterArea = function (n, kind) {
+    if (G.Haul) G.Haul.settle(); // (what is still on its way to you is yours before the area's checkpoint is written: haul.js)
     if (G.AutoQ) G.AutoQ.onArea(); // (a graphics step picked for the machine is made here, behind the fade, before the world is built: autoq.js)
     GM.saveRun(n, kind);
     if (G.Elem) G.Elem.clear();
@@ -1683,6 +1685,7 @@
   GM.victory = function () {
     if (GM.won || P.dead) return;
     GM.won = true;
+    if (G.Haul) G.Haul.settle();
     const R = G.Run, first = GM.run.dev ? false : R.markClear();
     if (G.Meta) G.Meta.award({ end: 'clear', first }); // 功績 (meta.js): shown on the clear screen
     const unlock = first && R.cur.id === 'hard' ? 'エクストラ1' : first && R.cur.id === 'extra' && R.cur.lv < 10 ? 'エクストラ' + (R.cur.lv + 1) : null;
@@ -2271,8 +2274,8 @@
       return;
     } else if (best.type === 'chestOpen') {
       const it = best.it;
-      G.ui.showInteract({ key: 'chesto' + it.cont.items.length, icon: it.icon, name: GM.CHEST_NAMES[it.tier], rc: ['#b8b2a7', '#4d9be6', '#f0a030', '#ff68d8'][it.tier], cat: `中身 ${it.cont.items.length}個`, desc: '', action: '開く' });
-      if (I.hit('interact')) G.InvUI.open(it.cont, it);
+      G.ui.showInteract({ key: 'chesto' + it.cont.items.length, icon: it.icon, name: GM.CHEST_NAMES[it.tier], rc: ['#b8b2a7', '#4d9be6', '#f0a030', '#ff68d8'][it.tier], cat: `中身 ${it.cont.items.length}個`, desc: '', action: '取り出す' });
+      if (I.hit('interact') && GM.mayOpen(it)) { G.ui.showInteract(null); GM.spillChest(it); }
       return;
     } else if (best.type === 'chest') {
       const it = best.it;
@@ -2498,35 +2501,6 @@
     G.ui.choice(title, desc, wrap, () => GM.resume(), opt);
   }
   const C_orb = (pos) => G.combat.spawnPickup('orb', pos, 15 + GM.area);
-  // one item at most per chest; the chest's grade decides how rare it is
-  GM.CHEST_RARITY = [
-    { common: 55, uncommon: 35, rare: 10 },
-    { uncommon: 38, rare: 42, epic: 17, legendary: 3 },
-    { rare: 30, epic: 48, legendary: 22 },
-    { epic: 40, legendary: 60 },
-  ];
-  GM.chestLoot = function (tier, pos) {
-    const chance = [0.1, 0.5, 1, 1][tier] ?? 1;
-    if (Math.random() >= chance) return null;
-    // an ornate chest sometimes holds an attachment for the gun in your hands instead
-    if (tier >= 2 && Math.random() < 0.35) {
-      const comp = P.weapon ? G.ATTACHMENTS.filter((a) => G.attOk(a, P.weapon) && !P.weapon.atts[a.slot]) : [];
-      if (comp.length) { const a = U.pick(comp); P.weapon.atts[a.slot] = a.id; P.weapon.ver++; G.weapons.equip(true); G.ui.toast(`${a.icon} ${a.name} を装着した！`, 'good'); return a; }
-    }
-    const W = GM.CHEST_RARITY[tier] || GM.CHEST_RARITY[2], ord = G.RARITY_ORDER;
-    let rar = U.weighted(Object.keys(W), (k) => W[k]);
-    // luck nudges the roll up one grade now and then
-    if (P.stats.luck > 0 && Math.random() < Math.min(0.3, P.stats.luck * 0.15)) rar = ord[Math.min(ord.length - 1, ord.indexOf(rar) + 1)];
-    let pool = [];
-    for (let i = ord.indexOf(rar); i >= 0 && !pool.length; i--) pool = G.ITEMS.filter((x) => x.rarity === ord[i]);
-    // early on a plain chest leans towards healing
-    if (tier === 0 && GM.area <= 3 && Math.random() < 0.6) { const h = pool.filter((x) => x.cat === 'heal'); if (h.length) pool = h; }
-    const itm = G.thinFairy(() => U.pick(pool));
-    const R = G.RARITY[itm.rarity];
-    if (P.addItem(itm.id, 1)) { G.ui.toast(`${itm.icon} 【${R.name}】${itm.name} を手に入れた`, 'good'); G.ui.gain(itm); }
-    else { const c = Math.round((itm.price || 100) * 0.5); G.combat.coins(c, pos.clone().add(V(0, 0.6, 0))); G.ui.toastSmall(`${itm.icon} ${itm.name}（持ちきれないのでコイン${c}枚に）`); }
-    return itm;
-  };
   function openChest(it) {
     it.opened = true;
     const tier = it.tier;
@@ -2548,8 +2522,16 @@
       try { it.cont = G.Inv.chestLoot(tier); } finally { Math.random = keep; } }
     it.openAnim = 0;
     G.ui.showInteract(null);
-    G.InvUI.open(it.cont, it);
+    GM.spillChest(it);
   }
+  // What is in a chest springs out of it, scattering, and flies to the one who opened it, as what the fallen carry does (haul.js: in
+  // the bag when it reaches you, the rest to the box by the gates). No screen opens. A shared game: coop/sync.js (the host says who
+  // gets it: the one who opened it, all of it).
+  GM.spillChest = function (it) {
+    const items = it.cont ? it.cont.items.splice(0) : [];
+    if (it.cont) G.Inv.changed(it.cont);
+    if (items.length && G.Haul) G.Haul.spill(items, it.pos.clone().add(V(0, 0.2, 0)));
+  };
 
   // ---------------- transitions ----------------
   function checkTriggers() {
@@ -2559,6 +2541,7 @@
       if (t.kind === 'exit' && t.exit && t.exit.open && P.pos.x > t.x0 && P.pos.x < t.x1 && P.pos.z > t.z0 && P.pos.z < t.z1) {
         if (G.Tome && G.Tome.gate(t)) return; // (your 秘伝の書 still lies here: held at the gate and told where it is, tome.js)
         GM.transitioning = true;
+        if (G.Haul) G.Haul.settle(); // (what is still on its way to you comes in now: haul.js)
         G.sfx.whoosh(0.8, 0.8); G.sfx.rumble(1, 0.6);
         document.getElementById('fade').classList.add('on');
         const next = t.exit.type || 'combat';
@@ -2611,6 +2594,7 @@
     GM.toTitle();
   };
   GM.playerDied = function () {
+    if (G.Haul) G.Haul.settle(); // (what was on its way to you is put away as you fall: haul.js)
     GM.state = 'dead';
     G.sfx.death();
     const final = () => { GM.clearRun(); const rec = recordRun(); if (G.Meta) G.Meta.award({ end: 'death' }); I.exitLock(); G.ui.showHud(false); G.ui.bossBar(null); G.ui.death({ cause: GM.lastCause, newRecord: rec }); };
@@ -2644,6 +2628,7 @@
     P.healGauge = null; P.sprintToggle = false; P.sprinting = false; P._spCancel = false;
     { const keepT = GM.run.playT || 0, keepD = GM.run.dmgDealt || 0, keepL = (GM.run.lanterns || 0) + 1; // time and damage dealt are totals of the whole run: a restart of the area does not take them back (nor the lanterns spent: 功績, meta.js)
       GM.run = Object.assign({ coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 }, d.run, { combo: 0, lastKillT: -10, multiT: -10, playT: keepT, dmgDealt: keepD, lanterns: keepL }); }
+    if (G.Haul) G.Haul.newArea(); // (what the life that ended still had on its way is gone with it: the bag is the checkpoint's)
     GM.applyPlayerSnap(d);
     P.revives = left;
     P.dead = false; P.deathT = 0; P.st = {}; P.temps = new Map();

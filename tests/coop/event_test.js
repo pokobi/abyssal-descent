@@ -77,18 +77,17 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const nh = c1h[c1h.length - 1], ng = c1g[c1g.length - 1];
     check(nh && ng && nh[0] === ng[0] && Math.abs(nh[1] - ng[1]) < 0.2 && Math.abs(nh[2] - ng[2]) < 0.2, 'the same chest, at the same place in the list and in the world');
     check(nh && Math.hypot(nh[1] - gPos[0], nh[2] - gPos[1]) < 8, 'it was set down before the guest');
-    // the guest searches it
-    // (as the game opens one, game.js openChest: the host fills it there; a guest's opening asks the host for what is in it, sync.js)
-    const open = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; if (G.Coop.role === 'host' && !it.cont) { it.opened = true; it.openAnim = 0; it.cont = G.Inv.chestLoot(it.tier); } G.InvUI.open(it.cont || G.Inv.container(1, 1, '', 'chest'), it); })(); 1`);
+    // the guest opens it: no screen; the host hands the guest all of it (game.js GM.spillChest, sync.js ctake / cgive)
+    const open = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host') it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); })(); 1`);
     const items = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; return it.cont ? it.cont.items.length : -1; })()`);
     if (ng) {
+      const m0 = +(await g.eval('G.Haul.beads.me'));
       await open(g, ng[0]);
-      await g.until('G.InvUI.isOpen()', 5000).catch(() => {});
-      const n = await items(g, ng[0]);
-      check(await g.eval('G.InvUI.isOpen()') && n > 0, `the guest searches the chest and finds things in it (${n})`);
-      await g.eval('G.InvUI.close(); 1');
+      await g.until(`G.Haul.beads.me > ${m0}`, 5000).catch(() => {});
+      const n = +(await g.eval('G.Haul.beads.me')) - m0;
+      check(!(await g.eval('G.InvUI.isOpen()')) && n > 0, `the guest opens the chest: no screen, its things fly to the guest (${n})`);
       await sleep(600);
-      check(await items(h, ng[0]) === n, 'the host has the same things in it');
+      check(await items(h, ng[0]) === 0 && await h.eval(`!!G.world.interactables[${ng[0]}].opened`), 'the host has it open and empty');
     }
     // ---- the cartographer's map, bought by the guest, then by the host ----
     for (const [pg, who] of [[g, 'guest'], [h, 'host']]) {

@@ -1,22 +1,28 @@
 'use strict';
-// What the fallen carry (no body is searched):
-//  - a foe that falls rolls what it carried at once (inventory.js IV.addCorpse -> IV.onLoot) and it comes in a moment later (those that
-//    fall together are gathered: H.GATHER), in the fight as after it; the clear pays what is still on its way (game.js clearArea: H.pay;
+// What the fallen carry (no body is searched), and what is in a chest (H.spill: it springs out of it and comes the same way):
+//  - a foe that falls rolls what it carried at once (inventory.js IV.addCorpse -> IV.onLoot) and it is let go a moment later (those that
+//    fall together are gathered: H.GATHER), in the fight as after it; the clear lets go what is still owed (game.js clearArea: H.pay;
 //    one who came in after the clear is paid none of it: H.forfeit). Bodies come and go (the last 24 lie about).
-//  - it comes flying in, as coins do, and is packed by itself (IV.stow): consumables and throwables into their pockets first, stacks
-//    topped up, the rest into the bag, the biggest first, each turned if it fits better so. Nothing in the bag is pushed out for it;
-//    armour goes on by itself as it always has (IV.autoWear, the locks); a weapon only goes in the bag.
-//  - what does not fit waits in one box by the gates, seen from afar (the colour of the best thing in it and how many). One press opens
-//    the ordinary looting screen, to swap with the bag. Left there, it goes with the area.
-//  - each thing that comes in is named at the screen's side in its rarity's colour (ten lines at most, the rest summed up); epic and
-//    above with the sound and light of a good find.
+//  - each thing flies in as coins do and is yours only when it reaches you: then it is packed by itself (IV.stow): consumables and
+//    throwables into their pockets first, stacks topped up, the rest into the bag, turned if it fits better so. Armour goes on by itself
+//    as it always has (IV.autoWear, the locks); a weapon only goes in the bag.
+//  - a full bag: what came in by itself and sells for less by the cell makes room for what sells for more (swapIn below) and goes to
+//    the box instead.
+//  - what does not fit flies on from you to one box by the gates and is in it when it gets there, seen from afar (the colour of the best
+//    thing in it and how many). One press opens the ordinary looting screen, to swap with the bag. Left there, it goes with the area.
+//  - nothing is lost on the way: leaving the area, falling, a save part-way, the run's end - what is still owed or in the air is put
+//    where it would have gone there and then (H.settle).
+//  - kinds marked 今後は拾わない (inventory.js IV.noPick, set in the inventory screen) never come to you: they fly to the box, unnamed;
+//    a box of nothing but those stands dimmed.
+//  - each thing that comes in is named at the screen's side in its rarity's colour as it reaches you (ten lines at most, the rest summed
+//    up); epic and above with the sound and light of a good find.
 // Every screen of a game of several players rolls its own player's things from each foe that falls on it (each has their own share).
 (function () {
   const H = (G.Haul = {});
   const U = G.U, V = G.U.V, IV = G.Inv;
-  H.owed = [];   // [{ it, at }]: rolled, not yet yours
+  H.owed = [];   // [{ it, at, box? }]: rolled, not yet let go (box: on its way to the box, not to you)
   H.boxes = [];  // the boxes by the gates: { cont, pos, g, tag, ring, col, owner }
-  let soon = -1; // (what is owed is gathered for a moment, then paid together)
+  let soon = -1; // (what is owed is gathered for a moment, then let go together)
   H.GATHER = 0.25;
   // hooks (coop/sync.js): the share of a foe's things that is yours (below 1 when more players bring more foes); your place among the
   // players (each one's box a little apart); a player's colour; told when beads fly to you, when your box changes
@@ -38,93 +44,215 @@
     for (const it of items) { if (k < 1 && Math.random() >= k) continue; H.owed.push({ it, at: at.clone() }); }
     if (!GM().transitioning && H.owed.length && soon < 0) soon = H.GATHER;
   };
-  H.pay = function () { soon = -1; const list = H.owed; H.owed = []; if (list.length) haulIn(list); };
+  // let go what is owed: it flies now and is yours when it gets to you (between areas: put away at once)
+  H.pay = function () {
+    soon = -1; const list = H.owed; H.owed = [];
+    if (!list.length) return;
+    if (GM().transitioning || GM().state === 'dead') { for (const o of list) arrive(flight(o, null), true); return; }
+    launch(list);
+  };
   H.forfeit = function () { soon = -1; H.owed = []; };
+  // what springs out of an opened chest (game.js GM.spillChest): let go at once from it, to come to you as the rest does
+  H.spill = function (items, at) {
+    const list = items.filter((it) => IV.def(it)).map((it) => ({ it, at: at.clone() }));
+    if (!list.length) return;
+    if (GM().transitioning || GM().state === 'dead') { for (const o of list) arrive(flight(o, null), true); return; }
+    launch(list);
+  };
+  // everything owed, waiting to be let go or in the air, put where it would have gone, now and quietly (leaving the area, falling, a
+  // save part-way, the run's end)
+  H.settle = function () {
+    soon = -1;
+    const list = H.owed; H.owed = [];
+    const pend = queue.splice(0).filter((q) => q.F).map((q) => q.F).concat([...flying]);
+    flying.clear(); rate = 0; acc = 0;
+    for (const F of pend) if (F.pk) { const C = G.combat, i = C.pickups.indexOf(F.pk); if (i >= 0) { G.scene.remove(F.pk.m); C.pickups.splice(i, 1); } }
+    for (const F of pend) arrive(F, true);
+    for (const o of list) arrive(flight(o, null), true);
+  };
   H.newArea = function () {
-    H.owed = []; soon = -1; queue.length = 0; rate = 0; acc = 0;
+    H.owed = []; soon = -1; queue.length = 0; flying.clear(); rate = 0; acc = 0; plan = null;
     for (const b of H.boxes) disposeBox(b);
     H.boxes = [];
   };
 
-  // ------------------------------------------------ into the bag
-  function haulIn(list, quiet) {
-    const P = G.player;
-    list.sort((a, b) => cells(b.it) - cells(a.it) || tierOf(b.it) - tierOf(a.it));
-    const got = [], spill = [];
-    for (const o of list) {
-      const it = o.it, d = IV.def(it); if (!d) continue;
-      const n0 = it.n || 1;
-      const left = it.type === 'part' ? (IV.addPartItem(P, it, true) ? 0 : n0) : IV.stow(P, it);
-      if (left < n0) { got.push({ type: it.type, id: it.id, n: n0 - left, d, at: o.at }); H.gotN = (H.gotN || 0) + 1; }
-      if (left > 0) {
-        const rest = IV.pcs(P).some((c) => c.items.includes(it)) ? IV.de(Object.assign(IV.ser(it), { n: left })) : it;
-        rest.n = left; spill.push({ it: rest, d, at: o.at });
-      }
+  // ------------------------------------------------ a thing on its way
+  // F: { it, at, dest: 'me' | 'box', batch (the lines at the side it belongs to), pk (its bead, once let go), done }
+  const flying = new Set();
+  const flight = (o, batch) => ({ it: o.it, at: o.at, dest: o.box || never(o.it) ? 'box' : 'me', batch, pk: null, done: false });
+  // it got where it was going (quiet: put away at once, nothing shown, nothing flies on)
+  function arrive(F, quiet) {
+    if (F.done) return; F.done = true; flying.delete(F);
+    const it = F.it; if (!IV.def(it)) return;
+    if (F.dest === 'box') { const b = myBox(); putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b); return; }
+    if (never(it)) { toBox([it], quiet); return; } // (marked while it was on its way)
+    const P = G.player, n0 = it.n || 1;
+    it.auto = true; // (came in by itself: see the swap below)
+    // (armour: what was worn on its part, to tell whether it went on by itself in its place: IV.autoWear)
+    const ad = it.type === 'armor' ? G.ARMOR_BY_ID[it.id] : null, was = ad && P.equip ? P.equip[ad.slot] : null;
+    const left = it.type === 'part' ? (IV.addPartItem(P, it, true) ? 0 : n0) : IV.stow(P, it);
+    const worn = !!(ad && P.equip && P.equip[ad.slot] === it);
+    if (left < n0) { H.gotN = (H.gotN || 0) + 1; if (!quiet) note(F.batch, it, n0 - left, worn, worn ? was : null); }
+    if (left > 0) {
+      const rest = IV.pcs(P).some((c) => c.items.includes(it)) ? IV.de(Object.assign(IV.ser(it), { n: left })) : it;
+      rest.n = left; rest.auto = true;
+      const out = rest.type !== 'part' ? swapIn(rest) : null;
+      if (out) { if (left === n0) H.gotN = (H.gotN || 0) + 1; if (!quiet) { note(F.batch, rest, rest.n); noteOut(out); } toBox(out, quiet); }
+      else toBox([rest], quiet);
     }
-    let box = null;
-    if (spill.length) { box = myBox(); for (const s of spill) putInBox(box, s.it); paintBox(box); if (H.onBox) H.onBox(box); }
-    if (quiet) return;
-    launch(got, spill, box);
+    if (!quiet) { const now = performance.now(); if (now - sndT > 110) { sndT = now; G.sfx.ui('select'); } }
   }
-  H.haulIn = haulIn;
+  let sndT = 0;
+  // ------------------------------------------------ the bag full: the cheaper by the cell make room
+  // A thing that does not fit takes the place of things that came in by themselves (it.auto; never one put or moved by hand, nothing
+  // worn or held, nothing in the pockets) that sell for less by the cell than it does (IV.value / its cells), the cheapest by the cell
+  // first, as long as they sell for less all told than it does. Those go to the box; what came in by itself is packed again round
+  // what lies where it was put by hand (IV.planFit). Returns what went out, or null (then it goes to the box itself).
+  H.swaps = 0; // (counted, for the tests)
+  const keepPut = (o) => !o.auto;
+  function swapIn(it) {
+    const P = G.player, bag = P.bag; if (!bag) return null;
+    const val = IV.value(it), per = val / cells(it);
+    if (!(val > 0)) return null;
+    const cand = bag.items.filter((o) => o.auto && o !== it).map((o) => ({ o, v: IV.value(o), q: IV.value(o) / cells(o) }))
+      .filter((c) => c.q < per).sort((a, b) => (never(b.o) ? 1 : 0) - (never(a.o) ? 1 : 0) || a.q - b.q);
+    const out = []; let sum = 0, plan = null;
+    for (const c of cand) {
+      out.push(c); sum += c.v;
+      if (sum >= val) return null;
+      plan = IV.planFit(bag, it, out.map((x) => x.o), keepPut);
+      if (plan) break;
+    }
+    if (!plan) return null;
+    // (what was taken out but is not needed for the room stays, the dearest by the cell looked at first)
+    for (const c of out.slice().sort((a, b) => b.q - a.q)) {
+      if (out.length < 2) break;
+      const less = out.filter((x) => x !== c), p2 = IV.planFit(bag, it, less.map((x) => x.o), keepPut);
+      if (p2) { out.splice(out.indexOf(c), 1); plan = p2; }
+    }
+    const gone = out.map((x) => x.o);
+    bag.items = bag.items.filter((o) => !gone.includes(o));
+    for (const [o, sp] of plan.moves) Object.assign(o, sp);
+    Object.assign(it, plan.at); it.auto = true; bag.items.push(it);
+    if (G.save) G.save.mark('items', it.id);
+    IV.changed(bag);
+    if (it.type === 'att') IV.autoAtt(P, it);
+    H.swaps++;
+    return gone;
+  }
+  // the kinds marked 今後は拾わない (inventory.js IV.noPick): straight to the box, ahead of any swap
+  const never = (it) => IV.noPick(it);
+  // on from you to the box by the gates (quiet: straight in)
+  function toBox(list, quiet) {
+    if (!list.length) return;
+    if (quiet) { const b = myBox(); for (const it of list) putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b); return; }
+    const P = G.player, from = P.pos.clone().setY(P.pos.y + 1);
+    const Fs = list.map((it) => ({ it, at: from.clone(), dest: 'box', batch: null, pk: null, done: false }));
+    send(Fs);
+  }
+  H.haulIn = function (list, quiet) { if (quiet) { for (const o of list) arrive(flight(o, null), true); } else launch(list); };
 
   // ------------------------------------------------ the flight in, and the lines at the side
-  // One bead a thing, of its rarity's colour, from where the foe fell, flying the way the coins do (combat.js C.spawnPickup 'loot') into
-  // you, or into the box by the gates for what went there. Many at once are let go a few a frame (all of them within about a second).
-  // A line at the side comes with the bead of its thing; the summing-up line with the last one in.
+  // One bead a thing, shaped as what it is (a gun, a blade, a breastplate, a flask, a grenade, a stone, a wheel, a sight) in its
+  // rarity's colour, from where the foe fell (or the chest), flying the way the coins do (combat.js C.spawnPickup 'loot') into you, or into the box by the gates for what goes there. Many at once are let go a few a frame (all of them within about a second),
+  // the best first. Its line at the side comes when it reaches you.
   const MAX_LINES = 10, SPREAD = 1.0;
-  const queue = []; // beads to let go: { at, hex, to, land }
+  const queue = []; // beads to let go: { at, hex, to, land, F? }
   let rate = 0, acc = 0;
   H.beads = { me: 0, box: 0, other: 0 }; // (counted, for the tests)
   const hexOf = (d) => new THREE.Color(G.ui.R((d && d.rarity) || 'common')).getHex();
   const boxPt = (b) => b.pos.clone().setY(b.pos.y + 0.3);
-  // let beads go: list [{ at, hex, to, land }]
+  // where the box is, or will be when the first thing reaches it
+  let plan = null;
+  const boxTo = () => { const b = H.boxes.find((x) => x.mine); if (b) return boxPt(b); if (!plan) plan = place(); return plan.clone().setY(plan.y + 0.8); };
+  // let beads go: list [{ at, hex, shape (combat.js C.LOOT_SHAPES: what kind of thing, by its outline), to, land, F? }]
   H.fly = function (list) {
     for (const q of list) queue.push(q);
     rate = Math.max(rate, queue.length / SPREAD);
   };
-  function launch(got, spill, box) {
-    // the lines: one a thing (a stack summed), the best first; past ten, the last sums up the rest
-    const by = new Map();
-    for (const g of got) { const k = g.type + ':' + g.id; const q = by.get(k); if (q) q.n += g.n; else by.set(k, { d: g.d, n: g.n, tier: tierOf(g), k }); }
-    let lines = [...by.values()].sort((a, b) => b.tier - a.tier);
-    if (lines.length > MAX_LINES) { const rest = lines.slice(MAX_LINES - 1); lines = lines.slice(0, MAX_LINES - 1).concat([{ more: rest.reduce((s, q) => s + q.n, 0) }]); }
-    const lineOf = new Map(); for (const l of lines) if (l.k) lineOf.set(l.k, l);
-    const mine = got.map((g) => { const ls = []; const l = lineOf.get(g.type + ':' + g.id); if (l && !l.shown) { l.shown = true; ls.push(l); } return { at: g.at, hex: hexOf(g.d), lines: ls }; });
-    if (mine.length) for (const l of lines) if (!l.shown) mine[mine.length - 1].lines.push(l);
-    const list = mine.map((m) => ({ at: m.at, hex: m.hex, land: () => land(m.lines) }))
-      .concat(spill.map((s) => ({ at: s.at, hex: hexOf(s.d), to: () => boxPt(box), land: () => {} })));
-    H.beads.me += mine.length; H.beads.box += spill.length;
-    H.fly(list);
-    // (the others see them come to you, and to your box: coop/sync.js)
-    if (H.onFly) H.onFly(list.map((q) => ({ at: q.at, hex: q.hex, box: !!q.to })));
+  function launch(list) {
+    list.sort((a, b) => tierOf(b.it) - tierOf(a.it) || cells(b.it) - cells(a.it));
+    const batch = { lines: new Map(), more: 0, moreEl: null };
+    send(list.map((o) => flight(o, batch)));
   }
-  let sndT = 0;
-  function land(lines) {
-    const now = performance.now();
-    if (now - sndT > 110) { sndT = now; G.sfx.ui('select'); }
-    for (const l of lines) showLine(l);
+  function send(Fs) {
+    const qs = Fs.map((F) => ({ at: F.at, hex: hexOf(IV.def(F.it)), shape: G.combat.lootShapeOf(F.it), to: F.dest === 'box' ? boxTo : null, land: () => arrive(F), F }));
+    for (const F of Fs) { flying.add(F); if (F.dest === 'box') H.beads.box++; else H.beads.me++; }
+    H.fly(qs);
+    // (the others see them come to you, and to your box: coop/sync.js)
+    if (H.onFly) H.onFly(qs.map((q) => ({ at: q.at, hex: q.hex, shape: q.shape, box: q.to ? boxTo() : null })));
+  }
+  // the line of a thing that reached you: one a thing (a stack summed while its line is fresh); past ten in one go, one line sums up the rest
+  const FRESH = 2500;
+  // How long a line stays, in seconds, by the rarity of its thing (the fade at its end included): the plainest as long as a line always
+  // stayed (4.1 s), the rest longer in the steps 3 / 3.5 / 4.5 / 6 / 8 / 10. A piece of armour with enchantments stays 1.5 s more for each
+  // (6 s more at most); one that went on by itself 2 s more again.
+  H.FEED_T = { common: 4.1, uncommon: 4.8, rare: 6.2, epic: 8.2, legendary: 10.9, mythic: 13.7 };
+  H.FEED_ENCH = 1.5; H.FEED_ENCH_MAX = 6; H.FEED_WEAR = 2;
+  const lineT = (l) => {
+    if (l.more || !l.d) return H.FEED_T.common;
+    let t = H.FEED_T[l.d.rarity] || H.FEED_T.common;
+    if (l.ench && l.ench.length) t += Math.min(H.FEED_ENCH_MAX, H.FEED_ENCH * l.ench.length);
+    if (l.worn) t += H.FEED_WEAR;
+    return t;
+  };
+  H.lineT = lineT;
+  // (worn: it went on by itself, was: the piece it took the place of)
+  function note(batch, it, n, worn, was) {
+    const d = IV.def(it), k = it.type + ':' + it.id, now = performance.now();
+    if (!batch) batch = { lines: new Map(), more: 0, moreEl: null };
+    const own = it.type === 'armor'; // (a piece of armour has its line to itself: each has its own enchantments)
+    const l = own ? null : batch.lines.get(k);
+    if (l && l.el.isConnected && now - l.t0 < FRESH) { l.n += n; l.el.innerHTML = lineHTML(l); return; }
+    if (!l && batch.lines.size >= MAX_LINES - 1 && !own) {
+      batch.more += n;
+      if (batch.moreEl && batch.moreEl.isConnected && now - batch.moreT < FRESH) batch.moreEl.textContent = `ほか ${batch.more}点`;
+      else { batch.moreEl = showLine({ more: batch.more }); batch.moreT = now; }
+      return;
+    }
+    const nl = { d, n, tier: tierOf(it), t0: now, ench: own && it.ench && it.ench.length ? it.ench : null, worn: !!worn, was: was ? IV.def(was) : null, slot: own && G.ARMOR_SLOT_BY_ID[d.slot] ? G.ARMOR_SLOT_BY_ID[d.slot].name : '' };
+    nl.el = showLine(nl); batch.lines.set(own ? k + ':' + it.uid : k, nl);
+  }
+  // a line: its icon and name (a stack's count); armour: its part, then one small line an enchantment (worded as on its card in the
+  // inventory: G.enchantText); one that went on by itself: 装備 at its head and the piece it replaced after it
+  const lineHTML = (l) => {
+    return `${l.worn ? '<em class="lf-tag">装備</em>' : ''}<i>${l.d.icon || ''}</i><b>${U.esc(l.d.name)}</b>${l.slot ? `<s>${U.esc(l.slot)}</s>` : ''}${l.n > 1 ? `<s>×${l.n}</s>` : ''}${l.was ? `<s class="lf-was">← ${U.esc(l.was.name)}</s>` : ''}`
+      + (l.ench ? `<span class="lf-en">${l.ench.map((e) => `<u>✦ ${U.esc(G.enchantText(e))}</u>`).join('')}</span>` : '');
+  };
+  // the line of what went to the box to make room: a quieter one (css #loot-feed .lf-out)
+  function noteOut(list) {
+    const d0 = IV.def(list[0]) || {}, n = list.reduce((s, o) => s + (o.n || 1), 0);
+    put(`<i>📦</i><s>箱へ移した</s><b>${U.esc(d0.name || '')}</b>${list.length > 1 ? `<s>ほか${n - (list[0].n || 1)}点</s>` : (list[0].n || 1) > 1 ? `<s>×${list[0].n}</s>` : ''}`, 'lf-out', d0.rarity, -1, H.FEED_T.common);
   }
   let feedEl = null;
-  function showLine(l) {
-    if (!feedEl || !feedEl.isConnected) { feedEl = document.createElement('div'); feedEl.id = 'loot-feed'; (G.ui.el.hud || document.body).appendChild(feedEl); }
-    const d = document.createElement('div');
-    if (l.more) { d.className = 'lf-more'; d.textContent = `ほか ${l.more}点`; }
-    else {
-      d.className = 'lf-ln' + (l.tier >= 3 ? ' hi' : ''); d.style.setProperty('--rc', G.ui.R(l.d.rarity || 'common'));
-      d.innerHTML = `<i>${l.d.icon || ''}</i><b>${U.esc(l.d.name)}</b>${l.n > 1 ? `<s>×${l.n}</s>` : ''}`;
-      if (l.tier >= 3) { G.sfx.ui('rare'); const P = G.player, c = new THREE.Color(G.ui.R(l.d.rarity)).getHex(); G.fx.flash(P.pos.clone().setY(P.pos.y + 1.2), c, 30, 0.35, 6); G.fx.sparks(P.pos.clone().setY(P.pos.y + 1.2).addScaledVector(P.forward(), 0.8), V(0, 1, 0), 16, c, 3); }
+  function feed() { if (!feedEl || !feedEl.isConnected) { feedEl = document.createElement('div'); feedEl.id = 'loot-feed'; (G.ui.el.hud || document.body).appendChild(feedEl); } return feedEl; }
+  // a line into the feed for t seconds; past ten lines, the plainest and oldest goes first (a good find is not pushed out by the rest)
+  function put(html, cls, rarity, tier, t) {
+    const f = feed(), d = document.createElement('div');
+    d.className = cls; d.dataset.t = tier;
+    if (rarity) d.style.setProperty('--rc', G.ui.R(rarity));
+    d.style.setProperty('--lt', t.toFixed(2) + 's');
+    if (html !== null) d.innerHTML = html;
+    f.appendChild(d);
+    while (f.children.length > MAX_LINES) {
+      let low = null; for (const c of f.children) if (!low || +c.dataset.t < +low.dataset.t) low = c;
+      low.remove();
     }
-    feedEl.appendChild(d);
-    while (feedEl.children.length > MAX_LINES) feedEl.firstChild.remove();
-    setTimeout(() => d.remove(), 4200);
+    setTimeout(() => d.remove(), t * 1000);
+    return d;
+  }
+  function showLine(l) {
+    if (l.more) { const d = put(null, 'lf-more', null, -1, lineT(l)); d.textContent = `ほか ${l.more}点`; return d; }
+    const d = put(lineHTML(l), 'lf-ln' + (l.tier >= 3 ? ' hi' : '') + (l.ench ? ' lf-ench' : '') + (l.worn ? ' lf-wear' : ''), l.d.rarity || 'common', l.tier, lineT(l));
+    if (l.tier >= 3) { G.sfx.ui('rare'); const P = G.player, c = new THREE.Color(G.ui.R(l.d.rarity)).getHex(); G.fx.flash(P.pos.clone().setY(P.pos.y + 1.2), c, 30, 0.35, 6); G.fx.sparks(P.pos.clone().setY(P.pos.y + 1.2).addScaledVector(P.forward(), 0.8), V(0, 1, 0), 16, c, 3); }
+    return d;
   }
 
   // ------------------------------------------------ the box by the gates
   const BOX_COLS = 8, BOX_ROWS = 6, BOX_MAX_ROWS = 12;
   function myBox() {
     let b = H.boxes.find((x) => x.mine);
-    if (!b) { b = makeBox(place()); b.mine = true; b.owner = H.me(); H.boxes.push(b); paintBox(b); }
+    if (!b) { b = makeBox(plan || place()); plan = null; b.mine = true; b.owner = H.me(); H.boxes.push(b); paintBox(b); }
     return b;
   }
   function putInBox(b, it) {
@@ -176,9 +304,11 @@
     if (b.col) b.col.alive = false;
     if (IV.openSrc === b && G.InvUI.isOpen()) G.InvUI.close();
   }
-  const boxInfo = (b) => { let n = 0, top = null, tt = -1; for (const it of b.cont.items) { n += it.n || 1; const t = tierOf(it); if (t > tt) { tt = t; top = IV.def(it); } } return { n, rc: G.ui.R((top && top.rarity) || 'common') }; };
+  // (dim: nothing in it but kinds you marked to leave there - your own box only: the marks are each player's)
+  const boxInfo = (b) => { let n = 0, top = null, tt = -1, dim = b.mine && b.cont.items.length > 0; for (const it of b.cont.items) { n += it.n || 1; const t = tierOf(it); if (t > tt) { tt = t; top = IV.def(it); } if (!never(it)) dim = false; } return { n, rc: G.ui.R((top && top.rarity) || 'common'), dim }; };
   function paintBox(b) {
-    const { n, rc } = boxInfo(b), text = `📦 ${n}`, oc = H.colOf(b.owner);
+    const { n, rc, dim } = boxInfo(b), text = `📦 ${n}`, oc = H.colOf(b.owner);
+    b.dim = dim; b.tag.material.opacity = dim ? 0.4 : 1;
     if (b.tagText === text + rc + oc) return;
     b.tagText = text + rc + oc;
     if (oc && !b.who.material.map) {
@@ -209,11 +339,13 @@
   // ------------------------------------------------ each frame
   let ver = -1;
   H.tick = function (dt) {
-    const P = G.player;
     if (soon >= 0) { soon -= dt; if (soon < 0) H.pay(); }
     if (queue.length) {
       acc += rate * dt;
-      for (let k = Math.max(1, Math.floor(acc)); k > 0 && queue.length; k--) { const q = queue.shift(); G.combat.spawnPickup('loot', q.at, 0, { color: q.hex, to: q.to, land: q.land }); }
+      for (let k = Math.max(1, Math.floor(acc)); k > 0 && queue.length; k--) {
+        const q = queue.shift(), pk = G.combat.spawnPickup('loot', q.at, 0, { color: q.hex, shape: q.shape, to: q.to, land: q.land });
+        if (q.F) { if (q.F.done) { G.scene.remove(pk.m); G.combat.pickups.splice(G.combat.pickups.indexOf(pk), 1); } else q.F.pk = pk; }
+      }
       acc -= Math.floor(acc);
       if (!queue.length) { rate = 0; acc = 0; }
     }
@@ -224,19 +356,26 @@
         paintBox(b);
       }
     }
-    for (const b of H.boxes) b.ring.material.opacity = 0.45 + 0.25 * Math.sin(GM().time * 3);
+    for (const b of H.boxes) b.ring.material.opacity = (0.45 + 0.25 * Math.sin(GM().time * 3)) * (b.dim ? 0.3 : 1);
   };
+  // (for the tests: how many of your things are still on their way)
+  H.pending = () => H.owed.length + flying.size; // (flying: let go or waiting to be)
 
   // ------------------------------------------------ a game saved part-way through an area (midsave.js)
+  // what is owed, waiting or in the air is kept as owed (b: on its way to the box), and let go again when the game is taken up
   const r2 = (v) => Math.round(v * 100) / 100;
   H.boxAt = (b) => [r2(b.pos.x), r2(b.pos.y - 0.5), r2(b.pos.z)];
   H.save = function () {
-    const b = H.boxes.find((x) => x.mine);
-    return { owed: H.owed.map((o) => [IV.ser(o.it), [r2(o.at.x), r2(o.at.y), r2(o.at.z)]]), box: b ? { p: [r2(b.pos.x), r2(b.pos.y - 0.5), r2(b.pos.z)], rows: b.cont.rows, it: b.cont.items.map(IV.ser) } : null };
+    const b = H.boxes.find((x) => x.mine), seen = new Set(), all = [];
+    const add = (it, at, box) => { if (!it || seen.has(it)) return; seen.add(it); all.push([IV.ser(it), [r2(at.x), r2(at.y), r2(at.z)], box ? 1 : 0]); };
+    for (const o of H.owed) add(o.it, o.at, o.box);
+    for (const q of queue) if (q.F && !q.F.done) add(q.F.it, q.F.at, q.F.dest === 'box');
+    for (const F of flying) if (!F.done) add(F.it, F.at, F.dest === 'box');
+    return { owed: all, box: b ? { p: [r2(b.pos.x), r2(b.pos.y - 0.5), r2(b.pos.z)], rows: b.cont.rows, it: b.cont.items.map(IV.ser) } : null };
   };
   H.load = function (s) {
     if (!s) return;
-    H.owed = (s.owed || []).filter((o) => IV.def({ type: o[0].t, id: o[0].id })).map((o) => ({ it: IV.de(o[0]), at: V(...o[1]) }));
+    H.owed = (s.owed || []).filter((o) => IV.def({ type: o[0].t, id: o[0].id })).map((o) => ({ it: IV.de(o[0]), at: V(...o[1]), box: !!o[2] }));
     if (s.box && s.box.it && s.box.it.length) {
       const b = makeBox(V(...s.box.p)); b.mine = true; b.owner = H.me(); b.cont.rows = Math.max(BOX_ROWS, s.box.rows || 0);
       for (const o of s.box.it) if (IV.def({ type: o.t, id: o.id })) b.cont.items.push(IV.de(o));

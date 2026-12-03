@@ -64,6 +64,7 @@ const T = {
   lobby_bar: ['tests/lobby_bar_test.js'], callwheel: ['tests/coop/callwheel_test.js'],
   lobby_stele: ['tests/lobby_stele_test.js'],
   arsenal: ['tests/arsenal_test.js'],
+  haul: ['tests/haul_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   inspect: ['tests/coop/inspect_test.js'],
   // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
@@ -91,6 +92,9 @@ const MAP = [
   [/^js\/(lobby|lobby_look|lobby_bar|game|ui|input|mobile)\.js$/, ['guide']],
   [/^js\/(parts|pawn)\.js$/, ['parts', 'shop_free']],
   [/^js\/(inventory|invui)\.js$/, ['parts', 'shop_free', 'loot']],
+  // (what the fallen carry and what is in a chest: flying in, in the bag on arrival, the box, the swap, the marks, the lines at the side; co-op: the chest to its opener)
+  [/^js\/(haul|inventory|invui|combat|midsave)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/haul_test\.js$/, ['haul']],
+  [/^js\/haul\.js$|^js\/coop\/sync\.js$|^tests\/coop\/loot_test\.js$/, ['loot']],
   // (armour: the enchantment slots by rarity, the fixed effects by part, the workshop's re-roll and repair, a broken piece kept on and mended, old saves; the auto-wear)
   [/^js\/(data_armor|inventory|invui|forge|forgeroom|statusui|codex)\.js$|^tests\/armor_(rework_)?test\.js$/, ['armor_rework', 'armor']],
   [/^js\/forge\.js$/, ['shop_free', 'coop_minishop']],

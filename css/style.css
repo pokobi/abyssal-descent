@@ -1204,6 +1204,19 @@ body.boss-on #objective { display: none; }
 .iv-it:hover { box-shadow: inset 0 0 0 1px #fff, 0 0 10px color-mix(in srgb, var(--rc) 60%, transparent); }
 .iv-it.iv-dragging, .iv-dragging { opacity: 0.25; }
 .iv-ic { line-height: 1; }
+/* 今後は拾わない: a small mark on the cell, its picture dimmed; the folded list of the marked kinds by the pockets */
+.iv-npm { position: absolute; right: 2px; top: 1px; font-size: 0.56em; font-weight: normal; line-height: 1; pointer-events: none; z-index: 3; opacity: 0.9; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.9)); }
+.iv-ench ~ .iv-npm { top: 1.25em; }
+.iv-it.iv-np .iv-ic { opacity: 0.5; }
+.iv-npbox { position: relative; align-self: flex-end; padding: 0.3em 0.5em; }
+.iv-npt { font: inherit; font-size: 0.85em; color: #b8ad98; background: none; border: none; cursor: pointer; padding: 0.2em 0.3em; white-space: nowrap; }
+.iv-npt b { color: #e8d6b0; }
+.iv-npt:hover, .iv-npt.on { color: #e8dcc4; }
+.iv-npl { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 20; min-width: 15em; max-height: 16em; overflow-y: auto; padding: 0.3em; background: rgba(18,14,10,0.98); border: 1px solid rgba(220,190,130,0.4); border-radius: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.7); }
+.iv-npr { display: flex; align-items: center; gap: 0.5em; padding: 0.2em 0.4em; font-size: 0.88em; border-left: 2px solid var(--rc, #888); }
+.iv-npr b { flex: 1; color: var(--rc, #ddd); font-weight: 600; white-space: nowrap; }
+.iv-npr button { font: inherit; color: #e8dcc4; background: rgba(255,200,110,0.08); border: 1px solid rgba(220,190,130,0.35); border-radius: 3px; cursor: pointer; padding: 0 0.5em; }
+.iv-npr button:hover { background: rgba(255,200,110,0.22); }
 .iv-n { position: absolute; right: 3px; bottom: 1px; font-size: 0.85em; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; }
 .iv-def { position: absolute; left: 3px; top: 1px; font-style: normal; font-size: 0.78em; color: #cfe6f3; text-shadow: 0 0 3px #000; }
 .iv-val { position: absolute; left: 3px; bottom: 1px; font-style: normal; font-size: 0.72em; color: #ffd27a; text-shadow: 0 0 3px #000; }
@@ -2118,12 +2131,27 @@ html.m .hpg-mk { margin-left: -5px; border-left-width: 5px; border-right-width: 
 
 /* what the fallen carried, coming into the bag at the clear (haul.js): one line a thing in its rarity's colour, at the left side */
 #loot-feed { position: absolute; left: 22px; top: 290px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; z-index: 6; }
-#loot-feed div { display: flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; background: linear-gradient(270deg, rgba(12,10,8,0), rgba(12,10,8,.72) 30%); border-left: 3px solid var(--rc, #b8b2a7); font-size: 13px; white-space: nowrap; animation: lfin .22s, fadeout .6s 3.5s forwards; }
+#loot-feed div { display: flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; background: linear-gradient(270deg, rgba(12,10,8,0), rgba(12,10,8,.72) 30%); border-left: 3px solid var(--rc, #b8b2a7); font-size: 13px; white-space: nowrap; max-width: min(360px, 78vw); box-sizing: border-box; animation: lfin .22s, fadeout .6s calc(var(--lt, 4.1s) - .6s) forwards; }
+#loot-feed div > b, #loot-feed div > s { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#loot-feed div > b { flex: 0 1 auto; }
+/* armour with enchantments: one small line an enchantment under its name */
+#loot-feed div.lf-ench { flex-wrap: wrap; row-gap: 0; }
+#loot-feed .lf-en { flex-basis: 100%; display: flex; flex-direction: column; padding: 0 0 1px 21px; font-size: 11px; line-height: 1.35; color: #cdbfa8; }
+#loot-feed .lf-en u { text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* it went on by itself: a small 装備 at its head, the frame brighter, one sweep of light, the piece it replaced after it */
+#loot-feed div.lf-wear { position: relative; overflow: hidden; border-left-width: 4px; box-shadow: inset 60px 0 34px -34px var(--rc); }
+#loot-feed div.lf-wear::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,240,210,.22), transparent); transform: translateX(-100%); animation: lfsweep .9s .2s ease-out forwards; pointer-events: none; }
+#loot-feed .lf-tag { font-style: normal; font-size: 10px; font-weight: 700; line-height: 1.4; padding: 0 5px; border-radius: 3px; color: #120e0a; background: var(--rc, #ddd); flex: none; }
+#loot-feed s.lf-was { color: #a89c88; font-size: 11px; }
+@keyframes lfsweep { to { transform: translateX(100%); } }
 #loot-feed div i { font-style: normal; font-size: 15px; }
 #loot-feed div b { color: var(--rc, #ddd); font-weight: 700; text-shadow: 0 1px 2px #000; }
 #loot-feed div s { text-decoration: none; color: #d8ccb4; font-size: 12px; }
 #loot-feed div.hi { font-size: 15px; box-shadow: inset 40px 0 30px -30px var(--rc); }
 #loot-feed div.lf-more { color: #b8ad98; border-left-color: #6a6258; font-size: 12px; }
+#loot-feed div.lf-out { font-size: 12px; border-left-style: dashed; background: linear-gradient(270deg, rgba(12,10,8,0), rgba(12,10,8,.6) 30%); }
+#loot-feed div.lf-out i { font-size: 13px; opacity: .8; }
+#loot-feed div.lf-out b { color: #c9bfae; font-weight: 600; }
 @keyframes lfin { from { opacity: 0; transform: translateX(-20px); } }
 body.inv-open #loot-feed { display: none; }
 html.m #loot-feed { top: 34%; left: 8px; }

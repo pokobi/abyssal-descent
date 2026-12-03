@@ -145,7 +145,7 @@
     const s = IV.openSrc, at = s.e ? s.e.pos : s.pos; if (!at || !P) return;
     if (Math.hypot(P.pos.x - at.x, P.pos.z - at.z) > (s.e ? 5.5 : 4.5) || Math.abs(P.pos.y - at.y) > 3.5) {
       UIV.close();
-      G.ui.toastSmall(s.e ? '💀 亡骸から離れた' : s.type === 'chest' ? '📦 宝箱から離れた' : '📦 箱から離れた');
+      G.ui.toastSmall(s.e ? '💀 亡骸から離れた' : '📦 箱から離れた');
     }
   };
   // While the inventory is closed, a change in your own bag or pockets (a pickup, an item used) is patched into the parked Tab screen
@@ -202,8 +202,8 @@
     const ench = it.ench && it.ench.length ? `<i class="iv-ench">${'✦'.repeat(it.ench.length)}</i>` : '';
     const fit = it.type === 'att' && attFits(it);
     const dur = it.type === 'armor' ? durBar(it) : '';
-    return `<div class="iv-it t-${it.type} ${UIV.kindCls(it)}${fit ? ' iv-fit' : ''}${it.broken ? ' iv-broken' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px">
-      <span class="iv-ic" style="font-size:${px((big >= 2 ? 0.8 : 0.56) * cell)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</span>${G.Elem.badge(G.Elem.itemTag(it))}${it.n > 1 ? `<b class="iv-n">${it.n}</b>` : ''}${it.type === 'armor' ? `<em class="iv-def">🛡${d.def}</em>` : ''}${fit ? '<b class="iv-fitb">装着可</b>' : ''}${ench}${it.type === 'valuable' ? `<em class="iv-val">${U.fmt(IV.value(it))}</em>` : ''}${dur}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>`;
+    return `<div class="iv-it t-${it.type} ${UIV.kindCls(it)}${fit ? ' iv-fit' : ''}${it.broken ? ' iv-broken' : ''}${IV.noPick(it) ? ' iv-np' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px">
+      <span class="iv-ic" style="font-size:${px((big >= 2 ? 0.8 : 0.56) * cell)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</span>${G.Elem.badge(G.Elem.itemTag(it))}${it.n > 1 ? `<b class="iv-n">${it.n}</b>` : ''}${it.type === 'armor' ? `<em class="iv-def">🛡${d.def}</em>` : ''}${fit ? '<b class="iv-fitb">装着可</b>' : ''}${ench}${IV.noPick(it) ? '<b class="iv-npm" title="今後は拾わない">🚫</b>' : ''}${it.type === 'valuable' ? `<em class="iv-val">${U.fmt(IV.value(it))}</em>` : ''}${dur}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>`;
   }
   // armour durability: a thin bar along the bottom of the cell (green > amber > red)
   function durBar(it) {
@@ -362,7 +362,7 @@
       const st = P.stats, def = st.defense || 0;
       const SL = G.ARMOR_SLOT_BY_ID;
       const valTotal = P.bag.items.filter((o) => o.type === 'valuable').reduce((s, o) => s + IV.value(o), 0);
-      const specs = IV.SPEC.map((S) => `<div class="iv-spec" data-spec="${S.id}"><div class="iv-sph"><span>${S.icon} ${S.name}</span><kbd>${G.K(S.key)}</kbd></div>${gridEl(P.spec[S.id], 'spec:' + S.id)}</div>`).join('') + (loot ? '' : partsBox());
+      const specs = IV.SPEC.map((S) => `<div class="iv-spec" data-spec="${S.id}"><div class="iv-sph"><span>${S.icon} ${S.name}</span><kbd>${G.K(S.key)}</kbd></div>${gridEl(P.spec[S.id], 'spec:' + S.id)}</div>`).join('') + (loot ? '' : partsBox()) + (UIV.viewOnly ? '' : npBox());
       // the screen of this view on the page (the other one kept off it)
       const s = screens[loot ? 'loot' : 'tab'] || (screens[loot ? 'loot' : 'tab'] = makeScreen(loot)), sec = s._sec;
       if (scr !== s) { if (scr) scr.remove(); if (G.Icons.refresh) G.Icons.refresh(s); root.insertBefore(s, root.firstChild); scr = s; } // (refresh: drawings in the screen kept off the page take the bitmaps made meanwhile)
@@ -385,7 +385,7 @@
         patch(sec.foot, foot);
         patch(sec.skill, `${eqBox(SL.hands, 'hand')}<div class="iv-sks"${P.skills.length > 4 ? ` style="grid-template-columns:repeat(${P.skills.length + 1},1fr)"` : ''}>${skillBoxes()}</div>`);
       }
-      wireAll(s);
+      wireAll(s); wireNp(s);
       const pb = s.querySelector('#iv-peekback'); if (pb) pb.onclick = () => UIV.close();
       const srt = s.querySelector('#iv-sort');
       if (srt) srt.onclick = () => { closeMenu(); IV.acts = (IV.acts || 0) + 1; const ok = IV.sortContainer(P.bag); G.sfx.ui(ok ? 'select' : 'deny'); if (!ok) G.ui.toastSmall('🎒 並べ替えできなかった'); render(); };
@@ -445,10 +445,12 @@
       const head = menu && menu.firstChild; if (head) head.classList.add('iv-mh');
     });
   }
+  // a thing moved by hand is no longer one that came in by itself: it is never moved out to the box for a better one (haul.js)
+  const hand = (it) => { if (it && it.auto) delete it.auto; };
   function takeAll() {
     const C = IV.openCont; if (!C) return;
     let moved = 0;
-    for (const it of C.items.slice()) { IV.remove(C, it); const left = IV.stow(P, it); if (left > 0) { it.n = left; it.rot = false; IV.put(C, it); } else moved++; }
+    for (const it of C.items.slice()) { hand(it); IV.remove(C, it); const left = IV.stow(P, it); if (left > 0) { it.n = left; it.rot = false; IV.put(C, it); } else moved++; }
     G.sfx.ui(moved ? 'select' : 'deny');
     if (C.items.length) G.ui.toastSmall('🎒 入りきらない物が残った');
     render();
@@ -548,7 +550,7 @@
     render();
   }
   function primary(f) {
-    const it = f.it;
+    const it = f.it; hand(it);
     if (f.eq) { IV.unequip(P, f.eq); render(); return; }
     if (f.as) { unequipAtt(f.as); return; }
     if (it.type === 'armor') { IV.equip(P, it, f.from); render(); return; } // from the bag or straight out of a chest / corpse
@@ -560,7 +562,7 @@
     if (IV.openCont) quickMove(f);
   }
   function quickMove(f) {
-    const it = f.it;
+    const it = f.it; hand(it);
     if (f.as) { unequipAtt(f.as); return; }
     if (f.eq) { if (!IV.unequip(P, f.eq, P.bag)) G.sfx.ui('deny'); render(); return; }
     // from what you are looting: armour goes on only when that part is bare; nothing you already wear is ever swapped out (it goes into the bag instead)
@@ -752,6 +754,7 @@
       if (!placed) c.items = c.items.filter((o) => o !== it);
     }
     if (!placed) { it.x = oldX; it.y = oldY; it.rot = oldRot; over.x = oX; over.y = oY; over.rot = oRot; src.items.push(it); c.items.push(over); return false; }
+    hand(over);
     IV.changed(src); IV.changed(c);
     return true;
   }
@@ -785,6 +788,7 @@
     if (f.wslot !== undefined) { if (t && t.wslot !== undefined && t.wslot !== f.wslot) swapGuns(); render(); return; }
     if (f.sk !== undefined) { if (t && t.sk !== undefined && +t.sk !== f.sk) swapSkills(f.sk, +t.sk); render(); return; }
     if (!t) { render(); return; }
+    hand(it);
     if (t.ground) { if (f.as) { render(); return; } discard(f); return; }
     // a part dropped anywhere on a gun's box (even on the wrong little socket) goes into the socket it belongs to
     if (t.as && t.as[0] !== 'm' && it.type === 'att' && G.ATT_BY_ID[it.id] && !(f.as && f.as.w === G.weapons.gunSlots()[+t.as.split(':')[0]])) t = { wslot: +t.as.split(':')[0] };
@@ -893,8 +897,22 @@
     if (IV.stacks(it) && it.n > 1 && !f.eq) opts.push(['✂️ 半分に分ける', () => { const k = Math.floor(it.n / 2); const part = IV.make(it.type, it.id, k); const s = IV.findSpot(f.from, part); if (!s) { G.sfx.ui('deny'); return; } it.n -= k; Object.assign(part, s); f.from.items.push(part); IV.changed(f.from); render(); }]);
     if (!f.eq) opts.push(['↻ 回転', () => { const [w, h] = IV.baseSize(it); const nr = !it.rot; const [ww, hh] = nr ? [h, w] : [w, h]; if (IV.fits(f.from, ww, hh, it.x, it.y, it)) { it.rot = nr; IV.changed(f.from); render(); } else G.sfx.ui('deny'); }]);
     if (!noDrop()) opts.push(['🗑️ 捨てる', () => discard(f)]);
+    opts.push(npOpt(it));
     if (!opts.length) return;
-    popMenu(opts, e);
+    popMenu(opts.map(([l, fn]) => [l, () => { hand(it); fn(); }]), e);
+  }
+  // 今後は拾わない: the kind of this thing never comes into the bag by itself again (to the box by the gates instead), or it does again
+  function npOpt(it) { const t = it.type, id = it.id; return IV.noPick(it) ? ['↩ 拾うようにする', () => { IV.setNoPick(t, id, false); G.sfx.ui('click'); render(); }] : ['🚫 今後は拾わない', () => { IV.setNoPick(t, id, true); G.sfx.ui('click'); render(); }]; }
+  // the list of the kinds marked so (shown only when there are any; folded until opened), each to be taken off
+  let npOpen = false;
+  function npBox() {
+    const L = IV.noPickList(); if (!L.length) { npOpen = false; return ''; }
+    const rows = npOpen ? `<div class="iv-npl">${L.map(([t, id]) => { const d = IV.def({ type: t, id }); return `<div class="iv-npr" style="--rc:${R(d.rarity)}"><span>${t === 'armor' ? G.armorIcon(d) : d.icon}</span><b>${U.esc(d.name)}</b><button data-npx="${U.esc(t + ':' + id)}" title="拾うようにする">↩</button></div>`; }).join('')}</div>` : '';
+    return `<div class="iv-spec iv-npbox"><button class="iv-npt${npOpen ? ' on' : ''}" data-npt="1">🚫 拾わない物 <b>${L.length}</b></button>${rows}</div>`;
+  }
+  function wireNp(s) {
+    const t = s.querySelector('[data-npt]'); if (t) t.onclick = () => { npOpen = !npOpen; G.sfx.ui('click'); render(); };
+    s.querySelectorAll('[data-npx]').forEach((b) => { b.onclick = () => { const k = b.dataset.npx, i = k.indexOf(':'); IV.setNoPick(k.slice(0, i), k.slice(i + 1), false); G.sfx.ui('click'); render(); }; });
   }
   // the lock on an armour part: the automatic choice (picking up, a spare after a break) leaves a locked part alone
   function lockOpt(slot) { return IV.locked(P, slot) ? ['🔓 自動で替えてよい', () => { IV.setLock(P, slot, false); G.sfx.ui('click'); render(); }] : ['🔒 自動で替えない', () => { IV.setLock(P, slot, true); G.sfx.ui('click'); render(); }]; }

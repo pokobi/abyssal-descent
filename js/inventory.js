@@ -229,6 +229,24 @@
     IV.changed(c);
     return true;
   };
+  // Room for one more thing in a full grid once some things are taken out of it (out): where it would go, and where the others would
+  // move to. First as everything lies; else what may be moved (not keep(o): what came in by itself) is packed again round what stays
+  // where it was put by hand, the biggest first, each turned if it fits better so. null: no room even so. Nothing is changed here.
+  IV.planFit = function (c, it, out, keep) {
+    const rest = c.items.filter((o) => !out.includes(o));
+    const sp = IV.findSpot({ cols: c.cols, rows: c.rows, items: rest }, Object.assign({}, it, { rot: false }));
+    if (sp) return { at: sp, moves: [] };
+    const tmp = { cols: c.cols, rows: c.rows, items: rest.filter(keep) }, mov = rest.filter((o) => !keep(o)).concat([it]);
+    const tier = (o) => { const d = IV.def(o); return d && G.RARITY[d.rarity] ? G.RARITY[d.rarity].tier : 0; };
+    mov.sort((a, b) => cells(b) - cells(a) || tier(b) - tier(a));
+    const moves = []; let at = null;
+    for (const o of mov) {
+      const s2 = IV.findSpot(tmp, Object.assign({}, o, { rot: false })); if (!s2) return null;
+      tmp.items.push(Object.assign({}, o, s2));
+      if (o === it) at = s2; else moves.push([o, s2]);
+    }
+    return { at, moves };
+  };
   IV.remove = function (c, it) { const i = c.items.indexOf(it); if (i >= 0) c.items.splice(i, 1); IV.changed(c); };
   IV.ver = 0;
   IV.changed = function (c) { IV.ver++; if (G.player && (c === G.player.bag || c.kind === 'spec')) { G.ui && (G.ui._itemsDirty = true); if (G.ui && G.ui.refreshItems) G.ui.refreshItems(); } if (IV.onChange) IV.onChange(c); };
@@ -458,12 +476,27 @@
     return true;
   };
 
+  // ---- 今後は拾わない: kinds of thing (type and id) that never come into the bag by themselves; what the fallen carried of them goes to
+  // the box by the gates (haul.js). Chests and the shop are not touched. Kept in the save, across runs (G.save.data.noPick) ----
+  const npKey = (type, id) => type + ':' + id;
+  const npStore = () => (G.save && G.save.data ? G.save.data.noPick || (G.save.data.noPick = {}) : {});
+  IV.noPick = (it) => !!it && !!(G.save && G.save.data && G.save.data.noPick && G.save.data.noPick[npKey(it.type, it.id)]);
+  IV.setNoPick = function (type, id, on) {
+    const S = npStore(), k = npKey(type, id);
+    if (on) S[k] = 1; else delete S[k];
+    if (G.save) G.save.write();
+    IV.ver++; if (IV.onChange) IV.onChange(G.player && G.player.bag);
+  };
+  // [[type, id], ...] of the marked kinds this game still knows
+  IV.noPickList = () => Object.keys(npStore()).map((k) => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; }).filter(([t, id]) => IV.def({ type: t, id }));
+
   // ---------------- serialisation (mid-run save) ----------------
   // (armour: b = broken, rr = how many times its enchantments were re-rolled at the forge)
-  IV.ser = (it) => ({ t: it.type, id: it.id, n: it.n, x: it.x, y: it.y, r: it.rot ? 1 : 0, e: it.ench, d: it.dur, g: it.gun, b: it.broken ? 1 : undefined, rr: it.rr || undefined });
+  // (a = it came in by itself, haul.js: it may be moved out to the box for a better one)
+  IV.ser = (it) => ({ t: it.type, id: it.id, n: it.n, x: it.x, y: it.y, r: it.rot ? 1 : 0, e: it.ench, d: it.dur, g: it.gun, b: it.broken ? 1 : undefined, rr: it.rr || undefined, a: it.auto ? 1 : undefined });
   // (a weapon's forge levels from an old save, gun.lv / gun.forge, are left behind: there is no forging any more)
   const unforged = (g) => { const c = Object.assign({}, g); delete c.lv; delete c.forge; return c; };
-  IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}));
+  IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}, o.a ? { auto: true } : {}));
   IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), parts: Object.assign({}, P.parts || {}), lock: Object.keys(P.armLock || {}).filter((k) => P.armLock[k]) });
   IV.load = function (P, d) {
     IV.setupPlayer(P);

@@ -1,11 +1,15 @@
 'use strict';
-// What the fallen carry (haul.js) and the quick way between areas:
-//  - a foe that falls leaves its things owed, not in the bag; the clear brings them all in (flying, then in the bag or the pockets);
-//  - a foe that falls after the clear is paid at once; bodies past the 24 kept never lose what they carried;
-//  - what does not fit waits in one box by the gates (its count and colour over it); one press opens it, and its things can go to the bag;
-//  - a chest, a body-free area: a chest opens on one press; the boon choice comes half a second after the clear;
-//    an area left without a clear (a soul lantern, the next area) pays nothing of what was owed;
-//  - the tidy-up packs guns too, the biggest first, and never gives up the whole arrangement for one thing that would not fit.
+// What the fallen carry and what is in a chest (haul.js), and the quick way between areas:
+//  - a foe that falls leaves its things owed, not in the bag; the clear lets them go: each flies in as a parcel shaped as what it is, and
+//    is in the bag (or the pockets) only when it reaches you;
+//  - a foe that falls after the clear is let go at once; bodies past the 24 kept never lose what they carried;
+//  - what does not fit flies on to one box by the gates (its count and colour over it); one press opens it, and its things can go to the bag;
+//  - nothing on its way is lost: H.settle (the gate, a new area, falling) puts it away at once; a save part-way keeps it owed;
+//  - a full bag: what came in by itself and sells for less by the cell makes room for what sells for more (never what was put by hand);
+//  - 今後は拾わない: a marked kind goes to the box, the box of only those is dimmed; the mark is kept in the save;
+//  - the lines at the side: longer the rarer; armour shows its enchantments; armour that went on by itself is marked 装備;
+//  - a chest opens on one press without a screen: its things spring out and come in the same way;
+//  - the boon choice comes half a second after the clear; the tidy-up packs guns too, the biggest first.
 //   COOP_PORT=9890 node tests/haul_test.js        (OUT=dir for the pictures)
 const path = require('path');
 const fs = require('fs');
@@ -21,11 +25,12 @@ const OUT = process.env.OUT || '';
     const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
     await p.until("window.G && G.game && G.game.state === 'title'", 90000);
     await p.booted();
-    await p.eval("G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
+    await p.eval("G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.save.data.noPick = {}; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
     await p.until('!!G.game.run && !!G.world', 30000);
     await p.running();
     await sleep(600);
     const ev = async (js) => JSON.parse(await p.eval(`JSON.stringify((() => { ${js} })())`));
+    const settled = (ms) => p.until('G.Haul.pending() === 0', ms || 8000).catch(() => {});
     // (a PC page pauses at once headless, with no pointer lock to be had: kept running here)
     await p.eval("setInterval(() => { if (G.game.state === 'paused') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 30); G.game.state = 'playing'; 1");
     await p.eval(`window.HT = {
@@ -33,6 +38,10 @@ const OUT = process.env.OUT || '';
       foes: () => G.enemies.list.filter((e) => e.alive && !e.boss && !e.custom && !e.ally),
       kill: (e) => { e.hp = 0; G.combat.killEnemy(e, { src: 'bullet' }, 0); },
       spawn: (n) => { const d = G.ENEMIES.find((x) => !x.boss && x.hp >= 60 && x.hp < 200 && !x.flyer) || G.ENEMIES[0]; const out = []; for (let i = 0; i < n; i++) { const e = G.game.spawnEnemy({ def: d, near: true }); if (e) out.push(e); } return out; },
+      empty: () => { const P = G.player; P.bag.items = []; for (const k of ['g', 'c1', 'c2']) P.spec[k].items = []; P.parts = {}; G.Inv.changed(P.bag); },
+      boxN: () => { const b = G.Haul.boxes.find((x) => x.mine); return b ? b.cont.items.reduce((n, o) => n + (o.n || 1), 0) : 0; },
+      at: () => G.player.pos.clone().setY(G.player.pos.y + 1),
+      v1: (r) => G.VALUABLES.find((x) => x.size[0] === 1 && x.size[1] === 1 && (!r || x.rarity === r)) || G.VALUABLES.find((x) => x.size[0] * x.size[1] === 1),
     }; 1`);
     // ---- the tidy-up: guns are placed, the biggest first, and a crowded grid is not given up on
     const S = await ev(`
@@ -48,9 +57,20 @@ const OUT = process.env.OUT || '';
     check(S.ok && S.n === 4 && !S.over && S.inside, `the tidy-up places everything, guns too, without overlap (${JSON.stringify(S)})`);
     check(S.first === 'gun', 'guns are put first');
 
+    // ---- the shapes of the parcels: one for every kind, three pieces at most, in the parcel's two materials only
+    const SH = await ev(`
+      const C = G.combat, out = {}, mats = new Set();
+      for (const sh of C.LOOT_SHAPES) { const pk = C.spawnPickup('loot', G.player.pos.clone().setY(-50), 0, { color: 0x4d9be6, shape: sh }); let n = 0; pk.m.traverse((o) => { if (o.isMesh) { n++; mats.add(o.material.type + (o.material.transparent ? 't' : '')); } }); out[sh] = n; G.scene.remove(pk.m); C.pickups.splice(C.pickups.indexOf(pk), 1); }
+      const kinds = { gun: C.lootShapeOf(G.Inv.make('gun', G.WEAPONS[0].id, 1)), armor: C.lootShapeOf(G.Inv.makeArmor(G.ARMOR[0].id)), throw: C.lootShapeOf(G.Inv.make('item', G.ITEMS.find((i) => i.cat === 'grenade').id, 1)), use: C.lootShapeOf(G.Inv.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 1)), val: C.lootShapeOf(G.Inv.make('valuable', G.VALUABLES[0].id, 1)) };
+      return { out, mats: [...mats], kinds };`);
+    console.log('     ', JSON.stringify(SH));
+    check(Object.values(SH.out).every((n) => n >= 1 && n <= 3), 'every kind of parcel has its shape, three pieces at most');
+    check(SH.mats.every((m) => m === 'MeshBasicMaterialt' || m === 'MeshBasicMaterial') && SH.mats.length <= 2, 'the shapes use only the parcel\'s two materials (no new shader)');
+    check(SH.kinds.gun === 'gun' && SH.kinds.armor === 'armor' && SH.kinds.throw === 'throw' && SH.kinds.use === 'use' && SH.kinds.val === 'val', 'each thing is given the shape of its kind');
+
     // ---- a foe that falls: owed, not in the bag
     const A = await ev(`
-      const P = G.player; P.bag.items = []; for (const k of ['g', 'c1', 'c2']) P.spec[k].items = []; P.parts = {}; G.Inv.changed(P.bag);
+      HT.empty();
       HT.spawn(6); const fs = HT.foes(); const keep = fs.pop(); fs.forEach(HT.kill);
       return { killed: fs.length, owed: G.Haul.owed.length, bag: HT.bagN(), cleared: G.game.areaCleared, corpseOpen: typeof G.Inv.corpses[0]?.cont };`);
     console.log('     ', JSON.stringify(A));
@@ -59,18 +79,21 @@ const OUT = process.env.OUT || '';
     // the bodies kept are recycled: nothing owed is lost with them
     const B = await ev(`const n0 = G.Haul.owed.length; for (let k = 0; k < 4; k++) HT.spawn(8).forEach(HT.kill); return { n0, n1: G.Haul.owed.length, bodies: G.Inv.corpses.length, cleared: G.game.areaCleared };`);
     check(B.n1 > B.n0 && B.bodies <= 24, `bodies past 24 go, what they carried stays owed (${B.n0} -> ${B.n1}, ${B.bodies} bodies)`);
-    // ---- the clear: everything comes in
+    // ---- the clear: everything flies in, and is in the bag only when it gets there
     const owedN = await p.eval('G.Haul.owed.length');
     // (every bead let go, to you or to a box)
     await p.eval("window.__bd = { me: 0, box: 0, landed: 0 }; (() => { const sp = G.combat.spawnPickup; G.combat.spawnPickup = function (k, pos, v, o) { const r = sp.apply(this, arguments); if (k === 'loot') { if (o && o.to) __bd.box++; else __bd.me++; const l = r.land; r.land = () => { __bd.landed++; if (l) l(); }; } return r; }; })(); 1");
-    await p.eval('(() => { const ob = G.game.offerBuffs; G.game.offerBuffs = function () { window.__tb = window.__tb || performance.now(); return ob.apply(this, arguments); }; })(); HT.foes().forEach(HT.kill); window.__t0 = performance.now(); if (!G.game.areaCleared) G.game.clearArea(); 1');
+    const C0 = await ev(`(() => { const ob = G.game.offerBuffs; G.game.offerBuffs = function () { window.__tb = window.__tb || performance.now(); return ob.apply(this, arguments); }; })(); HT.foes().forEach(HT.kill); window.__t0 = performance.now(); if (!G.game.areaCleared) G.game.clearArea();
+      return { owed: G.Haul.owed.length, pending: G.Haul.pending(), bag: HT.bagN() };`);
+    check(C0.owed === 0 && C0.pending > 0 && C0.bag === 0, `let go at the clear, nothing is in the bag before it reaches you (${JSON.stringify(C0)})`);
     await sleep(550); // (no picture here: taking one holds the page up, and the boon choice's timing is measured)
-    const C = await ev(`return { owed: G.Haul.owed.length, bag: HT.bagN(), lines: document.querySelectorAll('#loot-feed div').length, boxes: G.Haul.boxes.length };`);
+    await settled();
+    const C = await ev(`return { owed: G.Haul.owed.length, pending: G.Haul.pending(), bag: HT.bagN(), lines: document.querySelectorAll('#loot-feed div').length, boxes: G.Haul.boxes.length };`);
     console.log('     ', JSON.stringify(C));
-    check(C.owed === 0 && C.bag > 0, `the clear brings what was owed in (${owedN} owed, ${C.bag} carried now)`);
+    check(C.owed === 0 && C.pending === 0 && C.bag > 0, `what was owed has come in (${owedN} owed, ${C.bag} carried now)`);
     await p.until("document.querySelectorAll('#loot-feed div').length > 0", 6000).catch(() => {});
     const L = await ev(`return { n: document.querySelectorAll('#loot-feed div').length };`);
-    check(L.n > 0 && L.n <= 10, `the things are named at the side, ten lines at most (${L.n})`);
+    check(L.n > 0 && L.n <= 10, `the things are named at the side as they reach you, ten lines at most (${L.n})`);
     await sleep(3000);
     const BD = await ev(`return { bd: __bd, beads: G.Haul.beads, left: G.combat.pickups.filter((q) => q.kind === 'loot').length };`);
     console.log('      beads', JSON.stringify(BD));
@@ -81,36 +104,116 @@ const OUT = process.env.OUT || '';
     const dt = await p.eval('(window.__tb || performance.now()) - __t0');
     check(dt < 1500, `the boon choice comes soon after the clear (${Math.round(dt)} ms)`);
     await p.eval("G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; 1");
-    // ---- after the clear: a foe that falls is paid at once
+    // ---- after the clear: a foe that falls is let go at once
     const D = await ev(`
       G.game.clearSweep = false; const e = G.game.spawnEnemy({ def: G.ENEMIES.find((d) => !d.boss && d.hp < 200), near: true });
       window.__e = e; return { e: !!e };`);
     await p.frames(3);
     await p.eval('window.__b0 = HT.bagN(); if (__e) HT.kill(__e); 1');
-    await sleep(900);
+    await sleep(600); await settled();
     const D2 = await ev(`return { owed: G.Haul.owed.length, bag: HT.bagN(), b0: __b0 };`);
-    check(!D.e || (D2.owed === 0 && D2.bag >= D2.b0), `a foe that falls after the clear is paid at once (${JSON.stringify(D2)})`);
+    check(!D.e || (D2.owed === 0 && D2.bag >= D2.b0), `a foe that falls after the clear is let go at once (${JSON.stringify(D2)})`);
 
-    // ---- a full bag: the rest waits in a box by the gates
-    const F = await ev(`
-      const P = G.player, IV = G.Inv, v = G.VALUABLES.find((x) => x.size[0] === 1 && x.size[1] === 1) || G.VALUABLES[0];
+    // ---- nothing on its way is lost: settled at once, and kept owed by a save part-way
+    const ST = await ev(`
+      HT.empty(); const IV = G.Inv, at = HT.at().add(new THREE.Vector3(0, 0, 6)), list = [];
+      for (let i = 0; i < 4; i++) list.push(IV.make('valuable', HT.v1().id, 1));
+      G.Haul.owed = list.map((it) => ({ it, at })); G.Haul.pay(); G.Haul.tick(0.05);
+      const mid = { bag: HT.bagN(), saved: G.Haul.save().owed.length, air: G.combat.pickups.filter((q) => q.kind === 'loot').length };
+      G.Haul.settle();
+      return { mid, bag: HT.bagN(), pending: G.Haul.pending(), air: G.combat.pickups.filter((q) => q.kind === 'loot').length };`);
+    console.log('     ', JSON.stringify(ST));
+    check(ST.mid.bag === 0 && ST.mid.saved === 4, `in the air: not yet in the bag, and a save part-way keeps all of it owed (${ST.mid.saved})`);
+    check(ST.bag === 4 && ST.pending === 0 && ST.air === 0, 'settled (the gate, a new area, falling): all of it in the bag at once, no parcel left in the air');
+    const SL = await ev(`const IV = G.Inv, it = IV.make('valuable', HT.v1().id, 1); it.auto = true; const o = IV.de(IV.ser(it)); const it2 = IV.make('valuable', HT.v1().id, 1); return { a: !!o.auto, b: !!IV.de(IV.ser(it2)).auto };`);
+    check(SL.a && !SL.b, 'the mark of a thing that came in by itself is kept in a save');
+
+    // ---- a full bag: the rest flies on to a box by the gates
+    await ev(`
+      const P = G.player, IV = G.Inv, v = HT.v1();
       P.bag.items = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) P.bag.items.push(Object.assign(IV.make('valuable', v.id, 1), { x, y }));
       for (const k of ['g', 'c1', 'c2']) P.spec[k].items = [];
       IV.changed(P.bag);
-      const before = P.bag.items.length, at = P.pos.clone().setY(P.pos.y + 1), b0 = G.Haul.boxes.find((x) => x.mine), inBox0 = b0 ? b0.cont.items.length : 0;
+      const at = HT.at(), b0 = G.Haul.boxes.find((x) => x.mine);
       const list = [IV.makeArmor(G.ARMOR.find((a) => a.rarity === 'epic').id), IV.make('valuable', G.VALUABLES.find((x) => x.rarity === 'legendary' || x.rarity === 'epic').id, 1), IV.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 2)];
       P.armLock = { head: true, chest: true, legs: true, hands: true, feet: true };
-      const bx0 = __bd.box; G.Haul.owed = list.map((it) => ({ it, at })); G.Haul.pay(); G.Haul.tick(1.5);
-      const b = G.Haul.boxes.find((x) => x.mine);
-      return { boxBeads: __bd.box - bx0, before, after: P.bag.items.length, box: !!b, inBox: b ? b.cont.items.length - inBox0 : 0, pocket: P.spec.c1.items.length + P.spec.c2.items.length, pos: b ? [b.pos.x, b.pos.z] : null, exit: G.world.exit ? [G.world.exit.x, G.world.exit.z] : null };`);
+      window.__F0 = { before: P.bag.items.length, inBox0: b0 ? b0.cont.items.length : 0, bx0: __bd.box, sw0: G.Haul.swaps };
+      G.Haul.owed = list.map((it) => ({ it, at })); G.Haul.pay(); return 1;`);
+    await settled();
+    const F = await ev(`
+      const P = G.player, b = G.Haul.boxes.find((x) => x.mine);
+      return { boxBeads: __bd.box - __F0.bx0, before: __F0.before, after: P.bag.items.length, swaps: G.Haul.swaps - __F0.sw0, box: !!b, inBox: b ? b.cont.items.length - __F0.inBox0 : 0, pocket: P.spec.c1.items.length + P.spec.c2.items.length, pos: b ? [b.pos.x, b.pos.z] : null, exit: G.world.exit ? [G.world.exit.x, G.world.exit.z] : null };`);
     console.log('     ', JSON.stringify(F));
-    check(F.after === F.before, 'nothing in a full bag is pushed out');
+    check(F.after === F.before && F.swaps === 0, 'nothing put in the bag by hand is pushed out');
     check(F.pocket > 0, 'a consumable goes to its pocket first');
     check(F.box && F.inBox === 2, `what did not fit waits in one box (${F.inBox})`);
-    check(F.boxBeads === 2, `the beads of what went to the box fly to the box (${F.boxBeads})`);
+    check(F.boxBeads === 2, `what did not fit flies on from you to the box (${F.boxBeads})`);
     check(F.pos && F.exit && Math.hypot(F.pos[0] - F.exit[0], F.pos[1] - F.exit[1]) < 22, 'the box stands by the gates');
-    // look at it, open it with one press
-    await p.eval(`(() => { const P = G.player, b = G.Haul.boxes[0]; P.pos.set(b.pos.x, b.pos.y - 0.5, b.pos.z + 2.4); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.35; })(); 1`);
+
+    // ---- the swap: what came in by itself and sells for less by the cell makes room for a dearer thing
+    await ev(`
+      const P = G.player, IV = G.Inv, cheap = HT.v1('common'), dear = G.VALUABLES.filter((x) => x.size[0] * x.size[1] === 1).sort((a, b) => b.value - a.value)[0];
+      P.bag.items = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) { const it = Object.assign(IV.make('valuable', cheap.id, 1), { x, y }); if (!(x === 0 && y === 0)) it.auto = true; P.bag.items.push(it); }
+      IV.changed(P.bag);
+      window.__W0 = { hand: P.bag.items.find((o) => !o.auto).uid, sw0: G.Haul.swaps, box0: HT.boxN(), dear: dear.id, cheap: cheap.id };
+      G.Haul.owed = [{ it: IV.make('valuable', dear.id, 1), at: HT.at() }, { it: IV.make('valuable', cheap.id, 1), at: HT.at() }]; G.Haul.pay(); return 1;`);
+    await settled(); await sleep(300);
+    const W = await ev(`
+      const P = G.player, hand = P.bag.items.find((o) => o.uid === __W0.hand);
+      return { swaps: G.Haul.swaps - __W0.sw0, dearIn: P.bag.items.some((o) => o.id === __W0.dear && o.auto), hand: hand ? [hand.x, hand.y] : null, box: HT.boxN() - __W0.box0, n: P.bag.items.length, out: [...document.querySelectorAll('#loot-feed div.lf-out')].length };`);
+    console.log('     ', JSON.stringify(W));
+    check(W.swaps === 1 && W.dearIn, 'a dearer thing takes the place of a cheaper one that came in by itself');
+    check(W.hand && W.hand[0] === 0 && W.hand[1] === 0, 'what was put by hand stays where it lay');
+    check(W.box === 2, `the cheaper one goes to the box, and one no dearer than what it would replace goes there itself (${W.box})`);
+    check(W.out >= 1, 'a line says what went to the box');
+
+    // ---- 今後は拾わない
+    const NP = await ev(`
+      HT.empty(); const IV = G.Inv, h = G.ITEMS.find((i) => i.cat === 'heal');
+      IV.setNoPick('item', h.id, true);
+      window.__N0 = { box0: HT.boxN(), h: h.id, saved: !!(G.save.data.noPick && G.save.data.noPick['item:' + h.id]) };
+      G.Haul.owed = [{ it: IV.make('item', h.id, 2), at: HT.at() }]; G.Haul.pay(); return __N0;`);
+    await settled();
+    const NP2 = await ev(`
+      const IV = G.Inv, b = G.Haul.boxes.find((x) => x.mine), bag = HT.bagN();
+      const onlyMarked = b && b.cont.items.every((o) => IV.noPick(o));
+      const r = { saved: __N0.saved, bag, box: HT.boxN() - __N0.box0, dim: b ? !!b.dim : null, onlyMarked, list: IV.noPickList().length };
+      IV.setNoPick('item', __N0.h, false); r.after = IV.noPickList().length; return r;`);
+    console.log('     ', JSON.stringify(NP2));
+    check(NP2.saved && NP2.list === 1, 'the mark is kept in the save, and listed');
+    check(NP2.bag === 0 && NP2.box === 2, 'a marked kind does not come into the bag: it goes to the box');
+    check(!NP2.onlyMarked || NP2.dim, 'a box of nothing but marked things stands dimmed');
+    check(NP2.after === 0, 'the mark comes off');
+
+    // ---- the lines at the side
+    const FT = await ev(`
+      const T = G.Haul.FEED_T, R = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
+      const up = R.every((r, i) => !i || T[r] > T[R[i - 1]]);
+      const d = G.ARMOR.find((a) => a.rarity === 'rare'), lt = G.Haul.lineT({ d, ench: [{}, {}], worn: false }), lw = G.Haul.lineT({ d, ench: [{}, {}], worn: true }), l9 = G.Haul.lineT({ d, ench: [{}, {}, {}, {}, {}, {}], worn: false });
+      return { up, base: T.common, rare: T.rare, lt, lw, l9 };`);
+    console.log('     ', JSON.stringify(FT));
+    check(FT.up && FT.base >= 4.1, 'the rarer the thing, the longer its line stays (the plainest as long as before)');
+    check(Math.abs(FT.lt - (FT.rare + 3)) < 1e-6 && Math.abs(FT.lw - FT.lt - 2) < 1e-6 && Math.abs(FT.l9 - (FT.rare + 6)) < 1e-6, 'enchantments add 1.5 s each (6 s at most), going on by itself 2 s more');
+    // armour with enchantments coming in, going on by itself in place of what was worn
+    await ev(`
+      HT.empty(); const P = G.player, IV = G.Inv; P.armLock = {};
+      const slot = 'chest', worse = G.ARMOR.find((a) => a.slot === slot && a.rarity === 'common'), better = G.ARMOR.filter((a) => a.slot === slot && (a.rarity === 'legendary' || a.rarity === 'epic')).sort((a, b) => b.def - a.def)[0];
+      const old = IV.makeArmor(worse.id); old.dur = 1; IV.equip(P, old, null);
+      const it = IV.makeArmor(better.id); delete it.dur;
+      document.querySelectorAll('#loot-feed div').forEach((n) => n.remove());
+      window.__A0 = { n: (it.ench || []).length, old: worse.name };
+      G.Haul.owed = [{ it, at: HT.at() }]; G.Haul.pay(); return 1;`);
+    await settled(); await sleep(200);
+    const AW = await ev(`
+      const ln = document.querySelector('#loot-feed div.lf-ln'); if (!ln) return null;
+      return { wear: ln.classList.contains('lf-wear'), tag: !!ln.querySelector('.lf-tag'), was: (ln.querySelector('.lf-was') || {}).textContent || '', en: ln.querySelectorAll('.lf-en u').length, n: __A0.n, old: __A0.old, lt: ln.style.getPropertyValue('--lt') };`);
+    console.log('     ', JSON.stringify(AW));
+    check(AW && AW.en === AW.n, `armour shows its enchantments, one small line each (${AW && AW.en})`);
+    check(AW && AW.wear && AW.tag && AW.was.includes(AW.old), 'armour that went on by itself is marked 装備, with the piece it replaced');
+    if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.shot(path.join(OUT, 'haul_feed_wear.png')); }
+
+    // ---- look at the box, open it with one press
+    await p.eval(`(() => { const P = G.player, b = G.Haul.boxes.find((x) => x.mine); P.pos.set(b.pos.x, b.pos.y - 0.5, b.pos.z + 2.4); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.35; })(); 1`);
     await sleep(700);
     if (OUT) await p.shot(path.join(OUT, 'haul_box.png'));
     const keyE = await p.eval("(G.BIND.interact && G.BIND.interact[0]) || 'KeyE'");
@@ -120,40 +223,46 @@ const OUT = process.env.OUT || '';
     check(O.open && O.cont === '残りの品', `one press opens the box (${JSON.stringify(O)})`);
     await sleep(500);
     if (OUT) await p.shot(path.join(OUT, 'haul_box_open.png'));
-    // swap: one thing out of the bag, the box's armour in
-    const W = await ev(`
-      const P = G.player, IV = G.Inv, b = G.Haul.boxes[0], it = b.cont.items.find((o) => o.type === 'valuable');
-      for (let i = 0; i < 4; i++) IV.remove(P.bag, P.bag.items[0]);
+    // a thing from the box into the bag
+    const WB = await ev(`
+      const P = G.player, IV = G.Inv, b = G.Haul.boxes.find((x) => x.mine), it = b.cont.items[0];
       IV.remove(b.cont, it); const left = IV.put(P.bag, it);
       return { left, has: P.bag.items.includes(it) };`);
-    check(W.left === 0 && W.has, 'a thing from the box goes into the bag');
+    check(WB.left === 0 && WB.has, 'a thing from the box goes into the bag');
     await p.eval('G.InvUI.close(); 1');
-    // ---- a picture of the beads on their way in (things of every rarity, from a few steps ahead)
+    // ---- a picture of the parcels on their way in (every kind, every rarity, from a few steps ahead)
     if (OUT) {
-      fs.mkdirSync(OUT, { recursive: true });
-      await ev(`const P = G.player, IV = G.Inv; P.bag.items = []; IV.changed(P.bag); P.pos.z += 7; P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.05;
+      await ev(`HT.empty(); const P = G.player, IV = G.Inv; P.pos.z += 7; P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.05;
         const fw = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), at = P.pos.clone().addScaledVector(fw, 5).setY(P.pos.y + 1);
-        const list = []; for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) for (const v of G.VALUABLES.filter((x) => x.rarity === r).slice(0, 3)) list.push(IV.make('valuable', v.id, 1));
+        const list = []; for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) { const v = G.VALUABLES.find((x) => x.rarity === r), a = G.ARMOR.find((x) => x.rarity === r), i = G.ITEMS.find((x) => x.rarity === r && x.cat !== 'grenade'), g = G.ITEMS.find((x) => x.rarity === r && x.cat === 'grenade'), t = G.ATTACHMENTS.find((x) => x.rarity === r), w = G.WEAPONS.find((x) => x.rarity === r);
+          if (v) list.push(IV.make('valuable', v.id, 1)); if (a) list.push(IV.makeArmor(a.id)); if (i) list.push(IV.make('item', i.id, 1)); if (g) list.push(IV.make('item', g.id, 1)); if (t) list.push(IV.make('att', t.id, 1)); if (w) list.push(IV.make('gun', w.id, 1)); }
         G.Haul.owed = list.map((it) => ({ it, at })); G.Haul.pay(); return 1;`);
       await sleep(650);
       await p.shot(path.join(OUT, 'haul_beads.png'));
       await sleep(3000);
     }
-    // ---- leaving: the next area pays nothing owed and takes the box away
-    const N = await ev(`G.Haul.owed = [{ it: G.Inv.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 1), at: G.player.pos.clone() }]; G.Haul.newArea(); return { owed: G.Haul.owed.length, boxes: G.Haul.boxes.length };`);
-    check(N.owed === 0 && N.boxes === 0, 'a new area starts with nothing owed and no box');
-    // ---- a chest: one press opens it
+    // ---- leaving: what is still on its way is yours before the next area; the box goes with the area
+    const N0 = await ev(`HT.empty(); window.__nb = HT.bagN(); G.Haul.owed = [{ it: G.Inv.make('valuable', HT.v1().id, 1), at: G.player.pos.clone() }]; G.Haul.pay(); return { pending: G.Haul.pending() };`);
     await p.eval(`(() => { G.game.enterArea(2, 'combat'); })(); 1`);
     await p.until("G.game.area === 2 && !G.game.transitioning && !G.game._warming", 30000);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
+    const N = await ev(`return { owed: G.Haul.owed.length, pending: G.Haul.pending(), boxes: G.Haul.boxes.length, bag: HT.bagN() - __nb };`);
+    check(N0.pending > 0 && N.owed === 0 && N.pending === 0 && N.boxes === 0 && N.bag === 1, `leaving the area: what was on its way is in the bag, nothing owed, no box (${JSON.stringify(N)})`);
     await sleep(500);
-    const ok = await p.eval(`(() => { const it = G.world.interactables.find((i) => i.type === 'chest' && !i.trap), P = G.player; if (!it) return 'none'; P.pos.set(it.pos.x, it.pos.y - 0.5, it.pos.z + 2); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.3; window.__ch = it; return 'ok'; })()`);
+    // ---- a chest: one press, no screen; its things spring out and come in
+    const ok = await p.eval(`(() => { const it = G.world.interactables.find((i) => i.type === 'chest' && !i.trap && !i.locked && !i.opened), P = G.player; if (!it) return 'none'; HT.empty(); P.pos.set(it.pos.x, it.pos.y - 0.5, it.pos.z + 2); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.3; window.__ch = it; window.__cb = __bd.me; return 'ok'; })()`);
     if (ok === 'ok') {
       await p.frames(3);
       await p.eval(`G.input.pressed['${keyE}'] = true; 1`);
       await p.frames(3);
-      check(await p.eval('!!__ch.opened && !G.game.search'), 'a chest opens on one press, with nothing to hold');
-      await p.eval('G.InvUI.close(); 1');
+      const CH0 = await ev(`return { opened: !!__ch.opened, search: !!G.game.search, inv: G.InvUI.isOpen(), beads: __bd.me - __cb + G.Haul.pending(), left: __ch.cont ? __ch.cont.items.length : -1 };`);
+      console.log('     ', JSON.stringify(CH0));
+      check(CH0.opened && !CH0.search && !CH0.inv, 'a chest opens on one press, with nothing to hold and no screen');
+      check(CH0.left === 0, 'nothing is left in it: it all sprang out');
+      if (OUT) { await sleep(250); await p.shot(path.join(OUT, 'haul_chest.png')); }
+      await settled();
+      const CH = await ev(`return { bag: HT.bagN() + HT.boxN(), pending: G.Haul.pending() };`);
+      check(CH0.beads === 0 || (CH.pending === 0 && CH.bag > 0), `what was in it came in (${JSON.stringify(CH)})`);
     } else console.log('      (no chest to open in this area)');
     const errs = p.errs || [];
     check(!errs.length, 'no errors on the page ' + errs.slice(0, 2).join(' | ').slice(0, 300));

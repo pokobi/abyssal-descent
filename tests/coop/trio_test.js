@@ -45,14 +45,17 @@ const PORT = +process.env.COOP_PORT || 9801;
     check(await a.eval('G.Inv.ground.length') === 0 && await h.eval('G.Inv.ground.length') === 0, 'and is gone for both once picked up');
     // a chest between the guests
     const ci = await a.eval('G.world.interactables.findIndex((x) => x.type === "chest")');
-    await a.eval(`(() => { const it = G.world.interactables[${ci}]; G.InvUI.open(it.cont || (it.cont = G.Inv.chestLoot(it.tier)), it); })(); 1`);
-    await a.until('G.InvUI.isOpen()', 4000);
+    // (no screen: all of it springs out to the one who opened it, game.js GM.spillChest / sync.js ctake)
+    const am0 = +(await a.eval('G.Haul.beads.me'));
+    await a.eval(`(() => { const it = G.world.interactables[${ci}]; it.opened = true; it.openAnim = 0; G.game.spillChest(it); })(); 1`);
+    await a.until(`G.Haul.beads.me > ${am0}`, 4000).catch(() => {});
     await sleep(400);
     check(await b.eval(`G.world.interactables[${ci}].opened === true`), 'a chest opened by one guest is open for the other');
-    const n = await a.eval(`G.world.interactables[${ci}].cont.items.length`);
-    await a.eval(`(() => { const it = G.world.interactables[${ci}]; if (it.cont.items.length) G.Inv.remove(it.cont, it.cont.items[0]); G.InvUI.close(); })(); 1`);
-    await sleep(500);
-    check(await b.eval(`G.world.interactables[${ci}].cont.items.length`) === Math.max(0, n - 1), 'what one guest took is gone for the other');
+    check(+(await a.eval('G.Haul.beads.me')) > am0, 'its things fly to the one who opened it');
+    const bm0 = +(await b.eval('G.Haul.beads.me'));
+    await b.eval(`(() => { const it = G.world.interactables[${ci}]; G.game.spillChest(it); })(); 1`);
+    await sleep(800);
+    check(+(await b.eval('G.Haul.beads.me')) === bm0 && await b.eval(`(G.world.interactables[${ci}].cont || { items: [] }).items.length === 0`), 'the other finds it empty: nothing comes twice');
     // foes are tougher for three, the gate waits for three
     await h.eval('for (const e of G.enemies.list) if (e.alive) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: "clear" }, 0); } G.game.clearArea(); G.ui.clearScreen(); G.game.state = "playing"; 1');
     for (const p of [a, b]) await p.until('G.game.areaCleared', 8000);

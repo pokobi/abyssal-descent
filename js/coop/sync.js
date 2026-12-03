@@ -1,7 +1,10 @@
 'use strict';
 // Co-op: what the players share on the ground of an area.
-//  - chests: the one who opens a chest holds it while the screen is up (the others are told it is busy); everything taken or moved is
-//    sent as it happens, so the rest stay where the others left them and what is left can still be taken. Contents are the host's: a chest is filled once.
+//  - chests: the one who opens a chest gets all that is in it (it springs out to them: game.js GM.spillChest). The host says who: a guest
+//    asks (ctake), the host fills the chest once (its contents are the host's), marks it taken and hands everything to the one who
+//    asked first (cgive); whoever comes after finds it empty. The others see it open and empty, and the things fly to the opener ('hl').
+//  - the box by the gates (haul.js): the one who opens it holds it while the screen is up (the others are told it is busy); everything
+//    taken or moved is sent as it happens.
 //  - what the fallen carry is each player's own: every screen rolls its own player's share from each foe that falls on it (haul.js); more
 //    players bring more foes (host.js K.foeExtra), so each one's share of a foe is cut to match, and one player gets what playing alone would.
 //    What comes in flies in as beads on every screen (to whoever it came to); a box of what did not fit stands by the gates for everyone,
@@ -53,15 +56,19 @@
       H.slot = () => (K.live ? Math.max(0, ids().indexOf(K.id)) % 5 : 0);
       H.colOf = (o) => (K.live && K.colOf && o !== undefined ? K.colOf(o) : null);
       H.nameOf = (o) => { if (o === K.id) return K.name || ''; const rp = K.players.get(o); return rp ? rp.name : ''; };
-      H.onFly = (list) => { if (K.live && list.length) K.send({ t: 'hl', o: K.id, a: GM.area, l: list.map((q) => [r2(q.at.x), r2(q.at.y), r2(q.at.z), q.hex, q.box ? 1 : 0]) }); };
+      // (a bead: where it starts, its colour, 1 when it goes to the box, its shape by number (combat.js C.LOOT_SHAPES, -1 none), then
+      // where that box is or will be)
+      const SH = G.combat.LOOT_SHAPES;
+      H.onFly = (list) => { if (K.live && list.length) K.send({ t: 'hl', o: K.id, a: GM.area, l: list.map((q) => [r2(q.at.x), r2(q.at.y), r2(q.at.z), q.hex, q.box ? 1 : 0, SH.indexOf(q.shape)].concat(q.box ? [r2(q.box.x), r2(q.box.y), r2(q.box.z)] : [])) }); };
       H.onBox = (b) => { if (K.live) K.send({ t: 'hb', o: K.id, a: GM.area, p: H.boxAt(b), d: snap(b.cont) }); };
       K.handlers.hl = function (m, from) {
         if (K.role === 'host') K.relay(m, from);
         if (m.a !== GM.area || m.o === K.id || !Array.isArray(m.l)) return;
         const rp = K.players.get(m.o); let last = null;
         const toThem = () => { if (rp && !rp.dead) last = rp.pos.clone().setY(rp.pos.y + 1); return last; };
-        const toBox = () => { const b = H.boxes.find((x) => !x.mine && x.owner === m.o); return b ? b.pos.clone().setY(b.pos.y + 0.3) : toThem(); };
-        H.fly(m.l.map((q) => ({ at: V(q[0], q[1], q[2]), hex: q[3], to: q[4] ? toBox : toThem, land: () => {} })));
+        // (to their box as it stands here; one not here yet is where they said it will be)
+        const toBox = (q) => () => { const b = H.boxes.find((x) => !x.mine && x.owner === m.o); return b ? b.pos.clone().setY(b.pos.y + 0.3) : q.length >= 9 ? V(q[6], q[7], q[8]) : toThem(); };
+        H.fly(m.l.map((q) => ({ at: V(q[0], q[1], q[2]), hex: q[3], shape: SH[q[5]] || null, to: q[4] ? toBox(q) : toThem, land: () => {} })));
         H.beads.other += m.l.length;
       };
       K.handlers.hb = function (m, from) {
@@ -73,6 +80,41 @@
         H.showBox(m.o, m.p, c);
       };
     }
+    // ---- a chest: all of it to the one who opened it, the host deciding who that is
+    const spill0 = GM.spillChest;
+    const took = (src, id, to) => { for (const o of K.players.keys()) if (o && o !== to) K.send({ t: 'cs', id, d: snap(src.cont) }, o); };
+    GM.spillChest = function (src) {
+      const id = K.live ? cidOf(src) : null;
+      if (!id || src.haul) return spill0.call(GM, src);
+      if (K.role === 'host') {
+        if (src.taken) { if (src.cont) src.cont.items = []; K.msg('中身はもう残っていない'); return; }
+        src.taken = true; src.opened = true;
+        spill0.call(GM, src);
+        took(src, id, 0);
+        return;
+      }
+      // (a guest: what it rolled here is not what counts; the host's answer brings the things)
+      src.cont = IV.container(1, 1, '', 'chest');
+      K.send({ t: 'ctake', id });
+    };
+    K.handlers.ctake = function (m, from) {
+      if (K.role !== 'host') return;
+      const src = find(m.id);
+      if (!src || src.taken) { K.send({ t: 'cgive', id: m.id, it: [] }, from); return; }
+      ensure(src);
+      src.taken = true; src.opened = true;
+      const items = src.cont.items.splice(0); IV.ver++;
+      K.send({ t: 'cgive', id: m.id, it: items.map(IV.ser) }, from);
+      took(src, m.id, from);
+    };
+    K.handlers.cgive = function (m) {
+      if (K.role === 'host') return;
+      const src = find(m.id); if (!src) return;
+      const items = (m.it || []).filter((o) => IV.def({ type: o.t, id: o.id })).map(IV.de);
+      if (!items.length) { K.msg('中身はもう残っていない'); return; }
+      src.cont = IV.container(1, 1, '', 'chest'); src.cont.items = items;
+      spill0.call(GM, src);
+    };
     const release = () => { if (!hold) return; const h = hold; hold = null; if (K.role === 'host') delete locks[h.id]; else K.send({ t: 'cclose', id: h.id }); };
 
     const open0 = UIV.open, close0 = UIV.close;

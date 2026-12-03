@@ -140,6 +140,43 @@
   // kind 'coin' / 'orb', or 'loot': a thing the fallen carried coming in (haul.js) - a little strapped parcel of its rarity's colour
   // (o.color), tumbling as it goes (a box, so that it is not taken for the round healing bead or a coin), flying the
   // way the coins do; o.to(): where it flies (a point; else to you), o.land(): what is done when it gets there
+  // what kind of thing it is, by its outline (its rarity is its colour): o.shape, one of C.LOOT_SHAPES. Three pieces at most, of the
+  // shapes already made (props.js PG, gfx.js wareGeo) in the two materials of the parcel (its colour, and the pale one), so that no new
+  // shader is ever made for it. Round and red is the healing bead's alone; a flat gold disc is a coin's.
+  C.LOOT_SHAPES = ['gun', 'melee', 'armor', 'use', 'throw', 'val', 'part', 'att'];
+  C.lootShapeOf = function (it) {
+    if (!it) return null;
+    if (it.type === 'gun' || it.type === 'melee' || it.type === 'armor' || it.type === 'part' || it.type === 'att') return it.type;
+    if (it.type === 'valuable') return 'val';
+    if (it.type === 'item') { const d = G.ITEM_BY_ID[it.id]; return d && d.cat === 'grenade' ? 'throw' : 'use'; }
+    return null;
+  };
+  function lootShape(shape, lm) {
+    const PG = G.Props.PG, root = new THREE.Group();
+    // a piece: geometry, colour (1) or pale (0), scale, place, turn
+    const part = (geo, col, s, p, r) => { const q = new THREE.Mesh(geo, col ? lm : coreMat); if (Array.isArray(s)) q.scale.set(s[0], s[1], s[2]); else q.scale.setScalar(s); if (p) q.position.set(p[0], p[1], p[2]); if (r) q.rotation.set(r[0], r[1], r[2]); root.add(q); return q; };
+    const ware = (name, pick, k) => { const W = G.GFX && G.GFX.wareGeo ? G.GFX.wareGeo(name) : null; if (!W) return false; for (const [m, col] of pick) { const q = W.find((x) => x.m === m); if (q) part(q.g, col, k); } return true; };
+    switch (shape) {
+      case 'gun': // a long gun lying on its side: receiver and barrel, a grip raked back, a pale magazine
+        part(PG.cbox, 1, [0.36, 0.06, 0.05]); part(PG.cbox, 1, [0.06, 0.13, 0.045], [-0.1, -0.08, 0], [0, 0, 0.3]); part(PG.cbox, 0, [0.05, 0.1, 0.035], [0.04, -0.075, 0], [0, 0, -0.12]); break;
+      case 'melee': // a straight blade, a pale crossguard and grip
+        part(PG.cbox, 1, [0.05, 0.34, 0.014], [0, 0.08, 0]); part(PG.cbox, 0, [0.16, 0.026, 0.035], [0, -0.1, 0]); part(PG.cbox, 0, [0.03, 0.11, 0.03], [0, -0.165, 0]); break;
+      case 'armor': // the shop's breastplate, smaller (its straps pale)
+        if (!ware('armor', [['plate', 1], ['leather', 0]], 0.62)) return null; break;
+      case 'use': // a flask with its seal (pale)
+        if (!ware('potion', [['glass', 1], ['wax', 0]], 1.05)) return null; break;
+      case 'throw': // an egg of iron in its colour, a pale lever down its side and the ring of its pin on top
+        part(PG.sph, 1, [0.075, 0.095, 0.075]); part(PG.cbox, 0, [0.022, 0.12, 0.016], [0.068, 0.02, 0], [0, 0, -0.18]); part(PG.torus, 0, 0.032, [0, 0.12, 0], [Math.PI / 2, 0, 0]); break;
+      case 'val': // a cut stone, its girdle pale
+        part(PG.oct3, 1, [0.1, 0.15, 0.1]); part(PG.cyl8, 0, [0.075, 0.014, 0.075]); break;
+      case 'part': // a wheel crossed by two pale bars that stand out of it like teeth
+        part(PG.torus, 1, 0.085); part(PG.cbox, 0, [0.25, 0.032, 0.03]); part(PG.cbox, 0, [0.032, 0.25, 0.03]); break;
+      case 'att': // the shop's sight: a tube in its colour on a pale mount
+        if (!ware('attachment', [['iron', 1], ['steel', 0]], 0.85)) return null; break;
+      default: return null;
+    }
+    return root;
+  }
   C.spawnPickup = function (kind, pos, value, o) {
     if (!coinGeo) {
       const cg = G.GFX && G.GFX.wareGeo ? G.GFX.wareGeo('coin') : null;   // (a struck coin of old gold: a rim, a cross, a ring. gfx.js)
@@ -152,8 +189,9 @@
     else if (kind === 'loot') {
       const hex = (o && o.color) || 0xffffff;
       let lm = lootMats.get(hex); if (!lm) { lm = orbMat.clone(); lm.color.setHex(hex); lm.opacity = 0.96; lootMats.set(hex, lm); }
-      m = new THREE.Mesh(G.Props.PG.cbox, lm); m.scale.setScalar(0.2); m.rotation.set(Math.random() * 6.28, 0, Math.random() * 6.28);
-      for (const b of LOOT_BANDS) { const c = new THREE.Mesh(G.Props.PG.cbox, coreMat); c.scale.set(b[0], b[1], b[2]); m.add(c); }
+      m = lootShape(o && o.shape, lm);
+      if (!m) { m = new THREE.Mesh(G.Props.PG.cbox, lm); m.scale.setScalar(0.2); for (const b of LOOT_BANDS) { const c = new THREE.Mesh(G.Props.PG.cbox, coreMat); c.scale.set(b[0], b[1], b[2]); m.add(c); } }
+      m.rotation.set(Math.random() * 6.28, 0, Math.random() * 6.28);
     } else { m = new THREE.Mesh(G.Props.PG.sph, orbMat); m.scale.setScalar(0.15); const c = new THREE.Mesh(G.Props.PG.sph, coreMat); c.scale.setScalar(0.42); m.add(c); }
     m.position.copy(pos);
     G.scene.add(m);

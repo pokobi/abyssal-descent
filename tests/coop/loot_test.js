@@ -1,5 +1,6 @@
 'use strict';
-// What the players share: chests, bodies, things on the ground, the gate rule. Two pages, one machine.
+// What the players share: chests (all of it to the one who opened it), bodies, things on the ground, the box by the gates, the gate
+// rule. Two pages, one machine.
 const path = require('path');
 const fs = require('fs');
 const { serve, launch, sleep } = require('./cdp');
@@ -27,26 +28,40 @@ const PORT = +process.env.COOP_PORT || 8961;
     for (const pg of [h, g]) await pg.running();
     await g.eval('G.game.dev = { god: true, speed: 1 }; 1');
     await sleep(1500);
-    // ---- a chest
-    const chest = 'G.world.interactables.findIndex((x) => x.type === "chest")';
-    const ci = +(await h.eval(chest));
-    check(ci >= 0 && ci === +(await g.eval(chest)), 'both worlds have the same chest ' + ci);
-    await h.eval(`(() => { const it = G.world.interactables[${ci}]; it.opened = true; it.openAnim = 0; it.cont = G.Inv.chestLoot(it.tier); G.InvUI.open(it.cont, it); window.__n0 = it.cont.items.length; })(); 1`);
-    await sleep(600);
-    const n0 = +(await h.eval('window.__n0'));
-    check(await g.eval(`(() => { const it = G.world.interactables[${ci}]; return !!(it.opened && it.cont && it.cont.items.length === ${n0}); })()`), `the chest the host opened stays on the guest's screen with its ${n0} things`);
-    await g.eval(`G.InvUI.open(G.world.interactables[${ci}].cont, G.world.interactables[${ci}]); 1`);
-    await sleep(500);
-    check(await g.eval('!G.InvUI.isOpen()'), 'a chest someone is searching cannot be opened by another');
-    await h.eval(`(() => { const it = G.world.interactables[${ci}]; G.Inv.remove(it.cont, it.cont.items[0]); G.InvUI.close(); })(); 1`);
-    await sleep(600);
-    check(await g.eval(`G.world.interactables[${ci}].cont.items.length === ${n0 - 1}`), 'what the host took is gone on the guest, the rest is left');
-    await g.eval(`G.InvUI.open(G.world.interactables[${ci}].cont, G.world.interactables[${ci}]); 1`);
-    await g.until('G.InvUI.isOpen()', 4000);
-    check(true, 'the guest could open it once the host was done');
-    await g.eval(`(() => { const it = G.world.interactables[${ci}]; if (it.cont.items.length) G.Inv.remove(it.cont, it.cont.items[0]); G.InvUI.close(); })(); 1`);
-    await sleep(600);
-    check(await h.eval(`G.world.interactables[${ci}].cont.items.length === ${Math.max(0, n0 - 2)}`), 'what the guest took is gone on the host');
+    // ---- chests: no screen; all of it to the one who opened it, the host deciding who
+    const chestsAt = 'JSON.stringify(G.world.interactables.map((x, i) => x.type === "chest" && !x.trap && !x.locked && x.owner === undefined ? i : -1).filter((i) => i >= 0))';
+    const cl = JSON.parse(await h.eval(chestsAt));
+    check(cl.length >= 2 && JSON.stringify(cl) === await g.eval(chestsAt), 'both worlds have the same chests ' + JSON.stringify(cl));
+    // (as the game opens one, game.js openChest: the host rolls it there; a guest's opening asks the host for its things, sync.js ctake)
+    const openOn = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host') it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); return G.Haul.pending(); })()`);
+    const stateOf = (pg, i) => pg.eval(`JSON.stringify((() => { const it = G.world.interactables[${i}]; return { opened: !!it.opened, n: it.cont ? it.cont.items.length : -1, taken: !!it.taken }; })())`).then(JSON.parse);
+    if (cl.length >= 2) {
+      const o0 = +(await g.eval('G.Haul.beads.other'));
+      const hp = +(await openOn(h, cl[0]));
+      check(hp > 0 && !(await h.eval('G.InvUI.isOpen()')), `the host opens a chest: no screen, its things spring out to the host (${hp})`);
+      await sleep(700);
+      const gs = await stateOf(g, cl[0]);
+      check(gs.opened && gs.n <= 0, `the guest sees it open and empty (${JSON.stringify(gs)})`);
+      check(+(await g.eval('G.Haul.beads.other')) - o0 >= hp, 'and sees the things fly to the host');
+      // the guest opens another: the host hands it all over
+      await openOn(g, cl[1]);
+      await g.until('G.Haul.pending() > 0', 5000).catch(() => {});
+      const gp = +(await g.eval('G.Haul.pending()'));
+      const hs = await stateOf(h, cl[1]);
+      check(gp > 0 && hs.taken && hs.n === 0, `the guest opens one: the host gives the guest all of it and keeps none (${gp} / ${JSON.stringify(hs)})`);
+      await g.until('G.Haul.pending() === 0', 8000).catch(() => {});
+      check(+(await g.eval('G.Haul.pending()')) === 0, 'what came to the guest has come in');
+      // both at once: the host is first, the guest finds it empty (nothing twice, nothing lost)
+      if (cl.length >= 3) {
+        const gp0 = +(await g.eval('G.Haul.beads.me')), hp0 = +(await h.eval('G.Haul.beads.me'));
+        await Promise.all([openOn(h, cl[2]), openOn(g, cl[2])]);
+        await sleep(1200);
+        const hgot = +(await h.eval('G.Haul.beads.me')) - hp0, ggot = +(await g.eval('G.Haul.beads.me')) - gp0;
+        const hs2 = await stateOf(h, cl[2]);
+        // (the host's own opening is done on the spot, so the guest's ask finds it taken)
+        check(hs2.taken && hs2.n === 0 && hgot > 0 && ggot === 0, `two open it at once: one of them gets it all, nothing twice (host ${hgot}, guest ${ggot})`);
+      }
+    }
     // ---- the ground
     await h.eval("G.Inv.dropToGround(G.Inv.make('item', 'h_bandage', 1), G.player.pos.clone()); 1");
     await sleep(600);
@@ -76,17 +91,19 @@ const PORT = +process.env.COOP_PORT || 8961;
       IV.changed(P.bag); P.armLock = { head: true, chest: true, legs: true, hands: true, feet: true };
       const at = P.pos.clone().setY(P.pos.y + 1).setZ(P.pos.z + 3.5), list = [];
       for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) for (const x of G.VALUABLES.filter((q) => q.rarity === r && q.size[0] * q.size[1] <= 2).slice(0, 3)) list.push(IV.make('valuable', x.id, 1));
-      const m0 = G.Haul.beads.me, b0 = G.Haul.beads.box;
+      window.__m0 = G.Haul.beads.me; window.__b0 = G.Haul.beads.box; window.__x0 = (() => { const b = G.Haul.boxes.find((x) => x.mine); return b ? b.cont.items.length : 0; })();
       G.Haul.owed = list.map((it) => ({ it, at })); G.Haul.pay();
-      const b = G.Haul.boxes.find((x) => x.mine);
-      return JSON.stringify({ n: G.Haul.beads.me - m0 + G.Haul.beads.box - b0, me: G.Haul.beads.me - m0, box: b ? b.cont.items.length : 0, things: list.length });
+      return JSON.stringify({ things: list.length });
     })()`));
+    // (each thing is in the bag only when it reaches the host; what does not fit flies on to the box and is in it on arrival)
+    await h.until('G.Haul.pending() === 0', 10000).catch(() => {});
+    Object.assign(HB, JSON.parse(await h.eval(`JSON.stringify((() => { const b = G.Haul.boxes.find((x) => x.mine); return { n: G.Haul.beads.me - __m0 + G.Haul.beads.box - __b0, me: G.Haul.beads.me - __m0, box: (b ? b.cont.items.length : 0) - __x0, boxAll: b ? b.cont.items.length : 0 }; })())`)));
     if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await sleep(700); await g.shot(path.join(OUT, 'coop_beads.png')); }
     await sleep(2500);
     const GB = JSON.parse(await g.eval(`JSON.stringify({ n: G.Haul.beads.other - ${o0}, box: (() => { const b = G.Haul.boxes.find((x) => !x.mine && x.owner === 0); return b ? { n: b.cont.items.length, ring: '#' + b.ring.material.color.getHexString(), col: G.Coop.colOf(0), name: b.cont.name } : null; })() })`));
     console.log('      host', JSON.stringify(HB), 'guest', JSON.stringify(GB));
     check(HB.me > 0 && HB.box > 0 && GB.n === HB.n, `the host's things fly in on the guest's screen too, one bead a thing (${GB.n} / ${HB.n})`);
-    check(GB.box && GB.box.n === HB.box && GB.box.ring === GB.box.col.toLowerCase(), `the host's box stands on the guest's screen, in the host's colour, with its ${HB.box} things`);
+    check(GB.box && GB.box.n === HB.boxAll && GB.box.ring === GB.box.col.toLowerCase(), `the host's box stands on the guest's screen, in the host's colour, with its ${HB.box} things`);
     // the guest opens the host's box (one at a time, as a chest) and takes one thing
     await g.eval(`(() => { const P = G.player, b = G.Haul.boxes.find((x) => !x.mine && x.owner === 0); P.pos.set(b.pos.x, b.pos.y - 0.5, b.pos.z + 3); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.3; })(); 1`);
     await sleep(800);
@@ -99,7 +116,7 @@ const PORT = +process.env.COOP_PORT || 8961;
     check(await h.eval('!G.InvUI.isOpen()'), 'a box someone has open cannot be opened by another');
     await g.eval(`(() => { const b = G.Haul.boxes.find((x) => !x.mine && x.owner === 0), it = b.cont.items[0]; G.Inv.remove(b.cont, it); G.Inv.put(G.player.bag, it); G.InvUI.close(); })(); 1`);
     await sleep(800);
-    check(+(await h.eval('(() => { const b = G.Haul.boxes.find((x) => x.mine); return b ? b.cont.items.length : 0; })()')) === HB.box - 1, 'what the guest took from it is gone from the host\'s box');
+    check(+(await h.eval('(() => { const b = G.Haul.boxes.find((x) => x.mine); return b ? b.cont.items.length : 0; })()')) === HB.boxAll - 1, 'what the guest took from it is gone from the host\'s box');
     // ---- the gate
     await h.eval('for (const e of G.enemies.list) if (e.alive) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: "clear" }, 0); } G.game.clearArea(); G.ui.clearScreen(); G.game.state = "playing"; 1');
     await g.until('G.game.areaCleared', 8000);

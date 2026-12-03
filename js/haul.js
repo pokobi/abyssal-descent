@@ -16,10 +16,16 @@
   const U = G.U, V = G.U.V, IV = G.Inv;
   H.owed = [];   // [{ it, at }]: rolled, not yet yours
   H.boxes = [];  // the boxes by the gates: { cont, pos, g, tag, ring, col, owner }
-  const flying = [];
   let soon = -1; // (owed after the clear: gathered for a moment, then paid together)
-  // hooks: the share of a foe's things that is yours (below 1 when more players bring more foes: coop/sync.js)
+  // hooks (coop/sync.js): the share of a foe's things that is yours (below 1 when more players bring more foes); your place among the
+  // players (each one's box a little apart); a player's colour; told when beads fly to you, when your box changes
   H.share = () => 1;
+  H.slot = () => 0;
+  H.me = () => 0;
+  H.colOf = () => null;
+  H.nameOf = () => '';
+  H.onFly = null;
+  H.onBox = null;
 
   const tierOf = (it) => { const d = IV.def(it); return d && G.RARITY[d.rarity] ? G.RARITY[d.rarity].tier : 0; };
   const cells = (it) => { const [w, h] = IV.baseSize(it); return w * h; };
@@ -34,9 +40,7 @@
   H.pay = function () { soon = -1; const list = H.owed; H.owed = []; if (list.length) haulIn(list); };
   H.forfeit = function () { soon = -1; H.owed = []; };
   H.newArea = function () {
-    H.owed = []; soon = -1;
-    for (const f of flying) dropMote(f);
-    flying.length = 0;
+    H.owed = []; soon = -1; queue.length = 0; rate = 0; acc = 0;
     for (const b of H.boxes) disposeBox(b);
     H.boxes = [];
   };
@@ -57,27 +61,27 @@
       }
     }
     let box = null;
-    if (spill.length) { box = myBox(); for (const s of spill) putInBox(box, s.it); paintBox(box); }
+    if (spill.length) { box = myBox(); for (const s of spill) putInBox(box, s.it); paintBox(box); if (H.onBox) H.onBox(box); }
     if (quiet) return;
     launch(got, spill, box);
   }
   H.haulIn = haulIn;
 
   // ------------------------------------------------ the flight in, and the lines at the side
-  let moteTex = null;
-  function mote(at, col, icon) {
-    const g = new THREE.Group();
-    if (!moteTex) moteTex = G.Tex.spr.soft;
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex, color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-    glow.scale.setScalar(0.55); g.add(glow);
-    let tex = null;
-    if (icon) { tex = G.Tex.textTex(icon, { size: 40 }); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); const a = tex.image && tex.image.height ? tex.image.width / tex.image.height : 1; s.scale.set(0.26 * a, 0.26, 1); g.add(s); }
-    g.position.copy(at);
-    G.scene.add(g);
-    return { g, tex };
-  }
-  function dropMote(f) { G.scene.remove(f.m.g); f.m.g.children.forEach((c) => c.material && c.material.dispose()); if (f.m.tex) f.m.tex.dispose(); }
-  const MAX_MOTES = 24, MAX_LINES = 10;
+  // One bead a thing, of its rarity's colour, from where the foe fell, flying the way the coins do (combat.js C.spawnPickup 'loot') into
+  // you, or into the box by the gates for what went there. Many at once are let go a few a frame (all of them within about a second).
+  // A line at the side comes with the bead of its thing; the summing-up line with the last one in.
+  const MAX_LINES = 10, SPREAD = 1.0;
+  const queue = []; // beads to let go: { at, hex, to, land }
+  let rate = 0, acc = 0;
+  H.beads = { me: 0, box: 0, other: 0 }; // (counted, for the tests)
+  const hexOf = (d) => new THREE.Color(G.ui.R((d && d.rarity) || 'common')).getHex();
+  const boxPt = (b) => b.pos.clone().setY(b.pos.y + 0.3);
+  // let beads go: list [{ at, hex, to, land }]
+  H.fly = function (list) {
+    for (const q of list) queue.push(q);
+    rate = Math.max(rate, queue.length / SPREAD);
+  };
   function launch(got, spill, box) {
     // the lines: one a thing (a stack summed), the best first; past ten, the last sums up the rest
     const by = new Map();
@@ -85,26 +89,20 @@
     let lines = [...by.values()].sort((a, b) => b.tier - a.tier);
     if (lines.length > MAX_LINES) { const rest = lines.slice(MAX_LINES - 1); lines = lines.slice(0, MAX_LINES - 1).concat([{ more: rest.reduce((s, q) => s + q.n, 0) }]); }
     const lineOf = new Map(); for (const l of lines) if (l.k) lineOf.set(l.k, l);
-    const all = got.map((g) => ({ g, to: null })).concat(spill.map((s) => ({ g: s, to: box })));
-    const motes = [];
-    all.forEach((a, i) => {
-      if (i >= MAX_MOTES) { if (!a.to && motes.length) (motes[motes.length - 1].extra || (motes[motes.length - 1].extra = [])).push(a); return; }
-      const d = a.g.d, col = new THREE.Color(G.ui.R(d.rarity || 'common'));
-      const ang = Math.random() * 6.28, f = { m: mote(a.g.at, col, d.icon), v: V(Math.cos(ang) * U.rand(1, 2.5), U.rand(3, 5), Math.sin(ang) * U.rand(1, 2.5)), t: -i * 0.05, to: a.to, lines: [] };
-      if (!a.to) { const l = lineOf.get(a.g.type + ':' + a.g.id); if (l && !l.shown) { l.shown = true; f.lines.push(l); } }
-      motes.push(f); flying.push(f);
-    });
-    // (lines whose things rode along on another's flight, and the summing-up line, come with the last one in)
-    const last = motes.filter((f) => !f.to).pop();
-    for (const l of lines) if (!l.shown) { if (last) last.lines.push(l); else showLine(l); }
+    const mine = got.map((g) => { const ls = []; const l = lineOf.get(g.type + ':' + g.id); if (l && !l.shown) { l.shown = true; ls.push(l); } return { at: g.at, hex: hexOf(g.d), lines: ls }; });
+    if (mine.length) for (const l of lines) if (!l.shown) mine[mine.length - 1].lines.push(l);
+    const list = mine.map((m) => ({ at: m.at, hex: m.hex, land: () => land(m.lines) }))
+      .concat(spill.map((s) => ({ at: s.at, hex: hexOf(s.d), to: () => boxPt(box), land: () => {} })));
+    H.beads.me += mine.length; H.beads.box += spill.length;
+    H.fly(list);
+    // (the others see them come to you, and to your box: coop/sync.js)
+    if (H.onFly) H.onFly(list.map((q) => ({ at: q.at, hex: q.hex, box: !!q.to })));
   }
   let sndT = 0;
-  function land(f) {
-    dropMote(f);
-    if (f.to) return;
+  function land(lines) {
     const now = performance.now();
-    if (now - sndT > 70) { sndT = now; G.sfx.ui('select'); }
-    for (const l of f.lines) showLine(l);
+    if (now - sndT > 110) { sndT = now; G.sfx.ui('select'); }
+    for (const l of lines) showLine(l);
   }
   let feedEl = null;
   function showLine(l) {
@@ -125,7 +123,7 @@
   const BOX_COLS = 8, BOX_ROWS = 6, BOX_MAX_ROWS = 12;
   function myBox() {
     let b = H.boxes.find((x) => x.mine);
-    if (!b) { b = makeBox(place()); b.mine = true; H.boxes.push(b); }
+    if (!b) { b = makeBox(place()); b.mine = true; b.owner = H.me(); H.boxes.push(b); paintBox(b); }
     return b;
   }
   function putInBox(b, it) {
@@ -141,8 +139,9 @@
       if (w.miniHeal) taken.push([w.miniHeal.x, w.miniHeal.z]);
     }
     if (ex && G.Areas.freeSpot) {
-      const ref = Math.max(-2, w.floorBelow(ex.x, 3, 4)), cand = [];
-      for (let dz = 3; dz <= 16; dz++) for (let dx = -14; dx <= 14; dx++) cand.push([ex.x + dx, dz, Math.hypot(dx * 0.8, dz - 5)]);
+      // (each player's a little apart: by their place among the players)
+      const ref = Math.max(-2, w.floorBelow(ex.x, 3, 4)), cand = [], sx = [0, -2.8, 2.8, -5.6, 5.6][H.slot()] || 0;
+      for (let dz = 3; dz <= 16; dz++) for (let dx = -14; dx <= 14; dx++) cand.push([ex.x + dx, dz, Math.hypot((dx - sx) * 0.8, dz - 5)]);
       cand.sort((a, b) => a[2] - b[2]);
       for (const [x, z] of cand) { const f = G.Areas.freeSpot(w, x, z, taken, ref > -50 ? ref : 0); if (f != null) return V(x, f, z); }
     }
@@ -161,33 +160,48 @@
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.035; g.add(ring);
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
     tag.position.y = 1.35; g.add(tag);
+    const who = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); // (whose it is, in their colour: a game of several players)
+    who.position.y = 1.8; who.visible = false; g.add(who);
     g.position.copy(at); g.rotation.y = Math.PI;
     w.group.add(g);
     const col = w.addCollider(at.x - 0.46, at.y, at.z - 0.33, at.x + 0.46, at.y + 0.52, at.z + 0.33, { surf: 'wood' });
     G.fx.smoke(at.clone().setY(at.y + 0.3), 8, 1, 0x8a7a50, 0.5, 1);
-    return { cont: IV.container(BOX_COLS, BOX_ROWS, '残りの品', 'box'), pos: at.clone().setY(at.y + 0.5), g, tag, ring, col, tagText: '' };
+    return { cont: IV.container(BOX_COLS, BOX_ROWS, '残りの品', 'box'), pos: at.clone().setY(at.y + 0.5), g, tag, who, ring, col, tagText: '', haul: true };
   }
   function disposeBox(b) {
     if (b.g.parent) b.g.parent.remove(b.g);
     if (b.tag.material.map) b.tag.material.map.dispose();
+    if (b.who.material.map) b.who.material.map.dispose();
     if (b.col) b.col.alive = false;
     if (IV.openSrc === b && G.InvUI.isOpen()) G.InvUI.close();
   }
   const boxInfo = (b) => { let n = 0, top = null, tt = -1; for (const it of b.cont.items) { n += it.n || 1; const t = tierOf(it); if (t > tt) { tt = t; top = IV.def(it); } } return { n, rc: G.ui.R((top && top.rarity) || 'common') }; };
   function paintBox(b) {
-    const { n, rc } = boxInfo(b), text = `📦 ${n}`;
-    if (b.tagText === text + rc) return;
-    b.tagText = text + rc;
+    const { n, rc } = boxInfo(b), text = `📦 ${n}`, oc = H.colOf(b.owner);
+    if (b.tagText === text + rc + oc) return;
+    b.tagText = text + rc + oc;
+    if (oc && !b.who.material.map) {
+      const t = G.Tex.textTex(H.nameOf(b.owner) || '', { size: 30, color: oc }); b.who.material.map = t; b.who.material.needsUpdate = true;
+      const a = t.image && t.image.height ? t.image.width / t.image.height : 3; b.who.scale.set(0.32 * a, 0.32, 1); b.who.visible = true;
+    }
     if (b.tag.material.map) b.tag.material.map.dispose();
     const tex = G.Tex.textTex(text, { size: 34, color: rc });
     b.tag.material.map = tex; b.tag.material.needsUpdate = true;
     const a = tex.image && tex.image.height ? tex.image.width / tex.image.height : 3; b.tag.scale.set(0.36 * a, 0.36, 1);
-    b.ring.material.color.set(rc);
+    b.ring.material.color.set(oc || rc);
   }
+  // another player's box, as that player has it (coop/sync.js): where it stands and what is in it
+  H.showBox = function (owner, p, cont) {
+    let b = H.boxes.find((x) => !x.mine && x.owner === owner);
+    if (!b) { b = makeBox(V(p[0], p[1], p[2])); b.owner = owner; H.boxes.push(b); }
+    b.cont = cont; b.cont.name = `${H.nameOf(owner)} の残りの品`;
+    paintBox(b); IV.ver++;
+    return b;
+  };
   H.consider = function (consider) { for (const b of H.boxes) if (b.cont.items.length) consider(b.pos, 0.9, { type: 'haulbox', b, prompt: H.prompt }, 3.4); };
   H.prompt = function (best, I) {
     const b = best.b, { n, rc } = boxInfo(b);
-    G.ui.showInteract({ key: 'hbox' + n, icon: '📦', name: b.cont.name, rc, cat: `バッグに入らなかった品 ${n}点`, desc: '門をくぐると消える。', action: '開く' });
+    G.ui.showInteract({ key: 'hbox' + b.owner + ':' + n, icon: '📦', name: b.cont.name, rc, cat: `バッグに入らなかった品 ${n}点`, desc: '門をくぐると消える。', action: '開く' });
     if (I.hit('interact') && G.game.mayOpen(b)) G.InvUI.open(b.cont, b);
   };
 
@@ -196,16 +210,11 @@
   H.tick = function (dt) {
     const P = G.player;
     if (soon >= 0) { soon -= dt; if (soon < 0 && GM().areaCleared) H.pay(); }
-    if (flying.length) {
-      const eye = P.pos.clone(); eye.y += 1.1;
-      for (let i = flying.length - 1; i >= 0; i--) {
-        const f = flying[i], p = f.m.g.position;
-        f.t += dt; if (f.t < 0) { f.m.g.visible = false; continue; }
-        f.m.g.visible = true;
-        const to = f.to ? f.to.pos.clone().setY(f.to.pos.y + 0.2) : eye;
-        if (f.t < 0.35) { f.v.y -= 14 * dt; p.addScaledVector(f.v, dt); }
-        else { const d = to.clone().sub(p), l = d.length(), sp = (10 + f.t * 14) * dt; if (l <= sp + 0.5 || f.t > 6) { flying.splice(i, 1); land(f); continue; } p.addScaledVector(d.divideScalar(l), sp); }
-      }
+    if (queue.length) {
+      acc += rate * dt;
+      for (let k = Math.max(1, Math.floor(acc)); k > 0 && queue.length; k--) { const q = queue.shift(); G.combat.spawnPickup('loot', q.at, 0, { color: q.hex, to: q.to, land: q.land }); }
+      acc -= Math.floor(acc);
+      if (!queue.length) { rate = 0; acc = 0; }
     }
     if (ver !== IV.ver) {
       ver = IV.ver;
@@ -219,6 +228,7 @@
 
   // ------------------------------------------------ a game saved part-way through an area (midsave.js)
   const r2 = (v) => Math.round(v * 100) / 100;
+  H.boxAt = (b) => [r2(b.pos.x), r2(b.pos.y - 0.5), r2(b.pos.z)];
   H.save = function () {
     const b = H.boxes.find((x) => x.mine);
     return { owed: H.owed.map((o) => [IV.ser(o.it), [r2(o.at.x), r2(o.at.y), r2(o.at.z)]]), box: b ? { p: [r2(b.pos.x), r2(b.pos.y - 0.5), r2(b.pos.z)], rows: b.cont.rows, it: b.cont.items.map(IV.ser) } : null };
@@ -227,7 +237,7 @@
     if (!s) return;
     H.owed = (s.owed || []).filter((o) => IV.def({ type: o[0].t, id: o[0].id })).map((o) => ({ it: IV.de(o[0]), at: V(...o[1]) }));
     if (s.box && s.box.it && s.box.it.length) {
-      const b = makeBox(V(...s.box.p)); b.mine = true; b.cont.rows = Math.max(BOX_ROWS, s.box.rows || 0);
+      const b = makeBox(V(...s.box.p)); b.mine = true; b.owner = H.me(); b.cont.rows = Math.max(BOX_ROWS, s.box.rows || 0);
       for (const o of s.box.it) if (IV.def({ type: o.t, id: o.id })) b.cont.items.push(IV.de(o));
       H.boxes.push(b); paintBox(b);
     }

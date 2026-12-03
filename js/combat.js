@@ -135,7 +135,10 @@
     G.sfx.coins(Math.min(5, Math.ceil(a / 20)));
   };
   let coinGeo = null, coinMat = null, orbMat = null, coreMat = null;
-  C.spawnPickup = function (kind, pos, value) {
+  const lootMats = new Map(); // (a thing coming in, by its rarity's colour: the healing bead's material in another colour - the same shader)
+  // kind 'coin' / 'orb', or 'loot': a thing the fallen carried coming in (haul.js) - a bead of its rarity's colour (o.color), flying the
+  // way the coins do; o.to(): where it flies (a point; else to you), o.land(): what is done when it gets there
+  C.spawnPickup = function (kind, pos, value, o) {
     if (!coinGeo) {
       const cg = G.GFX && G.GFX.wareGeo ? G.GFX.wareGeo('coin') : null;   // (a struck coin of old gold: a rim, a cross, a ring. gfx.js)
       if (cg) coinGeo = cg[0].g; else { coinGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.025, 12); coinGeo.rotateX(Math.PI / 2); }
@@ -144,22 +147,30 @@
     }
     let m;
     if (kind === 'coin') m = new THREE.Mesh(coinGeo, coinMat);
-    else { m = new THREE.Mesh(G.Props.PG.sph, orbMat); m.scale.setScalar(0.15); const c = new THREE.Mesh(G.Props.PG.sph, coreMat); c.scale.setScalar(0.42); m.add(c); }
+    else if (kind === 'loot') {
+      const hex = (o && o.color) || 0xffffff;
+      let lm = lootMats.get(hex); if (!lm) { lm = orbMat.clone(); lm.color.setHex(hex); lm.opacity = 0.85; lootMats.set(hex, lm); }
+      m = new THREE.Mesh(G.Props.PG.sph, lm); m.scale.setScalar(0.11); const c = new THREE.Mesh(G.Props.PG.sph, coreMat); c.scale.setScalar(0.45); m.add(c);
+    } else { m = new THREE.Mesh(G.Props.PG.sph, orbMat); m.scale.setScalar(0.15); const c = new THREE.Mesh(G.Props.PG.sph, coreMat); c.scale.setScalar(0.42); m.add(c); }
     m.position.copy(pos);
     G.scene.add(m);
     const a = Math.random() * 6.28;
-    C.pickups.push({ kind, m, v: V(Math.cos(a) * U.rand(1, 3), U.rand(3, 6), Math.sin(a) * U.rand(1, 3)), value, t: 0, floor: G.world.floorBelow(pos.x, pos.y + 0.5, pos.z) });
+    const pk = { kind, m, v: V(Math.cos(a) * U.rand(1, 3), U.rand(3, 6), Math.sin(a) * U.rand(1, 3)), value, t: 0, floor: G.world.floorBelow(pos.x, pos.y + 0.5, pos.z) };
+    if (o) { pk.to = o.to || null; pk.land = o.land || null; }
+    C.pickups.push(pk);
+    return pk;
   };
   function updatePickups(dt) {
     const eye = P.pos.clone(); eye.y += 1.0;
     for (let i = C.pickups.length - 1; i >= 0; i--) {
       const p = C.pickups[i];
       p.t += dt;
-      const d = p.m.position.distanceTo(eye);
+      const at = p.to ? p.to() || eye : eye; // (a thing coming in to a box by the gates, or to a friend)
+      const d = p.m.position.distanceTo(at);
       const range = P.stats.pickupRange;
       if ((p.t > 0.5 && d < range) || p.t > 1.6 || p.homing) {
         p.homing = true;
-        const dir = eye.clone().sub(p.m.position).normalize();
+        const dir = at.clone().sub(p.m.position).normalize();
         const sp = 10 + p.t * 12;
         p.m.position.addScaledVector(dir, sp * dt);
       } else {
@@ -169,7 +180,8 @@
       }
       p.m.rotation.y += dt * 8;
       if (d < 0.9 || p.t > 6) {
-        if (p.kind === 'coin') {
+        if (p.kind === 'loot') { if (p.land) { try { p.land(); } catch (e) { console.error(e); } } }
+        else if (p.kind === 'coin') {
           G.game.run.coins += p.value; G.game.run.coinsTotal += p.value;
           G.ui.coinPop(p.value);
           G.sfx.coin();

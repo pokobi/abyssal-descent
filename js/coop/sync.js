@@ -4,6 +4,8 @@
 //    sent as it happens, so the rest stay where the others left them and what is left can still be taken. Contents are the host's: a chest is filled once.
 //  - what the fallen carry is each player's own: every screen rolls its own player's share from each foe that falls on it (haul.js); more
 //    players bring more foes (host.js K.foeExtra), so each one's share of a foe is cut to match, and one player gets what playing alone would.
+//    What comes in flies in as beads on every screen (to whoever it came to); a box of what did not fit stands by the gates for everyone,
+//    in its owner's colour, and is opened like a chest (one at a time, what is taken is gone for all). The owner's screen fills it.
 //  - things dropped on the ground are seen by everyone and gone for everyone once picked up.
 //  - the gates: the way on opens only when everyone who is up stands in the same gate; the others are told who has arrived.
 (function () {
@@ -20,25 +22,57 @@
     const cidOf = (src) => {
       if (!src || !G.world) return null;
       if (src.type === 'chest' && src.tier !== undefined) { const i = G.world.interactables.indexOf(src); return i >= 0 ? 'c' + i : null; }
+      if (src.haul && src.owner !== undefined) return 'h' + src.owner; // (a box by the gates: haul.js)
       return null;
     };
     const find = (id) => {
+      if (id[0] === 'h') return (G.Haul && G.Haul.boxes.find((b) => String(b.owner) === id.slice(1))) || null;
       const it = G.world.interactables[+id.slice(1)]; return it && it.type === 'chest' ? it : null;
     };
     const snap = (c) => ({ cols: c.cols, rows: c.rows, name: c.name, k: c.kind, it: c.items.map(IV.ser) });
     const apply = (src, id, d) => {
       const c = IV.container(d.cols, d.rows, d.name, d.k);
       c.items = d.it.map(IV.de);
+      if (src.haul) { c.name = src.cont.name; src.cont = c; IV.ver++; return; } // (a box: its own name kept; haul.js paints it again)
       src.cont = c;
       src.opened = true; if (src.openAnim === undefined) src.openAnim = 0;
       IV.ver++;
     };
     // the host fills a chest (the same seeded contents the game itself would roll)
     const ensure = (src) => {
+      if (src.haul) return;
       if (!src.cont) src.cont = K.seeded((GM.seed ^ U.hashStr('chest' + GM.area + ':' + Math.round(src.pos.x) + ',' + Math.round(src.pos.z))) >>> 0, () => IV.chestLoot(src.tier));
       src.opened = true; if (src.openAnim === undefined) src.openAnim = 0;
     };
     if (G.Haul) G.Haul.share = () => (K.live && K.foeExtra ? 1 / (1 + K.foeExtra()) : 1);
+    // what comes in: the others see the beads fly to you (where they start, how many, their colours; not what the things are), and your box
+    if (G.Haul) {
+      const H = G.Haul, r2 = (v) => Math.round(v * 100) / 100;
+      const ids = () => [...K.players.keys()].sort((a, b) => a - b);
+      H.me = () => (K.live ? K.id : 0);
+      H.slot = () => (K.live ? Math.max(0, ids().indexOf(K.id)) % 5 : 0);
+      H.colOf = (o) => (K.live && K.colOf && o !== undefined ? K.colOf(o) : null);
+      H.nameOf = (o) => { if (o === K.id) return K.name || ''; const rp = K.players.get(o); return rp ? rp.name : ''; };
+      H.onFly = (list) => { if (K.live && list.length) K.send({ t: 'hl', o: K.id, a: GM.area, l: list.map((q) => [r2(q.at.x), r2(q.at.y), r2(q.at.z), q.hex, q.box ? 1 : 0]) }); };
+      H.onBox = (b) => { if (K.live) K.send({ t: 'hb', o: K.id, a: GM.area, p: H.boxAt(b), d: snap(b.cont) }); };
+      K.handlers.hl = function (m, from) {
+        if (K.role === 'host') K.relay(m, from);
+        if (m.a !== GM.area || m.o === K.id || !Array.isArray(m.l)) return;
+        const rp = K.players.get(m.o); let last = null;
+        const toThem = () => { if (rp && !rp.dead) last = rp.pos.clone().setY(rp.pos.y + 1); return last; };
+        const toBox = () => { const b = H.boxes.find((x) => !x.mine && x.owner === m.o); return b ? b.pos.clone().setY(b.pos.y + 0.3) : toThem(); };
+        H.fly(m.l.map((q) => ({ at: V(q[0], q[1], q[2]), hex: q[3], to: q[4] ? toBox : toThem, land: () => {} })));
+        H.beads.other += m.l.length;
+      };
+      K.handlers.hb = function (m, from) {
+        if (K.role === 'host') K.relay(m, from);
+        if (m.a !== GM.area || m.o === K.id || !m.d) return;
+        const c = IV.container(m.d.cols, m.d.rows, m.d.name, m.d.k); c.items = m.d.it.map(IV.de);
+        const hid = 'h' + m.o;
+        if (hold && hold.id === hid) return; // (open on this screen: what is done here is what counts)
+        H.showBox(m.o, m.p, c);
+      };
+    }
     const release = () => { if (!hold) return; const h = hold; hold = null; if (K.role === 'host') delete locks[h.id]; else K.send({ t: 'cclose', id: h.id }); };
 
     const open0 = UIV.open, close0 = UIV.close;
@@ -97,6 +131,7 @@
     // a newcomer is told how the area stands
     K.catchUp = function (to) {
       G.world.interactables.forEach((it, i) => { if (it.type === 'chest' && it.opened && it.cont) K.send({ t: 'cs', id: 'c' + i, d: snap(it.cont) }, to); });
+      if (G.Haul) for (const b of G.Haul.boxes) if (b.owner !== undefined && b.cont.items.length) K.send({ t: 'hb', o: b.owner, a: GM.area, p: G.Haul.boxAt(b), d: snap(b.cont) }, to);
       for (const gr of IV.ground) if (gr.gid) K.send({ t: 'gd', gid: gr.gid, it: IV.ser(gr.it), p: K.vec(gr.g.position) }, to);
       (G.Strata.doors || []).forEach((d, i) => { if (d.state !== (d.s0 || 'closed')) K.send({ t: 'dr', i, s: d.state, a: GM.area }, to); }); // (a crypt gate starts open)
       if (G.Gim && G.Gim.list.some((g) => g.used)) K.send({ t: 'gms', u: G.Gim.save(), a: GM.area }, to);

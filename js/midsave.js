@@ -67,7 +67,7 @@
     const base = w.baseChests || 0;
     S.chests = chests.slice(0, base).map((c) => (c.opened ? 1 : c.trap ? 2 : 0)); // 1 opened, 2 trapped (vault mimics)
     S.extraChests = chests.slice(base).map((c) => ({ x: r2(c.pos.x), y: r2(c.pos.y - 0.5), z: r2(c.pos.z), ry: c.mesh ? r2(c.mesh.rotation.y) : 0, tier: c.tier, opened: !!c.opened, trap: !!c.trap }));
-    S.pickups = (G.combat.pickups || []).filter((p) => p.m).map((p) => ({ kind: p.kind, pos: vec(p.m.position), value: p.value }));
+    S.pickups = (G.combat.pickups || []).filter((p) => p.m && p.kind !== 'loot').map((p) => ({ kind: p.kind, pos: vec(p.m.position), value: p.value }));
     // what is left inside opened chests, the bodies lying about, things on the floor, and what the fallen carried (owed, or in the box: haul.js)
     S.chestCont = chests.map((c) => serCont(c.cont));
     S.corpses = G.Inv.corpses.filter((c) => c.e && !c.e.removed && c.e.def && G.ENEMY_BY_ID[c.e.def.id]).map((c) => ({ id: c.e.def.id, lv: c.e.level, pos: vec(c.e.pos), yaw: r2(c.e.yaw), sc: r2((c.e.model && c.e.model.scale || 1) / (c.e.elite ? 1.15 : 1)) }));

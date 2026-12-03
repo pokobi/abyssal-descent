@@ -61,15 +61,21 @@ const OUT = process.env.OUT || '';
     check(B.n1 > B.n0 && B.bodies <= 24, `bodies past 24 go, what they carried stays owed (${B.n0} -> ${B.n1}, ${B.bodies} bodies)`);
     // ---- the clear: everything comes in
     const owedN = await p.eval('G.Haul.owed.length');
+    // (every bead let go, to you or to a box)
+    await p.eval("window.__bd = { me: 0, box: 0, landed: 0 }; (() => { const sp = G.combat.spawnPickup; G.combat.spawnPickup = function (k, pos, v, o) { const r = sp.apply(this, arguments); if (k === 'loot') { if (o && o.to) __bd.box++; else __bd.me++; const l = r.land; r.land = () => { __bd.landed++; if (l) l(); }; } return r; }; })(); 1");
     await p.eval('(() => { const ob = G.game.offerBuffs; G.game.offerBuffs = function () { window.__tb = window.__tb || performance.now(); return ob.apply(this, arguments); }; })(); HT.foes().forEach(HT.kill); window.__t0 = performance.now(); if (!G.game.areaCleared) G.game.clearArea(); 1');
-    await sleep(350);
-    if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.shot(path.join(OUT, 'haul_clear.png')); }
+    await sleep(550); // (no picture here: taking one holds the page up, and the boon choice's timing is measured)
     const C = await ev(`return { owed: G.Haul.owed.length, bag: HT.bagN(), lines: document.querySelectorAll('#loot-feed div').length, boxes: G.Haul.boxes.length };`);
     console.log('     ', JSON.stringify(C));
     check(C.owed === 0 && C.bag > 0, `the clear brings what was owed in (${owedN} owed, ${C.bag} carried now)`);
     await p.until("document.querySelectorAll('#loot-feed div').length > 0", 6000).catch(() => {});
     const L = await ev(`return { n: document.querySelectorAll('#loot-feed div').length };`);
     check(L.n > 0 && L.n <= 10, `the things are named at the side, ten lines at most (${L.n})`);
+    await sleep(3000);
+    const BD = await ev(`return { bd: __bd, beads: G.Haul.beads, left: G.combat.pickups.filter((q) => q.kind === 'loot').length };`);
+    console.log('      beads', JSON.stringify(BD));
+    check(BD.bd.me === BD.beads.me && BD.bd.box === BD.beads.box && BD.bd.me > 0, 'one bead a thing: as many fly in as came in (and to the box, as went there)');
+    check(BD.left === 0 && BD.bd.landed === BD.bd.me + BD.bd.box, 'every bead got where it was going');
     // the boon choice: half a second, not 1.6
     await p.until('!!window.__tb', 4000).catch(() => {});
     const dt = await p.eval('(window.__tb || performance.now()) - __t0');
@@ -94,13 +100,14 @@ const OUT = process.env.OUT || '';
       const before = P.bag.items.length, at = P.pos.clone().setY(P.pos.y + 1), b0 = G.Haul.boxes.find((x) => x.mine), inBox0 = b0 ? b0.cont.items.length : 0;
       const list = [IV.makeArmor(G.ARMOR.find((a) => a.rarity === 'epic').id), IV.make('valuable', G.VALUABLES.find((x) => x.rarity === 'legendary' || x.rarity === 'epic').id, 1), IV.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 2)];
       P.armLock = { head: true, chest: true, legs: true, hands: true, feet: true };
-      G.Haul.owed = list.map((it) => ({ it, at })); G.Haul.pay();
+      const bx0 = __bd.box; G.Haul.owed = list.map((it) => ({ it, at })); G.Haul.pay(); G.Haul.tick(1.5);
       const b = G.Haul.boxes.find((x) => x.mine);
-      return { before, after: P.bag.items.length, box: !!b, inBox: b ? b.cont.items.length - inBox0 : 0, pocket: P.spec.c1.items.length + P.spec.c2.items.length, pos: b ? [b.pos.x, b.pos.z] : null, exit: G.world.exit ? [G.world.exit.x, G.world.exit.z] : null };`);
+      return { boxBeads: __bd.box - bx0, before, after: P.bag.items.length, box: !!b, inBox: b ? b.cont.items.length - inBox0 : 0, pocket: P.spec.c1.items.length + P.spec.c2.items.length, pos: b ? [b.pos.x, b.pos.z] : null, exit: G.world.exit ? [G.world.exit.x, G.world.exit.z] : null };`);
     console.log('     ', JSON.stringify(F));
     check(F.after === F.before, 'nothing in a full bag is pushed out');
     check(F.pocket > 0, 'a consumable goes to its pocket first');
     check(F.box && F.inBox === 2, `what did not fit waits in one box (${F.inBox})`);
+    check(F.boxBeads === 2, `the beads of what went to the box fly to the box (${F.boxBeads})`);
     check(F.pos && F.exit && Math.hypot(F.pos[0] - F.exit[0], F.pos[1] - F.exit[1]) < 22, 'the box stands by the gates');
     // look at it, open it with one press
     await p.eval(`(() => { const P = G.player, b = G.Haul.boxes[0]; P.pos.set(b.pos.x, b.pos.y - 0.5, b.pos.z + 2.4); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.35; })(); 1`);
@@ -121,6 +128,17 @@ const OUT = process.env.OUT || '';
       return { left, has: P.bag.items.includes(it) };`);
     check(W.left === 0 && W.has, 'a thing from the box goes into the bag');
     await p.eval('G.InvUI.close(); 1');
+    // ---- a picture of the beads on their way in (things of every rarity, from a few steps ahead)
+    if (OUT) {
+      fs.mkdirSync(OUT, { recursive: true });
+      await ev(`const P = G.player, IV = G.Inv; P.bag.items = []; IV.changed(P.bag); P.pos.z += 7; P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.05;
+        const fw = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), at = P.pos.clone().addScaledVector(fw, 5).setY(P.pos.y + 1);
+        const list = []; for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) for (const v of G.VALUABLES.filter((x) => x.rarity === r).slice(0, 3)) list.push(IV.make('valuable', v.id, 1));
+        G.Haul.owed = list.map((it) => ({ it, at })); G.Haul.pay(); return 1;`);
+      await sleep(650);
+      await p.shot(path.join(OUT, 'haul_beads.png'));
+      await sleep(3000);
+    }
     // ---- leaving: the next area pays nothing owed and takes the box away
     const N = await ev(`G.Haul.owed = [{ it: G.Inv.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 1), at: G.player.pos.clone() }]; G.Haul.newArea(); return { owed: G.Haul.owed.length, boxes: G.Haul.boxes.length };`);
     check(N.owed === 0 && N.boxes === 0, 'a new area starts with nothing owed and no box');

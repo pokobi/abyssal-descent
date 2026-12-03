@@ -136,7 +136,9 @@
   };
   let coinGeo = null, coinMat = null, orbMat = null, coreMat = null;
   const lootMats = new Map(); // (a thing coming in, by its rarity's colour: the healing bead's material in another colour - the same shader)
-  // kind 'coin' / 'orb', or 'loot': a thing the fallen carried coming in (haul.js) - a bead of its rarity's colour (o.color), flying the
+  const LOOT_BANDS = [[1.07, 0.22, 1.07], [0.22, 1.07, 1.07]]; // (the two straps round the little parcel)
+  // kind 'coin' / 'orb', or 'loot': a thing the fallen carried coming in (haul.js) - a little strapped parcel of its rarity's colour
+  // (o.color), tumbling as it goes (a box, so that it is not taken for the round healing bead or a coin), flying the
   // way the coins do; o.to(): where it flies (a point; else to you), o.land(): what is done when it gets there
   C.spawnPickup = function (kind, pos, value, o) {
     if (!coinGeo) {
@@ -149,8 +151,9 @@
     if (kind === 'coin') m = new THREE.Mesh(coinGeo, coinMat);
     else if (kind === 'loot') {
       const hex = (o && o.color) || 0xffffff;
-      let lm = lootMats.get(hex); if (!lm) { lm = orbMat.clone(); lm.color.setHex(hex); lm.opacity = 0.85; lootMats.set(hex, lm); }
-      m = new THREE.Mesh(G.Props.PG.sph, lm); m.scale.setScalar(0.11); const c = new THREE.Mesh(G.Props.PG.sph, coreMat); c.scale.setScalar(0.45); m.add(c);
+      let lm = lootMats.get(hex); if (!lm) { lm = orbMat.clone(); lm.color.setHex(hex); lm.opacity = 0.96; lootMats.set(hex, lm); }
+      m = new THREE.Mesh(G.Props.PG.cbox, lm); m.scale.setScalar(0.2); m.rotation.set(Math.random() * 6.28, 0, Math.random() * 6.28);
+      for (const b of LOOT_BANDS) { const c = new THREE.Mesh(G.Props.PG.cbox, coreMat); c.scale.set(b[0], b[1], b[2]); m.add(c); }
     } else { m = new THREE.Mesh(G.Props.PG.sph, orbMat); m.scale.setScalar(0.15); const c = new THREE.Mesh(G.Props.PG.sph, coreMat); c.scale.setScalar(0.42); m.add(c); }
     m.position.copy(pos);
     G.scene.add(m);
@@ -178,7 +181,7 @@
         p.m.position.addScaledVector(p.v, dt);
         if (p.m.position.y < p.floor + 0.1) { p.m.position.y = p.floor + 0.1; p.v.y = Math.abs(p.v.y) * 0.4; p.v.x *= 0.6; p.v.z *= 0.6; }
       }
-      p.m.rotation.y += dt * 8;
+      p.m.rotation.y += dt * 8; if (p.kind === 'loot') p.m.rotation.x += dt * 6;
       if (d < 0.9 || p.t > 6) {
         if (p.kind === 'loot') { if (p.land) { try { p.land(); } catch (e) { console.error(e); } } }
         else if (p.kind === 'coin') {

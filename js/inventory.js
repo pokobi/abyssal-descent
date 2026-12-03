@@ -386,6 +386,15 @@
     for (const o of P.bag ? P.bag.items : []) { if (o.type !== 'armor' || o.broken) continue; const d = G.ARMOR_BY_ID[o.id]; if (!d || d.slot !== slot) continue; const s = IV.score(o); if (s > bs) { bs = s; best = o; } }
     return best;
   };
+  // a weapon that came in by itself goes into your hands when they are free (a gun slot open / only fists), as one picked up from the
+  // ground does (IV.pickUp) - but what you hold now stays held
+  IV.autoArm = function (P, it) {
+    if (IV.noAuto || !G.game || !P.weapons || !P.stats || !IV.def(it)) return false;
+    if (it.type === 'gun') return P.weapons.length < P.stats.weaponSlots && !!G.game.takeGun(it, true, true);
+    if (it.type !== 'melee' || (P.melee && P.melee.id !== (G.BARE_MELEE || 'fists'))) return false;
+    G.game.takeMelee(it, true);
+    return true;
+  };
   // a picked-up attachment goes straight onto a gun that can use it and has the socket free (the gun on key 1 first, then key 2)
   // (loose: the thing is not in the bag yet - it is fitted as it comes, never set down)
   IV.autoAtt = function (P, it, loose) {

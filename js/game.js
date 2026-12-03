@@ -1834,12 +1834,13 @@
   // where a swapped-out weapon goes: the cell the new one came from when it fits there, else any free cell
   const spotAt = (c, it, at) => { const [w, h] = G.Inv.baseSize(it); return G.Inv.fits(c, w, h, at.x, at.y) ? { x: at.x, y: at.y, rot: false } : G.Inv.fits(c, h, w, at.x, at.y) ? { x: at.x, y: at.y, rot: true } : G.Inv.findSpot(c, it); };
   const fitAt = (c, it, x, y, rot) => { const [w, h] = G.Inv.baseSize(it); return rot ? G.Inv.fits(c, h, w, x, y) : G.Inv.fits(c, w, h, x, y); };
-  GM.takeGun = function (it, quiet) {
+  // (stay: the gun in your hands stays there - one that came in by itself only fills the open slot)
+  GM.takeGun = function (it, quiet, stay) {
     if (P.weapons.length >= P.stats.weaponSlots) return false;
     const x = it.gun || {}, w = G.weapons.make(it.id);
     w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true; w.ver++; w.mag = x.mag ?? w.mag; if (x.soul) { w.soul = x.soul; w.soulArea = x.soulArea; } if (x.glg) w.glg = true;
     for (const [slot, id] of Object.entries(w.atts)) if (!G.attOk(G.ATT_BY_ID[id], w)) { P.attStash.push(id); delete w.atts[slot]; } // (a part it cannot take is kept aside: a 属性コア on a gun with an element of its own, a scope on a gun for dot sights only)
-    P.weapons.push(w); G.weapons.switchTo(P.weapons.length - 1); G.ui.refreshWeapon(); P.recalc();
+    P.weapons.push(w); if (!stay || P.weapons.length === 1) G.weapons.switchTo(P.weapons.length - 1); G.ui.refreshWeapon(); P.recalc();
     const d = G.WEAPON_BY_ID[it.id]; G.ui.toastSmall(`${d.icon} ${d.name} を${quiet ? '装備した' : '拾った'}`);
     return true;
   };

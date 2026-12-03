@@ -5,7 +5,7 @@
 //    one who came in after the clear is paid none of it: H.forfeit). Bodies come and go (the last 24 lie about).
 //  - each thing flies in as coins do and is yours only when it reaches you: then it is packed by itself (IV.stow): consumables and
 //    throwables into their pockets first, stacks topped up, the rest into the bag, turned if it fits better so. Armour goes on by itself
-//    as it always has (IV.autoWear, the locks); a weapon only goes in the bag.
+//    as it always has (IV.autoWear, the locks); a weapon goes into an open slot of your hands (IV.autoArm), else the bag.
 //  - a full bag: what came in by itself and sells for less by the cell makes room for what sells for more (swapIn below) and goes to
 //    the box instead.
 //  - what does not fit flies on from you to one box by the gates and is in it when it gets there, seen from afar (the colour of the best
@@ -91,8 +91,10 @@
     it.auto = true; // (came in by itself: see the swap below)
     // (armour: what was worn on its part, to tell whether it went on by itself in its place: IV.autoWear)
     const ad = it.type === 'armor' ? G.ARMOR_BY_ID[it.id] : null, was = ad && P.equip ? P.equip[ad.slot] : null;
-    const left = it.type === 'part' ? (IV.addPartItem(P, it, true) ? 0 : n0) : IV.stow(P, it);
-    const worn = !!(ad && P.equip && P.equip[ad.slot] === it);
+    // (a gun or a blade: into an open slot of your hands, IV.autoArm; else the bag like the rest)
+    const armed = IV.isArm(it) && IV.autoArm(P, it);
+    const left = armed ? 0 : it.type === 'part' ? (IV.addPartItem(P, it, true) ? 0 : n0) : IV.stow(P, it);
+    const worn = armed || !!(ad && P.equip && P.equip[ad.slot] === it);
     if (left < n0) { H.gotN = (H.gotN || 0) + 1; if (!quiet) note(F.batch, it, n0 - left, worn, worn ? was : null); }
     if (left > 0) {
       const rest = IV.pcs(P).some((c) => c.items.includes(it)) ? IV.de(Object.assign(IV.ser(it), { n: left })) : it;

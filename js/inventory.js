@@ -312,9 +312,9 @@
     }
     // armour goes straight on when that part is bare, or when it scores 10% or more above the piece worn there (IV.autoWear)
     if (it.type === 'armor' && !IV.noAuto && P.equip && IV.autoWear(P, it)) return 0;
-    const left = IV.put(P.bag, it);
-    if (left === 0 && it.type === 'att') IV.autoAtt(P, it);
-    return left;
+    // an attachment goes straight onto a gun with its socket free, bag full or not (IV.autoAtt)
+    if (it.type === 'att' && (it.n || 1) === 1 && IV.autoAtt(P, it, true)) return 0;
+    return IV.put(P.bag, it);
   };
   // ---- automatic armour choice ----
   // One score per piece, in defence points: defence + what its fixed effects and enchantments are worth - what its weight costs,
@@ -387,13 +387,20 @@
     return best;
   };
   // a picked-up attachment goes straight onto a gun that can use it and has the socket free (the gun on key 1 first, then key 2)
-  IV.autoAtt = function (P, it) {
+  // (loose: the thing is not in the bag yet - it is fitted as it comes, never set down)
+  IV.autoAtt = function (P, it, loose) {
     if (IV.noAuto || !G.weapons || !G.game || !G.game.moveAtt || !P.weapons || !P.weapons.length) return false;
     const a = G.ATT_BY_ID[it.id]; if (!a) return false;
     // a 属性コア also goes into the melee weapon's socket when no gun has a free one
     const cand = G.weapons.gunsInOrder().concat(a.slot === 'core' && P.melee ? [P.melee] : []);
     const w = cand.find((g) => G.attOk(a, g) && !g.atts[a.slot]);
-    if (!w || !G.game.moveAtt(it.id, 'stash', w)) return false;
+    if (!w) return false;
+    if (loose) {
+      w.atts[a.slot] = it.id; w.ver++; G.weapons.dirty = true;
+      if (!P.meleeMode && w === P.weapon) G.weapons.equip(true);
+      if (w === P.melee && G.weapons.melee) G.weapons.melee.rebuild();
+      G.ui.refreshWeapon();
+    } else if (!G.game.moveAtt(it.id, 'stash', w)) return false;
     G.ui.toastSmall(`🔩 ${a.icon} ${a.name} を ${w.def.name} に装着した`);
     return true;
   };

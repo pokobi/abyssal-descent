@@ -5,7 +5,7 @@
 // (CoopNet.admit, below) and its wraps are put on then; most of them act only while a shared run is under way (K.live).
 // One host runs the real game; guests run their own player and a puppet of the host's enemies and guardians (see host.js, client.js).
 (function () {
-  const K = (G.Coop = { role: null, id: 0, name: '', players: new Map(), pend: new Map(), swap: null, live: false, MAX: 3, rdy: false, lateInfo: null });
+  const K = (G.Coop = { role: null, id: 0, name: '', players: new Map(), pend: new Map(), swap: null, live: false, MAX: 3, rdy: false, lateInfo: null, own: 0 });
   const V = G.U.V;
   const GM = () => G.game;
   const qs = new URLSearchParams(location.search);
@@ -354,8 +354,8 @@
     lostT = lost ? lostT + dt : 0;
     if (lostT > 0.8) { lostT = 0; g.state = 'playing'; G.ui.clearScreen(); g.resume(); }
   }
-  // (a phone has neither of those keys)
-  const coopHint = () => (document.documentElement.classList.contains('m') ? '' : G.K('ping') + ': ピン　Enter: チャット　') + '倒れた仲間の横で ' + G.K('interact') + ' 長押し: 起こす';
+  // (a phone has neither of those keys; picking a teammate up, while there are teammates)
+  const coopHint = () => (document.documentElement.classList.contains('m') ? '' : G.K('ping') + ': ピン　Enter: チャット　') + (K.live ? '倒れた仲間の横で ' + G.K('interact') + ' 長押し: 起こす' : '');
   function loop(now) { requestAnimationFrame(loop); tick(now); }
   // a tab that is not on screen gets no animation frames: the host still has to run the world for the others
   setInterval(() => {
@@ -371,7 +371,7 @@
     const want = K.live && g.state === 'playing' && !I.locked && !K.noBack && !G.InvUI.isOpen();
     const b = K.backEl;
     if (want && b.style.display !== 'flex') {
-      b.innerHTML = `<div class="cb-box mini"><div class="cb-t">クリックで戦闘に戻る</div><div class="cb-s">協力プレイ中は、ここでも時間が止まらない</div><div class="cb-b"><button class="btn" id="coop-quit">🚪 部屋を出る</button></div></div>`;
+      b.innerHTML = `<div class="cb-box mini"><div class="cb-t">クリックで戦闘に戻る</div><div class="cb-s">仲間といる間は、ここでも時間が止まらない</div><div class="cb-b"><button class="btn" id="coop-quit">🚪 部屋を出る</button></div></div>`;
       b.style.display = 'flex';
       b.onclick = (e) => { if (e.target.closest && e.target.closest('#coop-quit')) { K.quit(); return; } b.style.display = 'none'; I.requestLock(); };
     } else if (!want && b.style.display === 'flex' && K.live) b.style.display = 'none';
@@ -870,8 +870,9 @@
     const up = G.ui.pause;
     G.ui.pause = function () {
       up.apply(G.ui, arguments);
-      if (!K.live) return;
       const p = document.querySelector('#screens .panel'), q = document.querySelector('#p-quit');
+      // (alone: the keys of the ping and the chat, where there are keys - in the training Enter moves its pages on instead)
+      if (!K.live) { const h = coopHint(); if (p && h && !(G.Tutorial && G.Tutorial.active)) p.insertAdjacentHTML('beforeend', `<div class="coop-keys" style="margin-top:6px;font-size:11px;color:var(--dim)">${h.trim()}</div>`); return; }
       if (q) { q.textContent = '🚪 抜ける'; q.onclick = () => { G.sfx.ui('click'); G.ui.choice('抜けますか？', K.role === 'host' ? '仲間の冒険も、ここで終わる。' : 'この冒険から抜けて、降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); }; }
       if (p) p.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;font-size:11px;color:#c9a070">仲間といる間は、メニューを開いていても時間が止まらない。<br>' + coopHint() + '</div>' + (K.statsHTML ? K.statsHTML() : ''));
     };
@@ -889,6 +890,8 @@
     if (K.installHall) K.installHall();
     N().admit = admit;
     if (K.Friends) K.Friends.install();
+    // (the ping and the chat work alone too: team.js)
+    K.installTeam();
     last = performance.now();
     requestAnimationFrame(loop);
     // (a room in the address - the tests' way, and the way back in after a cut line: opened at once)

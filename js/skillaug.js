@@ -10,7 +10,8 @@
 
   // ---- the skill that is currently dealing damage (set while casting; stamped onto zones / projectiles / allies) ----
   A.withSk = function (id, fn) { return function () { env(); const o = C.curSk; C.curSk = id; try { return fn.apply(this, arguments); } finally { C.curSk = o; } }; };
-  A.later = (id, fn, ms) => setTimeout(A.withSk(id, fn), ms);
+  // (a step left over when its run is over - the lift leaving the hall, a run given up - does not go off in the next one)
+  A.later = (id, fn, ms) => { const run = G.game && G.game.run, f = A.withSk(id, fn); return setTimeout(() => { if (!G.game || G.game.run === run) f(); }, ms); };
   // ---- steps on game time (they pause with the game): a hit that has to land when its picture (G.vfx) says it does ----
   A.tasks = [];
   A.task = function (fn, sec, id) { env(); A.tasks.push({ t: sec || 0, fn: A.withSk(id === undefined ? C.curSk || null : id, fn) }); };

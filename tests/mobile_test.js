@@ -46,7 +46,7 @@ const PORT = +process.env.COOP_PORT || 9981;
     check(await p.eval('document.querySelector("[data-id=use]").style.display') === 'none', 'there is no interact button by default');
     // the buttons' signs are drawn (an emoji is drawn by the phone in its own bright colours), and nothing on the screen covers anything else
     check(await p.eval('[...document.querySelectorAll("#m-btns .mb")].every((b) => !!b.querySelector(".mi svg") && !/[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]/u.test(b.textContent))'), 'every button carries a drawn sign, no emoji');
-    check(await p.eval('document.querySelector("[data-id=ping]").style.display') === 'none', 'no ping button where the game has no ping');
+    check(await p.eval('document.querySelector("[data-id=ping]").style.display') !== 'none', 'the ping button alone too (the ping works alone)');
     // (at the sizes of real phones, landscape: the test's own window is far smaller than any phone. Round buttons are compared as circles)
     const touchF = (type, pts) => p.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) });
     for (const [sw, sh] of [[844, 390], [667, 375]]) {

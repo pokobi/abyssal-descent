@@ -471,6 +471,7 @@
   // leave now (the lift's count ran out; also what a shared game's "all go down" may call)
   L.descend = function () {
     if (lift.going) return;
+    noteOrder();
     if (L.hooks.descend) { lift.going = true; L.hooks.descend(); return; }
     const gm = GM(), free = gm.firstEmptySlot();
     if (free) return depart(free);
@@ -492,7 +493,7 @@
     setTimeout(() => {
       gm.transitioning = false;
       if (!L.active) { fade.classList.remove('on'); lift.going = false; return; }
-      clearDummies();
+      clearDummies(); noteOrder();
       gm.startRun(Object.assign({}, G.Run.cur), slot);
       gm.transitioning = true;
       (gm._warmP || Promise.resolve()).then(() => { gm.transitioning = false; fade.classList.remove('on'); });
@@ -502,7 +503,7 @@
   // ---------------- the stations ----------------
   const RC = '#d8b070';
   function openUI(fn) { const gm = GM(); if (gm.state === 'playing') { gm.state = 'modal'; G.input.exitLock(); } G.sfx.ui('open'); fn(); }
-  function closeUI() { G.ui.clearScreen(); refog(); const gm = GM(); if (L.active && gm.state !== 'playing') gm.resume(); }
+  function closeUI() { G.ui.clearScreen(); refog(); L.refreshKit(); const gm = GM(); if (L.active && gm.state !== 'playing') gm.resume(); }
   // the fog as the hall has it (the difficulty screen's hidden mode thickens it: ui.js applyLevel)
   function refog() {
     const gm = GM(), f = G.scene && G.scene.fog; if (!f || gm._fogBase === undefined) return;
@@ -623,9 +624,16 @@
   }
 
   // ---------------- your class (and what you carry) ----------------
+  // the kit as the run will start with it: the class's, and what the merit table adds to it (meta.js M.kit; its once-a-run gifts - the
+  // coins, the first boon - are the run's, not given here). kitSig: what it was dealt from, to deal it again when that changes
+  const kitSig = () => { const M = G.Meta; return JSON.stringify([P().cls, M && M.kitOf ? M.kitOf(P().cls) : 0, M && M.has ? M.has('potion') : 0]); };
+  let kitWas = '';
   function kit() {
     const Pl = P();
     Pl.resetRun();
+    if (G.Meta && G.Meta.kit) G.Meta.kit(Pl, { hall: true });
+    L.applyOrder(Pl); orderDealt();
+    kitWas = kitSig();
     Pl.devMods = { infAmmo: 1 };
     Pl.recalc(); Pl.hp = Pl.stats.maxHp;
     if (G.abilities.clearUltAuras) G.abilities.clearUltAuras();
@@ -638,12 +646,52 @@
     Pl.cls = id; G.Classes.remember(id);
     if (L.active) {
       if (gm.run) gm.run.cls = id;
-      kit();
-      G.weapons.equip(true); G.weapons.hidden(false);
-      G.ui.refreshWeapon(); G.ui.refreshItems(); if (G.ui.buildAbilityRow) G.ui.buildAbilityRow();
+      kitInHand();
     }
     if (L.hooks.onClass) L.hooks.onClass(id);
   };
+  function kitInHand() {
+    kit();
+    G.weapons.equip(true); G.weapons.hidden(false);
+    G.ui.refreshWeapon(); G.ui.refreshItems(); if (G.ui.buildAbilityRow) G.ui.buildAbilityRow();
+  }
+  // the kit dealt again when what it is made from changed (a purchase or a choice at the merit table or the bench's kit screen): spec 13.6
+  L.refreshKit = function () { if (L.active && kitSig() !== kitWas) kitInHand(); };
+
+  // ---------------- the order you set out here, kept for the run ----------------
+  // Which skill sits in which slot and which gun on which key, as last set out here, is kept for each class (save lobbyOrder) and given
+  // to the run's first kit (game.js GM.startRun) and to the kit dealt here. Only the order: what you hold is the kit. Only what is set out
+  // here is kept (the kit as dealt, rearranged): a swap made in a run is not.
+  const ordData = () => { const d = G.save.data; const o = d.lobbyOrder; return o && typeof o === 'object' && !Array.isArray(o) ? o : (d.lobbyOrder = {}); };
+  const arrOf = (Pl) => ({ s: Pl.skills.slice(1).map((s) => (s ? s.id : null)), w: G.weapons.gunSlots().map((t) => (t ? t.id : null)) });
+  const setOf = (a) => [a.s.filter(Boolean).sort().join(), a.w.filter(Boolean).sort().join()].join('|');
+  let ordWas = '', ordSet = '';
+  L.applyOrder = function (Pl) {
+    const o = Pl && ordData()[Pl.cls]; if (!o) return;
+    if (Array.isArray(o.s)) {
+      const sk = Pl.skills, n = sk.length, held = sk.slice(1), out = new Array(n - 1).fill(null);
+      // the remembered skills held now, each into its slot; the rest into its own slot of the kit if that is free, else the first free one
+      o.s.forEach((id, i) => { if (!id || i >= n - 1) return; const k = held.findIndex((s) => s && s.id === id); if (k >= 0) { out[i] = held[k]; held[k] = null; } });
+      held.forEach((s, i) => { if (!s) return; if (!out[i]) { out[i] = s; held[i] = null; } });
+      for (const s of held) { if (!s) continue; const f = out.indexOf(null); if (f >= 0) out[f] = s; }
+      for (let i = 1; i < n; i++) sk[i] = out[i - 1];
+    }
+    if (Array.isArray(o.w)) {
+      const left = Pl.weapons.slice(), g = [0, 1].map((k) => { const id = o.w[k]; const j = id ? left.findIndex((w) => w.id === id) : -1; return j >= 0 ? left.splice(j, 1)[0] : null; });
+      Pl.wOrder = [g[0], g[1], 'm'];
+      const o2 = G.weapons.order(), first = o2[0] && o2[0] !== 'm' ? o2[0] : null;
+      if (first && Pl.weapons.indexOf(first) >= 0) Pl.wIdx = Pl.weapons.indexOf(first);
+    }
+  };
+  // the order as it stands, kept when it is the kit as dealt set out anew (not while something of it is put away or swapped for another)
+  function noteOrder() {
+    if (!L.active) return;
+    const a = arrOf(P()), j = JSON.stringify(a);
+    if (j === ordWas || setOf(a) !== ordSet) return;
+    ordWas = j;
+    ordData()[P().cls] = a; G.save.write();
+  }
+  function orderDealt() { const a = arrOf(P()); ordWas = JSON.stringify(a); ordSet = setOf(a); }
 
   // ---------------- the rules of the hall (13.8) ----------------
   const ULT_T = 10;
@@ -753,6 +801,7 @@
   L.tick = function (dt) {
     if (!L.active) return;
     rules();
+    noteOrder();
     liftTick(dt);
     warmTick(dt);
   };

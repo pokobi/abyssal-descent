@@ -901,6 +901,10 @@
   // slot: 1..3 = save there (the old run in that slot is replaced by the first checkpoint); null = no saving (tutorial, dev); undefined = the slot in use
   GM.startRun = function (diff, slot) {
     G.sfx.init();
+    // whatever was under way as the last place was left (an item in the hands, a throwable held, a reload, a swing, a search; the time
+    // slowed) is put down first: it does not take effect in the new run (from the hall of descent: lobby.js)
+    if (P.stopActions) P.stopActions('run');
+    GM.chronoT = 0; GM.enemyTimeScale = 1;
     GM.slot = slot === undefined ? (GM.slot || GM.firstEmptySlot() || 1) : slot;
     if (G.Dev && !G.Dev.keep && G.Dev.on()) G.Dev.disable();
     if (diff) G.Run.set(diff.id, diff.lv);
@@ -917,8 +921,11 @@
     { const nf = G.Run.nextFields; G.Run.nextFields = null;
       if (!G.Run.legacy && G.Run.drawOn()) { GM.run.fields = nf ? nf.slice() : G.Run.fieldsFor(seed, G.Run.cur, G.save.data.lastFields || []); G.save.data.lastFields = []; } }
     G.save.data.records.runs++; G.save.write();
+    const tut = !!GM.tutorialRun;
     P.cls = G.Classes && !GM.tutorialRun ? G.Classes.last() : 'soldier'; GM.run.cls = P.cls; GM.tutorialRun = false; // (the tutorial is always the soldier)
     P.resetRun();
+    // the skills' slots and the guns' keys as they were set out in the hall of descent for this class (lobby.js L.applyOrder)
+    if (!tut && G.Lobby && G.Lobby.applyOrder) G.Lobby.applyOrder(P);
     G.abilities.clearUltAuras && G.abilities.clearUltAuras();
     G.weapons.dirty = true;
     GM.area = 1;

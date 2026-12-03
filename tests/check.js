@@ -54,14 +54,17 @@ const T = {
   meta: ['tests/meta_test.js'],
   armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'],
   nums: ['tests/nums_test.js'],
-  hall: ['tests/lobby_solo_test.js'],
+  hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
   mythic: ['tests/mythic_armor_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
   friends: ['tests/coop/friends_test.js'], entry: ['tests/coop/entry_test.js'], handoff: ['tests/coop/handoff_test.js'],
+  alone: ['tests/coop/alone_test.js'], ping: ['tests/coop/ping_test.js'],
   clean: ['tests/clean_test.js'],
   lobby_look: ['tests/lobby_look_test.js'],
+  lobby_bar: ['tests/lobby_bar_test.js'],
   arsenal: ['tests/arsenal_test.js'],
   armorlook: ['tests/armorlook_test.js'],
+  inspect: ['tests/coop/inspect_test.js'],
 };
 // game file (regex on the path) -> tests. The guardians are handled apart: only the ones defined in the changed files are fought.
 const MAP = [
@@ -171,11 +174,20 @@ const MAP = [
   [/^js\/coop\/(core|net|hall|friends|lobby)\.js$|^(index|coop)\.html$|^tests\/coop\/(friends|entry)_test\.js$/, ['friends', 'entry']],
   // (the host gone in a run: a guest goes on alone from the area's entrance, its kit kept)
   [/^js\/coop\/(core|hall|host|client)\.js$|^js\/(game|midsave)\.js$|^tests\/coop\/handoff_test\.js$/, ['handoff']],
+  // (a team-mate's equipment seen from the hall's list and the pause menu, the one asked answering; the runs gone down with each friend, counted once a run)
+  [/^js\/coop\/(inspect|friendrec|friends|core|hall)\.js$|^js\/(statusui|forge|data_armor|data_weapons|classes)\.js$|^index\.html$|^tests\/coop\/inspect_test\.js$/, ['inspect']],
   // (the hall of descent shared: two in it see each other and each other's class, the host's difficulty reaches the guest, both aboard go down into the same run, back to the same hall after it)
   [/^js\/coop\/(core|lobby|net|hall|body|sync|fxsync|team|client|host)\.js$|^js\/lobby\.js$|^coop\.html$|^tests\/coop\/descent_lobby_test\.js$/, ['descent']],
+  // (the ping and the chat alone: in the hall, a run, the training and on a phone; and the ping between two, as before)
+  [/^js\/coop\/(team|core)\.js$|^js\/(input|tutorial|mobile)\.js$|^tests\/coop\/(alone|ping)_test\.js$/, ['alone', 'ping']],
   [/^js\/lobby\.js$/, ['hall', 'class', 'scope']], // (the class test and the scope test start their runs at the hall's bench and lift)
   [/^js\/(game|ui|tutorial|classes|codex|combat|abilities|bgm|util)\.js$|^index\.html$|^tests\/lobby_solo_test\.js$/, ['hall']], // (the hall of descent alone: the title in it, its stations, the bench, its rules, the firing range, the lift, back after a death and the training, the hooks a shared game takes over)
+  // (what you carry in the hall of descent and the run it leads to: the merit kit dealt there, the once-a-run gifts in the run only, what was under way left behind, the skills' slots and the guns' keys kept for each class, nothing thrown away there - a phone too)
+  [/^js\/(lobby|invui|meta|player|game|skillaug|mobile)\.js$|^tests\/lobby_inv_audit_test\.js$/, ['hall_inv']],
   [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)
+  [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']],
+  // (the hall's row of menus: shown only walking the hall, Alt+1..9 open each screen, Alt lets the pointer out and back, Alt no action's key, a phone's buttons clear of the rest)
+  [/^js\/(lobby_bar|lobby|input|mobile|ui|invui|codex|meta)\.js$|^js\/coop\/(friends|team|hall)\.js$|^index\.html$|^tests\/lobby_bar_test\.js$/, ['lobby_bar']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)
 ];
 const want = new Set(), why = {};
 const add = (t, f) => { want.add(t); (why[t] = why[t] || []).push(f); };

@@ -86,7 +86,7 @@
     chatHint();
     paint(true);
   }
-  const chatHint = () => { if (!K._chatSaid && inRoom() && K.feed && !document.documentElement.classList.contains('m')) { K._chatSaid = 1; K.feed(`${esc(G.K('ping'))}: ピン　Enter: チャット`, true); } };
+  const chatHint = () => { if (!K._chatSaid && K.feed && !document.documentElement.classList.contains('m')) { K._chatSaid = 1; K.feed(`${esc(G.K('ping'))}: ピン　Enter: チャット`, true); } };
   K.enterHall = enterHall;
   // the difficulty the host chose, on this hall's sign, board and targets
   function syncDiff(quiet) {

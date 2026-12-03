@@ -29,6 +29,7 @@
     ['inventory', '🎒 インベントリ・ステータス画面（サブキー）'], ['w1', '🔫 武器1'], ['w2', '🔫 武器2'], ['w3', '🗡️ 近接武器'], ['status', '🎒 インベントリ・ステータス画面'],
   ];
   let bound = new Set();
+  const ALT = new Set(['AltLeft', 'AltRight']);
   I.slots = (a) => {
     const S = G.save && G.save.data && G.save.data.settings, o = S && S.keys && S.keys[a];
     let d = Array.isArray(o) ? o : DEF[a];
@@ -51,6 +52,11 @@
       for (const a in tmp) S.keys[a] = [tmp[a][0] || null, tmp[a][1] || null];
       try { G.save.write(); } catch (e) { /* ignore */ }
     }
+    // Alt is the hall's own key (lobby_bar.js: the pointer and the menus' row) and is never an action's: an action saved on it is back on its defaults
+    if (S && S.keys && Object.keys(S.keys).some((a) => Array.isArray(S.keys[a]) && S.keys[a].some((k) => ALT.has(k)))) {
+      for (const a of Object.keys(S.keys)) if (Array.isArray(S.keys[a]) && S.keys[a].some((k) => ALT.has(k))) delete S.keys[a];
+      try { G.save.write(); } catch (e) { /* ignore */ }
+    }
     for (const a in DEF) B[a] = I.slots(a).filter(Boolean);
     bound = new Set(Object.values(B).flat());
   };
@@ -71,6 +77,8 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    // (a key being set in the key settings: Alt is not taken - it is kept for the hall's row of menus, lobby_bar.js)
+    if (I.capturing && ALT.has(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('Alt は割り当てられない'); return; }
     // (frozen solid: the bag stays shut - its keys open it straight from here, game.js; the menu still opens)
     if (I.frozen && I.frozen() && ((B.status || []).includes(e.code) || (B.inventory || []).includes(e.code))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!e.repeat) I.pressed[e.code] = true;

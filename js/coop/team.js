@@ -1,6 +1,8 @@
 'use strict';
 // Co-op: playing together. Markers for your teammates, picking up a fallen teammate (hold the interact key beside them), watching a teammate while you are out,
 // a ping (H) to point at something, chat (Enter), and the team's numbers on the pause menu and the end screens.
+// The ping and the chat work alone too, the same way (nothing is sent while nobody is there): core.js installs this when the page starts, and
+// again when a room opens - the second time only hooks the team's frame onto the room's loop.
 (function () {
   const K = G.Coop;
   const V = G.U.V;
@@ -44,6 +46,7 @@
   K.colOf = colOf;
 
   K.installTeam = function () {
+    if (K._teamHook) { K._teamHook(); return; }
     const GM = G.game, P = G.player, I = G.input, FX = G.fx;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const marks = el('div', 'coop-marks'), rv = el('div', 'coop-rv'), spec = el('div', 'coop-spec'), log = el('div', 'coop-chat'), input = el('input', 'coop-chatin'), quick = el('div', 'coop-quick');
@@ -68,10 +71,12 @@
       if (K.role === 'host') K.relay(m, from);
     };
     const closeChat = () => { K.chatting = false; input.style.display = 'none'; quick.style.display = 'none'; log.classList.remove('up'); input.value = ''; input.blur(); };
-    const say = (x) => { K.send({ t: 'ch', n: K.name, i: K.id, x }); K.feed(`<b>${U.esc(K.name)}</b> ${U.esc(x)}`, false, K.id); };
+    // (your name: the room's, or the one kept for you before any room - core.js K.myName)
+    const me = () => K.name || K.myName();
+    const say = (x) => { K.send({ t: 'ch', n: me(), i: K.id, x }); K.feed(`<b>${U.esc(me())}</b> ${U.esc(x)}`, false, K.id); };
     K.say = say;
-    // (in a run, and in the hall of descent while in a room: hall.js)
-    const on = () => K.live || (K.hall && !!K.net);
+    // the training moves its pages on with Enter and the wheel (tutorial.js): there those stay its own
+    const tut = () => !!(G.Tutorial && G.Tutorial.active);
     // ---- a phone: the short calls behind one small button at the top (no keys to open the chat with) ----
     if (document.documentElement.classList.contains('m')) {
       const qb = el('div', 'coop-qbtn'), qm = el('div', 'coop-qmenu');
@@ -83,13 +88,12 @@
       for (const e of [qb, qm]) for (const t of ['pointerdown', 'touchstart', 'mousedown']) e.addEventListener(t, (ev) => ev.stopPropagation());
       qb.addEventListener('pointerup', (ev) => { ev.stopPropagation(); const op = !qm.classList.contains('on'); qm.classList.toggle('on', op); qb.classList.toggle('open', op); G.sfx.ui('click'); });
       qm.addEventListener('pointerup', (ev) => { ev.stopPropagation(); const b = ev.target.closest && ev.target.closest('[data-q]'); if (!b) return; say(QUICK[+b.dataset.q]); shut(); });
-      // (shown while there is someone to call; a tap anywhere else, or the game leaving play, folds the calls away)
+      // (shown while playing; a tap anywhere else, or the game leaving play, folds the calls away)
       // (the coins at the top right step left of it while it is there)
-      setInterval(() => { const ok = on() && GM.state === 'playing'; qb.classList.toggle('on', ok); document.documentElement.classList.toggle('coop-qon', ok); if (!ok) shut(); }, 250);
+      setInterval(() => { const ok = GM.state === 'playing'; qb.classList.toggle('on', ok); document.documentElement.classList.toggle('coop-qon', ok); if (!ok) shut(); }, 250);
       window.addEventListener('pointerdown', (ev) => { if (qm.classList.contains('on') && !qm.contains(ev.target) && ev.target !== qb) shut(); }, true);
     }
     window.addEventListener('keydown', (e) => {
-      if (!on()) return;
       if (K.chatting) {
         e.stopImmediatePropagation();
         if (e.isComposing) return; // (Enter that settles a Japanese conversion is not "send")
@@ -103,9 +107,7 @@
         } else if (e.code === 'Escape') closeChat();
         return;
       }
-      // a boon choice stays up while the others go on: its inventory button also answers to the usual key
-      if (GM.state === 'buff' && !e.repeat && (G.BIND.status.includes(e.code) || G.BIND.inventory.includes(e.code))) { const b = document.querySelector('#bs-inv'); if (b) { e.preventDefault(); b.click(); } return; }
-      if (e.repeat || GM.state !== 'playing') return;
+      if (e.repeat || GM.state !== 'playing' || tut()) return;
       if (e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); K.clearKeys(); K.chatting = true; input.style.display = 'block'; quick.style.display = 'flex'; log.classList.add('up'); input.focus(); }
     }, true);
     for (const t of ['keyup', 'keypress']) window.addEventListener(t, (e) => { if (K.chatting) e.stopImmediatePropagation(); }, true);
@@ -113,7 +115,7 @@
     // ---------------- ping: a key of its own in the key settings (H and the wheel click by default) ----------------
     // Points at what the crosshair is on: a foe (the mark follows it), an item, a chest, a body, a teammate, or a spot on the ground. Pressed twice quickly: danger.
     I.DEFAULT_BIND.ping = ['KeyH', 'MouseMiddle']; G.BIND.ping = ['KeyH', 'MouseMiddle'];
-    if (!I.BIND_LIST.some((b) => b[0] === 'ping')) I.BIND_LIST.push(['ping', '📍 ピン（協力プレイ）']);
+    if (!I.BIND_LIST.some((b) => b[0] === 'ping')) I.BIND_LIST.push(['ping', '📍 ピン']);
     I.applyBinds();
     const pings = [];
     let pingT = -9;
@@ -122,8 +124,8 @@
       const c = G.camera, d = V(0, 0, -1).applyQuaternion(c.quaternion), o = c.position.clone();
       const hit = G.world.raycast(o, d, 90), t = hit ? hit.t : 40;
       const eh = G.enemies.raycast(o, d, t, 0.45, new Set());
-      if (eh && eh.e._nid !== undefined) return { k: 'foe', ic: '⚔', lb: eh.e.def.name, id: eh.e._nid, p: eh.e.centerPos() };
-      if (eh) return { k: 'foe', ic: '⚔', lb: eh.e.def.name, p: eh.e.centerPos() };
+      // (f: the foe itself, which your own mark follows; id: its number, which the others' marks follow)
+      if (eh) return { k: 'foe', ic: '⚔', lb: eh.e.def.name, id: eh.e._nid, f: eh.e, p: eh.e.centerPos() };
       // the nearest thing to the line of sight, not behind a wall
       let best = null, bs = 1e9;
       const look = (pos, ic, lb, k) => {
@@ -142,11 +144,11 @@
     function ping() {
       const now = performance.now(), quick = now - pingT < 420; pingT = now;
       const a = pingAim();
-      const m = { t: 'mk', i: K.id, n: K.name, p: K.vec(a.p), k: quick ? 'danger' : a.k, ic: quick ? '⚠' : a.ic, lb: quick ? '危険！' : a.lb, id: a.id };
+      const m = { t: 'mk', i: K.id, n: me(), p: K.vec(a.p), k: quick ? 'danger' : a.k, ic: quick ? '⚠' : a.ic, lb: quick ? '危険！' : a.lb, id: a.id };
       if (quick) for (const q of pings.filter((x) => x.who === K.id && performance.now() - x.at < 600)) { q.e.remove(); pings.splice(pings.indexOf(q), 1); }
-      K.send(m); putPing(m);
+      K.send(m); putPing(m, a.f);
     }
-    function putPing(m) {
+    function putPing(m, foe) {
       const pos = K.v3(m.p); if (!pos) return;
       const col = parseInt(colOf(m.i).slice(1), 16);
       FX.ring(pos.clone(), m.k === 'danger' ? 2.2 : 1.2, col, 0.7); FX.beam(pos.clone(), pos.clone().setY(pos.y + 7), col, 0.05, 1.2);
@@ -155,18 +157,19 @@
       const e = document.createElement('div'); e.className = 'cm'; e.style.setProperty('--pc', colOf(m.i));
       e.innerHTML = `<i>${U.esc(m.ic)}</i><b>${U.esc(m.lb ? m.lb : m.n)}</b><span></span>`;
       marks.appendChild(e);
-      pings.push({ pos, t: m.k === 'foe' ? 10 : 7, e, id: m.id, who: m.i, at: performance.now() });
+      pings.push({ pos, t: m.k === 'foe' ? 10 : 7, e, id: m.id, f: foe || null, who: m.i, at: performance.now() });
       if (m.lb) K.feed(`📍 <b>${U.esc(m.n)}</b> ${U.esc(m.lb)}`, true, m.i);
     }
     K.handlers.mk = function (m, from) { putPing(m); if (K.role === 'host') K.relay(m, from); };
-    const place = (e, pos, keepOnScreen) => {
+    // (lift: the mark stands that many pixels above the point instead of on it - over a foe's name and bar)
+    const place = (e, pos, keepOnScreen, lift) => {
       v.copy(pos).project(G.camera);
       const W = window.innerWidth, H = window.innerHeight, behind = v.z > 1;
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
       if (behind) { x = W - x; y = H - 50; }
       const off = behind || x < 40 || x > W - 40 || y < 50 || y > H - 60;
       x = U.clamp(x, 40, W - 40); y = U.clamp(y, 50, H - 60);
-      e.style.transform = `translate(calc(${Math.round(x)}px - 50%), calc(${Math.round(y)}px - 50%))`;
+      e.style.transform = lift && !off ? `translate(calc(${Math.round(x)}px - 50%), calc(${Math.round(y - lift)}px - 100%))` : `translate(calc(${Math.round(x)}px - 50%), calc(${Math.round(y)}px - 50%))`;
       e.style.display = !keepOnScreen && !off ? 'none' : '';
       return off;
     };
@@ -193,14 +196,31 @@
     };
     const pu = P.update;
     P.update = function (dt) {
-      if (on() && !K.chatting && GM.state === 'playing' && I.hit('ping')) ping();
+      if (!K.chatting && GM.state === 'playing' && G.BIND.ping.some((k) => I.pressed[k] && !(k === 'MouseMiddle' && tut()))) ping();
       // the pile driver's landing is seen by the others like a skill
       const big = this.pileState || this.pileLandT > 0;
       if (big) K.own++;
       let r; try { r = pu.call(this, dt); } finally { if (big) K.own--; }
       if (this.dead && K.live) K.specCam(); else if (spec.style.display !== 'none') spec.style.display = 'none';
+      pingTick(dt);
       return r;
     };
+    // the marks of the pings, on the game's clock (alone too)
+    function pingTick(dt) {
+      for (let i = pings.length - 1; i >= 0; i--) {
+        const q = pings[i]; q.t -= dt;
+        // a foe that was pointed at carries its mark along, until it falls
+        // (its mark over the foe's own name and bar: enemies.js puts those at barPos, or 0.35 m over its head)
+        let lift = 0;
+        if (q.f || q.id !== undefined) {
+          const L = G.enemies.list, f = q.f && L.includes(q.f) ? q.f : q.id !== undefined ? L.find((x) => x._nid === q.id) : null;
+          if (f && f.alive) { if (f.barPos) q.pos.copy(f.barPos()); else q.pos.set(f.pos.x, f.pos.y + (f.height || 1.6) + 0.35, f.pos.z); lift = (f.bar && f.bar.el.offsetHeight || 0) + 4; } else q.t = 0;
+        }
+        place(q.e, q.pos, true, lift);
+        q.e.children[2].textContent = Math.round(q.pos.distanceTo(P.pos)) + 'm';
+        if (q.t <= 0) { q.e.remove(); pings.splice(i, 1); }
+      }
+    }
 
     function team(dt) {
       for (const rp of K.players.values()) {
@@ -217,14 +237,6 @@
         if (d < 1.2 && !rp.dead) m.style.display = 'none';
         // (a teammate's fall and return are announced once)
         if (rp._wd !== rp.dead) { if (rp._wd !== undefined) K.feed(`${U.esc(rp.name)} ${rp.dead ? 'が倒れた' : 'が起き上がった'}`, true); rp._wd = rp.dead; }
-      }
-      for (let i = pings.length - 1; i >= 0; i--) {
-        const q = pings[i]; q.t -= dt;
-        // a foe that was pointed at carries its mark along, until it falls
-        if (q.id !== undefined) { const f = G.enemies.list.find((x) => x._nid === q.id); if (f && f.alive) q.pos.copy(f.centerPos()).setY(f.pos.y + (f.height || 1.6) + 0.5); else q.t = 0; }
-        place(q.e, q.pos, true);
-        q.e.children[2].textContent = Math.round(q.pos.distanceTo(P.pos)) + 'm';
-        if (q.t <= 0) { q.e.remove(); pings.splice(i, 1); }
       }
       // a teammate down beside you: hold interact
       let near = null;
@@ -259,7 +271,9 @@
       return h + '</table>';
     };
     const vic = G.ui.victory;
-    G.ui.victory = function (o) { vic.call(G.ui, o); const p = document.querySelector('#screens .panel'); if (p) p.insertAdjacentHTML('beforeend', K.statsHTML()); };
+    // (the team's table, while there is a team: one alone has its numbers on the screen already)
+    const team2 = () => [...K.players.keys()].some((id) => id !== K.id) || !!(GM.run && GM.run._gone && GM.run._gone.length);
+    G.ui.victory = function (o) { vic.call(G.ui, o); const p = document.querySelector('#screens .panel'); if (p && team2()) p.insertAdjacentHTML('beforeend', K.statsHTML()); };
     // ---------------- a mercenary (rooms2.js): the one who hired it runs it, everyone else sees it ----------------
     // Its place, facing, blows and being down go out ten times a second, and the others draw the same body there, moving the same way.
     // What it does (its blows, its healing) stays with its owner: its blows reach the host as that player's own.
@@ -321,15 +335,21 @@
       }
     }
     let tsT = 0;
-    const base = K.onFrame;
-    K.onFrame = function (dt) {
-      if (base) base(dt);
-      if (!on() || !G.world || !GM.run) return;
-      team(dt);
-      if (!K.live) return;
-      mercOut(dt); mercIn(dt);
-      tsT -= dt;
-      if (tsT <= 0) { tsT = 2; K.send({ t: 'ts', i: K.id, s: myStats() }); }
+    // the room's part, on the room's loop (core.js, hall.js): hooked once a room is open, after the wraps of the room's other parts
+    K._teamHook = function () {
+      if (!K.net || K._teamOn) return;
+      K._teamOn = 1;
+      const base = K.onFrame;
+      K.onFrame = function (dt) {
+        if (base) base(dt);
+        if (!(K.live || (K.hall && !!K.net)) || !G.world || !GM.run) return;
+        team(dt);
+        if (!K.live) return;
+        mercOut(dt); mercIn(dt);
+        tsT -= dt;
+        if (tsT <= 0) { tsT = 2; K.send({ t: 'ts', i: K.id, s: myStats() }); }
+      };
     };
+    K._teamHook();
   };
 })();

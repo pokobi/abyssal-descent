@@ -169,6 +169,9 @@
       this.lastShotT = -10; this.lastHurtT = -10;
       this.dynFireRate = 0;
       this.wardT = 0; this.bladesT = 0; this.invisT = 0;
+      // (the rest of what is timed or once an area on you, as a revive clears it too - game.js GM.revive; miserArea: 守銭奴の執念's area)
+      this.smokeT = 0; this.healZoneT = 0; this.dragT = 0; this.pullT = 0; this.gravFreeAt = 0; this.pileLandT = 0; this.invulnT = 0; this.sprintT = 0; this.healGauge = null; this.miserArea = undefined;
+      this.glideT = 0; this.joltT = 0; this.liftLock = false; this.liftVy = null; this.duelLock = false; // (a glide, a grab's current, a guardian's gravity or duel left from a run given up under them)
       this.pileCd = 0; this.pileFree = false; this._pileBounced = false;
       if (G.Meta) G.Meta.kit(this); // the starting kit as the class's 功績 branch makes it (meta.js), after the bag and pockets are filled
     }

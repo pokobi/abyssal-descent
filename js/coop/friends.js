@@ -52,6 +52,7 @@
   F.blocked = (c) => R().block.includes(c);
   F.list = () => R().list.slice();
   F.policy = () => R().pol;
+  F.store = () => R(); F.keep = () => save(); // (the kept record and its saving: friendrec.js keeps its own part in it, fr)
   let tempName = '';
   F.name = () => { if (tempName) return tempName; let n = ''; try { n = localStorage.getItem(NKEY) || ''; } catch (e) { /* none */ } return K.cleanName(n); };
   // (temp: for this page only - a test's name in its address)
@@ -372,7 +373,7 @@
     const here = withHost(e.c), go = canGo(p) && !here;
     const call = called.get(e.c) && performance.now() - called.get(e.c) < 60000;
     return `<div class="mt-card fr-card${on ? ' on' : ' off'}${run ? ' run' : ''}${call ? ' own' : ''}" data-c="${e.c}"><div class="mt-ic">👤</div>
-      <div class="mt-tx"><b>${esc(e.n || show(e.c))}</b><small class="${bad ? 'bad' : ''}">${here ? '一緒にいる' : call ? '呼んでいる — ' + esc(stateText(p)) : esc(stateText(p))}</small></div>
+      <div class="mt-tx"><b>${esc(e.n || show(e.c))}</b><small class="${bad ? 'bad' : ''}">${here ? '一緒にいる' : call ? '呼んでいる — ' + esc(stateText(p)) : esc(stateText(p))}</small>${K.FriendRec ? K.FriendRec.line(e.c) : ''}</div>
       <div class="mt-act">${go ? `<button class="btn small primary" data-go="${e.c}">合流する</button>` : ''}${on && !p.x && !here ? `<button class="btn small" data-call="${e.c}">呼ぶ</button>` : ''}<button class="mt-ref" data-rm="${e.c}">消す</button></div></div>`;
   }
   function body() {
@@ -388,7 +389,7 @@
     else if (S.state === 'wait') h += '<div class="fr-note" style="margin-top:6px">通信を繋いでいる…</div>';
     else if (S.temp) h += '<div class="fr-note" style="margin-top:6px">同じコードのゲームが、別のタブか別の機械で開いている。フレンドはそちらで。</div>';
     if (out.length) h += `<div class="mt-sec">申請中</div><div class="fr-list">${out.map((e) => { const p = pres.get(e.c); return `<div class="mt-card"><div class="mt-ic">⏳</div><div class="mt-tx"><b>${show(e.c)}</b><small>${p && p.on ? '承諾を待っている' : '相手が開いている時に届ける'}</small></div><div class="mt-act"><button class="mt-ref" data-rm="${e.c}">取り消す</button></div></div>`; }).join('')}</div>`;
-    if (rec2.length) h += `<div class="mt-sec">最近一緒に潜った人</div><div class="fr-list">${rec2.map((r) => `<div class="mt-card"><div class="mt-ic">🕯</div><div class="mt-tx"><b>${esc(r.n)}</b><small>${show(r.c)}</small></div><div class="mt-act"><button class="btn small" data-add="${r.c}">申請する</button></div></div>`).join('')}</div>`;
+    if (rec2.length) h += `<div class="mt-sec">最近一緒に潜った人</div><div class="fr-list">${rec2.map((r) => `<div class="mt-card"><div class="mt-ic">🕯</div><div class="mt-tx"><b>${esc(r.n)}</b><small>${show(r.c)}</small>${K.FriendRec ? K.FriendRec.line(r.c) : ''}</div><div class="mt-act"><button class="btn small" data-add="${r.c}">申請する</button></div></div>`).join('')}</div>`;
     return h;
   }
   F.open = function (back, addC) {

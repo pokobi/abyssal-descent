@@ -228,8 +228,10 @@
   M.on = () => { const GM = G.game; return !!GM && !GM.tutorial && !GM.tutorialRun && GM.slot !== null && !(G.Tutorial && G.Tutorial.active); };
 
   // ---------------- the kit put into a run (Player.resetRun, after G.Classes.kit) ----------------
-  M.kit = function (P) {
-    if (!M.on() || !P) return;
+  // o.hall: the kit put in hand in the hall of descent (lobby.js), as the run will start with it - the once-a-run gifts are left for the run
+  M.kit = function (P, o) {
+    const hall = !!(o && o.hall);
+    if (!(M.on() || hall) || !P) return;
     const c = CLS().of(P.cls), k = M.kitOf(c.id), m = M.data();
     const A = G.abilities, Wp = G.weapons;
     let changed = false;
@@ -257,7 +259,7 @@
     if (m.buy.potion && IV) { IV.stow(P, IV.make('item', 'h_medkit', m.buy.potion)); changed = true; }
     // what is given once a run (a resumed run, a lantern's restart, a co-op player coming back keep what they had): the coins, the boon
     const GM = G.game, run = GM && GM.run;
-    if (run && !run.metaKit) {
+    if (run && !run.metaKit && !hall) {
       run.metaKit = 1;
       const coins = M.COMMON_BY.coins.amount[Math.min(2, m.buy.coins | 0)];
       if (coins) run.coins = (run.coins || 0) + coins;

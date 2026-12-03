@@ -2745,7 +2745,7 @@
       if (ex.glow && ex.open) ex.glow.material.opacity = Math.min(0.85, (ex.openT || 0) * 0.4) * (0.8 + Math.sin(GM.time * 2 + ex.idx) * 0.2);
     }
     // chests
-    for (const it of w.interactables) if (it.type === 'chest' && it.opened && it.lid && it.openAnim < 1) { it.openAnim = Math.min(1, it.openAnim + dt * 7); it.lid.rotation.x = -it.openAnim * 1.9; }
+    for (const it of w.interactables) if (it.type === 'chest' && it.opened && it.lid && it.openAnim < 1) { it.openAnim = Math.min(1, it.openAnim + dt * 2.6); const k = it.openAnim - 1; it.lid.rotation.x = -(1 + 2.3 * k * k * k + 1.3 * k * k) * 1.9; } // (thrown open, a little past, and settling back: most of the way in a tenth of a second, at rest after 0.38 s)
     updateHealHint(dt);
     updateAirJumpHint(dt);
     // once the area is cleared, unopened chests get a pulsing beam, ring and ripple (visible through walls) so they aren't forgotten

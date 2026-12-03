@@ -45,8 +45,8 @@
     { id: 'tome', icon: '📜', name: '秘伝の書の選択肢', desc: '秘伝の書の選択肢が3つになる。3つ目は、もう一方の巻の秘伝', price: [300] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
     { id: 'potion', icon: '🧰', name: '最初の回復薬', desc: '救急キットを1つ多く持って出発する', price: [80] },
-    { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'ランごとに、防具工房での最初のエンチャントのリロールが無料', price: [120] },
-    { id: 'freeShop', icon: '🎲', name: 'ショップの品の入れ替え', desc: 'ランごとに、ショップの品揃えの最初の入れ替えが無料', price: [120] },
+    { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'エリアごとに、防具工房での最初のエンチャントのリロールが無料', price: [120] },
+    { id: 'freeShop', icon: '🎲', name: 'ショップの品の入れ替え', desc: 'エリアごとに、ショップの品揃えの最初の入れ替えが無料', price: [120] },
   ];
   M.COMMON_BY = Object.fromEntries(M.COMMON.map((c) => [c.id, c]));
   // the class branch: the prices
@@ -131,8 +131,8 @@
   // has(id): a common item bought (its steps: has('coins') is 0, 1 or 2)
   M.has = (id) => (norm(data()).buy[id] | 0);
   // the free first reroll of a run (forge / shop): free(kind) says whether it is still there, useFree(kind) spends it
-  M.free = (kind) => { const GM = G.game; const id = kind === 'forge' ? 'freeForge' : 'freeShop'; return !!(GM && GM.run && !GM.run.dev && M.has(id) && !(GM.run.metaFree && GM.run.metaFree[kind])); };
-  M.useFree = (kind) => { const GM = G.game; if (!M.free(kind)) return false; GM.run.metaFree = Object.assign({}, GM.run.metaFree, { [kind]: 1 }); return true; };
+  M.free = (kind) => { const GM = G.game; const id = kind === 'forge' ? 'freeForge' : 'freeShop'; return !!(GM && GM.run && !GM.run.dev && M.has(id) && !(GM.run.metaFree && GM.run.metaFree[kind] === GM.area)); };
+  M.useFree = (kind) => { const GM = G.game; if (!M.free(kind)) return false; GM.run.metaFree = Object.assign({}, GM.run.metaFree, { [kind]: GM.area }); return true; }; // (the area it was used in: free again in the next)
   // the write of the save takes in a newer meta first; a wipe of the progress (G.save.reset) clears it too
   { const w0 = G.save.write; G.save.write = function () { if (!this._wipe && this.data) sync(); return w0.apply(this, arguments); }; }
   { const r0 = G.save.reset; G.save.reset = function (what) { if (what === 'progress' || what === 'all') { sync(); const rev = (data().rev || 0) + 1; this.data.meta = Object.assign(fresh(), { seeded: true, rev }); } return r0.apply(this, arguments); }; }

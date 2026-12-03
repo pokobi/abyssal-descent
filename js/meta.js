@@ -45,8 +45,8 @@
     { id: 'tome', icon: '📜', name: '秘伝の書の選択肢', desc: '秘伝の書の選択肢が3つになる。3つ目は、もう一方の巻の秘伝', price: [300] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
     { id: 'potion', icon: '🧰', name: '最初の回復薬', desc: '救急キットを1つ多く持って出発する', price: [80] },
-    { id: 'freeForge', icon: '⚒️', name: '防具工房の引き直し', desc: 'ランごとに、防具の最初の引き直しが無料', price: [120] },
-    { id: 'freeShop', icon: '🎲', name: '店の品の入れ替え', desc: 'ランごとに、運命の祭壇の最初の入れ替えが無料', price: [120] },
+    { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'ランごとに、防具工房での最初のエンチャントのリロールが無料', price: [120] },
+    { id: 'freeShop', icon: '🎲', name: 'ショップの品の入れ替え', desc: 'ランごとに、ショップの品揃えの最初の入れ替えが無料', price: [120] },
   ];
   M.COMMON_BY = Object.fromEntries(M.COMMON.map((c) => [c.id, c]));
   // the class branch: the prices

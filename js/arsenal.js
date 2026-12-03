@@ -1,6 +1,6 @@
 'use strict';
 // The armoury (武器庫): an old store of arms where one weapon of three is taken, free, and the other two go down into their plinths.
-//  - ARS.TYPES: the room's gate (areas.js AR.rollGates, from area 3 on)
+//  - ARS.TYPES: the room's gate. Out of the gates' draw for now (off: true, areas.js AR.rollGates): the room is kept whole for a later use
 //  - ARS.weights / ARS.roll: what lies on the three plinths, drawn from the run's seed (the same three on a restart). The rarity is the
 //    shops' own draw (util.js rarityWeightD at the depth the shops use, runplan.js) taken ARS.LIFT areas deeper and every tier up
 //    ARS.TILT times likelier; common and ミシック never come
@@ -14,7 +14,7 @@
 (function () {
   const ARS = (G.Arsenal = {});
   ARS.KINDS = ['arsenal'];
-  ARS.TYPES = { arsenal: { name: '武器庫', icon: '🗃️', hint: '武器を1つ選んで持って行く', color: '#9fb0bc', w: 1.0, min: 3 } };
+  ARS.TYPES = { arsenal: { name: '武器庫', icon: '🗃️', hint: '武器を1つ選んで持って行く', color: '#9fb0bc', w: 1.0, min: 3, off: true } };
   Object.assign(G.Areas.TYPES, ARS.TYPES);
   for (const k of ARS.KINDS) if (!G.Areas.ROOMS.includes(k)) G.Areas.ROOMS.push(k);
 

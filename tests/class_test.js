@@ -35,7 +35,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.Lobby.descend(); 1");
     await p.until('!!G.game.run && !G.game.run.lobby && !!G.world && !G.world.lobby', 30000); await sleep(800);
     check(await p.eval("G.save.data.settings.lastClass === 'mage' && G.player.cls === 'mage' && G.game.run.cls === 'mage'"), 'the lift takes the class down into the run');
-    check(await p.eval("(() => { G.game.saveRun(G.game.area, G.game.stage); const r = G.game.loadRun(G.game.slot); G.ui.slotMenu(() => {}); const menu = document.querySelector('#screens').textContent; G.ui.clearScreen(); G.game.state = 'playing'; return !!r && r.cls === 'mage' && /術士/.test(menu); })()"), 'the saved run records its class, and the slot list names it');
+    check(await p.eval("(() => { G.game.saveRun(G.game.area, G.game.stage); const r = G.game.loadRun(G.game.slot); const menu = G.ui.slotText(G.game.slot).label; return !!r && r.cls === 'mage' && /術士/.test(menu); })()"), 'the saved run records its class, and the slot\'s line names it');
     // ---- each kit
     for (const id of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier']) {
       const r = JSON.parse(await p.eval(`(() => { const P = G.player; P.cls = '${id}'; P.resetRun(); const c = G.Classes.BY['${id}']; return JSON.stringify({ w: P.weapons[0].id, m: P.melee.id, s0: P.skills[0].id, s1: P.skills[1].id, cd: G.grappleCdOf(P.stats), hp: P.stats.maxHp, ok: P.weapons[0].id === c.gun && P.melee.id === c.melee && P.skills[0].id === c.ult && P.skills[1].id === c.skill && P.hp === P.stats.maxHp }); })()`));

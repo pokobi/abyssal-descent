@@ -67,7 +67,7 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     await p.eval("G.Lobby.open('stele'); 1"); await p.frames(3);
     const t0 = await p.eval('G.game.time'); await sleep(1200); const t1 = await p.eval('G.game.time');
     check(t1 === t0 && (await p.eval("G.game.state === 'modal' && !!document.querySelector('#screens .choice, #screens .card, #screens .panel')")), `a screen in the hall stops the world alone (time ${t0} -> ${t1})`);
-    check(await p.eval("/続きから/.test(document.getElementById('screens').textContent)"), 'the stele alone is solo\'s (its 続きから is there)');
+    check(await p.eval("/途中の記録/.test(document.getElementById('screens').textContent) && !document.querySelector('#screens .ls-why')"), 'the stele alone is solo\'s (its records are there, nothing held from you)');
     await p.eval("G.Lobby.closeUI(); 1");
     check(!p.reqs.some(netReq), 'no network library asked for alone (the test line runs between tabs) ' + p.reqs.filter(netReq).slice(0, 2).join(' '));
     const o = await play(p, +process.argv[2] || 45);

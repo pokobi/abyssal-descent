@@ -1,7 +1,7 @@
 'use strict';
 // Co-op sync audit: does what the host and a guest hold agree where it should (the world, the numbers, the run's state), and stay each
 // one's own where it should (inventory, armour rerolls, skills, the armoury, the meta save)? Every item prints ok / FAIL with the host's and
-// the guest's values. A FAIL here is a finding, not a broken test: this file is an audit, kept out of tests/check.js.
+// the guest's values. A FAIL is a finding: tests/check.js runs it, among the long ones, whenever js/coop/ changes.
 //
 // The two players run in two separate browser contexts of one Chrome (each its own localStorage: its own save, its own meta points, as on
 // two machines). The test line of co-op (CoopNet.local) is a BroadcastChannel, which does not cross contexts, so each page gets a small
@@ -77,7 +77,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   const ctx = {};
   for (const n of ['host', 'guest']) ctx[n] = (await bsend('Target.createBrowserContext', {})).result.browserContextId;
   const pages = new Set();
-  async function openPage(who, url) {
+  async function openPage(who, url, early) {
     const t = (await bsend('Target.createTarget', { url: 'about:blank', browserContextId: ctx[who] })).result.targetId;
     const ws = new WebSocket(`ws://127.0.0.1:${BP}/devtools/page/${t}`);
     await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
@@ -99,6 +99,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await send('Runtime.addBinding', { name: '__bcOut' });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: SHIM });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: VOL });
+    if (early) await send('Page.addScriptToEvaluateOnNewDocument', { source: early });
     pages.add(pg);
     await send('Page.navigate', { url });
     Object.assign(pg, {
@@ -135,7 +136,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   const phase = async (name, fn) => {
     if (SKIP.has(name)) { console.log(`---- ${name}: skipped`); return; }
     console.log(`---- ${name}`);
-    try { await fn(); } catch (e) { rec(name + '.error', 'test', false, 'the phase could not finish: ' + String(e && e.message || e).slice(0, 300), null, null); }
+    try { await fn(); } catch (e) { rec(name + '.error', 'test', false, 'the phase could not finish: ' + String(e && e.message || e).slice(0, 1200), null, null); }
   };
   const both = async (expr) => [await h.J(expr), await g.J(expr)];
   const playBoth = async () => { await h.eval('SA.play()'); await g.eval('SA.play()'); };
@@ -152,12 +153,21 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   };
   const guestId = () => h.eval('[...G.Coop.players.keys()].find((k) => k) || 0');
   // the guest's page again (the same context: its own save) after it was closed; straight back into the run (core.js K.lateEnter)
+  // (unhurt from the first moment: the page goes back into the run as it starts up - before the test can get a word in - and the host's
+  // foes are at full enrage by then: a lantern spent while coming back would set the awards apart. So god mode is put on by the page's own
+  // start, as soon as the game has its cheats (devmode.js D.init) - the same moment the run could first hurt it)
+  const GOD_EARLY = `(() => { const t = setInterval(() => { try { if (window.G && G.game && G.game.dev) { G.game.dev.god = true; clearInterval(t); } } catch (e) { /* not up yet */ } }, 0); })();`;
   const reopenGuest = async () => {
-    g = await openPage('guest', guestUrl);
+    g = await openPage('guest', guestUrl, GOD_EARLY);
     await g.booted();
-    // (unhurt from the first moment: the host's foes are at full enrage by then, and a lantern spent while coming back would set the awards apart)
-    await g.eval('G.game.dev = { god: true, speed: 1 }; 1');
-    await g.until('G.Coop.live && !!G.game.run && !G.game.run.lobby && G.Coop.fpOk !== undefined', 120000);
+    await g.eval(`G.game.dev = { god: true, speed: 1 }; window.__dn = [['booted', G.game.state, !!G.game.run, G.game.area, !!G.Coop.live, Math.round(performance.now())]];
+      { const d0 = G.game.playerDied; G.game.playerDied = function () { window.__dn.push(['died', G.game.area, G.game.lastCause, !!(G.game.dev && G.game.dev.god), G.player.invulnT, Math.round(performance.now())]); return d0.apply(this, arguments); }; } 1`);
+    try { await g.until('G.Coop.live && !!G.game.run && !G.game.run.lobby && G.Coop.fpOk !== undefined', 120000); } catch (e) {
+      // (what the page was doing instead: in the room or not, waiting to come in, in the hall)
+      let st = '?'; try { st = await g.eval("JSON.stringify({ role: G.Coop.role, id: G.Coop.id, live: G.Coop.live, late: G.Coop.lateInfo, hall: !!G.Coop.hall, lobby: !!(G.Lobby && G.Lobby.active), state: G.game.state, run: !!G.game.run, runLobby: !!(G.game.run && G.game.run.lobby), area: G.game.area, fp: G.Coop.fpOk, warming: !!G.game._warming })", 10000); } catch (e2) { st = 'no answer'; }
+      let hs = '?'; try { hs = await h.eval("JSON.stringify({ players: [...G.Coop.players.keys()], pend: [...G.Coop.pend.keys()], live: G.Coop.live, area: G.game.area, stage: G.game.stage })", 10000); } catch (e2) { hs = 'no answer'; }
+      throw new Error(e.message + ' | guest page: ' + st + ' | host: ' + hs + ' | errors: ' + g.errs.slice(0, 3).join(' / ').slice(0, 300));
+    }
     await g.eval(PREP); await g.eval('SA.off()');
     await g.running();
     await g.eval('G.game.dev = { god: true, speed: 1 }; SA.play()');
@@ -435,10 +445,16 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     // ================= B4/B5. a foe's blow on the guest: whose thorns answer it, and what a foe that drinks blood takes =================
     await phase('thorns', async () => {
       const gid = await guestId();
+      // (the guest on the area's own way in, as the host's foes walk to it: not on a pillar's top or a ledge it was left on, where a foe below
+      // stands under it for the whole phase - seen once, three skeletons under it for 20 s, no blow)
+      await g.eval('(() => { const w = G.world, P = G.player; if (w && w.spawn) { P.pos.set(w.spawn.x, (w.spawn.y || 0) + 0.5, w.spawn.z); P.vel.set(0, 0, 0); w.depenetrate(P.pos, P.hw, P.height); } })(); 1'); await sleep(800);
       // the guest takes real blows here (not unhurt: its armour and thorns at work), but is never brought down - full before and after each
       await g.eval(`(() => { window.__dp = []; window.__gth = 0; if (!window.__dpW) { window.__dpW = 1; const C = G.combat, P = G.player, d0 = C.damagePlayer, e0 = C.damageEnemy;
-        C.damagePlayer = function (a, i) { const k = window.__keep; if (k) P.hp = 1e7; const r = d0.apply(this, arguments); if (k) { window.__dp.push([i && i.src, Math.round(a * 100) / 100, Math.round(r * 100) / 100]); P.hp = P.stats.maxHp; P.dead = false; } return r; };
-        C.damageEnemy = function (e, a, i) { if (i && i.sk === 'thornarmor') window.__gth++; return e0.apply(this, arguments); }; } })(); G.game.dev = null; G.player.invulnT = 0; window.__keep = 1; 1`);
+        C.damagePlayer = function (a, i) { const k = window.__keep; if (k) P.hp = 1e7; const r = d0.apply(this, arguments); if (k) { window.__dp.push([i && i.src, Math.round(a * 100) / 100, Math.round(r * 100) / 100, window.__inDmg ? 1 : 0]); P.hp = P.stats.maxHp; P.dead = false; } return r; };
+        C.damageEnemy = function (e, a, i) { if (i && i.sk === 'thornarmor') window.__gth++; return e0.apply(this, arguments); };
+        // (which blows came down the wire from the host's foes - client.js K.handlers.dmg, the one place the share K._tk is worked out - and which were
+        // this page's own: a foe's shot flying on this page)
+        const H = G.Coop.handlers, h0 = H.dmg; H.dmg = function () { window.__inDmg = 1; try { return h0.apply(this, arguments); } finally { window.__inDmg = 0; } }; } })(); G.game.dev = null; G.player.invulnT = 0; window.__keep = 1; 1`);
       // (on the host: each blow a foe lands on the guest - through the swap, host.js withTarget - and any thorns it takes back in that moment)
       await h.eval(`(() => { window.__th = []; if (!window.__thW) { window.__thW = 1; const C = G.combat, K = G.Coop, d0 = C.damagePlayer, e0 = C.damageEnemy; let att = null;
         C.damagePlayer = function (a, i) { const r = d0.apply(this, arguments); if (K.swap && i && i.attacker) { att = i.attacker; window.__th.push(['hit', i.attacker._nid, i.src, Math.round(a * 100) / 100, Math.round(r * 1000) / 1000, K.swap.tk]); } return r; };
@@ -454,12 +470,13 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
         if (!window.__skel && sk) { window.__skel = []; for (let i = 0; i < 2; i++) { const e = G.game.spawnEnemy({ def: sk, at: { x: rp.to.x + dx * 1.2 + dz * (i - 0.5), y: rp.to.y, z: rp.to.z + dz * 1.2 - dx * (i - 0.5) } }); if (e) e._audit = 1; window.__skel.push(e ? [e.def.id, e.state, !!e.alive] : null); } }
         const near = (e) => Math.hypot(e.pos.x - rp.to.x, e.pos.z - rp.to.z) - (e._audit ? 100 : 0);
         const fs = G.enemies.list.filter(ok).sort((a, b) => near(a) - near(b)).slice(0, 3);
-        // (moved only when it has drifted off: one in the middle of its blow is left to land it)
+        // (moved only when it has drifted off, or onto the very spot: one in the middle of its blow is left to land it. One standing in the guest
+        // has no way it faces it, and its swing never meets it - seen once, three skeletons on the spot for the whole 20 s)
         // (each told the guest is the one to go for - as a guest's shot gives it away, host.js pick: the two may stand on one spot)
         fs.forEach((e) => { e.spotT = 5; e._spotBy = ${gid}; });
-        fs.forEach((e, i) => { if (e.attackState || Math.hypot(e.pos.x - rp.to.x, e.pos.z - rp.to.z) < 2.6) return; const a = (i - 1) * 0.6, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a); e.pos.set(rp.to.x + cx * 1.4, rp.to.y + 0.05, rp.to.z + cz * 1.4); if (e.vel) e.vel.set(0, 0, 0); if (!(e.atkCd < 0.3)) e.atkCd = 0.2; });
+        fs.forEach((e, i) => { const d = Math.hypot(e.pos.x - rp.to.x, e.pos.z - rp.to.z); if (e.attackState || (d < 2.6 && d > 0.5)) return; const a = (i - 1) * 0.6, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a); e.pos.set(rp.to.x + cx * 1.4, rp.to.y + 0.05, rp.to.z + cz * 1.4); if (e.vel) e.vel.set(0, 0, 0); if (!(e.atkCd < 0.3)) e.atkCd = 0.2; });
         const al = G.enemies.list.filter((e) => e.alive && !e.dying);
-        return { fs: fs.map((e) => [e._nid, e.def.id, e.def.attack, e.state, Math.round(Math.hypot(e.pos.x - rp.to.x, e.pos.z - rp.to.z) * 10) / 10]), alive: al.length, kinds: [...new Set(al.map((e) => e.def.attack))], sk: sk && sk.id, spawned: window.__skel || null, ours: G.enemies.list.filter((e) => e._audit).map((e) => [e._nid, !!e.alive, e.state]) };`);
+        return { fs: fs.map((e) => [e._nid, e.def.id, e.def.attack, e.state, Math.round(Math.hypot(e.pos.x - rp.to.x, e.pos.z - rp.to.z) * 10) / 10, Math.round((e.pos.y - rp.to.y) * 10) / 10, e.hasLOS ? 1 : 0]), gy: Math.round(rp.to.y * 10) / 10, alive: al.length, kinds: [...new Set(al.map((e) => e.def.attack))], sk: sk && sk.id, spawned: window.__skel || null, ours: G.enemies.list.filter((e) => e._audit).map((e) => [e._nid, !!e.alive, e.state]) };`);
       const blows = async (n, ms) => { const T = Date.now(); let fs = null; while (Date.now() - T < ms) { fs = await place(); await h.eval('SA.play()'); await g.eval('SA.play()'); await sleep(400); const k = await h.eval("window.__th.filter((r) => r[0] === 'hit' && r[2] === 'melee').length"); if (k >= n) break; } console.log('     foes put by the guest', str(fs)); return fs && fs.fs; };
       // ---- B4 (a): the host in its thorns, the guest not: a blow on the guest is not answered by the host's thorns ----
       await h.eval("G.combat.temp('thornarmor', 120, { armor: 0.35 }, '🌵'); 1"); await g.eval("G.combat.untemp('thornarmor'); 1");
@@ -478,20 +495,26 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       rec('B4.guest-thorns', 'own', hitsB > 0 && thornB === hitsB, "the guest in 茨の鎧: each foe's close blow on it is answered with thorns on the host", { hits: hitsB, thorns: thornB, ps128: await h.eval(`(G.Coop.players.get(${gid}).ps & 128) > 0`) }, { reflectedOnGuest: await g.eval('window.__gth') }, 'foes ' + str(fsB));
       // ---- B5: what the host counts the guest to have lost (a foe that drinks blood heals by it): the blow times the share the guest said ----
       await sleep(800);
-      const tkH = await h.eval(`G.Coop.players.get(${gid}).tk`), tkG = await g.eval('G.Coop._tk'), dpG = await g.J('return window.__dp.slice(-6);');
+      const tkH = await h.eval(`G.Coop.players.get(${gid}).tk`), tkG = await g.eval('G.Coop._tk'), dpG = await g.J('return window.__dp.slice(-20);');
       const all = thA.concat(thB).filter((r) => r[0] === 'hit'), bad = all.filter((r) => typeof r[5] === 'number' && Math.abs(r[4] - r[3] * r[5]) > 0.02);
       // (the share said is what the guest really lost of the last blow sent to it - the frenzy and its weakness to one close by in it)
-      const lastG = dpG.filter((r) => r[0] !== 'dot' && r[1] > 0).pop(), want = lastG ? Math.round(Math.min(5, lastG[2] / lastG[1]) * 20) / 20 : null;
+      const lastG = dpG.filter((r) => r[3] && r[0] !== 'dot' && r[1] > 0).pop(), want = lastG ? Math.round(Math.min(5, lastG[2] / lastG[1]) * 20) / 20 : null;
       rec('B5.tk', 'same', typeof tkG === 'number' && tkH === tkG && want !== null && Math.abs(tkG - want) <= 0.051 && all.length > 0 && !bad.length, "a blow on the guest as the host counts it = the blow times the share the guest's armour lets through (rp.tk = the guest's K._tk)", { tk: tkH, hits: all.slice(-4) }, { tk: tkG, taken: dpG }, bad.length ? 'off: ' + str(bad.slice(0, 3)) : '');
       // (back as the other phases want it: both unhurt, nobody in thorns)
       await h.eval("G.combat.untemp('thornarmor'); 1");
       await g.eval("G.combat.untemp('thornarmor'); window.__keep = 0; G.game.dev = { god: true, speed: 1 }; G.player.hp = G.player.stats.maxHp; 1");
     });
     await phase('rejoin', async () => {
+      // (the host's foes held still meanwhile: one that falls while the guest is away or coming back pays the guest its coins and may drop
+      // something - its coins and the host's list of things would no longer be the ones the line was lost with. devmode.js freeze)
+      await h.eval('G.game.dev = { god: true, speed: 1, freeze: true }; 1');
       // the host's copy of the guest (K.saved, every 20 s): wait for a fresh one, then change something on the guest at once, then lose the line
       await h.eval('window.__svN = 0; if (!window.__svW) { window.__svW = 1; const f = G.Coop.handlers.sv; G.Coop.handlers.sv = function () { window.__svN++; return f.apply(this, arguments); }; } 1');
       await h.until('window.__svN > 0', 30000);
-      pre = await g.J(`const FG = G.Forge, it = FG.rerollTargets()[0]; let o = null; if (it) { const c = FG.roll(it, 0); o = { id: it.id, rr: it.rr | 0 }; } return { me: SA.me(), roll: o, save: SA.save() };`);
+      // (a coin got a moment before - a kill pays one - and its copy sent: the reroll is paid well within the 0.1 s the gains are held to, and
+      // the page closed at once. What is paid still goes before the page is gone: client.js saveMe)
+      pre = JSON.parse(await g.eval(`(async () => { G.game.run.coins += 3; await new Promise((r) => setTimeout(r, 15));
+        const FG = G.Forge, it = FG.rerollTargets()[0]; let o = null; if (it) { const c = FG.roll(it, 0); o = { id: it.id, rr: it.rr | 0 }; } return JSON.stringify({ me: SA.me(), roll: o, save: SA.save() }); })()`));
       const lvBefore = await h.eval('G.game.enrage.lv');
       const gid0 = await guestId();
       await g.close();
@@ -501,7 +524,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       await sleep(1500);
       const post = await g.J('return { me: SA.me(), save: SA.save(), w: SA.world(), fp: G.Coop.fpOk };');
       const wh = await h.J('return SA.world();');
-      rec('8.rejoin.world', 'same', post.fp === true && post.w.area === wh.area && post.w.stage === wh.stage && post.w.seed === wh.seed, 'back in: the same area and world', [wh.area, wh.stage, wh.fp], [post.w.area, post.w.stage, post.w.fp]);
+      rec('8.rejoin.world', 'same', post.fp === true && post.w.area === wh.area && post.w.stage === wh.stage && post.w.seed === wh.seed, 'back in: the same area and world', [wh.area, wh.stage, wh.fp], [post.w.area, post.w.stage, post.w.fp], 'its own check as it came in (K.fpOk): ' + post.fp + ', now ' + wh.fi + ' / ' + post.w.fi);
       rec('8.rejoin.class', 'own', post.me.cls === pre.me.cls, 'back in: the same class', pre.me.cls, post.me.cls);
       rec('8.rejoin.coins', 'own', post.me.coins === pre.me.coins, 'back in: the coins it had when the line was lost (a reroll paid just before: within the 20 s between copies)', pre.me.coins, post.me.coins);
       if (pre.roll) {
@@ -517,7 +540,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       rec('8.rejoin.records', 'own', post.save.runs === pre.save.runs, 'back in: the save does not count a second run (records.runs)', pre.save.runs, post.save.runs);
       const lvNow = await h.eval('G.game.enrage.lv');
       rec('2.enrage.rejoin', 'same', post.me.en.lv === lvNow, "back in: the enrage the host's foes are at (the guest takes the host's blows times its own GM.enrage.dmg)", lvNow + ' (was ' + lvBefore + ')', post.me.en.lv);
-      console.log('     guest ids', gid0, '->', await guestId(), '/ the guest\'s lanterns spent before and after', pre.me.lanterns, post.me.lanterns, '/ revives', pre.me.revives, post.me.revives);
+      console.log('     guest ids', gid0, '->', await guestId(), '/ the guest\'s lanterns spent before and after', pre.me.lanterns, post.me.lanterns, '/ revives', pre.me.revives, post.me.revives, '/ downs since the page was up', str(await g.J('return window.__dn || null;')));
+      await h.eval('G.game.dev = { god: true, speed: 1 }; G.game.enemyTimeScale = 1; 1');
       await h.eval('for (const e of G.enemies.list) if (e.alive) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: "clear" }, 0); } G.game.clearArea(); SA.play()');
       await sleep(1500);
     });

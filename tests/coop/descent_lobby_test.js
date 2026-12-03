@@ -95,17 +95,21 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const c1 = await J(h, "const rp = G.Coop.players.get(1); return { cls: rp.cls, body: rp.body && rp.body.cls, w: rp.w, panel: /重装兵/.test(document.getElementById('coop-hall').textContent) };");
     check(c1.cls === 'heavy' && c1.body === 'heavy' && c1.w === gw && c1.panel, 'the guest changed class at the bench: its body is dressed for it on the host, its kit\'s gun in hand, the panel says so ' + JSON.stringify(c1));
     await h.eval("G.Lobby.setClass('mage'); 1");
-    await g.until("G.Coop.players.get(0).cls === 'mage'", 10000).catch(() => {});
-    check(await g.eval("G.Coop.players.get(0).cls === 'mage' && G.Coop.players.get(0).body.cls === 'mage'"), 'and the host\'s class the same way on the guest');
+    // (as the other way round: the class comes with the host's next 'p', and the body is dressed for it at the guest's next frame after that
+    // (core.js updateBodies) - so what is waited for is the body, the gun and the panel, not the class alone)
+    const hw = await h.eval('G.player.weapon ? G.player.weapon.id : ""');
+    await g.until(`(() => { const rp = G.Coop.players.get(0); return rp.cls === 'mage' && rp.body && rp.body.cls === 'mage' && rp.w === '${hw}' && /術士/.test(document.getElementById('coop-hall').textContent); })()`, 10000).catch(() => {});
+    const c2 = await J(g, "const rp = G.Coop.players.get(0); return { cls: rp.cls, body: rp.body && rp.body.cls, w: rp.w, panel: /術士/.test(document.getElementById('coop-hall').textContent) };");
+    check(c2.cls === 'mage' && c2.body === 'mage' && c2.w === hw && c2.panel, 'and the host\'s class the same way on the guest: its body, its kit\'s gun in hand, the panel ' + JSON.stringify(c2));
     await h.eval('goTo(-2, 2, -Math.PI / 2 + 0.05)'); // (looking at the guest: a yaw of -pi/2 faces +x)
     await shot(h, 'progress_1_hall.png');
     // ---- the difficulty: the host's ----
     await g.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
-    const gs = await J(g, "return { modal: G.game.state === 'modal', toast: document.getElementById('toasts') ? document.getElementById('toasts').textContent : document.body.textContent.slice(0, 0), d: G.Coop.diff.id };");
-    check(!gs.modal && /ホスト が決める/.test(gs.toast) && gs.d === 'normal', 'the guest at the stele is told the host chooses ' + JSON.stringify(gs));
+    const gs = await J(g, "const w = document.querySelector('#screens .ls-why'), T = document.getElementById('screens').textContent; const b = document.querySelector('#screens [data-d=hard]'); if (b) b.click(); const o = { open: !!document.querySelector('#screens .ls-a'), why: w ? w.textContent : '', recs: /途中の記録/.test(T) || !!document.querySelector('#screens [data-go]'), d: G.Coop.diff.id, run: G.Run.cur.id }; document.querySelector('#ls-close').click(); return o;");
+    check(gs.open && /ホスト が決める/.test(gs.why) && !gs.recs && gs.d === 'normal' && gs.run === 'normal', 'the guest at the stele sees it, is told the host chooses, and cannot change it (no solo records offered) ' + JSON.stringify(gs));
     await h.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
-    check(await h.eval("/難易度を選ぶ/.test(document.getElementById('screens').textContent)"), 'the host at the stele can choose');
-    await h.eval("G.ui.clearScreen(); play(); G.Lobby.setDiff({ id: 'hard', lv: 0 }); 1");
+    check(await h.eval("!document.querySelector('#screens .ls-why') && /仲間全員の碑と昇降機の札も変わる/.test(document.getElementById('screens').textContent)"), 'the host at the stele can choose (told the others follow)');
+    await h.eval("document.querySelector('#screens [data-d=hard]').click(); document.querySelector('#ls-close').click(); play(); 1");
     await g.until("G.Coop.diff.id === 'hard' && G.Run.cur.id === 'hard'", 8000).catch(() => {});
     const gd = await J(g, "return { diff: G.Coop.diff.id, run: G.Run.cur.id, hall: G.game.run && G.game.run.diff && G.game.run.diff.id, hp: G.Lobby.dummies()[0] && G.Lobby.dummies()[0].maxHp, hp1: G.Lobby.dummyHp(G.Lobby.range().power) };");
     check(gd.diff === 'hard' && gd.run === 'hard' && gd.hall === 'hard' && gd.hp === gd.hp1, 'the host chose hard: the guest\'s stele, sign and targets follow ' + JSON.stringify(gd));

@@ -46,8 +46,10 @@
   // the seams the shared game fills in (js/coop): null in solo
   //  canDescend() -> true | false | a reason (string): may the lift leave now; onBoard(on): you stepped on / off the lift; descend(): leave
   //  (instead of solo's start); canSetDiff() -> bool: may the difficulty be changed here; onDiff(d): it was; onClass(id): you changed class;
-  //  bell(): the gathering bell rung; onEnter(): you stand in the hall; onReturn() -> true when it took the way back from a run over itself
-  L.hooks = { canDescend: null, onBoard: null, descend: null, canSetDiff: null, onDiff: null, onClass: null, bell: null, onEnter: null, onReturn: null };
+  //  bell(): the gathering bell rung; onEnter(): you stand in the hall; onReturn() -> true when it took the way back from a run over itself;
+  //  the stele's screen (js/lobby_stele.js): diffWhy() -> the line saying why the difficulty cannot be changed; diffNote() -> a line under
+  //  the lift's difficulty; canResume() -> bool: are the records of runs under way offered
+  L.hooks = { canDescend: null, onBoard: null, descend: null, canSetDiff: null, onDiff: null, onClass: null, bell: null, onEnter: null, onReturn: null, diffWhy: null, diffNote: null, canResume: null };
 
   // the HUD in the hall: nothing of money or of a run's clock (body.in-lobby: game.js setWorld)
   { const st = document.createElement('style'); st.textContent = 'body.in-lobby #coins, body.in-lobby #coin-pops, body.in-lobby #run-meta { display: none !important; }'; document.head.appendChild(st); }
@@ -310,12 +312,25 @@
   }
 
   // ---------------- the signs ----------------
+  // the lift's mark, drawn as the hall's other signs are (line drawings on a 24 grid, js/lobby_bar.js): the cage on its cable, the way down
+  const LIFT_ICON = ['M6.2 21V7.2h11.6V21', 'M4.4 21h15.2', 'M12 2.6v4.6', 'M12 10.2v7.2', 'M9.1 14.5 12 17.4l2.9-2.9'];
+  function liftLine(b, s, y, size, col) {
+    const g = b.g, W = b.c.width, IS = size * 1.12, GAP = size * 0.22, f = (z) => '900 ' + z + 'px ' + FONT;
+    g.font = f(size); let wd = g.measureText(s).width; const room = W - 56 - IS - GAP;
+    if (wd > room) { g.font = f(Math.floor(size * room / wd)); wd = g.measureText(s).width; }
+    const x0 = (W - IS - GAP - wd) / 2;
+    g.save(); g.translate(x0, y - IS / 2); g.scale(IS / 24, IS / 24);
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowColor = col; g.shadowBlur = 10;
+    for (const [c, lw] of [['rgba(8,6,4,0.9)', 3.6], [col, 2.1]]) { g.strokeStyle = c; g.lineWidth = lw; for (const d of LIFT_ICON) g.stroke(new Path2D(d)); g.shadowBlur = 0; }
+    g.restore();
+    g.textAlign = 'left'; g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 10; g.fillText(s, x0 + IS + GAP, y); g.shadowBlur = 0; g.textAlign = 'center';
+  }
   function drawSign(w) {
     const b = w && w.lobbyRefs && w.lobbyRefs.sign; if (!b) return;
     const R = G.Run, D = R.def(), sig = R.key();
     if (b.sig === sig) return; b.sig = sig;
     plate(b, D.col);
-    text(b, `⬇ 昇降機 — ${D.icon} ${R.label()}`, b.c.width / 2, b.c.height * 0.42, 96, D.col, 900);
+    liftLine(b, `昇降機 — ${R.label()}`, b.c.height * 0.42, 96, D.col);
     text(b, `乗って ${LIFT_T} 秒で降下　全 ${D.areas} エリア`, b.c.width / 2, b.c.height * 0.78, 40, '#d8c8a8', 700);
     b.tex.needsUpdate = true;
   }
@@ -512,9 +527,10 @@
   }
   L.closeUI = closeUI;
   const ST = {
+    // (its screen and its card: js/lobby_stele.js)
     stele: {
-      info: () => ({ cat: `今の難易度：${G.Run.label()}`, desc: '新しく潜る難易度を選ぶ。途中の記録から再開する。', action: '調べる' }),
-      use: () => openUI(steleMenu),
+      info: () => L.stele.info(),
+      use: () => L.stele.open(),
     },
     armory: {
       info: () => { const c = G.Classes && G.Classes.of(P().cls); return { cat: c ? `今のクラス：${c.icon} ${c.name}` : '', desc: 'クラスを選ぶと、その場で体と持ち物がそのクラスの初期装備に変わる。', action: '開く' }; },
@@ -590,19 +606,11 @@
   };
   L.prompt = function (best, I) {
     const id = best.id, st = ST[id], s = LA.stations[id] || st, inf = st.info();
-    G.ui.showInteract({ key: 'lobby_' + id + (inf.k || '') + inf.cat, icon: s.icon, name: s.name, rc: RC, cat: inf.cat, desc: inf.desc, action: inf.action });
+    G.ui.showInteract({ key: 'lobby_' + id + (inf.k || '') + inf.cat, icon: inf.icon || s.icon, name: s.name, rc: inf.rc || RC, cat: inf.cat, desc: inf.desc, stats: inf.stats, note: inf.note, action: inf.action });
     if (I.hit('interact')) st.use();
   };
   L.open = function (id) { const st = ST[id]; if (st && L.active) st.use(); };
 
-  function steleMenu() {
-    refog();
-    const gm = GM(), R = G.Run, n = gm.slotsUsed(), lock = !!(L.hooks.canSetDiff && !L.hooks.canSetDiff());
-    G.ui.choice('🗿 難易度の碑', `昇降機は <b style="color:${R.def().col}">${R.def().icon} ${R.label()}</b> で降りる。`, [
-      { icon: '⚔️', label: '新しく潜る — 難易度を選ぶ', sub: lock ? '難易度は、今は変えられない' : '選ぶと、昇降機の札が変わる', disabled: lock, onPick: () => G.ui.difficulty((d) => { L.setDiff(d); closeUI(); G.ui.toast(`⬇️ 昇降機：${R.def().icon} ${R.label()}`, 'good'); }, steleMenu) },
-      { icon: '▶', label: n ? `続きから（${n}件の記録）` : '続きから', sub: n ? '記録を選ぶと、その場で再開する' : '途中の記録はない', disabled: !n, onPick: () => G.ui.slotMenu(steleMenu) },
-    ], closeUI);
-  }
   // the difficulty the lift goes down to (also how a shared game sets the host's)
   L.setDiff = function (d) {
     G.Run.set(d.id, d.lv);
@@ -610,9 +618,12 @@
     if (L.active) { drawSign(G.world); drawBoard(G.world); spawnDummies(); G.ui.setArea('降下口', AREA_SUB); }
     if (L.hooks.onDiff) L.hooks.onDiff(Object.assign({}, G.Run.cur));
   };
-  function armory() {
-    const ex = G.Meta && G.Meta.openClass ? { label: '初期装備・クラスの枝', onClick: (cur) => G.Meta.openClass(cur, armory) } : null;
-    G.Classes.select((id) => { L.setClass(id); closeUI(); const c = G.Classes.of(id); G.ui.toast(`${c.icon} ${c.name}の装備に替えた`, 'good'); }, closeUI, { look: 'solid', goText: 'にする', extra: ex });
+  // the bench: one screen, two tabs (js/hallui.js) - the classes, their kits and branches
+  function armory(cur) {
+    const meta = G.Meta && G.Meta.openClass;
+    const tabs = meta && G.HallUI ? G.HallUI.benchTabs((id, c) => (id === 'tree' ? G.Meta.openClass(c, closeUI, { tabs }) : armory(c))) : null;
+    const ex = meta && !tabs ? { label: '初期装備・クラスの枝', onClick: (c) => G.Meta.openClass(c, armory) } : null;
+    G.Classes.select((id) => { L.setClass(id); closeUI(); const c = G.Classes.of(id); G.ui.toast(`${c.icon} ${c.name}の装備に替えた`, 'good'); }, closeUI, { look: 'solid', goText: 'にする', extra: ex, tabs, cur: typeof cur === 'string' ? cur : null });
   }
   function trainingMenu() {
     G.ui.choice('📘 訓練場', '基本操作（移動・射撃・近接・グラップル・パイルドライバー）、アイテムと投擲物の使い方とホイール、エリアの流れ（約5〜8分）。<br>終わると、降下口へ戻る。', [
@@ -716,7 +727,7 @@
   { const up = G.ui.pause; G.ui.pause = function () {
     up.apply(this, arguments);
     if (!L.active) return;
-    const q = document.querySelector('#p-quit'); if (q) { q.textContent = '🏠 タイトルへ'; q.onclick = () => { G.sfx.ui('click'); GM().toTitle(); }; }
+    const q = document.querySelector('#p-quit'); if (q) { q.textContent = 'タイトルへ'; q.onclick = () => { G.sfx.ui('click'); GM().toTitle(); }; }
     const ft = [...document.querySelectorAll('#screens .panel > div')].find((d) => /^エリア /.test(d.textContent)); if (ft) ft.textContent = '降下口';
   }; }
 

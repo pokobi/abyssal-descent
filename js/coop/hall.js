@@ -474,6 +474,11 @@
       H.onBoard = on ? setAboard : null;
       H.descend = on ? descend : null;
       H.canSetDiff = on ? () => K.role === 'host' && !K.lateInfo : null;
+      // the stele's screen (js/lobby_stele.js): a guest, or one waiting to come into a run under way, sees it but is told why it is not
+      // theirs to change; the host is told the others' stele and sign follow; no solo record is taken up while others are here
+      H.diffWhy = on ? () => (K.lateInfo ? '冒険の途中からは、難易度を変えられない' : `難易度は ${esc((K.players.get(0) || {}).name || '')} が決める`) : null;
+      H.diffNote = on ? () => (K.role === 'host' ? '仲間全員の碑と昇降機の札も変わる' : '') : null;
+      H.canResume = on ? () => false : null;
     };
     syncHooks();
     H.onDiff = (d) => {
@@ -485,19 +490,6 @@
     H.onClass = (id) => { if (inRoom()) K.setClass(id); paint(); };
     H.bell = bell;
     H.onReturn = () => { if (!K.live && !inRoom()) return false; backToHall(null); return true; };
-    // the stele: the host's (one waiting to come into a run under way, or a guest, is told so)
-    const stele0 = S.stele.use, steleInfo0 = S.stele.info;
-    S.stele.info = () => (!inRoom() ? steleInfo0() : { cat: `今の難易度：${G.Run.label()}`, desc: K.role === 'host' ? '仲間と降りる難易度を選ぶ。全員の碑と昇降機の札が変わる。' : '難易度は、最初にいた人が選ぶ。', action: K.role === 'host' ? '調べる' : '見る' });
-    S.stele.use = () => {
-      if (!inRoom()) return stele0();
-      if (inRoom() && K.lateInfo) { snd('ui', 'deny'); G.ui.toast('🗿 冒険の途中からは、難易度を変えられない', ''); return; }
-      if (inRoom() && K.role !== 'host') { snd('ui', 'deny'); G.ui.toast(`🗿 難易度は ${esc((K.players.get(0) || {}).name || '')} が決める — 今は ${G.Run.label()}`, ''); return; }
-      holdGame(); snd('ui', 'open');
-      G.ui.choice('🗿 難易度の碑', `昇降機は <b style="color:${G.Run.def().col}">${G.Run.def().icon} ${G.Run.label()}</b> で降りる。${inRoom() ? '<br>仲間全員の碑と札も変わる。' : ''}`, [
-        { icon: '⚔️', label: '難易度を選ぶ', sub: '選ぶと、昇降機の札が変わる', onPick: () => G.ui.difficulty((d) => { LB().setDiff(d); freeGame(); G.ui.toast(`⬇️ 昇降機：${G.Run.def().icon} ${G.Run.label()}`, 'good'); }, () => S.stele.use()) },
-        { icon: '↩', label: 'やめる', onPick: () => freeGame() },
-      ], () => freeGame());
-    };
     // the training is for one: not while others are here
     const trInfo0 = S.training.info, trUse0 = S.training.use;
     S.training.info = () => (!inRoom() ? trInfo0() : { cat: '訓練（チュートリアル）', desc: '仲間といる間は入れない。', action: '調べる' });

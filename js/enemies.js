@@ -1610,10 +1610,14 @@
         const ox = this.pos.x - o.pos.x, oz = this.pos.z - o.pos.z; const d2 = ox * ox + oz * oz;
         const rr = this.radius + o.radius;
         if (d2 < rr * rr && d2 > 0.0001) { const d = Math.sqrt(d2); const push = (rr - d) / rr * 6; dx += ox / d * push; dz += oz / d * push; }
+        // (on the very same spot there is no way apart: the one first in the list steps back along its facing, the other forward along its own)
+        else if (d2 <= 0.0001) { const k = E.list.indexOf(this) < E.list.indexOf(o) ? -6 : 6; dx += Math.sin(this.yaw) * k; dz += Math.cos(this.yaw) * k; }
       }
       // keep out of the player's body
       const px = this.pos.x - P.pos.x, pz = this.pos.z - P.pos.z, pd = Math.hypot(px, pz), pr = this.radius + 0.45;
       if (pd < pr && pd > 0.001 && Math.abs(this.pos.y - P.pos.y) < 1.8) { dx += px / pd * (pr - pd) * 10; dz += pz / pd * (pr - pd) * 10; }
+      // (right on the player's spot there is no way out to push it: it steps back along its facing - else it stays there, its blows never meeting)
+      else if (pd <= 0.001 && Math.abs(this.pos.y - P.pos.y) < 1.8) { dx -= Math.sin(this.yaw) * pr * 10; dz -= Math.cos(this.yaw) * pr * 10; }
       this.mv = U.damp(this.mv, Math.min(1, Math.hypot(mx, mz) * speed / Math.max(1, this.speed)), 8, dt);
       this.walk += Math.hypot(dx, dz) * dt * (3.2 / Math.max(0.6, this.model.scale));
       if (this.burrowed) {

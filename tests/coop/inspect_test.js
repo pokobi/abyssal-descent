@@ -160,6 +160,14 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await a.until('!!G.Coop.Inspect.last', 8000).catch(() => {});
     check(await a.eval('seen(G.Coop.Inspect.last)') === await b.eval('ids(G.Coop.Inspect.snap())'), 'the guest asks the host in a run: the host\'s own');
     await a.eval('G.Coop.Inspect.close(true); play()');
+    // (the pause menu's status sheet in a shared run: drawn in its overlay, not in #screens - it stays up, core.js unstick sees it as a screen)
+    await a.eval("G.game.state = 'paused'; G.ui.pause(); document.getElementById('p-status').click(); 1");
+    const tS = await a.eval('G.game.time'); await sleep(2500);
+    const st = await J(a, "return { open: G.ui.statusOpen(), state: G.game.state, back: !!document.getElementById('st-back') };");
+    check(st.open && st.state === 'paused' && st.back && await a.eval(`G.game.time > ${tS} + 0.5`), 'the status sheet from the pause menu in a run stays up (the game going on meanwhile) ' + JSON.stringify(st));
+    await a.eval("document.getElementById('st-back').click(); 1"); await sleep(300);
+    check(await a.eval("!G.ui.statusOpen() && !!document.getElementById('p-resume')"), 'its back button: the pause menu again');
+    await a.eval('play()');
 
     // ---- 5. the runs together: run 1 down to area 2, everyone down ----
     await b.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.transitioning = false; G.game.enterArea(2, 'combat'); 1");

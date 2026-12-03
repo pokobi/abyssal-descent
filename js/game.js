@@ -61,7 +61,7 @@
     G.combat.init(); G.Elem.init(); G.enemies.init(); G.Areas.init(); G.Depth.init(); G.Rooms2.init(); G.MidSave.init(); Object.assign(G.Areas.TYPES, G.Rooms2.TYPES); G.abilities.init(); G.bosses.init(); G.ui.init(); G.bindBuffs(); G.Dev && G.Dev.init();
     GM.hookFpsCapSetting();
     I.el = renderer.domElement;
-    renderer.domElement.addEventListener('click', () => { if (GM.state === 'playing' && !I.locked) I.requestLock(); });
+    renderer.domElement.addEventListener('click', () => { if (GM.state === 'playing' && !I.locked && !I.free) I.requestLock(); }); // (I.free: the pointer let out by a held Alt, freeptr.js - a click on nothing does nothing)
     G.on('lockchange', onLock);
     G.on('lockerror', () => { if (GM.debug) return; if (GM.state === 'paused' || GM.state === 'resuming' || GM.state === 'playing') { GM.state = 'paused'; G.ui.clickToResume(); } });
     window.addEventListener('resize', onResize); onResize();
@@ -2617,6 +2617,8 @@
 
   // ---------------- pause / lock ----------------
   function onLock(locked) {
+    // the pointer let out by a held Alt (freeptr.js): the game goes on, unpaused
+    if (!locked && I.free) return;
     if (locked) {
       if (GM.state === 'paused' || GM.state === 'resuming' || GM.state === 'buff' || GM.state === 'modal') { GM.state = 'playing'; G.ui.clearScreen(); G.sfx.resume(); }
     } else if ((GM.state === 'playing' || GM.state === 'resuming') && performance.now() - (GM.escCloseT || -1e9) < 900) {

@@ -685,11 +685,13 @@
     PV.view.frame([{ ctx: PV.ctx, draw: (R) => R.render(PV.scene, PV.cam) }], now);
   };
   // opts (the hall of descent's bench, lobby.js): look - the screen's backdrop; goText - what the button after the class's name says;
-  // extra - { label, onClick(cur) } a further button
+  // extra - { label, onClick(cur) } a further button; tabs - the bench's tabs (js/hallui.js H.benchTabs), this screen its first;
+  // cur - the class shown first
   CL.select = function (onPick, back, opts) {
     opts = opts || {};
-    const UI = G.ui, HU = G.Lobby && G.Lobby.active && G.HallUI; let cur = CL.last();
-    const s = UI.screen(`<div class="cls-wrap"><h2 class="df-title${HU ? ' hs-h' : ''}">${HU ? HU.ic('armory', 'hs-big') : ''}クラスを選択</h2>
+    const UI = G.ui, HU = G.Lobby && G.Lobby.active && G.HallUI, T = HU && opts.tabs; let cur = (opts.cur && CL.of(opts.cur) && opts.cur) || CL.last();
+    const head = T ? HU.title('armory', '装備台') + T.html('select') : `<h2 class="df-title${HU ? ' hs-h' : ''}">${HU ? HU.ic('armory', 'hs-big') : ''}クラスを選択</h2>`;
+    const s = UI.screen(`<div class="cls-wrap">${head}
       <div class="cls-main"><div class="cls-list"></div>
         <div class="cls-view"><div class="cls-model"><div class="cls-host"></div><div class="cls-hint">ドラッグで回転</div></div><div class="cls-detail"></div></div></div>
       <div class="cls-foot"><span class="cls-note">拾った物はどのクラスでも使える。</span><span>${opts.extra ? `<button class="btn" id="cls-extra">${esc(opts.extra.label)}</button> ` : ''}<button class="btn" id="cls-back" data-esc>↩ ${HU ? HU.leaveWord(back) : '戻る'}</button> <button class="btn primary" id="cls-go"></button></span></div></div>`, opts.look !== undefined ? opts.look : G.game.state === 'title' ? '' : 'solid'); // (from the end of the tutorial: over the game, not see-through)
@@ -723,6 +725,7 @@
     s.querySelector('#cls-go').onclick = go;
     s.querySelector('#cls-back').onclick = () => { done(); G.sfx.ui('back'); if (back) back(); };
     { const x = s.querySelector('#cls-extra'); if (x) x.onclick = () => { done(); G.sfx.ui('open'); opts.extra.onClick(cur); }; }
+    if (T) T.wire(s, 'select', () => cur, done);
     show();
     return s;
   };

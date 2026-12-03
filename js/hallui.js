@@ -50,7 +50,6 @@
   .hs-ic.hs-big{width:30px;height:30px;color:#e2cd9c}
   .hs-ic.hs-big svg{stroke-width:1.35}
   .panel h2.hs-h,.cls-wrap h2.hs-h,.cx-head h2.hs-h{display:flex;align-items:center;justify-content:center;gap:12px}
-  .cx-head h2.hs-h{justify-content:flex-start}
   .btn .hs-ic{width:17px;height:17px;margin-right:6px;vertical-align:-.25em;color:inherit}
   .btn.primary .hs-ic svg{filter:none}
   .mt-ic .hs-ic{width:24px;height:24px}
@@ -76,8 +75,18 @@
   /* a phone: buttons a finger presses, and the foot kept in view at the bottom while the screen scrolls */
   html.m .hs-opt{min-height:64px}
   html.m :is(.mt-wrap,.mc-wrap,.set-panel) :is(.mt-foot,.hs-foot){position:sticky;bottom:-14px;z-index:3;margin-left:-16px;margin-right:-16px;padding:10px 16px 14px;
-    background:linear-gradient(180deg,rgba(20,18,14,0),rgba(20,18,14,.96) 28%,rgba(17,15,12,.98))}
+    background:linear-gradient(180deg,#1a1712,#110f0c);border-top:1px solid rgba(170,138,84,.32);box-shadow:0 -10px 14px -6px rgba(0,0,0,.7)}
   html.m :is(.mt-foot,.hs-foot) .btn{min-height:46px}
+  /* the tabs of one screen (the bench's: its classes, their branches) - words on a rule, the one open lit and underlined in gold */
+  .hs-tabs{display:flex;justify-content:center;gap:4px;margin:4px auto 10px;border-bottom:1px solid rgba(170,138,84,.28);width:min(560px,100%)}
+  .hs-tab{pointer-events:auto;cursor:pointer;position:relative;flex:1 1 0;padding:9px 14px 10px;font:inherit;font-size:14.5px;font-weight:700;letter-spacing:.1em;color:#a89a7e;background:none;border:0;
+    transition:color .12s,background .12s}
+  .hs-tab:hover{color:#efdcaa;background:linear-gradient(180deg,rgba(201,164,92,0),rgba(201,164,92,.08))}
+  .hs-tab.on{color:#f3e3bd;background:linear-gradient(180deg,rgba(201,164,92,0),rgba(201,164,92,.12))}
+  .hs-tab.on::after{content:'';position:absolute;left:12%;right:12%;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--gold2),transparent)}
+  .cls-wrap .hs-tabs{margin-top:0}
+  .mc-wrap.hs-tabbed > h2.hs-h{margin-bottom:4px}
+  html.m .hs-tab{min-height:44px;font-size:14px}
   `;
   { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
 
@@ -90,6 +99,16 @@
     if (G.game) G.game.escCloseT = performance.now();
     b.click();
   }, true);
+
+  // ---------------- the bench's two tabs: the classes (classes.js CL.select), their kits and branches (meta.js M.openClass) ----------------
+  // go(id, cls): open that tab on that class. The two are one screen: its heading, these tabs, one button that leaves for the hall
+  const BENCH = [['select', 'クラスの選択'], ['tree', '初期装備・クラスの枝']];
+  H.benchTabs = (go) => ({
+    go,
+    html: (on) => `<div class="hs-tabs" role="tablist">${BENCH.map(([id, t]) => `<button class="hs-tab${id === on ? ' on' : ''}" role="tab" data-hstab="${id}">${t}</button>`).join('')}</div>`,
+    // (wired on the screen s: a tab other than the open one, after leave() - the screen's own keys let go)
+    wire: (s, on, cls, leave) => s.querySelectorAll('[data-hstab]').forEach((b) => { b.onclick = () => { if (b.dataset.hstab === on) return; if (leave) leave(); sfx('click'); go(b.dataset.hstab, cls()); }; }),
+  });
 
   // ---------------- the firing range ----------------
   H.range = function (close) {

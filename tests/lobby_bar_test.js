@@ -1,12 +1,16 @@
 'use strict';
-// The hall of descent's row of menus (js/lobby_bar.js): shown at the top right while walking the hall, and nowhere else (the title, a
-// screen open, the training, a run); Alt+1..9 open each screen from the left, and the number is not also a weapon's key; Alt held lets
-// the pointer out (the game stands as under a screen) and letting go asks for the lock again; a click on a sign while Alt is held opens
-// its screen; the window lost with Alt held pauses; Alt cannot be set to an action in the key settings and a save with an action on it
-// gets that action's defaults back; on a phone the row is a set of buttons a finger can press, clear of the phone's own buttons and the
-// HUD, wide and narrow, with the shared game's button too, and gone while the phone is upright.
-// (headless, the pointer lock cannot be had: the page is in debug, and the lock is stood in for where it is asked for. The real lock -
-// let go of Alt, the view back without a click - was seen in a headed Chrome when this was made)
+// Alt held on a PC (js/freeptr.js) and the hall's row of menus (js/lobby_bar.js).
+// The row: at the top right while walking the hall, and nowhere else (the title, a screen open, going down, the training); Alt+1..9 open
+// each screen from the left, and the number is not also a weapon's key; a click on a sign while Alt is held opens its screen; Alt cannot be
+// set to an action in the key settings and a save with an action on it gets that action's defaults back.
+// Alt held, in the hall and in a run: the pointer out of its lock and the game goes on (time runs, the foes move, the keys move you), only
+// the view and the mouse's buttons are left out (no turning, no firing, the wheel takes up nothing); the HUD's weapon slots, skill tiles
+// and, in a run, a bag and a pause sign are pressed with the pointer; let go, the lock is asked for again at once; with a screen up Alt
+// does nothing; the window lost with Alt held pauses.
+// On a phone the row is a set of buttons a finger can press, clear of the phone's own buttons and the HUD, wide and narrow, with the shared
+// game's button too, and gone while the phone is upright.
+// (headless, the pointer lock cannot be had: the lock is stood in for where it is asked for. The real lock - let go of Alt, the view back
+// without a click, walking with Alt held - is seen in a headed Chrome)
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -46,21 +50,26 @@ const PORT = +process.env.COOP_PORT || 9987;
     check(b1.r[2] > 1400 && b1.r[1] < 40, 'at the top right');
     check(b1.signs.every(Boolean), 'each sign a line drawing, no emoji');
 
-    // ---- Alt held: the pointer out, the row lit; let go: the lock asked for again, the view back
-    await p.eval('__asked = 0; __exits = 0; 1');
-    await key('rawKeyDown', 'AltLeft', true); await settle();
-    const a1 = await J("return Object.assign(bar(), { st: G.game.state, locked: G.input.locked, exits: __exits, held: G.Lobby.bar.alt(), names: getComputedStyle(document.querySelector('#lbar .lb-n')).opacity, op: getComputedStyle(document.getElementById('lbar')).opacity });");
-    check(a1.held && a1.alt && a1.st === 'modal' && !a1.locked && a1.exits === 1, 'Alt held: the pointer let out of its lock, the game stands (no turning, no firing) ' + JSON.stringify(a1));
-    check(+a1.names > 0.5 && +a1.op > 0.9, 'and the row is lit, with its names');
+    // ---- Alt held: the pointer out, the row lit, the game going on; let go: the lock asked for again, the view back
+    // (not in debug here: a pause on losing the lock would show)
+    await p.eval('__asked = 0; __exits = 0; G.game.debug = false; 1');
+    const t0 = await p.eval('G.game.time');
+    await key('rawKeyDown', 'AltLeft', true); await settle(); await sleep(300);
+    const a1 = await J("return Object.assign(bar(), { st: G.game.state, locked: G.input.locked, exits: __exits, held: G.Lobby.bar.alt(), t: G.game.time, names: getComputedStyle(document.querySelector('#lbar .lb-n')).opacity, op: getComputedStyle(document.getElementById('lbar')).opacity, btns: document.querySelectorAll('#hud .fp-btn').length });");
+    check(a1.held && a1.alt && a1.st === 'playing' && !a1.locked && a1.exits === 1, 'Alt held: the pointer let out of its lock, the game still in play ' + JSON.stringify(a1));
+    check(a1.t > t0 + 0.2, 'and time goes on ' + JSON.stringify([t0, a1.t]));
+    check(+a1.names > 0.5 && +a1.op > 0.9, 'the row is lit, with its names');
+    check(a1.btns >= 3, 'the HUD\'s slots and tiles are marked as pressable ' + a1.btns);
     await key('keyUp', 'AltLeft', false); await settle();
-    const a2 = await J("return Object.assign(bar(), { st: G.game.state, locked: G.input.locked, asked: __asked, held: G.Lobby.bar.alt(), scr: document.querySelectorAll('#screens > *').length });");
-    check(!a2.held && a2.st === 'playing' && a2.locked && a2.asked === 1 && a2.scr === 0, 'Alt let go: the lock asked for again at once, back in play ' + JSON.stringify(a2));
+    const a2 = await J("return Object.assign(bar(), { st: G.game.state, locked: G.input.locked, asked: __asked, held: G.Lobby.bar.alt(), scr: document.querySelectorAll('#screens > *').length, btns: document.querySelectorAll('#hud .fp-btn').length });");
+    check(!a2.held && a2.st === 'playing' && a2.locked && a2.asked === 1 && a2.scr === 0 && !a2.btns, 'Alt let go: the lock asked for again at once, back in play ' + JSON.stringify(a2));
     check(a2.on && !a2.alt, 'the row back to its faint self');
     const dim = await p.eval("+getComputedStyle(document.getElementById('lbar')).opacity");
     check(dim < 0.8, 'faint while walking ' + dim);
+    await p.eval('G.game.debug = true; 1');
 
     // ---- Alt+n: each screen
-    const close = "(document.querySelector('#screens :is(#c-cancel, #cx-back, #s-back, #cls-back, #fr-back, #df-back, #kc-back, #mt-back, #hs-back)') || { click() {} }).click(); if (G.InvUI.isOpen()) G.InvUI.close(); 1";
+    const close = "(document.querySelector('#screens :is(#c-cancel, #cx-back, #s-back, #cls-back, #fr-back, #df-back, #kc-back, #mt-back, #hs-back, #ls-close)') || { click() {} }).click(); if (G.InvUI.isOpen()) G.InvUI.close(); 1";
     const SEEN = { stele: "/難易度の碑/.test(T)", armory: "!!document.querySelector('#screens .cls-wrap, #cls-back')", merit: "document.querySelectorAll('#screens > *').length > 0", codex: "!!document.querySelector('#cx-back')", range: "/試し撃ち/.test(T)", training: "/訓練場/.test(T)", bell: "/フレンド/.test(T)", bag: "G.InvUI.isOpen()", settings: "!!document.querySelector('#s-back')" };
     for (let i = 0; i < b1.list.length; i++) {
       const it = b1.list[i];
@@ -101,17 +110,25 @@ const PORT = +process.env.COOP_PORT || 9987;
     check(!bl.held && bl.st === 'paused' && bl.pause && !bl.on, 'the window lost with Alt held: the hold ends, the pause menu ' + JSON.stringify(bl));
     check((await p.eval('G.game.state')) === 'paused', 'and letting go of Alt after does not take the game out of it');
 
-    // ---- where it is not shown
+    // ---- where it is not shown; where Alt does nothing
     await p.eval('play()'); await settle();
     await p.eval("G.game.transitioning = true; 1"); await settle();
     const hid1 = (await J('return bar();')).on;
+    await key('rawKeyDown', 'AltLeft', true); await settle();
+    const hid1s = await J('return { st: G.game.state, free: !!G.input.free };');
+    await key('keyUp', 'AltLeft', false);
     await p.eval("G.game.transitioning = false; G.game.stage = 'tutorial'; 1"); await settle();
     const hid2 = (await J('return bar();')).on;
-    await key('rawKeyDown', 'AltLeft', true); await settle();
-    const hid2s = await p.eval('G.game.state');
-    await key('keyUp', 'AltLeft', false);
     await p.eval("G.game.stage = 'lobby'; play()"); await settle();
-    check(!hid1 && !hid2 && hid2s === 'playing', 'not while going down, nor out of the hall (the training): Alt does nothing there ' + JSON.stringify([hid1, hid2, hid2s]));
+    check(!hid1 && !hid2 && hid1s.st === 'playing' && !hid1s.free, 'no row going down, nor out of the hall; going down, Alt does nothing ' + JSON.stringify([hid1, hid2, hid1s]));
+    // a screen up (the bag): Alt does nothing
+    await p.eval('G.InvUI.open(null); 1'); await settle();
+    await key('rawKeyDown', 'AltLeft', true); await settle();
+    const inv1 = await J('return { st: G.game.state, free: !!G.input.free, bag: G.InvUI.isOpen() };');
+    await key('keyUp', 'AltLeft', false); await settle();
+    const inv2 = await J('return { st: G.game.state, bag: G.InvUI.isOpen() };');
+    check(inv1.st === 'inv' && !inv1.free && inv1.bag && inv2.bag && inv2.st === 'inv', 'the bag open: Alt does nothing, the bag stays ' + JSON.stringify([inv1, inv2]));
+    await p.eval('G.InvUI.close(); play()'); await settle();
 
     // ---- Alt is no action's key
     const kb = await J(`const I = G.input, S = G.save.data.settings; S.keys = { jump: ['AltLeft', null], reload: ['KeyR', 'AltRight'] }; I.applyBinds();
@@ -124,14 +141,94 @@ const PORT = +process.env.COOP_PORT || 9987;
     check(!kc.any && kc.wait, 'the key settings: Alt pressed for a slot is not taken, the slot still waits ' + JSON.stringify(kc));
     await p.eval("document.querySelector('#kc-back').click(); 1"); await sleep(200);
 
-    // ---- a run: no row, Alt does nothing
-    await p.eval("G.ui.clearScreen(); G.renderer.compile = () => {}; G.game.startRun({ id: 'normal', lv: 0 }, 0); G.game.dev = { god: true, speed: 1 }; 1");
-    await p.running(); await p.eval('play()'); await settle();
-    const run1 = await J('return bar();');
+    // ---- a button the HUD carries (a task card's own, as the training's): pressed with the pointer while Alt is held, not otherwise
+    await p.eval("play(); window.__hb = 0; const b = document.createElement('button'); b.id = 'hb-test'; b.textContent = '飛ばす'; b.onclick = () => __hb++; document.getElementById('hud-tl').appendChild(b); 1"); await settle();
+    const hbPt = await J("const b = document.getElementById('hb-test').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, getComputedStyle(document.getElementById('hb-test')).pointerEvents];");
     await key('rawKeyDown', 'AltLeft', true); await settle();
-    const run2 = await p.eval('G.game.state');
-    await key('keyUp', 'AltLeft', false);
-    check(!run1.on && run2 === 'playing', 'in a run: no row, and Alt does nothing ' + JSON.stringify([run1, run2]));
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.send('Input.dispatchMouseEvent', { type, x: hbPt[0], y: hbPt[1], button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1, modifiers: 1 });
+    await sleep(200);
+    const hb = await J("return { n: __hb, focus: document.activeElement && document.activeElement.id, free: !!G.input.free };");
+    await key('keyUp', 'AltLeft', false); await settle();
+    check(hbPt[2] === 'none' && hb.n === 1 && hb.focus !== 'hb-test' && hb.free, 'a button on the HUD: no click without Alt, pressed with Alt held, keeping no focus ' + JSON.stringify([hbPt[2], hb]));
+    await p.eval("document.getElementById('hb-test').remove(); 1");
+
+    // ---- a run: no row while walking; Alt held: the game goes on, the HUD pressed with the pointer, a bag and a pause sign
+    await p.eval("G.ui.clearScreen(); G.renderer.compile = () => {}; G.game.startRun({ id: 'normal', lv: 0 }, 0); G.game.dev = { god: true, speed: 1 }; 1");
+    await p.running(); await p.eval('play()'); await settle(); await sleep(800);
+    const run1 = await J('return bar();');
+    check(!run1.on, 'in a run, walking: no row ' + JSON.stringify(run1));
+    const mouse = (type, x, y, extra) => p.send('Input.dispatchMouseEvent', Object.assign({ type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1, modifiers: 1 }, extra || {}));
+    const clickAt = async (pt, extra) => { await mouse('mouseMoved', pt[0], pt[1]); await mouse('mousePressed', pt[0], pt[1], extra); await sleep(60); await mouse('mouseReleased', pt[0], pt[1], extra); };
+    const ctr = (sel) => J(`const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
+    const snap = "const P = G.player, w = P.weapon; return { st: G.game.state, free: !!G.input.free, locked: G.input.locked, t: G.game.time, x: P.pos.x, z: P.pos.z, yaw: P.yaw, pitch: P.pitch, mag: w ? w.mag : -1, melee: !!P.meleeMode, wIdx: P.wIdx, foes: G.enemies.list.filter((e) => e.alive).map((e) => [e.pos.x, e.pos.y, e.pos.z]), asked: __asked };";
+    await p.eval('__asked = 0; __exits = 0; G.game.debug = false; 1');
+    const r0 = await J(snap);
+    await key('rawKeyDown', 'AltLeft', true); await settle();
+    const r1 = await J(snap + '');
+    const rb = await J("return Object.assign(bar(), { list: G.Lobby.bar.list().map((x) => x.id).join(), run: document.getElementById('lbar').classList.contains('run'), r: (() => { const a = document.getElementById('lbar').getBoundingClientRect(), b = document.getElementById('hud-tr').getBoundingClientRect(); return { top: a.top, trBottom: b.bottom, right: a.right }; })() });");
+    check(r1.free && r1.st === 'playing' && !r1.locked, 'a run, Alt held: the pointer out, still in play ' + JSON.stringify(r1).slice(0, 200));
+    check(rb.on && rb.run && rb.list === 'bag,pause' && rb.r.top >= rb.r.trBottom && rb.r.right > 1400, 'a bag and a pause sign at the top right, under the coins and the time ' + JSON.stringify(rb));
+    // the mouse moved: the view stays; a click on nothing: no shot, no lock asked for; the wheel: no weapon taken up
+    await mouse('mouseMoved', 300, 300); await mouse('mouseMoved', 900, 600); await mouse('mouseMoved', 1300, 200);
+    await clickAt([800, 450]); await clickAt([800, 450], { button: 'right' });
+    await p.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 800, y: 450, deltaX: 0, deltaY: 120, modifiers: 1 });
+    // walking with Alt held
+    await key('rawKeyDown', 'KeyW', true); await sleep(700); await key('keyUp', 'KeyW', true); await settle();
+    const r2 = await J(snap);
+    const moved = r2.foes.some((f, i) => r1.foes[i] && Math.hypot(f[0] - r1.foes[i][0], f[1] - r1.foes[i][1], f[2] - r1.foes[i][2]) > 0.05);
+    check(r2.free && r2.t > r1.t + 0.5, 'time goes on ' + JSON.stringify([r1.t, r2.t]));
+    check(moved || !r1.foes.length, 'the foes move ' + r1.foes.length);
+    check(Math.hypot(r2.x - r1.x, r2.z - r1.z) > 0.5, 'W walks ' + JSON.stringify([[r1.x, r1.z], [r2.x, r2.z]]));
+    check(r2.yaw === r1.yaw && r2.pitch === r1.pitch, 'the mouse turns nothing ' + JSON.stringify([r1.yaw, r2.yaw]));
+    check(r2.mag === r1.mag && r2.asked === 0, 'a click on nothing fires nothing and does not take the lock ' + JSON.stringify([r1.mag, r2.mag, r2.asked]));
+    check(r2.wIdx === r1.wIdx && r2.melee === r1.melee, 'the wheel takes up nothing');
+    // a weapon's slot: the melee weapon (3), then the gun (1)
+    const s3 = await ctr('#weapon-slots .wslot.fp-btn:last-child'), s1 = await ctr('#weapon-slots .wslot.fp-btn');
+    await clickAt(s3); await sleep(700);
+    const r3 = await J(snap);
+    await clickAt(s1); await sleep(900);
+    const r4 = await J(snap);
+    check(r3.melee && !r4.melee && r4.free, 'the weapon slots, pressed: the melee weapon taken up, then the gun ' + JSON.stringify([r3.melee, r4.melee]));
+    // a skill's tile: the skill is used (its wait starts)
+    const ski = await J("const P = G.player; for (let i = 1; i < P.skills.length; i++) if (P.skills[i] && P.skills[i].cd <= 0 && G.ui.abEls[i] && G.ui.abEls[i].classList.contains('fp-btn')) return i; return -1;");
+    if (ski > 0) {
+      const at = await J(`const b = G.ui.abEls[${ski}].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
+      await clickAt(at); await sleep(500);
+      const cd = await J(`const s = G.player.skills[${ski}]; return { cd: s.cd, id: s.id, free: !!G.input.free };`);
+      check(cd.cd > 0 && cd.free, 'a skill\'s tile, pressed: the skill is used ' + JSON.stringify(cd));
+    } else check(false, 'a skill tile to press');
+    // every skill and item on the mouse's buttons and the wheel (no key of the keyboard): the tiles still work when pressed
+    if (ski > 0) {
+      await p.eval(`const S = G.save.data.settings, M = ['Mouse4', 'Mouse5', 'MouseMiddle', 'WheelUp', 'WheelDown'];
+        S.keys = { skill1: [M[0], null], skill2: [M[1], null], skill3: [M[2], null], skill4: [M[3], null], skill5: [M[4], null], item1: [M[0], null], item2: [M[1], null], grenade: [M[2], null], grapple: [M[3], null], ping: [null, null] };
+        G.input.applyBinds(); G.ui.buildAbilityRow(); G.ui.refreshItems && G.ui.refreshItems(); G.player.skills[${ski}].cd = 0; 1`);
+      await settle(); await sleep(300);
+      const bk = await J(`return { b: G.BIND['skill${ski + 1}'].join(), btn: G.ui.abEls[${ski}].classList.contains('fp-btn') };`);
+      const at2 = await J(`const b = G.ui.abEls[${ski}].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
+      await clickAt(at2); await sleep(500);
+      const cd2 = await J(`const s = G.player.skills[${ski}]; return { cd: s.cd, free: !!G.input.free };`);
+      check(!/Key|Digit/.test(bk.b) && bk.btn && cd2.cd > 0 && cd2.free, 'the keys all on the mouse: a skill\'s tile, pressed, still uses the skill ' + JSON.stringify([bk, cd2]));
+      await p.eval('G.save.data.settings.keys = {}; G.input.applyBinds(); G.ui.buildAbilityRow(); 1'); await settle();
+    }
+    // the bag sign, then the pause sign
+    await clickAt(await ctr('#lbar .lb-i[data-id=bag] .lb-ic')); await sleep(400);
+    const bg = await J('return { st: G.game.state, bag: G.InvUI.isOpen(), free: !!G.input.free };');
+    check(bg.bag && bg.st === 'inv' && !bg.free, 'the bag sign opens the bag ' + JSON.stringify(bg));
+    await key('keyUp', 'AltLeft', false); await settle();
+    await p.eval('G.InvUI.close(); play()'); await settle();
+    await key('rawKeyDown', 'AltLeft', true); await settle();
+    await clickAt(await ctr('#lbar .lb-i[data-id=pause] .lb-ic')); await sleep(400);
+    const pz = await J("return { st: G.game.state, menu: !!document.querySelector('#p-resume'), free: !!G.input.free };");
+    check(pz.st === 'paused' && pz.menu && !pz.free, 'the pause sign opens the pause menu ' + JSON.stringify(pz));
+    await key('keyUp', 'AltLeft', false); await settle();
+    check((await p.eval('G.game.state')) === 'paused', 'and letting go of Alt over it leaves it open');
+    await p.eval("document.querySelector('#p-resume').click(); 1"); await sleep(300); await p.eval('play()'); await settle();
+    // let go in a run: the lock asked for again
+    await p.eval('__asked = 0; 1');
+    await key('rawKeyDown', 'AltLeft', true); await settle(); await key('keyUp', 'AltLeft', false); await settle();
+    const r5 = await J(snap + '');
+    check(!r5.free && r5.locked && r5.st === 'playing' && r5.asked === 1 && !(await J('return bar();')).on, 'Alt let go in a run: the lock again, the signs gone ' + JSON.stringify({ free: r5.free, locked: r5.locked, st: r5.st, asked: r5.asked }));
+    await p.eval('G.game.debug = true; 1');
     const errs = p.errs.filter((e) => !/favicon/i.test(e));
     check(!errs.length, 'no errors (PC) ' + errs.slice(0, 3).join(' | ').slice(0, 600));
     await p.close();

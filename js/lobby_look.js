@@ -1763,43 +1763,68 @@
   LL.noLabels = true;
   const LABEL = { near: 3.9, fade: 1.5, k: 0.046, min: 0.36, y: { stele: 3.5, armory: 3.05, merit: 3.3, codex: 3.1, training: 3.75, bell: 4.2 }, out: { armory: 0.8, merit: 0.8, codex: 0.8, training: 1.0 } };
   const LFONT = (px) => '700 ' + px + 'px "Shippori Mincho","Noto Serif JP","Yu Mincho","Hiragino Mincho ProN",serif';
-  function drawLabel(c, icon, name) {
+  // The sign's mark: the same line drawing as the hall's row of menus (js/lobby_bar.js G.Lobby.ICON) - an id with none of its own borrows
+  // one (ICON_AS) - drawn in the plate's gold over a dark edge, its lines thicker than on the screen so that it reads across the hall.
+  // The picture loads after the plate is first written: the plate is written again with it (done(): the texture told)
+  const ICON_AS = { guide: 'training' };
+  const ICON_IMG = {};
+  function iconImg(id, done) {
+    const I = G.Lobby && G.Lobby.ICON, src = I && (I[id] || I[ICON_AS[id]]); if (!src) return null;
+    let e = ICON_IMG[id];
+    if (!e) {
+      const inner = src.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+      const css = '.o{fill:none;stroke:#080604;stroke-width:3.9;stroke-linecap:round;stroke-linejoin:round}.o .f{fill:#080604}' +
+        '.i{fill:none;stroke:#efdcaa;stroke-width:2.15;stroke-linecap:round;stroke-linejoin:round}.i .f{fill:#efdcaa;stroke:none}';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 28 28" width="168" height="168"><style>${css}</style><g class="o">${inner}</g><g class="i">${inner}</g></svg>`;
+      const im = new Image(); e = ICON_IMG[id] = { im, ok: false, wait: [] };
+      im.onload = () => { e.ok = true; for (const f of e.wait.splice(0)) f(); };
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    if (!e.ok && done) e.wait.push(done);
+    return e;
+  }
+  function drawLabel(c, id, name, done) {
     const g = c.getContext('2d'), W = c.width, H = c.height; g.clearRect(0, 0, W, H);
-    g.font = LFONT(92); const tw = g.measureText(name).width + 92 * 1.25 + 18, pw = Math.min(W - 16, tw + 110), x0 = (W - pw) / 2;
+    const ic = iconImg(id, done ? () => { drawLabel(c, id, name); done(); } : null), IS = ic ? 132 : 0, GAP = ic ? 14 : 0;
+    g.font = LFONT(92); const nw = g.measureText(name).width, tw = IS + GAP + nw, pw = Math.min(W - 16, tw + 110), x0 = (W - pw) / 2;
     const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
-    rr(x0, 10, pw, H - 20, 30); const gr = g.createLinearGradient(0, 10, 0, H - 10); gr.addColorStop(0, 'rgba(34,27,20,0.88)'); gr.addColorStop(1, 'rgba(9,7,5,0.9)'); g.fillStyle = gr; g.fill();
+    rr(x0, 10, pw, H - 20, 30); const gr = g.createLinearGradient(0, 10, 0, H - 10); gr.addColorStop(0, 'rgba(34,27,20,0.9)'); gr.addColorStop(1, 'rgba(9,7,5,0.92)'); g.fillStyle = gr; g.fill();
     g.strokeStyle = 'rgba(190,158,94,0.9)'; g.lineWidth = 3.5; g.stroke();
     rr(x0 + 9, 19, pw - 18, H - 38, 22); g.strokeStyle = 'rgba(190,158,94,0.32)'; g.lineWidth = 1.5; g.stroke();
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const s = icon + ' ' + name;
-    g.strokeStyle = 'rgba(8,6,4,0.95)'; g.lineWidth = 7; g.fillStyle = '#efdcaa';
-    if (G.Icons && G.Icons.fillText) G.Icons.fillText(g, s, W / 2, H / 2 + 4, { stroke: 1 }); else { g.strokeText(s, W / 2, H / 2 + 4); g.fillText(s, W / 2, H / 2 + 4); }
+    const tx = (W - tw) / 2;
+    if (ic && ic.ok) g.drawImage(ic.im, tx - 6, H / 2 - IS / 2 - 4, IS, IS);
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(8,6,4,0.95)'; g.lineWidth = 9; g.fillStyle = '#efdcaa';
+    g.strokeText(name, tx + IS + GAP, H / 2 + 4); g.fillText(name, tx + IS + GAP, H / 2 + 4);
   }
   function stationLabels(w, grp) {
     const A = LL._A || lay(), S = (G.Lobby && G.Lobby.LAYOUT && G.Lobby.LAYOUT.stations) || {}, have = (w.lobbyRefs && w.lobbyRefs.stations) || w.lobbyLookStations || {};
     const out = (w._lookLabels = []);
     for (const id in S) {
       const s = S[id]; if (!have[id] || !s.name) continue;
-      const c = document.createElement('canvas'); c.width = 1024; c.height = 192; drawLabel(c, s.icon || '', s.name);
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.userData.own = true;
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
+      let tex = null; drawLabel(c, id, s.name, () => { if (tex) tex.needsUpdate = true; });
+      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.userData.own = true;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, opacity: 0 }));
       const f = FACE[s.face] || 0, o = LABEL.out[id] || 0;
       sp.position.set(s.x + A.ox + Math.sin(f) * o, LABEL.y[id] || (s.h || 2) + 0.8, s.z + A.oz + Math.cos(f) * o);
-      sp.renderOrder = 20; sp.visible = false; sp.name = 'lobby_label_' + id; sp.userData = { id, c, tex, icon: s.icon || '', name: s.name, vis: 1, t: 0 };
+      sp.renderOrder = 20; sp.visible = false; sp.name = 'lobby_label_' + id; sp.userData = { id, c, tex, name: s.name, vis: 1, t: 0 };
       grp.add(sp); out.push(sp);
     }
     // (the hall's serif may come after the hall is built: the plates written again once it is in)
-    if (document.fonts && document.fonts.load) document.fonts.load(LFONT(92)).then(() => { for (const sp of out) { drawLabel(sp.userData.c, sp.userData.icon, sp.userData.name); sp.userData.tex.needsUpdate = true; } }).catch(() => {});
+    if (document.fonts && document.fonts.load) document.fonts.load(LFONT(92)).then(() => { for (const sp of out) { drawLabel(sp.userData.c, sp.userData.id, sp.userData.name); sp.userData.tex.needsUpdate = true; } }).catch(() => {});
   }
   const lv = new THREE.Vector3();
   function labelsFx(w, cp, d) {
     const L = w._lookLabels; if (!L || !L.length) return;
     const P = G.player, eye = P && P.pos ? lv.set(P.pos.x, P.pos.y + 1.6, P.pos.z) : cp;
+    // (a phone's screen is low: its signs a third larger, to be read from as far)
+    const K = document.documentElement.classList.contains('m') ? LABEL.k * 1.35 : LABEL.k;
     for (const sp of L) {
       const u = sp.userData, dd = sp.position.distanceTo(cp);
       u.t -= d; if (u.t <= 0) { u.t = 0.2 + Math.random() * 0.05; u.see = w.los ? w.los(eye, sp.position) : true; }
       u.vis = clamp(u.vis + (u.see ? 1 : -1) * d * 4, 0, 1);
-      const k = clamp((dd - LABEL.near) / LABEL.fade, 0, 1) * u.vis, h = Math.max(LABEL.min, dd * LABEL.k);
+      const k = clamp((dd - LABEL.near) / LABEL.fade, 0, 1) * u.vis, h = Math.max(LABEL.min, dd * K);
       sp.material.opacity = k; sp.visible = k > 0.01; sp.scale.set(h * 1024 / 192, h, 1);
     }
   }
@@ -2006,7 +2031,7 @@
       w.group.add(m); return m;
     };
     const P = LL.plaque, R = A.range, bd = R.board;
-    if (P) { const m = mk(P.w, P.h, 1024, 256, (text, pw, ph) => { text('⬇ 昇降機 — ノーマル', ph * 0.42, 96, '#e8c878'); text('乗って 5 秒で降下　全 8 エリア', ph * 0.78, 40, '#d8c8a8'); }); m.position.set(P.x + A.ox, P.y, P.z + A.oz + 0.008); }
+    if (P) { const m = mk(P.w, P.h, 1024, 256, (text, pw, ph) => { text('昇降機 — ノーマル', ph * 0.42, 96, '#e8c878'); text('乗って 5 秒で降下　全 8 エリア', ph * 0.78, 40, '#d8c8a8'); }); m.position.set(P.x + A.ox, P.y, P.z + A.oz + 0.008); }
     { const bw = num(bd.w, 4.8), m = mk(bw, bw * 0.19, 1024, 196, (text, pw, ph) => { text('的：ふつう　強さ：エリア 1 相当（ノーマル）', ph * 0.38, 54, '#f0d890'); text('体力 1,200　—　撃つと揺れて戻る', ph * 0.74, 34, '#d8c8a8'); });
       m.position.set(num(bd.x, 21) + A.ox, num(bd.y, 4.6), num(bd.z, R.tz) + A.oz); m.rotation.y = -HX; }
   }

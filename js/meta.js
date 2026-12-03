@@ -341,7 +341,13 @@
         <div class="mt-act">${nx ? `<button class="btn small mt-buy${m.pts >= nx.price ? '' : ' poor'}" data-buy="${c.id}">${n ? (c.steps ? esc(c.steps[n]) : '') : W.buy} <i>${W.icon}${U.fmt(nx.price)}</i></button>` : `<span class="mt-done">${W.picked}</span>`}
         ${n ? `<button class="mt-ref" data-ref="${c.id}">${W.refund}</button>` : ''}</div></div>`;
     };
-    const clsRow = (c) => { const sp = M.spent({ buy: {}, cls: { [c.id]: m.cls[c.id] || {} } }); return `<button class="mt-clsb" data-c="${c.id}" style="--cc:${c.col}"><span class="mt-clsi">${c.icon}</span><b>${esc(c.name)}</b><small>${sp ? `${W.icon}${U.fmt(sp)}` : '—'}</small></button>`; };
+    // a class's row: its name, what it starts with now (the weapons on one line, the skill and the ultimate on the next), the points in it
+    const kitLines = (c) => {
+      let k = null; try { k = M.kitOf(c.id); } catch (e) { return ''; }
+      const nm = (d) => (d ? esc(d.name) : '—'), sk = G.SKILL_BY_ID;
+      return `<span class="mt-kit"><span>${nm(G.WEAPON_BY_ID[k.gun])}・${nm(G.MELEE_BY_ID[k.melee])}</span><span>${nm(sk[k.skill])} Lv${(k.lv | 0) + 1}・${nm(sk[k.ult])}</span></span>`;
+    };
+    const clsRow = (c) => { const sp = M.spent({ buy: {}, cls: { [c.id]: m.cls[c.id] || {} } }); return `<button class="mt-clsb" data-c="${c.id}" style="--cc:${c.col}"><span class="mt-clsi">${c.icon}</span><b>${esc(c.name)}</b>${kitLines(c)}<small>${sp ? `${W.icon}${U.fmt(sp)}` : '—'}</small></button>`; };
     const HU = G.HallUI, s = UI.screen(`<div class="panel mt-wrap">${HU ? HU.title('merit', W.table) : `<h2>${W.icon} ${W.table}</h2>`}${purse()}
       <div class="mt-sec">${W.common}</div><div class="mt-grid">${M.COMMON.map(card).join('')}</div>
       <div class="mt-sec">${W.cls}</div><div class="mt-clss">${CLS().LIST.map(clsRow).join('')}</div>
@@ -359,9 +365,11 @@
     const g = M.data().gift; if (g) { tx((mm) => { delete mm.gift; }); UI.toast(`${W.icon} これまでのクリアの記録から ${W.pt} ${U.fmt(g)} を受け取った`, 'good'); }
     return s;
   };
-  // the class's branch and the choice of its starting kit
-  M.openClass = function (cls, back) {
+  // the class's branch and the choice of its starting kit. o.tabs: shown as the hall's bench's second tab (js/hallui.js H.benchTabs) -
+  // the bench's heading and tabs where the class's own heading was
+  M.openClass = function (cls, back, o) {
     back = back || (() => M.openTable());
+    o = o || {};
     const UI = G.ui, CLx = CLS(), c = CLx.of(cls), m = M.data(), s0 = m.cls[c.id] || {}, own = s0.k || {}, kit = M.kitOf(c.id), list = M.kindList(c.id);
     const gun = (id) => G.WEAPON_BY_ID[id], mel = (id) => G.MELEE_BY_ID[id], skd = (id) => G.SKILL_BY_ID[id];
     const piece = (d, sub) => (d ? `<span class="mc-pc" style="--rc:${RCOL(d.rarity)}"><i>${d.icon || ''}</i><b>${esc(d.name)}</b>${sub ? `<small>${sub}</small>` : ''}</span>` : '<span class="mc-pc none">—</span>');
@@ -415,17 +423,19 @@
       ${T.gren ? chips('gren', '投擲物', grenBody) : ''}
       ${ladder('a', ['なし', RNAME('common') + '一式', RNAME('uncommon') + '一式'], ['#8a7e68', RCOL('common'), RCOL('uncommon')], s0.a | 0, 0, '防具')}`;
     const tabs = CLx.LIST.map((x) => `<button class="mc-tab${x.id === c.id ? ' on' : ''}" data-tab="${x.id}" style="--cc:${x.col}" title="${esc(x.name)}">${x.icon}<b>${esc(x.name)}</b></button>`).join('');
-    const HU = G.HallUI, s = UI.screen(`<div class="panel mc-wrap" style="--cc:${c.col}"><h2>${c.icon} ${esc(c.name)}の育成</h2>${purse()}
+    const HU = G.HallUI, TB = HU && o.tabs, head = TB ? HU.title('armory', '装備台') + TB.html('tree') : `<h2>${c.icon} ${esc(c.name)}の育成</h2>`;
+    const s = UI.screen(`<div class="panel mc-wrap${TB ? ' hs-tabbed' : ''}" style="--cc:${c.col}">${head}${purse()}
       <div class="mc-tabs">${tabs}</div>
       <div class="mc-main"><div class="mc-body">${body}</div>${sum}</div>
-      <div class="mt-foot"><button class="btn small" id="mc-all">このクラスを払い戻す</button><button class="btn small" id="mc-table">${HU ? HU.ic('merit') : W.icon + ' '}${W.table}</button><button class="btn" id="mc-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, 'dim mt-screen');
-    const again = () => M.openClass(c.id, back);
+      <div class="mt-foot"><button class="btn small" id="mc-all">このクラスを払い戻す</button><button class="btn small" id="mc-table">${HU ? HU.ic('merit') : W.icon + ' '}${W.table}</button><button class="btn" id="mc-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, TB ? 'solid mt-screen' : 'dim mt-screen'); // (the bench's: the backdrop of its first tab)
+    const again = () => M.openClass(c.id, back, o);
     s.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { if (M.buy({ cls: c.id, grade: b.dataset.g })) sfx('buy'); again(); }; });
     s.querySelectorAll('[data-gr]').forEach((b) => { b.onclick = () => { if (M.refund({ cls: c.id, grade: b.dataset.gr })) sfx('click'); again(); }; });
     s.querySelectorAll('[data-buyk]').forEach((b) => { b.onclick = () => { if (M.buy({ cls: c.id, kind: b.dataset.k })) sfx('buy'); again(); }; });
     s.querySelectorAll('[data-refk]').forEach((b) => { b.onclick = () => { if (M.refund({ cls: c.id, kind: b.dataset.refk })) sfx('click'); again(); }; });
     s.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { M.choose(c.id, b.dataset.pick, b.dataset.k || null); sfx('select'); again(); }; });
-    s.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (b.dataset.tab === c.id) return; sfx('click'); M.openClass(b.dataset.tab, back); }; });
+    s.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (b.dataset.tab === c.id) return; sfx('click'); M.openClass(b.dataset.tab, back, o); }; });
+    if (TB) TB.wire(s, 'tree', () => c.id);
     s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の育成を払い戻す？`, `このクラスで買った物をすべて払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again); };
     s.querySelector('#mc-table').onclick = () => { sfx('click'); M.openTable(again); };
     const bk = () => { sfx('back'); back(); };

@@ -1,8 +1,9 @@
 'use strict';
 // The hall of descent's row of menus, at the top right while you walk the hall: a sign for each screen its stations open (difficulty,
 // class, merits, codex, firing range, training, friends) and for the bag and the settings, each with its key, Alt+1 to Alt+9 from the left.
-// On a PC, Alt held lets the pointer out of its lock: the row lights up with its names and is clicked; let go, the view is yours again.
-// On a phone the same row is a set of buttons, put where the phone's own buttons and the HUD leave room.
+// On a PC, Alt held lets the pointer out of its lock (freeptr.js): the row lights up with its names and is clicked; let go, the view is yours again.
+// In a run the row is only there while Alt is held, and holds what a phone has its own buttons for: the bag and the pause menu.
+// On a phone the same row is a set of buttons in the hall, put where the phone's own buttons and the HUD leave room.
 // Nothing here is of the shared game: the friends' sign opens what the hall's bell opens (lobby.js stations, which a shared game may
 // have taken over through its hooks).
 (function () {
@@ -39,6 +40,8 @@
     // a satchel: flap, strap, buckle (the phone's bag button)
     bag: svg('<path d="M4.2 9.4h15.6v10.4a1.2 1.2 0 0 1-1.2 1.2H5.4a1.2 1.2 0 0 1-1.2-1.2z"/><path d="M4.2 9.4 6 5.6h12l1.8 3.8"/><path d="M8.6 5.6V3.8h6.8v1.8"/><path d="M10 9.4v3.8h4V9.4"/>'),
     settings: svg(cog),
+    // two bars (the phone's pause button)
+    pause: svg('<path d="M8.6 5.4v13.2M15.4 5.4v13.2" stroke-width="2.4"/>'),
   };
   // (the same drawings for the hall's screens: their headings and buttons, js/hallui.js)
   L.ICON = ICON;
@@ -56,6 +59,11 @@
     const back = () => { G.sfx.ui('click'); L.closeUI(); }; back.hallCloses = true; // (its button says 閉じる: back to the hall)
     G.sfx.ui('open'); G.ui.settings(back);
   }
+  function openPause() {
+    const gm = GM(); if (gm.state !== 'playing') return;
+    gm.state = 'paused'; I.exitLock(); G.ui.statusOverlay(false); G.ui.pause();
+  }
+  // run: in a run too (the rest are the hall's stations); hall: false = not in the hall
   const ITEMS = [
     { id: 'stele', name: '難易度' },
     { id: 'armory', name: 'クラス' },
@@ -65,10 +73,14 @@
     { id: 'training', name: '訓練' },
     { id: 'bell', name: 'フレンド' },
     // (a phone has its bag button at the top right already, beside this row)
-    { id: 'bag', name: '持ち物', open: openBag, only: () => !phone() },
+    { id: 'bag', name: '持ち物', open: openBag, only: () => !phone(), run: true },
     { id: 'settings', name: '設定', open: openSettings },
+    { id: 'pause', name: 'ポーズ', open: openPause, run: true, hall: false },
   ];
-  const list = () => ITEMS.filter((it) => !it.only || it.only()).slice(0, 9);
+  const inRun = () => { const gm = GM(); return !!gm && !!gm.run && !L.active && gm.state !== 'title'; };
+  const list = () => { const run = inRun(); return ITEMS.filter((it) => (run ? it.run : it.hall !== false) && (!it.only || it.only())).slice(0, 9); };
+  const FP = () => G.FreePtr;
+  const held = () => !!(FP() && FP().on());
 
   // ---------------- the look ----------------
   const CSS = `
@@ -98,6 +110,10 @@
   #lbar.alt .lb-i:hover .lb-n{opacity:1;color:#fff3d6}
   #lbar.alt .lb-i:hover .lb-ic{color:#fff0c8;box-shadow:inset 0 2px 6px rgba(0,0,0,.8),0 0 0 1px rgba(236,212,154,.95),0 0 0 2px rgba(0,0,0,.6),0 0 14px rgba(201,164,92,.35)}
   #lbar.alt .lb-i:active .lb-ic{transform:translateY(1px)}
+  #lbar .lb-i.hit .lb-ic{animation:lbHit .24s ease-out}
+  @keyframes lbHit{0%{color:#fff;box-shadow:inset 0 2px 6px rgba(0,0,0,.8),0 0 0 1px #fff0c8,0 0 0 2px rgba(0,0,0,.6),0 0 18px rgba(236,212,154,.6)}}
+  /* a run: the bag and the pause menu, under the coins and the time, no keys of their own */
+  #lbar.run .lb-k,#lbar.run .lb-alt{display:none}
   /* the phone: the phone's own round buttons (mobile.css .mb.sys), placed and sized by place() */
   html.m #lbar{right:auto;left:var(--lbx,0px);top:var(--lby,0px);gap:var(--lbg,4px);opacity:1}
   html.m #lbar::before{display:none}
@@ -124,23 +140,26 @@
   build();
 
   // ---------------- using one ----------------
-  let alt = false, veil = null;
   // the hall in play, standing (not going down the shaft, not the training, not the title)
   const inHall = () => { const gm = GM(); return !!gm && L.active && !gm.transitioning && !(L.liftState && L.liftState().going); };
   function use(id) {
     const it = list().find((x) => x.id === id); if (!it) return false;
     const gm = GM();
+    if (gm.state !== 'playing') return false;
     // (the Alt hold ends here: its screen takes over from it, opened as walking up to the station and using it opens it)
-    if (alt) { endAlt(); if (gm.state === 'modal') gm.state = 'playing'; }
-    else if (gm.state !== 'playing') return false;
+    if (held()) FP().end(false);
     (it.open || station(it.id))();
+    // (nothing came up over the game: the view back)
+    if (gm.state === 'playing' && !I.locked && !phone()) I.requestLock();
     refresh();
     return true;
   }
   bar.addEventListener('click', (e) => {
     if (phone()) return;
-    const el = e.target.closest && e.target.closest('.lb-i'); if (!el || !alt) return;
-    e.preventDefault(); use(el.dataset.id);
+    const el = e.target.closest && e.target.closest('.lb-i'); if (!el || !held()) return;
+    e.preventDefault();
+    el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+    use(el.dataset.id);
   });
   // a phone: the press is the button's own (the look and the stick under it are not touched), and it acts when the finger lets go on it
   for (const t of ['pointerdown', 'touchstart', 'mousedown']) bar.addEventListener(t, (e) => { if (phone()) e.stopPropagation(); });
@@ -153,34 +172,10 @@
   });
   bar.addEventListener('pointercancel', () => { for (const b of bar.querySelectorAll('.lb-i.press')) b.classList.remove('press'); });
 
-  // ---------------- Alt: the pointer out of its lock ----------------
-  // While Alt is held the game stands as it does under a screen (state 'modal'): the view does not turn and nothing is fired. An empty
-  // mark in the screens' layer says a screen is up, so that nothing takes the state for one left behind with nothing on it.
-  function startAlt() {
-    const gm = GM();
-    if (alt || phone() || !inHall() || gm.state !== 'playing') return;
-    alt = true; gm.state = 'modal';
-    veil = doc.createElement('div'); veil.className = 'lb-veil'; veil.style.display = 'none';
-    G.ui.el.screens.appendChild(veil);
-    I.exitLock(); I.softClear();
-    refresh();
-  }
-  function endAlt() { alt = false; if (veil) { veil.remove(); veil = null; } bar.classList.remove('alt'); }
-  // let go: back to the view. The lock is asked for again at once; a browser that will not give it without a click gets the game's own
-  // "click to resume" (game.js GM.resume)
-  function releaseAlt() {
-    if (!alt) return;
-    endAlt();
-    const gm = GM();
-    if (gm.state === 'modal' && !doc.querySelector('#screens > *')) gm.resume();
-    refresh();
-  }
-  const isAlt = (c) => c === 'AltLeft' || c === 'AltRight';
+  // ---------------- Alt ----------------
+  // Alt held is freeptr.js's (the pointer out of its lock, the game going on); here only Alt+1..9 in the hall, each sign from the left.
   window.addEventListener('keydown', (e) => {
-    if (phone() || !L.active) return;
-    // (Alt pressed and let go alone would put the browser's menu in focus: not in the hall)
-    if (isAlt(e.code)) { e.preventDefault(); if (!e.repeat) startAlt(); return; }
-    if (!e.altKey) return;
+    if (phone() || !L.active || !e.altKey) return;
     const m = /^Digit([1-9])$/.exec(e.code); if (!m) return;
     e.preventDefault();
     // (the number is not also a weapon's key: input.js has taken it down already)
@@ -188,30 +183,22 @@
     if (e.repeat || !inHall()) return;
     const it = list()[+m[1] - 1]; if (it) use(it.id);
   }, true);
-  window.addEventListener('keyup', (e) => {
-    if (!isAlt(e.code)) return;
-    if (L.active && !phone()) e.preventDefault();
-    releaseAlt();
-  }, true);
-  // away from the window with Alt held (Alt+Tab): the hold ends, and the game is paused as losing the window pauses it
-  window.addEventListener('blur', () => {
-    if (!alt) return;
-    endAlt();
-    const gm = GM();
-    if (gm.state === 'modal' && !doc.querySelector('#screens > *')) { gm.state = 'paused'; G.ui.statusOverlay(false); G.ui.pause(); }
-    refresh();
-  });
 
-  // ---------------- shown or not, and where (a phone) ----------------
+  // ---------------- shown or not, and where ----------------
   function refresh() {
-    const gm = GM();
-    // (the hold was ended by something else: a screen put up over it, the hall left)
-    if (alt && (!inHall() || gm.state !== 'modal' || !veil || !veil.isConnected)) endAlt();
+    const gm = GM(), alt = held(), hudOn = !G.ui.el.hud.classList.contains('hidden');
     const portrait = phone() && innerHeight > innerWidth;
-    const on = inHall() && !portrait && (gm.state === 'playing' || alt) && !G.ui.el.hud.classList.contains('hidden');
+    const hall = inHall() && !portrait && (gm.state === 'playing' || alt) && hudOn;
+    // a run: only while Alt is held (a phone has its own bag and pause buttons)
+    const run = !hall && alt && !phone() && inRun() && hudOn;
+    const on = hall || run;
     if (on) build();
     bar.classList.toggle('on', on);
     bar.classList.toggle('alt', alt);
+    bar.classList.toggle('run', run);
+    // (in a run, under the coins and the time at the top right)
+    if (run) { const tr = doc.getElementById('hud-tr'), r = tr && tr.getClientRects().length ? tr.getBoundingClientRect() : null; bar.style.top = Math.round(r && r.height ? r.bottom + 12 : 14) + 'px'; }
+    else if (bar.style.top) bar.style.top = '';
     if (on && phone()) place();
   }
   // A phone: the row goes along the top between the HUD's top left (the area's name and the task) and the phone's buttons at the top
@@ -250,13 +237,14 @@
   function loop(t) {
     requestAnimationFrame(loop);
     // (a few times a second is enough to follow the game's state; at once while Alt is held)
-    if (!alt && t - lastT < 120) return;
+    if (!held() && t - lastT < 120) return;
     lastT = t;
     try { refresh(); } catch (e) { console.warn('lobby bar', e); }
   }
   requestAnimationFrame(loop);
+  G.on('freeptr', () => { try { refresh(); } catch (e) { console.warn('lobby bar', e); } });
   window.addEventListener('resize', () => { placed = ''; });
 
   // for the tests and other scripts: the row as it stands, Alt's hold, a sign used as a press of it
-  L.bar = { el: bar, list: () => list().map((it, i) => ({ id: it.id, name: it.name, key: 'Alt+' + (i + 1) })), alt: () => alt, use, refresh };
+  L.bar = { el: bar, list: () => list().map((it, i) => ({ id: it.id, name: it.name, key: 'Alt+' + (i + 1) })), alt: held, use, refresh };
 })();

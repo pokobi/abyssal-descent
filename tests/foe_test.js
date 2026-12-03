@@ -84,6 +84,24 @@ const only = process.argv.slice(2);
       if (attack === 'raise') check(r.raised >= 2, `${id}: raises skeletons out of the floor (${r.raised})`);
       else check(r.took > 0, `${id}: its attack reaches a player in front of it (${r.took} damage)`);
     }
+    // two skeletons put right on the player's spot (the same point, both): each steps off - off the player and off the other - and
+    // strikes. (On the very spot there was no way to push it out, and its blows never met: it stood there swinging for good)
+    const on = await p.eval(`(async () => {
+      const GM = G.game, P = G.player, C = G.combat, sl = (ms) => new Promise((res) => setTimeout(res, ms));
+      G.enemies.clear(); GM.objective = null; GM.waves = null; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { speed: 1 };
+      await sl(300);
+      const def = G.ENEMY_BY_ID.skeleton_normal, at = P.pos.clone();
+      const es = [0, 1].map(() => G.enemies.spawn(def, 5, at.clone(), { noLoot: true })).filter(Boolean);
+      for (const e of es) { e.state = 'chase'; e.aware = true; }
+      const hp0 = GM.run.dmgTaken || 0, gt0 = GM.time, w0 = performance.now();
+      while (GM.time - gt0 < 6 && performance.now() - w0 < 60000) { await sl(50); P.vel.set(0, P.vel.y, 0); P.hp = P.stats.maxHp; P.invulnT = 0; if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } }
+      const d = es.map((e) => +Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z).toFixed(2));
+      const apart = es.length === 2 ? +Math.hypot(es[0].pos.x - es[1].pos.x, es[0].pos.z - es[1].pos.z).toFixed(2) : -1;
+      const took = Math.round((GM.run.dmgTaken || 0) - hp0);
+      G.enemies.clear();
+      return JSON.stringify({ n: es.length, d, apart, took });
+    })()`).then(JSON.parse);
+    check(on.n === 2 && on.d.every((x) => x > 0.3) && on.apart > 0.3 && on.took > 0, 'two foes put right on the player spot step off it and each other, and strike ' + JSON.stringify(on));
     check(p.errs.length === 0, `no page errors${p.errs.length ? ' — ' + p.errs.slice(0, 3).join(' | ').slice(0, 400) : ''}`);
   } catch (e) { console.log('crashed', e && e.message || e); fails.push('crashed'); }
   finally { ch.close(); srv.close(); }

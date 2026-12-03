@@ -50,7 +50,15 @@ const PORT = +process.env.COOP_PORT || 9951;
     let a = '', b = '';
     for (let t0 = Date.now(); Date.now() - t0 < 5000; await sleep(250)) { a = await h.eval(ids); b = await g.eval(ids); if (a === b) break; }
     const ha = JSON.parse(a), gb = JSON.parse(b);
+    // (the guest's foes the host never told of: what they are and how they came, to see where they were made)
+    if (a !== b) console.log('     the guest\'s own foes', await g.eval("JSON.stringify(G.enemies.list.filter((e) => e.alive && !e.custom && !e._nid).map((e) => ({ id: e.def.id, rep: !!e._rep, ally: !!e.ally, st: e.state, by: e.raisedBy ? (e.raisedBy.def || {}).id || 1 : 0, boss: !!e.bossSpawn, grave: !!e.graveSpawn, lv: e.level, at: [Math.round(e.pos.x), Math.round(e.pos.z)], t: Math.round((G.game.time - (e.bornT || 0)) * 10) / 10 })))"));
     check(a === b, `and sees the same foes (${ha.length} / ${gb.length}${a === b ? '' : ': only the host has ' + ha.filter((x) => !gb.includes(x)) + ', only the guest ' + gb.filter((x) => !ha.includes(x)) + ' ' + a + ' / ' + b})`);
+    // (foes that come in packs - a ghoul now and then brings another, fieldfoes.js: the guest's copy of one made a second of its own, that
+    // the host never had; seen in the hamlet, where they live. Six put down by the host: the guest has the same ones, no more)
+    await h.eval("(() => { const d = G.ENEMY_BY_ID.ff_ghoul, P = G.player; window.__gh = []; for (let i = 0; i < 6; i++) { const e = G.game.spawnEnemy({ def: d, at: { x: P.pos.x + 12 + i * 1.5, y: P.pos.y, z: P.pos.z } }); if (e) window.__gh.push(e); } })(); 1");
+    for (let t0 = Date.now(); Date.now() - t0 < 5000; await sleep(250)) { a = await h.eval(ids); b = await g.eval(ids); if (a === b) break; }
+    check(a === b && (await h.eval('window.__gh.length')) === 6, `foes that come in packs: the guest has the same ones as the host (${a} / ${b})`);
+    await h.eval("for (const e of G.enemies.list) if (e.def.id === 'ff_ghoul' && e.alive) { e.alive = false; e.remove(); e.removed = true; } 1"); // (taken away, not killed: no coins to anyone)
     check(await h.eval('G.Coop.players.size') === 2 && await g.eval('G.Coop.players.has(0)'), 'both know each other again');
     // Two of one name: a second "Guest" comes in while the first is still here. Neither is given the other's things - not on coming in,
     // not on coming back (in a new tab: by the name, from the one of it no longer here; reloaded: by its own page's id)

@@ -112,12 +112,28 @@
   // not yet met: monsters and guardians are hidden completely (name, icon, model, text); everything else is shown as it is
   const SECRET = new Set(['enemy', 'boss']);
   const secret = (kind, o) => SECRET.has(kind) && !disc(kind, o);
+  // the tabs in groups: the group's row above, its own tabs below (each group opens on the tab last open in it)
+  const GROUPS = [['power', '加護・技', ['buff', 'skill', 'ult']], ['gear', '装備', ['weapon', 'melee', 'attachment', 'armor']], ['goods', '道具', ['item', 'valuable']],
+    ['foes', '魔物', ['enemy', 'boss']], ['world', '環境', ['stage', 'depth', 'rx']], ['rec', '記録', ['rec']]];
+  const groupOf = (t) => GROUPS.find((g) => g[2].includes(t)) || GROUPS[0];
+  const lastIn = {};
+  const plainName = (s) => String(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
   CX.open = function (back) {
     backFn = back;
     const ent = TABS.filter((t) => t[0] !== 'rec'); // (the records are not things to find)
     const total = ent.reduce((a, t) => a + t[2]().length, 0);
     const found = ent.reduce((a, t) => a + t[2]().filter((o) => disc(t[0], o)).length, 0);
-    const s = G.ui.screen(`<div class="codex"><div class="cx-head">${G.HallUI ? G.HallUI.title('codex', '深淵図鑑') : '<h2>📖 深淵図鑑</h2>'}${TABS.map((t) => `<span class="cx-tab ${t[0] === tab ? 'on' : ''}" data-t="${t[0]}">${t[1]} <span class="cx-count">${t[2]().length}</span></span>`).join('')}<span class="cx-count" style="margin-left:8px">発見 ${found}/${total}</span>${sortsOf(tab).length > 1 ? `<label class="cx-sort">並び順 <select id="cx-sort">${sortsOf(tab).map((k) => `<option value="${k}"${k === sortMode() ? ' selected' : ''}>${SORTS[k][0]}</option>`).join('')}</select></label>` : ''}<input id="cx-q" placeholder="🔍 検索" value="${U.esc(query)}"><button class="btn small" id="cx-back">↩ ${G.HallUI ? G.HallUI.leaveWord(back) : '戻る'}</button></div><div class="cx-body"><div class="cx-grid" id="cx-grid"></div><div class="cx-detail" id="cx-detail"></div></div></div>`, 'dim');
+    const HU = G.HallUI, gr = groupOf(tab); lastIn[gr[0]] = tab;
+    const groups = GROUPS.map((g) => `<button class="cx-grp${g === gr ? ' on' : ''}" data-g="${g[0]}">${g[1]}</button>`).join('');
+    // (every tab is on the page - the ones of other groups put away - so that a tab is found and pressed by its name from anywhere)
+    const tabs = TABS.map((t) => `<span class="cx-tab ${t[0] === tab ? 'on' : ''}${gr[2].includes(t[0]) ? '' : ' cx-off'}" data-t="${t[0]}">${plainName(t[1])}<span class="cx-count">${t[2]().length}</span></span>`).join('');
+    const sort = sortsOf(tab).length > 1 ? `<label class="cx-sort">並び順 <select id="cx-sort">${sortsOf(tab).map((k) => `<option value="${k}"${k === sortMode() ? ' selected' : ''}>${SORTS[k][0]}</option>`).join('')}</select></label>` : '<span class="cx-sp"></span>';
+    const s = G.ui.screen(`<div class="codex panel cx-panel"><div class="cx-head">${HU ? HU.title('codex', '深淵図鑑') : '<h2>深淵図鑑</h2>'}
+      <div class="cx-groups">${groups}</div><div class="cx-tabs${gr[2].length > 1 ? '' : ' cx-one'}">${tabs}</div>
+      <div class="cx-tools"><span class="cx-found">発見 <b>${found}</b> / ${total}</span>${sort}<input id="cx-q" placeholder="検索" value="${U.esc(query)}"></div></div>
+      <div class="cx-body"><div class="cx-grid" id="cx-grid"></div><div class="cx-detail" id="cx-detail"></div></div>
+      <div class="mt-foot cx-foot"><span class="hs-sp"></span><button class="btn" id="cx-back">↩ ${HU ? HU.leaveWord(back) : '戻る'}</button></div></div>`, 'dim');
+    s.querySelectorAll('.cx-grp').forEach((el) => el.onclick = () => { const g = GROUPS.find((x) => x[0] === el.dataset.g); if (!g || g === gr) return; tab = lastIn[g[0]] || g[2][0]; sel = null; G.sfx.ui('click'); G.ui._noKeep = true; CX.open(back); });
     s.querySelectorAll('.cx-tab').forEach((el) => el.onclick = () => { tab = el.dataset.t; sel = null; G.sfx.ui('click'); G.ui._noKeep = true; CX.open(back); });
     s.querySelector('#cx-back').onclick = () => { G.sfx.ui('click'); CX.close(); back(); };
     const sq = s.querySelector('#cx-sort');

@@ -158,7 +158,8 @@
       if (S.n >= 2 && dt > 250 && !rawSlow) { rawSlow = true; try { sessionStorage.setItem('ad.rawSlow', '1'); } catch (e) { /* ignore */ } if (G.Perf && G.Perf.note) G.Perf.note('再ロックが遅いので、以降は通常のロックに切り替え'); }
     }
     // leaving the lock normally drops held keys; during the boon choice we keep them so you keep moving
-    if (!I.locked) { if (!(G.game && G.game.state === 'buff') && !document.hasFocus()) I.keys = {}; else if (!(G.game && G.game.state === 'buff')) { const keep = {}; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']) if (I.keys[k]) keep[k] = true; I.keys = keep; } I.mouse = [false, false, false, false, false]; I.lastLockExit = performance.now(); }
+    // (the pointer let out by a held Alt, freeptr.js: every key held stays held)
+    if (!I.locked) { if (!(G.game && G.game.state === 'buff') && !document.hasFocus()) I.keys = {}; else if (!(G.game && G.game.state === 'buff') && !I.free) { const keep = {}; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']) if (I.keys[k]) keep[k] = true; I.keys = keep; } I.mouse = [false, false, false, false, false]; I.lastLockExit = performance.now(); }
     if (was !== I.locked) G.emit('lockchange', I.locked);
   });
   document.addEventListener('pointerlockerror', () => { G.emit('lockerror'); });

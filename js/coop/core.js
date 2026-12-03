@@ -347,10 +347,13 @@
   }
   // Another player can take the area on while a screen of yours is up, so the game's state can end up saying "a screen is open" with nothing on the screen, and then no
   // menu or inventory will open. Whatever the cause, that state does not last.
+  // A screen is up: one in #screens, or one of those drawn in a place of their own - the status sheet (and what is shown in its overlay: a
+  // team-mate's gear, inspect.js), the inventory, the debug panel
+  K.screenUp = () => !!document.querySelector('#screens > *') || G.ui.statusOpen() || G.InvUI.isOpen() || !!document.getElementById('dev-panel');
   let lostT = 0;
   function unstick(dt) {
-    const g = GM(), scr = document.querySelector('#screens > *');
-    const lost = (g.state === 'buff' && !document.querySelector('#screens .card') && !G.InvUI.isOpen()) || (g.state === 'inv' && !G.InvUI.isOpen()) || ((g.state === 'modal' || g.state === 'paused') && !scr);
+    const g = GM();
+    const lost = (g.state === 'buff' && !document.querySelector('#screens .card') && !G.InvUI.isOpen()) || (g.state === 'inv' && !G.InvUI.isOpen()) || ((g.state === 'modal' || g.state === 'paused') && !K.screenUp());
     lostT = lost ? lostT + dt : 0;
     if (lostT > 0.8) { lostT = 0; g.state = 'playing'; G.ui.clearScreen(); g.resume(); }
   }

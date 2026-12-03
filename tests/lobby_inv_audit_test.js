@@ -338,8 +338,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     check(!!rec1 && !!rec1b && rec1.t === rec1b.t && rec1.skills === rec1b.skills, '7.2', 'the run kept in slot 1 is as it was saved in the run', { saved: rec1, now: rec1b });
     // 続きから from the stele: the saved run, not the hall's state
     await p.eval("G.Lobby.open('stele'); 1"); await sleep(300);
-    await p.eval("document.querySelectorAll('#screens .choice')[1].click(); 1"); await sleep(300);
-    await p.eval("[...document.querySelectorAll('#screens .choice')].find((c) => !c.classList.contains('disabled')).click(); 1");
+    await p.eval("document.querySelector('#screens [data-go=\"1\"]').click(); 1");
     await p.until("!G.Lobby.active && !!G.game.run && !G.game.run.lobby && !G.world.lobby", 40000);
     await p.running(null, 90000); await p.eval('play()'); await p.frames(3);
     const cont = await J('return snapP();');

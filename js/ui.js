@@ -339,6 +339,8 @@
       `<div class="iw-center">${head}<div class="iw-name"></div></div>` +
       cells.map((c, i) => `<div class="iw-it${c.sel ? ' sel' : ''}${c.empty ? ' empty' : ''}" data-i="${i}" style="left:${sh.centers[i][0]}px;top:${sh.centers[i][1]}px;--rc:${c.rc}"><span>${c.icon}</span><b>${c.sub}</b></div>`).join('');
   }
+  // (the same wheel's drawing for other wheels: the calls' wheel, js/coop/callwheel.js)
+  UI.wheelHtml = wheelHtml;
   // ---- radial item wheel (hold an item key) ----
   UI.itemWheel = function (slot, list, cur) {
     UI.itemWheelClose();
@@ -872,24 +874,14 @@
     const cl = G.Classes && G.Classes.BY[d.cls || (d.run && d.run.cls)];
     return { label: `${n}　${cl ? cl.icon + ' ' + cl.name + '・' : ''}エリア ${d.area}${df ? '・' + df.name : ''}`, sub: `最終保存 ${t.getMonth() + 1}/${t.getDate()} ${p2(t.getHours())}:${p2(t.getMinutes())}`, cls: cl };
   };
-  // pick a record to continue (or delete)
-  UI.slotMenu = function (back) {
-    const GM = G.game, opts = [];
-    for (let i = 1; i <= GM.SLOTS; i++) {
-      const d = GM.loadRun(i), tx = slotText(i);
-      // every slot always has its row (an empty one is greyed out), so the rows never move however many records there are
-      if (d) opts.push({ icon: '▶', label: tx.label, sub: tx.sub, onPick: () => GM.continueRun(i), aside: { icon: '🗑', tip: 'この記録を消す', onPick: () => UI.slotConfirmDelete(i, back) } });
-      else opts.push({ icon: '・', label: tx.label, sub: '記録なし', disabled: true, aside: { icon: '🗑', hidden: true } });
-    }
-    UI.choice('▶ 続きから', 'どの記録から再開しますか？（右端の🗑で消せます）', opts, back);
-  };
-  // delete one record after asking; afterwards back to the list (or the title when none is left)
+  UI.slotText = slotText; // (the records' own screen: the stele's, js/lobby_stele.js)
+  // delete one record after asking; afterwards (deleted or not) back(), to the screen it was asked from
   UI.slotConfirmDelete = function (i, back) {
-    const GM = G.game, tx = slotText(i), again = () => UI.slotMenu(back);
+    const GM = G.game, tx = slotText(i);
     UI.choice('記録を消しますか？', `${tx.label}（${tx.sub}）を消します。元に戻せません。`, [
-      { icon: '🗑', label: '消す', onPick: () => { GM.clearRun(i); if (GM.slot === i) GM.slot = null; if (GM.slotsUsed()) again(); else back(); } },
-      { icon: '↩', label: 'やめる', onPick: again },
-    ], again);
+      { icon: '🗑', label: '消す', onPick: () => { GM.clearRun(i); if (GM.slot === i) GM.slot = null; back(); } },
+      { icon: '↩', label: 'やめる', onPick: back },
+    ], back);
   };
   // a slot for a new run: the first free one, or (all three taken) the one the player chooses to replace
   UI.slotForNew = function (cb, cancel) {
@@ -1055,7 +1047,7 @@
         <button class="btn" id="p-help">🎮 操作方法</button>
         ${G.Dev && G.Dev.on() ? '<button class="btn" id="p-dev">🛠 デバッグ（F9）</button>' : ''}
         ${G.Tutorial.active ? '<button class="btn" id="p-tutend">📘 チュートリアルを終了して' + (G.Lobby ? '降下口へ' : '本編へ') + '</button>' : ''}
-        ${G.game.canSuspend() ? '<button class="btn" id="p-susp">🏠 タイトルへ（中断）<small style="display:block;font-size:11px;color:var(--dim);margin-top:2px">周回はこのまま残り、タイトルの「続きから」で再開できます</small></button>' : ''}
+        ${G.game.canSuspend() ? '<button class="btn" id="p-susp">🏠 中断してタイトルへ<small style="display:block;font-size:11px;color:var(--dim);margin-top:2px">この周回は残る。降下口の難易度の碑の「続きから」で再開できる</small></button>' : ''}
         <button class="btn" id="p-quit">🏳 諦めてタイトルへ</button>
       </div><div style="margin-top:12px;font-size:12px;color:var(--dim)">エリア ${G.game.area}</div></div>`, 'dim');
     s.querySelector('#p-resume').onclick = () => G.game.resume();

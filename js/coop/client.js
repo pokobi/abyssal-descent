@@ -114,6 +114,9 @@
       if (m.snap) G.save.data.records.runs = Math.max(0, (G.save.data.records.runs || 0) - 1);
       try { K.started(); G.Run.set(m.diff, m.lv); G.Run._nextLegacy = !!m.of; G.Run.nextFields = m.fl || null; sr.call(GM, { id: m.diff, lv: m.lv }, 0); } finally { fromHost = false; G.Run.nextFields = null; }
       K.takeRunState(m);
+      // (into a fight under way, the foes perhaps at the door and at full enrage, while this page is still getting up: the moment's grace
+      // of one stood up again - core.js K.rise)
+      P.invulnT = 3;
       if (m.snap) {
         K.takeMine(m.snap);
         G.weapons.dirty = true; G.weapons.equip(true); G.ui.refreshWeapon(); G.ui.refreshItems();
@@ -137,21 +140,27 @@
       K.send({ t: 'sv', d });
     };
     // (coins paid or got - a reroll, a purchase, a free reroll spent - go at once, at the end of what paid them: a page closed a moment
-    // later still leaves them with the host. The run's coins are watched for that; at most every 0.1 s, a change sooner than that waits out the rest)
-    let soonQ = false, soonT = 0;
-    const soon = () => {
-      if (soonQ || !K.live) return; soonQ = true;
+    // later still leaves them with the host. The run's coins are watched for that. Coins got - kill after kill - go at most every 0.1 s, a
+    // change sooner than that waits out the rest; coins paid never wait: what was bought with them is in the same copy, and a page closed
+    // within that 0.1 s would otherwise come back with the coins and without what they paid for)
+    // (soonQ: '' nothing to go, 'mt' going at the end of what is under way, 'tm' waiting out the 0.1 s - a payment cuts that short)
+    let soonQ = '', soonNow = false, soonT = 0, soonTm = 0;
+    const soonGo = () => { clearTimeout(soonTm); soonQ = ''; soonNow = false; soonT = performance.now(); if (K.live) { try { saveMe(); } catch (e) { console.error(e); } } };
+    const soon = (paid) => {
+      if (!K.live) return;
+      if (paid) soonNow = true;
+      if (soonQ === 'mt' || (soonQ === 'tm' && !paid)) return;
+      clearTimeout(soonTm); soonQ = 'mt';
       queueMicrotask(() => {
-        const wait = 100 - (performance.now() - soonT);
-        const go = () => { soonQ = false; soonT = performance.now(); if (K.live) { try { saveMe(); } catch (e) { console.error(e); } } };
-        if (wait > 0) setTimeout(go, wait); else go();
+        const wait = soonNow ? 0 : 100 - (performance.now() - soonT);
+        if (wait > 0) { soonQ = 'tm'; soonTm = setTimeout(soonGo, wait); } else soonGo();
       });
     };
     const watchRun = (r) => {
       const pd = r && !r.lobby && Object.getOwnPropertyDescriptor(r, 'coins');
       if (!pd || pd.get) return;
       let v = r.coins;
-      Object.defineProperty(r, 'coins', { get: () => v, set: (x) => { v = x; soon(); }, enumerable: true, configurable: true });
+      Object.defineProperty(r, 'coins', { get: () => v, set: (x) => { const paid = x < v; v = x; soon(paid); }, enumerable: true, configurable: true });
     };
     setInterval(() => { if (K.live) { try { watchRun(GM.run); saveMe(); } catch (e) { console.error(e); } } }, 250);
     window.addEventListener('pagehide', () => { if (K.live) { try { saveMe(true); } catch (e) { /* going anyway */ } } });
@@ -213,7 +222,11 @@
         if (K._miss) delete K._miss[id];
         spawning = true;
         let e;
+        const n0 = E.list.length;
         try { e = E.spawn(def, lvl, V(x, y, z), { elite: !!el, scale: sc, noSplit: true, noReward: !!(fl & 1), noLoot: !!(fl & 2) }); } finally { spawning = false; }
+        // (a kind that brings another with it as it comes - the ghouls' packs, fieldfoes.js: the host's one comes down the wire as a foe of its
+        // own; one made here with this one was the guest's alone, never told of, and it hunted the guest for good)
+        for (let i = E.list.length - 1; i >= n0; i--) { const o = E.list[i]; if (o !== e && !o._rep && !o.custom) { o.alive = false; o.remove(); o.removed = true; } }
         e._rep = true; e._nid = id; e.yaw = yaw; e.hp = hp; e.maxHp = mx; e.shield = sh; e.maxShield = msh;
         e.bossSpawn = !!(fl & 4); e.cursed = !!(fl & 8); e.champion = !!(fl & 16); e.marked = !!(fl & 32); e.graveSpawn = !!(fl & 64);
         if (name !== def.name) e.def = Object.assign({}, e.def, { name });

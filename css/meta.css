@@ -28,13 +28,16 @@
 .mt-done, .mc-on { font-size: 12px; letter-spacing: 0.16em; color: var(--gold2); padding: 4px 2px; }
 .mt-ref { pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0 2px; font-size: 11px; color: #a3927a; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(163, 146, 122, 0.45); }
 .mt-ref:hover { color: #e8c890; }
-/* the classes: a row of seals, each with what is spent on it */
-.mt-clss { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.mt-clsb { pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px 8px; color: var(--text); background: rgba(10, 8, 6, 0.62); border: 1px solid rgba(170, 138, 84, 0.22); border-bottom: 3px solid color-mix(in srgb, var(--cc) 55%, #2a2016); border-radius: 3px; }
-.mt-clsb:hover { background: rgba(30, 24, 16, 0.9); border-color: var(--gold); }
-.mt-clsi { font-size: 24px; }
-.mt-clsb b { font-size: 13px; color: color-mix(in srgb, var(--cc) 70%, #fff); letter-spacing: 0.06em; }
-.mt-clsb small { font-size: 11px; color: #a99d88; font-family: 'Cinzel', var(--serif); }
+/* the classes: a row for each - its seal and name, what it starts with now (two lines at most), what is spent on it */
+.mt-clss { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mt-clsb { pointer-events: auto; cursor: pointer; display: grid; grid-template-columns: 30px 5.2em minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 8px 12px 8px 10px; text-align: left; font: inherit; color: var(--text); background: rgba(10, 8, 6, 0.62); border: 1px solid rgba(170, 138, 84, 0.22); border-left: 3px solid color-mix(in srgb, var(--cc) 60%, #2a2016); border-radius: 3px; }
+.mt-clsb:hover { background: rgba(30, 24, 16, 0.9); border-color: var(--gold); border-left-color: color-mix(in srgb, var(--cc) 80%, #fff); }
+.mt-clsi { font-size: 22px; text-align: center; }
+.mt-clsb b { font-size: 13.5px; color: color-mix(in srgb, var(--cc) 70%, #fff); letter-spacing: 0.06em; }
+.mt-clsb small { font-size: 11px; color: #a99d88; font-family: 'Cinzel', var(--serif); text-align: right; }
+.mt-kit { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 11.5px; line-height: 1.5; color: #c4b89e; }
+.mt-kit span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-kit span + span { color: #a99d88; }
 .mt-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(170, 138, 84, 0.22); flex-wrap: wrap; }
 .mt-foot .btn.primary { margin-left: auto; }
 /* a class's branch */
@@ -93,7 +96,8 @@
 /* a phone: one column, all of it scrolls */
 html.m .mt-wrap, html.m .mc-wrap { width: calc(100vw / var(--mz, 0.72) - 28px); max-height: none; padding: 18px 16px 14px; }
 html.m .mt-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-html.m .mt-clss { grid-template-columns: repeat(4, 1fr); }
+html.m .mt-clss { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.m .mt-clsb { min-height: 52px; }
 html.m .mc-main { grid-template-columns: 1fr; }
 html.m .mc-sum { position: static; order: -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
 html.m .mc-sum .mc-sec, html.m .mc-sum .mc-note { grid-column: 1 / -1; }
@@ -102,4 +106,4 @@ html.m .mc-kinds { flex-direction: column; align-items: stretch; gap: 4px; }
 html.m .mc-kinds .mc-lab { padding-top: 0; width: auto; }
 html.m .btn.small, html.m .mt-ref { min-height: 34px; }
 html.m .pk-cards.n3 .card.pk-card { width: min(26vw, 240px); }
-@media (max-width: 760px) { .mc-main { grid-template-columns: 1fr; } .mt-clss { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 760px) { .mc-main { grid-template-columns: 1fr; } .mt-clss { grid-template-columns: 1fr; } }

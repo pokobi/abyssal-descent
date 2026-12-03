@@ -61,10 +61,13 @@ const T = {
   alone: ['tests/coop/alone_test.js'], ping: ['tests/coop/ping_test.js'],
   clean: ['tests/clean_test.js'],
   lobby_look: ['tests/lobby_look_test.js'],
-  lobby_bar: ['tests/lobby_bar_test.js'],
+  lobby_bar: ['tests/lobby_bar_test.js'], callwheel: ['tests/coop/callwheel_test.js'],
+  lobby_stele: ['tests/lobby_stele_test.js'],
   arsenal: ['tests/arsenal_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   inspect: ['tests/coop/inspect_test.js'],
+  // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
+  sync_audit: ['tests/coop/sync_audit_test.js'], coop_hall_inv: ['tests/coop/hall_inv_audit_test.js'],
 };
 // game file (regex on the path) -> tests. The guardians are handled apart: only the ones defined in the changed files are fought.
 const MAP = [
@@ -186,8 +189,14 @@ const MAP = [
   [/^js\/(lobby|invui|meta|player|game|skillaug|mobile)\.js$|^tests\/lobby_inv_audit_test\.js$/, ['hall_inv']],
   [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)
   [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']],
+  // (the calls' wheel: the ping's key held, a call picked by the mouse, sent; a short press still the ping)
+  [/^js\/coop\/(callwheel|team|core)\.js$|^js\/(input|ui|player|abilities|freeptr)\.js$|^index\.html$|^tests\/coop\/callwheel_test\.js$/, ['callwheel']],
   // (the hall's row of menus: shown only walking the hall, Alt+1..9 open each screen, Alt lets the pointer out and back, Alt no action's key, a phone's buttons clear of the rest)
-  [/^js\/(lobby_bar|lobby|input|mobile|ui|invui|codex|meta)\.js$|^js\/coop\/(friends|team|hall)\.js$|^index\.html$|^tests\/lobby_bar_test\.js$/, ['lobby_bar']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)
+  [/^js\/(lobby_bar|freeptr|game|lobby|input|mobile|ui|invui|codex|meta)\.js$|^js\/coop\/(friends|team|hall|callwheel|inspect)\.js$|^index\.html$|^tests\/lobby_bar_test\.js$/, ['lobby_bar']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)
+  [/^js\/(lobby_stele|lobby|runplan|ui|hallui|lobby_bar|freeptr)\.js$|^js\/coop\/hall\.js$|^index\.html$|^tests\/lobby_stele_test\.js$/, ['lobby_stele', 'extralv']], // (the difficulty stele: its card, its screen, the sign and the stone, the extra's levels, the records, a guest, a phone)
+  // (co-op as a whole: the host's and a guest's numbers side by side through a run - world, foes, coins, rerolls, coming back in, the awards; what each carries from the hall into a shared run)
+  [/^js\/coop\//, ['sync_audit', 'coop_hall_inv']],
+  [/^js\/(meta|forge|lobby|invui|player|game)\.js$|^tests\/coop\/hall_inv_audit_test\.js$/, ['coop_hall_inv']],
 ];
 const want = new Set(), why = {};
 const add = (t, f) => { want.add(t); (why[t] = why[t] || []).push(f); };
@@ -214,7 +223,7 @@ if (gameCode) add('solo_gate', 'game code');
 let order = (ALL ? Object.keys(T) : Object.keys(T).filter((t) => want.has(t))).filter((t) => !SKIP.includes(t));
 if (ALL) bossIds = new Set(ALL_BOSSES);
 // the gate first (it also checks the syntax of every script), the long ones last
-const LAST = ['trial', 'run'];
+const LAST = ['trial', 'run', 'sync_audit'];
 order = order.filter((t) => t === 'solo_gate').concat(order.filter((t) => t !== 'solo_gate' && !LAST.includes(t)), order.filter((t) => LAST.includes(t)));
 
 console.log(`changed: ${files.length ? files.join(' ') : '(nothing)'}`);

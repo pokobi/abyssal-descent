@@ -472,24 +472,82 @@
     }
     // (no bigger than the die it replaces: drawn in, all of it alike, until it reaches no farther than 0.95 across or up)
     { let m = 0.95; for (const L of [out.fresh, out.old, out.top]) for (const p of L) m = Math.max(m, Math.abs(p[0]), Math.abs(p[2]), p[1]); const k = 0.95 / m; if (k < 1) for (const L of [out.fresh, out.old, out.top]) for (const p of L) { p[0] *= k; p[1] *= k; p[2] *= k; } }
-    const g = stoneGeo(out), bands = [[-1, -0.4], [-0.4, 0.2], [0.2, 0.6], [0.6, 1.2]].map(([y0, y1]) => {
-      let x0 = 9, x1 = -9, z0 = 9, z1 = -9, top = -9;
-      for (const gg of [g.fresh, g.old, g.top]) if (gg) { const p = gg.attributes.position.array; for (let i = 0; i < p.length; i += 3) if (p[i + 1] >= y0 && p[i + 1] < y1) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); top = Math.max(top, p[i + 1]); } }
-      return x1 < x0 ? null : { y0, y1: Math.min(y1, top), x0, x1, z0, z1 };
-    }).filter(Boolean);
-    return (LUMPS[key] = { fresh: g.fresh, old: g.old, top: g.top, bands, tris: out.nf + out.no });
+    const g = stoneGeo(out);
+    return (LUMPS[key] = { fresh: g.fresh, old: g.old, top: g.top, tris: out.nf + out.no });
   }
   T.LUMP_FORMS = 6;
   T.lumpForm = lumpForm;
+  // a form's corners, each once: of its full make whatever the setting (the colliders are the same at every setting, and for both
+  // players of a shared game)
+  function lumpPts(v) {
+    const F = lumpForm(v, false); if (F.pts) return F.pts;
+    const seen = new Set(), P = [];
+    for (const g of [F.fresh, F.old, F.top]) if (g) {
+      const p = g.attributes.position.array;
+      for (let i = 0; i < p.length; i += 3) { const k = Math.round(p[i] * 1e4) + ',' + Math.round(p[i + 1] * 1e4) + ',' + Math.round(p[i + 2] * 1e4); if (!seen.has(k)) { seen.add(k); P.push(p[i], p[i + 1], p[i + 2]); } }
+    }
+    return (F.pts = new Float32Array(P));
+  }
+  // the boxes of a lump as it lies (mat: the matrix it is drawn with, its turn and lean in it), as [x0, y0, z0, x1, y1, z1].
+  // Its height (up to a little under its peak: a point of rock, not a floor) cut in eight slices, and each slice's reach taken in
+  // eight ways (across x, across z, along both diagonals). The slices are then gathered into as few bands as hold together - one,
+  // two or three, the reach in no band varying by more than 0.6 m (a stone on the ground widens and narrows, one stuck in a cliff
+  // can hang out over its foot) - and each band is a cross of two boxes inside the octagon of its reach (one box round it would
+  // stand out of it at its corners, one inside it would let you into its sides), let out 0.38 of the way past the octagon's cut
+  // corners; the top band of two or three one box between the cross's two. Within a band each way's reach is 0.72 of the way from
+  // its least to its most. (The numbers were chosen by laying the boxes over the drawn stones of every form, turned, leant, on the
+  // ground and up a cliff: about as much rock left outside the boxes as box outside the rock, little of either over 0.25 m)
+  const LD = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+  T.lumpBoxes = function (v, mat) {
+    const P = lumpPts(v), e = mat.elements, n = P.length / 3, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+      X[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; Y[i] = e[1] * x + e[5] * y + e[9] * z + e[13]; Z[i] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      lo = Math.min(lo, Y[i]); hi = Math.max(hi, Y[i]);
+    }
+    const NS = 8, h = (hi - lo) * 0.93 / NS, S = [];
+    // (each slice's reach, from the corners within it and a quarter of a slice above and below it; the top one up to the peak)
+    for (let k = 0; k < NS; k++) {
+      const a = lo + h * (k - 0.25), b = k === NS - 1 ? hi : lo + h * (k + 1.25), s = [-Infinity, -Infinity, -Infinity, -Infinity, -Infinity, -Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < n; i++) if (Y[i] >= a && Y[i] <= b) for (let d = 0; d < 8; d++) { const r = X[i] * LD[d][0] + Z[i] * LD[d][1]; if (r > s[d]) s[d] = r; }
+      S.push(s);
+    }
+    // (how much the reach varies over slices i..j, the diagonals in metres too)
+    const spread = (i, j) => { let m = 0; for (let d = 0; d < 8; d++) { let mn = Infinity, mx = -Infinity; for (let t = i; t <= j; t++) { mn = Math.min(mn, S[t][d]); mx = Math.max(mx, S[t][d]); } m = Math.max(m, (mx - mn) * (d >= 4 ? Math.SQRT1_2 : 1)); } return m; };
+    // (the fewest bands within 0.6 m, else the three that vary least: the best cut for each count, slice by slice)
+    let parts = null;
+    for (let K = 1; K <= 3; K++) {
+      const dp = [], cut = [];
+      for (let j = 0; j < NS; j++) { dp.push([Infinity, spread(0, j), Infinity, Infinity]); cut.push([-1, -1, -1, -1]); }
+      for (let c = 2; c <= K; c++) for (let j = 0; j < NS; j++) for (let i = 0; i < j; i++) { const q = Math.max(dp[i][c - 1], spread(i + 1, j)); if (q < dp[j][c]) { dp[j][c] = q; cut[j][c] = i; } }
+      const L = []; for (let j = NS - 1, c = K; c >= 1; c--) { const i = c === 1 ? -1 : cut[j][c]; L.unshift([i + 1, j]); j = i; }
+      if (!parts || dp[NS - 1][K] < parts.q - 1e-9) parts = { q: dp[NS - 1][K], L };
+      if (dp[NS - 1][K] <= 0.6) break;
+    }
+    const out = [];
+    parts.L.forEach(([i, j], bi) => {
+      const s = LD.map((_, d) => { let mn = Infinity, mx = -Infinity; for (let t = i; t <= j; t++) { mn = Math.min(mn, S[t][d]); mx = Math.max(mx, S[t][d]); } return mn + (mx - mn) * 0.72; });
+      const x1 = s[0], x0 = -s[1], z1 = s[2], z0 = -s[3], u1 = s[4], u0 = -s[5], v1 = s[6], v0 = -s[7], a = lo + h * i, b = lo + h * (j + 1);
+      if (!(x1 > x0 && z1 > z0)) return;
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = (p, q) => p + (q - p) * 0.38;
+      // (box A all of x, its z drawn in to where its corners meet the octagon's cut ones (u = x + z, v = x - z); box B the same turned)
+      const az0 = Math.min(cz, L(Math.max(u0 - x0, x1 - v1), z0)), az1 = Math.max(cz, L(Math.min(u1 - x1, x0 - v0), z1));
+      const bx0 = Math.min(cx, L(Math.max(u0 - z0, z1 + v0), x0)), bx1 = Math.max(cx, L(Math.min(u1 - z1, z0 + v1), x1));
+      if (bi && bi === parts.L.length - 1) out.push([(x0 + bx0) / 2, a, (z0 + az0) / 2, (x1 + bx1) / 2, b, (z1 + az1) / 2]);
+      else out.push([x0, a, az0, x1, b, az1], [bx0, a, z0, bx1, b, z1]);
+    });
+    return out;
+  };
   // which form lies at x, z (by the place alone)
   T.lumpAt = (x, z) => Math.min(5, Math.floor(_rh(Math.round(x * 7.3), Math.round(z * 5.1), 3, 77) * 6));
   // ---------------------------------------------------------------- crags
-  // a boulder: a lump of broken rock (visual; its form by where it lies: lumpForm above), its collider the boxes round it
+  // a boulder: a lump of broken rock (visual; its form by where it lies: lumpForm above), its collider the boxes fitted to it
   T.boulder = function (w, x, y, z, sx, sy, sz, rng, o) {
     o = o || {};
-    const tl = o.collide === false ? 0.4 : 0.2; // (a solid one leans less: its boxes stand upright)
-    const ax = rng.range(-tl, tl), yaw = rng.range(0, 6.3), az = rng.range(-tl, tl);
-    const F = lumpForm(T.lumpAt(x, z), Math.max(sx, sy, sz) < 0.7 || !!(G.save && G.save.data && G.save.data.settings && G.save.data.settings.quality === 'low')), mat = new THREE.Matrix4().compose(V(x, y + sy * 0.55, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(ax, yaw, az)), V(sx, sy, sz));
+    const tl = o.collide === false ? 0.4 : 0.2; // (a solid one leans less)
+    const ax = rng.range(-tl, tl), yaw = rng.range(0, 6.3), az = rng.range(-tl, tl), v = T.lumpAt(x, z);
+    const F = lumpForm(v, Math.max(sx, sy, sz) < 0.7 || !!(G.save && G.save.data && G.save.data.settings && G.save.data.settings.quality === 'low')), mat = new THREE.Matrix4().compose(V(x, y + sy * 0.55, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(ax, yaw, az)), V(sx, sy, sz));
     // (a stone smaller than 0.7 m, and every stone at the low setting, in its lighter make: the same stone, its faces not split)
     // (its foot darker, damp and earthy, by the batch's grade up from the stone's foot - the tint lifts its top back to what it was;
     // the faces broken lately paler and a little cooler than the old weathered skin)
@@ -498,22 +556,10 @@
     if (F.fresh) w.batch.geo(o.mk || 'rock', F.fresh, mat, { su: 0.5, sv: 0.5, tint: [t0[0] * k * 1.12, t0[1] * k * 1.12, t0[2] * k * 1.15], gradBase: gb });
     // (its faces that look up hold soil: in a green field, moss and lichen on them; elsewhere the weathered skin)
     if (F.top) { const mo = w.mats.biome.floorTex === 'grass' || w.mats.biome.accent === 'grass'; w.batch.geo(o.mk || 'rock', F.top, mat, { su: 0.5, sv: 0.5, tint: mo ? [t0[0] * k * 0.74, t0[1] * k * 0.86, t0[2] * k * 0.56] : [t0[0] * k * 0.9, t0[1] * k * 0.9, t0[2] * k * 0.88], gradBase: gb }); }
-    // (the colliders are still those made for the dodecahedron the lump used to be, of radius 1 scaled by sx / sy / sz, its middle
-    // 0.55 sy up: three boxes, a broad one through its middle (to its faces, 0.79 out) and narrower ones above and below where it
-    // rounded off; the top one ends where its top was. The forms reach out otherwise now: lumpForm(T.lumpAt(x, z)).bands gives each
-    // form's reach in slices of its height, for colliders made to it). Returns its colliders.
+    // (its colliders fitted to the stone as it lies: T.lumpBoxes, two to five boxes. Made from the form and the matrix alone - no
+    // dice - so the area's dice fall as before.) Returns its colliders.
     const cols = [];
-    if (o.collide !== false) {
-      // (turned about y by yaw, a lump longer one way than the other is that much wider across x or z: the boxes take its turned size)
-      const c = Math.cos(yaw), s = Math.sin(yaw), ex = Math.hypot(sx * c, sz * s), ez = Math.hypot(sx * s, sz * c);
-      sx = ex; sz = ez;
-      const top = y + sy * (o.top ?? 1.45);
-      // (the middle one a cross of two boxes: a square round the rock would stand out of it at its corners)
-      for (const [a, b, kx, kz] of [[y - 0.5, y, 0.5, 0.5], [y, y + sy * 1.1, 0.8, 0.55], [y, y + sy * 1.1, 0.55, 0.8], [y + sy * 1.1, top, 0.5, 0.5]]) {
-        const hi = Math.min(b, top); if (hi <= a) continue;
-        cols.push(w.addCollider(x - sx * kx, a, z - sz * kz, x + sx * kx, hi, z + sz * kz, { surf: 'stone', noGrapple: o.noGrapple }));
-      }
-    }
+    if (o.collide !== false) for (const q of T.lumpBoxes(v, mat)) cols.push(w.addCollider(q[0], q[1], q[2], q[3], q[4], q[5], { surf: 'stone', noGrapple: o.noGrapple }));
     return cols;
   };
   // a ragged band of crags along an edge of the area: side 'W' | 'E' | 'N' | 'S', from a0 to a1 along it, reaching depth d0..d1 into

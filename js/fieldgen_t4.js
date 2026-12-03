@@ -16,6 +16,10 @@
   function icePillar(w, rng, x, z, h) {
     P().pillarRound(w, x, z, 0, h, 0.5, false, rng);
     w.batch.geo('ice', IG('icesheath', PG().cyl8), Mx(x, h * 0.3, z, 0.78, h * 0.6, 0.78, 0, rng.range(0, 3), 0));
+    // (the sheath stands well out of the pillar's own box: its foot flared to 1.0 m, 0.8 m up its height (gfx.js PROP.icesheath, 0.78
+    // of it). Its own colliders to its drawn reach: a flared foot, then the sheath up to where it thins under the icicles)
+    w.roundCollider(x, z, 0.88, 0, h * 0.18, { surf: 'ice' });
+    w.roundCollider(x, z, 0.8, h * 0.18, h * 0.57, { surf: 'ice' });
     for (let i = 0; i < 4; i++) { const a = i * 1.57 + rng.range(-0.3, 0.3); w.batch.geo('ice', IG('icicle', PG().cone), Mx(x + Math.cos(a) * 0.9, h - 1.3, z + Math.sin(a) * 0.9, 0.18, rng.range(1.2, 2.4), 0.18, Math.PI, a * 3, 0)); }
   }
   // a statue frozen in a block of ice

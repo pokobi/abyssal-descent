@@ -12,6 +12,7 @@
   P.init = function () {
     PG.oct = new THREE.CylinderGeometry(1, 1, 1, 8, 1); PG.oct.rotateY(Math.PI / 8);
     PG.cyl = new THREE.CylinderGeometry(1, 1, 1, 22, 1);
+    PG.cylHalf = new THREE.CylinderGeometry(1, 1, 1, 14, 1, false, 0, Math.PI); // (half a barrel: turned on its side (rotation.z = PI / 2) the round is up, the cut is flat below; a chest's lid)
     PG.cyl8 = new THREE.CylinderGeometry(1, 1, 1, 12, 1);
     PG.cone = new THREE.ConeGeometry(1, 1, 14);
     PG.sph = new THREE.SphereGeometry(1, 18, 12);
@@ -2240,12 +2241,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       add(inner, PG.cbox, bodyM, 1.1, 0.55, 0.7, 0, 0.275, 0);
       add(inner, PG.cbox, bodyM, 1.16, 0.07, 0.76, 0, 0.035, 0);                       // (a plinth round its foot)
       const lidG = new THREE.Group(); lidG.position.set(0, 0.55, -0.35); inner.add(lidG);
-      add(lidG, PG.cyl, bodyM, 0.35, 1.1, 0.35, 0, 0, 0.35, 0, 0, Math.PI / 2);
+      add(lidG, PG.cylHalf, bodyM, 0.35, 1.1, 0.35, 0, 0, 0.35, 0, 0, Math.PI / 2); // (half a barrel over the rim, not a whole one: open, its flat underside shows)
       add(lidG, PG.cbox, bodyM, 1.12, 0.035, 0.72, 0, 0.005, 0.35);                    // (the lid's rim)
       // straps over lid and body, a stud or two on each
       for (const bx of T >= 1 ? [-0.4, 0, 0.4] : [-0.36, 0.36]) {
-        if (bx === 0 && T < 3) { add(lidG, PG.cyl, bandM, 0.358, 0.07, 0.358, 0, 0, 0.35, 0, 0, Math.PI / 2); continue; } // (the middle one stops at the lock)
-        add(inner, PG.cbox, bandM, 0.075, 0.57, 0.72, bx, 0.28, 0); add(lidG, PG.cyl, bandM, 0.358, 0.075, 0.358, bx, 0, 0.35, 0, 0, Math.PI / 2);
+        if (bx === 0 && T < 3) { add(lidG, PG.cylHalf, bandM, 0.358, 0.07, 0.358, 0, 0, 0.35, 0, 0, Math.PI / 2); continue; } // (the middle one stops at the lock)
+        add(inner, PG.cbox, bandM, 0.075, 0.57, 0.72, bx, 0.28, 0); add(lidG, PG.cylHalf, bandM, 0.358, 0.075, 0.358, bx, 0, 0.35, 0, 0, Math.PI / 2);
         for (const sy of [0.14, 0.42]) add(inner, PG.sph, bandM, 0.022, 0.022, 0.016, bx, sy, 0.362);
       }
       if (T >= 1) {

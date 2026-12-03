@@ -2023,9 +2023,8 @@
     const luck = P.stats.luck;
     for (const o of S.offers) if (o.mesh) w.group.remove(o.mesh);
     // six booths (slot order = hall layout): weapons (3) / skills (5, the first is always an ultimate) / upgrades + parts (5) / consumables (5) / armour (5) / boons (5)
-    // (the armour re-roll sits on its own plinth by the weapon island, the skill tome by the skill stall. The re-roll is once a hall:
-    // once bought, the shelves stocked again leave its plinth bare)
-    const rrDone = S.rrDone = !!(S.rrDone || S.offers.some((o) => o.kind === 'forge' && o.sold));
+    // (the armour re-roll sits on its own plinth by the weapon island, the skill tome by the skill stall. One re-roll a stocking: the
+    // shelves stocked again bring its plinth back, as they do everything else)
     const kinds = ['arms', 'arms', 'arms', 'forge',
       'ult', 'skill', 'skill', 'skill', 'skill', 'tome',
       'attachment', 'attachment', 'attachment',
@@ -2050,7 +2049,6 @@
     let meleeN = mythObj && mythObj.kind === 'melee' ? 1 : 0; // never two melee weapons on the shelves (a class of blades: up to two, classes.js)
     kinds.forEach((k, i) => {
       if (i === mythAt) k = 'mythic';
-      if (k === 'forge' && rrDone) return;
       // weapon pedestals are fully random between guns and melee, but never more than one melee weapon
       if (k === 'arms') { const ms = G.Classes && G.Classes.meleeShelf ? G.Classes.meleeShelf() : null; k = meleeN < (ms ? ms[1] : 1) && r.chance(ms ? ms[0] : G.MELEE.length / (G.MELEE.length + G.WEAPONS.length) * 1.3) ? 'melee' : 'weapon'; if (k === 'melee') meleeN++; }
       let obj = k === 'mythic' ? mythObj : GM.pickOffer(k === 'item' ? (i === item0 ? 'grenade' : 'util') : k, used, r);

@@ -34,6 +34,7 @@
   }
   function parkRoot(on) {
     if (on) { root.style.opacity = '0'; root.style.pointerEvents = 'none'; } else { root.style.removeProperty('opacity'); root.style.removeProperty('pointer-events'); }
+    root.classList.toggle('parked', !!on); // (put away it is only unseen: what inside it asks for the pointer of itself must not take a press meant for the screen above)
   }
   UIV.open = function (cont, src) {
     P = G.player; GM = G.game;

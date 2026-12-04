@@ -1029,6 +1029,8 @@
   };
   UI.clearScreen = function () { UI._scrollKeep = snapScroll(); bySig = new Map(); UI.el.screens.innerHTML = ''; UI.tt.style.display = 'none'; UI._buffApi = null; };
 
+  // the version shown on the title and the pause screen: when the release was made and its build (index.html; 'dev' in the working tree)
+  UI.version = () => { const b = String(window.BUILD || 'dev'), at = String(window.BUILD_AT || ''); return at ? `ver. ${at} · ${b}` : `ver. ${b}`; };
   UI.title = function () {
     // (the records - clears, foes felled, runs - are read in the hall: the codex's 記録 page and the banners of the clears)
     // the run put aside last (the one the hall's lift would go on with: lobby.js L.refreshResume): 続きから, first and largest, straight into it
@@ -1048,6 +1050,7 @@
         <button class="btn" id="t-settings">⚙️ 設定</button>
       </div>
       <div class="title-foot">クリックでゲーム開始時にマウスがロックされます</div>
+      <div class="title-ver">${UI.version()}</div>
     </div>`);
     { const b = s.querySelector('#t-cont'); if (b) b.onclick = () => { G.sfx.init(); G.sfx.ui('select'); if (G.game.resumeFromTitle(rs)) b.disabled = true; else UI.title(); }; }
     // in: standing in the hall of descent behind this screen, at once (lobby.js). The difficulty, the records to go on with, the class,
@@ -1239,7 +1242,7 @@
         ${G.Dev && G.Dev.on() ? '<button class="btn" id="p-dev">🛠 デバッグ（F9）</button>' : ''}
         ${G.game.canSuspend() ? '<button class="btn" id="p-susp">🏠 中断して降下口へ<small style="display:block;font-size:11px;color:var(--dim);margin-top:2px">この周回は残る。昇降機かタイトルの「続きから」で再開できる</small></button>' : ''}
         <button class="btn" id="p-quit">🏳 諦めて降下口へ</button>
-      </div><div style="margin-top:12px;font-size:12px;color:var(--dim)">エリア ${G.game.area}</div></div>`, 'dim');
+      </div><div style="margin-top:12px;font-size:12px;color:var(--dim)">エリア ${G.game.area}</div><div style="margin-top:4px;font-size:11px;color:var(--dim);opacity:0.7;letter-spacing:0.04em">${UI.version()}</div></div>`, 'dim');
     s.querySelector('#p-resume').onclick = () => G.game.resume();
     s.querySelector('#p-status').onclick = () => {
       // the real status sheet (its styles belong to the overlay); Esc or the button goes back to the pause menu

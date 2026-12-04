@@ -55,6 +55,7 @@ const T = {
   armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'], inv_ui: ['tests/inventory_ui_test.js'],
   nums: ['tests/nums_test.js'],
   hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
+  hall_kit: ['tests/hall_kit_test.js'], coop_hall_kit: ['tests/coop/hall_kit_test.js'],
   mythic: ['tests/mythic_armor_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
   friends: ['tests/coop/friends_test.js'], entry: ['tests/coop/entry_test.js'], handoff: ['tests/coop/handoff_test.js'],
@@ -197,6 +198,10 @@ const MAP = [
   [/^js\/(game|ui|guide|classes|codex|combat|abilities|bgm|util)\.js$|^index\.html$|^tests\/lobby_solo_test\.js$/, ['hall']], // (the hall of descent alone: the title in it, its stations, the bench, its rules, the firing range, the lift, back after a death, the guide's board, the hooks a shared game takes over)
   // (what you carry in the hall of descent and the run it leads to: the merit kit dealt there, the once-a-run gifts in the run only, what was under way left behind, the skills' slots and the guns' keys kept for each class, nothing thrown away there - a phone too)
   [/^js\/(lobby|invui|meta|player|game|skillaug|mobile)\.js$|^tests\/lobby_inv_audit_test\.js$/, ['hall_inv']],
+  // (the hall's kit goes down as it was seen: its armour's enchantments, the layout; kept through a re-entry, a class change, a reload; dealt anew back from a run or for a row bought anew; counts filled; co-op: the guest's, back into the same run with the run's things)
+  [/^js\/(hallkit|lobby|meta|game|inventory|player|classes)\.js$|^tests\/hall_kit_test\.js$/, ['hall_kit']],
+  [/^js\/(hallkit|lobby|meta|game)\.js$|^js\/coop\/(host|client|core|hall)\.js$|^tests\/coop\/hall_kit_test\.js$/, ['coop_hall_kit']],
+  [/^js\/hallkit\.js$/, ['hall_inv', 'coop_hall_inv', 'hall', 'meta']],
   [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)
   [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']],
   // (the calls' wheel: the ping's key held, a call picked by the mouse, sent; a short press still the ping)

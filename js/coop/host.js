@@ -491,11 +491,19 @@
     K.saved = {};
     const saveKey = (rp) => (rp.pid ? 'p:' + rp.pid : 'n:' + rp.name);
     const ofThisRun = (s) => !!s && s.r === K.runId();
-    K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp && GM.run && !GM.run.lobby) K.saved[saveKey(rp)] = { name: rp.name, d: m.d, r: K.runId() }; };
+    K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp && GM.run && !GM.run.lobby) K.saved[saveKey(rp)] = { name: rp.name, addr: rp.addr || '', d: m.d, r: K.runId() }; };
     K.lateJoin = function (to, name) {
       const me = K.players.get(to) || K.pend.get(to);
       let snap = me && K.saved[saveKey(me)];
       if (!ofThisRun(snap)) snap = null;
+      // (one back with a new id - another tab, or the browser opened again - and perhaps another name, from the same station (the friend code
+      // of its save): what was kept for it, when it is no longer here. Without this a new tab under a new name came in with its hall's kit again,
+      // after handing out what it had)
+      if (!snap && me && me.addr) {
+        const here = new Set([...K.players.values()].filter((rp) => rp.id !== to).map(saveKey));
+        const left = Object.keys(K.saved).filter((k) => K.saved[k].addr === me.addr && !here.has(k) && ofThisRun(K.saved[k]));
+        if (left.length === 1) { snap = K.saved[left[0]]; delete K.saved[left[0]]; K.saved[saveKey(me)] = snap; }
+      }
       // (one coming back from another tab, or a browser opened again, has a new id: what was kept for a player of its name who is no
       // longer here is given - only when there is one such, and never what is kept for one still here)
       if (!snap) {

@@ -664,6 +664,8 @@
     const Pl = P();
     Pl.resetRun();
     if (G.Meta && G.Meta.kit) G.Meta.kit(Pl, { hall: true });
+    // (the class's kit as it was kept since its last run - the armour's enchantments, where things lie - or dealt now and kept: hallkit.js)
+    if (G.HallKit) G.HallKit.dress(Pl);
     L.applyOrder(Pl); orderDealt();
     kitWas = kitSig();
     Pl.devMods = range.inf ? { infAmmo: 1 } : {};
@@ -675,6 +677,7 @@
   L.setClass = function (id) {
     if (!G.Classes || !G.Classes.BY[id]) return;
     const Pl = P(), gm = GM();
+    if (L.active && G.HallKit) G.HallKit.keep(); // (what the class put away carried, kept for it: hallkit.js)
     Pl.cls = id; G.Classes.remember(id);
     if (L.active) {
       if (gm.run) gm.run.cls = id;
@@ -689,6 +692,8 @@
   }
   // the kit dealt again when what it is made from changed (a purchase or a choice at the merit table or the bench's kit screen): spec 13.6
   L.refreshKit = function () { if (L.active && kitSig() !== kitWas) kitInHand(); };
+  // the kit put on again from what is kept (another page of the same save changed it: hallkit.js)
+  L.redeal = function () { if (L.active) kitInHand(); };
 
   // ---------------- the order you set out here, kept for the run ----------------
   // Which skill sits in which slot and which gun on which key, as last set out here, is kept for each class (save lobbyOrder) and given
@@ -832,11 +837,13 @@
     gm.toTitle();
     L.enter();
   };
-  // each frame of play in the hall (game.js update)
+  // each frame of play in the hall (game.js update); what is carried here is kept every second and a half (hallkit.js)
+  let keepT = 0;
   L.tick = function (dt) {
     if (!L.active) return;
     rules();
     noteOrder();
+    keepT += dt; if (keepT > 1.5) { keepT = 0; if (G.HallKit) G.HallKit.keep(); }
     liftTick(dt);
     warmTick(dt);
   };

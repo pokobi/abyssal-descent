@@ -923,8 +923,13 @@
     { const nf = G.Run.nextFields; G.Run.nextFields = null;
       if (!G.Run.legacy && G.Run.drawOn()) { GM.run.fields = nf ? nf.slice() : G.Run.fieldsFor(seed, G.Run.cur, G.save.data.lastFields || []); G.save.data.lastFields = []; } }
     G.save.data.records.runs++; G.save.write();
+    // what was carried in the hall of descent goes down as it was seen there, its counts, rounds and wear those of a fresh kit; the class's
+    // kit is dealt anew once back (hallkit.js). Not for a developer's run (no slot)
+    const HK = GM.slot !== null ? G.HallKit : null;
+    if (HK) HK.keep();
     P.cls = G.Classes ? G.Classes.last() : 'soldier'; GM.run.cls = P.cls;
     P.resetRun();
+    if (HK) HK.carry(P);
     // the skills' slots and the guns' keys as they were set out in the hall of descent for this class (lobby.js L.applyOrder)
     if (G.Lobby && G.Lobby.applyOrder) G.Lobby.applyOrder(P);
     G.abilities.clearUltAuras && G.abilities.clearUltAuras();
@@ -1005,6 +1010,7 @@
     G.Run.set((d.run && d.run.diff && d.run.diff.id) || 'normal', d.run && d.run.diff && d.run.diff.lv);
     G.Run.legacy = !(d.run && d.run.fd); // (a run saved before the field draw keeps its old fields)
     GM.applyPlayerSnap(d);
+    if (G.HallKit && GM.slot) G.HallKit.spend(P.cls); // (the run has its own things; back from it, the class's kit in the hall is dealt anew: hallkit.js)
     G.weapons.dirty = true;
     GM.area = d.area;
     GM.route = (d.route || []).slice(0, -1);

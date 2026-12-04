@@ -1,7 +1,8 @@
 'use strict';
 // What the hall of descent (js/lobby.js) does with what you carry, and what the run you go down into starts with.
 // In the hall the bag, the status sheet, the guns, the skills and the items work as in a run (stage 'lobby', area 0); the lift calls
-// GM.startRun, whose P.resetRun deals the class's kit again. Each case here changes something in the hall (the skills' slots and the guns'
+// GM.startRun, whose P.resetRun deals the class's kit again, and what was carried in the hall is put on over it as it lay there (js/hallkit.js:
+// its armour's pieces, the bag's layout; the counts, rounds and wear those of the kit - tests/hall_kit_test.js). Each case here changes something in the hall (the skills' slots and the guns'
 // keys, a gun put away, the items, a skill and the ultimate used, a class put on, things bought at the merit table), goes down, and sets
 // the run's first state beside that of a run gone down into with nothing changed.
 // What the hall keeps: the skills' slots and the guns' keys set out there, for each class (save lobbyOrder; lobby.js L.applyOrder) - the
@@ -183,7 +184,8 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await p.gameFor(0.3);
     const use2 = await J('const P = G.player; return { cd: snapP().cd, temps: snapP().temps };');
     info('2.2', 'in the hall: shots fired (magazine before / after), a grenade spent, a skill and the ultimate cast (cooldowns as set, then after the hall\'s rules)', Object.assign(use, use2));
-    check(use.mag1 === use.mag0 && use.g1 === use.g0, '2.2', 'in the hall nothing is used up: magazine and grenades as they were', use);
+    // (the magazine runs dry in the hall as in a run unless the range's 弾を減らさない is on: lobby.js range.inf)
+    check(use.g1 === use.g0, '2.2', 'in the hall the grenades are not used up', use);
     const useR = await down();
     const useD = cmp(useR);
     check(!Object.keys(useD).length, '4.2', 'after using a skill, the ultimate, shots and a grenade in the hall: the run starts as with nothing done (cooldowns 0, magazine full)', { run: { cd: useR.cd, guns: useR.guns, gren: useR.gren, temps: useR.temps }, diff: useD });
@@ -240,7 +242,8 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     info('2.5', 'in the hall: the keys of the guns swapped, then the gun put into the bag (empty hands)', gw);
     const gwR = await down();
     const gwD = cmp(gwR);
-    check(!Object.keys(gwD).length, '4.4', 'gun put away in the bag in the hall, then down: the run starts with the kit\'s gun in hand on its key', { run: { guns: gwR.guns, order: gwR.order, bag: gwR.bag }, diff: gwD });
+    // (what is carried in the hall goes down as it lies: hallkit.js)
+    check(!gwR.guns.length && /gun:/.test(gwR.bag) && Object.keys(gwD).every((k) => ['guns', 'order', 'meleeMode', 'bag'].includes(k)), '4.4', 'gun put away in the bag in the hall, then down: the run starts with it in the bag, as it lay in the hall', { run: { guns: gwR.guns, order: gwR.order, bag: gwR.bag }, diff: gwD });
     await p.eval('forget(); 1');
 
     // ---- case: a class put on at the bench after things were done (A3) ----
@@ -348,7 +351,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await p.eval("document.getElementById('t-enter').click(); 1"); await sleep(500); await p.eval('play()'); await p.frames(4);
     const rl2 = await J('return snapP();');
     const rlD = diff(hall0, rl2); delete rlD.ground;
-    check(rl.st === 'title' && !Object.keys(rlD).length, '7.4', 'after the reload, into the hall again: the title first, then the class\'s kit (a swap made with the gun put away is not kept)', { diff: rlD });
+    check(rl.st === 'title' && /gun:/.test(rl2.bag) && Object.keys(rlD).every((k) => ['guns', 'order', 'meleeMode', 'bag'].includes(k)), '7.4', 'after the reload, into the hall again: the title first, then what was carried there as it lay (the gun put away still in the bag: hallkit.js; the skills\' swap made with it put away is not kept)', { diff: rlD });
 
     // ---- the merit table: things bought, and what the hall shows (A3) ----
     const buy = await J(`const M = G.Meta; if (!M) return null; const d = G.save.data; d.meta = d.meta || {}; d.meta.got = (d.meta.got || 0) + 5000; G.save.write();
@@ -382,7 +385,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
       const ar = await J(`const P = G.player, IV = G.Inv, o = { equip0: snapP().equip }; const k = Object.keys(P.equip).find((x) => P.equip[x]);
         if (!k) { o.none = true; return o; } o.slot = k; o.un = IV.unequip(P, k, P.bag); o.bag = P.bag.items.filter((i) => i.type === 'armor').map((i) => i.id).join(); return o;`);
       info('2.7', 'the kit\'s armour taken off into the bag in the hall', ar);
-      if (!ar.none) { const aR = await down(); check(aR.equip === mR.equip, '4.8', 'kit armour taken off in the hall, then down: worn again in the run', { run: aR.equip, base: mR.equip }); }
+      if (!ar.none) { const aR = await down(); check(aR.equip.split(';').includes(ar.slot + '=') && aR.bag.includes('armor:' + ar.bag), '4.8', 'kit armour taken off into the bag in the hall, then down: in the bag in the run too, as it lay (hallkit.js)', { run: aR.equip, bag: aR.bag, piece: ar.bag, base: mR.equip }); }
       else check(false, '4.8', 'no armour worn in the hall after buying a set (see 3.2)');
       await p.eval("G.Meta.refundAll(); 1");
     }

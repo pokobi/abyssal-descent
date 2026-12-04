@@ -199,9 +199,10 @@ const KEY = 'abyssal_descent_save_v1';
     const aw = await J(p, `const GM = G.game, M = G.Meta; GM.area = 8; GM.areaCleared = false; const g0 = M.got();
       const a = M.award({ end: 'death' }); const again = M.award({ end: 'death' }); const g1 = M.got();
       G.ui.death({ cause: 'test' }); const box = document.querySelector('#screens .mt-res');
-      return { total: a && a.total, want: M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }).total, again, gain: g1 - g0, box: box ? box.textContent.replace(/\\s+/g, ' ') : '' };`);
-    check(aw.total === 20 && aw.want === 20 && aw.gain === 20 && aw.again === null, `a death past the first guardian (normal): +${aw.total}, paid once`);
-    check(/\+20/.test(aw.box) && /守護者 1体/.test(aw.box), `the death screen shows it: ${aw.box.slice(0, 120)}`);
+      const w = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }), base = w.total; M.timeBonus(w, GM.run, 8); // (the run's own time: a quick run is paid more - runtime_test.js)
+      return { total: a && a.total, base, want: w.total, again, gain: g1 - g0, box: box ? box.textContent.replace(/\\s+/g, ' ') : '' };`);
+    check(aw.base === 20 && aw.total === aw.want && aw.gain === aw.total && aw.again === null, `a death past the first guardian (normal): +${aw.total} (the table's ${aw.base}, the time's bonus on top), paid once`);
+    check(aw.box.includes('+' + aw.total) && /守護者 1体/.test(aw.box), `the death screen shows it: ${aw.box.slice(0, 120)}`);
     check(await p.eval("G.game.slot = null; G.Meta.award({ end: 'death' }) === null && !G.Meta.on()"), 'no run slot (the tutorial, a developer\'s run): nothing');
     // no slot: the kit is the class's own
     check(await p.eval(`(() => { const P = G.player; P.cls = 'soldier'; P.resetRun(); return P.weapons[0].id === 'a_ranger' && P.skills[1].id === G.Classes.BY.soldier.skill; })()`), '...and the kit is the plain one');

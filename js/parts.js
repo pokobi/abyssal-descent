@@ -1,47 +1,27 @@
 'use strict';
-// Weapon parts: corpses and chests sometimes hold a part. A part has a rarity and nothing else: three of a rarity make one weapon of that
-// rarity at a workbench, and the kind of weapon (handgun, SMG, assault ...) is picked there. Three of a lower rarity make one of the next.
-// Parts take no room in the bag: picked up, they go into a count of their own (P.parts, inventory.js), shown in the inventory's parts row.
-// The bench in the transmutation hall works for free and without limit; the one in the shop asks a price. Parts last for one run.
+// Weapon parts: corpses and chests sometimes hold a part. A part has a rarity and nothing else. Three of a rarity raise a weapon you hold
+// (a gun in hand, the melee weapon, or one in the bag) to that rarity, one step at a time: the same weapon - its name, form, firing, trait,
+// attachments and element - with the numbers of the higher rarity (data_weapons.js G.armAt). Up to レジェンダリー; there are no ミシック parts.
+// Three of a lower rarity make one of the next. Parts take no room in the bag: picked up, they go into a count of their own (P.parts,
+// inventory.js), shown in the inventory's parts row. The bench in the transmutation hall works for free and without limit; the one in the
+// shop's workshop asks a price. Parts last for one run.
 (function () {
   const U = G.U, IV = G.Inv;
   const PT = (G.Parts = {});
-  // the eight kinds the bench can make; guns by archetype, every melee weapon in one
-  PT.FAMS = [
-    { id: 'hg', name: 'ハンドガン', icon: '🔫', arch: ['pistol', 'revolver'] },
-    { id: 'smg', name: 'SMG', icon: '🔫', arch: ['smg'] },
-    { id: 'ar', name: 'アサルト', icon: '🎯', arch: ['rifle', 'burst'] },
-    { id: 'sr', name: '狙撃', icon: '🔭', arch: ['dmr', 'sniper'] },
-    { id: 'sg', name: 'ショットガン', icon: '💥', arch: ['shotgun', 'autoshotgun'] },
-    { id: 'mg', name: '機関銃', icon: '🌀', arch: ['lmg', 'minigun'] },
-    { id: 'sp', name: '特殊・爆発', icon: '🚀', arch: ['rocket', 'gl', 'flame', 'rail', 'nail', 'harpoon', 'tesla', 'crossbow'] },
-    { id: 'ml', name: '近接', icon: '🗡️', melee: true },
-  ];
-  // each kind shows the drawn icon of its first archetype (icons.js has already given the archetypes theirs); melee shows a blade
-  for (const f of PT.FAMS) { const ic = f.melee ? G.MELEE_BY_ID.m_katana && G.MELEE_BY_ID.m_katana.icon : G.WEAPON_ARCH[f.arch[0]] && G.WEAPON_ARCH[f.arch[0]].icon; if (ic) f.icon = ic; }
-  PT.FAM_BY_ID = Object.fromEntries(PT.FAMS.map((f) => [f.id, f]));
   const ORD = G.RARITY_ORDER;
-  // what a set of parts can become: never a mythic weapon, the starting gun, the starting knife or bare hands
-  PT.pool = function (fam, rarity) {
-    const f = PT.FAM_BY_ID[fam]; if (!f) return [];
-    if (f.melee) return G.MELEE.filter((m) => m.rarity === rarity && !m.mythic && !m.legacy && !G.isDefaultMelee(m.id));
-    return G.WEAPONS.filter((w) => w.rarity === rarity && !w.mythic && w.id !== 'starter' && f.arch.includes(w.arch));
-  };
-  PT.famOk = (fam, r) => PT.pool(fam, r).length > 0;
-  // the kinds the class is good with are marked on the bench (classes.js CL.partW)
-  PT.fav = (fam) => !!(G.Classes && G.Classes.partW && G.Classes.partW(fam) > 1);
   // what one finished weapon of the rarity costs in the shop (the guns' base price table); a part sells for 3% of it
   const WPRICE = { common: 900, uncommon: 1350, rare: 2000, epic: 2900, legendary: 4100, mythic: 7000 };
-  PT.MAKE_COST = { common: 270, uncommon: 400, rare: 600, epic: 870, legendary: 1230 }; // the shop bench: three parts -> a weapon
+  PT.COST = { uncommon: 400, rare: 600, epic: 870, legendary: 1230 }; // the shop bench: a weapon raised to this rarity (what making one of it cost)
   PT.UP_COST = { uncommon: 135, rare: 200, epic: 290, legendary: 410 }; // the shop bench: three parts -> one of this rarity
   PT.NEED = 3;
   PT.ICON = '⚙️';
+  PT.TOP = 'legendary'; // the highest rarity a bench raises to (ミシック weapons are only found)
   G.PARTS = [];
-  for (const r of ORD) {
-    if (!PT.FAMS.some((f) => PT.famOk(f.id, r))) continue; // a rarity no kind has a weapon of has no part either (no ミシック parts)
+  for (const r of ORD.slice(0, ORD.indexOf(PT.TOP) + 1)) {
     const rn = G.RARITY[r].name;
     G.PARTS.push({ id: `pt_${r}`, kind: 'part', rarity: r, name: `武器の部品（${rn}）`, short: '武器の部品', icon: PT.ICON, value: Math.round(WPRICE[r] * 0.03),
-      desc: `武器を組み立てるための部品。${rn}の部品を${PT.NEED}つ集めると、作業台で${rn}の武器を1つ作れる（武器の系統はその場で選ぶ）。下のレアリティの部品${PT.NEED}つで、1つ上のレアリティの部品にもできる。インベントリの枠は取らない。` });
+      desc: r === 'common' ? `作業台で${PT.NEED}つをアンコモンの部品1つにできる。インベントリの枠は取らない。`
+        : `作業台で${PT.NEED}つ使うと、持っている武器を1つ${rn}に上げられる。下の格の部品${PT.NEED}つからも作れる。インベントリの枠は取らない。` });
   }
   G.PART_BY_ID = Object.fromEntries(G.PARTS.map((p) => [p.id, p]));
   PT.R = G.PARTS.map((p) => p.rarity); // the rarities parts come in, lowest first
@@ -58,8 +38,8 @@
 
   // ---------------- drops ----------------
   // a part is added to what the corpse / chest already holds (it never takes the place of anything); its rarity follows the loot depth and luck.
-  // The chances were set from a count of a whole run (docs: about 13-17 parts on normal, three to a weapon -> 2-4 weapons a run): mostly from
-  // chests, whose number hardly grows with depth, so the deep areas with twice the foes do not flood the bench.
+  // The chances were set from a count of a whole run (about 13-17 parts on normal): mostly from chests, whose number hardly grows with
+  // depth, so the deep areas with twice the foes do not flood the bench.
   PT.roll = function (luck) {
     const area = G.game ? G.game.area : 1, d = G.Run ? G.Run.lootDepth(area) : area;
     const w = PT.R.map((r) => G.rarityWeightD(r, d, luck || 0));
@@ -96,42 +76,48 @@
   PT.take = (x, n) => IV.takeParts(P(), PT.rOf(x), n);
   PT.total = () => PT.R.reduce((s, r) => s + PT.count(r), 0);
   const GM = () => G.game;
-  PT.makeCost = (r, free) => (free ? 0 : GM().price(PT.MAKE_COST[r]));
+  PT.cost = (to, free) => (free ? 0 : GM().price(PT.COST[to]));
   PT.upCost = (r, free) => (free ? 0 : GM().price(PT.UP_COST[r]));
-  // a finished weapon goes where the transmutation hall's would: a free gun slot / the melee hand, else the bag, else the floor
-  PT.give = function (d) {
-    const p = P(), V = (x, y, z) => new THREE.Vector3(x, y, z);
-    const stash = (it) => { if (IV.stow(p, it) > 0) { IV.dropToGround(it, p.pos.clone().add(V(0, 0.4, 0))); G.ui.toastSmall('🎒 インベントリに空きがないので足元に置いた'); } };
-    if (d.kind === 'melee') {
-      if (p.melee && p.melee.id !== (G.BARE_MELEE || 'fists')) stash(GM().meleeItem(p.melee));
-      p.melee = G.weapons.makeMelee(d.id);
-      if (p.meleeMode) G.weapons.melee.equip(false);
-    } else {
-      const nw = G.weapons.make(d.id); nw.mag = G.weapons.stats(nw).mag;
-      if (!d.el && Math.random() < 0.1) { nw.el = ['fire', 'water', 'ice', 'volt', 'wind', 'earth'][Math.floor(Math.random() * 6)]; const E = G.Elem.BY[nw.el]; setTimeout(() => G.ui.toast(`${E.icon} ${d.name} は${E.name}属性を帯びて組み上がった`, 'good'), 300); }
-      if (p.weapons.length < p.stats.weaponSlots) { p.weapons.push(nw); G.weapons.switchTo(p.weapons.length - 1); }
-      else stash(GM().gunItem(nw));
+  // the rarity a weapon (its definition) goes up to at a bench: the next one up to レジェンダリー; none for a ミシック or bare hands
+  PT.toOf = (d) => (!d || d.mythic || d.id === G.BARE_MELEE ? null : PT.next(d.rarity));
+
+  // the weapons a bench can raise: the guns in hand, the melee weapon, and the weapons in the bag. Each one:
+  // { key, kind: 'gun' | 'melee', where, def, w (the weapon, or a stand-in made from the bag's item for its numbers), it + c (a bag's item) }
+  PT.arms = function () {
+    const p = P(), Wp = G.weapons, out = [];
+    p.weapons.forEach((w, i) => { const k = Wp.keyLabel(w).replace(/[[\]\s]/g, ''); out.push({ key: 'g' + i, kind: 'gun', where: /^\d$/.test(k) ? `銃 ${k}` : '銃', w, def: w.def }); });
+    if (p.melee && p.melee.id !== (G.BARE_MELEE || 'fists')) out.push({ key: 'm', kind: 'melee', where: '近接', w: p.melee, def: p.melee.def });
+    for (const it of (p.bag ? p.bag.items : [])) {
+      if (it.type !== 'gun' && it.type !== 'melee') continue;
+      const x = it.gun || {}, gun = it.type === 'gun';
+      const w = gun ? Wp.make(it.id, x.rar) : Wp.makeMelee(it.id, x.rar);
+      if (gun) w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a]));
+      out.push({ key: 'b' + it.uid, kind: gun ? 'gun' : 'melee', where: 'バッグ', w, def: w.def, it, c: p.bag });
     }
-    G.weapons.order(); G.ui.refreshWeapon(); G.ui.refreshItems(); p.recalc();
-    G.save.mark('items', d.id);
+    return out;
   };
-  // three parts of a rarity + a kind -> any weapon of that kind and rarity (the parts and the price are taken only when one is picked).
-  // every one is offered, so backing out and asking again changes nothing; the class's favourites come first.
-  PT.make = function (rr, fam, free, done) {
-    const r = PT.rOf(rr), d = r && G.PART_BY_ID[PT.id(r)], run = GM().run;
-    if (!d || !PT.famOk(fam, r)) return false;
-    const cost = PT.makeCost(r, free);
-    if (PT.count(r) < PT.NEED || run.coins < cost) return false;
-    const wt = (x) => (G.Classes ? G.Classes.weight(x) : 1);
-    const cands = PT.pool(fam, r).map((w, i) => [w, i]).sort((a, b) => wt(b[0]) - wt(a[0]) || a[1] - b[1]).map(([w]) => w);
-    return { cands, r, fam, pick: (w) => {
-      if (PT.count(r) < PT.NEED || run.coins < cost || !cands.includes(w)) return false;
-      PT.take(r, PT.NEED); run.coins -= cost;
-      PT.give(w);
-      G.ui.toast(`🔧 ${d.name}×${PT.NEED} → ${w.icon} ${w.name}`, 'good'); G.ui.itemCard(w, '[部品から組み立て]');
-      if (done) done();
-      return true;
-    } };
+  // why a weapon cannot go up now ('' when it can): at the top, short of parts, short of coins
+  PT.why = function (t, free) {
+    const to = PT.toOf(t.def);
+    if (!to) return t.def.mythic ? 'ミシックは上げられない' : 'もう一番上の格';
+    const n = PT.count(to);
+    if (n < PT.NEED) return `${G.RARITY[to].name}の部品があと${PT.NEED - n}個いる`;
+    const c = PT.cost(to, free);
+    if (GM().run.coins < c) return `コインがあと${U.fmt(c - GM().run.coins)}足りない`;
+    return '';
+  };
+  // three parts of the next rarity (and the price at the shop) -> the weapon one rarity up. Its attachments, element, kills, ammo stay on it.
+  PT.raise = function (t, free) {
+    const d = t.def, to = PT.toOf(d), run = GM().run;
+    if (!to || PT.why(t, free)) return false;
+    PT.take(to, PT.NEED); run.coins -= PT.cost(to, free);
+    const nd = G.armAt(d, to);
+    if (t.it) { t.it.gun = Object.assign({}, t.it.gun, { rar: to }); IV.changed(t.c); }
+    t.w.def = nd; t.w.ver = (t.w.ver || 0) + 1; t.w._sc = null; t.def = nd;
+    G.weapons.dirty = true;
+    G.ui.refreshWeapon(); G.ui.refreshItems(); P().recalc();
+    G.ui.toast(`🔧 ${nd.icon} ${nd.name} が${G.RARITY[to].name}に上がった`, 'good');
+    return true;
   };
   // three of a rarity -> one of the next
   PT.up = function (rr, free) {
@@ -145,73 +131,97 @@
   };
 
   // ---------------- the workbench ----------------
-  const RN = (r) => `<b style="color:${G.ui.R(r)}">${G.RARITY[r].name}</b>`;
+  const esc = U.esc, RC = (r) => G.ui.R(r), RNm = (r) => G.RARITY[r].name;
   const costTxt = (c) => (c ? `${U.fmt(c)}🪙` : '無料');
   PT.benchInfo = function (free) {
-    const have = PT.total(), ready = PT.R.filter((r) => PT.count(r) >= PT.NEED).length;
-    return { icon: '🔧', name: free ? '部品の作業台（無料）' : '部品の作業台', rc: '#c8a878', cat: free ? '部品の組み立て・繰り上げ（無料・何度でも）' : '部品の組み立て・繰り上げ（有料）',
-      desc: have ? `所持している部品 ${have}個 — 組み立てられるレアリティ ${ready}` : '部品を持っていない。亡骸や宝箱から見つかる。', action: '使う' };
+    const ready = PT.arms().filter((t) => !PT.why(t, free)).length, have = PT.total();
+    return { icon: '🔧', name: free ? '部品の作業台（無料）' : '部品の作業台', rc: '#c8a878', cat: free ? '武器の格上げ（無料・何度でも）' : '武器の格上げ（有料）',
+      desc: !have ? '部品を持っていない。亡骸や宝箱から見つかる。' : ready ? `上げられる武器 ${ready}` : `所持している部品 ${have}個`, action: '使う' };
   };
-  // the bench: (1) the rarity (how many parts of each you hold), (2) the kind of weapon, then on the right what it can become
-  const esc = U.esc;
-  let selR = null, selF = null, cands = null;
-  const firstR = () => {
-    const ok = PT.R.filter((r) => PT.count(r) >= PT.NEED); if (ok.length) return ok[ok.length - 1];
-    const any = PT.R.filter((r) => PT.count(r) > 0); return any.length ? any[any.length - 1] : PT.R[0];
+  // the numbers that change with the rarity, as the weapon hits in your hands (weapons.js gunView / meleeView): [name, value, pellets]
+  const numsAt = (t, def) => {
+    const Wp = G.weapons;
+    if (t.kind === 'melee') { const v = Wp.meleeView(Object.assign({}, t.w, { def })); return [['威力', v.dmg], ['重撃', v.heavyDmg], ['毎秒ダメージ', v.dps]]; }
+    const v = Wp.gunView(Object.assign({}, t.w, { def, _sc: null }));
+    return [['威力', v.hit, v.pellets], ['毎秒ダメージ', v.dps]];
   };
+  const numTxt = (x) => `${U.fmt(Math.round(x[1]))}${x[2] > 1 ? `<i>×${x[2]}</i>` : ''}`;
+  const rowsOf = (a, b) => a.map((x, i) => `<div class="pb-sr"><span>${x[0]}</span><b>${numTxt(x)}</b><em>➜</em><b class="up">${numTxt(b[i])}</b><small>+${Math.round((b[i][1] / x[1] - 1) * 100)}%</small></div>`).join('');
+  // the ladder of rarities: where the weapon stands, the step it would take
+  const ladder = (d, to) => `<div class="pb-lad">${PT.R.map((r) => `<span class="${r === d.rarity ? 'now' : r === to ? 'to' : PT.R.indexOf(r) < PT.R.indexOf(d.rarity) ? 'past' : ''}" style="--rc:${RC(r)}">${RNm(r)}</span>`).join('<i></i>')}</div>`;
+  const dots = (n) => `<span class="pb-dots">${Array.from({ length: PT.NEED }, (_, k) => `<em class="${k < Math.min(n, PT.NEED) ? 'on' : ''}"></em>`).join('')}</span>`;
+
+  let selKey = null, done = null;
   PT.open = function (free) {
     const gm = GM(), UI = G.ui;
     gm.state = 'modal'; G.input.exitLock();
-    const s = UI.screen('<div class="pb-wrap"></div>');
-    const wrap = s.querySelector('.pb-wrap');
-    const close = () => { cands = null; UI.clearScreen(); gm.resume(); };
-    cands = null;
-    if (!PT.R.includes(selR) || !PT.count(selR)) selR = firstR();
-    if (selF && !PT.famOk(selF, selR)) selF = null;
-    const dots = (n) => `<span class="pb-dots">${Array.from({ length: PT.NEED }, (_, k) => `<em class="${k < Math.min(n, PT.NEED) ? 'on' : ''}"></em>`).join('')}</span>`;
-    const render = () => {
-      const coins = gm.run.coins;
-      const head = `<div class="pb-head"><div class="pb-title">🔧 部品の作業台 <span class="pb-tag ${free ? 'free' : ''}">${free ? '無料・何度でも' : '有料'}</span></div><div class="pb-coins">🪙 ${U.fmt(coins)}</div></div>
-        <div class="pb-rule">部品${PT.NEED}つで武器を1つ組み立てる：① 部品のレアリティを選ぶ → ② 武器の系統を選ぶ → ③ 出る武器から1つ選ぶ。下のレアリティの部品${PT.NEED}つで、1つ上のレアリティの部品にもできる。</div>`;
-      const rars = PT.R.map((r) => {
-        const n = PT.count(r), ok = n >= PT.NEED;
-        return `<button class="pb-c pb-r${n ? ' have' : ''}${ok ? ' ok' : ''}${selR === r ? ' sel' : ''}" data-r="${r}" style="--rc:${G.ui.R(r)}"><span class="pb-rn">${G.RARITY[r].name}</span><span class="pb-rc"><b>${n}</b><i>/${PT.NEED}</i></span>${dots(n)}</button>`;
-      }).join('');
-      const fams = PT.FAMS.map((f) => {
-        const pool = PT.pool(f.id, selR), fav = PT.fav(f.id);
-        if (!pool.length) return `<div class="pb-f none" title="${esc(G.RARITY[selR].name)}の${esc(f.name)}武器はない"><span class="pb-fi">${f.icon}</span><span class="pb-fn">${esc(f.name)}</span><small>なし</small></div>`;
-        return `<button class="pb-f${selF === f.id ? ' sel' : ''}${fav ? ' fav' : ''}" data-f="${f.id}" style="--rc:${G.ui.R(selR)}"><span class="pb-fi">${f.icon}</span><span class="pb-fn">${esc(f.name)}</span><small>${pool.length}種</small>${fav ? '<em class="pb-fav">おすすめ</em>' : ''}</button>`;
-      }).join('');
-      const left = `<div class="pb-pick"><div class="pb-step"><b>1</b>部品のレアリティ</div><div class="pb-rars">${rars}</div>
-        <div class="pb-step"><b>2</b>武器の系統<small>（${RN(selR)}の武器があるもの）</small></div><div class="pb-fams">${fams}</div></div>`;
-      wrap.innerHTML = `${head}<div class="pb-main">${left}<div class="pb-side">${side(coins)}</div></div><div class="pb-foot"><button class="btn" id="pb-close">閉じる</button></div>`;
-      wrap.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { selR = b.dataset.r; if (selF && !PT.famOk(selF, selR)) selF = null; cands = null; G.sfx.ui('click'); render(); }; });
-      wrap.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => { selF = b.dataset.f; cands = null; G.sfx.ui('click'); render(); }; });
-      wrap.querySelector('#pb-close').onclick = () => { G.sfx.ui('back'); close(); };
-      const mk = wrap.querySelector('#pb-make'); if (mk) mk.onclick = () => { const r = PT.make(selR, selF, free, null); if (!r) { G.sfx.ui('deny'); return; } cands = r; G.sfx.ui('select'); render(); };
-      const up = wrap.querySelector('#pb-up'); if (up) up.onclick = () => { const r0 = selR; if (PT.up(r0, free)) { G.sfx.ui('select'); if (!PT.count(r0)) { selR = PT.next(r0); if (selF && !PT.famOk(selF, selR)) selF = null; } render(); } else G.sfx.ui('deny'); };
-      wrap.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => { const w = cands && cands.cands[+b.dataset.w]; if (!w || !cands.pick(w)) { G.sfx.ui('deny'); return; } cands = null; G.sfx.ui('select'); if (!PT.count(selR)) selR = firstR(); if (selF && !PT.famOk(selF, selR)) selF = null; render(); }; });
-      const back = wrap.querySelector('#pb-cback'); if (back) back.onclick = () => { cands = null; G.sfx.ui('back'); render(); };
+    let arms = PT.arms();
+    if (!arms.some((t) => t.key === selKey)) { const r = arms.find((t) => !PT.why(t, free)) || arms.find((t) => t.w === P().weapons[P().wIdx]) || arms[0]; selKey = r ? r.key : null; }
+    done = null;
+    const s = UI.screen(`<div class="pb-wrap">
+      <div class="pb-head"><div class="pb-title">🔧 部品の作業台<span class="pb-tag${free ? ' free' : ''}">${free ? '無料' : '有料'}</span></div><div class="pb-coins"></div></div>
+      <div class="pb-rule">上げたい格の部品${PT.NEED}つで、武器が同じまま1つ上の格になる。</div>
+      <div class="pb-main"><div class="pb-list"></div><div class="pb-side"></div></div>
+      <div class="pb-foot"><div class="pb-parts"></div><button class="btn" id="pb-close">閉じる</button></div></div>`, 'pb-screen');
+    const wrap = s.querySelector('.pb-wrap'), list = wrap.querySelector('.pb-list'), side = wrap.querySelector('.pb-side'), strip = wrap.querySelector('.pb-parts');
+    const hov = (root) => root.querySelectorAll('button').forEach((b) => { if (!b._hv) { b._hv = 1; b.addEventListener('mouseenter', () => G.sfx.ui('hover')); } });
+    const close = () => { UI.clearScreen(); gm.resume(); };
+    const byKey = (k) => arms.find((t) => t.key === k);
+    // (each part of the screen is drawn by its own function, and only what a press changed is drawn again)
+    const updCoins = () => { wrap.querySelector('.pb-coins').textContent = `🪙 ${U.fmt(gm.run.coins)}`; };
+    const rowIn = (t) => {
+      const d = t.def, to = PT.toOf(d), n = to ? PT.count(to) : 0, why = PT.why(t, free);
+      return `<span class="pb-wi">${d.icon}</span><span class="pb-wn"><b>${esc(d.name)}</b><small>${esc(t.where)}</small></span>
+        <span class="pb-wr"><em style="--rc:${RC(d.rarity)}">${RNm(d.rarity)}</em>${to ? `<i>➜</i><em style="--rc:${RC(to)}">${RNm(to)}</em>` : ''}</span>
+        ${to ? `<span class="pb-wp">${dots(n)}<small>${Math.min(n, 99)}/${PT.NEED}</small></span>` : '<span class="pb-wp top">最上</span>'}`;
     };
-    const side = (coins) => {
-      const r = selR, d = G.PART_BY_ID[PT.id(r)], f = selF && PT.FAM_BY_ID[selF], n = PT.count(r), to = PT.next(r);
-      const mc = PT.makeCost(r, free), uc = to ? PT.upCost(to, free) : 0;
-      const top = `<div class="pb-sel" style="--rc:${G.ui.R(r)}"><span class="pb-big">${f ? f.icon : PT.ICON}</span><div><div class="pb-nm">${f ? `${esc(f.name)}の武器` : esc(d.short)}</div><div>${RN(r)}の部品　所持 <b>${n}</b> / ${PT.NEED}</div></div></div>`;
-      if (cands) {
-        return `${top}<div class="pb-sec">組み立てる武器<small>（${esc(f.name)}・${RN(r)}の全${cands.cands.length}種）</small></div><div class="pb-cands${cands.cands.length > 3 ? ' many' : ''}">${cands.cands.map((w, i) => `<button class="pb-cand" data-w="${i}" style="--rc:${G.ui.R(w.rarity)}"><span class="pb-ci">${w.icon}</span><div><b>${esc(w.name)}</b><small>${esc(w.cat || '')}</small><div class="pb-cs">${w.kind === 'melee' ? G.Areas.meleeCard(w) : G.Areas.gunCard(w)}</div></div></button>`).join('')}</div>
-          <div class="pb-note">部品${PT.NEED}つ${mc ? `と ${U.fmt(mc)}🪙` : ''}は、選んだときに使う。</div><button class="btn" id="pb-cback">↩ やめる</button>`;
+    const updRow = (t) => { const b = list.querySelector(`[data-k="${t.key}"]`); if (!b) return; b.innerHTML = rowIn(t); b.style.setProperty('--rc', RC(t.def.rarity)); b.classList.toggle('ready', !PT.why(t, free)); b.classList.toggle('max', !PT.toOf(t.def)); };
+    const drawList = () => {
+      list.innerHTML = arms.length ? arms.map((t) => `<button class="pb-w${t.key === selKey ? ' sel' : ''}" data-k="${t.key}"></button>`).join('') : '<div class="pb-empty">上げられる武器を持っていない。</div>';
+      for (const t of arms) updRow(t);
+      list.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { if (selKey === b.dataset.k) return; selKey = b.dataset.k; done = null; G.sfx.ui('click'); list.querySelectorAll('.pb-w').forEach((x) => x.classList.toggle('sel', x.dataset.k === selKey)); updSide(); }; });
+      hov(list);
+    };
+    const updSide = () => {
+      const t = byKey(selKey);
+      if (!t) { side.innerHTML = '<div class="pb-empty">武器を選ぶ。</div>'; return; }
+      const d = t.def, to = PT.toOf(d), why = PT.why(t, free);
+      const tr = G.traitInfo(d), atts = Object.values(t.w.atts || {}).filter((a) => G.ATT_BY_ID[a]).length;
+      const keep = ['名前と形', t.kind === 'gun' ? '撃ち方' : '振り方', tr ? `固有効果（${tr.name}）` : d.traitDesc ? '固有効果' : '', atts ? `付いている部品${atts}個` : '', t.w.el || d.el ? '属性' : ''].filter(Boolean).join('・');
+      const head = `<div class="pb-cn" style="--rc:${RC(d.rarity)}"><span class="pb-big">${d.icon}</span><div><b>${esc(d.name)}</b><small>${esc(d.cat || '')}・${esc(t.where)}</small></div></div>`;
+      const fin = done && done.key === t.key ? `<div class="pb-done" style="--rc:${RC(done.to)}"><div class="pb-dh">${RNm(done.from)} ➜ <b>${RNm(done.to)}</b> に上がった</div>${rowsOf(done.a, done.b)}</div>` : '';
+      let body;
+      if (!to) {
+        body = `${ladder(d, null)}<div class="pb-sec">今の数値</div>${numsAt(t, d).map((x) => `<div class="pb-sr"><span>${x[0]}</span><b>${numTxt(x)}</b></div>`).join('')}`;
+      } else {
+        const nd = G.armAt(d, to), n = PT.count(to), c = PT.cost(to, free);
+        body = `${ladder(d, to)}<div class="pb-sec">上げると</div>${rowsOf(numsAt(t, d), numsAt(t, nd))}
+          <div class="pb-keep">変わらない物：${esc(keep)}</div>
+          <div class="pb-need"><span class="pb-pi" style="--rc:${RC(to)}">${PT.ICON}</span><span>${RNm(to)}の部品</span><b class="${n >= PT.NEED ? 'ok' : 'short'}">${n}</b><i>/ ${PT.NEED}</i><span class="pb-cost">${costTxt(c)}</span></div>`;
       }
-      const canMake = !!f && n >= PT.NEED && coins >= mc, canUp = !!to && n >= PT.NEED && coins >= uc;
-      const actions = `<div class="pb-acts">
-        <button class="btn primary" id="pb-make"${canMake ? '' : ' disabled'}><span>🔧 組み立てる</span><small>${G.RARITY[r].name}の部品×${PT.NEED}・${costTxt(mc)}</small></button>
-        ${to ? `<button class="btn" id="pb-up"${canUp ? '' : ' disabled'}><span>⏫ 繰り上げ → ${G.RARITY[to].name}</span><small>部品×${PT.NEED} → 1・${costTxt(uc)}</small></button>` : '<div class="pb-note">これより上のレアリティの部品はない。</div>'}
-      </div>${n < PT.NEED ? `<div class="pb-note">${RN(r)}の部品があと ${PT.NEED - n} 個で使える。</div>` : !f ? '<div class="pb-note">② で武器の系統を選ぶと組み立てられる。</div>' : coins < Math.min(mc, to ? uc : mc) ? '<div class="pb-note">コインが足りない。</div>' : ''}`;
-      if (!f) return `${top}${actions}`;
-      const pool = PT.pool(f.id, r);
-      const chips = pool.slice(0, 18).map((w) => `<span class="pb-chip" title="${esc(w.name)}">${w.icon}<em>${esc(w.name)}</em></span>`).join('') + (pool.length > 18 ? `<span class="pb-chip more">ほか${pool.length - 18}種</span>` : '');
-      return `${top}${actions}<div class="pb-sec">組み立てで出る武器（${pool.length}種から1つを選べる）</div><div class="pb-chips">${chips}</div>`;
+      side.classList.toggle('fin', !!fin);
+      side.innerHTML = `${head}${fin}${body}<div class="pb-act"><button class="btn primary" id="pb-raise"${why ? ' disabled' : ''}>${to ? `${RNm(to)}に上げる` : '上げられない'}</button><div class="pb-why">${esc(why)}</div></div>`;
+      side.querySelector('#pb-raise').onclick = () => {
+        const tt = byKey(selKey); if (!tt) return;
+        const d0 = tt.def, a = numsAt(tt, d0);
+        if (!PT.raise(tt, free)) { G.sfx.ui('deny'); return; }
+        G.sfx.ui('select');
+        done = { key: tt.key, from: d0.rarity, to: tt.def.rarity, a, b: numsAt(tt, tt.def) };
+        updCoins(); for (const x of arms) updRow(x); updParts(); updSide();
+      };
+      hov(side);
     };
-    render();
+    const updParts = () => {
+      strip.innerHTML = `<span class="pb-pl">${PT.ICON} 部品</span>` + PT.R.map((r) => {
+        const n = PT.count(r), to = PT.next(r), c = to ? PT.upCost(to, free) : 0, ok = !!to && n >= PT.NEED && gm.run.coins >= c;
+        const why = !to ? 'これより上の部品は無い' : n < PT.NEED ? `${PT.NEED}つで${RNm(to)}の部品1つ` : gm.run.coins < c ? 'コインが足りない' : `${PT.NEED}つを${RNm(to)}の部品1つに（${costTxt(c)}）`;
+        return `<div class="pb-p${n ? ' have' : ''}" style="--rc:${RC(r)}"><span class="pb-pn">${RNm(r)}</span><b>${n}</b>${to ? `<button class="pb-pu" data-up="${r}" title="${esc(why)}"${ok ? '' : ' disabled'}>⏫</button>` : ''}</div>`;
+      }).join('');
+      strip.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => { if (!PT.up(b.dataset.up, free)) { G.sfx.ui('deny'); return; } G.sfx.ui('select'); updCoins(); updParts(); for (const x of arms) updRow(x); updSide(); }; });
+      hov(strip);
+    };
+    wrap.querySelector('#pb-close').onclick = () => { G.sfx.ui('back'); close(); };
+    updCoins(); drawList(); updSide(); updParts(); hov(wrap);
   };
   // where the bench stands in this area (the levels set world.benchPos / world.benchFree)
   PT.benchPos = () => (G.world && G.world.benchPos) || null;

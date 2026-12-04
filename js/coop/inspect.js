@@ -24,8 +24,8 @@
   IN.snap = function () {
     const P = G.player, A = G.abilities, core = (x) => (x && x.atts && x.atts.core) || '';
     const d = { k: P.cls || '', w: [], m: 0, a: [], s: [], pk: (P.perks || []).slice(0, 12) };
-    for (const w of P.weapons || []) if (w && w.def) d.w.push([w.id, Object.keys(G.ATT_SLOTS).map((sl) => (w.atts && w.atts[sl]) || '').filter(Boolean), w.el || '']);
-    if (P.melee && P.melee.def) d.m = [P.melee.id, core(P.melee)];
+    for (const w of P.weapons || []) if (w && w.def) d.w.push([w.id, Object.keys(G.ATT_SLOTS).map((sl) => (w.atts && w.atts[sl]) || '').filter(Boolean), w.el || '', G.armRar(w) || '']);
+    if (P.melee && P.melee.def) d.m = [P.melee.id, core(P.melee), G.armRar(P.melee) || ''];
     for (const S of G.ARMOR_SLOTS) {
       const it = P.equip && P.equip[S.id];
       d.a.push(it && G.ARMOR_BY_ID[it.id] ? [it.id, (it.ench || []).map((e) => [e.id, e.v, e.el || '']), Math.round(G.Inv.durOf(it)), it.broken ? 1 : 0] : 0);
@@ -41,9 +41,9 @@
       if (!Array.isArray(x) || !G.WEAPON_BY_ID[x[0]]) continue;
       const atts = {};
       for (const id of arr(x[1], 8)) { const a = G.ATT_BY_ID[id]; if (a && G.ATT_SLOTS[a.slot] && !atts[a.slot]) atts[a.slot] = id; }
-      o.w.push({ def: G.WEAPON_BY_ID[x[0]], atts, el: G.Elem && G.Elem.BY[x[2]] ? x[2] : '' });
+      o.w.push({ def: G.armAt(G.WEAPON_BY_ID[x[0]], str(x[3], 12)), atts, el: G.Elem && G.Elem.BY[x[2]] ? x[2] : '' });
     }
-    if (Array.isArray(d.m) && G.MELEE_BY_ID[d.m[0]]) { const c = G.ATT_BY_ID[d.m[1]]; o.m = { def: G.MELEE_BY_ID[d.m[0]], core: c && c.slot === 'core' ? c : null }; }
+    if (Array.isArray(d.m) && G.MELEE_BY_ID[d.m[0]]) { const c = G.ATT_BY_ID[d.m[1]]; o.m = { def: G.armAt(G.MELEE_BY_ID[d.m[0]], str(d.m[2], 12)), core: c && c.slot === 'core' ? c : null }; }
     const pa = arr(d.a, G.ARMOR_SLOTS.length);
     G.ARMOR_SLOTS.forEach((S, i) => {
       const x = pa[i], def = Array.isArray(x) && G.ARMOR_BY_ID[x[0]];

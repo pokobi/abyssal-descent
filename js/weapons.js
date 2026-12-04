@@ -10,8 +10,9 @@
   // ---------------- stats ----------------
   const ELEM_OF = {}; // a status trait's [status, chance], from its row in data_weapons.js (the same numbers its text tells)
   for (const k in G.WEAPON_TRAITS) { const t = G.WEAPON_TRAITS[k]; if (t.st) ELEM_OF[k] = [t.st, t.p]; }
-  W.make = function (id) {
-    const def = G.WEAPON_BY_ID[id];
+  // rar: the rarity the gun was raised to at a parts bench (data_weapons.js G.armAt), kept with it in saves and in the bag; none as found
+  W.make = function (id, rar) {
+    const def = G.armAt(G.WEAPON_BY_ID[id], rar);
     const w = { id, def, atts: {}, mag: 0, reloading: false, reloadT: 0, bloom: 0, magAcc: 0, ver: 0, ramp: 0, burstQ: 0, charge: 0, spin: 0, kills: 0 };
     w.mag = W.stats(w).mag;
     G.save.mark('items', id);
@@ -264,7 +265,7 @@
   }
   function buildGun(def, atts, showHands) {
     const g = new THREE.Group();
-    const isLeg = def.rarity === 'legendary' || def.rarity === 'mythic' || !!def.mythic;
+    const isLeg = (def.base || def).rarity === 'legendary' || def.rarity === 'mythic' || !!def.mythic; // (a gun raised at a bench keeps its own look)
     const fin = FIN[def.finish] || FIN.black;
     const metal = mats.gun.clone(); metal.color.setHex(fin[0]);
     const poly = fin[1] === null ? mats.wood : mats.poly.clone(); if (fin[1] !== null) poly.color.setHex(fin[1]);
@@ -1518,7 +1519,7 @@
     }
     // feedback
     const silent = model && model.suppressed || w.def.trait === 'silent' || !!s.hush;
-    if (s.proj && s.sound !== 'nail') G.sfx.launcher(s.sound); else if (s.sound === 'tesla') { G.sfx.zap(null); G.sfx.gun('nail', { vol: 0.5, suppressed: silent }); } else if (s.sound === 'rail') { if (silent) G.sfx.gun('rail', { suppressed: true, id: w.def.id, trait: w.def.trait, rar: w.def.rarity }); else G.sfx.launcher('rail'); } else G.sfx.gun(s.sound, { suppressed: silent, auto: s.auto || s.autoShot, id: w.def.id, trait: w.def.trait, rar: w.def.rarity });
+    if (s.proj && s.sound !== 'nail') G.sfx.launcher(s.sound); else if (s.sound === 'tesla') { G.sfx.zap(null); G.sfx.gun('nail', { vol: 0.5, suppressed: silent }); } else if (s.sound === 'rail') { if (silent) G.sfx.gun('rail', { suppressed: true, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity }); else G.sfx.launcher('rail'); } else G.sfx.gun(s.sound, { suppressed: silent, auto: s.auto || s.autoShot, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity });
     // the foes round about hear it (enemies.js E.heardShot): how far goes by the kind of gun, a quarter of it suppressed
     if (G.enemies.heardShot) G.enemies.heardShot(muzzle, w.def.arch, silent);
     const hider = model && model.flashHider ? 0.4 : 1; // (フラッシュハイダー: a smaller muzzle flash)

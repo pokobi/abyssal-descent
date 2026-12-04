@@ -74,7 +74,7 @@
     const hand = [], at = {};
     if (keepG) (s.weapons || []).forEach((x, i) => {
       if (!x || !G.WEAPON_BY_ID[x.id] || !takeGun(x.id)) return;
-      const w = Wp.make(x.id); w.atts = fitAtts(x.atts, w);
+      const w = Wp.make(x.id, x.rar); w.atts = fitAtts(x.atts, w);
       if (x.kit) w.kit = true; if (x.el) w.el = x.el; if (x.glg) w.glg = true;
       w.ver++; w.mag = Wp.stats(w).mag;
       at[i] = w; hand.push(w);
@@ -82,7 +82,7 @@
     // the melee weapon in hand, or put away in the bag (fists in hand)
     let meleeIn = false;
     if (keepM && s.melee && F.melee && s.melee.id === F.melee.id && F.melee.id !== BARE) {
-      P.melee = Wp.makeMelee(s.melee.id); if (s.melee.kit || F.melee.kit) P.melee.kit = true;
+      P.melee = Wp.makeMelee(s.melee.id, s.melee.rar); if (s.melee.kit || F.melee.kit) P.melee.kit = true;
       const c = s.melee.atts && s.melee.atts.core; if (c && G.ATT_BY_ID[c] && G.attOk(G.ATT_BY_ID[c], P.melee) && take(c)) P.melee.atts.core = c;
       meleeIn = true;
     } else P.melee = Wp.makeMelee(BARE);

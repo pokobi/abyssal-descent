@@ -392,4 +392,31 @@
   G.BARE_MELEE = 'fists';
   G.MELEE_BY_ID.fists.legacy = true;
   G.isDefaultMelee = (id) => id === G.DEFAULT_MELEE || id === 'fists';
+
+  // A weapon raised a rarity at a parts bench (parts.js): the same weapon - its name, form, firing, trait and the rest - at the higher
+  // rarity. Its damage is its own lifted by the ratio of the two rarities' steps (nums.js), so a raised gun keeps whatever made it what
+  // it was (no new roll); its price is that of its kind at the new rarity. One object per weapon and rarity, kept; .base is the weapon as
+  // written above, .from its own rarity. The rarity given is the weapon's own or nothing: the weapon as written.
+  const RAISED = new Map();
+  G.armAt = function (d, rar) {
+    const b = d && (d.base || d);
+    if (!b || !rar || rar === b.rarity || !G.RARITY[rar]) return b;
+    const key = `${b.kind}:${b.id}:${rar}`;
+    let o = RAISED.get(key);
+    if (o) return o;
+    const k = G.Nums.arms(rar) / G.Nums.arms(b.rarity);
+    o = Object.assign({}, b, { rarity: rar, from: b.rarity, base: b });
+    delete o.mythic;
+    if (b.kind === 'melee') {
+      o.dmg = Math.round(b.dmg * k);
+      o.price = MPRICE[rar] + Math.round(o.dmg / o.swing / 10) * 10;
+    } else {
+      o.dmg = b.dmg * k;
+      o.price = Math.round((RPRICE[rar] + ((ARCH[b.arch] && ARCH[b.arch].price) || 0)) / 50) * 50;
+    }
+    RAISED.set(key, o);
+    return o;
+  };
+  // the rarity a weapon (or its definition) was raised to, to be kept with it; nothing for one as found
+  G.armRar = (x) => { const d = x && (x.def || x); return d && d.from ? d.rarity : undefined; };
 })();

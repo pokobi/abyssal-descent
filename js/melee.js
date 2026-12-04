@@ -7,7 +7,7 @@
   const ms = { ph: 'idle', t: 0, dur: 0, hitAt: 0, hitDone: false, side: 1, combo: 0, lungeT: 0 };
   W.ms = ms;
 
-  W.makeMelee = function (id) { if (id !== 'fists') G.save.mark('items', id); return { id, def: G.MELEE_BY_ID[id], lv: 0, atts: {}, ver: 0 }; }; // (atts: its 属性コア socket)
+  W.makeMelee = function (id, rar) { if (id !== 'fists') G.save.mark('items', id); return { id, def: G.armAt(G.MELEE_BY_ID[id], rar), lv: 0, atts: {}, ver: 0 }; }; // (atts: its 属性コア socket; rar: raised at a parts bench, data_weapons.js G.armAt)
   W.meleeStats = function (m) {
     const d = m.def, st = G.player.stats;
     const s = Object.assign({}, d);

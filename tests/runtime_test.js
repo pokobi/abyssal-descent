@@ -79,11 +79,13 @@ const PORT = +process.env.COOP_PORT || 9841;
     const de = await J(p, `const GM = G.game, M = G.Meta, B = G.save.data.runlog, L = B.recent['normal|' + GM.run.cls] || [];
       const t = GM.run.playT; GM.step(0.033, 30); const t2 = GM.run.playT; GM.recordRun(); G.RunClock.end('quit');
       const box = document.querySelector('#screens .mt-res').textContent.replace(/\\s+/g, ' ');
-      return { n: (B.recent['normal|' + GM.run.cls] || []).length, e: L[0] && L[0].e, a: L[0] && L[0].a, lt: L[0] && L[0].t, t, t2, box, total: M.last && M.last.total, want: M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }).total, last: B.last && B.last.log.length, fmt: G.U.time(t) };`);
+      return { n: (B.recent['normal|' + GM.run.cls] || []).length, e: L[0] && L[0].e, a: L[0] && L[0].a, lt: L[0] && L[0].t, t, t2, box, total: M.last && M.last.total, base: M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }).total,
+        want: (() => { const w = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }); M.timeBonus(w, { playT: t }, 8); return w.total; })(), last: B.last && B.last.log.length, fmt: G.U.time(t) };`);
     check(de.n === 1 && de.e === 'd' && de.a === 8 && Math.abs(de.lt - de.t) < 0.1, `a death: one entry (${de.e}, area ${de.a}, ${de.lt} s)`);
     check(de.t2 === de.t, `...and the clock stopped with it (${de.t} -> ${de.t2})`);
     check(/クリアタイム/.test(de.box) && de.box.includes(de.fmt), `the death screen's 功績 shows クリアタイム ${de.fmt}: ${de.box.slice(0, 140)}`);
-    check(de.total === de.want && de.want === 20, `the 功績 are as the table says: +${de.total} (${de.want})`);
+    // (eight areas in under two minutes: the quick run's bonus in full on top of the table's 20)
+    check(de.total === de.want && de.base === 20 && de.want === 26, `the 功績 are as the table says, with the time's bonus: +${de.total} (${de.base} -> ${de.want})`);
     check(de.last === 2, `the last run's areas are kept (${de.last})`);
 
     // ---- a clear: written down once, the fastest kept, the row on the clear screen
@@ -91,7 +93,8 @@ const PORT = +process.env.COOP_PORT || 9841;
     const cl = await J(p, `const GM = G.game, M = G.Meta, R = G.Run; GM.run.playT = 1234.5; GM.area = R.areas(); GM.areaCleared = true;
       GM.victory(); GM.victory(); GM.recordRun();
       const B = G.save.data.runlog, L = B.recent['normal|' + GM.run.cls] || [], box = document.querySelector('#screens .mt-res');
-      const res = M.last, want = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: Math.floor(R.areas() / R.CYCLE), clear: true, first: res && res.rows.some((r) => r.label === '初めてのクリア'), lanterns: 0, lanternsOn: R.revivesAllowed() }).total;
+      const res = M.last, wr = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: Math.floor(R.areas() / R.CYCLE), clear: true, first: res && res.rows.some((r) => r.label === '初めてのクリア'), lanterns: 0, lanternsOn: R.revivesAllowed() });
+      M.timeBonus(wr, { playT: 1234.5 }, R.areas()); const want = wr.total;
       return { n: L.length, e: L[0] && L[0].e, best: G.RunClock.best('normal'), mine: G.RunClock.best('normal', GM.run.cls), box: box ? box.textContent.replace(/\\s+/g, ' ') : '', total: res && res.total, want, stat: [...document.querySelectorAll('#screens .stat-box')].map((b) => b.textContent).join('|') };`);
     check(cl.n === 2 && cl.e === 'c', `a clear: one more entry (${cl.n} in all, the newest ${cl.e})`);
     check(cl.best && cl.best.t === 1234.5 && cl.mine && cl.mine.t === 1234.5, `the fastest clear kept: ${cl.best && cl.best.t} s`);

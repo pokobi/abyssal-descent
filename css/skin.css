@@ -68,8 +68,7 @@ select, input, textarea, button { font-family: var(--serif); }
 .alch-work,
 .alch-prev,
 .cls-view,
-.pk-cards,
-.pb-cand {
+.pk-cards {
   background-image: var(--grain), linear-gradient(180deg, rgba(34, 30, 25, 0.97), rgba(17, 15, 12, 0.98));
   background-color: rgba(17, 15, 12, 0.95);
   border-color: #070605; border-radius: 3px;
@@ -91,6 +90,7 @@ select, input, textarea, button { font-family: var(--serif); }
 /* (the great ones: the full fitting, and a device at the middle of the top and bottom edges) */
 .panel,
 .iv-panel,
+.pb-wrap,
 .cls-view {
   background-image: var(--c-tl), var(--c-tr), var(--c-br), var(--c-bl), var(--crest), var(--crest-b), var(--loz), var(--loz), var(--grain), linear-gradient(180deg, rgba(34, 30, 25, 0.97), rgba(17, 15, 12, 0.98));
   background-position: left 2px top 2px, right 2px top 2px, right 2px bottom 2px, left 2px bottom 2px, center top 1px, center bottom 1px, left -2px center, right -2px center, 0 0, 0 0;
@@ -138,7 +138,6 @@ h1, h2, h3, #banner { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.95), 0 0 20px rgba(20
 .ebar .sb,
 #boss-split .bs-bar,
 #guard-gauge,
-.pb-wrap,
 #focus-bar,
 #shield-gauge {
   background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), rgba(34, 30, 25, 0.6));
@@ -168,7 +167,8 @@ h1, h2, h3, #banner { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.95), 0 0 20px rgba(20
 .df-card,
 .alch-item,
 .cls-item,
-.pb-c,
+.pb-w,
+.pb-p,
 .choice-aside {
   background-image: linear-gradient(180deg, rgba(40, 35, 29, 0.93), rgba(19, 17, 14, 0.95));
   box-shadow: inset 0 0 0 1px rgba(170, 138, 84, 0.26), inset 0 1px 0 1px rgba(255, 238, 200, 0.06), 0 3px 10px rgba(0, 0, 0, 0.45);

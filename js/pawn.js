@@ -163,7 +163,7 @@
     if (G.Parts) for (const r of G.Parts.R) {
       const n = G.Parts.count(r); if (!n) continue;
       const d = G.PART_BY_ID[G.Parts.id(r)], NEED = G.Parts.NEED;
-      out.push({ cat: 'part', icon: d.icon, el: '', rc: r, name: d.name + (n > 1 ? ` ×${n}` : ''), sub: n >= NEED ? `武器の部品（${NEED}つ揃っている：作業台で武器にできる）` : '武器の部品', v: partUnit(r), n,
+      out.push({ cat: 'part', icon: d.icon, el: '', rc: r, name: d.name + (n > 1 ? ` ×${n}` : ''), sub: n >= NEED ? `武器の部品・${NEED}つ揃っている` : '武器の部品', v: partUnit(r), n,
         act: () => { sellParts(r, 1); PW.open(); }, actAll: n > 1 ? () => { sellParts(r, n); PW.open(); } : null });
     }
     return out;
@@ -247,7 +247,7 @@
           if (!parts.length) return;
           // (a set of three is a weapon at the workbench: worth a second look before it goes for a few coins)
           const sets = parts.filter((r) => G.Parts.count(r) >= G.Parts.NEED).length;
-          confirmBulk('🔧 部品を一括売却しますか？', `武器の部品 <b>${count}点</b>`, sum, sets ? `${G.Parts.NEED}つ揃って組み立てられるレアリティ <b>${sets}種</b>` : '', () => {
+          confirmBulk('🔧 部品を一括売却しますか？', `武器の部品 <b>${count}点</b>`, sum, sets ? `${G.Parts.NEED}つ揃っている格 <b>${sets}種</b>` : '', () => {
             for (const r of parts) IV.takeParts(p, r, G.Parts.count(r));
             pay(sum, `部品${count}点`);
             G.ui.toast(`🔧 部品 ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');

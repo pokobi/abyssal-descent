@@ -85,24 +85,19 @@ const PORT = +process.env.COOP_PORT || 9894;
     await screen('the key settings', "G.game.state = 'paused'; G.ui.keyConfig(() => G.ui.pause()); 1");
     await screen('a choice', "G.game.state = 'modal'; G.ui.choice('テスト', '説明', [{ icon: '1', label: 'ひとつ', onPick: () => {} }, { icon: '2', label: 'ふたつ', onPick: () => {} }], () => {}); 1");
     await screen('the boon pick', "G.game.offerBuffs(false); 1");
-    await screen('the parts bench', "const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.game.run.coins = 99999; G.Parts.open(true); 1");
-    // (the bench opens on the highest rarity held - every one is held here, and the highest has nothing above it to go up to: the
-    // rarity below it picked, as one would)
-    await p.eval("const R = G.Parts.R, b = document.querySelector(`#screens [data-r='${R[R.length - 2]}']`); if (b) b.click(); 1"); await p.frames(2);
-    const up = await J("const b = document.getElementById('pb-up'); return { here: !!b, on: !!b && !b.disabled };");
-    check(up.here && up.on, 'the bench: 繰り上げ is there and can be pressed ' + JSON.stringify(up));
-    // (the 繰り上げ pressed as a player does - a real press where it is drawn - and taken: three parts of that rarity gone, one of the next come)
-    const upHit = await J("const b = document.getElementById('pb-up'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };");
+    await screen('the parts bench', "const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.game.run.coins = 99999; P.weapons = [G.weapons.make('a_ranger')]; P.wIdx = 0; G.weapons.switchTo(0); G.Parts.open(true); 1");
+    // (the raise pressed as a player does - a real press where it is drawn - and taken: the common rifle goes up to uncommon, three parts gone)
+    const upHit = await J("const b = document.getElementById('pb-raise'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };");
     if (upHit) {
-      const c0 = await J("const R = G.Parts.R; return [G.Parts.count(R[R.length - 2]), G.Parts.count(R[R.length - 1]), G.Parts.NEED];");
+      const c0 = await J("return [G.player.weapons[0].def.rarity, G.Parts.count('uncommon')];");
       await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: upHit.x, y: upHit.y, button: 'none' });
       await p.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: upHit.x, y: upHit.y, button: 'left', clickCount: 1 });
       await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: upHit.x, y: upHit.y, button: 'left', clickCount: 1 });
       await p.frames(2);
-      const c1 = await J("const R = G.Parts.R; return [G.Parts.count(R[R.length - 2]), G.Parts.count(R[R.length - 1])];");
-      check(c1[0] === c0[0] - c0[2] && c1[1] === c0[1] + 1, `the bench: a press on 繰り上げ goes up a rarity (${JSON.stringify([c0, c1])})`);
-    } else check(false, 'the bench: a press on 繰り上げ goes up a rarity (no button)');
-    await screen('the parts bench, a kind picked', "(() => { const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.Parts.open(true); const b = document.querySelector('#screens [data-f]'); if (b) b.click(); return 1; })()");
+      const c1 = await J("return [G.player.weapons[0].def.rarity, G.Parts.count('uncommon')];");
+      check(c0[0] === 'common' && c1[0] === 'uncommon' && c1[1] === c0[1] - 3, `the bench: a press on the raise takes the gun a rarity up (${JSON.stringify([c0, c1])})`);
+    } else check(false, 'the bench: a press on the raise takes the gun a rarity up (no button to press)');
+    await screen('the parts bench, the melee weapon chosen', "(() => { const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.Parts.open(true); const b = document.querySelector('#screens [data-k=\'m\']'); if (b) b.click(); return 1; })()");
     await screen('the armour workshop', "G.game.run.coins = 99999; G.Forge.open('ench'); 1");
     await screen('a stand’s enchant re-roll', "G.game.run.coins = 99999; const o = { price: 0, free: false }; G.Forge.rerollTargets().length ? G.Forge.standReroll(o, () => {}) : G.Forge.open('ench'); 1");
     await screen('the pawn counter', "G.Pawn && G.Pawn.open ? G.Pawn.open() : G.ui.pause(); 1");

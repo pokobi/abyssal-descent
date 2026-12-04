@@ -474,9 +474,6 @@
   };
   CL.boonFav = (b, cls) => { const x = BOON[cls || (G.player && G.player.cls)]; return !!x && !!b && b.cat !== 'curse' && !b.skill && x[1](b); };
   CL.boonW = (b) => (CL.boonFav(b) ? BOON[G.player.cls][0] : 1);
-  // weapon parts: the kinds of weapon the workbench marks as recommended for the class (parts.js; parts themselves have no kind)
-  const PART = { assault: { smg: 1.5, sg: 1.5 }, sniper: { sr: 2 }, blade: { ml: 2 }, heavy: { ml: 1.5 }, grenadier: { sp: 1.5 } };
-  CL.partW = (fam) => { const x = G.player && PART[G.player.cls]; return (x && x[fam]) || 1; };
   // The class's own kinds of gun and blade: within a rarity about half the picks are one of them, however few of them there are (the rest fall
   // evenly over the whole list); its other favourites keep x1.3. One weighted draw either way, so every class spends the random stream alike.
   CL.FAV_ARMS = 0.5;

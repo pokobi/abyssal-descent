@@ -602,7 +602,7 @@
   function partTip(r) {
     const PT = G.Parts, d = G.PART_BY_ID[PT.id(r)], n = PT.count(r);
     return `<div class="ivt-h" style="color:${R(r)}">${d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${G.RARITY[r].name} · 武器の部品（枠を取らない）${n ? ` · ×${n}` : ''}</div><div class="ivt-d">${U.esc(d.desc)}</div>`
-      + `<div class="ivt-r">${n >= PT.NEED ? `<b style="color:${R(r)}">${PT.NEED}つ揃っている</b> — 作業台で武器にできる` : `作業台で武器にするには あと <b>${PT.NEED - n}</b> 個`}</div><div class="ivt-v">売値 ${U.fmt(IV.value(IV.make('part', d.id, 1)))}🪙／1個${UIV.viewOnly || noDrop() ? '' : '　クリックでメニュー（捨てる）'}</div>`;
+      + `<div class="ivt-r">${n >= PT.NEED ? `<b style="color:${R(r)}">${PT.NEED}つ揃っている</b> — 作業台で使える` : `作業台で使うには あと <b>${PT.NEED - n}</b> 個`}</div><div class="ivt-v">売値 ${U.fmt(IV.value(IV.make('part', d.id, 1)))}🪙／1個${UIV.viewOnly || noDrop() ? '' : '　クリックでメニュー（捨てる）'}</div>`;
   }
   // throw parts on the ground / put them in what is being looted
   function partOut(r, k, into) {
@@ -1219,7 +1219,7 @@
   UIV.describe = function (it, body) {
     const d = IV.def(it); if (!d) return '';
     if (it && it.type === 'gun') { // the same card as a gun in your hands
-      const x = it.gun || {}, w = G.weapons.make(it.id);
+      const x = it.gun || {}, w = G.weapons.make(it.id, x.rar);
       w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a])); w.kills = x.kills || 0; if (x.el) w.el = x.el; if (x.kit) w.kit = true;
       return G.StatusUI.gunTip(w) + `<div class="ivt-v">ダブルクリック／武器枠へドラッグで装備　売値 ${U.fmt(IV.value(it))}🪙</div>`;
     }

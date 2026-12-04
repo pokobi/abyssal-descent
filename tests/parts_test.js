@@ -1,7 +1,7 @@
 'use strict';
 // Weapon parts: one part per rarity (no kind of weapon), the drops, the separate count (no cell in the bag), the workbenches (free in the
-// transmutation hall, paid in the shop: rarity -> kind -> weapon), the raising, the pawn, the cauldron, saves (old kind x rarity parts),
-// and shift + click out of a loot container (fills an empty slot, never swaps out what is worn).
+// transmutation hall, paid in the shop's workshop: three parts of a rarity raise a weapon held to it, the same weapon), raising parts,
+// the raised weapons in saves, the pawn, the cauldron, saves (old kind x rarity parts), and shift + click out of a loot container.
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -20,16 +20,16 @@ const PORT = +process.env.COOP_PORT || 9991;
     await sleep(600);
     const setParts = (o) => p.eval(`(() => { G.player.parts = ${JSON.stringify(o)}; G.Inv.changed(G.player.bag); return 1; })()`);
     const count = (r) => p.eval(`G.Parts.count('${r}')`);
-    // ---- the parts: one per rarity; the kinds the bench can make
+    // ---- the parts: one per rarity; what a raised weapon is
     const ids = await p.eval("JSON.stringify(G.PARTS.map((d) => d.id))");
     check(ids === JSON.stringify(['pt_common', 'pt_uncommon', 'pt_rare', 'pt_epic', 'pt_legendary']), 'one part per rarity, no ミシック ' + ids);
     check(await p.eval("G.PARTS.every((d) => /^武器の部品（/.test(d.name) && d.icon === G.Parts.ICON && !d.fam)"), 'each is called 武器の部品 with its rarity, one icon, no kind of weapon');
-    const fams = await p.eval("JSON.stringify(G.Parts.FAMS.map((f) => f.id))");
-    check(JSON.parse(fams).length === 8, 'eight kinds of weapon to choose at the bench ' + fams);
-    const cover = await p.eval("(() => { const a = new Set(G.Parts.FAMS.flatMap((f) => f.arch || [])); return Object.keys(G.WEAPON_ARCH).filter((k) => !a.has(k)).join(','); })()");
-    check(cover === '', 'every gun archetype belongs to a kind (' + cover + ')');
-    check(await p.eval("G.PARTS.every((d) => G.Parts.FAMS.some((f) => G.Parts.famOk(f.id, d.rarity)))"), 'every rarity of part can become some weapon');
-    check(await p.eval("G.Parts.R.every((r) => G.Parts.FAMS.every((f) => G.Parts.pool(f.id, r).every((w) => !w.mythic && w.id !== 'starter' && w.id !== 'fists' && w.id !== 'm_basic')))"), 'no mythic / starting weapon is ever made');
+    check(await p.eval("!G.Parts.make && !G.Parts.FAMS && !G.Parts.pool && !G.Parts.give && !G.Parts.MAKE_COST && !(G.Classes && G.Classes.partW) && G.PARTS.every((d) => !/組み立て|武器を1つ作/.test(d.desc))"), 'no way left to make a new weapon from parts');
+    check(await p.eval(`(() => { const b = G.WEAPON_BY_ID.a_crusader, e = G.armAt(b, 'epic'), N = G.Nums.ARMS;
+      return e !== b && e === G.armAt(b, 'epic') && e.base === b && e.from === 'rare' && e.rarity === 'epic' && e.name === b.name && e.arch === b.arch && e.trait === b.trait && e.finish === b.finish && e.rpm === b.rpm && e.mag === b.mag
+        && Math.abs(e.dmg / b.dmg - N.epic / N.rare) < 1e-9 && e.price > b.price && G.armAt(e, 'rare') === b && G.armAt(b, null) === b && G.armAt(e, 'legendary').base === b; })()`), 'a raised gun is the same gun at the higher rarity: damage by the ratio of the rarities, the rest as it was');
+    check(await p.eval(`(() => { const b = G.MELEE_BY_ID.m_katana, e = G.armAt(b, 'legendary'); return e.rarity === 'legendary' && e.name === b.name && e.trait === b.trait && e.swing === b.swing && e.dmg === Math.round(b.dmg * G.Nums.ARMS.legendary / G.Nums.ARMS.rare) && e.price > b.price; })()`), 'a melee weapon the same');
+    check(await p.eval("G.Parts.toOf(G.WEAPON_BY_ID.starter) === 'uncommon' && G.Parts.toOf(G.WEAPON_BY_ID.p_twin) === null && G.Parts.toOf(G.WEAPONS.find((w) => w.mythic)) === null && G.Parts.toOf(G.MELEE_BY_ID.fists) === null"), 'up to レジェンダリー; a ミシック and bare hands do not go up');
     // ---- drops
     const boss = await p.eval("(() => { let n = 0; for (let i = 0; i < 20; i++) n += G.Inv.chestLoot(3).items.filter((o) => o.type === 'part').reduce((s, o) => s + o.n, 0); return n; })()");
     check(boss === 20 * (await p.eval('G.Parts.BOSS')), 'a guardian chest always holds its part (' + boss + ' in 20)');
@@ -83,79 +83,98 @@ const PORT = +process.env.COOP_PORT || 9991;
     check(await p.eval("(() => { const snap = JSON.parse(JSON.stringify(G.game.playerSnap())); G.player.parts = {}; G.game.applyPlayerSnap(snap); return G.Parts.count('common') === 4 && G.Parts.count('rare') === 3; })()"), 'the parts survive a save');
     check(await p.eval(`(() => { const snap = JSON.parse(JSON.stringify(G.game.playerSnap())); delete snap.invGrid.parts; snap.invGrid.bag.push({ t: 'part', id: 'pt_sg_rare', n: 2, x: 0, y: 0, r: 0 }, { t: 'part', id: 'pt_ml_epic', n: 1, x: 1, y: 0, r: 0 }); snap.invGrid.spec.c1.push({ t: 'part', id: 'pt_hg_common', n: 1, x: 3, y: 0, r: 0 });
       G.game.applyPlayerSnap(snap); return G.Parts.count('rare') === 2 && G.Parts.count('epic') === 1 && G.Parts.count('common') === 1 && !G.Inv.pcs(G.player).some((c) => c.items.some((o) => o.type === 'part')); })()`), 'an old save with kind x rarity parts in the bag continues, as parts of the same rarity');
-    // ---- the shop bench: paid
+    // ---- the shop's workshop bench: paid
     await p.eval("G.game.run.freeArea = -1; G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(6, 'shop'); 1");
     await p.until("G.game.stage === 'shop' && !!G.world.benchPos", 20000);
     await sleep(400);
-    check(await p.eval('G.world.benchFree === false'), 'the shop has a paid bench');
+    check(await p.eval('G.world.benchFree === false && !!G.world.workshop'), 'the shop has a paid bench, in its workshop by the forge');
     const face = async () => p.eval(`(() => { const P = G.player, b = G.world.benchPos; G.ui.clearScreen(); G.game.state = 'playing'; const x = b.x + 0, z = b.z + 2.0; P.pos.set(x, 0.01, z); P.vel.set(0, 0, 0); const eye = new THREE.Vector3(x, P.pos.y + 1.6, z), v = b.clone().sub(eye).normalize(); P.yaw = Math.atan2(-v.x, -v.z); P.pitch = Math.asin(v.y); return 1; })()`);
     const use = async () => { for (let i = 0; i < 30; i++) { await p.eval('G.input.pressed[G.BIND.interact[0]] = true; 1'); await sleep(120); if (await p.eval("!!document.querySelector('.pb-wrap')")) return true; } return false; };
     const click = (sel) => p.eval(`(() => { const b = document.querySelector('${sel.replace(/'/g, "\\'")}'); if (!b || b.disabled) return false; b.click(); return true; })()`);
     const open = async () => { await face(); return use(); };
-    await setParts({ common: 4 });
-    await p.eval("G.game.run.coins = 5000; G.player.weapons.length = 1; 1");
+    // two guns in hand (one with attachments, an element and kills), the katana, a legendary pistol in the bag
+    const kit = async (parts, coins) => p.eval(`(() => { const P = G.player, W = G.weapons; const a = W.make('a_crusader'); a.atts = { optic: 'o_reddot', muzzle: 'm_supp' }; a.el = 'fire'; a.kills = 7; a.mag = 5;
+      P.weapons = [a, W.make('b_triad')]; P.wIdx = 0; W.switchTo(0); P.melee = W.makeMelee('m_katana'); P.bag.items = []; G.Inv.stow(P, G.game.gunItem(W.make('p_twin'))); G.Inv.stow(P, G.game.gunItem(W.make('s_wasp')));
+      P.parts = ${JSON.stringify(parts)}; G.game.run.coins = ${coins}; G.Inv.changed(P.bag); G.ui.refreshWeapon(); P.recalc(); return 1; })()`);
+    await kit({ epic: 4, rare: 1, uncommon: 3 }, 5000);
     check(await open(), 'the bench opens when used');
-    const lay = await p.eval("JSON.stringify({ rars: document.querySelectorAll('.pb-r').length, fams: document.querySelectorAll('.pb-f').length, sel: (document.querySelector('.pb-r.sel') || {}).dataset?.r, make: !!(document.querySelector('#pb-make') || {}).disabled, txt: document.querySelector('.pb-wrap').textContent.replace(/\\s+/g, ' ').slice(0, 160) })");
-    console.log('      ' + lay);
-    { const l = JSON.parse(lay); check(l.rars === 5 && l.fams === 8 && l.sel === 'common' && l.make, 'step 1: five rarities (the one with a set chosen), step 2: eight kinds; nothing is made before a kind is chosen'); }
-    check(await click('[data-f="sg"]'), 'a kind can be chosen');
-    const side = await p.eval("document.querySelector('.pb-side').textContent.replace(/\\s+/g, ' ')");
-    console.log('      ' + side.slice(0, 220));
-    check(/組み立てる/.test(side) && /繰り上げ/.test(side) && new RegExp('部品×3・' + (await p.eval('G.game.price(G.Parts.MAKE_COST.common)'))).test(side) && /出る武器/.test(side), 'the chosen rarity and kind: making, raising, the price, the weapons it can become');
+    const lay = await p.eval("JSON.stringify({ rows: [...document.querySelectorAll('.pb-w')].map((b) => b.dataset.k + ':' + b.textContent.replace(/\\s+/g, ' ').trim()), sel: (document.querySelector('.pb-w.sel') || {}).dataset?.k, old: document.querySelectorAll('.pb-f, .pb-cand, .pb-r, #pb-make').length, txt: document.querySelector('.pb-side').textContent.replace(/\\s+/g, ' ') })");
+    console.log('      ' + lay.slice(0, 600));
+    { const l = JSON.parse(lay); check(l.rows.length === 5 && /^g0:クルセイダー.*レア\s*➜\s*エピック/.test(l.rows[0]) && /^m:打刀/.test(l.rows[2]) && l.rows.filter((r) => /^b/.test(r)).length === 2 && /双子の囁き.*最上/.test(l.rows.join('|')), 'every weapon held is listed: the guns in hand, the melee weapon, those in the bag; each with where it goes and the parts it takes'); check(l.old === 0, 'nothing of making a weapon is on the screen'); check(l.sel === 'g0' && /上げると/.test(l.txt) && /威力/.test(l.txt) && /毎秒ダメージ/.test(l.txt) && /エピックの部品\s*4\s*\/ 3/.test(l.txt), 'the first weapon that can go up is chosen: its numbers before and after, the parts it takes and has'); }
+    const price = await p.eval('G.game.price(G.Parts.COST.epic)');
+    check(new RegExp(price.toLocaleString('en-US')).test(JSON.parse(lay).txt), 'the price is shown (' + price + ')');
+    // pressing changes only what changes: the list and its rows are the same elements after a press
+    await p.eval("window.__L = document.querySelector('.pb-list'); window.__R = document.querySelector('.pb-w[data-k=\"g1\"]'); window.__S = document.querySelector('.pb-side'); 1");
+    const before = await p.eval("JSON.stringify((() => { const w = G.player.weapons[0]; return { dmg: G.weapons.gunView(w).hit, dps: G.weapons.gunView(w).dps }; })())");
     const coins0 = await p.eval('G.game.run.coins');
-    check(await click('#pb-make'), 'making can be started');
+    check(await click('#pb-raise'), 'the raise can be pressed');
+    await sleep(250);
+    const got = JSON.parse(await p.eval(`JSON.stringify((() => { const w = G.player.weapons[0], v = G.weapons.gunView(w); return { id: w.id, rar: w.def.rarity, from: w.def.from, name: w.def.name, atts: w.atts, el: w.el, kills: w.kills, mag: w.mag, dmg: v.hit, dps: v.dps, epic: G.Parts.count('epic'), coins: G.game.run.coins, n: G.player.weapons.length, same: document.querySelector('.pb-list') === window.__L && document.querySelector('.pb-w[data-k="g1"]') === window.__R && document.querySelector('.pb-side') === window.__S, done: (document.querySelector('.pb-done') || {}).textContent || '' }; })())`));
+    console.log('      ' + JSON.stringify(got));
+    const b0 = JSON.parse(before);
+    check(got.id === 'a_crusader' && got.rar === 'epic' && got.from === 'rare' && got.n === 2, 'three epic parts: the same rare gun, now epic, in the same place');
+    check(got.atts.optic === 'o_reddot' && got.atts.muzzle === 'm_supp' && got.el === 'fire' && got.kills === 7 && got.mag === 5, 'its attachments, element, kills and rounds stay on it');
+    check(Math.abs(got.dmg / b0.dmg - (await p.eval('G.Nums.ARMS.epic / G.Nums.ARMS.rare'))) < 0.01 && got.dps > b0.dps, 'its damage is lifted by the ratio of the rarities (' + Math.round(b0.dmg) + ' -> ' + Math.round(got.dmg) + ')');
+    check(got.epic === 1 && coins0 - got.coins === price, 'three parts and the price are taken (' + (coins0 - got.coins) + ')');
+    check(got.same, 'the press did not build the screen again');
+    check(/レア ➜ エピック に上がった/.test(got.done) && /威力/.test(got.done), 'the card shows it went up, the numbers before and after: ' + got.done.replace(/\s+/g, ' '));
+    // one step at a time: no legendary parts -> refused, and the reason is said
+    const why = await p.eval("JSON.stringify({ dis: document.getElementById('pb-raise').disabled, why: document.querySelector('.pb-why').textContent })");
+    check(JSON.parse(why).dis && /レジェンダリーの部品があと3個いる/.test(JSON.parse(why).why), 'short of parts: not pressable, and why ' + why);
+    // the next rarity up takes that rarity's parts: a rare one is not enough for the uncommon burst rifle
+    await click('[data-k="g1"]'); await sleep(100);
+    check(await p.eval("document.getElementById('pb-raise').disabled && /レアの部品があと2個いる/.test(document.querySelector('.pb-why').textContent) && document.querySelector('.pb-side') === window.__S"), 'parts of another rarity do not count (uncommon -> rare takes rare parts)');
+    // the top: a legendary cannot go up
+    const bk = await p.eval("[...document.querySelectorAll('.pb-w')].find((b) => /双子/.test(b.textContent)).dataset.k");
+    await click(`[data-k="${bk}"]`); await sleep(100);
+    check(await p.eval("document.getElementById('pb-raise').disabled && /もう一番上/.test(document.querySelector('.pb-why').textContent)"), 'a legendary: not pressable, もう一番上の格');
+    // a gun in the bag goes up where it lies (common -> uncommon)
+    const wk = await p.eval("[...document.querySelectorAll('.pb-w')].find((b) => /ワスプ/.test(b.textContent)).dataset.k");
+    await click(`[data-k="${wk}"]`); await sleep(100);
+    check(await click('#pb-raise'), 'a gun in the bag can be raised');
     await sleep(200);
-    const wopts = await p.eval("document.querySelectorAll('.pb-cand').length"), poolN = await p.eval("G.Parts.pool('sg', 'common').length");
-    check(wopts === poolN && poolN > 0, 'step 3: the weapons of that kind and rarity to choose from (' + wopts + ' of ' + poolN + ')');
-    const nw0 = await p.eval('G.player.weapons.length');
-    await click('.pb-cand'); await sleep(300);
-    const got = await p.eval("JSON.stringify({ n: G.player.weapons.length, arch: G.player.weapons[G.player.weapons.length - 1].def.arch, rar: G.player.weapons[G.player.weapons.length - 1].def.rarity, parts: G.Parts.count('common'), coins: G.game.run.coins })");
-    console.log('      ' + got);
-    const g = JSON.parse(got);
-    check(g.n === nw0 + 1 && /shotgun/.test(g.arch) && g.rar === 'common' && g.parts === 1, 'a common shotgun is made from three common parts, one part is left');
-    check(coins0 - g.coins === (await p.eval('G.game.price(G.Parts.MAKE_COST.common)')), 'and the price is paid (' + (coins0 - g.coins) + ')');
-    check(await p.eval("!!document.querySelector('.pb-wrap')"), 'the bench stays open for the next one');
-    // the same parts, another kind: a melee weapon
+    check(await p.eval("(() => { const it = G.player.bag.items.find((o) => o.id === 's_wasp'); return it.gun.rar === 'uncommon' && G.Inv.def(it).rarity === 'uncommon' && G.Inv.def(it).name === G.WEAPON_BY_ID.s_wasp.name && G.Parts.count('uncommon') === 0; })()"), 'it stays in the bag, as an uncommon (its card and price read the new rarity)');
+    // the melee weapon
+    await p.eval("G.player.parts.epic = 3; G.Inv.changed(G.player.bag); 1");
+    await click('[data-k="m"]'); await sleep(100);
+    check(await click('#pb-raise'), 'the melee weapon can be raised');
+    await sleep(200);
+    check(await p.eval("G.player.melee.id === 'm_katana' && G.player.melee.def.rarity === 'epic' && G.weapons.meleeStats(G.player.melee).dmg === G.armAt(G.MELEE_BY_ID.m_katana, 'epic').dmg"), 'the katana is an epic katana');
+    // too poor: refused, and said
+    await p.eval("G.player.parts.legendary = 3; G.game.run.coins = 10; 1");
+    await click('[data-k="g0"]'); await sleep(100);
+    check(await p.eval("document.getElementById('pb-raise').disabled && /コインがあと/.test(document.querySelector('.pb-why').textContent)"), 'with too few coins the shop bench raises nothing, and says so');
+    check(!(await p.eval("G.Parts.raise(G.Parts.arms()[0], false)")) && (await count('legendary')) === 3, 'and nothing is taken');
+    // three parts of a rarity -> one of the next, from the strip along the foot (paid)
+    await p.eval("G.game.run.coins = 5000; 1");
     await setParts({ common: 3 });
-    await open(); await click('[data-r="common"]'); await click('[data-f="ml"]'); await click('#pb-make'); await sleep(150);
-    const m0 = await p.eval('G.player.melee.id'); await click('.pb-cand'); await sleep(250);
-    check(await p.eval(`G.player.melee.id !== '${m0}' && G.player.melee.def.rarity === 'common' && G.Parts.count('common') === 0`), 'the same three parts can just as well become a melee weapon');
-    // raising, paid
-    await setParts({ common: 3 });
-    await open(); await click('[data-r="common"]');
+    await open();
     const c1 = await p.eval('G.game.run.coins');
-    await click('#pb-up'); await sleep(300);
-    check(await p.eval("G.Parts.count('common') === 0 && G.Parts.count('uncommon') === 1"), 'three commons raise into one uncommon');
+    check(await click('[data-up="common"]'), 'the parts strip raises three commons');
+    await sleep(200);
+    check(await p.eval("G.Parts.count('common') === 0 && G.Parts.count('uncommon') === 1 && document.querySelector('.pb-p b').textContent === '0'"), 'into one uncommon, and the strip shows it');
     check(c1 - (await p.eval('G.game.run.coins')) === (await p.eval('G.game.price(G.Parts.UP_COST.uncommon)')), 'and that is paid for too');
-    // too poor: refused
-    await setParts({ rare: 3 }); await p.eval('G.game.run.coins = 0; 1');
-    await open(); await click('[data-r="rare"]'); await click('[data-f="ar"]');
-    check(!(await click('#pb-make')) && (await count('rare')) === 3, 'with no coins the shop bench makes nothing');
-    // a kind with no weapon of the rarity cannot be chosen
-    const gap = await p.eval("(() => { for (const r of G.Parts.R) for (const f of G.Parts.FAMS) if (!G.Parts.famOk(f.id, r)) return r + ':' + f.id; return ''; })()");
-    if (gap) { const [gr, gf] = gap.split(':'); await setParts({ [gr]: 3 }); await open(); await click(`[data-r="${gr}"]`); check(!(await click(`[data-f="${gf}"]`)) && (await p.eval(`!!document.querySelector('.pb-f.none') && !G.Parts.make('${gr}', '${gf}', true)`)), 'a kind with no weapon of that rarity cannot be chosen (' + gap + ')'); }
-    else console.log('      (every kind has a weapon of every rarity)');
-    // every weapon of the kind and rarity is offered, the same each time: backing out and asking again cannot re-roll them
-    check(await p.eval(`(() => { G.game.run.coins = 99999; const P = G.Parts; let ok = true;
-      for (const f of P.FAMS) for (const r of P.R) { if (!P.famOk(f.id, r)) continue;
-        G.player.parts = { [r]: 3 }; const a = P.make(r, f.id, true, null), b = P.make(r, f.id, true, null), pool = P.pool(f.id, r);
-        if (!a || a.cands.length !== pool.length || a.cands.some((w) => !pool.includes(w)) || a.cands.map((w) => w.id).join() !== b.cands.map((w) => w.id).join()) ok = false; }
-      return ok; })()`), 'the bench offers every weapon of the kind and rarity, the same list each time (no re-rolling by backing out)');
-    // ---- the transmutation hall: free
+    check(!(await click('[data-up="rare"]')), 'a rarity with fewer than three cannot be raised');
+    await click('#pb-close');
+    // ---- saves: the raised weapons come back as they were (a checkpoint, the mid-area save, a gun dropped and picked up, the kit of the hall)
+    check(await p.eval(`(() => { const P = G.player, snap = JSON.parse(JSON.stringify(G.game.playerSnap())); P.weapons = []; P.melee = G.weapons.makeMelee('fists'); P.bag.items = []; G.game.applyPlayerSnap(snap);
+      const w = P.weapons[0], it = P.bag.items.find((o) => o.id === 's_wasp');
+      return snap.weapons[0].rar === 'epic' && w.def.rarity === 'epic' && w.def.from === 'rare' && w.atts.optic === 'o_reddot' && P.melee.def.rarity === 'epic' && P.weapons[1].def.rarity === 'uncommon' && !P.weapons[1].def.from && it && G.Inv.def(it).rarity === 'uncommon'; })()`), 'a save keeps the raised guns, the melee weapon and the gun in the bag at their rarity');
+    check(await p.eval(`(() => { const d = JSON.parse(JSON.stringify(G.MidSave.snapshot())); return d.player.weapons[0].rar === 'epic' && d.player.melee.rar === 'epic'; })()`), 'the mid-area save carries them');
+    check(await p.eval(`(() => { const P = G.player, w = P.weapons[0], it = G.game.gunItem(w); const back = G.Inv.de(JSON.parse(JSON.stringify(G.Inv.ser(it)))); P.weapons.splice(0, 1); G.game.takeGun(back, true); const n = P.weapons[P.weapons.length - 1]; return G.Inv.def(back).rarity === 'epic' && n.def.rarity === 'epic' && n.def.name === w.def.name; })()`), 'a raised gun put down and taken up again is still raised');
+    check(await p.eval(`(() => { const s = G.HallKit.snapOf(); return s.weapons.some((x) => x.rar === 'epic') && s.melee.rar === 'epic'; })()`), 'the kit of the hall copy keeps the rarity');
+    // ---- the transmutation hall: free, the same screen
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.transitioning = false; G.game.enterArea(4, 'alchemy'); 1");
     await p.until("G.game.stage === 'alchemy' && !!G.world.benchPos", 20000).catch(() => {});
     const st = await p.eval("G.game.stage + ' ' + !!(G.world && G.world.benchPos) + ' ' + (G.world && G.world.benchFree)");
     check(/true true$/.test(st), 'the transmutation hall has a free bench (' + st + ')');
     await sleep(400);
-    await setParts({ rare: 3 }); await p.eval('G.game.run.coins = 0; 1');
+    await kit({ epic: 3 }, 0);
     check(await open(), 'it opens');
-    await click('[data-r="rare"]'); await click('[data-f="ar"]');
     const fo = await p.eval("document.querySelector('.pb-wrap').textContent.replace(/\\s+/g, ' ')");
-    check(/部品×3・無料/.test(fo) && /→ 1・無料/.test(fo) && !/部品×3・\d/.test(fo), 'everything there is free');
-    await click('#pb-make'); await sleep(200);
-    const nw1 = await p.eval('G.player.weapons.length + G.player.bag.items.filter((o) => o.type === "gun").length');
-    await click('.pb-cand'); await sleep(300);
-    check((await count('rare')) === 0 && (await p.eval('G.player.weapons.length + G.player.bag.items.filter((o) => o.type === "gun").length')) === nw1 + 1 && (await p.eval('G.game.run.coins')) === 0, 'a rare assault weapon is made there with no coins at all');
+    check(/無料/.test(fo) && /上げると/.test(fo) && !(await p.eval("document.getElementById('pb-raise').disabled")), 'the same screen, free');
+    await click('#pb-raise'); await sleep(250);
+    check((await count('epic')) === 0 && (await p.eval("G.player.weapons[0].def.rarity === 'epic' && G.game.run.coins === 0")), 'a gun is raised there with no coins at all');
     await click('#pb-close');
     // ---- the pawn: one by one and all at once
     await setParts({ common: 4, rare: 2 });

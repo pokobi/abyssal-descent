@@ -96,8 +96,8 @@
     if (it.type === 'armor') return G.ARMOR_BY_ID[it.id];
     if (it.type === 'valuable') return G.VALUABLE_BY_ID[it.id];
     if (it.type === 'att') return G.ATT_BY_ID[it.id];
-    if (it.type === 'gun') return G.WEAPON_BY_ID[it.id]; // a gun out of your hands: on the ground or in a bag / box (its attachments, level and ammo ride along in it.gun)
-    if (it.type === 'melee') return G.MELEE_BY_ID[it.id];
+    if (it.type === 'gun') return G.armAt(G.WEAPON_BY_ID[it.id], it.gun && it.gun.rar); // a gun out of your hands: on the ground or in a bag / box (its attachments, ammo and the rarity it was raised to ride along in it.gun)
+    if (it.type === 'melee') return G.armAt(G.MELEE_BY_ID[it.id], it.gun && it.gun.rar);
     if (it.type === 'part') return G.PART_BY_ID ? G.PART_BY_ID[it.id] || (G.Parts && G.Parts.legacy(it.id)) || null : null; // weapon parts (parts.js): three of a rarity make a weapon at a workbench; an old kind x rarity id reads as its rarity
     return null;
   };

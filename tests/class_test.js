@@ -77,9 +77,9 @@ const PORT = +process.env.COOP_PORT || 9995;
     // ---- the stats explain themselves; dodge is gone
     check(await p.eval("(() => { const keys = ['elMastery', 'elRes_fire', 'defense', 'armor', 'luck', 'cdr']; return keys.every((k) => /data-tip=/.test(G.statTip(k))) && !G.STAT_NAMES.dodge && !G.BUFF_BY_ID.s_dodge_1 && /被ダメ/.test(G.BUFF_BY_ID.d_light.desc) && /被ダメ/.test(G.BUFF_BY_ID.m_dashdodge.desc); })()"), 'stats carry a tooltip; no dodge rate left (its boons now cut damage instead)');
     check(await p.eval("(() => { G.player.stats.dodge = 0.99; G.game.dev.god = false; G.player.invulnT = 0; G.player.os = 0; const h = G.player.hp; G.combat.damagePlayer(5, { src: 'melee' }); const hit = G.player.hp < h; G.game.dev.god = true; G.player.stats.dodge = 0; G.player.hp = G.player.stats.maxHp; return hit; })()"), 'no hit is dodged any more');
-    // ---- one drawing per thing: consumables, skills + ultimates, the kinds of part
+    // ---- one drawing per thing: consumables, skills + ultimates
     check(await p.eval(`(() => { const sil = (o) => { const t = document.createElement('div'); t.textContent = o.icon; return o.icon; }; const dup = (l) => { const m = {}; for (const o of l) { const k = (o.icon || '').replace(/\uFE0F/g, ''); (m[k] = m[k] || []).push(o.name); } return Object.values(m).filter((v) => v.length > 1).map((v) => v.join('/')); };
-      return JSON.stringify({ items: dup(G.ITEMS), skills: dup([...G.SKILLS, ...G.ULTS]), parts: dup(G.Parts.FAMS) }); })()`).then((s) => { console.log('      ' + s); const r = JSON.parse(s); return !r.items.length && !r.skills.length && !r.parts.length; }), 'no two consumables, skills / ultimates or kinds of part share an icon');
+      return JSON.stringify({ items: dup(G.ITEMS), skills: dup([...G.SKILLS, ...G.ULTS]) }); })()`).then((s) => { console.log('      ' + s); const r = JSON.parse(s); return !r.items.length && !r.skills.length; }), 'no two consumables or skills / ultimates share an icon');
     // ---- the class screen's numbers are the game's own
     check(await p.eval(`(() => { const out = []; for (const c of G.Classes.LIST) {
         const P = G.player; P.cls = c.id; P.resetRun(); const A = G.abilities;

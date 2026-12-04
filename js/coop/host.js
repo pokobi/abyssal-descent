@@ -84,6 +84,7 @@
     // ---------------- foes go for whoever is nearest (a little stickiness so they do not flip between two) ----------------
     // (one in the lift chamber who has never stepped out of it is nobody's to go for: coop/arrival.js, arrival.js)
     const arrSafe = (rp) => !!(K.arrSafe && K.arrSafe(rp)), hostSafe = () => !!(G.Arrival && G.Arrival.mine());
+    const UNSEEN = 1e4; // (added to the distance of one who is unseen: farther than anyone seen, nearer than nobody)
     function pick(e) {
       // given away by someone's shots (E.heardShot / K.remoteShot): it goes for the one who fired, while that lasts
       if (e.spotT > 0 && e._spotBy !== undefined) {
@@ -94,9 +95,13 @@
       let best = hs ? null : 0, bd = hs ? 1e9 : e.pos.distanceTo(P.pos);
       if (e._cp === 0) bd *= 0.8;
       if (!P.dead && bd < 15 && P.temps.has('ult_bastion')) bd *= 0.01; // (不屈の城塞 draws them in)
+      // one who is unseen (the skill, the potion, the boon, smoke: core.js ps 16) is gone for only when nobody it can see is left: a foe
+      // nearest to an unseen player goes for the nearest one it sees instead of wandering by the unseen one (solo: the mercenary, enemies.js target)
+      if (!hs && (P.stats.invis > 0 || P.smokeT > 0)) bd += UNSEEN;
       for (const rp of alivePlayers()) {
         if (arrSafe(rp)) continue;
         let d = e.pos.distanceTo(rp.to); if (e._cp === rp.id) d *= 0.8; if (rp.bz && d < 15) d *= 0.01;
+        if (rp.ps & 16) d += UNSEEN;
         if (d < bd) { bd = d; best = rp.id; }
       }
       e._cp = best;

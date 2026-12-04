@@ -1827,16 +1827,19 @@
     const adsPos = V(0, -sightY - (model.dotSight || model.scopeOptic ? 0 : model.ironsAligned ? 0.0012 : 0.012), adsZ);   // (the post's top a hair under the point of aim)
     const p = hipPos.clone().lerp(adsPos, ads);
     let rx = 0, ry = 0, rz = 0;
+    // how much of the gun's own play (the bob, the breathing, the sway after the mouse) is left while aiming: a share of it with irons
+    // and dot sights; none through a lens scope. Its reticle is drawn on the lens and the shot goes to the middle of the screen, so a
+    // lens that trails the view carries the reticle off the point of aim and swings it back late - the more it magnifies, the more it shows
+    const lens = !!model.pip, loose = (k) => 1 - ads * (lens ? 1 : k);
     // bob
-    const bobK = P.bobAmt * (1 - ads * 0.85);
+    const bobK = P.bobAmt * loose(0.85);
     p.x += Math.cos(P.bobPhase) * 0.012 * bobK;
     p.y += -Math.abs(Math.sin(P.bobPhase)) * 0.014 * bobK;
     // idle breathing
     const tt = G.game.time;
-    p.y += Math.sin(tt * 1.6) * 0.002 * (1 - ads * 0.8);
+    p.y += Math.sin(tt * 1.6) * 0.002 * loose(0.8);
     // sway
-    p.x += anim.swayX * (1 - ads * 0.7); p.y += anim.swayY * (1 - ads * 0.7);
-    ry += anim.swayX * 2 * (1 - ads * 0.7);
+    { const sk = loose(0.7); p.x += anim.swayX * sk; p.y += anim.swayY * sk; ry += anim.swayX * 2 * sk; }
     // sprint pose
     const spr = W._spr = U.damp(W._spr || 0, P.sprinting || (G.Arrival && G.Arrival.noFight()) ? 1 : 0, 10, dt); // (held low as in a sprint in the lift chamber too: arrival.js)
     p.x += 0.04 * spr; p.y -= 0.05 * spr; rx -= 0.25 * spr; ry += 0.6 * spr; rz += 0.15 * spr;

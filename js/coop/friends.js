@@ -89,7 +89,7 @@
   const olderOf = (bt) => { const mine = K.bt(); if (!bt || !mine || Math.abs(bt - mine) < 60000) return '?'; return bt < mine ? 'me' : 'you'; };
   const heard = (c, m) => {
     const p = pres.get(c) || {};
-    p.on = true; p.t = performance.now(); p.x = false;
+    p.on = true; p.t = performance.now(); p.x = false; p.miss = 0;
     if (m && m.v !== undefined) p.ver = String(m.v) === K.ver() ? '' : olderOf(+m.bt || 0);
     if (m && m.s) p.s = takeState(m.s);
     pres.set(c, p);
@@ -108,7 +108,10 @@
     const end = (what) => {
       if (done) return; done = true; lines--;
       try { l.close(); } catch (e2) { /* gone */ }
-      if (what === 'none') { const p = pres.get(c) || {}; p.on = false; p.t = performance.now(); pres.set(c, p); if (why === 'req') say(`📨 ${show(c)} は今ゲームを開いていない。開いている時に届ける`); }
+      // (one line that got no answer - a slow moment of the network, the friend's page busy - does not make a friend who was there a
+      // moment ago gone: asked once more at once, and gone at the second)
+      if (what === 'none' && why !== 'req' && (pres.get(c) || {}).on && !pres.get(c).x && !pres.get(c).miss) { pres.get(c).miss = 1; asked.set(c, -1e9); }
+      else if (what === 'none') { const p = pres.get(c) || {}; p.on = false; p.miss = 0; p.t = performance.now(); pres.set(c, p); if (why === 'req') say(`📨 ${show(c)} は今ゲームを開いていない。開いている時に届ける`); }
       repaint();
     };
     const tm = setTimeout(() => end('none'), Q_WAIT);
@@ -116,6 +119,7 @@
     l.ondata = (m) => {
       if (!m || done) return;
       clearTimeout(tm);
+      { const p0 = pres.get(c); if (p0) p0.miss = 0; }
       const ee = entry(c);
       if (m.t === 'st' && ee) {
         if (ee.st === 'out') { ee.st = 'ok'; say(`👥 ${nameOf(m.n)} とフレンドになった`, 'good'); K.notice('ok'); }
@@ -140,6 +144,22 @@
       if (e.st === 'in') continue;
       if (now - (asked.get(e.c) || -1e9) >= every) ask(e.c);
     }
+  }
+
+  // ---------------- the code taken back ----------------
+  // A stand-in address (net.js: the code was held by another tab when this page opened, or the broker still had this page's earlier
+  // life after a reload) hides this page from every friend - each side sees the other as not there - and it stayed so until the page
+  // was opened again. While no room has been opened here, the code is asked for again every 15 s: once the other tab is closed, or the
+  // broker has let go, the station is started anew under the code (as the screen's own もう一度 does). Each try that starts it anew waits
+  // twice as long as the one before, up to 2 min (a code open on another machine is never had: the page is not kept busy asking)
+  let reT = 0, reN = 0, reBusy = false;
+  const reFree = () => { const S = N().station; return S.temp && S.state === 'up' && !K._opens && !K._inRoom && !K.live && !K.net; };
+  function reclaim() {
+    const now = performance.now();
+    if (!reFree()) { reT = now; return; } // (counted from when the stand-in came up)
+    if (reBusy || !N().held || now - reT < Math.min(120000, 15000 * Math.pow(2, reN))) return;
+    reT = now; reBusy = true;
+    N().held(F.code()).then((held) => { reBusy = false; if (!held && reFree()) { reN++; N().stop(); K.station(); } }, () => { reBusy = false; });
   }
 
   // ---------------- asked ----------------
@@ -389,7 +409,7 @@
     h += ok.length ? `<div class="fr-list">${ok.map(card).join('')}</div>` : '<div class="fr-note">まだいない。相手のコードを上の欄に入れて申請する。</div>';
     if (S.state === 'fail') h += `<div class="fr-note" style="color:#f0a084;margin-top:6px">通信に繋がっていない <button class="mt-ref" data-retry="1">もう一度</button></div>`;
     else if (S.state === 'wait') h += '<div class="fr-note" style="margin-top:6px">通信を繋いでいる…</div>';
-    else if (S.temp) h += '<div class="fr-note" style="margin-top:6px">同じコードのゲームが、別のタブか別の機械で開いている。フレンドはそちらで。</div>';
+    else if (S.temp) h += '<div class="fr-note" style="margin-top:6px">同じコードのゲームが、別のタブか別の機械で開いている。そちらを閉じると、ここで使えるようになる。</div>';
     if (out.length) h += `<div class="mt-sec">申請中</div><div class="fr-list">${out.map((e) => { const p = pres.get(e.c); return `<div class="mt-card"><div class="mt-ic">${ICN('hourglass', '⏳')}</div><div class="mt-tx"><b>${show(e.c)}</b><small>${p && p.on ? '承諾を待っている' : '相手が開いている時に届ける'}</small></div><div class="mt-act"><button class="mt-ref" data-rm="${e.c}">取り消す</button></div></div>`; }).join('')}</div>`;
     if (rec2.length) h += `<div class="mt-sec">最近一緒に潜った人</div><div class="fr-list">${rec2.map((r) => `<div class="mt-card"><div class="mt-ic">${ICN('candle', '🕯')}</div><div class="mt-tx"><b>${esc(r.n)}</b><small>${show(r.c)}</small>${K.FriendRec ? K.FriendRec.line(r.c) : ''}</div><div class="mt-act"><button class="btn small" data-add="${r.c}">申請する</button></div></div>`).join('')}</div>`;
     return h;
@@ -488,7 +508,7 @@
       b.onclick = () => { sfx('open'); F.open(() => G.ui.pause()); };
     };
     N().onstate = () => repaint();
-    setInterval(() => { try { poll(); met(); } catch (e) { console.error(e); } }, 1000);
+    setInterval(() => { try { poll(); met(); reclaim(); } catch (e) { console.error(e); } }, 1000);
   };
   F.boot = function () { K.station(); };
 })();

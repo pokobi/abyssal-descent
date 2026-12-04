@@ -76,6 +76,7 @@
     S.id = N.code(10); S.temp = true; takenN = 0; impl.open(S.id);
   };
   N.stop = function () { if (impl) { try { impl.close(); } catch (e) { /* gone */ } } impl = null; set('off'); };
+  N.held = (id) => heldHere(id); // (is this address held by another tab of this browser now: friends.js, taking its code back)
   // a line out to another station (kind 'f' or 'r'). Its onclose says why when it never opened: l.na (nobody at that address)
   N.connect = function (to, kind) {
     const l = mkLine(to, kind);

@@ -273,7 +273,9 @@
       return;
     }
     const S = GM.shop = { offers: [], rerolls: 0, w, mini: true, healUsed: false };
-    const kinds = U.shuffle(['weapon', 'melee', 'skill', 'attachment', 'item', 'item', 'buff', 'tech', 'forge', 'tome', GM.area >= 3 && Math.random() < 0.3 ? 'ult' : 'item'].slice()).slice(0, 3);
+    // (goods only: the enchantment re-roll is the armour workshop's and the merchant's hall's work, not a stall's. The skill tome is a
+    // book, so it stays - at the merchant's hall's price, game.js GM.tomeRange)
+    const kinds = U.shuffle(['weapon', 'melee', 'skill', 'attachment', 'item', 'item', 'buff', 'tech', 'tome', GM.area >= 3 && Math.random() < 0.3 ? 'ult' : 'item'].slice()).slice(0, 3);
     const used = new Set();
     if (!healOnly) kinds.forEach((k, i) => {
       const obj = GM.pickOffer(k, used);

@@ -2021,7 +2021,8 @@
     P.skills.forEach((s, i) => { if (s && (s.lv || 0) < MAXLV) out.push({ s, i, lv: s.lv || 0, cost: AR.skillLvCost(s.lv || 0) }); });
     return out;
   };
-  GM.tomeRange = function () { const c = GM.tomeTargets().map((x) => x.cost); return c.length ? [Math.min(...c), Math.max(...c)] : [0, 0]; };
+  // (the tome on a stall's stand - the travelling merchant's: the merchant's hall's price, 1.5 times the training hall's; GM.wsTomeTargets)
+  GM.tomeRange = function () { const c = GM.wsTomeTargets().map((x) => x.cost); return c.length ? [Math.min(...c), Math.max(...c)] : [0, 0]; };
   GM.tomePrice = () => GM.tomeRange()[0];
   // ---- the merchant's hall's two workshops (levelgen.js LG.shop, w.workshop): the enchantment re-roll and the skill tome. Always there,
   // as often as you like, at 1.5 times the price of the room that does the same (the armour workshop: forge.js FG.rerollCost; the
@@ -2594,7 +2595,7 @@
       if (o.kind === 'relic') { if (GM.relicCount() >= 3) return GM.relicSwap(ob, { onDone: done, cancelLabel: 'やめる（購入しない）' }); P.addBuff(ob.id); return done(); }
       if (o.kind === 'forge') return G.Forge.standReroll(o, done);
       if (o.kind === 'tome') {
-        const list = GM.tomeTargets();
+        const list = GM.wsTomeTargets();
         if (!list.length) return deny('全て最大レベル');
         return modal('📘 どのスキルを強化する？', 'レベル+1（スキル・アルティメット：効果量UP・クールタイム-2%／パイルドライバー：威力+60%）', list.map((x) => {
           const d = x.pile ? { icon: '🔨', name: 'パイルドライバー', key: G.input.keyName('crouch') } : { icon: x.s.def.icon, name: x.s.def.name, key: G.input.skillKey(x.i) };

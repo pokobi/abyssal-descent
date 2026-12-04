@@ -938,7 +938,7 @@
     ghost.style.setProperty('--cs', CS + 'px');
     { const b = document.createElement('b'); b.className = 'iv-binl'; b.textContent = '捨てる'; ghost.appendChild(b); } // (shown while it is over a place that takes nothing)
     document.body.appendChild(ghost);
-    drag = { f, el, ghost, gx: e.clientX - r.left, gy: e.clientY - r.top, rot: !!(f.it && f.it.rot), x: e.clientX, y: e.clientY, w0: r.width, h0: r.height };
+    drag = { f, el, ghost, gx: e.clientX - r.left, gy: e.clientY - r.top, rot: !!(f.it && f.it.rot), x: e.clientX, y: e.clientY, w0: r.width, h0: r.height, pid: e.pointerId };
     el.classList.add('iv-dragging');
     glow(f);
     if (IV.isKit(f.it)) drag.guide = kitGuide(f.it);
@@ -1072,8 +1072,11 @@
     IV.changed(src); IV.changed(c);
     return true;
   }
-  const onMove = (e) => { if (drag) moveGhost(e.clientX, e.clientY); };
-  const onUp = (e) => endDrag(target(e.clientX, e.clientY));
+  // (only the finger that carries: another one already on the glass - put down before this press - lifting or sliding let the thing go
+  // where that finger was, or pulled it there. The phone's long press lets go by a made-up release of its own: __m2, mobile.js)
+  const ownPtr = (e) => !drag || drag.pid === undefined || e.pointerId === drag.pid || !!e.__m2;
+  const onMove = (e) => { if (drag && ownPtr(e)) moveGhost(e.clientX, e.clientY); };
+  const onUp = (e) => { if (ownPtr(e)) endDrag(target(e.clientX, e.clientY)); };
   function endDrag(t) {
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);

@@ -132,13 +132,30 @@ const PORT = +process.env.COOP_PORT || 9981;
         return JSON.stringify({ w: Math.round(r.width), mid: on(r.left + r.width / 2, r.top + r.height / 2), left: on(r.left - 6, r.top + r.height / 2), below: on(r.left + r.width / 2, r.bottom + 12) }); })()`);
       const xo = JSON.parse(xb);
       check(xo.w >= 44 && xo.mid && xo.left && xo.below, 'the close button is at least 44 px wide, nothing lies on it, and it takes a press a little round it ' + xb);
+      // (a thing to carry: a valuable put in the bag)
+      await p.eval('G.InvUI.close(); G.Inv.stow(G.player, G.Inv.make("valuable", G.VALUABLES.find((v) => !v.shape).id, 1)); 1'); await openInv();
       const it = await at('#inv-ui .iv-bagwrap .iv-it');
+      check(!!it, 'a thing lies in the bag to carry');
       if (it) {
         await rt('touchStart', [[75, it[0], it[1]]]); await rt('touchMove', [[75, it[0] + 30, it[1] + 10]]); await sleep(100);
         const held = await p.eval('!!document.querySelector(".iv-ghost")');
         await rt('touchCancel', []); await sleep(200);
         check(held && await p.eval('!document.querySelector(".iv-ghost")'), 'a carry whose touch is cancelled is put back, its ghost gone');
         check(await tapX(76), 'and the close button still closes the bag after it');
+        // a finger already down elsewhere lifting while another carries: the thing stays carried (it used to be let go where that finger was)
+        // (pointer events made here: the touch protocol lifts all fingers at once)
+        await openInv();
+        const two = await p.eval(`(() => { const ev = (el, t, id, x, y) => el.dispatchEvent(new PointerEvent(t, { pointerId: id, button: 0, buttons: t === 'pointerup' ? 0 : 1, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch' }));
+          const it = document.querySelector('#inv-ui .iv-bagwrap .iv-it'), b = it.getBoundingClientRect(), gr = document.querySelector('#inv-ui .iv-bagwrap [data-grid]'), g = gr.getBoundingClientRect();
+          ev(gr, 'pointerdown', 201, g.right - 10, g.bottom - 10); ev(it, 'pointerdown', 202, b.left + 6, b.top + 6); ev(window, 'pointermove', 202, b.left + 20, b.top + 10);
+          const gl = document.querySelector('.iv-ghost'), at0 = gl ? gl.style.left : '';
+          ev(window, 'pointermove', 201, g.right - 30, g.bottom - 10); const kept = !!gl && gl.style.left === at0;
+          ev(window, 'pointerup', 201, g.right - 30, g.bottom - 10); const held = !!document.querySelector('.iv-ghost');
+          ev(window, 'pointerup', 202, b.left + 6, b.top + 6);
+          return JSON.stringify({ kept, held, gone: !document.querySelector('.iv-ghost') }); })()`);
+        const tw = JSON.parse(two);
+        check(tw.kept && tw.held && tw.gone, 'another finger on the glass neither moves nor lets go of the thing being carried; its own finger does ' + two);
+        await p.eval('G.InvUI.isOpen() && G.InvUI.close(); 1');
       }
       // (two skills of the plain kind in the second and third places)
       await p.eval(`(() => { const P = G.player, pl = G.SKILLS.filter((s) => !/^ult/.test(s.id)); P.skills[1] = G.abilities.makeSlot(pl[0].id); P.skills[2] = G.abilities.makeSlot(pl[1].id); G.ui.buildAbilityRow && G.ui.buildAbilityRow(); })(); 1`);

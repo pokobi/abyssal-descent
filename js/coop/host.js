@@ -168,8 +168,13 @@
       if (!has) { const near = alivePlayers(); let bi = P.dead ? -1 : 0, bd = P.dead ? 1e9 : b.pos.distanceTo(P.pos); for (const p of near) { const d = b.pos.distanceTo(p.to); if (d < bd) { bd = d; bi = p.id; } } b._cpT = bi; }
       b._cpHad = has;
       const rp = b._cpT > 0 && K.players.get(b._cpT);
-      // (the last guardian's gravity reversal holds its victim for seconds, with a landing of its own: it stays on the host's character)
-      const held = b.gravBusy && b.gravBusy() && !P.dead;
+      // (the last guardian's gravity reversal holds its victim for seconds, with a landing of its own: it stays on the host's character.
+      // Its change of form carries everyone up to the sky stage and runs on every machine for its own player (client.js puppet): never
+      // on a guest's place here. Run there, the frame that let the host go - the lift's speed set to none - had it put back when the
+      // guest's place was given back, and the host was carried up for ever)
+      const held = (b.gravBusy && b.gravBusy() && !P.dead) || b.state === 'transform';
+      // (a lift left on the host with nothing holding it - no change of form, no gravity reversal - is let go)
+      if (P.liftVy != null && !held && !K.swap) { P.liftVy = null; P.dragT = 0; }
       return rp && !rp.dead && !held ? withTarget(rp, () => bu.call(BS, dt)) : bu.call(BS, dt);
     };
     const hp = BS.Boss.prototype.hurtPlayer;

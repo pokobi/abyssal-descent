@@ -85,7 +85,7 @@
     flushBox(true);
   };
   H.newArea = function () {
-    H.owed = []; soon = -1; queue.length = 0; flying.clear(); rate = 0; acc = 0; plan = null; boxWait.length = 0;
+    H.owed = []; soon = -1; queue.length = 0; flying.clear(); rate = 0; acc = 0; plan = null; boxWait.length = 0; sndN = 0;
     for (const b of H.boxes) disposeBox(b);
     H.boxes = [];
   };
@@ -119,9 +119,17 @@
       else if (F.chest) toChest(F, rest);
       else toBox([rest], quiet);
     }
-    if (!quiet) { const now = performance.now(); if (now - sndT > 110) { sndT = now; G.sfx.ui('select'); } }
+    if (!quiet) sndN++;
   }
-  let sndT = 0;
+  // the sound of a thing coming in: every one is heard. Those that land together are sounded one after another a short step apart
+  // (closer when many wait), each a little higher than the one before while they keep coming (audio.js A.haulIn)
+  let sndN = 0, sndT = 0, sndI = 0;
+  function chime() {
+    const now = performance.now(), gap = Math.max(45, Math.min(90, 540 / sndN));
+    if (now - sndT < gap) return;
+    sndI = now - sndT < 700 ? sndI + 1 : 0; sndT = now; sndN--;
+    G.sfx.haulIn(sndI);
+  }
   // ------------------------------------------------ the bag full: the cheaper by the cell make room
   // A thing that does not fit takes the place of things that came in by themselves (it.auto; never one put or moved by hand, nothing
   // worn or held, nothing in the pockets) that sell for less by the cell than it does (IV.value / its cells), the cheapest by the cell
@@ -390,6 +398,7 @@
     // (what had no room in the bag it came back to - a run saved with another bag: inventory.js IV.overflow - to the box, said once)
     { const P = G.player; if (P && P.over && P.over.length && GM().run && GM().area > 0 && G.world && !GM().transitioning) { const list = P.over; P.over = []; toBox(list, true); G.ui.toastSmall(`📦 バッグに入らなかった品 ${list.length}点を門のそばの箱に置いた`); } }
     if (boxWait.length) flushBox(false);
+    if (sndN > 0) chime();
     if (queue.length) {
       acc += rate * dt;
       for (let k = Math.max(1, Math.floor(acc)); k > 0 && queue.length; k--) {

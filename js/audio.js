@@ -2924,13 +2924,15 @@
     nz({ t, buf: 'pink', f: [['highpass', 2200], ['lowpass', 7000]], g: 0.5, a: 0.04, d: dur || 1, to: out });
   };
   // ---------- pickups / ui ----------
-  A.coin = function (n) {
-    if (!ctx || !voice(0.3)) return;
-    const t = ctx.currentTime, out = dest(null, 0.25); out.gain.value = 0.28;
+  // (o: pri - sounded even when much else sounds; vol - its level; k - its pitch: A.haulIn)
+  A.coin = function (n, o) {
+    o = o || {};
+    if (!ctx || !voice(0.3, null, !!o.pri)) return;
+    const t = ctx.currentTime, out = dest(null, 0.25); out.gain.value = 0.28 * (o.vol || 1);
     if (NEW()) {
       // (the new set) a coin landing on stone: a thin disc rings in modes far from one another; a bounce or two after the first
       // strike; old gold, so dull and short
-      const b = vr(2100, 0.08), at = [0], lv = [1];
+      const b = vr(2100, 0.08) * (o.k || 1), at = [0], lv = [1];
       if (Math.random() < 0.8) { at.push(vr(0.06, 0.25)); lv.push(vr(0.45, 0.3)); if (Math.random() < 0.6) { at.push(at[1] + vr(0.04, 0.25)); lv.push(vr(0.2, 0.3)); } }
       out.gain.value *= NV.coin;
       strike(t, out, [[b, 0.08, 0.22], [b * 1.47, 0.06, 0.18], [b * 2.09, 0.045, 0.14], [b * 2.71, 0.03, 0.1], [b * 3.62, 0.015, 0.07]], { g: 0.1, hp: 4000, at, lv });
@@ -2943,6 +2945,16 @@
   A.coins = function (n) {
     if (!ctx || smp('coins', null, 0.3 + Math.min(8, n) * 0.06)) return;
     for (let i = 0; i < Math.min(8, n); i++) setTimeout(() => A.coin(), i * 45 + Math.random() * 20);
+  };
+  // a thing of yours coming in (haul.js): a piece set down on stone and its coin. Always sounded, however much else sounds; louder
+  // than a menu's; i: how many came just before it without a pause - each a small step higher than the last, up to eight
+  A.haulIn = function (i) {
+    if (!ctx) return;
+    const t = ctx.currentTime, k = 1 + 0.035 * Math.min(i || 0, 8), out = dest(null, 0.12);
+    out.gain.value = 0.6 * NV.select * 1.35;
+    tn({ t, f0: vr(140, 0.06) * k, f1: 70 * k, d: vr(0.16, 0.1), g: 0.6, to: out, type: 'sine' });
+    strike(t, out, [[vr(520, 0.05) * k, 0.25, 0.05], [vr(1240, 0.05) * k, 0.12, 0.035], [vr(2300, 0.05) * k, 0.06, 0.025]], { g: 0.2, hp: 1500 });
+    A.coin(1, { pri: true, vol: 1.4, k });
   };
   A.pickup = function () {
     if (!ctx || smp('pickup', null, 0.4)) return;

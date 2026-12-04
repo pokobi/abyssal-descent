@@ -128,6 +128,8 @@ html.m #screens .panel { max-height: calc(var(--vh1, 100vh) / var(--mz, 0.72) - 
 html.m .cls-wrap { width: calc(100vw / var(--mz, 0.72) - 28px); height: calc(var(--vh1, 100vh) / var(--mz, 0.72) - 20px); }
 html.m .title-logo { font-size: clamp(30px, 7vh, 60px); }
 html.m .title-menu { gap: 7px; margin-top: 14px; }
+html.m .title-menu .t-cont { padding: 9px 26px 8px; margin-bottom: 2px; }
+html.m .title-menu .t-cont-h { font-size: 19px; }
 html.m .btn { min-height: 44px; }
 html.m #item-cards { left: calc(var(--u) * 10) !important; right: auto !important; top: calc(var(--u) * 96) !important; width: 34vw !important; }
 html.m .title-foot { display: none; }

@@ -136,6 +136,9 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
 
     // ---- the menus of the game
     await redraw({ name: 'pause drawn again', open: "play(); G.game.state = 'paused'; G.ui.pause(); 1", act: 'G.ui.pause(); 1', keep: '#p-resume' });
+    // the title with a run put aside (a record of record 3 made for it, taken away after): its 続きから stays the same node
+    await redraw({ name: 'title with 続きから drawn again', open: "play(); window.__hs = G.save.data.settings.hallSlot; localStorage.setItem(G.game.runKey(3), JSON.stringify({ v: 1, t: Date.now(), seed: 1, area: 4, kind: 'combat', route: [], run: { diff: { id: 'normal', lv: 0 } }, cls: G.player.cls })); G.save.data.settings.hallSlot = 3; G.ui.title(); 1", act: 'G.ui.title(); 1', keep: '#t-cont' });
+    await p.eval("G.game.clearRun(3); G.save.data.settings.hallSlot = window.__hs; play(); 1");
     await run({ name: 'settings tab', open: "play(); G.game.state = 'paused'; G.ui.settings(() => G.ui.pause()); 1", press: '.set-tab', pick: "!e.classList.contains('on')", look: T('.set-tab.on') });
     await run({ name: 'key settings slot', open: "play(); G.game.state = 'paused'; G.ui.keyConfig(() => G.ui.pause()); 1", press: '.kc-btn', look: T('.kc-btn.wait') });
     await p.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });

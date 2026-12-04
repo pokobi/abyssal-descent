@@ -867,9 +867,12 @@
       const f0 = GM()[fn];
       GM()[fn] = function () { K._rid = ''; K.saved = {}; return f0.apply(this, arguments); };
     }
-    // to the title from a shared run (giving it up, leaving it): out of the room instead - the page comes up again in the hall
+    // to the title from a shared run: out of the room instead - the page comes up again in the hall
     const tt0 = GM().toTitle;
     GM().toTitle = function () { if (K.live) { K.live = false; return K.quit(); } return tt0.apply(this, arguments); };
+    // (giving up or putting aside a shared run: out of the room the same way - the page comes up again in the hall)
+    const lr0 = GM().leaveRun;
+    if (lr0) GM().leaveRun = function () { if (K.live) { K.live = false; return K.quit(); } return lr0.apply(this, arguments); };
     // your shots are drawn on the others' screens (a line from you along your aim, a few per second at most)
     const sh = G.weapons.shoot;
     let shotT = 0, heard = null, loud = null;

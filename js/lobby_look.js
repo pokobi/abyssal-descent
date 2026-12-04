@@ -2108,10 +2108,12 @@
     const P = G.player, eye = P && P.pos ? lv.set(P.pos.x, P.pos.y + 1.6, P.pos.z) : cp;
     // (a phone's screen is low: its signs a third larger, to be read from as far)
     const K = document.documentElement.classList.contains('m') ? LABEL.k * 1.35 : LABEL.k;
+    // (behind the title the hall is a backdrop: no names over its stations until it is entered)
+    const ttl = !!(G.game && G.game.state === 'title');
     for (const sp of L) {
       const u = sp.userData, dd = sp.position.distanceTo(cp);
       u.t -= d; if (u.t <= 0) { u.t = 0.2 + Math.random() * 0.05; u.see = w.los ? w.los(eye, sp.position) : true; }
-      u.vis = clamp(u.vis + (u.see ? 1 : -1) * d * 4, 0, 1);
+      u.vis = ttl ? 0 : clamp(u.vis + (u.see ? 1 : -1) * d * 4, 0, 1);
       const k = clamp((dd - LABEL.near) / LABEL.fade, 0, 1) * u.vis, h = Math.max(LABEL.min, dd * K);
       sp.material.opacity = k; sp.visible = k > 0.01; sp.scale.set(h * 1024 / 192, h, 1);
     }

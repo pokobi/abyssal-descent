@@ -899,6 +899,24 @@
   };
   // back from a run (the result screens): standing in the hall of descent (lobby.js); without it, the title
   GM.toLobby = function () { if (G.Lobby) G.Lobby.home(); else GM.toTitle(); };
+  // every way out of a run under way that the player chose (given up, put aside): into the hall of descent, as after the result screens.
+  // The title is for the page's start only (a shared run wraps this: js/coop/core.js)
+  GM.leaveRun = function () { GM.toLobby(); };
+  // the run put aside last, gone on with straight from the title - not through the hall (ui.js UI.title's 続きから)
+  GM.resumeFromTitle = function (s) {
+    if (GM.state !== 'title' || GM.transitioning || !GM.loadRun(s)) return false;
+    const fade = document.getElementById('fade');
+    GM.transitioning = true; fade.classList.add('on');
+    I.requestLock(); // (asked while the press still counts)
+    setTimeout(() => {
+      GM.transitioning = false;
+      if (GM.state !== 'title' || !GM.loadRun(s)) { fade.classList.remove('on'); return; }
+      GM.continueRun(s);
+      GM.transitioning = true;
+      (GM._warmP || Promise.resolve()).then(() => { GM.transitioning = false; fade.classList.remove('on'); });
+    }, 450);
+    return true;
+  };
   // slot: 1..3 = save there (the old run in that slot is replaced by the first checkpoint); null = no saving (dev); undefined = the slot in use
   GM.startRun = function (diff, slot) {
     G.sfx.init();
@@ -2763,13 +2781,13 @@
     // fall back to an explicit click prompt if the browser refuses the lock
     setTimeout(() => { if (GM.state === 'resuming' && !I.locked) G.ui.clickToResume(); }, 400);
   };
-  GM.abandon = function () { GM.clearRun(); recordRun(); if (G.Meta) G.Meta.award({ end: 'quit' }); GM.toTitle(); };
-  // leave for the title and keep the run: the slot keeps it, and the mid-area snapshot (taken right now) lets 続きから pick up where you stood
+  GM.abandon = function () { GM.clearRun(); recordRun(); if (G.Meta) G.Meta.award({ end: 'quit' }); GM.leaveRun(); };
+  // leave for the hall and keep the run: the slot keeps it, and the mid-area snapshot (taken right now) lets 続きから pick up where you stood
   GM.canSuspend = () => !!(GM.run && GM.slot && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.loadRun());
   GM.suspend = function () {
     if (!GM.canSuspend()) return;
     G.MidSave.tick();
-    GM.toTitle();
+    GM.leaveRun();
   };
   GM.playerDied = function () {
     if (G.Haul) G.Haul.settle(); // (what was on its way to you is put away as you fall: haul.js)

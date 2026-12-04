@@ -426,12 +426,12 @@
   // ---- automatic armour choice ----
   // One score per piece, in defence points: defence + what its fixed effects and enchantments are worth - what its weight costs,
   // all scaled down as the piece wears out (a piece about to break is never chosen over a sound one).
-  // SCORE_W: defence points per 1.0 of a stat (an enchantment of v% adds v/100; 属性熟練, 最大HP and 再生 are plain numbers).
+  // SCORE_W: defence points per 1.0 of a stat (an enchantment of v% adds v/100; 属性熟練 and 最大HP are plain numbers; the flask's time is less, so its weight is below 0).
   // One point of defence is about +1% effective HP (damage x 100 / (100 + defence)), the yardstick for the rest.
   IV.SCORE_W = {
     dmg: 100, armor: 120, healMul: 40, critChance: 50, critMul: 15, moveSpeed: 80, reloadSpeed: 40, luck: 50, skillDmg: 50, meleeDmg: 40,
     explosionDmg: 40, cdr: 80, grappleCd: 30, coinMul: 40, defIgnore: 70, elMastery: 0.25, elRes_: 12, elDmg_: 30,
-    statusRes: 20, dotRes: 12, blastRes: 25, maxHp: 0.6, hpRegen: 10, sprintRamp: 60, jumpPower: 15, slideBoost: 8, airControl: 5, meleeCd: 30, recoil: -40,
+    statusRes: 20, dotRes: 12, blastRes: 25, maxHp: 0.6, flaskTime: -30, sprintRamp: 60, jumpPower: 15, slideBoost: 8, airControl: 5, meleeCd: 30, recoil: -40,
   };
   IV.SCORE_WT = 1.8; // per 1.0 of weight: it costs 2.2% move speed (applyArmor), at 80 points per 1.0 of speed
   IV.AUTO_GAIN = 1.1; // a piece must score this much of the worn one to replace it
@@ -462,8 +462,8 @@
   IV.lockIfWorn = function (P, it) { if (!P || !P.equip || !it) return; for (const k in P.equip) if (P.equip[k] === it) IV.setLock(P, k, true); };
   IV.setLock = function (P, slot, on) { if (!P.armLock) P.armLock = {}; if (on && !(P.equip && P.equip[slot])) return; if (on) P.armLock[slot] = true; else delete P.armLock[slot]; if (P.bag) IV.changed(P.bag); };
   // the main two differences between two pieces, for the notice ("防御+3、会心率+2%")
-  const DIFF_NAME = { statusRes: '状態異常の短縮', dotRes: '炎上と毒の軽減', blastRes: '爆発の軽減', sprintRamp: 'スプリント加速', jumpPower: 'ジャンプ力', slideBoost: 'スライディング加速', airControl: '空中制御', meleeCd: '近接の間隔短縮', recoil: '反動', hpRegen: '再生/秒' };
-  const diffName = (k) => { const E = G.ENCHANTS.find((e) => e.stat === k); if (E && !E.perEl) return [E.name, !E.flat]; if (DIFF_NAME[k]) return [DIFF_NAME[k], k !== 'hpRegen']; const N = G.STAT_NAMES && G.STAT_NAMES[k]; return N ? [N[1], N[2] !== 'n'] : [k, true]; };
+  const DIFF_NAME = { statusRes: '状態異常の短縮', dotRes: '炎上と毒の軽減', blastRes: '爆発の軽減', sprintRamp: 'スプリント加速', jumpPower: 'ジャンプ力', slideBoost: 'スライディング加速', airControl: '空中制御', meleeCd: '近接の間隔短縮', recoil: '反動', flaskTime: '薬瓶を飲む時間' };
+  const diffName = (k) => { const E = G.ENCHANTS.find((e) => e.stat === k); if (E && !E.perEl) return [E.name, !E.flat]; if (DIFF_NAME[k]) return [DIFF_NAME[k], true]; const N = G.STAT_NAMES && G.STAT_NAMES[k]; return N ? [N[1], N[2] !== 'n'] : [k, true]; };
   const signed = (v) => (v > 0 ? '+' : '') + v;
   IV.diffText = function (a, b) {
     const da = G.ARMOR_BY_ID[a.id], db = b ? G.ARMOR_BY_ID[b.id] : null, out = [];

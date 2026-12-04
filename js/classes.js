@@ -54,7 +54,7 @@
   const PERKS = {
     soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', '仕切り直し', '🎲', '加護の無料リロール +1回')],
       [PK('soldier_2a', '掘り出し物', '💎', '加護の選択肢に、レア以上の加護が2倍出やすくなる'), PK('soldier_2b', '百戦の備え', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +2.5%、レア +5%、エピック +10%、レジェンダリー +20%、ミシック +40%）')]],
-    assault: [[PK('assault_1a', '肉薄', '👊', '突貫の与ダメが +40%、効く距離が 15m になる'), PK('assault_1b', '血の昂り', '🩸', '敵を倒すとHP30回復。5秒間移動速度 +25%')],
+    assault: [[PK('assault_1a', '肉薄', '👊', '突貫の与ダメが +40%、効く距離が 15m になる'), PK('assault_1b', '血の昂り', '🩸', '敵を倒すとHP5回復。5秒間移動速度 +25%')],
       [PK('assault_2a', '猛進', '🐗', 'スライディングでぶつかった敵に重撃のダメージを与え、1秒間スタンさせる。スライディングの距離 +30%'), PK('assault_2b', '背水', '🌊', 'HPが半分未満の間、与ダメ +30%・連射速度 +20%')]],
     sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大 +40%）'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ +100%。満タンの1発のヘッドショットで弾が1発戻り、倒せばさらに1発戻る')],
       [PK('sniper_2a', '急所穿ち', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり、線上の敵をすべて貫く。貫通でダメージが落ちない')]],
@@ -253,7 +253,7 @@
   CL.onKill = function (e, info) {
     const P = G.player; if (!P || !e || (info && (info.enemy || info.remote !== undefined))) return;
     if (CL.has('assault_1b') && !P.dead) {
-      const hp0 = P.hp; G.combat.heal(30, true); const healed = Math.round(P.hp - hp0);
+      const hp0 = P.hp; G.combat.heal(5, true); const healed = Math.round(P.hp - hp0);
       S().rushT = now() + 5;
       // seen at once: the fallen foe's life runs into you as a red thread, the amount rises from the HP bar, the screen's edge pulses red,
       // the view widens a little; while the speed lasts, speed lines and a red edge that fades with it (ui.js clsHud, player.js)

@@ -268,7 +268,7 @@
   // ---------------- world setup ----------------
   function setWorld(w) {
     if (G.Haul) G.Haul.settle(); // (what the fallen carried, still on its way, is put away before the world goes: haul.js)
-    GM.dawn = null; GM.deathFrozen = false; liftHint = false; GM.search = null; if (G.InvUI) G.InvUI.close(); G.Inv.reset(); GM.healHint = false;
+    GM.dawn = null; GM.deathFrozen = false; liftHint = false; GM.search = null; if (G.InvUI) G.InvUI.close(); G.Inv.reset();
     if (G.world) G.world.dispose(scene);
     G.combat.clear(); G.enemies.clear(); G.bosses.clear(); G.fx.clear();
     G.LightPool.reset();
@@ -1049,8 +1049,8 @@
     P.cls = d.cls || (GM.run && GM.run.cls) || 'soldier';
     P.resetRun();
     P.buffs = new Map((d.buffs || []).filter(([id]) => G.BUFF_BY_ID[id]));
-    // 鋸刃 (the bleeding boon) was removed with bleeding: a run saved with it is paid back in coins
-    { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; setTimeout(() => G.ui.toast(`🪙 失われた加護の代わりに ${gone} コインを受け取った`, 'good'), 1500); } }
+    // boons taken out of the game (鋸刃 with bleeding, 回避; 再生 I-III, 漁り屋, 生命の泉 with the healing that came of itself): a run saved with them is paid back in coins
+    { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400, s_hpRegen_1: 150, s_hpRegen_2: 250, s_hpRegen_3: 400, o_scavenger: 150, d_spring: 250 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; setTimeout(() => G.ui.toast(`🪙 失われた加護の代わりに ${gone} コインを受け取った`, 'good'), 1500); } }
     P.buffState = d.buffState || {};
     P.permMaxHp = d.permMaxHp || 0;
     P.perks = (d.perks || []).filter((id) => G.Classes && G.Classes.PERK[id]);
@@ -1144,7 +1144,6 @@
       const RT = w.roadText || { sub: '— 回廊の奥へ —', icon: '🚪', obj: '回廊の奥へ進め — 石の扉をくぐると戦いが始まる' }; // (each field's approach, fieldgen.js F.SHELL)
       G.ui.banner(`AREA ${n}`, RT.sub);
       GM.objective = { icon: RT.icon, text: () => RT.obj, done: false };
-      G.Areas.spawnMiniShop(true, true);
       G.Rooms2.setupRoadMerchant();
     } else if (G.Areas.ROOMS.includes(kind)) {
       if (kind === 'event') { G.Areas.setupEvents(); GM.objective = { icon: '❓', text: () => `人影に話しかけろ（${G.K('interact')}）／ 準備ができたら門へ`, done: true }; }
@@ -1499,32 +1498,6 @@
     fireEl.classList.add('on'); fireEl.textContent = `🔥 炎上 ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
     fireEl.style.setProperty('--h', Math.max(0, 40 - fireLv * 4));
   }
-  // green outline + glow + pillar on the healing basin while the hint is active
-  function updateHealHint(dt) {
-    const S = GM.shop, w = G.world;
-    const want = !!(GM.healHint && S && S.healPos && !S.healUsed && P.hp < P.stats.maxHp * 0.5);
-    if (want && S.healHl === undefined) S.healHl = null;
-    if (want && !S.healHl) {
-      const h = w.miniHeal, g = new THREE.Group(); g.position.copy(h);
-      const col = G.fx.tone ? G.fx.tone(0xe0c080).getHex() : 0xd8b878;   // (a pale gold: the light of the water, not a green beacon)
-      const outline = new THREE.Mesh(G.Props.PG.oct, new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false })); outline.scale.set(0.9, 1.04, 0.9); outline.position.y = 0.45; outline.renderOrder = 4; g.add(outline);
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); glow.scale.set(3, 2.2, 1); glow.position.y = 0.8; glow.renderOrder = 5; g.add(glow);
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.5, 8, 12, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); beam.position.y = 4; g.add(beam);
-      const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.2, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
-      w.group.add(g); S.healHl = { g, outline, glow, beam, ring, k: 0 };
-    }
-    const hl = S && S.healHl;
-    if (!hl) return;
-    hl.k = U.damp(hl.k, want ? 1 : 0, want ? 2 : 6, dt);
-    const pulse = 0.7 + 0.3 * Math.sin(GM.time * 3);
-    // (the basin's own shape and the motes rising off it say where to heal: no outline round it. From afar, and through what stands
-    // between, the warm glow and the shaft over it grow a little, so a low-health player still finds it 12 m off)
-    const far = G.camera ? U.clamp((G.camera.position.distanceTo(hl.g.position) - 5) / 8, 0, 1) : 0;
-    hl.outline.material.opacity = 0; hl.glow.material.opacity = (0.18 + 0.22 * far) * hl.k * pulse; hl.beam.material.opacity = (0.05 + 0.04 * far) * hl.k * pulse; hl.ring.material.opacity = 0;
-    if (want && Math.random() < dt * 14) { const h = G.world.miniHeal, a = Math.random() * 6.283, d = Math.random() * 0.6; G.fx.add.spawn(h.x + Math.cos(a) * d, h.y + 0.6 + Math.random() * 0.3, h.z + Math.sin(a) * d, 0, 0.35 + Math.random() * 0.4, 0, 2.0, 0.08, 0.03, 0.85, 0.7, 0.4, 0.85, -0.05, 0.4); }   // (motes of light rising off the water: with no outline round it, these and the faint shaft are what say "heal here")
-    hl.ring.scale.setScalar(1 + 0.1 * Math.sin(GM.time * 3)); hl.beam.rotation.y += dt * 0.6;
-    if (!want && hl.k < 0.01) { w.group.remove(hl.g); hl.beam.geometry.dispose(); hl.ring.geometry.dispose(); hl.outline.material.dispose(); S.healHl = null; }
-  }
   // small reminder under the crosshair while a double jump is available in mid-air (needs the 二段ジャンプ perk)
   let airJumpEl = null, airJumpT = 0, airJumpKey = null;
   function updateAirJumpHint(dt) {
@@ -1698,7 +1671,7 @@
     G.save.write();
     if (!pay) return;
     const reward = opts.reward || (bossKill || stage === 'elite' ? 'boost' : stage === 'cursed' ? 'double' : stage === 'vault' ? 'none' : 'buff');
-    if (reward === 'none') { setTimeout(() => GM.healNotice(), 2600); return; }
+    if (reward === 'none') return;
     if (bossKill && G.Run.isLast(n)) return; // the run is over: the rift of light leads to the clear screen
     // a guardian's fall drops the 秘伝の書 where it fell (tome.js): its 秘伝 is chosen when it is picked up, apart from the boon below
     if (bossKill && G.Tome) { G.Tome.drop(GM._bossAt); GM._bossAt = null; }
@@ -1723,19 +1696,9 @@
     if (GM.state !== 'playing' || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(() => GM.giveReward(rp), 300); return; }
     const { reward, boss, n } = rp;
     // (a guardian's 秘伝 is no longer offered here: it is in the scroll it dropped, chosen when that is picked up - tome.js)
-    // once the choosing is over (not before: the clear banner and the card screen would drown it) tell a hurt player about the basin
-    const fin = () => setTimeout(() => GM.healNotice(), 700);
-    if (reward === 'double') GM.offerBuffs(false, { title: 'CURSED SPOILS (1/2)', after: () => setTimeout(() => GM.offerBuffs(true, { title: 'CURSED SPOILS (2/2)', after: fin }), 300) });
+    if (reward === 'double') GM.offerBuffs(false, { title: 'CURSED SPOILS (1/2)', after: () => setTimeout(() => GM.offerBuffs(true, { title: 'CURSED SPOILS (2/2)' }), 300) });
     // (the post-boss abyssal pact was retired)
-    else GM.offerBuffs(reward === 'boost', { after: fin });
-  };
-  // below half HP after a clear: point at the paid healing basin of the mini shop (toast + outline / glow until it is used or you are healthy)
-  GM.healNotice = function () {
-    const S = GM.shop;
-    if (!GM.areaCleared || P.dead || !S || !S.healPos || S.healUsed || P.hp >= P.stats.maxHp * 0.5) return;
-    GM.healHint = true;
-    G.ui.toast(`💚 HPが半分を切っている — 癒しの水盆（${G.Areas.miniHealCost()}🪙）で回復できる`, 'good');
-    G.sfx.ui('rare');
+    else GM.offerBuffs(reward === 'boost');
   };
   GM.clearArea = clearArea;
   GM.victory = function () {
@@ -2400,9 +2363,7 @@
       if (GM.stage === 'shop') {
         consider(w.rerollPos.clone().setY(1.0), 0.8, { type: 'reroll' });
         if (w.workshop) { retagWs(); for (const k of ['forge', 'tome']) if (w.workshop[k]) consider(w.workshop[k], 0.9, { type: 'workshop', k }, 3.8); }
-        consider(w.fountainPos.clone().setY(1.0), 1.5, { type: 'fountain' }, 4);
       }
-      if (GM.shop.mini && !GM.shop.healUsed && GM.shop.healPos) consider(GM.shop.healPos, 0.9, { type: 'miniheal' }, 3.4);
       if (!GM.shop.mini && w.sellPos) consider(w.sellPos, 1.3, { type: 'sell' }, 3.6);
     }
     for (const g of G.Inv.ground) consider(g.pos, 0.6, { type: 'loot', g }, 3.2);
@@ -2440,17 +2401,10 @@
     } else if (best.type === 'reroll') {
       const cost = GM.rerollCost();
       G.ui.showInteract({ key: 'reroll' + coins, icon: '🎲', name: '運命の祭壇', cat: 'ショップの品揃えを入れ替える', desc: '売れ残った商品を全て新しいものに入れ替える。使う度に価格が上がる。', note: withShopNote('', 'reroll'), price: cost, afford: coins >= cost, action: 'リロール' });
-    } else if (best.type === 'fountain') {
-      const cost = GM.fountainCost();
-      if (P.hp >= P.stats.maxHp) { const bc = GM.blessCost(); G.ui.showInteract({ key: 'bless' + coins + (GM.run.blessN || 0), icon: '💖', name: '泉の祝福', cat: '最大HP+12（永続・何度でも）', desc: `HPは満タン。祝福を受けると最大HPが永続的に増える（現在 ${P.stats.maxHp}・購入${GM.run.blessN || 0}回）`, price: bc, afford: coins >= bc, action: '祝福' }); }
-      else G.ui.showInteract({ key: 'fount' + coins + Math.round(P.hp), icon: '⛲', name: '癒しの泉', cat: 'HPを全回復する', desc: `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: cost, afford: coins >= cost && P.hp < P.stats.maxHp, action: '回復' });
-    } else if (best.type === 'miniheal') {
-      const cost = G.Areas.miniHealCost();
-      G.ui.showInteract({ key: 'mh' + coins + Math.round(P.hp), icon: '⛲', name: '癒しの水盆', cat: 'HPを50%回復（一度だけ）', desc: `現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: cost, afford: coins >= cost && P.hp < P.stats.maxHp, action: '回復' });
     } else if (best.type === 'npc') {
       G.ui.showInteract({ key: 'npc' + best.it.ev.id, icon: best.it.ev.icon, name: best.it.ev.npc, rc: best.it.ev.rc || '#b080e0', cat: best.it.ev.cat || '話しかける', desc: best.it.ev.desc || '何か用があるようだ…', action: best.it.ev.act || '話す' }); // (a thing rather than a person - the training hall's stele - says so: ev.cat / desc / act)
     } else if (best.type === 'shrine') {
-      G.ui.showInteract({ key: 'shrine', icon: '⛩️', name: '祈りの祭壇', rc: '#60d0c0', cat: '全回復＋強化を一つ', desc: '一度だけ祈ることができる。', action: '祈る' });
+      G.ui.showInteract({ key: 'shrine', icon: '⛩️', name: '祈りの祭壇', rc: '#60d0c0', cat: '防具の修理＋強化を一つ', desc: '一度だけ祈ることができる。', action: '祈る' });
     } else if (best.type === 'anvil') {
       G.ui.showInteract({ key: 'anvil' + coins, icon: '⚒️', name: '工房の金床', rc: '#e08040', cat: '防具工房', desc: 'エンチャントのリロール・防具の修理', action: '使う' });
     } else if (best.type === 'cauldron') {
@@ -2606,8 +2560,6 @@
   // a line more under a shelf's card or the reroll altar's, when something wants one said there (kind: 'offer' / 'reroll'; returns html or nothing)
   GM.shopNote = null;
   const withShopNote = (note, kind) => { const x = GM.shopNote ? GM.shopNote(kind) : ''; return x ? (note ? note + '<br>' : '') + x : note; };
-  GM.fountainCost = () => GM.price(80 + GM.area * 8);
-  GM.blessCost = () => GM.price(350 * Math.pow(1.35, GM.run.blessN || 0));
   function deny(msg) { G.sfx.ui('error'); G.ui.shakeInteract(); if (msg) G.ui.toastSmall(msg); }
   // a purchase at a stand can be held back by a hook (returns true: held; it is made later with GM.buyOffer, or not at all)
   GM.offerGate = null;
@@ -2623,7 +2575,6 @@
     if (t.type === 'workshop') return GM.useWorkshop(t.k);
     if (t.type === 'partbench') return G.Parts.open(!!(G.world && G.world.benchFree));
     if (t.type === 'sell') { G.Pawn._top = {}; return G.Pawn.open(); } // (a new visit to the counter: every tab at the top of its list)
-    if (t.type === 'miniheal') { const c = G.Areas.miniHealCost(); if (P.hp >= P.stats.maxHp) return deny('❤️ HPは満タン'); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; GM.shop.healUsed = true; G.combat.heal(P.stats.maxHp * 0.5); G.sfx.heal(); G.sfx.ui('buy'); G.ui.showInteract(null); return; }
     if (t.type === 'reroll') {
       const c = GM.rerollCost(); if (run.coins < c) return deny('🪙 コインが足りない');
       // asks first: it throws away everything still on the shelves
@@ -2632,8 +2583,6 @@
         { icon: '↩', label: 'やめる', onPick: () => {} },
       ]);
     }
-    if (t.type === 'fountain' && P.hp >= P.stats.maxHp) { const c = GM.blessCost(); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; run.blessN = (run.blessN || 0) + 1; P.permMaxHp = (P.permMaxHp || 0) + 12; P.recalc(); P.hp = P.stats.maxHp; G.sfx.heal(); G.sfx.ui('rare'); G.fx.ring(P.pos.clone(), 2, 0xff70a0, 0.6); G.ui.toast('💖 泉の祝福 — 最大HP+12', 'good'); G.ui._ikey = null; return; }
-    if (t.type === 'fountain') { const c = GM.fountainCost(); if (P.hp >= P.stats.maxHp) return deny('❤️ HPは満タン'); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; G.combat.heal(9999); G.sfx.heal(); G.sfx.ui('buy'); G.ui._ikey = null; return; }
     if (t.type === 'offer') {
       if (GM.offerGate && !t.gated && GM.offerGate(t.o)) return;
       GM._buying = true; setTimeout(() => { GM._buying = false; }, 0);
@@ -2698,7 +2647,6 @@
     const wrap = options.map((o) => Object.assign({}, o, { onPick: () => { o.onPick(); if (GM._keepModal) { GM._keepModal = false; return; } GM.resume(); } }));
     G.ui.choice(title, desc, wrap, () => GM.resume(), opt);
   }
-  const C_orb = (pos) => G.combat.spawnPickup('orb', pos, 15 + GM.area);
   function openChest(it) {
     it.opened = true;
     const tier = it.tier;
@@ -2710,8 +2658,6 @@
       G.fx.sparks(it.pos.clone().add(V(0, 0.6, 0)), V(0, 1, 0), 30, tier >= 3 ? 0xff78e8 : 0xffd070, 6);
       G.fx.flash(it.pos, tier >= 3 ? 0xff78e8 : 0xffd070, 40, 0.4, 8);
       G.sfx.coins(8);
-      // health orbs sometimes spill out (instead of the old near-guaranteed consumables)
-      if (Math.random() < ([0.5, 0.6, 0.7, 1.0][tier] || 0.7)) { const k = tier >= 3 ? U.randi(4, 6) : tier >= 2 ? U.randi(2, 3) : U.randi(1, 2); for (let i = 0; i < k; i++) C_orb(it.pos.clone().add(V(U.rand(-0.4, 0.4), 0.7, U.rand(-0.4, 0.4)))); }
       G.buffs.emit('onChest', {});
     }, 120);
     // what a chest holds is fixed by the run seed, the area and the chest's place: restarting the area (a soul lantern) opens the same contents
@@ -2943,7 +2889,6 @@
     }
     // chests
     for (const it of w.interactables) if (it.type === 'chest' && it.opened && it.lid && it.openAnim < 1) G.Props.chestTick(it, dt); // (thrown open on its hinges, a little past and settling: at rest after 0.42 s; the hasp, the guardians' lock and chains after it - props.js chestPose)
-    updateHealHint(dt);
     updateAirJumpHint(dt);
     // once the area is cleared, unopened chests get a pulsing beam, ring and ripple (visible through walls) so they aren't forgotten
     for (const it of w.interactables) {

@@ -303,7 +303,6 @@
     for (const it of w.interactables || []) if (it.pos && Math.hypot(it.pos.x - x, it.pos.z - z) < 1.5 && Math.abs(it.pos.y - gy) < 2.5) return null;
     for (const q of taken) if (Math.hypot(q.x - x, q.z - z) < 1.2) return null;
     const S = G.game && G.game.shop; if (S && S.offers) for (const o of S.offers) if (o.pos && Math.hypot(o.pos.x - x, o.pos.z - z) < 1.4) return null;
-    if (S && S.healPos && Math.hypot(S.healPos.x - x, S.healPos.z - z) < 1.6) return null;
     return gy;
   }
   // n places as near at as there are, spread round it (slot: this player's place among the players, co-op), nearest first

@@ -38,7 +38,7 @@
       const cdOk = el > cd, hpOk = P.hp >= mx * th;
       out.push({ kind: 'endure', icon: und ? '♾️' : '💢', name: und ? '不死身' : '踏みとどまり', ready: cdOk && hpOk, frac: cdOk ? 1 : el / cd, cd: cdOk ? 0 : cd - el, note: !cdOk ? '再使用待ち' : hpOk ? '致死の一撃を耐える' : `HP${th * 100}%以上で有効` });
     }
-    if (P.has('d_lifeline')) { const s = P.buffState.d_lifeline || {}, el = t - (s.last ?? -99); out.push({ icon: '🪢', name: '命綱', ready: el > 40, frac: Math.min(1, el / 40), cd: el > 40 ? 0 : 40 - el, note: 'HP30%未満で35%回復' }); }
+    if (P.has('d_lifeline')) { const s = P.buffState.d_lifeline || {}, el = t - (s.last ?? -99); out.push({ icon: '🪢', name: '命綱', ready: el > 40, frac: Math.min(1, el / 40), cd: el > 40 ? 0 : 40 - el, note: 'HP30%未満で11%回復' }); }
     if (P.has('d_emergency')) { const s = P.buffState.d_emergency || {}, el = t - (s.last ?? -99); out.push({ icon: '🚨', name: '緊急障壁', ready: el > 15, frac: Math.min(1, el / 15), cd: el > 15 ? 0 : 15 - el, note: '大きな被弾でシールド' }); }
     if (P.has('d_aegis')) { const s = P.buffState.d_aegis || {}; out.push({ icon: '🔰', name: 'イージス', ready: !!s.ready, frac: s.ready ? 1 : (s.t || 0) / 20, cd: s.ready ? 0 : 20 - (s.t || 0), note: '次の攻撃を完全に防ぐ' }); }
     // revives first, then the "survive at 1 HP" guards, then the rest

@@ -5,7 +5,7 @@
 //  - one of each ware for everyone: whoever buys it first has it, and it is gone from every screen. The host decides who is first: a buyer asks (msb), the host
 //    holds the stand for them while they choose (a forge, a tome, a weapon to trade in), and the stand is then sold (mss) or let go (msr). Nobody pays before
 //    the host has said yes, so one who comes second never loses a coin.
-//  - what a ware costs is each player's own, by their own boons (the price is worked out on each screen). The healing basin is each one's own, once.
+//  - what a ware costs is each player's own, by their own boons (the price is worked out on each screen).
 //  - the merchant hall (an area of its own) stays each one's own: only the stall built by G.Areas.spawnMiniShop is shared. The roadside merchant and the ancient
 //    stone machine on a guardian's road are an event of their own (rooms2.js): not shared here.
 (function () {
@@ -29,7 +29,7 @@
       const S = GM.shop, w = G.world;
       if (!isMine(S) || !w || !w.miniSlots) return null;
       return {
-        t: 'msh', a: GM.area, q: quiet ? 1 : 0, rs: S._rs ? 1 : 0, h: w.miniHeal ? K.vec(w.miniHeal) : null,
+        t: 'msh', a: GM.area, q: quiet ? 1 : 0, rs: S._rs ? 1 : 0,
         // (the third place held a forge level once: always 0 now, kept so the message keeps its shape)
         o: S.offers.map((o) => [o.kind, o.obj.id, 0, w.miniSlots.indexOf(o.slot), r2(o.slot.x), r2(o.slot.y), r2(o.slot.z), o.sold ? 1 : 0]),
       };
@@ -54,7 +54,6 @@
       if (GM.shop) { applySold(m); return true; }
       if (!w.road) AR.miniPlace(w);
       for (const r of m.o) { const s = w.miniSlots[r[3]]; if (s) Object.assign(s, { x: r[4], y: r[5], z: r[6] }); }
-      if (m.h && w.miniHeal) w.miniHeal.set(m.h[0], m.h[1], m.h[2]);
       const preset = m.o.map(([kind, id, , si, , , , sold]) => {
         const obj = G.MidSave.objByKind(kind, id), slot = w.miniSlots[si];
         if (!obj || !slot) return null;
@@ -62,25 +61,24 @@
         return { kind, obj, price, sold: !!sold, slot };
       });
       if (preset.some((o) => !o)) { console.error('coop: a ware of the mini shop is unknown here', m.o); return false; }
-      AR.spawnMiniShop(false, false, preset, true);
+      AR.spawnMiniShop(false, preset, true);
       if (!GM.shop) return false;
       GM.shop._msA = m.a;
       if (m.q) return true;
       if (!m.rs) { const s0 = w.miniSlots[1] || w.miniSlots[0]; G.fx.smoke(s0 ? U.V(s0.x, s0.y - 0.65, s0.z) : U.V(w.W / 2, 0.5, 12), 14, 1.5, 0x5a4a30, 0.6, 1.2); G.ui.toast('🛒 旅の商人が店を広げた（北の門の前）', 'good'); }
-      else setTimeout(() => G.ui.toastSmall('🛒 道の脇に商人と癒しの水盆がある'), 3200);
+      else setTimeout(() => G.ui.toastSmall('🛒 道の脇に商人がいる'), 3200);
       return true;
     };
 
     // ---------------- who rolls it ----------------
     const sp = AR.spawnMiniShop;
-    AR.spawnMiniShop = function (roadside, healOnly, preset, quiet) {
+    AR.spawnMiniShop = function (roadside, preset, quiet) {
       if (!K.live || preset) return sp.apply(AR, arguments);
       if (K.role === 'host') {
         const had = GM.shop, r = sp.apply(AR, arguments);
         if (!had && isMine(GM.shop)) { GM.shop._rs = !!roadside; GM.shop._locks = {}; GM.shop._msA = GM.area; const s = snap(quiet); if (s) K.send(s); }
         return r;
       }
-      if (healOnly) return sp.apply(AR, arguments); // (the guardian's road: the basin alone, nothing to share)
       if (GM.shop) return;
       if (have && have.a === GM.area) build(have);
       K.send({ t: 'mshq', a: GM.area, mk: roadside ? 1 : 0 }); // (the stall as it stands now; mk: a stall asked for from the dev menu)

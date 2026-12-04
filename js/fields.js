@@ -6,7 +6,6 @@
 //   ice     — very slippery, leaves ice on you and on the foes on it
 //   mud     — heavy: slow walking, weak jumps (foes are slowed too)
 //   poison  — poisons whatever wades through
-//   holy    — a sacred spring: heals you while you stand in it, until it runs dry
 //   oil     — harmless... until fire or an explosion touches it, then it burns for a while (and leaves fire while it does)
 //   thorns  — cuts whoever pushes through (you only when moving), slows
 //   vent    — an updraft that throws you (and foes) high into the air
@@ -21,7 +20,6 @@
     ice: { name: '氷床', icon: '❄️', tip: '氷床：とても滑る・自分にも上の敵にも氷属性が付く' },
     mud: { name: '泥沼', icon: '🟫', tip: '泥沼：移動とジャンプが重くなる（敵も遅くなる）' },
     poison: { name: '毒沼', icon: '☠️', tip: '毒沼：浸かると毒を受ける（敵も）' },
-    holy: { name: '聖泉', icon: '✨', tip: '聖泉：立っている間HPが回復する（枯れるまで）' },
     oil: { name: '油溜まり', icon: '🛢️', tip: '油溜まり：炎や爆発で引火し、しばらく燃え続ける（燃えている間は炎属性が付く）' },
     thorns: { name: '茨の茂み', icon: '🌵', tip: '茨の茂み：動くと傷つく・遅くなる（敵も傷つく）' },
     vent: { name: '上昇気流', icon: '🌀', tip: '上昇気流：乗ると高く打ち上げられる' },
@@ -30,7 +28,7 @@
   const BIOME = {
     flooded: ['water', 'water', 'moss', 'mud'], forge: ['lava', 'oil', 'oil', 'vent'], frozen: ['ice', 'ice', 'water', 'vent'],
     temple: ['moss', 'thorns', 'water'], catacombs: ['poison', 'oil', 'mud'], ruins: ['moss', 'mud', 'thorns', 'water'],
-    bloodmoon: ['thorns', 'poison', 'mud', 'oil'], sky: ['vent', 'vent', 'moss'], hamlet: ['mud', 'water', 'thorns', 'moss'], battlefield: ['mud', 'thorns', 'oil', 'mud'], shaft: ['oil', 'vent', 'mud', 'poison'], mine: ['oil', 'poison', 'mud', 'vent'], pillars: ['vent', 'holy', 'poison', 'ice'], dusk: ['moss', 'thorns', 'mud', 'oil'], castle: ['thorns', 'oil', 'poison', 'mud'], foundry: ['lava', 'oil', 'oil', 'vent'], plant: ['oil', 'water', 'oil', 'mud'], sanctum: ['vent', 'vent', 'holy', 'moss'], void: ['poison', 'vent', 'ice'], abyss: ['poison', 'lava', 'vent'],
+    bloodmoon: ['thorns', 'poison', 'mud', 'oil'], sky: ['vent', 'vent', 'moss'], hamlet: ['mud', 'water', 'thorns', 'moss'], battlefield: ['mud', 'thorns', 'oil', 'mud'], shaft: ['oil', 'vent', 'mud', 'poison'], mine: ['oil', 'poison', 'mud', 'vent'], pillars: ['vent', 'ice', 'poison', 'ice'], dusk: ['moss', 'thorns', 'mud', 'oil'], castle: ['thorns', 'oil', 'poison', 'mud'], foundry: ['lava', 'oil', 'oil', 'vent'], plant: ['oil', 'water', 'oil', 'mud'], sanctum: ['vent', 'vent', 'moss', 'moss'], void: ['poison', 'vent', 'ice'], abyss: ['poison', 'lava', 'vent'],
   };
   const ANY = ['water', 'moss', 'mud', 'poison', 'oil', 'thorns', 'vent', 'ice', 'lava'];
 
@@ -65,7 +63,7 @@
   F.add = function (w, kind, x0, z0, x1, z1, opts) {
     // (opts.deep -> lavaDeep: a lava lake or pit you only end up in by a fall, which burns in full; any other lava is shallow and milder,
     // player.js postMove. Not z.deep: that is the depth of water over its bed, zoneAt and water.js)
-    const f = { kind, x0, z0, x1, z1, y: (opts && opts.y) || 0, t: 0, cap: kind === 'holy' ? 60 : 0, burnT: 0, blue: !!(opts && opts.blue) || (kind === 'lava' && !!w.blue), lavaDeep: !!(opts && opts.deep) };
+    const f = { kind, x0, z0, x1, z1, y: (opts && opts.y) || 0, t: 0, burnT: 0, blue: !!(opts && opts.blue) || (kind === 'lava' && !!w.blue), lavaDeep: !!(opts && opts.deep) };
     w.fields = w.fields || [];
     w.fields.push(f);
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -77,7 +75,6 @@
       case 'moss': flat('moss', 0.025); break;
       case 'mud': flat('mud', 0.03); break;
       case 'poison': flat('poison', 0.035); w.addLight(cx, f.y + 0.5, cz, { flame: 0, intensity: 4, range: 8, color: '#7adf30', prio: 0.5, emit: false }); break;
-      case 'holy': flat('holy', 0.035); f.light = w.lightSources[w.lightSources.push({ pos: V(cx, f.y + 0.8, cz), color: '#90e0ff', intensity: 7, range: 9, flame: 0, emit: false, ph: 0, prio: 0.9, steady: true }) - 1]; break;
       case 'oil': flat('oil', 0.02); break;
       case 'thorns': {
         flat('moss', 0.02, { tint: [0.45, 0.4, 0.3] });
@@ -228,7 +225,6 @@
         for (let k = Math.random() < n % 1 ? 1 : 0, m = Math.floor(n); k <= m; k++) G.fx.flameLick(U.rand(f.x0, f.x1), f.y + 0.06, U.rand(f.z0, f.z1), U.rand(1.7, 2.8), 0x4a9cff);
       }
       if (f.kind === 'poison' && Math.random() < dt * 3) G.fx.norm.spawn(U.rand(f.x0, f.x1), 0.1, U.rand(f.z0, f.z1), 0, 0.4, 0, 1.4, 0.2, 0.7, 0.4, 0.85, 0.15, 0.5, -0.1, 0.5);
-      if (f.kind === 'holy' && f.cap > 0 && Math.random() < dt * 6) G.fx.add.spawn(U.rand(f.x0, f.x1), 0.1, U.rand(f.z0, f.z1), 0, U.rand(0.6, 1.4), 0, 1.2, 0.08, 0.01, 0.6, 0.9, 1, 0.9, -0.2, 0.4);
       if (f.kind === 'vent' && Math.random() < dt * 14) G.fx.norm.spawn(U.rand(f.x0, f.x1), 0.2, U.rand(f.z0, f.z1), U.rand(-0.2, 0.2), U.rand(5, 9), U.rand(-0.2, 0.2), 0.7, 0.15, 0.6, 0.85, 0.92, 1, 0.35, 0, 0.6);
       if (f.kind === 'oil' && f.burnT > 0) {
         f.burnT -= dt;
@@ -249,7 +245,6 @@
           case 'ice': P.fieldSlip = 0.12; P.fieldSlide = 1.8; break;
           case 'mud': P.fieldSpeed = 0.62; P.fieldJump = 0.72; break;
           case 'poison': if (doTick) { P.st.poisonStacks = Math.min(5, (P.st.poison > 0 ? P.st.poisonStacks || 1 : 0) + (P.st.poison > 0 ? (Math.random() < 0.3 ? 1 : 0) : 1)); P.st.poison = Math.max(P.st.poison || 0, 2.5); } break;
-          case 'holy': if (f.cap > 0 && P.hp < P.stats.maxHp) { const h = Math.min(f.cap, 4 * dt * Math.max(1, P.stats.maxHp / 100)); f.cap -= h; C.heal(h, true); if (f.cap <= 0) { G.ui.toastSmall('✨ 聖泉が枯れた'); if (f.light) f.light.intensity = 0.5; } } break;
           case 'thorns': P.fieldSpeed = 0.8; if (moving && hurtT <= 0) { hurtT = 0.5; C.damagePlayer(3 + G.game.area * 0.2, { src: 'aoe', pos: P.pos.clone() }); } break;
           case 'oil': if (f.burnT > 0 && hurtT <= 0) { hurtT = 0.5; C.damagePlayer(5 + G.game.area * 0.4, { src: 'aoe', elem: 'fire', pos: P.pos.clone() }); } break;
           case 'vent': if (P.vel.y < 12) { P.vel.y = 15; P.grounded = false; G.sfx.whoosh && G.sfx.whoosh(0.5, 1.0, true); P.fovKick = 8; } break;

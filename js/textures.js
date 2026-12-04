@@ -747,7 +747,6 @@ float mN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     M.moss = std(t.grass, '#6f9a3a', 0.85, 0, 1.4);
     M.mud = std(t.rock, '#4a3524', 0.45, 0.05, 1.6);
     M.poison = new THREE.MeshStandardMaterial({ color: 0x1a3008, emissive: 0x52b020, emissiveIntensity: 0.55, emissiveMap: t.rock.map, roughness: 0.25, transparent: true, opacity: 0.92 });
-    M.holy = new THREE.MeshStandardMaterial({ color: 0x1a3a48, emissive: 0x70d8ff, emissiveIntensity: 0.8, emissiveMap: t.cobble.map, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.85 });
     M.oil = new THREE.MeshStandardMaterial({ color: 0x0a0806, roughness: 0.05, metalness: 0.7, transparent: true, opacity: 0.95 });
     M.vine = new THREE.MeshStandardMaterial({ color: 0x3f6a2a, roughness: 0.9, side: THREE.DoubleSide, alphaTest: 0.5, map: T.leafTex() });
     M.web = new THREE.MeshBasicMaterial({ map: T.spr.web, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.3 });

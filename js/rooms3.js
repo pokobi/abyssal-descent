@@ -376,7 +376,7 @@
     const pw = (s) => (ult ? A.ultPower(s) : A.power(s)) * (1 + (st.dmg || 0) + (st.skillDmg || 0) + (ult ? st.ultDmg || 0 : 0));
     const rows = [['クールタイム', A.cdOf(sk), A.cdOf(nx), '秒', 1, true]];
     for (const [k, lab] of [['dmg', 'ダメージ'], ['dps', '毎秒ダメージ']]) if (p0[k] > 0) rows.push([lab, p0[k] * pw(sk), p0[k] * pw(nx), '', 0]);
-    for (const [k, lab] of [['heal', '回復量'], ['hps', '毎秒回復']]) if (p0[k] > 0) rows.push([lab, p0[k] * A.effK(sk), p0[k] * A.effK(nx), '', 0]);
+    for (const [k, lab] of [['heal', '回復量'], ['hps', '毎秒回復']]) if (p0[k] > 0) rows.push([lab, p0[k] * A.effK(sk), p0[k] * A.effK(nx), '', 1]);
     const p = A.scaleP(sk), q = A.scaleP(nx);
     for (const [k, lab] of [['r', '範囲'], ['len', '長さ'], ['range', '射程'], ['w', '幅']]) if (p0[k]) { rows.push([lab, p[k], q[k], 'm', 1]); break; }
     if (p0.dur) rows.push(['効果時間', p.dur, q.dur, '秒', 1]);

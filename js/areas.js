@@ -15,7 +15,7 @@
     event: { name: '邂逅', icon: '❓', hint: '誰かが待っている…（危険もある）', color: '#a880e0', w: 1.6, min: 2 },
     shop: { name: '商人の間', icon: '🛒', hint: '武器・スキル・アイテムを購入', color: '#7acb6a', w: 0.9, min: 2 },
     vault: { name: '宝物庫', icon: '💰', hint: '大量の宝箱（ミミック注意）', color: '#f0c040', w: 1.0, min: 3 },
-    shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復＋強化を一つ', color: '#60d0c0', w: 0.9, min: 3 },
+    shrine: { name: '祈りの祠', icon: '⛩️', hint: '防具の修理＋強化を一つ', color: '#60d0c0', w: 0.9, min: 3 },
     forge: { name: '防具工房', icon: '⚒️', hint: 'エンチャントのリロールと修理', color: '#e08040', w: 2.0, min: 3 },
     alchemy: { name: '練成所', icon: '⚗️', hint: '防具や品を掛け合わせて練成', color: '#58d898', w: 0.85, min: 3 },
     cursed: { name: '呪いの闘技場', icon: '☠️', hint: '強化された敵／報酬: 加護×2', color: '#d0405a', w: 0.8, min: 4 },
@@ -205,7 +205,7 @@
 
   // ---------------- mini shop (appears after each cleared arena) ----------------
   // ---------------- where the mini shop stands ----------------
-  // It stands by the north gates (w.miniSlots: a row of three stands, w.miniHeal: the basin at its end), where the old fields keep the
+  // It stands by the north gates (w.miniSlots: a row of three stands, w.miniHeal: a place kept bare at its end, where a basin stood once), where the old fields keep the
   // ground bare for it. A field that does not (a cave's rock, a pillar, a pit, a pool) could have it half buried: so before it is raised,
   // each place is checked (floor you walk to, level, free of anything solid or drawn up to above the head, room in front of it to stand)
   // and, where it fails, the row moves to the nearest place that holds it whole (along x or along z), else each piece to the nearest
@@ -260,24 +260,22 @@
     }
     set(out);
   };
-  AR.spawnMiniShop = function (roadside, healOnly, preset, quiet) {
+  AR.spawnMiniShop = function (roadside, preset, quiet) {
     const w = G.world;
     if (!w.miniSlots || GM.shop) return;
     if (!w.road) AR.miniPlace(w); // (the post-clear stall: by the north gates, never buried; a guardian's road keeps the places it laid)
     if (preset) {
       // restore a mini shop exactly as it was
-      const S = GM.shop = { offers: preset, rerolls: 0, w, mini: true, healUsed: false };
+      GM.shop = { offers: preset, rerolls: 0, w, mini: true };
       for (const o of preset) { buildStand(w, o.slot.x, o.slot.z, (o.slot.y || 1.15) - 1.15); GM.buildPedestal(o, w); if (o.sold) o.mesh.visible = false; }
-      healOnly = true; roadside = true; quiet = true;
-      buildHeal(w, S);
       return;
     }
-    const S = GM.shop = { offers: [], rerolls: 0, w, mini: true, healUsed: false };
+    const S = GM.shop = { offers: [], rerolls: 0, w, mini: true };
     // (goods only: the enchantment re-roll is the armour workshop's and the merchant's hall's work, not a stall's. The skill tome is a
     // book, so it stays - at the merchant's hall's price, game.js GM.tomeRange)
     const kinds = U.shuffle(['weapon', 'melee', 'skill', 'attachment', 'item', 'item', 'buff', 'tech', 'tome', GM.area >= 3 && Math.random() < 0.3 ? 'ult' : 'item'].slice()).slice(0, 3);
     const used = new Set();
-    if (!healOnly) kinds.forEach((k, i) => {
+    kinds.forEach((k, i) => {
       const obj = GM.pickOffer(k, used);
       if (!obj) return;
       used.add(obj.id);
@@ -288,29 +286,11 @@
     // very rarely the travelling merchant carries a revive charm
     if (Math.random() < 0.05) { const o = S.offers.find((x) => x.kind !== 'weapon'); if (o) { o.kind = 'revive'; o.obj = GM.REVIVE; o.price = Math.round(GM.revivePrice() * 1.1 / 10) * 10; } }
     for (const o of S.offers) GM.buildPedestal(o, w);
-    buildHeal(w, S);
-    if (w.roadMerchant && !healOnly) { const m = G.enemies.buildModel(G.ENEMY_BY_ID.shaman_normal, {}); m.group.position.copy(w.roadMerchant); m.group.rotation.y = Math.PI / 2; w.group.add(m.group); AR.keeperCol(w, m); }
+    if (w.roadMerchant) { const m = G.enemies.buildModel(G.ENEMY_BY_ID.shaman_normal, {}); m.group.position.copy(w.roadMerchant); m.group.rotation.y = Math.PI / 2; w.group.add(m.group); AR.keeperCol(w, m); }
     if (quiet) return;
     if (!roadside) { const s0 = w.miniSlots[1] || w.miniSlots[0]; G.fx.smoke(s0 ? V(s0.x, s0.y - 0.65, s0.z) : V(w.W / 2, 0.5, 12), 14, 1.5, 0x5a4a30, 0.6, 1.2); G.ui.toast('🛒 旅の商人が店を広げた（北の門の前）', 'good'); }
-    else setTimeout(() => G.ui.toastSmall(w.stoneVendor ? '🗿 道の脇に古の交換石機と癒しの水盆がある' : '🛒 道の脇に商人と癒しの水盆がある'), 3200);
+    else setTimeout(() => G.ui.toastSmall(w.stoneVendor ? '🗿 道の脇に古の交換石機がある' : '🛒 道の脇に商人がいる'), 3200);
   };
-  // paid healing basin
-  function buildHeal(w, S) {
-    const h = w.miniHeal;
-    w.addCollider(h.x - 0.7, h.y, h.z - 0.7, h.x + 0.7, h.y + 0.9, h.z + 0.7);
-    const bg = new THREE.Group(); bg.position.copy(h);
-    // (a basin of carved stone on a stem - a foot, a waisted stem, a bowl with a thick lip and two bands cut round it - inside the same
-    // 0.7 m it always took; dark clear water standing in it; a breath of steam off the water now and then; a faint gold light over it)
-    const prof = [[0.56, 0], [0.6, 0.05], [0.52, 0.13], [0.3, 0.19], [0.22, 0.3], [0.22, 0.48], [0.3, 0.55], [0.5, 0.64], [0.64, 0.76], [0.69, 0.86], [0.66, 0.91], [0.6, 0.9], [0.56, 0.84], [0.4, 0.8], [0.001, 0.78]];
-    const bowl = new THREE.Mesh(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28), w.mats.trim); bg.add(bowl);
-    for (const [r, y, tb] of [[0.3, 0.55, 0.028], [0.66, 0.8, 0.022], [0.53, 0.1, 0.03]]) { const band = new THREE.Mesh(new THREE.TorusGeometry(r, tb, 6, 32), w.mats.trim); band.rotation.x = Math.PI / 2; band.position.y = y; bg.add(band); }
-    const water = new THREE.Mesh(new THREE.CircleGeometry(0.58, 32), new THREE.MeshStandardMaterial({ color: 0x060c0e, emissive: 0x140f06, roughness: 0.12, metalness: 0, envMapIntensity: 0.35, transparent: true, opacity: 0.94, depthWrite: false }));
-    water.rotation.x = -Math.PI / 2; water.position.y = 0.86; bg.add(water);
-    water.onBeforeRender = () => { const t = G.game.time; if (t - (water.userData.t || 0) < 0.22) return; water.userData.t = t; const a = Math.random() * 6.283, d = Math.random() * 0.45; G.fx.norm.spawn(h.x + Math.cos(a) * d, h.y + 0.9, h.z + Math.sin(a) * d, (Math.random() - 0.5) * 0.08, 0.18 + Math.random() * 0.12, (Math.random() - 0.5) * 0.08, 2.2, 0.12, 0.55, 0.74, 0.73, 0.7, 0.16, -0.03, 0.4); };
-    w.group.add(bg);
-    w.lightSources.push({ pos: h.clone().add(V(0, 1.3, 0)), color: '#d8b070', intensity: 1.4, range: 3.4, flame: 0, emit: false, ph: 0, prio: 1.5, steady: true });
-    S.healPos = h.clone().setY(h.y + 1.0);
-  }
   function buildStand(w, x, z, y) {
     y = y || 0;
     w.addCollider(x - 0.55, y, z - 0.55, x + 0.55, y + 1.15, z + 0.55);
@@ -321,7 +301,6 @@
     g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     w.group.add(g);
   }
-  AR.miniHealCost = () => GM.price(70 + GM.area * 9);
 
   // ---------------- aim trial ----------------
   // 25 s of targets after a 3 s count. Every target appears inside your view (never behind you or above the screen) and flashes red for its last
@@ -578,8 +557,8 @@
       opts: () => [{ icon: '🩸', label: '血を捧げる', sub: '最大HP -10%（永続） → 上位の加護を選択', run: () => { P.permMaxHp -= Math.round(P.stats.maxHp * 0.1); P.recalc(); return { boon: 'boost' }; } }] },
     { id: 'gambler', npc: '骸骨の賭博師', icon: '🎲', text: '「賭けをしないか？ 所持金の3割を賭けて、勝てば倍だ」',
       opts: () => { const bet = Math.floor(GM.run.coins * 0.3); return [{ icon: '🎲', label: `${bet}🪙 賭ける`, sub: '勝率50%：勝てば賭け金×2', disabled: bet < 20, run: () => { if (Math.random() < 0.5) { G.combat.payout(bet, '賭けに勝利', bet); G.ui.toast('🎲 勝った！', 'good'); } else { GM.run.coins -= bet; G.ui.toast(`🎲 負けた… -${bet}🪙`, 'warn'); } } }]; } },
-    { id: 'cursed_spring', npc: '泉の番人', icon: '⛲', text: '「この泉の水は傷を癒す。だが、時に呪いも運ぶ」',
-      opts: () => [{ icon: '🥤', label: '泉の水を飲む', sub: 'HP全回復＋50%で加護 / 50%で呪い', run: () => { G.combat.heal(9999); G.sfx.drink(); if (Math.random() < 0.5) AR.randomGoodBuff(1); else AR.addCurse(); } }] },
+    { id: 'cursed_spring', npc: '泉の番人', icon: '⛲', text: '「この泉の水は力を授ける。だが、時に呪いも運ぶ」',
+      opts: () => [{ icon: '🥤', label: '泉の水を飲む', sub: '50%で加護 / 50%で呪い', run: () => { G.sfx.drink(); if (Math.random() < 0.5) AR.randomGoodBuff(1); else AR.addCurse(); } }] },
     { id: 'lost_soul', npc: '迷える魂', icon: '👻', text: '「…さむい…なにか…わけて…」\n施せば何かを返してくれそうだ。',
       opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を一つ得る', disabled: GM.run.coins < cost(80), run: () => { GM.run.coins -= cost(80); AR.randomGoodBuff(2); } },
         { icon: '🗡️', label: '魂を斬り払う', sub: '+' + cost(150) + '🪙 ／ 呪い「狩られる者」', run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
@@ -618,8 +597,7 @@
     { id: 'spirit', npc: '囚われた精霊', icon: '🧚', text: '「封印を解いて…あなたの力を少しだけ分けて…」',
       opts: () => [{ icon: '💔', label: 'HPを分け与える', sub: '現在HPの40%を失う → 使い魔を得る', run: () => { P.hp = Math.max(1, P.hp * 0.6); const b = P.has('z_owl') ? 'z_wolf' : 'z_owl'; P.addBuff(b); G.ui.itemCard(G.BUFF_BY_ID[b], '[使い魔]'); } }] },
     { id: 'purifier', npc: '浄化の僧', icon: '📿', text: '「呪いに蝕まれておるな。祓ってしんぜよう」',
-      opts: () => { const cs = AR.curses(); return [{ icon: '✨', label: `全ての呪いを祓う（${cost(140)}🪙）`, sub: cs.length ? `呪い ${cs.length}種` : '呪いはない', disabled: !cs.length || GM.run.coins < cost(140), run: () => { GM.run.coins -= cost(140); for (const id of cs) { P.buffs.delete(id); } P.recalc(); G.ui.toast('✨ 全ての呪いが祓われた', 'good'); } },
-        { icon: '🙏', label: '祈りを受ける', sub: 'HPを50%回復', run: () => { G.combat.heal(P.stats.maxHp * 0.5); G.sfx.heal(); } }]; } },
+      opts: () => { const cs = AR.curses(); return [{ icon: '✨', label: `全ての呪いを祓う（${cost(140)}🪙）`, sub: cs.length ? `呪い ${cs.length}種` : '呪いはない', disabled: !cs.length || GM.run.coins < cost(140), run: () => { GM.run.coins -= cost(140); for (const id of cs) { P.buffs.delete(id); } P.recalc(); G.ui.toast('✨ 全ての呪いが祓われた', 'good'); } }]; } },
     { id: 'veteran', npc: '老兵', icon: '🪖', text: '「その落下の拳…まだ甘い。稽古をつけてやる」',
       opts: () => [{ icon: '🔨', label: '稽古を受ける', sub: 'HP30を失う → スキル・アルティメットの強化を一つ選ぶ', run: () => { P.hp = Math.max(1, P.hp - 30); return { boon: 'pile' }; } }] },
     { id: 'bard', npc: '吟遊詩人', icon: '🪕', text: '「一曲いかが？ 次の戦いで力が湧くよ」',
@@ -1157,8 +1135,8 @@
   };
   AR.useShrine = function (it) {
     const cs = AR.curses();
-    const opts = [{ icon: '🙏', label: '祈る', sub: 'HP全回復 ＋ 装備中の防具の耐久も全回復 ＋ スキル・アルティメット／グラップル／防御の強化を一つ選ぶ', onPick: () => { it.used = true; G.combat.heal(9999); G.Inv.repair(P, 'equip', 1); G.sfx.bell(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 一つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
-    if (cs.length) opts.push({ icon: '✨', label: '浄化を願う', sub: `呪いを一つ解き、HPを50%回復（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}）`, onPick: () => { it.used = true; AR.removeCurse(cs[0]); G.combat.heal(P.stats.maxHp * 0.5); } });
+    const opts = [{ icon: '🙏', label: '祈る', sub: '装備中の防具の耐久を全回復 ＋ スキル・アルティメット／グラップル／防御の強化を一つ選ぶ', onPick: () => { it.used = true; G.Inv.repair(P, 'equip', 1); G.sfx.bell(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 一つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
+    if (cs.length) opts.push({ icon: '✨', label: '浄化を願う', sub: `呪いを一つ解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}）`, onPick: () => { it.used = true; AR.removeCurse(cs[0]); } });
     opts.push({ icon: '🚶', label: '立ち去る', onPick: () => {} });
     GM.modal('⛩️ 祈りの祠', '静かな祠だ。ここで祈れば力が満ちる。（一度だけ）', opts);
   };

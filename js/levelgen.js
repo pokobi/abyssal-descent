@@ -1463,7 +1463,7 @@
       }
       if (s.alcove) w.roadAlcoves.push({ x: cx + s.alcove * ((s.alcove < 0 ? s.hwL : s.hwR) - 2), z: zm, side: s.alcove, y: f });
     }
-    // ---- merchant nook (fixed): three stands + a paid healing basin, lanterns and a tent ----
+    // ---- merchant nook (fixed): three stands + a place kept bare beside them, lanterns and a tent ----
     const nz = (nook.z0 + nook.z1) / 2, nx = cx - 12;
     w.miniSlots = [-3.2, 0, 3.2].map((dz) => ({ x: nx + 2.2, y: LOW + 1.15, z: nz + dz, face: 1 }));
     w.miniHeal = new THREE.Vector3(nx + 2.2, LOW, nz + 6.2);
@@ -3090,7 +3090,7 @@
   // where each workshop is used from (x, z), and the parts bench beside the re-roll
   LG.SHOP_WS = { forge: [15.65, 3.7], tome: [28.0, 3.7], bench: [18.5, 3.4] };   // (the forge's and the stele's backs between the piers of the gates: a hall with three gates has them at x 10 and 34, their piers 2.6..4.2 m either side and 1.3 m into the room)
   // what the field's own shell (field_rooms.js) leaves bare in the merchant's hall: the ring and the floor in it, the workshops' band
-  // along the north wall and the ways to the side gates, the way in from the door, the fountain. [x0, z0, x1, z1] (the hall is 44 x 44).
+  // along the north wall and the ways to the side gates, the way in from the door, the floor west of it where a fountain stood once. [x0, z0, x1, z1] (the hall is 44 x 44).
   // Its pillars, chains, lanterns, rocks and falls go round them, in the corners and behind the stalls
   LG.SHOP_KEEP = [[11.5, 6.4, 32.5, 35.6], [7.4, 10.4, 36.6, 31.6], [6, 0, 38, 7], [7, 0, 13.5, 12], [30.5, 0, 37, 12], [17, 33, 27, 44], [10.8, 36.6, 17.2, 43.8]];
   // a box turned by ry about the vertical through (ox, oz), given in its own u (along) / d (out from its back), stopped as it is drawn:
@@ -3324,12 +3324,6 @@
       Pr.label(w, '📖 スキル強化', tx - 0.3, 4.35, tz - 0.2, face(tx, tz), 3.6, { color: '#a8c4ff', size: 80 });
       w.workshop.tome = new THREE.Vector3(tx, 1.1, tz);
     }
-
-    // ---- the healing fountain by the way in (west of it), clear of the weapons stall
-    const fxp = 13.6, fzp = 40.2;
-    w.fountainPos = new THREE.Vector3(fxp, 0, fzp);
-    Pr.well(w, fxp, fzp, 0);
-    Pr.label(w, '💧 癒しの泉', fxp + 0.3, 4.4, fzp - 0.2, face(fxp, fzp), 3.6, { color: '#a8e8ff' });
 
     // ---- the corners and behind the stalls: what each stall keeps in store. Behind the armour, dressed dummies and a shelf of helms;
     // behind the weapons, racks of the armoury's and its crates; behind the skills, shelves of books; behind the consumables, barrels

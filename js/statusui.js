@@ -141,7 +141,7 @@
       else if (u === 'm') k = AREA_K.find((x) => p0[x] === v && !used.has(x));
       else if (!u) k = POW_K.concat(['n']).find((x) => p0[x] === v && !used.has(x));
       else if (u === '体' || u === '個' || u === '本') k = ['n'].find((x) => p0[x] === v && !used.has(x));
-      if (!k) { const z = eff.find((q) => !q.used && (u === '%' || u === '倍' || !u) && ((u === '倍' || !u) ? Math.abs(q.e[1] - v) < 1e-6 && q.e[3] === '倍' : q.e[3] === '%' && Math.round(q.e[1]) === v)); if (z) { z.used = true; return effDv(z) + (u === '倍' ? '倍' : ''); } }
+      if (!k) { const z = eff.find((q) => !q.used && (u === '%' || u === '倍' || !u) && ((u === '倍' || !u) ? Math.abs(q.e[1] - v) < 1e-6 && q.e[3] === '倍' : q.e[3] === '%' && (Math.round(q.e[1]) === v || Math.abs(q.e[1] - v) < 1e-6))); if (z) { z.used = true; return effDv(z) + (u === '倍' ? '倍' : ''); } }
       if (!k) return `<b class="sv">${n}${u || ''}</b>`;
       used.add(k);
       const cur = AREA_K.includes(k) || k === 'dur' ? p[k] : (k === 'heal' || k === 'hps') ? p0[k] * ek : POW_K.includes(k) ? p0[k] * pow : p[k]; // the real number: base x level x the skill power constant x bonuses

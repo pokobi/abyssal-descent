@@ -134,7 +134,7 @@
 
   // What only turns up later in an area, as samples parked far below the world while the area's shaders are made (game.js enterArea):
   // the highlight on a searchable body / chest, the shop's stands with each kind of ware (and a gun of each kind, a melee weapon of each
-  // kind), the healing basin and its hint, one model of every enemy kind. Without them the first of each to appear in play made the
+  // kind), one model of every enemy kind. Without them the first of each to appear in play made the
   // page wait for its shader on the spot (0.1 - 0.5 s here, up to a second on a machine whose driver compiles slowly: the first
   // foe searched, the first mini shop). The enemies are built once a session; the rest each area (it uses the area's own materials).
   W.lateKit = function () {
@@ -169,15 +169,6 @@
       g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })));
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.6, 11, 12, 1, true), new THREE.MeshBasicMaterial(Object.assign({ fog: false }, base))));
       g.add(new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 32), new THREE.MeshBasicMaterial(Object.assign({}, base))));
-      return g;
-    });
-    // the healing basin's water and the hint drawn round it when you are hurt (game.js updateHealHint)
-    add(() => {
-      const g = new THREE.Group(), PG = G.Props.PG, c = 0xd8b878;
-      g.add(new THREE.Mesh(PG.cyl, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })));
-      g.add(new THREE.Mesh(PG.oct, new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false })));
-      g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.5, 8, 12, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
-      g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })));
       return g;
     });
     return kit;

@@ -99,7 +99,7 @@
     { const cz = w.interactables.find((i) => i.type === 'cauldron'); if (cz && cz.used) S.cauldron = cz.used; }
     if (GM.shop) {
       const sh = GM.shop, slots = sh.mini ? w.miniSlots : w.shopSlots;
-      S.shop = { lay: sh.mini ? 0 : G.LevelGen.SHOP_LAYOUT, mini: !!sh.mini, healUsed: !!sh.healUsed, rerolls: sh.rerolls || 0, offers: sh.offers.map((o) => ({ kind: o.kind, id: objKey(o.kind, o.obj), price: o.price, sold: !!o.sold, free: !!o.free, ench: o.inst ? o.inst.ench : null, si: slots ? slots.indexOf(o.slot) : -1 })) };
+      S.shop = { lay: sh.mini ? 0 : G.LevelGen.SHOP_LAYOUT, mini: !!sh.mini, rerolls: sh.rerolls || 0, offers: sh.offers.map((o) => ({ kind: o.kind, id: objKey(o.kind, o.obj), price: o.price, sold: !!o.sold, free: !!o.free, ench: o.inst ? o.inst.ench : null, si: slots ? slots.indexOf(o.slot) : -1 })) };
     }
     if (G.Rooms2) S.rooms = { offerN: G.Rooms2.offerN || 0, lots: G.Rooms2.lots && GM.stage === 'auction' ? G.Rooms2.lots.map((l) => ({ sold: l.sold, price: l.price, rival: l.rival })) : null };
     const A = G.Depth.cur;
@@ -184,7 +184,7 @@
     if (G.Haul) G.Haul.load(S.haul);
     for (const g of S.ground || []) { if (G.Inv.def({ type: g.it.t, id: g.it.id })) G.Inv.dropToGround(G.Inv.de(g.it), V(...g.pos)); }
   }
-  function restorePickups(S) { for (const p of S.pickups || []) G.combat.spawnPickup(p.kind, V(...p.pos), p.value); }
+  function restorePickups(S) { for (const p of S.pickups || []) if (p.kind === 'coin') G.combat.spawnPickup(p.kind, V(...p.pos), p.value); } // (an older save's healing drops are left out: there are none any more)
   function applyBoss(S) {
     const w = G.world;
     restoreChests(S); restorePickups(S);
@@ -240,8 +240,7 @@
     }
     if (sh.mini && w.miniSlots) {
       const preset = sh.offers.map((o) => ({ kind: o.kind, obj: objByKind(o.kind, o.id), price: o.price, sold: o.sold, slot: w.miniSlots[o.si] })).filter((o) => o.obj && o.slot);
-      G.Areas.spawnMiniShop(false, false, preset, true);
-      if (GM.shop) GM.shop.healUsed = sh.healUsed;
+      G.Areas.spawnMiniShop(false, preset, true);
     }
   }
 })();

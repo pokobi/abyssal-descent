@@ -135,15 +135,15 @@
     G.ui.coinPop(a, reason);
     G.sfx.coins(Math.min(5, Math.ceil(a / 20)));
   };
-  let coinGeo = null, coinMat = null, orbMat = null, coreMat = null;
-  const lootMats = new Map(); // (a thing coming in, by its rarity's colour: the healing bead's material in another colour - the same shader)
+  let coinGeo = null, coinMat = null, lootBase = null, coreMat = null;
+  const lootMats = new Map(); // (a thing coming in, by its rarity's colour: one see-through material in another colour each - the same shader)
   const LOOT_BANDS = [[1.07, 0.22, 1.07], [0.22, 1.07, 1.07]]; // (the two straps round the little parcel)
-  // kind 'coin' / 'orb', or 'loot': a thing the fallen carried coming in (haul.js) - a little strapped parcel of its rarity's colour
-  // (o.color), tumbling as it goes (a box, so that it is not taken for the round healing bead or a coin), flying the
+  // kind 'coin', or 'loot': a thing the fallen carried coming in (haul.js) - a little strapped parcel of its rarity's colour
+  // (o.color), tumbling as it goes (a box, so that it is not taken for a coin), flying the
   // way the coins do; o.to(): where it flies (a point; else to you), o.land(): what is done when it gets there
   // what kind of thing it is, by its outline (its rarity is its colour): o.shape, one of C.LOOT_SHAPES. Three pieces at most, of the
   // shapes already made (props.js PG, gfx.js wareGeo) in the two materials of the parcel (its colour, and the pale one), so that no new
-  // shader is ever made for it. Round and red is the healing bead's alone; a flat gold disc is a coin's.
+  // shader is ever made for it. A flat gold disc is a coin's.
   C.LOOT_SHAPES = ['gun', 'melee', 'armor', 'use', 'throw', 'val', 'part', 'att'];
   C.lootShapeOf = function (it) {
     if (!it) return null;
@@ -183,17 +183,17 @@
       const cg = G.GFX && G.GFX.wareGeo ? G.GFX.wareGeo('coin') : null;   // (a struck coin of old gold: a rim, a cross, a ring. gfx.js)
       if (cg) coinGeo = cg[0].g; else { coinGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.025, 12); coinGeo.rotateX(Math.PI / 2); }
       coinMat = new THREE.MeshStandardMaterial({ color: 0xb8923a, metalness: 1, roughness: 0.36, emissive: 0x2a1a00 });
-      orbMat = new THREE.MeshBasicMaterial({ color: 0xb02a20, transparent: true, opacity: 0.72 }); coreMat = new THREE.MeshBasicMaterial({ color: 0xffd0b0 });   // (a bead of red glass, a light at its heart)
+      lootBase = new THREE.MeshBasicMaterial({ color: 0xb02a20, transparent: true, opacity: 0.72 }); coreMat = new THREE.MeshBasicMaterial({ color: 0xffd0b0 });   // (the parcels' coloured glass, and their pale straps)
     }
     let m;
     if (kind === 'coin') m = new THREE.Mesh(coinGeo, coinMat);
     else if (kind === 'loot') {
       const hex = (o && o.color) || 0xffffff;
-      let lm = lootMats.get(hex); if (!lm) { lm = orbMat.clone(); lm.color.setHex(hex); lm.opacity = 0.96; lootMats.set(hex, lm); }
+      let lm = lootMats.get(hex); if (!lm) { lm = lootBase.clone(); lm.color.setHex(hex); lm.opacity = 0.96; lootMats.set(hex, lm); }
       m = lootShape(o && o.shape, lm);
       if (!m) { m = new THREE.Mesh(G.Props.PG.cbox, lm); m.scale.setScalar(0.2); for (const b of LOOT_BANDS) { const c = new THREE.Mesh(G.Props.PG.cbox, coreMat); c.scale.set(b[0], b[1], b[2]); m.add(c); } }
       m.rotation.set(Math.random() * 6.28, 0, Math.random() * 6.28);
-    } else { m = new THREE.Mesh(G.Props.PG.sph, orbMat); m.scale.setScalar(0.15); const c = new THREE.Mesh(G.Props.PG.sph, coreMat); c.scale.setScalar(0.42); m.add(c); }
+    } else return null; // (a coin or a parcel: nothing else is picked up)
     m.position.copy(pos);
     G.scene.add(m);
     const a = Math.random() * 6.28;
@@ -228,7 +228,7 @@
           G.ui.coinPop(p.value);
           G.sfx.coin();
           G.buffs.emit('onCoin', { amount: p.value });
-        } else { C.heal(p.value); G.sfx.healDrop(); }
+        }
         G.scene.remove(p.m);
         C.pickups.splice(i, 1);
       }
@@ -471,7 +471,6 @@
     run.multi = now - run.multiT < 0.6 ? run.multi + 1 : 1;
     run.multiT = now;
     // rewards
-    if (e.bossSpawn && !e.noReward && Math.random() < 0.09 + P.stats.healDrop) C.spawnPickup('orb', e.centerPos(), 15);
     if (!e.noReward && !e.bossSpawn) {
       // fewer foes per area (waves) -> each kill is worth more
       let base = (7 + Math.max(1, e.level - G.Run.lvOff()) * 1.1) * 1.8 * (e.def.big ? 1.6 : 1) * (e.elite ? 4 : 1) * (e.boss ? 0 : 1);
@@ -479,7 +478,6 @@
       if (P.has('k_combo')) base *= 1 + Math.min(1, (run.combo - 1) * 0.1);
       if (info.head) base += 3;
       C.coins(Math.round(G.Run.income(base)), e.centerPos());
-      if (Math.random() < 0.09 + P.stats.healDrop) C.spawnPickup('orb', e.centerPos(), 15);
       if (run.multi >= 2) {
         const bonus = Math.round(run.multi * 6 * (P.has('k_multi') ? 2 : 1));
         G.ui.feed(`マルチキル ×${run.multi}  +${bonus}`, 'big');
@@ -496,7 +494,7 @@
     if (e.st.markKillReset) {
       const sk = P.skills.find((s) => s && s.id === 'mark'); if (sk) sk.cd = 0;
       const m = G.abilities.skm('mark');
-      if (m.x_heal) C.heal(15);
+      if (m.x_heal) C.heal(4.5);
       if (m.x_spread) { let n = 0; for (const o of G.enemies.inRadius(e.pos, 12)) { if (o === e || !o.alive || n >= 2) continue; C.status(o, 'mark', 8); o.st.markMul = e.st.markMul; o.st.markKillReset = true; G.fx.beam(e.centerPos(), o.centerPos(), 0xff4030, 0.04, 0.3); n++; } }
     }
     G.game.onEnemyKilled(e);
@@ -788,7 +786,6 @@
       const dd = P.pos.distanceTo(d.pos);
       if (dd < 4) C.damagePlayer(25 * (1 - dd / 4), { src: 'explosion', pos: d.pos });
     } else if (Math.random() < 0.55) C.coins(Math.round(G.Run.income(U.randi(d.coins[0], d.coins[1]) * mul * (1 + C.area() * 0.08))), d.pos);
-    if (P.has('e_destroy') && Math.random() < 0.08) C.spawnPickup('orb', d.pos, 15);
     G.game.run.destroyed++;
   };
 
@@ -835,7 +832,7 @@
     if (dmg > 0 && P.temps.has('sk_scale') && G.abilities.scale && !info.fall) {
       const A = G.abilities, r = A.scale.r, foes = G.enemies.inRadius(P.pos, r).filter((e) => e.alive && !e.ally).slice(0, 3);
       for (const e of foes) { G.fx.beam(P.chestPos(), e.centerPos(), 0xffe090, 0.05, 0.25); C.damageEnemy(e, dmg * 3, { src: 'skill', sk: 'sk_scale', proc: true, noMarker: true }); }
-      if (A.scale.heal) C.heal(dmg * 0.2, true);
+      if (A.scale.heal) C.heal(dmg * 0.06, true);
       G.fx.ring(P.pos.clone().setY(P.pos.y + 1), 1, 0xffe090, 0.25);
       return 0;
     }

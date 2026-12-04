@@ -57,7 +57,7 @@
     const es = (key, v, bare) => A.effStats(sk, { [key]: v }, bare)[key], pc = (v) => v * 100;
     const row = (lab, key, v0, vCur) => { const v = vCur !== undefined ? vCur : v0; return [lab, pc(v0), pc(es(key, v, false)), '%', undefined, false, pc(es(key, v0, true))]; };
     switch (id) {
-      case 'ult_bastion': { const r = m.x_regen ? 5 : 3, rk = A.bastionRegenK ? A.bastionRegenK(sk) : 1 + 0.04 * L, rk0 = A.bastionRegenK ? A.bastionRegenK(sk, true) : 1 + 0.04 * L0; return [row('被ダメ軽減', 'armor', 0.48, m.x_fort ? 0.58 : 0.48), ['毎秒回復（最大HP比）', 3, r * rk, '%', 1, false, 3 * rk0]]; }
+      case 'ult_bastion': { const r = m.x_regen ? 1.5 : 0.9, rk = A.bastionRegenK ? A.bastionRegenK(sk) : 1 + 0.04 * L, rk0 = A.bastionRegenK ? A.bastionRegenK(sk, true) : 1 + 0.04 * L0; return [row('被ダメ軽減', 'armor', 0.48, m.x_fort ? 0.58 : 0.48), ['毎秒回復（最大HP比）', 0.9, r * rk, '%', 1, false, 0.9 * rk0]]; }
       case 'ult_berserk': return [row('与ダメ', 'dmg', 0.8, 0.8 + (m.x_rage ? 0.4 : 0)), row('連射速度', 'fireRate', 0.4), row('移動速度', 'moveSpeed', 0.2)];
       case 'ult_armory': return [row('連射速度', 'fireRate', 0.8, m.x_rate ? 1.2 : 0.8)];
       case 'ult_shadow': return [row('会心率', 'critChance', 0.6), row('会心ダメージ', 'critMul', 0.5, m.x_lethal ? 1 : 0.5)];
@@ -65,7 +65,7 @@
       case 'ult_mark': return []; // (every hit on a marked foe a crit, at the usual multiplier: no number of its own)
       case 'ult_titan': return [row('最大HP', 'maxHpPct', 0.8), row('近接ダメージ', 'meleeDmg', 1.5), row('パイルドライバー威力', 'pileDmg', 1), row('被ダメ軽減', 'armor', 0.2, m.x_iron ? 0.32 : 0.2)];
       case 'ult_overcharge': return [['スキルのクールタイム短縮', 70, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L))), '%', 0, false, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L0)))]];
-      case 'ult_sanctuary': { const h = m.x_heal ? 7 : 4; return [['毎秒回復（最大HP比）', 4, h * k, '%', 1, false, 4 * k0]]; }
+      case 'ult_sanctuary': { const h = m.x_heal ? 2 : 1.2; return [['毎秒回復（最大HP比）', 1.2, h * k, '%', 1, false, 1.2 * k0]]; }
       case 'berserk': return [row('与ダメ', 'dmg', 0.5, m.x_fury ? 0.8 : 0.5), row('連射速度', 'fireRate', 0.3)];
       case 'haste': return [row('移動速度', 'moveSpeed', 0.6), row('ジャンプ力', 'jumpPower', 0.3, m.x_jump ? 0.6 : 0.3)];
       case 'overdrive': return [row('連射速度', 'fireRate', 0.6, m.x_rate ? 0.9 : 0.6)];
@@ -75,7 +75,7 @@
       case 'cloak': return [['最初の一撃の会心倍率', 2.5, 1 + 1.5 * k, '倍', 2, false, 1 + 1.5 * k0]];
       case 'chrono': { const b = m.x_deep ? 0.2 : 0.4; return [['敵を遅くする割合', 60, pc(1 - Math.max(0.08, b * Math.pow(0.93, L))), '%', 0, false, pc(1 - Math.max(0.08, 0.4 * Math.pow(0.93, L0)))]]; }
       case 'mark': return [['受けるダメージ増加', 40, 40 * (1 + 0.5 * (k - 1)), '%', 0, false, 40 * (1 + 0.5 * (k0 - 1))]];
-      case 'rewind': return [['巻き戻り時の回復（最大HP比）', 0, 2 * L, '%', 0, false, 2 * L0]];
+      case 'rewind': return [['巻き戻り時の回復（最大HP比）', 0, 0.6 * L, '%', 1, false, 0.6 * L0]];
       case 'flight': return [['上昇の勢い', 100, 100 * (1 + 0.02 * L), '%', 0, false, 100 * (1 + 0.02 * L0)]];
       case 'dash': case 'dash2': return [['突進の距離', 100, 100 * (1 + 0.03 * L), '%', 0, false, 100 * (1 + 0.03 * L0)]];
       case 'sk_rushcut': return [['1体へのダメージ', A.rushCutDmg(sk, 'base'), A.rushCutDmg(sk), '', 0, false, A.rushCutDmg(sk, 'mid')], ['駆け抜ける距離', 11, A.rushDist(sk), 'm', 0, false, 11]];
@@ -558,7 +558,7 @@
         G.scene.add(mesh); G.vfx.rise(mesh, h, y0, 0.18);
         G.fx.dust(V(c.x, y0, c.z), V(0, 1, 0), 0x8a8070, 12); G.fx.debris(V(c.x, y0 + 0.3, c.z), G.world.mats.rock, 6, 0.25, 5); G.sfx.stoneGrind(c, 0.5);
         if (m.x_spikes) C.zone(V(c.x, y0, c.z), hw + 3, p.dur, 'grasp', sc(40), { interval: 0.5 });
-        if (m.x_heal) C.zone(V(c.x, y0, c.z), hw + 3, p.dur, 'heal', 0, { hps: 6, interval: 0.5 });
+        if (m.x_heal) C.zone(V(c.x, y0, c.z), hw + 3, p.dur, 'heal', 0, { hps: 1.8, interval: 0.5 });
         C.walls.push({ t: p.dur, remove() { col.alive = false; G.scene.remove(mesh); G.fx.debris(V(c.x, y0 + 1, c.z), G.world.mats.block, 10, 0.3, 4); G.sfx.breakObj(c, 'stone'); } });
         break;
       }
@@ -571,7 +571,7 @@
         break;
       }
       case 'cloak':
-        tmp('cloak', p.dur, { invis: 1, critMul: m.x_assassin ? 1.0 : 0, moveSpeed: m.x_speed ? 0.3 : 0, hpRegen: m.x_heal ? P.stats.maxHp * 0.04 : 0 }, '👻'); G.weapons._cloakUsed = false; G.weapons._cloakMul = 1 + 1.5 * ek;
+        tmp('cloak', p.dur, { invis: 1, critMul: m.x_assassin ? 1.0 : 0, moveSpeed: m.x_speed ? 0.3 : 0, hpRegen: m.x_heal ? P.stats.maxHp * 0.012 : 0 }, '👻'); G.weapons._cloakUsed = false; G.weapons._cloakMul = 1 + 1.5 * ek;
         if (m.x_smoke) C.zone(P.pos.clone(), 5, 6, 'smoke', 0);
         G.vfx.nova(P.pos.clone(), 3, 0.25, { style: 'dark', dome: false }); G.fx.smoke(P.pos.clone().add(V(0, 0.8, 0)), 12, 1, 0x1a1024, 0.4, 1.1);
         G.sfx.magic(P.pos, 'dark'); break;
@@ -624,7 +624,7 @@
         }
         if (!n) { G.ui.toastSmall('⚰️ 収穫できる魂がない'); ok = false; break; }
         G.vfx.area(P.pos.clone(), p.r, 'dark', 0.6, { col: [0x2a4a6a, 0x9fd8ff] });
-        C.heal((m.x_heal ? 12 : 5) * n * ek); G.sfx.magic(P.pos, 'dark'); G.ui.feed(`魂の収穫 ×${n}`, 'big');
+        C.heal((m.x_heal ? 3.5 : 1.5) * n * ek); G.sfx.magic(P.pos, 'dark'); G.ui.feed(`魂の収穫 ×${n}`, 'big');
         if (m.x_reset && n >= 3) sk.halfCd = true;
         break;
       }
@@ -647,8 +647,8 @@
         const from = P.pos.clone();
         G.fx.smoke(P.chestPos(), 8, 0.8, 0x5a6066, 0.4, 0.8); G.vfx.burst(P.chestPos(), 1.0, 0x9098a0);
         P.pos.copy(h.p); P.vel.set(0, 0, 0); P.hp = Math.max(P.hp, h.hp); G.world.depenetrate(P.pos, P.hw, P.height);
-        { const hl = 0.02 * A.totalLv(sk); if (hl > 0) C.heal(P.stats.maxHp * hl); } // each level: +2% max HP healed on the way back
-        if (m.x_heal) C.heal(P.stats.maxHp * 0.2);
+        { const hl = 0.006 * A.totalLv(sk); if (hl > 0) C.heal(P.stats.maxHp * hl); } // each level: +0.6% max HP healed on the way back
+        if (m.x_heal) C.heal(P.stats.maxHp * 0.06);
         if (m.x_nova) C.explode(from.add(V(0, 1, 0)), 5, sc(120), { src: 'skill', color: 0x80b0ff });
         G.vfx.nova(P.pos.clone(), 3, 0.25, { style: 'time' }); G.sfx.magic(P.pos); G.ui.tint('rewind', 0.5); P.fovKick = 12;
         break;
@@ -679,7 +679,7 @@
         if (m.x_after) A.task(() => shake(0.5), 1.0);
         break;
       }
-      case 'thornarmor': tmp('thornarmor', p.dur, { armor: m.x_harden ? 0.4 : 0.28, hpRegen: m.x_heal ? 3 : 0 }, '🌵'); G.vfx.spikes(G.vfx.ringPts(P.pos.clone(), 1.3, 12), { kind: 'rock', r: 0.4, h: 0.8, n: 1, dur: 0.5 }); G.vfx.motes(P, 0x90d060, p.dur, 6); G.sfx.mech('grab'); break;
+      case 'thornarmor': tmp('thornarmor', p.dur, { armor: m.x_harden ? 0.4 : 0.28, hpRegen: m.x_heal ? 0.9 : 0 }, '🌵'); G.vfx.spikes(G.vfx.ringPts(P.pos.clone(), 1.3, 12), { kind: 'rock', r: 0.4, h: 0.8, n: 1, dur: 0.5 }); G.vfx.motes(P, 0x90d060, p.dur, 6); G.sfx.mech('grab'); break;
       case 'flight':
         P.vel.y = 17 * (1 + 0.02 * A.totalLv(sk)); P.grounded = false; P.glideT = p.dur + 1.5;
         if (m.x_sky) tmp('flight_sky', p.dur + 1.5, { dmg: 0.25 }, '🎯');

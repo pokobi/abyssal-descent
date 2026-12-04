@@ -24,10 +24,12 @@ const AREA0 = 6;
     const h = await ch.page(url('Host', true));
     await h.until('window.G && G.Coop && G.Coop.role === "host" && G.game.state === "title"', 120000);
     await h.booted();
+    console.log('      (the host is up)');
     await sleep(300);
     let g = await ch.page(url('Guest'));
     await g.booted();
     await g.until('window.G && G.Coop && G.Coop.id === 1', 120000);
+    console.log('      (the guest is in the room)');
     const off = 'G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; 1';
     await h.eval(off); await g.eval(off);
     await h.eval('G.Coop.begin(); G.game.dev = { god: true, speed: 1 }; 1');
@@ -122,12 +124,15 @@ const AREA0 = 6;
     await g.until('G.game.enrage.on', 10000).catch(() => {});
     let he = JSON.parse(await h.eval(EN)), ge = JSON.parse(await g.eval(EN));
     check(ge.on && ge.g === he.g && Math.abs(ge.t - he.t) < 2, `the guest's frenzy clock runs with the host's (host ${JSON.stringify(he)} / guest ${JSON.stringify(ge)})`);
-    check(await g.eval('/激化まで/.test(G.ui.el.objective.innerHTML)'), 'the guest\'s panel shows the time to the frenzy');
+    // (the panel is drawn again a few times a second: looked for over a few seconds, not in the frame the clock came)
+    check(await g.until('/激化まで/.test(G.ui.el.objective.innerHTML)', 5000).then(() => true, () => false), 'the guest\'s panel shows the time to the frenzy');
     await h.eval('G.game.enrage.t = G.game.enrage.grace + 1; 1');
     await g.until('G.game.enrage.lv >= 1', 10000).catch(() => {});
+    // (the step's word sets the level at once; the clock it carries is taken up at the guest's next frame)
+    await g.frames(3);
     he = JSON.parse(await h.eval(EN)); ge = JSON.parse(await g.eval(EN));
     check(he.lv >= 1 && ge.lv === he.lv && Math.abs(ge.t - he.t) < 2, `it steps up on the guest with the host's (host lv ${he.lv} / guest lv ${ge.lv})`);
-    check(await g.eval('/激化 Lv1/.test(G.ui.el.objective.innerHTML)'), 'the guest\'s panel shows 激化 Lv1');
+    check(await g.until('/激化 Lv1/.test(G.ui.el.objective.innerHTML)', 5000).then(() => true, () => false), 'the guest\'s panel shows 激化 Lv1');
     check(await g.eval('window.__cue.some((c) => c[0] === "toast" && /被ダメ\\+15%/.test(c[1]))'), 'the guest is told as the host is, in the same words');
 
     // ---------------- 5. a guest who drops out and comes back ----------------

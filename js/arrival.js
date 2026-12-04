@@ -194,7 +194,10 @@
     if (want && !R.gate.alive) {
       R.gate.alive = true;
       if (R.world.nf && (R.world.L || 1) === 1 && R.world.navPatch) R.world.navPatch(R.cx - 1.5, R.zo - 1, R.cx + 1.5, R.zF + 1);
-      const fresh = !R.ticked || performance.now() - R.t0 < 2500; // (down already as the area came up - a run taken up again: no drop, no sound)
+      // (down already as the area came up - a run taken up again: no drop, no sound. Counted from the area's first frame of play, not
+      // from its building: the shaders made and the loading screen between them took longer than the margin, and a run taken up again
+      // saw its grate drop with a crash)
+      const fresh = !R.ticked || performance.now() - R.tick0 < 2500;
       if (fresh) R.k = 1;
       else {
         const at = V(R.cx, R.fy + 1, R.zo);
@@ -209,7 +212,7 @@
       if (R.k >= 1 && G.fx.dust) G.fx.dust(V(R.cx, R.fy + 0.2, R.zo - 0.2), V(0, 1, 0), 0x6a5a48, 12);
     }
     if (R.pc) { R.pc.visible = R.k > 0.001; R.pc.scale.y = Math.max(0.001, R.k * R.k); }
-    R.ticked = true;
+    if (!R.ticked) { R.ticked = true; R.tick0 = performance.now(); }
   }
   // every frame of play (game.js update)
   AR.tick = function (dt) {

@@ -11,6 +11,9 @@ const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
 const PORT = +process.env.COOP_PORT || 9935;
+// (the room on every page from its first line: a page that joins a run going on builds its world as soon as it is in, before the test
+// could take window.ABYSS_NOARR away from it - the late one came in to a first area with no room in it)
+process.env.ARRIVAL = '1';
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const fails = [];

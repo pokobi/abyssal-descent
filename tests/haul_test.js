@@ -87,7 +87,9 @@ const OUT = process.env.OUT || '';
       return { owed: G.Haul.owed.length, pending: G.Haul.pending(), bag: HT.bagN() };`);
     check(C0.owed === 0 && C0.pending > 0 && C0.bag === 0, `let go at the clear, nothing is in the bag before it reaches you (${JSON.stringify(C0)})`);
     await sleep(550); // (no picture here: taking one holds the page up, and the boon choice's timing is measured)
-    await settled();
+    // (a hundred things: those that do not fit fly on from you to the box by the gates only once they have reached you - each flight
+    // up to 6 s of the game's time; a busy machine's frames are slow)
+    await settled(30000);
     const C = await ev(`return { owed: G.Haul.owed.length, pending: G.Haul.pending(), bag: HT.bagN(), lines: document.querySelectorAll('#loot-feed div').length, boxes: G.Haul.boxes.length };`);
     console.log('     ', JSON.stringify(C));
     check(C.owed === 0 && C.pending === 0 && C.bag > 0, `what was owed has come in (${owedN} owed, ${C.bag} carried now)`);
@@ -155,12 +157,14 @@ const OUT = process.env.OUT || '';
       const P = G.player, IV = G.Inv, cheap = HT.v1('common'), dear = G.VALUABLES.filter((x) => x.size[0] * x.size[1] === 1).sort((a, b) => b.value - a.value)[0];
       P.bag.items = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) { const it = Object.assign(IV.make('valuable', cheap.id, 1), { x, y }); if (!(x === 0 && y === 0)) it.auto = true; P.bag.items.push(it); }
       IV.changed(P.bag);
+      // (the line of what went to the box is seen as it comes: it stays its 4.1 s, and the cheaper one's flight on to the box may take longer)
+      window.__outN = 0; if (!window.__outObs) { window.__outObs = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('lf-out')) __outN++; }); __outObs.observe(document.body, { childList: true, subtree: true }); }
       window.__W0 = { hand: P.bag.items.find((o) => !o.auto).uid, sw0: G.Haul.swaps, box0: HT.boxN(), dear: dear.id, cheap: cheap.id };
       G.Haul.owed = [{ it: IV.make('valuable', dear.id, 1), at: HT.at() }, { it: IV.make('valuable', cheap.id, 1), at: HT.at() }]; G.Haul.pay(); return 1;`);
     await settled(); await sleep(300);
     const W = await ev(`
       const P = G.player, hand = P.bag.items.find((o) => o.uid === __W0.hand);
-      return { swaps: G.Haul.swaps - __W0.sw0, dearIn: P.bag.items.some((o) => o.id === __W0.dear && o.auto), hand: hand ? [hand.x, hand.y] : null, box: HT.boxN() - __W0.box0, n: P.bag.items.length, out: [...document.querySelectorAll('#loot-feed div.lf-out')].length };`);
+      return { swaps: G.Haul.swaps - __W0.sw0, dearIn: P.bag.items.some((o) => o.id === __W0.dear && o.auto), hand: hand ? [hand.x, hand.y] : null, box: HT.boxN() - __W0.box0, n: P.bag.items.length, out: __outN };`);
     console.log('     ', JSON.stringify(W));
     check(W.swaps === 1 && W.dearIn, 'a dearer thing takes the place of a cheaper one that came in by itself');
     check(W.hand && W.hand[0] === 0 && W.hand[1] === 0, 'what was put by hand stays where it lay');

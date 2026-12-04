@@ -47,6 +47,8 @@ const PORT = +process.env.COOP_PORT || 9930;
     check(A.room && !A.none, `the first area has the lift chamber (${A.field})`);
     check(A.inside && A.mine && A.safe && A.noFight, `a new run begins inside it, sheltered (${JSON.stringify(A)})`);
     check(A.hold && !A.out && !A.go && !A.shut && !A.gate, 'nobody out yet: the clock held, the grate up');
+    // (the first wave comes some 0.6 s of game time in: waited for in the game's time, not the clock's - a busy machine's frames are slow)
+    await p.until('AT.foes().length > 0', 20000).catch(() => {});
     const F = await ev(`const R = G.world.arrival, A = G.Arrival; return { near: AT.foes().filter((e) => A.near(e.pos.x, e.pos.z, 2)).length, n: AT.foes().length };`);
     check(F.n > 0, `the foes are in the field from the start (${F.n})`);
     check(F.near === 0, `no foe in or at the room (${F.near})`);
@@ -67,7 +69,7 @@ const PORT = +process.env.COOP_PORT || 9930;
       for (const e of AT.foes().slice(0, 4)) { e.pos.set(R.cx + (out.length - 1.5) * 1.2, R.fy + 0.05, R.zo - 1.6); out.push(e); }
       const t = out.map((e) => e.target());
       window.AT.h0 = P.hp; return { n: out.length, inv: t.every((x) => x && x.invisible && x.sheltered) };`);
-    await sleep(4000);
+    await p.gameFor(4);
     const T2 = await ev(`return { hp: G.player.hp, h0: AT.h0, mine: G.Arrival.mine() };`);
     check(T.n > 0 && T.inv, `a foe's target() is invisible while sheltered (${JSON.stringify(T)})`);
     check(T2.hp >= T2.h0 && T2.mine, `four seconds with foes at the door: no HP lost (${JSON.stringify(T2)})`);
@@ -75,18 +77,19 @@ const PORT = +process.env.COOP_PORT || 9930;
     // ---- no fighting
     const W = await ev(`const P = G.player, w = P.weapons[P.wIdx]; window.AT.mag = w ? w.mag : null; window.AT.cd = P.skills.map((s) => (s ? s.cd || 0 : 0));
       G.input.mouse[0] = true; G.input.mpressed[0] = true; for (const c of (G.BIND.skill1 || [])) { G.input.pressed[c] = true; G.input.keys[c] = true; } return 1;`);
-    await sleep(800);
+    await p.gameFor(0.8);
+    await p.until('/武器を構えられない/.test(AT.toasts())', 5000).catch(() => {});
     const W2 = await ev(`const P = G.player, w = P.weapons[P.wIdx]; G.input.mouse[0] = false; for (const c of (G.BIND.skill1 || [])) G.input.keys[c] = false;
       return { mag: w ? w.mag : null, mag0: AT.mag, cd: P.skills.map((s) => (s ? s.cd || 0 : 0)), cd0: AT.cd, t: AT.toasts() };`);
     check(W2.mag === W2.mag0, `the fire button does nothing inside (${W2.mag0} -> ${W2.mag})`);
     check(JSON.stringify(W2.cd) === JSON.stringify(W2.cd0), 'the first skill is not used inside');
     check(/武器を構えられない/.test(W2.t), 'the reason shows in one line');
-    const B = await ev(`G.game.openInventory ? G.game.openInventory() : (G.invui && G.invui.open && G.invui.open()); return G.game.state;`);
+    const B = await ev(`G.InvUI.open(null); return G.game.state;`);
     check(B === 'inv' || B === 'modal', `the bag opens inside (${B})`);
-    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
+    await p.eval("G.InvUI.close(); G.ui.clearScreen(); G.game.state = 'playing'; 1");
 
     // ---- the clock held
-    await sleep(1500);
+    await p.gameFor(1.5);
     const C = await ev(`const g = G.game; return { held: Math.abs(g.time - g.areaStartT) < 0.2, et: g.enrage.t, on: g.enrage.on };`);
     check(C.held, 'areaStartT follows the clock while nobody is out');
     check(!C.et && !C.on, `no frenzy while nobody is out (${JSON.stringify(C)})`);
@@ -98,7 +101,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     check(O.out && O.go && !O.mine, `stepping out: out, the clock started (${JSON.stringify(O)})`);
     check(O.shut && O.gate, 'alone and out: the grate is down');
     check(/敵に見つかる/.test(O.t), 'the line on stepping out');
-    await sleep(1500);
+    await p.gameFor(1.5);
     const C2 = await ev(`const g = G.game; return { run: g.time - g.areaStartT > 1, et: g.enrage.t };`);
     check(C2.run && C2.et > 0, `the clock and the frenzy run once out (${JSON.stringify(C2)})`);
     await p.eval('AT.inRoom()');
@@ -126,6 +129,8 @@ const PORT = +process.env.COOP_PORT || 9930;
     check(!bad.length, 'every room: the player inside, ground past the doorway, the way out reached by the foes\' ways, no foe in it' + (bad.length ? '\n    ' + bad.join('\n    ') : ''));
 
     // ---- the first boon inside, and kept across a save (a slot: the meta on, a run that is saved)
+    // (the first boon is one of the meta's buys: bought here, as meta_test does)
+    await p.eval('G.Meta.data().buy.boon = 1; 1');
     await start(3);
     const M = await p.until("G.game.state === 'buff'", 8000).then(() => true).catch(() => false);
     const Mi = await ev(`return { mine: G.Arrival.mine(), st: G.game.state, meta: !!(G.Meta && G.Meta.on && G.Meta.on()) };`);
@@ -140,7 +145,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     check(R1.mine && !R1.out && !R1.shut, `taken up again before stepping out: inside, sheltered (${JSON.stringify(R1)})`);
     // out: a restart comes back out, the grate down, without a drop
     await p.eval("G.game.state = 'playing'; AT.out(1.5)");
-    await sleep(800);
+    await p.gameFor(0.8);
     await p.eval('G.MidSave.tick(); 1');
     await p.eval("G.game.state = 'title'; G.game.continueRun(3); 1");
     await p.until('!!G.world && G.game.area === 1 && !G.game.transitioning', 30000);

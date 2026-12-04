@@ -238,7 +238,10 @@
     if (html !== null) d.innerHTML = html;
     f.appendChild(d);
     while (f.children.length > MAX_LINES) {
-      let low = null; for (const c of f.children) if (!low || +c.dataset.t < +low.dataset.t) low = c;
+      // (never the line just put in: the plainest of the others goes - a line of what was moved to the box, the plainest kind, was
+      // taken off again the moment it came while the side was full, and nothing said where the thing went)
+      let low = null; for (const c of f.children) if (c !== d && (!low || +c.dataset.t < +low.dataset.t)) low = c;
+      if (!low) break;
       low.remove();
     }
     setTimeout(() => d.remove(), t * 1000);

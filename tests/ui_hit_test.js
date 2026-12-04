@@ -34,13 +34,22 @@ const PORT = +process.env.COOP_PORT || 9894;
         const bad = [], n = { all: 0 };
         for (const el of document.querySelectorAll(sel || '#screens :is(button, .btn, .choice, .card, .choice-aside, [data-i], [data-r], [data-f], [data-slot], [data-tab])')) {
           if (el.disabled) continue;
-          const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || getComputedStyle(el).visibility === 'hidden') continue;
-          if (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) continue;
+          const r0 = el.getBoundingClientRect(); if (r0.width < 4 || r0.height < 4 || getComputedStyle(el).visibility === 'hidden') continue;
+          // (the part of it that can be seen: inside the window and inside every box round it that clips what it holds - a list
+          // scrolled, the rest of it out of sight below, is pressed where it shows, not where it is hidden)
+          let L = Math.max(0, r0.left), T = Math.max(0, r0.top), R = Math.min(innerWidth, r0.right), B = Math.min(innerHeight, r0.bottom);
+          for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+            const cs = getComputedStyle(a); if (!/auto|scroll|hidden|clip/.test(cs.overflowX + ' ' + cs.overflowY)) continue;
+            const q = a.getBoundingClientRect(), ql = q.left + a.clientLeft, qt = q.top + a.clientTop;
+            L = Math.max(L, ql); T = Math.max(T, qt); R = Math.min(R, ql + a.clientWidth); B = Math.min(B, qt + a.clientHeight);
+          }
+          // (one mostly out of sight is not counted: what shows of it is a sliver at the edge of its list)
+          if (R - L < Math.min(12, r0.width * 0.5) || B - T < Math.min(12, r0.height * 0.5)) continue;
+          const r = { left: L, top: T, width: R - L, height: B - T };
           n.all++;
           const pts = [[0.5, 0.5], [0.15, 0.25], [0.85, 0.25], [0.15, 0.75], [0.85, 0.75]];
           for (const [fx, fy] of pts) {
             const x = r.left + r.width * fx, y = r.top + r.height * fy;
-            if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
             const at = document.elementFromPoint(x, y);
             if (!at || !(at === el || el.contains(at))) { bad.push({ el: (el.id || el.className || el.tagName).toString().slice(0, 40), fx, fy, at: at ? ((at.id ? '#' + at.id : '') + '.' + String(at.className).slice(0, 40)) : null }); break; }
           }
@@ -66,6 +75,8 @@ const PORT = +process.env.COOP_PORT || 9894;
 
     const screen = async (name, open) => {
       await p.eval('play()'); await p.eval(open); await p.frames(3); await sleep(380);
+      // (cards turning in, a panel popping up: looked at once they stand still - a card half turned is not where it will be pressed)
+      await p.until("[...document.querySelectorAll('#screens, #screens *')].every((e) => e.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity))", 5000).catch(() => {});
       const h = await J('return HIT();');
       check(h.n > 0 && !h.bad.length, `${name}: every button is hit where it is drawn (${h.n}) ${JSON.stringify(h.bad)}`);
     };
@@ -75,9 +86,23 @@ const PORT = +process.env.COOP_PORT || 9894;
     await screen('a choice', "G.game.state = 'modal'; G.ui.choice('テスト', '説明', [{ icon: '1', label: 'ひとつ', onPick: () => {} }, { icon: '2', label: 'ふたつ', onPick: () => {} }], () => {}); 1");
     await screen('the boon pick', "G.game.offerBuffs(false); 1");
     await screen('the parts bench', "const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.game.run.coins = 99999; G.Parts.open(true); 1");
+    // (the bench opens on the highest rarity held - every one is held here, and the highest has nothing above it to go up to: the
+    // rarity below it picked, as one would)
+    await p.eval("const R = G.Parts.R, b = document.querySelector(`#screens [data-r='${R[R.length - 2]}']`); if (b) b.click(); 1"); await p.frames(2);
     const up = await J("const b = document.getElementById('pb-up'); return { here: !!b, on: !!b && !b.disabled };");
     check(up.here && up.on, 'the bench: 繰り上げ is there and can be pressed ' + JSON.stringify(up));
-    await screen('the parts bench, a kind picked', "const b = document.querySelector('#screens [data-f]'); if (b) b.click(); 1");
+    // (the 繰り上げ pressed as a player does - a real press where it is drawn - and taken: three parts of that rarity gone, one of the next come)
+    const upHit = await J("const b = document.getElementById('pb-up'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };");
+    if (upHit) {
+      const c0 = await J("const R = G.Parts.R; return [G.Parts.count(R[R.length - 2]), G.Parts.count(R[R.length - 1]), G.Parts.NEED];");
+      await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: upHit.x, y: upHit.y, button: 'none' });
+      await p.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: upHit.x, y: upHit.y, button: 'left', clickCount: 1 });
+      await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: upHit.x, y: upHit.y, button: 'left', clickCount: 1 });
+      await p.frames(2);
+      const c1 = await J("const R = G.Parts.R; return [G.Parts.count(R[R.length - 2]), G.Parts.count(R[R.length - 1])];");
+      check(c1[0] === c0[0] - c0[2] && c1[1] === c0[1] + 1, `the bench: a press on 繰り上げ goes up a rarity (${JSON.stringify([c0, c1])})`);
+    } else check(false, 'the bench: a press on 繰り上げ goes up a rarity (no button)');
+    await screen('the parts bench, a kind picked', "(() => { const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.Parts.open(true); const b = document.querySelector('#screens [data-f]'); if (b) b.click(); return 1; })()");
     await screen('the armour workshop', "G.game.run.coins = 99999; G.Forge.open('ench'); 1");
     await screen('a stand’s enchant re-roll', "G.game.run.coins = 99999; const o = { price: 0, free: false }; G.Forge.rerollTargets().length ? G.Forge.standReroll(o, () => {}) : G.Forge.open('ench'); 1");
     await screen('the pawn counter', "G.Pawn && G.Pawn.open ? G.Pawn.open() : G.ui.pause(); 1");
@@ -90,6 +115,7 @@ const PORT = +process.env.COOP_PORT || 9894;
 
     // ---- a redraw during a press waits for it: the click arrives on the button pressed
     await p.eval(`play(); G.game.state = 'modal'; window.__hit = 0; window.__drawn = 0;
+      G.input.exitLock(); // (as every screen does when it comes up: a press with the pointer locked is the game's, not a button's)
       const draw = () => { const s = G.ui.screen('<div class="panel"><h2>押し</h2><button class="btn" id="ht-b">押す</button></div>', 'dim'); s.querySelector('#ht-b').onclick = () => { __hit++; }; };
       window.HTdraw = draw; draw(); 1`);
     await p.frames(2); await sleep(350);

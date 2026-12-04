@@ -713,7 +713,7 @@
   L.setDiff = function (d) {
     G.Run.set(d.id, d.lv);
     const gm = GM(); if (gm.run && L.active) gm.run.diff = Object.assign({}, G.Run.cur);
-    if (L.active) { drawSign(G.world); drawBoard(G.world); spawnDummies(); G.ui.setArea('降下口', AREA_SUB); }
+    if (L.active) { drawSign(G.world); drawBoard(G.world); spawnDummies(); G.ui.setArea('降下口', AREA_SUB); if (P() && G.Flask) P().flask = G.Flask.max(); } // (the flask's tile shows the draughts of the difficulty set)
     if (L.hooks.onDiff) L.hooks.onDiff(Object.assign({}, G.Run.cur));
   };
   // the bench: one screen, two tabs (js/hallui.js) - the classes, their kits and branches
@@ -730,7 +730,7 @@
   // ---------------- your class (and what you carry) ----------------
   // the kit as the run will start with it: the class's, and what the merit table adds to it (meta.js M.kit; its once-a-run gifts - the
   // coins, the first boon - are the run's, not given here). kitSig: what it was dealt from, to deal it again when that changes
-  const kitSig = () => { const M = G.Meta; return JSON.stringify([P().cls, M && M.kitOf ? M.kitOf(P().cls) : 0, M && M.has ? M.has('potion') : 0]); };
+  const kitSig = () => { const M = G.Meta; return JSON.stringify([P().cls, M && M.kitOf ? M.kitOf(P().cls) : 0]); };
   let kitWas = '';
   function kit() {
     const Pl = P();

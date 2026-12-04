@@ -169,11 +169,11 @@
   // ---------------- stats, items, perks ----------------
   const GROUPS = [
     ['攻撃', ['dmg', 'fireRate', 'reloadSpeed', 'critChance', 'critMul', 'headMul', 'skillDmg', 'explosionDmg', 'shieldDmg', 'defIgnore', 'defIgnoreGun']],
-    ['生存', ['maxHp', 'defense', 'armor', 'hpRegen']],
+    ['生存', ['maxHp', 'defense', 'armor', 'hpRegen', 'flaskTime']],
     ['属性', ['elMastery', 'elDmg_fire', 'elDmg_water', 'elDmg_ice', 'elDmg_volt', 'elDmg_wind', 'elDmg_earth', 'elRes_fire', 'elRes_water', 'elRes_ice', 'elRes_volt', 'elRes_wind', 'elRes_earth']],
     ['機動・その他', ['moveSpeed', 'weight', 'maxJumps', 'grappleRange', 'cdr', 'coinMul', 'luck']],
   ];
-  const LOWER_STATS = new Set(['weight']);
+  const LOWER_STATS = new Set(['weight', 'flaskTime']); // (the flask's time: less is quicker)
   function statRow(k) {
     const st = P.stats, B = G.PLAYER_BASE, def = G.STAT_NAMES[k]; if (!def) return '';
     const [ic, nm, t] = def, v = st[k] ?? 0, b = B[k] ?? 0;
@@ -183,7 +183,7 @@
     else if (t === 'x') txt = '×' + v.toFixed(2);
     else txt = String(Math.round(v * 10) / 10);
     const diff = Math.abs(v - b) > 1e-6;
-    // more of a stat is a gain, except the ones where less is better (the weight of the armour)
+    // more of a stat is a gain, except the ones where less is better (the weight of the armour, the flask's time)
     const gain = LOWER_STATS.has(k) ? v < b : v > b;
     return `<div class="sg" ${G.statTip(k)}><span>${ic} ${nm}</span><b class="sv ${diff ? (gain ? 'up' : 'dn') : ''}">${txt}</b></div>`;
   }

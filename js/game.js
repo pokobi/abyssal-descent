@@ -1088,7 +1088,7 @@
     P.grenadeSel = d.grenadeSel || Object.keys(P.grenades)[0] || 'g_frag';
     P.isel = { c1: d.isel && d.isel.c1 !== undefined ? d.isel.c1 : null };
     // the flask's draughts left (a save from before the flask: full)
-    P.flask = G.Flask ? G.Flask.load(d.flask) : 3;
+    P.flask = G.Flask ? G.Flask.load(d.flask) : 2;
     P.revives = d.revives ?? 3;
     P.recalc();
     P.hp = Math.min(P.stats.maxHp, d.hp || P.stats.maxHp); P.os = d.os || 0; P.tShields = (d.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));

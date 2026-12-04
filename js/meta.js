@@ -45,6 +45,8 @@
     // (a run's numbers from its start, every class: Player.recalc takes M.mods - the hp added as any flat hp is, the cooldowns cut as
     // 高速詠唱 / 覚醒の刻 cut them, both on one stack with those)
     { id: 'hp', icon: '❤️', name: '頑健', desc: '最大HP +5／+10／+15', steps: ['+5', '+10', '+15'], amount: [0, 5, 10, 15], price: [80, 140, 220] },
+    // (the flask's draughts: on top of the difficulty's own, js/flask.js F.max)
+    { id: 'flask', icon: '🧪', name: '薬瓶', desc: '薬瓶の回数 +1／+2', steps: ['+1', '+2'], amount: [0, 1, 2], price: [150, 300] },
     { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [80, 140, 220] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
     { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'エリアごとに、防具工房での最初のエンチャントのリロールが無料', price: [120] },
@@ -319,10 +321,16 @@
     const b = norm(data()).buy, hp = M.COMMON_BY.hp.amount[Math.min(3, b.hp | 0)], cd = M.COMMON_BY.cd.amount[Math.min(3, b.cd | 0)];
     return hp || cd ? { maxHp: hp, skillCd: cd, ultCd: cd } : null;
   };
+  // the flask's draughts the row 薬瓶 adds (js/flask.js F.max): where M.mods works - a run with a slot, the hall
+  M.flaskBonus = function () {
+    const GM = G.game; if (!GM || !(M.on() || (GM.run && GM.run.lobby))) return 0;
+    const c = M.COMMON_BY.flask; return c.amount[Math.min(c.amount.length - 1, norm(data()).buy.flask | 0)] || 0;
+  };
   // the player in the hall takes a purchase / refund of these at once (the numbers on the status screen)
   const hallStats = () => {
     const P = G.player; if (!P || !P.stats || !(G.Lobby && G.Lobby.active)) return;
     P.recalc(); P.hp = P.stats.maxHp;
+    if (G.Flask) P.flask = G.Flask.max();
     const A = G.abilities; if (A && A.cdOf) for (const s of P.skills || []) if (s && s.def) s.maxCd = A.cdOf(s);
   };
 

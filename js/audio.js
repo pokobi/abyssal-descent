@@ -2402,53 +2402,6 @@
   // the other things the hands do: a sleeve and the arm in it moving (lowered, raised), a gloved hand shifting its grip
   ut('u:sleeve', 3, 0.45, 4000, (X, sr, at) => { rubIn(X, X, 0, vr(0.34, 0.1), vr(700, 0.1), vr(480, 0.1), 1.1, 0.5, { a: 0.35, grain: 0.6, cr: 25 }, sr); rubIn(X, X, at(0.05), 0.2, 1500, 1200, 1.6, 0.12, { a: 0.5, grain: 0.7 }, sr); if (Math.random() < 0.5) gearIn(X, X, at(0.1), 0.05, sr); });
   ut('u:cloth', 3, 0.22, 4500, (X, sr, at) => { rubIn(X, X, 0, vr(0.16, 0.15), vr(1100, 0.1), vr(1300, 0.1), 1.3, 0.4, { a: 0.4, grain: 0.6, cr: 40 }, sr); thudIn(X, X, at(0.01), 900, 0.01, 0.25, sr); });
-  // the bandage (a linen roll): taken up; its end drawn off (the cloth tearing a little from the roll), twice; wound on four times, each
-  // turn tighter (over the top of the arm quick and bright, under it slower, the roll's layers parting as it turns, the last of a turn
-  // drawn snug); the end pressed down twice
-  ut('u:band:draw', 2, 0.5, 4500, (X, sr, at) => { rubIn(X, X, 0, 0.38, 800, 1200, 1.1, 0.5, { a: 0.3, cr: 30 }, sr); rubIn(X, X, at(0.1), 0.14, 1700, 1400, 1.8, 0.35, { a: 0.4, grain: 0.7, cr: 60 }, sr); thudIn(X, X, at(0.12), 800, 0.012, 0.35, sr); });
-  ut('u:band:pull0', 2, 0.32, 4500, (X, sr, at) => { rubIn(X, X, 0, vr(0.22, 0.1), 1300, 2100, 1.4, 0.5, { a: 0.6, grain: 0.8, cr: 180 }, sr); crackIn(X, X, at(vr(0.1, 0.15)), 0.12, 300, 900, 2200, 1.2, 0.35, sr); });
-  ut('u:band:pull1', 2, 0.2, 4500, (X, sr, at) => { rubIn(X, X, 0, 0.12, 1500, 2000, 1.4, 0.4, { a: 0.5, grain: 0.8, cr: 150 }, sr); crackIn(X, X, at(0.03), 0.06, 200, 400, 2000, 1.2, 0.15, sr); });
-  for (let i = 0; i < 4; i++) {
-    const k = i / 3;
-    ut('u:band:wind' + i, 2, 0.5, 4500, (X, sr, at) => {
-      rubIn(X, X, 0, vr(0.2, 0.1), vr(1000 + 150 * k, 0.08), vr(1400 + 200 * k, 0.08), 1.2 + 0.6 * k, 0.55 + 0.1 * k, { a: 0.45, grain: 0.6, cr: 60 + 60 * k }, sr);
-      rubIn(X, X, at(0.17), vr(0.28, 0.1), 800 + 100 * k, 650 + 100 * k, 1.1 + 0.4 * k, 0.3 + 0.05 * k, { a: 0.4, grain: 0.5, cr: 40 + 30 * k }, sr);
-      crackIn(X, X, at(0.02), 0.4, 70, 50, 1800, 1, 0.12, sr);
-      if (i) rubIn(X, X, at(0.36), 0.08, 1100 + 200 * k, 1300 + 200 * k, 3 + 2 * k, 0.2 * k, { a: 0.3, grain: 0.9 }, sr);
-    });
-  }
-  for (let i = 0; i < 2; i++) ut('u:band:pat' + i, 2, 0.22, 3500, (X, sr, at) => { thudIn(X, X, 0, vr(750 + 100 * i, 0.1), 0.018 - 0.004 * i, 0.9 - 0.2 * i, sr); lowIn(X, X, 0, vr(170 + 20 * i, 0.1), 120 + 10 * i, 0.025 - 0.005 * i, 0.25 - 0.1 * i, sr); rubIn(X, X, 0, 0.06, 1200 + 100 * i, 900 + 100 * i, 1.2, 0.25, { a: 0.2, grain: 0.6, cr: 80 }, sr); });
-  // the kit (a canvas pouch on a leather strap, a brass stud on its flap; linen, paper, a glass phial and the syrette in it): brought up;
-  // the stud undone; the flap thrown back and flopping over; the hand in it, digging, the syrette out of its loop; the needle in and a
-  // breath through the teeth; the syrette's tin tube squeezed flat; out, and the breath let go; the kit lowered
-  ut('u:kit:draw', 2, 0.55, 4500, (X, sr, at) => { rubIn(X, X, 0, 0.36, 650, 950, 1, 0.5, { a: 0.35, grain: 0.6, cr: 20 }, sr); creakIn(X, X, at(0.08), 0.16, 70, 120, 650, 5, 0.3, sr); ringIn(X, X, at(vr(0.2, 0.15)), GLS(), 0.12, 0.2, 0, sr); thudIn(X, X, at(0.22), 500, 0.02, 0.45, sr); knockIn(X, X, at(0.2), vr(700, 0.1), 0.12, 0, sr); });
-  ut('u:kit:stud', 2, 0.25, 4800, (X, sr, at) => { rubIn(X, X, 0, 0.07, 1000, 1400, 1.4, 0.3, { a: 0.7, grain: 0.7 }, sr); knockIn(X, X, at(0.06), vr(1500, 0.08), 0.8, 0, sr); ringIn(X, X, at(0.06), [[vr(2500, 0.06), 0.4, 0.03], [vr(3900, 0.06), 0.2, 0.02]], 0.35, 0.5, 0, sr); thudIn(X, X, at(0.065), 1200, 0.006, 0.4, sr); });
-  ut('u:kit:flap', 2, 0.3, 4000, (X, sr) => rubIn(X, X, 0, vr(0.2, 0.1), 700, 1100, 1, 0.45, { a: 0.5, grain: 0.5, cr: 15 }, sr));
-  ut('u:kit:flop', 2, 0.2, 4000, (X, sr) => { thudIn(X, X, 0, 900, 0.012, 0.6, sr); rubIn(X, X, 0, 0.08, 900, 700, 1.1, 0.3, { a: 0.15 }, sr); lowIn(X, X, 0, 220, 160, 0.02, 0.15, sr); });
-  ut('u:kit:dig', 2, 0.5, 4800, (X, sr, at) => { rubIn(X, X, 0, 0.4, 900, 1300, 1, 0.4, { a: 0.5, grain: 0.7, cr: 40 }, sr); crackIn(X, X, at(0.08), 0.25, 80, 140, 2000, 0.9, 0.25, sr); ringIn(X, X, at(vr(0.22, 0.2)), GLS(), 0.25, 0.5, 0, sr); ringIn(X, X, at(vr(0.32, 0.1)), GLS(), 0.1, 0.4, 0, sr); });
-  ut('u:kit:out', 2, 0.25, 4500, (X, sr, at) => { rubIn(X, X, 0, 0.12, 1400, 1900, 1.5, 0.4, { a: 0.7, grain: 0.7, cr: 60 }, sr); knockIn(X, X, at(0.11), 1200, 0.25, 0, sr); ringIn(X, X, at(0.11), [[vr(2900, 0.08), 0.2, 0.03]], 0.1, 0.3, 0, sr); });
-  ut('u:kit:squeeze', 2, 0.5, 4500, (X, sr, at) => { crackIn(X, X, 0, 0.42, 90, 30, 1700, 1.3, 0.5, sr); creakIn(X, X, at(0.02), 0.38, 35, 25, 800, 4, 0.25, sr); rubIn(X, X, 0, 0.4, 500, 400, 1.5, 0.12, { a: 0.3, grain: 0.8 }, sr); });
-  ut('u:kit:lower', 2, 0.5, 4500, (X, sr, at) => { rubIn(X, X, 0, 0.3, 900, 650, 1, 0.45, { a: 0.4, grain: 0.6, cr: 20 }, sr); creakIn(X, X, at(0.1), 0.12, 110, 70, 650, 5, 0.25, sr); ringIn(X, X, at(vr(0.25, 0.15)), GLS(), 0.08, 0.2, 0, sr); thudIn(X, X, at(0.3), 500, 0.02, 0.3, sr); });
-  // (both doses: the needle into the skin and a breath drawn sharp through the teeth; drawn out, and the breath let go)
-  ut('u:jab', 2, 0.45, 4000, (X, sr, at) => { thudIn(X, X, 0, 600, 0.008, 0.35, sr); knockIn(X, X, 0, vr(320, 0.1), 0.25, 0, sr); breathIn(X, X, at(0.02), vr(0.26, 0.1), 0.55, false, sr); });
-  ut('u:out', 2, 0.42, 4000, (X, sr, at) => { rubIn(X, X, 0, 0.04, 1600, 1400, 2, 0.25, { a: 0.3 }, sr); breathIn(X, X, at(0.04), vr(0.32, 0.1), 0.5, true, sr); });
-  // the syringe (glass, a rubber plunger, a nickel cap on its needle): taken up; the cap into the other fist and pulled off (a squeak,
-  // a tick), let fall and landing on the floor (a little tube of metal, bouncing, rolling); in; the plunger dragging down its glass and
-  // bottoming; out; tossed aside (the air) and landing on the floor, glass and metal, bouncing and rolling away
-  ut('u:syr:draw', 2, 0.3, 4500, (X, sr, at) => { rubIn(X, X, 0, 0.2, 900, 1300, 1.2, 0.4, { cr: 30 }, sr); ringIn(X, X, at(0.14), [[vr(2600, 0.1), 0.25, 0.04], [vr(4100, 0.1), 0.12, 0.03]], 0.12, 0.3, 0, sr); thudIn(X, X, at(0.14), 900, 0.008, 0.25, sr); });
-  ut('u:syr:grip', 2, 0.12, 4500, (X, sr) => { thudIn(X, X, 0, 900, 0.008, 0.4, sr); rubIn(X, X, 0, 0.06, 1400, 1200, 1.4, 0.25, { a: 0.3 }, sr); });
-  ut('u:syr:cap', 2, 0.2, 4800, (X, sr, at) => { creakIn(X, X, 0, 0.07, 260, 180, 2300, 8, 0.35, sr); knockIn(X, X, at(0.065), vr(1700, 0.08), 0.4, 0, sr); ringIn(X, X, at(0.065), [[vr(2800, 0.06), 0.3, 0.05], [vr(4400, 0.06), 0.15, 0.03]], 0.25, 0.4, 0, sr); });
-  ut('u:syr:capland', 2, 0.55, 4500, (X, sr, at) => {
-    for (const [tt, gb] of [[0, 1], [vr(0.09, 0.15), 0.45], [vr(0.15, 0.1), 0.2]]) { ringIn(X, X, at(tt), [[vr(2700, 0.08), 0.35, 0.07], [vr(4300, 0.08), 0.2, 0.05], [vr(1500, 0.1), 0.15, 0.05]], gb, 0.6, 0, sr); knockIn(X, X, at(tt), 1200, gb * 0.3, 0, sr); }
-    crackIn(X, X, at(0.18), 0.25, 60, 20, 3000, 2, 0.06, sr);
-  });
-  ut('u:syr:push', 2, 0.5, 4500, (X, sr, at) => { creakIn(X, X, 0, 0.44, 95, 55, 1150, 6, 0.35, sr); rubIn(X, X, 0, 0.44, 1200, 1000, 3, 0.12, { a: 0.4, grain: 0.5 }, sr); ringIn(X, X, at(0.02), [[vr(1700, 0.05), 0.15, 0.3]], 0.05, 0, 0, sr); });
-  ut('u:syr:home', 2, 0.15, 4500, (X, sr) => { knockIn(X, X, 0, vr(950, 0.08), 0.5, 0, sr); ringIn(X, X, 0, [[vr(2300, 0.05), 0.25, 0.04], [vr(3600, 0.05), 0.12, 0.03]], 0.2, 0.3, 0, sr); });
-  ut('u:syr:toss', 2, 0.2, 3500, (X, sr) => rubIn(X, X, 0, 0.14, 500, 900, 0.9, 0.3, { a: 0.6, grain: 0.2 }, sr));
-  ut('u:syr:land', 2, 0.7, 4800, (X, sr, at) => {
-    for (const [tt, gb] of [[0, 0.9], [vr(0.11, 0.15), 0.4], [vr(0.18, 0.1), 0.2]]) { ringIn(X, X, at(tt), [[vr(2100, 0.1), 0.4, 0.09], [vr(3300, 0.1), 0.3, 0.06], [vr(5000, 0.1), 0.12, 0.04]], gb, 0.6, 0, sr); knockIn(X, X, at(tt), 900, gb * 0.3, 0, sr); }
-    crackIn(X, X, at(0.2), 0.35, 50, 15, 2600, 2, 0.07, sr); rubIn(X, X, at(0.2), 0.35, 2400, 2000, 3, 0.03, { a: 0.2, grain: 0.8 }, sr);
-  });
   // a draught (a corked vessel of glass or stoneware): taken from the belt, the glass knocking, the liquid in it moving; the cork twisted
   // (it squeaks in its neck, one way and back), drawn (a creak rising) and out (a low pop, the air after it); tipped up (the liquid going
   // over, the lip at the mouth); three swallows, each a glug in the vessel and the throat's swallow under it, each a little different; down
@@ -2507,7 +2460,7 @@
   ut('u:dev:use', 2, 0.3, 4500, (X, sr, at) => { knockIn(X, X, 0, vr(800, 0.1), 0.5, 0, sr); ringIn(X, X, 0, [[vr(1500, 0.08), 0.3, 0.05], [vr(2600, 0.08), 0.15, 0.03]], 0.2, 0.3, 0, sr); rubIn(X, X, at(0.03), 0.12, 1200, 1000, 1.4, 0.3, { cr: 40 }, sr); });
   // the sounds of a use on its stages: [s, take, { max: cut off after (s), floor: on the floor ahead and to the right }]. st is
   // IA.stages(id): { plan, dur, apply, stages: [[name, s], ...] }. What follows another of its own line is cut where that one begins
-  const FOOD = { h_apple: 'apple', h_troll: 'heart' };
+  const FOOD = { h_troll: 'heart' };
   function useCues(id, st) {
     const S = {}, d = st.dur, C = [];
     for (const [nm, s] of st.stages) S[nm] = s;
@@ -2515,27 +2468,6 @@
     // (a line of them, each cut where the next begins: ts holds one moment more than keys, where the last of them is cut)
     const line = (ts, keys) => keys.forEach((k, i) => q(ts[i], k, { max: ts[i + 1] - ts[i] }));
     switch (st.plan) {
-      case 'bandage': {
-        const pull2 = S.unwind + 0.62 * (S.wind - S.unwind);
-        q(0, 'u:band:draw'); line([S.unwind, pull2, S.wind], ['u:band:pull0', 'u:band:pull1']);
-        line([S.wind, S.turn2, S.turn3, S.turn4, S.pin], ['u:band:wind0', 'u:band:wind1', 'u:band:wind2', 'u:band:wind3']);
-        line([S.pin, S.press2, S.lower], ['u:band:pat0', 'u:band:pat1']); q(S.lower, 'u:sleeve');
-        break;
-      }
-      case 'kit': {
-        const flop = S.takeOut - 0.03 * d, out = S.takeOut + 0.07 * d;
-        q(0, 'u:kit:draw'); q(S.reach, 'u:cloth'); q(S.unclasp, 'u:kit:stud'); q(S.open, 'u:kit:flap', { max: flop - S.open }); q(flop, 'u:kit:flop');
-        line([S.takeOut, out], ['u:kit:dig']); q(out, 'u:kit:out'); q(S.ready, 'u:cloth');
-        q(S.jab, 'u:jab'); line([S.squeeze, S.out], ['u:kit:squeeze']); q(S.out, 'u:out'); q(S.away, 'u:cloth'); q(S.lower, 'u:kit:lower');
-        break;
-      }
-      case 'syringe': {
-        const home = S.out - 0.02 * d;
-        q(0, 'u:syr:draw'); q(S.uncap, 'u:syr:grip'); q(S.capOff, 'u:syr:cap'); q(S.aim, 'u:cloth');
-        q(S.capDrop + 0.5, 'u:syr:capland', { floor: 1.6 }); q(S.jab, 'u:jab'); line([S.push, home], ['u:syr:push']); q(home, 'u:syr:home');
-        q(S.out, 'u:out'); q(S.toss, 'u:syr:toss'); q(S.toss + 0.05 * d + 0.6, 'u:syr:land', { floor: 2.2 }); q(S.lower, 'u:sleeve');
-        break;
-      }
       case 'drink': {
         const tw2 = S.twist + 0.5 * (S.pop - S.twist), give = S.pop + 0.55 * (S.away - S.pop);
         q(0, 'u:drk:draw'); q(S.reach, 'u:cloth'); line([S.twist, tw2, S.pop], ['u:drk:tw0', 'u:drk:tw1']);
@@ -2597,7 +2529,7 @@
   { const init0 = A.init; A.init = function () { const had = !!ctx; init0.apply(this, arguments); if (!had && ctx) setTimeout(() => A.usePrep(), 3000); }; }
   // each take's level: a hand's work, some 5 dB under a walking step on stone at the most (its K-weighted loudness), the small things of
   // it (a glove shifting, a sleeve) further under
-  const UL = { 'u:sleeve': 0.0116, 'u:cloth': 0.0098, 'u:band:draw': 0.0149, 'u:band:pull0': 0.0214, 'u:band:pull1': 0.0192, 'u:band:wind0': 0.0173, 'u:band:wind1': 0.0185, 'u:band:wind2': 0.0192, 'u:band:wind3': 0.0237, 'u:band:pat0': 0.0687, 'u:band:pat1': 0.0552, 'u:kit:draw': 0.0168, 'u:kit:stud': 0.0289, 'u:kit:flap': 0.0173, 'u:kit:flop': 0.0475, 'u:kit:dig': 0.0171, 'u:kit:out': 0.0161, 'u:jab': 0.0185, 'u:kit:squeeze': 0.0204, 'u:out': 0.0187, 'u:kit:lower': 0.0165, 'u:syr:draw': 0.0169, 'u:syr:grip': 0.0255, 'u:syr:cap': 0.0241, 'u:syr:capland': 0.0408, 'u:syr:push': 0.018, 'u:syr:home': 0.0609, 'u:syr:toss': 0.0151, 'u:syr:land': 0.0508, 'u:drk:draw': 0.0171, 'u:drk:tw0': 0.0226, 'u:drk:tw1': 0.0224, 'u:drk:pull': 0.0268, 'u:drk:pop': 0.0802, 'u:drk:raise': 0.0188, 'u:drk:lip': 0.0532, 'u:drk:g0': 0.0371, 'u:drk:g1': 0.0344, 'u:drk:g2': 0.0329, 'u:drk:lower': 0.017, 'u:eat:draw': 0.016, 'u:eat:apple0': 0.0518, 'u:eat:apple1': 0.0445, 'u:eat:apple2': 0.0359, 'u:eat:heart0': 0.0416, 'u:eat:heart1': 0.0374, 'u:eat:heart2': 0.0358, 'u:eat:herb0': 0.0402, 'u:eat:herb1': 0.0397, 'u:eat:herb2': 0.0353, 'u:eat:lower': 0.0513, 'u:plt:draw': 0.0197, 'u:plt:turn0': 0.015, 'u:plt:turn1': 0.0148, 'u:plt:chest': 0.0162, 'u:plt:slip': 0.0245, 'u:plt:push0': 0.0246, 'u:plt:push1': 0.0256, 'u:plt:stop0': 0.062, 'u:plt:stop1': 0.0692, 'u:plt:seat': 0.0668, 'u:plt:pat0': 0.0809, 'u:plt:pat1': 0.0694, 'u:dev:use': 0.0482 };
+  const UL = { 'u:sleeve': 0.0116, 'u:cloth': 0.0098, 'u:drk:draw': 0.0171, 'u:drk:tw0': 0.0226, 'u:drk:tw1': 0.0224, 'u:drk:pull': 0.0268, 'u:drk:pop': 0.0802, 'u:drk:raise': 0.0188, 'u:drk:lip': 0.0532, 'u:drk:g0': 0.0371, 'u:drk:g1': 0.0344, 'u:drk:g2': 0.0329, 'u:drk:lower': 0.017, 'u:eat:draw': 0.016, 'u:eat:apple0': 0.0518, 'u:eat:apple1': 0.0445, 'u:eat:apple2': 0.0359, 'u:eat:heart0': 0.0416, 'u:eat:heart1': 0.0374, 'u:eat:heart2': 0.0358, 'u:eat:herb0': 0.0402, 'u:eat:herb1': 0.0397, 'u:eat:herb2': 0.0353, 'u:eat:lower': 0.0513, 'u:plt:draw': 0.0197, 'u:plt:turn0': 0.015, 'u:plt:turn1': 0.0148, 'u:plt:chest': 0.0162, 'u:plt:slip': 0.0245, 'u:plt:push0': 0.0246, 'u:plt:push1': 0.0256, 'u:plt:stop0': 0.062, 'u:plt:stop1': 0.0692, 'u:plt:seat': 0.0668, 'u:plt:pat0': 0.0809, 'u:plt:pat1': 0.0694, 'u:dev:use': 0.0482 };
   function useFire(h, c, when) {
     const b = useTake(c.k); if (!b) return;
     let pos = null;

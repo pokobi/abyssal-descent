@@ -844,51 +844,9 @@
   ];
   const can = (c, top) => L(R(164, top, 184, 450 - top, 30), c);
   const II = {};
-  // (shapes worked out as points: an ellipse turned by rot, from a0 to a1; a curve through points; a band along a line, its far end torn;
-  // lines across a band - its weave and its folds)
+  // (shapes worked out as points: an ellipse turned by rot, from a0 to a1)
   const PP = (pts) => 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z';
   const ellP = (cx, cy, rx, ry, rot, n, a0, a1) => { const c = Math.cos(rot), s = Math.sin(rot), o = []; a0 = a0 || 0; a1 = a1 === undefined ? Math.PI * 2 : a1; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, x = Math.cos(a) * rx, y = Math.sin(a) * ry; o.push([cx + x * c - y * s, cy + x * s + y * c]); } return o; };
-  const curveP = (ctrl, n) => { const p = [ctrl[0]].concat(ctrl, [ctrl[ctrl.length - 1]]), o = []; for (let i = 1; i < p.length - 2; i++) for (let k = 0; k < n; k++) { const t = k / n, a = p[i - 1], b = p[i], c = p[i + 1], d = p[i + 2]; o.push([0, 1].map((j) => 0.5 * (2 * b[j] + (-a[j] + c[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (-a[j] + 3 * b[j] - 3 * c[j] + d[j]) * t * t * t))); } o.push(ctrl[ctrl.length - 1]); return o; };
-  const frame = (pts, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
-  const bandP = (pts, hw, torn) => { const Lf = [], Rt = [], n = pts.length; for (let i = 0; i < n; i++) { const [tx, ty] = frame(pts, i), w = hw(i / (n - 1)); Lf.push([pts[i][0] - ty * w, pts[i][1] + tx * w]); Rt.push([pts[i][0] + ty * w, pts[i][1] - tx * w]); } const end = []; if (torn) { const a = Lf[n - 1], b = Rt[n - 1], [tx, ty] = frame(pts, n - 1); torn.forEach((o, k) => { const t = k / (torn.length - 1); end.push([a[0] + (b[0] - a[0]) * t + tx * o, a[1] + (b[1] - a[1]) * t + ty * o]); }); } return Lf.concat(end, Rt.reverse()); };
-  const hatchP = (pts, hw, n, w) => { let d = ''; const m = pts.length; for (let k = 1; k < n; k++) { const i = Math.floor(k * (m - 1) / n), [tx, ty] = frame(pts, i), h = hw(i / (m - 1)) * 0.86, c = pts[i]; d += PP([[c[0] - ty * h - tx * w / 2, c[1] + tx * h - ty * w / 2], [c[0] - ty * h + tx * w / 2, c[1] + tx * h + ty * w / 2], [c[0] + ty * h + tx * w / 2, c[1] - tx * h + ty * w / 2], [c[0] + ty * h - tx * w / 2, c[1] - tx * h - ty * w / 2]]); } return d; };
-  // a roll lying along angle th about (cx, cy): its body, the near end with its turns and their seams, lines of its weave along it
-  const rollIcon = (cx, cy, R, Lh, th, lin, lin2, lind, seam) => {
-    const ax = Math.cos(th), ay = Math.sin(th), far = [cx + ax * Lh, cy + ay * Lh], near = [cx - ax * Lh, cy - ay * Lh], rx = R * 0.42;
-    const weave = [-0.6, -0.2, 0.2, 0.6].map((k) => { const nx = -ay * R * k, ny = ax * R * k, a = [near[0] + nx, near[1] + ny], b = [far[0] + nx, far[1] + ny]; return PP([[a[0] - ay * 3, a[1] + ax * 3], [b[0] - ay * 3, b[1] + ax * 3], [b[0] + ay * 3, b[1] - ax * 3], [a[0] + ay * 3, a[1] - ax * 3]]); }).join('');
-    return [L(PP(ellP(near[0], near[1], rx, R, th, 40, HALF, HALF * 3).concat(ellP(far[0], far[1], rx, R, th, 40, -HALF, HALF))), lin), L(PP(ellP(near[0], near[1], rx, R, th, 40)), lind),
-      EV([0.8, 0.68, 0.52, 0.4].map((k) => PP(ellP(near[0], near[1], rx * k, R * k, th, 40))).join(''), seam), L(PP(ellP(near[0], near[1], rx * 0.16, R * 0.16, th, 24)), '#7a6c56'), L(weave, lin2, { o: 0.7 })];
-  };
-  const HALF = Math.PI / 2;
-  // a roll of gauze lying aslant, its free end come off it in a wide band that waves down to the right and is torn across, the weave and
-  // the folds lined across it, a safety pin through it (side on and end on it was a roll of paper; this reads as cloth unrolling)
-  II.h_bandage = (() => {
-    const tail = curveP([[232, 250], [318, 316], [420, 290], [488, 360], [440, 470]], 12), hw = (t) => 74 - 14 * t;
-    return Z([L(PP(bandP(tail, hw, [0, 18, 5, 22, 3, 20, 8, 15, 0])), '#c2b496'), L(hatchP(tail, hw, 9, 6), '#a89a7e', { o: 0.8 })]
-      .concat(rollIcon(178, 170, 124, 104, -0.55, '#d4c8aa', '#c2b496', '#e2d8c0', '#8e8068'), [L(PG(332, 318, 430, 292, 433, 306, 335, 332), '#a88c52')]), 0.9);
-  })();
-  // the first-aid kit: a canvas pouch, its flap and buckle, a faded red cross, a strap to carry it
-  II.h_medkit = [
-    L('M190 168C190 76 322 76 322 168L294 168C294 108 218 108 218 168Z', '#6a4a30'),
-    L(R(86, 158, 340, 272, 46), '#998764'),
-    L('M98 172L414 172L402 262C340 286 172 286 110 262Z', '#857350'),
-    L(R(230, 236, 52, 42, 8), '#a88c50'), L(R(243, 247, 26, 20, 4), '#46382a'),
-    L('M236 310h40v28h28v40h-28v28h-40v-28h-28v-40h28z', '#7c3a2e'),
-  ];
-  // a glass syringe: thumb ring, plunger, flange, the barrel with what is in it and its marks, the needle
-  II.h_regen = Z([
-    ring(256, 58, 30, 16, '#aeaca2'), L(R(248, 84, 16, 72, 4), '#a09e96'), L(R(170, 150, 172, 24, 11), '#b2b0a6'),
-    L(R(204, 168, 104, 214, 16), '#aab6b2'), L(R(216, 240, 80, 132, 8), '#6a7a3a'), L(R(212, 226, 88, 18, 4), '#2a2622'),
-    ...[0, 1, 2, 3, 4].map((i) => L(R(214, 254 + i * 24, i % 2 ? 20 : 34, 6, 2), '#34342e')),
-    L(PG(224, 380, 288, 380, 272, 406, 240, 406), '#b2b0a6'), L(R(240, 404, 32, 24, 6), '#a0844a'), L(PG(252, 426, 260, 426, 258, 500, 254, 500), '#c8c8c0'),
-  ], 0.95, -38);
-  // the elixir: an apothecary's phial, dark with what is in it, a label in a hand, waxed over its cork
-  II.h_elixir = [
-    L('M224 104L288 104L288 156C300 178 352 196 352 248L352 420C352 448 336 462 310 462L202 462C176 462 160 448 160 420L160 248C160 196 212 178 224 156Z', '#5a2628'),
-    L(R(174, 252, 14, 170, 7), '#b8bcb2', { o: 0.55 }),
-    L(R(184, 286, 150, 114, 6), '#cfc09a'), ...[0, 1, 2].map((i) => L(R(204, 318 + i * 24, i === 1 ? 90 : 110, 7, 3), '#5c4a36')),
-    L('M210 108C210 74 302 74 302 108L310 132L202 132Z', '#6a2620'), L(R(232, 58, 48, 36, 8), '#9c7650'),
-  ];
   // holy water: a pilgrim's flask of pewter, a cross struck on it, a cord through its loops
   II.h_water = [
     L('M146 214C120 120 168 34 256 26C344 34 392 120 366 214L346 208C368 130 330 52 256 48C182 52 144 130 166 208Z', '#86765a'),
@@ -896,13 +854,6 @@
     L(R(222, 112, 68, 64, 10), '#97958b'), L(R(210, 100, 92, 24, 9), '#a2a096'), L(R(230, 62, 52, 42, 8), '#9c7650'),
     L(O(256, 306, 148), '#a2a096'), ring(256, 306, 148, 124, '#87857b'),
     L(R(242, 212, 28, 188, 6), '#78766c'), L(R(186, 268, 140, 28, 6), '#78766c'),
-  ];
-  // the god's wine: a stoneware flask, brown glaze run unevenly over its shoulder, bare clay below, a cord at its neck
-  II.h_ambrosia = [
-    L('M198 150L314 150C330 172 392 212 392 304C392 404 340 462 256 462C172 462 120 404 120 304C120 212 182 172 198 150Z', '#663a1e'),
-    L('M126 352C170 380 208 346 256 370C304 394 344 350 386 360C378 420 330 462 256 462C182 462 136 420 126 352Z', '#a3825c'),
-    L(R(212, 92, 88, 66, 14), '#663a1e'), L(R(200, 80, 112, 26, 10), '#704424'), L(R(222, 36, 68, 50, 10), '#9c7650'),
-    L(R(204, 128, 104, 16, 8), '#84745a'), L(R(156, 230, 18, 110, 9), '#a86e46', { o: 0.6 }),
   ];
   // iron-skin tonic: a flat bottle of brown glass ribbed at its edges, a label, a cork
   II.u_iron = [
@@ -973,14 +924,6 @@
     L('M120 104C202 74 310 74 392 104L388 128C306 100 206 100 124 128Z', '#7c8082'),
     ...[[150, 168], [362, 168], [154, 290], [358, 290], [162, 396], [350, 396]].map(([x, y]) => L(O(x, y, 12), '#94763c')),
     EV(O(256, 186, 26) + O(256, 186, 18), '#74787a'), L(R(252, 166, 8, 40, 3), '#74787a'),
-  ];
-  // the golden apple: ripened to gold, russet on its cheek, its stalk and one leaf
-  II.h_apple = [
-    L('M256 150C226 118 160 108 122 150C80 196 86 300 132 372C166 426 206 450 236 438C248 432 264 432 276 438C306 450 346 426 380 372C426 300 432 196 390 150C352 108 286 118 256 150Z', '#a8822c'),
-    L('M300 300C340 280 380 300 382 340C362 384 330 410 300 404C280 380 280 330 300 300Z', '#7e5a26', { o: 0.75 }),
-    L(R(150, 200, 30, 110, 15), '#d8b868', { o: 0.5 }),
-    L('M250 160C246 120 258 84 280 58L294 66C274 92 264 122 266 160Z', '#4a3420'),
-    L('M286 98C320 62 382 58 418 80C392 120 330 132 290 112Z', '#55603a'),
   ];
   // the master's repair kit: a roll of leather laid open, the rest of it still rolled, tools in its pockets - an awl, pliers, a small
   // hammer, a spool of waxed thread

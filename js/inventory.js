@@ -177,13 +177,17 @@
     return loops;
   };
   IV.stacks = (it) => it.type === 'item' || it.type === 'part';
+  // How many lie in one cell. A stack is never taken away for being over this (an older save's of 50 stays as it is: it goes down as it is
+  // used, and nothing more is put on it until it is under): more of a thing than fits in one cell goes into as many cells as it needs.
+  IV.STACK = 3; // consumables and grenades: three to a cell
   IV.maxStack = function (it) {
     if (it.type === 'part') return 10;
     if (it.type !== 'item') return 1;
     const d = IV.def(it);
     if (d && d.data && d.data.revive) return 1; // the fairy bottle: one to a slot
+    if (d && d.rarity === 'legendary') return 1; // the legendary ones (the troll's heart, the spirit, the phial of ill, the chisel): one to a cell
     if (d && (d.passive || d.kit)) return 3;
-    return 50; // consumables and grenades stack up to 50 in one cell; relic-like passives keep their small stacks
+    return IV.STACK;
   };
   // what the enchantments add to a piece's price (bought and sold): +0.1 each, +0.1 more by where its value sits in its kind's whole range
   // (G.enchantQ, so a rarer piece's higher band counts). Set so an エピック costs about half and a レジェンダリー about all of a run's coins to area 7.
@@ -278,8 +282,15 @@
       (byId[it.type + ':' + it.id] = byId[it.type + ':' + it.id] || []).push(it);
     }
     for (const id in byId) {
+      // (filled up to the cap one by one; what is left over after the stacks there are stays on the last of them: an older save's stack
+      // over the cap is never cut down, nor anything lost. Whatever there is more of than the stacks can hold is made into new stacks)
       const list = byId[id], cap = IV.maxStack(list[0]); let total = list.reduce((n, o) => n + o.n, 0);
-      for (const o of list) { if (total <= 0) break; o.n = Math.min(cap, total); total -= o.n; merged.push(o); }
+      const big = list.reduce((m, o) => Math.max(m, o.n), 0);
+      if (big > cap) { list.sort((a, b) => b.n - a.n); for (const o of list) { if (total <= 0) break; o.n = Math.min(Math.max(cap, o.n), total); total -= o.n; merged.push(o); } }
+      else {
+        for (const o of list) { if (total <= 0) break; o.n = Math.min(cap, total); total -= o.n; merged.push(o); }
+        while (total > 0) { const k = Math.min(cap, total); merged.push(IV.make(list[0].type, list[0].id, k)); total -= k; }
+      }
     }
     const tier = (it) => { const d = IV.def(it); return d && G.RARITY[d.rarity] ? G.RARITY[d.rarity].tier : 0; };
     const key = (it) => { const d = IV.def(it) || {}; return [KIND_RANK[it.type] ?? 9, it.type === 'item' ? (ITEM_CAT[d.cat] ?? 9) : 0, -cells(it), -tier(it), -(d.price || d.value || 0), String(d.name || it.id), -it.n]; };
@@ -675,19 +686,25 @@
   // what a plain one is on the whole, so valuables come this much less often (IV.VAL_W): what a run brings in stays as it was (+-2 %)
   IV.ODD_SHARE = 0.15;
   IV.VAL_W = 0.72;
-  // (item: x0.4 of what it was - 30 / 32 / 40 - when the healing consumables went: the few left would otherwise come about 2.5 times as often)
-  const KIND_W = { chest: { item: 12, grenade: 10, valuable: 32, armor: 18, att: 10 }, corpse: { item: 13, grenade: 10, valuable: 40, armor: 18 }, corpseTiny: { item: 16, grenade: 12, valuable: 40 } };
+  // (item: x0.4 of what it was - 30 / 32 / 40 - when the healing consumables went: the few left would otherwise come about 2.5 times as
+  // often; then item and grenade both halved, 2026-12-05 - 12 / 13 / 16 and 10 / 10 / 12 before: consumables are found half as often)
+  const KIND_W = { chest: { item: 6, grenade: 5, valuable: 32, armor: 18, att: 10 }, corpse: { item: 6.5, grenade: 5, valuable: 40, armor: 18 }, corpseTiny: { item: 8, grenade: 6, valuable: 40 } };
+  IV.KIND_W = KIND_W;
   IV.fill = function (c, n, src, luck, floor) {
     for (let i = 0; i < n; i++) { const kw = Object.assign({}, KIND_W[src]); kw.valuable *= IV.VAL_W; if (G.Run) kw.valuable *= G.Run.valuableShare(); const it = IV.rollThing(pickR(kw), luck, i === 0 ? floor : 0); IV.put(c, it); }
     return c;
   };
+  // the guardian's reliquary: its first thing (always of the best), and the rest
+  IV.BOSS_W = { first: { armor: 55, att: 25, item: 4 }, rest: { armor: 26, att: 20, item: 6, grenade: 4, valuable: 16 } };
   // chests: plain 4x3 / fine 5x4 / ornate 6x5 / guardian reliquary 8x6; contents grow with the grade and depth
   IV.chestLoot = function (tier) {
     const P = G.player, luck = (P.stats.luck || 0) + (P.stats.chestBonus || 0);
     const c = IV.container([4, 5, 6, 8][tier] || 6, [3, 4, 5, 6][tier] || 5, ['古びた宝箱', '上等な宝箱', '装飾された宝箱', '守護者の秘宝箱'][tier] || '宝箱', 'chest');
     const n = ([U.randi(1, 3), U.randi(2, 4), U.randi(4, 6), U.randi(6, 8)][tier]) || 5;
     if (tier >= 3) {
-      const gk = pickR({ armor: 55, att: 25, item: 20 });
+      // (item: x0.2 of what it was - 20 - and in the rest of the reliquary 30 -> 6, the grenades 8 -> 4, 2026-12-05: the healing gone
+      // and consumables found half as often)
+      const gk = pickR(IV.BOSS_W.first);
       const g1 = IV.rollThing(gk, luck + 5, 4);
       if (g1.type === 'armor') delete g1.dur;
       IV.put(c, g1);
@@ -699,7 +716,7 @@
           ...G.ATTACHMENTS.filter((x) => x.rarity === 'mythic').map((x) => () => IV.make('att', x.id, 1)), ...G.ARMOR.filter((x) => x.rarity === 'mythic').map((x) => () => IV.makeArmor(x.id))];
         if (pool.length) { const it = pool[Math.floor(Math.random() * pool.length)](); if (it) IV.put(c, it); }
       }
-      const bkw = { armor: 26, att: 20, item: 30, grenade: 8, valuable: 16 * IV.VAL_W * (G.Run ? G.Run.valuableShare() : 1) };
+      const bkw = Object.assign({}, IV.BOSS_W.rest); bkw.valuable *= IV.VAL_W * (G.Run ? G.Run.valuableShare() : 1);
       for (let i = 2; i < n; i++) {
         const it = IV.rollThing(pickR(bkw), luck + 2.2, i === 2 ? 3 : 2);
         if (it.type === 'armor') delete it.dur; // boss chest armour is pristine

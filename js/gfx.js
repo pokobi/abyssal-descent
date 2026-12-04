@@ -3501,7 +3501,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     ];
   };
   // which vessel each draught comes in (the rest: the phial)
-  X.VESSEL = { h_elixir: 'phial', h_water: 'ampulla', h_ambrosia: 'stoneware', u_iron: 'tonic', u_invis: 'vial', h_fairy: 'fairy', flask: 'flask' };
+  X.VESSEL = { h_water: 'ampulla', u_iron: 'tonic', u_invis: 'vial', h_fairy: 'fairy', flask: 'flask' };
   // ---- the golden apple: an apple ripened to gold and russet (its skin: appleSkin), its shoulders a little uneven, the hollow of its
   // stalk and its eye with the dry sepals in it, a woody stalk, one leaf with its midrib ----
   ITEM.apple = () => {

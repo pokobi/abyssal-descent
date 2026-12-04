@@ -51,15 +51,16 @@
   // the facts of a difficulty, as the run would have them (the foes' health is the firing range's: lobby.js dummyHp)
   function facts(d) {
     const df = D(d), was = R.cur;
-    let hp0 = 0, hp1 = 0, rev = 0;
+    let hp0 = 0, hp1 = 0, rev = 0, fl = 0, flb = 0;
     R.cur = { id: d.id, lv: d.id === 'extra' ? d.lv : 0 };
-    try { hp0 = L.dummyHp(1); hp1 = L.dummyHp(df.areas); rev = R.startRevives(); } finally { R.cur = was; }
+    try { hp0 = L.dummyHp(1); hp1 = L.dummyHp(df.areas); rev = R.startRevives(); if (G.Flask) { fl = G.Flask.max(); flb = G.Flask.bonus(); } } finally { R.cur = was; }
     const path = []; for (const s of df.segs) { const t = TIER[R.tierOf(s[0])] || ''; if (path[path.length - 1] !== t) path.push(t); }
     return [
       ['道のり', path.length > 1 ? path.join(' → ') : path[0] + 'のみ'],
       ['エリア', `全 ${df.areas}　守護者 ${df.areas / R.CYCLE}`],
       ['敵の体力', `${U.fmt(hp0)} 〜 ${U.fmt(hp1)}`],
       ['魂の灯火', rev ? `${rev}` : '灯らない'],
+      ['薬瓶', `${fl}回${flb ? `（功績 +${flb}）` : ''}`],
       ['拾える物', d.id === 'easy' || d.id === 'normal' ? '深さどおり' : d.id === 'hard' ? '深さより良い　売り物は少ない' : 'さらに良い　売り物は少ない'],
     ];
   }
@@ -236,7 +237,7 @@
   /* ---- the card, walking up to it ---- */
   #interact-panel .ls-cfs { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); justify-content: start; column-gap: 10px; row-gap: 2px; margin-top: 2px; font-size: 12px; }
   #interact-panel .ls-cf.wide b { grid-column: span 3; }
-  #interact-panel .ls-cf:nth-child(2n) span { padding-left: 10px; border-left: 1px solid rgba(170, 138, 84, 0.25); }
+  #interact-panel .ls-cf:nth-child(2n):not(.wide) span { padding-left: 10px; border-left: 1px solid rgba(170, 138, 84, 0.25); }
   #interact-panel .ls-cf { display: contents; }
   #interact-panel .ls-cf span { color: #a99d88; letter-spacing: 0.08em; white-space: nowrap; }
   #interact-panel .ls-cf b { font-weight: 500; color: #e8dcc0; white-space: nowrap; }
@@ -341,8 +342,9 @@
   // ---------------- the card ----------------
   function info() {
     const d = { id: R.cur.id, lv: R.cur.lv }, df = D(d), lock = locked(), xm = R.maxExtra(), recs = resumable() ? GM().slotsUsed() : 0;
-    // (two to a line: the road and its length, the foes and the lanterns; what is found on its own)
-    const fs = facts(d).map(([k, v], i) => `<div class="ls-cf${i === 4 ? ' wide' : ''}${i === 2 || i === 3 ? '' : ' ph'}"><span>${k}</span><b>${v}</b></div>`).join('');
+    // (two to a line: the road and its length, the foes and the lanterns; the flask and what is found each on its own. On a phone the foes,
+    // the lanterns and the flask)
+    const fs = facts(d).map(([k, v], i) => `<div class="ls-cf${i >= 4 ? ' wide' : ''}${i >= 2 && i <= 4 ? '' : ' ph'}"><span>${k}</span><b>${v}</b></div>`).join('');
     const notes = [];
     if (lock) notes.push(`<span class="ls-cn why">${IC.lock}${why()}</span>`);
     else if (d.id === 'extra' && xm < 10) notes.push(`<span class="ls-cn">${IC.lock}エクストラ ${xm + 1} は、${opens(xm + 1)}</span>`);

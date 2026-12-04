@@ -76,6 +76,7 @@
     headMul: 'ヘッドショットのダメージ倍率への上乗せ。',
     moveSpeed: '移動の速さ。防具と、手に持つ武器の重さで変わる。',
     hpRegen: '毎秒回復するHP。',
+    flaskTime: '薬瓶を1回飲むのにかかる時間の増減。マイナスほど早く飲める。',
     cdr: 'スキルのクールタイムを短くする（最大60%。アルティメットには半分だけ効く）。',
     coinMul: '手に入るコインが増える。',
     skillDmg: 'スキルとアルティメットのダメージが増える。',
@@ -94,7 +95,7 @@
     elMastery: ['🔮', '属性熟練', 'n'], elRes_fire: ['🔥', '炎耐性', 'p'], elRes_water: ['💧', '水耐性', 'p'], elRes_ice: ['❄️', '氷耐性', 'p'], elRes_volt: ['⚡', '雷耐性', 'p'], elRes_wind: ['🌪️', '風耐性', 'p'], elRes_earth: ['🪨', '地耐性', 'p'],
     elDmg_fire: ['🔥', '炎属性ダメ', 'p'], elDmg_water: ['💧', '水属性ダメ', 'p'], elDmg_ice: ['❄️', '氷属性ダメ', 'p'], elDmg_volt: ['⚡', '雷属性ダメ', 'p'], elDmg_wind: ['🌪️', '風属性ダメ', 'p'], elDmg_earth: ['🪨', '地属性ダメ', 'p'],
     maxHp: ['❤️', '最大HP', 'n'], armor: ['🛡️', '被ダメ軽減', 'p'], dmg: ['💪', '与ダメ', 'p'], fireRate: ['🔁', '連射', 'p'], reloadSpeed: ['♻️', 'リロード', 'p'],
-    critChance: ['💢', '会心率', 'p'], critMul: ['💥', '会心ダメージ', 'cd'], headMul: ['🎯', 'HS倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', '再生/秒', 'n'],
+    critChance: ['💢', '会心率', 'p'], critMul: ['💥', '会心ダメージ', 'cd'], headMul: ['🎯', 'HS倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', '再生/秒', 'n'], flaskTime: ['🧪', '薬瓶を飲む時間', 'p'],
     cdr: ['⏳', 'CT短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
     explosionDmg: ['💣', '爆発', 'p'], defense: ['🛡️', '防御力', 'n'], weight: ['⚖️', '重さ', 'n'], shieldDmg: ['🔨', '対シールド', 'p'], defIgnore: ['⛏️', '防御無視', 'p'], defIgnoreGun: ['🎯', '防御無視（銃）', 'p'], maxJumps: ['🪽', 'ジャンプ回数', 'n'], grappleRange: ['⚓', 'グラップル射程', 'n'], luck: ['🍀', '幸運', 'p'],
   };
@@ -170,7 +171,7 @@
       this.grenadeSel = 'g_frag';
       this.inv = {};
       this.isel = { c1: null };
-      this.flask = G.Flask ? G.Flask.MAX : 3; // the flask full (js/flask.js)
+      this.flask = G.Flask ? G.Flask.max() : 2; // the flask full: the difficulty's draughts and the 功績's (js/flask.js)
       this.dead = false;
       this.phoenixUsed = false;
       this.st = {};

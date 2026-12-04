@@ -3111,6 +3111,18 @@
   function roundCol(w, x, z, r, y0, y1, o) {
     for (const a of [9, 27, 45, 63, 81]) { const t = a * Math.PI / 180, hx = r * Math.cos(t), hz = r * Math.sin(t); w.addCollider(x - hx, y0, z - hz, x + hx, y1, z + hz, o || { surf: 'stone' }); }
   }
+  // no tuft of the field's grass coming up through what the hall lays on its floor (a stall's floor, a carpet, a workshop's ground): a
+  // box turned by ry about (ox, oz) in its own u / d, covered by rounds along its long side, each reaching its corners (props.js
+  // clearGrass). The grass between the flags of the hall's floor stays
+  function clearBox(w, ox, oz, ry, u0, u1, d0, d1) {
+    const Pr = P(); if (!Pr.clearGrass) return;
+    const c = Math.cos(ry), s = Math.sin(ry), lu = u1 - u0, ld = d1 - d0, alongU = lu >= ld, long = alongU ? lu : ld, sh = (alongU ? ld : lu) / 2;
+    const n = Math.max(1, Math.ceil(long / (2 * sh))), st = long / n, r = Math.hypot(sh, st / 2);
+    for (let i = 0; i < n; i++) {
+      const u = alongU ? u0 + (i + 0.5) * st : (u0 + u1) / 2, d = alongU ? (d0 + d1) / 2 : d0 + (i + 0.5) * st;
+      Pr.clearGrass(w, ox + c * u + s * d, oz - s * u + c * d, r);
+    }
+  }
   LG.shop = function (area, seed, gates) {
     const rng = new G.RNG(seed);
     const W = 44, D = 44, [RX, RZ] = LG.SHOP_RC;
@@ -3142,7 +3154,7 @@
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + Math.PI / 8; w.batch.geo('trim', Pr.PG.box, M(RX + Math.sin(a) * 5.2, 0.009, RZ - Math.cos(a) * 5.2, 0.16, 0.018, 3.4, 0, a, 0), { tint: [0.72, 0.68, 0.62] }); }
     }
     // the way in: a carpet from the door to the ring, braziers either side of it where it meets the ring
-    Pr.rug(w, RX, 37.2, 0, 4, 12, [0.4, 0.08, 0.06]);
+    Pr.rug(w, RX, 37.2, 0, 4, 12, [0.4, 0.08, 0.06]); clearBox(w, RX, 37.2, 0, -2.15, 2.15, -6.15, 6.15);
     for (const sx of [-1, 1]) Pr.brazier(w, RX + sx * 3.2, 0, 33.6, 1);
     for (const [x, z] of [[RX, 13], [RX, 29], [RX - 8, RZ], [RX + 8, RZ]]) w.addLight(x, 5.2, z, { flame: 0, emit: false, intensity: 7, range: 15, color: '#ffd8a8', prio: 1.0, steady: true });
 
@@ -3218,6 +3230,7 @@
       // its lamp, the carpet before it, the sign on the awning's front (turned to the middle of the hall, where you stand in it)
       const lc = wp(0, 1.9); w.addLight(lc[0], 2.9, lc[1], { flame: 0, emit: false, intensity: 7, range: 9, color: txt, prio: 0.9, steady: true });
       const rg = wp(0, DEP + 1.35); Pr.put(w, 'rug', rg[0], 0.02, rg[1], ry, 1, { sx: L - 1.0, sy: 1, sz: 2.4, tint: col });
+      clearBox(w, ox, oz, ry, -hl - 0.2, hl + 0.2, -0.1, DEP + 0.1); clearBox(w, ox, oz, ry, -hl + 0.35, hl - 0.35, DEP + 0.1, DEP + 2.7);   // (no grass in the stall nor on its carpet)
       const lb = wp(0, DEP + 0.12); Pr.label(w, name, lb[0], 4.95, lb[1], ry, 4.2, { color: txt });
     };
     for (const [name, cl, li, txt, cnt, ang, kind] of LG.SHOP_STALLS) stall(name, cl, li, txt, cnt, ang, kind);
@@ -3238,6 +3251,7 @@
     w.sellPos = new THREE.Vector3(RX, 1.2, RZ + CR + 0.35);
     w.merchantPos = new THREE.Vector3(RX, 0, RZ);
     Pr.put(w, 'rug', RX, 0.02, RZ + CR + 1.6, 0, 1, { sx: 3.6, sy: 1, sz: 1.8, tint: [0.62, 0.46, 0.12] });
+    if (Pr.clearGrass) Pr.clearGrass(w, RX, RZ, 2.45); clearBox(w, RX, RZ + CR + 1.6, 0, -1.95, 1.95, -1.05, 1.05);   // (none on the counter's step nor its carpet)
     Pr.label(w, '💰 買取屋', RX, 3.8, RZ + 0.2, 0, 3.4, { color: '#ffe08a', size: 96 });
     w.addLight(RX, 3.3, RZ + CR, { flame: 0, emit: false, intensity: 7, range: 8, color: '#ffd070', prio: 1.2, steady: true });
     // the dial: a stone drum on the counter's north side, a ring of brass about it marked round; its sign lower, over it
@@ -3273,6 +3287,7 @@
       w.workshop = { forge: new THREE.Vector3(fx + 0.04, 1.0, fz) };
       const [bx2, bz2] = LG.SHOP_WS.bench;
       partBench(w, bx2, bz2, 0, false, rng);
+      clearBox(w, 0, 0, 0, hx - 1.6, fx + 2.75, 0, fz + 3.35); clearBox(w, 0, 0, 0, bx2 - 1.35, bx2 + 1.35, bz2 - 0.8, bz2 + 0.8);   // (the forge's ground and carpet, the bench's foot)
     }
     {
       // the skill tome: a stele of the training hall's stone, its runes lit blue, a lectern with the book open before it
@@ -3300,6 +3315,7 @@
       w.addLight(sx, 2.2, sz + 1.8, { flame: 0, emit: false, intensity: 2.4, range: 6, color: '#6f90ff', prio: 1.2, steady: true });
       w.addLight(tx, 3.2, tz + 1.8, { flame: 0, emit: false, intensity: 3, range: 7, color: '#a8c0ff', prio: 1.0, steady: true });
       Pr.put(w, 'rug', tx, 0.02, tz + 2.1, 0, 1, { sx: 4.4, sy: 1, sz: 2.2, tint: [0.08, 0.12, 0.3] });
+      clearBox(w, 0, 0, 0, tx - 2.35, tx + 2.35, 0, tz + 3.35);   // (the stele's foot, the lectern's, the carpet)
       Pr.label(w, '📖 スキル強化', tx - 0.3, 4.35, tz - 0.2, face(tx, tz), 3.6, { color: '#a8c4ff', size: 80 });
       w.workshop.tome = new THREE.Vector3(tx, 1.1, tz);
     }
@@ -3314,7 +3330,7 @@
     // behind the weapons, racks of the armoury's and its crates; behind the skills, shelves of books; behind the consumables, barrels
     // and crates; braziers in the four corners
     // (a dressed dummy stops you at its trunk and what it wears, turned as it stands, as the armoury's do: forgeroom.js STAND_BOX)
-    const dressed = (k, x, z, hb) => { const f = face(x, z); if (!Pr.put(w, 'fg_stand_' + k, x, 0, z, f)) return false; const [ha, hd, top] = hb, c = Math.abs(Math.cos(f)), sn = Math.abs(Math.sin(f)); w.addCollider(x - (ha * c + hd * sn), 0.7, z - (ha * sn + hd * c), x + ha * c + hd * sn, top, z + ha * sn + hd * c, { surf: 'wood' }); return true; };
+    const dressed = (k, x, z, hb) => { const f = face(x, z); if (!Pr.put(w, 'fg_stand_' + k, x, 0, z, f)) return false; if (Pr.clearGrass) Pr.clearGrass(w, x, z, 0.55); const [ha, hd, top] = hb, c = Math.abs(Math.cos(f)), sn = Math.abs(Math.sin(f)); w.addCollider(x - (ha * c + hd * sn), 0.7, z - (ha * sn + hd * c), x + ha * c + hd * sn, top, z + ha * sn + hd * c, { surf: 'wood' }); return true; };
     if (dressed('plate', 4.6, 9.4, [0.3, 0.2, 2.0])) {
       dressed('mail', 7.2, 6.6, [0.34, 0.2, 1.97]);
       Pr.put(w, 'fg_helms', 1.6, 0, 13.6, Math.PI / 2); w.addCollider(1.6 - 0.24, 0, 13.6 - 1.0, 1.6 + 0.24, 1.95, 13.6 + 1.0, { surf: 'wood' });

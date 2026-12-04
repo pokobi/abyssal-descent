@@ -48,27 +48,25 @@
     R2['setup_' + kind](c);
   };
 
-  // ---------------- roadside merchant before a boss: talk to buy; mostly healing ----------------
+  // ---------------- roadside merchant before a boss: talk to buy; what guards you (鎧板, 鉄皮の薬, 透明薬, 清めの水: one or two of each) and two throwables ----------------
   R2.setupRoadMerchant = function () {
     const w = G.world; if (!w.roadMerchant) return;
-    const heal = U.shuffle(G.ITEMS.filter((x) => x.sub === 'heal' && x.id !== 'h_fairy')).slice(0, 4);
-    const guard = U.shuffle(G.ITEMS.filter((x) => x.sub === 'guard')).slice(0, 1);
-    const boost = U.shuffle(G.ITEMS.filter((x) => x.sub === 'boost')).slice(0, 1);
-    const gren = U.shuffle(G.ITEMS.filter((x) => x.cat === 'grenade')).slice(0, 1);
-    const stock = [...heal, ...guard, ...boost, ...gren].map((it) => ({ it, n: it.sub === 'heal' ? U.randi(2, 3) : 1, price: GM.price(it.price * 1.15) }));
+    const guard = G.ITEMS.filter((x) => x.sub === 'guard');
+    const gren = U.shuffle(G.ITEMS.filter((x) => x.cat === 'grenade')).slice(0, 2);
+    const stock = [...guard.map((it) => ({ it, n: U.randi(1, 2) })), ...gren.map((it) => ({ it, n: 1 }))].map((s) => Object.assign(s, { price: GM.price(s.it.price * 1.15) }));
     if (G.Run.revivesAllowed() && Math.random() < 0.08) stock.push({ revive: true, n: 1, price: Math.round(GM.revivePrice() * 1.15 / 10) * 10 });
     if (w.stoneVendor && !w._vendSign) { w._vendSign = true; const sp = w.stoneVendor.pos; G.Props.label(w, '🗿 交換石機', sp.x, sp.y + 2.6, sp.z, Math.PI / 2, 3.4, { color: '#d8ffd0' }); }
     // the ancient stone machine: drop coins in, wares roll out (no one tends it)
     const stoneNpc = (def, pos, ev) => w.interactables.push({ type: 'npc', ev, pos: w.stoneVendor.pos.clone(), model: null, used: false });
     (w.stoneVendor ? stoneNpc : npc)(G.ENEMY_BY_ID.shaman_normal, w.roadMerchant, {
       id: 'roadshop', npc: w.stoneVendor ? '古の交換石機' : '道端の薬売り', icon: w.stoneVendor ? '🗿' : '🧳', repeat: true,
-      get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば、品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 薬は多めに持っておきな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
+      get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば、品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 守りの品は揃えておきな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
       opts: () => {
         const out = stock.filter((s) => s.n > 0).map((s) => {
           if (s.revive) return { icon: GM.REVIVE.icon, label: `${GM.REVIVE.name}（${fmt(s.price)}🪙）`, sub: GM.REVIVE.desc, disabled: coins() < s.price, run: () => { pay(s.price); s.n--; P.revives++; G.ui.toast('🪔 魂の灯火が一つ灯った', 'good'); return { reopen: true }; } };
           const S = null;
           const full = !P.canAddItem(s.it.id);
-          return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}/${G.K('item2')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '（インベントリがいっぱい）' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; P.addItem(s.it.id, 1); return { reopen: true }; } };
+          return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '（インベントリがいっぱい）' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; P.addItem(s.it.id, 1); return { reopen: true }; } };
         });
         return out;
       },

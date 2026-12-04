@@ -1,7 +1,7 @@
 'use strict';
 // The travelling merchant's stall after a clear (the mini shop) is one for everyone in co-op (js/coop/shop.js): the same wares on the same stands on every
 // screen, one of each for everyone (bought by one, sold out for all; two at once: the host says who is first, the other pays nothing), each player's own
-// prices, each player's own healing basin, the stall as it stands for one who comes back; the merchant hall stays each one's own.
+// prices, the stall as it stands for one who comes back; the merchant hall stays each one's own.
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -103,16 +103,6 @@ const PORT = +process.env.COOP_PORT || 8971;
       check(await h.eval(sold(2)) && await g.eval(sold(2)), 'the ware both went for is sold out on both screens');
       check((hp > 0) !== (gp > 0), `only one of the two paid for it (host ${hp}, guest ${gp})`);
     } else console.log(`note: ${n} wares on the stall: the two-at-once part is left out`);
-
-    // ---- the healing basin: once each
-    const hurt = 'G.player.hp = Math.round(G.player.stats.maxHp * 0.4); 1';
-    await h.eval(hurt); await g.eval(hurt);
-    for (let k = 0; k < 6 && !(await h.eval('G.game.shop.healUsed')); k++) { await h.eval(press('G.game.shop.healPos', 'G.game.shop.healPos.y - 1.0')); await sleep(700); }
-    check(await h.eval('G.game.shop.healUsed') && await h.eval('G.player.hp > G.player.stats.maxHp * 0.6'), 'the host used the healing basin');
-    await sleep(600);
-    check(!(await g.eval('G.game.shop.healUsed')), 'the guest can still use its own');
-    for (let k = 0; k < 6 && !(await g.eval('G.game.shop.healUsed')); k++) { await g.eval(press('G.game.shop.healPos', 'G.game.shop.healPos.y - 1.0')); await sleep(700); }
-    check(await g.eval('G.game.shop.healUsed') && await g.eval('G.player.hp > G.player.stats.maxHp * 0.6'), 'and did');
 
     // ---- one who comes back is given the stall as it stands
     const soldList = 'JSON.stringify(G.game.shop && G.game.shop.mini ? G.game.shop.offers.map((o) => (o.sold ? 1 : 0)) : null)';

@@ -1,6 +1,6 @@
 'use strict';
 // The warm-up made every shader an area needs before it is shown: after the area's black fade, nothing that turns up later makes the page
-// wait for a new shader (a foe's searchable body and its highlight, the clear, the mini shop with its stands and wares, the healing basin,
+// wait for a new shader (a foe's searchable body and its highlight, the clear, the mini shop with its stands and wares,
 // the boon screen). Also the performance monitor (perfmon.js): a frame made slow on purpose by our own code is reported as JS (it was put
 // on the frame after it before), the whole frame's draw calls are counted, and the report has the GPU time and the browser's own record.
 //   node tests/warm_test.js [fields, default castle,mine]
@@ -55,7 +55,7 @@ window.__wt = (function () {
       await p.until("!G.game._warming && (G.game.state === 'playing' || G.game.state === 'paused')", 30000);
       await p.eval(PAGE);
       await sleep(1200); // (the first frames after the fade)
-      // a foe falls (its body can be searched: the highlight), then the area is cleared: the mini shop, the healing basin, the boon screen
+      // a foe falls (its body can be searched: the highlight), then the area is cleared: the mini shop, the boon screen
       await p.eval("window.__wt.phase = 'body'; 1");
       await p.eval("(() => { const P = G.player, f = P.forward(); f.y = 0; f.normalize(); const e = G.enemies.spawn(G.ENEMY_BY_ID.brute_normal, 5, P.pos.clone().addScaledVector(f, 4), {}); e.hp = 1; G.combat.damageEnemy(e, 50, { src: 'bullet' }); return 1; })()");
       await sleep(1500);
@@ -63,11 +63,10 @@ window.__wt = (function () {
       await p.eval("for (const e of G.enemies.list.slice()) if (e.alive) { e.hp = 0; G.combat.killEnemy(e, { src: 'bullet' }); } if (!G.game.areaCleared) G.game.clearArea({}); 1");
       await sleep(3800);
       const shop = await p.eval("!!(G.game.shop && G.game.shop.offers.length) + ' ' + !!document.querySelector('.bs-cards .card')");
-      await p.eval("(() => { G.player.hp = G.player.stats.maxHp * 0.3; G.game.healHint = true; return 1; })()"); await sleep(800); // (the basin's hint)
       const r = JSON.parse(await p.eval("JSON.stringify(window.__wt.hits)"));
       for (const h of r) { console.log(`      new shader x${h.n} in the ${h.scene} render, ${h.ms} ms (${h.st}, ${h.phase}): ${h.who.join(' | ')}`); if (process.env.WARM_KEYS) for (const k of h.keys) console.log('        key ' + k); }
       const slow = r.filter((h) => h.ms >= 15);
-      check(shop === 'true true' && slow.length === 0, `${f}: after the area's fade, a foe's body, the clear, the mini shop, the basin and the boon screen make no shader on the spot (${r.length} new, ${slow.length} slow; shop/boon ${shop})`);
+      check(shop === 'true true' && slow.length === 0, `${f}: after the area's fade, a foe's body, the clear, the mini shop and the boon screen make no shader on the spot (${r.length} new, ${slow.length} slow; shop/boon ${shop})`);
       await p.eval("G.ui._buffApi && G.ui._buffApi.pick(0); 1"); await sleep(600);
       check(!p.errs.length, `${f}: no page errors ` + p.errs.slice(0, 3).join(' | ').slice(0, 400));
     }

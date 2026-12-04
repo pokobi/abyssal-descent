@@ -10,7 +10,7 @@
     ['weapon', '🔫 武器', () => G.WEAPONS],
     ['melee', '🗡️ 近接武器', () => G.MELEE.filter((m) => !m.legacy)],
     ['attachment', '🔩 アタッチメント', () => G.ATTACHMENTS],
-    ['item', '🧪 アイテム', () => G.ITEMS],
+    ['item', '🧪 アイテム', () => (G.Flask ? [G.Flask.entry()] : []).concat(G.ITEMS)],
     ['armor', '🛡️ 防具', () => G.ARMOR],
     ['valuable', '💰 金品', () => G.VALUABLES],
     ['skill', '🔮 スキル', () => G.SKILLS],
@@ -116,6 +116,7 @@
     if (kind === 'stage') return !!G.save.data.codex.items['stage_' + o.key];
     if (kind === 'buff') return !!c.buffs[o.id];
     if (kind === 'rec') return true;
+    if (o.kind === 'flask') return true;
     return !!c.items[o.id];
   };
   // not yet met: monsters and guardians are hidden completely (name, icon, model, text); everything else is shown as it is
@@ -277,8 +278,10 @@
       { const n = G.ENCH_SLOTS[o.rarity] || 0; html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">${n ? `エンチャントの枠 <b style="color:#c9a0ff">${'✦'.repeat(n)}</b>（${n}つ）。格が高いほど、高い値が出る。防具工房で1枠ずつリロールできる。` : 'エンチャントは付かない。'}</div>`; }
     } else if (tab === 'valuable') {
       html += `<div style="margin-top:8px"><span class="tag">💰 売値 ${U.fmt(o.value)}🪙</span><span class="tag">📐 大きさ ${o.size[0]}×${o.size[1]}</span><span class="tag">⚖️ 商人で売却専用</span></div>`;
+    } else if (tab === 'item' && o.kind === 'flask') {
+      html += `<div><span class="tag">🔑 ${G.K('flask')} で飲む</span><span class="tag">🎒 持ち物の枠を使わない</span></div>`;
     } else if (tab === 'item') {
-      html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→左クリック投擲/右クリック下投げ` : (o.passive ? '常時：持っているだけで発動' : o.kit ? 'インベントリで防具へドラッグ' : `${G.K('item1')} / ${G.K('item2')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
+      html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→左クリック投擲/右クリック下投げ` : (o.passive ? '常時：持っているだけで発動' : o.kit ? 'インベントリで防具へドラッグ' : `${G.K('item1')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
     } else if (tab === 'ult') {
       html += bar('⏳', 'クールタイム', o.cd, 160, o.cd + '秒');
       html += `<div><span class="tag">🔑 ${G.input.skillKey(0)}（アルティメット専用枠）</span>${(() => { const c = G.Classes && G.Classes.LIST.find((x) => x.ult === o.id); return c ? `<span class="tag">🎁 ${c.icon}${c.name}の初期装備</span><span class="tag">🪙 ${U.fmt(o.price)}</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`; })()}</div>`;
@@ -299,7 +302,7 @@
     if (tab === 'weapon') return o.cat;
     if (tab === 'melee') return '近接武器 · ' + o.cat;
     if (tab === 'attachment') return 'アタッチメント';
-    if (tab === 'item') return G.ITEM_CAT[o.cat].name;
+    if (tab === 'item') return o.kind === 'flask' ? '常に持つ' : G.ITEM_CAT[o.cat].name;
     if (tab === 'skill') return 'スキル';
     if (tab === 'ult') return 'アルティメット';
     if (tab === 'enemy') return '魔物' + (o.vicon ? ' ' + o.vicon : '');

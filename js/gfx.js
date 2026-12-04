@@ -3468,8 +3468,40 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // the sleeve of the arm that holds a thing, from the glove's cuff (the origin) back along +z towards the elbow: a cuff turned back,
   // the cloth loose and creased about the forearm
   ITEM.sleeveArm = () => [gq('sleeve', ringTube(-0.004, 0.34, 12, 18, (z, a) => (0.033 + 0.012 * Math.min(1, z / 0.25)) * (1 + 0.06 * Math.sin(a * 4 + z * 50) * Math.min(1, z * 12) + 0.03 * Math.sin(a * 7 - z * 80)) * (0.92 + 0.08 * Math.abs(Math.cos(a))) + (z < 0.03 ? 0.004 * Math.sin(Math.PI * Math.max(0, z) / 0.03) : 0), 6, 16))];
+  // ---- the flask (js/flask.js): a squat bottle of old black glass, blown by hand (a little out of true, a kick in its foot, a ring of
+  // glass laid round its neck), its body caged in pewter against knocks - a band at its foot and one at its shoulder, two straps up its
+  // sides riveted to them, three bars on one strap at the levels of its three draughts; a thong of dark leather wound round its neck, a
+  // cork under a pewter cap (the cap comes off with the cork: tag 'cap'). What is in it stands to the draughts left (itemanim.js) ----
+  ITEM.flask = () => {
+    const body = Geo.lathe([[0.0005, -0.0455], [0.01, -0.0472], [0.02, -0.0498], [0.0265, -0.0505], [0.0296, -0.049], [0.0306, -0.046], [0.031, -0.03], [0.0312, -0.015], [0.0308, 0], [0.03, 0.006],
+      [0.0278, 0.0125], [0.0235, 0.0185], [0.0165, 0.0235], [0.0108, 0.027], [0.0094, 0.031], [0.0092, 0.044], [0.0102, 0.0455], [0.0112, 0.0475], [0.011, 0.0495], [0.0096, 0.0505], [0.007, 0.0505],
+      [0.0068, 0.031], [0.0082, 0.0265], [0.0145, 0.022], [0.0215, 0.017], [0.0258, 0.011], [0.0281, 0.005], [0.0287, 0], [0.029, -0.015], [0.0288, -0.03], [0.0284, -0.0425], [0.0262, -0.0468],
+      [0.019, -0.0474], [0.01, -0.0452], [0.0005, -0.0435]], 30), ps = body.attributes.position;
+    // (blown by hand: the body a little out of round and leaning; the neck true)
+    for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), z = ps.getZ(i), a = Math.atan2(z, x), w = Math.max(0, Math.min(1, (0.024 - y) / 0.02)), k = 1 + w * (0.008 * Math.sin(a * 3 + 1.1) + 0.004 * Math.sin(a * 5 + 0.3)); ps.setXYZ(i, x * k + w * 0.0004, y, z * k); }
+    body.computeVertexNormals();
+    const rim = new THREE.TorusGeometry(0.0097, 0.0015, 6, 22).rotateX(HX).translate(0, 0.0405, 0);
+    // the cage: bands, straps, rivets, the bars of the draughts (on the strap to the right as it is held)
+    const band = (y0, y1, r) => hl([[r - 0.0012, y0], [r + 0.0003, y0 + 0.0003], [r + 0.0008, y0 + 0.0016], [r + 0.0008, y1 - 0.0016], [r + 0.0003, y1 - 0.0003], [r - 0.0012, y1]], 1, 1, 36);
+    const cage = [band(-0.0507, -0.0436, 0.0316), band(-0.0034, 0.0038, 0.0318)];
+    for (const sx of [-1, 1]) {
+      cage.push(rbx(0.0015, 0.044, 0.0056, 0.0005, sx * 0.0322, -0.0215, 0));
+      for (const y of [-0.0472, 0.0002]) cage.push(ball(0.0012, [sx * 0.0331, y, 0], [0.7, 1, 1]));
+    }
+    for (let k = 1; k <= 3; k++) cage.push(rbx(0.0014, 0.0011, 0.0078, 0.0003, 0.0334, -0.0447 + 0.0447 * k / 3 - 0.0006, 0));
+    // the thong round the neck, three turns and its ends hanging
+    const coil = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = t * Math.PI * 6 + 0.4; coil.push([Math.cos(a) * 0.0106, 0.0318 + t * 0.0072, Math.sin(a) * 0.0106]); }
+    const ends = [wire([[0.0096, 0.0392, 0.0042], [0.0128, 0.0352, 0.0072], [0.0142, 0.026, 0.0108], [0.0146, 0.0175, 0.0124]], 0.0011, 4, 10), wire([[0.0101, 0.0386, 0.0026], [0.0134, 0.0338, 0.0042], [0.0158, 0.0262, 0.0062]], 0.0011, 4, 8)];
+    const cap = hl([[0.0005, 0.0583], [0.006, 0.0581], [0.0098, 0.0563], [0.0118, 0.0531], [0.0122, 0.0488], [0.0114, 0.0484], [0.011, 0.0526], [0.009, 0.0554], [0.005, 0.0567], [0.0005, 0.0569]], 1, 1, 20);
+    return [
+      gq('glassDark', [body, rim]),
+      VLIQ([[0.0005, 0.0012], [0.01, 0], [0.019, 0.0012], [0.0258, 0.0024], [0.0276, 0.0042], [0.028, 0.012], [0.028, 0.03], [0.0279, 0.0447], [0.0005, 0.0447]], [0, -0.0447, 0], 28),
+      gq('pewter', cage), gq('leatherDk', [wire(coil, 0.0012, 4, 60)].concat(ends)),
+      gq('cork', corkG(0.0069, 0.047, 0.008)), gq('pewter', cap, 'cap'),
+    ];
+  };
   // which vessel each draught comes in (the rest: the phial)
-  X.VESSEL = { h_elixir: 'phial', h_water: 'ampulla', h_ambrosia: 'stoneware', u_iron: 'tonic', u_invis: 'vial', h_fairy: 'fairy' };
+  X.VESSEL = { h_elixir: 'phial', h_water: 'ampulla', h_ambrosia: 'stoneware', u_iron: 'tonic', u_invis: 'vial', h_fairy: 'fairy', flask: 'flask' };
   // ---- the golden apple: an apple ripened to gold and russet (its skin: appleSkin), its shoulders a little uneven, the hollow of its
   // stalk and its eye with the dry sepals in it, a woody stalk, one leaf with its midrib ----
   ITEM.apple = () => {

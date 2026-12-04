@@ -168,8 +168,9 @@
       this.fitSkills(true);
       this.grenades = { g_frag: 2 };
       this.grenadeSel = 'g_frag';
-      this.inv = { h_bandage: 3, h_medkit: 1 };
-      this.isel = { c1: 'h_bandage', c2: null };
+      this.inv = {};
+      this.isel = { c1: null };
+      this.flask = G.Flask ? G.Flask.MAX : 3; // the flask full (js/flask.js)
       this.dead = false;
       this.phoenixUsed = false;
       this.st = {};
@@ -292,7 +293,7 @@
       for (const it of this.bag.items.slice()) {
         if (it.type !== 'item') continue;
         const k = IV.specOf(it); if (!k) continue;
-        const list = k === 'g' ? [this.spec.g] : [this.spec.c1, this.spec.c2];
+        const list = k === 'g' ? [this.spec.g] : [this.spec.c1];
         for (const c of list) for (const o of c.items) if (it.n > 0 && o.type === it.type && o.id === it.id && o.n < IV.maxStack(o)) { const t = Math.min(IV.maxStack(o) - o.n, it.n); o.n += t; it.n -= t; IV.changed(c); IV.changed(this.bag); }
         if (it.n <= 0) { IV.remove(this.bag, it); continue; }
         IV.remove(this.bag, it);
@@ -708,11 +709,13 @@
       const A = G.abilities, IA = G.ItemAnim, GM = G.game, W = G.weapons, hands = !!keep, cut = [];
       if (keep !== 'reload') for (const w of this.weapons || []) if (w && w.reloading) { if (W.interruptReload) W.interruptReload(w); else { w.reloading = false; w.reloadT = 0; } if (w === this.weapon) cut.push('🔄 リロードを中断'); }
       if (IA && IA.busy && IA.busy()) {   // (an item starting: the one already in the hands is another one, useItemId)
-        const id = A && A.usingId, l = IA.left ? IA.left() : null, it = id && G.ITEM_BY_ID[id];
+        const id = A && A.usingId, l = IA.left ? IA.left() : null, it = id && G.ITEM_BY_ID[id], fl = !!(id && G.Flask && id === G.Flask.ID);
         IA.abort(); if (A) A.usingId = null;
         if (l && l[0] > 0 && id) {
           if (this.healGauge && this.healGauge.id === id) this.healGauge = null;
-          if (G.Inv && G.Inv.give) G.Inv.give(this, 'item', id, 1); if (G.ui.refreshItems) G.ui.refreshItems();
+          // (the flask: a draught is taken from it only when it takes effect, js/flask.js - put down before that, it is as full as it was)
+          if (fl) cut.push(`${G.Flask.icon()} ${G.Flask.NAME}を中断（飲まずにしまった）`);
+          else { if (G.Inv && G.Inv.give) G.Inv.give(this, 'item', id, 1); if (G.ui.refreshItems) G.ui.refreshItems(); }
           if (it) cut.push(`${it.icon} ${it.name}を中断（使わずに戻した）`);
         }
       }

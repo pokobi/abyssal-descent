@@ -368,18 +368,17 @@
     if (m.some((r) => r.indexOf('.') >= 0)) c.mask = m.slice();
     return c;
   };
-  // special slots: 4 cells each for grenades (G), healing (key 4) and support items (key 5); they only accept their own kind
+  // special slots: 4 cells each for grenades (G) and the consumables (key 5); they only accept their own kind (key 4 is the flask's, js/flask.js)
   IV.SPEC = [
     { id: 'g', name: '投擲物', icon: '💣', key: 'grenade' },
     { id: 'c1', name: '消耗品', icon: '🧪', key: 'item1' },
-    { id: 'c2', name: '消耗品', icon: '🧪', key: 'item2' },
   ];
   IV.specOf = function (it) {
     if (!it || it.type !== 'item') return null;
     const d = G.ITEM_BY_ID[it.id]; if (!d || d.passive || d.kit) return null;
     return d.slot === 'g' ? 'g' : 'c';
   };
-  IV.pcs = (P) => (P.spec ? [P.spec.g, P.spec.c1, P.spec.c2] : []).concat(P.bag ? [P.bag] : []);
+  IV.pcs = (P) => (P.spec ? [P.spec.g, P.spec.c1] : []).concat(P.bag ? [P.bag] : []);
   // ---- weapon parts: not in any grid, only a count per rarity (P.parts); they weigh nothing and take no cell ----
   const partR = (id) => (G.Parts ? G.Parts.rOf(id) : null);
   IV.partCount = (P, r) => (P && P.parts && r ? P.parts[r] || 0 : 0);
@@ -411,8 +410,8 @@
     if (it.type === 'part' && P.bag) return IV.addPartItem(P, it) ? 0 : it.n;
     const k = IV.specOf(it);
     if (k && P.spec) {
-      const list = k === 'g' ? [P.spec.g] : [P.spec.c1, P.spec.c2];
-      // top up stacks you already carry (either pocket), then use a free cell
+      const list = k === 'g' ? [P.spec.g] : [P.spec.c1];
+      // top up stacks you already carry, then use a free cell
       for (const c of list) for (const o of c.items) if (it.n > 0 && o.type === it.type && o.id === it.id && o.n < IV.maxStack(o)) { const t = Math.min(IV.maxStack(o) - o.n, it.n); o.n += t; it.n -= t; IV.changed(c); }
       if (it.n <= 0) return 0;
       for (const c of list) if (IV.put(c, it) === 0) return 0;
@@ -642,10 +641,14 @@
       // (each where it lay, when that is free in this bag; the rest after, wherever there is room)
       const late = [];
       for (const o of d.bag) { if (oldPart(o)) continue; if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (IV.fitsAt(P.bag, it, it.x, it.y, it.rot)) P.bag.items.push(it); else late.push(it); }
-      for (const k in d.spec || {}) for (const o of d.spec[k]) { if (oldPart(o)) continue; if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (P.spec[k] && (!P.spec[k].accept || P.spec[k].accept(it)) && IV.fitsAt(P.spec[k], it, it.x, it.y, it.rot)) P.spec[k].items.push(it); else late.push(it); } // (a thing that no longer belongs in that slot, e.g. the forge hammer turned bag tool, goes to the bag)
+      // (a pocket that is no more - the second consumable pocket, key 5, of before the flask: what was in it goes to the bag, and what the
+      // bag has no room for is sold, IV.value, rather than lost: P.soldCoins, game.js applyPlayerSnap pays it)
+      const gone = [];
+      for (const k in d.spec || {}) for (const o of d.spec[k]) { if (oldPart(o)) continue; if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (!P.spec[k]) { gone.push(it); continue; } if ((!P.spec[k].accept || P.spec[k].accept(it)) && IV.fitsAt(P.spec[k], it, it.x, it.y, it.rot)) P.spec[k].items.push(it); else late.push(it); } // (a thing that no longer belongs in that slot, e.g. the forge hammer turned bag tool, goes to the bag)
       for (const k in d.equip || {}) if (d.equip[k] && G.ARMOR_BY_ID[d.equip[k].id]) P.equip[k] = IV.de(d.equip[k]);
       IV.noAuto = true;
       try { for (const it of late) { const n = IV.stow(P, it); if (n > 0) { it.n = n; IV.overflow(P, it); } } } finally { IV.noAuto = false; }
+      for (const it of gone) { delete it.x; delete it.y; const n = IV.put(P.bag, it); if (n > 0) { it.n = n; if (!IV.overflow(P, it)) { P.over.pop(); P.soldCoins = (P.soldCoins || 0) + IV.value(it); } } }
       IV.changed(P.bag);
     }
   };
@@ -672,7 +675,8 @@
   // what a plain one is on the whole, so valuables come this much less often (IV.VAL_W): what a run brings in stays as it was (+-2 %)
   IV.ODD_SHARE = 0.15;
   IV.VAL_W = 0.72;
-  const KIND_W = { chest: { item: 30, grenade: 10, valuable: 32, armor: 18, att: 10 }, corpse: { item: 32, grenade: 10, valuable: 40, armor: 18 }, corpseTiny: { item: 40, grenade: 12, valuable: 40 } };
+  // (item: x0.4 of what it was - 30 / 32 / 40 - when the healing consumables went: the few left would otherwise come about 2.5 times as often)
+  const KIND_W = { chest: { item: 12, grenade: 10, valuable: 32, armor: 18, att: 10 }, corpse: { item: 13, grenade: 10, valuable: 40, armor: 18 }, corpseTiny: { item: 16, grenade: 12, valuable: 40 } };
   IV.fill = function (c, n, src, luck, floor) {
     for (let i = 0; i < n; i++) { const kw = Object.assign({}, KIND_W[src]); kw.valuable *= IV.VAL_W; if (G.Run) kw.valuable *= G.Run.valuableShare(); const it = IV.rollThing(pickR(kw), luck, i === 0 ? floor : 0); IV.put(c, it); }
     return c;

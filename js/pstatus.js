@@ -417,7 +417,10 @@
     // will give, the instant ones and the over-time ones alike. Put down before it takes effect (given back, player.js stopActions), or once it
     // has taken effect (then the HP itself, or the heal-over-time above, carries on), it no longer counts
     { const A = G.abilities, IA = G.ItemAnim, id = A && A.usingId, it = id && G.ITEM_BY_ID[id], lf = it && it.data && it.data.heal > 0 && IA && IA.busy() ? IA.left(id) : null;
-      if (lf && lf[0] > 0) pending += it.data.heal * Math.max(0, 1 + (P.stats.healMul || 0)); }
+      if (lf && lf[0] > 0) pending += it.data.heal * Math.max(0, 1 + (P.stats.healMul || 0));
+      // (the flask: what a draught gives, js/flask.js - its 回復量 already in it)
+      const fl = G.Flask && id === G.Flask.ID && IA && IA.busy() ? IA.left(id) : null;
+      if (fl && fl[0] > 0) pending += G.Flask.amount(P); }
     const mx = P.stats.maxHp;
     if (ghost) {
       // heal-over-time (bandage, regen potion) and a healing item being used: a guide segment shows where the HP bar will end up

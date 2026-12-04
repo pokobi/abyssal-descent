@@ -13,6 +13,7 @@
     h_elixir: 'drink', h_water: 'drink', u_rage: 'drink', u_iron: 'drink', u_focus: 'drink', u_invis: 'drink', h_fairy: 'drink', h_ambrosia: 'drink',
     h_apple: 'eat', h_troll: 'eat', h_herb: 'eat', u_berserk: 'eat',
     u_plate: 'plate',
+    flask: 'drink',   // (the flask, js/flask.js)
   };
   // what is seen, where it is not the kind's own (the timing stays the kind's)
   const LOOK = { h_ambrosia: 'drink' };
@@ -30,7 +31,8 @@
     if (kind === 'bandage' && p && p.has && p.has('d_healboost')) m *= 0.85;   // (治癒の才: the bandage goes on quicker)
     return m;
   };
-  IA.durOf = (id, kind) => { kind = kind || IA.kindOf(id); const d = DUR_ID[id] || DUR[kind] || 1; return kind === 'throw' ? d : d * Math.max(MUL_MIN, IA.useMul(id, kind)); };
+  // (the flask's draught: its own multiplier, js/flask.js F.timeMul - no floor under it)
+  IA.durOf = (id, kind) => { kind = kind || IA.kindOf(id); const d = DUR_ID[id] || DUR[kind] || 1; return kind === 'throw' ? d : id === 'flask' ? d * (G.Flask ? G.Flask.timeMul() : 1) : d * Math.max(MUL_MIN, IA.useMul(id, kind)); };
   // ---- the stages of each motion: where each begins, as a fraction of the motion, and apply: where the effect lands. Every motion
   // below is placed by these numbers alone, so a shorter use shortens every stage alike (none is skipped). IA.stages(id) gives them
   // in seconds: the sounds of a use are laid on the same moments
@@ -63,7 +65,7 @@
     return { plan: planOf(id, kind), dur: r(d), apply: r(pl.apply * d), stages: pl.at.map(([n, f]) => [n, r(f * d)]) };
   };
   // what each draught or dose looks like in its glass: [colour, how much of the light it lets through]. Muted; nothing glows
-  const LIQ = { h_elixir: [0x4e0c10, 0.88], h_water: [0xb4c0b8, 0.32], u_rage: [0x5e2010, 0.86], u_iron: [0x261810, 0.94], u_focus: [0x26344e, 0.82], u_invis: [0xc0c8cc, 0.3], h_fairy: [0xd4d0c4, 0.62], h_regen: [0x5e6c2e, 0.72], u_adren: [0x8e7020, 0.76], h_medkit: [0x6a5a3a, 0.8] };
+  const LIQ = { h_elixir: [0x4e0c10, 0.88], h_water: [0xb4c0b8, 0.32], u_rage: [0x5e2010, 0.86], u_iron: [0x261810, 0.94], u_focus: [0x26344e, 0.82], u_invis: [0xc0c8cc, 0.3], h_fairy: [0xd4d0c4, 0.62], h_regen: [0x5e6c2e, 0.72], u_adren: [0x8e7020, 0.76], h_medkit: [0x6a5a3a, 0.8], flask: [0x4a0a0e, 0.94] };
 
   function mats() {
     if (M) return M;
@@ -93,6 +95,8 @@
       // glass (thick: its inner face is drawn too, what it holds is drawn first), black rubber, ink, the dark inside of a pouch
       glass: mk({ color: 0x3e4842, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false }),
       glassBrown: mk({ color: 0x3a200c, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.6, depthWrite: false }),
+      // the flask's: old bottle glass, near black, olive where the light comes through it (what is in it shows only as a darker level)
+      glassDark: mk({ color: 0x232619, roughness: 0.07, metalness: 0, transparent: true, opacity: 0.5, depthWrite: false }),
       rubber: mk({ color: 0x1e1b18, roughness: 0.75 }), ink: mk({ color: 0x14110e, roughness: 0.6 }), dark: mk({ color: 0x0c0a08, roughness: 1 }),
       // stoneware glazed and bare, cork, sealing wax, string
       glaze: mk(Object.assign({ color: 0xffffff, roughness: 1, metalness: 0 }, sf(it('saltGlaze')))),   // (salt glaze: mottled, its skin like orange peel)
@@ -588,7 +592,9 @@
       const roll = new THREE.Group(); g.add(roll); if (!putG(roll, 'bandage')) cyl(roll, M.cloth, 0.03, 0.06, 0, 0, 0, 0, 0, HX); g.userData.roll = roll;
     } else if (kind === 'drink') {
       const vs = (G.GFX && G.GFX.VESSEL && G.GFX.VESSEL[id]) || 'phial', tg = putG(g, vs, id);
-      if (tg) { g.userData.liq = tg.liq || null; g.userData.cork = (tg['m:cork'] || []).concat(tg['m:wax'] || []); }
+      if (tg) { g.userData.liq = tg.liq || null; g.userData.cork = (tg['m:cork'] || []).concat(tg['m:wax'] || [], tg.cap ? [tg.cap] : []); }
+      // the flask: filled to the draughts left in it (a third for each); the three swallows of a draught take it down by one third
+      if (id === 'flask' && g.userData.liq && G.Flask) { const n = Math.max(0, Math.min(G.Flask.MAX, G.Flask.count())), lq = g.userData.liq; lq.userData.base = n / G.Flask.MAX; lq.scale.y = Math.max(0.001, lq.userData.base); lq.visible = n > 0; g.userData.gulp = n > 0 ? 1 / (3 * n) : 0; }
       else { const lm = liqMat(id); cyl(g, M.glass, 0.028, 0.11); g.userData.liq = cyl(g, lm, 0.024, 0.08, 0, -0.012); g.userData.liq.userData.base = 0.08; cyl(g, M.glass, 0.012, 0.04, 0, 0.07); cyl(g, M.cork, 0.013, 0.018, 0, 0.095); }
     } else if (kind === 'inject') {
       // held in the fist, the needle out past the thumb (the shapes are drawn needle down: turned over): a glass syringe, or the kit's syrette
@@ -663,6 +669,7 @@
   IA.warm = function (p) {
     mats();
     for (const it of G.ITEMS || []) { try { p.add(buildItem(it.cat === 'grenade' ? 'throw' : LOOK[it.id] || IA.kindOf(it.id), it.id)); } catch (e) { /* made when used */ } }
+    try { p.add(buildItem('drink', 'flask')); } catch (e) { /* made when used */ }
     try { const F = foreArm(p, new V3(0, 0, -1), new V3(0, 0, -0.7), new V3(0, 1, 0), 0); putG(F, 'bandWrap'); putG(F, 'bandRoll'); putG(F.userData.hand, 'kit'); } catch (e) { /* made when used */ }
     // (a turning hand's grip (rollTo) worked through in many ways once: its code compiled here, not on the first frame a melee weapon
     // is held, which took 3 ms more)
@@ -953,7 +960,7 @@
       lv += EASE.s(seg(k, a + 0.005, a + 0.06));
     }
     const up = seg(k, A.pop, A.away); if (up > 0.55 && up < 1) g.position.y -= 0.006 * Math.sin(Math.PI * (up - 0.55) / 0.45);   // (the jolt as the cork gives)
-    if (ud.liq && k > A.gulp1 - 0.02) ud.liq.scale.y = (ud.liq.userData.base || 1) * Math.max(0.04, 1 - lv * 0.3);
+    if (ud.liq && k > A.gulp1 - 0.02) ud.liq.scale.y = Math.max(0.001, (ud.liq.userData.base || 1) * Math.max(ud.gulp !== undefined ? 0 : 0.04, 1 - lv * (ud.gulp !== undefined ? ud.gulp : 0.3)));
     const D = c.dr; if (!D) return;
     // (the right hand: in to the cork; holds it and twists it, back and forth; draws it - slowly, then it gives; away with it)
     if (k < A.reach) _o.copy(OFF); else if (k < A.twist) _o.copy(OFF).multiplyScalar(1 - EASE.o(seg(k, A.reach, A.twist)));

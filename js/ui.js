@@ -116,6 +116,12 @@
       UI.dirHits.push({ el: d, pos: srcPos.clone ? srcPos.clone() : srcPos, t: 1.2 });
     }
   };
+  // the flask filled again (js/flask.js F.refill): its tile flares, a slow warm glow round the screen's edge
+  UI.flaskFill = function () {
+    const el = UI.flEl; if (el) { el.classList.remove('fl-fill'); void el.offsetWidth; el.classList.add('fl-fill'); }
+    const f = UI.el.tint; f.style.background = 'radial-gradient(ellipse at center, rgba(90,40,20,0) 55%, rgba(120,58,26,0.32) 100%)';
+    f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity 1.4s'; f.style.opacity = 0;
+  };
   UI.healFlash = function () {
     const f = UI.el.tint; f.style.background = 'radial-gradient(ellipse at center, rgba(40,120,40,0) 50%, rgba(60,160,60,0.35) 100%)';
     f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0;
@@ -273,6 +279,9 @@
     UI.grEl = mk(G.input.tagName('grapple')); UI.setIc(UI.grEl, '⚓'); row.appendChild(UI.grEl);
     const irow = UI.el.itemRow; irow.innerHTML = '';
     UI.gnEl = mk(G.input.tagName('grenade'), true); irow.appendChild(UI.gnEl);
+    // the flask (js/flask.js): its key, its drawing, the draughts left as a count and as three marks, what one gives back now
+    UI.flEl = mk(G.input.tagName('flask'), true); UI.flEl.classList.add('flask'); UI.flEl.title = '薬瓶';
+    UI.flEl.insertAdjacentHTML('beforeend', '<span class="fl-amt"></span><span class="fl-pips"><i></i><i></i><i></i></span>'); irow.appendChild(UI.flEl); UI.flEl._fs = '';
     UI.itEls = [];
     for (const [si, S] of G.ITEM_SLOTS.entries()) { const d = mk(G.input.tagName('item' + (si + 1)), true); d.title = S.name; d.insertAdjacentHTML('beforeend', `<span class="slotcap">${S.icon}</span>`); irow.appendChild(d); UI.itEls.push(d); }
   };
@@ -539,6 +548,19 @@
     const pmax = cap(P.pileCdMax());
     setCd(UI.pileEl, P.pileFree ? 0 : (P.pileCd || 0) / pmax, P.pileFree ? 0 : P.pileCd || 0, P.pileReady());
     sClass(UI.pileEl, 'active-on', !!P.pileState);
+    // the flask's tile: written only when what it shows has changed (the count, what a draught gives)
+    if (UI.flEl && G.Flask) {
+      const F = G.Flask, n = F.count(), amt = F.shown(), k = n + ':' + amt;
+      if (UI.flEl._fs !== k) {
+        UI.flEl._fs = k;
+        UI.setIc(UI.flEl, F.icon());
+        sText(UI.flEl._cnt || (UI.flEl._cnt = UI.flEl.querySelector('.cnt')), '×' + n);
+        sText(UI.flEl._amt || (UI.flEl._amt = UI.flEl.querySelector('.fl-amt')), '+' + amt);
+        UI.flEl.querySelectorAll('.fl-pips i').forEach((e, i) => sClass(e, 'on', i < n));
+        sClass(UI.flEl, 'dry', n <= 0);
+        UI.flEl.title = `薬瓶　残り${n}回（1回で${amt}回復）`;
+      }
+    }
     const lv = P.pileLevel(); sText(UI.pileEl._cnt || (UI.pileEl._cnt = UI.pileEl.querySelector('.cnt')), 'Lv' + (lv + 1));
     // items (throttled)
     slowT -= dt;
@@ -1072,7 +1094,7 @@
         ${k(G.K('grapple'), `グラップル（押し続けて巻き取り / 離すと解除 / ${G.K('jump')}で跳躍解除）`)}${k(G.K('interact'), 'インタラクト（購入・宝箱・出口）')}
         ${k(G.input.skillKey(0), 'アルティメット（CT約2分）')}${k(G.input.skillKeys().join(' / '), 'スキル（インベントリでドラッグして入れ替え）')}
         ${k(G.K('grenade'), '投擲物を投げる（長押しで選択ホイール）')}${k(G.K('cycleGrenade'), '投擲物の切替')}
-        ${k(['item1', 'item2'].map(G.K).join(' / '), '消耗品の使用（どちらの枠にも入る）・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替（ホイールは全武器を順に）')}${k(G.K('status'), '銃1・銃2の入れ替え（インベントリで銃どうしをドラッグ）')}
+        ${k(G.K('flask'), '薬瓶を飲む（3回。守護者を倒すと満ちる）')}${k(G.K('item1'), '消耗品の使用・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替（ホイールは全武器を順に）')}${k(G.K('status'), '銃1・銃2の入れ替え（インベントリで銃どうしをドラッグ）')}
         ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータスの画面（防具・アタッチメントの付け替え、武器1/2の入れ替え、インベントリの整理、加護や効果の一覧）')}${k('Esc / I', 'ポーズ（Iはもう一度押すと再開）')}
       </div>
       <h3>流れ</h3>

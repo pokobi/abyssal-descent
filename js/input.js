@@ -13,7 +13,7 @@
     skill1: ['KeyQ'], skill2: ['KeyX'], skill3: ['KeyZ'], skill4: ['KeyV'],
     // the fourth skill: the mouse's thumb button, Y on the keyboard - both away from the keys pressed while moving
     skill5: ['Mouse4', 'KeyY'],
-    item1: ['Digit4'], item2: ['Digit5'],
+    flask: ['Digit4'], item1: ['Digit5'],
     w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'],
     status: ['Tab'], inventory: ['KeyB'],
   });
@@ -24,7 +24,7 @@
     ['skill1', '🌟 アルティメット'], ['skill2', '✨ スキル1'], ['skill3', '✨ スキル2'], ['skill4', '✨ スキル3'], ['skill5', '✨ スキル4'],
     ['crouch', '🧎 しゃがみ／🔨 パイルドライバー（空中）'], ['grapple', '⚓ グラップル'], ['interact', '✋ インタラクト'], ['reload', '🔄 リロード／🛡️ 防御（近接武器・押している間）'],
     ['grenade', '💣 投擲物'], ['cycleGrenade', '🔁 投擲物の切替'],
-    ['item1', '🧪 消耗品（枠1）'], ['item2', '🧪 消耗品（枠2）'],
+    ['flask', '🧪 薬瓶'], ['item1', '🧪 消耗品'],
     ['jump', '⤴️ ジャンプ'], ['sprint', '🏃 スプリント／歩き'], ['forward', '⬆ 前進'], ['back', '⬇ 後退'], ['left', '⬅ 左'], ['right', '➡ 右'],
     ['inventory', '🎒 インベントリ・ステータス画面（サブキー）'], ['w1', '🔫 武器1'], ['w2', '🔫 武器2'], ['w3', '🗡️ 近接武器'], ['status', '🎒 インベントリ・ステータス画面'],
   ];
@@ -39,6 +39,13 @@
   };
   I.applyBinds = function () {
     const S = G.save && G.save.data && G.save.data.settings;
+    // keys set when there were two consumable pockets (4 and 5): the first pocket's keys are the flask's now, the second's the one pocket's
+    if (S && S.keys && 'item2' in S.keys) {
+      if (S.keys.item1 !== undefined) S.keys.flask = S.keys.item1; else delete S.keys.flask;
+      if (S.keys.item2 !== undefined) S.keys.item1 = S.keys.item2;
+      delete S.keys.item2;
+      try { G.save.write(); } catch (e) { /* ignore */ }
+    }
     if (S && S.keys && Object.values(S.keys).some((v) => typeof v === 'string')) {
       // old saves: one main key per action (taken away from the others); turn them into the two-slot form
       const ov = S.keys, tmp = {};

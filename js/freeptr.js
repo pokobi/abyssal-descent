@@ -40,7 +40,7 @@
     const U = G.ui, out = [];
     if (!U || !U.el) return out;
     (U.abEls || []).forEach((el, i) => out.push([el, bind('skill' + (i + 1))]));
-    out.push([U.pileEl, bind('crouch')], [U.grEl, bind('grapple')], [U.gnEl, bind('grenade')]);
+    out.push([U.pileEl, bind('crouch')], [U.grEl, bind('grapple')], [U.gnEl, bind('grenade')], [U.flEl, bind('flask')]);
     (U.itEls || []).forEach((el, k) => out.push([el, bind('item' + (k + 1))]));
     for (const w of doc.querySelectorAll('#weapon-slots .wslot')) { const n = w.querySelector('b') ? w.querySelector('b').textContent.trim() : ''; out.push([w, /^[1-3]$/.test(n) ? bind('w' + n) : null]); }
     out.push([doc.getElementById('weapon-info'), 'next']);

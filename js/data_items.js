@@ -17,16 +17,10 @@
     ['g_nail', 'grenade', '礫弾', '⛰️', 'uncommon', 140, '炸裂して石礫を撒き散らす地属性の爆弾（半径3.75m・110ダメージ）。', { dmg: 110, r: 3.75, fuse: 1.4 }],
     ['g_shatter', 'grenade', 'シールド粉砕弾', '💠', 'epic', 280, 'シールドに×20のダメージ（半径7m・60ダメージ）。', { dmg: 60, r: 7, fuse: 1.2, shieldMul: 20, emp: true }],
     ['g_dyna', 'grenade', 'ダイナマイト束', '🧨', 'rare', 230, '長い導火線の後、大爆発する（半径7.5m・420ダメージ）。', { dmg: 420, r: 7.5, fuse: 2.6 }],
-    // heals (4-7 utility belt)
-    ['h_bandage', 'heal', '包帯', '🩹', 'common', 60, '2秒かけてHPを30回復。効果中に使うと時間が延びる。', { heal: 30, over: 2 }],
-    ['h_medkit', 'heal', '救急キット', '🧰', 'uncommon', 120, 'HPを70即時回復。', { heal: 70 }],
-    ['h_elixir', 'heal', '生命の霊薬', '🧪', 'epic', 380, 'HPを全回復する。', { heal: 9999 }],
-    ['h_regen', 'heal', '再生の薬', '💉', 'uncommon', 110, '10秒間、毎秒HP9回復。効果中に飲むと時間が延びる。', { heal: 90, over: 10 }],
-    ['h_troll', 'heal', 'トロールの心臓', '🫀', 'legendary', 320, '最大HP+15（永続）、HP40回復。', { heal: 40, maxHp: 15 }],
-    ['h_apple', 'heal', '黄金の林檎', '🍎', 'epic', 320, 'HP50回復＋オーバーシールド40。', { heal: 50, os: 40 }],
+    // the body's own (the healing ones are gone: the flask, js/flask.js, is the one way to mend in a run)
+    ['h_troll', 'heal', 'トロールの心臓', '🫀', 'legendary', 320, '最大HP+15（永続）。', { maxHp: 15 }],
     ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '死亡時にHP全快で復活する（持っていれば自動で使う）。', { revive: true }],
-    ['h_ambrosia', 'heal', '神酒', '🍶', 'legendary', 900, 'HPを全回復する。さらに10秒間、受けたダメージの半分をすぐに回復する。', { heal: 9999, ambrosia: 10 }],
-    ['h_water', 'heal', '清めの水', '⚗️', 'rare', 180, '状態異常を解除してHP10回復。さらに90秒間、状態異常の持続時間-70%・炎上と毒の被ダメ-50%。', { heal: 10, cleanse: true, resist: 90 }],
+    ['h_water', 'util', '清めの水', '⚗️', 'rare', 180, '状態異常を解除する。さらに90秒間、状態異常の持続時間-70%・炎上と毒の被ダメ-50%。', { cleanse: true, resist: 90 }],
     // utilities
     ['u_plate', 'util', '鎧板', '🛡️', 'epic', 280, 'オーバーシールド+50。', { os: 50 }],
     ['u_iron', 'util', '鉄皮の薬', '🪨', 'uncommon', 130, '10秒間、被ダメ-30%。', { temp: { armor: 0.3 }, dur: 10 }],
@@ -38,18 +32,19 @@
   G.ITEM_BY_ID = Object.fromEntries(G.ITEMS.map((i) => [i.id, i]));
   // consumables that were retired (the kit was cut down to what gets used; 2026-11: the grenades 21 -> 12, 鎧板 took in 魔力電池;
   // 2026-12: 鍛冶神の槌, weapons are not forged any more): a held one is turned into coins when a saved run loads (inventory.js IV.load)
-  G.RETIRED_ITEMS = {'u_hammer': 1200, 'g_frag2': 150, 'g_emp': 170, 'g_cluster': 210, 'g_holy': 120, 'g_molotov': 90, 'g_mine': 170, 'g_smoke': 70, 'g_thermite': 200, 'g_decoy': 160, 'h_blood': 110, 'u_battery': 190, 'u_oil_fire': 60, 'u_oil_water': 60, 'u_oil_ice': 60, 'u_oil_volt': 60, 'h_herb': 45, 'u_adren': 120, 'u_rage': 130, 'u_focus': 170, 'u_infinite': 170, 'u_sand': 230, 'u_turret': 210, 'u_doll': 120, 'u_wind': 110, 'u_lucky': 180, 'u_map': 150, 'u_feather': 60, 'u_ward': 210, 'u_ammo': 40, 'u_berserk': 260, 'u_lantern': 280, 'u_whet': 70};
+  G.RETIRED_ITEMS = {'u_hammer': 1200, 'g_frag2': 150, 'g_emp': 170, 'g_cluster': 210, 'g_holy': 120, 'g_molotov': 90, 'g_mine': 170, 'g_smoke': 70, 'g_thermite': 200, 'g_decoy': 160, 'h_blood': 110, 'u_battery': 190, 'u_oil_fire': 60, 'u_oil_water': 60, 'u_oil_ice': 60, 'u_oil_volt': 60, 'h_herb': 45, 'u_adren': 120, 'u_rage': 130, 'u_focus': 170, 'u_infinite': 170, 'u_sand': 230, 'u_turret': 210, 'u_doll': 120, 'u_wind': 110, 'u_lucky': 180, 'u_map': 150, 'u_feather': 60, 'u_ward': 210, 'u_ammo': 40, 'u_berserk': 260, 'u_lantern': 280, 'u_whet': 70,
+    // 2026-12: the healing consumables, put by for the flask (js/flask.js)
+    'h_bandage': 60, 'h_medkit': 120, 'h_elixir': 380, 'h_regen': 110, 'h_apple': 320, 'h_ambrosia': 900};
   G.ITEM_CAT = { grenade: { name: '投擲物', icon: '💣' }, heal: { name: '回復', icon: '❤️' }, util: { name: '補助', icon: '🧰' } };
-  // fixed keys by category: 4 = heal, 5 = guard, 6 = boost, 7 = tools (G = grenades). Hold the key for a selection wheel.
-  // keys 4 and 5 are two identical consumable pockets: any item except grenades goes into either (G = grenades only)
+  // key 5 is the one consumable pocket: any item except grenades goes into it (G = grenades only). Hold the key for a selection wheel.
+  // (key 4 is the flask's: js/flask.js)
   // the fairy bottle (a free revive) is far too strong to be common: whenever a drop / shop roll lands on it, it only stays with this chance
   G.FAIRY_KEEP = 0.01;
   G.thinFairy = (pick) => { let it = pick(); for (let i = 0; i < 6 && it && it.id === 'h_fairy' && Math.random() > G.FAIRY_KEEP; i++) it = pick(); return it; };
   G.ITEM_SLOTS = [
-    { id: 'c1', key: '4', name: '消耗品', icon: '🧪' },
-    { id: 'c2', key: '5', name: '消耗品', icon: '🧪' },
+    { id: 'c1', key: '5', name: '消耗品', icon: '🧪' },
   ];
-  const GUARD = ['u_plate', 'u_iron', 'u_invis'];
+  const GUARD = ['u_plate', 'u_iron', 'u_invis', 'h_water'];
   const TOOL = [];
   // grenades: a much bigger blast and far more damage to enemy shields (the descriptions follow the numbers)
   G.GRENADE_RADIUS_MUL = 1.6; G.GRENADE_SHIELD_MUL = 3;

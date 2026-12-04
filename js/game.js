@@ -959,7 +959,7 @@
     GM.route = []; GM.rewardPending = null;
     GM.enterArea(1, 'combat');
     if (G.Warm && !GM._uiWarmed) { GM._uiWarmed = true; G.Warm.ui(); }
-    setTimeout(() => { G.ui.itemCard(G.ITEM_BY_ID.h_bandage, `[${G.K('item1')} で使用]`, { noBanner: true }); G.ui.itemCard(G.ITEM_BY_ID.h_medkit, `[${G.K('item2')} で使用]`, { noBanner: true }); G.ui.itemCard(G.ITEM_BY_ID.g_frag, `[${G.K('grenade')} で構え→クリックで投擲]`, { noBanner: true }); G.ui.toastSmall(`💡 ${G.K('status')}：インベントリ・装備・ステータス`); }, 3200);
+    setTimeout(() => { if (G.Flask) G.ui.itemCard(G.Flask.card(), `[${G.K('flask')} で飲む]`, { noBanner: true }); G.ui.itemCard(G.ITEM_BY_ID.g_frag, `[${G.K('grenade')} で構え→クリックで投擲]`, { noBanner: true }); G.ui.toastSmall(`💡 ${G.K('status')}：インベントリ・装備・ステータス`); }, 3200);
   };
   // ---------------- attachments: stash & moving between weapons ----------------
   GM.stashAtts = function (w) { if (!w) return; for (const sl in w.atts) if (w.atts[sl]) P.attStash.push(w.atts[sl]); w.atts = {}; w.ver++; };
@@ -1005,7 +1005,7 @@
       wOrder: G.weapons.order().map((t) => (t === 'm' ? 'm' : t ? P.weapons.indexOf(t) : null)),
       melee: { id: P.melee.id, rar: G.armRar(P.melee), kit: P.melee.kit ? 1 : undefined, atts: P.melee.atts && P.melee.atts.core ? { core: P.melee.atts.core } : undefined },
       skills: P.skills.map((s) => (s ? s.id : null)), skillLv: P.skills.map((s) => (s ? s.lv || 0 : 0)), skillKit: P.skills.map((s) => (s && s.kit ? 1 : 0)), pileTome: P.pileTome || 0,
-      grenadeSel: P.grenadeSel, isel: P.isel, invGrid: G.Inv.snap(P),
+      grenadeSel: P.grenadeSel, isel: P.isel, invGrid: G.Inv.snap(P), flask: P.flask,
     };
   };
   GM.saveRun = function (n, kind) {
@@ -1068,7 +1068,7 @@
     P.pileTome = d.pileTome || 0;
     if (P.skills[0] && !P.skills[0].def.ult) { const s = P.skills[0]; const free = P.freeSkill(); if (free) P.skills[free] = s; P.skills[0] = null; }
     if (!P.skills[0]) { P.skills[0] = G.abilities.makeSlot(G.Classes ? G.Classes.of(P.cls).ult : G.DEFAULT_ULT); P.skills[0].kit = true; }
-    P.retiredCoins = 0;
+    P.retiredCoins = 0; P.soldCoins = 0;
     if (d.invGrid) G.Inv.load(P, d.invGrid);
     else {
       // older saves: rebuild the bag from the item counts
@@ -1082,8 +1082,13 @@
     }
     if (P.retiredCoins > 0 && GM.run) { const rc = P.retiredCoins; GM.run.coins += rc; setTimeout(() => G.ui.toast(`🪙 失われた消耗品の代わりに ${rc} コインを受け取った`, 'good'), 1500); }
     P.retiredCoins = 0;
+    // (what the bag had no room for from a pocket that is no more, sold: inventory.js IV.load)
+    if (P.soldCoins > 0 && GM.run) { const sc = P.soldCoins; GM.run.coins += sc; setTimeout(() => G.ui.toast(`🪙 バッグに入らない消耗品を売り、${sc} コインを受け取った`, 'good'), 1700); }
+    P.soldCoins = 0;
     P.grenadeSel = d.grenadeSel || Object.keys(P.grenades)[0] || 'g_frag';
-    P.isel = Object.assign({ c1: null, c2: null }, d.isel && d.isel.c1 !== undefined ? d.isel : {});
+    P.isel = { c1: d.isel && d.isel.c1 !== undefined ? d.isel.c1 : null };
+    // the flask's draughts left (a save from before the flask: full)
+    P.flask = G.Flask ? G.Flask.load(d.flask) : 3;
     P.revives = d.revives ?? 3;
     P.recalc();
     P.hp = Math.min(P.stats.maxHp, d.hp || P.stats.maxHp); P.os = d.os || 0; P.tShields = (d.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));
@@ -1644,6 +1649,8 @@
       for (const s of P.skills) if (s && (s.lv || 0) < A.MAXLV) { s.lv = (s.lv || 0) + 1; s.maxCd = A.cdOf(s); up.push(s); }
       if (P.buffState.d_secondwind) P.buffState.d_secondwind.used = 0; // 不屈 (the boon): spent, it comes back with a guardian's fall
       if (up.length) setTimeout(() => { G.sfx.magic(P.pos, 'holy'); G.ui.toast(`📘 守護者の力が宿り、スキル・アルティメットが全て Lv+1（${up.map((s) => s.def.name + ' ' + A.lvText(s)).join('、')}）`, 'good'); }, 1000);
+      // and the flask is full again, the HP with it (one who is down is not: js/flask.js)
+      if (G.Flask) G.Flask.refill();
     }
     if (bossKill && pay && G.Run.revivesAllowed()) { P.revives++; setTimeout(() => G.ui.toast(`🪔 守護者の魂を奪い、魂の灯火が一つ灯った（${P.revives}灯）`, 'good'), 1200); }
     const O = GM.objective; if (O) O.done = true;
@@ -2538,7 +2545,7 @@
       cat = `${G.ITEM_CAT[ob.cat].icon} ${G.ITEM_CAT[ob.cat].name}`;
       if (!P.canAddItem(ob.id)) note = '⚠ インベントリがいっぱいで持てない';
       const have = ob.cat === 'grenade' ? P.grenades[ob.id] || 0 : P.itemCount(ob.id);
-      if (ob.slot === 'c') cat += `　[${G.K('item1')} / ${G.K('item2')}キー: 消耗品]`; else if (ob.passive) cat += '　[常時：持っているだけで発動]'; else if (ob.kit) cat += '　[インベントリで防具へドラッグして修復]';
+      if (ob.slot === 'c') cat += `　[${G.K('item1')}キー: 消耗品]`; else if (ob.passive) cat += '　[常時：持っているだけで発動]'; else if (ob.kit) cat += '　[インベントリで防具へドラッグして修復]';
       if (have) note += ` 所持 ×${have}`;
     } else if (o.kind === 'ult') {
       cat = `🌟 アルティメット（${G.input.skillKey(0)}） · CT ${ob.cd}秒`;

@@ -28,7 +28,7 @@
     const M = G.Meta;
     if (!M || !M.kitOf) return { a: '', g: '', m: '', i: '' };
     const k = M.kitOf(cls);
-    return { a: (k.armor || []).join(), g: JSON.stringify([k.gun, k.atts || {}]), m: String(k.melee || ''), i: JSON.stringify([k.gren || null, M.has ? M.has('potion') : 0]) };
+    return { a: (k.armor || []).join(), g: JSON.stringify([k.gun, k.atts || {}]), m: String(k.melee || ''), i: JSON.stringify([k.gren || null, 0]) }; // (the 0: where 最初の回復薬 stood, kept so a kit recorded before is still the same)
   };
   const sameSig = (a, b) => !!a && !!b && a.a === b.a && a.g === b.g && a.m === b.m && a.i === b.i;
 
@@ -135,7 +135,7 @@
       } else if (d < 0) I.stow(P, I.make('item', id, -d));
     }
     if (s.grenadeSel && counts(P)[s.grenadeSel] > 0) P.grenadeSel = s.grenadeSel;
-    if (s.isel && typeof s.isel === 'object') P.isel = { c1: s.isel.c1 || null, c2: s.isel.c2 || null };
+    if (s.isel && typeof s.isel === 'object') P.isel = { c1: s.isel.c1 || null };
     for (const c of I.pcs(P)) I.changed(c);
     P.recalc(); P.hp = P.stats.maxHp;
     Wp.dirty = true;

@@ -37,7 +37,7 @@ const PORT = +process.env.COOP_PORT || 9930;
 
     // ---- 鎧 and HP強化 stack 3 times; the other stat boons still 5; a save holding 5 keeps them
     r = await J(p, `const B = G.BUFF_BY_ID, P = G.player, ids = ['s_armor_1', 's_armor_2', 's_armor_3', 's_maxHp_1', 's_maxHp_2', 's_maxHp_3'];
-      const max = ids.map((id) => B[id].max), other = ['s_dmg_1', 's_hpRegen_3', 's_cdr_2'].map((id) => B[id].max);
+      const max = ids.map((id) => B[id].max), other = ['s_dmg_1', 's_critChance_3', 's_cdr_2'].map((id) => B[id].max);
       T.bare(); const hp0 = P.stats.maxHp, ar0 = P.stats.armor; for (const id of ids) P.buffs.set(id, 3); P.recalc();
       let offered = 0; for (let i = 0; i < 300; i++) for (const b of G.game.rollBuffs(4, i % 2 === 0)) if (ids.includes(b.id)) offered++;
       const at3 = { armor: +(P.stats.armor - ar0).toFixed(4), hp: P.stats.maxHp - hp0 };

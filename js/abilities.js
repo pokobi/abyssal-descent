@@ -1130,11 +1130,12 @@
   };
 
   // ---------------- item keys: tap = use the selected item, hold = selection wheel ----------------
-  const SLOTKEYS = [['grenade', 'g'], ['item1', 'c1'], ['item2', 'c2']];
+  const SLOTKEYS = [['grenade', 'g'], ['item1', 'c1']];
   A.press = null;
   A.wheelOpen = () => !!(A.press && A.press.wheel);
   A.updateItemKeys = function (dt) {
     if (I.hit('cycleGrenade')) A.cycleGrenade();
+    if (I.hit('flask') && !A.press && G.Flask) G.Flask.use();   // (the flask: a tap drinks, js/flask.js)
     if (!A.press) for (const [act, slot] of SLOTKEYS) if (I.hit(act)) { A.press = { act, slot, t: 0 }; break; }
     const pr = A.press; if (!pr) return;
     if (I.down(pr.act)) {

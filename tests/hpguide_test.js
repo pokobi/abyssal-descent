@@ -56,15 +56,15 @@ window.T = {
     const hit = await J(p, "const P = G.player, h0 = P.hp; G.combat.damagePlayer(30, { src: 'melee' }); return h0 - P.hp;");
     await p.frames(3);
     r = await J(p, 'return T.read();');
-    const want = r.s.acc * 0.4 * r.hm / r.max * 100;
+    const want = r.s.acc * 0.12 * r.hm / r.max * 100;
     check(hit > 0 && near(r.s.acc, hit, 0.01), `the damage taken is gathered (${hit.toFixed(1)} taken, acc ${(r.s.acc || 0).toFixed(1)})`);
-    check(r.bands.length === 1 && near(r.bands[0].w, want, 0.3) && near(r.bands[0].left, r.hp / r.max * 100, 0.3), `the band is 40% of it, from the end of the fill (${JSON.stringify(r.bands)}; want width ${want.toFixed(2)}%)`);
+    check(r.bands.length === 1 && near(r.bands[0].w, want, 0.3) && near(r.bands[0].left, r.hp / r.max * 100, 0.3), `the band is 12% of it, from the end of the fill (${JSON.stringify(r.bands)}; want width ${want.toFixed(2)}%)`);
     check(r.rows.length === 1 && r.bands.length === 1 && near(r.rows[0].left, r.bands[0].left, 0.05) && near(r.rows[0].w, r.bands[0].w * (r.s.t || 0) / 10, 0.4), `the line along the band's foot follows the 10 s (${JSON.stringify(r.rows)}, band ${r.bands[0] && r.bands[0].w}%, t ${(r.s.t || 0).toFixed(2)} s)`);
     { await J(p, "G.player.buffState.r_myth1.t = 8; return 1;"); await p.frames(2); const r2 = await J(p, 'return T.read();'); check(r2.rows.length === 1 && r2.bands.length === 1 && near(r2.rows[0].w, r2.bands[0].w * r2.s.t / 10, 0.4), `nearer the turn, the line is longer (${r2.rows[0] && r2.rows[0].w.toFixed(2)}% of a ${r2.bands[0] && r2.bands[0].w.toFixed(2)}% band, t ${r2.s.t.toFixed(2)})`); }
     const before = await J(p, "const s = G.player.buffState.r_myth1; s.t = 9.9; return { hp: G.player.hp, acc: s.acc, fired: G.HpGuide.fired };");
     await p.gameFor(0.4);
     r = await J(p, 'return T.read();');
-    check(near(r.hp - before.hp, before.acc * 0.4 * r.hm, 0.6), `the turn heals what the band showed (+${(r.hp - before.hp).toFixed(1)}, band promised ${(before.acc * 0.4 * r.hm).toFixed(1)})`);
+    check(near(r.hp - before.hp, before.acc * 0.12 * r.hm, 0.6), `the turn heals what the band showed (+${(r.hp - before.hp).toFixed(1)}, band promised ${(before.acc * 0.12 * r.hm).toFixed(1)})`);
     check(!r.bands.length && r.fired > before.fired, `the band goes into the bar (bands ${r.bands.length}, fired ${before.fired} -> ${r.fired})`);
     check(await p.eval("!!document.querySelector('.hpg-melt.go')"), 'the melting flash was started over the healed part');
 
@@ -93,10 +93,10 @@ window.T = {
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && near(r.marks[0].at, 50, 0.01) && /\bon\b/.test(r.marks[0].cls), `背水: a notch at 50%, lit below it (${JSON.stringify(r.marks)})`);
 
-    // ---- 生命の泉 and 魔力障壁 wait for a time with nothing promised: they draw nothing
-    await J(p, "T.reset(); G.player.perks = []; T.give(['d_spring', 'd_shieldregen']); G.player.hp = G.player.stats.maxHp * 0.5; G.player.lastHurtT = G.game.time - 1.5; return 1;"); await p.frames(2);
+    // ---- 魔力障壁 waits for a time with nothing promised: it draws nothing
+    await J(p, "T.reset(); G.player.perks = []; T.give(['d_shieldregen']); G.player.hp = G.player.stats.maxHp * 0.5; G.player.lastHurtT = G.game.time - 1.5; return 1;"); await p.frames(2);
     r = await J(p, 'return T.read();');
-    check(!r.bands.length && !r.rows.length && !r.marks.length, `生命の泉 and 魔力障壁: nothing on the bar (${JSON.stringify([r.bands, r.rows, r.marks])})`);
+    check(!r.bands.length && !r.rows.length && !r.marks.length, `魔力障壁: nothing on the bar (${JSON.stringify([r.bands, r.rows, r.marks])})`);
 
     // ---- healing over time (a potion's regen): the band is what is left of it
     await J(p, "T.reset(); G.player.hp = G.player.stats.maxHp * 0.3; G.combat.temp('regen_h_regen', 10, { hpRegen: 3 }, '💉'); return 1;"); await p.frames(3);

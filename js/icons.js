@@ -1040,6 +1040,18 @@
   II.v_heart = [L(PG(256, 60, 380, 130, 430, 280, 360, 430, 220, 460, 110, 360, 90, 200, 160, 110), '#3a0e10'), L(PG(256, 60, 380, 130, 300, 240, 200, 200, 160, 110), '#5e1618'), L(PG(380, 130, 430, 280, 300, 240), '#4a1214'), L(PG(200, 200, 300, 240, 360, 430, 220, 460), '#2c0a0c')];
   // the primordial relic: an ancient jar of clay
   II.v_relic = [{ d: PATHS['amphora'] || '', c: '#8a6a4a' }];
+  // the flask (js/flask.js): a squat bottle of black glass caged in pewter, a dark draught in it to its shoulder, a thong round its neck,
+  // the cork under a pewter cap, three bars on its right strap
+  II.flask = [
+    L('M150 236C150 214 176 204 206 196C222 186 226 172 226 150L286 150C286 172 290 186 306 196C336 204 362 214 362 236L362 448C362 466 348 476 330 476L182 476C164 476 150 466 150 448Z', '#1e2016'),
+    L('M166 262L346 262L346 442C346 454 338 460 326 460L186 460C174 460 166 454 166 442Z', '#4e1012'),
+    L(R(176, 270, 20, 172, 9), '#a24a3a', { o: 0.35 }), L(R(176, 214, 16, 40, 7), '#8a8c78', { o: 0.4 }),
+    L(R(140, 444, 232, 34, 10), '#7a786e'), L(R(140, 226, 232, 26, 9), '#7a786e'),
+    L(R(136, 240, 20, 214, 6), '#6c6a62'), L(R(356, 240, 20, 214, 6), '#6c6a62'),
+    ...[300, 350, 400].map((y) => L(R(350, y, 34, 10, 3), '#a6a49a')),
+    L(R(214, 158, 84, 26, 10), '#3a2418'), L(R(206, 120, 100, 20, 8), '#2a2c20'),
+    L(R(222, 74, 68, 52, 10), '#8e6c48'), L(R(210, 52, 92, 34, 12), '#8a8880'),
+  ];
   IC.itemIcons = II;
   IC.applyData = function () {
     IC.def('ui:os', OS());
@@ -1075,6 +1087,7 @@
       if (d) { IC.def('item:' + it.id, d); it.icon = IC.ch('item:' + it.id, it.icon); }
       else if (x && PATHS[x[0]]) { IC.def('item:' + it.id, [big(x[0], x[1])]); it.icon = IC.ch('item:' + it.id, it.icon); }
     }
+    IC.def('item:flask', II.flask, '🧪');
     if (G.ARMOR_SLOTS) for (const s of G.ARMOR_SLOTS) { const n = ARMOR[s.id] && ARMOR[s.id].plate; if (n) { IC.def('aslot:' + s.id, [big(n, '#9a8a70')]); s.icon = IC.ch('aslot:' + s.id, s.icon); } }
   };
   IC.warm = function () {

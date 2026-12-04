@@ -114,10 +114,10 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'shader_page.js'), 'utf8');
             await step(`enter ${f}${blue ? ' blue' : ''}`, `G.Run.blueForce = ${blue}; G.Sky.force = null; return 1`, 0);
             await enter(f, 'combat', n);
             want.push(f); got.push(await step(`in ${f}${blue ? ' blue' : ''}`, 'return G.world.field', 1500));
-            // the area's foes come and fight (god mode), then all fall; the clear: the mini shop, the basin, the boon screen
+            // the area's foes come and fight (god mode), then all fall; the clear: the mini shop, the boon screen
             await step(`fight ${f}`, 'G.game.dev = { god: true, speed: 1 }; return G.enemies.list.length', 4500);
             await step(`clear ${f}`, "WP.killAll('bullet'); if (!G.game.areaCleared) G.game.clearArea({}); return 1", 3500);
-            await step(`boon ${f}`, "G.ui._buffApi && G.ui._buffApi.pick(0); WP.play(); G.player.hp = G.player.stats.maxHp * 0.3; G.game.healHint = true; return 1", 1500);
+            await step(`boon ${f}`, "G.ui._buffApi && G.ui._buffApi.pick(0); WP.play(); G.player.hp = G.player.stats.maxHp * 0.3; return 1", 1500);
           }
         }
         await step('blue off', 'G.Run.blueForce = null; return 1', 0);

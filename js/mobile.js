@@ -34,7 +34,7 @@
   // texts that name a key ("[4 で使用]", "Tab で…") name the on-screen button instead
   // (the four ways of the stick are one control: texts that list all four, "WASD", say "スティック" once - back / left / right name nothing)
   const TOUCH_NAME = { forward: 'スティック', back: '', left: '', right: '', jump: 'ジャンプボタン', sprint: 'スティック全押し', crouch: 'しゃがみ', reload: 'リロード',
-    interact: '対象をタップ', grapple: 'グラップル', grenade: '投擲', cycleGrenade: '投擲の長押し', skill1: 'ULT', skill2: 'スキル1', skill3: 'スキル2', skill4: 'スキル3', skill5: 'スキル4', item1: '消耗品1', item2: '消耗品2',
+    interact: '対象をタップ', grapple: 'グラップル', grenade: '投擲', cycleGrenade: '投擲の長押し', skill1: 'ULT', skill2: 'スキル1', skill3: 'スキル2', skill4: 'スキル3', skill5: 'スキル4', flask: '薬瓶', item1: '消耗品',
     w1: '武器1', w2: '武器2', w3: '近接', status: 'バッグ', inventory: 'バッグ', ping: 'ピン' };
   const keyName0 = I.keyName;
   I.keyName = (a) => (a in TOUCH_NAME ? TOUCH_NAME[a] : keyName0(a));
@@ -260,6 +260,7 @@
     if (ab === U.pileEl) return bind('crouch');
     if (ab === U.grEl) return bind('grapple');
     if (ab === U.gnEl) return bind('grenade');
+    if (ab === U.flEl) return bind('flask');
     const k = U.itEls ? U.itEls.indexOf(ab) : -1;
     return k >= 0 ? bind('item' + (k + 1)) : null;
   };
@@ -341,8 +342,9 @@
     { id: 's2', t: 'スキル2', g: 0, get: () => G.ui.abEls && G.ui.abEls[2] }, { id: 's3', t: 'スキル3', g: 0, get: () => G.ui.abEls && G.ui.abEls[3] },
     { id: 's4', t: 'スキル4', g: 0, get: () => G.ui.abEls && G.ui.abEls[4] },
     { id: 'pile', t: 'パイル', g: 1, get: () => G.ui.pileEl }, { id: 'grap', t: 'グラップル', g: 1, get: () => G.ui.grEl },
-    { id: 'gren', t: '投擲', g: 2, get: () => G.ui.gnEl }, { id: 'it1', t: '消耗品1', g: 2, get: () => G.ui.itEls && G.ui.itEls[0] },
-    { id: 'it2', t: '消耗品2', g: 2, get: () => G.ui.itEls && G.ui.itEls[1] },
+    // (the flask on what was the first consumable's button, the one pocket on the second's: a place the player set for them is kept)
+    { id: 'gren', t: '投擲', g: 2, get: () => G.ui.gnEl }, { id: 'it1', t: '薬瓶', g: 2, get: () => G.ui.flEl },
+    { id: 'it2', t: '消耗品', g: 2, get: () => G.ui.itEls && G.ui.itEls[0] },
   ].map((t) => Object.assign(t, { side: 'c', s: 36, x: 0, by: 22, lbl: t.t, tile: true }));
   // the screen's safe area in px (the notch, the rounded corners, the home bar): read from CSS env() through a hidden probe
   const sa = { l: 0, r: 0, t: 0, b: 0 };
@@ -662,7 +664,7 @@
       + k('パイル', '空中でパイルドライバー') + k('リロード', 'リロード／近接武器では押している間 防御（正面の攻撃を軽減）')
       + k('グラップル', '押している間 巻き取り／離すと解除／ジャンプで跳躍解除') + k('画面の物をタップ', '調べる・宝箱・商人・扉（設定の「ボタン配置」で調べるボタンも出せる）')
       + k('アルティメット・スキル1〜3', 'スキル（インベントリで入れ替え）') + k('投擲', '投擲物を構える → 射撃で投げる／長押しで選択ホイール')
-      + k('消耗品1・2', '使う／長押しで選択ホイール（指を動かして選ぶ）') + k('右上の武器の枠', '武器の持ち替え（弾数の表示をタップで順に）')
+      + k('薬瓶', '飲む（3回。守護者を倒すと満ちる）') + k('消耗品', '使う／長押しで選択ホイール（指を動かして選ぶ）') + k('右上の武器の枠', '武器の持ち替え（弾数の表示をタップで順に）')
       + k('バッグ', 'インベントリ・装備・ステータス（防具・アタッチメントの付け替え）') + k('バッグの中', 'ドラッグで移動／長押しでメニュー（使う・装着・分ける など）／2回タップで反対側へ移す・使う／持ったまま2本目の指でタップで回転') + k('ポーズ', 'ポーズ（図鑑・設定・操作方法）')
       + (bind('ping') ? k('ピン', '見ている所に印を付ける') : '');
   };

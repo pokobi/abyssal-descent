@@ -55,9 +55,9 @@ const PORT = +process.env.COOP_PORT || 9991;
     const J = async (code) => { const r = await run(code); try { return JSON.parse(r); } catch (e) { console.log('      ' + r); return null; } };
 
     // ---- the cards: two effects, the stronger values, marked mythic ----
-    const STAT = { head1: 'statusRes', head2: 'blastRes', chest1: 'maxHp', chest2: 'dotRes', legs1: 'hpRegen', legs2: 'sprintRamp', hands1: 'recoil', hands2: 'meleeCd', feet1: 'slideBoost', feet2: 'airControl' };
-    const MV = { head1: 0.4, head2: 0.25, chest1: 35, chest2: 0.35, legs1: 1.5, legs2: 0.08, hands1: -0.3, hands2: 0.35, feet1: 0.5, feet2: 0.8 };
-    const LV = { head1: 0.2, head2: 0.12, chest1: 15, chest2: 0.18, legs1: 0.6, legs2: 0.05, hands1: -0.15, hands2: 0.2, feet1: 0.25, feet2: 0.4 };
+    const STAT = { head1: 'statusRes', head2: 'blastRes', chest1: 'maxHp', chest2: 'dotRes', legs1: 'flaskTime', legs2: 'sprintRamp', hands1: 'recoil', hands2: 'meleeCd', feet1: 'slideBoost', feet2: 'airControl' };
+    const MV = { head1: 0.4, head2: 0.25, chest1: 35, chest2: 0.35, legs1: -0.4, legs2: 0.08, hands1: -0.3, hands2: 0.35, feet1: 0.5, feet2: 0.8 };
+    const LV = { head1: 0.2, head2: 0.12, chest1: 15, chest2: 0.18, legs1: -0.2, legs2: 0.05, hands1: -0.15, hands2: 0.2, feet1: 0.25, feet2: 0.4 };
     const cards = await J(`JSON.stringify(G.ARMOR.filter((d) => ['epic', 'legendary', 'mythic'].includes(d.rarity)).map((d) => [d.slot, d.rarity, G.armorFixed(d).map((f) => [f.id, Object.keys(f.mods)[0], Object.values(f.mods)[0], !!f.mythic, G.armorFixedText(f)])]))`);
     let bad = [];
     for (const [slot, r, fx] of cards || []) {
@@ -68,7 +68,7 @@ const PORT = +process.env.COOP_PORT || 9991;
     check(!!cards && cards.length === 75 && !bad.length, `fixed effects: epic the first, legendary both (plain values), ミシック both at the stronger values and marked mythic, nothing more (${bad.slice(0, 2).join(' ')})`);
     const txt = await J(`JSON.stringify(G.armorFixed(G.ARMOR_BY_ID.ar_legs_cloth_mythic).map(G.armorFixedText))`);
     console.log('      ' + JSON.stringify(txt));
-    check(!!txt && txt[0] === '毎秒HP+1.5回復' && txt[1] === 'スプリント開始から1秒ごとに移動速度+8%（最大+24%）', 'the text is the plain effect\'s, with the bigger numbers');
+    check(!!txt && txt[0] === '薬瓶を飲む時間-40%' && txt[1] === 'スプリント開始から1秒ごとに移動速度+8%（最大+24%）', 'the text is the plain effect\'s, with the bigger numbers');
 
     // ---- worn: the stats take exactly the mythic values; legendary its own; broken nothing ----
     const stats = await J(`(() => { const P = G.player, out = {}; MT.reset(); const base = Object.assign({}, P.stats);

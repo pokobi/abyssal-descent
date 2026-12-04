@@ -146,12 +146,12 @@ function audit(o) {
   }
   // ================= shopview: every ware of the merchant's hall seen from where you stand to buy it (3-6 m out in front of its stall,
   // straight on and 35 degrees to either side, at eye height): nothing of the hall in between
-  // ================= mini: the mini shop after a fight (three stands and the basin, areas.js AR.miniPlace): nothing drawn in the room
+  // ================= mini: the mini shop after a fight (three stands and the place kept bare beside them, areas.js AR.miniPlace): nothing drawn in the room
   // each takes (up to above the head) nor in front of it where you stand
   if (o.only === 'mini') {
     const d0 = (w.miniSlots || []).map((q) => [q.x, q.z]);
     G.Areas.miniPlace(w);
-    const pieces = (w.miniSlots || []).map((q, k) => ({ k: 'stand' + (k + 1), x: q.x, z: q.z, f: q.y - 1.15 })).concat(w.miniHeal ? [{ k: 'basin', x: w.miniHeal.x, z: w.miniHeal.z, f: w.miniHeal.y }] : []);
+    const pieces = (w.miniSlots || []).map((q, k) => ({ k: 'stand' + (k + 1), x: q.x, z: q.z, f: q.y - 1.15 })).concat(w.miniHeal ? [{ k: 'bare', x: w.miniHeal.x, z: w.miniHeal.z, f: w.miniHeal.y }] : []);
     const out = [];
     for (const q of pieces) {
       let hits = 0; const y0 = q.f + 0.2, y1 = q.f + 2.4;

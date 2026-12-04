@@ -2304,6 +2304,15 @@
     nz({ t: t + 0.05, f: [['bandpass', 1200, 3]], g: 0.15, a: 0.05, d: 0.25, to: out }); // liquid
     tn({ t, f0: 330, f1: 440, d: 0.5, g: 0.05, to: out });
   };
+  // the flask filled again by a guardian's fall (js/flask.js): a low welling - a slow swell of dark liquid rising in a bottle (a falling
+  // band of noise, the bottle's note climbing as it fills), and the thick glass ringing once, softly, as it brims
+  A.flaskFill = function () {
+    if (!ctx) return;
+    const t = ctx.currentTime, out = dest(null, 0.35); out.gain.value = 0.55;
+    nz({ t, buf: 'pink', f: [['bandpass', 380, 1.4, 900, 1.1]], g: 0.22, a: 0.35, d: 1.2, to: out });
+    tn({ t: t + 0.05, f0: 140, f1: 260, fd: 1.1, a: 0.3, d: 1.2, g: 0.12, to: out });
+    for (const [f, g, d] of [[1180, 0.07, 1.6], [2510, 0.035, 1.1], [3890, 0.016, 0.7]]) tn({ t: t + 1.05, f0: f, f1: f * 0.997, a: 0.004, d, g, to: out });
+  };
   A.drink = function () {
     if (!ctx) return;
     // (an item in the hands has sounds of its own for its whole use, the swallows of a draught among them: the old gulp, laid over them

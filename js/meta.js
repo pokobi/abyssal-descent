@@ -47,7 +47,6 @@
     { id: 'hp', icon: '❤️', name: '頑健', desc: '最大HP +5／+10／+15', steps: ['+5', '+10', '+15'], amount: [0, 5, 10, 15], price: [80, 140, 220] },
     { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [80, 140, 220] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
-    { id: 'potion', icon: '🧰', name: '最初の回復薬', desc: '救急キットを1つ多く持って出発する', price: [80] },
     { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'エリアごとに、防具工房での最初のエンチャントのリロールが無料', price: [120] },
     { id: 'freeShop', icon: '🎲', name: 'ショップの品の入れ替え', desc: 'エリアごとに、ショップの品揃えの最初の入れ替えが無料', price: [120] },
   ];
@@ -281,7 +280,6 @@
     }
     const IV = G.Inv;
     if (k.gren && IV) { IV.stow(P, IV.make('item', k.gren.id, k.gren.n)); changed = true; }
-    if (m.buy.potion && IV) { IV.stow(P, IV.make('item', 'h_medkit', m.buy.potion)); changed = true; }
     // what is given once a run (a resumed run, a lantern's restart, a co-op player coming back keep what they had): the coins, the boon
     const GM = G.game, run = GM && GM.run;
     if (run && !run.metaKit && !hall) {
@@ -507,7 +505,9 @@
   // Items taken off the shelf (the fifth skill slot: every player has it now, Player.maxSkills; the third card of the 秘伝の書, 2026-12-04):
   // one bought in an older save is refunded once, as it is read - the points come back whole (what is spent is counted from M.COMMON, so
   // the mark alone is left to take away), and the mark goes. The price paid (M.GONE's) is kept as m.back until the hall has said so once.
-  M.GONE = { slot5: [], tome: [300] };
+  // (最初の回復薬, potion: 2026-12, the healing consumables gave way to the flask, js/flask.js)
+  M.GONE = { slot5: [], tome: [300], potion: [80] };
+  const GONE_NAME = { tome: '秘伝の書の選択肢', potion: '功績「最初の回復薬」' };
   function dropGone() {
     for (const id in M.GONE) {
       if (!(norm(data()).buy[id] > 0)) continue;
@@ -515,15 +515,16 @@
         const n = m.buy[id] | 0; if (!(n > 0)) return;
         let paid = 0; for (let i = 0; i < n; i++) paid += M.GONE[id][i] || 0;
         delete m.buy[id];
-        if (paid) m.back = (m.back || 0) + paid;
+        if (paid) { m.back = (m.back || 0) + paid; m.backWhat = (m.backWhat || []).concat(GONE_NAME[id] ? [GONE_NAME[id]] : []); }
       });
     }
   }
   // the word in the hall: once, as soon as the hall is up and nothing is open over it (the table says it too, if it is opened first)
   M.sayBack = function () {
     const m = M.data(), n = m.back; if (!(n > 0)) return false;
-    tx((mm) => { delete mm.back; });
-    if (G.ui && G.ui.toast) G.ui.toast(`${W.icon} 秘伝の書の選択肢を払い戻した。${W.pt} ${U.fmt(n)} が戻った`, 'good');
+    const what = (m.backWhat && m.backWhat.length ? m.backWhat : [GONE_NAME.tome]).join('・');
+    tx((mm) => { delete mm.back; delete mm.backWhat; });
+    if (G.ui && G.ui.toast) G.ui.toast(`${W.icon} ${what}を払い戻した。${W.pt} ${U.fmt(n)} が戻った`, 'good');
     return true;
   };
   setInterval(() => {

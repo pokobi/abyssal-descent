@@ -48,8 +48,8 @@
   const CLICK = () => k(pc('左クリック', '射撃'));
   const skillSlots = () => (P().skills || []).slice(1).filter(Boolean);
   const ultSlot = () => (P().skills || [])[0] || null;
-  const multiSlot = () => ['g', 'c1', 'c2'].find((sl) => { try { return P().slotCells(sl).filter((id) => id && (sl !== 'g' || G.abilities.grenHave(id) > 0)).length > 1; } catch (e) { return false; } }) || null;
-  const SLOTKEY = { g: 'grenade', c1: 'item1', c2: 'item2' };
+  const multiSlot = () => ['g', 'c1'].find((sl) => { try { return P().slotCells(sl).filter((id) => id && (sl !== 'g' || G.abilities.grenHave(id) > 0)).length > 1; } catch (e) { return false; } }) || null;
+  const SLOTKEY = { g: 'grenade', c1: 'item1' };
   const gunNow = () => (P().meleeMode ? 'm' : P().weapon);
   const HALL = [
     { id: 'look', title: '見回す・歩く',
@@ -91,7 +91,7 @@
         { t: () => `${K('grenade')} で投擲物を構え、${CLICK()} で投げる`, ok: (s) => s.thrown },
         { t: () => `${K(SLOTKEY[multiSlot()] || 'grenade')} を長押しして、種類を選ぶ`, ok: (s) => s.wheel, need: () => !!multiSlot() },
       ],
-      sub: () => `${K('item1')} ${K('item2')} で消耗品を使う。ここでは投擲物が減らない。` },
+      sub: () => `${K('flask')} で薬瓶を飲む。${K('item1')} で消耗品を使う。ここでは投擲物が減らない。` },
     { id: 'rope', title: 'グラップルとパイルドライバー',
       parts: [
         { t: () => `${K('grapple')} を押している間、壁や天井へロープを掛ける`, ok: (s) => s.grap },
@@ -343,7 +343,7 @@
     { id: 'elem', when: () => G.Elem && G.Elem.auraOf && foesNear(28).some((e) => { try { return !!G.Elem.auraOf(e); } catch (er) { return false; } }),
       text: () => '炎・水・氷・雷は敵に残る（体力バーの左の印）。別の属性を当てると<b>反応</b>が起きる。' },
     { id: 'lowhp', when: () => !P().dead && P().hp < P().stats.maxHp * 0.4,
-      text: () => `${K('item1')} で回復。` + (G.Run && G.Run.revivesAllowed && G.Run.revivesAllowed() ? '倒れると<b>魂の灯火</b>を1つ使い、そのエリアの最初から立ち上がる。' : '') },
+      text: () => `${K('flask')} で薬瓶を飲んで回復（残り${G.Flask ? G.Flask.count() : 0}回。守護者を倒すと満ちる）。` + (G.Run && G.Run.revivesAllowed && G.Run.revivesAllowed() ? '倒れると<b>魂の灯火</b>を1つ使い、そのエリアの最初から立ち上がる。' : '') },
     { id: 'clear', when: () => GM().areaCleared && ARENA.includes(GM().stage) && GM().area > 0, text: () => '目標を満たした。<b>加護</b>を1つ選ぶ。加護はこのランの間ずっと続く。' },
     { id: 'gate', when: () => GM().areaCleared && !GM().rewardPending && GM().state === 'playing' && G.world && (G.world.exits || []).some((e) => e.open),
       text: () => '奥の<b>門</b>が開いた。門の上の札が行き先。くぐると戻れない。' },
@@ -444,7 +444,7 @@
     { name: '撃つ', lines: () => [`${CLICK()} 撃つ`, pc(`${k('右クリック')} を押している間、構える`, `${k('構え')} 構える（押すたびに入・切）`), `${K('reload')} 弾を込める（空になると自動でも）`, '頭に当てると大きなダメージ', `${K('w1')} ${K('w2')} 銃を持ち替える${pc('（ホイールでも）', '')}`] },
     { name: '近接武器', lines: () => [`${K('w3')} 近接武器を持つ`, `${CLICK()} 連撃　${pc(k('右クリック'), k('構え'))} 重い一撃`, `${K('reload')} を押している間、防御（正面からの攻撃を軽くする）`, '持っている間は、移動が少し速い'] },
     { name: 'スキルとアルティメット', lines: () => [`${G.input.skillKeys().map(k).join(' ')} スキル`, `${K('skill1')} アルティメット（待ちが長い大技。持って使う物は、もう一度押すとしまえる）`, 'スキルは商人・邂逅・試練の祠・魔物が落とす刻石で手に入る'] },
-    { name: '投擲物と消耗品', lines: () => [`${K('grenade')} 投擲物を構える → ${CLICK()} 投げる・${pc(k('右クリック'), k('構え'))} 転がす`, `${K('item1')} ${K('item2')} 消耗品を使う`, `${K('grenade')} ${K('item1')} ${K('item2')} を長押し：種類を選ぶ`, '自分の爆発でも、自分は押し飛ばされる'] },
+    { name: '投擲物と消耗品', lines: () => [`${K('grenade')} 投擲物を構える → ${CLICK()} 投げる・${pc(k('右クリック'), k('構え'))} 転がす`, `${K('flask')} 薬瓶を飲む（3回。守護者を倒すと満ちる）`, `${K('item1')} 消耗品を使う`, `${K('grenade')} ${K('item1')} を長押し：種類を選ぶ`, '自分の爆発でも、自分は押し飛ばされる'] },
     { name: '持ち物', lines: () => [`${K('status')} 持ち物を開く・閉じる`, pc(`ドラッグで動かす　${k('R')} 回す　${k('右クリック')} メニュー　${k('ダブルクリック')} 使う・付ける`, 'ドラッグで動かす　長押しでメニュー　ダブルタップで使う・付ける'), '枠の外へドラッグで捨てる　⇅ 整理で並べ替える', '倒した敵の持ち物は、自動で入る。入らない品は門のそばの箱へ', '付属品は銃の枠へドラッグして付ける', '開いている間も、時は止まらない'] },
     { name: '属性', lines: () => ['炎・水・氷・雷は、当たった敵に8秒残る（体力バーの左に印）', '残った属性に別の属性を当てると反応が起き、両方消える', '風と地は残らない。風は付いた属性を周りへ広げ、地は結晶にする', '種類と効き目は図鑑の「属性反応」'] },
     { name: 'エリアの流れ', lines: () => ['最初のエリアは昇降機の間から。中では敵に見つからず、攻撃もできない。出口の帳を一度抜けると、もう戻れない', '左上がエリアの目標。満たすと加護を1つ選び、奥の門が開く', '門の上の札が行き先（戦闘・商人・祠など）。くぐると戻れない', '加護は、そのランの間ずっと続く強化', '数エリアごとに守護者。その手前は必ず商人の間', '時間をかけると敵が激化する（左上の時計）', '倒れると魂の灯火を1つ使い、そのエリアの最初から立ち上がる', `進み具合は自動で記録される。${pc(k('Esc'), k('ポーズ'))} から中断できる`] },

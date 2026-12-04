@@ -30,7 +30,7 @@ const PORT = +process.env.COOP_PORT || 9994;
     check(r.out === 0 && r.miss.length === 0, `every value drawn inside its rarity's band, both ends of every band reached (${r.out} out, missed ends ${r.miss.slice(0, 4).join(' ')})`);
     r = await p.eval(`(() => { const B = (id, rar) => G.enchantBand(G.ENCHANT_BY_ID[id], rar).join('-');
       return [B('dmg', 'rare'), B('crit', 'legendary'), B('critd', 'rare'), B('eldmg', 'mythic'), B('elm', 'epic'), B('cdr', 'rare'), B('luck', 'uncommon'), B('elres', 'rare')].join(' '); })()`);
-    check(r === '2.5-4 6.2-11.5 6.2-16.7 13.6-20 18-37 2.1-5.6 3.5-5.5 4-10.5', 'the bands are the plan\'s table (' + r + ')');
+    check(r === '2.5-4 6.2-11.5 6.2-16.7 13.6-20 18-37 2.1-5.6 3.5-5.5 2.2-6.2', 'the bands are the plan\'s table (' + r + ')');
     check(await p.eval("G.rollEnchants('common').length === 0 && G.enchantText({ id: 'eldmg', v: 12.3, el: 'fire' }) === '🔥炎属性ダメ+12.3%' && G.enchantText({ id: 'elres', v: 5, el: 'ice' }) === '❄️氷耐性+5%'"), 'a コモン has none; 属性ダメ reads 🔥炎属性ダメ+12.3%');
     check(await p.eval("(() => { const P = G.player, it = { type: 'armor', id: 'ar_head_cloth_rare', ench: [{ id: 'eldmg', v: 12.3, el: 'volt' }, { id: 'dmg', v: 9 }] }; const old = P.equip.head; P.equip.head = it; P.recalc(); const ok = Math.abs(P.stats.elDmg_volt - 0.123) < 1e-9; P.equip.head = old; P.recalc(); return ok; })()"), 'a worn 属性ダメ adds to elDmg of its element (an older value out of today\'s range still works)');
 

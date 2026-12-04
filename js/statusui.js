@@ -179,7 +179,7 @@
     const [ic, nm, t] = def, v = st[k] ?? 0, b = B[k] ?? 0;
     let txt;
     if (t === 'cd') txt = Math.round((v - 1) * 100) + '%';
-    else if (t === 'p') { const isAbs = ['critChance', 'armor', 'cdr', 'luck'].includes(k) || k.startsWith('elRes_'); txt = (isAbs ? Math.round(v * 100) : (v >= 0 ? '+' : '') + Math.round(v * 100)) + '%'; }
+    else if (t === 'p') { const isAbs = ['critChance', 'armor', 'cdr', 'luck'].includes(k) || k.startsWith('elRes_'); const pc = Math.round(v * 1000) / 10; txt = (isAbs ? pc : (v >= 0 ? '+' : '') + pc) + '%'; } // (to the 0.1%: 鎧 I is 2.5%)
     else if (t === 'x') txt = '×' + v.toFixed(2);
     else txt = String(Math.round(v * 10) / 10);
     const diff = Math.abs(v - b) > 1e-6;

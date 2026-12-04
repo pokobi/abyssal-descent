@@ -16,7 +16,7 @@
   // ---------- tiered stat buffs ----------
   const ST = [
     ['dmg', '火力強化', '💪', [0.08, 0.14, 0.22], (v) => `与ダメ+${Math.round(v * 100)}%。`],
-    ['maxHp', 'HP強化', '❤️', [15, 25, 40], (v) => `最大HP+${v}。`],
+    ['maxHp', 'HP強化', '❤️', [10, 15, 25], (v) => `最大HP+${v}。`],
     ['fireRate', '速射', '🔁', [0.07, 0.12, 0.18], (v) => `連射速度+${Math.round(v * 100)}%。`],
     ['reloadSpeed', '早装填', '♻️', [0.12, 0.2, 0.3], (v) => `リロード速度+${Math.round(v * 100)}%。`],
     ['magSize', '弾倉拡張', '📦', [0.15, 0.25, 0.4], (v) => `装弾数+${Math.round(v * 100)}%。`],
@@ -24,7 +24,7 @@
     ['critChance', '会心', '💢', [0.05, 0.08, 0.12], (v) => `会心率+${Math.round(v * 100)}%。`],
     ['critMul', '会心ダメージ', '💥', [0.2, 0.35, 0.55], (v) => `会心ダメージ+${Math.round(v * 100)}%。`],
     ['headMul', '首狩り', '🎯', [0.2, 0.35, 0.5], (v) => `ヘッドショット倍率+${Math.round(v * 100)}%。`],
-    ['armor', '鎧', '🛡️', [0.04, 0.07, 0.1], (v) => `被ダメ-${Math.round(v * 100)}%。`],
+    ['armor', '鎧', '🛡️', [0.025, 0.04, 0.06], (v) => `被ダメ-${Math.round(v * 1000) / 10}%。`],
     ['hpRegen', '再生', '💚', [0.6, 1.0, 1.6], (v) => `毎秒HP+${v}回復。`],
     ['cdr', '瞑想', '⏳', [0.06, 0.1, 0.15], (v) => `スキルのクールタイム-${Math.round(v * 100)}%。`],
     ['elMastery', '属性熟練', '🔮', [20, 35, 55], (v) => `属性熟練+${v}（属性反応が強くなる）。`],
@@ -46,8 +46,10 @@
     ['adsSpeed', '早撃ち', '👁️', [0.15, 0.25, 0.35], (v) => `ADS速度+${Math.round(v * 100)}%。`],
   ];
   const TIER = [['I', 'common'], ['II', 'uncommon'], ['III', 'rare']];
+  // 鎧 and HP強化 stack 3 times each, the rest 5 (a save that already holds more keeps them: the cap only stops new ones being offered)
+  const ST_MAX = { armor: 3, maxHp: 3 };
   for (const [k, name, icon, vals, df] of ST) {
-    vals.forEach((v, i) => add(`s_${k}_${i + 1}`, `${name} ${TIER[i][0]}`, icon, TIER[i][1], 'stat', df(v), { mods: { [k]: v }, max: 5 }));
+    vals.forEach((v, i) => add(`s_${k}_${i + 1}`, `${name} ${TIER[i][0]}`, icon, TIER[i][1], 'stat', df(v), { mods: { [k]: v }, max: ST_MAX[k] || 5 }));
   }
   // 属性ダメ by element, in the same three tiers: about 1.6x 火力強化's, since it works only for that element's hits. Element boons (cat 'attr'):
   // offered only to one who can leave an element (element.js EL.hasSource); the 術士 sees them more often (classes.js)
@@ -58,7 +60,7 @@
   add('t_glass', 'ガラスの大砲', '🏺', 'rare', 'trade', '与ダメ+40%、最大HP-30%。', { mods: { dmg: 0.4, maxHpPct: -0.3 } });
   add('t_heavy', '強打', '🔨', 'uncommon', 'trade', '与ダメ+25%、連射速度-15%。', { mods: { dmg: 0.25, fireRate: -0.15 } });
   add('t_spray', '乱射', '🌧️', 'uncommon', 'trade', '連射速度+30%、拡散+30%。', { mods: { fireRate: 0.3, spread: 0.3 } });
-  add('t_jugg', '重戦車', '🐘', 'rare', 'trade', '最大HP+60、移動速度-10%。', { mods: { maxHp: 60, moveSpeed: -0.1 } });
+  add('t_jugg', '重戦車', '🐘', 'rare', 'trade', '最大HP+40、移動速度-10%。', { mods: { maxHp: 40, moveSpeed: -0.1 } });
   add('t_sprinter', '韋駄天', '⚡', 'uncommon', 'trade', '移動速度+20%、最大HP-15。', { mods: { moveSpeed: 0.2, maxHp: -15 } });
   add('t_bigmag', '大容量主義', '🛢️', 'uncommon', 'trade', '装弾数+80%、リロード速度-25%。', { mods: { magSize: 0.8, reloadSpeed: -0.25 } });
   add('t_quick', '早業', '🤹', 'uncommon', 'trade', 'リロード速度+50%、装弾数-20%。', { mods: { reloadSpeed: 0.5, magSize: -0.2 } });
@@ -66,12 +68,12 @@
   add('t_miser', '守銭奴', '💰', 'uncommon', 'trade', 'コイン獲得量+40%、ショップの価格+15%。', { mods: { coinMul: 0.4, shopDiscount: -0.15 } });
   add('t_gamble', '博打打ち', '🎲', 'rare', 'trade', '会心率+15%、会心ダメージ-20%。', { mods: { critChance: 0.15, critMul: -0.2 } });
   add('t_overclock', 'オーバークロック', '🔥', 'rare', 'trade', 'スキルのクールタイム-25%、最大HP-20。', { mods: { cdr: 0.25, maxHp: -20 } });
-  add('t_tank', '城壁', '🏰', 'uncommon', 'trade', '被ダメ-12%、移動速度-8%。', { mods: { armor: 0.12, moveSpeed: -0.08 } });
+  add('t_tank', '城壁', '🏰', 'uncommon', 'trade', '被ダメ-7%、移動速度-8%。', { mods: { armor: 0.07, moveSpeed: -0.08 } });
   add('t_junkie', '興奮剤中毒', '💊', 'uncommon', 'trade', '連射速度+20%・移動速度+10%、被ダメ+10%。', { mods: { fireRate: 0.2, moveSpeed: 0.1, armor: -0.1 } });
   add('t_hollow', '空ろな器', '🫙', 'rare', 'trade', '与ダメ+20%、回復量-40%。', { mods: { dmg: 0.2, healMul: -0.4 } });
   add('t_cursed', '呪われた金貨', '🪙', 'rare', 'trade', 'コイン獲得量+60%、敵の攻撃力+15%。', { mods: { coinMul: 0.6, enemyDmg: 0.15 } });
   add('t_light', '軽装', '🪶', 'uncommon', 'trade', '移動速度+12%・ジャンプ力+15%、装弾数-15%。', { mods: { moveSpeed: 0.12, jumpPower: 0.15, magSize: -0.15 } });
-  add('t_bulwark', '不動の砦', '🗿', 'rare', 'trade', '最大HP+40・被ダメ-8%、ジャンプ力-20%。', { mods: { maxHp: 40, armor: 0.08, jumpPower: -0.2 } });
+  add('t_bulwark', '不動の砦', '🗿', 'rare', 'trade', '最大HP+25・被ダメ-5%、ジャンプ力-20%。', { mods: { maxHp: 25, armor: 0.05, jumpPower: -0.2 } });
   add('t_chaos', '混沌の加護', '🌀', 'epic', 'trade', '与ダメ+30%・会心率+10%、敵のHP+20%。', { mods: { dmg: 0.3, critChance: 0.1, enemyHp: 0.2 } });
 
   // ---------- helpers for mechanic buffs ----------
@@ -102,12 +104,12 @@
   add('k_soul', '魂弾', '👻', 'epic', 'offense', '撃破時、追尾する魂弾が近くの敵へ飛ぶ（ダメージ大）。', { max: 2, hooks: { onKill(c, n) { for (let i = 0; i < n; i++) C.soulBolt(c.pos, sc(45)); } } });
   add('k_multi', '連続撃破報酬', '🏅', 'common', 'economy', 'マルチキルのコインボーナス+100%。', { flag: true });
   add('k_headpop', '爆頭', '🎇', 'epic', 'offense', 'ヘッドショットで撃破すると頭部が爆発し、半径4mにダメージ。', { hooks: { onKill(c) { if (c.head) C.explode(c.pos, 4, sc(60), { src: 'buff', proc: true, color: 0xffcc66 }); } } });
-  add('k_elite', '精鋭狩り', '👑', 'rare', 'defense', '精鋭を撃破するたび、最大HP+6（永続）。', { hooks: { onKill(c) { if (c.e.elite) { P.permMaxHp += 6; P.recalc(); C.heal(6); G.ui.toast('👑 最大HP+6', 'good'); } } } });
+  add('k_elite', '精鋭狩り', '👑', 'rare', 'defense', '精鋭を撃破するたび、最大HP+4（永続、合計+60まで）。', { hooks: { onKill(c, n, s) { if (c.e.elite && (s.got || 0) < 60) { s.got = (s.got || 0) + 4; P.permMaxHp += 4; P.recalc(); C.heal(4); G.ui.toast('👑 最大HP+4', 'good'); } } }, counter: (s) => `+${s.got || 0}` });
   add('k_asura', '修羅', '⚔️', 'epic', 'offense', 'エリア内の撃破数×0.6%与ダメ上昇（最大+40%）。エリアごとにリセット。', {
     hooks: { onAreaStart(c, n, s) { s.k = 0; }, onKill(c, n, s) { s.k = (s.k || 0) + 1; }, preHit(c, n, s) { c.bonus += Math.min(0.4, (s.k || 0) * 0.006); } }, counter: (s) => s.k || 0,
   });
   add('k_magfull', '弾倉吸収', '🔋', 'rare', 'offense', 'ヘッドショットで撃破するとマガジンが全回復。', { hooks: { onKill(c) { if (c.head) C.refill(1); } } });
-  add('k_armor', '鋼の意志', '🦾', 'uncommon', 'defense', '撃破時、4秒間被ダメ-15%。', { hooks: { onKill() { C.temp('k_armor', 4, { armor: 0.15 }, '🦾'); } } });
+  add('k_armor', '鋼の意志', '🦾', 'uncommon', 'defense', '撃破時、4秒間被ダメ-10%。', { hooks: { onKill() { C.temp('k_armor', 4, { armor: 0.1 }, '🦾'); } } });
   add('k_fear', '威圧', '😱', 'rare', 'offense', '撃破時、周囲6mの敵を2秒間恐怖させ逃走させる。', { hooks: { onKill(c) { for (const e of C.inRadius(c.pos, 6)) C.fear(e, 2); } } });
   add('k_combo', 'コンボ報酬', '🔢', 'uncommon', 'economy', 'コンボ（3秒以内の連続撃破）数に応じて撃破コイン+10%ずつ増加（最大+100%）。', { flag: true });
 
@@ -148,7 +150,7 @@
   add('h_desperate', '背水の陣', '🔥', 'rare', 'offense', 'HPが低いほど与ダメ上昇（最大+50%）。', { hooks: { preHit(c) { c.bonus += 0.5 * (1 - P.hp / P.stats.maxHp); } } });
   add('h_shieldstun', '盾割りの衝撃', '🔨', 'uncommon', 'offense', 'シールドを破壊した敵を2秒スタン。', { hooks: { onShieldBreak(c) { C.stun(c.e, 2); } } });
   add('h_shieldboom', '破砕衝撃', '💠', 'rare', 'offense', 'シールド破壊時、その場で爆発（周囲のシールドに大ダメージ）。', { hooks: { onShieldBreak(c) { C.explode(c.e.pos.clone().setY(c.e.pos.y + 1), 4.5, sc(50), { src: 'buff', proc: true, shieldMul: 5, color: 0xa8d8ff }); } } });
-  add('h_boss', '巨人殺し', '🗡️', 'rare', 'offense', 'ボスへのダメージ+20%、ボスからの被ダメ-10%。', { mods: { bossDmg: 0.2 }, hooks: { preDamaged(c) { if (c.attacker && c.attacker.boss) c.red += 0.1; } } });
+  add('h_boss', '巨人殺し', '🗡️', 'rare', 'offense', 'ボスへのダメージ+20%、ボスからの被ダメ-6%。', { mods: { bossDmg: 0.2 }, hooks: { preDamaged(c) { if (c.attacker && c.attacker.boss) c.red += 0.06; } } });
   add('h_elite', '精鋭特攻', '⭐', 'uncommon', 'offense', '精鋭へのダメージ+25%。', { mods: { eliteDmg: 0.25 }, max: 2 });
   add('h_flyer', '撃墜王', '🪃', 'uncommon', 'offense', '飛行する敵へのダメージ+35%。', { hooks: { preHit(c) { if (c.e.flyer) c.bonus += 0.35; } } });
   add('h_big', '巨獣狩り', '🐘', 'uncommon', 'offense', '大型の敵へのダメージ+25%。', { hooks: { preHit(c) { if (c.e.big) c.bonus += 0.25; } } });
@@ -165,7 +167,7 @@
 
   add('m_bunny', '慣性の達人', '🐇', 'uncommon', 'mobility', '着地時の減速がなくなり、空中制御+60%。', { mods: { airControl: 0.6 }, flag: true });
   add('m_slidereload', '滑りながら装填', '♻️', 'uncommon', 'mobility', 'スライディング開始時、リロード中なら即座に完了する。', { hooks: { onSlide() { C.finishReload(); } } });
-  add('m_slideshield', '滑走の盾', '🛡️', 'uncommon', 'defense', 'スライディング中の被ダメ-50%。', { hooks: { preDamaged(c) { if (P.sliding) c.red += 0.5; } } });
+  add('m_slideshield', '滑走の盾', '🛡️', 'uncommon', 'defense', 'スライディング中の被ダメ-30%。', { hooks: { preDamaged(c) { if (P.sliding) c.red += 0.3; } } });
   add('m_landshock', '着地衝撃', '💥', 'uncommon', 'mobility', '高い所から着地すると、周囲4.5mに衝撃波（ダメージ＋ノックバック）。', { hooks: { onLand(c) { if (c.speed > 13) C.explode(P.pos.clone().setY(P.pos.y + 0.3), 4.5, sc(25) + c.speed * 2, { src: 'buff', proc: true, color: 0xd0b080, small: true, knock: 8 }); } } });
   add('m_feather', '羽毛の加護', '🪶', 'common', 'mobility', '奈落への落下ダメージ-50%、空中制御+30%。', { mods: { airControl: 0.3 }, flag: true });
   add('m_grapdmg', '鉤縄の一撃', '⚓', 'rare', 'mobility', 'グラップル中と解除後2秒間、与ダメ+30%。', { hooks: { preHit(c) { if (P.grapple.state === 'attached' || G.game.time - P.grapple.endT < 2) c.bonus += 0.3; } } });
@@ -181,28 +183,28 @@
   add('g_twin', '双鉤', '⚓', 'legendary', 'mobility', 'グラップルのクールタイム-40%・射程+10m・巻き取り速度+25%。', { mods: { grappleCd: 0.4, grappleRange: 10, grappleSpeed: 0.25 } });
   add('m_grapspeed', '巻上げ機', '⚙️', 'uncommon', 'mobility', 'グラップルの巻き取り速度+35%。', { mods: { grappleSpeed: 0.35 }, max: 2 });
   add('m_grapshield', '吊り盾', '💠', 'uncommon', 'defense', 'グラップル開始時、オーバーシールド+15（最大60）。', { hooks: { onGrapple() { C.overshield(15, 60); } } });
-  add('m_momentum', '疾走の勢い', '🚀', 'rare', 'mobility', '秒速11m以上で移動中、与ダメ+20%・被ダメ-15%。', { hooks: { preHit(c) { if (P.speedH > 11) c.bonus += 0.2; }, preDamaged(c) { if (P.speedH > 11) c.red += 0.15; } } });
+  add('m_momentum', '疾走の勢い', '🚀', 'rare', 'mobility', '秒速11m以上で移動中、与ダメ+20%・被ダメ-10%。', { hooks: { preHit(c) { if (P.speedH > 11) c.bonus += 0.2; }, preDamaged(c) { if (P.speedH > 11) c.red += 0.1; } } });
   add('m_sprintreload', '走行装填', '🏃', 'uncommon', 'mobility', 'スプリント中もリロードでき、リロード速度+25%。', { mods: { reloadSpeed: 0.25 }, flag: true });
   add('m_skillhaste', '詠唱疾走', '⚡', 'uncommon', 'mobility', 'スキル使用時、3秒間移動速度+30%。', { hooks: { onSkill() { C.temp('m_skillhaste', 3, { moveSpeed: 0.3 }, '⚡'); } } });
   add('m_pileup', '隕撃', '🔨', 'rare', 'pile', 'パイルドライバーの範囲+40%、ダメージ+40%。', { flag: true, max: 2 });
-  add('m_dashdodge', '回避本能', '💨', 'uncommon', 'defense', 'ダッシュ・スライディング後1秒間、被ダメ-50%。', { hooks: { onSlide() { C.temp('m_dashdodge', 1, { armor: 0.5 }, '💨'); }, onDash() { C.temp('m_dashdodge', 1, { armor: 0.5 }, '💨'); } } });
+  add('m_dashdodge', '回避本能', '💨', 'uncommon', 'defense', 'ダッシュ・スライディング後1秒間、被ダメ-30%。', { hooks: { onSlide() { C.temp('m_dashdodge', 1, { armor: 0.3 }, '💨'); }, onDash() { C.temp('m_dashdodge', 1, { armor: 0.3 }, '💨'); } } });
   add('m_trail', '炎の足跡', '👣', 'rare', 'element', 'スプリント中、足跡に炎を残す。', { hooks: { tick(dt, n, s) { if (P.sprinting && P.grounded) { s.t = (s.t || 0) - dt; if (s.t <= 0) { s.t = 0.25; C.zone(P.pos.clone(), 1.6, 2.5, 'fire', sc(14), { proc: true }); } } } } });
 
   // ---------- defense ----------
-  add('d_secondwind', '不屈', '💗', 'legendary', 'defense', '致死ダメージを1回だけ耐え、HP50%で復活する（エリアごとに再使用可）。', { hooks: { onAreaStart(c, n, s) { s.used = 0; } }, flag: true });
+  add('d_secondwind', '不屈', '💗', 'legendary', 'defense', '致死ダメージを1回だけ耐え、HP50%で復活する（守護者を倒すと再使用可）。', { flag: true });
   add('d_thorns', '茨', '🌵', 'uncommon', 'defense', '近接攻撃してきた敵へ被ダメの150%を反射。', { max: 3, hooks: { onDamaged(c, n) { if (c.src === 'melee' && c.attacker && c.attacker.alive) C.damageEnemy(c.attacker, c.raw * 1.5 * n + sc(5), { src: 'buff', proc: true }); } } });
   add('d_adren', '窮地の加速', '🫀', 'uncommon', 'defense', 'HP30%以下の時、移動速度+25%・連射速度+20%。', { hpGuide: () => [{ kind: 'mark', at: 0.3, side: 'below' }], hooks: { tick(dt, n, s) { const low = P.hp < P.stats.maxHp * 0.3; if (low !== !!s.on) { s.on = low; if (low) C.temp('d_adren', 9999, { moveSpeed: 0.25, fireRate: 0.2 }, '🫀'); else C.untemp('d_adren'); } } } });
   add('d_rest', '休息', '🛌', 'common', 'defense', 'エリア開始時にHPを25%回復。', { max: 2, hooks: { onAreaStart(c, n) { C.heal(P.stats.maxHp * 0.25 * n); } } });
   add('d_wine', '勝利の美酒', '🍷', 'common', 'defense', 'エリアクリア時にHP+30。', { max: 3, hooks: { onAreaClear(c, n) { C.heal(30 * n); } } });
   add('d_overheal', '過剰治癒', '💠', 'rare', 'defense', '最大HPを超えた回復量をオーバーシールドに変換（最大60）。', { flag: true });
   add('d_shieldregen', '魔力障壁', '🔵', 'rare', 'defense', '4秒間被弾しないとオーバーシールドが25まで自動再生する。', { hooks: { tick(dt) { if (G.game.time - P.lastHurtT > 4 && P.os < 25) P.os = Math.min(25, P.os + dt * 10); } } });
-  add('d_angel', '守護天使', '👼', 'rare', 'defense', '被弾後1秒間、被ダメ-60%。', { hooks: { preDamaged(c) { if (G.game.time - P.lastHurtT < 1) c.red += 0.6; } } });
+  add('d_angel', '守護天使', '👼', 'rare', 'defense', '被弾後1秒間、被ダメ-30%。', { hooks: { preDamaged(c) { if (G.game.time - P.lastHurtT < 1) c.red += 0.3; } } });
   add('d_supply', '補給', '💉', 'uncommon', 'defense', '空のマガジンをリロードするとHP+6。', { max: 3, hooks: { onReload(c, n) { if (c.empty) C.heal(6 * n); } } });
-  add('d_coldblood', '冷血', '🧊', 'uncommon', 'defense', '冷気状態の敵からの被ダメ-30%。', { hooks: { preDamaged(c) { if (c.attacker && c.attacker.st && c.attacker.st.frost > 0) c.red += 0.3; } } });
-  add('d_ranged', '弾除け', '🪨', 'uncommon', 'defense', '遠距離攻撃の被ダメ-25%。', { max: 2, hooks: { preDamaged(c, n) { if (c.src === 'ranged') c.red += 0.25 * n; } } });
-  add('d_melee', '堅牢', '🧱', 'uncommon', 'defense', '近接攻撃の被ダメ-20%。', { max: 2, hooks: { preDamaged(c, n) { if (c.src === 'melee') c.red += 0.2 * n; } } });
-  add('d_blast', '爆風耐性', '💣', 'common', 'defense', '爆発・範囲攻撃の被ダメ-50%。', { hooks: { preDamaged(c) { if (c.src === 'explosion' || c.src === 'aoe') c.red += 0.5; } } });
-  add('d_laststand', '最後の抵抗', '⚔️', 'rare', 'defense', 'HP25%以下で被ダメ-35%。', { hpGuide: () => [{ kind: 'mark', at: 0.25, side: 'below' }], hooks: { preDamaged(c) { if (P.hp < P.stats.maxHp * 0.25) c.red += 0.35; } } });
+  add('d_coldblood', '冷血', '🧊', 'uncommon', 'defense', '冷気状態の敵からの被ダメ-18%。', { hooks: { preDamaged(c) { if (c.attacker && c.attacker.st && c.attacker.st.frost > 0) c.red += 0.18; } } });
+  add('d_ranged', '弾除け', '🪨', 'uncommon', 'defense', '遠距離攻撃の被ダメ-15%。', { max: 2, hooks: { preDamaged(c, n) { if (c.src === 'ranged') c.red += 0.15 * n; } } });
+  add('d_melee', '堅牢', '🧱', 'uncommon', 'defense', '近接攻撃の被ダメ-12%。', { max: 2, hooks: { preDamaged(c, n) { if (c.src === 'melee') c.red += 0.12 * n; } } });
+  add('d_blast', '爆風耐性', '💣', 'common', 'defense', '爆発・範囲攻撃の被ダメ-30%。', { hooks: { preDamaged(c) { if (c.src === 'explosion' || c.src === 'aoe') c.red += 0.3; } } });
+  add('d_laststand', '最後の抵抗', '⚔️', 'rare', 'defense', 'HP25%以下で被ダメ-20%。', { hpGuide: () => [{ kind: 'mark', at: 0.25, side: 'below' }], hooks: { preDamaged(c) { if (P.hp < P.stats.maxHp * 0.25) c.red += 0.2; } } });
   add('d_phoenix', '不死鳥', '🐦', 'mythic', 'defense', '周回中1回だけ、死亡時にHP全快で復活し周囲に大爆発を起こす。', { flag: true });
   add('d_iron', '鉄の皮膚', '🪖', 'legendary', 'defense', '1回の被ダメが最大HPの25%を超えなくなる。', { flag: true });
   add('d_cleanse', '浄化の加護', '✨', 'uncommon', 'defense', '状態異常の持続時間-60%。', { flag: true });
@@ -222,7 +224,7 @@
   add('e_ready', '準備万端', '🔋', 'common', 'skill', 'エリア開始時に全スキルのクールタイムをリセット。', { hooks: { onAreaStart() { C.cdResetAll(); } } });
   add('e_bandolier', '弾薬帯', '🎗️', 'uncommon', 'economy', 'エリア開始時に破片手榴弾+1。', { max: 3, hooks: { onAreaStart(c, n) { P.addItem('g_frag', n); } } });
   add('e_destroy', '破壊衝動', '🪓', 'common', 'economy', '破壊可能オブジェクトからのコイン+100%、破壊時に稀に回復薬。', { flag: true });
-  add('e_chestbless', '宝箱の祝福', '🎁', 'rare', 'economy', '宝箱を開けると20秒間ランダムな強化を得る。', { hooks: { onChest() { const opts = [['dmg', 0.3, '💪'], ['fireRate', 0.3, '🔁'], ['moveSpeed', 0.3, '👟'], ['armor', 0.3, '🛡️'], ['critChance', 0.2, '💢']]; const o = opts[Math.floor(Math.random() * opts.length)]; C.temp('e_chestbless', 20, { [o[0]]: o[1] }, o[2]); } } });
+  add('e_chestbless', '宝箱の祝福', '🎁', 'rare', 'economy', '宝箱を開けると20秒間ランダムな強化を得る。', { hooks: { onChest() { const opts = [['dmg', 0.3, '💪'], ['fireRate', 0.3, '🔁'], ['moveSpeed', 0.3, '👟'], ['armor', 0.18, '🛡️'], ['critChance', 0.2, '💢']]; const o = opts[Math.floor(Math.random() * opts.length)]; C.temp('e_chestbless', 20, { [o[0]]: o[1] }, o[2]); } } });
   add('e_stealth', '隠密', '🤫', 'uncommon', 'offense', 'エリア開始時5秒間、透明になる。その間の与ダメ+100%。', { hooks: { onAreaStart() { C.temp('e_stealth', 5, { invis: 1 }, '🤫'); }, preHit(c) { if (P.stats.invis > 0) c.bonus += 1.0; } } });
   add('e_hawk', '鷹の目', '🦅', 'rare', 'skill', '25m以上でのヘッドショット時、スキルのクールタイム-1秒。', { hooks: { onHit(c) { if (c.head && c.dist > 25 && !c.proc) C.cdReduce(1); } } });
   add('e_bounty', '賞金首', '💰', 'uncommon', 'economy', '精鋭撃破時のコイン×2。', { flag: true });
@@ -267,7 +269,7 @@
   add('rx_master', '反応の極意', '📜', 'legendary', 'attr', 'すべての効果型反応（爆轟・漏電など）のダメージ+40%、倍率型反応（沸騰・熱融）の倍率+0.2。', { mods: { reactDmg: 0.4, reactMul: 0.2 } });
   add('x_slowtime', '刹那', '⌛', 'epic', 'offense', 'ADS中、時間の流れが25%遅くなる。', { flag: true });
   add('x_curse', '呪詛', '🕯️', 'rare', 'offense', '敵の最大HP-10%。', { mods: { enemyHp: -0.1 }, max: 2 });
-  add('x_weaken', '弱体化の呪い', '🧿', 'uncommon', 'defense', '敵の攻撃力-8%。', { mods: { enemyDmg: -0.08 }, max: 3 });
+  add('x_weaken', '弱体化の呪い', '🧿', 'uncommon', 'defense', '敵の攻撃力-5%。', { mods: { enemyDmg: -0.05 }, max: 3 });
   add('x_heavyair', '重き空気', '🐌', 'uncommon', 'defense', '敵の移動速度-8%。', { mods: { enemySpeed: -0.08 }, max: 3 });
 
   // ---------- summons / auras ----------
@@ -299,30 +301,30 @@
   add('o_grapplebomb', '鉤爆', '💣', 'rare', 'mobility', 'グラップルの着弾点で小爆発が起きる。', { hooks: { onGrapple(c) { C.explode(c.point, 3, sc(40), { src: 'buff', proc: true, small: true }); } } });
 
   // ---------- sturdier defence (plain, always-on survivability) ----------
-  add('d_vital', '頑健', '🏋️', 'common', 'defense', '最大HP+20。', { mods: { maxHp: 20 }, max: 5 });
-  add('d_bonecage', '骨の籠手', '🦴', 'common', 'defense', '最大HP+10、被ダメ-4%。', { mods: { maxHp: 10, armor: 0.04 }, max: 3 });
+  add('d_vital', '頑健', '🏋️', 'common', 'defense', '最大HP+12。', { mods: { maxHp: 12 }, max: 5 });
+  add('d_bonecage', '骨の籠手', '🦴', 'common', 'defense', '最大HP+10、被ダメ-3%。', { mods: { maxHp: 10, armor: 0.03 }, max: 3 });
   add('d_healboost', '治癒の才', '🩹', 'common', 'defense', '回復量+30%、包帯を巻く時間-15%。', { mods: { healMul: 0.3 }, max: 3 });
   // quicker hands with what is carried (the stat useFast is read by G.ItemAnim.useMul; stacks add up, a throw is not touched)
   add('d_deft', '手際', '🧤', 'common', 'defense', '回復・強化アイテムの使用時間-15%。', { mods: { useFast: 0.15 }, max: 3 });
   add('d_fieldcraft', '野戦の心得', '🎒', 'rare', 'defense', '回復・強化アイテムの使用時間-25%。', { mods: { useFast: 0.25 } });
-  add('d_plate', '板金鎧', '🛡️', 'uncommon', 'defense', '被ダメ-8%。', { mods: { armor: 0.08 }, max: 3 });
-  add('d_bloodpact', '溢れる生命', '🫀', 'uncommon', 'defense', '最大HP+25%。', { mods: { maxHpPct: 0.25 }, max: 2 });
-  add('d_light', '身軽', '🍃', 'uncommon', 'defense', 'スプリント中とスライディング中、被ダメ-15%。', { hooks: { preDamaged(c) { if (P.sprinting || P.sliding) c.red += 0.15; } } });
+  add('d_plate', '板金鎧', '🛡️', 'uncommon', 'defense', '被ダメ-5%。', { mods: { armor: 0.05 }, max: 3 });
+  add('d_bloodpact', '溢れる生命', '🫀', 'uncommon', 'defense', '最大HP+15%。', { mods: { maxHpPct: 0.15 }, max: 2 });
+  add('d_light', '身軽', '🍃', 'uncommon', 'defense', 'スプリント中とスライディング中、被ダメ-10%。', { hooks: { preDamaged(c) { if (P.sprinting || P.sliding) c.red += 0.1; } } });
   add('d_ward', '守りの護符', '🧿', 'uncommon', 'defense', 'エリア開始時と各WAVE開始時にオーバーシールド+35。', { hooks: { onAreaStart() { C.overshield(35, 35); }, onWave() { C.overshield(35, 35); } } });
   add('d_spring', '生命の泉', '⛲', 'uncommon', 'defense', '3秒間被弾しないと、毎秒最大HPの2.5%を回復する。', { hooks: { tick(dt) { if (G.game.time - P.lastHurtT > 3 && P.hp < P.stats.maxHp) C.heal(P.stats.maxHp * 0.025 * dt, true); } } });
-  add('d_resolve', '不退転', '🪨', 'uncommon', 'defense', '被弾する度に5秒間、被ダメ-6%（最大5層）。', { hooks: { onDamaged(c, n, s) { s.v = Math.min(5, (s.v || 0) + 1); s.t = 5; }, preDamaged(c, n, s) { c.red += (s.v || 0) * 0.06; }, tick(dt, n, s) { if (s.t > 0) { s.t -= dt; if (s.t <= 0) s.v = 0; } } }, counter: (s) => (s.v || 0) + '重' });
-  add('d_eliteguard', '精鋭殺しの鎧', '🎖️', 'uncommon', 'defense', '精鋭・覇者からの被ダメ-25%。', { hooks: { preDamaged(c) { if (c.attacker && (c.attacker.elite || c.attacker.champion)) c.red += 0.25; } } });
-  add('d_stoneskin', '石肌', '🗿', 'rare', 'defense', '最大HPの20%を超える大きな一撃の被ダメ-40%。', { hooks: { preDamaged(c) { if (c.amount > P.stats.maxHp * 0.2) c.red += 0.4; } } });
-  add('d_bulwark', '堅守の構え', '🏯', 'rare', 'defense', '立ち止まっている時かしゃがみ中、被ダメ-30%。', { hooks: { preDamaged(c) { if ((P.speedH || 0) < 1 || P.crouching) c.red += 0.3; } } });
+  add('d_resolve', '不退転', '🪨', 'uncommon', 'defense', '被弾する度に5秒間、被ダメ-4%（最大5層）。', { hooks: { onDamaged(c, n, s) { s.v = Math.min(5, (s.v || 0) + 1); s.t = 5; }, preDamaged(c, n, s) { c.red += (s.v || 0) * 0.04; }, tick(dt, n, s) { if (s.t > 0) { s.t -= dt; if (s.t <= 0) s.v = 0; } } }, counter: (s) => (s.v || 0) + '重' });
+  add('d_eliteguard', '精鋭殺しの鎧', '🎖️', 'uncommon', 'defense', '精鋭・覇者からの被ダメ-15%。', { hooks: { preDamaged(c) { if (c.attacker && (c.attacker.elite || c.attacker.champion)) c.red += 0.15; } } });
+  add('d_stoneskin', '石肌', '🗿', 'rare', 'defense', '最大HPの20%を超える大きな一撃の被ダメ-25%。', { hooks: { preDamaged(c) { if (c.amount > P.stats.maxHp * 0.2) c.red += 0.25; } } });
+  add('d_bulwark', '堅守の構え', '🏯', 'rare', 'defense', '立ち止まっている時かしゃがみ中、被ダメ-18%。', { hooks: { preDamaged(c) { if ((P.speedH || 0) < 1 || P.crouching) c.red += 0.18; } } });
   add('d_lifeline', '命綱', '🪢', 'rare', 'defense', 'HPが30%を下回ると即座に最大HPの35%を回復（40秒に1回）。', { hpGuide: (s) => [{ kind: 'mark', at: 0.3, side: 'below', ready: G.game.time - (s.last ?? -99) > 40 }], hooks: { onDamaged(c, n, s) { if (P.hp > 0 && P.hp < P.stats.maxHp * 0.3 && G.game.time - (s.last ?? -99) > 40) { s.last = G.game.time; C.heal(P.stats.maxHp * 0.35); G.ui.toast('🪢 命綱が繋いだ！', 'good'); } } } });
   add('d_emergency', '緊急障壁', '🚨', 'rare', 'defense', '最大HPの25%以上の被弾を受けると、オーバーシールド+40（15秒に1回）。', { hooks: { onDamaged(c, n, s) { if (c.amount >= P.stats.maxHp * 0.25 && G.game.time - (s.last ?? -99) > 15) { s.last = G.game.time; C.overshield(40, 40); } } } });
-  add('d_bossguard', '守護者の外套', '🧥', 'rare', 'defense', 'ボスからの被ダメ-25%。', { hooks: { preDamaged(c) { if (c.attacker && c.attacker.boss) c.red += 0.25; } } });
-  add('d_aegis', 'イージス', '🔰', 'epic', 'defense', '12秒ごとに、次に受ける攻撃を1回完全に防ぐ。', { hooks: { tick(dt, n, s) { if (!s.ready) { s.t = (s.t ?? 0) + dt; if (s.t >= 12) { s.ready = true; s.t = 0; G.sfx.ui('select'); } } }, preDamaged(c, n, s) { if (s.ready) { s.ready = false; c.block = true; G.ui.toastSmall('🔰 イージスが防いだ'); G.fx.ring(P.pos.clone().setY(P.pos.y + 1), 1.4, 0x80c8ff, 0.3); G.sfx.shieldBreak && G.sfx.shieldBreak(P.chestPos()); } } }, counter: (s) => (s.ready ? '準備完了' : Math.ceil(12 - (s.t || 0)) + '秒') });
-  add('d_titan', '巨人の心臓', '💓', 'epic', 'defense', '最大HP+80、被ダメ-6%。', { mods: { maxHp: 80, armor: 0.06 } });
-  add('d_grit', '踏みとどまり', '💢', 'rare', 'defense', 'HP80%以上の時に致死ダメージを受けても、HP1で耐える（25秒に1回）。', { flag: true,
-    hpGuide: (s, n, P) => (P.has('d_undying') ? null : [{ kind: 'mark', at: 0.8, side: 'above', ready: G.game.time - (P.lastGuardT ?? -99) > 25 }]) }); // (不死身 takes its place when both are held: combat.js)
-  add('d_undying', '不死身', '♾️', 'legendary', 'defense', '最大HP+60。HP50%以上の時に致死ダメージを受けても、HP1で耐える（10秒に1回）。', { mods: { maxHp: 60 }, flag: true,
-    hpGuide: (s, n, P) => [{ kind: 'mark', at: 0.5, side: 'above', ready: G.game.time - (P.lastGuardT ?? -99) > 10 }] });
+  add('d_bossguard', '守護者の外套', '🧥', 'rare', 'defense', 'ボスからの被ダメ-15%。', { hooks: { preDamaged(c) { if (c.attacker && c.attacker.boss) c.red += 0.15; } } });
+  add('d_aegis', 'イージス', '🔰', 'epic', 'defense', '20秒ごとに、次に受ける攻撃を1回完全に防ぐ。', { hooks: { tick(dt, n, s) { if (!s.ready) { s.t = (s.t ?? 0) + dt; if (s.t >= 20) { s.ready = true; s.t = 0; G.sfx.ui('select'); } } }, preDamaged(c, n, s) { if (s.ready) { s.ready = false; c.block = true; G.ui.toastSmall('🔰 イージスが防いだ'); G.fx.ring(P.pos.clone().setY(P.pos.y + 1), 1.4, 0x80c8ff, 0.3); G.sfx.shieldBreak && G.sfx.shieldBreak(P.chestPos()); } } }, counter: (s) => (s.ready ? '準備完了' : Math.ceil(20 - (s.t || 0)) + '秒') });
+  add('d_titan', '巨人の心臓', '💓', 'epic', 'defense', '最大HP+50、被ダメ-4%。', { mods: { maxHp: 50, armor: 0.04 } });
+  add('d_grit', '踏みとどまり', '💢', 'rare', 'defense', 'HP80%以上の時に致死ダメージを受けても、HP1で耐える（45秒に1回）。', { flag: true,
+    hpGuide: (s, n, P) => (P.has('d_undying') ? null : [{ kind: 'mark', at: 0.8, side: 'above', ready: G.game.time - (P.lastGuardT ?? -99) > 45 }]) }); // (不死身 takes its place when both are held: combat.js)
+  add('d_undying', '不死身', '♾️', 'legendary', 'defense', '最大HP+40。HP50%以上の時に致死ダメージを受けても、HP1で耐える（30秒に1回）。', { mods: { maxHp: 40 }, flag: true,
+    hpGuide: (s, n, P) => [{ kind: 'mark', at: 0.5, side: 'above', ready: G.game.time - (P.lastGuardT ?? -99) > 30 }] });
 
   // ---------- melee (slot 3) ----------
   const isM = (c) => c.src === 'melee' && !c.proc;
@@ -333,14 +335,14 @@
   add('k_backstab', '背刺し', '🗡️', 'rare', 'melee', '背後からの近接攻撃は与ダメ+100%かつ必ず会心。', { hooks: { preHit(c) { if (isM(c) && c.backstab) { c.bonus += 1.0; c.forceCrit = true; } } } });
   add('k_killrush', '殺陣', '🏃', 'uncommon', 'melee', '近接で倒すと3秒間、移動速度+25%・近接ダメージ+20%。', { hooks: { onKill(c) { if (c.src === 'melee') C.temp('k_killrush', 3, { moveSpeed: 0.25, meleeDmg: 0.2 }, '🏃'); } } });
   add('k_armorpierce', '鎧通し', '🔩', 'uncommon', 'melee', '近接攻撃のシールドへのダメージ+120%。', { hooks: { preHit(c) { if (isM(c)) c.shieldBonus += 1.2; } } });
-  add('k_parry', '見切り', '🤺', 'epic', 'melee', '重撃の溜め中は被ダメ-70%。溜め中に被弾すると、その重撃のダメージ+80%。', { hooks: { preDamaged(c) { if (P.meleeMode && G.weapons.ms.ph === 'hwind') { c.red += 0.7; G.weapons.ms.parried = true; } }, preHit(c) { if (isM(c) && c.heavy && G.weapons.ms.parried) c.bonus += 0.8; } } });
+  add('k_parry', '見切り', '🤺', 'epic', 'melee', '重撃の溜め中は被ダメ-40%。溜め中に被弾すると、その重撃のダメージ+80%。', { hooks: { preDamaged(c) { if (P.meleeMode && G.weapons.ms.ph === 'hwind') { c.red += 0.4; G.weapons.ms.parried = true; } }, preHit(c) { if (isM(c) && c.heavy && G.weapons.ms.parried) c.bonus += 0.8; } } });
   add('k_cleave', '大薙ぎ', '🌀', 'rare', 'melee', '重撃が全方位を薙ぎ払う（範囲+0.8m）。', { flag: true });
   add('k_wave', '剣圧', '〰️', 'epic', 'melee', '近接の通常攻撃が7m先まで届く斬撃波を放つ（与ダメ45%・貫通）。', { flag: true });
   add('k_execute', '介錯', '⚰️', 'rare', 'melee', 'HP30%以下の敵への近接ダメージ+70%。', { hooks: { preHit(c) { if (isM(c) && c.e.hp < c.e.maxHp * 0.3) c.bonus += 0.7; } } });
   add('k_momentum', '突進の勢い', '💨', 'uncommon', 'melee', '移動速度に応じて近接ダメージが最大+45%（スライディング中は最大）。', { hooks: { preHit(c) { if (isM(c)) c.bonus += Math.min(0.45, (P.speedH || 0) / 12 * 0.45); } } });
   add('k_air', '空中斬り', '🦅', 'rare', 'melee', '空中での近接ダメージ+50%。空中で当てると少し浮き上がる。', { hooks: { preHit(c) { if (isM(c) && !P.grounded) c.bonus += 0.5; }, onHit(c) { if (isM(c) && !P.grounded && P.vel.y < 4) P.vel.y = 4; } } });
   add('k_fury', '闘志', '🔥', 'rare', 'melee', '近接を当てる度に近接ダメージ+5%（最大10層・3秒当てないと消える）。', { hooks: { onHit(c, n, s) { if (isM(c)) { s.v = Math.min(10, (s.v || 0) + 1); s.t = 3; } }, preHit(c, n, s) { if (isM(c)) c.bonus += (s.v || 0) * 0.05; }, tick(dt, n, s) { if (s.t > 0) { s.t -= dt; if (s.t <= 0) s.v = 0; } } }, counter: (s) => (s.v || 0) + '重' });
-  add('k_guard', '構え', '🛡️', 'uncommon', 'melee', '近接武器を持っている間、被ダメ-15%。', { hooks: { preDamaged(c) { if (P.meleeMode) c.red += 0.15; } } });
+  add('k_guard', '構え', '🛡️', 'uncommon', 'melee', '近接武器を持っている間、被ダメ-10%。', { hooks: { preDamaged(c) { if (P.meleeMode) c.red += 0.1; } } });
   add('k_quickdraw', '抜刀術', '⚡', 'uncommon', 'melee', '近接武器に持ち替えて2秒以内の最初の一撃が与ダメ+100%。持ち替えが一瞬になる。', { flag: true, hooks: { preHit(c) { if (isM(c) && G.game.time - (G.weapons.meleeDrawT || -9) < 2 && !G.weapons.quickUsed) { c.bonus += 1.0; G.weapons.quickUsed = true; } } } });
   add('k_laceration', '裂傷', '🩹', 'common', 'melee', '近接攻撃が50%で毒を付与する。', { hooks: { onHit(c) { if (isM(c) && Math.random() < 0.5) C.status(c.e, 'poison', 1); } } });
   add('k_quake', '大地の怒り', '🌋', 'epic', 'melee', '重撃が必ず周囲3.5mに衝撃波（与ダメ45%・スタン）を起こす。', { flag: true });
@@ -368,7 +370,7 @@
   relic('r_hourglass', '時の砂時計', '⌛', 6000, 'グラップルで張り付いている間、周囲の時間が40%遅くなる。', { rarity: 'mythic', hooks: { tick() { if (P.grapple && P.grapple.state === 'attached') { G.game.chronoT = Math.max(G.game.chronoT || 0, 0.12); G.game.chronoSlow = 0.4; } } } });
   relic('r_thunder', '雷槌の欠片', '🌩️', 5000, 'パイルドライバー着地時、周囲18mの敵6体に落雷（パイルドライバーの威力の60%）。', { hooks: { onPile(c) { const es = G.enemies.inRadius(c.pos, 18).filter((e) => !e.ally).slice(0, 6); for (const e of es) { const p = e.centerPos(); G.fx.lightning(p.clone().add(V(0, 14, 0)), p, 0xd0e0ff); C.damageEnemy(e, c.dmg * 0.6, { src: 'skill', proc: true, elem: 'shock', pos: p }); } if (es.length) G.sfx.zap(c.pos); } } });
   relic('r_crown', '亡者の王冠', '👑', 4500, '敵を倒すと25%でHP+4%回復し、スキルのクールタイムが1秒縮む。', { hooks: { onKill() { if (Math.random() < 0.25) { C.heal(P.stats.maxHp * 0.04, true); C.cdReduce(1); } } } });
-  relic('r_mirror', '鏡の盾', '🪞', 4000, '被ダメ-10%。受けたダメージの60%を攻撃者へ跳ね返す（ボスには跳ね返らない）。', { mods: { armor: 0.1 }, hooks: { onDamaged(c) { if (c.attacker && c.attacker.alive && !c.attacker.boss) C.damageEnemy(c.attacker, c.raw * 0.6, { src: 'buff', proc: true }); } } });
+  relic('r_mirror', '鏡の盾', '🪞', 4000, '被ダメ-6%。受けたダメージの60%を攻撃者へ跳ね返す（ボスには跳ね返らない）。', { mods: { armor: 0.06 }, hooks: { onDamaged(c) { if (c.attacker && c.attacker.alive && !c.attacker.boss) C.damageEnemy(c.attacker, c.raw * 0.6, { src: 'buff', proc: true }); } } });
   relic('r_chalice', '血盟の杯', '🍷', 4500, 'HP50%以下の間、与ダメ+40%。', { hpGuide: () => [{ kind: 'mark', at: 0.5, side: 'below' }], hooks: { preHit(c) { if (P.hp < P.stats.maxHp * 0.5) c.bonus += 0.4; } } });
   relic('r_compass', '異変の羅針盤', '🧭', 3500, '異変の起きているエリアでは与ダメ+20%。異変エリアのクリア時にコイン+（300＋エリア×25）。', { hooks: { preHit(c) { if (G.Depth.cur && G.Depth.cur.list.length) c.bonus += 0.2; }, onAreaClear() { if (G.Depth.cur && G.Depth.cur.list.length) C.coins(300 + G.game.area * 25, null, '羅針盤'); } } });
   relic('r_gravity', '重力核', '🕳️', 5500, 'パイルドライバーが落下中に周囲の敵を吸い寄せ、ダメージ+50%。', { mods: { pileVacuum: 1, pileDmg: 0.5 } });
@@ -377,7 +379,7 @@
   // ---------- hoarding: boons that reward keeping coins ----------
   const coins = () => G.game.run.coins;
   add('e_greed', '強欲の王冠', '💰', 'rare', 'economy', '所持コイン1,000枚ごとに与ダメ+2%（最大+80%）。', { hooks: { preHit(c) { c.bonus += Math.min(0.8, coins() / 1000 * 0.02); } } });
-  add('e_coinshield', '金貨の盾', '🪙', 'rare', 'economy', '被弾時、ダメージの半分をコインで肩代わりする（1ダメージにつき4枚）。', { hooks: { preDamaged(c) { const pay = Math.ceil(c.amount * 0.5 * 4); if (coins() >= pay && c.amount > 0) { G.game.run.coins -= pay; c.red += 0.5; } } } });
+  add('e_coinshield', '金貨の盾', '🪙', 'rare', 'economy', '被弾時、ダメージの30%をコインで肩代わりする（1ダメージにつき4枚）。', { hooks: { preDamaged(c) { const pay = Math.ceil(c.amount * 0.3 * 4); if (coins() >= pay && c.amount > 0) { G.game.run.coins -= pay; c.red += 0.3; } } } });
   add('e_vaultkeeper', '金庫番', '🗝️', 'uncommon', 'economy', 'エリアクリア時、所持コイン5,000枚ごとに装飾された宝箱が1つ現れる（最大3つ）。', { hooks: { onAreaClear() { const k = Math.min(3, Math.floor(coins() / 5000)); for (let i = 0; i < k; i++) setTimeout(() => G.game.spawnChestNear(2), 400 + i * 300); } } });
   add('e_midas', '成金の一撃', '💸', 'uncommon', 'economy', '会心時にコイン10枚を消費して、追加でダメージの60%を与える。', { hooks: { onHit(c) { if (c.crit && !c.proc && coins() >= 10) { G.game.run.coins -= 10; C.damageEnemy(c.e, c.dmg * 0.6, { src: 'buff', proc: true, noMarker: true }); } } } });
   add('e_miser', '守銭奴の執念', '🧳', 'epic', 'economy', '所持コインが5,000枚以上あれば、死亡時に半分を支払ってHP全快で復活する（エリアごとに1回）。', { flag: true });
@@ -512,11 +514,11 @@
   add('k_weaponway', '武器の真髄', '📜', 'epic', 'melee', '持っている近接武器の種類で効果が変わる。刀剣：会心率+20%／打撃：重撃で1.2秒スタン／長柄：リーチ+1m／大鎌：近接ダメージ+20%／ナイフ：攻撃の間隔-15%／斧：重撃の範囲+50%／格闘：近接ダメージ+30%。', { hooks: {
     preHit(c) { if (!isM(c)) return; const k = P.melee && P.melee.def.mcat; if (k === 'blade' && Math.random() < 0.2) c.forceCrit = true; if (k === 'fist') c.bonus += 0.3; if (k === 'scythe') c.bonus += 0.2; },
     onHit(c) { if (c.src !== 'melee' || c.proc || !c.e) return; const k = P.melee && P.melee.def.mcat; if (k === 'blunt' && c.heavy && c.e.alive) C.stun(c.e, 1.2); } } });
-  add('k_zanshin', '残心', '🧘', 'epic', 'melee', '近接で敵を倒すと、近接武器のガードが全回復し、2秒間被ダメ-40%。', { hooks: {
+  add('k_zanshin', '残心', '🧘', 'epic', 'melee', '近接で敵を倒すと、近接武器のガードが全回復し、2秒間被ダメ-25%。', { hooks: {
     onKill(c, n, s) { if (c.src !== 'melee') return; if (G.weapons.guardRefill) G.weapons.guardRefill(); s.until = now() + 2; },
-    preDamaged(c, n, s) { if (now() < (s.until || 0)) c.red += 0.4; } } });
-  add('k_kongo', '金剛', '🗿', 'legendary', 'melee', 'ガード中の被ダメ-80%。ガードで受けたダメージの50%を溜め、次の近接攻撃に上乗せする。', { hooks: {
-    preDamaged(c) { if (G.weapons.guarding && G.weapons.guarding()) c.red += 0.8; },
+    preDamaged(c, n, s) { if (now() < (s.until || 0)) c.red += 0.25; } } });
+  add('k_kongo', '金剛', '🗿', 'legendary', 'melee', 'ガード中の被ダメ-40%。ガードで受けたダメージの50%を溜め、次の近接攻撃に上乗せする。', { hooks: {
+    preDamaged(c) { if (G.weapons.guarding && G.weapons.guarding()) c.red += 0.4; },
     onGuard(c, n, s) { s.store = Math.min(2000, (s.store || 0) + (c.cut || 0) * 0.5 + (c.amount || 0) * 0.5); },
     onHit(c, n, s) { if (c.src !== 'melee' || c.proc || !c.e || !(s.store > 0)) return; const v = s.store; s.store = 0; if (c.e.alive) { C.damageEnemy(c.e, v, { src: 'melee', proc: true, pos: c.e.centerPos() }); G.fx.sparks(c.e.centerPos(), null, 12, 0xffe090, 5); } } } });
   add('k_demon', '剣鬼', '👹', 'legendary', 'melee', '近接の通常攻撃の4回目が、溜めなしの重撃になる。近接ダメージ+30%。', { mods: { meleeDmg: 0.3 } });

@@ -36,7 +36,6 @@
     const rate = boss && boss.atkRate ? boss.atkRate() : 1;
     if (MINW[a.k] !== undefined) a.wind = Math.max(a.wind ?? 0.7, MINW[a.k] * rate);
     if (a.k === 'nova' && a.max === 0) { a.n = Math.min(a.n || 16, 11); a.wind = Math.max(a.wind, 0.6 * rate); a.speed = Math.min(a.speed || 14, 11); }
-    if (a.dmg > 40) a.dmg = 40 + (a.dmg - 40) * 0.5; // the very heaviest single blows (leaps, charges of the big beasts) are toned down
     const rank = BS.diffRank();
     if (a.k === 'volley') { // a fan you can slip through: at most 4 shots (5 in hard+), with a lane of about 0.3 rad between neighbours
       a.speed = Math.min(a.speed || 22, 24); a.n = Math.min(a.n || 3, 4);
@@ -44,7 +43,7 @@
     }
     if (a.k === 'nova' && a.max !== 0) { a.n = Math.min(a.n || 16, 18); a.waves = Math.min(a.waves || 1, rank >= 2 ? 3 : 2); }
     if (a.k === 'spiral' || a.k === 'x_spiral') { a.rate = Math.min(a.rate || 8, 6); a.arms = Math.min(a.arms || 3, 3); }
-    if (a.k === 'breath') { a.r = Math.min(a.r || 11, 13); a.dmg = Math.min(a.dmg || 10, 10); } // the long breaths: a reach you can step out of, and a little less burn per tick
+    if (a.k === 'breath') a.r = Math.min(a.r || 11, 13); // the long breaths: a reach you can step out of (the damage is the spec's own number)
     if (a.k === 'mblink' || a.k === 'x_mblink') { a.hits = Math.min(a.hits || 3, 3); a.tele = Math.max(a.tele || 0.5, 0.8); a.r = Math.min(a.r || 5.2, 4.4); }
     if (a.k === 'chase' || a.k === 'x_chase') a.delay = Math.max(a.delay || 0.95, 0.85);
     return a;

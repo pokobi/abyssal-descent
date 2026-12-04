@@ -822,7 +822,7 @@
     const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem };
     G.buffs.emit('preDamaged', ctx);
     if (ctx.block) return 0;
-    if (P.pileState === 'charge') ctx.red += 0.5;
+    if (P.pileState === 'charge') ctx.red += 0.3; // (the pile driver's wind-up: 30% less taken)
     let armor = info.fixed ? 0 : U.clamp(P.stats.armor + ctx.red, -1, 0.85);
     const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // 鉄壁 (重装兵): its own factor, the total still at most 85%
     if (iron > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - iron));
@@ -846,7 +846,7 @@
     if (P.os > 0 && !fall) { osHit = Math.min(P.os, dmg); P.os -= osHit; dmg -= osHit; C.spendOs(osHit); }
     // lethal-blow protection (buffs: 踏みとどまり / 不死身): from high HP a single hit can't kill you outright
     const und = P.has('d_undying');
-    if ((und || P.has('d_grit')) && dmg >= P.hp && P.hp >= P.stats.maxHp * (und ? 0.5 : 0.8) && G.game.time - (P.lastGuardT ?? -99) > (und ? 10 : 25)) {
+    if ((und || P.has('d_grit')) && dmg >= P.hp && P.hp >= P.stats.maxHp * (und ? 0.5 : 0.8) && G.game.time - (P.lastGuardT ?? -99) > (und ? 30 : 45)) {
       dmg = Math.max(0, P.hp - 1); P.lastGuardT = G.game.time; P.invulnT = Math.max(P.invulnT || 0, 0.8);
       G.ui.toast('💢 致命の一撃を耐えた！', 'warn'); G.sfx.heartbeat(1);
     }

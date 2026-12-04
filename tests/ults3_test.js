@@ -382,7 +382,7 @@ function mark() {
     const R = JSON.parse(await p.eval('(' + breach.toString() + ')()'));
     console.log('     breach: ' + JSON.stringify(R));
     const F = R.fire;
-    ok(F.mid.temp && F.mid.armor >= 0.55, `突破: less damage taken while it runs (armour +${F.mid.armor})`);
+    ok(F.mid.temp && F.mid.armor >= 0.45, `突破: less damage taken while it runs (armour +${F.mid.armor})`);
     ok(F.mid.hands && F.mid.motion === 'ult_breach' && !F.hands, `the hands held to it while it runs (${F.mid.hands}, ${F.mid.motion}), free after (${F.hands})`);
     ok(F.held.on && F.held.quakes === 0, `the fire button held from before does not end it (${JSON.stringify(F.held)})`);
     ok(F.justAfter.on && F.justAfter.quakes === 0 && F.justAfter.motion === 'ult_breach_end' && F.quakes === 1, `a press of fire ends it: a hop on, the fists swung down (${F.justAfter.motion}), the ground split as they land (${F.justAfter.quakes} -> ${F.quakes})`);

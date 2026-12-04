@@ -12,12 +12,14 @@
     { id: 'feet', name: '足', icon: '🥾', def: 4, w: 0.6, size: [2, 2] },
   ];
   G.ARMOR_SLOT_BY_ID = Object.fromEntries(G.ARMOR_SLOTS.map((s) => [s.id, s]));
+  // def: the defence weight of the material (a full plate set: 32/42/53/66/81/97 from コモン to ミシック). pr: its price weight
+  // (the defence weights before they were cut to 0.65 of themselves on 2026-12-04; prices kept where they were)
   G.ARMOR_MATS = [
-    { id: 'cloth', name: '布', def: 0.5, w: 0, col: '#b8a888' },
-    { id: 'leather', name: '革', def: 0.8, w: 0.35, col: '#8a5a32' },
-    { id: 'scale', name: '鱗', def: 1.05, w: 0.7, col: '#5e8a6a' },
-    { id: 'chain', name: '鎖', def: 1.3, w: 1.0, col: '#9aa4ae' },
-    { id: 'plate', name: '板金', def: 1.65, w: 1.5, col: '#c8ccd2' },
+    { id: 'cloth', name: '布', def: 0.325, pr: 0.5, w: 0, col: '#b8a888' },
+    { id: 'leather', name: '革', def: 0.52, pr: 0.8, w: 0.35, col: '#8a5a32' },
+    { id: 'scale', name: '鱗', def: 0.6825, pr: 1.05, w: 0.7, col: '#5e8a6a' },
+    { id: 'chain', name: '鎖', def: 0.845, pr: 1.3, w: 1.0, col: '#9aa4ae' },
+    { id: 'plate', name: '板金', def: 1.0725, pr: 1.65, w: 1.5, col: '#c8ccd2' },
   ];
   G.ARMOR_MAT_BY_ID = Object.fromEntries(G.ARMOR_MATS.map((m) => [m.id, m]));
   // the material shows at a glance: the piece sits on a disc of the material's colour with a small tag naming the body part (頭 胴 脚 手 足)
@@ -53,9 +55,9 @@
   // instead (never on top of the legendary ones), marked mythic so the cards show them in the mythic colour.
   const FX = {
     head1: { desc: '状態異常の持続時間-20%', mods: { statusRes: 0.2 } },
-    head2: { desc: '爆発・範囲攻撃の被ダメ-20%', mods: { blastRes: 0.2 } },
-    chest1: { desc: '最大HP+25', mods: { maxHp: 25 } },
-    chest2: { desc: '炎上と毒の被ダメ-30%', mods: { dotRes: 0.3 } },
+    head2: { desc: '爆発・範囲攻撃の被ダメ-12%', mods: { blastRes: 0.12 } },
+    chest1: { desc: '最大HP+15', mods: { maxHp: 15 } },
+    chest2: { desc: '炎上と毒の被ダメ-18%', mods: { dotRes: 0.18 } },
     legs1: { desc: '毎秒HP+0.6回復', mods: { hpRegen: 0.6 } },
     legs2: { desc: 'スプリント開始から1秒ごとに移動速度+5%（最大+15%）', mods: { sprintRamp: 0.05 } },
     hands1: { desc: '反動-15%', mods: { recoil: -0.15 } },
@@ -67,9 +69,9 @@
   // ミシック: the same two effects of its part, much stronger (all the mythic numbers are here)
   const FXM = {
     head1: { desc: '状態異常の持続時間-40%', mods: { statusRes: 0.4 } },
-    head2: { desc: '爆発・範囲攻撃の被ダメ-40%', mods: { blastRes: 0.4 } },
-    chest1: { desc: '最大HP+60', mods: { maxHp: 60 } },
-    chest2: { desc: '炎上と毒の被ダメ-60%', mods: { dotRes: 0.6 } },
+    head2: { desc: '爆発・範囲攻撃の被ダメ-25%', mods: { blastRes: 0.25 } },
+    chest1: { desc: '最大HP+35', mods: { maxHp: 35 } },
+    chest2: { desc: '炎上と毒の被ダメ-35%', mods: { dotRes: 0.35 } },
     legs1: { desc: '毎秒HP+1.5回復', mods: { hpRegen: 1.5 } },
     legs2: { desc: 'スプリント開始から1秒ごとに移動速度+8%（最大+24%）', mods: { sprintRamp: 0.08 } },
     hands1: { desc: '反動-30%', mods: { recoil: -0.3 } },
@@ -89,7 +91,7 @@
     const fixed = fx.map((k) => (r === 'mythic' ? FXM : FX)[k]);
     G.ARMOR.push({
       id: `ar_${S.id}_${M.id}_${r}`, kind: 'armor', slot: S.id, mat: M.id, rarity: r, name, icon: S.icon, def, weight, fixed,
-      price: Math.round(RPRICE[r] * (0.7 + M.def * 0.5) * (S.id === 'chest' ? 1.3 : S.id === 'hands' ? 0.75 : 1) / 10) * 10,
+      price: Math.round(RPRICE[r] * (0.7 + M.pr * 0.5) * (S.id === 'chest' ? 1.3 : S.id === 'hands' ? 0.75 : 1) / 10) * 10,
       desc: `${S.name}防具（${M.name}）・防御力${def}${weight ? `・重さ${weight}` : '・重さなし'}${fixed.length ? '。' + fixed.map((f) => f.desc).join('、') : ''}`,
       size: S.size,
     });
@@ -114,9 +116,9 @@
     { id: 'reload', name: 'リロード速度', min: 4, max: 8, stat: 'reloadSpeed', cat: 'use' },
     { id: 'cdr', name: 'スキルCT短縮', min: 1, max: 8, stat: 'cdr', cat: 'use' },
     { id: 'grapple', name: 'グラップルCT短縮', min: 1, max: 10, stat: 'grappleCd', cat: 'use' },
-    { id: 'red', name: '被ダメ軽減', min: 2, max: 5, stat: 'armor', cat: 'def' },
+    { id: 'red', name: '被ダメ軽減', min: 1, max: 3, stat: 'armor', cat: 'def' },
     { id: 'heal', name: '回復力', min: 4, max: 8, stat: 'healMul', cat: 'def' },
-    { id: 'elres', name: '属性耐性', min: 2, max: 15, stat: 'elRes_', perEl: true, elWord: '耐性', cat: 'def' },
+    { id: 'elres', name: '属性耐性', min: 1, max: 9, stat: 'elRes_', perEl: true, elWord: '耐性', cat: 'def' },
     { id: 'move', name: '移動速度', min: 2, max: 5, stat: 'moveSpeed', cat: 'mov' },
     { id: 'luck', name: '幸運', min: 3.5, max: 7.5, stat: 'luck', cat: 'earn' },          // +0.035 .. +0.075 luck (a 幸運 boon is +0.35)
     { id: 'coin', name: 'コイン獲得', min: 3.5, max: 7.5, stat: 'coinMul', cat: 'earn' },

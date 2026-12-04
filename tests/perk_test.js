@@ -216,8 +216,8 @@ window.T = {
     const hv = await J(p, `const C = G.Classes; let P = T.as('heavy'); const ar0 = P.stats.armor; G.combat.damagePlayer(30, { src: 'melee' }); const iron = C.ironRed(), snap0 = !!P._knockSnap; P._knockSnap = null;
       P = T.as('heavy', ['heavy_1a']); const ar1 = P.stats.armor; P = T.as('heavy', ['heavy_1b']); G.combat.damagePlayer(30, { src: 'melee' }); const kk = P._knockSnap ? P._knockK : null; P._knockSnap = null;
       return { ar: Math.round((ar1 - ar0) * 100) / 100, iron, snap0, kk };`);
-    check(hv.iron === 0.1 && !hv.snap0, `重装兵 start: 鉄壁 -10% after a hit, and knocked about like anyone (no immunity now)`);
-    check(hv.ar === 0.1 && hv.kk === 0.5, `重装兵 不動の城: -10% more at all times (${hv.ar}); 根を張る: the knock taken halved (${hv.kk})`);
+    check(hv.iron === 0.06 && !hv.snap0, `重装兵 start: 鉄壁 -6% after a hit, and knocked about like anyone (no immunity now)`);
+    check(hv.ar === 0.06 && hv.kk === 0.5, `重装兵 不動の城: -6% more at all times (${hv.ar}); 根を張る: the knock taken halved (${hv.kk})`);
     const sh = await J(p, `const C = G.Classes, W = G.weapons; const P = T.as('heavy', ['heavy_2a']); P.meleeMode = false; P.pitch = 0; G.game.step(0.02, 2);
       const f = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), front = P.pos.clone().addScaledVector(f, 5), back = P.pos.clone().addScaledVector(f, -5);
       const mx = C.shMax(); W.adsT = 1; const up = C.shieldUp(); const h0 = P.hp; G.combat.damagePlayer(30, { src: 'ranged', pos: front }); const kept = P.hp === h0, sh1 = C.state().shHp;

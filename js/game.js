@@ -1669,6 +1669,7 @@
     if (bossKill && pay) {
       const A = G.abilities, up = [];
       for (const s of P.skills) if (s && (s.lv || 0) < A.MAXLV) { s.lv = (s.lv || 0) + 1; s.maxCd = A.cdOf(s); up.push(s); }
+      if (P.buffState.d_secondwind) P.buffState.d_secondwind.used = 0; // 不屈 (the boon): spent, it comes back with a guardian's fall
       if (up.length) setTimeout(() => { G.sfx.magic(P.pos, 'holy'); G.ui.toast(`📘 守護者の力が宿り、スキル・アルティメットが全て Lv+1（${up.map((s) => s.def.name + ' ' + A.lvText(s)).join('、')}）`, 'good'); }, 1000);
     }
     if (bossKill && pay && G.Run.revivesAllowed()) { P.revives++; setTimeout(() => G.ui.toast(`🪔 守護者の魂を奪い、魂の灯火が一つ灯った（${P.revives}灯）`, 'good'), 1200); }

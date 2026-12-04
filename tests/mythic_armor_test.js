@@ -56,8 +56,8 @@ const PORT = +process.env.COOP_PORT || 9991;
 
     // ---- the cards: two effects, the stronger values, marked mythic ----
     const STAT = { head1: 'statusRes', head2: 'blastRes', chest1: 'maxHp', chest2: 'dotRes', legs1: 'hpRegen', legs2: 'sprintRamp', hands1: 'recoil', hands2: 'meleeCd', feet1: 'slideBoost', feet2: 'airControl' };
-    const MV = { head1: 0.4, head2: 0.4, chest1: 60, chest2: 0.6, legs1: 1.5, legs2: 0.08, hands1: -0.3, hands2: 0.35, feet1: 0.5, feet2: 0.8 };
-    const LV = { head1: 0.2, head2: 0.2, chest1: 25, chest2: 0.3, legs1: 0.6, legs2: 0.05, hands1: -0.15, hands2: 0.2, feet1: 0.25, feet2: 0.4 };
+    const MV = { head1: 0.4, head2: 0.25, chest1: 35, chest2: 0.35, legs1: 1.5, legs2: 0.08, hands1: -0.3, hands2: 0.35, feet1: 0.5, feet2: 0.8 };
+    const LV = { head1: 0.2, head2: 0.12, chest1: 15, chest2: 0.18, legs1: 0.6, legs2: 0.05, hands1: -0.15, hands2: 0.2, feet1: 0.25, feet2: 0.4 };
     const cards = await J(`JSON.stringify(G.ARMOR.filter((d) => ['epic', 'legendary', 'mythic'].includes(d.rarity)).map((d) => [d.slot, d.rarity, G.armorFixed(d).map((f) => [f.id, Object.keys(f.mods)[0], Object.values(f.mods)[0], !!f.mythic, G.armorFixedText(f)])]))`);
     let bad = [];
     for (const [slot, r, fx] of cards || []) {
@@ -101,8 +101,8 @@ const PORT = +process.env.COOP_PORT || 9991;
       out.push(one(null, '', blast), one('head', 'mythic', blast), one(null, '', burn), one('chest', 'mythic', burn));
       MT.reset(); return JSON.stringify(out.map((x) => +x.toFixed(3))); })()`);
     console.log('      blast ' + (hurt && hurt[0]) + ' → ' + (hurt && hurt[1]) + ', burn tick ' + (hurt && hurt[2]) + ' → ' + (hurt && hurt[3]));
-    check(!!hurt && hurt[0] > 0 && Math.abs(hurt[1] / hurt[0] - 0.6) < 0.02, '頭: a blast hurts 40% less');
-    check(!!hurt && hurt[2] > 0 && Math.abs(hurt[3] / hurt[2] - 0.4) < 0.02, '胴: a burn hurts 60% less');
+    check(!!hurt && hurt[0] > 0 && Math.abs(hurt[1] / hurt[0] - 0.75) < 0.02, '頭: a blast hurts 25% less');
+    check(!!hurt && hurt[2] > 0 && Math.abs(hurt[3] / hurt[2] - 0.65) < 0.02, '胴: a burn hurts 35% less');
     // chest1: max HP; hands1: the gun's recoil; hands2: the melee swing; feet1: the slide's speed
     const play = await J(`(() => { const P = G.player, W = G.weapons, out = {};
       MT.reset(); const hp0 = P.stats.maxHp; MT.wear('chest', 'mythic'); out.hp = P.stats.maxHp - hp0;
@@ -112,7 +112,7 @@ const PORT = +process.env.COOP_PORT || 9991;
       MT.reset(); const sb0 = P.stats.slideBoost, v0 = slide(); MT.wear('feet', 'mythic'); const v1 = slide(); out.slide = [v1 / v0, (1 + sb0 + 0.5) / (1 + sb0)];
       MT.reset(); return JSON.stringify(out); })()`);
     console.log('      ' + JSON.stringify(play));
-    check(!!play && Math.abs(play.hp - 60) < 0.5, '胴: max HP +60');
+    check(!!play && Math.abs(play.hp - 35) < 0.5, '胴: max HP +35');
     check(!!play && Math.abs(play.rec[0] - play.rec[1]) < 0.01 && play.rec[0] < 0.75, '手: the recoil 30% less');
     check(!!play && Math.abs(play.swing - (1 - play.cut[1]) / (1 - play.cut[0])) < 0.01 && Math.abs(play.cut[1] - play.cut[0] - 0.35) < 0.01, '手: the melee swing 35% quicker (under the -50% cap)');
     check(!!play && Math.abs(play.slide[0] - play.slide[1]) < 0.02, '足: the slide 50% faster');

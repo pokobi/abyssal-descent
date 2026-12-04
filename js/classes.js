@@ -531,6 +531,7 @@
           <div class="cls-sec">スキル</div>
           ${skRow('スキル', k.skill, false)}
           ${skRow('アルティメット', k.ult, true)}
+          ${G.Inv && G.Inv.bagHTML ? `<div class="cls-sec">バッグ</div>${G.Inv.bagHTML(c.id)}` : ''}
         </div>
         <div class="cls-col">
           <div class="cls-sec">固有効果</div>

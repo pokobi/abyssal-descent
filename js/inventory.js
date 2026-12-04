@@ -115,6 +115,67 @@
   IV.gunSize = (d) => (/ハンドガン|リボルバー|ネイルガン|雷管銃/.test(d.cat) ? [2, 1] : /サブマシンガン|クロスボウ/.test(d.cat) ? [3, 1] : [4, 1]);
   IV.isArm = (it) => !!it && (it.type === 'gun' || it.type === 'melee');
   IV.size = function (it) { const [w, h] = IV.baseSize(it); return it.rot ? [h, w] : [w, h]; };
+
+  // ---------------- shapes: a thing and a grid are each a set of cells ----------------
+  // A thing's cells: every cell of its box (w x h), or those of its shape (rows of 'X': the odd-shaped relics, data_armor.js).
+  // Turned (rot): a quarter turn clockwise, (x, y) -> (h - 1 - y, x), so a box turned is h x w as it always was.
+  const SHP = new Map();
+  const rowsCells = (rows) => { const o = []; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === 'X') o.push([x, y]); }); return o; };
+  IV.cellsOf = function (it, rot) {
+    if (rot === undefined) rot = it.rot;
+    const d = IV.def(it), [w, h] = IV.baseSize(it), key = (d && d.shape ? 's:' + d.id : w + 'x' + h) + (rot ? 'r' : '');
+    let c = SHP.get(key);
+    if (!c) {
+      c = d && d.shape ? rowsCells(d.shape) : (() => { const o = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o.push([x, y]); return o; })();
+      if (rot) c = c.map(([x, y]) => [h - 1 - y, x]);
+      SHP.set(key, c);
+    }
+    return c;
+  };
+  IV.cellN = (it) => IV.cellsOf(it, false).length;
+  IV.shaped = (it) => { const d = IV.def(it); return !!(d && d.shape); };
+  // A grid's own shape: c.mask, rows of 'X' (a cell to put things in) and '.' (no cell there); none: every cell of cols x rows
+  IV.open = (c, x, y) => x >= 0 && y >= 0 && x < c.cols && y < c.rows && (!c.mask || (c.mask[y] && c.mask[y][x] === 'X'));
+  IV.cellsIn = (c) => { if (!c.mask) return c.cols * c.rows; let n = 0; for (let y = 0; y < c.rows; y++) for (let x = 0; x < c.cols; x++) if (IV.open(c, x, y)) n++; return n; };
+  // what is taken in a grid: 1 for a cell that is not there or that something lies on (ignore: one thing left out of it)
+  IV.occ = function (c, ignore) {
+    const W = c.cols, o = new Uint8Array(W * c.rows);
+    if (c.mask) for (let y = 0; y < c.rows; y++) for (let x = 0; x < W; x++) if (!IV.open(c, x, y)) o[y * W + x] = 1;
+    for (const it of c.items) { if (it === ignore) continue; for (const [dx, dy] of IV.cellsOf(it)) { const x = it.x + dx, y = it.y + dy; if (x >= 0 && y >= 0 && x < W && y < c.rows) o[y * W + x] = 1; } }
+    return o;
+  };
+  // the thing would lie there, so turned (rot), with nothing in its way (occ: what IV.occ gave, when it is asked for many places at once)
+  IV.fitsAt = function (c, it, x, y, rot, ignore, occ) {
+    const o = occ || IV.occ(c, ignore), W = c.cols;
+    for (const [dx, dy] of IV.cellsOf(it, !!rot)) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= c.rows || o[Y * W + X]) return false; }
+    return true;
+  };
+  // the things in a grid that a thing laid there would lie on
+  IV.under = function (c, it, x, y, rot) {
+    const at = new Set(IV.cellsOf(it, !!rot).map(([dx, dy]) => (x + dx) + ',' + (y + dy)));
+    return c.items.filter((o) => o !== it && IV.cellsOf(o).some(([dx, dy]) => at.has((o.x + dx) + ',' + (o.y + dy))));
+  };
+  // a copy of the grid's frame (its size and shape) with other things in it, to try a packing in
+  IV.blank = (c, items) => ({ cols: c.cols, rows: c.rows, mask: c.mask || null, items: items || [] });
+  // the outline of a set of cells, as closed loops of corners (holes are loops of their own): for the drawing of a shaped thing / grid
+  IV.outline = function (cells) {
+    const has = new Set(cells.map(([x, y]) => x + ',' + y)), E = new Map();
+    const add = (ax, ay, bx, by) => E.set(ax + ',' + ay, [bx, by]);
+    for (const [x, y] of cells) {
+      if (!has.has(x + ',' + (y - 1))) add(x, y, x + 1, y);
+      if (!has.has((x + 1) + ',' + y)) add(x + 1, y, x + 1, y + 1);
+      if (!has.has(x + ',' + (y + 1))) add(x + 1, y + 1, x, y + 1);
+      if (!has.has((x - 1) + ',' + y)) add(x, y + 1, x, y);
+    }
+    const loops = [];
+    while (E.size) {
+      const k0 = E.keys().next().value, loop = []; let k = k0;
+      do { const [px, py] = k.split(',').map(Number), nx = E.get(k); E.delete(k); loop.push([px, py]); k = nx[0] + ',' + nx[1]; } while (k !== k0 && E.has(k));
+      // (corners only: points on a straight run are left out)
+      loops.push(loop.filter((p, i) => { const a = loop[(i + loop.length - 1) % loop.length], b = loop[(i + 1) % loop.length]; return !((a[0] === p[0] && p[0] === b[0]) || (a[1] === p[1] && p[1] === b[1])); }));
+    }
+    return loops;
+  };
   IV.stacks = (it) => it.type === 'item' || it.type === 'part';
   IV.maxStack = function (it) {
     if (it.type === 'part') return 10;
@@ -143,19 +204,19 @@
 
   // ---------------- containers ----------------
   IV.container = function (cols, rows, name, kind) { return { cols, rows, items: [], name: name || '', kind: kind || 'box' }; };
+  // a box of w x h cells free at x, y (the grid's own shape and the shapes of what lies in it counted)
   IV.fits = function (c, w, h, x, y, ignore) {
     if (x < 0 || y < 0 || x + w > c.cols || y + h > c.rows) return false;
-    for (const o of c.items) {
-      if (o === ignore) continue;
-      const [ow, oh] = IV.size(o);
-      if (x < o.x + ow && x + w > o.x && y < o.y + oh && y + h > o.y) return false;
-    }
+    const o = IV.occ(c, ignore);
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (o[yy * c.cols + xx]) return false;
     return true;
   };
+  // the first free place, read from the top left, as it is turned now; else turned the other way
   IV.findSpot = function (c, it) {
-    for (const rot of [it.rot, !it.rot]) {
+    const o = IV.occ(c);
+    for (const rot of [!!it.rot, !it.rot]) {
       const [w, h] = rot ? [IV.baseSize(it)[1], IV.baseSize(it)[0]] : IV.baseSize(it);
-      for (let y = 0; y <= c.rows - h; y++) for (let x = 0; x <= c.cols - w; x++) if (IV.fits(c, w, h, x, y)) return { x, y, rot };
+      for (let y = 0; y <= c.rows - h; y++) for (let x = 0; x <= c.cols - w; x++) if (IV.fitsAt(c, it, x, y, rot, null, o)) return { x, y, rot };
     }
     return null;
   };
@@ -187,19 +248,27 @@
     IV.changed(c);
     return 0;
   };
-  IV.canPut = function (c, type, id, n) { const tmp = { cols: c.cols, rows: c.rows, items: c.items.map((o) => Object.assign({}, o)) }; return IV.put(tmp, IV.make(type, id, n || 1)) === 0; };
+  IV.canPut = function (c, type, id, n) { const tmp = IV.blank(c, c.items.map((o) => Object.assign({}, o))); return IV.put(tmp, IV.make(type, id, n || 1)) === 0; };
   // tidy a container: same-kind stacks merged, then ordered by kind (guns, melee weapons, armour, attachments, consumables, valuables) and,
   // within a kind, the bigger first, then by rarity (best first), packed from the top left, each turned if it fits better so.
   // Should that order not fit it all, the biggest things go first whatever their kind; anything still left over goes back where it lay
   // (or wherever there is room). Returns false (nothing changed) only when even that leaves something without a place.
   const KIND_RANK = { gun: 0, melee: 0.5, armor: 1, att: 2, item: 3, part: 3.5, valuable: 4 };
   const ITEM_CAT = { heal: 0, util: 1, grenade: 2 };
-  const cells = (it) => { const [w, h] = IV.baseSize(it); return w * h; };
+  const cells = (it) => IV.cellN(it);
   // put the list into a fresh copy of the grid in that order: the ones that found a place, and the ones that did not
   const packIn = (c, list) => {
-    const tmp = { cols: c.cols, rows: c.rows, items: [] }, miss = [];
-    for (const it of list) { const sp = IV.findSpot(tmp, Object.assign({}, it, { rot: false })); if (sp) { Object.assign(it, sp); tmp.items.push(it); } else miss.push(it); }
-    return { tmp, miss };
+    // (the things themselves are not moved here: at[] holds where each would go, put() moves them)
+    const tmp = IV.blank(c), miss = [], at = [];
+    for (const it of list) { const sp = IV.bestSpot(tmp, it); if (sp) { tmp.items.push(Object.assign({}, it, sp)); at.push([it, sp]); } else miss.push(it); }
+    const put = () => { for (const [it, sp] of at) Object.assign(it, sp); tmp.items = at.map((a) => a[0]); };
+    return { tmp, miss, put };
+  };
+  // for packing: the earlier of the first free places as it is turned and turned the other way (read from the top left)
+  IV.bestSpot = function (c, it) {
+    const a = IV.findSpot(c, Object.assign({}, it, { rot: false })), b = a && IV.findSpot(c, Object.assign({}, it, { rot: true }));
+    if (!a || !b || a.rot === b.rot) return a;
+    return b.y * c.cols + b.x < a.y * c.cols + a.x ? b : a;
   };
   IV.sortContainer = function (c) {
     const items = c.items.slice(), merged = [], snap = items.map((o) => [o, o.n, o.x, o.y, o.rot]);
@@ -217,11 +286,13 @@
     const cmp = (f) => (a, b) => { const ka = f(a), kb = f(b); for (let i = 0; i < ka.length; i++) { if (ka[i] < kb[i]) return -1; if (ka[i] > kb[i]) return 1; } return 0; };
     let r = packIn(c, merged.slice().sort(cmp(key)));
     if (r.miss.length) { const r2 = packIn(c, merged.slice().sort(cmp((it) => [-cells(it)].concat(key(it))))); if (r2.miss.length <= r.miss.length) r = r2; }
+    if (r.miss.length) { const r3 = packIn(c, merged.slice().sort(cmp((it) => { const s = snap.find((q) => q[0] === it); return [s ? s[3] * c.cols + s[2] : 1e9]; }))); if (r3.miss.length < r.miss.length) r = r3; }
     // (what is still left over: back where it lay if that is free in the new order, else any room there is)
     const old = new Map(snap.map(([o, , x, y, rr]) => [o, [x, y, rr]]));
+    r.put();
     for (const it of r.miss) {
-      const o = old.get(it), [w, h] = o && o[2] ? [IV.baseSize(it)[1], IV.baseSize(it)[0]] : IV.baseSize(it);
-      if (o && IV.fits(r.tmp, w, h, o[0], o[1])) Object.assign(it, { x: o[0], y: o[1], rot: o[2] });
+      const o = old.get(it);
+      if (o && IV.fitsAt(r.tmp, it, o[0], o[1], o[2])) Object.assign(it, { x: o[0], y: o[1], rot: o[2] });
       else { const sp = IV.findSpot(r.tmp, it); if (!sp) { for (const [q, n, x, y, rr] of snap) Object.assign(q, { n, x, y, rot: rr }); return false; } Object.assign(it, sp); }
       r.tmp.items.push(it);
     }
@@ -234,18 +305,28 @@
   // where it was put by hand, the biggest first, each turned if it fits better so. null: no room even so. Nothing is changed here.
   IV.planFit = function (c, it, out, keep) {
     const rest = c.items.filter((o) => !out.includes(o));
-    const sp = IV.findSpot({ cols: c.cols, rows: c.rows, items: rest }, Object.assign({}, it, { rot: false }));
+    const sp = IV.findSpot(IV.blank(c, rest), Object.assign({}, it, { rot: false }));
     if (sp) return { at: sp, moves: [] };
-    const tmp = { cols: c.cols, rows: c.rows, items: rest.filter(keep) }, mov = rest.filter((o) => !keep(o)).concat([it]);
+    const tmp = IV.blank(c, rest.filter(keep)), mov = rest.filter((o) => !keep(o)).concat([it]);
     const tier = (o) => { const d = IV.def(o); return d && G.RARITY[d.rarity] ? G.RARITY[d.rarity].tier : 0; };
     mov.sort((a, b) => cells(b) - cells(a) || tier(b) - tier(a));
     const moves = []; let at = null;
     for (const o of mov) {
-      const s2 = IV.findSpot(tmp, Object.assign({}, o, { rot: false })); if (!s2) return null;
+      const s2 = IV.bestSpot(tmp, o); if (!s2) return null;
       tmp.items.push(Object.assign({}, o, s2));
       if (o === it) at = s2; else moves.push([o, s2]);
     }
     return { at, moves };
+  };
+  // A thing that has no room in the bag as it lies (a run or a kit saved with another bag, or with older shapes): the bag is packed again
+  // round it, the biggest first. Still no room: it waits in P.over, never lost - in a run it goes to the box by the gates (haul.js),
+  // and it is kept with the save meanwhile.
+  IV.overflow = function (P, it) {
+    const c = P.bag;
+    const r = packIn(c, c.items.concat([it]).sort((a, b) => cells(b) - cells(a)));
+    if (!r.miss.length) { r.put(); c.items = r.tmp.items; IV.changed(c); return true; }
+    (P.over = P.over || []).push(it);
+    return false;
   };
   IV.remove = function (c, it) { const i = c.items.indexOf(it); if (i >= 0) c.items.splice(i, 1); IV.changed(c); };
   IV.ver = 0;
@@ -261,6 +342,32 @@
 
   // ---------------- player bag + armour ----------------
   IV.BAG = [14, 6];
+  // Each class's bag (hades_design.md 5.3; pokobi chose plan A, the 剣士 plan B, 2026-12-04): rows of 'X' (a cell) and '.' (none).
+  // g: cells of the throwables' pocket (4 unless said). A class not here has the plain 14 x 6.
+  const row = (s, n) => Array(n).fill(s);
+  IV.BAG_SHAPES = {
+    soldier: { mask: row('X'.repeat(14), 6) },
+    assault: { mask: row('X'.repeat(20), 3).concat(row('.XXXX...XXXX...XXXX.', 2)) },
+    sniper: { mask: row('X'.repeat(20), 2).concat(row('XXXXX..XXXXX...XXXXX', 3)) },
+    blade: { mask: row('X'.repeat(15), 2).concat(row('XXXX.......XXXX', 3), row('X'.repeat(15), 2)) },
+    heavy: { mask: row('XXXXX.XXXXX.XXXXX', 6) },
+    mage: { mask: row('XXXXXXX.XXXXXXX', 3).concat(['.'.repeat(15)], row('XXXXXXX.XXXXXXX', 3)) },
+    grenadier: { mask: [19, 17, 15, 13, 11, 9].map((n) => 'X'.repeat(n) + '.'.repeat(19 - n)), g: 5 },
+  };
+  IV.bagShape = (cls) => IV.BAG_SHAPES[cls] || IV.BAG_SHAPES.soldier;
+  // the shape of a class's bag as a small drawing for the class screen (classes.js detailHTML): its cells, how many, the throwables' pocket
+  IV.bagHTML = function (cls) {
+    const S = IV.bagShape(cls), m = S.mask, k = 9, W = m[0].length, H = m.length, n = m.join('').split('X').length - 1;
+    let r = '';
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y][x] === 'X') r += `<rect x="${x * k + 1}" y="${y * k + 1}" width="${k - 2}" height="${k - 2}"/>`;
+    return `<div class="cls-bag"><svg width="${W * k}" height="${H * k}" viewBox="0 0 ${W * k} ${H * k}">${r}</svg><div><b>${n}</b>マス${S.g ? `<small>投擲物の枠 ${S.g}</small>` : ''}</div></div>`;
+  };
+  // the bag of a class, empty (a mask of all cells is left out: a plain box)
+  IV.makeBag = function (cls) {
+    const S = IV.bagShape(cls), m = S.mask, c = IV.container(m[0].length, m.length, 'インベントリ', 'bag');
+    if (m.some((r) => r.indexOf('.') >= 0)) c.mask = m.slice();
+    return c;
+  };
   // special slots: 4 cells each for grenades (G), healing (key 4) and support items (key 5); they only accept their own kind
   IV.SPEC = [
     { id: 'g', name: '投擲物', icon: '💣', key: 'grenade' },
@@ -419,12 +526,14 @@
     return true;
   };
   IV.setupPlayer = function (P) {
-    P.bag = IV.container(IV.BAG[0], IV.BAG[1], 'インベントリ', 'bag');
+    const B = IV.bagShape(P.cls);
+    P.bag = IV.makeBag(P.cls);
     P.spec = {};
-    for (const S of IV.SPEC) { const c = IV.container(4, 1, S.name, 'spec'); c.accept = (it) => IV.specOf(it) === (S.id === 'g' ? 'g' : 'c'); P.spec[S.id] = c; }
+    for (const S of IV.SPEC) { const c = IV.container(S.id === 'g' ? B.g || 4 : 4, 1, S.name, 'spec'); c.accept = (it) => IV.specOf(it) === (S.id === 'g' ? 'g' : 'c'); P.spec[S.id] = c; }
     P.equip = { head: null, chest: null, legs: null, hands: null, feet: null };
     P.armLock = {};
     P.parts = {};
+    P.over = [];
   };
   // count views used everywhere else
   IV.counts = function (P, grenade) {
@@ -520,18 +629,23 @@
   // (a weapon's forge levels from an old save, gun.lv / gun.forge, are left behind: there is no forging any more)
   const unforged = (g) => { const c = Object.assign({}, g); delete c.lv; delete c.forge; return c; };
   IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}, o.a ? { auto: true } : {}));
-  IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), parts: Object.assign({}, P.parts || {}), lock: Object.keys(P.armLock || {}).filter((k) => IV.locked(P, k)) });
+  IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), parts: Object.assign({}, P.parts || {}), over: (P.over || []).map(IV.ser), lock: Object.keys(P.armLock || {}).filter((k) => IV.locked(P, k)) });
   IV.load = function (P, d) {
     IV.setupPlayer(P);
     if (d && Array.isArray(d.lock)) for (const k of d.lock) if (G.ARMOR_SLOT_BY_ID[k]) P.armLock[k] = true;
+    if (d && Array.isArray(d.over)) P.over = d.over.filter((o) => IV.def({ type: o.t, id: o.id })).map(IV.de);
     if (d && d.parts) for (const r in d.parts) { const n = +d.parts[r] || 0; if (n > 0 && partR(r)) P.parts[r] = (P.parts[r] || 0) + n; }
     if (d && d.bag) {
       const retired = (o) => { const pr = o.t === 'item' && G.RETIRED_ITEMS && G.RETIRED_ITEMS[o.id]; if (pr) P.retiredCoins = (P.retiredCoins || 0) + Math.round(pr * 0.5) * (o.n || 1); };
       // a run saved when parts still lay in the bag (and had a kind of weapon too): each becomes a part of its rarity in the count
       const oldPart = (o) => { if (o.t !== 'part') return false; const pd = IV.def({ type: 'part', id: o.id }); if (pd) P.parts[pd.rarity] = (P.parts[pd.rarity] || 0) + (o.n || 1); return true; };
-      for (const o of d.bag) { if (oldPart(o)) continue; if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (IV.fits(P.bag, ...IV.size(it), it.x, it.y)) P.bag.items.push(it); else IV.put(P.bag, it); }
-      for (const k in d.spec || {}) for (const o of d.spec[k]) { if (oldPart(o)) continue; if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (P.spec[k] && (!P.spec[k].accept || P.spec[k].accept(it)) && IV.fits(P.spec[k], ...IV.size(it), it.x, it.y)) P.spec[k].items.push(it); else IV.stow(P, it); } // (a thing that no longer belongs in that slot, e.g. the forge hammer turned bag tool, goes to the bag)
+      // (each where it lay, when that is free in this bag; the rest after, wherever there is room)
+      const late = [];
+      for (const o of d.bag) { if (oldPart(o)) continue; if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (IV.fitsAt(P.bag, it, it.x, it.y, it.rot)) P.bag.items.push(it); else late.push(it); }
+      for (const k in d.spec || {}) for (const o of d.spec[k]) { if (oldPart(o)) continue; if (!IV.def({ type: o.t, id: o.id })) { retired(o); continue; } const it = IV.de(o); if (P.spec[k] && (!P.spec[k].accept || P.spec[k].accept(it)) && IV.fitsAt(P.spec[k], it, it.x, it.y, it.rot)) P.spec[k].items.push(it); else late.push(it); } // (a thing that no longer belongs in that slot, e.g. the forge hammer turned bag tool, goes to the bag)
       for (const k in d.equip || {}) if (d.equip[k] && G.ARMOR_BY_ID[d.equip[k].id]) P.equip[k] = IV.de(d.equip[k]);
+      IV.noAuto = true;
+      try { for (const it of late) { const n = IV.stow(P, it); if (n > 0) { it.n = n; IV.overflow(P, it); } } } finally { IV.noAuto = false; }
       IV.changed(P.bag);
     }
   };
@@ -547,16 +661,20 @@
   // one random thing of a kind
   IV.rollThing = function (kind, luck, floor) {
     const r = pickR(rarityW(luck, floor));
-    if (kind === 'valuable') return IV.make('valuable', pickOf(G.VALUABLES, r).id, 1);
+    if (kind === 'valuable') { const odd = Math.random() < IV.ODD_SHARE, L = G.VALUABLES.filter((v) => !!v.shape === odd && v.rarity === r); return IV.make('valuable', pickOf(L.length ? L : G.VALUABLES.filter((v) => !v.shape), r).id, 1); }
     if (kind === 'armor') return IV.makeArmor(pickOf(G.ARMOR, r).id, null, true); // loot is secondhand
     if (kind === 'att') return IV.make('att', pickOf(G.ATTACHMENTS, r).id, 1);
     if (kind === 'grenade') return IV.make('item', pickOf(G.ITEMS.filter((i) => i.cat === 'grenade'), r).id, 1 + (Math.random() < 0.3 ? 1 : 0));
     const cons = G.ITEMS.filter((i) => i.cat !== 'grenade' && !i.noLoot && !(i.data && i.data.chest));
     return IV.make('item', pickOf(cons, r).id, 1);
   };
+  // the odd-shaped relics (data_armor.js): this share of the valuables rolled, of a rarity that has them. They are worth about 1.4 times
+  // what a plain one is on the whole, so valuables come this much less often (IV.VAL_W): what a run brings in stays as it was (+-2 %)
+  IV.ODD_SHARE = 0.15;
+  IV.VAL_W = 0.72;
   const KIND_W = { chest: { item: 30, grenade: 10, valuable: 32, armor: 18, att: 10 }, corpse: { item: 32, grenade: 10, valuable: 40, armor: 18 }, corpseTiny: { item: 40, grenade: 12, valuable: 40 } };
   IV.fill = function (c, n, src, luck, floor) {
-    for (let i = 0; i < n; i++) { const kw = Object.assign({}, KIND_W[src]); if (G.Run) kw.valuable *= G.Run.valuableShare(); const it = IV.rollThing(pickR(kw), luck, i === 0 ? floor : 0); IV.put(c, it); }
+    for (let i = 0; i < n; i++) { const kw = Object.assign({}, KIND_W[src]); kw.valuable *= IV.VAL_W; if (G.Run) kw.valuable *= G.Run.valuableShare(); const it = IV.rollThing(pickR(kw), luck, i === 0 ? floor : 0); IV.put(c, it); }
     return c;
   };
   // chests: plain 4x3 / fine 5x4 / ornate 6x5 / guardian reliquary 8x6; contents grow with the grade and depth
@@ -577,7 +695,7 @@
           ...G.ATTACHMENTS.filter((x) => x.rarity === 'mythic').map((x) => () => IV.make('att', x.id, 1)), ...G.ARMOR.filter((x) => x.rarity === 'mythic').map((x) => () => IV.makeArmor(x.id))];
         if (pool.length) { const it = pool[Math.floor(Math.random() * pool.length)](); if (it) IV.put(c, it); }
       }
-      const bkw = { armor: 26, att: 20, item: 30, grenade: 8, valuable: 16 * (G.Run ? G.Run.valuableShare() : 1) };
+      const bkw = { armor: 26, att: 20, item: 30, grenade: 8, valuable: 16 * IV.VAL_W * (G.Run ? G.Run.valuableShare() : 1) };
       for (let i = 2; i < n; i++) {
         const it = IV.rollThing(pickR(bkw), luck + 2.2, i === 2 ? 3 : 2);
         if (it.type === 'armor') delete it.dur; // boss chest armour is pristine
@@ -640,6 +758,28 @@
     g.putImageData(im, 0, 0); ringTex = new THREE.CanvasTexture(c); ringTex.colorSpace = THREE.SRGBColorSpace; return ringTex;
   }
   const groundRingGeo = () => ringGeo || (ringGeo = new THREE.CircleGeometry(0.38, 40));
+  // an odd-shaped relic on the floor: its own drawing (the icon's layers, icons.js) laid flat on the ground, at the size of its cells,
+  // over a dark rim a little below it so that it has an edge, lying a little askew. One look a kind, made once and shared
+  const RELIC3D = new Map();
+  function relicLook(d) {
+    let tpl = RELIC3D.get(d.id);
+    if (!tpl) {
+      const S = 0.15, side = Math.max(d.size[0], d.size[1]) * S * 552 / 472, n = 256;
+      const cv = document.createElement('canvas'); cv.width = cv.height = n;
+      const drawn = G.Icons && G.Icons.drawIcon(cv.getContext('2d'), 'item:' + d.id, 0, 0, n);
+      tpl = new THREE.Group();
+      if (drawn) {
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+        const geo = new THREE.PlaneGeometry(side, side);
+        const top = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, roughness: 0.6, metalness: 0.35 }));
+        const rim = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x0b0908, alphaMap: tex, alphaTest: 0.2, transparent: true, opacity: 0.85, depthWrite: false }));
+        top.rotation.x = rim.rotation.x = -Math.PI / 2; top.position.y = 0.035; rim.position.set(0.012, 0.022, 0.012); rim.scale.setScalar(1.04);
+        tpl.add(rim, top);
+      }
+      RELIC3D.set(d.id, tpl);
+    }
+    const g = tpl.clone(); g.rotation.y = Math.random() * 6.28; return g;
+  }
   IV.dropToGround = function (it, pos) {
     const w = G.world; if (!w) return;
     const d = IV.def(it);
@@ -647,6 +787,7 @@
     // (a consumable lies there as the thing it is, laid down, a little larger than life to be seen: itemanim.js display. Anything else: a sack)
     const shown = it.type === 'item' && G.ItemAnim && G.ItemAnim.display ? G.ItemAnim.display(it.id, { k: 2, min: 0.12, max: 0.36, lie: true, yaw: Math.random() * 6.28 }) : null;
     if (shown) g.add(shown);
+    else if (d && d.shape) g.add(relicLook(d));
     else { const sack = new THREE.Mesh(G.Props.PG.sph, new THREE.MeshStandardMaterial({ color: 0x6a5238, roughness: 0.9 })); sack.scale.set(0.22, 0.16, 0.2); sack.position.y = 0.14; g.add(sack); }
     // (the ring about it: a thin line of its rarity's colour, dulled, a little soft at its sides so that it still reads from afar)
     const rc = new THREE.Color(G.ui.R(d && d.rarity || 'common')), hsl = {}; rc.getHSL(hsl, THREE.SRGBColorSpace); rc.setHSL(hsl.h, hsl.s * 0.7, Math.min(hsl.l, 0.66) * 0.95, THREE.SRGBColorSpace);

@@ -1070,6 +1070,8 @@
     // a few items whose emoji is shared with something else get their own drawing
     const ITEMX = { h_troll: ['heart-organ', '#6e2c2a'] };
     for (const list of [G.ITEMS, G.VALUABLES]) if (list) for (const it of list) {
+      // (an odd-shaped relic: its own drawing over its cells, data_armor.js, shrunk to the icon's box)
+      if (it.art && !II[it.id]) { const W = it.size[0] * 100, H = it.size[1] * 100, k = 472 / Math.max(W, H); II[it.id] = it.art.map((l) => ({ d: l.d, c: l.c, ev: l.ev, o: l.o, s: k, x: (512 - W * k) / 2, y: (512 - H * k) / 2 })); }
       const d = II[it.id], x = ITEMX[it.id];
       if (d) { IC.def('item:' + it.id, d); it.icon = IC.ch('item:' + it.id, it.icon); }
       else if (x && PATHS[x[0]]) { IC.def('item:' + it.id, [big(x[0], x[1])]); it.icon = IC.ch('item:' + it.id, it.icon); }

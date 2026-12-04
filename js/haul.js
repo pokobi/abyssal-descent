@@ -36,7 +36,7 @@
   H.onBox = null;
 
   const tierOf = (it) => { const d = IV.def(it); return d && G.RARITY[d.rarity] ? G.RARITY[d.rarity].tier : 0; };
-  const cells = (it) => { const [w, h] = IV.baseSize(it); return w * h; };
+  const cells = (it) => IV.cellN(it);
   const GM = () => G.game;
 
   IV.onLoot = function (items, e) {
@@ -347,6 +347,8 @@
   let ver = -1;
   H.tick = function (dt) {
     if (soon >= 0) { soon -= dt; if (soon < 0) H.pay(); }
+    // (what had no room in the bag it came back to - a run saved with another bag: inventory.js IV.overflow - to the box, said once)
+    { const P = G.player; if (P && P.over && P.over.length && GM().run && GM().area > 0 && G.world && !GM().transitioning) { const list = P.over; P.over = []; toBox(list, true); G.ui.toastSmall(`📦 バッグに入らなかった品 ${list.length}点を門のそばの箱に置いた`); } }
     if (queue.length) {
       acc += rate * dt;
       for (let k = Math.max(1, Math.floor(acc)); k > 0 && queue.length; k--) {

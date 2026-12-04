@@ -206,5 +206,95 @@
     ['v_relic', '原初の聖遺物', '🏺', 'mythic', 6300, 2, 3, '世界が生まれた頃の神々の器と伝わる壺。'],
   ];
   G.VALUABLES = VL.map(([id, name, icon, rarity, value, w, h, desc]) => ({ id, kind: 'valuable', name, icon, rarity, value, price: value, size: [w, h], desc }));
+
+  // ---------------- odd-shaped relics (hades_design.md 5.2) ----------------
+  // Not a box of cells but a shape (rows of 'X'): awkward to fit, so worth more a cell than a plain valuable of their rarity and size.
+  // value = cells x the plain rate of the rarity a cell (G.RELIC_RATE) x the shape's mark-up (G.RELIC_MUL), rounded to 10.
+  // Each has its drawing (art) in its own cells' space, 100 units a cell: the bag draws it over the cells, the icon is it shrunk to fit.
+  G.RELIC_RATE = { uncommon: 100, rare: 180, epic: 300, legendary: 570 };
+  G.RELIC_MUL = { lt: 1.3, cross: 1.6, step: 2.0 };
+  const pR = (x, y, w, h, r) => { r = Math.min(r || 0, w / 2, h / 2); if (!r) return `M${x} ${y}h${w}v${h}h${-w}Z`; return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`; };
+  const pO = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+  const pG = (...p) => { let s = `M${p[0]} ${p[1]}`; for (let i = 2; i < p.length; i += 2) s += `L${p[i]} ${p[i + 1]}`; return s + 'Z'; };
+  const pE = (cx, cy, rx, ry, a) => { const o = []; for (let i = 0; i < 24; i++) { const t = i / 24 * Math.PI * 2, x = Math.cos(t) * rx, y = Math.sin(t) * ry; o.push((cx + x * Math.cos(a) - y * Math.sin(a)).toFixed(1), (cy + x * Math.sin(a) + y * Math.cos(a)).toFixed(1)); } return pG(...o); };
+  const ring = (cx, cy, r1, r2) => pO(cx, cy, r1) + pO(cx, cy, r2);
+  const ly = (d, c, ev, o) => ({ d, c, ev: ev ? 1 : 0, o });
+  const IRON = '#6e6a63', IRON2 = '#58544e', RUST = '#7c4f32', BRONZE = '#93763f', BRONZE2 = '#6f5730', BONE = '#d3c7aa', BONE2 = '#a99a7a', WOOD = '#5a4130', WAX = '#d2c39e';
+  // links of a chain along a path of points (each link a ring, turned along the way, every other one seen edge on)
+  const links = (pts, step, c1, c2) => {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(L / step)), a = Math.atan2(by - ay, bx - ax);
+      for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, j = out.length; out.push(j % 2 ? ly(pE(x, y, 21, 7, a), c2) : ly(pE(x, y, 24, 15, a) + pE(x, y, 14, 6, a), c1, 1)); }
+    }
+    return out;
+  };
+  const RL = [
+    // [id, name, rarity, kind (lt / cross / step), shape, art, desc]
+    ['r_keys', '錆びた鍵束', 'uncommon', 'lt', ['XX', 'X.'], [
+      ly(ring(55, 55, 40, 29), IRON, 1), ly(ring(98, 54, 17, 8), BRONZE, 1), ly(pR(112, 47, 70, 14, 4), BRONZE), ly(pR(160, 58, 14, 24, 2), BRONZE), ly(pR(178, 58, 10, 16, 2), BRONZE2),
+      ly(ring(55, 100, 17, 8), IRON2, 1), ly(pR(48, 114, 14, 72, 4), IRON2), ly(pR(60, 158, 24, 14, 2), IRON2), ly(pR(60, 176, 16, 10, 2), IRON), ly(pO(72, 30, 7), RUST, 0, 0.7)],
+    '番人の詰所で錆びついていた鍵の束。どの扉の物かは誰も知らない。'],
+    ['r_axe', '首斬りの斧', 'uncommon', 'lt', ['XX', 'X.', 'X.'], [
+      ly(pR(40, 34, 22, 258, 6), WOOD), ly(pR(37, 232, 28, 9, 3), '#3a2a1e'), ly(pR(37, 252, 28, 9, 3), '#3a2a1e'), ly(pR(37, 272, 28, 9, 3), '#3a2a1e'),
+      ly(pR(28, 20, 46, 54, 7), IRON2), ly(pG(70, 30, 150, 10, 190, 20, 196, 60, 188, 94, 150, 88, 70, 64), '#86827a'), ly(pG(184, 22, 196, 60, 188, 94, 178, 90, 186, 60, 176, 26), '#b4b0a6'),
+      ly(pO(118, 52, 9), RUST, 0, 0.75), ly(pO(140, 66, 6), RUST, 0, 0.7)],
+    '刃の欠けた処刑の斧。柄には何度も巻き直した革の跡がある。'],
+    ['r_candle', '曲がった燭台', 'rare', 'lt', ['X.', 'X.', 'XX'], [
+      ly(pR(44, 66, 14, 176, 5), BRONZE), ly('M44 236Q44 282 92 282L176 282L176 266L94 266Q58 266 58 236Z', BRONZE), ly(pO(51, 124, 11), BRONZE2), ly(pO(51, 192, 11), BRONZE2),
+      ly(pG(22, 70, 80, 70, 70, 50, 32, 50), BRONZE), ly(pR(18, 66, 66, 9, 3), BRONZE2), ly(pR(38, 16, 26, 36, 5), WAX), ly(pR(49, 6, 4, 13, 1), '#2a2018'),
+      ly(pG(146, 266, 198, 266, 190, 246, 154, 246), BRONZE), ly(pR(160, 214, 24, 34, 5), WAX), ly(pR(170, 204, 4, 12, 1), '#2a2018'), ly('M64 52q8 10 0 22', '#e4d8b6', 0, 0.6)],
+    '礼拝堂の燭台。落盤の下で、根元から折れ曲がっている。'],
+    ['r_hammer', '祭具の鎚', 'epic', 'lt', ['XXX', '.X.', '.X.'], [
+      ly(pR(136, 88, 28, 186, 6), '#4a3526'), ly(pR(131, 196, 38, 10, 3), BRONZE2), ly(pR(131, 216, 38, 10, 3), BRONZE2), ly(pR(131, 236, 38, 10, 3), BRONZE2), ly(pO(150, 282, 15), BRONZE),
+      ly(pR(14, 22, 272, 70, 10), IRON), ly(pR(6, 30, 22, 54, 5), IRON2), ly(pR(272, 30, 22, 54, 5), IRON2), ly(pR(70, 17, 18, 80, 3), BRONZE), ly(pR(212, 17, 18, 80, 3), BRONZE),
+      ly(ring(150, 57, 22, 13), BRONZE, 1), ly(pG(150, 44, 154, 57, 150, 70, 146, 57), BRONZE2)],
+    '儀式で祭壇を打ち鳴らした鎚。打つ面は今もかすかに温かい。'],
+    ['r_sigil', '鉄の聖印', 'rare', 'cross', ['.X.', 'XXX', '.X.'], [
+      ly(pG(118, 10, 182, 10, 172, 40, 172, 128, 260, 128, 290, 118, 290, 182, 260, 172, 172, 172, 172, 260, 182, 290, 118, 290, 128, 260, 128, 172, 40, 172, 10, 182, 10, 118, 40, 128, 128, 128, 128, 40), IRON),
+      ly(ring(150, 150, 64, 47), '#807b72', 1), ly(pO(150, 150, 24), BRONZE), ly(pO(150, 150, 11), BRONZE2),
+      ly(pO(150, 36, 8), BRONZE), ly(pO(150, 264, 8), BRONZE), ly(pO(36, 150, 8), BRONZE), ly(pO(264, 150, 8), BRONZE), ly(pO(196, 120, 9), RUST, 0, 0.6)],
+    '聖堂の門に打ち付けられていた鉄の聖印。四つの釘穴が残る。'],
+    ['r_shackle', '罪人の枷', 'uncommon', 'cross', ['XXX', 'X.X'], [
+      ly(pR(18, 28, 264, 44, 12), IRON), ly(pR(26, 62, 44, 104, 9), IRON2), ly(pR(230, 62, 44, 104, 9), IRON2),
+      ly(ring(48, 158, 36, 20), '#7a746a', 1), ly(ring(252, 158, 36, 20), '#7a746a', 1),
+      ly(pO(48, 50, 7), '#a0927a'), ly(pO(150, 50, 7), '#a0927a'), ly(pO(252, 50, 7), '#a0927a'), ly(pR(96, 34, 30, 30, 8), RUST, 0, 0.55), ly(pO(238, 120, 9), RUST, 0, 0.6)],
+    '牢の壁から引き抜かれた枷。両の輪は内側がすり減っている。'],
+    ['r_jaw', '巨獣の顎骨', 'rare', 'cross', ['XX', 'X.', 'XX'], [
+      ly('M34 22Q12 150 34 278L192 286L192 222L86 214Q70 150 86 86L192 78L192 14Z', BONE), ly('M50 50Q36 150 50 250L64 248Q52 150 64 52Z', BONE2, 0, 0.7),
+      ...[0, 1, 2, 3, 4].map((i) => ly(pG(96 + i * 19, 84, 112 + i * 19, 84, 104 + i * 19, 106), '#ece3cb')),
+      ...[0, 1, 2, 3, 4].map((i) => ly(pG(96 + i * 19, 216, 112 + i * 19, 216, 104 + i * 19, 194), '#ece3cb')), ly(pO(120, 40, 8), BONE2), ly(pO(120, 258, 8), BONE2)],
+    '深い層で見つかった、名の分からない獣の下顎。歯はまだ鋭い。'],
+    ['r_grave', '墓標の十字', 'epic', 'cross', ['.X.', 'XXX', '.X.', '.X.'], [
+      ly(pR(118, 10, 64, 344, 6), '#615d56'), ly(pR(10, 118, 280, 62, 6), '#615d56'), ly(pG(104, 350, 196, 350, 206, 392, 94, 392), '#4a4640'),
+      ly(pR(126, 18, 10, 320, 3), '#77726a', 0, 0.8), ly(pR(18, 126, 264, 10, 3), '#77726a', 0, 0.8),
+      ly(ring(150, 149, 50, 34), '#6e5434', 1), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i / 8 * Math.PI * 2; return ly(pE(150 + Math.cos(a) * 42, 149 + Math.sin(a) * 42, 13, 6, a + 1.2), '#5f6a3c'); }),
+      ly(pO(150, 300, 9), RUST, 0, 0.7), ly(pO(40, 149, 7), IRON2), ly(pO(260, 149, 7), IRON2)],
+    '名の削れた墓標。朽ちた花輪が針金で留めてある。'],
+    ['r_spine', '背骨の連なり', 'uncommon', 'step', ['X.', 'XX', '.X'], [
+      ly('M44 14L56 14L56 144L150 144L156 144L156 288L144 288L144 156L50 156L44 150Z', '#8a7a60'),
+      ...[[50, 30, 1.57], [50, 78, 1.57], [50, 124, 1.57], [96, 150, 0], [142, 150, 0], [150, 196, 1.57], [150, 242, 1.57], [150, 280, 1.57]].map(([x, y, a]) => ly(pE(x, y, 18, 24, a) + pE(x, y, 5, 5, 0), BONE, 1)),
+      ...[[50, 54], [50, 101], [119, 150], [150, 219], [150, 262]].map(([x, y]) => ly(pE(x, y, 6, 15, x === 119 ? 0 : 1.57), BONE2))],
+    '糸でつないだ背骨。祈祷師が首に掛けていたと言われる。'],
+    ['r_chain', '古い鎖', 'rare', 'step', ['X..', 'XX.', '.XX'], links([[50, 12], [50, 150], [150, 150], [150, 250], [290, 250]], 34, IRON, IRON2),
+      '橋を吊っていた太い鎖。輪の一つ一つに番号が刻まれている。'],
+    ['r_crown', '輪の冠', 'legendary', 'step', ['XXX', 'X.X', 'XXX'], [
+      ...[0, 1, 2, 3].map((i) => { const a = Math.PI / 4 + i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), q = a + Math.PI / 2; return ly(pG(150 + c * 120 + Math.cos(q) * 22, 150 + s * 120 + Math.sin(q) * 22, 150 + c * 196, 150 + s * 196, 150 + c * 120 - Math.cos(q) * 22, 150 + s * 120 - Math.sin(q) * 22), IRON2); }),
+      ly(ring(150, 150, 138, 78), '#5c5852', 1), ly(ring(150, 150, 132, 120), BRONZE2, 1), ly(ring(150, 150, 90, 80), BRONZE2, 1),
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i / 8 * Math.PI * 2 + Math.PI / 8; return ly(pO(150 + Math.cos(a) * 106, 150 + Math.sin(a) * 106, 11), '#6a1f1a'); }),
+      ...[0, 1, 2, 3].map((i) => { const a = i * Math.PI / 2; return ly(pG(150 + Math.cos(a) * 136 - Math.sin(a) * 12, 150 + Math.sin(a) * 136 + Math.cos(a) * 12, 150 + Math.cos(a) * 149, 150 + Math.sin(a) * 149, 150 + Math.cos(a) * 136 + Math.sin(a) * 12, 150 + Math.sin(a) * 136 - Math.cos(a) * 12), IRON2); })],
+    '沈んだ王たちが代々戴いた鉄の冠。宝石は血の色に曇っている。'],
+    ['r_altar', '祭壇の鉄枠', 'epic', 'step', ['XXX', 'X.X', 'X.X', 'XXX'], [
+      ly(pR(8, 8, 284, 384, 12) + pR(94, 94, 112, 212, 4), '#58544c', 1), ly(pR(22, 22, 256, 356, 8) + pR(80, 80, 140, 240, 6), '#6c675e', 1),
+      ...[[50, 50], [250, 50], [50, 350], [250, 350]].map(([x, y]) => ly(pO(x, y, 20), BONE)), ...[[50, 50], [250, 50], [50, 350], [250, 350]].map(([x, y]) => ly(pO(x, y, 8), BONE2)),
+      ...[150, 200].map((y) => ly(pO(50, y, 6), '#a0927a')), ...[150, 200].map((y) => ly(pO(250, y, 6), '#a0927a')), ...[150].map((x) => ly(pO(x, 50, 6), '#a0927a')), ly(pO(150, 350, 6), '#a0927a'),
+      ly(pR(120, 30, 60, 22, 6), BRONZE), ly(pO(220, 330, 10), RUST, 0, 0.6)],
+    '聖遺物を納めていた鉄の枠。中身は抜き取られ、枠だけが残った。'],
+  ];
+  const cellsOfShape = (rows) => { const o = []; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === 'X') o.push([x, y]); }); return o; };
+  for (const [id, name, rarity, kind, shape, art, desc] of RL) {
+    const n = cellsOfShape(shape).length, value = Math.round(n * G.RELIC_RATE[rarity] * G.RELIC_MUL[kind] / 10) * 10;
+    G.VALUABLES.push({ id, kind: 'valuable', name, icon: '🏺', rarity, value, price: value, size: [shape[0].length, shape.length], shape, odd: kind, art, desc });
+  }
   G.VALUABLE_BY_ID = Object.fromEntries(G.VALUABLES.map((v) => [v.id, v]));
 })();

@@ -273,8 +273,43 @@
     // (an element's badge rides in the top right, before the count: anywhere lower it sat on the name)
     const tr = `${G.Elem.badge(G.Elem.itemTag(it), 'in')}${it.n > 1 ? `<b class="iv-n">${it.n}</b>` : ''}${ench}${np ? `<b class="iv-npm" title="今後は拾わない">${NP_SVG}</b>` : ''}`;
     const small = cell < 34 ? ' iv-noname' : '';
+    if (IV.shaped(it)) return shapedEl(it, where, cell, d, w, h, np);
     return `<div class="iv-it t-${it.type} ${UIV.kindCls(it)}${one ? ' one' : ''}${w === 1 ? ' w1' : ''}${small}${fit ? ' iv-fit' : ''}${it.broken ? ' iv-broken' : ''}${np ? ' iv-np' : ''}${isSel(where, it.uid) ? ' iv-sel' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};--cs:${cell}px;left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px">
       <span class="iv-ic" style="font-size:${ic}px">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</span>${tl ? `<span class="iv-tl">${tl}</span>` : ''}${tr ? `<span class="iv-tr">${tr}</span>` : ''}${fit ? '<b class="iv-fitb">装着可</b>' : ''}<span class="iv-nm">${U.esc(d.name)}</span>${dur}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>`;
+  }
+  // ---------------- a thing of an odd shape (data_armor.js relics): its cells only ----------------
+  // The element is the box round it, cut to its cells (clip-path: a press on a cell it does not take falls through to the grid), with
+  // its drawing laid over its cells (turned with it) and its outline in its rarity's colour. Its worth sits in its first cell.
+  const pxOf = (v, n, cell) => Math.min(v * cell, n * cell - 3);
+  function shapePath(it, rot, cell) {
+    const [w, h] = rot ? [IV.baseSize(it)[1], IV.baseSize(it)[0]] : IV.baseSize(it);
+    return IV.outline(IV.cellsOf(it, !!rot)).map((L) => 'M' + L.map(([x, y]) => pxOf(x, w, cell) + ' ' + pxOf(y, h, cell)).join('L') + 'Z').join('');
+  }
+  const hexMix = (c, t, k) => { const a = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), b = [1, 3, 5].map((i) => parseInt(t.slice(i, i + 2), 16)); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+  // the drawing: an outline under it, each part in its colour from light to dark (as the icons are drawn)
+  function artSvg(d, key) {
+    const W = d.size[0] * 100, H = d.size[1] * 100, cols = [...new Set(d.art.map((l) => l.c))];
+    const defs = cols.map((c, i) => `<linearGradient id="${key}${i}" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="${hexMix(c, '#ffffff', 0.38)}"/><stop offset="0.5" stop-color="${c}"/><stop offset="1" stop-color="${hexMix(c, '#000000', 0.4)}"/></linearGradient>`).join('');
+    const ol = d.art.map((l) => `<path d="${l.d}"${l.ev ? ' fill-rule="evenodd"' : ''}/>`).join('');
+    const fl = d.art.map((l) => `<path d="${l.d}"${l.ev ? ' fill-rule="evenodd"' : ''} fill="url(#${key}${cols.indexOf(l.c)})"${l.o != null ? ` opacity="${l.o}"` : ''}/>`).join('');
+    return `<svg class="iv-art" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>${defs}</defs><g fill="#0b0806" stroke="#0b0806" stroke-width="9" stroke-linejoin="round" opacity="0.85">${ol}</g>${fl}</svg>`;
+  }
+  // the drawing's size and turn for a cell size (also the held copy's, as it is turned)
+  const artCss = (it, rot, cell) => { const [bw, bh] = IV.baseSize(it); return `width:${bw * cell}px;height:${bh * cell}px;${rot ? `transform:translate(${bh * cell}px,0) rotate(90deg)` : ''}`; };
+  function shapedEl(it, where, cell, d, w, h, np) {
+    const p = shapePath(it, it.rot, cell), c0 = IV.cellsOf(it)[0];
+    const art = artSvg(d, 'iva' + d.id + '_').replace('<svg class="iv-art"', `<svg class="iv-art" style="${artCss(it, it.rot, cell)}"`);
+    return `<div class="iv-it iv-shp t-${it.type} ${UIV.kindCls(it)}${np ? ' iv-np' : ''}${isSel(where, it.uid) ? ' iv-sel' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};--cs:${cell}px;left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px;clip-path:path(evenodd,'${p}')">`
+      + `${art}<svg class="iv-sol" width="${w * cell - 3}" height="${h * cell - 3}"><path d="${p}"/></svg>`
+      + `<span class="iv-tl" style="left:${c0[0] * cell + 4}px;top:${c0[1] * cell + 3}px"><em class="iv-val">${U.fmt(IV.value(it))}</em>${np ? `<b class="iv-npm" title="今後は拾わない">${NP_SVG}</b>` : ''}</span></div>`;
+  }
+  // a held odd-shaped thing: its cut, drawing and outline made again for the cell size and turn it is held at
+  function shapeTo(el, it, rot, cell) {
+    const [bw, bh] = IV.baseSize(it), [w, h] = rot ? [bh, bw] : [bw, bh], p = shapePath(it, rot, cell);
+    el.style.clipPath = `path(evenodd,'${p}')`;
+    const a = el.querySelector('.iv-art'); if (a) a.setAttribute('style', artCss(it, rot, cell));
+    const o = el.querySelector('.iv-sol'); if (o) { o.setAttribute('width', w * cell - 3); o.setAttribute('height', h * cell - 3); o.firstChild.setAttribute('d', p); }
+    const t = el.querySelector('.iv-tl'); if (t) { const c0 = IV.cellsOf(it, rot)[0]; t.style.left = c0[0] * cell + 4 + 'px'; t.style.top = c0[1] * cell + 3 + 'px'; }
   }
   // armour durability: a thin bar along the bottom of the cell (green > amber > red)
   const durCol = (f) => (f > 0.5 ? '#6ee06a' : f > 0.2 ? '#f0b040' : '#ff4a3a');
@@ -305,7 +340,19 @@
   }
   function gridEl(c, key, cell) {
     cell = cell || CS;
-    return `<div class="iv-grid${cell < 34 ? ' sm' : ''}" data-grid="${key}" data-cs="${cell}" style="width:${c.cols * cell}px;height:${c.rows * cell}px;--cs:${cell}px">${c.items.map((it) => itemEl(it, key, cell)).join('')}</div>`;
+    return `<div class="iv-grid${cell < 34 ? ' sm' : ''}${c.mask ? ' iv-shaped' : ''}" data-grid="${key}" data-cs="${cell}" style="width:${c.cols * cell}px;height:${c.rows * cell}px;--cs:${cell}px">${c.mask ? holesEl(c, cell) : ''}${c.items.map((it) => itemEl(it, key, cell)).join('')}</div>`;
+  }
+  // a bag of its own shape: where it has no cell, the dark (a run of such cells in a row is one piece), and its outline in gold
+  function holesEl(c, cell) {
+    let h = '';
+    for (let y = 0; y < c.rows; y++) for (let x = 0; x < c.cols; x++) {
+      if (IV.open(c, x, y)) continue;
+      let e = x; while (e + 1 < c.cols && !IV.open(c, e + 1, y)) e++;
+      h += `<i class="iv-hole" style="left:${x * cell}px;top:${y * cell}px;width:${(e - x + 1) * cell}px;height:${cell}px"></i>`; x = e;
+    }
+    const cells = []; for (let y = 0; y < c.rows; y++) for (let x = 0; x < c.cols; x++) if (IV.open(c, x, y)) cells.push([x, y]);
+    const d = IV.outline(cells).map((L) => 'M' + L.map(([x, y]) => x * cell + ' ' + y * cell).join('L') + 'Z').join('');
+    return h + `<svg class="iv-bagol" width="${c.cols * cell}" height="${c.rows * cell}"><path d="${d}"/></svg>`;
   }
   // one armour place: its name, the piece's defence and enchantments, the lock (only on a worn piece), the picture, the name, the wear
   function eqBox(S, cls) {
@@ -431,12 +478,13 @@
     if (MB) {
       const u = Math.max(0.6, Math.min(2, Math.min(W / 844, H / 390)));
       const mx = 8 * u, g = 8 * u, bodyY = 40 * u, bodyH = H - bodyY - 6 * u;
-      let cs = Math.floor(Math.min((W - 2 * mx - g - 236 * u - 20 * u) / IV.BAG[0], (bodyH - 30 * u - 50 * u - 14 * u) / IV.BAG[1]));
+      const BC = P.bag.cols, BR = P.bag.rows;
+      let cs = Math.floor(Math.min((W - 2 * mx - g - 236 * u - 20 * u) / BC, (bodyH - 30 * u - 50 * u - 14 * u) / BR));
       // (looting: the bag and what is searched share the width cell for cell - at the side column's own width the box's cells came
       // out too small to touch)
-      if (loot) cs = Math.min(cs, Math.floor((W - 2 * mx - g - 20 * u - 16 * u) / (IV.BAG[0] + C.cols)));
+      if (loot) cs = Math.min(cs, Math.floor((W - 2 * mx - g - 20 * u - 16 * u) / (BC + C.cols)));
       cs = Math.max(20, cs);
-      const M = IV.BAG[0] * cs + 20 * u, side = W - 2 * mx - g - M;
+      const M = BC * cs + 20 * u, side = W - 2 * mx - g - M;
       const pcs = Math.max(18, Math.round(cs * 0.72));
       let ccs = cs;
       if (loot) ccs = Math.max(14, Math.floor(Math.min(cs, (side - 16 * u) / C.cols, (bodyH - 58 * u - 26 * u - 74 * u) / C.rows)));
@@ -447,7 +495,7 @@
     const L = loot ? 136 * u : 372 * u;
     const Rw = loot ? Math.max(372 * u, W - 2 * mx - 2 * g - L - 1080 * u) : 372 * u;
     const M = W - 2 * mx - 2 * g - L - Rw;
-    const cs = Math.max(20, Math.floor(Math.min((M - 44 * u) / IV.BAG[0], (bodyH - 390 * u) / (IV.BAG[1] + 1))));
+    const cs = Math.max(20, Math.floor(Math.min((M - 44 * u) / P.bag.cols, (bodyH - 390 * u) / (Math.max(6, P.bag.rows) + 1))));
     let ccs = cs, cardH = 0;
     if (loot) {
       ccs = Math.max(16, Math.floor(Math.min(cs, (Rw - 44 * u) / C.cols, (bodyH - 84 * u - 240 * u) / C.rows)));
@@ -788,7 +836,7 @@
   function kitPiece(t, it, rot) {
     if (!t) return null;
     if (t.eq) return P.equip[t.eq] || null;
-    if (t.grid && t.key === 'bag') { const [bw, bh] = IV.baseSize(it), [w, h] = rot ? [bh, bw] : [bw, bh]; return overlapping(P.bag, it, t.cx, t.cy, w, h).find((o) => o.type === 'armor') || null; }
+    if (t.grid && t.key === 'bag') return IV.under(P.bag, it, t.cx, t.cy, rot).find((o) => o.type === 'armor') || null;
     return null;
   }
   // the bag tools are the repair kits (dropped on a piece of armour)
@@ -929,7 +977,7 @@
   function moveGhost(x, y) {
     drag.x = x; drag.y = y;
     let w, h;
-    if (drag.f.it) { [w, h] = dims(); w = w * CS - 3; h = h * CS - 3; drag.ghost.style.width = w + 'px'; drag.ghost.style.height = h + 'px'; }
+    if (drag.f.it) { [w, h] = dims(); w = w * CS - 3; h = h * CS - 3; drag.ghost.style.width = w + 'px'; drag.ghost.style.height = h + 'px'; if (IV.shaped(drag.f.it) && drag.gRot !== drag.rot) { drag.gRot = drag.rot; shapeTo(drag.ghost, drag.f.it, drag.rot, CS); } }
     else { w = drag.w0; h = drag.h0; }
     drag.ghost.style.left = x - Math.min(drag.gx, w - 10) + 'px'; drag.ghost.style.top = y - Math.min(drag.gy, h - 10) + 'px';
     root.querySelectorAll('.iv-hl').forEach((n) => n.remove());
@@ -946,6 +994,7 @@
       const [gw, gh] = dims();
       const hl = document.createElement('div'); hl.className = 'iv-hl' + (ok ? '' : ' bad');
       hl.style.left = t.cx * t.cs + 'px'; hl.style.top = t.cy * t.cs + 'px'; hl.style.width = gw * t.cs - 3 + 'px'; hl.style.height = gh * t.cs - 3 + 'px';
+      if (IV.shaped(drag.f.it)) hl.style.clipPath = `path(evenodd,'${shapePath(drag.f.it, drag.rot, t.cs)}')`;
       t.grid.appendChild(hl);
     }
     root.querySelectorAll('.iv-eq').forEach((n) => n.classList.toggle('hover', !!(t && t.eq === n.dataset.eq)));
@@ -985,28 +1034,22 @@
     const c = contOf(t.key), it = drag.f.it; if (!c) return false;
     if (it.type === 'part' && isMine(c) && !isMine(drag.f.from)) return true; // (it goes to the parts count, wherever it is let go)
     if (c.accept && !c.accept(it)) return false;
-    const [w, h] = dims();
-    if (IV.fits(c, w, h, t.cx, t.cy, c === drag.f.from ? it : null)) return true;
-    const over = overlapping(c, it, t.cx, t.cy, w, h);
+    if (IV.fitsAt(c, it, t.cx, t.cy, drag.rot, c === drag.f.from ? it : null)) return true;
+    const over = IV.under(c, it, t.cx, t.cy, drag.rot);
     if (over.length === 1) { const o = over[0]; if (IV.stacks(o) && o.type === it.type && o.id === it.id && o.n < IV.maxStack(o)) return true; return !!drag.f.from; }
     return false;
-  }
-  function overlapping(c, it, cx, cy, w, h) {
-    return c.items.filter((o) => { if (o === it) return false; const [ow, oh] = IV.size(o); return cx < o.x + ow && cx + w > o.x && cy < o.y + oh && cy + h > o.y; });
   }
   // two items trade places
   function trySwap(f, it, c, cx, cy, rot, over) {
     const src = f.from; if (!src) return false;
     const oldX = it.x, oldY = it.y, oldRot = it.rot, oX = over.x, oY = over.y, oRot = over.rot;
-    const [bw, bh] = IV.baseSize(it), [w, h] = rot ? [bh, bw] : [bw, bh];
     src.items = src.items.filter((o) => o !== it); c.items = c.items.filter((o) => o !== over);
     let placed = false;
-    if ((!c.accept || c.accept(it)) && IV.fits(c, w, h, cx, cy)) {
+    if ((!c.accept || c.accept(it)) && IV.fitsAt(c, it, cx, cy, rot)) {
       it.x = cx; it.y = cy; it.rot = rot; c.items.push(it);
       if (!src.accept || src.accept(over)) {
-        for (const r2 of [over.rot, !over.rot]) {
-          const [ow, oh] = r2 ? [IV.baseSize(over)[1], IV.baseSize(over)[0]] : IV.baseSize(over);
-          if (IV.fits(src, ow, oh, oldX, oldY)) { over.x = oldX; over.y = oldY; over.rot = r2; src.items.push(over); placed = true; break; }
+        for (const r2 of [!!over.rot, !over.rot]) {
+          if (IV.fitsAt(src, over, oldX, oldY, r2)) { over.x = oldX; over.y = oldY; over.rot = r2; src.items.push(over); placed = true; break; }
         }
         if (!placed) { const sp = IV.findSpot(src, over); if (sp) { Object.assign(over, sp); src.items.push(over); placed = true; } }
       }
@@ -1090,15 +1133,15 @@
       render(); return;
     }
     if (t.grid) {
-      const c = contOf(t.key), [bw, bh] = IV.baseSize(it), [w, h] = rot ? [bh, bw] : [bw, bh];
+      const c = contOf(t.key);
       if (c.accept && !c.accept(it)) { G.sfx.ui('deny'); G.ui.toastSmall(`その枠には${c.name}しか入らない`); render(); return; }
-      if (IV.fits(c, w, h, t.cx, t.cy, c === f.from ? it : null)) {
+      if (IV.fitsAt(c, it, t.cx, t.cy, rot, c === f.from ? it : null)) {
         if (f.eq) IV.unworn(P, f.eq); else if (c !== f.from) IV.remove(f.from, it);
         it.x = t.cx; it.y = t.cy; it.rot = rot;
         if (!c.items.includes(it)) c.items.push(it);
         IV.changed(c); G.sfx.ui('click');
       } else {
-        const over = overlapping(c, it, t.cx, t.cy, w, h);
+        const over = IV.under(c, it, t.cx, t.cy, rot);
         const o = over.length === 1 ? over[0] : null;
         if (o && IV.stacks(o) && o.type === it.type && o.id === it.id && o.n < IV.maxStack(o)) { const k = Math.min(IV.maxStack(o) - o.n, it.n); o.n += k; it.n -= k; if (it.n <= 0) IV.remove(f.from, it); IV.changed(c); G.sfx.ui('click'); }
         else if (o && !f.eq && f.from && trySwap(f, it, c, t.cx, t.cy, rot, o)) G.sfx.ui('select');
@@ -1159,7 +1202,7 @@
     if (f.eq) opts.push(lockOpt(f.eq));
     if (IV.openCont && !f.eq) opts.push([isMine(f.from) ? '📤 箱へ移す' : '📥 インベントリへ', () => quickMove(f)]);
     if (IV.stacks(it) && it.n > 1 && !f.eq) opts.push(['✂️ 半分に分ける', () => { const k = Math.floor(it.n / 2); const part = IV.make(it.type, it.id, k); const s = IV.findSpot(f.from, part); if (!s) { G.sfx.ui('deny'); return; } it.n -= k; Object.assign(part, s); f.from.items.push(part); IV.changed(f.from); render(); }]);
-    if (!f.eq) opts.push(['↻ 回転', () => { const [w, h] = IV.baseSize(it); const nr = !it.rot; const [ww, hh] = nr ? [h, w] : [w, h]; if (IV.fits(f.from, ww, hh, it.x, it.y, it)) { it.rot = nr; IV.changed(f.from); render(); } else G.sfx.ui('deny'); }]);
+    if (!f.eq) opts.push(['↻ 回転', () => { const nr = !it.rot; if (IV.fitsAt(f.from, it, it.x, it.y, nr, it)) { it.rot = nr; IV.changed(f.from); render(); } else G.sfx.ui('deny'); }]);
     if (!noDrop()) opts.push(['🗑️ 捨てる', () => discard(f)]);
     opts.push(npOpt(it));
     if (!opts.length) return;

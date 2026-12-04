@@ -1853,8 +1853,8 @@
     return true;
   };
   // where a swapped-out weapon goes: the cell the new one came from when it fits there, else any free cell
-  const spotAt = (c, it, at) => { const [w, h] = G.Inv.baseSize(it); return G.Inv.fits(c, w, h, at.x, at.y) ? { x: at.x, y: at.y, rot: false } : G.Inv.fits(c, h, w, at.x, at.y) ? { x: at.x, y: at.y, rot: true } : G.Inv.findSpot(c, it); };
-  const fitAt = (c, it, x, y, rot) => { const [w, h] = G.Inv.baseSize(it); return rot ? G.Inv.fits(c, h, w, x, y) : G.Inv.fits(c, w, h, x, y); };
+  const spotAt = (c, it, at) => (G.Inv.fitsAt(c, it, at.x, at.y, false) ? { x: at.x, y: at.y, rot: false } : G.Inv.fitsAt(c, it, at.x, at.y, true) ? { x: at.x, y: at.y, rot: true } : G.Inv.findSpot(c, it));
+  const fitAt = (c, it, x, y, rot) => G.Inv.fitsAt(c, it, x, y, !!rot);
   // (stay: the gun in your hands stays there - one that came in by itself only fills the open slot)
   GM.takeGun = function (it, quiet, stay) {
     if (P.weapons.length >= P.stats.weaponSlots) return false;

@@ -397,16 +397,28 @@
     const want = !a && wantsOne(m, 'core');
     return `<div class="iv-as${a ? ' on' : ''}${want ? ' iv-fitslot' : ''}" data-as="m:core" title="${S.name}" style="--rc:${a ? R(a.rarity) : '#3a332a'}">${a ? `<div class="iv-it t-att" data-uid="0" data-where="as:m:core" style="--rc:${R(a.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic">${a.icon}</span></div>` : `<span class="iv-asl">${S.icon}</span>`}</div>`;
   }
-  // one gun's sockets (the card on a PC; the card of a chosen gun on a phone)
+  // one gun's sockets (the card on a PC; the card of a chosen gun on a phone). Each says which part it is and what is in it (a PC's
+  // card shows the words, three to a row - style.css; a phone's row keeps the pictures alone): the part fitted, by name in its grade's
+  // colour; 空き; 持ち物にあり (one in the bag would go in); 付かない (no part of this kind is made for this gun: dimmed, so the empty
+  // ones that matter stand out)
+  const attTxt = (S, b, cls) => `<span class="iv-ast"><small>${S.name}</small><b${cls ? ` class="${cls}"` : ''}>${b}</b></span>`;
+  const canTake = (w, sl) => (G.ATTACHMENTS || []).some((a) => a.slot === sl && G.attOk(a, w));
   function sockets(w, i) {
     const A = G.ATT_BY_ID;
     return Object.keys(G.ATT_SLOTS).map((sl) => {
       const id = w.atts[sl], a = id && A[id], S = G.ATT_SLOTS[sl];
       // a weapon with an element of its own: its 属性コア slot is closed
-      if (sl === 'core' && !a && G.ownEl(w)) { const E = G.Elem.BY[w.el || w.def.el]; return `<div class="iv-as iv-lock" data-as="${i}:${sl}" title="${E.name}属性を持つ武器なので、属性コアは付けられない" style="--rc:${E.col}"><span class="iv-asl">${E.icon}</span></div>`; }
+      if (sl === 'core' && !a && G.ownEl(w)) { const E = G.Elem.BY[w.el || w.def.el]; return `<div class="iv-as iv-lock" data-as="${i}:${sl}" title="${E.name}属性を持つ武器なので、属性コアは付けられない" style="--rc:${E.col}"><span class="iv-asl">${E.icon}</span>${attTxt(S, E.name + '属性の武器', 'no')}</div>`; }
+      if (!a && !canTake(w, sl)) return `<div class="iv-as iv-none" data-as="${i}:${sl}" title="${S.name}：この武器に付けられる物は無い"><span class="iv-asl">${S.icon}</span>${attTxt(S, '付かない', 'no')}</div>`;
       const want = !a && wantsOne(w, sl);
-      return `<div class="iv-as${a ? ' on' : ''}${want ? ' iv-fitslot' : ''}" data-as="${i}:${sl}" title="${a ? U.esc(a.name) : S.name}" style="--rc:${a ? R(a.rarity) : '#3a332a'}">${a ? `<div class="iv-it t-att" data-uid="0" data-where="as:${i}:${sl}" style="--rc:${R(a.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic">${a.icon}</span></div>` : `<span class="iv-asl">${S.icon}</span>`}</div>`;
+      return `<div class="iv-as${a ? ' on' : ''}${want ? ' iv-fitslot' : ''}" data-as="${i}:${sl}" title="${a ? U.esc(a.name) : want ? S.name + '：持ち物に付けられる物がある' : S.name + '：空き'}" style="--rc:${a ? R(a.rarity) : '#3a332a'}">${a ? `<div class="iv-it t-att" data-uid="0" data-where="as:${i}:${sl}" style="--rc:${R(a.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic">${a.icon}</span>${attTxt(S, U.esc(a.name), '')}</div>` : `<span class="iv-asl">${S.icon}</span>${attTxt(S, want ? '持ち物にあり' : '空き', want ? 'fit' : 'emp')}`}</div>`;
     }).join('');
+  }
+  // the count over a gun's sockets: parts fitted / the sockets this gun can take at all
+  function attCount(w) {
+    const ks = Object.keys(G.ATT_SLOTS), on = ks.filter((sl) => w.atts[sl] && G.ATT_BY_ID[w.atts[sl]]).length;
+    const can = ks.filter((sl) => (w.atts[sl] && G.ATT_BY_ID[w.atts[sl]]) || (canTake(w, sl) && !(sl === 'core' && G.ownEl(w)))).length;
+    return `<div class="iv-ash"><span>アタッチメント</span><b>${on}<small> / ${can}</small></b></div>`;
   }
   function weaponBoxes(MB) {
     const W = G.weapons, guns = W.gunSlots();
@@ -415,7 +427,7 @@
       const w = guns[i];
       if (!w) return `<div class="iv-wbox empty" data-wslot="${i}"><div class="iv-wh"><kbd>${G.K('w' + (i + 1))}</kbd><span class="wnm"><b class="dim">武器スロット：空き</b></span></div></div>`;
       const dps = Math.round(W.gunDps(w)); // (same number as the status screen: 与ダメ included)
-      return `<div class="iv-wbox${isSel('w:' + i, 0) ? ' iv-sel' : ''}" data-wslot="${i}" style="--rc:${R(w.def.rarity)}"><div class="iv-wh"><kbd>${i + 1}</kbd><span class="wnm"><b style="color:${R(w.def.rarity)}">${U.esc(w.def.name)}${G.Elem.badge(w, 'in')}</b><small>${U.esc(w.def.cat || '')}</small></span><span class="wdps"><b>${dps}</b><small>DPS</small></span></div>${pv('gun', w.def, w.atts)}${MB ? '' : `<div class="iv-asg">${sockets(w, i)}</div>`}</div>`;
+      return `<div class="iv-wbox${isSel('w:' + i, 0) ? ' iv-sel' : ''}" data-wslot="${i}" style="--rc:${R(w.def.rarity)}"><div class="iv-wh"><kbd>${i + 1}</kbd><span class="wnm"><b style="color:${R(w.def.rarity)}">${U.esc(w.def.name)}${G.Elem.badge(w, 'in')}</b><small>${U.esc(w.def.cat || '')}</small></span><span class="wdps"><b>${dps}</b><small>DPS</small></span></div>${pv('gun', w.def, w.atts)}${MB ? '' : `${attCount(w)}<div class="iv-asg">${sockets(w, i)}</div>`}</div>`;
     });
     const m = P.melee, md = m.def, mv = W.meleeView(m), mfx = W.meleeFx ? W.meleeFx(md) : [];
     const mst = `<div class="iv-mst"><div><small>ダメージ</small><b>${Math.round(mv.dmg)}</b></div><div><small>重撃</small><b>${Math.round(mv.heavyDmg)}</b></div><div><small>間隔</small><b>${mv.swing.toFixed(2)}s</b></div><div><small>リーチ</small><b>${mv.range}m</b></div></div>`;

@@ -97,7 +97,7 @@ const PORT = +process.env.COOP_PORT || 9894;
       const c1 = await J("return [G.player.weapons[0].def.rarity, G.Parts.count('uncommon')];");
       check(c0[0] === 'common' && c1[0] === 'uncommon' && c1[1] === c0[1] - 3, `the bench: a press on the raise takes the gun a rarity up (${JSON.stringify([c0, c1])})`);
     } else check(false, 'the bench: a press on the raise takes the gun a rarity up (no button to press)');
-    await screen('the parts bench, the melee weapon chosen', "(() => { const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.Parts.open(true); const b = document.querySelector('#screens [data-k=\'m\']'); if (b) b.click(); return 1; })()");
+    await screen('the parts bench, the melee weapon chosen', "(() => { const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.Parts.open(true); const b = document.querySelector('#screens [data-k=m]'); if (b) b.click(); return 1; })()");
     await screen('the armour workshop', "G.game.run.coins = 99999; G.Forge.open('ench'); 1");
     await screen('a stand’s enchant re-roll', "G.game.run.coins = 99999; const o = { price: 0, free: false }; G.Forge.rerollTargets().length ? G.Forge.standReroll(o, () => {}) : G.Forge.open('ench'); 1");
     await screen('the pawn counter', "G.Pawn && G.Pawn.open ? G.Pawn.open() : G.ui.pause(); 1");

@@ -497,6 +497,11 @@
     // (the station is opened as you first stand in the hall; it stays up through runs)
     const H = LB().hooks, en0 = H.onEnter;
     H.onEnter = function () { if (en0) en0.apply(this, arguments); F.boot(); };
+    // (a run gone on with straight from the title - 続きから - or come back to by itself after a reload never stands in the hall: the
+    // station is opened then too. Without it the page had no address: every friend saw it as not there, and nobody could come in)
+    { const g = G.game, c0 = g.continueRun;
+      g.continueRun = function () { const r = c0.apply(this, arguments); try { F.boot(); } catch (e) { console.error(e); } return r; };
+      if (g.run && !g.run.lobby) F.boot(); }
     // the pause menu: the friends' screen
     const pz = G.ui.pause;
     G.ui.pause = function () {

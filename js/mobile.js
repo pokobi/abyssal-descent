@@ -411,6 +411,8 @@
     return [b.side === 'r' ? W - sa.r - b.x * u : b.side === 'c' ? (b.cx !== undefined ? b.cx : W / 2 + b.x * u) : sa.l + b.x * u, b.ty !== undefined ? sa.t + b.ty * u : H - sa.b - b.by * u];
   };
   const sizeOf = (b) => { const o = opts().mLayout[b.id]; return b.s * unit() * ((o && o.s) || 1); };
+  // where the buttons are, shown or not (another file's layout keeps clear of them while they are hidden: lobby_bar.js)
+  G.mBtnBoxes = () => BTN.filter((b) => b.id !== 'use' && (!b.only || b.only())).map((b) => { const s = sizeOf(b), [cx, cy] = centre(b); return { left: cx - s / 2, top: cy - s / 2, right: cx + s / 2, bottom: cy + s / 2, width: s, height: s }; });
   function place(b) {
     const el = b.el; if (!el) return;
     const s = sizeOf(b), [cx, cy] = centre(b);
@@ -547,6 +549,7 @@
     const ps = new Map();
     const draw = (b) => {
       const p = ps.get(b);
+      if (b.grp) return drawGrp(b, p);
       if (b.panel) { const s = factor(b.id), o = S.mLayout[b.id]; p.style.width = b.bw * s + 'px'; p.style.height = b.bh * s + 'px'; p.style.left = (o && o.x !== undefined ? o.x * window.innerWidth : b.x0) + 'px'; p.style.top = (o && o.x !== undefined ? o.y * window.innerHeight : b.y0) + 'px'; p.style.fontSize = '11px'; return; }
       const s = sizeOf(b), [cx, cy] = centre(b); p.style.width = p.style.height = s + 'px'; p.style.left = cx - s / 2 + 'px'; p.style.top = cy - s / 2 + 'px'; p.style.fontSize = Math.max(9, s * 0.2) + 'px';
     };
@@ -568,6 +571,33 @@
       const up = (e) => { if (e.pointerId === pid) { pid = null; ed.classList.remove('drag'); } };
       p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up);
     }
+    // groups of buttons another file places itself (the hall's row of menus, lobby_bar.js G.mGroups): a frame round where its buttons go, a ring
+    // for each, dragged by its top left corner and sized as one; b.cells() is where they go with S.mLayout[b.id] as it is now, b.apply() puts them there
+    const drawGrp = (b, p) => {
+      const L = b.cells(), xs = L.cells.map((c) => c[0]), ys = L.cells.map((c) => c[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), pad = 3;
+      p.style.left = x0 - pad + 'px'; p.style.top = y0 - pad + 'px'; p.style.width = Math.max(...xs) + L.cw - x0 + pad * 2 + 'px'; p.style.height = Math.max(...ys) + L.h - y0 + pad * 2 + 'px';
+      const rings = p.querySelectorAll('i');
+      for (let i = rings.length; i < L.cells.length; i++) p.appendChild(doc.createElement('i'));
+      for (let i = L.cells.length; i < rings.length; i++) rings[i].remove();
+      p.querySelectorAll('i').forEach((r, i) => { const st = r.style; st.width = st.height = L.s + 'px'; st.left = L.cells[i][0] - x0 + pad + (L.cw - L.s) / 2 + 'px'; st.top = L.cells[i][1] - y0 + pad + 'px'; });
+      b.box = [x0, y0];
+    };
+    for (const b of (G.mGroups || [])) {
+      b.grp = true;
+      const p = doc.createElement('div'); p.className = 'me-b panel grp';
+      p.innerHTML = `<b></b><small></small>`; p.querySelector('b').textContent = b.t; p.querySelector('small').textContent = (b.note && b.note()) || '';
+      ed.appendChild(p); ps.set(b, p); draw(b);
+      let pid = null, ox = 0, oy = 0;
+      p.addEventListener('pointerdown', (e) => { e.preventDefault(); pid = e.pointerId; try { p.setPointerCapture(pid); } catch (er) { /* ignore */ } ox = e.clientX - b.box[0]; oy = e.clientY - b.box[1]; pick(b); ed.classList.add('drag'); });
+      p.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        const o = S.mLayout[b.id] || (S.mLayout[b.id] = {});
+        o.x = Math.max(0, Math.min(1, (e.clientX - ox) / window.innerWidth)); o.y = Math.max(0, Math.min(1, (e.clientY - oy) / window.innerHeight));
+        draw(b); if (b.apply) b.apply();
+      });
+      const up = (e) => { if (e.pointerId === pid) { pid = null; ed.classList.remove('drag'); } };
+      p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up);
+    }
     // the information panels: a frame the size of the real panel (or of its usual size while the HUD is not up), dragged by its top left corner
     for (const b of PANELS) {
       const el = panelEl(b), r = el ? el.getBoundingClientRect() : null, d = b.def(window.innerWidth, window.innerHeight, unit()), real = r && r.width > 6 && r.height > 6, s0 = factor(b.id);
@@ -585,13 +615,13 @@
       const up = (e) => { if (e.pointerId === pid) { pid = null; ed.classList.remove('drag'); } };
       p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up);
     }
-    ed.querySelector('#me-size').oninput = (e) => { if (!sel) return; const o = S.mLayout[sel.id] || (S.mLayout[sel.id] = {}); o.s = +e.target.value; if (sel.panel && o.x === undefined) { o.x = sel.x0 / window.innerWidth; o.y = sel.y0 / window.innerHeight; } draw(sel); if (sel.panel) { hudScale(); placePanels(); } };
+    ed.querySelector('#me-size').oninput = (e) => { if (!sel) return; const o = S.mLayout[sel.id] || (S.mLayout[sel.id] = {}); o.s = +e.target.value; if (sel.panel && o.x === undefined) { o.x = sel.x0 / window.innerWidth; o.y = sel.y0 / window.innerHeight; } draw(sel); if (sel.panel) { hudScale(); placePanels(); } if (sel.grp && sel.apply) sel.apply(); };
     ed.querySelector('#me-hud').oninput = (e) => { S.mHud = +e.target.value; hudScale(); };
     ed.querySelector('#me-op').oninput = (e) => { S.mOpacity = +e.target.value; hudScale(); };
     ed.querySelector('#me-stick').oninput = (e) => { S.mStick = +e.target.value; };
     ed.querySelector('#me-use').onchange = (e) => { S.mUseBtn = e.target.checked; };
-    ed.querySelector('#me-reset').onclick = () => { S.mLayout = {}; S.mHud = S.mOpacity = S.mStick = S.mMenu = undefined; G.save.write(); ed.remove(); layout(); editor(back); };
-    ed.querySelector('#me-done').onclick = () => { G.save.write(); ed.remove(); layout(); if (back) back(); };
+    ed.querySelector('#me-reset').onclick = () => { S.mLayout = {}; S.mHud = S.mOpacity = S.mStick = S.mMenu = undefined; G.save.write(); ed.remove(); layout(); for (const g of (G.mGroups || [])) if (g.apply) g.apply(); editor(back); };
+    ed.querySelector('#me-done').onclick = () => { G.save.write(); ed.remove(); layout(); for (const g of (G.mGroups || [])) if (g.apply) g.apply(); if (back) back(); };
   }
   // The settings, on a phone: the layout screen first; the mouse's sensitivity is the drag's; what a phone has no use for (keys, the PC's fullscreen box, the
   // frame counter that is not shown) is taken out; the touch options (the menus' size, the buttons' buzz) are put in under 操作

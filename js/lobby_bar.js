@@ -1,9 +1,11 @@
 'use strict';
 // The hall of descent's row of menus, at the top right while you walk the hall: a sign for each screen its stations open (difficulty,
-// class, merits, codex, firing range, training, friends) and for the bag and the settings, each with its key, Alt+1 to Alt+9 from the left.
+// class, merits, codex, firing range, training, friends) and for the bag, each with its key, Alt+1 to Alt+8 from the left. (The settings are
+// the pause menu's: Esc, or the phone's pause button, opens it here as anywhere.)
 // On a PC, Alt held lets the pointer out of its lock (freeptr.js): the row lights up with its names and is clicked; let go, the view is yours again.
 // In a run the row is only there while Alt is held, and holds what a phone has its own buttons for: the bag and the pause menu.
-// On a phone the same row is a set of buttons in the hall, put where the phone's own buttons and the HUD leave room.
+// On a phone the same row is a set of buttons in the hall, along the top left of the phone's own buttons (a second line under them where the
+// top is too narrow), clear of the HUD and of the middle of the view; the phone's layout editor (mobile.js) moves and sizes it as one block.
 // Nothing here is of the shared game: the friends' sign opens what the hall's bell opens (lobby.js stations, which a shared game may
 // have taken over through its hooks).
 (function () {
@@ -55,12 +57,6 @@
     if (gm.state !== 'playing') { gm.state = 'playing'; G.ui.clearScreen(); }
     G.InvUI.open(null);
   }
-  function openSettings() {
-    const gm = GM();
-    if (gm.state === 'playing') { gm.state = 'modal'; I.exitLock(); }
-    const back = () => { G.sfx.ui('click'); L.closeUI(); }; back.hallCloses = true; // (its button says 閉じる: back to the hall)
-    G.sfx.ui('open'); G.ui.settings(back);
-  }
   function openPause() {
     const gm = GM(); if (gm.state !== 'playing') return;
     gm.state = 'paused'; I.exitLock(); G.ui.statusOverlay(false); G.ui.pause();
@@ -76,11 +72,11 @@
     { id: 'bell', name: 'フレンド' },
     // (a phone has its bag button at the top right already, beside this row)
     { id: 'bag', name: '持ち物', open: openBag, only: () => !phone(), run: true },
-    { id: 'settings', name: '設定', open: openSettings },
     { id: 'pause', name: 'ポーズ', open: openPause, run: true, hall: false },
   ];
   const inRun = () => { const gm = GM(); return !!gm && !!gm.run && !L.active && gm.state !== 'title'; };
-  const list = () => { const run = inRun(); return ITEMS.filter((it) => (run ? it.run : it.hall !== false) && (!it.only || it.only())).slice(0, 9); };
+  const hallList = () => ITEMS.filter((it) => it.hall !== false && (!it.only || it.only()));
+  const list = () => (inRun() ? ITEMS.filter((it) => it.run && (!it.only || it.only())) : hallList()).slice(0, 9);
   const FP = () => G.FreePtr;
   const held = () => !!(FP() && FP().on());
 
@@ -116,27 +112,27 @@
   @keyframes lbHit{0%{color:#fff;box-shadow:inset 0 2px 6px rgba(0,0,0,.8),0 0 0 1px #fff0c8,0 0 0 2px rgba(0,0,0,.6),0 0 18px rgba(236,212,154,.6)}}
   /* a run: the bag and the pause menu, under the coins and the time, no keys of their own */
   #lbar.run .lb-k,#lbar.run .lb-alt{display:none}
-  /* the phone: the phone's own round buttons (mobile.css .mb.sys), placed and sized by place() */
-  html.m #lbar{right:auto;left:var(--lbx,0px);top:var(--lby,0px);gap:var(--lbg,4px);opacity:1}
+  /* the phone: the phone's own round buttons (mobile.css .mb.sys), each placed and sized by place() */
+  html.m #lbar{right:auto;left:0;top:0;width:0;height:0;opacity:1}
+  html.m #lbar.on{display:block}
   html.m #lbar::before{display:none}
-  html.m #lbar .lb-i{width:var(--lbs,40px);pointer-events:auto;touch-action:none}
+  html.m #lbar .lb-i{position:absolute;width:var(--lbc,40px);pointer-events:auto;touch-action:none}
   html.m #lbar .lb-ic{width:var(--lbs,40px);height:var(--lbs,40px);border-radius:50%;color:#e2cd9c;
     background:radial-gradient(circle at 50% 32%,rgba(40,35,28,.74),rgba(12,10,8,.74) 70%);border:1.5px solid rgba(201,164,92,.62);
     box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),inset 0 0 0 3px rgba(201,164,92,.16),0 2px 8px rgba(0,0,0,.55)}
   html.m #lbar .lb-ic svg{width:56%;height:56%;stroke-width:1.7}
   html.m #lbar .lb-i.press .lb-ic{background:radial-gradient(circle at 50% 40%,rgba(120,100,64,.62),rgba(30,24,16,.7) 70%);transform:scale(.93)}
   html.m #lbar .lb-k, html.m #lbar .lb-alt{display:none}
-  html.m #lbar .lb-n{opacity:.85;margin-top:2px;font-size:var(--lbf,9px)}
-  html.m #lbar.nonames .lb-n{display:none}
+  html.m #lbar .lb-n{opacity:.88;margin-top:2px;font-size:var(--lbf,9px)}
   `;
   const st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
 
   const bar = doc.createElement('div'); bar.id = 'lbar';
   (doc.getElementById('hud') || doc.body).appendChild(bar);
-  let sig = '';
+  let sig = '', placed = '';
   function build() {
     const ls = list(), s = ls.map((it) => it.id).join();
-    if (s === sig) return; sig = s;
+    if (s === sig) return; sig = s; placed = '';
     const h = '<div class="lb-alt"><b>Alt</b></div>' + ls.map((it, i) => `<div class="lb-i" data-id="${it.id}"><div class="lb-ic">${ICON[it.id]}</div><div class="lb-k">${i + 1}</div><div class="lb-n">${it.name}</div></div>`).join('');
     if (G.ui && G.ui.put) G.ui.put(bar, h); else bar.innerHTML = h; // (in place: a sign that stays is the same node)
   }
@@ -204,38 +200,81 @@
     else if (bar.style.top) bar.style.top = '';
     if (on && phone()) place();
   }
-  // A phone: the row goes along the top between the HUD's top left (the area's name and the task) and the phone's buttons at the top
-  // right; where that is too narrow for buttons a finger can press, it goes on the next line down, left of the weapon panel.
-  let placed = '';
-  function place() {
-    const W = innerWidth, H = innerHeight, n = bar.querySelectorAll('.lb-i').length; if (!n) return;
+  // A phone: where each button goes. S.mLayout.i_lb = { x, y (the block's top left, 0..1 of the screen), s (size factor) }: set in the phone's
+  // layout editor (mobile.js), the block as one; not set, the row goes along the top, from the phone's buttons at the top right leftwards
+  // as far as the HUD's top left (the area's name and the task) lets it; what does not fit there goes on a second line under the phone's
+  // buttons, left of the weapon panel - away from the middle of the view either way.
+  const LEFTS = '#area-title, #area-sub, #objective, #guide, #guide-note';
+  let lastAuto = null;
+  const rects = (sel) => [...doc.querySelectorAll(sel)].map((el) => { if (!el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; }).filter(Boolean);
+  const mine = () => { const S = G.save && G.save.data && G.save.data.settings, o = S && S.mLayout && S.mLayout.i_lb; return o || {}; };
+  // n buttons: { cells: [[x, y] the top left of each], s: the button, cw: its column, h: button and name, fz: the name's size }
+  function lay(n) {
+    const W = innerWidth, H = innerHeight;
     const u = parseFloat(getComputedStyle(doc.documentElement).getPropertyValue('--u')) || H / 360;
-    const box = (el) => { if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? r : null; };
-    const tl = box(doc.getElementById('hud-tl')), safeL = tl ? tl.left - 10 * u : 0, gap = 4 * u, edge = 8 * u, nameH = 12 * u;
-    let right = W - edge, topB = 0;
-    for (const el of doc.querySelectorAll('#m-btns .mb, #coop-qbtn')) { const r = box(el); if (r && r.top < H * 0.2 && r.left > W * 0.4) { right = Math.min(right, r.left - edge); topB = Math.max(topB, r.bottom); } }
-    let left = safeL + 10 * u, tlB = 0;
-    for (const id of ['area-title', 'area-sub', 'objective']) { const r = box(doc.getElementById(id)); if (r && r.top < H * 0.25) { left = Math.max(left, r.right + edge); tlB = Math.max(tlB, r.bottom); } }
-    const br = box(doc.getElementById('hud-br'));
-    const fit = (a, b) => Math.min(40 * u, (b - a - gap * (n - 1)) / n);
-    // the top line, its names under the buttons only where they stay clear of the weapon panel
-    let y = 5 * u, s = fit(left, right), names = true;
-    const clearBr = (x1, yb) => !br || x1 < br.left - 4 || yb < br.top - 2;
-    if (s >= 34 * u && !clearBr(right, y + s + nameH)) names = false;
-    if (s < 34 * u) {
-      // the next line down: under both tops, left of the weapon panel
-      y = Math.max(tlB, topB) + 6 * u;
-      const r2 = br && br.top < y + s + nameH ? br.left - edge : right;
-      s = fit(safeL + 10 * u, r2); right = r2; names = true;
+    const o = mine(), k = o.s || 1;
+    const s = Math.round(Math.max(43, 40 * u) * k);
+    const fz = Math.max(8, Math.round(9 * u * Math.min(1.3, Math.max(0.85, k)))), cw0 = Math.ceil(fz * 4.1), gap = Math.max(2, Math.round(2 * u)), edge = Math.round(5 * u);
+    const out = (sz, cells) => ({ cells, s: sz, cw: Math.max(sz, cw0), h: sz + 2 + Math.round(fz * 1.15), fz });
+    if (o.x !== undefined) {
+      // moved: one line, or two where the screen is too narrow for one
+      const r = out(s, []), per = n * r.cw + (n - 1) * gap <= W - 2 * edge ? n : Math.ceil(n / 2), lines = Math.ceil(n / per);
+      const bw = per * r.cw + (per - 1) * gap, bh = lines * r.h + (lines - 1) * gap;
+      const x0 = Math.max(0, Math.min(W - bw, o.x * W)), y0 = Math.max(0, Math.min(H - bh, o.y * H));
+      for (let i = 0; i < n; i++) r.cells.push([Math.round(x0 + (i % per) * (r.cw + gap)), Math.round(y0 + Math.floor(i / per) * (r.h + gap))]);
+      return r;
     }
-    s = Math.max(28, Math.floor(s));
-    const x = Math.round(right - (s * n + gap * (n - 1)));
-    const key = [x, y, s, names].join();
+    // (the phone's buttons hidden - a screen up, the layout editor open: where they were when the row was last placed here, or where mobile.js
+    // puts them when shown)
+    const btns = rects('#m-btns .mb');
+    const ck = [W, H, n, k].join();
+    if (!btns.length && lastAuto && lastAuto.k === ck) return lastAuto.r;
+    const L = rects(LEFTS), B = (btns.length ? btns : G.mBtnBoxes ? G.mBtnBoxes() : []).concat(rects('#coop-qbtn')), R = B.concat(rects('#hud-br'));
+    // the room on a line from y to y + h: right of what is on the left half, left of what is on the right half
+    const room = (y, h) => {
+      let a = 10 * u, b = W - 10 * u;
+      for (const r of L) if (r.top < y + h && r.bottom > y && r.left < W * 0.5) a = Math.max(a, r.right + edge);
+      for (const r of R) if (r.top < y + h && r.bottom > y && r.right > W * 0.5) b = Math.min(b, r.left - edge);
+      return [a, b];
+    };
+    // (the line's top: level with the phone's buttons at the top)
+    const sys = B.filter((r) => r.top < H * 0.2 && r.left > W * 0.4), y1 = sys.length ? Math.min(...sys.map((r) => r.top)) : 6 * u;
+    // one line where it fits (a little smaller, down to 43 px, rather than two lines); else two lines, the second of two at least
+    const plan = (sz) => {
+      const r = out(sz, []), fit = (ab) => Math.max(0, Math.floor((ab[1] - ab[0] + gap) / (r.cw + gap)));
+      const [, b1] = room(y1, r.h), f1 = fit(room(y1, r.h));
+      const y2 = y1 + r.h + gap, ab2 = room(y2, r.h), f2 = fit(ab2);
+      let c1 = Math.min(n, f1);
+      if (c1 < n && n - c1 < 2 && c1 > 2) c1--;
+      return { r, b1, c1, y2, b2: ab2[1], ok: c1 >= n || n - c1 <= f2 };
+    };
+    let best = null;
+    for (let sz = s; sz >= Math.min(s, 43) && !best; sz--) { const q = plan(sz); if (q.c1 >= n) best = q; }
+    for (let sz = s; sz >= Math.min(s, 34) && !best; sz -= 2) { const q = plan(sz); if (q.ok) best = q; }
+    if (!best) best = plan(s);
+    const { r, b1, c1, y2, b2 } = best;
+    // each line ends at its right
+    for (let i = 0; i < n; i++) {
+      const two = i >= c1, j = two ? i - c1 : i, cnt = two ? n - c1 : c1, right = two ? b2 : b1;
+      r.cells.push([Math.round(right - (cnt - j) * r.cw - (cnt - j - 1) * gap), Math.round(two ? y2 : y1)]);
+    }
+    if (btns.length) lastAuto = { k: ck, r };
+    return r;
+  }
+  function place() {
+    const els = bar.querySelectorAll('.lb-i'), n = els.length; if (!n) return;
+    const r = lay(n), key = JSON.stringify(r);
     if (key === placed) return; placed = key;
     const st2 = bar.style;
-    st2.setProperty('--lbx', x + 'px'); st2.setProperty('--lby', Math.round(y) + 'px'); st2.setProperty('--lbs', s + 'px'); st2.setProperty('--lbg', Math.round(gap) + 'px'); st2.setProperty('--lbf', Math.max(9, Math.round(9 * u)) + 'px');
-    bar.classList.toggle('nonames', !names);
+    st2.setProperty('--lbs', r.s + 'px'); st2.setProperty('--lbc', r.cw + 'px'); st2.setProperty('--lbf', r.fz + 'px');
+    els.forEach((el, i) => { el.style.left = r.cells[i][0] + 'px'; el.style.top = r.cells[i][1] + 'px'; });
   }
+  // the phone's layout editor (mobile.js): the row as one block, wherever the editor is opened (out of the hall it is drawn where it would be)
+  (G.mGroups = G.mGroups || []).push({
+    id: 'i_lb', t: '降下口のメニュー', note: () => (inHall() ? '' : '降下口でだけ出る'),
+    cells: () => lay(hallList().length),
+    apply: () => { placed = ''; if (bar.classList.contains('on') && phone()) place(); },
+  });
   let lastT = 0;
   function loop(t) {
     requestAnimationFrame(loop);
@@ -248,6 +287,6 @@
   G.on('freeptr', () => { try { refresh(); } catch (e) { console.warn('lobby bar', e); } });
   window.addEventListener('resize', () => { placed = ''; });
 
-  // for the tests and other scripts: the row as it stands, Alt's hold, a sign used as a press of it
-  L.bar = { el: bar, list: () => list().map((it, i) => ({ id: it.id, name: it.name, key: 'Alt+' + (i + 1) })), alt: held, use, refresh };
+  // for the tests and other scripts: the row as it stands, Alt's hold, a sign used as a press of it, the phone's places for n buttons
+  L.bar = { el: bar, list: () => list().map((it, i) => ({ id: it.id, name: it.name, key: 'Alt+' + (i + 1) })), alt: held, use, refresh, lay };
 })();

@@ -195,6 +195,9 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'phone: bag, a thing chosen', open: '', root: '#inv-ui .iv-screen', press: '#inv-ui .iv-grid[data-grid="bag"] .iv-it', pick: "!e.classList.contains('iv-sel')", look: T('#inv-ui .ivc-nm'), scroll: 'none', after: 500 });
     await p.eval('G.InvUI.close(); play(); 1');
     await run({ name: 'phone: key settings slot', open: "play(); G.game.state = 'paused'; G.ui.keyConfig(() => G.ui.pause()); 1", press: '.kc-btn', look: T('.kc-btn.wait') });
+    // the layout editor: the hall's row of menus as one frame (lobby_bar.js G.mGroups), picked: the editor stays as it is, its name shown
+    await run({ name: 'phone: layout editor, the hall menu picked', open: "play(); G.game.state = 'paused'; G.ui.settings(() => G.ui.pause()); document.getElementById('m-layout').click(); 1", root: '#m-edit', press: '.me-b.grp', look: "document.getElementById('me-name').textContent", scroll: 'none' });
+    await p.eval("document.getElementById('me-done') && document.getElementById('me-done').click(); 1");
   } catch (e) { console.error(e); fails.push(String(e.message || e)); }
   finally { ch.close(); srv.close(); }
   try { fs.writeFileSync(path.join(OUT, 'result.txt'), rows.map((r) => r.join('\t')).join('\n') + '\n'); } catch (e) { /* none */ }

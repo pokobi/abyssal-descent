@@ -82,6 +82,11 @@ html.m #hud-bc { pointer-events: none; }
 .me-b.tile { border-radius: 9px; }
 .me-b.panel { border-radius: 6px; border-style: dashed; background: rgba(120,170,255,0.12); border-color: rgba(150,190,255,0.7); font-size: 11px; z-index: -1; }
 .me-b.panel.sel { border-color: #ffd27a; background: rgba(255,210,122,0.2); }
+.me-b.grp { flex-direction: column; gap: 1px; border-color: rgba(222,196,140,0.8); background: rgba(222,196,140,0.08); }
+.me-b.grp i { position: absolute; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(240,222,180,0.5); pointer-events: none; }
+.me-b.grp b, .me-b.grp small { position: relative; padding: 0 5px; border-radius: 3px; background: rgba(10,8,6,0.72); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.me-b.grp small { font-size: 10px; font-weight: 400; color: #e8d6b0; }
+.me-b.grp small:empty { display: none; }
 #m-edit.drag #me-bar { opacity: 0.15; pointer-events: none; }
 .me-b.sel { border-color: #ffd27a; background: rgba(255,210,122,0.28); }
 /* ---------- HUD: smaller, and out of the thumbs' way ---------- */

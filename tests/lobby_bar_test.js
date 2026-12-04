@@ -7,8 +7,10 @@
 // the view and the mouse's buttons are left out (no turning, no firing, the wheel takes up nothing); the HUD's weapon slots, skill tiles
 // and, in a run, a bag and a pause sign are pressed with the pointer; let go, the lock is asked for again at once; with a screen up Alt
 // does nothing; the window lost with Alt held pauses.
-// On a phone the row is a set of buttons a finger can press, clear of the phone's own buttons and the HUD, wide and narrow, with the shared
-// game's button too, and gone while the phone is upright.
+// On a phone the row is a set of buttons a finger can press, along the top, clear of the phone's own buttons, the HUD, the guide's card and
+// the middle of the view, wide and narrow, with the shared game's button too, and gone while the phone is upright; the phone's layout editor
+// moves and sizes it as one block, kept in the save, and its 初期配置 puts it back. No settings sign: the pause menu (Esc, the phone's pause
+// button) has the settings, in the hall as in a run.
 // (headless, the pointer lock cannot be had: the lock is stood in for where it is asked for. The real lock - let go of Alt, the view back
 // without a click, walking with Alt held - is seen in a headed Chrome)
 const path = require('path');
@@ -43,9 +45,9 @@ const PORT = +process.env.COOP_PORT || 9987;
     await p.eval("G.Lobby.enter({ noAsk: true }); play()"); await settle();
     const b1 = await J("return Object.assign(bar(), { list: G.Lobby.bar.list(), meta: !!(G.Meta && G.Meta.openTable), r: (() => { const r = document.getElementById('lbar').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })(), signs: [...document.querySelectorAll('#lbar .lb-i')].map((e) => !!e.querySelector('svg') && !/[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]/u.test(e.textContent)) });");
     const ids = b1.list.map((x) => x.id).join();
-    const want = ['stele', 'armory'].concat(b1.meta ? ['merit'] : [], ['codex', 'range', 'training', 'bell', 'bag', 'settings']).join();
+    const want = ['stele', 'armory'].concat(b1.meta ? ['merit'] : [], ['codex', 'range', 'training', 'bell', 'bag']).join();
     check(b1.on && b1.shown, 'walking the hall: the row is shown ' + JSON.stringify(b1.r));
-    check(ids === want, 'in order: difficulty, class, (merits), codex, range, training, friends, bag, settings ' + ids);
+    check(ids === want, 'in order: difficulty, class, (merits), codex, range, training, friends, bag (no settings) ' + ids);
     check(b1.list.every((x, i) => x.key === 'Alt+' + (i + 1)), 'their keys Alt+1.. from the left');
     check(b1.r[2] > 1400 && b1.r[1] < 40, 'at the top right');
     check(b1.signs.every(Boolean), 'each sign a line drawing, no emoji');
@@ -70,7 +72,7 @@ const PORT = +process.env.COOP_PORT || 9987;
 
     // ---- Alt+n: each screen
     const close = "(document.querySelector('#screens :is(#c-cancel, #cx-back, #s-back, #cls-back, #fr-back, #df-back, #kc-back, #mt-back, #hs-back, #ls-close)') || { click() {} }).click(); if (G.InvUI.isOpen()) G.InvUI.close(); 1";
-    const SEEN = { stele: "/難易度の碑/.test(T)", armory: "!!document.querySelector('#screens .cls-wrap, #cls-back')", merit: "document.querySelectorAll('#screens > *').length > 0", codex: "!!document.querySelector('#cx-back')", range: "/試し撃ち/.test(T)", training: "/手引き/.test(T) && /最初から/.test(T)", bell: "/フレンド/.test(T)", bag: "G.InvUI.isOpen()", settings: "!!document.querySelector('#s-back')" };
+    const SEEN = { stele: "/難易度の碑/.test(T)", armory: "!!document.querySelector('#screens .cls-wrap, #cls-back')", merit: "document.querySelectorAll('#screens > *').length > 0", codex: "!!document.querySelector('#cx-back')", range: "/試し撃ち/.test(T)", training: "/手引き/.test(T) && /最初から/.test(T)", bell: "/フレンド/.test(T)", bag: "G.InvUI.isOpen()" };
     for (let i = 0; i < b1.list.length; i++) {
       const it = b1.list[i];
       await p.eval('play()'); await settle();
@@ -88,6 +90,18 @@ const PORT = +process.env.COOP_PORT || 9987;
       await p.eval('play()'); await settle();
       check((await J('return bar();')).on, `${it.name}: the row is back`);
     }
+
+    // ---- the settings, without a sign of their own: Esc in the hall, the pause menu, its settings, back to the pause menu
+    await p.eval('play()'); await settle();
+    // (Esc lets the pointer's lock go, and the lock lost pauses: the stand-in lock let go, out of debug)
+    await p.eval('G.game.debug = false; G.input.exitLock(); 1'); await sleep(300); await p.eval('G.game.debug = true; 1');
+    const ps1 = await J("return { st: G.game.state, pause: !!document.querySelector('#p-resume'), set: !!document.querySelector('#p-settings') };");
+    if (ps1.set) { await p.eval("document.querySelector('#p-settings').click(); 1"); await sleep(300); }
+    const ps2 = await J("return { set: !!document.querySelector('#s-back') };");
+    if (ps2.set) { await p.eval("document.querySelector('#s-back').click(); 1"); await sleep(300); }
+    const ps3 = await J("return { pause: !!document.querySelector('#p-resume') };");
+    check(ps1.st === 'paused' && ps1.pause && ps1.set && ps2.set && ps3.pause, 'in the hall, Esc: the pause menu, its settings, and back to it ' + JSON.stringify([ps1, ps2, ps3]));
+    await p.eval("document.querySelector('#p-resume') && document.querySelector('#p-resume').click(); 1"); await sleep(300);
 
     // ---- a click on a sign while Alt is held
     await p.eval('play()'); await settle();
@@ -191,9 +205,11 @@ const PORT = +process.env.COOP_PORT || 9987;
     check(r3.melee && !r4.melee && r4.free, 'the weapon slots, pressed: the melee weapon taken up, then the gun ' + JSON.stringify([r3.melee, r4.melee]));
     // a skill's tile: the skill is used (its wait starts)
     const ski = await J("const P = G.player; for (let i = 1; i < P.skills.length; i++) if (P.skills[i] && P.skills[i].cd <= 0 && G.ui.abEls[i] && G.ui.abEls[i].classList.contains('fp-btn')) return i; return -1;");
+    // (a throw goes off as the hand comes through, a moment after the press - castanim.js: looked at for up to 3 s)
+    const castSeen = (i) => p.until(`G.player.skills[${i}].cd > 0`, 3000).catch(() => false);
     if (ski > 0) {
       const at = await J(`const b = G.ui.abEls[${ski}].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
-      await clickAt(at); await sleep(500);
+      await clickAt(at); await castSeen(ski);
       const cd = await J(`const s = G.player.skills[${ski}]; return { cd: s.cd, id: s.id, free: !!G.input.free };`);
       check(cd.cd > 0 && cd.free, 'a skill\'s tile, pressed: the skill is used ' + JSON.stringify(cd));
     } else check(false, 'a skill tile to press');
@@ -205,7 +221,7 @@ const PORT = +process.env.COOP_PORT || 9987;
       await settle(); await sleep(300);
       const bk = await J(`return { b: G.BIND['skill${ski + 1}'].join(), btn: G.ui.abEls[${ski}].classList.contains('fp-btn') };`);
       const at2 = await J(`const b = G.ui.abEls[${ski}].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
-      await clickAt(at2); await sleep(500);
+      await clickAt(at2); await castSeen(ski);
       const cd2 = await J(`const s = G.player.skills[${ski}]; return { cd: s.cd, free: !!G.input.free };`);
       check(!/Key|Digit/.test(bk.b) && bk.btn && cd2.cd > 0 && cd2.free, 'the keys all on the mouse: a skill\'s tile, pressed, still uses the skill ' + JSON.stringify([bk, cd2]));
       await p.eval('G.save.data.settings.keys = {}; G.input.applyBinds(); G.ui.buildAbilityRow(); 1'); await settle();
@@ -243,15 +259,17 @@ const PORT = +process.env.COOP_PORT || 9987;
     await m.eval(`G.save.data.settings.askTutorial = false; G.sfx.setVolume && G.sfx.setVolume(0); G.Lobby.enter({ noAsk: true }); G.ui.clearScreen(); G.game.state = 'playing'; G.input.requestLock();
       window.lay = () => { const box = (el) => { if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? [r.left, r.top, r.right, r.bottom] : null; };
         const mine = [...document.querySelectorAll('#lbar .lb-i')].map(box).filter(Boolean);
-        const others = [...document.querySelectorAll('#m-btns .mb, #coop-qbtn, #hud-br, #area-title, #area-sub, #objective, #hud-bl, #ability-row, #item-row')].map((e) => [e.id || e.dataset.id, box(e)]).filter((x) => x[1]);
+        const others = [...document.querySelectorAll('#m-btns .mb, #coop-qbtn, #hud-br, #area-title, #area-sub, #objective, #guide, #hud-bl, #ability-row, #item-row, #m-tiles > *')].map((e) => [e.id || e.dataset.id, box(e)]).filter((x) => x[1]);
         const hit = []; for (const a of mine) for (const [n, o] of others) if (a[0] < o[2] - 1 && a[2] > o[0] + 1 && a[1] < o[3] - 1 && a[3] > o[1] + 1) hit.push(n);
         return { n: mine.length, ids: [...document.querySelectorAll('#lbar .lb-i')].map((e) => e.dataset.id).join(), min: Math.min(...mine.map((a) => Math.min(a[2] - a[0], document.querySelector('#lbar .lb-ic').getBoundingClientRect().height))), hit: [...new Set(hit)], on: document.getElementById('lbar').classList.contains('on'), W: innerWidth, H: innerHeight,
-          inside: mine.every((a) => a[0] >= 0 && a[2] <= innerWidth && a[1] >= 0 && a[3] <= innerHeight), top: Math.round(Math.min(...mine.map((a) => a[1]))) }; }; 1`);
+          inside: mine.every((a) => a[0] >= 0 && a[2] <= innerWidth && a[1] >= 0 && a[3] <= innerHeight), top: Math.round(Math.min(...mine.map((a) => a[1]))),
+          // (the middle of the view: the middle third across, from a third down to two thirds down)
+          mid: mine.some((a) => a[2] > innerWidth / 3 && a[0] < innerWidth * 2 / 3 && a[3] > innerHeight / 3 && a[1] < innerHeight * 2 / 3), low: Math.round(Math.max(...mine.map((a) => a[3]))) }; }; 1`);
     await m.frames(3); await sleep(400);
     const m1 = await MJ('return lay();');
-    check(m1.on && m1.n >= 7 && !/bag/.test(m1.ids), 'a phone (844x390): the row shown as buttons (the bag left to the phone\'s own bag button) ' + m1.ids);
-    check(m1.min >= 32 && !m1.hit.length && m1.inside, 'big enough for a finger, clear of the phone\'s buttons and the HUD ' + JSON.stringify(m1));
-    check(m1.top < 60, 'along the top');
+    check(m1.on && m1.n >= 6 && !/bag|settings/.test(m1.ids), 'a phone (844x390): the row shown as buttons (the bag left to the phone\'s own bag button, no settings) ' + m1.ids);
+    check(m1.min >= 43 && !m1.hit.length && m1.inside, 'big enough for a finger, clear of the phone\'s buttons and the HUD ' + JSON.stringify(m1));
+    check(m1.top < 20 && m1.low < 390 * 0.2 && !m1.mid, 'along the top, in one line, clear of the middle of the view ' + JSON.stringify([m1.top, m1.low, m1.mid]));
     // a tap opens its screen
     const tp = await MJ("const b = document.querySelector('#lbar .lb-i[data-id=codex] .lb-ic').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];");
     await m.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, x: tp[0], y: tp[1] }] }); await sleep(60);
@@ -267,7 +285,50 @@ const PORT = +process.env.COOP_PORT || 9987;
       await m.eval(`(() => { let q = document.getElementById('coop-qbtn'); if (${q} && !q) { q = document.createElement('div'); q.id = 'coop-qbtn'; q.style.cssText = 'position:fixed;display:block;width:calc(var(--u)*40);height:calc(var(--u)*40);right:calc(var(--u)*150);top:calc(var(--u)*6)'; document.body.appendChild(q); } if (!${q} && q) q.remove(); window.dispatchEvent(new Event('resize')); return 1; })()`);
       await m.frames(4); await sleep(500);
       const r = await MJ('return lay();');
-      check(r.on && r.min >= 32 && !r.hit.length && r.inside, `${w}x${h}${q ? ' with the call button' : ''}: buttons of ${Math.round(r.min)} px, clear of the rest ${JSON.stringify(r.hit)}`);
+      check(r.on && r.min >= 43 && !r.hit.length && r.inside && !r.mid && r.low < h * 0.34, `${w}x${h}${q ? ' with the call button' : ''}: buttons of ${Math.round(r.min)} px, clear of the rest and of the middle ${JSON.stringify([r.hit, r.mid, r.top, r.low])}`);
+    }
+    // the guide's card up (the hall's first goals): clear of it too
+    await m.send('Emulation.setDeviceMetricsOverride', { width: 667, height: 375, deviceScaleFactor: 1, mobile: false });
+    await m.eval("G.Guide.restart(); window.dispatchEvent(new Event('resize')); 1"); await m.frames(4); await sleep(800);
+    const gd = await MJ("return Object.assign(lay(), { card: !!document.querySelector('#guide.on') });");
+    check(gd.card && gd.on && !gd.hit.length && !gd.mid, 'the guide\'s card up (667x375): the row clear of it ' + JSON.stringify(gd));
+    await m.eval("G.Guide.quit && G.Guide.quit(); 1");
+    // ---- the layout editor: the row as one block, moved, kept in the save, put back by 初期配置
+    await m.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: false });
+    await m.eval("window.dispatchEvent(new Event('resize')); 1"); await m.frames(4); await sleep(500);
+    const e0 = await MJ("const b = document.querySelector('#lbar .lb-i').getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top)];");
+    await m.eval("G.game.state = 'paused'; G.ui.pause(); document.querySelector('#p-settings').click(); 1"); await sleep(400);
+    await m.eval("document.getElementById('m-layout').click(); 1"); await sleep(400);
+    const ef = await MJ("const f = document.querySelector('#m-edit .me-b.grp'); if (!f) return null; const r = f.getBoundingClientRect(); return { r: [r.left, r.top, r.right, r.bottom].map(Math.round), rings: f.querySelectorAll('i').length, t: f.textContent };");
+    check(!!ef && ef.rings === m1.n && /降下口のメニュー/.test(ef.t) && Math.abs(ef.r[0] + 3 - e0[0]) <= 2 && Math.abs(ef.r[1] + 3 - e0[1]) <= 2, 'the editor: the row as one frame, a ring for each button, where the row is ' + JSON.stringify([ef, e0]));
+    if (ef) {
+      // dragged by a finger from its middle to the left, down to a third of the screen
+      const fx = (ef.r[0] + ef.r[2]) / 2, fy = (ef.r[1] + ef.r[3]) / 2, tx = fx - 200, ty = fy + 120;
+      await m.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 3, x: fx, y: fy }] }); await sleep(50);
+      for (let i = 1; i <= 6; i++) { await m.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 3, x: fx + (tx - fx) * i / 6, y: fy + (ty - fy) * i / 6 }] }); await sleep(30); }
+      await m.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(200);
+      const em = await MJ("const f = document.querySelector('#m-edit .me-b.grp').getBoundingClientRect(), o = G.save.data.settings.mLayout.i_lb; return { r: [f.left, f.top].map(Math.round), o: o || null, name: document.getElementById('me-name').textContent };");
+      check(!!em.o && Math.abs(em.r[0] - (ef.r[0] - 200)) <= 3 && Math.abs(em.r[1] - (ef.r[1] + 120)) <= 3 && /降下口/.test(em.name), 'dragged: the frame follows the finger, the place kept ' + JSON.stringify([em, ef.r]));
+      // its size: the size slider
+      await m.eval("const s = document.getElementById('me-size'); s.value = '1.2'; s.dispatchEvent(new Event('input')); 1"); await sleep(100);
+      await m.eval("document.getElementById('me-done').click(); G.ui.clearScreen(); G.game.state = 'playing'; G.input.requestLock(); 1"); await m.frames(4); await sleep(500);
+      const ea = await MJ("const b = document.querySelector('#lbar .lb-i').getBoundingClientRect(), ic = document.querySelector('#lbar .lb-ic').getBoundingClientRect(); return { at: [Math.round(b.left), Math.round(b.top)], s: Math.round(ic.height) };");
+      check(Math.abs(ea.at[0] - (em.r[0] + 3)) <= 3 && Math.abs(ea.at[1] - (em.r[1] + 3)) <= 3 && ea.s >= Math.round(m1.min * 1.15), 'in the hall: the row where it was put, bigger ' + JSON.stringify([ea, em.r]));
+      // kept in the save as written (what a reload reads)
+      const ks = await MJ("const d = JSON.parse(localStorage.getItem('abyssal_descent_save_v1') || 'null'), o = d && d.settings && d.settings.mLayout && d.settings.mLayout.i_lb; return o || null;");
+      check(!!ks && Math.abs(ks.x - em.o.x) < 1e-6 && Math.abs(ks.y - em.o.y) < 1e-6 && ks.s === 1.2, 'kept in the save ' + JSON.stringify(ks));
+      // 初期配置: back along the top
+      await m.eval("G.game.state = 'paused'; G.ui.settings(() => G.ui.clearScreen()); document.getElementById('m-layout').click(); 1"); await sleep(400);
+      await m.eval("document.getElementById('me-reset').click(); 1"); await sleep(300);
+      await m.eval("document.getElementById('me-done').click(); G.ui.clearScreen(); G.game.state = 'playing'; G.input.requestLock(); 1"); await m.frames(4); await sleep(500);
+      const ez = await MJ("const b = document.querySelector('#lbar .lb-i').getBoundingClientRect(); return { at: [Math.round(b.left), Math.round(b.top)], o: G.save.data.settings.mLayout.i_lb || null };");
+      check(!ez.o && Math.abs(ez.at[0] - e0[0]) <= 2 && Math.abs(ez.at[1] - e0[1]) <= 2, '初期配置: the row back along the top ' + JSON.stringify([ez, e0]));
+      // the editor opened in a run: the frame drawn where the row goes in the hall, with a word that it is the hall's only
+      await m.eval("G.ui.clearScreen(); G.renderer.compile = () => {}; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1"); await m.running(); await sleep(400);
+      await m.eval("G.game.state = 'paused'; G.ui.settings(() => G.ui.clearScreen()); document.getElementById('m-layout').click(); 1"); await sleep(400);
+      const eR = await MJ("const f = document.querySelector('#m-edit .me-b.grp'); return f ? { t: f.textContent, r: [Math.round(f.getBoundingClientRect().left), Math.round(f.getBoundingClientRect().top)] } : null;");
+      check(!!eR && /降下口でだけ/.test(eR.t) && Math.abs(eR.r[0] + 3 - e0[0]) <= 4 && Math.abs(eR.r[1] + 3 - e0[1]) <= 4, 'the editor in a run: the frame where it goes in the hall, marked as the hall\'s ' + JSON.stringify([eR, e0]));
+      await m.eval("document.getElementById('me-done').click(); G.ui.clearScreen(); 1"); await sleep(200);
     }
     // upright: the game stops, and no row
     await m.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });

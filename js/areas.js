@@ -15,7 +15,7 @@
     event: { name: '邂逅', icon: '❓', hint: '誰かが待っている…（危険もある）', color: '#a880e0', w: 1.6, min: 2 },
     shop: { name: '商人の間', icon: '🛒', hint: '武器・スキル・アイテムを購入', color: '#7acb6a', w: 0.9, min: 2 },
     vault: { name: '宝物庫', icon: '💰', hint: '大量の宝箱（ミミック注意）', color: '#f0c040', w: 1.0, min: 3 },
-    shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復＋強化を一つ', color: '#60d0c0', w: 0.9, min: 3 },
+    shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復＋強化を一つ', color: '#60d0c0', w: 1.2, min: 3 },
     forge: { name: '防具工房', icon: '⚒️', hint: 'エンチャントのリロールと修理', color: '#e08040', w: 2.0, min: 3 },
     alchemy: { name: '練成所', icon: '⚗️', hint: '防具や品を掛け合わせて練成', color: '#58d898', w: 0.85, min: 3 },
     cursed: { name: '呪いの闘技場', icon: '☠️', hint: '強化された敵／報酬: 加護×2', color: '#d0405a', w: 0.8, min: 4 },

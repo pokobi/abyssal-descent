@@ -343,7 +343,7 @@
     { id: 'elem', when: () => G.Elem && G.Elem.auraOf && foesNear(28).some((e) => { try { return !!G.Elem.auraOf(e); } catch (er) { return false; } }),
       text: () => '炎・水・氷・雷は敵に残る（体力バーの左の印）。別の属性を当てると<b>反応</b>が起きる。' },
     { id: 'lowhp', when: () => !P().dead && P().hp < P().stats.maxHp * 0.4,
-      text: () => `${K('flask')} で薬瓶を飲んで回復（残り${G.Flask ? G.Flask.count() : 0}回。守護者を倒すと満ちる）。` + (G.Run && G.Run.revivesAllowed && G.Run.revivesAllowed() ? '倒れると<b>魂の灯火</b>を1つ使い、そのエリアの最初から立ち上がる。' : '') },
+      text: () => `${K('flask')} で薬瓶を飲んで回復（残り${G.Flask ? G.Flask.count() : 0}回。守護者を倒すと満ちる）。` + (P() && P().revives > 0 ? '倒れると<b>魂の灯火</b>を1つ使い、そのエリアの最初から立ち上がる。' : '') },
     { id: 'clear', when: () => GM().areaCleared && ARENA.includes(GM().stage) && GM().area > 0, text: () => '目標を満たした。<b>加護</b>を1つ選ぶ。加護はこのランの間ずっと続く。' },
     { id: 'gate', when: () => GM().areaCleared && !GM().rewardPending && GM().state === 'playing' && G.world && (G.world.exits || []).some((e) => e.open),
       text: () => '奥の<b>門</b>が開いた。門の上の札が行き先。くぐると戻れない。' },

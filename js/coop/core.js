@@ -926,7 +926,12 @@
       if (p) p.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;font-size:11px;color:#c9a070">仲間といる間は、メニューを開いていても時間が止まらない。<br>' + coopHint() + '</div>' + (K.statsHTML ? K.statsHTML() : ''));
     };
     const pu = G.player.update;
-    G.player.update = function (dt) { if (this.dead && K.live) clearKeys(); return pu.call(this, dt); };
+    // (down, your keys are taken away every frame. The key that burns a soul lantern is read before that: read anywhere later - as it
+    // was, in team.js after the update - it was always gone already and the lantern never burned by the key)
+    G.player.update = function (dt) {
+      if (this.dead && K.live) { const burn = !K.chatting && G.input.hit('interact'); clearKeys(); if (burn) K.lantern(); }
+      return pu.call(this, dt);
+    };
     // the item wheel slows the foes in solo; here the foes are everyone's, so it does not
     const tf = G.ui.timeFx;
     G.ui.timeFx = function (k, dt) {

@@ -225,7 +225,6 @@
       const big = this.pileState || this.pileLandT > 0;
       if (big) K.own++;
       let r; try { r = pu.call(this, dt); } finally { if (big) K.own--; }
-      if (this.dead && K.live && !K.chatting && I.hit('interact')) K.lantern(); // (down: the key burns a soul lantern, core.js)
       if (this.dead && K.live) K.specCam(); else if (spec.style.display !== 'none') spec.style.display = 'none';
       pingTick(dt);
       return r;

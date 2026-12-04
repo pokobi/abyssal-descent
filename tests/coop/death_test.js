@@ -31,8 +31,9 @@ const PORT = +process.env.COOP_PORT || 8831;
     // (the lantern is not burned by itself any more: down, the guest waits until it burns one by its own hand)
     await sleep(3600);
     check(await g.eval('G.player.dead === true && G.player.revives === 1'), 'with a lantern left the guest stays down until it chooses');
-    check(await g.eval('G.Coop.lantern() === true'), 'the key burns the lantern');
+    await g.eval("window.dispatchEvent(new KeyboardEvent('keydown', { code: G.BIND.interact[0], key: 'e', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: G.BIND.interact[0], key: 'e', bubbles: true })); 1");
     await g.until('G.player.dead === false', 8000);
+    check(await g.eval('G.player.dead === false'), 'the key burns the lantern');
     check(await g.eval('G.player.revives === 0 && G.player.hp > 1'), 'a lantern brought the guest back where they stood');
     await sleep(3400);
     await g.eval(hit);

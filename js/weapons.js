@@ -1722,8 +1722,8 @@
   };
 
   // ---------------- a grenade launcher's round: the throwable it was loaded with (W.shoot, s.glRound) ----------------
-  // Strength: the launcher's damage (its rarity in it) times the kind's own against a fragmentation grenade's 120 (no depth scaling on
-  // top: the gun is what grows). Blast radius: the launcher's (4 m and what adds to it) times the kind's against a fragmentation
+  // Strength: the launcher's damage (its rarity in it) times the kind's own against a fragmentation grenade's 120, grown with the area as a
+  // thrown one's is (combat.js C.scale: a round costs a throwable, so it is not to fall behind the hand's). Blast radius: the launcher's (4 m and what adds to it) times the kind's against a fragmentation
   // grenade's (both as they really are: data_items.js makes every throwable's blast 1.6 times the number written there, 8 m for the
   // fragmentation grenade). Fuse: the launcher's 1.6 s times the kind's against the fragmentation grenade's. It flies as the launcher's
   // rounds do (bounces, bursts on a foe; a sticky one sticks; with 着発信管 it bursts on what it meets first). Going off, it does what the throwable does (abilities.js grenadeEffect),
@@ -1731,7 +1731,7 @@
   // whatever it fires; パンデモニウム scatters its 4 little blasts whatever it fires
   W.glLoad = function (w, s, base) {
     const gid = s.glRound, it = G.ITEM_BY_ID[gid]; if (!it) return;
-    const gd = it.data, pj = s.proj, d0 = base.dmg, plain = base.info, fr = G.ITEM_BY_ID.g_frag.data;
+    const gd = it.data, pj = s.proj, d0 = G.combat.scale(base.dmg), plain = base.info, fr = G.ITEM_BY_ID.g_frag.data;
     base.dmg = d0 * gd.dmg / fr.dmg;
     base.explode = pj.explode * (gd.r || fr.r) / fr.r;
     base.fuse = (pj.fuse || 1.6) * (gd.fuse || fr.fuse) / fr.fuse;

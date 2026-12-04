@@ -111,14 +111,24 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     const m2 = await J('return { e: ench(), arm: arm() };');
     const same = Object.keys(m2.arm).filter((k) => m2.arm[k] && m2.arm[k].rr >= 200);
     check(!same.length && Object.values(m2.arm).filter(Boolean).length === 5, '4.2', 'the armour stepped down and up again: all five pieces dealt anew', { before: m0, after: m2.e });
+    // a sight bought and chosen at the table: on the gun in hand, the armour (its enchantments) as it was; chosen off again, the same
+    const s0 = await J("return mark(300);");
+    await p.eval("G.Meta.buy({ cls: 'soldier', kind: 'optic:o_holo' }); G.Lobby.closeUI(); play()"); await p.frames(3);
+    const q1 = await J('return { e: ench(), opt: G.player.weapon && G.player.weapon.atts.optic, sig: G.HallKit.read().soldier.sig.g };');
+    check(q1.e === s0 && q1.opt === 'o_holo' && /o_holo/.test(q1.sig), '4.3', 'a sight chosen at the table: on the gun in hand (the gun\'s row dealt again), the armour\'s enchantments as they were', { before: s0, after: q1 });
+    await p.eval("G.Meta.choose('soldier', 'optic', null); G.Lobby.closeUI(); play()"); await p.frames(3);
+    const q2 = await J('return { e: ench(), opt: (G.player.weapon && G.player.weapon.atts.optic) || null };');
+    check(q2.e === s0 && q2.opt === null, '4.4', 'the class\'s own (none) chosen again: the sight off, the armour as it was', q2);
+    await p.eval("G.Meta.choose('soldier', 'optic', 'optic:o_holo'); G.Lobby.closeUI(); play()"); await p.frames(3);
 
     // ---- 5: nothing gained by things left on the hall's floor ----
     const f0 = await J(`const P = G.player, IV = G.Inv; const o = { c0: cnt() }; const it = P.bag.items.concat(...Object.values(P.spec).map((c) => c.items)).find((i) => i.type === 'item');
       if (it) { for (const c of IV.pcs(P)) if (c.items.includes(it)) IV.remove(c, it); IV.dropToGround(it, P.pos.clone()); }
       o.c1 = cnt(); o.ground = IV.ground.length; G.HallKit.keep(); return o;`);
     await down();
-    const f1 = await J('return { c: cnt(), ground: G.Inv.ground.length };');
+    const f1 = await J('return { c: cnt(), ground: G.Inv.ground.length, opt: G.player.weapons.map((w) => w.atts.optic || null).join(), e: ench() };');
     check(JSON.stringify(f1.c) === JSON.stringify(f0.c0) && f1.ground === 0, '5.1', 'a stack put on the hall\'s floor (by hand: the bag offers no way there): the run has the kit\'s counts, nothing more, nothing on its floor', { hall: f0, run: f1 });
+    check(/o_holo/.test(f1.opt) && f1.e === s0, '5.0', 'down: the sight chosen at the table is on the run\'s gun, the armour the hall\'s', { opt: f1.opt, e: f1.e, hall: s0 });
     // and the menus of the bag in the hall offer no 捨てる (tests/lobby_inv_audit_test.js 10.1 tries every way): the rule it reads
     await toHall();
     const nd = await J("return { lobby: G.Lobby.active };");

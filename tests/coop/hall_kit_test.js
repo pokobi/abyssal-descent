@@ -48,7 +48,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     let g = await open(`fid=${GC}`);
     // the guest's soldier with a set of uncommon armour (the merit table is the save's: bought once)
     await g.eval(`const d = G.save.data; d.meta = d.meta || {}; d.meta.got = (d.meta.got || 0) + 9000; d.meta.rev = (d.meta.rev || 0) + 1; G.save.write();
-      G.Meta.refundAll('soldier'); G.Meta.buy({ cls: 'soldier', grade: 'a' }); G.Meta.buy({ cls: 'soldier', grade: 'a' }); G.Lobby.setClass('soldier'); 1`);
+      G.Meta.refundAll('soldier'); G.Meta.buy({ cls: 'soldier', grade: 'a' }); G.Meta.buy({ cls: 'soldier', grade: 'a' }); G.Lobby.setClass('soldier');
+      for (const id of ['hp', 'cd']) while (G.Meta.buy({ common: id })); 1`); // (頑健 / 練達 to the top: +15 max hp, -10% cooldowns)
     const goToHost = async (pg) => {
       await pg.eval("play(); G.Lobby.open('bell'); 1");
       await pg.until(`(() => { const c = document.querySelector('.fr-card[data-c="${HC}"]'); return !!c && !!c.querySelector('[data-go]'); })()`, 40000);
@@ -72,6 +73,13 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const run0 = await J(g, "return { e: ench(), c: cnt(), rec: (G.HallKit.read().soldier || {}).gone || 0 };");
     check(run0.e === hall0.e && JSON.stringify(run0.c) === JSON.stringify(hall0.c), '1.1', 'the guest\'s run starts with the hall\'s armour (each piece, its mark) and the kit\'s counts', { hall: hall0, run: run0 });
     check(run0.rec === 1, '1.2', 'and the guest\'s soldier record is spent', run0);
+    // the guest's 頑健 / 練達 in the shared run: its own numbers, and the host shows the same max hp for it
+    const gm = await J(g, `const P = G.player, M = G.Meta, A = G.abilities, mm = M.mods, on = { mx: P.stats.maxHp, sc: P.stats.skillCd, uc: P.stats.ultCd, s: A.cdOf(P.skills[1]) };
+      M.mods = () => null; P.recalc(); const off = { mx: P.stats.maxHp, s: A.cdOf(P.skills[1]) }; M.mods = mm; P.recalc(); return { on, off, slot: G.game.slot, steps: [M.has('hp'), M.has('cd')] };`);
+    await sleep(600);
+    const hv = await J(h, "return [...G.Coop.players.values()].filter((r) => r && r.maxHp !== undefined).map((r) => [r.name, Math.round(r.maxHp)]);");
+    check(gm.on.mx - gm.off.mx === 15 && gm.on.sc === 0.1 && gm.on.uc === 0.1 && Math.abs(gm.on.s / gm.off.s - 0.9) < 1e-6, '1.3', 'the guest\'s run: its 頑健 / 練達 on its own numbers (max hp +15, cooldowns x0.9)', gm);
+    check(hv.some((r) => r[1] === gm.on.mx), '1.4', 'the host shows the guest\'s max hp as the guest has it', { host: hv, guest: gm.on.mx });
 
     // ---- 2: things in the run, a stack on its floor, then out ----
     const r1 = await J(g, `const P = G.player, IV = G.Inv; IV.give(P, 'item', 'h_medkit', 2);

@@ -217,6 +217,7 @@
       // (healing over time from items and skills rides on temps; 'noRegen' (血の契約) takes away only the lasting regen, never these)
       let tempRegen = 0; for (const [, t] of this.temps) tempRegen += (t.mods && t.mods.hpRegen) || 0;
       if (G.Classes) apply(G.Classes.mods(this), 1);
+      if (G.Meta && G.Meta.mods && this === G.player) { const mm = G.Meta.mods(); if (mm) apply(mm, 1); } // 功績の台: 頑健 / 練達 (meta.js)
       if (this.devMods) apply(this.devMods, 1);
       G.Inv.applyArmor(this, s);
       s.maxHp = Math.max(10, Math.round((s.maxHp + (this.permMaxHp || 0)) * Math.max(0.2, 1 + s.maxHpPct)));

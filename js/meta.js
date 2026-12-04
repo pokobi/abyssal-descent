@@ -1,7 +1,7 @@
 'use strict';
 // 功績: points earned at the end of every run (the difficulty and how far it went) and kept across runs. They buy nothing for the run in
 // progress: only how the next ones start - the class's starting kit (a better or another gun, melee weapon, skill, a set of armour) and a few
-// things for every class (a boon chosen at the start, a third card on the 秘伝の書, coins and a medkit to start with, the first reroll of a
+// things for every class (a boon chosen at the start, more max hp, shorter cooldowns, coins and a medkit to start with, the first reroll of a
 // run free). Kept small on purpose: the kit never goes past rare, a skill past Lv3, armour past uncommon. Anything
 // bought can be refunded in full at any time.
 // The save: G.save.data.meta (one save for solo and co-op). Each player earns into their own save; what they bought works for them alone.
@@ -42,7 +42,10 @@
   // the common branch: one row each, a step per price
   M.COMMON = [
     { id: 'boon', icon: '🌟', name: '最初の加護', desc: '出発してすぐ、加護を3つから1つ選ぶ', price: [200] },
-    { id: 'tome', icon: '📜', name: '秘伝の書の選択肢', desc: '秘伝の書の選択肢が3つになる。3つ目は、もう一方の巻の秘伝', price: [300] },
+    // (a run's numbers from its start, every class: Player.recalc takes M.mods - the hp added as any flat hp is, the cooldowns cut as
+    // 高速詠唱 / 覚醒の刻 cut them, both on one stack with those)
+    { id: 'hp', icon: '❤️', name: '頑健', desc: '最大HP +5／+10／+15', steps: ['+5', '+10', '+15'], amount: [0, 5, 10, 15], price: [80, 140, 220] },
+    { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [80, 140, 220] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
     { id: 'potion', icon: '🧰', name: '最初の回復薬', desc: '救急キットを1つ多く持って出発する', price: [80] },
     { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'エリアごとに、防具工房での最初のエンチャントのリロールが無料', price: [120] },
@@ -50,7 +53,7 @@
   ];
   M.COMMON_BY = Object.fromEntries(M.COMMON.map((c) => [c.id, c]));
   // the class branch: the prices
-  M.PRICE = { gun: [100, 250], melee: [60, 150], lv: [80, 200], armor: [60, 150], gunKind: 80, meleeKind: 80, skill: 100, core: 80, gren: 80 };
+  M.PRICE = { gun: [100, 250], melee: [60, 150], lv: [80, 200], armor: [60, 150], gunKind: 80, meleeKind: 80, skill: 100, core: 80, gren: 80, optic: 80 };
   M.RAR = ['common', 'uncommon', 'rare']; // (the grades of the kit: never past rare - 11.5)
   M.LV_MAX = 2; // (the starting skill: stored 0..2, shown as Lv1..Lv3)
   M.ARMOR_R = [null, 'common', 'uncommon'];
@@ -59,21 +62,23 @@
   // with, the 属性コア (術士) or the grenades it can start with (擲弾兵), and the material of its armour. The first gun and melee kind is
   // the class's own (r at its grade is the class's own piece: nothing bought, nothing changes).
   const K = (key, name, r) => ({ key, name, r });
+  // the sights every class can start with (the 狙撃手 the 4x too); a gun that takes none of them has the row all the same
+  const OPT = ['o_reddot', 'o_reflex', 'o_holo', 'o_x2', 'o_2x'];
   M.TREE = {
     soldier: { gun: [K('rifle', 'アサルトライフル', ['a_ranger', 'a_warden', 'a_crusader']), K('burst', 'バーストライフル', [null, 'b_triad', null]), K('dmr', 'マークスマンライフル', [null, 'd_marksman', 'd_hawk'])],
-      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['barrier', 'ult_armory'], armor: 'leather' },
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['barrier', 'ult_armory'], optic: OPT, armor: 'leather' },
     assault: { gun: [K('smg', 'サブマシンガン', ['s_wasp', 's_vector', 's_ghost']), K('shotgun', 'ショットガン', ['g_breacher', 'g_brute', 'g_dragon']), K('autoshotgun', 'オートショットガン', [null, null, 'x_striker'])],
-      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['toxic', 'ult_berserk'], armor: 'leather' },
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['toxic', 'ult_berserk'], optic: OPT, armor: 'leather' },
     sniper: { gun: [K('sniper', 'スナイパーライフル', ['n_scout', null, 'n_longbow']), K('dmr', 'マークスマンライフル', [null, 'd_marksman', 'd_sentinel']), K('crossbow', 'クロスボウ', [null, 'c_hunter', 'c_venom'])],
-      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['mines', 'ult_shadow'], armor: 'cloth' },
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['mines', 'ult_shadow'], optic: OPT.concat('o_4x'), armor: 'cloth' },
     blade: { gun: [K('pistol', 'ハンドガン', ['p_viper', 'p_hornet', 'p_ember'])],
-      melee: [K('blade', '刀剣', ['m_machete', 'm_kukri', 'm_katana']), K('axe', '斧と鎚', [null, 'm_axe', 'm_hammer']), K('rapier', '細身の刃', ['m_knife', null, 'm_rapier'])], skill: ['haste', 'ult_titan'], armor: 'leather' },
+      melee: [K('blade', '刀剣', ['m_machete', 'm_kukri', 'm_katana']), K('axe', '斧と鎚', [null, 'm_axe', 'm_hammer']), K('rapier', '細身の刃', ['m_knife', null, 'm_rapier'])], skill: ['haste', 'ult_titan'], optic: OPT, armor: 'leather' },
     heavy: { gun: [K('shotgun', 'ショットガン', ['g_breacher', 'g_widow', 'g_dragon']), K('lmg', 'ライトマシンガン', [null, null, 'l_bulwark'])],
-      melee: [K('shield', '盾', ['m_woodshield', 'm_buckler', 'm_tower']), K('axe', '斧と鎚', [null, 'm_axe', 'm_hammer'])], skill: ['thornarmor', 'barrier'], armor: 'scale' },
+      melee: [K('shield', '盾', ['m_woodshield', 'm_buckler', 'm_tower']), K('axe', '斧と鎚', [null, 'm_axe', 'm_hammer'])], skill: ['thornarmor', 'barrier'], optic: OPT, armor: 'scale' },
     mage: { gun: [K('nail', 'ネイルガン', ['t_rivet', null, 't_impaler'])],
-      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['icespear', 'waterbolt'], core: ['c_fire', 'c_ice', 'c_volt'], armor: 'cloth' },
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['icespear', 'waterbolt'], core: ['c_fire', 'c_ice', 'c_volt'], optic: OPT, armor: 'cloth' },
     grenadier: { gun: [K('gl', 'グレネードランチャー', [null, 'q_thumper', 'q_frost'])],
-      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['mines', 'toxic'], gren: ['g_fire', 'g_cryo'], gren_n: 3, armor: 'leather' },
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['mines', 'toxic'], gren: ['g_fire', 'g_cryo'], gren_n: 3, optic: OPT, armor: 'leather' },
   };
   const CLS = () => G.Classes;
   const tree = (id) => M.TREE[id] || M.TREE.soldier;
@@ -159,7 +164,7 @@
   }
 
   // ---------------- buying and refunding ----------------
-  M.kindPrice = (cls, key) => { const [t] = key.split(':'); return t === 'gun' ? M.PRICE.gunKind : t === 'melee' ? M.PRICE.meleeKind : t === 'skill' ? M.PRICE.skill : t === 'core' ? M.PRICE.core : t === 'gren' ? M.PRICE.gren : 0; };
+  M.kindPrice = (cls, key) => { const [t] = key.split(':'); return t === 'gun' ? M.PRICE.gunKind : t === 'melee' ? M.PRICE.meleeKind : t === 'skill' ? M.PRICE.skill : t === 'core' ? M.PRICE.core : t === 'gren' ? M.PRICE.gren : t === 'optic' ? (key === 'optic:none' ? 0 : M.PRICE.optic) : 0; };
   // the step a common item / a class grade would buy next: { price } or null at the top
   M.nextCommon = (id) => { const c = M.COMMON_BY[id], n = M.has(id); return c && n < c.price.length ? { price: c.price[n] } : null; };
   const GRADE = { g: 'gun', m: 'melee', lv: 'lv', a: 'armor' };
@@ -170,17 +175,27 @@
   const say = (t, ok) => { if (G.ui && G.ui.toastSmall) G.ui.toastSmall(t); if (G.sfx && G.sfx.ui) G.sfx.ui(ok ? 'buy' : 'deny'); };
   // what: { common: id } | { cls, grade: 'g'|'m'|'lv'|'a' } | { cls, kind: key }. Returns true when bought.
   M.buy = function (what) {
+    const ok = buy0(what);
+    if (ok && what.common) hallStats();
+    return ok;
+  };
+  const buy0 = (what) => {
     return tx((m) => {
       let price = 0, apply = null;
       if (what.common) { const c = M.COMMON_BY[what.common], n = m.buy[what.common] | 0; if (!c || n >= c.price.length) return false; price = c.price[n]; apply = () => { m.buy[what.common] = n + 1; }; }
       else if (what.grade) { const nx = M.nextGrade(what.cls, what.grade); if (!nx) return false; price = nx.price; apply = () => { const s = cs(m, what.cls); s[what.grade] = (s[what.grade] | 0) + 1; }; }
-      else if (what.kind) { const s = cs(m, what.cls); if (s.k[what.kind] || !M.kindList(what.cls).some((k) => k.key === what.kind && !k.base)) return false; price = M.kindPrice(what.cls, what.kind); apply = () => { s.k[what.kind] = 1; const [t] = what.kind.split(':'); s.pick[t === 'skill' ? (M.kindOf(what.cls, what.kind).ult ? 'ult' : 'skill') : t] = what.kind; }; }
+      else if (what.kind) { const s = cs(m, what.cls); if (s.k[what.kind] || !M.kindList(what.cls).some((k) => k.key === what.kind && !k.base && !k.free)) return false; price = M.kindPrice(what.cls, what.kind); apply = () => { s.k[what.kind] = 1; const [t] = what.kind.split(':'); s.pick[t === 'skill' ? (M.kindOf(what.cls, what.kind).ult ? 'ult' : 'skill') : t] = what.kind; }; }
       if (!apply) return false;
       if (settle(m).pts < price) { say(`${W.icon} ${W.pt}が足りない`, false); return false; }
       apply(); return true;
     });
   };
   M.refund = function (what) {
+    const ok = refund0(what);
+    if (ok && what.common) hallStats();
+    return ok;
+  };
+  const refund0 = (what) => {
     return tx((m) => {
       if (what.common) { if (!(m.buy[what.common] > 0)) return false; m.buy[what.common]--; if (!m.buy[what.common]) delete m.buy[what.common]; return true; }
       const s = cs(m, what.cls);
@@ -190,9 +205,10 @@
     });
   };
   // a class's branch, or everything (cls null), back to nothing: all of it returned
-  M.refundAll = function (cls) { return tx((m) => { if (cls) delete m.cls[cls]; else { m.buy = {}; m.cls = {}; } return true; }); };
-  // the kit chosen among what is unlocked (t: gun / melee / skill / ult / core / gren; key: the kind, or null for the class's own)
-  M.choose = function (cls, t, key) { return tx((m) => { const s = cs(m, cls); if (key && !s.k[key]) return false; if (key) s.pick[t] = key; else delete s.pick[t]; return true; }); };
+  M.refundAll = function (cls) { const ok = tx((m) => { if (cls) delete m.cls[cls]; else { m.buy = {}; m.cls = {}; } return true; }); if (!cls) hallStats(); return ok; };
+  // the kit chosen among what is unlocked (t: gun / melee / skill / ult / core / gren / optic; key: the kind, or null for the class's own;
+  // a free kind - the 狙撃手's "no sight" - needs nothing bought)
+  M.choose = function (cls, t, key) { return tx((m) => { const s = cs(m, cls); if (key && !s.k[key] && !(M.kindOf(cls, key) || {}).free) return false; if (key) s.pick[t] = key; else delete s.pick[t]; return true; }); };
 
   // ---------------- a class's kinds, and the kit that results ----------------
   // every kind of the class: { key, t: gun|melee|skill|ult|core|gren, name, base, ... }
@@ -204,6 +220,13 @@
     for (const id of T.skill) { const d = G.SKILL_BY_ID[id]; if (d) out.push({ key: 'skill:' + id, t: d.ult ? 'ult' : 'skill', id, ult: !!d.ult }); }
     if (T.core) { out.push({ key: null, t: 'core', id: (c.atts || {}).core, base: true }); for (const id of T.core) out.push({ key: 'core:' + id, t: 'core', id }); }
     if (T.gren) { out.push({ key: null, t: 'gren', id: null, base: true }); for (const id of T.gren) out.push({ key: 'gren:' + id, t: 'gren', id }); }
+    // the sight: the class's own (none, or the 狙撃手's 2x - then "none" is there to choose, free), the others bought
+    if (T.optic) {
+      const o0 = (c.atts || {}).optic || null;
+      out.push({ key: null, t: 'optic', id: o0, base: true });
+      if (o0) out.push({ key: 'optic:none', t: 'optic', id: null, free: true });
+      for (const id of T.optic) if (id !== o0 && G.ATT_BY_ID[id]) out.push({ key: 'optic:' + id, t: 'optic', id });
+    }
     return out;
   };
   M.kindOf = (cls, key) => M.kindList(cls).find((k) => k.key === key) || null;
@@ -212,7 +235,7 @@
   M.kitOf = function (cls) {
     const c = CLS().of(cls), m = norm(data()), s = m.cls[c.id] || {}, pick = s.pick || {}, own = s.k || {};
     const out = { cls: c.id, gun: c.gun, atts: Object.assign({}, c.atts || {}), melee: c.melee, skill: c.skill, ult: c.ult, lv: Math.min(M.LV_MAX, s.lv | 0), armor: [], gren: null };
-    const list = M.kindList(c.id), chosen = (t) => { const k = pick[t] && own[pick[t]] ? list.find((x) => x.key === pick[t]) : null; return k || list.find((x) => x.t === t && x.base); };
+    const list = M.kindList(c.id), chosen = (t) => { const k = pick[t] ? list.find((x) => x.key === pick[t] && (own[x.key] || x.free)) : null; return k || list.find((x) => x.t === t && x.base); };
     const g = M.baseGrade(c.id, 'gun') + (s.g | 0), mg = M.baseGrade(c.id, 'melee') + (s.m | 0);
     { const k = chosen('gun'), id = k && M.pieceAt(k, g); out.gun = id || M.pieceAt(list.find((x) => x.t === 'gun' && x.base), g) || c.gun; out.gunKind = id ? k.key : null; }
     { const k = chosen('melee'), id = k && M.pieceAt(k, mg); out.melee = id || M.pieceAt(list.find((x) => x.t === 'melee' && x.base), mg) || c.melee; out.meleeKind = id ? k.key : null; }
@@ -220,6 +243,8 @@
     { const k = chosen('ult'); if (k && k.id) out.ult = k.id; }
     if (tree(c.id).core) { const k = chosen('core'); if (k && k.id) out.atts.core = k.id; }
     if (tree(c.id).gren) { const k = chosen('gren'); if (k && k.id) out.gren = { id: k.id, n: tree(c.id).gren_n || 3 }; }
+    // (the sight goes on the gun only where it fits: M.kit; the row stays chosen whatever the gun)
+    if (tree(c.id).optic) { const k = chosen('optic'); if (k && !k.base) { if (k.id) out.atts.optic = k.id; else delete out.atts.optic; } }
     const ar = M.ARMOR_R[Math.min(2, s.a | 0)];
     if (ar) for (const sl of G.ARMOR_SLOTS) { const id = `ar_${sl.id}_${tree(c.id).armor}_${ar}`; if (G.ARMOR_BY_ID[id]) out.armor.push(id); }
     return out;
@@ -280,15 +305,19 @@
     GM.offerBuffs(false, { title: 'FIRST BOON', sub: '出発の加護 — 一つを選べ' });
   }, 400);
 
-  // ---------------- the 秘伝の書 (classes.js CL.offerPerks): a third card - a perk of the other volume, not yet held ----------------
-  M.perkOffer = function (c, tier, P) {
-    const pairs = CLS().PERKS[c.id] || [], held = (P && P.perks) || [];
-    const own = (pairs[tier] || []).filter((pk) => held.indexOf(pk.id) < 0);
-    const n = M.has('tome') && M.on() ? 3 : 2;
-    const others = pairs.filter((p, t) => t !== tier).flat().filter((pk) => held.indexOf(pk.id) < 0);
-    const out = own.slice();
-    while (out.length < n && others.length) out.push(others.splice(Math.floor(Math.random() * others.length), 1)[0]);
-    return out;
+  // ---------------- what the common branch adds to the numbers (Player.recalc, with the class's and the boons') ----------------
+  // In a run with a slot (solo, co-op: each page its own player and its own save) and in the hall of descent, where the numbers shown are
+  // the run's. maxHp: flat, before any % of max hp. skillCd / ultCd: added to the same stats 高速詠唱 / 覚醒の刻 give (abilities.js A.cdOf)
+  M.mods = function () {
+    const GM = G.game; if (!GM || !(M.on() || (GM.run && GM.run.lobby))) return null;
+    const b = norm(data()).buy, hp = M.COMMON_BY.hp.amount[Math.min(3, b.hp | 0)], cd = M.COMMON_BY.cd.amount[Math.min(3, b.cd | 0)];
+    return hp || cd ? { maxHp: hp, skillCd: cd, ultCd: cd } : null;
+  };
+  // the player in the hall takes a purchase / refund of these at once (the numbers on the status screen)
+  const hallStats = () => {
+    const P = G.player; if (!P || !P.stats || !(G.Lobby && G.Lobby.active)) return;
+    P.recalc(); P.hp = P.stats.maxHp;
+    const A = G.abilities; if (A && A.cdOf) for (const s of P.skills || []) if (s && s.def) s.maxCd = A.cdOf(s);
   };
 
   // ---------------- the end of a run ----------------
@@ -366,6 +395,7 @@
     const bk = () => { sfx('back'); back(); };
     s.querySelector('#mt-back').onclick = bk; keyBack(s, bk);
     const g = M.data().gift; if (g) { tx((mm) => { delete mm.gift; }); UI.toast(`${W.icon} これまでのクリアの記録から ${W.pt} ${U.fmt(g)} を受け取った`, 'good'); }
+    M.sayBack();
     return s;
   };
   // the class's branch and the choice of its starting kit. o.tabs: shown as the hall's bench's second tab (js/hallui.js H.benchTabs) -
@@ -390,8 +420,8 @@
       if (ks.length < 2) return '';
       const cur = t === 'gun' ? kit.gunKind : t === 'melee' ? kit.meleeKind : null;
       return `<div class="mc-kinds"><span class="mc-lab">${label}</span><div class="mc-chips">${ks.map((x) => {
-        const mine = x.base || own[x.key], body = show(x);
-        const on = t === 'gun' || t === 'melee' ? (x.base ? !cur : cur === x.key) : t === 'skill' ? kit.skill === x.id : t === 'ult' ? kit.ult === x.id : t === 'core' ? kit.atts.core === x.id : t === 'gren' ? (x.id ? !!kit.gren && kit.gren.id === x.id : !kit.gren) : false;
+        const mine = x.base || x.free || own[x.key], body = show(x);
+        const on = t === 'gun' || t === 'melee' ? (x.base ? !cur : cur === x.key) : t === 'skill' ? kit.skill === x.id : t === 'ult' ? kit.ult === x.id : t === 'core' ? kit.atts.core === x.id : t === 'gren' ? (x.id ? !!kit.gren && kit.gren.id === x.id : !kit.gren) : t === 'optic' ? (kit.atts.optic || null) === (x.id || null) : false;
         const act = mine ? (on ? `<span class="mc-on">${W.picked}</span>` : `<button class="btn small" data-pick="${t}" data-k="${x.key || ''}">${W.pick}</button>`)
           : `<button class="btn small mt-buy${m.pts >= M.kindPrice(c.id, x.key) ? '' : ' poor'}" data-k="${x.key}" data-buyk="1">${W.buy} <i>${W.icon}${U.fmt(M.kindPrice(c.id, x.key))}</i></button>`;
         return `<div class="mc-chip${on ? ' on' : ''}${mine ? '' : ' locked'}">${body}<div class="mc-ca">${act}${!x.base && own[x.key] ? `<button class="mt-ref" data-refk="${x.key}">${W.refund}</button>` : ''}</div></div>`;
@@ -402,11 +432,16 @@
     const skBody = (x) => { const d = skd(x.id); return `<div class="mc-kn">${x.t === 'ult' ? 'アルティメット' : 'スキル'}${x.base ? '<em>クラスの物</em>' : ''}</div>${piece(d, d ? esc(d.desc) : '')}`; };
     const coreBody = (x) => { const a = G.ATT_BY_ID[x.id]; return `<div class="mc-kn">属性コア${x.base ? '<em>クラスの物</em>' : ''}</div>${piece(a, '')}`; };
     const grenBody = (x) => { const d = x.id && G.ITEM_BY_ID[x.id]; return `<div class="mc-kn">投擲物${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, `${tree(c.id).gren_n || 3}個持って出発`) : '<span class="mc-pc none"><b>追加なし</b></span>'}`; };
+    // a sight the gun of the kit does not take is chosen all the same: it goes on no gun, and the chip says so
+    const optBody = (x) => {
+      const a = x.id && G.ATT_BY_ID[x.id], fits = !a || G.attOk(a, gun(kit.gun));
+      return `<div class="mc-kn">照準器${x.base ? '<em>クラスの物</em>' : ''}</div>${a ? piece(a, '') : '<span class="mc-pc none"><b>照準器なし</b></span>'}${fits ? '' : '<span class="mc-need">今の銃には付かない</span>'}`;
+    };
     // the kit as it will start (the right-hand summary)
     const kg = gun(kit.gun), km = mel(kit.melee), ks = skd(kit.skill), ku = skd(kit.ult);
     const armorTxt = kit.armor.length ? `${G.ARMOR_MAT_BY_ID[tree(c.id).armor].name}の防具（${RNAME(M.ARMOR_R[s0.a | 0])}）一式` : 'なし';
     const sum = `<div class="mc-sum"><div class="mc-sec">${W.kit}</div>
-      <div class="mc-row"><span class="cls-tag">銃</span>${piece(kg, Object.values(kit.atts).map((a) => G.ATT_BY_ID[a]).filter(Boolean).map((a) => `${a.icon}${esc(a.name)}付き`).join('・'))}</div>
+      <div class="mc-row"><span class="cls-tag">銃</span>${piece(kg, Object.values(kit.atts).map((a) => G.ATT_BY_ID[a]).filter((a) => a && G.attOk(a, kg)).map((a) => `${a.icon}${esc(a.name)}付き`).join('・'))}</div>
       <div class="mc-row"><span class="cls-tag">近接</span>${piece(km, '')}</div>
       <div class="mc-row"><span class="cls-tag">スキル</span>${piece(ks, `Lv${(kit.lv | 0) + 1}`)}</div>
       <div class="mc-row"><span class="cls-tag">アルティメット</span>${piece(ku, '')}</div>
@@ -417,6 +452,7 @@
     const body = `
       ${ladder('g', RN, RC, g, M.baseGrade(c.id, 'gun'), '銃の格')}
       ${chips('gun', '銃の種類', gunBody)}
+      ${T.optic ? chips('optic', '照準器', optBody) : ''}
       ${ladder('m', RN, RC, mg, M.baseGrade(c.id, 'melee'), '近接の格')}
       ${chips('melee', '近接の種類', melBody)}
       ${ladder('lv', ['Lv1', 'Lv2', 'Lv3'], ['#c8bca4', '#e8d8a8', '#ffd27a'], s0.lv | 0, 0, 'スキルのLv')}
@@ -458,10 +494,34 @@
     }
   }
 
-  // Items taken off the shelf (the fifth skill slot: every player has it now, Player.maxSkills): one bought in an older save is refunded
-  // once, as it is read - the points come back whole (M.refund), and the mark goes
-  M.GONE = ['slot5'];
-  function dropGone() { for (const id of M.GONE) while (norm(data()).buy[id] > 0 && M.refund({ common: id })); }
+  // Items taken off the shelf (the fifth skill slot: every player has it now, Player.maxSkills; the third card of the 秘伝の書, 2026-12-04):
+  // one bought in an older save is refunded once, as it is read - the points come back whole (what is spent is counted from M.COMMON, so
+  // the mark alone is left to take away), and the mark goes. The price paid (M.GONE's) is kept as m.back until the hall has said so once.
+  M.GONE = { slot5: [], tome: [300] };
+  function dropGone() {
+    for (const id in M.GONE) {
+      if (!(norm(data()).buy[id] > 0)) continue;
+      tx((m) => {
+        const n = m.buy[id] | 0; if (!(n > 0)) return;
+        let paid = 0; for (let i = 0; i < n; i++) paid += M.GONE[id][i] || 0;
+        delete m.buy[id];
+        if (paid) m.back = (m.back || 0) + paid;
+      });
+    }
+  }
+  // the word in the hall: once, as soon as the hall is up and nothing is open over it (the table says it too, if it is opened first)
+  M.sayBack = function () {
+    const m = M.data(), n = m.back; if (!(n > 0)) return false;
+    tx((mm) => { delete mm.back; });
+    if (G.ui && G.ui.toast) G.ui.toast(`${W.icon} 秘伝の書の選択肢を払い戻した。${W.pt} ${U.fmt(n)} が戻った`, 'good');
+    return true;
+  };
+  setInterval(() => {
+    const GM = G.game;
+    if (!(norm(data()).back > 0) || !GM || GM.state !== 'playing' || !(G.Lobby && G.Lobby.active) || (GM.time || 0) < 1.5) return;
+    if (G.ui && G.ui.el && G.ui.el.screens && G.ui.el.screens.firstChild) return;
+    M.sayBack();
+  }, 500);
 
   seed();
   dropGone();

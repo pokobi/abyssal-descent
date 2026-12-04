@@ -400,7 +400,7 @@
   };
   // the perk screen's markup: class c, tier (0 / 1), the perks already learnt; tome: written on the open scroll (tome.js lays .pk-sheet
   // over its sheet, or makes it a sheet of its own: .flat). Also built by the warm-ups (ui.js warmChoice / warmLayout)
-  // (offer: the cards to show, when not the tier's own two - a third from the other volume, 功績 meta.js M.perkOffer)
+  // (offer: the cards to show, when not the tier's own two)
   CL.perkHTML = function (c, tier, mine, tome, offer) {
     const pairs = PERKS[c.id], pair = offer || pairs[tier], nextPair = pairs[tier + 1];
     const card = (pk, i) => `<div class="card pk-card" data-i="${i}" style="--rc:${c.col};animation-delay:${i * 0.14}s"><span class="c-key">${i + 1}</span>
@@ -432,7 +432,7 @@
     CL._offering = true;
     GM.state = 'buff';
     G.input.exitLock();
-    const pair = G.Meta && G.Meta.perkOffer ? G.Meta.perkOffer(c, tier, P) : pairs[tier]; // (功績: a third card from the other volume)
+    const pair = pairs[tier];
     const s = G.ui.screen(CL.perkHTML(c, tier, CL.perksOf(P).map((id) => CL.PERK[id]), !!o.tome, pair), o.tome ? 'live tome' : 'live');
     let picked = false, hl = 0;
     const els = [...s.querySelectorAll('.pk-card')];

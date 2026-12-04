@@ -505,7 +505,10 @@
   // How hard a status bites follows the hit that applied it (C._hit, set by damageEnemy): a stronger weapon or build makes stronger statuses.
   // A status applied by something else (a skill zone, an augment, a spreading fire) measures itself by what your weapon in hand would hit for.
   // The area-scaled old value stays as a floor. The power of a running status is the strongest that fed it, until it runs out.
-  const DOT_K = { burn: 0.25, poison: 0.05, shock: 0.3 };
+  // (a stack of poison: POISON_FLOOR a second, grown with the area, or 10% of the hit that put it on - twice what it was, 2026-12-05:
+  // one stack was a third of a burn's first level, and a fifth of it by the hit)
+  const DOT_K = { burn: 0.25, poison: 0.1, shock: 0.3 };
+  const POISON_FLOOR = 4.8;
   C.refHit = function () {
     const W = G.weapons;
     if (P.meleeMode && P.melee) return W.meleeStats(P.melee).dmg * W.meleeDmgMul();
@@ -535,7 +538,7 @@
         break;
       case 'poison': {
         const max = 8 + (st.poisonStacks || 0);
-        s.poisonPow = Math.max(s.poison > 0 ? s.poisonPow || 0 : 0, dotPow('poison', C.scale(2.4)));
+        s.poisonPow = Math.max(s.poison > 0 ? s.poisonPow || 0 : 0, dotPow('poison', C.scale(POISON_FLOOR)));
         s.poisonStacks = Math.min(max, (s.poisonStacks || 0) + stacks); s.poison = 5;
         if (P.has('x_toxburst') && s.poisonStacks >= 5) {
           s.poisonStacks = 0;
@@ -602,7 +605,7 @@
         G.fx.flameLick(e.pos.x, e.pos.y + e.height * 0.5, e.pos.z, 1.2);
         if (P.has('x_spread') && Math.random() < 0.35) { const t = C.nearest(e.pos, 4, e); if (t && !(t.st.burn > 0)) C.status(t, 'burn', 1); }
       }
-      if (s.poison > 0 && s.poison - at > -1e-7 && s.poisonStacks > 0) C.damageEnemy(e, (s.poisonPow || C.scale(2.4)) * s.poisonStacks * 0.5 * (1 + P.stats.poisonDmg + (P.stats.dotDmg || 0)), { src: 'dot', elem: 'poison' });
+      if (s.poison > 0 && s.poison - at > -1e-7 && s.poisonStacks > 0) C.damageEnemy(e, (s.poisonPow || C.scale(POISON_FLOOR)) * s.poisonStacks * 0.5 * (1 + P.stats.poisonDmg + (P.stats.dotDmg || 0)), { src: 'dot', elem: 'poison' });
     }
     if (s.burn > 0) { s.burn -= dt; if (s.burn <= 0) s.burnLv = 0; if (Math.random() < dt * 14) G.fx.flameLick(e.pos.x + U.rand(-0.3, 0.3), e.pos.y + e.height * U.rand(0.2, 0.8), e.pos.z + U.rand(-0.3, 0.3), 0.8); }
     if (s.poison > 0) { s.poison -= dt; if (s.poison <= 0) s.poisonStacks = 0; if (Math.random() < dt * 16) G.fx.drops.spawn(e.pos.x + U.rand(-0.3, 0.3) * e.radius, e.pos.y + e.height * U.rand(0.3, 0.8), e.pos.z + U.rand(-0.3, 0.3) * e.radius, 0, -0.2, 0, 0.6, 0.02, 0.24, 0.27, 0.07, 9.8, 0.3, 0.05); if (Math.random() < dt * 8) G.fx.norm.spawn(e.pos.x + U.rand(-0.6, 0.6) * e.radius, e.pos.y + 0.15, e.pos.z + U.rand(-0.6, 0.6) * e.radius, U.rand(-0.3, 0.3), 0.08, U.rand(-0.3, 0.3), 2.0, 0.45, 1.8, 0.34, 0.36, 0.14, 0.55, 0.04, 1.2); } // (it drips a sick fluid; a murk pools at its feet)
@@ -625,7 +628,7 @@
   // 毒抜き: a headshot on a poisoned foe spends every stack at once for what the poison had left to do
   C.burstPoison = function (e) {
     const s = e.st; if (!(s.poison > 0 && s.poisonStacks > 0)) return;
-    const d = (s.poisonPow || C.scale(2.4)) * s.poisonStacks * s.poison * (1 + P.stats.poisonDmg + (P.stats.dotDmg || 0));
+    const d = (s.poisonPow || C.scale(POISON_FLOOR)) * s.poisonStacks * s.poison * (1 + P.stats.poisonDmg + (P.stats.dotDmg || 0));
     s.poison = 0; s.poisonStacks = 0;
     C.damageEnemy(e, d, { src: 'dot', elem: 'poison' });
     G.fx.gas(e.centerPos(), 10, 1.4);

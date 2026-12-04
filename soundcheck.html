@@ -109,11 +109,11 @@
   <div id="st">読み込み中</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-<script src="js/util.js?v=58cbbf7"></script>
-<script src="js/sndbank.js?v=58cbbf7"></script>
-<script src="js/audio.js?v=58cbbf7"></script>
-<script src="js/data_items.js?v=58cbbf7"></script>
-<script src="js/itemanim.js?v=58cbbf7"></script>
+<script src="js/util.js?v=1feecab"></script>
+<script src="js/sndbank.js?v=1feecab"></script>
+<script src="js/audio.js?v=1feecab"></script>
+<script src="js/data_items.js?v=1feecab"></script>
+<script src="js/itemanim.js?v=1feecab"></script>
 <script>
 (function () {
   'use strict';
@@ -364,6 +364,7 @@
     ['合流できなかった・断られた・部屋が閉じた', () => A.ui('deny'), n('out')],
     ['申請できなかった', null, n('out')],
     ['フレンドの鐘を鳴らす（一覧を開く）', () => A.bell(), n('ring')],
+    ['仲間が倒れた', null, n('down')],
   ];
   const go = (what, f) => { A.init(); A.setVolume(A.volume || 0.8); $('ntnow').textContent = what; f(); };
   for (const [what, old, nw, b] of ROWS) {

@@ -3098,8 +3098,9 @@
   //   ok:   it went through (a friend made, one come in, you in): one calm strike, a fifth sounding in it
   //   out:  gone or turned down (one left, a refusal, the room closed): a falling pair, damped and quieter
   //   ring: the hall's bell of friends pulled to open the list: a small bronze bell, once (hum, prime, tierce, quint, nominal)
+  //   down: a teammate down - a low bronze knell under a quick falling pair of brass strikes, the pair twice: urgent, unlike any other
   // NOT.lv: each one's level (measured through the whole chain: about as loud as the chime that stood for a request before)
-  const NOT = { lv: { come: 0.85, comeB: 0.8, ok: 0.8, out: 0.65, ring: 0.8 } };
+  const NOT = { lv: { come: 0.85, comeB: 0.8, ok: 0.8, out: 0.65, ring: 0.8, down: 0.95 } };
   // [ratio, level, seconds to die away (-60 dB)]: a small brass hand bell; a thin glass (fewer partials, purer, its tick lighter)
   const BRASS = [[1, 0.3, 0.6], [2.08, 0.13, 0.34], [2.99, 0.08, 0.22], [4.15, 0.04, 0.14], [5.43, 0.02, 0.09]];
   const GLASS = [[1, 0.32, 0.5], [2.71, 0.08, 0.2], [5.15, 0.02, 0.08]];
@@ -3120,6 +3121,10 @@
     if (kind === 'ok') { ping(t, out, 784, BRASS, 1.1, 0.9, 0.2, 2500); ping(t + 0.035, out, 1175, BRASS, 0.9, 0.5, 0.1, 3000); return; }
     if (kind === 'out') { ping(t, out, 1047, BRASS, 0.55, 0.75, 0.15, 2500); ping(t + 0.13, out, 784, BRASS, 0.5, 0.6, 0.12, 2500); return; }
     if (kind === 'ring') ping(t, out, 523, BRONZE, 1, 1, 0.25, 2000);
+    if (kind === 'down') {
+      ping(t, out, 196, BRONZE, 1.2, 0.85, 0.2, 1500);
+      for (const dt of [0, 0.24]) { ping(t + dt, out, 1397, BRASS, 0.5, 0.85, 0.3, 3000); ping(t + dt + 0.085, out, 988, BRASS, 0.55, 0.8, 0.26, 3000); }
+    }
   };
 
   // invulnerability: a bright rising shimmer when it starts, soft sparkles while it lasts,

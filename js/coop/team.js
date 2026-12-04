@@ -13,6 +13,14 @@
   #coop-marks .cm{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:1px;white-space:nowrap}
   #coop-marks .cm i{font-style:normal;font-size:14px;line-height:1;color:var(--pc,#ffd27a)}
   #coop-marks .cm b{color:var(--pc,#ffd27a)}#coop-marks .cm span{font-size:10px;color:#d8cdb8}
+  #coop-marks .cm.down{gap:2px}
+  #coop-marks .cm.down i{position:relative;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff2ec;
+    background:radial-gradient(circle at 50% 40%,rgba(190,40,28,.92),rgba(96,14,10,.92) 70%);border:1.5px solid #ff6a54;
+    box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 10px rgba(255,70,50,.75)}
+  #coop-marks .cm.down i svg{width:14px;height:14px;fill:currentColor;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
+  #coop-marks .cm.down i::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid rgba(255,90,70,.9);animation:cm-down 1.1s ease-out infinite}
+  #coop-marks .cm.down b{color:#ffb4a6}#coop-marks .cm.down span{color:#ff8f7e;font-size:11px}
+  @keyframes cm-down{0%{transform:scale(1);opacity:.95}100%{transform:scale(2.1);opacity:0}}
   #coop-rv{position:fixed;left:50%;bottom:32%;transform:translateX(-50%);z-index:8300;width:260px;padding:7px 12px 9px;background:rgba(14,11,8,.92);border:1px solid rgba(120,230,140,.6);border-radius:4px;font:700 13px 'Noto Sans JP',sans-serif;color:#c8f5cf;text-align:center;display:none;pointer-events:none}
   #coop-rv div{height:5px;margin-top:5px;background:rgba(0,0,0,.6);border-radius:2px;overflow:hidden}#coop-rv div i{display:block;height:100%;width:0;background:#6fe08a}
   #coop-spec{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:8300;padding:7px 18px;background:rgba(14,11,8,.9);border:1px solid rgba(220,190,130,.4);border-radius:4px;font:700 14px 'Noto Sans JP',sans-serif;color:#ffe2a0;display:none;pointer-events:none;text-align:center}
@@ -246,21 +254,51 @@
       }
     }
 
+    // ---------------- a teammate down: where it lies is seen from afar ----------------
+    const CROSS = '<svg viewBox="0 0 10 10"><path d="M3.9 1h2.2v2.9H9v2.2H6.1V9H3.9V6.1H1V3.9h2.9z"/></svg>';
+    // (pictures made here are this page's own: not sent on to the others as one's own effects, fxsync.js)
+    const quietFx = (fn) => { K._vxDepth = (K._vxDepth || 0) + 1; try { return fn(); } catch (e) { console.error(e); } finally { K._vxDepth--; } };
+    // a column of red light standing on one who is down, as long as it lies there (vfx.js pillar: it follows the body, and goes by itself
+    // once it is no longer kept up - one got up, gone elsewhere, or out of the room)
+    function downLight(rp) {
+      const h = rp._dl;
+      if (!rp.dead || !G.vfx || !G.vfx.pillar) { if (h && !h.dead) h.end(0.35); rp._dl = null; return; }
+      if (!h || h.dead) rp._dl = quietFx(() => G.vfx.pillar(rp.pos, 0.42, 9, 0xff3b2c, 1e6, { follow: rp, lease: 0.5, ground: false, c2: 0xffb49a, speed: 1.6 }));
+      if (rp._dl) rp._dl.touch();
+    }
+    // (a mark whose teammate is no longer on the list - however it went - is taken down, once a second)
+    let sweepT = 0;
+    function sweepMarks(dt) {
+      if ((sweepT -= dt) > 0) return; sweepT = 1;
+      const mine = new Set(); for (const rp of K.players.values()) if (rp.mk) mine.add(rp.mk);
+      for (const q of pings) mine.add(q.e); // (the pings share the class: theirs stay)
+      for (const e of [...marks.querySelectorAll(':scope > .cm')]) if (!mine.has(e)) e.remove();
+    }
     function team(dt) {
+      sweepMarks(dt);
       for (const rp of K.players.values()) {
         if (rp.id === K.id) continue;
         // (one standing elsewhere - in the hall while you are in the run, or the other way round - has no mark here)
-        if (K.samePlace && !K.samePlace(rp)) { if (rp.mk) rp.mk.style.display = 'none'; continue; }
+        if (K.samePlace && !K.samePlace(rp)) { if (rp.mk) rp.mk.style.display = 'none'; if (rp._dl && !rp._dl.dead) rp._dl.end(0.2); rp._dl = null; continue; }
         if (!rp.mk) { rp.mk = document.createElement('div'); rp.mk.className = 'cm'; rp.mk.style.setProperty('--pc', colOf(rp.id)); rp.mk.innerHTML = '<i></i><b></b><span></span>'; rp.mk.children[1].textContent = rp.name; marks.appendChild(rp.mk); }
         const d = rp.pos.distanceTo(P.pos), m = rp.mk;
-        m.children[0].textContent = rp.dead ? '💀' : '▼';
-        m.children[2].textContent = Math.round(d) + 'm';
+        // (down: a red cross in a ring that keeps sending out a pulse, on the edge of the screen when out of sight; changed only as the state does)
+        if (m._dn !== rp.dead) { m._dn = rp.dead; m.classList.toggle('down', rp.dead); if (rp.dead) m.children[0].innerHTML = CROSS; else m.children[0].textContent = '▼'; }
+        m.children[2].textContent = (rp.dead ? '倒れている ' : '') + Math.round(d) + 'm';
+        downLight(rp);
         const near = d < 16 && !rp.dead;
         place(m, v.clone().copy(rp.pos).setY(rp.pos.y + (rp.dead ? 0.7 : 2.6)), !near);
         // (one standing where you stand: no mark pinned to the edge of the screen)
         if (d < 1.2 && !rp.dead) m.style.display = 'none';
         // (a teammate's fall and return are announced once)
-        if (rp._wd !== rp.dead) { if (rp._wd !== undefined) K.feed(`${U.esc(rp.name)} ${rp.dead ? 'が倒れた' : 'が起き上がった'}`, true); rp._wd = rp.dead; }
+        if (rp._wd !== rp.dead) {
+          if (rp._wd !== undefined) {
+            K.feed(`${U.esc(rp.name)} ${rp.dead ? 'が倒れた' : 'が起き上がった'}`, true);
+            // (the fall heard - its own sound, not the others' - and a ring of red dust thrown out where it fell)
+            if (rp.dead) { K.notice('down'); quietFx(() => FX.ring(rp.pos, 2.6, 0xff4a36, 0.7)); }
+          }
+          rp._wd = rp.dead;
+        }
       }
       // a teammate down beside you: hold interact
       let near = null;

@@ -829,10 +829,19 @@
   // the room's list of names, with each one's station (a, for the list of those met: friends.js)
   const roster = () => [...K.players.values()].map((p) => [p.id, p.name, p.id === K.id ? (N().station.id || '') : p.addr || '']);
   K.roster = roster;
+  // (the list made anew drops the old entries: what stood for each on the screen - its figure, its mark overhead - goes with them, made
+  // again for the new entry when it is next heard. Left behind, a mark stayed where it was last put, a 💀 of a fall long past)
+  K.dropLook = function (rp) {
+    if (!rp || rp.id === K.id) return;
+    if (rp.body) { G.scene.remove(rp.body.root); rp.body = null; }
+    if (rp.mk) { rp.mk.remove(); rp.mk = null; }
+    if (rp._dl && !rp._dl.dead) rp._dl.end(0.1); rp._dl = null;
+  };
   K.handlers.roster = function (m) {
     if (K.live) { for (const [id, nm, a] of m.r) if (!K.players.has(id)) { K.addPlayer(id, nm).addr = typeof a === 'string' ? a.slice(0, 16) : ''; K.feed(`${G.U.esc(nm)} が参加した`, true); K.notice('ok'); } return; }
     // (what each has chosen stays: the list says only who is in)
     const was = new Map(K.players);
+    for (const o of was.values()) K.dropLook(o);
     K.players.clear();
     for (const [id, nm, a] of m.r) {
       const o = was.get(id), rp = K.addPlayer(id, id === K.id ? K.name : nm); if (typeof a === 'string') rp.addr = a.slice(0, 16);
@@ -847,6 +856,7 @@
     K.id = m.id; K._inRoom = true; K.diff = m.d || K.diff;
     K.lateInfo = m.live ? { a: m.a, st: m.st } : null;
     const was = new Map(K.players);
+    for (const o of was.values()) K.dropLook(o);
     K.players.clear();
     for (const [id, nm, a] of m.r) { const o = was.get(id), rp = K.addPlayer(id, nm); if (typeof a === 'string') rp.addr = a.slice(0, 16); if (o) { rp.cls = o.cls; rp.rdy = o.rdy; } }
     // (one waiting to come into a run under way is not on the room's list yet: it is shown in its own place meanwhile)

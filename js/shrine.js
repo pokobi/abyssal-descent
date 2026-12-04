@@ -555,10 +555,12 @@
     });
     return VEIL_M;
   }
-  // the veil's sheets: one strip a run, a pair of points every half metre, each its own floor's height (aH: height over that floor)
-  function veilGeo(runs) {
+  SH.veilMat = veilMat; // (the lift chamber's veil is drawn with a copy of it: arrival.js)
+  // the veil's sheets: one strip a run, a pair of points every half metre, each its own floor's height (aH: height over that floor;
+  // hgt: how high the sheet stands, SH.VEIL_H and a little by default)
+  function veilGeo(runs, hgt) {
     const pos = [], aH = [], idx = [];
-    const H = SH.VEIL_H + 0.4;
+    const H = hgt != null ? hgt : SH.VEIL_H + 0.4;
     for (const r of runs) {
       const p = r.pts; if (p.length < 1) continue;
       // (half a step past each end, so the sheets of two sides meet in the corner)
@@ -575,6 +577,7 @@
     g.setIndex(idx); g.computeBoundingSphere();
     return g;
   }
+  SH.veilGeo = veilGeo;
   function fence(w, st) {
     const { C, FH } = st.spot, runs = [];
     for (let side = 0; side < 4; side++) {
@@ -1070,20 +1073,24 @@
   }
   // what strikes the veil: the marks a shot or a blast leaves on a wall (a hole, sparks, dust) are a ring on it instead, and a soft
   // dull sound. Put round the game's own drawing of them (fx.js, weapons.js, combat.js draw them where the shot stopped)
+  // (SH.hitters: other veils of the same kind - the lift chamber's, arrival.js - each (p) => true when it took the hit at p)
   let wrapped = false;
+  SH.hitters = [];
   function hitVeil(p) { if (SH.ripple(p) && G.sfx.ordeal) G.sfx.ordeal('veilHit', p); }
+  const onAny = (p) => { if (!p) return false; if (SH.onVeil(p, 0.3)) { hitVeil(p); return true; } for (const h of SH.hitters) if (h(p)) return true; return false; };
   function wrapFx() {
     if (wrapped || !G.fx || !G.sfx) return;
     wrapped = true;
     const dec = G.fx.decal;
-    if (dec) G.fx.decal = function (p) { if (p && SH.onVeil(p, 0.3)) { hitVeil(p); return null; } return dec.apply(this, arguments); };
+    if (dec) G.fx.decal = function (p) { if (onAny(p)) return null; return dec.apply(this, arguments); };
     for (const k of ['sparks', 'dust']) {
       const f0 = G.fx[k]; if (!f0) continue;
-      G.fx[k] = function (p) { if (p && SH.onVeil(p, 0.3)) { hitVeil(p); return null; } return f0.apply(this, arguments); };
+      G.fx[k] = function (p) { if (onAny(p)) return null; return f0.apply(this, arguments); };
     }
     const imp = G.sfx.impact;
     if (imp) G.sfx.impact = function (p, surf) { if (surf === 'veil') return; return imp.apply(this, arguments); };
   }
+  SH.wrapFx = wrapFx;
   function lights(st, dt) {
     const fight = st.phase === 'call' || st.phase === 'fight', won = st.phase === 'won' || st.phase === 'done', blue = st.w.blue && G.Blue && G.Blue.light;
     const col = (c) => (blue ? G.Blue.light(c) : c);

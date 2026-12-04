@@ -2,22 +2,25 @@
 // The lift chamber (昇降機の間): the first area of a run is come into inside a small stone room set round the spawn. Until a player has
 // once stepped out over its threshold that player is out of the fight: nothing hurts it or puts a status on it, no foe sees it or goes
 // for it, and it cannot fight (its weapon is held low; guns, blades, skills, the ultimate and throwables are held back). Stepping out is
-// one way: from then on that player is in the area like anywhere else, back inside or not. Once everyone is out an iron grate drops in
-// the doorway. The area's own clock (the speed bonus, the frenzy, the anomalies) starts when the first player steps out.
+// one way: from then on that player is in the area like anywhere else, back inside or not. The area's own clock (the speed bonus, the
+// frenzy, the anomalies) starts when the first player steps out.
+// The doorway holds a veil of the same kind as the shrine's (shrine.js, the trial's veil): amber smoke, seen through. It is passed from
+// inside out, always - whoever's body is not wholly outside it walks through, wherever they were put or however they got there, so
+// nobody is ever shut in - and never from outside in: a player wholly outside it, and every foe, meets it as a wall. Shots, throws and
+// sight stop on it both ways, as on the trial's.
 // The protection is a state of the player (GM.run.arrOut not set, standing inside), never the walls: the walls only show the place.
 // State, kept with the run (midsave.js and the run's checkpoint carry GM.run as it is):
 //   GM.run.arrOut  this page's player has stepped out
 //   GM.run.arrGo   someone has stepped out: the area's clock runs
-//   GM.run.arrShut the grate is down
+// (an older save may still carry arrShut, the iron grate that once dropped here: nothing reads it now)
 // The shared game fills AR.hooks from js/coop (nothing of it is written here).
 (function () {
   const AR = (G.Arrival = {});
   const V = G.U.V;
   const GM = () => G.game, PL = () => G.player;
   // who: () => true / false for the one a foe is acting on just now (another player), undefined for this page's own
-  // allOut: () => true when the grate may drop (everyone out, nobody inside); null: alone - this page's player out and not inside
   // onOut: () => this page's player has just stepped out
-  AR.hooks = { who: null, allOut: null, onOut: null };
+  AR.hooks = { who: null, onOut: null };
 
   // ---------------- the room ----------------
   const WT = 0.6, H = 3.6, RT = 0.4, OW = 1.2, OH = 3.0; // wall thickness, wall height, roof thickness, half the doorway's width, its height
@@ -69,7 +72,7 @@
     return null;
   }
   // built into the world of the first area (game.js enterArea, before the world is laid out for drawing). The same on every page of a
-  // shared game (nothing random, nothing of this page's own: the grate's box is always there, alive only once it is down)
+  // shared game (nothing random, nothing of this page's own: the veil's box is the same on every page, passed by each page's own player)
   AR.build = function (w, n, kind) {
     if (!w || !AR.wanted(n, kind) || !w.spawn) return null;
     const s = w.spawn;
@@ -104,33 +107,37 @@
       for (const y of [0.7, 2.2]) w.visual('iron', Math.min(j, j + sx * 0.36), fy + y, zo - 0.13, Math.max(j, j + sx * 0.36), fy + y + 0.09, zo - 0.08, { uv: 1, grad: false });
     }
     w.visual('trim', cx - OW - 0.32, fy + OH, zo - 0.1, cx + OW + 0.32, fy + OH + 0.3, zo + 0.02, { uv: 1 });
-    w.visual('iron', cx - OW - 0.1, fy + OH - 0.06, zo - 0.04, cx + OW + 0.1, fy + OH, zF + 0.04, { uv: 1, grad: false }); // (the slot the grate drops from)
     // light: a brand on each side wall, a little low
     const zm = (zF + zB) / 2;
     if (G.Props && G.Props.torch) { G.Props.torch(w, cx - hx, fy + 2.0, zm, 'px'); G.Props.torch(w, cx + hx, fy + 2.0, zm, 'nx'); }
-    // the grate: its box (alive once it is down) and the iron bars, hanging from the slot over the doorway (drawn when it drops)
-    const gate = w.addCollider(cx - OW, fy, zo, cx + OW, fy + OH, zF, { surf: 'metal', tag });
-    gate.alive = false;
-    const R = { cx, fy, hx, zF, zo, zB, gate, pc: null, k: 0, t0: performance.now(), cols, world: w };
-    const pcf = G.LevelGen && G.LevelGen._ && G.LevelGen._.portcullis;
-    if (pcf) w.deferred.push((grp) => {
-      const hang = new THREE.Group(), bars = pcf(w, OW * 2 - 0.1, OH);
-      bars.position.y = -OH; hang.add(bars);
-      hang.position.set(cx, fy + OH, (zo + zF) / 2); hang.scale.y = 0.001; hang.visible = false;
-      grp.add(hang); R.pc = hang;
+    // the veil in the doorway: its box, the doorway's whole depth (alive from the start: the foes' ways go round the room, never into
+    // it), passed by this page's player while its body is not wholly outside it (world.js query: w.arrPass, asked as the player moves)
+    const veil = w.addCollider(cx - OW, fy - 0.3, zo, cx + OW, fy + OH, zF, { surf: 'veil', noGrapple: true, tag });
+    veil.arrVeil = true; veil.noFire = true;
+    const R = { cx, fy, hx, zF, zo, zB, veil, mesh: null, mat: null, vt: 0, rip: 0, cols, world: w };
+    // its sheet: the shrine's veil, drawn on the doorway's outer face, as high as the doorway (its own copy of the look: its own rings)
+    const SH = G.Shrine;
+    if (SH && SH.veilMat && SH.veilGeo) w.deferred.push((grp) => {
+      const pts = []; for (let x = cx - OW; x <= cx + OW + 1e-6; x += 0.4) pts.push({ x, z: zo + 0.04, f: fy });
+      const mat = SH.veilMat().clone(), u = mat.uniforms;
+      u.uRip.value = []; for (let i = 0; i < 8; i++) u.uRip.value.push(new THREE.Vector4(0, -999, 0, -99));
+      u.uFogC.value = u.uFogC.value.clone(); u.uH.value = OH; u.uK.value = 1;
+      const m = new THREE.Mesh(SH.veilGeo([{ pts }], OH), mat); m.renderOrder = 9;
+      grp.add(m); R.mesh = m; R.mat = mat;
     });
     // the spawn: in the room, a step back from the doorway
     if (s.z < zF + 1.2) s.z = (zF + zB) / 2;
     s.y = fy + 0.03; s.yaw = 0;
-    R.out = { x: cx, y: fy, z: zo - 0.9 }; // (just outside the doorway, in the strip fit() found clear: where one comes in once the room is behind everyone)
-    // the foes' ways through it: worked out again round it
+    R.out = { x: cx, y: fy, z: zo - 0.9 }; // (just outside the doorway, in the strip fit() found clear: where a run taken up again comes in)
+    // the foes' ways: worked out again round it (the veil closes the doorway to them); what they reach is counted from just outside it
     if (w.nf) {
       if ((w.L || 1) === 1 && w.navPatch) w.navPatch(xa - 1, zo - 1, xb + 1, zB + 1);
       else { w.buildNav(); w._vn = null; }
-      const si = w.navIdx(s.x, s.z, s.y);
+      const si = w.navIdx(R.out.x, R.out.z, fy);
       if (si >= 0 && w.reach) w.reachMask = w.reach(si);
     }
     w.arrival = R;
+    w.arrPass = () => { const P = PL(); return !P || passes(R, P); };
     AR.reset();
     // a run that has stepped out already (a run taken up again, the host gone and the run gone on alone): in at the doorway, outside
     const run = GM().run;
@@ -177,45 +184,53 @@
   AR.stepOut = stepOut;
   // the area's clock starts (the first one out, here or on another page)
   AR.go = function () { const g = GM(); if (!g.run || g.run.arrGo) return; g.run.arrGo = 1; g.areaStartT = g.time; };
-  // the grate drops
-  AR.shut = function () {
-    const g = GM(), R = room(); if (!R || !g.run) return;
-    g.run.arrShut = 1;
-  };
-  // put out at the doorway (the grate came down while this player was inside, never having stepped out: one come into the area late)
-  function putOut(R) {
-    const P = PL();
-    P.pos.set(R.out.x, R.out.y + 0.02, R.out.z); P.vel.set(0, 0, 0); P.yaw = 0;
-    const gy = R.world.groundAt(V(P.pos.x, R.fy + 1, P.pos.z), P.hw, 3); if (gy > -Infinity) P.pos.y = gy;
-    P.lastSafe.copy(P.pos);
+  // ---------------- the veil ----------------
+  // passed by this page's player while its body is not wholly outside it (wholly outside: its front at most at the veil's outer face).
+  // Judged from where the player stood as the frame began (R.z0, AR.tick: game.js moves the player just before it), not from where a
+  // step has just put it - world.js moveBox moves first and asks after, and sets one found in a wall back on that wall's far side: a
+  // step out judged from where it ended would be one into the veil, and set back inside the room. From anywhere inside, whatever put
+  // the player there, the way out is open
+  const passes = (R, P) => (R.z0 != null ? R.z0 : P.pos.z) + P.hw > R.zo + 0.001;
+  // a ring spread on the sheet at p (the newest takes the oldest's place; two at one spot within a moment are one)
+  function ripple(R, p, k) {
+    if (!R.mat) return false;
+    const Rp = R.mat.uniforms.uRip.value, now = R.vt;
+    for (const r of Rp) if (now - r.w < 0.07 && (r.x - p.x) ** 2 + (r.y - p.y) ** 2 + (r.z - p.z) ** 2 < 0.25) return false;
+    Rp[R.rip % 8].set(Math.max(R.cx - OW, Math.min(R.cx + OW, p.x)), p.y, R.zo + 0.04, now - (k === 2 ? 0.12 : 0)); R.rip++;
+    return true;
   }
-  function tickGate(R, dt) {
-    const g = GM(), want = g.run && g.run.arrShut ? 1 : 0;
-    if (want && !R.gate.alive) {
-      R.gate.alive = true;
-      if (R.world.nf && (R.world.L || 1) === 1 && R.world.navPatch) R.world.navPatch(R.cx - 1.5, R.zo - 1, R.cx + 1.5, R.zF + 1);
-      // (down already as the area came up - a run taken up again: no drop, no sound. Counted from the area's first frame of play, not
-      // from its building: the shaders made and the loading screen between them took longer than the margin, and a run taken up again
-      // saw its grate drop with a crash)
-      const fresh = !R.ticked || performance.now() - R.tick0 < 2500;
-      if (fresh) R.k = 1;
-      else {
-        const at = V(R.cx, R.fy + 1, R.zo);
-        G.sfx.mech('boltFwd', 0, 1.6); G.sfx.explosion(at, 0.3);
-        if (PL().pos.distanceTo(at) < 14) PL().addShake(0.25);
-      }
-      // nobody may be left behind it who never stepped out: put out at the doorway
-      if (AR.inside(PL().pos) && !g.run.arrOut) { putOut(R); stepOut(true); }
+  // p on the veil, on either face (a shot or a throw stopped on it: its ring instead of a hole or sparks, shrine.js wrapFx; not the dust
+  // of a step on the floor under it)
+  AR.onVeil = function (p) {
+    const R = room(); if (!R || !p) return false;
+    return Math.abs(p.x - R.cx) < OW + 0.05 && p.y > R.fy + 0.12 && p.y < R.fy + OH + 0.05 && ((p.z > R.zo - 0.3 && p.z < R.zo + 0.15) || Math.abs(p.z - R.zF) < 0.12);
+  };
+  function hitVeil(p) { const R = room(); if (R && ripple(R, p) && G.sfx.ordeal) G.sfx.ordeal('veilHit', p); }
+  let hooked = false;
+  function tickVeil(R, P, dt) {
+    if (!hooked && G.Shrine && G.Shrine.hitters && G.Shrine.wrapFx) { hooked = true; G.Shrine.hitters.push((p) => (AR.onVeil(p) ? (hitVeil(p), true) : false)); }
+    if (G.Shrine && G.Shrine.wrapFx) G.Shrine.wrapFx();
+    // (walked out through it: a ring where they went, a breath of it heard; the others' the same, seen here)
+    const was = R._pz;
+    if (was !== undefined && was > R.zo && P.pos.z <= R.zo && Math.abs(P.pos.x - R.cx) < OW + 0.3 && !P.dead) {
+      if (ripple(R, V(P.pos.x, P.pos.y + 1.1, R.zo), 2) && G.sfx.ordeal) G.sfx.ordeal('veilPass', P.pos);
     }
-    if (want && R.k < 1) {
-      R.k = Math.min(1, R.k + dt * 3.5);
-      if (R.k >= 1 && G.fx.dust) G.fx.dust(V(R.cx, R.fy + 0.2, R.zo - 0.2), V(0, 1, 0), 0x6a5a48, 12);
+    R._pz = P.pos.z;
+    const seen = R._oz || (R._oz = new WeakMap());
+    for (const p of (G.Shrine && G.Shrine.others ? G.Shrine.others() : [])) {
+      const z0 = seen.get(p); if (z0 !== undefined && z0 > R.zo && p.z <= R.zo && Math.abs(p.x - R.cx) < OW + 0.3) ripple(R, V(p.x, p.y + 1.1, R.zo), 2);
+      seen.set(p, p.z);
     }
-    if (R.pc) { R.pc.visible = R.k > 0.001; R.pc.scale.y = Math.max(0.001, R.k * R.k); }
-    if (!R.ticked) { R.ticked = true; R.tick0 = performance.now(); }
+    if (!R.mat) return;
+    R.vt += dt;
+    const u = R.mat.uniforms, cam = G.camera;
+    u.uT.value = R.vt; u.uK.value = 1;
+    u.uIn.value = cam && cam.position.z > R.zo && Math.abs(cam.position.x - R.cx) < R.hx + WT ? 1 : 0;
+    const fg = G.scene && G.scene.fog; if (fg) { u.uFogC.value.copy(fg.color); u.uFogD.value = fg.isFogExp2 ? fg.density : 0; }
   }
   // every frame of play (game.js update)
   AR.tick = function (dt) {
+    { const w = G.world, P = PL(); if (w && w.arrival && P) w.arrival.z0 = P.pos.z; } // (where the next frame's movement starts: passes)
     const R = room(); if (!R) return;
     const g = GM(), P = PL(), run = g.run; if (!run) return;
     // the clock held: the area counts from the first step out (the speed bonus, the guide's notes: game.js areaStartT; the frenzy and the anomalies look at AR.holding)
@@ -229,13 +244,7 @@
       }
     }
     if (AR.mine()) scrub(P);
-    // the grate: alone, once out of the room; with others, when everyone is (hooks.allOut, the host's word)
-    if (!run.arrShut) {
-      let all = AR.hooks.allOut ? AR.hooks.allOut() : undefined;
-      if (all === undefined || all === null) all = run.arrOut && !AR.inside(P.pos);
-      if (all) AR.shut();
-    }
-    tickGate(R, dt);
+    tickVeil(R, P, dt);
   };
   // what a foe or the place might have left on a sheltered player in spite of everything (a cloud drifting in, the sky's element, a pull
   // begun the frame it came in): gone at once

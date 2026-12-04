@@ -685,7 +685,7 @@
       K.msg(x); K.send({ t: 'gn', x });
     };
     const banner = () => {
-      if (!gateEl) { gateEl = document.createElement('div'); gateEl.id = 'coop-gate'; document.body.appendChild(gateEl); }
+      if (!gateEl) { gateEl = document.createElement('div'); gateEl.id = 'coop-gate'; document.body.appendChild(gateEl); (G.ui.bandLines || (G.ui.bandLines = [])).push(gateEl); } // (stacked over the band: ui.js)
       const live = standing(), n = live.filter((p) => p.at).length, mine = at;
       const kinds = new Set(live.filter((p) => p.at).map((p) => p.at));
       let h = '';

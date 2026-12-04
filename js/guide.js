@@ -307,8 +307,9 @@
     let x = (v3.x * 0.5 + 0.5) * W, y = (-v3.y * 0.5 + 0.5) * H;
     // (behind: at the side it is nearer to turn to, at mid height; never down on the bars at the bottom)
     const behind = v3.z > 1; if (behind) { x = W - x < W / 2 ? 40 : W - 40; y = H * 0.5; }
-    const off = behind || x < 40 || x > W - 40 || y < 70 || y > H - 150;
-    x = U.clamp(x, 40, W - 40); y = U.clamp(y, 70, H - 150);
+    let off = behind || x < 40 || x > W - 40 || y < 70 || y > H - 150;
+    if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 30, 24); x = c[0]; y = c[1]; off = off || c[2]; } // (a mark at the screen's edge stays clear of the HUD's columns and band: ui.js UI.markClamp)
+    else { x = U.clamp(x, 40, W - 40); y = U.clamp(y, 70, H - 150); }
     const d = Math.round(Math.hypot(P().pos.x - at.x, P().pos.z - at.z));
     mk.classList.add('on'); mk.classList.toggle('off', off);
     mk.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;

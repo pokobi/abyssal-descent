@@ -312,7 +312,7 @@
         const off = behind || x < 30 || x > Wd - 30 || y < 60 || y > Hd - 60;
         if (!off) { el.style.display = 'none'; return; }
         if (behind) { x = Wd - x; y = Hd - 80; }
-        el.style.display = ''; el.style.transform = `translate(${U.clamp(x, 40, Wd - 40)}px, ${U.clamp(y, 70, Hd - 70)}px)`;
+        el.style.display = ''; { const c = G.ui.markClamp ? G.ui.markClamp(x, y, 26, 20) : [U.clamp(x, 40, Wd - 40), U.clamp(y, 70, Hd - 70)]; el.style.transform = `translate(${c[0]}px, ${c[1]}px)`; } // (a mark at the screen's edge stays clear of the HUD's columns and band: ui.js UI.markClamp)
         const html = `<span>${d.icon}</span><b>${Math.round(Math.hypot(P.pos.x - p.x, P.pos.z - p.z))}m</b>`;
         if (el._h !== html) { el.innerHTML = html; el._h = html; }
       },

@@ -1615,8 +1615,9 @@
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
       const behind = v.z > 1;
       if (behind) { x = W - x; y = H - 40; }
-      const off = behind || x < 30 || x > W - 30 || y < 60 || y > H - 60;
-      x = U.clamp(x, 30, W - 30); y = U.clamp(y, 60, H - 60);
+      let off = behind || x < 30 || x > W - 30 || y < 60 || y > H - 60;
+      if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 26, 20); x = c[0]; y = c[1]; off = off || c[2]; } // (clear of the HUD's columns and band)
+      else { x = U.clamp(x, 30, W - 30); y = U.clamp(y, 60, H - 60); }
       const d = Math.round(Math.hypot(P.pos.x - a.x, P.pos.z - a.z));
       el.style.display = ''; el.style.transform = `translate(${x}px, ${y}px)`;
       el.className = 'om' + (off ? ' off' : '') + (a.p > 0 ? ' prog' : '');

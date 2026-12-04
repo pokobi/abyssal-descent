@@ -578,8 +578,9 @@
       v.set(t.pos.x, t.pos.y + 0.9, t.pos.z).project(cam);
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * Hh;
       const behind = v.z > 1; if (behind) { x = W - x; y = Hh - 40; }
-      const offs = behind || x < 30 || x > W - 30 || y < 60 || y > Hh - 60;
-      x = clamp(x, 30, W - 30); y = clamp(y, 60, Hh - 60);
+      let offs = behind || x < 30 || x > W - 30 || y < 60 || y > Hh - 60;
+      if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 26, 20); x = c[0]; y = c[1]; offs = offs || c[2]; } // (a mark at the screen's edge stays clear of the HUD's columns and band: ui.js UI.markClamp)
+      else { x = clamp(x, 30, W - 30); y = clamp(y, 60, Hh - 60); }
       const d = Math.round(Math.hypot(P.pos.x - t.pos.x, P.pos.z - t.pos.z));
       el.style.display = d < 2 ? 'none' : ''; el.style.transform = `translate(${x}px, ${y}px)`;
       el.className = 'sm' + (offs ? ' off' : '');

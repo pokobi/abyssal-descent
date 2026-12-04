@@ -228,7 +228,8 @@
     put(`<i>📦</i><s>箱へ移した</s><b>${U.esc(d0.name || '')}</b>${list.length > 1 ? `<s>ほか${n - (list[0].n || 1)}点</s>` : (list[0].n || 1) > 1 ? `<s>×${list[0].n}</s>` : ''}`, 'lf-out', d0.rarity, -1, H.FEED_T.common);
   }
   let feedEl = null;
-  function feed() { if (!feedEl || !feedEl.isConnected) { feedEl = document.createElement('div'); feedEl.id = 'loot-feed'; (G.ui.el.hud || document.body).appendChild(feedEl); } return feedEl; }
+  // (the HUD's left column has its place made already: hudlay.js)
+  function feed() { if (!feedEl || !feedEl.isConnected) { feedEl = document.getElementById('loot-feed'); if (!feedEl) { feedEl = document.createElement('div'); feedEl.id = 'loot-feed'; (G.ui.el.hud || document.body).appendChild(feedEl); } } return feedEl; }
   // a line into the feed for t seconds; past ten lines, the plainest and oldest goes first (a good find is not pushed out by the rest)
   function put(html, cls, rarity, tier, t) {
     const f = feed(), d = document.createElement('div');

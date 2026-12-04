@@ -104,7 +104,7 @@
   /* the key held for all of them, once, at the row's left end, as a key cap on the line of the numbers */
   #lbar .lb-alt{display:flex;flex-direction:column;align-items:center;margin-right:3px}
   #lbar .lb-alt::before{content:'';height:42px}
-  #lbar .lb-alt b{padding:2px 5px 1px;font:600 10.5px/1 var(--display);letter-spacing:.08em;color:#cbb682;text-shadow:0 1px 2px #000;border-radius:2px;
+  #lbar .lb-alt b{padding:2px 5px 1px;font:600 12px/1 var(--display);letter-spacing:.08em;color:#cbb682;text-shadow:0 1px 2px #000;border-radius:2px;
     background:linear-gradient(180deg,rgba(40,34,26,.9),rgba(14,12,9,.9));box-shadow:inset 0 0 0 1px rgba(201,164,92,.5),0 1px 0 #000,0 0 0 1px rgba(0,0,0,.6)}
   #lbar.alt .lb-alt b{color:#1b1307;text-shadow:0 1px 0 rgba(255,240,200,.45);background:linear-gradient(180deg,#e6c680,#b68f42 52%,#8c6828);box-shadow:inset 0 0 0 1px rgba(255,246,214,.7),0 1px 0 #2a1c08}
   #lbar .lb-n{margin-top:4px;font:600 12px/1.1 var(--serif);letter-spacing:.02em;color:#efe2c4;text-shadow:0 1px 2px #000,0 0 6px #000;white-space:nowrap;opacity:0;transition:opacity .12s}

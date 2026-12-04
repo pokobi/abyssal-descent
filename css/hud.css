@@ -1,0 +1,202 @@
+/* The HUD's places (js/hudlay.js builds the columns, ui.js UI.layoutCenter the middle). Every corner is a column whose pieces are stacked
+   in order - nothing in a column is placed by a fixed top - and every column has its bounds: what does not fit is cut from its oldest end.
+     left   (#hud-L): where you are, the way, the task  |  what came in (lines, then the cards of new things)  |  ...  |  the chat  |  health
+     right  (#hud-R): the purse (the run's numbers while Alt is held)  |  the team's cards  |  the kills  |  ...  |  the weapon
+     bottom (#hud-bc): the skills and the things carried, centred, between the two columns' feet
+     middle (UI.layoutCenter): one great card high up, at most two short lines under it, never down to the crosshair
+   The columns' widths are --lw / --rw (also read by the middle, the guardian's bar and the marks at the screen's edge). */
+:root { --lw: clamp(292px, 22vw, 392px); --rw: clamp(236px, 17vw, 300px); --hud-pad: 22px; }
+
+#hud-L, #hud-R { position: absolute; top: 18px; bottom: 22px; display: flex; flex-direction: column; pointer-events: none; min-height: 0; }
+#hud-L { left: var(--hud-pad); width: var(--lw); align-items: flex-start; }
+#hud-R { right: var(--hud-pad); width: var(--rw); align-items: flex-end; }
+#hud-L > *, #hud-R > * { flex: none; max-width: 100%; }
+#hud-L .hud-spring, #hud-R .hud-spring { flex: 1 1 0; min-height: 6px; }
+/* (the pieces that had their own places: now in the columns' flow) */
+#hud-L #hud-tl, #hud-L #hud-bl, html:not(.m) #hud-R #hud-tr, html:not(.m) #hud-R #hud-br { position: relative; left: auto; right: auto; top: auto; bottom: auto; }
+#hud-L #hud-tl { width: 100%; }
+/* the middle of a column: shrinks first; what does not fit goes off its top (the oldest), faded there rather than cut hard */
+#hud-lmid, #hud-rmid, #hud-L #coop-chat { flex: 0 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+#hud-lmid { width: 100%; gap: 8px; margin-top: 12px; }
+#hud-lmid.cut, #hud-rmid.cut, #hud-L #coop-chat.cut { -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px); mask-image: linear-gradient(180deg, transparent, #000 34px); }
+/* (Alt in a run: the bag and the pause sign come under the purse - lobby_bar.js - and the rest steps down for them) */
+html.altp:has(#lbar.run.on) #hud-rmid { margin-top: 84px; }
+#hud-rmid { gap: 10px; margin-top: 12px; align-items: flex-end; width: 100%; }
+#hud-lmid:empty, #hud-rmid:empty { display: none; }
+/* every full-screen piece of the interface over the game (the bag, a menu): the corners step back (the middle's cards stay over it) */
+body.inv-open #hud-L, body.inv-open #hud-R, body.inv-open #hud-bc, body.inv-open #hud-band,
+#app:has(#screens > .screen.dim, #screens > .screen.solid) :is(#hud-L, #hud-R, #hud-band) { visibility: hidden; }
+
+/* ---- the band along the bottom: one dark strip under health, skills and weapon, a fine gold line over it ---- */
+#hud-band { position: absolute; left: 0; right: 0; bottom: 0; height: 132px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 7, 5, 0), rgba(8, 7, 5, 0.38) 45%, rgba(8, 7, 5, 0.6)); }
+#hud-band::before { content: ''; position: absolute; left: 6%; right: 6%; top: 44px; height: 1px; background: linear-gradient(90deg, rgba(201, 164, 92, 0), rgba(214, 178, 106, 0.38) 20%, rgba(214, 178, 106, 0.38) 80%, rgba(201, 164, 92, 0)); }
+#hud-bc { bottom: 20px; }
+@media (min-width: 1700px) { #hud-bc { flex-direction: row; align-items: flex-end; gap: 22px; } }
+@media (max-width: 1280px) { #hud-bc { bottom: 20px; } }
+
+/* ---- top left: the area, the way, the task ---- */
+#hud-L #area-title { font-size: 26px; line-height: 1.15; white-space: nowrap; }
+#hud-L #area-sub { font-size: 13px; }
+#route-bar { margin-top: 6px; }
+.rt-bar { gap: 6px 10px; }
+.rt-name { font-size: 12px; letter-spacing: 0.08em; }
+.rt-n { width: 21px; height: 21px; font-size: 12px; }
+.rt-n.boss { width: 24px; }
+.rt-n.cur { transform: scale(1.14); }
+.rt-next { font-size: 12px; }
+/* (the way: the field you are in; all of it while Alt is held) */
+html:not(.altp) #route-bar .rt-bar:has(.rt-seg.cur) .rt-seg:not(.cur) { display: none; }
+/* the task: a dark band between gold lines like the rest; its body folds to one line when it is long (ui.js: .fold) */
+#objective { position: relative; max-width: none; width: 100%; box-sizing: border-box; min-width: 0; margin-top: 10px; padding: 9px 14px 10px; border: none; border-left: 3px solid var(--gold); border-radius: 2px; font-size: 15px; }
+#objective .ob-row { line-height: 1.35; }
+#objective .ob-row > span:last-child { min-width: 0; }
+#objective .ob-sub { font-size: 13px; line-height: 1.45; }
+#objective .ob-sub .wv { font-size: 12px; }
+#objective .ob-chest { font-size: 13.5px; }
+#objective .ob-s:empty { display: none; }
+#objective .ob-anom { color: #ff9a7a; font-size: 13px; margin-top: 4px; }
+.en-g { font-size: 12.5px; }
+#objective .ob-line { display: none; align-items: center; gap: 9px; white-space: nowrap; font-size: 14px; min-width: 0; }
+#objective .ob-line .obl-t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#objective .ob-line .obl-bar { flex: 0 0 48px; height: 4px; background: rgba(255,255,255,0.14); border-radius: 2px; overflow: hidden; }
+#objective .ob-line .obl-bar b { display: block; height: 100%; background: var(--gold); }
+#objective .ob-line .obl-x { flex: none; color: #e8d8b0; font-size: 13px; }
+#objective .ob-line .obl-x.hot { color: #ff9a7a; }
+#objective .ob-line .ob-ic { font-size: 16px; }
+#objective.fold .ob-line { display: flex; }
+#objective.fold .ob-full { position: absolute; left: 0; top: 0; width: 100%; box-sizing: border-box; padding: inherit; visibility: hidden; pointer-events: none; }
+#objective.fold { padding-top: 7px; padding-bottom: 7px; }
+/* (the boon grid is not on the HUD: it is the bag's 加護 tab) */
+#hud-buffs { display: none !important; }
+
+/* ---- left middle: the lines of what came in (haul.js), then the cards of new things (ui.js UI.itemCard) ---- */
+#hud-lmid #loot-feed { position: static; left: auto; top: auto; z-index: auto; gap: 4px; max-width: 100%; }
+#hud-lmid #loot-feed:empty { display: none; }
+#loot-feed div { font-size: 14px; max-width: 100%; box-sizing: border-box; }
+#loot-feed div.hi { font-size: 15.5px; }
+#loot-feed .lf-en { font-size: 12.5px; }
+#loot-feed .lf-tag { font-size: 12px; }
+#loot-feed s.lf-was, #loot-feed div s { font-size: 12.5px; }
+#loot-feed div.lf-more, #loot-feed div.lf-out { font-size: 13px; }
+#hud-lmid #item-cards { position: static; left: auto; right: auto; top: auto; bottom: auto; width: 100%; gap: 6px; }
+#hud-lmid #item-cards:empty { display: none; }
+#hud-lmid .icard { padding: 7px 12px 8px; gap: 10px; border-radius: 3px; }
+#hud-lmid .icard .ic-i { font-size: 24px; }
+#hud-lmid .icard .ic-n { font-size: 14.5px; }
+#hud-lmid .icard .ic-k { font-size: 12px; }
+#hud-lmid .icard .ic-d { font-size: 13px; line-height: 1.45; }
+
+/* ---- left foot: the chat (coop/team.js; with one alone too: the pins, the hints), over health ---- */
+html:not(.m) #hud-L #coop-chat { position: relative; left: auto; right: auto; bottom: auto; width: 100%; align-items: flex-start; margin: 0 0 10px; z-index: auto; font-size: 14px; }
+html:not(.m) #hud-L #coop-chat div { padding: 2px 8px; background: linear-gradient(90deg, rgba(10, 8, 6, 0.66), rgba(10, 8, 6, 0.4) 70%, rgba(10, 8, 6, 0)); border-left: 2px solid rgba(201, 164, 92, 0.5); border-radius: 0; }
+html:not(.m) #hud-L #coop-chat div.sys { font-size: 13px; }
+html:not(.m) #hud-L #coop-chat:empty { display: none; }
+html:not(.m) #hud-L #coop-chat.up { margin-bottom: 50px; }
+html:not(.m) body #coop-chatin { left: var(--hud-pad); right: auto; bottom: calc(var(--bl-h, 120px) + 32px); width: var(--lw); box-sizing: border-box; }
+html:not(.m) body #coop-quick { left: var(--hud-pad); right: auto; bottom: calc(var(--bl-h, 120px) + 66px); justify-content: flex-start; flex-wrap: wrap; width: var(--lw); }
+
+/* ---- health: the same band as the weapon's panel ---- */
+#hud-L #hud-bl { display: flex; flex-direction: column; align-items: flex-start; }
+#hp-wrap, #weapon-info { border: none; border-radius: 2px; }
+#hp-wrap { padding: 9px 14px; }
+#hp-bars { width: clamp(130px, 13vw, 250px); }
+#hp-text small { font-size: 13px; }
+#tempfx { flex-wrap: wrap; max-width: var(--lw); }
+#tempfx:empty { display: none; }
+
+/* ---- top right: the purse; the run's numbers while Alt is held ---- */
+html:not(.m) #hud-R #hud-tr { display: flex; flex-direction: column; align-items: flex-end; }
+#run-meta { display: none; font-size: 14px; }
+html.altp #run-meta { display: block; }
+/* ---- right middle: the team's cards (coop/core.js), then the kills ---- */
+html:not(.m) #hud-rmid > #coop-hud { position: relative; left: auto; bottom: auto; top: auto; z-index: auto; gap: 8px; align-items: flex-end; flex: none; }
+#coop-hud .ch-p { width: min(250px, var(--rw)); box-sizing: border-box; }
+#coop-hud .ch-ping { font-size: 12px; }
+#coop-hud .ch-b { height: 15px; }
+#coop-hud .ch-b b { font-size: 12px; line-height: 15px; }
+#coop-hud .ch-row { font-size: 12px; }
+#coop-hud .ch-tag { font-size: 12px; }
+#hud-rmid > #feed { position: static; right: auto; top: auto; flex: none; }
+#feed div { font-size: 14px; }
+#feed div.big { font-size: 16px; }
+/* ---- bottom right: the weapon ---- */
+html:not(.m) #hud-R #hud-br { align-items: flex-end; }
+.wslot { font-size: 13px; padding: 4px 10px; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 2px; }
+.wslot b { font-size: 13px; }
+#gl-round .gl-l { font-size: 12px; }
+
+/* ---- the tiles: their keys and counts readable ---- */
+.ab .key { font-size: 12px; left: 4px; top: 2px; }
+.ab .cnt { font-size: 12px; }
+.ab .slotcap { font-size: 12px; }
+#ability-row .ab .ulttag { font-size: 11px; top: -10px; }
+
+/* ---- the rows over health (hudextra.js, pstatus.js): their small words readable ---- */
+#pallies .pa-name { font-size: 13px; }
+#pallies .pa-name em, #pallies .pa-name small { font-size: 12px; }
+#pallies .pa-hp, #pallies .pa-t { height: 14px; }
+#pallies .pa-xp { height: 13px; }
+#pallies .pa-hp span, #pallies .pa-t span { font-size: 12px; line-height: 14px; }
+#pallies .pa-xp span { font-size: 11px; line-height: 13px; }
+#pguard .pg-tag { font-size: 11px; line-height: 13px; top: -8px; }
+#pguard .pg.inv em { font-size: 12px; }
+#pstatus .pst .pst-n { font-size: 12px; }
+#pstatus .pst .pst-t { font-size: 12px; }
+#cls-ind { font-size: 14px; }
+
+/* ---- the middle (ui.js UI.layoutCenter): one great card; what waits behind it is out of sight; never wider than between the columns ---- */
+.lc-off { visibility: hidden !important; }
+#anom-alert, #gain-host, #toasts { transform-origin: 50% 0; }
+/* the anomaly's card: as loud, less tall */
+#anom-alert { padding: 12px 26px 12px; }
+#anom-alert .aa-head { font-size: 28px; letter-spacing: 8px; margin-bottom: 4px; }
+#anom-alert .aa-row { font-size: 14px; padding: 5px 0; gap: 14px; }
+#anom-alert .aa-row b { font-size: 18px; }
+#anom-alert .aa-ic { font-size: 34px; }
+#anom-alert { max-width: calc(100vw - 2 * (max(var(--lw), var(--rw)) + var(--hud-pad) + 20px)); min-width: 0; box-sizing: border-box; }
+#gain-host { width: min(520px, calc(100vw - 2 * (max(var(--lw), var(--rw)) + var(--hud-pad) + 20px))); }
+#banner .bn-big { font-size: clamp(32px, 4.2vw, 60px); }
+#toasts { gap: 5px; }
+.toast { font-size: 15px; padding: 6px 18px; white-space: nowrap; max-width: calc(100vw - 2 * (max(var(--lw), var(--rw)) + var(--hud-pad) + 20px)); overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; border-radius: 2px; border: none; }
+/* the guardian's bar: between the columns */
+#bossbar { width: min(720px, calc(100vw - 2 * (max(var(--lw), var(--rw)) + var(--hud-pad) + 24px))); }
+#boss-split .bs-st { font-size: 12px; }
+
+/* ---- marks pinned to the screen's edge: their distance readable ---- */
+#coop-marks .cm span { font-size: 12px; }
+
+/* ================= a phone (html.m: mobile.css, mobile.js). The left column as on the PC (its pieces scaled by mobile.js hudScale);
+   the right-hand pieces keep their own places round the buttons (the right column lends them its order only) ================= */
+html.m { --lw: 36vw; --rw: 0px; }
+html.m #hud-L { left: calc(var(--u) * 8 + env(safe-area-inset-left, 0px)); top: calc(var(--u) * 6); bottom: calc(var(--u) * 6); }
+html.m #hud-R, html.m #hud-rmid { display: contents; }
+html.m #hud-R .hud-spring, html.m #hud-band { display: none; }
+html.m #hud-L #hud-tl { max-width: none; }
+/* (a panel the player has moved in the layout editor: out of the column, where it was put - mobile.js placePanels) */
+html.m #hud-L > .m-moved { position: fixed; }
+html.m #hud-lmid { margin-top: calc(var(--u) * 5); gap: 4px; }
+html.m #hud-lmid #loot-feed { zoom: 0.8; }
+html.m #hud-lmid #loot-feed div { font-size: 13px; padding: 1px 8px 1px 6px; }
+html.m #hud-lmid #item-cards { width: 100% !important; }
+html.m #hud-L #coop-chat { position: relative; left: auto; right: auto; top: auto; bottom: auto; transform: none; width: 100%; align-items: flex-start; margin: 0 0 calc(var(--u) * 4); z-index: auto; zoom: 0.78; }
+html.m #hud-L #coop-chat:empty { display: none; }
+html.m #weapon-slots { display: none !important; }
+/* (the skills' tiles are the phone layer's own (mobile.js #m-tiles): the row's dividers left behind are not drawn) */
+html.m #hud-bc .ab-sep { display: none; }
+/* a button beside the left column (the left fire button, wherever it is put): the column's middle and the chat start right of it
+   (hudlay.js HL.measure sets --m-lpad) */
+html.m #hud-lmid { padding-left: var(--m-lpad, 0px); }
+html.m #hud-L #coop-chat { box-sizing: border-box; padding-left: calc(var(--m-lpad, 0px) / 0.78); }
+/* the middle: between the left column and the buttons on the right (its pieces are drawn smaller with zoom, which shrinks vw too:
+   places and widths in % of the screen). From the top: the row of buttons, the team's cards, the guardian's bar (ui.js
+   UI.layoutCenter), then the great card and its lines */
+html.m #hud-rmid > #coop-hud { left: 57%; top: calc(var(--u) * 84); }
+html.m #bossbar, html.m #toasts, html.m #gain-host, html.m #anom-alert, html.m #interact-panel { left: 57%; }
+html.m #bossbar { width: 36%; }
+html.m #gain-host { width: 36%; }
+html.m #anom-alert { min-width: 0; max-width: 36%; }
+html.m #toasts { max-width: 36%; }
+html.m .toast { max-width: 100%; }
+html.m #interact-panel { min-width: 0; max-width: 36%; }
+html.m #banner { left: 39%; right: 25%; }

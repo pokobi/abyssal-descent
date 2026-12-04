@@ -77,7 +77,14 @@
       h(m, from);
     } catch (e) { console.error(e); }
   };
-  K.msg = function (t) { const b = K.msgEl; b.textContent = t; b.style.display = 'block'; clearTimeout(K._mt); K._mt = setTimeout(() => { b.style.display = 'none'; }, 3500); };
+  // (with the HUD up, the word goes into the same short lines as the game's own toasts - the middle is one tier, ui.js UI.layoutCenter;
+  // its box keeps the words all the same, and shows them itself where there is no HUD)
+  K.msg = function (t) {
+    const b = K.msgEl; b.textContent = t; clearTimeout(K._mt);
+    const hud = G.ui && G.ui.el && G.ui.el.hud;
+    if (hud && !hud.classList.contains('hidden') && G.ui.toast) { b.style.display = 'none'; G.ui.toast(t, 'coop'); return; }
+    b.style.display = 'block'; K._mt = setTimeout(() => { b.style.display = 'none'; }, 3500);
+  };
 
   // ---------------- the people in the room ----------------
   K.addPlayer = function (id, name) {
@@ -826,6 +833,9 @@
     K.backEl = el('div', 'coop-back');
     K.msgEl = el('div', 'coop-msg');
     K.waitEl = el('div', 'coop-wait');
+    // (their places in the HUD: the cards at the top of the right column, the wait as a line under the middle's card - hudlay.js, ui.js)
+    if (G.HudLay) G.HudLay.put(K.hudEl, 'right');
+    (G.ui.midLines || (G.ui.midLines = [])).push(K.waitEl);
     // your own falling in a shared run: the world must not stop behind a death screen
     const pd0 = GM().playerDied;
     GM().playerDied = function () { if (K.live) return K.onDown(); return pd0.apply(this, arguments); };

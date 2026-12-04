@@ -34,6 +34,7 @@
     });
     UI.dirHits = [];
     UI.buildAbilityRow();
+    if (G.HudLay) G.HudLay.init(); // (the HUD's columns: hudlay.js)
   };
 
   // The faces come from the net in pieces, a piece when a character of it is first shown - and the page lays its text out again when the
@@ -70,7 +71,7 @@
   UI.toast = function (text, cls) {
     const d = document.createElement('div'); d.className = 'toast ' + (cls || ''); d.textContent = text;
     UI.el.toasts.appendChild(d);
-    while (UI.el.toasts.children.length > 4) UI.el.toasts.firstChild.remove();
+    while (UI.el.toasts.children.length > 2) UI.el.toasts.firstChild.remove();
     setTimeout(() => d.remove(), 3100);
   };
   let lastSmall = '', lastSmallT = 0;
@@ -552,6 +553,7 @@
       // the boon grid always sits just below the top-left panel (objective / run info grow and shrink): its place is read after the
       // page's own layout of the frame (UI.afterLayout), not here, where it laid the page out on the spot
       { const tl = document.getElementById('hud-tl'); if (tl) UI.afterLayout(tl); }
+      if (G.HudLay) G.HudLay.adopt();
     }
     // directional damage indicators
     for (let i = UI.dirHits.length - 1; i >= 0; i--) {
@@ -596,28 +598,51 @@
     }
     return `<div class="en-g"><span>⏳ 激化まで ${fmt(E.grace - E.t)}</span><i><b style="width:${Math.round(U.clamp(E.t / E.grace, 0, 1) * 100)}%"></b></i></div>`;
   };
+  // The task's panel, in parts each written only when it changes (the frenzy's clock changes every second, the rest seldom): its full
+  // body (.ob-full) and a one-line form (.ob-line) shown instead when the whole top-left panel would be taller than its bound (UI.layoutCenter
+  // measures it: UI._obLong). It opens for a few seconds when the task changes, and while Alt is held.
+  const OB_PARTS = ['head', 'sub', 'anom', 'chest', 'en', 'bar'];
   UI.updateObjective = function () {
     const o = G.game.objective; const el = UI.el.objective;
-    if (!o) { el.style.display = 'none'; return; }
-    el.style.display = '';
-    el.classList.toggle('done', !!o.done);
+    if (!o) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+    if (el.style.display === 'none') el.style.display = '';
+    if (!el._p) {
+      el.innerHTML = '<div class="ob-full">' + OB_PARTS.map((k) => `<div class="ob-s ob-${k}"></div>`).join('') + '</div><div class="ob-line"></div>';
+      el._p = {}; for (const k of OB_PARTS) el._p[k] = el.querySelector('.ob-' + k); el._p.line = el.querySelector('.ob-line');
+    }
+    sClass(el, 'done', !!o.done);
     const an = G.Depth && G.Depth.anomText();
-    let bar = '';
-    if (o.done && (o.progress || o.segs)) bar = '<div class="ob-bar"><div style="width:100%"></div></div>';
+    let bar = '', k = -1;
+    if (o.done && (o.progress || o.segs)) { bar = '<div class="ob-bar"><div style="width:100%"></div></div>'; k = 1; }
     else if (o.segs) {
       const sg = o.segs(), tot = sg.reduce((s, x) => s + x.w, 0) || 1;
-      if (sg.length > 1) bar = `<div class="ob-segs">${sg.map((x) => `<div class="ob-seg${x.cur ? ' cur' : ''}${x.k >= 1 ? ' full' : ''}${x.ticks ? ' tk' : ''}" style="flex:${x.w / tot}"><div style="width:${Math.round(U.clamp(x.k, 0, 1) * 100)}%"></div>${x.ticks && x.k < 1 ? `<i style="left:${Math.round((x.lock || 0) * 100)}%" class="${x.lock ? 'on' : ''}"></i>` : ''}</div>`).join('')}</div>`;
-      else bar = `<div class="ob-bar"><div style="width:${Math.round(U.clamp(sg[0] ? sg[0].k : 0, 0, 1) * 100)}%"></div></div>`;
-    } else if (o.progress) bar = `<div class="ob-bar"><div style="width:${Math.round(o.progress() * 100)}%"></div></div>`;
+      if (sg.length > 1) { bar = `<div class="ob-segs">${sg.map((x) => `<div class="ob-seg${x.cur ? ' cur' : ''}${x.k >= 1 ? ' full' : ''}${x.ticks ? ' tk' : ''}" style="flex:${x.w / tot}"><div style="width:${Math.round(U.clamp(x.k, 0, 1) * 100)}%"></div>${x.ticks && x.k < 1 ? `<i style="left:${Math.round((x.lock || 0) * 100)}%" class="${x.lock ? 'on' : ''}"></i>` : ''}</div>`).join('')}</div>`; k = sg.reduce((s, x) => s + U.clamp(x.k, 0, 1) * x.w, 0) / tot; }
+      else { k = U.clamp(sg[0] ? sg[0].k : 0, 0, 1); bar = `<div class="ob-bar"><div style="width:${Math.round(k * 100)}%"></div></div>`; }
+    } else if (o.progress) { k = U.clamp(o.progress(), 0, 1); bar = `<div class="ob-bar"><div style="width:${Math.round(k * 100)}%"></div></div>`; }
     const sub = !o.done && o.sub ? o.sub() : o.done && o.kind ? '✅ 目標達成' : '';
     // chests still shut in this area (a sprung mimic counts as opened)
     const chs = G.world ? G.world.interactables.filter((it) => it.type === 'chest') : [];
     const chLeft = chs.filter((it) => !it.opened).length;
     const chIcons = chs.length <= 10 ? `<span class="ob-chs">${chs.map((it) => `<i class="${it.opened ? 'op' : ''}">📦</i>`).join('')}</span>` : '';
-    const chest = chs.length ? `<div class="ob-chest${chLeft ? '' : ' none'}"><span class="ob-ic">📦</span>残りの宝箱 <b>${chLeft}</b><small> / ${chs.length}</small>${chIcons}</div>` : '';
-    const html = `<div class="ob-row"><span class="ob-ic">${o.icon}</span><span>${o.text()}</span></div>${sub ? `<div class="ob-sub">${sub}</div>` : ''}${an ? `<div class="ob-row" style="color:#ff9a7a;font-size:12px">⚠ 異変: ${an}</div>` : ''}${chest}${UI.enrageGauge()}${bar}`;
-    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+    const txt = o.text(), en = UI.enrageGauge();
+    const P = el._p, put = (k2, h) => { if (P[k2]._h !== h) { P[k2]._h = h; P[k2].innerHTML = h; } };
+    put('head', `<div class="ob-row"><span class="ob-ic">${o.icon}</span><span>${txt}</span></div>`);
+    put('sub', sub ? `<div class="ob-sub">${sub}</div>` : '');
+    put('anom', an ? `⚠ 異変: ${an}` : '');
+    put('chest', chs.length ? `<div class="ob-chest${chLeft ? '' : ' none'}"><span class="ob-ic">📦</span>残りの宝箱 <b>${chLeft}</b><small> / ${chs.length}</small>${chIcons}</div>` : '');
+    put('en', en); put('bar', bar);
+    // the one line: the task, its progress, the chests left, the frenzy's clock
+    const E = G.game.enrage, enT = E && E.on && E.grace ? (E.lv > 0 ? `<span class="obl-x hot">🔥 Lv${E.lv}</span>` : `<span class="obl-x">⏳ ${UI.clock(E.grace - E.t)}</span>`) : '';
+    put('line', `<span class="ob-ic">${o.icon}</span><span class="obl-t">${txt}</span>${k >= 0 ? `<i class="obl-bar"><b style="width:${Math.round(k * 100)}%"></b></i>` : ''}${chs.length ? `<span class="obl-x">📦 ${chLeft}</span>` : ''}${an ? '<span class="obl-x hot">⚠</span>' : ''}${enT}`);
+    // a new task opens the panel for a while
+    const key = String(o.icon) + '|' + String(txt).replace(/[0-9０-９.:]+/g, '#') + '|' + !!o.done;
+    const now = performance.now();
+    if (el._key !== key) { el._key = key; UI._obOpenUntil = now + 4500; }
+    // (a phone keeps a long task folded: opened, it would run down over the buttons beside the left column)
+    const open = (G.input && G.input.free) || (now < (UI._obOpenUntil || 0) && !document.documentElement.classList.contains('m'));
+    sClass(el, 'fold', !!UI._obLong && !open);
   };
+  UI.clock = (t) => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
   // the whole run as a strip of nodes grouped by field: visited areas show what they were, the guardians are marked, "you are here" glows
   const ROUTE_ICON = { combat: '⚔', elite: '💀', cursed: '☠', vault: '🗝', trial: '🎯', shop: '🛒', boss: '👑', event: '？', shrine: '⛩', forge: '⚒', alchemy: '⚗', casino: '🎰', bank: '🏦', auction: '🔨', merc: '🗡', offering: '🕯', dojo: '🤺', arsenal: '🗃' };
   UI.routeHTML = function () {
@@ -626,12 +651,13 @@
     const segs = [];
     for (let a = 1; a <= tot; a++) {
       const f = R.field(a), last = segs[segs.length - 1];
-      if (!last || last.f !== f || R.seg(a) !== last.s) segs.push({ f, s: R.seg(a), nodes: [] });
+      if (!last || last.f !== f || R.seg(a) !== last.s) segs.push({ f, s: R.seg(a), nodes: [], cur: false });
       const boss = R.isBoss(a), prep = R.isPrep(a), done = a < n, cur = a === n, kind = (GM.route || [])[a - 1];
+      if (cur) segs[segs.length - 1].cur = true; // (the field you are in: the only one shown, but while Alt is held - css/hud.css)
       segs[segs.length - 1].nodes.push(`<i class="rt-n${boss ? ' boss' : ''}${done ? ' done' : ''}${cur ? ' cur' : ''}" title="エリア${a}${boss ? '（守護者）' : prep ? '（準備の商人）' : ''}">${boss ? '👑' : done || cur ? (ROUTE_ICON[kind] || a) : prep ? '🛒' : a}</i>`);
     }
     const nb = Math.min(tot, Math.ceil(n / R.CYCLE) * R.CYCLE);
-    return `<div class="rt-bar">${segs.map((s) => `<div class="rt-seg"><span class="rt-name">${G.Run.FIELD_NAME[s.f] || s.f}</span><span class="rt-nodes">${s.nodes.join('')}</span></div>`).join('')}</div><div class="rt-next">${n >= tot ? '最後の守護者が待つ' : nb === n ? '👑 守護者の間' : `👑 守護者まで あと${nb - n}エリア（エリア${nb}）`}</div>`;
+    return `<div class="rt-bar">${segs.map((s) => `<div class="rt-seg${s.cur ? ' cur' : ''}"><span class="rt-name">${G.Run.FIELD_NAME[s.f] || s.f}</span><span class="rt-nodes">${s.nodes.join('')}</span></div>`).join('')}</div><div class="rt-next">${n >= tot ? '最後の守護者が待つ' : nb === n ? '👑 守護者の間' : `👑 守護者まで あと${nb - n}エリア（エリア${nb}）`}</div>`;
   };
   UI.setArea = function (title, sub) {
     const D = G.Run.def();
@@ -642,15 +668,20 @@
     rb.innerHTML = UI.routeHTML();
   };
   UI.banner = function (big, sub, boss, hold) {
+    // (the anomaly's card holds the middle: the banner's words come as a short line under it instead - UI.layoutCenter)
+    if (!boss && !hold && document.getElementById('anom-alert')) { const t = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/^[\s—-]+|[\s—-]+$/g, '').trim(); UI.toast([t(big), t(sub)].filter(Boolean).join('　')); return; }
     let b = UI.el.banner;
     UI.bannerUntil = performance.now() + 3200; if (hold) UI.bannerHold = UI.bannerUntil - 400;
     // its animation from the start again: a fresh copy of the element (its classes and its place on the screen) takes its place.
     // Reading its size to restart it laid the whole page out on the spot, in the frame of an area's clear.
-    if (b.classList.contains('show')) { const nb = b.cloneNode(false); nb._lcTop = b._lcTop; b.replaceWith(nb); if (b._lcRO) UI.unwatch(b); UI.el.banner = b = nb; }
+    if (b.classList.contains('show')) { const nb = b.cloneNode(false); nb._lcTop = b._lcTop; nb._lcOff = b._lcOff; nb._lcSc = b._lcSc; b.replaceWith(nb); if (b._lcRO) UI.unwatch(b); UI.el.banner = b = nb; }
     b.innerHTML = `<div class="bn-big">${big}</div><div class="bn-line"></div><div class="bn-sub">${sub}</div>`;
     b.classList.toggle('boss', !!boss);
     b.classList.add('show');
+    // (it holds the middle until its fading has really ended - a heavy frame puts that a little after bannerUntil: UI.layoutCenter)
+    b.onanimationend = (ev) => { if (ev.target === b) b.classList.remove('show'); };
   };
+  UI.bannerOn = () => UI.el.banner.classList.contains('show') && performance.now() < (UI.bannerUntil || 0) + 1500;
   // guardians' displayed level (the boss bar and the codex use the same number)
   UI.bossLv = (lv) => Math.round(lv * 1.6 + 8) + (G.Run ? G.Run.lvOff() : 0); // + the difficulty's level offset, like every other enemy
   UI.bossBar = function (o) {
@@ -1383,6 +1414,7 @@
   }
   function gainNext() {
     if (gainQ.length && UI.el.screens.firstChild && !gainQ[0].now) { gainBusy = true; setTimeout(gainNext, 300); return; } // a card / shop screen is up: wait for it
+    if (gainQ.length && UI.bigBusy && UI.bigBusy()) { gainBusy = true; setTimeout(gainNext, 250); return; } // the middle's one great card is taken (the anomaly, a banner): after it
     const q = gainQ.shift();
     if (!q) { gainBusy = false; return; }
     gainBusy = true;
@@ -1407,17 +1439,25 @@
   const lcH = new WeakMap(); // element -> its height (offsetHeight)
   let lcRO = null, lcTl = null, lcAA = null, lcInRO = false;
   const lcPlaceTl = (tl) => {
-    // the top-left panel's box, and the boon grid just below it
+    // the top-left panel's box (the middle keeps clear of it), and whether its task, written out in full, would make it taller than its
+    // bound (UI.updateObjective folds it to one line then). The full body is laid out even while folded (out of sight), so it is measured.
     const r = tl.getBoundingClientRect(); lcTl = { right: r.right, bottom: r.bottom };
-    const e = UI.el, y = Math.max(170, Math.round(r.bottom + 10));
-    if (UI._bTop !== y) { UI._bTop = y; e.buffs.style.top = y + 'px'; e.buffs.style.maxHeight = `calc(100vh - ${y + 230}px)`; }
+    const ob = UI.el.objective, full = ob && ob._p ? ob.firstChild : null;
+    if (!full || ob.style.display === 'none') return;
+    const folded = ob.classList.contains('fold'), obH = ob.getBoundingClientRect().height, fullH = full.getBoundingClientRect().height;
+    const unf = folded ? r.height - obH + fullH : r.height;
+    const m = document.documentElement.classList.contains('m');
+    const lim = m ? Math.min(innerHeight * 0.5, ((G.HudLay && G.HudLay.btnTop) || innerHeight) - r.top - 10) : Math.min(innerHeight * 0.44, 440);
+    const long = unf > lim - (folded ? 12 : 0); // (a little give, so that it does not flicker at the bound)
+    // (redrawn before the next frame, not from inside the observer: the panel's new size would be a loop warning)
+    if (UI._obLong !== long) { UI._obLong = long; requestAnimationFrame(() => UI.updateObjective()); }
   };
   const lcObs = () => lcRO || (lcRO = new ResizeObserver((ents) => {
     let tl = null;
     for (const en of ents) {
       const t = en.target, b = en.borderBoxSize && en.borderBoxSize[0];
       lcH.set(t, b ? Math.round(b.blockSize) : Math.round(en.contentRect.height));
-      if (t.id === 'hud-tl') tl = t;
+      if (t.id === 'hud-tl' || t.classList.contains('ob-full')) tl = document.getElementById('hud-tl');
     }
     if (tl && tl.isConnected) lcPlaceTl(tl);
     lcInRO = true; try { UI.layoutCenter(); } finally { lcInRO = false; }
@@ -1431,41 +1471,101 @@
     const ro = lcObs();
     if (tl._lcRO) ro.unobserve(tl);
     tl._lcRO = true; ro.observe(tl);
+    const ob = UI.el.objective; if (ob && ob._p) lcWatch(ob.firstChild);
   };
-  // centre-screen messages are stacked top-down every frame: anomaly alert (the star) > banner > gain panel > toasts > shop panel
-  // (shown: not hidden and laid out at all - a panel taken out of the layout has no height)
+  // The middle of the screen is one tier, high up, never down to the crosshair: one great card at a time (the anomaly's, else the banner,
+  // else the card of a thing got - those that wait are out of sight, UI.gain holds its queue meanwhile), at most two short lines under it
+  // (the toasts), then the lines other parts ask for (UI.midLines) and a reminder. A card too tall for the room is drawn smaller.
+  // The panel of a thing near you stays under the crosshair, clear of the band at the bottom; the prompts over the band (UI.bandLines,
+  // the frost) are stacked up from it.
   const vis = (el) => el && !el.classList.contains('hidden') && (lcH.get(el) || 0) > 0;
+  const shown = (el) => el && el.style.display !== 'none' && (lcH.get(el) || 0) > 0;
+  const zz = (el) => el.currentCSSZoom || 1; // (a phone's pieces are drawn smaller with zoom: mobile.js hudScale)
+  const lcOff = (el, off) => { if (el && el._lcOff !== off) { el._lcOff = off; el.classList.toggle('lc-off', off); } };
+  // lines other parts make and ask a place for: under the great card (UI.midLines), over the band at the bottom (UI.bandLines)
+  UI.midLines = UI.midLines || []; UI.bandLines = UI.bandLines || [];
+  UI.bigBusy = () => !!document.getElementById('anom-alert') || UI.bannerOn();
   UI.layoutCenter = function () {
-    const H = innerHeight, tut = document.body.classList.contains('tut-on');
-    let y = 0;
-    const put = (el, nat, on) => {
-      if (!el) return;
-      lcWatch(el);
-      if (!on) { if (el._lcTop !== nat) { el.style.top = nat + 'px'; el._lcTop = nat; } return; }
-      let top = Math.max(nat, y);
-      const h = lcH.get(el) || 0;
-      if (top + h > H - 8) top = Math.max(nat * 0.5, H - 8 - h);
-      if (el._lcTop !== top) { el.style.top = top + 'px'; el._lcTop = top; }
-      y = top + h + 10;
-    };
+    const H = innerHeight, tut = document.body.classList.contains('tut-on'), m = document.documentElement.classList.contains('m');
+    const setTop = (el, top) => { top = Math.round(top); if (el._lcTop !== top) { el.style.top = top + 'px'; el._lcTop = top; } };
+    const setScale = (el, k) => { const v = k < 0.995 ? k.toFixed(3) : ''; if (el._lcSc !== v) { el._lcSc = v; el.style.scale = v; } };
+    // what holds the top: the compass, the guardian's bar, the clocks of a trial
+    let top0 = H * (tut ? 0.3 : m ? 0.13 : 0.1);
+    const bb = UI.el.boss; lcWatch(bb);
+    // (a phone: under the row of buttons at the top come the cards given the right column's top (hudlay.js HL.put), then the guardian's bar)
+    let bTop = 56;
+    if (m) {
+      const u = UI._mu || 1, chd = G.HudLay && G.HudLay.top ? G.HudLay.top() : null; lcWatch(chd);
+      bTop = 52 * u;
+      if (chd && (lcH.get(chd) || 0) > 0) { bTop += lcH.get(chd) * zz(chd) + 6; top0 = Math.max(top0, bTop + 4); }
+      if (vis(bb)) setTop(bb, bTop / zz(bb));
+    }
+    if (vis(bb)) top0 = Math.max(top0, bTop + lcH.get(bb) * zz(bb) + (m ? 10 : 20));
+    for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud']) { const t = document.getElementById(id); if (t) { lcWatch(t); if ((lcH.get(t) || 0) > 0) top0 = Math.max(top0, (m ? 64 : 86) + lcH.get(t) + 10); } }
+    // the great card
     const aa = document.getElementById('anom-alert');
     if (lcAA && lcAA !== aa) { if (lcRO) lcRO.unobserve(lcAA); lcAA._lcRO = false; lcAA = null; }
-    if (aa) {
-      lcAA = aa;
-      // fit between the top-left objective panel and the right-hand info: shrink, or drop below the panel when there is no room
-      // (its width is set from the game's frame only: set from the observer, its new size would be heard of again in the same frame)
-      if (!lcTl && !lcInRO) { const tl = document.getElementById('hud-tl'); if (tl && !tl._lcRO) UI.afterLayout(tl); }
-      const tr = lcTl, side = tr ? tr.right + 14 : 0, room = innerWidth - 2 * side;
-      const mn = room >= 380 ? Math.min(440, room) + 'px' : '', mx = room >= 380 ? room + 'px' : '';
-      if (!lcInRO && (aa._lcMn !== mn || aa._lcMx !== mx)) { aa._lcMn = mn; aa._lcMx = mx; aa.style.minWidth = mn; aa.style.maxWidth = mx; }
-      put(aa, room >= 380 ? H * 0.07 : Math.max(H * 0.07, tr ? tr.bottom + 10 : 0), true);
+    if (aa) lcAA = aa;
+    const bn = UI.el.banner, bnOn = UI.bannerOn();
+    const gh = document.getElementById('gain-host'), ghOn = !!(gh && gh.firstChild);
+    const big = aa || (bnOn ? bn : null) || (ghOn ? gh : null);
+    for (const [el, on] of [[aa, !!aa], [bn, bnOn], [gh, ghOn]]) if (el) { lcWatch(el); lcOff(el, on && el !== big); }
+    // the short lines under it
+    const tn = document.getElementById('tome-nag');
+    const small = [[UI.el.toasts, UI.el.toasts.childElementCount > 0], ...UI.midLines.map((el) => [el, shown(el)]), [tn, !!(tn && tn.classList.contains('on'))]];
+    let smallH = 0; for (const [el, on] of small) if (el) { lcWatch(el); if (on) smallH += (lcH.get(el) || 0) * zz(el) + 8; }
+    const lim = H * (tut ? 0.66 : 0.45); // (its foot: over the crosshair)
+    // (no room for both the card and two lines under it - a guardian's bar over them on a low screen: the newest line only)
+    // (the lines are reckoned as if all were shown - a line's height from those shown now - so that hiding one does not undo the need)
+    const kMin = m ? 0.6 : 0.72;
+    { const ts = UI.el.toasts, nT = ts.childElementCount; let nS = 0; for (const c of ts.children) if (!c._lcG) nS++;
+      const tH = nT ? ((lcH.get(ts) || 0) / Math.max(1, nS)) * nT * zz(ts) : 0, rest = smallH - (nT ? (lcH.get(ts) || 0) * zz(ts) : 0);
+      const tight = !!big && nT > 1 && top0 + (lcH.get(big) || 0) * zz(big) * kMin + rest + tH > H * 0.48;
+      // (not from inside the observer: the lines' box would change size there - the game's frame calls this again)
+      if (!lcInRO) for (let i = 0; i < ts.children.length; i++) { const c = ts.children[i], g = tight && i < ts.children.length - 1; if (c._lcG !== g) { c._lcG = g; c.style.display = g ? 'none' : ''; } } }
+    let y = top0;
+    if (big) {
+      const h = lcH.get(big) || 0, zk = zz(big); // (a phone's cards are drawn smaller: mobile.js hudScale)
+      const k = h > 0 ? U.clamp((lim - smallH - y) / (h * zk), kMin, 1) : 1;
+      setTop(big, y / zk); setScale(big, k);
+      y += h * zk * k + 10;
     }
-    const bn = UI.el.banner, bnOn = bn.classList.contains('show') && performance.now() < (UI.bannerUntil || 0);
-    put(bn, H * (tut ? 0.52 : 0.26), bnOn);
-    const gh = document.getElementById('gain-host');
-    put(gh, H * 0.3, !!(gh && gh.firstChild));
-    put(UI.el.toasts, H * (tut ? 0.6 : 0.22), UI.el.toasts.childElementCount > 0);
-    put(UI.el.interact, H * 0.56, vis(UI.el.interact));
+    for (const [el, on] of small) { if (!el || !on) continue; const zk = zz(el); setTop(el, y / zk); y += (lcH.get(el) || 0) * zk + 8; }
+    // the panel of a thing near you: under the crosshair, over the band
+    const bc = document.getElementById('hud-bc'); lcWatch(bc);
+    const band = H - 20 - (bc && !m ? (lcH.get(bc) || 120) : 60) - 10;
+    const ip = UI.el.interact; lcWatch(ip);
+    if (vis(ip)) {
+      const zk = zz(ip), h = (lcH.get(ip) || 0) * zk, nat = H * (m ? 0.4 : 0.56);
+      let top = Math.min(nat, band - h); top = Math.max(top, H * (m ? 0.3 : 0.53));
+      const k = h > 0 ? U.clamp((band - top) / h, 0.6, 1) : 1;
+      setTop(ip, top / zk); setScale(ip, k);
+    }
+    // the prompts over the band, stacked up from it
+    let yb = H - band;
+    for (const el of [...UI.bandLines, document.getElementById('frz-msg')]) {
+      if (!el) continue; lcWatch(el);
+      if (!shown(el) || el.style.opacity === '0') continue;
+      const v = Math.round(yb) + 'px'; if (el._lcBot !== v) { el._lcBot = v; el.style.bottom = v; }
+      yb += (lcH.get(el) || 0) * zz(el) + 8;
+    }
+  };
+  // a mark pinned to the screen's edge (a friend, a ping, an altar): kept in the room between the columns and over the band
+  // (hudlay.js HL.box). Returns [x, y, off]
+  // el (the mark): its layer drawn smaller with zoom on a phone - the place returned is in the layer's own pixels
+  const mkZ = new WeakMap(); // layer -> [zoom, read at]
+  UI.markClamp = function (x, y, padX, padY, el) {
+    const B = (G.HudLay && G.HudLay.box) || { l: 0, t: 0, r: innerWidth, b: innerHeight };
+    const l = B.l + (padX || 0), r = B.r - (padX || 0), t = B.t + (padY || 0), b = B.b - (padY || 0);
+    const off = x < l || x > r || y < t || y > b;
+    x = U.clamp(x, l, Math.max(l, r)); y = U.clamp(y, t, Math.max(t, b));
+    const ly = el && el.parentElement;
+    if (ly) {
+      const now = performance.now(); let z = mkZ.get(ly);
+      if (!z || now - z[1] > 500) { z = [ly.currentCSSZoom || 1, now]; mkZ.set(ly, z); }
+      if (z[0] !== 1) { x /= z[0]; y /= z[0]; }
+    }
+    return [x, y, off];
   };
   UI.itemCard = function (o, keyHint, opts) {
     if (!o) return;
@@ -1475,7 +1575,7 @@
     const d = document.createElement('div'); d.className = 'icard'; d.style.setProperty('--rc', R(o.rarity));
     d.innerHTML = `<div class="ic-i">${o.icon}${G.Elem.badge(o)}</div><div><div class="ic-n">${U.esc(o.name)} <span class="ic-k">${keyHint || ''}</span></div><div class="ic-d">${U.esc(o.desc || '')}</div></div>`;
     host.appendChild(d);
-    while (host.children.length > 3) host.firstChild.remove();
+    while (host.children.length > 2) host.firstChild.remove();
     setTimeout(() => d.remove(), 6500);
   };
   UI.fps = function (v) { UI.el.fps.textContent = G.save.data.settings.showFps ? Math.round(v) + ' FPS' : ''; };

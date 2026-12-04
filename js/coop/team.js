@@ -50,6 +50,9 @@
     const GM = G.game, P = G.player, I = G.input, FX = G.fx;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const marks = el('div', 'coop-marks'), rv = el('div', 'coop-rv'), spec = el('div', 'coop-spec'), log = el('div', 'coop-chat'), input = el('input', 'coop-chatin'), quick = el('div', 'coop-quick');
+    // (their places in the HUD: the chat over the left column's foot, getting a friend up over the band - hudlay.js, ui.js)
+    if (G.HudLay) G.HudLay.put(log, 'left-foot');
+    (G.ui.bandLines || (G.ui.bandLines = [])).unshift(rv);
     rv.innerHTML = '<span></span><div><i></i></div>';
     input.maxLength = 80; input.placeholder = 'Enterで送信・Escで閉じる・数字で合図';
     // short calls: with the box open and nothing typed, a number key sends one at once
@@ -166,8 +169,10 @@
       const W = window.innerWidth, H = window.innerHeight, behind = v.z > 1;
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
       if (behind) { x = W - x; y = H - 50; }
-      const off = behind || x < 40 || x > W - 40 || y < 50 || y > H - 60;
-      x = U.clamp(x, 40, W - 40); y = U.clamp(y, 50, H - 60);
+      // (kept clear of the HUD's columns and its band: ui.js UI.markClamp)
+      let off = behind;
+      if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 24, 18, e); x = c[0]; y = c[1]; off = off || c[2]; }
+      else { off = off || x < 40 || x > W - 40 || y < 50 || y > H - 60; x = U.clamp(x, 40, W - 40); y = U.clamp(y, 50, H - 60); }
       e.style.transform = lift && !off ? `translate(calc(${Math.round(x)}px - 50%), calc(${Math.round(y - lift)}px - 100%))` : `translate(calc(${Math.round(x)}px - 50%), calc(${Math.round(y)}px - 50%))`;
       e.style.display = !keepOnScreen && !off ? 'none' : '';
       return off;

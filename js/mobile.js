@@ -384,7 +384,6 @@
     { id: 'i_tr', t: 'コイン・時間', sel: '#hud-tr', def: (W, H, u) => ({ x: W - 100 * u - 84 * u, y: 6 * u, w: 84 * u, h: 22 * u }) },
     { id: 'i_br', t: '武器・弾', sel: '#hud-br', def: (W, H, u) => ({ x: W - 10 * u - 110 * u, y: 50 * u, w: 110 * u, h: 58 * u }) },
     { id: 'i_bl', t: 'HP・状態', sel: '#hud-bl', def: (W, H, u) => ({ x: 8 * u, y: H - 6 * u - 40 * u, w: 170 * u, h: 40 * u }) },
-    { id: 'i_bf', t: '加護アイコン', sel: '#hud-buffs', def: (W, H, u) => ({ x: 10 * u, y: 78 * u, w: 90 * u, h: 40 * u }) },
   ].map((p) => Object.assign(p, { panel: true }));
   const panelEl = (p) => doc.querySelector(p.sel);
   const factor = (id) => { const o = opts().mLayout[id]; return (o && o.s) || 1; };
@@ -393,6 +392,7 @@
     for (const p of PANELS) {
       const el = panelEl(p); if (!el) continue;
       const o = opts().mLayout[p.id];
+      el.classList.toggle('m-moved', !!(o && o.x !== undefined)); // (out of the HUD's column: css/hud.css)
       if (!(o && o.x !== undefined)) { el.style.left = el.style.top = el.style.right = el.style.bottom = ''; continue; }
       el.style.left = o.x * W + 'px'; el.style.top = o.y * H + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
       // (a screen of another shape must not push it out of sight)
@@ -421,7 +421,7 @@
   const devK = () => Math.max(1, Math.min(1.45, window.innerHeight / 390));
   function hudScale() {
     const S = opts(), k = 0.8 * (S.mHud || 1) * devK(), z = (v, id) => (v * k * (id ? factor(id) : 1)).toFixed(3), wu = (window.innerWidth - sa.l - sa.r) / unit(), fb = factor('i_bl') * (wu < 660 ? 0.64 : wu < 700 ? 0.78 : 1);
-    hudCss.textContent = `html.m #hud-tl > * { zoom: ${z(0.62, 'i_tl')}; } html.m #hud-tr > * { zoom: ${z(0.62, 'i_tr')}; } html.m #hud-br > * { zoom: ${z(0.62, 'i_br')}; } html.m #hud-buffs { zoom: ${z(0.62, 'i_bf')}; }
+    hudCss.textContent = `html.m #hud-tl > * { zoom: ${z(0.78, 'i_tl')}; } html.m #hud-L #guide, html.m #hud-L #guide-note { zoom: ${z(0.62, 'i_tl')}; }html.m #hud-tr > * { zoom: ${z(0.62, 'i_tr')}; } html.m #hud-br > * { zoom: ${z(0.62, 'i_br')}; } html.m #hud-buffs { zoom: ${z(0.62, 'i_bf')}; }
       html.m #hud-bl > *, html.m #pstatus { zoom: ${z(0.6, 'i_bl')}; }
       html.m #interact-panel { zoom: ${z(0.62)}; } html.m #bossbar { zoom: ${z(0.72)}; } html.m #toasts { zoom: ${z(0.72)}; } html.m #banner { zoom: ${z(0.7)}; }
       html.m #item-cards, html.m #gain-host, html.m #anom-alert { zoom: ${z(0.66)}; } html.m #pile-ind, html.m #gren-hint, html.m #airjump-hint { zoom: ${z(0.7)}; }
@@ -445,6 +445,7 @@
     for (const b of ITEMS) place(b);
     stickEl.style.setProperty('--r', stickR() + 'px');
     placePanels();
+    if (G.HudLay && G.HudLay.measure) G.HudLay.measure(); // (the HUD's columns keep clear of the buttons where they now are: hudlay.js)
   }
   window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 120));
   // (the address bar coming and going changes the visible height without always firing a resize on the window)

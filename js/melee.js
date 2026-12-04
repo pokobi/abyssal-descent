@@ -319,7 +319,7 @@
           return 0.31;
         };
         tipY = buildVenom(wg);
-        const lg = new THREE.Group(); l.add(lg); buildVenom(lg); lg.rotation.set(-0.9, 0, -0.2); l.userData.knife = lg;
+        const lg = new THREE.Group(); l.add(lg); buildVenom(lg); lg.rotation.order = 'ZXY'; lg.rotation.set(-0.9, 0, -0.2); l.userData.knife = lg;
         break;
       }
       case 'kukri': {
@@ -553,12 +553,21 @@
       }
     } else if (IAH) {
       hf = new THREE.Group(); hf.rotation.order = 'ZXY'; r.add(hf);
-      rh = IAH.hand(hf, true, gripFit(wg, hf), { roll: true });
-      if (def.model === 'twin' && l.userData.knife) { hl = new THREE.Group(); l.add(hl); hl.rotation.copy(l.userData.knife.rotation); lh =IAH.hand(hl, false, gripFit(l.userData.knife, hl), { roll: true }); }
+      rh = IAH.hand(hf, true, gripFit(wg, hf), { roll: true, tilt: W.meleeTilt(def) });   // (tilt: a thrusting weapon held across the palm)
+      if (def.model === 'twin' && l.userData.knife) { hl = new THREE.Group(); l.add(hl); hl.rotation.copy(l.userData.knife.rotation); lh = IAH.hand(hl, false, gripFit(l.userData.knife, hl), { roll: true }); }
     } else fist(r, true);
     if (def.model === 'fists' || def.model === 'twin') { if (!IAH) fist(l, false); }
-    else if (SHIELDS[def.model]) buildShield(l, def.model, mk, mats, PG, box, gold, dark);
-    else l.visible = false;
+    else if (SHIELDS[def.model]) {
+      const sg = buildShield(l, def.model, mk, mats, PG, box, gold, dark);
+      // (the shield is held: a leather grip upright across the back of it, the left hand closed round it, the arm behind)
+      if (IAH) {
+        const hg = new THREE.Group(); hg.rotation.y = sg.rotation.y; hg.position.set(0, 0, 0.045); l.add(hg);
+        const grip = new THREE.Mesh(PG.cyl, dark); grip.scale.set(0.016, 0.11, 0.016); hg.add(grip);
+        for (const y of [-0.055, 0.055]) box(hg, 0.03, 0.014, 0.05, 0, y, -0.022, dark);
+        // (not rolled round the grip as a hilt is: the hand stays as it closed, its wrist bent to the forearm - and no search a frame)
+        hl = new THREE.Group(); hg.add(hl); lh = IAH.hand(hl, false, gripFit(grip, hl));
+      }
+    } else l.visible = false;
     wg.rotation.order = 'ZXY';
     wg.rotation.set(0, 0, 0);
     root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
@@ -681,7 +690,7 @@
       mm.trail = W.trailStyle(P.melee.def, mm.el || null);
       W.vmRoot.add(mm.group);
       W.switchT = 0;
-      ms.ph = 'idle'; ms.t = 0;
+      ms.ph = 'idle'; ms.t = 0; lastR = lastL = ms.fromR = ms.fromL = null;
       // draw flourish (flip / twirl / toss / baton spin / knuckle bump); quick-draw makes it snappier
       const st = W.drawStyle(P.melee.def);
       ms.draw = immediate === true ? null : { t: 0, style: st, dur: DRAW_DUR[st] * (P.has('k_quickdraw') ? 0.6 : 1) };
@@ -789,6 +798,7 @@
     if (P.has('k_demon')) { W.demonN = (W.demonN || 0) + 1; if (W.demonN >= 4) { W.demonN = 0; startHeavy(s); ms.dur = 0.01; G.fx.sparks(G.camera.position.clone().addScaledVector(P.forward(), 1.2), null, 10, 0xff6a5a, 4); return; } }
     const kind = W.meleeKind(P.melee.def);
     P.beginHands('melee');   // (a search is put down)
+    ms.fromR = lastR; ms.fromL = lastL;
     ms.ph = 'light'; ms.t = 0; ms.dur = s.swing; ms.hitDone = false; ms.combo++;
     ms.side = ms.combo % 2 ? 1 : -1;
     if (P.has('k_throw') && ms.combo % 3 === 0) setTimeout(() => throwDagger(s), 60);
@@ -798,6 +808,7 @@
   }
   function startHeavy(s) {
     P.beginHands('melee');
+    ms.fromR = lastR; ms.fromL = lastL;
     ms.ph = 'hwind'; ms.t = 0; ms.dur = s.heavy[1]; ms.hitDone = false; ms.parried = false;
     if (G.game.time < (W.fastHeavyUntil || 0)) { ms.dur *= 0.5; W.fastHeavyUntil = 0; } // (溜め返し)
     G.sfx.mech('boltBack', 0, 0.35);
@@ -987,69 +998,169 @@
   }
 
   // ---------------- animation ----------------
-  const tmpP = V(), tmpR = V();
   const L = (a, b, k) => a + (b - a) * k;
   const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
   function lerp6(A, B, k) { return [L(A[0], B[0], k), L(A[1], B[1], k), L(A[2], B[2], k), L(A[3], B[3], k), L(A[4], B[4], k), L(A[5], B[5], k)]; }
-  let wasStriking = false;
+  // A pose of the weapon hand is [x, y, z, rx, ry, rz]: where the grip is (the view's space: x right, y up, z back) and the weapon's turn
+  // (wg, order ZXY: ry turns it about its own blade first). Between two poses the place goes straight and the turn the shortest way round
+  // (blend6): a blend of the three angles each on its own swung the blade off its line - through upright in the middle of a cut.
+  const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _ea = new THREE.Euler(0, 0, 0, 'ZXY');
+  function blend6(A, B, k) {
+    _qa.setFromEuler(_ea.set(A[3], A[4], A[5], 'ZXY')); _qb.setFromEuler(_ea.set(B[3], B[4], B[5], 'ZXY')); _qa.slerp(_qb, k); _ea.setFromQuaternion(_qa, 'ZXY');
+    return [L(A[0], B[0], k), L(A[1], B[1], k), L(A[2], B[2], k), _ea.x, _ea.y, _ea.z];
+  }
+  // A pose laid down as the grip's place, the way the blade points and the way its edge looks (wg's -z; for a head, its face; for the
+  // scythe, its crescent): [x, y, z, blade x, y, z, edge x, y, z]
+  const _kd = V(), _kx = V(), _kz = V();
+  function key(a) {
+    _kd.set(a[3], a[4], a[5]).normalize();
+    const rx = Math.asin(U.clamp(_kd.z, -1, 1)), rz = Math.atan2(-_kd.x, _kd.y);
+    _qa.setFromEuler(_ea.set(rx, 0, rz, 'ZXY')); _kx.set(1, 0, 0).applyQuaternion(_qa); _kz.set(0, 0, 1).applyQuaternion(_qa);
+    return [a[0], a[1], a[2], rx, Math.atan2(-(a[6] * _kx.x + a[7] * _kx.y + a[8] * _kx.z), -(a[6] * _kz.x + a[7] * _kz.y + a[8] * _kz.z)), rz];
+  }
+  // the same pose for the left hand (a mirror in x)
+  const mirror = (A) => [-A[0], A[1], A[2], A[3], -A[4], -A[5]];
+  // along a strike's poses, at an even pace of turn (and of the grip's travel)
+  function path(Ks, s) {
+    if (!Ks.cum) {
+      Ks.cum = [0];
+      for (let i = 1; i < Ks.length; i++) {
+        const A = Ks[i - 1], B = Ks[i]; _qa.setFromEuler(_ea.set(A[3], A[4], A[5], 'ZXY')); _qb.setFromEuler(_ea.set(B[3], B[4], B[5], 'ZXY'));
+        Ks.cum.push(Ks.cum[i - 1] + 2 * Math.acos(Math.min(1, Math.abs(_qa.dot(_qb)))) + 3 * Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]));
+      }
+    }
+    const c = Ks.cum, T = c[c.length - 1] * U.clamp(s, 0, 1);
+    let i = 0; while (i < Ks.length - 2 && c[i + 1] < T) i++;
+    const g = c[i + 1] - c[i]; return blend6(Ks[i], Ks[i + 1], g > 1e-6 ? (T - c[i]) / g : 1);
+  }
+  // The motions. A hand closed on a hilt holds the blade square to its forearm, give or take what the wrist bends (hand.js LIM): a blade
+  // run on along the forearm cannot be held so, and the hand's solver turns the hilt into reach (itemanim.js rollTo) - asked for, the
+  // thrust came out as a sweep of the flat sideways and the cuts as a blade standing upright. So a cut sweeps the blade across the view,
+  // the edge first and the forearm behind it, its strike through two or three poses (the turn between two is the shortest, never more
+  // than half a circle): the first cut from high on the right down across to the left, the second rising back from low on the left; the
+  // heavy blow raised over the shoulder and brought down steeply across. A thrusting weapon is held across the palm (THRUST_TILT, given
+  // to the hand: itemanim.js) so that its point runs on from the forearm, and is driven out along its own line and drawn back.
+  const THRUST_TILT = 0.8;
+  const MK = {
+    slash: {
+      rest: key([0.2, -0.19, -0.4, -0.25, 0.85, -0.45, -0.4, 0, -1]),
+      guard: key([0.14, -0.13, -0.42, -0.95, 0.3, -0.1, 0, 0.5, -0.9]),
+      light: [
+        [key([0.25, -0.01, -0.4, 0.35, 0.85, -0.25, -1, 0.3, -0.2]), key([0.12, -0.14, -0.43, -0.92, 0.25, -0.3, -0.2, -1, 0]), key([0.0, -0.19, -0.42, -0.8, -0.4, -0.45, 0.4, -0.9, 0])],
+        [key([-0.01, -0.19, -0.42, -0.85, -0.3, -0.45, 0.2, 1, 0]), key([0.1, -0.13, -0.44, -0.35, 0.88, -0.3, 1, 0.35, 0]), key([0.23, -0.03, -0.42, 0.65, 0.65, -0.35, 0.8, -0.6, 0])],
+      ],
+      // (the blow lands early in its sweep - the lunge's a little later: the blade is across the middle of the view by then)
+      // (its edge down and forward into the mark all the way: an edge turned square down would roll the hand half round the hilt)
+      heavy: [key([0.25, 0.0, -0.42, 0.25, 0.85, -0.15, -0.8, 0.2, -0.55]), key([0.18, -0.1, -0.45, -0.8, 0.3, -0.5, 0, -0.45, -0.9]), key([0.14, -0.17, -0.44, -0.85, 0.05, -0.5, 0, -0.45, -0.9])],
+    },
+    // (a thrust: the grip driven out along the blade's own line - the point held on the mark, the blade drawn on the screen as it goes)
+    thrust: {
+      rest: key([0.17, -0.19, -0.4, -0.17, 0.17, -1.6, 1, 0, 0]),
+      guard: key([0.13, -0.15, -0.42, -0.6, 0.75, -0.3, -1, 0, 0]),
+      light: [
+        [key([0.2, -0.2, -0.3, -0.2, 0.18, -1.7, 1, 0, 0]), key([0.165, -0.168, -0.6, -0.2, 0.18, -1.7, 1, 0, 0])],
+        [key([0.21, -0.19, -0.3, -0.21, 0.22, -1.7, 1, 0.3, 0]), key([0.173, -0.152, -0.595, -0.21, 0.22, -1.7, 1, 0.3, 0])],
+      ],
+      heavy: [key([0.24, -0.16, -0.14, -0.24, 0.14, -1.86, 1, 0, 0]), key([0.176, -0.122, -0.635, -0.24, 0.14, -1.86, 1, 0, 0])],
+      tilt: THRUST_TILT,
+    },
+    // (the scythe: its head a long haft away, so it is reaped - the haft held across the palm as a thrusting weapon's is, the crescent
+    // swept flat across the middle of the view, leading with its edge: right to left, then turned over and back left to right)
+    reap: {
+      rest: key([0.2, -0.19, -0.4, 0.25, 0.7, -0.65, -0.9, 0, -0.35]),
+      guard: key([0.14, -0.13, -0.42, -0.95, 0.3, -0.1, 0, 0.5, -0.9]),
+      light: [
+        [key([0.24, -0.12, -0.38, 0.55, 0.6, -0.6, -0.7, 0, -0.64]), key([0.12, -0.16, -0.45, 0, 0.4, -1, -1, 0, 0]), key([0.0, -0.2, -0.42, -0.6, 0.25, -0.75, -0.75, 0, 0.6])],
+        [key([0.0, -0.18, -0.42, -0.5, 0.55, -0.65, 0.75, 0, -0.58]), key([0.12, -0.15, -0.45, 0.05, 0.45, -1, 1, 0, 0.05]), key([0.24, -0.14, -0.4, 0.6, 0.35, -0.7, 0.76, 0, 0.65])],
+      ],
+      heavy: [key([0.26, 0.0, -0.35, 0.5, 0.8, -0.35, -0.85, 0.3, -0.4]), key([0.12, -0.14, -0.46, 0, 0.3, -1, -1, 0, 0]), key([-0.02, -0.22, -0.4, -0.65, 0, -0.75, -0.75, 0, 0.65])],
+      tilt: THRUST_TILT,
+    },
+    // (an axe or a hammer: the head is the haft's length off, so it is chopped - the haft across the palm, the head brought down through
+    // the middle of the view in three-quarter view, the bit leading: from high on the right, then a backhand from high on the left; the
+    // heavy blow from over the shoulder, steeper)
+    chop: {
+      rest: key([0.2, -0.2, -0.4, 0.25, 0.85, -0.45, -0.4, 0, -1]),
+      guard: key([0.14, -0.13, -0.42, -0.95, 0.3, -0.1, 0, 0.5, -0.9]),
+      light: [
+        [key([0.27, 0.0, -0.4, 0.45, 0.85, -0.1, -0.6, 0.2, -0.75]), key([0.13, -0.1, -0.46, -0.35, 0.6, -0.72, -0.75, -0.55, 0.05]), key([0.02, -0.2, -0.42, -0.7, 0, -0.7, -0.6, -0.6, 0.6])],
+        [key([0.04, -0.01, -0.42, -0.45, 0.85, -0.1, 0.6, 0.2, -0.75]), key([0.12, -0.1, -0.46, 0.3, 0.6, -0.74, 0.75, -0.55, 0]), key([0.2, -0.2, -0.42, 0.6, 0, -0.8, 0.6, -0.6, 0.45])],
+      ],
+      heavy: [key([0.26, 0.06, -0.38, 0.2, 0.85, 0.45, 0, 0.45, -0.85]), key([0.14, -0.08, -0.46, -0.2, 0.7, -0.68, -0.35, -0.65, -0.6]), key([0.12, -0.19, -0.45, -0.2, 0.0, -0.98, -0.3, -0.95, 0.25])],
+      tilt: THRUST_TILT,
+    },
+  };
+  // (a knife: cut as a blade is; its heavy blow a stab driven up and forward from the hip - a fist closed on a knife holds it point up
+  // when the arm reaches out, so the stab rises into the mark)
+  MK.knife = Object.assign({}, MK.slash, { heavy: [key([0.21, -0.21, -0.31, 0.15, 0.75, -0.65, -1, 0, 0.2]), key([0.13, -0.15, -0.46, 0.08, 0.9, -0.42, -1, 0, 0.2])] });
+  W.meleeKeys = MK;   // (for the tools that look at the motions: docs/tools)
+  // which motions a weapon is swung with (the scythe's own, an axe's or a hammer's; otherwise by its kind of blow)
+  W.meleeMotion = (def) => (def.model === 'scythe' ? MK.reap : def.mcat === 'axe' || def.mcat === 'blunt' ? MK.chop : W.meleeKind(def) === 'thrust' ? MK.thrust : def.mcat === 'knife' ? MK.knife : MK.slash);
+  W.meleeTilt = (def) => W.meleeMotion(def).tilt || 0;
+  let wasStriking = false, lastR = null, lastL = null;
   function animateMelee(dt, s) {
     if (!mm) return;
     const def = mm.def, kind = W.meleeKind(def);
     const fist = def.model === 'fists', twin = def.model === 'twin';
     // rest poses: [x, y, z, rx, ry, rz]
-    const isScythe = def.model === 'scythe';
-    const REST = fist ? [0.19, -0.13, -0.36, 0.62, 0.36, 0.24] : kind === 'thrust' ? [0.2, -0.22, -0.32, -1.25, 0.55, 0.12] : isScythe ? [0.26, -0.24, -0.42, -0.72, 1.12, 0.32] : [0.22, -0.23, -0.39, -0.88, 0.68, 0.26];
-    const LREST = fist ? [-0.19, -0.13, -0.36, 0.62, -0.36, -0.24] : [-0.17, -0.2, -0.36, 0, 0, 0];
+    const MV = W.meleeMotion(def);
+    const REST = fist ? [0.19, -0.13, -0.36, 0.62, 0.36, 0.24] : MV.rest;
+    const LREST = fist ? [-0.19, -0.13, -0.36, 0.62, -0.36, -0.24] : twin ? mirror(MV.rest) : [-0.17, -0.2, -0.36, 0, 0, 0];
     let R = REST.slice(), Lp = LREST.slice();
     const t = ms.t, sd = ms.side;
+    // (a swing begun while the last one was still coming back starts from where the hand was, not from rest: fromR, fromL)
+    const fromR = ms.fromR || REST, fromL = ms.fromL || LREST;
     let striking = false;
     if (ms.ph === 'light') {
       const k = t / ms.dur;
-      if (kind === 'slash' && !twin) {
-        const S = sd > 0 ? [0.34, -0.04, -0.34, -0.55, 0.2, -1.35] : [-0.08, -0.02, -0.38, -0.55, -0.2, 1.3];
-        const E = sd > 0 ? [-0.22, -0.3, -0.5, -1.35, -0.2, 1.15] : [0.36, -0.32, -0.46, -1.35, 0.2, -1.1];
-        if (k < 0.26) R = lerp6(REST, S, ease(k / 0.26));
-        else if (k < 0.46) { R = lerp6(S, E, easeOut((k - 0.26) / 0.2)); striking = true; }
-        else R = lerp6(E, REST, ease((k - 0.46) / 0.54));
-      } else if (kind === 'thrust') {
-        const S = [0.2, -0.2, -0.2, -1.45, 0, 0.05], E = [0.06, -0.12, -0.9, -1.55, 0, 0];
-        if (k < 0.24) R = lerp6(REST, S, ease(k / 0.24));
-        else if (k < 0.42) { R = lerp6(S, E, easeOut((k - 0.24) / 0.18)); striking = true; }
-        else R = lerp6(E, REST, ease((k - 0.42) / 0.58));
-      } else {
-        // jabs / twin daggers: alternate hands
-        const right = sd > 0 || !(fist || twin);
+      if (fist) {
+        // jabs: alternate hands
+        const right = sd > 0;
         const base = right ? REST : LREST;
-        const E = right ? [0.03, -0.08, -0.68, fist ? 0.18 : -1.5, fist ? -0.12 : 0, fist ? -0.15 : 0.3] : [-0.03, -0.08, -0.68, twin ? -1.5 : (fist ? 0.18 : 0), fist ? 0.12 : 0, twin ? -0.3 : (fist ? 0.15 : 0)];
+        const E = right ? [0.05, -0.09, -0.54, 0.18, -0.12, -0.15] : [-0.05, -0.09, -0.54, 0.18, 0.12, 0.15];   // (as far as an arm reaches)
         const S = right ? [base[0] + 0.03, base[1] - 0.03, base[2] + 0.08, base[3], base[4], base[5]] : [base[0] - 0.03, base[1] - 0.03, base[2] + 0.08, base[3], base[4], base[5]];
         let P6;
-        if (k < 0.15) P6 = lerp6(base, S, k / 0.15);
+        if (k < 0.15) P6 = lerp6(right ? fromR : fromL, S, k / 0.15);
         else if (k < 0.34) { P6 = lerp6(S, E, easeOut((k - 0.15) / 0.19)); striking = true; }
         else P6 = lerp6(E, base, ease((k - 0.34) / 0.66));
         if (right) R = P6; else Lp = P6;
+      } else {
+        // a cut or a thrust (the twin fangs: the right hand and the left in turn, the left's the right's in a mirror)
+        const left = twin && sd < 0, Ks = MV.light[sd > 0 || twin ? 0 : 1], from = left ? mirror(fromL) : fromR;
+        const a = kind === 'thrust' ? 0.24 : 0.26, b = kind === 'thrust' ? 0.42 : 0.46;
+        let P6;
+        if (k < a) P6 = blend6(from, Ks[0], ease(k / a));
+        else if (k < b) { P6 = path(Ks, ease((k - a) / (b - a))); striking = true; }
+        else P6 = blend6(Ks[Ks.length - 1], REST, ease((k - b) / (1 - b)));
+        if (left) { Lp = mirror(P6); R = blend6(fromR, REST, ease(Math.min(1, k / 0.3))); } else { R = P6; if (twin) Lp = blend6(fromL, LREST, ease(Math.min(1, k / 0.3))); }
       }
     } else if (ms.ph === 'hwind') {
       const k = Math.min(1, t / ms.dur);
-      const H = fist ? [0.26, -0.24, -0.12, 0.2, 0.3, 0] : kind === 'thrust' ? [0.26, -0.18, -0.06, -1.4, 0.1, 0.1] : [0.26, 0.1, -0.16, 0.45, 0.15, -0.35];
-      R = lerp6(REST, H, ease(k));
+      if (fist) R = lerp6(fromR, [0.26, -0.24, -0.12, 0.2, 0.3, 0], ease(k));
+      else { R = blend6(fromR, MV.heavy[0], ease(k)); if (twin) Lp = mirror(blend6(mirror(fromL), MV.heavy[0], ease(k))); }
       const sh = k * 0.004; R[0] += U.rand(-sh, sh); R[1] += U.rand(-sh, sh);
-      if (twin) Lp = lerp6(LREST, [-0.26, 0.08, -0.16, 0.45, -0.15, 0.35], ease(k));
     } else if (ms.ph === 'hrec') {
-      const H = fist ? [0.26, -0.24, -0.12, 0.2, 0.3, 0] : kind === 'thrust' ? [0.26, -0.18, -0.06, -1.4, 0.1, 0.1] : [0.26, 0.1, -0.16, 0.45, 0.15, -0.35];
-      const E = fist ? [0.02, -0.1, -0.82, 0, -0.1, 0] : kind === 'thrust' ? [0.03, -0.12, -1.05, -1.55, 0, 0] : [0.02, -0.38, -0.62, -1.9, 0, 0.25];
-      const ks = 0.1;
-      if (t < ks) { R = lerp6(H, E, easeOut(t / ks)); striking = true; }
-      else R = lerp6(E, REST, ease(Math.min(1, (t - ks) / Math.max(0.05, ms.dur - ks))));
-      if (twin) Lp = t < ks ? lerp6([-0.26, 0.08, -0.16, 0.45, -0.15, 0.35], [-0.02, -0.38, -0.62, -1.9, 0, -0.25], easeOut(t / ks)) : lerp6([-0.02, -0.38, -0.62, -1.9, 0, -0.25], LREST, ease(Math.min(1, (t - ks) / Math.max(0.05, ms.dur - ks))));
+      // (the strike lasts until a little after the blow lands: the lunge's blow lands later)
+      const ks = Math.max(0.1, ms.hitAt + 0.05), back = ease(Math.min(1, (t - ks) / Math.max(0.05, ms.dur - ks)));
+      if (fist) {
+        const H = [0.26, -0.24, -0.12, 0.2, 0.3, 0], E = [0.03, -0.1, -0.56, 0, -0.1, 0];
+        if (t < ks) { R = lerp6(H, E, easeOut(t / ks)); striking = true; } else R = lerp6(E, REST, back);
+      } else {
+        const Ks = MV.heavy;
+        if (t < ks) { R = path(Ks, ease(t / ks)); striking = true; } else R = blend6(Ks[Ks.length - 1], REST, back);
+        if (twin) Lp = mirror(R);
+      }
     }
+    // (the twin fangs' heavy blow is both hands at once, the left the right's mirror: each kept to its own side, the fists not crossing)
+    if (twin && (ms.ph === 'hwind' || ms.ph === 'hrec')) { const o = 0.07 * (ms.ph === 'hwind' ? ease(Math.min(1, t / ms.dur)) : 1 - (t < 0.1 ? 0 : Math.min(1, (t - 0.1) / 0.2))); R[0] += o; Lp[0] -= o; }
     // ---- shield: the heavy blow is a punch with the shield arm; the right hand only cocks back ----
     const shield = !!SHIELDS[def.model];
     if (shield) {
       Lp = [-0.2, -0.2, -0.4, 0, 0, 0];
       if (ms.ph === 'hwind' || ms.ph === 'hrec') {
-        R = REST.slice();
-        const H = [-0.16, -0.2, -0.24, 0, 0, 0], E = [-0.04, -0.12, -0.78, 0, 0, 0];
+        R = ms.ph === 'hwind' ? blend6(fromR, REST, ease(Math.min(1, t / 0.15))) : REST.slice();
+        const H = [-0.16, -0.2, -0.24, 0, 0, 0], E = [-0.06, -0.13, -0.56, 0, 0, 0];   // (E: as far as the arm reaches)
         if (ms.ph === 'hwind') { Lp = lerp6(Lp, H, ease(Math.min(1, t / ms.dur))); R[2] += 0.06 * ease(Math.min(1, t / ms.dur)); }
         else { const ks = 0.1; Lp = t < ks ? lerp6(H, E, easeOut(t / ks)) : lerp6(E, Lp, ease(Math.min(1, (t - ks) / Math.max(0.05, ms.dur - ks)))); }
         striking = false;
@@ -1058,9 +1169,9 @@
     // ---- guard: the weapon comes across in front (a shield is lifted to the middle) and is knocked back a little by each blocked hit ----
     if (gd.k > 0.001) {
       const k = ease(Math.min(1, gd.k)), kb = gd.kick * 0.05;
-      const GR = shield ? [0.28, -0.32, -0.34, -1.05, 0.6, 0.35] : fist ? [0.1, -0.06, -0.3, 1.15, 0.25, 0.1] : [0.12, -0.12, -0.42, -0.2, 0.25, 1.35];
+      const GR = shield ? [0.28, -0.32, -0.34, -1.05, 0.6, 0.35] : fist ? [0.1, -0.06, -0.3, 1.15, 0.25, 0.1] : MV.guard;
       const GL = shield ? [-0.1, -0.13, -0.4, 0, 0, 0] : fist ? [-0.1, -0.06, -0.3, 1.15, -0.25, -0.1] : Lp;
-      R = lerp6(R, GR, k); Lp = lerp6(Lp, GL, k);
+      R = fist ? lerp6(R, GR, k) : blend6(R, GR, k); Lp = lerp6(Lp, GL, k);
       R[2] += kb; Lp[2] += kb; R[1] += kb * 0.4; Lp[1] += kb * 0.4;
     }
     // ---- draw flourish ----
@@ -1129,6 +1240,7 @@
       }
       if (k >= 1) ms.draw = null;
     }
+    lastR = R.slice(); lastL = Lp.slice();
     // grenade throw dips the hands
     if (W.anim.throwT > 0) { W.anim.throwT -= dt; const k = Math.sin(Math.min(1, W.anim.throwT / 0.4) * Math.PI); R[1] -= 0.2 * k; Lp[1] -= 0.2 * k; }
     if (G.ItemAnim.lower > 0.001) { const k = G.ItemAnim.lower; R[1] -= 0.34 * k; Lp[1] -= 0.34 * k; }
@@ -1144,10 +1256,13 @@
     if (!fist) { mm.wg.rotation.set(R[3] - 0.2 * spr - 0.6 * sw + spinX, R[4], R[5] + 0.3 * spr + spinZ); mm.wg.position.y = tossY; mm.wg.position.z = tossZ; mm.r.rotation.set(0, 0, 0); }
     if (mm.hf) mm.hf.rotation.set(R[3] - 0.2 * spr - 0.6 * sw, R[4], R[5] + 0.3 * spr);
     mm.l.position.set(Lp[0] + ox - 0.03 * spr, Lp[1] + oy - 0.04 * spr - 0.3 * sw, Lp[2]);
-    mm.l.rotation.set(fist ? Lp[3] - 0.25 * spr : 0, Lp[4], fist ? Lp[5] : 0);
-    if (twin && mm.l.userData.knife) mm.l.userData.knife.rotation.set(Lp[3] || -0.95, 0, Lp[5] || -0.25);
-    if (twin && ms.ph === 'idle') { mm.l.userData.knife.rotation.set(-0.95 + spinX, 0, -0.25); mm.l.userData.knife.position.y = tossY; }
-    if (mm.hl) { if (ms.ph === 'idle') mm.hl.rotation.set(-0.95, 0, -0.25); else mm.hl.rotation.set(Lp[3] || -0.95, 0, Lp[5] || -0.25); }
+    mm.l.rotation.set(fist ? Lp[3] - 0.25 * spr : 0, twin ? 0 : Lp[4], fist ? Lp[5] : 0);
+    // (the left fang: turned as the right one is, in a mirror; spun and tossed with it while it is drawn)
+    if (twin && mm.l.userData.knife) {
+      const k2 = mm.l.userData.knife, sp = ms.ph === 'idle';
+      k2.rotation.set(Lp[3] - 0.2 * spr - 0.6 * sw + (sp ? spinX : 0), Lp[4], Lp[5] - 0.3 * spr); k2.position.y = sp ? tossY : 0;
+      if (mm.hl) mm.hl.rotation.set(Lp[3] - 0.2 * spr - 0.6 * sw, Lp[4], Lp[5] - 0.3 * spr);
+    }
     if (G.MythicStage) G.MythicStage.meleePose(mm, ms, dt, striking); // (a mythic's motions, trail and effects: mythic_stage.js)
     // (each hand's wrist bent towards its elbow, now that it is where it will be drawn)
     // (a hilt held where no arm could hold it so is turned, with the weapon, into the hand's reach - not while it is in the air)

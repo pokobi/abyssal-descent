@@ -225,6 +225,9 @@
     const mr = new THREE.Group(); mr.scale.x = right ? 1 : -1; g.add(mr);   // (the left hand: the right one in a mirror)
     const bare = opt && opt.grip === 'bare';
     const F = bare ? { f: H.GRIP.bare.f, t: H.GRIP.bare.t, sx: 0 } : fitOf(fit), pl = H.placement(H.GRIP.fist), hq = new THREE.Group(); hq.quaternion.copy(pl.q); hq.position.copy(pl.t); hq.position.x += F.sx; mr.add(hq);
+    // (opt.tilt: the hilt laid across the palm, from the root of the first finger to the heel of the hand - the hand turned that far
+    // about the line through the back of the hand, the grip's x - so that what it holds can run on from the forearm: a thrusting sword)
+    if (opt && opt.tilt) { const q = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), opt.tilt); hq.quaternion.premultiply(q); hq.position.applyQuaternion(q); }
     const oh = X.openHand();
     hq.add(new THREE.Mesh(oh.hand, M.glove), new THREE.Mesh(oh.pad, W.gloveDk || M.glove), new THREE.Mesh(oh.strap, W.gloveDk || M.glove));
     const arm = new THREE.Group(); mr.add(arm);

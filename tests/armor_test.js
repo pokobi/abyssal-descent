@@ -3,8 +3,8 @@
 // a piece picked up goes on when its part is bare or when it scores 10% or more above the worn one (the worn one goes to the bag, or to the
 // floor when the bag is full); a locked part is never changed; a broken piece is replaced by the best spare in the bag; 「まとめて取る」
 // does the same; the lock survives a save and a load. The lock (the author's rules): only a worn piece has one; off by default; on by
-// its icon or the menu, on by itself when the worn piece is re-rolled at the forge or a re-rolled piece is put on; taking the piece off,
-// swapping it or throwing it away lets it go.
+// its icon or the menu only (re-rolling at the forge no longer locks: pokobi, 2026-12-05); taking the piece off, swapping it or throwing
+// it away lets it go.
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -115,14 +115,10 @@ const PORT = +process.env.COOP_PORT || 9991;
       G.InvUI.close(); return out.join(','); })()`);
     check(icon === 'true,false,false,true,true,false,false', `icon: shown off on a worn piece, a press locks (shown on), another unlocks (${icon})`);
 
-    // on by itself: a re-rolled piece put on, a worn piece re-rolled at the forge (forge.js FG.roll / the stand: G.Inv.lockIfWorn)
+    // never on by itself: a re-rolled piece put on is not locked, and the forge has nothing that locks
     s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; const a = __mk('ar_head_cloth_common'); a.rr = 1; IV.noAuto = true; IV.put(P.bag, a); IV.noAuto = false;
-      IV.equip(P, a, P.bag); const o = { onEquipRR: IV.locked(P, 'head') };
-      const b = __mk('ar_legs_cloth_common'); IV.equip(P, b, null); o.plain = IV.locked(P, 'legs');
-      b.rr = (b.rr || 0) + 1; IV.lockIfWorn(P, b); o.afterRoll = IV.locked(P, 'legs');
-      const c = __mk('ar_hands_cloth_common'); c.rr = 2; IV.lockIfWorn(P, c); o.bagRoll = IV.locked(P, 'hands');
-      return o; })()`);
-    check(s.onEquipRR && !s.plain && s.afterRoll && !s.bagRoll, `auto-on: a re-rolled piece put on locks (${s.onEquipRR}); a plain one does not (${s.plain}); re-rolling a worn piece locks it (${s.afterRoll}); re-rolling one in the bag locks nothing (${s.bagRoll})`);
+      IV.equip(P, a, P.bag); return { onEquipRR: IV.locked(P, 'head'), fn: typeof IV.lockIfWorn }; })()`);
+    check(!s.onEquipRR && s.fn === 'undefined', `no auto-lock: a re-rolled piece put on stays unlocked (${s.onEquipRR}), nothing left to lock by itself (${s.fn})`);
 
     // locked: no auto-wear, no spare after a break; taking it off by hand, swapping it or throwing it away still work and let the lock go
     s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; IV.stow(P, __mk('ar_head_cloth_common')); IV.setLock(P, 'head', true);

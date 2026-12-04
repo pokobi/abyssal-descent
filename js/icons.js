@@ -925,6 +925,33 @@
     ...[[150, 168], [362, 168], [154, 290], [358, 290], [162, 396], [350, 396]].map(([x, y]) => L(O(x, y, 12), '#94763c')),
     EV(O(256, 186, 26) + O(256, 186, 18), '#74787a'), L(R(252, 166, 8, 40, 3), '#74787a'),
   ];
+  // the spirit (再燃の火酒): a small sake bottle of dark stoneware, its glaze near black and thinning to brown on the shoulder, bare
+  // clay at its foot, a cord at its neck, a cork
+  II.u_spirit = [
+    L('M222 92L290 92L290 150C330 176 382 222 382 300C382 380 340 432 300 448L212 448C172 432 130 380 130 300C130 222 182 176 222 150Z', '#3c322a'),
+    L('M136 262C150 210 190 176 222 158L290 158C322 176 362 210 376 262C330 240 300 232 256 232C212 232 182 240 136 262Z', '#6a4428', { o: 0.8 }),
+    L(R(186, 436, 140, 32, 8), '#8a6e52'),
+    L(R(214, 80, 84, 22, 9), '#3c322a'), L(R(230, 40, 52, 46, 9), '#9c7650'),
+    L(R(212, 128, 88, 14, 7), '#7a6a4a'),
+    L(R(160, 280, 16, 100, 8), '#80705e', { o: 0.5 }),
+  ];
+  // the phial of ill (災いの小瓶): a thin bottle long in the neck, what is in it near black, its cork under red-black wax, a cord twice
+  // round its neck
+  II.g_bane = [
+    L('M234 70L278 70L278 190C312 204 330 226 330 262L330 440C330 462 316 474 294 474L218 474C196 474 182 462 182 440L182 262C182 226 200 204 234 190Z', '#8a9696'),
+    L('M196 280C196 250 214 236 240 226L272 226C298 236 316 250 316 280L316 436C316 452 306 460 292 460L220 460C206 460 196 452 196 436Z', '#1c1012'),
+    L(R(200, 300, 12, 120, 6), '#c8d0d0', { o: 0.45 }),
+    L(R(224, 56, 64, 30, 10), '#5a1a18'), L('M222 60C230 40 282 40 290 60L294 84L218 84Z', '#4a1210'),
+    L(R(226, 150, 60, 12, 6), '#7a6a4a'), L(R(230, 166, 52, 10, 5), '#7a6a4a'),
+  ];
+  // the chisel (名工の鏨): a cold chisel of worn steel laid aslant, its head mushroomed over from the hammer, a grip of leather wound
+  // round its middle, its edge nicked
+  II.u_chisel = Z([
+    L(R(226, 96, 60, 300, 6), '#8e9294'),
+    L(PG(226, 396, 286, 396, 300, 470, 212, 470), '#a2a6a6'), L(PG(248, 470, 264, 470, 256, 456), '#2a2622'),
+    L('M206 98C200 70 222 52 256 52C290 52 312 70 306 98Z', '#b0b2ae'),
+    L(R(218, 196, 76, 128, 10), '#4a3222'), ...[0, 1, 2, 3, 4].map((i) => L(R(216, 208 + i * 24, 80, 6, 3), '#2e1e14')),
+  ], 0.95, 32);
   // the master's repair kit: a roll of leather laid open, the rest of it still rolled, tools in its pockets - an awl, pliers, a small
   // hammer, a spool of waxed thread
   II.u_repair = [

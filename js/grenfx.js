@@ -19,6 +19,8 @@
       tape: s(0x1a1a1a, { roughness: 0.95, metalness: 0 }), orange: s(0xd06010), yellow: s(0xe0c020), green: s(0x3f7a26, { roughness: 0.8 }),
       blue: s(0x2a5aa0), white: s(0xe8e8e0, { metalness: 0 }), grey: s(0x70757a), black: s(0x08060c, { roughness: 0.15, metalness: 0.9 }),
       gold: s(0xe0b050, { metalness: 1, roughness: 0.22 }), cloth: s(0xe0d4b8, { metalness: 0, roughness: 0.95 }),
+      // the phial of ill's: what is in it (near black, wet), the wax on its cork (red going black)
+      ichor: s(0x0c0507, { roughness: 0.12, metalness: 0 }), waxR: s(0x3a0c0c, { roughness: 0.55, metalness: 0 }),
       ice: s(0xbfe8ff, { roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.85 }),
       glass: s(0xd8f0ff, { roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.4 }),
       water: s(0x9ad8ff, { transparent: true, opacity: 0.8, emissive: 0x3070b0, emissiveIntensity: 0.5 }),
@@ -62,7 +64,7 @@
   function lever(g, m, top) { mesh(g, 'box', m, 0.014, 0.09, 0.028, 0.05, top - 0.04, 0, 0, 0, -0.25); ring(g, M.brass, 0.022, top + 0.02, 0.3).position.x = -0.03; }
 
   // ---------------- models ----------------
-  const KNOWN = { g_frag: 1, g_fire: 1, g_water: 1, g_cryo: 1, g_shock: 1, g_toxic: 1, g_sticky: 1, g_flash: 1, g_hole: 1, g_nail: 1, g_shatter: 1, g_dyna: 1, g_decoy: 1 };
+  const KNOWN = { g_frag: 1, g_fire: 1, g_water: 1, g_cryo: 1, g_shock: 1, g_toxic: 1, g_sticky: 1, g_flash: 1, g_hole: 1, g_nail: 1, g_shatter: 1, g_dyna: 1, g_decoy: 1, g_bane: 1 };
   GF.build = function (id, scale) {
     mats();
     const root = new THREE.Group(), g = new THREE.Group();
@@ -162,6 +164,7 @@
       case 'g_shatter': if (r < 0.5) add(x, y, z, U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), 0.3, 0.08, 0.01, 0.6, 1.4, 1.6, 1, 0, 0); break;
       case 'g_nail': if (r < 0.4) norm(x, y, z, 0, -0.3, 0, 0.5, 0.05, 0.12, 0.45, 0.33, 0.2, 0.7, 2, 0); break;
       case 'g_flash': if (r < 0.3) add(x, y, z, 0, 0, 0, 0.12, 0.06, 0.01, 1.8, 1.8, 1.8, 1, 0, 0); break;
+      case 'g_bane': if (r < 0.25) G.fx.drops.spawn(x, y, z, 0, -0.4, 0, 0.5, 0.02, 0.05, 0.015, 0.02, 9, 0.3, 0.04); break;   // (a black drop now and then, from round the cork)
       case 'g_dyna': { // the fuse sputters and burns down on the way
         if (ud.fuseLine) { ud.burn = Math.min(0.85, (ud.burn || 0) + dt * 0.33); ud.fuseLine.scale.y = 0.1 * (1 - ud.burn); }
         const f = V(0, 0.21 * (p.mesh.scale.x || 1), 0); if (ud.fuse) { ud.fuse.updateWorldMatrix(true, false); f.setFromMatrixPosition(ud.fuse.matrixWorld); } else f.add(p.pos);
@@ -232,6 +235,14 @@
         for (const e of G.enemies.inRadius(pos, r)) { if (!e.alive) continue; const h = e.centerPos().add(V(0, (e.height || 1.6) * 0.6, 0)); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; add(h.x + Math.cos(a) * 0.35, h.y, h.z + Math.sin(a) * 0.35, -Math.sin(a) * 1.5, 0.2, Math.cos(a) * 1.5, 1.6, 0.07, 0.03, 1.8, 1.7, 0.6, 1, 0, 0); } }
         break;
       case 'g_hole': GF.blackhole(ground, r, d.blackhole || 3); break;
+      case 'g_bane': { // the phial breaks: glass flies, black drops are thrown out over its reach, a dark mist settles, a stain where it came down, a dim ring at its edge
+        S.breakObj && S.breakObj(pos, 'ceramic'); S.drip && S.drip(pos);
+        for (let i = 0; i < 40; i++) { const dd = V(U.rand(-1, 1), U.rand(0.3, 1.3), U.rand(-1, 1)).normalize().multiplyScalar(U.rand(2.5, 7)); FX.drops.spawn(c.x, c.y, c.z, dd.x, dd.y, dd.z, U.rand(0.5, 0.9), 0.03, 0.05, 0.015, 0.02, 12, 0.2, 0.05); }
+        for (let i = 0; i < 12; i++) { const dd = V(U.rand(-1, 1), U.rand(0, 1), U.rand(-1, 1)).normalize().multiplyScalar(U.rand(3, 8)); add(c.x, c.y, c.z, dd.x, dd.y, dd.z, 0.35, 0.04, 0.01, 0.5, 0.55, 0.6, 0.8, 10, 1); }
+        puff(ground, 16, rb * 0.75, [0.09, 0.03, 0.04], 0.55, 2.4);
+        FX.ring(ground, rb, 0x5a1018, 0.5); FX.decal && FX.decal(ground, V(0, 1, 0), 'splat', r * 0.55, true, 0x120406);
+        break;
+      }
       case 'g_toxic': // a green cloud, bubbles, and a ring at the edge of the gas for as long as it stays
         puff(ground, 30, r * 0.7, [0.35, 0.6, 0.12], 0.55, 3); burst(c, 18, 6, [0.6, 1.4, 0.3], 0.6, 0.08, 2);
         live.push({ kind: 'edge', ground: ground.clone(), r, col: 0x80e040, t: 0, dur: d.dur || 8, next: 0, bubbles: true });

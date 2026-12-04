@@ -283,7 +283,7 @@
       // (the draughts of each difficulty, and the 功績's: js/flask.js F.BASE, meta.js 薬瓶)
       { const F = G.Flask, R = G.Run; if (F && R) html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">回数　${Object.keys(F.BASE).map((id) => `${R.DIFFS[id] ? R.DIFFS[id].name : id} <b style="color:var(--text)">${F.BASE[id]}</b>`).join('・')}（功績の台の「薬瓶」で +1／+2）</div>`; }
     } else if (tab === 'item') {
-      html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→左クリック投擲/右クリック下投げ` : (o.passive ? '常時：持っているだけで発動' : o.kit ? 'インベントリで防具へドラッグ' : `${G.K('item1')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
+      html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→左クリック投擲/右クリック下投げ` : (o.passive ? '常時：持っているだけで発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : '防具'}へドラッグ` : `${G.K('item1')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
     } else if (tab === 'ult') {
       html += bar('⏳', 'クールタイム', o.cd, 160, o.cd + '秒');
       html += `<div><span class="tag">🔑 ${G.input.skillKey(0)}（アルティメット専用枠）</span>${(() => { const c = G.Classes && G.Classes.LIST.find((x) => x.ult === o.id); return c ? `<span class="tag">🎁 ${c.icon}${c.name}の初期装備</span><span class="tag">🪙 ${U.fmt(o.price)}</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`; })()}</div>`;

@@ -363,9 +363,9 @@
           // the guest's machine already worked out armour, marks, shields, 脆化, the nails in it and the defence (its own 防御無視, the 防御ダウン the host sends
           // it, the duel's break): this is the plain result. Nothing of the host's own is put on it again (C.defK would add the host's 防御無視 and count the
           // 防御ダウン twice; the nails, the host's count of them, are the guest's too and were counted there).
-          const mul = e.dmgMul, sh = e.shield, mk = e.st.mark, br = e.st.brittle, vu = e.st.vuln, na = e.st.nails, dk = C.defK;
-          e.dmgMul = null; e.shield = 0; e.st.mark = 0; e.st.brittle = 0; e.st.vuln = 0; e.st.nails = 0; C.defK = () => 1;
-          try { dm.call(C, e, dh, { src: 'dot', silent: true, noBuffs: true, remote: from, proc: true, noSkOn: true }); } finally { C.defK = dk; if (e.alive) { e.dmgMul = mul; e.shield = sh; e.st.mark = mk; e.st.brittle = br; e.st.vuln = vu; e.st.nails = na; } }
+          const mul = e.dmgMul, sh = e.shield, mk = e.st.mark, br = e.st.brittle, vu = e.st.vuln, na = e.st.nails, bn = e.st.bane, dk = C.defK;
+          e.dmgMul = null; e.shield = 0; e.st.mark = 0; e.st.brittle = 0; e.st.vuln = 0; e.st.nails = 0; e.st.bane = 0; C.defK = () => 1;
+          try { dm.call(C, e, dh, { src: 'dot', silent: true, noBuffs: true, remote: from, proc: true, noSkOn: true }); } finally { C.defK = dk; if (e.alive) { e.dmgMul = mul; e.shield = sh; e.st.mark = mk; e.st.brittle = br; e.st.vuln = vu; e.st.nails = na; e.st.bane = bn; } }
           G.fx.blood(e.centerPos(), null, e.bloodColor, 3);
         }
         // the nails that blow left in it (a nail gun's round: combat.js, +3% damage taken each, up to 5, for 8 s): one count of them for everyone, kept here
@@ -424,7 +424,7 @@
       }
     };
     // what the guests are told of a foe's statuses (shown there), and what a guest puts on a foe (merged in here, where it ticks)
-    const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow'];
+    const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane'];
     K.statusBits = (e) => { let b = 0; SB.forEach((k, i) => { if (e.st[k] > 0) b |= 1 << i; }); return b; };
     K.handlers.ss = function (m, from) {
       for (const [id, o] of m.a) {

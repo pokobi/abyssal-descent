@@ -1076,6 +1076,7 @@
     const pr = { kind, pos: o, vel, grav: 18, owner: 'player', dmg, radius: 0.12, life: 10, info: { src: 'explosion', grenade: true, shieldMul: d.shieldMul || 1, emp: !!d.emp } };
     pr.fuse = d.fuse; pr.bounce = true; pr.explode = d.r;
     if (d.sticky) { pr.sticky = true; pr.bounce = false; }
+    if (d.impact) pr.bounce = false; // (it breaks on what it meets first: combat.js, a projectile that bursts and does not bounce)
     pr.look = 'gl_' + id; // its own model and trail (grenfx.js)
     pr.onDetonate = (p) => A.grenadeEffect(id, p.pos.clone(), dmg);
     C.spawnProjectile(pr);
@@ -1094,8 +1095,11 @@
     const ground = V(pos.x, fl > -50 ? fl : pos.y, pos.z);
     const info = Object.assign({ src: 'explosion', grenade: true, shieldMul: d.shieldMul || 1, emp: !!d.emp, elem: d.elem, stacks: d.stacks, el: G.Elem.GREN[id] || null, gid: id }, x.info || {});
     if (ch) { info.isCluster = true; info.small = true; }
-    const rb = R * (1 + (P.stats.explosionRadius || 0));
+    const rb = d.bane ? R : R * (1 + (P.stats.explosionRadius || 0));   // (the phial of ill is no blast: its reach is its own)
     if (G.GrenFX) G.GrenFX.boom(id, pos, ground, Object.assign({}, d, { r: R, rb })); // what this one looks and sounds like on top of the shared blast below (rb: the blast's real radius)
+    // the phial of ill (災いの小瓶): no blast, no damage - every foe within its radius marked for d.bane s (combat.js C.bane: damage
+    // taken +40%; a guardian's every part). It scatters no little ones
+    if (d.bane) { for (const e of G.enemies.inRadius(pos, R)) C.bane(e, d.bane); return; }
     // 子母弾 (擲弾兵): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
     if (!ch && G.Classes && G.Classes.clusterAll()) A.grenScatter(id, pos, dmg, R, x);
     if (x.elem2) for (const e of G.enemies.inRadius(pos, rb + 0.6)) if (Math.random() < (x.elemChance2 ?? 1)) C.status(e, x.elem2, 1);
@@ -1225,6 +1229,8 @@
     const it = G.ITEM_BY_ID[id], d = it.data;
     if (d.revive) { G.ui.toastSmall('🧚 所持しているだけで効果を発揮'); return; }
     if (d.heal && P.hp >= P.stats.maxHp && !d.temp && !d.maxHp && !d.os && !d.cleanse && !d.ambrosia) { G.ui.toastSmall('❤️ HPは満タン'); G.sfx.ui('deny'); return; }
+    // (the spirit: not drunk while nothing is cooling down - it is kept)
+    if (d.rekindle && !A.anyCooling()) { G.ui.toastSmall(`${it.icon} クールタイム中のスキルがない`); G.sfx.ui('deny'); return; }
     // the same item already in the hands: the key again changes nothing. Another one: the one in the hands is put down (given back if it
     // has not taken effect yet) and this one is used (player.js stopActions)
     if (G.ItemAnim.busy() && G.ItemAnim.left(id)) return;
@@ -1241,6 +1247,8 @@
     // centre gauge until the item takes effect (hudextra.js): every item used with a motion, the healing and the boosting alike
     P.healGauge = { t: 0, id, over: d.over || 0, icon: it.icon };
   };
+  // a skill or the ultimate cooling down (or short of its charges): what the spirit (再燃の火酒) has to work on
+  A.anyCooling = () => P.skills.some((sk) => sk && (sk.cd > 0 || (sk.maxCharges && sk.charges < sk.maxCharges)));
   A.applyItem = function (id) {
     const u = { id };
     const it = G.ITEM_BY_ID[id], d = it.data;
@@ -1259,6 +1267,8 @@
     if (d.temp) C.temp('item_' + u.id, d.dur, d.temp, it.icon);
     if (d.slowmo) { G.game.chronoT = d.slowmo; G.game.chronoSlow = 0.5; G.ui.tint('chrono', d.slowmo); }
     if (d.cdReset) { C.cdResetAll(); G.sfx.magic(P.pos); }
+    // the spirit: every skill and the ultimate ready again (their charges full)
+    if (d.rekindle) { for (const sk of P.skills) if (sk) { sk.cd = 0; if (sk.maxCharges) sk.charges = sk.maxCharges; } G.sfx.magic(P.pos); G.fx.bubble(P.chestPos(), 1.0, 0xc86a30); }
     if (d.turret) { const a = aim(5); C.spawnTurret(a.floorPt, d.turret, C.scale(26)); }
     if (d.decoy) { const a = aim(6); C.addDecoy(a.floorPt, d.decoy, 0); }
     if (d.grapple) P.grappleCd = 0;

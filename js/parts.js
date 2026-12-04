@@ -111,13 +111,29 @@
     const d = t.def, to = PT.toOf(d), run = GM().run;
     if (!to || PT.why(t, free)) return false;
     PT.take(to, PT.NEED); run.coins -= PT.cost(to, free);
-    const nd = G.armAt(d, to);
+    PT.lift(t, '🔧');
+    return true;
+  };
+  // one of PT.arms one rarity up (what it costs is the caller's: the bench's parts and coins, or the chisel). false when it is at the top
+  PT.lift = function (t, icon) {
+    const to = PT.toOf(t.def); if (!to) return false;
+    const nd = G.armAt(t.def, to);
     if (t.it) { t.it.gun = Object.assign({}, t.it.gun, { rar: to }); IV.changed(t.c); }
     t.w.def = nd; t.w.ver = (t.w.ver || 0) + 1; t.w._sc = null; t.def = nd;
     G.weapons.dirty = true;
     G.ui.refreshWeapon(); G.ui.refreshItems(); P().recalc();
-    G.ui.toast(`🔧 ${nd.icon} ${nd.name} が${G.RARITY[to].name}に上がった`, 'good');
+    G.ui.toast(`${icon || '🔧'} ${nd.icon} ${nd.name} が${G.RARITY[to].name}に上がった`, 'good');
     return true;
+  };
+  // the chisel (名工の鏨, inventory.js IV.isChisel) on one of PT.arms: that weapon one rarity up and the chisel spent; nothing taken when
+  // the weapon cannot go up. Returns '' when it went up, or why it did not
+  PT.chiselWhy = (t) => (!t ? '武器がない' : PT.toOf(t.def) ? '' : t.def.mythic ? 'ミシックは上げられない' : t.def.id === G.BARE_MELEE ? '素手は上げられない' : 'もう一番上の格');
+  PT.chisel = function (t, kit, from) {
+    const why = PT.chiselWhy(t); if (why) return why;
+    if (!PT.lift(t, '⚒️')) return 'もう一番上の格';
+    kit.n--; if (kit.n <= 0 && from) IV.remove(from, kit); else if (from) IV.changed(from);
+    G.sfx.mech('magIn', 0, 0.9); setTimeout(() => G.sfx.mech('click', 0, 0.8), 120);
+    return '';
   };
   // three of a rarity -> one of the next
   PT.up = function (rr, free) {

@@ -2545,7 +2545,7 @@
       cat = `${G.ITEM_CAT[ob.cat].icon} ${G.ITEM_CAT[ob.cat].name}`;
       if (!P.canAddItem(ob.id)) note = '⚠ インベントリがいっぱいで持てない';
       const have = ob.cat === 'grenade' ? P.grenades[ob.id] || 0 : P.itemCount(ob.id);
-      if (ob.slot === 'c') cat += `　[${G.K('item1')}キー: 消耗品]`; else if (ob.passive) cat += '　[常時：持っているだけで発動]'; else if (ob.kit) cat += '　[インベントリで防具へドラッグして修復]';
+      if (ob.slot === 'c') cat += `　[${G.K('item1')}キー: 消耗品]`; else if (ob.passive) cat += '　[常時：持っているだけで発動]'; else if (ob.kit) cat += ob.data.chisel ? '　[インベントリで武器へドラッグして格上げ]' : '　[インベントリで防具へドラッグして修復]';
       if (have) note += ` 所持 ×${have}`;
     } else if (o.kind === 'ult') {
       cat = `🌟 アルティメット（${G.input.skillKey(0)}） · CT ${ob.cd}秒`;

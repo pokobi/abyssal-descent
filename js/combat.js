@@ -356,6 +356,7 @@
     if (er) dmg *= er.mul;
     if (e.st.brittle > 0) dmg *= 1 + (e.st.brittleK || 0.25);
     if (e.st.vuln > 0) dmg *= 1.15;
+    if (e.st.bane > 0) dmg *= 1 + C.BANE.mul; // (災いの小瓶: C.bane)
     // nails left in the foe (nail guns): +3% damage taken each, up to 5, for 8 s
     if (e.st.nails > 0) dmg *= 1 + 0.03 * e.st.nails;
     // 破砕弾: the same gun on the same foe without a break of 1.5 s grows +3% a round (up to +30%)
@@ -558,6 +559,7 @@
       case 'slow': s.slow = 4; break;
       case 'shellSlow': s.shellSlow = Math.max(s.shellSlow || 0, stacks); break;   // (支援砲撃's shells: stacks = the s it lasts, ultimates.js)
       case 'mark': s.mark = stacks; break;
+      case 'bane': s.bane = Math.max(s.bane || 0, stacks); break;   // (stacks: the seconds; put on again, its time starts over and no more)
       case 'root': s.root = stacks; break;
     }
   };
@@ -571,10 +573,18 @@
     r = n * H144; if (w144.size > 512) w144.clear(); w144.set(iv, r); return r;
   }
   const TICK144 = wait144(0.5);
+  // 災い (the phial of ill, data_items.js g_bane): damage taken x (1 + mul) for t s. On a guardian it goes on every part of it (any part
+  // in reach marks the whole), on anything else on the foe alone
+  C.BANE = { mul: 0.4 };
+  C.bane = function (e, t) {
+    if (!e || !e.alive) return;
+    const b = G.bosses && G.bosses.active, parts = b && b.parts && b.parts.includes(e) ? b.parts : [e];
+    for (const q of parts) if (q && q.alive && q.st) C.status(q, 'bane', t);
+  };
   C.updateStatus = function (e, dt) {
     const s = e.st;
     if (G.Elem) G.Elem.tick(e, dt);
-    for (const k of ['stun', 'fear', 'root', 'slow', 'shellSlow', 'wade', 'mark', 'frozen', 'shock', 'vuln']) if (s[k] > 0) s[k] -= dt;
+    for (const k of ['stun', 'fear', 'root', 'slow', 'shellSlow', 'wade', 'mark', 'frozen', 'shock', 'vuln', 'bane']) if (s[k] > 0) s[k] -= dt;
     if (s.frost > 0) { s.frost -= dt; if (s.frost <= 0) s.frostStacks = 0; }
     if (s.nailT > 0) { s.nailT -= dt; if (s.nailT <= 0) s.nails = 0; }
     // the burning / poison ticks, every "0.5 s" on the foe's own clock: the 73 frames a 144 Hz screen counted for it (TICK144). The time

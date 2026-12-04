@@ -17,6 +17,9 @@
     ['g_nail', 'grenade', '礫弾', '⛰️', 'uncommon', 140, '炸裂して石礫を撒き散らす地属性の爆弾（半径3.75m・110ダメージ）。', { dmg: 110, r: 3.75, fuse: 1.4 }],
     ['g_shatter', 'grenade', 'シールド粉砕弾', '💠', 'epic', 280, 'シールドに×20のダメージ（半径7m・60ダメージ）。', { dmg: 60, r: 7, fuse: 1.2, shieldMul: 20, emp: true }],
     ['g_dyna', 'grenade', 'ダイナマイト束', '🧨', 'rare', 230, '長い導火線の後、大爆発する（半径7.5m・420ダメージ）。', { dmg: 420, r: 7.5, fuse: 2.6 }],
+    // (impact: it breaks on what it meets first. bane: the seconds its mark lasts - combat.js C.BANE. Left out of the grenades' blast
+    // and shield rules below: it is no blast and does no damage)
+    ['g_bane', 'grenade', '災いの小瓶', '🥀', 'legendary', 340, '割れて黒い雫を撒く（半径6m）。浴びた敵は20秒間、受けるダメージ+40%。守護者にも効く。ダメージは与えない。', { dmg: 0, r: 6, fuse: 3, impact: true, bane: 20 }],
     // the body's own (the healing ones are gone: the flask, js/flask.js, is the one way to mend in a run)
     ['h_troll', 'heal', 'トロールの心臓', '🫀', 'legendary', 320, '最大HP+15（永続）。', { maxHp: 15 }],
     ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '死亡時にHP全快で復活する（持っていれば自動で使う）。', { revive: true }],
@@ -25,7 +28,11 @@
     ['u_plate', 'util', '鎧板', '🛡️', 'epic', 280, 'オーバーシールド+50。', { os: 50 }],
     ['u_iron', 'util', '鉄皮の薬', '🪨', 'uncommon', 130, '10秒間、被ダメ-30%。', { temp: { armor: 0.3 }, dur: 10 }],
     ['u_invis', 'util', '透明薬', '👻', 'rare', 190, '8秒間透明になり、敵に狙われなくなる（同じ場所から撃ち続けると見つかる）。', { invis: 8 }],
+    // (rekindle: every skill's and the ultimate's cooldown to 0 - abilities.js; not drunk while none of them is cooling down)
+    ['u_spirit', 'util', '再燃の火酒', '🍶', 'legendary', 360, '喉を焼く古い火酒。すべてのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
     // repair kit: not a pocket item - it is dragged onto an armour piece on the inventory screen (see js/invui.js)
+    // the chisel: a bag tool as the repair kit is, dropped on a weapon - one rarity up, as a bench's parts do (parts.js PT.lift)
+    ['u_chisel', 'util', '名工の鏨', '⚒️', 'legendary', 900, '名工が遺した古い鏨。インベントリで武器へドラッグ＆ドロップして使う。対象の武器の格を一つ上げる（レジェンダリーまで）。', { chisel: true }],
     ['u_repair', 'util', '名工の補修具', '🛠️', 'epic', 380, '名工が遺した携帯用の補修具。インベントリで防具へドラッグ＆ドロップして使う。対象の防具の耐久を+150修復する（最大値まで）。', { repair: 150 }],
   ];
   G.ITEMS = IT.map(([id, cat, name, icon, rarity, price, desc, data]) => ({ id, cat, name, icon, rarity, price, desc, data, kind: 'item' }));
@@ -50,7 +57,7 @@
   G.GRENADE_RADIUS_MUL = 1.6; G.GRENADE_SHIELD_MUL = 3;
   G.GRENADE_SELF = 0.05; // what your own grenade (and a teammate's) does to you inside its blast: 5% of its damage (combat.js, coop/fxsync.js)
   for (const it of G.ITEMS) {
-    if (it.cat !== 'grenade' || !it.data) continue;
+    if (it.cat !== 'grenade' || !it.data || it.data.bane) continue;
     const d = it.data;
     if (d.r) { d.r = Math.round(d.r * G.GRENADE_RADIUS_MUL * 10) / 10; it.desc = it.desc.replace(/半径(\d+(?:\.\d+)?)m/g, () => `半径${d.r}m`); }
     d.shieldMul = (d.shieldMul || 1) * G.GRENADE_SHIELD_MUL;
@@ -61,8 +68,8 @@
   // items that work just by being carried (e.g. the fairy bottle) take no key slot at all
   for (const it of G.ITEMS) if (it.data && it.data.revive) { it.passive = true; it.slot = 'passive'; }
   // the bag tools take no key slot either: they stay in the bag (1x2 cells) and are used by dropping them on what they work on
-  // (the repair kit on an armour piece: js/invui.js)
-  for (const it of G.ITEMS) if (it.data && it.data.repair) { it.kit = true; it.slot = 'kit'; it.sub = 'tool'; it.size = [1, 2]; }
+  // (the repair kit on an armour piece, the chisel on a weapon: js/invui.js)
+  for (const it of G.ITEMS) if (it.data && (it.data.repair || it.data.chisel)) { it.kit = true; it.slot = 'kit'; it.sub = 'tool'; it.size = [1, 2]; }
   G.passiveItems = (P) => Object.keys(P.inv).filter((id) => P.inv[id] > 0 && G.ITEM_BY_ID[id] && G.ITEM_BY_ID[id].passive);
   G.ITEM_CAP = 9;
 

@@ -630,7 +630,7 @@
     if (w.startsWith('as:')) { const [, i, sl] = w.split(':'); const g = slotW(i), id = g && g.atts && g.atts[sl]; return id ? IV.make('att', id, 1) : null; }
     const c = contOf(w); return (c && c.items.find((o) => String(o.uid) === sel.uid)) || null;
   }
-  const KIND_NAME = (it, d) => ({ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品' : d.kit ? '補修具' : '消耗品', armor: '防具・' + ((G.ARMOR_SLOT_BY_ID[d.slot] || {}).name || ''), valuable: '金品', att: 'アタッチメント', part: '武器の部品', melee: '近接武器', gun: d.cat || '銃' }[it.type] || '');
+  const KIND_NAME = (it, d) => ({ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品' : d.kit ? (d.data.chisel ? '道具' : '補修具') : '消耗品', armor: '防具・' + ((G.ARMOR_SLOT_BY_ID[d.slot] || {}).name || ''), valuable: '金品', att: 'アタッチメント', part: '武器の部品', melee: '近接武器', gun: d.cat || '銃' }[it.type] || '');
   function cardHTML() {
     const MB = !!window.G_MOBILE;
     // (a phone: a gun or the melee weapon chosen shows its sockets here, as its row has no room for them)
@@ -866,8 +866,26 @@
     if (t.grid && t.key === 'bag') return IV.under(P.bag, it, t.cx, t.cy, rot).find((o) => o.type === 'armor') || null;
     return null;
   }
-  // the bag tools are the repair kits (dropped on a piece of armour)
-  const isRepair = (it) => IV.isKit(it);
+  // the bag tools: the repair kit (dropped on a piece of armour) and the chisel (dropped on a weapon)
+  const isRepair = (it) => IV.isRepairKit(it);
+  // the weapon under a held chisel, as one of parts.js PT.arms: a gun's box (or one of its sockets), the melee weapon's, a weapon lying
+  // in the bag under the cell it is dropped on. null: a weapon's place with nothing to raise in it; undefined: no weapon's place
+  function chiselArm(t, it, rot) {
+    if (!t || !G.Parts) return undefined;
+    const arms = G.Parts.arms();
+    let w = null;
+    if (t.wslot !== undefined) w = G.weapons.gunSlots()[t.wslot] || null;
+    else if (t.melee) w = P.melee;
+    else if (t.as) w = slotW(t.as.split(':')[0]) || null;
+    else if (t.grid && t.key === 'bag') { const o = IV.under(P.bag, it, t.cx, t.cy, rot).find((q) => q.type === 'gun' || q.type === 'melee'); if (!o) return undefined; return arms.find((a) => a.it === o) || null; }
+    else return undefined;
+    return (w && arms.find((a) => a.w === w)) || null;
+  }
+  function chiselOn(f, it, a) {
+    const why = G.Parts ? G.Parts.chisel(a, it, f.from) : '武器がない';
+    if (why) { G.sfx.ui('deny'); G.ui.toastSmall(`⚒️ ${a ? a.def.name + '：' : ''}${why}`); }
+    render();
+  }
   function mend(f, it, piece) {
     const d = G.ARMOR_BY_ID[piece.id], gain = IV.useKit(P, it, f.from, piece);
     if (gain < 0) { G.sfx.ui('deny'); G.ui.toastSmall(`🛠️ ${d.name} は傷んでいない（耐久は最大）`); }
@@ -883,6 +901,7 @@
     if (it.type === 'att' && isMine(f.from)) { equipAtt(it); return; }
     if (!isMine(f.from)) { quickMove(f); return; }
     if (isRepair(it)) { const w = worstWorn(); if (w) mend(f, it, w); else { G.sfx.ui('deny'); G.ui.toastSmall('🛠️ 修復が必要な防具は装備していない（インベントリの防具にもドラッグで使える）'); } return; }
+    if (IV.isChisel(it)) { G.sfx.ui('deny'); G.ui.toastSmall('⚒️ 格を上げたい武器へドラッグして使う'); return; }
     if (usable(it)) { UIV.close(); G.abilities.useItemId(it.id); return; }
     if (IV.openCont) quickMove(f);
   }
@@ -981,6 +1000,15 @@
     if (f.wslot !== undefined) { add(`.iv-wbox[data-wslot]:not([data-wslot="${f.wslot}"])`); return; }
     if (f.sk !== undefined) { for (let k = 1; k < P.skills.length; k++) if (k !== f.sk) add(`.iv-sk[data-sk="${k}"]`); return; }
     const it = f.it; if (!it) return;
+    if (IV.isChisel(it)) { // the chisel: the weapons that can still go up light up (in hand, the melee weapon, the ones in the bag)
+      if (G.Parts) for (const a of G.Parts.arms()) {
+        if (G.Parts.chiselWhy(a)) continue;
+        if (a.it) add(`.iv-it[data-where="bag"][data-uid="${a.it.uid}"]`);
+        else if (a.kind === 'melee') add('.iv-wbox[data-melee]');
+        else { const i = G.weapons.gunSlots().indexOf(a.w); if (i >= 0) add(`.iv-wbox[data-wslot="${i}"]`); }
+      }
+      return;
+    }
     if (IV.isKit(it)) { // a repair kit: only the pieces that are actually worn down light up (worn ones and the ones lying in the bag)
       for (const k in P.equip) { const p = P.equip[k]; if (p && IV.durFrac(p) < 0.995) add(`.iv-eq[data-eq="${k}"]`); }
       for (const p of P.bag.items) if (p.type === 'armor' && IV.durFrac(p) < 0.995) add(`.iv-it[data-where="bag"][data-uid="${p.uid}"]`);
@@ -1005,7 +1033,8 @@
   // a bag tool in hand: one line beside the cursor on where it goes (or that there is nothing to use it on)
   function kitGuide(it) {
     const n = root.querySelectorAll('.iv-glow').length, g = document.createElement('div'); g.className = 'iv-kitguide';
-    g.innerHTML = n ? `<span>🛠️ 光っている防具へ落とすと<b>耐久+${IV.kitPower(it)}</b></span>` : '<span>🛠️ 傷んでいる防具がない</span>';
+    if (IV.isChisel(it)) g.innerHTML = n ? '<span>⚒️ 光っている武器へ落とすと<b>格が一つ上がる</b></span>' : '<span>⚒️ 格を上げられる武器がない</span>';
+    else g.innerHTML = n ? `<span>🛠️ 光っている防具へ落とすと<b>耐久+${IV.kitPower(it)}</b></span>` : '<span>🛠️ 傷んでいる防具がない</span>';
     if (!n) g.classList.add('no');
     document.body.appendChild(g); return g;
   }
@@ -1136,6 +1165,8 @@
     if (!t) { render(); return; }
     hand(it);
     if (t.ground) { if (f.as) { render(); return; } { const nm = IV.def(it) ? IV.def(it).name : ''; discard(f); if (nm && !noDrop()) G.ui.toastSmall(`🗑️ ${nm} を捨てた`); } return; }
+    // the chisel dropped on a weapon (its box, a socket of it, or a weapon in the bag) raises it instead of moving
+    if (IV.isChisel(it) && isMine(f.from)) { const a = chiselArm(t, it, rot); if (a !== undefined) { chiselOn(f, it, a); return; } }
     // a part dropped anywhere on a gun's box (even on the wrong little socket) goes into the socket it belongs to
     if (t.as && t.as[0] !== 'm' && it.type === 'att' && G.ATT_BY_ID[it.id] && !(f.as && f.as.w === G.weapons.gunSlots()[+t.as.split(':')[0]])) t = { wslot: +t.as.split(':')[0] };
     if (t.melee && it.type === 'att') t = { as: 'm:core' }; // (a part dropped on the melee weapon's box goes to its core socket)
@@ -1237,6 +1268,7 @@
     if (f.as) { popMenu(opts.map(([l, fn]) => [l, () => { if (stillThere(f)) fn(); else { G.sfx.ui('deny'); render(); } }]), e); return; }
     if (isMine(f.from) && usable(it)) opts.push(['🍶 使う', () => { UIV.close(); G.abilities.useItemId(it.id); }]);
     if (isMine(f.from) && usable(it) && P.itemCount(it.id) > 1) { const n = P.itemCount(it.id); opts.push([`🍶 まとめて使う（×${n}）`, () => { UIV.close(); G.abilities.queueUse(it.id, n); }]); }
+    if (isMine(f.from) && IV.isChisel(it) && G.Parts) for (const a of G.Parts.arms()) if (!G.Parts.chiselWhy(a)) opts.push([`⚒️ 格を上げる：${a.where} ${a.def.name}`, () => chiselOn(f, it, a)]);
     if (isMine(f.from) && isRepair(it)) { const w = worstWorn(), wd = w && G.ARMOR_BY_ID[w.id]; if (w) opts.push([`🛠️ 最も傷んだ防具を修復：${wd.name} ${Math.ceil(IV.durOf(w))}/${IV.durMax(w)}`, () => mend(f, it, w)]); }
     if (it.type === 'armor' && !f.eq) opts.push(['🛡️ 装備する', () => { IV.equip(P, it, f.from); render(); }]);
     if (IV.isArm(it)) opts.push([`${it.type === 'gun' ? '🔫' : '🗡️'} 装備する${it.type === 'gun' && P.weapons.length >= P.stats.weaponSlots ? '（持っている銃と入れ替え）' : it.type === 'melee' && P.melee && P.melee.id !== (G.BARE_MELEE || 'fists') ? '（今の近接武器と入れ替え）' : ''}`, () => { if (GM.equipArm(it, f.from)) G.sfx.mech('switch'); else G.sfx.ui('deny'); render(); }]);
@@ -1312,7 +1344,7 @@
       return G.StatusUI.gunTip(w) + `<div class="ivt-v">ダブルクリック／武器枠へドラッグで装備　売値 ${U.fmt(IV.value(it))}🪙</div>`;
     }
     const rar = G.RARITY[d.rarity];
-    let out = body ? '' : `<div class="ivt-h" style="color:${R(d.rarity)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${rar ? rar.name : ''} · ${{ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品（常時効果）' : d.kit ? '補修具（防具へドラッグして使う）' : '消耗品', armor: '防具', valuable: '金品（売却専用）', att: 'アタッチメント', part: `武器の部品（取ると部品の欄へ・枠を取らない）`, melee: `近接武器（${d.cat}）` }[it.type]}${it.n > 1 ? ` · ×${it.n}` : ''}</div>`;
+    let out = body ? '' : `<div class="ivt-h" style="color:${R(d.rarity)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${rar ? rar.name : ''} · ${{ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品（常時効果）' : d.kit ? (d.data.chisel ? '道具（武器へドラッグして使う）' : '補修具（防具へドラッグして使う）') : '消耗品', armor: '防具', valuable: '金品（売却専用）', att: 'アタッチメント', part: `武器の部品（取ると部品の欄へ・枠を取らない）`, melee: `近接武器（${d.cat}）` }[it.type]}${it.n > 1 ? ` · ×${it.n}` : ''}</div>`;
     { const tg = G.Elem.itemTag(it), core = it.gun && it.gun.atts && it.gun.atts.core && G.ATT_BY_ID[it.gun.atts.core];
       if (tg) out += `<div class="ivt-r">${G.Elem.chip(tg)} <span style="color:var(--dim)">${core && !d.el ? `${core.icon} ${U.esc(core.name)}を装着中` : it.type === 'item' ? '当たった敵に付く' : it.type === 'att' && d.slot === 'core' ? '装着した武器の攻撃に付く' : it.type === 'att' ? '状態異常と一緒に付く' : '攻撃に付く'}</span></div>`; }
     if (it.type === 'armor') {

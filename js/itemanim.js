@@ -9,7 +9,7 @@
 
   // which animation each item uses (its length and the moment its effect lands come from this)
   const KIND = {
-    h_water: 'drink', u_rage: 'drink', u_iron: 'drink', u_focus: 'drink', u_invis: 'drink', h_fairy: 'drink',
+    h_water: 'drink', u_spirit: 'drink', u_rage: 'drink', u_iron: 'drink', u_focus: 'drink', u_invis: 'drink', h_fairy: 'drink',
     h_troll: 'eat', h_herb: 'eat', u_berserk: 'eat',
     u_plate: 'plate',
     flask: 'drink',   // (the flask, js/flask.js)
@@ -88,6 +88,7 @@
       rubber: mk({ color: 0x1e1b18, roughness: 0.75 }), ink: mk({ color: 0x14110e, roughness: 0.6 }), dark: mk({ color: 0x0c0a08, roughness: 1 }),
       // stoneware glazed and bare, cork, sealing wax, string
       glaze: mk(Object.assign({ color: 0xffffff, roughness: 1, metalness: 0 }, sf(it('saltGlaze')))),   // (salt glaze: mottled, its skin like orange peel)
+      glazeBk: mk(Object.assign({ color: 0x15110e, roughness: 0.22, metalness: 0 }, poly ? { normalMap: poly.normalMap, normalScale: new THREE.Vector2(0.35, 0.35) } : {})),   // (the spirit's bottle: near black)
       glazeDk: mk(Object.assign({ color: 0x2c1a10, roughness: 0.26, metalness: 0 }, poly ? { normalMap: poly.normalMap, normalScale: new THREE.Vector2(0.3, 0.3) } : {})),
       clay: mk(Object.assign({ color: 0xa4856a, roughness: 1 }, sf(rock))),
       cork: mk(Object.assign({ color: 0x8e6c48, roughness: 1 }, sf(hide))),
@@ -580,7 +581,8 @@
       if (tg) { g.userData.liq = tg.liq || null; g.userData.cork = (tg['m:cork'] || []).concat(tg['m:wax'] || [], tg.cap ? [tg.cap] : []); }
       // the flask: filled to the draughts left in it (a share for each it holds); the three swallows of a draught take one share down
       if (id === 'flask' && g.userData.liq && G.Flask) { const mx = Math.max(1, G.Flask.max()), n = Math.max(0, Math.min(mx, G.Flask.count())), lq = g.userData.liq; lq.userData.base = n / mx; lq.scale.y = Math.max(0.001, lq.userData.base); lq.visible = n > 0; g.userData.gulp = n > 0 ? 1 / (3 * n) : 0; }
-      else { const lm = liqMat(id); cyl(g, M.glass, 0.028, 0.11); g.userData.liq = cyl(g, lm, 0.024, 0.08, 0, -0.012); g.userData.liq.userData.base = 0.08; cyl(g, M.glass, 0.012, 0.04, 0, 0.07); cyl(g, M.cork, 0.013, 0.018, 0, 0.095); }
+      // (a draught with no shape in gfx.js: a plain bottle)
+      else if (!tg) { const lm = liqMat(id); cyl(g, M.glass, 0.028, 0.11); g.userData.liq = cyl(g, lm, 0.024, 0.08, 0, -0.012); g.userData.liq.userData.base = 0.08; cyl(g, M.glass, 0.012, 0.04, 0, 0.07); cyl(g, M.cork, 0.013, 0.018, 0, 0.095); }
     } else if (kind === 'eat') {
       const FG = G.GFX && G.GFX.foeGeo;
       if (id === 'h_troll') { if (!putG(g, 'heart')) { sph(g, M.heart, 0.05, 0.06, 0.045); cyl(g, M.heart, 0.012, 0.04, 0.015, 0.05); } }
@@ -614,7 +616,7 @@
   // an item as it is shown in the world - on a shop's stand, lying on the ground - rather than in the hand: its own shape (the tools
   // have shapes of their own here), grown from its true size by k (between min and max across) or fitted to fit across, its
   // middle at the origin; lie: laid down on its side if it stands taller than it is wide, its foot at y = 0. null for what has none
-  const SHOWN = { u_repair: 'toolRoll' };
+  const SHOWN = { u_repair: 'toolRoll', u_chisel: 'chisel' };
   IA.display = function (id, o) {
     mats(); o = o || {};
     const it = G.ITEM_BY_ID[id]; if (!it) return null;

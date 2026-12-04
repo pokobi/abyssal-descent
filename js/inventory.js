@@ -79,10 +79,13 @@
   };
   // repair kit (u_repair): +150 durability on one armour piece, dropped on it in the inventory screen. returns the points restored, or -1 when the piece is not worn down
   IV.isKit = (it) => !!it && it.type === 'item' && !!(G.ITEM_BY_ID[it.id] && G.ITEM_BY_ID[it.id].kit);
+  // the two bag tools: the repair kit (on armour) and the chisel (on a weapon: parts.js PT.lift)
+  IV.isRepairKit = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.repair;
+  IV.isChisel = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.chisel;
   IV.kitPower = (it) => (G.ITEM_BY_ID[it.id] && G.ITEM_BY_ID[it.id].data.repair) || 150;
   IV.kitGain = (kit, piece) => (IV.durFrac(piece) >= 0.995 ? 0 : Math.min(IV.kitPower(kit), IV.durMax(piece) - IV.durOf(piece)));
   IV.useKit = function (P, kit, from, piece) {
-    if (!IV.isKit(kit) || !piece || piece.type !== 'armor') return -1;
+    if (!IV.isRepairKit(kit) || !piece || piece.type !== 'armor') return -1;
     const gain = IV.kitGain(kit, piece); if (gain <= 0) return -1;
     piece.dur = IV.durOf(piece) + gain;
     if (mended(piece)) P.recalc();
@@ -243,6 +246,7 @@
     if ((c.kind === 'bag' || c.kind === 'spec') && G.save) {
       // the first repair kit ever picked up: one quiet line on how it is used (the item card keeps its short hint)
       if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ 名工の補修具：インベントリで防具にドラッグして耐久を修復');
+      if (it.type === 'item' && it.id === 'u_chisel' && !G.save.data.codex.items.u_chisel && G.ui && G.ui.toastSmall) G.ui.toastSmall('⚒️ 名工の鏨：インベントリで武器にドラッグして格を一つ上げる');
       G.save.mark('items', it.id);
     }
     if (it.n <= 0) { IV.changed(c); return 0; }

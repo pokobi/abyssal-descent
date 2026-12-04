@@ -1872,6 +1872,7 @@
       if (S.stun > 0 && !(S.frozen > 0)) want(0xffe040, 0.7);
       if (S.slow > 0 || S.shellSlow > 0) addT(0.0, 0.02, 0.05, 1);
       if (S.mark > 0) { addT(0.3, 0.035, 0.02, pulse); want(0xff4040, 0.5); }
+      if (S.bane > 0) { addT(-0.08, -0.1, -0.1, 1); want(0x2a0608, 0.6); }   // (災い: darkened, a little towards old blood)
       if (S.fear > 0) { addT(0.11, 0.115, 0.13, 0.7 + 0.3 * Math.sin(gt * 13 + ph)); want(0x8040c0, 0.6); }   // (blanched)
       { const ck = S.frozen > 0 ? 'rime' : S.poison > 0 ? 'poison' : S.frost > 0 ? 'frost' : null; if (ck !== (this._coatK || null)) this.coat(ck); }
       for (const mat of m.M.all) {
@@ -1919,6 +1920,8 @@
       } else if (this._daub) this._daub.visible = false;
       // marked: blood running down it; afraid: it is pale, and its breath comes fast in grey puffs
       if (S.mark > 0 && R() < dt * 9) G.fx.drops.spawn(p.x + rx() * 0.5, p.y + h * (0.45 + R() * 0.4), p.z + rx() * 0.5, 0, -0.3, 0, 0.6, 0.028, 0.34, 0.02, 0.015, 9.8, 0.3, 0.06);
+      // 災い (the phial of ill): black drops running off it from its shoulders down, slow and thick
+      if (S.bane > 0 && R() < dt * 11) G.fx.drops.spawn(p.x + rx() * 0.6, p.y + h * (0.55 + R() * 0.4), p.z + rx() * 0.6, 0, -0.2, 0, 0.8, 0.032, 0.05, 0.02, 0.025, 7, 0.55, 0.06);
       if (S.fear > 0 && R() < dt * 12) { const f = this.yaw || 0; G.fx.norm.spawn(p.x + Math.sin(f) * r * 0.6, p.y + h * 0.88, p.z + Math.cos(f) * r * 0.6, Math.sin(f) * 1.2 + (R() - 0.5) * 0.4, 0.2, Math.cos(f) * 1.2 + (R() - 0.5) * 0.4, 0.9, 0.18, 0.75, 0.74, 0.76, 0.78, 0.6, -0.15, 2); }
       if (this.cursedRing) { this.cursedRing.rotation.z -= dt * 0.8; this.cursedRing.material.opacity = 0.35 + 0.15 * Math.sin(gt * 3 + (this.phase || 0)); }
     }
@@ -2401,7 +2404,7 @@
       sty(b.dd, 'display', C.defDownOf && C.defDownOf(e) > 0 ? '' : 'none'); // 防御ダウン: the cracked shield while it lasts
       if (e.maxShield > 0) sty(b.sfl, 'width', (e.shield / e.maxShield * 100).toFixed(1) + '%');
       const s = e.st, R = (n) => ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ', 'XIII'][Math.min(13, Math.max(1, n || 1))] || 'Ⅰ'; let icons = '';
-      if (s.burn > 0) icons += '🔥' + R(s.burnLv || 1) + ' '; if (s.frost > 0 || s.frozen > 0) icons += (s.frozen > 0 ? '🧊' : '❄️' + R(s.frostStacks || 1)) + ' '; if (s.poison > 0) icons += '☠️' + R(s.poisonStacks || 1) + ' '; if (s.shock > 0) icons += '⚡' + R(s.shockLv || 1) + ' '; if (s.stun > 0) icons += '💫'; if (!e.boss && G.game.time < (e.stunImmuneUntil || 0)) icons += '🛡️'; if (s.slow > 0 || s.shellSlow > 0) icons += '🐌'; if (s.mark > 0) icons += '🎯'; if (s.fear > 0) icons += '😱';
+      if (s.burn > 0) icons += '🔥' + R(s.burnLv || 1) + ' '; if (s.frost > 0 || s.frozen > 0) icons += (s.frozen > 0 ? '🧊' : '❄️' + R(s.frostStacks || 1)) + ' '; if (s.poison > 0) icons += '☠️' + R(s.poisonStacks || 1) + ' '; if (s.shock > 0) icons += '⚡' + R(s.shockLv || 1) + ' '; if (s.stun > 0) icons += '💫'; if (!e.boss && G.game.time < (e.stunImmuneUntil || 0)) icons += '🛡️'; if (s.slow > 0 || s.shellSlow > 0) icons += '🐌'; if (s.mark > 0) icons += '🎯'; if (s.bane > 0) icons += '🥀'; if (s.fear > 0) icons += '😱';
       if (b.icons !== icons) { b.icons = icons; b.st.textContent = icons; }
       // the element on it (element.js): an icon with a ring for the time left; one it was born with gets a double ring and colours the bar's frame
       { const EL = G.Elem, au = EL && EL.auraOf(e); const key = au ? au + (e.auFix ? '!' : '') : '';

@@ -203,8 +203,12 @@
       const list = specOrder(), lan = P.revives > 0 ? `${G.K('interact')} で魂の灯火を燃やして起きる（残り ${P.revives}灯）` : '';
       let h;
       if (!list.length) {
-        if (!lan) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
-        h = `全員が倒れている<small>${lan}</small>`;
+        // (nobody to watch: the view goes back to where you fell - it was left over the teammate watched last)
+        G.camera.position.x = P.pos.x; G.camera.position.z = P.pos.z;
+        // (everyone down: a lantern burns by itself after a moment, host.js checkWipe - yours by the key before that, or a teammate's)
+        const theirs = [...K.players.values()].some((p) => p.id !== K.id && p.rev > 0);
+        if (!lan && !theirs) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
+        h = `全員が倒れている<small>${lan ? lan + '<br>押さなくても、まもなく灯火の多い者の灯火が燃える' : 'まもなく仲間の魂の灯火が燃える'}</small>`;
       } else {
         const rp = list[specI % list.length], c = G.camera, yaw = rp.yaw;
         c.position.set(rp.pos.x + Math.sin(yaw) * 3.4, rp.pos.y + 2.5, rp.pos.z + Math.cos(yaw) * 3.4);

@@ -193,23 +193,27 @@
   // ---------------- falling ----------------
   // No restart of the area here. Down, a soul lantern is yours to burn or keep: the key burns one and you stand up where you fell
   // (K.lantern; team.js reads the key and says so on the screen); left alone you wait for a teammate's hand - the lantern kept - or the
-  // next area. (It used to burn by itself after 3 s.) Everyone down with no lantern left = the run ends.
+  // next area. (It used to burn by itself after 3 s.) Everyone down with no lantern left = the run ends. Everyone down with a lantern
+  // left somewhere: nobody can get anybody up, so after a moment the host has the one with the most burn one (host.js checkWipe, 'lan').
   K.onDown = function () {
     const P = G.player;
     G.sfx.death();
     G.weapons.hidden(true);
     K.sendSelf();
     K._downAt = performance.now();
-    if (P.revives > 0) K.msg(`倒れた — ${G.K('interact')} で魂の灯火を燃やして起きる（残り ${P.revives}灯）。待てば仲間が起こせる`);
+    const up = [...K.players.values()].some((p) => p.id !== K.id && !p.dead); // (is anyone left standing to get you up?)
+    if (P.revives > 0) K.msg(`倒れた — ${G.K('interact')} で魂の灯火を燃やして起きる（残り ${P.revives}灯）${up ? '。待てば仲間が起こせる' : ''}`);
     else K.msg('倒れた — 仲間に起こしてもらうか、次のエリアで復帰する');
   };
   // the lantern burned by your own hand (not in the first moment of the fall: a key held or hammered in the fight is not a choice)
-  K.lantern = function () {
+  // (forced: everyone is down and this lantern is the one that burns - no key, no first moment to wait out)
+  K.lantern = function (forced) {
     const P = G.player;
-    if (!K.live || !P.dead || !(P.revives > 0) || performance.now() - (K._downAt || 0) < 1200) return false;
-    K.rise(P.pos, P.stats.maxHp, true); K.msg(`魂の灯火を燃やして起き上がった。残り ${P.revives}灯`);
+    if (!K.live || !P.dead || !(P.revives > 0) || (!forced && performance.now() - (K._downAt || 0) < 1200)) return false;
+    K.rise(P.pos, P.stats.maxHp, true); K.msg(`${forced ? '全員が倒れた — 魂の灯火が燃えて' : '魂の灯火を燃やして'}起き上がった。残り ${P.revives}灯`);
     return true;
   };
+  K.handlers.lan = function () { if (K.role !== 'host') K.lantern(true); };
   K.rise = function (pos, hp, lantern) {
     const P = G.player;
     if (lantern) { P.revives--; if (GM().run) GM().run.lanterns = (GM().run.lanterns || 0) + 1; } // (a lantern spent: the 功績 of a clear without one, meta.js)

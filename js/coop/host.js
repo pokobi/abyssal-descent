@@ -470,11 +470,25 @@
     K.onLeave = function () { if (GM.run) checkWipe(); };
 
     // ---------------- what is sent, and how often ----------------
-    function checkWipe() {
-      if (!K.live || !P.dead || P.revives > 0) return;
-      for (const rp of K.players.values()) if (rp.id !== 0 && (!rp.dead || rp.rev > 0)) return;
-      K.send({ t: 'wipe' });
-      K.ended('全滅', `エリア ${GM.area} で倒れた`);
+    // everyone down: with no lantern left anywhere the run ends. With one left, nobody can get anybody up and waiting is no choice:
+    // after ALL_DOWN seconds the one with the most lanterns burns one (the first of equals; anyone may burn its own before that by the
+    // key) and can then get the others up by hand
+    const ALL_DOWN = 4;
+    let allDownT = 0;
+    function checkWipe(dt) {
+      if (!K.live || !P.dead) { allDownT = 0; return; }
+      let who = -1, most = 0;
+      if (P.revives > 0) { who = 0; most = P.revives; }
+      for (const rp of K.players.values()) {
+        if (rp.id === 0) continue;
+        if (!rp.dead) { allDownT = 0; return; }
+        if (rp.rev > most) { most = rp.rev; who = rp.id; }
+      }
+      if (who < 0) { allDownT = 0; K.send({ t: 'wipe' }); K.ended('全滅', `エリア ${GM.area} で倒れた`); return; }
+      allDownT += dt || 0;
+      if (allDownT < ALL_DOWN) return;
+      allDownT = 0;
+      if (who === 0) K.lantern(true); else K.send({ t: 'lan' }, who);
     }
     let snapT = 0, objT = 0;
     K.onNet = function (dt) {
@@ -484,7 +498,7 @@
       snapT -= dt;
       if (snapT <= 0) { snapT = 0.066; K.sendEnemies(); K.sendBoss(); }
       objT -= dt;
-      if (objT <= 0) { objT = 0.4; sendObjective(); checkWipe(); }
+      if (objT <= 0) { objT = 0.4; sendObjective(); checkWipe(0.4); }
       helpAltars(); // (every beat: a circle a guest stands in fills smoothly, not in steps)
       sendEnrage(dt);
       if (GM.areaCleared && !K._cleared) { K._cleared = true; K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }); }

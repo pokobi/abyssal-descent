@@ -44,7 +44,13 @@ const PORT = +process.env.COOP_PORT || 8831;
     await g.until('G.game.area === 2', 15000);
     check(await g.eval('G.player.dead === false && G.player.hp > 1'), 'the next area brings the guest back');
     await sleep(3400);
-    await h.eval(`G.player.revives = 0; ${hit}`);
+    // everyone down, a lantern left: nobody can get anybody up - after a moment the one with the most burns one by itself
+    await h.eval(`G.player.revives = 1; ${hit}`);
+    await g.eval(`G.player.revives = 2; ${hit}`);
+    await g.until('G.player.dead === false', 12000);
+    check(await g.eval('G.player.revives === 1') && await h.eval('G.player.dead === true && G.player.revives === 1'), 'everyone down: the one with the most lanterns burns one, the other keeps its own');
+    await sleep(3400);
+    await h.eval('G.player.revives = 0; 1');
     await g.eval(`G.player.revives = 0; ${hit}`);
     await g.until("document.getElementById('coop-back').textContent.includes('全滅')", 8000);
     await h.until("document.getElementById('coop-back').textContent.includes('全滅')", 8000);

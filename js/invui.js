@@ -63,8 +63,18 @@
     const was = shown; shown = true;
     if (!was) TAB = 'inv'; // (every opening shows the things first)
     G.sfx.ui('open'); G.ui.showInteract(null); G.ui.holdRing(-1);
+    if (!was) document.querySelectorAll('#toasts > .toast').forEach((n) => n.classList.add('iv-hush')); // (what was said before: not over the screen)
+    hushHints();
     try { render(); } finally { parkRoot(false); }
   };
+  // a hint toast (💡 ...) said while the screen is open is kept off it too (the screen's own toasts stay)
+  let hushObs = null;
+  function hushHints() {
+    const box = document.getElementById('toasts');
+    if (hushObs || !box || typeof MutationObserver === 'undefined') return;
+    hushObs = new MutationObserver((recs) => { if (!shown) return; for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1 && (/💡/.test(n.textContent || '') || n.querySelector('[data-ic*="💡"], [data-ic="light-bulb"]'))) n.classList.add('iv-hush'); });
+    hushObs.observe(box, { childList: true });
+  }
   function onResize() { if (shown && !drag) render(); }
   // build the screen once, silent and parked (the looting view, then the Tab view, which stays on the page), so the first real
   // opening only patches in what changed since. Called once per page from G.Warm.ui(), when the first run starts.
@@ -125,7 +135,16 @@
     try {
       // (at least six frames drawn, the time limit counted from the first: the area's own warm-up can hold the first frame for seconds)
       for (let i = 0, quick = 0, last = 0, tf = 0; (i < 6 || quick < 3) && !done; i++) { await frame(); const t = performance.now(); if (!tf) tf = t; quick = last && t - last < 30 ? quick + 1 : 0; last = t; if (i >= 5 && t - tf > 3000) break; }
-    } finally { end(); }
+      // then the other two tabs, two frames each, the same way (their first showing drew the panels' type and frames for the first time)
+      for (const t of ['stat', 'boon']) {
+        if (done || shown) break;
+        TAB = t; G.sfx.ui = () => {};
+        try { render(); } catch (e) { console.warn('inventory ghost (' + t + ') failed', e); } finally { G.sfx.ui = sfxUi; }
+        await frame(); await frame();
+      }
+      // (and back on 持ち物, drawn once more, so the first real opening finds the screen as it will show it)
+      if (TAB !== 'inv' && !done && !shown) { TAB = 'inv'; G.sfx.ui = () => {}; try { render(); } catch (e) { /* the opening draws it */ } finally { G.sfx.ui = sfxUi; } await frame(); }
+    } finally { if (!shown) TAB = 'inv'; end(); }
   };
   let ghostEnd = null;
   UIV.endGhost = () => { if (ghostEnd) ghostEnd(); };
@@ -333,16 +352,21 @@
     out.push(`<div class="iv-wbox mel${isSel('w:m', 0) ? ' iv-sel' : ''}" data-melee="1" style="--rc:${R(md.rarity)}"><div class="iv-wh"><kbd>${G.K('w3')}</kbd><span class="wnm"><b style="color:${R(md.rarity)}">${U.esc(md.name)}${G.Elem.badge(m, 'in')}</b><small>${U.esc(md.cat || '')}${md.id === (G.BARE_MELEE || 'fists') ? '・素手' : mfx.length ? ' · ' + U.esc(mfx[0]) : ''}</small></span><span class="wdps"><b>${Math.round(mv.dps)}</b><small>DPS</small></span></div>${pv('melee', md)}${MB ? '' : `<div class="iv-mrow">${meleeCore(m)}${mst}</div>`}</div>`);
     return out.join('');
   }
+  // a skill box's key cap: a long key name ("サイド1", "CTRL", "ホイールクリック") gets a smaller face so it is read whole
+  const skKbd = (key) => {
+    const t = String(key || ''), w = [...t].reduce((a, c) => a + (c.charCodeAt(0) > 0xff ? 2 : 1), 0);
+    return `<kbd${w > 7 ? ' class="kw9"' : w > 4 ? ' class="kw7"' : w > 2 ? ' class="kw4"' : ''}>${U.esc(t).replace(/([^\x00-\xff])(?=[0-9A-Za-z↑↓])/g, '$1<wbr>')}</kbd>`; // (a break offered before the number: サイド / 1)
+  };
   function skillBoxes() {
     const A = G.abilities, out = [];
     P.skills.forEach((sk, i) => {
       const key = G.input.skillKey(i);
-      if (!sk) { out.push(`<div class="iv-sk empty${i === 0 ? ' ult' : ''}" data-sk="${i}"><span class="sb"><kbd>${key}</kbd></span><span class="snm dim">空き</span><span class="sst">—</span></div>`); return; }
+      if (!sk) { out.push(`<div class="iv-sk empty${i === 0 ? ' ult' : ''}" data-sk="${i}"><span class="sb">${skKbd(key)}</span><span class="snm dim">空き</span><span class="sst">—</span></div>`); return; }
       const ready = A.ready(sk), st = sk.maxCharges ? `${sk.charges}/${sk.maxCharges}` : ready ? 'READY' : `${Math.ceil(sk.cd)}s`;
-      out.push(`<div class="iv-sk${i === 0 ? ' ult' : ''}" data-sk="${i}" style="--rc:${R(sk.def.rarity)}"><span class="sb"><kbd>${key}</kbd><span class="sic">${sk.def.icon}${G.Elem.badge(sk.def)}</span><span class="slv">${A.lvHTML(sk)}</span></span><span class="snm">${U.esc(sk.def.name)}</span><span class="sst${ready ? ' ok' : ''}">${st}</span></div>`);
+      out.push(`<div class="iv-sk${i === 0 ? ' ult' : ''}" data-sk="${i}" style="--rc:${R(sk.def.rarity)}"><span class="sb">${skKbd(key)}<span class="sic">${sk.def.icon}${G.Elem.badge(sk.def)}</span><span class="slv">${A.lvHTML(sk)}</span></span><span class="snm">${U.esc(sk.def.name)}</span><span class="sst${ready ? ' ok' : ''}">${st}</span></div>`);
     });
     const pi = P.pileInfo();
-    out.push(`<div class="iv-sk fixed" data-sk="pile" style="--rc:var(--gold2)"><span class="sb"><kbd>${G.input.keyName('crouch')}</kbd><span class="sic">🔨</span><span class="slv">Lv${pi.lvl + 1}</span></span><span class="snm">パイル</span><span class="sst${P.pileReady() ? ' ok' : ''}">${P.pileReady() ? 'READY' : Math.ceil(P.pileCd) + 's'}</span></div>`);
+    out.push(`<div class="iv-sk fixed" data-sk="pile" style="--rc:var(--gold2)"><span class="sb">${skKbd(G.input.keyName('crouch'))}<span class="sic">🔨</span><span class="slv">Lv${pi.lvl + 1}</span></span><span class="snm">パイル</span><span class="sst${P.pileReady() ? ' ok' : ''}">${P.pileReady() ? 'READY' : Math.ceil(P.pileCd) + 's'}</span></div>`);
     return out.join('');
   }
   // the contracted mercenary under the skills: Lv, HP (with the locked part), XP. Hover for the full numbers.
@@ -509,7 +533,7 @@
   function topBar(def, st) {
     const run = GM.run || {}, hall = noDrop(), MB = !!window.G_MOBILE;
     const tabs = TABS.map(([k, n, en]) => `<button class="${k === TAB ? 'on' : ''}" data-tab="${k}">${n}${MB ? '' : `<small>${en}</small>`}</button>`).join('');
-    const keys = MB ? '' : `<span class="iv-tabk"><kbd>${tabKey(-1)}</kbd><kbd>${tabKey(1)}</kbd></span>`;
+    const k1 = tabKey(1), keys = MB ? '' : `<span class="iv-tabk"><kbd>${tabKey(-1)}</kbd>${k1 === tabKey(-1) ? '' : `<kbd>${k1}</kbd>`}</span>`;
     const chips = `${hall ? '<span class="iv-chip">降下口</span>' : `<span class="iv-chip">${MB ? '' : 'エリア '}<b>${G.game.area}</b></span>`}<span class="iv-chip">❤<b>${Math.ceil(P.hp)}</b><small>/${st.maxHp}</small></span>${P.os > 0.5 ? `<span class="iv-chip os">🛡<b>+${Math.ceil(P.os)}</b></span>` : ''}<span class="iv-chip">🛡${MB ? '' : '防御 '}<b>${Math.round(def)}</b></span><span class="iv-chip">⚖${MB ? '' : '重さ '}<b>${(st.weight || 0).toFixed(1)}</b></span>${hall ? '' : `<span class="iv-chip gold">🪙<b>${U.fmt(run.coins || 0)}</b></span>`}`;
     return `<div class="iv-tabs" role="tablist">${tabs}</div>${keys}<div class="iv-chips">${chips}</div>${MB ? '<button class="iv-x" id="iv-x" title="閉じる">✕</button>' : ''}`;
   }

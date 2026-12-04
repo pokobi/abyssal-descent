@@ -1124,8 +1124,10 @@ body.boss-on #objective { display: none; }
 body.inv-loot #inv-ui { background: radial-gradient(ellipse at 60% 45%, rgba(24,18,10,0.86), rgba(4,3,3,0.95) 75%); }
 #inv-ui { pointer-events: auto; }
 #inv-ui.parked, #inv-ui.parked * { pointer-events: none !important; }
-/* messages stay readable above the inventory screen */
-body.inv-open #toasts, body.inv-open #feed, body.inv-open #banner, body.inv-open #item-cards, body.inv-open #gain-host { z-index: 70; }
+/* the screen's own messages stay readable above it; what the HUD was saying before it opened (a hint, the area's banner, the cards
+   of things first picked up, the big pickup notice) is kept out of the way while it is open (invui.js marks the old toasts iv-hush) */
+body.inv-open #toasts, body.inv-open #feed { z-index: 70; }
+body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibility: hidden !important; }
 #inv-ui kbd { display: inline-block; min-width: 1.7em; padding: 0.14em 0.45em 0.1em; text-align: center; font: 700 0.78em/1.2 var(--cin); color: #e8dcc0; border: 1px solid #0a0908; border-radius: 2px; }
 #inv-ui .dim { color: #6e6350; }
 
@@ -1301,7 +1303,12 @@ body.inv-open #toasts, body.inv-open #feed, body.inv-open #banner, body.inv-open
 .iv-sk.ult .sb { box-shadow: inset 0 0 0 1px #f0c060, inset 0 0 14px rgba(240,192,96,0.3), 0 0 0 1px #000; }
 .iv-sk.empty .sb { background: rgba(0,0,0,0.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); }
 .iv-sk.empty, .iv-sk.fixed { cursor: default; }
-.iv-sk .sb kbd { position: absolute; left: 3px; top: 3px; font-size: calc(var(--u) * 11); padding: 1px 4px; min-width: 0; white-space: nowrap; max-width: calc(100% - 6px); overflow: hidden; text-overflow: clip; }
+#inv-ui .iv-sk .sb kbd { position: absolute; z-index: 2; left: 3px; top: 3px; font-size: max(10px, calc(var(--u) * 11)); line-height: 1.15; padding: 1px 4px; min-width: 0; white-space: nowrap; max-width: calc(100% - 6px); overflow: hidden; text-overflow: clip; }
+/* (a long name: the cap runs the box's width, its face smaller, the letters closer) */
+#inv-ui .iv-sk .sb kbd:is(.kw4, .kw7, .kw9) { left: 1px; right: 1px; top: 1px; max-width: none; padding: 1px 0; text-align: center; letter-spacing: -0.05em; overflow: visible; }
+#inv-ui .iv-sk .sb kbd.kw4 { font-size: max(10px, calc(var(--u) * 10.5)); }
+/* (longer still: on two lines rather than cut) */
+#inv-ui .iv-sk .sb kbd:is(.kw7, .kw9) { font-size: max(9px, calc(var(--u) * 9.5)); letter-spacing: -0.03em; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.05; }
 .iv-sk .sic { font-size: calc(var(--u) * 34); line-height: 1; }
 .iv-sk .snm { max-width: 100%; font: 700 calc(var(--u) * 14)/1.15 var(--jp); color: #e2d6bc; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; min-height: 2.3em; }
 .iv-sk .slv { position: absolute; right: 2px; bottom: 2px; font: 700 calc(var(--u) * 11)/1 var(--cin); color: #d8c8a4; padding: 2px 3px 1px; background: rgba(6,5,4,0.85); }

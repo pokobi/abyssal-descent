@@ -179,7 +179,7 @@ html.m #inv-ui .iv-it .iv-dur { left: 3px; right: 3px; bottom: 2px; height: 2px;
 html.m #inv-ui .iv-npm { width: 12px; height: 12px; min-width: 0; min-height: 0; padding: 1px; }
 /* the card: one compact block */
 html.m #inv-ui .iv-card { flex: 1 1 0; min-height: calc(var(--u) * 96); }
-html.m #inv-ui .ivc { gap: calc(var(--u) * 4); padding: calc(var(--u) * 7) calc(var(--u) * 8); font-size: calc(var(--u) * 11.5); line-height: 1.4; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc, #c9a45c) 60%, #000); }
+html.m #inv-ui .ivc { gap: calc(var(--u) * 3); padding: calc(var(--u) * 7) calc(var(--u) * 8); font-size: calc(var(--u) * 11.5); line-height: 1.4; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc, #c9a45c) 60%, #000); }
 html.m #inv-ui .ivc::before { left: 2px; right: 2px; top: 2px; height: 2px; }
 html.m #inv-ui .ivc-h { gap: calc(var(--u) * 8); }
 html.m #inv-ui .ivc-ic { width: calc(var(--u) * 40); height: calc(var(--u) * 40); font-size: calc(var(--u) * 28); }
@@ -187,9 +187,11 @@ html.m #inv-ui .ivc-t { gap: 2px; }
 html.m #inv-ui .ivc-nm { font-size: calc(var(--u) * 15); }
 html.m #inv-ui .ivc-sub { font-size: calc(var(--u) * 11); }
 html.m #inv-ui .ivc-b { gap: 1px; overflow-y: auto; touch-action: pan-y; }
-html.m #inv-ui .ivc-st { margin-bottom: 2px; } html.m #inv-ui .ivc-st > div { padding: 2px 6px; }
+html.m #inv-ui .ivc-st { margin-bottom: 0; } html.m #inv-ui .ivc-st > div { padding: 1px 6px; line-height: 1.2; }
+/* (the durability row whole in the first view of the card, the line height of its figures not under the type's own) */
+html.m #inv-ui .ivc-dur { min-height: 1.35em; } html.m #inv-ui .ivc-dur b { line-height: 1.15; }
 html.m #inv-ui .ivc-st label, html.m #inv-ui .ivc-dur label, html.m #inv-ui .ivc-price label { font-size: calc(var(--u) * 10); }
-html.m #inv-ui .ivc-st b { font-size: calc(var(--u) * 14); } html.m #inv-ui .ivc-st b.jp { font-size: calc(var(--u) * 12); }
+html.m #inv-ui .ivc-st b { font-size: calc(var(--u) * 13); line-height: 1.15; } html.m #inv-ui .ivc-st b.jp { font-size: calc(var(--u) * 12); }
 html.m #inv-ui .ivc-dur b { font-size: calc(var(--u) * 12); } html.m #inv-ui .ivc-dur small { font-size: calc(var(--u) * 10); }
 html.m #inv-ui .ivc-sec { font-size: calc(var(--u) * 10); margin-top: 2px; }
 html.m #inv-ui .ivc .ivt-en { font-size: calc(var(--u) * 12); }

@@ -230,6 +230,18 @@
     return `<div class="sw">${head}<div class="scols"><div class="col">${loadout}</div><div class="col">${abil}</div><div class="col">${right}</div></div><div class="srow">${perks}</div></div>`;
   };
 
+  // the inventory screen's two other tabs (invui.js): 能力値 = what the short sheet held (route, class, stats, armour), laid out across
+  // the width; 加護 = the boons. Nothing here queues a 3D view (the weapon cards' views are queued by the inventory around it).
+  SU.tabHTML = function (which) {
+    P = G.player;
+    const run = G.game.run || {}, hall = !!(G.Lobby && G.Lobby.active);
+    if (which === 'boon') return `<div class="sw iv-stw boon">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div>`;
+    const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
+    const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
+    const facts = `<div class="iv-stfacts"><span>🪔 <b>${P.revives || 0}</b></span>${hall ? '' : `<span>撃破 <b>${run.kills || 0}</b></span>`}</div>`;
+    return `<div class="sw iv-stw stat"><div class="scols"><div class="col">${facts}${hall ? '' : panel('ROUTE', '道程', UI.routeHTML())}${clsP}</div><div class="col">${panel('STATS', '能力値', statsBody())}</div><div class="col">${armorP()}</div></div></div>`;
+  };
+
   // hover cards (the weapon / skill boxes on the inventory screen)
   const tipOf = (fn) => { P = G.player; noPv = true; try { return fn(); } finally { noPv = false; } };
   SU.gunTip = (w) => tipOf(() => gunCard(w));

@@ -347,8 +347,13 @@
   };
   IV.better = (a, b) => { const sa = IV.score(a), sb = IV.score(b); return sb > 0 ? sa >= sb * IV.AUTO_GAIN && sa > sb : sa > sb; };
   // locks (🔒, set in the inventory screen): a locked part is never changed automatically. Kept with the run (IV.snap / IV.load)
-  IV.locked = (P, slot) => !!(P && P.armLock && P.armLock[slot]);
-  IV.setLock = function (P, slot, on) { if (!P.armLock) P.armLock = {}; if (on) P.armLock[slot] = true; else delete P.armLock[slot]; if (P.bag) IV.changed(P.bag); };
+  // (a lock belongs to the piece worn: a bare part has none. Putting a piece on sets it to whether that piece was re-rolled at the
+  // forge (it.rr); taking it off, swapping it or throwing it away lets it go - IV.equip / IV.unequip / IV.unworn)
+  IV.locked = (P, slot) => !!(P && P.armLock && P.armLock[slot] && P.equip && P.equip[slot]);
+  IV.unworn = function (P, slot) { const it = P.equip[slot]; P.equip[slot] = null; if (P.armLock) delete P.armLock[slot]; P.recalc(); return it; };
+  // a worn piece re-rolled at the forge is locked (forge.js)
+  IV.lockIfWorn = function (P, it) { if (!P || !P.equip || !it) return; for (const k in P.equip) if (P.equip[k] === it) IV.setLock(P, k, true); };
+  IV.setLock = function (P, slot, on) { if (!P.armLock) P.armLock = {}; if (on && !(P.equip && P.equip[slot])) return; if (on) P.armLock[slot] = true; else delete P.armLock[slot]; if (P.bag) IV.changed(P.bag); };
   // the main two differences between two pieces, for the notice ("防御+3、会心率+2%")
   const DIFF_NAME = { statusRes: '状態異常の短縮', dotRes: '炎上と毒の軽減', blastRes: '爆発の軽減', sprintRamp: 'スプリント加速', jumpPower: 'ジャンプ力', slideBoost: 'スライディング加速', airControl: '空中制御', meleeCd: '近接の間隔短縮', recoil: '反動', hpRegen: '再生/秒' };
   const diffName = (k) => { const E = G.ENCHANTS.find((e) => e.stat === k); if (E && !E.perEl) return [E.name, !E.flat]; if (DIFF_NAME[k]) return [DIFF_NAME[k], k !== 'hpRegen']; const N = G.STAT_NAMES && G.STAT_NAMES[k]; return N ? [N[1], N[2] !== 'n'] : [k, true]; };
@@ -480,6 +485,8 @@
     const prev = P.equip[d.slot];
     if (from) IV.remove(from, it);
     P.equip[d.slot] = it;
+    if (!P.armLock) P.armLock = {};
+    if (it.rr > 0) P.armLock[d.slot] = true; else delete P.armLock[d.slot];
     if (prev) { if (from && IV.put(from, prev) > 0) IV.dropToGround(prev, P.pos.clone().add(V(0, 0.4, 0))); else if (!from && IV.put(P.bag, prev) > 0) IV.dropToGround(prev, P.pos.clone().add(V(0, 0.4, 0))); }
     P.recalc(); G.sfx.mech('magIn', 0, 0.8);
     G.save.mark('items', it.id);
@@ -488,7 +495,7 @@
   IV.unequip = function (P, slot, to) {
     const it = P.equip[slot]; if (!it) return false;
     if (to) { if (IV.put(to, it) > 0) return false; } else if (IV.put(P.bag, it) > 0) IV.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0)));
-    P.equip[slot] = null; P.recalc(); G.sfx.mech('magOut', 0, 0.8);
+    P.equip[slot] = null; if (P.armLock) delete P.armLock[slot]; P.recalc(); G.sfx.mech('magOut', 0, 0.8);
     return true;
   };
 
@@ -513,7 +520,7 @@
   // (a weapon's forge levels from an old save, gun.lv / gun.forge, are left behind: there is no forging any more)
   const unforged = (g) => { const c = Object.assign({}, g); delete c.lv; delete c.forge; return c; };
   IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}, o.a ? { auto: true } : {}));
-  IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), parts: Object.assign({}, P.parts || {}), lock: Object.keys(P.armLock || {}).filter((k) => P.armLock[k]) });
+  IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), parts: Object.assign({}, P.parts || {}), lock: Object.keys(P.armLock || {}).filter((k) => IV.locked(P, k)) });
   IV.load = function (P, d) {
     IV.setupPlayer(P);
     if (d && Array.isArray(d.lock)) for (const k of d.lock) if (G.ARMOR_SLOT_BY_ID[k]) P.armLock[k] = true;

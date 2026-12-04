@@ -54,7 +54,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     const pe = (el, type, b, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 7, button: b, buttons: type === 'pointerup' ? 0 : (b === 2 ? 2 : 1), clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'mouse' }));
     const snap = () => JSON.stringify({ guns: P.weapons.map((w) => w.id).join(), melee: P.melee.id, ground: IV.ground.length, bag: P.bag.items.map((i) => i.id + 'x' + i.n).sort().join(), inv: P.inv, equip: Object.values(P.equip || {}).map((v) => (v ? v.id : '')).join(), parts: JSON.stringify(P.parts || null) });
     const s0 = snap();
-    const foot = root.querySelector('.iv-foot'); res.foot = foot ? foot.textContent : '';
+    const foot = root.querySelector('.iv-footbar'); res.foot = foot ? foot.textContent : '';
     if (/捨て/.test(res.foot)) res.bad.push('foot');
     const SEL = '.iv-it, .iv-wbox[data-wslot]:not(.empty), [data-melee], .iv-eq, .iv-pt.have';
     const n = root.querySelectorAll(SEL).length; res.targets = n;
@@ -447,7 +447,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
       await touch('touchEnd'); await sleep(450);
     }
     const ms1 = await TJ(tsnap);
-    const foot = await TJ("const f = document.querySelector('#inv-ui .iv-foot'); return f ? f.textContent : '';");
+    const foot = await TJ("const f = document.querySelector('#inv-ui .iv-footbar'); return f ? f.textContent : '';");
     check(!mres.bad.length && ms0 === ms1 && !/捨て/.test(foot) && mres.menus > 0 && pts2.length > 0, '10.4', 'a phone (844x390): no 捨てる in a long press\'s menu or the help line, nothing leaves the bag when a finger drags it out of the frame', { mres, drags: pts2.length, same: ms0 === ms1, diff: ms0 === ms1 ? undefined : [ms0, ms1], W });
     const terrs = t.errs.filter((e) => !/WebGL|CONTEXT_LOST|context lost|favicon/i.test(e));
     check(!terrs.length, '9.9b', 'no errors on the phone\'s page', terrs.slice(0, 4).join(' | ').slice(0, 800));

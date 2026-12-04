@@ -127,11 +127,124 @@ html.m .btn { min-height: 44px; }
 html.m #item-cards { left: calc(var(--u) * 10) !important; right: auto !important; top: calc(var(--u) * 96) !important; width: 34vw !important; }
 html.m .title-foot { display: none; }
 
-/* inventory: the screen is taller than the phone; the layer scrolls (drag the empty background), items drag on their own */
-html.m #inv-ui { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+/* inventory on a phone held sideways (invui.js layout: 844x390 = one design pixel --u): no scrolling - the bag on the left, the card,
+   the five armour places, the weapons and the skills on the right; looting, what is searched takes the right */
+html.m #inv-ui { overflow: hidden; touch-action: none; font-size: calc(var(--u) * 12); }
 html.m #inv-ui .iv-it, html.m #inv-ui .iv-wbox, html.m #inv-ui .iv-sk, html.m #inv-ui .iv-as, html.m #inv-ui .iv-eq { touch-action: none; }
-html.m #inv-ui .iv-cell-st { display: none; }
-html.m #inv-ui .iv-foot-wrap { display: none; }
+html.m #inv-ui .iv-top { top: calc(var(--u) * 5); height: calc(var(--u) * 30); gap: calc(var(--u) * 8); }
+html.m #inv-ui .iv-tabs { height: calc(var(--u) * 30); }
+html.m #inv-ui .iv-tabs button { padding: 0 calc(var(--u) * 14); font-size: calc(var(--u) * 14); letter-spacing: 0.1em; }
+html.m #inv-ui .iv-chips { gap: calc(var(--u) * 5); }
+html.m #inv-ui .iv-chip { height: calc(var(--u) * 26); padding: 0 calc(var(--u) * 8); font-size: calc(var(--u) * 12); gap: 0.3em; }
+html.m #inv-ui .iv-chip b { font-size: calc(var(--u) * 14); }
+html.m #inv-ui .iv-chip small { font-size: calc(var(--u) * 11); }
+html.m #inv-ui .iv-x { flex: none; width: calc(var(--u) * 40); height: calc(var(--u) * 30); }
+/* (the screen's own close button in the top line: mobile.js's floating one stays away while the bag is up) */
+html.m-inv:has(#inv-ui:not(.parked)) #m-close { display: none !important; }
+html.m #inv-ui .iv-footbar { display: none; }
+html.m #inv-ui .iv-panel { padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 10); box-shadow: inset 0 0 0 1px #070605, inset 0 0 0 2px rgba(214,178,106,0.55), inset 0 0 0 4px rgba(9,8,6,0.86), 0 8px 24px rgba(0,0,0,0.7); background-size: 24px 24px, 24px 24px, 24px 24px, 24px 24px, auto, auto, auto, auto, auto, auto; }
+html.m #inv-ui .iv-invpanel { flex: 0 0 var(--M); }
+html.m #inv-ui .iv-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 6); padding: calc(var(--u) * 8) calc(var(--u) * 8); }
+/* the bag's title line: the filter, the parts, the 拾わない button, the worth, the sort */
+html.m #inv-ui .iv-bagbar { gap: calc(var(--u) * 6); margin-bottom: calc(var(--u) * 6); min-height: calc(var(--u) * 26); }
+html.m #inv-ui .iv-kf { height: calc(var(--u) * 26); margin: 0; }
+html.m #inv-ui .iv-kf button { min-height: 0; min-width: 0; padding: 0 calc(var(--u) * 9); font-size: calc(var(--u) * 12); }
+html.m #inv-ui .iv-kf button small, html.m #inv-ui .iv-kf .kfm { display: none; }
+html.m #inv-ui .iv-ptstrip { gap: 2px; }
+html.m #inv-ui .iv-ptstrip .iv-pt { width: calc(var(--u) * 24); height: calc(var(--u) * 26) !important; font-size: calc(var(--u) * 12) !important; }
+html.m #inv-ui .iv-ptstrip .iv-pt .iv-pti { display: none; }
+html.m #inv-ui .iv-npbox.strip .iv-npt { height: calc(var(--u) * 26); font-size: calc(var(--u) * 12); }
+html.m #inv-ui .iv-npbox.strip .iv-npt .iv-npm { width: calc(var(--u) * 15); height: calc(var(--u) * 15); padding: 1px; }
+html.m #inv-ui .iv-npbox.strip .iv-npl { width: calc(var(--u) * 260); max-height: calc(var(--u) * 240); }
+html.m #inv-ui .iv-npr { font-size: calc(var(--u) * 13); min-height: calc(var(--u) * 30); }
+html.m #inv-ui .iv-npr button { min-height: calc(var(--u) * 28); font-size: calc(var(--u) * 12); }
+html.m #inv-ui .iv-cnt { font-size: calc(var(--u) * 12); } html.m #inv-ui .iv-cnt b { font-size: calc(var(--u) * 13); }
+html.m #inv-ui .iv-sort { padding: 0 calc(var(--u) * 8); height: calc(var(--u) * 26); font-size: calc(var(--u) * 12); min-height: 0; }
+/* the pockets (smaller cells, no names: the card says the rest) */
+html.m #inv-ui .iv-specs { gap: calc(var(--u) * 10); margin-top: calc(var(--u) * 6); justify-content: flex-start; }
+html.m #inv-ui .iv-sph { margin-bottom: calc(var(--u) * 3); font-size: calc(var(--u) * 10); gap: 3px; }
+html.m #inv-ui .iv-sph kbd { display: none; }
+/* small tiles: names only on the bigger things */
+html.m #inv-ui .iv-it.one .iv-nm, html.m #inv-ui .iv-it.t-att.w1 .iv-nm { display: none; }
+html.m #inv-ui .iv-it.one .iv-ic { margin-top: 0; }
+html.m #inv-ui .iv-nm { font-size: max(9.5px, calc(var(--cs) * 0.24)); padding: 0.6em 1px 0.2em; letter-spacing: -0.04em; }
+html.m #inv-ui .iv-tl { left: 2px; top: 1px; font-size: max(9px, calc(var(--cs) * 0.22)); }
+html.m #inv-ui .iv-it.k-val .iv-tl, html.m #inv-ui .iv-it.k-use .iv-tl { left: calc(clamp(8px, calc(var(--cs, 44px) * 0.31), 15px) + 1px); }
+html.m #inv-ui .iv-def .gx { display: none; }
+html.m #inv-ui .iv-tr { right: 2px; top: 1px; }
+html.m #inv-ui .iv-n { font-size: max(11px, calc(var(--cs) * 0.3)); }
+html.m #inv-ui .iv-ench { font-size: 8px; }
+html.m #inv-ui .iv-fitb { display: none; }
+html.m #inv-ui .iv-it .iv-dur { left: 3px; right: 3px; bottom: 2px; height: 2px; }
+html.m #inv-ui .iv-npm { width: 12px; height: 12px; min-width: 0; min-height: 0; padding: 1px; }
+/* the card: one compact block */
+html.m #inv-ui .iv-card { flex: 1 1 0; min-height: calc(var(--u) * 96); }
+html.m #inv-ui .ivc { gap: calc(var(--u) * 4); padding: calc(var(--u) * 7) calc(var(--u) * 8); font-size: calc(var(--u) * 11.5); line-height: 1.4; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc, #c9a45c) 60%, #000); }
+html.m #inv-ui .ivc::before { left: 2px; right: 2px; top: 2px; height: 2px; }
+html.m #inv-ui .ivc-h { gap: calc(var(--u) * 8); }
+html.m #inv-ui .ivc-ic { width: calc(var(--u) * 40); height: calc(var(--u) * 40); font-size: calc(var(--u) * 28); }
+html.m #inv-ui .ivc-t { gap: 2px; }
+html.m #inv-ui .ivc-nm { font-size: calc(var(--u) * 15); }
+html.m #inv-ui .ivc-sub { font-size: calc(var(--u) * 11); }
+html.m #inv-ui .ivc-b { gap: 1px; overflow-y: auto; touch-action: pan-y; }
+html.m #inv-ui .ivc-st { margin-bottom: 2px; } html.m #inv-ui .ivc-st > div { padding: 2px 6px; }
+html.m #inv-ui .ivc-st label, html.m #inv-ui .ivc-dur label, html.m #inv-ui .ivc-price label { font-size: calc(var(--u) * 10); }
+html.m #inv-ui .ivc-st b { font-size: calc(var(--u) * 14); } html.m #inv-ui .ivc-st b.jp { font-size: calc(var(--u) * 12); }
+html.m #inv-ui .ivc-dur b { font-size: calc(var(--u) * 12); } html.m #inv-ui .ivc-dur small { font-size: calc(var(--u) * 10); }
+html.m #inv-ui .ivc-sec { font-size: calc(var(--u) * 10); margin-top: 2px; }
+html.m #inv-ui .ivc .ivt-en { font-size: calc(var(--u) * 12); }
+html.m #inv-ui .ivc-price { padding-top: 3px; font-size: calc(var(--u) * 12); } html.m #inv-ui .ivc-price b { font-size: calc(var(--u) * 14); }
+html.m #inv-ui .ivc-cmp { padding-top: 3px; font-size: calc(var(--u) * 11); }
+html.m #inv-ui .ivc .iv-asg { height: calc(var(--u) * 30); }
+html.m #inv-ui .ivc .iv-as { --cs: calc(var(--u) * 30); font-size: calc(var(--u) * 18); }
+/* the five armour places in a row */
+html.m #inv-ui .iv-eqstrip { flex: none; flex-direction: row; gap: calc(var(--u) * 4); }
+html.m #inv-ui .iv-eqstrip .iv-eq { flex: 1 1 0; min-width: 0; height: calc(var(--u) * 42); font-size: calc(var(--u) * 10); }
+html.m #inv-ui .iv-eqstrip .iv-eq .iv-ic { font-size: calc(var(--u) * 24); margin-top: calc(var(--u) * 8); }
+html.m #inv-ui .iv-eqstrip .iv-eq .iv-nm, html.m #inv-ui .iv-eqstrip .iv-eq .iv-def { display: none; }
+html.m #inv-ui .iv-eqstrip .iv-tl { left: 2px; top: 2px; font-size: calc(var(--u) * 9); }
+html.m #inv-ui .iv-eqstrip .iv-eql { font-size: calc(var(--u) * 9); }
+html.m #inv-ui .iv-eqstrip .iv-ghosticon { font-size: calc(var(--u) * 24); }
+html.m #inv-ui .iv-eqstrip .iv-eqe { display: none; }
+html.m #inv-ui .iv-eqstrip .iv-eq:not(.on) > .iv-eql { display: block; left: 2px; top: 2px; }
+html.m #inv-ui .iv-eqstrip .iv-eq .iv-dur { bottom: 3px; height: 3px; }
+/* the lock: drawn small, but its press reaches round it */
+html.m #inv-ui .iv-lk { width: calc(var(--u) * 15); height: calc(var(--u) * 15); padding: 1px; right: 2px; top: 2px; }
+html.m #inv-ui .iv-lk::before { content: ''; position: absolute; inset: calc(var(--u) * -8); }
+/* the weapons: a row each (name, DPS); a row tapped shows its sockets in the card */
+html.m #inv-ui .iv-weaprow { flex: none; display: flex; flex-direction: column; gap: calc(var(--u) * 3); }
+html.m #inv-ui .iv-wbox { flex: none; flex-direction: row; align-items: center; height: calc(var(--u) * 25); padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 4); box-shadow: inset 2px 0 0 var(--rc, #3a332a), inset 0 0 0 1px rgba(201,164,92,0.18);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rc, #3a332a) 14%, rgba(0,0,0,0.35)), rgba(0,0,0,0.15)); }
+html.m #inv-ui .iv-wbox::before { display: none; }
+html.m #inv-ui .iv-wbox.iv-sel { box-shadow: inset 2px 0 0 var(--rc), inset 0 0 0 1px color-mix(in srgb, var(--rc) 80%, #fff); }
+html.m #inv-ui .iv-wh { flex: 1; align-items: center; gap: calc(var(--u) * 6); }
+html.m #inv-ui .iv-wh kbd { margin: 0; font-size: calc(var(--u) * 10); padding: 1px 4px; min-width: 0; }
+html.m #inv-ui .iv-wh .wnm b { font-size: calc(var(--u) * 12.5); }
+html.m #inv-ui .iv-wh .wnm small { display: none; }
+html.m #inv-ui .iv-wh .wdps { flex-direction: row; align-items: baseline; gap: 2px; }
+html.m #inv-ui .iv-wh .wdps b { font-size: calc(var(--u) * 14); }
+html.m #inv-ui .iv-wh .wdps small { font-size: calc(var(--u) * 8); letter-spacing: 0.1em; }
+/* the skills in a row */
+html.m #inv-ui .iv-sks { flex: none; display: flex; margin: 0; gap: calc(var(--u) * 4); }
+html.m #inv-ui .iv-sk { flex: 1 1 0; gap: 0; }
+html.m #inv-ui .iv-sk .sb { aspect-ratio: auto; height: calc(var(--u) * 30); }
+html.m #inv-ui .iv-sk .slv { display: none; }
+html.m #inv-ui .iv-sk .sic { font-size: calc(var(--u) * 22); }
+html.m #inv-ui .iv-sk .sb kbd { display: none; }
+html.m #inv-ui .iv-sk .snm { display: none; }
+html.m #inv-ui .iv-sk .sst { font-size: calc(var(--u) * 9); margin-top: 1px; }
+html.m #inv-ui .iv-merc { margin: 0; padding: 2px 6px; font-size: calc(var(--u) * 10); }
+/* looting: the five places, then what is searched, the card under it */
+html.m #inv-ui .iv-contp { gap: calc(var(--u) * 5); }
+html.m #inv-ui .iv-conthead .iv-hd { padding-bottom: 3px; } html.m #inv-ui .iv-conthead .iv-hd .en { display: none; }
+html.m #inv-ui .iv-conthead .iv-hd .jp { font-size: calc(var(--u) * 12); color: #ffe2a0; }
+html.m #inv-ui .iv-all { font-size: calc(var(--u) * 11); padding: 0 0.8em; min-height: calc(var(--u) * 24); }
+html.m #inv-ui .iv-contp .ivc { padding: calc(var(--u) * 5) calc(var(--u) * 7); }
+html.m #inv-ui .iv-contp .ivc-ic { width: calc(var(--u) * 32); height: calc(var(--u) * 32); font-size: calc(var(--u) * 22); }
+/* the other tabs */
+html.m #inv-ui .iv-stp { font-size: calc(var(--u) * 12); touch-action: pan-y; }
+html.m #inv-ui .iv-stp .iv-stw.stat .scols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0.6em; }
+html.m #inv-ui .iv-stp .iv-stw.boon .pgrid { grid-template-columns: repeat(auto-fill, minmax(18em, 1fr)); }
 html.m .side-info { display: none !important; }
 /* stacking: look / stick layer (3) < HUD with its tappable tiles (6) < buttons (24) < menus (30) */
 html.m #hud { z-index: 6; }

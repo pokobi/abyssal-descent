@@ -171,11 +171,12 @@ const SCREENS = [
       after: { open: G.InvUI.isOpen(), sOpen: G.ui.statusOpen(), st: G.game.state, invOpen: document.body.classList.contains('inv-open'), ghostCls: document.body.classList.contains('inv-ghost'),
         rootOp: document.getElementById('inv-ui').style.opacity, rootPE: document.getElementById('inv-ui').style.pointerEvents, so: document.getElementById('status-overlay').getAttribute('style') || '',
         soHidden: document.getElementById('status-overlay').classList.contains('hidden'), soParked: !!document.getElementById('status-overlay')._parked, flags: [!!G.ui._ghost, !!G.InvUI._ghost] }, err: SCW.err || '' })`));
-    const gd = gh.f.filter((f) => f.rootOp > 0 && f.rootOp <= 0.0021 && f.soOp > 0 && f.soOp <= 0.0021 && f.rootVis && f.soVis && f.rootW >= 800 && f.soW >= 200 && f.parts >= 50 && f.soParts >= 20);
+    // (the inventory has the status in a tab of its own since the three-column screen: the old status column is not drawn with it)
+    const gd = gh.f.filter((f) => f.rootOp > 0 && f.rootOp <= 0.0021 && f.rootVis && f.rootW >= 800 && f.parts >= 50);
     check(gh.ms > 0 && gh.f.length > 0, `fade: the Tab screen's warm-up ran (${gh.ms} ms, ${gh.f.length} frames)`);
-    check(gd.length >= 5, `fade: drawn on ${gd.length} frames (5 at least): the inventory and the status column on the page, laid out (${gh.f[0] ? gh.f[0].parts + ' and ' + gh.f[0].soParts + ' parts' : '-'}), at opacity ${[...new Set(gh.f.map((f) => f.rootOp + '/' + f.soOp))].join(' ')}`);
+    check(gd.length >= 5, `fade: drawn on ${gd.length} frames (5 at least): the inventory on the page, laid out (${gh.f[0] ? gh.f[0].parts + ' parts' : '-'}), at opacity ${[...new Set(gh.f.map((f) => f.rootOp))].join(' ')}`);
     const st = [...new Set(gh.f.map((f) => f.st))];
-    check(gh.f.every((f) => !f.open && !f.sOpen && !f.invOpen && f.st !== 'inv' && f.rootPE === 'none' && f.soPE === 'none'), `fade: not open while it was drawn (isOpen, statusOpen, inv-open never; the game's state ${st.join('/')}; the clicks pass through it)`);
+    check(gh.f.every((f) => !f.open && !f.sOpen && !f.invOpen && f.st !== 'inv' && f.rootPE === 'none'), `fade: not open while it was drawn (isOpen, statusOpen, inv-open never; the game's state ${st.join('/')}; the clicks pass through it)`);
     check(!gh.sc.sfx.length && gh.sc.sfxBack && !gh.sc.lock && !gh.sc.interact && !gh.sc.ring, `fade: no UI sound (${JSON.stringify(gh.sc.sfx)}), the pointer lock, the interact card and the hold ring not touched (${gh.sc.lock}/${gh.sc.interact}/${gh.sc.ring})`);
     const a = gh.after;
     // (as after the Tab screen opened and closed again: the status column put away - parked, or hidden - and not open. The game's state
@@ -201,7 +202,7 @@ const SCREENS = [
     await shoot('without1', false);
     await shoot('with', true);
     await shoot('without2', false);
-    await shoot('seen', true, "document.getElementById('inv-ui').style.opacity = '0.3'; document.getElementById('status-overlay').style.setProperty('opacity', '0.3', 'important')");
+    await shoot('seen', true, "document.getElementById('inv-ui').style.opacity = '0.3'");
     await p.eval(`(async () => { ${settle}; G.ui.el.fade.classList.remove('on'); return 1; })()`);
     const back = JSON.parse(await p.eval("JSON.stringify({ open: G.InvUI.isOpen(), rootOp: document.getElementById('inv-ui').style.opacity, so: document.getElementById('status-overlay').getAttribute('style') || '' })"));
     if (shots.with && shots.without1 && shots.without2 && shots.seen) {

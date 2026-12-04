@@ -1,0 +1,161 @@
+'use strict';
+// The inventory screen (js/invui.js, the three-column screen): what a hand does with it, through the browser's own mouse and keys.
+//  1. the tabs: 持ち物 / 能力値 / 加護 on Q and E (looting, E closes the box: Q alone goes round); each opening starts on 持ち物
+//  2. the always-shown card: a thing pointed at is shown on the right; nothing chosen, a dash
+//  3. the lock on worn armour: its icon is always there on a worn piece (off), a press turns it on and off; a re-rolled piece put on is
+//     locked by itself; a bare place has no icon
+//  4. Shift held with the button, drawn over things: each goes to the other side once; letting go ends it; no drag starts meanwhile
+//  5. let go over the card (a place that takes nothing): the thing is thrown away; over a place that takes it but where it does not fit
+//     (a pocket for its own kind only, a full box): nothing is thrown away
+//  6. an open right-click menu is not closed by a change in the bag (the screen waits for it)
+//  7. closed: nothing of the screen takes a press (the root parked, pointer-events none, a press at its middle reaches the game)
+//  8. the hall: let go out in the dark, nothing is thrown away (noDrop)
+// Lines: "ok   what" / "FAIL what". Run alone, muted, on its own port: COOP_PORT=9870 node tests/inventory_ui_test.js
+const path = require('path');
+const { serve, launch, sleep } = require('./coop/cdp');
+const ROOT = path.resolve(__dirname, '..');
+const PORT = +process.env.COOP_PORT || 9975;
+(async () => {
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1);
+  const fails = [];
+  const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+  let p;
+  try {
+    p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
+    await p.send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+    await p.until("window.G && G.game && G.game.state === 'title'", 120000);
+    await p.booted();
+    await p.eval("G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume && G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); G.game.dev = { god: true, speed: 1 }; 1");
+    await p.until('!!G.game.run && !!G.world', 60000);
+    await p.running();
+    await sleep(600);
+    // helpers in the page: a clean bag, things put in by hand, the middle of an element
+    await p.eval(`(() => {
+      window.__clean = () => { const P = G.player, IV = G.Inv; for (const k in P.equip) P.equip[k] = null; P.armLock = {}; P.bag.items = []; for (const k in P.spec) P.spec[k].items = []; IV.ground.length = 0; IV.changed(P.bag); P.recalc(); return 1; };
+      window.__put = (c, type, id, n, x, y, extra) => { const it = G.Inv.make(type, id, n || 1, Object.assign({ x, y }, extra || {})); c.items.push(it); G.Inv.changed(c); return it; };
+      window.__mid = (sel) => { const e = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+      window.__cell = (where, uid) => __mid('#inv-ui .iv-it[data-where="' + where + '"][data-uid="' + uid + '"]');
+      window.__open = (c) => { if (G.InvUI.isOpen()) G.InvUI.close(); G.ui.clearScreen(); G.game.state = 'playing'; G.InvUI.open(c || null, c ? { pos: G.player.pos.clone() } : null); return 1; };
+      window.__val = (i) => G.VALUABLES.filter((v) => v.size[0] === 1 && v.size[1] === 1)[i || 0].id;
+      return 1; })()`);
+    const mouse = (type, x, y, button, buttons, mods) => p.send('Input.dispatchMouseEvent', { type, x, y, button: button || 'none', buttons: buttons || 0, clickCount: type === 'mouseMoved' ? 0 : 1, modifiers: mods || 0 });
+    const key = async (k, code, kc, type) => { if (type !== 'keyUp') await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: kc }); if (type !== 'keyDown') await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: kc }); };
+    const dragTo = async (a, b, hold) => { await mouse('mouseMoved', a.x, a.y); await mouse('mousePressed', a.x, a.y, 'left', 1); for (let i = 1; i <= 10; i++) { await mouse('mouseMoved', a.x + (b.x - a.x) * i / 10, a.y + (b.y - a.y) * i / 10, 'left', 1); await sleep(16); } if (hold) return; await mouse('mouseReleased', b.x, b.y, 'left', 0); await p.frames(3); };
+
+    // ---- 1. the tabs ----
+    await p.eval('__clean(); __open(); 1'); await p.frames(3);
+    const tabs = [await p.eval('G.InvUI.tab()')];
+    for (const [k, c, kc] of [['e', 'KeyE', 69], ['e', 'KeyE', 69], ['e', 'KeyE', 69], ['q', 'KeyQ', 81]]) { await key(k, c, kc); await p.frames(2); tabs.push(await p.eval('G.InvUI.tab()')); }
+    const shown = await p.eval("(() => { G.InvUI.setTab('stat'); const st = document.getElementById('iv-st'), sc = document.querySelector('#inv-ui .iv-screen'); return [getComputedStyle(st).display !== 'none' && st.textContent.length > 50, !sc || getComputedStyle(sc).visibility === 'hidden' || getComputedStyle(sc).display === 'none' || sc.getBoundingClientRect().width === 0 || +getComputedStyle(sc).opacity === 0].join(); })()");
+    check(tabs.join() === 'inv,stat,boon,inv,boon', `1. E steps 持ち物 → 能力値 → 加護 → 持ち物, Q steps back (${tabs.join()})`);
+    check(shown.startsWith('true'), `1. ... the 能力値 tab shows the status in the screen (${shown})`);
+    await p.eval('G.InvUI.close(); __open(); 1'); await p.frames(2);
+    check(await p.eval("G.InvUI.tab() === 'inv'"), '1. ... a new opening starts on 持ち物');
+    await p.eval("(() => { const c = G.Inv.container(4, 3, 'test', 'chest'); window.__box = c; __open(c); return 1; })()"); await p.frames(2);
+    const lt = [await p.eval('G.InvUI.tab()')]; await key('q', 'KeyQ', 81); await p.frames(2); lt.push(await p.eval('G.InvUI.tab()'));
+    await key('e', 'KeyE', 69); await p.frames(2); lt.push(await p.eval('G.InvUI.isOpen()'));
+    check(lt.join() === 'inv,stat,false', `1. looting: Q goes round (${lt[1]}), E closes the box (open after E: ${lt[2]})`);
+
+    // ---- 2. the card ----
+    await p.eval("(() => { __clean(); window.__a = __put(G.player.bag, 'valuable', __val(0), 1, 3, 2); __open(); return 1; })()"); await p.frames(3);
+    const empty = await p.eval("(document.querySelector('#inv-ui .iv-colR .iv-card') || {}).textContent || ''");
+    const ca = await p.eval("__cell('bag', __a.uid)"); await mouse('mouseMoved', ca.x, ca.y); await p.frames(3);
+    const card = await p.eval("(() => { const c = document.querySelector('#inv-ui .iv-colR .iv-card'); const d = G.Inv.def(__a); return [c.textContent.includes(d.name), !!document.querySelector('#inv-ui .iv-it.iv-sel[data-uid=\"' + __a.uid + '\"]')].join(); })()");
+    check(/—/.test(empty), `2. nothing chosen: the card shows a dash (${empty.trim().slice(0, 20)})`);
+    check(card === 'true,true', `2. pointed at: the card shows the thing, the cell marked chosen (${card})`);
+
+    // ---- 3. the lock ----
+    const lk = await p.eval(`(async () => { __clean(); const P = G.player, IV = G.Inv; const head = G.ARMOR.find((a) => a.slot === 'head').id, chest = G.ARMOR.find((a) => a.slot === 'chest').id;
+      IV.equip(P, IV.make('armor', head, 1), null); __open(); await new Promise((r) => requestAnimationFrame(r));
+      const q = () => document.querySelector('#inv-ui .iv-eq[data-eq="head"] .iv-lk'), o = [!!q(), !!(q() && q().classList.contains('on')), !!document.querySelector('#inv-ui .iv-eq[data-eq="chest"] .iv-lk')];
+      return JSON.stringify(o); })()`);
+    const lr = await p.eval("__mid('#inv-ui .iv-eq[data-eq=\"head\"] .iv-lk')");
+    await mouse('mouseMoved', lr.x, lr.y); await mouse('mousePressed', lr.x, lr.y, 'left', 1); await mouse('mouseReleased', lr.x, lr.y, 'left', 0); await p.frames(3);
+    const lk2 = await p.eval("[G.Inv.locked(G.player, 'head'), !!document.querySelector('#inv-ui .iv-eq[data-eq=\"head\"] .iv-lk.on')].join()");
+    await mouse('mousePressed', lr.x, lr.y, 'left', 1); await mouse('mouseReleased', lr.x, lr.y, 'left', 0); await p.frames(3);
+    const lk3 = await p.eval("[G.Inv.locked(G.player, 'head'), !!document.querySelector('#inv-ui .iv-eq[data-eq=\"head\"] .iv-lk.on')].join()");
+    const lk4 = await p.eval("(() => { const P = G.player, IV = G.Inv; const it = IV.make('armor', G.ARMOR.find((a) => a.slot === 'chest').id, 1, { rr: 1 }); IV.equip(P, it, null); return IV.locked(P, 'chest'); })()");
+    check(lk === '[true,false,false]', `3. a worn piece shows the lock, off; a bare place has none (${lk})`);
+    check(lk2 === 'true,true' && lk3 === 'false,false', `3. a press on the icon locks (${lk2}), another unlocks (${lk3})`);
+    check(lk4 === true, '3. a re-rolled piece put on is locked by itself');
+    await p.eval('G.InvUI.close(); 1');
+
+    // ---- 4. the sweep ----
+    const sw = await p.eval(`(() => { __clean(); const P = G.player; window.__s = [0, 1, 2, 3].map((i) => __put(P.bag, 'valuable', __val(i % 2), 1, i, 0)); window.__box = G.Inv.container(8, 6, 'test', 'chest'); __open(__box); return 1; })()`);
+    await p.frames(3);
+    const s0 = await p.eval("__cell('bag', __s[0].uid)"), s3 = await p.eval("__cell('bag', __s[3].uid)");
+    await key('Shift', 'ShiftLeft', 16, 'keyDown');
+    await mouse('mouseMoved', s0.x, s0.y, 'none', 0, 8); await mouse('mousePressed', s0.x, s0.y, 'left', 1, 8);
+    for (let i = 1; i <= 12; i++) { await mouse('mouseMoved', s0.x + (s3.x - s0.x) * i / 12, s0.y, 'left', 1, 8); await sleep(16); }
+    const mid = await p.eval("JSON.stringify({ box: __box.items.length, ghost: !!document.querySelector('.iv-ghost'), shown: document.querySelectorAll('#inv-ui .iv-it[data-where=\"cont\"]').length })");
+    // back over the same cells: nothing goes back
+    for (let i = 12; i >= 0; i--) { await mouse('mouseMoved', s0.x + (s3.x - s0.x) * i / 12, s0.y, 'left', 1, 8); await sleep(10); }
+    await mouse('mouseReleased', s0.x, s0.y, 'left', 0, 8); await key('Shift', 'ShiftLeft', 16, 'keyUp'); await p.frames(3);
+    const sw2 = await p.eval("JSON.stringify({ box: __box.items.length, bag: G.player.bag.items.length, sweeping: G.InvUI.sweeping(), hand: __box.items.every((o) => !o.auto) })");
+    const m1 = JSON.parse(mid), m2 = JSON.parse(sw2);
+    check(m1.box === 4 && !m1.ghost, `4. Shift + button drawn over four things: all four went to the box, no drag began (${mid})`);
+    check(m1.shown === 4, `4. ... and the box shows them while the sweep goes on (${m1.shown} drawn)`);
+    check(m2.box === 4 && m2.bag === 0 && !m2.sweeping && m2.hand, `4. ... back over them: none went back; let go: the sweep is over; moved by hand (${sw2})`);
+
+    // ---- 5. let go where nothing takes it / where it does not fit ----
+    await p.eval("(() => { __clean(); window.__d = __put(G.player.bag, 'valuable', __val(0), 1, 0, 0); __open(); return 1; })()"); await p.frames(3);
+    const d0 = await p.eval("__cell('bag', __d.uid)"), cardC = await p.eval("__mid('#inv-ui .iv-colR .iv-card')");
+    await dragTo(d0, cardC, true);
+    const cue = await p.eval("(() => { const g = document.querySelector('.iv-ghost'); return !!g && g.classList.contains('iv-out') && getComputedStyle(g.querySelector('.iv-binl')).display !== 'none'; })()");
+    await mouse('mouseReleased', cardC.x, cardC.y, 'left', 0); await p.frames(3);
+    const gone = await p.eval("JSON.stringify({ bag: G.player.bag.items.includes(__d), ground: G.Inv.ground.some((g) => g.it === __d) })");
+    check(cue, '5. held over the card: the held thing says 捨てる');
+    check(gone === '{"bag":false,"ground":true}', `5. let go over the card: thrown away, on the ground (${gone})`);
+    // a pocket takes only its own kind: a valuable let go over it stays in the bag
+    await p.eval("(() => { __clean(); window.__d = __put(G.player.bag, 'valuable', __val(0), 1, 0, 0); __open(); return 1; })()"); await p.frames(3);
+    const d1 = await p.eval("__cell('bag', __d.uid)"), pk = await p.eval("__mid('#inv-ui .iv-spec[data-spec=\"c1\"] .iv-grid') || __mid('#inv-ui .iv-spec[data-spec=\"c1\"]')");
+    await dragTo(d1, pk, true);
+    const cue2 = await p.eval("(() => { const g = document.querySelector('.iv-ghost'); return !!g && g.classList.contains('iv-out'); })()");
+    await mouse('mouseReleased', pk.x, pk.y, 'left', 0); await p.frames(3);
+    const kept = await p.eval("JSON.stringify({ bag: G.player.bag.items.includes(__d), ground: G.Inv.ground.length })");
+    check(!cue2 && kept === '{"bag":true,"ground":0}', `5. let go over a pocket that does not take it: kept in the bag, no 捨てる shown (${cue2} ${kept})`);
+    // a full box: a thing let go over it stays (bigger than the box, so no swap with what is there either)
+    await p.eval(`(() => { __clean(); const big = G.VALUABLES.find((v) => v.size[0] * v.size[1] >= 2).id; window.__d = __put(G.player.bag, 'valuable', big, 1, 0, 0); const c = G.Inv.container(2, 1, 'full', 'chest'); __put(c, 'valuable', __val(1), 1, 0, 0); __put(c, 'valuable', __val(1), 1, 1, 0); window.__box = c; __open(c); return 1; })()`);
+    await p.frames(3);
+    const d2 = await p.eval("__cell('bag', __d.uid)"), bx = await p.eval("__mid('#inv-ui .iv-contbody .iv-grid')");
+    await dragTo(d2, bx);
+    const kept2 = await p.eval("JSON.stringify({ bag: G.player.bag.items.includes(__d), box: __box.items.length, ground: G.Inv.ground.length })");
+    const where2 = kept2 === '{"bag":true,"box":2,"ground":0}' ? '' : await p.eval("JSON.stringify({ spec: Object.keys(G.player.spec).filter((k) => G.player.spec[k].items.includes(__d)), boxHas: __box.items.includes(__d), drag: !!document.querySelector('.iv-ghost'), d2: " + JSON.stringify(d2) + ", bx: " + JSON.stringify(bx) + " })");
+    check(kept2 === '{"bag":true,"box":2,"ground":0}', `5. let go over a full box: kept in the bag (${kept2} ${where2})`);
+
+    // ---- 6. a menu stays open through a change in the bag ----
+    await p.eval("(() => { __clean(); window.__m = __put(G.player.bag, 'valuable', __val(0), 1, 0, 0); __put(G.player.bag, 'valuable', __val(1), 1, 5, 5); __open(); return 1; })()"); await p.frames(3);
+    const mc = await p.eval("__cell('bag', __m.uid)");
+    await mouse('mouseMoved', mc.x, mc.y); await mouse('mousePressed', mc.x, mc.y, 'right', 2); await mouse('mouseReleased', mc.x, mc.y, 'right', 0); await p.frames(2);
+    const menu0 = await p.eval("!!document.querySelector('.iv-menu')");
+    await p.eval("(() => { const P = G.player; P.bag.items.pop(); G.Inv.changed(P.bag); return 1; })()"); await p.frames(4);
+    const menu1 = await p.eval("!!document.querySelector('.iv-menu')");
+    await key('Escape', 'Escape', 27); await p.frames(2);
+    check(menu0 && menu1, `6. a right-click menu stays open when the bag changes under it (${menu0}/${menu1})`);
+
+    // ---- 7. closed: nothing takes a press ----
+    await p.eval('G.InvUI.isOpen() && G.InvUI.close(); G.game.state = "playing"; 1'); await p.frames(3);
+    const closed = await p.eval("(() => { const r = document.getElementById('inv-ui'); const at = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return JSON.stringify({ pe: getComputedStyle(r).pointerEvents, parked: r.classList.contains('parked'), hit: !!(at && at.closest('#inv-ui')) }); })()");
+    check(closed === '{"pe":"none","parked":true,"hit":false}', `7. closed: the screen is parked and a press at its middle does not reach it (${closed})`);
+
+    check(!p.errs.length, 'no errors' + (p.errs.length ? ': ' + p.errs.slice(-2).join(' | ').slice(0, 300) : ''));
+
+    // ---- 8. the hall: nothing is thrown away ----
+    await p.eval("(() => { G.ui.clearScreen(); G.game.toTitle(); G.Lobby.enter({ noAsk: true, quiet: true }); G.ui.clearScreen(); G.game.state = 'playing'; return 1; })()");
+    await p.until('!!G.game.run && !!G.world && !G.game.transitioning && G.Lobby.active', 60000); await p.running(); await sleep(500);
+    await p.eval("(() => { G.ui.clearScreen(); G.game.state = 'playing'; G.InvUI.open(null); return 1; })()"); await p.frames(4);
+    const n0 = await p.eval('G.player.bag.items.length + Object.values(G.player.spec).reduce((n, c) => n + c.items.length, 0)');
+    const h = await p.eval("__mid('#inv-ui .iv-it')");
+    if (h) {
+      await dragTo(h, { x: 960, y: 1066 }, true);
+      const cue3 = await p.eval("(() => { const g = document.querySelector('.iv-ghost'); return !!g && g.classList.contains('iv-out'); })()");
+      await mouse('mouseReleased', 960, 1066, 'left', 0); await p.frames(3);
+      const n1 = await p.eval('G.player.bag.items.length + Object.values(G.player.spec).reduce((n, c) => n + c.items.length, 0)');
+      check(!cue3 && n1 === n0 && (await p.eval('G.Inv.ground.length')) === 0, `8. the hall: dragged out to the dark, no 捨てる shown, nothing thrown away (${n0} → ${n1})`);
+    } else check(false, '8. the hall: nothing in the bag to drag');
+    check(!p.errs.length, 'no errors (hall)' + (p.errs.length ? ': ' + p.errs.slice(-2).join(' | ').slice(0, 300) : ''));
+  } catch (e) { check(false, 'crashed: ' + (e && e.stack || e)); }
+  finally { try { p && p.close(); } catch (e) { /* gone */ } ch.close(); srv.close(); }
+  console.log(fails.length ? `\nINVENTORY UI TEST FAILED (${fails.length})` : '\nINVENTORY UI TEST PASSED');
+  process.exit(fails.length ? 1 : 0);
+})();

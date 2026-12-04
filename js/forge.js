@@ -51,7 +51,7 @@
   FG.roll = function (it, i) {
     const c = FG.rerollCost(it), run = GM().run;
     if (!it.ench || !it.ench[i] || run.coins < c) return null;
-    run.coins -= c; it.rr = (it.rr || 0) + 1;
+    run.coins -= c; it.rr = (it.rr || 0) + 1; G.Inv.lockIfWorn(G.player, it);
     if (G.Meta) G.Meta.useFree('forge');
     return FG.candidates(it, i);
   };
@@ -166,7 +166,7 @@
         // a stand's one re-roll: the stand is bought here (done() charges o.price and takes it off the shelf), the piece's count goes up
         // as at the workshop
         if (!it.ench || !it.ench[i]) return deny();
-        S.once.o.price = c; it.rr = (it.rr || 0) + 1; S.cands = FG.candidates(it, i); S.once.done();
+        S.once.o.price = c; it.rr = (it.rr || 0) + 1; G.Inv.lockIfWorn(G.player, it); S.cands = FG.candidates(it, i); S.once.done();
         if (G.Meta && !S.once.o.free) G.Meta.useFree('forge');
       } else { S.cands = FG.roll(it, i); if (!S.cands) return deny(); G.sfx.ui('buy'); }
       render(); fx('roll');

@@ -52,7 +52,7 @@ const T = {
   coop_minishop: ['tests/coop/minishop_test.js'],
   slot5: ['tests/slot5_test.js'],
   meta: ['tests/meta_test.js'],
-  armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'],
+  armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'], inv_ui: ['tests/inventory_ui_test.js'],
   nums: ['tests/nums_test.js'],
   hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
   mythic: ['tests/mythic_armor_test.js'],
@@ -93,6 +93,7 @@ const MAP = [
   [/^js\/(lobby|lobby_look|lobby_bar|game|ui|input|mobile)\.js$/, ['guide']],
   [/^js\/(parts|pawn)\.js$/, ['parts', 'shop_free']],
   [/^js\/(inventory|invui)\.js$/, ['parts', 'shop_free', 'loot']],
+  [/^js\/(invui|inventory|statusui|forge|lobby)\.js$|^css\/(style|skin|mobile)\.css$|^tests\/inventory_ui_test\.js$/, ['inv_ui']], // (the inventory screen by hand: tabs, card, lock, sweep, letting go where nothing takes it, the menu, closed, the hall)
   // (what the fallen carry and what is in a chest: flying in, in the bag on arrival, the box, the swap, the marks, the lines at the side; co-op: the chest to its opener)
   [/^js\/(haul|inventory|invui|combat|midsave)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/haul_test\.js$/, ['haul']],
   [/^js\/haul\.js$|^js\/coop\/sync\.js$|^tests\/coop\/loot_test\.js$/, ['loot']],

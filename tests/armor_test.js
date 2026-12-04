@@ -2,7 +2,9 @@
 // Automatic armour choice (inventory.js IV.autoWear / IV.score / IV.spareFor / locks):
 // a piece picked up goes on when its part is bare or when it scores 10% or more above the worn one (the worn one goes to the bag, or to the
 // floor when the bag is full); a locked part is never changed; a broken piece is replaced by the best spare in the bag; 「まとめて取る」
-// does the same; the lock survives a save and a load.
+// does the same; the lock survives a save and a load. The lock (the author's rules): only a worn piece has one; off by default; on by
+// its icon or the menu, on by itself when the worn piece is re-rolled at the forge or a re-rolled piece is put on; taking the piece off,
+// swapping it or throwing it away lets it go.
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -56,10 +58,12 @@ const PORT = +process.env.COOP_PORT || 9991;
       const o = __st(); o.ra = ra; o.rb = rb; return o; })()`);
     check(s.equip.chest && s.equip.chest.startsWith('ar_chest_chain_common') && s.bag.length === 2 && s.ra > 1 && s.ra < 1.1 && s.rb < 1, `(3) a little better (x${s.ra.toFixed(3)}) and worse (x${s.rb.toFixed(3)}): both go to the bag, the chain mail stays`);
 
-    // (4) a locked part is not changed (not even a bare one)
+    // (4) a locked part is not changed; a bare part cannot be locked (so it takes the piece that comes)
     s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; IV.stow(P, __mk('ar_legs_cloth_common')); IV.setLock(P, 'legs', true); IV.setLock(P, 'feet', true);
-      IV.stow(P, __mk('ar_legs_plate_rare')); IV.stow(P, __mk('ar_feet_leather_common')); return __st(); })()`);
-    check(s.equip.legs && s.equip.legs.startsWith('ar_legs_cloth_common') && !s.equip.feet && s.bag.length === 2, `(4) locked legs keep the cloth (plate went to the bag), locked bare feet stay bare (${s.equip.legs} / ${s.equip.feet})`);
+      const o0 = IV.locked(P, 'feet') || !!P.armLock.feet;
+      IV.stow(P, __mk('ar_legs_plate_rare')); IV.stow(P, __mk('ar_feet_leather_common')); const o = __st(); o.bareLock = o0; return o; })()`);
+    check(s.equip.legs && s.equip.legs.startsWith('ar_legs_cloth_common') && s.bag.length === 1 && s.bag[0].startsWith('ar_legs_plate_rare'), `(4) locked legs keep the cloth, the plate goes to the bag (${s.equip.legs} / bag ${s.bag.join(',')})`);
+    check(!s.bareLock && s.equip.feet && s.equip.feet.startsWith('ar_feet_leather_common'), `(4) ... a bare part takes no lock: the boots went on (${s.equip.feet}, lock ${s.bareLock})`);
 
     // (5) bag full: the piece taken off lies at your feet
     s = await p.eval(`(() => { __reset(true); const P = G.player, IV = G.Inv; IV.stow(P, __mk('ar_hands_cloth_common')); IV.stow(P, __mk('ar_hands_plate_rare')); return __st(); })()`);
@@ -84,23 +88,51 @@ const PORT = +process.env.COOP_PORT || 9991;
     check(s.equip.chest && s.equip.chest.startsWith('ar_chest_plate_rare') && s.bag.some((x) => x.startsWith('ar_chest_leather_common')) && s.equip.head && s.equip.legs, `(7) take-all: the plate chest replaced the leather (in the bag), the bare head and legs got theirs (${JSON.stringify(s.equip)})`);
 
     // (8) the lock survives a save and a load (run save / mid-area save both carry GM.playerSnap)
-    s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv, GM = G.game; IV.stow(P, __mk('ar_head_cloth_common')); IV.setLock(P, 'head', true); IV.setLock(P, 'hands', true);
+    s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv, GM = G.game; IV.stow(P, __mk('ar_head_cloth_common')); IV.stow(P, __mk('ar_hands_cloth_common')); IV.setLock(P, 'head', true); IV.setLock(P, 'hands', true);
       const snap = JSON.parse(JSON.stringify(GM.playerSnap())); IV.setLock(P, 'head', false); IV.setLock(P, 'hands', false);
       GM.applyPlayerSnap(snap); const ms = G.MidSave && G.MidSave.snapshot ? JSON.parse(JSON.stringify(G.MidSave.snapshot())) : null;
       const o = __st(); o.lock = Object.keys(P.armLock).filter((k) => P.armLock[k]).sort(); o.msLock = ms ? ms.player.invGrid.lock.slice().sort() : null; return o; })()`);
-    check(JSON.stringify(s.lock) === '["hands","head"]' && s.equip.head, `(8) after a load the locks are back (${s.lock.join(',')}) and the head piece is still on`);
+    check(JSON.stringify(s.lock) === '["hands","head"]' && s.equip.head && s.equip.hands, `(8) after a load the locks are back (${s.lock.join(',')}) and the pieces are still on`);
     check(JSON.stringify(s.msLock) === '["hands","head"]', `(8) ... and the mid-area save carries them (${s.msLock})`);
 
-    // the lock menu in the inventory screen
+    // the lock menu in the inventory screen: a worn piece only (a bare place has neither the menu entry nor the icon)
     const menu = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; IV.stow(P, __mk('ar_head_cloth_common')); G.InvUI.open(null);
       const it = document.querySelector('.iv-eq[data-eq="head"] .iv-it'); if (!it) { G.InvUI.close(); return 'no item el'; }
       const r = it.getBoundingClientRect(); it.dispatchEvent(new PointerEvent('pointerdown', { button: 2, bubbles: true, clientX: r.left + 5, clientY: r.top + 5 }));
       const opt = [...document.querySelectorAll('.iv-menu [data-i]')].find((n) => n.textContent.includes('自動で替えない')); if (!opt) { G.InvUI.close(); return 'no lock option'; }
-      opt.click(); const mark = !!document.querySelector('.iv-eq[data-eq="head"] .iv-eqlock'); const locked = IV.locked(P, 'head');
+      opt.click(); const mark = !!document.querySelector('.iv-eq[data-eq="head"] .iv-lk.on'); const locked = IV.locked(P, 'head');
       const e2 = document.querySelector('.iv-eq[data-eq="feet"]'), r2 = e2.getBoundingClientRect(); e2.dispatchEvent(new PointerEvent('pointerdown', { button: 2, bubbles: true, clientX: r2.left + 5, clientY: r2.top + 5 }));
       const opt2 = [...document.querySelectorAll('.iv-menu [data-i]')].find((n) => n.textContent.includes('自動で替えない')); if (opt2) opt2.click();
-      G.InvUI.close(); return [mark, locked, IV.locked(P, 'feet')].join(','); })()`);
-    check(menu === 'true,true,true', `menu: right click on a worn piece locks it and shows the padlock; a bare slot can be locked too (${menu})`);
+      const icon2 = !!document.querySelector('.iv-eq[data-eq="feet"] .iv-lk');
+      G.InvUI.close(); return [mark, locked, !!opt2, icon2, IV.locked(P, 'feet')].join(','); })()`);
+    check(menu === 'true,true,false,false,false', `menu: right click on a worn piece locks it and the icon turns on; a bare place has no lock entry and no icon (${menu})`);
+
+    // the lock icon: always on a worn piece, off by default, a press turns it on and off
+    const icon = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; IV.stow(P, __mk('ar_chest_cloth_common')); G.InvUI.open(null);
+      const q = () => document.querySelector('.iv-eq[data-eq="chest"] .iv-lk'); const out = [!!q(), q() && q().classList.contains('on'), IV.locked(P, 'chest')];
+      q().click(); out.push(IV.locked(P, 'chest'), !!(q() && q().classList.contains('on')));
+      q().click(); out.push(IV.locked(P, 'chest'), !!(q() && q().classList.contains('on')));
+      G.InvUI.close(); return out.join(','); })()`);
+    check(icon === 'true,false,false,true,true,false,false', `icon: shown off on a worn piece, a press locks (shown on), another unlocks (${icon})`);
+
+    // on by itself: a re-rolled piece put on, a worn piece re-rolled at the forge (forge.js FG.roll / the stand: G.Inv.lockIfWorn)
+    s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; const a = __mk('ar_head_cloth_common'); a.rr = 1; IV.noAuto = true; IV.put(P.bag, a); IV.noAuto = false;
+      IV.equip(P, a, P.bag); const o = { onEquipRR: IV.locked(P, 'head') };
+      const b = __mk('ar_legs_cloth_common'); IV.equip(P, b, null); o.plain = IV.locked(P, 'legs');
+      b.rr = (b.rr || 0) + 1; IV.lockIfWorn(P, b); o.afterRoll = IV.locked(P, 'legs');
+      const c = __mk('ar_hands_cloth_common'); c.rr = 2; IV.lockIfWorn(P, c); o.bagRoll = IV.locked(P, 'hands');
+      return o; })()`);
+    check(s.onEquipRR && !s.plain && s.afterRoll && !s.bagRoll, `auto-on: a re-rolled piece put on locks (${s.onEquipRR}); a plain one does not (${s.plain}); re-rolling a worn piece locks it (${s.afterRoll}); re-rolling one in the bag locks nothing (${s.bagRoll})`);
+
+    // locked: no auto-wear, no spare after a break; taking it off by hand, swapping it or throwing it away still work and let the lock go
+    s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; IV.stow(P, __mk('ar_head_cloth_common')); IV.setLock(P, 'head', true);
+      IV.stow(P, __mk('ar_head_plate_rare')); const o = { kept: !!(P.equip.head && P.equip.head.id === 'ar_head_cloth_common') };
+      IV.unequip(P, 'head'); o.offFree = !IV.locked(P, 'head') && !P.armLock.head;
+      const h = P.bag.items.find((x) => x.id === 'ar_head_cloth_common'); IV.equip(P, h, P.bag); IV.setLock(P, 'head', true);
+      const pl = P.bag.items.find((x) => x.id === 'ar_head_plate_rare'); IV.equip(P, pl, P.bag); o.swapped = P.equip.head && P.equip.head.id === 'ar_head_plate_rare'; o.swapFree = !IV.locked(P, 'head');
+      IV.setLock(P, 'head', true); IV.unworn(P, 'head'); o.thrownFree = !IV.locked(P, 'head') && !P.armLock.head;
+      return o; })()`);
+    check(s.kept && s.offFree && s.swapped && s.swapFree && s.thrownFree, `locked: a better piece is not put on (${s.kept}); off by hand (${s.offFree}), a swap (${s.swapped}/${s.swapFree}) and throwing away (${s.thrownFree}) all work and let the lock go`);
 
     check(!p.errs.length, 'no errors' + (p.errs.length ? ': ' + p.errs.slice(-2).join(' | ').slice(0, 300) : ''));
   } catch (e) { check(false, 'crashed: ' + (e && e.message || e)); }

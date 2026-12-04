@@ -3006,6 +3006,9 @@
   };
 
   // ---------------- main loop ----------------
+  // (the frame's own steps that live in this file, called through this table: the same functions, so nothing changes in play - the
+  // performance monitor, perfmon.js, puts its timers round them while it is on and gives them back when it is turned off)
+  const FS = GM._steps = { updateObjective, updateHighFire, updateInteraction, checkTriggers, updateWorldFx, render };
   function frame(now) {
     requestAnimationFrame(frame);
     // the GPU taken away: nothing is updated or drawn until the page is reloaded (ctxReload). (The context is lost at once, its event comes a
@@ -3059,7 +3062,7 @@
       // (the GPU's time for the frame, on a first visit only: autoq.js)
       const AQ = G.AutoQ;
       if (AQ) AQ.pre(now);
-      render();
+      FS.render();
       if (AQ) AQ.post();
     } catch (e) {
       console.error(e);
@@ -3099,9 +3102,9 @@
     G.combat.update(gdt);
     G.buffs.emit('tick', gdt);
     if (G.Classes) G.Classes.tick(gdt);
-    updateObjective(gdt);
+    FS.updateObjective(gdt);
     GM.updateEnrage(gdt);
-    updateHighFire(gdt);
+    FS.updateHighFire(gdt);
     G.Fields.update(gdt);
     if (G.Weather) G.Weather.update(gdt); // (rain, snow, embers keep their element on everyone; lightning: weather.js)
     G.Strata.update(gdt);
@@ -3119,11 +3122,11 @@
     if (G.Lobby) G.Lobby.tick(gdt); // (the hall of descent: its lift and its rules, lobby.js)
     if (G.Guide) G.Guide.tick(gdt); // (the guide: the hall's goals, the first run's notes - guide.js)
     if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.start(G.bosses.forArea(GM.area), GM.area, G.world); }
-    updateInteraction(gdt);
+    FS.updateInteraction(gdt);
     G.Inv.tick(gdt); if (G.Haul) G.Haul.tick(gdt);
     if (G.FieldGen) G.FieldGen.tickDoor(gdt);
-    checkTriggers();
-    updateWorldFx(gdt);
+    FS.checkTriggers();
+    FS.updateWorldFx(gdt);
     G.LightPool.update(gdt, G.world, camera.position, GM.time);
     if (G.MythicStage) G.MythicStage.tick(gdt, dt); // (the mythic weapons' presentation: mythic_stage.js)
     G.fx.update(gdt, camera, renderer);
@@ -3144,7 +3147,7 @@
     }
     camera.fov = 70; camera.updateProjectionMatrix();
     G.sfx.listener.x = camera.position.x; G.sfx.listener.y = camera.position.y; G.sfx.listener.z = camera.position.z;
-    updateWorldFx(dt);
+    FS.updateWorldFx(dt);
     G.LightPool.update(dt, w, camera.position, GM.time);
     G.fx.update(dt, camera, renderer);
   }

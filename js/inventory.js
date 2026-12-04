@@ -202,7 +202,9 @@
     if (it.type === 'part') return Math.max(5, Math.round(d.value / 5) * 5) * it.n;
     if (it.type === 'armor') return Math.max(5, Math.round(d.price * R * IV.enchMul(it) * (0.2 + 0.8 * IV.durFrac(it)) / 5) * 5); // the more worn, the less it sells for
     if (IV.isArm(it)) { // like the one in your hands: any attachments on it count
-      const base = d.price && !(it.gun && it.gun.kit) ? Math.max(5, Math.round(d.price * R / 5) * 5) : 0;
+      // (one of the starting kit: worth nothing as it was given, and what its raising added once it is raised - pawn.js PW.armPrice)
+      const kit = !!(it.gun && it.gun.kit), pr = !d.price ? 0 : kit ? Math.max(0, d.raised || 0) : d.price;
+      const base = pr > 0 ? Math.max(5, Math.round(pr * R / 5) * 5) : 0;
       const atts = (it.type === 'gun' || it.type === 'melee') && it.gun && it.gun.atts ? Object.values(it.gun.atts).filter((a) => G.ATT_BY_ID[a]) : [];
       return base + atts.reduce((sum, a) => sum + (G.Pawn ? G.Pawn.attValue(a) : 0), 0);
     }
@@ -676,15 +678,27 @@
   };
   // (a class's favourites turn up x1.3 here too: armour for the heavy, element cores for the mage)
   const pickOf = (arr, r) => { let c = arr.filter((o) => o.rarity === r); if (!c.length) c = arr; return G.thinFairy(() => (G.Classes && G.player ? G.Classes.pick({ pick: (l) => l[Math.floor(Math.random() * l.length)], weighted: (l, f) => U.weighted(l, f) }, c) : c[Math.floor(Math.random() * c.length)])); };
+  // a consumable / a grenade: its rarity is rolled among the rarities that kind has. (A rarity with nothing in it used to be made up for
+  // from the whole list: with no common consumable left, the commonest roll gave any of them - a legendary one as often as a plain one,
+  // from the first area on. Now a legendary one comes only by a legendary roll, as deep as those come)
+  // (IV.LEG_ITEM_W: a legendary consumable / grenade comes this much less often than the rarity's own weight would have it - the shops'
+  // shelves of them too, game.js pickItem. A guardian's reliquary, whose first thing is always of the best, is not thinned: floor 4)
+  IV.LEG_ITEM_W = 0.5;
+  const rollOf = (arr, luck, floor) => {
+    const w = rarityW(luck, floor), has = {};
+    if (!((floor || 0) >= 4)) w.legendary *= IV.LEG_ITEM_W;
+    for (const k in w) if (w[k] > 0 && arr.some((o) => o.rarity === k)) has[k] = w[k];
+    return pickOf(arr, pickR(Object.keys(has).length ? has : w));
+  };
   // one random thing of a kind
   IV.rollThing = function (kind, luck, floor) {
     const r = pickR(rarityW(luck, floor));
     if (kind === 'valuable') { const odd = Math.random() < IV.ODD_SHARE, L = G.VALUABLES.filter((v) => !!v.shape === odd && v.rarity === r); return IV.make('valuable', pickOf(L.length ? L : G.VALUABLES.filter((v) => !v.shape), r).id, 1); }
     if (kind === 'armor') return IV.makeArmor(pickOf(G.ARMOR, r).id, null, true); // loot is secondhand
     if (kind === 'att') return IV.make('att', pickOf(G.ATTACHMENTS, r).id, 1);
-    if (kind === 'grenade') return IV.make('item', pickOf(G.ITEMS.filter((i) => i.cat === 'grenade'), r).id, 1 + (Math.random() < 0.3 ? 1 : 0));
+    if (kind === 'grenade') return IV.make('item', rollOf(G.ITEMS.filter((i) => i.cat === 'grenade'), luck, floor).id, 1 + (Math.random() < 0.3 ? 1 : 0));
     const cons = G.ITEMS.filter((i) => i.cat !== 'grenade' && !i.noLoot && !(i.data && i.data.chest));
-    return IV.make('item', pickOf(cons, r).id, 1);
+    return IV.make('item', rollOf(cons, luck, floor).id, 1);
   };
   // the odd-shaped relics (data_armor.js): this share of the valuables rolled, of a rarity that has them. They are worth about 1.4 times
   // what a plain one is on the whole, so valuables come this much less often (IV.VAL_W): what a run brings in stays as it was (+-2 %)

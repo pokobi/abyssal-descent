@@ -1996,6 +1996,16 @@
     if (!c.length) c = arr;
     return G.thinFairy(() => (G.Classes ? G.Classes.pick(r, c) : r.pick(c))); // (a class's favourites turn up x1.3)
   }
+  // things carried (consumables, grenades): the rarity is rolled among the rarities the list has - see inventory.js rollOf. Nothing of a
+  // rarity is not made up for from the whole list
+  function pickItem(r, arr, luck) {
+    const order = G.RARITY_ORDER.filter((k) => arr.some((o) => o.rarity === k));
+    const w0 = GM._rb ? (k) => G.rarityWeightD(k, G.Run.depthArea(GM.area) + GM._rb, luck) : (k) => G.rarityWeight(k, GM.area, luck);
+    const wf = (k) => w0(k) * (k === 'legendary' ? G.Inv.LEG_ITEM_W : 1); // (a legendary one: half as often - inventory.js)
+    if (!(order.reduce((t, k) => t + wf(k), 0) > 0)) return pickBy(r, arr, luck);
+    const rar = r.weighted(order, wf), c = arr.filter((o) => o.rarity === rar);
+    return G.thinFairy(() => (G.Classes ? G.Classes.pick(r, c) : r.pick(c)));
+  }
   // the armour shelf is where gear is bought: epic at the least (pokobi 2026-12-04), a little less of the legendary in the first few areas
   function pickArmor(r, luck) {
     const ramp = 0.45 + 0.55 * Math.min(1, (GM.area || 1) / 8), lk = 1 + Math.max(0, luck) * 0.5;
@@ -2021,10 +2031,10 @@
       else if (k === 'tome') c = P.skills.some((s) => s && (s.lv || 0) < G.abilities.MAXLV) ? GM.SVC_TOME : null;
       else if (k === 'skill') c = pickBy(r, G.SKILLS.filter((x) => !P.skills.some((s) => s && s.id === x.id)), luck);
       else if (k === 'attachment') { const comp = G.ATTACHMENTS.filter((a) => [...P.weapons, P.melee].some((pw) => G.attOk(a, pw))); c = pickBy(r, comp.length ? comp : G.ATTACHMENTS, luck); }
-      else if (k === 'grenade') c = pickBy(r, G.ITEMS.filter((x) => x.cat === 'grenade'), luck);
+      else if (k === 'grenade') c = pickItem(r, G.ITEMS.filter((x) => x.cat === 'grenade'), luck);
       else if (k === 'armor') c = pickArmor(r, luck);
-      else if (k === 'util') c = pickBy(r, G.ITEMS.filter((x) => x.cat !== 'grenade'), luck);
-      else if (k === 'item') c = pickBy(r, G.ITEMS, luck);
+      else if (k === 'util') c = pickItem(r, G.ITEMS.filter((x) => x.cat !== 'grenade'), luck);
+      else if (k === 'item') c = pickItem(r, G.ITEMS, luck);
       else if (k === 'pile' || k === 'tech') c = GM.rollBuffs(1, false, G.isTech)[0];
       else if (k === 'ult') c = pickBy(r, G.ULTS.filter((x) => !(P.skills[0] && P.skills[0].id === x.id)), luck);
       else c = GM.rollBuffs(1)[0];

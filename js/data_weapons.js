@@ -409,10 +409,14 @@
     if (b.kind === 'melee') {
       o.dmg = Math.round(b.dmg * k);
       o.price = MPRICE[rar] + Math.round(o.dmg / o.swing / 10) * 10;
+      o.raised = o.price - (MPRICE[b.rarity] + Math.round(b.dmg / b.swing / 10) * 10);
     } else {
       o.dmg = b.dmg * k;
       o.price = Math.round((RPRICE[rar] + ((ARCH[b.arch] && ARCH[b.arch].price) || 0)) / 50) * 50;
+      o.raised = o.price - Math.round((RPRICE[b.rarity] + ((ARCH[b.arch] && ARCH[b.arch].price) || 0)) / 50) * 50;
     }
+    // (o.raised: what the raising added to its price - a weapon of the starting kit, worth nothing as it was given, is worth that much
+    // once it is raised: pawn.js)
     RAISED.set(key, o);
     return o;
   };

@@ -53,7 +53,7 @@
   R2.setupRoadMerchant = function () {
     const w = G.world; if (!w.roadMerchant) return;
     const guard = G.ITEMS.filter((x) => x.sub === 'guard');
-    const gren = U.shuffle(G.ITEMS.filter((x) => x.cat === 'grenade')).slice(0, 2);
+    const gren = U.shuffle(G.ITEMS.filter((x) => x.cat === 'grenade' && x.rarity !== 'legendary')).slice(0, 2); // (no legendary one: 災いの小瓶 is found, or bought at a shop by its rarity)
     const stock = [...guard.map((it) => ({ it, n: U.randi(1, 2) })), ...gren.map((it) => ({ it, n: 1 }))].map((s) => Object.assign(s, { price: GM.price(s.it.price * 1.15) }));
     if (G.Run.revivesAllowed() && Math.random() < 0.08) stock.push({ revive: true, n: 1, price: Math.round(GM.revivePrice() * 1.15 / 10) * 10 });
     // the one healing coins buy: a treatment here, once on each guardian's road - R2.TREAT.frac of max HP (回復量 laid on it as on any healing;

@@ -11,8 +11,12 @@
 
   // the class's starting kit (classes.js) is worth nothing, like the old starting pistol; its ultimate can't be sold (no forging any more:
   // a weapon is worth a share of its price, nothing on top)
-  PW.weaponValue = (w) => (w.def.price && !w.kit ? Math.max(5, Math.round(w.def.price * PW.RATE / 5) * 5) : 0);
-  PW.meleeValue = (m) => (m.def.price && !m.kit ? Math.max(5, Math.round(m.def.price * PW.RATE / 5) * 5) : 0);
+  // (a kit weapon raised in rarity is worth what the raising added to its price - def.raised, data_weapons.js G.armAt: less than the
+  // raising cost, so nothing is made by it, but no longer nothing)
+  PW.armPrice = (def, kit) => (!def || !def.price ? 0 : kit ? Math.max(0, def.raised || 0) : def.price);
+  const armValue = (def, kit) => { const p = PW.armPrice(def, kit); return p > 0 ? Math.max(5, Math.round(p * PW.RATE / 5) * 5) : 0; };
+  PW.weaponValue = (w) => armValue(w.def, w.kit);
+  PW.meleeValue = (m) => armValue(m.def, m.kit);
   PW.attValue = (id) => { const a = G.ATT_BY_ID[id]; if (!a) return 0; if ((G.player.kitAtts || []).includes(id)) return 0; return Math.max(1, Math.round((a.price || 0) * PW.RATE / 5) * 5); };
   const spendKitAtt = (id) => { const k = G.player.kitAtts || [], i = k.indexOf(id); if (i >= 0) k.splice(i, 1); };
   PW.skillValue = (sk) => (sk.kit ? Math.round((sk.def.price || 0) * PW.RATE * 0.2 * (sk.lv || 0) / 5) * 5 : Math.max(1, Math.round((sk.def.price || 0) * PW.RATE * (1 + 0.2 * (sk.lv || 0)) / 5) * 5));

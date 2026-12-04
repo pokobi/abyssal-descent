@@ -2379,6 +2379,7 @@
       for (const o of GM.shop.offers) if (!o.sold) { consider(o.pos, 0.6, { type: 'offer', o }); retag(o); }
       if (GM.stage === 'shop') {
         consider(w.rerollPos.clone().setY(1.0), 0.8, { type: 'reroll' });
+        if (w.fountainPos) consider(w.fountainPos.clone().setY(1.0), 1.5, { type: 'fountain' }, 4);
         if (w.workshop) { retagWs(); for (const k of ['forge', 'tome']) if (w.workshop[k]) consider(w.workshop[k], 0.9, { type: 'workshop', k }, 3.8); }
       }
       if (!GM.shop.mini && w.sellPos) consider(w.sellPos, 1.3, { type: 'sell' }, 3.6);
@@ -2404,6 +2405,10 @@
       const o = best.o, ob = o.obj;
       const info = describeOffer(o);
       G.ui.showInteract({ key: 'o' + ob.id + coins + P.wIdx + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : ''), icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: U.esc(ob.desc), stats: info.stats, note: withShopNote(info.note, 'offer'), price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
+    } else if (best.type === 'fountain') {
+      const F = GM.FOUNTAIN, used = !!GM.shop.fountUsed, cost = GM.fountainCost(), full = P.hp >= P.stats.maxHp;
+      G.ui.showInteract({ key: 'fount' + coins + Math.round(P.hp) + (used ? 'u' : ''), icon: '⛲', name: '癒しの泉', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `HPを最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
+        desc: used ? 'ここではもう飲めない' : `一度だけ飲める。現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: used ? undefined : cost, afford: !used && coins >= cost && !full, action: used ? null : '飲む' });
     } else if (best.type === 'sell') {
       G.ui.showInteract({ key: 'sell' + coins, icon: '⚖️', name: '買取屋', rc: '#e0c070', cat: `品を売る（買値の${Math.round(G.Pawn.RATE * 100)}%）`, desc: '武器・近接武器・アタッチメント・部品・防具・消耗品・投擲物・スキル・金品を売却できる。', action: '売る' });
     } else if (best.type === 'workshop') {
@@ -2574,6 +2579,12 @@
     return { stats, note, cat, action };
   }
   GM.rerollCost = () => GM.price(120 * Math.pow(1.6, GM.shop.rerolls));
+  // the merchant hall's fountain: one draught a visit (GM.shop.fountUsed, kept in a run's save: midsave.js), this share of the max HP,
+  // for coins. It used to heal in full, as often as it was paid, and sold max HP besides: taken out with the rest of the healing that
+  // is bought (2026-12-05), and let back this far the same day
+  GM.FOUNTAIN = { frac: 0.3, base: 80, perArea: 8 };
+  GM.fountainCost = () => GM.price(GM.FOUNTAIN.base + GM.area * GM.FOUNTAIN.perArea);
+  GM.fountainHeal = () => P.stats.maxHp * GM.FOUNTAIN.frac * Math.max(0, 1 + (P.stats.healMul || 0)); // (what the draught comes to, as combat.js heal counts it)
   // a line more under a shelf's card or the reroll altar's, when something wants one said there (kind: 'offer' / 'reroll'; returns html or nothing)
   GM.shopNote = null;
   const withShopNote = (note, kind) => { const x = GM.shopNote ? GM.shopNote(kind) : ''; return x ? (note ? note + '<br>' : '') + x : note; };
@@ -2591,6 +2602,13 @@
     if (t.type === 'cauldron') return G.Areas.useAlchemy(t.it);
     if (t.type === 'workshop') return GM.useWorkshop(t.k);
     if (t.type === 'partbench') return G.Parts.open(!!(G.world && G.world.benchFree));
+    if (t.type === 'fountain') {
+      const c = GM.fountainCost();
+      if (GM.shop.fountUsed) return deny('⛲ 泉はもう涸れている');
+      if (P.hp >= P.stats.maxHp) return deny('❤️ HPは満タン');
+      if (run.coins < c) return deny('🪙 コインが足りない');
+      run.coins -= c; GM.shop.fountUsed = true; G.combat.heal(P.stats.maxHp * GM.FOUNTAIN.frac); G.sfx.heal(); G.sfx.ui('buy'); G.ui._ikey = null; return;
+    }
     if (t.type === 'sell') { G.Pawn._top = {}; return G.Pawn.open(); } // (a new visit to the counter: every tab at the top of its list)
     if (t.type === 'reroll') {
       const c = GM.rerollCost(); if (run.coins < c) return deny('🪙 コインが足りない');

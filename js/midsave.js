@@ -99,7 +99,7 @@
     { const cz = w.interactables.find((i) => i.type === 'cauldron'); if (cz && cz.used) S.cauldron = cz.used; }
     if (GM.shop) {
       const sh = GM.shop, slots = sh.mini ? w.miniSlots : w.shopSlots;
-      S.shop = { lay: sh.mini ? 0 : G.LevelGen.SHOP_LAYOUT, mini: !!sh.mini, rerolls: sh.rerolls || 0, offers: sh.offers.map((o) => ({ kind: o.kind, id: objKey(o.kind, o.obj), price: o.price, sold: !!o.sold, free: !!o.free, ench: o.inst ? o.inst.ench : null, si: slots ? slots.indexOf(o.slot) : -1 })) };
+      S.shop = { lay: sh.mini ? 0 : G.LevelGen.SHOP_LAYOUT, mini: !!sh.mini, fount: sh.fountUsed ? 1 : 0, rerolls: sh.rerolls || 0, offers: sh.offers.map((o) => ({ kind: o.kind, id: objKey(o.kind, o.obj), price: o.price, sold: !!o.sold, free: !!o.free, ench: o.inst ? o.inst.ench : null, si: slots ? slots.indexOf(o.slot) : -1 })) };
     }
     if (G.Rooms2) S.rooms = { offerN: G.Rooms2.offerN || 0, lots: G.Rooms2.lots && GM.stage === 'auction' ? G.Rooms2.lots.map((l) => ({ sold: l.sold, price: l.price, rival: l.rival })) : null };
     const A = G.Depth.cur;
@@ -230,6 +230,7 @@
       // the merchant hall: rebuild the shelves exactly (shelves saved in a hall of another layout are not put on these: the hall keeps
       // the ones it was stocked with)
       const S = GM.shop;
+      S.fountUsed = !!sh.fount; // (the fountain's one draught)
       if ((sh.lay || 0) !== G.LevelGen.SHOP_LAYOUT) { S.rerolls = sh.rerolls || 0; return; }
       for (const o of S.offers) if (o.mesh) w.group.remove(o.mesh);
       w.lightSources = w.lightSources.filter((l) => !l.offer);

@@ -3,6 +3,8 @@
 //  - chests: the one who opens a chest gets all that is in it (it springs out to them: game.js GM.spillChest). The host says who: a guest
 //    asks (ctake), the host fills the chest once (its contents are the host's), marks it taken and hands everything to the one who
 //    asked first (cgive); whoever comes after finds it empty. The others see it open and empty, and the things fly to the opener ('hl').
+//    What of it did not fit the opener's bag goes back into the chest (haul.js toChest) and is told to the host (cleft), who tells the
+//    rest: from then on it is an ordinary shared chest - anyone may open it (one at a time), what is taken is gone for all.
 //  - the box by the gates (haul.js): the one who opens it holds it while the screen is up (the others are told it is busy); everything
 //    taken or moved is sent as it happens.
 //  - what the fallen carry is each player's own: every screen rolls its own player's share from each foe that falls on it (haul.js); more
@@ -94,6 +96,19 @@
         H.fly(m.l.map((q) => ({ at: V(q[0], q[1], q[2]), hex: q[3], shape: SH[q[5]] || null, to: q[4] ? toBox(q) : toThem, land: () => {} })));
         H.beads.other += m.l.length;
       };
+      // what of a chest did not fit the opener's bag, back in it: shared as the chest's contents (the host keeps them, the rest are told)
+      H.onChest = (src) => {
+        const id = K.live ? cidOf(src) : null; if (!id || !src.cont) return;
+        const d = snap(src.cont);
+        if (K.role === 'host') K.send({ t: 'cs', id, d }); else K.send({ t: 'cleft', id, d });
+      };
+      K.handlers.cleft = function (m, from) {
+        if (K.role !== 'host') return;
+        const src = find(m.id); if (!src || src.haul) return;
+        if (locks[m.id] !== undefined && locks[m.id] !== from) return;
+        apply(src, m.id, m.d);
+        for (const o of K.players.keys()) if (o && o !== from) K.send({ t: 'cs', id: m.id, d: m.d }, o);
+      };
       K.handlers.hb = function (m, from) {
         if (K.role === 'host') K.relay(m, from);
         if (m.a !== GM.area || m.o === K.id || !m.d) return;
@@ -127,7 +142,8 @@
       ensure(src);
       src.taken = true; src.opened = true;
       const items = src.cont.items.splice(0); IV.ver++;
-      K.send({ t: 'cgive', id: m.id, it: items.map(IV.ser) }, from);
+      // (c: the chest's size and name, for what does not fit the guest's bag to go back into)
+      K.send({ t: 'cgive', id: m.id, it: items.map(IV.ser), c: [src.cont.cols, src.cont.rows, src.cont.name] }, from);
       took(src, m.id, from);
     };
     K.handlers.cgive = function (m) {
@@ -135,7 +151,8 @@
       const src = find(m.id); if (!src) return;
       const items = (m.it || []).filter((o) => IV.def({ type: o.t, id: o.id })).map(IV.de);
       if (!items.length) { K.msg('中身はもう残っていない'); return; }
-      src.cont = IV.container(1, 1, '', 'chest'); src.cont.items = items;
+      const c = Array.isArray(m.c) ? m.c : [];
+      src.cont = IV.container(+c[0] || 4, +c[1] || 3, typeof c[2] === 'string' ? c[2] : '', 'chest'); src.cont.items = items;
       spill0.call(GM, src);
     };
     const release = () => { if (!hold) return; const h = hold; hold = null; if (K.role === 'host') unlock(h.id); else K.send({ t: 'cclose', id: h.id }); };

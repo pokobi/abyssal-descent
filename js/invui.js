@@ -185,7 +185,7 @@
     const s = IV.openSrc, at = s.e ? s.e.pos : s.pos; if (!at || !P) return;
     if (Math.hypot(P.pos.x - at.x, P.pos.z - at.z) > (s.e ? 5.5 : 4.5) || Math.abs(P.pos.y - at.y) > 3.5) {
       UIV.close();
-      G.ui.toastSmall(s.e ? '💀 亡骸から離れた' : '📦 箱から離れた');
+      G.ui.toastSmall(s.e ? '💀 亡骸から離れた' : s.type === 'chest' ? '📦 宝箱から離れた' : '📦 箱から離れた');
     }
   };
   // While the inventory is closed, a change in your own bag or pockets (a pickup, an item used) is patched into the parked Tab screen
@@ -576,7 +576,7 @@
       if (loot) {
         patch(sec.eq, SLOT_ORDER.map((k) => eqBox(SL[k])).join(''));
         if (sec.sums) patch(sec.sums, sums(def, st, true));
-        patch(sec.conth, `<div class="iv-hd"><span class="en">${C.kind === 'corpse' ? 'REMAINS' : C.kind === 'chest' ? 'CHEST' : 'BOX'}</span><span class="jp">${C.kind === 'corpse' ? U.esc(C.name) + 'の亡骸' : U.esc(C.name)}</span>${IV.openSrc && IV.openSrc.fullTag ? `<span class="iv-full">${U.esc(IV.openSrc.fullTag)}</span>` : ''}</div>${UIV.viewOnly ? '' : '<button class="btn small iv-all" id="iv-all">すべて取る</button>'}`);
+        patch(sec.conth, `<div class="iv-hd"><span class="en">${C.kind === 'corpse' ? 'REMAINS' : C.kind === 'chest' ? 'CHEST' : 'BOX'}</span><span class="jp">${C.kind === 'corpse' ? U.esc(C.name) + 'の亡骸' : U.esc(C.name)}</span>${IV.openSrc && IV.openSrc.fullTag ? `<span class="iv-full">${IV.openSrc.fullTag.split('　').map((t) => `<i>${U.esc(t)}</i>`).join('')}</span>` : ''}</div>${UIV.viewOnly ? '' : '<button class="btn small iv-all" id="iv-all">すべて取る</button>'}`);
         patch(sec.cont, gridEl(C, 'cont', CCS));
       } else if (MB) {
         patch(sec.arm, SLOT_ORDER.map((k) => eqBox(SL[k])).join(''));

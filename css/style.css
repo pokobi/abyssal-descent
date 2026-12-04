@@ -1451,6 +1451,7 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 .iv-conthead .iv-hd .jp { overflow: hidden; text-overflow: ellipsis; }
 .iv-conthead .iv-hd .en { color: #ffe2a0; }
 .iv-conthead .iv-hd .iv-full { flex: none; align-self: center; padding: calc(var(--u) * 4) calc(var(--u) * 9); font: 700 calc(var(--u) * 13)/1 var(--jp); letter-spacing: 0.04em; color: #ffb3a0; border: 1px solid #e05a3a; border-radius: 3px; background: rgba(224, 90, 58, 0.14); animation: ivfull 1.2s ease-out 2; }
+.iv-conthead .iv-hd .iv-full i { display: block; font-style: normal; white-space: nowrap; } .iv-conthead .iv-hd .iv-full i + i { margin-top: 0.25em; font-size: 0.9em; } /* (the bag full, then how many were left: two short lines) */
 @keyframes ivfull { 0% { box-shadow: 0 0 0 0 rgba(224, 90, 58, 0.6); } 100% { box-shadow: 0 0 0 calc(var(--u) * 8) rgba(224, 90, 58, 0); } }
 #inv-ui .iv-all { flex: none; font-size: calc(var(--u) * 15); padding: 0.3em 1em; }
 .iv-contbody { flex: none; display: flex; justify-content: center; }

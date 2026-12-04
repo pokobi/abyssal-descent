@@ -9,8 +9,9 @@
 //  - 今後は拾わない: a marked kind goes to the box, the box of only those is dimmed; the mark is kept in the save;
 //  - the lines at the side: longer the rarer; armour shows its enchantments; armour that went on by itself is marked 装備;
 //  - a chest opens on one press without a screen: its things spring out and come in the same way;
-//  - a chest whose things do not all fit the bag: the bag is said to be full and the box opens on the screen at once, once its things
-//    have come in; swapped there and closed, what is left stays in the box; the fallen's things never open it;
+//  - a chest whose things do not all fit the bag: what does not fit stays in the chest, the bag is said to be full and the chest's own
+//    screen opens at once; closed, the chest says how many are left and opens again on a press; none of it goes to
+//    the box by the gates; the fallen's things never open a screen;
 //  - the boon choice comes half a second after the clear; the tidy-up packs guns too, the biggest first.
 //   COOP_PORT=9890 node tests/haul_test.js        (OUT=dir for the pictures)
 const path = require('path');
@@ -274,51 +275,68 @@ const OUT = process.env.OUT || '';
       check(CH0.beads === 0 || (CH.pending === 0 && CH.bag > 0), `what was in it came in (${JSON.stringify(CH)})`);
     } else console.log('      (no chest to open in this area)');
     check(!(await p.eval('G.InvUI.isOpen()')) && (await p.eval('G.Haul.fullOpens')) === 0, 'a chest whose things all fit opens no screen');
-    // ---- a chest into a full bag: said, and the box opens at once with what did not fit
+    // ---- a chest into a full bag: what did not fit stays in the chest, and the chest's own screen opens at once beside the bag; closed,
+    // the chest shows how many are left and opens again on a press
     {
       const FC = await ev(`
         const P = G.player, IV = G.Inv, v = HT.v1('common');
         HT.empty(); P.bag.items = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) P.bag.items.push(Object.assign(IV.make('valuable', v.id, 1), { x, y }));
         IV.changed(P.bag);
         const big = G.VALUABLES.filter((x) => x.size[0] * x.size[1] === 1 && x.id !== v.id).sort((a, b) => b.value - a.value);
-        const c = IV.container(4, 4, '', 'chest');
+        // (a real chest of the area, set where the player stands; one made up when the area has none)
+        let it = window.__ch || G.world.interactables.find((i) => i.type === 'chest' && !i.trap && !i.locked);
+        if (!it) { it = { type: 'chest', tier: 1, icon: '💎', pos: P.pos.clone().add(G.U.V(0, 0.3, -2.5)), opened: true }; }
+        it.opened = true; it.openAnim = 1;
+        const c = IV.container(5, 4, '上等な宝箱', 'chest');
         c.items = [IV.make('valuable', big[0].id, 1), IV.make('valuable', big[1].id, 1), IV.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 1)];
+        it.cont = c; window.__fch = it;
+        P.pos.set(it.pos.x, it.pos.y - 0.5, it.pos.z + 2); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.3;
         window.__FC = { o0: G.Haul.fullOpens, ids: [big[0].id, big[1].id], box0: HT.boxN(), toast: 0 };
         if (!window.__toastObs) { window.__toastObs = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('toast') && /バッグがいっぱい/.test(n.textContent)) __FC.toast++; }); __toastObs.observe(document.getElementById('toasts'), { childList: true }); }
-        const fake = { type: 'fake', cont: c, pos: P.pos.clone().add(G.U.V(0, 0.3, -2.5)) };
-        G.game.spillChest(fake);
-        return { inv: G.InvUI.isOpen(), pending: G.Haul.pending() };`);
+        G.game.spillChest(it);
+        return { inv: G.InvUI.isOpen(), pending: G.Haul.pending(), left: c.items.length };`);
       const FIDS = await p.eval('JSON.stringify(__FC.ids)').then(JSON.parse);
-      check(!FC.inv && FC.pending > 0, 'nothing opens while the chest\'s things are still flying in');
+      check(!FC.inv && FC.pending > 0 && FC.left === 0, 'nothing opens while the chest\'s things are still flying in');
       await p.until('G.InvUI.isOpen()', 20000).catch(() => {});
       const FO = await ev(`
-        const P = G.player, b = G.Haul.boxes.find((x) => x.mine), tag = document.querySelector('#inv-ui .iv-conthead .iv-full');
-        return { opens: G.Haul.fullOpens - __FC.o0, inv: G.InvUI.isOpen(), src: G.Inv.openSrc === b, cont: !!b && G.Inv.openCont === b.cont, pending: G.Haul.pending(), toast: __FC.toast,
-          tag: tag ? tag.textContent : '', inBox: b ? __FC.ids.filter((id) => b.cont.items.some((o) => o.id === id)).length : 0, cells: document.querySelectorAll('#inv-ui [data-where="cont"]').length };`);
+        const it = __fch, tag = document.querySelector('#inv-ui .iv-conthead .iv-full'), hd = document.querySelector('#inv-ui .iv-conthead .en');
+        return { opens: G.Haul.fullOpens - __FC.o0, inv: G.InvUI.isOpen(), src: G.Inv.openSrc === it, cont: G.Inv.openCont === it.cont, pending: G.Haul.pending(), toast: __FC.toast,
+          tag: tag ? tag.textContent : '', hd: hd ? hd.textContent : '', inChest: __FC.ids.filter((id) => it.cont.items.some((o) => o.id === id)).length, box: HT.boxN() - __FC.box0,
+          cells: document.querySelectorAll('#inv-ui [data-where="cont"]').length };`);
       console.log('     ', JSON.stringify(FO));
-      check(FO.opens === 1 && FO.inv && FO.src && FO.cont, 'a chest into a full bag opens the box on the screen at once');
+      check(FO.opens === 1 && FO.inv && FO.src && FO.cont && FO.hd === 'CHEST', 'a chest into a full bag opens that chest on the screen at once');
       check(FO.pending === 0, 'it opens once the chest\'s things have come in');
-      check(FO.toast === 0 && /バッグがいっぱい/.test(FO.tag) && /2点/.test(FO.tag), `the full bag is said, and the screen shows it (${FO.tag})`);
-      check(FO.inBox === 2 && FO.cells >= 2, 'what did not fit lies on the box\'s side');
-      if (OUT) { await sleep(400); await p.shot(path.join(OUT, 'haul_full_open.png')); }
-      // swap there: a thing of the bag into the box, the dearest of the box into the bag
+      check(FO.toast === 0 && /バッグがいっぱい/.test(FO.tag) && /残り2点/.test(FO.tag), `the full bag is said, and the screen shows it (${FO.tag})`);
+      check(FO.inChest === 2 && FO.box === 0 && FO.cells >= 2, 'what did not fit stays in the chest, none of it to the box by the gates');
+      if (OUT) { await sleep(400); await p.shot(path.join(OUT, 'chest_full_open_pc.png')); }
+      // swap there: a thing of the bag into the chest, the dearest of the chest into the bag
       const SW = await ev(`
-        const P = G.player, IV = G.Inv, b = G.Haul.boxes.find((x) => x.mine), out = P.bag.items[P.bag.items.length - 1];
-        const want = b.cont.items.find((o) => o.id === __FC.ids[0]);
-        IV.remove(P.bag, out); IV.remove(b.cont, want); IV.put(P.bag, want); IV.put(b.cont, out); IV.changed(P.bag); IV.changed(b.cont);
-        return { inBag: P.bag.items.includes(want), outInBox: b.cont.items.includes(out) };`);
-      check(SW.inBag && SW.outInBox, `things can be swapped there (${JSON.stringify(SW)})`);
-      if (OUT) { await sleep(300); await p.shot(path.join(OUT, 'haul_full_swapped.png')); }
+        const P = G.player, IV = G.Inv, c = __fch.cont, out = P.bag.items[P.bag.items.length - 1];
+        const want = c.items.find((o) => o.id === __FC.ids[0]);
+        IV.remove(P.bag, out); IV.remove(c, want); IV.put(P.bag, want); IV.put(c, out); IV.changed(P.bag); IV.changed(c);
+        return { inBag: P.bag.items.includes(want), outIn: c.items.includes(out) };`);
+      check(SW.inBag && SW.outIn, `things can be swapped there (${JSON.stringify(SW)})`);
       await p.eval('G.InvUI.close(); G.ui.clearScreen && G.ui.clearScreen(); G.game.state = "playing"; 1');
-      await p.frames(5);
+      await p.frames(8); await sleep(300);
       const CL = await ev(`
-        const b = G.Haul.boxes.find((x) => x.mine);
-        return { box: !!b, left: b ? b.cont.items.map((o) => o.id) : [], tag: b ? b.fullTag || null : null, inv: G.InvUI.isOpen(), opens: G.Haul.fullOpens - __FC.o0 };`);
-      check(CL.box && CL.left.includes(FIDS[1]) && !CL.tag && !CL.inv && CL.opens === 1, `closed: what was left stays in the box by the gates (${JSON.stringify(CL)})`);
-      if (OUT) {
-        await p.eval(`(() => { const b = G.Haul.boxes.find((x) => x.mine), P = G.player; P.pos.set(b.pos.x, b.pos.y, b.pos.z + 3.2); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.25; })(); 1`);
-        await p.frames(8); await sleep(300); await p.shot(path.join(OUT, 'haul_full_box.png'));
-      }
+        const it = __fch, ip = document.getElementById('interact-panel');
+        return { left: it.cont.items.map((o) => o.id), n: it.cont.items.length, tag: it.fullTag || null, far: !!it.far, inv: G.InvUI.isOpen(), opens: G.Haul.fullOpens - __FC.o0, box: HT.boxN() - __FC.box0,
+          prompt: ip && !ip.classList.contains('hidden') ? ip.textContent.replace(/\\s+/g, ' ') : '' };`);
+      console.log('     ', JSON.stringify(CL));
+      check(CL.left.includes(FIDS[1]) && CL.n === 2 && !CL.tag && !CL.far && !CL.inv && CL.opens === 1 && CL.box === 0, `closed: what was left stays in the chest (${CL.n})`);
+      check(/中身 2個/.test(CL.prompt) && /開く/.test(CL.prompt), `near it, the chest says how many are left and opens (${CL.prompt})`);
+      if (OUT) await p.shot(path.join(OUT, 'chest_left_prompt_pc.png'));
+      await p.eval(`G.input.pressed['${keyE}'] = true; 1`);
+      await p.frames(4);
+      const RO = await ev(`return { inv: G.InvUI.isOpen(), src: G.Inv.openSrc === __fch, tag: !!document.querySelector('#inv-ui .iv-conthead .iv-full'), opens: G.Haul.fullOpens - __FC.o0 };`);
+      check(RO.inv && RO.src && !RO.tag && RO.opens === 1, `a press opens it again, as a chest is looted (${JSON.stringify(RO)})`);
+      if (OUT) { await sleep(400); await p.shot(path.join(OUT, 'chest_reopen_pc.png')); }
+      // taken all out by hand: the chest is empty, no prompt is left
+      const TK = await ev(`
+        const P = G.player, IV = G.Inv, c = __fch.cont; HT.empty(); c.items = []; IV.changed(c); return 1;`);
+      await p.eval('G.InvUI.close(); G.ui.clearScreen && G.ui.clearScreen(); G.game.state = "playing"; 1');
+      await p.frames(6);
+      check(await ev(`const ip = document.getElementById('interact-panel'); return !(ip && !ip.classList.contains('hidden') && /中身/.test(ip.textContent));`), 'emptied, it offers nothing more');
     }
     const errs = p.errs || [];
     check(!errs.length, 'no errors on the page ' + errs.slice(0, 2).join(' | ').slice(0, 300));

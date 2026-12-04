@@ -1,5 +1,6 @@
 'use strict';
-// What the fallen carry (no body is searched), and what is in a chest (H.spill: it springs out of it and comes the same way):
+// What the fallen carry (no body is searched), and what is in a chest (H.spill: it springs out of it and comes the same way; what of
+// a chest's does not fit the bag goes back into the chest, not to the box - see the end of this file):
 //  - a foe that falls rolls what it carried at once (inventory.js IV.addCorpse -> IV.onLoot) and it is let go a moment later (those that
 //    fall together are gathered: H.GATHER), in the fight as after it; the clear lets go what is still owed (game.js clearArea: H.pay;
 //    one who came in after the clear is paid none of it: H.forfeit). Bodies come and go (the last 24 lie about).
@@ -40,6 +41,7 @@
   H.nameOf = () => '';
   H.onFly = null;
   H.onBox = null;
+  H.onChest = null; // (told when what did not fit went back into a chest: coop/sync.js shares it)
 
   const tierOf = (it) => { const d = IV.def(it); return d && G.RARITY[d.rarity] ? G.RARITY[d.rarity].tier : 0; };
   const cells = (it) => IV.cellN(it);
@@ -63,8 +65,9 @@
   // the clear of an area one was not there for: nothing of it is paid (what was owed already, handed back with what one carried, stays)
   H.forfeit = function () { soon = -1; H.owed = H.owed.filter((o) => o.keep); };
   // what springs out of an opened chest (game.js GM.spillChest): let go at once from it, to come to you as the rest does
-  H.spill = function (items, at) {
-    const list = items.filter((it) => IV.def(it)).map((it) => ({ it, at: at.clone() }));
+  // (src: the chest; what of it does not fit the bag goes back into it)
+  H.spill = function (items, at, src) {
+    const list = items.filter((it) => IV.def(it)).map((it) => ({ it, at: at.clone(), chest: src || null }));
     if (!list.length) return;
     if (GM().transitioning || GM().state === 'dead') { for (const o of list) arrive(flight(o, null), true); return; }
     launch(list, H.SPILL_T);
@@ -90,14 +93,14 @@
   // ------------------------------------------------ a thing on its way
   // F: { it, at, dest: 'me' | 'box', batch (the lines at the side it belongs to), pk (its bead, once let go), done }
   const flying = new Set();
-  const flight = (o, batch) => ({ it: o.it, at: o.at, dest: o.box || never(o.it) ? 'box' : 'me', batch, pk: null, done: false });
+  const flight = (o, batch) => ({ it: o.it, at: o.at, dest: o.box || never(o.it) ? 'box' : 'me', batch, pk: null, done: false, chest: o.chest || null });
   // it got where it was going (quiet: put away at once, nothing shown, nothing flies on)
   function arrive(F, quiet) {
     if (F.done) return; F.done = true; flying.delete(F);
     const it = F.it; if (!IV.def(it)) return;
     if (F.dest === 'box') { intoBox([it]); return; }
     // (it reached you as you went down: owed again, to come when you are up)
-    if (!quiet && H.down()) { H.owed.push({ it, at: G.player.pos.clone().setY(G.player.pos.y + 1) }); return; }
+    if (!quiet && H.down()) { H.owed.push({ it, at: G.player.pos.clone().setY(G.player.pos.y + 1), chest: F.chest }); return; }
     if (never(it)) { toBox([it], quiet); return; } // (marked while it was on its way)
     const P = G.player, n0 = it.n || 1;
     it.auto = true; // (came in by itself: see the swap below)
@@ -113,6 +116,7 @@
       rest.n = left; rest.auto = true;
       const out = rest.type !== 'part' ? swapIn(rest) : null;
       if (out) { if (left === n0) H.gotN = (H.gotN || 0) + 1; if (!quiet) { note(F.batch, rest, rest.n); noteOut(out); } toBox(out, quiet); }
+      else if (F.chest) toChest(F, rest);
       else toBox([rest], quiet);
     }
     if (!quiet) { const now = performance.now(); if (now - sndT > 110) { sndT = now; G.sfx.ui('select'); } }
@@ -164,6 +168,17 @@
     const P = G.player, from = P.pos.clone().setY(P.pos.y + 1);
     const Fs = list.map((it) => ({ it, at: from.clone(), dest: 'box', batch: null, pk: null, done: false }));
     send(Fs);
+  }
+  // back into the chest it came out of (a chest's thing that did not fit the bag): it stays there, to be taken by hand
+  function toChest(F, it) {
+    const src = F.chest, c = src.cont || (src.cont = IV.container(4, 3, '', 'chest'));
+    delete it.auto;
+    let left = IV.put(c, it);
+    while (left > 0 && c.rows < BOX_MAX_ROWS) { c.rows++; left = IV.put(c, it); }
+    if (left > 0) { toBox([it], true); return; }
+    IV.changed(c);
+    if (F.W) F.W.n += it.n || 1;
+    if (H.onChest) H.onChest(src);
   }
   H.haulIn = function (list, quiet) { if (quiet) { for (const o of list) arrive(flight(o, null), true); } else launch(list); };
 
@@ -426,44 +441,33 @@
     if (H.owed.length) soon = 0.6;
   };
 
-  // ------------------------------------------------ a chest's things that did not fit: the box opens at once
+  // ------------------------------------------------ a chest's things that did not fit: the chest opens at once
   // When something out of a chest you opened does not fit the bag (not a kind marked 今後は拾わない, not what was moved out to make room),
-  // the bag is said to be full and, once all of the chest's things have come in, the box by the gates opens on the screen at once, the
-  // things that did not fit in it, to swap there. What is left in it stays in the box, as ever. Only on the screen of the one who opened
-  // the chest (H.spill runs only there). The fallen's things never open it.
+  // it goes back into the chest (toChest above) and, once all of the chest's things have come in, that chest's own screen opens at once
+  // beside the bag, the bag said to be full, to swap there. What is left in it stays in the chest, which shows how many and opens again
+  // on a press (game.js 'chestOpen'). Only on the screen of the one who opened the chest (H.spill runs only there). The fallen's things
+  // never open it.
   H.FULL_WAIT = 0.3; // (s after the last of the chest's things came in)
   H.fullOpens = 0;   // (counted, for the tests)
-  const waits = [];  // [{ Fs: the chest's flights, out: the flights on from you to the box, n, t }]
+  const waits = [];  // [{ Fs: the chest's flights, chest, n: how many went back into it, t }]
   const spill0 = H.spill;
-  H.spill = function (items, at) {
+  H.spill = function (items, at, src) {
     const q0 = queue.length;
-    spill0(items, at);
-    if (queue.length <= q0) return;
-    const W = { Fs: [], out: [], n: 0, t: H.FULL_WAIT };
-    for (const q of queue.slice(q0)) {
-      if (!q.F || q.F.dest !== 'me') continue;
-      const F = q.F, land = q.land; W.Fs.push(F);
-      q.land = () => {
-        const before = new Set(flying);
-        land();
-        for (const F2 of flying) if (!before.has(F2) && F2.dest === 'box' && !never(F2.it) && F2.it.type === F.it.type && F2.it.id === F.it.id) { W.out.push(F2); W.n += F2.it.n || 1; }
-      };
-    }
+    spill0(items, at, src);
+    if (!src || queue.length <= q0) return;
+    const W = { Fs: [], chest: src, n: 0, t: H.FULL_WAIT };
+    for (const q of queue.slice(q0)) { if (!q.F || q.F.dest !== 'me') continue; q.F.W = W; W.Fs.push(q.F); }
     if (W.Fs.length) waits.push(W);
   };
   function fullOpen(W) {
-    // (what is still on its way to the box is in it now, quietly)
-    for (const F of W.out) if (!F.done) {
-      if (F.pk) { const C = G.combat, i = C.pickups.indexOf(F.pk); if (i >= 0) { G.scene.remove(F.pk.m); C.pickups.splice(i, 1); } }
-      arrive(F, true);
-    }
-    const b = H.boxes.find((x) => x.mine); if (!b) return;
+    const c = W.chest;
+    if (!c.cont || !c.cont.items.length) return;
     G.sfx.ui('error');
-    b.fullTag = `バッグがいっぱい　入らなかった品 ${W.n}点`;
-    b.far = true; // (it stands by the gates: walking does not close it this time, invui.js UIV.tick)
-    b.onClose = () => { b.fullTag = null; b.far = false; };
-    G.InvUI.open(b.cont, b);
-    // (said on the screen itself, by the box's name: a toast over the open bag lay across its top row and could not be read)
+    c.fullTag = `バッグがいっぱい　残り${W.n}点`; // (two short lines on the screen, split at the wide space: invui.js)
+    c.far = true; // (the things took a moment to come in: a step or two away does not close it this time, invui.js UIV.tick)
+    c.onClose = () => { c.fullTag = null; c.far = false; c.onClose = null; };
+    G.InvUI.open(c.cont, c);
+    // (said on the screen itself, by the chest's name: a toast over the open bag lay across its top row and could not be read)
     H.fullOpens++;
   }
   const tick0 = H.tick;
@@ -474,15 +478,15 @@
     if (g.transitioning || g.state === 'dead' || !g.run) { waits.length = 0; return; }
     const W = waits[0];
     if (W.Fs.some((F) => !F.done)) return;
-    if (!W.out.length) { waits.shift(); return; }
+    if (!W.n) { waits.shift(); return; }
     if ((W.t -= dt) > 0) return;
     // (not over another screen, nor while the hands are busy: it waits for them)
     if (g.state !== 'playing' && g.state !== 'inv') return;
     if (g.state === 'inv' && G.InvUI.isOpen() && IV.openCont) return;
     if (!g.mayOpen({})) return;
     waits.shift();
-    // (several chests come in together: one opening for all of them)
-    while (waits.length && !waits[0].Fs.some((F) => !F.done)) { const W2 = waits.shift(); W.out.push(...W2.out); W.n += W2.n; }
+    // (several chests come in together: the first opens; the others keep theirs and show it)
+    while (waits.length && !waits[0].Fs.some((F) => !F.done)) waits.shift();
     fullOpen(W);
   };
 })();

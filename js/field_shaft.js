@@ -49,7 +49,9 @@
       if (pz < GAL && px > 5 && px < W - 5) h = 0;                              // the gallery
       else if (px > archX0 && px < archX1 && pz >= archZ0 && pz < archZ1) {     // the arch (under the road)
         h = 0; const up = roadAt(px, pz); if (up != null && up > 3) bridge.push([x, z, up]);
-      } else if (pz > D - 7 && Math.abs(px - cx) < 6) h = TOP;                  // the landing at the way in
+      // (the landing at the way in: deep enough for the first area's lift chamber and a level step out of its doorway, arrival.js - the
+      // road sets off from the rim straight ahead of the gate, and on its one side the rock came up against the doorway)
+      } else if (pz > D - 13 && Math.abs(px - cx) < 6) h = TOP;                 // the landing at the way in
       else h = roadAt(px, pz);
       if (h == null) { road.m[i] = 0; rock.h[i] = ROCK + T.fbm(T.noise(seed), px / 7, pz / 7, 2) * 1.5; }
       else { rock.m[i] = 0; road.h[i] = Math.round(h / T.HQ) * T.HQ; }

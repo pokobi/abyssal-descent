@@ -59,6 +59,10 @@ const AREA0 = 6;
     await h.eval(play); await g.eval(play);
     await h.eval('G.game.dev = { god: true, speed: 1, freeze: true }; G.game.run.arrGo = 1; 1');
     await g.eval('G.game.dev = { god: true, speed: 1, freeze: true }; 1');
+    // (a survival area ends on its clock, some 40 s: the test takes longer than that - a guest dropping out and coming back, on a busy
+    // machine - and the end of the area took the panel, the frenzy and the last foes with it. Its clock is given ten minutes more on the
+    // host, which keeps it for every page)
+    if (kind === 'survive') await h.eval('G.game.objective.dur += 600; 1');
     check(await g.eval('G.Coop.fpOk') === true, `the guest builds the same area as the host (area ${area}, ${kind})`);
     check(kind !== 'ritual', 'an area whose waves follow the kills');
 
@@ -97,7 +101,8 @@ const AREA0 = 6;
     {
       const t0 = Date.now(); let a = null, b = null;
       while (Date.now() - t0 < 8000) { a = await restIds(h); b = await restIds(g); if (a !== 'null' && a === b) break; await sleep(150); }
-      check(a !== 'null' && a === b, `one foe left: the guest points at the same last foe as the host (host ${a} / guest ${b})`);
+      const why = a !== 'null' && a === b ? '' : ' ' + await h.eval('(() => { const GM = G.game, l = G.enemies.restLeft(); return JSON.stringify({ left: l.map((e) => e.def.id + (e.state ? ":" + e.state : "")), state: GM.state, stage: GM.stage, cleared: GM.areaCleared, quiet: +(GM.time - Math.max(G.player.lastHurtT || -99, GM.areaStartT || 0, ...l.map((e) => e.lastHitT || -99))).toFixed(1) }); })()');
+      check(a !== 'null' && a === b, `one foe left: the guest points at the same last foe as the host (host ${a} / guest ${b})${why}`);
       check(await g.eval('[...G.enemies.marks.values()].some((m) => m.style.display !== "none") || G.enemies.marks.size > 0'), 'and the guest\'s edge mark for it exists');
     }
 
@@ -147,6 +152,8 @@ const AREA0 = 6;
     r = await waitSame(8000, normS);
     check(r.ok, `back again: the guest's panel is the host's (host ${r.a} / guest ${r.b})`);
     await g.until('G.game.enrage.on', 10000).catch(() => {});
+    // (the guest's clock is the one its last frame left: a page come back in draws its first frames slowly - a few of them run first)
+    await g.frames(3);
     he = JSON.parse(await h.eval(EN)); ge = JSON.parse(await g.eval(EN));
     check(ge.on && ge.lv === he.lv && Math.abs(ge.t - he.t) < 2, `and the frenzy's clock as the host has it (host ${JSON.stringify(he)} / guest ${JSON.stringify(ge)})`);
     await h.eval('(() => { const l = G.enemies.restLeft(); for (const e of l.slice(1)) { e.hp = 0; G.combat.killEnemy(e, { src: "bullet" }, 0); } G.game.objective.waveT = 1e9; return 1; })()');

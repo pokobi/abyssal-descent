@@ -248,9 +248,19 @@
     const t = { onpeer() {}, onmsg() {}, onleave() {}, onerror() {} };
     let line = null, closed = false, up = false, hops = 0, held = false;
     t.to = to;
-    const t0 = performance.now();
     const fail = (why, w) => { if (closed || up) return; t.close(); t.onerror(why, w); };
-    let tm = setTimeout(() => fail(S.state !== 'up' ? 'net' : line && line.open ? 'time' : 'na'), N.WAIT);
+    // the wait for the host's word: only the time this page was itself awake counts (as core.js K.open's own wait). Timed by the wall
+    // clock, a page busy loading - a phone, a machine busy with something else, the first frames of the game being made - gave up on
+    // a host that had answered at once: its answer waited behind the work, the time ran out, and the player was told the host did
+    // not answer (相手から応答がない)
+    let waited = 0, lastT = performance.now(), limit = N.WAIT, onOver = () => fail(S.state !== 'up' ? 'net' : line && line.open ? 'time' : 'na');
+    const look = setInterval(() => {
+      const now = performance.now(), d = now - lastT; lastT = now;
+      if (closed || up) { clearInterval(look); return; }
+      if (d < 2000) waited += d;
+      if (waited > limit) { clearInterval(look); onOver(); }
+    }, 250);
+    const tm = { stop: () => clearInterval(look), again: (ms, f) => { waited = 0; limit = ms; onOver = f; } };
     const dial = () => {
       if (closed || up) return;
       N.whenUp((ok) => {
@@ -262,8 +272,8 @@
         l.ondata = (m) => {
           if (!m || closed) return;
           if (up) { t.onmsg(0, m); return; }
-          if (m.t === 'in') { up = true; clearTimeout(tm); t.onpeer(0); return; }
-          if (m.t === 'hold') { clearTimeout(tm); tm = setTimeout(() => fail('time'), N.HOLD); held = true; if (t.onstage) t.onstage('ask'); return; }
+          if (m.t === 'in') { up = true; tm.stop(); t.onpeer(0); return; }
+          if (m.t === 'hold') { tm.again(N.HOLD, () => fail('time')); held = true; if (t.onstage) t.onstage('ask'); return; }
           if (m.t === 'nope') { fail(String(m.why || 'closed'), m.w); return; }
           if (m.t === 'goto' && typeof m.to === 'string' && hops < 2) { hops++; t.to = m.to; k = Object.assign({}, k, { via: l.id }); line = null; l.onclose = () => {}; l.close(); setTimeout(dial, 300); }
         };
@@ -272,13 +282,13 @@
           if (closed) return;
           if (up) { t.onleave(0); return; }
           if (line !== l) return;
-          if (!held && performance.now() - t0 < N.WAIT - 2500) setTimeout(dial, 2000); else fail(l.na ? 'na' : 'time');
+          if (!held && waited < N.WAIT - 2500) setTimeout(dial, 2000); else fail(l.na ? 'na' : 'time');
         };
       });
     };
     dial();
     t.send = (id, m) => { if (up && line) line.send(m); };
-    t.close = () => { closed = true; clearTimeout(tm); if (line) { try { line.close(); } catch (e) { /* gone */ } } };
+    t.close = () => { closed = true; tm.stop(); if (line) { try { line.close(); } catch (e) { /* gone */ } } };
     return t;
   };
 })();

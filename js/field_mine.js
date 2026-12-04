@@ -103,6 +103,10 @@
       if (Math.hypot(xx + 0.5 - c.x, zz + 0.5 - c.z) <= rr) carve(xx + 0.5, zz + 0.5, 0.6, c.y, true);
     }
     for (const c of caves) if (c.gate) for (let zz = 0; zz < 3; zz++) for (let xx = Math.floor(c.x - 2.5); xx < c.x + 2.5; xx++) { const i = zz * W + xx; open[i] = 1; lvl[i] = 0; fixed[i] = 1; }
+    // the way in: a straight drift cut square from the mouth into its cave, 10 m wide and 14 deep (the cave's ragged round edge left
+    // rock at the mouth's sides, where the first area's lift chamber stands: arrival.js found no room for it in most mines)
+    const MOUTH = { x0: Math.floor(cx - 5), x1: Math.ceil(cx + 5), z0: D - 15, z1: D - 1 };
+    for (let zz = MOUTH.z0; zz < MOUTH.z1; zz++) for (let xx = MOUTH.x0; xx < MOUTH.x1; xx++) { const i = zz * W + xx; open[i] = 1; lvl[i] = 0; fixed[i] = 1; }
     const paths = [];
     for (const l of links) {
       const a = caves[l.i], b = caves[l.j], len = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / len, uz = (b.z - a.z) / len, wd = rng.range(3.8, 5), ph = rng.range(0, 6.3), amp = Math.min(5, len * 0.12);
@@ -120,6 +124,7 @@
     const keep = new Uint8Array(W * D);
     for (const c of caves) if (c.fix) for (let i = 0; i < W * D; i++) if (open[i] && fixed[i] && Math.hypot((i % W) + 0.5 - c.x, Math.floor(i / W) + 0.5 - c.z) < c.r) { floor.h[i] = 0; keep[i] = 1; }
     for (let z = 0; z < 3; z++) for (let x = 0; x < W; x++) if (open[z * W + x]) { floor.h[z * W + x] = 0; keep[z * W + x] = 1; }
+    for (let z = MOUTH.z0; z < MOUTH.z1; z++) for (let x = MOUTH.x0; x < MOUTH.x1; x++) { floor.h[z * W + x] = 0; keep[z * W + x] = 1; }
     // (a gallery climbing up to a cave higher than it: the limit only takes ground down, so first raise each gallery cell to the
     //  slope it must have from the higher end, then let the limit even it out)
     T.limit(floor, 0.45, keep);
@@ -186,8 +191,9 @@
     }
     // the way in: a timbered mouth, lanterns; braziers at the gates
     const wc = caves[0];
-    for (const s of [-1, 1]) { w.solid('woodDark', cx + s * 3.2 - 0.25, 0, D - 3.2, cx + s * 3.2 + 0.25, 4.6, D - 2.7, { uv: 1 }); F.lantern(w, cx + s * 4.6, D - 5.5, '#ffb060'); }
-    w.solid('woodDark', cx - 3.6, 4.6, D - 3.3, cx + 3.6, 5.0, D - 2.6, { uv: 1 });
+    // (the posts against the drift's sides, clear of the lift chamber's walls, 3.9 m out from the middle)
+    for (const s of [-1, 1]) { w.solid('woodDark', cx + s * 4.5 - 0.25, 0, D - 3.2, cx + s * 4.5 + 0.25, 4.6, D - 2.7, { uv: 1 }); F.lantern(w, cx + s * 4.5, D - 6.5, '#ffb060'); }
+    w.solid('woodDark', cx - 4.9, 4.6, D - 3.3, cx + 4.9, 5.0, D - 2.6, { uv: 1 });
     for (const g of gxs) { P().brazier(w, g - 3.6, 0, 4, 1, true); P().brazier(w, g + 3.6, 0, 4, 1, true); }
     for (let i = 0; i < W * D; i++) if (!open[i]) occ.mark(i % W, Math.floor(i / W), (i % W) + 1, Math.floor(i / W) + 1, 2);
     void wc;

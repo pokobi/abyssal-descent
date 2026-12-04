@@ -30,7 +30,9 @@ const OUT = process.env.OUT || '';
     await p.running();
     await sleep(600);
     const ev = async (js) => JSON.parse(await p.eval(`JSON.stringify((() => { ${js} })())`));
-    const settled = (ms) => p.until('G.Haul.pending() === 0', ms || 8000).catch(() => {});
+    // (everything on its way has arrived: a flight takes up to 6 s of the game's time, and a busy machine's frames are slow - waited for up
+    // to 30 s, so that what one step let go is not still in the air, and counted, in the next)
+    const settled = (ms) => p.until('G.Haul.pending() === 0', ms || 30000).catch(() => {});
     // (a PC page pauses at once headless, with no pointer lock to be had: kept running here)
     await p.eval("setInterval(() => { if (G.game.state === 'paused') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 30); G.game.state = 'playing'; 1");
     await p.eval(`window.HT = {

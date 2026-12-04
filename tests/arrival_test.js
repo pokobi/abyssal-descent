@@ -24,7 +24,11 @@ const PORT = +process.env.COOP_PORT || 9930;
     await p.until("window.G && G.game && G.game.state === 'title'", 90000);
     await p.booted();
     const ev = async (js) => JSON.parse(await p.eval(`JSON.stringify((() => { ${js} })())`));
+    // (each run of the test begins in the same field, the great halls: what is checked here is the room and its rules, the same in every
+    // field - every field's own room is checked further down. The draw of the fields comes out differently as the save changes - the
+    // runs counted, the last fields - and a field drawn without room for it had nothing to check)
     const start = async (slot) => {
+      await p.eval("(() => { const R = G.Run, ff = R.fieldsFor; R.fieldsFor = function () { const r = ff.apply(this, arguments); R.fieldsFor = ff; if (Array.isArray(r) && r.length) r[0] = 'halls'; return r; }; return 1; })()");
       await p.eval(`window.ABYSS_NOARR = 0; G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.game.slot = ${slot == null ? 'null' : slot}; G.game.startRun({ id: 'hard', lv: 0 }, 0); 1`);
       await p.until('!!G.game.run && !!G.world && G.game.area === 1 && !G.game.transitioning', 30000);
       await p.running();
@@ -126,6 +130,7 @@ const PORT = +process.env.COOP_PORT || 9930;
       if (!(r.inside && r.spawnIn && r.outFloor && r.near === 0 && r.navOk)) bad.push(JSON.stringify(Object.assign({ id: f }, r)));
     }
     console.log('  fields: ' + fields.length + (none.length ? ', no room in: ' + none.join(', ') : ''));
+    check(!none.length, 'every field of the draw has its lift chamber' + (none.length ? ' (none in: ' + none.join(', ') + ')' : ''));
     check(!bad.length, 'every room: the player inside, ground past the doorway, the way out reached by the foes\' ways, no foe in it' + (bad.length ? '\n    ' + bad.join('\n    ') : ''));
 
     // ---- the first boon inside, and kept across a save (a slot: the meta on, a run that is saved)

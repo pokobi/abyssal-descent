@@ -15,7 +15,7 @@ window.G = window.G || {};
   U.wrapAngle = (a) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
   U.fmt = (n) => Math.round(n).toLocaleString('ja-JP');
   U.pct = (v) => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
-  U.time = (s) => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); };
+  U.time = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + ss : m + ':' + ss; }; // 12:34, past an hour 1:02:03
   U.weighted = (arr, wf, rnd = Math.random) => {
     let tot = 0; for (const a of arr) tot += Math.max(0, wf(a));
     if (tot <= 0) return arr[Math.floor(rnd() * arr.length)];
@@ -142,7 +142,12 @@ window.G = window.G || {};
     return b === undefined ? a : b;
   };
   const PROG = ['codex', 'records'];
-  const fold = (old, cur) => { for (const k of PROG) if (old && old[k] !== undefined) cur[k] = cur[k] === undefined ? old[k] : more(old[k], cur[k]); return cur; };
+  const fold = (old, cur) => {
+    for (const k of PROG) if (old && old[k] !== undefined) cur[k] = cur[k] === undefined ? old[k] : more(old[k], cur[k]);
+    // (parts of the save with a way of their own to be taken together - the run times, runclock.js: the fastest is the smaller)
+    if (G.saveMerge && old) for (const k in G.saveMerge) if (old[k] !== undefined) cur[k] = cur[k] === undefined ? old[k] : G.saveMerge[k](old[k], cur[k]);
+    return cur;
+  };
   // (an older save of the shared game kept a key of its own: what it holds is taken in once, the larger of each, and it is removed)
   try {
     const OLD = 'abyssal_descent_coop_v1', was = localStorage.getItem(OLD);
@@ -181,7 +186,7 @@ window.G = window.G || {};
       const def = this.defaults();
       if (what === 'settings' || what === 'all') this.data.settings = def.settings;
       if (what === 'progress' || what === 'all') {
-        this.data.codex = def.codex; this.data.records = def.records;
+        this.data.codex = def.codex; this.data.records = def.records; delete this.data.runlog;
         try { for (const k of ['abyss_run_v1', 'abyss_run_v1_s2', 'abyss_run_v1_s3']) localStorage.removeItem(k); } catch (e) { /* ignore */ }
       }
       // (_wipe: a write takes in the larger of each count already stored - write() above; a wipe is written as it is)

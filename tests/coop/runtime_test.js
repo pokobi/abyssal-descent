@@ -1,0 +1,68 @@
+'use strict';
+// The run's clock in a shared game (js/runclock.js, coop/core.js K.runClock): the host's clock is the run's - the guest shows the same time,
+// a menu of the host's does not stop it (the world goes on), one who comes in late is given the run's time and the areas so far and keeps
+// its own time in the run apart; written down at its end with both.
+//   node tests/coop/runtime_test.js
+const path = require('path');
+const { serve, launch, sleep } = require('./cdp');
+const ROOT = path.resolve(__dirname, '..', '..');
+const PORT = +process.env.COOP_PORT || 9842;
+(async () => {
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
+  const fails = [];
+  const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+  const T = (pg) => pg.eval('JSON.stringify({ t: G.game.run.playT, s: G.game.run.selfT, a: G.game.area, log: G.game.run.areaLog || [], cur: G.game.run.areaCur }) ').then(JSON.parse);
+  let h, g, t;
+  try {
+    const q = '&local=1&lat=30&jit=10', room = 'T' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    const url = (n, host) => `http://127.0.0.1:${PORT}/coop.html?room=${room}${host ? '&host=1' : ''}&name=${n}${q}`;
+    h = await ch.page(url('Host', true));
+    await h.until('window.G && G.Coop && G.Coop.role === "host" && G.game.state === "title"', 90000);
+    await h.booted();
+    await sleep(300);
+    g = await ch.page(url('Guest'));
+    await g.booted();
+    await g.until('window.G && G.Coop && G.Coop.id === 1', 90000);
+    const off = 'G.save.data.settings.volume = 0; G.sfx.setVolume && G.sfx.setVolume(0); G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; 1';
+    await h.eval(off); await g.eval(off);
+    await h.eval('G.Coop.begin(); G.game.dev = { god: true, speed: 1 }; 1');
+    await g.until('G.game.run && G.Coop.fpOk !== undefined', 60000);
+    for (const pg of [h, g]) await pg.running();
+    await g.eval('G.game.dev = { god: true, speed: 1 }; 1');
+    await sleep(5000);
+    // ---- the same time on both
+    let a = await T(h), b = await T(g);
+    check(a.t > 3 && Math.abs(a.t - b.t) < 1.5, `host ${a.t.toFixed(1)} s, guest ${b.t.toFixed(1)} s: the same run time`);
+    // ---- a menu of the host's: the world goes on, and so does the clock
+    await h.eval("G.game.state = 'paused'; 1");
+    const p0 = (await T(h)).t; await sleep(3000); const p1 = (await T(h)).t;
+    await h.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
+    check(p1 - p0 > 2, `the host's pause menu up 3 s: the shared run's clock went on (+${(p1 - p0).toFixed(1)} s)`);
+    // ---- one who comes in late
+    t = await ch.page(url('Late'));
+    await t.until('window.G && G.Coop && G.Coop.id >= 2 && G.game.run && !G.game.run.lobby && G.Coop.fpOk !== undefined', 90000);
+    await t.eval(off); await t.eval('G.game.dev = { god: true, speed: 1 }; 1');
+    await sleep(3000);
+    a = await T(h); const c = await T(t);
+    check(Math.abs(a.t - c.t) < 1.5, `the late one shows the run's time: host ${a.t.toFixed(1)} s, late ${c.t.toFixed(1)} s`);
+    check(c.s < a.t - 5 && c.s > 0.5, `...and keeps its own time in it apart (${c.s.toFixed(1)} s)`);
+    check(c.cur && a.cur && c.cur[0] === a.cur[0] && Math.abs(c.cur[2] - a.cur[2]) < 0.5, `...and the area's start as the host's (${JSON.stringify(c.cur)} / ${JSON.stringify(a.cur)})`);
+    // ---- the next area: everyone closes the first at the same time
+    await h.eval("G.game.transitioning = false; G.game.enterArea(G.game.area + 1, 'shop'); 1");
+    for (const pg of [g, t]) await pg.until('G.game.area === 2 && !G.game._warming', 30000);
+    await sleep(2500);
+    a = await T(h); b = await T(g); const d = await T(t);
+    const l = (x) => x.log.map((e) => e[0] + ':' + e[1]).join(',');
+    check(l(a) === '1:combat' && l(b) === l(a) && l(d) === l(a), `the areas left behind: ${l(a)} / ${l(b)} / ${l(d)}`);
+    check(Math.abs(a.log[0][2] - b.log[0][2]) < 2 && Math.abs(a.log[0][2] - d.log[0][2]) < 2, `...each with the same time (${a.log[0][2]} / ${b.log[0][2]} / ${d.log[0][2]} s)`);
+    check(Math.abs(a.t - b.t) < 1.5 && Math.abs(a.t - d.t) < 1.5, `and the run's time still one (${a.t.toFixed(1)} / ${b.t.toFixed(1)} / ${d.t.toFixed(1)})`);
+    // ---- leaving: written down once, with both times
+    const e = JSON.parse(await t.eval("G.Coop.payRun('quit'); G.Coop.payRun('quit'); JSON.stringify({ e: G.RunClock.lastEnt, n: Object.values(G.save.data.runlog.recent).reduce((s, L) => s + L.filter((x) => x.id === (G.RunClock.lastEnt || {}).id).length, 0) })"));
+    check(e.e && e.e.e === 'q' && Math.abs(e.e.t - d.t) < 3 && e.e.s && e.e.s < e.e.t - 5 && e.n === 1, `the late one leaving: one entry, the run's ${e.e && e.e.t} s and its own ${e.e && e.e.s} s`);
+    await sleep(500);
+    check(!h.errs.length && !g.errs.length && !t.errs.length, 'no errors ' + h.errs.concat(g.errs, t.errs).slice(0, 3).join(' | ').slice(0, 500));
+  } catch (e) { console.error(e); fails.push(String(e)); }
+  finally { ch.close(); srv.close(); }
+  console.log(fails.length ? `\nCOOP RUNTIME TEST FAILED (${fails.length})` : '\nCOOP RUNTIME TEST PASSED');
+  process.exit(fails.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

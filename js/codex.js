@@ -43,7 +43,16 @@
       h += st('🗺️ 最深エリア', c ? c.bestArea || 0 : '—');
       h += `<h3 style="margin:12px 0 4px">クリア</h3>${clearRows(c && c.clears)}`;
     }
+    h += fastRows(o.rec);
     return h + '</div></div>';
+  }
+  // the fastest clear of each difficulty (runclock.js): of every class, or of the one class
+  function fastRows(cls) {
+    const RC = G.RunClock, R = G.Run, D = R.DIFFS; if (!RC) return '';
+    const best = (G.save.data.runlog && G.save.data.runlog.best) || {};
+    const ks = Object.keys(best).sort((a, b) => (a.startsWith('extra') ? 3 + +a.slice(5) : ['easy', 'normal', 'hard'].indexOf(a)) - (b.startsWith('extra') ? 3 + +b.slice(5) : ['easy', 'normal', 'hard'].indexOf(b)));
+    const rows = ks.map((k) => { const b = RC.best(k, cls || null), d = D[k] || D.extra; return b && d ? `<div class="si-stat"><span>${d.icon} ${k.startsWith('extra') ? d.name + ' ' + k.slice(5) : d.name}</span><b>⏱ ${U.time(b.t)}</b></div>` : ''; }).join('');
+    return rows ? `<h3 style="margin:12px 0 4px">最速クリア</h3>${rows}` : '';
   }
   let tab = 'buff', sel = null, query = '', backFn = null;
   // The hidden top difficulty (エクストラ) does not exist for a player who has not cleared Hard: what only belongs to it (the abyssal variants of the

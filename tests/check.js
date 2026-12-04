@@ -52,6 +52,7 @@ const T = {
   coop_minishop: ['tests/coop/minishop_test.js'],
   slot5: ['tests/slot5_test.js'],
   meta: ['tests/meta_test.js'],
+  runtime: ['tests/runtime_test.js'], coop_runtime: ['tests/coop/runtime_test.js'],
   armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'], inv_ui: ['tests/inventory_ui_test.js'],
   nums: ['tests/nums_test.js'],
   hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
@@ -74,6 +75,9 @@ const T = {
 };
 // game file (regex on the path) -> tests. The guardians are handled apart: only the ones defined in the changed files are fought.
 const MAP = [
+  // (the run's clock: counted in played time, stopped by a menu / a hidden tab / loading; the areas' times; kept through a mid-area save; written down once at the end; the 功績's row, the 功績 unchanged; co-op: the host's time on every page, a late one's own time apart)
+  [/^js\/(runclock|game|midsave|meta|util|codex)\.js$|^tests\/runtime_test\.js$/, ['runtime']],
+  [/^js\/runclock\.js$|^js\/coop\/(core|host|client)\.js$|^tests\/coop\/runtime_test\.js$/, ['coop_runtime']],
   [/^js\/(data_armor|inventory|player|weapons|melee|combat|audio)\.js$|^(index|coop)\.html$|^tests\/mythic_armor_test\.js$/, ['mythic']], // (mythic armour: its part's two fixed effects at the stronger numbers, each working at full value; the old striking effects gone)
   // (grenade launchers: the throwable chosen with T, one a shot, none: a click; each kind's own effect; 投擲 once; the first-time gift, kept in saves; the HUD's round)
   [/^js\/(weapons|abilities|combat|grenhold|data_weapons|data_items|data_buffs|inventory|ui)\.js$|^js\/game\.js$|^tests\/gl_test\.js$/, ['gl']],

@@ -210,16 +210,29 @@
   //   each player's own (K.mine): what it carries (game.js playerSnap), its coins, and the rest of its book of the run (GM.run but the run's
   //   own keys: the free reroll spent, the bank, the stones taken, the kills ...). Sent to the host whenever it changes (client.js), so
   //   one cut off comes back with what it had a moment before, not twenty seconds before
-  const RUN_OWN = ['diff', 'fd', 'fields', 'gateSeen', 'dev', 'lobby'];
+  //   (the run's time - its clock, its areas - is the host's too: runclock.js, K.runClock below; this player's own time in it, selfT, is its own)
+  const RUN_OWN = ['diff', 'fd', 'fields', 'gateSeen', 'dev', 'lobby', 'playT', 'areaLog', 'areaCur'];
   K.runState = function () {
     const g = GM(), E = g.enrage;
-    return { n: g.area, kind: g.stage, seed: g.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (g.run && g.run.fields) || null, route: g.route, gs: g.run && g.run.gateSeen ? Object.assign({}, g.run.gateSeen) : null, en: E && E.lv ? { lv: E.lv, d: E.dmg, tm: E.tm } : null };
+    return { n: g.area, kind: g.stage, seed: g.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (g.run && g.run.fields) || null, route: g.route, gs: g.run && g.run.gateSeen ? Object.assign({}, g.run.gateSeen) : null, en: E && E.lv ? { lv: E.lv, d: E.dmg, tm: E.tm } : null, rc: K.runClock() };
   };
   K.takeRunState = function (s) {
     const g = GM();
     if (g.run && s.gs && typeof s.gs === 'object') g.run.gateSeen = Object.assign({}, s.gs);
     if (s.en && g.enrage) { g.enrage.lv = s.en.lv | 0; g.enrage.dmg = +s.en.d || 1; g.enrage.tm = +s.en.tm || 0; }
+    K.takeRunClock(s.rc);
   };
+  // The run's clock is the host's (runclock.js): handed over with the run (above), and its time every 2 s while it goes on (K.handlers.rt;
+  // the area's word carries it too, client.js). A guest's own clock runs between, and its own time in the run (selfT) is never replaced
+  K.runClock = function () { const r = GM().run; return r && !r.lobby ? { t: +(r.playT || 0).toFixed(2), log: r.areaLog || [], cur: r.areaCur || null } : null; };
+  K.takeRunClock = function (rc) {
+    const r = GM().run; if (!rc || !r || r.lobby || r._timeEnd) return;
+    if (typeof rc.t === 'number') r.playT = rc.t;
+    if (Array.isArray(rc.log)) r.areaLog = rc.log.slice();
+    if (Array.isArray(rc.cur) && r.areaCur && rc.cur[0] === r.areaCur[0]) r.areaCur = rc.cur.slice();
+  };
+  K.handlers.rt = function (m) { const r = GM().run; if (K.role === 'guest' && r && !r.lobby && !r._timeEnd && m.n === GM().area && typeof m.v === 'number') r.playT = m.v; };
+  if (G.RunClock) G.RunClock.hooks.live = () => !!K.live; // (a shared game's world runs on through menus and hidden tabs: so does its clock)
   K.mine = function () {
     const g = GM(), run = {};
     if (g.run) for (const k of Object.keys(g.run)) if (!RUN_OWN.includes(k) && k[0] !== '_') run[k] = g.run[k];
@@ -289,7 +302,7 @@
   // question is for solo runs, so it is switched off first). It comes up in the hall, alone
   // the run's 功績, once: every way out of a run in co-op comes here (left, cut off and gone back to the hall, everyone down, gone to a
   // friend). meta.js pays a run once - a clear or a wipe paid already is not paid again
-  K.payRun = function (end) { const g = GM(); if (G.Meta && g.run && !g.run.lobby && !g.run.metaPaid) G.Meta.award({ end: end || 'quit' }); };
+  K.payRun = function (end) { const g = GM(); if (G.RunClock && g.run && !g.run.lobby) G.RunClock.end(end || 'quit'); if (G.Meta && g.run && !g.run.lobby && !g.run.metaPaid) G.Meta.award({ end: end || 'quit' }); };
   K.quit = function () { K.payRun('quit'); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
   K.rejoin = function () { GM().debug = true; location.href = pageUrl(K.code, false); };
   // the host let this guest go while it was away
@@ -349,7 +362,7 @@
       updateBack();
       unstick(dt);
       // (once a second of real time: a page whose frames hardly come still looks every second)
-      if (performance.now() - lastWatch >= 1000) { watchPeers(); K._pgT = (K._pgT || 0) + 1; if (K._pgT % 2 === 0) K.send({ t: 'pg', ts: performance.now() }); }
+      if (performance.now() - lastWatch >= 1000) { watchPeers(); K._pgT = (K._pgT || 0) + 1; if (K._pgT % 2 === 0) K.send({ t: 'pg', ts: performance.now() }); if (K._pgT % 2 === 1 && K.role === 'host' && g.run && !g.run.lobby) K.send({ t: 'rt', v: +(g.run.playT || 0).toFixed(2), n: g.area }); }
     } catch (e) { console.error(e); }
   }
   // Another player can take the area on while a screen of yours is up, so the game's state can end up saying "a screen is open" with nothing on the screen, and then no

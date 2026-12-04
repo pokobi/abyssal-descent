@@ -1076,6 +1076,7 @@
   GM.enterArea = function (n, kind) {
     if (G.Haul) G.Haul.settle(); // (what is still on its way to you is yours before the area's checkpoint is written: haul.js)
     if (G.AutoQ) G.AutoQ.onArea(); // (a graphics step picked for the machine is made here, behind the fade, before the world is built: autoq.js)
+    if (G.RunClock) G.RunClock.enter(n, kind); // (the time of the area left behind; the new one's begins: runclock.js)
     GM.saveRun(n, kind);
     if (G.Elem) G.Elem.clear();
     GM.area = n;
@@ -2769,8 +2770,8 @@
     if (G.ItemAnim && G.ItemAnim.abort) G.ItemAnim.abort();
     for (const k of ['wardT', 'bladesT', 'invisT', 'smokeT', 'healZoneT', 'dragT', 'pullT', 'gravFreeAt', 'pileLandT']) P[k] = 0;
     P.healGauge = null; P.sprintToggle = false; P.sprinting = false; P._spCancel = false;
-    { const keepT = GM.run.playT || 0, keepD = GM.run.dmgDealt || 0, keepL = (GM.run.lanterns || 0) + 1; // time and damage dealt are totals of the whole run: a restart of the area does not take them back (nor the lanterns spent: 功績, meta.js)
-      GM.run = Object.assign({ coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 }, d.run, { combo: 0, lastKillT: -10, multiT: -10, playT: keepT, dmgDealt: keepD, lanterns: keepL }); }
+    { const keepT = GM.run.playT || 0, keepS = GM.run.selfT || 0, keepD = GM.run.dmgDealt || 0, keepL = (GM.run.lanterns || 0) + 1; // time and damage dealt are totals of the whole run: a restart of the area does not take them back (nor the lanterns spent: 功績, meta.js)
+      GM.run = Object.assign({ coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 }, d.run, { combo: 0, lastKillT: -10, multiT: -10, playT: keepT, selfT: keepS, dmgDealt: keepD, lanterns: keepL }); }
     if (G.Haul) G.Haul.newArea(); // (what the life that ended still had on its way is gone with it: the bag is the checkpoint's)
     GM.applyPlayerSnap(d);
     P.revives = left;
@@ -2789,6 +2790,7 @@
   };
   function recordRun() {
     const R = G.save.data.records; let nr = false;
+    if (G.RunClock) G.RunClock.end(GM.won ? 'clear' : P.dead || GM.state === 'dead' ? 'death' : 'quit'); // (the run's time, once: runclock.js)
     if (GM.run && GM.run.dev) return false; // debug runs leave no records
     if (GM.area > R.bestArea) { R.bestArea = GM.area; nr = true; }
     if (GM.run.kills > R.bestKills) { R.bestKills = GM.run.kills; nr = true; }
@@ -3075,7 +3077,7 @@
     GM.timeScale = (P.has('x_slowtime') && G.weapons.adsT > 0.5 ? 0.75 : 1) * (G.Duel ? G.Duel.timeK() : 1) * (G.MythicStage ? G.MythicStage.timeK() : 1); // a parry slows the world for a moment (duel.js); so does a mythic taken (mythic_stage.js)
     const gdt = dt * GM.timeScale * (GM.dev ? GM.dev.speed : 1);
     GM.time += gdt;
-    if (GM.run && GM.state !== 'title') GM.run.playT = (GM.run.playT || 0) + gdt; // total play time of the run (kept through reloads with the checkpoint)
+    if (G.RunClock) G.RunClock.tick(dt * (GM.dev ? GM.dev.speed : 1)); // the run's time, GM.run.playT: the frame's own length, not slowed with the world (runclock.js)
     let timeSlow = 0;
     if (GM.chronoT > 0) { GM.chronoT -= gdt; timeSlow = GM.chronoSlow; }
     // the item wheel slows the foes while it is open (no effects: it is a selection aid, not a time skill, and it never touches chronoT / chronoSlow)

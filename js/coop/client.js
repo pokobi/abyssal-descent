@@ -196,6 +196,7 @@
     window.addEventListener('pagehide', () => { if (K.live) { try { saveMe(true); } catch (e) { /* going anyway */ } } });
     K.handlers.area = function (m) {
       seed0 = m.seed; K._pcHost = m.pc || 1; // (the area's chests: built for as many players as the host built it for)
+      if (typeof m.rt === 'number' && GM.run && !GM.run.lobby && !GM.run._timeEnd) GM.run.playT = m.rt; // (the run's time is the host's: the area left closes on it, runclock.js)
       fromHost = true;
       try {
         if (!GM.run) { if (!K.live) K.started(); G.Run.set(m.diff, m.lv); G.Run._nextLegacy = !!m.of; G.Run.nextFields = m.fl || null; sr.call(GM, { id: m.diff, lv: m.lv }, 0); }

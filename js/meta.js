@@ -340,6 +340,7 @@
     if (clear) bosses = Math.floor(R.areas() / R.CYCLE);
     else { bosses = Math.floor((Math.max(1, GM.area) - 1) / R.CYCLE); if (R.isBoss(GM.area) && GM.areaCleared) bosses++; }
     const res = M.calc({ diff: run.diff || R.cur, bosses, clear, first: !!o.first, lanterns: run.lanterns || 0, lanternsOn: R.revivesAllowed() });
+    if (M.timeBonus) M.timeBonus(res, run, clear ? R.areas() : Math.max(1, GM.area | 0)); // (the run's time: its row, and a bonus once it is set - the end of this file)
     res.end = o.end; res.run = run;
     if (res.total > 0) tx((m) => { m.got += res.total; });
     res.left = M.pts();
@@ -353,7 +354,7 @@
     const GM = G.game; if (!res || (GM && GM.run && res.run !== GM.run)) return '';
     const fmtX = (x) => '×' + (Math.round(x * 100) / 100);
     return `<div class="mt-res"><div class="mt-res-h">${W.icon} ${W.result}</div>
-      <div class="mt-res-rows">${res.rows.map((r) => `<div class="mt-res-r"><span>${esc(r.label)}</span><b>${r.x !== undefined ? fmtX(r.x) : U.fmt(r.v)}</b></div>`).join('') || `<div class="mt-res-r"><span>倒した守護者なし</span><b>0</b></div>`}</div>
+      <div class="mt-res-rows">${res.rows.map((r) => `<div class="mt-res-r"><span>${esc(r.label)}</span><b>${r.t !== undefined ? U.time(r.t) + (r.x !== undefined ? ' ' + fmtX(r.x) : '') : r.x !== undefined ? fmtX(r.x) : U.fmt(r.v)}</b></div>`).join('') || `<div class="mt-res-r"><span>倒した守護者なし</span><b>0</b></div>`}</div>
       <div class="mt-res-t"><span>合計</span><b>+${U.fmt(res.total)}</b></div>
       <div class="mt-res-l">${W.left} ${U.fmt(res.left || 0)}</div></div>`;
   };
@@ -530,6 +531,24 @@
     if (G.ui && G.ui.el && G.ui.el.screens && G.ui.el.screens.firstChild) return;
     M.sayBack();
   }, 500);
+
+  // ---------------- the run's time (runclock.js): its row in the award, and a bonus for a quick run - not set yet ----------------
+  // TIME_BONUS: null = no bonus: the row shows the time alone and the 功績 are as they were. Set to { max: 0.3, full: a, zero: b }
+  // (seconds an area): a run of a x its areas or less is paid x(1 + max), one of b x its areas or more nothing extra, a straight line
+  // between. The areas: all of them for a clear, the area reached otherwise (a fall and a run given up are paid for their pace so far).
+  M.TIME_BONUS = null;
+  M.timeBonusX = function (t, areas, B) {
+    B = B === undefined ? M.TIME_BONUS : B;
+    if (!B || !(areas > 0) || !(B.zero > B.full)) return 1;
+    const k = Math.max(0, Math.min(1, (B.zero * areas - t) / ((B.zero - B.full) * areas)));
+    return 1 + B.max * k;
+  };
+  M.timeBonus = function (res, run, areas) {
+    const t = Math.max(0, +run.playT || 0), row = { label: 'クリアタイム', t };
+    const x = res.total > 0 ? M.timeBonusX(t, areas) : 1;
+    if (x > 1) { res.mul *= x; res.total = Math.round(res.base * res.mul); row.x = Math.round(x * 100) / 100; }
+    res.rows.push(row);
+  };
 
   seed();
   dropGone();

@@ -239,7 +239,7 @@
       scaleFoes();
       K.clearBossObjsHost();
       // (ob: the objective panel as built here - the foes counted for every player - shown on the guest's page from the start, not its own count first)
-      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), pc: K._pcUsed || 1, ob: K.objSnap() };
+      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), pc: K._pcUsed || 1, ob: K.objSnap(), rt: GM.run && !GM.run.lobby ? +(GM.run.playT || 0).toFixed(2) : undefined };
       K._fpArea = [am.fp, am.fi]; // (the area as built: what one coming in later builds too - its clear's gates come after, with the word of it)
       if (late) { for (const id of K.players.keys()) if (id && !late.some((rp) => rp.id === id)) K.send(am, id); } else K.send(am);
       // (those who waited: the area as it now stands, as one coming into a run under way is given it)

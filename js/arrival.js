@@ -191,6 +191,16 @@
   // step out judged from where it ended would be one into the veil, and set back inside the room. From anywhere inside, whatever put
   // the player there, the way out is open
   const passes = (R, P) => (R.z0 != null ? R.z0 : P.pos.z) + P.hw > R.zo + 0.001;
+  // one out already and half through the veil still (its middle past the outer face, its body in the veil's box, which it passes) goes
+  // no further in than that: held at the outer face as it steps back (only ever inward: the way out stays open). Held by the veil's box
+  // instead, it would be set back on whichever side of it world.js moveBox chose, not always the outer one
+  function holdOut(R, P) {
+    const g = GM();
+    // (a step, not a jump: one put back into the room - risen there again after a fall - is left where it was put, and walks out)
+    if (!g || !g.run || !g.run.arrOut || P.dead || R.z0 == null || R.z0 > R.zo || R.z0 < R.zo - P.hw - 0.05 || P.pos.z <= R.zo || P.pos.z > R.zo + 0.6) return;
+    if (Math.abs(P.pos.x - R.cx) > OW + P.hw || P.pos.y > R.fy + OH) return;
+    P.pos.z = R.zo; if (P.vel.z > 0) P.vel.z = 0;
+  }
   // a ring spread on the sheet at p (the newest takes the oldest's place; two at one spot within a moment are one)
   function ripple(R, p, k) {
     if (!R.mat) return false;
@@ -223,14 +233,14 @@
     }
     if (!R.mat) return;
     R.vt += dt;
-    const u = R.mat.uniforms, cam = G.camera;
+    const u = R.mat.uniforms;
     u.uT.value = R.vt; u.uK.value = 1;
-    u.uIn.value = cam && cam.position.z > R.zo && Math.abs(cam.position.x - R.cx) < R.hx + WT ? 1 : 0;
+    u.uIn.value = 1; // (drawn as thick as the trial's is from inside, from either side: a doorway's width of it is little to see)
     const fg = G.scene && G.scene.fog; if (fg) { u.uFogC.value.copy(fg.color); u.uFogD.value = fg.isFogExp2 ? fg.density : 0; }
   }
   // every frame of play (game.js update)
   AR.tick = function (dt) {
-    { const w = G.world, P = PL(); if (w && w.arrival && P) w.arrival.z0 = P.pos.z; } // (where the next frame's movement starts: passes)
+    { const w = G.world, P = PL(); if (w && w.arrival && P) { holdOut(w.arrival, P); w.arrival.z0 = P.pos.z; } } // (where the next frame's movement starts: passes)
     const R = room(); if (!R) return;
     const g = GM(), P = PL(), run = g.run; if (!run) return;
     // the clock held: the area counts from the first step out (the speed bonus, the guide's notes: game.js areaStartT; the frenzy and the anomalies look at AR.holding)

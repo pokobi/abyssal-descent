@@ -118,14 +118,14 @@
       clearTimeout(tm);
       const ee = entry(c);
       if (m.t === 'st' && ee) {
-        if (ee.st === 'out') { ee.st = 'ok'; say(`👥 ${nameOf(m.n)} とフレンドになった`, 'good'); }
+        if (ee.st === 'out') { ee.st = 'ok'; say(`👥 ${nameOf(m.n)} とフレンドになった`, 'good'); K.notice('ok'); }
         ee.n = nameOf(m.n); save(); heard(c, m);
       } else if (m.t === 'got' && ee) {
         const p = pres.get(c) || {}; p.on = true; p.t = performance.now(); pres.set(c, p);
         if (why === 'req') say(`📨 ${show(c)} に申請を届けた。承諾されると一覧に入る`, 'good');
       } else if (m.t === 'x' && ee) {
         const p = pres.get(c) || {}; p.x = true; p.on = true; p.t = performance.now(); pres.set(c, p);
-        if (why === 'req') { say(`📨 ${show(c)} には申請できなかった`); R().list = R().list.filter((x) => x !== ee); save(); }
+        if (why === 'req') { say(`📨 ${show(c)} には申請できなかった`); K.notice('out'); R().list = R().list.filter((x) => x !== ee); save(); }
       }
       end();
     };
@@ -160,11 +160,11 @@
           if (m.rel !== 'out' || R().list.length >= MAX_F * 2) { reply({ t: 'x' }); return; }
           R().list.push({ c, n: nameOf(m.n), st: 'in', at: Date.now() }); save();
           note({ key: 'req' + c, icon: '📨', text: `${esc(nameOf(m.n))} からフレンド申請`, sub: show(c), acts: [['承諾', () => F.accept(c)], ['あとで', null]], t: 20000 });
-          snd('chime'); repaint();
+          K.notice('come'); repaint();
           reply({ t: 'got' }); return;
         }
         if (e.st === 'in') { e.n = nameOf(m.n); save(); repaint(); reply({ t: 'got' }); return; }
-        if (e.st === 'out') { e.st = 'ok'; say(`👥 ${nameOf(m.n)} とフレンドになった`, 'good'); }
+        if (e.st === 'out') { e.st = 'ok'; say(`👥 ${nameOf(m.n)} とフレンドになった`, 'good'); K.notice('ok'); }
         if (m.rel !== 'ok' && m.rel !== 'out') { reply({ t: 'x' }); return; }
         e.n = nameOf(m.n); save(); heard(c, m); repaint();
         reply({ t: 'st', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() });
@@ -175,7 +175,7 @@
         heard(c, m); e.n = nameOf(m.n); save();
         called.set(c, performance.now());
         note({ key: 'call' + c, icon: '🔔', text: `${esc(e.n)} が呼んでいる`, sub: stateText(pres.get(c)), acts: [['合流する', () => F.join(c)], ['あとで', null]], t: 30000 });
-        snd('bell'); repaint();
+        K.notice('come'); repaint();
         reply({ t: 'st', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() });
       }
     };
@@ -201,7 +201,7 @@
   F.accept = function (c) {
     const e = entry(c); if (!e || e.st !== 'in') return;
     if (R().list.filter((x) => x.st !== 'in').length >= MAX_F) { say(`フレンドは${MAX_F}人まで`); return; }
-    e.st = 'ok'; save(); unnote('req' + c); sfx('select');
+    e.st = 'ok'; save(); unnote('req' + c); K.notice('ok');
     say(`👥 ${e.n || show(c)} とフレンドになった`, 'good');
     ask(c); repaint();
   };
@@ -265,7 +265,7 @@
         const fin = (yes) => { if (done) return; done = true; unnote('adm' + c); if (yes) okUntil[c] = performance.now() + 120000; ok(yes ? { ok: 1 } : { no: 'deny' }); repaint(); };
         pending.set(c, { n: nameOf(k.n), fin });
         note({ key: 'adm' + c, icon: '🚪', text: `${esc(nameOf(k.n))} が入りたがっている`, sub: vouched && !(e && e.st === 'ok') ? '仲間のフレンド' : '', acts: [['入れる', () => fin(true)], ['断る', () => fin(false)]], t: 30000, onEnd: () => fin(false) });
-        snd('chime'); repaint();
+        K.notice('come'); repaint();
         setTimeout(() => { pending.delete(c); fin(false); }, 30000);
       });
     }

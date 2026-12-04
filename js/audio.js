@@ -3134,6 +3134,41 @@
     nz({ t, f: [['bandpass', 600, 2]], g: 0.3, d: 0.05, to: out });
   };
 
+  // ---- word from another player (a request, a call, someone at the door, someone in, someone gone) ----
+  // A small family of short struck sounds, high and in the head, so that they stand clear of the fight, the steps and the clicks of the
+  // screens, and are known at once as "someone": small things of brass and glass, not a church bell. Each is a few partials of the thing
+  // struck, each dying away in its own time (the high ones first: nothing bare held on), with the tick of the strike on top. Unlike
+  // strike() (noise rung through narrow bands, a little different every time and at times several dB quieter), the partials here are
+  // made as they are meant to sound: a cue has to come out as loud every time.
+  //   come: word come to you (a friend's request, a call, one asking at the door) - two strikes of a small brass hand bell, the second a
+  //         fourth above (the game's); alt 'b': the same rising pair on a thin glass, softer and purer (offered in soundcheck.html)
+  //   ok:   it went through (a friend made, one come in, you in): one calm strike, a fifth sounding in it
+  //   out:  gone or turned down (one left, a refusal, the room closed): a falling pair, damped and quieter
+  //   ring: the hall's bell of friends pulled to open the list: a small bronze bell, once (hum, prime, tierce, quint, nominal)
+  // NOT.lv: each one's level (measured through the whole chain: about as loud as the chime that stood for a request before)
+  const NOT = { lv: { come: 0.85, comeB: 0.8, ok: 0.8, out: 0.65, ring: 0.8 } };
+  // [ratio, level, seconds to die away (-60 dB)]: a small brass hand bell; a thin glass (fewer partials, purer, its tick lighter)
+  const BRASS = [[1, 0.3, 0.6], [2.08, 0.13, 0.34], [2.99, 0.08, 0.22], [4.15, 0.04, 0.14], [5.43, 0.02, 0.09]];
+  const GLASS = [[1, 0.32, 0.5], [2.71, 0.08, 0.2], [5.15, 0.02, 0.08]];
+  const BRONZE = [[0.5, 0.18, 1.3], [1, 0.28, 1.0], [1.19, 0.14, 0.75], [1.5, 0.08, 0.55], [2.0, 0.13, 0.5], [2.52, 0.05, 0.32], [3.01, 0.03, 0.22]];
+  // one strike: the partials of f (k: how long they ring, g: how hard), and the tick of the thing struck (tk: its level, hp: its lowest Hz)
+  const ping = (t, out, f, P, k, g, tk, hp) => {
+    for (const [m, lv, t60] of P) tn({ t, f0: f * m * vr(1, 0.003), d: t60 * k * 1.33, a: 0.002, g: lv * g, to: out, type: 'sine' });
+    nz({ t, f: [['highpass', hp, 0.7], ['lowpass', 9000]], g: tk * g, a: 0.0005, d: 0.012, to: out });
+  };
+  A.notice = function (kind, alt) {
+    if (!ctx || !voice(1.4, '', true)) return;   // (a cue that must be heard: never turned away)
+    const t = ctx.currentTime + 0.005, out = dest(null, 0.1); out.gain.value = 0.9 * (NOT.lv[kind === 'come' && alt === 'b' ? 'comeB' : kind] || 1);
+    if (kind === 'come') {
+      if (alt === 'b') { ping(t, out, 1319, GLASS, 1, 1, 0.12, 4500); ping(t + 0.12, out, 1760, GLASS, 1.05, 1.1, 0.14, 4500); return; }
+      ping(t, out, 1175, BRASS, 1, 0.9, 0.3, 3000); ping(t + 0.11, out, 1568, BRASS, 1.1, 1, 0.34, 3000);
+      return;
+    }
+    if (kind === 'ok') { ping(t, out, 784, BRASS, 1.1, 0.9, 0.2, 2500); ping(t + 0.035, out, 1175, BRASS, 0.9, 0.5, 0.1, 3000); return; }
+    if (kind === 'out') { ping(t, out, 1047, BRASS, 0.55, 0.75, 0.15, 2500); ping(t + 0.13, out, 784, BRASS, 0.5, 0.6, 0.12, 2500); return; }
+    if (kind === 'ring') ping(t, out, 523, BRONZE, 1, 1, 0.25, 2000);
+  };
+
   // invulnerability: a bright rising shimmer when it starts, soft sparkles while it lasts,
   // quickening ticks as it is about to run out, and a falling "glass" tone when it ends
   A.invulnOn = function () {

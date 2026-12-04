@@ -39,6 +39,11 @@
   #itnow { font-size: 14px; color: var(--gold2); min-height: 1.6em; margin: 4px 0 8px; line-height: 1.5; }
   #itmul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   button.stop { width: 100%; }
+  #notes { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--line); }
+  #ntnow { font-size: 14px; color: var(--gold2); min-height: 1.6em; margin: 4px 0 8px; line-height: 1.5; }
+  .nt { display: grid; grid-template-columns: minmax(9em, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 8px; }
+  .nt > span { font-size: 13px; color: var(--text); line-height: 1.4; }
+  .nt > i { font-style: normal; font-size: 12px; color: var(--dim); text-align: center; }
 </style>
 </head>
 <body>
@@ -96,14 +101,19 @@
     <div class="row" id="itmul"></div>
     <button class="stop" id="itstop">途中でやめる</button>
   </section>
+  <section id="notes">
+    <h2>フレンド・招待の知らせ（前の音と新しい音）</h2>
+    <div id="ntnow" aria-live="polite">押すと鳴る。届いた音は A がゲームで鳴る物、B は別案（硝子、柔らかめ）</div>
+    <div id="ntrows"></div>
+  </section>
   <div id="st">読み込み中</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-<script src="js/util.js?v=7f54ad3"></script>
-<script src="js/sndbank.js?v=7f54ad3"></script>
-<script src="js/audio.js?v=7f54ad3"></script>
-<script src="js/data_items.js?v=7f54ad3"></script>
-<script src="js/itemanim.js?v=7f54ad3"></script>
+<script src="js/util.js?v=55042d5"></script>
+<script src="js/sndbank.js?v=55042d5"></script>
+<script src="js/audio.js?v=55042d5"></script>
+<script src="js/data_items.js?v=55042d5"></script>
+<script src="js/itemanim.js?v=55042d5"></script>
 <script>
 (function () {
   'use strict';
@@ -332,6 +342,42 @@
   for (const [m, nm] of MULS) mk('itmul', 'mul', m, nm, () => { S.mul = m; draw(); });
   $('itstop').addEventListener('click', () => { if (run && run.h) { const nm = nameOf(run.id); stop(true); say(nm + ' ／ 途中でやめた'); } });
   draw();
+})();
+</script>
+<script>
+// word from another player (friends, invites, the room): what each one played before (前) and what it plays now (新 - audio.js
+// A.notice; for word come to you, 新A is the game's and 新B the other choice offered)
+(function () {
+  'use strict';
+  const A = G.sfx, $ = (id) => document.getElementById(id);
+  const n = (k, alt) => () => A.notice(k, alt);
+  // [the event, its old sound (or none), its new one, B]
+  const ROWS = [
+    ['フレンド申請が届いた', () => A.chime(), n('come'), n('come', 'b')],
+    ['フレンドに呼ばれた', () => A.bell(), n('come'), n('come', 'b')],
+    ['入りたがっている人がいる（承諾してから）', () => A.chime(), n('come'), n('come', 'b')],
+    ['フレンドになった（自分が承諾）', () => A.ui('select'), n('ok')],
+    ['フレンドになった（相手が承諾）', null, n('ok')],
+    ['相手の降下口に入った', () => A.bell(), n('ok')],
+    ['仲間が入った・参加した', null, n('ok')],
+    ['仲間が抜けた', null, n('out')],
+    ['合流できなかった・断られた・部屋が閉じた', () => A.ui('deny'), n('out')],
+    ['申請できなかった', null, n('out')],
+    ['フレンドの鐘を鳴らす（一覧を開く）', () => A.bell(), n('ring')],
+  ];
+  const go = (what, f) => { A.init(); A.setVolume(A.volume || 0.8); $('ntnow').textContent = what; f(); };
+  for (const [what, old, nw, b] of ROWS) {
+    const r = document.createElement('div'); r.className = 'nt';
+    const s = document.createElement('span'); s.textContent = what; r.appendChild(s);
+    const add = (txt, f, tag) => {
+      if (!f) { const i = document.createElement('i'); i.textContent = txt; r.appendChild(i); return; }
+      const bt = document.createElement('button'); bt.textContent = txt; bt.addEventListener('click', () => go(what + ' ／ ' + tag, f)); r.appendChild(bt);
+    };
+    add(old ? '前' : '前は無音', old, '前の音');
+    add(b ? '新A' : '新', nw, b ? '新しい音 A（ゲームで鳴る）' : '新しい音');
+    if (b) add('新B', b, '新しい音 B（別案）'); else add('', null);
+    $('ntrows').appendChild(r);
+  }
 })();
 </script>
 </body>

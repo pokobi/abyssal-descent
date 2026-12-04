@@ -315,7 +315,7 @@
   }
 
   // ---------------- the bell: the friends (friends.js) ----------------
-  function bell() { snd('bell'); if (K.Friends) K.Friends.open(); }
+  function bell() { K.notice('ring'); if (K.Friends) K.Friends.open(); }
 
   // ---------------- alone again: the room closed, or left behind ----------------
   // (a guest: its page is wrapped for the host's world and cannot be unwrapped - it comes up again in its own hall, told why. A host: the
@@ -329,7 +329,7 @@
     hideDepart();
     if (LB().active) LB().resetLift();
     const r = shell(); if (r) { r.classList.remove('conn-on'); hideShell(); }
-    if (msg) { snd('ui', 'deny'); G.ui.toast('🔔 ' + msg, ''); }
+    if (msg) { K.notice('out'); G.ui.toast('🔔 ' + msg, ''); }
     paint(true);
   }
   function hideDepart() { const dp = K.UI.departEl; if (dp) { dp._live = false; dp.classList.remove('show', 'on'); } }
@@ -377,7 +377,7 @@
       if (!LB().active) { if (booted() && GM().state === 'title') enterHall(); return; }
       // (the first one in: the room starts with the hall's difficulty, the host's)
       if (inRoom() && !K._roomSaid) {
-        K._roomSaid = 1; snd('bell');
+        K._roomSaid = 1; K.notice('ok');
         if (K.role === 'guest') { const h0 = K.players.get(0); G.ui.toast(`🔔 ${h0 ? h0.name : ''} の降下口に入った`, 'good'); }
         chatHint();
         if (K.role === 'host') { K.diff = { id: G.Run.cur.id, lv: G.Run.cur.lv | 0 }; K.send({ t: 'diff', d: K.diff }); }

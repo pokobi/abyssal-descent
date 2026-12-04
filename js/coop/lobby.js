@@ -216,7 +216,7 @@
     $('.lb-next', cp).innerHTML = (n ? n[1] : ['しばらく待ってからもう一度']).map((t) => `<li>${esc(t)}</li>`).join('');
     $('.lb-cp-b', cp).innerHTML = (n && n[2] === 'reload' ? '<button class="btn primary" data-act="reload">読み込み直す</button>' : '') + '<button class="btn" data-act="out">降下口へ戻る</button>';
     wireActs(cp);
-    sfx('deny');
+    K.notice('out');
   };
 
   // ---------------- what happened in the room (said in the chat lines while in the hall: hall.js) ----------------

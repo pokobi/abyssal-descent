@@ -86,6 +86,14 @@
     b.style.display = 'block'; K._mt = setTimeout(() => { b.style.display = 'none'; }, 3500);
   };
 
+  // word from another player, heard (audio.js A.notice): 'come' asked of you, 'ok' it went through / one come in, 'out' one gone / turned
+  // down, 'ring' the hall's bell of friends. The same kind twice within 0.6 s is heard once (one coming in is told by more than one line)
+  const ntT = {};
+  K.notice = function (kind) {
+    const now = performance.now(); if (now - (ntT[kind] || -1e9) < 600) return; ntT[kind] = now;
+    try { if (G.sfx && G.sfx.notice) G.sfx.notice(kind); } catch (e) { /* no sound now */ }
+  };
+
   // ---------------- the people in the room ----------------
   K.addPlayer = function (id, name) {
     const rp = { id, name, pos: V(), vel: V(), to: V(), yaw: 0, pitch: 0, hp: 1, maxHp: 1, dead: false, rev: 0, seen: performance.now(), body: null, w: '', ps: 0, tb: '', mm: 0, gnd: 1, cr: 0, sp: 0, ads: 0, rl: 0, sw: 0, gd: 0, pl: 0, gr: 0, at: null, rtt: 0 };
@@ -436,7 +444,7 @@
       else K.lobbyErr(why || 'ホストとの接続が切れました');
       return;
     }
-    K.msg(`${rp.name} が抜けた`);
+    K.msg(`${rp.name} が抜けた`); K.notice('out');
     if (K.onLeave) K.onLeave(rp);
     K.send({ t: 'left', i: id, r: roster() });
     if (!K.live) { K.UI.left(rp); K.UI.log(`<b>${G.U.esc(rp.name)}</b> が抜けた`); roomScreen(); sendLr(); }
@@ -445,7 +453,7 @@
     const rp = K.players.get(m.i); if (!rp) return;
     keepRow(rp);
     K.players.delete(m.i); if (rp.body) G.scene.remove(rp.body.root); if (rp.mk) { rp.mk.remove(); rp.mk = null; }
-    K.msg(`${rp.name} が抜けた`);
+    K.msg(`${rp.name} が抜けた`); K.notice('out');
     if (!K.live) { K.UI.left(rp); K.UI.log(`<b>${G.U.esc(rp.name)}</b> が抜けた`); roomScreen(); }
   };
 
@@ -795,21 +803,21 @@
     }
     for (const o of K.players.keys()) if (o && o !== from) K.send({ t: 'roster', r: roster() }, o);
     K.send({ t: 'room', id: from, r: roster(), d: K.diff }, from);
-    K.UI.log(`<b>${G.U.esc(m.name)}</b> が入った`);
+    K.UI.log(`<b>${G.U.esc(m.name)}</b> が入った`); K.notice('ok');
     sendLr(); roomScreen();
   };
   // the room's list of names, with each one's station (a, for the list of those met: friends.js)
   const roster = () => [...K.players.values()].map((p) => [p.id, p.name, p.id === K.id ? (N().station.id || '') : p.addr || '']);
   K.roster = roster;
   K.handlers.roster = function (m) {
-    if (K.live) { for (const [id, nm, a] of m.r) if (!K.players.has(id)) { K.addPlayer(id, nm).addr = typeof a === 'string' ? a.slice(0, 16) : ''; K.feed(`${G.U.esc(nm)} が参加した`, true); } return; }
+    if (K.live) { for (const [id, nm, a] of m.r) if (!K.players.has(id)) { K.addPlayer(id, nm).addr = typeof a === 'string' ? a.slice(0, 16) : ''; K.feed(`${G.U.esc(nm)} が参加した`, true); K.notice('ok'); } return; }
     // (what each has chosen stays: the list says only who is in)
     const was = new Map(K.players);
     K.players.clear();
     for (const [id, nm, a] of m.r) {
       const o = was.get(id), rp = K.addPlayer(id, id === K.id ? K.name : nm); if (typeof a === 'string') rp.addr = a.slice(0, 16);
       if (o) { rp.cls = o.cls; rp.rdy = o.rdy; if (id !== K.id && o.name !== nm && o.name !== '…') K.UI.log(`<b>${G.U.esc(o.name)}</b> が <b>${G.U.esc(nm)}</b> に名前を変えた`); }
-      else if (id !== K.id && K._inRoom) K.UI.log(`<b>${G.U.esc(nm)}</b> が入った`);
+      else if (id !== K.id && K._inRoom) { K.UI.log(`<b>${G.U.esc(nm)}</b> が入った`); K.notice('ok'); }
     }
     for (const [id, o] of was) if (!K.players.has(id) && id !== K.id) K.UI.left(o);
     roomScreen();

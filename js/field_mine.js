@@ -103,9 +103,9 @@
       if (Math.hypot(xx + 0.5 - c.x, zz + 0.5 - c.z) <= rr) carve(xx + 0.5, zz + 0.5, 0.6, c.y, true);
     }
     for (const c of caves) if (c.gate) for (let zz = 0; zz < 3; zz++) for (let xx = Math.floor(c.x - 2.5); xx < c.x + 2.5; xx++) { const i = zz * W + xx; open[i] = 1; lvl[i] = 0; fixed[i] = 1; }
-    // the way in: a straight drift cut square from the mouth into its cave, 10 m wide and 14 deep (the cave's ragged round edge left
-    // rock at the mouth's sides, where the first area's lift chamber stands: arrival.js found no room for it in most mines)
-    const MOUTH = { x0: Math.floor(cx - 5), x1: Math.ceil(cx + 5), z0: D - 15, z1: D - 1 };
+    // the way in: a straight drift cut square from the mouth into its cave, 10 m wide and 14 deep, open up to the gate itself (the lift
+    // chamber is dug behind the gate: a row of rock left at the edge would wall its doorway up)
+    const MOUTH = { x0: Math.floor(cx - 5), x1: Math.ceil(cx + 5), z0: D - 15, z1: D };
     for (let zz = MOUTH.z0; zz < MOUTH.z1; zz++) for (let xx = MOUTH.x0; xx < MOUTH.x1; xx++) { const i = zz * W + xx; open[i] = 1; lvl[i] = 0; fixed[i] = 1; }
     const paths = [];
     for (const l of links) {

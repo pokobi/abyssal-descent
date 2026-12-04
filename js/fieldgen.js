@@ -156,8 +156,10 @@
   }
   function finish(w, rng, occ, W, D, area, kind, extraChests) {
     w.fireRects = w.fireRects || [];
-    for (const [gx, z0, z1, lz] of [...(w.exits || []).map((e) => [e.x, 0, 1.45, 0.8]), [W / 2, D - 1.45, D, D - 0.8]]) {
-      const x0 = gx - 4.6, x1 = gx + 4.6, yT = 8.9;
+    // (the entrance gate's on the ground it stands on: a castle's or a shaft's is raised, levelgen.js perimeter w.gateY - at 8.9 its tray
+    // lay on the floor in front of that gate, burning)
+    for (const [gx, z0, z1, lz, gy] of [...(w.exits || []).map((e) => [e.x, 0, 1.45, 0.8, 0]), [W / 2, D - 1.45, D, D - 0.8, w.gateY || 0]]) {
+      const x0 = gx - 4.6, x1 = gx + 4.6, yT = 8.9 + gy;
       w.batch.box('iron', x0, yT, z0, x1, yT + 0.16, z1, { tint: [0.13, 0.12, 0.12], grad: false });
       w.batch.box('glow', x0 + 0.1, yT + 0.16, z0 + 0.1, x1 - 0.1, yT + 0.18, z1 - 0.1, { tint: [1, 0.3, 0.05], grad: false });
       w.fireRects.push({ x0, x1, z0, z1, y: yT + 0.18, acc: 0, low: true, blue: false });

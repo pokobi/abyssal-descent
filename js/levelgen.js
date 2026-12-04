@@ -235,7 +235,12 @@
     const bare = opts.walls === false, stub = opts.stub ?? 4.5;
     // opts.notches (strata fields): [{side: 'N' | 'S' | 'W' | 'E', a0, a1, y0, y1}] niches carved out of a wall, from its inner face to the outside
     // (a0..a1: the extent along the wall, x for N / S, z for W / E)
-    const nts = opts.notches || [];
+    const nts = (opts.notches || []).slice();
+    // (the lift chamber of a run's first area is dug behind the entrance gate, arrival.js AR.plan: the wall left open there, from the floor
+    // to over the room's roof, through the wall's whole depth)
+    const cove = G.Arrival && G.Arrival.gen && W === w.W && D === w.D && !opts.arenaD ? G.Arrival.plan(w, W / 2, D, opts.southY || 0) : null;
+    if (cove) nts.push({ side: 'S', a0: cove.x0, a1: cove.x1, y0: cove.y0, y1: cove.y1 });
+    const inCove = (x0, x1, y0) => !!cove && x1 > cove.x0 - 0.05 && x0 < cove.x1 + 0.05 && y0 < cove.y1 + 0.05;
     // the kind of enclosure (wallKind): what the walls are drawn as. The cemetery's and the village's walls are drawn stone by stone
     // (dressWalls): their boxes only stop you. The others are drawn as the boxes they are, dressed by dressWalls with what a wall has
     const K = wallKind(w), own = K === 'cemetery' || K === 'village', faces = [], bts = [];
@@ -296,7 +301,7 @@
     } else if (OUT === 'ruins') {
       // crenellated city walls under an open sky
       const mer = (x0, z0, x1, z1) => { const c = hard(w, 'block', x0, H, z0, x1, H + 1.0, z1); if (c && !own) (w._mers || (w._mers = [])).push(c); if (c && own) c.ghost = true; return c; };   // (a cemetery's or a village's wall has no parapet: its boxes are left undrawn, so shots, sight and the hook pass through them; drawn merlons hold the hook: they stand outside the bounds)
-      for (let x = -WALL_T + 0.3; x < W + WALL_T - 1; x += 1.8) { if (!opts.openNorth) mer(x, -WALL_T, x + 0.9, -WALL_T + 0.7); mer(x, D + WALL_T - 0.7, x + 0.9, D + WALL_T); }
+      for (let x = -WALL_T + 0.3; x < W + WALL_T - 1; x += 1.8) { if (!opts.openNorth) mer(x, -WALL_T, x + 0.9, -WALL_T + 0.7); if (!inCove(x, x + 0.9, H)) mer(x, D + WALL_T - 0.7, x + 0.9, D + WALL_T); }
       for (let z = 0.3; z < D - 1; z += 1.8) { mer(-WALL_T, z, -WALL_T + 0.7, z + 0.9); mer(W + WALL_T - 0.7, z, W + WALL_T, z + 0.9); }
     } else {
       // sky island: the temple facade on the north gets a golden crest
@@ -341,11 +346,11 @@
       if (gxs.every((g) => Math.abs(x - sp / 2 - g) > 4.8) && !notched('N', x - sp / 2, 0.3) && !opts.openNorth) P().torch(w, x - sp / 2, 3.3, 0, 'pz');
     }
     } // (end of the walls: a bare perimeter skips everything above)
-    { const tg = LG._tag; LG._tag = 'walls'; try { dressWalls(w, mason(w), K, { W, D, H, TOP, faces, bts, gxs, opts, bare, sideZ0: opts.voidArena ? opts.arenaD : 0, wins: opts.windows || [] }); } finally { LG._tag = tg; } }
+    { const tg = LG._tag; LG._tag = 'walls'; try { dressWalls(w, mason(w), K, { W, D, H, TOP, faces, bts, gxs, opts, bare, cove, sideZ0: opts.voidArena ? opts.arenaD : 0, wins: opts.windows || [] }); } finally { LG._tag = tg; } }
     // entrance gate (decorative, closed portcullis on the south wall)
     // the entrance gate sits on whatever ground the south end has (boss roads start far below)
-    gateFrame(w, W / 2, D, 'S', opts.southY || 0, OUT === 'sky');
-    if (OUT !== 'sky') w.deferred.push((grp) => { const pc = portcullis(w, 4.6, 5.4); pc.position.set(W / 2, opts.southY || 0, D - 0.15); grp.add(pc); });
+    gateFrame(w, W / 2, D, 'S', opts.southY || 0, OUT === 'sky'); w.gateY = opts.southY || 0;
+    if (OUT !== 'sky' && !cove) w.deferred.push((grp) => { const pc = portcullis(w, 4.6, 5.4); pc.position.set(W / 2, opts.southY || 0, D - 0.15); grp.add(pc); });
     if (OUT) scenery(w, rng, W, D, OUT);
     // exit gates (real openings + tunnels); type labels are attached when the area is cleared
     w.exits = [];
@@ -605,7 +610,7 @@
       if (!footR.length && !topR.length) continue;
       // (the way in at the south is a gate in a wall that does not open: behind its closed portcullis the wall's face stands, drawn here
       // where the cemetery's and the village's walls are otherwise left to their own pieces)
-      if (own && side === 'S' && foot !== null) w.visual('block', W / 2 - 2.64, foot, D, W / 2 + 2.64, foot + Math.max(H, 7.4), D + 0.7, { uv: 2.5 });
+      if (own && side === 'S' && foot !== null && !A.cove) w.visual('block', W / 2 - 2.64, foot, D, W / 2 + 2.64, foot + Math.max(H, 7.4), D + 0.7, { uv: 2.5 });
       if (K === 'cemetery') { cemeteryWall(w, M, T, side, footR, bs, { hx, prof, frus, along, hs, cut, tnt, og, H, ax, W, D }); continue; }
       if (K === 'village') { villageWall(w, M, T, side, footR, bs, { hx, prof, frus, along, hs, cut, tnt, og, H, ax, W, D }); continue; }
       // ---- the plinth: a battered course along the foot, sloped back to the wall; around each buttress its own base
@@ -3858,6 +3863,9 @@
     const ghost = (c) => { const g = w.addCollider(c.x0 - 0.06, c.y1, c.z0 - 0.06, c.x1 + 0.06, c.y1 + 40, c.z1 + 0.06, { noGrapple: true, surf: c.surf }); g.ghost = true; };
     for (const c of w.colliders.slice()) {
       if (c.alive === false || c.ghost || c.noFire || c.tag === 'bridge') continue;
+      // (the wall left under the lift chamber's floor, behind the entrance gate: its floor is laid on it after, arrival.js)
+      const cv = w.arrCove;
+      if (cv && c.x1 > cv.x0 && c.x0 < cv.x1 && c.z1 > cv.z0 && c.z0 < cv.z1 && c.y1 > cv.y0 - 0.5 && c.y1 < cv.y1 + 0.5) continue;
       const sx = c.x1 - c.x0, sz = c.z1 - c.z0;
       if (sx < 0.1 || sz < 0.1) continue;
       const mx = (c.x0 + c.x1) / 2, mz = (c.z0 + c.z1) / 2;

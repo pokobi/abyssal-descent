@@ -627,8 +627,9 @@
       // under its 6 m opening, not over its roof)
       const inTunnel = this.pos.z < 0.5 && this.pos.y < G.TUNNEL_TOP && (w.exits || []).some((ex) => this.pos.x > ex.gx0 && this.pos.x < ex.gx1);
       if (!inTunnel) {
-        this.pos.z = U.clamp(this.pos.z, 0.36, w.D - 0.36);
-        if (w.nooks) { const [lo, hi] = w.xLimits(this.pos.z, this.pos.y, 0.36); this.pos.x = U.clamp(this.pos.x, lo, hi); } else this.pos.x = U.clamp(this.pos.x, 0.36, w.W - 0.36);
+        // (the lift chamber behind the entrance gate is past the south bound: under its roof the bound is its back wall, arrival.js)
+        this.pos.z = U.clamp(this.pos.z, 0.36, (G.Arrival ? G.Arrival.zMax(w, this.pos.x, this.pos.y) : w.D) - 0.36);
+        if (this.pos.z > w.D - 0.36) { /* in the lift chamber: its walls hold you */ } else if (w.nooks) { const [lo, hi] = w.xLimits(this.pos.z, this.pos.y, 0.36); this.pos.x = U.clamp(this.pos.x, lo, hi); } else this.pos.x = U.clamp(this.pos.x, 0.36, w.W - 0.36);
       }
       // safe position memory
       if (this.grounded && !this.pileState) {

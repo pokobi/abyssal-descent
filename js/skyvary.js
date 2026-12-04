@@ -222,7 +222,8 @@
     if (!w || !w.colliders) return null;
     if (roofOf === w && roof) return roof;
     if (roof) roof.tex.dispose();
-    const t0 = performance.now(), W = Math.max(1, Math.ceil(w.W)), D = Math.max(1, Math.ceil(w.D)), top = new Float32Array(W * D).fill(-40);
+    // (out to the back of the lift chamber behind the entrance gate, arrival.js: no rain or snow falls in it)
+    const t0 = performance.now(), W = Math.max(1, Math.ceil(w.W)), D = Math.max(1, Math.ceil(w.arrival && w.arrival.world === w ? Math.max(w.D, w.arrival.zB + 1.5) : w.D)), top = new Float32Array(W * D).fill(-40);
     for (const c of w.colliders) {
       if (c.alive === false || c.ghost || c.skyCap || c.enemyOnly) continue;
       if (c.y0 > 6 && c.x1 - c.x0 >= w.W * 0.8 && c.z1 - c.z0 >= w.D * 0.8) continue; // (the vault of a hall under the ground is no roof)

@@ -294,7 +294,7 @@
     hemi.color.set(B.hemiS); hemi.groundColor.set(B.hemiG); hemi.intensity = (0.75 + B.amb * 0.6) * (B.hemiI || 1);
     amb.color.set(B.hemiS); amb.intensity = B.amb * 1.3;
     moon.color.set(B.moon); moon.intensity = 1.1 * B.moonI;
-    const cx = w.W / 2, cz = w.D / 2, R = Math.max(w.W, w.D) * 0.62;
+    const cx = w.W / 2, cz = w.D / 2, R = Math.max(w.W * 0.62, w.D * 0.62, w.arrival ? w.arrival.zB - cz + 3 : 0); // (and the lift chamber behind the entrance gate, arrival.js)
     if (B.sunDir) moon.position.set(cx + B.sunDir[0] * 70, Math.max(25, B.sunDir[1] * 70), cz + B.sunDir[2] * 70);
     else moon.position.set(cx + 18, 60, cz + 26);
     moon.target.position.set(cx, 0, cz); moon.target.updateMatrixWorld();
@@ -1106,12 +1106,13 @@
     let w;
     // the deep segments burn cold (runplan.js R.blue): the world made now carries w.blue from its first line (world.js G.Blue)
     G.Run._blueGen = !!(G.Run.blue && G.Run.blue(n));
+    if (G.Arrival) G.Arrival.gen = G.Arrival.wanted(n, kind); // (the lift chamber to come: the wall behind the entrance gate left open for it, arrival.js AR.plan)
     try {
       if (kind === 'shop') w = G.LevelGen.shop(n, seed, gates);
       else if (kind === 'boss') w = G.LevelGen.boss(n, seed, G.bosses.forArea(n));
       else if (G.Areas.ROOMS.includes(kind) || kind === 'trial') w = G.LevelGen.room(n, seed, kind, gates);
       else w = G.LevelGen.generate(n, seed, { extraChests: P.stats.extraChests, gates, kind });
-    } finally { G.Run._blueGen = false; }
+    } finally { G.Run._blueGen = false; if (G.Arrival) G.Arrival.gen = false; }
     if (G.Arrival) G.Arrival.build(w, n, kind); // (the run's first area: the lift chamber round the spawn, arrival.js)
     if (G.Shrine) G.Shrine.setup(w, n, kind); // (a shrine of trial in this area: built now, before the area is laid out for drawing; shrine.js)
     setWorld(w);

@@ -1,5 +1,6 @@
 'use strict';
-// The lift chamber (昇降機の間): the first area of a run is come into inside a small stone room set round the spawn. Until a player has
+// The lift chamber (昇降機の間): the first area of a run is come into inside a stone room dug behind the gate you came in by, outside
+// the area (the area keeps all of its ground). Until a player has
 // once stepped out over its threshold that player is out of the fight: nothing hurts it or puts a status on it, no foe sees it or goes
 // for it, and it cannot fight (its weapon is held low; guns, blades, skills, the ultimate and throwables are held back). Stepping out is
 // one way: from then on that player is in the area like anywhere else, back inside or not. The area's own clock (the speed bonus, the
@@ -23,115 +24,144 @@
   AR.hooks = { who: null, onOut: null };
 
   // ---------------- the room ----------------
-  const WT = 0.6, H = 3.6, RT = 0.4, OW = 1.2, OH = 3.0; // wall thickness, wall height, roof thickness, half the doorway's width, its height
-  // the back of the room: the inner faces of the piers of the gate you came in by (levelgen.js gateFrame: z D-1.3; the spawn is at D-4.5)
-  const BACK = 3.2;
+  // Dug into the wall behind the gate you came in by, outside the area: the gate's opening is its doorway, the veil hangs in it, and
+  // nothing of the area is taken by it. The world's maker leaves the wall open there (levelgen.js perimeter, field_castle.js: AR.plan,
+  // asked while the world is made - AR.gen); the room itself is built here, after. Where no wall stands behind the gate (the sky's open
+  // edge) it is built all the same, a closed house of stone standing out over the drop on a pier of its own.
+  //   z: the gate's back (the wall's inner face) at D; the veil from D - VD to D; the front wall D .. D + WT, open across the gate's
+  //   width; the inside to zB; the back wall zB .. zB + WT. x: the inside cx +- HX, the side walls out to cx +- (HX + WT)
+  const GW = 2.6, GH = 7.2; // half the gate's opening and its height (levelgen.js gateFrame: the piers' inner faces, the corbels' and the lintel's foot)
+  const HX = 3.3, WT = 0.6, L = 6.4, HR = 7.2, RT = 0.6, FL = 0.4, VD = 0.6; // half the inside's width, the walls, the inside's depth, its height, the roof, the floor's slab, the veil's depth
+  const VH = 7.6; // (the veil's sheet: as high as the arch's crown; what of it stands above the opening is hidden in the frame's stones)
   // the run's first area, a fight, of a run that counts (not the training)
   // (window.ABYSS_NOARR: the room left out - the tests of other things set it on every page, tests/coop/cdp.js, so that their first area
   // is as it was; the room's own tests take it away)
   AR.wanted = (n, kind) => { const g = GM(); return !window.ABYSS_NOARR && n === 1 && kind === 'combat' && !!g.run && !g.run.lobby && !g.tutorial && !(G.Tutorial && G.Tutorial.active); };
-  // what stands in the box (x0..x1, y0..y1, z0..z1) above a floor at fy: anything but the floor itself (a terrain's column only where its
-  // drawn surface rises above the floor)
-  function blocked(w, x0, y0, z0, x1, y1, z1, fy) {
-    for (const c of w.query(x0, y0, z0, x1, y1, z1)) {
-      if (c.skyCap || (c.ghost && c.navIgnore)) continue;
-      if (c.tg) { const t = w.tTop(c, (Math.max(x0, c.x0) + Math.min(x1, c.x1)) / 2, (Math.max(z0, c.z0) + Math.min(z1, c.z1)) / 2); if (t <= fy + 0.12) continue; }
-      if (c.y1 <= fy + 0.08) continue;
-      return true;
-    }
-    return false;
-  }
-  // where the room can stand: hx (half the inside's width) and zF (the inner face of the front wall), or null
-  function fit(w, s, fy) {
-    const cx = s.x, zB = s.z + BACK;
-    for (const hx of [3.3, 2.7]) {
-      for (let zF = s.z - 3.5; zF <= s.z - 0.6 + 1e-6; zF += 0.25) {
-        // nothing inside
-        // (up to a hair short of the gate's piers, whose faces stand at zB)
-        if (blocked(w, cx - hx, fy + 0.08, zF, cx + hx, fy + H, zB - 0.05, fy)) continue;
-        // the floor inside: nothing standing up out of it; a gap here and there is covered by the room's own floor
-        let low = 0, n = 0, high = false;
-        for (let x = cx - hx + 0.3; x <= cx + hx - 0.3 + 1e-6; x += 0.75) for (let z = zF + 0.3; z <= zB - 0.2 + 1e-6; z += 0.75) {
-          const f = w.floorBelow(x, fy + 0.6, z); n++;
-          if (f > fy + 0.12) high = true; else if (f < fy - 0.5) low++;
-        }
-        if (high || low > n * 0.25) continue;
-        // the way out: clear for a body, on a floor at about the same height - the whole doorway's width for the first 1.2 m beyond it,
-        // then on one side or the other at least as far as 2.5 m (a rock face standing in half of it further on is no wall in the way)
-        const zo = zF - WT;
-        const way = (x0, x1, za, zb) => {
-          if (blocked(w, x0, fy + 0.35, za, x1, fy + 2.0, zb, fy)) return false;
-          for (const x of [x0 + 0.25, (x0 + x1) / 2, x1 - 0.25]) for (let z = zb - 0.3; z >= za; z -= 0.6) { const f = w.floorBelow(x, fy + 0.6, z); if (f < fy - 0.35 || f > fy + 0.45) return false; }
-          return true;
-        };
-        if (!way(cx - OW, cx + OW, zo - 1.2, zo)) continue;
-        if (!way(cx - OW, cx + 0.1, zo - 2.5, zo - 1.2) && !way(cx - 0.1, cx + OW, zo - 2.5, zo - 1.2)) continue;
-        return { hx, zF };
-      }
-    }
-    return null;
-  }
+  // set by game.js enterArea while the world of an area that is to have the room is made
+  AR.gen = false;
+  // where the room will stand behind the gate at (cx, D), its floor at fy: what the world's maker must leave open (the box the room's
+  // walls, floor and roof fill, x0..x1, y0..y1, z0..z1). Asked once a world (w.arrCove)
+  AR.plan = function (w, cx, D, fy) {
+    if (w.arrCove) return w.arrCove;
+    return (w.arrCove = { cx, D, fy, x0: cx - HX - WT, x1: cx + HX + WT, y0: fy - FL, y1: fy + HR + RT, z0: D - 0.1, z1: D + WT + L + WT });
+  };
+  // a box less the room's: the pieces of it round the hole ([x0, y0, z0, x1, y1, z1] each), for what a field builds there itself
+  AR.cut = function (b, h) {
+    const [x0, y0, z0, x1, y1, z1] = b;
+    if (!h || h.x0 >= x1 || h.x1 <= x0 || h.y0 >= y1 || h.y1 <= y0 || h.z0 >= z1 || h.z1 <= z0) return [b];
+    const out = [], X0 = Math.max(x0, h.x0), X1 = Math.min(x1, h.x1), Y0 = Math.max(y0, h.y0), Y1 = Math.min(y1, h.y1);
+    if (y0 < Y0) out.push([x0, y0, z0, x1, Y0, z1]);
+    if (Y1 < y1) out.push([x0, Y1, z0, x1, y1, z1]);
+    if (x0 < X0) out.push([x0, Y0, z0, X0, Y1, z1]);
+    if (X1 < x1) out.push([X1, Y0, z0, x1, Y1, z1]);
+    if (z0 < h.z0) out.push([X0, Y0, z0, X1, Y1, h.z0]);
+    if (h.z1 < z1) out.push([X0, Y0, h.z1, X1, Y1, z1]);
+    return out.filter((q) => q[3] - q[0] > 0.001 && q[4] - q[1] > 0.001 && q[5] - q[2] > 0.001);
+  };
+  // what stands in the room's inside but the room's own (none, when the world's maker has left it open): for the tests
+  AR.foreign = function (w, R) {
+    R = R || (w && w.arrival); if (!R) return [];
+    return w.query(R.cx - HX + 0.02, R.fy + 0.2, R.zF + 0.02, R.cx + HX - 0.02, R.fy + HR - 0.02, R.zB - 0.02).filter((c) => c.tag !== 'arrival'); // (an unseen box too: none may stand in it)
+  };
   // built into the world of the first area (game.js enterArea, before the world is laid out for drawing). The same on every page of a
   // shared game (nothing random, nothing of this page's own: the veil's box is the same on every page, passed by each page's own player)
   AR.build = function (w, n, kind) {
     if (!w || !AR.wanted(n, kind) || !w.spawn) return null;
-    const s = w.spawn;
-    let fy = s.y;
-    { const g = w.groundAt(V(s.x, s.y + 0.5, s.z), 0.3, 2); if (g > -Infinity) fy = g; }
-    const f = fit(w, s, fy);
-    if (!f) { w.arrivalNone = true; console.warn('arrival: no room for the lift chamber in', w.field || w.biome); return null; }
-    const cx = s.x, hx = f.hx, zF = f.zF, zB = s.z + BACK, zo = zF - WT, xa = cx - hx - WT, xb = cx + hx + WT;
+    const C = w.arrCove;
+    if (!C) { w.arrivalNone = true; console.warn('arrival: no place left for the lift chamber in', w.field || w.biome); return null; }
+    const s = w.spawn, cx = C.cx, fy = C.fy, D = C.D;
+    const zo = D - VD, zF = D, zi = D + WT, zB = zi + L, xa = cx - HX - WT, xb = cx + HX + WT, zE = zB + WT, top = fy + HR;
     const tag = 'arrival', cols = [];
     const solid = (mk, x0, y0, z0, x1, y1, z1, o) => { const c = w.solid(mk, x0, y0, z0, x1, y1, z1, Object.assign({ tag }, o)); if (c) { c.noFire = true; cols.push(c); } return c; };
-    // the floor: flagstones a little over the ground (a gap under it, a terrain's ripple, all covered), a threshold stone in the doorway
-    solid('cobble', cx - hx, fy - 0.3, zo, cx + hx, fy + 0.03, zB, { uv: 2, grad: false }); // (cobbles, not the field's floor: out of doors that is grass)
-    w.visual('trim', cx - OW, fy + 0.03, zo, cx + OW, fy + 0.07, zF, { uv: 1 });
-    // the side walls, back to the piers of the gate you came in by (the gate itself is the back of the room)
-    solid('block', xa, fy, zo, cx - hx, fy + H, zB, { uv: 2.5 });
-    solid('block', cx + hx, fy, zo, xb, fy + H, zB, { uv: 2.5 });
-    // the front wall, its doorway, the lintel over it
-    solid('block', xa, fy, zo, cx - OW, fy + H, zF, { uv: 2.5 });
-    solid('block', cx + OW, fy, zo, xb, fy + H, zF, { uv: 2.5 });
-    solid('block', cx - OW, fy + OH, zo, cx + OW, fy + H, zF, { uv: 2 });
-    // the roof (a slab, nothing to walk on for the foes' ways: navIgnore)
-    const roof = solid('block', xa, fy + H, zo, xb, fy + H + RT, zB, { uv: 3 });
+    const vis = (mk, x0, y0, z0, x1, y1, z1, o) => w.visual(mk, x0, y0, z0, x1, y1, z1, Object.assign({ uv: 1 }, o));
+    // ---- the shell: every side closed by what stops you (the gate's piers, corbels and lintel close the front round the doorway)
+    // the floor: flagstones from under the veil back to the back wall
+    solid('cobble', xa, fy - FL, zo, xb, fy + 0.03, zE, { uv: 2, grad: false });
+    // the front wall either side of the opening, the side walls, the back wall
+    solid('block', xa, fy - FL, D, cx - GW, top, zi, { uv: 2.5 }); solid('block', cx + GW, fy - FL, D, xb, top, zi, { uv: 2.5 });
+    solid('block', xa, fy - FL, zi, cx - HX, top, zB, { uv: 2.5 }); solid('block', cx + HX, fy - FL, zi, xb, top, zB, { uv: 2.5 });
+    solid('block', xa, fy - FL, zB, xb, top, zE, { uv: 2.5 });
+    // the roof (from the lintel's back: no slit between them), nothing to walk on for the foes' ways
+    const roof = solid('block', xa, top, D - 0.1, xb, top + RT, zE, { uv: 3 });
     if (roof) roof.navIgnore = true;
-    // dressing (drawn only): a plinth course inside, a cornice round the top, the doorway framed in dressed stone and iron straps
-    w.visual('trim', cx - hx, fy, zF, cx - hx + 0.12, fy + 0.35, zB, { uv: 1 }); w.visual('trim', cx + hx - 0.12, fy, zF, cx + hx, fy + 0.35, zB, { uv: 1 });
-    w.visual('trim', cx - hx, fy, zF, cx - OW - 0.25, fy + 0.35, zF + 0.12, { uv: 1 }); w.visual('trim', cx + OW + 0.25, fy, zF, cx + hx, fy + 0.35, zF + 0.12, { uv: 1 });
-    w.visual('trim', xa - 0.12, fy + H, zo - 0.12, xb + 0.12, fy + H + 0.22, zo + 0.3, { uv: 1 });
-    w.visual('trim', xa - 0.12, fy + H, zo, xa + 0.3, fy + H + 0.22, zB, { uv: 1 }); w.visual('trim', xb - 0.3, fy + H, zo, xb + 0.12, fy + H + 0.22, zB, { uv: 1 });
-    for (const sx of [-1, 1]) {
-      const j = cx + sx * OW;
-      w.visual('trim', Math.min(j, j + sx * 0.32), fy, zo - 0.1, Math.max(j, j + sx * 0.32), fy + OH + 0.3, zo + 0.02, { uv: 1 });
-      for (const y of [0.7, 2.2]) w.visual('iron', Math.min(j, j + sx * 0.36), fy + y, zo - 0.13, Math.max(j, j + sx * 0.36), fy + y + 0.09, zo - 0.08, { uv: 1, grad: false });
+    // ---- dressing (drawn only)
+    // the threshold stone under the veil; a plinth course round the inside; a string course; a cornice under the ceiling
+    vis('trim', cx - GW, fy + 0.03, zo, cx + GW, fy + 0.07, zi);
+    vis('trim', cx - HX, fy, zi, cx - HX + 0.14, fy + 0.4, zB); vis('trim', cx + HX - 0.14, fy, zi, cx + HX, fy + 0.4, zB);
+    vis('trim', cx - HX, fy, zB - 0.14, cx + HX, fy + 0.4, zB);
+    vis('trim', cx - HX, fy, zi, cx - GW - 0.2, fy + 0.4, zi + 0.14); vis('trim', cx + GW + 0.2, fy, zi, cx + HX, fy + 0.4, zi + 0.14);
+    for (const y of [3.6, HR - 0.32]) {
+      const d = y > 4 ? 0.22 : 0.1, h = y > 4 ? 0.32 : 0.2;
+      vis('trim', cx - HX, fy + y, zi, cx - HX + d, fy + y + h, zB); vis('trim', cx + HX - d, fy + y, zi, cx + HX, fy + y + h, zB);
+      vis('trim', cx - HX, fy + y, zB - d, cx + HX, fy + y + h, zB);
+      vis('trim', cx - HX, fy + y, zi, cx - GW, fy + y + h, zi + d); vis('trim', cx + GW, fy + y, zi, cx + HX, fy + y + h, zi + d);
     }
-    w.visual('trim', cx - OW - 0.32, fy + OH, zo - 0.1, cx + OW + 0.32, fy + OH + 0.3, zo + 0.02, { uv: 1 });
-    // light: a brand on each side wall, a little low
-    const zm = (zF + zB) / 2;
-    if (G.Props && G.Props.torch) { G.Props.torch(w, cx - hx, fy + 2.0, zm, 'px'); G.Props.torch(w, cx + hx, fy + 2.0, zm, 'nx'); }
-    // the veil in the doorway: its box, the doorway's whole depth (alive from the start: the foes' ways go round the room, never into
-    // it), passed by this page's player while its body is not wholly outside it (world.js query: w.arrPass, asked as the player moves)
-    const veil = w.addCollider(cx - OW, fy - 0.3, zo, cx + OW, fy + OH, zF, { surf: 'veil', noGrapple: true, tag });
+    // the opening's back: dressed jambs and a lintel, seen from inside
+    for (const sx of [-1, 1]) vis('trim', Math.min(cx + sx * GW, cx + sx * (GW + 0.3)), fy, zi, Math.max(cx + sx * GW, cx + sx * (GW + 0.3)), top, zi + 0.08);
+    // beams across the ceiling
+    for (let z = zi + 1.1; z < zB - 0.5; z += 2.1) vis('woodDark', cx - HX, top - 0.38, z - 0.16, cx + HX, top, z + 0.16, { uv: 1.5 });
+    // ---- the lift that brought you down: its platform against the back wall, its guides up the wall, its chains to the sheave under the
+    // ceiling, the shaft it came down closed over with timber
+    const pz0 = zB - 3.7, pz1 = zB - 0.12, px = 1.9;
+    solid('woodDark', cx - px, fy + 0.03, pz0, cx + px, fy + 0.16, pz1, { uv: 1.2 }); // (a step's height: walked onto)
+    vis('iron', cx - px - 0.04, fy + 0.03, pz0 - 0.04, cx + px + 0.04, fy + 0.19, pz0 + 0.08, { grad: false });
+    vis('iron', cx - px - 0.04, fy + 0.03, pz0, cx - px + 0.08, fy + 0.19, pz1, { grad: false }); vis('iron', cx + px - 0.08, fy + 0.03, pz0, cx + px + 0.04, fy + 0.19, pz1, { grad: false });
+    for (let z = pz0 + 0.6; z < pz1 - 0.3; z += 0.8) vis('iron', cx - px, fy + 0.16, z - 0.03, cx + px, fy + 0.18, z + 0.03, { grad: false });
+    for (const sx of [-1, 1]) {
+      const gx = cx + sx * (px + 0.25);
+      vis('iron', gx - 0.09, fy, zB - 0.16, gx + 0.09, top, zB, { grad: false });
+      vis('iron', gx - 0.03, fy, zB - 0.3, gx + 0.03, top, zB - 0.16, { grad: false });
+      // (the platform's posts at its back corners, a rail over them; the chains from its corners up to the sheave)
+      vis('woodDark', cx + sx * px - (sx > 0 ? 0.16 : 0), fy + 0.16, pz1 - 0.32, cx + sx * px + (sx < 0 ? 0.16 : 0), fy + 1.15, pz1 - 0.16, { uv: 1 });
+      if (G.Props && G.Props.chain) G.Props.chain(w, cx + sx * (px - 0.25), fy + 1.15, pz1 - 0.6, HR - 2.6);
+    }
+    vis('woodDark', cx - px, fy + 1.05, pz1 - 0.32, cx + px, fy + 1.15, pz1 - 0.16, { uv: 1 });
+    // the headframe: two beams across under the ceiling, the sheave between them
+    const hz = pz1 - 0.6;
+    for (const dz of [-0.55, 0.35]) vis('woodDark', cx - HX, top - 1.55, hz + dz, cx + HX, top - 1.25, hz + dz + 0.2, { uv: 1.5 });
+    if (w.batch && w.batch.geo) {
+      const sheave = new THREE.CylinderGeometry(0.62, 0.62, 0.14, 18), m = new THREE.Matrix4().makeRotationZ(Math.PI / 2);
+      for (const sx of [-1, 1]) w.batch.geo('iron', sheave, m.clone().setPosition(cx + sx * (px - 0.25), top - 1.4, hz), { tint: [0.55, 0.5, 0.46] });
+      const axle = new THREE.CylinderGeometry(0.07, 0.07, 2 * px, 8);
+      w.batch.geo('iron', axle, m.clone().setPosition(cx, top - 1.4, hz), { tint: [0.45, 0.42, 0.4] });
+    }
+    // the shaft over the platform, boarded over
+    for (let x = cx - px; x < cx + px - 0.05; x += 0.42) vis('woodDark', x + 0.02, top - 0.1, pz0 + 0.2, x + 0.4, top - 0.02, pz1 - 0.1, { uv: 1 });
+    // light: a brand on each side wall
+    const zm = zi + L * 0.42;
+    if (G.Props && G.Props.torch) { G.Props.torch(w, cx - HX, fy + 2.4, zm, 'px'); G.Props.torch(w, cx + HX, fy + 2.4, zm, 'nx'); }
+    // ---- the outside: a cornice round the roof's edge (seen over a low wall); a pier under it where there is no ground (the void)
+    vis('trim', xa - 0.1, top + RT, D - 0.1, xb + 0.1, top + RT + 0.25, zE + 0.1, { uv: 1.5 });
+    if (w.mats && w.mats.biome && (w.mats.biome.outdoor === 'sky' || w.noGround)) vis('block', xa + 0.3, fy - 40, D + 0.2, xb - 0.3, fy - FL, zE - 0.3, { uv: 4 });
+    // ---- the veil in the gate's opening: its box the doorway's depth at the back of the gate (alive from the start: the foes' ways never
+    // come in), passed by this page's player while its body is not wholly outside it (world.js query: w.arrPass, asked as the player moves)
+    const veil = w.addCollider(cx - GW, fy - 0.3, zo, cx + GW, fy + GH, zF, { surf: 'veil', noGrapple: true, tag });
     veil.arrVeil = true; veil.noFire = true;
-    const R = { cx, fy, hx, zF, zo, zB, veil, mesh: null, mat: null, vt: 0, rip: 0, cols, world: w };
-    // its sheet: the shrine's veil, drawn on the doorway's outer face, as high as the doorway (its own copy of the look: its own rings)
+    const R = { cx, fy, hx: HX, zF, zo, zi, zB, veil, mesh: null, mat: null, vt: 0, rip: 0, cols, world: w };
+    // its sheet: the shrine's veil, drawn on the doorway's outer face (its own copy of the look: its own rings)
     const SH = G.Shrine;
     if (SH && SH.veilMat && SH.veilGeo) w.deferred.push((grp) => {
-      const pts = []; for (let x = cx - OW; x <= cx + OW + 1e-6; x += 0.4) pts.push({ x, z: zo + 0.04, f: fy });
+      const pts = []; for (let x = cx - GW; x <= cx + GW + 1e-6; x += 0.4) pts.push({ x, z: zo + 0.04, f: fy });
       const mat = SH.veilMat().clone(), u = mat.uniforms;
       u.uRip.value = []; for (let i = 0; i < 8; i++) u.uRip.value.push(new THREE.Vector4(0, -999, 0, -99));
-      u.uFogC.value = u.uFogC.value.clone(); u.uH.value = OH; u.uK.value = 1;
-      const m = new THREE.Mesh(SH.veilGeo([{ pts }], OH), mat); m.renderOrder = 9;
+      u.uFogC.value = u.uFogC.value.clone(); u.uH.value = VH; u.uK.value = 1;
+      const m = new THREE.Mesh(SH.veilGeo([{ pts }], VH), mat); m.renderOrder = 9;
       grp.add(m); R.mesh = m; R.mat = mat;
     });
-    // the spawn: in the room, a step back from the doorway
-    if (s.z < zF + 1.2) s.z = (zF + zB) / 2;
-    s.y = fy + 0.03; s.yaw = 0;
-    R.out = { x: cx, y: fy, z: zo - 0.9 }; // (just outside the doorway, in the strip fit() found clear: where a run taken up again comes in)
-    // the foes' ways: worked out again round it (the veil closes the doorway to them); what they reach is counted from just outside it
+    // the spawn: on the lift's platform, facing the doorway
+    s.x = cx; s.z = (pz0 + pz1) / 2; s.y = fy + 0.16; s.yaw = 0;
+    R.out = { x: cx, y: fy, z: zo - 0.9 }; // (just outside the gate: where a run taken up again comes in)
+    // the way out of the gate: ground under it and room for a body (a field that stood something there is said, not mended)
+    {
+      let ok = !blocked(w, cx - 1.2, fy + 0.35, D - 3.2, cx + 1.2, fy + 2.0, D - 0.05, fy); // (from the threshold out past the gate's frame)
+      for (const x of [cx - 1, cx, cx + 1]) for (let z = zo - 0.4; z >= zo - 2.5; z -= 0.7) { const f = w.floorBelow(x, fy + 0.6, z); if (f < fy - 0.35 || f > fy + 0.45) ok = false; }
+      if (!ok) console.warn('arrival: the way out of the gate is not clear in', w.field || w.biome);
+      const fr = AR.foreign(w, R);
+      if (fr.length) console.warn('arrival: something of the field stands in the lift chamber in', w.field || w.biome, fr.map((c) => c.mk || c.surf).join(','));
+    }
+    // the foes' ways: worked out again about the gate (the veil closes it to them); what they reach is counted from just outside it
     if (w.nf) {
-      if ((w.L || 1) === 1 && w.navPatch) w.navPatch(xa - 1, zo - 1, xb + 1, zB + 1);
+      if ((w.L || 1) === 1 && w.navPatch) w.navPatch(cx - GW - 2, zo - 2, cx + GW + 2, Math.min(w.D, zE));
       else { w.buildNav(); w._vn = null; }
       const si = w.navIdx(R.out.x, R.out.z, fy);
       if (si >= 0 && w.reach) w.reachMask = w.reach(si);
@@ -139,19 +169,43 @@
     w.arrival = R;
     w.arrPass = () => { const P = PL(); return !P || passes(R, P); };
     AR.reset();
-    // a run that has stepped out already (a run taken up again, the host gone and the run gone on alone): in at the doorway, outside
+    // a run that has stepped out already (a run taken up again, the host gone and the run gone on alone): in at the gate, outside
     const run = GM().run;
     if (run && run.arrOut) { s.x = R.out.x; s.z = R.out.z; s.y = fy; }
     return R;
   };
+  // how far the bounds of the area let a body at (x, y) go south: the area's edge, or in the room's footprint under its roof, the room's
+  // back (its walls are what stop you there; player.js keeps everyone else within the area as ever)
+  AR.zMax = function (w, x, y) {
+    const R = w && w.arrival;
+    return R && R.world === w && Math.abs(x - R.cx) < HX + WT && y > R.fy - 1.5 && y < R.fy + HR ? R.zB + WT : w.D;
+  };
+  // a run taken up again before its player stepped out (the mid-area save): back in the room, wherever it was kept (a save of the old
+  // room, that stood in the area, kept it out in the area)
+  AR.settle = function (P) {
+    const R = room(), g = GM(), w = G.world; if (!R || !P || !g.run || g.run.arrOut || AR.inside(P.pos)) return;
+    P.pos.set(w.spawn.x, w.spawn.y, w.spawn.z); P.vel.set(0, 0, 0); P.yaw = 0;
+  };
+  AR.HX = HX; AR.HR = HR; AR.GW = GW; AR.GH = GH;
+  // what stands in the box (x0..x1, y0..y1, z0..z1) above a floor at fy: anything but the floor itself (a terrain's column only where its
+  // drawn surface rises above the floor)
+  function blocked(w, x0, y0, z0, x1, y1, z1, fy) {
+    for (const c of w.query(x0, y0, z0, x1, y1, z1)) {
+      if (c.skyCap || (c.ghost && c.navIgnore) || c.arrVeil) continue;
+      if (c.tg) { const t = w.tTop(c, (Math.max(x0, c.x0) + Math.min(x1, c.x1)) / 2, (Math.max(z0, c.z0) + Math.min(z1, c.z1)) / 2); if (t <= fy + 0.12) continue; }
+      if (c.y1 <= fy + 0.08) continue;
+      return true;
+    }
+    return false;
+  }
 
   // ---------------- the state ----------------
   const room = () => { const w = G.world, g = GM(); return w && w.arrival && w.arrival.world === w && g.area === 1 && g.stage === 'combat' ? w.arrival : null; };
   AR.room = room;
-  // inside the room (a position): from the doorway's outer face back to the gate, between the side walls, under the roof
+  // inside the room (a position): from the veil's outer face back to the back wall, between the side walls, under the roof
   AR.inside = function (p) {
     const R = room(); if (!R || !p) return false;
-    return p.x > R.cx - R.hx - 0.05 && p.x < R.cx + R.hx + 0.05 && p.z > R.zo && p.z < R.zB + 1.4 && p.y > R.fy - 1.5 && p.y < R.fy + H + 0.3;
+    return p.x > R.cx - R.hx - 0.05 && p.x < R.cx + R.hx + 0.05 && p.z > R.zo && p.z < R.zB + 0.05 && p.y > R.fy - 1.5 && p.y < R.fy + HR + 0.3;
   };
   // this page's player is sheltered: in the room and has never stepped out of it
   AR.mine = function () {
@@ -198,7 +252,7 @@
     const g = GM();
     // (a step, not a jump: one put back into the room - risen there again after a fall - is left where it was put, and walks out)
     if (!g || !g.run || !g.run.arrOut || P.dead || R.z0 == null || R.z0 > R.zo || R.z0 < R.zo - P.hw - 0.05 || P.pos.z <= R.zo || P.pos.z > R.zo + 0.6) return;
-    if (Math.abs(P.pos.x - R.cx) > OW + P.hw || P.pos.y > R.fy + OH) return;
+    if (Math.abs(P.pos.x - R.cx) > GW + P.hw || P.pos.y > R.fy + GH) return;
     P.pos.z = R.zo; if (P.vel.z > 0) P.vel.z = 0;
   }
   // a ring spread on the sheet at p (the newest takes the oldest's place; two at one spot within a moment are one)
@@ -206,14 +260,14 @@
     if (!R.mat) return false;
     const Rp = R.mat.uniforms.uRip.value, now = R.vt;
     for (const r of Rp) if (now - r.w < 0.07 && (r.x - p.x) ** 2 + (r.y - p.y) ** 2 + (r.z - p.z) ** 2 < 0.25) return false;
-    Rp[R.rip % 8].set(Math.max(R.cx - OW, Math.min(R.cx + OW, p.x)), p.y, R.zo + 0.04, now - (k === 2 ? 0.12 : 0)); R.rip++;
+    Rp[R.rip % 8].set(Math.max(R.cx - GW, Math.min(R.cx + GW, p.x)), p.y, R.zo + 0.04, now - (k === 2 ? 0.12 : 0)); R.rip++;
     return true;
   }
   // p on the veil, on either face (a shot or a throw stopped on it: its ring instead of a hole or sparks, shrine.js wrapFx; not the dust
   // of a step on the floor under it)
   AR.onVeil = function (p) {
     const R = room(); if (!R || !p) return false;
-    return Math.abs(p.x - R.cx) < OW + 0.05 && p.y > R.fy + 0.12 && p.y < R.fy + OH + 0.05 && ((p.z > R.zo - 0.3 && p.z < R.zo + 0.15) || Math.abs(p.z - R.zF) < 0.12);
+    return Math.abs(p.x - R.cx) < GW + 0.05 && p.y > R.fy + 0.12 && p.y < R.fy + GH + 0.05 && ((p.z > R.zo - 0.3 && p.z < R.zo + 0.15) || Math.abs(p.z - R.zF) < 0.12);
   };
   function hitVeil(p) { const R = room(); if (R && ripple(R, p) && G.sfx.ordeal) G.sfx.ordeal('veilHit', p); }
   let hooked = false;
@@ -222,13 +276,13 @@
     if (G.Shrine && G.Shrine.wrapFx) G.Shrine.wrapFx();
     // (walked out through it: a ring where they went, a breath of it heard; the others' the same, seen here)
     const was = R._pz;
-    if (was !== undefined && was > R.zo && P.pos.z <= R.zo && Math.abs(P.pos.x - R.cx) < OW + 0.3 && !P.dead) {
+    if (was !== undefined && was > R.zo && P.pos.z <= R.zo && Math.abs(P.pos.x - R.cx) < GW + 0.3 && !P.dead) {
       if (ripple(R, V(P.pos.x, P.pos.y + 1.1, R.zo), 2) && G.sfx.ordeal) G.sfx.ordeal('veilPass', P.pos);
     }
     R._pz = P.pos.z;
     const seen = R._oz || (R._oz = new WeakMap());
     for (const p of (G.Shrine && G.Shrine.others ? G.Shrine.others() : [])) {
-      const z0 = seen.get(p); if (z0 !== undefined && z0 > R.zo && p.z <= R.zo && Math.abs(p.x - R.cx) < OW + 0.3) ripple(R, V(p.x, p.y + 1.1, R.zo), 2);
+      const z0 = seen.get(p); if (z0 !== undefined && z0 > R.zo && p.z <= R.zo && Math.abs(p.x - R.cx) < GW + 0.3) ripple(R, V(p.x, p.y + 1.1, R.zo), 2);
       seen.set(p, p.z);
     }
     if (!R.mat) return;

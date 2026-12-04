@@ -31,7 +31,9 @@
       w.solid('wall', x0, -1, b.z0, x1, b.y + CUR, b.z1, { uv: 3 });
       for (let z = b.z0 + 0.3; z < b.z1 - 0.8; z += 1.8) LG.hard(w, 'block', x0, b.y + CUR, z, x1, b.y + CUR + 1, z + 0.9);   // (they hold the hook: the curtain stands outside the bounds)
     }
-    w.solid('wall', -1.2, -1, D, W + 1.2, TOPY + CUR, D + 1.2, { uv: 3 });
+    // (a run's first area: the lift chamber dug behind the gate, into the keep, arrival.js AR.plan - the wall and the keep open there)
+    const cove = G.Arrival && G.Arrival.gen ? G.Arrival.plan(w, W / 2, D, TOPY) : null;
+    for (const b of G.Arrival ? G.Arrival.cut([-1.2, -1, D, W + 1.2, TOPY + CUR, D + 1.2], cove) : [[-1.2, -1, D, W + 1.2, TOPY + CUR, D + 1.2]]) w.solid('wall', ...b, { uv: 3 });
     H.perimeter(w, rng, W, D, { gates, h: CUR + 1, walls: false, beams: 0, stub: 3, southY: TOPY });
     { let ax = -1.2; for (const g of [...LG.gateXs(W, gates), W + 7]) { const e = g - 5.5; if (e > ax) w.solid('wall', ax, -1, -1.2, e, CUR + 1, 0, { uv: 3 }); ax = g + 5.5; } }
     // ---- the drops between the baileys: parapet along the upper edge (gaps to drop through), stairs down under gatehouse arches
@@ -101,9 +103,9 @@
       for (const [tz, ty] of zs) for (const s2 of [-1, 1]) tower(s2 < 0 ? -3.9 : W + 3.9, tz, 2.7, -1, ty + CUR + 5.5);
       // the keep beyond the south wall, and its turrets
       { const kz0 = D + 1.2, kz1 = D + 19, kx0 = cx - 15, kx1 = cx + 15, top = TOPY + CUR + 17;
-        vis('wall', kx0, -1, kz0, kx1, top, kz1, 4);
+        for (const b of G.Arrival ? G.Arrival.cut([kx0, -1, kz0, kx1, top, kz1], cove) : [[kx0, -1, kz0, kx1, top, kz1]]) vis('wall', ...b, 4);
         { const T = (a, y, d) => [cx + a, y, kz0 - d]; FT.corbels(w, T, kx0 - cx, kx1 - cx, top - 0.7, 0.4, { step: 1.1, course: false, wd: 0.18, far: true }); FT.parapet(w, T, kx0 - cx - 0.3, kx1 - cx + 0.3, top - 0.7, -0.15, 0.4, { pitch: 2.0, sill: 1.0, ht: 1.15, far: true, dmg: 0.6 }); }
-        for (let x = kx0 + 3.5; x < kx1 - 2; x += 5.5) for (let y = TOPY + 6; y < top - 3; y += 5) vis('dark', x - 0.14, y, kz0 - 0.03, x + 0.14, y + 1.7, kz0, 1);
+        for (let x = kx0 + 3.5; x < kx1 - 2; x += 5.5) for (let y = TOPY + 6; y < top - 3; y += 5) if (!cove || x + 0.14 < cove.x0 - 0.3 || x - 0.14 > cove.x1 + 0.3 || y > cove.y1 + 0.3) vis('dark', x - 0.14, y, kz0 - 0.03, x + 0.14, y + 1.7, kz0, 1);
         for (const s2 of [-1, 1]) tower(s2 < 0 ? kx0 : kx1, kz0 + 1.5, 2.4, -1, top + 4.5);
       }
       // the curtain's inner face, bailey by bailey

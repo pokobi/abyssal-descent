@@ -127,6 +127,7 @@
       if (S.kind === 'boss') return applyBoss(S);
       P.pos.set(...pl.pos); P.vel.set(0, 0, 0); P.yaw = pl.yaw; P.pitch = pl.pitch;
       w.depenetrate(P.pos, P.hw, P.height);
+      if (G.Arrival) G.Arrival.settle(P); // (not out of the lift chamber yet: back in it, arrival.js)
       GM.areaStartT = GM.time - (S.elapsed || 0); GM.areaDamage = S.areaDamage || 0; GM.areaKills = S.areaKills || 0;
       if (S.areaMods) GM.areaMods = S.areaMods;
       if (S.enrage) { const E = GM.enrage; E.t = S.enrage.t || 0; E.lv = S.enrage.lv || 0; E.warned = !!S.enrage.warned; E.dmg = 1 + 0.15 * E.lv; E.tm = 1 + 0.03 * E.lv; }

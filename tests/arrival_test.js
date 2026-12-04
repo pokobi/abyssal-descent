@@ -2,6 +2,11 @@
 // The lift chamber of the first area (js/arrival.js), alone:
 //  - a new run begins in the room: the player is inside it, sheltered (G.Arrival.mine), the area's clock held;
 //  - every field of the draw gets one (or says it has none: w.arrivalNone, listed), the way out of its doorway on the ground, no foe in it;
+//  - every field: the room is dug behind the entrance gate, outside the area (nothing of it stands in the area but the veil and its
+//    threshold, in the gate's own opening), nothing of the field stands in it, and it is closed but for the veil - a box of 0.3 m,
+//    flooded out from the spawn, reaches nowhere outside it - ; the hook, jumps (climbing onto what is in front), a slide and a blast's
+//    push take nobody out of it, nor anyone in from the area (the hook at the gate's top, over it, at the doorway, at an angle; a jump, a
+//    slide and a blast at the veil);
 //  - sheltered: damagePlayer does nothing, no burning / freezing / the sky's element, the foes see nobody (target().invisible) and the HP
 //    does not go down with foes set round the doorway;
 //  - no fighting: the fire button and the skills' keys are held back (the magazine and the cooldowns stay), the line shows; the bag opens;
@@ -47,10 +52,28 @@ const PORT = +process.env.COOP_PORT || 9930;
       foes: () => G.enemies.list.filter((e) => e.alive && !e.boss && !e.ally),
       toasts: () => (AT.log || []).join('|'),
       key: (c, on) => { G.input.keys[c] = on; if (on) G.input.pressed[c] = true; return 1; },
+      // a body moved about by the game for a while from where it was put, its keys held (sim, go, stop), each frame looked at (rec): kept in
+      // the room ('in') or kept out of it and within the area ('out'); the first wrong place kept
+      sim: (o) => { const P = G.player, R = G.world.arrival; G.game.run.arrOut = o.want === 'out' ? 1 : 0; P.pos.set(R.cx + o.x, R.fy + (o.y || 0.05), R.zo + o.z); P.vel.set(0, 0, 0);
+        if (P.grapple.state !== 'none' && P.detachGrapple) P.detachGrapple(false); P.grapple.state = 'none'; P.grappleCd = 0; P.mantle = null; if (P.sliding && P.endSlide) P.endSlide();
+        AT.K = o.keys || []; AT.yaw = o.yaw; AT.pitch = o.pitch || 0; P.yaw = o.yaw; P.pitch = AT.pitch; AT.rec = null; AT.recWant = o.want;
+        clearInterval(AT.hold); AT.hold = setInterval(() => { for (const k of AT.K) { G.input.keys[k] = true; if (k === 'Space' || k === 'ControlLeft') G.input.pressed[k] = true; } G.player.yaw = AT.yaw; G.player.pitch = AT.pitch; }, 10); return 1; },
+      go: (o) => { const P = G.player; if (o.vel) { P.vel.set(o.vel[0], o.vel[1], o.vel[2]); P.grounded = false; } if (o.hook) G.input.pressed.KeyF = true; AT.rec = { want: AT.recWant, bad: 0, n: 0, where: null }; return 1; },
+      stop: () => { clearInterval(AT.hold); for (const k of AT.K || []) G.input.keys[k] = false; const P = G.player, R = G.world.arrival, r = AT.rec || {}; AT.rec = null;
+        const gs = P.grapple.state; if (gs !== 'none' && P.detachGrapple) P.detachGrapple(false);
+        return { bad: r.bad, n: r.n, where: r.where, gs, end: [P.pos.x - R.cx, P.pos.y - R.fy, P.pos.z - R.zo].map((v) => +v.toFixed(2)) }; },
       st: () => { const R = G.world.arrival, P = G.player, g = G.game; return { out: !!g.run.arrOut, go: !!g.run.arrGo, mine: G.Arrival.mine(), inside: G.Arrival.inside(P.pos), z: P.pos.z, zo: R.zo, zF: R.zF, hw: P.hw, veil: !!(R.veil && R.veil.alive) }; },
     };
     // (every line shown, kept: a line on screen lasts three seconds and two at most are up at once)
     if (!G.ui._atLog) { G.ui._atLog = 1; const t0 = G.ui.toast; G.ui.toast = function (t) { (AT.log = AT.log || []).push(String(t)); return t0.apply(this, arguments); }; }
+    // (each frame of a sim: in the room as it should be, or out of it and within the area - never past the veil's outer face in the room's
+    // footprint under its roof, nor past the area's south edge)
+    if (!window._recF) { window._recF = 1; const f = () => { const r = AT.rec; if (r) { const P = G.player, R = G.world.arrival, w = G.world, p = P.pos;
+      const inside = G.Arrival.inside(p), bad = r.want === 'in' ? !inside : (inside || p.z > w.D - 0.3 || (p.z > R.zo + 0.02 && Math.abs(p.x - R.cx) < G.Arrival.HX + 0.6 && p.y < R.fy + G.Arrival.HR - 0.1));
+      // (out of the room through its doorway, under the veil's top, from inside it: the way out, as it should be - nothing after looked at)
+      if (r.want === 'in' && !r.via && !inside && r.was && p.z <= R.zo + 0.05 && Math.abs(p.x - R.cx) < G.Arrival.GW + 0.05 && p.y < R.fy + G.Arrival.GH) r.via = 1;
+      r.was = inside; if (r.via) { requestAnimationFrame(f); return; }
+      r.n++; if (bad) { r.bad++; if (!r.where) r.where = [p.x - R.cx, p.y - R.fy, p.z - R.zo].map((v) => +v.toFixed(2)); } } requestAnimationFrame(f); }; requestAnimationFrame(f); }
     if (!window._burn) { window._burn = 1; const f = () => { const t = performance.now(); while (performance.now() - t < +(window.BURN || 0)) {} requestAnimationFrame(f); }; requestAnimationFrame(f); }
     1`;
     const keep = "setInterval(() => { if (G.game.state === 'paused') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 30); G.game.state = 'playing'; 1";
@@ -192,8 +215,30 @@ const PORT = +process.env.COOP_PORT || 9930;
     check(!back && !HF.inside, `a step at a time through the doorway: never set back inside (${back}; ${JSON.stringify(HF)})`);
 
     // ---- every field of the draw: a room, or a name
-    const fields = await ev(`const R = G.Run; return Object.keys(G.FieldGen.gen || {}).filter((f) => !R.isField || R.isField(f)).filter((f) => !R.RETIRED || !R.RETIRED.has(f));`);
-    const none = [], bad = [];
+    // (ARR_FIELDS=a,b: only those, while working on them)
+    const fields = (await ev(`const R = G.Run; return Object.keys(G.FieldGen.gen || {}).filter((f) => !R.isField || R.isField(f)).filter((f) => !R.RETIRED || !R.RETIRED.has(f));`)).filter((f) => !process.env.ARR_FIELDS || process.env.ARR_FIELDS.split(',').includes(f));
+    const none = [], bad = [], inA = [], intr = [], leaks = [], moves = [], walls = [];
+    // (the bodies' tries: x across from the veil's middle, z from its outer face - inside, the room's middle at +3.6, its back at +6.8;
+    // outside, in front of the gate - aims as yaw and pitch, the keys held, a push given, how long)
+    const SIMS = [
+      { what: 'in: the hook straight up', want: 'in', x: 0, z: 3.6, yaw: 0, pitch: 1.5, keys: ['KeyW'], hook: 1, t: 2 },
+      { what: 'in: the hook at the top of the doorway', want: 'in', x: 0, z: 6.8, yaw: 0, pitch: 0.78, keys: ['KeyW'], hook: 1, t: 2.2 },
+      { what: 'in: the hook at a front corner', want: 'in', x: 1.5, z: 6.8, yaw: -0.45, pitch: 0.85, keys: ['KeyW'], hook: 1, t: 2.2 },
+      { what: "in: the hook at the back wall's top", want: 'in', x: 0, z: 1.8, yaw: Math.PI, pitch: 0.95, keys: ['KeyW'], hook: 1, t: 2 },
+      { what: 'in: jumping at a side wall', want: 'in', x: 0, z: 3.6, yaw: Math.PI / 2, keys: ['KeyW', 'Space'], t: 1.4 },
+      { what: 'in: jumping at the back wall', want: 'in', x: 1, z: 3.6, yaw: Math.PI, keys: ['KeyW', 'Space'], t: 1.4 },
+      { what: 'in: a slide at the back wall', want: 'in', x: -1, z: 1.4, yaw: Math.PI, keys: ['KeyW', 'ShiftLeft', 'ControlLeft'], t: 1.2 },
+      { what: 'in: a blast up', want: 'in', x: 0.5, z: 3.6, yaw: 0, vel: [0, 34, 0], t: 1.6 },
+      { what: 'in: a blast at a side wall', want: 'in', x: 0, z: 3.6, yaw: 0, vel: [30, 16, 0], t: 1.4 },
+      { what: 'in: a blast at the back', want: 'in', x: 0, z: 2.5, yaw: 0, vel: [0, 18, 30], t: 1.4 },
+      { what: "out: the hook at the gate's top", want: 'out', x: 0, z: -7, yaw: Math.PI, pitch: 0.62, keys: ['KeyW'], hook: 1, t: 2.4 },
+      { what: "out: the hook over the gate, at the room's roof", want: 'out', x: 0, z: -12, yaw: Math.PI, pitch: 0.45, keys: ['KeyW'], hook: 1, t: 2.6 },
+      { what: 'out: the hook at the doorway', want: 'out', x: 0.5, z: -6, yaw: Math.PI, pitch: 0.05, keys: ['KeyW'], hook: 1, t: 1.6 },
+      { what: "out: the hook at the gate's side, at an angle", want: 'out', x: -7, z: -8, yaw: Math.PI - 0.75, pitch: 0.5, keys: ['KeyW'], hook: 1, t: 2.4 },
+      { what: 'out: jumping at the veil', want: 'out', x: 0, z: -2.5, yaw: Math.PI, keys: ['KeyW', 'Space'], t: 1.5 },
+      { what: 'out: a slide at the veil', want: 'out', x: -0.8, z: -6, yaw: Math.PI, keys: ['KeyW', 'ShiftLeft', 'ControlLeft'], t: 1.5 },
+      { what: 'out: a blast at the gate', want: 'out', x: 0.3, z: -3, yaw: Math.PI, vel: [0, 12, 34], t: 1.5 },
+    ];
     for (const f of fields) {
       await p.eval(`G.game.run.fields[0] = ${JSON.stringify(f)}; G.game.run.arrOut = 0; G.game.run.arrGo = 0; G.game.run.arrHi = 0; G.game.areaCleared = false; G.game.enterArea(1, 'combat'); 1`);
       await p.until('!G.game.transitioning && !!G.world', 30000).catch(() => {});
@@ -210,10 +255,54 @@ const PORT = +process.env.COOP_PORT || 9930;
         return { f: w.field || w.biome, inside: A.inside(P.pos), spawnIn: A.inside(sp), outFloor: Math.abs(fo - R.fy) < 0.5, near, navOk, shut };`);
       if (r.inside === undefined) { none.push(r.none ? f : f + ' (built nothing, said nothing)'); continue; }
       if (!(r.inside && r.spawnIn && r.outFloor && r.near === 0 && r.navOk && r.shut)) bad.push(JSON.stringify(Object.assign({ id: f }, r)));
+      // where it stands: behind the gate, nothing of it in the area but the veil and the threshold under it (in the gate's opening); nothing
+      // of the field in it; closed but for the veil (flooded with a box of 0.3 m from the spawn, the veil a wall: nowhere outside reached)
+      const g = await ev(`const w = G.world, R = w.arrival, A = G.Arrival, D = w.D;
+        const mine = w.colliders.filter((c) => c.tag === 'arrival' && c.alive !== false);
+        const inArea = mine.filter((c) => c.z0 < D - 0.15 && !(c.arrVeil || c.y1 <= R.fy + 0.05)).length, veilAt = R.veil.z0 >= D - 1.3 && R.veil.z1 <= D + 1e-6;
+        const foreign = A.foreign(w).map((c) => (c.mk || c.surf || '?') + (c.ghost ? '(unseen)' : '')).slice(0, 4);
+        const fires = (w.fireRects || []).filter((q) => q.x1 > R.cx - A.HX && q.x0 < R.cx + A.HX && q.z1 > R.zo && q.y > R.fy - 0.5 && q.y < R.fy + A.HR).length;
+        const st = 0.2, h = 0.15, X0 = R.cx - 7, Y0 = R.fy - 1, Z0 = R.zo - 3, nx = 70, ny = 60, nz = Math.ceil((R.zB + 3 - Z0) / st), seen = new Uint8Array(nx * ny * nz), q = [];
+        const free = (i, j, k) => { const x = X0 + i * st, y = Y0 + j * st, z = Z0 + k * st; return !w.query(x - h, y - h, z - h, x + h, y + h, z + h).some((c) => !c.enemyOnly); };
+        const s0 = [Math.round((w.spawn.x - X0) / st), Math.round((R.fy + 0.6 - Y0) / st), Math.round((w.spawn.z - Z0) / st)];
+        q.push(s0); seen[(s0[2] * ny + s0[1]) * nx + s0[0]] = 1; let n = 0, leak = null;
+        while (q.length && !leak && n < 300000) { const [i, j, k] = q.pop(); n++;
+          const x = X0 + i * st, y = Y0 + j * st, z = Z0 + k * st;
+          if (z < R.zo - 0.05 || z > R.zB + 0.05 || y > R.fy + A.HR + 0.05 || Math.abs(x - R.cx) > A.HX + 0.05) { leak = [x - R.cx, y - R.fy, z - R.zo].map((v) => +v.toFixed(2)); break; }
+          for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const I = i + a, J = j + b, K = k + c; if (I < 0 || J < 0 || K < 0 || I >= nx || J >= ny || K >= nz) { leak = 'the edge of the search'; break; } const id = (K * ny + J) * nx + I; if (seen[id]) continue; seen[id] = 1; if (free(I, J, K)) q.push([I, J, K]); } }
+        return { inArea, veilAt, foreign, fires, cells: n, leak };`);
+      if (g.inArea || !g.veilAt) inA.push(`${f}: ${g.inArea} pieces in the area, veil ${g.veilAt ? 'in the gate' : 'out of the gate'}`);
+      if (g.foreign.length || g.fires) intr.push(`${f}: ${g.foreign.join(',')}${g.fires ? ' fire ' + g.fires : ''}`);
+      if (g.leak || g.cells < 500) leaks.push(`${f}: ${JSON.stringify(g.leak)} (${g.cells} cells)`);
+      // the body: the hook, jumps, a slide and a blast, inside and from the area
+      for (const S of SIMS) {
+        await p.eval(`AT.sim(${JSON.stringify(S)})`); await p.frames(3);
+        await p.eval(`AT.go(${JSON.stringify(S)})`);
+        await p.gameFor(S.t || 1.6);
+        const o = await ev('return AT.stop();');
+        if (o.bad) moves.push(`${f} ${S.what}: ${o.bad}/${o.n} frames wrong, first at ${JSON.stringify(o.where)} (grapple ${o.gs}, ended at ${JSON.stringify(o.end)})`);
+      }
+      // and the way out: from the spawn, walked straight ahead through the doorway, out into the area
+      {
+        const sz = await ev('return +(G.world.spawn.z - G.world.arrival.zo).toFixed(2);');
+        const S = { what: 'walking out', want: 'in', x: 0, z: sz, yaw: 0, keys: ['KeyW'], t: 2.5 };
+        await p.eval(`AT.sim(${JSON.stringify(S)})`); await p.frames(3);
+        await p.eval(`AT.go(${JSON.stringify(S)})`);
+        await p.gameFor(S.t);
+        const o = await ev('return AT.stop();');
+        if (!(o.end[2] < -2)) walls.push(`${f}: from the spawn, walking ahead ended at ${JSON.stringify(o.end)}`);
+      }
     }
     console.log('  fields: ' + fields.length + (none.length ? ', no room in: ' + none.join(', ') : ''));
     check(!none.length, 'every field of the draw has its lift chamber' + (none.length ? ' (none in: ' + none.join(', ') + ')' : ''));
     check(!bad.length, 'every room: the player inside, ground past the doorway, the way out reached by the foes\' ways and the room not, no foe in it' + (bad.length ? '\n    ' + bad.join('\n    ') : ''));
+    check(!inA.length, 'every room stands behind the gate: nothing of it in the area but the veil in the gate\'s opening' + (inA.length ? '\n    ' + inA.join('\n    ') : ''));
+    check(!intr.length, 'nothing of the field stands in any room (no box, seen or unseen, no fire)' + (intr.length ? '\n    ' + intr.join('\n    ') : ''));
+    check(!leaks.length, 'every room is closed but for the veil (flooded from the spawn: nowhere outside reached)' + (leaks.length ? '\n    ' + leaks.join('\n    ') : ''));
+    check(!walls.length, 'from every room\'s spawn, walking ahead takes the player out through the doorway' + (walls.length ? '\n    ' + walls.join('\n    ') : ''));
+    const hk = moves.filter((m) => /hook/.test(m)), mv = moves.filter((m) => !/hook/.test(m));
+    check(!hk.length, 'the hook takes nobody out of a room nor into one' + (hk.length ? '\n    ' + hk.join('\n    ') : ''));
+    check(!mv.length, 'jumps, a slide and a blast take nobody out of a room nor into one' + (mv.length ? '\n    ' + mv.join('\n    ') : ''));
 
     // ---- the first boon inside, and kept across a save (a slot: the meta on, a run that is saved)
     // (the first boon is one of the meta's buys: bought here, as meta_test does)

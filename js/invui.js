@@ -43,7 +43,9 @@
     root.addEventListener('pointerdown', (e) => { if (e.button === 2 && e.target.closest('.iv-it, .iv-wbox, .iv-eq')) return; if (!menu || !menu.contains(e.target)) closeMenu(); });
     // the tabs and the close button: one listener on the bar (its buttons are patched in place)
     top.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-tab]'); if (b) { setTab(b.dataset.tab); return; }
+      // (the tab buttons only: the screen's root carries data-tab too, and every click in the bar - the close button's included - was
+      // taken for a press on the tab already shown)
+      const b = e.target.closest('.iv-tabs [data-tab]'); if (b) { setTab(b.dataset.tab); return; }
       if (e.target.closest('#iv-x')) UIV.close();
     });
     // (a phone's close button answers the press itself: a touch is not always followed by a click)

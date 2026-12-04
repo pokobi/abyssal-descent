@@ -863,7 +863,7 @@
       w.finalize(holder, G.save.data.settings.quality);
       G.scene.add(holder);
     } catch (e) { console.warn('lobby warm', f, e); warm.busy = false; return; }
-    W.worldAsync(4000).catch(() => {}).then(() => { G.scene.remove(holder); try { w.dispose(holder); } catch (e) { /* its boxes stay to the next world */ } warm.busy = false; });
+    W.worldAsync(4000, { noDraw: true }).catch(() => {}).then(() => { G.scene.remove(holder); try { w.dispose(holder); } catch (e) { /* its boxes stay to the next world */ } warm.busy = false; });
   }
 
   // ---------------- in and out ----------------

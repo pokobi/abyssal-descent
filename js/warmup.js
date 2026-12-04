@@ -41,7 +41,10 @@
 
   // The same, but WITHOUT blocking the page: the driver compiles in parallel (KHR_parallel_shader_compile) and we just wait.
   // Never waits longer than `limit` ms; resolves either way.
-  W.worldAsync = function (limit) {
+  // o.noDraw: the shaders made only, not drawn once after (the hall's warm-up of the run's fields, lobby.js: that first draw is where
+  // the driver finishes each shader, and in the hall the GPU stopped the frames 0.3 - 2 s for it, the player standing there. The
+  // first area's own warm-up draws them behind its fade)
+  W.worldAsync = function (limit, o) {
     const r = G.renderer, sc = G.scene, cam = G.camera;
     if (!r || !sc || !cam) return Promise.resolve();
     const t0 = now();
@@ -56,7 +59,7 @@
         let pending = false;
         const ps = r.info.programs || [];
         for (let i = 0; i < ps.length; i++) { const p = ps[i]; if (p && p.isReady && !p.isReady()) { pending = true; break; } }
-        if (!pending || now() > deadline) { try { fxWarm(() => DRAW(sc, cam)); } catch (e) { /* ignore */ } if (G.Perf && G.Perf.note) G.Perf.note(`シェーダー準備 ${Math.round(now() - t0)}ms（呼び出し ${Math.round(tc)}ms）${pending ? ' 時間切れ' : ''}`); resolve(); }
+        if (!pending || now() > deadline) { if (!(o && o.noDraw)) try { fxWarm(() => DRAW(sc, cam)); } catch (e) { /* ignore */ } if (G.Perf && G.Perf.note) G.Perf.note(`シェーダー準備 ${Math.round(now() - t0)}ms（呼び出し ${Math.round(tc)}ms）${pending ? ' 時間切れ' : ''}`); resolve(); }
         else setTimeout(tick, 8);
       };
       tick();
@@ -124,6 +127,8 @@
     // (and what a foe may turn into once it is out - unseen, elite, marked, cursed: enemies.js warmSamples)
     if (G.enemies.warmSamples) { try { tmp.add(G.enemies.warmSamples()); } catch (e) { /* ignore */ } }
     if (G.GrenFX) for (const it of G.ITEMS || []) if (it.cat === 'grenade') { try { tmp.add(G.GrenFX.build(it.id)); } catch (e) { /* ignore */ } } // every throwable's materials, so the first throw doesn't stall
+    // (the ring round a landed flare: vfx.js flareKit)
+    if (G.vfx && G.vfx.flareKit) { try { tmp.add(G.vfx.flareKit()); } catch (e) { /* made with the first flare */ } }
     return tmp;
   }
 
@@ -515,6 +520,75 @@
   if (ba) W.bootAsync = async function () {
     const r = await ba.apply(this, arguments);
     try { if (G.MythicStage && G.MythicStage.warmVm) G.MythicStage.warmVm(G.renderer); } catch (e) { if (W.log) console.warn('warm vm mythic', e); }
+    return r;
+  };
+})();
+
+// the HUD of play, drawn once at 0.2 % over the loading screen (as ui.js warmChoice draws the choosing screens): its rings of the
+// cooldowns, its gradients, shadows and glows are each painted by a program of the browser's own, made on the GPU the first time it is
+// drawn - and the first frame in the hall (the HUD shown, the guide's card under the objective) stopped for 0.3 - 1 s making them.
+// Filled as for play (the area's name, the weapon, the abilities' tiles mid-cooldown), shown for a few frames, then hidden again
+(function () {
+  const W = G.Warm, ba = W && W.bootAsync; if (!ba) return;
+  const now = () => performance.now();
+  async function warmHud() {
+    const UI = G.ui, hud = UI && UI.el && UI.el.hud;
+    if (!hud || !hud.classList.contains('hidden') || !document.body) return;
+    const t0 = now(), frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const keep = hud.style.cssText, made = [], prop = [];
+    const tl = document.getElementById('hud-tl');
+    try {
+      hud.style.opacity = '0.002'; hud.style.zIndex = '2147483646';
+      const call = (f) => { try { f(); } catch (e) { /* that part is drawn as it first comes */ } };
+      call(() => UI.setArea('降下口', '—'));
+      call(() => UI.buildAbilityRow());
+      call(() => UI.refreshWeapon());
+      call(() => UI.refreshItems());
+      call(() => UI.update(0));
+      // (each ring of a cooldown part-way round: a full or empty one is painted as a plain fill, not by the ring's own program)
+      for (const el of hud.querySelectorAll('.ab .cd')) { el.style.setProperty('--p', '40%'); prop.push(el); }
+      // (the ultimate's tile ready, glowing in and out; and the guards by the HP bar - a soul lantern ready, its glow a shadow that
+      // grows and shrinks, each size of it blurred by a program of its own: hudextra.js)
+      const ult = hud.querySelector('#ability-row .ab.ult'); let ultWas = null;
+      if (ult) { ultWas = ult.className; ult.classList.add('ready'); }
+      if (!document.getElementById('pguard')) { const hb = document.getElementById('hp-wrap'); if (hb && hb.parentNode) { const g = document.createElement('div'); g.id = 'pguard'; g.innerHTML = '<div class="pg revive ready"><span class="pg-tag">復活</span><span class="pg-ic">🪔</span><b class="pg-n">1</b><div class="pg-bar"><div style="width:100%"></div></div></div><div class="pg endure wait"><span class="pg-tag">耐える</span><span class="pg-ic">💢</span><i class="pg-cd">9</i><div class="pg-bar"><div style="width:40%"></div></div></div>'; hb.parentNode.insertBefore(g, hb); made.push(g); } }
+      // (the guide's card and its mark: guide.js, the first thing shown in the hall on a new save - made here and taken away after)
+      if (tl) { const c = document.createElement('div'); c.id = 'guide'; c.className = 'on pop'; c.innerHTML = '<div class="gd-h"><span>手引き</span><b>1 / 9</b></div><div class="gd-t">—</div><div class="gd-p ok">—</div><div class="gd-p">— <kbd>W</kbd></div><div class="gd-s">—</div><div class="gd-f"><span class="gd-k"><kbd>⌫</kbd> —<i style="--p:40%"></i></span></div>'; tl.appendChild(c); made.push(c); }
+      // (the box of the keys over a throwable or a flare in the hand: grenhold.js, ultimates.js - its first showing, with the flare of
+      // 支援砲撃 lit in the hand, stopped the frames for as long again)
+      { const h = document.createElement('div'); h.id = 'gren-hint'; h.className = 'on'; h.innerHTML = '<b>🎆 —</b><span><kbd>—</kbd>—</span><span><kbd>Q</kbd>—</span>'; hud.appendChild(h); made.push(h); }
+      { const m = document.createElement('div'); m.id = 'guide-mk'; m.className = 'on'; m.style.left = '50%'; m.style.top = '50%'; m.innerHTML = '<i></i><b>—</b>'; hud.appendChild(m); made.push(m); }
+      // (an icon as a bitmap, as icons.js puts them in once made in idle time - at the start they are still drawings, and the bitmap's
+      // shadow is made by programs of its own: one in each kind of place the HUD shows them)
+      try {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+        const g = cv.getContext('2d'); g.fillStyle = '#d8c090'; g.beginPath(); g.arc(32, 32, 22, 0, Math.PI * 2); g.fill();
+        const src = cv.toDataURL('image/png'), im = new Image(); im.src = src; await im.decode();
+        for (const host of [hud.querySelector('#ability-row .ab .ic'), hud.querySelector('#item-row .ab .ic'), hud.querySelector('#gren-hint b'), hud.querySelector('#guide .gd-t'), document.getElementById('hud-tl'), document.getElementById('hud-tr')]) {
+          if (!host) continue;
+          const i = document.createElement('i'); i.className = 'gx'; i.innerHTML = `<img src="${src}" alt="" draggable="false">`; host.appendChild(i); made.push(i);
+        }
+      } catch (e) { /* the first bitmap shown makes them */ }
+      hud.classList.remove('hidden');
+      // (and the hall's banner as it comes in, moving: drawn scaled and spaced out over its first half second, its shadow blurred by
+      // other sizes than the still one ui.js warmChoice draws)
+      call(() => UI.banner('降 下 口', '— 深淵へ降りる縦穴の縁 —'));
+      // (drawn until the frames come quickly again - the GPU has made what it needed - at least through the banner's coming in, at
+      // most 3 s)
+      for (let i = 0, quick = 0, last = 0, tf = 0; i < 6 || quick < 3 || now() - tf < 900; i++) { await frame(); const t = now(); if (!tf) tf = t; quick = last && t - last < 30 ? quick + 1 : 0; last = t; if (i >= 5 && t - tf > 3000) break; }
+      if (ult && ultWas !== null) ult.className = ultWas;
+    } catch (e) { if (W.log) console.warn('warm hud', e); }
+    hud.classList.add('hidden');
+    try { const b = UI.el.banner; b.classList.remove('show'); b.innerHTML = ''; UI.bannerUntil = 0; } catch (e) { /* ignore */ }
+    for (const el of made) el.remove();
+    for (const el of prop) el.style.removeProperty('--p');
+    hud.style.cssText = keep;
+    W.hudMs = Math.round(now() - t0);
+    if (W.log) console.log('[warm] hud drawn', W.hudMs + 'ms');
+  }
+  W.bootAsync = async function () {
+    const r = await ba.apply(this, arguments);
+    try { await warmHud(); } catch (e) { /* drawn when first shown */ }
     return r;
   };
 })();

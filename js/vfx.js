@@ -1523,10 +1523,13 @@
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeBoundingSphere();
-    const m = new THREE.MeshBasicMaterial({ color: tone(0xff6a2c), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    const o = new THREE.Mesh(g, m); o.renderOrder = 5;
+    const o = new THREE.Mesh(g, ringMat()); o.renderOrder = 5;
     return put(o);
   }
+  const ringMat = () => new THREE.MeshBasicMaterial({ color: tone(0xff6a2c), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  // the ring's look on a scrap of shape, for the warm-ups (warmup.js enemyGroup): its shader is one no other effect has, and the first
+  // flare to land made it on the spot (and the GPU then stopped the frames, drawing with it for the first time)
+  VX.flareKit = () => new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 8), ringMat());
   // the flare lying where it came to rest, burning for dur s and then going out; wind: the way its smoke is blown (rad); room: how high
   // the smoke can rise before a ceiling (m); ring: the ground the guns will cover round it (m), shown as long as it burns
   VX.flareSmoke = function (pos, dur, wind, room, ring) {

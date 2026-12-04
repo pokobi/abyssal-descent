@@ -304,6 +304,14 @@
     if (P.buffs && P.buffs.size) return;
     GM.offerBuffs(false, { title: 'FIRST BOON', sub: '出発の加護 — 一つを選べ' });
   }, 400);
+  // its wait, under the middle's card as a clear's boon has it (ui.js UI.waits): the game's time it waits for, read each frame
+  if (G.ui && G.ui.waits) G.ui.waits.push(() => {
+    const GM = G.game, run = GM && GM.run, P = G.player;
+    if (!run || run.metaBoon !== 'due' || !M.on() || GM.transitioning || GM._warming || !P || (P.buffs && P.buffs.size)) return null;
+    const need = G.Arrival && G.Arrival.mine() ? 1.5 : 4, now = performance.now();
+    const at = Math.max(now + Math.max(0, need - (GM.time || 0)) * 1000, (G.ui && G.ui.bannerHold) || 0);
+    return { key: 'first', label: '出発の加護まで', at, total: Math.max(need * 1000, at - now) };
+  });
 
   // ---------------- what the common branch adds to the numbers (Player.recalc, with the class's and the boons') ----------------
   // In a run with a slot (solo, co-op: each page its own player and its own save) and in the hall of descent, where the numbers shown are

@@ -159,6 +159,25 @@ html:not(.m) #hud-R #hud-br { align-items: flex-end; }
 #banner .bn-big { font-size: clamp(32px, 4.2vw, 60px); }
 #toasts { gap: 5px; }
 .toast { font-size: 15px; padding: 6px 18px; white-space: nowrap; max-width: calc(100vw - 2 * (max(var(--lw), var(--rw)) + var(--hud-pad) + 20px)); overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; border-radius: 2px; border: none; }
+/* the wait before a choosing screen comes up of itself (ui.js UI.waits): one of the middle's short lines - a word, the seconds, and a thin
+   iron-cased bar of old gold that closes in from both ends to its middle */
+#wait-gauge { position: absolute; left: 50%; top: 30%; width: 280px; max-width: calc(100vw - 2 * (max(var(--lw), var(--rw)) + var(--hud-pad) + 20px)); box-sizing: border-box;
+  padding: 3px 12px 4px; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse 60% 100% at 50% 55%, rgba(8, 7, 5, 0.42), rgba(8, 7, 5, 0) 100%); transform: translate(-50%, -3px); transition: opacity .2s ease-out, transform .2s ease-out; }
+#wait-gauge.on { opacity: 1; transform: translate(-50%, 0); }
+#wait-gauge .wg-row { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-bottom: 5px; white-space: nowrap;
+  font: 500 13.5px/1.2 'Shippori Mincho', var(--serif); letter-spacing: 0.24em; color: #dccca2; text-shadow: 0 1px 0 #000, 0 0 6px rgba(0, 0, 0, 0.95), 0 0 2px #000; }
+#wait-gauge .wg-s { min-width: 2.4em; font: 700 12px/1 'Cinzel', var(--serif); letter-spacing: 0.04em; color: #b19e7c; font-variant-numeric: tabular-nums; }
+#wait-gauge .wg-s:not(:empty)::after { content: '秒'; margin-left: 2px; font: 500 10px/1 'Shippori Mincho', var(--serif); color: #8f806a; }
+#wait-gauge .wg-bar { position: relative; height: 4px; background: rgba(6, 5, 4, 0.82); border: 1px solid #070605;
+  box-shadow: 0 0 0 1px rgba(150, 120, 72, 0.42), 0 0 0 2px rgba(6, 5, 4, 0.55), 0 2px 8px rgba(0, 0, 0, 0.65); }
+/* (the ends: two small lozenges of dark iron rimmed in gold) */
+#wait-gauge .wg-bar::before, #wait-gauge .wg-bar::after { content: ''; position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -4.5px; background: #15110c;
+  border: 1px solid rgba(201, 164, 92, 0.7); box-shadow: 0 0 0 1px #070605; transform: rotate(45deg); }
+#wait-gauge .wg-bar::before { left: -10px; }
+#wait-gauge .wg-bar::after { right: -10px; }
+#wait-gauge .wg-bar i { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform;
+  background: linear-gradient(180deg, #ecd597, #c59a52 55%, #84622e); box-shadow: 0 0 5px rgba(214, 178, 106, 0.4); }
 /* the guardian's bar: between the columns */
 #bossbar { width: min(720px, calc(100vw - 2 * (max(var(--lw), var(--rw)) + var(--hud-pad) + 24px))); }
 #boss-split .bs-st { font-size: 12px; }
@@ -199,4 +218,5 @@ html.m #anom-alert { min-width: 0; max-width: 36%; }
 html.m #toasts { max-width: 36%; }
 html.m .toast { max-width: 100%; }
 html.m #interact-panel { min-width: 0; max-width: 36%; }
+html.m #wait-gauge { left: 57%; width: 27%; max-width: none; zoom: 0.8; }
 html.m #banner { left: 39%; right: 25%; }

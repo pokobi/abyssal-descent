@@ -169,7 +169,7 @@
         G.Areas.openGates(true, S.exits.map((e) => e.type));
       }
       P.invulnT = Math.max(P.invulnT || 0, 1.5);
-      if (S.rewardPending) { GM.rewardPending = S.rewardPending; setTimeout(() => GM.giveReward(GM.rewardPending), 900); }
+      if (S.rewardPending) { GM.rewardPending = S.rewardPending; GM.rewardIn(900); }
     } finally { GM._restoring = false; }
   };
   function restoreChests(S) {
@@ -193,7 +193,7 @@
       const c = w.arenaCenter; P.pos.set(c.x, 0, c.z + 10); P.vel.set(0, 0, 0); P.yaw = 0;
       GM.objective = { icon: '👑', text: () => '守護者は倒れた — 次の道を選べ', done: true };
       G.Areas.openGates(true, (S.exits || []).map((e) => e.type));
-      if (S.rewardPending) { GM.rewardPending = S.rewardPending; setTimeout(() => GM.giveReward(GM.rewardPending), 900); }
+      if (S.rewardPending) { GM.rewardPending = S.rewardPending; GM.rewardIn(900); }
     } else {
       // resume on the landing in front of the fortress gate
       const g = w.bossGate; P.pos.set(g.x, 0, g.z1 + 9); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = 0;

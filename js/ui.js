@@ -436,6 +436,7 @@
     if (!P || !P.weapons) return;
     const st = P.stats;
     UI.clsHud();
+    UI.waitTick(); // (a choosing screen about to come up of itself: its wait, under the middle's card)
     // HP
     const hpk = Math.max(0, P.hp) / st.maxHp;
     sStyle(e.hpFill, 'width', (hpk * 100).toFixed(2) + '%');
@@ -1550,6 +1551,48 @@
       yb += (lcH.get(el) || 0) * zz(el) + 8;
     }
   };
+  // ---- the wait before a choosing screen comes up of itself (the boon after a clear, the first boon): a thin bar under the middle's card ----
+  // Other parts say what they wait for (UI.waits: functions returning { key, label, at: performance.now() ms, total: ms } or null); the
+  // soonest is shown, only while the game runs (a screen up, the pause: it goes). One of the middle's short lines (UI.midLines). Its bar is
+  // a transform of one element: nothing is rebuilt per frame. While it is up it follows on its own frames (the game's stop when a screen
+  // comes up, and it must go then); UI.update only looks whether one has begun.
+  UI.waits = UI.waits || [];
+  let wg = null, wgOn = false, wgRaf = 0, wgHide = 0, wgKey = '', wgTxt = '';
+  const wgEl = () => {
+    if (wg) return wg;
+    wg = document.createElement('div'); wg.id = 'wait-gauge'; wg.style.display = 'none';
+    wg.innerHTML = '<div class="wg-row"><span class="wg-l"></span><span class="wg-s"></span></div><div class="wg-bar"><i></i></div>';
+    (UI.el && UI.el.hud || document.body).appendChild(wg);
+    UI.midLines.unshift(wg);
+    wg._l = wg.querySelector('.wg-l'); wg._s = wg.querySelector('.wg-s'); wg._f = wg.querySelector('.wg-bar i');
+    return wg;
+  };
+  const wgPick = () => {
+    const GM = G.game; if (!GM || GM.state !== 'playing' || !P || P.dead || !UI.waits.length) return null;
+    let best = null;
+    for (const f of UI.waits) { let w = null; try { w = f(); } catch (e) { w = null; } if (w && (!best || w.at < best.at)) best = w; }
+    return best;
+  };
+  const wgFrame = () => {
+    wgRaf = 0;
+    const w = wgPick(), el = wgEl();
+    if (!w) {
+      if (wgOn) { wgOn = false; el.classList.remove('on'); clearTimeout(wgHide); wgHide = setTimeout(() => { if (!wgOn) { el.style.display = 'none'; wgKey = ''; } }, 220); }
+      return;
+    }
+    if (!wgOn) {
+      wgOn = true; clearTimeout(wgHide);
+      // (laid out first, faded in from the next frame: its place is set before it is seen - UI.layoutCenter)
+      if (el.style.display === 'none') { el.style.display = ''; requestAnimationFrame(() => { if (wgOn) el.classList.add('on'); }); } else el.classList.add('on');
+    }
+    if (w.key + '|' + w.label !== wgKey) { wgKey = w.key + '|' + w.label; el._l.textContent = w.label; }
+    const left = Math.max(0, w.at - performance.now()), k = w.total > 0 ? Math.min(1, left / w.total) : 0;
+    const t = 'scaleX(' + k.toFixed(4) + ')'; if (el._f._t !== t) { el._f._t = t; el._f.style.transform = t; }
+    const s = left > 0 ? (left < 10000 ? (Math.ceil(left / 100) / 10).toFixed(1) : String(Math.ceil(left / 1000))) : '';
+    if (s !== wgTxt) { wgTxt = s; el._s.textContent = s; }
+    wgRaf = requestAnimationFrame(wgFrame);
+  };
+  UI.waitTick = function () { if (!wgRaf && (wgOn || wgPick())) wgRaf = requestAnimationFrame(wgFrame); };
   // a mark pinned to the screen's edge (a friend, a ping, an altar): kept in the room between the columns and over the band
   // (hudlay.js HL.box). Returns [x, y, off]
   // el (the mark): its layer drawn smaller with zoom on a phone - the place returned is in the layer's own pixels

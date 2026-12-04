@@ -1153,7 +1153,7 @@
     G.world.baseChests = G.world.interactables.filter((i) => i.type === 'chest').length;
     // walked through the gate before the boon screen came up: the reward follows you into the new area instead of being lost
     const carried = GM.rewardPending; GM.rewardPending = null;
-    if (carried && GM.run) { GM.rewardPending = carried; setTimeout(() => GM.giveReward(carried), 1400); }
+    if (carried && GM.run) { GM.rewardPending = carried; GM.rewardIn(1400, carried); }
     G.buffs.emit('onAreaStart', {});
     GM.state = 'playing';
     G.ui.refreshWeapon(); G.ui.refreshItems();
@@ -1682,8 +1682,21 @@
     // a guardian's fall drops the 秘伝の書 where it fell (tome.js): its 秘伝 is chosen when it is picked up, apart from the boon below
     if (bossKill && G.Tome) { G.Tome.drop(GM._bossAt); GM._bossAt = null; }
     GM.rewardPending = { reward, boss: bossKill, n };
-    setTimeout(() => GM.giveReward(GM.rewardPending), 500);
+    GM.rewardIn(500);
   }
+  // the boon screen comes up of itself ms from now (rp: the reward it is for; none - the one pending then). The wait is shown under the
+  // middle's card (ui.js UI.waits): the soonest it can come up - giveReward waits on a held banner too
+  GM.rewardIn = function (ms, rp) {
+    const now = performance.now();
+    GM._rwDue = { rp: rp || GM.rewardPending, t0: now, at: now + ms };
+    setTimeout(() => GM.giveReward(rp || GM.rewardPending), ms);
+  };
+  G.ui.waits.push(() => {
+    const d = GM._rwDue, rp = GM.rewardPending;
+    if (!rp || !d || d.rp !== rp || GM.transitioning) return null;
+    const at = Math.max(d.at, G.ui.bannerHold || 0);
+    return { key: 'boon', label: '加護の選択まで', at, total: at - d.t0 };
+  });
   GM.giveReward = function (rp) {
     if (!rp || GM.rewardPending !== rp && !GM._forceReward) return;
     if (GM.state !== 'playing' || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(() => GM.giveReward(rp), 300); return; }

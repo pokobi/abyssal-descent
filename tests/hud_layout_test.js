@@ -1,7 +1,8 @@
 'use strict';
 // The HUD's places (js/hudlay.js, css/hud.css, ui.js UI.layoutCenter): in every busy combination the pieces on screen lie over none of
 // the others and stay inside the screen. Each combination is built in the real game (a run, its fourth area), the boxes of everything shown
-// are read (getBoundingClientRect), and every pair is checked. PC 1920x1080 / 1366x768 / 2560x1440, a phone held sideways 844x390 / 667x375.
+// are read (getBoundingClientRect), and every pair is checked; the wait for a boon screen (ui.js UI.waits) is shown with several of them
+// (alone, the great cards and lines, a team of four). PC 1920x1080 / 1366x768 / 2560x1440, a phone held sideways 844x390 / 667x375.
 //   node tests/hud_layout_test.js            (HUD_SHOTS=<dir>: a picture of each combination there; HUD_ONLY=<name part>: only those)
 // Sound is off (cdp.js). Ports COOP_PORT (default 9890) and the next.
 const path = require('path'), fs = require('fs');
@@ -26,7 +27,7 @@ const PIECES = String.raw`(() => {
   const aa = document.getElementById('anom-alert'); if (aa) add('#anom-alert', aa);
   const bn = document.getElementById('banner'); if (bn && bn.classList.contains('show') && !bn.classList.contains('lc-off')) { let u = null; for (const c of bn.children) { if (!c.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(c); const r = rg.getBoundingClientRect(); if (r.height < 2) continue; const rr = r; u = u ? { left: Math.min(u.left, rr.left), right: Math.max(u.right, rr.right), top: Math.min(u.top, rr.top), bottom: Math.max(u.bottom, rr.bottom) } : rr; } if (u && +getComputedStyle(bn).opacity > 0.05) add('#banner', bn, u); }
   const gh = document.getElementById('gain-host'); if (gh && gh.firstChild) add('#gain-host', gh);
-  one('#toasts'); one('#interact-panel'); one('#coop-wait'); one('#coop-gate'); one('#coop-rv'); one('#coop-msg');
+  one('#toasts'); one('#wait-gauge'); one('#interact-panel'); one('#coop-wait'); one('#coop-gate'); one('#coop-rv'); one('#coop-msg');
   // the marks pinned to the screen's edge
   for (const m of document.querySelectorAll('#coop-marks .cm, #obj-markers .om, #free-markers .fm, #ally-markers .am, #tome-marks .tm, #ss-marks .sm, #guide-mk.on')) { if (m.style.display === 'none') continue;
     if (m.matches('.om, .tm, .sm, .fm, #guide-mk') && !m.classList.contains('off')) continue; /* (a mark over the thing itself, in view, goes with the world: only those pinned to the edge are the HUD's to place) */
@@ -100,6 +101,10 @@ const LONG_OBJ = String.raw`(() => { const o = G.game.objective; o._t0 = o._t0 |
 const SHORT_OBJ = "(() => { const o = G.game.objective; if (o._t0) { o.text = o._t0; o.sub = null; } return 1; })()";
 const ALT_ON = "(() => { G.input.free = true; document.documentElement.classList.add('altp'); G.ui.update(0); return 1; })()";
 const ALT_OFF = "(() => { G.input.free = false; document.documentElement.classList.remove('altp'); G.ui.update(0); return 1; })()";
+// the wait before the boon screen comes up of itself (ui.js UI.waits, game.js GM.rewardIn): a reward pending, half of its wait gone (long,
+// so that it does not come up in the test; nothing calls it up)
+const WAIT_ON = "(() => { const GM = G.game, now = performance.now(); GM.rewardPending = { reward: 'buff', boss: false, n: 4 }; GM._rwDue = { rp: GM.rewardPending, t0: now - 600000, at: now + 600000 }; G.ui.waitTick(); return 1; })()";
+const WAIT_OFF = "(() => { const GM = G.game; GM.rewardPending = null; GM._rwDue = null; return 1; })()";
 const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #item-cards > *, #toasts > *, #gain-host > *').forEach((e) => e.remove()); const a = document.getElementById('anom-alert'); if (a) a.remove(); G.ui.bossBar(null); return 1; })()`;
 
 (async () => {
@@ -113,6 +118,15 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       const r = await p.eval(PIECES);
       check(r.bad.length === 0 && r.outside.length === 0, `${name}: ${r.n} pieces, none over another${r.bad.length ? ' - ' + r.bad.join(' | ') : ''}${r.outside.length ? ' / outside: ' + r.outside.join(' | ') : ''}`);
       if (SHOTS) await p.shot(path.join(SHOTS, name + '.png'));
+      return r;
+    };
+    // the same, with the wait for the boon screen shown too (it must be seen, and lie over nothing)
+    const withWait = async (p, name) => {
+      if (ONLY && !name.includes(ONLY)) return;
+      await p.eval(WAIT_ON); await sleep(400);
+      const r = await verify(p, name);
+      if (r) check(r.names.includes('#wait-gauge'), `${name}: the wait's bar is shown`);
+      await p.eval(WAIT_OFF); await sleep(300);
     };
     const boot = async (p) => {
       await p.until("window.G && G.game && G.game.state === 'title'", 180000);
@@ -150,16 +164,20 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       }
       await run(p);
       await verify(p, `${tag}_combat_solo`);
+      await withWait(p, `${tag}_wait_solo`);
       await p.eval(LOOT); await p.eval(FEED); await p.eval(CHAT);
       await verify(p, `${tag}_busy_solo`);
       await p.eval(ENRAGE); await p.eval(ALERTS); await sleep(500);
       await verify(p, `${tag}_alerts_solo`);
+      await withWait(p, `${tag}_wait_alerts`);
       await p.eval(BANNER_GAIN); await sleep(400);
       await verify(p, `${tag}_banner_gain`);
+      await withWait(p, `${tag}_wait_banner_gain`);
       await p.eval("G.ui.bossBar(null); 1");
       for (const n of [1, 2, 3]) {
         await p.eval(TEAM(n)); await p.eval(LOOT); await p.eval(FEED); await p.eval(CHAT); if (n === 1) await p.eval(MARKS); await sleep(300);
         await verify(p, `${tag}_coop${n + 1}`);
+        if (n === 3) await withWait(p, `${tag}_wait_coop4`);
       }
       await p.eval(LONG_OBJ); await p.eval("G.ui._obOpenUntil = 0; G.ui.update(0.3); 1"); await sleep(400); await p.eval("G.ui._obOpenUntil = 0; G.ui.update(0.3); 1"); await sleep(300);
       // (folded only when the panel, written out, would pass its bound - min(44% of the height, 440 px) - a wide screen may fit it)
@@ -199,15 +217,18 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       await run(m);
       await m.eval("document.documentElement.classList.add('m-play'); 1");
       await verify(m, `${tag}_combat`);
+      await withWait(m, `${tag}_wait_combat`);
       await m.eval(LOOT); await m.eval(CHAT); await m.eval(TEAM(2)); await m.eval("G.ui.toast('⚠ 精鋭が現れた', 'warn'); 1"); await sleep(300);
       await verify(m, `${tag}_busy_coop3`);
       await m.eval(ALERTS); await sleep(500);
       await verify(m, `${tag}_alerts`);
       await m.eval(BANNER_GAIN); await sleep(400);
       await verify(m, `${tag}_banner_gain`);
+      await withWait(m, `${tag}_wait_banner_gain`);
       await m.eval("G.ui.bossBar(null); 1"); await m.eval(CLEAR);
       await m.eval(TEAM(3)); await m.eval(LOOT); await m.eval(CHAT); await sleep(300);
       await verify(m, `${tag}_coop4`);
+      await withWait(m, `${tag}_wait_coop4`);
       await m.eval(TEAM(0)); await m.eval(MARKS); await sleep(300);
       await verify(m, `${tag}_marks`);
       await m.eval(LONG_OBJ); await m.eval("G.ui._obOpenUntil = 0; G.ui.update(0.3); 1"); await sleep(400);

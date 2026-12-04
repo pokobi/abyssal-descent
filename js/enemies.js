@@ -2218,7 +2218,12 @@
   let flowT = 0;
   E.update = function (dt) {
     flowT -= dt;
-    if (flowT <= 0 && E.list.length) {
+    // (the field is read only by a living foe of this list's own kind - Enemy.update returns before it moves when the foe is dead, and
+    // guardians, targets and other custom entries never read it. A cleared area keeps its searchable bodies in the list: the whole-area
+    // field is not made again for them. flowT is left run out, so the first frame a reader is there again makes it at once)
+    let flowUse = false;
+    if (flowT <= 0) for (const e of E.list) if (e.alive && !e.custom) { flowUse = true; break; }
+    if (flowUse) {
       flowT = 0.3;
       const d = C.getDecoy();
       const tp = d ? d.pos : P.pos;

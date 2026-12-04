@@ -2897,7 +2897,8 @@
     // chests
     for (const it of w.interactables) if (it.type === 'chest' && it.opened && it.lid && it.openAnim < 1) G.Props.chestTick(it, dt); // (thrown open on its hinges, a little past and settling: at rest after 0.42 s; the hasp, the guardians' lock and chains after it - props.js chestPose)
     updateAirJumpHint(dt);
-    // once the area is cleared, unopened chests get a pulsing beam, ring and ripple (visible through walls) so they aren't forgotten
+    // once the area is cleared, unopened chests get a pulsing glow and beam (visible through walls) so they aren't forgotten. (No rings
+    // on the floor: they were made and drawn every frame at no opacity - a see-through two-sided material, drawn twice - and are not made now)
     for (const it of w.interactables) {
       if (it.type !== 'chest' || !it.mesh) continue;
       const want = GM.areaCleared && !it.opened;
@@ -2908,23 +2909,17 @@
         glow.scale.set(3.6, 2.4, 1); glow.position.y = 0.5; glow.renderOrder = 5; g.add(glow);
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.35, 9, 12, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false }));
         beam.position.y = 5.5; beam.renderOrder = 5; g.add(beam);
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide }));
-        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.renderOrder = 5; g.add(ring);
-        const rip = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); // a ripple that spreads outwards from the chest
-        rip.rotation.x = -Math.PI / 2; rip.position.y = 0.05; rip.renderOrder = 5; g.add(rip);
-        w.group.add(g); it.hl = { g, glow, beam, ring, rip, k: 0 };
+        w.group.add(g); it.hl = { g, glow, beam, k: 0 };
       }
       if (it.hl) {
         const h = it.hl;
         h.k = U.damp(h.k, want ? 1 : 0, want ? 1.5 : 6, dt);
-        const pulse = 0.7 + 0.3 * Math.sin(GM.time * 3.2 + it.pos.x), rp = (GM.time * 0.7 + it.pos.x * 0.37) % 1;
+        const pulse = 0.7 + 0.3 * Math.sin(GM.time * 3.2 + it.pos.x);
         h.glow.material.opacity = 0.4 * h.k * pulse; h.glow.scale.set(2.4, 1.6, 1);
         h.beam.material.opacity = 0.07 * h.k * pulse;   // (a thin pale shaft over it, still found from afar)
-        h.ring.material.opacity = 0; h.rip.material.opacity = 0; h.rip.scale.setScalar(1 + rp * 2.2);   // (no lit rings on the floor: the light from its seams, and the shaft over it that finds it from afar)
         if (want && Math.random() < dt * 6) G.fx.add.spawn(it.pos.x + (Math.random() - 0.5) * 0.6, it.pos.y - 0.1, it.pos.z + (Math.random() - 0.5) * 0.6, 0, 0.3 + Math.random() * 0.3, 0, 1.2, 0.04, 0.015, 0.8, 0.62, 0.32, 0.85, -0.05, 0.4);
-        h.ring.scale.setScalar(1 + 0.08 * Math.sin(GM.time * 2.4));
         h.beam.rotation.y += dt * 0.5;
-        if (!want && h.k < 0.01) { w.group.remove(h.g); h.beam.geometry.dispose(); h.ring.geometry.dispose(); h.rip.geometry.dispose(); it.hl = null; }
+        if (!want && h.k < 0.01) { w.group.remove(h.g); h.beam.geometry.dispose(); it.hl = null; }
       }
     }
     // spike traps

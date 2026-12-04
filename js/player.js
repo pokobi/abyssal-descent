@@ -45,7 +45,7 @@
     grappleBase: 0, guardHp: 0, elMastery: 0, elRes_fire: 0, elRes_water: 0, elRes_ice: 0, elRes_volt: 0, elRes_wind: 0, elRes_earth: 0, reactDmg: 0, reactMul: 0,
     elDmg_fire: 0, elDmg_water: 0, elDmg_ice: 0, elDmg_volt: 0, elDmg_wind: 0, elDmg_earth: 0, // a hit carrying that element: added to dmg (combat.js; not the reactions)
     elIcd: 0, elAuraT: 0, elSelfT: 0, elSelfRes: 0, rxFreezeT: 0, rxBlastR: 0, rxLeak: 0, rxCrystal: 0, rxBrittle: 0, rxSwirlR: 0, rxSwirlT: 0, // (the element boons: element.js)
-    skillCd: 0, skillRad: 0, skillDur: 0, skillCharges: 0, techBurn: 0, techFrost: 0, techShock: 0, techStun: 0, techVamp: 0, techShield: 0,
+    skillCd: 0, skillRad: 0, skillDur: 0, skillCharges: 0, techBurn: 0, techFrost: 0, techShock: 0, techStun: 0, techShield: 0,
     ultDmg: 0, ultCd: 0, ultDur: 0, ultCharge: 0, ultHeal: 0, ultShield: 0, ultOver: 0, ultEcho: 0, ultTech: 0,
     defIgnore: 0, defIgnoreGun: 0, // the enemy's defence ignored (combat.js C.defK): every attack / the gun's only (貫徹)
     pileDmg: 0, pileRadius: 0, pileCd: 0, pileFast: 0, pileFire: 0, pileShock: 0, pileFrost: 0, pileStun: 0, pileVacuum: 0, pileBounce: 0, pileShield: 0, pileHeal: 0, pileHeight: 0, pileShieldMul: 0, pileMeteor: 0,
@@ -76,7 +76,6 @@
     headMul: 'ヘッドショットのダメージ倍率への上乗せ。',
     moveSpeed: '移動の速さ。防具と、手に持つ武器の重さで変わる。',
     hpRegen: '毎秒回復するHP。',
-    lifesteal: '与えたダメージのうち、HPとして戻る割合。吸血で戻るHPは、一度に最大HPの20%まで。',
     cdr: 'スキルのクールタイムを短くする（最大60%。アルティメットには半分だけ効く）。',
     coinMul: '手に入るコインが増える。',
     skillDmg: 'スキルとアルティメットのダメージが増える。',
@@ -96,7 +95,7 @@
     elDmg_fire: ['🔥', '炎属性ダメ', 'p'], elDmg_water: ['💧', '水属性ダメ', 'p'], elDmg_ice: ['❄️', '氷属性ダメ', 'p'], elDmg_volt: ['⚡', '雷属性ダメ', 'p'], elDmg_wind: ['🌪️', '風属性ダメ', 'p'], elDmg_earth: ['🪨', '地属性ダメ', 'p'],
     maxHp: ['❤️', '最大HP', 'n'], armor: ['🛡️', '被ダメ軽減', 'p'], dmg: ['💪', '与ダメ', 'p'], fireRate: ['🔁', '連射', 'p'], reloadSpeed: ['♻️', 'リロード', 'p'],
     critChance: ['💢', '会心率', 'p'], critMul: ['💥', '会心ダメージ', 'cd'], headMul: ['🎯', 'HS倍率', 'p'], moveSpeed: ['👟', '移動', 'p'], hpRegen: ['💚', '再生/秒', 'n'],
-    lifesteal: ['🩸', '吸血', 'p'], cdr: ['⏳', 'CT短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
+    cdr: ['⏳', 'CT短縮', 'p'], coinMul: ['🪙', 'コイン獲得', 'p'], skillDmg: ['🔮', 'スキル', 'p'],
     explosionDmg: ['💣', '爆発', 'p'], defense: ['🛡️', '防御力', 'n'], weight: ['⚖️', '重さ', 'n'], shieldDmg: ['🔨', '対シールド', 'p'], defIgnore: ['⛏️', '防御無視', 'p'], defIgnoreGun: ['🎯', '防御無視（銃）', 'p'], maxJumps: ['🪽', 'ジャンプ回数', 'n'], grappleRange: ['⚓', 'グラップル射程', 'n'], luck: ['🍀', '幸運', 'p'],
   };
 

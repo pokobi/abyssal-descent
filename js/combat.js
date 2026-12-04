@@ -24,16 +24,18 @@
   C.scale = (v) => v * G.Nums.depth(C.area()); // (grows with the area like the foes' health: nums.js)
 
   // ---------------- player-side helpers used by buffs/skills ----------------
-  // life drain is paid out of a refilling pool tied to max HP: damage grows far faster than HP over a run,
-  // so a flat % of damage was weak early and near-immortal late. pool: refills (lifesteal% x 1.5) of max HP per second, at most 10%, holds 20%.
-  // every drain - hits, skills, the lunge, the mist - is paid out of this one pool.
-  C.leech = function (amount, ls) {
-    if (!P || P.dead || amount <= 0) return;
+  // every heal of yours that follows the damage you deal or a kill (the drain of a weapon or a skill) is paid out of one pool tied to max HP:
+  // it refills 2% of max HP a second and holds at most 5%, however many sources pour into it. Returns what came out (before 回復力,
+  // which C.heal applies). loud: the heal flashes the screen.
+  C.LEECH_RATE = 0.02; C.LEECH_CAP = 0.05;
+  C.leech = function (amount, loud) {
+    if (!P || P.dead || !(amount > 0)) return 0;
     const mx = P.stats.maxHp, now = G.game.time;
-    const rate = mx * Math.min(0.1, Math.max(0.03, ls || P.stats.lifesteal) * 1.5), cap = mx * 0.2;
+    const rate = mx * C.LEECH_RATE, cap = mx * C.LEECH_CAP;
     P._lsB = Math.min(cap, (P._lsB ?? cap) + Math.max(0, now - (P._lsT ?? now)) * rate); P._lsT = now;
     const h = Math.min(amount, P._lsB); P._lsB -= h;
-    if (h > 0) C.heal(h, true);
+    if (h > 0) C.heal(h, !loud);
+    return h;
   };
   C.heal = function (amount, silent) {
     if (!P || P.dead || amount <= 0) return;
@@ -102,14 +104,13 @@
   C.selfSlow = function (t) { const P = G.player; if (!P || P.dead || !(t > 0)) return; P.st.shellSlow = Math.max(P.st.shellSlow || 0, t); };
 
   // ---------------- coins & pickups ----------------
-  // 技 augments: every skill / pile / ultimate hit may burn, chill, shock, stun or heal
+  // 技 augments: every skill / pile / ultimate hit may burn, chill, shock or stun
   C.techOnHit = function (e, dealt, info) {
     const st = P.stats;
     if (st.techBurn && Math.random() < 0.35 * st.techBurn) C.status(e, 'burn', 2);
     if (st.techFrost && Math.random() < 0.35 * st.techFrost) C.status(e, 'frost', 2);
     if (st.techShock && Math.random() < 0.25 * st.techShock && e.alive) C.chain(e, 2, dealt * 0.3, 8, { src: 'skill', proc: true, noTech: true });
     if (st.techStun && e.alive && !e.boss && Math.random() < 0.15) C.stun(e, 0.6);
-    if (st.techVamp) C.leech(dealt * 0.04 * st.techVamp);
   };
   C.coins = function (amount, pos, reason, isBonus) {
     if (!G.game.run || C._noCoins) return;
@@ -420,10 +421,10 @@
         }
         if (armored && src === 'bullet') { G.fx.sparks(pos, null, 6, 0xffe0b0, 6); G.sfx.impact(pos, 'metal'); }
       }
-      // lifesteal (direct hits only)
+      // a weapon's own drain (direct hits only): a gun's trait, a melee weapon's share
       if (!info.proc && src !== 'dot') {
-        const ls = st.lifesteal + (info.weapon && info.weapon.def && info.weapon.def.trait === 'lifesteal' ? info.weapon.def.tp.ls : 0) + (info.lifesteal || 0);
-        if (ls > 0) C.leech(dealt * ls, ls);
+        const ls = (info.weapon && info.weapon.def && info.weapon.def.trait === 'lifesteal' ? info.weapon.def.tp.ls : 0) + (info.lifesteal || 0);
+        if (ls > 0) C.leech(dealt * ls);
       }
     }
     if ((src === 'bullet' || src === 'melee') && !info.noMarker) G.ui.hitMarker(e.hp <= 0 ? 'kill' : info.head ? 'head' : shieldDealt > 0 && dmg <= 0 ? 'shield' : '');

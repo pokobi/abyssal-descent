@@ -40,7 +40,7 @@
   A.power = (sk, bare) => G.Nums.skill(bare ? (sk && sk.lv) || 0 : A.totalLv(sk)) * A.SKILL_POW_MUL * (1 + (!bare && sk && A.skm ? A.skm(sk.id).dmg : 0));
   // the other half of levelling: buffs and heals grow too (damage uses A.power). +10% of every buff amount per level; damage reduction closes in on a cap
   A.effK = (sk, bare) => 1 + 0.1 * (bare ? (sk && sk.lv) || 0 : A.totalLv(sk));
-  const AMT = ['dmg', 'fireRate', 'lifesteal', 'moveSpeed', 'jumpPower', 'reloadSpeed', 'critChance', 'critMul', 'skillDmg', 'meleeDmg', 'pileDmg', 'maxHpPct'];
+  const AMT = ['dmg', 'fireRate', 'moveSpeed', 'jumpPower', 'reloadSpeed', 'critChance', 'critMul', 'skillDmg', 'meleeDmg', 'pileDmg', 'maxHpPct'];
   A.effStats = (sk, s, bare) => {
     const o = {}, k = A.effK(sk, bare), L = bare ? (sk && sk.lv) || 0 : A.totalLv(sk);
     for (const key in s) {
@@ -58,7 +58,7 @@
     const row = (lab, key, v0, vCur) => { const v = vCur !== undefined ? vCur : v0; return [lab, pc(v0), pc(es(key, v, false)), '%', undefined, false, pc(es(key, v0, true))]; };
     switch (id) {
       case 'ult_bastion': { const r = m.x_regen ? 5 : 3, rk = A.bastionRegenK ? A.bastionRegenK(sk) : 1 + 0.04 * L, rk0 = A.bastionRegenK ? A.bastionRegenK(sk, true) : 1 + 0.04 * L0; return [row('被ダメ軽減', 'armor', 0.6, m.x_fort ? 0.72 : 0.6), ['毎秒回復（最大HP比）', 3, r * rk, '%', 1, false, 3 * rk0]]; }
-      case 'ult_berserk': return [row('与ダメ', 'dmg', 0.8, 0.8 + (m.x_rage ? 0.4 : 0)), row('連射速度', 'fireRate', 0.4), row('吸血', 'lifesteal', 0.08, 0.08 + (m.x_blood ? 0.06 : 0)), row('移動速度', 'moveSpeed', 0.2)];
+      case 'ult_berserk': return [row('与ダメ', 'dmg', 0.8, 0.8 + (m.x_rage ? 0.4 : 0)), row('連射速度', 'fireRate', 0.4), row('移動速度', 'moveSpeed', 0.2)];
       case 'ult_armory': return [row('連射速度', 'fireRate', 0.8, m.x_rate ? 1.2 : 0.8)];
       case 'ult_shadow': return [row('会心率', 'critChance', 0.6), row('会心ダメージ', 'critMul', 0.5, m.x_lethal ? 1 : 0.5)];
       case 'ult_breach': return [row('突進中の被ダメ軽減', 'armor', A.breachArmor || 0.6)];
@@ -66,7 +66,7 @@
       case 'ult_titan': return [row('最大HP', 'maxHpPct', 0.8), row('近接ダメージ', 'meleeDmg', 1.5), row('パイルドライバー威力', 'pileDmg', 1), row('被ダメ軽減', 'armor', 0.25, m.x_iron ? 0.4 : 0.25)];
       case 'ult_overcharge': return [['スキルのクールタイム短縮', 70, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L))), '%', 0, false, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L0)))]];
       case 'ult_sanctuary': { const h = m.x_heal ? 7 : 4; return [['毎秒回復（最大HP比）', 4, h * k, '%', 1, false, 4 * k0]]; }
-      case 'berserk': return [row('与ダメ', 'dmg', 0.5, m.x_fury ? 0.8 : 0.5), row('連射速度', 'fireRate', 0.3), row('吸血', 'lifesteal', 0.05)];
+      case 'berserk': return [row('与ダメ', 'dmg', 0.5, m.x_fury ? 0.8 : 0.5), row('連射速度', 'fireRate', 0.3)];
       case 'haste': return [row('移動速度', 'moveSpeed', 0.6), row('ジャンプ力', 'jumpPower', 0.3, m.x_jump ? 0.6 : 0.3)];
       case 'overdrive': return [row('連射速度', 'fireRate', 0.6, m.x_rate ? 0.9 : 0.6)];
       case 'thornarmor': return [row('被ダメ軽減', 'armor', 0.35, m.x_harden ? 0.5 : 0.35), ['反射ダメージ', 100, (m.x_reflect ? 200 : 100) * k, '%', 0, false, 100 * k0]];
@@ -182,7 +182,7 @@
       if (k >= 1) {
         G.world.depenetrate(P.pos, P.hw, P.height);
         if (L.e.alive) {
-          const d = C.damageEnemy(L.e, L.dmg, { src: 'skill', sk: L.sk, head: false, forceCrit: false, pos: L.e.centerPos() }); C.leech(d * (L.vamp || 0.3), L.vamp || 0.3); G.fx.blood(L.e.centerPos(), null, L.e.bloodColor, 20);
+          const d = C.damageEnemy(L.e, L.dmg, { src: 'skill', sk: L.sk, head: false, forceCrit: false, pos: L.e.centerPos() }); C.leech(d * (L.vamp || 0.05)); G.fx.blood(L.e.centerPos(), null, L.e.bloodColor, 20);
           G.vfx.slash(L.e.centerPos(), L.e.pos.clone().sub(L.from).setY(0).normalize(), 1.9, 2.4, 0xff3050, { tilt: 0.7, dur: 0.14 });
           if (L.cleave) { G.vfx.nova(L.e.pos.clone(), 4, 0.12, { style: 'blood', dome: false }); for (const e of G.enemies.inRadius(L.e.pos, 4)) if (e !== L.e) C.damageEnemy(e, L.dmg * 0.6, { src: 'skill', sk: L.sk }); }
           if (L.reset && !L.e.alive && L.slot) { L.slot.cd = 0; G.ui.toastSmall('🔁 連撃：クールタイムリセット'); }
@@ -392,8 +392,8 @@
         for (const e of G.enemies.inRadius(P.pos, p.r)) { tot += C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); G.fx.beam(e.centerPos(), P.chestPos(), 0xc02030, 0.05, 0.4); }
         if (tot <= 0) { G.ui.toastSmall('🩸 範囲内に敵がいない'); ok = false; break; }
         G.vfx.area(P.pos.clone(), p.r, 'blood', 0.6);
-        const h = tot * (m.x_heal ? 0.8 : 0.5), room = P.stats.maxHp - P.hp;
-        C.heal(h); if (m.x_over && h > room) C.timedShield(Math.min(80, h - room), 8, 150);
+        const room = P.stats.maxHp - P.hp, h = C.leech(tot * (m.x_heal ? 0.125 : 0.075), true);
+        if (m.x_over && h > room) C.timedShield(Math.min(80, h - room), 8, 150);
         G.sfx.magic(P.pos, 'dark');
         break;
       }
@@ -543,7 +543,7 @@
         P.addShake(0.2);
         break;
       }
-      case 'berserk': tmp('berserk', p.dur, { dmg: m.x_fury ? 0.8 : 0.5, fireRate: 0.3, lifesteal: 0.05, armor: m.x_guard ? 0.2 : 0, moveSpeed: m.x_speed ? 0.25 : 0 }, '😡'); G.vfx.nova(P.pos.clone(), 4, 0.25, { style: 'blood' }); G.vfx.motes(P, 0xff3020, p.dur, 14); G.sfx.monster(null, 'roar', 1.6, 0.4); G.ui.tint('rage', p.dur); break;
+      case 'berserk': tmp('berserk', p.dur, { dmg: m.x_fury ? 0.8 : 0.5, fireRate: 0.3, armor: m.x_guard ? 0.2 : 0, moveSpeed: m.x_speed ? 0.25 : 0 }, '😡'); G.vfx.nova(P.pos.clone(), 4, 0.25, { style: 'blood' }); G.vfx.motes(P, 0xff3020, p.dur, 14); G.sfx.monster(null, 'roar', 1.6, 0.4); G.ui.tint('rage', p.dur); break;
       case 'barrier': {
         const f = P.forward(); f.y = 0; f.normalize();
         const c = P.pos.clone().addScaledVector(f, 2.6);
@@ -658,7 +658,7 @@
         if (!a.e || a.e.pos.distanceTo(P.pos) > p.range) { G.ui.toastSmall('🗡️ 対象がいない'); ok = false; break; }
         const to = a.e.pos.clone().sub(P.pos).setY(0); const l = to.length(); to.divideScalar(l || 1);
         const dest = a.e.pos.clone().addScaledVector(to, -(a.e.radius + 0.9)); dest.y = Math.max(a.e.pos.y, P.pos.y);
-        P.lunge = { t: 0, from: P.pos.clone(), to: dest, e: a.e, dmg: sc(p.dmg), sk: id, vamp: m.x_vamp ? 0.55 : 0.3, cleave: !!m.x_cleave, reset: !!m.x_reset, slot: sk };
+        P.lunge = { t: 0, from: P.pos.clone(), to: dest, e: a.e, dmg: sc(p.dmg), sk: id, vamp: m.x_vamp ? 0.075 : 0.05, cleave: !!m.x_cleave, reset: !!m.x_reset, slot: sk };
         P.invulnT = 0.3; G.sfx.whoosh(0.2, 1.0); P.fovKick = 16;
         break;
       }

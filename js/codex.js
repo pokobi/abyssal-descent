@@ -243,7 +243,7 @@
       html += bar('🔨', '重撃ダメージ', o.dmg * o.heavy[0], 320, String(Math.round(o.dmg * o.heavy[0])));
       html += bar('🔨', '重撃倍率', o.heavy[0], 3.5, '×' + o.heavy[0]);
       html += bar('👟', '移動速度', o.moveMul - 0.6, 0.4, '×' + o.moveMul.toFixed(2)); // (the knife = x1.00, the top; the bar runs from x0.60)
-      html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / 左:連撃 / 右:重撃</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.critChance ? `<span class="tag">💢 会心+${Math.round(o.critChance * 100)}%</span>` : ''}${o.lifesteal ? `<span class="tag">🩸 吸血${Math.round(o.lifesteal * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
+      html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / 左:連撃 / 右:重撃</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.critChance ? `<span class="tag">💢 会心+${Math.round(o.critChance * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
     } else if (tab === 'enemy') {
       const lv = Math.max(1, o.minArea);
       html += bar('❤️', 'HP (Lv.1)', o.hp, 900);

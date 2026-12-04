@@ -113,7 +113,6 @@
     if (d.traitDesc) out.push('✦ ' + d.traitDesc); // (a status it gives is told in this line too, data_weapons.js mFx)
     if (d.el && G.Elem && G.Elem.BY[d.el]) out.push(`${G.Elem.BY[d.el].icon} ${G.Elem.BY[d.el].name}属性`);
     if (d.shieldMul && d.shieldMul > 1) out.push(`🛡️ シールド特効 +${Math.round((d.shieldMul - 1) * 100)}%`);
-    if (d.lifesteal) out.push(`🩸 吸血 +${Math.round(d.lifesteal * 100)}%`);
     if (d.critChance) out.push(`🎯 会心率 +${Math.round(d.critChance * 100)}%`);
     if (d.headMul && d.headMul > 1.55) out.push(`💀 頭部 ×${d.headMul}`);
     return out;
@@ -903,7 +902,7 @@
       if (s.trait === 'thunder' && (heavy || Math.random() < 0.4)) { C.chain(e, 2, d * 0.35, 8, { src: 'melee', proc: true }); G.fx.strike(e.centerPos(), 0xcfe0ff, heavy); }
       G.fx.blood(e.centerPos(), f, e.bloodColor || 0x6a0a0a, heavy ? 10 : 5);
       if (def.trait === 'midas' && !e.boss) C.coins(heavy ? 6 : 2, e.centerPos());
-      if (def.trait === 'devour' && !e.alive && e.mut) { W.devour = Math.min(10, (W.devour || 0) + 1); C.heal(P.stats.maxHp * 0.05); G.ui.toastSmall(`🌑 魂を喰らった（${W.devour}層）`); }
+      if (def.trait === 'devour' && !e.alive && e.mut) { W.devour = Math.min(10, (W.devour || 0) + 1); C.leech(P.stats.maxHp * 0.015); G.ui.toastSmall(`🌑 魂を喰らった（${W.devour}層）`); }
     }
     // destructibles
     for (const ds of G.world.destructibles) if (ds.alive && ds.pos.distanceTo(o) < range + 0.3) { const to = ds.pos.clone().sub(o).normalize(); if (to.dot(f) > 0.45) { C.damageDestructible(ds, 999, ds.pos); hit = true; } }

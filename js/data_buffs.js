@@ -26,7 +26,6 @@
     ['headMul', '首狩り', '🎯', [0.2, 0.35, 0.5], (v) => `ヘッドショット倍率+${Math.round(v * 100)}%。`],
     ['armor', '鎧', '🛡️', [0.04, 0.07, 0.1], (v) => `被ダメ-${Math.round(v * 100)}%。`],
     ['hpRegen', '再生', '💚', [0.6, 1.0, 1.6], (v) => `毎秒HP+${v}回復。`],
-    ['lifesteal', '吸血', '🩸', [0.02, 0.03, 0.045], (v) => `吸血+${(v * 100).toFixed(1)}%。`],
     ['cdr', '瞑想', '⏳', [0.06, 0.1, 0.15], (v) => `スキルのクールタイム-${Math.round(v * 100)}%。`],
     ['elMastery', '属性熟練', '🔮', [20, 35, 55], (v) => `属性熟練+${v}（属性反応が強くなる）。`],
     ['coinMul', '強欲', '🪙', [0.1, 0.18, 0.28], (v) => `コイン獲得量+${Math.round(v * 100)}%。`],
@@ -61,7 +60,6 @@
   add('t_spray', '乱射', '🌧️', 'uncommon', 'trade', '連射速度+30%、拡散+30%。', { mods: { fireRate: 0.3, spread: 0.3 } });
   add('t_jugg', '重戦車', '🐘', 'rare', 'trade', '最大HP+60、移動速度-10%。', { mods: { maxHp: 60, moveSpeed: -0.1 } });
   add('t_sprinter', '韋駄天', '⚡', 'uncommon', 'trade', '移動速度+20%、最大HP-15。', { mods: { moveSpeed: 0.2, maxHp: -15 } });
-  add('t_blood', '血の契約', '🩸', 'rare', 'trade', '吸血+5%、自然再生を失う。', { mods: { lifesteal: 0.05, noRegen: 1 } });
   add('t_bigmag', '大容量主義', '🛢️', 'uncommon', 'trade', '装弾数+80%、リロード速度-25%。', { mods: { magSize: 0.8, reloadSpeed: -0.25 } });
   add('t_quick', '早業', '🤹', 'uncommon', 'trade', 'リロード速度+50%、装弾数-20%。', { mods: { reloadSpeed: 0.5, magSize: -0.2 } });
   add('t_sniper', '狙撃の構え', '🔭', 'rare', 'trade', 'ADS中の与ダメ+30%、腰だめの拡散+40%。', { mods: { adsDmg: 0.3, hipSpread: 0.4 } });
@@ -200,14 +198,12 @@
   add('d_shieldregen', '魔力障壁', '🔵', 'rare', 'defense', '4秒間被弾しないとオーバーシールドが25まで自動再生する。', { hooks: { tick(dt) { if (G.game.time - P.lastHurtT > 4 && P.os < 25) P.os = Math.min(25, P.os + dt * 10); } } });
   add('d_angel', '守護天使', '👼', 'rare', 'defense', '被弾後1秒間、被ダメ-60%。', { hooks: { preDamaged(c) { if (G.game.time - P.lastHurtT < 1) c.red += 0.6; } } });
   add('d_supply', '補給', '💉', 'uncommon', 'defense', '空のマガジンをリロードするとHP+6。', { max: 3, hooks: { onReload(c, n) { if (c.empty) C.heal(6 * n); } } });
-  add('d_vampcrit', '吸血会心', '🦇', 'rare', 'defense', '会心時、与ダメの8%を吸血で回復。', { hooks: { onHit(c) { if (c.crit && !c.proc) C.leech(c.dmg * 0.08, 0.08); } } });
   add('d_coldblood', '冷血', '🧊', 'uncommon', 'defense', '冷気状態の敵からの被ダメ-30%。', { hooks: { preDamaged(c) { if (c.attacker && c.attacker.st && c.attacker.st.frost > 0) c.red += 0.3; } } });
   add('d_ranged', '弾除け', '🪨', 'uncommon', 'defense', '遠距離攻撃の被ダメ-25%。', { max: 2, hooks: { preDamaged(c, n) { if (c.src === 'ranged') c.red += 0.25 * n; } } });
   add('d_melee', '堅牢', '🧱', 'uncommon', 'defense', '近接攻撃の被ダメ-20%。', { max: 2, hooks: { preDamaged(c, n) { if (c.src === 'melee') c.red += 0.2 * n; } } });
   add('d_blast', '爆風耐性', '💣', 'common', 'defense', '爆発・範囲攻撃の被ダメ-50%。', { hooks: { preDamaged(c) { if (c.src === 'explosion' || c.src === 'aoe') c.red += 0.5; } } });
   add('d_laststand', '最後の抵抗', '⚔️', 'rare', 'defense', 'HP25%以下で被ダメ-35%。', { hpGuide: () => [{ kind: 'mark', at: 0.25, side: 'below' }], hooks: { preDamaged(c) { if (P.hp < P.stats.maxHp * 0.25) c.red += 0.35; } } });
   add('d_phoenix', '不死鳥', '🐦', 'mythic', 'defense', '周回中1回だけ、死亡時にHP全快で復活し周囲に大爆発を起こす。', { flag: true });
-  add('d_vampaura', '吸血の霧', '🌫️', 'epic', 'defense', '周囲6mの敵に0.5秒ごとにダメージを与え、範囲内の敵の数に応じてHPを回復する。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 0.5; let tot = 0; for (const e of C.inRadius(P.pos, 6)) { C.damageEnemy(e, sc(4) * n, { src: 'buff', proc: true, silent: true }); tot += Math.max(1.2, G.player.stats.maxHp * 0.003); } if (tot) C.leech(tot * n); } } });
   add('d_iron', '鉄の皮膚', '🪖', 'legendary', 'defense', '1回の被ダメが最大HPの25%を超えなくなる。', { flag: true });
   add('d_cleanse', '浄化の加護', '✨', 'uncommon', 'defense', '状態異常の持続時間-60%。', { flag: true });
 
@@ -288,7 +284,6 @@
   add('o_vengeance', '報復', '😤', 'uncommon', 'offense', '被弾後4秒間、与ダメ+30%。', { hooks: { onDamaged() { C.temp('o_vengeance', 4, { dmg: 0.3 }, '😤'); } } });
   add('o_opening', '開幕の号砲', '📯', 'uncommon', 'offense', 'エリア開始から10秒間、与ダメ+50%・連射速度+25%。', { hooks: { onAreaStart() { C.temp('o_opening', 10, { dmg: 0.5, fireRate: 0.25 }, '📯'); } } });
   add('o_closer', '幕引き', '🎬', 'rare', 'offense', '残り敵が3体以下になると与ダメ+40%。', { hooks: { preHit(c) { if (G.enemies.aliveCount() <= 3) c.bonus += 0.4; } } });
-  add('o_bloodlust', '血の渇望', '🧛', 'rare', 'defense', '状態異常が1つでも付いた敵への与ダメの4%を回復。', { hooks: { onHit(c) { if (c.e.st && C.statusCount(c.e) > 0 && !c.proc) C.heal(c.dmg * 0.04); } } });
   add('o_meleeshock', '雷拳', '🤜', 'uncommon', 'offense', '近接攻撃の命中時、近くの敵3体へ雷撃が連鎖する（ダメージ50%）。', { hooks: { onHit(c) { if (c.src === 'melee') C.chain(c.e, 3, c.dmg * 0.5, 8, { src: 'buff', proc: true, elem: 'shock' }); } } });
   add('o_meleecd', '格闘術', '🥋', 'uncommon', 'melee', '近接攻撃の間隔-15%、近接ダメージ+15%。', { mods: { meleeDmg: 0.15, meleeCd: 0.15 } });
   add('o_grenadecd', '投擲の名手', '🎯', 'uncommon', 'offense', '投擲物の飛距離+35%、投擲物のダメージ+20%。', { mods: { grenadeDmg: 0.2, throwPow: 0.35 } });
@@ -336,7 +331,6 @@
   add('k_reach', '長き腕', '🦾', 'uncommon', 'melee', '近接攻撃のリーチ+0.7m。', { mods: { meleeRange: 0.7 }, max: 2 });
   add('k_light', '軽装の心得', '🪶', 'common', 'melee', '近接武器を持っている間、移動速度+8%。', { mods: { meleeMove: 0.08 }, max: 2 });
   add('k_backstab', '背刺し', '🗡️', 'rare', 'melee', '背後からの近接攻撃は与ダメ+100%かつ必ず会心。', { hooks: { preHit(c) { if (isM(c) && c.backstab) { c.bonus += 1.0; c.forceCrit = true; } } } });
-  add('k_bloodedge', '血吸いの刃', '🩸', 'rare', 'melee', '近接攻撃の与ダメの5%を回復する。', { hooks: { onHit(c) { if (isM(c)) C.heal(c.dmg * 0.05, true); } } });
   add('k_killrush', '殺陣', '🏃', 'uncommon', 'melee', '近接で倒すと3秒間、移動速度+25%・近接ダメージ+20%。', { hooks: { onKill(c) { if (c.src === 'melee') C.temp('k_killrush', 3, { moveSpeed: 0.25, meleeDmg: 0.2 }, '🏃'); } } });
   add('k_armorpierce', '鎧通し', '🔩', 'uncommon', 'melee', '近接攻撃のシールドへのダメージ+120%。', { hooks: { preHit(c) { if (isM(c)) c.shieldBonus += 1.2; } } });
   add('k_parry', '見切り', '🤺', 'epic', 'melee', '重撃の溜め中は被ダメ-70%。溜め中に被弾すると、その重撃のダメージ+80%。', { hooks: { preDamaged(c) { if (P.meleeMode && G.weapons.ms.ph === 'hwind') { c.red += 0.7; G.weapons.ms.parried = true; } }, preHit(c) { if (isM(c) && c.heavy && G.weapons.ms.parried) c.bonus += 0.8; } } });
@@ -375,7 +369,7 @@
   relic('r_thunder', '雷槌の欠片', '🌩️', 5000, 'パイルドライバー着地時、周囲18mの敵6体に落雷（パイルドライバーの威力の60%）。', { hooks: { onPile(c) { const es = G.enemies.inRadius(c.pos, 18).filter((e) => !e.ally).slice(0, 6); for (const e of es) { const p = e.centerPos(); G.fx.lightning(p.clone().add(V(0, 14, 0)), p, 0xd0e0ff); C.damageEnemy(e, c.dmg * 0.6, { src: 'skill', proc: true, elem: 'shock', pos: p }); } if (es.length) G.sfx.zap(c.pos); } } });
   relic('r_crown', '亡者の王冠', '👑', 4500, '敵を倒すと25%でHP+4%回復し、スキルのクールタイムが1秒縮む。', { hooks: { onKill() { if (Math.random() < 0.25) { C.heal(P.stats.maxHp * 0.04, true); C.cdReduce(1); } } } });
   relic('r_mirror', '鏡の盾', '🪞', 4000, '被ダメ-10%。受けたダメージの60%を攻撃者へ跳ね返す（ボスには跳ね返らない）。', { mods: { armor: 0.1 }, hooks: { onDamaged(c) { if (c.attacker && c.attacker.alive && !c.attacker.boss) C.damageEnemy(c.attacker, c.raw * 0.6, { src: 'buff', proc: true }); } } });
-  relic('r_chalice', '血盟の杯', '🍷', 4500, 'HP50%以下の間、与ダメ+40%・与ダメの3%を回復。', { hpGuide: () => [{ kind: 'mark', at: 0.5, side: 'below' }], hooks: { preHit(c) { if (P.hp < P.stats.maxHp * 0.5) c.bonus += 0.4; }, onHit(c) { if (P.hp < P.stats.maxHp * 0.5 && !c.proc) C.heal(c.dmg * 0.03, true); } } });
+  relic('r_chalice', '血盟の杯', '🍷', 4500, 'HP50%以下の間、与ダメ+40%。', { hpGuide: () => [{ kind: 'mark', at: 0.5, side: 'below' }], hooks: { preHit(c) { if (P.hp < P.stats.maxHp * 0.5) c.bonus += 0.4; } } });
   relic('r_compass', '異変の羅針盤', '🧭', 3500, '異変の起きているエリアでは与ダメ+20%。異変エリアのクリア時にコイン+（300＋エリア×25）。', { hooks: { preHit(c) { if (G.Depth.cur && G.Depth.cur.list.length) c.bonus += 0.2; }, onAreaClear() { if (G.Depth.cur && G.Depth.cur.list.length) C.coins(300 + G.game.area * 25, null, '羅針盤'); } } });
   relic('r_gravity', '重力核', '🕳️', 5500, 'パイルドライバーが落下中に周囲の敵を吸い寄せ、ダメージ+50%。', { mods: { pileVacuum: 1, pileDmg: 0.5 } });
   relic('r_engine', '永久機関', '⚙️', 6500, 'スキルのクールタイム-20%、グラップルのクールタイム-25%。', { rarity: 'mythic', mods: { cdr: 0.2, grappleCd: 0.25 } });
@@ -436,7 +430,6 @@
   add('sa_frost', '凍結の術式', '❄️', 'rare', 'skill', 'スキル・アルティメットの命中時、21%で冷気を付与する。', { mods: { techFrost: 0.6 }, max: 2 });
   add('sa_shock', '雷鳴の術式', '⚡', 'rare', 'skill', 'スキル・アルティメットの命中時、15%で近くの2体へ雷撃が連鎖する。', { mods: { techShock: 0.6 }, max: 2 });
   add('sa_stun', '衝撃の術式', '💫', 'uncommon', 'skill', 'スキル・アルティメットの命中時、15%で0.6秒スタン（ボス無効）。', { mods: { techStun: 1 } });
-  add('sa_vamp', '吸命の術式', '🩸', 'rare', 'skill', 'スキル・アルティメットの与ダメの2%を吸血で回復。', { mods: { techVamp: 0.5 }, max: 3 });
   add('sa_shield', '術式障壁', '🛡️', 'uncommon', 'skill', 'スキルを使う度に、6秒間持続するシールド+12（最大120）。', { mods: { techShield: 0.6 }, max: 2 });
   [0.12, 0.2, 0.3].forEach((v, i) => add('ua_dmg' + (i + 1), '終の一撃 ' + PT[i][0], '🌟', PT[i][1], 'ult', `アルティメットのダメージ+${Math.round(v * 100)}%。`, { mods: { ultDmg: v }, max: 3 }));
   [0.06, 0.1].forEach((v, i) => add('ua_cd' + (i + 1), '覚醒の刻 ' + PT[i][0], '⏳', PT[i + 1][1], 'ult', `アルティメットのクールタイム-${Math.round(v * 100)}%。`, { mods: { ultCd: v }, max: 2 }));
@@ -516,9 +509,9 @@
     onHit(c) { if (c.src === 'melee' && !c.heavy && c.e && c.e.alive && now() - (G.weapons.guardEndT ?? -9) < 0.5) C.stun(c.e, 1); } } });
   add('k_chainheavy', '溜め返し', '🔁', 'rare', 'melee', '重撃を当てると、4秒以内の次の重撃の溜め時間-50%。', { hooks: { onMeleeHit(c) { if (c.heavy) G.weapons.fastHeavyUntil = now() + 4; } } });
   add('k_steel', '斬鉄', '⚔️', 'rare', 'melee', '近接攻撃が、前面の装甲による軽減を無視し、精鋭の「装甲」のシールドに2倍のダメージを与える。', { hooks: { preHit(c) { if (isM(c) && c.e && c.e.eliteMod && c.e.eliteMod.id === 'armored') c.shieldBonus += 1; } } });
-  add('k_weaponway', '武器の真髄', '📜', 'epic', 'melee', '持っている近接武器の種類で効果が変わる。刀剣：会心率+20%／打撃：重撃で1.2秒スタン／長柄：リーチ+1m／大鎌：与ダメの3%を吸血で回復／ナイフ：攻撃の間隔-15%／斧：重撃の範囲+50%／格闘：近接ダメージ+30%。', { hooks: {
-    preHit(c) { if (!isM(c)) return; const k = P.melee && P.melee.def.mcat; if (k === 'blade' && Math.random() < 0.2) c.forceCrit = true; if (k === 'fist') c.bonus += 0.3; },
-    onHit(c) { if (c.src !== 'melee' || c.proc || !c.e) return; const k = P.melee && P.melee.def.mcat; if (k === 'scythe') C.leech((c.dmg || 0) * 0.03, 0.03); if (k === 'blunt' && c.heavy && c.e.alive) C.stun(c.e, 1.2); } } });
+  add('k_weaponway', '武器の真髄', '📜', 'epic', 'melee', '持っている近接武器の種類で効果が変わる。刀剣：会心率+20%／打撃：重撃で1.2秒スタン／長柄：リーチ+1m／大鎌：近接ダメージ+20%／ナイフ：攻撃の間隔-15%／斧：重撃の範囲+50%／格闘：近接ダメージ+30%。', { hooks: {
+    preHit(c) { if (!isM(c)) return; const k = P.melee && P.melee.def.mcat; if (k === 'blade' && Math.random() < 0.2) c.forceCrit = true; if (k === 'fist') c.bonus += 0.3; if (k === 'scythe') c.bonus += 0.2; },
+    onHit(c) { if (c.src !== 'melee' || c.proc || !c.e) return; const k = P.melee && P.melee.def.mcat; if (k === 'blunt' && c.heavy && c.e.alive) C.stun(c.e, 1.2); } } });
   add('k_zanshin', '残心', '🧘', 'epic', 'melee', '近接で敵を倒すと、近接武器のガードが全回復し、2秒間被ダメ-40%。', { hooks: {
     onKill(c, n, s) { if (c.src !== 'melee') return; if (G.weapons.guardRefill) G.weapons.guardRefill(); s.until = now() + 2; },
     preDamaged(c, n, s) { if (now() < (s.until || 0)) c.red += 0.4; } } });

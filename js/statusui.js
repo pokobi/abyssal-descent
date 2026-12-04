@@ -169,7 +169,7 @@
   // ---------------- stats, items, perks ----------------
   const GROUPS = [
     ['攻撃', ['dmg', 'fireRate', 'reloadSpeed', 'critChance', 'critMul', 'headMul', 'skillDmg', 'explosionDmg', 'shieldDmg', 'defIgnore', 'defIgnoreGun']],
-    ['生存', ['maxHp', 'defense', 'armor', 'hpRegen', 'lifesteal']],
+    ['生存', ['maxHp', 'defense', 'armor', 'hpRegen']],
     ['属性', ['elMastery', 'elDmg_fire', 'elDmg_water', 'elDmg_ice', 'elDmg_volt', 'elDmg_wind', 'elDmg_earth', 'elRes_fire', 'elRes_water', 'elRes_ice', 'elRes_volt', 'elRes_wind', 'elRes_earth']],
     ['機動・その他', ['moveSpeed', 'weight', 'maxJumps', 'grappleRange', 'cdr', 'coinMul', 'luck']],
   ];
@@ -179,7 +179,7 @@
     const [ic, nm, t] = def, v = st[k] ?? 0, b = B[k] ?? 0;
     let txt;
     if (t === 'cd') txt = Math.round((v - 1) * 100) + '%';
-    else if (t === 'p') { const isAbs = ['critChance', 'lifesteal', 'armor', 'cdr', 'luck'].includes(k) || k.startsWith('elRes_'); txt = (isAbs ? Math.round(v * 100) : (v >= 0 ? '+' : '') + Math.round(v * 100)) + '%'; }
+    else if (t === 'p') { const isAbs = ['critChance', 'armor', 'cdr', 'luck'].includes(k) || k.startsWith('elRes_'); txt = (isAbs ? Math.round(v * 100) : (v >= 0 ? '+' : '') + Math.round(v * 100)) + '%'; }
     else if (t === 'x') txt = '×' + v.toFixed(2);
     else txt = String(Math.round(v * 10) / 10);
     const diff = Math.abs(v - b) > 1e-6;

@@ -27,7 +27,7 @@
     if (w._sc && w._sc.ver === w.ver && w._sc.gv === W.ver && w._sc.dyn === dyn) return w._sc.s;
     const d = w.def, st = G.player.stats, pl = G.player;
     const s = Object.assign({}, d);
-    s.shieldMul = d.shieldMul || 1; s.critChance = 0; s.pierce = d.pierce || 0; s.ricochet = 0; s.lifesteal = 0; s.explo = 0; s.moveSpread = 0; s.crouchRecoil = 0; s.melee = 0; s.ammoSave = 0; s.eliteDmg = 0;
+    s.shieldMul = d.shieldMul || 1; s.critChance = 0; s.pierce = d.pierce || 0; s.ricochet = 0; s.explo = 0; s.moveSpread = 0; s.crouchRecoil = 0; s.melee = 0; s.ammoSave = 0; s.eliteDmg = 0;
     s.elem = d.element || null; s.elemChance = d.elemChance || (d.element ? 0.25 : 0);
     const tp = d.tp || {}; // (the trait's numbers, this gun's own: data_weapons.js TP / TP_OF)
     if (d.trait && ELEM_OF[d.trait]) { s.elem = ELEM_OF[d.trait][0]; s.elemChance = Math.max(s.elemChance, tp.p || ELEM_OF[d.trait][1]); if (d.trait === 'shock') s.shieldMul *= tp.sh || 1.3; }
@@ -792,7 +792,7 @@
     if (M.mag && M.mag.isMesh && !M.mag.userData.box && { pistol: 1, smg: 1, rifle: 1, burst: 1, dmr: 1, sniper: 1, lmg: 1, minigun: 1, rail: 1 }[def.arch]) {
       const gm = M.mag.geometry; if (!gm.boundingBox) gm.computeBoundingBox(); const sz = gm.boundingBox.getSize(new THREE.Vector3()); M.mag.userData.box = [sz.x, sz.y, sz.z]; M.mag.userData.shaped = true;
     }
-    const AMMO_COL = { a_hollow: 0xd8b070, a_ap: 0x4a90e0, a_fire: 0xff6a20, a_cryo: 0x7ad8ff, a_toxic: 0x70e040, a_shock: 0xf0e040, a_explo: 0xff3030, a_rico: 0xc0c0c8, a_silver: 0xeef2ff, a_slug: 0x9a6a3a, a_pierce: 0xa060e8, a_bleed: 0xc02030, a_vamp: 0x9020b0, a_tracer: 0xff8040, a_hunter: 0x88a850 };
+    const AMMO_COL = { a_hollow: 0xd8b070, a_ap: 0x4a90e0, a_fire: 0xff6a20, a_cryo: 0x7ad8ff, a_toxic: 0x70e040, a_shock: 0xf0e040, a_explo: 0xff3030, a_rico: 0xc0c0c8, a_silver: 0xeef2ff, a_slug: 0x9a6a3a, a_pierce: 0xa060e8, a_bleed: 0xc02030, a_tracer: 0xff8040, a_hunter: 0x88a850 };
     if (M.irons && M.irons.length) alignIrons(g, M);
     // ---- attachments ----
     const atop = (id) => G.ATT_BY_ID[id] && G.ATT_BY_ID[id].visual;
@@ -1595,7 +1595,7 @@
         src: 'bullet', head: h.part === 'head', part: h.part, headMul: s.headMul, weapon: w, dir: dir.clone(), pos: hp,
         elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), shieldMul: s.shieldMul, critBonus: s.critChance, eliteBonus: s.eliteDmg || 0,
         knock: (s.trait === 'knockback' || w.def.trait === 'knockback' ? 8 : 0) + (P.stats.knock ? 3 : 0) + (pellets > 1 ? 0.6 : 0.3),
-        lowHit: hp.y < h.e.pos.y + h.e.height * 0.35, lifesteal: s.lifesteal || 0,
+        lowHit: hp.y < h.e.pos.y + h.e.height * 0.35,
       };
       if (w.def.trait === 'execute' && !h.e.boss && !h.e.elite && h.e.hp < h.e.maxHp * w.def.tp.hp) info.forceExecute = true; // (処刑: not on guardians nor elites)
       // 消音の極意: a foe that is not on to you (cannot see you, or is after a decoy) takes more
@@ -1681,9 +1681,9 @@
     const base = {
       kind: pj.kind, pos: muzzle.clone(), vel: d.multiplyScalar(speed), grav: pj.grav, owner: 'player', dmg: s.dmg * (1 + (s.soulAmmo ? soulOf(w) : 0)), radius: pj.kind === 'rocket' ? 0.25 : 0.12, weapon: w,
       headMul: s.headMul, pierce: s.pierce || 0, life: 6,
-      info: { src: 'bullet', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), shieldMul: s.shieldMul, critBonus: s.critChance, headMul: s.headMul, eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 },
+      info: { src: 'bullet', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), shieldMul: s.shieldMul, critBonus: s.critChance, headMul: s.headMul, eliteBonus: s.eliteDmg || 0 },
     };
-    if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 }; if (w.def.trait === 'cluster') { base.cluster = w.def.tp.n; base.clusterK = w.def.tp.k; } }
+    if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, eliteBonus: s.eliteDmg || 0 }; if (w.def.trait === 'cluster') { base.cluster = w.def.tp.n; base.clusterK = w.def.tp.k; } }
     // (a grenade launcher's or a rocket launcher's round throws you too when it goes off near you: combat.js C.selfKnock)
     if (pj.explode && (w.def.arch === 'gl' || w.def.arch === 'rocket')) base.info.launcher = true;
     if (pj.fuse) { base.fuse = pj.fuse; base.bounce = !!pj.bounce; }
@@ -1739,7 +1739,7 @@
     base.look = 'gl_' + gid; base.lookS = 1;
     base.cluster = 0;
     const wel = G.Elem.wEl(w), gel = G.Elem.GREN[gid] || null;
-    const xi = { weapon: w, gid, noSelf: true, shieldMul: (gd.shieldMul || 1) * (s.shieldMul || 1), eliteBonus: s.eliteDmg || 0, lifesteal: s.lifesteal || 0 };
+    const xi = { weapon: w, gid, noSelf: true, shieldMul: (gd.shieldMul || 1) * (s.shieldMul || 1), eliteBonus: s.eliteDmg || 0 };
     if (!gd.elem && s.elem) { xi.elem = s.elem; xi.elemChance = s.elemChance; }
     if (!gel && wel) { xi.el = wel; xi.icd = 2.5; xi.icdKey = 'w:' + w.def.id; }
     const elem2 = gd.elem && s.elem && s.elem !== gd.elem ? s.elem : null; // (霜嵐's cold on a kind that has an element of its own)

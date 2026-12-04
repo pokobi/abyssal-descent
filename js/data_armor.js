@@ -116,7 +116,6 @@
     { id: 'grapple', name: 'グラップルCT短縮', min: 1, max: 10, stat: 'grappleCd', cat: 'use' },
     { id: 'red', name: '被ダメ軽減', min: 2, max: 5, stat: 'armor', cat: 'def' },
     { id: 'heal', name: '回復力', min: 4, max: 8, stat: 'healMul', cat: 'def' },
-    { id: 'vamp', name: '吸血', min: 0.5, max: 3, stat: 'lifesteal', cat: 'def' },
     { id: 'elres', name: '属性耐性', min: 2, max: 15, stat: 'elRes_', perEl: true, elWord: '耐性', cat: 'def' },
     { id: 'move', name: '移動速度', min: 2, max: 5, stat: 'moveSpeed', cat: 'mov' },
     { id: 'luck', name: '幸運', min: 3.5, max: 7.5, stat: 'luck', cat: 'earn' },          // +0.035 .. +0.075 luck (a 幸運 boon is +0.35)
@@ -124,6 +123,7 @@
   ];
   G.ENCHANT_BY_ID = Object.fromEntries(G.ENCHANTS.map((e) => [e.id, e]));
   G.ENCHANT_BY_ID.op = G.ENCHANT_BY_ID.reload; // saves from before 操作速度 became リロード速度 still carry id 'op'
+  G.ENCHANT_BY_ID.vamp = G.ENCHANT_BY_ID.heal; // and pieces from before 吸血 was taken out (2026-12-04) carry 'vamp': read as 回復力
   // ---------------- durability ----------------
   // every piece has a total durability by rarity; hits you take wear the pieces you are wearing. At 0 the piece is broken (it.broken):
   // it stays where it is, but its defence, enchantments and fixed effects do nothing until it is repaired (inventory.js).
@@ -137,7 +137,7 @@
   G.armorSlots = (it) => { const d = it && G.ARMOR_BY_ID[it.id]; return Math.max(d ? G.ENCH_SLOTS[d.rarity] || 0 : 0, (it && it.ench ? it.ench.length : 0)); };
   // each part draws some kinds three times as often (head: the crits and skills; chest: the guarding; legs: guarding and moving;
   // hands: handling and the plain damage; feet: moving and earning). The material leans no way.
-  const ENCH_LEAN = { head: ['crit', 'critd', 'skill'], chest: ['red', 'heal', 'vamp', 'elres'], legs: ['red', 'heal', 'vamp', 'elres', 'move'], hands: ['reload', 'cdr', 'grapple', 'dmg', 'melee'], feet: ['move', 'luck', 'coin'] };
+  const ENCH_LEAN = { head: ['crit', 'critd', 'skill'], chest: ['red', 'heal', 'elres'], legs: ['red', 'heal', 'elres', 'move'], hands: ['reload', 'cdr', 'grapple', 'dmg', 'melee'], feet: ['move', 'luck', 'coin'] };
   G.ENCH_LEAN_W = 3;
   G.enchLeans = (slot, id) => !!(ENCH_LEAN[slot] && ENCH_LEAN[slot].includes(id));
   // the part of a kind's range a rarity draws from (fractions of min..max): the rarer, the higher. A コモン has no enchantments; one from an

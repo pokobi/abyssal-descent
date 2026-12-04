@@ -8,7 +8,7 @@
     ['ult_bastion', '不屈の城塞', '🏰', 'epic', 7800, 110, '10秒間、金色の障壁を纏う。被ダメ-60%・毎秒最大HPの3%回復。周囲15mの敵の狙いを自分に引き付け、周囲8mの味方の被ダメ-25%。', { dur: 10 }],
     ['ult_meteor', '星落とし', '🌠', 'legendary', 9000, 125, '照準地点の周囲に、2.5秒かけて5つの巨大隕石を落とす。', { r: 7, dmg: 520, n: 5 }],
     ['ult_timestop', '時止め', '⏱️', 'mythic', 9500, 140, '5秒間、敵と投射物の時間がほぼ止まる。', { dur: 5 }],
-    ['ult_berserk', '鬼神化', '👹', 'epic', 7800, 120, '12秒間、与ダメ+80%・連射速度+40%・吸血8%・移動速度+20%。', { dur: 12 }],
+    ['ult_berserk', '鬼神化', '👹', 'epic', 7800, 120, '12秒間、与ダメ+80%・連射速度+40%・移動速度+20%。', { dur: 12 }],
     ['ult_blackhole', '虚無の渦', '🌀', 'legendary', 9200, 130, '照準地点に巨大な重力場を5秒間生み、最後に大爆縮させる。', { r: 14, dur: 5, dmg: 800 }],
     ['ult_judgement', '天罰', '🏛️', 'epic', 8200, 120, '周囲40mの全ての敵に落雷し、ダメージと1.5秒のスタン（ボスは無効）。', { r: 40, dmg: 380 }],
     ['ult_phoenix', '鳳凰転生', '🐦', 'legendary', 9000, 150, '15秒間、炎の衣を纏い周囲を焼く。その間に倒れるとHP50%で蘇る。', { dur: 15, dps: 90, r: 6 }],
@@ -20,7 +20,7 @@
     ['ult_shadow', '影の舞', '🥷', 'epic', 8200, 125, '10秒間透明になり、会心率+60%・会心ダメージ+50%。', { dur: 10 }],
     ['ult_orbital', '衛星砲', '🛰️', 'legendary', 9400, 130, '6秒間、照準地点を追う天からの光線が地上を焼き払う。', { dur: 6, dps: 360, r: 3.2 }],
     ['ult_sanctuary', '聖域', '⛩️', 'epic', 7200, 120, '10秒間、足元に聖域を展開。中では毎秒HP4%回復、敵は継続ダメージと鈍化。', { r: 10, dur: 10, dps: 70 }],
-    ['ult_bloodstorm', '血の嵐', '🧛', 'epic', 8000, 120, '8秒間、周囲15mの敵からHPを吸い続け、与ダメの40%を回復する。', { r: 15, dur: 8, dps: 110 }],
+    ['ult_bloodstorm', '血の嵐', '🧛', 'epic', 8000, 120, '8秒間、周囲15mの敵からHPを吸い続け、与ダメの5%を回復する。', { r: 15, dur: 8, dps: 110 }],
     ['ult_overcharge', '過充電', '🔋', 'epic', 6800, 95, '全スキルとグラップルのクールタイムを即リセット。10秒間、スキルのクールタイム-70%。', { dur: 10 }],
     ['ult_titan', '巨人化', '🗿', 'epic', 8600, 140, '12秒間、最大HP+80%・近接ダメージ+150%・パイルドライバー威力+100%・被ダメ-25%。', { dur: 12 }],
     ['ult_bladestorm', '剣の嵐', '🤺', 'epic', 8200, 120, '10秒間、周囲を刃が高速回転し、触れた敵を切り刻む。', { dur: 10, dps: 240 }],
@@ -128,7 +128,7 @@
         VX.nova(P.pos.clone(), 45, 0.7, { style: 'time', hk: 0.25 });
         G.ui.tint('chrono', p.dur); G.sfx.magic(P.pos, 'dark'); G.sfx.bell(); break;
       case 'ult_berserk':
-        tmp('ult_berserk', p.dur, { dmg: 0.8 + (m.x_rage ? 0.4 : 0), fireRate: 0.4, lifesteal: 0.08 + (m.x_blood ? 0.06 : 0), moveSpeed: 0.2, armor: m.x_iron ? 0.3 : 0 }, '👹', '鬼神化');
+        tmp('ult_berserk', p.dur, { dmg: 0.8 + (m.x_rage ? 0.4 : 0), fireRate: 0.4, moveSpeed: 0.2, armor: m.x_iron ? 0.3 : 0 }, '👹', '鬼神化');
         VX.nova(P.pos.clone(), 6, 0.3, { style: 'blood' }); VX.motes(P, 0xff3020, p.dur, 22);
         G.ui.tint('rage', p.dur); G.sfx.monster(null, 'roar', 1.3, 0.6); break;
       case 'ult_blackhole': {
@@ -207,12 +207,12 @@
         if (m.x_heal) tmp('ult_inferno_heal', p.dur, { hpRegen: st.maxHp * 0.02 }, '💚');
         G.sfx.fire && G.sfx.fire(P.pos, true); break;
       case 'ult_shadow':
-        tmp('ult_shadow', p.dur, { invis: 1, critChance: 0.6, critMul: m.x_lethal ? 1.0 : 0.5, lifesteal: m.x_vamp ? 0.05 : 0, moveSpeed: m.x_speed ? 0.3 : 0 }, '🥷', '影の舞');
+        tmp('ult_shadow', p.dur, { invis: 1, critChance: 0.6, critMul: m.x_lethal ? 1.0 : 0.5, moveSpeed: m.x_speed ? 0.3 : 0 }, '🥷', '影の舞');
         VX.nova(P.pos.clone(), 4, 0.3, { style: 'dark' }); G.fx.smoke(P.pos.clone().add(V(0, 0.6, 0)), 18, 1.3, 0x1a1024, 0.5, 1.3);
         G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_orbital': A.auras.push({ kind: 'beam', t: p.dur, r: p.r, dps: sc(p.dps), pt: aimPt(70), track: m.x_track ? 9 : 3, sk: id }); G.sfx.zap && G.sfx.zap(P.pos); break;
       case 'ult_sanctuary': { const c = P.pos.clone(); A.auras.push({ kind: 'holy', t: p.dur, r: p.r, dps: sc(p.dps), c, heal: (m.x_heal ? 0.07 : 0.04) * A.effK(sk), follow: !!m.x_follow, sk: id }); VX.nova(c, p.r, 0.35, { style: 'holy', dome: false }); G.sfx.magic(P.pos, 'holy'); break; }
-      case 'ult_bloodstorm': A.auras.push({ kind: 'drain', t: p.dur, r: p.r, dps: sc(p.dps), follow: true, ls: m.x_ls ? 0.65 : 0.4, over: !!m.x_over, sk: id }); VX.nova(P.pos.clone(), p.r, 0.4, { style: 'blood', dome: false }); G.sfx.magic(P.pos, 'dark'); break;
+      case 'ult_bloodstorm': A.auras.push({ kind: 'drain', t: p.dur, r: p.r, dps: sc(p.dps), follow: true, ls: m.x_ls ? 0.08 : 0.05, over: !!m.x_over, sk: id }); VX.nova(P.pos.clone(), p.r, 0.4, { style: 'blood', dome: false }); G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_overcharge':
         P.ocCd = Math.max(0.12, 0.3 * Math.pow(0.95, A.totalLv(sk))); C.cdResetAll(); P.pileCd = 0; tmp('ult_overcharge', p.dur, { skillDmg: m.x_power ? 0.3 : 0 }, '🔋', '過充電');
         VX.nova(P.pos.clone(), 4, 0.3, { style: 'emp' }); VX.motes(P, 0x80d0ff, p.dur, 16);
@@ -293,7 +293,7 @@
         let dealt = 0;
         let nb = 0;
         for (const e of G.enemies.inRadius(c, a.r)) { const d = C.damageEnemy(e, a.dps * 0.5, { src: 'skill', ult: true, proc: true, sk: a.sk, elem: a.burn ? 'fire' : undefined }); dealt += d || 0; if (a.burn) C.status(e, 'burn', 1); if (a.kind === 'holy') C.status(e, 'frost', 1); if (a.kind === 'drain' && d > 0 && nb++ < 6) G.fx.beam(e.centerPos(), P.chestPos(), 0xc01828, 0.05, 0.35); }
-        if (a.ls && dealt) { const h = dealt * a.ls, room = P.stats.maxHp - P.hp; C.heal(h, true); if (a.over && h > room) C.timedShield(h - room, 8, 120); }
+        if (a.ls && dealt) { const room = P.stats.maxHp - P.hp, h = C.leech(dealt * a.ls); if (a.over && h > room) C.timedShield(h - room, 8, 120); } // (the shield: only what the pool let through, past full)
         if (a.heal && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < a.r) C.heal(P.stats.maxHp * a.heal * 0.5, true);
       }
       if (a.t <= 0) { VX.auraEnd(a); A.auras.splice(i, 1); if (a.onEnd) A.withSk(a.sk, a.onEnd)(); }

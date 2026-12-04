@@ -127,7 +127,7 @@
     cryo: stTrait('❄️', '冷気', 'frost', 0.4, 'ice', () => '（鈍化→凍結）'),
     toxic: stTrait('☠️', '猛毒', 'poison', 0.4, null, () => '（蓄積）'),
     shock: stTrait('⚡', '電撃', 'shock', 0.3, 'volt', (t) => `。シールドへのダメージ+${pc(t.sh - 1)}`),
-    lifesteal: { icon: '🩸', name: '吸血', txt: (t) => `与えたダメージの${pc(t.ls)}を吸収` },
+    lifesteal: { icon: '🩸', name: '吸血', txt: (t) => `与えたダメージの${+(t.ls * 100).toFixed(1)}%を回復` },
     ricochet: { icon: '↪️', name: '跳弾', txt: (t) => `命中時に${pc(t.p)}で近くの敵へ跳ねる（${t.n}回まで）` },
     pierce: { icon: '➶', name: '貫通', txt: (t) => `敵を${t.n + 1}体まで貫通する` },
     execute: { icon: '⚰️', name: '処刑', txt: (t) => `HP${pc(t.hp)}未満の敵を即死させる（ボス・精鋭を除く）` },
@@ -157,14 +157,14 @@
   // own; ricochet: bounces; chainHit: foes the lightning jumps to; cluster: bomblets), hp execute threshold, r radius (m), k damage share,
   // max / up 加熱's top and rise a second
   const TP = {
-    incendiary: { p: 0.35 }, cryo: { p: 0.4 }, toxic: { p: 0.4 }, shock: { p: 0.3, sh: 1.3 }, lifesteal: { ls: 0.04 }, ricochet: { p: 0.4, n: 2 },
+    incendiary: { p: 0.35 }, cryo: { p: 0.4 }, toxic: { p: 0.4 }, shock: { p: 0.3, sh: 1.3 }, lifesteal: { ls: 0.005 }, ricochet: { p: 0.4, n: 2 },
     pierce: { n: 1 }, execute: { hp: 0.12 }, double: { p: 0.25 }, explosiveRounds: { r: 1.6, k: 0.6 }, chainHit: { p: 0.5, n: 2, k: 0.5 },
     rampUp: { max: 0.6, up: 0.25 }, cluster: { n: 4, k: 0.4 },
   };
   // a legendary's trait is the same as a rarer gun's, taken further along its own numbers (nothing new is added to it)
   const TP_OF = {
     p_twin: { p: 0.5 }, r_sun: { r: 2.6, k: 1 }, n_dragon: { r: 3.2, k: 1.2 }, s_swarm: { p: 0.75, n: 4 },
-    b_tempest: { p: 0.6, sh: 1.6 }, x_maelstrom: { p: 0.5, sh: 1.6 }, d_saint: { n: 4 }, g_doom: { ls: 0.08 }, f_phoenix: { ls: 0.08 },
+    b_tempest: { p: 0.6, sh: 1.6 }, x_maelstrom: { p: 0.5, sh: 1.6 }, d_saint: { n: 4 }, g_doom: { ls: 0.01 }, f_phoenix: { ls: 0.01 },
     m_hell: { p: 0.7 }, l_wrath: { max: 1, up: 0.4 }, v_judgement: { p: 1, k: 0.6 }, e_zeus: { p: 1 }, q_pandemonium: { n: 8, k: 0.45 },
   };
   for (const k in TRAITS) { const T = TRAITS[k]; if (T.txt) Object.defineProperty(T, 'desc', { get: () => T.txt(TP[k] || {}), enumerable: true }); }
@@ -271,7 +271,6 @@
     ['a_slug', 'ammo', 'スラッグ弾', '⚫', 'uncommon', 260, { 'slug+': 1 }, null, '散弾を一発の重い弾に変える（射程・精度大幅向上）。', SHOTGUN],
     ['a_pierce', 'ammo', '貫通弾', '➶', 'rare', 420, { 'pierce+': 1 }, null, '敵を1体追加で貫通。', GUNLIKE],
     ['a_bleed', 'ammo', '破砕弾', '🔨', 'uncommon', 280, { 'shred+': 1 }, null, '同じ敵に当て続けると、1発ごとに与ダメ+3%（最大+30%）。1.5秒当てないと元に戻る。', GUNLIKE],
-    ['a_vamp', 'ammo', '吸血弾', '🦇', 'epic', 560, { 'lifesteal+': 0.03 }, null, '吸血+3%。', GUNLIKE],
     // the enemy's defence (combat.js C.defK / C.defOnHit)
     ['a_hardcore', 'ammo', '硬芯弾', '🔩', 'legendary', 650, { 'defIgnore+': 0.6 }, null, '防御無視+60%。', GUNLIKE],
     ['a_drill', 'ammo', '削岩弾', '⛏️', 'epic', 520, { 'gnaw+': 1 }, null, '当たるたび、その敵に防御ダウン3%（重なって最大30%、最後に当ててから4秒）。', GUNLIKE],
@@ -355,9 +354,9 @@
     ['m_frost', '氷牙の短剣', '❄️', 'rare', 'knife', { guard: [0.3, 30, 45], dmg: 31, swing: 0.3, range: 2.5, arc: 0.6, heavy: [2.8, 0.32, 0.4], moveMul: MOVE.light, knock: 3, elem: 'frost', elemChance: 0.6 }, null, 'frostknife', '冷気の刃。斬るたびに敵を凍てつかせる。'],
     ['m_ember', '焔刃「緋桜」', '🔥', 'epic', 'blade', { guard: [0.5, 50, 55], dmg: 48, swing: 0.42, range: 3.0, arc: 0.45, heavy: [2.8, 0.42, 0.5], moveMul: MOVE.normal, knock: 5, elem: 'burn', elemChance: 0.7 }, 'flameWave', 'emberblade', '燃え盛る刀身。重撃は前方へ炎の斬撃波を放つ。'],
     ['m_venom', '毒蛇の双短剣', '🐍', 'epic', 'knife', { dmg: 20, swing: 0.2, range: 2.4, arc: 0.6, heavy: [3.4, 0.28, 0.35], moveMul: MOVE.light, knock: 2, elem: 'poison', elemChance: 0.8 }, null, 'twin', '左右交互の超高速連撃。猛毒を重ねる。'],
-    ['m_scythe', '死神の大鎌', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 56, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.06 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。吸血+6%。重撃はHP25%以下の敵を即死させる（ボス除く）。'],
+    ['m_scythe', '死神の大鎌', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 56, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.01 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。与ダメの1%を回復する。重撃はHP25%以下の敵を即死させる（ボス除く）。'],
     ['m_thunder', '雷槌「鳴神」', '⚡', 'legendary', 'blunt', { guard: [0.55, 80, 60], dmg: 63, swing: 0.68, range: 2.9, arc: 0.4, heavy: [2.8, 0.55, 0.6], moveMul: MOVE.vheavy, knock: 12, elem: 'shock', elemChance: 0.6, shieldMul: 2.0 }, 'thunder', 'thunder', '雷を纏う戦鎚。命中時に40%で雷撃が連鎖し、重撃は落雷を呼ぶ。'],
-    ['m_devour', '神器「喰魂の大鎌」', '🌑', 'mythic', 'scythe', { guard: [0.35, 45, 75], dmg: 51, swing: 0.55, range: 3.6, arc: -0.15, heavy: [2.8, 0.45, 0.55], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.04 }, 'devour', 'scythe', '変異した敵を喰らうほど強くなる（エリア内で最大10層・1層につき+8%、HP5%回復）。'],
+    ['m_devour', '神器「喰魂の大鎌」', '🌑', 'mythic', 'scythe', { guard: [0.35, 45, 75], dmg: 51, swing: 0.55, range: 3.6, arc: -0.15, heavy: [2.8, 0.45, 0.55], moveMul: MOVE.heavy, knock: 6 }, 'devour', 'scythe', '変異した敵を喰らうほど強くなる（エリア内で最大10層・1層につき+8%、HP1.5%回復）。'],
     ['m_midas', '神器「黄金の拳」', '🥇', 'mythic', 'fist', { guard: [0.7, 50, 50], dmg: 32, swing: 0.3, range: 2.5, arc: 0.6, heavy: [3.0, 0.35, 0.4], moveMul: MOVE.light, knock: 8, critChance: 0.15 }, 'midas', 'fists', '殴るたびにコインがこぼれる。重撃はコイン50枚を込めて威力3倍。'],
     // shields: the left hand holds a shield, the right a short weapon. Built to hold the line; their attacks are modest
     ['m_woodshield', '木の円盾', '🛡️', 'common', 'blade', { guard: [0.64, 104, 64], dmg: 32, swing: 0.42, range: 2.5, arc: 0.5, heavy: [2.2, 0.4, 0.5], moveMul: MOVE.heavy, knock: 5 }, null, 'buckler', '木の板を張り合わせた小ぶりの盾。攻撃をしっかり受け止める。'],
@@ -370,7 +369,7 @@
   ];
   const MTRAIT = {
     sweep: '横薙ぎ：攻撃範囲が広い', lunge: '居合：重撃で前方へ踏み込む', quake: '地震：重撃で周囲に衝撃波＋スタン', pierceLine: '貫通：直線上の敵をまとめて貫く',
-    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけ、長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', midas: '黄金：殴るとコイン、重撃でコインを消費して威力3倍', reap: '刈取：ほぼ全方位攻撃・吸血。重撃はHP25%以下の敵を即死（ボス除く）', thunder: '落雷：連鎖雷、重撃で落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
+    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけ、長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', midas: '黄金：殴るとコイン、重撃でコインを消費して威力3倍', reap: '刈取：ほぼ全方位攻撃・与ダメの1%を回復。重撃はHP25%以下の敵を即死（ボス除く）', thunder: '落雷：連鎖雷、重撃で落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
     iai: '居合：重撃で前方20mを斬り抜け、0.6秒後にまとめて大ダメージ', breach: '破城：重撃が当たった敵に防御ダウン60%（8秒）', abyssSpear: '深淵の槍：重撃で投げて重力場、もう一度重撃で呼び戻して貫く',
   };
   // (a row's dmg is the weapon at common strength; its rarity's step is multiplied in here, nums.js G.Nums.ARMS)

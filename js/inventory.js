@@ -430,7 +430,7 @@
   // One point of defence is about +1% effective HP (damage x 100 / (100 + defence)), the yardstick for the rest.
   IV.SCORE_W = {
     dmg: 100, armor: 120, healMul: 40, critChance: 50, critMul: 15, moveSpeed: 80, reloadSpeed: 40, luck: 50, skillDmg: 50, meleeDmg: 40,
-    explosionDmg: 40, cdr: 80, grappleCd: 30, coinMul: 40, lifesteal: 200, defIgnore: 70, elMastery: 0.25, elRes_: 12, elDmg_: 30,
+    explosionDmg: 40, cdr: 80, grappleCd: 30, coinMul: 40, defIgnore: 70, elMastery: 0.25, elRes_: 12, elDmg_: 30,
     statusRes: 20, dotRes: 12, blastRes: 25, maxHp: 0.6, hpRegen: 10, sprintRamp: 60, jumpPower: 15, slideBoost: 8, airControl: 5, meleeCd: 30, recoil: -40,
   };
   IV.SCORE_WT = 1.8; // per 1.0 of weight: it costs 2.2% move speed (applyArmor), at 80 points per 1.0 of speed

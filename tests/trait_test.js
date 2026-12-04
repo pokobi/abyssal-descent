@@ -1,7 +1,7 @@
 'use strict';
 // What an arm's own effect and a part's promise do where the shot lands (weapons.js / combat.js), and what a save keeps of them:
 // 吸血 (ブラッドヴァイパー, 終焉の咆哮, 不死鳥の吐息), 撃破で即装填 (死神のシックスシューター), 消音の極意's +40%, 連鎖雷 on a bolt (雷霆弩),
-// the parts on rounds that fly (bolts, nails, harpoons: 銀の弾丸, 吸血弾, 魂喰らいの弾, the sure crits of 隠密 and 魔弾の引鉄, the 狙撃手's
+// the parts on rounds that fly (bolts, nails, harpoons: 銀の弾丸, 魂喰らいの弾, the sure crits of 隠密 and 魔弾の引鉄, the 狙撃手's
 // gauge on a head), 魂喰らい's count through a checkpoint and the bag, 喰魂's layers through a mid-area save, 初撃強化's five rounds,
 // フラッシュハイダー's smaller flash, and the coins a bank, a bet or a slot hands back (no coin-gain bonus on them, no onCoin).
 //   node tests/trait_test.js
@@ -60,18 +60,18 @@ window.T = {
     await p.until('!!G.game.run && !!G.world', 30000); await sleep(800);
     await p.running();
     await p.eval(PAGE);
-    const room = await J(p, "T.yaw = 0; T.clean(); G.game.objective = null; T.as('assault'); return { room: T.room, ls: G.player.stats.lifesteal, crit: G.player.stats.critMul };");
+    const room = await J(p, "T.yaw = 0; T.clean(); G.game.objective = null; T.as('assault'); return { room: T.room, crit: G.player.stats.critMul };");
     check(room.room >= 9, `a clear way of ${r2(room.room)} m ahead for the shots (the foes stand 5-6 m down it)`);
 
-    // ---------------- 吸血: 4% of the damage dealt comes back, 8% on the legendary ones (it read w.trait, which no arm has, and never healed)
+    // ---------------- 吸血: 0.5% of the damage dealt comes back, 1% on the legendary ones (2026-12-04; it read w.trait, which no arm has, and never healed)
     const ls = await J(p, `const P = T.as('assault'); const out = {};
       for (const id of ['s_viper', 'g_doom', 'f_phoenix', 's_wasp']) { T.clean(); const w = T.gun(id); const e = T.mk(5); const h0 = T.hurt(); T.fire(w); out[id] = { heal: P.hp - h0, lost: T.lost(e) }; }
-      T.clean(); out.pool = P.stats.maxHp * 0.2; return out;`);
+      T.clean(); out.pool = P.stats.maxHp * 0.05; return out;`);
     const rate = (x) => (x.lost > 0 ? x.heal / x.lost : -1);
-    // (what one shot drains comes out of the lifesteal pool, combat.js C.leech: at most 20% of max HP at once - a whole shotgun blast at 8% can meet it)
+    // (what one shot drains comes out of the drain pool, combat.js C.leech: at most 5% of max HP at once)
     const want = (x, k) => Math.min(k, ls.pool / x.lost);
-    check(near(rate(ls.s_viper), 0.04, 0.002) && near(rate(ls.g_doom), want(ls.g_doom, 0.08), 0.004) && near(rate(ls.f_phoenix), want(ls.f_phoenix, 0.08), 0.004) && rate(ls.g_doom) > 0.05 && ls.s_wasp.lost > 0 && ls.s_wasp.heal === 0,
-      `吸血: ブラッドヴァイパー gives back 4% of what it deals, 終焉の咆哮 and 不死鳥の吐息 (legendary) 8% (${r2(rate(ls.s_viper))}, ${r2(rate(ls.g_doom))}, ${r2(rate(ls.f_phoenix))}); an arm without it none (${r2(ls.s_wasp.heal)})`);
+    check(near(rate(ls.s_viper), want(ls.s_viper, 0.005), 0.0005) && near(rate(ls.g_doom), want(ls.g_doom, 0.01), 0.001) && near(rate(ls.f_phoenix), want(ls.f_phoenix, 0.01), 0.001) && rate(ls.g_doom) > 0.004 && ls.s_wasp.lost > 0 && ls.s_wasp.heal === 0,
+      `吸血: ブラッドヴァイパー gives back 0.5% of what it deals, 終焉の咆哮 and 不死鳥の吐息 (legendary) 1% (${r2(rate(ls.s_viper))}, ${r2(rate(ls.g_doom))}, ${r2(rate(ls.f_phoenix))}); an arm without it none (${r2(ls.s_wasp.heal)})`);
 
     // ---------------- 処刑: under 12% of its health a foe dies at once, not an elite (慈悲の一撃)
     const ex = await J(p, `const P = T.as('assault'); const out = {};
@@ -107,12 +107,12 @@ window.T = {
     check(cl.storm.hit === 24 && cl.hunter.hit === 24 && cl.storm.n >= 4 && cl.storm.n <= 20 && cl.hunter.n === 0,
       `連鎖雷: 雷霆弩's bolts set the lightning off on about half their hits (${cl.storm.n} of ${cl.storm.hit}); 狩人の連弩's never (${cl.hunter.n} of ${cl.hunter.hit})`);
 
-    // ---------------- parts on a round that flies: 銀の弾丸 (+25% on elites), 吸血弾 (3% back)
+    // ---------------- parts on a round that flies: 銀の弾丸 (+25% on elites); 吸血弾 is no more (2026-12-04)
     const pr = await J(p, `const P = T.as('soldier');
       const shot = (atts, elite) => { T.clean(); const w = T.gun('c_hunter', atts); const e = T.mk(6); if (elite) e.elite = true; const h0 = T.hurt(); T.fire(w); T.step(0.3); return { d: T.lost(e), heal: P.hp - h0 }; };
-      const a = shot({}, true), b = shot({ ammo: 'a_silver' }, true), c = shot({}, false), d = shot({ ammo: 'a_silver' }, false), v = shot({ ammo: 'a_vamp' }, false); T.clean();
-      return { elite: b.d / a.d, plain: d.d / c.d, vamp: (v.heal - c.heal) / v.d, hit: a.d > 0 && c.d > 0 && v.d > 0 };`);
-    check(pr.hit && near(pr.elite, 1.25) && near(pr.plain, 1) && near(pr.vamp, 0.03, 0.002), `a bolt carries its parts: 銀の弾丸 x${r2(pr.elite)} on an elite (x${r2(pr.plain)} on the rest), 吸血弾 gives ${r2(pr.vamp)} of the damage back`);
+      const a = shot({}, true), b = shot({ ammo: 'a_silver' }, true), c = shot({}, false), d = shot({ ammo: 'a_silver' }, false); T.clean();
+      return { elite: b.d / a.d, plain: d.d / c.d, noVamp: !G.ATT_BY_ID.a_vamp, hit: a.d > 0 && c.d > 0 };`);
+    check(pr.hit && near(pr.elite, 1.25) && near(pr.plain, 1) && pr.noVamp, `a bolt carries its parts: 銀の弾丸 x${r2(pr.elite)} on an elite (x${r2(pr.plain)} on the rest); no 吸血弾 any more`);
 
     // ---------------- the sure crits on a round that flies, and 隠密's own multiplier kept beside another sure crit
     const cr = await J(p, `const P = T.as('assault'); const W = G.weapons, C = G.combat; const cm = P.stats.critMul;

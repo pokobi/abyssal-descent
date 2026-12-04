@@ -835,7 +835,6 @@
     if (!rp || rp.id === K.id) return;
     if (rp.body) { G.scene.remove(rp.body.root); rp.body = null; }
     if (rp.mk) { rp.mk.remove(); rp.mk = null; }
-    if (rp._dl && !rp._dl.dead) rp._dl.end(0.1); rp._dl = null;
   };
   K.handlers.roster = function (m) {
     if (K.live) { for (const [id, nm, a] of m.r) if (!K.players.has(id)) { K.addPlayer(id, nm).addr = typeof a === 'string' ? a.slice(0, 16) : ''; K.feed(`${G.U.esc(nm)} が参加した`, true); K.notice('ok'); } return; }

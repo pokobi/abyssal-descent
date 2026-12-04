@@ -258,14 +258,7 @@
     const CROSS = '<svg viewBox="0 0 10 10"><path d="M3.9 1h2.2v2.9H9v2.2H6.1V9H3.9V6.1H1V3.9h2.9z"/></svg>';
     // (pictures made here are this page's own: not sent on to the others as one's own effects, fxsync.js)
     const quietFx = (fn) => { K._vxDepth = (K._vxDepth || 0) + 1; try { return fn(); } catch (e) { console.error(e); } finally { K._vxDepth--; } };
-    // a column of red light standing on one who is down, as long as it lies there (vfx.js pillar: it follows the body, and goes by itself
-    // once it is no longer kept up - one got up, gone elsewhere, or out of the room)
-    function downLight(rp) {
-      const h = rp._dl;
-      if (!rp.dead || !G.vfx || !G.vfx.pillar) { if (h && !h.dead) h.end(0.35); rp._dl = null; return; }
-      if (!h || h.dead) rp._dl = quietFx(() => G.vfx.pillar(rp.pos, 0.42, 9, 0xff3b2c, 1e6, { follow: rp, lease: 0.5, ground: false, c2: 0xffb49a, speed: 1.6 }));
-      if (rp._dl) rp._dl.touch();
-    }
+    // (the figure of one who is down is seen through walls, its edge lit red: body.js xrayLook)
     // (a mark whose teammate is no longer on the list - however it went - is taken down, once a second)
     let sweepT = 0;
     function sweepMarks(dt) {
@@ -279,13 +272,12 @@
       for (const rp of K.players.values()) {
         if (rp.id === K.id) continue;
         // (one standing elsewhere - in the hall while you are in the run, or the other way round - has no mark here)
-        if (K.samePlace && !K.samePlace(rp)) { if (rp.mk) rp.mk.style.display = 'none'; if (rp._dl && !rp._dl.dead) rp._dl.end(0.2); rp._dl = null; continue; }
+        if (K.samePlace && !K.samePlace(rp)) { if (rp.mk) rp.mk.style.display = 'none'; continue; }
         if (!rp.mk) { rp.mk = document.createElement('div'); rp.mk.className = 'cm'; rp.mk.style.setProperty('--pc', colOf(rp.id)); rp.mk.innerHTML = '<i></i><b></b><span></span>'; rp.mk.children[1].textContent = rp.name; marks.appendChild(rp.mk); }
         const d = rp.pos.distanceTo(P.pos), m = rp.mk;
         // (down: a red cross in a ring that keeps sending out a pulse, on the edge of the screen when out of sight; changed only as the state does)
         if (m._dn !== rp.dead) { m._dn = rp.dead; m.classList.toggle('down', rp.dead); if (rp.dead) m.children[0].innerHTML = CROSS; else m.children[0].textContent = '▼'; }
         m.children[2].textContent = (rp.dead ? '倒れている ' : '') + Math.round(d) + 'm';
-        downLight(rp);
         const near = d < 16 && !rp.dead;
         place(m, v.clone().copy(rp.pos).setY(rp.pos.y + (rp.dead ? 0.7 : 2.6)), !near);
         // (one standing where you stand: no mark pinned to the edge of the screen)

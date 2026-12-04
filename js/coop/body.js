@@ -142,7 +142,38 @@
       if (!rp.dead) G.fx.iceBurst(V(rp.pos.x, rp.pos.y + 1.1, rp.pos.z), 26, 4.2, 1.5);
     }
   }
+  // ---------------- one who is down, seen through walls ----------------
+  // Each part of the figure gets a shell of its own shape (as the frost's above), drawn over everything - through the walls between -
+  // and lit by how far it is turned from you: the edge of the figure burns red, its inside only faintly, so the outline of where a
+  // teammate lies stands out from anywhere it is on the screen, and the figure itself still shows when it is in sight. The material is
+  // one, kept for good, and drawn once as the first figure is made: the first fall does not stall the frame on its making
+  const XR_VS = 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }';
+  const XR_FS = 'uniform vec3 uC; uniform float uA; varying vec3 vN; varying vec3 vV; void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); float rim = pow(f, 1.6); float a = (0.1 + 0.95 * rim) * uA; gl_FragColor = vec4(uC * (0.7 + 1.3 * rim), a); }';
+  let xrMat = null, xrWarm = 0;
+  const xrM = () => xrMat || (xrMat = new THREE.ShaderMaterial({ vertexShader: XR_VS, fragmentShader: XR_FS, uniforms: { uC: { value: new THREE.Color(0xff3c28) }, uA: { value: 1 } },
+    transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+  function warmXr() {
+    if (xrWarm) return; xrWarm = 1;
+    const g = new THREE.SphereGeometry(0.001, 4, 3), m = new THREE.Mesh(g, xrM());
+    m.frustumCulled = false; m.position.set(0, -500, 0); G.scene.add(m);
+    setTimeout(() => { G.scene.remove(m); g.dispose(); }, 1500);
+  }
+  function xrayLook(B, on) {
+    if (on === !!B.xr) return;
+    if (on) {
+      B.xr = [];
+      const list = [];
+      B.root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.normal && !o.userData.rime && !o.userData.xr && !(o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending))) list.push(o); });
+      for (const o of list) { const m = new THREE.Mesh(o.geometry, xrM()); m.userData.xr = true; m.raycast = () => {}; m.castShadow = false; m.frustumCulled = false; m.renderOrder = 20; o.add(m); B.xr.push(m); }
+    } else {
+      for (const m of B.xr) if (m.parent) m.parent.remove(m);
+      B.xr = null;
+    }
+  }
   K.animBody = function (B, rp, dt) {
+    warmXr();
+    xrayLook(B, !!rp.dead);
+    if (B.xr) xrM().uniforms.uA.value = 0.8 + 0.2 * Math.sin(G.game.time * 5);
     if (B.J.orbs) G.avatar.orbTick(B.J, dt, null); // (a mage's orbs keep turning)
     effects(B, rp, dt);
     const J = B.J, k = Math.min(1, dt * 12), t = G.game.time;

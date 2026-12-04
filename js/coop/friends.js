@@ -86,7 +86,9 @@
     const D = G.Run.DIFFS;
     return { w: /^(run|hall|menu)$/.test(s.w) ? s.w : 'menu', d: D[s.d] ? s.d : 'normal', lv: Math.max(0, Math.min(99, s.lv | 0)), a: Math.max(0, Math.min(999, s.a | 0)), n: Math.max(1, Math.min(8, s.n | 0)), full: s.full ? 1 : 0, pol: /^(open|ask|closed)$/.test(s.pol) ? s.pol : 'open' };
   };
-  const olderOf = (bt) => { const mine = K.bt(); if (!bt || !mine || Math.abs(bt - mine) < 60000) return '?'; return bt < mine ? 'me' : 'you'; };
+  // (whose page is the older, a friend's build time against ours: 'you' = the friend's, 'me' = ours. It was the other way round here -
+  // a friend on an older page was told as "ours is the older")
+  const olderOf = (bt) => { const mine = K.bt(); if (!bt || !mine || Math.abs(bt - mine) < 60000) return '?'; return bt < mine ? 'you' : 'me'; };
   const heard = (c, m) => {
     const p = pres.get(c) || {};
     p.on = true; p.t = performance.now(); p.x = false; p.miss = 0;

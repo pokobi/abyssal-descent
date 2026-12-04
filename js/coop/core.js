@@ -483,7 +483,13 @@
   const N = () => window.CoopNet;
   // the build of the page (index.html sets it; the release tool writes its own mark) and when this copy of it was made (to say whose is the older)
   K.ver = () => String(window.BUILD || 'dev');
-  K.bt = () => { const t = Date.parse(document.lastModified); return Number.isFinite(t) ? t : 0; };
+  // (the time the release tool wrote into the page, window.BUILD_AT 'YYYY-MM-DD HH:MM' - the release machine's clock, Japan's; a page
+  // without one falls back on what the server says of the file, which a browser makes up as "now" when the server says nothing)
+  K.bt = () => {
+    const at = String(window.BUILD_AT || ''), b = /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(at) ? Date.parse(at.replace(' ', 'T') + ':00+09:00') : NaN;
+    if (Number.isFinite(b)) return b;
+    const t = Date.parse(document.lastModified); return Number.isFinite(t) ? t : 0;
+  };
   // the difficulties on offer are the ones the save has unlocked - one for solo and co-op, coop.html (the host picks; the others see the choice)
   K.diff = { id: 'normal', lv: 0 };
   // a friend's grenade or rocket hurts you as your own does: always (fxsync.js reads it; no longer a setting of the room)

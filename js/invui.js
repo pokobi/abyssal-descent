@@ -50,6 +50,8 @@
     });
     // (a phone's close button answers the press itself: a touch is not always followed by a click)
     top.addEventListener('pointerdown', (e) => { if (e.target.closest('#iv-x')) { e.preventDefault(); UIV.close(); } });
+    // (so does a tab under a finger: a press held a little long is a long press, and a phone sends no click after it)
+    top.addEventListener('pointerdown', (e) => { const b = e.pointerType === 'touch' && e.target.closest('.iv-tabs [data-tab]'); if (b) setTab(b.dataset.tab); });
     foot.addEventListener('click', (e) => { if (e.target.closest('#iv-peekback')) UIV.close(); });
     window.addEventListener('resize', onResize);
   }
@@ -1215,6 +1217,8 @@
     if (IV.stacks(it) && it.n > 1 && !f.eq) opts.push(['✂️ 半分に分ける', () => { const k = Math.floor(it.n / 2); const part = IV.make(it.type, it.id, k); const s = IV.findSpot(f.from, part); if (!s) { G.sfx.ui('deny'); return; } it.n -= k; Object.assign(part, s); f.from.items.push(part); IV.changed(f.from); render(); }]);
     if (!f.eq) opts.push(['↻ 回転', () => { const nr = !it.rot; if (IV.fitsAt(f.from, it, it.x, it.y, nr, it)) { it.rot = nr; IV.changed(f.from); render(); } else G.sfx.ui('deny'); }]);
     if (!noDrop()) opts.push(['🗑️ 捨てる', () => discard(f)]);
+    // (shown to the others: the ping's mark with this thing's name over where you stand - a hook, filled where the pings are made)
+    if (UIV.onShow && (isMine(f.from) || f.eq)) opts.push(['📣 仲間に見せる', () => UIV.onShow(it)]);
     opts.push(npOpt(it));
     if (!opts.length) return;
     // (the thing is looked for again when a line is chosen: it may have moved, been used up or picked up meanwhile)

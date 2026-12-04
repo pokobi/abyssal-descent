@@ -140,6 +140,7 @@
     // save not counting the run a second time)
     K.handlers.late = function (m) {
       K.late = m; seed0 = m.seed; fromHost = true; K._pcHost = m.pc || 1;
+      K._lootK = typeof m.lk === 'number' ? { a: m.n, k: m.lk } : null; // (each one's share of a foe's things here: host.js scaleFoes)
       if (m.snap) G.save.data.records.runs = Math.max(0, (G.save.data.records.runs || 0) - 1);
       try { K.started(); G.Run.set(m.diff, m.lv); G.Run._nextLegacy = !!m.of; G.Run.nextFields = m.fl || null; sr.call(GM, { id: m.diff, lv: m.lv }, 0); } finally { fromHost = false; G.Run.nextFields = null; }
       K.takeRunState(m);
@@ -163,7 +164,7 @@
       if (!GM.run || GM.run.lobby || P.dead) return;
       // (a run of its own: what was last said of the one before is no measure of this one - it goes at once)
       if (GM.run !== svRun) { svRun = GM.run; svKey = ''; }
-      const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0 }) }));
+      const d = K.mine(), s = JSON.stringify(Object.assign({}, d, { hp: 0, os: 0, ts: 0, run: Object.assign({}, d.run, { playT: 0, dmgTaken: 0, dmgDealt: 0, destroyed: 0, combo: 0, lastKillT: 0, multi: 0, multiT: 0, gateW: 0 }) }));
       const now = performance.now();
       if (!force && s === svKey && now - svT < 20000) return;
       svKey = s; svT = now;
@@ -200,6 +201,7 @@
     window.addEventListener('pagehide', () => { if (K.live) { try { saveMe(true); } catch (e) { /* going anyway */ } } });
     K.handlers.area = function (m) {
       seed0 = m.seed; K._pcHost = m.pc || 1; // (the area's chests: built for as many players as the host built it for)
+      K._lootK = typeof m.lk === 'number' ? { a: m.n, k: m.lk } : null; // (each one's share of a foe's things here: host.js scaleFoes)
       if (typeof m.rt === 'number' && GM.run && !GM.run.lobby && !GM.run._timeEnd) GM.run.playT = m.rt; // (the run's time is the host's: the area left closes on it, runclock.js)
       fromHost = true;
       try {

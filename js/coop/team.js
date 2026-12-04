@@ -163,6 +163,15 @@
       if (m.lb) K.feed(`📍 <b>${U.esc(m.n)}</b> ${U.esc(m.lb)}`, true, m.i);
     }
     K.handlers.mk = function (m, from) { putPing(m); if (K.role === 'host') K.relay(m, from); };
+    // a thing you carry, shown to the others from the inventory's menu (invui.js UIV.onShow): the ping's mark over where you stand, with
+    // the thing's icon and name (alone it is marked as any ping is)
+    K.showItem = function (it) {
+      const d = G.Inv.def(it); if (!d) return;
+      const ic = typeof d.icon === 'string' && d.icon && !d.icon.includes('<') ? d.icon : '📦';
+      const m = { t: 'mk', i: K.id, n: me(), p: K.vec(P.pos.clone().setY(P.pos.y + 2.8)), k: 'item', ic, lb: d.name + ((it.n || 1) > 1 ? ' ×' + it.n : '') };
+      K.send(m); putPing(m);
+    };
+    if (G.InvUI) G.InvUI.onShow = K.showItem;
     // (lift: the mark stands that many pixels above the point instead of on it - over a foe's name and bar)
     const place = (e, pos, keepOnScreen, lift) => {
       v.copy(pos).project(G.camera);

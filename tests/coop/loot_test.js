@@ -95,7 +95,9 @@ const PORT = +process.env.COOP_PORT || 8961;
     check(eid > 0 && await h.eval(`G.Inv.corpses.some((x) => x.e._nid === ${eid})`) && await g.eval(`G.Inv.corpses.some((x) => x.e && x.e._nid === ${eid})`), 'the body is there on both sides');
     // what it carried is each player's own: each screen rolls its own share of it (haul.js), cut by the extra foes more players bring
     const sh = [await h.eval('G.Haul.share()'), await g.eval('G.Haul.share()')];
-    check(sh.every((v) => Math.abs(v - 1 / 1.6) < 1e-6), `each one's share of a foe is cut to what playing alone would give (${sh.map((v) => v.toFixed(3)).join(' / ')})`);
+    // (the foes as drawn for one over the foes there are now: host.js scaleFoes; 1 / 1.6 but for the rounding and the ceiling)
+    const k0 = await h.eval('G.game.objective && G.game.objective.waves ? G.Coop._lootK.k : 1 / 1.6');
+    check(sh.every((v) => Math.abs(v - k0) < 1e-9) && k0 > 0.5 && k0 < 0.9, `each one's share of a foe is cut to what playing alone would give (${sh.map((v) => v.toFixed(3)).join(' / ')})`);
     check(await h.eval(`typeof G.Inv.corpses.find((x) => x.e._nid === ${eid}).cont === 'undefined'`), 'a body holds nothing to search');
     // ---- what comes in: beads to the host on the guest's screen too, the host's box by the gates for both
     await g.eval(`(() => { const P = G.player, hp = G.Coop.players.get(0).pos; P.pos.set(hp.x, hp.y, hp.z + 7); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.08; })(); 1`);

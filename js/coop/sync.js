@@ -6,11 +6,15 @@
 //  - the box by the gates (haul.js): the one who opens it holds it while the screen is up (the others are told it is busy); everything
 //    taken or moved is sent as it happens.
 //  - what the fallen carry is each player's own: every screen rolls its own player's share from each foe that falls on it (haul.js); more
-//    players bring more foes (host.js K.foeExtra), so each one's share of a foe is cut to match, and one player gets what playing alone would.
+//    players bring more foes (host.js K.foeExtra), so each one's share of a foe is cut to match, and one player gets what playing alone would
+//    (the share the host worked out for the area, host.js scaleFoes; a foe a grave raises is not one more for more players: whole).
+//    One who is down has theirs when up again (haul.js H.down); what was still owed goes with what one carries (K.mine), and one back
+//    after a lost line has it let go again.
 //    What comes in flies in as beads on every screen (to whoever it came to); a box of what did not fit stands by the gates for everyone,
 //    in its owner's colour, and is opened like a chest (one at a time, what is taken is gone for all). The owner's screen fills it.
 //  - things dropped on the ground are seen by everyone and gone for everyone once picked up.
-//  - the gates: the way on opens only when everyone who is up stands in the same gate; the others are told who has arrived.
+//  - the gates: the way on opens only when everyone who is up stands in the same gate; the others are told who has arrived. The time each
+//    one stands there waiting is measured (runclock.js RC.gateWait).
 (function () {
   const K = G.Coop;
   const V = G.U.V;
@@ -20,6 +24,13 @@
     const IV = G.Inv, UIV = G.InvUI, GM = G.game, P = G.player;
     const locks = {};
     let hold = null, pending = null, lastArea = -1, lastWorld = null, gateEl = null, at = null;
+    // (a guest: its own box by the gates is open on another's screen - the host says so: its state while held, cfree when let go)
+    let boxHeld = false;
+    // (the host: a container let go; the owner of a box is told it is free again)
+    const unlock = (id) => {
+      delete locks[id];
+      if (id[0] === 'h') { const o = +id.slice(1); if (o && o !== K.id && K.players.has(o)) K.send({ t: 'cfree', id }, o); }
+    };
 
     // ---------------- chests and bodies ----------------
     const cidOf = (src) => {
@@ -47,7 +58,11 @@
       if (!src.cont) src.cont = K.seeded((GM.seed ^ U.hashStr('chest' + GM.area + ':' + Math.round(src.pos.x) + ',' + Math.round(src.pos.z))) >>> 0, () => IV.chestLoot(src.tier));
       src.opened = true; if (src.openAnim === undefined) src.openAnim = 0;
     };
-    if (G.Haul) G.Haul.share = () => (K.live && K.foeExtra ? 1 / (1 + K.foeExtra()) : 1);
+    if (G.Haul) G.Haul.share = (e) => {
+      if (e && e.graveSpawn) return 1;
+      const L = K._lootK;
+      return L && L.a === GM.area ? L.k : K.live && K.foeExtra ? 1 / (1 + K.foeExtra()) : 1;
+    };
     // what comes in: the others see the beads fly to you (where they start, how many, their colours; not what the things are), and your box
     if (G.Haul) {
       const H = G.Haul, r2 = (v) => Math.round(v * 100) / 100;
@@ -61,6 +76,14 @@
       const SH = G.combat.LOOT_SHAPES;
       H.onFly = (list) => { if (K.live && list.length) K.send({ t: 'hl', o: K.id, a: GM.area, l: list.map((q) => [r2(q.at.x), r2(q.at.y), r2(q.at.z), q.hex, q.box ? 1 : 0, SH.indexOf(q.shape)].concat(q.box ? [r2(q.box.x), r2(q.box.y), r2(q.box.z)] : [])) }); };
       H.onBox = (b) => { if (K.live) K.send({ t: 'hb', o: K.id, a: GM.area, p: H.boxAt(b), d: snap(b.cont) }); };
+      // down for now (a shared game: up again by a friend or a lantern, or in the next area); your box open on another's screen
+      H.down = () => K.live && !!P.dead;
+      H.boxBusy = () => { if (!K.live) return false; if (K.role === 'host') { const w = locks['h' + K.id]; return w !== undefined && w !== K.id; } return boxHeld; };
+      K.handlers.cfree = function (m) { if (m.id === 'h' + K.id) boxHeld = false; };
+      // what is still owed goes with what you carry (core.js K.mine: kept by the host for a lost line), and comes back with it
+      const mine0 = K.mine, take0 = K.takeMine;
+      K.mine = function () { const d = mine0.apply(K, arguments), o = H.save().owed; if (o.length) d.haul = o; return d; };
+      K.takeMine = function (d) { const r = take0.apply(K, arguments); if (d && Array.isArray(d.haul)) H.restore(d.haul); return r; };
       K.handlers.hl = function (m, from) {
         if (K.role === 'host') K.relay(m, from);
         if (m.a !== GM.area || m.o === K.id || !Array.isArray(m.l)) return;
@@ -115,7 +138,7 @@
       src.cont = IV.container(1, 1, '', 'chest'); src.cont.items = items;
       spill0.call(GM, src);
     };
-    const release = () => { if (!hold) return; const h = hold; hold = null; if (K.role === 'host') delete locks[h.id]; else K.send({ t: 'cclose', id: h.id }); };
+    const release = () => { if (!hold) return; const h = hold; hold = null; if (K.role === 'host') unlock(h.id); else K.send({ t: 'cclose', id: h.id }); };
 
     const open0 = UIV.open, close0 = UIV.close;
     UIV.open = function (cont, src) {
@@ -157,10 +180,10 @@
     };
     // what the one holding it did, and the state of a container somebody opened
     K.handlers.cs = K.handlers.cset = function (m, from) {
-      if (!(hold && hold.id === m.id)) { const src = find(m.id); if (src) apply(src, m.id, m.d); }
+      if (!(hold && hold.id === m.id)) { const src = find(m.id); if (src) apply(src, m.id, m.d); if (m.id === 'h' + K.id && K.role !== 'host') boxHeld = true; }
       if (K.role === 'host') K.relay(m, from);
     };
-    K.handlers.cclose = function (m, from) { if (locks[m.id] === from) delete locks[m.id]; };
+    K.handlers.cclose = function (m, from) { if (locks[m.id] === from) unlock(m.id); };
     const ch = IV.changed;
     IV.changed = function (c) {
       const r = ch.apply(IV, arguments);
@@ -168,7 +191,7 @@
       return r;
     };
     const ol = K.onLeave;
-    K.onLeave = function (rp) { for (const id of Object.keys(locks)) if (locks[id] === rp.id) delete locks[id]; if (ol) ol(rp); };
+    K.onLeave = function (rp) { for (const id of Object.keys(locks)) if (locks[id] === rp.id) unlock(id); if (ol) ol(rp); };
 
     // a newcomer is told how the area stands
     K.catchUp = function (to) {
@@ -700,7 +723,7 @@
       hallDoor(G.world);
       if (GM.bossEngaged) hallOpen(G.world);
       for (const it of K._owned || []) { const rp = K.players.get(it.owner); it._deadT = rp && rp.dead ? (it._deadT || 0) + dt : 0; }
-      if (GM.area !== lastArea) { lastArea = GM.area; for (const id of Object.keys(locks)) delete locks[id]; hold = null; pending = null; G.ui.trialClock(-1); if (K.clearViz) K.clearViz(); }
+      if (GM.area !== lastArea) { lastArea = GM.area; for (const id of Object.keys(locks)) delete locks[id]; hold = null; pending = null; boxHeld = false; G.ui.trialClock(-1); if (K.clearViz) K.clearViz(); }
       const me = K.players.get(K.id);
       let want = !P.dead && !GM.transitioning ? gateAt(P.pos) : null;
       // (a 秘伝の書 of yours still lying here: held back at the gate, shown where it is - you are not counted as at the gate)
@@ -710,6 +733,8 @@
         K.send({ t: 'at', k: at });
         if (K.role === 'host' && me) announce(me);
       }
+      // (standing in a gate while the others are not all in it: measured, runclock.js)
+      if (at && G.RunClock) { const live = standing(); if (!(live.length && live.every((p) => p.at === at))) G.RunClock.gateWait(dt); }
       if (K.role === 'host') {
         K._dhT = (K._dhT || 0) + 1;
         if (K._dhT % 20 === 0) (S.doors || []).forEach((d, i) => { if (d.state === 'closed' && d._shp !== d.hp) { if (d._shp !== undefined) K.send({ t: 'dh', i, hp: Math.round(d.hp), a: GM.area }); d._shp = d.hp; } });

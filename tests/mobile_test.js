@@ -116,6 +116,43 @@ const PORT = +process.env.COOP_PORT || 9981;
       check(m1 === '[true,false]' && m2, 'a finger held on an item in the bag opens its menu ' + m1 + ' ' + m2);
     }
     await p.eval('G.InvUI.isOpen() && G.InvUI.close(); G.game.state = "playing"; 1'); await sleep(300);
+    // the bag under real touches (the browser's own touch events, not made-up pointer events): its close button closes it, a carry whose
+    // touch is taken by the system leaves nothing held, and a skill dropped on another skill trades places with it
+    {
+      await p.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: false }); await sleep(400);
+      const rt = (type, pts) => p.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) });
+      const at = (sel) => p.eval(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find((n) => n.getBoundingClientRect().width); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+      const openInv = async () => { await p.eval('if (!G.InvUI.isOpen()) { G.ui.clearScreen(); G.game.state = "playing"; G.game.state = "inv"; G.InvUI.open(null); } 1'); await sleep(300); };
+      const tapX = async (id) => { const x = await at('#iv-x'); if (!x) return false; await rt('touchStart', [[id, x[0], x[1]]]); await rt('touchEnd', []); return p.until('!G.InvUI.isOpen()', 2000).then(() => true, () => false); };
+      let shut = 0;
+      for (let i = 0; i < 4; i++) { await openInv(); if (i === 1) await sleep(600); if (i === 2) { const t = await at('#inv-ui .iv-tabs [data-tab=stat]'); await rt('touchStart', [[70, t[0], t[1]]]); await rt('touchEnd', []); await sleep(200); } if (await tapX(71 + i)) shut++; else await p.eval('G.InvUI.close(); 1'); await sleep(200); }
+      check(shut === 4, `a finger's tap on the bag's close button closes it (${shut} of 4: at once, after a wait, after a tab)`);
+      await openInv();
+      const xb = await p.eval(`(() => { const x = document.getElementById('iv-x'), r = x.getBoundingClientRect(), on = (a, b) => document.elementFromPoint(a, b) === x;
+        return JSON.stringify({ w: Math.round(r.width), mid: on(r.left + r.width / 2, r.top + r.height / 2), left: on(r.left - 6, r.top + r.height / 2), below: on(r.left + r.width / 2, r.bottom + 12) }); })()`);
+      const xo = JSON.parse(xb);
+      check(xo.w >= 44 && xo.mid && xo.left && xo.below, 'the close button is at least 44 px wide, nothing lies on it, and it takes a press a little round it ' + xb);
+      const it = await at('#inv-ui .iv-bagwrap .iv-it');
+      if (it) {
+        await rt('touchStart', [[75, it[0], it[1]]]); await rt('touchMove', [[75, it[0] + 30, it[1] + 10]]); await sleep(100);
+        const held = await p.eval('!!document.querySelector(".iv-ghost")');
+        await rt('touchCancel', []); await sleep(200);
+        check(held && await p.eval('!document.querySelector(".iv-ghost")'), 'a carry whose touch is cancelled is put back, its ghost gone');
+        check(await tapX(76), 'and the close button still closes the bag after it');
+      }
+      // (two skills of the plain kind in the second and third places)
+      await p.eval(`(() => { const P = G.player, pl = G.SKILLS.filter((s) => !/^ult/.test(s.id)); P.skills[1] = G.abilities.makeSlot(pl[0].id); P.skills[2] = G.abilities.makeSlot(pl[1].id); G.ui.buildAbilityRow && G.ui.buildAbilityRow(); })(); 1`);
+      await openInv();
+      const sk0 = await p.eval('JSON.stringify(G.player.skills.slice(1, 3).map((s) => s && s.def.id))');
+      const s1 = await at('#inv-ui .iv-sk[data-sk="1"]'), s2 = await at('#inv-ui .iv-sk[data-sk="2"]');
+      await rt('touchStart', [[77, s1[0], s1[1]]]);
+      for (let k = 1; k <= 6; k++) await rt('touchMove', [[77, s1[0] + (s2[0] - s1[0]) * k / 6, s1[1] + (s2[1] - s1[1]) * k / 6]]);
+      await rt('touchEnd', []); await sleep(300);
+      const sk1 = await p.eval('JSON.stringify(G.player.skills.slice(1, 3).map((s) => s && s.def.id))');
+      check(JSON.stringify(JSON.parse(sk0).reverse()) === sk1 && await p.eval('!document.querySelector(".iv-ghost")'), `a skill carried by a finger onto another skill trades places with it (${sk0} -> ${sk1})`);
+      await p.eval('G.InvUI.isOpen() && G.InvUI.close(); G.game.state = "playing"; 1');
+      await p.send('Emulation.clearDeviceMetricsOverride'); await sleep(400); await p.eval('window.__mobile.layout(); 1'); await sleep(300);
+    }
     // fingers: touch points are sent as the whole current set
     const touch = (type, pts) => p.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) });
     const yaw = () => p.eval('G.player.yaw');

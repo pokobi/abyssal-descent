@@ -17,6 +17,9 @@
 //  - each thing that comes in is named at the screen's side in its rarity's colour as it reaches you (ten lines at most, the rest summed
 //    up); epic and above with the sound and light of a good find.
 // Every screen of a game of several players rolls its own player's things from each foe that falls on it (each has their own share).
+//  - one who is down (a game of several players: H.down) is owed what comes meanwhile, and it all flies in once they are up again (or
+//    is put away as the area is left).
+//  - your box while another player has it open (H.boxBusy): what comes to it waits, and goes in once it is closed again.
 (function () {
   const H = (G.Haul = {});
   const U = G.U, V = G.U.V, IV = G.Inv;
@@ -26,8 +29,11 @@
   H.GATHER = 0.25;
   H.SPILL_T = 0.25; // (a chest lets all of it out within this long; the fallen's things within SPREAD)
   // hooks (coop/sync.js): the share of a foe's things that is yours (below 1 when more players bring more foes); your place among the
-  // players (each one's box a little apart); a player's colour; told when beads fly to you, when your box changes
+  // players (each one's box a little apart); a player's colour; told when beads fly to you, when your box changes; you are down for
+  // now (what comes waits until you are up); your box is open on another player's screen (what comes to it waits until it is closed)
   H.share = () => 1;
+  H.down = () => false;
+  H.boxBusy = () => false;
   H.slot = () => 0;
   H.me = () => 0;
   H.colOf = () => null;
@@ -41,18 +47,21 @@
 
   IV.onLoot = function (items, e) {
     if (!GM().run || !(GM().area > 0)) return; // (a run's areas only: not the hall of descent's training)
-    const at = e && e.centerPos ? e.centerPos() : G.player.pos.clone().setY(G.player.pos.y + 1), k = H.share();
+    const at = e && e.centerPos ? e.centerPos() : G.player.pos.clone().setY(G.player.pos.y + 1), k = H.share(e);
     for (const it of items) { if (k < 1 && Math.random() >= k) continue; H.owed.push({ it, at: at.clone() }); }
-    if (!GM().transitioning && H.owed.length && soon < 0) soon = H.GATHER;
+    if (!GM().transitioning && H.owed.length && soon < 0 && !H.down()) soon = H.GATHER;
   };
   // let go what is owed: it flies now and is yours when it gets to you (between areas: put away at once)
   H.pay = function () {
-    soon = -1; const list = H.owed; H.owed = [];
+    soon = -1;
+    if (H.down() && !GM().transitioning) return; // (kept: it comes when you are up)
+    const list = H.owed; H.owed = [];
     if (!list.length) return;
     if (GM().transitioning || GM().state === 'dead') { for (const o of list) arrive(flight(o, null), true); return; }
     launch(list);
   };
-  H.forfeit = function () { soon = -1; H.owed = []; };
+  // the clear of an area one was not there for: nothing of it is paid (what was owed already, handed back with what one carried, stays)
+  H.forfeit = function () { soon = -1; H.owed = H.owed.filter((o) => o.keep); };
   // what springs out of an opened chest (game.js GM.spillChest): let go at once from it, to come to you as the rest does
   H.spill = function (items, at) {
     const list = items.filter((it) => IV.def(it)).map((it) => ({ it, at: at.clone() }));
@@ -70,9 +79,10 @@
     for (const F of pend) if (F.pk) { const C = G.combat, i = C.pickups.indexOf(F.pk); if (i >= 0) { G.scene.remove(F.pk.m); C.pickups.splice(i, 1); } }
     for (const F of pend) arrive(F, true);
     for (const o of list) arrive(flight(o, null), true);
+    flushBox(true);
   };
   H.newArea = function () {
-    H.owed = []; soon = -1; queue.length = 0; flying.clear(); rate = 0; acc = 0; plan = null;
+    H.owed = []; soon = -1; queue.length = 0; flying.clear(); rate = 0; acc = 0; plan = null; boxWait.length = 0;
     for (const b of H.boxes) disposeBox(b);
     H.boxes = [];
   };
@@ -85,7 +95,9 @@
   function arrive(F, quiet) {
     if (F.done) return; F.done = true; flying.delete(F);
     const it = F.it; if (!IV.def(it)) return;
-    if (F.dest === 'box') { const b = myBox(); putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b); return; }
+    if (F.dest === 'box') { intoBox([it]); return; }
+    // (it reached you as you went down: owed again, to come when you are up)
+    if (!quiet && H.down()) { H.owed.push({ it, at: G.player.pos.clone().setY(G.player.pos.y + 1) }); return; }
     if (never(it)) { toBox([it], quiet); return; } // (marked while it was on its way)
     const P = G.player, n0 = it.n || 1;
     it.auto = true; // (came in by itself: see the swap below)
@@ -148,7 +160,7 @@
   // on from you to the box by the gates (quiet: straight in)
   function toBox(list, quiet) {
     if (!list.length) return;
-    if (quiet) { const b = myBox(); for (const it of list) putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b); return; }
+    if (quiet) { intoBox(list); return; }
     const P = G.player, from = P.pos.clone().setY(P.pos.y + 1);
     const Fs = list.map((it) => ({ it, at: from.clone(), dest: 'box', batch: null, pk: null, done: false }));
     send(Fs);
@@ -262,6 +274,17 @@
     if (!b) { b = makeBox(plan || place()); plan = null; b.mine = true; b.owner = H.me(); H.boxes.push(b); paintBox(b); }
     return b;
   }
+  // into your box; while another player has it open, kept aside until it is closed (what they do there would otherwise be put over it)
+  const boxWait = [];
+  function intoBox(list) {
+    if (H.boxBusy()) { for (const it of list) boxWait.push(it); return; }
+    const b = myBox(); for (const it of list) putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b);
+  }
+  // (force: the area is being left - in now, open or not)
+  function flushBox(force) {
+    if (!boxWait.length || (!force && H.boxBusy())) return;
+    const b = myBox(); for (const it of boxWait.splice(0)) putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b);
+  }
   function putInBox(b, it) {
     let left = IV.put(b.cont, it);
     while (left > 0 && b.cont.rows < BOX_MAX_ROWS) { b.cont.rows++; left = IV.put(b.cont, it); }
@@ -346,9 +369,12 @@
   // ------------------------------------------------ each frame
   let ver = -1;
   H.tick = function (dt) {
-    if (soon >= 0) { soon -= dt; if (soon < 0) H.pay(); }
+    if (H.down()) soon = -1;
+    else if (soon >= 0) { soon -= dt; if (soon < 0) H.pay(); }
+    else if (H.owed.length && !GM().transitioning) soon = H.GATHER; // (up again: what came meanwhile flies in now, all of it)
     // (what had no room in the bag it came back to - a run saved with another bag: inventory.js IV.overflow - to the box, said once)
     { const P = G.player; if (P && P.over && P.over.length && GM().run && GM().area > 0 && G.world && !GM().transitioning) { const list = P.over; P.over = []; toBox(list, true); G.ui.toastSmall(`📦 バッグに入らなかった品 ${list.length}点を門のそばの箱に置いた`); } }
+    if (boxWait.length) flushBox(false);
     if (queue.length) {
       acc += rate * dt;
       for (let k = Math.max(1, Math.floor(acc)); k > 0 && queue.length; k--) {
@@ -368,7 +394,8 @@
     for (const b of H.boxes) b.ring.material.opacity = (0.45 + 0.25 * Math.sin(GM().time * 3)) * (b.dim ? 0.3 : 1);
   };
   // (for the tests: how many of your things are still on their way)
-  H.pending = () => H.owed.length + flying.size; // (flying: let go or waiting to be)
+  H.pending = () => H.owed.length + flying.size + boxWait.length; // (flying: let go or waiting to be)
+  H.boxWaiting = () => boxWait.length;
 
   // ------------------------------------------------ a game saved part-way through an area (midsave.js)
   // what is owed, waiting or in the air is kept as owed (b: on its way to the box), and let go again when the game is taken up
@@ -380,7 +407,13 @@
     for (const o of H.owed) add(o.it, o.at, o.box);
     for (const q of queue) if (q.F && !q.F.done) add(q.F.it, q.F.at, q.F.dest === 'box');
     for (const F of flying) if (!F.done) add(F.it, F.at, F.dest === 'box');
+    if (boxWait.length) { const P = G.player.pos; for (const it of boxWait) add(it, P, true); }
     return { owed: all, box: b ? { p: [r2(b.pos.x), r2(b.pos.y - 0.5), r2(b.pos.z)], rows: b.cont.rows, it: b.cont.items.map(IV.ser) } : null };
+  };
+  // what was owed, handed back (a shared game: one back after a lost line, with what it carried): let go again, never forfeited
+  H.restore = function (owed) {
+    for (const o of owed || []) if (o && o[0] && IV.def({ type: o[0].t, id: o[0].id })) H.owed.push({ it: IV.de(o[0]), at: V(...o[1]), box: !!o[2], keep: true });
+    if (H.owed.length && soon < 0) soon = 0.6;
   };
   H.load = function (s) {
     if (!s) return;

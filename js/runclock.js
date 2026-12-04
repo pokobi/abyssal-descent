@@ -10,6 +10,8 @@
 //   playT   the run's time (a guest of a shared game: the host's, coop/core.js)
 //   selfT   this page's own time in the run (a guest that came in late: less than playT)
 //   areaLog [[area, kind, seconds], ...] the areas left behind; areaCur [area, kind, playT at its entry] the one you are in
+//   gateW   { total, by: { area: seconds } } the time this player stood in a gate waiting for the others (RC.gateWait: a game of several
+//           players; alone the way on opens at once). Measured only, shown nowhere; kept in the run's record as w
 // At the run's end (game.js recordRun, coop/core.js K.payRun), once a run, the save's G.save.data.runlog:
 //   best[diff][class]  the fastest clear { t, at }                       (diff: easy / normal / hard / extraN, as records.clears)
 //   recent[diff|class] the last 20 runs { id, at, a: area reached, e: c(lear) / d(eath) / q(uit), t, s: own time when it differs }
@@ -32,6 +34,14 @@
     if (!live && (document.hidden || STOP.has(g.state))) return;
     r.playT = (r.playT || 0) + dt;
     r.selfT = (r.selfT || 0) + dt;
+  };
+  // dt seconds stood in a gate waiting for the rest (its own clock, as playT: not counted while the run's clock stands)
+  RC.gateWait = function (dt) {
+    const g = GM(), r = g.run;
+    if (!RC.on(r) || !(dt > 0) || r._timeEnd || g.transitioning) return;
+    const W = r.gateW && typeof r.gateW === 'object' ? r.gateW : (r.gateW = { total: 0, by: {} });
+    W.total = r2((W.total || 0) + dt);
+    const by = W.by || (W.by = {}); by[g.area] = r2((by[g.area] || 0) + dt);
   };
   // an area entered (game.js enterArea, before its checkpoint is written): the one left is closed. The same area again (a soul lantern's
   // restart, a run taken up again) goes on with its own time
@@ -67,12 +77,14 @@
     const t = r1(r.playT || 0), s = r1(r.selfT || 0);
     const ent = { id: Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), at: Date.now(), a: g.area | 0, e: ECODE[how] || 'q', t };
     if (Math.abs(s - t) > 1) ent.s = s;
+    if (r.gateW && r.gateW.total > 0) ent.w = r1(r.gateW.total);
     const dk = RC.diffKey(r.diff), cls = r.cls || (G.player && G.player.cls) || 'soldier';
     const B = book();
     const L = B.recent[dk + '|' + cls] || [];
     B.recent[dk + '|' + cls] = [ent].concat(L).slice(0, RC.KEEP);
     if (ent.e === 'c') { const bd = B.best[dk] || (B.best[dk] = {}), o = bd[cls]; if (!o || t < o.t) bd[cls] = { t, at: ent.at }; }
     B.last = { at: ent.at, d: dk, c: cls, e: ent.e, t, log: (r.areaLog || []).slice() };
+    if (ent.w) B.last.w = Object.assign({}, r.gateW.by);
     RC.lastEnt = ent;
     if (G.save.write) G.save.write();
     return ent;

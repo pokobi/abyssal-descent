@@ -139,6 +139,11 @@ html.m #inv-ui .iv-chip { height: calc(var(--u) * 26); padding: 0 calc(var(--u) 
 html.m #inv-ui .iv-chip b { font-size: calc(var(--u) * 14); }
 html.m #inv-ui .iv-chip small { font-size: calc(var(--u) * 11); }
 html.m #inv-ui .iv-x { flex: none; width: calc(var(--u) * 40); height: calc(var(--u) * 30); }
+/* (the close button sat in the very corner, 32 x 24 px on a small phone: under the rounded corner and the notch's side, and smaller than a
+   finger. It keeps clear of the notch, is at least 44 px wide, and takes a press a little round it - down and to the left, into the screen) */
+html.m #inv-ui .iv-x { position: relative; min-width: 44px; margin-right: env(safe-area-inset-right, 0px); }
+html.m #inv-ui .iv-top { z-index: 3; } /* (over the panels below, whose frames reach up into the bar's line) */
+html.m #inv-ui .iv-x::before { content: ''; position: absolute; left: -8px; right: 0; top: calc(var(--u) * -5); bottom: -16px; }
 /* (the screen's own close button in the top line: mobile.js's floating one stays away while the bag is up) */
 html.m-inv:has(#inv-ui:not(.parked)) #m-close { display: none !important; }
 html.m #inv-ui .iv-footbar { display: none; }

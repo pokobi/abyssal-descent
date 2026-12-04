@@ -239,7 +239,7 @@
       scaleFoes();
       K.clearBossObjsHost();
       // (ob: the objective panel as built here - the foes counted for every player - shown on the guest's page from the start, not its own count first)
-      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), pc: K._pcUsed || 1, ob: K.objSnap(), rt: GM.run && !GM.run.lobby ? +(GM.run.playT || 0).toFixed(2) : undefined };
+      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), pc: K._pcUsed || 1, ob: K.objSnap(), rt: GM.run && !GM.run.lobby ? +(GM.run.playT || 0).toFixed(2) : undefined, lk: K._lootK && K._lootK.a === n ? K._lootK.k : undefined };
       K._fpArea = [am.fp, am.fi]; // (the area as built: what one coming in later builds too - its clear's gates come after, with the word of it)
       if (late) { for (const id of K.players.keys()) if (id && !late.some((rp) => rp.id === id)) K.send(am, id); } else K.send(am);
       // (those who waited: the area as it now stands, as one coming into a run under way is given it)
@@ -248,8 +248,12 @@
     // ---------------- more players, more foes (not tougher ones) ----------------
     // Each wave grows by the same share for every player beyond the first. The extra foes are drawn from the area's own pool with a stream of their own, so the seeded rolls
     // the guests make while they build the area (altars, doors ...) stay exactly what the host's are. Past the ceiling the rest becomes toughness, as it does for one player.
+    // Each player's share of a foe's things (sync.js G.Haul.share) is what one player alone would have over how many foes there are
+    // now: the foes as drawn for one over the foes after the extra (the ceiling can hold the extra back - the rest is toughness, which
+    // brings no more things). An area without waves: one over the share the extra foes come in by. Sent with the area (lk).
     function scaleFoes() {
       const O = GM.objective, x = K.foeExtra();
+      K._lootK = { a: GM.area, k: 1 / (1 + Math.max(0, x)) };
       if (!O || !O.waves || !(x > 0)) return;
       const total0 = O.waves.reduce((s, w) => s + w.n, 0);
       if (!total0) return;
@@ -263,6 +267,7 @@
         wv.n += e; left -= e;
       });
       O.total = total0 + add;
+      K._lootK = { a: GM.area, k: total0 / (total0 + add) };
       if (want > total0 + add) GM.areaMods.hp *= Math.min(2, want / (total0 + add));
     }
     // a wave's coming: the guests' pages run no waves of their own, so its word, banner and bell, its marked foes and the boons that answer
@@ -515,7 +520,7 @@
       // start - opens these, not a draw of its own weighed by its own bank. 'ready' sends them again for a clear still to come)
       if (K._gtLast && K._gtLast.n === GM.area + 1) K.send(K._gtLast, to);
       const fp = K._fpArea || [K.fingerprint(), K.fpInfo()];
-      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], snap: (snap && snap.d) || null, ob: K.objSnap() }, K.runState()), to);
+      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], snap: (snap && snap.d) || null, ob: K.objSnap(), lk: K._lootK && K._lootK.a === GM.area ? K._lootK.k : undefined }, K.runState()), to);
     };
     K.handlers.need = function (m, from) { const e = known.get(m.id); if (e && e.alive) K.send({ t: 'es', a: [esRow(e)] }, from); };
     K.handlers.ready = function (m, from) {

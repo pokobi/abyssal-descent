@@ -240,6 +240,8 @@ html.m #inv-ui .iv-merc { margin: 0; padding: 2px 6px; font-size: calc(var(--u) 
 html.m #inv-ui .iv-contp { gap: calc(var(--u) * 5); }
 html.m #inv-ui .iv-conthead .iv-hd { padding-bottom: 3px; } html.m #inv-ui .iv-conthead .iv-hd .en { display: none; }
 html.m #inv-ui .iv-conthead .iv-hd .jp { font-size: calc(var(--u) * 12); color: #ffe2a0; }
+html.m #inv-ui .iv-conthead .iv-hd:has(.iv-full) .jp { display: none; } /* (a full bag: its mark in the name's place) */
+html.m #inv-ui .iv-conthead .iv-hd .iv-full { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: calc(var(--u) * 3) calc(var(--u) * 5); font-size: calc(var(--u) * 9.5); letter-spacing: 0; }
 html.m #inv-ui .iv-all { font-size: calc(var(--u) * 11); padding: 0 0.8em; min-height: calc(var(--u) * 24); }
 html.m #inv-ui .iv-contp .ivc { padding: calc(var(--u) * 5) calc(var(--u) * 7); }
 html.m #inv-ui .iv-contp .ivc-ic { width: calc(var(--u) * 32); height: calc(var(--u) * 32); font-size: calc(var(--u) * 22); }

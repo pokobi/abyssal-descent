@@ -35,15 +35,30 @@ const PORT = +process.env.COOP_PORT || 8961;
     // (as the game opens one, game.js openChest: the host rolls it there; a guest's opening asks the host for its things, sync.js ctake)
     const openOn = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host') it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); return G.Haul.pending(); })()`);
     const stateOf = (pg, i) => pg.eval(`JSON.stringify((() => { const it = G.world.interactables[${i}]; return { opened: !!it.opened, n: it.cont ? it.cont.items.length : -1, taken: !!it.taken }; })())`).then(JSON.parse);
+    // (a full bag: what of a chest does not fit opens the box on the screen of the one who opened it only, haul.js H.spill)
+    const fullBag = (pg) => pg.eval(`(() => { const P = G.player, IV = G.Inv, v = G.VALUABLES.find((x) => x.size[0] === 1 && x.size[1] === 1) || G.VALUABLES[0]; P.bag.items = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) P.bag.items.push(Object.assign(IV.make('valuable', v.id, 1), { x, y })); IV.changed(P.bag); window.__fo0 = G.Haul.fullOpens; return 1; })()`);
+    const fullOf = (pg) => pg.eval(`JSON.stringify((() => { const b = G.Haul.boxes.find((x) => x.mine); return { opens: G.Haul.fullOpens - (window.__fo0 || 0), inv: G.InvUI.isOpen(), mine: !!b && G.Inv.openSrc === b }; })())`).then(JSON.parse);
+    const unfill = (pg) => pg.eval('(() => { G.InvUI.close(); G.player.bag.items = []; G.Inv.changed(G.player.bag); G.ui.clearScreen(); G.game.state = "playing"; })(); 1');
+    const fullCheck = async (who, opener, other) => {
+      await opener.until('G.Haul.pending() === 0', 8000).catch(() => {});
+      await opener.until('G.InvUI.isOpen()', 3000).catch(() => {});
+      const A = await fullOf(opener), B = await fullOf(other);
+      if (A.opens) check(A.inv && A.mine && B.opens === 0 && !B.inv, `${who} opens a chest into a full bag: the box opens on that screen only (${JSON.stringify([A, B])})`);
+      else console.log(`      (${who}: nothing of the chest went to the box)`);
+    };
     if (cl.length >= 2) {
+      await h.eval('window.__fo0 = G.Haul.fullOpens; 1'); await g.eval('window.__fo0 = G.Haul.fullOpens; 1');
+      await fullBag(h);
       const o0 = +(await g.eval('G.Haul.beads.other'));
       const hp = +(await openOn(h, cl[0]));
       check(hp > 0 && !(await h.eval('G.InvUI.isOpen()')), `the host opens a chest: no screen, its things spring out to the host (${hp})`);
       await sleep(700);
+      await fullCheck('the host', h, g); await unfill(h);
       const gs = await stateOf(g, cl[0]);
       check(gs.opened && gs.n <= 0, `the guest sees it open and empty (${JSON.stringify(gs)})`);
       check(+(await g.eval('G.Haul.beads.other')) - o0 >= hp, 'and sees the things fly to the host');
       // the guest opens another: the host hands it all over
+      await h.eval('window.__fo0 = G.Haul.fullOpens; 1'); await fullBag(g);
       await openOn(g, cl[1]);
       await g.until('G.Haul.pending() > 0', 5000).catch(() => {});
       const gp = +(await g.eval('G.Haul.pending()'));
@@ -51,6 +66,7 @@ const PORT = +process.env.COOP_PORT || 8961;
       check(gp > 0 && hs.taken && hs.n === 0, `the guest opens one: the host gives the guest all of it and keeps none (${gp} / ${JSON.stringify(hs)})`);
       await g.until('G.Haul.pending() === 0', 8000).catch(() => {});
       check(+(await g.eval('G.Haul.pending()')) === 0, 'what came to the guest has come in');
+      await fullCheck('the guest', g, h); await unfill(g);
       // both at once: the host is first, the guest finds it empty (nothing twice, nothing lost)
       if (cl.length >= 3) {
         const gp0 = +(await g.eval('G.Haul.beads.me')), hp0 = +(await h.eval('G.Haul.beads.me'));

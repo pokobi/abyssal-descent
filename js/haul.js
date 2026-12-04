@@ -392,4 +392,64 @@
     }
     if (H.owed.length) soon = 0.6;
   };
+
+  // ------------------------------------------------ a chest's things that did not fit: the box opens at once
+  // When something out of a chest you opened does not fit the bag (not a kind marked 今後は拾わない, not what was moved out to make room),
+  // the bag is said to be full and, once all of the chest's things have come in, the box by the gates opens on the screen at once, the
+  // things that did not fit in it, to swap there. What is left in it stays in the box, as ever. Only on the screen of the one who opened
+  // the chest (H.spill runs only there). The fallen's things never open it.
+  H.FULL_WAIT = 0.3; // (s after the last of the chest's things came in)
+  H.fullOpens = 0;   // (counted, for the tests)
+  const waits = [];  // [{ Fs: the chest's flights, out: the flights on from you to the box, n, t }]
+  const spill0 = H.spill;
+  H.spill = function (items, at) {
+    const q0 = queue.length;
+    spill0(items, at);
+    if (queue.length <= q0) return;
+    const W = { Fs: [], out: [], n: 0, t: H.FULL_WAIT };
+    for (const q of queue.slice(q0)) {
+      if (!q.F || q.F.dest !== 'me') continue;
+      const F = q.F, land = q.land; W.Fs.push(F);
+      q.land = () => {
+        const before = new Set(flying);
+        land();
+        for (const F2 of flying) if (!before.has(F2) && F2.dest === 'box' && !never(F2.it) && F2.it.type === F.it.type && F2.it.id === F.it.id) { W.out.push(F2); W.n += F2.it.n || 1; }
+      };
+    }
+    if (W.Fs.length) waits.push(W);
+  };
+  function fullOpen(W) {
+    // (what is still on its way to the box is in it now, quietly)
+    for (const F of W.out) if (!F.done) {
+      if (F.pk) { const C = G.combat, i = C.pickups.indexOf(F.pk); if (i >= 0) { G.scene.remove(F.pk.m); C.pickups.splice(i, 1); } }
+      arrive(F, true);
+    }
+    const b = H.boxes.find((x) => x.mine); if (!b) return;
+    G.sfx.ui('error');
+    b.fullTag = `バッグがいっぱい　入らなかった品 ${W.n}点`;
+    b.far = true; // (it stands by the gates: walking does not close it this time, invui.js UIV.tick)
+    b.onClose = () => { b.fullTag = null; b.far = false; };
+    G.InvUI.open(b.cont, b);
+    // (said on the screen itself, by the box's name: a toast over the open bag lay across its top row and could not be read)
+    H.fullOpens++;
+  }
+  const tick0 = H.tick;
+  H.tick = function (dt) {
+    tick0(dt);
+    if (!waits.length) return;
+    const g = GM();
+    if (g.transitioning || g.state === 'dead' || !g.run) { waits.length = 0; return; }
+    const W = waits[0];
+    if (W.Fs.some((F) => !F.done)) return;
+    if (!W.out.length) { waits.shift(); return; }
+    if ((W.t -= dt) > 0) return;
+    // (not over another screen, nor while the hands are busy: it waits for them)
+    if (g.state !== 'playing' && g.state !== 'inv') return;
+    if (g.state === 'inv' && G.InvUI.isOpen() && IV.openCont) return;
+    if (!g.mayOpen({})) return;
+    waits.shift();
+    // (several chests come in together: one opening for all of them)
+    while (waits.length && !waits[0].Fs.some((F) => !F.done)) { const W2 = waits.shift(); W.out.push(...W2.out); W.n += W2.n; }
+    fullOpen(W);
+  };
 })();

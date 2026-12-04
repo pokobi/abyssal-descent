@@ -9,6 +9,8 @@
 //  - 今後は拾わない: a marked kind goes to the box, the box of only those is dimmed; the mark is kept in the save;
 //  - the lines at the side: longer the rarer; armour shows its enchantments; armour that went on by itself is marked 装備;
 //  - a chest opens on one press without a screen: its things spring out and come in the same way;
+//  - a chest whose things do not all fit the bag: the bag is said to be full and the box opens on the screen at once, once its things
+//    have come in; swapped there and closed, what is left stays in the box; the fallen's things never open it;
 //  - the boon choice comes half a second after the clear; the tidy-up packs guns too, the biggest first.
 //   COOP_PORT=9890 node tests/haul_test.js        (OUT=dir for the pictures)
 const path = require('path');
@@ -153,6 +155,7 @@ const OUT = process.env.OUT || '';
     check(F.box && F.inBox === 2, `what did not fit waits in one box (${F.inBox})`);
     check(F.boxBeads === 2, `what did not fit flies on from you to the box (${F.boxBeads})`);
     check(F.pos && F.exit && Math.hypot(F.pos[0] - F.exit[0], F.pos[1] - F.exit[1]) < 22, 'the box stands by the gates');
+    check(!(await p.eval('G.InvUI.isOpen()')) && (await p.eval('G.Haul.fullOpens')) === 0, 'the fallen\'s things into a full bag open no screen');
 
     // ---- the swap: what came in by itself and sells for less by the cell makes room for a dearer thing
     await ev(`
@@ -270,6 +273,53 @@ const OUT = process.env.OUT || '';
       const CH = await ev(`return { bag: HT.bagN() + HT.boxN(), pending: G.Haul.pending() };`);
       check(CH0.beads === 0 || (CH.pending === 0 && CH.bag > 0), `what was in it came in (${JSON.stringify(CH)})`);
     } else console.log('      (no chest to open in this area)');
+    check(!(await p.eval('G.InvUI.isOpen()')) && (await p.eval('G.Haul.fullOpens')) === 0, 'a chest whose things all fit opens no screen');
+    // ---- a chest into a full bag: said, and the box opens at once with what did not fit
+    {
+      const FC = await ev(`
+        const P = G.player, IV = G.Inv, v = HT.v1('common');
+        HT.empty(); P.bag.items = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) P.bag.items.push(Object.assign(IV.make('valuable', v.id, 1), { x, y }));
+        IV.changed(P.bag);
+        const big = G.VALUABLES.filter((x) => x.size[0] * x.size[1] === 1 && x.id !== v.id).sort((a, b) => b.value - a.value);
+        const c = IV.container(4, 4, '', 'chest');
+        c.items = [IV.make('valuable', big[0].id, 1), IV.make('valuable', big[1].id, 1), IV.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 1)];
+        window.__FC = { o0: G.Haul.fullOpens, ids: [big[0].id, big[1].id], box0: HT.boxN(), toast: 0 };
+        if (!window.__toastObs) { window.__toastObs = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('toast') && /バッグがいっぱい/.test(n.textContent)) __FC.toast++; }); __toastObs.observe(document.getElementById('toasts'), { childList: true }); }
+        const fake = { type: 'fake', cont: c, pos: P.pos.clone().add(G.U.V(0, 0.3, -2.5)) };
+        G.game.spillChest(fake);
+        return { inv: G.InvUI.isOpen(), pending: G.Haul.pending() };`);
+      const FIDS = await p.eval('JSON.stringify(__FC.ids)').then(JSON.parse);
+      check(!FC.inv && FC.pending > 0, 'nothing opens while the chest\'s things are still flying in');
+      await p.until('G.InvUI.isOpen()', 20000).catch(() => {});
+      const FO = await ev(`
+        const P = G.player, b = G.Haul.boxes.find((x) => x.mine), tag = document.querySelector('#inv-ui .iv-conthead .iv-full');
+        return { opens: G.Haul.fullOpens - __FC.o0, inv: G.InvUI.isOpen(), src: G.Inv.openSrc === b, cont: !!b && G.Inv.openCont === b.cont, pending: G.Haul.pending(), toast: __FC.toast,
+          tag: tag ? tag.textContent : '', inBox: b ? __FC.ids.filter((id) => b.cont.items.some((o) => o.id === id)).length : 0, cells: document.querySelectorAll('#inv-ui [data-where="cont"]').length };`);
+      console.log('     ', JSON.stringify(FO));
+      check(FO.opens === 1 && FO.inv && FO.src && FO.cont, 'a chest into a full bag opens the box on the screen at once');
+      check(FO.pending === 0, 'it opens once the chest\'s things have come in');
+      check(FO.toast === 0 && /バッグがいっぱい/.test(FO.tag) && /2点/.test(FO.tag), `the full bag is said, and the screen shows it (${FO.tag})`);
+      check(FO.inBox === 2 && FO.cells >= 2, 'what did not fit lies on the box\'s side');
+      if (OUT) { await sleep(400); await p.shot(path.join(OUT, 'haul_full_open.png')); }
+      // swap there: a thing of the bag into the box, the dearest of the box into the bag
+      const SW = await ev(`
+        const P = G.player, IV = G.Inv, b = G.Haul.boxes.find((x) => x.mine), out = P.bag.items[P.bag.items.length - 1];
+        const want = b.cont.items.find((o) => o.id === __FC.ids[0]);
+        IV.remove(P.bag, out); IV.remove(b.cont, want); IV.put(P.bag, want); IV.put(b.cont, out); IV.changed(P.bag); IV.changed(b.cont);
+        return { inBag: P.bag.items.includes(want), outInBox: b.cont.items.includes(out) };`);
+      check(SW.inBag && SW.outInBox, `things can be swapped there (${JSON.stringify(SW)})`);
+      if (OUT) { await sleep(300); await p.shot(path.join(OUT, 'haul_full_swapped.png')); }
+      await p.eval('G.InvUI.close(); G.ui.clearScreen && G.ui.clearScreen(); G.game.state = "playing"; 1');
+      await p.frames(5);
+      const CL = await ev(`
+        const b = G.Haul.boxes.find((x) => x.mine);
+        return { box: !!b, left: b ? b.cont.items.map((o) => o.id) : [], tag: b ? b.fullTag || null : null, inv: G.InvUI.isOpen(), opens: G.Haul.fullOpens - __FC.o0 };`);
+      check(CL.box && CL.left.includes(FIDS[1]) && !CL.tag && !CL.inv && CL.opens === 1, `closed: what was left stays in the box by the gates (${JSON.stringify(CL)})`);
+      if (OUT) {
+        await p.eval(`(() => { const b = G.Haul.boxes.find((x) => x.mine), P = G.player; P.pos.set(b.pos.x, b.pos.y, b.pos.z + 3.2); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.25; })(); 1`);
+        await p.frames(8); await sleep(300); await p.shot(path.join(OUT, 'haul_full_box.png'));
+      }
+    }
     const errs = p.errs || [];
     check(!errs.length, 'no errors on the page ' + errs.slice(0, 2).join(' | ').slice(0, 300));
   } catch (e) { console.error(e); fails.push(String(e)); }

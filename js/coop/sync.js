@@ -687,7 +687,10 @@
       return null;
     };
     const kindName = (k) => { if (k === 'hall') return '👑 守護者の間'; const T = G.Areas.TYPES[k]; return T ? `${T.icon} ${T.name}` : k; };
-    const standing = () => [...K.players.values()].filter((p) => !p.dead);
+    // those the gate waits for: everyone who is not down. (One's own entry in K.players is never told that one is down - core.js handlers.p
+    // leaves it be - so for oneself it is the player that is asked. Counted as standing while down, the host could never be 'at the gate',
+    // and the rest of the room could not go on without it)
+    const standing = () => [...K.players.values()].filter((p) => !(p.id === K.id ? P.dead : p.dead));
     // the guardian's hall opens the same way: everyone in front of its door first (an unseen wall until then)
     const hallZ = (w) => (w.ledgeZ ? w.ledgeZ - 1 : w.arenaD - 2);
     const hallDoor = (w) => {

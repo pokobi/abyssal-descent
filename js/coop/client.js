@@ -192,6 +192,10 @@
       let v = r.coins;
       Object.defineProperty(r, 'coins', { get: () => v, set: (x) => { const paid = x < v; v = x; soon(paid); }, enumerable: true, configurable: true });
     };
+    // (a free first use spent - the workshop's re-roll, the shop's stock: meta.js M.useFree - moves no coins, yet is as good as a payment:
+    // it goes at once too. Left to the next look, a page closed within the quarter second came back with it unspent, the piece's re-roll
+    // count one short)
+    if (G.Meta && G.Meta.useFree) { const uf = G.Meta.useFree; G.Meta.useFree = function () { const r = uf.apply(this, arguments); if (r) soon(true); return r; }; }
     setInterval(() => { if (K.live) { try { watchRun(GM.run); saveMe(); } catch (e) { console.error(e); } } }, 250);
     window.addEventListener('pagehide', () => { if (K.live) { try { saveMe(true); } catch (e) { /* going anyway */ } } });
     K.handlers.area = function (m) {

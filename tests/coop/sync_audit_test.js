@@ -338,7 +338,9 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       if (rh) rec('3.reroll.host-paid', 'own', rh.cost1 > 0 && rh.c1 === rh.c0 - rh.cost1, "the host's first reroll is paid (no meta of its own)", rh, null);
       else rec('3.reroll.host', 'own', true, 'the host wears nothing to reroll (a mage with no meta armour)', null, null, 'info');
       const mf = await both('return G.game.run.metaFree || null;');
-      rec('3.metaFree', 'own', !mf[0] && mf[1] && mf[1].forge === 1, 'the free reroll is spent on the guest only (GM.run.metaFree)', mf[0], mf[1]);
+      // (spent, it notes the area it was spent in: free again in the next area - meta.js M.useFree)
+      const fa = await g.eval('G.game.area');
+      rec('3.metaFree', 'own', !mf[0] && mf[1] && mf[1].forge === fa, 'the free reroll is spent on the guest only, in this area (GM.run.metaFree: the area it was spent in)', mf[0], mf[1], 'the guest in area ' + fa);
       // ---- what the host draws of the guest's armour, broken, mended, taken off ----
       if (rg) {
         const sl = rg.slot;

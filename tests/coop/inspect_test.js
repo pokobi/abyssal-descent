@@ -18,7 +18,11 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', rc = () => Array.from({ length: 8 }, () => AL[Math.floor(Math.random() * AL.length)]).join('');
 const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.volume = 0; } catch (e) {}
   G.game.debug = true;
-  window.play = () => { if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } return 1; };
+  // (the players of this test are pages of one browser, so of one save, and the hall's kit of a class is the save's (hallkit.js): a page
+  // takes up the kit another page of the save has written, dealt anew - and only the kit's own pieces, so what dress() put on is gone.
+  // Here each page is a player of its own: it keeps what it has in hand)
+  if (G.Lobby) G.Lobby.redeal = () => {};
+  window.play =() => { if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } return 1; };
   window.ovText = () => { const o = document.getElementById('status-overlay'); return o && !o.classList.contains('hidden') ? o.textContent.replace(/\\s+/g, ' ') : ''; };
   window.card = (c) => { const e = document.querySelector('.fr-card[data-c="' + c + '"]'); return e ? e.textContent.replace(/\\s+/g, ' ') : ''; };
   // (what a snapshot says, as the ids the other side should see)
@@ -66,8 +70,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await a.until("G.Coop.role === 'guest' && G.Coop._inRoom && G.Coop.hall", 60000);
     await a.eval(PREP);
     await b.until('G.Coop.players.size === 2', 15000).catch(() => {});
-    await b.eval('play(); dress()'); await a.eval('play(); dress()');
-    await b.until("document.querySelectorAll('#coop-hall .hl-p:not(.empty)').length === 2", 10000).catch(() => {});
+    await b.eval('play(); dress()'); await a.eval('play(); dress()');    await b.until("document.querySelectorAll('#coop-hall .hl-p:not(.empty)').length === 2", 10000).catch(() => {});
 
     // ---- 1. in the hall: A sees B's, from the room's list ----
     await a.until("document.querySelectorAll('#coop-hall .hl-p:not(.empty)').length === 2", 10000).catch(() => {});
@@ -106,9 +109,12 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await c.until("G.Coop.role === 'guest' && G.Coop._inRoom && G.Coop.hall", 60000);
     await c.eval(PREP); await c.eval('play()');
     await c.until('G.Coop.players.size === 3', 10000).catch(() => {});
+    // (what C is to see is what B carries when C asks: the same as A saw, B having kept it - PREP)
+    const wantC = await b.eval('ids(G.Coop.Inspect.snap())');
     await c.eval('G.Coop.Inspect.open(0); 1');
     await c.until('!!G.Coop.Inspect.last', 8000).catch(() => {});
-    check(await c.eval('seen(G.Coop.Inspect.last)') === want1, 'a phone (C) sees the same of B');
+    { const gotC = await c.eval('seen(G.Coop.Inspect.last)');
+      check(gotC === wantC && wantC === want1, 'a phone (C) sees the same of B' + (gotC === wantC && wantC === want1 ? '' : ' - B carries ' + wantC + ' / C sees ' + gotC + ' / A saw ' + want1)); }
     await shot(c, 'progress_2_inspect_hall_phone.png', 844, 390, true);
     await c.until("(() => { const b = document.getElementById('insp-close'); return !!b && b.getBoundingClientRect().height > 0; })()", 5000).catch(() => {});
     const btn = await J(c, "const b = document.getElementById('insp-close'), r = b ? b.getBoundingClientRect() : {}, o = document.getElementById('status-overlay'); return { w: r.width, h: r.height, in: r.right <= innerWidth && r.bottom <= innerHeight && r.left >= 0 && r.top >= 0, open: G.Coop.Inspect.isOpen(), ov: o.className + ' ' + (o.getAttribute('style') || ''), st: G.game.state, vw: innerWidth + 'x' + innerHeight };");

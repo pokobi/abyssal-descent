@@ -192,13 +192,17 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await shot(c, 'progress_19_late_in_run.png');
 
     // ---- 9. back after a reload: what it had a moment before ----
+    // (the host's foes held still meanwhile, as sync_audit does: one that falls in these moments pays C its share, and C comes back with
+    // those coins too - rightly. What is compared is what C had as it went, read in the same breath as the reload)
+    await b.eval('G.game.dev = Object.assign({}, G.game.dev, { freeze: true }); 1');
     await c.eval("G.game.run.coins = 777; G.game.run.metaFree = { forge: 1 }; 1");
     await sleep(700);
-    await c.eval('window.__old = 1; G.Coop.rejoin(); 1');
+    const left = JSON.parse(await c.eval("(() => { const r = JSON.stringify({ coins: G.game.run.coins, free: G.game.run.metaFree }); window.__old = 1; G.Coop.rejoin(); return r; })()"));
     await c.until('!window.__old && window.G && G.Coop && G.Coop.live && !!G.game.run && !G.game.run.lobby && G.Coop.fpOk !== undefined', 120000);
     await c.booted(); await c.eval(PREP);
     const rj = await J(c, "return { coins: G.game.run.coins, free: G.game.run.metaFree, runs: G.save.data.records.runs, en: G.game.enrage.lv, gs: G.game.run.gateSeen, fp: G.Coop.fpOk };");
-    check(rj.fp && rj.coins === 777 && rj.free && rj.free.forge === 1, 'back in after a reload: the coins and the free reroll spent as they were a moment before ' + JSON.stringify(rj));
+    check(rj.fp && rj.coins === left.coins && rj.free && rj.free.forge === 1, 'back in after a reload: the coins and the free reroll spent as they were a moment before ' + JSON.stringify(rj) + ' (as it went: ' + JSON.stringify(left) + ')');
+    await b.eval('G.game.dev = Object.assign({}, G.game.dev, { freeze: false }); 1');
     check(rj.runs === runs0 + 1 && rj.en === 4 && JSON.stringify(rj.gs) === JSON.stringify(hs.gs), 'and the run not counted again, the enrage and the gates seen as the host has them ' + JSON.stringify([rj.runs, rj.en]));
     for (const p of [a, b, c]) await p.close();
 

@@ -80,6 +80,13 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     // the guest opens it: no screen; the host hands the guest all of it (game.js GM.spillChest, sync.js ctake / cgive)
     const open = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; it.opened = true; it.openAnim = 0; if (G.Coop.role === 'host') it.cont = G.Inv.chestLoot(it.tier); G.game.spillChest(it); })(); 1`);
     const items = (pg, i) => pg.eval(`(() => { const it = G.world.interactables[${i}]; return it.cont ? it.cont.items.length : -1; })()`);
+    // opens chest i on page pg and counts what flies out of it to that player (to the bag or, if it is full, to the box: haul.js H.beads)
+    const spilled = async (pg, i) => {
+      const got = "(G.Haul.beads.me + G.Haul.beads.box)", m0 = +(await pg.eval(got));
+      await open(pg, i);
+      await pg.until(`${got} > ${m0}`, 5000).catch(() => {});
+      return +(await pg.eval(got)) - m0;
+    };
     if (ng) {
       const m0 = +(await g.eval('G.Haul.beads.me'));
       await open(g, ng[0]);
@@ -100,11 +107,9 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       check(ch1.length === a0 + 1 && cg1.length === b0 + 1 && ch1[ch1.length - 1][0] === cg1[cg1.length - 1][0], `the map bought by the ${who}: the chest is on both sides, at the same place in the list`);
       const i = cg1[cg1.length - 1] && cg1[cg1.length - 1][0];
       const other = pg === g ? h : g;
-      await open(other, i);
-      await other.until('G.InvUI.isOpen()', 5000).catch(() => {});
-      const n = await items(other, i);
-      check(n > 0, `the ${pg === g ? 'host' : 'guest'} searches the ${who}'s chest and finds things in it (${n})`);
-      await other.eval('G.InvUI.close(); 1');
+      // (opened the new way, as above: no screen, what is in it flies to the one who opened it - counted by the beads that fly, haul.js)
+      const n = await spilled(other, i);
+      check(n > 0 && !(await other.eval('G.InvUI.isOpen()')), `the ${pg === g ? 'host' : 'guest'} opens the ${who}'s chest: no screen, its things fly to them (${n})`);
       await sleep(500);
     }
     // ---- the casino's chest lottery (rooms2.js), drawn by the guest: a chest, then a mimic ----
@@ -126,11 +131,8 @@ const MUTE = "try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       const ch1 = JSON.parse(await chests(h)), cg1 = JSON.parse(await chests(g));
       check(ch1.length === a0 + 1 && cg1.length === b0 + 1 && ch1[ch1.length - 1][0] === cg1[cg1.length - 1][0], 'the lottery\'s chest is on both sides, at the same place in the list');
       const i = cg1[cg1.length - 1] && cg1[cg1.length - 1][0];
-      await open(g, i);
-      await g.until('G.InvUI.isOpen()', 5000).catch(() => {});
-      const n = await items(g, i);
-      check(n > 0, `the guest searches it and finds things in it (${n})`);
-      await g.eval('G.InvUI.close(); 1');
+      const n = await spilled(g, i);
+      check(n > 0 && !(await g.eval('G.InvUI.isOpen()')), `the guest opens it: no screen, its things fly to the guest (${n})`);
       await sleep(500);
     }
     {

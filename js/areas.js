@@ -604,6 +604,9 @@
         } else if (r < 0.70) {
           // a skill you don't have yet (an item once you have them all)
           const sk = r < 0.40 && U.pick(G.SKILLS.filter((x) => !x.ult && !P.skills.some((s) => s && s.id === x.id)));
+          // (every slot full: which to give up is asked; turned down, the box goes back and its price with it, as a shelf's goods are not bought)
+          const back = () => { GM.run.coins += cost(160); G.ui.toastSmall(`🎁 箱を返した（${cost(160)}🪙 戻った）`); };
+          if (sk && !P.freeSkill()) return { sub: () => GM.giveSkill(sk.id, { onKeep: back, keepSub: `箱を返す・${cost(160)}🪙 は戻る` }) };
           if (sk) GM.giveSkill(sk.id);
           else { const it = U.pick(G.ITEMS.filter((x) => !x.noLoot && G.RARITY[x.rarity].tier >= 1)); P.addItem(it.id, 1); G.ui.itemCard(it, '[謎の箱]'); }
         } else {

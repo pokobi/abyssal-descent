@@ -80,7 +80,9 @@ const SHOTS = process.env.SHOTS || '';
     await p.gameFor(0.3);
     await shot(p, 'progress_guide_03_range_mark');
     await step('range', "goTo(19.2, -7, -Math.PI / 2, -0.05);");
-    await p.eval('goTo(24, -7, -Math.PI / 2, -0.05)'); await p.gameFor(0.3);
+    // (turned to the nearest standing target, 10 m off: straight down the lane stands the 60 m one, which the spread of a gun fired from
+    // the hip hit or missed by luck in the burst below - the shooting goal was then left undone and every goal after it with it)
+    await p.eval("(() => { const O = G.Lobby.LAYOUT.origin, d = G.Lobby.dummies().filter((t) => !t.mover).sort((a, b) => a.pos.x - b.pos.x)[0]; const dx = d.pos.x - (24 + O.x), dz = d.pos.z - (-7 + O.z); return goTo(24, -7, Math.atan2(-dx, -dz), -0.05); })()"); await p.gameFor(0.3);
     await shot(p, 'progress_guide_04_shoot');
     await step('shoot', "await btn(0, 600); await btn(2, 900); await key('KeyR');");
     await step('melee', "await key('Digit2'); await wait(400); await key('Digit3'); await wait(600); await btn(0, 120); await wait(500); kd('KeyR'); await wait(500); ku('KeyR');");
@@ -180,6 +182,8 @@ const SHOTS = process.env.SHOTS || '';
     check(/戻る/.test(await p.eval("document.querySelector('#screens #hs-back').textContent")), 'a page: its button goes 戻る (back to the list)');
     await shot(p, 'progress_guide_12_list_page');
     await p.eval("G.Lobby.closeUI(); G.Lobby.open('training'); 1"); await sleep(250);
+    // (the station's menu waited for: drawn a moment late on a busy machine, its option was looked for before it was there)
+    await p.until("[...document.querySelectorAll('#screens .hs-opt')].some((c) => /最初から/.test(c.textContent))", 8000).catch(() => {});
     await p.eval("[...document.querySelectorAll('#screens .hs-opt')].find((c) => /最初から/.test(c.textContent)).click(); play()"); await p.gameFor(0.4);
     const g1 = await J('return { s: gs(), seen: Object.keys(G.save.data.guide.seen).length };');
     check(g1.s.step === 'look' && !g1.s.end && g1.seen === 0, 'again from the start: the first goal, the notes forgotten ' + JSON.stringify(g1));

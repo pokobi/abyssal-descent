@@ -1890,11 +1890,43 @@
     const d = G.MELEE_BY_ID[it.id]; G.ui.toastSmall(`${d.icon} ${d.name} を${quiet ? '装備した' : '拾った'}`);
     return true;
   };
-  GM.giveSkill = function (id) {
-    if (G.SKILL_BY_ID[id] && G.SKILL_BY_ID[id].ult) { P.skills[0] = G.abilities.makeSlot(id); G.ui.itemCard(G.SKILL_BY_ID[id], `[${G.input.skillKey(0)} アルティメット]`); return; }
-    const i = P.freeSkill() || P.skills.length - 1;
-    P.skills[i] = G.abilities.makeSlot(id);
-    G.ui.itemCard(G.SKILL_BY_ID[id], `[${G.input.skillKey(i)}]`);
+  // a skill (or an ultimate) given - an event's gift, a box's contents. Into a free slot as it comes; with every slot full (an ultimate
+  // already held) the choice of which to give up, or none (GM.skillSwap). o: { onKeep (turned down: nothing taken), onTaken(i), keepSub }.
+  // Returns true when it went in at once, false when the choice is up
+  GM.giveSkill = function (id, o) {
+    o = o || {};
+    const def = G.SKILL_BY_ID[id]; if (!def) return true;
+    const card = (i) => { G.ui.itemCard(def, def.ult ? `[${G.input.skillKey(0)} アルティメット]` : `[${G.input.skillKey(i)}]`); if (G.ui.buildAbilityRow) G.ui.buildAbilityRow(); G.ui.refreshItems(); if (o.onTaken) o.onTaken(i); };
+    const free = def.ult ? (P.skills[0] ? undefined : 0) : P.freeSkill();
+    if (free !== undefined) { P.skills[free] = G.abilities.makeSlot(id); card(free); return true; }
+    GM.skillSwap(id, { trade: !def.ult, onPick: (i) => card(i), onKeep: o.onKeep, keepSub: o.keepSub });
+    return false;
+  };
+  // ---------------- a skill with no room for it ----------------
+  // One screen for every way a skill or an ultimate comes with every slot full (a shelf, a 刻石, an event's gift): the new one beside the
+  // ones held, effects and levels shown; one pressed gives its slot up, or none (the gift is then not taken - what that means is the
+  // caller's: onKeep). Time stands as for the shop's choices (state 'modal'). o: { title, why, keepLabel, keepSub, trade (the one given
+  // up is taken in for coins, G.Pawn), onPick(i, old) (the slot holds the new one now), onKeep() }
+  GM.skillSwap = function (id, o) {
+    o = o || {};
+    const def = G.SKILL_BY_ID[id]; if (!def) return;
+    const ult = !!def.ult, slots = ult ? [0] : P.skills.map((s, i) => i).filter((i) => i > 0 && P.skills[i]);
+    const cur = ult && P.skills[0];
+    GM.state = 'modal'; I.exitLock(); G.ui.showInteract(null);
+    const end = (fn) => { if (fn) fn(); if (GM._keepModal) { GM._keepModal = false; return; } GM.resume(); };
+    G.ui.skillSwap({ def, nw: G.abilities.makeSlot(id), slots,
+      title: o.title || (ult ? '🌟 アルティメットを入れ替える？' : '🔮 スキルの枠がいっぱい'),
+      why: o.why || (ult ? `${def.icon} <b>${def.name}</b> を使うには、今の ${cur.def.icon} <b>${cur.def.name}</b> を手放す。手放したアルティメットは戻らない${cur.lv ? '（強化したレベルも消える）' : ''}。`
+        : `${def.icon} <b>${def.name}</b> を覚えるには、今のスキルを一つ手放す（${G.input.skillKey(0)}はアルティメット専用）。`),
+      keepLabel: o.keepLabel, keepSub: o.keepSub, trade: !!o.trade,
+      pick: (i) => end(() => {
+        const old = P.skills[i];
+        if (o.trade && old && G.Pawn) G.Pawn.tradeIn(old);
+        P.skills[i] = G.abilities.makeSlot(id);
+        if (G.ui.buildAbilityRow) G.ui.buildAbilityRow();
+        if (o.onPick) o.onPick(i, old);
+      }),
+      keep: () => end(o.onKeep) });
   };
 
   // ---------------- buff choices ----------------
@@ -2620,17 +2652,15 @@
       if (o.kind === 'ult') {
         const give = () => { P.skills[0] = G.abilities.makeSlot(ob.id); P.skills[0].cd = 20; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); done(); };
         const cur = P.skills[0]; if (!cur) return give();
-        // (there is one ultimate slot: what you have goes for good - asked first, not swapped on one press)
-        const lv = cur.lv ? ` Lv${cur.lv + 1}` : '';
-        return modal('🌟 アルティメットを入れ替える？', `今の ${cur.def.icon} <b>${cur.def.name}${lv}</b> を手放して、${ob.icon} <b>${ob.name}</b> に入れ替える。<br>手放したアルティメットは戻らない${cur.lv ? '（強化したレベルも消える）' : ''}。`, [
-          { icon: ob.icon, label: `入れ替える（${o.free ? '無料' : U.fmt(o.price) + '🪙'}）`, sub: ob.desc || '', onPick: give },
-          { icon: '✖', label: 'やめる（購入しない）', sub: `${cur.def.icon} ${cur.def.name} のまま`, onPick: () => {} },
-        ]);
+        // (there is one ultimate slot: what you have goes for good - asked first, not swapped on one press; turned down, nothing is bought)
+        const price = o.free ? '無料' : U.fmt(o.price) + '🪙';
+        return GM.skillSwap(ob.id, { keepLabel: 'やめる（購入しない）', keepSub: `${cur.def.icon} ${cur.def.name} のまま・お金は払わない`, why: `${ob.icon} <b>${ob.name}</b>（${price}）を使うには、今の ${cur.def.icon} <b>${cur.def.name}</b> を手放す。手放したアルティメットは戻らない${cur.lv ? '（強化したレベルも消える）' : ''}。`,
+          onPick: () => { P.skills[0].cd = 20; done(); } });
       }
       if (o.kind === 'skill') {
         const free = P.freeSkill();
         if (free) { P.skills[free] = G.abilities.makeSlot(ob.id); return done(); }
-        return modal('交換するスキルスロットを選択', `${ob.icon} <b>${ob.name}</b> を装備するスロットを選んでください（${G.input.skillKey(0)}はアルティメット専用）。`, P.skills.map((s, i) => [s, i]).filter(([, i]) => i > 0).map(([s, i]) => ({ icon: s.def.icon, label: G.input.skillKey(i) + ': ' + s.def.name + (G.abilities.lvText(s) ? ' ' + G.abilities.lvText(s) : ''), sub: G.Pawn.tradeText(s), onPick: () => { G.Pawn.tradeIn(s); P.skills[i] = G.abilities.makeSlot(ob.id); done(); } })));
+        return GM.skillSwap(ob.id, { trade: true, keepLabel: 'やめる（購入しない）', keepSub: 'お金は払わない', why: `${ob.icon} <b>${ob.name}</b>（${o.free ? '無料' : U.fmt(o.price) + '🪙'}）を覚えるには、今のスキルを一つ手放す。手放すスキルは換金される。`, onPick: () => done() });
       }
       if (o.kind === 'attachment') {
         const ok = G.weapons.gunsInOrder().concat(ob.slot === 'core' && P.melee ? [P.melee] : []).map((pw) => [pw, P.weapons.indexOf(pw)]).filter(([pw]) => G.attOk(ob, pw)); // (a 属性コア fits the melee weapon too)

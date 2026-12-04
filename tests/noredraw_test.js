@@ -141,6 +141,12 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await p.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });
     await run({ name: 'key settings reset', open: '', press: '#kc-reset', look: "G.save.data.settings.keys ? Object.keys(G.save.data.settings.keys).length : -1", scroll: 'end' });
     await run({ name: 'a choice asked again', open: "play(); G.game.state = 'modal'; window.__ch = (n) => G.ui.choice('テスト', '回 ' + n, [{ icon: '1', label: '押す ' + n, onPick: () => __ch(n + 1) }, { icon: '2', label: '別', onPick: () => {} }], () => {}); __ch(0); 1", press: '.choice', look: T('.choice b') });
+    // ---- a skill coming with every slot full (game.js GM.skillSwap): the choice asked again for another skill is the same screen, its
+    // buttons the same nodes, the new skill's card brought up to date
+    const SKS = "G.SKILLS.filter((s) => !s.ult && !s.mythic).map((s) => s.id)";
+    await redraw({ name: 'a skill choice asked again', open: `play(); { const P = G.player, ids = ${SKS}; for (let i = 1; i < 5; i++) P.skills[i] = G.abilities.makeSlot(ids[i]); G.game.skillSwap(ids[6], { trade: true }); } 1`,
+      act: `G.game.skillSwap(${SKS}[7], { trade: true }); 1`, keep: '#c-cancel', look: T('.skp-new .nm') });
+    await p.eval('play(); 1');
     // ---- the boon pick: a reroll
     await run({ name: 'boon pick reroll', open: "play(); G.game.run.coins = 99999; G.game.offerBuffs(false); 1", press: '#bs-reroll', look: T('.card .c-name'), after: 400 });
     // ---- the workbenches of a run

@@ -59,33 +59,66 @@ const PORT = +process.env.COOP_PORT || 9993;
     await p.eval("window.dispatchEvent(new MouseEvent('mouseup', { button: 3, bubbles: true })); 1"); await frame(); await sleep(400);
     check((await cd4()) > 0, 'the mouse\'s thumb button casts the fourth skill');
     await p.eval("G.player.skills.forEach((k) => { if (k) { k.cd = 0; if (k.maxCharges) k.charges = k.maxCharges; } }); 1");
-    // swapped in the inventory: the last dragged onto the first
+    // swapped in the inventory: the last dragged onto the first, by the real mouse (CDP Input) on a screen of a PC's size (the headless
+    // window's own 480x300 left the skill row below its bottom edge, where nothing can be dropped)
+    await p.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(400);
     await p.eval("G.InvUI.open(null); 1"); await sleep(700);
-    const sw = await J(`(() => {
-      const a = document.querySelector('#inv-ui .iv-sk[data-sk="4"]'), b = document.querySelector('#inv-ui .iv-sk[data-sk="1"]'); if (!a || !b) return 'no boxes';
-      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), ax = ra.left + ra.width / 2, ay = ra.top + ra.height / 2, bx = rb.left + rb.width / 2, by = rb.top + rb.height / 2;
-      const ev = (t, x, y, el) => (el || window).dispatchEvent(new PointerEvent(t, { pointerId: 1, button: 0, buttons: t === 'pointerup' ? 0 : 1, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'mouse' }));
-      ev('pointerdown', ax, ay, a); ev('pointermove', (ax + bx) / 2, (ay + by) / 2); ev('pointermove', bx, by); ev('pointerup', bx, by);
-      return 'ok'; })()`);
-    await sleep(300);
+    const B = await J(`(() => { const a = document.querySelector('#inv-ui .iv-sk[data-sk="4"]'), b = document.querySelector('#inv-ui .iv-sk[data-sk="1"]'); if (!a || !b) return null;
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return [ra.left + ra.width / 2, ra.top + ra.height / 2, rb.left + rb.width / 2, rb.top + rb.height / 2]; })()`);
+    let sw = 'no boxes', ghostOk = false;
+    if (B) {
+      const M = (type, x, y, buttons) => p.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
+      await M('mouseMoved', B[0], B[1], 0); await sleep(60); await M('mousePressed', B[0], B[1], 1); await sleep(60);
+      for (let k = 1; k <= 6; k++) { await M('mouseMoved', B[0] + (B[2] - B[0]) * k / 6, B[1] + (B[3] - B[1]) * k / 6, 1); await sleep(40); }
+      // (the held copy: inside the screen, as wide as the box it came from, nothing of it spilt below)
+      ghostOk = await J(`(() => { const g = document.querySelector('#inv-ui .iv-ghost.iv-sk'), b = document.querySelector('#inv-ui .iv-sk[data-sk="4"]'); if (!g) return false;
+        const r = g.getBoundingClientRect(), rb = b.getBoundingClientRect(); return Math.abs(r.width - rb.width) < 2 && g.scrollHeight <= r.height + 2 && getComputedStyle(g).display === 'flex'; })()`);
+      if (process.env.SLOT5_SHOTS) await p.shot(process.env.SLOT5_SHOTS + '/inv_drag_holding.png');
+      await M('mouseReleased', B[2], B[3], 0); await sleep(300);
+      if (process.env.SLOT5_SHOTS) await p.shot(process.env.SLOT5_SHOTS + '/inv_drag_after.png');
+      sw = 'ok';
+    }
     const cols = await J("document.querySelectorAll('#inv-ui .iv-sks > .iv-sk').length");
     s = await st();
     check(sw === 'ok' && s.ids[1] === SK[3] && s.ids[4] !== SK[3] && s.ids[4] !== null, `the inventory swaps the last with the first (${sw}; ${s.ids.join(', ')})`);
+    check(ghostOk, 'the skill held in the inventory is drawn as its box (laid out, nothing spilt)');
     check(cols === 6, `the inventory's skill row holds five slots and the pile driver (${cols})`);
     await p.eval("G.InvUI.close(); G.ui.clearScreen(); G.game.state = 'playing'; 1"); await frame();
     // every slot full: a stone asks which slot to give up, the fourth skill's among them
     await p.eval(`G.SkillStone.learn('${SK[4]}', () => {}, { src: 'shrine' }); 1`); await sleep(300);
-    const opts = await J("[...document.querySelectorAll('#screens .choice')].map((e) => e.textContent)");
+    const opts = await J("[...document.querySelectorAll('#screens .skp-slot')].map((e) => e.textContent)");
     check(opts.length === 4 && opts.some((t) => t.includes('サイド1')), `full: the stone offers the four skill slots, the fourth's key among them (${opts.length})`);
     const before4 = (await st()).ids[4];
-    await p.eval("[...document.querySelectorAll('#screens .choice')].find((e) => e.textContent.includes('サイド1')).click(); 1"); await sleep(300);
+    await p.eval("[...document.querySelectorAll('#screens .skp-slot')].find((e) => e.textContent.includes('サイド1')).click(); 1"); await sleep(300);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     s = await st();
     check(s.ids[4] === SK[4] && !s.ids.includes(before4), `full: the slot given up takes the new skill (${s.ids.join(', ')})`);
-    // full: a skill given (a reward) replaces the last slot, no sixth appears
-    await p.eval(`G.game.giveSkill('${SK[2]}'); 1`); await frame();
+    // full: a skill an event gives (the peddler's box, its draw held on a skill) is not put over a slot unasked: the choice comes up, the
+    // new skill beside the four held with their levels; 入れ替えない keeps all four and gives the box's price back; a slot picked is the
+    // only one that changes (and no sixth appears)
+    const box = async () => {
+      await p.eval(`(() => { G.ui.clearScreen(); G.game.state = 'playing'; G.game.run.coins = 5000; const keep = Math.random; Math.random = () => 0.3;
+        try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); document.querySelector('#screens .choice').click(); } finally { Math.random = keep; } })(); 1`);
+      await sleep(400);
+      return J(`(() => { const s = document.querySelector('#screens .skp'); return { up: !!s, state: G.game.state, slots: s ? [...s.querySelectorAll('.skp-slot')].map((e) => +e.dataset.i) : [], lv: s ? s.querySelectorAll('.skp-own .lv').length : 0,
+        nw: s ? (s.querySelector('.skp-new .nm') || {}).textContent || '' : '', desc: s ? s.querySelectorAll('.sc-d').length : 0, coins: G.game.run.coins }; })()`);
+    };
+    const held = (await st()).ids;
+    let bx = await box();
+    check(bx.up && bx.state === 'modal' && JSON.stringify(bx.slots) === '[1,2,3,4]' && bx.lv === 4 && bx.desc === 5 && !!bx.nw, `full: an event's skill asks which slot to give up - the new one and the four held, levels and effects shown (${JSON.stringify(bx)})`);
+    if (process.env.SLOT5_SHOTS) await p.shot(process.env.SLOT5_SHOTS + '/swap_pc.png');
     s = await st();
-    check(s.n === 5 && s.ids[4] === SK[2], `full: a skill given replaces the last slot (${s.ids.join(', ')})`);
+    check(JSON.stringify(s.ids) === JSON.stringify(held), `full: nothing replaced while it asks (${s.ids.join(', ')})`);
+    await p.eval("document.querySelector('#screens .skp #c-cancel').click(); 1"); await sleep(300);
+    s = await st();
+    const back = await J('G.game.run.coins');
+    check(JSON.stringify(s.ids) === JSON.stringify(held) && back === 5000 && !(await J("!!document.querySelector('#screens .skp')")), `full: 入れ替えない keeps all four, the box's price back (${s.ids.join(', ')} · ${back}🪙)`);
+    bx = await box();
+    const nwId = await J(`(() => { const n = (document.querySelector('#screens .skp-new .nm') || {}).firstChild; const t = n ? n.textContent.trim() : ''; const d = G.SKILLS.find((x) => x.name === t); return d ? d.id : t; })()`);
+    await p.eval("document.querySelector('#screens .skp-slot[data-i=\"2\"]').click(); 1"); await sleep(400);
+    s = await st();
+    check(s.n === 5 && s.ids[2] === nwId && s.ids[1] === held[1] && s.ids[3] === held[3] && s.ids[4] === held[4] && s.ids[0] === held[0], `full: the slot picked takes the event's skill, the others as they were (${held.join(', ')} → ${s.ids.join(', ')})`);
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
 
     // 3. saved and resumed with the fourth skill (levels too)
     await p.eval('G.player.skills[4].lv = 2; 1');
@@ -145,6 +178,17 @@ const PORT = +process.env.COOP_PORT || 9993;
       const k = G.player.skills[4]; k.cd = 0; if (k.maxCharges) k.charges = k.maxCharges; el.dispatchEvent(new PointerEvent('pointerdown', o)); setTimeout(() => el.dispatchEvent(new PointerEvent('pointerup', o)), 150); return 1; })()`);
     await sleep(900);
     check(tapped && (await m.eval('(() => { const k = G.player.skills[4]; return k.cd > 0 || (k.maxCharges && k.charges < k.maxCharges); })()')), 'phone: a tap on the fourth skill\'s tile casts it');
+    // phone: the same choice when an event gives a skill with every slot full; it fits the screen and a tap on a slot takes it
+    await m.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: false }); await sleep(300); await m.eval('window.__mobile.layout(); 1'); await sleep(400);
+    await m.eval(`(() => { const P = G.player; for (let i = 1; i < 5; i++) if (!P.skills[i]) P.skills[i] = G.abilities.makeSlot(${JSON.stringify(SK)}.find((id) => !P.skills.some((s) => s && s.id === id))); G.game.run.coins = 5000; G.ui.clearScreen(); G.game.state = 'playing';
+      const keep = Math.random; Math.random = () => 0.3; try { G.Areas.runEvent({ ev: G.Areas.EVENTS.find((e) => e.id === 'peddler') }); document.querySelector('#screens .choice').click(); } finally { Math.random = keep; } })(); 1`);
+    await sleep(500);
+    const mb = JSON.parse(await m.eval(`JSON.stringify((() => { const s = document.querySelector('#screens .skp'); if (!s) return { up: false }; const r = s.getBoundingClientRect(), b = s.querySelector('#c-cancel').getBoundingClientRect(); return { up: true, slots: s.querySelectorAll('.skp-slot').length, inW: r.left >= -1 && r.right <= innerWidth + 1, state: G.game.state, ids: G.player.skills.map((k) => k && k.id) }; })())`));
+    if (process.env.SLOT5_SHOTS) await m.shot(process.env.SLOT5_SHOTS + '/swap_phone.png');
+    check(mb.up && mb.slots === 4 && mb.inW && mb.state === 'modal', `phone: an event's skill with every slot full asks the same way, within the screen's width (${JSON.stringify(mb)})`);
+    const tk = await m.eval(`(() => { const el = document.querySelector('#screens .skp-slot[data-i="3"]'); el.scrollIntoView({ block: 'center' }); el.click(); return 1; })()`); await sleep(400);
+    const after = JSON.parse(await m.eval('JSON.stringify(G.player.skills.map((k) => k && k.id))'));
+    check(tk && after[3] !== mb.ids[3] && after[1] === mb.ids[1] && after[2] === mb.ids[2] && after[4] === mb.ids[4], `phone: the slot tapped takes it, the others stay (${mb.ids.join(', ')} → ${after.join(', ')})`);
     check(!m.errs.length, 'phone: no errors' + (m.errs.length ? ': ' + m.errs.slice(-2).join(' | ').slice(0, 300) : ''));
   } catch (e) { check(false, 'crashed: ' + (e && e.message || e)); }
   finally { ch.close(); srv.close(); }

@@ -1244,6 +1244,30 @@
     if (cancel) s.querySelector('#c-cancel').onclick = () => { G.sfx.ui('click'); cancel(); };
   };
 
+  // ---------------- a skill coming with no room for it (game.js GM.skillSwap) ----------------
+  // The new skill's card beside the ones held, each with its effects and level as the status screen shows them; a held one pressed gives
+  // its slot up, the button at the foot keeps them all (Esc presses it: game.js). o: { def, nw (the new skill's slot), slots (indices
+  // of P.skills on offer), title, why, keepLabel, keepSub, trade, pick(i), keep() }. Built once: nothing in it changes while it is up
+  UI.skillSwap = function (o) {
+    const SU = G.StatusUI, esc = U.esc;
+    const own = o.slots.map((i) => {
+      const sk = P.skills[i], key = G.input.skillKey(i);
+      const val = o.trade && G.Pawn ? G.Pawn.tradeText(sk) : '';
+      return `<div class="skp-slot" data-i="${i}" style="--rc:${R(sk.def.rarity)}">${SU.skillTip(sk, key)}<div class="skp-go"><b>[${esc(key)}] と入れ替える</b>${val ? `<span>${val}</span>` : ''}</div></div>`;
+    }).join('');
+    const s = UI.screen(`<div class="panel skp${o.slots.length < 2 ? ' one' : ''}">
+      <h2>${o.title}</h2>${o.why ? `<div class="skp-why">${o.why}</div>` : ''}
+      <div class="skp-body">
+        <div class="skp-new"><div class="skp-lab">手に入る${o.def.ult ? 'アルティメット' : 'スキル'}</div>${SU.skillTip(o.nw, '新')}</div>
+        <div class="skp-own"><div class="skp-lab">${o.slots.length > 1 ? '手放す枠を選ぶ' : '今のアルティメット'}</div><div class="skp-list">${own}</div></div>
+      </div>
+      <div class="skp-act">${o.keepSub ? `<span>${o.keepSub}</span>` : ''}<button class="btn" id="c-cancel">${esc(o.keepLabel || '入れ替えない')}</button></div>
+    </div>`, 'dim');
+    let done = false;
+    s.querySelectorAll('.skp-slot').forEach((el) => { el.onclick = () => { if (done) return; done = true; G.sfx.ui('select'); o.pick(+el.dataset.i); }; });
+    s.querySelector('#c-cancel').onclick = () => { if (done) return; done = true; G.sfx.ui('click'); o.keep(); };
+  };
+
   // ---------------- buff selection ----------------
   // the boon screen's markup (also built by the warm-ups: UI.warmChoice, UI.warmLayout)
   const buffCard = (b, i, n) => `<div class="card" data-i="${i}" style="--rc:${R(b.rarity)};animation-delay:${i * 0.12}s"><div class="c-rar">${G.RARITY[b.rarity].name}</div><div class="c-icon">${b.icon}${G.Elem.badge(b)}</div><div class="c-name">${U.esc(b.name)}</div><div class="c-cat">${UI.catLabel(b.cat)}${b.skill ? ` · <span class="c-own">${G.SKILL_BY_ID[b.skill].icon} ${G.SKILL_BY_ID[b.skill].name}専用</span>` : b.cat === 'pile' ? ' · <span class="c-own">🔨 パイルドライバー専用</span>' : ''}</div><div class="c-desc${b.cat === 'curse' ? ' curse' : ''}">${U.descHTML(b.desc)}</div><div class="c-stack">${n ? `所持 ${n} → ${n + 1}${b.max > 1 ? ' / 最大' + b.max : ''}` : b.max > 1 ? `最大 ${b.max} 重ね` : '重ねられない'}</div></div>`;

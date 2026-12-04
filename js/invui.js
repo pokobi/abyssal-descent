@@ -958,7 +958,10 @@
     ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
     ghost.style.setProperty('--cs', CS + 'px');
     { const b = document.createElement('b'); b.className = 'iv-binl'; b.textContent = '捨てる'; ghost.appendChild(b); } // (shown while it is over a place that takes nothing)
-    document.body.appendChild(ghost);
+    // (the screen's scale and type go with the held copy; a skill's box is laid out by the screen's own rules - out of the screen it lost
+    // them and its key, name and level spilt out below a narrow empty column)
+    { const cs = getComputedStyle(root); for (const v of ['--u', '--jp', '--cin']) { const x = cs.getPropertyValue(v); if (x) ghost.style.setProperty(v, x); } }
+    if (f.sk !== undefined) root.appendChild(ghost); else document.body.appendChild(ghost);
     drag = { f, el, ghost, gx: e.clientX - r.left, gy: e.clientY - r.top, rot: !!(f.it && f.it.rot), x: e.clientX, y: e.clientY, w0: r.width, h0: r.height, pid: e.pointerId };
     el.classList.add('iv-dragging');
     glow(f);

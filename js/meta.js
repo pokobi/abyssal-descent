@@ -532,11 +532,13 @@
     M.sayBack();
   }, 500);
 
-  // ---------------- the run's time (runclock.js): its row in the award, and a bonus for a quick run - not set yet ----------------
+  // ---------------- the run's time (runclock.js): its row in the award, and a bonus for a quick run ----------------
   // TIME_BONUS: null = no bonus: the row shows the time alone and the 功績 are as they were. Set to { max: 0.3, full: a, zero: b }
   // (seconds an area): a run of a x its areas or less is paid x(1 + max), one of b x its areas or more nothing extra, a straight line
   // between. The areas: all of them for a clear, the area reached otherwise (a fall and a run given up are paid for their pace so far).
-  M.TIME_BONUS = null;
+  // Set (2026-12-04): a minute and a half an area or less is paid in full, three and a half or more nothing extra; one measure for
+  // every difficulty
+  M.TIME_BONUS = { max: 0.3, full: 90, zero: 210 };
   M.timeBonusX = function (t, areas, B) {
     B = B === undefined ? M.TIME_BONUS : B;
     if (!B || !(areas > 0) || !(B.zero > B.full)) return 1;

@@ -108,10 +108,17 @@ const PORT = +process.env.COOP_PORT || 9841;
     check(qu.n === 4 && qu.e === 'q' && qu.t === 77, `given up: one entry (${qu.e}, ${qu.t} s)`);
 
     // ---- the bonus: not set (nothing changes); its line when it is
-    const bo = await J(p, `const M = G.Meta; const off = M.TIME_BONUS === null && M.timeBonusX(100, 10) === 1;
+    const bo = await J(p, `const M = G.Meta, set = M.TIME_BONUS; M.TIME_BONUS = null; const off = M.timeBonusX(100, 10) === 1;
       const B = { max: 0.3, full: 60, zero: 150 }; const x = [M.timeBonusX(600, 10, B), M.timeBonusX(1500, 10, B), M.timeBonusX(1050, 10, B), M.timeBonusX(300, 10, B)];
       const res = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }), t0 = res.total; M.timeBonus(res, { playT: 90 }, 1);
-      return { off, x, t0, t1: res.total, row: res.rows[res.rows.length - 1] };`);
+      M.TIME_BONUS = set;
+      // (as it is set: full at 90 s an area, nothing extra from 210 s, half way between at 150 s)
+      const live = [M.timeBonusX(900, 10), M.timeBonusX(2100, 10), M.timeBonusX(1500, 10)];
+      const r2 = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }), b2 = r2.total; M.timeBonus(r2, { playT: 60 }, 1);
+      return { off, x, t0, t1: res.total, row: res.rows[res.rows.length - 1], set, live, b2, a2: r2.total, row2: r2.rows[r2.rows.length - 1] };`);
+    check(bo.set && bo.set.max === 0.3 && bo.set.full === 90 && bo.set.zero === 210 && Math.abs(bo.live[0] - 1.3) < 1e-9 && bo.live[1] === 1 && Math.abs(bo.live[2] - 1.15) < 1e-9,
+      `the bonus as it is set: x1.3 at 90 s an area, x1 from 210 s, x1.15 at 150 s (${JSON.stringify(bo.set)} ${bo.live.map((v) => v.toFixed(2)).join(' ')})`);
+    check(bo.b2 > 0 ? (bo.a2 === Math.round(bo.b2 * 1.3) || bo.a2 > bo.b2) && bo.row2.x === 1.3 : bo.row2.x === undefined, `a quick run is paid more, and its row says by how much (${bo.b2} -> ${bo.a2}, x${bo.row2.x})`);
     check(bo.off && bo.t0 === bo.t1 && bo.row.label === 'クリアタイム' && bo.row.t === 90 && bo.row.x === undefined, 'M.TIME_BONUS = null: the row shows the time, the 功績 untouched');
     check(Math.abs(bo.x[0] - 1.3) < 1e-9 && bo.x[1] === 1 && Math.abs(bo.x[2] - 1.15) < 1e-9 && Math.abs(bo.x[3] - 1.3) < 1e-9, `once set, a straight line from x1.3 to x1 (${bo.x.map((v) => v.toFixed(2)).join(' ')})`);
 

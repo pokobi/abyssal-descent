@@ -1683,7 +1683,7 @@
     // a guardian's fall drops the 秘伝の書 where it fell (tome.js): its 秘伝 is chosen when it is picked up, apart from the boon below
     if (bossKill && G.Tome) { G.Tome.drop(GM._bossAt); GM._bossAt = null; }
     GM.rewardPending = { reward, boss: bossKill, n };
-    GM.rewardIn(500);
+    GM.rewardIn(1000); // (a second: long enough to see the gauge run down - ui.js UI.waits)
   }
   // the boon screen comes up of itself ms from now (rp: the reward it is for; none - the one pending then). The wait is shown under the
   // middle's card (ui.js UI.waits): the soonest it can come up - giveReward waits on a held banner too

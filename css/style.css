@@ -1297,18 +1297,17 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 #inv-ui .iv-strip { padding-top: max(calc(var(--u) * 20), 30px) !important; padding-bottom: max(calc(var(--u) * 20), 26px) !important; }
 #inv-ui .iv-conthead { padding-left: max(calc(var(--u) * 6), calc(26px - var(--u) * 22)); }
 /* the skills */
-#inv-ui .iv-sks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 10); }
+#inv-ui .iv-sks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--u) * 8); margin-top: max(12px, calc(var(--u) * 18)); }
 #inv-ui .iv-sk { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 5); min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; cursor: grab; }
 .iv-sk .sb { position: relative; width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--rc, #3a332a) 22%, transparent), transparent 72%), #0c0a08; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc, #3a332a) 70%, #000), 0 0 0 1px #000; }
 .iv-sk.ult .sb { box-shadow: inset 0 0 0 1px #f0c060, inset 0 0 14px rgba(240,192,96,0.3), 0 0 0 1px #000; }
 .iv-sk.empty .sb { background: rgba(0,0,0,0.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); }
 .iv-sk.empty, .iv-sk.fixed { cursor: default; }
-#inv-ui .iv-sk .sb kbd { position: absolute; z-index: 2; left: 3px; top: 3px; font-size: max(10px, calc(var(--u) * 11)); line-height: 1.15; padding: 1px 4px; min-width: 0; white-space: nowrap; max-width: calc(100% - 6px); overflow: hidden; text-overflow: clip; }
-/* (a long name: the cap runs the box's width, its face smaller, the letters closer) */
-#inv-ui .iv-sk .sb kbd:is(.kw4, .kw7, .kw9) { left: 1px; right: 1px; top: 1px; max-width: none; padding: 1px 0; text-align: center; letter-spacing: -0.05em; overflow: visible; }
-#inv-ui .iv-sk .sb kbd.kw4 { font-size: max(10px, calc(var(--u) * 10.5)); }
-/* (longer still: on two lines rather than cut) */
-#inv-ui .iv-sk .sb kbd:is(.kw7, .kw9) { font-size: max(9px, calc(var(--u) * 9.5)); letter-spacing: -0.03em; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.05; }
+/* (the key's cap hangs on the box's top edge, half above it: it never lies on the icon, and it is read at the size of the other keys;
+   a long name is shown as the HUD's short tag - invui.js skKbd) */
+#inv-ui .iv-sk .sb kbd { position: absolute; z-index: 2; left: 50%; top: 0; transform: translate(-50%, -55%); font-size: max(11px, calc(var(--u) * 13)); line-height: 1.1; padding: 1px 5px; min-width: 0; white-space: nowrap; max-width: none; overflow: visible; text-align: center; }
+#inv-ui .iv-sk .sb kbd.kw4 { font-size: max(11px, calc(var(--u) * 12)); padding: 1px 3px; letter-spacing: -0.02em; }
+#inv-ui .iv-sk .sb kbd.kw7 { font-size: max(10.5px, calc(var(--u) * 11.5)); padding: 1px 2px; letter-spacing: -0.05em; }
 .iv-sk .sic { font-size: calc(var(--u) * 34); line-height: 1; }
 .iv-sk .snm { max-width: 100%; font: 700 calc(var(--u) * 14)/1.15 var(--jp); color: #e2d6bc; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; min-height: 2.3em; }
 .iv-sk .slv { position: absolute; right: 2px; bottom: 2px; font: 700 calc(var(--u) * 11)/1 var(--cin); color: #d8c8a4; padding: 2px 3px 1px; background: rgba(6,5,4,0.85); }
@@ -2364,20 +2363,60 @@ html.m #loot-feed div { font-size: 11px; padding: 1px 6px; }
 /* ---- shapes (inventory.js IV.cellsOf / c.mask): an odd-shaped relic cut to its cells, its drawing over them and its outline in its
    rarity's colour; a bag of its own shape, dark where it has no cell and outlined in gold ---- */
 .iv-it.iv-shp { border: 0; box-shadow: none; display: block;
-  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--rc) 16%, transparent), transparent 75%), linear-gradient(170deg, #2a2219, #110d09 85%); }
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--rc) 24%, transparent), transparent 78%), linear-gradient(170deg, color-mix(in srgb, var(--rc) 20%, #282019), color-mix(in srgb, var(--rc) 9%, #120e0a) 85%); }
 .iv-it.iv-shp::before, .iv-it.iv-shp::after { display: none; }
 .iv-shp .iv-art { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; overflow: visible; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.65)); }
-.iv-shp .iv-sol { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
-.iv-shp .iv-sol path { fill: none; stroke: color-mix(in srgb, var(--rc) 78%, #000); stroke-width: 3; stroke-linejoin: miter; }
-.iv-shp:hover .iv-sol path { stroke: color-mix(in srgb, var(--rc) 60%, #fff); }
+.iv-shp .iv-sol { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; overflow: visible; }
+/* (the outline is drawn on the cut's edge, so half of each stroke shows: the rarity's colour 2.5 px, a dark line 1.5 px inside it - as
+   the frame of a box-shaped thing) */
+.iv-shp .iv-sol path { fill: none; stroke: color-mix(in srgb, var(--rc) 86%, #000); stroke-width: 5; stroke-linejoin: miter; }
+.iv-shp .iv-sol path.iv-solu { stroke: rgba(0,0,0,0.62); stroke-width: 8; }
+.iv-shp:hover .iv-sol path:not(.iv-solu) { stroke: color-mix(in srgb, var(--rc) 58%, #fff); }
 #inv-ui .iv-it.iv-shp.iv-sel { box-shadow: none; }
-#inv-ui .iv-it.iv-shp.iv-sel .iv-sol path { stroke: #fff4d6; stroke-width: 5; }
+#inv-ui .iv-it.iv-shp.iv-sel .iv-sol path:not(.iv-solu) { stroke: #fff4d6; stroke-width: 7; }
+#inv-ui .iv-it.iv-shp.iv-sel .iv-sol path.iv-solu { stroke: var(--rc); stroke-width: 12; }
 .iv-shp .iv-tl { z-index: 2; }
 .iv-ghost.iv-shp { box-shadow: none; }
 .iv-grid .iv-hole { position: absolute; z-index: 0; pointer-events: none; background: repeating-linear-gradient(135deg, #0b0907 0 5px, #070504 5px 10px); box-shadow: inset 0 0 8px #000; }
 .iv-grid .iv-bagol { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; overflow: visible; }
 .iv-grid .iv-bagol path { fill: none; stroke: rgba(214,178,106,0.75); stroke-width: 2; }
 #inv-ui .iv-grid.iv-shaped { box-shadow: none; border-color: transparent; background-color: rgba(7,6,5,0.5); }
+/* ---- a thing in a grid at a glance (box-shaped; the odd shapes above): its cells on a ground of its rarity's colour, clearly
+   lighter than an empty cell; a frame of that colour 2 px wide with a dark line inside and out, so two things side by side always
+   part; its numbers on small dark plates in the corners, clear of the picture. The same on the dragged copy (on the page's body) ---- */
+:is(#inv-ui .iv-grid, body) > .iv-it:not(.iv-shp) { border: 2px solid color-mix(in srgb, var(--rc) 84%, #000);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.62), inset 0 0 calc(var(--cs, 56px) * 0.4) color-mix(in srgb, var(--rc) 18%, transparent), 0 0 0 1px rgba(0,0,0,0.75); }
+:is(#inv-ui .iv-grid, body) > .iv-it.k-gear { background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--rc) 26%, transparent), transparent 72%), linear-gradient(170deg, color-mix(in srgb, var(--rc) 22%, #1f1a14), color-mix(in srgb, var(--rc) 9%, #100d0a) 88%); }
+:is(#inv-ui .iv-grid, body) > .iv-it.k-val { background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYBAMAAAASWSDLAAAAHlBMVEXRtmkAAAC0smfy7Hj//wD/f39/f3//AAAAAAAAAAAXfXNHAAAACHRSTlMNAAMDAQICARPfrhEAAABJSURBVHja1cyxDYAwDAXRky0GADFAUtGGDcIGYQOPwP5VhPTxDpxefZgNJOCyJs5GTeycibj9EbBWEgvdP7AS8tfbOKwLby5lAst2IIG5N1RdAAAAAElFTkSuQmCC") 0 0 / 24px 24px, radial-gradient(ellipse 85% 75% at 50% 38%, rgba(206,152,62,0.26), transparent 74%), linear-gradient(160deg, color-mix(in srgb, var(--rc) 20%, #33240f), color-mix(in srgb, var(--rc) 7%, #140e07)); }
+:is(#inv-ui .iv-grid, body) > .iv-it.k-use { background: radial-gradient(ellipse 90% 80% at 45% 35%, rgba(112,62,38,0.24), transparent 70%), linear-gradient(160deg, color-mix(in srgb, var(--rc) 20%, #2a1810), color-mix(in srgb, var(--rc) 7%, #120a06)); }
+#inv-ui .iv-grid > .iv-it:not(.iv-shp):hover { border-color: color-mix(in srgb, var(--rc) 55%, #fff); }
+#inv-ui .iv-grid > .iv-it.iv-fit:not(.iv-shp) { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.62), 0 0 0 2px #6ef08a; }
+#inv-ui .iv-grid > .iv-it[style*="--rc:#ff4a1a"]:not(.iv-shp) { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.62), inset 0 0 calc(var(--cs, 56px) * 0.4) rgba(255,74,26,0.22), 0 0 0 1px #c81e14; }
+#inv-ui .iv-grid > .iv-it.iv-sel:not(.iv-shp) { border-color: #fff4d6; box-shadow: 0 0 0 2px var(--rc), 0 0 18px color-mix(in srgb, var(--rc) 65%, transparent), inset 0 0 0 1px rgba(0,0,0,0.55); z-index: 3; }
+body > .iv-it.iv-ghost:not(.iv-shp) { box-shadow: 0 10px 28px rgba(0,0,0,0.75), 0 0 0 1px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(0,0,0,0.62); }
+/* (held where it cannot go: the copy in hand is edged in the red of the cells under it, its colours dimmed) */
+.iv-ghost.iv-nofit:not(.iv-out) { outline: 2px solid #ff5a4a; outline-offset: 1px; filter: saturate(0.5) brightness(0.75); }
+.iv-ghost.iv-nofit.iv-shp .iv-sol path:not(.iv-solu) { stroke: #ff5a4a; stroke-width: 8; }
+/* (the numbers: a dark plate each, the type a little larger) */
+:is(#inv-ui .iv-grid, body) > .iv-it .iv-tl { left: 2px; top: 2px; font-size: max(11px, calc(var(--cs, 56px) * 0.19)); }
+:is(#inv-ui .iv-grid, body) > .iv-it:is(.k-val, .k-use) .iv-tl { left: calc(clamp(8px, calc(var(--cs, 44px) * 0.31), 15px) + 1px); }
+:is(#inv-ui .iv-grid, body) > .iv-it .iv-tr { right: 2px; top: 2px; }
+:is(#inv-ui .iv-grid, body) > .iv-it :is(.iv-val, .iv-def, .iv-n) { padding: 0.16em 0.3em 0.1em; border-radius: 2px; background: rgba(9,7,5,0.82); box-shadow: 0 0 0 1px rgba(0,0,0,0.4); }
+:is(#inv-ui .iv-grid, body) > .iv-it .iv-n { font-size: max(12px, calc(var(--cs, 56px) * 0.24)); }
+.iv-shp .iv-tl .iv-val { padding: 0.16em 0.3em 0.1em; border-radius: 2px; background: rgba(9,7,5,0.82); }
+/* (no name: the picture in the middle; its worth or defence in the bottom corner where the name would be, so that the top keeps only
+   the kind's tab and the count, and a thing one cell wide keeps its picture clear) */
+:is(#inv-ui .iv-grid, body) > .iv-it.iv-noname .iv-ic { margin-top: 0; }
+:is(#inv-ui .iv-grid, body) > .iv-it.iv-noname.one .iv-ic { top: calc(var(--cs, 56px) * -0.06); }
+:is(#inv-ui .iv-grid, body) > .iv-it.iv-noname:not(.iv-shp) .iv-tl { top: auto; bottom: 2px; left: 2px; }
+:is(#inv-ui .iv-grid, body) > .iv-it.iv-noname.t-armor:not(.iv-shp) .iv-tl { bottom: calc(max(3px, var(--cs, 56px) * 0.055) + 6px); }
+/* (a phone: the cells are smaller, so are the plates' type) */
+html.m :is(#inv-ui .iv-grid, body) > .iv-it .iv-tl { left: 1px; top: 1px; font-size: max(10px, calc(var(--cs) * 0.23)); }
+html.m :is(#inv-ui .iv-grid, body) > .iv-it:is(.k-val, .k-use) .iv-tl { left: calc(clamp(8px, calc(var(--cs, 44px) * 0.31), 15px) + 1px); }
+html.m :is(#inv-ui .iv-grid, body) > .iv-it.iv-noname:not(.iv-shp) .iv-tl { top: auto; bottom: 1px; left: 1px; }
+html.m :is(#inv-ui .iv-grid, body) > .iv-it .iv-tr { right: 1px; top: 1px; }
+html.m :is(#inv-ui .iv-grid, body) > .iv-it .iv-n { font-size: max(11px, calc(var(--cs) * 0.28)); }
+html.m :is(#inv-ui .iv-grid, body) > .iv-it :is(.iv-val, .iv-def, .iv-n) { padding: 0.1em 0.2em 0.05em; }
 .cls-bag { display: flex; align-items: center; gap: 14px; margin: 4px 0 2px; }
 .cls-bag svg { flex: none; max-width: 100%; height: auto; }
 .cls-bag rect { fill: color-mix(in srgb, var(--cc, #c9a45c) 30%, #2a2219); stroke: color-mix(in srgb, var(--cc, #c9a45c) 70%, #000); stroke-width: 1; }

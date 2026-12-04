@@ -101,6 +101,39 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     const Q = (s) => `document.querySelector(${JSON.stringify(s)})`;
     const T = (s) => `[...document.querySelectorAll(${JSON.stringify(s)})].map((e) => e.textContent.trim()).join('|')`;
 
+    // ---- the bag screen (invui.js): its parts are patched in place (patch / G.ui.morph); the hover card and the right-click menu are one
+    // element each, their lines brought up to date (G.ui.put)
+    const BAG = "play(); G.enemies.clear(); G.player.hp = G.player.stats.maxHp; { const IV = G.Inv, P = G.player; P.bag.items = []; IV.changed(P.bag); for (const id of ['v_ring', 'v_chalice', 'v_scepter', 'r_keys', 'v_coinold']) IV.put(P.bag, IV.make('valuable', id, 1)); IV.put(P.bag, IV.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 2)); const r = P.bag.items.find((o) => o.id === 'v_ring'); r.x = P.bag.cols - 1; r.y = P.bag.rows - 1; IV.changed(P.bag); G.game.state = 'playing'; G.InvUI.open(null); } 1";
+    await run({ name: 'bag: kind filter', open: BAG, root: '#inv-ui .iv-screen', press: '#inv-ui .iv-kf button', pick: "!e.classList.contains('on')", look: "document.querySelector('#inv-ui .iv-screen').dataset.kf", scroll: 'none' });
+    await run({ name: 'bag: a thing chosen', open: '', root: '#inv-ui .iv-screen', press: '#inv-ui .iv-grid[data-grid="bag"] .iv-it', pick: "!e.classList.contains('iv-sel')", look: T('#inv-ui .ivc-nm'), scroll: 'none', after: 500 });
+    await run({ name: 'bag: tidy-up', open: '', root: '#inv-ui .iv-screen', press: '#iv-sort', look: "G.player.bag.items.map((o) => o.x + ',' + o.y).join(' ')", scroll: 'none' });
+    await run({ name: 'bag: tab to the status', open: '', root: '#inv-ui', press: '#inv-ui .iv-tabs [data-tab]', pick: "e.dataset.tab === 'stat'", look: 'G.InvUI.tab()', scroll: 'none' });
+    await run({ name: 'bag: tab back to the things', open: '', root: '#inv-ui', press: '#inv-ui .iv-tabs [data-tab]', pick: "e.dataset.tab === 'inv'", look: 'G.InvUI.tab()', scroll: 'none' });
+    await p.eval("G.Inv.setNoPick('valuable', 'v_bone', true); G.Inv.setNoPick('valuable', 'v_shard', true); G.InvUI.close(); 1");
+    await run({ name: 'bag: the list of things not picked up', open: BAG, root: '#inv-ui .iv-screen', press: '#inv-ui [data-npt]', look: "!!document.querySelector('#inv-ui .iv-npl')", scroll: 'none' });
+    await p.eval("G.Inv.setNoPick('valuable', 'v_bone', false); G.Inv.setNoPick('valuable', 'v_shard', false); 1");
+    const at = (sel, i) => `(() => { const e = document.querySelectorAll(${JSON.stringify(sel)})[${i}], r = e.getBoundingClientRect(); return { e, x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`;
+    await redraw({ name: 'bag: the hover card drawn again', open: BAG + `; { const a = ${at('#inv-ui .iv-pt', 0)}; a.e.dispatchEvent(new MouseEvent('mouseenter', { clientX: a.x, clientY: a.y })); } 1`, root: '.iv-tip',
+      act: `{ const a = ${at('#inv-ui .iv-pt', 2)}; a.e.dispatchEvent(new MouseEvent('mouseenter', { clientX: a.x, clientY: a.y })); } 1`, keep: '.ivt-h', look: T('.iv-tip .ivt-h') });
+    await redraw({ name: 'bag: the menu opened on another thing', open: BAG + `; { const a = ${at('#inv-ui .iv-grid[data-grid="bag"] .iv-it', 0)}; a.e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: a.x, clientY: a.y, bubbles: true })); } 1`, root: '.iv-menu',
+      act: `{ const a = ${at('#inv-ui .iv-grid[data-grid="bag"] .iv-it', 1)}; a.e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: a.x, clientY: a.y, bubbles: true })); } 1`, keep: '[data-i="0"]', look: "document.querySelector('.iv-menu').style.left + ',' + document.querySelector('.iv-menu').style.top" });
+    // the status tab scrolled, then the screen drawn again by a change in the bag (a pickup): the pane, its nodes and its scroll stay
+    {
+      await p.eval(BAG); await p.frames(3); await sleep(300);
+      await p.eval("(() => { const b = [...document.querySelectorAll('#inv-ui .iv-tabs [data-tab]')].find((e) => e.dataset.tab === 'stat'); b.click(); return 1; })()"); await p.frames(3); await sleep(300);
+      const pre = await J("const st = document.getElementById('iv-st'), k = st && st.firstElementChild; if (!st) return { err: 1 }; st.scrollTop = 160; window.__st = { st, k }; return { top: st.scrollTop, h: st.scrollHeight - st.clientHeight };");
+      await shot('bag: status tab scrolled', 'a');
+      await p.eval("G.Inv.put(G.player.bag, G.Inv.make('valuable', 'v_beads', 1)); G.Inv.changed(G.player.bag); 1"); await p.frames(4); await sleep(400);
+      const post = await J("const st = document.getElementById('iv-st'); return { same: st === __st.st, kept: !!__st.k && __st.k.isConnected && st.contains(__st.k), top: st.scrollTop };");
+      await shot('bag: status tab scrolled', 'b');
+      const ok = !pre.err && pre.top > 0 && post.same && post.kept && Math.abs(post.top - pre.top) <= 2;
+      check(ok, `bag: the status tab drawn again by a pickup: pane kept ${post.same}, its first part kept ${post.kept}, scroll ${pre.top}->${post.top} (of ${pre.h})`);
+      rows.push(['bag: status tab drawn again', ok ? 'ok' : 'NG', '']);
+      await p.eval("(() => { const b = [...document.querySelectorAll('#inv-ui .iv-tabs [data-tab]')].find((e) => e.dataset.tab === 'inv'); b && b.click(); return 1; })()");
+    }
+    // (closed, the game takes the screen back a moment later - the resume's own screen: waited for, so the next case opens on a clear page)
+    await p.eval('G.InvUI.close(); play(); 1'); await sleep(800); await p.eval('play()');
+
     // ---- the menus of the game
     await redraw({ name: 'pause drawn again', open: "play(); G.game.state = 'paused'; G.ui.pause(); 1", act: 'G.ui.pause(); 1', keep: '#p-resume' });
     await run({ name: 'settings tab', open: "play(); G.game.state = 'paused'; G.ui.settings(() => G.ui.pause()); 1", press: '.set-tab', pick: "!e.classList.contains('on')", look: T('.set-tab.on') });
@@ -158,6 +191,9 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'phone: parts bench raise', open: "play(); const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.game.run.coins = 99999; P.weapons = [G.weapons.make('a_ranger')]; P.wIdx = 0; G.weapons.switchTo(0); G.Parts.open(true); 1", press: '#pb-raise', look: 'G.player.weapons[0].def.rarity' });
     await run({ name: 'phone: pawn counter tab', open: "play(); G.Pawn.tab = 'all'; G.Pawn.open(); 1", press: '.pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.pw-tab.on'), top0: true });
     await run({ name: 'phone: codex item', open: "play(); G.game.state = 'paused'; G.codex.open(() => G.ui.pause()); 1", press: '.cx-item', pick: "!e.classList.contains('sel')", look: T('#cx-detail .cd-name') });
+    await run({ name: 'phone: bag, a weapon chosen', open: BAG, root: '#inv-ui .iv-screen', press: '#inv-ui .iv-wbox[data-wslot], #inv-ui .iv-wbox[data-melee]', look: T('#inv-ui .ivc-nm'), after: 400 });
+    await run({ name: 'phone: bag, a thing chosen', open: '', root: '#inv-ui .iv-screen', press: '#inv-ui .iv-grid[data-grid="bag"] .iv-it', pick: "!e.classList.contains('iv-sel')", look: T('#inv-ui .ivc-nm'), scroll: 'none', after: 500 });
+    await p.eval('G.InvUI.close(); play(); 1');
     await run({ name: 'phone: key settings slot', open: "play(); G.game.state = 'paused'; G.ui.keyConfig(() => G.ui.pause()); 1", press: '.kc-btn', look: T('.kc-btn.wait') });
   } catch (e) { console.error(e); fails.push(String(e.message || e)); }
   finally { ch.close(); srv.close(); }

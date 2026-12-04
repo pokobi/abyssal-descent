@@ -12,7 +12,7 @@
   const IV = G.Inv, U = G.U;
   const UIV = (G.InvUI = {});
   let CS = 56, PCS = 56, CCS = 56, SC = 1;
-  let root = null, P = null, GM = null, drag = null, tip = null, menu = null, sweep = null;
+  let root = null, P = null, GM = null, drag = null, tip = null, menu = null, menuEl = null, sweep = null;
   // The screen is built once and kept. Closing parks it (fully transparent and let through by the pointer, its styles, layout and
   // paint kept) and every render patches in only what changed (G.ui.morph), so an opening or a change in the bag no longer builds and
   // lays out the whole screen. The Tab view and the looting view are two screens; the one not in use is kept off the page, so the
@@ -266,19 +266,36 @@
   // the thing chosen (its card on the right): where it lies and its uid, as the cells carry them
   let sel = null, cardHtml = '';
   const isSel = (where, uid) => !!sel && sel.where === where && sel.uid === String(uid);
+  // does a name go on one line across a thing this wide (the name's type size as css .iv-nm sets it: PC / phone)
+  function nameFits(name, wpx, cell) {
+    const fs = window.G_MOBILE ? Math.max(9.5, cell * 0.24) : Math.max(11, cell * 0.19);
+    let em = 0; for (const c of String(name)) em += c.charCodeAt(0) > 0xff ? 1.02 : 0.62;
+    return em * fs + fs * 0.7 + 6 <= wpx;
+  }
+  // a worth on its plate: shortened (1.2k) where the cell is too narrow for it whole, left off where even that would be cut (the card has it)
+  function numTag(n, wpx, cell) {
+    const fs = window.G_MOBILE ? Math.max(10, cell * 0.23) : Math.max(11, cell * 0.19), fits = (t) => t.length * 0.66 * fs + fs * 0.6 + 4 <= wpx;
+    let t = U.fmt(n);
+    if (!fits(t) && n >= 1000) t = (n / 1000).toFixed(n >= 9950 ? 0 : 1).replace(/\.0$/, '') + 'k';
+    return fits(t) ? `<em class="iv-val">${t}</em>` : '';
+  }
   function itemEl(it, where, cell) {
     cell = cell || CS;
     const d = IV.def(it); if (!d) return '';
     const [w, h] = IV.size(it);
-    const one = w === 1 && h === 1, ic = Math.round((w === 1 || h === 1 ? 0.5 : 0.6) * Math.min(w, h) * cell);
+    const one = w === 1 && h === 1;
+    // the name only where it is read whole on one line under the picture (two cells wide or more); a narrow thing shows its picture
+    // and its rarity, its name in the card / the hover card
+    const named = cell >= 34 && w >= 2 && nameFits(d.name, w * cell - 3, cell);
+    const ic = Math.round((named ? (h === 1 ? 0.5 : 0.6) : w === 1 || h === 1 ? 0.62 : 0.66) * Math.min(w, h) * cell);
     const ench = it.ench && it.ench.length ? `<i class="iv-ench">${'✦'.repeat(it.ench.length)}</i>` : '';
     const fit = it.type === 'att' && attFits(it);
     const dur = it.type === 'armor' ? durBar(it) : '';
     const np = IV.noPick(it);
-    const tl = it.type === 'armor' ? `<em class="iv-def">🛡${d.def}</em>` : it.type === 'valuable' ? `<em class="iv-val">${U.fmt(IV.value(it))}</em>` : '';
+    const tl = it.type === 'armor' ? `<em class="iv-def">🛡${d.def}</em>` : it.type === 'valuable' ? numTag(IV.value(it), w * cell - 3, cell) : '';
     // (an element's badge rides in the top right, before the count: anywhere lower it sat on the name)
     const tr = `${G.Elem.badge(G.Elem.itemTag(it), 'in')}${it.n > 1 ? `<b class="iv-n">${it.n}</b>` : ''}${ench}${np ? `<b class="iv-npm" title="今後は拾わない">${NP_SVG}</b>` : ''}`;
-    const small = cell < 34 ? ' iv-noname' : '';
+    const small = named ? '' : ' iv-noname';
     if (IV.shaped(it)) return shapedEl(it, where, cell, d, w, h, np);
     return `<div class="iv-it t-${it.type} ${UIV.kindCls(it)}${one ? ' one' : ''}${w === 1 ? ' w1' : ''}${small}${fit ? ' iv-fit' : ''}${it.broken ? ' iv-broken' : ''}${np ? ' iv-np' : ''}${isSel(where, it.uid) ? ' iv-sel' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};--cs:${cell}px;left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px">
       <span class="iv-ic" style="font-size:${ic}px">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</span>${tl ? `<span class="iv-tl">${tl}</span>` : ''}${tr ? `<span class="iv-tr">${tr}</span>` : ''}${fit ? '<b class="iv-fitb">装着可</b>' : ''}<span class="iv-nm">${U.esc(d.name)}</span>${dur}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>`;
@@ -306,7 +323,7 @@
     const p = shapePath(it, it.rot, cell), c0 = IV.cellsOf(it)[0];
     const art = artSvg(d, 'iva' + d.id + '_').replace('<svg class="iv-art"', `<svg class="iv-art" style="${artCss(it, it.rot, cell)}"`);
     return `<div class="iv-it iv-shp t-${it.type} ${UIV.kindCls(it)}${np ? ' iv-np' : ''}${isSel(where, it.uid) ? ' iv-sel' : ''}" data-uid="${it.uid}" data-where="${where}" style="--rc:${R(d.rarity)};--cs:${cell}px;left:${it.x * cell}px;top:${it.y * cell}px;width:${w * cell - 3}px;height:${h * cell - 3}px;clip-path:path(evenodd,'${p}')">`
-      + `${art}<svg class="iv-sol" width="${w * cell - 3}" height="${h * cell - 3}"><path d="${p}"/></svg>`
+      + `${art}<svg class="iv-sol" width="${w * cell - 3}" height="${h * cell - 3}"><path class="iv-solu" d="${p}"/><path d="${p}"/></svg>`
       + `<span class="iv-tl" style="left:${c0[0] * cell + 4}px;top:${c0[1] * cell + 3}px"><em class="iv-val">${U.fmt(IV.value(it))}</em>${np ? `<b class="iv-npm" title="今後は拾わない">${NP_SVG}</b>` : ''}</span></div>`;
   }
   // a held odd-shaped thing: its cut, drawing and outline made again for the cell size and turn it is held at
@@ -314,7 +331,7 @@
     const [bw, bh] = IV.baseSize(it), [w, h] = rot ? [bh, bw] : [bw, bh], p = shapePath(it, rot, cell);
     el.style.clipPath = `path(evenodd,'${p}')`;
     const a = el.querySelector('.iv-art'); if (a) a.setAttribute('style', artCss(it, rot, cell));
-    const o = el.querySelector('.iv-sol'); if (o) { o.setAttribute('width', w * cell - 3); o.setAttribute('height', h * cell - 3); o.firstChild.setAttribute('d', p); }
+    const o = el.querySelector('.iv-sol'); if (o) { o.setAttribute('width', w * cell - 3); o.setAttribute('height', h * cell - 3); o.querySelectorAll('path').forEach((q) => q.setAttribute('d', p)); }
     const t = el.querySelector('.iv-tl'); if (t) { const c0 = IV.cellsOf(it, rot)[0]; t.style.left = c0[0] * cell + 4 + 'px'; t.style.top = c0[1] * cell + 3 + 'px'; }
   }
   // armour durability: a thin bar along the bottom of the cell (green > amber > red)
@@ -405,21 +422,25 @@
     out.push(`<div class="iv-wbox mel${isSel('w:m', 0) ? ' iv-sel' : ''}" data-melee="1" style="--rc:${R(md.rarity)}"><div class="iv-wh"><kbd>${G.K('w3')}</kbd><span class="wnm"><b style="color:${R(md.rarity)}">${U.esc(md.name)}${G.Elem.badge(m, 'in')}</b><small>${U.esc(md.cat || '')}${md.id === (G.BARE_MELEE || 'fists') ? '・素手' : mfx.length ? ' · ' + U.esc(mfx[0]) : ''}</small></span><span class="wdps"><b>${Math.round(mv.dps)}</b><small>DPS</small></span></div>${pv('melee', md)}${MB ? '' : `<div class="iv-mrow">${meleeCore(m)}${mst}</div>`}</div>`);
     return out.join('');
   }
-  // a skill box's key cap: a long key name ("サイド1", "CTRL", "ホイールクリック") gets a smaller face so it is read whole
-  const skKbd = (key) => {
-    const t = String(key || ''), w = [...t].reduce((a, c) => a + (c.charCodeAt(0) > 0xff ? 2 : 1), 0);
-    return `<kbd${w > 7 ? ' class="kw9"' : w > 4 ? ' class="kw7"' : w > 2 ? ' class="kw4"' : ''}>${U.esc(t).replace(/([^\x00-\xff])(?=[0-9A-Za-z↑↓])/g, '$1<wbr>')}</kbd>`; // (a break offered before the number: サイド / 1)
+  // a skill box's key cap, hung on the box's top edge (over no part of the icon): the key's name, a long one ("ホイールクリック") as
+  // the HUD's short tag (M3), so it is read whole at a size that reads
+  const skKbd = (act) => {
+    const wd = (t) => [...t].reduce((a, c) => a + (c.charCodeAt(0) > 0xff ? 2 : 1), 0);
+    let t = String(G.input.keyName(act) || '');
+    if (wd(t) > 8 && G.input.tagName) t = String(G.input.tagName(act) || t);
+    const w = wd(t);
+    return `<kbd${w > 5 ? ' class="kw7"' : w > 3 ? ' class="kw4"' : ''}>${U.esc(t)}</kbd>`;
   };
   function skillBoxes() {
     const A = G.abilities, out = [];
     P.skills.forEach((sk, i) => {
-      const key = G.input.skillKey(i);
+      const key = 'skill' + (i + 1);
       if (!sk) { out.push(`<div class="iv-sk empty${i === 0 ? ' ult' : ''}" data-sk="${i}"><span class="sb">${skKbd(key)}</span><span class="snm dim">空き</span><span class="sst">—</span></div>`); return; }
       const ready = A.ready(sk), st = sk.maxCharges ? `${sk.charges}/${sk.maxCharges}` : ready ? 'READY' : `${Math.ceil(sk.cd)}s`;
       out.push(`<div class="iv-sk${i === 0 ? ' ult' : ''}" data-sk="${i}" style="--rc:${R(sk.def.rarity)}"><span class="sb">${skKbd(key)}<span class="sic">${sk.def.icon}${G.Elem.badge(sk.def)}</span><span class="slv">${A.lvHTML(sk)}</span></span><span class="snm">${U.esc(sk.def.name)}</span><span class="sst${ready ? ' ok' : ''}">${st}</span></div>`);
     });
     const pi = P.pileInfo();
-    out.push(`<div class="iv-sk fixed" data-sk="pile" style="--rc:var(--gold2)"><span class="sb">${skKbd(G.input.keyName('crouch'))}<span class="sic">🔨</span><span class="slv">Lv${pi.lvl + 1}</span></span><span class="snm">パイル</span><span class="sst${P.pileReady() ? ' ok' : ''}">${P.pileReady() ? 'READY' : Math.ceil(P.pileCd) + 's'}</span></div>`);
+    out.push(`<div class="iv-sk fixed" data-sk="pile" style="--rc:var(--gold2)"><span class="sb">${skKbd('crouch')}<span class="sic">🔨</span><span class="slv">Lv${pi.lvl + 1}</span></span><span class="snm">パイル</span><span class="sst${P.pileReady() ? ' ok' : ''}">${P.pileReady() ? 'READY' : Math.ceil(P.pileCd) + 's'}</span></div>`);
     return out.join('');
   }
   // the contracted mercenary under the skills: Lv, HP (with the locked part), XP. Hover for the full numbers.
@@ -1009,6 +1030,8 @@
       if (IV.shaped(drag.f.it)) hl.style.clipPath = `path(evenodd,'${shapePath(drag.f.it, drag.rot, t.cs)}')`;
       t.grid.appendChild(hl);
     }
+    // (the held copy lies over the cells it would take: where it cannot go it says so itself, edged in the red of those cells)
+    drag.ghost.classList.toggle('iv-nofit', !!(t && t.grid && drag.f.it && !kp && !canDrop(t)));
     root.querySelectorAll('.iv-eq').forEach((n) => n.classList.toggle('hover', !!(t && t.eq === n.dataset.eq)));
     root.querySelectorAll('.iv-as').forEach((n) => n.classList.toggle('hover', !!(t && t.as === n.dataset.as)));
     { const hw = t && (t.wslot !== undefined ? t.wslot : (t.as && drag.f.it && drag.f.it.type === 'att' ? +t.as.split(':')[0] : undefined)); root.querySelectorAll('[data-wslot]').forEach((n) => n.classList.toggle('hover', hw !== undefined && hw === +n.dataset.wslot)); }
@@ -1267,8 +1290,9 @@
   }
   function popMenu(opts, e) {
     if (menu) { menu.remove(); menu = null; }
-    menu = document.createElement('div'); menu.className = 'iv-menu';
-    menu.innerHTML = opts.map(([l], i) => `<div data-i="${i}">${l}</div>`).join('');
+    // (one menu element, its lines brought up to date in place each time it opens: G.ui.put)
+    menu = menuEl || (menuEl = document.createElement('div')); menu.className = 'iv-menu';
+    G.ui.put(menu, opts.map(([l], i) => `<div data-i="${i}">${l}</div>`).join(''));
     menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px';
     root.appendChild(menu);
     { const r = menu.getBoundingClientRect(); if (r.bottom > innerHeight - 4) menu.style.top = Math.max(4, e.clientY - r.height) + 'px'; if (r.right > innerWidth - 4) menu.style.left = Math.max(4, innerWidth - r.width - 4) + 'px'; } // (kept on screen: the parts row sits low)
@@ -1318,7 +1342,7 @@
     if (!html) return;
     if (!tip) { tip = document.createElement('div'); tip.className = 'iv-tip'; document.body.appendChild(tip); }
     tip.classList.toggle('wide', !!wide);
-    tip.innerHTML = html;
+    G.ui.put(tip, html); // (the same nodes where the next card has the same lines: no new card on every hover)
     tip.style.display = 'block'; placeTip(e);
   }
   function placeTip(e) { if (!tip) return; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(4, Math.min(innerWidth - w - 8, e.clientX + 16)) + 'px'; tip.style.top = Math.max(4, Math.min(innerHeight - h - 8, e.clientY + 12)) + 'px'; }

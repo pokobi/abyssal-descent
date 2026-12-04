@@ -48,19 +48,24 @@
     R2['setup_' + kind](c);
   };
 
-  // ---------------- roadside merchant before a boss: talk to buy; what guards you (鎧板, 鉄皮の薬, 透明薬, 清めの水: one or two of each) and two throwables ----------------
+  // ---------------- roadside merchant before a boss: talk to buy; what guards you (鎧板, 鉄皮の薬, 透明薬, 清めの水: one or two of each), two throwables and one treatment ----------------
+  R2.TREAT = { frac: 0.3, base: 120, perArea: 16 };
   R2.setupRoadMerchant = function () {
     const w = G.world; if (!w.roadMerchant) return;
     const guard = G.ITEMS.filter((x) => x.sub === 'guard');
     const gren = U.shuffle(G.ITEMS.filter((x) => x.cat === 'grenade')).slice(0, 2);
     const stock = [...guard.map((it) => ({ it, n: U.randi(1, 2) })), ...gren.map((it) => ({ it, n: 1 }))].map((s) => Object.assign(s, { price: GM.price(s.it.price * 1.15) }));
     if (G.Run.revivesAllowed() && Math.random() < 0.08) stock.push({ revive: true, n: 1, price: Math.round(GM.revivePrice() * 1.15 / 10) * 10 });
+    // the one healing coins buy: a treatment here, once on each guardian's road - R2.TREAT.frac of max HP (回復量 laid on it as on any healing;
+    // the figure shown is the one given), for R2.TREAT.base + R2.TREAT.perArea x the area, the shop's prices laid on it (GM.price)
+    let treated = false;
+    const treatAmt = () => P.stats.maxHp * R2.TREAT.frac * Math.max(0, 1 + (P.stats.healMul || 0));
     if (w.stoneVendor && !w._vendSign) { w._vendSign = true; const sp = w.stoneVendor.pos; G.Props.label(w, '🗿 交換石機', sp.x, sp.y + 2.6, sp.z, Math.PI / 2, 3.4, { color: '#d8ffd0' }); }
     // the ancient stone machine: drop coins in, wares roll out (no one tends it)
     const stoneNpc = (def, pos, ev) => w.interactables.push({ type: 'npc', ev, pos: w.stoneVendor.pos.clone(), model: null, used: false });
     (w.stoneVendor ? stoneNpc : npc)(G.ENEMY_BY_ID.shaman_normal, w.roadMerchant, {
       id: 'roadshop', npc: w.stoneVendor ? '古の交換石機' : '道端の薬売り', icon: w.stoneVendor ? '🗿' : '🧳', repeat: true,
-      get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば、品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 守りの品は揃えておきな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
+      get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば、品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 守りの品は揃えておきな。傷も診てやるよ、一度だけな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
       opts: () => {
         const out = stock.filter((s) => s.n > 0).map((s) => {
           if (s.revive) return { icon: GM.REVIVE.icon, label: `${GM.REVIVE.name}（${fmt(s.price)}🪙）`, sub: GM.REVIVE.desc, disabled: coins() < s.price, run: () => { pay(s.price); s.n--; P.revives++; G.ui.toast('🪔 魂の灯火が一つ灯った', 'good'); return { reopen: true }; } };
@@ -68,6 +73,8 @@
           const full = !P.canAddItem(s.it.id);
           return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '（インベントリがいっぱい）' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; P.addItem(s.it.id, 1); return { reopen: true }; } };
         });
+        const tc = GM.price(R2.TREAT.base + GM.area * R2.TREAT.perArea), full = P.hp >= P.stats.maxHp;
+        out.push({ icon: w.stoneVendor ? '✨' : '🩹', label: w.stoneVendor ? `癒しの光を浴びる（${fmt(tc)}🪙）` : `手当てを受ける（${fmt(tc)}🪙）`, sub: treated ? 'ここではもう受けられない' : `HPを最大HPの${Math.round(R2.TREAT.frac * 100)}%（今は${Math.round(treatAmt())}）回復する。一度だけ${full ? '　HPは満ちている' : ''}`, disabled: treated || coins() < tc || full, run: () => { pay(tc); treated = true; C.heal(P.stats.maxHp * R2.TREAT.frac); G.sfx.heal(); return { reopen: true }; } });
         return out;
       },
     }, '#ffc080');

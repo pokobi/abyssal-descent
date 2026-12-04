@@ -19,7 +19,11 @@ const SHOTS = process.env.SHOTS || '';
     window.play = () => { G.ui.clearScreen(); G.game.state = 'playing'; return 1; };
     window.kd = (c) => window.dispatchEvent(new KeyboardEvent('keydown', { code: c, key: c, bubbles: true, cancelable: true }));
     window.ku = (c) => window.dispatchEvent(new KeyboardEvent('keyup', { code: c, key: c, bubbles: true, cancelable: true }));
-    window.wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    // ms of the game's own time, not the clock's: the game reads its input once a frame and moves its clock at most 0.05 s a frame
+    // (game.js), and on a busy machine the frames can stop coming for a second or more while this page's timers still fire on time - a
+    // key held for 200 ms of the clock could then be pressed and let go between two frames, and never seen held. Where the game's time
+    // does not go on (a paused screen), the clock's time
+    window.wait = (ms) => new Promise((r) => { const t0 = G.game.time, w0 = performance.now(); const f = () => { const s = G.game.state, live = s === 'playing' || s === 'inv' || s === 'buff' || s === 'dead', w = performance.now() - w0; if ((live ? G.game.time - t0 >= ms / 1000 : w >= ms) || w > 60000) r(1); else setTimeout(f, 8); }; f(); });
     window.key = async (c, ms) => { kd(c); await wait(ms || 90); ku(c); await wait(60); return 1; };
     // the mouse as the game reads it (the page cannot hold the pointer headless)
     window.btn = async (b, ms) => { const I = G.input; I.mouse[b] = true; I.mpressed[b] = true; await wait(ms || 90); I.mouse[b] = false; I.mreleased[b] = true; await wait(60); return 1; };
@@ -33,6 +37,9 @@ const SHOTS = process.env.SHOTS || '';
     await p.booted();
     await p.eval("G.save.data.settings.volume = 0; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.game.debug = true; 1");
     await p.eval(HELP);
+    // STALL=<0..1>: a busy machine made on purpose - each frame, with that chance, comes 0.2-1.2 s late while the page's timers go on
+    // (as when the GPU is shared with other busy browsers)
+    if (+process.env.STALL) await p.eval(`(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => (Math.random() < ${+process.env.STALL} ? setTimeout(() => raf(cb), 200 + Math.random() * 1000) : raf(cb)); return 1; })()`);
 
     // ---- a fresh save: in, and the first goal is up
     const f0 = await J("return { guide: G.save.data.guide || null, ask: G.save.data.settings.askTutorial };");
@@ -45,7 +52,19 @@ const SHOTS = process.env.SHOTS || '';
     await shot(p, 'progress_guide_01_look');
 
     // ---- each goal, by doing it
-    const done = async (id, ms) => { try { await p.until(`G.Guide.state().step !== '${id}'`, ms || 15000); return true; } catch (e) { return false; } };
+    // (the goal over within ms of the game's own time - a goal is done 0.9 s of the game's time after its last part - or two minutes of the clock)
+    // (true once expr holds; false when s seconds of the game's own time go by first - its notes and goals keep the game's time - or two minutes of the clock)
+    const untilG = async (expr, s) => {
+      const t0 = await p.eval('G.game.time'), w0 = Date.now();
+      while (Date.now() - w0 < 120000) {
+        const [ok, t] = await J(`let v = false; try { v = !!(${expr}); } catch (e) { /* not yet */ } return [v, G.game.time];`);
+        if (ok) return true;
+        if (t - t0 > s) return false;
+        await sleep(100);
+      }
+      return false;
+    };
+    const done = (id, ms) => untilG(`G.Guide.state().step !== '${id}'`, (ms || 15000) / 1000);
     const step = async (id, act, ms) => {
       const was = await p.eval('G.Guide.state().step');
       if (was !== id) { check(false, `the goal up is ${id} (it is ${was})`); return; }
@@ -67,7 +86,8 @@ const SHOTS = process.env.SHOTS || '';
     await step('melee', "await key('Digit2'); await wait(400); await key('Digit3'); await wait(600); await btn(0, 120); await wait(500); kd('KeyR'); await wait(500); ku('KeyR');");
     await p.eval("key('Digit1')"); await p.gameFor(0.4);
     await shot(p, 'progress_guide_05_skill');
-    await step('skill', "await key('KeyX'); await wait(500); await key('KeyQ'); await wait(700); await btn(0, 100); await wait(800);", 20000);
+    // (the ultimate's flare is not taken up while the skill's throw still has the hands: ultimates.js flareKey)
+    await step('skill', "await key('KeyX'); await wait(500); for (let i = 0; i < 40 && G.player.handsBlocked(); i++) await wait(100); await key('KeyQ'); await wait(700); await btn(0, 100); await wait(800);", 20000);
     // (the hall's guns now spend their rounds: the reload of the shooting goal can still be going - the hands are waited for, and the throw is tried again)
     await step('items', "for (let i = 0; i < 40 && (G.player.handsBlocked() || (G.player.weapon && G.player.weapon.reloading) || (G.GrenHold && G.GrenHold.active())); i++) await wait(100); for (let i = 0; i < 2; i++) { if (G.Guide.state().step !== 'items' || (G.Guide.state().s || {}).thrown) break; await key('KeyG'); await wait(400); await btn(0, 100); await wait(900); } for (const c of ['KeyG', 'Digit4', 'Digit5']) { if (G.Guide.state().step !== 'items') break; kd(c); await wait(600); ku(c); await wait(400); if (G.GrenHold && G.GrenHold.active()) await btn(0, 100); await wait(300); }", 20000);
     await p.eval("goTo(0, 2, 0, 0)"); await p.gameFor(0.3);
@@ -76,7 +96,7 @@ const SHOTS = process.env.SHOTS || '';
     await step('bag', "await key('Tab'); await wait(600); const b = document.getElementById('iv-sort'); if (b) b.click(); await wait(400); await key('Tab'); play();");
     await p.eval('play()'); await p.gameFor(0.4);
     // ---- the stations: a short note the first time each is come near; the row at the top right once the goals are past the bag
-    const hn = async (id) => { try { await p.until(`G.Guide.notes().seen.includes('${id}')`, 8000); return true; } catch (e) { return false; } };
+    const hn = (id) => untilG(`G.Guide.notes().seen.includes('${id}')`, 8);
     check(await hn('h_bar'), 'the row at the top right: its note once the goals are past the bag ' + JSON.stringify(await J('return G.Guide.notes();')));
     await p.gameFor(5);
     for (const [id, nm] of [['armory', '装備台'], ['stele', '難易度の碑'], ['merit', '功績の台'], ['bell', 'フレンドの鐘']]) {
@@ -84,7 +104,7 @@ const SHOTS = process.env.SHOTS || '';
       if (!at) { check(false, `the station ${id} is there`); continue; }
       await p.eval(`goTo(${at[0]}, ${at[1] + 3})`); await p.eval(`(() => { const s = G.Lobby.stations.find((q) => q.id === '${id}'); G.player.pos.x = s.pos.x; G.player.pos.z = s.pos.z + 3; return 1; })()`);
       const ok = await hn('h_' + id);
-      await p.until("G.Guide.notes().now === 'h_" + id + "'", 15000).catch(() => {});
+      await untilG("G.Guide.notes().now === 'h_" + id + "'", 15);
       const txt = await p.eval("(document.querySelector('#guide-note.on') || {}).textContent || ''");
       check(ok && txt.includes(nm), `near the ${id}: its note, once ` + txt);
       if (id === 'armory') await shot(p, 'progress_guide_07_station_note');
@@ -113,13 +133,13 @@ const SHOTS = process.env.SHOTS || '';
     check(r2.s.end && r2.s.step === null && !r2.card, 'down the lift: the hall\'s guide is over, no card in the run ' + JSON.stringify(r2.s));
 
     // ---- the first run's notes: one at a time, by themselves, the game going on
-    await p.until("G.Guide.notes().now === 'area' || G.Guide.notes().seen.includes('area')", 20000).catch(() => {});
+    await untilG("G.Guide.notes().now === 'area' || G.Guide.notes().seen.includes('area')", 20);
     const n1 = await J("return { n: G.Guide.notes(), state: G.game.state, txt: (document.getElementById('guide-note') || {}).textContent || '', on: !!document.querySelector('#guide-note.on') };");
     check(n1.n.seen.includes('area') && n1.state === 'playing', 'in the first area: the note on the objective, the game going on ' + JSON.stringify(n1));
     await shot(p, 'progress_guide_10_note');
     // a chest set before you, and a foe with a shield: each says its note once
     await p.eval("(() => { const P = G.player, f = P.forward().setY(0).normalize(); const x = P.pos.x + f.x * 2.5, z = P.pos.z + f.z * 2.5; G.Props.chest(G.world, x, z, G.world.floorBelow(x, P.pos.y + 1, z), 0, 0); G.world.flushDeferred(); return 1; })()");
-    await p.until("G.Guide.notes().seen.includes('loot')", 15000).catch(() => {});
+    await untilG("G.Guide.notes().seen.includes('loot')", 15);
     const n2 = await J('return G.Guide.notes();');
     check(n2.seen.includes('loot'), 'a chest near: its note ' + JSON.stringify(n2));
     const cnt = await J("return Object.keys(G.save.data.guide.seen).length;");
@@ -129,17 +149,17 @@ const SHOTS = process.env.SHOTS || '';
     // the area cleared: the boon's note, then the gates' (each once); what the fallen carried comes in (its note)
     await p.eval("G.Haul.owed.push({ it: G.Inv.make('valuable', G.VALUABLES[0].id, 1), at: G.player.pos.clone() }); 1");
     await p.eval("G.enemies.list.forEach((e) => { if (e.alive && !e.isTarget) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: 'clear' }, 0); } }); G.game.objective && (G.game.objective.wave = G.game.objective.waves ? G.game.objective.waves.length : 0); 1");
-    await p.until('G.game.areaCleared', 30000).catch(() => {});
-    await p.until("G.Guide.notes().seen.includes('clear')", 15000).catch(() => {});
+    await untilG('G.game.areaCleared', 30);
+    await untilG("G.Guide.notes().seen.includes('clear')", 15);
     // (the boon: chosen)
-    await p.until("!!document.querySelector('#screens .card')", 15000).catch(() => {});
+    await untilG("!!document.querySelector('#screens .card')", 15);
     await p.eval("(() => { const c = document.querySelector('#screens .card'); if (c) c.click(); return 1; })()"); await sleep(600);
     await p.eval("(() => { const b = document.querySelector('#screens .btn.primary, #screens #b-ok'); if (b) b.click(); return 1; })()"); await sleep(300);
     await p.eval('play()');
-    await p.until("G.Guide.notes().seen.includes('gate')", 20000).catch(() => {});
+    await untilG("G.Guide.notes().seen.includes('gate')", 20);
     const n3 = await J('return G.Guide.notes();');
     check(n3.seen.includes('clear') && n3.seen.includes('gate'), 'the area cleared: the boon\'s note and the gates\' ' + JSON.stringify(n3));
-    await p.until("G.Guide.notes().seen.includes('haul_in')", 20000).catch(() => {});
+    await untilG("G.Guide.notes().seen.includes('haul_in')", 20);
     check(await p.eval("G.Guide.notes().seen.includes('haul_in')"), 'the area cleared: the note on what came into the bag');
     const n3b = await J("const n = G.Guide.notes(), all = n.queue.concat(n.now ? [n.now] : []); return all.filter((q, i) => all.indexOf(q) !== i);");
     check(!n3b.length, 'a note met is not queued twice ' + JSON.stringify(n3b));

@@ -61,7 +61,7 @@ function page() {
     for (const g of [gun1, gun2]) { g.reloading = false; g.reloadT = 0; g.mag = Math.max(1, W.stats(g).mag - 4); }
     P.weapons = [gun1, gun2]; P.wIdx = 0; P.wOrder = null; P.meleeMode = !!melee; W.equip(true);
     W.switchT = 0; W.adsT = 0; W.anim.throwT = 0;
-    P.inv = { h_bandage: 6, h_medkit: 4 }; P.isel.c1 = 'h_bandage'; P.isel.c2 = 'h_medkit'; P.grenades = { g_frag: 5 }; P.grenadeSel = 'g_frag';
+    P.inv = { u_plate: 6, u_iron: 4 }; P.isel.c1 = 'u_iron'; P.flask = 3; P.grenades = { g_frag: 5 }; P.grenadeSel = 'g_frag';
     for (const sk of P.skills) if (sk) { sk.cd = 0; if (sk.maxCharges) sk.charges = sk.maxCharges; }
     for (let i = 0; i < 40 && W.meleePhase && W.meleePhase() !== 'idle'; i++) frame();
     frames(6);
@@ -70,10 +70,10 @@ function page() {
   // the actions: start (with the game's keys), on (is it under way), hold (what stays held down while it goes on), mode (gun / melee)
   const ACT = {
     reload: { mode: 'gun', start() { frame(['KeyR']); }, on: () => !!(P.weapon && P.weapon.reloading) },
-    item: { start() { frame(['Digit4']); frame(); }, on: () => !!IA.left('h_bandage') },
-    // (another item: the medkit, from whichever pocket it is in; selected there, its key pressed)
-    item2: { start() { const sl = ['c1', 'c2'].find((q) => P.slotItems(q).includes('h_medkit')) || 'c1'; P.isel[sl] = 'h_medkit'; frame([sl === 'c1' ? 'Digit4' : 'Digit5']); frame(); }, on: () => !!IA.left('h_medkit') },
-    queue: { start() { A.queueUse('h_bandage', 3); frame(); }, on: () => !!A.useQueue },
+    item: { start() { frame(['Digit4']); frame(); }, on: () => !!IA.left('flask') },
+    // (key 4 the flask, js/flask.js; key 5 the one consumable pocket: 鉄皮の薬 chosen there)
+    item2: { start() { P.isel.c1 = 'u_iron'; frame(['Digit5']); frame(); }, on: () => !!IA.left('u_iron') },
+    queue: { start() { A.queueUse('u_plate', 3); frame(); }, on: () => !!A.useQueue },
     grenade: { start() { frame(['KeyG']); frame(); frames(3); }, on: () => GH.active() },
     swing: { mode: 'melee', start() { frame(null, 0); }, on: () => W.meleePhase() === 'light' },
     heavy: { mode: 'melee', start() { frame(null, 2); }, on: () => /^h/.test(W.meleePhase()) },
@@ -129,41 +129,41 @@ function page() {
   secs(srd * 0.15);
   frame(['Digit4']); frame(); D.shells = { mag: P.weapon.mag, max: sm, reloading: P.weapon.reloading, during: sAt };
   // an item put down before it takes effect is given back; after, it is spent
-  reset(false); const n0 = P.itemCount('h_bandage'), hp0 = P.hp; frame(['Digit4']); frame(); secs(0.3); toasts.length = 0; frame(['KeyR']); frame();
-  D.itemBack = { count: P.itemCount('h_bandage') - n0, hp: P.hp - hp0, gauge: !!P.healGauge, busy: IA.busy(), said: toasts.join(' / ') };
-  reset(false); const n1 = P.itemCount('h_bandage'), hp1 = P.hp; frame(['Digit4']); frame(); secs(((IA.left('h_bandage') || [1])[0]) + 0.1); frame(['KeyR']); frame();   // (just after the bandage has taken effect: itemanim.js PLAN)
-  D.itemSpent = { count: P.itemCount('h_bandage') - n1, healed: P.hp > hp1 };
+  reset(false); const n0 = P.flask, hp0 = P.hp; frame(['Digit4']); frame(); secs(0.3); toasts.length = 0; frame(['KeyR']); frame();
+  D.itemBack = { count: P.flask - n0, hp: P.hp - hp0, gauge: !!P.healGauge, busy: IA.busy(), said: toasts.join(' / ') };
+  reset(false); const n1 = P.flask, hp1 = P.hp; frame(['Digit4']); frame(); secs(((IA.left('flask') || [1])[0]) + 0.1); frame(['KeyR']); frame();   // (just after the flask has taken effect: itemanim.js PLAN)
+  D.itemSpent = { count: P.flask - n1, healed: P.hp > hp1 };
   // the same item's key again: nothing changes
-  reset(false); frame(['Digit4']); frame(); secs(0.2); const l0 = IA.left('h_bandage'); frame(['Digit4']); frame(); const l1 = IA.left('h_bandage');
+  reset(false); frame(['Digit4']); frame(); secs(0.2); const l0 = IA.left('flask'); frame(['Digit4']); frame(); const l1 = IA.left('flask');
   D.sameKey = { still: !!l1, on: !!(l0 && l1 && l1[1] < l0[1]) };
   // an item in the hands put down by a fresh press of fire / the sights (abilities.js tickUseCut): given back before it takes effect,
   // kept after; the weapon comes back up over a draw no longer than what was left of the use, then fires / aims if the button is held
   {
-    // (the heal over time of an earlier bandage stopped: it would be taken for this one's)
+    // (the heal over time of an earlier draught stopped: it would be taken for this one's)
     const rst = (m) => { reset(m); P.temps.clear(); P.recalc(); P.hp = 40; };
     const cut = {}, use = () => { frame(['Digit4']); frame(); };
     // (fire, before the effect: a click, held on)
-    rst(false); const n0 = P.itemCount('h_bandage'), hp0 = P.hp; use(); secs(0.3); const lf = IA.left('h_bandage'); shots = 0; toasts.length = 0;
+    rst(false); const n0 = P.flask, hp0 = P.hp; use(); secs(0.3); const lf = IA.left('flask'); shots = 0; toasts.length = 0;
     holds.mouse[0] = true; frame(null, 0);
-    cut.fire = { busy: IA.busy(), count: P.itemCount('h_bandage') - n0, hp: P.hp - hp0, gauge: !!P.healGauge, raise: +W.switchT.toFixed(3), left: lf && +lf[1].toFixed(3), said: toasts.join(' / ') };
+    cut.fire = { busy: IA.busy(), count: P.flask - n0, hp: P.hp - hp0, gauge: !!P.healGauge, raise: +W.switchT.toFixed(3), left: lf && +lf[1].toFixed(3), said: toasts.join(' / ') };
     frames(3); cut.fire.shotInDraw = shots; secs(0.5); cut.fire.shotAfter = shots;
     // (a gun that fires a shot a pull: held through the draw, it fires with no new press)
     rst(false); frame(['Digit2']); secs(0.5); shots = 0; use(); secs(0.3); holds.mouse[0] = true; frame(null, 0); secs(0.6); cut.semi = { busy: IA.busy(), shots };
     // (the sights)
-    rst(false); use(); secs(0.3); holds.mouse[2] = true; frame(null, 2); cut.ads = { busy: IA.busy(), count: P.itemCount('h_bandage') }; secs(0.4 + W.stats(P.weapon).adsTime * 1.5); cut.ads.adsT = +W.adsT.toFixed(2);
+    rst(false); use(); secs(0.3); holds.mouse[2] = true; frame(null, 2); cut.ads = { busy: IA.busy(), count: P.flask }; secs(0.4 + W.stats(P.weapon).adsTime * 1.5); cut.ads.adsT = +W.adsT.toFixed(2);
     // (held down before the use began: nothing, until it is let go and pressed again)
-    rst(false); holds.mouse[0] = true; holds.mouse[2] = true; frames(3); use(); secs(0.3); cut.held = { on: !!IA.left('h_bandage') };
+    rst(false); holds.mouse[0] = true; holds.mouse[2] = true; frames(3); use(); secs(0.3); cut.held = { on: !!IA.left('flask') };
     holds.mouse[0] = false; frame(); holds.mouse[0] = true; frame(null, 0); cut.held.again = !IA.busy();
     // (the mobile fire button: pressed each frame while held - held before the use, it does nothing)
-    rst(false); holds.mouse[0] = true; frame(null, 0); use(); for (let i = 0; i < 20; i++) frame(null, 0); cut.mobile = { on: !!IA.left('h_bandage') };
+    rst(false); holds.mouse[0] = true; frame(null, 0); use(); for (let i = 0; i < 20; i++) frame(null, 0); cut.mobile = { on: !!IA.left('flask') };
     // (after the effect: kept, the rest of the motion cut short; the draw no longer than what was left)
-    rst(false); const n2 = P.itemCount('h_bandage'), hp2 = P.hp; use(); secs((IA.left('h_bandage') || [1])[0] + 0.04); const l2 = IA.left('h_bandage');
-    frame(null, 0); cut.after = { applied: !!l2 && l2[0] === 0, busy: IA.busy(), count: P.itemCount('h_bandage') - n2, raise: +W.switchT.toFixed(3), left: l2 && +l2[1].toFixed(3) }; secs(0.6); cut.after.healed = P.hp > hp2;
+    rst(false); const n2 = P.flask, hp2 = P.hp; use(); secs((IA.left('flask') || [1])[0] + 0.04); const l2 = IA.left('flask');
+    frame(null, 0); cut.after = { applied: !!l2 && l2[0] === 0, busy: IA.busy(), count: P.flask - n2, raise: +W.switchT.toFixed(3), left: l2 && +l2[1].toFixed(3) }; secs(0.6); cut.after.healed = P.hp > hp2;
     // (the bag open: not put down)
-    rst(false); use(); secs(0.3); G.InvUI.open(null); frame(null, 0); frame(null, 2); cut.bag = { on: !!IA.left('h_bandage') }; G.InvUI.close();
+    rst(false); use(); secs(0.3); G.InvUI.open(null); frame(null, 0); frame(null, 2); cut.bag = { on: !!IA.left('flask') }; G.InvUI.close();
     // (a queue: stopped, said as before)
-    rst(false); const n3 = P.itemCount('h_bandage'); A.queueUse('h_bandage', 3); frame(); secs(0.3); toasts.length = 0; frame(null, 0);
-    cut.queue = { queue: !!A.useQueue, busy: IA.busy(), count: P.itemCount('h_bandage') - n3, said: toasts.join(' / ') };
+    rst(false); const n3 = P.itemCount('u_plate'); A.queueUse('u_plate', 3); frame(); secs(0.3); toasts.length = 0; frame(null, 0);
+    cut.queue = { queue: !!A.useQueue, busy: IA.busy(), count: P.itemCount('u_plate') - n3, said: toasts.join(' / ') };
     // (melee: a swing / a heavy blow once the draw is done, the button held)
     rst(true); use(); secs(0.3); holds.mouse[0] = true; frame(null, 0); const mb = IA.busy(); secs(0.45); cut.swing = { busy: mb, phase: W.meleePhase() };
     rst(true); use(); secs(0.3); holds.mouse[2] = true; frame(null, 2); const mh = IA.busy(); secs(0.45); cut.heavy = { busy: mh, phase: W.meleePhase() };
@@ -263,16 +263,16 @@ function page() {
       for (const a of ['grenade']) for (const b of ['swing', 'heavy']) if (r.out[a][b] !== '止') bad.push(`${a}→${b} ${r.out[a][b]} (an attack waits, as firing does)`);
       ok(!bad.length, 'every pair as the rule says' + (bad.length ? ': ' + bad.join(', ') : ''));
       const D = r.D; console.log('     ' + JSON.stringify(D));
-      ok(!D.reloadCut.reloading && D.reloadCut.mag === 0 && D.reloadCut.restart > 0.97, `a bandage puts a reload down; no rounds come in, and the next reload starts over (${D.reloadCut.restart})`);
+      ok(!D.reloadCut.reloading && D.reloadCut.mag === 0 && D.reloadCut.restart > 0.97, `a draught of the flask puts a reload down; no rounds come in, and the next reload starts over (${D.reloadCut.restart})`);
       ok(/リロードを中断/.test(D.reloadCut.said), 'it says so: ' + D.reloadCut.said);
       ok(!D.shells.reloading && D.shells.mag > 1 && D.shells.mag < D.shells.max, `a shotgun put down at 60% keeps the shells already in (${D.shells.mag} of ${D.shells.max})`);
   { const d = D.shells.during; ok(d[0] >= 1 && d[1] > d[0] && d[2] > d[1] && d[2] <= D.shells.mag, `a shotgun's ammo counter goes up one shell at a time while it reloads (${d.join(' → ')} → ${D.shells.mag})`); }
-      ok(D.itemBack.count === 0 && D.itemBack.hp === 0 && !D.itemBack.gauge && !D.itemBack.busy, 'a bandage put down before it takes effect is given back, no heal, no gauge');
+      ok(D.itemBack.count === 0 && D.itemBack.hp === 0 && !D.itemBack.gauge && !D.itemBack.busy, 'the flask put down before it takes effect: still as full, no heal, no gauge');
       ok(/中断/.test(D.itemBack.said), 'it says so: ' + D.itemBack.said);
       ok(D.itemSpent.count === -1 && D.itemSpent.healed, 'one put down after it took effect is spent, and has healed');
       ok(D.sameKey.still && D.sameKey.on, 'the same item\'s key again changes nothing');
       const K = D.cut; console.log('     ' + JSON.stringify(K));
-      ok(!K.fire.busy && K.fire.count === 0 && K.fire.hp === 0 && !K.fire.gauge && /中断/.test(K.fire.said), `a fresh click of fire puts the bandage down before it takes effect: given back, no heal (${K.fire.said})`);
+      ok(!K.fire.busy && K.fire.count === 0 && K.fire.hp === 0 && !K.fire.gauge && /中断/.test(K.fire.said), `a fresh click of fire puts the flask down before it takes effect: still as full, no heal (${K.fire.said})`);
       ok(K.fire.raise > 0.2 && K.fire.raise <= K.fire.left && K.fire.shotInDraw === 0 && K.fire.shotAfter > 0, `the gun comes back up over a draw (${K.fire.raise} s, no shot in it), then fires with the button held (${K.fire.shotAfter} shots)`);
       ok(!K.semi.busy && K.semi.shots > 0, `a gun that fires a shot a pull fires too, held through the draw with no new press (${K.semi.shots})`);
       ok(!K.ads.busy && K.ads.count === 6 && K.ads.adsT > 0.5, `a fresh press of the sights puts it down too (given back) and the sights come up, held (${K.ads.adsT})`);

@@ -48,20 +48,19 @@ const KEY = 'abyssal_descent_save_v1';
     await sleep(500); await p.until("window.G && G.game && G.game.state === 'title' && !!G.Meta", 90000); await p.booted(); await p.eval(mute);
     const g5 = await J(p, `return { has: 'slot5' in G.save.data.meta.buy, saved: 'slot5' in (JSON.parse(localStorage.getItem('${KEY}')).meta.buy || {}), pts: G.Meta.pts(), got: G.Meta.got(), shelf: G.Meta.COMMON.some((c) => c.id === 'slot5'), fn: 'slot5' in G.Meta };`);
     check(!g5.has && !g5.saved && g5.pts === g5.got && g5.got === s1.got && !g5.shelf && !g5.fn, `an older save's fifth skill slot: refunded (${g5.pts} / ${g5.got}), its mark gone, no longer on the shelf`);
-    // the 秘伝の書's third card, bought in an older save (300): refunded once as the save is read, the sum kept to be said, never twice
+    // the 秘伝の書's third card (300) and 最初の回復薬 (80, gone with the healing consumables: js/flask.js), bought in an older save: refunded once as the save is read, the sum kept to be said, never twice
     await p.eval(`(() => { const d = JSON.parse(localStorage.getItem('${KEY}')); d.meta.buy = { tome: 1, potion: 1 }; d.meta.rev = (d.meta.rev || 0) + 1; localStorage.setItem('${KEY}', JSON.stringify(d)); location.reload(); return 1; })()`);
     await sleep(500); await p.until("window.G && G.game && G.game.state === 'title' && !!G.Meta", 90000); await p.booted(); await p.eval(mute);
     const tm = await J(p, `const m = G.save.data.meta; return { has: 'tome' in m.buy, saved: 'tome' in (JSON.parse(localStorage.getItem('${KEY}')).meta.buy || {}), back: m.back, pot: m.buy.potion, pts: G.Meta.pts(), got: G.Meta.got(), shelf: G.Meta.COMMON.some((c) => c.id === 'tome'), fn: 'perkOffer' in G.Meta };`);
-    check(!tm.has && !tm.saved && tm.back === 300 && tm.pot === 1 && tm.pts === tm.got - 80 && !tm.shelf && !tm.fn, `an older save's 秘伝の書の選択肢: refunded (${tm.pts} of ${tm.got}, the medkit still bought), 300 to be said, its mark gone, no longer on the shelf`);
+    check(!tm.has && !tm.saved && tm.back === 380 && !tm.pot && tm.pts === tm.got && !tm.shelf && !tm.fn, `an older save's 秘伝の書の選択肢 and 最初の回復薬: refunded (${tm.pts} of ${tm.got}), 380 to be said, its mark gone, no longer on the shelf`);
     await p.eval("location.reload(); 1"); await sleep(500); await p.until("window.G && G.game && G.game.state === 'title' && !!G.Meta", 90000); await p.booted(); await p.eval(mute);
     const tm2 = await J(p, "return { back: G.save.data.meta.back, pts: G.Meta.pts(), got: G.Meta.got() };");
-    check(tm2.back === 300 && tm2.pts === tm.pts && tm2.got === tm.got, `...read again: nothing more (${tm2.pts}, still ${tm2.back} to be said)`);
-    await p.eval("G.Meta.refund({ common: 'potion' }); 1");
+    check(tm2.back === 380 && tm2.pts === tm.pts && tm2.got === tm.got, `...read again: nothing more (${tm2.pts}, still ${tm2.back} to be said)`);
     // the table opened: the gift said once
     await p.eval("window.__toasts = []; { const t0 = G.ui.toast; G.ui.toast = function (t) { window.__toasts.push(String(t)); return t0.apply(this, arguments); }; } G.Meta.openTable(); 1"); await sleep(200);
     check(await p.eval("!G.save.data.meta.gift && document.querySelectorAll('.mt-card').length === G.Meta.COMMON.length && document.querySelectorAll('.mt-clsb').length === 7"), 'the table: the gift said and cleared, a card per common item, a button per class');
     const said = await J(p, "return { back: G.save.data.meta.back, t: window.__toasts.filter((x) => /秘伝の書の選択肢/.test(x)) };");
-    check(!said.back && said.t.length === 1 && /300/.test(said.t[0]), `...and the refund said once (${said.t.join(' | ')})`);
+    check(!said.back && said.t.length === 1 && /380/.test(said.t[0]) && /最初の回復薬/.test(said.t[0]), `...and the refund said once (${said.t.join(' | ')})`);
 
     // ---- a run, each class's kit with nothing bought: as G.Classes.kit makes it, and the same with the branch switched off
     await p.eval("G.ui.clearScreen(); G.game.startRun({ id: 'normal', lv: 0 }, 1); 1");
@@ -144,10 +143,9 @@ const KEY = 'abyssal_descent_save_v1';
       return { bad, lv: M.LV_MAX, ar: M.ARMOR_R[M.ARMOR_R.length - 1] };`);
     check(!cap.bad.length && cap.lv === 2 && cap.ar === 'uncommon', `every piece exists at its grade, none past rare; Lv3; uncommon armour (${cap.bad.join(', ') || 'all fine'})`);
 
-    // ---- the common branch in a new run: the coins, the medkit, the first boon; a free first shop reroll
-    const c0 = await J(p, `const M = G.Meta; return { c: [M.buy({ common: 'coins' }), M.buy({ common: 'coins' }), M.buy({ common: 'coins' })], pot: M.buy({ common: 'potion' }), boon: M.buy({ common: 'boon' }), shop: M.buy({ common: 'freeShop' }) };`);
-    c0.med0 = JSON.parse(base.soldier).inv.h_medkit || 0;
-    check(c0.c[0] && c0.c[1] && !c0.c[2] && c0.pot && c0.boon && c0.shop, 'the common items bought (the coins twice, then refused)');
+    // ---- the common branch in a new run: the coins, the first boon; a free first shop reroll
+    const c0 = await J(p, `const M = G.Meta; return { c: [M.buy({ common: 'coins' }), M.buy({ common: 'coins' }), M.buy({ common: 'coins' })], boon: M.buy({ common: 'boon' }), shop: M.buy({ common: 'freeShop' }) };`);
+    check(c0.c[0] && c0.c[1] && !c0.c[2] && c0.boon && c0.shop, 'the common items bought (the coins twice, then refused)');
     // 頑健 / 練達: three steps each, 80 / 140 / 220, a fourth refused
     const hc = await J(p, `const M = G.Meta, o = { hp: [], cd: [] };
       for (const id of ['hp', 'cd']) for (let i = 0; i < 4; i++) { const a = M.pts(), ok = M.buy({ common: id }); o[id].push(ok ? a - M.pts() : 0); }
@@ -156,8 +154,8 @@ const KEY = 'abyssal_descent_save_v1';
     check(hc.mods && hc.mods.maxHp === 15 && hc.mods.skillCd === 0.1 && hc.mods.ultCd === 0.1, `...together: ${JSON.stringify(hc.mods)}`);
     await p.eval("G.Classes.remember('soldier'); G.ui.clearScreen(); G.game.startRun({ id: 'normal', lv: 0 }, 1); 1");
     await p.running(null, 90000);
-    const r1 = await J(p, "const GM = G.game; return { coins: GM.run.coins, med: G.player.itemCount('h_medkit'), boon: GM.run.metaBoon, free: GM.rerollCost(), shopFree: G.Meta.free('shop') };");
-    check(r1.coins === 300 && r1.med === c0.med0 + 1 && r1.boon === 'due', `a new run: 300 coins, a medkit more (${r1.med}), the first boon due`);
+    const r1 = await J(p, "const GM = G.game; return { coins: GM.run.coins, boon: GM.run.metaBoon, free: GM.rerollCost(), shopFree: G.Meta.free('shop') };");
+    check(r1.coins === 300 && r1.boon === 'due', `a new run: 300 coins, the first boon due`);
     // 頑健 / 練達 in the run from its start: the max hp (full), the skill's and the ultimate's cooldowns (as the status screen reads them)
     const hr = await J(p, `const M = G.Meta, P = G.player, A = G.abilities, mm = M.mods;
       const on = { mx: P.stats.maxHp, hp: P.hp, s: A.cdOf(P.skills[1]), u: A.cdOf(P.skills[0]), sc: P.stats.skillCd, uc: P.stats.ultCd };

@@ -25,7 +25,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     // (play as if the pointer were held; the foes kept away)
     await p.eval(`window.play = () => { G.ui.clearScreen(); if (G.InvUI.isOpen()) G.InvUI.close(); G.game.state = 'playing'; G.input.locked = true; G.enemies.clear && G.enemies.clear(); return 1; };
       window.key = (code, down) => { const I = G.input; if (down) { I.keys[code] = true; I.pressed[code] = true; } else { I.keys[code] = false; I.released[code] = true; } };
-      play(); G.game.dev = { god: false, speed: 1 }; 1`);
+      play(); G.game.dev = { god: true, speed: 1 }; 1`); // (no harm taken: what is looked at here is the HP given back)
     const tap = async (code) => { await p.eval(`key('${code}', true); 1`); await p.frames(2); await p.eval(`key('${code}', false); 1`); await p.frames(2); };
 
     // ---- the start: full, no healing things carried, no second pocket
@@ -51,7 +51,9 @@ const PORT = +process.env.COOP_PORT || 9930;
     await p.until(`G.player.flask === 2`, 8000).catch(() => {});
     r = await J(`const P = G.player, t = P.temps.get('regen_flask'); return { fl: P.flask, hp: P.hp, t: t && t.t, rate: t && t.mods.hpRegen, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, pips: document.querySelectorAll('#item-row .ab.flask .fl-pips i.on').length, amt: (document.querySelector('#item-row .ab.flask .fl-amt') || {}).textContent };`);
     check(r.fl === 2 && r.t > 1.4 && r.t <= 2, `it takes effect: 2 left, the HP coming back over 2 s (${r.rate && r.rate.toFixed(2)}/s, ${r.t && r.t.toFixed(2)} s left; it took effect at ${applyAt}s of the motion)`);
-    await sleep(2400);
+    // (game time, not the wall clock: a slow headless frame is cut short, so wait for the draught to run out)
+    await p.until(`!G.player.temps.has('regen_flask')`, 10000).catch(() => {});
+    await sleep(200);
     r = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, hm: P.stats.healMul, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, pips: document.querySelectorAll('#item-row .ab.flask .fl-pips i.on').length, amt: (document.querySelector('#item-row .ab.flask .fl-amt') || {}).textContent, shown: G.Flask.shown() };`);
     const want = 20 + r.max * 0.4 * (1 + r.hm);
     check(Math.abs(r.hp - Math.min(r.max, want)) < 1.5, `2 s on: HP ${r.hp.toFixed(1)} (20 + ${(r.max * 0.4).toFixed(1)})`);
@@ -78,8 +80,8 @@ const PORT = +process.env.COOP_PORT || 9930;
     r = await J(`const P = G.player, GM = G.game; P.flask = 1; P.hp = 30; GM.areaCleared = false; GM.clearArea({}); return { fl: P.flask, hp: P.hp };`);
     check(r.fl === 1 && r.hp < 40, `a plain area cleared: the flask stays (${r.fl}), the HP stays (${r.hp})`);
     await sleep(1500); await p.eval('play(); 1');
-    r = await J(`const P = G.player, GM = G.game; P.flask = 0; P.hp = 30; GM.areaCleared = false; GM.clearArea({ boss: true }); return { fl: P.flask, hp: P.hp, max: P.stats.maxHp };`);
-    check(r.fl === 3 && r.hp === r.max, `a guardian's fall: the flask full (${r.fl}) and the HP full (${r.hp}/${r.max})`);
+    r = await J(`const P = G.player, GM = G.game; P.flask = 0; P.hp = 30; GM.areaCleared = false; GM.clearArea({ boss: true }); return { fl: P.flask, hp: P.hp, max: P.stats.maxHp, dead: !!P.dead };`);
+    check(r.fl === 3 && r.hp === r.max, `a guardian's fall: the flask full (${r.fl}) and the HP full (${r.hp}/${r.max}${r.dead ? ", dead" : ""})`);
     await sleep(2200);
     r = await J(`return { toast: [...document.querySelectorAll('.toast')].map((e) => e.textContent).filter((t) => /薬瓶/.test(t)).join('|') };`);
     check(/薬瓶が満ち、傷が癒えた（3\/3）/.test(r.toast), `the word of it: ${r.toast}`);

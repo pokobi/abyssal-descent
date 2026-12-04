@@ -134,6 +134,8 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     // (closed, the game takes the screen back a moment later - the resume's own screen: waited for, so the next case opens on a clear page)
     await p.eval('G.InvUI.close(); play(); 1'); await sleep(800); await p.eval('play()');
 
+    // ---- the HUD's flask tile (js/ui.js): a draught gone changes its count and marks, the tile and its marks stay the same nodes
+    await redraw({ name: 'the flask tile after a draught', open: "play(); G.player.flask = 3; 1", root: '#item-row', act: 'G.player.flask = 2; 1', keep: '.ab.flask .fl-pips', look: T('#item-row .ab.flask .cnt') });
     // ---- the menus of the game
     await redraw({ name: 'pause drawn again', open: "play(); G.game.state = 'paused'; G.ui.pause(); 1", act: 'G.ui.pause(); 1', keep: '#p-resume' });
     // the title with a run put aside (a record of record 3 made for it, taken away after): its 続きから stays the same node

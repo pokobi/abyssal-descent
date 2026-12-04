@@ -137,7 +137,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     // ---- 6: 続きから has the run's own things ----
     const c0 = await J('return mark(300);');
     await down();
-    await p.eval("G.Inv.give(G.player, 'item', 'h_medkit', 3); G.game.saveRun(G.game.area, G.game.stage); 1");
+    await p.eval("G.Inv.give(G.player, 'item', 'u_plate', 3); G.game.saveRun(G.game.area, G.game.stage); 1");
     const cr = await J('return { c: cnt(), e: ench() };');
     await toHall();
     const ch2 = await J('return ench();');
@@ -146,7 +146,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await p.until("!G.Lobby.active && !!G.game.run && !G.game.run.lobby && !G.world.lobby", 40000);
     await p.running(null, 90000); await p.eval('play()'); await p.frames(3);
     const cont = await J('return { c: cnt(), e: ench() };');
-    check(JSON.stringify(cont.c) === JSON.stringify(cr.c) && cont.e === cr.e && cr.e === c0, '6.1', '続きから: the run\'s things (its three medkits more, its armour), not the hall\'s', { run: cr, hall: ch2, cont });
+    check(JSON.stringify(cont.c) === JSON.stringify(cr.c) && cont.e === cr.e && cr.e === c0, '6.1', '続きから: the run\'s things (its three 鎧板 more, its armour), not the hall\'s', { run: cr, hall: ch2, cont });
     await toHall();
     const ch3 = await J('return ench();');
     check(ch3 !== ch2, '6.2', 'back from the run taken up again: dealt anew once more', { before: ch2, after: ch3 });

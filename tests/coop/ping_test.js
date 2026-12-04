@@ -28,15 +28,15 @@ const PORT = +process.env.COOP_PORT || 9991;
     const aim = (p, x) => p.eval(`(() => { const P = G.player, c = ${x}, o = G.camera.position; const dx = c.x - o.x, dy = c.y - o.y, dz = c.z - o.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(dy, Math.hypot(dx, dz)); G.ui.clearScreen(); G.game.state = 'playing'; })(); 1`);
     const marks = 'JSON.stringify([...document.querySelectorAll("#coop-marks .cm")].map((e) => [e.children[1].textContent, e.style.getPropertyValue("--pc")]))';
     // an item on the ground
-    await g.eval("(() => { const P = G.player, f = G.camera.getWorldDirection(new THREE.Vector3()); G.Inv.dropToGround(G.Inv.make('item', 'h_medkit', 1), P.pos.clone().addScaledVector(f.setY(0).normalize(), 4)); })(); 1");
+    await g.eval("(() => { const P = G.player, f = G.camera.getWorldDirection(new THREE.Vector3()); G.Inv.dropToGround(G.Inv.make('item', 'u_plate', 1), P.pos.clone().addScaledVector(f.setY(0).normalize(), 4)); })(); 1");
     await sleep(300);
     await aim(g, 'G.Inv.ground[0].pos');
     await sleep(200);
     await aim(g, 'G.Inv.ground[0].pos');
     // (a page in the background runs without animation frames here, and a key press between two steps can be lost: pressed again until it lands)
-    for (let i = 0; i < 6 && !(await g.eval(`${marks}.includes('救急キット')`)); i++) { await aim(g, 'G.Inv.ground[0].pos'); await sleep(150); await g.eval("G.input.pressed.KeyH = true; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH', key: 'h', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyH', key: 'h', bubbles: true })); 1"); await sleep(500); }
-    const name = await g.eval("G.ITEM_BY_ID.h_medkit.name");
-    await h.until(`${marks}.includes(${JSON.stringify('救急キット')})`, 5000).catch(() => {});
+    for (let i = 0; i < 6 && !(await g.eval(`${marks}.includes('鎧板')`)); i++) { await aim(g, 'G.Inv.ground[0].pos'); await sleep(150); await g.eval("G.input.pressed.KeyH = true; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH', key: 'h', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyH', key: 'h', bubbles: true })); 1"); await sleep(500); }
+    const name = await g.eval("G.ITEM_BY_ID.u_plate.name");
+    await h.until(`${marks}.includes(${JSON.stringify('鎧板')})`, 5000).catch(() => {});
     const itemHid = await g.eval('(() => { const c = G.Inv.ground[0].pos, o = G.camera.position.clone(), d = c.clone().sub(o), l = d.length(); d.normalize(); const w = G.world.raycast(o, d, l); return !!(w && w.t < l - 1.5); })()');
     check(itemHid || (await h.eval(marks)).includes(name), `a ping on an item names it for the other player (${name}${itemHid ? ', behind a wall this time' : ''})`);
     const gm = JSON.parse(await g.eval(marks)).find((m) => m[0] === name), hm = JSON.parse(await h.eval(marks)).find((m) => m[0] === name);

@@ -97,13 +97,13 @@ const PORT = +process.env.COOP_PORT || 8961;
       }
     }
     // ---- the ground
-    await h.eval("G.Inv.dropToGround(G.Inv.make('item', 'h_bandage', 1), G.player.pos.clone()); 1");
+    await h.eval("G.Inv.dropToGround(G.Inv.make('item', 'u_plate', 1), G.player.pos.clone()); 1");
     await sleep(600);
     check(await g.eval('G.Inv.ground.length === 1 && !!G.Inv.ground[0].gid'), 'an item dropped by the host lies on the guest ground too');
     await g.eval('G.Inv.pickUp(G.Inv.ground[0]); 1');
     await sleep(600);
     check(await h.eval('G.Inv.ground.length === 0'), 'picked up by the guest, gone for the host');
-    await g.eval("G.Inv.dropToGround(G.Inv.make('item', 'h_medkit', 1), G.player.pos.clone()); 1");
+    await g.eval("G.Inv.dropToGround(G.Inv.make('item', 'u_iron', 1), G.player.pos.clone()); 1");
     await sleep(600);
     check(await h.eval('G.Inv.ground.length === 1'), 'an item dropped by the guest lies on the host ground');
     // ---- a body

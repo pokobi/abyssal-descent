@@ -166,11 +166,11 @@ const PORT = +process.env.COOP_PORT || 9877;
       const press = () => { for (const k of codes) { I.keys[k] = true; I.pressed[k] = true; } I.mouse = [true, false, true, false, false]; I.mpressed = [true, false, true, false, false]; I.mx = 120; };
       const hit0 = I.hit, down0 = I.down, seen = {};
       I.hit = (a) => { const r = hit0(a); if (r) seen[a] = 1; return r; }; I.down = (a) => { const r = down0(a); if (r) seen[a] = 1; return r; };
-      const wpn = P.weapon, mag0 = wpn.mag, wi0 = P.wIdx, cds0 = P.skills.map((x) => x && x.cd), items0 = P.itemCount('h_bandage'), yaw0 = P.yaw, pos0 = P.pos.clone();
+      const wpn = P.weapon, mag0 = wpn.mag, wi0 = P.wIdx, cds0 = P.skills.map((x) => x && x.cd), items0 = P.flask, yaw0 = P.yaw, pos0 = P.pos.clone();
       EL.freezePlayer(); GM.step(0.05, 1);
       for (let i = 0; i < 6; i++) { press(); GM.step(0.05, 1); }
       out.held = { pressed: Object.keys(seen).sort(), mag: [mag0, wpn.mag], ads: +G.weapons.adsT.toFixed(2), wIdx: [wi0, P.wIdx], melee: P.meleeMode, moved: +P.pos.distanceTo(pos0).toFixed(2), vy: +P.vel.y.toFixed(2),
-        crouch: P.crouching, slide: P.sliding, sprint: P.sprinting, gren: G.GrenHold.active(), item: [items0, P.itemCount('h_bandage')], anim: G.ItemAnim.busy(), cds: P.skills.map((x, i) => (x && x.cd) === cds0[i]).every(Boolean),
+        crouch: P.crouching, slide: P.sliding, sprint: P.sprinting, gren: G.GrenHold.active(), item: [items0, P.flask], anim: G.ItemAnim.busy(), cds: P.skills.map((x, i) => (x && x.cd) === cds0[i]).every(Boolean),
         grapple: P.grapple.state, pile: P.pileState || null, search: !!GM.search, yaw: +(P.yaw - yaw0).toFixed(3), wheel: !!(G.abilities.press), stillFz: P.elFrozen > 0 };
       // the bag's keys do not open it; the menu still opens
       for (const k of [B.status[0], B.inventory[0]]) window.dispatchEvent(new KeyboardEvent('keydown', { code: k, key: k, bubbles: true, cancelable: true }));
@@ -192,8 +192,8 @@ const PORT = +process.env.COOP_PORT || 9877;
       // --- what was under way stops: a reload, a heal (given back), aiming
       wpn.mag = 1; G.weapons.startReload(wpn, G.weapons.stats(wpn)); GM.step(0.05, 1); const rl0 = wpn.reloading;
       EL.freezePlayer(); GM.step(0.05, 2); out.reload = [rl0, wpn.reloading]; thaw(); GM.step(0.05, 30);
-      P.hp = P.stats.maxHp * 0.5; const b0 = P.itemCount('h_bandage'); G.abilities.useItemId('h_bandage'); GM.step(0.05, 2); const b1 = P.itemCount('h_bandage'), busy = G.ItemAnim.busy();
-      EL.freezePlayer(); GM.step(0.05, 2); out.heal = { before: b0, using: b1, busy, after: P.itemCount('h_bandage'), stopped: !G.ItemAnim.busy() }; thaw(); P.hp = P.stats.maxHp; GM.step(0.05, 30);
+      P.hp = P.stats.maxHp * 0.5; P.flask = 3; const b0 = P.flask; G.Flask.use(); GM.step(0.05, 2); const b1 = P.flask, busy = G.ItemAnim.busy();
+      EL.freezePlayer(); GM.step(0.05, 2); out.heal = { before: b0, using: b1, busy, after: P.flask, stopped: !G.ItemAnim.busy() }; thaw(); P.hp = P.stats.maxHp; GM.step(0.05, 30);
       I.mouse = [false, false, true, false, false]; GM.step(0.05, 20); const ads0 = G.weapons.adsT; EL.freezePlayer(); GM.step(0.05, 20); out.ads = [+ads0.toFixed(2), +G.weapons.adsT.toFixed(2)]; I.mouse = [false, false, false, false, false]; thaw(); GM.step(0.05, 10);
       // --- how long: left alone, and pressing jump (fresh presses) 4 and 10 times a second
       const time = (rate) => { home(); EL.freezePlayer(); let t = 0, acc = 0; while (P.elFrozen > 0 && t < 5) { acc += 0.05; if (rate && acc >= 1 / rate - 1e-6) { acc = 0; I.keys[B.jump[0]] = true; I.pressed[B.jump[0]] = true; } else I.keys[B.jump[0]] = false; GM.step(0.05, 1); t += 0.05; } I.keys = {}; return +t.toFixed(2); };
@@ -234,7 +234,7 @@ const PORT = +process.env.COOP_PORT || 9877;
     ok(c.menu === 'paused', `C: frozen: the menu still opens (${c.menu})`);
     ok(!c.air.pile && c.air.landed, `C: frozen in the air: it falls and lands, no pile driver (${JSON.stringify(c.air)})`);
     ok(c.reload[0] && !c.reload[1], `C: a reload under way stops (${JSON.stringify(c.reload)})`);
-    ok(c.heal.using === c.heal.before - 1 && c.heal.busy && c.heal.after === c.heal.before && c.heal.stopped, `C: a heal under way stops, the bandage given back (${JSON.stringify(c.heal)})`);
+    ok(c.heal.using === c.heal.before && c.heal.busy && c.heal.after === c.heal.before && c.heal.stopped, `C: a draught of the flask under way stops, none of it taken (${JSON.stringify(c.heal)})`);
     ok(c.ads[0] > 0.9 && c.ads[1] < 0.05, `C: aiming drops (${JSON.stringify(c.ads)})`);
     ok(Math.abs(c.len.alone - 2.8) < 0.11, `C: left alone it lasts 2.8 s (${c.len.alone})`);
     ok(c.len.mash4 < c.len.alone * 0.62 && c.len.mash4 >= c.len.alone * 0.5 - 0.06, `C: pressing jump 4 a second ends it 4-5 tenths sooner (${c.len.mash4} s)`);

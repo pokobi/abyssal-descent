@@ -82,13 +82,13 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(hv.some((r) => r[1] === gm.on.mx), '1.4', 'the host shows the guest\'s max hp as the guest has it', { host: hv, guest: gm.on.mx });
 
     // ---- 2: things in the run, a stack on its floor, then out ----
-    const r1 = await J(g, `const P = G.player, IV = G.Inv; IV.give(P, 'item', 'h_medkit', 2);
-      const it = P.bag.items.concat(...Object.values(P.spec).map((c) => c.items)).find((i) => i.type === 'item' && i.id === 'h_bandage');
+    const r1 = await J(g, `const P = G.player, IV = G.Inv; IV.give(P, 'item', 'u_plate', 2); IV.give(P, 'item', 'u_iron', 1);
+      const it = P.bag.items.concat(...Object.values(P.spec).map((c) => c.items)).find((i) => i.type === 'item' && i.id === 'u_iron');
       if (it) { for (const c of IV.pcs(P)) if (c.items.includes(it)) IV.remove(c, it); IV.dropToGround(it, P.pos.clone()); }
       return { c: cnt(), e: ench(), gid: IV.ground.length ? IV.ground[IV.ground.length - 1].gid || 0 : 0 };`);
-    await h.until(`Object.values(G.Coop.saved || {}).some((s) => { const g = s.d && s.d.invGrid; if (!g) return false; const all = g.bag.concat(...Object.values(g.spec || {})); return all.filter((o) => o.id === 'h_medkit').reduce((n, o) => n + o.n, 0) === ${r1.c.h_medkit | 0} && !all.some((o) => o.id === 'h_bandage'); })`, 10000).catch(() => {});
+    await h.until(`Object.values(G.Coop.saved || {}).some((s) => { const g = s.d && s.d.invGrid; if (!g) return false; const all = g.bag.concat(...Object.values(g.spec || {})); return all.filter((o) => o.id === 'u_plate').reduce((n, o) => n + o.n, 0) === ${r1.c.u_plate | 0} && !all.some((o) => o.id === 'u_iron'); })`, 10000).catch(() => {});
     const hg0 = await J(h, `return { ground: G.Inv.ground.filter((x) => x.gid === ${r1.gid}).length };`);
-    info('2.0', 'the guest in the run: two medkits more, its bandages left on the floor (the host sees them there)', { guest: r1, host: hg0 });
+    info('2.0', 'the guest in the run: two 鎧板 more, its 鉄皮の薬 left on the floor (the host sees it there)', { guest: r1, host: hg0 });
     await g.eval("G.Coop.quit(); 1").catch(() => {});
     await sleep(1500);
     await g.until('window.G && G.Coop && G.Lobby && G.Lobby.active && G.game.stage === "lobby"', 150000); await g.booted(); await g.eval(PREP);
@@ -108,7 +108,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await rejoin(g);
     const back = await J(g, "return { e: ench(), c: cnt() };");
     const hg1 = await J(h, `return { ground: G.Inv.ground.filter((x) => x.gid === ${r1.gid}).length };`);
-    check(back.e === r1.e && JSON.stringify(back.c) === JSON.stringify(r1.c), '3.1', 'back into the same run: the run\'s things (its medkits, no bandages, its marked armour), not the hall\'s kit', { run: r1, back, hall: out1 });
+    check(back.e === r1.e && JSON.stringify(back.c) === JSON.stringify(r1.c), '3.1', 'back into the same run: the run\'s things (its 鎧板, no 鉄皮の薬, its marked armour), not the hall\'s kit', { run: r1, back, hall: out1 });
     check(hg1.ground === hg0.ground, '3.2', 'the stack it left is still on the run\'s floor (once)', { before: hg0, after: hg1 });
 
     // ---- 4: again, from a new tab under another name (the same station) ----

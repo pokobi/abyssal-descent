@@ -196,7 +196,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       await h.eval("G.save.data.meta = { pts: 0, got: 0, buy: {}, cls: {}, seeded: true, rev: 100 }; G.save.write(); 1");
       metaBuy = await g.J(`G.save.data.meta = { pts: 0, got: 200000, buy: {}, cls: {}, seeded: true, rev: 100 }; G.save.write();
         const M = G.Meta, o = {};
-        for (const [k, w] of [['coins1', { common: 'coins' }], ['coins2', { common: 'coins' }], ['potion', { common: 'potion' }], ['freeForge', { common: 'freeForge' }], ['a1', { cls: 'grenadier', grade: 'a' }], ['a2', { cls: 'grenadier', grade: 'a' }], ['g1', { cls: 'grenadier', grade: 'g' }], ['lv1', { cls: 'grenadier', grade: 'lv' }]]) o[k] = M.buy(w);
+        for (const [k, w] of [['coins1', { common: 'coins' }], ['coins2', { common: 'coins' }], ['freeForge', { common: 'freeForge' }], ['a1', { cls: 'grenadier', grade: 'a' }], ['a2', { cls: 'grenadier', grade: 'a' }], ['g1', { cls: 'grenadier', grade: 'g' }], ['lv1', { cls: 'grenadier', grade: 'lv' }]]) o[k] = M.buy(w);
         return o;`);
       console.log('     guest meta bought', str(metaBuy));
       const saveH = await h.J('return SA.save();'), saveG = await g.J('return SA.save();');
@@ -244,8 +244,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       }
       const extra = await g.eval('G.Meta.COMMON_BY.coins.amount[Math.min(2, G.Meta.has("coins"))]');
       rec('6.kit.coins', 'own', mg.coins - mh.coins === extra, "the guest's meta starting coins are its own (guest - host = the bought amount)", mh.coins, mg.coins, 'bought +' + extra);
-      const medH = mh.bag.filter((x) => /^h_medkit/.test(x)), medG = mg.bag.filter((x) => /^h_medkit/.test(x));
-      rec('6.kit.potion', 'own', true, 'medkits carried (the guest bought one more)', medH, medG, 'info');
+      rec('6.kit.flask', 'own', true, 'the flask each carries (js/flask.js: full at the start)', mh.flask, mg.flask, 'info');
       // ---- what each sees of the other's armour ----
       await sleep(1200);
       const lookH = await h.J("const rp = G.Coop.players.get(1); return { ar: rp.ar, body: rp.body && rp.body.J ? rp.body.J.alCode : null };");

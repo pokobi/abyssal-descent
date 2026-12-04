@@ -203,21 +203,21 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await p.eval("G.Classes.remember('soldier'); 1");
     // an item's motion under way when the lift leaves (in the hall health is held full, so a heal is refused there: set low by hand here)
     await p.eval('hall()'); await p.frames(4);
-    const im = await J(`const P = G.player; P.hp = P.stats.maxHp - 40; G.abilities.useItemId('h_bandage'); const o = { busy: G.ItemAnim.busy(), inv: JSON.stringify(P.inv) };
+    const im = await J(`const P = G.player; P.hp = P.stats.maxHp - 40; P.flask = 3; G.Flask.use(); const o = { busy: G.ItemAnim.busy(), flask: P.flask };
       for (let i = 1; i <= 3; i++) G.game.clearRun(i); G.Lobby.descend(); return o;`);
     await p.until("G.game.stage !== 'lobby' && !!G.world && !G.world.lobby && !!G.game.run && !G.game.run.lobby", 40000);
     await p.running(null, 90000); await p.eval('play()'); await p.gameFor(1.5).catch(() => {});
     const imR = await J('return { temps: snapP().temps, inv: snapP().inv, busy: G.ItemAnim.busy() };');
-    check(!/regen_h_bandage/.test(imR.temps), '4.3b', 'a bandage being used as the lift leaves: its healing does not come into the run', { hall: im, run: imR });
+    check(!/regen_flask/.test(imR.temps), '4.3b', 'a draught of the flask under way as the lift leaves: its healing does not come into the run', { hall: im, run: imR });
 
     // ---- case: items used at full health in the hall ----
     await p.eval('hall()'); await p.frames(4);
-    const it0 = await J(`const P = G.player, A = G.abilities; const o = { inv0: JSON.stringify(P.inv), full: P.hp >= P.stats.maxHp };
-      A.useItemId('h_bandage'); o.inv1 = JSON.stringify(P.inv);
-      P.hp = Math.max(1, P.stats.maxHp - 40); o.hpLow = P.hp; A.useItemId('h_bandage'); o.inv2 = JSON.stringify(P.inv); o.hpAfterUse = P.hp; return o;`);
+    const it0 = await J(`const P = G.player, A = G.abilities; const o = { fl0: P.flask, full: P.hp >= P.stats.maxHp };
+      o.used1 = G.Flask.use(); o.fl1 = P.flask;
+      P.hp = Math.max(1, P.stats.maxHp - 40); o.hpLow = P.hp; o.used2 = G.Flask.use(); o.fl2 = P.flask; o.hpAfterUse = P.hp; return o;`);
     await p.gameFor(0.4);
-    await p.until('!G.ItemAnim.busy()', 10000).catch(() => {}); // (the bandage's motion over, so that it does not reach into the next case: see 4.3b)
-    const it1 = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, inv: JSON.stringify(P.inv) };`);
+    await p.until('!G.ItemAnim.busy()', 10000).catch(() => {}); // (the draught's motion over, so that it does not reach into the next case: see 4.3b)
+    const it1 = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, flask: P.flask };`);
     info('2.3', 'in the hall the rules hold health full each frame: a heal is refused at full health; set low by hand, it is filled again by the rules before the item\'s motion ends', Object.assign(it0, it1));
 
     // ---- nothing can be thrown away in the hall (by the bag's own ways: menus, a held right click, a drag out of the frame) ----
@@ -308,10 +308,10 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await p.eval('hall()'); await p.frames(4);
     await down();
     const mut = await J(`const P = G.player, GM = G.game, IV = G.Inv; GM.run.coins = 777; P.addBuff(Object.keys(G.BUFF_BY_ID).find((k) => G.BUFF_BY_ID[k].mods && G.BUFF_BY_ID[k].cat !== 'curse'));
-      IV.give(P, 'item', 'h_medkit', 2); const t = P.skills[1]; P.skills[1] = P.skills[2]; P.skills[2] = t; P.hp = 30;
+      IV.give(P, 'item', 'u_plate', 2); const t = P.skills[1]; P.skills[1] = P.skills[2]; P.skills[2] = t; P.hp = 30;
       const gun = G.WEAPONS.find((w) => w.rarity === 'rare' && w.id !== P.weapon.id); GM.takeGun({ type: 'gun', id: gun.id, n: 1, gun: {} }, true);
       GM.saveRun(GM.area, GM.stage); return snapP();`);
-    info('6.0', 'the run changed by hand before going back (coins, a boon, two medkits, a rare gun, the skills moved, health 30)', { coins: mut.coins, buffs: mut.buffs, inv: mut.inv, guns: mut.guns, skills: mut.skills, hp: mut.hp });
+    info('6.0', 'the run changed by hand before going back (coins, a boon, two 鎧板, a rare gun, the skills moved, health 30)', { coins: mut.coins, buffs: mut.buffs, inv: mut.inv, guns: mut.guns, skills: mut.skills, hp: mut.hp });
     const back = await toHall();
     const backD = diff(hall0, back); for (const k of ['ground']) delete backD[k];
     check(!Object.keys(backD).length && back.runLobby && back.coins === 0 && back.full, '6.1', 'back in the hall from a run (G.game.toLobby): the class\'s kit again, nothing of the run\'s things (its skill swap included), no coins, no boons, full health', { diff: backD, coins: back.coins });
@@ -355,19 +355,19 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
 
     // ---- the merit table: things bought, and what the hall shows (A3) ----
     const buy = await J(`const M = G.Meta; if (!M) return null; const d = G.save.data; d.meta = d.meta || {}; d.meta.got = (d.meta.got || 0) + 5000; G.save.write();
-      const o = { potion: M.buy({ common: 'potion' }), coins: M.buy({ common: 'coins' }), boon: M.buy({ common: 'boon' }), armor: M.buy({ cls: 'soldier', grade: 'a' }), gun: M.buy({ cls: 'soldier', grade: 'g' }), lv: M.buy({ cls: 'soldier', grade: 'lv' }) };
+      const o = { coins: M.buy({ common: 'coins' }), boon: M.buy({ common: 'boon' }), armor: M.buy({ cls: 'soldier', grade: 'a' }), gun: M.buy({ cls: 'soldier', grade: 'g' }), lv: M.buy({ cls: 'soldier', grade: 'lv' }) };
       o.kit = M.kitOf('soldier'); o.coinsAmt = M.COMMON_BY.coins.amount[1]; return o;`);
     if (!buy) info('3.2', 'no merit table (G.Meta) in this build: skipped');
     else {
-      info('3.2', 'bought at the merit table: a medkit more, starting coins, the first boon, a set of armour, a better gun, the skill one level up; the kit that results', buy);
+      info('3.2', 'bought at the merit table: starting coins, the first boon, a set of armour, a better gun, the skill one level up; the kit that results', buy);
       // (closing the merit table's screen deals the kit again: lobby.js closeUI)
       await p.eval('G.Lobby.closeUI(); play()'); await p.frames(4);
       const mh0 = await J(`const s = snapP(), k = G.Meta.kitOf('soldier'); return { guns: s.guns, equip: s.equip, inv: s.inv, coins: s.coins, metaBoon: s.metaBoon, metaKit: !!G.game.run.metaKit, ground: s.ground };`);
-      check(mh0.guns[0].startsWith(buy.kit.gun) && buy.kit.armor.every((id) => mh0.equip.includes(id)) && /"h_medkit":2/.test(mh0.inv), '3.2', 'standing in the hall, the merit table closed after buying: hands, armour and items are the kit it makes (spec 13.6: put on there and then)', mh0);
+      check(mh0.guns[0].startsWith(buy.kit.gun) && buy.kit.armor.every((id) => mh0.equip.includes(id)), '3.2', 'standing in the hall, the merit table closed after buying: hands and armour are the kit it makes (spec 13.6: put on there and then)', mh0);
       check(mh0.coins === 0 && !mh0.metaBoon && !mh0.metaKit, '3.2b', 'the once-a-run gifts are not given in the hall: no coins, no first boon', mh0);
       await p.eval('hall()'); await p.frames(4);
       const mh = await J(`const s = snapP(); return { guns: s.guns, equip: s.equip, inv: s.inv, lv: s.lv, coins: s.coins, metaBoon: s.metaBoon };`);
-      check(mh.guns[0].startsWith(buy.kit.gun) && buy.kit.armor.every((id) => mh.equip.includes(id)) && /"h_medkit":2/.test(mh.inv) && mh.coins === 0 && !mh.metaBoon, '3.2c', 'entered again: the same kit, still no coins or boon', mh);
+      check(mh.guns[0].startsWith(buy.kit.gun) && buy.kit.armor.every((id) => mh.equip.includes(id)) && mh.coins === 0 && !mh.metaBoon, '3.2c', 'entered again: the same kit, still no coins or boon', mh);
       // a purchase made while standing there: put in hand as the table's screen closes, nothing of the old weapon left on the floor
       const g0 = await J('return { ground: G.Inv.ground.length, melee: G.player.melee.id };');
       await p.eval("G.Meta.buy({ cls: 'soldier', grade: 'm' }); G.Lobby.closeUI(); play()"); await p.frames(3);

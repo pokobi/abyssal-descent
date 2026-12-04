@@ -37,7 +37,7 @@ const PORT = +process.env.COOP_PORT || 9801;
     const ax = await a.eval('G.player.pos.x'), seen = await b.eval('G.Coop.players.get(1).to.x');
     check(Math.abs(ax - seen) < 1, 'the second guest sees the first where they are');
     // an item dropped by one guest, picked up by the other
-    await a.eval("G.Inv.dropToGround(G.Inv.make('item', 'h_bandage', 1), G.player.pos.clone()); 1");
+    await a.eval("G.Inv.dropToGround(G.Inv.make('item', 'u_plate', 1), G.player.pos.clone()); 1");
     await sleep(500);
     check(await b.eval('G.Inv.ground.length') === 1 && await h.eval('G.Inv.ground.length') === 1, 'a drop reaches the host and the other guest');
     await b.eval('G.Inv.pickUp(G.Inv.ground[0]); 1');

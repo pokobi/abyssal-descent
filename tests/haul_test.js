@@ -39,11 +39,11 @@ const OUT = process.env.OUT || '';
     // (a PC page pauses at once headless, with no pointer lock to be had: kept running here)
     await p.eval("setInterval(() => { if (G.game.state === 'paused') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 30); G.game.state = 'playing'; 1");
     await p.eval(`window.HT = {
-      bagN: () => G.player.bag.items.reduce((n, o) => n + (o.n || 1), 0) + ['g', 'c1', 'c2'].reduce((n, k) => n + G.player.spec[k].items.reduce((m, o) => m + o.n, 0), 0) + Object.values(G.player.parts || {}).reduce((a, b) => a + b, 0),
+      bagN: () => G.player.bag.items.reduce((n, o) => n + (o.n || 1), 0) + ['g', 'c1'].reduce((n, k) => n + G.player.spec[k].items.reduce((m, o) => m + o.n, 0), 0) + Object.values(G.player.parts || {}).reduce((a, b) => a + b, 0),
       foes: () => G.enemies.list.filter((e) => e.alive && !e.boss && !e.custom && !e.ally),
       kill: (e) => { e.hp = 0; G.combat.killEnemy(e, { src: 'bullet' }, 0); },
       spawn: (n) => { const d = G.ENEMIES.find((x) => !x.boss && x.hp >= 60 && x.hp < 200 && !x.flyer) || G.ENEMIES[0]; const out = []; for (let i = 0; i < n; i++) { const e = G.game.spawnEnemy({ def: d, near: true }); if (e) out.push(e); } return out; },
-      empty: () => { const P = G.player; P.bag.items = []; for (const k of ['g', 'c1', 'c2']) P.spec[k].items = []; P.parts = {}; G.Inv.changed(P.bag); },
+      empty: () => { const P = G.player; P.bag.items = []; for (const k of ['g', 'c1']) P.spec[k].items = []; P.parts = {}; G.Inv.changed(P.bag); },
       boxN: () => { const b = G.Haul.boxes.find((x) => x.mine); return b ? b.cont.items.reduce((n, o) => n + (o.n || 1), 0) : 0; },
       at: () => G.player.pos.clone().setY(G.player.pos.y + 1),
       v1: (r) => G.VALUABLES.find((x) => x.size[0] === 1 && x.size[1] === 1 && (!r || x.rarity === r)) || G.VALUABLES.find((x) => x.size[0] * x.size[1] === 1),
@@ -139,7 +139,7 @@ const OUT = process.env.OUT || '';
     await ev(`
       const P = G.player, IV = G.Inv, v = HT.v1();
       P.bag.items = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) P.bag.items.push(Object.assign(IV.make('valuable', v.id, 1), { x, y }));
-      for (const k of ['g', 'c1', 'c2']) P.spec[k].items = [];
+      for (const k of ['g', 'c1']) P.spec[k].items = [];
       IV.changed(P.bag);
       const at = HT.at(), b0 = G.Haul.boxes.find((x) => x.mine);
       const list = [IV.makeArmor(G.ARMOR.find((a) => a.rarity === 'epic').id), IV.make('valuable', G.VALUABLES.find((x) => x.rarity === 'legendary' || x.rarity === 'epic').id, 1), IV.make('item', G.ITEMS.find((i) => i.cat === 'heal').id, 2)];
@@ -149,7 +149,7 @@ const OUT = process.env.OUT || '';
     await settled();
     const F = await ev(`
       const P = G.player, b = G.Haul.boxes.find((x) => x.mine);
-      return { boxBeads: __bd.box - __F0.bx0, before: __F0.before, after: P.bag.items.length, swaps: G.Haul.swaps - __F0.sw0, box: !!b, inBox: b ? b.cont.items.length - __F0.inBox0 : 0, pocket: P.spec.c1.items.length + P.spec.c2.items.length, pos: b ? [b.pos.x, b.pos.z] : null, exit: G.world.exit ? [G.world.exit.x, G.world.exit.z] : null };`);
+      return { boxBeads: __bd.box - __F0.bx0, before: __F0.before, after: P.bag.items.length, swaps: G.Haul.swaps - __F0.sw0, box: !!b, inBox: b ? b.cont.items.length - __F0.inBox0 : 0, pocket: P.spec.c1.items.length, pos: b ? [b.pos.x, b.pos.z] : null, exit: G.world.exit ? [G.world.exit.x, G.world.exit.z] : null };`);
     console.log('     ', JSON.stringify(F));
     check(F.after === F.before && F.swaps === 0, 'nothing put in the bag by hand is pushed out');
     check(F.pocket > 0, 'a consumable goes to its pocket first');

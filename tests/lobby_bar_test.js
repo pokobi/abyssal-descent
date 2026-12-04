@@ -216,7 +216,7 @@ const PORT = +process.env.COOP_PORT || 9987;
     // every skill and item on the mouse's buttons and the wheel (no key of the keyboard): the tiles still work when pressed
     if (ski > 0) {
       await p.eval(`const S = G.save.data.settings, M = ['Mouse4', 'Mouse5', 'MouseMiddle', 'WheelUp', 'WheelDown'];
-        S.keys = { skill1: [M[0], null], skill2: [M[1], null], skill3: [M[2], null], skill4: [M[3], null], skill5: [M[4], null], item1: [M[0], null], item2: [M[1], null], grenade: [M[2], null], grapple: [M[3], null], ping: [null, null] };
+        S.keys = { skill1: [M[0], null], skill2: [M[1], null], skill3: [M[2], null], skill4: [M[3], null], skill5: [M[4], null], item1: [M[0], null], flask: [M[1], null], grenade: [M[2], null], grapple: [M[3], null], ping: [null, null] };
         G.input.applyBinds(); G.ui.buildAbilityRow(); G.ui.refreshItems && G.ui.refreshItems(); G.player.skills[${ski}].cd = 0; 1`);
       await settle(); await sleep(300);
       const bk = await J(`return { b: G.BIND['skill${ski + 1}'].join(), btn: G.ui.abEls[${ski}].classList.contains('fp-btn') };`);

@@ -453,7 +453,26 @@
       else { if (lastHp - P.hp > 0.5) UI._trHold = 0.25; if (UI._trHold > 0) UI._trHold -= dt; else tr = Math.max(hpk, tr - dt * 1.1); }
       UI._tr = tr; sStyle(e.hpTrail, 'width', (tr * 100).toFixed(2) + '%'); }
     lastHp = P.hp;
-    { const hk = Math.ceil(Math.max(0, P.hp)) + '|' + st.maxHp + '|' + (P.os > 0.5 ? Math.ceil(P.os) : 0) + '|' + (P.revives || 0); if (UI._hk !== hk) { UI._hk = hk; e.hpText.innerHTML = `${Math.ceil(Math.max(0, P.hp))}<small> / ${st.maxHp}</small>${P.os > 0.5 ? ` <span class="os-num" title="オーバーシールド">${G.Icons ? G.Icons.html('ui:os') : '🛡'}+${Math.ceil(P.os)}</span>` : ''} <span class="revives" title="魂の灯火（死亡時に燃えて復活する）">🪔×${P.revives || 0}</span>`; } }
+    // the figures: built once, each in its own place (css/hud.css: the overshield over the HP figure, level with its bar; the lanterns
+    // beside the HP figure), and then only their numbers are written
+    { const ht = e.hpText;
+      if (!ht._n) {
+        ht.innerHTML = `<span class="hp-os os-num" title="オーバーシールド">${G.Icons ? G.Icons.html('ui:os') : '🛡'}<b>+0</b></span>`
+          + '<span class="hp-n"><b class="hp-cur">0</b><small class="hp-max">/ 0</small></span>'
+          + '<span class="revives" title="魂の灯火（死亡時に燃えて復活する）">🪔<small>×</small><b>0</b></span>';
+        ht._n = { os: ht.querySelector('.hp-os'), osN: ht.querySelector('.hp-os b'), cur: ht.querySelector('.hp-cur'), max: ht.querySelector('.hp-max'), rev: ht.querySelector('.revives'), revN: ht.querySelector('.revives b') };
+        UI._hk = null;
+      }
+      const n = ht._n, cur = Math.ceil(Math.max(0, P.hp)), os = P.os > 0.5 ? Math.ceil(P.os) : 0, rv = P.revives || 0;
+      const hk = cur + '|' + st.maxHp + '|' + os + '|' + rv;
+      if (UI._hk !== hk) {
+        const o = (UI._hk || '').split('|'); UI._hk = hk;
+        if (o[0] !== String(cur)) n.cur.textContent = cur;
+        if (o[1] !== String(st.maxHp)) { n.max.textContent = '/ ' + st.maxHp; ht.style.setProperty('--hpd', String(st.maxHp).length); } // (the current figure keeps the width of the max's digits: the bar does not move as it changes)
+        if (o[2] !== String(os)) { n.osN.textContent = '+' + os; n.os.classList.toggle('on', os > 0); }
+        if (o[3] !== String(rv)) { n.revN.textContent = rv; n.rev.classList.toggle('none', rv <= 0); }
+      }
+    }
     { // both bars share one scale: past max HP the HP bar gets shorter and the overshield bar fills the whole length
       const mx = Math.max(st.maxHp, P.os, 50);
       // the lasting part first, then the timed part (combat.js osTemp: spent first by a hit, so it sits at the end), blinking - faster and
@@ -1683,11 +1702,54 @@
   // (hudlay.js HL.box). Returns [x, y, off]
   // el (the mark): its layer drawn smaller with zoom on a phone - the place returned is in the layer's own pixels
   const mkZ = new WeakMap(); // layer -> [zoom, read at]
+  // A mark pinned to the edge also keeps clear of the middle's cards (the card of a thing gained, the anomaly's card, the wait's bar, the
+  // short lines, the guardian's bar, the panel of a thing near you) and of the marks pinned before it in the same frame: it slides along
+  // its edge past them, to the nearer side that has room. (The middle's boxes are read at most 5 times a second; a frame is told by the
+  // game's clock or a pause between calls)
+  let mkObs = [], mkObsAt = -1e9, mkPlaced = [], mkFrameT = -1, mkLast = 0;
+  const MK_OBS = ['#gain-host > *', '#anom-alert', '#wait-gauge.on', '#toasts > .toast', '#bossbar:not(.hidden)', '#interact-panel:not(.hidden)'];
+  function markObstacles(now) {
+    if (now - mkObsAt < 200) return mkObs;
+    mkObsAt = now; mkObs = [];
+    for (const sel of MK_OBS) for (const e of document.querySelectorAll(sel)) {
+      if (!e.isConnected || e.classList.contains('lc-off')) continue;
+      const q = e.getBoundingClientRect(); if (q.width < 4 || q.height < 4) continue;
+      const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || +cs.opacity < 0.05) continue;
+      mkObs.push({ l: q.left, t: q.top, r: q.right, b: q.bottom });
+    }
+    return mkObs;
+  }
+  let mkSeen = []; // (the marks over things in view, of the frame before: a pinned mark keeps clear of them too, whichever was placed first)
+  function markAvoid(x, y, hw, hh, l, r, t, b, pinned) {
+    const now = performance.now(), gt = G.game ? G.game.time : 0;
+    if (gt !== mkFrameT || now - mkLast > 6) { mkSeen = mkPlaced.filter((m) => !m.pin); mkPlaced = []; mkFrameT = gt; }
+    mkLast = now;
+    if (!pinned) { mkPlaced.push({ l: x - hw, t: y - hh, r: x + hw, b: y + hh, pin: false }); return [x, y]; }
+    const vert = x <= l + 0.5 || x >= r - 0.5; // (pinned to a side: it slides up and down; to the top or the foot: sideways)
+    const boxes = markObstacles(now).concat(mkPlaced, mkSeen), gap = 4;
+    for (let pass = 0; pass < 8; pass++) {
+      let hit = null;
+      for (const o of boxes) if (x + hw > o.l && x - hw < o.r && y + hh > o.t && y - hh < o.b) { hit = o; break; }
+      if (!hit) break;
+      if (vert) {
+        const up = hit.t - hh - gap, dn = hit.b + hh + gap, okU = up >= t, okD = dn <= b;
+        if (!okU && !okD) break;
+        y = okU && okD ? (y - up <= dn - y ? up : dn) : okU ? up : dn;
+      } else {
+        const lf = hit.l - hw - gap, rt = hit.r + hw + gap, okL = lf >= l, okR = rt <= r;
+        if (!okL && !okR) break;
+        x = okL && okR ? (x - lf <= rt - x ? lf : rt) : okL ? lf : rt;
+      }
+    }
+    mkPlaced.push({ l: x - hw, t: y - hh, r: x + hw, b: y + hh, pin: true });
+    return [x, y];
+  }
   UI.markClamp = function (x, y, padX, padY, el) {
     const B = (G.HudLay && G.HudLay.box) || { l: 0, t: 0, r: innerWidth, b: innerHeight };
     const l = B.l + (padX || 0), r = B.r - (padX || 0), t = B.t + (padY || 0), b = B.b - (padY || 0);
     const off = x < l || x > r || y < t || y > b;
     x = U.clamp(x, l, Math.max(l, r)); y = U.clamp(y, t, Math.max(t, b));
+    { const a = markAvoid(x, y, padX || 20, padY || 16, l, Math.max(l, r), t, Math.max(t, b), off); x = a[0]; y = a[1]; }
     const ly = el && el.parentElement;
     if (ly) {
       const now = performance.now(); let z = mkZ.get(ly);

@@ -28,7 +28,7 @@
       for (const en of ents) {
         const t = en.target;
         // (its height as drawn: a large screen draws the column with zoom, css/hud.css)
-        if (t === footL) { document.documentElement.style.setProperty('--bl-h', Math.round(t.getBoundingClientRect().height) + 'px'); continue; }
+        if (t === footL) { document.documentElement.style.setProperty('--bl-h', Math.round(t.getBoundingClientRect().height) + 'px'); if (HL.onFoot) HL.onFoot(); continue; } // (a phone: a moved foot kept on the screen as it grows - mobile.js placePanels)
         if (t === L || t === R) continue;
         const cut = t.scrollHeight > t.clientHeight + 2;
         if (t._cut !== cut) { t._cut = cut; t.classList.toggle('cut', cut); }

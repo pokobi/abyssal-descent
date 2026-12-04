@@ -449,6 +449,7 @@
     for (const b of ITEMS) place(b);
     stickEl.style.setProperty('--r', stickR() + 'px');
     placePanels();
+    if (G.HudLay) G.HudLay.onFoot = () => { if (root.classList.contains('m')) placePanels(); }; // (the health block grows upward with its statuses: a moved one is put back on the screen as it does)
     if (G.HudLay && G.HudLay.measure) G.HudLay.measure(); // (the HUD's columns keep clear of the buttons where they now are: hudlay.js)
   }
   window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 120));

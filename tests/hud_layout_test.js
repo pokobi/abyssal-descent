@@ -3,6 +3,8 @@
 // the others and stay inside the screen. Each combination is built in the real game (a run, its fourth area), the boxes of everything shown
 // are read (getBoundingClientRect), and every pair is checked; the wait for a boon screen (ui.js UI.waits) is shown with several of them
 // (alone, the great cards and lines, a team of four). PC 1920x1080 / 1366x768 / 2560x1440, a phone held sideways 844x390 / 667x375.
+// The health block is read in states that grow its figures (max HP 85 to 12000, a large overshield, statuses; on a phone also moved and
+// enlarged in the layout editor): its figures on one line, level with their bars, inside the block and the block inside its column.
 //   node tests/hud_layout_test.js            (HUD_SHOTS=<dir>: a picture of each combination there; HUD_ONLY=<name part>: only those)
 // Sound is off (cdp.js). Ports COOP_PORT (default 9890) and the next.
 const path = require('path'), fs = require('fs');
@@ -105,6 +107,27 @@ const ALT_OFF = "(() => { G.input.free = false; document.documentElement.classLi
 // so that it does not come up in the test; nothing calls it up)
 const WAIT_ON = "(() => { const GM = G.game, now = performance.now(); GM.rewardPending = { reward: 'buff', boss: false, n: 4 }; GM._rwDue = { rp: GM.rewardPending, t0: now - 600000, at: now + 600000 }; G.ui.waitTick(); return 1; })()";
 const WAIT_OFF = "(() => { const GM = G.game; GM.rewardPending = null; GM._rwDue = null; return 1; })()";
+// the health block (ui.js, css/hud.css): in states that grow its figures, every figure on one line, inside the block, the block inside its
+// column and the screen, the figures right of the bars and level with their own bar (the HP figure with the HP bar, the overshield's with its bar)
+const HP_STATES = [[100, 37, 0, 1, ['burn', 'poison']], [85, 85, 0, 0, []], [100, 100, 250, 3, []], [250, 250, 40, 2, ['shock']], [1200, 1187, 2400, 2, []], [12000, 9876, 15000, 3, ['burn']]];
+const HP_SET = (s) => `(() => { const P = G.player, [mx, hp, os, rv, st] = ${JSON.stringify(s)};
+  P.permMaxHp = 0; P.recalc(); for (let i = 0; i < 3; i++) { P.permMaxHp += mx - P.stats.maxHp; P.recalc(); }
+  P.hp = hp; P.os = os; P.tShields = []; P.revives = rv; for (const k of ['burn', 'poison', 'shock', 'slow']) P.st[k] = st.includes(k) ? 8 : 0; return P.stats.maxHp; })()`;
+const HP_RESET = "(() => { const P = G.player; P.permMaxHp = 0; P.recalc(); P.hp = P.stats.maxHp; P.os = 0; P.revives = 3; for (const k of ['burn', 'poison', 'shock', 'slow']) P.st[k] = 0; return 1; })()";
+const HP_READ = String.raw`(() => {
+  const R = (e) => e.getBoundingClientRect(), $ = (id) => document.getElementById(id), bad = [];
+  const wrap = R($('hp-wrap')), bars = R($('hp-bars')), hpb = R($('hp-bar')), osb = R($('os-bar')), ht = $('hp-text'), L = $('hud-L') ? R($('hud-L')) : null;
+  for (const c of ht.children) { const rs = c.getClientRects(); if (rs.length > 1) bad.push(c.className + ' on ' + rs.length + ' lines'); const r = R(c); if (getComputedStyle(c).visibility !== 'hidden' && (r.left < wrap.left - 1 || r.right > wrap.right + 1 || r.top < wrap.top - 1 || r.bottom > wrap.bottom + 1)) bad.push(c.className + ' out of the block'); }
+  const t = R(ht); if (t.left < bars.right - 1) bad.push('the figures over the bars (' + Math.round(bars.right - t.left) + ' px)');
+  if (wrap.left < -1 || wrap.right > innerWidth + 1 || wrap.bottom > innerHeight + 1) bad.push('the block off the screen');
+  if (L && !$('hud-bl').classList.contains('m-moved') && wrap.right > L.right + 1) bad.push('the block wider than its column (' + Math.round(wrap.right - L.right) + ' px)');
+  const mid = (r) => (r.top + r.bottom) / 2, n = ht.querySelector('.hp-n'), o = ht.querySelector('.hp-os'), rv = ht.querySelector('.revives');
+  if (n && Math.abs(mid(R(n)) - mid(hpb)) > 4) bad.push('the HP figure not level with its bar (' + Math.round(mid(R(n)) - mid(hpb)) + ' px)');
+  if (o && o.classList.contains('on') && Math.abs(mid(R(o)) - mid(osb)) > 5) bad.push('the overshield figure not level with its bar (' + Math.round(mid(R(o)) - mid(osb)) + ' px)');
+  if (rv && Math.abs(mid(R(rv)) - mid(hpb)) > 4) bad.push('the lanterns not level with the HP bar');
+  if (bars.width < 40) bad.push('the bars squeezed to ' + Math.round(bars.width) + ' px');
+  return { bad, txt: ht.textContent.replace(/\s+/g, ' ').trim() };
+})()`;
 const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #item-cards > *, #toasts > *, #gain-host > *').forEach((e) => e.remove()); const a = document.getElementById('anom-alert'); if (a) a.remove(); G.ui.bossBar(null); return 1; })()`;
 
 (async () => {
@@ -127,6 +150,17 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       const r = await verify(p, name);
       if (r) check(r.names.includes('#wait-gauge'), `${name}: the wait's bar is shown`);
       await p.eval(WAIT_OFF); await sleep(300);
+    };
+    const hpCheck = async (p, name) => {
+      if (ONLY && !name.includes(ONLY)) return;
+      for (const s of HP_STATES) {
+        await p.eval(HP_SET(s)); await p.frames(4); await sleep(150); await p.frames(2);
+        const r = await p.eval(HP_READ);
+        check(!r.bad.length, `${name}: the health block, max ${s[0]} / HP ${s[1]} / overshield ${s[2]} / lanterns ${s[3]}${s[4].length ? ' / ' + s[4].join(',') : ''} - "${r.txt}"${r.bad.length ? ': ' + r.bad.join(' | ') : ''}`);
+        if (SHOTS) await p.shot(path.join(SHOTS, `${name}_hp${s[0]}_${s[2]}.png`));
+      }
+      if (!name.includes('moved')) await verify(p, `${name}_hp_widest`); // (a block the player has moved may lie where they put it)
+      await p.eval(HP_RESET);
     };
     const boot = async (p) => {
       await p.until("window.G && G.game && G.game.state === 'title'", 180000);
@@ -164,6 +198,7 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       }
       await run(p);
       await verify(p, `${tag}_combat_solo`);
+      await hpCheck(p, `${tag}_health`);
       await withWait(p, `${tag}_wait_solo`);
       await p.eval(LOOT); await p.eval(FEED); await p.eval(CHAT);
       await verify(p, `${tag}_busy_solo`);
@@ -217,6 +252,11 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       await run(m);
       await m.eval("document.documentElement.classList.add('m-play'); 1");
       await verify(m, `${tag}_combat`);
+      await hpCheck(m, `${tag}_health`);
+      // (the health block moved and made larger in the layout editor: mobile.js placePanels)
+      await m.eval("(() => { const S = G.save.data.settings; S.mLayout = S.mLayout || {}; S.mLayout.i_bl = { x: 0.3, y: 0.6, s: 1.35 }; window.dispatchEvent(new Event('resize')); return 1; })()"); await sleep(400);
+      await hpCheck(m, `${tag}_health_moved`);
+      await m.eval("(() => { delete G.save.data.settings.mLayout.i_bl; window.dispatchEvent(new Event('resize')); return 1; })()"); await sleep(400);
       await withWait(m, `${tag}_wait_combat`);
       await m.eval(LOOT); await m.eval(CHAT); await m.eval(TEAM(2)); await m.eval("G.ui.toast('⚠ 精鋭が現れた', 'warn'); 1"); await sleep(300);
       await verify(m, `${tag}_busy_coop3`);

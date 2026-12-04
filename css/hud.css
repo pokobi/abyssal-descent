@@ -99,9 +99,35 @@ html:not(.m) body #coop-quick { left: var(--hud-pad); right: auto; bottom: calc(
 /* ---- health: the same band as the weapon's panel ---- */
 #hud-L #hud-bl { display: flex; flex-direction: column; align-items: flex-start; }
 #hp-wrap, #weapon-info { border: none; border-radius: 2px; }
-#hp-wrap { padding: 9px 14px; }
-#hp-bars { width: clamp(130px, 13vw, 250px); }
-#hp-text small { font-size: 13px; }
+/* Two rows of fixed height, the same on both sides, so that every figure stands level with its own bar whatever is shown:
+     [heart]  [overshield's bar ]  [+overshield]
+              [HP bar           ]  [HP / max   ] | [lantern ×n]
+   Nothing in it wraps; the block never passes its column (the HP bar gives up length first, down to --hp-minbar), and the HP figure keeps
+   the width of the max's digits (ui.js --hpd), so that the bar does not move as the HP changes. */
+#hp-wrap { --hp-ra: 14px; --hp-rg: 3px; --hp-rb: 18px; --hp-minbar: 64px;
+  padding: 9px 12px; gap: 9px; align-items: flex-end; max-width: 100%; box-sizing: border-box; white-space: nowrap; }
+#hp-icon { flex: none; height: var(--hp-rb); display: flex; align-items: center; justify-content: center; line-height: 0; font-size: 22px; }
+#hp-bars { flex: 0 1 auto; width: clamp(130px, 13vw, 250px); min-width: var(--hp-minbar); height: calc(var(--hp-ra) + var(--hp-rg) + var(--hp-rb));
+  display: flex; flex-direction: column; align-items: flex-start; }
+#hp-bars #os-bar { width: 100%; flex: none; margin: calc((var(--hp-ra) - 5px) / 2) 0 auto; }
+#hp-bars #hp-bar { flex: none; margin: 0 0 calc((var(--hp-rb) - 16px) / 2); }
+#hp-bars .hpg-marks { flex: none; align-self: stretch; }
+#hp-text { flex: none; display: grid; grid-template-columns: auto auto; grid-template-rows: var(--hp-ra) var(--hp-rb); row-gap: var(--hp-rg); column-gap: 0;
+  min-width: 0; text-align: right; font-size: 20px; line-height: 1; white-space: nowrap; }
+#hp-text > * { white-space: nowrap; }
+#hp-text .hp-os { grid-area: 1 / 1; justify-self: end; align-self: center; display: flex; align-items: center; gap: 1px; font-size: 13px; line-height: 1; visibility: hidden; }
+#hp-text .hp-os.on { visibility: visible; }
+#hp-text .hp-os b { font-weight: 800; font-variant-numeric: tabular-nums; }
+#hp-text .hp-os .gx { width: 1.2em; height: 1.2em; vertical-align: 0; margin: 0; }
+#hp-text .hp-n { grid-area: 2 / 1; justify-self: end; align-self: center; display: flex; align-items: baseline; gap: 4px; }
+#hp-text .hp-cur { min-width: calc(var(--hpd, 3) * 0.74em); text-align: right; font-variant-numeric: tabular-nums; }
+#hp-text .hp-max { font-size: 13px; font-variant-numeric: tabular-nums; }
+#hp-text .revives { grid-area: 2 / 2; align-self: center; display: flex; align-items: center; height: var(--hp-rb); margin: 0 0 0 8px; padding-left: 7px;
+  border-left: 1px solid rgba(201, 164, 92, 0.35); font-size: 13px; line-height: 1; }
+#hp-text .revives small { font-size: 10px; color: #c9ab72; margin: 0 1px; }
+#hp-text .revives b { font-weight: 700; font-variant-numeric: tabular-nums; }
+#hp-text .revives .gx { width: 1.15em; height: 1.15em; vertical-align: 0; }
+#hp-text .revives.none { opacity: 0.45; text-shadow: none; }
 #tempfx { flex-wrap: wrap; max-width: var(--lw); }
 #tempfx:empty { display: none; }
 
@@ -215,7 +241,9 @@ html.m #hud-R, html.m #hud-rmid { display: contents; }
 html.m #hud-R .hud-spring, html.m #hud-band { display: none; }
 html.m #hud-L #hud-tl { max-width: none; }
 /* (a panel the player has moved in the layout editor: out of the column, where it was put - mobile.js placePanels) */
-html.m #hud-L > .m-moved { position: fixed; }
+/* (stronger than the columns' own rule for #hud-tl / #hud-bl above - position: relative - which kept a moved panel in the column, pushed
+   down by its offset and off the screen) */
+html.m #hud-L > .m-moved, html.m #hud-L #hud-tl.m-moved, html.m #hud-L #hud-bl.m-moved { position: fixed; }
 html.m #hud-lmid { margin-top: calc(var(--u) * 5); gap: 4px; }
 html.m #hud-lmid #loot-feed { zoom: 0.8; }
 html.m #hud-lmid #loot-feed div { font-size: 13px; padding: 1px 8px 1px 6px; }

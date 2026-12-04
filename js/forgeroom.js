@@ -673,6 +673,79 @@
   for (const k of ['plate', 'mail', 'jack', 'brig']) PROP['fg_wear_' + k] = () => dress(k, true);
   // (bare: the dummy alone, its head on; the merchant's hall dresses it with the piece for sale - levelgen.js LG.shop, game.js buildPedestal)
   PROP.fg_stand_bare = () => { const o = {}; dummy(o, 'bare', true); return flush(o, 3); };
+  // the pieces for the legs, the hands and the feet as the merchant's bare dummies show them (game.js buildPedestal), in the dummy's own
+  // space (its post at the origin, its front +z), by kind as the harnesses are ('plate' steel, 'mail', 'jack' quilted - hide for
+  // leather - and 'brig' riveted hide):
+  //   legs   a pair hung from a belt at the dummy's waist, down to the ankles either side of the post, as if worn
+  //   hands  a pair of gauntlets on the ends of a wooden bar through the shoulders, hanging fingers down where the hands would be
+  //   feet   a pair on a board laid across the stand's cross foot, toes to the front
+  function limbs(slot, kind) {
+    const o = {};
+    const plate = kind === 'plate', mail = kind === 'mail', brig = kind === 'brig';
+    const cloth = mail ? ['iron', T.mail] : brig ? ['woodDark', T.oxblood] : plate ? ['iron', T.steel] : ['bone', T.linen];
+    const quilt = (a, y) => 1 + (mail ? 0.03 * Math.sin(a * 9 + y * 26) : plate ? 0 : 0.035 * Math.pow(Math.abs(Math.sin(a * 11)), 0.6) + 0.015 * Math.sin(y * 60));
+    if (slot === 'legs') {
+      // the belt the pair hangs from, and each leg from the hip down to the ankle: thigh, knee, calf
+      bucket(o, 'woodDark', T.hideD, [lathe2([[0.15, 0.975], [0.154, 0.96], [0.154, 0.935], [0.15, 0.92]], 26, null, 1, 0.68), cbx(0.045, 0.035, 0.01, 0.002, 0, 0.948, 0.106)]);
+      const L = [], rv = [], st = [];
+      for (const s of [-1, 1]) {
+        const at = [s * 0.085, 0, 0.0], rot = [0, 0, s * 0.03];
+        const prof = [[0.08, 0.94], [0.082, 0.86], [0.074, 0.7], [0.06, 0.56], [0.058, 0.5], [0.06, 0.4], [0.054, 0.28], [0.044, 0.16], [0.045, 0.13]];
+        L.push(xf(lathe2(prof, 16, quilt, 1, 0.9), at, rot));
+        if (plate || brig) {
+          // the knee cop and its wing, over the front of the knee
+          const kc = ball(0.05, [0, 0.53, 0.04], [1, 0.9, 0.75], 12, 8), wing = xf(hl([[0.0005, 0.012], [0.04, 0.008], [0.05, -0.004], [0.047, -0.008]], 1, 1, 14), [s * 0.045, 0.53, 0.035], [0, 0, HX * s]);
+          (plate ? L : rv).push(xf(kc, at, rot), xf(wing, at, rot));
+          // the greave over the shin (on the brigandine's hide legs: the plates riveted on it)
+          if (brig) { st.push(xf(lathe2([[0.064, 0.44], [0.062, 0.3], [0.05, 0.18], [0.051, 0.16]], 16, null, 1, 0.92), at, rot)); for (let j = 0; j < 4; j++) for (let i = -2; i <= 2; i++) { const a = HX + i * 0.42, y = 0.86 - j * 0.07, r = 0.082 - j * 0.003; rv.push(xf(ball(0.005, [Math.cos(a) * r, y, Math.sin(a) * r * 0.9], null, 5, 3), at, rot)); } }
+          if (plate) for (let i = 0; i < 3; i++) L.push(xf(lathe2([[0.064 - i * 0.003, 0.49 - i * 0.03], [0.068 - i * 0.003, 0.47 - i * 0.03], [0.066 - i * 0.003, 0.462 - i * 0.03]], 16, null, 1, 0.9), at, rot));
+        }
+        if (mail) st.push(xf(lathe2([[0.064, 0.565], [0.066, 0.55], [0.066, 0.53], [0.064, 0.515]], 16, null, 1, 0.9), at, rot));   // (a garter under the knee)
+      }
+      bucket(o, cloth[0], cloth[1], L);
+      if (rv.length) bucket(o, plate ? 'iron' : 'brass', plate ? T.steel : T.brass, rv);
+      if (st.length) bucket(o, brig ? 'iron' : 'woodDark', brig ? T.worn : T.hideD, st);
+    } else if (slot === 'hands') {
+      // the bar through the shoulders, a peg at each end; each piece hangs from its peg, its cuff up
+      bucket(o, 'woodDark', T.oakD, [rod([-0.33, 1.36, 0.0], [0.33, 1.36, 0.0], 0.016, 8), ball(0.022, [-0.335, 1.36, 0], null, 8, 6), ball(0.022, [0.335, 1.36, 0], null, 8, 6)]);
+      const cuff = [], hand = [], rv = [];
+      for (const s of [-1, 1]) {
+        const at = [s * 0.3, 1.3, 0.0], rot = [0, s * 0.35, s * 0.06];
+        // the cuff, flared, from the wrist up the forearm, its top on the peg
+        cuff.push(xf(lathe2([[0.056, 0.06], [0.054, 0.0], [0.048, -0.08], [0.043, -0.15], [0.044, -0.155]], 16, plate ? null : quilt, 1, 0.85), at, rot));
+        // the back of the hand and the palm, the fingers down from it a little curled, the thumb at the side
+        const hp = [], dy = -0.06;
+        hp.push(ball(0.047, [0, -0.17 + dy, 0.0], [0.95, 1, 0.55], 12, 8));
+        for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.019; hp.push(tube([[x, -0.2 + dy, 0.004], [x, -0.24 + dy, 0.008], [x, -0.27 + dy, 0.016]], plate ? 0.0095 : 0.0085, 6, 8)); }
+        hp.push(tube([[s * -0.04, -0.16 + dy, 0.012], [s * -0.052, -0.19 + dy, 0.026], [s * -0.048, -0.215 + dy, 0.034]], 0.01, 6, 8));
+        hand.push(...hp.map((g) => xf(g, at, rot)));
+        if (plate) for (let i = 0; i < 3; i++) hand.push(xf(sheet(-0.205 + dy + i * 0.016, -0.192 + dy + i * 0.016, () => 0.047, (x) => 0.026 - x * x * 4, 1, 8, 0.003), at, rot));
+        if (brig) for (let i = -1; i <= 1; i++) rv.push(xf(ball(0.005, [i * 0.018, -0.165 + dy, 0.027], null, 5, 3), at, rot));
+      }
+      bucket(o, cloth[0], cloth[1], cuff);
+      bucket(o, plate ? 'iron' : mail ? 'iron' : 'woodDark', plate ? T.steel : mail ? T.mail : brig ? T.hideD : T.hide, hand);
+      if (rv.length) bucket(o, 'brass', T.brass, rv);
+    } else if (slot === 'feet') {
+      // the board on the cross foot, and the pair on it a little apart, toes to the front
+      bucket(o, 'woodDark', T.oakL, [cbx(0.5, 0.024, 0.3, 0.004, 0, 0.092, 0.04)]);
+      const shaft = [], foot = [], sole = [], rv = [];
+      for (const s of [-1, 1]) {
+        const x = s * 0.115, y0 = 0.104, rot = [0, s * 0.08, 0];
+        shaft.push(xf(lathe2([[0.047, y0 + 0.05], [0.046, y0 + 0.12], [0.05, y0 + 0.24], [0.053, y0 + 0.26]], 16, plate ? null : quilt, 1, 0.92), [x, 0, -0.005], rot));
+        // the foot: instep to toe, rounded at the toe; on plate, lames across it
+        foot.push(xf(rbx(0.092, 0.075, 0.2, 0.03, 0, y0 + 0.038, 0.05), [x, 0, 0], rot), xf(ball(0.046, [0, y0 + 0.03, 0.15], [1, 0.72, 1.1], 10, 6), [x, 0, 0], rot));
+        sole.push(xf(cbx(0.098, 0.014, 0.27, 0.004, 0, y0 + 0.007, 0.06), [x, 0, 0], rot));
+        if (plate) for (let i = 0; i < 4; i++) foot.push(xf(sheet(-0.012, 0.012, () => 0.05, (u) => 0.04 - u * u * 6, 1, 8, 0.003).rotateX(-1.1).translate(0, y0 + 0.07 - i * 0.008, 0.03 + i * 0.03), [x, 0, 0], rot));
+        if (brig) rv.push(xf(ball(0.04, [0, y0 + 0.032, 0.152], [1.05, 0.7, 1.05], 10, 6), [x, 0, 0], rot));   // (a steel toe cap)
+      }
+      bucket(o, cloth[0], cloth[1], shaft);
+      bucket(o, plate ? 'iron' : 'woodDark', plate ? T.steel : T.hide, foot);
+      bucket(o, 'woodDark', T.hideD, sole);
+      if (rv.length) bucket(o, 'iron', T.worn, rv);
+    }
+    return flush(o, 3);
+  }
+  for (const sl of ['legs', 'hands', 'feet']) for (const k of ['plate', 'mail', 'jack', 'brig']) PROP['fg_wear_' + sl + '_' + k] = () => limbs(sl, k);
   FR.PROPS = Object.keys(PROP);
   // (handed to gfx.js's furniture: made once when first asked for, kept, welded; the carved anvil first among them at the boot)
   if (G.GFX && G.GFX.PROP) Object.assign(G.GFX.PROP, PROP);

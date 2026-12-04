@@ -607,15 +607,16 @@
       K._objKey = key;
       K.send(m);
     }
-    // the frenzy's clock (game.js updateEnrage): sent when it starts, stops or steps up, and every 10 s while it runs (the guest's page runs it on
-    // between, by its own clock)
+    // the frenzy's clock (game.js updateEnrage): sent when it starts, stops or steps up, and every 3 s while it runs (the guest's page runs it on
+    // between, by its own clock. The host's clock is its game's, slower than the wall's when its frames come under 20 a second: sent every
+    // 10 s, a guest's count ran some seconds ahead of it before each word set it back)
     K.enMsg = () => { const E0 = GM.enrage; return { t: 'en', lv: E0.lv, d: E0.dmg, tm: E0.tm, on: E0.on ? 1 : 0, et: r2(E0.t), g: r2(E0.grace), st: E0.step, ar: GM.area }; };
     let enT = 0;
     function sendEnrage(dt) {
       const E0 = GM.enrage, key = E0.lv + '|' + (E0.on ? 1 : 0) + '|' + E0.grace + '|' + E0.step + '|' + GM.area;
       enT -= dt;
       if (key === K._enKey && !(E0.on && enT <= 0)) return;
-      K._enKey = key; enT = 10;
+      K._enKey = key; enT = 3;
       K.send(K.enMsg());
     }
     // a guest standing in a ritual circle chants too

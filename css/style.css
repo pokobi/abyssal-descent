@@ -2003,6 +2003,8 @@ html.m *::-webkit-scrollbar { width: 6px; height: 6px; }
 .pb-pu:disabled { opacity: 0.25; cursor: default; }
 html.m .pb-wrap { width: calc(100vw / var(--mz, 0.72) - 14px); height: calc(var(--vh1, 100vh) / var(--mz, 0.72) - 12px); padding: 8px 16px 8px; gap: 6px; }
 html.m .pb-title { font-size: 19px; } html.m .pb-coins { font-size: 17px; }
+/* (the head clear of the frame's corner fittings: on a phone the panel's padding is narrower than they are) */
+html.m .pb-head { padding: 0 20px; }
 html.m .pb-rule { display: none; }
 html.m .pb-main { gap: 10px; }
 html.m .pb-list { gap: 4px; }
@@ -2021,8 +2023,6 @@ html.m .pb-parts { gap: 4px; } html.m .pb-pl { display: none; } html.m .pb-pu { 
 /* a weapon with an element of its own: the 属性コア slot is closed */
 .iv-as.iv-lock { opacity: 0.55; background: repeating-linear-gradient(45deg, rgba(0,0,0,0.35) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px var(--rc); cursor: not-allowed; }
 .att.lock { opacity: 0.6; }
-
-  background: linear-gradient(180deg, rgba(40,35,29,0.93), rgba(19,17,14,0.95)); border: 1px solid rgba(255,255,255,0.08); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(170,138,84,0.22), 0 3px 10px rgba(0,0,0,0.45); }
 
 /* the class screen shows the status screen's skill cards (statusui.js): their parts, styled for this panel */
 .cls-skill { position: relative; }

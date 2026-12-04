@@ -27,7 +27,8 @@
     const ro = new ResizeObserver((ents) => {
       for (const en of ents) {
         const t = en.target;
-        if (t === footL) { document.documentElement.style.setProperty('--bl-h', Math.round(t.offsetHeight) + 'px'); continue; }
+        // (its height as drawn: a large screen draws the column with zoom, css/hud.css)
+        if (t === footL) { document.documentElement.style.setProperty('--bl-h', Math.round(t.getBoundingClientRect().height) + 'px'); continue; }
         if (t === L || t === R) continue;
         const cut = t.scrollHeight > t.clientHeight + 2;
         if (t._cut !== cut) { t._cut = cut; t.classList.toggle('cut', cut); }

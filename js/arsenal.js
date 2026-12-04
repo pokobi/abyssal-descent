@@ -769,7 +769,8 @@
     }
     // iron straps where the posts take the sill and the head, riveted
     for (const x of [-hw + 0.06, hw - 0.06]) for (const y of [R.sill + 0.1, R.h - 0.12]) { ir.push(cbx(0.15, 0.12, 0.012, 0.003, x, y, 0.135)); for (const dy of [-0.035, 0.035]) rv.push(ball(0.008, [x, y + dy, 0.143], [1, 1, 0.6])); }
-    bucket(o, 'woodDark', T.oak, wd); bucket(o, 'wood', [0.8, 0.72, 0.64], dk); bucket(o, 'iron', T.black, ir); bucket(o, 'brass', T.brass, br); bucket(o, 'iron', T.iron, rv);
+    // (its wood a shade darker than the armoury's own: under the stall's warm lamp it stood out light against the stall's dark posts)
+    bucket(o, 'woodDark', [0.55, 0.49, 0.44], wd); bucket(o, 'wood', [0.4, 0.355, 0.32], dk); bucket(o, 'iron', T.black, ir); bucket(o, 'brass', T.brass, br); bucket(o, 'iron', T.iron, rv);
     return flush(o, 2.2);
   };
   if (G.GFX && G.GFX.PROP) G.GFX.PROP.ar_shoprack = PROP.ar_shoprack;

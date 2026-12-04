@@ -238,7 +238,8 @@ const SCREENS = [
       parts: [q('.dv-banner').className, q('.dv-banner').innerHTML, q('.dv-guide').className, q('.dv-guide').getAttribute('style') || '', q('.dv-guide .dg-k').innerHTML, q('.dv-low').className, q('.dv-lt').innerHTML, q('.dv-flash').className, q('.dv-pop').className + q('.dv-pop').textContent] }; })(),
       lock: !!G.player.duelLock, cur: !!G.Duel.cur, html: document.documentElement.classList.contains('duel-me'),
       copies: document.querySelectorAll('#duel-ov .ab, #duel-ov #hud-br, #duel-ov #boss-duel').length, gauge: !!document.querySelector('#bossbar #boss-duel:not(.on)'), hudBr: document.querySelectorAll('#hud-br').length })`));
-    const base = dw.f.filter((f) => f.op > 0 && f.op <= 0.0021 && f.vis && f.on === 'on' && f.z > 1e9 && f.hud && f.fade);
+    // (its class 'on warm' while it is drawn so: the warm one takes no press)
+    const base = dw.f.filter((f) => f.op > 0 && f.op <= 0.0021 && f.vis && /(^| )on( |$)/.test(f.on) && f.z > 1e9 && f.hud && f.fade);
     const dd = base.filter((f) => f.ban && f.guide), db = base.filter((f) => f.band && f.key);
     check(dw.ms > 0 && dd.length >= 3 && db.length >= 2, `duel: its screen drawn behind the guardian's area's black - the banner and the guide with the rules on ${dd.length} frames (3 at least), the band of the fight come up with its keycap on ${db.length} (2 at least; ${dw.ms} ms) - with the white gauge, a locked ability and the greyed bottom right, at opacity ${[...new Set(dw.f.map((f) => f.op))].join('/')}, above the black`);
     const po = dw.ov.parts;

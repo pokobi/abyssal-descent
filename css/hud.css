@@ -185,6 +185,28 @@ html:not(.m) #hud-R #hud-br { align-items: flex-end; }
 /* ---- marks pinned to the screen's edge: their distance readable ---- */
 #coop-marks .cm span { font-size: 12px; }
 
+/* ---- a large screen (wider than 2200 and taller than 1240 CSS pixels: 1440p and up at 100 %): the columns, the bottom row, the lines
+   in the middle and the panel of a thing near you drawn larger with zoom, as they stand at 1920 x 1080. --lw / --rw are the columns'
+   widths as drawn (the middle and the guardian's bar keep clear of them); a column's own width is that over its zoom. 1920 and under:
+   as before ---- */
+@media (min-width: 2200px) and (min-height: 1240px) {
+  html:not(.m) { --hz: 1.3; }
+}
+@media (min-width: 3000px) and (min-height: 1700px) {
+  html:not(.m) { --hz: 1.6; }
+}
+@media (min-width: 3600px) and (min-height: 2000px) {
+  html:not(.m) { --hz: 2; }
+}
+@media (min-width: 2200px) and (min-height: 1240px) {
+  html:not(.m) { --lw: calc(clamp(292px, 22vw, 392px) * var(--hz)); --rw: calc(clamp(236px, 17vw, 300px) * var(--hz)); }
+  html:not(.m) :is(#hud-L, #hud-R, #hud-bc, #toasts, #interact-panel) { zoom: var(--hz); }
+  html:not(.m) #hud-L, html:not(.m) #hud-R { width: calc(var(--lw) / var(--hz)); }
+  html:not(.m) #hud-R { width: calc(var(--rw) / var(--hz)); }
+  html:not(.m) #hud-band { height: calc(132px * var(--hz)); }
+  html:not(.m) #hud-band::before { top: calc(44px * var(--hz)); }
+}
+
 /* ================= a phone (html.m: mobile.css, mobile.js). The left column as on the PC (its pieces scaled by mobile.js hudScale);
    the right-hand pieces keep their own places round the buttons (the right column lends them its order only) ================= */
 html.m { --lw: 36vw; --rw: 0px; }

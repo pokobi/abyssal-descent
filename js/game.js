@@ -2185,10 +2185,11 @@
   // the armour a dummy of the merchant's hall wears for a body piece, by its material: the armoury's dummies' own (forgeroom.js
   // fg_wear_*), its colours in its points and the place's vertex-coloured materials on it (no material of its own). Kept on the world.
   const WEAR_OF = { plate: 'plate', chain: 'mail', scale: 'brig', leather: 'jack', cloth: 'jack' };
-  function wearParts(w, mat) {
-    const k = WEAR_OF[mat] || 'jack', C = w._wear || (w._wear = {}), key = mat;
+  // (slot: a body piece is the harness the armoury's dummies wear; legs, hands and feet the pair hung on the dummy as worn - forgeroom.js limbs)
+  function wearParts(w, mat, slot) {
+    const k = WEAR_OF[mat] || 'jack', C = w._wear || (w._wear = {}), sl = slot && slot !== 'chest' ? slot + '_' : '', key = sl + mat;
     if (C[key] !== undefined) return C[key];
-    const parts = G.GFX && G.GFX.propGeo ? G.GFX.propGeo('fg_wear_' + k) : null, vc = w.mats.vc || {};
+    const parts = G.GFX && G.GFX.propGeo ? G.GFX.propGeo('fg_wear_' + sl + k) : null, vc = w.mats.vc || {};
     if (!parts) return (C[key] = null);
     // (leather: the quilted jack in hide's browns)
     const mul = mat === 'leather' ? [0.62, 0.42, 0.28] : [1, 1, 1];
@@ -2233,9 +2234,10 @@
       else if (o.kind === 'armor') {
         const A = G.ARMOR_MAT_BY_ID[o.obj.mat]; MM.plate = new THREE.MeshStandardMaterial({ color: new THREE.Color(A.col).multiplyScalar(onStand ? 0.7 : 1), metalness: o.obj.mat === 'plate' || o.obj.mat === 'chain' ? 0.8 : 0.1, roughness: 0.5 });
         // (on a dummy: a helmet is worn on its head - a great helm in the piece's metal; a body piece is worn as the armoury's own
-        // dummies wear theirs, by its material (forgeroom.js fg_wear_*); legs, hands and feet hang on the dummy's pole as a piece)
+        // dummies wear theirs, by its material (forgeroom.js fg_wear_*); legs from its waist, gauntlets from a bar through its shoulders,
+        // feet on a board on its cross foot, a pair each)
         const hm = onStand && o.obj.slot === 'head' && G.GFX && G.GFX.foeGear ? G.GFX.foeGear('helm') : null;
-        const wr = onStand && o.obj.slot === 'chest' ? wearParts(w, o.obj.mat) : null;
+        const wr = onStand && ['chest', 'legs', 'hands', 'feet'].includes(o.obj.slot) ? wearParts(w, o.obj.mat, o.obj.slot) : null;
         if (hm) for (const q of hm) { const m2 = new THREE.Mesh(q.g, q.m === 'trim' ? MM.gold : q.m === 'steel' ? MM.plate : MM.iron); if (q.at) m2.position.set(q.at[0], q.at[1], q.at[2]); disp.add(m2); }
         else if (wr) { for (const q of wr) disp.add(new THREE.Mesh(q.g, q.mat)); disp.userData.worn = true; }
         else ware('armor');
@@ -3052,7 +3054,7 @@
         update(dt);
       }
       else if (GM.state === 'title') titleUpdate(dt);
-      else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { G.fx.update(0, camera, renderer); }
+      else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { G.fx.update(0, camera, renderer); if (G.ui.coinSync) G.ui.coinSync(); }
       G.ui.speedTick(spdDt);
       if (G.ui.layoutCenter) G.ui.layoutCenter();
       // (the GPU's time for the frame, on a first visit only: autoq.js)

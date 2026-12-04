@@ -5,6 +5,8 @@
 // in its own hall again, alone. Everything runs on the local test line (cdp.js sets it): no broker is reached.
 //   COOP_PORT=n node tests/coop/entry_test.js
 const path = require('path');
+// (the pages at a screen's size: the headless window alone is some 500 x 205 inside, where the title's 設定 hangs a pixel off its foot)
+process.env.COOP_W = process.env.COOP_W || '1280'; process.env.COOP_H = process.env.COOP_H || '720';
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
 const PORT = +process.env.COOP_PORT || 8796, ORIGIN = `http://127.0.0.1:${PORT}`;

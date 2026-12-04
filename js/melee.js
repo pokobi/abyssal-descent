@@ -1094,9 +1094,15 @@
   // (a knife: cut as a blade is; its heavy blow a stab driven up and forward from the hip - a fist closed on a knife holds it point up
   // when the arm reaches out, so the stab rises into the mark)
   MK.knife = Object.assign({}, MK.slash, { heavy: [key([0.21, -0.21, -0.31, 0.15, 0.75, -0.65, -1, 0, 0.2]), key([0.13, -0.15, -0.46, 0.08, 0.9, -0.42, -1, 0, 0.2])] });
+  // (the twin fangs: each hand's quick cut kept up in the middle of the view, the short blade flat to the screen as it crosses - the
+  // knife's cut ran low and pointed away, the blade hidden behind its own fist)
+  MK.twin = Object.assign({}, MK.knife, { light: [
+    [key([0.25, -0.01, -0.4, 0.35, 0.85, -0.25, -1, 0.3, -0.2]), key([0.12, -0.13, -0.45, -0.75, 0.62, 0.05, -0.5, -0.8, 0]), key([0.0, -0.16, -0.45, -0.9, 0.25, 0.0, 0.2, -1, 0])],
+    MK.knife.light[1],
+  ] });
   W.meleeKeys = MK;   // (for the tools that look at the motions: docs/tools)
   // which motions a weapon is swung with (the scythe's own, an axe's or a hammer's; otherwise by its kind of blow)
-  W.meleeMotion = (def) => (def.model === 'scythe' ? MK.reap : def.mcat === 'axe' || def.mcat === 'blunt' ? MK.chop : W.meleeKind(def) === 'thrust' ? MK.thrust : def.mcat === 'knife' ? MK.knife : MK.slash);
+  W.meleeMotion = (def) => (def.model === 'twin' ? MK.twin : def.model === 'scythe' ? MK.reap : def.mcat === 'axe' || def.mcat === 'blunt' ? MK.chop : W.meleeKind(def) === 'thrust' ? MK.thrust : def.mcat === 'knife' ? MK.knife : MK.slash);
   W.meleeTilt = (def) => W.meleeMotion(def).tilt || 0;
   let wasStriking = false, lastR = null, lastL = null;
   function animateMelee(dt, s) {

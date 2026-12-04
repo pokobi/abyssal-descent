@@ -96,11 +96,15 @@ const AREA0 = 6;
       await sleep(1200);
       check(await restIds(g) === 'null', `with ${hostAlive} foes in the fight, the guest points at none (host: ${await restIds(h)})`);
     }
-    // (the host's foes but one taken away, wave 2 kept back while the pointer is looked at)
-    await h.eval('(() => { const O = G.game.objective; O.waveT = 1e9; G.game.startWave0 = G.game.startWave; G.game.startWave = () => {}; const l = G.enemies.restLeft(); for (const e of l.slice(1)) { e.hp = 0; G.combat.killEnemy(e, { src: "bullet" }, 0); } return 1; })()');
+    // (the host's foes but one taken away, wave 2 kept back while the pointer is looked at. Taken away again while it is waited for: a
+    // survival area brings a foe every few seconds besides its waves (its beat held off here too), and a foe that splits as it dies
+    // leaves its young - the pointer rightly waits on those, and the test saw five foes left)
+    const BUTONE = '(() => { const O = G.game.objective; O.waveT = 1e9; O.tickT = 1e9; const l = G.enemies.restLeft(); for (const e of l.slice(1)) { e.hp = 0; G.combat.killEnemy(e, { src: "bullet" }, 0); } return 1; })()';
+    await h.eval('G.game.startWave0 = G.game.startWave; G.game.startWave = () => {}; 1');
+    await h.eval(BUTONE);
     {
       const t0 = Date.now(); let a = null, b = null;
-      while (Date.now() - t0 < 8000) { a = await restIds(h); b = await restIds(g); if (a !== 'null' && a === b) break; await sleep(150); }
+      while (Date.now() - t0 < 8000) { a = await restIds(h); b = await restIds(g); if (a !== 'null' && a === b) break; await h.eval(BUTONE); await sleep(150); }
       const why = a !== 'null' && a === b ? '' : ' ' + await h.eval('(() => { const GM = G.game, l = G.enemies.restLeft(); return JSON.stringify({ left: l.map((e) => e.def.id + (e.state ? ":" + e.state : "")), state: GM.state, stage: GM.stage, cleared: GM.areaCleared, quiet: +(GM.time - Math.max(G.player.lastHurtT || -99, GM.areaStartT || 0, ...l.map((e) => e.lastHitT || -99))).toFixed(1) }); })()');
       check(a !== 'null' && a === b, `one foe left: the guest points at the same last foe as the host (host ${a} / guest ${b})${why}`);
       check(await g.eval('[...G.enemies.marks.values()].some((m) => m.style.display !== "none") || G.enemies.marks.size > 0'), 'and the guest\'s edge mark for it exists');
@@ -156,10 +160,10 @@ const AREA0 = 6;
     await g.frames(3);
     he = JSON.parse(await h.eval(EN)); ge = JSON.parse(await g.eval(EN));
     check(ge.on && ge.lv === he.lv && Math.abs(ge.t - he.t) < 2, `and the frenzy's clock as the host has it (host ${JSON.stringify(he)} / guest ${JSON.stringify(ge)})`);
-    await h.eval('(() => { const l = G.enemies.restLeft(); for (const e of l.slice(1)) { e.hp = 0; G.combat.killEnemy(e, { src: "bullet" }, 0); } G.game.objective.waveT = 1e9; return 1; })()');
+    await h.eval(BUTONE);
     {
       const t0 = Date.now(); let a = null, b = null;
-      while (Date.now() - t0 < 8000) { a = await restIds(h); b = await restIds(g); if (a !== 'null' && a === b) break; await sleep(150); }
+      while (Date.now() - t0 < 8000) { a = await restIds(h); b = await restIds(g); if (a !== 'null' && a === b) break; await h.eval(BUTONE); await sleep(150); }
       check(a !== 'null' && a === b, `and points at the last foe as the host does (host ${a} / guest ${b})`);
     }
     await h.eval("G.Run.cur = Object.assign({}, G.Run.cur, { id: 'normal' }); 1");

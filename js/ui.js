@@ -377,6 +377,9 @@
   UI.refreshItems = function () { UI._itemsDirty = true; };
   // change-only DOM writes: the HUD is refreshed every frame, but a write that changes nothing still costs (garbage, style work)
   const sText = (el, v) => { v = String(v); if (el._t !== v) { el._t = v; el.textContent = v; } };
+  // the purse at the top right, while a screen over the run holds the game (the parts' bench, the forge, a stall): coins spent there show
+  // at once - UI.update, which keeps it, runs only while the run does (game.js frame)
+  UI.coinSync = function () { const r = G.game.run; if (r && UI.el.coinVal) sText(UI.el.coinVal, U.fmt(r.coins)); };
   // the class's own effect on the HUD: 鉄壁 as a chip over the HP, 鉄壁 as a gold rim on the HP, 一点集中 as a bar under the crosshair
   UI.clsHud = function () {
     const CL = G.Classes; if (!CL || !P) return;
@@ -1617,7 +1620,7 @@
     for (const [el, on] of small) { if (!el || !on) continue; const zk = zz(el); setTop(el, y / zk); y += (lcH.get(el) || 0) * zk + 8; }
     // the panel of a thing near you: under the crosshair, over the band
     const bc = document.getElementById('hud-bc'); lcWatch(bc);
-    const band = H - 20 - (bc && !m ? (lcH.get(bc) || 120) : 60) - 10;
+    const band = H - 20 - (bc && !m ? (lcH.get(bc) || 120) * zz(bc) : 60) - 10; // (zz: a large screen draws the row with zoom, css/hud.css)
     const ip = UI.el.interact; lcWatch(ip);
     if (vis(ip)) {
       const zk = zz(ip), h = (lcH.get(ip) || 0) * zk, nat = H * (m ? 0.4 : 0.56);

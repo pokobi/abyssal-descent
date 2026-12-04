@@ -619,9 +619,10 @@
     bucket(o, 'bone', [0.36, 0.3, 0.22], [tr]);
     if (head) bucket(o, 'woodDark', T.oakL, [ball(0.09, [0, 1.72, 0.01], [1, 1.18, 1.05], 14, 10)]);
   }
-  function dress(kind) {
+  // (wear: the armour alone, no dummy under it and nothing on its head - what the merchant's hall puts on its bare dummies)
+  function dress(kind, wear) {
     const o = {};
-    dummy(o, kind, kind !== 'half');
+    if (!wear) dummy(o, kind, kind !== 'half');
     const rivets = (list, y, w, z, side, n) => { for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * w * 0.88, R = w * 1.1, q = Math.max(0, 1 - (x / R) * (x / R)); list.push(ball(0.0055, [x, y, z * Math.sqrt(q) * side + 0.004 * side], null, 6, 4)); } };
     if (kind === 'plate' || kind === 'sallet' || kind === 'half') {
       const tint = kind === 'plate' ? T.steel : kind === 'sallet' ? [1.85, 1.82, 1.8] : T.worn, pl = [], rv = [], st = [];
@@ -644,7 +645,7 @@
       const fold = (a, y) => 1 + 0.035 * Math.sin(a * 8 + y * 4) * Math.max(0, 1.2 - y) * 2 + 0.012 * Math.sin(a * 21 + y * 31) + (y > 1.36 && y < 1.52 ? 0.2 * Math.pow(Math.abs(Math.cos(a)), 3) : 0);
       bucket(o, 'iron', T.mail, [lathe2([[0.05, 1.6], [0.09, 1.56], [0.15, 1.52], [0.19, 1.45], [0.188, 1.32], [0.17, 1.18], [0.16, 1.06], [0.18, 0.92], [0.21, 0.76], [0.22, 0.7]], 26, fold, 1, 0.66)]);
       for (const s of [-1, 1]) bucket(o, 'iron', T.mail, [xf(lathe2([[0.07, 0.0], [0.075, -0.1], [0.08, -0.2], [0.085, -0.24]], 12, (a, y) => 1 + 0.06 * Math.sin(a * 5 + y * 12)), [s * 0.235, 1.43, 0], [0, 0, s * 0.25])]);
-      gearInto(o, 'kettle', [0, 1.66, 0.0], [0, 0, 0], 1);
+      if (!wear) gearInto(o, 'kettle', [0, 1.66, 0.0], [0, 0, 0], 1);
       bucket(o, 'woodDark', T.hideD, [lathe2([[0.18, 1.06], [0.182, 1.04], [0.182, 1.01], [0.18, 0.99]], 26, null, 1, 0.66)]);
     }
     if (kind === 'jack' || kind === 'brig') {
@@ -653,22 +654,25 @@
       for (const s of [-1, 1]) bucket(o, 'bone', T.linen, [xf(lathe2([[0.075, 0.02], [0.08, -0.15], [0.07, -0.42], [0.06, -0.5], [0.0005, -0.51]], 14, (a, y) => 1 + 0.06 * Math.pow(Math.abs(Math.sin(a * 6)), 0.6) + 0.05 * Math.sin(y * 30)), [s * 0.235, 1.44, 0], [0, 0, s * 0.12])]);
       if (kind === 'jack') {
         bucket(o, 'woodDark', T.hide, [lathe2([[0.172, 1.07], [0.176, 1.05], [0.176, 1.02], [0.172, 1.0]], 26, null, 1, 0.66), cbx(0.04, 0.05, 0.01, 0.002, 0, 1.035, 0.118)]);
-        bucket(o, 'woodDark', T.hideD, [hl([[0.0005, 1.84], [0.06, 1.83], [0.095, 1.78], [0.105, 1.71], [0.1, 1.705]], 1, 1.06, 16)]);
+        if (!wear) bucket(o, 'woodDark', T.hideD, [hl([[0.0005, 1.84], [0.06, 1.83], [0.095, 1.78], [0.105, 1.71], [0.1, 1.705]], 1, 1.06, 16)]);
       } else {
         const R = (a, y) => { const base = y > 1.4 ? 0.2 - (y - 1.4) * 0.6 : y > 1.2 ? 0.2 : 0.2 - (1.2 - y) * 0.06; return base * (1 + 0.004 * Math.sin(a * 2)); };
         bucket(o, 'woodDark', T.oxblood, [lathe2([[0.15, 1.52], [0.2, 1.42], [0.205, 1.3], [0.195, 1.15], [0.19, 1.02], [0.2, 0.9], [0.198, 0.89]], 28, (a, y) => 1 - (Math.abs(Math.sin(a)) > 0.97 && y > 1.38 ? 0.5 : 0), 1, 0.68)]);
         const rv = [];
         for (let j = 0; j < 9; j++) { const y = 0.93 + j * 0.06; for (let i = 0; i < 18; i++) { const a = (i + (j % 2) * 0.5) / 18 * TAU; if (Math.abs(Math.sin(a)) > 0.93) continue; const r = R(a, y) + 0.004; rv.push(ball(0.006, [Math.cos(a) * r, y, Math.sin(a) * r * 0.68], null, 5, 3)); } }
         bucket(o, 'brass', T.brass, rv);
-        const h = helm('bascinet'); for (const [k, m, t] of [['steel', 'iron', T.worn], ['dark', 'dark', null], ['mail', 'iron', T.mail], ['brass', 'brass', T.brass]]) bucket(o, m, t, h[k].map((g) => xf(g, [0, 1.71, 0.0])));
+        const h = wear ? null : helm('bascinet'); if (h) for (const [k, m, t] of [['steel', 'iron', T.worn], ['dark', 'dark', null], ['mail', 'iron', T.mail], ['brass', 'brass', T.brass]]) bucket(o, m, t, h[k].map((g) => xf(g, [0, 1.71, 0.0])));
       }
     }
-    if (kind === 'plate') gearInto(o, 'helm', [0, 1.62, 0.0], [0, 0, 0], 1);
+    if (kind === 'plate' && !wear) gearInto(o, 'helm', [0, 1.62, 0.0], [0, 0, 0], 1);
     if (kind === 'sallet') { const h = helm('sallet'); for (const [k, m, t] of [['steel', 'iron', [1.85, 1.82, 1.8]], ['dark', 'dark', null], ['brass', 'brass', T.brass]]) bucket(o, m, t, h[k].map((g) => xf(g, [0, 1.74, 0.0]))); }
     return flush(o, 3);
   }
   FR.STANDS = ['plate', 'sallet', 'mail', 'jack', 'brig', 'half'];
   for (const k of FR.STANDS) PROP['fg_stand_' + k] = () => dress(k);
+  for (const k of ['plate', 'mail', 'jack', 'brig']) PROP['fg_wear_' + k] = () => dress(k, true);
+  // (bare: the dummy alone, its head on; the merchant's hall dresses it with the piece for sale - levelgen.js LG.shop, game.js buildPedestal)
+  PROP.fg_stand_bare = () => { const o = {}; dummy(o, 'bare', true); return flush(o, 3); };
   FR.PROPS = Object.keys(PROP);
   // (handed to gfx.js's furniture: made once when first asked for, kept, welded; the carved anvil first among them at the boot)
   if (G.GFX && G.GFX.PROP) Object.assign(G.GFX.PROP, PROP);

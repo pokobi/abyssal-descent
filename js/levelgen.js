@@ -3061,141 +3061,290 @@
   }
 
   // ---------------- shop hall ----------------
-  // A compact market: two island stalls stand straight ahead of the entrance (the weapons, trimmed in gold under a spotlight, and the skills);
-  // the other four stalls line the west and east walls; the fountain and the re-stock altar sit by the walls near the door, clear of the stalls,
-  // and the pawn counter is on the south wall beside the door.
-  // Every stall has a stepped counter (three wares in front, two on a raised shelf behind), so a stall is short and the whole hall reads at a glance.
-  // what the field's own shell (field_rooms.js) leaves bare in the merchant's hall: the stalls along both walls and the floor in front of
-  // them, the two islands with the re-stock altar and the parts bench before them, the fountain, the pawn counter and the aisle from the
-  // door. [x0, z0, x1, z1] (the hall is 44 x 44). Its pillars, chains, lanterns, rocks and falls go round them, so nothing stands
-  // between you and the wares.
-  LG.SHOP_KEEP = [[0, 7, 10.5, 41], [33.5, 7, 44, 35], [7, 18.5, 37.5, 33], [30, 35, 41.5, 44], [17, 33, 27, 44]];
+  // A round hall: six stalls in a ring about its middle, each turned to it. West, what you wear - the weapons on a wall rack in the
+  // south-west, the attachments in the west, the armour on dummies in the north-west; east, what you use - the consumables in the
+  // south-east, the boons in the east, the skills in the north-east. In the middle a low round counter (nothing tall: from the door the
+  // gate and the workshops are seen over it): the pawnbroker on its south side, the dial that stocks the shelves again on its north.
+  // North of the ring, either side of the middle gate, the two workshops: the enchantment re-roll (the forge, the parts bench beside it)
+  // past the armour, the skill tome past the skills. They are always there and no shelf of the stocking (game.js GM.workshop).
+  // A stall turned off the hall's square is drawn turned, and stopped by a row of thin boxes inside what is drawn (turnedCol).
+  LG.SHOP_LAYOUT = 2;                     // (the mid-area save keeps it: shelves saved in an older hall are not put back on these)
+  LG.SHOP_RC = [22, 21];                  // the middle of the ring
+  LG.SHOP_RB = 13.85;                     // from the middle to a stall's back wall
+  LG.SHOP_L = 8.2; LG.SHOP_DEP = 3.3;     // a stall's length and depth
+  // the stalls, in the order the shop fills its slots (game.js fillShop: weapons, skills, attachments, consumables, armour, boons):
+  // [name, cloth, its light side, the text and lamp, wares, where on the ring (degrees from north, clockwise), kind]
+  LG.SHOP_STALLS = [
+    ['⚔ 武器', [0.42, 0.1, 0.07], [0.7, 0.38, 0.3], '#eaa48e', 3, 225, 'rack'],
+    ['✨ スキル', [0.1, 0.17, 0.42], [0.4, 0.5, 0.78], '#a9c0f0', 5, 45, 'counter'],
+    ['🔩 アタッチメント', [0.27, 0.29, 0.32], [0.62, 0.64, 0.68], '#d2d8de', 3, 270, 'counter'],
+    ['🧪 消耗品', [0.09, 0.32, 0.17], [0.42, 0.68, 0.48], '#a6deb2', 3, 135, 'counter'],
+    ['🛡 防具', [0.44, 0.3, 0.1], [0.78, 0.62, 0.36], '#ecca8e', 5, 315, 'stands'],
+    ['🔮 加護', [0.3, 0.12, 0.42], [0.6, 0.45, 0.74], '#d2b4ee', 5, 90, 'counter'],
+  ];
+  // where each workshop is used from (x, z), and the parts bench beside the re-roll
+  LG.SHOP_WS = { forge: [15.65, 3.7], tome: [28.0, 3.7], bench: [18.5, 3.4] };   // (the forge's and the stele's backs between the piers of the gates: a hall with three gates has them at x 10 and 34, their piers 2.6..4.2 m either side and 1.3 m into the room)
+  // what the field's own shell (field_rooms.js) leaves bare in the merchant's hall: the ring and the floor in it, the workshops' band
+  // along the north wall and the ways to the side gates, the way in from the door, the fountain. [x0, z0, x1, z1] (the hall is 44 x 44).
+  // Its pillars, chains, lanterns, rocks and falls go round them, in the corners and behind the stalls
+  LG.SHOP_KEEP = [[11.5, 6.4, 32.5, 35.6], [7.4, 10.4, 36.6, 31.6], [6, 0, 38, 7], [7, 0, 13.5, 12], [30.5, 0, 37, 12], [17, 33, 27, 44], [10.8, 36.6, 17.2, 43.8]];
+  // a box turned by ry about the vertical through (ox, oz), given in its own u (along) / d (out from its back), stopped as it is drawn:
+  // square to the hall, one box; turned, a row of thin boxes across it, each inside it (a slanted edge is a stair of them, its steps
+  // at most step / 1.4 in from the edge - inside a body's half width, so nothing drawn is walked into and nothing unseen stops you)
+  function turnedCol(w, ox, oz, ry, u0, u1, d0, d1, y0, y1, o) {
+    o = o || {};
+    const c = Math.cos(ry), s = Math.sin(ry);
+    const Q = [[u0, d0], [u1, d0], [u1, d1], [u0, d1]].map(([u, d]) => [ox + c * u + s * d, oz - s * u + c * d]);
+    const xs = Q.map((p) => p[0]), zs = Q.map((p) => p[1]), co = { surf: o.surf || 'stone', tag: o.tag };
+    if (Math.abs(Math.sin(2 * ry)) < 1e-3) return [w.addCollider(Math.min(...xs), y0, Math.min(...zs), Math.max(...xs), y1, Math.max(...zs), co)];
+    const zAt = (x) => { let lo = Infinity, hi = -Infinity; for (let i = 0; i < 4; i++) { const a = Q[i], b = Q[(i + 1) % 4]; if (a[0] === b[0] || (x - a[0]) * (x - b[0]) > 0) continue; const z = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); if (z < lo) lo = z; if (z > hi) hi = z; } return [lo, hi]; };
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), n = Math.max(1, Math.ceil((x1 - x0) / (o.step || 0.14))), out = [];
+    for (let i = 0; i < n; i++) {
+      const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n, A = zAt(a + 1e-5), B = zAt(b - 1e-5), lo = Math.max(A[0], B[0]), hi = Math.min(A[1], B[1]);
+      if (hi - lo > 0.02) out.push(w.addCollider(a, y0, lo, b, y1, hi, co));
+    }
+    return out;
+  }
+  LG.turnedCol = turnedCol;
+  // a round thing of radius r stopped as it is drawn: rectangles inside the circle at five turns (the round's edge is at most an eighth of
+  // r out from them; world.js roundCollider's cross is a third)
+  function roundCol(w, x, z, r, y0, y1, o) {
+    for (const a of [9, 27, 45, 63, 81]) { const t = a * Math.PI / 180, hx = r * Math.cos(t), hz = r * Math.sin(t); w.addCollider(x - hx, y0, z - hz, x + hx, y1, z + hz, o || { surf: 'stone' }); }
+  }
   LG.shop = function (area, seed, gates) {
     const rng = new G.RNG(seed);
-    const W = 44, D = 44;
+    const W = 44, D = 44, [RX, RZ] = LG.SHOP_RC;
     const w = new G.World(W, D, G.Tex.biomeFor(area));
     w._fmask = new Uint8Array(W * D); w._floorDone = {}; w.platTops = [];
-    // the place round the hall: the field's own (field_rooms.js), or the stone hall with its beams and chandeliers
+    const Pr = P(), M = Pr.M, AK = G.Arsenal && G.Arsenal.kit, GEO = G.GFX && G.GFX.Geo;
+    // the place round the hall: the field's own (field_rooms.js), or the stone hall: a ring beam and its spokes under the roof, iron
+    // chandeliers over the ring
     const shell = LG.shellFor && LG.shellFor(w);
     if (shell) shell(w, rng, W, D, { kind: 'shop', gates, keep: LG.SHOP_KEEP });
     else {
       floors(w, W, D, null, 'floor');
       perimeter(w, rng, W, D, { h: 10, top: 16, beams: 0, gates });
-      for (let z = 6; z < D - 4; z += 7) { w.solid('woodDark', 0, 9.2, z - 0.35, W, 9.9, z + 0.35, { uv: 2 }); }
-      for (const [cx, cz] of [[W / 2, 13], [W / 2, 30], [9, 22], [W - 9, 22]]) P().chandelier(w, cx, 6.0, cz, 9.2);
+      for (let k = 0; k < 16; k++) {
+        const a = k / 16 * Math.PI * 2, a2 = (k + 1) / 16 * Math.PI * 2, R0 = 15.4, x0 = RX + Math.sin(a) * R0, z0 = RZ - Math.cos(a) * R0, x1 = RX + Math.sin(a2) * R0, z1 = RZ - Math.cos(a2) * R0;
+        const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0);
+        w.batch.geo('woodDark', Pr.PG.box, M((x0 + x1) / 2, 9.55, (z0 + z1) / 2, 0.55, 0.7, L + 0.3, 0, ry, 0), { tint: [0.8, 0.74, 0.68] });
+        if (k % 2 === 0) { const xs = RX + Math.sin(a) * 1.6, zs = RZ - Math.cos(a) * 1.6, L2 = R0 - 1.6; w.batch.geo('woodDark', Pr.PG.box, M((x0 + xs) / 2, 9.75, (z0 + zs) / 2, 0.4, 0.5, L2, 0, Math.atan2(x0 - xs, z0 - zs), 0), { tint: [0.74, 0.68, 0.62] }); }
+      }
+      w.batch.geo('iron', Pr.PG.cyl, M(RX, 9.75, RZ, 1.7, 0.6, 1.7), { tint: [0.55, 0.53, 0.5] });
+      Pr.chandelier(w, RX, 6.6, RZ, 9.45);
+      for (const a of [45, 135, 225, 315]) { const t = a * Math.PI / 180; Pr.chandelier(w, RX + Math.sin(t) * 8.6, 6.0, RZ - Math.cos(t) * 8.6, 9.3); }
     }
-    // red carpet from the door up to the two islands and on between them to the exits; braziers along it and a few warm lights over the aisle
-    P().rug(w, W / 2, 33.6, 0, 4, 20, [0.45, 0.08, 0.06]);
-    P().rug(w, W / 2, 14, 0, 1.4, 12, [0.45, 0.08, 0.06]);
-    for (const sx of [-1, 1]) P().brazier(w, W / 2 + sx * 3.4, 0, 30, 1);
-    for (const z of [13, 30, 38]) w.addLight(W / 2, 4.6, z, { flame: 0, emit: false, intensity: 12, range: 17, color: '#ffd8a8', prio: 1.1, steady: true });
+    // the floor of the ring: a band of dressed stone round it, a ring about the counter, a star of short spokes between them
+    if (GEO) {
+      const ring = (r0, r1, y, tint) => { const g = new THREE.RingGeometry(r0, r1, 96, 1); g.rotateX(-Math.PI / 2); w.batch.geo('trim', g, M(RX, y, RZ, 1, 1, 1), { tint }); };
+      ring(15.0, 15.55, 0.017, [0.7, 0.66, 0.6]); ring(14.75, 14.85, 0.018, [0.95, 0.8, 0.5]);
+      ring(3.05, 3.4, 0.017, [0.7, 0.66, 0.6]);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + Math.PI / 8; w.batch.geo('trim', Pr.PG.box, M(RX + Math.sin(a) * 5.2, 0.009, RZ - Math.cos(a) * 5.2, 0.16, 0.018, 3.4, 0, a, 0), { tint: [0.72, 0.68, 0.62] }); }
+    }
+    // the way in: a carpet from the door to the ring, braziers either side of it where it meets the ring
+    Pr.rug(w, RX, 37.2, 0, 4, 12, [0.4, 0.08, 0.06]);
+    for (const sx of [-1, 1]) Pr.brazier(w, RX + sx * 3.2, 0, 33.6, 1);
+    for (const [x, z] of [[RX, 13], [RX, 29], [RX - 8, RZ], [RX + 8, RZ]]) w.addLight(x, 5.2, z, { flame: 0, emit: false, intensity: 7, range: 15, color: '#ffd8a8', prio: 1.0, steady: true });
 
     w.shopSlots = [];
-    // one stall. origin: where its back wall starts; a: unit vector along the stall; n: unit vector from the wall into the hall.
-    // u runs along the stall, d is the distance from the wall.
-    const SP = 3.0; // wide enough apart (and the back row high enough) that you never buy the one beside the one you meant
-    const stall = (name, col, light, txt, cnt, origin, a, n, opt) => {
-      opt = opt || {};
-      const nf = cnt <= 3 ? cnt : 3, nb = cnt - nf, sp = cnt <= 3 ? 2.8 : SP, L = nf * sp + 2.2;
-      const wp = (u, d) => [origin[0] + a[0] * u + n[0] * d, origin[1] + a[1] * u + n[1] * d];
-      const bx = (u0, u1, d0, d1, y0, y1, kind, mat, o) => {
-        const p = wp(u0, d0), q = wp(u1, d1);
-        (kind === 'v' ? w.visual : w.solid).call(w, mat, Math.min(p[0], q[0]), y0, Math.min(p[1], q[1]), Math.max(p[0], q[0]), y1, Math.max(p[1], q[1]), o || { uv: 1 });
-      };
-      // raised shelf behind, counter in front (with a coloured skirt and a stone top)
-      if (nb) { bx(0.4, L - 0.4, 0.45, 1.55, 0, 1.95, 's', 'woodDark', { uv: 1.5 }); bx(0.3, L - 0.3, 0.35, 1.65, 1.95, 2.05, 's', 'trim'); }
-      bx(0.3, L - 0.3, 1.95, 3.1, 0, 1.05, 's', 'woodDark', { uv: 1.5 });
-      bx(0.2, L - 0.2, 1.85, 3.2, 1.05, 1.15, 's', 'trim');
-      bx(0.45, L - 0.45, 3.14, 3.18, 0.15, 0.95, 'v', 'cloth2', { uv: 1, tint: col, grad: false });
-      for (let i = 0; i < nf; i++) { const p = wp(1.1 + sp * (i + 0.5), 2.5); w.shopSlots.push({ x: p[0], y: 1.15, z: p[1], face: 1, nx: n[0], nz: n[1], big: !!opt.gold }); }
-      for (let j = 0; j < nb; j++) { const p = wp(1.1 + sp * (j + 1), 0.95); w.shopSlots.push({ x: p[0], y: 2.05, z: p[1], face: 1, nx: n[0], nz: n[1] }); }
-      // a ware of its own beside the stall (the armour re-roll / the skill tome): a separate plinth with its own little sign
-      if (opt.extra) {
-        const eu = opt.extraBack ? -1.2 : L + 1.2; // on the near side or the far side of the stall
-        bx(eu - 0.7, eu + 0.7, 1.9, 3.1, 0, 1.05, 's', 'block'); bx(eu - 0.8, eu + 0.8, 1.8, 3.2, 1.05, 1.15, 's', 'trim');
-        bx(eu - 0.65, eu + 0.65, 3.12, 3.16, 0.15, 0.95, 'v', 'cloth2', { uv: 1, tint: light, grad: false });
-        const p = wp(eu, 2.5); w.shopSlots.push({ x: p[0], y: 1.15, z: p[1], face: 1, nx: n[0], nz: n[1] });
-        const sl = wp(eu, 3.2); P().label(w, opt.extra, sl[0], 3.35, sl[1], Math.atan2(n[0], n[1]), 2.4, { color: txt, size: 60 });
-        w.addLight(p[0], 2.6, p[1], { flame: 0, emit: false, intensity: 5, range: 6, color: txt, prio: 0.8, steady: true });
-      }
-      // backdrop (a low wall in the stall's colour), corner posts
-      bx(0, L, 0, 0.16, 0, opt.low ? 2.6 : 3.4, 's', 'wall', { uv: 2 });
-      bx(0.2, L - 0.2, 0.2, 0.24, 0.4, opt.low ? 2.4 : 3.2, 'v', 'cloth2', { uv: 1, tint: col, grad: false });
-      for (const u of [0.1, L - 0.1]) for (const d of [0.1, 3.2]) bx(u - 0.1, u + 0.1, d - 0.1, d + 0.1, 0, 4.15, 's', 'woodDark');
-      // striped awning over the whole depth of the stall, a glowing trim along its front edge
+    const L = LG.SHOP_L, DEP = LG.SHOP_DEP;
+    // ---- one stall of the ring, at ang degrees (from north, clockwise). Its own frame: u along it (-L/2..L/2, left to right as you face
+    // it), d out from its back wall (0) into the hall, y up; turned by ry, its back wall's middle at (ox, oz)
+    const stall = (name, col, light, txt, cnt, ang, kind) => {
+      const t = ang * Math.PI / 180, ox = RX + Math.sin(t) * LG.SHOP_RB, oz = RZ - Math.cos(t) * LG.SHOP_RB, ry = -t;
+      const c = Math.cos(ry), s = Math.sin(ry), n = [Math.sin(ry), Math.cos(ry)];
+      const wp = (u, d) => [ox + c * u + s * d, oz - s * u + c * d];
+      const Mx = M(ox, 0, oz, 1, 1, 1, 0, ry, 0);
+      // drawn: parts by material in the stall's frame, laid in the world's mesh at the end; solid: drawn and stopped (turnedCol)
+      const parts = {};
+      const add = (mk, tint, g) => { const k = mk + '|' + (tint ? tint.join(',') : ''); (parts[k] = parts[k] || { mk, tint, list: [] }).list.push(g); };
+      const bx = (u0, u1, d0, d1, y0, y1, mk, tint, r) => add(mk, tint, AK ? AK.cbx(u1 - u0, y1 - y0, d1 - d0, r === undefined ? 0.012 : r, (u0 + u1) / 2, (y0 + y1) / 2, (d0 + d1) / 2) : GEO.xf(new THREE.BoxGeometry(u1 - u0, y1 - y0, d1 - d0), [(u0 + u1) / 2, (y0 + y1) / 2, (d0 + d1) / 2]));
+      const stop = (u0, u1, d0, d1, y0, y1, o) => turnedCol(w, ox, oz, ry, u0, u1, d0, d1, y0, y1, o);
+      const hl = L / 2, BW = 0.22, wood = [0.78, 0.7, 0.62], stone = [0.78, 0.76, 0.72];
+      // the back: a wall of dressed stone, a cornice on it, a hanging in the stall's colour on its face, framed in iron
+      bx(-hl, hl, 0, BW, 0, 3.4, 'wall', stone, 0.02); bx(-hl - 0.06, hl + 0.06, -0.04, BW + 0.06, 3.4, 3.55, 'trim', [0.8, 0.76, 0.7], 0.02);
+      stop(-hl, hl, 0, BW, 0, 3.55, { step: 0.08 });
+      bx(-hl + 0.35, hl - 0.35, BW, BW + 0.025, 0.5, 3.2, 'cloth2', col, 0.004);
+      for (const y of [0.46, 3.24]) bx(-hl + 0.3, hl - 0.3, BW, BW + 0.04, y - 0.025, y + 0.025, 'iron', [0.6, 0.58, 0.55], 0.006);
+      // the corner posts, the awning over the whole depth in stripes, its valance, a glowing edge under the valance
+      for (const u of [-hl + 0.1, hl - 0.1]) for (const d of [0.1, DEP - 0.1]) bx(u - 0.1, u + 0.1, d - 0.1, d + 0.1, 0, 4.15, 'woodDark', wood, 0.02);
+      for (const u of [-hl + 0.1, hl - 0.1]) stop(u - 0.1, u + 0.1, DEP - 0.2, DEP, 0, 4.15, { surf: 'wood', step: 0.05 });
       const nq = Math.round(L / 0.8);
       for (let q = 0; q < nq; q++) {
-        const c = q % 2 ? col : light, u0 = -0.15 + (L + 0.3) * q / nq, u1 = -0.15 + (L + 0.3) * (q + 1) / nq;
-        bx(u0, u1, 0.2, 3.3, 4.15, 4.27, 'v', 'cloth2', { uv: 1, tint: c, grad: false });
-        bx(u0, u1, 3.27, 3.33, 3.75, 4.15, 'v', 'cloth2', { uv: 1, tint: c, grad: false });
+        const cq = q % 2 ? col : light, u0 = -hl - 0.15 + (L + 0.3) * q / nq, u1 = -hl - 0.15 + (L + 0.3) * (q + 1) / nq;
+        bx(u0, u1, 0.1, DEP + 0.05, 4.15, 4.27, 'cloth2', cq, 0.004);
+        bx(u0, u1, DEP + 0.02, DEP + 0.08, 3.75, 4.15, 'cloth2', cq, 0.004);
       }
-      bx(-0.15, L + 0.15, 3.25, 3.35, 3.67, 3.75, 'v', 'glow', { uv: 1, tint: light, grad: false });
-      const lc = wp(L / 2, 1.8), ly = Math.atan2(n[0], n[1]), lb = wp(L / 2, 3.3);
-      w.addLight(lc[0], 2.7, lc[1], { flame: 0, emit: false, intensity: 7, range: 9, color: txt, prio: 0.9, steady: true });
-      const rg = wp(L / 2, 4.2); P().rug(w, rg[0], rg[1], 0.02, a[0] ? L - 0.6 : 3.6, a[0] ? 3.6 : L - 0.6, col);
-      P().label(w, name, lb[0], 4.95, lb[1], ly, 4.2, { color: txt });
-      const cd = wp(0.9, 2.5); P().candles(w, cd[0], 1.15, cd[1], rng, true);
-      // the showpiece: gold edging on the counter and the posts, a spotlight over the wares
-      if (opt.gold) {
-        bx(0.15, L - 0.15, 3.18, 3.28, 1.0, 1.2, 'v', 'gold');
-        bx(0.15, L - 0.15, 1.8, 3.28, 1.15, 1.19, 'v', 'gold');
-        for (const u of [0.1, L - 0.1]) for (const d of [0.1, 3.2]) bx(u - 0.13, u + 0.13, d - 0.13, d + 0.13, 4.0, 4.25, 'v', 'gold');
-        const sp2 = wp(L / 2, 2.4); w.addLight(sp2[0], 4.4, sp2[1], { flame: 0, emit: false, intensity: 16, range: 8, color: '#fff2d0', prio: 1.6, steady: true });
+      bx(-hl - 0.15, hl + 0.15, DEP, DEP + 0.1, 3.67, 3.75, 'glow', light, 0.004);
+      const sl = (u, d, y, o) => { const p = wp(u, d); w.shopSlots.push(Object.assign({ x: p[0], y, z: p[1], face: 1, nx: n[0], nz: n[1], ry }, o || {})); };
+      const sp = (L - 2.0) / 3;
+      const rp = wp(0, BW);
+      if (kind === 'rack' && G.Arsenal && Pr.put(w, 'ar_shoprack', rp[0], 0, rp[1], ry)) {
+        // the weapons: a wall rack of the armoury's make, its three bays' pegs; a rack of blades at its west end, a barrel of polearms at
+        // its east (the armoury's own, arsenal.js); a warm spot over the rack
+        const R = G.Arsenal.RACK;
+        stop(-R.w / 2, R.w / 2, BW, BW + R.sd, 0, R.sill, { surf: 'wood' });
+        stop(-R.w / 2, R.w / 2, BW, BW + R.board, 0, R.h + 0.08, { surf: 'wood', step: 0.08 });
+        for (const u of R.bays) sl(u, BW + R.pz + 0.06, R.peg, { rack: true });
+        { const p = wp(-hl + 0.72, BW + 0.3); Pr.put(w, 'ar_swordrack_a', p[0], 0, p[1], ry); stop(-hl + 0.72 - 0.62, -hl + 0.72 + 0.62, BW, BW + 0.55, 0, 1.62, { surf: 'wood', tag: 'grate' }); }
+        { const p = wp(hl - 0.75, BW + 0.55); Pr.put(w, 'ar_barrel', p[0], 0, p[1], ry + 0.3); roundCol(w, p[0], p[1], 0.33, 0, 0.9, { surf: 'wood' }); }
+        const lp = wp(0, 1.6); w.addLight(lp[0], 3.6, lp[1], { flame: 0, emit: false, intensity: 7, range: 7, color: '#ffe6c0', prio: 1.4, steady: true });
+      } else if (kind === 'stands' && G.GFX && G.GFX.propGeo && G.GFX.propGeo('fg_stand_bare')) {
+        // the armour: five dummies in two rows, the back row on a low step of stone, each dressed by the shop with the piece for sale
+        bx(-hl + 0.25, hl - 0.25, BW, 1.65, 0, 0.36, 'block', [0.62, 0.6, 0.56], 0.02); bx(-hl + 0.2, hl - 0.2, BW, 1.7, 0.36, 0.4, 'trim', [0.8, 0.76, 0.7], 0.01);
+        stop(-hl + 0.2, hl - 0.2, BW, 1.7, 0, 0.4);
+        const dummy = (u, d, y) => { const p = wp(u, d); Pr.put(w, 'fg_stand_bare', p[0], y, p[1], ry); w.addCollider(p[0] - 0.17, y, p[1] - 0.17, p[0] + 0.17, y + 1.86, p[1] + 0.17, { surf: 'wood' }); };
+        for (let i = 0; i < 3; i++) { const u = -hl + 1.0 + sp * (i + 0.5); dummy(u, 2.35, 0); sl(u, 2.35, 0, { stand: true }); }
+        for (let j = 0; j < 2; j++) { const u = -hl + 1.0 + sp * (j + 1); dummy(u, 0.95, 0.4); sl(u, 0.95, 0.4, { stand: true }); }
+      } else {
+        // a counter: three wares on its front; with five, two more on a shelf behind them. Behind the counter the stall is filled (a deep
+        // block under the shelf, or the counter's back as high as its front): nothing to climb into
+        const nf = Math.min(3, cnt), nb = cnt - nf, top = nb ? 1.95 : 1.05;
+        bx(-hl + 0.3, hl - 0.3, BW, 1.95, 0, top, 'woodDark', wood, 0.02); bx(-hl + 0.25, hl - 0.25, BW - 0.02, 2.0, top, top + 0.1, 'trim', [0.82, 0.78, 0.72], 0.012);
+        bx(-hl + 0.3, hl - 0.3, 1.95, 3.1, 0, 1.05, 'woodDark', wood, 0.02); bx(-hl + 0.2, hl - 0.2, 1.85, 3.2, 1.05, 1.15, 'trim', [0.82, 0.78, 0.72], 0.012);
+        bx(-hl + 0.45, hl - 0.45, 3.1, 3.13, 0.15, 0.95, 'cloth2', col, 0.004);
+        for (const u of [-hl + 0.38, hl - 0.38]) bx(u - 0.06, u + 0.06, 3.08, 3.16, 0.04, 1.02, 'iron', [0.55, 0.53, 0.5], 0.008);
+        stop(-hl + 0.3, hl - 0.3, BW, 3.1, 0, 1.15, { surf: 'wood' });
+        if (nb) stop(-hl + 0.3, hl - 0.3, BW, 1.95, 1.15, top + 0.1, { surf: 'wood' });
+        for (let i = 0; i < nf; i++) sl(-hl + 1.0 + sp * (i + 0.5), 2.5, 1.15);
+        for (let j = 0; j < nb; j++) sl(-hl + 1.0 + sp * (j + 1), 1.05, top + 0.1);
+        const cd = wp(-hl + 0.62, 2.5); Pr.candles(w, cd[0], 1.15, cd[1], rng, true);
       }
-      // an island's back (seen on the way to the exits): banners on its backdrop
-      if (opt.low) for (const u of [L * 0.25, L * 0.75]) { const b = wp(u, -0.02); P().banner(w, b[0], 2.5, b[1], n[1] > 0 ? 'nz' : 'pz', 1.8, txt); }
-      return L;
+      // laid in the world's mesh, each material once
+      for (const q of Object.values(parts)) {
+        const g = AK ? AK.boxUV(GEO.merge(q.list), 0.6) : GEO.merge(q.list);
+        w.batch.geo(q.mk, g, Mx, { tint: q.tint || undefined });
+      }
+      // its lamp, the carpet before it, the sign on the awning's front (turned to the middle of the hall, where you stand in it)
+      const lc = wp(0, 1.9); w.addLight(lc[0], 2.9, lc[1], { flame: 0, emit: false, intensity: 7, range: 9, color: txt, prio: 0.9, steady: true });
+      const rg = wp(0, DEP + 1.35); Pr.put(w, 'rug', rg[0], 0.02, rg[1], ry, 1, { sx: L - 1.0, sy: 1, sz: 2.4, tint: col });
+      const lb = wp(0, DEP + 0.12); Pr.label(w, name, lb[0], 4.95, lb[1], ry, 4.2, { color: txt });
     };
-    const ZONES = [
-      ['⚔ 武器', [0.62, 0.1, 0.08], [0.85, 0.45, 0.4], '#ffb0a0', 3], ['✨ スキル', [0.12, 0.25, 0.65], [0.5, 0.65, 0.95], '#a8c8ff', 5], ['🔩 アタッチメント', [0.38, 0.4, 0.44], [0.75, 0.78, 0.82], '#e0e4ea', 3],
-      ['🧪 消耗品', [0.1, 0.5, 0.18], [0.5, 0.85, 0.55], '#a0f0b0', 3], ['🛡 防具', [0.6, 0.4, 0.1], [0.92, 0.75, 0.4], '#ffd890', 5], ['🔮 加護', [0.42, 0.12, 0.6], [0.75, 0.55, 0.9], '#e0b8ff', 5],
-    ];
-    // slot order is fixed (the shop fills them in this order): weapons, skills, parts, consumables, armour, boons
-    const place = {
-      0: [[10, 20], [1, 0], [0, 1], { low: true, gold: true, extra: '⚒ エンチャントのリロール', extraBack: true }], // islands straight ahead of the door: the weapons (the armour re-roll on the near end) ...
-      1: [[23, 20], [1, 0], [0, 1], { low: true, extra: '📖 スキル強化' }],          // ... and the skills (the skill tome on the far end)
-      2: [[0.6, 8.5], [0, 1], [1, 0]],                                               // west wall: attachments in the north, boons in the south
-      3: [[W - 0.6, 8.5], [0, 1], [-1, 0]],                                          // east wall: consumables, armour
-      4: [[W - 0.6, 21], [0, 1], [-1, 0]],
-      5: [[0.6, 24.2], [0, 1], [1, 0]],
-    };
-    ZONES.forEach(([name, col, light, txt, cnt], zi) => { const p = place[zi]; stall(name, col, light, txt, cnt, p[0], p[1], p[2], p[3]); });
-    // a few shelves and crates in the free corners
-    P().bookshelf(w, 1.0, D - 2.4, 0, false, rng); P().weaponRack(w, 12, 19.4, 0, true);
-    for (let i = 0; i < 2; i++) { P().barrel(w, 1.2, 4 + i * 1.0, 0, rng); P().crate(w, W - 1.4, 4 + i * 1.2, 0, rng); }
-    // the pawn counter on the south wall, east of the door: made to stand out with a gold rug, a warm light and a big gold label
-    const pcx = W - 9, pz = D - 3.0;
-    w.merchantPos = new THREE.Vector3(1.2, 0, D - 3.2);
-    w.solid('woodDark', pcx - 1.9, 0, pz - 0.7, pcx + 1.9, 1.1, pz + 0.7, { uv: 1.5 });
-    w.solid('wood', pcx - 2.0, 1.1, pz - 0.8, pcx + 2.0, 1.2, pz + 0.8, { uv: 1.5 });
-    P().rug(w, pcx, pz - 2.4, 0.02, 7.6, 4.2, [0.75, 0.55, 0.12]);
-    w.addLight(pcx, 3.2, pz - 0.8, { flame: 0, emit: false, intensity: 10, range: 11, color: '#ffd070', prio: 1.2, steady: true });
-    P().label(w, '💰 買取屋', pcx, 3.6, pz + 0.4, Math.PI, 5, { color: '#ffe08a', size: 96 });
-    P().crate(w, pcx - 3.1, pz + 0.9, 0, rng); P().urn && P().urn(w, pcx + 3.0, pz + 0.9, 0, rng);
-    w.sellPos = new THREE.Vector3(pcx, 1.2, pz - 1.4);
-    w.pawnNpc = { x: pcx, z: pz + 0.8, ry: Math.PI };
-    // re-stock altar in the middle of the hall, beside the carpet a few steps in from the door (it used to sit in the far corner by the east wall)
-    const rcx = W / 2 + 6, rcz = D - 15.5;
-    w.rerollPos = new THREE.Vector3(rcx, 0, rcz);
-    w.solid('trim', rcx - 1, 0, rcz - 1, rcx + 1, 0.3, rcz + 1, { uv: 1 });
-    w.solid('block', rcx - 0.6, 0.3, rcz - 0.6, rcx + 0.6, 1.0, rcz + 0.6, { uv: 1 });
-    P().candles(w, rcx + 0.3, 1.0, rcz, rng, true);
-    P().label(w, '🔄 品揃えの入れ替え', rcx - 0.3, 2.6, rcz + 0.5, -0.55, 3.6, { color: '#ffd8a0', size: 78 }); // (turned towards the door and the carpet, so it reads from both)
-    w.addLight(rcx, 3.2, rcz, { flame: 0, emit: false, intensity: 6, range: 7, color: '#ffd0a0', prio: 1.0, steady: true });
-    // the weapon-parts workbench mirrors the re-stock altar on the other side of the carpet (paid here)
-    partBench(w, W / 2 - 6.5, D - 15.5, 0.55, false, rng);
-    // healing fountain by the west wall, close to the door and well clear of the parts stall
-    const fxp = 3.4, fzp = D - 6.5;
+    for (const [name, cl, li, txt, cnt, ang, kind] of LG.SHOP_STALLS) stall(name, cl, li, txt, cnt, ang, kind);
+
+    // ---- the middle: a low round counter on a round step. The pawnbroker inside it, looking to the door; his side of it the south, the
+    // dial that stocks the shelves again on the north (a ring of brass, turned by hand)
+    const CR = 1.45, cy = 1.05;
+    if (GEO) {
+      const lath = (pts, seg) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg || 40);
+      w.batch.geo('trim', lath([[0.001, 0], [2.3, 0], [2.32, 0.06], [2.3, 0.12], [0.001, 0.12]]), M(RX, 0, RZ, 1, 1, 1), { tint: [0.72, 0.7, 0.66] });
+      w.batch.geo('woodDark', lath([[CR - 0.05, 0.12], [CR, 0.18], [CR, cy - 0.04], [CR - 0.45, cy - 0.04], [CR - 0.45, 0.12]]), M(RX, 0, RZ, 1, 1, 1), { tint: [0.74, 0.66, 0.58] });
+      w.batch.geo('trim', lath([[CR - 0.52, cy - 0.06], [CR + 0.08, cy - 0.06], [CR + 0.1, cy + 0.02], [CR + 0.06, cy + 0.06], [CR - 0.52, cy + 0.06]]), M(RX, 0, RZ, 1, 1, 1), { tint: [0.82, 0.78, 0.72] });
+      w.batch.geo('gold', lath([[CR + 0.005, 0.5], [CR + 0.02, 0.52], [CR + 0.02, 0.58], [CR + 0.005, 0.6]]), M(RX, 0, RZ, 1, 1, 1));
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; w.batch.geo('iron', Pr.PG.box, M(RX + Math.sin(a) * (CR + 0.01), 0.58, RZ - Math.cos(a) * (CR + 0.01), 0.07, 0.86, 0.03, 0, a, 0), { tint: [0.5, 0.48, 0.46] }); }
+    }
+    roundCol(w, RX, RZ, CR + 0.04, 0.12, cy + 0.06, { surf: 'wood' });
+    w.pawnNpc = { x: RX, z: RZ + 0.35, ry: 0 };
+    w.sellPos = new THREE.Vector3(RX, 1.2, RZ + CR + 0.35);
+    w.merchantPos = new THREE.Vector3(RX, 0, RZ);
+    Pr.put(w, 'rug', RX, 0.02, RZ + CR + 1.6, 0, 1, { sx: 3.6, sy: 1, sz: 1.8, tint: [0.62, 0.46, 0.12] });
+    Pr.label(w, '💰 買取屋', RX, 3.8, RZ + 0.2, 0, 3.4, { color: '#ffe08a', size: 96 });
+    w.addLight(RX, 3.3, RZ + CR, { flame: 0, emit: false, intensity: 7, range: 8, color: '#ffd070', prio: 1.2, steady: true });
+    // the dial: a stone drum on the counter's north side, a ring of brass about it marked round; its sign lower, over it
+    const rz = RZ - CR + 0.2;
+    w.rerollPos = new THREE.Vector3(RX, 0, rz);
+    w.batch.geo('block', Pr.PG.cyl, M(RX, cy + 0.12, rz, 0.32, 0.24, 0.32), { tint: [0.6, 0.58, 0.55] });
+    w.batch.geo('brass', Pr.PG.torus, M(RX, cy + 0.22, rz, 0.36, 0.36, 0.5, Math.PI / 2, 0, 0));
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; w.batch.geo('gold', Pr.PG.box, M(RX + Math.sin(a) * 0.3, cy + 0.25, rz + Math.cos(a) * 0.3, 0.03, 0.03, 0.08, 0, a, 0)); }
+    Pr.candles(w, RX + 0.75, cy + 0.06, RZ - 0.6, rng, true);
+    Pr.label(w, '🔄 品揃えの入れ替え', RX, 3.05, rz - 0.15, 0, 3.0, { color: '#ffd8a0', size: 78 });
+    w.addLight(RX, 2.6, rz - 0.6, { flame: 0, emit: false, intensity: 4, range: 5, color: '#ffd0a0', prio: 0.9, steady: true });
+
+    // ---- the workshops, north of the ring either side of the middle gate. Their signs turned to the middle of the hall, high enough to
+    // be read over the stalls from there
+    const face = (x, z) => Math.atan2(RX - x, RZ - z);
+    {
+      // the forge: a hearth against the wall, the anvil on its block before it, the coal heap; the forge's orange light. The parts bench
+      // stands beside it, nearer the gate (paid here)
+      const [fx, fz] = LG.SHOP_WS.forge;
+      const hx = fx - 0.2, hz = 0.95;
+      if (Pr.put(w, 'fg_hearth', hx, 0, hz, 0)) {
+        const cb = (x0, y0, z0, x1, y1, z1, surf) => { const c = w.addCollider(x0, y0, z0, x1, y1, z1, { surf }); c.vis = true; return c; };
+        cb(hx - 1.21, 0, hz - 0.76, hx + 1.21, 0.86, hz + 0.8, 'stone'); cb(hx - 1.23, 0.86, hz - 0.79, hx + 1.23, 1.57, hz - 0.45, 'stone'); cb(hx - 1.0, 1.82, hz - 0.71, hx + 1.0, 2.6, hz + 0.61, 'metal');
+        w.addLight(hx, 1.3, hz + 0.25, { flame: 0.55, intensity: 12, range: 11, color: '#ff7428', prio: 1.3, fp: new THREE.Vector3(hx, 0.86, hz - 0.02) });
+        Pr.put(w, 'fg_coal', hx - 1.05, 0, 3.0, 0.3); w.addCollider(hx - 1.55, 0, 2.65, hx - 0.55, 0.3, 3.35, { surf: 'stone' });
+        Pr.put(w, 'fg_block', fx, 0, fz, 0.4); Pr.put(w, 'fg_anvil', fx + 0.04, 0.62, fz, 0.06); Pr.put(w, 'fg_anvilwork', fx + 0.04, 0.62, fz, 0.06);
+        w.addCollider(fx - 0.62, 0, fz - 0.4, fx + 0.62, 0.62, fz + 0.4, { surf: 'stone' }); w.addCollider(fx - 0.42, 0.62, fz - 0.2, fx + 0.48, 0.98, fz + 0.2, { surf: 'metal' });
+      } else { w.solid('iron', fx - 0.9, 0, fz - 0.4, fx + 0.9, 0.8, fz + 0.4, { uv: 1 }); w.solid('iron', fx - 1.2, 0.8, fz - 0.5, fx + 1.2, 1.0, fz + 0.5, { uv: 1 }); }
+      w.addLight(fx + 0.3, 1.2, fz + 0.1, { flame: 0, intensity: 2, range: 3, color: '#ff6a20', emit: false, prio: 0.6, steady: true });
+      w.addLight(fx, 3.2, fz + 1.6, { flame: 0, emit: false, intensity: 8, range: 9, color: '#ff9a50', prio: 1.2, steady: true });
+      Pr.put(w, 'rug', fx + 0.4, 0.02, fz + 2.1, 0, 1, { sx: 4.6, sy: 1, sz: 2.2, tint: [0.38, 0.16, 0.06] });
+      Pr.label(w, '⚒ エンチャントのリロール', fx + 0.3, 4.35, fz - 0.2, face(fx, fz), 4.2, { color: '#ffb47a', size: 62 });
+      w.workshop = { forge: new THREE.Vector3(fx + 0.04, 1.0, fz) };
+      const [bx2, bz2] = LG.SHOP_WS.bench;
+      partBench(w, bx2, bz2, 0, false, rng);
+    }
+    {
+      // the skill tome: a stele of the training hall's stone, its runes lit blue, a lectern with the book open before it
+      const [tx, tz] = LG.SHOP_WS.tome, sx = tx, sz = 0.85;
+      w.solid('block', sx - 1.2, 0, sz - 0.5, sx + 1.2, 0.3, sz + 0.5, { uv: 1.2 });
+      w.solid('block', sx - 0.85, 0.3, sz - 0.3, sx + 0.85, 3.1, sz + 0.3, { uv: 1.4, tint: [0.62, 0.62, 0.66] });
+      w.visual('trim', sx - 0.95, 3.1, sz - 0.38, sx + 0.95, 3.3, sz + 0.38, { uv: 1 });
+      // (the runes: one mesh of thin lit bars in the stele's blue - the place's glow is a forge's orange and takes no tint; a plain
+      // basic material as the glow's, so no shader of its own)
+      if (GEO) {
+        const bars = [], bar = (x0, y0, x1, y1) => bars.push(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.015).translate((x0 + x1) / 2, (y0 + y1) / 2, sz + 0.31));
+        for (let k = 0; k < 5; k++) { const y = 0.9 + k * 0.42, wd = 0.3 + 0.35 * Pr.hsh(k, 1, 77); bar(sx - wd, y, sx + wd, y + 0.05); for (let j = 0; j < 3; j++) { const x = sx - wd + (j + 0.5) / 3 * 2 * wd + (Pr.hsh(k, j, 78) - 0.5) * 0.2; bar(x - 0.022, y + 0.07, x + 0.022, y + 0.07 + 0.12 + 0.1 * Pr.hsh(k, j, 79)); } }
+        bar(sx - 0.08, 2.9, sx + 0.08, 3.02);
+        const rm = new THREE.Mesh(GEO.merge(bars), w._runeMat || (w._runeMat = new THREE.MeshBasicMaterial({ color: 0x5f8cff, toneMapped: true })));
+        rm.matrixAutoUpdate = false; rm.updateMatrix(); w.group.add(rm);
+      }
+      // the lectern: a post on a foot, its top sloping to you, the book open on it
+      w.solid('woodDark', tx - 0.1, 0, tz - 0.1, tx + 0.1, 1.0, tz + 0.1, { uv: 1 });
+      w.solid('woodDark', tx - 0.32, 0, tz - 0.32, tx + 0.32, 0.08, tz + 0.32, { uv: 1 });
+      w.batch.geo('woodDark', Pr.PG.box, M(tx, 1.04, tz, 0.7, 0.06, 0.5, 0.32, 0, 0), { tint: [0.7, 0.6, 0.52] });
+      w.addCollider(tx - 0.35, 0.08, tz - 0.27, tx + 0.35, 1.12, tz + 0.27, { surf: 'wood' });
+      for (const sd of [-1, 1]) w.batch.geo('candle', Pr.PG.box, M(tx + sd * 0.16, 1.1, tz, 0.3, 0.025, 0.38, 0.32, 0, sd * 0.06), { tint: [0.95, 0.9, 0.8] });
+      w.batch.geo('woodDark', Pr.PG.box, M(tx, 1.08, tz, 0.66, 0.02, 0.42, 0.32, 0, 0), { tint: [0.36, 0.14, 0.1] });
+      Pr.candles(w, sx + 1.0, 0.3, sz + 0.1, rng, true);
+      w.addLight(sx, 2.2, sz + 1.8, { flame: 0, emit: false, intensity: 2.4, range: 6, color: '#6f90ff', prio: 1.2, steady: true });
+      w.addLight(tx, 3.2, tz + 1.8, { flame: 0, emit: false, intensity: 3, range: 7, color: '#a8c0ff', prio: 1.0, steady: true });
+      Pr.put(w, 'rug', tx, 0.02, tz + 2.1, 0, 1, { sx: 4.4, sy: 1, sz: 2.2, tint: [0.08, 0.12, 0.3] });
+      Pr.label(w, '📖 スキル強化', tx - 0.3, 4.35, tz - 0.2, face(tx, tz), 3.6, { color: '#a8c4ff', size: 80 });
+      w.workshop.tome = new THREE.Vector3(tx, 1.1, tz);
+    }
+
+    // ---- the healing fountain by the way in (west of it), clear of the weapons stall
+    const fxp = 13.6, fzp = 40.2;
     w.fountainPos = new THREE.Vector3(fxp, 0, fzp);
-    P().well(w, fxp, fzp, 0);
-    P().label(w, '💧 癒しの泉', fxp + 0.7, 4.4, fzp, Math.PI / 2, 3.6, { color: '#a8e8ff' }); // above the well's roof, so nothing cuts through it
-    for (const [x, z] of [[3, 4], [W - 3, 4], [3, D - 3], [W - 3, D - 3]]) P().brazier(w, x, 0, z, 1);
-    w.spawn = { x: W / 2, y: 0, z: D - 4.5, yaw: 0 };
+    Pr.well(w, fxp, fzp, 0);
+    Pr.label(w, '💧 癒しの泉', fxp + 0.3, 4.4, fzp - 0.2, face(fxp, fzp), 3.6, { color: '#a8e8ff' });
+
+    // ---- the corners and behind the stalls: what each stall keeps in store. Behind the armour, dressed dummies and a shelf of helms;
+    // behind the weapons, racks of the armoury's and its crates; behind the skills, shelves of books; behind the consumables, barrels
+    // and crates; braziers in the four corners
+    // (a dressed dummy stops you at its trunk and what it wears, turned as it stands, as the armoury's do: forgeroom.js STAND_BOX)
+    const dressed = (k, x, z, hb) => { const f = face(x, z); if (!Pr.put(w, 'fg_stand_' + k, x, 0, z, f)) return false; const [ha, hd, top] = hb, c = Math.abs(Math.cos(f)), sn = Math.abs(Math.sin(f)); w.addCollider(x - (ha * c + hd * sn), 0.7, z - (ha * sn + hd * c), x + ha * c + hd * sn, top, z + ha * sn + hd * c, { surf: 'wood' }); return true; };
+    if (dressed('plate', 4.6, 9.4, [0.3, 0.2, 2.0])) {
+      dressed('mail', 7.2, 6.6, [0.34, 0.2, 1.97]);
+      Pr.put(w, 'fg_helms', 1.6, 0, 13.6, Math.PI / 2); w.addCollider(1.6 - 0.24, 0, 13.6 - 1.0, 1.6 + 0.24, 1.95, 13.6 + 1.0, { surf: 'wood' });
+    }
+    if (G.Arsenal) {
+      Pr.put(w, 'ar_gunrack_a', 1.5, 0, 31.5, Math.PI / 2); w.addCollider(1.5 - 0.26, 0, 31.5 - 0.97, 1.5 + 0.08, 2.08, 31.5 + 0.97, { surf: 'wood' });
+      Pr.put(w, 'ar_crate', 4.4, 0, 36.8, 0.3); turnedCol(w, 4.4, 36.8, 0.3, -0.42, 0.42, -0.25, 0.25, 0, 0.86, { surf: 'wood', step: 0.1 }); Pr.put(w, 'ar_crate', 4.42, 0.43, 36.82, 0.42);
+      Pr.put(w, 'ar_crate_open', 6.4, 0, 38.4, -0.2); turnedCol(w, 6.4, 38.4, -0.2, -0.42, 0.42, -0.25, 0.25, 0, 0.45, { surf: 'wood', step: 0.1 });
+    }
+    // (the shelves stand along the north wall, their books to the room - a shelf along an east wall would turn its back to it)
+    for (const [x, z] of [[W - 4.4, 34.4], [W - 5.4, 35.1], [W - 4.6, 35.6]]) Pr.barrel(w, x, z, 0, rng);
+    for (const [x, z] of [[W - 6.6, 38.6], [W - 7.8, 38.9]]) Pr.crate(w, x, z, 0, rng);
+    // (more of each store, so that a field with nothing of its own in the corners still has them furnished)
+    dressed('brig', 2.3, 8.4, [0.34, 0.2, 1.97]);
+    if (Pr.put(w, 'fg_trestle', 4.9, 0, 12.9, 0.35)) { const c = Math.abs(Math.cos(0.35)), sn = Math.abs(Math.sin(0.35)); w.addCollider(4.9 - (0.95 * c + 0.36 * sn), 0, 12.9 - (0.95 * sn + 0.36 * c), 4.9 + 0.95 * c + 0.36 * sn, 0.82, 12.9 + 0.95 * sn + 0.36 * c, { surf: 'wood' }); }
+    if (G.Arsenal) {
+      Pr.put(w, 'ar_swordrack_a', 1.5, 0, 35.2, Math.PI / 2); w.addCollider(1.5 - 0.14, 0, 35.2 - 0.62, 1.5 + 0.22, 1.62, 35.2 + 0.62, { surf: 'wood', tag: 'grate' });   // (an open frame of blades: as the armoury's)
+      for (const [x, z, r] of [[1.8, 38.9, 0.2], [2.7, 38.1, 1.1]]) { Pr.put(w, 'ar_barrel', x, 0, z, r); w.roundCollider(x, z, 0.34, 0, 0.9, { surf: 'wood' }); }
+      Pr.put(w, 'ar_table', 8.4, 0, 41.9, 0.08); turnedCol(w, 8.4, 41.9, 0.08, -0.86, 0.86, -0.37, 0.37, 0.7, 0.88, { surf: 'wood', step: 0.1 });
+    }
+    Pr.bookshelf(w, W - 4.2, 1.0, 0, true, rng); Pr.bookshelf(w, W - 2.1, 1.0, 0, true, rng);
+    for (const [x, z] of [[W - 1.5, 8.6], [W - 1.6, 10.1]]) Pr.barrel(w, x, z, 0, rng);
+    Pr.crate(w, W - 1.5, 12.2, 0, rng);
+    for (const [x, z] of [[W - 1.7, 36.2], [W - 1.6, 37.5]]) Pr.crate(w, x, z, 0, rng);
+    for (const [x, z] of [[3, 4], [W - 3, 4], [3, D - 3], [W - 3, D - 3]]) Pr.brazier(w, x, 0, z, 1);
+    w.spawn = { x: RX, y: 0, z: D - 4.5, yaw: 0 };
     w.isShop = true;
     validate(w);
     return w;
   };
-
 
   // the weapon-parts workbench: a heavy table with a vice, a few gears and a lamp; world.benchPos is where it is used from
   function partBench(w, x, z, ry, free, rng) {

@@ -2008,6 +2008,59 @@
   };
   GM.tomeRange = function () { const c = GM.tomeTargets().map((x) => x.cost); return c.length ? [Math.min(...c), Math.max(...c)] : [0, 0]; };
   GM.tomePrice = () => GM.tomeRange()[0];
+  // ---- the merchant's hall's two workshops (levelgen.js LG.shop, w.workshop): the enchantment re-roll and the skill tome. Always there,
+  // as often as you like, at 1.5 times the price of the room that does the same (the armour workshop: forge.js FG.rerollCost; the
+  // training hall: areas.js AR.skillLvCost); what each time adds on is that room's own (a piece re-rolled again x1.5, a level x1.25)
+  GM.WS_MUL = 1.5;
+  GM.wsTomeTargets = () => GM.tomeTargets().map((x) => Object.assign({}, x, { cost: GM.price(G.Areas.SKILL_BASE * Math.pow(1.25, x.lv) * GM.WS_MUL) }));
+  GM.wsRange = (k) => { const c = k === 'forge' ? GM.forgeTargets().map((it) => G.Forge.rerollCost(it, GM.WS_MUL)) : GM.wsTomeTargets().map((x) => x.cost); return c.length ? [Math.min(...c), Math.max(...c)] : [0, 0]; };
+  GM.wsLabel = (k) => {
+    if (k === 'forge' && !GM.forgeTargets().length) return '—';
+    if (k === 'forge' && G.Meta && G.Meta.free('forge')) return '無料!';
+    const [a, b] = GM.wsRange(k); return !b ? '—' : a === b ? U.fmt(a) : `${U.fmt(a)}~${U.fmt(b)}`;
+  };
+  GM.useWorkshop = function (k) {
+    const run = GM.run;
+    if (k === 'forge') {
+      if (!GM.forgeTargets().length) return deny('✦ エンチャントの付いた防具を持っていない');
+      return G.Forge.open('ench', null, { mul: GM.WS_MUL });
+    }
+    const list = GM.wsTomeTargets();
+    if (!list.length) return deny('全て最大レベル');
+    return modal('📘 どのスキルを強化する？', 'レベル+1（スキル・アルティメット：効果量UP・クールタイム-2%／パイルドライバー：威力+60%）', list.map((x) => {
+      const d = x.pile ? { icon: '🔨', name: 'パイルドライバー', key: G.input.keyName('crouch') } : { icon: x.s.def.icon, name: x.s.def.name, key: G.input.skillKey(x.i) };
+      return { icon: d.icon, label: `[${d.key}]${!x.pile && x.s.def.ult ? ' アルティメット' : ''} ${d.name} Lv${x.lv + 1} → Lv${x.lv + 2}（${U.fmt(x.cost)}🪙）`, disabled: run.coins < x.cost, onPick: () => {
+        if (run.coins < x.cost) return deny('🪙 コインが足りない');
+        run.coins -= x.cost; GM.quietUntil = performance.now() + 1200; G.sfx.ui('buy');
+        if (x.pile) { P.pileTome = (P.pileTome || 0) + 1; G.sfx.ui('rare'); }
+        else { x.s.lv = x.lv + 1; x.s.maxCd = G.abilities.cdOf(x.s); G.sfx.magic(P.pos, 'holy'); }
+        G.ui.toast(`📘 ${d.icon} ${d.name} Lv${x.lv + 2}`, 'good'); G.ui.refreshWeapon(); G.ui.buildAbilityRow && G.ui.buildAbilityRow();
+        const a = G.world && G.world.workshop && G.world.workshop.tome; if (a) G.fx.sparks(a.clone().setY(a.y + 0.3), V(0, 1, 0), 18, 0x80a0ff, 4);
+      } };
+    }).concat([{ icon: '↩', label: 'やめる', onPick: () => {} }]));
+  };
+  // the price tags over the two workshops (as a stand's: written again when what you carry changed)
+  function buildWsTags(w) {
+    const S = GM.shop; S.wsTags = [];
+    if (!w.workshop) return;
+    for (const [k, icon, col] of [['forge', '⚒️', '#ffb47a'], ['tome', '📘', '#a8c4ff']]) {
+      const at = w.workshop[k]; if (!at) continue;
+      const g = new THREE.Group(); g.position.set(at.x, at.y + 1.45, at.z);
+      const ic = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.iconTex(icon, col), transparent: true, depthWrite: false })); ic.scale.setScalar(0.72); g.add(ic);
+      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: priceTex('🪙—', '#f1d79b'), transparent: true, depthWrite: false })); tag.scale.set(1.75, 0.43, 1); tag.position.y = 0.62; g.add(tag);
+      w.group.add(g);
+      S.wsTags.push({ k, tag, lab: null, t: -9 });
+    }
+    retagWs(true);
+  }
+  function retagWs(now) {
+    const S = GM.shop; if (!S || !S.wsTags) return;
+    for (const q of S.wsTags) {
+      if (!now && GM.time - q.t < 0.3) continue;
+      q.t = GM.time; const lab = GM.wsLabel(q.k); if (lab === q.lab) continue;
+      q.lab = lab; q.tag.material.map = lab === '無料!' ? priceTex(lab, '#8f8') : priceTex('🪙' + lab, '#f1d79b'); q.tag.material.needsUpdate = true;
+    }
+  }
   // relics are capped at 3: a 4th one asks which owned relic to give up for it
   GM.relicSwap = function (ob, o) {
     o = o || {};
@@ -2039,6 +2092,7 @@
     S.lines = ['ほう…生きてここまで来たか。', '金さえあれば、何でも揃うさ。', '深淵の底には何があるか、知りたいかね？', 'この先の守護者は手強いぞ。', '武器は高いが、命よりは安い。', '良い品を選ぶといい。次は無いかもしれん。'];
     S.talkT = 2;
     G.Pawn.setup(w);
+    buildWsTags(w);
     // 常連客: the free offer is named 2.4 s in, looked up then on the shelves as they are: "continue" restores the mid-area save after this
     // (other shelves, the free one already bought or rerolled away), and the offer stocked here would be named again for nothing
     if (P.has('e_free')) setTimeout(() => { const fr = GM.shop === S ? S.offers.find((o) => o.free && !o.sold) : null; if (fr) { G.ui.toast(`🎁 常連客特典：${fr.obj.icon} ${fr.obj.name} が無料！ 緑に光る台を探せ`, 'good'); G.sfx.ui('rare'); } }, 2400);
@@ -2049,11 +2103,11 @@
     const r = new G.RNG((GM.seed ^ U.hashStr('shop' + GM.area + ':' + S.rerolls)) >>> 0);
     const luck = P.stats.luck;
     for (const o of S.offers) if (o.mesh) w.group.remove(o.mesh);
-    // six booths (slot order = hall layout): weapons (3) / skills (5, the first is always an ultimate) / upgrades + parts (5) / consumables (5) / armour (5) / boons (5)
-    // (the armour re-roll sits on its own plinth by the weapon island, the skill tome by the skill stall. One re-roll a stocking: the
-    // shelves stocked again bring its plinth back, as they do everything else)
-    const kinds = ['arms', 'arms', 'arms', 'forge',
-      'ult', 'skill', 'skill', 'skill', 'skill', 'tome',
+    // six stalls (slot order = the hall's, levelgen.js LG.SHOP_STALLS): weapons (3) / skills (5, the first always an ultimate) / attachments (3) /
+    // consumables (3) / armour (5) / boons (5). (The enchantment re-roll and the skill tome are the hall's workshops: always there, as
+    // often as you like, not stocked - GM.useWorkshop)
+    const kinds = ['arms', 'arms', 'arms',
+      'ult', 'skill', 'skill', 'skill', 'skill',
       'attachment', 'attachment', 'attachment',
       'item', 'item', 'item',
       'armor', 'armor', 'armor', 'armor', 'armor',
@@ -2113,13 +2167,37 @@
     const lab = GM.priceLabel(o); if (lab === o._lab) return;
     o._lab = lab; o.tag.material.map = lab === '無料!' ? priceTex(lab, '#8f8') : priceTex('🪙' + lab, '#f1d79b'); o.tag.material.needsUpdate = true;
   }
+  // the armour a dummy of the merchant's hall wears for a body piece, by its material: the armoury's dummies' own (forgeroom.js
+  // fg_wear_*), its colours in its points and the place's vertex-coloured materials on it (no material of its own). Kept on the world.
+  const WEAR_OF = { plate: 'plate', chain: 'mail', scale: 'brig', leather: 'jack', cloth: 'jack' };
+  function wearParts(w, mat) {
+    const k = WEAR_OF[mat] || 'jack', C = w._wear || (w._wear = {}), key = mat;
+    if (C[key] !== undefined) return C[key];
+    const parts = G.GFX && G.GFX.propGeo ? G.GFX.propGeo('fg_wear_' + k) : null, vc = w.mats.vc || {};
+    if (!parts) return (C[key] = null);
+    // (leather: the quilted jack in hide's browns)
+    const mul = mat === 'leather' ? [0.62, 0.42, 0.28] : [1, 1, 1];
+    C[key] = parts.map((q) => {
+      const g = q.g.clone(), n = g.attributes.position.count, t = q.tint || [1, 1, 1], a = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { a[i * 3] = t[0] * mul[0]; a[i * 3 + 1] = t[1] * mul[1]; a[i * 3 + 2] = t[2] * mul[2]; }
+      g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+      return { g, mat: vc[q.m] || w.mats[q.m] || vc.wall };
+    });
+    return C[key];
+  }
   function buildPedestal(o, w) {
     const g = new THREE.Group();
     const s = o.slot;
     g.position.set(s.x, s.y, s.z);
+    // (the merchant's hall: the weapons lie across the pegs of a wall rack, the armour is worn by a dummy - both turned with their stall,
+    // and still. levelgen.js LG.shop)
+    const onRack = !!(s.rack && (o.kind === 'weapon' || o.kind === 'melee') && G.Arsenal && G.Arsenal.rackDisplay), onStand = !!(s.stand && o.kind === 'armor');
+    if ((onRack || onStand) && s.ry !== undefined) g.rotation.y = s.ry;
     const rc = G.ui.R(o.obj.rarity);
     let disp;
-    if (o.kind === 'weapon' || o.kind === 'melee') {
+    if (onRack) {
+      disp = G.Arsenal.rackDisplay(o.kind, o.obj); disp.position.y = -disp.userData.lo + 0.015; disp.userData.still = true;
+    } else if (o.kind === 'weapon' || o.kind === 'melee') {
       disp = o.kind === 'melee' ? G.weapons.meleeDisplayModel(o.obj) : G.weapons.displayModel(o.obj);
       const box = new THREE.Box3().setFromObject(disp); const c = box.getCenter(V()); disp.position.sub(c);
       const wrap = new THREE.Group(); wrap.add(disp); { const L = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z), cap = s.big ? 2.1 : 1.42; let k = s.big ? 1.75 : 1.3; if (L * k > cap) k = cap / L; wrap.scale.setScalar(k); } disp = wrap;   // (a long gun is shown a little smaller: it must not hide the ware on the next stand)
@@ -2137,7 +2215,16 @@
       const glow = (c, sz, op) => { const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(sz); disp.add(gl); };
       if (o.kind === 'forge') { ware('forge'); glow(0xc9a0ff, 0.5, 0.3); }   // (the anvil of the armour re-roll, a violet light over it as the enchantments')
       else if (o.kind === 'tome') { ware('tome'); glow(0x80a0ff, 0.5, 0.3); }
-      else if (o.kind === 'armor') { const A = G.ARMOR_MAT_BY_ID[o.obj.mat]; MM.plate = new THREE.MeshStandardMaterial({ color: new THREE.Color(A.col), metalness: o.obj.mat === 'plate' || o.obj.mat === 'chain' ? 0.8 : 0.1, roughness: 0.5 }); ware('armor'); }
+      else if (o.kind === 'armor') {
+        const A = G.ARMOR_MAT_BY_ID[o.obj.mat]; MM.plate = new THREE.MeshStandardMaterial({ color: new THREE.Color(A.col).multiplyScalar(onStand ? 0.7 : 1), metalness: o.obj.mat === 'plate' || o.obj.mat === 'chain' ? 0.8 : 0.1, roughness: 0.5 });
+        // (on a dummy: a helmet is worn on its head - a great helm in the piece's metal; a body piece is worn as the armoury's own
+        // dummies wear theirs, by its material (forgeroom.js fg_wear_*); legs, hands and feet hang on the dummy's pole as a piece)
+        const hm = onStand && o.obj.slot === 'head' && G.GFX && G.GFX.foeGear ? G.GFX.foeGear('helm') : null;
+        const wr = onStand && o.obj.slot === 'chest' ? wearParts(w, o.obj.mat) : null;
+        if (hm) for (const q of hm) { const m2 = new THREE.Mesh(q.g, q.m === 'trim' ? MM.gold : q.m === 'steel' ? MM.plate : MM.iron); if (q.at) m2.position.set(q.at[0], q.at[1], q.at[2]); disp.add(m2); }
+        else if (wr) { for (const q of wr) disp.add(new THREE.Mesh(q.g, q.mat)); disp.userData.worn = true; }
+        else ware('armor');
+      }
       else if (o.kind === 'relic') { ware('relic'); glow(0xffb040, 0.6, 0.35); }
       else if (o.kind === 'revive') {   // (the soul lantern: an iron lantern about a pale flame)
         ware('revive');
@@ -2152,19 +2239,25 @@
       }
       else ware('buff');
       disp.position.y = 0.45; disp.scale.setScalar(1.5);
+      if (onStand) { const sl = o.obj.slot, head = sl === 'head', body = !!disp.userData.worn; disp.position.set(0, head ? 1.62 : body ? 0 : 0.62, head || body ? 0 : 0.07); disp.scale.setScalar(head || body ? 1 : 1.05); disp.userData.still = true; }
     }
     g.add(disp);
+    // (the icon and the price over the ware: over a rack's bay under its cornice, over a dummy's head)
+    const iy = onRack ? 0.74 : onStand ? 2.18 : 1.15, ty = onRack ? 1.06 : onStand ? 2.52 : 1.55;
     const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.iconTex(o.obj.icon, rc), transparent: true, depthWrite: false }));
-    icon.scale.setScalar(0.55); icon.position.y = 1.15; g.add(icon);
+    icon.scale.setScalar(0.55); icon.position.y = iy; g.add(icon);
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: GM.priceLabel(o) === '無料!' ? priceTex('無料!', '#8f8') : priceTex('🪙' + GM.priceLabel(o), '#f1d79b'), transparent: true, depthWrite: false }));
-    tag.scale.set(0.9, 0.22, 1); tag.position.y = 1.55; g.add(tag);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: rc, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; g.add(ring);
+    tag.scale.set(0.9, 0.22, 1); tag.position.y = ty; g.add(tag);
+    // the rarity: a ring on the floor under it; on the rack a line of it on the board under the bay
+    const ring = new THREE.Mesh(onRack ? new THREE.PlaneGeometry(0.62, 0.035) : new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: rc, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    if (onRack) ring.position.set(0, -0.27, -0.3); else { ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; }
+    g.add(ring);
     w.group.add(g);
     o.mesh = g; o.disp = disp; o.tag = tag;
     if (o.free) buildFreeHighlight(o, g, disp);
-    o.pos = V(s.x, s.y + 0.6, s.z);
-    w.lightSources.push({ pos: V(s.x, s.y + 1.2, s.z), color: rc, intensity: G.RARITY[o.obj.rarity].tier >= 3 ? 4 : 2.5, range: 4.5, flame: 0, emit: false, ph: Math.random() * 9, prio: 0.6, steady: true, offer: o });
+    o.pos = onRack ? V(s.x, s.y + 0.12, s.z) : onStand ? V(s.x, s.y + 1.3, s.z) : V(s.x, s.y + 0.6, s.z);
+    const lp = onRack ? V(s.x + (s.nx || 0) * 0.8, s.y + 0.9, s.z + (s.nz || 0) * 0.8) : onStand ? V(s.x + (s.nx || 0) * 1.3, s.y + 2.3, s.z + (s.nz || 0) * 1.3) : V(s.x, s.y + 1.2, s.z);
+    w.lightSources.push({ pos: lp, color: rc, intensity: (G.RARITY[o.obj.rarity].tier >= 3 ? 4 : 2.5) * (onStand ? 0.55 : 1), range: 4.5, flame: 0, emit: false, ph: Math.random() * 9, prio: 0.6, steady: true, offer: o });
   }
 
   // a free item must not be missed: glowing outline on the item, a light pillar and halo visible through walls,
@@ -2236,6 +2329,7 @@
       for (const o of GM.shop.offers) if (!o.sold) { consider(o.pos, 0.6, { type: 'offer', o }); retag(o); }
       if (GM.stage === 'shop') {
         consider(w.rerollPos.clone().setY(1.0), 0.8, { type: 'reroll' });
+        if (w.workshop) { retagWs(); for (const k of ['forge', 'tome']) if (w.workshop[k]) consider(w.workshop[k], 0.9, { type: 'workshop', k }, 3.8); }
         consider(w.fountainPos.clone().setY(1.0), 1.5, { type: 'fountain' }, 4);
       }
       if (GM.shop.mini && !GM.shop.healUsed && GM.shop.healPos) consider(GM.shop.healPos, 0.9, { type: 'miniheal' }, 3.4);
@@ -2264,6 +2358,15 @@
       G.ui.showInteract({ key: 'o' + ob.id + coins + P.wIdx + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : ''), icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: U.esc(ob.desc), stats: info.stats, note: withShopNote(info.note, 'offer'), price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
     } else if (best.type === 'sell') {
       G.ui.showInteract({ key: 'sell' + coins, icon: '⚖️', name: '買取屋', rc: '#e0c070', cat: `品を売る（買値の${Math.round(G.Pawn.RATE * 100)}%）`, desc: '武器・近接武器・アタッチメント・部品・防具・消耗品・投擲物・スキル・金品を売却できる。', action: '売る' });
+    } else if (best.type === 'workshop') {
+      const k = best.k, lab = GM.wsLabel(k), lo = GM.wsRange(k)[0];
+      if (k === 'forge') {
+        const n = GM.forgeTargets().length;
+        G.ui.showInteract({ key: 'wsf' + coins + lab + n, icon: '⚒️', name: 'エンチャントのリロール', rc: '#ffa860', cat: '工房・何度でも使える', desc: '防具を1つとエンチャントの枠を1つ選び、3つの候補からリロールする。', note: n ? `エンチャントの付いた防具 ${n}点・同じ防具をリロールするたびに値段が上がる` : 'エンチャントの付いた防具を持っていない', price: lab, afford: n > 0 && (lab === '無料!' || coins >= lo), action: '使う' });
+      } else {
+        const list = GM.wsTomeTargets();
+        G.ui.showInteract({ key: 'wst' + coins + lab, icon: '📘', name: 'スキル強化', rc: '#a8c4ff', cat: '工房・何度でも使える', desc: '所持スキルを1つ選んでレベル+1（効果量UP・クールタイム-2%）。', note: list.length ? '強化するスキルを選ぶ・値段はそのスキルの Lv で変わる：' + P.skills.filter((s) => s).map((s) => `${s.def.icon}Lv${(s.lv || 0) + 1}`).join(' ') : '全て最大レベル', price: lab, afford: list.length > 0 && coins >= lo, action: '使う' });
+      }
     } else if (best.type === 'reroll') {
       const cost = GM.rerollCost();
       G.ui.showInteract({ key: 'reroll' + coins, icon: '🎲', name: '運命の祭壇', cat: 'ショップの品揃えを入れ替える', desc: '売れ残った商品を全て新しいものに入れ替える。使う度に価格が上がる。', note: withShopNote('', 'reroll'), price: cost, afford: coins >= cost, action: 'リロール' });
@@ -2446,6 +2549,7 @@
     if (t.type === 'shrine') return G.Areas.useShrine(t.it);
     if (t.type === 'anvil') return G.Areas.useForge(t.it);
     if (t.type === 'cauldron') return G.Areas.useAlchemy(t.it);
+    if (t.type === 'workshop') return GM.useWorkshop(t.k);
     if (t.type === 'partbench') return G.Parts.open(!!(G.world && G.world.benchFree));
     if (t.type === 'sell') { G.Pawn._top = {}; return G.Pawn.open(); } // (a new visit to the counter: every tab at the top of its list)
     if (t.type === 'miniheal') { const c = G.Areas.miniHealCost(); if (P.hp >= P.stats.maxHp) return deny('❤️ HPは満タン'); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; GM.shop.healUsed = true; G.combat.heal(P.stats.maxHp * 0.5); G.sfx.heal(); G.sfx.ui('buy'); G.ui.showInteract(null); return; }
@@ -2465,7 +2569,8 @@
       const o = t.o, ob = o.obj;
       if (!o.free) { if (o.kind === 'forge') o.price = GM.forgeRange()[0]; if (o.kind === 'tome') o.price = GM.tomeRange()[0]; } // (a free one stays free)
       if (run.coins < o.price) return deny('🪙 コインが足りない');
-      const done = () => { run.coins -= o.price; o.sold = true; GM.quietUntil = performance.now() + 1200; G.sfx.ui('buy'); G.fx.sparks(o.pos, null, 20, 0xffd070, 4); G.fx.ring(o.pos.clone().setY(o.slot.y), 0.8, 0xffd070, 0.5); o.mesh.visible = false; G.ui.showInteract(null); G.ui.toast(`${ob.icon} ${ob.name} を購入`, 'good'); if (o.kind !== 'item' && o.kind !== 'forge' && o.kind !== 'tome') G.ui.itemCard(ob, o.kind === 'skill' ? '[スキル]' : o.kind === 'ult' ? `[${G.input.skillKey(0)} アルティメット]` : o.kind === 'weapon' ? '[武器]' : o.kind === 'melee' ? `[近接:${G.K('w3')}]` : o.kind === 'revive' ? '[魂の灯火]' : o.kind === 'attachment' ? '[装着]' : '[加護]'); G.ui.refreshWeapon(); G.ui.refreshItems(); if (o.kind !== 'revive' && o.kind !== 'forge' && o.kind !== 'tome') G.save.mark(o.kind === 'buff' ? 'buffs' : 'items', ob.id); };
+      const rack = !!(o.slot && o.slot.rack && (o.kind === 'weapon' || o.kind === 'melee') && G.Arsenal && G.Arsenal.rackTake);
+      const done = () => { run.coins -= o.price; o.sold = true; GM.quietUntil = performance.now() + 1200; G.sfx.ui('buy'); if (rack) { for (const c of o.mesh.children) if (c !== o.disp) c.visible = false; } else { G.fx.sparks(o.pos, null, 20, 0xffd070, 4); G.fx.ring(o.pos.clone().setY(o.slot.y), 0.8, 0xffd070, 0.5); o.mesh.visible = false; } G.ui.showInteract(null); G.ui.toast(`${ob.icon} ${ob.name} を購入`, 'good'); if (o.kind !== 'item' && o.kind !== 'forge' && o.kind !== 'tome') G.ui.itemCard(ob, o.kind === 'skill' ? '[スキル]' : o.kind === 'ult' ? `[${G.input.skillKey(0)} アルティメット]` : o.kind === 'weapon' ? '[武器]' : o.kind === 'melee' ? `[近接:${G.K('w3')}]` : o.kind === 'revive' ? '[魂の灯火]' : o.kind === 'attachment' ? '[装着]' : '[加護]'); G.ui.refreshWeapon(); G.ui.refreshItems(); if (o.kind !== 'revive' && o.kind !== 'forge' && o.kind !== 'tome') G.save.mark(o.kind === 'buff' ? 'buffs' : 'items', ob.id); };
       if (o.kind === 'buff') { P.addBuff(ob.id); return done(); }
       if (o.kind === 'armor') { G.Inv.give(P, 'armor', ob.id, 1, { ench: (o.inst && o.inst.ench) || [] }); return done(); }
       if (o.kind === 'revive') { P.revives++; G.sfx.ui('rare'); return done(); }
@@ -2484,12 +2589,14 @@
           } };
         }));
       }
-      if (o.kind === 'melee') { G.Pawn.tradeIn(P.melee, true); P.melee = G.weapons.makeMelee(ob.id); done(); if (P.meleeMode) G.weapons.melee.equip(false); else G.weapons.setMelee(); return; }
+      // (off the rack: the right hand reaches for it and takes it; the weapon comes into your hands when the move is done - arsenal.js)
+      const fin = (eq) => { if (rack) G.Arsenal.rackTake(o.kind, ob, o.mesh, eq); else eq(); };
+      if (o.kind === 'melee') { G.Pawn.tradeIn(P.melee, true); P.melee = G.weapons.makeMelee(ob.id); done(); fin(() => { if (P.meleeMode) G.weapons.melee.equip(false); else G.weapons.setMelee(); }); return; }
       if (o.kind === 'item') { if (!P.canAddItem(ob.id)) return deny('インベントリがいっぱい'); P.addItem(ob.id, 1); return done(); }
       if (o.kind === 'weapon') {
         const mkW = () => { const nw = G.weapons.make(ob.id); nw.ver++; nw.mag = G.weapons.stats(nw).mag; return nw; };
-        if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(mkW()); done(); G.weapons.switchTo(P.weapons.length - 1); return; }
-        return modal('交換する武器を選択', `${ob.icon} <b>${ob.name}</b> と交換する武器を選んでください。手放す武器は<b>下取り</b>されます（買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}・初期装備は0🪙）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, label: `${G.weapons.keyLabel(pw)}${pw.def.name}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個（インベントリへ移動）' : ''), onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); G.weapons.equip(false); } })));
+        if (P.weapons.length < P.stats.weaponSlots) { P.weapons.push(mkW()); done(); const ni = P.weapons.length - 1; fin(() => G.weapons.switchTo(ni)); return; }
+        return modal('交換する武器を選択', `${ob.icon} <b>${ob.name}</b> と交換する武器を選んでください。手放す武器は<b>下取り</b>されます（買値の${Math.round(G.Pawn.RATE * 100)}%${P.has('e_salvage') ? '＋鉄屑回収30%' : ''}・初期装備は0🪙）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, label: `${G.weapons.keyLabel(pw)}${pw.def.name}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個（インベントリへ移動）' : ''), onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); fin(() => G.weapons.equip(false)); } })));
       }
       if (o.kind === 'ult') {
         const give = () => { P.skills[0] = G.abilities.makeSlot(ob.id); P.skills[0].cd = 20; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); done(); };
@@ -2816,7 +2923,7 @@
     // shop merchant idle
     if (GM.shop && GM.stage === 'shop') {
       const S = GM.shop;
-      for (const o of S.offers) if (!o.sold && o.disp) { o.disp.rotation.y += dt * 0.8; o.disp.position.y = 0.45 + Math.sin(GM.time * 2 + o.slot.z) * 0.04; }
+      for (const o of S.offers) if (!o.sold && o.disp && !o.disp.userData.still) { o.disp.rotation.y += dt * 0.8; o.disp.position.y = 0.45 + Math.sin(GM.time * 2 + o.slot.z) * 0.04; }
       updateFreeOffers(dt);
     }
   }

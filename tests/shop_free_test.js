@@ -1,6 +1,7 @@
 'use strict';
 // The perk that makes one ware free: the armour re-roll and the skill tome (which choose what to work on only when bought) must stay free all the way, and a free one is
-// never picked when there is nothing for it to raise. The armour re-roll is once a merchant's hall: stocked again, the shelves leave its plinth bare.
+// never picked when there is nothing for it to raise. In the round hall the re-roll and the tome are workshops, never on a stand (the travelling merchant still sells
+// them on his: the stand of either is made here from one of the hall's, to buy it as his are bought).
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -22,12 +23,14 @@ const PORT = +process.env.COOP_PORT || 9989;
       await p.eval(`G.game.run.freeArea = -1; G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(${area}, 'shop'); 1`);
       await p.until("G.game.stage === 'shop' && !!G.game.shop && G.game.shop.offers.length > 10", 20000);
       await sleep(400);
-      await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
+      await p.eval(`G.ui.clearScreen(); G.game.state = 'playing';
+        window.__mk = (k) => { const S = G.game.shop; let o = S.offers.find((x) => x.kind === k); if (o) return o; o = S.offers.find((x) => !x.sold && x.kind === 'item' && !x.free) || S.offers.find((x) => !x.sold && x.kind === 'item');
+          o.kind = k; o.obj = k === 'forge' ? G.game.SVC_FORGE : G.game.SVC_TOME; return o; }; 1`);
     };
     // buy a ware by facing it and pressing the interact key, then answer its question with the first choice
     const buy = async (kind, free, coins) => {
       await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.search = null; 1");
-      await p.eval(`(() => { const S = G.game.shop, o = S.offers.find((x) => x.kind === '${kind}'), P = G.player; o.sold = false; if (o.mesh) o.mesh.visible = true; o.free = ${free}; o.price = ${free ? 0 : 'G.game.offerPrice(o.kind, o.obj)'}; G.game.run.coins = ${coins};
+      await p.eval(`(() => { const S = G.game.shop, o = window.__mk('${kind}'), P = G.player; o.sold = false; if (o.mesh) o.mesh.visible = true; o.free = ${free}; o.price = ${free ? 0 : 'G.game.offerPrice(o.kind, o.obj)'}; G.game.run.coins = ${coins};
         const s = o.slot, x = o.pos.x + s.nx * 1.6, z = o.pos.z + s.nz * 1.6; P.pos.set(x, s.y - 1.15 + 0.01, z); P.vel.set(0, 0, 0);
         const eye = new THREE.Vector3(x, P.pos.y + 1.6, z), v = o.pos.clone().sub(eye).normalize(); P.yaw = Math.atan2(-v.x, -v.z); P.pitch = Math.asin(v.y); window.__offer = o; })(); 1`);
       for (let i = 0; i < 40; i++) {
@@ -45,7 +48,7 @@ const PORT = +process.env.COOP_PORT || 9989;
     await enter(6);
     // the armour re-roll, free, with too little money for it: the workshop's screen, one piece and one slot, three candidates, then shut
     await p.eval("(() => { const P = G.player, it = G.Inv.makeArmor('ar_chest_plate_legendary'); P.equip.chest = it; P.recalc(); window.__rr = it; })(); 1");
-    await p.eval(`(() => { const S = G.game.shop, o = S.offers.find((x) => x.kind === 'forge'), P = G.player; o.sold = false; if (o.mesh) o.mesh.visible = true; o.free = true; o.price = 0; G.game.run.coins = 5;
+    await p.eval(`(() => { const S = G.game.shop, o = window.__mk('forge'), P = G.player; o.sold = false; if (o.mesh) o.mesh.visible = true; o.free = true; o.price = 0; G.game.run.coins = 5;
       const s = o.slot, x = o.pos.x + s.nx * 1.6, z = o.pos.z + s.nz * 1.6; P.pos.set(x, s.y - 1.15 + 0.01, z); P.vel.set(0, 0, 0);
       const eye = new THREE.Vector3(x, P.pos.y + 1.6, z), v = o.pos.clone().sub(eye).normalize(); P.yaw = Math.atan2(-v.x, -v.z); P.pitch = Math.asin(v.y); window.__offer = o; })(); 1`);
     for (let i = 0; i < 40; i++) { await p.eval(`G.input.pressed[G.BIND.interact[0]] = true; 1`); await sleep(120); if (await p.eval("!!document.querySelector('#screens .fg-panel')")) break; }
@@ -59,8 +62,8 @@ const PORT = +process.env.COOP_PORT || 9989;
     await p.eval("document.querySelector('#screens [data-cand=\"0\"]').click(); 1");
     await sleep(200);
     check(!(await p.eval("!!document.querySelector('#screens .fg-panel')")), 'one re-roll and the screen shuts');
-    await p.eval('G.game.shop.rerolls++; G.game.fillShop(); 1');
-    check(!(await p.eval("G.game.shop.offers.some((o) => o.kind === 'forge')")), 'once bought, the shelves stocked again have no re-roll');
+    let stocked = 0; for (let i = 0; i < 8; i++) { await p.eval('G.game.shop.rerolls++; G.game.fillShop(); 1'); if (await p.eval("G.game.shop.offers.some((o) => o.kind === 'forge' || o.kind === 'tome')")) stocked++; }
+    check(!stocked, 'the round hall stocks no re-roll or tome on its stands: they are its workshops (' + stocked + ' of 8 restocks had one)');
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     // the skill tome, free, with too little money for it
     const sk0 = await p.eval('G.player.skills[1].lv || 0');

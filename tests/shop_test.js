@@ -21,9 +21,9 @@ const PORT = +process.env.COOP_PORT || 9995;
     await p.until("G.game.stage === 'shop' && !!G.game.shop && G.game.shop.offers.length > 10", 20000);
     await sleep(400);
 
-    // 1. where the ミシック lands, over many restocks (each stall's slots: weapons 0-2, skills 4-8, attachments 10-12, armour 16-20, the relic 25)
+    // 1. where the ミシック lands, over many restocks (each stall's slots in the round hall: weapons 0-2, skills 3-7, attachments 8-10, consumables 11-13, armour 14-18, boons 19-23)
     const r = await p.eval(`(() => {
-      const GM = G.game, S = GM.shop, w = S.w, zone = (i) => (i <= 3 ? 'arms' : i <= 9 ? 'skill' : i <= 12 ? 'attachment' : i <= 15 ? 'item' : i <= 20 ? 'armor' : 'buff');
+      const GM = G.game, S = GM.shop, w = S.w, zone = (i) => (i <= 2 ? 'arms' : i <= 7 ? 'skill' : i <= 10 ? 'attachment' : i <= 13 ? 'item' : i <= 18 ? 'armor' : 'buff');
       const want = (o) => (o.kind === 'weapon' || o.kind === 'melee' ? 'arms' : o.kind === 'ult' ? 'skill' : o.kind === 'relic' ? 'buff' : o.kind);
       const seen = {}, bad = []; let n = 0;
       for (let k = 0; k < 90; k++) {

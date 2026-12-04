@@ -146,7 +146,11 @@
       const one = (list, key) => { const seen = new Set(), out = []; for (const x of list || []) { const k = x[key]; if (k == null || seen.has(k)) continue; seen.add(k); out.push(x); } return out; };
       for (const d of one((G.WEAPONS || []).filter((x) => x.id !== 'starter'), 'arch')) stand('weapon', d);
       for (const d of one(G.MELEE, 'mcat')) stand('melee', d);
-      stand('armor', (G.ARMOR || [])[0]); stand('relic', (G.BUFFS || []).find((b) => b.cat === 'relic'));
+      stand('armor', (G.ARMOR || [])[0]);
+      // (the merchant's hall: a piece on a dummy - a helmet as a great helm - and a gun on the weapons' rack)
+      { const st = (d, extra) => { if (!d) return; try { GM.buildPedestal({ kind: 'armor', obj: d, price: 100, slot: Object.assign({ x: 0, y: 0, z: 0, ry: 0 }, extra), lv: 0 }, fake); } catch (e) { if (W.log) console.warn('warm stand', e); } };
+        st((G.ARMOR || []).find((a) => a.slot === 'head'), { stand: true }); st((G.ARMOR || []).find((a) => a.slot === 'chest'), { stand: true });
+        const gd = (G.WEAPONS || []).find((x) => x.id !== 'starter'); if (gd) try { GM.buildPedestal({ kind: 'weapon', obj: gd, price: 100, slot: { x: 0, y: 0, z: 0, ry: 0, rack: true }, lv: 0 }, fake); } catch (e) { /* ignore */ } } stand('relic', (G.BUFFS || []).find((b) => b.cat === 'relic'));
       stand('revive', GM.REVIVE); stand('skill', (G.SKILLS || [])[0]); stand('ult', (G.ULTS || [])[0]);
       stand('attachment', (G.ATTACHMENTS || [])[0]); stand('forge', GM.SVC_FORGE); stand('tome', GM.SVC_TOME);
       stand('item', (G.ITEMS || []).find((x) => x.cat === 'grenade')); stand('item', (G.ITEMS || []).find((x) => x.cat !== 'grenade'));

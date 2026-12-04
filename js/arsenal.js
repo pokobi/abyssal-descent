@@ -732,4 +732,84 @@
   }
   ARS.addMove = addMove;
   ARS.state = () => S;
+
+  // ---------------------------------------------------------------- the merchant's hall (levelgen.js LG.shop)
+  // Its weapons stall is a wall rack of this armoury's make: the guns and blades for sale lie across iron pegs on it, and the one bought
+  // is taken off it by the same hand as a plinth's (arsenal_take). The armoury itself stays as it is (off in the gates' draw).
+  //  - ARS.kit: the shaping tools above, for the hall's stalls (levelgen.js builds them turned to the middle of the hall)
+  //  - 'ar_shoprack' (G.GFX.PROP): the bare rack, its front to +z, ARS.RACK wide; its three bays' pegs at ARS.RACK.peg high
+  //  - ARS.rackDisplay(kind, obj): a ware as it lies on the pegs (its length along x, its side to the front)
+  //  - ARS.rackTake(kind, obj, mesh, after): the hand reaches for it; at the grip the ware leaves the rack (mesh hidden); after() when
+  //    the move is done (or at once when it cannot be played): the weapon is put in the hand only then, as a plinth's is
+  ARS.kit = { cbx, boxUV, part, bucket, flush, xf, ext, tube, ball, LA, rect, hs, T, HX, TAU };
+  ARS.RACK = { w: 5.4, h: 2.75, sill: 0.55, sd: 0.5, board: 0.14, bays: [-1.65, 0, 1.65], peg: 1.42, pz: 0.3 };
+  PROP.ar_shoprack = () => {
+    const R = ARS.RACK, o = {}, wd = [], dk = [], ir = [], br = [], rv = [];
+    const hw = R.w / 2;
+    // the sill: a low chest of drawers the length of the rack, a moulded top, iron corners
+    wd.push(cbx(R.w, R.sill - 0.06, R.sd - 0.02, 0.012, 0, (R.sill - 0.06) / 2, R.sd / 2 - 0.01));
+    wd.push(cbx(R.w + 0.08, 0.06, R.sd + 0.05, 0.014, 0, R.sill - 0.03, R.sd / 2));
+    for (let k = 0; k < 6; k++) { const x = -hw + 0.47 + k * (R.w - 0.94) / 5; dk.push(cbx(0.72, 0.3, 0.02, 0.006, x, 0.25, R.sd - 0.005)); br.push(xf(new THREE.TorusGeometry(0.03, 0.006, 5, 12, Math.PI), [x, 0.27, R.sd + 0.012], [0, 0, Math.PI])); rv.push(ball(0.012, [x, 0.3, R.sd + 0.008], [1, 1, 0.6])); }
+    for (const sx of [-1, 1]) ir.push(cbx(0.06, R.sill - 0.08, 0.06, 0.006, sx * (hw - 0.02), (R.sill - 0.08) / 2, R.sd - 0.02));
+    // the back: boards on end, a little uneven, between two stout posts and a post at each bay's side
+    for (let k = 0; k < 18; k++) { const x = -hw + 0.15 + k * (R.w - 0.3) / 17; dk.push(cbx((R.w - 0.3) / 17 - 0.006, R.h - R.sill - 0.1, 0.035, 0.006, x, R.sill + (R.h - R.sill - 0.1) / 2, 0.02, [0, 0, (hs(k, 3, 61) - 0.5) * 0.006])); }
+    for (const x of [-hw + 0.06, -0.82, 0.82, hw - 0.06]) wd.push(cbx(0.13, R.h - R.sill, 0.13, 0.014, x, R.sill + (R.h - R.sill) / 2, 0.065));
+    // the head: a cornice board over it, a carved rail under it; the bays' rails at the pegs' foot and over them
+    wd.push(cbx(R.w + 0.16, 0.12, 0.22, 0.016, 0, R.h + 0.02, 0.09), cbx(R.w, 0.08, 0.06, 0.01, 0, R.h - 0.1, 0.07));
+    for (const y of [R.peg - 0.42, R.peg + 0.62]) wd.push(cbx(R.w - 0.12, 0.05, 0.05, 0.008, 0, y, 0.06));
+    // each bay: two iron hooks, their ends turned up; a backing plate under each, riveted; a brass plate under the bay
+    for (const bx of R.bays) {
+      for (const sx of [-1, 1]) {
+        const x = bx + sx * 0.36;
+        ir.push(cbx(0.06, 0.16, 0.012, 0.003, x, R.peg - 0.04, 0.045));
+        for (const dy of [-0.09, 0.03]) rv.push(ball(0.008, [x, R.peg + dy, 0.053], [1, 1, 0.6]));
+        ir.push(tube([[x, R.peg - 0.04, 0.05], [x, R.peg - 0.05, R.pz - 0.06], [x, R.peg - 0.03, R.pz], [x, R.peg + 0.04, R.pz + 0.01]], 0.011, 6));
+      }
+      br.push(cbx(0.34, 0.07, 0.012, 0.004, bx, R.peg - 0.36, 0.06));
+    }
+    // iron straps where the posts take the sill and the head, riveted
+    for (const x of [-hw + 0.06, hw - 0.06]) for (const y of [R.sill + 0.1, R.h - 0.12]) { ir.push(cbx(0.15, 0.12, 0.012, 0.003, x, y, 0.135)); for (const dy of [-0.035, 0.035]) rv.push(ball(0.008, [x, y + dy, 0.143], [1, 1, 0.6])); }
+    bucket(o, 'woodDark', T.oak, wd); bucket(o, 'wood', [0.8, 0.72, 0.64], dk); bucket(o, 'iron', T.black, ir); bucket(o, 'brass', T.brass, br); bucket(o, 'iron', T.iron, rv);
+    return flush(o, 2.2);
+  };
+  if (G.GFX && G.GFX.PROP) G.GFX.PROP.ar_shoprack = PROP.ar_shoprack;
+  ARS.PROPS = Object.keys(PROP);
+  // a ware as it lies across the pegs: its length along x (the grip to +x), its side to the front, its middle at the origin; a short one
+  // shown larger (a pistol is not lost on the rack), none longer than 1.3
+  ARS.rackDisplay = function (kind, obj) {
+    const root = modelOf(kind, obj); if (!root) return new THREE.Group();
+    const O = orient(root, kind), c = new THREE.Vector3().addVectors(O.min, O.max).multiplyScalar(0.5);
+    // (the turn applied first, then the middle - found after the turn - taken back)
+    const rot = new THREE.Group(); rot.add(root); rot.quaternion.setFromRotationMatrix(O.R);
+    const inner = new THREE.Group(); inner.add(rot); inner.position.copy(c).negate();
+    const g = new THREE.Group(); g.add(inner);
+    let k = Math.min(1.6, Math.max(1, 0.8 / Math.max(0.05, O.len))); if (O.len * k > 1.3) k = 1.3 / O.len;
+    g.scale.setScalar(k);
+    g.userData.len = O.len * k; g.userData.lo = (O.min.y - c.y) * k;
+    root.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    return g;
+  };
+  // the hand that takes a ware off the rack. One at a time: a second while one is under way finishes the first at once
+  let R = null;
+  ARS.rackTake = function (kind, obj, mesh, after) {
+    if (R) { const r = R; R = null; if (r.mesh) r.mesh.visible = false; try { r.after(); } catch (e) { console.error(e); } }
+    ARS._prop = held({ kind, obj });
+    const played = addMove() && G.CastAnim.play('arsenal_take');
+    if (!played) { if (mesh) mesh.visible = false; after(); return false; }
+    const inf = G.CastAnim.info('arsenal_take');
+    R = { mesh, after, hit: inf.hit, dur: inf.dur, gripped: false, seen: false };
+    if (G.sfx.mech) G.sfx.mech('boltBack', 0, 0.35);
+    return true;
+  };
+  // each frame (game.js updateInteraction, through ARS.consider): the ware leaves the rack at the grip, the weapon is yours at the end
+  function rackTick() {
+    const r = R; if (!r) return;
+    const c = G.CastAnim && G.CastAnim.current(), t = c && c.id === 'arsenal_take' ? c.t : null;
+    if (t !== null) r.seen = true;
+    if (!r.gripped && (t === null || t >= r.hit)) { r.gripped = true; if (r.mesh) r.mesh.visible = false; if (G.sfx.mech) G.sfx.mech('grab', 0, 0.8); }
+    if (t === null || t >= r.dur - 0.04) { R = null; try { r.after(); } catch (e) { console.error(e); } }
+  }
+  ARS.rackBusy = () => !!R;
+  const cons0 = ARS.consider;
+  ARS.consider = function (consider) { rackTick(); return cons0(consider); };
 })();

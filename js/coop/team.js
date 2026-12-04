@@ -189,21 +189,28 @@
 
     // ---------------- teammates on the screen; getting one back up ----------------
     const REVIVE = 5; // seconds of holding the key
-    let rvT = 0, rvWho = null, rvHeld = false;
+    let rvT = 0, rvWho = null, rvHeld = false, rvBeat = 0;
+    let helped = null; // (a teammate is getting you up: { n its name, k how far, t when last heard })
     // reviving takes the hands like a reload or a bandage (player.js stopActions): starting it puts those down, and starting one of them
     // puts the revive down (the key has to be let go and held again)
     P.handsHooks = P.handsHooks || {};
-    P.handsHooks.revive = { active: () => rvT > 0, stop: () => { rvT = 0; rvHeld = true; }, word: '起こすのを中断' };
+    P.handsHooks.revive = { active: () => rvT > 0, stop: () => { rvT = 0; rvHeld = true; P.handsLow = false; }, word: '起こすのを中断' };
     const specOrder = () => [...K.players.values()].filter((p) => p.id !== K.id && !p.dead);
     let specI = 0;
-    window.addEventListener('mousedown', () => { if (K.live && P.dead && P.revives <= 0) specI++; });
+    window.addEventListener('mousedown', () => { if (K.live && P.dead) specI++; });
     K.specCam = function () {
-      const list = specOrder();
-      if (!list.length || P.revives > 0) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
-      const rp = list[specI % list.length], c = G.camera, yaw = rp.yaw;
-      c.position.set(rp.pos.x + Math.sin(yaw) * 3.4, rp.pos.y + 2.5, rp.pos.z + Math.cos(yaw) * 3.4);
-      c.lookAt(rp.pos.x, rp.pos.y + 1.3, rp.pos.z);
-      const h = `${U.esc(rp.name)} を観戦中<small>起こしてもらうか、次のエリアで復帰します（クリックで切替）</small>`;
+      // (with a lantern left you wait too, watching, and the line says the key that burns it: core.js K.lantern)
+      const list = specOrder(), lan = P.revives > 0 ? `${G.K('interact')} で魂の灯火を燃やして起きる（残り ${P.revives}灯）` : '';
+      let h;
+      if (!list.length) {
+        if (!lan) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
+        h = `全員が倒れている<small>${lan}</small>`;
+      } else {
+        const rp = list[specI % list.length], c = G.camera, yaw = rp.yaw;
+        c.position.set(rp.pos.x + Math.sin(yaw) * 3.4, rp.pos.y + 2.5, rp.pos.z + Math.cos(yaw) * 3.4);
+        c.lookAt(rp.pos.x, rp.pos.y + 1.3, rp.pos.z);
+        h = `${U.esc(rp.name)} を観戦中<small>${lan ? lan + '<br>' : ''}${lan ? '待つと、仲間に起こしてもらうか次のエリアで復帰する' : '起こしてもらうか、次のエリアで復帰します'}（クリックで切替）</small>`;
+      }
       if (spec._h !== h) { spec._h = h; G.ui.put(spec, h); }
       spec.style.display = 'block';
     };
@@ -214,6 +221,7 @@
       const big = this.pileState || this.pileLandT > 0;
       if (big) K.own++;
       let r; try { r = pu.call(this, dt); } finally { if (big) K.own--; }
+      if (this.dead && K.live && !K.chatting && I.hit('interact')) K.lantern(); // (down: the key burns a soul lantern, core.js)
       if (this.dead && K.live) K.specCam(); else if (spec.style.display !== 'none') spec.style.display = 'none';
       pingTick(dt);
       return r;
@@ -260,15 +268,43 @@
         if (rvWho !== near.id) { rvWho = near.id; rvT = 0; }
         if (!I.down('interact')) rvHeld = false;
         const rvOn = I.down('interact') && !rvHeld && !P.handsBlocked();
-        if (rvOn && rvT <= 0) P.beginHands('revive');
+        if (rvOn && rvT <= 0) { P.beginHands('revive'); rvBeat = 0; }
         rvT = rvOn ? rvT + dt : 0;
+        // (a stand-in for a motion of its own: the weapon let down - P.handsLow, itemanim.js - the view dipping at each press, a
+        // heartbeat that grows; the others see this player low, core.js; the one on the ground hears it and sees how far it is, rvp)
+        P.handsLow = rvOn;
+        if (rvOn) {
+          rvBeat -= dt;
+          if (rvBeat <= 0) {
+            rvBeat = 0.6; const bk = Math.min(1, rvT / REVIVE);
+            try { G.sfx.heartbeat(0.45 + 0.55 * bk); } catch (e) { /* no sound now */ }
+            P.landDip = Math.min(P.landDip, -0.06);
+            K.send({ t: 'rvp', to: near.id, n: K.name, k: +bk.toFixed(2) }, K.role === 'host' ? near.id : undefined);
+          }
+        }
         rv.children[1].firstChild.style.width = Math.min(100, rvT / REVIVE * 100) + '%';
-        if (rvT >= REVIVE) { rvT = 0; G.sfx.heal(); K.send({ t: 'rv', to: near.id, n: K.name }); K.feed(`${U.esc(near.name)} を起こした`, true); }
-      } else if (rv.style.display !== 'none') { rv.style.display = 'none'; rvT = 0; rvWho = null; }
+        if (rvT >= REVIVE) { rvT = 0; P.handsLow = false; G.sfx.heal(); K.send({ t: 'rv', to: near.id, n: K.name }, K.role === 'host' ? near.id : undefined); K.feed(`${U.esc(near.name)} を起こした`, true); }
+      } else if (P.dead && helped && performance.now() - helped.t < 900) {
+        // (down, a teammate at it: the same bar, filling as theirs does)
+        P.handsLow = false; rvT = 0; rvWho = null;
+        rv.style.display = 'block';
+        rv.children[0].textContent = `${helped.n} が起こしている`;
+        rv.children[1].firstChild.style.width = Math.min(100, helped.k * 100) + '%';
+      } else { P.handsLow = false; if (rv.style.display !== 'none') { rv.style.display = 'none'; rvT = 0; rvWho = null; } }
     }
+    // (a line for one player goes to that one alone: the host sends it on; another guest who hears it lets it be)
     K.handlers.rv = function (m, from) {
       if (K.role === 'host' && m.to !== 0) { K.send(m, m.to); return; }
-      if (P.dead) { K.rise(P.pos, P.stats.maxHp * 0.4, false); K.msg(`${m.n} に起こされた`); }
+      if (K.role !== 'host' && m.to !== undefined && m.to !== K.id) return;
+      if (P.dead) { helped = null; K.rise(P.pos, P.stats.maxHp * 0.4, false); K.msg(`${m.n} に起こされた`); }
+    };
+    // a teammate's hands on you, a beat at a time: how far it is, and the heart coming back
+    K.handlers.rvp = function (m, from) {
+      if (K.role === 'host' && m.to !== 0) { K.send(m, m.to); return; }
+      if (K.role !== 'host' && m.to !== undefined && m.to !== K.id) return;
+      if (!P.dead) return;
+      helped = { n: K.cleanName ? K.cleanName(m.n) : String(m.n || ''), k: Math.max(0, Math.min(1, +m.k || 0)), t: performance.now() };
+      try { G.sfx.heartbeat(0.4 + 0.6 * helped.k); } catch (e) { /* no sound now */ }
     };
 
     // ---------------- the team's numbers ----------------

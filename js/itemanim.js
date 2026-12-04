@@ -863,7 +863,8 @@
     const holding = G.GrenHold && G.GrenHold.active();
     const searching = !!(G.game && G.game.search) && !cur;
     const casting = !!(G.CastAnim && G.CastAnim.lowerWant);   // (a skill's motion that needs the weapon out of the way: castanim.js)
-    IA.lower = U.damp(IA.lower, cur || holding || searching || casting ? 1 : 0, cur || holding || searching || casting ? 14 : 8, dt);
+    const low = !!(G.player && G.player.handsLow); // (both hands at something that has no motion of its own yet - a fallen companion got back up: the weapon let down)
+    IA.lower = U.damp(IA.lower, cur || holding || searching || casting || low ? 1 : 0, cur || holding || searching || casting || low ? 14 : 8, dt);
     rummage(dt, searching);
     if (!cur) return;
     const c = cur;

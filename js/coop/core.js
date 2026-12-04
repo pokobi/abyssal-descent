@@ -147,7 +147,7 @@
     const mm = P.meleeMode && P.melee, w = mm ? P.melee.id : P.weapon ? P.weapon.id : '';
     K.send({ t: 'p', i: K.id, x: f(P.pos.x), y: f(P.pos.y), z: f(P.pos.z), vx: +P.vel.x.toFixed(1), vy: +P.vel.y.toFixed(1), vz: +P.vel.z.toFixed(1), yaw: f(P.yaw), pt: f(P.pitch || 0),
       hp: Math.round(P.hp), mx: Math.round(P.stats.maxHp), d: P.dead ? 1 : 0, r: P.revives,
-      g: P.grounded ? 1 : 0, c: P.crouching || P.sliding ? 1 : 0, s: P.sprinting ? 1 : 0, a: Math.round((W.adsT || 0) * 10), w, m: mm ? 1 : 0,
+      g: P.grounded ? 1 : 0, c: P.crouching || P.sliding || P.handsLow ? 1 : 0, s: P.sprinting ? 1 : 0, a: Math.round((W.adsT || 0) * 10), w, m: mm ? 1 : 0,
       rl: !mm && P.weapon && P.weapon.reloading ? 1 : 0, sw: mm && W.meleeBusy && W.meleeBusy() ? 1 : 0, gd: mm && W.guarding && W.guarding() ? 1 : 0,
       pl: P.pileState === 'charge' ? 1 : P.pileState === 'fall' ? 2 : 0, gr: P.grapple && (P.grapple.state === 'attached' || P.grapple.state === 'firing') ? 1 : 0,
       bl: (P.buffs.get('z_blades') || 0) * 2 + (P.bladesT > 0 ? P.bladesN || 6 : 0),
@@ -191,16 +191,24 @@
   };
 
   // ---------------- falling ----------------
-  // No restart of the area here: a soul lantern brings you back where you stand after a moment; without one you watch until the next area. Everyone down = the run ends.
+  // No restart of the area here. Down, a soul lantern is yours to burn or keep: the key burns one and you stand up where you fell
+  // (K.lantern; team.js reads the key and says so on the screen); left alone you wait for a teammate's hand - the lantern kept - or the
+  // next area. (It used to burn by itself after 3 s.) Everyone down with no lantern left = the run ends.
   K.onDown = function () {
     const P = G.player;
     G.sfx.death();
     G.weapons.hidden(true);
     K.sendSelf();
-    if (P.revives > 0) {
-      K.msg(`倒れた — 魂の灯火で復活する。残り ${P.revives}灯`);
-      setTimeout(() => { if (P.dead && K.live) K.rise(P.pos, P.stats.maxHp, true); }, 3000);
-    } else K.msg('倒れた — 仲間に起こしてもらうか、次のエリアで復帰する');
+    K._downAt = performance.now();
+    if (P.revives > 0) K.msg(`倒れた — ${G.K('interact')} で魂の灯火を燃やして起きる（残り ${P.revives}灯）。待てば仲間が起こせる`);
+    else K.msg('倒れた — 仲間に起こしてもらうか、次のエリアで復帰する');
+  };
+  // the lantern burned by your own hand (not in the first moment of the fall: a key held or hammered in the fight is not a choice)
+  K.lantern = function () {
+    const P = G.player;
+    if (!K.live || !P.dead || !(P.revives > 0) || performance.now() - (K._downAt || 0) < 1200) return false;
+    K.rise(P.pos, P.stats.maxHp, true); K.msg(`魂の灯火を燃やして起き上がった。残り ${P.revives}灯`);
+    return true;
   };
   K.rise = function (pos, hp, lantern) {
     const P = G.player;

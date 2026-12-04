@@ -1,5 +1,6 @@
 'use strict';
-// Falling in co-op: lantern -> up again where you stood; no lantern -> out until the next area; everyone out -> the run ends for all.
+// Falling in co-op: a lantern is burned by your own hand (the key) -> up again where you stood, and until then you stay down;
+// no lantern -> out until the next area; everyone out -> the run ends for all.
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -27,6 +28,10 @@ const PORT = +process.env.COOP_PORT || 8831;
     await g.eval(`G.player.revives = 1; ${hit}`);
     check(await g.eval('G.player.dead === true && G.game.state === "playing"'), 'the guest fell and the world goes on');
     await h.until('G.Coop.players.get(1).dead === true', 4000);
+    // (the lantern is not burned by itself any more: down, the guest waits until it burns one by its own hand)
+    await sleep(3600);
+    check(await g.eval('G.player.dead === true && G.player.revives === 1'), 'with a lantern left the guest stays down until it chooses');
+    check(await g.eval('G.Coop.lantern() === true'), 'the key burns the lantern');
     await g.until('G.player.dead === false', 8000);
     check(await g.eval('G.player.revives === 0 && G.player.hp > 1'), 'a lantern brought the guest back where they stood');
     await sleep(3400);

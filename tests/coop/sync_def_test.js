@@ -93,7 +93,7 @@ const PORT = +process.env.COOP_PORT || 9994;
     check(await g.eval(`G.combat.defDownOf(${rep})`) === 0, 'and when it is gone on the host, it is gone on the guest');
 
     // ---------------- gunfire heard ----------------
-    await g.eval('(() => { const P = G.player; P.invisT = 60; if (P.weapon) P.weapon.mag = 999; P.pitch = 1.45; })(); 1');
+    await g.eval('(() => { const P = G.player; G.combat.temp("invis_item", 60, { invis: 1 }, "👻"); if (P.weapon) P.weapon.mag = 999; P.pitch = 1.45; })(); 1');
     const arch = await g.eval('G.player.weapon ? G.player.weapon.def.arch : ""');
     const R = await h.eval(`G.enemies.HEAR[${JSON.stringify(arch)}] || 40`);
     // the guest at 60% of the reach of its gun (a quarter of it, suppressed, does not get there); the host by the foe

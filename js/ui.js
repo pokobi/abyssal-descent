@@ -279,9 +279,9 @@
     UI.grEl = mk(G.input.tagName('grapple')); UI.setIc(UI.grEl, '⚓'); row.appendChild(UI.grEl);
     const irow = UI.el.itemRow; irow.innerHTML = '';
     UI.gnEl = mk(G.input.tagName('grenade'), true); irow.appendChild(UI.gnEl);
-    // the flask (js/flask.js): its key, its drawing, the draughts left as a count and as marks (one for each it holds), what one gives back now
+    // the flask (js/flask.js): its key, its drawing, the draughts left as a count and as a row of marks along its foot (one for each it holds)
     UI.flEl = mk(G.input.tagName('flask'), true); UI.flEl.classList.add('flask'); UI.flEl.title = '薬瓶';
-    UI.flEl.insertAdjacentHTML('beforeend', '<span class="fl-amt"></span><span class="fl-pips"></span>'); irow.appendChild(UI.flEl); UI.flEl._fs = '';
+    UI.flEl.insertAdjacentHTML('beforeend', '<span class="fl-pips"></span>'); irow.appendChild(UI.flEl); UI.flEl._fs = '';
     UI.itEls = [];
     for (const [si, S] of G.ITEM_SLOTS.entries()) { const d = mk(G.input.tagName('item' + (si + 1)), true); d.title = S.name; d.insertAdjacentHTML('beforeend', `<span class="slotcap">${S.icon}</span>`); irow.appendChild(d); UI.itEls.push(d); }
   };
@@ -558,7 +558,6 @@
         if (pe && pe.childElementCount !== mx) UI.put(pe, '<i></i>'.repeat(mx));
         UI.setIc(UI.flEl, F.icon());
         sText(UI.flEl._cnt || (UI.flEl._cnt = UI.flEl.querySelector('.cnt')), '×' + n);
-        sText(UI.flEl._amt || (UI.flEl._amt = UI.flEl.querySelector('.fl-amt')), '+' + amt);
         UI.flEl.querySelectorAll('.fl-pips i').forEach((e, i) => sClass(e, 'on', i < n));
         sClass(UI.flEl, 'dry', n <= 0);
         UI.flEl.title = `薬瓶　残り${n}/${mx}回（1回で${amt}回復）`;

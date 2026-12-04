@@ -56,10 +56,10 @@ const PORT = +process.env.COOP_PORT || 9930;
     // (game time, not the wall clock: a slow headless frame is cut short, so wait for the draught to run out)
     await p.until(`!G.player.temps.has('regen_flask')`, 10000).catch(() => {});
     await sleep(200);
-    r = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, hm: P.stats.healMul, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, pips: document.querySelectorAll('#item-row .ab.flask .fl-pips i.on').length, amt: (document.querySelector('#item-row .ab.flask .fl-amt') || {}).textContent, shown: G.Flask.shown() };`);
+    r = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, hm: P.stats.healMul, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, pips: document.querySelectorAll('#item-row .ab.flask .fl-pips i.on').length, amt: !!document.querySelector('#item-row .ab.flask .fl-amt') };`);
     const want = 20 + r.max * 0.4 * (1 + r.hm);
     check(Math.abs(r.hp - Math.min(r.max, want)) < 1.5, `2 s on: HP ${r.hp.toFixed(1)} (20 + ${(r.max * 0.4).toFixed(1)})`);
-    check(r.tile === '×' + (MX - 1) && r.pips === MX - 1 && r.amt === '+' + r.shown, `the tile: ${r.tile}, ${r.pips} marks lit, ${r.amt}`);
+    check(r.tile === '×' + (MX - 1) && r.pips === MX - 1 && !r.amt, `the tile: ${r.tile}, ${r.pips} marks lit, no number at its top right`);
 
     // ---- cut short by a shot before it takes effect: none taken
     await p.eval('play(); G.player.hp = 20; 1');

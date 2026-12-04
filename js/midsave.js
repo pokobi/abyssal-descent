@@ -202,8 +202,8 @@
   }
   function openSilently(c) {
     c.opened = true; c.openAnim = 1;
-    if (c.lid) c.lid.rotation.x = -1.9;
-    else setTimeout(() => { if (c.lid) c.lid.rotation.x = -1.9; }, 0);
+    const set = () => { if (c.lid) G.Props.chestPose(c, 99); };   // (open and at rest: the lid back, the hasp hanging, a guardian's lock and chains down)
+    if (c.lid) set(); else setTimeout(set, 0);
   }
   function restoreEnemy(s) {
     const def = G.ENEMY_BY_ID[s.id]; if (!def) return;

@@ -283,11 +283,10 @@
   function makeBox(at) {
     const w = G.world, PG = G.Props.PG, g = new THREE.Group();
     const add = (geo, m, sx, sy, sz, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-    // a plain crate of boards, bound with iron at its ends, lid off and leaning on it
-    add(PG.cbox, w.mats.wood, 0.9, 0.5, 0.62, 0, 0.25, 0);
-    for (const sx of [-0.43, 0.43]) add(PG.cbox, w.mats.iron, 0.05, 0.52, 0.64, sx, 0.26, 0);
-    for (const sy of [0.12, 0.38]) add(PG.cbox, w.mats.woodDark || w.mats.wood, 0.92, 0.04, 0.64, 0, sy, 0);
-    const lid = add(PG.cbox, w.mats.woodDark || w.mats.wood, 0.92, 0.05, 0.62, 0, 0.42, -0.4); lid.rotation.x = -1.1;
+    // a plain crate of boards, open, bound with iron at its ends, its lid off and leant against it (props.js P.crateShapes)
+    const CS = G.Props.crateShapes ? G.Props.crateShapes() : null;
+    if (CS) for (const k in CS) add(CS[k], w.mats[k] || w.mats.wood, 1, 1, 1, 0, 0, 0);
+    else add(PG.cbox, w.mats.wood, 0.9, 0.5, 0.62, 0, 0.25, 0);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 0.95, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.035; g.add(ring);
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
@@ -295,6 +294,7 @@
     const who = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); // (whose it is, in their colour: a game of several players)
     who.position.y = 1.8; who.visible = false; g.add(who);
     g.position.copy(at); g.rotation.y = Math.PI;
+    if (G.Props.clearGrass) G.Props.clearGrass(w, at.x, at.z, 0.68);   // (no grass coming up inside it)
     w.group.add(g);
     const col = w.addCollider(at.x - 0.46, at.y, at.z - 0.33, at.x + 0.46, at.y + 0.52, at.z + 0.33, { surf: 'wood' });
     G.fx.smoke(at.clone().setY(at.y + 0.3), 8, 1, 0x8a7a50, 0.5, 1);

@@ -2552,7 +2552,7 @@
   GM.spillChest = function (it) {
     const items = it.cont ? it.cont.items.splice(0) : [];
     if (it.cont) G.Inv.changed(it.cont);
-    if (items.length && G.Haul) G.Haul.spill(items, it.pos.clone().add(V(0, 0.2, 0)));
+    if (items.length && G.Haul) G.Haul.spill(items, it.mouth ? it.mouth.clone() : it.pos.clone().add(V(0, 0.2, 0)));   // (out of its open mouth: props.js P.chest)
   };
 
   // ---------------- transitions ----------------
@@ -2765,7 +2765,7 @@
       if (ex.glow && ex.open) ex.glow.material.opacity = Math.min(0.85, (ex.openT || 0) * 0.4) * (0.8 + Math.sin(GM.time * 2 + ex.idx) * 0.2);
     }
     // chests
-    for (const it of w.interactables) if (it.type === 'chest' && it.opened && it.lid && it.openAnim < 1) { it.openAnim = Math.min(1, it.openAnim + dt * 2.6); const k = it.openAnim - 1; it.lid.rotation.x = -(1 + 2.3 * k * k * k + 1.3 * k * k) * 1.9; } // (thrown open, a little past, and settling back: most of the way in a tenth of a second, at rest after 0.38 s)
+    for (const it of w.interactables) if (it.type === 'chest' && it.opened && it.lid && it.openAnim < 1) G.Props.chestTick(it, dt); // (thrown open on its hinges, a little past and settling: at rest after 0.42 s; the hasp, the guardians' lock and chains after it - props.js chestPose)
     updateHealHint(dt);
     updateAirJumpHint(dt);
     // once the area is cleared, unopened chests get a pulsing beam, ring and ripple (visible through walls) so they aren't forgotten

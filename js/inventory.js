@@ -745,7 +745,10 @@
       const m = o.material; if (!m || Array.isArray(m) || m.transparent || m.blending === THREE.AdditiveBlending) return;
       shells.push(o);
     });
-    const outl = shells.map((o) => { const sh = new THREE.Mesh(o.geometry, outlineMat(COL.new)); sh.userData.olShell = true; sh.castShadow = sh.receiveShadow = false; o.add(sh); return sh; });
+    // (a thing that gives its own plain shapes for it - a chest: its box, its lid, its straps and lock, not each board and stud of them:
+    // props.js P.chest olParts - is outlined round those)
+    const olOn = src.olParts ? src.olParts.map(([par, geo]) => ({ par, geo })) : shells.map((o) => ({ par: o, geo: o.geometry }));
+    const outl = olOn.map((q) => { const sh = new THREE.Mesh(q.geo, outlineMat(COL.new)); sh.userData.olShell = true; sh.castShadow = sh.receiveShadow = false; q.par.add(sh); return sh; });
     // per-instance materials so darkening one empty chest doesn't darken them all
     const mats = [], seen = new Map();
     for (const o of shells) { let c = seen.get(o.material); if (!c) { c = o.material.clone(); seen.set(o.material, c); mats.push(c); } o.material = c; }

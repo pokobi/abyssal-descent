@@ -366,7 +366,8 @@
   const lead = () => `<div class="hs-lead mt-lead">${W.lead}${M.got() > 0 ? '' : `<br>${W.how}`}</div>`;
   const pips = (n, max) => `<span class="mt-pips">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const keyBack = (s, back) => {
-    const k = (e) => { if (!s.isConnected) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); back(); } };
+    const gen = s._gen; // (the screen drawn again in place is the same node: this drawing's key goes with it)
+    const k = (e) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); back(); } };
     window.addEventListener('keydown', k, true);
   };
   const sfx = (k) => { if (G.sfx && G.sfx.ui) G.sfx.ui(k); };
@@ -472,7 +473,7 @@
       ${ladder('a', ['なし', RNAME('common') + '一式', RNAME('uncommon') + '一式'], ['#8a7e68', RCOL('common'), RCOL('uncommon')], s0.a | 0, 0, '防具')}`;
     const tabs = CLx.LIST.map((x) => `<button class="mc-tab${x.id === c.id ? ' on' : ''}" data-tab="${x.id}" style="--cc:${x.col}" title="${esc(x.name)}">${x.icon}<b>${esc(x.name)}</b></button>`).join('');
     const HU = G.HallUI, TB = HU && o.tabs, head = TB ? HU.title('armory', '装備台') + TB.html('tree') : `<h2>${c.icon} ${esc(c.name)}の強化</h2>`;
-    const s = UI.screen(`<div class="panel mc-wrap${TB ? ' hs-tabbed' : ''}" style="--cc:${c.col}">${head}${purse()}${lead()}
+    const s = UI.screen(`<div class="panel mc-wrap${TB ? ' hs-tabbed' : ''}"${TB ? '' : ' data-sig="mc"'} style="--cc:${c.col}">${head}${purse()}${lead()}
       <div class="mc-tabs">${tabs}</div>
       <div class="mc-main"><div class="mc-body">${body}</div>${sum}</div>
       <div class="mt-foot"><button class="btn small" id="mc-all">このクラスを払い戻す</button><button class="btn small" id="mc-table">${HU ? HU.ic('merit') : W.icon + ' '}${W.table}</button><button class="btn" id="mc-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, TB ? 'solid mt-screen' : 'dim mt-screen'); // (the bench's: the backdrop of its first tab)

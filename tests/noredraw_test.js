@@ -1,0 +1,167 @@
+'use strict';
+// The screens are not built again on a press: a button pressed on a screen (or the screen drawn again by a timer or the net) leaves the
+// screen's root and the pressed button the same nodes, the list it sits in where it was scrolled, and what the press changed shown.
+//  - each case opens a screen, scrolls the list round the button a little (if it has one), presses the button with the mouse where it is
+//    drawn (a real press: Input.dispatchMouseEvent), and checks: the screen's root the same node, the pressed button the same node and
+//    still in it, the list's scroll where it was (a tab put back to its top where the screen says so), and what the case looks at changed;
+//  - cases with no press (a redraw from outside: the friends' screen opened again, a dialog of the shared game asked again, the pause
+//    menu drawn again) check that the node named stays;
+//  - pictures before and after each press: E:/dev-work/abyssal-descent/out/noredraw/ (NOREDRAW_OUT to change).
+//   NOREDRAW_PORT=9870 node tests/noredraw_test.js     (the page on 9870, the browser's port 9871)
+const path = require('path');
+const fs = require('fs');
+const { serve, launch, sleep } = require('./coop/cdp');
+const ROOT = path.resolve(__dirname, '..');
+const PORT = +process.env.NOREDRAW_PORT || 9870;
+const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredraw';
+(async () => {
+  try { fs.mkdirSync(OUT, { recursive: true }); } catch (e) { /* no pictures then */ }
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1);
+  const fails = [], rows = [];
+  const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+  try {
+    let p = null, tag = '';
+    const J = async (expr) => JSON.parse(await p.eval(`JSON.stringify((() => { ${expr} })())`));
+    // a page of the game, in a run: the PC's (1600 x 900) or a phone's (?mobile=1, touch, 844 x 390)
+    const boot = async (phone) => {
+    p = await ch.page(`http://127.0.0.1:${PORT}/index.html?${phone ? 'mobile=1' : 'pc=1'}`);
+    if (phone) await p.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await p.until("window.G && G.game && G.game.state === 'title'", 90000);
+    await p.booted();
+    await p.send('Emulation.setDeviceMetricsOverride', phone ? { width: 844, height: 390, deviceScaleFactor: 1, mobile: false } : { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+    await p.eval(`G.save.data.settings.volume = 0; G.save.data.settings.bgm = 0; G.save.data.settings.askTutorial = false; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.bgm && G.bgm.setVolume && G.bgm.setVolume(0);
+      G.input.requestLock = () => { if (!G.input.locked) { G.input.locked = true; G.emit('lockchange', true); } };
+      G.input.exitLock = () => { if (G.input.locked) { G.input.locked = false; G.emit('lockchange', false); } };
+      window.play = () => { G.ui.clearScreen(); if (G.InvUI.isOpen()) G.InvUI.close(); G.game.state = 'playing'; G.input.locked = true; return 1; };
+      // the nearest box round el that scrolls
+      const scroller = (el) => { for (let a = el && el.parentElement; a && a !== document.body; a = a.parentElement) { const cs = getComputedStyle(a); if (a.scrollHeight > a.clientHeight + 8 && /auto|scroll/.test(cs.overflowY)) return a; } return null; };
+      const shows = (el) => { const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || el.disabled) return null; const x = r.left + r.width / 2, y = r.top + r.height / 2; const at = document.elementFromPoint(x, y); return at && (at === el || el.contains(at)) ? { x: Math.round(x), y: Math.round(y) } : null; };
+      // before a press: the root, the button (the first of sel that shows; pick: a test of it), its list scrolled a little
+      window.NR0 = (rootSel, sel, pick, look, to) => {
+        const root = document.querySelector(rootSel); if (!root) return { err: 'no root ' + rootSel };
+        let all = [...root.querySelectorAll(sel)].filter((e) => !pick || pick(e));
+        const sc = all.length && to !== 'none' ? scroller(all[0]) : null; // ('none': the button is at the top of what scrolls - a tab)
+        if (sc) { sc.scrollTop = Math.min(to === 'end' ? 1e6 : 120, sc.scrollHeight - sc.clientHeight); all = [...root.querySelectorAll(sel)].filter((e) => !pick || pick(e)); }
+        let b = null, at = null; for (const e of all) { at = shows(e); if (at) { b = e; break; } }
+        if (!b) return { err: 'nothing to press: ' + sel + ' (' + all.length + ')' };
+        window.__nr = { root, b, sc, top: sc ? sc.scrollTop : 0, look: look() };
+        return { at, top: __nr.top, sc: !!sc, look: __nr.look };
+      };
+      window.NR1 = (rootSel, look) => {
+        const n = window.__nr, root = document.querySelector(rootSel);
+        return { root: root === n.root, alive: n.b.isConnected && n.root.contains(n.b), top: n.sc ? n.sc.scrollTop : 0, scAlive: !n.sc || n.sc.isConnected, look: look() };
+      };
+      1`);
+    await p.eval("G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
+    await p.until('!!G.game.run && !!G.world', 30000);
+    await p.running();
+    await sleep(600);
+    await p.eval('play()');
+    };
+    await boot(false);
+
+    const click = async (at) => {
+      await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y, button: 'none' });
+      await p.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', clickCount: 1 });
+      await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'left', clickCount: 1 });
+    };
+    const still = () => p.until("[...document.querySelectorAll('#screens, #screens *')].every((e) => e.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity))", 4000).catch(() => {});
+    let shotN = 0;
+    const shot = async (name, k) => { const f = path.join(OUT, `${String(++shotN).padStart(2, '0')}_${tag}${name.replace(/[\\/:*?"<>|\s]+/g, '_')}_${k}.png`); try { await p.shot(f); } catch (e) { /* no picture */ } };
+    // c: { name, open (expr; '' = the screen as it is), root ('#screens > .screen'), press (selector), pick (js of e), look (js expr), top0 (the
+    // scroll goes back to the top: a tab), gone (the pressed button is meant to go: only the root checked), keepScroll (default true) }
+    const run = async (c) => {
+      const rootSel = c.root || '#screens > .screen';
+      if (c.open) { await p.eval(c.open); await p.frames(3); await sleep(c.wait || 350); await still(); }
+      const pre = await J(`return NR0(${JSON.stringify(rootSel)}, ${JSON.stringify(c.press)}, ${c.pick ? `(e) => (${c.pick})` : 'null'}, () => (${c.look}), ${JSON.stringify(c.scroll || '')});`);
+      if (pre.err) { check(false, `${c.name}: ${pre.err}`); rows.push([c.name, 'NG', pre.err]); return; }
+      await shot(c.name, 'a');
+      await click(pre.at);
+      await p.frames(3); await sleep(c.after || 120);
+      const post = await J(`return NR1(${JSON.stringify(rootSel)}, () => (${c.look}));`);
+      await sleep(250); await shot(c.name, 'b');
+      const topOk = c.top0 ? post.top === 0 : !pre.sc || Math.abs(post.top - pre.top) <= 2;
+      const ok = post.root && (c.gone || post.alive) && post.scAlive && topOk && JSON.stringify(post.look) !== JSON.stringify(pre.look);
+      check(ok, `${c.name}: root kept ${post.root}, pressed kept ${c.gone ? '(not asked)' : post.alive}, scroll ${pre.sc ? pre.top + '->' + post.top : '-'}${c.top0 ? ' (to the top)' : ''}, changed ${JSON.stringify(pre.look)} -> ${JSON.stringify(post.look)}`);
+      rows.push([c.name, ok ? 'ok' : 'NG', '']);
+    };
+    // a redraw from outside: the node of keep stays through act
+    const redraw = async (c) => {
+      const rootSel = c.root || '#screens > .screen';
+      if (c.open) { await p.eval(c.open); await p.frames(3); await sleep(350); await still(); }
+      const pre = await J(`const r = document.querySelector(${JSON.stringify(rootSel)}), k = r && r.querySelector(${JSON.stringify(c.keep)}); window.__rd = { r, k }; return { r: !!r, k: !!k, look: (${c.look || "''"}) };`);
+      await shot(c.name, 'a');
+      await p.eval(c.act); await p.frames(3); await sleep(250);
+      const post = await J(`const r = document.querySelector(${JSON.stringify(rootSel)}); return { root: r === __rd.r, keep: !!__rd.k && __rd.k.isConnected && __rd.r.contains(__rd.k), look: (${c.look || "''"}) };`);
+      await shot(c.name, 'b');
+      const ok = pre.r && pre.k && post.root && post.keep && (!c.look || JSON.stringify(post.look) !== JSON.stringify(pre.look));
+      check(ok, `${c.name}: root kept ${post.root}, ${c.keep} kept ${post.keep}${c.look ? `, changed ${JSON.stringify(pre.look)} -> ${JSON.stringify(post.look)}` : ''}`);
+      rows.push([c.name, ok ? 'ok' : 'NG', '']);
+    };
+    const Q = (s) => `document.querySelector(${JSON.stringify(s)})`;
+    const T = (s) => `[...document.querySelectorAll(${JSON.stringify(s)})].map((e) => e.textContent.trim()).join('|')`;
+
+    // ---- the menus of the game
+    await redraw({ name: 'pause drawn again', open: "play(); G.game.state = 'paused'; G.ui.pause(); 1", act: 'G.ui.pause(); 1', keep: '#p-resume' });
+    await run({ name: 'settings tab', open: "play(); G.game.state = 'paused'; G.ui.settings(() => G.ui.pause()); 1", press: '.set-tab', pick: "!e.classList.contains('on')", look: T('.set-tab.on') });
+    await run({ name: 'key settings slot', open: "play(); G.game.state = 'paused'; G.ui.keyConfig(() => G.ui.pause()); 1", press: '.kc-btn', look: T('.kc-btn.wait') });
+    await p.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });
+    await run({ name: 'key settings reset', open: '', press: '#kc-reset', look: "G.save.data.settings.keys ? Object.keys(G.save.data.settings.keys).length : -1", scroll: 'end' });
+    await run({ name: 'a choice asked again', open: "play(); G.game.state = 'modal'; window.__ch = (n) => G.ui.choice('テスト', '回 ' + n, [{ icon: '1', label: '押す ' + n, onPick: () => __ch(n + 1) }, { icon: '2', label: '別', onPick: () => {} }], () => {}); __ch(0); 1", press: '.choice', look: T('.choice b') });
+    // ---- the boon pick: a reroll
+    await run({ name: 'boon pick reroll', open: "play(); G.game.run.coins = 99999; G.game.offerBuffs(false); 1", press: '#bs-reroll', look: T('.card .c-name'), after: 400 });
+    // ---- the workbenches of a run
+    await run({ name: 'parts bench raise', open: "play(); const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.game.run.coins = 99999; P.weapons = [G.weapons.make('a_ranger')]; P.wIdx = 0; G.weapons.switchTo(0); G.Parts.open(true); 1", press: '#pb-raise', look: 'G.player.weapons[0].def.rarity' });
+    await run({ name: 'parts bench part up', open: '', press: '[data-up]', pick: '!e.disabled', look: T('.pb-p b'), wait: 0 });
+    await run({ name: 'parts bench another weapon', open: '', press: '.pb-w', pick: "!e.classList.contains('sel')", look: T('.pb-w.sel .pb-wn b') });
+    await p.eval("for (const d of G.ARMOR.filter((x) => x.rarity === 'rare' && !x.mythic).slice(0, 2)) G.Inv.give(G.player, 'armor', d.id, 1); 1");
+    await run({ name: 'workshop slot', open: "play(); G.game.run.coins = 99999; G.Forge.open('ench'); 1", press: '[data-slot]', look: T('.fg-slot.on') });
+    await run({ name: 'workshop re-roll', open: '', press: '#fg-roll', look: "document.querySelectorAll('[data-cand]').length", gone: true });
+    await run({ name: 'workshop keep as it was', open: '', press: '[data-cand="-1"]', look: "document.querySelectorAll('[data-cand]').length", gone: true });
+    await run({ name: 'workshop repair tab', open: '', press: '.pw-tab', pick: "!e.classList.contains('on')", look: T('.fg-tabs .pw-tab.on') });
+    await run({ name: 'pawn counter tab', open: "play(); G.Pawn.tab = 'all'; G.Pawn.open(); 1", press: '.pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.pw-tab.on') });
+    await run({ name: 'pawn counter sell', open: "play(); for (const r of G.Parts.R) G.Inv.addParts(G.player, r, 4, true); G.Pawn.tab = 'part'; G.Pawn.open(); 1", press: '[data-s]', look: "G.game.run.coins" });
+    await p.eval("play(); window.__T = { of: (list, rar, n) => list.filter((d) => d.rarity === rar && !d.mythic).slice(0, n) }; for (const d of __T.of(G.ARMOR, 'common', 2)) { G.Inv.give(G.player, 'armor', d.id, 1); G.Inv.give(G.player, 'armor', d.id, 1); } 1");
+    await run({ name: 'transmutation pick', open: "play(); G.Areas.useAlchemy(); 1", press: '.alch-item', pick: "!/dim/.test(e.className)", look: "document.querySelectorAll('.alch-slot.filled').length" });
+    await run({ name: 'transmutation tab', open: '', press: '.alch-tabs .pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.alch-tabs .pw-tab.on'), top0: true });
+    await run({ name: 'codex item', open: "play(); G.game.state = 'paused'; G.codex.open(() => G.ui.pause()); 1", press: '.cx-item', pick: "!e.classList.contains('sel')", look: T('#cx-detail .cd-name') });
+    await run({ name: 'codex tab', open: '', press: '.cx-tab', pick: "!e.classList.contains('on') && !e.classList.contains('cx-off')", look: T('.cx-tab.on'), top0: true });
+    await run({ name: 'codex group', open: '', press: '.cx-grp', pick: "!e.classList.contains('on')", look: T('.cx-grp.on'), top0: true });
+    await run({ name: 'merit table buy', open: "play(); G.save.data.meta.got = (G.save.data.meta.got || 0) + 50000; G.Meta.openTable(() => play()); 1", press: '[data-buy]', pick: "!!e.closest('.mt-card').querySelector('.mt-pips')", look: T('.mt-purse b') });
+    await run({ name: 'class branch tab', open: "play(); G.Meta.openClass('assault', () => play()); 1", press: '.mc-tab', pick: "!e.classList.contains('on')", look: T('.mc-tab.on') });
+    await run({ name: 'class branch buy', open: '', press: '[data-g]', look: T('.mt-purse b') });
+
+    // ---- the hall's stations
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.toLobby(); 1");
+    await p.until('G.Lobby && G.Lobby.active && G.game.state === "playing"', 30000).catch(() => {});
+    await sleep(800);
+    await run({ name: 'difficulty stele', open: "play(); G.Lobby.open('stele'); 1", press: '[data-d]', pick: "!e.closest('.on') && !e.classList.contains('on')", look: T('.ls-det') });
+    await run({ name: 'bench class', open: "play(); G.Lobby.open('armory'); 1", press: '.cls-item', pick: "!e.classList.contains('on')", look: T('.cls-item.on b') });
+    await run({ name: 'bench tab to the branches', open: '', press: '.hs-tab', pick: "!e.classList.contains('on')", look: T('.hs-tab.on') });
+    await run({ name: 'bench tab back to the classes', open: '', press: '.hs-tab', pick: "!e.classList.contains('on')", look: T('.hs-tab.on'), scroll: 'none' });
+    await run({ name: 'firing range power', open: "play(); G.Lobby.open('range'); 1", press: '[data-pow]', pick: "!e.classList.contains('on')", look: T('.hs-opt.on') });
+    await run({ name: 'guide list page', open: "play(); G.Lobby.open('training'); 1", press: '[data-a=list]', look: T('h2'), gone: true });
+    await run({ name: 'guide a page of the list', open: '', press: '[data-a=i1]', look: T('.gd-list li'), gone: true });
+    await redraw({ name: 'friends drawn again', open: "play(); G.Coop.Friends.open(); 1", act: 'G.Coop.Friends.open(); 1', keep: '#fr-back' });
+    await redraw({ name: 'friends list from the net', open: '', act: "G.Coop.Friends.repaint(); 1", keep: '#fr-body' });
+    await redraw({ name: 'a dialog of the shared game asked again', open: "play(); G.Coop.lobbyEl.style.display = ''; G.Coop.UI.confirm('一', '最初', 'はい', () => {}); 1", root: '#coop-lobby .lb-modal', act: "G.Coop.UI.confirm('二', '次', 'はい', () => {}); 1", keep: '[data-y]', look: T('#coop-lobby .lb-dlg-h') });
+    await p.eval("G.Coop.UI.closeModal(); G.Coop.lobbyEl.style.display = 'none'; play(); 1");
+
+    // ---- a room's counter (the bank, the casino, the mercenaries...): a purchase asks the same dialog again (game.js modal, _keepModal)
+    await run({ name: 'a room counter asked again', open: "play(); window.__bn = 0; window.__bk = () => G.game.modal('🏦 深淵銀行', '預金 ' + __bn, [{ icon: '📥', label: '預ける ' + __bn, onPick: () => { __bn++; G.game._keepModal = true; setTimeout(__bk, 0); } }, { icon: '↩', label: '去る', onPick: () => {} }]); __bk(); 1", press: '.choice', look: T('.choice b'), after: 300 });
+
+    // ---- a phone: the same screens, drawn smaller (#screens zoomed), pressed where they are drawn
+    await p.close?.();
+    tag = 'm_';
+    await boot(true);
+    await run({ name: 'phone: a choice asked again', open: "play(); G.game.state = 'modal'; window.__ch = (n) => G.ui.choice('テスト', '回 ' + n, [{ icon: '1', label: '押す ' + n, onPick: () => __ch(n + 1) }, { icon: '2', label: '別', onPick: () => {} }], () => {}); __ch(0); 1", press: '.choice', look: T('.choice b') });
+    await run({ name: 'phone: parts bench raise', open: "play(); const P = G.player; P.parts = {}; for (const r of G.Parts.R) G.Inv.addParts(P, r, 4, true); G.game.run.coins = 99999; P.weapons = [G.weapons.make('a_ranger')]; P.wIdx = 0; G.weapons.switchTo(0); G.Parts.open(true); 1", press: '#pb-raise', look: 'G.player.weapons[0].def.rarity' });
+    await run({ name: 'phone: pawn counter tab', open: "play(); G.Pawn.tab = 'all'; G.Pawn.open(); 1", press: '.pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.pw-tab.on'), top0: true });
+    await run({ name: 'phone: codex item', open: "play(); G.game.state = 'paused'; G.codex.open(() => G.ui.pause()); 1", press: '.cx-item', pick: "!e.classList.contains('sel')", look: T('#cx-detail .cd-name') });
+    await run({ name: 'phone: key settings slot', open: "play(); G.game.state = 'paused'; G.ui.keyConfig(() => G.ui.pause()); 1", press: '.kc-btn', look: T('.kc-btn.wait') });
+  } catch (e) { console.error(e); fails.push(String(e.message || e)); }
+  finally { ch.close(); srv.close(); }
+  try { fs.writeFileSync(path.join(OUT, 'result.txt'), rows.map((r) => r.join('\t')).join('\n') + '\n'); } catch (e) { /* none */ }
+  console.log(fails.length ? `\nNOREDRAW TEST FAILED (${fails.length})` : '\nNOREDRAW TEST PASSED');
+  process.exit(fails.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

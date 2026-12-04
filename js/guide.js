@@ -269,8 +269,8 @@
     const sub = step.sub ? step.sub() : '';
     const foot = `<div class="gd-f"><span class="gd-k">${k('Backspace')} 長押しで飛ばす<i style="--p:${Math.round(Math.min(1, holdT / SKIP_HOLD) * 100)}%"></i></span><button data-a="skip">飛ばす</button><button data-a="quit">案内をやめる</button></div>`;
     const html = `<div class="gd-h"><span>手引き</span><b>${cur + 1} / ${HALL.length}</b></div><div class="gd-t">${step.title}</div>${body}${sub ? `<div class="gd-s">${sub}</div>` : ''}${foot}`;
-    // (not under a press of its 飛ばす / 案内をやめる: drawn again then, the press never became a click - the next frame draws it)
-    if (html !== lastH && !(G.ui.pressing && G.ui.pressing())) { card.innerHTML = html; lastH = html; }
+    // (put in place: its 飛ばす / 案内をやめる under a press stay the same nodes, and the press becomes its click)
+    if (html !== lastH) { G.ui.put(card, html); lastH = html; }
     card.classList.add('on'); card.classList.toggle('done', !!doneT);
     if (fresh) { card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop'); }
   }

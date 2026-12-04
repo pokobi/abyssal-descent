@@ -434,6 +434,7 @@
     G.input.exitLock();
     const pair = pairs[tier];
     const s = G.ui.screen(CL.perkHTML(c, tier, CL.perksOf(P).map((id) => CL.PERK[id]), !!o.tome, pair), o.tome ? 'live tome' : 'live');
+    G.ui.redeal(s);
     let picked = false, hl = 0;
     const els = [...s.querySelectorAll('.pk-card')];
     const paint = () => els.forEach((el, k) => el.classList.toggle('hl', k === hl));
@@ -454,7 +455,7 @@
         if (after) { GM.state = 'playing'; after(); } else GM.resume();
       }, 320);
     };
-    els.forEach((el, k) => { el.onclick = () => pick(k); el.addEventListener('mouseenter', () => { if (!picked) { hl = k; paint(); } }); });
+    els.forEach((el, k) => { el.onclick = () => pick(k); el.onmouseenter = () => { if (!picked) { hl = k; paint(); } }; });
     paint();
     G.ui._buffApi = { pick: (i) => pick(i), move: (d) => { if (picked) return; hl = (hl + d + pair.length) % pair.length; paint(); G.sfx.ui('click'); }, confirm: () => pick(hl), reroll: () => {} };
     G.ui._buffKeys = (code) => { if (code === 'Digit1' || code === 'Numpad1') pick(0); else if (code === 'Digit2' || code === 'Numpad2') pick(1); else if (code === 'Digit3' || code === 'Numpad3') pick(2); else if (code === 'ArrowLeft' || code === 'ArrowRight') G.ui._buffApi.move(code === 'ArrowLeft' ? -1 : 1); };
@@ -688,26 +689,27 @@
     opts = opts || {};
     const UI = G.ui, HU = G.Lobby && G.Lobby.active && G.HallUI, T = HU && opts.tabs; let cur = (opts.cur && CL.of(opts.cur) && opts.cur) || CL.last();
     const head = T ? HU.title('armory', '装備台') + T.html('select') : `<h2 class="df-title${HU ? ' hs-h' : ''}">${HU ? HU.ic('armory', 'hs-big') : ''}クラスを選択</h2>`;
-    const s = UI.screen(`<div class="cls-wrap">${head}
-      <div class="cls-main"><div class="cls-list"></div>
-        <div class="cls-view"><div class="cls-model"><div class="cls-host"></div><div class="cls-hint">ドラッグで回転</div></div><div class="cls-detail"></div></div></div>
+    const items = CL.LIST.map((c) => `<button class="cls-item${c.id === cur ? ' on' : ''}" data-c="${c.id}" style="--cc:${c.col}"><span class="cls-iic">${c.icon}</span><span class="cls-in"><b>${c.name}</b><small>${esc(c.role)}</small></span></button>`).join('');
+    const s = UI.screen(`<div class="cls-wrap" style="--cc:${CL.of(cur).col}">${head}
+      <div class="cls-main"><div class="cls-list">${items}</div>
+        <div class="cls-view"><div class="cls-model"><div class="cls-host"></div><div class="cls-hint">ドラッグで回転</div></div><div class="cls-detail">${CL.detailHTML(CL.of(cur))}</div></div></div>
       <div class="cls-foot"><span class="cls-note">拾った物はどのクラスでも使える。</span><span>${opts.extra ? `<button class="btn" id="cls-extra">${esc(opts.extra.label)}</button> ` : ''}<button class="btn" id="cls-back" data-esc>↩ ${HU ? HU.leaveWord(back) : '戻る'}</button> <button class="btn primary" id="cls-go"></button></span></div></div>`, opts.look !== undefined ? opts.look : G.game.state === 'title' ? '' : 'solid'); // (from the end of the tutorial: over the game, not see-through)
     const wrap = s.querySelector('.cls-wrap'), list = s.querySelector('.cls-list'), det = s.querySelector('.cls-detail'), host = s.querySelector('.cls-host');
-    list.innerHTML = CL.LIST.map((c) => `<button class="cls-item" data-c="${c.id}" style="--cc:${c.col}"><span class="cls-iic">${c.icon}</span><span class="cls-in"><b>${c.name}</b><small>${esc(c.role)}</small></span></button>`).join('');
     const show = () => {
       const c = CL.of(cur);
       list.querySelectorAll('.cls-item').forEach((b) => b.classList.toggle('on', b.dataset.c === cur));
       wrap.style.setProperty('--cc', c.col);
-      det.innerHTML = CL.detailHTML(c);
+      UI.put(det, CL.detailHTML(c));
       s.querySelector('#cls-go').textContent = `${c.icon} ${c.name}${opts.goText || 'で始める'}`;
       pvShow(c, host);
     };
     let onKey = null;
+    const gen = s._gen;
     const done = () => { if (onKey) window.removeEventListener('keydown', onKey, true); onKey = null; };
     const go = () => { done(); CL.remember(cur); G.sfx.ui('select'); onPick(cur); };
     list.querySelectorAll('.cls-item').forEach((b) => { b.onclick = () => { if (cur === b.dataset.c) return; cur = b.dataset.c; G.sfx.ui('click'); show(); }; b.ondblclick = go; });
     onKey = (e) => {
-      if (!s.isConnected) { done(); return; }
+      if (UI.gone(s, gen)) { done(); return; }
       const ids = CL.LIST.map((c) => c.id), i = ids.indexOf(cur);
       if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { cur = ids[(i + 1) % ids.length]; G.sfx.ui('click'); show(); e.preventDefault(); }
       else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { cur = ids[(i + ids.length - 1) % ids.length]; G.sfx.ui('click'); show(); e.preventDefault(); }
@@ -716,9 +718,10 @@
     window.addEventListener('keydown', onKey, true);
     // drag the figure round
     const md = s.querySelector('.cls-model');
+    if (!md._wired) { md._wired = 1; // (once: the screen drawn again keeps this node)
     md.addEventListener('pointerdown', (e) => { PV.drag = { x: e.clientX, y: PV.yaw }; try { md.setPointerCapture(e.pointerId); } catch (er) { /* no capture: fine */ } });
     md.addEventListener('pointermove', (e) => { if (PV.drag) PV.yaw = PV.drag.y + (e.clientX - PV.drag.x) * 0.012; });
-    const up = () => { PV.drag = null; }; md.addEventListener('pointerup', up); md.addEventListener('pointercancel', up);
+    const up = () => { PV.drag = null; }; md.addEventListener('pointerup', up); md.addEventListener('pointercancel', up); }
     s.querySelector('#cls-go').onclick = go;
     s.querySelector('#cls-back').onclick = () => { done(); G.sfx.ui('back'); if (back) back(); };
     { const x = s.querySelector('#cls-extra'); if (x) x.onclick = () => { done(); G.sfx.ui('open'); opts.extra.onClick(cur); }; }

@@ -309,6 +309,7 @@
     } else G.ui.morph(doc.querySelector('#screens .ls-a-body'), b);
   }
   function wire(s) {
+    if (s._lsWired) return; s._lsWired = 1; // (the screen drawn again in place keeps its node and these listeners)
     s.addEventListener('click', (e) => {
       const t = e.target.closest('[data-go], [data-del], [data-lv], [data-d], #ls-close'); if (!t) return;
       if (t.id === 'ls-close') { G.sfx.ui('back'); return L.closeUI(); }

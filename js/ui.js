@@ -221,9 +221,10 @@
       UI.el.wName.innerHTML = `<span style="color:${R(w.def.rarity)}">${w.def.icon} ${U.esc(w.def.name)}</span>${G.Elem.badge(w, 'in')}${w.def.trait ? ' <span title="">' + G.WEAPON_TRAITS[w.def.trait].icon + '</span>' : ''}`;
       UI.el.wAtts.innerHTML = Object.keys(G.ATT_SLOTS).map((s) => w.atts[s] ? G.ATT_BY_ID[w.atts[s]].icon : '').join('');
     }
-    UI.el.wSlots.innerHTML = '';
     const n = P.stats.weaponSlots;
-    const slot = (key, html, active) => { const d = document.createElement('div'); d.className = 'wslot' + (active ? ' active' : ''); d.innerHTML = `<b>${key}</b>${html}`; UI.el.wSlots.appendChild(d); };
+    // (the slots are put in place, UI.put: a slot pressed with the pointer let out - freeptr.js - stays the same node)
+    let sh = '';
+    const slot = (key, html, active) => { sh += `<div class="wslot${active ? ' active' : ''}"><b>${key}</b>${html}</div>`; };
     // slots in key order (hold a number key to rearrange); free gun slots are listed last
     const o = G.weapons.order();
     const empty = '<span style="opacity:.5">空き</span>';
@@ -234,6 +235,7 @@
       slot(i < 3 ? i + 1 : '⇕', lab, t === 'm' ? P.meleeMode : !P.meleeMode && t === P.weapon);
     });
     for (; free > 0; free--) slot('⇕', empty, false);
+    UI.put(UI.el.wSlots, sh);
   };
   // tile icons: only touch the DOM when the icon really changes (the icon layer swaps characters for drawings)
   UI.setIc = (el, v) => { const ic = el.querySelector('.ic'); v = String(v); if (ic._v !== v) { ic._v = v; ic.textContent = v; } };
@@ -725,7 +727,7 @@
     UI._ikey = o.key;
     p.classList.remove('hidden');
     p.style.setProperty('--rc', o.rc || 'var(--line)');
-    p.innerHTML = `<div class="ip-head"><div class="ip-icon${o.kc ? ' ' + o.kc : ''}">${o.icon}${G.Elem.badge(o.el)}</div><div><div class="ip-name">${U.esc(o.name)}</div><div class="ip-cat">${o.cat || ''}${o.el ? ' ' + G.Elem.chip(o.el) : ''}</div></div></div>${o.desc ? `<div class="ip-desc">${o.desc}</div>` : ''}${o.stats ? `<div class="ip-stats">${o.stats}</div>` : ''}${o.note ? `<div class="ip-note">${o.note}</div>` : ''}<div class="ip-foot"><div class="ip-price ${o.afford === false ? 'no' : ''}">${o.price !== undefined ? '🪙 ' + (typeof o.price === 'string' ? o.price : U.fmt(o.price)) : ''}</div>${o.action === null ? '' : `<div class="ip-key">${G.K('interact')} ${o.action || '購入'}</div>`}</div>`;
+    UI.put(p, `<div class="ip-head"><div class="ip-icon${o.kc ? ' ' + o.kc : ''}">${o.icon}${G.Elem.badge(o.el)}</div><div><div class="ip-name">${U.esc(o.name)}</div><div class="ip-cat">${o.cat || ''}${o.el ? ' ' + G.Elem.chip(o.el) : ''}</div></div></div>${o.desc ? `<div class="ip-desc">${o.desc}</div>` : ''}${o.stats ? `<div class="ip-stats">${o.stats}</div>` : ''}${o.note ? `<div class="ip-note">${o.note}</div>` : ''}<div class="ip-foot"><div class="ip-price ${o.afford === false ? 'no' : ''}">${o.price !== undefined ? '🪙 ' + (typeof o.price === 'string' ? o.price : U.fmt(o.price)) : ''}</div>${o.action === null ? '' : `<div class="ip-key">${G.K('interact')} ${o.action || '購入'}</div>`}</div>`); // (in place: the key pressed with the pointer let out stays)
   };
   // ---- centre-screen hold gauge (ornate chests) ----
   UI.holdRing = function (k, mode, o) { // (mode 'done': the ring full with a tick for a moment; o.label its words, else 開いた！)
@@ -810,22 +812,49 @@
     for (let i = 0; i < ba.length; i++) { const t = ba[i]; if (a.getAttribute(t.name) !== t.value) a.setAttribute(t.name, t.value); }
     if (aa.length !== ba.length) for (let i = aa.length - 1; i >= 0; i--) if (!b.hasAttribute(aa[i].name)) a.removeAttribute(aa[i].name);
   }
+  // (UI.put: a field's value and tick are set from the new markup too, as a fresh one would have them - not the one being typed in)
+  let formSync = false;
+  function syncForm(a, b) {
+    if (a === document.activeElement) return;
+    if (a.nodeName === 'INPUT') {
+      if (a.type === 'checkbox' || a.type === 'radio') { const c = b.hasAttribute('checked'); if (a.checked !== c) a.checked = c; } else { const v = b.getAttribute('value') || ''; if (a.value !== v) a.value = v; }
+    } else if (a.nodeName === 'TEXTAREA') { if (a.value !== b.textContent) a.value = b.textContent; }
+    else if (a.nodeName === 'SELECT') { const o = Array.from(b.querySelectorAll('option')), i = Math.max(0, o.findIndex((x) => x.hasAttribute('selected'))); if (a.options.length && a.selectedIndex !== i) a.selectedIndex = i; }
+  }
   function syncNode(a, b) {
     if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
     syncAttrs(a, b);
     if (a.nodeName !== 'CANVAS') syncKids(a, b); // (a canvas keeps what is drawn in it)
+    if (formSync && (a.nodeName === 'INPUT' || a.nodeName === 'SELECT' || a.nodeName === 'TEXTAREA')) syncForm(a, b);
   }
+  // (UI.put: children without a key are matched by their kind - the tag, the id or the first class - so that a node put in or taken
+  // out does not shift the ones after it onto the wrong nodes: a block shown above a button no longer makes the button a new one)
+  const soft = (n) => (n.nodeType !== 1 ? n.nodeName : n.id ? n.nodeName + '#' + n.id : n.nodeName + '.' + (n.classList[0] || ''));
   function syncKids(a, b) {
     const nb = Array.from(b.childNodes);
     let want = null, live = null;
     for (const n of nb) { const k = nkey(n); if (k) (want || (want = new Set())).add(k); }
     // keyed children that are gone are taken out first, so the ones that stay keep their order and need no moving
     for (const n of Array.from(a.childNodes)) { const k = nkey(n); if (!k) continue; if (want && want.has(k) && !(live && live.has(k))) (live || (live = new Map())).set(k, n); else a.removeChild(n); }
+    // (put: how many of each kind are still to come after the place being matched)
+    let rest = null, at = -1;
+    if (formSync) { rest = new Map(); for (const n of nb) if (!nkey(n)) { const q = soft(n); rest.set(q, (rest.get(q) || 0) + 1); } }
     for (let i = 0; i < nb.length; i++) {
       const y = nb[i], x = a.childNodes[i] || null, k = nkey(y), m = k && live ? live.get(k) : null;
+      if (rest && !k && at !== i) { at = i; const q = soft(y); rest.set(q, rest.get(q) - 1); }
       if (m) { live.delete(k); if (m !== x) a.insertBefore(m, x); syncNode(m, y); continue; }
       if (!x) { a.appendChild(y); continue; }
-      if (!k && !nkey(x)) { if (x.nodeType === y.nodeType && x.nodeName === y.nodeName) syncNode(x, y); else a.replaceChild(y, x); continue; }
+      if (!k && !nkey(x)) {
+        if (rest) {
+          const sx = soft(x);
+          if (sx !== soft(y)) {
+            if (rest.get(sx) > 0) { a.insertBefore(y, x); continue; } // y is new here: x comes later
+            a.removeChild(x); i--; continue; // x is gone: this place is matched again
+          }
+        }
+        if (x.nodeType === y.nodeType && x.nodeName === y.nodeName) syncNode(x, y); else a.replaceChild(y, x);
+        continue;
+      }
       a.insertBefore(y, x);
     }
     while (a.childNodes.length > nb.length) a.removeChild(a.lastChild);
@@ -834,6 +863,24 @@
     const t = document.createElement('template'); t.innerHTML = html;
     if (G.Icons && G.Icons.scan) for (const n of Array.from(t.content.childNodes)) G.Icons.scan(n);
     syncKids(el, t.content);
+  };
+  // UI.put(el, html): what el.innerHTML = html did for a screen's part, without building it again. The nodes that stay are kept (the
+  // button being pressed, the scroll, the focus, the hover, an animation under way); like new ones they carry no handlers of the last
+  // drawing (on... are taken off: the caller wires them again, as it did after innerHTML) and their fields show the markup's values.
+  // Listeners added with addEventListener do stay: a caller that adds them marks the node (el._hv and the like) and adds them once.
+  const ON = ['onclick', 'ondblclick', 'oncontextmenu', 'onmousedown', 'onmouseup', 'onmouseenter', 'onmouseleave', 'onmouseover', 'onmouseout', 'onmousemove',
+    'onpointerdown', 'onpointerup', 'onpointermove', 'onpointerenter', 'onpointerleave', 'oninput', 'onchange', 'onkeydown', 'onkeyup', 'onwheel', 'onscroll', 'onfocus', 'onblur'];
+  const unwire = (n) => { for (const k of ON) if (n[k]) n[k] = null; };
+  function putFrom(el, src) {
+    for (const n of el.querySelectorAll('*')) unwire(n);
+    formSync = true;
+    try { syncKids(el, src); } finally { formSync = false; }
+  }
+  UI.put = function (el, html) {
+    if (!el) return;
+    const t = document.createElement('template'); t.innerHTML = html;
+    if (G.Icons && G.Icons.scan) for (const n of Array.from(t.content.childNodes)) G.Icons.scan(n);
+    putFrom(el, t.content);
   };
   UI.statusScroll = function (dy) {
     const o = UI.el.statusOv, step = Math.sign(dy) * Math.min(400, Math.max(40, Math.abs(dy)));
@@ -877,7 +924,8 @@
   // (by its place in the tree) and put back when the new screen has the same heading. The heading is read without its numbers, its
   // emoji and its spaces: an emoji drawn as a picture (the icon set, glyphs) leaves no text behind, so the same heading read before
   // and after the drawing differed and nothing was kept
-  const sig = (s) => { const h = s.querySelector('h2, .ch-title, .c-title'); return h ? h.textContent.replace(/[\d,.\s]+|\p{Extended_Pictographic}|[\p{M}\p{Cf}]/gu, '') : ''; };
+  // (a screen whose heading changes with what it shows - a class's branch - names itself: data-sig on its frame)
+  const sig = (s) => { const f = s.firstElementChild; if (f && f.hasAttribute('data-sig')) return '#' + f.getAttribute('data-sig'); const h = s.querySelector('h2, .ch-title, .c-title'); return h ? h.textContent.replace(/[\d,.\s]+|\p{Extended_Pictographic}|[\p{M}\p{Cf}]/gu, '') : ''; };
   // (a screen put over it for a moment - a confirmation - and then the screen built again: its place is kept here by its heading until
   // the screens are closed)
   let bySig = new Map();
@@ -886,7 +934,37 @@
     const pos = [], walk = (el, path) => { if (el.scrollTop > 0) pos.push([path, el.scrollTop]); [...el.children].forEach((c, i) => walk(c, path + '/' + i)); };
     walk(s, ''); return { sig: sig(s), pos, t: performance.now() };
   };
+  // The same screen drawn again (the same heading, or the same frame and look: a purchase, a tab, a key set, a reroll, a page of the same
+  // panel, a timer, a message from the net) is not built again: its nodes are brought to the new markup in place (UI.put), so the
+  // pressed button, the scroll, the focus, the hover and an animation under way stay, and nothing blinks. The screen's node is the same one: s._gen counts its
+  // drawings (UI.gone(s, gen): a later drawing, or the screen closed). UI._fresh = true before the call builds it anew.
+  let screenGen = 0;
+  const putScroll = (s, keep) => { for (const [path, top] of keep.pos) { let el = s; for (const i of path.split('/').filter(Boolean)) el = el && el.children[+i]; if (el) el.scrollTop = top; } };
+  const frameOf = (s) => { const f = s.firstElementChild; return f ? f.nodeName + '.' + f.className : ''; };
+  UI.gone = (s, gen) => !s || !s.isConnected || s._gen !== gen;
+  const hover = (s) => s.querySelectorAll('button, .card, .choice, .cx-tab, .cx-item').forEach((b) => { if (!b._hv) { b._hv = 1; b.addEventListener('mouseenter', () => G.sfx.ui('hover')); } });
   UI.screen = function (html, cls) {
+    const box = UI.el.screens, old = box.firstElementChild, fresh = UI._fresh; UI._fresh = false;
+    if (old && !fresh && box.childElementCount === 1 && old._cls !== undefined) {
+      const t = document.createElement('template'); t.innerHTML = `<div class="screen ${cls || ''}">${html}</div>`;
+      const nw = t.content.firstElementChild;
+      if (G.Icons && G.Icons.scan) G.Icons.scan(nw);
+      const k = sig(nw);
+      if ((k && k === sig(old)) || (old._cls === (cls || '') && frameOf(nw) === frameOf(old))) {
+        const k0 = sig(old), tab = UI._noKeep, page = k !== k0; UI._noKeep = false; UI._scrollKeep = null;
+        if (page && k0) { const sn = snapScroll(); if (sn) bySig.set(k0, sn); } // (another page of the panel: this one's place is kept to come back to)
+        unwire(old); old.removeAttribute('style');
+        old.className = nw.className + ' again'; old._cls = cls || ''; // (it is up already: it does not come in again)
+        // (the frame itself is kept even when its class changes - a tab of the bench that is another screen's: its heading and tabs stay)
+        const fo = old.firstElementChild, fn = nw.firstElementChild;
+        if (fo && fn && old.childNodes.length === 1 && nw.childNodes.length === 1 && fo.nodeName === fn.nodeName) { for (const n of old.querySelectorAll('*')) unwire(n); formSync = true; try { syncNode(fo, fn); } finally { formSync = false; } } else putFrom(old, nw);
+        // (a tab change starts from the top; so does another page, unless it was shown before and is come back to)
+        if (tab || page) { if (tab) bySig.clear(); for (const el of [old, ...old.querySelectorAll('*')]) if (el.scrollTop) el.scrollTop = 0; if (page && !tab && bySig.has(k)) putScroll(old, bySig.get(k)); }
+        old._kept = true; old._put = true; old._gen = ++screenGen;
+        hover(old);
+        return old;
+      }
+    }
     const snap = snapScroll(); if (snap && snap.sig) bySig.set(snap.sig, snap);
     let keep = snap || (UI._scrollKeep && performance.now() - UI._scrollKeep.t < 500 ? UI._scrollKeep : null);
     UI._scrollKeep = null; if (UI._noKeep) { keep = null; UI._noKeep = false; bySig.clear(); } // (a tab change starts from the top)
@@ -896,8 +974,9 @@
     // moved every button under the pointer for a quarter of a second, and a second press in that time missed or took the one beside it
     if (snap && snap.sig && snap.sig === sig(s)) s.classList.add('again');
     if (keep && keep.sig !== sig(s) && bySig.has(sig(s))) keep = bySig.get(sig(s));
-    if (keep && keep.pos.length && keep.sig === sig(s)) { s._kept = true; for (const [path, top] of keep.pos) { let el = s; for (const i of path.split('/').filter(Boolean)) el = el && el.children[+i]; if (el) el.scrollTop = top; } }
-    s.querySelectorAll('button, .card, .choice, .cx-tab, .cx-item').forEach((b) => b.addEventListener('mouseenter', () => G.sfx.ui('hover')));
+    if (keep && keep.pos.length && keep.sig === sig(s)) { s._kept = true; putScroll(s, keep); }
+    s._cls = cls || ''; s._put = false; s._gen = ++screenGen;
+    hover(s);
     return s;
   };
   UI.clearScreen = function () { UI._scrollKeep = snapScroll(); bySig = new Map(); UI.el.screens.innerHTML = ''; UI.tt.style.display = 'none'; UI._buffApi = null; };
@@ -1146,6 +1225,8 @@
   // ---------------- buff selection ----------------
   // the boon screen's markup (also built by the warm-ups: UI.warmChoice, UI.warmLayout)
   const buffCard = (b, i, n) => `<div class="card" data-i="${i}" style="--rc:${R(b.rarity)};animation-delay:${i * 0.12}s"><div class="c-rar">${G.RARITY[b.rarity].name}</div><div class="c-icon">${b.icon}${G.Elem.badge(b)}</div><div class="c-name">${U.esc(b.name)}</div><div class="c-cat">${UI.catLabel(b.cat)}${b.skill ? ` · <span class="c-own">${G.SKILL_BY_ID[b.skill].icon} ${G.SKILL_BY_ID[b.skill].name}専用</span>` : b.cat === 'pile' ? ' · <span class="c-own">🔨 パイルドライバー専用</span>' : ''}</div><div class="c-desc${b.cat === 'curse' ? ' curse' : ''}">${U.descHTML(b.desc)}</div><div class="c-stack">${n ? `所持 ${n} → ${n + 1}${b.max > 1 ? ' / 最大' + b.max : ''}` : b.max > 1 ? `最大 ${b.max} 重ね` : '重ねられない'}</div></div>`;
+  // (cards drawn again in place - a reroll, the next offer - are dealt in again, as new cards were)
+  UI.redeal = (s) => { if (s._put) for (const el of s.querySelectorAll('.card')) for (const a of el.getAnimations()) if (a.animationName) { a.cancel(); a.play(); } };
   const buffScreen = (cards, n, opts) => {
     const st = P.stats;
     const sideBuffs = [...P.buffs].map(([id, k]) => { const b = G.BUFF_BY_ID[id]; return `<div class="bicon" style="--rc:${R(b.rarity)}" ${UI.tipAttr(b)}>${b.icon}${k > 1 ? `<span class="st">${k}</span>` : ''}</div>`; }).join('');
@@ -1162,6 +1243,7 @@
     opts = opts || {};
     const cards = choices.map((b, i) => buffCard(b, i, P.buffs.get(b.id) || 0)).join('');
     const s = UI.screen(buffScreen(cards, choices.length, opts), 'live');
+    UI.redeal(s);
     // the panel on the left is laid out and its words shaped a frame after the rest (it slides in from nothing over 0.4 s: the same
     // to the eye), so that the frame the screen comes up in does not do all of it (a screen whose scroll was put back: at once)
     const side = !s._kept && s.querySelector('.side-info');
@@ -1183,7 +1265,7 @@
     const els = [...s.querySelectorAll('.card')];
     const paint = () => els.forEach((el, k) => el.classList.toggle('hl', k === hl));
     paint();
-    els.forEach((el, k) => el.addEventListener('mouseenter', () => { if (!picked) { hl = k; paint(); } }));
+    els.forEach((el, k) => { el.onmouseenter = () => { if (!picked) { hl = k; paint(); } }; });
     UI._buffApi = {
       pick: (i) => { if (i < choices.length) pick(i); },
       move: (d) => { if (picked) return; hl = (hl + d + choices.length) % choices.length; paint(); G.sfx.ui('click'); },
@@ -1304,11 +1386,12 @@
       <div class="bs-cards" data-n="${options.length}">${cards}</div>
       ${UI.peekBtn()}
     </div>`, 'dim');
-    const els = [...s.querySelectorAll('.card')];
+    UI.redeal(s);
+    const gen = s._gen, els = [...s.querySelectorAll('.card')];
     let picked = false, hl = 0;
     const paint = () => els.forEach((el, k) => el.classList.toggle('hl', k === hl));
     const onKey = (e) => {
-      if (!document.body.contains(s)) { window.removeEventListener('keydown', onKey, true); return; }
+      if (UI.gone(s, gen)) { window.removeEventListener('keydown', onKey, true); return; }
       if (picked || G.InvUI.isOpen()) return;
       const n = /^Digit([1-9])$/.exec(e.code);
       if (n && +n[1] <= options.length) { e.preventDefault(); e.stopImmediatePropagation(); pick(+n[1] - 1); }
@@ -1322,7 +1405,7 @@
       G.sfx.ui(G.RARITY[options[i].rar] && G.RARITY[options[i].rar].tier >= 3 ? 'rare' : 'select');
       setTimeout(() => { options[i].onPick(); if (opts.onPick) opts.onPick(options[i]); }, 420);
     };
-    els.forEach((el, k) => { el.onclick = () => pick(k); el.addEventListener('mouseenter', () => { if (!picked) { hl = k; paint(); } }); });
+    els.forEach((el, k) => { el.onclick = () => pick(k); el.onmouseenter = () => { if (!picked) { hl = k; paint(); } }; });
     paint();
     window.addEventListener('keydown', onKey, true);
     UI.wirePeek(s, () => picked);

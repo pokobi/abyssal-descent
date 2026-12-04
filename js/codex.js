@@ -196,9 +196,9 @@
     const g = document.getElementById('cx-grid'); if (!g) return;
     const a = list();
     // (an unmet entry shows nothing but its rarity colour)
-    g.innerHTML = a.map((o, i) => secret(tab, o)
+    G.ui.put(g, a.map((o, i) => secret(tab, o)
       ? `<div class="cx-item undisc ${sel === o ? 'sel' : ''}" data-i="${i}" style="--rc:${G.ui.R(o.rarity || 'epic')}"><span class="ci">❔</span><span class="cn">？？？</span></div>`
-      : `<div class="cx-item ${disc(tab, o) ? '' : 'undisc'} ${sel === o ? 'sel' : ''}${o.mythic ? ' myth' : ''}" data-i="${i}" style="--rc:${G.ui.R(o.rarity || 'epic')}"><span class="ci">${o.mat ? G.armorIcon(o) : o.icon}${disc(tab, o) ? G.Elem.badge(o) : ''}${o.vicon ? '<small style="font-size:11px">' + o.vicon + '</small>' : ''}</span><span class="cn">${U.esc(o.name)}</span></div>`).join('');
+      : `<div class="cx-item ${disc(tab, o) ? '' : 'undisc'} ${sel === o ? 'sel' : ''}${o.mythic ? ' myth' : ''}" data-i="${i}" style="--rc:${G.ui.R(o.rarity || 'epic')}"><span class="ci">${o.mat ? G.armorIcon(o) : o.icon}${disc(tab, o) ? G.Elem.badge(o) : ''}${o.vicon ? '<small style="font-size:11px">' + o.vicon + '</small>' : ''}</span><span class="cn">${U.esc(o.name)}</span></div>`).join(''));
     g.querySelectorAll('.cx-item').forEach((el) => el.onclick = () => { sel = a[+el.dataset.i]; G.sfx.ui('click'); g.querySelectorAll('.cx-item').forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); renderDetail(); });
     if (!sel && a.length) sel = a[0];
     renderDetail();
@@ -209,10 +209,10 @@
     const o = sel;
     if (secret(tab, o)) {
       // a monster / guardian not met yet: nothing but the bare fact
-      d.innerHTML = `<div style="--rc:${G.ui.R(o.rarity || 'epic')}"><div class="cd-icon">❔</div><div class="cd-name">？？？</div><div class="cd-cat">❔ 未発見</div><div class="cd-desc">まだ出会っていない。</div></div>`;
+      G.ui.put(d, `<div style="--rc:${G.ui.R(o.rarity || 'epic')}"><div class="cd-icon">❔</div><div class="cd-name">？？？</div><div class="cd-cat">❔ 未発見</div><div class="cd-desc">まだ出会っていない。</div></div>`);
       return;
     }
-    if (tab === 'rec') { d.innerHTML = recDetail(o); return; }
+    if (tab === 'rec') { G.ui.put(d, recDetail(o)); return; }
     const rc = G.ui.R(o.rarity || 'epic');
     const rar = G.RARITY[o.rarity];
     let html = `<div${o.mythic ? ' class="cd-myth"' : ''} style="--rc:${rc}">`;
@@ -289,7 +289,7 @@
       html += `<div><span class="tag">${G.ui.catLabel(o.cat)}</span><span class="tag">${o.max > 1 ? '📚 最大' + o.max + '重ね' : '✨ 固有'}</span></div>`;
     }
     html += '</div></div>';
-    d.innerHTML = html;
+    G.ui.put(d, html);
     if (want3d) mount3d(document.getElementById('cx-3d'), o);
   }
   const ATK = { lunge: '飛びかかり', slash: '斬撃', slam: '叩きつけ（範囲）', bounce: '跳躍圧殺', swoop: '急降下', pounce: '跳躍＋糸', throw: '火球投擲', beam: '熱線', charge: '突進', orb: '追尾呪弾', spore: '毒胞子', boulder: '岩投げ＋叩きつけ', dashslash: '迅速斬り', burrow: '地中奇襲', support: '回復・シールド付与', none: '逃走' };

@@ -175,16 +175,16 @@
         <span class="pb-wr"><em style="--rc:${RC(d.rarity)}">${RNm(d.rarity)}</em>${to ? `<i>➜</i><em style="--rc:${RC(to)}">${RNm(to)}</em>` : ''}</span>
         ${to ? `<span class="pb-wp">${dots(n)}<small>${Math.min(n, 99)}/${PT.NEED}</small></span>` : '<span class="pb-wp top">最上</span>'}`;
     };
-    const updRow = (t) => { const b = list.querySelector(`[data-k="${t.key}"]`); if (!b) return; b.innerHTML = rowIn(t); b.style.setProperty('--rc', RC(t.def.rarity)); b.classList.toggle('ready', !PT.why(t, free)); b.classList.toggle('max', !PT.toOf(t.def)); };
+    const updRow = (t) => { const b = list.querySelector(`[data-k="${t.key}"]`); if (!b) return; UI.put(b, rowIn(t)); b.style.setProperty('--rc', RC(t.def.rarity)); b.classList.toggle('ready', !PT.why(t, free)); b.classList.toggle('max', !PT.toOf(t.def)); };
     const drawList = () => {
-      list.innerHTML = arms.length ? arms.map((t) => `<button class="pb-w${t.key === selKey ? ' sel' : ''}" data-k="${t.key}"></button>`).join('') : '<div class="pb-empty">上げられる武器を持っていない。</div>';
+      UI.put(list, arms.length ? arms.map((t) => `<button class="pb-w${t.key === selKey ? ' sel' : ''}" data-k="${t.key}"></button>`).join('') : '<div class="pb-empty">上げられる武器を持っていない。</div>');
       for (const t of arms) updRow(t);
       list.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { if (selKey === b.dataset.k) return; selKey = b.dataset.k; done = null; G.sfx.ui('click'); list.querySelectorAll('.pb-w').forEach((x) => x.classList.toggle('sel', x.dataset.k === selKey)); updSide(); }; });
       hov(list);
     };
     const updSide = () => {
       const t = byKey(selKey);
-      if (!t) { side.innerHTML = '<div class="pb-empty">武器を選ぶ。</div>'; return; }
+      if (!t) { UI.put(side, '<div class="pb-empty">武器を選ぶ。</div>'); return; }
       const d = t.def, to = PT.toOf(d), why = PT.why(t, free);
       const tr = G.traitInfo(d), atts = Object.values(t.w.atts || {}).filter((a) => G.ATT_BY_ID[a]).length;
       const keep = ['名前と形', t.kind === 'gun' ? '撃ち方' : '振り方', tr ? `固有効果（${tr.name}）` : d.traitDesc ? '固有効果' : '', atts ? `付いている部品${atts}個` : '', t.w.el || d.el ? '属性' : ''].filter(Boolean).join('・');
@@ -200,7 +200,7 @@
           <div class="pb-need"><span class="pb-pi" style="--rc:${RC(to)}">${PT.ICON}</span><span>${RNm(to)}の部品</span><b class="${n >= PT.NEED ? 'ok' : 'short'}">${n}</b><i>/ ${PT.NEED}</i><span class="pb-cost">${costTxt(c)}</span></div>`;
       }
       side.classList.toggle('fin', !!fin);
-      side.innerHTML = `${head}${fin}${body}<div class="pb-act"><button class="btn primary" id="pb-raise"${why ? ' disabled' : ''}>${to ? `${RNm(to)}に上げる` : '上げられない'}</button><div class="pb-why">${esc(why)}</div></div>`;
+      UI.put(side, `${head}${fin}${body}<div class="pb-act"><button class="btn primary" id="pb-raise"${why ? ' disabled' : ''}>${to ? `${RNm(to)}に上げる` : '上げられない'}</button><div class="pb-why">${esc(why)}</div></div>`);
       side.querySelector('#pb-raise').onclick = () => {
         const tt = byKey(selKey); if (!tt) return;
         const d0 = tt.def, a = numsAt(tt, d0);
@@ -212,11 +212,11 @@
       hov(side);
     };
     const updParts = () => {
-      strip.innerHTML = `<span class="pb-pl">${PT.ICON} 部品</span>` + PT.R.map((r) => {
+      UI.put(strip, `<span class="pb-pl">${PT.ICON} 部品</span>` + PT.R.map((r) => {
         const n = PT.count(r), to = PT.next(r), c = to ? PT.upCost(to, free) : 0, ok = !!to && n >= PT.NEED && gm.run.coins >= c;
         const why = !to ? 'これより上の部品は無い' : n < PT.NEED ? `${PT.NEED}つで${RNm(to)}の部品1つ` : gm.run.coins < c ? 'コインが足りない' : `${PT.NEED}つを${RNm(to)}の部品1つに（${costTxt(c)}）`;
         return `<div class="pb-p${n ? ' have' : ''}" style="--rc:${RC(r)}"><span class="pb-pn">${RNm(r)}</span><b>${n}</b>${to ? `<button class="pb-pu" data-up="${r}" title="${esc(why)}"${ok ? '' : ' disabled'}>⏫</button>` : ''}</div>`;
-      }).join('');
+      }).join(''));
       strip.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => { if (!PT.up(b.dataset.up, free)) { G.sfx.ui('deny'); return; } G.sfx.ui('select'); updCoins(); updParts(); for (const x of arms) updRow(x); updSide(); }; });
       hov(strip);
     };

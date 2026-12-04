@@ -1025,14 +1025,14 @@
           </div>
         </div>`;
       }
-      workEl.innerHTML = `${slotHtml(s1, 1)}
+      G.ui.put(workEl, `${slotHtml(s1, 1)}
         <div class="alch-op">＋</div>
         ${slotHtml(s2, 2)}
         <div class="alch-op">⬇</div>
         ${prevHtml}
         <button class="btn primary alch-go" id="alch-go" ${s1 && s2 ? '' : 'disabled'}>⚗️ 練成を実行する（3候補から選択）</button>
-        <button class="btn small alch-close" id="alch-close">🚶 立ち去る</button>`;
-      workEl.querySelectorAll('button').forEach((b) => b.addEventListener('mouseenter', () => G.sfx.ui('hover')));
+        <button class="btn small alch-close" id="alch-close">🚶 立ち去る</button>`);
+      workEl.querySelectorAll('button').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); });
       workEl.querySelectorAll('[data-unel]').forEach((b) => {
         b.onclick = () => { G.sfx.ui('click'); sel.splice(+b.dataset.unel, 1); syncSelection(); };
       });
@@ -1057,13 +1057,13 @@
     };
 
     const renderGrid = (resetScroll) => {
-      tabsEl.innerHTML = [['all', '全て']].concat(Object.entries(ALCH_CATS).map(([k, c]) => [k, c.name]))
+      G.ui.put(tabsEl, [['all', '全て']].concat(Object.entries(ALCH_CATS).map(([k, c]) => [k, c.name]))
         .map(([k, lbl]) => {
           const cnt = k === 'all' ? items.length : items.filter((x) => x.cat === k).length;
           return `<span class="pw-tab${tab === k ? ' on' : ''}${cnt ? '' : ' none'}" data-tab="${k}">${lbl} <small>${cnt}</small></span>`;
-        }).join('');
+        }).join(''));
       tabsEl.querySelectorAll('.pw-tab').forEach((b) => {
-        b.addEventListener('mouseenter', () => G.sfx.ui('hover'));
+        b.onmouseenter = () => G.sfx.ui('hover');
         b.onclick = () => {
           if (tab === b.dataset.tab) return;
           G.sfx.ui('click');
@@ -1079,7 +1079,7 @@
         if (b.tier !== a.tier) return b.tier - a.tier;
         return String(a.d.id || a.name).localeCompare(String(b.d.id || b.name));
       });
-      gridEl.innerHTML = shown.length ? shown.map((x) => {
+      G.ui.put(gridEl, shown.length ? shown.map((x) => {
         const rc = G.ui.R(x.rarity);
         const dur = x.cat === 'armor' && x.it ? alchDurBar(x.it) : '';
         return `<button class="alch-item" data-uid="${x.uid}" style="--rc:${rc}">
@@ -1092,9 +1092,9 @@
             <div class="ai-sub">${U.esc(x.sub)}${x.subHTML ? ' ' + x.subHTML : ''}</div>
           </div>
         </button>`;
-      }).join('') : `<div class="alch-empty">練成できる物がない</div>`;
+      }).join('') : `<div class="alch-empty">練成できる物がない</div>`);
       gridEl.querySelectorAll('.alch-item').forEach((b) => {
-        b.addEventListener('mouseenter', () => G.sfx.ui('hover'));
+        b.onmouseenter = () => G.sfx.ui('hover');
         b.onclick = () => {
           const it = items.find((x) => x.uid === b.dataset.uid);
           if (!it) return;

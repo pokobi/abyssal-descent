@@ -311,7 +311,7 @@
       }
       h += '</div>';
     }
-    if (force || hallEl._h !== h) { hallEl._h = h; hallEl.innerHTML = h; }
+    if (force || hallEl._h !== h) { hallEl._h = h; G.ui.put(hallEl, h); } // (in place: a line being pointed at stays the same node)
   }
 
   // ---------------- the bell: the friends (friends.js) ----------------

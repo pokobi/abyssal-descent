@@ -1,6 +1,6 @@
 'use strict';
 // The solo game's gate: run before every merge of co-op work. Exit code 0 = playing alone is untouched and still plays.
-//   node tests/coop/solo_gate.js [seconds of bot play, default 45]      (COOP_PORT=n: its server on n, its browser on n + 1000)
+//   node tests/coop/solo_gate.js [seconds of bot play, default 45]      (COOP_PORT=n: its server on n, its browser on n + 1000, or on COOP_CDP)
 // The game is one page (index.html): it loads js/coop/ too, but alone none of it acts. What must hold:
 //   - the solo scripts (js/*.js, outside js/coop/) have no co-op code in them (the shared game wraps them from outside, through their seams)
 //   - index.html names the scripts of js/coop/ and nothing more: the network part (PeerJS) is fetched only when the station is first wanted
@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
-const PORT = +process.env.COOP_PORT || 8790, CDP = process.env.COOP_PORT ? PORT + 1000 : 9333, ORIGIN = `http://127.0.0.1:${PORT}`;
+const PORT = +process.env.COOP_PORT || 8790, CDP = +process.env.COOP_CDP || (process.env.COOP_PORT ? PORT + 1000 : 9333), ORIGIN = `http://127.0.0.1:${PORT}`;
 const KEY = 'abyssal_descent_save_v1', OWN = 'abyssal_descent_coop_v1';
 const fails = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };

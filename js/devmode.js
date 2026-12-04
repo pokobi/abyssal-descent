@@ -103,7 +103,7 @@
     if (!panel) return;
     saveScroll();
     const tabs = TABS.filter(([k]) => inRun() || k === 'run').map(([k, n]) => `<span class="dv-tab${k === tab ? ' on' : ''}" data-t="${k}">${n}</span>`).join('');
-    panel.innerHTML = `<div class="dv-head"><b>🛠 DEBUG</b>${tabs}<span class="dv-x" id="dv-close">✕ 閉じる（F9）</span></div><div class="dv-body">${body()}</div>`;
+    G.ui.put(panel, `<div class="dv-head"><b>🛠 DEBUG</b>${tabs}<span class="dv-x" id="dv-close">✕ 閉じる（F9）</span></div><div class="dv-body">${body()}</div>`); // (in place)
     panel.querySelectorAll('.dv-tab').forEach((el) => el.onclick = () => { tab = el.dataset.t; render(); });
     panel.querySelector('#dv-close').onclick = () => D.close();
     panel.dataset.tab = tab;
@@ -338,8 +338,8 @@
     panel.querySelectorAll('[data-q]').forEach((el) => {
       const apply = () => { query[el.dataset.q] = el.value; const pos = el.selectionStart; render(); const n = panel && panel.querySelector(`[data-q="${el.dataset.q}"]`); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
       // (while a word is still being composed, wait: rebuild only once it is confirmed)
-      el.addEventListener('compositionstart', () => { el._ime = true; });
-      el.addEventListener('compositionend', () => { el._ime = false; apply(); });
+      if (!el._imeW) { el._imeW = 1; el.addEventListener('compositionstart', () => { el._ime = true; }); el.addEventListener('compositionend', () => { el._ime = false; el._apply(); }); } // (once: the node stays)
+      el._apply = apply;
       el.oninput = (e) => { if (el._ime || (e && e.isComposing)) return; apply(); };
     });
     const ic = panel.querySelector('#dv-icount'); if (ic) ic.onchange = () => { query.icount = Math.max(1, Math.min(999, +ic.value | 0 || 1)); };

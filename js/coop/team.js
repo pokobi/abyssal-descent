@@ -195,7 +195,7 @@
       c.position.set(rp.pos.x + Math.sin(yaw) * 3.4, rp.pos.y + 2.5, rp.pos.z + Math.cos(yaw) * 3.4);
       c.lookAt(rp.pos.x, rp.pos.y + 1.3, rp.pos.z);
       const h = `${U.esc(rp.name)} を観戦中<small>起こしてもらうか、次のエリアで復帰します（クリックで切替）</small>`;
-      if (spec._h !== h) { spec._h = h; spec.innerHTML = h; }
+      if (spec._h !== h) { spec._h = h; G.ui.put(spec, h); }
       spec.style.display = 'block';
     };
     const pu = P.update;

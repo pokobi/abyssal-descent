@@ -140,23 +140,24 @@
     const keyOf = (r) => r.it;
     // the selection: kept while it is still in the list, else the first row
     if (!list.some((r) => keyOf(r) === S.sel)) { S.sel = list.length ? keyOf(list[0]) : null; S.cands = null; S.slot = -1; }
-    root.querySelector('.fg-coins').innerHTML = `<span>所持金</span><b>🪙 ${fmt(run.coins)}</b>`;
+    // (each part is put in place, G.ui.put: what a press did not change stays as it was - the button pressed, the scroll, the hover)
+    G.ui.put(root.querySelector('.fg-coins'), `<span>所持金</span><b>🪙 ${fmt(run.coins)}</b>`);
     const nFix = FG.damagedList().length;
     const tabs = S.once || S.ws ? [] : [['ench', '✦ エンチャントのリロール', ''], ['fix', '🛡️ 修理', nFix ? String(nFix) : '']];
     const tabsEl = root.querySelector('.fg-tabs');
-    tabsEl.innerHTML = tabs.map(([k, n, c]) => `<span class="pw-tab${S.tab === k ? ' on' : ''}${S.cands && S.tab !== k ? ' none' : ''}" data-tab="${k}">${n}${c ? ` <small>${c}</small>` : ''}</span>`).join('');
+    G.ui.put(tabsEl, tabs.map(([k, n, c]) => `<span class="pw-tab${S.tab === k ? ' on' : ''}${S.cands && S.tab !== k ? ' none' : ''}" data-tab="${k}">${n}${c ? ` <small>${c}</small>` : ''}</span>`).join(''));
     tabsEl.style.display = tabs.length ? '' : 'none';
     const inv = root.querySelector('.alch-inv'), grid = root.querySelector('.fg-grid'), top = inv.scrollTop;
-    grid.innerHTML = list.length ? list.map((r, k) => r.html(k, keyOf(r) === S.sel)).join('')
-      : `<div class="alch-empty">${S.tab === 'ench' ? 'エンチャントの付いた防具を持っていない' : '傷んだ防具は無い'}</div>`;
+    G.ui.put(grid, list.length ? list.map((r, k) => r.html(k, keyOf(r) === S.sel)).join('')
+      : `<div class="alch-empty">${S.tab === 'ench' ? 'エンチャントの付いた防具を持っていない' : '傷んだ防具は無い'}</div>`);
     inv.scrollTop = top;
     grid.classList.toggle('fg-lock', !!S.cands);
-    root.querySelector('.fg-work').innerHTML = S.tab === 'ench' ? workEnch() : workFix(list);
+    G.ui.put(root.querySelector('.fg-work'), S.tab === 'ench' ? workEnch() : workFix(list));
     // the handlers
     tabsEl.querySelectorAll('.pw-tab').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); b.onclick = () => { if (S.tab === b.dataset.tab) return; if (S.cands) return deny('候補を選ぶか、元のままにする'); G.sfx.ui('click'); S.tab = b.dataset.tab; S.sel = null; inv.scrollTop = 0; render(); }; });
     grid.querySelectorAll('.fg-it').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); b.onclick = () => { if (S.cands) return deny('候補を選ぶか、元のままにする'); const r = list[+b.dataset.k]; if (!r) return; G.sfx.ui('click'); S.sel = keyOf(r); S.slot = -1; render(); }; });
     const work = root.querySelector('.fg-work');
-    work.querySelectorAll('button').forEach((b) => b.addEventListener('mouseenter', () => G.sfx.ui('hover')));
+    work.querySelectorAll('button').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); });
     const on = (sel, f) => { const b = work.querySelector(sel); if (b) b.onclick = f; };
     work.querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => { if (S.cands) return; G.sfx.ui('click'); S.slot = +b.dataset.slot; render(); }; });
     on('#fg-roll', () => {

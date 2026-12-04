@@ -176,9 +176,10 @@
     conn = { kind, list: STEPS.guest, at: 0 };
     const cp = $('.lb-cp'); cp.classList.remove('fail');
     $('.lb-cp-h', cp).textContent = '合流している';
-    $('.lb-steps', cp).innerHTML = conn.list.map(([k, t], i) => `<li data-s="${k}"><i>${i + 1}</i>${t}</li>`).join('');
-    $('.lb-next', cp).innerHTML = '';
-    $('.lb-cp-b', cp).innerHTML = '<button class="btn" data-act="cancel">やめる</button>';
+    // (the parts are put in place, G.ui.put: what stays the same is not built again)
+    G.ui.put($('.lb-steps', cp), conn.list.map(([k, t], i) => `<li data-s="${k}"><i>${i + 1}</i>${t}</li>`).join(''));
+    G.ui.put($('.lb-next', cp), '');
+    G.ui.put($('.lb-cp-b', cp), '<button class="btn" data-act="cancel">やめる</button>');
     wireActs(cp);
     K.lobbyEl.classList.add('conn-on');
     UI.step(conn.list[0][0]);
@@ -208,13 +209,13 @@
     K.lobbyEl.style.display = ''; K.lobbyEl.classList.remove('leave');
     K.lobbyEl.classList.add('conn-on');
     cp.classList.add('fail');
-    if (!conn) { $('.lb-cp-h', cp).textContent = '繋がらなかった'; $('.lb-steps', cp).innerHTML = ''; }
+    if (!conn) { $('.lb-cp-h', cp).textContent = '繋がらなかった'; G.ui.put($('.lb-steps', cp), ''); }
     else { $('.lb-cp-h', cp).textContent = '合流できなかった'; const li = $$('.lb-steps li')[conn.at]; if (li) { li.className = 'bad'; li.querySelector('i').textContent = '×'; } }
     conn = null;
     $('#cl-err').textContent = msg;
     const n = NEXT.find((r) => r[0].test(msg));
-    $('.lb-next', cp).innerHTML = (n ? n[1] : ['しばらく待ってからもう一度']).map((t) => `<li>${esc(t)}</li>`).join('');
-    $('.lb-cp-b', cp).innerHTML = (n && n[2] === 'reload' ? '<button class="btn primary" data-act="reload">読み込み直す</button>' : '') + '<button class="btn" data-act="out">降下口へ戻る</button>';
+    G.ui.put($('.lb-next', cp), (n ? n[1] : ['しばらく待ってからもう一度']).map((t) => `<li>${esc(t)}</li>`).join(''));
+    G.ui.put($('.lb-cp-b', cp), (n && n[2] === 'reload' ? '<button class="btn primary" data-act="reload">読み込み直す</button>' : '') + '<button class="btn" data-act="out">降下口へ戻る</button>');
     wireActs(cp);
     K.notice('out');
   };
@@ -231,7 +232,7 @@
   UI.closeModal = function () { const m = $('.lb-modal'); m.classList.remove('on'); m.innerHTML = ''; };
   UI.confirm = function (title, html, yes, onYes) {
     const m = $('.lb-modal');
-    m.innerHTML = `<div class="lb-dlg small lb-plate lb-great"><div class="lb-dlg-h">${esc(title)}</div><div class="lb-dlg-b"><p>${html}</p></div><div class="lb-dlg-f"><button class="btn primary" data-y="1">${esc(yes)}</button><button class="btn" data-n="1">やめる</button></div></div>`;
+    G.ui.put(m, `<div class="lb-dlg small lb-plate lb-great"><div class="lb-dlg-h">${esc(title)}</div><div class="lb-dlg-b"><p>${html}</p></div><div class="lb-dlg-f"><button class="btn primary" data-y="1">${esc(yes)}</button><button class="btn" data-n="1">やめる</button></div></div>`);
     m.classList.add('on');
     m.querySelector('[data-y]').onclick = () => { UI.closeModal(); onYes(); };
     m.querySelector('[data-n]').onclick = () => { sfx('click'); UI.closeModal(); };
@@ -292,7 +293,7 @@
   };
   UI.rules = function () {
     const m = $('.lb-modal');
-    m.innerHTML = `<div class="lb-dlg lb-plate lb-great"><div class="lb-dlg-h">仲間と潜る決まり</div><div class="lb-dlg-b">${UI.rulesHTML()}</div><div class="lb-dlg-f"><button class="btn" data-n="1">閉じる</button></div></div>`;
+    G.ui.put(m, `<div class="lb-dlg lb-plate lb-great"><div class="lb-dlg-h">仲間と潜る決まり</div><div class="lb-dlg-b">${UI.rulesHTML()}</div><div class="lb-dlg-f"><button class="btn" data-n="1">閉じる</button></div></div>`);
     m.classList.add('on');
     $$('.lb-acc > button', m).forEach((b) => { b.onclick = () => { const a = b.parentNode, o = a.classList.contains('open'); $$('.lb-acc', m).forEach((x) => x.classList.remove('open')); if (!o) a.classList.add('open'); sfx('click'); }; });
     m.querySelector('[data-n]').onclick = () => { sfx('click'); UI.closeModal(); };

@@ -174,8 +174,9 @@
   const ov = () => G.ui.el.statusOv;
   function paint(html) {
     const o = ov(); if (!o || !openFor) return;
-    o.innerHTML = html + '<button class="btn" id="insp-close">↩ 閉じる</button>';
-    o.scrollTop = 0;
+    const first = !o.querySelector('#insp-close');
+    G.ui.put(o, html + '<button class="btn" id="insp-close">↩ 閉じる</button>'); // (the answer put over the wait in place)
+    if (first) o.scrollTop = 0;
     o.querySelector('#insp-close').onclick = () => { snd('click'); IN.close(); };
     if (G.StatusUI) G.StatusUI.mount(o);
   }

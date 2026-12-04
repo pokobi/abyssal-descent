@@ -413,20 +413,22 @@
       <div class="mt-foot"><button class="btn small" id="fr-rules">${ICN('rules', '📜 ')}決まり</button>${K.inRoom && K.inRoom() && K.role === 'guest' && !K.live ? `<button class="btn small" id="fr-leave">${ICN('door', '🚪 ')}抜ける</button>` : ''}<button class="btn" id="fr-back">↩ ${back0 ? '戻る' : '閉じる'}</button></div></div>`, 'dim mt-screen');
     scrEl = s;
     const $ = (q) => s.querySelector(q);
+    { const fb = $('#fr-body'); if (fb) fb._h = null; } // (drawn just now with the screen)
     const name = $('#fr-name');
     const rn = () => { const v = K.cleanName(name.value); if (v === F.name()) return; F.setName(v); name.value = F.name(); sfx('select'); say(`名前を ${F.name()} にした`, 'good'); };
     $('#fr-rename').onclick = rn;
-    name.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) rn(); e.stopPropagation(); });
+    name.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) rn(); e.stopPropagation(); };
     $('#fr-link').onclick = () => K.UI.copyLink($('#fr-link'), F.link());
     $('#fr-copy').onclick = () => K.UI.copyLink($('#fr-copy'), F.code(), 'コード');
     const add = $('#fr-add'), err = $('#fr-err');
-    add.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) $('#fr-req').click(); e.stopPropagation(); });
+    add.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) $('#fr-req').click(); e.stopPropagation(); };
     $('#fr-req').onclick = () => { const why = F.request(add.value); if (why) { err.textContent = why; sfx('deny'); return; } addFor = ''; err.textContent = ''; add.value = ''; sfx('select'); };
     s.querySelectorAll('[data-pol]').forEach((b) => { b.onclick = () => { sfx('click'); F.setPolicy(b.dataset.pol); s.querySelectorAll('[data-pol]').forEach((x) => x.classList.toggle('on', x === b)); }; });
     $('#fr-rules').onclick = () => { sfx('click'); const r = K.lobbyEl; if (r) { r.style.display = ''; r.classList.add('hall'); } const b = back0; K._rulesBack = () => F.open(b); K.UI.rules(); };
     { const lv = $('#fr-leave'); if (lv) lv.onclick = () => { sfx('click'); G.ui.choice('抜けますか？', '自分の降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => F.open(back0)); }; }
     $('#fr-back').onclick = () => { sfx('back'); close(); };
-    const k = (e) => { if (!s.isConnected) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); close(); } };
+    const gen = s._gen; // (the screen drawn again in place is the same node: this drawing's key goes with it)
+    const k = (e) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', k, true); close(); } };
     window.addEventListener('keydown', k, true);
     wireBody(s);
     // (everyone is asked after now: what the list says is fresh)
@@ -453,7 +455,7 @@
     if (G.ui.afterPress && G.ui.pressing()) { G.ui.afterPress(repaint); return; }
     const b = scrEl.querySelector('#fr-body'); if (!b) return;
     const h = body(); if (b._h === h) return;
-    b._h = h; b.innerHTML = h; wireBody(b);
+    b._h = h; G.ui.put(b, h); wireBody(b); // (in place: the cards that stay are the same nodes)
   }
   F.repaint = repaint;
   function close() {

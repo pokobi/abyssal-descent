@@ -137,7 +137,8 @@
   function build() {
     const ls = list(), s = ls.map((it) => it.id).join();
     if (s === sig) return; sig = s;
-    bar.innerHTML = '<div class="lb-alt"><b>Alt</b></div>' + ls.map((it, i) => `<div class="lb-i" data-id="${it.id}"><div class="lb-ic">${ICON[it.id]}</div><div class="lb-k">${i + 1}</div><div class="lb-n">${it.name}</div></div>`).join('');
+    const h = '<div class="lb-alt"><b>Alt</b></div>' + ls.map((it, i) => `<div class="lb-i" data-id="${it.id}"><div class="lb-ic">${ICON[it.id]}</div><div class="lb-k">${i + 1}</div><div class="lb-n">${it.name}</div></div>`).join('');
+    if (G.ui && G.ui.put) G.ui.put(bar, h); else bar.innerHTML = h; // (in place: a sign that stays is the same node)
   }
   build();
 

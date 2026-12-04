@@ -17,7 +17,9 @@
     window.addEventListener('pagehide', () => MS.tick(true));
     window.addEventListener('beforeunload', () => MS.tick(true));
   };
-  MS.canSave = () => GM && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring;
+  // (hold: a reason from outside not to write one now - an area whose foes were made for more than one player)
+  MS.hold = null;
+  MS.canSave = () => !(MS.hold && MS.hold()) && GM && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring;
   MS.tick = function () {
     if (!MS.canSave()) return;
     try {

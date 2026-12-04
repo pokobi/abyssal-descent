@@ -479,6 +479,7 @@
       H.diffWhy = on ? () => (K.lateInfo ? '冒険の途中からは、難易度を変えられない' : `難易度は ${esc((K.players.get(0) || {}).name || '')} が決める`) : null;
       H.diffNote = on ? () => (K.role === 'host' ? '仲間全員の碑と昇降機の札も変わる' : '') : null;
       H.canResume = on ? () => false : null;
+      if (LB().refreshSign) LB().refreshSign();
     };
     syncHooks();
     H.onDiff = (d) => {

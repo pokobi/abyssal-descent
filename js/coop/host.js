@@ -503,7 +503,7 @@
       snapT -= dt;
       if (snapT <= 0) { snapT = 0.066; K.sendEnemies(); K.sendBoss(); }
       objT -= dt;
-      if (objT <= 0) { objT = 0.4; sendObjective(); checkWipe(0.4); }
+      if (objT <= 0) { objT = 0.4; sendObjective(); checkWipe(0.4); K.stampSaved(); }
       helpAltars(); // (every beat: a circle a guest stands in fills smoothly, not in steps)
       sendEnrage(dt);
       if (GM.areaCleared && !K._cleared) { K._cleared = true; K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }); }
@@ -521,6 +521,15 @@
     const saveKey = (rp) => (rp.pid ? 'p:' + rp.pid : 'n:' + rp.name);
     const ofThisRun = (s) => !!s && s.r === K.runId();
     K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp && GM.run && !GM.run.lobby) K.saved[saveKey(rp)] = { name: rp.name, addr: rp.addr || '', d: m.d, r: K.runId() }; };
+    // (what is kept is the kit as last sent, and the HP alone never makes it go (client.js saveMe): the HP and whether one is down, as the
+    // host hears them, are put on it every beat - one back after a lost line or a reload comes back with them, not at full HP, nor up again)
+    K.stampSaved = function () {
+      for (const rp of K.players.values()) {
+        if (rp.id === 0 || rp.first === undefined) continue;
+        const s = K.saved[saveKey(rp)]; if (!ofThisRun(s) || !s.d) continue;
+        s.d.down = rp.dead ? 1 : 0; s.d.hp = rp.dead ? 0 : Math.max(1, Math.round(+rp.hp || 0));
+      }
+    };
     K.lateJoin = function (to, name) {
       const me = K.players.get(to) || K.pend.get(to);
       let snap = me && K.saved[saveKey(me)];

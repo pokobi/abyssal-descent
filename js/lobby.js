@@ -550,6 +550,8 @@
     return resumeN;
   };
   L.resumeSlot = () => resumeN;
+  // (again after what may be gone on with has changed - the seams of a game with others set or let go: the sign painted anew if so)
+  L.refreshSign = function () { const n = resumeN; L.refreshResume(); if (L.active && n !== resumeN) drawSign(G.world); };
   // a depth chosen by hand at the stele (lobby_stele.js): kept for the next time in the hall, and it means a new run, not the one left
   // part-way (a shared game's depth, set from the room, is not kept so)
   L.keepDiff = function () {

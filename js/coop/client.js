@@ -152,6 +152,8 @@
         K.takeMine(m.snap);
         G.weapons.dirty = true; G.weapons.equip(true); G.ui.refreshWeapon(); G.ui.refreshItems();
         K.msg('🔗 復帰した — インベントリは最後の状態に戻っている');
+        // (down when the line was lost: down again - a reload is no way up. Up, the HP is as the host last heard it: host.js K.stampSaved)
+        if (m.snap.down && !P.dead) { P.hp = 0; P.os = 0; P.dead = true; P.deathT = 0; P.vel.set(0, 0, 0); GM.playerDied(); }
       }
       const fp = K.fingerprint();
       K.fpOk = fp === m.fp;

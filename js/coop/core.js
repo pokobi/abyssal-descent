@@ -323,7 +323,9 @@
   // the run's 功績, once: every way out of a run in co-op comes here (left, cut off and gone back to the hall, everyone down, gone to a
   // friend). meta.js pays a run once - a clear or a wipe paid already is not paid again
   K.payRun = function (end) { const g = GM(); if (G.RunClock && g.run && !g.run.lobby) G.RunClock.end(end || 'quit'); if (G.Meta && g.run && !g.run.lobby && !g.run.metaPaid) G.Meta.award({ end: end || 'quit' }); };
-  K.quit = function () { K.payRun('quit'); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
+  // (the host's own solo run that friends came into, left: its record stays to go on with alone, and is paid at its end, as one put aside)
+  K.keptRun = function () { const g = GM(); return K.role === 'host' && !!(g.slot && g.run && !g.run.lobby && !g.run.dev && g.loadRun && g.loadRun()); };
+  K.quit = function () { if (!K.keptRun()) K.payRun('quit'); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
   K.rejoin = function () { GM().debug = true; location.href = pageUrl(K.code, false); };
   // the host let this guest go while it was away
   // (or while it waited in the lobby to come into a run under way: it is shown so, with a way back in, not left waiting under the dark)
@@ -891,6 +893,9 @@
     // (giving up or putting aside a shared run: out of the room the same way - the page comes up again in the hall)
     const lr0 = GM().leaveRun;
     if (lr0) GM().leaveRun = function () { if (K.live) { K.live = false; return K.quit(); } return lr0.apply(this, arguments); };
+    // (the host's solo run that friends came into goes on being written at each area's entrance; but not midway through an area made for
+    // more than one - its foes as strong as for the team - lest it be gone on with alone so. Alone again, from the next area: midsave.js)
+    if (G.MidSave) G.MidSave.hold = () => !!K.live && (K.role !== 'host' || K.players.size > 1 || (K._pcUsed || 1) > 1);
     // your shots are drawn on the others' screens (a line from you along your aim, a few per second at most)
     const sh = G.weapons.shoot;
     let shotT = 0, heard = null, loud = null;
@@ -928,7 +933,9 @@
       const p = document.querySelector('#screens .panel'), q = document.querySelector('#p-quit');
       // (alone: the keys of the ping and the chat, where there are keys - in the training Enter moves its pages on instead)
       if (!K.live) { const h = coopHint(); if (p && h && !(G.Tutorial && G.Tutorial.active)) p.insertAdjacentHTML('beforeend', `<div class="coop-keys" style="margin-top:6px;font-size:11px;color:var(--dim)">${h.trim()}</div>`); return; }
-      if (q) { q.textContent = '🚪 抜ける'; q.onclick = () => { G.sfx.ui('click'); G.ui.choice('抜けますか？', K.role === 'host' ? '仲間の冒険も、ここで終わる。' : 'この冒険から抜けて、降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); }; }
+      // (putting the run aside is leaving it here: the one button, which says what stays)
+      { const su = document.querySelector('#p-susp'); if (su) su.remove(); }
+      if (q) { q.textContent = '🚪 抜ける'; q.onclick = () => { G.sfx.ui('click'); G.ui.choice('抜けますか？', K.role === 'host' ? (K.keptRun() ? '仲間の冒険はここで終わる。自分の周回は残り、続きから再開できる。' : '仲間の冒険も、ここで終わる。') : 'この冒険から抜けて、降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); }; }
       if (p) p.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;font-size:11px;color:#c9a070">仲間といる間は、メニューを開いていても時間が止まらない。<br>' + coopHint() + '</div>' + (K.statsHTML ? K.statsHTML() : ''));
     };
     const pu = G.player.update;

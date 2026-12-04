@@ -12,8 +12,8 @@
 // You may pass it by; its foes are not the area's (they do not count toward clearing it, and the clear does not sweep them away).
 // Where it stands is found from the area's own walkways (the same on every screen: no seeded draw is taken from the building of the
 // field), and which areas have one is a hash of the run's seed. In co-op the host runs the trial; anyone may choose, and everyone
-// fights it; won, the chooser gets the stone chosen and each of the others one of the rest (the stand holds as many as there are
-// players, three at least).
+// fights it; won, the chooser gets the stone chosen, and the rest stand up out of the stand again for the others to choose from, one
+// each, first come first served (the stand holds as many as there are players, three at least).
 (function () {
   const SH = (G.Shrine = {});
   const V3 = THREE.Vector3;
@@ -746,6 +746,8 @@
   SH.consider = function (consider) {
     const st = SH.st; if (!st || st.w !== G.world) return;
     if (st.phase === 'idle' && st.offers) for (const s of st.stones) if (!s.gone) consider(s.p.clone().setY(s.p.y + 0.24), 0.2, { type: 'ordeal', s, prompt: SH.prompt }, 3.4);
+    // (won, in co-op: the stones left on the stand, for one who has none yet)
+    if (st.phase === 'won' && st.as && !st.as[SH.me()]) for (const s of st.stones) if (!s.gone && s.back && !s.hide && !s.crumble) consider(s.p.clone().setY(s.p.y + 0.24), 0.2, { type: 'ordeal', s, claim: true, prompt: SH.prompt }, 3.4);
     if (st.phase !== 'idle' && st.phase !== 'won' && st.phase !== 'call' && st.phase !== 'fight') consider(V(st.spot.S.x, st.standY + 0.25, st.spot.S.z).add(st.spot.F.clone().multiplyScalar(-0.75)), 1.1, { type: 'ordeal', spent: true, prompt: SH.prompt }, 3.6);
   };
   const RN = (r) => (G.RARITY[r] ? G.RARITY[r].name : r);
@@ -754,6 +756,11 @@
     if (best.spent) { const shut = st.phase === 'lost' || st.phase === 'spent'; G.ui.showInteract({ key: 'ordealx' + st.phase, icon: '🔔', name: shut ? '閉ざされた祠' : '試練を終えた祠', rc: '#8a7a60', cat: '試練の祠', desc: shut ? '灯は消え、祠はもう応えない。' : '試練は越えた。台は空になり、祠はもう応えない。', action: null }); return; }
     const s = best.s, def = G.SKILL_BY_ID[s.id]; if (!def) return;
     const T = st.left, own = G.player.skills.find((k, i) => i > 0 && k && k.id === s.id);
+    if (best.claim) {
+      G.ui.showInteract({ key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>試練は越えた。台に残った刻石から一つ選べる（一人一つ・早い者勝ち）。${own ? '（覚えている技：得ると Lv+1）' : ''}</small>`, action: '選ぶ' });
+      if (I.hit('interact')) confirmClaim(s);
+      return;
+    }
     G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>選ぶと試練が始まる：囲いの中で魔物の群れを ${T}秒以内に全て倒すと、このスキルを得る。${own ? '（覚えている技：得ると Lv+1）' : ''}</small>`, action: '選ぶ' });
     if (I.hit('interact')) confirm(s);
   };
@@ -766,6 +773,51 @@
       { icon: '🔔', label: '試練を受ける', sub: `制限時間 ${st.left}秒・魔物 ${N}体`, onPick: () => SH.request(s.i) },
       { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
     ]);
+  }
+  function confirmClaim(s) {
+    const st = SH.st, def = G.SKILL_BY_ID[s.id], GM = G.game;
+    if (!st || st.phase !== 'won' || GM.state !== 'playing') return;
+    G.ui.showInteract(null);
+    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）を選ぶ。<br>選べるのは一人一つ。選び直しはできない。`, [
+      { icon: def.icon, label: 'この刻石を選ぶ', sub: '先に仲間が選んでいたら、選べない', onPick: () => SH.claim(s.i) },
+      { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
+    ]);
+  }
+  // one of the stones left, asked for (a guest asks the host) and given (the host / solo: to one who has none, a stone nobody has)
+  SH.claim = function (i) {
+    const st = SH.st; if (!st || (st.phase !== 'won' && st.phase !== 'done')) return;
+    if (SH.role() === 'guest') { if (SH.net) SH.net({ t: 'osc', a: st.n, i }); return; }
+    grant(st, i, SH.me());
+  };
+  SH.askClaim = function (m, from) { const st = SH.st; if (!st || m.a !== st.n || SH.role() !== 'host') return; grant(st, m.i | 0, from); };
+  function grant(st, i, by) {
+    if ((st.phase !== 'won' && st.phase !== 'done') || !st.as || !st.offers || st.as[by] || i === st.pick || !st.offers[i]) return;
+    if (Object.values(st.as).includes(st.offers[i])) return;
+    st.as = Object.assign({}, st.as, { [by]: st.offers[i] });
+    const GM = G.game; if (GM.run && by === SH.me() && st.phase === 'won') GM.run.ordeal = { a: st.n, s: 'won', k: st.offers[i], o: st.offers.slice() };
+    placeWon(st);
+    sync(st);
+  }
+  // the stones of a trial won, as they stand now (again whenever one more is chosen): each player's own out of the stand - yours to
+  // take, the others' seen faint with their name; the ones nobody has yet stand up again, to be chosen; once everyone has one the
+  // rest go to dust
+  function placeWon(st) {
+    const as = st.as || {}, n = st.offers.length, me = SH.me();
+    st.placed = st.placed || {};
+    for (const [pid, id] of Object.entries(as)) {
+      if (st.placed[pid]) continue;
+      st.placed[pid] = true;
+      const i = Math.max(0, st.offers.indexOf(id)), p = slotPos(st, i, n), mine = String(pid) === String(me);
+      const s0 = st.stones.find((s) => s.i === i), stood = !!(s0 && s0.back && !s0.gone);
+      if (s0) s0.hide = true;
+      const t = G.SkillStone.place(id, p, { shrine: true, yaw: st.yaw, src: 'shrine', ghost: !mine, owner: +pid, name: SH.nameOf(+pid), col: SH.colOf(+pid) });
+      if (t) { if (!stood) { t.rise = 1; t.lean.position.y = -0.5; } if (mine) { t.onTaken = () => taken(st); st.mine = t; } }
+    }
+    const ids = SH.ids(), open = ids.length > 1 && !ids.every((id) => as[id]);
+    for (const s of st.stones) {
+      if (s.gone || s.hide) continue;
+      if (open) { s.back = true; s.sink = 0; } else if (s.back) s.crumble = true; else s.hide = true;
+    }
   }
   SH.request = function (i) {
     const st = SH.st; if (!st || st.phase !== 'idle') return;
@@ -820,18 +872,14 @@
       toll(st, 1.2); setTimeout(() => toll(st, 0.8), 900);
       st.fence.want = 0; fenceWalls(st, false);
       for (const s of st.flames) { s.lit = true; }
-      // (each player's own stone rises out of the stand; the others' are seen faint, with their name)
+      // (the chooser's stone rises out of the stand - seen faint by the others, with the name; the rest stand up again for the
+      // others to choose from: placeWon)
       const as = st.as || {};
-      const n = st.offers.length;
-      for (const [pid, id] of Object.entries(as)) {
-        const i = Math.max(0, st.offers.indexOf(id)), p = slotPos(st, i, n), mine = String(pid) === String(me);
-        const t = G.SkillStone.place(id, p, { shrine: true, yaw: st.yaw, src: 'shrine', ghost: !mine, owner: +pid, name: SH.nameOf(+pid), col: SH.colOf(+pid) });
-        if (t) { t.rise = 1; t.lean.position.y = -0.5; if (mine) { t.onTaken = () => taken(st); st.mine = t; } }
-      }
-      for (const s of st.stones) s.hide = true;
+      placeWon(st);
       if (!st.resumeWon) {
-        G.ui.banner('試練を越えた', '— 台の刻石を手に取れ —');
+        G.ui.banner('試練を越えた', as[me] ? '— 台の刻石を手に取れ —' : '— 台に残った刻石から一つ選べ —');
         if (G.sfx.ordeal) G.sfx.ordeal('win', st.spot.S);
+        if (!as[me]) G.ui.toast('🔔 台に残った刻石から一つ選べる — 一人一つ、早い者勝ち', 'good');
       }
       const GM2 = G.game; if (GM2.run && SH.role() !== 'guest' && as[me]) GM2.run.ordeal = { a: st.n, s: 'won', k: as[me], o: st.offers.slice() };
     } else if (ph === 'lost') {
@@ -873,11 +921,9 @@
     const unspawned = st.plan.slice(st.wave).reduce((a, b) => a + b, 0);
     st.alive = alive + unspawned;
     if (st.wave >= st.plan.length && alive === 0) {
-      // won: the chooser gets the one chosen, each of the others one of the rest (by the order of the players)
-      const ids = SH.ids().slice().sort((a, b) => a - b), as = { [st.by]: st.offers[st.pick] };
-      const rest = st.offers.filter((_, i) => i !== st.pick);
-      let k = 0; for (const id of ids) if (id !== st.by) { as[id] = rest[k % Math.max(1, rest.length)] || st.offers[st.pick]; k++; }
-      st.as = as;
+      // won: the chooser gets the one chosen; the others choose from the rest themselves, first come first served (SH.claim). They
+      // used to be handed one each by the order of the players
+      st.as = { [st.by]: st.offers[st.pick] };
       enter(st, 'won'); sync(st);
       return;
     }
@@ -959,12 +1005,15 @@
     if (m.o && !st.offers) { st.offers = m.o.slice(); }
     if (st.phase === 'idle' && st.offers && !st.stones.length) showStones(st);
     st.pick = m.k; st.by = m.by; st.left = m.tl; st.wave = m.w; st.alive = m.al; if (m.as) st.as = m.as;
-    if (m.s !== st.phase) {
+    // (one who has taken its stone is done here while the host still says won - the others are choosing: not won again)
+    if (m.s !== st.phase && !(m.s === 'won' && st.phase === 'done')) {
       if (m.s === 'fight' && st.phase === 'idle') enter(st, 'call');
       if ((m.s === 'won' || m.s === 'lost') && st.phase === 'idle') enter(st, 'call');
       if ((m.s === 'won' || m.s === 'lost') && st.phase === 'call') enter(st, 'fight');
       if (m.s !== 'done' && m.s !== 'spent') enter(st, m.s);
     }
+    // (a stone chosen since: out of the stand for the one who chose it)
+    if ((st.phase === 'won' || st.phase === 'done') && st.as && st.offers) placeWon(st);
   };
   // the host: a guest's choice
   SH.ask = function (m, from) { const st = SH.st; if (!st || m.a !== st.n || SH.role() !== 'host' || st.phase !== 'idle') return; SH.begin(m.i, from); };
@@ -1005,6 +1054,7 @@
       }
       if (s.hide) { st.dyn.remove(s.g); s.gone = true; continue; }
       if (s.sink) { s.y = Math.min(0.5, s.y + dt * 0.45); s.g.position.y = s.p.y - 0.035 - s.y; if (s.y >= 0.5) s.g.visible = false; }
+      else if (s.back && s.y > 0) { s.g.visible = true; s.y = Math.max(0, s.y - dt * 0.45); s.g.position.y = s.p.y - 0.035 - s.y; }
     }
     // the won stones rising out of the stand
     for (const t of G.SkillStone.list.concat(G.SkillStone.ghosts)) if (t.rise && t.shrine) { t.rise = Math.max(0, t.rise - dt / 1.4); t.lean.position.y = -0.5 * ss(0, 1, t.rise); if (!t.rise) t.rise = 0; }

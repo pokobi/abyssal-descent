@@ -631,7 +631,8 @@
     // reach the others by themselves); each screen works out what the strike does to its own player. The stone a skilled foe drops is
     // each player's own (each screen drops its own, as each has its own loot from a body). The shrine stands where each works it out
     // from the area itself; what lies on its stand and how the trial goes is the host's (a guest's choice is sent to the host). Won,
-    // each gets a stone of their own (the chooser the one chosen, the others one each of the rest); the others' are seen faint
+    // each gets a stone of their own (the chooser the one chosen; the others choose one each of the rest, first come first served -
+    // 'osc', asked of the host); the others' are seen faint
     if (G.FoeSkill) {
       const FS = G.FoeSkill;
       FS.net = (m) => { if (K.live && K.role === 'host') K.send(m); };
@@ -651,6 +652,7 @@
       SH.net = (m) => { if (K.live) K.send(m); };
       K.handlers.oso = function (m) { if (K.role !== 'host') SH.apply(m); };
       K.handlers.osp = function (m, from) { if (K.role === 'host') SH.ask(m, from); };
+      K.handlers.osc = function (m, from) { if (K.role === 'host') SH.askClaim(m, from); };
       K.handlers.osq = function (m, from) { if (K.role !== 'host') return; const s = SH.snap(); if (s && s.a === m.a) K.send(s, from); };
       // (a newcomer is told of the shrine as it stands)
       const cu3 = K.catchUp;

@@ -689,7 +689,7 @@
   CL.select = function (onPick, back, opts) {
     opts = opts || {};
     const UI = G.ui, HU = G.Lobby && G.Lobby.active && G.HallUI, T = HU && opts.tabs; let cur = (opts.cur && CL.of(opts.cur) && opts.cur) || CL.last();
-    const head = T ? HU.title('armory', '装備台') + T.html('select') : `<h2 class="df-title${HU ? ' hs-h' : ''}">${HU ? HU.ic('armory', 'hs-big') : ''}クラスを選択</h2>`;
+    const head = T ? HU.title('armory', 'クラス選びの台') + T.html('select') : `<h2 class="df-title${HU ? ' hs-h' : ''}">${HU ? HU.ic('armory', 'hs-big') : ''}クラスを選択</h2>`;
     const items = CL.LIST.map((c) => `<button class="cls-item${c.id === cur ? ' on' : ''}" data-c="${c.id}" style="--cc:${c.col}"><span class="cls-iic">${c.icon}</span><span class="cls-in"><b>${c.name}</b><small>${esc(c.role)}</small></span></button>`).join('');
     const s = UI.screen(`<div class="cls-wrap" style="--cc:${CL.of(cur).col}">${head}
       <div class="cls-main"><div class="cls-list">${items}</div>

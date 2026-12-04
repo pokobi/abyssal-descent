@@ -16,16 +16,20 @@
 
   // ---------------- the layout (the same numbers as G.Lobby.LAYOUT, kept here too for when it is not given) ----------------
   const DEF = {
-    hall: { x0: -15, x1: 15, z0: -12, z1: 12, h: 7 },
-    lift: { x: 0, z: -15.5, w: 6, d: 6 },
-    st: { lift: [0, -15.5], stele: [-5, -9.5], armory: [-13.5, -3], merit: [-13.5, 4], codex: [13.5, 6], training: [-9, 12], bell: [8, 9.5], range: [16.4, -0.7] },
-    entry: [0, 9],
-    range: { x0: 15, x1: 60, z0: -8, z1: 0, gz0: -7, gz1: -1, gh: 4.2, line: 18, tx: [28, 43, 58], tz: -4, h: 6 },
-    // (what G.Lobby.LAYOUT has besides: the pillars of the hall, the lift's ring and sign, the range's board and levers)
-    pillars: [[-8, -4], [8, -4], [-8, 4], [8, 4]], pillarS: 1.1,
-    ring: 2.35, sign: { x: 0, y: 6, z: -11.93, w: 4.4 },
-    board: { x: 21, y: 4.6, z: -4, w: 4.8 },
-    levers: { kind: { x: 16.8, z: -7.35, face: 'pz' }, power: { x: 16.8, z: -0.65, face: 'nz' } },
+    hall: { x0: -18, x1: 18, z0: -14, z1: 14, h: 11 },
+    lift: { x: 0, z: -17.5, w: 6, d: 6 },
+    st: { lift: [0, -17.5], stele: [-6.5, -11.5], armory: [-16.5, -2], merit: [-16.5, 7], codex: [16.5, 7.5], training: [-10, 14], bell: [9.5, 10.5], range: [20.2, -0.25] },
+    entry: [0, 10],
+    range: { x0: 18, x1: 92, z0: -13, z1: 3, gz0: -8, gz1: -2, gh: 4.6, line: 24.5, tx: [34.5, 49.5, 64.5, 84.5], tz: [-3, -9, -4.5, -7], forms: ['man', 'big', 'small', 'man'], h: 8.5 },
+    // (what G.Lobby.LAYOUT has besides: the pillars of the hall, the lift's ring and sign, the range's board, levers, booths, trusses and
+    // the targets that move)
+    pillars: [[-9, -5.5], [9, -5.5], [-9, 5.5], [9, 5.5]], pillarS: 1.4,
+    ring: 2.35, sign: { x: 0, y: 6, z: -13.93, w: 4.4 },
+    board: { x: 31, y: 4.5, z: -5, w: 4.8 },
+    levers: { kind: { x: 20.2, z: -9.75, face: 'pz' }, power: { x: 20.2, z: -0.25, face: 'nz' } },
+    booths: { x0: 24.5, x1: 25.1, h: 1.0, at: [[-12.6, -9.7], [-8.3, -5.7], [-4.3, -1.7], [-0.3, 2.6]], walls: [-9, -1], wx0: 21.6, wx1: 23.2, wh: 1.9 },
+    trusses: [22.6, 28, 34, 40, 46, 52, 58, 64, 70, 76, 82, 88],
+    movers: [{ kind: 'slide', x: 42, z0: -9.5, z1: 1.5 }, { kind: 'come', z: -11.4, x0: 79, x1: 31 }, { kind: 'fly', z: -5.5, x0: 40, x1: 77, y: 5.9 }],
   };
   // the turn about y that faces each station's front (+z, as G.Lobby places them: its 'face' pz 0, nz PI, px PI/2, nx -PI/2) to where
   // it is used from
@@ -50,15 +54,19 @@
       lift: { x: num(li.x ?? (pt(li) || [])[0], DEF.lift.x), z: num(li.z ?? (pt(li) || [])[1], DEF.lift.z), w: num(li.w, DEF.lift.w), d: num(li.d, DEF.lift.d), ring: num(li.ring, DEF.ring), sign: Object.assign({}, DEF.sign, li.sign || {}) },
       st: {}, entry: pt(L.entry) || DEF.entry,
       range: { x0: num(r.x0, DEF.range.x0), x1: num(r.x1, DEF.range.x1), z0: num(r.z0, DEF.range.z0), z1: num(r.z1, DEF.range.z1), gz0: num(r.gz0 ?? gp.z0, DEF.range.gz0), gz1: num(r.gz1 ?? gp.z1, DEF.range.gz1),
-        gh: num(r.gh ?? gp.h, DEF.range.gh), line: num(r.line, DEF.range.line), tz: num(r.tz, DEF.range.tz), h: num(r.h, DEF.range.h), tx: DEF.range.tx.slice(),
-        board: Object.assign({}, DEF.board, r.board || {}), levers: [] },
+        gh: num(r.gh ?? gp.h, DEF.range.gh), line: num(r.line, DEF.range.line), h: num(r.h, DEF.range.h), tx: DEF.range.tx.slice(), tz: DEF.range.tz.slice(), forms: DEF.range.forms.slice(),
+        board: Object.assign({}, DEF.board, r.board || {}), levers: [], booths: Object.assign({}, DEF.booths, r.booths || {}), trusses: (r.trusses || DEF.trusses).slice(),
+        movers: (r.movers || DEF.movers).map((m) => Object.assign({}, m)) },
       pillars: (Array.isArray(L.pillars) ? L.pillars : DEF.pillars).map((p) => pt(p)).filter(Boolean), pillarS: num(L.pillarS, DEF.pillarS),
       face: {},
     };
     if (Array.isArray(r.targets) && r.targets.length) {
       A.range.tx = r.targets.map((t, i) => (typeof t === 'number' ? t : (pt(t) || [DEF.range.tx[i] || 28])[0]));
-      const t0 = pt(r.targets[0]); if (t0 && r.tz === undefined) A.range.tz = t0[1];
+      A.range.tz = r.targets.map((t, i) => { const q = typeof t === 'number' ? null : pt(t); return q ? q[1] : num(r.tz, DEF.range.tz[i] ?? -5); });
+      A.range.forms = r.targets.map((t) => (t && t.form) || 'man');
     }
+    // (the middle of the lane, across)
+    A.range.zm = (A.range.z0 + A.range.z1) / 2;
     const lv = r.levers || DEF.levers;
     for (const k in lv) { const q = pt(lv[k]); if (q) A.range.levers.push({ id: k, x: q[0], z: q[1], ry: FACE[lv[k].face] ?? 0 }); }
     for (const id in DEF.st) {
@@ -263,21 +271,26 @@
     return p;
   }
   // the buttresses: [the wall (the hall's side it stands on), where along it, width, how far out of it] (solids() stands them up too)
-  const BUTT = [['z1', -13.0, 0.78, 0.36], ['z1', -5.3, 0.7, 0.32], ['z1', 5.0, 0.74, 0.34], ['z1', 11.6, 0.82, 0.38],
-    ['x0', -8.9, 0.76, 0.34], ['x0', 0.6, 0.7, 0.32], ['x0', 7.9, 0.8, 0.36],
-    ['x1', -10.2, 0.74, 0.34], ['x1', 1.9, 0.7, 0.32], ['x1', 9.7, 0.78, 0.36],
-    ['z0', 12.3, 0.76, 0.34], ['z0', -14.1, 0.6, 0.3]];
+  const BUTT = [['z1', -15.5, 0.82, 0.38], ['z1', -6.4, 0.7, 0.32], ['z1', 6.7, 0.74, 0.34], ['z1', 13.4, 0.82, 0.38],
+    ['x0', -11.0, 0.8, 0.36], ['x0', 3.9, 0.7, 0.32], ['x0', 10.1, 0.78, 0.36],
+    ['x1', -11.6, 0.78, 0.36], ['x1', 2.4, 0.7, 0.32], ['x1', 11.4, 0.8, 0.36],
+    ['z0', -8.45, 0.6, 0.3], ['z0', 14.4, 0.76, 0.34]];
+  // the string course's height (the dressed stone under it), the pillars' capitals, the roof of oak over the hall: the beams along the
+  // hall over each row of pillars, the cross beams over them, both let into the walls on stone corbels
+  const STRC = 5.4, PCAP = 7.7;
+  const ROOF = { y0: 8.34, y1: 8.94, y2: 9.5, w: 0.5, w2: 0.46 };
   function buildAt(w, A) {
     const B = w.batch, H = A.hall, R = A.range, Lf = A.lift;
     const box = (mk, x0, y0, z0, x1, y1, z1, o) => { if (Math.abs(x1 - x0) < 1e-3 || Math.abs(y1 - y0) < 1e-3 || Math.abs(z1 - z0) < 1e-3) return; B.box(mk, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), o); };
     const plate = (mk, x0, y0, z0, x1, y1, z1, o) => w.visual(mk, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), o);
     const T = 0.5, TS = 0.6;   // the north wall (the shaft behind it) and the others
-    const STR = 4.5, STR1 = 4.72;   // the string course between the dressed stone below and the raw rock above
+    const STR = STRC, STR1 = STRC + 0.22;   // the string course between the dressed stone below and the raw rock above
     const lg = { x0: Lf.x - Lf.w / 2, x1: Lf.x + Lf.w / 2, z0: Lf.z - Lf.d / 2, z1: Lf.z + Lf.d / 2 };   // the cage's floor
     const sh = { x0: lg.x0 - 2, x1: lg.x1 + 2, z0: lg.z0 - 1.5, z1: H.z0 - T };   // the shaft round it
     // -- the floor: a field of flags in big slabs (each its own shade, the way to the lift worn darker), a kerb round it, setts to the walls
     const fx0 = H.x0 + 1.7, fx1 = H.x1 - 1.7, fz0 = H.z0 + 1.5, fz1 = H.z1 - 1.5;
-    const xs = [fx0, -8.1, Lf.x - 3, Lf.x + 3, 7.9, fx1], zs = [fz0, -5.6, 0.3, 5.4, fz1];
+    const pX = Math.max(...A.pillars.map((q) => Math.abs(q[0]))), pZ = Math.max(...A.pillars.map((q) => Math.abs(q[1])));
+    const xs = [fx0, -pX - 0.1, Lf.x - 3, Lf.x + 3, pX - 0.1, fx1], zs = [fz0, -pZ - 0.1, 0.3, pZ - 0.1, fz1];
     for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
       const path = i === 2, k = 0.93 + hs(i, j, 3) * 0.12, wk = path ? 0.88 : 1;
       box('floor', xs[i], -0.4, zs[j], xs[i + 1], 0, zs[j + 1], { uv: 2.2, tint: [k * wk, k * wk * 0.985, k * wk * 0.95] });
@@ -324,7 +337,7 @@
     wall('z', H.z0, -1, T, H.x0 - TS, H.x1 + TS, [[lg.x0, lg.x1, 4.6]], 1);
     wall('z', H.z1, 1, TS, H.x0 - TS, H.x1 + TS, [[-2.6, 2.6, 4.25]], 2);
     wall('x', H.x0, -1, TS, H.z0, H.z1, [], 3);
-    wall('x', H.x1, 1, TS, H.z0, H.z1, [[R.gz0 - 0.6, R.gz1 + 0.6, 3.8]], 4);
+    wall('x', H.x1, 1, TS, H.z0, H.z1, [[R.gz0 - 0.6, R.gz1 + 0.6, R.gh - 0.4]], 4);
     // buttresses of dressed stone, set where nothing stands against the wall, each its own width
     const butt = (axis, p, out, a, wd, dp) => {
       wallBox(axis, p, -out, dp, a - wd / 2, a + wd / 2, 0, STR - 0.3, 'block', { uv: 2 });
@@ -334,17 +347,16 @@
     for (const [k, a, wd, dp] of BUTT) butt(k[0], H[k], k === 'z1' || k === 'x1' ? 1 : -1, a, wd, dp);
     // -- the ceiling: raw rock hanging lower here and higher there
     {
-      const nx = 6, nz = 5;
+      const nx = 8, nz = 6;
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
         const x0 = H.x0 - TS + i * (H.x1 - H.x0 + 2 * TS) / nx, x1 = x0 + (H.x1 - H.x0 + 2 * TS) / nx, z0 = H.z0 - T + j * (H.z1 - H.z0 + T + TS) / nz, z1 = z0 + (H.z1 - H.z0 + T + TS) / nz;
         const yb = H.h - 0.12 + hs(i, j, 7) * 0.55 + (Math.abs(x0 + x1) < 8 && j === 0 ? 0.3 : 0), k = 0.78 + hs(i, j, 8) * 0.2;
         box('rock', x0, yb, z0, x1, H.h + 1.6, z1, { uv: 3.2, tint: [k, k * 0.96, k * 0.92] });
       }
-      // ribs of harder rock left standing across it
-      box('rock', H.x0, H.h - 0.45, -4.2, H.x1, H.h + 0.2, -3.1, { uv: 3, tint: [0.72, 0.69, 0.66] });
-      box('rock', -6.6, H.h - 0.3, H.z0, -5.4, H.h + 0.2, H.z1, { uv: 3, tint: [0.75, 0.72, 0.68] });
-      box('rock', H.x0, H.h - 0.38, 6.4, H.x1, H.h + 0.2, 7.3, { uv: 3, tint: [0.7, 0.67, 0.64] });
+      // a rib of harder rock left standing across it, over the middle
+      box('rock', H.x0, H.h - 0.5, -0.7, H.x1, H.h + 0.2, 0.6, { uv: 3, tint: [0.72, 0.69, 0.66] });
     }
+    buildRoof(w, B, A, box);
     buildMouth(w, B, A, box, plate, lg, sh);
     buildShaft(w, B, A, box, lg, sh);
     buildSouth(w, B, A, box, plate);
@@ -566,81 +578,128 @@
   }
 
   // the range's distance boards: the nearest one's size, the height of its foot, how far its near edge keeps off the lane's side.
-  // rangeBoard(R, tx, i): the one beside the i-th target at tx, bigger the farther it is (it is read from the line), the 1st and 3rd on
-  // the north side and the 2nd on the south (so that from the line none stands in front of another): its middle, size, turn about y
-  // (its face to the middle of the firing line)
-  const RANGE_BOARD = { w: 1.7, h: 0.96, foot: 0.88, side: 0.3 };
+  // rangeBoard(R, tx, i): the one beside the i-th target at tx, bigger the farther it is (it is read from the line), each on the south
+  // side of the gallery (the north side has the rail of the target that comes at you): its middle, size, turn about y (its face to the
+  // middle of the firing line)
+  const RANGE_BOARD = { w: 1.7, h: 0.96, foot: 0.88, side: 0.45 };
   const rangeBoard = (R, tx, i) => {
-    const k = clamp(1 + (tx - R.line - 10) / 30 * 0.5, 1, 1.5), w = RANGE_BOARD.w * k, h = RANGE_BOARD.h * k, dz = RANGE_BOARD.side + w / 2;
-    const x = tx - 0.3, z = i % 2 ? R.z1 - dz : R.z0 + dz;
-    return { x, z, w, h, y: RANGE_BOARD.foot + h / 2, ry: Math.atan2(R.line - x, (R.z0 + R.z1) / 2 - z) };
+    const k = clamp(1 + (tx - R.line - 10) / 30 * 0.5, 1, 1.7), w = RANGE_BOARD.w * k, h = RANGE_BOARD.h * k, dz = RANGE_BOARD.side + w / 2;
+    const x = tx - 0.3, z = R.z1 - dz;
+    void i;
+    return { x, z, w, h, y: RANGE_BOARD.foot + h / 2, ry: Math.atan2(R.line - x, R.zm - z) };
   };
-  // the range: through the east wall, a gallery cut in the rock and held up by timber sets; a deck of planks at the firing line,
-  // boards with the distances, a berm of sandbags behind each target, a backstop of baulks at the end, lamps over the line and targets
+  // the tie beams' underside in the range (the trusses), and the rails the moving targets ride
+  const rangeTie = (R) => R.h - 2.1;
+  // the range: a long gallery of its own, not dressed like the hall - raw rock cut square, a roof of oak trusses on posts down both
+  // sides; at its near end a deck of planks with booths (a counter at the line in each, screens between them behind you), boards with
+  // the distances, a berm of sandbags behind each target that stands, rails for the targets that move (one across the lanes, one along the
+  // north side toward the line, one hung under the trusses), a backstop of baulks and sand at the far end, lamps over the booths and the
+  // targets
   function buildRange(w, B, A, box, plate) {
-    const H = A.hall, R = A.range, gx = H.x1 + 0.6, rh = R.h, M = LL.mats();
-    // the mouth in the hall's wall: quoined jambs, an oak lintel with iron straps
+    const H = A.hall, R = A.range, gx = H.x1 + 0.6, rh = R.h, TIE = rangeTie(R), bo = R.booths, M = LL.mats();
+    // the mouth in the hall's wall: quoined jambs, an oak lintel with iron straps; on the range's side a frame of oak round it
+    const lt = R.gh - 0.4;
     for (const [za, zb] of [[R.gz0 - 0.6, R.gz0], [R.gz1, R.gz1 + 0.6]]) {
       let y = 0, i = 0;
-      while (y < 3.79) { const hh = Math.min(3.8 - y, 0.68 + hs(i, za, 7) * 0.24), pr = i % 2 ? 0.22 : 0.32, k = 0.9 + hs(i, za, 8) * 0.12; box('block', H.x1 - pr, y, za, gx, y + hh, zb, { uv: 1.6, tint: [k, k * 0.97, k * 0.93] }); y += hh; i++; }
+      while (y < lt - 0.01) { const hh = Math.min(lt - y, 0.68 + hs(i, za, 7) * 0.24), pr = i % 2 ? 0.22 : 0.32, k = 0.9 + hs(i, za, 8) * 0.12; box('block', H.x1 - pr, y, za, gx, y + hh, zb, { uv: 1.6, tint: [k, k * 0.97, k * 0.93] }); y += hh; i++; }
     }
-    box('woodDark', H.x1 - 0.36, 3.8, R.gz0 - 0.7, gx + 0.2, 4.32, R.gz1 + 0.7, { uv: 1.3, tint: [0.82, 0.75, 0.68] });
-    for (const z of [R.gz0 - 0.35, (R.gz0 + R.gz1) / 2, R.gz1 + 0.35]) box('iron', H.x1 - 0.375, 3.78, z - 0.05, H.x1 - 0.355, 4.34, z + 0.05, { uv: 1, tint: [0.42, 0.4, 0.37], grad: false });
+    box('woodDark', H.x1 - 0.36, lt, R.gz0 - 0.7, gx + 0.2, lt + 0.52, R.gz1 + 0.7, { uv: 1.3, tint: [0.82, 0.75, 0.68] });
+    for (const z of [R.gz0 - 0.35, (R.gz0 + R.gz1) / 2, R.gz1 + 0.35]) box('iron', H.x1 - 0.375, lt - 0.02, z - 0.05, H.x1 - 0.355, lt + 0.54, z + 0.05, { uv: 1, tint: [0.42, 0.4, 0.37], grad: false });
     box('trim', H.x1, 0, R.gz0, gx, 0.012, R.gz1, { uv: 1.4 });
-    // the floor: beaten earth; under the deck it is a hand lower
-    const dx1 = R.line + 1.2;
+    for (const z of [R.gz0 - 0.32, R.gz1 + 0.32]) box('woodDark', gx, 0, z - 0.16, gx + 0.26, lt + 0.3, z + 0.16, { uv: 1.3, tint: [0.66, 0.6, 0.52] });
+    box('woodDark', gx, lt + 0.3, R.gz0 - 0.5, gx + 0.3, lt + 0.72, R.gz1 + 0.5, { uv: 1.3, tint: [0.62, 0.56, 0.48] });
+    // the deck: planks across the gallery, flush with the hall's floor, as far as a little past the counters
+    const dx1 = bo.x1 + 0.5;
     box('earth', gx, -0.5, R.z0 - 0.7, dx1, -0.06, R.z1 + 0.7, { uv: 2.5, grad: false });
-    for (let x = dx1, i = 0; x < R.x1 + 0.7; i++) { const len = Math.min(R.x1 + 0.7 - x, 7 + hs(i, 4) * 5), k = 0.86 + hs(i, 5) * 0.16; box('earth', x, -0.5, R.z0 - 0.7, x + len, 0, R.z1 + 0.7, { uv: 2.6, tint: [k, k * 0.96, k * 0.9], grad: false }); x += len; }
-    // the deck: planks across the gallery, flush with the hall's floor, the firing line painted on it
     for (let x = gx, i = 0; x < dx1 - 0.01; i++) {
       const wd = Math.min(dx1 - x, 0.23 + hs(i, 6) * 0.04), k = 0.8 + hs(i, 7) * 0.22;
       box('woodDark', x + 0.006, -0.06, R.z0, x + wd - 0.006, 0, R.z1, { uv: 1.2, tint: [k * 0.86, k * 0.8, k * 0.72], grad: false });
       x += wd;
     }
-    box('bone', R.line - 0.05, 0, R.z0 + 0.15, R.line + 0.05, 0.003, R.z1 - 0.15, { uv: 1, tint: [0.62, 0.52, 0.32], grad: false });
-    // the rock of its sides and roof: low down it stands back to the line of the colliders, higher up it is rougher
+    // (the deck's edge: a sill of oak)
+    box('woodDark', dx1 - 0.14, -0.06, R.z0, dx1, 0.02, R.z1, { uv: 1.2, tint: [0.55, 0.5, 0.44] });
+    // the field: sand raked over beaten earth, in reaches of their own shade
+    for (let x = dx1, i = 0; x < R.x1 + 0.7; i++) { const len = Math.min(R.x1 + 0.7 - x, 6 + hs(i, 4) * 5), k = 0.9 + hs(i, 5) * 0.14; box('earth', x, -0.5, R.z0 - 0.7, x + len, 0, R.z1 + 0.7, { uv: 2.6, tint: [k * 1.08, k * 1.0, k * 0.86], grad: false }); x += len; }
+    // the lanes: faint lines of lime along the field from each booth's middle
+    for (const [z0, z1] of bo.at) { const z = (z0 + z1) / 2; box('bone', dx1, 0, z - 0.03, R.x1 - 1, 0.003, z + 0.03, { uv: 1, tint: [0.42, 0.38, 0.3], grad: false }); }
+    // the rock of its sides and roof: square-cut low down (to the line of the colliders), rougher higher up; the end wall
     for (const [zz, out, seed] of [[R.z0, -1, 21], [R.z1, 1, 22]]) {
       for (let x = gx, i = 0; x < R.x1 + 0.6; i++) {
-        const len = Math.min(R.x1 + 0.6 - x, 2.4 + hs(i, seed) * 2.4), k = 0.78 + hs(i, seed, 2) * 0.2;
-        box('rock', x, 0, zz - out * hs(i, seed, 3) * 0.05, x + len, 2.9, zz + out * 1.0, { uv: 3, tint: [k, k * 0.96, k * 0.92] });
-        box('rock', x, 2.9, zz - out * hs(i, seed, 4) * 0.32, x + len, rh + 0.8, zz + out * 1.0, { uv: 3, tint: [k * 0.95, k * 0.91, k * 0.87] });
+        const len = Math.min(R.x1 + 0.6 - x, 2.4 + hs(i, seed) * 2.4), k = 0.74 + hs(i, seed, 2) * 0.2;
+        box('rock', x, 0, zz - out * hs(i, seed, 3) * 0.04, x + len, 3.2, zz + out * 1.0, { uv: 3, tint: [k, k * 0.95, k * 0.9] });
+        box('rock', x, 3.2, zz - out * (0.08 + hs(i, seed, 4) * 0.3), x + len, rh + 0.8, zz + out * 1.0, { uv: 3, tint: [k * 0.94, k * 0.9, k * 0.86] });
         x += len;
       }
+      // (the deck's walls lined with planks to the height of a man and a half)
+      for (let x = gx, i = 0; x < dx1 - 0.3; i++) { const wd = Math.min(dx1 - 0.3 - x, 0.3 + hs(i, seed, 9) * 0.06), k = 0.72 + hs(i, seed, 8) * 0.2; box('woodDark', x + 0.008, 0, zz - out * 0.07, x + wd - 0.008, 2.7, zz, { uv: 1.2, tint: [k * 0.86, k * 0.8, k * 0.72], grad: false }); x += wd; }
+      box('woodDark', gx, 2.7, zz - out * 0.12, dx1 - 0.3, 2.86, zz, { uv: 1.2, tint: [0.58, 0.52, 0.46] });
     }
-    for (let x = gx, i = 0; x < R.x1 + 0.6; i++) { const len = Math.min(R.x1 + 0.6 - x, 3 + hs(i, 23) * 3), yb = rh - 0.05 + hs(i, 24) * 0.45, k = 0.7 + hs(i, 25) * 0.18; box('rock', x, yb, R.z0 - 1, x + len, rh + 1.6, R.z1 + 1, { uv: 3.2, tint: [k, k * 0.96, k * 0.92] }); x += len; }
+    for (let x = gx, i = 0; x < R.x1 + 0.6; i++) { const len = Math.min(R.x1 + 0.6 - x, 3 + hs(i, 23) * 3), yb = rh - 0.05 + hs(i, 24) * 0.45, k = 0.66 + hs(i, 25) * 0.18; box('rock', x, yb, R.z0 - 1, x + len, rh + 1.6, R.z1 + 1, { uv: 3.2, tint: [k, k * 0.96, k * 0.92] }); x += len; }
     box('rock', R.x1 + 0.6, 0, R.z0 - 1, R.x1 + 1.6, rh + 1.6, R.z1 + 1, { uv: 3, tint: [0.7, 0.67, 0.63] });
-    // timber sets: a post at each side let into the rock, a cap across, boards laid over the caps
-    const sets = [21.3, 26.2, 31.4, 36.1, 41.2, 46.5, 51.3, 55.6].filter((x) => x > dx1 + 1 && x < R.x1 - 1.5);
-    for (let i = 0; i < sets.length; i++) {
-      const x = sets[i], k = 0.72 + hs(i, 26) * 0.18, lean = (hs(i, 27) - 0.5) * 0.02;
-      for (const [za, zb] of [[R.z0 - 0.26, R.z0 + 0.06], [R.z1 - 0.06, R.z1 + 0.26]]) B.geo('woodDark', G.Props.PG.cbox, M4(x, (rh - 0.42) / 2, (za + zb) / 2, [0.3, rh - 0.42, zb - za], 0, 0, lean), { tint: [k, k * 0.94, k * 0.88] });
-      box('woodDark', x - 0.17, rh - 0.44, R.z0 - 0.3, x + 0.17, rh, R.z1 + 0.3, { uv: 1.4, tint: [k * 0.95, k * 0.9, k * 0.84] });
-      for (const z of [R.z0 + 0.16, R.z1 - 0.16]) B.geo('woodDark', G.Props.PG.box, M4(x, rh - 0.66, z + (z < R.z0 + 1 ? 0.06 : -0.06), [0.22, 0.45, 0.06], 0.0, 0, 0), { tint: [k * 0.8, k * 0.75, k * 0.7] });
-      if (i + 1 < sets.length) for (let j = 0; j < 7; j++) { const z = R.z0 + 0.3 + j * (R.z1 - R.z0 - 0.6) / 6; box('wood', x + 0.17, rh, z - 0.11, sets[i + 1] - 0.17, rh + 0.07, z + 0.11, { uv: 1.2, tint: [0.62 + hs(i, j) * 0.15, 0.56, 0.48] }); }
+    // the trusses: a post up each side on a stone pad, a tie beam across, rafters up to a ridge under the rock, a king post and its struts;
+    // purlins along the gallery from truss to truss, the rock over them
+    const ts = R.trusses.filter((x) => x > gx + 1 && x < R.x1), wdT = [], irT = [];
+    ts.forEach((x, i) => {
+      const k = 0.62 + hs(i, 26) * 0.16, ap = rh - 0.2;
+      for (const [zp, s2] of [[R.z0 + 0.16, 1], [R.z1 - 0.16, -1]]) {
+        box('block', x - 0.3, 0, zp - s2 * 0.16 - 0.22, x + 0.3, 0.3, zp - s2 * 0.16 + 0.22, { uv: 1.4, tint: [0.78, 0.75, 0.7] });
+        wdT.push(bx(0.32, TIE - 0.3, 0.3, x, 0.3 + (TIE - 0.3) / 2, zp));
+        wdT.push(rod([x, TIE - 1.3, zp], [x, TIE, zp + s2 * 1.1], 0.08, 6));
+      }
+      wdT.push(bx(0.34, 0.4, R.z1 - R.z0 + 0.5, x, TIE + 0.2, R.zm));
+      for (const s2 of [-1, 1]) wdT.push(rod([x, TIE + 0.38, R.zm + s2 * ((R.z1 - R.z0) / 2 + 0.1)], [x, ap, R.zm + s2 * 0.12], 0.13, 6));
+      wdT.push(bx(0.26, ap - TIE - 0.4, 0.26, x, (TIE + 0.4 + ap) / 2, R.zm));
+      for (const s2 of [-1, 1]) wdT.push(rod([x, TIE + 0.45, R.zm + s2 * 0.15], [x, TIE + 0.4 + (ap - TIE - 0.4) * 0.55, R.zm + s2 * (R.z1 - R.z0) * 0.27], 0.07, 6));
+      // (iron stirrups at the king post's foot, bolts through the tie beam's ends)
+      irT.push(bx(0.3, 0.5, 0.04, x, TIE + 0.25, R.zm - 0.15), bx(0.3, 0.5, 0.04, x, TIE + 0.25, R.zm + 0.15));
+      for (const z of [R.z0 + 0.16, R.z1 - 0.16]) irT.push(cy(0.04, 0.4, [x, TIE + 0.2, z], [0, 0, HX], 8));
+      if (i + 1 < ts.length) for (const f of [0.22, 0.52, 0.8]) for (const s2 of [-1, 1]) { const z = R.zm + s2 * f * (R.z1 - R.z0) / 2, y = TIE + 0.38 + (ap - TIE - 0.38) * (1 - f) + 0.18; box('woodDark', x + 0.15, y - 0.12, z - 0.1, ts[i + 1] - 0.15, y + 0.12, z + 0.1, { uv: 1.4, tint: [k * 0.9, k * 0.85, k * 0.78] }); }
+    });
+    B.geo('woodDark', boxUV(merge(wdT), 1.4), new THREE.Matrix4(), { tint: [0.6, 0.54, 0.47] });
+    B.geo('iron', boxUV(merge(irT), 2), new THREE.Matrix4(), { tint: [0.38, 0.36, 0.33] });
+    // the booths: a counter of oak at the line in each (a shelf under its top, a plate with its number on the front), the screens between
+    // them behind you (planks in a frame)
+    bo.at.forEach(([z0, z1], i) => {
+      const wd = [], k = 0.74 + hs(i, 41) * 0.12;
+      wd.push(cb(bo.x1 - bo.x0 + 0.16, 0.07, z1 - z0, 0.012, (bo.x0 + bo.x1) / 2, bo.h - 0.035, (z0 + z1) / 2));
+      wd.push(cb(0.05, bo.h - 0.07, z1 - z0 - 0.06, 0.01, bo.x1 - 0.03, (bo.h - 0.07) / 2, (z0 + z1) / 2));
+      for (const z of [z0 + 0.06, z1 - 0.06]) wd.push(cb(bo.x1 - bo.x0, bo.h - 0.07, 0.07, 0.01, (bo.x0 + bo.x1) / 2, (bo.h - 0.07) / 2, z));
+      wd.push(cb(bo.x1 - bo.x0 - 0.1, 0.04, z1 - z0 - 0.16, 0.008, (bo.x0 + bo.x1) / 2 - 0.02, 0.5, (z0 + z1) / 2));
+      B.geo('woodDark', boxUV(merge(wd), 1.3), new THREE.Matrix4(), { tint: [k * 0.9, k * 0.8, k * 0.68] });
+      const tex = canvasTex('lobby_booth' + (i + 1), 128, 96, (g, cw, ch) => { g.fillStyle = '#7a5e34'; g.fillRect(0, 0, cw, ch); g.strokeStyle = '#2e2010'; g.lineWidth = 5; g.strokeRect(5, 5, cw - 10, ch - 10); g.fillStyle = '#20160a'; g.font = FONT(64, 900); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), cw / 2, ch / 2 + 3); weather(g, cw, ch, 0.4, i + 40); });
+      w.deferred.push((grp) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.18), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.6 })); m.position.set(bo.x1 + 0.006, bo.h - 0.26, (z0 + z1) / 2); m.rotation.y = HX; grp.add(m); });
+      // (boxes of rounds and a spent cartridge or two on the counter)
+      B.geo('woodDark', boxUV(cb(0.26, 0.14, 0.4, 0.012, 0, 0.07, 0), 2), M4((bo.x0 + bo.x1) / 2 - 0.05, bo.h, z0 + 0.45 + hs(i, 43) * 0.3, 1, 0, 0.1 + hs(i, 44) * 0.3, 0), { tint: [0.42, 0.44, 0.36] });
+    });
+    for (const z of bo.walls) {
+      const fr = [], pl = [];
+      for (const x of [bo.wx0, bo.wx1]) fr.push(cb(0.1, bo.wh, 0.1, 0.012, x, bo.wh / 2, z));
+      fr.push(cb(bo.wx1 - bo.wx0 + 0.1, 0.08, 0.12, 0.01, (bo.wx0 + bo.wx1) / 2, bo.wh - 0.04, z));
+      for (let y = 0.12, j = 0; y < bo.wh - 0.12; j++) { const hh = Math.min(bo.wh - 0.1 - y, 0.2); pl.push(cb(bo.wx1 - bo.wx0 - 0.1, hh - 0.012, 0.05, 0.006, (bo.wx0 + bo.wx1) / 2, y + hh / 2, z + (hs(j, z) - 0.5) * 0.01)); y += hh; }
+      B.geo('woodDark', boxUV(merge(fr), 1.3), new THREE.Matrix4(), { tint: [0.6, 0.53, 0.46] });
+      B.geo('woodDark', boxUV(merge(pl), 1.3), new THREE.Matrix4(), { tint: [0.7, 0.62, 0.52] });
     }
-    // the backstop: baulks of timber laid one on another against the rock, iron dogs holding them
-    for (let j = 0; j < 9; j++) { const y = j * 0.36, k = 0.6 + hs(j, 28) * 0.2, dz = (hs(j, 29) - 0.5) * 0.3; box('woodDark', R.x1 - 0.55 + (j % 2) * 0.05, y, R.z0 - 0.1 + dz, R.x1 + 0.6, y + 0.35, R.z1 + 0.1 + dz, { uv: 1.4, tint: [k, k * 0.92, k * 0.85] }); }
-    for (const z of [R.z0 + 1.2, (R.z0 + R.z1) / 2, R.z1 - 1.2]) box('iron', R.x1 - 0.57, 0.1, z - 0.04, R.x1 - 0.55, 3.2, z + 0.04, { uv: 1, tint: [0.36, 0.34, 0.32], grad: false });
-    // a berm of sandbags behind each target, laid like bricks, bowed round it
+    // the backstop: baulks of timber laid one on another against the rock, iron dogs holding them, sand heaped at their foot
+    for (let j = 0; j < 12; j++) { const y = j * 0.36, k = 0.6 + hs(j, 28) * 0.2, dz = (hs(j, 29) - 0.5) * 0.3; box('woodDark', R.x1 - 0.55 + (j % 2) * 0.05, y, R.z0 - 0.1 + dz, R.x1 + 0.6, y + 0.35, R.z1 + 0.1 + dz, { uv: 1.4, tint: [k, k * 0.92, k * 0.85] }); }
+    for (let z = R.z0 + 1.2; z < R.z1 - 0.6; z += 3.4) box('iron', R.x1 - 0.57, 0.1, z - 0.04, R.x1 - 0.55, 4.2, z + 0.04, { uv: 1, tint: [0.36, 0.34, 0.32], grad: false });
+    for (let i = 0; i < 4; i++) box('earth', R.x1 - 0.55 - (4 - i) * 0.5, 0, R.z0 + 0.1, R.x1 - 0.55, 0.14 + i * 0.16, R.z1 - 0.1, { uv: 2.4, tint: [1.04, 0.96, 0.82], grad: false });
+    // a berm of sandbags behind each target that stands, laid like bricks, bowed round it (wider behind the big one)
     const sg = sandbagGeo();
     for (let t = 0; t < R.tx.length; t++) {
-      const tx = R.tx[t], bx0 = Math.min(tx + 1.0, R.x1 - 1.3);
-      // (each bag as it was thrown on: pushed out or in, turned, fatter or flatter; the top course short of a bag here and there, the
-      // ends of the courses slumped down off the ones under them)
-      for (let c = 0; c < 4; c++) {
-        const n = c < 2 ? 6 : c < 3 ? 5 : 4, deep = c < 2 ? 2 : 1, y = c * 0.182;
+      const tx = R.tx[t], tz = R.tz[t], big = R.forms[t] === 'big', bx0 = Math.min(tx + (big ? 1.3 : 1.0), R.x1 - 3.4);
+      for (let c = 0; c < (big ? 5 : 4); c++) {
+        const n = (c < 2 ? 6 : c < 3 ? 5 : 4) + (big ? 1 : 0), deep = c < 2 ? 2 : 1, y = c * 0.182;
         for (let d = 0; d < deep; d++) for (let i = 0; i < n; i++) {
           const j = hs(i, c * 3 + d, t), j2 = hs(i, c * 5 + d, t + 3), j3 = hs(i + 7, c, d + t * 2);
           if (c >= 2 && j3 < 0.18) continue;
-          const end = i === 0 ? -1 : i === n - 1 ? 1 : 0, zz = R.tz + (i - (n - 1) / 2) * 0.6 + (c % 2) * 0.3 - 0.15 + (j2 - 0.5) * 0.1, bow = 0.08 * Math.pow((zz - R.tz) / 1.6, 2);
+          const end = i === 0 ? -1 : i === n - 1 ? 1 : 0, zz = tz + (i - (n - 1) / 2) * 0.6 + (c % 2) * 0.3 - 0.15 + (j2 - 0.5) * 0.1, bow = 0.08 * Math.pow((zz - tz) / 1.6, 2);
           const sq = 0.9 + j * 0.2, sl = 0.92 + j2 * 0.16;
           B.geo('sack', sg, M4(bx0 + d * 0.38 + bow + (c >= 2 ? 0.18 : 0) + (j3 - 0.5) * 0.09, y - (end && c > 0 ? 0.035 : 0) - (1 - sq) * 0.05, zz, [1.04 - j * 0.08, sq, sl], (j - 0.5) * 0.08 + end * (c > 0 ? 0.16 : 0), HX + (j2 - 0.5) * 0.42, (hs(i, c, t + 7) - 0.5) * 0.12), { tint: [0.8 + j * 0.2, 0.75 + j * 0.17, 0.65 + j * 0.12] });
         }
       }
     }
-    // the distance boards (metres from the firing line): a board of planks on two posts beside each target, at a side of the lane and
-    // below the targets' own boards, turned to the middle of the firing line, the number painted large in lime; a line of lime across
-    // the floor at each target. (Seen from the line, none stands behind a target, its board or another: rangeBoard, FOOT)
+    // the distance boards (metres from the firing line): a board of planks on two posts beside each target that stands, turned to the
+    // middle of the firing line, the number painted large in lime; a line of lime across the floor at each
     for (let ti = 0; ti < R.tx.length; ti++) {
       const tx = R.tx[ti], d = Math.round(tx - R.line), q = rangeBoard(R, tx, ti), bw = q.w, bh = q.h, by = q.y;
       const tex = canvasTex('lobby_dist2_' + d, 512, 288, (g, cw, ch) => {
@@ -661,7 +720,6 @@
       B.geo('woodDark', boxUV(merge(pl), 1.4), mx, { tint: [0.5, 0.44, 0.38] });
       B.geo('woodDark', boxUV(merge(ps), 1.4), mx, { tint: [0.62, 0.55, 0.47] });
       B.geo('iron', boxUV(merge([-1, 1].map((sx) => cb(0.13, 0.05, 0.012, 0.003, sx * (bw / 2 - 0.16), by + bh * 0.2, -0.002))), 3), mx, { tint: [0.4, 0.37, 0.34] });
-      // (a sandbag over each post's foot)
       for (const sx of [-1, 1]) { const c = Math.cos(q.ry), s = Math.sin(q.ry), lx = sx * (bw / 2 - 0.16), lz = -0.09; B.geo('sack', sandbagGeo(), M4(q.x + lx * c + lz * s, 0, q.z - lx * s + lz * c, [0.9, 1, 0.9], 0, q.ry + HX + sx * 0.3, 0), { tint: [0.78, 0.72, 0.62] }); }
       w.deferred.push((grp) => {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(bw - 0.02, bh - 0.02), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88, color: 0xc4b8a4 }));
@@ -669,24 +727,46 @@
       });
       box('bone', tx - 0.06, 0, R.z0 + 0.25, tx + 0.06, 0.004, R.z1 - 0.25, { uv: 1, tint: [0.55, 0.47, 0.32], grad: false });
     }
-    // the wires from the lever stand along the south wall to each target, over pulleys on the posts
-    const lvp = R.levers.slice().sort((a, b) => b.z - a.z)[0] || { x: 16.8, z: -0.65 }, ws = [lvp.x, lvp.z], wy = 2.45;
-    for (const dz of [0, 0.07]) B.geo('iron', G.Props.PG.cyl8, M4((ws[0] + R.tx[R.tx.length - 1]) / 2, wy + dz * 0.6, R.z1 - 0.16 - dz, [0.0055, R.tx[R.tx.length - 1] - ws[0], 0.0055], 0, 0, HX), { tint: [0.5, 0.48, 0.45] });
-    for (const x of sets.concat(R.tx)) { B.geo('iron', G.Props.PG.cyl8, M4(x, wy + 0.02, R.z1 - 0.12, [0.05, 0.03, 0.05], HX), { tint: [0.4, 0.38, 0.35] }); box('iron', x - 0.015, wy + 0.02, R.z1 - 0.12, x + 0.015, wy + 0.3, R.z1 + 0.02, { uv: 1, tint: [0.38, 0.36, 0.33], grad: false }); }
-    // lamps: one over the firing line, one over each target (hooded, hung from the caps)
+    // the rails of the targets that move: on the floor, iron rails on oak sleepers (the one across the lanes, the one along the north
+    // side); under the trusses, a girder of riveted plate hung from each tie beam on rods
+    const railFloor = (x0, z0, x1, z1) => {
+      const along = Math.abs(x1 - x0) > Math.abs(z1 - z0), L0 = along ? Math.abs(x1 - x0) : Math.abs(z1 - z0), sl = [], rl = [];
+      for (let t = 0.3; t < L0; t += 0.62) { const x = along ? Math.min(x0, x1) + t : x0, z = along ? z0 : Math.min(z0, z1) + t; sl.push(along ? cb(0.2, 0.08, 1.1, 0.01, x, 0.04, z) : cb(1.1, 0.08, 0.2, 0.01, x, 0.04, z)); }
+      for (const s2 of [-0.36, 0.36]) rl.push(along ? bx(L0, 0.07, 0.05, (x0 + x1) / 2, 0.115, z0 + s2) : bx(0.05, 0.07, L0, x0 + s2, 0.115, (z0 + z1) / 2));
+      B.geo('woodDark', boxUV(merge(sl), 1.6), new THREE.Matrix4(), { tint: [0.5, 0.44, 0.38] });
+      B.geo('iron', boxUV(merge(rl), 2), new THREE.Matrix4(), { tint: [0.52, 0.5, 0.48] });
+      // (buffers of oak at the rail's ends)
+      for (const [x, z] of [[x0, z0], [x1, z1]]) B.geo('woodDark', boxUV(cb(along ? 0.24 : 1.0, 0.34, along ? 1.0 : 0.24, 0.02, 0, 0.17, 0), 2), M4(x + (along ? Math.sign(x - (x0 + x1) / 2) * 0.12 : 0), 0, z + (along ? 0 : Math.sign(z - (z0 + z1) / 2) * 0.12)), { tint: [0.6, 0.42, 0.3] });
+    };
+    for (const m of R.movers) {
+      if (m.kind === 'slide') railFloor(m.x, m.z0 - 0.9, m.x, m.z1 + 0.9);
+      else if (m.kind === 'come') railFloor(Math.max(m.x0, m.x1) + 0.9, m.z, Math.min(m.x0, m.x1) - 0.9, m.z);
+      else if (m.kind === 'fly') {
+        const a = Math.min(m.x0, m.x1) - 1.4, b = Math.max(m.x0, m.x1) + 1.4, y = m.y, ir = [];
+        ir.push(bx(b - a, 0.022, 0.2, (a + b) / 2, y + 0.011, m.z), bx(b - a, 0.022, 0.2, (a + b) / 2, y + 0.3, m.z), bx(b - a, 0.27, 0.028, (a + b) / 2, y + 0.155, m.z));
+        for (let x = a + 0.2; x < b; x += 0.4) ir.push(cy(0.014, 0.024, [x, y + 0.31, m.z - 0.07], null, 6), cy(0.014, 0.024, [x, y + 0.31, m.z + 0.07], null, 6));
+        for (const x of ts) if (x > a && x < b) ir.push(cy(0.026, TIE - y - 0.3, [x, (TIE + y + 0.3) / 2, m.z], null, 6), bx(0.12, 0.04, 0.28, x, y + 0.33, m.z));
+        for (const x of [a, b]) ir.push(bx(0.08, 0.36, 0.3, x, y + 0.1, m.z));
+        B.geo('iron', boxUV(merge(ir), 2), new THREE.Matrix4(), { tint: [0.44, 0.41, 0.38] });
+      }
+    }
+    // lamps: two over the booths, one by each target that stands, toward the gallery's middle so as to light the movers' lanes too (hooded, hung from the tie beams), the rest of the gallery in the dark
     const hood = hoodLampParts();
     const RL = (LL._rangeLights = []);
-    const lamp = (x, z, o, yy) => { const y = yy || rh - 1.05; lay3(B, hood, M4(x, y, z)); chainDown(B, x, rh, z, rh - y - 0.52, 0.035); w.addLight(x, y + 0.02, z, Object.assign({ flame: 0.22, intensity: 21, range: 14, prio: 0.6, color: '#ffc68e', fp: new THREE.Vector3(x, y + 0.18, z), card: 1, halo: 0.6 }, o)); const s = w.lightSources[w.lightSources.length - 1]; if (s) { s._range = true; RL.push(s); } };
-    lamp(R.line - 0.9, R.tz, { intensity: 15, range: 12 }, 3.35);
-    for (const tx of R.tx) lamp(tx - 1.4, R.tz - 0.4, {});
-    // an ammunition chest by the wall at the deck's back
-    G.Props.put(w, 'crate', gx + 0.55, 0, R.z0 + 0.5, 0.06, 0.72);
-    // the frame G.Lobby's board of the targets hangs in (it faces back to the line): a backing of planks, an iron edge, two chains
-    { const bd = R.board, bw = num(bd.w, 4.8) / 2 + 0.12, bh = num(bd.w, 4.8) * 0.095 + 0.1, x = num(bd.x, 21), y = num(bd.y, 4.6), z = num(bd.z, R.tz);
+    const lamp = (x0, z, o, yy) => { const x = ts.reduce((u, v) => (Math.abs(v - x0) < Math.abs(u - x0) ? v : u), ts[0]), y = yy || TIE - 1.2; lay3(B, hood, M4(x, y, z)); chainDown(B, x, TIE, z, TIE - y - 0.52, 0.035); w.addLight(x, y + 0.02, z, Object.assign({ flame: 0.22, intensity: 24, range: 16, prio: 0.6, color: '#ffc68e', fp: new THREE.Vector3(x, y + 0.18, z), card: 1, halo: 0.6 }, o)); const s = w.lightSources[w.lightSources.length - 1]; if (s) { s._range = true; RL.push(s); } };
+    for (const z of [R.zm - 4, R.zm + 4]) lamp(bo.wx1 + 0.4, z, { intensity: 15, range: 12 }, 3.6);
+    for (let t = 0; t < R.tx.length; t++) lamp(R.tx[t] - 1.5, (R.tz[t] + R.zm) / 2, { range: 18 });
+    // ammunition: crates stacked by the deck's back wall, a barrel of sand by the mouth
+    G.Props.put(w, 'crate', gx + 0.55, 0, R.z0 + 0.6, 0.06, 0.72); G.Props.put(w, 'crate', gx + 0.55, 0.72 * 0.985, R.z0 + 0.62, -0.1, 0.62);
+    G.Props.put(w, 'crate', gx + 0.5, 0, R.z1 - 0.6, -0.08, 0.7);
+    // the frame G.Lobby's board of the targets hangs in (it faces back to the line): a backing of planks, an iron edge, two chains up to
+    // the tie beam
+    { const bd = R.board, bw = num(bd.w, 4.8) / 2 + 0.12, bh = num(bd.w, 4.8) * 0.095 + 0.1, x = num(bd.x, 27.5), y = num(bd.y, 4.4), z = num(bd.z, R.zm);
       for (let i = 0, n = 4; i < n; i++) { const y0 = y - bh + i * (2 * bh / n), k = 0.5 + hs(i, 31) * 0.12; box('woodDark', x + 0.03, y0 + 0.004, z - bw, x + 0.09, y0 + 2 * bh / n - 0.004, z + bw, { uv: 1.2, tint: [k, k * 0.92, k * 0.85], grad: false }); }
       box('iron', x + 0.02, y + bh - 0.03, z - bw - 0.02, x + 0.1, y + bh + 0.03, z + bw + 0.02, { uv: 1, tint: [0.38, 0.36, 0.33], grad: false });
       box('iron', x + 0.02, y - bh - 0.03, z - bw - 0.02, x + 0.1, y - bh + 0.03, z + bw + 0.02, { uv: 1, tint: [0.38, 0.36, 0.33], grad: false });
-      for (const sz of [-1, 1]) { box('iron', x + 0.02, y - bh - 0.03, z + sz * bw - 0.03, x + 0.1, y + bh + 0.03, z + sz * bw + 0.03, { uv: 1, tint: [0.38, 0.36, 0.33], grad: false }); chainDown(B, x + 0.06, rh + 0.1, z + sz * (bw - 0.25), rh + 0.1 - (y + bh + 0.03), 0.03); } }
+      for (const sz of [-1, 1]) { box('iron', x + 0.02, y - bh - 0.03, z + sz * bw - 0.03, x + 0.1, y + bh + 0.03, z + sz * bw + 0.03, { uv: 1, tint: [0.38, 0.36, 0.33], grad: false }); chainDown(B, x + 0.06, TIE, z + sz * (bw - 0.25), TIE - (y + bh + 0.03), 0.03); } }
+    void plate; void M;
   }
   // the hall's pillars (G.Lobby's colliders stand there, pillarS square): a plinth, courses of dressed stone, a capital, a bolster of oak
   // under the rock, an iron band where the lamps' brackets would go
@@ -695,15 +775,16 @@
     A.pillars.forEach(([x, z], j) => {
       box('trim', x - s - 0.13, 0, z - s - 0.13, x + s + 0.13, 0.36, z + s + 0.13, { uv: 1.4 });
       box('trim', x - s - 0.06, 0.36, z - s - 0.06, x + s + 0.06, 0.48, z + s + 0.06, { uv: 1.4 });
-      for (let y = 0.48, i = 0; y < 5.86; i++) {
-        const hh = Math.min(5.86 - y, 0.62 + hs(i, j, 41) * 0.2), k = 0.88 + hs(i, j, 42) * 0.14, e = i % 2 ? 0 : 0.012;
+      for (let y = 0.48, i = 0; y < PCAP; i++) {
+        const hh = Math.min(PCAP - y, 0.62 + hs(i, j, 41) * 0.2), k = 0.88 + hs(i, j, 42) * 0.14, e = i % 2 ? 0 : 0.012;
         box('block', x - s - e, y + 0.006, z - s + e, x + s + e, y + hh - 0.006, z + s - e, { uv: 1.7, tint: [k, k * 0.97, k * 0.93] });
         y += hh;
       }
-      box('trim', x - s - 0.1, 5.86, z - s - 0.1, x + s + 0.1, 6.06, z + s + 0.1, { uv: 1.4 });
-      box('trim', x - s - 0.16, 6.06, z - s - 0.16, x + s + 0.16, 6.2, z + s + 0.16, { uv: 1.4 });
-      box('woodDark', x - s - 0.45, 6.2, z - 0.22, x + s + 0.45, H.h + 0.3, z + 0.22, { uv: 1.3, tint: [0.62, 0.56, 0.5] });
-      box('iron', x - s - 0.012, 3.1, z - s - 0.012, x + s + 0.012, 3.2, z + s + 0.012, { uv: 1, tint: [0.36, 0.34, 0.32], grad: false });
+      box('trim', x - s - 0.1, PCAP, z - s - 0.1, x + s + 0.1, PCAP + 0.2, z + s + 0.1, { uv: 1.4 });
+      box('trim', x - s - 0.18, PCAP + 0.2, z - s - 0.18, x + s + 0.18, PCAP + 0.34, z + s + 0.18, { uv: 1.4 });
+      // (the oak bolster across the capital, under the beam along the hall)
+      box('woodDark', x - 0.3, PCAP + 0.34, z - s - 0.5, x + 0.3, ROOF.y0, z + s + 0.5, { uv: 1.3, tint: [0.62, 0.56, 0.5] });
+      for (const y of [3.1, 6.2]) box('iron', x - s - 0.012, y, z - s - 0.012, x + s + 0.012, y + 0.1, z + s + 0.012, { uv: 1, tint: [0.36, 0.34, 0.32], grad: false });
     });
   }
   // a lantern under a wide iron hood that throws its light down
@@ -725,35 +806,69 @@
     return [part('woodDark', [tube([[0, 0.05, 0], [0, 0.6, 0.01], [0, 1.0, 0]], 0.018, 7, 6), tor(0.06, 0.012, [0, 1.07, 0], null, 5, 12)], 3, [0.95, 0.82, 0.66]), part('iron', [bl, back, cy(0.024, 0.12, [0, 0.03, 0], null, 8)], 3, [0.5, 0.47, 0.44])];
   });
 
+  // the cross beams' places along the hall (one over each row of pillars), and how far the south-west corner's stores are moved from where
+  // they were laid out (the hall's corner at -15, 12)
+  const CROSS = (A) => [...new Set(A.pillars.map((q) => q[1]))].sort((a, b) => a - b);
+  const SW = (A) => [A.hall.x0 + 15, A.hall.z1 - 12 + 0.4];
+  // the roof of oak: a beam along the hall over each row of pillars (on the pillars' bolsters), a cross beam over them at each row, their
+  // ends on stone corbels let into the walls; a post from each crossing up into the rock, braced; iron rods holding the cross beams up
+  // over the middle (the wheels hang from them)
+  function buildRoof(w, B, A, box) {
+    const H = A.hall, R = ROOF, xs = [...new Set(A.pillars.map((q) => q[0]))], zs = CROSS(A), wd = [], ir = [];
+    for (const x of xs) {
+      box('woodDark', x - R.w / 2, R.y0, H.z0 - 0.3, x + R.w / 2, R.y1, H.z1 + 0.3, { uv: 1.6, tint: [0.6, 0.54, 0.48] });
+      for (const zw of [H.z0, H.z1]) { const s2 = zw < 0 ? 1 : -1; box('trim', x - 0.42, R.y0 - 0.32, zw, x + 0.42, R.y0, zw + s2 * 0.62, { uv: 1.4 }); box('block', x - 0.36, R.y0 - 0.95, zw, x + 0.36, R.y0 - 0.32, zw + s2 * 0.46, { uv: 1.4 }); }
+    }
+    for (const z of zs) {
+      box('woodDark', H.x0 - 0.3, R.y1, z - R.w2 / 2, H.x1 + 0.3, R.y2, z + R.w2 / 2, { uv: 1.6, tint: [0.56, 0.5, 0.44] });
+      for (const xw of [H.x0, H.x1]) { const s2 = xw < 0 ? 1 : -1; box('trim', xw, R.y1 - 0.32, z - 0.4, xw + s2 * 0.62, R.y1, z + 0.4, { uv: 1.4 }); box('block', xw, R.y1 - 0.95, z - 0.34, xw + s2 * 0.46, R.y1 - 0.32, z + 0.34, { uv: 1.4 }); }
+      // (iron straps round the beam where it lies over the other, and the rods up to the rock over the middle)
+      for (const x of xs) ir.push(bx(0.08, R.y2 - R.y1 + 0.03, R.w2 + 0.03, x - R.w / 2 - 0.1, (R.y1 + R.y2) / 2, z), bx(0.08, R.y2 - R.y1 + 0.03, R.w2 + 0.03, x + R.w / 2 + 0.1, (R.y1 + R.y2) / 2, z));
+      for (const x of [-xs[xs.length - 1] / 2, 0, xs[xs.length - 1] / 2]) ir.push(cy(0.03, H.h + 0.2 - R.y1, [x, (H.h + 0.2 + R.y1) / 2, z], null, 6), bx(0.18, 0.05, R.w2 + 0.06, x, R.y1 - 0.02, z));
+      for (const x of xs) {
+        // (the post from the crossing into the rock, two braces from it out along the cross beam)
+        wd.push(bx(0.34, H.h + 0.25 - R.y2, 0.34, x, (H.h + 0.25 + R.y2) / 2, z));
+        for (const sx of [-1, 1]) wd.push(rod([x + sx * 0.12, R.y2 + 1.2, z], [x + sx * 1.5, R.y2 + 0.02, z], 0.09, 6));
+      }
+    }
+    B.geo('woodDark', boxUV(merge(wd), 1.4), new THREE.Matrix4(), { tint: [0.56, 0.5, 0.44] });
+    B.geo('iron', boxUV(merge(ir), 2), new THREE.Matrix4(), { tint: [0.38, 0.36, 0.33] });
+  }
+
   // the things of the hall that are not stations: the wheel of lanterns, hanging lanterns, stores in the corners, benches, tools
   function buildHallThings(w, B, A, box, plate) {
     const H = A.hall, L = lanternParts();
     // the wheel: an old cartwheel of iron hung by three chains from a ring, four lanterns on its rim
-    { const wx = 3.5, wz = -1.0, wy = 4.15, r = 1.0, ir = [];
-      ir.push(tor(r, 0.034, [0, 0, 0], [HX, 0, 0], 6, 40), tor(r - 0.06, 0.016, [0, 0.02, 0], [HX, 0, 0], 5, 40), cy(0.09, 0.2, [0, 0, 0], null, 12));
-      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; ir.push(rod([Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08], [Math.cos(a) * (r - 0.03), 0, Math.sin(a) * (r - 0.03)], 0.018, 6)); }
+    // the wheels: old cartwheels of iron hung by three chains from a ring, four lanterns on each rim, one under each cross beam over the
+    // middle of the hall
+    for (const wz of CROSS(A)) {
+      const wx = 0, wy = 5.6, r = 1.15, ir = [];
+      ir.push(tor(r, 0.036, [0, 0, 0], [HX, 0, 0], 6, 44), tor(r - 0.06, 0.017, [0, 0.02, 0], [HX, 0, 0], 5, 44), cy(0.1, 0.22, [0, 0, 0], null, 12));
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; ir.push(rod([Math.cos(a) * 0.09, 0, Math.sin(a) * 0.09], [Math.cos(a) * (r - 0.03), 0, Math.sin(a) * (r - 0.03)], 0.019, 6)); }
       lay3(B, [part('iron', ir, 2, [0.5, 0.47, 0.44])], M4(wx, wy, wz));
-      for (let i = 0; i < 4; i++) { const a = i * HX + 0.4; lay3(B, L, M4(wx + Math.cos(a) * r, wy + 0.03, wz + Math.sin(a) * r, 0.9)); }
-      for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + 1.2; chainLine(B, [wx + Math.cos(a) * (r - 0.02), wy, wz + Math.sin(a) * (r - 0.02)], [wx, wy + 1.25, wz], 0.03); }
-      lay3(B, [part('iron', tor(0.07, 0.014, [0, 0, 0], null, 5, 12), 3)], M4(wx, wy + 1.3, wz));
-      chainDown(B, wx, H.h + 0.3, wz, H.h + 0.3 - (wy + 1.36), 0.04);
-      w.addLight(wx, wy + 0.25, wz, { flame: 0, emit: false, intensity: 13, range: 19, prio: 1.5, color: '#ffa858', card: 1 }); }
-    // two lanterns hung on chains from the rock, each over a side of the hall: the west one between the armory and the merit table,
-    // the east one between the codex and the range's mouth (the few lights lit at once light the stations by these from afar)
-    for (const [x, z, y] of [[-11.3, 0.6, 3.95], [11.0, 3.4, 4.05]]) {
-      lay3(B, L, M4(x, y, z, 1.15)); chainDown(B, x, H.h + 0.3, z, H.h + 0.3 - (y + 0.5), 0.035);
-      w.addLight(x, y + 0.22, z, { flame: 0, emit: false, intensity: 10, range: 13, prio: 2.2, color: '#ffa452', card: 1, halo: 0.8 });
+      for (let i = 0; i < 4; i++) { const a = i * HX + 0.4; lay3(B, L, M4(wx + Math.cos(a) * r, wy + 0.03, wz + Math.sin(a) * r, 0.95)); }
+      for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + 1.2; chainLine(B, [wx + Math.cos(a) * (r - 0.02), wy, wz + Math.sin(a) * (r - 0.02)], [wx, wy + 1.35, wz], 0.03); }
+      lay3(B, [part('iron', tor(0.07, 0.014, [0, 0, 0], null, 5, 12), 3)], M4(wx, wy + 1.4, wz));
+      chainDown(B, wx, ROOF.y1, wz, ROOF.y1 - (wy + 1.46), 0.04);
+      w.addLight(wx, wy + 0.25, wz, { flame: 0, emit: false, intensity: 16, range: 23, prio: 1.5, color: '#ffa858', card: 1 });
+    }
+    // two lanterns hung on chains from the cross beams, each over a side of the hall: the west one between the class stands and the
+    // merit table, the east one between the codex and the range's mouth (the few lights lit at once light the stations by these from afar)
+    for (const [x, z, y] of [[-14.2, CROSS(A)[1], 4.2], [14.2, CROSS(A)[1], 4.3]]) {
+      lay3(B, L, M4(x, y, z, 1.2)); chainDown(B, x, ROOF.y1, z, ROOF.y1 - (y + 0.5), 0.035);
+      w.addLight(x, y + 0.22, z, { flame: 0, emit: false, intensity: 11, range: 15, prio: 2.2, color: '#ffa452', card: 1, halo: 0.8 });
     }
     // stores in the north-east corner: crates, barrels, a coil of rope, spare chain in a heap
-    G.Props.put(w, 'crate', 13.95, 0, -11.15, 0.08, 0.95); G.Props.put(w, 'crate', 13.9, 0.95 * 0.985, -11.1, -0.14, 0.8); G.Props.put(w, 'crate', 12.85, 0, -11.35, -0.05, 0.78);
-    lay3(B, barrelParts(), M4(14.25, 0, -9.85, 0.95, 0, 0.6)); lay3(B, barrelParts(), M4(13.55, 0, -9.45, 0.92, 0, 2.1));
-    lay3(B, coilParts(), M4(12.85, 0.78 * 0.985, -11.35, 0.85, 0, 0.9));
-    for (let i = 0; i < 26; i++) { const a = i * 0.9, rr = 0.05 + (i % 7) * 0.035; B.geo('iron', chainGeo(), M4(12.1 + Math.cos(a) * rr, 0.035 + (i > 13 ? 0.06 : 0), -11.55 + Math.sin(a) * rr * 0.8, [0.04, 0.04, 0.04], HX + (hs(i, 1) - 0.5) * 0.6, a, (hs(i, 2) - 0.5) * 0.5), { tint: [0.55, 0.5, 0.46] }); }
+    { const cx = H.x1 - 1.05, cz = H.z0 + 0.85, X = (x) => cx + x - 13.95, Z = (z) => cz + z + 11.15;
+      G.Props.put(w, 'crate', X(13.95), 0, Z(-11.15), 0.08, 0.95); G.Props.put(w, 'crate', X(13.9), 0.95 * 0.985, Z(-11.1), -0.14, 0.8); G.Props.put(w, 'crate', X(12.85), 0, Z(-11.35), -0.05, 0.78);
+      lay3(B, barrelParts(), M4(X(14.25), 0, Z(-9.85), 0.95, 0, 0.6)); lay3(B, barrelParts(), M4(X(13.55), 0, Z(-9.45), 0.92, 0, 2.1));
+      lay3(B, coilParts(), M4(X(12.85), 0.78 * 0.985, Z(-11.35), 0.85, 0, 0.9));
+      for (let i = 0; i < 26; i++) { const a = i * 0.9, rr = 0.05 + (i % 7) * 0.035; B.geo('iron', chainGeo(), M4(X(12.1) + Math.cos(a) * rr, 0.035 + (i > 13 ? 0.06 : 0), Z(-11.55) + Math.sin(a) * rr * 0.8, [0.04, 0.04, 0.04], HX + (hs(i, 1) - 0.5) * 0.6, a, (hs(i, 2) - 0.5) * 0.5), { tint: [0.55, 0.5, 0.46] }); } }
     // the south-west corner: sandbags in a stack, a crate, picks and a shovel against the wall
-    { const sg = sandbagGeo();
-      for (let c = 0; c < 4; c++) for (let i = 0; i < 4 - c; i++) for (let d = 0; d < 2; d++) { const j = hs(i, c, d); B.geo('sack', sg, M4(-14.55 + d * 0.38 + c * 0.04, c * 0.19, 10.0 + (i - (3 - c) / 2) * 0.62 + (c % 2) * 0.1, [1, 0.95 + j * 0.1, 1], (j - 0.5) * 0.05, HX + (j - 0.5) * 0.18, 0), { tint: [0.86 + j * 0.15, 0.8 + j * 0.13, 0.7 + j * 0.1] }); }
-      G.Props.put(w, 'crate', -13.2, 0, 11.35, 0.3, 0.75);
-      lay3(B, pickParts(), M4(-14.82, 0, 8.55, 1, 0.0, 0, 0.3)); lay3(B, pickParts(), M4(-14.8, 0, 8.95, 1, 0.05, 0.4, 0.27)); lay3(B, shovelParts(), M4(-14.85, 0, 9.3, 1, -0.02, HX, -0.28)); }
+    { const sg = sandbagGeo(), X = (x) => x + SW(A)[0], Z = (z) => z + SW(A)[1];
+      for (let c = 0; c < 4; c++) for (let i = 0; i < 4 - c; i++) for (let d = 0; d < 2; d++) { const j = hs(i, c, d); B.geo('sack', sg, M4(X(-14.55) + d * 0.38 + c * 0.04, c * 0.19, Z(10.0) + (i - (3 - c) / 2) * 0.62 + (c % 2) * 0.1, [1, 0.95 + j * 0.1, 1], (j - 0.5) * 0.05, HX + (j - 0.5) * 0.18, 0), { tint: [0.86 + j * 0.15, 0.8 + j * 0.13, 0.7 + j * 0.1] }); }
+      G.Props.put(w, 'crate', X(-13.2), 0, Z(11.35), 0.3, 0.75);
+      lay3(B, pickParts(), M4(X(-14.82), 0, Z(8.55), 1, 0.0, 0, 0.3)); lay3(B, pickParts(), M4(X(-14.8), 0, Z(8.95), 1, 0.05, 0.4, 0.27)); lay3(B, shovelParts(), M4(X(-14.85), 0, Z(9.3), 1, -0.02, HX, -0.28)); }
     // the north wall east of the winch: tools on pegs, a coil of rope on a hook
     for (let i = 0; i < 4; i++) B.geo('woodDark', G.Props.PG.cyl8, M4(10.7 + i * 0.42, 1.78, H.z0 + 0.09, [0.022, 0.18, 0.022], HX), { tint: [0.7, 0.62, 0.52] });
     box('woodDark', 10.4, 1.68, H.z0, 12.2, 1.86, H.z0 + 0.05, { uv: 1, tint: [0.6, 0.54, 0.48] });
@@ -763,11 +878,11 @@
     G.Props.put(w, 'bench', -4.2, 0, H.z1 - 0.45, 0, 1, { sx: 0.7, sy: 1, sz: 1 });
     lay3(B, barrelParts(), M4(4.05, 0, H.z1 - 0.48, 0.85, 0, 1.3));
     // iron rings let into the walls, a chain in a loop from two of them
-    for (const [x, z, ry] of [[-15, -6.2, HX], [-15, 6.4, HX], [15, 4.1, -HX], [-11.6, 12, Math.PI]]) lay3(B, [part('iron', [tor(0.07, 0.013, [0, -0.07, 0.03], null, 5, 12), cy(0.032, 0.05, [0, 0, 0.02], [HX, 0, 0], 8)], 3, [0.5, 0.46, 0.42])], M4(x, 1.9, z, 1, 0, ry, 0));
+    for (const [x, z, ry] of [[H.x0, -8.5, HX], [H.x0, 5.2, HX], [H.x1, 4.6, -HX], [-12.6, H.z1, Math.PI]]) lay3(B, [part('iron', [tor(0.07, 0.013, [0, -0.07, 0.03], null, 5, 12), cy(0.032, 0.05, [0, 0, 0.02], [HX, 0, 0], 8)], 3, [0.5, 0.46, 0.42])], M4(x, 1.9, z, 1, 0, ry, 0));
   }
 
   // the rods the banners of the cleared difficulties hang from (banners(): the cloths), north wall, west of the stele
-  const BAN = { xs: [-13.1, -11.05, -8.95, -6.9], y: 4.32, len: 2.0 };
+  const BAN = { xs: [-16.2, -14.15, -12.1, -10.05], y: 4.6, len: 2.2 };
   function banners0(w, B, A, box) {
     const z = A.hall.z0, D = ['easy', 'normal', 'hard', 'extra'];
     for (let i = 0; i < BAN.xs.length; i++) {
@@ -1074,7 +1189,7 @@
   // a gun of the game stood on its butt (barrel up, its side to -z), sized to len; out: where its meshes go
   const DULL = new Map();
   const standGun =(out, arch, x, y, z, len, lean, flat) => {
-    const all = G.WEAPONS || Object.values(G.WEAPON_BY_ID || {}), def = all.find((d) => d.arch === arch && d.rarity === 'common') || all.find((d) => d.arch === arch);
+    const all = G.WEAPONS || Object.values(G.WEAPON_BY_ID || {}), def = typeof arch === 'object' ? arch : all.find((d) => d.arch === arch && d.rarity === 'common') || all.find((d) => d.arch === arch);
     if (!def || !G.weapons || !G.weapons.displayModel) return null;
     let m; try { m = G.weapons.displayModel(def, {}); } catch (e) { return null; }
     // (its muzzle is to -z: turned up on its butt, or laid on its side with the muzzle to -x; then sized, its foot put at the pivot,
@@ -1105,62 +1220,127 @@
     out.add(h);
     return h;
   };
+  // -- the class stands (クラス選びの台): an alcove of dressed stone in the wall - two piers, a lintel with the place's name cut into an
+  // iron plate on it - and in it a stand of oak for each class on a low dais, each dressed in the class's gear (a cuirass, a cloak, a
+  // helm, a shield, a blade or a staff), the class's own gun stood beside it, the class's banner over it on the wall, its name painted
+  // on the cloth. The class worn is marked: its banner lit and a glow on the dais at its foot (userData.setCur(id)). Its back to the wall
+  // at z = +1.5
+  const ARM = { zb: 1.5, n: 7, dx: 1.0, z: 0.78, yk: 1.4, pier: 3.75, lint: 4.3, dais: 0.16 };
+  const CLASS_GEAR = {
+    soldier: { cuirass: [0.74, 0.72, 0.7], helm: 1 },
+    assault: { cuirass: [0.6, 0.52, 0.46] },
+    sniper: { cape: [0.34, 0.38, 0.3] },
+    blade: { cuirass: [0.82, 0.8, 0.78], sword: 1 },
+    heavy: { cuirass: [0.56, 0.55, 0.54], helm: 1, shield: 1 },
+    mage: { cape: [0.3, 0.22, 0.4], staff: 1 },
+    grenadier: { cuirass: [0.62, 0.6, 0.5], pouch: 1 },
+  };
+  // a class's banner: the cloth in the class's colour, darkened and worn, its name across it, a band of old gold at the head and the hem
+  const classBannerTex = (c) => canvasTex('lobby_clsban_' + c.id, 192, 384, (g, w, h) => {
+    const col = new THREE.Color(c.col || '#887766'), dk = col.clone().lerp(new THREE.Color('#5a4838'), 0.4).multiplyScalar(0.46), hex = '#' + dk.getHexString();
+    g.fillStyle = hex; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 3) { g.fillStyle = 'rgba(0,0,0,' + (0.04 + hs(y, c.id.length) * 0.05) + ')'; g.fillRect(0, y, w, 1); }
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0.3)'); gr.addColorStop(0.2, 'rgba(0,0,0,0)'); gr.addColorStop(0.85, 'rgba(0,0,0,0.12)'); gr.addColorStop(1, 'rgba(0,0,0,0.5)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const gold = '#b8975a'; g.strokeStyle = gold; g.lineWidth = 5; g.strokeRect(10, 8, w - 20, h - 46); g.lineWidth = 1.5; g.strokeRect(18, 16, w - 36, h - 62);
+    // (the name down the cloth, a letter under another)
+    const nm = [...c.name], fs = Math.min(64, Math.floor((h - 120) / Math.max(2, nm.length)));
+    g.fillStyle = '#e8d6a8'; g.font = FONT(fs, 800); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = 'rgba(0,0,0,0.8)'; g.shadowBlur = 6;
+    const y0 = (h - 38) / 2 - (nm.length - 1) * fs * 0.55;
+    nm.forEach((ch, i) => g.fillText(ch, w / 2, y0 + i * fs * 1.1));
+    g.shadowBlur = 0;
+    // (a swallowtail cut out of the hem)
+    g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(w * 0.28, h); g.lineTo(w / 2, h - 30); g.lineTo(w * 0.72, h); g.fill(); g.globalCompositeOperation = 'source-over';
+    weather(g, w, h, 0.22, c.id.length * 7 + 3);
+  });
+  // the plate on the lintel: the place's name cut in, gilded, on dark iron
+  const armPlateTex = (name) => canvasTex('lobby_armplate_' + name, 1024, 160, (g, w, h) => {
+    g.fillStyle = '#26221e'; g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,240,210,0.08)'); gr.addColorStop(1, 'rgba(0,0,0,0.35)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#8a7446'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
+    g.font = FONT(92, 800); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillText(name, w / 2 + 3, h / 2 + 5);
+    g.fillStyle = '#d2b06a'; g.fillText(name, w / 2, h / 2 + 2);
+    for (const x of [34, w - 34]) { g.fillStyle = '#6a5a3a'; g.beginPath(); g.arc(x, h / 2, 9, 0, TAU); g.fill(); }
+    weather(g, w, h, 0.35, 11);
+  });
   ST.armory = function () {
-    const root = new THREE.Group(), B = new G.Batch(), lights = [], wd = [], ir = [];
-    const zb = 1.5;   // the wall behind
-    for (const x of [-1.3, 0.02, 1.32]) wd.push(cb(0.11, 2.16, 0.11, 0.015, x, 1.08, zb - 0.2));
-    wd.push(cb(2.78, 0.1, 0.4, 0.02, 0, 0.05, zb - 0.32), cb(2.7, 0.1, 0.26, 0.016, 0, 0.46, zb - 0.27), cb(2.7, 0.09, 0.14, 0.014, 0, 1.46, zb - 0.2));
-    wd.push(cb(2.9, 0.1, 0.24, 0.02, 0, 2.2, zb - 0.2), cb(2.7, 0.04, 0.32, 0.01, 0, 1.92, zb - 0.27), cb(2.7, 0.07, 0.04, 0.01, 0, 1.97, zb - 0.43));
-    for (let i = 0; i < 9; i++) { const x = -1.2 + i * 0.3; wd.push(cb(0.04, 0.05, 0.14, 0.008, x, 1.5, zb - 0.32)); }
-    B.geo('woodDark', boxUV(merge(wd), 1.2), new THREE.Matrix4(), { tint: [0.6, 0.54, 0.5] });
-    for (const x of [-1.3, 0.02, 1.32]) ir.push(bx(0.13, 0.03, 0.015, x, 2.05, zb - 0.27), bx(0.13, 0.03, 0.015, x, 0.35, zb - 0.27));
-    // boxes of rounds at the west end, one open
-    for (const [x, y, zz, ry] of [[-1.95, 0, 0.95, 0.06], [-1.92, 0.3, 0.98, -0.12], [-2.05, 0, 0.42, 0.3]]) {
-      B.geo('woodDark', boxUV(cb(0.5, 0.29, 0.32, 0.015, 0, 0.145, 0), 2), M4(x, y, zz, 1, 0, ry, 0), { tint: [0.42, 0.44, 0.36] });
-      B.geo('iron', boxUV(merge([bx(0.52, 0.03, 0.34, 0, 0.03, 0), bx(0.52, 0.03, 0.34, 0, 0.26, 0), cy(0.012, 0.16, [0.26, 0.2, 0], [HX, 0, 0], 5)]), 2), M4(x, y, zz, 1, 0, ry, 0), { tint: [0.36, 0.34, 0.32] });
+    const root = new THREE.Group(), B = new G.Batch(), lights = [], A = ARM, zb = A.zb;
+    const LIST = (G.Classes && G.Classes.LIST) || [];
+    const name = (G.Lobby && G.Lobby.LAYOUT && G.Lobby.LAYOUT.stations.armory && G.Lobby.LAYOUT.stations.armory.name) || '';
+    const xOf = (i) => (A.n - 1) / 2 * A.dx - i * A.dx;
+    // the alcove: the piers (a plinth, courses of dressed stone, a cap), the lintel, the dais of flags with a kerb
+    for (const sx of [-1, 1]) {
+      const x0 = sx * A.pier - 0.25, x1 = sx * A.pier + 0.25;
+      B.box('trim', x0 - 0.06, 0, 0.84, x1 + 0.06, 0.42, zb, { uv: 1.4 });
+      for (let y = 0.42, i = 0; y < A.lint - 0.01; i++) { const hh = Math.min(A.lint - y, 0.62 + hs(i, sx, 51) * 0.18), k = 0.88 + hs(i, sx, 52) * 0.12, e = i % 2 ? 0.03 : 0; B.box('block', x0 - e, y, 0.9 - e, x1 + e, y + hh, zb, { uv: 1.6, tint: [k, k * 0.97, k * 0.93] }); y += hh; }
     }
-    { const rounds = []; for (let i = 0; i < 18; i++) rounds.push(cy(0.012, 0.07, [-0.2 + (i % 6) * 0.07, 0.62, -0.1 + Math.floor(i / 6) * 0.07], null, 6)); B.geo('brass', boxUV(merge(rounds), 4), M4(-1.95 + 0.0, 0, 0.95, 1, 0, 0.06, 0), { tint: [0.9, 0.75, 0.5] }); }
-    // the armour stand, a tree of oak that reads as one and not as a man: a square platform on four feet, braces up to a post, a
-    // shoulder yoke wider than the cuirass with turned knobs at its ends, a waist bar under it, the post's bare top over the neck.
-    // The cuirass hangs on the yoke, a sword belt from one knob; the helm sits on the platform at the post's foot; the kite shield
-    // stands on its point against the wall beside it (FOOT.armory: the stand, its yoke, the shield)
-    const ax = 2.05, az = 0.92, pt0 = 0.1, yk = 1.4;
-    wd.length = 0;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) wd.push(cb(0.09, 0.05, 0.09, 0.01, ax + sx * 0.25, 0.025, az + sz * 0.25));
-    wd.push(cb(0.62, 0.05, 0.62, 0.012, ax, 0.075, az), cb(0.5, 0.012, 0.5, 0.004, ax, 0.104, az));
-    wd.push(cb(0.075, 1.5 - pt0, 0.075, 0.012, ax, pt0 + (1.5 - pt0) / 2, az));
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) wd.push(rod([ax + dx * 0.27, pt0, az + dz * 0.27], [ax + dx * 0.03, 0.52, az + dz * 0.03], 0.016, 5));
-    wd.push(cb(0.88, 0.07, 0.065, 0.012, ax, yk, az), cb(0.44, 0.05, 0.055, 0.01, ax, 0.74, az));
-    wd.push(lathe([[0.0005, 1.5], [0.045, 1.5], [0.05, 1.53], [0.034, 1.57], [0.042, 1.6], [0.0005, 1.62]], 10).translate(ax, 0, az));
-    for (const sx of [-1, 1]) wd.push(ball(0.04, [ax + sx * 0.46, yk, az], [1, 1, 1], 10, 7), ball(0.03, [ax + sx * 0.22, 0.74, az], [1, 1, 1], 8, 6));
-    B.geo('woodDark', boxUV(merge(wd), 1.2), new THREE.Matrix4(), { tint: [0.72, 0.6, 0.5] });
-    // (the cuirass: its neck's rolled rim at the yoke, the yoke's ends standing out past its shoulders)
-    B.geo('iron', cuirassGeo(), M4(ax, yk - 1.48, az, 1.0, 0, 0, 0), { tint: [0.7, 0.68, 0.66] });
-    { const bl = [tube([[ax + 0.46, yk - 0.03, az - 0.02], [ax + 0.5, yk - 0.3, az - 0.05], [ax + 0.49, yk - 0.55, az - 0.06], [ax + 0.44, yk - 0.6, az - 0.05], [ax + 0.42, yk - 0.33, az - 0.01], [ax + 0.44, yk - 0.03, az + 0.02]], 0.012, 5, 30)];
-      B.geo('leather', boxUV(merge(bl), 4), new THREE.Matrix4(), { tint: [0.6, 0.42, 0.3] });
-      B.geo('brass', boxUV(cb(0.05, 0.04, 0.014, 0.004, ax + 0.49, yk - 0.5, az - 0.065), 6), new THREE.Matrix4(), { tint: [0.7, 0.58, 0.4] }); }
-    const gear = {};
-    if (GX().foeGear) {
-      // (each set where its lowest point rests: the helm on the platform, the shield's point on the floor)
-      const box = (parts, s) => { const b = new THREE.Box3(), t = new THREE.Box3(), v = new THREE.Vector3(); for (const q of parts || []) { if (!q || !q.g) continue; if (!q.g.boundingBox) q.g.computeBoundingBox(); t.copy(q.g.boundingBox); if (q.at) t.translate(v.set(q.at[0], q.at[1], q.at[2])); b.union(t); } if (b.isEmpty()) b.set(v.set(0, 0, 0), v.clone()); b.min.multiplyScalar(s); b.max.multiplyScalar(s); return b; };
-      const hl = GX().foeGear('helm'), hb = box(hl, 0.96);
-      borrow(gear, hl, [ax - 0.15, 0.11 - hb.min.y, az - 0.13], [0, Math.PI - 0.55, 0], 0.96);
-      const kt = GX().foeGear('kite'), kb = box(kt, 0.92);
-      borrow(gear, kt, [ax + 0.64, -kb.min.y * Math.cos(0.2) + 0.005, 1.27], [-0.2, Math.PI + 0.12, 0.05], 0.92);
-    }
+    B.box('block', -A.pier - 0.3, A.lint, 0.92, A.pier + 0.3, A.lint + 0.46, zb, { uv: 1.8, tint: [0.92, 0.89, 0.85] });
+    B.box('trim', -A.pier - 0.38, A.lint + 0.46, 0.86, A.pier + 0.38, A.lint + 0.6, zb, { uv: 1.4 });
+    B.box('trim', -A.pier + 0.25, A.lint - 0.08, 0.98, A.pier - 0.25, A.lint, zb, { uv: 1.4 });
+    B.box('block', -A.pier + 0.25, 0, 0.1, A.pier - 0.25, A.dais, zb, { uv: 1.6, tint: [0.82, 0.8, 0.76] });
+    B.box('trim', -A.pier + 0.25, 0, 0.04, A.pier - 0.25, A.dais + 0.01, 0.16, { uv: 1.4 });
+    // (the back wall of the alcove a darker stone, the banners' rail across it)
+    B.box('block', -A.pier + 0.25, A.dais, zb - 0.04, A.pier - 0.25, A.lint - 0.08, zb, { uv: 2, tint: [0.6, 0.58, 0.55] });
+    B.geo('iron', boxUV(merge([cy(0.022, 2 * A.pier - 0.5, [0, 3.98, zb - 0.16], [0, 0, HX], 8)].concat([-1, 0, 1].map((t) => cb(0.04, 0.12, 0.16, 0.006, t * (A.pier - 0.6), 3.98, zb - 0.08)))), 2), new THREE.Matrix4(), { tint: [0.42, 0.39, 0.36] });
+    // the stands, the gear on them, the guns beside them, the banners over them
+    const wd = [], gear = {}, foe = GX().foeGear ? (n) => GX().foeGear(n) : () => null, yk = A.yk, banners = {};
+    LIST.slice(0, A.n).forEach((c, i) => {
+      const ax = xOf(i), az = A.z, y0 = A.dais, G0 = CLASS_GEAR[c.id] || { cuirass: [0.7, 0.68, 0.66] };
+      // (the stand: a square platform on four feet, a post, a shoulder yoke with turned knobs at its ends, a waist bar)
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) wd.push(cb(0.08, 0.05, 0.08, 0.01, ax + sx * 0.21, y0 + 0.025, az + sz * 0.21));
+      wd.push(cb(0.52, 0.05, 0.52, 0.012, ax, y0 + 0.075, az));
+      wd.push(cb(0.07, 1.5 - 0.1, 0.07, 0.012, ax, y0 + 0.1 + (1.4) / 2, az));
+      wd.push(cb(0.8, 0.065, 0.06, 0.012, ax, y0 + yk, az), cb(0.4, 0.05, 0.05, 0.01, ax, y0 + 0.74, az));
+      for (const sx of [-1, 1]) wd.push(ball(0.036, [ax + sx * 0.42, y0 + yk, az], [1, 1, 1], 10, 7));
+      if (G0.cuirass) B.geo('iron', cuirassGeo(), M4(ax, y0 + yk - 1.48, az, 0.94, 0, 0, 0), { tint: G0.cuirass });
+      if (G0.cape) {
+        // (a cloak hung from the yoke: a hood thrown back, its folds falling to the shins)
+        const cl = [], N = 9;
+        for (let k = 0; k < N; k++) { const a = -1.15 + k / (N - 1) * 2.3, r0 = 0.2 + 0.03 * Math.cos(k * 1.7); cl.push(tube([[ax + Math.sin(a) * 0.17, y0 + yk + 0.02, az - Math.cos(a) * 0.06], [ax + Math.sin(a) * r0, y0 + yk - 0.5, az + Math.cos(a) * 0.14], [ax + Math.sin(a) * (r0 + 0.06), y0 + 0.36, az + Math.cos(a) * 0.18]], 0.05 - Math.abs(a) * 0.008, 6, 8)); }
+        cl.push(ball(0.15, [ax, y0 + yk + 0.06, az + 0.1], [1.1, 0.8, 0.9], 10, 7));
+        B.geo('cloth2', boxUV(merge(cl), 3), new THREE.Matrix4(), { tint: G0.cape });
+      }
+      // (what is set on its post's top and leant against it)
+      if (G0.helm) { const hl = foe('helm'); if (hl) borrow(gear, hl, [ax, y0 + yk + 0.12, az + 0.02], [0, Math.PI, 0], 0.9); }
+      else wd.push(lathe([[0.0005, y0 + 1.5], [0.04, y0 + 1.5], [0.045, y0 + 1.53], [0.03, y0 + 1.57], [0.038, y0 + 1.6], [0.0005, y0 + 1.62]], 10).translate(ax, 0, az));
+      if (G0.shield) { const kt = foe('kite'); if (kt) borrow(gear, kt, [ax - 0.28, y0 + 0.06, az - 0.32], [-0.16, Math.PI + 0.25, 0.04], 0.78); }
+      if (G0.sword) { const sw = foe('greatsword'); if (sw) borrow(gear, sw, [ax - 0.3, y0 + 0.05, az + 0.28], [0.18, 0.4, 0.1], 0.82); }
+      if (G0.staff) { const st = foe('staff'); if (st) borrow(gear, st, [ax - 0.3, y0 + 0.05, az + 0.3], [0.16, 0.3, 0.06], 0.95); }
+      if (G0.pouch) { B.geo('leather', boxUV(merge([cb(0.2, 0.16, 0.08, 0.02, ax + 0.2, y0 + yk - 0.62, az - 0.16), cb(0.2, 0.16, 0.08, 0.02, ax - 0.2, y0 + yk - 0.62, az - 0.16)]), 3), new THREE.Matrix4(), { tint: [0.55, 0.4, 0.28] }); B.geo('leather', boxUV(tube([[ax - 0.22, y0 + yk + 0.01, az - 0.1], [ax, y0 + yk - 0.45, az - 0.2], [ax + 0.24, y0 + yk - 0.6, az - 0.18]], 0.022, 5, 10), 4), new THREE.Matrix4(), { tint: [0.5, 0.36, 0.26] }); }
+      banners[c.id] = { x: ax, i };
+    });
+    B.geo('woodDark', boxUV(merge(wd), 1.2), new THREE.Matrix4(), { tint: [0.7, 0.58, 0.48] });
     lay3(B, sorted(gear), new THREE.Matrix4());
-    B.geo('iron', boxUV(merge(ir), 2), new THREE.Matrix4(), { tint: [0.4, 0.38, 0.35] });
-    // the lantern over it
-    lay3(B, bracketParts(), M4(-0.64, 3.08, zb));
-    lay3(B, lanternParts(), M4(-0.64, 2.52, zb - 0.5));
-    lights.push({ p: [-0.64, 2.72, zb - 0.6], o: { flame: 0, emit: false, intensity: 4.6, range: 9.5, prio: 2.0, color: '#ffa850', card: 1, halo: 0.6 } });
+    // two lanterns hung from the lintel on iron arms, one light between them for both
+    for (const sx of [-1, 1]) { lay3(B, bracketParts(), M4(sx * 1.9, A.lint - 0.2, 0.92, 1, 0, Math.PI, 0)); lay3(B, lanternParts(), M4(sx * 1.9, A.lint - 0.76, 0.42, 1.05)); }
+    lights.push({ p: [0, A.lint - 0.9, -0.6], o: { flame: 0, emit: false, intensity: 6, range: 10, prio: 2.2, color: '#ffa850', card: 1, halo: 0.6 } });
     bake(B, root, false);
-    // the guns: the long ones stood on their butts between the teeth of the rail, their barrels leant back against it (one place
-    // empty: someone has his out); an SMG, a pistol and a revolver lying on the shelf over them
+    // the guns: each class's own, stood on its butt beside its stand, leant back toward the wall
     const guns = new THREE.Group(); root.add(guns);
-    for (const [arch, x, len, lean] of [['rifle', -1.05, 1.04, 0.085], ['dmr', -0.75, 1.12, 0.08], ['shotgun', -0.45, 1.06, 0.088], ['burst', -0.15, 1.02, 0.086], ['lmg', 0.45, 1.12, 0.08], ['sniper', 0.75, 1.24, 0.072], ['autoshotgun', 1.05, 1.0, 0.09]]) standGun(guns, arch, x, 0.51, zb - 0.37 + (hs(x, 3) - 0.5) * 0.02, len, lean);
-    standGun(guns, 'smg', 0.08, 1.94, zb - 0.27, 0.6, 0, true); standGun(guns, 'pistol', -0.75, 1.94, zb - 0.26, 0.24, 0, true); standGun(guns, 'revolver', 0.68, 1.94, zb - 0.27, 0.28, 0, true);
+    LIST.slice(0, A.n).forEach((c, i) => { const def = G.WEAPON_BY_ID && G.WEAPON_BY_ID[c.gun]; if (def) standGun(guns, def, xOf(i) + 0.33, A.dais, A.z + 0.36, def.arch === 'pistol' || def.arch === 'revolver' ? 0.5 : 0.98, 0.16); });
+    // the banners (their own materials: the worn class's is lit), the glow at the worn class's foot, the plate on the lintel
+    const bmats = {};
+    for (const id in banners) {
+      const c = LIST.find((q) => q.id === id), tex = classBannerTex(c), b = banners[id];
+      const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.95, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+      const geo = new THREE.PlaneGeometry(0.72, 1.44, 1, 6), p = geo.attributes.position;
+      for (let k = 0; k < p.count; k++) { const y = p.getY(k); p.setZ(k, 0.025 * Math.sin(p.getX(k) * 9 + y * 3) * (0.6 - y / 1.44)); }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, m); mesh.position.set(b.x, 3.2, zb - 0.2); mesh.rotation.y = Math.PI; mesh.castShadow = true; mesh.receiveShadow = true; root.add(mesh);
+      bmats[id] = m;
+    }
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffb060, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    glow.rotation.x = -HX; glow.position.set(0, A.dais + 0.012, A.z); glow.visible = false; glow.renderOrder = 2; glow.userData.ll = 1; root.add(glow);
+    if (name) {
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.72), new THREE.MeshStandardMaterial({ map: armPlateTex(name), roughness: 0.55, metalness: 0.5 }));
+      pm.position.set(0, A.lint + 0.23, 0.9); pm.rotation.y = Math.PI; root.add(pm);
+    }
     root.userData.lights = lights;
+    root.userData.setCur = (id) => {
+      for (const k in bmats) bmats[k].emissiveIntensity = k === id ? 0.42 : 0;
+      const b = banners[id]; glow.visible = !!b; if (b) glow.position.x = b.x;
+    };
     return root;
   };
 
@@ -1576,14 +1756,20 @@
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) + cy0; p.setXYZ(i, x, y, sackZ(x, y) + 0.009); }
     g.computeVertexNormals(); return g;
   };
-  LL.dummy = function (kind) {
+  // form (G.Lobby.LAYOUT.range: targets and movers): 'man' as he is; 'big' and 'small' the same man larger and smaller (userData.s);
+  // 'cart' on a rail cart (userData.y0: its bed's height); 'fly' hung by a chain from a trolley on the girder under the trusses, with
+  // wings of leather spread (the root at the rail; userData.hang: the joint it swings from, userData.body: the man under it)
+  const FORMS = { man: 1, big: 1.35, small: 0.68, cart: 1, fly: 1 };
+  const CART = { h: 0.34, l: 1.0, w: 0.86 };
+  LL.dummy = function (kind, form) {
     kind = kind === 'armor' ? 'armored' : kind || 'plain';
+    form = FORMS[form] ? form : 'man';
     LL.mats();
     const root = new THREE.Group(), B = new G.Batch(), pv = new THREE.Group(), inner = new THREE.Group(), S2 = new G.Batch();
     root.name = 'lobby_dummy_' + kind;
-    // the foot: a round stone, an iron collar, the coil spring he stands on
-    B.geo('block', boxUV(lathe([[0.0005, 0], [0.3, 0], [0.312, 0.03], [0.3, 0.15], [0.25, 0.21], [0.0005, 0.215]], 20), 2), new THREE.Matrix4(), { tint: [0.52, 0.5, 0.47] });
-    { const hx = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * 4 * TAU; hx.push([Math.cos(a) * 0.066, 0.25 + i / 72 * 0.17, Math.sin(a) * 0.066]); }
+    // the foot: a round stone, an iron collar, the coil spring he stands on (on a cart: the spring bolted to its bed; hung: none)
+    if (form !== 'fly') B.geo(form === 'cart' ? 'iron' : 'block', boxUV(lathe([[0.0005, 0], [0.3, 0], [0.312, 0.03], [0.3, 0.15], [0.25, 0.21], [0.0005, 0.215]], 20), 2), new THREE.Matrix4(), { tint: [0.52, 0.5, 0.47] });
+    if (form !== 'fly') { const hx = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * 4 * TAU; hx.push([Math.cos(a) * 0.066, 0.25 + i / 72 * 0.17, Math.sin(a) * 0.066]); }
       B.geo('iron', boxUV(merge([cy(0.1, 0.05, [0, 0.235, 0], null, 14), tube(hx, 0.011, 6, false)]), 3), new THREE.Matrix4(), { tint: [0.42, 0.39, 0.36] }); }
     bake(B, root, false);
     pv.position.y = DUMMY.pivot; inner.position.y = -DUMMY.pivot; root.add(pv); pv.add(inner);
@@ -1624,7 +1810,11 @@
       ud.weakMesh = core; ud.weak = new THREE.Vector3(0, 1.24, sackZ(0, 1.24) + 0.02);
     }
     markMove(pv);
-    // the rocking: a spring and its damping about two axes (x: toward +z, z: toward -x)
+    if (form === 'fly' && GX().foeGear) {
+      // (wings of leather on a frame of rods spread from his shoulders: a thing that flies, at a glance)
+      const gear = {}, W2 = new G.Batch(); borrow(gear, GX().foeGear('batwing'), [0, 1.36, -0.08], [0, 0, 0], 1.25); lay3(W2, sorted(gear), new THREE.Matrix4());
+      bake(W2, inner, true);
+    }
     let tx = 0, tz = 0, vx = 0, vz = 0;
     const q = new THREE.Quaternion(), d = new THREE.Vector3();
     Object.assign(ud, {
@@ -1645,8 +1835,49 @@
     });
     root.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
     ticking(root);
+    const k = FORMS[form];
+    if (k !== 1) { root.scale.setScalar(k); ud.s = k; }
+    if (form === 'cart') return onCart(root);
+    if (form === 'fly') return hung(root);
     return root;
   };
+  // the man on a rail cart: a bed of oak planks on an iron frame, four flanged wheels, buffers at its ends (its length across the rail's
+  // way: G.Lobby turns it as the man)
+  function onCart(man) {
+    const out = new THREE.Group(), B = new G.Batch(), C = CART, ir = [], wd = [];
+    for (let i = 0; i < 4; i++) wd.push(cb(C.w, 0.05, C.l / 4 - 0.02, 0.008, 0, C.h - 0.025, -C.l / 2 + (i + 0.5) * C.l / 4));
+    for (const sx of [-1, 1]) ir.push(bx(0.06, 0.12, C.l, sx * 0.36, C.h - 0.11, 0));
+    for (const sz of [-1, 1]) ir.push(bx(C.w + 0.06, 0.1, 0.06, 0, C.h - 0.1, sz * (C.l / 2 - 0.02)));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { ir.push(cy(0.11, 0.05, [sx * 0.36, 0.11, sz * 0.3], [0, 0, HX], 14), cy(0.125, 0.012, [sx * 0.36 - sx * 0.025, 0.11, sz * 0.3], [0, 0, HX], 14), cy(0.03, 0.08, [sx * 0.33, 0.11, sz * 0.3], [0, 0, HX], 8)); }
+    for (const sz of [-1, 1]) ir.push(cy(0.022, C.w - 0.1, [0, 0.11, sz * 0.3], [0, 0, HX], 6));
+    B.geo('woodDark', boxUV(merge(wd), 1.6), new THREE.Matrix4(), { tint: [0.62, 0.52, 0.42] });
+    B.geo('iron', boxUV(merge(ir), 2), new THREE.Matrix4(), { tint: [0.4, 0.38, 0.35] });
+    bake(B, out, true);
+    man.position.y = C.h; out.add(man);
+    out.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+    out.userData = Object.assign({}, man.userData, { y0: C.h, s: 1, form: 'cart' });
+    out.name = man.name + '_cart';
+    return out;
+  }
+  // the man hung from a trolley: its wheels on the girder's lower flange (the root at the flange's underside), a plate down from them,
+  // a swivel; under it the joint he swings from, a chain to the ring on his head
+  function hung(man) {
+    const out = new THREE.Group(), hang = new THREE.Group(), B = new G.Batch(), B2 = new G.Batch(), ir = [];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) ir.push(cy(0.05, 0.03, [sx * 0.16, 0.06, sz * 0.07], [HX, 0, 0], 12));
+    for (const sz of [-1, 1]) ir.push(bx(0.46, 0.2, 0.014, 0, 0.02, sz * 0.105));
+    ir.push(bx(0.08, 0.2, 0.22, 0, -0.1, 0), cy(0.04, 0.08, [0, -0.22, 0], null, 10));
+    B.geo('iron', boxUV(merge(ir), 2), new THREE.Matrix4(), { tint: [0.44, 0.41, 0.38] });
+    bake(B, out, true);
+    hang.position.y = -0.26; out.add(hang);
+    chainDown(B2, 0, 0, 0, 0.95, 0.04, [0.6, 0.56, 0.52]);
+    B2.geo('iron', boxUV(tor(0.06, 0.014, [0, -0.98, 0], null, 6, 14), 3), new THREE.Matrix4(), { tint: [0.5, 0.47, 0.44] });
+    bake(B2, hang, true);
+    man.position.y = -1.0 - DUMMY.h; hang.add(man);
+    out.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+    out.userData = Object.assign({}, man.userData, { body: man, hang, s: 1, form: 'fly' });
+    out.name = man.name + '_fly';
+    return out;
+  }
 
   // ---------------- the range's levers: lever() ----------------
   // A post of cast iron with a head of two notched quadrants; the handle (G.Lobby's: its arm turns about x at (0, 1.08, 0.12), from
@@ -1818,7 +2049,7 @@
   // station comes up and says the same, it is gone (the two stood one behind the other); while a pillar or a wall stands between it and
   // you it fades out (drawn over the place, it would show through them). y: the height of its middle; out: how far before the station
   LL.noLabels = true;
-  const LABEL = { near: 3.9, fade: 1.5, k: 0.046, min: 0.36, y: { stele: 3.5, armory: 3.05, merit: 3.3, codex: 3.1, training: 3.45, bell: 4.2 }, out: { armory: 0.8, merit: 0.8, codex: 0.8, training: 1.0 } };
+  const LABEL = { near: 3.9, fade: 1.5, k: 0.046, min: 0.36, y: { stele: 3.5, armory: 5.45, merit: 3.3, codex: 3.1, training: 3.45, bell: 4.2 }, out: { armory: 0.9, merit: 0.8, codex: 0.8, training: 1.0 } };
   const LFONT = (px) => '700 ' + px + 'px "Shippori Mincho","Noto Serif JP","Yu Mincho","Hiragino Mincho ProN",serif';
   // The sign's mark: the same line drawing as the hall's row of menus (js/lobby_bar.js G.Lobby.ICON) - an id with none of its own borrows
   // one (ICON_AS) - drawn in the plate's gold over a dark edge, its lines thicker than on the screen so that it reads across the hall.
@@ -1955,7 +2186,7 @@
     S.creak -= d;
     if (S.creak <= 0) {
       S.creak = 4 + Math.random() * 7; const W = winchGeom(A);
-      const at = [[Lf.x, 3.8, Lf.z, 'chain'], [Lf.x + W.C.x, W.C.y, Lf.z + W.C.z, 'rope'], [3.5, 5.0, -1.0, 'chain'], [Lf.x + W.D.x, 1.2, Lf.z + W.D.z, 'rope']][Math.floor(Math.random() * 4)];
+      const cz = CROSS(A), at = [[Lf.x, 3.8, Lf.z, 'chain'], [Lf.x + W.C.x, W.C.y, Lf.z + W.C.z, 'rope'], [0, 6.4, cz[Math.floor(Math.random() * cz.length)], 'chain'], [Lf.x + W.D.x, 1.2, Lf.z + W.D.z, 'rope']][Math.floor(Math.random() * 4)];
       if (sf.lobbyCreak && Math.hypot(px - at[0], pz - at[2]) < 30) sf.lobbyCreak({ x: at[0] + ox, y: at[1], z: at[2] + oz }, at[3]);
     }
     S.drip -= d;
@@ -1986,9 +2217,8 @@
     // (about each station's foot, its front to +z, before it is turned: [x0, z0, x1, z1, height, from the height (0 when left out)])
     // the stele: its plinth, the stone, the brazier at its corner
     stele: [[-1.0, -0.72, 1.0, 0.72, 0.38], [-0.7, -0.36, 0.7, 0.36, 3.0], [-1.5, 0.68, -0.7, 1.32, 1.2]],
-    // the armory: the rack against the wall, the boxes of rounds at one end; at the other the armour stand (its platform and what
-    // hangs on it, its yoke over all), the shield on its point against the wall
-    armory: [[-1.45, -1.5, 1.45, -1.1, 2.3], [1.65, -1.15, 2.32, -0.25, 0.62], [-2.38, -1.24, -1.72, -0.6, 1.62], [-2.52, -1.0, -1.58, -0.84, 1.46, 1.32], [-2.95, -1.5, -2.33, -1.02, 1.0]],
+    // the class stands: the stands on their dais with what leans on them, the dais before them, the alcove's piers and its lintel
+    armory: [[-3.45, -1.5, 3.45, -0.3, 2.05], [-3.5, -1.5, 3.5, -0.1, 0.16], [-4.06, -1.5, -3.44, -0.84, 4.9], [3.44, -1.5, 4.06, -0.84, 4.9], [-4.1, -1.5, 4.1, -0.86, 4.9, 4.3]],
     // the merit table: the desk, the stool before it
     merit: [[-0.85, -0.45, 0.8, 0.4, 1.4], [-1.15, -0.35, -0.7, 0.1, 0.6]],
     // the codex: the lectern, the candle on its stand beside it, the shelves against the wall
@@ -2012,31 +2242,54 @@
         const nu = Math.ceil((f[2] - f[0]) / 0.35 - 1e-6), nv = Math.ceil((f[3] - f[1]) / 0.35 - 1e-6);
         for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) turned(wx, wz, W.ang, [f[0] + (f[2] - f[0]) * i / nu, f[1] + (f[3] - f[1]) * j / nv, f[0] + (f[2] - f[0]) * (i + 1) / nu, f[1] + (f[3] - f[1]) * (j + 1) / nv, f[4]], 'winch');
       } }
-    for (const b of [[13.4, -11.75, 14.5, -10.6, 1.75, 'crates'], [12.4, -11.85, 13.35, -10.85, 1.0, 'crates'], [13.1, -10.3, 14.7, -9.0, 0.95, 'barrels'], [-13.62, 10.95, -12.78, 11.78, 0.75, 'crate'],
-      [-4.75, 11.3, -3.65, 11.85, 0.5, 'bench'], [3.72, 11.18, 4.38, 11.88, 0.85, 'barrel']]) out.push([b[0], 0, b[1], b[2], b[4], b[3], b[5]]);
+    const ne = [H.x1 - 15, H.z0 + 12], sw = SW(A);
+    for (const b of [[13.4, -11.75, 14.5, -10.6, 1.75, 'crates'], [12.4, -11.85, 13.35, -10.85, 1.0, 'crates'], [13.1, -10.3, 14.7, -9.0, 0.95, 'barrels']]) out.push([b[0] + ne[0], 0, b[1] + ne[1], b[2] + ne[0], b[4], b[3] + ne[1], b[5]]);
+    out.push([-13.62 + sw[0], 0, 10.95 + sw[1], -12.78 + sw[0], 0.75, 11.78 + sw[1], 'crate']);
+    out.push([-4.75, 0, H.z1 - 0.7, -3.65, 0.5, H.z1 - 0.15, 'bench'], [3.72, 0, H.z1 - 0.82, 4.38, 0.85, H.z1 - 0.12, 'barrel']);
     // the sandbags in the south-west corner, course by course (each shorter than the one under it: buildHallThings)
-    for (let c = 0; c < 4; c++) { const zc = 10.0 + (c % 2) * 0.1, hz = (3 - c) / 2 * 0.62 + 0.3; out.push([-14.95, c * 0.19, zc - hz, -13.75 + c * 0.04, c < 3 ? (c + 1) * 0.19 : 0.78, zc + hz, 'sandbags']); }
-    // the berm behind each target: its two deep courses, the shorter ones over them (buildRange)
+    for (let c = 0; c < 4; c++) { const zc = 10.0 + (c % 2) * 0.1 + sw[1], hz = (3 - c) / 2 * 0.62 + 0.3; out.push([-14.95 + sw[0], c * 0.19, zc - hz, -13.75 + c * 0.04 + sw[0], c < 3 ? (c + 1) * 0.19 : 0.78, zc + hz, 'sandbags']); }
+    // the hall's roof: the beams along it and across it, their corbels, the posts up from the crossings
+    { const RF = ROOF, xs = [...new Set(A.pillars.map((q) => q[0]))], zs = CROSS(A);
+      for (const x of xs) { out.push([x - RF.w / 2, RF.y0, H.z0, x + RF.w / 2, RF.y1, H.z1, 'beam']); for (const zw of [H.z0, H.z1]) out.push([x - 0.42, RF.y0 - 0.95, Math.min(zw, zw + (zw < 0 ? 0.62 : -0.62)), x + 0.42, RF.y0, Math.max(zw, zw + (zw < 0 ? 0.62 : -0.62)), 'corbel']); }
+      for (const z of zs) { out.push([H.x0, RF.y1, z - RF.w2 / 2, H.x1, RF.y2, z + RF.w2 / 2, 'beam']); for (const xw of [H.x0, H.x1]) out.push([Math.min(xw, xw + (xw < 0 ? 0.62 : -0.62)), RF.y1 - 0.95, z - 0.4, Math.max(xw, xw + (xw < 0 ? 0.62 : -0.62)), RF.y1, z + 0.4, 'corbel']); for (const x of xs) out.push([x - 0.17, RF.y2, z - 0.17, x + 0.17, H.h, z + 0.17, 'beam']); } }
+    // the range: its booths, the planks lining the deck's walls, the trusses (posts, pads, tie beams), the rails' buffers and the girder,
+    // the crates on the deck, the frame round the mouth on its side
+    { const bo = R.booths, gx = H.x1 + 0.6, dx1 = bo.x1 + 0.5, TIE = rangeTie(R), lt = R.gh - 0.4;
+      for (const [z0, z1] of bo.at) out.push([bo.x0 - 0.08, 0, z0, bo.x1 + 0.08, bo.h, z1, 'booth']);
+      for (const z of bo.walls) out.push([bo.wx0 - 0.05, 0, z - 0.06, bo.wx1 + 0.05, bo.wh, z + 0.06, 'screen']);
+      out.push([gx, 0, R.z0, dx1 - 0.3, 2.86, R.z0 + 0.12, 'booth'], [gx, 0, R.z1 - 0.12, dx1 - 0.3, 2.86, R.z1, 'booth']);
+      for (const x of R.trusses.filter((q) => q > gx + 1 && q < R.x1)) {
+        for (const zp of [R.z0 + 0.16, R.z1 - 0.16]) out.push([x - 0.3, 0, zp - 0.24, x + 0.3, 0.3, zp + 0.24, 'pier'], [x - 0.16, 0.3, zp - 0.15, x + 0.16, TIE, zp + 0.15, 'truss']);
+        out.push([x - 0.17, TIE, R.z0, x + 0.17, TIE + 0.4, R.z1, 'truss']);
+      }
+      for (const m of R.movers) {
+        if (m.kind === 'slide') for (const z of [m.z0 - 0.9, m.z1 + 0.9]) { const zz = z + Math.sign(z - (m.z0 + m.z1) / 2) * 0.12; out.push([m.x - 0.5, 0, zz - 0.12, m.x + 0.5, 0.34, zz + 0.12, 'rail']); }
+        else if (m.kind === 'come') for (const x of [Math.max(m.x0, m.x1) + 0.9, Math.min(m.x0, m.x1) - 0.9]) { const xx = x + Math.sign(x - (m.x0 + m.x1) / 2) * 0.12; out.push([xx - 0.12, 0, m.z - 0.5, xx + 0.12, 0.34, m.z + 0.5, 'rail']); }
+        else if (m.kind === 'fly') out.push([Math.min(m.x0, m.x1) - 1.4, m.y, m.z - 0.1, Math.max(m.x0, m.x1) + 1.4, m.y + 0.32, m.z + 0.1, 'rail']);
+      }
+      out.push([gx + 0.15, 0, R.z0 + 0.2, gx + 0.95, 1.4, R.z0 + 1.0, 'range_crate'], [gx + 0.12, 0, R.z1 - 0.95, gx + 0.88, 0.7, R.z1 - 0.25, 'range_crate']);
+      for (const z of [R.gz0 - 0.32, R.gz1 + 0.32]) out.push([gx, 0, z - 0.16, gx + 0.26, lt + 0.3, z + 0.16, 'range_jamb']);
+      for (let i = 0; i < 4; i++) out.push([R.x1 - 0.55 - (4 - i) * 0.5, 0, R.z0 + 0.1, R.x1 - 0.55, 0.14 + i * 0.16, R.z1 - 0.1, 'backstop']); }
+    // the berm behind each target that stands: its two deep courses, the shorter ones over them (buildRange)
     for (let ti = 0; ti < R.tx.length; ti++) {
-      const tx = R.tx[ti], bx0 = Math.min(tx + 1.0, R.x1 - 1.3);
-      out.push([bx0 - 0.27, 0, R.tz - 1.85, bx0 + 0.8, 0.364, R.tz + 1.85, 'berm'], [bx0 - 0.05, 0.364, R.tz - 1.65, bx0 + 0.5, 0.546, R.tz + 1.35, 'berm'], [bx0 - 0.05, 0.546, R.tz - 1.05, bx0 + 0.5, 0.75, R.tz + 1.35, 'berm']);
+      const tx = R.tx[ti], tz = R.tz[ti], big = R.forms[ti] === 'big', bx0 = Math.min(tx + (big ? 1.3 : 1.0), R.x1 - 3.4), e = big ? 0.3 : 0;
+      out.push([bx0 - 0.27, 0, tz - 1.85 - e, bx0 + 0.8, 0.364, tz + 1.85 + e, 'berm'], [bx0 - 0.05, 0.364, tz - 1.65 - e, bx0 + 0.5, 0.546, tz + 1.35 + e, 'berm'], [bx0 - 0.05, 0.546, tz - 1.05 - e, bx0 + 0.5, big ? 0.93 : 0.75, tz + 1.35 + e, 'berm']);
       // (the distance board beside it, on its posts: a box round it as it is turned)
       const q = rangeBoard(R, tx, ti), c = Math.cos(q.ry), s = Math.sin(q.ry), hw = q.w / 2 + 0.06, xs = [], zs = [];
       for (const [u, v] of [[-hw, -0.16], [hw, -0.16], [-hw, 0.02], [hw, 0.02]]) { xs.push(q.x + u * c + v * s); zs.push(q.z - u * s + v * c); }
       out.push([Math.min(...xs), 0, Math.min(...zs), Math.max(...xs), q.y + q.h / 2 + 0.08, Math.max(...zs), 'range_board']);
     }
-    out.push([R.x1 - 0.55, 0, R.z0, R.x1, 3.25, R.z1, 'backstop']);
-    out.push([H.x1 + 0.6 + 0.15, 0, R.z0 + 0.1, H.x1 + 0.6 + 0.95, 0.72, R.z0 + 0.9, 'range_crate']);
+    out.push([R.x1 - 0.55, 0, R.z0, R.x1, 4.32, R.z1, 'backstop']);
     // what stands out of the walls into the hall: the buttresses, the jambs of the shaft's mouth, of the gate and of the range's mouth
     // (each to the wall's inner face, where G.Lobby's wall begins)
     for (const [k, a, wd, dp] of BUTT) {
       const p = H[k], q = k === 'z1' || k === 'x1' ? p - dp : p + dp, u0 = Math.min(p, q), u1 = Math.max(p, q);
-      out.push(k[0] === 'z' ? [a - wd / 2, 0, u0, a + wd / 2, 4.44, u1, 'buttress'] : [u0, 0, a - wd / 2, u1, 4.44, a + wd / 2, 'buttress']);
+      out.push(k[0] === 'z' ? [a - wd / 2, 0, u0, a + wd / 2, STRC - 0.06, u1, 'buttress'] : [u0, 0, a - wd / 2, u1, STRC - 0.06, a + wd / 2, 'buttress']);
     }
     const lx0 = A.lift.x - A.lift.w / 2, lx1 = A.lift.x + A.lift.w / 2;
     out.push([lx0 - 0.95, 0, H.z0, lx0, 4.6, H.z0 + 0.34, 'mouth_jamb'], [lx1, 0, H.z0, lx1 + 0.95, 4.6, H.z0 + 0.34, 'mouth_jamb']);
     out.push([-3.46, 0, H.z1 - 0.4, -2.6, 3.07, H.z1, 'gate_jamb'], [2.6, 0, H.z1 - 0.4, 3.46, 3.07, H.z1, 'gate_jamb']);
-    out.push([H.x1 - 0.32, 0, R.gz0 - 0.6, H.x1, 3.8, R.gz0, 'range_jamb'], [H.x1 - 0.32, 0, R.gz1, H.x1, 3.8, R.gz1 + 0.6, 'range_jamb']);
+    out.push([H.x1 - 0.32, 0, R.gz0 - 0.6, H.x1, R.gh - 0.4, R.gz0, 'range_jamb'], [H.x1 - 0.32, 0, R.gz1, H.x1, R.gh - 0.4, R.gz1 + 0.6, 'range_jamb']);
     return out.map((b) => b.map((q) => (typeof q === 'number' ? Math.round(q * 100) / 100 : q)));
   };
 
@@ -2063,7 +2316,8 @@
     const st = LL.stations(w, L0);
     // the three kinds of target, one at each place (turned to the line, as G.Lobby turns them)
     const kinds = o.kinds || ['plain', 'armored', 'weak'];
-    const dummies = R.tx.map((tx, i) => { const h = new THREE.Group(), d = LL.dummy(kinds[i % kinds.length]); h.position.set(X(tx), 0, Z(R.tz)); h.rotation.y = -HX; h.add(d); w.group.add(h); return d; });
+    const dummies = R.tx.map((tx, i) => { const h = new THREE.Group(), d = LL.dummy(kinds[i % kinds.length], R.forms[i]); h.position.set(X(tx), 0, Z(R.tz[i])); h.rotation.y = -HX; h.add(d); w.group.add(h); return d; });
+    for (const m of R.movers) { const h = new THREE.Group(), d = LL.dummy(kinds[0], m.kind === 'fly' ? 'fly' : 'cart'); h.position.set(X(m.kind === 'come' ? (m.x0 + m.x1) / 2 : m.kind === 'fly' ? m.x0 : m.x), m.kind === 'fly' ? m.y : 0, Z(m.kind === 'slide' ? (m.z0 + m.z1) / 2 : m.z)); h.rotation.y = -HX; h.add(d); w.group.add(h); dummies.push(d); }
     if (o.banners !== false) LL.banners(o.clears || { easy: 1, normal: 1, hard: 1, extra7: 1 }, w);
     if (o.signs !== false) previewSigns(w, A);
     const en = A.entry; w.spawn = { x: X(en[0]), y: 0, z: Z(en[1]), yaw: 0 };
@@ -2092,7 +2346,7 @@
     const P = LL.plaque, R = A.range, bd = R.board;
     if (P) { const m = mk(P.w, P.h, 1024, 256, (text, pw, ph) => { text('昇降機 — ノーマル', ph * 0.42, 96, '#e8c878'); text('乗って 5 秒で降下　全 8 エリア', ph * 0.78, 40, '#d8c8a8'); }); m.position.set(P.x + A.ox, P.y, P.z + A.oz + 0.008); }
     { const bw = num(bd.w, 4.8), m = mk(bw, bw * 0.19, 1024, 196, (text, pw, ph) => { text('的：ふつう　強さ：エリア 1 相当（ノーマル）', ph * 0.38, 54, '#f0d890'); text('体力 1,200　—　撃つと揺れて戻る', ph * 0.74, 34, '#d8c8a8'); });
-      m.position.set(num(bd.x, 21) + A.ox, num(bd.y, 4.6), num(bd.z, R.tz) + A.oz); m.rotation.y = -HX; }
+      m.position.set(num(bd.x, 31) + A.ox, num(bd.y, 4.5), num(bd.z, R.zm) + A.oz); m.rotation.y = -HX; }
   }
   // the places to look from: [x, z, eye height over the floor (a hidden floor is put under you when it is more than standing), the
   // point looked at x, y, z] in the layout's frame (functions of the layout)
@@ -2113,12 +2367,12 @@
     training: (A) => { const p = A.st.training; return [p[0] + 0.5, p[1] - 3.6, 1.62, p[0], 1.6, p[1]]; },
     bell: (A) => { const p = A.st.bell; return [p[0] - 0.8, p[1] - 3.8, 1.62, p[0], 2.3, p[1]]; },
     banners: (A) => [-9.4, -6.6, 1.62, -10, 3.2, A.hall.z0],
-    range: (A) => [A.range.line - 1.2, A.range.tz + 0.6, 1.62, A.range.x1, 1.4, A.range.tz],
-    levers: (A) => [A.range.line - 0.6, (A.range.z0 + A.range.z1) / 2, 1.62, A.range.levers[0] ? A.range.levers[0].x : 16.8, 1.0, A.range.levers[0] ? A.range.levers[0].z : -7.35],
-    d0: (A) => [A.range.tx[0] - 2.6, A.range.tz + 0.9, 1.62, A.range.tx[0], 1.2, A.range.tz],
-    d1: (A) => [A.range.tx[1] - 2.6, A.range.tz + 0.9, 1.62, A.range.tx[1], 1.2, A.range.tz],
-    d2: (A) => [A.range.tx[2] - 2.6, A.range.tz + 0.9, 1.62, A.range.tx[2], 1.2, A.range.tz],
-    ceiling: (A) => [2, 4, 1.62, -2, 7, -5],
+    range: (A) => [A.range.line - 1.2, A.range.zm + 0.6, 1.62, A.range.x1, 1.4, A.range.zm],
+    levers: (A) => [A.range.line - 2.6, A.range.zm, 1.62, A.range.levers[0] ? A.range.levers[0].x : 20.2, 1.0, A.range.levers[0] ? A.range.levers[0].z : -9.75],
+    d0: (A) => [A.range.tx[0] - 2.6, A.range.tz[0] + 0.9, 1.62, A.range.tx[0], 1.2, A.range.tz[0]],
+    d1: (A) => [A.range.tx[1] - 3.2, A.range.tz[1] + 0.9, 1.62, A.range.tx[1], 1.4, A.range.tz[1]],
+    d2: (A) => [A.range.tx[2] - 2.6, A.range.tz[2] + 0.9, 1.62, A.range.tx[2], 0.9, A.range.tz[2]],
+    ceiling: (A) => [2, 4, 1.62, -2, A.hall.h, -5],
     floor: (A) => [-3, 3, 1.62, 1, 0, -2],
     south: (A) => [1.5, -4, 1.62, -1, 2.2, A.hall.z1],
   };
@@ -2137,6 +2391,6 @@
   // ---------------- warm(): the carved shapes made behind the loading screen (warmup.js warmShapes) ----------------
   LL.warm = async function () {
     const step = () => new Promise((r) => setTimeout(r, 0));
-    for (const f of [steleGeo, cuirassGeo, sackGeo, bellGeo, lanternParts, bracketParts, sandbagGeo, glowTex]) { f(); await step(); }
+    for (const f of [steleGeo, cuirassGeo, sackGeo, bellGeo, lanternParts, bracketParts, sandbagGeo, glowTex, hoodLampParts, barrelParts, coilParts]) { f(); await step(); }
   };
 })();

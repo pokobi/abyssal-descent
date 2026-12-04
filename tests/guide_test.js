@@ -79,8 +79,8 @@ const SHOTS = process.env.SHOTS || '';
     await step('move', "kd('KeyW'); await key('ShiftLeft'); await wait(1600); ku('KeyW'); await key('Space'); await wait(700); await key('KeyC', 200);");
     await p.gameFor(0.3);
     await shot(p, 'progress_guide_03_range_mark');
-    await step('range', "goTo(16.6, -4, -Math.PI / 2, -0.05);");
-    await p.eval('goTo(18.5, -4, -Math.PI / 2, -0.05)'); await p.gameFor(0.3);
+    await step('range', "goTo(19.2, -7, -Math.PI / 2, -0.05);");
+    await p.eval('goTo(24, -7, -Math.PI / 2, -0.05)'); await p.gameFor(0.3);
     await shot(p, 'progress_guide_04_shoot');
     await step('shoot', "await btn(0, 600); await btn(2, 900); await key('KeyR');");
     await step('melee', "await key('Digit2'); await wait(400); await key('Digit3'); await wait(600); await btn(0, 120); await wait(500); kd('KeyR'); await wait(500); ku('KeyR');");
@@ -99,7 +99,7 @@ const SHOTS = process.env.SHOTS || '';
     const hn = (id) => untilG(`G.Guide.notes().seen.includes('${id}')`, 8);
     check(await hn('h_bar'), 'the row at the top right: its note once the goals are past the bag ' + JSON.stringify(await J('return G.Guide.notes();')));
     await p.gameFor(5);
-    for (const [id, nm] of [['armory', '装備台'], ['stele', '難易度の碑'], ['merit', '功績の台'], ['bell', 'フレンドの鐘']]) {
+    for (const [id, nm] of [['armory', 'クラス選びの台'], ['stele', '難易度の碑'], ['merit', '功績の台'], ['bell', 'フレンドの鐘']]) {
       const at = await J(`const s = G.Lobby.stations.find((q) => q.id === '${id}'), O = G.Lobby.LAYOUT.origin; return s ? [s.pos.x - O.x, s.pos.z - O.z] : null;`);
       if (!at) { check(false, `the station ${id} is there`); continue; }
       await p.eval(`goTo(${at[0]}, ${at[1] + 3})`); await p.eval(`(() => { const s = G.Lobby.stations.find((q) => q.id === '${id}'); G.player.pos.x = s.pos.x; G.player.pos.z = s.pos.z + 3; return 1; })()`);

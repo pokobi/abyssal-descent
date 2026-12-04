@@ -303,7 +303,7 @@
       }
       for (let i = m.length; i < K.MAX; i++) h += '<div class="hl-p empty"><i></i><div class="nm">空き</div></div>';
       if (K.lateInfo && K.lateInfo.w) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>仲間が次のエリアへ進むと、そのまま合流する</small></div>`;
-      else if (K.lateInfo) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>装備台でクラスを選び、昇降機に乗ると合流する</small></div>`;
+      else if (K.lateInfo) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>クラス選びの台でクラスを選び、昇降機に乗ると合流する</small></div>`;
       else {
         const n = m.filter(aboard).length, all = m.length > 1 && n === m.length;
         h += all ? '<div class="hl-f go">全員が乗った — まもなく降下</div>'

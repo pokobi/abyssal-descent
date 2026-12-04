@@ -30,7 +30,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   const bell = async (p) => { await p.eval("play(); G.Lobby.open('bell'); 1"); await sleep(250); };
   const errs = [];
   try {
-    const lift = { x: 0, z: -15.5 };
+    const lift = { x: 0, z: -17.5 };
     // ---- a room of a test's: alone in it, the hall is solo's ----
     const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', code = 'L' + Array.from({ length: 6 }, () => AL[Math.floor(Math.random() * AL.length)]).join('');
     const h = await open(`room=${code}&host=1&name=ホスト`);

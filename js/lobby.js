@@ -14,29 +14,40 @@
   // metres; the hall's middle on the floor is (0, 0, 0), the floor is y = 0, north is -z. The world itself starts at 0 (world.js hashes and
   // casts rays from there), so everything stands at its place + origin in the world: L.toWorld.
   L.LAYOUT = {
-    origin: { x: 17, z: 21 },
-    W: 80, D: 36,
+    origin: { x: 21, z: 26 },
+    W: 118, D: 44,
     wall: 0.6,
-    hall: { x0: -15, x1: 15, z0: -12, z1: 12, h: 7 },
-    // the lift: its floor 6 x 6 m, reached through the gap in the north wall; the shaft over it rises to y 12
-    lift: { x: 0, z: -15.5, w: 6, d: 6, gap: { x0: -3, x1: 3, h: 5 }, shaftH: 12, sign: { x: 0, y: 6, z: -11.93, w: 4.4 }, ring: 2.35 },
-    // the stations: where they stand, their footprint (w along x, d along z), height, and the way they face
+    hall: { x0: -18, x1: 18, z0: -14, z1: 14, h: 11 },
+    // the lift: its floor 6 x 6 m, reached through the gap in the north wall; the shaft over it rises to y 16
+    lift: { x: 0, z: -17.5, w: 6, d: 6, gap: { x0: -3, x1: 3, h: 5 }, shaftH: 16, sign: { x: 0, y: 6, z: -13.93, w: 4.4 }, ring: 2.35 },
+    // the stations: where they stand, their footprint (w along x, d along z), height, and the way they face. span: how far along its
+    // face it reaches each way (where it may be used from: L.consider)
     stations: {
-      stele: { x: -5, z: -9.5, w: 1.8, d: 0.8, h: 2.8, face: 'pz', name: '難易度の碑', icon: '🗿' },
-      armory: { x: -13.5, z: -3, w: 1.0, d: 3.2, h: 2.2, face: 'px', name: '装備台', icon: '⚔️' },
-      merit: { x: -13.5, z: 4, w: 1.4, d: 1.4, h: 1.2, face: 'px', name: '功績の台', icon: '🏅' },
-      codex: { x: 13.5, z: 6, w: 1.0, d: 1.0, h: 1.25, face: 'nx', name: '図鑑の書見台', icon: '📖' },
-      training: { x: -9, z: 12, w: 2.6, d: 0.6, h: 3.0, face: 'nz', name: '手引きの台', icon: '📘' },
-      bell: { x: 8, z: 9.5, w: 2.2, d: 1.0, h: 3.4, face: 'nz', name: 'フレンドの鐘', icon: '🔔' },
+      stele: { x: -6.5, z: -11.5, w: 1.8, d: 0.8, h: 2.8, face: 'pz', name: '難易度の碑', icon: '🗿' },
+      armory: { x: -16.5, z: -2, w: 1.2, d: 7.0, h: 2.2, face: 'px', name: 'クラス選びの台', icon: '⚔️', span: 2.6 },
+      merit: { x: -16.5, z: 7, w: 1.4, d: 1.4, h: 1.2, face: 'px', name: '功績の台', icon: '🏅' },
+      codex: { x: 16.5, z: 7.5, w: 1.0, d: 1.0, h: 1.25, face: 'nx', name: '図鑑の書見台', icon: '📖' },
+      training: { x: -10, z: 14, w: 2.6, d: 0.6, h: 3.0, face: 'nz', name: '手引きの台', icon: '📘' },
+      bell: { x: 9.5, z: 10.5, w: 2.2, d: 1.0, h: 3.4, face: 'nz', name: 'フレンドの鐘', icon: '🔔' },
     },
-    entry: { x: 0, z: 9, yaw: 0 },
-    pillars: [[-8, -4], [8, -4], [-8, 4], [8, 4]], pillarS: 1.1,
-    // the firing range: off the gap in the east wall, the line to shoot from at x = 18, three targets 10 / 25 / 40 m beyond it
+    entry: { x: 0, z: 10, yaw: 0 },
+    pillars: [[-9, -5.5], [9, -5.5], [-9, 5.5], [9, 5.5]], pillarS: 1.4,
+    // the firing range: a long gallery of its own through the gap in the east wall. The booths' counters at the line (x = 24.5), four
+    // targets standing 10 / 25 / 40 / 60 m beyond it (form: the sack man, a big one, a small one) and three that move (movers: one sliding
+    // across on a rail, one coming at the line on a rail, one hung from the rail under the roof, flying to and fro)
     range: {
-      x0: 15, x1: 60, z0: -8, z1: 0, h: 6, gap: { z0: -7, z1: -1, h: 4.2 }, line: 18,
-      targets: [{ x: 28, z: -4 }, { x: 43, z: -4 }, { x: 58, z: -4 }],
-      levers: { kind: { x: 16.8, z: -7.35, face: 'pz' }, power: { x: 16.8, z: -0.65, face: 'nz' } },
-      board: { x: 21, y: 4.6, z: -4, w: 4.8 },
+      x0: 18, x1: 92, z0: -13, z1: 3, h: 8.5, gap: { z0: -8, z1: -2, h: 4.6 }, line: 24.5,
+      targets: [{ x: 34.5, z: -3, form: 'man' }, { x: 49.5, z: -9, form: 'big' }, { x: 64.5, z: -4.5, form: 'small' }, { x: 84.5, z: -7, form: 'man' }],
+      movers: [
+        { kind: 'slide', form: 'cart', x: 42, z0: -9.5, z1: 1.5, T: 7 },
+        { kind: 'come', form: 'cart', z: -11.4, x0: 79, x1: 31, v: 3.2, back: 9, rest: 1.6 },
+        { kind: 'fly', form: 'fly', z: -5.5, x0: 40, x1: 77, y: 5.9, T: 16 },
+      ],
+      // the booths at the line: their counters (z0..z1 each: a way through between each two), the screens between them behind you
+      booths: { x0: 24.5, x1: 25.1, h: 1.0, at: [[-12.6, -9.7], [-8.3, -5.7], [-4.3, -1.7], [-0.3, 2.6]], walls: [-9, -1], wx0: 21.6, wx1: 23.2, wh: 1.9 },
+      trusses: [22.6, 28, 34, 40, 46, 52, 58, 64, 70, 76, 82, 88],
+      levers: { kind: { x: 20.2, z: -9.75, face: 'pz' }, power: { x: 20.2, z: -0.25, face: 'nz' } },
+      board: { x: 31, y: 4.5, z: -5, w: 4.8 },
     },
   };
   const LA = L.LAYOUT, O = LA.origin;
@@ -126,7 +137,7 @@
     const vis = (mk, x0, y0, z0, x1, y1, z1, o) => { if (!look) w.visual(mk, ...sh([x0, y0, z0, x1, y1, z1]), o); };
     const H = LA.hall, t = LA.wall, lf = LA.lift, rg = LA.range, sH = lf.shaftH;
     // floors (and a slab under all of them: nothing falls out of the hall)
-    w.addCollider(-1 + O.x - 16, -3, -1 + O.z - 19, 62 + O.x, -0.4, 14 + O.z);
+    w.addCollider(H.x0 - 2 + O.x, -3, lf.z - lf.d / 2 - 2 + O.z, rg.x1 + 2 + O.x, -0.4, H.z1 + 2 + O.z);
     solid('floor', H.x0, -0.4, H.z0, H.x1, 0, H.z1, { uv: 2.5 });
     solid('floor', lf.gap.x0, -0.4, H.z0 - t, lf.gap.x1, 0, H.z0, { uv: 2.5 });
     solid('iron', lf.x - lf.w / 2, -0.4, lf.z - lf.d / 2, lf.x + lf.w / 2, 0, H.z0 - t, { uv: 1.5 });
@@ -160,7 +171,7 @@
     if (look && look.solids) { try { fit = look.solids(LA); } catch (e) { console.warn('lobby solids', e); } }
     if (fit && fit.length) {
       // (the masonry - pillars, buttresses, jambs - is a drawn face, and takes the marks laid along drawn faces; the things are not)
-      const WOOD = /^(armory|codex|training|winch|crates?|barrels?|bench|backstop|range_crate|range_board)$/, METAL = /^(bell|lever_)/, MASON = /^(pillar|buttress|\w+_jamb)$/;
+      const WOOD = /^(armory|codex|training|winch|crates?|barrels?|bench|backstop|range_crate|range_board|booth|screen|truss|beam|rack)$/, METAL = /^(bell|lever_|rail)/, MASON = /^(pillar|buttress|corbel|pier|\w+_jamb)$/;
       for (const b of fit) {
         const n = String(b[6] || ''); if (n === 'merit' && !merit) continue;
         const c = w.addCollider(b[0] + O.x, b[1], b[2] + O.z, b[3] + O.x, b[4], b[5] + O.z, { surf: WOOD.test(n) ? 'wood' : METAL.test(n) ? 'metal' : 'stone' });
@@ -179,11 +190,17 @@
         const c = w.addCollider(s.x - s.w / 2 + O.x, 0, z0 + O.z, s.x + s.w / 2 + O.x, s.h, z1 + O.z); c.vis = true; c.mk = 'block';
       }
       for (const k in rg.levers) { const v = rg.levers[k]; w.addCollider(v.x - 0.2 + O.x, 0, v.z - 0.2 + O.z, v.x + 0.2 + O.x, 1.15, v.z + 0.2 + O.z, { surf: 'metal' }); }
+      // the range's booths: their counters at the line and the screens behind them
+      const bo = rg.booths;
+      if (bo) {
+        for (const [z0, z1] of bo.at) solid('woodDark', bo.x0, 0, z0, bo.x1, bo.h, z1, { uv: 1.2 });
+        for (const z of bo.walls) solid('woodDark', bo.wx0, 0, z - 0.06, bo.wx1, bo.wh, z + 0.06, { uv: 1.2 });
+      }
     }
     if (look) {
       try { look.build(w, LA); } catch (e) { console.warn('lobby look failed', e); }
       if (!w.lightSources.length) {
-        for (const [x, y, z, i, r] of [[0, 5.5, 0, 14, 20], [-9, 4.5, -8, 9, 14], [9, 4.5, -8, 9, 14], [-9, 4.5, 8, 9, 14], [9, 4.5, 8, 9, 14], [0, 5, -15.5, 10, 12], [30, 4.5, -4, 9, 16], [48, 4.5, -4, 9, 16]]) w.addLight(x + O.x, y, z + O.z, { flame: 0, emit: false, intensity: i, range: r });
+        for (const [x, y, z, i, r] of [[0, 6.5, 0, 16, 24], [-11, 5, -9, 10, 16], [11, 5, -9, 10, 16], [-11, 5, 9, 10, 16], [11, 5, 9, 10, 16], [0, 5, lf.z, 10, 12], [30, 5, -5, 10, 18], [55, 5, -5, 10, 18], [80, 5, -5, 10, 18]]) w.addLight(x + O.x, y, z + O.z, { flame: 0, emit: false, intensity: i, range: r });
       }
     } else dress(w);
     // the stations drawn: the look's own, else plain ones (dress); their names hung over them
@@ -214,7 +231,7 @@
     w.buildNav();
     // the title's camera: drifting slowly in the south-west of the hall, looking at the lift
     w.titleCam = (cam, tt) => {
-      cam.position.set(O.x - 6 + Math.sin(tt * 0.05) * 3.5, 3.1 + Math.sin(tt * 0.09) * 0.35, O.z + 7.5 + Math.cos(tt * 0.04) * 1.2);
+      cam.position.set(O.x - 7 + Math.sin(tt * 0.05) * 4, 3.4 + Math.sin(tt * 0.09) * 0.4, O.z + 9 + Math.cos(tt * 0.04) * 1.4);
       cam.lookAt(O.x + Math.sin(tt * 0.03) * 1.5, 2.6, O.z + lf.z + 2);
     };
     drawSign(w); drawBoard(w);
@@ -231,12 +248,12 @@
     }
     for (let z = H.z0 + 3; z < H.z1; z += 6) w.visual('woodDark', X(H.x0), H.h - 0.7, Z(z - 0.3), X(H.x1), H.h, Z(z + 0.3), { uv: 2 });
     // a runner of old red from the entry to the lift
-    PR.rug(w, X(0), Z(-1.5), 0.01, 3, 19, [0.36, 0.1, 0.08]);
+    PR.rug(w, X(0), Z((H.z0 + LA.entry.z) / 2), 0.01, 3, LA.entry.z - H.z0, [0.36, 0.1, 0.08]);
     // the lift: an iron rim, chains up into the shaft, a winch over it
     for (const [x0, z0, x1, z1] of [[lf.x - lf.w / 2, lf.z - lf.d / 2, lf.x - lf.w / 2 + 0.2, H.z0 - 0.6], [lf.x + lf.w / 2 - 0.2, lf.z - lf.d / 2, lf.x + lf.w / 2, H.z0 - 0.6], [lf.x - lf.w / 2, lf.z - lf.d / 2, lf.x + lf.w / 2, lf.z - lf.d / 2 + 0.2]]) w.visual('brass', X(x0), 0, Z(z0), X(x1), 0.06, Z(z1), { uv: 1 });
-    for (const [x, z] of [[-2.7, -18.2], [2.7, -18.2], [-2.7, -12.9], [2.7, -12.9]]) PR.chain(w, X(x), 0.05, Z(z), lf.shaftH - 0.4);
-    w.visual('iron', X(-3), lf.shaftH - 1.4, Z(-16.3), X(3), lf.shaftH - 0.8, Z(-14.7), { uv: 1 });
-    w.visual('woodDark', X(-3), lf.shaftH - 0.8, Z(-18.5), X(3), lf.shaftH - 0.4, Z(-12.6), { uv: 2 });
+    for (const [x, z] of [[-2.7, lf.z - 2.7], [2.7, lf.z - 2.7], [-2.7, lf.z + 2.6], [2.7, lf.z + 2.6]]) PR.chain(w, X(x), 0.05, Z(z), lf.shaftH - 0.4);
+    w.visual('iron', X(-3), lf.shaftH - 1.4, Z(lf.z - 0.8), X(3), lf.shaftH - 0.8, Z(lf.z + 0.8), { uv: 1 });
+    w.visual('woodDark', X(-3), lf.shaftH - 0.8, Z(lf.z - 3), X(3), lf.shaftH - 0.4, Z(lf.z + 2.9), { uv: 2 });
     // light: chandeliers over the hall, lamps on the walls, braziers at the lift's mouth, lamps down the range
     PR.chandelier(w, X(0), 4.7, Z(-2), H.h);
     PR.chandelier(w, X(0), 4.9, Z(7), H.h);
@@ -253,7 +270,7 @@
     const flags = ['easy', 'normal', 'hard'].filter((k) => G.Run.cleared(k)).map((k) => [D[k].col, D[k].name]);
     if (ex) flags.push([D.extra.col, `${D.extra.name} ${ex}`]);
     flags.forEach(([col, name], i) => {
-      const x = -13 + i * 2.2;
+      const x = H.x0 + 2 + i * 2.2;
       PR.banner(w, X(x), 6.2, Z(H.z0), 'pz', 2.8, col);
       PR.label(w, name, X(x), 3.05, Z(H.z0 + 0.25), 0, 1.6, { size: 64, color: col });
     });
@@ -356,10 +373,14 @@
     plate: new THREE.MeshStandardMaterial({ color: 0x8a8a8e, roughness: 0.45, metalness: 0.8 }),
     weak: new THREE.MeshStandardMaterial({ color: 0x401008, emissive: 0xff5a20, emissiveIntensity: 1.6, roughness: 0.4 }),
   });
-  // a target's body, facing +z (it is turned toward the line): userData.head = the middle of its head, userData.h = its height
-  function dummyModel(kind) {
-    if (G.LobbyLook && G.LobbyLook.dummy) { try { const o = G.LobbyLook.dummy(kind); if (o) return o; } catch (e) { console.warn('lobby dummy', e); } }
-    const g = new THREE.Group(), PG = G.Props.PG, M = G.world.mats, D = dmat();
+  // the forms a target is made in: its size (the sack man as he is, a big one, a small one; the one that flies hangs from the rail)
+  const FORM = { man: 1, big: 1.35, small: 0.68, fly: 1, cart: 1 };
+  // a target's body, facing +z (it is turned toward the line): userData.head = the middle of its head, userData.h = its height (both
+  // before its size, userData.s); userData.body: the group its body is drawn in, when it is not the root (the one hung from the rail:
+  // userData.hang, the joint it swings from, at the root)
+  function dummyModel(kind, form) {
+    if (G.LobbyLook && G.LobbyLook.dummy) { try { const o = G.LobbyLook.dummy(kind, form); if (o) return o; } catch (e) { console.warn('lobby dummy', e); } }
+    const g = new THREE.Group(), PG = G.Props.PG, M = G.world.mats, D = dmat(), s = FORM[form] || 1;
     const add = (geo, mat, x, y, z, sx, sy, sz, rx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); if (rx) m.rotation.x = rx; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
     add(PG.cyl, M.iron, 0, 0.05, 0, 0.42, 0.1, 0.42);
     add(PG.cyl8, M.woodDark, 0, 0.45, 0, 0.06, 0.8, 0.06);
@@ -371,9 +392,14 @@
       add(PG.box, D.plate, 0, 1.12, 0.27, 0.62, 0.72, 0.05);
       add(PG.box, D.plate, 0, 1.7, 0.17, 0.34, 0.16, 0.05);
     }
-    if (kind === 'weak') { const s = add(PG.sph, D.weak, 0, 1.15, 0.27, 0.13, 0.13, 0.06); g.userData.weakMesh = s; g.userData.weak = V(0, 1.15, 0.3); }
-    g.userData.head = 1.68; g.userData.h = 1.9;
-    return g;
+    if (kind === 'weak') { const q = add(PG.sph, D.weak, 0, 1.15, 0.27, 0.13, 0.13, 0.06); g.userData.weakMesh = q; g.userData.weak = V(0, 1.15, 0.3); }
+    g.scale.setScalar(s);
+    const ud = { head: 1.68, h: 1.9, s, weak: g.userData.weak, weakMesh: g.userData.weakMesh };
+    if (form !== 'fly') { g.userData = ud; return g; }
+    // (hung: the root at the rail, the body a chain's length under it)
+    const root = new THREE.Group(), hang = new THREE.Group(); root.add(hang); hang.add(g); g.position.y = -(1.0 + ud.h);
+    root.userData = Object.assign(ud, { body: g, hang });
+    return root;
   }
   const dummies = [];
   function clearDummies() {
@@ -384,27 +410,69 @@
   function spawnDummies() {
     clearDummies();
     const w = G.world; if (!w || !w.lobby) return;
-    LA.range.targets.forEach((s, i) => dummies.push(makeDummy(w, s, i)));
+    const rg = LA.range;
+    rg.targets.forEach((s) => dummies.push(makeDummy(w, s, dummies.length)));
+    (rg.movers || []).forEach((m) => dummies.push(makeDummy(w, m, dummies.length)));
+  }
+  // where a target that moves is at the time t (from when the targets were set up): x, z on the floor (the one that flies: its rail's
+  // point, y the rail's height), and how it swings (the hung one: about x and z)
+  const mv = { t0: 0 };
+  function moverAt(m, t, o) {
+    o.y = 0; o.rx = 0; o.rz = 0;
+    if (m.kind === 'slide') { o.x = m.x; o.z = (m.z0 + m.z1) / 2 + (m.z1 - m.z0) / 2 * Math.sin(t * Math.PI * 2 / m.T); }
+    else if (m.kind === 'come') {
+      // (toward the line at its pace, a rest, back to the far end quicker, a rest)
+      const L0 = Math.abs(m.x0 - m.x1), a = L0 / m.v, b = L0 / m.back, r = m.rest, n = a + b + 2 * r, c = ((t % n) + n) % n;
+      const k = c < a ? c / a : c < a + r ? 1 : c < a + r + b ? 1 - (c - a - r) / b : 0, e = k * k * (3 - 2 * k);
+      o.x = m.x0 + (m.x1 - m.x0) * (c < a ? k : e); o.z = m.z;
+    } else {
+      // (along the rail and back, easing at its ends; swung out by how it is pulled, and swaying across)
+      const ph = t * Math.PI * 2 / m.T, u = Math.sin(ph);
+      o.x = (m.x0 + m.x1) / 2 + (m.x1 - m.x0) / 2 * u; o.z = m.z; o.y = m.y;
+      o.rz = -0.3 * Math.sin(ph * 2) + 0.05 * Math.sin(t * 1.7); o.rx = 0.22 * Math.sin(t * 0.9 + 0.6);
+    }
+    return o;
   }
   function makeDummy(w, s, i) {
-    const kind = range.kind, model = dummyModel(kind), ud = model.userData, hH = ud.head || 1.68, hT = ud.h || 1.9;
-    const pos = V(s.x + O.x, 0, s.z + O.z), yaw = -Math.PI / 2;
-    const holder = new THREE.Group(); holder.position.copy(pos); holder.rotation.y = yaw; holder.add(model); w.group.add(holder);
+    const kind = range.kind, form = s.form || 'man', mover = s.kind ? s : null, model = dummyModel(kind, form), ud = model.userData, sc = ud.s || 1;
+    const hd = ud.head || 1.68, ht = ud.h || 1.9, hT = ht * sc, yaw = -Math.PI / 2;
+    const at0 = mover ? moverAt(mover, 0, {}) : { x: s.x, z: s.z, y: 0 };
+    const pos = V(at0.x + O.x, 0, at0.z + O.z);
+    const holder = new THREE.Group(); holder.position.set(pos.x, at0.y || 0, pos.z); holder.rotation.y = yaw; holder.add(model); w.group.add(holder);
     const hp = L.dummyHp(range.power), shield = kind === 'armored' ? Math.round(hp * ARMOR_SHIELD) : 0;
-    // local (x, y, z) of the body, turned with the yaw: forward (+z) looks down -x toward the line
-    const at = (lx, ly, lz) => V(pos.x - lz, ly, pos.z + lx);
-    const hitW = [{ w: at(0, hT * 0.29, 0), r: 0.36, part: 'body' }, { w: at(0, hT * 0.58, 0), r: 0.4, part: 'body' }, { w: at(0, hH, 0), r: 0.2, part: 'head' }];
-    if (kind === 'weak') { const p = ud.weak || V(0, hH - 0.53, 0.3); hitW.push({ w: at(p.x, p.y, p.z), r: 0.14, part: 'head' }); }
-    const bd = board(w, 2.2, 0.62, 512, 144, true); bd.m.position.set(pos.x, hT + 0.62, pos.z);
+    // (the body's points in the frame of the group it is drawn in - its size in that frame, or not when the frame is the holder's - moved
+    // with it every frame)
+    // (y0: how high the body stands over the holder's foot - on a cart's bed)
+    const body = ud.body || holder, inBody = !!ud.body, k = inBody ? 1 : sc, y0 = inBody ? 0 : ud.y0 || 0;
+    const hl = [{ p: V(0, ht * 0.29 * k + y0, 0), r: 0.36 * sc, part: 'body' }, { p: V(0, ht * 0.58 * k + y0, 0), r: 0.4 * sc, part: 'body' }, { p: V(0, hd * k + y0, 0), r: 0.2 * sc, part: 'head' }];
+    if (kind === 'weak') { const q = ud.weak || V(0, hd - 0.53, 0.3); hl.push({ p: q.clone().multiplyScalar(k).add(V(0, y0, 0)), r: 0.14 * sc, part: 'head' }); }
+    const hitW = hl.map((h) => ({ w: V(), r: h.r, part: h.part, lp: h.p }));
+    const bd = board(w, 2.2, 0.62, 512, 144, true);
     const T = {
       isEnemy: true, custom: true, alive: true, noBar: true, ignoreCount: true, noReward: true, isTarget: true, lobbyDummy: true,
       def: { id: 'lobby_dummy', name: '練習用の的', plan: 'target', frontArmor: kind === 'armored' ? ARMOR_FRONT : 0 },
-      st: {}, level: G.Run.enemyLv(range.power), hp, maxHp: hp, shield, maxShield: shield, radius: 0.45, height: hT, pos, vel: V(), yaw,
+      st: {}, level: G.Run.enemyLv(range.power), hp, maxHp: hp, shield, maxShield: shield, radius: 0.45 * sc, height: hT, pos, vel: V(), yaw,
       centerRef: V(pos.x, hT * 0.55, pos.z), hitW, bloodColor: 0xc8b070, lastHitT: -10, flinch: 0, elRes: null,
-      holder, model, board: bd, log: [], last: hp + shield, fallT: 0, idx: i, drawT: 0,
+      holder, model: ud.body || model, board: bd, log: [], last: hp + shield, fallT: 0, idx: i, drawT: 0, mover, form, at: {},
       centerPos() { return this.centerRef.clone(); }, knockback() {},
       remove() { this.removed = true; },
       take(n) { if (n > 0) this.log.push([GM().time, n]); },
+      // where the body now is: its points, its middle, the board over it (under the one that flies)
+      place() {
+        const m = this.mover;
+        if (m) {
+          const a = moverAt(m, GM().time - mv.t0, this.at);
+          holder.position.set(a.x + O.x, a.y, a.z + O.z);
+          if (ud.hang) ud.hang.rotation.set(a.rx, 0, a.rz);
+        }
+        const px = this.pos.x, pz = this.pos.z;
+        holder.updateMatrixWorld(true);
+        for (const h of hitW) h.w.copy(h.lp).applyMatrix4(body.matrixWorld);
+        if (inBody) this.pos.set(hitW[0].w.x, Math.max(0, hitW[0].w.y - ht * 0.29), hitW[0].w.z); else this.pos.set(holder.position.x, 0, holder.position.z);
+        if (m) this.vel.set((this.pos.x - px) * 60, 0, (this.pos.z - pz) * 60);
+        this.centerRef.copy(hitW[1].w).lerp(hitW[0].w, 0.3);
+        if (inBody) bd.m.position.set(this.pos.x, this.pos.y - 0.45, this.pos.z); else bd.m.position.set(this.pos.x, hT + y0 + 0.62, this.pos.z);
+      },
       update(dt) {
         if (this.removed) return;
         G.combat.updateStatus(this, dt);
@@ -413,10 +481,11 @@
         this.last = tot;
         const now = GM().time; while (this.log.length && now - this.log[0][0] > 5) this.log.shift();
         // knocked over: back, and up again
-        if (this.fallT > 0) { this.fallT = Math.max(0, this.fallT - dt); const k = this.fallT > 0.55 ? (0.9 - this.fallT) / 0.35 : this.fallT / 0.55; this.model.rotation.x = -1.2 * Math.sin(Math.min(1, k) * Math.PI / 2); }
+        if (this.fallT > 0) { this.fallT = Math.max(0, this.fallT - dt); const q = this.fallT > 0.55 ? (0.9 - this.fallT) / 0.35 : this.fallT / 0.55; this.model.rotation.x = -1.2 * Math.sin(Math.min(1, q) * Math.PI / 2); }
         else this.model.rotation.x = Math.sin(now * 30) * 0.04 * this.flinch;
         this.flinch = Math.max(0, this.flinch - dt * 3);
         if (ud.weakMesh) ud.weakMesh.material.emissiveIntensity = 1.3 + Math.sin(now * 4) * 0.5;
+        if (this.mover) this.place();
         this.drawT -= dt; if (this.drawT <= 0) { this.drawT = 0.15; drawDps(this); }
       },
       // never dies: it takes the blow that would have, goes over and stands again full (no reward, no kill, no record: combat.js killEnemy)
@@ -428,6 +497,7 @@
         return false;
       },
     };
+    T.place();
     G.enemies.add(T);
     drawDps(T);
     return T;
@@ -463,7 +533,7 @@
     const lv = w.lobbyRefs.levers;
     if (lv.kind) lv.kind.arm.rotation.x = -0.6 + KINDS.indexOf(range.kind) * 0.6;
     if (lv.power) lv.power.arm.rotation.x = -0.9 + POWERS.indexOf(range.power) * 0.6;
-    drawBoard(w); spawnDummies();
+    drawBoard(w); mv.t0 = GM().time; spawnDummies();
   };
 
   // ---------------- the lift ----------------
@@ -600,7 +670,7 @@
     if (G.HallUI) return G.HallUI.range(closeUI);
     const kinds = KINDS.map((k) => ({ icon: k === range.kind ? '▶' : '🎯', label: `的：${KIND[k].name}`, sub: KIND[k].desc, onPick: () => { pull(); L.setRange({ kind: k }); rangeMenu(); } }));
     const pows = POWERS.map((n) => ({ icon: n === range.power ? '▶' : '💪', label: `強さ：エリア ${n} 相当`, sub: `体力 ${U.fmt(L.dummyHp(n))}（${G.Run.label()}）`, onPick: () => { pull(); L.setRange({ power: n }); rangeMenu(); } }));
-    G.ui.choice('🎯 試し撃ちの場', '東の壁の先の、3体の的。壁ぎわのレバーでも変えられる。', kinds.concat(pows), closeUI);
+    G.ui.choice('🎯 試し撃ちの場', '東の壁の先の射撃場の的。入口のレバーでも変えられる。', kinds.concat(pows), closeUI);
   }
   function pull() { if (G.sfx.mech) G.sfx.mech('boltBack', 0, 0.9); else G.sfx.ui('click'); }
   L.STATIONS = ST;
@@ -624,7 +694,9 @@
       const s = LA.stations[id]; if (id === 'merit' && !(G.Meta && G.Meta.openTable)) continue;
       const y = id === 'training' ? 1.7 : id === 'bell' ? 2.2 : Math.min(1.4, s.h * 0.75);
       const z = id === 'training' ? s.z - 0.55 : s.z;
-      consider(V(s.x + O.x, y, z + O.z), id === 'training' || id === 'bell' ? 1.3 : 1.0, { type: 'lobby', id, prompt: L.prompt }, 3.8);
+      // (a long one, from anywhere along its face: points along it, as far as its span)
+      const along = s.span ? [-s.span, 0, s.span] : [0], ax = s.face === 'px' || s.face === 'nx';
+      for (const a of along) consider(V(s.x + (ax ? 0 : a) + O.x, y, z + (ax ? a : 0) + O.z), id === 'training' || id === 'bell' ? 1.3 : 1.0, { type: 'lobby', id, prompt: L.prompt }, 3.8);
     }
     const lv = LA.range.levers;
     consider(V(lv.kind.x + O.x, 1.1, lv.kind.z + O.z), 0.55, { type: 'lobby', id: 'lever_kind', prompt: L.prompt }, 3.2);
@@ -670,6 +742,8 @@
     kitWas = kitSig();
     Pl.devMods = range.inf ? { infAmmo: 1 } : {};
     Pl.recalc(); Pl.hp = Pl.stats.maxHp;
+    // (the class's stand at the bench marked as the one worn)
+    { const so = G.world && G.world.lobbyRefs && G.world.lobbyRefs.stations.armory; if (so && so.userData.setCur) so.userData.setCur(Pl.cls); }
     if (G.abilities.clearUltAuras) G.abilities.clearUltAuras();
     for (const s of Pl.skills) if (s) { s.cd = G.abilities.isUlt && G.abilities.isUlt(s) ? Math.min(s.cd || 0, HALL_CD) : 0; if (s.maxCharges) s.charges = s.maxCharges; }
     G.weapons.dirty = true;

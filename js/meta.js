@@ -472,7 +472,7 @@
       ${T.gren ? chips('gren', '投擲物', grenBody) : ''}
       ${ladder('a', ['なし', RNAME('common') + '一式', RNAME('uncommon') + '一式'], ['#8a7e68', RCOL('common'), RCOL('uncommon')], s0.a | 0, 0, '防具')}`;
     const tabs = CLx.LIST.map((x) => `<button class="mc-tab${x.id === c.id ? ' on' : ''}" data-tab="${x.id}" style="--cc:${x.col}" title="${esc(x.name)}">${x.icon}<b>${esc(x.name)}</b></button>`).join('');
-    const HU = G.HallUI, TB = HU && o.tabs, head = TB ? HU.title('armory', '装備台') + TB.html('tree') : `<h2>${c.icon} ${esc(c.name)}の強化</h2>`;
+    const HU = G.HallUI, TB = HU && o.tabs, head = TB ? HU.title('armory', 'クラス選びの台') + TB.html('tree') : `<h2>${c.icon} ${esc(c.name)}の強化</h2>`;
     const s = UI.screen(`<div class="panel mc-wrap${TB ? ' hs-tabbed' : ''}"${TB ? '' : ' data-sig="mc"'} style="--cc:${c.col}">${head}${purse()}${lead()}
       <div class="mc-tabs">${tabs}</div>
       <div class="mc-main"><div class="mc-body">${body}</div>${sum}</div>

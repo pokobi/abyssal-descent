@@ -86,7 +86,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     };
     const os = [
       ['stele', '#screens .ls-a [data-d]', /難易度の碑[\s\S]*難易度[\s\S]*途中の記録/],
-      ['armory', '.cls-item', /装備台[\s\S]*クラスの選択[\s\S]*クラスの強化[\s\S]*にする/],
+      ['armory', '.cls-item', /クラス選びの台[\s\S]*クラスの選択[\s\S]*クラスの強化[\s\S]*にする/],
       ['codex', '.cx-tab[data-t="rec"].on', /全体の記録[\s\S]*挑戦回数/, "document.querySelector('.cx-tab[data-t=\"rec\"]').click(); document.querySelector('.cx-item') && document.querySelector('.cx-item').click(); 1"],
       ['training', '#screens .hs-opt', /手引き[\s\S]*最初から[\s\S]*操作の一覧/],
       ['bell', '#screens .fr-wrap', /フレンド[\s\S]*自分のコード[\s\S]*入り方/],
@@ -121,7 +121,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       L.setDiff({ id: 'hard', lv: 0 }); o.hard = L.dummies()[0].maxHp; o.diff = G.Run.cur.id; L.setDiff({ id: 'normal', lv: 0 }); o.norm = L.dummies()[0].maxHp;
       L.setRange({ kind: 'plain', power: 1 }); o.n = L.dummies().length; o.inList = L.dummies().every((d) => G.enemies.list.includes(d)); o.list = G.enemies.list.filter((e) => e.lobbyDummy).length; return o;`);
     check(lv.kind === 'armored' && lv.shield && lv.power === 7 && lv.hp7 && lv.kind2 === 'weak' && lv.weak, 'the levers: plain → armoured (front armour and a shield) → weak spot; power 1 → 7, the targets\' health that deep ' + JSON.stringify(lv));
-    check(lv.diff === 'hard' && lv.hard > lv.norm && lv.n === 3 && lv.inList && lv.list === 3, 'the targets follow the difficulty set at the stele; three of them, made again without piling up');
+    check(lv.diff === 'hard' && lv.hard > lv.norm && lv.n === 7 && lv.inList && lv.list === 7, 'the targets follow the difficulty set at the stele; seven of them (four standing, three moving), made again without piling up');
 
     // ---- the bench: a class put on at once
     await p.eval("window.__cls = []; G.Lobby.hooks.onClass = (id) => __cls.push(id); play(); G.Lobby.open('armory'); 1"); await sleep(400);

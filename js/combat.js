@@ -228,7 +228,7 @@
           G.ui.coinPop(p.value);
           G.sfx.coin();
           G.buffs.emit('onCoin', { amount: p.value });
-        } else { C.heal(p.value); G.sfx.heal(); }
+        } else { C.heal(p.value); G.sfx.healDrop(); }
         G.scene.remove(p.m);
         C.pickups.splice(i, 1);
       }

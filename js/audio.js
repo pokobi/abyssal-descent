@@ -2304,6 +2304,18 @@
     nz({ t: t + 0.05, f: [['bandpass', 1200, 3]], g: 0.15, a: 0.05, d: 0.25, to: out }); // liquid
     tn({ t, f0: 330, f1: 440, d: 0.5, g: 0.05, to: out });
   };
+  // a drop of healing taken in (combat.js): a drop falling into still water - the drop's quick rising blip, a smaller one after it,
+  // a soft low swell under them and a breath of water. Its own sound: not the fountain's or a draught's (A.heal), and nothing like a
+  // thing of yours coming in (A.haulIn: stone and coin). Never dropped, so each drop is heard
+  A.healDrop = function () {
+    if (!ctx) return;
+    const t = ctx.currentTime, out = dest(null, 0.35); out.gain.value = 0.6;
+    const f = vr(520, 0.12);
+    tn({ t, f0: f, f1: f * 2.1, fd: 0.045, d: 0.09, g: 0.5, to: out });
+    tn({ t: t + vr(0.085, 0.2), f0: f * 1.35, f1: f * 2.6, fd: 0.035, d: 0.06, g: 0.22, to: out });
+    tn({ t, f0: 150, f1: 105, a: 0.03, d: 0.32, g: 0.22, to: out });
+    nz({ t, buf: 'pink', f: [['bandpass', 900, 1.2, 1700, 0.18]], g: 0.07, a: 0.02, d: 0.2, to: out });
+  };
   A.drink = function () {
     if (!ctx) return;
     // (an item in the hands has sounds of its own for its whole use, the swallows of a draught among them: the old gulp, laid over them

@@ -46,6 +46,8 @@
       const b = e.target.closest('[data-tab]'); if (b) { setTab(b.dataset.tab); return; }
       if (e.target.closest('#iv-x')) UIV.close();
     });
+    // (a phone's close button answers the press itself: a touch is not always followed by a click)
+    top.addEventListener('pointerdown', (e) => { if (e.target.closest('#iv-x')) { e.preventDefault(); UIV.close(); } });
     foot.addEventListener('click', (e) => { if (e.target.closest('#iv-peekback')) UIV.close(); });
     window.addEventListener('resize', onResize);
   }
@@ -924,6 +926,7 @@
 
   // ---------------- drag & drop ----------------
   function startDrag(f, el, e) {
+    if (drag) endDrag(null); // (a hold left over - its finger taken by the system, a second finger on another thing: put back first, its ghost gone)
     hideTip();
     const r = el.getBoundingClientRect();
     const ghost = el.cloneNode(true); ghost.classList.add('iv-ghost'); ghost.classList.remove('iv-sel');
@@ -938,7 +941,12 @@
     moveGhost(e.clientX, e.clientY);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    // (a touch can end without a pointerup - a system gesture, a call, the page put away: the thing goes back where it was. Left
+    // held, its ghost stayed on the screen and a phone took every later touch for the second finger that turns it: nothing could be
+    // pressed any more, the close button included)
+    window.addEventListener('pointercancel', onCancel); window.addEventListener('blur', onCancel);
   }
+  function onCancel() { if (drag) endDrag(null); }
   // light up everything the held thing can go to
   function glow(f) {
     const add = (sel2) => root.querySelectorAll(sel2).forEach((n) => n.classList.add('iv-glow'));
@@ -1065,6 +1073,7 @@
   function endDrag(t) {
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel); window.removeEventListener('blur', onCancel);
     if (!drag) return;
     IV.acts = (IV.acts || 0) + 1; // something was dragged and dropped (the tutorial watches this)
     const { f, ghost, el } = drag; const it = f.it;

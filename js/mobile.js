@@ -298,8 +298,10 @@
   // ---- the bag: an item being carried turns when a second finger taps (the R key of the PC) ----
   // The bag follows its dragging finger through window-wide pointer events that do not ask which finger moved, so the second finger's own events are kept from it.
   let dragPid = null, turnPid = null;
+  // (the carrying finger gone - lifted, or taken by the system: whatever is left of its ghost must not swallow the next touch)
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, (e) => { if (e.pointerId === dragPid) dragPid = null; }, true);
   window.addEventListener('pointerdown', (e) => {
-    if (!doc.querySelector('.iv-ghost')) { dragPid = e.pointerId; turnPid = null; return; }
+    if (!doc.querySelector('.iv-ghost') || dragPid === null) { dragPid = e.pointerId; turnPid = null; return; }
     if (e.pointerId === dragPid) return;
     turnPid = e.pointerId; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
     keyEv('keydown', 'KeyR'); setTimeout(() => keyEv('keyup', 'KeyR'), 40);

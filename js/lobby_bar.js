@@ -195,6 +195,7 @@
     bar.classList.toggle('on', on);
     bar.classList.toggle('alt', alt);
     bar.classList.toggle('run', run);
+    doc.documentElement.classList.toggle('lbar-run', run); // (hud.css: the column under the purse steps down for the bar - a mark on the page, not a :has of it)
     // (in a run, under the coins and the time at the top right)
     if (run) { const tr = doc.getElementById('hud-tr'), r = tr && tr.getClientRects().length ? tr.getBoundingClientRect() : null; bar.style.top = Math.round(r && r.height ? r.bottom + 12 : 14) + 'px'; }
     else if (bar.style.top) bar.style.top = '';

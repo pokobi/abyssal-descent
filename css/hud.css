@@ -20,7 +20,7 @@
 #hud-lmid { width: 100%; gap: 8px; margin-top: 12px; }
 #hud-lmid.cut, #hud-rmid.cut, #hud-L #coop-chat.cut { -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px); mask-image: linear-gradient(180deg, transparent, #000 34px); }
 /* (Alt in a run: the bag and the pause sign come under the purse - lobby_bar.js - and the rest steps down for them) */
-html.altp:has(#lbar.run.on) #hud-rmid { margin-top: 84px; }
+html.altp.lbar-run #hud-rmid { margin-top: 84px; }
 #hud-rmid { gap: 10px; margin-top: 12px; align-items: flex-end; width: 100%; }
 #hud-lmid:empty, #hud-rmid:empty { display: none; }
 /* every full-screen piece of the interface over the game (the bag, a menu): the corners step back (the middle's cards stay over it) */

@@ -4,6 +4,10 @@
 // are stubbed out) and checked for what a typo or a half-done change leaves behind:
 //   ids that clash, names or descriptions that are empty or show "undefined" / "NaN", rarities that do not exist, prices that are
 //   not numbers, lookup tables that miss an entry, ids that point at nothing (classes, element tables), retired items still defined.
+// And one rule of the style sheets (css/, and the CSS the scripts put on the page): no :has() asked of the page's root (html, body,
+// :root, or a bare :has with nothing before it). Asked there, any change anywhere in the page - the HUD changes every frame - can
+// change the answer, and the browser works out the style of the whole page again: 9-14 ms a frame once, half the frame (12/5, p433).
+// Ask it of the nearest element that holds what it looks for (#app:has(#screens > .screen) ~ ...), or mark the page from the script.
 //   node tests/data_check.js            (exit code 0 = all fine)
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = process.env.DATA_ROOT ? path.resolve(process.env.DATA_ROOT) : path.resolve(__dirname, '..'); // (DATA_ROOT: check another copy)
@@ -124,6 +128,20 @@ if (G.U && G.U.descHTML) {
   const want = {}; for (const [t, ids] of Object.entries(MEL)) for (const id of ids.split(' ')) want[id] = MV[t];
   for (const m of G.MELEE || []) { if (!(m.id in want)) fail(`melee ${m.id} is in no weight tier`); else if (m.moveMul !== want[m.id]) fail(`melee ${m.id} moves x${m.moveMul}, its tier is x${want[m.id]}`); }
   for (const m of G.MELEE || []) if (m.moveMul > 1) fail(`melee ${m.id} moves x${m.moveMul}: nothing in hand goes past the knife (1.00)`);
+}
+
+// ---- :has() asked of the page's root (see the head of this file) ----
+{
+  // (html / body / :root with its classes or ids, then :has; or a :has that begins a selector, with nothing before it = any element)
+  const ROOTHAS = [/(^|[\s,{}>~+(`'";])((?:html|body|:root)(?:[.#[][^\s,{}>~+:]*)*):has\(/g, /(^|[,{}`'";(])\s*()(?=:has\()/g];
+  const files = [];
+  const walk = (dir) => { for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) { const p = dir + '/' + e.name; if (e.isDirectory()) walk(p); else if (/\.(js|css)$/.test(e.name)) files.push(p); } };
+  for (const d of ['js', 'css']) if (fs.existsSync(path.join(ROOT, d))) walk(d);
+  for (const f of fs.readdirSync(ROOT)) if (/\.html$/.test(f)) files.push(f);
+  for (const f of files) {
+    const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split(/\r?\n/);
+    lines.forEach((l, i) => { for (const re of ROOTHAS) { re.lastIndex = 0; let m; while ((m = re.exec(l))) { fail(`${f}:${i + 1} :has() asked of the page's root (${(m[2] || '*') + ':has('}) - the whole page restyled on every change; ask it of a nearer element`); re.lastIndex = m.index + m[0].length + 1; } } });
+  }
 }
 
 for (const l of loadFails) fail('could not load ' + l);

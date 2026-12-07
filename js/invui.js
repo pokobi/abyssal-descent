@@ -58,6 +58,7 @@
   function parkRoot(on) {
     if (on) { root.style.opacity = '0'; root.style.pointerEvents = 'none'; } else { root.style.removeProperty('opacity'); root.style.removeProperty('pointer-events'); }
     root.classList.toggle('parked', !!on); // (put away it is only unseen: what inside it asks for the pointer of itself must not take a press meant for the screen above)
+    document.documentElement.classList.toggle('inv-up', !on); // (mobile.css: a phone's own close button stays away while the bag is up - a mark on the page, not a :has of it)
   }
   UIV.open = function (cont, src) {
     P = G.player; GM = G.game;

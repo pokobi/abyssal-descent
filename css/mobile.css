@@ -152,7 +152,7 @@ html.m #inv-ui .iv-x { position: relative; min-width: 44px; margin-right: env(sa
 html.m #inv-ui .iv-top { z-index: 3; } /* (over the panels below, whose frames reach up into the bar's line) */
 html.m #inv-ui .iv-x::before { content: ''; position: absolute; left: -8px; right: 0; top: calc(var(--u) * -5); bottom: -16px; }
 /* (the screen's own close button in the top line: mobile.js's floating one stays away while the bag is up) */
-html.m-inv:has(#inv-ui:not(.parked)) #m-close { display: none !important; }
+html.m-inv.inv-up #m-close { display: none !important; }
 html.m #inv-ui .iv-footbar { display: none; }
 html.m #inv-ui .iv-panel { padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 10); box-shadow: inset 0 0 0 1px #070605, inset 0 0 0 2px rgba(214,178,106,0.55), inset 0 0 0 4px rgba(9,8,6,0.86), 0 8px 24px rgba(0,0,0,0.7); background-size: 24px 24px, 24px 24px, 24px 24px, 24px 24px, auto, auto, auto, auto, auto, auto; }
 html.m #inv-ui .iv-invpanel { flex: 0 0 var(--M); }

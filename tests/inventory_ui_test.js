@@ -12,6 +12,8 @@
 //  8. the hall: let go out in the dark, nothing is thrown away (noDrop)
 //  6b. (between 6 and 7) the right button held on a gun's box throws it away (a ring fills; on the ground); a short press opens its
 //     menu; let go early, nothing; a fitted part keeps its own menu
+//  6d. (after 6c) a parts chip dragged: a plain press opens its menu, a chip of none is not taken up, let go over the bag nothing,
+//     let go over the card all of that rarity thrown away; with a box open (one that scrolls too) let go over it, all of them go in
 // Lines: "ok   what" / "FAIL what". Run alone, muted, on its own port: COOP_PORT=9870 node tests/inventory_ui_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -203,6 +205,53 @@ const PORT = +process.env.COOP_PORT || 9975;
     const sm = JSON.parse(await p.eval("JSON.stringify((() => { const f = document.querySelector('#inv-ui .iv-contbody'); return { scroll: f.classList.contains('iv-scroll'), mh: f.style.maxHeight, over: f.scrollHeight > f.clientHeight + 1 }; })())"));
     check(!sm.scroll && !sm.mh && !sm.over, `6c. a box that fits has no scroll frame (${JSON.stringify(sm)})`);
     await p.eval('G.InvUI.close(); __clean(); 1');
+
+    // ---- 6d. the parts: a chip dragged out of the screen's places throws all of its rarity away; over an open box (a scrolling one too) they go in ----
+    {
+      const R = JSON.parse(await p.eval("JSON.stringify(G.Parts.R)")), r1 = R[0], r0 = R[1];
+      const chip = (r) => p.eval(`__mid('#inv-ui .iv-pt[data-pr="${r}"]')`);
+      const st = () => p.eval(`JSON.stringify({ n: G.Parts.count('${r1}'), ghost: !!document.querySelector('.iv-ghost'), menu: !!document.querySelector('.iv-menu'), ground: G.Inv.ground.map((g) => g.it.type + ':' + g.it.id + 'x' + g.it.n) })`);
+      await p.eval(`(() => { __clean(); const P = G.player; P.parts = {}; G.Inv.addParts(P, '${r1}', 3, true); __open(); return 1; })()`); await p.frames(3);
+      const c1 = await chip(r1), bagC = await p.eval("__mid('#inv-ui [data-grid=\"bag\"]')"), cardC = await p.eval("__mid('#inv-ui .iv-colR .iv-card')");
+      // a chip of none: not taken up
+      await dragTo(await chip(r0), bagC, true);
+      const g0 = await p.eval("!!document.querySelector('.iv-ghost')");
+      await mouse('mouseReleased', bagC.x, bagC.y, 'left', 0); await p.frames(3);
+      check(!g0, `6d. a chip of none is not taken up (${g0})`);
+      // over the bag: nothing
+      await dragTo(c1, bagC, true);
+      const g1 = await p.eval("(() => { const g = document.querySelector('.iv-ghost'); return g ? (g.classList.contains('iv-out') ? 'out' : 'in') : ''; })()");
+      await mouse('mouseReleased', bagC.x, bagC.y, 'left', 0); await p.frames(3);
+      const s2 = JSON.parse(await st());
+      check(g1 === 'in' && s2.n === 3 && !s2.ghost && !s2.menu && !s2.ground.length, `6d. held by a drag (${g1}), let go over the bag: nothing happens (${JSON.stringify(s2)})`);
+      // a plain press: its menu, nothing held
+      await mouse('mouseMoved', c1.x, c1.y); await mouse('mousePressed', c1.x, c1.y, 'left', 1); await mouse('mouseReleased', c1.x, c1.y, 'left', 0); await p.frames(3);
+      const s1 = JSON.parse(await st());
+      check(s1.menu && !s1.ghost && s1.n === 3, `6d. a plain press on a parts chip: its menu, nothing held (${JSON.stringify(s1)})`);
+      await p.eval('__open(); 1'); await p.frames(3); // (the menu put away)
+      // over the card (a place that takes nothing): all three thrown away, as one pile on the ground
+      await dragTo(c1, cardC, true);
+      const g2 = await p.eval("(() => { const g = document.querySelector('.iv-ghost'); return !!g && g.classList.contains('iv-out') && getComputedStyle(g.querySelector('.iv-binl')).display !== 'none'; })()");
+      await mouse('mouseReleased', cardC.x, cardC.y, 'left', 0); await p.frames(3);
+      const s3 = JSON.parse(await st());
+      check(g2 && s3.n === 0 && !s3.ghost && s3.ground.join() === `part:pt_${r1}x3`, `6d. let go over the card: it said 捨てる (${g2}), all of that rarity on the ground (${JSON.stringify(s3)})`);
+      // a box open: let go over it, all of them go in (the box lit while held)
+      await p.eval(`(() => { __clean(); G.Inv.addParts(G.player, '${r1}', 2, true); const c = G.Inv.container(4, 3, 'pbox', 'box'); window.__pbox = c; __open(c); return 1; })()`); await p.frames(3);
+      const bx = await p.eval("__mid('#inv-ui .iv-contbody .iv-grid')");
+      await dragTo(await chip(r1), bx, true);
+      const lit = await p.eval("(() => { const b = document.querySelector('#inv-ui .iv-contbody'); return b.classList.contains('iv-glow') && b.classList.contains('hover'); })()");
+      await mouse('mouseReleased', bx.x, bx.y, 'left', 0); await p.frames(3);
+      const s4 = JSON.parse(await p.eval(`JSON.stringify({ n: G.Parts.count('${r1}'), box: __pbox.items.map((o) => o.type + ':' + o.id + 'x' + o.n), ground: G.Inv.ground.length, lit: !!document.querySelector('#inv-ui .iv-contbody.iv-glow, #inv-ui .iv-contbody.hover') })`));
+      check(lit && s4.n === 0 && s4.box.join() === `part:pt_${r1}x2` && !s4.ground && !s4.lit, `6d. a box open: lit while held (${lit}), let go over it both go in (${JSON.stringify(s4)})`);
+      // a box that scrolls, scrolled down: let go over it, they go in and it stays where it was scrolled
+      await p.eval(`(() => { __clean(); G.Inv.addParts(G.player, '${r1}', 2, true); const c = G.Inv.container(8, 40, 'ptall', 'box'); window.__pt = c; for (let y = 0; y < 40; y += 3) __put(c, 'valuable', __val(0), 1, 0, y); __open(c); return 1; })()`); await p.frames(3);
+      await p.eval("(() => { const f = document.querySelector('#inv-ui .iv-contbody'); f.scrollTop = Math.round(f.scrollHeight / 2); return 1; })()"); await p.frames(3);
+      const sc0 = await p.eval("document.querySelector('#inv-ui .iv-contbody').scrollTop"), fr = await p.eval("__mid('#inv-ui .iv-contbody')");
+      await dragTo(await chip(r1), fr);
+      const s5 = JSON.parse(await p.eval(`JSON.stringify({ n: G.Parts.count('${r1}'), box: __pt.items.filter((o) => o.type === 'part').map((o) => o.id + 'x' + o.n), ground: G.Inv.ground.length, top: document.querySelector('#inv-ui .iv-contbody').scrollTop, scroll: document.querySelector('#inv-ui .iv-contbody').classList.contains('iv-scroll') })`));
+      check(s5.scroll && sc0 > 0 && s5.n === 0 && s5.box.join() === `pt_${r1}x2` && !s5.ground && Math.abs(s5.top - sc0) < 2, `6d. a box that scrolls (scrolled to ${sc0}): let go over it, they go in, it stays scrolled (${JSON.stringify(s5)})`);
+      await p.eval('G.InvUI.close(); __clean(); G.player.parts = {}; 1');
+    }
 
     // ---- 7. closed: nothing takes a press ----
     await p.eval('G.InvUI.isOpen() && G.InvUI.close(); G.game.state = "playing"; 1'); await p.frames(3);

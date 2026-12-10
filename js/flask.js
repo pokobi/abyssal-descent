@@ -117,7 +117,7 @@
   K.count = () => { const p = P(); return p && p.kits > 0 ? p.kits : 0; };
   // how many a run starts with (the 功績's row: none bought, none)
   K.start = () => (G.Meta && G.Meta.kitStart ? G.Meta.kitStart() : 0);
-  K.desc = (p) => `1個で最大HPの40%（今は${F.shown(p)}）を2秒かけて回復する。使い切り。${K.MAX}個まで持てる。持ち物の画面から足元に落とせば、仲間が拾える。`;
+  K.desc = (p) => `1個で最大HPの40%（今は${F.shown(p)}）を2秒かけて回復する。使い切り。${K.MAX}個まで持てる。持ち物の画面から外へドラッグして足元に落とせば、仲間が拾える。`;
   K.load = (v) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(K.MAX, Math.round(v))) : 0);
   const entry = { id: K.ID, kind: 'kit', name: K.NAME, get icon() { return K.icon(); }, get desc() { return K.desc(); } };
   // a kit as a thing on the ground (inventory.js IV.def for the type 'kit'): its name, its drawing, a plain rarity for its ring

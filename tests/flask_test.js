@@ -4,7 +4,7 @@
 // and nowhere else; kept by a save midway and by the area's entry (the lantern's restart); a save from before (no flask in it, healing
 // consumables held, a second consumable pocket) loads without a page error, the healing ones turned into coins, the pocket's things in
 // the bag (or sold); key 4 drinks, key 5 uses the one pocket; the HUD tile shows the count and what a draught gives.
-// The kit (G.Medkit): dropped one at a time from its box in the bag's screen (a right click held, its menu), taken up from the ground
+// The kit (G.Medkit): dropped one at a time from its box in the bag's screen (dragged out, a right click held, its menu), taken up from the ground
 // with the interact key, three carried at most (one carrying three leaves it lying), not dropped in the hall nor while being used.
 //   node tests/flask_test.js        (COOP_PORT: the page's port, the browser's is +1000; default 9930)
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -213,6 +213,45 @@ const PORT = +process.env.COOP_PORT || 9930;
     r = await J(`const P = G.player; return { kits: P.kits, sel: P.healSel, gn: G.Inv.ground.length, box: !!document.querySelector('#inv-ui .iv-kit'), kitTile: document.querySelector('#item-row .ab.flask').classList.contains('kit') };`);
     check(r.kits === 0 && r.sel === 'flask' && r.gn === 3, `its menu's 1個落とす twice: none left (${r.kits}), the flask chosen again (${r.sel}), three on the ground (${r.gn})`);
     check(!r.box && !r.kitTile, `with none carried the box is not shown (${r.box}), nor the tile's corner (${r.kitTile})`);
+    // dragged as a thing of the bag is (the browser's own mouse): a plain press still opens its menu; held and moved over the bag, or back
+    // over its own box, nothing is dropped (and that release opens no menu); let go out of the screen's places, one laid at the feet
+    {
+      // (the browser's own mouse, in a window of a set size: the bag's screen laid out whole, the kit's box in it)
+      await p.send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }); await sleep(300); await p.frames(3);
+      const mouse = (type, x, y, button, buttons) => p.send('Input.dispatchMouseEvent', { type, x, y, button: button || 'none', buttons: buttons || 0, clickCount: type === 'mouseMoved' ? 0 : 1 });
+      const hold = async (a, b) => { await mouse('mouseMoved', a.x, a.y); await mouse('mousePressed', a.x, a.y, 'left', 1); for (let i = 1; i <= 8; i++) { await mouse('mouseMoved', a.x + (b.x - a.x) * i / 8, a.y + (b.y - a.y) * i / 8, 'left', 1); await sleep(16); } await p.frames(2); };
+      const ghost = `(() => { const g = document.querySelector('.iv-ghost'); return g ? (g.classList.contains('iv-out') && getComputedStyle(g.querySelector('.iv-binl')).display !== 'none' ? 'out' : 'in') : ''; })()`;
+      await p.eval('G.player.kits = 2; G.player.healSel = "kit"; G.Inv.onChange && G.Inv.onChange(G.player.bag); 1'); await p.frames(3);
+      const D = JSON.parse(await p.eval(`JSON.stringify((() => { const m = (s) => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(); return { x: Math.round(q.left + q.width / 2), y: Math.round(q.top + q.height / 2) }; }; return { kit: m('#inv-ui .iv-kit'), bag: m('#inv-ui [data-grid="bag"]'), g0: G.Inv.ground.length, w: innerWidth, h: innerHeight }; })())`));
+      if (D.kit && D.bag) {
+        await mouse('mouseMoved', D.kit.x, D.kit.y); await mouse('mousePressed', D.kit.x, D.kit.y, 'left', 1); await mouse('mouseReleased', D.kit.x, D.kit.y, 'left', 0); await p.frames(3);
+        r = await J(`return { menu: !!document.querySelector('.iv-menu') && [...document.querySelectorAll('.iv-menu [data-i]')].some((d) => /1個落とす/.test(d.textContent)), ghost: !!document.querySelector('.iv-ghost'), kits: G.player.kits, gn: G.Inv.ground.length };`);
+        check(r.menu && !r.ghost && r.kits === 2 && r.gn === D.g0, `a plain press on the kit (not moved): its menu, nothing held, none dropped (${JSON.stringify(r)} at ${JSON.stringify(D)})`);
+        await mouse('mousePressed', D.bag.x, D.bag.y, 'left', 1); await mouse('mouseReleased', D.bag.x, D.bag.y, 'left', 0); await p.frames(3); // (the menu put away: it lies over the kit's cell)
+        await hold(D.kit, D.bag);
+        const over = await p.eval(ghost);
+        await mouse('mouseReleased', D.bag.x, D.bag.y, 'left', 0); await p.frames(3);
+        r = await J(`return { kits: G.player.kits, gn: G.Inv.ground.length, ghost: !!document.querySelector('.iv-ghost'), menu: !!document.querySelector('.iv-menu') };`);
+        check(over === 'in' && r.kits === 2 && r.gn === D.g0 && !r.ghost && !r.menu, `held by a drag (${over}) and let go over the bag: nothing dropped, put back (${JSON.stringify(r)})`);
+        await hold(D.kit, D.bag); for (let i = 1; i <= 4; i++) { await mouse('mouseMoved', D.bag.x + (D.kit.x - D.bag.x) * i / 4, D.bag.y + (D.kit.y - D.bag.y) * i / 4, 'left', 1); await sleep(16); }
+        await mouse('mouseReleased', D.kit.x, D.kit.y, 'left', 0); await p.frames(3);
+        r = await J(`return { kits: G.player.kits, gn: G.Inv.ground.length, menu: !!document.querySelector('.iv-menu') };`);
+        check(r.kits === 2 && r.gn === D.g0 && !r.menu, `dragged back over its own box and let go: nothing dropped, no menu from that release (${JSON.stringify(r)} at ${JSON.stringify(D)})`);
+        await hold(D.kit, D.bag);
+        const out = JSON.parse(await p.eval(`JSON.stringify([[8, 8], [innerWidth - 8, innerHeight / 2], [8, innerHeight / 2], [innerWidth / 2, 8], [innerWidth / 2, innerHeight - 8]].find(([x, y]) => { const t = G.InvUI._target(x, y); return t && t.ground; }) || null)`));
+        if (out) {
+          for (let i = 1; i <= 6; i++) { await mouse('mouseMoved', D.bag.x + (out[0] - D.bag.x) * i / 6, D.bag.y + (out[1] - D.bag.y) * i / 6, 'left', 1); await sleep(16); }
+          await p.frames(2);
+          const cue = await p.eval(ghost);
+          await mouse('mouseReleased', out[0], out[1], 'left', 0); await p.frames(3); await sleep(200);
+          r = await J(`const P = G.player, g = G.Inv.ground.slice(${D.g0}), b = document.querySelector('#inv-ui .iv-kit'); return { kits: P.kits, sel: P.healSel, gt: g.map((o) => o.it.type + ':' + o.it.id), near: g.length ? Math.hypot(g[0].pos.x - P.pos.x, g[0].pos.z - P.pos.z) : -1, n: b && (b.querySelector('.iv-n') || {}).textContent,
+            ts: [...document.querySelectorAll('#toasts .toast')].map((t) => t.textContent).filter((t) => /落とした/.test(t)).length, ghost: !!document.querySelector('.iv-ghost') };`);
+          check(cue === 'out' && r.kits === 1 && r.sel === 'kit' && r.gt.join() === 'kit:h_medkit' && r.near >= 0 && r.near < 2.5 && r.n === '1' && r.ts > 0 && !r.ghost, `held out of the screen's places it says 捨てる (${cue}); let go there, one laid at the feet (${JSON.stringify(r)})`);
+        } else { check(false, 'the kit dragged out: no place found that throws away'); await mouse('mouseReleased', D.bag.x, D.bag.y, 'left', 0); }
+        await p.eval(`G.Inv.ground.slice(${D.g0}).forEach((g) => G.Inv.unground(g)); G.player.kits = 0; G.player.healSel = 'flask'; G.Inv.onChange && G.Inv.onChange(G.player.bag); 1`); await p.frames(3);
+      } else check(false, `the kit dragged: its box or the bag not found (${JSON.stringify(D)})`);
+      await p.send('Emulation.clearDeviceMetricsOverride'); await sleep(300); await p.frames(3);
+    }
     // not dropped in the hall
     r = await J(`const GM = G.game, w = G.world, st = GM.stage, lb = w.lobby, P = G.player, n0 = G.Inv.ground.length; P.kits = 1; GM.stage = 'lobby'; w.lobby = true; const hall = !!(G.Lobby && G.Lobby.active); let ok; try { ok = G.Medkit.drop(); } finally { GM.stage = st; w.lobby = lb; } const k = P.kits; P.kits = 0; return { ok, k, hall, gn: G.Inv.ground.length - n0 };`);
     check(r.hall && !r.ok && r.k === 1 && !r.gn, `not dropped in the hall (${r.ok}, ${r.k} kept, ${r.gn} laid)`);

@@ -742,7 +742,7 @@
   function partTip(r) {
     const PT = G.Parts, d = G.PART_BY_ID[PT.id(r)], n = PT.count(r);
     return `<div class="ivt-h" style="color:${R(r)}">${d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${G.RARITY[r].name} · 武器の部品（枠を取らない）${n ? ` · ×${n}` : ''}</div><div class="ivt-d">${U.esc(d.desc)}</div>`
-      + `<div class="ivt-r">${n >= PT.NEED ? `<b style="color:${R(r)}">${PT.NEED}つ揃っている</b> — 作業台で使える` : `作業台で使うには あと <b>${PT.NEED - n}</b> 個`}</div><div class="ivt-v">売値 ${U.fmt(IV.value(IV.make('part', d.id, 1)))}🪙／1個${UIV.viewOnly || noDrop() ? '' : '　クリックでメニュー（捨てる）'}</div>`;
+      + `<div class="ivt-r">${n >= PT.NEED ? `<b style="color:${R(r)}">${PT.NEED}つ揃っている</b> — 作業台で使える` : `作業台で使うには あと <b>${PT.NEED - n}</b> 個`}</div><div class="ivt-v">売値 ${U.fmt(IV.value(IV.make('part', d.id, 1)))}🪙／1個${UIV.viewOnly || noDrop() ? '' : '　クリックでメニュー（捨てる）・ドラッグで外へ捨てる'}</div>`;
   }
   // throw parts on the ground / put them in what is being looted
   function partOut(r, k, into) {
@@ -758,7 +758,15 @@
     el.addEventListener('mousemove', (e) => { if (!drag && tip) placeTip(e); });
     el.addEventListener('mouseleave', hideTip);
     el.addEventListener('contextmenu', (e) => e.preventDefault());
+    // held and moved: all of that rarity in hand - let go where nothing is taken they are thrown away, on the open box they go into it
+    // (none in the hall but into a box: noDrop)
+    el.addEventListener('pointerdown', (e) => {
+      el._dragged = false;
+      if ((e.button !== 0 && e.pointerType !== 'touch') || UIV.viewOnly || !G.Parts || drag || sweep) return;
+      pressDrag(el, e, () => { const r = el.dataset.pr; return G.Parts.count(r) && (IV.openCont || !noDrop()) ? { pr: r } : null; });
+    });
     el.addEventListener('click', (e) => {
+      if (el._dragged) { el._dragged = false; return; } // (the release of a drag over the chip itself: no menu)
       if (UIV.viewOnly) return;
       const r = el.dataset.pr; // (read when clicked: the chip is kept from render to render)
       closeMenu(); hideTip();
@@ -785,7 +793,7 @@
   function kitTip() {
     const K = G.Medkit, n = K.count();
     return `<div class="ivt-h" style="color:${R('common')}">${K.icon()} ${U.esc(K.NAME)}</div><div class="ivt-s">回復 · 枠を取らない · ×${n}／${K.MAX}</div><div class="ivt-d">${U.esc(K.desc())}</div>`
-      + (UIV.viewOnly || noDrop() ? '' : `<div class="ivt-v">右クリック長押しで1個足元に落とす　クリックでメニュー</div>`);
+      + (UIV.viewOnly || noDrop() ? '' : `<div class="ivt-v">外へドラッグか右クリック長押しで1個足元に落とす　クリックでメニュー</div>`);
   }
   function kitDrop() { if (G.Medkit.drop()) render(); }
   function kitMenu(e) {
@@ -800,11 +808,14 @@
     el.addEventListener('mouseleave', hideTip);
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
+      el._dragged = false;
+      // (held and moved: one in hand, laid at your feet where nothing is taken - kitDrop, as the menu's line)
+      if (e.button === 0 || e.pointerType === 'touch') { if (!UIV.viewOnly && G.Medkit && !drag && !sweep && !noDrop()) pressDrag(el, e, () => (G.Medkit.count() ? { kit: true } : null)); return; }
       if (e.button !== 2 || UIV.viewOnly || !G.Medkit || drag || sweep) return;
       e.preventDefault(); closeMenu(); hideTip();
       if (noDrop()) kitMenu(e); else holdDrop(e, () => kitMenu(e), kitDrop);
     });
-    el.addEventListener('click', (e) => { if (UIV.viewOnly || !G.Medkit || drag || sweep) return; closeMenu(); hideTip(); kitMenu(e); });
+    el.addEventListener('click', (e) => { if (el._dragged) { el._dragged = false; return; } if (UIV.viewOnly || !G.Medkit || drag || sweep) return; closeMenu(); hideTip(); kitMenu(e); });
   }
   // a thing moved by hand is no longer one that came in by itself: it is never moved out to the box for a better one (haul.js)
   const hand = (it) => { if (it && it.auto) delete it.auto; };
@@ -1080,6 +1091,27 @@
   }
 
   // ---------------- drag & drop ----------------
+  // a kit's or a parts chip's press: not taken up at once as a cell of the bag is, so that a plain press (a click, a tap) still opens its
+  // menu - moved with the press held past a few pixels (a finger: as far as the phone's long press allows, mobile.js), it is held
+  const PRESS_MOVE = 4, PRESS_MOVE_TOUCH = 10;
+  let pend = null;
+  function pressDrag(el, e, mk) {
+    if (pend) pend();
+    const x0 = e.clientX, y0 = e.clientY, pid = e.pointerId, far = e.pointerType === 'touch' ? PRESS_MOVE_TOUCH : PRESS_MOVE;
+    const stop = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); window.removeEventListener('blur', stop); if (pend === stop) pend = null; };
+    const mv = (ev) => {
+      if (ev.pointerId !== pid || Math.hypot(ev.clientX - x0, ev.clientY - y0) <= far) return;
+      stop();
+      if (!shown || UIV.viewOnly || drag || sweep || !el.isConnected) return;
+      const f = mk(); if (!f) return;
+      closeMenu(); hideTip();
+      el._dragged = true; // (a release over the press's own place clicks it: that click is no press for the menu)
+      startDrag(f, el, { clientX: x0, clientY: y0, pointerId: pid });
+      moveGhost(ev.clientX, ev.clientY);
+    };
+    pend = stop;
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', stop); window.addEventListener('pointercancel', stop); window.addEventListener('blur', stop);
+  }
   function startDrag(f, el, e) {
     if (drag) endDrag(null); // (a hold left over - its finger taken by the system, a second finger on another thing: put back first, its ghost gone)
     hideTip();
@@ -1091,7 +1123,7 @@
     // (the screen's scale and type go with the held copy; a skill's box is laid out by the screen's own rules - out of the screen it lost
     // them and its key, name and level spilt out below a narrow empty column)
     { const cs = getComputedStyle(root); for (const v of ['--u', '--jp', '--cin']) { const x = cs.getPropertyValue(v); if (x) ghost.style.setProperty(v, x); } }
-    if (f.sk !== undefined) root.appendChild(ghost); else document.body.appendChild(ghost);
+    if (f.sk !== undefined || f.pr) root.appendChild(ghost); else document.body.appendChild(ghost);
     drag = { f, el, ghost, gx: e.clientX - r.left, gy: e.clientY - r.top, rot: !!(f.it && f.it.rot), x: e.clientX, y: e.clientY, w0: r.width, h0: r.height, pid: e.pointerId };
     el.classList.add('iv-dragging');
     glow(f);
@@ -1110,6 +1142,7 @@
     const add = (sel2) => root.querySelectorAll(sel2).forEach((n) => n.classList.add('iv-glow'));
     if (f.wslot !== undefined) { add(`.iv-wbox[data-wslot]:not([data-wslot="${f.wslot}"])`); return; }
     if (f.sk !== undefined) { for (let k = 1; k < P.skills.length; k++) if (k !== f.sk) add(`.iv-sk[data-sk="${k}"]`); return; }
+    if (f.pr) { if (IV.openCont) add('.iv-contbody'); return; }
     const it = f.it; if (!it) return;
     if (IV.isChisel(it)) { // the chisel: the weapons that can still go up light up (in hand, the melee weapon, the ones in the bag)
       if (G.Parts) for (const a of G.Parts.arms()) {
@@ -1158,7 +1191,8 @@
     drag.ghost.style.left = x - Math.min(drag.gx, w - 10) + 'px'; drag.ghost.style.top = y - Math.min(drag.gy, h - 10) + 'px';
     root.querySelectorAll('.iv-hl').forEach((n) => n.remove());
     const t = target(x, y);
-    drag.ghost.classList.toggle('iv-out', !!(t && t.ground && (drag.f.it || drag.f.wslot !== undefined || drag.f.melee) && !drag.f.as));
+    drag.ghost.classList.toggle('iv-out', !!(t && t.ground && (drag.f.it || drag.f.wslot !== undefined || drag.f.melee || drag.f.kit || drag.f.pr) && !drag.f.as));
+    if (drag.f.pr) root.querySelectorAll('.iv-contbody').forEach((n) => n.classList.toggle('hover', !!(t && t.into)));
     root.querySelectorAll('.iv-kitnote').forEach((n) => n.remove());
     root.querySelectorAll('.iv-dur.iv-mend').forEach((n) => { n.classList.remove('iv-mend'); n.style.removeProperty('--pf'); });
     const kp = isRepair(drag.f.it) ? kitPiece(t, drag.f.it, drag.rot) : null; // a repair kit over an armour piece: preview what it would restore instead of the cell highlight
@@ -1191,6 +1225,14 @@
     if (!el) return away();
     // (a menu, or anything over the screen that is not of it: nothing happens)
     if (el.closest('.iv-menu')) return null;
+    // a kit or parts held: out of the screen's places they are laid on the ground; parts on the open box (its head or its cells) go into it.
+    // Over a cell, a box, a pocket, the parts or the box's card nothing happens
+    if (drag.f.kit || drag.f.pr) {
+      if (drag.f.pr && IV.openCont && el.closest('.iv-contbody, .iv-conthead')) return { into: true };
+      if (el.closest('[data-eq], [data-as], [data-wslot], [data-sk], [data-melee], [data-grid], .iv-spec, .iv-parts, .iv-ptstrip, .iv-contp, .iv-it')) return null;
+      return away();
+    }
+    if (el.closest('.iv-kitsp')) return null; // (the kits' box takes nothing)
     const eq = el.closest('[data-eq]'); if (eq) return { eq: eq.dataset.eq };
     const as = el.closest('[data-as]'); if (as) return { as: as.dataset.as };
     const ws = el.closest('[data-wslot]'); if (ws) return { wslot: +ws.dataset.wslot };
@@ -1273,6 +1315,15 @@
     }
     if (f.wslot !== undefined) { if (t && t.wslot !== undefined && t.wslot !== f.wslot) swapGuns(); render(); return; }
     if (f.sk !== undefined) { if (t && t.sk !== undefined && +t.sk !== f.sk) swapSkills(f.sk, +t.sk); render(); return; }
+    if (f.kit) { if (t && t.ground && G.Medkit) G.Medkit.drop(); render(); return; }
+    if (f.pr) {
+      // (the count read again: it may have changed while held)
+      const n = G.Parts ? G.Parts.count(f.pr) : 0;
+      if (t && (t.into || t.ground) && !n) G.sfx.ui('deny');
+      else if (t && t.into && IV.openCont) { partOut(f.pr, n, IV.openCont); return; }
+      else if (t && t.ground) { partOut(f.pr, n, null); return; }
+      render(); return;
+    }
     if (!t) { render(); return; }
     hand(it);
     if (t.ground) { if (f.as) { render(); return; } { const nm = IV.def(it) ? IV.def(it).name : ''; discard(f); if (nm && !noDrop()) G.ui.toastSmall(`🗑️ ${nm} を捨てた`); } return; }

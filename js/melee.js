@@ -886,7 +886,10 @@
     const targets = new Map();
     const ray = G.enemies.raycastAll(o, f, range, null, 0.45);
     ray.sort((a, b) => a.t - b.t);
-    for (const h of ray) { targets.set(h.e, h.part === 'head'); if (s.trait !== 'pierceLine') break; }
+    // (nothing past a wall on the line of the swing - a stone wall set down, a thin partition: the foes beside the line are tried by their
+    // own line of sight below, as they always were)
+    const wallT = (() => { const wh = G.world.raycast(o, f, range); return wh ? wh.t + 0.05 : Infinity; })();
+    for (const h of ray) { if (h.t > wallT) break; targets.set(h.e, h.part === 'head'); if (s.trait !== 'pierceLine') break; }
     for (const e of G.enemies.inRadius(o, range)) {
       if (targets.size >= maxT) break;
       if (targets.has(e)) continue;

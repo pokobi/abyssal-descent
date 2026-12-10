@@ -45,6 +45,8 @@
     pinchOpen: hf([0.28, 0.48, 0.24, 0.08], [0.36, 0.52, 0.27, -0.06], [1.32, 1.45, 0.94, 0], [1.4, 1.5, 0.98, -0.04], [0.35, 0.15, 0.1, 0.7]),
     // half closed round the edge of a hood (cloth taken between the fingers and the thumb)
     pinchCloth: hf([0.62, 0.9, 0.5, -0.06], [0.7, 0.96, 0.54, 0], [0.8, 1.02, 0.58, 0.05], [0.9, 1.08, 0.62, 0.1], [0.62, 0.42, 0.3, 0.55]),
+    // held out over something, about to take hold of it: open, a little curled and spread, the thumb out from the hand
+    reach: hf([0.12, 0.2, 0.1, -0.15], [0.14, 0.23, 0.12, -0.02], [0.18, 0.26, 0.14, 0.08], [0.23, 0.3, 0.16, 0.18], [0.12, 0.1, 0.14, 0.34]),
   };
   const fx = (n) => FX[n] || n;
   const F = (keys) => keys.map((k) => (k.f && typeof k.f === 'string' && FX[k.f] ? Object.assign({}, k, { f: FX[k.f] }) : k));
@@ -473,6 +475,38 @@
     return { dur: 0.75, hit: 0.06, both: true, main: F(keys(0)), off: F(keys(0.015)),
       body: [{ t: 0 }, { t: 0.06, d: 0.05, p: -0.07, f: 0.02, s: 0.001 }, { t: 0.24, d: -0.01, p: 0.015, s: 0.002 }, { t: 0.45, p: 0.01 }, { t: 0.75 }],
       jolt: [[0.22, 0.07]], snd: [[0, 'cl', 1.2], [0.08, 'cl', 1], [0.2, 'sw', 0.18, 0.18]] };
+  });
+  // ---- 石壁, readied (wallaim.js): both hands put out low before the body, palms down and a little forward, held there over the ground
+  // the wall will rise from while the preview is aimed (the gun lowered). turn: the way it stands turned - the wrists turned against
+  // each other a moment, as if the slab were turned between the hands; held: already there (no reaching out). Then held, breathing
+  const WH_P = [0.2, -0.21, -0.5], WH_Q = [0.35, 0.1, -0.2], WH_B = { d: 0.035, p: -0.045, f: 0.02 };
+  mv('sk_wallhold', (o) => {
+    const turn = !!(o && o.turn), keys = (d, side) => {
+      const ks = turn
+        ? [{ t: 0, p: WH_P, q: WH_Q, f: 'reach' }, { t: 0.11 + d, p: [0.15, -0.31, -0.515], q: side ? [0.4, 0.1, 0.35] : [0.4, 0.1, -0.75], e: 'o' }, { t: 0.32, p: WH_P, q: WH_Q, e: 's' }]
+        : [{ t: 0, p: 'rest', q: REST_Q, f: 'rest' }, { t: 0.14 + d, p: [0.16, -0.38, -0.45], q: [0.25, 0.1, -0.4], f: 'relax', e: 'o' }, { t: 0.3, p: WH_P, q: WH_Q, f: 'reach', e: 's' }];
+      for (let i = 1; i <= 80; i++) ks.push({ t: 0.32 + i * 1.5, p: [WH_P[0] + (i % 2 ? 0.003 : -0.002), WH_P[1] + (i % 2 ? -0.006 : 0.002), WH_P[2]], q: [WH_Q[0] + (i % 2 ? 0.05 : -0.02), WH_Q[1], WH_Q[2]], e: 's' });
+      return ks;
+    };
+    const B0 = Object.assign({ t: 0 }, turn ? WH_B : {});
+    return { dur: 0.32 + 80 * 1.5, hit: 0, both: true, main: F(keys(0, 0)), off: F(keys(0.02, 1)),
+      body: turn ? [B0, Object.assign({ t: 0.11, y: 0.012 }, WH_B), Object.assign({ t: 0.32 }, WH_B), Object.assign({ t: 200 }, WH_B)] : [B0, Object.assign({ t: 0.3 }, WH_B), Object.assign({ t: 200 }, WH_B)],
+      snd: turn ? [[0, 'cl', 0.7]] : [[0, 'cl', 0.9]] };
+  });
+  // ---- 石壁, set down from the readied hold: the palms turned up as the hands dip to the ground (through thumb up: the way a forearm
+  // turns), hooked under the slab, and hauled up to the chest with the whole back as the wall rises (as sk_lift)
+  mv('sk_wallraise', () => {
+    const keys = (d) => [
+      { t: 0, p: WH_P, q: WH_Q, f: 'reach' },
+      { t: 0.05 + d, p: [0.16, -0.35, -0.49], q: [0.3, 0.1, -1.55], f: 'relax', e: 'i' },
+      { t: 0.1 + d, p: [0.15, -0.37, -0.48], q: [0.15, 0.1, -3.0], f: 'hook', e: 'o', s: 0.002 },
+      { t: 0.27 + d, p: [0.17, -0.22, -0.54], q: [0.2, 0.1, -3.05], e: 'q', s: 0.003 },
+      { t: 0.48, p: [0.17, -0.215, -0.535], e: 'l', s: 0.002 },
+      { t: 0.58, f: 'relax', e: 's' },
+      { t: 0.8, p: 'rest', q: REST_Q, f: 'rest', e: 'i' }];
+    return { dur: 0.8, hit: 0.1, both: true, main: F(keys(0)), off: F(keys(0.015)),
+      body: [Object.assign({ t: 0 }, WH_B), { t: 0.1, d: 0.06, p: -0.08, f: 0.025, s: 0.001 }, { t: 0.29, d: -0.01, p: 0.015, s: 0.002 }, { t: 0.48, p: 0.01 }, { t: 0.8 }],
+      jolt: [[0.27, 0.07]], snd: [[0, 'cl', 1], [0.1, 'cl', 1], [0.25, 'sw', 0.18, 0.18]] };
   });
   // ---- 生命吸収: the hand held out at the foes, its fingers working, and drawn slowly back low to the body, closing
   mv('sk_siphon', () => ({ dur: 1.0, hit: 0.1, main: [
@@ -988,7 +1022,9 @@
     groundpound: { m: 'sk_strike' },                             // 地裂掌: the palm struck on the ground
     quake: { m: 'slam', both: true },                            // 地震: both fists
     spikes: { m: 'sk_rip' },                                     // 大地の棘: slapped down, raked forward and up
-    barrier: { m: 'sk_lift' },                                   // 石壁: hauled up out of the ground
+    barrier: { m: 'sk_wallraise' },                              // 石壁: set down from its readied hold, hauled up out of the ground
+    barrier_hold: { m: 'sk_wallhold' },                          //   readied: both hands out low over the ground (wallaim.js)
+    barrier_turn: { m: 'sk_wallhold', turn: true },              //   its way turned: the wrists turned against each other
     drain: { m: 'sk_siphon' },                                   // 生命吸収: drawn back to the body
     harvest: { m: 'sk_reap' },                                   // 魂の収穫: a reaper's stroke, the souls taken in
     holynova: { m: 'clasp', open: true },                        // 聖なる光: a prayer, flung open

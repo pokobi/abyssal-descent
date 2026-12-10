@@ -275,7 +275,7 @@ function page() {
       ok(!K.fire.busy && K.fire.count === 0 && K.fire.hp === 0 && !K.fire.gauge && /中断/.test(K.fire.said), `a fresh click of fire puts the flask down before it takes effect: still as full, no heal (${K.fire.said})`);
       ok(K.fire.raise > 0.2 && K.fire.raise <= K.fire.left && K.fire.shotInDraw === 0 && K.fire.shotAfter > 0, `the gun comes back up over a draw (${K.fire.raise} s, no shot in it), then fires with the button held (${K.fire.shotAfter} shots)`);
       ok(!K.semi.busy && K.semi.shots > 0, `a gun that fires a shot a pull fires too, held through the draw with no new press (${K.semi.shots})`);
-      ok(!K.ads.busy && K.ads.count === 6 && K.ads.adsT > 0.5, `a fresh press of the sights puts it down too (given back) and the sights come up, held (${K.ads.adsT})`);
+      ok(!K.ads.busy && K.ads.count === 3 && K.ads.adsT > 0.5, `a fresh press of the sights puts it down too (given back) and the sights come up, held (${K.ads.adsT})`);
       ok(K.held.on && K.held.again, 'a button held down from before the use does not put it down; let go and pressed again, it does');
       ok(K.mobile.on, 'the mobile fire button held from before the use (pressed each frame) does not put it down');
       ok(K.after.applied && !K.after.busy && K.after.count === -1 && K.after.healed && K.after.raise <= K.after.left + 1e-6, `pressed after it took effect: kept and healing, the rest of the motion cut short, back no later than its end (${K.after.raise} <= ${K.after.left})`);

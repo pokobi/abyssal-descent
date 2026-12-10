@@ -260,13 +260,23 @@
     C.walls.push = function (o) {
       const r = Array.prototype.push.call(this, o);
       // (石壁: its middle, the way it runs and its size - it may lie askew, abilities.js A.stoneWall; any other wall: its box)
-      if (here() && !K._net && o && o.wall && A.stoneWall) push(['wl', { w: o.wall.map((v) => Math.round(v * 1000) / 1000), t: r2(o.t) }]);
+      if (here() && !K._net && o && o.wall && A.stoneWall) push(['wl', { w: o.wall.map((v) => Math.round(v * 1000) / 1000), t: r2(o.t), who: K.id }]);
       else if (here() && lastCol && !K._net) { const c = lastCol; push(['wl', { b: [c.x0, c.y0, c.z0, c.x1, c.y1, c.z1].map(r2), t: r2(o.t) }]); }
       lastCol = null;
       return r;
     };
     const putWall = (a) => {
-      if (a.w && A.stoneWall) { K._net = true; try { A.stoneWall(a.w[0], a.w[1], a.w[2], a.w[3], a.w[4], a.w[5], a.w[6], a.w[7], a.t, { net: true }); } finally { K._net = false; } return; }
+      if (a.w && A.stoneWall) {
+        // (石壁: one of each player's at a time - theirs standing here crumbles as the new one rises, and the fields that came with it,
+        // 棘の壁 and 癒しの壁, go with it: abilities.js A.dropWall)
+        if (a.who !== undefined) {
+          for (const w of C.walls.slice()) if (w.who === a.who && w.wall) A.dropWall(w);
+          for (let i = vz.length - 1; i >= 0; i--) if (vz[i].who === a.who && vz[i].bw) { G.vfx.zoneEnd(vz[i]); vz.splice(i, 1); }
+        }
+        let w = null; K._net = true; try { w = A.stoneWall(a.w[0], a.w[1], a.w[2], a.w[3], a.w[4], a.w[5], a.w[6], a.w[7], a.t, { net: true }); } finally { K._net = false; }
+        if (w && a.who !== undefined) w.who = a.who;
+        return;
+      }
       const [x0, y0, z0, x1, y1, z1] = a.b, w = G.world, col = ac.call(w, x0, y0, z0, x1, y1, z1, { surf: 'stone' });
       const mesh = new THREE.Mesh(G.Props.PG.box, w.mats.block); mesh.scale.set(x1 - x0, y1 - y0, z1 - z0); mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); G.scene.add(mesh);
       G.fx.dust(V((x0 + x1) / 2, y0, (z0 + z1) / 2), V(0, 1, 0), 0x8a8070, 12);
@@ -279,7 +289,7 @@
     const zn = C.zone, vz = [];
     C.zone = function (pos, r, dur, kind, dps, opts) {
       const z = zn.call(C, pos, r, dur, kind, dps, opts);
-      if (here() && !(opts && opts.enemy) && !K._net) push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0 }]);
+      if (here() && !(opts && opts.enemy) && !K._net) push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0, bw: C.curSk === 'barrier' ? 1 : 0 }]);
       return z;
     };
     const zoneVisual = (z, dt) => { G.vfx.zoneTick(z, dt); };
@@ -425,7 +435,7 @@
           else if (kind === 'mx') { const m = theirMines.get(a); if (m) { G.scene.remove(m); theirMines.delete(a); } }
           else if (kind === 'd') { K._net = true; try { ad.call(C, V(...a.p), a.dur, 0); } finally { K._net = false; } }
           else if (kind === 'z') {
-            vz.push({ pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps });
+            vz.push({ pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps, bw: a.bw | 0 });   // (bw: a 石壁's field, gone with the wall: putWall)
             // what pulls or blinds has to work on the real foes
             if (K.role === 'host' && K.live && (a.k === 'gravity' || a.k === 'smoke')) { K._net = true; try { zn.call(C, V(...a.p), a.r, a.dur, a.k, 0, {}); } finally { K._net = false; } }
           }

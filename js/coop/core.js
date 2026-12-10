@@ -157,6 +157,9 @@
       tb: [...P.temps.values()].filter((t) => t.icon).slice(0, 4).map((t) => t.icon).join(''), k: P.cls, bz: P.temps.has('ult_bastion') ? 1 : 0,
       // (弾帯一斉投擲: 1 while its throw is under way - the others' view of the arms: body.js)
       ub: P.ubT !== undefined && G.game.time - P.ubT >= 0 && G.game.time - P.ubT < 1.3 ? 1 : 0,
+      // (石壁: 1 while it is readied in the hands, 2 for a moment as it is set down - the others' view of the body: body.js. Said in every
+      // message, so it is right again at once for one who joins, comes into the area or comes back on line)
+      wa: P.wallAim ? 1 : P.wallSetT !== undefined && G.game.time - P.wallSetT >= 0 && G.game.time - P.wallSetT < 0.8 ? 2 : 0,
       // (the armour worn, a letter a slot: the others' view of the body, armorlook.js)
       ar: G.ArmorLook ? G.ArmorLook.code(P.equip) : '' });
   };
@@ -164,7 +167,7 @@
     const rp = K.players.get(m.i); if (!rp || m.i === K.id) return;
     rp.to.set(m.x, m.y, m.z); rp.vel.set(m.vx, m.vy, m.vz); rp.yaw = m.yaw; rp.pitch = m.pt; rp.hp = m.hp; rp.maxHp = m.mx; rp.dead = !!m.d; rp.rev = m.r;
     rp.gnd = m.g; rp.cr = m.c; rp.sp = m.s; rp.ads = m.a / 10; rp.w = m.w; rp.mm = m.m; rp.rl = m.rl; rp.sw = m.sw; rp.gd = m.gd; rp.pl = m.pl; rp.gr = m.gr; rp.ps = m.ps | 0; rp.tb = m.tb || ''; rp.hk = m.hk; rp.ha = m.ha || 0; rp.bl = m.bl | 0; rp.cls = m.k || rp.cls; rp.bz = m.bz | 0;
-    rp.ub = m.ub | 0; rp.ar = typeof m.ar === 'string' ? m.ar : ''; rp.rvg = m.rv | 0;   // (rv: kneeling at a teammate who is down, getting them up - body.js)
+    rp.ub = m.ub | 0; rp.wa = m.wa | 0; rp.ar = typeof m.ar === 'string' ? m.ar : ''; rp.rvg = m.rv | 0;   // (rv: kneeling at a teammate who is down, getting them up - body.js)
     if (rp.first === undefined) { rp.first = 1; rp.pos.copy(rp.to); }
     if (K.role === 'host') for (const o of K.players.keys()) if (o && o !== m.i) K.net.send(o, m);
   };

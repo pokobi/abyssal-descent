@@ -208,6 +208,8 @@
     const J = B.J, k = Math.min(1, dt * 12), t = G.game.time;
     const sp = Math.hypot(rp.vel.x, rp.vel.z), amp = Math.min(1, sp / 5.5), air = !rp.gnd && Math.abs(rp.vel.y) > 0.5;
     holdModel(B, rp);
+    // (石壁 in the hands: the gun put away while they are out, wallArms)
+    if (B.hold) B.hold.visible = !(rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
     frozenLook(B, rp, !!(rp.ps & 64) && !rp.dead);
     // (the armour they wear: put on again only when it changed, armorlook.js - frozen or not)
     if (G.ArmorLook) G.ArmorLook.sync(J, rp.ar || '');
@@ -239,9 +241,10 @@
     if (rp.rvg && !rp.dead) { kneel(B, rp, dt, J, k, t); return; }
     B.rvYaw = null;
     // body height and legs: standing, crouching, running, in the air
-    const bodyY = rp.cr ? 0.7 : 0.95;
+    const wa = rp.wa === 1 && !rp.cr && !rp.sp && !air;   // (石壁 readied: let down a little at the knees, leaning over the hands)
+    const bodyY = rp.cr ? 0.7 : wa ? 0.86 : 0.95;
     J.body.position.y += (bodyY - J.body.position.y) * k;
-    const lean = rp.sp ? 0.38 : rp.cr ? 0.15 : 0.04 + amp * 0.05;
+    const lean = rp.sp ? 0.38 : rp.cr ? 0.15 : wa ? 0.3 : 0.04 + amp * 0.05;
     rot(J.body, lean, 0, 0, k);
     rot(J.chest, rp.sp ? 0.1 : 0, 0, 0, k);
     const s0 = Math.sin(B.ph), s1 = Math.sin(B.ph + Math.PI), a = amp * (rp.sp ? 1.0 : 0.7);
@@ -249,13 +252,13 @@
       rot(J.legs[0].hip, -0.5, 0, 0, k); rot(J.legs[0].kn, 0.9, 0, 0, k);
       rot(J.legs[1].hip, 0.1, 0, 0, k); rot(J.legs[1].kn, 0.5, 0, 0, k);
     } else {
-      const base = rp.cr ? -0.9 : 0, flex = rp.cr ? 1.6 : 0.12;
+      const base = rp.cr ? -0.9 : wa ? -0.45 : 0, flex = rp.cr ? 1.6 : wa ? 0.75 : 0.12;
       rot(J.legs[0].hip, base + s0 * 0.75 * a, 0, 0, k); rot(J.legs[0].kn, flex + Math.max(0, -Math.sin(B.ph - 0.9)) * 1.1 * a, 0, 0, k);
       rot(J.legs[1].hip, base + s1 * 0.75 * a, 0, 0, k); rot(J.legs[1].kn, flex + Math.max(0, -Math.sin(B.ph + Math.PI - 0.9)) * 1.1 * a, 0, 0, k);
     }
     // arms
     const R = J.arms[1], L = J.arms[0];
-    if (rp.gr) {
+    if (wallArms(B, rp, dt, J, R, L, k, t)) { /* (石壁 in the hands, or hauled up) */ } else if (rp.gr) {
       rot(L.sh, -2.6, 0, 0.2, k); rot(L.el, 0, 0, 0, k);
       rot(R.sh, -1.2, 0, -0.3, k); rot(R.el, -0.9, 0, 0, k);
     } else if (rp.mm) {
@@ -303,6 +306,32 @@
     const sh = -0.82 - 0.03 * pp, el = -0.26 + 0.12 * pp;
     J.arms.forEach((a, i) => { rot(a.sh, sh, 0, (i ? -1 : 1) * 0.24, k); rot(a.el, el, 0, 0, k); });
     rot(J.head, 0.45, 0, 0, k);
+  }
+  // 石壁 (wallaim.js; core.js rp.wa): readied (1), both arms put out low before the body, nearly straight, the hands over the ground the
+  // wall will rise from, breathing; set down (2 comes on), WS_T s of the hands dipping to the ground and hauling the slab up to the chest,
+  // then back to what they were doing. Nothing is left of it once the message says 0 (one who joins, another area, a lost line: the next
+  // message is 0, and the haul runs out on its own)
+  // (each key: [t, upper arm raised ahead, elbow bent, chest leaned])
+  const WS = [[0, -0.95, -0.3, 0.12], [0.12, -0.72, -0.18, 0.2], [0.4, -1.75, -1.55, -0.02], [0.58, -1.6, -1.35, 0], [0.85, -1.3, -0.7, 0]], WS_T = 0.85;
+  function wallArms(B, rp, dt, J, R, L, k, t) {
+    if (rp.wa === 2 && B.waOn !== 2) B.waT = 0;
+    B.waOn = rp.wa;
+    if (rp.wa === 1) {
+      const br = Math.sin(t * 2.1) * 0.025;
+      rot(R.sh, -0.95 + br, 0, -0.14, k); rot(R.el, -0.3, 0, 0, k);
+      rot(L.sh, -0.95 + br, 0, 0.14, k); rot(L.el, -0.3, 0, 0, k);
+      rot(J.chest, 0.12, 0, 0, k);
+      return true;
+    }
+    if (B.waT === undefined || B.waT >= WS_T) return false;
+    B.waT += dt;
+    const u = Math.min(WS_T, B.waT); let i = 0; while (i < WS.length - 2 && u > WS[i + 1][0]) i++;
+    const a = WS[i], b = WS[i + 1], s0 = Math.min(1, Math.max(0, (u - a[0]) / (b[0] - a[0]))), s = s0 * s0 * (3 - 2 * s0), m = (x) => a[x] + (b[x] - a[x]) * s;
+    const kk = Math.min(1, dt * 30);
+    rot(R.sh, m(1), 0, -0.14, kk); rot(R.el, m(2), 0, 0, kk);
+    rot(L.sh, m(1), 0, 0.14, kk); rot(L.el, m(2), 0, 0, kk);
+    rot(J.chest, m(3), 0, 0, kk);
+    return true;
   }
   // 弾帯一斉投擲 (ultimates.js): from the moment rp.ub comes on, 1.5 s of both arms - down to the bandolier across the chest, the
   // grenades drawn, the forearms crossed before the chest, flung apart and out to the sides (the grenades leave the hands there: the

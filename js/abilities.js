@@ -129,7 +129,8 @@
     for (const s of S.list) {
       const from = s.g.position.clone().add(V(0, 1.3, 0));
       let e = a.e;
-      if (isMelee) { e = null; let bd = 3.2; for (const o of G.enemies.inRadius(s.g.position, 3.2)) { if (!o.alive || o.ally) continue; const d = o.pos.distanceTo(s.g.position); if (d < bd) { bd = d; e = o; } } }
+      // (a blow, as your own: the nearest foe it can reach - not one through a wall, a stone wall set down, a partition)
+      if (isMelee) { e = null; let bd = 3.2; for (const o of G.enemies.inRadius(s.g.position, 3.2)) { if (!o.alive || o.ally) continue; const d = o.pos.distanceTo(s.g.position); if (d < bd && G.world.los(from, o.centerPos())) { bd = d; e = o; } } }
       if (!e || !e.alive) continue;
       G.fx.tracer(from, e.centerPos(), 0xb4aeb8, 0.025, 0.12);
       C.damageEnemy(e, dmg * S.k, { src: isMelee ? 'melee' : 'bullet', proc: true, noMarker: true });
@@ -240,6 +241,14 @@
     if (CA && CA.hold(id, run)) return;
     run();
   };
+  // A skill readied first and set down after (石壁: wallaim.js) goes off here, at place (A.wallSpot), with no readying. Without place,
+  // where you aim now (for the tools and tests: one call for both steps). true when it went off
+  A.castNow = function (sk, place) {
+    if (!sk || P.dead || !A.ready(sk)) return false;
+    const prev = C.curSk; C.curSk = sk.id; A.lastCastOk = false;
+    try { castSkill(sk, place); } finally { C.curSk = prev; }
+    return !!A.lastCastOk;
+  };
   // range / duration augments (all skills + this skill's own) scale the skill's numbers
   // 石壁: a slab of stone across the way you face, at whatever angle that is. The world's solids are boxes along the axes, so a slab
   // askew is a row of short ones along its line (one box where it lies along an axis); what is drawn is the one slab, turned.
@@ -247,21 +256,34 @@
   // WALL_WARN s before it goes it shudders and sheds grit, in beats that come faster. o.net: one another player set down (co-op) - its
   // place is not tested again and it makes no sound of its own. Returns the wall (in C.walls), or null where there is no room for it
   const WALL_WARN = 2.5;
-  A.stoneWall = function (cx, y0, cz, ux, uz, hw, ht, h, dur, o) {
-    const w = G.world, net = !!(o && o.net), boxes = [];
+  // the boxes a slab stands on, along its line ([x0, z0, x1, z1] each)
+  function wallBoxes(cx, cz, ux, uz, hw, ht) {
+    const boxes = [];
     if (Math.abs(ux) < 0.02 || Math.abs(uz) < 0.02) { const ax = Math.abs(ux) > Math.abs(uz); boxes.push([cx - (ax ? hw : ht), cz - (ax ? ht : hw), cx + (ax ? hw : ht), cz + (ax ? ht : hw)]); }
     else {
       const n = Math.ceil(2 * hw / 0.25), st = 2 * hw / n, ex = Math.abs(ux) * st / 2 + Math.abs(uz) * ht, ez = Math.abs(uz) * st / 2 + Math.abs(ux) * ht;
       for (let i = 0; i < n; i++) { const s = -hw + st * (i + 0.5), x = cx + ux * s, z = cz + uz * s; boxes.push([x - ex, z - ez, x + ex, z + ez]); }
     }
-    if (!net) for (const b of boxes) if (!w.boxFree(b[0], y0 + 0.05, b[1], b[2], y0 + h, b[3])) return null;
+    return boxes;
+  }
+  // is there room for a slab there (the world's solids only, as ever: a foe in the way does not stop it)? ignore: a wall of ours that
+  // goes as this one comes (one of your own at a time) - it is not in the way
+  A.wallFits = function (cx, y0, cz, ux, uz, hw, ht, h, ignore) {
+    const w = G.world, off = ignore && ignore.cols ? ignore.cols.filter((c) => c.alive !== false) : [];
+    for (const c of off) c.alive = false;
+    try { for (const b of wallBoxes(cx, cz, ux, uz, hw, ht)) if (!w.boxFree(b[0], y0 + 0.05, b[1], b[2], y0 + h, b[3])) return false; return true; }
+    finally { for (const c of off) c.alive = true; }
+  };
+  A.stoneWall = function (cx, y0, cz, ux, uz, hw, ht, h, dur, o) {
+    const w = G.world, net = !!(o && o.net), boxes = wallBoxes(cx, cz, ux, uz, hw, ht);
+    if (!net && !A.wallFits(cx, y0, cz, ux, uz, hw, ht, h, o && o.replace)) return null;
     const cols = boxes.map((b) => w.addCollider(b[0], y0, b[1], b[2], y0 + h, b[3], { surf: 'stone' }));
     const mesh = new THREE.Mesh(G.Props.PG.box, w.mats.block);
     mesh.scale.set(hw * 2, h, ht * 2); mesh.rotation.y = Math.atan2(-uz, ux); mesh.position.set(cx, y0 + h / 2, cz); mesh.castShadow = true; mesh.receiveShadow = true;
     G.scene.add(mesh); G.vfx.rise(mesh, h, y0, 0.18);
     G.fx.dust(V(cx, y0, cz), V(0, 1, 0), 0x8a8070, 12);
     let beat = 0, said = 0;
-    const wall = { t: dur, wall: [cx, y0, cz, ux, uz, hw, ht, h],
+    const wall = { t: dur, wall: [cx, y0, cz, ux, uz, hw, ht, h], cols, zones: [],
       tick(dt) {
         if (this.t > WALL_WARN || this.t <= 0) return;
         const k = 1 - this.t / WALL_WARN, j = 0.014 + 0.036 * k;
@@ -277,6 +299,42 @@
     C.walls.push(wall);
     return wall;
   };
+  // A wall taken down before its time (one of your own put up again elsewhere): it crumbles as it does when its time is up, and the
+  // fields that came with it (棘の壁, 癒しの壁) go with it
+  A.dropWall = function (wl) {
+    const i = C.walls.indexOf(wl); if (i < 0) return;
+    C.walls.splice(i, 1); wl.remove();
+    for (const z of wl.zones || []) { const j = C.zones.indexOf(z); if (j >= 0) { C.zones.splice(j, 1); G.vfx.zoneEnd(z); } }
+  };
+  // ---- 石壁: where it would stand. Its key readies it (wallaim.js), its preview stands on the floor where you aim, WALL_REACH m at the
+  // most; fire sets it down there. rot 0: across the way you face; 1: along it. A wall of your own already standing is taken down as
+  // the new one goes up (one at a time), so it is not counted as in the way. { x, y, z, ux, uz, hw, ht, h, ok }
+  A.WALL_REACH = 8;
+  A.wallDims = (sk) => { const m = A.skm((sk && sk.id) || 'barrier'); return { hw: 1.9 * (m.x_wide ? 1.6 : 1), ht: 0.3, h: 3.0 * (m.x_wide ? 1.3 : 1) }; };
+  A.ownWallNow = () => (A.ownWall && C.walls.includes(A.ownWall) ? A.ownWall : null);
+  A.wallSpot = function (sk, rot) {
+    const d = A.wallDims(sk), R = A.WALL_REACH;
+    const eye = G.camera.position.clone(), dir = P.forward();
+    const f = V(dir.x, 0, dir.z); if (f.lengthSq() < 1e-6) f.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); f.normalize();
+    const ux = rot ? f.x : -f.z, uz = rot ? f.z : f.x;
+    // (how far the slab reaches from its middle along the way you face, and how near it may come: clear of your body)
+    const ext = Math.abs(ux * f.x + uz * f.z) * d.hw + Math.abs(ux * f.z - uz * f.x) * d.ht, near = ext + (P.hw || 0.35) + 0.25;
+    const hd = Math.hypot(dir.x, dir.z), wh = G.world.raycast(eye, dir, Math.min(40, R / Math.max(0.2, hd) + 0.5));
+    let dist = R, probe = P.pos.y + 1.2;
+    // (a ceiling met, as the sky: WALL_REACH m off along the floor)
+    if (wh && !(wh.normal && wh.normal.y < -0.5)) {
+      const n = wh.normal, flat = !!(n && n.y > 0.6);
+      dist = (wh.point.x - P.pos.x) * f.x + (wh.point.z - P.pos.z) * f.z;
+      // (met a wall, a pillar: it stands just short of it, not in it)
+      if (!flat) dist -= ext + 0.06;
+      probe = flat ? wh.point.y + 0.3 : Math.min(wh.point.y, P.pos.y + 1.2) + 0.3;
+    }
+    dist = Math.max(near, Math.min(R, dist));
+    const x = P.pos.x + f.x * dist, z = P.pos.z + f.z * dist;
+    const fl = G.world.floorBelow(x, probe, z), y = fl > -50 ? fl : P.pos.y;
+    const ok = fl > -50 && A.wallFits(x, y, z, ux, uz, d.hw, d.ht, d.h, A.ownWallNow());
+    return { x, y, z, ux, uz, hw: d.hw, ht: d.ht, h: d.h, ok };
+  };
   A.scaleP = function (sk, bare) {
     const p = Object.assign({}, sk.def.p), L = bare ? (sk && sk.lv) || 0 : A.totalLv(sk);
     if (!bare) {
@@ -289,7 +347,7 @@
     if (sk.id === 'barrier' || sk.id === 'ult_timestop') p.dur *= 1 + 0.04 * L; // (the only two whose level stretches the time; every other duration stays as it is)
     return p;
   };
-  function castSkill(sk) {
+  function castSkill(sk, place) {
     const p = A.scaleP(sk), m = A.skm(sk.id);
     const sc = (v) => v * A.power(sk);
     const ek = A.effK(sk), tmp = (a, d, s, i, l) => C.temp(a, d, A.effStats(sk, s), i, l);
@@ -601,16 +659,17 @@
       }
       case 'berserk': tmp('berserk', p.dur, { dmg: m.x_fury ? 0.8 : 0.5, fireRate: 0.3, armor: m.x_guard ? 0.16 : 0, moveSpeed: m.x_speed ? 0.25 : 0 }, '😡'); G.vfx.nova(P.pos.clone(), 4, 0.25, { style: 'blood' }); G.vfx.motes(P, 0xff3020, p.dur, 14); G.sfx.monster(null, 'roar', 1.6, 0.4); G.ui.tint('rage', p.dur); break;
       case 'barrier': {
-        // (across the way you face, at whatever angle that is: A.stoneWall)
-        const f = P.forward(); f.y = 0; if (f.lengthSq() < 1e-6) f.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); f.normalize();
-        const c = P.pos.clone().addScaledVector(f, 2.6);
-        const hw = 1.9 * (m.x_wide ? 1.6 : 1), ht = 0.3, h = 3.0 * (m.x_wide ? 1.3 : 1);
-        const fl = G.world.floorBelow(c.x, P.pos.y + 0.5, c.z);
-        const y0 = fl > -50 ? fl : P.pos.y;
-        if (!A.stoneWall(c.x, y0, c.z, -f.z, f.x, hw, ht, h, p.dur)) { G.ui.toastSmall('🛡️ 設置できない'); ok = false; break; }
-        G.fx.debris(V(c.x, y0 + 0.3, c.z), G.world.mats.rock, 6, 0.25, 5); G.sfx.stoneGrind(c, 0.5);
-        if (m.x_spikes) C.zone(V(c.x, y0, c.z), hw + 3, p.dur, 'grasp', sc(40), { interval: 0.5 });
-        if (m.x_heal) C.zone(V(c.x, y0, c.z), hw + 3, p.dur, 'heal', 0, { hps: 1.8, interval: 0.5 });
+        // (where the preview stood, at the angle it stood: A.wallSpot, wallaim.js; one of your own at a time - the one standing
+        // crumbles as this one rises, its fields with it)
+        const s = place || A.wallSpot(sk, 0), old = A.ownWallNow();
+        const wl = s.ok !== false ? A.stoneWall(s.x, s.y, s.z, s.ux, s.uz, s.hw, s.ht, s.h, p.dur, { replace: old }) : null;
+        if (!wl) { G.ui.toastSmall('🛡️ 設置できない'); ok = false; break; }
+        if (old) A.dropWall(old);
+        A.ownWall = wl;
+        const c = V(s.x, s.y, s.z), hw = s.hw;
+        G.fx.debris(V(c.x, c.y + 0.3, c.z), G.world.mats.rock, 6, 0.25, 5); G.sfx.stoneGrind(c, 0.5);
+        if (m.x_spikes) wl.zones.push(C.zone(c, hw + 3, p.dur, 'grasp', sc(40), { interval: 0.5 }));
+        if (m.x_heal) wl.zones.push(C.zone(c, hw + 3, p.dur, 'heal', 0, { hps: 1.8, interval: 0.5 }));
         break;
       }
       case 'decoy': {
@@ -762,6 +821,7 @@
         G.sfx.whoosh(0.6, 1.0, true); P.fovKick = 12; for (let i = 0; i < 20; i++) G.fx.norm.spawn(P.pos.x, P.pos.y, P.pos.z, U.rand(-3, 3), U.rand(-1, 0), U.rand(-3, 3), 0.6, 0.3, 1.2, 0.8, 0.8, 0.8, 0.4, 0, 2); break;
       default: ok = false;
     }
+    A.lastCastOk = ok;
     if (ok) { A.consume(sk); G.sfx.ui('skill'); if (P.cutReload) P.cutReload(); } // (a skill that went off puts down a reload under way: player.js cutReload)
     // the arms' motion of the cast (castanim.js; a held throw is already under way)
     if (G.CastAnim) { if (ok) G.CastAnim.cast(id); else G.CastAnim.fail(id); }

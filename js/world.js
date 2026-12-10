@@ -1558,6 +1558,57 @@
       return false;
     }
 
+    // A body (feet at from, half-width hw, height h) carried along dir for up to dist without passing through anything: the way is cut in
+    // 0.1 m pieces and the body's box is asked for room at each, as the player's own step asks (this.pp: what only foes are held by, a
+    // veil that lets the player by, a terrain's drawn surface). Met head on, it stops at the last piece it had room in - never on the far
+    // side of a wall, a ceiling or a floor, however thin, the way depenetrate may set it. A floor or a ceiling met on a slant is gone along
+    // level from there on; a step, a stair or a slope under the feet is climbed (up to o.climb a piece, the room straight up asked
+    // first). o.inBounds(x, y, z): the bounds of the area, which hold it as walls. Returns { pos, went, stopped } (went: the way made;
+    // stopped: something stopped it short)
+    sweepBody(from, dir, dist, hw, h, o) {
+      o = o || {};
+      const STEP = 0.1, CLIMB = o.climb != null ? o.climb : 0.55, pp0 = this.pp, inB = o.inBounds;
+      const pos = from.clone(), d = dir.clone(), next = new THREE.Vector3();
+      let left = dist, went = 0, stopped = false, flat = false;
+      this.pp = true;
+      try {
+        const room = (x, y, z) => this.boxFree(x - hw, y + 0.01, z - hw, x + hw, y + h, z + hw) && (!inB || inB(x, y, z));
+        if (d.lengthSq() < 1e-8) return { pos, went: 0, stopped: false };
+        // (feet a hair into a slope or a step where they stand: from just over it)
+        if (!room(pos.x, pos.y, pos.z)) {
+          let l = 0.05; while (l <= 0.3 + 1e-6 && !room(pos.x, pos.y + l, pos.z)) l += 0.05;
+          if (l > 0.3 + 1e-6) return { pos, went: 0, stopped: dist > 0 };
+          pos.y += l;
+        }
+        d.normalize();
+        let guard = 0;
+        while (left > 1e-4 && guard++ < 4000) {
+          const s = Math.min(STEP, left);
+          next.copy(pos).addScaledVector(d, s);
+          if (room(next.x, next.y, next.z)) { pos.copy(next); left -= s; went += s; continue; }
+          // a floor or a ceiling met on a slant: the rest of the way level
+          if (!flat && Math.abs(d.y) > 1e-3) {
+            const hl = Math.hypot(d.x, d.z);
+            if (hl > 0.05 && room(pos.x + d.x / hl * s, pos.y, pos.z + d.z / hl * s)) { d.set(d.x / hl, 0, d.z / hl); flat = true; continue; }
+          }
+          // a step, a stair, a slope: the body lifted over it
+          let up = -1;
+          for (let l = 0.05; l <= CLIMB + 1e-6; l += 0.05) {
+            if (!room(pos.x, pos.y + l, pos.z)) break;
+            if (room(next.x, next.y + l, next.z)) { up = l; break; }
+          }
+          if (up >= 0) { pos.set(next.x, next.y + up, next.z); left -= s; went += s; continue; }
+          stopped = true; break;
+        }
+      } finally { this.pp = pp0; }
+      return { pos, went, stopped };
+    }
+    // the body has room where it stands (as the player's step judges it)
+    bodyFree(pos, hw, h) {
+      const pp0 = this.pp; this.pp = true;
+      try { return this.boxFree(pos.x - hw, pos.y + 0.01, pos.z - hw, pos.x + hw, pos.y + h, pos.z + hw); } finally { this.pp = pp0; }
+    }
+
     // ---- nav grid (1m) ----
     // A world with storeys over storeys (this.navLayers > 1, the strata fields) keeps one nav node per walkable surface in a
     // cell: node = layer * N + cell, layers sorted bottom-up. Ordinary worlds have one layer, so node == cell as before.

@@ -627,12 +627,7 @@
       if (this.pos.y < w.killY) this.fellInPit();
       // (the bounds of the map are walls of no height, however high you go: only an exit's tunnel lets you past them, and only down in it,
       // under its 6 m opening, not over its roof)
-      const inTunnel = this.pos.z < 0.5 && this.pos.y < G.TUNNEL_TOP && (w.exits || []).some((ex) => this.pos.x > ex.gx0 && this.pos.x < ex.gx1);
-      if (!inTunnel) {
-        // (the lift chamber behind the entrance gate is past the south bound: under its roof the bound is its back wall, arrival.js)
-        this.pos.z = U.clamp(this.pos.z, 0.36, (G.Arrival ? G.Arrival.zMax(w, this.pos.x, this.pos.y) : w.D) - 0.36);
-        if (this.pos.z > w.D - 0.36) { /* in the lift chamber: its walls hold you */ } else if (w.nooks) { const [lo, hi] = w.xLimits(this.pos.z, this.pos.y, 0.36); this.pos.x = U.clamp(this.pos.x, lo, hi); } else this.pos.x = U.clamp(this.pos.x, 0.36, w.W - 0.36);
-      }
+      this.clampBounds(this.pos);
       // safe position memory
       if (this.grounded && !this.pileState) {
         this._safeT = (this._safeT || 0) - dt;
@@ -649,6 +644,22 @@
         if (this._stuckT > 0.3) { w.depenetrate(this.pos, this.hw, this.height); this._stuckT = 0; }
       } else this._stuckT = 0;
       this.hitWall = hitWall;
+    }
+    // the bounds of the map set on p (feet), as on the player each step (see physics)
+    clampBounds(p) {
+      const w = G.world;
+      const inTunnel = p.z < 0.5 && p.y < G.TUNNEL_TOP && (w.exits || []).some((ex) => p.x > ex.gx0 && p.x < ex.gx1);
+      if (inTunnel) return p;
+      // (the lift chamber behind the entrance gate is past the south bound: under its roof the bound is its back wall, arrival.js)
+      p.z = U.clamp(p.z, 0.36, (G.Arrival ? G.Arrival.zMax(w, p.x, p.y) : w.D) - 0.36);
+      if (p.z > w.D - 0.36) { /* in the lift chamber: its walls hold you */ } else if (w.nooks) { const [lo, hi] = w.xLimits(p.z, p.y, 0.36); p.x = U.clamp(p.x, lo, hi); } else p.x = U.clamp(p.x, 0.36, w.W - 0.36);
+      return p;
+    }
+    // (x, y, z) is within those bounds
+    inBounds(x, y, z) {
+      const q = this._bq || (this._bq = V());
+      this.clampBounds(q.set(x, y, z));
+      return Math.abs(q.x - x) < 1e-6 && Math.abs(q.z - z) < 1e-6;
     }
     surfaceBelow() {
       if (this.inWater) return 'water';

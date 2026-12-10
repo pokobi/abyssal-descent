@@ -177,10 +177,12 @@
     if (P.lunge) {
       const L = P.lunge; L.t += dt;
       const k = Math.min(1, L.t / 0.16);
-      P.pos.lerpVectors(L.from, L.to, k);
+      if (L.via) { if (k < 0.5) P.pos.lerpVectors(L.from, L.via, k * 2); else P.pos.lerpVectors(L.via, L.to, k * 2 - 1); } // (up, then across)
+      else P.pos.lerpVectors(L.from, L.to, k);
       P.vel.set(0, 0, 0);
       if (k >= 1) {
-        G.world.depenetrate(P.pos, P.hw, P.height);
+        // (something come into the way since, a door shut: as far as there is room now)
+        if (!G.world.bodyFree(P.pos, P.hw, P.height)) { const o = L.via || L.from; P.pos.copy(A.bodyWay(o, L.to.clone().sub(o), o.distanceTo(L.to)).pos); }
         if (L.e.alive) {
           const d = C.damageEnemy(L.e, L.dmg, { src: 'skill', sk: L.sk, head: false, forceCrit: false, pos: L.e.centerPos() }); C.leech(d * (L.vamp || 0.05)); G.fx.blood(L.e.centerPos(), null, L.e.bloodColor, 20);
           G.vfx.slash(L.e.centerPos(), L.e.pos.clone().sub(L.from).setY(0).normalize(), 1.9, 2.4, 0xff3050, { tilt: 0.7, dur: 0.14 });
@@ -195,6 +197,9 @@
     for (let i = C.walls.length - 1; i >= 0; i--) if (C.walls[i].t <= 0) { C.walls[i].remove(); C.walls.splice(i, 1); }
   };
 
+  // the way a body is put along (ブリンク, 踏み込み, 巻き戻し): world.js sweepBody, held by the area's bounds as the player's step is - it
+  // ends where the body last had room on the way, never past a wall, a ceiling, a floor, a closed door or a veil it may not pass
+  A.bodyWay = (from, dir, dist) => G.world.sweepBody(from, dir, dist, P.hw, P.height, { inBounds: P.inBounds ? (x, y, z) => P.inBounds(x, y, z) : null });
   function aim(range, wantEnemy) {
     const o = G.camera.position.clone(), d = P.forward();
     const wh = G.world.raycast(o, d, range);
@@ -301,14 +306,13 @@
       }
       case 'blink': {
         const d = P.forward(); d.y = U.clamp(d.y, -0.3, 0.5); d.normalize();
-        const o = P.pos.clone().add(V(0, 1.0, 0));
-        const wh = G.world.raycast(o, d, p.range);
-        const dist = wh ? Math.max(0, wh.t - 0.7) : p.range;
-        const target = o.clone().addScaledVector(d, dist); target.y -= 1.0;
         const from = P.chestPos(), fromFeet = P.pos.clone();
-        const g = G.world.groundAt(V(target.x, target.y + 1.2, target.z), P.hw, 4);
-        if (g > -Infinity) target.y = Math.max(target.y, g);
-        P.pos.copy(target); G.world.depenetrate(P.pos, P.hw, P.height);
+        // how far: up to what the view meets from the eye (bars and the rock round an area too), short of it; the body is then put along
+        // the view as far as that, and only as far as it has room on the way (A.bodyWay): met on the way, a floor or a ceiling is gone
+        // along, a stair climbed
+        const wh = G.world.raycast(P.pos.clone().add(V(0, P.eyeH || 1.62, 0)), d, p.range, { ghost: true, bars: true });
+        const dist = wh ? Math.max(0, wh.t - 0.7) : p.range;
+        P.pos.copy(A.bodyWay(fromFeet, d, dist).pos);
         P.vel.multiplyScalar(0.4); P.grounded = false;
         G.fx.smoke(from, 10, 0.8, 0x5a5652, 0.5, 0.8); G.fx.dust(P.pos.clone(), new THREE.Vector3(0, 1, 0), 0x7a746a, 6); // (the air it left rushing in: a puff of dust where it stood and where it is)
         G.vfx.burst(from, 1.1, 0x8a8580); G.vfx.burst(P.chestPos(), 0.9, 0x8a8580); G.vfx.tube(from, P.chestPos(), 0.35, 0xa8a4a0, 0.25, { alpha: 0.3, speed: 10, core: false });
@@ -646,7 +650,15 @@
         if (!h) { ok = false; break; }
         const from = P.pos.clone();
         G.fx.smoke(P.chestPos(), 8, 0.8, 0x5a6066, 0.4, 0.8); G.vfx.burst(P.chestPos(), 1.0, 0x9098a0);
-        P.pos.copy(h.p); P.vel.set(0, 0, 0); P.hp = Math.max(P.hp, h.hp); G.world.depenetrate(P.pos, P.hw, P.height);
+        // back along the way walked, as it stands now: a door shut since, a room closed, a veil, the bounds hold it where they stand
+        // (it stops at the last place on the way the body had room in)
+        let at = P.pos.clone();
+        for (let i = P.history.length - 1; i >= 0; i--) {
+          const e = P.history[i], L = at.distanceTo(e.p);
+          if (L > 1e-3) { const sw = A.bodyWay(at, e.p.clone().sub(at), L); at = sw.pos; if (sw.pos.distanceTo(e.p) > 0.3) break; }
+          if (e === h) break;
+        }
+        P.pos.copy(at); P.vel.set(0, 0, 0); P.hp = Math.max(P.hp, h.hp);
         { const hl = 0.006 * A.totalLv(sk); if (hl > 0) C.heal(P.stats.maxHp * hl); } // each level: +0.6% max HP healed on the way back
         if (m.x_heal) C.heal(P.stats.maxHp * 0.06);
         if (m.x_nova) C.explode(from.add(V(0, 1, 0)), 5, sc(120), { src: 'skill', color: 0x80b0ff });
@@ -658,7 +670,16 @@
         if (!a.e || a.e.pos.distanceTo(P.pos) > p.range) { G.ui.toastSmall('🗡️ 対象がいない'); ok = false; break; }
         const to = a.e.pos.clone().sub(P.pos).setY(0); const l = to.length(); to.divideScalar(l || 1);
         const dest = a.e.pos.clone().addScaledVector(to, -(a.e.radius + 0.9)); dest.y = Math.max(a.e.pos.y, P.pos.y);
-        P.lunge = { t: 0, from: P.pos.clone(), to: dest, e: a.e, dmg: sc(p.dmg), sk: id, vamp: m.x_vamp ? 0.075 : 0.05, cleave: !!m.x_cleave, reset: !!m.x_reset, slot: sk };
+        // (the way there as the body has room for it: a foe behind bars, a wall or a closed door is not reached)
+        let way = A.bodyWay(P.pos, dest.clone().sub(P.pos), P.pos.distanceTo(dest)), via = null;
+        // (a foe up on a ledge: the straight way meets the ledge's face; up first, then across to it)
+        if (way.pos.distanceTo(dest) > 1.0 && dest.y > P.pos.y + 0.3) {
+          const up = A.bodyWay(P.pos, V(0, 1, 0), dest.y - P.pos.y + 0.15);
+          const w2 = A.bodyWay(up.pos, dest.clone().sub(up.pos), up.pos.distanceTo(dest));
+          if (w2.pos.distanceTo(dest) < way.pos.distanceTo(dest)) { way = w2; via = up.pos; }
+        }
+        if (way.pos.distanceTo(dest) > 1.0) { G.ui.toastSmall('🗡️ 届かない'); ok = false; break; }
+        P.lunge = { t: 0, from: P.pos.clone(), via, to: way.pos, e: a.e, dmg: sc(p.dmg), sk: id, vamp: m.x_vamp ? 0.075 : 0.05, cleave: !!m.x_cleave, reset: !!m.x_reset, slot: sk };
         P.invulnT = 0.3; G.sfx.whoosh(0.2, 1.0); P.fovKick = 16;
         break;
       }

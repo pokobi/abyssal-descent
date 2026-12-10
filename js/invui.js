@@ -390,30 +390,41 @@
   const SLOT_ORDER = ['head', 'chest', 'hands', 'legs', 'feet'];
   // the figure behind the five places (fine gold lines)
   const FIG = '<svg class="iv-fig" viewBox="0 0 300 586" fill="none" stroke="rgba(201,164,92,0.28)" stroke-width="1.6" aria-hidden="true"><ellipse cx="150" cy="70" rx="40" ry="48"/><path d="M128 114 L126 138 Q96 142 74 158 Q58 170 54 196 L40 300 Q36 330 44 352 M172 114 L174 138 Q204 142 226 158 Q242 170 246 196 L260 300 Q264 330 256 352"/><path d="M96 160 Q100 250 104 300 L110 330 Q150 344 190 330 L196 300 Q200 250 204 160"/><path d="M110 330 L100 440 Q98 480 104 520 L102 560 M190 330 L200 440 Q202 480 196 520 L198 560 M150 344 L146 440 L142 540 M150 344 L154 440 L158 540"/><path d="M20 30 H280 M20 570 H280" stroke="rgba(201,164,92,0.12)"/></svg>';
-  // the melee weapon's one socket: the 属性コア (closed on a weapon with an element of its own, absent on bare hands)
+  // the melee weapon's one socket: the 属性コア (closed on a weapon with an element of its own, absent on bare hands). Its words show
+  // on a PC's box (style.css), as a gun's sockets
   function meleeCore(m) {
     if (!m || m.id === (G.BARE_MELEE || 'fists')) return '';
-    const A = G.ATT_BY_ID, S = G.ATT_SLOTS.core, id = m.atts && m.atts.core, a = id && A[id];
-    if (!a && G.ownEl(m)) { const E = G.Elem.BY[m.def.el]; return `<div class="iv-as iv-lock" data-as="m:core" title="${E.name}属性を持つ武器なので、属性コアは付けられない" style="--rc:${E.col}"><span class="iv-asl">${E.icon}</span></div>`; }
-    const want = !a && wantsOne(m, 'core');
-    return `<div class="iv-as${a ? ' on' : ''}${want ? ' iv-fitslot' : ''}" data-as="m:core" title="${S.name}" style="--rc:${a ? R(a.rarity) : '#3a332a'}">${a ? `<div class="iv-it t-att" data-uid="0" data-where="as:m:core" style="--rc:${R(a.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic">${a.icon}</span></div>` : `<span class="iv-asl">${S.icon}</span>`}</div>`;
+    return socket(m, 'm', 'core');
   }
   // one gun's sockets (the card on a PC; the card of a chosen gun on a phone). Each says which part it is and what is in it (a PC's
   // card shows the words, three to a row - style.css; a phone's row keeps the pictures alone): the part fitted, by name in its grade's
-  // colour; 空き; 持ち物にあり (one in the bag would go in); 付かない (no part of this kind is made for this gun: dimmed, so the empty
-  // ones that matter stand out)
-  const attTxt = (S, b, cls) => `<span class="iv-ast"><small>${S.name}</small><b${cls ? ` class="${cls}"` : ''}>${b}</b></span>`;
+  // colour; 空き; 持ち物にあり (one in the bag would go in); 付かない (no part of this kind is made for this gun: dimmed and hatched, so
+  // the empty ones that matter stand out). What the pointer over one shows (sockTip) is in data-why; a long name is set smaller (n1-n3)
+  const attTxt = (S, b, cls, n) => `<span class="iv-ast"><small>${S.name}</small><b class="${cls || ''}${n > 8 ? ' n3' : n > 7 ? ' n2' : n > 6 ? ' n1' : ''}">${b}</b></span>`;
   const canTake = (w, sl) => (G.ATTACHMENTS || []).some((a) => a.slot === sl && G.attOk(a, w));
-  function sockets(w, i) {
-    const A = G.ATT_BY_ID;
-    return Object.keys(G.ATT_SLOTS).map((sl) => {
-      const id = w.atts[sl], a = id && A[id], S = G.ATT_SLOTS[sl];
-      // a weapon with an element of its own: its 属性コア slot is closed
-      if (sl === 'core' && !a && G.ownEl(w)) { const E = G.Elem.BY[w.el || w.def.el]; return `<div class="iv-as iv-lock" data-as="${i}:${sl}" title="${E.name}属性を持つ武器なので、属性コアは付けられない" style="--rc:${E.col}"><span class="iv-asl">${E.icon}</span>${attTxt(S, E.name + '属性の武器', 'no')}</div>`; }
-      if (!a && !canTake(w, sl)) return `<div class="iv-as iv-none" data-as="${i}:${sl}" title="${S.name}：この武器に付けられる物は無い"><span class="iv-asl">${S.icon}</span>${attTxt(S, '付かない', 'no')}</div>`;
-      const want = !a && wantsOne(w, sl);
-      return `<div class="iv-as${a ? ' on' : ''}${want ? ' iv-fitslot' : ''}" data-as="${i}:${sl}" title="${a ? U.esc(a.name) : want ? S.name + '：持ち物に付けられる物がある' : S.name + '：空き'}" style="--rc:${a ? R(a.rarity) : '#3a332a'}">${a ? `<div class="iv-it t-att" data-uid="0" data-where="as:${i}:${sl}" style="--rc:${R(a.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic">${a.icon}</span>${attTxt(S, U.esc(a.name), '')}</div>` : `<span class="iv-asl">${S.icon}</span>${attTxt(S, want ? '持ち物にあり' : '空き', want ? 'fit' : 'emp')}`}</div>`;
-    }).join('');
+  function socket(w, i, sl) {
+    const id = w.atts && w.atts[sl], a = id && G.ATT_BY_ID[id], S = G.ATT_SLOTS[sl];
+    // a weapon with an element of its own: its 属性コア slot is closed
+    if (sl === 'core' && !a && G.ownEl(w)) { const E = G.Elem.BY[w.el || w.def.el]; return `<div class="iv-as iv-lock" data-as="${i}:${sl}" data-why="${E.name}属性を持つ武器なので、属性コアは付けられない" style="--rc:${E.col}"><span class="iv-asl">${E.icon}</span>${attTxt(S, E.name + '属性', 'no')}</div>`; }
+    if (!a && !canTake(w, sl)) return `<div class="iv-as iv-none" data-as="${i}:${sl}" data-why="この武器に付けられる物は無い"><span class="iv-asl">${S.icon}</span>${attTxt(S, '付かない', 'no')}</div>`;
+    const want = !a && wantsOne(w, sl);
+    return `<div class="iv-as${a ? ' on' : ''}${want ? ' iv-fitslot' : ''}" data-as="${i}:${sl}"${a ? '' : ` data-why="${want ? '持ち物に付けられる物がある' : '空き'}"`} style="--rc:${a ? R(a.rarity) : '#3a332a'}">${a ? `<div class="iv-it t-att" data-uid="0" data-where="as:${i}:${sl}" style="--rc:${R(a.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic">${a.icon}</span>${attTxt(S, U.esc(a.name), '', a.name.length)}</div>` : `<span class="iv-asl">${S.icon}</span>${attTxt(S, want ? '持ち物にあり' : '空き', want ? 'fit' : 'emp')}`}</div>`;
+  }
+  const sockets = (w, i) => Object.keys(G.ATT_SLOTS).map((sl) => socket(w, i, sl)).join('');
+  // the hover card of a socket: the part in it (its name, grade, what it does), else the socket and why it is empty - with the parts
+  // in the bag (or the box being looted) that would go in
+  function sockTip(el, sEl) {
+    const [i, sl] = sEl.dataset.as.split(':'), w = i === 'm' ? P.melee : G.weapons.gunSlots()[+i], S = G.ATT_SLOTS[sl];
+    if (!w || !S) return '';
+    const a = w.atts && w.atts[sl] && G.ATT_BY_ID[w.atts[sl]];
+    if (a) return UIV.describe(IV.make('att', a.id, 1)).replace('アタッチメント', `アタッチメント · ${S.name}`);
+    let out = `<div class="ivt-h">${S.icon} ${S.name}</div><div class="ivt-s">${U.esc(sEl.dataset.why || '')}</div>`;
+    if (sEl.classList.contains('iv-fitslot')) {
+      const A = G.ATT_BY_ID, seen = new Set(), list = [...P.bag.items, ...(IV.openCont ? IV.openCont.items : [])];
+      for (const q of list) { const qa = q.type === 'att' && A[q.id]; if (qa && qa.slot === sl && G.attOk(qa, w) && !seen.has(qa.id)) { seen.add(qa.id); out += `<div class="ivt-r">${qa.icon} <b style="color:${R(qa.rarity)}">${U.esc(qa.name)}</b></div>`; } }
+      out += '<div class="ivt-v">この枠へドラッグして付ける</div>';
+    }
+    return out;
   }
   // the count over a gun's sockets: parts fitted / the sockets this gun can take at all
   function attCount(w) {
@@ -431,8 +442,9 @@
       return `<div class="iv-wbox${isSel('w:' + i, 0) ? ' iv-sel' : ''}" data-wslot="${i}" style="--rc:${R(w.def.rarity)}"><div class="iv-wh"><kbd>${i + 1}</kbd><span class="wnm"><b style="color:${R(w.def.rarity)}">${U.esc(w.def.name)}${G.Elem.badge(w, 'in')}</b><small>${U.esc(w.def.cat || '')}</small></span><span class="wdps"><b>${dps}</b><small>DPS</small></span></div>${pv('gun', w.def, w.atts)}${MB ? '' : `${attCount(w)}<div class="iv-asg">${sockets(w, i)}</div>`}</div>`;
     });
     const m = P.melee, md = m.def, mv = W.meleeView(m), mfx = W.meleeFx ? W.meleeFx(md) : [];
+    const mcore = MB ? '' : meleeCore(m);
     const mst = `<div class="iv-mst"><div><small>ダメージ</small><b>${Math.round(mv.dmg)}</b></div><div><small>重撃</small><b>${Math.round(mv.heavyDmg)}</b></div><div><small>間隔</small><b>${mv.swing.toFixed(2)}s</b></div><div><small>リーチ</small><b>${mv.range}m</b></div></div>`;
-    out.push(`<div class="iv-wbox mel${isSel('w:m', 0) ? ' iv-sel' : ''}" data-melee="1" style="--rc:${R(md.rarity)}"><div class="iv-wh"><kbd>${G.K('w3')}</kbd><span class="wnm"><b style="color:${R(md.rarity)}">${U.esc(md.name)}${G.Elem.badge(m, 'in')}</b><small>${U.esc(md.cat || '')}${md.id === (G.BARE_MELEE || 'fists') ? '・素手' : mfx.length ? ' · ' + U.esc(mfx[0]) : ''}</small></span><span class="wdps"><b>${Math.round(mv.dps)}</b><small>DPS</small></span></div>${pv('melee', md)}${MB ? '' : `<div class="iv-mrow">${meleeCore(m)}${mst}</div>`}</div>`);
+    out.push(`<div class="iv-wbox mel${isSel('w:m', 0) ? ' iv-sel' : ''}" data-melee="1" style="--rc:${R(md.rarity)}"><div class="iv-wh"><kbd>${G.K('w3')}</kbd><span class="wnm"><b style="color:${R(md.rarity)}">${U.esc(md.name)}${G.Elem.badge(m, 'in')}</b><small>${U.esc(md.cat || '')}${md.id === (G.BARE_MELEE || 'fists') ? '・素手' : mfx.length ? ' · ' + U.esc(mfx[0]) : ''}</small></span><span class="wdps"><b>${Math.round(mv.dps)}</b><small>DPS</small></span></div>${pv('melee', md)}${MB ? '' : `${mcore ? `<div class="iv-asg iv-masg">${mcore}</div>` : ''}<div class="iv-mrow">${mst}</div>`}</div>`);
     return out.join('');
   }
   // a skill box's key cap, hung on the box's top edge (over no part of the icon): the key's name, a long one ("ホイールクリック") as
@@ -835,15 +847,27 @@
       const k = el.dataset.sk; if (k === 'pile') return SU.pileTip();
       const sk = P.skills[+k]; return sk ? SU.skillTip(sk, G.input.skillKey(+k)) : '';
     };
-    el.addEventListener('mouseenter', (e) => { if (!drag && !sweep) showTip(html(), e, true); });
-    el.addEventListener('mousemove', (e) => { if (!drag && tip) placeTip(e); });
-    el.addEventListener('mouseleave', hideTip);
+    // (over a socket of a weapon's box: that socket's card - sockTip - in place of the weapon's; it is changed as the pointer goes
+    // from one socket to another)
+    let tk = null;
+    const hover = (e) => {
+      if (drag || sweep) return;
+      if (e.type === 'mousemove' && (e.buttons || menu)) { if (tip && tip.style.display !== 'none') placeTip(e); return; } // (not brought back under a held press or an open menu)
+      const s = kind !== 's' && e.target.closest ? e.target.closest('.iv-as') : null, k = s && el.contains(s) ? s.dataset.as : '';
+      if (k !== tk || !tip || tip.style.display === 'none') { tk = k; showTip(k ? sockTip(el, s) : html(), e, !k); } else placeTip(e);
+    };
+    el.addEventListener('mouseenter', hover);
+    el.addEventListener('mousemove', hover);
+    el.addEventListener('mouseleave', () => { tk = null; hideTip(); });
     el.addEventListener('pointerdown', (e) => {
       // (a phone: a weapon's row tapped shows the weapon, with its sockets, in the card)
       if (window.G_MOBILE && kind !== 's' && !el.classList.contains('empty') && !e.target.closest('.iv-as')) choose(kind === 'm' ? 'w:m' : 'w:' + el.dataset.wslot, 0);
       if (UIV.viewOnly) { e.preventDefault(); return; }
-      // right click on a gun: its menu (the last gun cannot be thrown away)
-      if (e.button === 2 && kind === 'w' && !el.classList.contains('empty') && !e.target.closest('.iv-as')) {
+      // right click on a gun: its menu; held, the gun thrown away (holdDrop: the same as the menu's 捨てる - on the ground, none in the
+      // hall). Anywhere on its box - an empty or closed socket too, which take most of a PC's box - but a fitted part, whose own menu
+      // its cell opens
+      const onPart = !!e.target.closest('.iv-as .iv-it');
+      if (e.button === 2 && kind === 'w' && !el.classList.contains('empty') && !onPart) {
         e.preventDefault(); closeMenu(); hideTip();
         const w = G.weapons.gunSlots()[+el.dataset.wslot]; if (!w) return;
         const drop = () => { if (P.weapons.includes(w) && GM.dropGun(w)) { G.sfx.ui('click'); G.ui.toastSmall(`🗑️ ${w.def.name} を捨てた`); } else G.sfx.ui('deny'); render(); };
@@ -852,7 +876,7 @@
         holdDrop(e, () => popMenu(opts.concat([['🗑️ 捨てる', drop]]), e), drop);
         return;
       }
-      if (e.button === 2 && kind === 'm') {
+      if (e.button === 2 && kind === 'm' && !onPart) {
         e.preventDefault(); closeMenu(); hideTip();
         const m = P.melee; if (!m) return;
         if (m.id === (G.BARE_MELEE || 'fists')) { G.sfx.ui('deny'); G.ui.toastSmall('素手はしまえない'); return; }

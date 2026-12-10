@@ -10,6 +10,8 @@
 //  6. an open right-click menu is not closed by a change in the bag (the screen waits for it)
 //  7. closed: nothing of the screen takes a press (the root parked, pointer-events none, a press at its middle reaches the game)
 //  8. the hall: let go out in the dark, nothing is thrown away (noDrop)
+//  6b. (between 6 and 7) the right button held on a gun's box throws it away (a ring fills; on the ground); a short press opens its
+//     menu; let go early, nothing; a fitted part keeps its own menu
 // Lines: "ok   what" / "FAIL what". Run alone, muted, on its own port: COOP_PORT=9870 node tests/inventory_ui_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -77,7 +79,7 @@ const PORT = +process.env.COOP_PORT || 9975;
     const lk4 = await p.eval("(() => { const P = G.player, IV = G.Inv; const it = IV.make('armor', G.ARMOR.find((a) => a.slot === 'chest').id, 1, { rr: 1 }); IV.equip(P, it, null); return IV.locked(P, 'chest'); })()");
     check(lk === '[true,false,false]', `3. a worn piece shows the lock, off; a bare place has none (${lk})`);
     check(lk2 === 'true,true' && lk3 === 'false,false', `3. a press on the icon locks (${lk2}), another unlocks (${lk3})`);
-    check(lk4 === true, '3. a re-rolled piece put on is locked by itself');
+    check(lk4 === false, '3. a re-rolled piece put on is not locked by itself (the auto-lock is gone)');
     await p.eval('G.InvUI.close(); 1');
 
     // ---- 4. the sweep ----
@@ -132,6 +134,40 @@ const PORT = +process.env.COOP_PORT || 9975;
     const menu1 = await p.eval("!!document.querySelector('.iv-menu')");
     await key('Escape', 'Escape', 27); await p.frames(2);
     check(menu0 && menu1, `6. a right-click menu stays open when the bag changes under it (${menu0}/${menu1})`);
+
+    // ---- 6b. the right button held on a gun's box: thrown away (on the ground); a short press its menu; let go early, nothing ----
+    // (pressed on an empty socket - the sockets take most of a PC's box - and once on the header; a fitted part keeps its own menu)
+    const guns = async () => { await p.eval(`(() => { __clean(); const P = G.player; if (G.InvUI.isOpen()) G.InvUI.close();
+      while (P.weapons.length < 2) G.game.giveWeapon(G.WEAPONS.find((d) => d.id[0] === 'a' && !P.weapons.some((w) => w.id === d.id)).id);
+      const w = G.weapons.gunSlots()[1]; for (const k in w.atts) delete w.atts[k];
+      const o = G.ATTACHMENTS.find((a) => a.slot === 'optic' && G.attOk(a, w)); if (o) w.atts.optic = o.id; w.ver++;
+      __open(); return 1; })()`); await p.frames(4); };
+    const hold = async (sel, ms) => {
+      const at = await p.eval(`__mid('#inv-ui .iv-wbox[data-wslot="1"] ${sel}')`); if (!at) return null;
+      const id = await p.eval('G.weapons.gunSlots()[1].id');
+      await mouse('mouseMoved', at.x, at.y); await mouse('mousePressed', at.x, at.y, 'right', 2);
+      const t0 = Date.now(); let ring = false, gone = false;
+      while (Date.now() - t0 < ms) { await sleep(50); if (await p.eval("!!document.getElementById('iv-dropring')")) ring = true; if (!gone && !(await p.eval(`G.player.weapons.some((w) => w.id === '${id}')`))) gone = true; }
+      await mouse('mouseReleased', at.x, at.y, 'right', 0); await p.frames(3);
+      return { ring, gone: !(await p.eval(`G.player.weapons.some((w) => w.id === '${id}')`)), ground: await p.eval(`G.Inv.ground.some((g) => g.it.type === 'gun' && g.it.id === '${id}')`), menu: await p.eval("!!document.querySelector('.iv-menu')"), left: await p.eval("!!document.getElementById('iv-dropring')") };
+    };
+    const shut = async () => { await key('Escape', 'Escape', 27); await p.frames(2); };
+    await guns();
+    const hq = await hold('.iv-wh', 0); await shut();
+    check(hq && !hq.gone && hq.menu && !hq.ground, `6b. a short right click on a gun: its menu, the gun kept (${JSON.stringify(hq)})`);
+    await guns();
+    const hm = await hold('.iv-as:not(.on):not(.iv-none):not(.iv-lock)', 450);
+    check(hm && hm.ring && !hm.gone && !hm.menu && !hm.ground && !hm.left, `6b. held 0.45 s and let go: the ring shown, then nothing (${JSON.stringify(hm)})`);
+    await guns();
+    const hl = await hold('.iv-as:not(.on):not(.iv-none):not(.iv-lock)', 1300);
+    check(hl && hl.ring && hl.gone && hl.ground && !hl.menu && !hl.left, `6b. held on an empty socket: the ring fills, the gun thrown away onto the ground (${JSON.stringify(hl)})`);
+    await guns();
+    const hh = await hold('.iv-wh', 1300);
+    check(hh && hh.gone && hh.ground, `6b. held on its header: thrown away too (${JSON.stringify(hh)})`);
+    await guns();
+    const hp = await hold('.iv-as.on', 1300); await shut();
+    check(hp && !hp.gone && !hp.ground && hp.menu, `6b. held on a fitted part: the part's menu, the gun kept (${JSON.stringify(hp)})`);
+    await p.eval('__clean(); 1');
 
     // ---- 7. closed: nothing takes a press ----
     await p.eval('G.InvUI.isOpen() && G.InvUI.close(); G.game.state = "playing"; 1'); await p.frames(3);

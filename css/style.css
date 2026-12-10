@@ -1353,25 +1353,47 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 .iv-ast { display: none; }
 #inv-ui .iv-as.iv-none { background: repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0 4px, transparent 4px 9px), rgba(0,0,0,0.3); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); }
 #inv-ui .iv-as.iv-none .iv-asl { opacity: 0.12; }
-/* a PC's gun card: over its sockets, how many are filled of those the gun can take; the sockets three to a row, each with its
-   picture at the left and, beside it, which part it is and what is in it */
-.iv-ash { flex: none; display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 calc(var(--u) * 5); padding: 0 calc(var(--u) * 2) calc(var(--u) * 3); border-bottom: 1px solid rgba(201,164,92,0.18); }
-.iv-ash span { font: 700 max(10px, calc(var(--u) * 12))/1 var(--jp); letter-spacing: 0.12em; color: #a89c84; }
-.iv-ash b { font: 700 max(11px, calc(var(--u) * 15))/1 var(--cin); color: #efe5cf; } .iv-ash b small { font-size: 0.8em; color: #8a7e68; }
-#inv-ui .iv-wbox .iv-asg { height: auto; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: max(26px, calc(var(--u) * 36)); }
-#inv-ui .iv-wbox .iv-asg .iv-as { justify-content: flex-start; gap: calc(var(--u) * 6); padding: 0 calc(var(--u) * 6); font-size: max(15px, calc(var(--u) * 20)); }
-#inv-ui .iv-wbox .iv-asg .iv-as .iv-it { justify-content: flex-start; gap: calc(var(--u) * 6); }
-#inv-ui .iv-wbox .iv-asg .iv-asl, #inv-ui .iv-wbox .iv-asg .iv-ic { flex: none; width: 1.15em; justify-content: center; text-align: center; }
-#inv-ui .iv-wbox .iv-asg .iv-ast { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; line-height: 1.1; text-align: left; pointer-events: none; }
-#inv-ui .iv-wbox .iv-asg .iv-ast small { font: 500 max(9px, calc(var(--u) * 10.5))/1.1 var(--jp); color: #8a7e68; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#inv-ui .iv-wbox .iv-asg .iv-ast b { font: 700 max(10px, calc(var(--u) * 12.5))/1.15 var(--jp); color: color-mix(in srgb, var(--rc) 70%, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#inv-ui .iv-wbox .iv-asg .iv-ast b.emp { color: #6e6452; font-weight: 500; }
+/* a PC's weapon box: over a gun's sockets, how many are filled of those the gun can take; the sockets three to a row (the melee
+   weapon's one socket a row of its own), each a plate with a thin frame: its picture and which part it is on the first line, what is
+   in it on the second, in the full width of the plate (a long name set smaller: n1-n3). Fitted: framed in its grade's colour with a
+   mark of it on the left; 空き: a gold hairline; 持ち物にあり: green; 付かない: no frame, hatched and dim */
+.iv-ash { flex: none; display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 calc(var(--u) * 5); padding: 0 calc(var(--u) * 2) calc(var(--u) * 3); border-bottom: 1px solid rgba(201,164,92,0.22); }
+.iv-ash span { font: 700 max(11px, calc(var(--u) * 12.5))/1 var(--jp); letter-spacing: 0.14em; color: #b4a688; }
+.iv-ash b { font: 700 max(12px, calc(var(--u) * 16))/1 var(--cin); color: #efe5cf; } .iv-ash b small { font-size: 0.78em; color: #8a7e68; }
+#inv-ui .iv-wbox { padding-left: calc(var(--u) * 14); padding-right: calc(var(--u) * 14); }
+#inv-ui .iv-wbox .iv-wpv { margin: calc(var(--u) * 2) 0 calc(var(--u) * 6); }
+/* (a gun's picture in the short band its sockets leave: the canvas's empty top and bottom cut off, so the gun - drawn side-on, the
+   frame's width - is seen at about twice the size) */
+#inv-ui .iv-wbox[data-wslot] .iv-wpv canvas { height: 100%; width: auto; aspect-ratio: 2.8; object-fit: cover; }
+#inv-ui .iv-wbox .iv-asg { height: auto; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: max(32px, calc(var(--u) * 40)); gap: calc(var(--u) * 4); }
+#inv-ui .iv-wbox .iv-asg .iv-as, #inv-ui .iv-wbox .iv-asg .iv-as > .iv-it { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; align-items: center; column-gap: calc(var(--u) * 5); row-gap: calc(var(--u) * 2); justify-items: start; }
+#inv-ui .iv-wbox .iv-asg .iv-as { padding: 0 calc(var(--u) * 6); font-size: max(11px, calc(var(--u) * 13)); cursor: default;
+  background: rgba(0,0,0,0.42); box-shadow: inset 0 0 0 1px rgba(201,164,92,0.2); }
+#inv-ui .iv-wbox .iv-asg .iv-as > .iv-it { padding: 0; cursor: grab; }
+#inv-ui .iv-wbox .iv-asg .iv-as.on { background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 14%, transparent), transparent 70%), rgba(10,8,6,0.85);
+  box-shadow: inset 2px 0 0 var(--rc), inset 0 0 0 1px color-mix(in srgb, var(--rc) 55%, #000); }
+#inv-ui .iv-wbox .iv-asg .iv-as.iv-fitslot { border: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, #6ef08a 70%, #000), 0 0 6px rgba(110,240,140,0.3); }
+#inv-ui .iv-wbox .iv-asg .iv-as.iv-none { background: repeating-linear-gradient(135deg, rgba(255,255,255,0.03) 0 3px, transparent 3px 8px), rgba(0,0,0,0.22); box-shadow: none; }
+#inv-ui .iv-wbox .iv-asg .iv-as.iv-none > * { opacity: 0.55; }
+#inv-ui .iv-wbox .iv-asg .iv-as.iv-lock { background: rgba(0,0,0,0.3); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 35%, #000); opacity: 0.75; }
+#inv-ui .iv-wbox .iv-asg .iv-asl, #inv-ui .iv-wbox .iv-asg .iv-ic { grid-row: 1; grid-column: 1; width: auto; margin: 0; font-size: 1em; line-height: 1; }
+#inv-ui .iv-wbox .iv-asg .iv-asl { opacity: 0.45; }
+#inv-ui .iv-wbox .iv-asg .iv-fitslot .iv-asl { opacity: 0.8; filter: none; }
+#inv-ui .iv-wbox .iv-asg .iv-ast { display: contents; }
+#inv-ui .iv-wbox .iv-asg .iv-ast small { grid-row: 1; grid-column: 2; max-width: 100%; font: 600 max(10px, calc(var(--u) * 11.5))/1 var(--jp); color: #9d917a; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#inv-ui .iv-wbox .iv-asg .iv-ast b { grid-row: 2; grid-column: 1 / -1; max-width: 100%; font: 700 max(11px, calc(var(--u) * 14))/1.1 var(--jp); color: color-mix(in srgb, var(--rc) 65%, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#inv-ui .iv-wbox .iv-asg .iv-ast b.n1 { font-size: max(10px, calc(var(--u) * 12)); }
+#inv-ui .iv-wbox .iv-asg .iv-ast b.n2 { font-size: max(9.5px, calc(var(--u) * 10.8)); }
+#inv-ui .iv-wbox .iv-asg .iv-ast b.n3 { font-size: max(9px, calc(var(--u) * 9.8)); letter-spacing: -0.03em; }
+#inv-ui .iv-wbox .iv-asg .iv-ast b.emp { color: #7d725e; font-weight: 600; }
 #inv-ui .iv-wbox .iv-asg .iv-ast b.fit { color: #8ef0a6; }
-#inv-ui .iv-wbox .iv-asg .iv-ast b.no { color: #5a5244; font-weight: 500; }
-#inv-ui .iv-wbox .iv-asg .iv-lock .iv-ast b.no { color: color-mix(in srgb, var(--rc) 55%, #8a7e68); }
-#inv-ui .iv-wbox .iv-asg .iv-none .iv-ast { opacity: 0.7; }
+#inv-ui .iv-wbox .iv-asg .iv-ast b.no { color: #6a6152; font-weight: 600; }
+#inv-ui .iv-wbox .iv-asg .iv-lock .iv-ast b.no { color: color-mix(in srgb, var(--rc) 60%, #9d917a); }
+/* the melee weapon's 属性コア: one plate the box's width, its words on one line */
+#inv-ui .iv-wbox .iv-masg { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max(26px, calc(var(--u) * 30)); margin-bottom: calc(var(--u) * 6); }
+#inv-ui .iv-wbox .iv-masg .iv-as, #inv-ui .iv-wbox .iv-masg .iv-as > .iv-it { grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto; column-gap: calc(var(--u) * 8); }
+#inv-ui .iv-wbox .iv-masg .iv-ast b { grid-row: 1; grid-column: 3; }
 .iv-mrow { flex: none; display: flex; gap: calc(var(--u) * 8); align-items: stretch; }
-.iv-mrow > .iv-as { flex: none; width: calc(var(--u) * 52); }
 .iv-mst { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 4); }
 .iv-mst div { display: flex; flex-direction: column; align-items: center; padding: calc(var(--u) * 5) 0 calc(var(--u) * 4); background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(201,164,92,0.14); }
 .iv-mst small { font-size: calc(var(--u) * 12); color: #8a7e68; white-space: nowrap; } .iv-mst b { font: 700 calc(var(--u) * 20)/1.15 var(--cin); color: #fff; }

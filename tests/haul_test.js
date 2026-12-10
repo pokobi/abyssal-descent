@@ -4,6 +4,7 @@
 //    is in the bag (or the pockets) only when it reaches you;
 //  - a foe that falls after the clear is let go at once; bodies past the 24 kept never lose what they carried;
 //  - what does not fit flies on to one box by the gates (its count and colour over it); one press opens it, and its things can go to the bag;
+//    the box at its largest (a hundred things can fill it): the rest lies on the floor beside it, and the box still opens past it;
 //  - nothing on its way is lost: H.settle (the gate, a new area, falling) puts it away at once; a save part-way keeps it owed;
 //  - a full bag: what came in by itself and sells for less by the cell makes room for what sells for more (never what was put by hand);
 //  - 今後は拾わない: a marked kind goes to the box, the box of only those is dimmed; the mark is kept in the save;
@@ -105,6 +106,17 @@ const OUT = process.env.OUT || '';
     console.log('      beads', JSON.stringify(BD));
     check(BD.bd.me === BD.beads.me && BD.bd.box === BD.beads.box && BD.bd.me > 0, 'one bead a thing: as many fly in as came in (and to the box, as went there)');
     check(BD.left === 0 && BD.bd.landed === BD.bd.me + BD.bd.box, 'every bead got where it was going');
+    // (a hundred things can fill the box to its largest: the rest lies on the floor beside it - none lost, none on or in the crate)
+    const OV = await ev(`
+      const b = G.Haul.boxes.find((x) => x.mine); if (!b) return null;
+      const near = G.Inv.ground.filter((g) => Math.hypot(g.pos.x - b.pos.x, g.pos.z - b.pos.z) < 4);
+      return { box: HT.boxN(), floor: near.reduce((n, g) => n + (g.it.n || 1), 0), rows: b.cont.rows, onIt: near.filter((g) => Math.abs(g.pos.x - b.pos.x) < 0.6 && Math.abs(g.pos.z - b.pos.z) < 0.5).length };`);
+    console.log('      box', JSON.stringify(OV));
+    check(OV && OV.box + OV.floor >= BD.bd.box, `what went to the box is in it, or on the floor beside it when it is full (${OV && OV.box} + ${OV && OV.floor} of ${BD.bd.box})`);
+    check(OV && OV.onIt === 0, 'what the full box could not take lies beside it, not on or in the crate');
+    // (the box emptied into the bag's place, as a player takes things from it, for the steps after: the full bag's, the swap's, the mark's
+    // things are counted in it; what lies beside it stays, and the box must still open on one press past it)
+    await p.eval("(() => { const b = G.Haul.boxes.find((x) => x.mine); if (b) { b.cont.items = []; b.cont.rows = 6; G.Inv.changed(b.cont); } })(); 1");
     // the boon choice: half a second, not 1.6
     await p.until('!!window.__tb', 4000).catch(() => {});
     const dt = await p.eval('(window.__tb || performance.now()) - __t0');

@@ -305,11 +305,18 @@
     if (!boxWait.length || (!force && H.boxBusy())) return;
     const b = myBox(); let out = 0; for (const it of boxWait.splice(0)) out += putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b); boxFull(out);
   }
-  // (the box at its largest and still no room: the rest is laid on the floor beside it, not lost; returns how many pieces went there)
+  // (the box at its largest and still no room: the rest is laid on the floor beside it, not lost; returns how many pieces went there.
+  // Beside it, round it a step off, its sides first: laid at its middle they lay in and on the crate, and a press there took them up
+  // in place of opening the box)
+  const SIDE = [0, Math.PI, 0.5, Math.PI - 0.5, -0.5, Math.PI + 0.5, Math.PI / 2, -Math.PI / 2];
   function putInBox(b, it) {
     let left = IV.put(b.cont, it);
     while (left > 0 && b.cont.rows < BOX_MAX_ROWS) { b.cont.rows++; left = IV.put(b.cont, it); }
-    if (left > 0) { IV.dropToGround(it, b.pos); return 1; }
+    if (left > 0) {
+      const k = b.aside = (b.aside || 0) + 1, a = SIDE[(k - 1) % SIDE.length], r = 1.3 + 0.4 * (Math.floor((k - 1) / SIDE.length) % 3);
+      IV.dropToGround(it, b.pos.clone().add(V(Math.cos(a) * r, 0, Math.sin(a) * r)));
+      return 1;
+    }
     return 0;
   }
   function boxFull(n) { if (n > 0) G.ui.toastSmall(`📦 門のそばの箱がいっぱい — ${n}点を箱の横に置いた`); }

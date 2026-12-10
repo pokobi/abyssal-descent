@@ -421,8 +421,8 @@
         break;
       }
       case 'healaura': {
-        const z = C.zone(P.pos.clone(), p.r, p.dur, 'heal', 0, { hps: p.hps * ek * (m.x_potent ? 1.6 : 1), interval: 0.25 });
-        if (m.x_follow) z.follow = true;
+        // (巡る泉: said as the spring is made, so that the others in co-op are told it goes with you - set afterwards, theirs stayed where it was cast)
+        C.zone(P.pos.clone(), p.r, p.dur, 'heal', 0, { hps: p.hps * ek * (m.x_potent ? 1.6 : 1), interval: 0.25, follow: !!m.x_follow });
         tmp('healaura', p.dur, { armor: m.x_armor ? 0.28 : 0.16 }, '💚');
         if (m.x_purge) { P.st = {}; G.ui.toastSmall('✨ 状態異常を浄化'); }
         G.vfx.nova(P.pos.clone(), p.r, 0.3, { style: 'heal', dome: false });

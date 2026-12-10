@@ -2080,6 +2080,16 @@
     }
     vmCam.fov = 58 - W.adsT * 8;
     vmCam.updateProjectionMatrix();
+    // (with the frame's passes on: where the lens is on the screen and what part of the world it shows, so that post.js lays the shade and
+    // the glow of the air on it as on the world round it)
+    if (pip && pip.on && G.Post && G.Post.active && G.Post.lens && model && model.pipLens) {
+      const L = model.pipLens, a = pip.v3a || (pip.v3a = new THREE.Vector3()), b = pip.v3b || (pip.v3b = new THREE.Vector3());
+      L.updateWorldMatrix(true, false); vmCam.updateMatrixWorld();
+      a.setFromMatrixPosition(L.matrixWorld).project(vmCam); b.set(0, model.lensR || 0.028, 0).applyMatrix4(L.matrixWorld).project(vmCam);
+      const sz = pip.v2, size = Math.max(64, Math.min(512, sz.x | 0, sz.y | 0)), asp = sz.x / Math.max(1, sz.y), k = 0.5 * pip.mat.uniforms.uCrop.value * size;
+      const PL = G.Post.lens; PL.on = true; PL.x = a.x * 0.5 + 0.5; PL.y = a.y * 0.5 + 0.5; PL.r = Math.max(1e-4, Math.hypot((b.x - a.x) * 0.5 * asp, (b.y - a.y) * 0.5));
+      PL.kx = k / Math.max(1, sz.x); PL.ky = k / Math.max(1, sz.y);
+    }
     renderer.clearDepth();
     try { vlApply(); } catch (e) { VL.on = false; }   // (should it ever fail, the lights as they were made, from then on)
     try { renderer.render(vmScene, vmCam); } finally { vlRestore(); }

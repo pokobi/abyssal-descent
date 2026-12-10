@@ -78,6 +78,9 @@ void main(){ gl_FragColor = vec4(texture2D(tScene, .5 + (vUv - .5) * part).rgb, 
 uniform float time; uniform float aoAmt; uniform float bloomAmt; uniform float exposure; uniform vec2 res; uniform float grade;
 uniform sampler2D tDepth; uniform mat4 reproj; uniform float mblur;
 uniform float cavAmt; uniform vec4 aL[12]; uniform vec4 aC[12]; uniform float airK; uniform mat4 projInv;
+// a scope's lens on the screen (weapons.js render: Post.lens): its middle (uv), its radius (in screen heights), on; and from a point of it
+// (-1..1 across the glass) to the place in the world's picture it shows: src = .5 + p * uLensK
+uniform vec4 uLens; uniform vec2 uLensK;
 ${MIX}
 vec3 RRT(vec3 v){ vec3 a = v * (v + .0245786) - .000090537; vec3 b = v * (.983729 * v + .4329510) + .238081; return a / b; }
 vec3 aces(vec3 c){
@@ -373,24 +376,40 @@ vec3 fzLook(vec3 c){
   c += wh * (fr * .55 + fBu * .2 * fTh + fCr * .16 * thk + fG * fCr * .3) + wh * (fFront * .35 + fEd * .55 * fM + fGe * .5);
   return mix(c, wh, clamp(fCl * .55 + fTap * .8 + uFrzW.x * th * .22, 0., .9));
 }
+// the shade and the glow of the air, as the world gets them, on what a scope's lens shows of the place uv (the wear on the edges is left
+// off: drawn from a picture half the size and magnified, it would only smear)
+vec3 lensShade(vec2 uv, vec3 c){
+  float lum = dot(c, vec3(.2126, .7152, .0722));
+  c *= mix(1., texture2D(tAO, uv).r, aoAmt * (1. - smoothstep(.6, 5., lum) * .7));
+  return c + air(uv);
+}
 void main(){
   vec2 uv = vUv, cc = uv - .5;
-  bool wat = uWat.x > .5 || uWatT.y > .001 || uWatT.w > .001;
+  bool wat =uWat.x > .5 || uWatT.y > .001 || uWatT.w > .001;
   if (wat) uv = wBend(uv);
   // frozen solid: the shell of ice the view is seen through
   bool frz = uFrz.x > .001 || uFrz.y >= 0.;
   if (frz) uv = fzPrep(uv);
-  vec3 c = world(uv);
-  if (frz && fTh > .03) c = fzBlur(uv, c);
-  float lum = dot(c, vec3(.2126, .7152, .0722));
-  vec3 aoS = texture2D(tAO, uv).rgb;
-  c *= mix(1., aoS.r, aoAmt * (1. - smoothstep(.6, 5., lum) * .7));
-  // wear: an edge that stands out catches a little more light, a crease holds a little more dark
-  float cv = aoS.b * 2. - 1.; c *= 1. + cv * (cv > 0. ? .6 : .32) * cavAmt * step(.001, aoAmt);
-  c += air(uv);
-  if (uWat.x > .5) c = wView(uv, c);
+  vec4 g = gunOn > .5 ? texture2D(tGun, uv) : vec4(0.);
+  // a scope's lens: what it shows is the middle of the world's picture as it was drawn, before the shade of the corners and the glow of
+  // the lights in the air were laid on - without them the view through it was darker and greyer than the world round it. They are laid
+  // on it here, taken from the part of the world it shows; the world hidden behind the glass is not worked out at all
+  vec2 ld = (vUv - uLens.xy) * vec2(res.x / res.y, 1.) / max(uLens.z, 1e-4);
+  bool lensIn = uLens.w > .5 && !wat && !frz && g.a > .999 && dot(ld, ld) < .9025;
+  vec3 c = vec3(0.);
+  if (lensIn) g.rgb = lensShade(.5 + ld * uLensK, g.rgb);
+  else {
+    c = world(uv);
+    if (frz && fTh > .03) c = fzBlur(uv, c);
+    float lum = dot(c, vec3(.2126, .7152, .0722));
+    vec3 aoS = texture2D(tAO, uv).rgb;
+    c *= mix(1., aoS.r, aoAmt * (1. - smoothstep(.6, 5., lum) * .7));
+    // wear: an edge that stands out catches a little more light, a crease holds a little more dark
+    float cv = aoS.b * 2. - 1.; c *= 1. + cv * (cv > 0. ? .6 : .32) * cavAmt * step(.001, aoAmt);
+    c += air(uv);
+    if (uWat.x > .5) c = wView(uv, c);
+  }
   if (gunOn > .5) {
-    vec4 g = texture2D(tGun, uv);
     if (frz) g = fzGun(uv, g);
     // what is held, under the water: the same colour of the water on it, the same web of light playing over it
     if (wUnder > .001) {
@@ -501,7 +520,8 @@ void main(){
       aL: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, aC: { value: Array.from({ length: 12 }, () => new THREE.Vector4(1, 1, 1, 10)) },
       uWat: { value: new THREE.Vector4() }, uWatT: { value: new THREE.Vector4() }, uWatD: { value: new THREE.Vector4(0.3, 0, 0, 0) }, uWatC: { value: new THREE.Color() }, uWatL: { value: new THREE.Color() }, uWatA: { value: new THREE.Color() }, uWatS: { value: new THREE.Vector3(0, -1, 0) }, uWatO: { value: new THREE.Vector4() },
       uCamW: M4(), uCamP: { value: new THREE.Vector3() }, uVP: M4(), tCaus: T(),
-      uFrz: { value: new THREE.Vector4(0, -1, 0, 1) }, uFrzW: { value: new THREE.Vector4() }, uFrzC: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, tFrz: T() });
+      uFrz: { value: new THREE.Vector4(0, -1, 0, 1) }, uFrzW: { value: new THREE.Vector4() }, uFrzC: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, tFrz: T(),
+      uLens: { value: new THREE.Vector4() }, uLensK: V2() });
     mCaus = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: CAUS_FS, depthTest: false, depthWrite: false });
     mFrostB = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FROST_FS, depthTest: false, depthWrite: false });
   };
@@ -573,6 +593,9 @@ void main(){
     R.setRenderTarget(prev);
   };
   let pipTex = null;
+  // where a scope's lens is on the screen this frame (weapons.js render): its middle (uv), radius (screen heights), and from a point of it
+  // (-1..1 across the glass) to the place in the world's picture it shows (src = .5 + p * k)
+  Post.lens = { on: false, x: 0.5, y: 0.5, r: 0.3, kx: 0, ky: 0 };
   // the lights whose glow in the air is drawn: the nearest dozen. One out of sight behind a wall glows faintly (its light does not reach
   // the air on this side); which, and whether in sight, is looked at a few times a second and eased to
   const AIRN = 12, airSel = [], aV = new THREE.Vector3(), aCol = new THREE.Color(); let airT = 0;
@@ -657,6 +680,8 @@ void main(){
       for (let i = 0; i < 6; i++) { const t = Fz.taps[i], c = u.uFrzC.value[i]; if (t) c.set(t.x, t.y, t.age, t.s); else c.set(0, 0, 0, 0); }
     } else u.uFrz.value.set(0, -1, 0, 1);
     if (warming) u.airK.value = 0; else airLights(camera, time);
+    // (a scope's lens this frame, as weapons.js render put it: see uLens)
+    const L = Post.lens; u.uLens.value.set(L.x, L.y, L.r, L.on && !warming ? 1 : 0); u.uLensK.value.set(L.kx, L.ky);
     draw(mFin, warming ? rtAO2 : null);
   }
   // one frame: the world, then (drawGun) what is held, then everything laid together on the screen.
@@ -665,6 +690,7 @@ void main(){
     Post.resize();
     R.setRenderTarget(rtScene); R.clear(); R.render(scene, camera);
     pipTex = null;
+    Post.lens.on = false;   // (put again by weapons.js render while a scope's lens is drawn)
     if (wantPip) {
       const size = Math.max(64, Math.min(512, W, H));
       if (!rtPip || pipSize !== size) { if (rtPip) rtPip.dispose(); rtPip = hdr(size, size); pipSize = size; }

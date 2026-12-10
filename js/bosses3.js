@@ -248,9 +248,9 @@
         if (a.t >= a.next && a.n < 6) {
           a.n++; a.next = a.t + 0.45;
           const q = P.pos.clone().add(V(U.rand(-2, 2), 0, U.rand(-2, 2))).setY(0.02);
-          G.fx.telegraph(q, 2.6, 0.9, 0x80d0ff);
+          G.fx.telegraph(q, 2.6, 0.9, 0x80d0ff); const w0 = G.world;
           setTimeout(() => {
-            if (this.dead) return;
+            if (this.dead || G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return;
             const top = q.clone().setY(40).add(V(U.rand(-4, 4), 0, U.rand(-4, 4)));
             G.fx.lightning(top, q.clone().setY(0.1), 0xa0e0ff); G.fx.lightning(top, q.clone().setY(0.1), 0xffffff);
             G.fx.flash(q, 0x80c8ff, 60, 0.2, 24); G.sfx.thunder && G.sfx.thunder(0.5); G.sfx.zap && G.sfx.zap(q);
@@ -494,7 +494,7 @@
           a.hit = true; G.sfx.explosion(a.to, 2); G.fx.dust(a.to, V(0, 1, 0), 0x4a3a5a, 30); G.fx.decal(a.to.clone().setY(0.03), V(0, 1, 0), 'crack', 7, true); P.addShake(0.8);
           if (distH(P.pos, a.to) < 4.2 && P.pos.y < 2.5) this.hurtPlayer(40, 'aoe', a.to);
           shockwave(this, a.to, 15, 26, 22, 0xb040ff); G.ui.toastSmall('⚠ 衝撃波 — ジャンプ！');
-          if (this.phase >= 2) setTimeout(() => { if (!this.dead && this.form === 1) shockwave(this, a.to, 14, 26, 22, 0xff4080); }, 1300); // the second ring used to follow 0.45 s behind, faster: no time to land and jump again
+          const w0 = G.world; if (this.phase >= 2) setTimeout(() => { if (!this.dead && this.form === 1 && !(G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state))) shockwave(this, a.to, 14, 26, 22, 0xff4080); }, 1300); // the second ring used to follow 0.45 s behind, faster: no time to land and jump again
         }
         if (a.t > 2.0) end();
       } else if (a.k === 'blink') {
@@ -925,7 +925,7 @@
             if (tt > 0 && (!wh || tt < wh.t) && pc.clone().sub(m.clone().addScaledVector(dir, tt)).length() < 0.9) this.hurtPlayer(30, 'ranged', m);
             break;
           }
-          case 'archon': for (let k = 0; k < 2; k++) setTimeout(() => { if (this.dead) return; const n = 16, off = Math.random(); for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2, d = V(Math.cos(a), 0, Math.sin(a)); C.spawnProjectile({ kind: 'darkorb', pos: e.pos.clone().setY(1.3).addScaledVector(d, 1.5), vel: d.multiplyScalar(9), grav: 0, owner: 'enemy', dmg: 12 * this.dmgScale, radius: 0.4, attacker: this.avBody, life: 5 }); } }, k * 600); break;
+          case 'archon': { const w0 = G.world; for (let k = 0; k < 2; k++) setTimeout(() => { if (this.dead || G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return; const n = 16, off = Math.random(); for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2, d = V(Math.cos(a), 0, Math.sin(a)); C.spawnProjectile({ kind: 'darkorb', pos: e.pos.clone().setY(1.3).addScaledVector(d, 1.5), vel: d.multiplyScalar(9), grav: 0, owner: 'enemy', dmg: 12 * this.dmgScale, radius: 0.4, attacker: this.avBody, life: 5 }); } }, k * 600); break; }
           case 'broodmother': for (let i = 0; i < 5; i++) { const from = e.pos.clone().setY(2), to = P.chestPos().add(V(U.rand(-2, 2) * (i ? 1 : 0), 0, U.rand(-2, 2) * (i ? 1 : 0))); const t = Math.max(0.5, from.distanceTo(to) / 22), vel = to.clone().sub(from).divideScalar(t); vel.y += 3 * t; C.spawnProjectile({ kind: 'web', pos: from, vel, grav: 6, owner: 'enemy', dmg: 8 * this.dmgScale, radius: 0.4, life: 5, attacker: this.avBody, onHitPlayer: () => { P.st.slow = 3; } }); } break;
         }
       }

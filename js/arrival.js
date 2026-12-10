@@ -326,9 +326,16 @@
   // The inputs of an attack are held back for the frame (game.js update wraps the frame in mask / unmask): the fire and aim buttons, the
   // skills and the ultimate, the throwable's key. Moving, the bag, the items, the map and the menus are left as they are.
   const ATK = ['skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'grenade'];
+  // (their keys, made again only when the binding is (input.js applyBinds gives each action a new array): no Set built every frame)
+  let atkCodes = null; const atkSrc = [];
+  const atkKeys = (B) => {
+    if (atkCodes && ATK.every((a, i) => B[a] === atkSrc[i])) return atkCodes;
+    ATK.forEach((a, i) => { atkSrc[i] = B[a]; });
+    return (atkCodes = new Set(ATK.flatMap((a) => B[a] || [])));
+  };
   AR.mask = function () {
     if (!AR.noFight()) return null;
-    const I = G.input, B = G.BIND, codes = new Set(ATK.flatMap((a) => B[a] || []));
+    const I = G.input, codes = atkKeys(G.BIND);
     let tried = !!(I.mpressed[0] || I.mpressed[2]);
     const saved = { m0: I.mouse[0], m2: I.mouse[2], keys: {} };
     I.mouse[0] = false; I.mouse[2] = false; I.mpressed[0] = false; I.mpressed[2] = false;

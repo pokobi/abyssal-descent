@@ -211,10 +211,11 @@
       if (g.light) g.light.intensity = 1.5;
     },
   };
+  const DRIP_M = new THREE.MeshBasicMaterial({ color: 0xffa040 }); // (one for every drop: made once, not one per drop)
   function drip(g) {
     const lip = V(g.x + 2.15, g.y + 0.86, g.z);
     let vy = 0, y = lip.y, done = false;
-    const m = new THREE.Mesh(G.vfx.geo.sph, new THREE.MeshBasicMaterial({ color: 0xffa040 })); m.scale.setScalar(0.06); m.position.copy(lip); G.scene.add(m);
+    const m = new THREE.Mesh(G.vfx.geo.sph, DRIP_M); m.scale.setScalar(0.06); m.position.copy(lip); G.scene.add(m);
     Gm.fx.push({
       update(dt) {
         if (done) return false;
@@ -222,7 +223,7 @@
         if (y <= 0.05) { done = true; G.fx.sparks(V(lip.x, 0.08, lip.z), V(0, 1, 0), 6, 0xffa040, 3); G.fx.smoke(V(lip.x, 0.2, lip.z), 2, 0.3, 0x6a5a50, 0.6, 0.6); }
         return true;
       },
-      dispose() { G.scene.remove(m); m.material.dispose(); },
+      dispose() { G.scene.remove(m); },
     });
   }
   // the iron pouring from the lip (where it lies once the crucible has swung down) to the floor
@@ -425,13 +426,17 @@
   // the orb lit, and spent (a dull grey-blue stone until the wind has gathered again)
   const ORB_LIT = new THREE.Color(0x9ae8ff), ORB_GLOW = new THREE.Color(0x7adcff), ORB_DARK = new THREE.Color(0x1c262c);
   // a ring of wind: a pale band that leaves the mouth and races down the lane, growing and fading
+  // (one ring shape for all of them, and their materials - each fades on its own - handed back to a small pool when a ring is done)
+  const RING_G = new THREE.TorusGeometry(1, 0.045, 6, 40); RING_G.userData.shared = true;
+  const ringMats = [];
+  const ringMat = () => ringMats.pop() || new THREE.MeshBasicMaterial({ color: 0xe8f8ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false });
   function windRing(g, m, dir) {
-    const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 6, 40), new THREE.MeshBasicMaterial({ color: 0xe8f8ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const r = new THREE.Mesh(RING_G, ringMat()); r.material.opacity = 0.7;
     r.position.copy(m); r.rotation.y = Math.atan2(dir.x, dir.z); G.scene.add(r);
     let t = 0; const life = Math.min(1.1, g.len / GA.speed);
     Gm.fx.push({
       update(dt) { t += dt; const k = t / life; r.position.set(m.x + dir.x * GA.speed * t, m.y - k * 0.8, m.z + dir.z * GA.speed * t); r.scale.setScalar(0.4 + k * 2.4); r.material.opacity = 0.7 * (1 - k); return k < 1; },
-      dispose() { G.scene.remove(r); r.geometry.dispose(); r.material.dispose(); },
+      dispose() { G.scene.remove(r); ringMats.push(r.material); },
     });
   }
   // (fieldgen_t4.js sanctum) a statue at (x, z) on an island's rim, blowing along (dx, dz) for len metres

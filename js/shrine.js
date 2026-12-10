@@ -1071,9 +1071,10 @@
 
   // ------------------------------------------------ every frame (skillstone.js SS.tick)
   let hud = null;
+  const hideHud = () => { if (hud && hud.style.display !== 'none') hud.style.display = 'none'; }; // (written only when it changes, not every frame)
   SH.tick = function (dt) {
     const st = SH.st, GM = G.game;
-    if (!st || st.w !== G.world) { if (hud) hud.style.display = 'none'; return; }
+    if (!st || st.w !== G.world) { hideHud(); return; }
     if (!st.ticked) { st.ticked = true; if (st.held) { const m = st.held; st.held = null; SH.apply(m); } }
     st.t += dt;
     // (a guest asks for what the host has: the stand's skills, where the trial is)
@@ -1214,9 +1215,9 @@
   // ------------------------------------------------ the panel of the trial (the time, the wave, the foes left)
   function hudTick(st) {
     const on = st.phase === 'call' || st.phase === 'fight';
-    if (!on) { if (hud) hud.style.display = 'none'; return; }
+    if (!on) { hideHud(); return; }
     if (!hud) { hud = document.createElement('div'); hud.id = 'ordeal-hud'; hud.innerHTML = '<div class="oh-h">🔔 試練の祠</div><div class="oh-t"></div><div class="oh-bar"><i></i></div><div class="oh-s"></div>'; (G.ui.el.hud || document.body).appendChild(hud); }
-    hud.style.display = '';
+    if (hud.style.display) hud.style.display = '';
     const now = performance.now(); if (hud._t && now - hud._t < 90) return; hud._t = now;
     const T = SH.timeFor(st.n), left = st.phase === 'call' ? T : st.left, sec = Math.ceil(left);
     const tt = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;

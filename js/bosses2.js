@@ -317,13 +317,16 @@
       if (this.state === 'exposed') return `💔 心臓が露出！ 残り ${this.expT.toFixed(1)}秒 — 撃ち込め！`;
       return `🩸 血晶柱 残り ${this.pylons.filter((p) => !p.broken).length}/4 — 全て壊すと心臓が露出する`;
     }
+    // (a pulse's ring is its own mesh in the scene: an act cut short - the heart laid bare, or felled - takes it away with it)
+    dropWave() { const w = this.act && this.act.wave; if (w && w.mesh) { G.scene.remove(w.mesh); w.mesh.geometry.dispose(); w.mesh.material.dispose(); w.mesh = null; } }
+    extraDispose() { this.dropWave(); }
     pylonBroken(py) {
       if (py.broken) return;
       py.broken = true; py.mesh.visible = false;
       G.fx.explosion(py.centerRef.clone(), 2.5, 0xff2040); G.sfx.shieldBreak(py.centerRef); G.sfx.monster(this.hg.getWorldPosition(V()), 'gurgle', 0.5, 1.2);
       this.hp -= this.maxHp * 0.04;
-      if (this.hp <= 0) { this.kill(); return; }
-      if (this.pylons.every((p) => p.broken)) { this.state = 'exposed'; this.expT = 10; this.act = null; G.ui.toast('💔 心臓が露出した！', 'good'); G.sfx.heartbeat(1); }
+      if (this.hp <= 0) { this.dropWave(); this.kill(); return; }
+      if (this.pylons.every((p) => p.broken)) { this.state = 'exposed'; this.expT = 10; this.dropWave(); this.act = null; G.ui.toast('💔 心臓が露出した！', 'good'); G.sfx.heartbeat(1); }
     }
     update(dt) {
       if (this.dead) return this.updateDeath(dt);
@@ -378,7 +381,7 @@
         }
         const w = a.wave; w.r += dt * 14 * sp; w.mesh.scale.setScalar(w.r); w.mesh.material.opacity = Math.max(0, 1 - w.r / 34);
         if (!a.hitP && Math.abs(distH(P.pos, c) - w.r) < 0.9 && P.pos.y < 0.8) { a.hitP = true; this.hurtPlayer(26, 'aoe', c); P.vel.y = 6; }
-        if (w.r > 34) { G.scene.remove(w.mesh); end(); }
+        if (w.r > 34) { this.dropWave(); end(); }
       } else if (a.k === 'rain') {
         if (!a.pts) {
           a.pts = []; const n = 6 + this.phase * 2;
@@ -397,9 +400,9 @@
         a.i = a.i || 0; a.next = a.next ?? 0;
         if (a.i < a.n && a.t >= a.next) {
           a.i++; a.next = a.t + 0.55 / sp;
-          const p = P.pos.clone().setY(0.02); G.fx.telegraph(p, 1.9, 0.9 / sp, 0xff2040);
+          const p = P.pos.clone().setY(0.02), w0 = G.world; G.fx.telegraph(p, 1.9, 0.9 / sp, 0xff2040);
           setTimeout(() => {
-            if (this.dead) return;
+            if (this.dead || G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return;
             const t = new THREE.Mesh(PG.cone, this.flesh); t.scale.set(0.9, 6, 0.9); t.position.set(p.x, 3, p.z); G.scene.add(t);
             G.fx.dust(p, V(0, 1, 0), 0x5a1010, 12); G.sfx.explosion(p, 0.5);
             if (distH(P.pos, p) < 1.9 && P.pos.y < 5) { this.hurtPlayer(30, 'melee', p); P.vel.y = 11; }

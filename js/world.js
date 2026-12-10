@@ -2213,7 +2213,7 @@
     flushDeferred() { const d = this.deferred; this.deferred = []; for (const f of d) f(this.group); }
     finalize(scene, quality) {
       if (this.blue) for (const s of this.lightSources) this.blueLight(s); // (the ones the generators pushed themselves: candles, fixtures, room lamps)
-      if (G.Props && G.Props.meadow && quality !== 'low') { try { G.Props.meadow(this); } catch (e) { /* no grass */ } }   // (grass over the open turf: props.js)
+      if (G.Props && G.Props.meadow && quality !== 'low') { try { G.Props.meadow(this); } catch (e) { console.error('meadow', e); } }   // (grass over the open turf: props.js)
       for (const f of this.deferred) f(this.group);
       this.deferred = [];
       this.mergeStatic();

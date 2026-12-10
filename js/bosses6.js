@@ -759,8 +759,9 @@
       const chest = this.J.chest.getWorldPosition(V()).add(V(0, 10, 4));
       for (let i = 0; i < 3; i++) setTimeout(() => G.fx.lightning(c.pos.clone().add(V(0, 1, 0)), chest.clone().add(V(U.rand(-3, 3), U.rand(-3, 3), 0)), this.col()), i * 90);
       const dmg = Math.round(this.maxHp * 0.08);
+      const w0 = G.world; // (your blow on it is not lost to a pause: only a fight already left is not paid)
       setTimeout(() => {
-        if (this.dead || this.state !== 'fight') return;
+        if (this.dead || this.state !== 'fight' || G.world !== w0) return;
         this.hp -= dmg;
         G.fx.explosion(chest, 5, this.col(), { decal: false }); G.fx.dmgNum(chest, dmg, 'crit'); this.roar(0.55, 0.9); Pl().addShake(0.3);
         G.ui.feed(`💎 造物を砕いた — 君主に ${dmg} ダメージ`, 'big');

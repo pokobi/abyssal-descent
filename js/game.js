@@ -1020,6 +1020,7 @@
     if (!GM.slot || (GM.run && GM.run.dev) || (G.Dev && G.Dev.on())) return;
     try {
       const d = Object.assign({ v: 1, t: Date.now(), seed: GM.seed, area: n, kind, route: GM.route || [], run: GM.run }, GM.playerSnap());
+      if (GM.rewardPending) d.rp = GM.rewardPending; // (a boon carried through the gate into this area: enterArea)
       localStorage.setItem(GM.runKey(), JSON.stringify(d));
     } catch (e) { /* storage unavailable: the run simply can't be resumed */ }
   };
@@ -1027,6 +1028,9 @@
   GM.clearRun = function (s) { if (!(s || GM.slot)) return; try { localStorage.removeItem(GM.runKey(s)); } catch (e) { /* ignore */ } };
   GM.continueRun = function (s) {
     const d = GM.loadRun(s); if (!d) return;
+    // (as startRun: what was under way in the hall - an item in the hands, a throwable held, the time slowed - is put down first)
+    if (P.stopActions) P.stopActions('run');
+    GM.chronoT = 0; GM.enemyTimeScale = 1;
     GM.slot = s || GM.slot;
     if (GM.slot && G.save.data.settings && G.save.data.settings.hallSlot !== GM.slot) { G.save.data.settings.hallSlot = GM.slot; G.save.write(); }
     G.sfx.init();
@@ -1044,21 +1048,28 @@
     I.requestLock();
     if (G.save.data.settings.fullscreen) I.fullscreen();
     const mid = d.mid && d.mid.area === d.area && d.mid.kind === d.kind ? d.mid : null;
-    GM.rewardPending = null; GM.enterArea(d.area, d.kind);
+    GM.rewardPending = mid ? null : d.rp || null; // (the boon carried in at the entrance; a mid-area save has its own: MidSave.apply)
+    GM.enterArea(d.area, d.kind);
     // enterArea re-ran the area-start effects; put HP back to the checkpoint value
     P.hp = Math.min(P.stats.maxHp, Math.max(P.hp, d.hp || 0));
-    if (mid) {
+    if (d.fallen) { // (closed on the soul lantern's prompt: it was spent, the area begins again - GM.saveFallen)
+      P.hp = P.stats.maxHp; P.invulnT = 3;
+      G.ui.toast(`🪔 魂の灯火が燃え尽き、エリア ${d.area} の入口から再び（残り ${P.revives}灯）`, 'good');
+    } else if (mid) {
       G.MidSave.apply(mid);
       G.MidSave.tick();
       G.ui.toast(d.kind === 'boss' && !mid.cleared ? `💾 エリア ${d.area} — 守護者の間の手前から再開` : `💾 エリア ${d.area} — 中断した所から再開`, 'good');
     } else G.ui.toast(`💾 エリア ${d.area} の入口から再開`, 'good');
   };
+  // (a run taken up mid-area is read twice - its checkpoint, then the mid-area save: the note of a payment back is shown once, for the last)
+  const payT = {};
+  const payNote = (k, msg, ms) => { clearTimeout(payT[k]); payT[k] = setTimeout(() => G.ui.toast(msg, 'good'), ms); };
   GM.applyPlayerSnap = function (d) {
     P.cls = d.cls || (GM.run && GM.run.cls) || 'soldier';
     P.resetRun();
     P.buffs = new Map((d.buffs || []).filter(([id]) => G.BUFF_BY_ID[id]));
     // boons taken out of the game (鋸刃 with bleeding, 回避; 再生 I-III, 漁り屋, 生命の泉 with the healing that came of itself): a run saved with them is paid back in coins
-    { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400, s_hpRegen_1: 150, s_hpRegen_2: 250, s_hpRegen_3: 400, o_scavenger: 150, d_spring: 250 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; setTimeout(() => G.ui.toast(`🪙 失われた加護の代わりに ${gone} コインを受け取った`, 'good'), 1500); } }
+    { const RET = { h_bleed: 150, s_dodge_1: 150, s_dodge_2: 250, s_dodge_3: 400, s_hpRegen_1: 150, s_hpRegen_2: 250, s_hpRegen_3: 400, o_scavenger: 150, d_spring: 250 }; const gone = (d.buffs || []).reduce((n, [id, c]) => n + (RET[id] ? RET[id] * (c || 1) : 0), 0); if (gone && GM.run) { GM.run.coins += gone; payNote('buff', `🪙 失われた加護の代わりに ${gone} コインを受け取った`, 1500); } }
     P.buffState = d.buffState || {};
     P.permMaxHp = d.permMaxHp || 0;
     P.perks = (d.perks || []).filter((id) => G.Classes && G.Classes.PERK[id]);
@@ -1088,10 +1099,10 @@
       P.inv = inv;
       P.attStash = (d.attStash || []).filter((a) => G.ATT_BY_ID[a]);
     }
-    if (P.retiredCoins > 0 && GM.run) { const rc = P.retiredCoins; GM.run.coins += rc; setTimeout(() => G.ui.toast(`🪙 失われた消耗品の代わりに ${rc} コインを受け取った`, 'good'), 1500); }
+    if (P.retiredCoins > 0 && GM.run) { const rc = P.retiredCoins; GM.run.coins += rc; payNote('item', `🪙 失われた消耗品の代わりに ${rc} コインを受け取った`, 1500); }
     P.retiredCoins = 0;
     // (what the bag had no room for from a pocket that is no more, sold: inventory.js IV.load)
-    if (P.soldCoins > 0 && GM.run) { const sc = P.soldCoins; GM.run.coins += sc; setTimeout(() => G.ui.toast(`🪙 バッグに入らない消耗品を売り、${sc} コインを受け取った`, 'good'), 1700); }
+    if (P.soldCoins > 0 && GM.run) { const sc = P.soldCoins; GM.run.coins += sc; payNote('sold', `🪙 バッグに入らない消耗品を売り、${sc} コインを受け取った`, 1700); }
     P.soldCoins = 0;
     P.grenadeSel = d.grenadeSel || Object.keys(P.grenades)[0] || 'g_frag';
     P.isel = { c1: d.isel && d.isel.c1 !== undefined ? d.isel.c1 : null };
@@ -1711,7 +1722,7 @@
     if (GM.state !== 'playing' || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(() => GM.giveReward(rp), 300); return; }
     const { reward, boss, n } = rp;
     // (a guardian's 秘伝 is no longer offered here: it is in the scroll it dropped, chosen when that is picked up - tome.js)
-    if (reward === 'double') GM.offerBuffs(false, { title: 'CURSED SPOILS (1/2)', after: () => setTimeout(() => GM.offerBuffs(true, { title: 'CURSED SPOILS (2/2)' }), 300) });
+    if (reward === 'double') GM.offerBuffs(false, { title: 'CURSED SPOILS (1/2)', after: () => { GM.boonSoon(); setTimeout(() => GM.offerBuffs(true, { title: 'CURSED SPOILS (2/2)' }), 300); } });
     // (the post-boss abyssal pact was retired)
     else GM.offerBuffs(reward === 'boost');
   };
@@ -1913,8 +1924,10 @@
     const def = G.SKILL_BY_ID[id]; if (!def) return;
     const ult = !!def.ult, slots = ult ? [0] : P.skills.map((s, i) => i).filter((i) => i > 0 && P.skills[i]);
     const cur = ult && P.skills[0];
-    GM.state = 'modal'; I.exitLock(); G.ui.showInteract(null);
-    const end = (fn) => { if (fn) fn(); if (GM._keepModal) { GM._keepModal = false; return; } GM.resume(); };
+    // (no mid-area save while it is up: what brought it - a box, a shelf - is often paid for already, and a page closed on it would keep
+    // the price and lose the skill; closed, the area comes back from before it: midsave.js canSave)
+    GM.state = 'modal'; GM._swapOpen = true; I.exitLock(); G.ui.showInteract(null);
+    const end = (fn) => { GM._swapOpen = false; if (fn) fn(); if (GM._keepModal) { GM._keepModal = false; return; } GM.resume(); };
     G.ui.skillSwap({ def, nw: G.abilities.makeSlot(id), slots,
       title: o.title || (ult ? '🌟 アルティメットを入れ替える？' : '🔮 スキルの枠がいっぱい'),
       why: o.why || (ult ? `${def.icon} <b>${def.name}</b> を使うには、今の ${cur.def.icon} <b>${cur.def.name}</b> を手放す。手放したアルティメットは戻らない${cur.lv ? '（強化したレベルも消える）' : ''}。`
@@ -1931,13 +1944,14 @@
   };
 
   // ---------------- buff choices ----------------
-  GM.rollBuffs = function (n, boost, filter, exclude) {
+  // (rnd: the draw's own random - a boon screen's, offerBuffs: the same cards again after a reload)
+  GM.rollBuffs = function (n, boost, filter, exclude, rnd) {
     const luck = P.stats.luck + (boost ? 1.2 : 0);
     const owned = new Set(P.skills.filter(Boolean).map((s) => s.id));
     const elOk = !G.Elem || G.Elem.hasSource(P); // (the element boons only once you have a way to leave an element)
     const pool = G.BUFFS.filter((b) => b.cat !== 'curse' && (P.buffs.get(b.id) || 0) < b.max && (!b.skill || owned.has(b.skill)) && G.buffNeedOk(b) && !(exclude && exclude.has(b.id)) && (elOk || !G.Elem.isElementBoon(b)) && (filter ? filter(b) : b.cat !== 'pact' && b.cat !== 'relic'));
     const out = [];
-    const r = Math.random;
+    const r = rnd || Math.random;
     for (let i = 0; i < n && pool.length; i++) {
       const rar = U.weighted(G.RARITY_ORDER.filter((k) => pool.some((b) => b.rarity === k)), (k) => G.rarityWeight(k, GM.area, luck) * (boost && G.RARITY[k].tier < 2 ? 0.25 : 1) * (G.Classes ? G.Classes.rarW(k) : 1), r); // (掘り出し物 of the 兵士: rare and better x2)
       const cands = pool.filter((b) => b.rarity === rar && !out.includes(b));
@@ -1953,14 +1967,22 @@
     }
     return out;
   };
+  // a boon screen comes up in a moment (paid for, or the second of two): no mid-area save is written in between, or one taken with the
+  // price paid and no boon yet would be what a page closed on that screen comes back to (midsave.js canSave)
+  GM._boonDue = 0;
+  GM.boonSoon = function () { GM._boonDue = performance.now() + 2000; };
   // rerolls: 1 free reroll per screen (2 with Fate Redeal), then doubling coin price: 200, 400, 800...
+  // The cards are drawn from the run's seed and how many boon screens it has had (GM.run.boonN, counted when one is picked), each reroll
+  // from that and its number: a page closed on the screen comes back to the same cards, not a free draw again
   GM.offerBuffs = function (boost, o) {
     o = o || {};
-    GM.state = 'buff';
+    GM.state = 'buff'; GM._boonDue = 0;
+    const seq = (GM.run && GM.run.boonN) | 0;
+    const rndOf = (k) => { const g = new G.RNG((GM.seed ^ U.hashStr('boon' + GM.area + ':' + seq + ':' + k)) >>> 0); return () => g.next(); };
     // free the cursor so the cards can be clicked; held movement keys survive the unlock (see input.js)
     I.exitLock();
     const seen = new Set(); // what this screen has already shown: a reroll never brings it back
-    const done = () => { GM.rewardPending = null; GM.resume(); if (o.after) o.after(); };
+    const done = () => { if (GM.run) GM.run.boonN = seq + 1; GM.rewardPending = null; GM.resume(); if (o.after) o.after(); };
     let rolls = 0;
     const getReroll = () => {
       const freeMax = (P.has('e_reroll') ? 2 : 1) + (G.Classes ? G.Classes.freeRerolls() : 0), free = Math.max(0, freeMax - rolls); // (目利き of the 兵士: one more)
@@ -1977,7 +1999,7 @@
         onReroll: () => {
           const state = getReroll();
           if (!state.afford) { G.sfx.ui('deny'); return; }
-          const next = GM.rollBuffs(Math.max(2, P.stats.buffChoices), boost, o.filter, seen);
+          const next = GM.rollBuffs(Math.max(2, P.stats.buffChoices), boost, o.filter, seen, rndOf(rolls + 1));
           if (!next.length) { G.sfx.ui('deny'); G.ui.toastSmall('🎲 もう出せる候補がない'); return; }
           if (state.free <= 0) {
             GM.run.coins -= state.cost;
@@ -1988,8 +2010,8 @@
         },
       });
     };
-    let first = GM.rollBuffs(Math.max(2, P.stats.buffChoices), boost, o.filter);
-    if (!first.length) first = GM.rollBuffs(3, boost);
+    let first = GM.rollBuffs(Math.max(2, P.stats.buffChoices), boost, o.filter, null, rndOf(0));
+    if (!first.length) first = GM.rollBuffs(3, boost, null, null, rndOf('any'));
     render(first);
   };
 
@@ -2787,20 +2809,44 @@
     if (G.Haul) G.Haul.settle(); // (what was on its way to you is put away as you fall: haul.js)
     GM.state = 'dead';
     G.sfx.death();
-    const final = () => { GM.clearRun(); const rec = recordRun(); if (G.Meta) G.Meta.award({ end: 'death' }); I.exitLock(); G.ui.showHud(false); G.ui.bossBar(null); G.ui.death({ cause: GM.lastCause, newRecord: rec }); };
+    let rec = null, settled = false;
+    const settle = () => { if (settled) return; settled = true; GM.clearRun(); rec = recordRun(); if (G.Meta) G.Meta.award({ end: 'death' }); };
+    const final = () => { settle(); I.exitLock(); G.ui.showHud(false); G.ui.bossBar(null); G.ui.death({ cause: GM.lastCause, newRecord: rec }); };
+    const left = GM.revivesLeft();
+    // the fall is written down at once: a page closed (or reloaded) before the prompt or the death screen does not undo it
+    if (left > 0) GM.saveFallen(left - 1); else settle();
     setTimeout(() => {
       if (GM.state !== 'dead') return;
       GM.deathFrozen = true; // the prompt / death screen: the world behind it stands completely still
-      if (P.revives > 0) { I.exitLock(); G.ui.revivePrompt(P.revives, GM.lastCause, () => GM.revive(), final); }
+      if (left > 0) { I.exitLock(); G.ui.revivePrompt(left, GM.lastCause, () => GM.revive(), final); }
       else final();
     }, 1600);
+  };
+  // the lanterns a fall can spend: those held as the area was entered (one bought or won in it goes back with the area's coins and all)
+  GM.revivesLeft = function () {
+    const d = GM.loadRun();
+    if (!d || d.area !== GM.area) return P.revives;
+    if (d.fallen) return d.revives + 1; // (already written for this fall)
+    return Math.min(P.revives, d.revives ?? P.revives);
+  };
+  // fallen with a lantern to spend: the checkpoint becomes the restart it leads to (the area's entrance, one lantern fewer), so a page
+  // closed on the prompt is taken up there (continueRun), never from the moment before the fall
+  GM.saveFallen = function (left) {
+    if (!GM.slot || (GM.run && GM.run.dev) || (G.Dev && G.Dev.on())) return;
+    try {
+      const d = GM.loadRun(); if (!d || d.area !== GM.area || d.fallen) return;
+      delete d.mid;
+      d.revives = left; d.fallen = 1;
+      d.run = Object.assign({}, d.run, { playT: GM.run.playT || 0, selfT: GM.run.selfT || 0, dmgDealt: GM.run.dmgDealt || 0, lanterns: (GM.run.lanterns || 0) + 1 });
+      localStorage.setItem(GM.runKey(), JSON.stringify(d));
+    } catch (e) { /* storage unavailable */ }
   };
   // A soul lantern restarts the area from the beginning: you, your gear, buffs, coins and the foes are exactly as they were when you walked in
   // (the checkpoint written on entry), cooldowns are fresh and HP is full. The lantern itself is spent.
   GM.revive = function () {
     const d = GM.loadRun();
     GM.deathFrozen = false;
-    const left = P.revives - 1;
+    const left = d && d.area === GM.area ? (d.fallen ? d.revives : Math.min(P.revives, d.revives ?? P.revives) - 1) : P.revives - 1;
     if (!d || d.area !== GM.area) { // no checkpoint for this area (should not happen): fall back to rising where you fell
       P.revives = left; P.dead = false; P.deathT = 0;
       P.pos.copy(P.lastSafe); P.pos.y += 0.05; P.vel.set(0, 0, 0); G.world.depenetrate(P.pos, P.hw, P.height);
@@ -2826,7 +2872,7 @@
     G.weapons.dirty = true;
     GM.area = d.area;
     GM.route = (d.route || []).slice(0, -1);
-    GM.rewardPending = null;
+    GM.rewardPending = d.rp || null; // (a boon carried in through the gate is owed again)
     GM.enterArea(d.area, d.kind);
     P.hp = P.stats.maxHp; P.invulnT = 3;
     G.sfx.heal();

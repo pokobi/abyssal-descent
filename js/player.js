@@ -776,6 +776,7 @@
       G.world.depenetrate(this.pos, this.hw, this.height);
       this.grapple.state = 'none';
       this.pileState = null;
+      this.mantle = null; this.liftVy = null; // (a climb half done would carry you back to its ledge; a guardian's lift still going takes you again itself)
       if (dmg) { G.combat.damagePlayer(dmg, { src: 'fall' }); }
       G.ui.toast('奈落に落ちた…' + (dmg ? ` -${dmg}HP` : ''), 'warn');
       if (G.world.fallSpot) this.invulnT = Math.max(this.invulnT || 0, 2.5);

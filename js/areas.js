@@ -1114,6 +1114,7 @@
       if (!ev.repeat) it.used = true;
       const res = o.run() || {};
       G.sfx.ui('select');
+      if (res.offer || res.boon) GM.boonSoon();
       // keep the dialog open for repeat purchases (no mouse-lock round trip)
       if (res.reopen) { GM._keepModal = true; setTimeout(() => AR.runEvent(it), 0); }
       if (res.sub) { GM._keepModal = true; setTimeout(() => res.sub(() => AR.runEvent(it)), 0); } // a sub-menu of this dialog; its back button reopens the dialog
@@ -1136,7 +1137,7 @@
   // (祈る: the HP full again - the one place on the road that mends, a rest room met from the third area on, once; the flask is not filled)
   AR.useShrine = function (it) {
     const cs = AR.curses();
-    const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の防具の耐久を全回復 ＋ スキル・アルティメット／グラップル／防御の強化を一つ選ぶ', onPick: () => { it.used = true; P.hp = P.stats.maxHp; G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.sfx.bell(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 一つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
+    const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の防具の耐久を全回復 ＋ スキル・アルティメット／グラップル／防御の強化を一つ選ぶ', onPick: () => { it.used = true; P.hp = P.stats.maxHp; G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.sfx.bell(); GM.boonSoon(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 一つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
     if (cs.length) opts.push({ icon: '✨', label: '浄化を願う', sub: `呪いを一つ解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}）`, onPick: () => { it.used = true; AR.removeCurse(cs[0]); } });
     opts.push({ icon: '🚶', label: '立ち去る', onPick: () => {} });
     GM.modal('⛩️ 祈りの祠', '静かな祠だ。ここで祈れば力が満ちる。（一度だけ）', opts);

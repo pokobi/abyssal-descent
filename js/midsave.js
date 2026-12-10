@@ -19,14 +19,12 @@
   };
   // (hold: a reason from outside not to write one now - an area whose foes were made for more than one player)
   MS.hold = null;
-  MS.canSave = () => !(MS.hold && MS.hold()) && GM && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring;
+  MS.canSave = () => !(MS.hold && MS.hold()) && GM && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring && !(GM._boonDue > performance.now()) && !(GM._swapOpen && GM.state === 'modal');
   MS.tick = function () {
     if (!MS.canSave()) return;
-    try {
-      const d = GM.loadRun(); if (!d || d.area !== GM.area) return;
-      d.mid = MS.snapshot();
-      localStorage.setItem(GM.runKey(), JSON.stringify(d));
-    } catch (e) { /* storage unavailable */ }
+    const d = GM.loadRun(); if (!d || d.area !== GM.area) return;
+    try { d.mid = MS.snapshot(); } catch (e) { console.error(e); return; } // (a fault in taking the snapshot is shown, not passed over: saving would stop unseen)
+    try { localStorage.setItem(GM.runKey(), JSON.stringify(d)); } catch (e) { /* storage unavailable */ }
   };
 
   // ------------------------------------------------------------------ snapshot
@@ -63,6 +61,7 @@
       grappleCd: P.grappleCd || 0, pileCd: P.pileCd || 0, pileFree: !!P.pileFree, meleeMode: !!P.meleeMode, devour: G.weapons.devour || 0,
     });
     S.cleared = !!GM.areaCleared;
+    if (GM.ambushReward) S.ambush = 1; // (the beggar's ambush: beaten off, it leaves a chest - areas.js)
     S.rewardPending = GM.rewardPending || null;
     // chests first: boss areas need them too (the royal chest dropped by the guardian, road chests)
     const chests = w.interactables.filter((i) => i.type === 'chest');
@@ -115,8 +114,9 @@
     const w = G.world;
     GM._restoring = true;
     try {
-      GM.applyPlayerSnap(S.player);
+      // (the run first: what an older save is paid back for things taken out of the game is added to these coins, not overwritten by them)
       GM.run = Object.assign(GM.run, S.run, { combo: 0, lastKillT: -10, multiT: -10 });
+      GM.applyPlayerSnap(S.player);
       if (S.route) GM.route = S.route.slice();
       const pl = S.player;
       P.st = Object.assign({}, pl.st || {});
@@ -134,6 +134,7 @@
       if (G.Arrival) G.Arrival.settle(P); // (not out of the lift chamber yet: back in it, arrival.js)
       GM.areaStartT = GM.time - (S.elapsed || 0); GM.areaDamage = S.areaDamage || 0; GM.areaKills = S.areaKills || 0;
       if (S.areaMods) GM.areaMods = S.areaMods;
+      GM.ambushReward = !!S.ambush;
       if (S.enrage) { const E = GM.enrage; E.t = S.enrage.t || 0; E.lv = S.enrage.lv || 0; E.warned = !!S.enrage.warned; E.dmg = 1 + 0.15 * E.lv; E.tm = 1 + 0.03 * E.lv; }
       // objective / waves
       const O = GM.objective;
@@ -160,7 +161,7 @@
       // anomalies
       G.Depth.endArea();
       if (S.anom) {
-        const A = (G.Depth.cur = { list: S.anom.list.slice(), t: 0 });
+        const A = (G.Depth.cur = { list: S.anom.list.filter((id) => G.Depth.ANOM_BY_ID[id]), t: 0 }); // (an anomaly since taken out of the game is dropped)
         for (const id of A.list) G.Depth['start_' + id] && G.Depth['start_' + id](A);
         if (A.list.includes('stalker')) A.stalkT = S.anom.stalker ? 0.5 : (S.anom.stalkT ?? A.stalkT);
         if (S.anom.meteorT !== undefined) A.meteorT = S.anom.meteorT;
@@ -197,7 +198,11 @@
       GM.bossEngaged = true; GM.areaCleared = true; GM.bossStartT = 0; GM.dreadLifted = false;
       const c = w.arenaCenter; P.pos.set(c.x, 0, c.z + 10); P.vel.set(0, 0, 0); P.yaw = 0;
       GM.objective = { icon: '👑', text: () => '守護者は倒れた — 次の道を選べ', done: true };
-      G.Areas.openGates(true, (S.exits || []).map((e) => e.type));
+      if (G.Run.isLast(GM.area)) {
+        // the last guardian: no road onward, the run ends through the rift of light (it only opens from onBossDefeated, so open it again)
+        const at = c.clone().setY(0), grand = G.bosses.forArea(GM.area) === 'sovereign';
+        setTimeout(() => { if (GM.stage === 'boss' && GM.areaCleared && !P.dead && !GM.won) G.Rift.open(at, grand); }, 600);
+      } else G.Areas.openGates(true, (S.exits || []).map((e) => e.type));
       if (S.rewardPending) { GM.rewardPending = S.rewardPending; GM.rewardIn(900); }
     } else {
       // resume on the landing in front of the fortress gate
@@ -219,7 +224,8 @@
     if (s.cursed) { e.cursed = true; e.makeCurseRing(0x9a30ff); }
     if (s.marked && e.markTarget) e.markTarget(!!s.champ);
     if (s.champ) { e.champion = true; e.makeCurseRing(0xff3018); e.def = Object.assign({}, e.def, { name: '覇者・' + def.name }); }
-    if (s.mut && s.mut.length) { e.mut = {}; for (const id of s.mut) e.mut[id] = true; e.mutT = U.rand(2, 5); e.mutIcons = s.mut.map((id) => G.Depth.MUT_BY_ID[id].icon).join(''); e.mutCol = G.Depth.MUT_BY_ID[s.mut[0]].col; }
+    const muts = (s.mut || []).filter((id) => G.Depth.MUT_BY_ID[id]); // (a mutation since taken out of the game is dropped, not a save that will not load)
+    if (muts.length) { e.mut = {}; for (const id of muts) e.mut[id] = true; e.mutT = U.rand(2, 5); e.mutIcons = muts.map((id) => G.Depth.MUT_BY_ID[id].icon).join(''); e.mutCol = G.Depth.MUT_BY_ID[muts[0]].col; }
     if (s.pileRes) e.pileRes = s.pileRes;
     if (s.gs) { e.graveSpawn = true; e.ignoreCount = true; } // raised by a grave: outside the cap, the waves and the target
     if (s.mimic) { e.escapeT = 20; GM.mimic = e; }

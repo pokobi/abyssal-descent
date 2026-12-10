@@ -601,8 +601,13 @@
     raiseTotems(a) {
       const n = a.n || 3, w = this.world; this.totemName = a.totem || '守りの結晶';
       for (let i = 0; i < n; i++) {
-        const an = (i / n) * Math.PI * 2 + Math.random(), R = U.rand(10, 15);
-        const x = U.clamp(this.pos.x + Math.cos(an) * R, 5, w.W - 5), z = U.clamp(this.pos.z + Math.sin(an) * R, 5, (w.arenaD || w.D) - 5), y = 2.2;
+        // (on open floor: one drawn inside a pillar or a wall could only be reached by a blast, so it is drawn again, a few times at most)
+        let x, z; const y = 2.2;
+        for (let tr = 0; tr < 12; tr++) {
+          const an = (i / n) * Math.PI * 2 + Math.random(), R = U.rand(10, 15);
+          x = U.clamp(this.pos.x + Math.cos(an) * R, 5, w.W - 5); z = U.clamp(this.pos.z + Math.sin(an) * R, 5, (w.arenaD || w.D) - 5);
+          if (w.boxFree(x - 0.9, y - 1, z - 0.9, x + 0.9, y + 1, z + 0.9) && w.floorBelow(x, y, z) > -1) break;
+        }
         const g = new THREE.Group(); g.position.set(x, y, z);
         smesh(g, PG().oct, glowM(a.col || 0x9a50ff, 2.2), 0.6, 1.1, 0.6);
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.05, 6, 24), glowM(a.col || 0x9a50ff, 1.5)); ring.rotation.x = Math.PI / 2; g.add(ring);

@@ -195,7 +195,8 @@
     if (m.volatile) {
       const p = e.centerPos(), dmg = P.stats.maxHp * 0.3;
       G.fx.telegraph(e.pos.clone(), 4, 1.0, 0xff6020);
-      setTimeout(() => C.explode(p, 4, dmg, { enemy: true, src: 'explosion' }), 1000);
+      const w0 = G.world; // (a real-time timer: no blast in the next area at the same spot, nor while the game stands still)
+      setTimeout(() => { if (G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return; C.explode(p, 4, dmg, { enemy: true, src: 'explosion' }); }, 1000);
     }
     if (m.splitter) {
       for (let i = 0; i < 2; i++) {
@@ -252,7 +253,7 @@
     A.dark = null; A.list = A.list.filter((id) => id !== 'darkness');
     G.ui.toastSmall('🌅 暗黒が晴れた');
   };
-  D.anomText = () => (D.cur && D.cur.list.length ? D.cur.list.map((id) => D.ANOM_BY_ID[id].icon + D.ANOM_BY_ID[id].name).join(' ') : '');
+  D.anomText = () => (D.cur && D.cur.list.length ? D.cur.list.filter((id) => D.ANOM_BY_ID[id]).map((id) => D.ANOM_BY_ID[id].icon + D.ANOM_BY_ID[id].name).join(' ') : ''); // (an id no longer in the game, from an older save: left out)
   D.endArea = function () {
     const A = D.cur; if (!A) return;
     if (A.spot0) { G.camera.remove(A.spot0); G.camera.remove(A.spot0.target); A.spot0.dispose && A.spot0.dispose(); A.spot0 = null; }
@@ -299,8 +300,9 @@
         const tgt = P.pos.clone().add(V(U.rand(-5, 5), 0, U.rand(-5, 5)));
         const gy = G.world.groundAt(V(tgt.x, P.pos.y + 3, tgt.z), 0.3, 12); tgt.y = gy > -Infinity ? gy : P.pos.y;
         G.fx.telegraph(tgt.clone(), 3.4, 1.4, 0xff5010);
+        const w0 = G.world;
         setTimeout(() => {
-          if (!D.cur || D.cur !== A) return;
+          if (!D.cur || D.cur !== A || G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return;
           G.fx.tracer(tgt.clone().add(V(6, 30, -4)), tgt.clone().add(V(0, 0.5, 0)), 0xff8030, 0.25, 0.25);
           C.explode(tgt.clone().add(V(0, 0.4, 0)), 3.4, P.stats.maxHp * 0.24, { enemy: true, src: 'explosion', color: 0xff6020 });
         }, 1400);

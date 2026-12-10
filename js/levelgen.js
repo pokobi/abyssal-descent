@@ -2667,7 +2667,7 @@
       else if (t < 0.82) { const r = occ.place(rng, 2, 2, 0); if (!r) continue; P().rubble(w, r.x0 + 1, 0, r.z0 + 1, rng, rng.range(0.8, 1.6)); }
       else if (t < 0.88) { const ax = rng.chance(0.5); const r = occ.place(rng, ax ? 3 : 1, ax ? 1 : 3, 1); if (!r) continue; P().barricade(w, r.x0 + (ax ? 1.5 : 0.5), r.z0 + (ax ? 0.5 : 1.5), 0, ax, rng); }
       else if (t < 0.93) { const r = occ.place(rng, 2, 2, 1); if (!r) continue; if (B === 'frozen') P().crystals(w, r.x0 + 1, 0, r.z0 + 1, rng, 1.2); else P().gravestone(w, r.x0 + 1, r.z0 + 1, 0, rng.range(-0.3, 0.3), rng); }
-      else { const r = occ.place(rng, 3, 3, 1); if (!r) continue; P().spikeTrap(w, r.x0 + 1.5, r.z0 + 1.5, 0, 2.4); }
+      else { const r = occ.place(rng, 3, 3, 1); if (!r) continue; P().spikeTrap(w, r.x0 + 1.5, r.z0 + 1.5, 0, 2.4, rng.fork('spike')); }
     }
     // floor decor (no collision)
     for (let i = 0; i < 18; i++) {

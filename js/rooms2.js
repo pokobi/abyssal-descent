@@ -52,10 +52,15 @@
   R2.TREAT = { frac: 0.3, base: 120, perArea: 16 };
   R2.setupRoadMerchant = function () {
     const w = G.world; if (!w.roadMerchant) return;
+    // (the stock is drawn from the run's seed and the area, and what is left of it kept with the run - GM.run.road, saved at the area's
+    // entry and midway: a page loaded again finds the same wares, as many as were left)
+    const rng = new G.RNG((GM.seed ^ U.hashStr('road' + GM.area)) >>> 0);
     const guard = G.ITEMS.filter((x) => x.sub === 'guard');
-    const gren = U.shuffle(G.ITEMS.filter((x) => x.cat === 'grenade' && x.rarity !== 'legendary')).slice(0, 2); // (no legendary one: 災いの小瓶 is found, or bought at a shop by its rarity)
-    const stock = [...guard.map((it) => ({ it, n: U.randi(1, 2) })), ...gren.map((it) => ({ it, n: 1 }))].map((s) => Object.assign(s, { price: GM.price(s.it.price * 1.15) }));
-    if (G.Run.revivesAllowed() && Math.random() < 0.08) stock.push({ revive: true, n: 1, price: Math.round(GM.revivePrice() * 1.15 / 10) * 10 });
+    const gren = rng.shuffle(G.ITEMS.filter((x) => x.cat === 'grenade' && x.rarity !== 'legendary')).slice(0, 2); // (no legendary one: 災いの小瓶 is found, or bought at a shop by its rarity)
+    const stock = [...guard.map((it) => ({ it, n: rng.int(1, 2) })), ...gren.map((it) => ({ it, n: 1 }))].map((s) => Object.assign(s, { price: GM.price(s.it.price * 1.15) }));
+    if (G.Run.revivesAllowed() && rng.next() < 0.08) stock.push({ revive: true, n: 1, price: Math.round(GM.revivePrice() * 1.15 / 10) * 10 });
+    const sync = () => { const R = GM.run && GM.run.road; if (R && R.a === GM.area && Array.isArray(R.n) && R.n.length === stock.length) stock.forEach((s, i) => { s.n = R.n[i] | 0; }); };
+    const sold = () => { if (GM.run) GM.run.road = { a: GM.area, n: stock.map((s) => s.n) }; };
     // the one healing coins buy: a treatment here, once on each guardian's road - R2.TREAT.frac of max HP (回復量 laid on it as on any healing;
     // the figure shown is the one given), for R2.TREAT.base + R2.TREAT.perArea x the area, the shop's prices laid on it (GM.price)
     // (taken once: kept with the run by the area's number - GM.run is saved at the area's entry and midway - so a run gone on with after
@@ -69,11 +74,12 @@
       id: 'roadshop', npc: w.stoneVendor ? '古の交換石機' : '道端の薬売り', icon: w.stoneVendor ? '🗿' : '🧳', repeat: true,
       get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば、品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 守りの品は揃えておきな。傷も診てやるよ、一度だけな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
       opts: () => {
+        sync();
         const out = stock.filter((s) => s.n > 0).map((s) => {
-          if (s.revive) return { icon: GM.REVIVE.icon, label: `${GM.REVIVE.name}（${fmt(s.price)}🪙）`, sub: GM.REVIVE.desc, disabled: coins() < s.price, run: () => { pay(s.price); s.n--; P.revives++; G.ui.toast('🪔 魂の灯火が一つ灯った', 'good'); return { reopen: true }; } };
+          if (s.revive) return { icon: GM.REVIVE.icon, label: `${GM.REVIVE.name}（${fmt(s.price)}🪙）`, sub: GM.REVIVE.desc, disabled: coins() < s.price, run: () => { pay(s.price); s.n--; sold(); P.revives++; G.ui.toast('🪔 魂の灯火が一つ灯った', 'good'); return { reopen: true }; } };
           const S = null;
           const full = !P.canAddItem(s.it.id);
-          return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '（インベントリがいっぱい）' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; P.addItem(s.it.id, 1); return { reopen: true }; } };
+          return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '（インベントリがいっぱい）' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; sold(); P.addItem(s.it.id, 1); return { reopen: true }; } };
         });
         const tc = GM.price(R2.TREAT.base + GM.area * R2.TREAT.perArea), full = P.hp >= P.stats.maxHp;
         out.push({ icon: w.stoneVendor ? '✨' : '🩹', label: w.stoneVendor ? `癒しの光を浴びる（${fmt(tc)}🪙）` : `手当てを受ける（${fmt(tc)}🪙）`, sub: isTreated() ? 'ここではもう受けられない' : `HPを最大HPの${Math.round(R2.TREAT.frac * 100)}%（今は${Math.round(treatAmt())}）回復する。一度だけ${full ? '　HPは満ちている' : ''}`, disabled: isTreated() || coins() < tc || full, run: () => { pay(tc); if (GM.run) GM.run.treated = treatKey; C.heal(P.stats.maxHp * R2.TREAT.frac); G.sfx.heal(); return { reopen: true }; } });
@@ -84,16 +90,19 @@
 
   // ---------------- casino ----------------
   R2.setup_casino = function (c) {
+    // (the draws left are kept with the run - GM.run.lots, saved at the area's entry and midway: a page loaded again does not refill them)
     let lotsLeft = 2;
+    const syncLots = () => { const L = GM.run && GM.run.lots; if (L && L.a === GM.area) lotsLeft = L.n | 0; };
     npc(G.ENEMY_BY_ID.skeleton_bone, c, {
       id: 'casino', npc: '骨の胴元', icon: '🎰', repeat: true,
       get text() { return `「さぁ張った張った！ 深淵では運も実力のうちさ」<br>所持 🪙${fmt(coins())}`; },
       opts: () => {
+        syncLots();
         const bet = Math.max(100, Math.round(coins() * 0.25 / 10) * 10), lot = GM.price(500), slot = GM.price(150);
         return [
           { icon: '🎲', label: `倍か無か（${fmt(bet)}🪙）`, sub: '所持の25%を賭ける。47%で倍になる', disabled: coins() < bet, run: () => { pay(bet); if (Math.random() < 0.47) { gain(bet * 2, '倍!', bet); G.ui.toast(`🎲 当たり！ +${fmt(bet * 2)}`, 'good'); G.sfx.ui('rare'); } else { G.ui.toast('🎲 外れ…', 'warn'); G.sfx.ui('deny'); } return { reopen: true }; } },
           { icon: '📦', label: lotsLeft > 0 ? `宝箱くじ（${fmt(lot)}🪙） 残り${lotsLeft}回` : '宝箱くじ（売り切れ）', sub: lotsLeft > 0 ? '古びた55%・上等30%・装飾8%・ミミック7%' : 'この部屋の分は売り切れた', disabled: lotsLeft <= 0 || coins() < lot, run: () => {
-            lotsLeft--;
+            lotsLeft--; if (GM.run) GM.run.lots = { a: GM.area, n: lotsLeft };
             pay(lot);
             const r = Math.random();
             if (r < 0.07) {

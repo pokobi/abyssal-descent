@@ -2612,10 +2612,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   };
 
   // spike trap hazard
-  P.spikeTrap = function (w, x, z, y, s) {
+  // rng: seeded (its own fork, so the rest of the generation draws the same): every screen in a shared game sees the spikes rise together
+  P.spikeTrap = function (w, x, z, y, s, rng) {
     s = s || 2;
     if (!(s === 2 && put(w, 'spikeplate', x, y, z, 0))) w.batch.box('iron', x - s / 2, y, z - s / 2, x + s / 2, y + 0.03, z + s / 2, { uv: 0.5, tint: [0.5, 0.45, 0.4] });
-    const hz = { kind: 'spikes', x, z, y, s, t: Math.random() * 3, period: 3.2, up: 0, mesh: null };
+    const hz = { kind: 'spikes', x, z, y, s, t: (rng ? rng.next() : Math.random()) * 3, period: 3.2, up: 0, mesh: null };
     w.deferred.push((grp) => {
       const sp = G.GFX && G.GFX.propGeo ? G.GFX.propGeo('spike') : null, geo = sp ? sp[0].g : new THREE.ConeGeometry(0.05, 0.6, 5);
       const n = Math.floor(s / 0.33);

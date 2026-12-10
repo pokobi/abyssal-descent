@@ -50,17 +50,55 @@ const PORT = +process.env.COOP_PORT || 8831;
     // is stood for by window.RVHOLD: a page whose frames stop for a moment lets go of its real keys, and one of the two always does)
     await g.eval(`G.player.revives = 0; ${hit}`);
     await h.until('G.Coop.players.get(1).dead === true', 6000);
+    // (the tone is counted, not heard: the sound's context made on both pages, the volume at 0)
+    for (const pg of [h, g]) await pg.eval('try { G.sfx.init(); } catch (e) { /* no sound */ } 1');
+    await g.gameFor(1.2);
+    check(await g.eval("G.Post.set.sat < 0.4 && document.documentElement.classList.contains('coop-down')"), 'down: the world greyed for the one down, no crosshair over the teammate watched');
     await h.eval("(() => { const I = G.input, od = I.down; I.down = function (k) { return (k === 'interact' && !!window.RVHOLD) || od.apply(this, arguments); }; const P = G.player, rp = G.Coop.players.get(1); P.pos.set(rp.pos.x + 1.2, rp.pos.y, rp.pos.z); P.vel.set(0, 0, 0); P.invulnT = 9999; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; return 1; })()");
-    const rvBar = "(() => { const i = document.querySelector('#coop-rv div i'); return i && document.getElementById('coop-rv').style.display !== 'none' ? parseFloat(i.style.width) || 0 : -1; })()";
+    // (the bar: how far it is filled, in %; -1 not shown)
+    const rvBar = "(() => { const r = document.getElementById('coop-rv'), i = r && r.querySelector('.rv-f'); return i && r.style.display !== 'none' ? (parseFloat((i.style.transform || '').replace('scaleX(', '')) || 0) * 100 : -1; })()";
+    // (where it stands and what it says: its top against the screen's height, its width, the bar's own height, the line, its class)
+    const rvLook = "(() => { const r = document.getElementById('coop-rv'); if (!r || r.style.display === 'none') return null; const b = r.getBoundingClientRect(), f = r.querySelector('.rv-b').getBoundingClientRect(); return { y: b.top / innerHeight, w: b.width, ww: innerWidth, bh: f.height, t: r.textContent, c: r.className }; })()";
+    const tone = "JSON.stringify([G.sfx.holdOn(), G.sfx.holdStat])";
     await h.eval('window.RVHOLD = 1; 1');
     await h.until(`${rvBar} >= 40`, 20000);
     check(await h.eval('!!G.ItemAnim.tend && G.ItemAnim.lower > 0.5 && G.ItemAnim.bend > 0.5'), 'getting a teammate up: both hands at it, bent over it, the gun let down');
-    await h.eval('window.RVHOLD = 0; 1'); await h.gameFor(1);
+    // the bar both see: under the crosshair, wide, a tall bar, who and how far
+    await g.until(`${rvBar} >= 20`, 6000);
+    const lh = await h.eval(rvLook), lg = await g.eval(rvLook);
+    console.log('     bar (helper / down):', JSON.stringify(lh), JSON.stringify(lg));
+    // (under the crosshair, not down at the band; some 30% of the screen across - no narrower than 300 px on a small one; a 14 px bar)
+    const placed = (l) => !!l && l.y > 0.53 && l.y < 0.7 && l.w >= Math.min(0.24 * l.ww, 300) && l.bh >= 12;
+    check(placed(lh) && /Guest を起こしている\s*\d+%/.test(lh.t), 'the helper sees a wide bar under the crosshair: whom it gets up and how far');
+    check(placed(lg) && /Host が起こしている\s*\d+%/.test(lg.t), 'the one down sees the same bar: who gets it up and how far');
+    // the colour coming back as it goes, and the high tone heard on both sides
+    const satNow = await g.eval('G.Post.set.sat');
+    check(satNow > 0.4 && satNow < 0.95, 'the colour comes back to the one down as it is got up (' + satNow.toFixed(2) + ')');
+    const th = JSON.parse(await h.eval(tone)), tg = JSON.parse(await g.eval(tone));
+    check(th[0] && tg[0], 'a tone holds on both sides while it goes on ' + JSON.stringify([th, tg]));
+    await h.eval('window.RVHOLD = 0; 1');
+    // let go half way: red on both, the tone cut on both, the colour draining again
+    await h.until(`(document.getElementById('coop-rv').className || '').includes('fail')`, 3000);
+    await g.until(`(document.getElementById('coop-rv').className || '').includes('fail')`, 3000);
+    check(true, 'let go half way: the bar goes red on both sides');
+    await h.gameFor(1);
+    const th2 = JSON.parse(await h.eval(tone)), tg2 = JSON.parse(await g.eval(tone));
+    check(!th2[0] && !tg2[0] && th2[1].ends > th[1].ends && tg2[1].ends > tg[1].ends, 'let go half way: the tone stops on both sides ' + JSON.stringify([th2, tg2]));
     check(await h.eval('!G.ItemAnim.tend && G.ItemAnim.bend < 0.03 && G.ItemAnim.lower < 0.15') && await g.eval('G.player.dead === true'), 'let go half way: the hands, the eye and the gun come back, the teammate still down');
+    await g.until('G.Post.set.sat < 0.4', 4000);
+    check(true, 'let go half way: the colour drains from the one down again');
     await h.eval('window.RVHOLD = 1; 1');
     await g.until('G.player.dead === false', 20000);
-    await h.eval('window.RVHOLD = 0; 1'); await h.gameFor(1);
+    await h.eval('window.RVHOLD = 0; 1');
+    let back = false; try { back = !!(await g.until("G.Post.set.sat === 1 && !document.documentElement.classList.contains('coop-down')", 1500)); } catch (e) { /* checked below */ }
+    const lg2 = await g.eval(rvLook);
+    check(back && !!lg2 && /done/.test(lg2.c) && /Host に起こされた/.test(lg2.t), 'held to the end: the one up sees the bar full and lit, its colour all back at once ' + JSON.stringify(lg2));
+    await h.gameFor(1);
     check(await g.eval('G.player.dead === false') && await h.eval('!G.ItemAnim.tend && G.ItemAnim.bend < 0.03 && G.ItemAnim.lower < 0.15'), 'held to the end: the guest stands, nothing of the motion left out');
+    const th3 = JSON.parse(await h.eval(tone)), tg3 = JSON.parse(await g.eval(tone));
+    check(!th3[0] && !tg3[0] && th3[1].ok >= 1 && tg3[1].ok >= 1, 'held to the end: the tone rings out on both sides and stops ' + JSON.stringify([th3, tg3]));
+    await h.gameFor(1.5);
+    check(await h.eval(rvBar) === -1 && await g.eval(rvBar) === -1, 'the bar goes from both screens after a moment');
     await sleep(3400);
     // everyone down, a lantern left: nobody can get anybody up - after a moment the one with the most burns one by itself
     await h.eval(`G.player.revives = 1; ${hit}`);

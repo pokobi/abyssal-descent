@@ -1919,7 +1919,7 @@
     const lensOn = !!model.pip && W.adsT > 0.5;
     W.isScoped = scoped || lensOn;
     W.dotAds = !!model.dotSight && W.adsT > 0.6;
-    vmRoot.visible = !scoped && G.game.state !== 'dead' && G.avatar.tpK < (G.avatar.returning ? 0.55 : 0.3);
+    vmRoot.visible = !scoped && G.game.state !== 'dead' && !G.player.dead && G.avatar.tpK < (G.avatar.returning ? 0.55 : 0.3);
     G.ui.scope(scoped, model.scopeKind);
     if (G.Optics) G.Optics.tick(model, dt, G.game.time);
     if (scoped && model.scopeKind === 'x8') { // the 8x's rangefinder: the distance to what is under the centre, red on a foe

@@ -76,6 +76,9 @@ void main(){
 void main(){ gl_FragColor = vec4(texture2D(tScene, .5 + (vUv - .5) * part).rgb, 1.); }`;
   const FIN_FS = `precision highp float; varying vec2 vUv; uniform sampler2D tAO; uniform sampler2D tBloom;
 uniform float time; uniform float aoAmt; uniform float bloomAmt; uniform float exposure; uniform vec2 res; uniform float grade;
+// (how much of the colour is left: 1 all of it; less, the picture greys - Post.set.sat, written by whoever needs it. Part of the grade's own
+// step, no step of its own)
+uniform float sat;
 uniform sampler2D tDepth; uniform mat4 reproj; uniform float mblur;
 uniform float cavAmt; uniform vec4 aL[12]; uniform vec4 aC[12]; uniform float airK; uniform mat4 projInv;
 // a scope's lens on the screen (weapons.js render: Post.lens): its middle (uv), its radius (in screen heights), on; and from a point of it
@@ -426,7 +429,7 @@ void main(){
   // grade: a little more contrast, cool shadows, warm lights; the corners fall off; a fine grain
   float l = dot(c, vec3(.2126, .7152, .0722));
   c = mix(c, c * c * (3. - 2. * c), .16 * grade);
-  c = mix(vec3(l), c, 1. + .05 * grade);
+  c = mix(vec3(l), c, (1. + .05 * grade) * sat);
   c += vec3(-.004, .001, .008) * (1. - smoothstep(0., .35, l)) * grade;
   c *= mix(vec3(1.), vec3(1.025, 1.0, .965), smoothstep(.35, .95, l) * grade);
   // (the corners fall off along a curve with no bend in it anywhere - a smoothstep's start drew an ellipse on a bright even sky - and
@@ -497,7 +500,7 @@ void main(){
   float ck = exp(-e * 70.) * step(.4, vn(uv, 6., 13.));
   gl_FragColor = vec4(rel, fr, bub, ck);
 }`;
-  const Post = G.Post = { active: false, ao: true, bloom: true, msaa: 4, set: { aoAmt: 0.75, aoRadius: 0.75, aoStrength: 1, bloomAmt: 0.07, thresh: 0.95, grade: 1, gain: 1.2, mblur: 0.5, cav: 0.7, air: 0.02 } };
+  const Post = G.Post = { active: false, ao: true, bloom: true, msaa: 4, set: { aoAmt: 0.75, aoRadius: 0.75, aoStrength: 1, bloomAmt: 0.07, thresh: 0.95, grade: 1, gain: 1.2, mblur: 0.5, cav: 0.7, air: 0.02, sat: 1 } };
   Post.mblurOn = () => !!(G.save && G.save.data && G.save.data.settings.motionBlur !== false); // (the setting: on unless turned off)
   Post.stats = { n: 0, ms: 0 }; // (warm draws: how many, how long)
   let R = null, quad, cam, scn, rtScene, rtGun, rtAO, rtAO2, rtPip, pipSize = 0, mips = [], W = 0, H = 0, curMsaa = -1;
@@ -516,7 +519,7 @@ void main(){
     mDown = mk(DOWN_FS, { tSrc: T(), texel: V2() });
     mUp = mk(UP_FS, { tSrc: T(), tAdd: T(), texel: V2(), mixk: { value: 0.5 } });
     mPip = mk(PIP_FS, { tScene: T(), part: V2() });
-    mFin = mk(FIN_FS, { tScene: T(), tGun: T(), gunOn: { value: 0 }, tAO: T(), tBloom: T(), time: { value: 0 }, aoAmt: { value: 1 }, bloomAmt: { value: 0.05 }, exposure: { value: 1 }, res: V2(), grade: { value: 1 }, tDepth: T(), reproj: M4(), mblur: { value: 0 }, cavAmt: { value: 0 }, airK: { value: 0 }, projInv: M4(),
+    mFin = mk(FIN_FS, { tScene: T(), tGun: T(), gunOn: { value: 0 }, tAO: T(), tBloom: T(), time: { value: 0 }, aoAmt: { value: 1 }, bloomAmt: { value: 0.05 }, exposure: { value: 1 }, res: V2(), grade: { value: 1 }, sat: { value: 1 }, tDepth: T(), reproj: M4(), mblur: { value: 0 }, cavAmt: { value: 0 }, airK: { value: 0 }, projInv: M4(),
       aL: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, aC: { value: Array.from({ length: 12 }, () => new THREE.Vector4(1, 1, 1, 10)) },
       uWat: { value: new THREE.Vector4() }, uWatT: { value: new THREE.Vector4() }, uWatD: { value: new THREE.Vector4(0.3, 0, 0, 0) }, uWatC: { value: new THREE.Color() }, uWatL: { value: new THREE.Color() }, uWatA: { value: new THREE.Color() }, uWatS: { value: new THREE.Vector3(0, -1, 0) }, uWatO: { value: new THREE.Vector4() },
       uCamW: M4(), uCamP: { value: new THREE.Vector3() }, uVP: M4(), tCaus: T(),
@@ -651,7 +654,7 @@ void main(){
     }
     const u = mFin.uniforms;
     u.tScene.value = rtScene.texture; u.tGun.value = rtGun.texture; u.gunOn.value = gunOn ? 1 : 0; u.tAO.value = rtAO.texture; u.tBloom.value = bloomTex || rtAO.texture;
-    u.time.value = time; u.aoAmt.value = Post.ao && camera ? s.aoAmt : 0; u.bloomAmt.value = bloomTex && Post.bloom ? s.bloomAmt : 0; u.exposure.value = R.toneMappingExposure * s.gain; u.res.value.set(W, H); u.grade.value = s.grade;
+    u.time.value = time; u.aoAmt.value = Post.ao && camera ? s.aoAmt : 0; u.bloomAmt.value = bloomTex && Post.bloom ? s.bloomAmt : 0; u.exposure.value = R.toneMappingExposure * s.gain; u.res.value.set(W, H); u.grade.value = s.grade; u.sat.value = s.sat;
     // (motion blur: this frame's camera undone, the last frame's applied. Its length is brought to what a sixtieth of a second would give,
     // so a slow frame does not smear further; nothing on the first frame, nor when the camera has jumped - a new area, a return to life)
     let mb = 0;

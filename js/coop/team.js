@@ -21,8 +21,18 @@
   #coop-marks .cm.down i::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid rgba(255,90,70,.9);animation:cm-down 1.1s ease-out infinite}
   #coop-marks .cm.down b{color:#ffb4a6}#coop-marks .cm.down span{color:#ff8f7e;font-size:11px}
   @keyframes cm-down{0%{transform:scale(1);opacity:.95}100%{transform:scale(2.1);opacity:0}}
-  #coop-rv{position:fixed;left:50%;bottom:32%;transform:translateX(-50%);z-index:8300;width:260px;padding:7px 12px 9px;background:rgba(14,11,8,.92);border:1px solid rgba(120,230,140,.6);border-radius:4px;font:700 13px 'Noto Sans JP',sans-serif;color:#c8f5cf;text-align:center;display:none;pointer-events:none}
-  #coop-rv div{height:5px;margin-top:5px;background:rgba(0,0,0,.6);border-radius:2px;overflow:hidden}#coop-rv div i{display:block;height:100%;width:0;background:#6fe08a}
+  #coop-rv{position:fixed;left:50%;top:61%;transform:translateX(-50%);z-index:8300;width:clamp(320px,30vw,560px);box-sizing:border-box;padding:8px 14px 10px;
+    background:rgba(14,11,8,.9);border:1px solid rgba(120,230,140,.6);border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 3px 14px rgba(0,0,0,.6);
+    font:700 15px 'Noto Sans JP',sans-serif;color:#d2f6d8;display:none;pointer-events:none;transition:opacity .3s,box-shadow .2s,border-color .2s}
+  #coop-rv .rv-r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-shadow:0 1px 2px #000}
+  #coop-rv .rv-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #coop-rv .rv-n{font-size:18px;color:#f2fff4;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+  #coop-rv .rv-b{position:relative;height:14px;margin-top:6px;background:rgba(0,0,0,.7);border:1px solid rgba(120,230,140,.3);border-radius:3px;overflow:hidden}
+  #coop-rv .rv-f{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(#97f2ad,#3cae5e)}
+  #coop-rv.fail{border-color:#ff6a54;color:#ffb8aa}#coop-rv.fail .rv-n{color:#ffd2c8}#coop-rv.fail .rv-f{background:linear-gradient(#ff8f78,#b8301f)}
+  #coop-rv.done{border-color:#d8ffe0;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 22px rgba(150,255,180,.75)}#coop-rv.done .rv-f{background:linear-gradient(#ffffff,#a6f7bb)}
+  #coop-rv.out{opacity:0}
+  html.coop-down #crosshair{visibility:hidden}
   #coop-spec{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:8300;padding:7px 18px;background:rgba(14,11,8,.9);border:1px solid rgba(220,190,130,.4);border-radius:4px;font:700 14px 'Noto Sans JP',sans-serif;color:#ffe2a0;display:none;pointer-events:none;text-align:center}
   #coop-spec small{display:block;font-size:11px;font-weight:500;color:#a99d88}
   #coop-chat{position:fixed;right:14px;bottom:175px;z-index:790;width:330px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;pointer-events:none;font:600 13px 'Noto Sans JP',sans-serif;color:#f2e6cc;text-shadow:0 1px 2px #000}
@@ -58,11 +68,10 @@
     const GM = G.game, P = G.player, I = G.input, FX = G.fx;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const marks = el('div', 'coop-marks'), rv = el('div', 'coop-rv'), spec = el('div', 'coop-spec'), log = el('div', 'coop-chat'), input = el('input', 'coop-chatin'), quick = el('div', 'coop-quick');
-    G.mHoldUse = () => rv.style.display === 'block'; // (a teammate to get up: the phone's interact button shows, mobile.js)
+    G.mHoldUse = () => rv.style.display === 'block' && rvWho !== null; // (a teammate to get up: the phone's interact button shows, mobile.js)
     // (their places in the HUD: the chat over the left column's foot, getting a friend up over the band - hudlay.js, ui.js)
     if (G.HudLay) G.HudLay.put(log, 'left-foot');
-    (G.ui.bandLines || (G.ui.bandLines = [])).unshift(rv);
-    rv.innerHTML = '<span></span><div><i></i></div>';
+    rv.innerHTML = '<div class="rv-r"><span class="rv-l"></span><b class="rv-n"></b></div><div class="rv-b"><i class="rv-f"></i></div>';
     input.maxLength = 80; input.placeholder = 'Enterで送信・Escで閉じる・数字で合図';
     // short calls: with the box open and nothing typed, a number key sends one at once
     const QUICK = ['了解', '待って', 'こっちへ', '助けて', 'ありがとう', '先に行く'];
@@ -201,7 +210,44 @@
 
     // ---------------- teammates on the screen; getting one back up ----------------
     const REVIVE = 5; // seconds of holding the key
-    let rvT = 0, rvWho = null, rvHeld = false, rvBeat = 0;
+    let rvT = 0, rvWho = null, rvHeld = false, rvBeat = 0, rvGo = false;
+    // The bar both of the two see, the same: under the crosshair, what goes on, how far (the number too). Only what changed is written.
+    // Let go on the way it goes red for a moment, done it fills and lights up - then it goes (rvEnd: the seconds of that left)
+    const rvL = rv.querySelector('.rv-l'), rvN = rv.querySelector('.rv-n'), rvF = rv.querySelector('.rv-f');
+    let rvEnd = 0;
+    const rvSet = (txt, k, num, cls) => {
+      if (rv.style.display !== 'block') rv.style.display = 'block';
+      if (rv._t !== txt) { rv._t = txt; rvL.textContent = txt; }
+      const n = num ? Math.floor(k * 100) + '%' : ''; if (rv._n !== n) { rv._n = n; rvN.textContent = n; }
+      const sx = Math.max(0, Math.min(1, k)).toFixed(3); if (rv._k !== sx) { rv._k = sx; rvF.style.transform = `scaleX(${sx})`; }
+      cls = cls || ''; if (rv._c !== cls) { rv._c = cls; rv.className = cls; }
+    };
+    // The colour of the world to the one down (post.js Post.set.sat): it drains when you fall - a little, the teammate watched still easy
+    // to follow - comes back as a teammate gets you up, falls again if they let go, and is all there the moment you stand
+    const SAT_DOWN = 0.35; let satNow = 1;
+    const satPut = (v) => {
+      satNow = v; const PO = G.Post;
+      if (PO && PO.set && PO.set.sat !== v) PO.set.sat = v;
+      // (the lowest quality has no after-pass: there the page greys the canvas itself, only while down)
+      const cv = G.renderer && G.renderer.domElement, f = (PO && PO.active) || v > 0.995 ? '' : `saturate(${v.toFixed(2)})`;
+      if (cv && cv._sat !== f) { cv._sat = f; cv.style.filter = f; }
+    };
+    // (k: how far a teammate has got you up, 0..1; below 0: standing)
+    const satTick = (dt, k) => {
+      if (k < 0) { if (satNow !== 1) satPut(1); return; }
+      const to = SAT_DOWN + (0.92 - SAT_DOWN) * k;
+      satPut(to >= satNow ? to : satNow + (to - satNow) * Math.min(1, dt * 3));
+    };
+    const rvHide = () => { if (rv.style.display !== 'none') rv.style.display = 'none'; rvEnd = 0; };
+    const rvFlash = (txt, k, done) => { rvSet(txt, k, true, done ? 'done' : 'fail'); rvEnd = done ? 0.9 : 0.75; };
+    // (an end shown: counted down; it fades over its last moment)
+    const rvFlashing = (dt) => { if (rvEnd <= 0) return false; rvEnd -= dt; if (rvEnd <= 0) { rvHide(); return false; } if (rvEnd < 0.3 && rv._c.indexOf('out') < 0) { rv._c += ' out'; rv.className = rv._c; } return true; };
+    // (let go on the way: the one on the ground is told at once, not left to find it out from the silence)
+    const rvStop = (id, name) => {
+      rvGo = false; G.sfx.holdToneEnd(false);
+      rvFlash(`${name} を起こすのを中断`, +rv._k || 0, false); // (where the bar stood: the hands may have been taken already, rvT 0)
+      if (id !== null && id !== undefined) K.send({ t: 'rvp', to: id, n: K.name, k: 0, x: 1 }, K.role === 'host' ? id : undefined);
+    };
     let helped = null; // (a teammate is getting you up: { n its name, k how far, t when last heard })
     // reviving takes the hands like a reload or a bandage (player.js stopActions): starting it puts those down, and starting one of them
     // puts the revive down (the key has to be let go and held again)
@@ -237,6 +283,7 @@
       spec.style.display = 'block';
     };
     const pu = P.update;
+    let downCls = false;
     P.update = function (dt) {
       if (!K.chatting && GM.state === 'playing' && G.BIND.ping.some((k) => I.pressed[k] && !(k === 'MouseMiddle' && tut()))) ping();
       // the pile driver's landing is seen by the others like a skill
@@ -244,6 +291,8 @@
       if (big) K.own++;
       let r; try { r = pu.call(this, dt); } finally { if (big) K.own--; }
       if (this.dead && K.live) K.specCam(); else if (spec.style.display !== 'none') spec.style.display = 'none';
+      // (down, watching a teammate from behind: no crosshair over them)
+      const dn = !!(this.dead && K.live); if (downCls !== dn) { downCls = dn; document.documentElement.classList.toggle('coop-down', dn); }
       pingTick(dt);
       return r;
     };
@@ -306,34 +355,45 @@
       let near = null;
       if (!P.dead && (GM.state === 'playing')) for (const rp of K.players.values()) if (rp.id !== K.id && rp.dead && (!K.samePlace || K.samePlace(rp)) && rp.pos.distanceTo(P.pos) < 2.8) { near = rp; break; }
       if (near) {
-        rv.style.display = 'block';
-        rv.children[0].textContent = `${G.K('interact')} 長押しで ${near.name} を起こす`;
-        if (rvWho !== near.id) { rvWho = near.id; rvT = 0; }
+        if (rvWho !== near.id) { if (rvGo) { const o = K.players.get(rvWho); rvStop(rvWho, o ? o.name : ''); } rvWho = near.id; rvT = 0; }
         if (!I.down('interact')) rvHeld = false;
         const rvOn = I.down('interact') && !rvHeld && !P.handsBlocked();
         if (rvOn && rvT <= 0) { P.beginHands('revive'); rvBeat = 0; }
+        if (rvGo && !rvOn) rvStop(near.id, near.name);
+        rvGo = rvOn;
         rvT = rvOn ? rvT + dt : 0;
         // (the weapon let down - P.handsLow, itemanim.js - both hands at them, pressing on each beat of a heartbeat that grows; the others
         // see this player kneeling at them, body.js; the one on the ground hears it and sees how far it is, rvp)
         P.handsLow = rvOn;
         if (rvOn) {
-          rvBeat -= dt;
+          const half = rvBeat > 0.3; rvBeat -= dt;
           if (rvBeat <= 0) {
             rvBeat = 0.6; const bk = Math.min(1, rvT / REVIVE);
             try { G.sfx.heartbeat(0.45 + 0.55 * bk); } catch (e) { /* no sound now */ }
-            K.send({ t: 'rvp', to: near.id, n: K.name, k: +bk.toFixed(2) }, K.role === 'host' ? near.id : undefined);
-          }
+            K.send({ t: 'rvp', to: near.id, n: K.name, k: +bk.toFixed(2), h: 1 }, K.role === 'host' ? near.id : undefined);
+          } else if (half && rvBeat <= 0.3) K.send({ t: 'rvp', to: near.id, n: K.name, k: +Math.min(1, rvT / REVIVE).toFixed(2) }, K.role === 'host' ? near.id : undefined); // (how far, between two beats: the other's bar keeps pace)
           if (G.ItemAnim) { tend.k = Math.min(1, rvT / REVIVE); tend.beat = 0.6 - rvBeat; tend.n = 3; G.ItemAnim.tend = tend; }
         } else tendOff();
-        rv.children[1].firstChild.style.width = Math.min(100, rvT / REVIVE * 100) + '%';
-        if (rvT >= REVIVE) { rvT = 0; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); if (K.role !== 'host' || revOk(K.id, near.id)) K.send({ t: 'rv', to: near.id, n: K.name }, K.role === 'host' ? near.id : undefined); K.feed(`${U.esc(near.name)} を起こした`, true); }
-      } else if (P.dead && helped && performance.now() - helped.t < 900) {
-        // (down, a teammate at it: the same bar, filling as theirs does)
-        P.handsLow = false; rvT = 0; rvWho = null; tendOff();
-        rv.style.display = 'block';
-        rv.children[0].textContent = `${helped.n} が起こしている`;
-        rv.children[1].firstChild.style.width = Math.min(100, helped.k * 100) + '%';
-      } else { P.handsLow = false; tendOff(); if (rv.style.display !== 'none') { rv.style.display = 'none'; rvT = 0; rvWho = null; } }
+        // (and a high clear tone the whole time, climbing as it goes: audio.js holdTone - the one on the ground hears it too)
+        if (rvOn) { rvEnd = 0; rvSet(`${near.name} を起こしている`, Math.min(1, rvT / REVIVE), true); G.sfx.holdTone(Math.min(1, rvT / REVIVE)); }
+        else if (!rvFlashing(dt)) rvSet(`${G.K('interact')} 長押しで ${near.name} を起こす`, 0, false);
+        if (rvT >= REVIVE) { rvT = 0; rvGo = false; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); G.sfx.holdToneEnd(true); rvFlash(`${near.name} を起こした`, 1, true); if (K.role !== 'host' || revOk(K.id, near.id)) K.send({ t: 'rv', to: near.id, n: K.name }, K.role === 'host' ? near.id : undefined); K.feed(`${U.esc(near.name)} を起こした`, true); }
+      } else if (P.dead && helped && performance.now() - helped.t < 1500) {
+        // (down, a teammate at it: the same bar, filling as theirs does - their word comes at each beat, and between two it is carried on
+        // at the pace of holding, no further than one beat on)
+        P.handsLow = false; rvT = 0; rvWho = null; rvGo = false; tendOff();
+        const k = Math.min(1, helped.k + Math.min(0.7, (performance.now() - helped.t) / 1000) / REVIVE);
+        helped.now = k; rvEnd = 0;
+        rvSet(`${helped.n} が起こしている`, k, true); G.sfx.holdTone(k);
+      } else {
+        P.handsLow = false; tendOff();
+        // (left on the way - walked off, or the one on the ground stood up some other way: as let go; their word stopped coming: the same)
+        if (rvGo) { const o = K.players.get(rvWho); rvStop(rvWho, o ? o.name : ''); }
+        if (helped) { if (P.dead) rvFlash(`${helped.n} が起こすのを中断`, helped.now || helped.k, false); helped = null; G.sfx.holdToneEnd(false); }
+        rvT = 0; rvWho = null;
+        if (!rvFlashing(dt)) rvHide();
+      }
+      satTick(dt, P.dead && K.live ? (helped ? helped.now || 0 : 0) : -1);
     }
     // (a line for one player goes to that one alone: the host sends it on; another guest who hears it lets it be)
     // (the host's word on it, a guest's or its own: the one at it standing, the one on the ground down, the two near - 2.8 m on the
@@ -347,7 +407,7 @@
       if (K.role === 'host' && !revOk(from, m.to)) return;
       if (K.role === 'host' && m.to !== 0) { K.send(m, m.to); return; }
       if (K.role !== 'host' && m.to !== undefined && m.to !== K.id) return;
-      if (P.dead) { helped = null; K.rise(P.pos, P.stats.maxHp * 0.4, false); K.msg(`${m.n} に起こされた`); }
+      if (P.dead) { helped = null; K.rise(P.pos, P.stats.maxHp * 0.4, false); K.msg(`${m.n} に起こされた`); G.sfx.holdToneEnd(true); rvFlash(`${K.cleanName ? K.cleanName(m.n) : m.n} に起こされた`, 1, true); }
     };
     // a teammate's hands on you, a beat at a time: how far it is, and the heart coming back
     K.handlers.rvp = function (m, from) {
@@ -356,8 +416,10 @@
       if (K.role === 'host' && m.to !== 0) { K.send(m, m.to); return; }
       if (K.role !== 'host' && m.to !== undefined && m.to !== K.id) return;
       if (!P.dead) return;
+      // (let go on the way: red for a moment)
+      if (m.x) { if (helped) { rvFlash(`${helped.n} が起こすのを中断`, helped.now || helped.k, false); helped = null; G.sfx.holdToneEnd(false); } return; }
       helped = { n: K.cleanName ? K.cleanName(m.n) : String(m.n || ''), k: Math.max(0, Math.min(1, +m.k || 0)), t: performance.now() };
-      try { G.sfx.heartbeat(0.4 + 0.6 * helped.k); } catch (e) { /* no sound now */ }
+      if (m.h) try { G.sfx.heartbeat(0.4 + 0.6 * helped.k); } catch (e) { /* no sound now */ }
     };
 
     // ---------------- the team's numbers ----------------
@@ -444,6 +506,7 @@
       const base = K.onFrame;
       K.onFrame = function (dt) {
         if (base) base(dt);
+        if (!K.live && satNow !== 1) satPut(1); // (a run over while down: the colour back)
         if (!(K.live || (K.hall && !!K.net)) || !G.world || !GM.run) return;
         team(dt);
         if (!K.live) return;

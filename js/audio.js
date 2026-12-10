@@ -2304,6 +2304,58 @@
     nz({ t: t + 0.05, f: [['bandpass', 1200, 3]], g: 0.15, a: 0.05, d: 0.25, to: out }); // liquid
     tn({ t, f0: 330, f1: 440, d: 0.5, g: 0.05, to: out });
   };
+  // A tone held for as long as something is done by holding a key (a teammate being got up): high and clear over the fight's noise, but
+  // soft - a taut string or a struck rod left ringing, not a beep. Two strings a hair apart (a slow beating between them), a quiet
+  // partial an octave up, a slow sway in its level, the top rolled off. k 0..1, how far: the pitch climbs a fifth over it (A5 to E6),
+  // so the ear hears how much is left. Called each frame while it goes on; not called for a moment (let go, paused, the area changed,
+  // the page put away) it fades out by itself on the sound's own clock, and is taken down a moment later.
+  // A.holdToneEnd(true): it rises to the octave and rings out; (false): it slides down and is cut short.
+  const HT_F0 = 880, HT_F1 = 1320, HT_V = 0.05;
+  let ht = null;
+  A.holdStat = { made: 0, ends: 0, ok: 0 }; // (tests: tones begun, ended - and of those, rung out)
+  A.holdOn = () => !!ht;
+  const htFree = (h) => { if (ht === h) ht = null; clearInterval(h.iv); for (const o of h.src) { try { o.stop(); } catch (e) { /* stopped */ } } setTimeout(() => { try { h.g.disconnect(); } catch (e) { /* gone */ } }, 100); };
+  const htHold = (p, t) => { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); } };
+  A.holdTone = function (k) {
+    if (!ctx) return;
+    k = Math.max(0, Math.min(1, +k || 0));
+    const t = ctx.currentTime, f = HT_F0 * Math.pow(HT_F1 / HT_F0, k);
+    if (!ht) {
+      const g = dest(null, 0.25), sway = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800; lp.Q.value = 0.5;
+      lp.connect(sway); sway.connect(g); g.gain.value = 0; sway.gain.value = 1;
+      const h = { g, src: [], osc: [], last: t };
+      // the strings: [ratio to the note, type, level]
+      for (const [r, type, lv] of [[1, 'triangle', 0.55], [1.0035, 'triangle', 0.4], [2, 'sine', 0.12], [3.01, 'sine', 0.035]]) {
+        const o = ctx.createOscillator(), og = ctx.createGain(); o.type = type; o.frequency.value = f * r; og.gain.value = lv;
+        o.connect(og); og.connect(lp); o.start(t); h.src.push(o); h.osc.push([o, r]);
+      }
+      // (its level sways a little, five times a second)
+      const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.2; lg.gain.value = 0.12; l.connect(lg); lg.connect(sway.gain); l.start(t); h.src.push(l);
+      // (taken down once it has been let fade: the sound's clock, looked at four times a second)
+      h.iv = setInterval(() => { if (!ctx || ctx.currentTime - h.last > 0.8) htFree(h); }, 250);
+      ht = h; A.holdStat.made++;
+    }
+    const h = ht; h.last = t;
+    for (const [o, r] of h.osc) o.frequency.setTargetAtTime(f * r, t, 0.06);
+    const p = h.g.gain; htHold(p, t);
+    p.setTargetAtTime(HT_V, t, 0.05);
+    p.setTargetAtTime(0, t + 0.3, 0.06); // (no word for 0.3 s: gone)
+  };
+  A.holdToneEnd = function (ok) {
+    const h = ht; if (!ctx || !h) return;
+    ht = null; A.holdStat.ends++; if (ok) A.holdStat.ok++;
+    clearInterval(h.iv);
+    const t = ctx.currentTime, p = h.g.gain; htHold(p, t);
+    for (const [o, r] of h.osc) { const q = o.frequency; htHold(q, t); if (ok) q.exponentialRampToValueAtTime(HT_F0 * 2 * r, t + 0.12); else q.exponentialRampToValueAtTime(HT_F0 * 0.55 * r, t + 0.24); }
+    if (ok) {
+      // (up to the octave, a little louder, then rung out)
+      p.linearRampToValueAtTime(HT_V * 1.5, t + 0.12); p.setTargetAtTime(0, t + 0.16, 0.22);
+      setTimeout(() => htFree(h), 1600);
+    } else {
+      p.linearRampToValueAtTime(0, t + 0.24);
+      setTimeout(() => htFree(h), 400);
+    }
+  };
   // the flask filled again by a guardian's fall (js/flask.js): a low welling - a slow swell of dark liquid rising in a bottle (a falling
   // band of noise, the bottle's note climbing as it fills), and the thick glass ringing once, softly, as it brims
   A.flaskFill = function () {

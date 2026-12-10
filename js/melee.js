@@ -1298,7 +1298,7 @@
     if (mm.glow && Math.random() < dt * (mm.el ? 14 : 6)) spawnGlow(mm.glow, mm.el ? 0.55 : 0.4);
     if (mm.film) mm.film.opacity = 0.12 + Math.sin(G.game.time * 5) * 0.05 + (striking ? 0.12 : 0);
     W.isScoped = false;
-    W.vmRoot.visible = G.game.state !== 'dead' && G.avatar.tpK < (G.avatar.returning ? 0.55 : 0.3);
+    W.vmRoot.visible = G.game.state !== 'dead' && !G.player.dead && G.avatar.tpK < (G.avatar.returning ? 0.55 : 0.3);
     G.ui.scope(false);
   }
 })();

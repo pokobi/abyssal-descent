@@ -71,7 +71,7 @@
   if (G.Tex && G.Tex.BIOMES && G.Tex.BIOMES.gate) {
     G.Tex.BIOMES.lobby = Object.assign({}, G.Tex.BIOMES.gate, {
       name: '降下口', stone: '#7a746b', stone2: '#666058', floor: '#5c564e', trim: '#a08c66', rock: '#48433d', wood: '#5a4634',
-      fog: '#0b0a09', fogD: 0.012, hemiS: '#6c6874', hemiG: '#1e1812', amb: 0.42, moon: '#d8b888', moonI: 0.45, torch: '#ffa050', cloth: '#4a1a16', grates: false,
+      fog: '#16130f', fogD: 0.0095, hemiS: '#807a7e', hemiG: '#4a3e32', amb: 0.84, moon: '#d8b888', moonI: 0.55, torch: '#ffa050', cloth: '#4a1a16', grates: false,
     });
   }
 

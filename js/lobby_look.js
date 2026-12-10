@@ -137,7 +137,7 @@
   // ---------------- the place's stone, light and materials ----------------
   // (dark grey-brown stone, raw rock above, lantern light, a cold light from the shaft: no field's colours)
   // (kept under a key of its own, lobby_look: G.Lobby may set a plainer 'lobby' of its own; the world built for the hall is still 'lobby')
-  const LOOKB = { name: '降下口', stone: '#7c756c', stone2: '#7a7268', floor: '#726b63', trim: '#8a8276', rock: '#59524b', wood: '#6a5646', fog: '#0b0a09', fogD: 0.012, hemiS: '#6c6874', hemiG: '#1e1812', amb: 0.42, moon: '#d8b888', moonI: 0.45, torch: '#ff9c50', cloth: '#4a1c16', accent: 'none', grates: false };
+  const LOOKB = { name: '降下口', stone: '#7c756c', stone2: '#7a7268', floor: '#726b63', trim: '#8a8276', rock: '#59524b', wood: '#6a5646', fog: '#16130f', fogD: 0.0095, hemiS: '#807a7e', hemiG: '#4a3e32', amb: 0.84, moon: '#d8b888', moonI: 0.55, torch: '#ff9c50', cloth: '#4a1c16', accent: 'none', grates: false };
   const biome = () => G.Tex.BIOMES.lobby_look || (G.Tex.BIOMES.lobby_look = Object.assign({}, G.Tex.BIOMES.gate || {}, LOOKB));
   if (!G.Tex.BIOMES.lobby) G.Tex.BIOMES.lobby = biome();
   let MATS = null;

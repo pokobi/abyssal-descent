@@ -58,7 +58,9 @@
     if (G.Run.revivesAllowed() && Math.random() < 0.08) stock.push({ revive: true, n: 1, price: Math.round(GM.revivePrice() * 1.15 / 10) * 10 });
     // the one healing coins buy: a treatment here, once on each guardian's road - R2.TREAT.frac of max HP (回復量 laid on it as on any healing;
     // the figure shown is the one given), for R2.TREAT.base + R2.TREAT.perArea x the area, the shop's prices laid on it (GM.price)
-    let treated = false;
+    // (taken once: kept with the run by the area's number - GM.run is saved at the area's entry and midway - so a run gone on with after
+    // the page was loaded again does not offer it a second time)
+    const treatKey = 'treat' + GM.area, isTreated = () => !!(GM.run && GM.run.treated === treatKey);
     const treatAmt = () => P.stats.maxHp * R2.TREAT.frac * Math.max(0, 1 + (P.stats.healMul || 0));
     if (w.stoneVendor && !w._vendSign) { w._vendSign = true; const sp = w.stoneVendor.pos; G.Props.label(w, '🗿 交換石機', sp.x, sp.y + 2.6, sp.z, Math.PI / 2, 3.4, { color: '#d8ffd0' }); }
     // the ancient stone machine: drop coins in, wares roll out (no one tends it)
@@ -74,7 +76,7 @@
           return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '（インベントリがいっぱい）' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; P.addItem(s.it.id, 1); return { reopen: true }; } };
         });
         const tc = GM.price(R2.TREAT.base + GM.area * R2.TREAT.perArea), full = P.hp >= P.stats.maxHp;
-        out.push({ icon: w.stoneVendor ? '✨' : '🩹', label: w.stoneVendor ? `癒しの光を浴びる（${fmt(tc)}🪙）` : `手当てを受ける（${fmt(tc)}🪙）`, sub: treated ? 'ここではもう受けられない' : `HPを最大HPの${Math.round(R2.TREAT.frac * 100)}%（今は${Math.round(treatAmt())}）回復する。一度だけ${full ? '　HPは満ちている' : ''}`, disabled: treated || coins() < tc || full, run: () => { pay(tc); treated = true; C.heal(P.stats.maxHp * R2.TREAT.frac); G.sfx.heal(); return { reopen: true }; } });
+        out.push({ icon: w.stoneVendor ? '✨' : '🩹', label: w.stoneVendor ? `癒しの光を浴びる（${fmt(tc)}🪙）` : `手当てを受ける（${fmt(tc)}🪙）`, sub: isTreated() ? 'ここではもう受けられない' : `HPを最大HPの${Math.round(R2.TREAT.frac * 100)}%（今は${Math.round(treatAmt())}）回復する。一度だけ${full ? '　HPは満ちている' : ''}`, disabled: isTreated() || coins() < tc || full, run: () => { pay(tc); if (GM.run) GM.run.treated = treatKey; C.heal(P.stats.maxHp * R2.TREAT.frac); G.sfx.heal(); return { reopen: true }; } });
         return out;
       },
     }, '#ffc080');

@@ -2426,7 +2426,7 @@
     } else if (best.type === 'npc') {
       G.ui.showInteract({ key: 'npc' + best.it.ev.id, icon: best.it.ev.icon, name: best.it.ev.npc, rc: best.it.ev.rc || '#b080e0', cat: best.it.ev.cat || '話しかける', desc: best.it.ev.desc || '何か用があるようだ…', action: best.it.ev.act || '話す' }); // (a thing rather than a person - the training hall's stele - says so: ev.cat / desc / act)
     } else if (best.type === 'shrine') {
-      G.ui.showInteract({ key: 'shrine', icon: '⛩️', name: '祈りの祭壇', rc: '#60d0c0', cat: '防具の修理＋強化を一つ', desc: '一度だけ祈ることができる。', action: '祈る' });
+      G.ui.showInteract({ key: 'shrine', icon: '⛩️', name: '祈りの祭壇', rc: '#60d0c0', cat: '全回復・防具の修理＋強化を一つ', desc: '一度だけ祈ることができる。', action: '祈る' });
     } else if (best.type === 'anvil') {
       G.ui.showInteract({ key: 'anvil' + coins, icon: '⚒️', name: '工房の金床', rc: '#e08040', cat: '防具工房', desc: 'エンチャントのリロール・防具の修理', action: '使う' });
     } else if (best.type === 'cauldron') {

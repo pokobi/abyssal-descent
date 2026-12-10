@@ -2646,7 +2646,7 @@
   // the merchant hall's fountain: one draught a visit (GM.shop.fountUsed, kept in a run's save: midsave.js), this share of the max HP,
   // for coins. It used to heal in full, as often as it was paid, and sold max HP besides: taken out with the rest of the healing that
   // is bought (2026-12-05), and let back this far the same day
-  GM.FOUNTAIN = { frac: 0.3, base: 80, perArea: 8 };
+  GM.FOUNTAIN = { frac: 0.3, base: 120, perArea: 8 }; // (2026-12-11: the base 80 -> 120 - early on a draught cost what a grenade does)
   GM.fountainCost = () => GM.price(GM.FOUNTAIN.base + GM.area * GM.FOUNTAIN.perArea);
   GM.fountainHeal = () => P.stats.maxHp * GM.FOUNTAIN.frac * Math.max(0, 1 + (P.stats.healMul || 0)); // (what the draught comes to, as combat.js heal counts it)
   // a line more under a shelf's card or the reroll altar's, when something wants one said there (kind: 'offer' / 'reroll'; returns html or nothing)

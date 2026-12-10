@@ -877,9 +877,11 @@
     }
     if (a.cat === 'att') {
       let pool = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier && (tA < 5 || (x.id !== a.d.id && x.id !== b.d.id)));
-      if (pool.length < 3) {
-        const extra = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1) && !pool.includes(x) && x.id !== a.d.id && x.id !== b.d.id);
-        pool = pool.concat(U.shuffle(extra));
+      // (what is made is of the rarity the heading says, never of another: where there are fewer than three of it the row is short.
+      // Only with none at all - no such rarity of this kind - is the nearest rarity taken)
+      if (!pool.length) {
+        const extra = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1) && x.id !== a.d.id && x.id !== b.d.id);
+        pool = U.shuffle(extra);
       }
       const comp = pool.filter((x) => [...P.weapons, P.melee].some((pw) => G.attOk(x, pw)));
       const cands = U.shuffle((comp.length >= 3 ? comp : pool).slice()).slice(0, 3);
@@ -894,11 +896,12 @@
     if (a.cat === 'item') {
       const bothGren = a.d.cat === 'grenade' && b.d.cat === 'grenade';
       let pool = G.ITEMS.filter((x) => (bothGren ? true : x.cat !== 'grenade') && !x.noLoot && G.RARITY[x.rarity].tier === targetTier);
-      if (pool.length < 3) {
-        const extra = G.ITEMS.filter((x) => (bothGren ? true : x.cat !== 'grenade') && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1) && !pool.includes(x));
-        pool = pool.concat(U.shuffle(extra));
-      }
-      const cands = U.shuffle(pool.slice()).slice(0, 3);
+      // (what is made is of the rarity the heading says, never of another - two rare ones once showed a legendary and a rare under
+      // "epic", the few consumables left at a rarity being filled up from every rarity above the one below. Fewer than three of the
+      // kind: the grenades of the rarity fill the row, and a row still short is shown short. Only with none at all is the nearest taken)
+      let cands = U.shuffle(pool.slice()).slice(0, 3);
+      if (cands.length < 3) cands = cands.concat(U.shuffle(G.ITEMS.filter((x) => !x.noLoot && G.RARITY[x.rarity].tier === targetTier && !pool.includes(x))).slice(0, 3 - cands.length));
+      if (!cands.length) cands = U.shuffle(G.ITEMS.filter((x) => (bothGren ? true : x.cat !== 'grenade') && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1))).slice(0, 3);
       const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: itemCard(d), onPick: () => {
         consumeBoth();
         P.addItem(d.id, 1); G.ui.refreshItems();

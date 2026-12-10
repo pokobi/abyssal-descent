@@ -4,7 +4,7 @@
 // and nowhere else; kept by a save midway and by the area's entry (the lantern's restart); a save from before (no flask in it, healing
 // consumables held, a second consumable pocket) loads without a page error, the healing ones turned into coins, the pocket's things in
 // the bag (or sold); key 4 drinks, key 5 uses the one pocket; the HUD tile shows the count and what a draught gives.
-// The kit (G.Medkit): dropped one at a time from its box in the bag's screen (dragged out, a right click held, its menu), taken up from the ground
+// The kit (G.Medkit): dropped one at a time from its box in the bag's screen (dragged out, its menu), taken up from the ground
 // with the interact key, three carried at most (one carrying three leaves it lying), not dropped in the hall nor while being used.
 //   node tests/flask_test.js        (COOP_PORT: the page's port, the browser's is +1000; default 9930)
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -186,7 +186,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     check(r.a.join() === '2,kit' && r.b.join() === '2,kit' && r.c.join() === '0,flask', `kept by a save midway (${r.a}) and the entry's record (${r.b}); a save from before them: none (${r.c})`);
     await p.eval('play(); 1');
 
-    // ---- the kit passed on by hand: its box beside the pockets, one dropped at a time (a right click held, or its menu), on the ground
+    // ---- the kit passed on by hand: its box beside the pockets, one dropped at a time (dragged out, or its menu), on the ground
     // as a thing anyone takes up with the interact key, three carried at most (G.Medkit.MAX)
     await p.eval('play(); var P = G.player; P.kits = 3; P.healSel = "kit"; P.hp = P.stats.maxHp; G.Inv.ground.slice().forEach((g) => G.Inv.unground(g)); G.InvUI.open(null); 1');
     await p.frames(4); await sleep(300);
@@ -195,12 +195,17 @@ const PORT = +process.env.COOP_PORT || 9930;
     check(r.has && r.n === '3' && !r.inBag && r.max === 3, `the bag's screen shows the kits' box beside the pockets (×${r.n}, not a cell of the bag), the most carried ${r.max}`);
     check(/3個まで持てる/.test(r.desc), `the kit's description says how many are carried at most (${r.desc})`);
     const KX = r.x, KY = r.y;
-    // a right click held on it: one laid on the ground at your feet
+    // a right click held on it: its menu, none dropped (the hold that threw one away is gone)
     await p.eval(`(() => { const e = document.querySelector('#inv-ui .iv-kit'); e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: ${KX}, clientY: ${KY}, bubbles: true, cancelable: true })); return 1; })()`);
     await sleep(1100); await p.frames(4); await sleep(200);
+    r = await J(`const P = G.player; return { kits: P.kits, gn: G.Inv.ground.length, menu: [...document.querySelectorAll('.iv-menu [data-i]')].some((d) => /1個落とす/.test(d.textContent)) };`);
+    check(r.kits === 3 && r.gn === 0 && r.menu, `a right click held on the kit: its menu, none dropped (${JSON.stringify(r)})`);
+    // its menu's 1個落とす: one laid on the ground at your feet
+    await p.eval(`(() => { const m = [...document.querySelectorAll('.iv-menu [data-i]')].find((d) => /1個落とす/.test(d.textContent)); if (m) m.click(); return m ? 1 : 0; })()`);
+    await p.frames(4); await sleep(250);
     r = await J(`const P = G.player, g = G.Inv.ground, b = document.querySelector('#inv-ui .iv-kit'); return { kits: P.kits, sel: P.healSel, gn: g.length, gt: g.map((o) => o.it.type + ':' + o.it.id), near: g.length ? Math.hypot(g[0].pos.x - P.pos.x, g[0].pos.z - P.pos.z) : -1,
       n: b && (b.querySelector('.iv-n') || {}).textContent, same: !!b && b === KB.cell && document.querySelector('#inv-ui .iv-screen') === KB.scr, tile: (document.querySelector('#item-row .ab.flask .fl-kit b') || {}).textContent, look: g.length ? g[0].g.children.length : 0 };`);
-    check(r.kits === 2 && r.sel === 'kit' && r.gn === 1 && r.gt[0] === 'kit:h_medkit' && r.near >= 0 && r.near < 2.5, `a right click held: one kit laid at the feet (${r.kits} left, ground ${JSON.stringify(r.gt)}, ${r.near.toFixed(2)} m away)`);
+    check(r.kits === 2 && r.sel === 'kit' && r.gn === 1 && r.gt[0] === 'kit:h_medkit' && r.near >= 0 && r.near < 2.5, `its menu's 1個落とす: one kit laid at the feet (${r.kits} left, ground ${JSON.stringify(r.gt)}, ${r.near.toFixed(2)} m away)`);
     check(r.n === '2' && r.same, `the box shows ×${r.n} at once, the screen and the cell the same nodes (not built again: ${r.same})`);
     check(r.tile === '×2', `the flask tile's corner follows (${r.tile})`);
     // its menu (a left click): 1個落とす, twice - the last one gone, the flask chosen again, the box gone

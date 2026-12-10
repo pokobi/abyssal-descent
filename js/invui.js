@@ -781,7 +781,7 @@
     });
   }
   // ---------------- the kits (js/flask.js G.Medkit): a count, no cell of the bag - a box of one cell beside the pockets, shown while any is carried ----------------
-  // Laid on the ground one at a time, as anything is thrown away: the right button held (holdDrop), or its menu (a quick right click, a
+  // Laid on the ground one at a time, dragged out, or by its menu (a right click, a
   // left click; on a phone a long press or a tap). Not in the hall (noDrop: the menu then only names it)
   function kitBox() {
     const K = G.Medkit, n = K ? K.count() : 0; if (!n) return '';
@@ -793,7 +793,7 @@
   function kitTip() {
     const K = G.Medkit, n = K.count();
     return `<div class="ivt-h" style="color:${R('common')}">${K.icon()} ${U.esc(K.NAME)}</div><div class="ivt-s">回復 · 枠を取らない · ×${n}／${K.MAX}</div><div class="ivt-d">${U.esc(K.desc())}</div>`
-      + (UIV.viewOnly || noDrop() ? '' : `<div class="ivt-v">外へドラッグか右クリック長押しで1個足元に落とす　クリックでメニュー</div>`);
+      + (UIV.viewOnly || noDrop() ? '' : `<div class="ivt-v">外へドラッグで1個足元に落とす　クリックでメニュー</div>`);
   }
   function kitDrop() { if (G.Medkit.drop()) render(); }
   function kitMenu(e) {
@@ -813,7 +813,7 @@
       if (e.button === 0 || e.pointerType === 'touch') { if (!UIV.viewOnly && G.Medkit && !drag && !sweep && !noDrop()) pressDrag(el, e, () => (G.Medkit.count() ? { kit: true } : null)); return; }
       if (e.button !== 2 || UIV.viewOnly || !G.Medkit || drag || sweep) return;
       e.preventDefault(); closeMenu(); hideTip();
-      if (noDrop()) kitMenu(e); else holdDrop(e, () => kitMenu(e), kitDrop);
+      kitMenu(e);
     });
     el.addEventListener('click', (e) => { if (el._dragged) { el._dragged = false; return; } if (UIV.viewOnly || !G.Medkit || drag || sweep) return; closeMenu(); hideTip(); kitMenu(e); });
   }

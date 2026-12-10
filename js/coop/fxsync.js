@@ -381,7 +381,7 @@
         sendT = 0.05;
         if (A.auras.some((a) => a.kind === 'beam')) { K._bT = (K._bT || 0) + 1; if (K._bT % 3 === 0) beamUpdates(); }
         K._alT = (K._alT || 0) + 1; if (K._alT % 2 === 0) sendAllies();
-        if (q.length) { K.send({ t: 'fx', e: q.splice(0, 60) }); }
+        if (q.length) { K.send({ t: 'fx', e: q.splice(0, 60), a: K.hall ? undefined : GM.area }); }
       }
       tickViz(dt);
       for (let i = vz.length - 1; i >= 0; i--) {
@@ -400,7 +400,9 @@
     };
     K.handlers.fx = function (m, from) {
       if (!Array.isArray(m.e)) return;
-      for (const ent of m.e) {
+      // (from another area - sent just before a move, or come after it: its walls, decoys and fields would stand at the same spot of this one)
+      const away = m.a !== undefined && !K.hall && m.a !== GM.area;
+      for (const ent of away ? [] : m.e) {
         if (!Array.isArray(ent)) continue;
         const [kind, a, b] = ent;
         try {

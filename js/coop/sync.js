@@ -28,6 +28,8 @@
     let hold = null, pending = null, lastArea = -1, lastWorld = null, gateEl = null, at = null;
     // (a guest: its own box by the gates is open on another's screen - the host says so: its state while held, cfree when let go)
     let boxHeld = false;
+    // (a word about a chest or a thing on the ground carries the sender's area: one from another area is let go - its numbers and places are not this one's. None: an older page, taken)
+    const away = (m) => m.a !== undefined && m.a !== GM.area;
     // (the host: a container let go; the owner of a box is told it is free again)
     const unlock = (id) => {
       delete locks[id];
@@ -100,14 +102,14 @@
       H.onChest = (src) => {
         const id = K.live ? cidOf(src) : null; if (!id || !src.cont) return;
         const d = snap(src.cont);
-        if (K.role === 'host') K.send({ t: 'cs', id, d }); else K.send({ t: 'cleft', id, d });
+        if (K.role === 'host') K.send({ t: 'cs', id, d, a: GM.area }); else K.send({ t: 'cleft', id, d, a: GM.area });
       };
       K.handlers.cleft = function (m, from) {
-        if (K.role !== 'host') return;
+        if (K.role !== 'host' || away(m)) return;
         const src = find(m.id); if (!src || src.haul) return;
         if (locks[m.id] !== undefined && locks[m.id] !== from) return;
         apply(src, m.id, m.d);
-        for (const o of K.players.keys()) if (o && o !== from) K.send({ t: 'cs', id: m.id, d: m.d }, o);
+        for (const o of K.players.keys()) if (o && o !== from) K.send({ t: 'cs', id: m.id, d: m.d, a: m.a }, o);
       };
       K.handlers.hb = function (m, from) {
         if (K.role === 'host') K.relay(m, from);
@@ -120,7 +122,7 @@
     }
     // ---- a chest: all of it to the one who opened it, the host deciding who that is
     const spill0 = GM.spillChest;
-    const took = (src, id, to) => { for (const o of K.players.keys()) if (o && o !== to) K.send({ t: 'cs', id, d: snap(src.cont) }, o); };
+    const took = (src, id, to) => { for (const o of K.players.keys()) if (o && o !== to) K.send({ t: 'cs', id, d: snap(src.cont), a: GM.area }, o); };
     GM.spillChest = function (src) {
       const id = K.live ? cidOf(src) : null;
       if (!id || src.haul) return spill0.call(GM, src);
@@ -133,10 +135,10 @@
       }
       // (a guest: what it rolled here is not what counts; the host's answer brings the things)
       src.cont = IV.container(1, 1, '', 'chest');
-      K.send({ t: 'ctake', id });
+      K.send({ t: 'ctake', id, a: GM.area });
     };
     K.handlers.ctake = function (m, from) {
-      if (K.role !== 'host') return;
+      if (K.role !== 'host' || away(m)) return;
       const src = find(m.id);
       if (!src || src.taken) { K.send({ t: 'cgive', id: m.id, it: [] }, from); return; }
       ensure(src);
@@ -155,7 +157,7 @@
       src.cont = IV.container(+c[0] || 4, +c[1] || 3, typeof c[2] === 'string' ? c[2] : '', 'chest'); src.cont.items = items;
       spill0.call(GM, src);
     };
-    const release = () => { if (!hold) return; const h = hold; hold = null; if (K.role === 'host') unlock(h.id); else K.send({ t: 'cclose', id: h.id }); };
+    const release = () => { if (!hold) return; const h = hold; hold = null; if (K.role === 'host') unlock(h.id); else K.send({ t: 'cclose', id: h.id, a: GM.area }); };
 
     const open0 = UIV.open, close0 = UIV.close;
     UIV.open = function (cont, src) {
@@ -164,16 +166,17 @@
       if (K.role === 'host') {
         if (locks[id] !== undefined) { K.msg('仲間が漁っています'); return; }
         locks[id] = 0; hold = { id, cont, src };
-        K.send({ t: 'cs', id, d: snap(cont) });
+        K.send({ t: 'cs', id, d: snap(cont), a: GM.area });
         open0.call(UIV, cont, src);
         if (!UIV.isOpen()) release();
         return;
       }
       pending = { id, src };
-      K.send({ t: 'copen', id });
+      K.send({ t: 'copen', id, a: GM.area });
     };
     UIV.close = function () { const was = UIV.isOpen(); const r = close0.apply(UIV, arguments); if (was) release(); return r; };
     K.handlers.copen = function (m, from) {
+      if (away(m)) return;
       const src = find(m.id);
       if (!src) { K.send({ t: 'cdata', id: m.id, gone: 1 }, from); return; }
       ensure(src, m.id);
@@ -181,7 +184,7 @@
       locks[m.id] = from;
       const d = snap(src.cont);
       K.send({ t: 'cdata', id: m.id, ok: 1, d }, from);
-      for (const o of K.players.keys()) if (o && o !== from) K.send({ t: 'cs', id: m.id, d }, o);
+      for (const o of K.players.keys()) if (o && o !== from) K.send({ t: 'cs', id: m.id, d, a: GM.area }, o);
     };
     K.handlers.cdata = function (m) {
       const pd = pending; pending = null;
@@ -197,14 +200,14 @@
     };
     // what the one holding it did, and the state of a container somebody opened
     K.handlers.cs = K.handlers.cset = function (m, from) {
-      if (!(hold && hold.id === m.id)) { const src = find(m.id); if (src) apply(src, m.id, m.d); if (m.id === 'h' + K.id && K.role !== 'host') boxHeld = true; }
+      if (!away(m) && !(hold && hold.id === m.id)) { const src = find(m.id); if (src) apply(src, m.id, m.d); if (m.id === 'h' + K.id && K.role !== 'host') boxHeld = true; }
       if (K.role === 'host') K.relay(m, from);
     };
-    K.handlers.cclose = function (m, from) { if (locks[m.id] === from) unlock(m.id); };
+    K.handlers.cclose = function (m, from) { if (!away(m) && locks[m.id] === from) unlock(m.id); };
     const ch = IV.changed;
     IV.changed = function (c) {
       const r = ch.apply(IV, arguments);
-      if (K.live && hold && c === hold.cont) K.send({ t: 'cset', id: hold.id, d: snap(hold.cont) });
+      if (K.live && hold && c === hold.cont) K.send({ t: 'cset', id: hold.id, d: snap(hold.cont), a: GM.area });
       return r;
     };
     const ol = K.onLeave;
@@ -212,9 +215,10 @@
 
     // a newcomer is told how the area stands
     K.catchUp = function (to) {
-      G.world.interactables.forEach((it, i) => { if (it.type === 'chest' && it.opened && it.cont) K.send({ t: 'cs', id: 'c' + i, d: snap(it.cont) }, to); });
+      if (K._chn && K._chn.w === G.world) for (const c of K._chn.l) K.send(c, to); // (the chests events set down here first, in order: host.js chestOut)
+      G.world.interactables.forEach((it, i) => { if (it.type === 'chest' && it.opened && it.cont) K.send({ t: 'cs', id: 'c' + i, d: snap(it.cont), a: GM.area }, to); else if (it.type === 'chest' && it.trap && it.opened) K.send({ t: 'co', i, a: GM.area }, to); }); // (a trapped one already sprung: shut on a newcomer's screen it could be sprung again)
       if (G.Haul) for (const b of G.Haul.boxes) if (b.owner !== undefined && b.cont.items.length) K.send({ t: 'hb', o: b.owner, a: GM.area, p: G.Haul.boxAt(b), d: snap(b.cont) }, to);
-      for (const gr of IV.ground) if (gr.gid) K.send({ t: 'gd', gid: gr.gid, it: IV.ser(gr.it), p: K.vec(gr.g.position) }, to);
+      for (const gr of IV.ground) if (gr.gid) K.send({ t: 'gd', gid: gr.gid, it: IV.ser(gr.it), p: K.vec(gr.g.position), a: GM.area }, to);
       (G.Strata.doors || []).forEach((d, i) => { if (d.state !== (d.s0 || 'closed')) K.send({ t: 'dr', i, s: d.state, a: GM.area }, to); }); // (a crypt gate starts open)
       if (G.Gim && G.Gim.list.some((g) => g.used)) K.send({ t: 'gms', u: G.Gim.save(), a: GM.area }, to);
       G.world.destructibles.forEach((d, i) => { if (!d.alive) K.send({ t: 'ds', i, a: GM.area }, to); });
@@ -230,7 +234,7 @@
       if (K.live && !K._net && IV.ground.length > n) {
         const gr = IV.ground[IV.ground.length - 1];
         gr.gid = K.id * 1e6 + gidN++;
-        K.send({ t: 'gd', gid: gr.gid, it: IV.ser(gr.it), p: K.vec(gr.g.position) });
+        K.send({ t: 'gd', gid: gr.gid, it: IV.ser(gr.it), p: K.vec(gr.g.position), a: GM.area });
       }
       return r;
     };
@@ -242,6 +246,7 @@
     K.handlers.gd = function (m, from) {
       const p = K.v3(m.p);
       if (!G.world || !p || !m.it) return;
+      if (away(m)) { if (K.role === 'host') K.relay(m, from); return; }
       K._net = true;
       try {
         dg.call(IV, IV.de(m.it), p.clone());
@@ -303,11 +308,11 @@
       if (d.explosive) { const dd = P.pos.distanceTo(d.pos); if (dd < 4) C.damagePlayer(25 * (1 - dd / 4), { src: 'explosion', pos: d.pos }); }
     };
     const trap = G.Areas.springTrap;
-    G.Areas.springTrap = function (it) { const i = G.world.interactables.indexOf(it); if (K.live && i >= 0) K.send({ t: 'co', i, a: GM.area }); return trap.call(G.Areas, it); };
+    G.Areas.springTrap = function (it) { const i = G.world.interactables.indexOf(it); if (K.role === 'host') it._sprung = true; if (K.live && i >= 0) K.send({ t: 'co', i, a: GM.area }); return trap.call(G.Areas, it); };
     K.handlers.co = function (m, from) {
       if (K.role === 'host') K.relay(m, from);
       if (m.a !== GM.area) return;
-      const it = G.world.interactables[m.i]; if (it) { it.opened = true; if (it.openAnim === undefined) it.openAnim = 0; }
+      const it = G.world.interactables[m.i]; if (it) { it.opened = true; if (it.openAnim === undefined) it.openAnim = 0; if (it.trap && it.mesh) it.mesh.visible = false; }
     };
 
     // ---------------- the fields' devices (gimmick.js): whoever sets one off, it goes off on every screen ----------------
@@ -722,12 +727,13 @@
     K.handlers.hall = function () { if (G.world) hallOpen(G.world); };
     K.handlers.at = function (m, from) {
       const rp = K.players.get(from); if (!rp) return;
+      if (m.a !== undefined && m.a !== GM.area) return; // (a word from the area before, come after the host moved on: its gates are not these)
       rp.at = m.k;
-      if (K.role === 'host') { K.relay({ t: 'at', k: m.k, i: from }, from); announce(rp); }
+      if (K.role === 'host') { K.relay({ t: 'at', k: m.k, i: from, a: GM.area }, from); announce(rp); }
     };
     // a relayed presence carries who it is about
     const at0 = K.handlers.at;
-    K.handlers.at = function (m, from) { if (m.i !== undefined && K.role === 'guest') { const rp = K.players.get(m.i); if (rp) rp.at = m.k; return; } at0(m, from); };
+    K.handlers.at = function (m, from) { if (m.i !== undefined && K.role === 'guest') { if (m.a !== undefined && m.a !== GM.area) return; const rp = K.players.get(m.i); if (rp) rp.at = m.k; return; } at0(m, from); };
     K.handlers.gn = function (m) { K.msg(m.x); };
     const announce = (rp) => {
       const live = standing(), n = live.filter((p) => p.at).length;
@@ -757,7 +763,7 @@
       if (want && want !== 'hall' && G.Tome && G.Tome.gate()) want = null;
       if (want !== at) {
         at = want; if (me) me.at = at;
-        K.send({ t: 'at', k: at });
+        K.send({ t: 'at', k: at, a: GM.area });
         if (K.role === 'host' && me) announce(me);
       }
       // (standing in a gate while the others are not all in it: measured, runclock.js)

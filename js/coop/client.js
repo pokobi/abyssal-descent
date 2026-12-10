@@ -49,7 +49,7 @@
     // (the objective is tamed below, so the game calls this in its place every frame: the ritual's look runs here)
     G.Tutorial.update = function (dt) { try { guestRitual(dt); } catch (e) { console.error(e); } };
     const trap = G.Areas.springTrap;
-    G.Areas.springTrap = function (it) { K.send({ t: 'trap', p: K.vec(it.pos) }); return trap.call(G.Areas, it); };
+    G.Areas.springTrap = function (it) { K.send({ t: 'trap', p: K.vec(it.pos), i: G.world.interactables.indexOf(it), a: GM.area }); return trap.call(G.Areas, it); };
     // ---------------- what your choice at an event brings into the world (areas.js AR.EVENTS, rooms2.js) ----------------
     // What it does to you (coins, health, boons, things carried) is done here. Foes it calls up and the ambush's reward are asked of the host,
     // which brings them round you (host.js evw); a chest it sets down is asked of the host too and comes to everyone alike (chq / chn below).
@@ -538,8 +538,19 @@
         if (p.alive && !s[0] && b.constructs) { const c = b.constructs.find((q) => q.p === p); if (c) { try { b.constructBroken(c); } catch (e) { console.error(e); } } }
         p.alive = !!s[0]; p.untargetable = !!s[1]; const inv = !!s[2]; p.isInvuln = () => inv; p.invuln = false;
         if (p.shield !== undefined) p.shield = s[5];
-        { const d = Object.getOwnPropertyDescriptor(p, 'hp'); if (d && d.writable) { p.hp = s[3]; p.maxHp = s[4]; } }
+        { const d = Object.getOwnPropertyDescriptor(p, 'hp'); if (d && d.writable) { p.hp = s[3]; p.maxHp = s[4]; } else if (b.K) { const q = b.K.find((x) => x.part === p); if (q) { q.hp = s[3]; q.maxHp = s[4]; } } }
       });
+      // the twin knights (bosses2.js): their health lives on the knights, and their fall, their rise and the link between them are the host's
+      if (b.K && m.kn) {
+        b.linked = !!m.lk;
+        b.K.forEach((q, i) => {
+          const s = m.kn[i]; if (!s) return;
+          const dn = !!s[0];
+          if (dn !== q.down) G.ui.toast(dn ? `${q.name}が膝をついた！` : `${q.name}が蘇った…！`, dn ? 'good' : 'warn');
+          q.down = dn; q.reviveT = s[1]; q.enraged = !!s[2];
+          if (q.glowM) q.glowM.emissiveIntensity = dn ? 1 : 3;
+        });
+      }
     };
     // the last guardian's set pieces run from its own code here, on your own character, where the host says they happen
     K.handlers.bg = function (m) {

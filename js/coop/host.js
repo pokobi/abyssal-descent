@@ -202,6 +202,7 @@
       const k = K.hpScale();
       b.maxHp *= k; b.hp = b.maxHp;
       for (const p of b.parts) if (Object.getOwnPropertyDescriptor(p, 'hp').writable) { p.maxHp = (p.maxHp || 0) * k; p.hp = (p.hp || 0) * k; }
+      // (the twin knights keep their health on b.K[i].hp/maxHp, not on the parts; the guests take both from each snapshot's part rows, so scaling them here is enough)
       b.parts.forEach((p, i) => { p._nid = -(i + 1); });
       K.bossNodes = K.nodesOf(b);
       K._bossLast = [];
@@ -331,7 +332,8 @@
     // A chest an event sets down (GM.spawnChestNear) goes up on every side alike, at the same place in the world's list (what chests are
     // known by, sync.js); one a guest's choice sets down is asked for (chq) and set down here where that guest found room for it.
     const pch = G.Props.chest, scn = GM.spawnChestNear;
-    const chestOut = (a) => K.send({ t: 'chn', a, i: G.world.interactables.length - 1, ar: GM.area });
+    // (kept for this area: one who comes in later builds the area afresh and is told them again, in order, before the chests' state - sync.js catchUp)
+    const chestOut = (a) => { const c = { t: 'chn', a, i: G.world.interactables.length - 1, ar: GM.area }; if (!K._chn || K._chn.w !== G.world) K._chn = { w: G.world, l: [] }; K._chn.l.push(c); K.send(c); };
     GM.spawnChestNear = function (tier) {
       if (!K.live) return scn.call(GM, tier);
       let at = null, p0 = null;
@@ -471,7 +473,21 @@
         if (fz !== undefined) e._elFrozen = !!fz;
       }
     };
-    K.handlers.trap = function (m) { const d = G.ENEMY_BY_ID.mimic_trap; if (d) GM.spawnEnemy({ def: d, at: { x: m.p[0], y: m.p[1], z: m.p[2] } }); };
+    // a trapped chest a guest opened: the same mimic as solo's (areas.js, not yet wrapped by sync.js here), once per chest, whoever came first
+    const trap0 = G.Areas.springTrap;
+    K.handlers.trap = function (m) {
+      if (m.a !== undefined && m.a !== GM.area) return;
+      if (m.i !== undefined) {
+        const it = G.world.interactables[m.i];
+        if (!it || !it.trap || it._sprung) return;
+        it._sprung = true; it.opened = true;
+        // (the opener's own screen shakes and says so; here it only comes out)
+        const sh = P.addShake, ts = G.ui.toast; P.addShake = () => {}; G.ui.toast = () => {};
+        try { trap0.call(G.Areas, it); } finally { P.addShake = sh; G.ui.toast = ts; }
+        return;
+      }
+      const d = G.ENEMY_BY_ID.mimic_trap; if (d) GM.spawnEnemy({ def: d, at: { x: m.p[0], y: m.p[1], z: m.p[2] } }); // (an older guest's word: no chest named)
+    };
     K.onLeave = function () { if (GM.run) checkWipe(); };
 
     // ---------------- what is sent, and how often ----------------
@@ -622,7 +638,8 @@
       if (b.holes) for (const h of b.holes) if (!h._sent) { h._sent = true; K.send({ t: 'bhl', c: K.vec(h.c) }); }
       K.send({ t: 'b', pa: b.phase, cs: b.constructs ? b.constructs.map((c) => [b.parts.indexOf(c.p), r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]) : undefined, hp: Math.round(b.hp), sh: Math.round(b.shield || 0), mxs: Math.round(b.maxShield || 0), pos: K.vec(b.pos), yaw: r2(b.yaw), ph: b.phaseText ? b.phaseText() : '', nodes, parts,
         dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0,
-        st: typeof b.state === 'string' ? b.state : '', tl: BS.terrain && G.world.final ? scan(BS.terrain.tiles()) : undefined, sg: b.stg ? scan(b.stg.segs) : undefined });
+        lk: b.K ? (b.linked ? 1 : 0) : undefined, kn: b.K ? b.K.map((q) => [q.down ? 1 : 0, r2(q.reviveT || 0), q.enraged ? 1 : 0]) : undefined,
+        st: typeof b.state === 'string' ? b.state : '', tl:BS.terrain && G.world.final ? scan(BS.terrain.tiles()) : undefined, sg: b.stg ? scan(b.stg.segs) : undefined });
     };
     // the objective panel as it stands here (rs: the last foes are being pointed at, enemies.js E.restSet - a guest's page runs no waves to tell)
     function objSnap() {

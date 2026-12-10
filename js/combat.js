@@ -73,12 +73,13 @@
   C.ultReduce = function (s) { const u = P.skills[0]; if (u && u.def.ult && u.cd > 0) u.cd = Math.max(0, u.cd - s); };
   C.refill = function (frac, silent) {
     const w = P.weapon; if (!w) return;
+    if (G.weapons.isHeat(w)) return G.weapons.heatVent(w, frac); // (無尽 has no magazine: the share of one put back is that share of its heat taken off)
     const max = G.weapons.stats(w).mag;
     w.magAcc = (w.magAcc || 0) + frac * max;
     const add = Math.floor(w.magAcc);
     if (add > 0) { w.magAcc -= add; w.mag = Math.min(max, w.mag + add); }
   };
-  C.refillN = function (n) { const w = P.weapon; if (!w) return; w.mag = Math.min(G.weapons.stats(w).mag, w.mag + n); };
+  C.refillN = function (n) { const w = P.weapon; if (!w) return; if (G.weapons.isHeat(w)) return G.weapons.heatVent(w, G.weapons.heatOfRounds(w, n)); w.mag = Math.min(G.weapons.stats(w).mag, w.mag + n); };
   C.finishReload = function () { const w = P.weapon; if (w && w.reloading) w.reloadT = 0.001; };
   C.inRadius = (pos, r) => G.enemies.inRadius(pos, r);
   C.nearest = (pos, r, excl) => G.enemies.nearest(pos, r, excl);

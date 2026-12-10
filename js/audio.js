@@ -2180,7 +2180,7 @@
     for (let j = 0; j < n; j++) { L[i0 + j] += x[j] * k; R[i0 + j] += x[j] * k; }
   }
   // each sound's level (so that it stands as loud against the rest as the old one did)
-  const BV = { hurt: 0.48, heal: 0.038, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
+  const BV = { hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
     timeIn: 0.7, timeOut: 0.335, timeTick: 0.16, tick: 0.215, duel: 0.33 };
   // (a landing's level by what is underfoot and how far it fell: light, middling, heavy)
   const LANDG = { stone: [0.75, 0.85, 0.85], wood: [0.98, 0.93, 0.78], grass: [0.74, 0.76, 0.74], ice: [0.8, 0.9, 0.85], metal: [1, 1.3, 1.15] };
@@ -2200,6 +2200,14 @@
         breathIn(L, R, 0, vr(0.5, 0.1), 0.8, false, sr); slideIn(L, R, at(0.05), 450, 260, 0.35, 1, 0, sr);
         thudIn(L, R, at(0.4), 500, 0.06, 0.9, sr); lowIn(L, R, at(0.4), vr(110, 0.08), 70, 0.08, 0.35, sr); breathIn(L, R, at(0.5), 0.24, 0.35, true, sr);
       }, BV.heal, null, 0.3, undefined, 4500);
+    },
+    // the blood up after a kill (突撃兵 血の昂り): a sharp breath drawn in, a buckle pulled tight twice - the second a fifth higher and brighter
+    rush() {
+      fxPlay('rushUp', 3, 0.7, (L, R, sr, at) => {
+        breathIn(L, R, 0, 0.26, 0.3, false, sr); slideIn(L, R, at(0.02), 320, 900, 0.24, 0.5, 0, sr);
+        knockIn(L, R, at(0.1), vr(420, 0.05), 0.7, 0, sr); ringIn(L, R, at(0.1), [[vr(830, 0.03), 0.5, 0.16], [vr(1900, 0.03), 0.3, 0.12]], 0.7, 0.4, 0, sr);
+        knockIn(L, R, at(0.2), vr(620, 0.05), 0.9, 0, sr); ringIn(L, R, at(0.2), [[vr(1245, 0.03), 0.5, 0.3], [vr(2850, 0.03), 0.35, 0.22], [vr(4300, 0.03), 0.15, 0.14]], 0.9, 0.5, 0, sr);
+      }, BV.rush, null, 0.1);
     },
     // a draught: the flask's lip at the teeth, then gulps (each a wet knock and the throat's low swallow)
     drink() {
@@ -2295,6 +2303,13 @@
     const t = ctx.currentTime, out = dest(null, 0); out.gain.value = 0.6 * strength;
     tn({ t, f0: 60, f1: 40, d: 0.12, g: 0.9, to: out, lp: 150 });
     tn({ t: t + 0.18, f0: 55, f1: 38, d: 0.1, g: 0.6, to: out, lp: 150 });
+  };
+  // 血の昂り (突撃兵): the cue that the kill's haste is on - two short rising notes
+  A.rush = function () {
+    if (!ctx) return;
+    if (NEW()) { SN.rush(); return; }
+    const t = ctx.currentTime, out = dest(null, 0.2); out.gain.value = 0.4;
+    tn({ t, f0: 520, f1: 780, d: 0.12, g: 0.06, to: out }); tn({ t: t + 0.1, f0: 780, f1: 1170, d: 0.2, g: 0.07, to: out });
   };
   A.heal = function () {
     if (!ctx || smp('heal', null, 0.5, 1, 0.4)) return;
@@ -4234,7 +4249,7 @@
     sndPrepped = true;
     const asks = [() => SN.hurt(10), () => SN.jump()];
     for (const s of ['stone', 'wood', 'grass', 'ice', 'metal']) for (const k of [0.2, 0.5, 0.9]) asks.push(() => SN.land(k, s));
-    asks.push(() => SN.heal(), () => SN.ok(), () => SN.clear(), () => SN.level(), () => SN.timeIn(0), () => SN.timeOut(0), () => SN.timeTick(0),
+    asks.push(() => SN.heal(), () => SN.rush(), () => SN.ok(), () => SN.clear(), () => SN.level(), () => SN.timeIn(0), () => SN.timeOut(0), () => SN.timeTick(0),
       () => SN.invulnOn(), () => SN.invulnHum(), () => SN.invulnOff());
     for (const k of [0, 1 / 3, 2 / 3, 1]) asks.push(() => SN.invulnTick(k));
     for (const k of [0, 1, 2, 3, 4]) asks.push(() => SN.focus(k));
@@ -4695,6 +4710,43 @@
       tn({ t: t + 0.02, f0: Math.min(160, f), f1: Math.min(160, f) * 0.8, d: 0.35, g: 0.08, to: out, type: 'sine' });
       return;
     }
+    if (kind === 'heat') {
+      // 無尽's heat (weapons.js W.HEAT, mythic_stage.js MS.heatEvent): o.stage 'over' - the moment it overheats: steam forced out of the
+      // hot metal with a rush, the barrel ringing, then ticking as it gives; 'ready' - cooled, its action shut again with a hard latch;
+      // 'cool' - let go and cold, a small tick of the metal settling; 'deny' - a pull while it is locked: a short hiss
+      const st = o.stage;
+      if (st === 'over') {
+        if (!voice(2, null, true)) return;
+        const out = dest(null, 0.5); out.gain.value = 0.7;
+        nz({ t, buf: 'white', f: [['highpass', 2200], ['lowpass', 9000, 0.7, 4200, 1.4]], g: 0.32, a: 0.012, d: 1.5, to: out });
+        nz({ t: t + 0.02, buf: 'pink', f: [['bandpass', 1500, 0.8, 700, 1.1]], g: 0.2, a: 0.03, d: 1.1, to: out });
+        ringOf(t, out, 0.55, 1.3, 590);
+        tn({ t, f0: 110, f1: 70, d: 0.35, g: 0.2, to: out, type: 'sine' });
+        strike(t + 0.25, out, [[1850, 0.07, 0.06], [3900, 0.03, 0.04]], { g: 0.025, hp: 2600, at: [0, 0.31, 0.74, 1.2, 1.75], lv: [1, 0.8, 0.6, 0.45, 0.3] });
+        return;
+      }
+      if (st === 'ready') {
+        if (!voice(0.6)) return;
+        const out = dest(null, 0.25); out.gain.value = 0.55;
+        scrape(t, out, 900, 1700, 0.09, 0.12, { buf: 'pink', q: 1.4, rough: 0.6 });
+        strike(t + 0.09, out, [[1350, 0.2, 0.1], [2950, 0.1, 0.07]], { g: 0.08, hp: 1800 });
+        nz({ t: t + 0.09, buf: 'brown', f: [['lowpass', 700]], g: 0.25, a: 0.002, d: 0.08, to: out });
+        return;
+      }
+      if (st === 'cool') {
+        if (!voice(0.4)) return;
+        const out = dest(null, 0.2); out.gain.value = 0.35;
+        strike(t, out, [[2650, 0.06, 0.16], [4150, 0.03, 0.1]], { g: 0.02, hp: 3000, at: [0, 0.22], lv: [1, 0.5] });
+        return;
+      }
+      if (st === 'deny') {
+        if (!voice(0.35)) return;
+        const out = dest(null, 0.2); out.gain.value = 0.4;
+        nz({ t, buf: 'white', f: [['highpass', 3200], ['lowpass', 8000]], g: 0.16, a: 0.01, d: 0.26, to: out });
+        return;
+      }
+      return;
+    }
     if (kind === 'shot') {
       if (!voice(0.4, 'gun')) return;
       const out = dest(pos || null, 0.2); out.gain.value = 0.3;
@@ -4703,7 +4755,15 @@
         case 'air': for (const dl of [0.11, 0.23]) nz({ t: t + dl, buf: 'pink', f: [['bandpass', 700, 0.8], ['lowpass', 1800]], g: 0.14 / (dl * 6), a: 0.005, d: 0.18, to: out }); break;
         case 'void': nz({ t, buf: 'brown', f: [['lowpass', 260, 0.9, 60, 0.4]], g: 0.4, a: 0.004, d: 0.4, to: out }); tn({ t, f0: f, f1: f * 0.6, d: 0.35, g: 0.18, to: out, type: 'sine' }); break;
         case 'buzz': tn({ t, f0: f, f1: f * 1.04, d: 0.12, g: 0.05, to: out, type: 'sawtooth', lp: 1400 }); break;
-        case 'heat': tn({ t, f0: f + (o.heat || 0) * 500, f1: f + (o.heat || 0) * 520, d: 0.1, g: 0.03 + (o.heat || 0) * 0.04, to: out, type: 'triangle', lp: 3000 }); break;
+        case 'heat': {
+          // 無尽: a whine that climbs with the heat; past half of it the barrel groans under each round, and near the top the hot
+          // metal creaks and ticks as it gives (weapons.js W.HEAT)
+          const h = o.heat || 0;
+          tn({ t, f0: f + h * 500, f1: f + h * 520, d: 0.1, g: 0.03 + h * 0.04, to: out, type: 'triangle', lp: 3000 });
+          if (h > 0.5) tn({ t, f0: 92 + h * 46, f1: (92 + h * 46) * 0.96, d: 0.14, a: 0.01, g: 0.05 * (h - 0.5) * 2, to: out, type: 'sawtooth', lp: 620 });
+          if (h > 0.65 && Math.random() < (h - 0.65) * 1.6) strike(t + 0.03 + Math.random() * 0.05, out, [[1500 + Math.random() * 700, 0.07 * h, 0.07], [3300 + Math.random() * 900, 0.03 * h, 0.04]], { g: 0.03, hp: 2600 });
+          break;
+        }
         case 'glass': tn({ t, f0: f, f1: f * 0.995, d: 0.25, g: 0.04, to: out, type: 'sine' }); break;
         case 'water': nz({ t, buf: 'pink', f: [['bandpass', 600, 0.9, 1300, 0.2]], g: 0.18, a: 0.01, d: 0.22, to: out }); break;
         case 'crack': nz({ t, buf: 'white', f: [['highpass', 2800]], g: 0.12, a: 0.001, d: 0.05, to: out }); nz({ t: t + 0.03, buf: 'white', f: [['highpass', 3600]], g: 0.07, a: 0.001, d: 0.04, to: out }); break;

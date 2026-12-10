@@ -107,6 +107,9 @@ html.m #hud-br { right: calc(var(--u) * 10 + env(safe-area-inset-right, 0px)); b
 html.m #hud-br > * { zoom: 0.62; }
 html.m #weapon-info { min-width: 0; padding: 6px 10px; }
 html.m #ammo { font-size: 30px; }
+html.m #heat-gauge { height: 33px; gap: 6px; }
+html.m #heat-gauge .hg-bar { width: 112px; height: 11px; }
+html.m #heat-gauge .hg-s { font-size: 16px; min-width: 38px; }
 html.m .wslot { pointer-events: auto; padding: 8px 12px; touch-action: none; }
 /* skills / items along the bottom */
 html.m #ability-row, html.m #item-row { gap: calc(var(--u) * 6); }

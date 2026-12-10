@@ -51,8 +51,8 @@
     const tiles = [
       tile('ダメージ', dv(s.dmg * dmgMul, d.dmg, { mid: s0.dmg }) + (s.pellets > 1 ? `<span class="sx">×${s.pellets}</span>` : '')),
       tile('連射', dv(s.rpm, d.rpm, { unit: '/分', dec: 0, mid: s0.rpm })),
-      tile('装弾数', dv(s.mag, d.mag, { dec: 0, mid: s0.mag })),
-      tile('リロード', dv(s.reload, d.reload, { unit: '秒', lowerBetter: true, mid: s0.reload })),
+      ...(G.heatGun(d) ? [tile('過熱まで', `<b class="sv">${G.weapons.heatText().fill}</b>`), tile('過熱で停止', `<b class="sv">${G.weapons.heatText().lock}</b>`)] // (無尽: no magazine, no reload)
+        : [tile('装弾数', dv(s.mag, d.mag, { dec: 0, mid: s0.mag })), tile('リロード', dv(s.reload, d.reload, { unit: '秒', lowerBetter: true, mid: s0.reload }))]),
       tile('射程', dv(s.range, d.range, { unit: 'm', dec: 0, mid: s0.range })),
       tile('会心率', dv(crit * 100, B.critChance * 100, { unit: '%', dec: 0, abs: true, mid: (B.critChance + (s0.critChance || 0)) * 100 })),
       tile('会心ダメージ', dv((st.critMul - 1) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true, mid: (B.critMul - 1) * 100 })),

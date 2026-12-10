@@ -230,8 +230,8 @@
       html += bar('💥', 'ダメージ', s.dmg * (s.pellets || 1), 320, Math.round(s.dmg) + (s.pellets > 1 ? '×' + s.pellets : ''));
       html += bar('🔁', '連射 (RPM)', s.rpm, 1500);
       html += bar('📊', 'DPS', s.dmg * (s.pellets || 1) * s.rpm / 60, 450);
-      html += bar('📦', '装弾数', s.mag, 250);
-      html += bar('♻️', 'リロード', 6 - s.reload, 6, s.reload.toFixed(1) + 's');
+      if (G.heatGun(s)) { const ht = G.weapons.heatText(); html += bar('🔥', '過熱まで', G.weapons.HEAT.FILL, 15, ht.fill) + bar('♻️', '過熱で停止', 6 - G.weapons.HEAT.LOCK, 6, ht.lock); } // (無尽: no magazine, no reload)
+      else { html += bar('📦', '装弾数', s.mag, 250); html += bar('♻️', 'リロード', 6 - s.reload, 6, s.reload.toFixed(1) + 's'); }
       html += bar('🎯', '精度', 8 - s.spread, 8, s.spread.toFixed(1) + '°');
       html += bar('📏', '射程', s.range, 250, s.range + 'm');
       html += bar('🔭', '倍率', s.zoom, 4.5, '×' + s.zoom.toFixed(2));

@@ -2582,7 +2582,7 @@
       // the gun on the shelf as you would hold it: your own stats on it, the same as the one in your hand (not its bare numbers)
       // (the numbers come from weapons.js gunView, the same as the inventory and status screens)
       const sh = G.weapons.gunView({ id: ob.id, def: ob, atts: {}, ver: 0 });
-      stats = cmp('💥ダメージ', sh.shot, cur.shot, (v) => Math.round(v)) + cmp('🔁連射', sh.rpm, cur.rpm, (v) => Math.round(v)) + cmp('📊DPS', sh.dps, cur.dps, (v) => Math.round(v)) + cmp('📦装弾数', sh.mag, cur.mag, (v) => v) + cmp('♻️リロード', sh.reload, cur.reload, (v) => v.toFixed(1) + 's', 'low') + cmp('🎯拡散', sh.spread, cur.spread, (v) => v.toFixed(1) + '°', 'low');
+      stats = cmp('💥ダメージ', sh.shot, cur.shot, (v) => Math.round(v)) + cmp('🔁連射', sh.rpm, cur.rpm, (v) => Math.round(v)) + cmp('📊DPS', sh.dps, cur.dps, (v) => Math.round(v)) + (G.heatGun(ob) ? `<div>🔥過熱まで <b>${G.weapons.heatText().fill}</b> · 過熱で停止 <b>${G.weapons.heatText().lock}</b></div>` : G.heatGun(P.weapon) ? `<div>📦装弾数 <b>${sh.mag}</b></div><div>♻️リロード <b>${sh.reload.toFixed(1)}s</b></div>` : cmp('📦装弾数', sh.mag, cur.mag, (v) => v) + cmp('♻️リロード', sh.reload, cur.reload, (v) => v.toFixed(1) + 's', 'low')) + cmp('🎯拡散', sh.spread, cur.spread, (v) => v.toFixed(1) + '°', 'low');
       if (G.traitInfo(ob)) { const t = G.traitInfo(ob); note += `${t.icon} ${t.name}: ${t.desc}　`; }
       if (P.weapons.length >= P.stats.weaponSlots) note += '⚠ 武器スロット満杯：購入時に交換する武器を選択（旧武器は下取り）';
     } else if (o.kind === 'melee') {

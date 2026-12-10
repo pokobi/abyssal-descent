@@ -171,6 +171,22 @@ button { font-family: inherit; }
 #gl-round .gl-c { font-weight: 900; font-size: 16px; font-variant-numeric: tabular-nums; color: #f1d79b; min-width: 30px; text-align: right; }
 #gl-round.none .gl-c, #gl-round.none .gl-n { color: #ff6a4d; }
 #gl-round.none .ic { opacity: 0.45; filter: grayscale(1); }
+/* 無尽's heat in place of the rounds (ui.js UI.heatHud), as tall as the count it stands for; and its arc by the crosshair */
+#heat-gauge { display: flex; justify-content: flex-end; align-items: center; gap: 8px; height: 42px; }
+#heat-gauge .hg-l { font-size: 11px; letter-spacing: 0.14em; color: var(--dim); border: 1px solid rgba(241,215,155,0.3); border-radius: 3px; padding: 0 5px; }
+#heat-gauge .hg-bar { position: relative; width: 150px; height: 12px; background: rgba(0,0,0,0.5); border: 1px solid rgba(241,215,155,0.35); border-radius: 2px; overflow: hidden; }
+#heat-gauge .hg-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #e8c070; }
+#heat-gauge .hg-s { font-size: 18px; font-weight: 900; letter-spacing: 0.12em; color: #ff7a4a; min-width: 44px; text-align: left; }
+#heat-gauge.hot .hg-bar { border-color: rgba(255,96,52,0.85); box-shadow: 0 0 8px rgba(255,70,40,0.55); }
+#heat-gauge.over .hg-bar { border-color: #ffd8b0; box-shadow: 0 0 10px rgba(255,200,150,0.75); }
+#heat-gauge.over .hg-bar i { background: linear-gradient(90deg, #ff5a28, #fff2dc); }
+#heat-gauge.over .hg-s { text-shadow: 0 0 8px rgba(255,90,40,0.85); animation: pulse .3s infinite alternate; }
+#heat-arc { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+#heat-arc svg { width: 100%; height: 100%; overflow: visible; }
+#heat-arc path { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+#heat-arc .ha-t { stroke: rgba(0,0,0,0.4); }
+#heat-arc .ha-f { stroke: #e8c070; stroke-dasharray: 0 100; filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.9)); }
+#heat-arc.over .ha-f { stroke: #fff0dc; animation: pulse .3s infinite alternate; }
 #reload-bar { height: 3px; background: rgba(255,255,255,0.1); margin-top: 4px; opacity: 0; }
 #reload-bar div { height: 100%; width: 0; background: var(--gold); }
 
@@ -2275,6 +2291,10 @@ html.m .pk-cards { flex-direction: column; gap: 12px; padding: 12px; } html.m .c
 @keyframes hpRush { 0% { filter: brightness(2.4) saturate(1.5); } 100% { filter: none; } }
 #rush-veil { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0; box-shadow: inset 0 0 140px rgba(230,30,50,0.6), inset 0 0 40px rgba(255,60,80,0.35); }
 #rush-veil.kick { animation: rushKick .5s ease-out; }
+/* the moment 血の昂り comes on: the whole view washed green, more at its edge, gone in half a second */
+#rush-green { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0; background: radial-gradient(ellipse at center, rgba(80,220,110,0.06) 0%, rgba(70,210,100,0.1) 55%, rgba(50,190,80,0.3) 100%); }
+#rush-green.kick { animation: rushGreen .5s ease-out; }
+@keyframes rushGreen { 0% { opacity: 1; } 30% { opacity: 0.85; } 100% { opacity: 0; } }
 @keyframes rushKick { 0% { opacity: 1; } 100% { opacity: 0.4; } }
 
 /* ---- item kinds (D2) ---- */

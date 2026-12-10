@@ -51,7 +51,7 @@
   const snd = (kind, pos, o) => { try { if (G.sfx && G.sfx.mythic) G.sfx.mythic(kind, pos || null, o || {}); } catch (e) { /* a sound that cannot play is no error */ } };
 
   // what happened, for the test and the tools (MS.state)
-  const ST = { beacons: 0, reveals: 0, pickups: 0, lastPickup: null, shots: {}, procs: {}, kills: {}, swings: {}, draws: {}, inspects: {}, remote: 0, motes: 0 };
+  const ST = { beacons: 0, reveals: 0, pickups: 0, lastPickup: null, shots: {}, procs: {}, kills: {}, swings: {}, draws: {}, inspects: {}, remote: 0, motes: 0, heatEv: { over: 0, ready: 0, cool: 0, deny: 0 } };
   const bump = (o, id) => { o[id] = (o[id] || 0) + 1; };
 
   // ---------------------------------------------------------------- shaders
@@ -382,7 +382,9 @@
     // (each one's own faint warmth on the metal, breathing slowly)
     const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex && G.Tex.spr ? G.Tex.spr.soft : null, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     lamp.visible = false; lamp.renderOrder = 7; Wp.vmRoot.add(lamp);
-    vm = { add: mkSys(true), norm: mkSys(false), glow, lamp, lampT: 0, heat: 0, emitT: 0, orbitA: 0, burstT: 0 };
+    // (無尽's barrel glowing along its length as it heats, behind the muzzle's glow)
+    const barrel = [0, 1, 2].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex && G.Tex.spr ? G.Tex.spr.soft : null, color: 0xc0662a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.visible = false; s.renderOrder = 7; Wp.vmRoot.add(s); return s; });
+    vm = { add: mkSys(true), norm: mkSys(false), glow, lamp, barrel, lampT: 0, heat: 0, over: false, emitT: 0, orbitA: 0, burstT: 0 };
     return vm;
   }
   // a mote in the hands' scene; p: in vmRoot space
@@ -459,7 +461,13 @@
     drip: (dt) => { if (Math.random() < dt * 6 && at('gun', Math.random() * 0.3, 0.01)) vEmit(false, _p, _v.set(rnd(-0.004, 0.004), -0.02, 0), rnd(1.0, 1.4), 0.008, 0.012, 0x4a0e08, 0.9, 0.1, 0.6); if (Math.random() < dt * 4 && at('gun', Math.random() * 0.4, 0.02)) vEmit(true, _p, _v.set(rnd(-0.004, 0.004), -0.015, 0), rnd(0.8, 1.2), 0.006, 0.003, 0xa83a20, 1, 0.08, 0.6); },
     swarm: (dt) => { if (vm.add.list.length < 8 && Math.random() < dt * 5 && at('gun', Math.random() * 0.8, 0.05)) vEmit(true, _p, _v.set(0, 0, 0), rnd(1.4, 2.2), 0.0055, 0.0045, 0xc08a28, 0.9, 0, 2.5, 1.6); },
     ember: (dt) => { if (Math.random() < dt * 6 && at('top', Math.random() * 0.5, 0.02)) vEmit(true, _p, _v.set(rnd(-0.008, 0.008), rnd(0.03, 0.05), 0), rnd(0.8, 1.3), 0.005, 0.0015, 0xb0481a, 0.95, -0.01, 0.3, 0.05); if (Math.random() < dt * 3 && at('top', Math.random() * 0.6, 0.02)) vEmit(false, _p, _v.set(rnd(-0.005, 0.005), rnd(0.02, 0.035), 0), rnd(1.2, 1.8), 0.012, 0.035, 0x2a2624, 0.32, -0.003, 0.4); },
-    heat: (dt) => { const k = vm.heat; if (Math.random() < dt * (2 + k * 10) && at('top', Math.random() * 0.5, 0.01)) vEmit(false, _p, _v.set(rnd(-0.004, 0.004), rnd(0.04, 0.07), 0), rnd(0.6, 1.0), 0.008, 0.035, 0x8a8682, 0.12 + k * 0.28, -0.01, 0.5); },
+    // 無尽: smoke off the barrel, more the hotter it is; hot, a shimmer of the air rising off it; overheated, steam pouring off it
+    heat: (dt) => {
+      const k = vm.heat;
+      if (Math.random() < dt * (1.5 + k * k * 14) && at('top', Math.random() * 0.5, 0.01)) vEmit(false, _p, _v.set(rnd(-0.004, 0.004), rnd(0.04, 0.07), 0), rnd(0.6, 1.0), 0.008, 0.035, 0x8a8682, 0.12 + k * 0.28, -0.01, 0.5);
+      if (k > 0.55 && Math.random() < dt * (k - 0.55) * 40 && at('top', Math.random() * 0.6, 0.006)) vEmit(false, _p, _v.set(rnd(-0.006, 0.006), rnd(0.08, 0.12), rnd(-0.004, 0.004)), rnd(0.35, 0.55), 0.03, 0.05, 0xe0d8cc, 0.07, -0.02, 0.2, 0.35);
+      if (vm.over && Math.random() < dt * 30 && at('top', Math.random() * 0.55, 0.012)) vEmit(false, _p, _v.set(rnd(-0.01, 0.01), rnd(0.07, 0.12), rnd(-0.01, 0.01)), rnd(0.7, 1.1), 0.014, 0.07, 0xbab4ac, 0.34, -0.015, 0.9, 0.08);
+    },
     frost: (dt) => { if (Math.random() < dt * 7 && at('under', Math.random() * 0.7, 0.02)) vEmit(false, _p, _v.set(rnd(-0.004, 0.004), -0.018, rnd(-0.004, 0.004)), rnd(1.3, 1.9), 0.012, 0.04, 0xa8b0b8, 0.3, 0.004, 0.7); if (Math.random() < dt * 3 && at('gun', Math.random() * 0.7, 0.03)) vEmit(true, _p, _v.set(0, -0.006, 0), rnd(0.8, 1.3), 0.004, 0.003, 0xb8c2ca, 0.8, 0.004, 0.5); },
     orbit: (dt) => { vm.orbitA += dt * 1.3; if ((vm.emitT -= dt) <= 0) { vm.emitT = 0.06; for (let i = 0; i < 3; i++) { const a = vm.orbitA + i * 2.094; if (!at('top', 0.45 + Math.sin(a) * 0.4, 0)) return; _p.y += 0.03 + Math.cos(a) * 0.015; vEmit(true, _p, _v.set(0, 0, 0), 0.34, 0.006, 0.004, 0xc8a048, 0.9); } } },
     drops: (dt) => { if (Math.random() < dt * 7 && at('gun', Math.random() * 0.7, 0.008)) vEmit(false, _p, _v.set(0, -0.01, 0), rnd(0.5, 0.7), 0.006, 0.005, 0x6a8a92, 0.85, 0.5, 0); if (Math.random() < dt * 3 && at('gun', Math.random() * 0.6, 0.01)) vEmit(true, _p, _v.set(0, -0.004, 0), rnd(0.6, 0.9), 0.004, 0.003, 0x8aa4aa, 0.7, 0.2, 0.3); },
@@ -490,17 +498,17 @@
     if (id && !(G.avatar && G.avatar.tpK > 0.3) && G.game.state === 'playing') {
       const d = D[id];
       if (d.held === 'heat') {
-        const w = p.weapon, t = G.game.time;
-        const firing = w && t - (w.lastFireT ?? -9) < 0.45;
-        const target = w && w.etOn ? 1 : firing ? clamp((w.contT || 0) / 4, 0, 1) * 0.8 : 0;
-        vm.heat += (target - vm.heat) * Math.min(1, dt * (target > vm.heat ? 2.5 : 0.6));
+        // (the gun's own heat: weapons.js W.HEAT)
+        const w = p.weapon, target = w && Wp.isHeat && Wp.isHeat(w) ? clamp(w.heat || 0, 0, 1) : 0;
+        vm.heat += (target - vm.heat) * Math.min(1, dt * 10);
+        vm.over = !!(w && w.overheat > 0);
         heatW = w;
-      } else vm.heat = Math.max(0, vm.heat - dt);
+      } else { vm.heat = Math.max(0, vm.heat - dt); vm.over = false; }
       const f = HELD[d.held]; if (f) f(dt * (0.4 + 0.6 * fade));
-    } else vm.heat = Math.max(0, vm.heat - dt);
+    } else { vm.heat = Math.max(0, vm.heat - dt); vm.over = false; }
     if (id !== heldPrev) { if (heldPrev) { vm.add.list.length = 0; vm.norm.list.length = 0; } heldPrev = id; hudSet(id); }
-    // the barrel of 無尽 hot under sustained fire
-    if (vm.heat > 0.01 && id === 'y_eternal' && anchor('top', 0.05, _p)) { vm.glow.position.copy(_p); vm.glow.material.opacity = vm.heat * 0.55 * fade; vm.glow.scale.setScalar(0.045 + vm.heat * 0.05); vm.glow.visible = true; } else vm.glow.visible = false;
+    // the barrel of 無尽 hot under sustained fire: a dull red at first, brighter and redder as it heats, white-hot overheated
+    heatGlow(id === 'y_eternal' ? vm.heat : 0, vm.over, fade);
     vm.lampT += dt;
     const lk = id && id !== 'y_eternal' && id !== 'm_midas' && !(G.avatar && G.avatar.tpK > 0.3) ? (p.meleeMode ? anchor('blade', 0.35, _p) : anchor('top', 0.4, _p)) : null;
     if (lk) { const d = D[id]; vm.lamp.position.copy(_p); vm.lamp.material.color.set(d.hi); vm.lamp.material.opacity = (0.07 + 0.035 * Math.sin(vm.lampT * 1.7)) * fade; vm.lamp.scale.setScalar(p.meleeMode ? 0.16 : 0.12); vm.lamp.visible = true; } else vm.lamp.visible = false;
@@ -508,6 +516,40 @@
     if (r && cam) { const h = r.domElement.height || window.innerHeight; const k = h / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)); vm.add.mat.uniforms.uScale.value = k; vm.norm.mat.uniforms.uScale.value = k; }
     vSim(vm.add, dt, fade); vSim(vm.norm, dt, fade);
   }
+  // the colour of hot metal by its heat (0..1): dull red, red, orange-red; white-hot at the top and while it is overheated
+  const HOT = [[0, 0.42, 0.12, 0.05], [0.5, 0.78, 0.2, 0.06], [0.85, 1, 0.34, 0.1], [1, 1, 0.62, 0.34]];
+  function hotCol(k, over, out) {
+    if (over) return out.setRGB(1, 0.86, 0.7);
+    for (let i = 1; i < HOT.length; i++) { const a = HOT[i - 1], b = HOT[i]; if (k <= b[0]) { const f = (k - a[0]) / (b[0] - a[0]); return out.setRGB(a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f); } }
+    return out.setRGB(1, 0.62, 0.34);
+  }
+  function heatGlow(k, over, fade) {
+    const on = k > 0.01 && anchor('top', 0.05, _p);
+    if (on) { vm.glow.position.copy(_p); hotCol(k, over, vm.glow.material.color); vm.glow.material.opacity = Math.min(0.85, k * 0.6 + (over ? 0.25 : 0)) * fade; vm.glow.scale.setScalar(0.045 + k * 0.06); vm.glow.visible = true; } else vm.glow.visible = false;
+    for (let i = 0; i < vm.barrel.length; i++) {
+      const s = vm.barrel[i], kk = (k - 0.25 - i * 0.12) / 0.6;
+      if (on && kk > 0 && anchor('top', 0.12 + i * 0.15, _p)) { _p.y -= 0.012; s.position.copy(_p); hotCol(k, over, s.material.color); s.material.opacity = Math.min(1, kk) * (0.45 - i * 0.08) * fade; s.scale.setScalar(0.05 + k * 0.035); s.visible = true; } else s.visible = false;
+    }
+  }
+  // 無尽's heat (weapons.js W.HEAT): 'over' the moment it overheats - steam bursting off the barrel, a flash of white heat, the screen's
+  // edge hot; 'ready' its lock over; 'cool' let go and gone cold; 'deny' a pull while it is locked (a puff off the barrel). Each with its
+  // sound (audio.js mythic 'heat'). inHand: it is the gun in the hands (one cooling in the holster is not heard)
+  MS.heatEvent = function (w, kind, inHand) {
+    if (!w || !w.def || ST.heatEv[kind] === undefined) return;
+    const id = w.def.id;
+    if (kind === 'over') {
+      ST.heatEv.over++; bump(ST.procs, id);
+      snd('heat', null, { id, stage: 'over' });
+      const m = G.weapons.muzzleWorld();
+      if (vmInit()) { vm.heat = 1; vm.over = true; vBurst('steam', id); }
+      G.fx.steam(m, 14, 1.0); G.fx.flash(m, 0xffd0a0, 34, 0.25, 7); vig(0xc0662a, 0.45, 0.9);
+      return;
+    }
+    if (!inHand) return;
+    ST.heatEv[kind]++;
+    snd('heat', null, { id, stage: kind });
+    if (kind === 'deny' && vm) for (let i = 0; i < 3; i++) if (anchor('top', Math.random() * 0.3, _p)) vEmit(false, _p, _v.set(rnd(-0.01, 0.01), rnd(0.05, 0.09), 0), rnd(0.4, 0.6), 0.012, 0.045, 0xb0aca6, 0.3, -0.02, 1);
+  };
   // the weapon's name on the HUD: a frame of its own
   let hudId = undefined;
   function hudSet(id) {
@@ -573,15 +615,9 @@
         break;
       }
       case 'y_eternal': {
-        const ws = wS(w);
-        if (vm && vm.heat > 0.3 && Math.random() < vm.heat * 0.6) normP(m.clone().add(V(0, 0.05, 0)), rnd(-0.2, 0.2), rnd(0.6, 1.2), rnd(-0.2, 0.2), 0.8, 0.06, 0.35, 0x9a9690, 0.15 + vm.heat * 0.2, -0.4, 1);
-        if (w.etOn && !ws.et) {
-          // 無尽: the barrel goes red, steam bursts off it, a rising whine
-          ws.et = true; proc(id, m, { on: 1 }); vBurst('steam', id); vig(0xc0662a, 0.4, 0.8);
-          G.fx.steam(m, 10, 0.8); G.fx.flash(m, 0xc0662a, 40, 0.3, 8);
-          ringFx({ pos: P().pos.clone(), r0: 0.3, r1: 2.2, dur: 0.7, col: 0xc0662a, a: 0.8, w: 0.04 });
-        }
-        if (!w.etOn) ws.et = false;
+        // the hot barrel smokes off each round, more the hotter it is (its overheating: MS.heatEvent)
+        const h = w.heat || 0;
+        if (h > 0.3 && Math.random() < h * 0.6) normP(m.clone().add(V(0, 0.05, 0)), rnd(-0.2, 0.2), rnd(0.6, 1.2), rnd(-0.2, 0.2), 0.8, 0.06, 0.35, 0x9a9690, 0.15 + h * 0.2, -0.4, 1);
         break;
       }
       case 'y_moon': {

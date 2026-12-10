@@ -109,7 +109,7 @@
     ['y_maw', 'shotgun', '神器「虚喰らい」', 'mythic', { dmg: 0.65, pellets: 1.2 }, 'voidmaw', 'black', '命中した敵を手元へ引き寄せ、受けるダメージ+60%の刻印を刻む。ボスには効かない。'],
     ['y_hive', 'smg', '神器「女王蜂の羽音」', 'mythic', { dmg: 0.83, rpm: 1.1, mag: 1.5 }, 'hive', 'gold', '撃ち込んだ弾が敵に「蜂」を残す。蜂は3秒ごとに近くの別の敵へ飛び移って刺す（同時に最大12匹）。'],
     ['y_ruin', 'rocket', '神器「終末の砲声」', 'mythic', { dmg: 1.11 }, 'ruin', 'black', '着弾点に3秒間ブラックホールを残し、敵を吸い寄せて最後に再び爆発する。'],
-    ['y_eternal', 'lmg', '神器「無尽の連弾」', 'mythic', { dmg: 1, rpm: 1.1 }, 'eternal', 'gold', '撃ち続けて4秒たつと、リロードするまで弾が減らなくなる。'],
+    ['y_eternal', 'lmg', '神器「無尽の連弾」', 'mythic', { dmg: 1, rpm: 1.1 }, 'eternal', 'gold', '弾倉もリロードも無い。撃ち続けると熱がたまり、10秒で過熱して3秒撃てなくなる。指を離せば4秒で冷める。'],
     ['y_moon', 'pistol', '神器「月影の短筒」', 'mythic', { dmg: 0.89, rpm: 1.1, mag: 1.5 }, 'moon', 'steel', '6発目ごとに必ず会心・2体貫通・冷気を付与する弾になる。会心で倒すと、6発目までのカウントが2進む。'],
     ['y_crown', 'dmr', '神器「王権の裁定」', 'mythic', { dmg: 0.96, rpm: 1.15 }, 'crown', 'gold', 'ヘッドショットした敵に「王印」（受けるダメージ増加）。王印の敵が倒れると、周囲10mの敵全員に王印が移る。'],
     ['y_tide', 'shotgun', '神器「蒼海の咆哮」', 'mythic', { dmg: 0.65, pellets: 1.2 }, 'tide', 'steel', '水属性の散弾。水が付いた敵を狙うと、散弾が全弾中心に収束する。'],
@@ -147,7 +147,7 @@
     stormcall: { icon: '🌩️', name: '天雷', desc: 'ヘッドショットで落雷が5体へ連鎖' },
     hive: { icon: '🐝', name: '蜂群', desc: '命中した敵に蜂を残し、3秒ごとに別の敵へ飛び移って刺す（最大12匹）' },
     ruin: { icon: '🌀', name: '終末', desc: '着弾点に3秒間ブラックホールを残し、最後に再爆発' },
-    eternal: { icon: '♾️', name: '無尽', desc: '撃ち続けて4秒たつと、リロードまで弾が減らない' },
+    eternal: { icon: '♾️', name: '無尽', desc: '弾倉もリロードも無い。10秒撃ち続けると過熱し、3秒撃てない' },
     moon: { icon: '🌙', name: '月影', desc: '6発目ごとに確定会心・2体貫通・冷気。会心で倒すとカウント+2' },
     crown: { icon: '👑', name: '王権', desc: 'ヘッドショットで王印。王印の敵が倒れると周囲10mの敵へ移る' },
     tide: { icon: '🌊', name: '蒼海', desc: '水属性。水が付いた敵には散弾が全弾収束' },
@@ -322,12 +322,15 @@
   // does this attachment fit this weapon? (the kind of gun; a melee weapon takes a 属性コア only, and the weapon itself: one that carries an element of its own,
   // born with it or made from parts with one, takes no 属性コア). Takes a weapon or a weapon definition.
   G.ownEl = (w) => !!w && !!(w.el || (w.def && w.def.el));
+  // a gun with no magazine, kept in check by its heat (無尽: weapons.js W.HEAT); takes a weapon or a definition
+  G.heatGun = (w) => { const d = w && (w.def || w); return !!d && d.trait === 'eternal'; };
   G.attOk = function (a, w) {
     if (!a || !w) return false;
     const d = w.def || w;
     if (d.kind === 'melee' && (a.slot !== 'core' || d.id === (G.BARE_MELEE || 'fists'))) return false; // (a melee weapon has the 属性コア socket only; bare hands have none)
     if (!a.compat(d)) return false;
     if (a.slot === 'core' && (w.el || d.el)) return false;
+    if (a.slot === 'mag' && G.heatGun(d)) return false; // (無尽 has no magazine and no reload: nothing goes in the magazine's socket)
     return true;
   };
 

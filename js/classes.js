@@ -255,13 +255,13 @@
     if (CL.has('assault_1b') && !P.dead) {
       const hp0 = P.hp; G.combat.heal(5, true); const healed = Math.round(P.hp - hp0);
       S().rushT = now() + 5;
-      // seen at once: the fallen foe's life runs into you as a red thread, the amount rises from the HP bar, the screen's edge pulses red,
+      // seen and heard at once: the fallen foe's life runs into you as a red thread, the amount rises from the HP bar, the screen flashes green,
       // the view widens a little; while the speed lasts, speed lines and a red edge that fades with it (ui.js clsHud, player.js)
       const c = e.centerPos ? e.centerPos() : e.pos.clone(), to = P.chestPos();
       G.fx.beam(c, to, 0xff4058, 0.06, 0.3); G.fx.beam(c, to, 0xffc0c8, 0.02, 0.22); G.fx.sparks(c, null, 12, 0xff5068, 6);
       P.fovKick = Math.max(P.fovKick || 0, 7);
       if (G.ui.bloodRush) G.ui.bloodRush(healed);
-      if (G.sfx.heal) G.sfx.heal(); if (G.sfx.heartbeat) G.sfx.heartbeat(0.7); G.sfx.whoosh(0.35, 0.6, true);
+      if (G.sfx.heal) G.sfx.heal(); if (G.sfx.heartbeat) G.sfx.heartbeat(0.7); G.sfx.whoosh(0.35, 0.6, true); if (G.sfx.rush) G.sfx.rush(); // (rush: the cue that the haste is on)
     }
   };
   CL.rushLeft = () => (CL.has('assault_1b') ? Math.max(0, (S().rushT || 0) - now()) : 0);

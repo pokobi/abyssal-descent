@@ -150,7 +150,8 @@
     const f = UI.el.tint; f.style.background = 'radial-gradient(ellipse at center, rgba(40,120,40,0) 50%, rgba(60,160,60,0.35) 100%)';
     f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0;
   };
-  // 血の昂り (突撃兵): a kill heals and hastens. The amount rises from the HP bar, the bar flares, a red pulse runs round the screen's edge
+  // 血の昂り (突撃兵): a kill heals and hastens. The amount rises from the HP bar, the bar flares, the whole screen flashes green for a moment
+  // (the red edge that stays while the speed lasts is clsHud's)
   UI.bloodRush = function (healed) {
     const hw = document.getElementById('hp-wrap');
     if (hw && healed > 0) {
@@ -160,7 +161,9 @@
     }
     let v = UI._rushEl;
     if (!v || !v.isConnected) { v = UI._rushEl = document.createElement('div'); v.id = 'rush-veil'; (UI.el.hud || document.body).appendChild(v); }
-    v.classList.remove('kick'); void v.offsetWidth; v.classList.add('kick');
+    let g = UI._rushGreen;
+    if (!g || !g.isConnected) { g = UI._rushGreen = document.createElement('div'); g.id = 'rush-green'; (UI.el.hud || document.body).appendChild(g); }
+    g.classList.remove('kick'); void g.offsetWidth; g.classList.add('kick');
   };
   UI.whiteFlash = function (k) {
     const f = UI.el.tint; f.style.background = '#fff';
@@ -296,6 +299,36 @@
     el.querySelector('.gl-n').textContent = it && n > 0 ? it.name : '投擲物なし';
     el.querySelector('.gl-c').textContent = n === Infinity ? '×∞' : '×' + (n || 0);
     el.classList.toggle('none', !(n > 0));
+  };
+  // ---- 無尽's heat in place of the rounds (weapons.js W.HEAT): a bar under the gun's name that warms from amber to red, and 過熱 while
+  // it is locked (the bar running down to nothing is the time left); an arc by the crosshair while it is hot, so it can be read without
+  // looking away. Made once; written only when what it shows has changed (a step of 1%, a change of state) ----
+  const HEAT_COL = [[0, [232, 192, 112]], [0.55, [255, 150, 60]], [0.8, [255, 84, 44]], [1, [255, 44, 30]]];
+  const heatCol = (k) => { for (let i = 1; i < HEAT_COL.length; i++) { const [a, ca] = HEAT_COL[i - 1], [b, cb] = HEAT_COL[i]; if (k <= b) { const f = (k - a) / (b - a); return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * f)).join(',')})`; } } return 'rgb(255,44,30)'; };
+  UI.heatHud = function (w, on) {
+    let H = UI._heat;
+    if (!on) { if (H && H.on) { H.on = false; H.g.style.display = 'none'; H.arc.style.opacity = '0'; H.arcOn = false; UI.el.ammo.style.display = ''; } return; }
+    if (!H) {
+      const wi = document.getElementById('weapon-info'), hud = document.getElementById('hud'); if (!wi || !hud) return;
+      const g = document.createElement('div'); g.id = 'heat-gauge';
+      g.innerHTML = '<span class="hg-l">熱</span><span class="hg-bar"><i></i></span><b class="hg-s"></b>';
+      const am = UI.el.ammo; if (am && am.parentNode === wi) am.after(g); else wi.appendChild(g);
+      const arc = document.createElement('div'); arc.id = 'heat-arc';
+      // (the right-hand side of a ring round the crosshair, filling from below)
+      arc.innerHTML = '<svg viewBox="-30 -30 60 60"><path class="ha-t" d="M 13 22.5 A 26 26 0 0 0 13 -22.5" pathLength="100"/><path class="ha-f" d="M 13 22.5 A 26 26 0 0 0 13 -22.5" pathLength="100"/></svg>';
+      hud.appendChild(arc);
+      H = UI._heat = { g, arc, fill: g.querySelector('.hg-bar i'), st: g.querySelector('.hg-s'), af: arc.querySelector('.ha-f'), on: false, q: -1, over: null, arcOn: false };
+    }
+    if (!H.on) { H.on = true; H.g.style.display = ''; UI.el.ammo.style.display = 'none'; H.q = -1; H.over = null; }
+    const over = w.overheat > 0, k = Math.max(0, Math.min(1, w.heat || 0)), q = Math.round(k * 100);
+    if (over !== H.over) { H.over = over; H.g.classList.toggle('over', over); H.arc.classList.toggle('over', over); H.st.textContent = over ? '過熱' : ''; H.q = -1; }
+    if (q !== H.q) {
+      H.q = q; const c = over ? '' : heatCol(k);
+      H.fill.style.width = q + '%'; H.fill.style.background = c; H.af.style.strokeDasharray = q + ' 100'; H.af.style.stroke = c;
+      H.g.classList.toggle('hot', !over && k >= 0.75);
+    }
+    const arcOn = over || k >= 0.5;
+    if (arcOn !== H.arcOn) { H.arcOn = arcOn; H.arc.style.opacity = arcOn ? '1' : '0'; }
   };
   UI.buildAbilityRow = function () {
     const row = UI.el.abilityRow; row.innerHTML = '';
@@ -602,6 +635,7 @@
     if (lowk > 0 && !P.dead) { UI._hb = (UI._hb || 0) - dt; if (UI._hb <= 0) { UI._hb = 0.5 + hpk * 1.6; G.sfx.heartbeat(lowk); } }
     // ammo
     const w = P.weapon, ws = G.weapons.curStats;
+    UI.heatHud(w, !P.meleeMode && !!w && !!ws && !!ws.heat); // (無尽: its heat in place of the rounds)
     if (P.meleeMode || !w) {
       sText(e.ammoMag, '⚔'); sText(e.ammoMax, '近接');
       sClass(e.ammo, 'low', false); sStyle(e.reloadBar, 'opacity', 0);

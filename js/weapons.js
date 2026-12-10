@@ -62,6 +62,8 @@
     s.critChance += 0;
     s.doubleShot = (st.doubleShot || 0) + (d.trait === 'double' ? tp.p : 0);
     s.sprintFire = !!s.sprintFire;
+    // 無尽 (eternal): no magazine and no reload - its heat holds it in check (W.HEAT)
+    if (d.trait === 'eternal') { s.heat = true; s.noReload = true; }
     // 疾風の銃床: the gun is carried as lightly as the plain knife (GALE_MOVE, m_basic's moveMul), whatever its weight - a faster gun keeps its own
     if (s.galeFire) s.moveMul = Math.max(s.moveMul || 1, W.GALE_MOVE);
     // (no forge levels: a gun is as strong as its rarity makes it, data_weapons.js / nums.js)
@@ -1200,6 +1202,60 @@
     if (anim.kick > 1.6) anim.kick = 1.6;
     anim.kickR = THREE.MathUtils.clamp(hz * 0.05 + (Math.random() - 0.5) * 0.02 * pr.vk, -0.08, 0.08);
   };
+  // ---- 無尽 (eternal): no magazine and no reload; it heats as it fires instead ----
+  // FILL: seconds of unbroken fire from cold to overheated (about 125 rounds at its rate); COOL: seconds from full heat to cold once it
+  // stops firing; LOCK: seconds an overheated gun will not fire, its heat running down to nothing over them. Each gun keeps its own heat,
+  // and it cools in the holster too (W.heatTick). Not kept in saves: a gun taken up again from a save is cold.
+  const HEAT = (W.HEAT = { FILL: 10, COOL: 4, LOCK: 3 });
+  W.isHeat = (w) => !!(w && w.def) && G.heatGun(w);
+  // what the screens show in place of the magazine and the reload (status, codex, shop, the cards)
+  W.heatText = () => ({ fill: HEAT.FILL + '秒', lock: HEAT.LOCK + '秒' });
+  // a round fired: the heat of the time it takes to fire (60 / rpm) over FILL, so ten seconds of fire fill it at any rate of fire.
+  // save: a round the magazine would not have lost (無限弾薬, 弾を消費しない) adds none
+  W.heatShot = function (w, s, save) {
+    const iv = 60 / s.rpm; w.heatIv = iv; w.heatShotT = G.game.time;
+    if (save) return;
+    w.heat = Math.min(1, (w.heat || 0) + iv / HEAT.FILL); w.heatHi = Math.max(w.heatHi || 0, w.heat);
+    if (w.heat >= 1 - 1e-9) W.overheat(w);
+  };
+  // overheated: what running dry is to a gun with a magazine (the boons that go off on an empty reload go off here; the cooled gun is a
+  // reload done: heatTick)
+  W.overheat = function (w) {
+    w.heat = 1; w.overheat = HEAT.LOCK; w.burstQ = 0; w.heatHi = 1;
+    w.ovModel = w === P.weapon ? model : null; // (its motion, W.animate: in these hands only - put away and taken up again, it is not played again)
+    G.buffs.emit('onReload', { weapon: w, empty: true });
+    if (G.MythicStage && G.MythicStage.heatEvent) G.MythicStage.heatEvent(w, 'over');
+  };
+  // the heat taken off (the boons that put rounds back in a magazine: combat.js C.refill / refillN); none while it is overheated
+  W.heatVent = function (w, frac) { if (!W.isHeat(w) || w.overheat > 0 || !(frac > 0)) return; w.heat = Math.max(0, (w.heat || 0) - frac); };
+  W.heatOfRounds = (w, n) => n * 60 / W.stats(w).rpm / HEAT.FILL;
+  W.heatTick = function (dt) {
+    const t = G.game.time;
+    for (const w of P.weapons) {
+      if (!W.isHeat(w)) continue;
+      const mag = W.stats(w).mag; if (w.mag !== mag) w.mag = mag; // (it never runs dry: what else reads the count finds it full)
+      const inHand = w === P.weapon && !P.meleeMode;
+      if (w.overheat > 0) {
+        w.overheat = Math.max(0, w.overheat - dt); w.heat = w.overheat / HEAT.LOCK;
+        if (w.overheat <= 0) {
+          w.heat = 0; w.heatHi = 0;
+          if (inHand) G.buffs.emit('onReloadEnd', { weapon: w });
+          if (G.MythicStage && G.MythicStage.heatEvent) G.MythicStage.heatEvent(w, 'ready', inHand);
+        }
+        continue;
+      }
+      if (w.heat > 0 && t - (w.heatShotT ?? -99) > (w.heatIv || 0.1) + 0.05) {
+        w.heat = Math.max(0, w.heat - dt / HEAT.COOL);
+        if (w.heat <= 0) { if ((w.heatHi || 0) >= 0.5 && G.MythicStage && G.MythicStage.heatEvent) G.MythicStage.heatEvent(w, 'cool', inHand); w.heatHi = 0; }
+      }
+    }
+  };
+  // a pull on an overheated gun: it will not fire - the trigger's dry click, and the hot metal hissing (not more than a few a second)
+  W.heatDeny = function (w) {
+    G.sfx.mech('empty');
+    const t = G.game.time; if (t - (w.heatDenyT ?? -9) < 0.25) return; w.heatDenyT = t;
+    if (G.MythicStage && G.MythicStage.heatEvent) G.MythicStage.heatEvent(w, 'deny', true);
+  };
   // ---- the ミシック guns' lasting effects ----
   // 蜂群 (hive): each bee sits on a foe and every 3 s hops to the nearest other foe within 10 m and stings it
   W.bees = [];
@@ -1265,6 +1321,7 @@
     G.ItemAnim.update(dt);
     if (G.CastAnim) G.CastAnim.update(dt);   // (a skill's motion of the arms: castanim.js)
     W.traitTick(dt); if (W.spearTick) W.spearTick(dt);
+    W.heatTick(dt); // (無尽's heat: every one carried, in hand or not)
     W.glGiftTick(dt); // (a grenade launcher's throwables, the first time it is yours)
     if (W.dirty) { W.ver++; W.dirty = false; }
     const w = P.weapon;
@@ -1305,7 +1362,7 @@
       if (s.reloadSeq === 'shells') W.shellsIn(w, s);
       W.reloadSounds(w, s);
       if (w.reloadT <= 0) {
-        w.reloading = false; w.mag = s.mag; w.contT = 0; w.etOn = false;
+        w.reloading = false; w.mag = s.mag;
         G.buffs.emit('onReloadEnd', { weapon: w });
       }
     }
@@ -1329,6 +1386,12 @@
       anim.spinA += dt * 40 * (w.spin / s.spinup);
     }
     if (busy) { if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; } return W.animate(dt, s); }
+    // 無尽 overheated: it will not fire until the lock is over (W.heatTick)
+    if (w.overheat > 0) {
+      if (press) W.heatDeny(w);
+      W.trigBuf = 0;
+      return W.animate(dt, s);
+    }
     if (w.mag <= 0) {
       if (press) { G.sfx.mech('empty'); }
       if ((trig || press) && !w.reloading) W.startReload(w, s);
@@ -1470,15 +1533,9 @@
     if (G.CastAnim) G.CastAnim.cut('fire');   // (a shot cuts a skill's motion short at once)
     if (G.game.search) G.game.cancelSearch('撃ったので探索を中断した');
     const st = P.stats, t = G.game.time;
-    // ammo
-    // 無尽 (eternal): after 4 s of unbroken fire the rounds stop running out until the next reload
-    if (w.def.trait === 'eternal') {
-      w.contT = t - (w.lastFireT ?? -9) < 0.45 ? (w.contT || 0) + (t - w.lastFireT) : 0; w.lastFireT = t;
-      if (w.contT >= 4 && !w.etOn) { w.etOn = true; G.ui.toastSmall('♾️ 無尽：リロードまで弾が減らない'); G.sfx.magic && G.sfx.magic(null, 'holy'); }
-      if (w.contT < 4) w.etOn = false;
-    }
-    const save = st.infAmmo > 0 || Math.random() < s.ammoSave || !!w.etOn || (!!s.noReload && false);
-    if (!save) w.mag--;
+    // ammo (無尽: no magazine - the round heats it instead, W.heatShot)
+    const save = st.infAmmo > 0 || Math.random() < s.ammoSave;
+    if (s.heat) W.heatShot(w, s, save); else if (!save) w.mag--;
     // a grenade launcher's round is one of your throwables, the one chosen with T: one is used a shot (W.glLoad)
     if (w.def.arch === 'gl') {
       const gid = G.abilities.grenPick();
@@ -1863,6 +1920,17 @@
     if (w.reloading) { const k = 1 - w.reloadT / w.reloadDur; rl = Math.sin(Math.min(1, k) * Math.PI); }
     W._rl = U.damp(W._rl || 0, rl, 12, dt);
     p.y -= 0.06 * W._rl; rx += 0.35 * W._rl; rz += 0.5 * W._rl;
+    // 無尽 overheated (W.HEAT.LOCK s): the gun let down and turned a little on its side, its action thrown open to let the heat out, the
+    // left hand off the fore-end fanning the barrel; at the end the action shut and the gun brought up again. Cut short with the gun put
+    // away (the heat's clock runs on: W.heatTick)
+    let ov = 0, fan = 0, ovE = 0, bOpen = 0;
+    if (w.overheat > 0 && w.ovModel === model) {
+      ovE = HEAT.LOCK - w.overheat;
+      ov = smooth01(ovE / 0.35) * smooth01(w.overheat / 0.45) * (1 - ads * 0.6);
+      fan = smooth01((ovE - 0.4) / 0.3) * smooth01((w.overheat - 0.5) / 0.3);
+      bOpen = smooth01((ovE - 0.18) / 0.12) * smooth01(w.overheat / 0.08);
+    }
+    if (ov > 0) { p.y -= 0.035 * ov; p.x -= 0.01 * ov; p.z += 0.02 * ov; rx -= 0.1 * ov; ry -= 0.06 * ov; rz += 0.32 * ov + Math.sin(ovE * 2.1) * 0.03 * fan; }
     let lOff = 0;
     if (model.mag) {
       if (!model.magBase) model.magBase = model.mag.position.clone();
@@ -1876,9 +1944,17 @@
     // its far side and the thumb on the near one stay below its top and out of the sight's picture (the palm is hidden by the fore-end
     // then). Not the handgun's left hand, closed round the right one
     if (model.lHand) model.lHand.position.y = (model.lHandBaseY ??= model.lHand.position.y) - lOff * 0.2 - (model.lCup ? 0 : 0.04 * ads);
+    // (無尽 overheated: the left hand off the fore-end, up beside the barrel and fanning it, its wrist turning with each wave)
+    if (model.lHand && (fan > 0 || model.lHandFan)) {
+      const L = model.lHand, b = (model.lHandB ??= { x: L.position.x, z: L.position.z, rx: L.rotation.x, ry: L.rotation.y, rz: L.rotation.z });
+      const wv = Math.sin(ovE * 14) * fan, up = smooth01(fan * 1.4);
+      L.position.x = b.x - 0.06 * up + 0.028 * wv; L.position.y += 0.1 * up + 0.006 * Math.abs(wv); L.position.z = b.z + 0.12 * up;
+      L.rotation.set(b.rx + 0.5 * up, b.ry - 0.35 * up + 0.3 * wv, b.rz - 0.9 * up + 0.4 * wv);
+      model.lHandFan = fan > 0;
+    }
     if (model.bolt) {
       if (model.bolt.userData.spin) model.bolt.rotation.y += anim.kick * dt * 20;
-      else { if (!model.boltBase) model.boltBase = model.bolt.position.clone(); model.bolt.position.z = model.boltBase.z + anim.kick * 0.025; }
+      else { if (!model.boltBase) model.boltBase = model.bolt.position.clone(); model.bolt.position.z = model.boltBase.z + anim.kick * 0.025 + bOpen * 0.045; }
     }
     if (model.barrels) model.barrels.rotation.z = anim.spinA;
     // switch
@@ -1934,6 +2010,7 @@
     if (pip) { pip.on = lensOn && vmRoot.visible; pip.mat.uniforms.uLive.value = pip.on ? 1 : 0; }
   };
   function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function smooth01(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
 
   // ---------------- the view model's light, taken from the place ----------------
   // The hands and the gun are drawn in a scene of their own (vmScene) with lights of their own; those lights follow the world's at the

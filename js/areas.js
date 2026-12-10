@@ -680,7 +680,7 @@
   const fxInline = (d, ench) => G.armorFixed(d).map((f) => `<span class="cd-fx${f.mythic ? ' cd-mfx' : ''}">◆${U.esc(G.armorFixedText(f))}</span>`).concat((ench || []).map((e) => `<span class="cd-en">✦${U.esc(G.enchantText(e))}</span>`)).join(' ');
   const armorCard = (d, ench) => `<span class="cd-line cd-dim">${U.esc(G.ARMOR_SLOT_BY_ID[d.slot].name)}（${U.esc(G.ARMOR_MAT_BY_ID[d.mat].name)}）</span><span class="cd-line">🛡️ 防御力 <b class="cd-n">${d.def}</b></span><span class="cd-line">🔧 耐久 <b class="cd-good">100%</b>（新品）</span>${fxLine(d, ench)}`;
   const r1 = (v) => Math.round(v * 10) / 10;
-  const gunCard = (d) => { const tr = G.traitInfo(d); return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span><span class="cd-line">ダメージ <b class="cd-n">${r1(d.dmg)}</b></span><span class="cd-line">連射 <b class="cd-n">${r1(d.rpm)}</b>　装弾 <b class="cd-n">${r1(d.mag)}</b></span>${tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : ''}${d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : ''}`; };
+  const gunCard = (d) => { const tr = G.traitInfo(d); return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span><span class="cd-line">ダメージ <b class="cd-n">${r1(d.dmg)}</b></span><span class="cd-line">連射 <b class="cd-n">${r1(d.rpm)}</b>　${G.heatGun(d) ? `過熱まで <b class="cd-n">${G.weapons.heatText().fill}</b>` : `装弾 <b class="cd-n">${r1(d.mag)}</b>`}</span>${tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : ''}${d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : ''}`; };
   AR.gunCard = (d) => gunCard(d); AR.meleeCard = (d) => meleeCard(d);
   // the same cards set against what you hold, as the shop does (game.js describeOffer): each number as you would hold the result - with
   // your own stats - with the one in your hand after it in brackets, green where it is better, red where worse
@@ -690,7 +690,10 @@
     // (the numbers come from weapons.js gunView, the same as the shop, inventory and status screens)
     const s = W.gunView({ id: d.id, def: d, atts: {}, ver: 0 }), c = P.weapon ? W.gunView(P.weapon) : null, R0 = (v) => Math.round(v);
     return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span>` + cmpLine('ダメージ', s.shot, c && c.shot, R0) + cmpLine('連射', s.rpm, c && c.rpm, R0)
-      + cmpLine('DPS', s.dps, c && c.dps, R0) + cmpLine('装弾', s.mag, c && c.mag, R0) + cmpLine('リロード', s.reload, c && c.reload, (v) => v.toFixed(1) + '秒', true)
+      + cmpLine('DPS', s.dps, c && c.dps, R0)
+      // (無尽 has no magazine and no reload: its heat instead, and nothing set against it - nor against it in hand)
+      + (G.heatGun(d) ? `<span class="cd-line">過熱まで <b class="cd-n">${W.heatText().fill}</b>　過熱で停止 <b class="cd-n">${W.heatText().lock}</b></span>`
+        : (() => { const ch = c && !G.heatGun(P.weapon) ? c : null; return cmpLine('装弾', s.mag, ch && ch.mag, R0) + cmpLine('リロード', s.reload, ch && ch.reload, (v) => v.toFixed(1) + '秒', true); })())
       + (tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : '') + (d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : '');
   };
   AR.gunCmpCard = (d) => gunCmpCard(d);

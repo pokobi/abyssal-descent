@@ -607,7 +607,7 @@
       sClass(e.ammo, 'low', false); sStyle(e.reloadBar, 'opacity', 0);
       const ch = e.crosshair.children;
       sStyle(ch[0], 'top', '-13px'); sStyle(ch[1], 'top', '4px'); sStyle(ch[2], 'left', '-13px'); sStyle(ch[3], 'left', '4px');
-      sStyle(e.crosshair, 'opacity', P.sprinting ? 0.25 : 0.8); sClass(e.crosshair, 'ads', false);
+      sStyle(e.crosshair, 'opacity', P.sprinting ? 0.25 : 0.8); sClass(e.crosshair, 'ads', false); sClass(e.crosshair, 'ring', false);
     } else if (w && ws) {
       sText(e.ammoMag, st.infAmmo > 0 ? '∞' : w.mag);
       sText(e.ammoMax, ws.mag);
@@ -625,6 +625,10 @@
       const scoped = !!G.weapons.isScoped;
       sStyle(e.crosshair, 'opacity', P.sprinting ? 0.25 : scoped || G.weapons.dotAds ? 0 : 1);
       sClass(e.crosshair, 'ads', ads);
+      // a gun of many pellets (a shotgun; not one loaded with a slug): a ring as wide as the pellets go - gap is the spread's edge and 6 px
+      const ring = (ws.pellets || 1) > 1;
+      sClass(e.crosshair, 'ring', ring);
+      if (ring) { const d = Math.max(16, Math.round((gq - 6) * 2)) + 'px'; sStyle(ch[5], 'width', d); sStyle(ch[5], 'height', d); }
     }
     UI.glRound();
     // abilities (cap: the hall of descent's shorter waits, lobby.js L.cdCap - the rings measure against what the wait is there)

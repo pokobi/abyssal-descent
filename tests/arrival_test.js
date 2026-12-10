@@ -311,7 +311,10 @@ const PORT = +process.env.COOP_PORT || 9930;
     const M = await p.until("G.game.state === 'buff'", 8000).then(() => true).catch(() => false);
     const Mi = await ev(`return { mine: G.Arrival.mine(), st: G.game.state, meta: !!(G.Meta && G.Meta.on && G.Meta.on()) };`);
     check(!Mi.meta || (M && Mi.mine), `the first boon is offered inside the room (${JSON.stringify(Mi)})`);
-    await p.eval("const b = document.querySelector('.buffCard, .card'); if (b) b.click(); G.ui.clearScreen(); G.game.state = 'playing'; 1");
+    // (the card taken - the boon is given a moment after the click - before the save: the first boon holds the player in until then)
+    await p.eval("const b = document.querySelector('.buffCard, .card'); if (b) b.click(); 1");
+    await p.until('G.player.buffs.size > 0', 5000).catch(() => {});
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     // not out yet: a restart comes back inside
     await p.eval('G.MidSave.tick(); 1');
     await p.eval("G.game.state = 'title'; G.game.continueRun(3); 1");
@@ -343,6 +346,8 @@ const PORT = +process.env.COOP_PORT || 9930;
     const m = await ch.page(`http://127.0.0.1:${PORT}/index.html?mobile=1`);
     await m.until("window.G && G.game && G.game.state === 'title'", 90000);
     await m.booted();
+    // (the first boon bought above is in the save this page shares: not here - held in until it is chosen, this walk is of the veil alone)
+    await m.eval('G.Meta.data().buy.boon = 0; 1');
     await startOn(m, null);
     await m.eval(keep); await m.eval(HELP);
     const evm = evOn(m);

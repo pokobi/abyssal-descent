@@ -294,23 +294,36 @@
     if (changed) { P.recalc(); P.hp = P.stats.maxHp; for (const s of P.skills) if (s) s.maxCd = A.cdOf(s); Wp.dirty = true; }
   };
   // the first boon: offered once the run has begun (the first area in, the screen free); a run that already holds boons (a co-op player
-  // coming back in) is not offered one
+  // coming back in) is not offered one. run.metaBoon: 'due' to be offered, 1 offered (on the screen), 2 taken (or nothing there to take)
+  // A screen gone without a card taken (another screen or the game put over it, a page taken up again from a save made while it was up):
+  // due again, offered again a moment later - or at once when the lift chamber's shut veil is touched
+  // still to be chosen: due, or offered and not taken (one holding boons already is not offered one: older saves took the boon as 1 too)
+  M.firstDue = function () {
+    const GM = G.game, run = GM && GM.run, P = G.player;
+    return !!run && (run.metaBoon === 'due' || run.metaBoon === 1) && M.on() && !!P && !(P.buffs && P.buffs.size);
+  };
+  let againAt = 0;
   setInterval(() => {
     const GM = G.game, run = GM && GM.run, P = G.player;
+    if (run && run.metaBoon === 1 && M.firstDue() && GM.state !== 'buff' && !GM.transitioning && !document.querySelector('#screens .bs-cards') && !(G.InvUI && G.InvUI.isOpen())) { run.metaBoon = 'due'; againAt = performance.now() + 2500; }
     // (in the lift chamber of the first area, arrival.js: as soon as the area is up, while you are still inside)
     const inRoom = !!(G.Arrival && G.Arrival.mine());
     if (!run || run.metaBoon !== 'due' || !M.on() || GM.state !== 'playing' || GM.transitioning || GM._warming || (GM.time || 0) < (inRoom ? 1.5 : 4) || !P || P.dead) return;
     if (G.ui && performance.now() < (G.ui.bannerHold || 0)) return;
+    if (performance.now() < againAt) return;
     run.metaBoon = 1;
     if (P.buffs && P.buffs.size) return;
-    GM.offerBuffs(false, { title: 'FIRST BOON', sub: '出発の加護 — 一つを選べ' });
+    if (!GM.rollBuffs(1).length) { run.metaBoon = 2; return; } // (nothing there to choose: nothing waits for it)
+    GM.offerBuffs(false, { title: 'FIRST BOON', sub: '出発の加護 — 一つを選べ', onPicked: () => { if (GM.run === run) run.metaBoon = 2; } });
   }, 400);
+  // until it is chosen the lift chamber's veil holds the player in (arrival.js AR.holds): touched, the screen comes up again if it is not
+  if (G.Arrival && G.Arrival.holds) G.Arrival.holds.push({ on: () => M.firstDue(), say: '🌟 出発の加護を選ぶと、帳が開く', touch: () => { againAt = 0; } });
   // its wait, under the middle's card as a clear's boon has it (ui.js UI.waits): the game's time it waits for, read each frame
   if (G.ui && G.ui.waits) G.ui.waits.push(() => {
     const GM = G.game, run = GM && GM.run, P = G.player;
     if (!run || run.metaBoon !== 'due' || !M.on() || GM.transitioning || GM._warming || !P || (P.buffs && P.buffs.size)) return null;
     const need = G.Arrival && G.Arrival.mine() ? 1.5 : 4, now = performance.now();
-    const at = Math.max(now + Math.max(0, need - (GM.time || 0)) * 1000, (G.ui && G.ui.bannerHold) || 0);
+    const at = Math.max(now + Math.max(0, need - (GM.time || 0)) * 1000, (G.ui && G.ui.bannerHold) || 0, againAt);
     return { key: 'first', label: '出発の加護まで', at, total: Math.max(need * 1000, at - now) };
   });
 

@@ -10,6 +10,9 @@
 // nobody is ever shut in - and never from outside in: a player wholly outside it, and every foe, meets it as a wall. Shots, throws and
 // sight stop on it both ways, as on the trial's.
 // The protection is a state of the player (GM.run.arrOut not set, standing inside), never the walls: the walls only show the place.
+// Held in: while something of this page's player is still to be done in the room (AR.holds: the first boon still to be chosen, meta.js),
+// the veil is shut from inside too - drawn as dense ash-grey smoke, met as a wall, a line said where it is touched - and opens (a breath, rings
+// across it, its colour back) the moment nothing holds the player any more. Each page holds only its own player.
 // State, kept with the run (midsave.js and the run's checkpoint carry GM.run as it is):
 //   GM.run.arrOut  this page's player has stepped out
 //   GM.run.arrGo   someone has stepped out: the area's clock runs
@@ -22,6 +25,14 @@
   // who: () => true / false for the one a foe is acting on just now (another player), undefined for this page's own
   // onOut: () => this page's player has just stepped out
   AR.hooks = { who: null, onOut: null };
+  // what keeps this page's player in the room until it is done: { on: () => still to do, say: the line shown at the veil, touch: () => the
+  // veil touched (what is to be done brought up again) }. Never once the player has stepped out
+  AR.holds = [];
+  AR.held = function () {
+    const g = GM(); if (!room() || !g.run || g.run.arrOut) return null;
+    for (const h of AR.holds) if (h.on()) return h;
+    return null;
+  };
 
   // ---------------- the room ----------------
   // Dug into the wall behind the gate you came in by, outside the area: the gate's opening is its doorway, the veil hangs in it, and
@@ -167,7 +178,7 @@
       if (si >= 0 && w.reach) w.reachMask = w.reach(si);
     }
     w.arrival = R;
-    w.arrPass = () => { const P = PL(); return !P || passes(R, P); };
+    w.arrPass = () => { const P = PL(); return !P || (passes(R, P) && !AR.held()); };
     AR.reset();
     // a run that has stepped out already (a run taken up again, the host gone and the run gone on alone): in at the gate, outside
     const run = GM().run;
@@ -290,6 +301,7 @@
     const u = R.mat.uniforms;
     u.uT.value = R.vt; u.uK.value = 1;
     u.uIn.value = 1; // (drawn as thick as the trial's is from inside, from either side: a doorway's width of it is little to see)
+    shutLook(R, P, dt); // (and thicker still, darker, while it is shut: held in)
     const fg = G.scene && G.scene.fog; if (fg) { u.uFogC.value.copy(fg.color); u.uFogD.value = fg.isFogExp2 ? fg.density : 0; }
   }
   // every frame of play (game.js update)
@@ -300,16 +312,60 @@
     // the clock held: the area counts from the first step out (the speed bonus, the guide's notes: game.js areaStartT; the frenzy and the anomalies look at AR.holding)
     if (!run.arrGo) g.areaStartT = g.time;
     if (!P.dead && !run.arrOut) {
-      if (!AR.inside(P.pos)) stepOut(false);
+      const hold = AR.held();
+      // (held in and yet found out of the room - nothing that moves the player takes it through the shut veil, but should anything do so:
+      // back just inside the doorway, never out into the fight without what was to be done)
+      if (!AR.inside(P.pos)) { if (hold) keepIn(R, P); else stepOut(false); }
       else {
         if (!greeted && run.arrHi !== 1) { greeted = true; run.arrHi = 1; setTimeout(() => { if (AR.mine()) G.ui.toastSmall('🛗 昇降機の間 — ここにいる間は、敵に見つからない'); }, 1800); }
+        if (hold) touchVeil(R, P, hold);
         // a step from the doorway: what lies past it
-        if (!warned && P.pos.z < R.zF + 1.0) { warned = true; G.ui.toastSmall('⚔️ ここから先は、敵に見つかる'); }
+        else if (!warned && P.pos.z < R.zF + 1.0) { warned = true; G.ui.toastSmall('⚔️ ここから先は、敵に見つかる'); }
       }
     }
     if (AR.mine()) scrub(P);
     tickVeil(R, P, dt);
   };
+  // ---------------- held in ----------------
+  // the shut veil touched from inside (the body at its inner face, in the doorway's width): a ring where it was met and its dull sound, the
+  // line once a touch (again only after stepping back from it, and not within a few seconds), what is to be done brought up again
+  let sayT = 0, said = false;
+  function touchVeil(R, P, hold) {
+    const at = Math.abs(P.pos.x - R.cx) < GW + 0.3 && P.pos.z - P.hw < R.zF + 0.15;
+    if (!at) { if (P.pos.z - P.hw > R.zF + 0.7) said = false; return; }
+    const now = performance.now();
+    if (now > (R.bumpT || 0)) {
+      R.bumpT = now + 650;
+      const p = V(P.pos.x, P.pos.y + 1.1, R.zF);
+      if (ripple(R, p) && G.sfx.ordeal) G.sfx.ordeal('veilHit', p);
+    }
+    if (!said && now > sayT) { said = true; sayT = now + 3500; G.ui.toastSmall(hold.say); }
+    if (hold.touch) hold.touch();
+  }
+  function keepIn(R, P) {
+    P.pos.set(R.cx + Math.max(-(GW - 0.6), Math.min(GW - 0.6, P.pos.x - R.cx)), R.fy + 0.05, R.zF + P.hw + 0.6); P.vel.set(0, 0, 0);
+    if (P.grapple && P.grapple.state !== 'none' && P.detachGrapple) P.detachGrapple(false);
+  }
+  // the veil's look, shut (k 1) or open (0): ash-grey, dense smoke; eased between, the opening seen and heard once
+  const tone = (c) => (G.fx && G.fx.tone ? G.fx.tone(c) : new THREE.Color(c));
+  function shutLook(R, P, dt) {
+    const u = R.mat.uniforms, want = AR.held() ? 1 : 0;
+    if (!R.c1) {
+      R.c1 = u.uC1.value.clone(); R.c2 = u.uC2.value.clone(); R.k1 = tone(0x24221f); R.k2 = tone(0x8c867c); // (ash: cold against the room's warm stone and the open veil's amber)
+      u.uC1.value = R.c1.clone(); u.uC2.value = R.c2.clone();
+      R.shut = want; R.wantWas = want; // (as it is when first drawn: nothing seen to change)
+    }
+    if (R.wantWas === 1 && want === 0 && R.shut > 0.5) opened(R, P);
+    R.wantWas = want;
+    R.shut = want ? Math.min(1, R.shut + dt * 3) : Math.max(0, R.shut - dt * 1.4);
+    const k = R.shut * R.shut * (3 - 2 * R.shut);
+    u.uC1.value.copy(R.c1).lerp(R.k1, k); u.uC2.value.copy(R.c2).lerp(R.k2, k);
+    u.uIn.value = 1 + 3.2 * k; // (dense: the area behind it hardly seen)
+  }
+  function opened(R, P) {
+    for (let i = 0; i < 5; i++) ripple(R, V(R.cx + (i - 2) * GW * 0.42, R.fy + 1.2 + (i % 2) * 1.4, R.zo), 2);
+    if (G.sfx.ordeal) G.sfx.ordeal('veilPass', P ? P.pos : null);
+  }
   // what a foe or the place might have left on a sheltered player in spite of everything (a cloud drifting in, the sky's element, a pull
   // begun the frame it came in): gone at once
   function scrub(P) {
@@ -320,7 +376,7 @@
     P.pullT = 0; P.dragT = 0; P.joltT = 0; if (P.liftVy != null) P.liftVy = null; P.liftLock = false;
   }
   // the room built again (a new run, the area started over): its notes may come again
-  AR.reset = function () { warned = false; greeted = false; };
+  AR.reset = function () { warned = false; greeted = false; said = false; sayT = 0; };
 
   // ---------------- no fighting in the room ----------------
   // The inputs of an attack are held back for the frame (game.js update wraps the frame in mask / unmask): the fire and aim buttons, the

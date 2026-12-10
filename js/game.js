@@ -2489,8 +2489,8 @@
     } else if (best.type === 'chestOpen') {
       const it = best.it;
       G.ui.showInteract({ key: 'chesto' + it.cont.items.length, icon: it.icon, name: GM.CHEST_NAMES[it.tier], rc: ['#b8b2a7', '#4d9be6', '#f0a030', '#ff68d8'][it.tier], cat: `中身 ${it.cont.items.length}個`, desc: '', action: '開く' });
-      // (what was left in it - its things that did not fit the bag: its own screen beside the bag, to take by hand)
-      if (I.hit('interact') && GM.mayOpen(it)) { it.fullTag = null; it.far = false; G.InvUI.open(it.cont, it); }
+      // (what was left in it: its own screen beside the bag, to take by hand)
+      if (I.hit('interact') && GM.mayOpen(it)) G.InvUI.open(it.cont, it);
       return;
     } else if (best.type === 'chest') {
       const it = best.it;
@@ -2747,12 +2747,12 @@
     GM.spillChest(it);
   }
   // What is in a chest springs out of it, scattering, and flies to the one who opened it, as what the fallen carry does (haul.js: in
-  // the bag when it reaches you). What does not fit goes back into the chest and its screen opens beside the bag (haul.js fullOpen);
-  // all of it in: no screen. A shared game: coop/sync.js (the host says who gets it: the one who opened it, all of it).
+  // the bag when it reaches you). What does not fit goes to the box by the gates as the fallen's things do; no screen opens.
+  // A shared game: coop/sync.js (the host says who gets it: the one who opened it, all of it).
   GM.spillChest = function (it) {
     const items = it.cont ? it.cont.items.splice(0) : [];
     if (it.cont) G.Inv.changed(it.cont);
-    if (items.length && G.Haul) G.Haul.spill(items, it.mouth ? it.mouth.clone() : it.pos.clone().add(V(0, 0.2, 0)), it);   // (out of its open mouth: props.js P.chest)
+    if (items.length && G.Haul) G.Haul.spill(items, it.mouth ? it.mouth.clone() : it.pos.clone().add(V(0, 0.2, 0)));   // (out of its open mouth: props.js P.chest)
   };
 
   // ---------------- transitions ----------------

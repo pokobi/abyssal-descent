@@ -52,11 +52,12 @@
       }
     }
     if (broke.length) P.recalc();
-    // a spare of the same part from the bag goes on in place of a broken piece, which goes to the bag (IV.spareFor; locked parts keep theirs)
+    // a spare of the same part from the bag goes on in place of a broken piece, which goes to the bag, or on to the box by the gates when
+    // it has no room there (IV.spareFor, IV.equip auto; locked parts keep theirs)
     for (const k of broke) {
       if (IV.noAuto || IV.locked(P, k)) continue;
-      const sp = IV.spareFor(P, k); if (!sp || !IV.equip(P, sp, P.bag)) continue;
-      G.ui.toastSmall(`🛡 予備の ${G.ARMOR_BY_ID[sp.id].name} を装備した`);
+      const sp = IV.spareFor(P, k); if (!sp || !IV.equip(P, sp, P.bag, true)) continue;
+      G.ui.toastSmall(`🛡 予備の ${G.ARMOR_BY_ID[sp.id].name} を装備した${offNote()}`);
     }
     if (G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen()) IV.onChange && IV.onChange();
   };
@@ -494,16 +495,15 @@
     return out.filter((o) => Math.abs(o.v) > 1e-6).sort((x, y) => Math.abs(y.v * (y.k ?? 1)) - Math.abs(x.v * (x.k ?? 1))).slice(0, 2).map((o) => o.t(o.v)).join('、');
   };
   // A: a piece you pick up (whatever way it comes in through IV.stow) goes on when its part is bare, or when it scores 10% or more above
-  // what is worn there; the piece taken off goes to the bag, or onto the floor at your feet when the bag is full
+  // what is worn there; the piece taken off goes to the bag, or on to the box by the gates when the bag is full (IV.equip auto)
   IV.autoWear = function (P, it) {
     const d = G.ARMOR_BY_ID[it.id]; if (!d || it.broken || IV.locked(P, d.slot)) return false;
     const cur = P.equip[d.slot];
     if (!cur) { if (!IV.equip(P, it, null)) return false; if (G.ui && G.ui.toastSmall) G.ui.toastSmall(`🛡 ${d.name} を装備した`); return true; }
     if (!IV.better(it, cur)) return false;
     const dc = G.ARMOR_BY_ID[cur.id], diff = IV.diffText(it, cur);
-    if (!IV.equip(P, it, null)) return false;
-    const onFloor = !P.bag.items.includes(cur);
-    if (G.ui && G.ui.toastSmall) G.ui.toastSmall(`🛡 ${dc ? dc.name : '?'} → ${d.name}${diff ? `（${diff}）` : ''}${onFloor ? '　外した物は足元に置いた' : ''}`);
+    if (!IV.equip(P, it, null, true)) return false;
+    if (G.ui && G.ui.toastSmall) G.ui.toastSmall(`🛡 ${dc ? dc.name : '?'} → ${d.name}${diff ? `（${diff}）` : ''}${offNote()}`);
     return true;
   };
   // E: a piece that broke is replaced by the best spare of that part in the bag (not on a locked part)
@@ -603,14 +603,26 @@
     // weight slows you down (cloth weighs nothing; a full plate set is about -14%)
     s.moveSpeed -= Math.min(0.22, wt * 0.022);
   };
-  IV.equip = function (P, it, from) {
+  // Where the piece taken off goes when there is no room for it where the new one came from (the bag when it came from elsewhere): at
+  // your feet when it was put on by hand; on to the box by the gates when it went on by itself (auto: IV.autoWear, a spare for a broken
+  // piece), as what the fallen carry does when it does not fit (haul.js IV.away; at your feet where there is no box: not in a run's
+  // areas). lastOff: where the last one went ('bag' | 'box' | 'floor'), for the notice.
+  IV.away = null;
+  let lastOff = null;
+  const offNote = () => (lastOff === 'box' ? '　外した物は門のそばの箱へ送った' : lastOff === 'floor' ? '　外した物は足元に置いた' : '');
+  IV.equip = function (P, it, from, auto) {
     const d = G.ARMOR_BY_ID[it.id]; if (!d) return false;
     const prev = P.equip[d.slot];
     if (from) IV.remove(from, it);
     P.equip[d.slot] = it;
     if (!P.armLock) P.armLock = {};
     delete P.armLock[d.slot];
-    if (prev) { if (from && IV.put(from, prev) > 0) IV.dropToGround(prev, P.pos.clone().add(V(0, 0.4, 0))); else if (!from && IV.put(P.bag, prev) > 0) IV.dropToGround(prev, P.pos.clone().add(V(0, 0.4, 0))); }
+    lastOff = null;
+    if (prev) {
+      if (IV.put(from || P.bag, prev) === 0) lastOff = 'bag';
+      else if (auto && IV.away && IV.away(prev)) lastOff = 'box';
+      else { IV.dropToGround(prev, P.pos.clone().add(V(0, 0.4, 0))); lastOff = 'floor'; }
+    }
     P.recalc(); G.sfx.mech('magIn', 0, 0.8);
     G.save.mark('items', it.id);
     return true;

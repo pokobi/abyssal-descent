@@ -1,7 +1,7 @@
 'use strict';
 // Automatic armour choice (inventory.js IV.autoWear / IV.score / IV.spareFor / locks):
 // a piece picked up goes on when its part is bare or when it scores 10% or more above the worn one (the worn one goes to the bag, or to the
-// floor when the bag is full); a locked part is never changed; a broken piece is replaced by the best spare in the bag; 「まとめて取る」
+// box by the gates when the bag is full, as what the fallen carry does - haul.js IV.away; put on by hand, it still goes to the floor); a locked part is never changed; a broken piece is replaced by the best spare in the bag; 「まとめて取る」
 // does the same; the lock survives a save and a load. The lock (the author's rules): only a worn piece has one; off by default; on by
 // its icon or the menu only (re-rolling at the forge no longer locks: pokobi, 2026-12-05); taking the piece off, swapping it or throwing
 // it away lets it go.
@@ -65,10 +65,16 @@ const PORT = +process.env.COOP_PORT || 9991;
     check(s.equip.legs && s.equip.legs.startsWith('ar_legs_cloth_common') && s.bag.length === 1 && s.bag[0].startsWith('ar_legs_plate_rare'), `(4) locked legs keep the cloth, the plate goes to the bag (${s.equip.legs} / bag ${s.bag.join(',')})`);
     check(!s.bareLock && s.equip.feet && s.equip.feet.startsWith('ar_feet_leather_common'), `(4) ... a bare part takes no lock: the boots went on (${s.equip.feet}, lock ${s.bareLock})`);
 
-    // (5) bag full: the piece taken off lies at your feet
-    s = await p.eval(`(() => { __reset(true); const P = G.player, IV = G.Inv; IV.stow(P, __mk('ar_hands_cloth_common')); IV.stow(P, __mk('ar_hands_plate_rare')); return __st(); })()`);
-    check(s.equip.hands && s.equip.hands.startsWith('ar_hands_plate_rare') && s.ground.length === 1 && s.ground[0].startsWith('ar_hands_cloth_common'), `(5) bag full: plate gauntlets on, the cloth gloves on the floor (${s.ground.join(',')})`);
-    check(s.toasts.some((t) => t.includes('足元')), `(5) ... and the notice says so`);
+    // (5) bag full: the piece taken off flies on to the box by the gates, as what of the fallen's things does not fit (not to the floor)
+    const boxArmor = `(G.Haul.boxes.find((x) => x.mine) || { cont: { items: [] } }).cont.items.filter((o) => o.type === 'armor').map((o) => o.id + '#' + o.uid)`;
+    s = await p.eval(`(() => { __reset(true); const P = G.player, IV = G.Inv; window.__bx0 = ${boxArmor}; IV.stow(P, __mk('ar_hands_cloth_common')); IV.stow(P, __mk('ar_hands_plate_rare')); const o = __st(); o.area = G.game.area; return o; })()`);
+    await p.until('G.Haul.pending() === 0', 30000).catch(() => {});
+    const bx = await p.eval(`(${boxArmor}).filter((k) => !__bx0.includes(k))`);
+    check(s.area > 0 && s.equip.hands && s.equip.hands.startsWith('ar_hands_plate_rare') && s.ground.length === 0 && bx.length === 1 && bx[0].startsWith('ar_hands_cloth_common'), `(5) bag full: plate gauntlets on, the cloth gloves to the box by the gates, none on the floor (box ${bx.join(',')} / floor ${s.ground.join(',')})`);
+    check(s.toasts.some((t) => t.includes('箱へ送った')) && !s.toasts.some((t) => t.includes('足元')), `(5) ... and the notice says so (${s.toasts.find((t) => t.includes('→')) || ''})`);
+    // (5b) put on by hand into a full bag: the piece taken off still lies at your feet
+    s = await p.eval(`(() => { __reset(true); const P = G.player, IV = G.Inv; IV.equip(P, __mk('ar_hands_cloth_common'), null); IV.equip(P, __mk('ar_hands_plate_rare'), null); return __st(); })()`);
+    check(s.ground.length === 1 && s.ground[0].startsWith('ar_hands_cloth_common'), `(5b) put on by hand, bag full: the cloth gloves on the floor (${s.ground.join(',')})`);
 
     // (6) a piece breaks: the best spare of that part in the bag goes on (and not on a locked part)
     s = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv; IV.stow(P, __mk('ar_feet_chain_common', [], 1)); IV.stow(P, __mk('ar_head_chain_common', [], 1));

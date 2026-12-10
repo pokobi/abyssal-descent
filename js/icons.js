@@ -1022,6 +1022,14 @@
     L(R(214, 158, 84, 26, 10), '#3a2418'), L(R(206, 120, 100, 20, 8), '#2a2c20'),
     L(R(222, 74, 68, 52, 10), '#8e6c48'), L(R(210, 52, 92, 34, 12), '#8a8880'),
   ];
+  // the kit (js/flask.js G.Medkit): a canvas pouch, its strap's loop over it, its flap down to a brass stud, a red cross sewn on it
+  II.h_medkit = [
+    L('M190 168C190 76 322 76 322 168L294 168C294 108 218 108 218 168Z', '#6a4a30'),
+    L(R(86, 158, 340, 272, 46), '#998764'),
+    L('M98 172L414 172L402 262C340 286 172 286 110 262Z', '#857350'),
+    L(R(230, 236, 52, 42, 8), '#a88c50'), L(R(243, 247, 26, 20, 4), '#46382a'),
+    L('M236 310h40v28h28v40h-28v28h-40v-28h-28v-40h28z', '#7c3a2e'),
+  ];
   IC.itemIcons = II;
   IC.applyData = function () {
     IC.def('ui:os', OS());
@@ -1058,6 +1066,7 @@
       else if (x && PATHS[x[0]]) { IC.def('item:' + it.id, [big(x[0], x[1])]); it.icon = IC.ch('item:' + it.id, it.icon); }
     }
     IC.def('item:flask', II.flask, '🧪');
+    IC.def('item:h_medkit', II.h_medkit, '🧰');
     if (G.ARMOR_SLOTS) for (const s of G.ARMOR_SLOTS) { const n = ARMOR[s.id] && ARMOR[s.id].plate; if (n) { IC.def('aslot:' + s.id, [big(n, '#9a8a70')]); s.icon = IC.ch('aslot:' + s.id, s.icon); } }
   };
   IC.warm = function () {

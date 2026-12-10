@@ -1162,12 +1162,16 @@
   A.wheelOpen = () => !!(A.press && A.press.wheel);
   A.updateItemKeys = function (dt) {
     if (I.hit('cycleGrenade')) A.cycleGrenade();
-    if (I.hit('flask') && !A.press && G.Flask) G.Flask.use();   // (the flask: a tap drinks, js/flask.js)
+    // (the flask's key, js/flask.js: a tap uses the one chosen of the flask and the kit; held, the wheel of the two - only while a kit is
+    // carried: with none, the tap drinks at once, as the key always did)
+    if (I.hit('flask') && !A.press && G.Flask) { if (G.Medkit && G.Medkit.count() > 0) A.press = { act: 'flask', slot: 'heal', t: 0 }; else G.Flask.use(); }
     if (!A.press) for (const [act, slot] of SLOTKEYS) if (I.hit(act)) { A.press = { act, slot, t: 0 }; break; }
     const pr = A.press; if (!pr) return;
     if (I.down(pr.act)) {
       pr.t += dt;
-      if (pr.t > 0.22 && !pr.wheel) {
+      if (pr.slot === 'heal') {
+        if (pr.t > 0.22 && !pr.wheel && G.Medkit.count() > 0) { pr.wheel = true; G.ui.itemWheel('heal', G.Medkit.wheel(), P.healSel === 'kit' ? G.Medkit.ID : G.Flask.ID, { head: '回復', entry: G.Medkit.wheelEntry }); G.sfx.ui('open'); }
+      } else if (pr.t > 0.22 && !pr.wheel) {
         const list = P.slotCells(pr.slot).map((id) => (id && (pr.slot !== 'g' || A.grenHave(id) > 0) ? id : null)); // a fixed ring: every cell keeps its place, empty ones stay empty
         if (list.filter(Boolean).length > 1) { pr.wheel = true; G.ui.itemWheel(pr.slot, list, pr.slot === 'g' ? P.grenadeSel : P.selItem(pr.slot)); G.sfx.ui('open'); }
       }
@@ -1177,8 +1181,9 @@
     // released
     if (pr.wheel) {
       const id = G.ui.itemWheelClose();
-      if (id) { if (pr.slot === 'g') { P.grenadeSel = id; G.GrenHold.refresh(); } else P.isel[pr.slot] = id; G.sfx.ui('click'); G.ui.refreshItems(); }
-    } else if (pr.slot === 'g') {
+      if (id) { if (pr.slot === 'heal') P.healSel = id === G.Medkit.ID ? 'kit' : 'flask'; else if (pr.slot === 'g') { P.grenadeSel = id; G.GrenHold.refresh(); } else P.isel[pr.slot] = id; G.sfx.ui('click'); G.ui.refreshItems(); }
+    } else if (pr.slot === 'heal') G.Flask.useChosen();
+    else if (pr.slot === 'g') {
       // readying a throwable takes the hands: what else had them is put down (player.js stopActions); the key again puts it away
       if (!G.GrenHold.active() && A.grenOwned().length > 0) { if (P.handsBlocked()) { A.press = null; return; } P.beginHands('grenade'); }
       G.GrenHold.toggle();

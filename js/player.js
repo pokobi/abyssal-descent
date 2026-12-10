@@ -171,7 +171,8 @@
       this.grenadeSel = 'g_frag';
       this.inv = {};
       this.isel = { c1: null };
-      this.flask = G.Flask ? G.Flask.max() : 2; // the flask full: the difficulty's draughts and the 功績's (js/flask.js)
+      this.flask = G.Flask ? G.Flask.max() : 3; // the flask full: its three draughts (js/flask.js)
+      this.kits = G.Medkit ? G.Medkit.start() : 0; this.healSel = 'flask'; // the kits the 功績 gives, the flask chosen for its key (js/flask.js)
       this.dead = false;
       this.phoenixUsed = false;
       this.st = {};
@@ -737,12 +738,13 @@
       const A = G.abilities, IA = G.ItemAnim, GM = G.game, W = G.weapons, hands = !!keep, cut = [];
       if (keep !== 'reload') for (const w of this.weapons || []) if (w && w.reloading) { if (W.interruptReload) W.interruptReload(w); else { w.reloading = false; w.reloadT = 0; } if (w === this.weapon) cut.push('🔄 リロードを中断'); }
       if (IA && IA.busy && IA.busy()) {   // (an item starting: the one already in the hands is another one, useItemId)
-        const id = A && A.usingId, l = IA.left ? IA.left() : null, it = id && G.ITEM_BY_ID[id], fl = !!(id && G.Flask && id === G.Flask.ID);
+        const id = A && A.usingId, l = IA.left ? IA.left() : null, it = id && G.ITEM_BY_ID[id], fl = !!(id && G.Flask && id === G.Flask.ID), kt = !!(id && G.Medkit && id === G.Medkit.ID);
         IA.abort(); if (A) A.usingId = null;
         if (l && l[0] > 0 && id) {
           if (this.healGauge && this.healGauge.id === id) this.healGauge = null;
           // (the flask: a draught is taken from it only when it takes effect, js/flask.js - put down before that, it is as full as it was)
           if (fl) cut.push(`${G.Flask.icon()} ${G.Flask.NAME}を中断（飲まずにしまった）`);
+          else if (kt) cut.push(`${G.Medkit.icon()} ${G.Medkit.NAME}を中断（使わずにしまった）`);
           else { if (G.Inv && G.Inv.give) G.Inv.give(this, 'item', id, 1); if (G.ui.refreshItems) G.ui.refreshItems(); }
           if (it) cut.push(`${it.icon} ${it.name}を中断（使わずに戻した）`);
         }

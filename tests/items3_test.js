@@ -25,18 +25,18 @@ const PORT = +process.env.COOP_PORT || 9932;
     await p.eval(`window.play = () => { G.ui.clearScreen(); if (G.InvUI.isOpen()) G.InvUI.close(); G.game.state = 'playing'; G.input.locked = true; G.enemies.clear && G.enemies.clear(); return 1; };
       play(); G.game.dev = { god: true, speed: 1 }; 1`);
 
-    // ---- the flask's draughts: by difficulty, and the meta's row on top
+    // ---- the flask's draughts: the same at every difficulty; the meta's row (救急キット) gives kits, not draughts
     let r = await J(`const F = G.Flask, R = G.Run, M = G.save.data.meta, keepCur = R.cur, keepBuy = M.buy.flask; const o = { base: {}, max: {} };
       for (const id of ['easy', 'normal', 'hard', 'extra']) o.base[id] = F.base(id);
-      for (const n of [0, 1, 2]) { M.buy.flask = n; o.max[n] = { bonus: F.bonus(), normal: F.max('normal'), hard: F.max('hard') }; }
+      for (const n of [0, 1, 2, 3]) { M.buy.flask = n; o.max[n] = { kits: G.Medkit.start(), normal: F.max('normal'), hard: F.max('hard') }; }
       R.cur = { id: 'extra', lv: 7 }; M.buy.flask = 0; o.extra7 = F.max();
       R.cur = keepCur; if (keepBuy === undefined) delete M.buy.flask; else M.buy.flask = keepBuy;
       o.row = G.Meta.COMMON_BY.flask && { steps: G.Meta.COMMON_BY.flask.steps, price: G.Meta.COMMON_BY.flask.price, amount: G.Meta.COMMON_BY.flask.amount };
       o.load = [F.load(99), F.load(-3), F.load(undefined), F.load(1)]; o.mx = F.max(); return o;`);
-    check(r.base.easy === 3 && r.base.normal === 2 && r.base.hard === 1 && r.base.extra === 1, `draughts by difficulty: ${JSON.stringify(r.base)}`);
-    check(r.extra7 === 1, `the extra at any level: 1 (${r.extra7})`);
-    check(r.max[0].bonus === 0 && r.max[1].bonus === 1 && r.max[2].bonus === 2 && r.max[1].normal === 3 && r.max[2].hard === 3, `the meta's 薬瓶 +1 / +2: ${JSON.stringify(r.max)}`);
-    check(r.row && r.row.steps.length === 2 && r.row.price.length === 2 && JSON.stringify(r.row.amount) === '[0,1,2]', `the meta's row: ${JSON.stringify(r.row)}`);
+    check(r.base.easy === 3 && r.base.normal === 3 && r.base.hard === 3 && r.base.extra === 3, `three draughts at every difficulty: ${JSON.stringify(r.base)}`);
+    check(r.extra7 === 3, `the extra at any level: 3 (${r.extra7})`);
+    check([0, 1, 2, 3].every((n) => r.max[n].kits === n && r.max[n].normal === 3 && r.max[n].hard === 3), `the meta's row gives 0-3 kits and leaves the flask at 3: ${JSON.stringify(r.max)}`);
+    check(r.row && r.row.steps.length === 3 && JSON.stringify(r.row.price) === '[150,300,450]' && JSON.stringify(r.row.amount) === '[0,1,2,3]', `the meta's row: ${JSON.stringify(r.row)}`);
     check(r.load[0] === r.mx && r.load[1] === 0 && r.load[2] === r.mx && r.load[3] === 1, `a save's count kept within the run's draughts (${r.load.join(', ')} of ${r.mx})`);
 
     // ---- stacks: 3 to a cell, the legendary ones 1; more than fits in a cell goes into more cells; an older save's 50 is kept

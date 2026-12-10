@@ -715,7 +715,7 @@
   L.setDiff = function (d) {
     G.Run.set(d.id, d.lv);
     const gm = GM(); if (gm.run && L.active) gm.run.diff = Object.assign({}, G.Run.cur);
-    if (L.active) { drawSign(G.world); drawBoard(G.world); spawnDummies(); G.ui.setArea('降下口', AREA_SUB); if (P() && G.Flask) P().flask = G.Flask.max(); } // (the flask's tile shows the draughts of the difficulty set)
+    if (L.active) { drawSign(G.world); drawBoard(G.world); spawnDummies(); G.ui.setArea('降下口', AREA_SUB); if (P() && G.Flask) P().flask = G.Flask.max(); } // (the flask full in the hall, whatever is set)
     if (L.hooks.onDiff) L.hooks.onDiff(Object.assign({}, G.Run.cur));
   };
   // the bench: one screen, two tabs (js/hallui.js) - the classes, their kits and branches

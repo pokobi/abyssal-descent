@@ -1,5 +1,5 @@
 'use strict';
-// The flask (js/flask.js, 2026-12): its draughts (as many as the difficulty and the meta's 「薬瓶」 give: tests/items3_test.js), each 40% of max HP given back over 2 s once it takes effect; not drunk with the HP full
+// The flask (js/flask.js, 2026-12): its draughts (three at every difficulty, for everyone: tests/items3_test.js), each 40% of max HP given back over 2 s once it takes effect; not drunk with the HP full
 // or with it empty; put down before it takes effect (a shot) it is as full as it was; full again - the HP with it - when a guardian falls,
 // and nowhere else; kept by a save midway and by the area's entry (the lantern's restart); a save from before (no flask in it, healing
 // consumables held, a second consumable pocket) loads without a page error, the healing ones turned into coins, the pocket's things in
@@ -29,11 +29,11 @@ const PORT = +process.env.COOP_PORT || 9930;
     const tap = async (code) => { await p.eval(`key('${code}', true); 1`); await p.frames(2); await p.eval(`key('${code}', false); 1`); await p.frames(2); };
 
     // ---- the start: full, no healing things carried, no second pocket
-    let r = await J(`const P = G.player; return { fl: P.flask, inv: P.inv, spec: Object.keys(P.spec), max: G.Flask.max(), base: G.Flask.base(), bonus: G.Flask.bonus(), frac: G.Flask.FRAC, items: ['h_bandage','h_medkit','h_elixir','h_regen','h_apple','h_ambrosia'].filter((id) => G.ITEM_BY_ID[id]),
+    let r = await J(`const P = G.player; return { fl: P.flask, inv: P.inv, spec: Object.keys(P.spec), max: G.Flask.max(), base: G.Flask.base(), frac: G.Flask.FRAC, items: ['h_bandage','h_medkit','h_elixir','h_regen','h_apple','h_ambrosia'].filter((id) => G.ITEM_BY_ID[id]),
       troll: G.ITEM_BY_ID.h_troll.desc, trollHeal: G.ITEM_BY_ID.h_troll.data.heal, water: G.ITEM_BY_ID.h_water.cat, waterHeal: G.ITEM_BY_ID.h_water.data.heal, keys: [G.BIND.flask, G.BIND.item1, G.BIND.item2] };`);
-    // (the run's draughts: 2 on 普通 and what the meta adds; at least 2 here, the test plays one and expects one more left)
+    // (the run's draughts: 3 at every difficulty, whatever was bought)
     const MX = r.max;
-    check(r.fl === MX && MX === r.base + r.bonus && MX >= 2 && r.frac === 0.4, `a run starts with the flask full (${r.fl}/${r.max} = ${r.base} + ${r.bonus}, ${r.frac})`);
+    check(r.fl === MX && MX === 3 && r.base === 3 && r.frac === 0.4, `a run starts with the flask full (${r.fl}/${r.max}, ${r.frac})`);
     check(!Object.keys(r.inv).length && r.spec.join() === 'g,c1', `nothing for healing carried at the start (${JSON.stringify(r.inv)}), pockets ${r.spec.join()}`);
     check(!r.items.length && r.troll === '最大HP+15（永続）。' && !r.trollHeal && r.water === 'util' && !r.waterHeal, `the six healing items gone (${r.items.join() || 'none'}); トロールの心臓 / 清めの水 heal nothing`);
     check(JSON.stringify(r.keys[0]) === '["Digit4"]' && JSON.stringify(r.keys[1]) === '["Digit5"]' && !r.keys[2], `keys: 4 the flask, 5 the pocket (${JSON.stringify(r.keys)})`);
@@ -51,15 +51,15 @@ const PORT = +process.env.COOP_PORT || 9930;
     check(Math.abs(r.amt - r.max * 0.4 * (1 + r.hm)) < 1e-6, `a draught gives max HP x 0.4 x (1 + 回復量): ${r.amt.toFixed(1)} of ${r.max}`);
     const applyAt = r.st.apply;
     await p.until(`G.player.flask === ${MX - 1}`, 8000).catch(() => {});
-    r = await J(`const P = G.player, t = P.temps.get('regen_flask'); return { fl: P.flask, hp: P.hp, t: t && t.t, rate: t && t.mods.hpRegen, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, pips: document.querySelectorAll('#item-row .ab.flask .fl-pips i.on').length, amt: (document.querySelector('#item-row .ab.flask .fl-amt') || {}).textContent };`);
+    r = await J(`const P = G.player, t = P.temps.get('regen_flask'); return { fl: P.flask, hp: P.hp, t: t && t.t, rate: t && t.mods.hpRegen, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, lv: +document.querySelector('#item-row .ab.flask').style.getPropertyValue('--lv'), cuts: document.querySelectorAll('#item-row .ab.flask .fl-cut').length, amt: (document.querySelector('#item-row .ab.flask .fl-amt') || {}).textContent };`);
     check(r.fl === MX - 1 && r.t > 1.4 && r.t <= 2, `it takes effect: ${r.fl} left, the HP coming back over 2 s (${r.rate && r.rate.toFixed(2)}/s, ${r.t && r.t.toFixed(2)} s left; it took effect at ${applyAt}s of the motion)`);
     // (game time, not the wall clock: a slow headless frame is cut short, so wait for the draught to run out)
     await p.until(`!G.player.temps.has('regen_flask')`, 10000).catch(() => {});
     await sleep(200);
-    r = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, hm: P.stats.healMul, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, pips: document.querySelectorAll('#item-row .ab.flask .fl-pips i.on').length, amt: !!document.querySelector('#item-row .ab.flask .fl-amt') };`);
+    r = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, hm: P.stats.healMul, tile: (document.querySelector('#item-row .ab.flask .cnt') || {}).textContent, lv: +document.querySelector('#item-row .ab.flask').style.getPropertyValue('--lv'), cuts: document.querySelectorAll('#item-row .ab.flask .fl-cut').length, amt: !!document.querySelector('#item-row .ab.flask .fl-amt') };`);
     const want = 20 + r.max * 0.4 * (1 + r.hm);
     check(Math.abs(r.hp - Math.min(r.max, want)) < 1.5, `2 s on: HP ${r.hp.toFixed(1)} (20 + ${(r.max * 0.4).toFixed(1)})`);
-    check(r.tile === '×' + (MX - 1) && r.pips === MX - 1 && !r.amt, `the tile: ${r.tile}, ${r.pips} marks lit, no number at its top right`);
+    check(r.tile === (MX - 1) + '/' + MX && Math.abs(r.lv - (MX - 1) / MX) < 1e-3 && r.cuts === MX - 1 && !r.amt, `the tile: ${r.tile}, the draught standing at ${r.lv} of the glass, ${r.cuts} lines between draughts, no number at its top right`);
 
     // ---- cut short by a shot before it takes effect: none taken
     await p.eval('play(); G.player.hp = 20; 1');
@@ -76,7 +76,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     r = await J(`const P = G.player; P.hp = 10; const ok = G.Flask.use(); return { ok, fl: P.flask, busy: G.ItemAnim.busy() };`);
     await p.frames(3);
     const dry = await J(`return { dry: document.querySelector('#item-row .ab.flask').classList.contains('dry'), tile: document.querySelector('#item-row .ab.flask .cnt').textContent };`);
-    check(!r.ok && r.fl === 0 && !r.busy && dry.dry && dry.tile === '×0', `empty: not drunk, the tile ${dry.tile} and dim`);
+    check(!r.ok && r.fl === 0 && !r.busy && dry.dry && dry.tile === '0/' + MX, `empty: not drunk, the tile ${dry.tile} and dim`);
 
     // ---- an area cleared: nothing; a guardian's fall: the flask and the HP full
     r = await J(`const P = G.player, GM = G.game; P.flask = 1; P.hp = 30; GM.areaCleared = false; GM.clearArea({}); return { fl: P.flask, hp: P.hp };`);
@@ -124,6 +124,65 @@ const PORT = +process.env.COOP_PORT || 9930;
     // ---- old keys: the first pocket's keys are the flask's, the second's the pocket's
     r = await J(`const S = G.save.data.settings, keep = S.keys; S.keys = { item1: ['KeyH', null], item2: ['KeyJ', null] }; G.input.applyBinds(); const o = { f: G.BIND.flask, i: G.BIND.item1, k: Object.keys(S.keys) }; S.keys = keep; G.input.applyBinds(); return o;`);
     check(JSON.stringify(r.f) === '["KeyH"]' && JSON.stringify(r.i) === '["KeyJ"]' && !r.k.includes('item2'), `old key settings carried over: flask ${JSON.stringify(r.f)}, pocket ${JSON.stringify(r.i)}`);
+
+    // ---- the kit (js/flask.js G.Medkit): the 功績's row gives 0-3 at the start and no longer raises the flask's most
+    r = await J(`const F = G.Flask, K = G.Medkit, M = G.save.data.meta, keep = M.buy.flask, o = { max: [], start: [] };
+      for (const n of [0, 1, 2, 3]) { M.buy.flask = n; o.max.push(F.max()); o.start.push(K.start()); }
+      if (keep === undefined) delete M.buy.flask; else M.buy.flask = keep;
+      const c = G.Meta.COMMON_BY.flask; o.row = { name: c.name, steps: c.steps, price: c.price, amount: c.amount }; return o;`);
+    check(r.max.every((v) => v === 3) && JSON.stringify(r.start) === '[0,1,2,3]', `the flask's most stays 3 (${r.max.join()}), the 功績 gives ${r.start.join()} kits`);
+    check(r.row.name === '救急キット' && JSON.stringify(r.row.price) === '[150,300,450]' && JSON.stringify(r.row.amount) === '[0,1,2,3]' && r.row.steps.length === 3, `the 功績's row: ${JSON.stringify(r.row)}`);
+    // a kit used: 40% over 2 s, one less, the kit's own motion
+    await p.eval('play(); var P = G.player; P.kits = 2; P.healSel = "kit"; P.flask = ' + MX + '; P.hp = 20; P.os = 0; 1');
+    await p.frames(3);
+    r = await J(`const el = document.querySelector('#item-row .ab.flask'); return { kit: el.classList.contains('kit'), ksel: el.classList.contains('ksel'), n: (el.querySelector('.fl-kit b') || {}).textContent };`);
+    check(r.kit && r.ksel && r.n === '×2', `the flask tile shows the kits (${r.n}) and that the key uses one (${r.ksel})`);
+    await tap('Digit4');
+    r = await J(`return { busy: G.ItemAnim.busy(), using: G.abilities.usingId, kits: G.player.kits, fl: G.player.flask, plan: G.ItemAnim.stages('h_medkit').plan, dur: G.ItemAnim.stages('h_medkit').dur };`);
+    check(r.busy && r.using === 'h_medkit' && r.kits === 2 && r.fl === MX && r.plan === 'kit', `a tap with the kit chosen: the kit's motion (${r.using}, ${r.plan}, ${r.dur}s), none spent yet`);
+    await p.until('G.player.kits === 1', 10000).catch(() => {});
+    r = await J(`const P = G.player, t = P.temps.get('regen_h_medkit'); return { kits: P.kits, fl: P.flask, t: t && t.t };`);
+    check(r.kits === 1 && r.fl === MX && r.t > 1.4, `it takes effect: ${r.kits} kit left, the flask untouched (${r.fl}), the HP coming back over 2 s (${r.t && r.t.toFixed(2)})`);
+    await p.until(`!G.player.temps.has('regen_h_medkit') && !G.ItemAnim.busy()`, 10000).catch(() => {});
+    r = await J(`const P = G.player; return { hp: P.hp, max: P.stats.maxHp, hm: P.stats.healMul };`);
+    check(Math.abs(r.hp - Math.min(r.max, 20 + r.max * 0.4 * (1 + r.hm))) < 1.5, `2 s on: HP ${r.hp.toFixed(1)} (20 + ${(r.max * 0.4).toFixed(1)})`);
+    // the flask chosen: a tap drinks; the one chosen empty: the other is used
+    await p.eval('play(); var P = G.player; P.healSel = "flask"; P.hp = 20; 1');
+    await tap('Digit4');
+    r = await J(`return { using: G.abilities.usingId };`);
+    check(r.using === 'flask', `the flask chosen: a tap drinks (${r.using})`);
+    await p.until('!G.ItemAnim.busy() && !G.player.temps.has("regen_flask")', 10000).catch(() => {});
+    await p.eval('play(); var P = G.player; P.healSel = "flask"; P.flask = 0; P.hp = 20; 1');
+    await tap('Digit4');
+    r = await J(`return { using: G.abilities.usingId };`);
+    check(r.using === 'h_medkit', `the flask empty: the tap uses the kit (${r.using})`);
+    await p.until('G.player.kits === 0 && !G.ItemAnim.busy()', 10000).catch(() => {});
+    r = await J(`const P = G.player, el = document.querySelector('#item-row .ab.flask'); return { kits: P.kits, sel: P.healSel, kit: el.classList.contains('kit') };`);
+    check(r.kits === 0 && r.sel === 'flask' && !r.kit, `the last kit used: none left, the flask chosen again, the corner gone (${r.kit})`);
+    // the wheel: held, while a kit is carried; with none the key drinks at once and no wheel comes
+    await p.eval('play(); var P = G.player; P.kits = 2; P.flask = ' + MX + '; P.healSel = "flask"; P.hp = 20; key("Digit4", true); 1');
+    await sleep(500); await p.frames(4);
+    r = await J(`const w = G.ui._iw; return { open: !!w, list: w ? w.list : null, wheel: G.abilities.wheelOpen() };`);
+    await p.eval('G.ui._iw && (G.ui._iw.sel = 1); key("Digit4", false); 1'); await p.frames(3);
+    const r2 = await J(`return { sel: G.player.healSel, busy: G.ItemAnim.busy(), open: !!G.ui._iw };`);
+    check(r.open && r.wheel && JSON.stringify(r.list) === '["flask","h_medkit"]' && r2.sel === 'kit' && !r2.busy && !r2.open, `held: the wheel of the two (${JSON.stringify(r.list)}); let go on the kit: the kit chosen (${r2.sel}), nothing used`);
+    await p.eval('play(); var P = G.player; P.kits = 0; P.healSel = "flask"; P.hp = 20; key("Digit4", true); 1');
+    await p.frames(2);
+    r = await J(`return { using: G.abilities.usingId };`);
+    await sleep(400); await p.frames(3);
+    const r3 = await J(`return { open: !!G.ui._iw };`);
+    await p.eval('key("Digit4", false); 1'); await p.frames(2);
+    check(r.using === 'flask' && !r3.open, `no kit: the key drinks as it is pressed (${r.using}), no wheel when held (${r3.open})`);
+    await p.until('!G.ItemAnim.busy()', 10000).catch(() => {});
+    // a guardian's fall: the flask full, the kits as they were; kept by a save midway and by the area's record
+    r = await J(`const P = G.player, GM = G.game; P.flask = 0; P.kits = 1; P.hp = 30; GM.areaCleared = false; GM.clearArea({ boss: true }); return { fl: P.flask, kits: P.kits };`);
+    check(r.fl === MX && r.kits === 1, `a guardian's fall: the flask full (${r.fl}), the kits not added to (${r.kits})`);
+    await sleep(2200); await p.eval('play(); 1');
+    r = await J(`const P = G.player; P.kits = 2; P.healSel = 'kit'; const S = JSON.parse(JSON.stringify(G.MidSave.snapshot())); P.kits = 0; P.healSel = 'flask'; G.MidSave.apply(S); const a = [P.kits, P.healSel];
+      const snap = JSON.parse(JSON.stringify(G.game.playerSnap())); P.kits = 0; P.healSel = 'flask'; G.game.applyPlayerSnap(snap); const b = [P.kits, P.healSel];
+      delete snap.kits; delete snap.healSel; G.game.applyPlayerSnap(snap); return { a, b, c: [P.kits, P.healSel] };`);
+    check(r.a.join() === '2,kit' && r.b.join() === '2,kit' && r.c.join() === '0,flask', `kept by a save midway (${r.a}) and the entry's record (${r.b}); a save from before them: none (${r.c})`);
+    await p.eval('play(); 1');
 
     // ---- what draws from the consumables does not fail on the shorter list: the shop, chests, corpses, the merchant before a guardian
     r = await J(`const IV = G.Inv; let n = 0; for (let i = 0; i < 300; i++) { IV.chestLoot(i % 4); n++; } for (let i = 0; i < 300; i++) IV.rollThing('item', 0, 0); const s = []; for (let i = 0; i < 50; i++) s.push(G.game.pickOffer('util', new Set(), G.game.rng || new G.RNG(i)) ? 1 : 0); return { n, s: s.reduce((a, b) => a + b, 0) };`);

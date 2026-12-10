@@ -1015,7 +1015,7 @@
       wOrder: G.weapons.order().map((t) => (t === 'm' ? 'm' : t ? P.weapons.indexOf(t) : null)),
       melee: { id: P.melee.id, rar: G.armRar(P.melee), kit: P.melee.kit ? 1 : undefined, atts: P.melee.atts && P.melee.atts.core ? { core: P.melee.atts.core } : undefined },
       skills: P.skills.map((s) => (s ? s.id : null)), skillLv: P.skills.map((s) => (s ? s.lv || 0 : 0)), skillKit: P.skills.map((s) => (s && s.kit ? 1 : 0)), pileTome: P.pileTome || 0,
-      grenadeSel: P.grenadeSel, isel: P.isel, invGrid: G.Inv.snap(P), flask: P.flask,
+      grenadeSel: P.grenadeSel, isel: P.isel, invGrid: G.Inv.snap(P), flask: P.flask, kits: P.kits, healSel: P.healSel,
     };
   };
   GM.saveRun = function (n, kind) {
@@ -1109,7 +1109,9 @@
     P.grenadeSel = d.grenadeSel || Object.keys(P.grenades)[0] || 'g_frag';
     P.isel = { c1: d.isel && d.isel.c1 !== undefined ? d.isel.c1 : null };
     // the flask's draughts left (a save from before the flask: full)
-    P.flask = G.Flask ? G.Flask.load(d.flask) : 2;
+    P.flask = G.Flask ? G.Flask.load(d.flask) : 3;
+    // the kits left (js/flask.js G.Medkit; none in a save from before them), and which of the two the key uses
+    P.kits = G.Medkit ? G.Medkit.load(d.kits) : 0; P.healSel = d.healSel === 'kit' && P.kits > 0 ? 'kit' : 'flask';
     P.revives = d.revives ?? 3;
     P.recalc();
     P.hp = Math.min(P.stats.maxHp, d.hp || P.stats.maxHp); P.os = d.os || 0; P.tShields = (d.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));

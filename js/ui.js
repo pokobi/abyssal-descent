@@ -142,7 +142,7 @@
   };
   // the flask filled again (js/flask.js F.refill): its tile flares, a slow warm glow round the screen's edge
   UI.flaskFill = function () {
-    const el = UI.flEl; if (el) { el.classList.remove('fl-fill'); void el.offsetWidth; el.classList.add('fl-fill'); }
+    const el = UI.flEl; if (el) { el.classList.remove('fl-fill'); void el.offsetWidth; el.classList.add('fl-fill'); clearTimeout(el._flT); el._flT = setTimeout(() => el.classList.remove('fl-fill'), 1800); }
     const f = UI.el.tint; f.style.background = 'radial-gradient(ellipse at center, rgba(90,40,20,0) 55%, rgba(120,58,26,0.32) 100%)';
     f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity 1.4s'; f.style.opacity = 0;
   };
@@ -307,9 +307,11 @@
     UI.grEl = mk(G.input.tagName('grapple')); UI.setIc(UI.grEl, '⚓'); row.appendChild(UI.grEl);
     const irow = UI.el.itemRow; irow.innerHTML = '';
     UI.gnEl = mk(G.input.tagName('grenade'), true); irow.appendChild(UI.gnEl);
-    // the flask (js/flask.js): its key, its drawing, the draughts left as a count and as a row of marks along its foot (one for each it holds)
+    // the flask (js/flask.js): a tile a size up from the others, its key, the bottle drawn in it (flaskGlass: the draught's level in the
+    // glass, a line on the glass between one draught and the next) and the count under it
     UI.flEl = mk(G.input.tagName('flask'), true); UI.flEl.classList.add('flask'); UI.flEl.title = '薬瓶';
-    UI.flEl.insertAdjacentHTML('beforeend', '<span class="fl-pips"></span>'); irow.appendChild(UI.flEl); UI.flEl._fs = '';
+    // (and in its top right corner, while kits are carried - js/flask.js G.Medkit - the kit's drawing and how many: lit when the key uses it)
+    UI.flEl.insertAdjacentHTML('beforeend', '<span class="fl-glass"></span><span class="fl-kit"><i></i><b></b></span>'); irow.appendChild(UI.flEl); UI.flEl._fs = ''; UI.flEl._lv = ''; UI.flEl._mx = 0;
     UI.itEls = [];
     for (const [si, S] of G.ITEM_SLOTS.entries()) { const d = mk(G.input.tagName('item' + (si + 1)), true); d.title = S.name; d.insertAdjacentHTML('beforeend', `<span class="slotcap">${S.icon}</span>`); irow.appendChild(d); UI.itEls.push(d); }
   };
@@ -382,18 +384,20 @@
   // (the same wheel's drawing for other wheels: the calls' wheel, js/coop/callwheel.js)
   UI.wheelHtml = wheelHtml;
   // ---- radial item wheel (hold an item key) ----
-  UI.itemWheel = function (slot, list, cur) {
+  // (o: a wheel of things that are not items - the flask and the kit, js/flask.js: o.head its name, o.entry(id) what each shows)
+  UI.itemWheel = function (slot, list, cur, o) {
     UI.itemWheelClose();
-    const S = slot === 'g' ? { name: '投擲物', icon: '💣' } : G.ITEM_SLOTS.find((s) => s.id === slot);
+    const S = o ? { name: o.head, icon: '' } : slot === 'g' ? { name: '投擲物', icon: '💣' } : G.ITEM_SLOTS.find((s) => s.id === slot);
     const d = document.createElement('div'); d.id = 'iwheel';
     const n = list.length, R0 = 120;
     d.innerHTML = wheelHtml(n, `<div style="font-size:26px">${S.icon}</div><div>${S.name}</div>`, list.map((id) => {
+      if (o) { const e = o.entry(id); return { sel: id === cur, rc: '#c9a46a', icon: e.icon, sub: e.sub }; }
       const it = G.ITEM_BY_ID[id];
       if (!it) return { empty: true, rc: '#6a5a40', icon: '', sub: '' }; // an empty cell keeps its place on the ring
       return { sel: id === cur, rc: R(it.rarity), icon: it.icon, sub: '×' + (slot === 'g' ? (G.abilities.grenHave(id) === Infinity ? '∞' : P.grenades[id]) : P.itemCount(id)) };
     }));
     UI.el.hud.appendChild(d);
-    UI._iw = { list, sel: Math.max(0, list.indexOf(cur)), vx: 0, vy: 0, el: d };
+    UI._iw = { list, sel: Math.max(0, list.indexOf(cur)), vx: 0, vy: 0, el: d, ent: o ? o.entry : null };
     UI.itemWheelMove(0, 0);
   };
   UI.itemWheelMove = function (dx, dy) {
@@ -401,7 +405,8 @@
     w.vx = U.clamp(w.vx + dx, -160, 160); w.vy = U.clamp(w.vy + dy, -160, 160);
     if (Math.hypot(w.vx, w.vy) > 28) { let a = Math.atan2(w.vy, w.vx) + Math.PI / 2; if (a < 0) a += Math.PI * 2; w.sel = Math.round(a / (Math.PI * 2) * w.list.length) % w.list.length; }
     w.el.querySelectorAll('.iw-it, .iw-seg').forEach((e) => e.classList.toggle('sel', +e.dataset.i === w.sel));
-    { const sg = w.el.querySelector(`.iw-seg[data-i="${w.sel}"]`), c = w.list[w.sel]; if (sg) { const t = (w.info ? G.weapons.tokInfo(c) : G.ITEM_BY_ID[c]); sg.style.setProperty('--rc', t ? R(t.rarity) : '#f1d79b'); } }
+    { const sg = w.el.querySelector(`.iw-seg[data-i="${w.sel}"]`), c = w.list[w.sel]; if (sg) { const t = w.ent ? null : (w.info ? G.weapons.tokInfo(c) : G.ITEM_BY_ID[c]); sg.style.setProperty('--rc', t ? R(t.rarity) : w.ent ? '#c9a46a' : '#f1d79b'); } }
+    if (w.ent) { const e = w.ent(w.list[w.sel]); w.el.querySelector('.iw-name').innerHTML = `<b style="color:#e8d2a4">${U.esc(e.name)}</b><div class="iw-desc">${U.esc(e.desc)}</div>`; return; }
     if (w.info) { w.el.querySelector('.iw-name').innerHTML = w.info(w.list[w.sel]); return; }
     const it = G.ITEM_BY_ID[w.list[w.sel]]; w.el.querySelector('.iw-name').innerHTML = it ? `<b style="color:${R(it.rarity)}">${it.name}</b><div class="iw-desc">${U.esc(it.desc)}</div>` : '';
   };
@@ -471,6 +476,69 @@
     if (el._pc !== pc) { el._pc = pc; cd.style.setProperty('--p', pc + '%'); }
     sText(ct, secs > 0 ? (secs < 10 ? secs.toFixed(1) : Math.ceil(secs)) : '');
     sClass(el, 'ready', ready);
+  }
+  // ---- the flask's tile (js/flask.js): the bottle in it, the level of its draught in the glass ----
+  // A squat bottle of dark glass, its cork under a pewter cap, a pewter band at the shoulder and the foot (the look of the drink's own vessel,
+  // itemanim.js, and of its icon). The glass from its foot to its shoulder holds the flask's draughts: a fine line across it between one
+  // draught and the next, the dark red draught standing to the draughts left (--lv: their share of the most it holds). Made again only when
+  // that most changes; the level is a style written when it changes, and moved by css
+  const FL_TOP = 42, FL_FOOT = 73.5, FL_H = FL_FOOT - FL_TOP;
+  function flaskGlass(mx) {
+    const cut = []; for (let i = 1; i < mx; i++) { const y = (FL_FOOT - FL_H * i / mx).toFixed(2); cut.push(`<path d="M11 ${y}H53" class="fl-cut"/>`); }
+    const notch = []; for (let i = 1; i < mx; i++) { const y = (FL_FOOT - FL_H * i / mx).toFixed(2); notch.push(`<path d="M3.6 ${y}h4.6" class="fl-notch"/>`); }
+    const inner = 'M30 17H34V26C34 31 52.5 35.5 52.5 50.5V67.5C52.5 71.5 50 73.5 46 73.5H18C14 73.5 11.5 71.5 11.5 67.5V50.5C11.5 35.5 30 31 30 26Z';
+    return `<svg viewBox="0 0 64 80" aria-hidden="true"><defs><clipPath id="fl-in"><path d="${inner}"/></clipPath>`
+      + '<linearGradient id="fl-liqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c1c18"/><stop offset=".3" stop-color="#520e11"/><stop offset="1" stop-color="#290609"/></linearGradient>'
+      + '<linearGradient id="fl-glassg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3c3f2c"/><stop offset=".35" stop-color="#202317"/><stop offset="1" stop-color="#0d0e09"/></linearGradient>'
+      + '<linearGradient id="fl-pew" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4b2a6"/><stop offset=".5" stop-color="#7a786e"/><stop offset="1" stop-color="#4a4840"/></linearGradient></defs>'
+      // the glass: its outline, its body, a faint rim where the light catches its edge
+      + '<path d="M27 14H37V25C37 29 56 34 56 50V68C56 73.5 52 77 46.5 77H17.5C12 77 8 73.5 8 68V50C8 34 27 29 27 25Z" fill="url(#fl-glassg)" stroke="#070605" stroke-width="2.4" stroke-linejoin="round"/>'
+      + '<path d="M27.9 15V25.2C27.9 30 9.2 35 9.2 50V68C9.2 72.6 12.6 75.8 17.5 75.8" fill="none" stroke="#a49c80" stroke-opacity=".38" stroke-width=".9"/>'
+      // the draught, moved down by css (--lv); its top a lighter line where it meets the air; a fine line between one draught and the next
+      + `<g clip-path="url(#fl-in)"><g class="fl-liq"><rect x="9" y="${FL_TOP}" width="46" height="${FL_H + 4}" fill="url(#fl-liqg)"/><rect x="9" y="${FL_TOP - 0.2}" width="46" height="1.3" fill="#b4523a" opacity=".75"/></g>`
+      + cut.join('') + '</g>' + notch.join('')
+      // light on the glass, the cork and its cap, the thong at the neck
+      + '<path d="M15.5 47V66" stroke="#e0d4b8" stroke-opacity=".2" stroke-width="2.2" stroke-linecap="round"/><path d="M31 18.5V25" stroke="#e0d4b8" stroke-opacity=".16" stroke-width="1.3" stroke-linecap="round"/>'
+      + '<rect x="28" y="8.5" width="8" height="7.5" rx="1.2" fill="#6e5236" stroke="#070605" stroke-width=".8"/><rect x="25.2" y="3.4" width="13.6" height="6.2" rx="2" fill="url(#fl-pew)" stroke="#070605" stroke-width=".9"/>'
+      + '<path d="M26.4 21.6C29 23.2 35 23.2 37.6 21.6" stroke="#4a2e1c" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  }
+  // the HP bar's word of the flask: where the bar would stand after a draught drunk now (only while one can be drunk: not with the HP
+  // full, the flask empty, or a draught or any other healing already on its way - that one has its own look, pstatus.js)
+  let flHint = null;
+  function flaskTile(hpk) {
+    const el = UI.flEl, F = G.Flask; if (!el || !F) return;
+    const n = F.count(), mx = F.max(), amt = F.shown(), A = G.abilities, IA = G.ItemAnim, MK = G.Medkit, kn = MK ? MK.count() : 0, ks = kn > 0 && G.player.healSel === 'kit';
+    // a draught at the lips, not yet taken: the level goes down by one share over what is left of the motion until it takes effect
+    const lf = A && A.usingId === F.ID && IA && IA.busy() ? IA.left(F.ID) : null, sip = !!(lf && lf[0] > 0 && n > 0);
+    const k = n + ':' + mx + ':' + amt + ':' + (sip ? 1 : 0) + ':' + kn + ':' + (ks ? 1 : 0);
+    if (el._fs !== k) {
+      el._fs = k;
+      if (el._mx !== mx) { el._mx = mx; UI.put(el._gl || (el._gl = el.querySelector('.fl-glass')), flaskGlass(mx)); }
+      const lv = Math.max(0, Math.min(1, (sip ? n - 1 : n) / Math.max(1, mx))).toFixed(4);
+      el.style.setProperty('--fl-t', sip ? lf[0].toFixed(2) + 's' : '.45s');
+      if (el._lv !== lv) { el._lv = lv; el.style.setProperty('--lv', lv); }
+      sText(el._cnt || (el._cnt = el.querySelector('.cnt')), n + '/' + mx);
+      sClass(el, 'dry', n <= 0); sClass(el, 'sip', sip);
+      el.title = `薬瓶　残り${n}/${mx}回（1回で${amt}回復）` + (kn ? `\n救急キット　${kn}個${ks ? '（キーで使う）' : ''}` : '');
+      // the kit's corner: its drawing put in once (the icons are made at the start), its count
+      const kc = el._kc || (el._kc = el.querySelector('.fl-kit'));
+      if (kn && !kc._ic && G.Icons && G.Icons.has && G.Icons.has('item:h_medkit')) { kc._ic = 1; UI.put(kc.firstChild, G.Icons.html('item:h_medkit')); }
+      sText(kc.lastChild, kn ? '×' + kn : '');
+      sClass(el, 'kit', kn > 0); sClass(el, 'ksel', ks);
+    }
+    // low on health with a draught (or a kit) left: the tile beats slowly (from where the screen's red edge begins: UI.update's lowk)
+    const P = G.player, can = (n > 0 || kn > 0) && !P.dead && P.hp < P.stats.maxHp;
+    sClass(el, 'urge', can && hpk < 0.5 && !sip);
+    // the word on the HP bar
+    const bar = UI.el.hpBar; if (!bar) return;
+    if (!flHint) { flHint = document.createElement('div'); flHint.id = 'hp-flask'; bar.appendChild(flHint); }
+    let on = can && !sip && !(A && A.usingId);
+    if (on && P.temps) for (const [id, t] of P.temps) if (id.startsWith('regen_') && t.t > 0) { on = false; break; }
+    sStyle(flHint, 'opacity', on ? '1' : '0');
+    if (on) {
+      const mxHp = P.stats.maxHp, add = Math.min(F.amount(P), mxHp - Math.max(0, P.hp));
+      sStyle(flHint, 'left', (hpk * 100).toFixed(1) + '%'); sStyle(flHint, 'width', (Math.max(0, add) / mxHp * 100).toFixed(1) + '%');
+    }
   }
   let slowT = 0, lastHp = -1, trailHp = 0;
   UI.update = function (dt) {
@@ -576,21 +644,7 @@
     const pmax = cap(P.pileCdMax());
     setCd(UI.pileEl, P.pileFree ? 0 : (P.pileCd || 0) / pmax, P.pileFree ? 0 : P.pileCd || 0, P.pileReady());
     sClass(UI.pileEl, 'active-on', !!P.pileState);
-    // the flask's tile: written only when what it shows has changed (the count, what a draught gives)
-    if (UI.flEl && G.Flask) {
-      const F = G.Flask, n = F.count(), mx = F.max(), amt = F.shown(), k = n + ':' + mx + ':' + amt;
-      if (UI.flEl._fs !== k) {
-        UI.flEl._fs = k;
-        // (the marks: as many as the run's flask holds - made again only when that number changes)
-        const pe = UI.flEl._pips || (UI.flEl._pips = UI.flEl.querySelector('.fl-pips'));
-        if (pe && pe.childElementCount !== mx) UI.put(pe, '<i></i>'.repeat(mx));
-        UI.setIc(UI.flEl, F.icon());
-        sText(UI.flEl._cnt || (UI.flEl._cnt = UI.flEl.querySelector('.cnt')), '×' + n);
-        UI.flEl.querySelectorAll('.fl-pips i').forEach((e, i) => sClass(e, 'on', i < n));
-        sClass(UI.flEl, 'dry', n <= 0);
-        UI.flEl.title = `薬瓶　残り${n}/${mx}回（1回で${amt}回復）`;
-      }
-    }
+    flaskTile(hpk);
     const lv = P.pileLevel(); sText(UI.pileEl._cnt || (UI.pileEl._cnt = UI.pileEl.querySelector('.cnt')), 'Lv' + (lv + 1));
     // items (throttled)
     slowT -= dt;
@@ -1152,7 +1206,7 @@
         ${k(G.K('grapple'), `グラップル（押し続けて巻き取り / 離すと解除 / ${G.K('jump')}で跳躍解除）`)}${k(G.K('interact'), 'インタラクト（購入・宝箱・出口）')}
         ${k(G.input.skillKey(0), 'アルティメット（CT約2分）')}${k(G.input.skillKeys().join(' / '), 'スキル（インベントリでドラッグして入れ替え）')}
         ${k(G.K('grenade'), '投擲物を構える（左クリックで投げる・長押しで選択ホイール）')}${k(G.K('cycleGrenade'), '投擲物の切替')}
-        ${k(G.K('flask'), `薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回。守護者を倒すと満ちる）`)}${k(G.K('item1'), '消耗品の使用・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替（ホイールは全武器を順に）')}
+        ${k(G.K('flask'), `薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回。守護者を倒すと満ちる）・救急キットを持っている時は長押しで持ち替え`)}${k(G.K('item1'), '消耗品の使用・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替（ホイールは全武器を順に）')}
         ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータスの画面（防具・アタッチメントの付け替え、武器1/2の入れ替え、インベントリの整理、加護や効果の一覧）')}${k('Esc / I', 'ポーズ（Iはもう一度押すと再開）')}
       </div>
       <h3>流れ</h3>

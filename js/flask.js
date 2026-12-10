@@ -1,7 +1,6 @@
 'use strict';
 // The flask (薬瓶): the one way to mend in a run. It takes no cell in the bag and is never lost.
-//  - Its draughts (F.max): the difficulty's own number (F.BASE: easy 3, normal 2, hard 1, extra 1 at every level) and what the 功績の台's
-//    row 薬瓶 adds (+1 / +2: meta.js M.flaskBonus, each player's own). Each gives back 40% of max HP, more or less with 回復量 (P.stats.healMul): the figure shown on the flask's tile and in
+//  - Its draughts (F.max): three at every difficulty and for everyone (F.BASE). Each gives back 40% of max HP, more or less with 回復量 (P.stats.healMul): the figure shown on the flask's tile and in
 //    its description is the one given (F.amount). Drunk with its key (4; on a phone its tile): the drink's motion (itemanim.js, the flask's
 //    own vessel - dark glass, the draughts left showing in it), and from the moment it takes effect the HP comes back over 2 s (a temp
 //    named regen_flask: the HP bar's guide shows what is coming, pstatus.js / hpguide.js).
@@ -16,18 +15,18 @@
 (function () {
   const F = (G.Flask = { ID: 'flask', NAME: '薬瓶', FRAC: 0.4, OVER: 2 });
   const P = () => G.player;
-  // the draughts a difficulty gives (the run's difficulty: G.Run.cur - in a shared game the host's, as every page sets it)
-  F.BASE = { easy: 3, normal: 2, hard: 1, extra: 1 };
-  F.base = (id) => { if (!id) id = G.Run && G.Run.cur ? G.Run.cur.id : 'normal'; return F.BASE[id] !== undefined ? F.BASE[id] : F.BASE.normal; };
-  F.bonus = () => (G.Meta && G.Meta.flaskBonus ? G.Meta.flaskBonus() : 0);
-  // the most it holds in this run (id: another difficulty's, as the lift's stele shows them)
-  F.max = (id) => F.base(id) + F.bonus();
+  // the draughts every run starts with: the same at every difficulty (F.base(id) kept for its callers: the id changes nothing)
+  F.BASE = 3;
+  F.base = () => F.BASE;
+  // the most it holds in this run
+  F.max = () => F.base();
   F.icon = () => (G.Icons && G.Icons.ch ? G.Icons.ch('item:flask', '🧪') : '🧪');
   F.count = () => { const p = P(); return p && p.flask !== undefined ? p.flask : F.max(); };
   // what one draught gives back now (its HP over the 2 s: 回復量 is laid on it as on any healing over time, player.js)
   F.amount = (p) => { p = p || P(); const s = p && p.stats; return s ? s.maxHp * F.FRAC * Math.max(0, 1 + (s.healMul || 0)) : 0; };
   F.shown = (p) => Math.round(F.amount(p));
   F.desc = (p) => `${F.max()}回まで飲める。1回で最大HPの40%（今は${F.shown(p)}）を2秒かけて回復する。守護者を倒すと満ちる。`;
+  // the drink and the kit share the key (4: a tap uses the one chosen, a hold chooses - abilities.js updateItemKeys)
   // the drink's length is multiplied by this
   F.timeMul = (p) => {
     p = p || P(); const s = (p && p.stats) || {};
@@ -86,4 +85,66 @@
       G.ui.toast(`${F.icon()} ${mended ? '薬瓶が満ち、傷が癒えた' : '薬瓶が満ちた'}（${p.flask}/${F.max()}）`, 'good');
     }, 1600);
   };
+  // ---- the key shared with the kit (G.Medkit below): a tap uses the one chosen (P.healSel: 'flask', the first, or 'kit'); the one chosen
+  // empty and the other not, the other. Neither: the flask's own word that it is empty ----
+  F.useChosen = function () {
+    const p = P(), K = G.Medkit; if (!p) return false;
+    const kit = !!(K && p.healSel === 'kit'), kn = K ? K.count() : 0, fn = F.count();
+    if (kit && kn > 0) return K.use();
+    if (!kit && fn > 0) return F.use();
+    if (kn > 0) return K.use();
+    return F.use();
+  };
+})();
+
+// The kit (救急キット): what the 功績の台's row 救急キット gives at the start of a run - 1 / 2 / 3 of them (meta.js M.kitStart, each player's
+// own). Spent and gone: no guardian brings it back, no shop, chest or foe gives one, it takes no cell in the bag (a count, P.kits, kept with
+// the flask's: game.js playerSnap / applyPlayerSnap). One gives back what a draught of the flask does (40% of max HP, 回復量 on it, over 2 s
+// from the moment it takes effect), on the flask's rules (not with the HP full, not with the hands taken; put down before it takes effect,
+// none is spent). Its look, its motion (the kit hung from the other fist, its flap undone, the syrette out and into the arm) and its sounds
+// are the medkit's of before the flask (itemanim.js plan 'kit', audio.js); its time is the flask's multiplier on that motion's length.
+// Used with the flask's key: a hold of it (only while one is carried) brings up the wheel of the two, to choose which a tap uses.
+(function () {
+  const F = G.Flask, P = () => G.player;
+  const K = (G.Medkit = { ID: 'h_medkit', NAME: '救急キット' });
+  K.icon = () => (G.Icons && G.Icons.ch ? G.Icons.ch('item:h_medkit', '🧰') : '🧰');
+  K.count = () => { const p = P(); return p && p.kits > 0 ? p.kits : 0; };
+  // how many a run starts with (the 功績's row: none bought, none)
+  K.start = () => (G.Meta && G.Meta.kitStart ? G.Meta.kitStart() : 0);
+  K.desc = (p) => `1個で最大HPの40%（今は${F.shown(p)}）を2秒かけて回復する。使い切り。`;
+  K.load = (v) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(9, Math.round(v))) : 0);
+  const entry = { id: K.ID, kind: 'kit', name: K.NAME, get icon() { return K.icon(); }, get desc() { return K.desc(); } };
+  K.card = () => entry;
+  K.entry = () => entry;
+  K.use = function () {
+    const p = P(), A = G.abilities, IA = G.ItemAnim, GM = G.game;
+    if (!p || p.dead || !GM.run || GM.state !== 'playing') return false;
+    if (p.duelLock) { G.sfx.ui('deny'); return false; }
+    if (IA.busy() && IA.left(K.ID)) return false;
+    if (!(p.kits > 0)) { G.ui.toastSmall(`${K.icon()} 救急キットを持っていない`); G.sfx.ui('deny'); return false; }
+    if (p.hp >= p.stats.maxHp) { G.ui.toastSmall('❤️ HPは満タン'); G.sfx.ui('deny'); return false; }
+    if (p.handsBlocked()) return false;
+    if (A.useQueue) A.useQueue = null;
+    if (G.GrenHold) G.GrenHold.putAway(true);
+    p.beginHands('item');
+    A.usingId = K.ID;
+    if (!IA.play('inject', K.ID, K.apply, () => { if (A.usingId === K.ID) A.usingId = null; })) { A.usingId = null; return false; }
+    p.healGauge = { t: 0, id: K.ID, over: F.OVER, icon: K.icon() };
+    return true;
+  };
+  // the moment it takes effect: one kit less, its HP over the next 2 s (what one still mending had left put with it, as the flask's)
+  K.apply = function () {
+    const p = P(); if (!p || !(p.kits > 0)) return;
+    p.kits--;
+    const key = 'regen_' + K.ID, cur = p.temps.get(key), left = cur && cur.t > 0 && cur.mods ? cur.t * (cur.mods.hpRegen || 0) : 0;
+    G.combat.temp(key, F.OVER, { hpRegen: (p.stats.maxHp * F.FRAC + left) / F.OVER }, K.icon(), K.NAME);
+    setTimeout(() => G.sfx.heal(), 200);
+    if (p.kits <= 0) { if (p.healSel === 'kit') p.healSel = 'flask'; G.ui.toastSmall(`${K.icon()} 救急キットを使い切った`); }
+    if (G.ui.refreshItems) G.ui.refreshItems();
+  };
+  // the wheel of the two (abilities.js, a hold of the flask's key): what each shows
+  K.wheel = () => [F.ID, K.ID];
+  K.wheelEntry = (id) => (id === K.ID
+    ? { icon: K.icon(), sub: '×' + K.count(), name: K.NAME, desc: K.desc(), empty: false }
+    : { icon: F.icon(), sub: F.count() + '/' + F.max(), name: F.NAME, desc: F.desc(), empty: false });
 })();

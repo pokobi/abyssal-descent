@@ -271,15 +271,58 @@ html.m #interact-panel { min-width: 0; max-width: 36%; }
 html.m #wait-gauge { left: 57%; width: 27%; max-width: none; zoom: 0.8; }
 html.m #banner { left: 39%; right: 25%; }
 
-/* ---- the flask's tile (ui.js UI.flEl, js/flask.js): the draughts left as a row of marks along its foot, the tile's whole width between
-   them (lit: a red draught, bright enough to count at a glance; spent: dark glass), and as a count over the row; empty, the drawing goes
-   dim. Filled by a guardian's fall: a slow flare ---- */
-.ab.flask { border-color: rgba(150, 112, 72, 0.5); }
-.ab.flask .fl-pips { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 7px; display: flex; gap: 2px; z-index: 3; }
-.ab.flask .fl-pips i { flex: 1 1 0; min-width: 0; border-radius: 1px; background: rgba(10, 8, 6, 0.92); box-shadow: inset 0 0 0 1px rgba(120, 104, 80, 0.7); }
-.ab.flask .fl-pips i.on { background: linear-gradient(180deg, #f07a62 0%, #cf3d2c 50%, #8f1f17 100%); box-shadow: inset 0 0 0 1px rgba(255, 196, 160, 0.9), 0 0 5px rgba(226, 84, 52, 0.7); }
-.ab.flask .cnt { bottom: 11px; font-size: 14px; color: #ffe9cf; }
-.ab.flask.dry .ic { opacity: 0.35; filter: grayscale(0.7); }
+/* ---- the flask's tile (ui.js UI.flEl / flaskTile, js/flask.js): a size up from the item tiles beside it, a bottle of dark glass drawn in
+   it, its draught standing in the glass to the draughts left (--lv, moved here: --fl-t, over what is left of the drink while one is at
+   the lips), a fine line on the glass between one draught and the next, and the count under it. Empty: the glass bare, the tile sunk.
+   Low on health with a draught left: a slow beat of its rim. Filled by a guardian's fall: the draught rises from the foot, the rim warms ---- */
+#item-row { align-items: flex-end; }
+#hud-bc .ab.flask { width: 54px; height: 64px; border-color: rgba(150, 112, 72, 0.5);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(176, 132, 84, 0.62), 0 0 0 2px rgba(0, 0, 0, 0.6); }
+@media (max-width: 1280px) { #hud-bc .ab.flask { width: 48px; height: 57px; } }
+.ab.flask > .ic, .ab.flask > .cd, .ab.flask > .cdt, .ab.flask > .bar { display: none; }
+.ab.flask .fl-glass { position: absolute; left: 50%; top: 3%; height: 76%; aspect-ratio: 64 / 80; transform: translateX(-50%); z-index: 2; pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8)); }
+.ab.flask .fl-glass svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ab.flask .fl-liq { transform: translateY(calc((1 - var(--lv, 1)) * 31.5px)); transition: transform var(--fl-t, .45s) linear; }
+.ab.flask .fl-cut { stroke: #070404; stroke-opacity: 0.7; stroke-width: 0.9; }
+.ab.flask .fl-notch { stroke: #b0a68c; stroke-width: 1.5; stroke-linecap: round; }
+.ab.flask .cnt { left: 0; right: 0; bottom: 1px; text-align: center; font-size: 13px; letter-spacing: 0.04em; color: #f0dcc0; font-variant-numeric: tabular-nums; }
+.ab.flask .key { z-index: 4; }
+/* empty (kits still carried: the bottle alone sunk) */
+.ab.flask.dry:not(.kit) { filter: saturate(0.55) brightness(0.72); }
+.ab.flask.dry .fl-glass { opacity: 0.7; }
+.ab.flask.dry.kit .fl-glass { opacity: 0.45; }
 .ab.flask.dry .cnt { color: #b06050; }
+/* the kits carried (js/flask.js G.Medkit): a small plate in the top right corner, the kit's drawing and how many; while the key uses the
+   kit, the plate lit and the bottle stepped back */
+.ab.flask .fl-kit { display: none; position: absolute; right: 2px; top: 2px; z-index: 4; align-items: center; gap: 1px; padding: 1px 3px 1px 1px; border-radius: 2px;
+  background: rgba(8, 7, 5, 0.78); box-shadow: 0 0 0 1px rgba(150, 120, 80, 0.35); pointer-events: none; }
+.ab.flask.kit .fl-kit { display: flex; }
+.ab.flask .fl-kit i { display: inline-flex; width: 14px; height: 14px; font-size: 12px; font-style: normal; align-items: center; justify-content: center; }
+.ab.flask .fl-kit i .gx { width: 14px; height: 14px; vertical-align: 0; }
+.ab.flask .fl-kit b { font-size: 10px; line-height: 1; color: #cbbd9e; font-variant-numeric: tabular-nums; }
+.ab.flask.ksel .fl-kit { background: rgba(58, 42, 20, 0.95); box-shadow: 0 0 0 1px #d8b070, 0 0 6px rgba(216, 176, 112, 0.5); }
+.ab.flask.ksel .fl-kit b { color: #ffe6b0; }
+.ab.flask.ksel .fl-glass { opacity: 0.5; }
+#m-tiles .ab.flask .fl-kit { right: 1px; top: 1px; }
+/* (the kit's plate over the bottle's neck on so small a button: the bottle a little lower and to the left while it is shown) */
+#m-tiles .ab.flask.kit .fl-glass { left: 42%; top: 16%; height: 62%; }
+#m-tiles .ab.flask .fl-kit i, #m-tiles .ab.flask .fl-kit i .gx { width: 11px; height: 11px; }
+#m-tiles .ab.flask .fl-kit b { font-size: 8px; }
+/* low on health, a draught left */
+.ab.flask.urge { animation: flurge 1.8s ease-in-out infinite; }
+@keyframes flurge { 0%, 100% { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(176, 132, 84, 0.62), 0 0 0 2px rgba(0, 0, 0, 0.6); }
+  50% { box-shadow: inset 0 0 12px rgba(150, 36, 26, 0.55), 0 0 0 1px rgba(214, 120, 84, 0.95), 0 0 0 2px rgba(0, 0, 0, 0.6), 0 0 10px rgba(170, 44, 30, 0.55); } }
+/* filled again */
 .ab.flask.fl-fill { animation: flfill 1.6s ease-out; }
-@keyframes flfill { 0% { box-shadow: 0 0 0 rgba(200, 120, 60, 0); } 18% { box-shadow: 0 0 16px rgba(210, 130, 70, 0.75), inset 0 0 12px rgba(190, 90, 50, 0.5); border-color: #c89060; } 100% { box-shadow: 0 0 0 rgba(200, 120, 60, 0); } }
+.ab.flask.fl-fill .fl-liq { animation: flrise 1.3s cubic-bezier(.3, .1, .3, 1); }
+@keyframes flrise { from { transform: translateY(31.5px); } to { transform: translateY(calc((1 - var(--lv, 1)) * 31.5px)); } }
+@keyframes flfill { 0% { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(176, 132, 84, 0.62); }
+  30% { box-shadow: inset 0 0 16px rgba(190, 90, 50, 0.5), 0 0 0 1px #d09a64, 0 0 16px rgba(210, 130, 70, 0.7); }
+  100% { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(176, 132, 84, 0.62), 0 0 0 2px rgba(0, 0, 0, 0.6); } }
+/* the HP bar's word of the flask: where a draught drunk now would bring the bar - a faint frame, no fill */
+#hp-flask { position: absolute; top: 1px; bottom: 1px; left: 0; width: 0; opacity: 0; pointer-events: none; z-index: 2; box-sizing: border-box;
+  border: 1px dashed rgba(226, 176, 132, 0.5); border-left: none; transition: opacity .25s; }
+/* a phone: the tile is one of the row of buttons (mobile.js), square as they are; the count smaller */
+#m-tiles .ab.flask .fl-glass { top: 4%; height: 70%; }
+#m-tiles .ab.flask .cnt { font-size: 10px; bottom: 0; }

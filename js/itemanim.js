@@ -13,13 +13,14 @@
     h_troll: 'eat', h_herb: 'eat', u_berserk: 'eat',
     u_plate: 'plate',
     flask: 'drink',   // (the flask, js/flask.js)
+    h_medkit: 'inject',   // (the kit, js/flask.js G.Medkit: the medkit's dose of before the flask)
   };
   // what is seen, where it is not the kind's own (the timing stays the kind's)
   const LOOK = {};
   IA.kindOf = (id) => KIND[id] || 'device';
   // ---- how long a use takes. DUR: each kind's length in seconds; DUR_ID: an item with a length of its own. The length is multiplied by IA.useMul (never below MUL_MIN); the grenade's throw is not
   const DUR = { throw: 0.5, drink: 1.55, eat: 1.7, plate: 1.95, device: 1.3 };
-  const DUR_ID = {};
+  const DUR_ID = { h_medkit: 2.6 };
   const MUL_MIN = 0.5;
   // what a use's length is multiplied by - the one place for anything that makes using quicker (a perk adds a line here)
   IA.useMul = function (id, kind) {
@@ -29,12 +30,15 @@
     return m;
   };
   // (the flask's draught: its own multiplier, js/flask.js F.timeMul - no floor under it)
-  IA.durOf = (id, kind) => { kind = kind || IA.kindOf(id); const d = DUR_ID[id] || DUR[kind] || 1; return kind === 'throw' ? d : id === 'flask' ? d * (G.Flask ? G.Flask.timeMul() : 1) : d * Math.max(MUL_MIN, IA.useMul(id, kind)); };
+  IA.durOf = (id, kind) => { kind = kind || IA.kindOf(id); const d = DUR_ID[id] || DUR[kind] || 1; return kind === 'throw' ? d : id === 'flask' || id === 'h_medkit' ? d * (G.Flask ? G.Flask.timeMul() : 1) : d * Math.max(MUL_MIN, IA.useMul(id, kind)); };
   // ---- the stages of each motion: where each begins, as a fraction of the motion, and apply: where the effect lands. Every motion
   // below is placed by these numbers alone, so a shorter use shortens every stage alike (none is skipped). IA.stages(id) gives them
   // in seconds: the sounds of a use are laid on the same moments
   const PLAN = {
     throw: { apply: 0.42, at: [['draw', 0], ['release', 0.42]] },
+    // the kit (hanging from the other fist) brought up; the hand to its flap; the stud undone; the flap thrown back; into it and the
+    // syrette out; brought over the arm; the needle in; the tube squeezed flat; out; the hand away with it; the arm down
+    kit: { apply: 0.77, fore: [0.08, 0.86], at: [['draw', 0], ['reach', 0.07], ['unclasp', 0.15], ['open', 0.21], ['takeOut', 0.32], ['ready', 0.46], ['jab', 0.56], ['squeeze', 0.6], ['out', 0.74], ['away', 0.79], ['lower', 0.86]] },
     // the vessel up; the other hand to its cork, twisting it, the cork out (pop), the hand away with it; to the mouth; three
     // swallows, the vessel tipped further each time; down
     drink: { apply: 0.84, at: [['draw', 0], ['reach', 0.16], ['twist', 0.25], ['pop', 0.36], ['away', 0.41], ['raise', 0.46], ['gulp1', 0.58], ['gulp2', 0.67], ['gulp3', 0.76], ['lower', 0.86]] },
@@ -46,7 +50,7 @@
     device: { apply: 0.7, at: [['draw', 0], ['use', 0.22], ['lower', 0.78]] },
   };
   for (const k in PLAN) PLAN[k].a = Object.fromEntries(PLAN[k].at);
-  const planOf = (id, kind) => (PLAN[kind] ? kind : 'device');
+  const planOf = (id, kind) => (kind === 'inject' ? 'kit' : PLAN[kind] ? kind : 'device');
   // an item's use in seconds: { dur, apply, stages: [[name, s], ...] } (with the multiplier, as it would be used now)
   IA.stages = function (id) {
     const kind = IA.kindOf(id), pl = PLAN[planOf(id, kind)], d = IA.durOf(id, kind), r = (v) => Math.round(v * 1000) / 1000;
@@ -583,6 +587,11 @@
       if (id === 'flask' && g.userData.liq && G.Flask) { const mx = Math.max(1, G.Flask.max()), n = Math.max(0, Math.min(mx, G.Flask.count())), lq = g.userData.liq; lq.userData.base = n / mx; lq.scale.y = Math.max(0.001, lq.userData.base); lq.visible = n > 0; g.userData.gulp = n > 0 ? 1 / (3 * n) : 0; }
       // (a draught with no shape in gfx.js: a plain bottle)
       else if (!tg) { const lm = liqMat(id); cyl(g, M.glass, 0.028, 0.11); g.userData.liq = cyl(g, lm, 0.024, 0.08, 0, -0.012); g.userData.liq.userData.base = 0.08; cyl(g, M.glass, 0.012, 0.04, 0, 0.07); cyl(g, M.cork, 0.013, 0.018, 0, 0.095); }
+    } else if (kind === 'inject') {
+      // the kit's syrette, held in the fist, the needle out past the thumb (the shape is drawn needle down: turned over; short, it stands
+      // well out of the fist)
+      const s = new THREE.Group(), sy = 0.042; g.add(s); s.rotation.x = Math.PI; s.position.y = sy; g.userData.tip = sy + 0.0544;
+      const tg = putG(s, 'syrette'); if (tg) g.userData.squeeze = tg.squeeze;
     } else if (kind === 'eat') {
       const FG = G.GFX && G.GFX.foeGeo;
       if (id === 'h_troll') { if (!putG(g, 'heart')) { sph(g, M.heart, 0.05, 0.06, 0.045); cyl(g, M.heart, 0.012, 0.04, 0.015, 0.05); } }
@@ -644,6 +653,7 @@
     mats();
     for (const it of G.ITEMS || []) { try { p.add(buildItem(it.cat === 'grenade' ? 'throw' : LOOK[it.id] || IA.kindOf(it.id), it.id)); } catch (e) { /* made when used */ } }
     try { p.add(buildItem('drink', 'flask')); } catch (e) { /* made when used */ }
+    try { p.add(buildItem('inject', 'h_medkit')); const F = foreArm(p, new V3(0, 0, -1), new V3(0, 0, -0.7), new V3(0, 1, 0), 0); putG(F.userData.hand, 'kit'); } catch (e) { /* made when used */ }   // (the kit's syrette, the kit on its arm)
     try { if (G.GFX && G.GFX.openHand && G.GFX.sleeve) p.add(tendPair().g); } catch (e) { /* made when used */ }   // (the two hands of IA.tend)
     // (a turning hand's grip (rollTo) worked through in many ways once: its code compiled here, not on the first frame a melee weapon
     // is held, which took 3 ms more)
@@ -655,6 +665,44 @@
       p.remove(k); live.delete(g);
     } catch (e) { /* compiled when used */ }
   };
+  // the dose: the left forearm held out (the kit hanging by its strap from the fist, for the kit's syrette), the right hand brings the
+  // needle in from above and puts it in the top of the forearm (see jabAt)
+  function playInject(c) {
+    // (held low enough that the other arm, coming over it, passes under the middle of the view)
+    const F = foreArm(root, new V3(-0.08, -0.165, -0.46), new V3(-0.33, -0.32, -0.2), new V3(-0.15, 1, 0.3), c.id === 'h_medkit' ? -1.2 : -0.4);
+    if (c.id === 'h_medkit') {
+      const pouch = new THREE.Group(); F.userData.hand.add(pouch); const tg = putG(pouch, 'kit') || {};
+      // (it hangs straight down from the fist, its face to the eye; a little lower on its strap than gfx.js draws it, so that the
+      // other hand has room at its mouth under the fist: the strap let out to match)
+      F.updateMatrixWorld(true); const hq = new QT(); F.userData.hand.getWorldQuaternion(hq);
+      const want = new QT().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0.94, 0, -0.34), new V3(0, 1, 0), new V3(0.34, 0, 0.94)));
+      const hqi = hq.clone().invert(); pouch.quaternion.copy(hqi).multiply(want);
+      const dk = 0.05; pouch.position.copy(new V3(0, -dk, 0).applyQuaternion(hqi));
+      const strap = (tg['m:leather'] || [])[0]; if (strap) { const s = 1 + dk / 0.085; strap.scale.y = s; strap.position.y = -0.056 + 0.056 * s; }
+      // its flap closed over its mouth to begin with (gfx.js draws it thrown back: that one is hidden): a panel over the top hinged at
+      // its back edge, a drop down its face hinged at the front edge, a brass stud at the foot of the drop; what is in it hidden until
+      // the flap is back
+      const Wk = 0.1, Dk = 0.036, y0 = -0.05, cv = tg['m:canvas'] || [];
+      if (cv[1]) cv[1].visible = false;
+      const flap = new THREE.Group(); flap.position.set(0, y0 + 0.004, -Dk / 2 - 0.001); pouch.add(flap);
+      const RB = G.GFX && G.GFX.makeRbox, slab = (w, h, d, r) => (RB ? RB(w, h, d, r, 1) : new THREE.BoxGeometry(w, h, d));
+      const top = new THREE.Mesh(slab(Wk * 0.98, 0.0032, Dk + 0.006, 0.0014), M.canvas); top.position.set(0, 0.0026, Dk / 2 + 0.003); flap.add(top);
+      const hinge2 = new THREE.Group(); hinge2.position.set(0, 0.0026, Dk + 0.0056); flap.add(hinge2);
+      const drop = new THREE.Mesh(slab(Wk * 0.96, 0.026, 0.0032, 0.0014), M.canvas); drop.position.set(0, -0.012, 0.0004); hinge2.add(drop);
+      const edge = new THREE.Mesh(slab(Wk * 0.97, 0.0024, 0.0036, 0.001), M.canvasDk); edge.position.set(0, -0.0246, 0.0004); hinge2.add(edge);
+      const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0046, 0.003, 12).rotateX(HX), M.brassOld); stud.position.set(0, -0.0196, 0.0026); hinge2.add(stud);
+      const tab = new THREE.Object3D(); tab.position.set(0, -0.022, 0.006); hinge2.add(tab);
+      const inside = []; for (const k of ['linen', 'rollEnd', 'glassBrown', 'cork', 'steel', 'label', 'dark']) for (const o of tg['m:' + k] || []) inside.push(o);
+      // (where the hand goes into it: the middle of its mouth, a little towards the eye)
+      c.kit = { pouch, flap, hinge2, tab, inside, mouth: new V3(0.012, y0 + 0.004, 0.004) };
+    }
+    F.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = false; } });
+    c.fore = F;
+    // where the needle goes in: the top of the forearm, a third of the way to the elbow; it comes into it from the right, a little
+    // from above (low: the fist that holds it stands well back from the skin, and the view's middle is kept clear)
+    const z = 0.085, a = HX - 0.2, r = G.GFX && G.GFX.armR ? G.GFX.armR(z, a) : 0.03;
+    c.j = { T: new V3(Math.cos(a) * r, Math.sin(a) * r, z), D: new V3(-0.88, -0.36, -0.3).normalize() };
+  }
   // the drink: the other (right) hand comes to the vessel's cork, twists it and draws it, and goes with it (see drinkStep)
   function playDrink(c) {
     const ud = c.item.userData, cork = (ud.cork || []).filter((o) => o.isMesh);
@@ -675,16 +723,19 @@
     // (how much larger than its true size a thing is shown in the hand: a little, so that it reads; the hand of hand.js is a man's
     // hand at its true size, and a thing much larger than it would not fit in it. The hand of old was larger: so were they)
     const newHand = !!(G.GFX && G.GFX.openHand && G.GFX.Hand);
-    const BS = newHand ? 1.1 : vis === 'throw' ? 1.3 : 1.5; item.scale.setScalar(BS); item.userData.bs = BS;
-    const rightHanded = vis === 'throw' || vis === 'device';
+    const BS = newHand ? 1.1 : vis === 'throw' ? 1.3 : vis === 'inject' ? 1.35 : 1.5; item.scale.setScalar(BS); item.userData.bs = BS;
+    const rightHanded = vis === 'throw' || vis === 'inject' || vis === 'device';
     if (vis === 'plate') item.position.y = 0.05 * BS;   // (held by its lower edge, not over its face)
     // (closed round what it holds, as thick as it is where the hand is: IA.fitAround)
-    const hy = -0.04, h = hand(g, rightHanded, newHand ? fitAround(item, g, hy) : null);
+    const hy = vis === 'inject' ? 0 : -0.04, h = hand(g, rightHanded, newHand && vis !== 'inject' ? fitAround(item, g, hy) : null);
     if (newHand) h.position.set(0, hy, 0); else h.position.set(rightHanded ? 0.005 : -0.005, -0.04, 0.02);
+    if (vis === 'inject') { h.position.set(0, 0, 0); item.position.set(0, 0, 0); }
     if (h && !h.userData.hold && (vis === 'drink' || vis === 'eat')) h.userData.arm.scale.z = 0.4;
     const pl = PLAN[plan];
     cur = { kind, vis, plan, id, t: 0, dur: IA.durOf(id, kind), apply: pl.apply, A: pl.a, applied: false, onApply, onDone, g, item, hand: h, fore: null, rel: [] };
+    if (vis === 'inject') playInject(cur);
     if (vis === 'drink') playDrink(cur);
+    if (plan === 'kit') item.visible = false;   // (the syrette is in the kit until it is taken out)
     // what is let go of on the way: [what, at, from when it falls, its speed then] (taken into the room where it was at that moment)
     if (plan === 'plate') cur.rel.push({ obj: item, k: pl.a.seat, fall: 9, v: new V3() });
     g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
@@ -735,6 +786,50 @@
       [a.pat2 - 0.04, -0.025, -0.104, -0.24, -0.55, 0.1, 0, 'o'], [a.pat2, -0.012, -0.142, -0.226, -0.62, 0.1, 0, 'i'],
       [a.lower, -0.03, -0.125, -0.24, -0.5, 0.1, 0, 'o'], [1, -0.17, -0.46, -0.3, -0.3, 0, 0, 'i']];
     return [[0, 0.14, -0.26, -0.35, 0, 0, 0], [a.use, 0.04, -0.06, -0.36, 0.2, 0.5, 0, 'o'], [a.use + 0.2, 0.03, -0.055, -0.36, 0.25, 1.4, 0, 'q'], [a.lower, 0.03, -0.06, -0.36, 0.2, 2.2, 0, 'q'], [1, 0.14, -0.31, -0.35, 0, 0, 0, 'i']];
+  }
+  // ---- the dose. The hand's turn for a needle along Y (its +y), its forearm running back, down and out to the right (towards where
+  // the shoulder is)
+  const _Tw = new V3(), _Dw = new V3(), _pIn = new V3(), _pNear = new V3(), _qIn = new QT(), _qRest = new QT().setFromEuler(new THREE.Euler(0.5, 0.6, -0.9)), _pRest = new V3(0.26, -0.34, -0.3), SLV_R = new V3(0.85, -0.45, 0.3).normalize();
+  function qAlong(Y, out) {
+    Y = Y.clone().normalize(); const Wv = SLV_R.clone().addScaledVector(Y, 0.55), Zw = Wv.addScaledVector(Y, -Wv.dot(Y)).normalize(), Xw = new V3().crossVectors(Y, Zw);
+    return out.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xw, Y, Zw));
+  }
+  // where the hand stands with its needle just short of the skin (near) and in it (in)
+  function jabAt(c) {
+    const J = c.j, F = c.fore; F.updateMatrixWorld(true);
+    _Tw.copy(J.T).applyMatrix4(F.matrixWorld); _Dw.copy(J.D); qAlong(_Dw, _qIn);
+    const tip = (c.item.userData.tip || 0.12) * c.item.userData.bs;
+    _pIn.copy(_Tw).addScaledVector(_Dw, 0.006 - tip); _pNear.copy(_pIn).addScaledVector(_Dw, -0.07);
+  }
+  // a way through the room for the hand: [[at, place (V3), turn (QT), easing], ...]
+  const _pa = new V3(), _qa = new QT();
+  function handWay(c, keys, k) {
+    let i = 0; while (i < keys.length - 2 && k > keys[i + 1][0]) i++;
+    const a = keys[i], b = keys[i + 1], u = EASE[b[3] || 'q'](U.clamp((k - a[0]) / Math.max(1e-4, b[0] - a[0]), 0, 1));
+    c.g.position.lerpVectors(a[1], b[1], u); c.g.quaternion.slerpQuaternions(a[2], b[2], u);
+  }
+  // the kit's syrette (PLAN.kit): the hand to the flap's stud, undoes it, throws the flap back; into the kit, the syrette out; over the
+  // arm, in, the tube squeezed flat, out; away with it
+  const _tabW = new V3(), _mouthW = new V3(), _qKit = new QT(), _qKit2 = new QT(), _pA = new V3(), _pB = new V3(), _pC = new V3(), _pD = new V3(), _pE = new V3();
+  function kitStep(c, k) {
+    const A = c.A, K = c.kit, ud = c.item.userData; jabAt(c);
+    // the flap: lifted off its stud, then over and back (the drop flopping down behind once it is past the top)
+    const u1 = seg(k, A.unclasp + 0.02, A.open), u2 = seg(k, A.open, A.takeOut - 0.03);
+    K.flap.rotation.x = -0.32 * EASE.o(u1) - 2.42 * EASE.q(u2); K.hinge2.rotation.x = 2.3 * EASE.i(seg(u2, 0.35, 1));
+    const inOpen = K.flap.rotation.x < -0.9; for (const o of K.inside) o.visible = inOpen;
+    K.tab.getWorldPosition(_tabW); K.pouch.localToWorld(_mouthW.copy(K.mouth));
+    qAlong(new V3(-0.35, 0.82, -0.45), _qKit); qAlong(new V3(-0.1, 0.78, -0.62), _qKit2);
+    // (at the flap: the fist just in front of and below its edge. Into the kit from in front of it, leaning in, the heel of the hand to
+    // its mouth, clear of the fist that holds it)
+    const reachO = new V3(0.012, -0.032, 0.03), lift = new V3(0.0, 0.012, 0.012);
+    _pA.copy(_tabW).add(reachO); _pB.copy(_pA).add(lift);
+    _pC.copy(_mouthW).add(new V3(0.024, 0.03, 0.085)); _pD.copy(_mouthW).add(new V3(0.01, 0.012, 0.056)); _pE.copy(_pC).add(new V3(0.035, 0.02, 0.03));
+    const follow = _pB.clone().add(new V3(0.006, 0.008, 0.03));   // (the flap flicked over: the hand comes back off it, towards the eye)
+    handWay(c, [[0, _pRest, _qRest], [A.reach, _pRest, _qRest, 'l'], [A.unclasp, _pA, _qKit, 'o'], [A.open, _pB, _qKit, 'i'], [A.open + 0.06, follow, _qKit, 'q'],
+      [A.takeOut - 0.01, _pC, _qKit2, 'q'], [A.takeOut + 0.06, _pD, _qKit2, 'i'], [A.takeOut + 0.08, _pD, _qKit2, 'l'], [A.ready, _pE, _qKit2, 'o'],
+      [A.jab - 0.02, _pNear, _qIn, 'q'], [A.squeeze, _pIn, _qIn, 'i'], [A.out, _pIn, _qIn, 'l'], [A.away, _pNear, _qIn, 'o'], [1, _pRest, _qRest, 'q']], k);
+    c.item.visible = k >= A.takeOut + 0.07;   // (it comes out of the kit in the hand)
+    if (ud.squeeze) ud.squeeze.scale.z = 1 - EASE.o(seg(k, A.squeeze + 0.01, A.out - 0.02)) * 0.72;
   }
   // the drink (PLAN.drink): the vessel's way (keysFor), the swallows, the cork drawn by the other hand
   const _o = new V3(), OFF = new V3(0.27, -0.3, 0.13), OFF2 = new V3(0.24, -0.34, 0.2);
@@ -927,9 +1022,12 @@
     // the other arm, where a motion has it, comes up into view and goes down again
     if (c.fore) {
       const fr = PLAN[pl].fore || [0.15, 0.86], fk = k < fr[0] ? EASE.s(k / fr[0]) : k > fr[1] ? EASE.s(Math.max(0, (1 - k) / (1 - fr[1]))) : 1, b = c.fore.userData.base;
-      c.fore.position.set(b.x, b.y - (1 - fk) * 0.32, b.z + (1 - fk) * 0.05);
+      // (the kit held higher while it is opened and gone into: lowered to the dose)
+      const up = pl === 'kit' ? 0.075 * (1 - EASE.s(seg(k, c.A.ready - 0.05, c.A.jab - 0.03))) : 0;
+      c.fore.position.set(b.x, b.y - (1 - fk) * 0.32 + up, b.z + (1 - fk) * 0.05);
     }
-    { const p = path(c.keys, k); c.g.position.set(p[0], p[1], p[2]); c.g.rotation.set(p[3], p[4], p[5]); }
+    if (pl === 'kit') kitStep(c, k);
+    else { const p = path(c.keys, k); c.g.position.set(p[0], p[1], p[2]); c.g.rotation.set(p[3], p[4], p[5]); }
     if (v === 'drink') drinkStep(c, k);
     if (v === 'eat') eatStep(c, k);
     if (v === 'device' && c.item.userData.flash) { const fk = Math.max(0, 1 - Math.abs(k - (c.A.use + 0.25)) * 8); c.item.userData.flash.scale.setScalar(0.001 + fk * 0.05); }
@@ -970,6 +1068,7 @@
         if (v === 'drink') G.sfx.drink && G.sfx.drink();
         if (v === 'eat') G.sfx.melee && G.sfx.melee(false);
         if (v === 'plate') G.sfx.mech('magIn', 0, 1);
+        if (v === 'inject') G.sfx.mech('click', 0, 1);
       }
       try { c.onApply && c.onApply(); } catch (e) { console.error(e); }
     }

@@ -305,6 +305,9 @@ html.m #banner { left: 39%; right: 25%; }
 .ab.flask.ksel .fl-kit b { color: #ffe6b0; }
 .ab.flask.ksel .fl-glass { opacity: 0.5; }
 #m-tiles .ab.flask .fl-kit { right: 1px; top: 1px; }
+/* (the PC's tile likewise: the plate, 16px high and some 25px wide from the right edge, sat over the cork and neck at the middle - the
+   bottle smaller and to the left while it is shown, its neck between the key and the plate and its foot clear of the count) */
+#hud-bc .ab.flask.kit .fl-glass { left: 6%; top: 8%; height: 62%; transform: none; }
 /* (the kit's plate over the bottle's neck on so small a button: the bottle a little lower and to the left while it is shown) */
 #m-tiles .ab.flask.kit .fl-glass { left: 42%; top: 16%; height: 62%; }
 #m-tiles .ab.flask .fl-kit i, #m-tiles .ab.flask .fl-kit i .gx { width: 11px; height: 11px; }

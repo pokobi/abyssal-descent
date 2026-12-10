@@ -80,6 +80,7 @@
     if (r.gateW && r.gateW.total > 0) ent.w = r1(r.gateW.total);
     const dk = RC.diffKey(r.diff), cls = r.cls || (G.player && G.player.cls) || 'soldier';
     const B = book();
+    RC._prevLast = B.last; RC._endOf = r; // (kept for RC.resume: the end taken back)
     const L = B.recent[dk + '|' + cls] || [];
     B.recent[dk + '|' + cls] = [ent].concat(L).slice(0, RC.KEEP);
     if (ent.e === 'c') { const bd = B.best[dk] || (B.best[dk] = {}), o = bd[cls]; if (!o || t < o.t) bd[cls] = { t, at: ent.at }; }
@@ -88,6 +89,23 @@
     RC.lastEnt = ent;
     if (G.save.write) G.save.write();
     return ent;
+  };
+  // the run's end taken back - it goes on after all (a shared game's player going on alone once the host is gone): the record its end wrote
+  // is taken out again, and the area it ended in, closed by the end, is open again with its time going on, so the run is written down once,
+  // at its real end, with that area in one piece
+  RC.resume = function (r) {
+    r = r || GM().run; if (!RC.on(r) || !r._timeEnd) return;
+    const ent = RC.lastEnt;
+    if (ent && RC._endOf === r) {
+      const B = book();
+      for (const k in B.recent) { const L = B.recent[k], i = L.findIndex((q) => q && q.id === ent.id); if (i >= 0) L.splice(i, 1); }
+      if (B.last && B.last.at === ent.at) B.last = RC._prevLast || null;
+      RC.lastEnt = null; RC._endOf = null; RC._prevLast = null;
+      if (G.save.write) G.save.write();
+    }
+    const L = r.areaLog, c = L && L[L.length - 1];
+    if (c && !r.areaCur && c[0] === GM().area) { L.pop(); r.areaCur = [c[0], c[1], r2((r.playT || 0) - c[2])]; }
+    delete r._timeEnd;
   };
   function book() {
     const d = G.save.data;

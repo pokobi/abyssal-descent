@@ -446,11 +446,13 @@
     K.handoff = function () {
       const g = GM(), P = G.player;
       if (!g.run || g.run.lobby) return;
+      // (the run was written down as given up when the host went (K.ended): taken back, it is written once, at its real end)
+      if (G.RunClock && G.RunClock.resume) G.RunClock.resume(g.run);
       const d = Object.assign({ v: 1, t: Date.now(), seed: g.seed, area: g.area, kind: g.stage, route: (g.route || []).slice(), run: Object.assign({}, g.run) }, g.playerSnap());
       delete d.run.metaPaid; delete d.run._rec; delete d.run._timeEnd; // (the clock stopped when the host went (K.ended): it runs again, and the end goes on the record)
       if (P.dead || !(d.hp > 0)) d.hp = Math.max(1, Math.round(P.stats.maxHp * 0.5));
       K._owe = 0;
-      try { sessionStorage.setItem('abyss_handoff', JSON.stringify(d)); } catch (e) { G.ui.toast('⚠ 続けられなかった', ''); return; }
+      try { sessionStorage.setItem('abyss_handoff', JSON.stringify(d)); } catch (e) { G.ui.toast('⚠ 続けられなかった', ''); if (G.RunClock) G.RunClock.end('quit'); return; }
       g.debug = true; location.href = K.pageUrl();
     };
     // the clear screen: back to the hall (its "the same again" is solo's own way and is not offered)

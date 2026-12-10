@@ -215,7 +215,9 @@
     }
     // (called every frame: the DOM is written only when it changes)
     const o = on ? '1' : '0'; if (el.style.opacity !== o) el.style.opacity = o;
-    if (on && UI.el.crosshair.style.opacity !== '0') UI.el.crosshair.style.opacity = 0;
+    // (through the HUD's own write cache, sStyle: written past it, the crosshair stayed hidden after the scope was let go - the HUD's
+    // next write of the same opacity it had before was skipped as unchanged)
+    if (on) sStyle(UI.el.crosshair, 'opacity', 0);
   };
   UI.scopeRange = function (txt, foe) { const t = UI._x8rng; if (!t) return; if (t.textContent !== txt) t.textContent = txt; const c = foe ? '#ff5038' : '#ffb040'; if (t.getAttribute('fill') !== c) t.setAttribute('fill', c); };
   // (set every frame from the player's own state, player.js update: the DOM is touched only when it changes)
@@ -1441,7 +1443,7 @@
     return `<div class="bs-wrap">
       <div class="side-info"><h3 style="margin-top:0">❤️ HP <b style="float:right">${Math.ceil(P.hp)} / ${st.maxHp}</b></h3><div class="si-stat"><span>🪙 コイン</span><b>${U.fmt(G.game.run ? G.game.run.coins : 0)}</b></div><div class="si-stat"><span>🗺️ エリア</span><b>${G.game.area}</b></div>${UI.statsTable()}<h3>🌟 所持加護（${P.buffs.size}）</h3><div class="si-buffs">${sideBuffs || '<span style="color:var(--dim);font-size:12px;grid-column:1/-1">なし</span>'}</div></div>
       <div class="bs-title">${opts.title || 'CHOOSE A BOON'}</div>
-      <div class="bs-sub">${opts.sub || '加護を一つ選べ'}　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定${opts.reroll ? ' ／ R：リロール' : ''} ／ 選択中も${['forward', 'left', 'back', 'right'].map(G.K).join('')}で移動可能</span></div>
+      <div class="bs-sub">${opts.sub || '加護を一つ選べ'}　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定${opts.reroll ? ` ／ ${G.K('reload')}：リロール` : ''} ／ 選択中も${['forward', 'left', 'back', 'right'].map(G.K).join('')}で移動可能</span></div>
       <div class="bs-cards" data-n="${n}"${n > 4 ? ` data-rows="2" style="--cols:${Math.ceil(n / 2)}"` : ''}>${cards}</div>
       <div class="bs-actions">${opts.reroll ? `<button class="btn" ${opts.reroll.afford ? '' : 'disabled'} id="bs-reroll">🎲 リロール（${opts.reroll.free > 0 ? `無料 残り${opts.reroll.free}` : `${U.fmt(opts.reroll.cost)}🪙`}）</button>` : ''}</div>
       ${UI.peekBtn()}

@@ -507,7 +507,9 @@ html.m .cx-panel .cx-foot .btn { min-height: 40px; }
 #iwheel .iw-seg.sel { fill: rgba(60,46,28,0.94); stroke: var(--rc, #f1d79b); stroke-width: 3.5; transform: translate(var(--tx), var(--ty)); }
 #iwheel .iw-center { position: absolute; left: -64px; top: -50px; width: 128px; text-align: center; color: #e8dcc4; font-size: 12px; }
 #iwheel .iw-name { margin-top: 4px; font-size: 13px; }
-#iwheel .iw-desc { font-size: 10.5px; color: #cfc4b0; line-height: 1.35; margin-top: 2px; }
+/* (the hub is a circle of r 74 (ui.js WH.hub) and the description starts some 24px under its middle: two lines of it, 104px wide, end
+   inside the circle there - a longer one ends in an ellipsis; the name above stays whole) */
+#iwheel .iw-desc { font-size: 10.5px; color: #cfc4b0; line-height: 1.35; margin: 2px auto 0; max-width: 104px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 #iwheel .iw-it { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: none; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 24px; transition: transform 0.08s, border-color 0.08s; }
 #iwheel .iw-it b { font-size: 10px; color: #f1d79b; margin-top: -2px; }
 #iwheel .iw-it.sel { transform: scale(1.22) translate(0, -1px); filter: drop-shadow(0 0 8px var(--rc)); }
@@ -1501,9 +1503,6 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 .iv-conthead .iv-hd { flex: 1; min-width: 0; margin: 0; }
 .iv-conthead .iv-hd .jp { overflow: hidden; text-overflow: ellipsis; }
 .iv-conthead .iv-hd .en { color: #ffe2a0; }
-.iv-conthead .iv-hd .iv-full { flex: none; align-self: center; padding: calc(var(--u) * 4) calc(var(--u) * 9); font: 700 calc(var(--u) * 13)/1 var(--jp); letter-spacing: 0.04em; color: #ffb3a0; border: 1px solid #e05a3a; border-radius: 3px; background: rgba(224, 90, 58, 0.14); animation: ivfull 1.2s ease-out 2; }
-.iv-conthead .iv-hd .iv-full i { display: block; font-style: normal; white-space: nowrap; } .iv-conthead .iv-hd .iv-full i + i { margin-top: 0.25em; font-size: 0.9em; } /* (the bag full, then how many were left: two short lines) */
-@keyframes ivfull { 0% { box-shadow: 0 0 0 0 rgba(224, 90, 58, 0.6); } 100% { box-shadow: 0 0 0 calc(var(--u) * 8) rgba(224, 90, 58, 0); } }
 #inv-ui .iv-all { flex: none; font-size: calc(var(--u) * 15); padding: 0.3em 1em; }
 .iv-contbody { flex: none; display: flex; justify-content: center; }
 .iv-contp .iv-card { flex: 1 1 0; }

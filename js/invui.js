@@ -182,7 +182,7 @@
   };
   // walking (or being knocked) away from the corpse / chest you are looting closes it: a body's middle lies a metre or two off its feet, so it gets more room
   UIV.tick = function () {
-    if (!shown || !IV.openCont || !IV.openSrc || drag || IV.openSrc.far) return; // (far: opened from afar on purpose, haul.js a full bag)
+    if (!shown || !IV.openCont || !IV.openSrc || drag) return;
     const s = IV.openSrc, at = s.e ? s.e.pos : s.pos; if (!at || !P) return;
     if (Math.hypot(P.pos.x - at.x, P.pos.z - at.z) > (s.e ? 5.5 : 4.5) || Math.abs(P.pos.y - at.y) > 3.5) {
       UIV.close();
@@ -603,7 +603,7 @@
       if (loot) {
         patch(sec.eq, SLOT_ORDER.map((k) => eqBox(SL[k])).join(''));
         if (sec.sums) patch(sec.sums, sums(def, st, true));
-        patch(sec.conth, `<div class="iv-hd"><span class="en">${C.kind === 'corpse' ? 'REMAINS' : C.kind === 'chest' ? 'CHEST' : 'BOX'}</span><span class="jp">${C.kind === 'corpse' ? U.esc(C.name) + 'の亡骸' : U.esc(C.name)}</span>${IV.openSrc && IV.openSrc.fullTag ? `<span class="iv-full">${IV.openSrc.fullTag.split('　').map((t) => `<i>${U.esc(t)}</i>`).join('')}</span>` : ''}</div>${UIV.viewOnly ? '' : '<button class="btn small iv-all" id="iv-all">すべて取る</button>'}`);
+        patch(sec.conth, `<div class="iv-hd"><span class="en">${C.kind === 'corpse' ? 'REMAINS' : C.kind === 'chest' ? 'CHEST' : 'BOX'}</span><span class="jp">${C.kind === 'corpse' ? U.esc(C.name) + 'の亡骸' : U.esc(C.name)}</span></div>${UIV.viewOnly ? '' : '<button class="btn small iv-all" id="iv-all">すべて取る</button>'}`);
         patch(sec.cont, gridEl(C, 'cont', CCS));
       } else if (MB) {
         patch(sec.arm, SLOT_ORDER.map((k) => eqBox(SL[k])).join(''));

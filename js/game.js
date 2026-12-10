@@ -1696,7 +1696,8 @@
     if (stage !== 'trial') G.ui.banner(bossKill && G.Run.isLast(GM.area) ? 'FALLEN' : 'AREA CLEAR', bossKill ? (G.Run.isLast(GM.area) ? '— 最後の守護者は倒れた —' : '— 守護者は倒れた —') : '— 次の道を選べ —');
     if (G.Areas.later) G.Areas.later(2, () => G.sfx.ui('clear')); else G.sfx.ui('clear'); // (a frame of its own: its first making took 20 ms of the clear's frame)
     if (!(bossKill && G.Run.isLast(GM.area))) G.Areas.openGates(); // the last guardian ends the run: no road onward
-    if (stage !== 'boss') setTimeout(() => G.Areas.spawnMiniShop(), 600);
+    // (no mid-area save in the stall's 600 ms: one taken there came back to a cleared area with no stall - see GM.boonSoon)
+    if (stage !== 'boss') { GM._shopDue = performance.now() + 2000; setTimeout(() => { G.Areas.spawnMiniShop(); GM._shopDue = 0; }, 600); }
     if (G.save.data.records.bestArea < n) G.save.data.records.bestArea = n;
     { const R = G.save.data.records, k = P.cls || 'soldier'; R.byClass = R.byClass || {}; const c = R.byClass[k] || (R.byClass[k] = { bestArea: 0, clears: {} }); if (c.bestArea < n) c.bestArea = n; } // the best per class too
     G.save.write();
@@ -1950,12 +1951,16 @@
   };
 
   // ---------------- buff choices ----------------
+  // the boons a draw could still bring (the altar counts them before it takes coins)
+  GM.buffPool = function (filter, exclude) {
+    const owned = new Set(P.skills.filter(Boolean).map((s) => s.id));
+    const elOk = !G.Elem || G.Elem.hasSource(P); // (the element boons only once you have a way to leave an element)
+    return G.BUFFS.filter((b) => b.cat !== 'curse' && (P.buffs.get(b.id) || 0) < b.max && (!b.skill || owned.has(b.skill)) && G.buffNeedOk(b) && !(exclude && exclude.has(b.id)) && (elOk || !G.Elem.isElementBoon(b)) && (filter ? filter(b) : b.cat !== 'pact' && b.cat !== 'relic'));
+  };
   // (rnd: the draw's own random - a boon screen's, offerBuffs: the same cards again after a reload)
   GM.rollBuffs = function (n, boost, filter, exclude, rnd) {
     const luck = P.stats.luck + (boost ? 1.2 : 0);
-    const owned = new Set(P.skills.filter(Boolean).map((s) => s.id));
-    const elOk = !G.Elem || G.Elem.hasSource(P); // (the element boons only once you have a way to leave an element)
-    const pool = G.BUFFS.filter((b) => b.cat !== 'curse' && (P.buffs.get(b.id) || 0) < b.max && (!b.skill || owned.has(b.skill)) && G.buffNeedOk(b) && !(exclude && exclude.has(b.id)) && (elOk || !G.Elem.isElementBoon(b)) && (filter ? filter(b) : b.cat !== 'pact' && b.cat !== 'relic'));
+    const pool = GM.buffPool(filter, exclude);
     const out = [];
     const r = rnd || Math.random;
     for (let i = 0; i < n && pool.length; i++) {
@@ -1977,6 +1982,7 @@
   // price paid and no boon yet would be what a page closed on that screen comes back to (midsave.js canSave)
   GM._boonDue = 0;
   GM.boonSoon = function () { GM._boonDue = performance.now() + 2000; };
+  GM._shopDue = 0; // (the same for the stall that comes up after a clear)
   // rerolls: 1 free reroll per screen (2 with Fate Redeal), then doubling coin price: 200, 400, 800...
   // The cards are drawn from the run's seed and how many boon screens it has had (GM.run.boonN, counted when one is picked), each reroll
   // from that and its number: a page closed on the screen comes back to the same cards, not a free draw again
@@ -3158,7 +3164,7 @@
         if (api) {
           if (I.wheel) api.move(Math.sign(I.wheel));
           if (I.pressed.Enter || (I.locked && I.mpressed[0])) api.confirm();
-          if (I.pressed.KeyR) api.reroll();
+          if (I.hit('reload')) api.reroll(); // (the reroll is on the reload's key, wherever it is bound - the screen names that key)
         }
         const mv = moveKeys();
         for (const k in I.pressed) if (!mv.has(k)) delete I.pressed[k];

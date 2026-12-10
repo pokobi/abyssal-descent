@@ -19,7 +19,7 @@
   };
   // (hold: a reason from outside not to write one now - an area whose foes were made for more than one player)
   MS.hold = null;
-  MS.canSave = () => !(MS.hold && MS.hold()) && GM && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring && !(GM._boonDue > performance.now()) && !(GM._swapOpen && GM.state === 'modal');
+  MS.canSave = () => !(MS.hold && MS.hold()) && GM && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring && !(GM._boonDue > performance.now()) && !(GM._shopDue > performance.now()) && !(GM._swapOpen && GM.state === 'modal');
   MS.tick = function () {
     if (!MS.canSave()) return;
     const d = GM.loadRun(); if (!d || d.area !== GM.area) return;

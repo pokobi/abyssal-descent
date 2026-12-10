@@ -262,6 +262,16 @@
     const specOrder = () => [...K.players.values()].filter((p) => p.id !== K.id && !p.dead);
     let specI = 0;
     window.addEventListener('mousedown', () => { if (K.live && P.dead) specI++; });
+    // (a phone: the view's finger brings no mouse events - mobile.js prevents them - so a short tap on the view itself, #m-look, switches;
+    // the buttons and tiles over it do not)
+    let specTap = null;
+    window.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; specTap = K.live && P.dead && t && e.target && e.target.id === 'm-look' ? { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now() } : null; }, { passive: true });
+    window.addEventListener('touchend', (e) => {
+      if (!specTap) return;
+      const t = [...e.changedTouches].find((q) => q.identifier === specTap.id); if (!t) return;
+      if (K.live && P.dead && performance.now() - specTap.t < 300 && Math.hypot(t.clientX - specTap.x, t.clientY - specTap.y) < 14) specI++;
+      specTap = null;
+    }, { passive: true });
     K.specCam = function () {
       // (with a lantern left you wait too, watching, and the line says the key that burns it: core.js K.lantern)
       const list = specOrder(), lan = P.revives > 0 ? `${G.K('interact')} で魂の灯火を燃やして起きる（残り ${P.revives}灯）` : '';
@@ -277,7 +287,7 @@
         const rp = list[specI % list.length], c = G.camera, yaw = rp.yaw;
         c.position.set(rp.pos.x + Math.sin(yaw) * 3.4, rp.pos.y + 2.5, rp.pos.z + Math.cos(yaw) * 3.4);
         c.lookAt(rp.pos.x, rp.pos.y + 1.3, rp.pos.z);
-        h = `${U.esc(rp.name)} を観戦中<small>${lan ? lan + '<br>' : ''}${lan ? '待つと、仲間に起こしてもらうか次のエリアで復帰する' : '起こしてもらうか、次のエリアで復帰します'}（クリックで切替）</small>`;
+        h = `${U.esc(rp.name)} を観戦中<small>${lan ? lan + '<br>' : ''}${lan ? '待つと、仲間に起こしてもらうか次のエリアで復帰する' : '起こしてもらうか、次のエリアで復帰する'}（${document.documentElement.classList.contains('m') ? 'タップ' : 'クリック'}で切替）</small>`;
       }
       if (spec._h !== h) { spec._h = h; G.ui.put(spec, h); }
       spec.style.display = 'block';

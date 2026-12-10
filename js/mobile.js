@@ -510,7 +510,7 @@
     unstick();
     adopt();
     // the interact button, for those who keep it, shows only when there is something to use; a fallen teammate needs it held
-    { const use = BTN.find((b) => b.id === 'use'), rv = doc.getElementById('coop-rv'); use.el.style.display = rv && rv.style.display === 'block' || (opts().mUseBtn && lastUse) ? '' : 'none'; }
+    { const use = BTN.find((b) => b.id === 'use'); use.el.style.display = (G.mHoldUse && G.mHoldUse()) || (opts().mUseBtn && lastUse) ? '' : 'none'; } // (G.mHoldUse: something else to be held on the button now - set by whoever has one)
     // ads button light follows the real state
     const ads = btnLayer.querySelector('[data-id=ads]'); if (ads) ads.classList.toggle('lit', adsOn);
     // buttons that exist only where the game has their key (the ping)

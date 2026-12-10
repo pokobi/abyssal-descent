@@ -52,7 +52,7 @@
   // (lr: the room's classes and who is ready, before the run - K.lobbyTick)
   const gone = {}, FROM_HOST = { no: 1, room: 1, roster: 1, left: 1, diff: 1, gone: 1, lr: 1, ar: 1 }; // (ar: the lift chamber's state, coop/arrival.js)
   // what one waiting to come into a run under way may say: its class, that it comes in, that it goes (K.pend)
-  const PEND_SAYS = { ls: 1, lj: 1, bye: 1 };
+  const PEND_SAYS = { ls: 1, lj: 1, bye: 1, ch: 1 }; // (ch: the chat goes both ways while it waits - team.js)
   // What some kinds cannot do without, and what it must be (a: a list, o: an object, s: a word, n: a number): a message without it is let be
   // quietly - a page of another make, or a message cut short, is no reason for an error
   const SHAPE = { hit: { h: 'a' }, dd: { a: 'a' }, ss: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
@@ -219,7 +219,8 @@
     if (lantern) { P.revives--; if (GM().run) GM().run.lanterns = (GM().run.lanterns || 0) + 1; } // (a lantern spent: the 功績 of a clear without one, meta.js)
     P.dead = false; P.deathT = 0; P.pos.copy(pos); P.pos.y += 0.05; P.vel.set(0, 0, 0); G.world.depenetrate(P.pos, P.hw, P.height);
     P.hp = hp; P.invulnT = 3; P.st = {}; P.grapple.state = 'none'; P.pileState = null;
-    GM().state = 'playing'; GM().deathFrozen = false;
+    if (GM().state === 'dead' || !K.screenUp()) GM().state = 'playing'; // (a menu opened while down stays its own: it puts the play back when it is closed)
+    GM().deathFrozen = false;
     G.weapons.hidden(false);
     G.sfx.heal(); G.ui.showHud(true);
   };
@@ -564,7 +565,7 @@
     // (a new name: the room's list of names goes to everyone again)
     if (m.n !== undefined && rp.name !== '…' && !K.live) {
       const n = K.cleanName(m.n);
-      if (n !== rp.name) { const was = rp.name; rp.name = n; if (K.players.has(from)) { K.UI.log(`<b>${G.U.esc(was)}</b> が <b>${G.U.esc(n)}</b> に名前を変えた`); sendRoster(); } roomScreen(); }
+      if (n !== rp.name) { const was = rp.name; rp.name = n; K.dropLook(rp); /* (its name tag and mark are drawn again under the new name) */ if (K.players.has(from)) { K.UI.log(`<b>${G.U.esc(was)}</b> が <b>${G.U.esc(n)}</b> に名前を変えた`); sendRoster(); } roomScreen(); }
     } else if (m.n !== undefined && K.pend.has(from)) rp.name = K.cleanName(m.n);
     if (k === rp.cls && r === !!rp.rdy) return;
     if (!K.live && rp.name !== '…') {
@@ -803,7 +804,9 @@
     // the same name coming in while its old line has gone quiet: the same player back from a reload, not a fourth one (the old place is let go first,
     // or a full room of three turns its own member away until the old line times out). A member that is still talking is never taken for it.
     // (the same station is the same player at once: its page reloaded)
-    const old = [...K.players.values(), ...K.pend.values()].find((p) => p.id && p.id !== from && ((rp.addr && p.addr === rp.addr) || (p.name === m.name && performance.now() - p.seen > 2000)));
+    // (by name only when one of the two has no station to tell them apart: two of one name from two stations are two players)
+    const ra = rp.addr || (typeof m.c === 'string' ? m.c.slice(0, 16) : '');
+    const old = [...K.players.values(), ...K.pend.values()].find((p) => p.id && p.id !== from && ((rp.addr && p.addr === rp.addr) || (!(ra && p.addr) && p.name === m.name && performance.now() - p.seen > 2000)));
     if (old) K.drop(old.id);
     if (K.players.size + K.pend.size > K.MAX) { K.send({ t: 'no', why: K.whyText('full') }, from); K.players.delete(from); return; }
     rp.pid = typeof m.pid === 'string' ? m.pid.slice(0, 16) : '';
@@ -847,6 +850,8 @@
       if (o) { rp.cls = o.cls; rp.rdy = o.rdy; if (id !== K.id && o.name !== nm && o.name !== '…') K.UI.log(`<b>${G.U.esc(o.name)}</b> が <b>${G.U.esc(nm)}</b> に名前を変えた`); }
       else if (id !== K.id && K._inRoom) { K.UI.log(`<b>${G.U.esc(nm)}</b> が入った`); K.notice('ok'); }
     }
+    // (one waiting to come into a run under way is not on the list: it keeps its own place, as K.handlers.room gives it)
+    if (!K.players.has(K.id)) { const me = K.addPlayer(K.id, K.name), o = was.get(K.id); if (o) { me.cls = o.cls; me.rdy = o.rdy; } }
     for (const [id, o] of was) if (!K.players.has(id) && id !== K.id) K.UI.left(o);
     roomScreen();
   };

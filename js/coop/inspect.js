@@ -256,6 +256,8 @@
     if (!ready()) { setTimeout(boot, 200); return; }
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     install(); wrapPause(); wireHall(document.getElementById('coop-hall'));
+    // (the next area comes while it is open - the host moved the run on: it is shut, the HUD shown again; the area's own start puts the play back)
+    const ea = GM().enterArea; GM().enterArea = function () { if (openFor) IN.close(true); return ea.apply(this, arguments); };
   };
   boot();
 })();

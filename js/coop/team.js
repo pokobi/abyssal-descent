@@ -58,6 +58,7 @@
     const GM = G.game, P = G.player, I = G.input, FX = G.fx;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const marks = el('div', 'coop-marks'), rv = el('div', 'coop-rv'), spec = el('div', 'coop-spec'), log = el('div', 'coop-chat'), input = el('input', 'coop-chatin'), quick = el('div', 'coop-quick');
+    G.mHoldUse = () => rv.style.display === 'block'; // (a teammate to get up: the phone's interact button shows, mobile.js)
     // (their places in the HUD: the chat over the left column's foot, getting a friend up over the band - hudlay.js, ui.js)
     if (G.HudLay) G.HudLay.put(log, 'left-foot');
     (G.ui.bandLines || (G.ui.bandLines = [])).unshift(rv);
@@ -79,18 +80,21 @@
     K.handlers.ch = function (m, from) {
       K.feed(`<b>${U.esc(m.n)}</b> ${U.esc(m.x)}`, false, m.i);
       G.sfx.ui('click');
-      if (K.role === 'host') K.relay(m, from);
+      if (K.role === 'host') { K.relay(m, from); toPend(m, from); }
     };
+    // (the chat reaches those waiting to come into the run too, and theirs reaches the room: core.js PEND_SAYS)
+    const toPend = (m, from) => { if (K.role === 'host' && K.net) for (const id of K.pend.keys()) if (id !== from) K.net.send(id, m); };
     const closeChat = () => { K.chatting = false; input.style.display = 'none'; quick.style.display = 'none'; log.classList.remove('up'); input.value = ''; input.blur(); };
     // (your name: the room's, or the one kept for you before any room - core.js K.myName)
     const me = () => K.name || K.myName();
-    const say = (x) => { K.send({ t: 'ch', n: me(), i: K.id, x }); K.feed(`<b>${U.esc(me())}</b> ${U.esc(x)}`, false, K.id); };
+    const say = (x) => { const m = { t: 'ch', n: me(), i: K.id, x }; K.send(m); toPend(m); K.feed(`<b>${U.esc(me())}</b> ${U.esc(x)}`, false, K.id); };
     K.say = say;
     // the training moves its pages on with Enter and the wheel (tutorial.js): there those stay its own
     const tut = () => !!(G.Tutorial && G.Tutorial.active);
     // ---- a phone: the short calls behind one small button at the top (no keys to open the chat with) ----
     if (document.documentElement.classList.contains('m')) {
       const qb = el('div', 'coop-qbtn'), qm = el('div', 'coop-qmenu');
+      qb.classList.add('m-avoid'); // (the room's row on the phone keeps clear of it: lobby_bar.js)
       // (a speech bubble in line, like the other buttons' signs: an emoji is drawn by the phone in its own colours)
       qb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.6h16a1.2 1.2 0 0 1 1.2 1.2v9.4a1.2 1.2 0 0 1-1.2 1.2h-9.6l-4.6 3.8v-3.8H4a1.2 1.2 0 0 1-1.2-1.2V5.8A1.2 1.2 0 0 1 4 4.6z"/><path d="M7 9h10M7 12.2h6.6"/></svg>';
       qm.innerHTML = QUICK.map((q, i) => `<button data-q="${i}">${q}</button>`).join('');
@@ -294,7 +298,7 @@
       }
       // a teammate down beside you: hold interact
       let near = null;
-      if (!P.dead && (GM.state === 'playing')) for (const rp of K.players.values()) if (rp.id !== K.id && rp.dead && rp.pos.distanceTo(P.pos) < 2.8) { near = rp; break; }
+      if (!P.dead && (GM.state === 'playing')) for (const rp of K.players.values()) if (rp.id !== K.id && rp.dead && (!K.samePlace || K.samePlace(rp)) && rp.pos.distanceTo(P.pos) < 2.8) { near = rp; break; }
       if (near) {
         rv.style.display = 'block';
         rv.children[0].textContent = `${G.K('interact')} 長押しで ${near.name} を起こす`;
@@ -333,6 +337,7 @@
     const downOf = (id) => (id === K.id ? !!P.dead : !!(K.players.get(id) || {}).dead);
     const revOk = (by, to) => { if (by === to || downOf(by) || !downOf(to)) return false; const a = posOf(by), b = posOf(to); return !!(a && b) && a.distanceTo(b) <= REACH; };
     K.handlers.rv = function (m, from) {
+      if (!K.live) return; // (a run over - one on its result screen, or back in the hall - is not got up)
       if (K.role === 'host' && !revOk(from, m.to)) return;
       if (K.role === 'host' && m.to !== 0) { K.send(m, m.to); return; }
       if (K.role !== 'host' && m.to !== undefined && m.to !== K.id) return;
@@ -340,6 +345,7 @@
     };
     // a teammate's hands on you, a beat at a time: how far it is, and the heart coming back
     K.handlers.rvp = function (m, from) {
+      if (!K.live) return; // (a run over - one on its result screen, or back in the hall - is not got up)
       if (K.role === 'host' && (downOf(from) || !downOf(m.to))) return;
       if (K.role === 'host' && m.to !== 0) { K.send(m, m.to); return; }
       if (K.role !== 'host' && m.to !== undefined && m.to !== K.id) return;

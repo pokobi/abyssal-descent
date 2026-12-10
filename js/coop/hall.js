@@ -130,7 +130,7 @@
       setTimeout(() => { if (!K.live && LB().active) K.UI.depart(true); }, 300);
       setTimeout(() => {
         if (K.live || !LB().active) return;
-        try { K.begin(); } catch (e) { console.error(e); LB().resetLift(); }
+        try { K.begin(); } catch (e) { console.error(e); K.live = false; hideDepart(); if (K.hudEl) K.hudEl.style.display = 'none'; LB().resetLift(); } // (a start that failed: not left half begun, under the dark of the departure)
       }, 850);
       return;
     }
@@ -447,7 +447,7 @@
       const g = GM(), P = G.player;
       if (!g.run || g.run.lobby) return;
       const d = Object.assign({ v: 1, t: Date.now(), seed: g.seed, area: g.area, kind: g.stage, route: (g.route || []).slice(), run: Object.assign({}, g.run) }, g.playerSnap());
-      delete d.run.metaPaid; delete d.run._rec;
+      delete d.run.metaPaid; delete d.run._rec; delete d.run._timeEnd; // (the clock stopped when the host went (K.ended): it runs again, and the end goes on the record)
       if (P.dead || !(d.hp > 0)) d.hp = Math.max(1, Math.round(P.stats.maxHp * 0.5));
       K._owe = 0;
       try { sessionStorage.setItem('abyss_handoff', JSON.stringify(d)); } catch (e) { G.ui.toast('⚠ 続けられなかった', ''); return; }

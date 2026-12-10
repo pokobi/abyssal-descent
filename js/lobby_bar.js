@@ -230,7 +230,7 @@
     const btns = rects('#m-btns .mb');
     const ck = [W, H, n, k].join();
     if (!btns.length && lastAuto && lastAuto.k === ck) return lastAuto.r;
-    const L = rects(LEFTS), B = (btns.length ? btns : G.mBtnBoxes ? G.mBtnBoxes() : []).concat(rects('#coop-qbtn')), R = B.concat(rects('#hud-br'));
+    const L = rects(LEFTS), B = (btns.length ? btns : G.mBtnBoxes ? G.mBtnBoxes() : []).concat(rects('.m-avoid')) /* (.m-avoid: another button of the phone's at the top, placed by its own script) */, R = B.concat(rects('#hud-br'));
     // the room on a line from y to y + h: right of what is on the left half, left of what is on the right half
     const room = (y, h) => {
       let a = 10 * u, b = W - 10 * u;

@@ -284,11 +284,11 @@
     if (pol === 'ask' && !(okUntil[c] > performance.now())) {
       return new Promise((ok) => {
         let done = false;
-        const fin = (yes) => { if (done) return; done = true; unnote('adm' + c); if (yes) okUntil[c] = performance.now() + 120000; ok(yes ? { ok: 1 } : { no: 'deny' }); repaint(); };
+        const fin = (yes) => { if (done) return; done = true; if (pending.get(c) && pending.get(c).fin === fin) pending.delete(c); /* (answered: off the list, but never a later knock's) */ unnote('adm' + c); if (yes) okUntil[c] = performance.now() + 120000; ok(yes ? { ok: 1 } : { no: 'deny' }); repaint(); };
         pending.set(c, { n: nameOf(k.n), fin });
         note({ key: 'adm' + c, icon: '🚪', text: `${esc(nameOf(k.n))} が入りたがっている`, sub: vouched && !(e && e.st === 'ok') ? '仲間のフレンド' : '', acts: [['入れる', () => fin(true)], ['断る', () => fin(false)]], t: 30000, onEnd: () => fin(false) });
         K.notice('come'); repaint();
-        setTimeout(() => { pending.delete(c); fin(false); }, 30000);
+        setTimeout(() => fin(false), 30000);
       });
     }
     return { ok: 1 };

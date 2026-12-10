@@ -120,7 +120,10 @@
     if ((rp.ps & 2) && R() < dt * 6) G.fx.norm.spawn(p.x, p.y + 1.2, p.z, U.rand(-0.3, 0.3), -0.5, U.rand(-0.3, 0.3), 0.8, 0.12, 0.3, 0.4, 0.8, 0.1, 0.7, 0, 0);
     if ((rp.ps & 4) && R() < dt * 8) G.fx.sparks(V(p.x, p.y + 1.1, p.z), null, 2, 0xfff0a0, 3);
     const inv = !!(rp.ps & 16);
-    if (inv || B.inv) B.root.traverse((o) => { if (o.isMesh) o.visible = !inv || ((G.game.time * 6) % 1) < 0.35; });
+    // (only what was shown when it began blinks, and only that is shown again: a hood, the clothes under armour, the face under a helm stay hidden)
+    if (inv && !B.inv) { B.invL = []; B.root.traverse((o) => { if (o.isMesh && o.visible) B.invL.push(o); }); }
+    if (B.invL) { const on = !inv || ((G.game.time * 6) % 1) < 0.35; for (const o of B.invL) o.visible = on; }
+    if (!inv) B.invL = null;
     B.inv = inv;
   }
 

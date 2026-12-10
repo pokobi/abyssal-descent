@@ -83,7 +83,7 @@ const PORT = +process.env.COOP_PORT || 9841;
         want: (() => { const w = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }); M.timeBonus(w, { playT: t }, 8); return w.total; })(), last: B.last && B.last.log.length, fmt: G.U.time(t) };`);
     check(de.n === 1 && de.e === 'd' && de.a === 8 && Math.abs(de.lt - de.t) < 0.1, `a death: one entry (${de.e}, area ${de.a}, ${de.lt} s)`);
     check(de.t2 === de.t, `...and the clock stopped with it (${de.t} -> ${de.t2})`);
-    check(/クリアタイム/.test(de.box) && de.box.includes(de.fmt), `the death screen's 功績 shows クリアタイム ${de.fmt}: ${de.box.slice(0, 140)}`);
+    check(/経過時間/.test(de.box) && !/クリアタイム/.test(de.box) && de.box.includes(de.fmt), `the death screen's 功績 shows 経過時間 ${de.fmt}: ${de.box.slice(0, 140)}`);
     // (eight areas in under two minutes: the quick run's bonus in full on top of the table's 20)
     check(de.total === de.want && de.base === 20 && de.want === 26, `the 功績 are as the table says, with the time's bonus: +${de.total} (${de.base} -> ${de.want})`);
     check(de.last === 2, `the last run's areas are kept (${de.last})`);
@@ -153,7 +153,7 @@ const PORT = +process.env.COOP_PORT || 9841;
     check(bo.set && bo.set.max === 0.3 && bo.set.full === 90 && bo.set.zero === 210 && Math.abs(bo.live[0] - 1.3) < 1e-9 && bo.live[1] === 1 && Math.abs(bo.live[2] - 1.15) < 1e-9,
       `the bonus as it is set: x1.3 at 90 s an area, x1 from 210 s, x1.15 at 150 s (${JSON.stringify(bo.set)} ${bo.live.map((v) => v.toFixed(2)).join(' ')})`);
     check(bo.b2 > 0 ? (bo.a2 === Math.round(bo.b2 * 1.3) || bo.a2 > bo.b2) && bo.row2.x === 1.3 : bo.row2.x === undefined, `a quick run is paid more, and its row says by how much (${bo.b2} -> ${bo.a2}, x${bo.row2.x})`);
-    check(bo.off && bo.t0 === bo.t1 && bo.row.label === 'クリアタイム' && bo.row.t === 90 && bo.row.x === undefined, 'M.TIME_BONUS = null: the row shows the time, the 功績 untouched');
+    check(bo.off && bo.t0 === bo.t1 && bo.row.label === '経過時間' && bo.row.t === 90 && bo.row.x === undefined, 'M.TIME_BONUS = null: the row shows the time, the 功績 untouched');
     check(Math.abs(bo.x[0] - 1.3) < 1e-9 && bo.x[1] === 1 && Math.abs(bo.x[2] - 1.15) < 1e-9 && Math.abs(bo.x[3] - 1.3) < 1e-9, `once set, a straight line from x1.3 to x1 (${bo.x.map((v) => v.toFixed(2)).join(' ')})`);
 
     // ---- two pages writing the same save: the fastest of both, every run of both

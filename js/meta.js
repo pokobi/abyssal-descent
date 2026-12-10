@@ -375,7 +375,7 @@
     if (clear) bosses = Math.floor(R.areas() / R.CYCLE);
     else { bosses = Math.floor((Math.max(1, GM.area) - 1) / R.CYCLE); if (R.isBoss(GM.area) && GM.areaCleared) bosses++; }
     const res = M.calc({ diff: run.diff || R.cur, bosses, clear, first: !!o.first, lanterns: run.lanterns || 0, lanternsOn: R.revivesAllowed() });
-    if (M.timeBonus) M.timeBonus(res, run, clear ? R.areas() : Math.max(1, GM.area | 0)); // (the run's time: its row, and a bonus once it is set - the end of this file)
+    if (M.timeBonus) M.timeBonus(res, run, clear ? R.areas() : Math.max(1, GM.area | 0), clear); // (the run's time: its row, and a bonus once it is set - the end of this file)
     res.end = o.end; res.run = run;
     if (res.total > 0) tx((m) => { m.got += res.total; });
     res.left = M.pts();
@@ -584,8 +584,9 @@
     const k = Math.max(0, Math.min(1, (B.zero * areas - t) / ((B.zero - B.full) * areas)));
     return 1 + B.max * k;
   };
-  M.timeBonus = function (res, run, areas) {
-    const t = Math.max(0, +run.playT || 0), row = { label: 'クリアタイム', t };
+  // (clear: the run was cleared - its row is クリアタイム; a fall or a run given up: 経過時間)
+  M.timeBonus = function (res, run, areas, clear) {
+    const t = Math.max(0, +run.playT || 0), row = { label: clear ? 'クリアタイム' : '経過時間', t };
     const x = res.total > 0 ? M.timeBonusX(t, areas) : 1;
     if (x > 1) { res.mul *= x; res.total = Math.round(res.base * res.mul); row.x = Math.round(x * 100) / 100; }
     res.rows.push(row);

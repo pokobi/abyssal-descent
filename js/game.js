@@ -1732,10 +1732,13 @@
     if (boss && boss.baseDef && G.BOSS_BY_ID[boss.baseDef.id] && G.BOSS_BY_ID[boss.baseDef.id].final) {
       // the Abyss King: a hoard worthy of the deepest throne
       G.Props.chest(G.world, c.x - 5, c.z + 2, 0, 0.4, 3); G.Props.chest(G.world, c.x + 5, c.z + 2, 0, -0.4, 3);
-      P.revives += 2; G.combat.coins(3000 + GM.area * 60, c.clone().setY(1.5), '深淵の王');
+      // (the two lanterns of the king: not where the run's lanterns do not grow - the extra depths, runplan.js revivesAllowed)
+      const kingLanterns = G.Run.revivesAllowed();
+      if (kingLanterns) P.revives += 2;
+      G.combat.coins(3000 + GM.area * 60, c.clone().setY(1.5), '深淵の王');
       GM.run.kingsSlain = (GM.run.kingsSlain || 0) + 1;
       GM.startDawn();
-      setTimeout(() => { G.ui.toast('🪔🪔 魂の灯火が二つ灯った', 'good'); G.ui.banner(`第${GM.run.kingsSlain}の深淵を踏破`, '— だが、深淵はさらに深く続いている —'); }, 2500);
+      setTimeout(() => { if (kingLanterns) G.ui.toast('🪔🪔 魂の灯火が二つ灯った', 'good'); G.ui.banner(`第${GM.run.kingsSlain}の深淵を踏破`, '— だが、深淵はさらに深く続いている —'); }, 2500);
     }
     G.world.flushDeferred();
     if (!lastOne) G.ui.toast('🏆 守護者の秘宝箱が現れた！', 'good');

@@ -1191,7 +1191,7 @@
         lvl, dmg: base, dmgMax: base * (1 + 1.5 * hk), heightPer10: 100 * hk, heightCap: 150 * hk,
         radius: this.pileRadius(), cd: this.pileCdMax(), charge: st.pileFast ? 0.16 : 0.32,
         fall: st.pileFast ? 60 : 46, shieldMul: st.pileShieldMul ? 3 : 2,
-        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ 雷撃連鎖×4', st.pileFrost && '❄️ 凍結', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && '🌀 吸引', st.pileBounce && '🦘 跳ね返り（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHP+${st.pileHeal}`, st.pileMeteor && '☄️ 隕星の追加爆発'].filter(Boolean),
+        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ 雷撃連鎖×4', st.pileFrost && '❄️ 凍結', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && '🌀 吸引', st.pileBounce && '🦘 跳ね返り（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHPを${st.pileHeal}回復`, st.pileMeteor && '☄️ 隕星の追加爆発'].filter(Boolean),
       };
     }
     startPile() {

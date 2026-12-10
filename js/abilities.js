@@ -538,20 +538,35 @@
       case 'sk_pile': {
         // 破甲杭: an iron stake shot where you look. Where it strikes (a foe or a wall), the foe it hit and every foe within r take the
         // blow and lose their defence (防御ダウン, combat.js C.defDown)
+        // (貫通杭 x_pierce: it goes through every foe on its line, each struck as the one it hits is, and the blow round about falls where
+        // it stops; 縫い付け x_nail: a foe the stake itself strikes is thrown back along it - A.augD.nail)
         const o = P.handPos(); const a = aim(80, true); const tgt = a.e ? a.e.centerPos() : a.wh ? a.wh.point : a.o.clone().addScaledVector(a.d, 80);
-        const d = tgt.sub(o).normalize();
+        const d = tgt.sub(o).normalize(), dir = d.clone();
         const down = p.down + 0.1 * (m.x_deep || 0), dt0 = p.t + 4 * (m.x_linger || 0), r = p.r, dmg = sc(p.dmg);
-        C.spawnProjectile({ kind: 'harpoon', pos: o, vel: d.multiplyScalar(70), grav: 1.5, owner: 'player', dmg, explode: r, radius: 0.2, life: 3, info: { src: 'skill', shieldMul: 1.5 }, onDetonate: (pr) => {
-          const pt = pr.pos.clone();
+        const struck = (e) => { if (m.x_nail && A.augD && e.alive) A.augD.nail(e, dir); };
+        const blow = (pt, skip) => {
           G.vfx.nova(pt.clone(), r, 0.22, { style: 'shock', dome: false });
           G.fx.sparks(pt, null, 22, 0xffd8a0, 8); G.fx.debris(pt, G.world.mats.rock, 5, 0.25, 6); G.fx.dust(pt, V(0, 1, 0), 0x7a6a50, 6);
           G.sfx.impact(pt, 'metal'); G.sfx.explosion(pt, 0.35); P.addShake(0.15);
           for (const e of G.enemies.inRadius(pt, r + 3)) {
-            if (!e.alive || e.ally || e.centerPos().distanceTo(pt) - (e.radius || 0.5) > r) continue;
-            C.damageEnemy(e, dmg, { src: 'skill', shieldMul: 1.5, knock: 4, dir: e.pos.clone().sub(pt).setY(0.3).normalize(), noMarker: true });
+            if (!e.alive || e.ally || (skip && skip.has(e)) || e.centerPos().distanceTo(pt) - (e.radius || 0.5) > r) continue;
+            C.damageEnemy(e, dmg, { src: 'skill', sk: 'sk_pile', shieldMul: 1.5, knock: 4, dir: e.pos.clone().sub(pt).setY(0.3).normalize(), noMarker: true });
             C.defDown(e, 'sk_pile', down, dt0);
           }
-        } });
+        };
+        if (m.x_pierce) {
+          let pr = null, done = false;
+          const end = (at) => { if (done || !pr) return; done = true; blow(at.clone(), pr.hit); };
+          pr = C.spawnProjectile({ kind: 'harpoon', pos: o, vel: d.multiplyScalar(70), grav: 1.5, owner: 'player', dmg, pierce: 99, radius: 0.2, life: 3,
+            info: { src: 'skill', sk: 'sk_pile', shieldMul: 1.5, headMul: 1, knock: 4, dir: dir.clone().setY(0.3).normalize(), noMarker: true },
+            onHitEnemy: (e, hp) => { G.fx.sparks(hp, null, 12, 0xffd8a0, 7); G.fx.blood(hp, dir.clone(), e.bloodColor, 6); G.sfx.impact(hp, 'metal'); if (e.alive) C.defDown(e, 'sk_pile', down, dt0); struck(e); },
+            onHitWorld: (wh) => end(wh.point), onEnd: (q) => end(q.pos) });
+        } else {
+          C.spawnProjectile({ kind: 'harpoon', pos: o, vel: d.multiplyScalar(70), grav: 1.5, owner: 'player', dmg, explode: r, radius: 0.2, life: 3, info: { src: 'skill', shieldMul: 1.5 }, onDetonate: (pr) => {
+            blow(pr.pos.clone(), null);
+            for (const e of pr.hit) struck(e);
+          } });
+        }
         G.sfx.whoosh(0.25, 1.3); G.sfx.mech('grab');
         break;
       }
@@ -694,6 +709,7 @@
         P.pos.copy(at); P.vel.set(0, 0, 0); P.hp = Math.max(P.hp, h.hp);
         { const hl = 0.006 * A.totalLv(sk); if (hl > 0) C.heal(P.stats.maxHp * hl); } // each level: +0.6% max HP healed on the way back
         if (m.x_heal) C.heal(P.stats.maxHp * 0.06);
+        if (A.augD) A.augD.rewind(sk, m, from.clone(), t0); // (時の影, 巻き戻る傷, 二度目の機会)
         if (m.x_nova) C.explode(from.add(V(0, 1, 0)), 5, sc(120), { src: 'skill', color: 0x80b0ff });
         G.vfx.nova(P.pos.clone(), 3, 0.25, { style: 'time' }); G.sfx.magic(P.pos); G.ui.tint('rewind', 0.5); P.fovKick = 12;
         break;
@@ -719,7 +735,11 @@
       case 'sk_rushcut': ok = A.rushCut(sk, p, m); break;
       case 'sk_shieldrush': ok = A.shieldRush(sk, p, m); break;
       case 'warcry': { const c = P.pos.clone(), dur = 0.35; G.vfx.nova(c, p.r, dur, { style: 'shout' }); A.radial(c, p.r, dur, (e) => C.fear(e, m.x_long ? 5 : 3)); tmp('warcry', 8, { dmg: m.x_rally ? 0.45 : 0.25 }, '📯'); G.sfx.monster(null, 'roar', 1.5, 0.5); break; }
-      case 'arrowrain': { const a = aim(45); C.zone(a.floorPt, p.r, p.dur, 'arrowrain', sc(p.dps), { interval: 0.25 }); G.sfx.whoosh(0.8, 0.6); break; }
+      case 'arrowrain': {
+        const a = aim(45), z = C.zone(a.floorPt, p.r, p.dur, 'arrowrain', sc(p.dps), { interval: 0.25 });
+        if (A.augD) A.augD.rain(z, m); // (釘付け, 追い矢, 貫く矢, 止めの斉射)
+        G.sfx.whoosh(0.8, 0.6); break;
+      }
       case 'quake': {
         const shake = (k) => {
           const c = P.pos.clone(), dur = 0.35;
@@ -1441,4 +1461,213 @@
       anchorMk.scale.setScalar(1 + 0.25 * Math.sin(t * 12));
     } else anchorMk.visible = false;
   };
+})();
+// ================================================================ 組D: the newer upgrades of 矢の雨 / 破甲杭 / 時間逆行 (A.augD)
+// The cases of castSkill hand them here (A.augD.*). Watched besides: a foe killed (combat.js killEnemy, wrapped: 広がる亀裂, 二度目の機会),
+// a hit (preHit put on the upgrade itself: 弱点打ち) and the damage you have dealt, sampled for 巻き戻る傷 (A.update, wrapped).
+(function () {
+  const A = G.abilities, U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), VX = G.vfx;
+  let P, C;
+  const env = () => { P = G.player; C = G.combat; };
+  const D = (A.augD = {});
+  // PIN: 釘付け's slow; CHASE: 追い矢's pace (m/s); FINAL: 止めの斉射 (seconds of the rain at once); NAIL: 縫い付け's throw, how long it
+  // flies, the stun at a wall; WEAK: 弱点打ち's crit; CRACK_R: 広がる亀裂's reach; SHADE: 時の影's decoy (s); WOUND: 巻き戻る傷's share and
+  // reach; AGAIN_T / AGAIN: 二度目の機会's window and the share of the cooldown given back
+  const K = (D.K = { PIN: 0.4, CHASE: 2, FINAL: 2, NAIL: 24, NAIL_T: 0.8, NAIL_STUN: 2, WEAK: 0.2, CRACK_R: 4, SHADE: 3, WOUND: 0.2, WOUND_R: 8, AGAIN_T: 4, AGAIN: 0.5 });
+  const skm = (id) => A.skm(id);
+  const live = (e) => e && e.alive && !e.ally;
+
+  // ---- the hooks (once) ----
+  let hooked = false;
+  function install() {
+    env();
+    if (hooked) return; hooked = true;
+    const hk = (skill, key, hooks) => { const b = G.BUFF_BY_ID[`sk_${skill}_${key}`]; if (b) b.hooks = Object.assign({}, b.hooks || {}, hooks); };
+    // 弱点打ち: a foe whose defence is down is easier to strike true (any blow of yours)
+    hk('sk_pile', 'x_weak', { preHit(c, n) { if (c.e && C.defDownOf(c.e) > 0) c.critAdd = (c.critAdd || 0) + K.WEAK * (n || 1); } });
+  }
+  D.install = install;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else setTimeout(install, 0);
+
+  // ================= 矢の雨 =================
+  // a foe the rain falls on, as combat.js updateZones reads it
+  const inRain = (z, e) => live(e) && Math.hypot(e.pos.x - z.pos.x, e.pos.z - z.pos.z) < z.r && !(Math.abs(e.pos.y - z.pos.y) > 3 && !e.def.flyer) && !(G.Shrine && G.Shrine.cut(z.pos, e.pos));
+  D.rain = function (z, m) {
+    env(); install();
+    if (!z || !C.zones.includes(z)) return;
+    if (m.x_pierce) z.armorPierce = true; // 貫く矢 (combat.js: past the front armour and the shield)
+    if (m.x_final) z.onEnd = volley; // 止めの斉射
+    if (m.x_pin || m.x_chase) { z._pinned = new Set(); A.flow((dt) => rainTick(z, m, dt), 'arrowrain'); }
+  };
+  function rainTick(z, m, dt) {
+    if (!C.zones.includes(z)) return false;
+    const R = Math.random;
+    // 追い矢: the rain drifts after the foes under it (the middle of them), over floor it can be laid on, never through a wall
+    if (m.x_chase && dt > 0) {
+      let n = 0, x = 0, zz = 0;
+      for (const e of G.enemies.inRadius(z.pos, z.r)) if (inRain(z, e)) { n++; x += e.pos.x; zz += e.pos.z; }
+      if (n) {
+        const to = V(x / n - z.pos.x, 0, zz / n - z.pos.z), l = to.length();
+        if (l > 0.3) {
+          to.divideScalar(l);
+          const step = Math.min(l, K.CHASE * m.x_chase * dt), nx = z.pos.x + to.x * step, nz = z.pos.z + to.z * step;
+          const wall = G.world.raycast(V(z.pos.x, z.pos.y + 0.6, z.pos.z), to, step + 0.3);
+          const fl = G.world.floorBelow(nx, z.pos.y + 1.5, nz);
+          if (!wall && fl > -50 && Math.abs(fl - z.pos.y) < 1.2) {
+            z.pos.set(nx, fl, nz);
+            if (R() < dt * 10) G.fx.dust(V(nx + to.x * z.r * 0.9, fl + 0.05, nz + to.z * z.r * 0.9), V(0, 1, 0), 0x8a8070, 1);
+          }
+        }
+      }
+    }
+    // 釘付け: a foe under it is slowed while he is (shafts driven in round his feet, a ring where he is held)
+    if (m.x_pin) {
+      for (const e of G.enemies.inRadius(z.pos, z.r)) {
+        if (!inRain(z, e) || e.boss) continue;
+        C.slowFor(e, 0.25, K.PIN * m.x_pin);
+        const ft = V(e.pos.x, e.pos.y + 0.06, e.pos.z), rr = Math.max(0.9, (e.radius || 0.5) * 2.2);
+        if (!z._pinned.has(e)) { z._pinned.add(e); G.fx.ring(ft, rr, 0xd8c8a0, 0.5); }
+        if (R() < dt * 5) { const a = R() * 6.283, d = rr * (0.5 + R() * 0.4), x = e.pos.x + Math.cos(a) * d, q = e.pos.z + Math.sin(a) * d; G.fx.tracer(V(x + 0.8, e.pos.y + 8, q), V(x, e.pos.y, q), 0xcfc0a0, 0.022, 0.12); }
+      }
+    }
+    return true;
+  }
+  // 止めの斉射: as it ends, the last of it comes down all at once - FINAL seconds of it, together
+  function volley(z) {
+    env();
+    const c = z.pos.clone(), r = z.r, dmg = z.dps * K.FINAL, R = Math.random, fall = 0.16;
+    for (let i = 0; i < 70; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * r, x = c.x + Math.cos(a) * d, q = c.z + Math.sin(a) * d, h = R() * 2; G.fx.tracer(V(x + 1.2, c.y + 11 + h, q + 0.3), V(x, c.y, q), 0xcfc0a0, 0.022, fall); }
+    G.sfx.whoosh(0.5, 0.9);
+    A.task(() => {
+      VX.nova(c, r, 0.12, { style: 'shock', dome: false });
+      for (let i = 0; i < 16; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * r; G.fx.dust(V(c.x + Math.cos(a) * d, c.y + 0.05, c.z + Math.sin(a) * d), V(0, 1, 0), 0x8a8070, 2); }
+      G.sfx.impact(c, 'stone'); P.addShake(0.12, c);
+      const zz = { pos: c, r };
+      for (const e of G.enemies.inRadius(c, r)) if (inRain(zz, e)) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk || 'arrowrain', proc: true, noMarker: true, armorPierce: !!z.armorPierce });
+    }, fall, z.sk || 'arrowrain');
+  }
+
+  // ================= 破甲杭 =================
+  // 縫い付け: the foe the stake strikes is thrown back along it with the stake in him; one that meets a wall is pinned to it
+  const stake = () => {
+    const g = new THREE.Group(), PG = G.Props.PG, iron = G.world.mats.iron;
+    const rod = new THREE.Mesh(PG.box, iron); rod.scale.set(0.05, 0.05, 1.2); g.add(rod);
+    const tip = new THREE.Mesh(PG.cone, iron); tip.scale.set(0.09, 0.26, 0.09); tip.position.z = -0.68; tip.rotation.x = -Math.PI / 2; g.add(tip);
+    G.scene.add(g); return g;
+  };
+  const drop = (g) => { if (g && g.parent) g.parent.remove(g); };
+  D.nail = function (e, dir) {
+    env();
+    if (!live(e) || e.boss) return;
+    const f = V(dir.x, 0, dir.z); if (f.lengthSq() < 1e-6) return; f.normalize();
+    e.knockback(f, K.NAIL); e._blastHold = G.game.time + 0.35; // (while it flies it cannot dig its feet in: combat.js speedMul)
+    const g = stake(), area = G.game.area;
+    const put = (c) => { g.position.copy(c).addScaledVector(f, -0.25); g.lookAt(g.position.x - f.x, g.position.y, g.position.z - f.z); };
+    put(e.centerPos());
+    let t = 0, pv = 0;
+    A.flow((dt) => {
+      t += dt;
+      if (!e.alive || e.dying || G.game.area !== area) { drop(g); return false; }
+      const c = e.centerPos(); put(c);
+      const sp = Math.hypot(e.vel.x, e.vel.z), hit = t > 0.03 && ((e.hitWallFlag && sp >= 1) || (pv >= 1.5 && sp < 0.05));
+      pv = sp;
+      if (hit) { pin(e, f, g); return false; }
+      if (t > K.NAIL_T) { G.fx.sparks(c, null, 5, 0xd8c8a0, 3); drop(g); return false; }
+      return true;
+    }, 'sk_pile');
+  };
+  function pin(e, f, g) {
+    const c = e.centerPos(), wh = G.world.raycast(c, f, (e.radius || 0.5) + 1.5), at = wh ? wh.point.clone() : c.clone().addScaledVector(f, (e.radius || 0.5));
+    e.vel.x *= 0.2; e.vel.z *= 0.2;
+    C.stun(e, K.NAIL_STUN);
+    // the stake driven on through him into the wall: its point in the stone, its end out of his chest
+    g.position.copy(at).addScaledVector(f, -0.45); g.lookAt(g.position.x - f.x, g.position.y, g.position.z - f.z);
+    G.fx.dust(at, V(-f.x, 0.3, -f.z), 0x7a6e5e, 9); G.fx.sparks(at, null, 10, 0xffd8a0, 5); G.fx.debris(at, G.world.mats.rock, 4, 0.2, 4);
+    if (G.sfx.bodySlam) G.sfx.bodySlam(at); else G.sfx.impact(at, 'stone');
+    G.sfx.impact(at, 'metal');
+    if (P.pos.distanceTo(at) < 14) P.addShake(0.12, at);
+    G.fx.dmgNum(c.clone().add(V(0, 0.5, 0)), '縫い付け', 'immune');
+    const area = G.game.area;
+    A.flow(() => { if (!e.alive || e.dying || !(e.st.stun > 0) || G.game.area !== area) { G.fx.sparks(g.position, null, 4, 0xd8c8a0, 3); drop(g); return false; } return true; }, 'sk_pile');
+  }
+
+  // ================= 時間逆行 =================
+  // what you have dealt, sampled (for 巻き戻る傷): [{ t, d: the run's total so far }]
+  D.dd = []; D.ddRun = null;
+  function sample() {
+    env();
+    const run = G.game && G.game.run;
+    if (!run || !P || !skm('rewind').x_wound) { if (D.dd.length) D.dd.length = 0; return; }
+    if (D.ddRun !== run) { D.dd.length = 0; D.ddRun = run; }
+    const t = G.game.time, L = D.dd;
+    if (!L.length || t - L[L.length - 1].t >= 0.1 || t < L[L.length - 1].t) { L.push({ t, d: run.dmgDealt || 0 }); if (L.length > 80) L.shift(); }
+  }
+  const au = A.update;
+  A.update = function () { const r = au.apply(this, arguments); try { sample(); } catch (err) { console.error(err); } return r; };
+  // dealt since t0 (as far back as the samples go)
+  D.dealtSince = function (t0) {
+    const run = G.game && G.game.run; if (!run || !D.dd.length) return 0;
+    let s = D.dd[0];
+    for (const x of D.dd) if (x.t <= t0) s = x;
+    return Math.max(0, (run.dmgDealt || 0) - s.d);
+  };
+  D.again = null;
+  // sk: the rewind's slot; from: where you stood; t0: the moment you are taken back to
+  D.rewind = function (sk, m, from, t0) {
+    env(); install();
+    // 時の影: where you stood, a shade of you is left a moment, drawing the foes' eyes (combat.js decoy)
+    if (m.x_shade) {
+      const d = C.addDecoy(from.clone(), K.SHADE, 0);
+      if (d && d.mesh) d.mesh.traverse((o) => { const mt = o.material; if (mt && mt.color) { mt.color.setHex(0x8aa0c8); if (mt.emissive) mt.emissive.setHex(0x203a6a); mt.opacity = 0.5; } });
+      VX.nova(from.clone(), 1.6, 0.25, { style: 'time', dome: false });
+      G.fx.smoke(from.clone().add(V(0, 0.9, 0)), 8, 0.8, 0x8a96b0, 0.35, 0.9);
+    }
+    // 巻き戻る傷: what you dealt over the time wound back comes again, a share of it, to every foe round where you come back to
+    if (m.x_wound) {
+      const share = D.dealtSince(t0) * K.WOUND * m.x_wound;
+      if (share > 0) {
+        const c = P.pos.clone(), k = Math.max(0.1, 1 + (P.stats.dmg || 0) + (P.stats.skillDmg || 0)), dur = 0.3;
+        VX.nova(c, K.WOUND_R, dur, { style: 'time', dome: false });
+        G.fx.flash(c.clone().add(V(0, 1, 0)), 0x9ab0e0, 30, 0.25, 10);
+        // (the share as it was dealt: not grown again by your damage boons)
+        A.radial(c, K.WOUND_R, dur, (e) => { C.damageEnemy(e, share / k, { src: 'skill', sk: 'rewind', proc: true, noBuffs: true, noMarker: true }); G.fx.sparks(e.centerPos(), null, 8, 0xb0c4f0, 5); }, (e) => live(e));
+      }
+    }
+    // 二度目の機会: a kill within the next seconds gives back half the cooldown (once)
+    D.again = m.x_again ? { until: G.game.time + K.AGAIN_T, sk, area: G.game.area } : null;
+    if (D.again) VX.motes(P, 0x9ab0e0, K.AGAIN_T, 10);
+  };
+
+  // ---- a foe killed (combat.js killEnemy, wrapped) ----
+  const ke = G.combat.killEnemy;
+  G.combat.killEnemy = function (e, info) {
+    env();
+    const had = live(e), h = had ? C.defHolder(e) : null;
+    // (the 防御ダウン on him as he falls, read before the kill clears anything)
+    const dd = had && h === e && e.defDown ? Object.keys(e.defDown).filter((id) => e.defDown[id].t > 0).map((id) => [id, e.defDown[id].v, e.defDown[id].t]) : null;
+    const r = ke.apply(this, arguments);
+    if (had && (!e.alive || e.dying) && !(info && info.src === 'clear')) { try { killed(e, info || {}, dd); } catch (err) { console.error(err); } }
+    return r;
+  };
+  function killed(e, info, dd) {
+    env();
+    // 広がる亀裂: a foe whose defence was down falls, and the crack runs on into those round him (their time left as it was)
+    if (dd && dd.length && skm('sk_pile').x_crack) {
+      const c = V(e.pos.x, e.pos.y + 0.05, e.pos.z), from = e.centerPos(), dur = 0.22;
+      const n = A.radial(c, K.CRACK_R, dur, (o) => {
+        for (const [id, v, t] of dd) C.defDown(o, id, v, t, { raw: true });
+        G.fx.beam(from, o.centerPos(), 0xe0a860, 0.03, 0.3); G.fx.sparks(o.centerPos(), null, 8, 0xffc880, 5);
+      }, (o) => live(o) && o !== e);
+      if (n) { VX.nova(c, K.CRACK_R, dur, { style: 'shock', dome: false }); G.fx.sparks(from, null, 12, 0xffc880, 6); }
+    }
+    // 二度目の機会
+    const ag = D.again;
+    if (ag && !info.ally && G.game.time <= ag.until && ag.area === G.game.area && P.skills.includes(ag.sk) && ag.sk.cd > 0) {
+      D.again = null;
+      const back = A.cdOf(ag.sk) * K.AGAIN;
+      ag.sk.cd = Math.max(0, ag.sk.cd - back);
+      G.fx.beam(e.centerPos(), P.chestPos(), 0x9ab0e0, 0.035, 0.3); G.fx.sparks(e.centerPos(), null, 6, 0xb0c4f0, 5);
+      G.ui.toastSmall(`⏪ 二度目の機会：クールタイム-${Math.round(back * 10) / 10}秒`);
+    }
+  }
 })();

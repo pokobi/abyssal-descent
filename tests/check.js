@@ -47,6 +47,7 @@ const T = {
   skills2: ['tests/skills2_test.js'],
   bandolier: ['tests/bandolier_test.js'],
   augnew_B: ['tests/augnew_B_test.js'],
+  augnew_D: ['tests/augnew_D_test.js'],
   shrine: ['tests/shrine_test.js'],
   foeskill: ['tests/foeskill_test.js'],
   gl: ['tests/gl_test.js'],
@@ -125,6 +126,7 @@ const MAP = [
   [/^js\/(ultimates|castanim_ults|skillaug|combat|abilities|weapons|melee|enemies)\.js$|^tests\/augnew_C_test\.js$/, ['augnew_C']], // (the new upgrades of 無限兵装・時止め・亡者の軍勢・巨人化・断罪: each does what it says, the bare one does not)
   [/^js\/(abilities|ultimates|skillaug|combat)\.js$|^tests\/skillaug_test\.js$/, ['skillaug']], // (a skill's upgrade never takes its own damage away)
   [/^js\/(ultimates|skillaug|castanim_ults|combat|abilities|enemies)\.js$|^tests\/augnew_B_test\.js$/, ['augnew_B']], // (組B's upgrades: 弾帯一斉投擲, 影の舞, 終焉の鐘, 鬼神化, 神降ろし, 過充電 - each there with it, not without)
+  [/^js\/(abilities|skillaug|combat|enemies)\.js$|^tests\/augnew_D_test\.js$/, ['augnew_D']], // (組D's upgrades: 矢の雨, 破甲杭, 時間逆行 - each there with it, not without)
   [/^js\/(classes|combat|weapons|melee|element|abilities|player|vfx|ui|statusui|midsave|tome)\.js$|^js\/game\.js$|^tests\/perk_test\.js$/, ['perk']],
   [/^js\/(tome|classes|castanim|hand|midsave|areas)\.js$|^js\/game\.js$|^tests\/tome_test\.js$/, ['tome']], // (秘伝の書: falls on floor you can stand on, holds the gates until read, put back after a resume; the hands open it) // (秘伝: offered after the guardians, every perk does what it says)
   [/^js\/(weapons|combat|classes|player|rooms2|areas|data_weapons|data_buffs|midsave|inventory)\.js$|^js\/game\.js$|^tests\/trait_test\.js$/, ['trait']], // (an arm's own effect and a part's promise where the shot lands, bolts too; what a save keeps of them; a bank's and a bet's coins as shown)

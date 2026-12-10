@@ -353,7 +353,7 @@
     // crits
     let crit = false, tmk = null;
     if (src === 'bullet' || src === 'melee' || src === 'skill' || src === 'ally') {
-      let cc = st.critChance + (info.critBonus || 0);
+      let cc = st.critChance + (info.critBonus || 0) + (ctx.critAdd || 0); // (ctx.critAdd: a boon's preHit, 弱点打ち)
       // 標的指定 (ultimates.js, vfx.js foeMark): on a marked foe every hit is a crit, at the usual crit multiplier (nothing added since 2026-11-29)
       const tm = e._tmarkUntil > G.game.time;
       // (the marker's own upgrades on a foe of his marks: more crit damage, the first blow harder, the front armour gone - ultimates.js C.tmarkHit)
@@ -382,7 +382,7 @@
     { const dk = C.defK(e, info, src, crit); if (dk !== 1) dmg *= dk; }
     // front armour (beetles etc.)
     let armored = false;
-    if (e.def.frontArmor && src !== 'dot' && !e.st.stun && !(src === 'melee' && P.has('k_steel')) && !(tmk && tmk.pierce)) { // (斬鉄: melee ignores front armour)
+    if (e.def.frontArmor && src !== 'dot' && !e.st.stun && !(src === 'melee' && P.has('k_steel')) && !(tmk && tmk.pierce) && !info.armorPierce) { // (斬鉄: melee ignores front armour)
       const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw);
       const tx = P.pos.x - e.pos.x, tz = P.pos.z - e.pos.z, tl = Math.hypot(tx, tz) || 1;
       if ((fx * tx + fz * tz) / tl > 0.45) { dmg *= 1 - e.def.frontArmor; armored = true; }
@@ -390,7 +390,7 @@
     if (ctx.execute && !e.boss) dmg = e.hp + e.shield + 1;
     // ---- shields ----
     let shieldDealt = 0;
-    if (e.shield > 0) {
+    if (e.shield > 0 && !info.armorPierce) { // (info.armorPierce: past the front armour and the shield both, 貫く矢)
       const eff = (info.shieldMul || 1) * (SHIELD_BASE[src] ?? 0.6) * (1 + st.shieldDmg + (ctx.shieldBonus || 0)) * (info.elem === 'shock' ? 1.5 : 1);
       const sd = dmg * eff;
       if (sd >= e.shield) {
@@ -1298,7 +1298,7 @@
             else if (z.kind === 'gravity') { /* pull handled continuously below */ }
             else if (z.kind === 'whirl') C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true });
             else if (z.kind === 'acid') { if (z.down) C.defDown(e, 'acidrain', z.down, iv + 0.15); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); } // 腐食の雨: 防御ダウン while inside
-            else if (z.kind === 'arrowrain' || z.kind === 'grasp' || z.kind === 'holy') { C.damageEnemy(e, dmg * (z.kind === 'holy' && e.def.undead ? 3 : 1), { src: 'skill', sk: z.sk, proc: true, noMarker: true }); if (z.kind === 'grasp') e.st.root = Math.max(e.st.root || 0, 0.6); }
+            else if (z.kind === 'arrowrain' || z.kind === 'grasp' || z.kind === 'holy') { C.damageEnemy(e, dmg * (z.kind === 'holy' && e.def.undead ? 3 : 1), { src: 'skill', sk: z.sk, proc: true, noMarker: true, armorPierce: !!z.armorPierce }); if (z.kind === 'grasp') e.st.root = Math.max(e.st.root || 0, 0.6); }
           }
           if (z.kind === 'heal' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r) { C.heal(z.hps * iv, true); pl.healZoneT = 0.6; }
           if (z.kind === 'smoke' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r) pl.smokeT = 0.6;

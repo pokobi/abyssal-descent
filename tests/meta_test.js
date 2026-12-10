@@ -90,7 +90,13 @@ const KEY = 'abyssal_descent_save_v1';
       P.cls = 'soldier'; P.resetRun();
       o.kit = { w: P.weapons[0].id, wr: P.weapons[0].def.rarity, m: P.melee.id, s: P.skills[1].id, lv: P.skills[1].lv, u: P.skills[0].id, e: Object.values(P.equip).filter(Boolean).map((x) => G.ARMOR_BY_ID[x.id] && G.ARMOR_BY_ID[x.id].rarity), ench: Object.values(P.equip).filter(Boolean).every((x) => (x.ench || []).length === (G.ENCH_SLOTS[G.ARMOR_BY_ID[x.id].rarity] || 0)) };
       o.left = M.pts(); o.math = M.pts() === M.got() - M.spent();
+      // a kind with no piece at the grade (the burst rifle: uncommon only) is given raised to it, as the chisel raises one; given, it sells for nothing
+      { const w0 = P.weapons[0].id, c0 = G.save.data.meta.cls.soldier, pk = Object.assign({}, c0.pick);
+        o.burst = M.buy({ cls: 'soldier', kind: 'gun:burst' }); const k = M.kitOf('soldier'); P.resetRun(); const w = P.weapons[0];
+        o.tri = { id: k.gun, rar: k.gunRar, w: w.id, wr: w.def.rarity, from: w.def.from, dmg: +(w.def.dmg / G.WEAPON_BY_ID[w.id].dmg).toFixed(3), sell: G.Pawn.armPrice(w.def, true), sellOwn: G.Pawn.armPrice(G.armAt(w.def, 'epic'), true) > 0 };
+        c0.pick = pk; G.save.data.meta.rev++; G.save.write(); P.resetRun(); o.triBack = P.weapons[0].id === w0 && P.weapons[0].def.rarity === 'rare'; }
       return o;`);
+    check(b.burst && b.tri.id === 'b_triad' && b.tri.rar === 'rare' && b.tri.w === 'b_triad' && b.tri.wr === 'rare' && b.tri.from === 'uncommon' && b.tri.dmg > 1 && b.tri.sell === 0 && b.tri.sellOwn && b.triBack, `a kind with no piece at the grade is raised to it: ${JSON.stringify(b.tri)}, back ${b.triBack}`);
     check(b.g1 && b.g2 && !b.g3 && b.cost === 700 && b.gun === 'a_crusader', `soldier's gun: two grades (200 + 500 = ${b.cost}), a third refused (rare is the top), a_crusader`);
     check(b.dmr && b.dmrGun === 'd_hawk', `a kind bought is chosen at once: marksman rifle at rare (${b.dmrGun})`);
     check(b.m[0] && b.m[1] && !b.m[2] && b.lv[0] && b.lv[1] && !b.lv[2] && b.a[0] && b.a[1] && !b.a[2], 'melee to rare, the skill to Lv3, armour to uncommon: each refused past its top');

@@ -91,6 +91,9 @@
   M.baseGrade = (cls, what) => { const c = CLS().of(cls), d = what === 'gun' ? G.WEAPON_BY_ID[c.gun] : G.MELEE_BY_ID[c.melee]; return Math.max(0, rIdx(d && d.rarity)); };
   // the piece of a kind at a grade (the best at or below it), or null
   M.pieceAt = (kind, g) => { for (let i = Math.min(g, kind.r.length - 1); i >= 0; i--) if (kind.r[i]) return kind.r[i]; return null; };
+  // a kind with no piece at the grade bought (the burst rifle has one rarity only) takes its best below it - raised to the grade, as
+  // 名工の鏨 raises a weapon (G.armAt): the rarity the piece starts at, or undefined where it is already of the grade
+  M.raised = (d, g) => (d && !d.mythic && rIdx(d.rarity) >= 0 && rIdx(d.rarity) < g && M.RAR[g] ? M.RAR[g] : undefined);
 
   // ---------------- the save ----------------
   const fresh = () => ({ pts: 0, got: 0, buy: {}, cls: {}, seeded: false, rev: 0 });
@@ -243,6 +246,7 @@
     const g = M.baseGrade(c.id, 'gun') + (s.g | 0), mg = M.baseGrade(c.id, 'melee') + (s.m | 0);
     { const k = chosen('gun'), id = k && M.pieceAt(k, g); out.gun = id || M.pieceAt(list.find((x) => x.t === 'gun' && x.base), g) || c.gun; out.gunKind = id ? k.key : null; }
     { const k = chosen('melee'), id = k && M.pieceAt(k, mg); out.melee = id || M.pieceAt(list.find((x) => x.t === 'melee' && x.base), mg) || c.melee; out.meleeKind = id ? k.key : null; }
+    out.gunRar = M.raised(G.WEAPON_BY_ID[out.gun], g); out.meleeRar = M.raised(G.MELEE_BY_ID[out.melee], mg);
     { const k = chosen('skill'); if (k && k.id) out.skill = k.id; }
     { const k = chosen('ult'); if (k && k.id) out.ult = k.id; }
     if (tree(c.id).core) { const k = chosen('core'); if (k && k.id) out.atts.core = k.id; }
@@ -252,6 +256,14 @@
     const ar = M.ARMOR_R[Math.min(2, s.a | 0)];
     if (ar) for (const sl of G.ARMOR_SLOTS) { const id = `ar_${sl.id}_${tree(c.id).armor}_${ar}`; if (G.ARMOR_BY_ID[id]) out.armor.push(id); }
     return out;
+  };
+  // what of a kit weapon's price its raising by the branch is (def.raised of the rarity it is given at): given, so worth nothing - a kit
+  // weapon sells for what was added to it in the run only (pawn.js PW.armPrice, inventory.js)
+  M.kitRaise = function (def) {
+    const p = G.player, b = def && (def.base || def); if (!p || !b || !def.from) return 0;
+    let k = null; try { k = M.kitOf(p.cls); } catch (e) { return 0; }
+    const r = b.kind === 'melee' ? k.melee === b.id && k.meleeRar : k.gun === b.id && k.gunRar;
+    return r ? G.armAt(b, r).raised || 0 : 0;
   };
   // whether the branch works now: not in a run with no slot to save it in (the developer's runs; co-op's is slot 0)
   M.on = () => { const GM = G.game; return !!GM && GM.slot !== null; };
@@ -267,14 +279,14 @@
     // the gun (the class's own parts go on it where they fit: the sniper's scope, the mage's core)
     const w0 = P.weapons && P.weapons[0];
     const attsSame = JSON.stringify(k.atts) === JSON.stringify(c.atts || {}); // (nothing of the branch: the class's own gun as G.Classes.kit made it stays)
-    if (!w0 || w0.id !== k.gun || !attsSame) {
-      const w = Wp.make(k.gun); w.kit = true;
+    if (!w0 || w0.id !== k.gun || G.armRar(w0) !== k.gunRar || !attsSame) {
+      const w = Wp.make(k.gun, k.gunRar); w.kit = true;
       for (const sl in k.atts) { const a = G.ATT_BY_ID[k.atts[sl]]; if (a && G.attOk(a, w)) w.atts[a.slot] = a.id; }
       w.ver++; w.mag = Wp.stats(w).mag;
       P.weapons = [w]; P.wIdx = 0; P.kitAtts = Object.values(w.atts);
       changed = true;
     }
-    if (!P.melee || P.melee.id !== k.melee) { P.melee = Wp.makeMelee(k.melee); P.melee.kit = true; changed = true; }
+    if (!P.melee || P.melee.id !== k.melee || G.armRar(P.melee) !== k.meleeRar) { P.melee = Wp.makeMelee(k.melee, k.meleeRar); P.melee.kit = true; changed = true; }
     if (!P.skills[1] || P.skills[1].id !== k.skill) { P.skills[1] = A.makeSlot(k.skill); P.skills[1].kit = true; changed = true; }
     if (!P.skills[0] || P.skills[0].id !== k.ult) { P.skills[0] = A.makeSlot(k.ult); P.skills[0].kit = true; changed = true; }
     if (k.lv > 0) { P.skills[1].lv = k.lv; changed = true; }
@@ -460,8 +472,8 @@
         return `<div class="mc-chip${on ? ' on' : ''}${mine ? '' : ' locked'}">${body}<div class="mc-ca">${act}${!x.base && own[x.key] ? `<button class="mt-ref" data-refk="${x.key}">${W.refund}</button>` : ''}</div></div>`;
       }).join('')}</div></div>`;
     };
-    const gunBody = (x) => { const id = M.pieceAt(x, g), d = id && gun(id); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">銃の格が${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
-    const melBody = (x) => { const id = M.pieceAt(x, mg), d = id && mel(id); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">近接の格が${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
+    const gunBody = (x) => { const id = M.pieceAt(x, g), d0 = id && gun(id), d = d0 && G.armAt(d0, M.raised(d0, g)); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">銃の格が${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
+    const melBody = (x) => { const id = M.pieceAt(x, mg), d0 = id && mel(id), d = d0 && G.armAt(d0, M.raised(d0, mg)); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">近接の格が${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
     const skBody = (x) => { const d = skd(x.id); return `<div class="mc-kn">${x.t === 'ult' ? 'アルティメット' : 'スキル'}${x.base ? '<em>クラスの物</em>' : ''}</div>${piece(d, d ? esc(d.desc) : '')}`; };
     const coreBody = (x) => { const a = G.ATT_BY_ID[x.id]; return `<div class="mc-kn">属性コア${x.base ? '<em>クラスの物</em>' : ''}</div>${piece(a, '')}`; };
     const grenBody = (x) => { const d = x.id && G.ITEM_BY_ID[x.id]; return `<div class="mc-kn">投擲物${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, `${tree(c.id).gren_n || 3}個持って出発`) : '<span class="mc-pc none"><b>追加なし</b></span>'}`; };
@@ -471,7 +483,7 @@
       return `<div class="mc-kn">照準器${x.base ? '<em>クラスの物</em>' : ''}</div>${a ? piece(a, '') : '<span class="mc-pc none"><b>照準器なし</b></span>'}${fits ? '' : '<span class="mc-need">今の銃には付かない</span>'}`;
     };
     // the kit as it will start (the right-hand summary)
-    const kg = gun(kit.gun), km = mel(kit.melee), ks = skd(kit.skill), ku = skd(kit.ult);
+    const kg = G.armAt(gun(kit.gun), kit.gunRar), km = G.armAt(mel(kit.melee), kit.meleeRar), ks = skd(kit.skill), ku = skd(kit.ult);
     const armorTxt = kit.armor.length ? `${G.ARMOR_MAT_BY_ID[tree(c.id).armor].name}の防具（${RNAME(M.ARMOR_R[s0.a | 0])}）一式` : 'なし';
     const sum = `<div class="mc-sum"><div class="mc-sec">${W.kit}</div>
       <div class="mc-row"><span class="cls-tag">銃</span>${piece(kg, Object.values(kit.atts).map((a) => G.ATT_BY_ID[a]).filter((a) => a && G.attOk(a, kg)).map((a) => `${a.icon}${esc(a.name)}付き`).join('・'))}</div>

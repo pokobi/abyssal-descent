@@ -136,7 +136,9 @@ function barrage() {
   v = volley('oh_mark', dummy); R.mark = { mark: v.foes[0].st.mark > 0 || v.foes[0].st.markMul === 1.6 };
   // 移動弾幕: the ring's way and reach handed to the picture; the late shells further on than the early ones (no foe there: a foe in the
   // ring draws the shells to him wherever the ring is)
-  v = volley('x_creep', null, 10);
+  // (the ring made 1 m wide for this one volley: where in a ring of 8 m a shell lands is chance, and the few early and the few late ones
+  // told the way the ring goes only four runs in five)
+  { const bd = A.makeSlot('ult_barrage').def, r8 = bd.p.r; bd.p.r = 1; v = volley('x_creep', null, 10); bd.p.r = r8; }
   { const cr = v.sm.creep, pr = (b) => cr ? b.x * cr.x + b.z * cr.z : 0, early = v.bl.filter((b) => b.t < 3.5), late = v.bl.filter((b) => b.t > 6.5);
     const avg = (a) => a.length ? a.reduce((s, b) => s + pr(b), 0) / a.length : null;
     R.creep = { creep: cr, early: avg(early) === null ? null : +avg(early).toFixed(2), late: avg(late) === null ? null : +avg(late).toFixed(2), n: v.bl.length }; }

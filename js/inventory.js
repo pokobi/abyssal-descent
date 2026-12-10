@@ -205,7 +205,7 @@
     if (it.type === 'armor') return Math.max(5, Math.round(d.price * R * IV.enchMul(it) * (0.2 + 0.8 * IV.durFrac(it)) / 5) * 5); // the more worn, the less it sells for
     if (IV.isArm(it)) { // like the one in your hands: any attachments on it count
       // (one of the starting kit: worth nothing as it was given, and what its raising added once it is raised - pawn.js PW.armPrice)
-      const kit = !!(it.gun && it.gun.kit), pr = !d.price ? 0 : kit ? Math.max(0, d.raised || 0) : d.price;
+      const kit = !!(it.gun && it.gun.kit), pr = !d.price ? 0 : kit ? Math.max(0, (d.raised || 0) - (G.Meta && G.Meta.kitRaise ? G.Meta.kitRaise(d) : 0)) : d.price;
       const base = pr > 0 ? Math.max(5, Math.round(pr * R / 5) * 5) : 0;
       const atts = (it.type === 'gun' || it.type === 'melee') && it.gun && it.gun.atts ? Object.values(it.gun.atts).filter((a) => G.ATT_BY_ID[a]) : [];
       return base + atts.reduce((sum, a) => sum + (G.Pawn ? G.Pawn.attValue(a) : 0), 0);

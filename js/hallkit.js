@@ -28,7 +28,7 @@
     const M = G.Meta;
     if (!M || !M.kitOf) return { a: '', g: '', m: '', i: '' };
     const k = M.kitOf(cls);
-    return { a: (k.armor || []).join(), g: JSON.stringify([k.gun, k.atts || {}]), m: String(k.melee || ''), i: JSON.stringify([k.gren || null, 0]) }; // (the 0: where 最初の回復薬 stood, kept so a kit recorded before is still the same)
+    return { a: (k.armor || []).join(), g: JSON.stringify([k.gun, k.atts || {}].concat(k.gunRar ? [k.gunRar] : [])), m: String(k.melee || '') + (k.meleeRar ? ':' + k.meleeRar : ''), i: JSON.stringify([k.gren || null, 0]) }; // (the 0: where 最初の回復薬 stood, kept so a kit recorded before is still the same)
   };
   const sameSig = (a, b) => !!a && !!b && a.a === b.a && a.g === b.g && a.m === b.m && a.i === b.i;
 

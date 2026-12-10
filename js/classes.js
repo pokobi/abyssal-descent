@@ -514,7 +514,7 @@
   const bar = (label, v, lo, hi, txt, good) => { const k = Math.max(0.04, Math.min(1, (v - lo) / (hi - lo))); return `<div class="cls-bar"><span>${label}</span><i><b style="width:${(k * 100).toFixed(0)}%;background:${good ? 'var(--cc)' : '#c06050'}"></b></i><em>${txt}</em></div>`; };
   CL.detailHTML = function (c) {
     const k = G.Meta && G.Meta.kitOf ? G.Meta.kitOf(c.id) : c; // (the kit as the class's 功績 branch makes it, meta.js)
-    const n = CL.numbers(c), g = wDef(k.gun), mel = wDef(k.melee);
+    const n = CL.numbers(c), g = G.armAt(wDef(k.gun), k.gunRar), mel = G.armAt(wDef(k.melee), k.meleeRar); // (raised to the grade bought where the kind has no piece of it: meta.js M.raised)
     const kitAtts = Object.values(k.atts || {}).map((id) => G.ATT_BY_ID[id]).filter(Boolean);
     const R = (r) => (G.RARITY[r] ? G.RARITY[r].color : '#ccc');
     const kitRow = (tag, icon, name, rar, sub) => `<div class="cls-kit"><span class="cls-tag">${tag}</span><span class="cls-kic">${icon}</span><div><b style="color:${R(rar)}">${esc(name)}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;

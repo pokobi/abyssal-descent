@@ -74,7 +74,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       await p.until("(G.game.state !== 'playing' && (G.ui.clearScreen(), G.game.state = 'playing'), G.player.meleeMode = false, G.input.mouse[2] = true, G.weapons.adsT > 0.99)", 30000).catch(() => {}); await p.frames(3);
       const lens = await p.eval("(() => { const m = G.weapons.getModel(); const d = -(m.group.position.z + m.lensZ); return Math.round(2 * Math.atan(m.lensR / d) * 180 / Math.PI / 50 * 100) / 100; })()");
       await p.eval("G.input.mouse[2] = false; 1"); await sleep(600);
-      check(lens > 0.54 && lens < 0.66, 'aiming through a 2x scope, its lens covers about 60% of the screen height (' + lens + ')');
+      check(lens > 0.6 && lens < 0.72, 'aiming through a 2x scope, its lens covers about 64% of the screen height (' + lens + ')');
     }
     {
       // the 8x: the screen black round its eyepiece, the rangefinder reads a distance

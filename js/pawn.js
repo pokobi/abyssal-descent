@@ -24,7 +24,7 @@
   // a skill given up for another (a stone learnt with every slot full, one bought): taken in at what the buyer would pay for it (a class's
   // own first skill: only its levels). The coins are paid here; returns them. tradeText: what the choice of the slot shows
   PW.tradeText = (sk) => { const v = sk ? PW.skillValue(sk) : 0; return v > 0 ? `換金 +${fmt(v)}🪙` : '換金なし'; };
-  PW.tradeIn = function (sk) {
+  PW.tradeInSkill = function (sk) {
     const v = sk ? PW.skillValue(sk) : 0; if (!(v > 0) || !GM().run) return 0;
     GM().run.coins += v;
     G.sfx.coins && G.sfx.coins(Math.min(8, 2 + Math.floor(v / 200)));
@@ -44,9 +44,9 @@
 
   function sellGun(w, withAtts) {
     const p = P(), i = p.weapons.indexOf(w); if (i < 0) return;
-    let v = PW.weaponValue(w);
+    let v = PW.weaponValue(w), kept = 0; // (kept: the attachments that went into the bag; the rest were laid at your feet, which IV.give says)
     const atts = Object.values(w.atts || {}).filter((a) => G.ATT_BY_ID[a]);
-    if (withAtts) { v += atts.reduce((s, a) => s + PW.attValue(a), 0); for (const a of atts) spendKitAtt(a); } else for (const a of atts) p.attStash.push(a);
+    if (withAtts) { v += atts.reduce((s, a) => s + PW.attValue(a), 0); for (const a of atts) spendKitAtt(a); } else for (const a of atts) if (G.Inv.give(p, 'att', a, 1)) kept++;
     w.atts = {};
     const wasCur = p.weapon === w;
     p.weapons.splice(i, 1);
@@ -58,11 +58,11 @@
     else if (!p.meleeMode) G.weapons.equip(false);
     G.weapons.order();
     pay(v, w.def.name + (withAtts && atts.length ? '（アタッチメント込み）' : ''));
-    if (!withAtts && atts.length) G.ui.toastSmall(`🗃️ アタッチメント${atts.length}個をインベントリへ移した`);
+    if (kept) G.ui.toastSmall(`🗃️ アタッチメント${kept}個をインベントリへ移した`);
   }
   function sellMelee() {
     const p = P(), m = p.melee, v = PW.meleeValue(m);
-    if (m.atts && m.atts.core) { p.attStash.push(m.atts.core); setTimeout(() => G.ui.toastSmall(`🗃️ ${G.ATT_BY_ID[m.atts.core].name}をインベントリへ移した`), 0); } // (its 属性コア goes to the inventory)
+    if (m.atts && m.atts.core && G.Inv.give(p, 'att', m.atts.core, 1)) { setTimeout(() => G.ui.toastSmall(`🗃️ ${G.ATT_BY_ID[m.atts.core].name}をインベントリへ移した`), 0); } // (its 属性コア goes to the inventory)
     p.melee = G.weapons.makeMelee(G.BARE_MELEE || 'fists');
     if (p.meleeMode) G.weapons.melee.equip(false);
     pay(v, m.def.name);
@@ -307,8 +307,9 @@
   const NONE = '<div class="pw-none">売れるものがない</div>';
   let cur = null; // (the counter as drawn: its screen, the drawing it is, its rows by their place)
   function wireRows(el, list) {
-    el.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { const r = list[+b.dataset.s]; if (r) r.act(); });
-    el.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => { const r = list[+b.dataset.a]; if (r && r.actAll) r.actAll(); });
+    // (a row sold out goes and the next comes up under the pointer: the second click of a double click is not taken for that row - UI.quickGuard)
+    el.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { const r = list[+b.dataset.s]; if (r && G.ui.quickGuard(r.key)) r.act(); });
+    el.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => { const r = list[+b.dataset.a]; if (r && r.actAll && G.ui.quickGuard(r.key)) r.actAll(); });
   }
   function wireTabs(s) {
     // (each tab keeps its own place in the list: a tab opened again is where it was left; a new one starts at the top)

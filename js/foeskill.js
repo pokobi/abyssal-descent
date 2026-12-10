@@ -78,7 +78,7 @@
   };
   const BY_VARIANT = { fire: ['fireball', 'firestorm', 'meteor'], frost: ['icespear', 'frostnova'], venom: ['toxic', 'sk_acid'], storm: ['chain', 'leap'], tide: ['waterbolt', 'whirlpool'], shadow: ['grasp', 'gravity'], bone: ['spikes', 'spear'], crystal: ['icespear', 'spikes'], abyss: ['gravity', 'meteor'] };
   // a foe's name with what it uses (as 覇者・ is written): 火球使い・…
-  const PREFIX = { dash: '疾駆', sk_shieldrush: '盾突進', lunge: '吸血刃', leap: '雷跳', fireball: '火球', icespear: '氷槍', waterbolt: '水弾', spear: '投槍', chain: '連鎖雷', meteor: '隕石', firestorm: '火炎嵐', toxic: '毒霧', sk_acid: '腐蝕雨', arrowrain: '矢の雨', gravity: '重力', whirlpool: '渦潮', grasp: '闇の手', frostnova: '氷輪', drain: '吸命', groundpound: '地裂', spikes: '大地の棘', shockwave: '衝撃波' };
+  const PREFIX = { dash: '疾駆', sk_shieldrush: '盾突進', lunge: '吸血刃', leap: '雷跳', fireball: '火球', icespear: '氷槍', waterbolt: '水弾', spear: '投槍', chain: '連鎖雷', meteor: '隕石', firestorm: '火炎嵐', toxic: '毒霧', sk_acid: '腐食雨', arrowrain: '矢の雨', gravity: '重力', whirlpool: '渦潮', grasp: '闇の手', frostnova: '氷輪', drain: '吸命', groundpound: '地裂', spikes: '大地の棘', shockwave: '衝撃波' };
   FS.prefix = (id) => (PREFIX[id] || (G.SKILL_BY_ID[id] ? G.SKILL_BY_ID[id].name : id)) + '使い・';
 
   // ------------------------------------------------ which areas have one (a hash of the run's seed: the same on every screen)

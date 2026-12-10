@@ -89,12 +89,13 @@
   // No second render of the world: the screen is rendered once (zoomed a little), and the central square of that finished frame is copied
   // into a texture which the scope's rear lens shows magnified further (plus vignette, a touch of colour fringing and the reticle).
   let pip = null;
-  // the lens covers this much of the screen height while aiming (0.92 once: it took most of the view - pokobi, 2026-12-01). The reticle keeps
-  // its size on the screen as it was drawn for 0.92 (q = g * LENS_RK), so its marks keep their meaning in the magnified picture
-  const LENS_Q = 0.6, LENS_RK = (LENS_Q / 0.92).toFixed(4);
+  // the lens covers this much of the screen height while aiming (0.92 once: it took most of the view - pokobi, 2026-12-01): each scope
+  // has its own, more the stronger it is (optics.js O.LENS_Q; 0.6 for one that names none). The reticle keeps its size on the screen as it
+  // was drawn for 0.92 (q = g * uRK), so its marks keep their meaning in the magnified picture
+  const LENS_Q = 0.6, lensQ = () => (model && model.lensQ) || LENS_Q;
   const VM_T = Math.tan(25 * Math.PI / 180); // (the view model's camera is 50° tall while aiming)
   const PIP_FRAG = `
-    uniform sampler2D tMap; uniform float uLive; uniform float uCrop; uniform float uKind; varying vec2 vUv;
+    uniform sampler2D tMap; uniform float uLive; uniform float uCrop; uniform float uKind; uniform float uRK; varying vec2 vUv;
     float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
     float ln(float d, float w, float aa) { return smoothstep(w + aa, w, d); }
     void main() {
@@ -102,7 +103,7 @@
       // the glass ends here; outside it, a thin lip of the eyepiece's metal (pokobi: thin frames). The magnification does not depend on it (p, not g, reads the picture)
       const float RIM = 0.955;
       vec2 g = p / RIM; float rg = r / RIM;
-      vec2 q = g * ${LENS_RK}; float rq = rg * ${LENS_RK}; // (the reticle's own units: its size on the screen as with the lens at 0.92)
+      vec2 q = g * uRK; float rq = rg * uRK; // (the reticle's own units: its size on the screen as with the lens at 0.92)
       float aa = fwidth(q.x) * 1.2;
       int k = int(uKind + 0.5);
       vec3 col;
@@ -122,7 +123,7 @@
           for (int i = 0; i < 3; i++) { float yy = -0.126 - float(i) * 0.09, w2 = 0.05 - float(i) * 0.01; blk = max(blk, ln(seg(q, vec2(-w2, yy), vec2(w2, yy)), 0.0014, aa)); }
           li = ln(rq, 0.0056, aa); lit = vec3(0.3, 1.0, 0.4);
         } else { // 4x: the duplex: a fine cross that thickens towards the rim (from half way out to it)
-          blk = max(max(ln(h, 0.0014, aa), ln(v, 0.0014, aa)), max(ln(h, 0.0055, aa) * step(0.5 * ${LENS_RK}, v), ln(v, 0.0055, aa) * step(0.5 * ${LENS_RK}, h)));
+          blk = max(max(ln(h, 0.0014, aa), ln(v, 0.0014, aa)), max(ln(h, 0.0055, aa) * step(0.5 * uRK, v), ln(v, 0.0055, aa) * step(0.5 * uRK, h)));
         }
         // a fine black line cannot be read on a dark ground: there the lines light a dim red, as an illuminated reticle does (the ground
         // judged from four points round the centre of the picture)
@@ -143,7 +144,7 @@
   W.pipMaterial = function () {
     if (!pip) {
       pip = { tex: null, size: 0, on: false, crop: 0.2, v2: new THREE.Vector2(), v2b: new THREE.Vector2(),
-        mat: new THREE.ShaderMaterial({ uniforms: { tMap: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uLive: { value: 0 }, uCrop: { value: 0.2 }, uKind: { value: 3 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: PIP_FRAG, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }) };
+        mat: new THREE.ShaderMaterial({ uniforms: { tMap: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uLive: { value: 0 }, uCrop: { value: 0.2 }, uKind: { value: 3 }, uRK: { value: LENS_Q / 0.92 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: PIP_FRAG, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }) };
       pip.mat.uniforms.tMap.value.needsUpdate = true;
     }
     return pip.mat;
@@ -1110,11 +1111,12 @@
     model = buildGun(w.def, w.atts, true);
     vmRoot.add(model.group);
     if (G.sfx.gunPrep) G.sfx.gunPrep(); // (the shots of the guns now in hand made ahead, in spare time: audio.js)
-    if (model.pip) W.pipMaterial().uniforms.uKind.value = model.pipKind || 0; // (the reticle of this scope)
+    if (model.pip) { const u = W.pipMaterial().uniforms; u.uKind.value = model.pipKind || 0; u.uRK.value = lensQ() / 0.92; } // (the reticle of this scope, at this scope's size on the screen)
     if (W.melee) W.melee.show(false);
     W.switchT = immediate ? 0 : 0.35;
     W.adsT = 0;
     W.dirty = true;
+    if (w.reloading && G.sfx.reloadStop) G.sfx.reloadStop(); // (a reload left under way: its sound stops with it)
     w.reloading = false;
     if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; }
     if (W.spinLoop) { W.spinLoop.stop(); W.spinLoop = null; }
@@ -1227,6 +1229,7 @@
   W.onKillTrait = function (e, info) {
     if (G.MythicStage) G.MythicStage.kill(e, info); // (a foe killed with a mythic dies its own way: mythic_stage.js)
     const w = info && info.weapon;
+    if (w && w.def && w.def.trait === 'killReload' && w.reloading && G.sfx.reloadStop) G.sfx.reloadStop(); // (the kill loads it at once, combat.js killEnemy: a reload under way stops, and its sound with it)
     if (w && w.def && w.def.kind !== 'melee' && (info.src === 'bullet' || info.src === 'explosion')) {
       const s = W.stats(w);
       if (s.soulAmmo) w.soul = Math.min(0.4, soulOf(w) + 0.01);
@@ -1496,6 +1499,7 @@
     if (w.def.trait === 'moon') { w.moonN = (w.moonN || 0) + 1; if (w.moonN >= 6) { w.moonN = 0; s = Object.assign({}, s, { pierce: (s.pierce || 0) + 2, moonShot: true, elem: 'frost', elemChance: 1 }); G.fx.flash(muzzle, 0xbfd8ff, 60, 0.12, 14); } }
     // 魔弾の引鉄: a crit leaves the next shot a sure crit
     if (s.critChain && w.critNext) { w.critNext = false; s = Object.assign({}, s, { forceCrit: true }); }
+    if (s.critChain) s = Object.assign({}, s, { crTok: { hit: false } }); // (this shot's: its hits count once among them, critRun)
     // 蒼海 (tide): aimed at a foe with water on it, every pellet goes to the centre
     let tideLock = false;
     if (w.def.trait === 'tide') { const th = G.enemies.raycast(o, fwd, 45, 0.3); if (th && G.Elem.auraOf(th.e) === 'water') tideLock = true; }
@@ -1568,8 +1572,9 @@
     if (P.temps.has('cloak') && !W._cloakUsed) { info.forceCrit = true; info.cloakMul = W._cloakMul; W._cloakUsed = true; G.combat.untemp('cloak'); }
     if (s.moonShot || s.forceCrit || (s.godEye && ads && info.head) || (G.Classes && G.Classes.sureCrit(s, info))) { info.forceCrit = true; info.cloakMul = info.cloakMul || 1; }
   };
-  // 魔弾の引鉄: a crit leaves the next shot a sure crit, for as many in a row as it allows
-  const critRun = (w, s, info) => { if (info.wasCrit) { w.critRun = (w.critRun || 0) + 1; if (w.critRun <= s.critChain) w.critNext = true; else { w.critRun = 0; w.critNext = false; } } else if (!s.forceCrit) w.critRun = 0; };
+  // 魔弾の引鉄: a crit leaves the next shot a sure crit, for as many in a row as it allows. A shot counts once, however many of its
+  // rounds hit (a doubled shot, pellets, a round through two): it is a crit if one of them was, and further hits of it change nothing
+  const critRun = (w, s, info) => { const tk = s.crTok; if (tk && tk.hit) return; if (info.wasCrit) { if (tk) tk.hit = true; w.critRun = (w.critRun || 0) + 1; if (w.critRun <= s.critChain) w.critNext = true; else { w.critRun = 0; w.critNext = false; } } else if (!s.forceCrit) w.critRun = 0; };
 
   W.traceShot = function (w, s, o, dir, muzzle, pellets, depth, exclude) {
     depth = depth || 0;
@@ -1811,7 +1816,7 @@
   // melee weapon logic lives in melee.js (slot 3)
 
   // ---------------- viewmodel animation ----------------
-  const hipPos = V(0.15, -0.15, -0.46);
+  const hipPos = V(0.15, -0.15, -0.46), _adsPos = V(), _vmPos = V(); // (the two kept and set afresh each frame: W.animate makes none)
   W.animate = function (dt, s) {
     if (!model) return;
     const g = model.group;
@@ -1823,9 +1828,9 @@
     // and home with a hint of a settle
     { const k = anim.kw || 30, T = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(k * T / 0.12)), h = T / n; for (let i = 0; i < n; i++) { anim.kv += (-k * k * anim.kick - 2 * 0.68 * k * anim.kv) * h; anim.kick += anim.kv * h; } if (anim.kick < -0.25) { anim.kick = -0.25; anim.kv = Math.max(0, anim.kv); } if (anim.kick > 1.6) { anim.kick = 1.6; anim.kv = Math.min(0, anim.kv); } }
     const sightY = model.sightY;
-    const adsZ = model.lensZ !== undefined ? -(model.lensR || 0.028) / (VM_T * LENS_Q) - model.lensZ : model.winZ !== undefined ? -model.winH / G.Optics.DOT_T - model.winZ : -0.44;
-    const adsPos = V(0, -sightY - (model.dotSight || model.scopeOptic ? 0 : model.ironsAligned ? 0.0012 : 0.012), adsZ);   // (the post's top a hair under the point of aim)
-    const p = hipPos.clone().lerp(adsPos, ads);
+    const adsZ = model.lensZ !== undefined ? -(model.lensR || 0.028) / (VM_T * (model.lensQ || LENS_Q)) - model.lensZ : model.winZ !== undefined ? -model.winH / G.Optics.DOT_T - model.winZ : -0.44;
+    const adsPos = _adsPos.set(0, -sightY - (model.dotSight || model.scopeOptic ? 0 : model.ironsAligned ? 0.0012 : 0.012), adsZ);   // (the post's top a hair under the point of aim)
+    const p = _vmPos.copy(hipPos).lerp(adsPos, ads);
     let rx = 0, ry = 0, rz = 0;
     // how much of the gun's own play (the bob, the breathing, the sway after the mouse) is left while aiming: a share of it with irons
     // and dot sights; none through a lens scope. Its reticle is drawn on the lens and the shot goes to the middle of the screen, so a
@@ -2076,7 +2081,7 @@
       }
       // what part of the frame the lens shows: it must end up s.zoom times the hip-fire scale, and the screen is already zoomed by camZoom
       const s = W.curStats, zc = Math.max(1, (P.baseV || 60) / Math.max(1, G.camera.fov)), zl = Math.max(1, (s ? s.zoom : 4) / zc);
-      pip.mat.uniforms.uCrop.value = Math.min(1, Math.max(0.04, (LENS_Q / zl) * sz.y / size));
+      pip.mat.uniforms.uCrop.value = Math.min(1, Math.max(0.04, (lensQ() / zl) * sz.y / size));
     }
     vmCam.fov = 58 - W.adsT * 8;
     vmCam.updateProjectionMatrix();
@@ -2091,7 +2096,7 @@
       PL.kx = k / Math.max(1, sz.x); PL.ky = k / Math.max(1, sz.y);
     }
     renderer.clearDepth();
-    try { vlApply(); } catch (e) { VL.on = false; }   // (should it ever fail, the lights as they were made, from then on)
+    try { vlApply(); } catch (e) { VL.on = false; console.warn('view-model lights', e); }   // (should it ever fail, the lights as they were made, from then on)
     try { renderer.render(vmScene, vmCam); } finally { vlRestore(); }
   };
   W.pipOn = function () { return !!(pip && pip.on); };

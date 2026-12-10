@@ -311,6 +311,7 @@
     // a foe of the trial across it all the same lands nothing, shows nothing (shrine.js SH.blockHit: a ring on the veil, counted)
     if (e.ordeal && G.Shrine && G.Shrine.blockHit(e, info)) return 0;
     // no weak spot while a shield holds (the shot is an ordinary hit; see also enemies.js raycastAll)
+    const info0 = info; // (the caller's: what it reads back, wasCrit, goes on it too)
     if (info.head && e.shield > 0) info = Object.assign({}, info, { head: false, part: 'body' });
     const src = info.src || 'bullet';
     const st = P.stats;
@@ -349,7 +350,7 @@
       const tm = e._tmarkUntil > G.game.time;
       if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul; }
     }
-    ctx.crit = crit; info.wasCrit = crit; // (read back by the gun that fired: 月影)
+    ctx.crit = crit; info.wasCrit = info0.wasCrit = crit; // (read back by the gun that fired: 月影, 魔弾の引鉄)
     if (e.st.mark > 0) dmg *= e.st.markMul || 1.6; // 'mark' skill levels raise it
     // elements (element.js): resistance, the element left on the foe, an amplifying reaction; 脆化 makes every blow land harder
     const er = G.Elem && src !== 'dot' ? G.Elem.onEnemyHit(e, info, src) : null;
@@ -517,7 +518,9 @@
   };
   const dotPow = (kind, floor) => Math.max(floor, (C._hit || C.refHit() * 0.6) * DOT_K[kind]);
   C.status = function (e, kind, stacks) {
-    if (!e || !e.alive || (e.mut && e.mut.nullify)) return;
+    // (e.hp <= 0: the blow that put it on has already killed it, and its kill is still to be counted as that blow's - a shock's own
+    // damage or a reaction from here would take the kill first and lose the headshot, the reload on kill and so on)
+    if (!e || !e.alive || e.hp <= 0 || (e.mut && e.mut.nullify)) return;
     if (e.ordeal && G.Shrine && G.Shrine.blockStatus(e, kind)) return; // (the shrine's veil between you: shrine.js)
     const s = e.st; stacks = stacks || 1;
     const st = P.stats;
@@ -1246,7 +1249,7 @@
       if (z.follow) z.pos.set(pl.pos.x, pl.pos.y, pl.pos.z);
       const p = z.pos, r = z.r;
       G.vfx.zoneTick(z, dt); // (its look: a ground area drawn exactly to r, and what rises from it: vfx.js, shared with the co-op pictures)
-      // 腐蝕の雨: the acid pool's look (vfx.js) and the rain coming down into it - thin dull streaks and the hiss where they land
+      // 腐食の雨: the acid pool's look (vfx.js) and the rain coming down into it - thin dull streaks and the hiss where they land
       if (z.rain && z.t < z.dur - 0.2) {
         // (falling streaks, slanting a little with the wind, dying out in the last 3 m; where they land, a small pale hiss)
         for (let n = 0, m = dt * r * r * 6; n < m || Math.random() < m - n; n++) {
@@ -1281,7 +1284,7 @@
             else if (z.kind === 'smoke') e.blindT = 1;
             else if (z.kind === 'gravity') { /* pull handled continuously below */ }
             else if (z.kind === 'whirl') C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true });
-            else if (z.kind === 'acid') { if (z.down) C.defDown(e, 'acidrain', z.down, iv + 0.15); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); } // 腐蝕の雨: 防御ダウン while inside
+            else if (z.kind === 'acid') { if (z.down) C.defDown(e, 'acidrain', z.down, iv + 0.15); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); } // 腐食の雨: 防御ダウン while inside
             else if (z.kind === 'arrowrain' || z.kind === 'grasp' || z.kind === 'holy') { C.damageEnemy(e, dmg * (z.kind === 'holy' && e.def.undead ? 3 : 1), { src: 'skill', sk: z.sk, proc: true, noMarker: true }); if (z.kind === 'grasp') e.st.root = Math.max(e.st.root || 0, 0.6); }
           }
           if (z.kind === 'heal' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r) { C.heal(z.hps * iv, true); pl.healZoneT = 0.6; }

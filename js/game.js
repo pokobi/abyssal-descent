@@ -993,6 +993,8 @@
       }
     }
     G.weapons.dirty = true;
+    // a gun that holds fewer rounds now (a drum or an extended magazine taken off) keeps no more than it holds
+    for (const x of [from, to]) if (x && x !== 'stash' && x !== P.melee && x.def && x.mag > 0) { const cap = G.weapons.stats(x).mag; if (x.mag > cap) x.mag = cap; }
     if (!P.meleeMode && (from === P.weapon || to === P.weapon)) G.weapons.equip(true);
     if (from === P.melee || to === P.melee) G.weapons.melee.rebuild(); // (the element skin of the blade)
     G.ui.refreshWeapon();
@@ -1802,6 +1804,7 @@
     G.weapons.order(); // makes sure the key layout refers to guns that still exist
     P.weapons.splice(P.weapons.indexOf(w), 1);
     P.wOrder = (P.wOrder || []).map((t) => (t === w ? null : t));
+    if (w.reloading && G.sfx.reloadStop) G.sfx.reloadStop(); // (a reload under way: its sound goes with the gun)
     w.reloading = false;
     if (!P.weapons.length) { P.wIdx = 0; if (!P.meleeMode) G.weapons.setMelee(); }
     else if (cur === w) { P.wIdx = 0; G.weapons.equip(false); } else P.wIdx = P.weapons.indexOf(cur);
@@ -1935,7 +1938,7 @@
       keepLabel: o.keepLabel, keepSub: o.keepSub, trade: !!o.trade,
       pick: (i) => end(() => {
         const old = P.skills[i];
-        if (o.trade && old && G.Pawn) G.Pawn.tradeIn(old);
+        if (o.trade && old && G.Pawn) G.Pawn.tradeInSkill(old);
         P.skills[i] = G.abilities.makeSlot(id);
         if (G.ui.buildAbilityRow) G.ui.buildAbilityRow();
         if (o.onPick) o.onPick(i, old);

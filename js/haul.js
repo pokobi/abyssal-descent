@@ -301,17 +301,21 @@
   const boxWait = [];
   function intoBox(list) {
     if (H.boxBusy()) { for (const it of list) boxWait.push(it); return; }
-    const b = myBox(); for (const it of list) putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b);
+    const b = myBox(); let out = 0; for (const it of list) out += putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b); boxFull(out);
   }
   // (force: the area is being left - in now, open or not)
   function flushBox(force) {
     if (!boxWait.length || (!force && H.boxBusy())) return;
-    const b = myBox(); for (const it of boxWait.splice(0)) putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b);
+    const b = myBox(); let out = 0; for (const it of boxWait.splice(0)) out += putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b); boxFull(out);
   }
+  // (the box at its largest and still no room: the rest is laid on the floor beside it, not lost; returns how many pieces went there)
   function putInBox(b, it) {
     let left = IV.put(b.cont, it);
     while (left > 0 && b.cont.rows < BOX_MAX_ROWS) { b.cont.rows++; left = IV.put(b.cont, it); }
+    if (left > 0) { IV.dropToGround(it, b.pos); return 1; }
+    return 0;
   }
+  function boxFull(n) { if (n > 0) G.ui.toastSmall(`📦 門のそばの箱がいっぱい — ${n}点を箱の横に置いた`); }
   // by the gates (the middle one), on level open floor clear of the stall that comes after the clear; else where you stand
   function place() {
     const w = G.world, P = G.player, ex = w.exit, taken = H.boxes.map((b) => [b.pos.x, b.pos.z]);

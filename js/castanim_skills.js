@@ -376,7 +376,7 @@
     GE(0.85)]),
     body: [{ t: 0 }, { t: 0.05, d: 0.01, p: -0.012 }, { t: 0.14, p: 0.008, f: 0.03 }, { t: 0.42, f: 0.008 }, { t: 0.85 }],
     snd: [[0, 'cl', 0.8], [0.04, 'sw', 0.2, 0.22]] }));
-  // ---- 腐蝕の雨: the closed hand held out over the mark, palm down, and the fingers flicked open three times - a sprinkling
+  // ---- 腐食の雨: the closed hand held out over the mark, palm down, and the fingers flicked open three times - a sprinkling
   mv('sk_sprinkle', () => {
     const P0 = [0.14, -0.1, -0.5], dip = (t, y) => ({ t, p: [P0[0], P0[1] + y, P0[2]] });
     return { dur: 0.95, hit: 0.1, main: F([
@@ -976,7 +976,7 @@
     arrowrain: { m: 'sk_volley' },                               // 矢の雨: the archers' signal
     firestorm: { m: 'sk_kindle' },                               // 火炎嵐: a rising circle, flung up
     toxic: { m: 'sk_toss' },                                     // 毒霧: a handful tossed out
-    sk_acid: { m: 'sk_sprinkle' },                               // 腐蝕の雨: sprinkled
+    sk_acid: { m: 'sk_sprinkle' },                               // 腐食の雨: sprinkled
     whirlpool: { m: 'sk_stir' },                                 // 渦潮: stirred in a tightening circle
     gravity: { m: 'sk_weigh' },                                  // 重力井戸: borne down by a weight, crushed shut
     grasp: { m: 'sk_rise' },                                     // 闇の手: a grip taken from below

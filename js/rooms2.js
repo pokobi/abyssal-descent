@@ -4,6 +4,7 @@
   const R2 = (G.Rooms2 = {});
   const U = G.U;
   const V = G.U.V;
+  const _tv = new THREE.Vector3(); // (a scratch vector for what is worked out every frame)
   let P, GM, C, AR;
   R2.init = function () { P = G.player; GM = G.game; C = G.combat; AR = G.Areas; };
 
@@ -100,7 +101,7 @@
         syncLots();
         const bet = Math.max(100, Math.round(coins() * 0.25 / 10) * 10), lot = GM.price(500), slot = GM.price(150);
         return [
-          { icon: '🎲', label: `倍か無か（${fmt(bet)}🪙）`, sub: '所持の25%を賭ける。47%で倍になる', disabled: coins() < bet, run: () => { pay(bet); if (Math.random() < 0.47) { gain(bet * 2, '倍!', bet); G.ui.toast(`🎲 当たり！ +${fmt(bet * 2)}`, 'good'); G.sfx.ui('rare'); } else { G.ui.toast('🎲 外れ…', 'warn'); G.sfx.ui('deny'); } return { reopen: true }; } },
+          { icon: '🎲', label: `倍か無か（${fmt(bet)}🪙）`, sub: '所持の25%（最低100）を賭ける。47%で倍になる', disabled: coins() < bet, run: () => { pay(bet); if (Math.random() < 0.47) { gain(bet * 2, '倍!', bet); G.ui.toast(`🎲 当たり！ +${fmt(bet * 2)}`, 'good'); G.sfx.ui('rare'); } else { G.ui.toast('🎲 外れ…', 'warn'); G.sfx.ui('deny'); } return { reopen: true }; } },
           { icon: '📦', label: lotsLeft > 0 ? `宝箱くじ（${fmt(lot)}🪙） 残り${lotsLeft}回` : '宝箱くじ（売り切れ）', sub: lotsLeft > 0 ? '古びた55%・上等30%・装飾8%・ミミック7%' : 'この部屋の分は売り切れた', disabled: lotsLeft <= 0 || coins() < lot, run: () => {
             lotsLeft--; if (GM.run) GM.run.lots = { a: GM.area, n: lotsLeft };
             pay(lot);
@@ -320,7 +321,7 @@
         { const inf = a.info(); draw(a.hp / Math.max(1, inf.maxHp), a.down > 0, a.down, inf.downs); }
         // off-screen pointer
         if (!host) { host = document.getElementById('ally-markers'); if (!host) { host = document.createElement('div'); host.id = 'ally-markers'; G.ui.el.hud.appendChild(host); } el = document.createElement('div'); el.className = 'am'; host.appendChild(el); }
-        const v = p.clone().setY(p.y + 1.6).project(G.camera), Wd = window.innerWidth, Hd = window.innerHeight;
+        const v = _tv.set(p.x, p.y + 1.6, p.z).project(G.camera), Wd = window.innerWidth, Hd = window.innerHeight;
         let x = (v.x * 0.5 + 0.5) * Wd, y = (-v.y * 0.5 + 0.5) * Hd; const behind = v.z > 1;
         const off = behind || x < 30 || x > Wd - 30 || y < 60 || y > Hd - 60;
         if (!off) { el.style.display = 'none'; return; }
@@ -451,7 +452,7 @@
       },
       update(dt) {
         // stay on the floor: fall when standing on nothing (after a teleport / a ledge / a lowered floor), also while idle or downed
-        { const gy = G.world.groundAt(V(ent.pos.x, ent.pos.y + 0.8, ent.pos.z), 0.2, 10); if (gy > -Infinity) ent.pos.y = ent.pos.y > gy + 0.05 ? Math.max(gy, ent.pos.y - 24 * dt) : gy; }
+        { const gy = G.world.groundAt(_tv.set(ent.pos.x, ent.pos.y + 0.8, ent.pos.z), 0.2, 10); if (gy > -Infinity) ent.pos.y = ent.pos.y > gy + 0.05 ? Math.max(gy, ent.pos.y - 24 * dt) : gy; }
         // downed: lies still for a fixed 10 s and gets back up with half of the (locked-down) maximum; the 4th down lasts the whole area
         if (this.down > 0) {
           this.down -= dt;
@@ -532,7 +533,11 @@
         const t1 = GM.price(1500 * k), t2 = GM.price(4000 * k), t3 = GM.price(10000 * k), t4 = GM.price(25000 * k);
         const after = () => { R2.offerN = (R2.offerN || 0) + 1; G.fx.ring(P.pos.clone(), 3, 0xffd070, 0.6); G.sfx.bell(); };
         return [
-          { icon: '🪙', label: `小献納（${fmt(t1)}🪙）`, sub: 'レア以上の加護をランダムに1つ', disabled: coins() < t1, run: () => { pay(t1); after(); const b = U.pick(G.BUFFS.filter((x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 2 && G.RARITY[x.rarity].tier <= 4 && !x.relic && !x.pact && x.cat !== 'curse' && (P.buffs.get(x.id) || 0) < x.max && G.buffNeedOk(x) && (!x.skill || P.skills.some((s) => s && s.id === x.skill)))); if (b) { P.addBuff(b.id); G.ui.itemCard(b, '[献納]', { now: true }); } return { reopen: true }; } },
+          // (the small offering's boons are looked at first: with none left to give it is not offered, and takes no coins)
+          (() => {
+            const pool = G.BUFFS.filter((x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 2 && G.RARITY[x.rarity].tier <= 4 && !x.relic && !x.pact && x.cat !== 'curse' && (P.buffs.get(x.id) || 0) < x.max && G.buffNeedOk(x) && (!x.skill || P.skills.some((s) => s && s.id === x.skill)));
+            return { icon: '🪙', label: `小献納（${fmt(t1)}🪙）`, sub: pool.length ? 'レア以上の加護をランダムに1つ' : '授かれる加護が残っていない', disabled: !pool.length || coins() < t1, run: () => { pay(t1); after(); const b = U.pick(pool); P.addBuff(b.id); G.ui.itemCard(b, '[献納]', { now: true }); return { reopen: true }; } };
+          })(),
           { icon: '💰', label: `大献納（${fmt(t2)}🪙）`, sub: 'エピック以上の加護を3つから選ぶ', disabled: coins() < t2, run: () => { pay(t2); after(); return { offer: (x) => G.RARITY[x.rarity] && G.RARITY[x.rarity].tier >= 3 && G.RARITY[x.rarity].tier <= 4 && x.cat !== 'pact' && x.cat !== 'relic' }; } },
           { icon: '👑', label: `至高の献納（${fmt(t3)}🪙）`, sub: 'レジェンダリーの加護を3つから選ぶ', disabled: coins() < t3, run: () => { pay(t3); after(); return { offer: (x) => x.rarity === 'legendary' && x.cat !== 'pact' && x.cat !== 'relic' }; } },
           { icon: '🌟', label: `神域の献納（${fmt(t4)}🪙）`, sub: 'ミシックの加護を選ぶ', disabled: coins() < t4, run: () => { pay(t4); after(); return { offer: (x) => x.rarity === 'mythic' && x.cat !== 'pact' && x.cat !== 'relic' && !x.skill }; } },

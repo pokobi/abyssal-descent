@@ -12,7 +12,7 @@
 //  - P.flask is kept with the rest of what is carried (game.js playerSnap / applyPlayerSnap: the area's entry, a save midway, the
 //    lantern's restart). A save from before the flask comes back with it full.
 // How long a draught takes: the drink's own length (itemanim.js) x (1 + P.stats.flaskTime) (the legs' fixed effect, 治癒の才: shares that
-// add up) x (1 - P.stats.useFast) (手際 / 野戦の心得: 回復・強化アイテムの使用時間). Every share there is keeps it above nothing; it has no floor.
+// add up) x (1 - P.stats.useFast) (手際 / 野戦の心得: 薬瓶と消耗品の使用時間). Every share there is keeps it above nothing; it has no floor.
 (function () {
   const F = (G.Flask = { ID: 'flask', NAME: '薬瓶', FRAC: 0.4, OVER: 2 });
   const P = () => G.player;

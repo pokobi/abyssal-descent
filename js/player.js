@@ -182,6 +182,21 @@
       this.smokeT = 0; this.healZoneT = 0; this.dragT = 0; this.pullT = 0; this.gravFreeAt = 0; this.pileLandT = 0; this.invulnT = 0; this.sprintT = 0; this.healGauge = null; this.miserArea = undefined;
       this.glideT = 0; this.joltT = 0; this.liftLock = false; this.liftVy = null; this.duelLock = false; // (a glide, a grab's current, a guardian's gravity or duel left from a run given up under them)
       this.pileCd = 0; this.pileFree = false; this._pileBounced = false;
+      // the moments of the game's clock kept from the last run: the clock starts again at 0 with a run (game.js startRun, continueRun), and
+      // a moment left from far into the last one would hold back what waits on it (the drain's pool, 不死身 / 踏みとどまり, 秘伝's offer) or
+      // keep on what it ends (滑走射撃, 鉤縄の一撃, 盾打ち, 抜刀術, a guardian's fall stopping the foes' shots). A moment later than now can
+      // only be the last run's (a revive restarts the area at a later time and keeps them); what lasts "until" a moment ends with the life
+      { const now = G.game ? G.game.time : 0, W = G.weapons;
+        if (this._lsT > now) this._lsB = this._lsT = undefined;
+        if (this.lastGuardT > now) this.lastGuardT = undefined;
+        if (this.slideEndT > now) this.slideEndT = -10;
+        if (this.grapple && this.grapple.endT > now) this.grapple.endT = -10;
+        if (this._envBare > now) this._envBare = 0;
+        if (W) { for (const k of ['guardEndT', 'meleeDrawT', '_adsSndT', 'glNoneT']) if (W[k] > now) W[k] = undefined; W.fastHeavyUntil = 0; }
+        if (G.combat) G.combat.muteHostileUntil = 0;
+        if (G.Elem) G.Elem._cdT = 0;
+        if (G.Classes) G.Classes._dueT = 0;
+        if (G.abilities) G.abilities.guard = null; }
       if (G.Meta) G.Meta.kit(this); // the starting kit as the class's 功績 branch makes it (meta.js), after the bag and pockets are filled
     }
     get weapon() { return this.weapons ? this.weapons[this.wIdx] : null; }

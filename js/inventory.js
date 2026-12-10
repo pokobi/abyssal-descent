@@ -817,6 +817,9 @@
     }
     const g = tpl.clone(); g.rotation.y = Math.random() * 6.28; return g;
   }
+  // (the looks of things on the floor are made once and shared - the sack, the ring of each colour, the tag of each icon - so a thing
+  // dropped and taken up again and again leaves nothing behind, and no material whose shader comes back is ever let go)
+  const GROUND = { sack: null, ring: new Map(), tag: new Map() };
   IV.dropToGround = function (it, pos) {
     const w = G.world; if (!w) return;
     const d = IV.def(it);
@@ -825,15 +828,21 @@
     const shown = it.type === 'item' && G.ItemAnim && G.ItemAnim.display ? G.ItemAnim.display(it.id, { k: 2, min: 0.12, max: 0.36, lie: true, yaw: Math.random() * 6.28 }) : null;
     if (shown) g.add(shown);
     else if (d && d.shape) g.add(relicLook(d));
-    else { const sack = new THREE.Mesh(G.Props.PG.sph, new THREE.MeshStandardMaterial({ color: 0x6a5238, roughness: 0.9 })); sack.scale.set(0.22, 0.16, 0.2); sack.position.y = 0.14; g.add(sack); }
+    else { const sack = new THREE.Mesh(G.Props.PG.sph, GROUND.sack || (GROUND.sack = new THREE.MeshStandardMaterial({ color: 0x6a5238, roughness: 0.9 }))); sack.scale.set(0.22, 0.16, 0.2); sack.position.y = 0.14; g.add(sack); }
     // (the ring about it: a thin line of its rarity's colour, dulled, a little soft at its sides so that it still reads from afar)
-    const rc = new THREE.Color(G.ui.R(d && d.rarity || 'common')), hsl = {}; rc.getHSL(hsl, THREE.SRGBColorSpace); rc.setHSL(hsl.h, hsl.s * 0.7, Math.min(hsl.l, 0.66) * 0.95, THREE.SRGBColorSpace);
-    const ring = new THREE.Mesh(groundRingGeo(), new THREE.MeshBasicMaterial({ color: rc, map: groundRingTex(), transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false }));
+    const rk = G.ui.R(d && d.rarity || 'common');
+    let rm = GROUND.ring.get(rk);
+    if (!rm) {
+      const rc = new THREE.Color(rk), hsl = {}; rc.getHSL(hsl, THREE.SRGBColorSpace); rc.setHSL(hsl.h, hsl.s * 0.7, Math.min(hsl.l, 0.66) * 0.95, THREE.SRGBColorSpace);
+      rm = new THREE.MeshBasicMaterial({ color: rc, map: groundRingTex(), transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false }); GROUND.ring.set(rk, rm);
+    }
+    const ring = new THREE.Mesh(groundRingGeo(), rm);
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; g.add(ring);
-    const tex = G.Tex.textTex(d ? d.icon : '❔', { size: 48 });
-    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    const asp = tex.image && tex.image.height ? tex.image.width / tex.image.height : 1;
-    tag.scale.set(0.34 * asp, 0.34, 1); tag.position.y = 0.55; g.add(tag);
+    const ic = d ? d.icon : '❔';
+    let tg = GROUND.tag.get(ic);
+    if (!tg) { const tex = G.Tex.textTex(ic, { size: 48 }); tg = { mat: new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }), asp: tex.image && tex.image.height ? tex.image.width / tex.image.height : 1 }; GROUND.tag.set(ic, tg); }
+    const tag = new THREE.Sprite(tg.mat);
+    tag.scale.set(0.34 * tg.asp, 0.34, 1); tag.position.y = 0.55; g.add(tag);
     const off = V(U.rand(-0.5, 0.5), 0, U.rand(-0.5, 0.5));
     // (on the floor under it; over a pit or off an edge (nothing within 3 m below): the floor under your feet, else the nearest ground)
     let x = pos.x + off.x, z = pos.z + off.z, fl = w.floorBelow(x, pos.y + 0.6, z);
@@ -846,6 +855,11 @@
     w.group.add(g);
     IV.ground.push({ it, g, tag, pos: g.position.clone().add(V(0, 0.3, 0)) });
   };
+  // a thing on the floor taken up: off the floor and out of the list (its looks are shared: nothing to let go)
+  IV.unground = function (gr) {
+    if (G.world && G.world.group) G.world.group.remove(gr.g);
+    const i = IV.ground.indexOf(gr); if (i >= 0) IV.ground.splice(i, 1);
+  };
   IV.pickUp = function (gr) {
     const P = G.player;
     // a weapon goes into your hands when they are free (a gun slot open / only fists), otherwise into the bag
@@ -856,14 +870,13 @@
         if (IV.stow(P, gr.it) > 0) { G.ui.toastSmall('🎒 インベントリに空きがない'); G.sfx.ui('deny'); return false; }
         const d = IV.def(gr.it); G.ui.toastSmall(`🎒 ${d.icon} ${d.name} をインベントリにしまった`);
       }
-      G.world.group.remove(gr.g); IV.ground.splice(IV.ground.indexOf(gr), 1); G.sfx.ui('select');
+      IV.unground(gr); G.sfx.ui('select');
       return true;
     }
     const left = IV.stow(P, gr.it);
     if (left > 0) { G.ui.toastSmall('🎒 インベントリに空きがない'); G.sfx.ui('deny'); return false; }
     G.save.mark('items', gr.it.id);
-    G.world.group.remove(gr.g);
-    IV.ground.splice(IV.ground.indexOf(gr), 1);
+    IV.unground(gr);
     const d = IV.def(gr.it); G.sfx.ui('select');
     if (gr.it.type !== 'part') G.ui.toastSmall(`${d.icon} ${d.name} を拾った`); // (a part has already said where it went)
     return true;
@@ -879,6 +892,7 @@
   // loot  : steady cyan outline + ring, a floating "🎒 n" tag
   // empty : no outline / ring, model darkened and greyed, a faint "空" tag up close
   const LOOKS = new Map(); // chest interactable -> look
+  const liveLooks = new Set(); // (tickLooks: the chests still there this frame, the set used again)
   const OL = {};
   function outlineMat(hex) {
     if (OL[hex]) return OL[hex];
@@ -966,7 +980,7 @@
   function tickLooks(dt) {
     const w = G.world, P = G.player; if (!w || !P) return;
     const t = G.game.time;
-    const live = new Set();
+    const live = liveLooks; live.clear();
     for (const src of w.interactables) {
       if (src.type !== 'chest' || !src.mesh || src.removed) continue;
       live.add(src);

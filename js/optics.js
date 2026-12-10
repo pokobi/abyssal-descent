@@ -12,6 +12,9 @@
   const RET_K = (DOT_Q / 0.4).toFixed(4); // the reticle's units: drawn as they were with the window at 0.4
   O.DOT_T = Math.tan((DOT_Q * 50) / 2 * Math.PI / 180); // (the view model's camera is 50° tall while aiming, weapons.js render)
   O.PIPK = { x2: 0, x25: 1, x3: 2, x4: 3 }; // the reticle each scope's lens draws (weapons.js PIP_FRAG)
+  // how much of the screen's height each scope's lens takes while aiming: more the stronger the scope, the world still seen around it
+  // (the 8x alone blacks the screen out, at 0.88: css #scope-overlay)
+  O.LENS_Q = { x2: 0.64, x25: 0.68, x3: 0.72, x4: 0.78 };
   const DOTK = { reddot: 0, reflex: 1, holo: 2, hunter: 3, seer: 4, god: 5 };
   O.isDot = (v) => DOTK[v] !== undefined;
 
@@ -272,7 +275,7 @@
 
   function buildScope(ctx, v, h) {
     const { M } = ctx, y = ctx.y, z = ctx.z, { bx, cz, cx, cyv, add, Gm, K } = h; h.y = y;
-    M.scopeKind = v; M.pipKind = O.PIPK[v];
+    M.scopeKind = v; M.pipKind = O.PIPK[v]; M.lensQ = O.LENS_Q[v];
     if (v === 'x2') {
       // 2x (common): a compact prism sight: a squared body on its own mount, a short hood in front, an amber fibre along the top
       const H = 0.04, L = 0.1, cy = y + 0.012 + H / 2, ly = cy + 0.002;

@@ -10,15 +10,20 @@
   W.makeMelee = function (id, rar) { if (id !== 'fists') G.save.mark('items', id); return { id, def: G.armAt(G.MELEE_BY_ID[id], rar), lv: 0, atts: {}, ver: 0 }; }; // (atts: its 属性コア socket; rar: raised at a parts bench, data_weapons.js G.armAt)
   W.meleeStats = function (m) {
     const d = m.def, st = G.player.stats;
+    // (read every frame: made again only when what it is made of changed - the weapon, your stats, 連射狂, 連斬, 武器の真髄)
+    const dyn = (G.player && G.player.dynFireRate) || 0, spd = G.Classes ? G.Classes.meleeSpeed() : 1, way = !!(G.player && G.player.has && G.player.has('k_weaponway'));
+    const c = m._msc;
+    if (c && c.d === d && c.ver === m.ver && c.st === st && c.dyn === dyn && c.spd === spd && c.way === way) { W.meleeCut = c.cut; return c.s; }
     const s = Object.assign({}, d);
     // 連射速度 counts at half for the light swings (and slows them at half when it is negative); with 近接攻撃の間隔 at most -50% in all
-    W.meleeCut = Math.min(0.5, (st.meleeCd || 0) + 0.5 * ((st.fireRate || 0) + ((G.player && G.player.dynFireRate) || 0)));
-    s.swing = d.swing * (1 - W.meleeCut) / (G.Classes ? G.Classes.meleeSpeed() : 1); // (連斬 of the 剣士: its own factor, past the -50% cap)
+    W.meleeCut = Math.min(0.5, (st.meleeCd || 0) + 0.5 * ((st.fireRate || 0) + dyn));
+    s.swing = d.swing * (1 - W.meleeCut) / spd; // (連斬 of the 剣士: its own factor, past the -50% cap)
     s.dmg = d.dmg; // (no forge levels: the rarity is in d.dmg, data_weapons.js)
     s.critChance = (d.critChance || 0);
     s.range = d.range + (st.meleeRange || 0);
-    if (G.player && G.player.has && G.player.has('k_weaponway')) { if (d.mcat === 'spear') s.range += 1; if (d.mcat === 'knife') s.swing *= 0.85; } // (武器の真髄)
+    if (way) { if (d.mcat === 'spear') s.range += 1; if (d.mcat === 'knife') s.swing *= 0.85; } // (武器の真髄)
     s.heavy = [d.heavy[0], d.heavy[1] * (1 - Math.min(0.5, (st.meleeRecover || 0) * 0.5)), d.heavy[2] * (1 - Math.min(0.6, st.meleeRecover || 0))];
+    m._msc = { d, ver: m.ver, st, dyn, spd, way, cut: W.meleeCut, s };
     return s;
   };
   W.meleeKind = function (def) { return def.mcat === 'fist' ? 'jab' : def.mcat === 'spear' || def.id === 'm_rapier' ? 'thrust' : 'slash'; };
@@ -51,7 +56,7 @@
     if (G.Duel && G.Duel.mine()) {
       const dn = I.down('reload'); if (dn && !gd.pdn && !P.dead) G.Duel.press(); gd.pdn = dn;
       gd.on = false; gd.k = U.damp(gd.k, gd.pk > 0 ? 1 : 0, 22, dt); gd.pk = Math.max(0, (gd.pk || 0) - dt);
-      gd.kick = Math.max(0, gd.kick - dt * 6); gd.flash = 0; if (gEl) gEl.classList.remove('on');
+      gd.kick = Math.max(0, gd.kick - dt * 6); gd.flash = 0; if (gEl && gEl._key !== null) { gEl.classList.remove('on'); gEl._key = null; }
       return;
     }
     if (I.down('reload') && !gd.pdn && G.Classes) G.Classes.parryPress(); // 見切り (剣士): the moment the guard key goes down
@@ -99,15 +104,18 @@
     const g = P.melee && P.melee.def.guard;
     if (!gEl) { gEl = document.createElement('div'); gEl.id = 'guard-gauge'; gEl.innerHTML = '<i></i><u></u><span>🛡️</span>'; G.ui.el.hud.appendChild(gEl); }
     const show = !!g && P.meleeMode && (gd.on || gd.g < 0.999);
+    // (every frame: the DOM is written only when something changed)
+    const h = (gd.g * 100).toFixed(1) + '%', key = (show ? 1 : 0) + (gd.on ? 2 : 0) + (gd.g <= 0 ? 4 : 0) + (gd.g < GUARD_MIN ? 8 : 0) + (gd.flash > 0.5 ? 16 : 0) + h;
+    if (gEl._key === key) return; gEl._key = key;
     gEl.classList.toggle('on', show);
     gEl.classList.toggle('active', gd.on);
     gEl.classList.toggle('empty', gd.g <= 0);
     gEl.classList.toggle('low', gd.g < GUARD_MIN);
     gEl.classList.toggle('hit', gd.flash > 0.5);
-    gEl.firstChild.style.height = (gd.g * 100).toFixed(1) + '%';
+    gEl.firstChild.style.height = h;
   }
   W.guardRefill = () => { gd.g = 1; gd.lock = false; gd.flash = 1; }; // (残心)
-  W.hideGuardUI = () => { if (gEl) gEl.classList.remove('on'); gd.on = false; gd.k = 0; };
+  W.hideGuardUI = () => { if (gEl) { gEl.classList.remove('on'); gEl._key = null; } gd.on = false; gd.k = 0; };
   W.meleeFx = function (d) {
     const out = [];
     if (d.traitDesc) out.push('✦ ' + d.traitDesc); // (a status it gives is told in this line too, data_weapons.js mFx)

@@ -189,7 +189,9 @@
       el.dataset.kind = kind;
       if (kind === 'x8' && !el.querySelector('.x8') && G.Optics) { const d = document.createElement('div'); d.className = 'x8'; d.innerHTML = G.Optics.x8Svg(); el.appendChild(d); UI._x8rng = d.querySelector('.x8rng'); }
     }
-    el.style.opacity = on ? 1 : 0; UI.el.crosshair.style.opacity = on ? 0 : UI.el.crosshair.style.opacity;
+    // (called every frame: the DOM is written only when it changes)
+    const o = on ? '1' : '0'; if (el.style.opacity !== o) el.style.opacity = o;
+    if (on && UI.el.crosshair.style.opacity !== '0') UI.el.crosshair.style.opacity = 0;
   };
   UI.scopeRange = function (txt, foe) { const t = UI._x8rng; if (!t) return; if (t.textContent !== txt) t.textContent = txt; const c = foe ? '#ff5038' : '#ffb040'; if (t.getAttribute('fill') !== c) t.setAttribute('fill', c); };
   // (set every frame from the player's own state, player.js update: the DOM is touched only when it changes)
@@ -1273,6 +1275,16 @@
   };
   // the player's money in a bold framed box (merchant, pawn shop, vending stone, gambling ...)
   UI.coinBox = (cls) => `<div class="coinbox ${cls || ''}"><span>🪙</span><b>${U.fmt((G.game.run && G.game.run.coins) || 0)}</b><small>所持金</small></div>`;
+  // A list that changes under the pointer when one of its rows is pressed (a row sold or sold out goes, the next comes up in its place):
+  // the second click of a double click would press that next row. A press of another row within a moment of the last is not taken.
+  // k: what the row is (the same row pressed again quickly still counts - buying two of a thing)
+  let lastPick = null;
+  UI.quickGuard = function (k) {
+    const t = performance.now();
+    if (lastPick && lastPick.k !== k && t - lastPick.t < 350) return false;
+    lastPick = { k, t };
+    return true;
+  };
   UI.choice = function (title, desc, options, cancel, opt) {
     // the money is shown once, in the framed box at the top right: a "所持 🪙n" written in the text is taken out of it (opt.coins: the box
     // without one - a counter you come back to shows it always)
@@ -1284,6 +1296,8 @@
       const o = options[+el.dataset.i];
       // unaffordable / unavailable options are greyed out and simply don't respond
       if (o.disabled) { G.sfx.ui('deny'); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return; }
+      // (a choice is known by its key, else by its icon and its words without the numbers in them: "残り2" and "残り1" are the same row)
+      if (!UI.quickGuard(o.key || o.icon + '|' + String(o.label).replace(/[\d,]+/g, ''))) return;
       G.sfx.ui('click'); o.onPick();
     });
     if (cancel) s.querySelector('#c-cancel').onclick = () => { G.sfx.ui('click'); cancel(); };

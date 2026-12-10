@@ -203,7 +203,7 @@
     const slots = (it.ench || []).map((e, i) => `<button class="fg-slot${S.slot === i ? ' on' : ''}" data-slot="${i}"><span class="fg-stx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`).join('');
     const c = cost(it), ok = S.slot >= 0 && run.coins >= c;
     return `${head}${fixed}<div class="fg-sh">エンチャント <small>${(it.ench || []).length}枠${it.rr ? `・リロール ${it.rr}回` : ''}</small></div><div class="fg-slots">${slots}</div>
-      <div class="fg-note">${S.slot >= 0 ? '選んだ枠に新しい候補が3つ出る。どれかを選ぶか、元のままにできる' : 'リロールする枠を選ぶ'}。リロールするたびに、この防具の値段は1.5倍になる${S.once ? '。ここでリロールできるのは1回だけ' : ''}${!c && !(S.once && S.once.o.free) ? '。<b class="fg-free">このエリアの最初のリロールは無料</b>' : ''}</div>
+      <div class="fg-note">${S.slot >= 0 ? '選んだ枠に新しい候補が3つ出る。どれかを選ぶか、元のままにできる' : 'リロールする枠を選ぶ'}。リロールするたびに、この防具のリロール代は1.5倍になる${S.once ? '。ここでリロールできるのは1回だけ' : ''}${!c && !(S.once && S.once.o.free) ? '。<b class="fg-free">このエリアの最初のリロールは無料</b>' : ''}</div>
       <button class="btn primary alch-go" id="fg-roll" ${ok ? '' : 'disabled'}>✦ この枠をリロールする（${c ? fmt(c) + '🪙' : '無料'}）</button>${leave}`;
   }
   // a stand's price for a piece: the workshop's (nothing when the stand is free, 常連客)

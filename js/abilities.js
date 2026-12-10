@@ -520,7 +520,7 @@
         break;
       }
       case 'sk_acid': {
-        // 腐蝕の雨: acid rain over the spot you aim at for dur s: 防御ダウン while inside and a little damage every second
+        // 腐食の雨: acid rain over the spot you aim at for dur s: 防御ダウン while inside and a little damage every second
         // (the pool's look: the acid zone, vfx.js; the rain: combat.js updateZones)
         const a = aim(45); const r = p.r + 2 * (m.x_wide || 0);
         C.zone(a.floorPt, r, p.dur, 'acid', sc(p.dps), { rain: true, down: p.down + 0.1 * (m.x_thick || 0), interval: 0.5 });

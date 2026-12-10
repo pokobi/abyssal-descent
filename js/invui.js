@@ -202,7 +202,7 @@
       if (shown || drag || scr !== screens.tab || IV.openCont) return;
       P = G.player; GM = G.game; if (!P || !GM.run || P.dead) return;
       bgRender = true;
-      try { render(); } catch (e) { /* the opening renders it again */ } finally { bgRender = false; G.StatusUI.drop(); }
+      try { render(); } catch (e) { console.error(e); /* (shown; the opening renders it again) */ } finally { bgRender = false; G.StatusUI.drop(); }
     }, { timeout: 2000 });
   }
   // A change that comes by itself while the screen is open (a pickup, a thing used up, armour worn down) is drawn in when nothing is
@@ -1253,7 +1253,7 @@
       } else {
         const over = IV.under(c, it, t.cx, t.cy, rot);
         const o = over.length === 1 ? over[0] : null;
-        if (o && IV.stacks(o) && o.type === it.type && o.id === it.id && o.n < IV.maxStack(o)) { const k = Math.min(IV.maxStack(o) - o.n, it.n); o.n += k; it.n -= k; if (it.n <= 0) IV.remove(f.from, it); IV.changed(c); G.sfx.ui('click'); }
+        if (o && IV.stacks(o) && o.type === it.type && o.id === it.id && o.n < IV.maxStack(o)) { const k = Math.min(IV.maxStack(o) - o.n, it.n); o.n += k; it.n -= k; if (it.n <= 0) IV.remove(f.from, it); else if (f.from) IV.changed(f.from); IV.changed(c); G.sfx.ui('click'); }
         else if (o && !f.eq && f.from && trySwap(f, it, c, t.cx, t.cy, rot, o)) G.sfx.ui('select');
         else G.sfx.ui('deny');
       }

@@ -303,12 +303,12 @@
   add('d_bonecage', '骨の籠手', '🦴', 'common', 'defense', '最大HP+10、被ダメ-3%。', { mods: { maxHp: 10, armor: 0.03 }, max: 3 });
   add('d_healboost', '治癒の才', '🩹', 'common', 'defense', '回復量+10%、薬瓶を飲む時間-15%。', { mods: { healMul: 0.1, flaskTime: -0.15 }, max: 3 });
   // quicker hands with what is carried (the stat useFast is read by G.ItemAnim.useMul; stacks add up, a throw is not touched)
-  add('d_deft', '手際', '🧤', 'common', 'defense', '回復・強化アイテムの使用時間-15%。', { mods: { useFast: 0.15 }, max: 3 });
-  add('d_fieldcraft', '野戦の心得', '🎒', 'rare', 'defense', '回復・強化アイテムの使用時間-25%。', { mods: { useFast: 0.25 } });
+  add('d_deft', '手際', '🧤', 'common', 'defense', '薬瓶と消耗品の使用時間-15%。', { mods: { useFast: 0.15 }, max: 3 });
+  add('d_fieldcraft', '野戦の心得', '🎒', 'rare', 'defense', '薬瓶と消耗品の使用時間-25%。', { mods: { useFast: 0.25 } });
   add('d_plate', '板金鎧', '🛡️', 'uncommon', 'defense', '被ダメ-5%。', { mods: { armor: 0.05 }, max: 3 });
   add('d_bloodpact', '溢れる生命', '🫀', 'uncommon', 'defense', '最大HP+15%。', { mods: { maxHpPct: 0.15 }, max: 2 });
   add('d_light', '身軽', '🍃', 'uncommon', 'defense', 'スプリント中とスライディング中、被ダメ-10%。', { hooks: { preDamaged(c) { if (P.sprinting || P.sliding) c.red += 0.1; } } });
-  add('d_ward', '守りの護符', '🧿', 'uncommon', 'defense', 'エリア開始時と各WAVE開始時にオーバーシールド+35。', { hooks: { onAreaStart() { C.overshield(35, 35); }, onWave() { C.overshield(35, 35); } } });
+  add('d_ward', '守りの護符', '🧿', 'uncommon', 'defense', 'エリア開始時と各波の開始時にオーバーシールド+35。', { hooks: { onAreaStart() { C.overshield(35, 35); }, onWave() { C.overshield(35, 35); } } });
   add('d_resolve', '不退転', '🪨', 'uncommon', 'defense', '被弾する度に5秒間、被ダメ-4%（最大5層）。', { hooks: { onDamaged(c, n, s) { s.v = Math.min(5, (s.v || 0) + 1); s.t = 5; }, preDamaged(c, n, s) { c.red += (s.v || 0) * 0.04; }, tick(dt, n, s) { if (s.t > 0) { s.t -= dt; if (s.t <= 0) s.v = 0; } } }, counter: (s) => (s.v || 0) + '重' });
   add('d_eliteguard', '精鋭殺しの鎧', '🎖️', 'uncommon', 'defense', '精鋭・覇者からの被ダメ-15%。', { hooks: { preDamaged(c) { if (c.attacker && (c.attacker.elite || c.attacker.champion)) c.red += 0.15; } } });
   add('d_stoneskin', '石肌', '🗿', 'rare', 'defense', '最大HPの20%を超える大きな一撃の被ダメ-25%。', { hooks: { preDamaged(c) { if (c.amount > P.stats.maxHp * 0.2) c.red += 0.25; } } });
@@ -349,7 +349,7 @@
 
   // ---------- abyssal pacts (offered after every boss from area 25: a lasting hardship + a lasting reward) ----------
   const pact = (id, name, icon, desc, def) => add(id, name, icon, 'epic', 'pact', desc, Object.assign({ pact: true }, def));
-  pact('pact_horde', '群れの誓い', '👥', '【代償】各WAVEの敵+1（エリア上限10体）\n【報酬】コイン獲得量+20%', { mods: { coinMul: 0.2 } });
+  pact('pact_horde', '群れの誓い', '👥', '【代償】各波の敵+1（エリア上限10体）\n【報酬】コイン獲得量+20%', { mods: { coinMul: 0.2 } });
   pact('pact_elite', '精鋭の誓い', '👑', '【代償】精鋭の出現率+15%\n【報酬】幸運+0.4（高レアが出やすい）', { mods: { luck: 0.4 } });
   pact('pact_mutate', '変異の誓い', '🧬', '【代償】敵が変異する確率+25%\n【報酬】与ダメ+12%', { mods: { dmg: 0.12 } });
   pact('pact_anomaly', '異変の誓い', '🌀', '【代償】戦闘エリアで必ず異変が起きる\n【報酬】加護の選択肢+1', { mods: { buffChoices: 1 } });

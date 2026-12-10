@@ -169,6 +169,41 @@ const PORT = +process.env.COOP_PORT || 9975;
     check(hp && !hp.gone && !hp.ground && hp.menu, `6b. held on a fitted part: the part's menu, the gun kept (${JSON.stringify(hp)})`);
     await p.eval('__clean(); 1');
 
+    // ---- 6c. a box taller than the screen (the one by the gates grows without a top): it scrolls, and every hand on it meets the cell under it ----
+    await p.eval(`(() => { __clean(); const c = G.Inv.container(8, 40, 'tall', 'box'); window.__tall = c; for (let y = 0; y < 40; y += 3) __put(c, 'valuable', __val(0), 1, 0, y); window.__low = __put(c, 'valuable', __val(1), 1, 7, 39); window.__d = __put(G.player.bag, 'valuable', __val(0), 1, 0, 0); __open(c); return 1; })()`); await p.frames(3);
+    const T0 = JSON.parse(await p.eval(`JSON.stringify((() => { const f = document.querySelector('#inv-ui .iv-contbody'), r = f.getBoundingClientRect(), l = __cell('cont', __low.uid); return { scroll: f.classList.contains('iv-scroll'), sh: f.scrollHeight, ch: f.clientHeight, top: f.scrollTop, hidden: !!l && l.y > r.bottom, fr: { x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top, bottom: r.bottom } }; })())`));
+    check(T0.scroll && T0.sh > T0.ch + 100 && T0.top === 0 && T0.hidden, `6c. a box of forty rows opens at its top in a frame that scrolls (${JSON.stringify(T0)})`);
+    // the wheel over it scrolls it
+    await mouse('mouseMoved', T0.fr.x, T0.fr.y);
+    await p.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: T0.fr.x, y: T0.fr.y, deltaX: 0, deltaY: 600 }); await sleep(400); await p.frames(3);
+    const wh = await p.eval("document.querySelector('#inv-ui .iv-contbody').scrollTop");
+    check(wh > 50, `6c. ... the wheel scrolls it (${wh})`);
+    // at its bottom: the lowest thing taken into the bag by a drag, the box staying where it was scrolled to
+    await p.eval("(() => { const f = document.querySelector('#inv-ui .iv-contbody'); f.scrollTop = f.scrollHeight; return 1; })()"); await p.frames(3);
+    const st0 = await p.eval("document.querySelector('#inv-ui .iv-contbody').scrollTop");
+    const lo = await p.eval('__cell("cont", __low.uid)'), bagFree = await p.eval(`(() => { const g = document.querySelector('#inv-ui [data-grid="bag"]'), r = g.getBoundingClientRect(), cs = +g.dataset.cs, P = G.player; for (let y = 0; y < P.bag.rows; y++) for (let x = 1; x < P.bag.cols; x++) if (G.Inv.open(P.bag, x, y) && G.Inv.fitsAt(P.bag, __low, x, y, false)) return { x: r.left + (x + 0.5) * cs, y: r.top + (y + 0.5) * cs }; return null; })()`);
+    if (lo && bagFree) await dragTo(lo, bagFree);
+    const tk = JSON.parse(await p.eval("JSON.stringify({ bag: G.player.bag.items.includes(__low), box: __tall.items.includes(__low), top: document.querySelector('#inv-ui .iv-contbody').scrollTop })"));
+    check(!!lo && tk.bag && !tk.box && st0 > 0 && Math.abs(tk.top - st0) < 2, `6c. scrolled to its bottom, its lowest thing dragged into the bag; the box stays where it was scrolled (${JSON.stringify(tk)} from ${st0})`);
+    // a thing let go over a low cell of it lands in that very cell
+    const cellAt = await p.eval(`(() => { const g = document.querySelector('#inv-ui .iv-contbody .iv-grid'), r = g.getBoundingClientRect(), cs = +g.dataset.cs; return { x: r.left + 3.5 * cs, y: r.top + 38.5 * cs }; })()`);
+    await dragTo(await p.eval('__cell("bag", __d.uid)'), cellAt);
+    const lt2 = JSON.parse(await p.eval("JSON.stringify({ box: __tall.items.includes(__d), x: __d.x, y: __d.y })"));
+    check(lt2.box && lt2.x === 3 && lt2.y === 38, `6c. ... a thing let go over a low cell of it lands in that cell (${JSON.stringify(lt2)})`);
+    // a thing held at its top edge: the box scrolls up under it
+    await p.eval("(() => { const f = document.querySelector('#inv-ui .iv-contbody'); f.scrollTop = f.scrollHeight; return 1; })()"); await p.frames(3);
+    const e0 = await p.eval("document.querySelector('#inv-ui .iv-contbody').scrollTop"), fr2 = JSON.parse(await p.eval("JSON.stringify((() => { const r = document.querySelector('#inv-ui .iv-contbody').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 4 }; })())"));
+    const dl = await p.eval('__cell("cont", __d.uid)');
+    await dragTo(dl, fr2, true); await sleep(700); await mouse('mouseMoved', fr2.x, fr2.y + 1, 'left', 1); await p.frames(2);
+    const e1 = await p.eval("document.querySelector('#inv-ui .iv-contbody').scrollTop");
+    await mouse('mouseMoved', dl.x, dl.y, 'left', 1); await mouse('mouseReleased', dl.x, dl.y, 'left', 0); await p.frames(3);
+    check(e1 < e0 - 50 && !(await p.eval("!!document.querySelector('.iv-ghost')")), `6c. ... a thing held at its top edge scrolls it up (${e0} → ${e1})`);
+    // a box that fits: no frame to scroll, as before
+    await p.eval("(() => { __clean(); const c = G.Inv.container(8, 3, 'low', 'box'); __put(c, 'valuable', __val(0), 1, 0, 0); __open(c); return 1; })()"); await p.frames(3);
+    const sm = JSON.parse(await p.eval("JSON.stringify((() => { const f = document.querySelector('#inv-ui .iv-contbody'); return { scroll: f.classList.contains('iv-scroll'), mh: f.style.maxHeight, over: f.scrollHeight > f.clientHeight + 1 }; })())"));
+    check(!sm.scroll && !sm.mh && !sm.over, `6c. a box that fits has no scroll frame (${JSON.stringify(sm)})`);
+    await p.eval('G.InvUI.close(); __clean(); 1');
+
     // ---- 7. closed: nothing takes a press ----
     await p.eval('G.InvUI.isOpen() && G.InvUI.close(); G.game.state = "playing"; 1'); await p.frames(3);
     const closed = await p.eval("(() => { const r = document.getElementById('inv-ui'); const at = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return JSON.stringify({ pe: getComputedStyle(r).pointerEvents, parked: r.classList.contains('parked'), hit: !!(at && at.closest('#inv-ui')) }); })()");

@@ -4,7 +4,8 @@
 //    is in the bag (or the pockets) only when it reaches you;
 //  - a foe that falls after the clear is let go at once; bodies past the 24 kept never lose what they carried;
 //  - what does not fit flies on to one box by the gates (its count and colour over it); one press opens it, and its things can go to the bag;
-//    the box at its largest (a hundred things can fill it): the rest lies on the floor beside it, and the box still opens past it;
+//    the box has no top: it grows as far as its things need (hundreds of them), none is laid beside it; it opens on one press, its screen
+//    scrolls, and its rows come back from a save;
 //  - nothing on its way is lost: H.settle (the gate, a new area, falling) puts it away at once; a save part-way keeps it owed;
 //  - a full bag: what came in by itself and sells for less by the cell makes room for what sells for more (never what was put by hand);
 //  - 今後は拾わない: a marked kind goes to the box, the box of only those is dimmed; the mark is kept in the save;
@@ -106,20 +107,59 @@ const OUT = process.env.OUT || '';
     console.log('      beads', JSON.stringify(BD));
     check(BD.bd.me === BD.beads.me && BD.bd.box === BD.beads.box && BD.bd.me > 0, 'one bead a thing: as many fly in as came in (and to the box, as went there)');
     check(BD.left === 0 && BD.bd.landed === BD.bd.me + BD.bd.box, 'every bead got where it was going');
-    // (a hundred things can fill the box to its largest: the rest lies on the floor beside it - none lost, none on or in the crate)
+    // (the box has no top: a hundred things all go in it, grown as far as they need - none on the floor beside it)
     const OV = await ev(`
       const b = G.Haul.boxes.find((x) => x.mine); if (!b) return null;
       const near = G.Inv.ground.filter((g) => Math.hypot(g.pos.x - b.pos.x, g.pos.z - b.pos.z) < 4);
       return { box: HT.boxN(), floor: near.reduce((n, g) => n + (g.it.n || 1), 0), rows: b.cont.rows, onIt: near.filter((g) => Math.abs(g.pos.x - b.pos.x) < 0.6 && Math.abs(g.pos.z - b.pos.z) < 0.5).length };`);
     console.log('      box', JSON.stringify(OV));
-    check(OV && OV.box + OV.floor >= BD.bd.box, `what went to the box is in it, or on the floor beside it when it is full (${OV && OV.box} + ${OV && OV.floor} of ${BD.bd.box})`);
-    check(OV && OV.onIt === 0, 'what the full box could not take lies beside it, not on or in the crate');
+    check(OV && OV.box >= BD.bd.box && OV.floor === 0, `everything sent to the box is in it, nothing on the floor beside it (${OV && OV.box} of ${BD.bd.box}, ${OV && OV.floor} on the floor, ${OV && OV.rows} rows)`);
+    // ---- a box of hundreds: it grows on, opens on one press, its screen scrolls at the cells' own size, and is quick
+    const BG = await ev(`
+      const IV = G.Inv, b = G.Haul.boxes.find((x) => x.mine), n0 = HT.boxN(), at = HT.at(), list = [];
+      const vs = G.VALUABLES.filter((x) => x.size[0] * x.size[1] === 1);
+      for (let i = 0; i < 400; i++) list.push(IV.make('valuable', vs[i % vs.length].id, 1));
+      G.Haul.owed = list.map((it) => ({ it, at, box: true })); G.Haul.settle();
+      const b2 = G.Haul.boxes.find((x) => x.mine), near = G.Inv.ground.filter((g) => Math.hypot(g.pos.x - b2.pos.x, g.pos.z - b2.pos.z) < 4);
+      return { same: b === b2, added: HT.boxN() - n0, rows: b2.cont.rows, floor: near.length };`);
+    console.log('      big box', JSON.stringify(BG));
+    check(BG.same && BG.added >= 400 && BG.rows > 12 && BG.floor === 0, `four hundred more all go in the same box, grown past twelve rows, none beside it (${JSON.stringify(BG)})`);
+    // (the boon choice that came with the clear put away first, its timing kept for its own check below)
+    await p.until('!!window.__tb', 4000).catch(() => {});
+    const tbDt = await p.eval('(window.__tb || performance.now()) - __t0');
+    await p.eval("G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; 1");
+    await p.eval(`(() => { const P = G.player, b = G.Haul.boxes.find((x) => x.mine); P.pos.set(b.pos.x, b.pos.y - 0.5, b.pos.z + 2.4); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.35; })(); 1`);
+    await sleep(500);
+    { const kE = await p.eval("(G.BIND.interact && G.BIND.interact[0]) || 'KeyE'"); await p.eval(`G.input.pressed['${kE}'] = true; 1`); }
+    await p.frames(3);
+    const BO = await ev(`const f = document.querySelector('#inv-ui .iv-contbody'), g = f && f.querySelector('.iv-grid');
+      return { open: G.InvUI.isOpen(), name: G.Inv.openCont && G.Inv.openCont.name, scroll: !!f && f.classList.contains('iv-scroll') && f.scrollHeight > f.clientHeight + 10, cs: g ? +g.dataset.cs : 0 };`);
+    check(BO.open && BO.name === '残りの品' && BO.scroll, `one press opens the big box, its cells in a frame that scrolls (${JSON.stringify(BO)})`);
+    // (its cells as big as a box of six rows shows them: the screen is not shrunk to fit them)
+    const B6 = await ev(`G.InvUI.close(); const c = G.Inv.container(8, 6, 'six', 'box'); G.InvUI.open(c, { pos: G.player.pos.clone() }); const g = document.querySelector('#inv-ui .iv-contbody .iv-grid'); const cs = g ? +g.dataset.cs : 0; G.InvUI.close(); return { cs };`);
+    check(BO.cs > 0 && BO.cs >= B6.cs - 3, `the big box's cells keep the size of a box of six rows (${BO.cs} / ${B6.cs})`);
+    // (quick: opening it, and a thing taken from it, with every cell of it on the screen)
+    const BT = await ev(`
+      const b = G.Haul.boxes.find((x) => x.mine), t0 = performance.now(); G.InvUI.open(b.cont, b); void document.body.offsetHeight; const open = performance.now() - t0;
+      return { open, n: document.querySelectorAll('#inv-ui .iv-contbody .iv-it').length };`);
+    await p.frames(3);
+    const BT2 = await p.eval(`new Promise((res) => { const IV = G.Inv, b = G.Haul.boxes.find((x) => x.mine); HT.empty(); const it = b.cont.items[b.cont.items.length - 1]; IV.remove(b.cont, it); IV.put(G.player.bag, it); IV.changed(b.cont); IV.changed(G.player.bag);
+      const t0 = performance.now(); requestAnimationFrame(() => { void document.body.offsetHeight; requestAnimationFrame(() => res(JSON.stringify({ take: performance.now() - t0, n: document.querySelectorAll('#inv-ui .iv-contbody .iv-it').length }))); }); })`);
+    const BT3 = JSON.parse(BT2);
+    console.log('      big box times', JSON.stringify(BT), JSON.stringify(BT3));
+    check(BT.n >= 400 && BT.open < 600 && BT3.take < 400 && BT3.n === BT.n - 1, `the big box opens and gives a thing up without a stall (${Math.round(BT.open)} ms to open, ${Math.round(BT3.take)} ms for one taken, ${BT.n} things)`);
+    await p.eval('G.InvUI.close(); 1');
+    // (a save part-way keeps its rows and every thing in it)
+    const BS = await ev(`
+      const s = JSON.parse(JSON.stringify(G.Haul.save())), b0 = G.Haul.boxes.find((x) => x.mine), rows = b0.cont.rows, n = HT.boxN();
+      G.Haul.newArea(); G.Haul.load(s); const b = G.Haul.boxes.find((x) => x.mine);
+      return { rows, n, rows2: b ? b.cont.rows : 0, n2: HT.boxN(), saved: s.box && s.box.rows };`);
+    check(BS.rows > 12 && BS.rows2 === BS.rows && BS.n2 === BS.n && BS.saved === BS.rows, `a save part-way brings the big box back whole (${JSON.stringify(BS)})`);
     // (the box emptied into the bag's place, as a player takes things from it, for the steps after: the full bag's, the swap's, the mark's
-    // things are counted in it; what lies beside it stays, and the box must still open on one press past it)
+    // things are counted in it)
     await p.eval("(() => { const b = G.Haul.boxes.find((x) => x.mine); if (b) { b.cont.items = []; b.cont.rows = 6; G.Inv.changed(b.cont); } })(); 1");
     // the boon choice: half a second, not 1.6
-    await p.until('!!window.__tb', 4000).catch(() => {});
-    const dt = await p.eval('(window.__tb || performance.now()) - __t0');
+    const dt = tbDt;
     check(dt < 1500, `the boon choice comes soon after the clear (${Math.round(dt)} ms)`);
     await p.eval("G.ui.clearScreen(); G.game.rewardPending = null; G.game.state = 'playing'; 1");
     // ---- after the clear: a foe that falls is let go at once

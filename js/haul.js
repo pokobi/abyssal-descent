@@ -288,7 +288,7 @@
   }
 
   // ------------------------------------------------ the box by the gates
-  const BOX_COLS = 8, BOX_ROWS = 6, BOX_MAX_ROWS = 12;
+  const BOX_COLS = 8, BOX_ROWS = 6; // (it grows a row at a time as far as it needs: no top - its screen scrolls, invui.js)
   function myBox() {
     let b = H.boxes.find((x) => x.mine);
     if (!b) { b = makeBox(plan || place()); plan = null; b.mine = true; b.owner = H.me(); H.boxes.push(b); paintBox(b); }
@@ -305,13 +305,14 @@
     if (!boxWait.length || (!force && H.boxBusy())) return;
     const b = myBox(); let out = 0; for (const it of boxWait.splice(0)) out += putInBox(b, it); paintBox(b); if (H.onBox) H.onBox(b); boxFull(out);
   }
-  // (the box at its largest and still no room: the rest is laid on the floor beside it, not lost; returns how many pieces went there.
-  // Beside it, round it a step off, its sides first: laid at its middle they lay in and on the crate, and a press there took them up
-  // in place of opening the box)
+  // (a row added while it does not fit; rows that brought nothing in are taken off again. Only a thing that can fit no row of it at
+  // all - none is so wide now - is laid on the floor beside it, not lost; returns how many pieces went there. Beside it, round it a
+  // step off, its sides first: laid at its middle they lay in and on the crate, and a press there took them up in place of opening the box)
   const SIDE = [0, Math.PI, 0.5, Math.PI - 0.5, -0.5, Math.PI + 0.5, Math.PI / 2, -Math.PI / 2];
   function putInBox(b, it) {
-    let left = IV.put(b.cont, it);
-    while (left > 0 && b.cont.rows < BOX_MAX_ROWS) { b.cont.rows++; left = IV.put(b.cont, it); }
+    let left = IV.put(b.cont, it), kept = b.cont.rows, idle = 0;
+    while (left > 0 && idle < 10) { b.cont.rows++; const l = IV.put(b.cont, it); if (l < left) { kept = b.cont.rows; idle = 0; } else idle++; left = l; }
+    b.cont.rows = kept;
     if (left > 0) {
       const k = b.aside = (b.aside || 0) + 1, a = SIDE[(k - 1) % SIDE.length], r = 1.3 + 0.4 * (Math.floor((k - 1) / SIDE.length) % 3);
       IV.dropToGround(it, b.pos.clone().add(V(Math.cos(a) * r, 0, Math.sin(a) * r)));
@@ -319,7 +320,7 @@
     }
     return 0;
   }
-  function boxFull(n) { if (n > 0) G.ui.toastSmall(`📦 門のそばの箱がいっぱい — ${n}点を箱の横に置いた`); }
+  function boxFull(n) { if (n > 0) G.ui.toastSmall(`📦 門のそばの箱に入らない — ${n}点を箱の横に置いた`); }
   // by the gates (the middle one), on level open floor clear of the stall that comes after the clear; else where you stand
   function place() {
     const w = G.world, P = G.player, ex = w.exit, taken = H.boxes.map((b) => [b.pos.x, b.pos.z]);

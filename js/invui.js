@@ -491,8 +491,33 @@
     t.innerHTML = h;
     const s = t.content.firstElementChild; s._sec = {};
     s.querySelectorAll('[data-p]').forEach((n) => { s._sec[n.dataset.p] = n; n.removeAttribute('data-p'); });
+    if (s._sec.cont) s._sec.cont.addEventListener('scroll', contScrolled, { passive: true });
     return s;
   }
+  // the frame of what is searched: a height and a scroll bar only when it is taller than the screen (a box grown past it); back at its
+  // top for another box or chest, kept where it was while the same one stays open (a thing taken, a drop: no jump to the top)
+  function contFrame(el, C, cvh) {
+    const mh = cvh ? cvh + 'px' : '', who = IV.openSrc || C;
+    if (el._mh !== mh) { el._mh = mh; el.style.maxHeight = mh; el.classList.toggle('iv-scroll', !!mh); }
+    if (el._who !== who) { el._who = who; el.scrollTop = 0; }
+  }
+  // scrolled with a thing held (the wheel, the edge): where it would go is read again under the pointer; a hover card is put away
+  function contScrolled() { if (drag) moveGhost(drag.x, drag.y); else hideTip(); }
+  // a thing held near the top or bottom edge of a scrolling box: the box moves under it, faster the nearer the edge
+  let edgeRaf = 0, edgeT = 0;
+  function edgeScroll(t) {
+    edgeRaf = 0;
+    const b = drag && scr && scr._sec.cont;
+    if (!b || !b.classList.contains('iv-scroll') || !b.isConnected) return;
+    const r = b.getBoundingClientRect(), x = drag.x, y = drag.y, E = Math.max(24, CCS * 0.8);
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return;
+    const v = y < r.top + E ? -(r.top + E - y) / E : y > r.bottom - E ? (y - (r.bottom - E)) / E : 0;
+    if (!v) return;
+    const dt = edgeT ? Math.min(0.05, (t - edgeT) / 1000) : 1 / 60; edgeT = t;
+    b.scrollTop += v * CCS * 9 * dt; // (at the very edge about nine rows a second)
+    edgeRaf = requestAnimationFrame(edgeScroll);
+  }
+  function edgeWatch() { if (!edgeRaf && drag) { edgeT = 0; edgeRaf = requestAnimationFrame(edgeScroll); } }
   function patch(el, html) { if (el && el._h !== html) { G.ui.morph(el, html); el._h = html; } }
   function setAttr(el, k, v) { if (el.getAttribute(k) !== v) el.setAttribute(k, v); }
   // listeners go on the cells once: a patch keeps the cells that did not change (with theirs) and brings in new ones without
@@ -527,6 +552,9 @@
   }
   // the sizes, read from the window (1920x1080 = 1.0; a phone held sideways: 844x390 = 1.0). u is one design pixel; the cells are whole pixels
   let LY = null, cardOff = false;
+  // (what is searched is sized as for its first VIEW_ROWS rows at most - the box by the gates grows without a top: past those its
+  // cells do not shrink, it scrolls; SBW: the room its scroll bar takes beside the cells)
+  const VIEW_ROWS = 6, SBW = 16;
   function layout(loot, C, MB) {
     const W = innerWidth, H = innerHeight;
     if (MB) {
@@ -541,8 +569,13 @@
       const M = BC * cs + 20 * u, side = W - 2 * mx - g - M;
       const pcs = Math.max(18, Math.round(cs * 0.72));
       let ccs = cs;
-      if (loot) ccs = Math.max(14, Math.floor(Math.min(cs, (side - 16 * u) / C.cols, (bodyH - 58 * u - 26 * u - 74 * u) / C.rows)));
-      return { u, mx, g, bodyY, bodyH, M, L: 0, Rw: side, cs, pcs, ccs, cardH: loot ? bodyH - 58 * u - 26 * u - C.rows * ccs - 24 * u : 0 };
+      let cvh = 0, room = 0;
+      if (loot) {
+        ccs = Math.max(14, Math.floor(Math.min(cs, (side - 16 * u) / C.cols, (bodyH - 58 * u - 26 * u - 74 * u) / Math.min(C.rows, VIEW_ROWS))));
+        room = bodyH - 58 * u - 26 * u - 24 * u;
+        if (C.rows * ccs > room) { cvh = Math.floor(room); ccs = Math.max(14, Math.min(ccs, Math.floor((side - 16 * u - SBW) / C.cols))); }
+      }
+      return { u, mx, g, bodyY, bodyH, M, L: 0, Rw: side, cs, pcs, ccs, cvh, cardH: loot ? bodyH - 58 * u - 26 * u - (cvh || C.rows * ccs) - 24 * u : 0 };
     }
     const u = Math.max(0.5, Math.min(1.6, Math.min(W / 1920, H / 1080)));
     const mx = 28 * u, g = 20 * u, bodyY = 90 * u, bodyH = H - bodyY - 48 * u;
@@ -550,16 +583,20 @@
     const Rw = loot ? Math.max(372 * u, W - 2 * mx - 2 * g - L - 1080 * u) : 372 * u;
     const M = W - 2 * mx - 2 * g - L - Rw;
     const cs = Math.max(20, Math.floor(Math.min((M - 44 * u) / P.bag.cols, (bodyH - 390 * u) / (Math.max(6, P.bag.rows) + 1))));
-    let ccs = cs, cardH = 0;
+    let ccs = cs, cardH = 0, cvh = 0;
     if (loot) {
-      ccs = Math.max(16, Math.floor(Math.min(cs, (Rw - 44 * u) / C.cols, (bodyH - 84 * u - 240 * u) / C.rows)));
-      // (a tall box - the haul box grown to 12 rows: the card under it would leave its cells small; the box takes the height, the card
-      // gives way to the hover cards)
-      const full = Math.max(16, Math.floor(Math.min(cs, (Rw - 44 * u) / C.cols, (bodyH - 84 * u - 24 * u) / C.rows)));
+      const R0 = Math.min(C.rows, VIEW_ROWS);
+      ccs = Math.max(16, Math.floor(Math.min(cs, (Rw - 44 * u) / C.cols, (bodyH - 84 * u - 240 * u) / R0)));
+      // (a tall box - the haul box grown past its first rows: the card under it would leave its cells small; the box takes the height,
+      // the card gives way to the hover cards)
+      const full = Math.max(16, Math.floor(Math.min(cs, (Rw - 44 * u) / C.cols, (bodyH - 84 * u - 24 * u) / R0)));
       if (ccs < full * 0.85) ccs = full;
-      cardH = bodyH - 84 * u - C.rows * ccs - 24 * u;
+      // (taller than the whole height at that size: the cells keep it and the box scrolls in its own frame, the bar beside the cells)
+      const room = bodyH - 84 * u - 24 * u;
+      if (C.rows * ccs > room) { cvh = Math.floor(room); ccs = Math.max(16, Math.min(ccs, Math.floor((Rw - 44 * u - SBW) / C.cols))); }
+      cardH = bodyH - 84 * u - (cvh || C.rows * ccs) - 24 * u;
     }
-    return { u, mx, g, bodyY, bodyH, M, L, Rw, cs, pcs: cs, ccs, cardH };
+    return { u, mx, g, bodyY, bodyH, M, L, Rw, cs, pcs: cs, ccs, cvh, cardH };
   }
   function render() {
     if (!root || (!shown && !warming && !bgRender && !ghosting)) return;
@@ -605,6 +642,7 @@
         if (sec.sums) patch(sec.sums, sums(def, st, true));
         patch(sec.conth, `<div class="iv-hd"><span class="en">${C.kind === 'corpse' ? 'REMAINS' : C.kind === 'chest' ? 'CHEST' : 'BOX'}</span><span class="jp">${C.kind === 'corpse' ? U.esc(C.name) + 'の亡骸' : U.esc(C.name)}</span></div>${UIV.viewOnly ? '' : '<button class="btn small iv-all" id="iv-all">すべて取る</button>'}`);
         patch(sec.cont, gridEl(C, 'cont', CCS));
+        contFrame(sec.cont, C, ly.cvh);
       } else if (MB) {
         patch(sec.arm, SLOT_ORDER.map((k) => eqBox(SL[k])).join(''));
         patch(sec.skill, skillBoxes());
@@ -1203,7 +1241,7 @@
   // (only the finger that carries: another one already on the glass - put down before this press - lifting or sliding let the thing go
   // where that finger was, or pulled it there. The phone's long press lets go by a made-up release of its own: __m2, mobile.js)
   const ownPtr = (e) => !drag || drag.pid === undefined || e.pointerId === drag.pid || !!e.__m2;
-  const onMove = (e) => { if (drag && ownPtr(e)) moveGhost(e.clientX, e.clientY); };
+  const onMove = (e) => { if (drag && ownPtr(e)) { moveGhost(e.clientX, e.clientY); edgeWatch(); } };
   const onUp = (e) => { if (ownPtr(e)) endDrag(target(e.clientX, e.clientY)); };
   function endDrag(t) {
     window.removeEventListener('pointermove', onMove);

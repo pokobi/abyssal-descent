@@ -1509,6 +1509,8 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 .iv-conthead .iv-hd .en { color: #ffe2a0; }
 #inv-ui .iv-all { flex: none; font-size: calc(var(--u) * 15); padding: 0.3em 1em; }
 .iv-contbody { flex: none; display: flex; justify-content: center; }
+/* (a box taller than the screen - the one by the gates grows without a top: it scrolls in its own frame, the bar just beside its cells) */
+.iv-contbody.iv-scroll { align-self: center; align-items: flex-start; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
 .iv-contp .iv-card { flex: 1 1 0; }
 .iv-contp .ivc { gap: calc(var(--u) * 10); padding: calc(var(--u) * 16) calc(var(--u) * 18); }
 .iv-contp .ivc-ic { width: calc(var(--u) * 80); height: calc(var(--u) * 80); font-size: calc(var(--u) * 48); }

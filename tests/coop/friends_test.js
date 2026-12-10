@@ -6,8 +6,11 @@
 // then let in), a friend's friend vouched for by the friend in the room; the people met kept to ask later; a run under way joined by a
 // friend's friend, with the run's state (the gates seen, the enrage, the count of runs once); back after a reload with what it had a moment
 // before (coins, the free reroll spent); and a friend's solo run joined from the next area on.
+// A friend's own page (friendrec.js): opened from its card and back; what each says of itself, come and shown (and its part not shown
+// before it has come); a record of the first form shown as 以前の記録; a run cleared together counted by its difficulty, the latest runs;
+// a friend removed takes its record with it.
 // Players of their own in one browser (?fid=), on the local test line (cdp.js). Sound off.
-//   COOP_PORT=n node tests/coop/friends_test.js            COOP_SHOTS=<folder>: pictures saved there
+//   COOP_PORT=n node tests/coop/friends_test.js            COOP_SHOTS=<folder>: pictures saved there   COOP_CDP=n: the browser's port
 const path = require('path'), fs = require('fs');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -26,7 +29,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
   window.card = (c) => { const e = document.querySelector('.fr-card[data-c="' + c + '"]'); return e ? e.textContent.replace(/\\s+/g, ' ') : ''; };
   window.err = () => (document.getElementById('cl-err') || {}).textContent || ''; 1`;
 (async () => {
-  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
+  const srv = await serve(ROOT, PORT), ch = await launch(+process.env.COOP_CDP || PORT + 1000); // (COOP_CDP: the browser's port, when PORT + 1000 is not to be used)
   const pages = [];
   const J = async (p, expr) => JSON.parse(await p.eval(`JSON.stringify((() => { ${expr} })())`));
   // a player of its own, standing in its hall, its station up
@@ -46,7 +49,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await p.send('Emulation.clearDeviceMetricsOverride'); await p.frames(2);
     console.log('     picture', name);
   };
-  const A = rc(), B = rc(), C = rc(), D = rc(), E = rc(), X = rc();
+  const A = rc(), B = rc(), C = rc(), D = rc(), E = rc(), X = rc(), Y = rc();
   try {
     // ---- names, and D and E friends already (their lists kept before either page is up) ----
     const seed = await ch.page(ORIGIN + '/css/style.css');
@@ -54,7 +57,10 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await seed.eval(`(() => { const nm = { '${A}': 'アオ', '${B}': 'ベニ', '${C}': 'クロ', '${D}': 'ダイ', '${E}': 'エン', '${X}': 'ゼン' };
       for (const k in nm) localStorage.setItem('abyss_coop_name@' + k, nm[k]);
       const f = (me, o, n) => localStorage.setItem('abyss_friends_v1@' + me, JSON.stringify({ code: me, list: [{ c: o, n, st: 'ok', at: 1 }], pol: 'open', recent: [], block: [] }));
-      f('${D}', '${E}', 'エン'); f('${E}', '${D}', 'ダイ'); return 1; })()`);
+      f('${D}', '${E}', 'エン'); f('${E}', '${D}', 'ダイ');
+      // (D: a friend never open, Y, and a record of it in the first form - runs and the deepest area only)
+      const d = JSON.parse(localStorage.getItem('abyss_friends_v1@${D}')); d.list.push({ c: '${Y}', n: 'ユウ', st: 'ok', at: 2 }); d.fr = { '${Y}': { n: 3, a: 7, r: 'x:1', t: Date.now() - 864e5 } };
+      localStorage.setItem('abyss_friends_v1@${D}', JSON.stringify(d)); return 1; })()`);
     await seed.close();
 
     // ---- 1. the code: made once, kept ----
@@ -99,6 +105,19 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await a.until(`/降下口に居る/.test(card('${B}'))`, 20000).catch(() => {});
     check(/ベニ/.test(await a.eval(`card('${B}')`)) && /降下口に居る/.test(await a.eval(`card('${B}')`)) && await a.eval(`!!document.querySelector('.fr-card[data-c="${B}"] [data-go]')`), 'A\'s list: ベニ, in its hall, a 合流する button ' + await a.eval(`card('${B}')`));
     await shot(a, 'progress_12_friends_list.png');
+    // (what each says of itself came with the asking: A's of B, B's of A)
+    await a.until(`!!(G.Coop.FriendRec.raw('${B}') || {}).i`, 20000).catch(() => {});
+    await b.until(`!!(G.Coop.FriendRec.raw('${A}') || {}).i`, 20000).catch(() => {});
+    check(await a.eval(`!!(G.Coop.FriendRec.raw('${B}') || {}).i`) && await b.eval(`!!(G.Coop.FriendRec.raw('${A}') || {}).i`), 'what each says of itself came with the asking, both ways');
+    check(await a.eval(`!!G.Coop.FriendRec.raw('${B}').fs && !!G.Coop.FriendRec.raw('${B}').so`) && await b.eval(`!!G.Coop.FriendRec.raw('${A}').fs`), 'the day they became friends kept on both sides, and when it was last seen open');
+    await a.eval(`document.querySelector('.fr-card[data-c="${B}"] .mt-tx').click(); 1`);
+    await a.until("!!document.querySelector('#fr-pv .fp-nm')", 5000).catch(() => {});
+    const pg = await J(a, `const v = document.getElementById('fr-pv'); return v ? { nm: v.querySelector('.fp-nm').textContent, st: v.querySelector('.fp-st').textContent, go: !!v.querySelector('[data-go]'), call: !!v.querySelector('[data-call]'), me: /ベニ の記録/.test(v.textContent), sig: document.querySelector('#screens .fr-wrap').dataset.sig, rm: !!document.getElementById('fr-prm'), nums: v.querySelectorAll('.fp-num').length, rows: [...v.querySelectorAll('.fp-tab tbody th')].map((e) => e.textContent) } : null;`);
+    check(pg && pg.nm === 'ベニ' && /降下口に居る/.test(pg.st) && pg.go && pg.call && pg.rm && pg.sig === 'fr-' + B, 'a card pressed: its own page - the name, what it is doing, 合流する / 呼ぶ, フレンドから消す ' + JSON.stringify(pg));
+    check(pg && pg.me && pg.nums >= 4 && pg.rows.join(',') === 'イージー,ノーマル,ハード', 'on it: the numbers, each difficulty (nothing yet: — ), and what B says of itself ' + JSON.stringify(pg && pg.rows));
+    await shot(a, 'progress_12b_friend_page.png');
+    await a.eval("document.getElementById('fr-pback').click(); 1");
+    check(await a.eval(`!!document.getElementById('fr-body') && !!document.querySelector('.fr-card[data-c="${B}"]') && document.querySelector('#screens .fr-wrap').dataset.sig === 'fr'`), '戻る: the list again');
     await a.eval('G.Coop.Friends.close(); play()');
     await b.eval(`G.Coop.Friends.call('${A}'); 1`);
     await a.until('!!note(/が呼んでいる/)', 15000).catch(() => {});
@@ -213,10 +232,37 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(rj.fp && rj.coins === left.coins && rj.free && rj.free.forge === 1, 'back in after a reload: the coins and the free reroll spent as they were a moment before ' + JSON.stringify(rj) + ' (as it went: ' + JSON.stringify(left) + ')');
     await b.eval('G.game.dev = Object.assign({}, G.game.dev, { freeze: false }); 1');
     check(rj.runs === runs0 + 1 && rj.en === 4 && JSON.stringify(rj.gs) === JSON.stringify(hs.gs), 'and the run not counted again, the enrage and the gates seen as the host has them ' + JSON.stringify([rj.runs, rj.en]));
+    // ---- a clear together: each counts it with the others there, by its difficulty ----
+    await sleep(2500);
+    await b.eval('G.game.victory(); 1');
+    for (const p of [a, c]) await p.until('G.game.won', 20000).catch(() => {});
+    await sleep(800);
+    const rb = await J(b, `const s = G.Coop.FriendRec.raw('${A}'); return s && { n: s.n, h: s.b.hard, c: s.c, e: s.h[0] && s.h[0].e, d: s.h[0] && s.h[0].d, y: s.h[0] && s.h[0].y, m: s.h[0] && s.h[0].m, o: s.h[0] && s.h[0].o, t: s.h[0] && s.h[0].t, p: s.p, line: G.Coop.FriendRec.text('${A}') };`);
+    check(rb && rb.n === 1 && rb.h && rb.h[0] === 1 && rb.h[2] === 1 && rb.h[3] > 0 && rb.c === 1 && rb.e === 'c' && rb.d === 'hard' && !!rb.y && !!rb.m && rb.o.length === 1 && rb.p > 0,
+      'B (the host) has the clear with A: one run, hard - 1 run, 1 clear, its time; the latest run: クリア, the classes of all three, the time together ' + JSON.stringify(rb));
+    check(/最深 ハード・エリア1/.test(rb && rb.line), 'the card\'s line names the difficulty of the deepest area ' + (rb && rb.line));
+    const ra = await J(a, `const s = G.Coop.FriendRec.raw('${B}'); return s && { n: s.n, h: s.b.hard, e: s.h[0] && s.h[0].e };`);
+    const rc2 = await J(c, `const s = G.Coop.FriendRec.raw('${A}'); return s && { n: s.n, h: s.b.hard, e: s.h[0] && s.h[0].e };`);
+    check(ra && ra.n === 1 && ra.h[2] === 1 && ra.e === 'c' && rc2 && rc2.n === 1 && rc2.h[2] === 1 && rc2.e === 'c', 'and the guests too (A of B, C of A, C counted once through its reload) ' + JSON.stringify([ra, rc2]));
+    await b.eval(`G.ui.clearScreen(); G.Coop.Friends.plate('${A}'); 1`); await sleep(300);
+    check(await b.eval(`/ハード1回エリア11回/.test(document.querySelector('#fr-pv .fp-tab').textContent.replace(/\\s+/g, '')) && /クリア/.test(document.querySelector('#fr-pv .fp-log').textContent)`), 'on B\'s page of A: ハード 1回 エリア1 1回, the run in the latest list');
+    await shot(b, 'progress_19b_friend_page_after_clear.png');
+    // (a friend removed: its record goes with it)
+    await c.eval(`G.Coop.Friends.remove('${A}'); 1`);
+    check(await c.eval(`!G.Coop.FriendRec.raw('${A}') && !JSON.parse(localStorage.getItem('abyss_friends_v1@${C}')).fr['${A}']`), 'a friend removed: its record gone too');
     for (const p of [a, b, c]) await p.close();
 
     // ---- 10. a friend's run alone: joined from its next area on ----
-    const d = await open(D), e = await open(E);
+    const d = await open(D);
+    await d.eval(`G.Lobby.open('bell'); 1`); await sleep(300);
+    check(/一緒に 3 回 最深 エリア7/.test(await d.eval(`card('${Y}')`)), 'a record of the first form: its line as before (no difficulty) ' + await d.eval(`card('${Y}')`));
+    await d.eval(`G.Coop.Friends.plate('${Y}'); 1`); await sleep(300);
+    const py = await J(d, `const v = document.getElementById('fr-pv'); return { old: (v.querySelector('.fp-tab tr.old') || { textContent: '' }).textContent.replace(/\\s+/g, ''), me: /ユウ の記録/.test(v.textContent), st: v.querySelector('.fp-st').textContent, n: v.querySelector('.fp-num b').textContent };`);
+    check(py.old === '以前の記録3回エリア7' && py.n === '3', 'its page: the runs under 以前の記録 (3回 エリア7), counted in the whole ' + JSON.stringify(py));
+    check(!py.me, 'what Y says of itself never came: that part is not there');
+    await shot(d, 'progress_20a_old_record.png');
+    await d.eval('G.Coop.Friends.close(); 1');
+    const e = await open(E);
     await d.eval("G.Lobby.closeUI && G.Lobby.closeUI(); G.game.startRun({ id: 'normal', lv: 0 }, null); 1");
     await d.running(null, 90000); await d.eval('G.game.dev = { god: true, speed: 1 }; play()');
     check(await d.eval('!G.Coop.live && !G.Coop.net && G.Coop.soloRun()'), 'D on a run alone: solo\'s, nothing of a room');

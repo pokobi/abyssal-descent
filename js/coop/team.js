@@ -387,7 +387,7 @@
         // (and a high clear tone the whole time, climbing as it goes: audio.js holdTone - the one on the ground hears it too)
         if (rvOn) { rvEnd = 0; rvSet(`${near.name} を起こしている`, Math.min(1, rvT / REVIVE), true); G.sfx.holdTone(Math.min(1, rvT / REVIVE)); }
         else if (!rvFlashing(dt)) rvSet(`${G.K('interact')} 長押しで ${near.name} を起こす`, 0, false);
-        if (rvT >= REVIVE) { rvT = 0; rvGo = false; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); G.sfx.holdToneEnd(true); rvFlash(`${near.name} を起こした`, 1, true); if (K.role !== 'host' || revOk(K.id, near.id)) K.send({ t: 'rv', to: near.id, n: K.name }, K.role === 'host' ? near.id : undefined); K.feed(`${U.esc(near.name)} を起こした`, true); }
+        if (rvT >= REVIVE) { rvT = 0; rvGo = false; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); G.sfx.holdToneEnd(true); rvFlash(`${near.name} を起こした`, 1, true); if (K.role !== 'host' || revOk(K.id, near.id)) { K.send({ t: 'rv', to: near.id, n: K.name, i: K.id }, K.role === 'host' ? near.id : undefined); if (K.onGaveRevive) K.onGaveRevive(near.id); } K.feed(`${U.esc(near.name)} を起こした`, true); }
       } else if (P.dead && helped && performance.now() - helped.t < 1500) {
         // (down, a teammate at it: the same bar, filling as theirs does - their word comes at each beat, and between two it is carried on
         // at the pace of holding, no further than one beat on)

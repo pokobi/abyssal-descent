@@ -203,6 +203,12 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'guide a page of the list', open: '', press: '[data-a=i1]', look: T('.gd-list li'), gone: true });
     await redraw({ name: 'friends drawn again', open: "play(); G.Coop.Friends.open(); 1", act: 'G.Coop.Friends.open(); 1', keep: '#fr-back' });
     await redraw({ name: 'friends list from the net', open: '', act: "G.Coop.Friends.repaint(); 1", keep: '#fr-body' });
+    // a friend's own page (friends.js plate): opened from its card and left by 戻る in the same frame; its record drawn again in place
+    const FRIEND = "play(); { const r = G.Coop.Friends.store(); r.list = r.list.filter((e) => e.c !== 'BM6T2CWH').concat([{ c: 'BM6T2CWH', n: 'kaji', st: 'ok', at: 1 }]); r.fr = { BM6T2CWH: { v: 2, n: 2, a: 5, b: { normal: [2, 5, 1, 900] }, c: 1 } }; } G.Coop.Friends.open(); 1";
+    await run({ name: 'friends: a card opens its page', open: FRIEND, press: '.fr-card[data-open]', look: "document.querySelector('#screens .fr-wrap').dataset.sig", gone: true, top0: true });
+    await redraw({ name: 'a friend\'s page from the net', open: '', act: "G.Coop.FriendRec.raw('BM6T2CWH').c = 3; G.Coop.Friends.repaint(); 1", keep: '#fr-pback', look: T('.fp-num b') });
+    await run({ name: 'a friend\'s page: back to the list', open: '', press: '#fr-pback', look: "document.querySelector('#screens .fr-wrap').dataset.sig", gone: true, scroll: 'none' });
+    await p.eval("G.Coop.Friends.remove('BM6T2CWH'); 1");
     await redraw({ name: 'a dialog of the shared game asked again', open: "play(); G.Coop.lobbyEl.style.display = ''; G.Coop.UI.confirm('一', '最初', 'はい', () => {}); 1", root: '#coop-lobby .lb-modal', act: "G.Coop.UI.confirm('二', '次', 'はい', () => {}); 1", keep: '[data-y]', look: T('#coop-lobby .lb-dlg-h') });
     await p.eval("G.Coop.UI.closeModal(); G.Coop.lobbyEl.style.display = 'none'; play(); 1");
 

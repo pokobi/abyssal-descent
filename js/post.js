@@ -589,7 +589,7 @@ void main(){
     try { bakeFrost(); mFin.uniforms.tFrz.value = rtFrost.texture; } catch (e) { /* (made when first frozen) */ }
     try { post(null, false, 0, true); } catch (e) { /* (a driver that will not: the frame then falls back by itself) */ }
     // (and the middle of the world's picture copied for a scope's lens (Post.frame wantPip): the first look through a 2x sight made it)
-    try { const size = Math.max(64, Math.min(512, W, H)); if (!rtPip || pipSize !== size) { if (rtPip) rtPip.dispose(); rtPip = hdr(size, size); pipSize = size; } mPip.uniforms.tScene.value = rtScene.texture; mPip.uniforms.part.value.set(size / W, size / H); draw(mPip, rtPip); } catch (e) { /* (made at the first look through a scope) */ }
+    try { const size = pipSz(); if (!rtPip || pipSize !== size) { if (rtPip) rtPip.dispose(); rtPip = hdr(size, size); pipSize = size; } mPip.uniforms.tScene.value = rtScene.texture; mPip.uniforms.part.value.set(size / W, size / H); draw(mPip, rtPip); } catch (e) { /* (made at the first look through a scope) */ }
     R.setRenderTarget(prev);
   };
   let pipTex = null;
@@ -627,6 +627,7 @@ void main(){
     u.projInv.value.copy(camera.projectionMatrixInverse);
   }
   const curVP = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), invVP = new THREE.Matrix4(), mbP = new THREE.Vector3(), mbLast = new THREE.Vector3(); let mbHas = false, mbT = 0;
+  const pipSz = () => (G.weapons && G.weapons.pipSize ? G.weapons.pipSize(W, H) : Math.max(64, Math.min(512, W, H))); // (as many pixels as the lens covers: weapons.js)
   Post.pipTexture = function () { return pipTex; };
   function post(camera, gunOn, time, warming) {
     const s = Post.set, depth = rtScene.depthTexture;
@@ -692,7 +693,7 @@ void main(){
     pipTex = null;
     Post.lens.on = false;   // (put again by weapons.js render while a scope's lens is drawn)
     if (wantPip) {
-      const size = Math.max(64, Math.min(512, W, H));
+      const size = pipSz();
       if (!rtPip || pipSize !== size) { if (rtPip) rtPip.dispose(); rtPip = hdr(size, size); pipSize = size; }
       mPip.uniforms.tScene.value = rtScene.texture; mPip.uniforms.part.value.set(size / W, size / H); draw(mPip, rtPip); pipTex = rtPip.texture;
     }

@@ -92,7 +92,7 @@
   // the lens covers this much of the screen height while aiming (0.92 once: it took most of the view - pokobi, 2026-12-01): each scope
   // has its own, more the stronger it is (optics.js O.LENS_Q; 0.6 for one that names none). The reticle keeps its size on the screen as it
   // was drawn for 0.92 (q = g * uRK), so its marks keep their meaning in the magnified picture
-  const LENS_Q = 0.6, lensQ = () => (model && model.lensQ) || LENS_Q;
+  const LENS_Q = 0.6, LENS_QMAX = 0.8, lensQ = () => Math.min(LENS_QMAX, (model && model.lensQ) || LENS_Q);
   const VM_T = Math.tan(25 * Math.PI / 180); // (the view model's camera is 50° tall while aiming)
   const PIP_FRAG = `
     uniform sampler2D tMap; uniform float uLive; uniform float uCrop; uniform float uKind; uniform float uRK; varying vec2 vUv;
@@ -149,12 +149,11 @@
     }
     return pip.mat;
   };
-  // how much the whole screen zooms while aiming through a scope: the rest of the magnification happens inside the lens
-  W.camZoom = function () {
-    const s = W.curStats; if (!s) return 1;
-    if (!(model && model.pip)) return W.adsZoom();
-    return 1 + (Math.min(2.4, Math.max(1, Math.sqrt(s.zoom))) - 1) * W.adsT;
-  };
+  // how much the whole screen zooms while aiming: all of the sight's power, with a scope as with any other sight - the lens is a window
+  // onto the same picture (it magnified further than the world round it once, and the two did not fit together: pokobi, 2026-12-11)
+  W.camZoom = function () { return W.adsZoom(); };
+  // the middle of the frame kept for the lens: as many pixels as the largest lens covers, so that it shows them one to one (post.js too)
+  W.pipSize = (w, h) => Math.max(64, Math.min(w | 0, h | 0, Math.ceil(LENS_QMAX * h) + 2));
 
   // ---------------- viewmodel ----------------
   W.init = function (renderer) {
@@ -2067,7 +2066,7 @@
   W.render = function (renderer) {
     if (!vmScene) return;
     if (pip && pip.on) {
-      const sz = renderer.getDrawingBufferSize(pip.v2), size = Math.max(64, Math.min(512, sz.x | 0, sz.y | 0));
+      const sz = renderer.getDrawingBufferSize(pip.v2), size = W.pipSize(sz.x, sz.y);
       // (with the frame's passes on, post.js hands over the middle of the world's picture; else it is copied off the screen here)
       const pt = G.Post && G.Post.active ? G.Post.pipTexture() : null;
       if (pt) pip.mat.uniforms.tMap.value = pt;
@@ -2079,9 +2078,8 @@
         pip.mat.uniforms.tMap.value = pip.tex;
         renderer.copyFramebufferToTexture(pip.v2b.set(Math.floor((sz.x - size) / 2), Math.floor((sz.y - size) / 2)), pip.tex);
       }
-      // what part of the frame the lens shows: it must end up s.zoom times the hip-fire scale, and the screen is already zoomed by camZoom
-      const s = W.curStats, zc = Math.max(1, (P.baseV || 60) / Math.max(1, G.camera.fov)), zl = Math.max(1, (s ? s.zoom : 4) / zc);
-      pip.mat.uniforms.uCrop.value = Math.min(1, Math.max(0.04, (lensQ() / zl) * sz.y / size));
+      // what part of the kept middle the lens shows: just what is behind it on the screen (the screen itself carries the scope's power: camZoom)
+      pip.mat.uniforms.uCrop.value = Math.min(1, Math.max(0.04, lensQ() * sz.y / size));
     }
     vmCam.fov = 58 - W.adsT * 8;
     vmCam.updateProjectionMatrix();
@@ -2091,7 +2089,7 @@
       const L = model.pipLens, a = pip.v3a || (pip.v3a = new THREE.Vector3()), b = pip.v3b || (pip.v3b = new THREE.Vector3());
       L.updateWorldMatrix(true, false); vmCam.updateMatrixWorld();
       a.setFromMatrixPosition(L.matrixWorld).project(vmCam); b.set(0, model.lensR || 0.028, 0).applyMatrix4(L.matrixWorld).project(vmCam);
-      const sz = pip.v2, size = Math.max(64, Math.min(512, sz.x | 0, sz.y | 0)), asp = sz.x / Math.max(1, sz.y), k = 0.5 * pip.mat.uniforms.uCrop.value * size;
+      const sz = pip.v2, size = W.pipSize(sz.x, sz.y), asp = sz.x / Math.max(1, sz.y), k = 0.5 * pip.mat.uniforms.uCrop.value * size;
       const PL = G.Post.lens; PL.on = true; PL.x = a.x * 0.5 + 0.5; PL.y = a.y * 0.5 + 0.5; PL.r = Math.max(1e-4, Math.hypot((b.x - a.x) * 0.5 * asp, (b.y - a.y) * 0.5));
       PL.kx = k / Math.max(1, sz.x); PL.ky = k / Math.max(1, sz.y);
     }

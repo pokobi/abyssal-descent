@@ -120,7 +120,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     const aim = async (optic) => { await vm(optic); return p.eval("(() => { const W = G.weapons; W.adsT = 1; W.curStats = G.weapons.stats(G.player.weapons[0]); return Math.round(W.adsZoom() * 100) / 100 + ':' + Math.round(W.camZoom() * 100) / 100; })()"); };
     const aBare = await aim(null), aX2 = await aim('o_x2'), a8 = await aim('o_8x');
     console.log(`      aim (ads:cam): bare ${aBare}, 2x ${aX2}, 8x ${a8}`);
-    check(aBare === '1.6:1.6' && aX2 === '2:1.41' && a8 === '8:8', 'fully aimed: 1.6x bare; the 2x zooms the screen a little and its lens the rest; the 8x zooms the whole screen');
+    check(aBare === '1.6:1.6' && aX2 === '2:2' && a8 === '8:8', 'fully aimed: 1.6x bare; the 2x and the 8x zoom the whole screen by their power (the lens is a window onto it)');
     // ---- 疾風の銃床: a heavy gun is carried as lightly as the plain knife, aiming does not slow it, moving and the air add no spread
     {
       const g = JSON.parse(await p.eval(`(() => { const W = G.weapons, P = G.player; const mk = (att) => { const w = W.make('l_bulwark'); w.atts = att ? { stock: 'k_gale' } : {}; w.ver = (w.ver || 0) + 1; return w; };

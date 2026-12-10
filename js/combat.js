@@ -1179,6 +1179,8 @@
       return false;
     function remove(p) { const j = C.projectiles.indexOf(p); if (j < 0) return true; releaseMesh(p.mesh); C.projectiles.splice(j, 1); if (p.onEnd) p.onEnd(p); return true; }
   }
+  // a round taken out of the air where it is, nothing set off by it (時止め's 止まった弾: ultimates.js)
+  C.dropProjectile = function (p) { const j = C.projectiles.indexOf(p); if (j < 0) return; if (p.vis) visEnd(p); releaseMesh(p.mesh); C.projectiles.splice(j, 1); if (p.onEnd) p.onEnd(p); };
   // a pointed shot stuck in a wall: its drawing drawn back along its own length (NOSE_FWD), the point in and the shaft out. Only the drawing
   function stickBack(p) {
     const k = p.headFwd ? NOSE_FWD[p.mesh.userData.kind] : 0;

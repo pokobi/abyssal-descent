@@ -1114,7 +1114,9 @@
     if (G.sfx.gunPrep) G.sfx.gunPrep(); // (the shots of the guns now in hand made ahead, in spare time: audio.js)
     if (model.pip) { const u = W.pipMaterial().uniforms; u.uKind.value = model.pipKind || 0; u.uRK.value = lensQ() / 0.92; } // (the reticle of this scope, at this scope's size on the screen)
     if (W.melee) W.melee.show(false);
-    W.switchT = immediate ? 0 : 0.35;
+    // (how long the new one takes to come up: a skill may make it quicker, 無限兵装's 持ち替え無用 - ultimates.js W.switchK)
+    W.switchMax = 0.35 * (W.switchK ? W.switchK() : 1);
+    W.switchT = immediate ? 0 : W.switchMax;
     W.adsT = 0;
     W.dirty = true;
     if (w.reloading && G.sfx.reloadStop) G.sfx.reloadStop(); // (a reload left under way: its sound stops with it)
@@ -1621,6 +1623,8 @@
     return fwd.clone().addScaledVector(right, Math.cos(th) * r).addScaledVector(u2, Math.sin(th) * r).normalize();
   }
   W.coneDir = coneDir;
+  // a round that bursts where it strikes (s.burst: { r, k } - k of the round's damage within r; 無限兵装's 爆ぜる弾, ultimates.js)
+  const burstAt = (pt, s, fall) => G.combat.explode(pt, s.burst.r, s.dmg * s.burst.k * (fall || 1), { src: 'explosion', small: true, proc: true, color: 0xff9a40 });
   // 魂喰らいの弾: what this arm has taken so far (half of it carries into a new area)
   const soulOf = (w) => { if (w.soulArea !== G.game.area) { w.soul = (w.soul || 0) / 2; w.soulArea = G.game.area; } return w.soul || 0; };
   // a sure crit, whatever kind of round it is: the first hit out of 隠密 (with its own multiplier), 月影 / 魔弾の引鉄, 神の眼 (aimed, on the head), 急所穿ち
@@ -1667,6 +1671,7 @@
       G.combat.damageEnemy(h.e, dmg, info);
       if (s.focusShot && G.Classes) G.Classes.focusHit(h.e, info, s); // the gauge back on a head, 一発入魂's rounds (狙撃手)
       if (s.beam) { G.fx.sparks(hp, null, 12, 0x9fd4ff, 8); G.fx.flash(hp, 0x9fd4ff, 30, 0.12, 6); }
+      if (s.burst) burstAt(hp, s, fall); // (a round of 無限兵装's 爆ぜる弾: ultimates.js)
       if (s.explo || w.def.trait === 'explosiveRounds') G.combat.explode(hp, w.def.trait === 'explosiveRounds' ? Math.max(1.6, w.def.tp.r) : 1.6, s.dmg * (w.def.trait === 'explosiveRounds' ? Math.max(0.6, w.def.tp.k) : 0.6) * fall, { src: 'explosion', small: true, proc: true });
       if (w.def.trait === 'chainHit' && Math.random() < w.def.tp.p) { G.combat.chain(h.e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(h.e.centerPos()); }
       if (s.chain) { G.combat.chain(h.e, s.chain, s.dmg * 0.6, 8, { src: 'bullet', proc: true, elem: 'shock', elemChance: 0.3 }); if (Math.random() < 0.35) G.fx.strike(h.e.centerPos()); }
@@ -1703,13 +1708,14 @@
       if (G.sfx.focusBeam) G.sfx.focusBeam();
     } else if (muzzle && (pellets <= 1 || Math.random() < 0.35)) {
       const wel = G.Elem.wEl(w);
-      const col = s.goldShot ? 0xffd040 : wel ? G.Elem.BY[wel].hex : s.elem === 'fire' ? 0xffa060 : s.elem === 'frost' ? 0xbfe8ff : s.elem === 'shock' || s.sound === 'tesla' ? 0xe0e8ff : s.elem === 'poison' ? 0xb0e070 : 0xffd8a0;
+      const col = s.goldShot ? 0xffd040 : s.burst ? 0xff9a40 : wel ? G.Elem.BY[wel].hex : s.elem === 'fire' ? 0xffa060 : s.elem === 'frost' ? 0xbfe8ff : s.elem === 'shock' || s.sound === 'tesla' ? 0xe0e8ff : s.elem === 'poison' ? 0xb0e070 : 0xffd8a0;
       if (s.sound === 'tesla') G.fx.lightning(muzzle, end, 0xd8e4ff);
       else if (s.sound === 'rail') { G.fx.beam(muzzle, end, 0xa0c8ff, 0.06, 0.4); G.fx.beam(muzzle, end, 0xffffff, 0.02, 0.25); }
       else { G.fx.tracer(muzzle, end, col, pellets > 1 ? 0.012 : 0.02, 0.05); if (wel) G.fx.tracer(muzzle, end, col, pellets > 1 ? 0.03 : 0.05, 0.08); } // (an element: a wider glow of its colour around the shot)
     }
     if (!stopped && wh) {
       const surf = wh.c.surf;
+      if (s.burst && depth === 0) burstAt(wh.point.clone().addScaledVector(wh.normal, 0.15), s, 1);
       if (wh.c.dest) G.combat.damageDestructible(wh.c.dest, s.dmg, wh.point);
       if (wh.c.gim && G.Gim) G.Gim.hit(wh.c.gim, s.dmg, 'bullet', wh.point, dir);
       if (G.bosses.active && G.bosses.active.onWorldHit) G.bosses.active.onWorldHit(wh);
@@ -1775,6 +1781,7 @@
       if (w.def.trait === 'chainHit') hits.push((e) => { if (Math.random() < w.def.tp.p) { G.combat.chain(e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(e.centerPos()); } }); // 連鎖雷 (雷霆弩)
       if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // 魔弾の引鉄
       if (s.focusShot && G.Classes) hits.push((e, hp, info) => G.Classes.focusHit(e, info, s)); // 狙撃手: the gauge back on a head
+      if (s.burst) hits.push((e, hp) => burstAt(hp, s, 1)); // (無限兵装's 爆ぜる弾)
     }
     if (hits.length) base.onHitEnemy = (e, hp, info) => { for (const f of hits) f(e, hp, info); };
     const p = G.combat.spawnProjectile(base);
@@ -1958,7 +1965,7 @@
     }
     if (model.barrels) model.barrels.rotation.z = anim.spinA;
     // switch
-    if (W.switchT > 0) { const k = W.switchT / 0.35; p.y -= 0.25 * k; rx -= 0.6 * k; }
+    if (W.switchT > 0) { const k = Math.min(1, W.switchT / (W.switchMax || 0.35)); p.y -= 0.25 * k; rx -= 0.6 * k; }
     // melee
     if (anim.melee > 0) { const k = Math.sin((1 - anim.melee / 0.42) * Math.PI); p.z -= 0.12 * k; p.x -= 0.08 * k; ry += 0.5 * k; rz -= 0.4 * k; }
     // item in use: weapon dips out of the way

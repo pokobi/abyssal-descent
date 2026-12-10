@@ -232,7 +232,7 @@
     // rusty sword + optional shield
     const blade = mesh(arms[1].hand, PG.box, M.sec, 0.03, 0.06, 0.75, 0, 0, 0.35);
     mesh(arms[1].hand, PG.box, M.sec, 0.16, 0.03, 0.03, 0, 0, 0.0);
-    if (!opts.ally && Math.random() < 0.5) mesh(arms[0].hand, PG.cyl, M.sec, 0.25, 0.04, 0.25, 0, 0, 0.05, Math.PI / 2);
+    if (opts.shield || (!opts.ally && Math.random() < 0.5)) mesh(arms[0].hand, PG.cyl, M.sec, 0.25, 0.04, 0.25, 0, 0, 0.05, Math.PI / 2); // (an ally's: 亡者の軍勢's 盾持ち)
     const L = [leg(hips, M, -0.12, -0.04, 0, 0.92, 0.06), leg(hips, M, 0.12, -0.04, 0, 0.92, 0.06)];
     return {
       J: { spine, head, arms, L }, h: 1.85, r: 0.38,
@@ -973,7 +973,7 @@
     const m = B[def.plan](inner, M, opts, def);
     // (the blocks hung on each joint melted into one surface: gfx.js. Only with the full look on: it costs a moment at a body's first making)
     // (the kind named: a second body of it takes the first one's melting as it was found, gfx.js recipes)
-    if (G.GFX && G.GFX.fuse && G.Post && G.Post.active) { try { G.GFX.fuse(inner, m, M, def.plan, { recipe: (def.id || def.plan) + (opts.ally ? '|ally' : '') }); } catch (e) { /* the body stays as it was built */ } }
+    if (G.GFX && G.GFX.fuse && G.Post && G.Post.active) { try { G.GFX.fuse(inner, m, M, def.plan, { recipe: (def.id || def.plan) + (opts.ally ? '|ally' : '') + (opts.shield ? '|shield' : '') }); } catch (e) { /* the body stays as it was built */ } }
     addOrnaments(m, def, M);
     const s = def.size * (opts.scale || 1);
     inner.scale.setScalar(s);
@@ -1258,6 +1258,8 @@
       // 不屈の城塞 draws every foe within 15 m to you (over a decoy or the mercenary)
       const taunted = P.temps && P.temps.has('ult_bastion') && !P.dead && this.pos.distanceTo(P.pos) < 15;
       if (d && !taunted && d.pos.distanceTo(this.pos) < 40) return { pos: d.pos, eye: V(d.pos.x, d.pos.y + 1.4, d.pos.z), vel: V(), invisible: false, isPlayer: false, decoy: d };
+      // a summoned ally that draws the foes round it (亡者の軍勢's 盾持ち: ultimates.js C.tauntOf)
+      { const tn = !taunted && C.tauntOf ? C.tauntOf(this) : null; if (tn) return tn; }
       // the mercenary draws aggro like you do: every foe goes for whichever of you is nearer
       // (a little hysteresis so it doesn't flip back and forth between two equally distant targets)
       const mc = G.Rooms2 && G.Rooms2.mercAlly;

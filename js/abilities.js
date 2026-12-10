@@ -1025,10 +1025,15 @@
   };
 
   // ---------------- ally skeletons ----------------
-  A.summonSkeleton = function (pos, dur, dmg, boom) {
+  // o (亡者の軍勢's upgrades, ultimates.js): { bow (a hooded one with a longbow, shooting from afar), shield (a shield on its arm; the
+  // drawing of the foes is C.tauntOf), poison (its blows poison), focus() (the foe it is to go for first, null: the nearest), focusK (its
+  // damage on that one) }. Returns the ally ({ ent, bow, ... }: what the upgrades read)
+  const BOW = { range: 20, near: 6, cd: 1.2, speed: 60 };
+  A.summonSkeleton = function (pos, dur, dmg, boom, o) {
     const sk = C.curSk;
-    const def = G.ENEMY_BY_ID.skeleton_bone;
-    const m = G.enemies.buildModel(def, { ally: true });
+    o = o || {};
+    const def = o.bow ? G.ENEMY_BY_ID.ff_archer || G.ENEMY_BY_ID.skeleton_bone : G.ENEMY_BY_ID.skeleton_bone;
+    const m = G.enemies.buildModel(def, { ally: true, shield: !!o.shield && !o.bow });
     { const fl = G.world.floorBelow(pos.x, pos.y + 1.5, pos.z); if (fl > -50) pos.y = fl; }
     m.group.position.copy(pos);
     G.scene.add(m.group);
@@ -1036,18 +1041,42 @@
     G.vfx.area(pos.clone(), 1.3, 'dark', 1.5, { col: [0x2a2028, 0x6a5a68] }); G.vfx.spikes([pos.clone()], { kind: 'bone', r: 1.4, h: 0.8, n: 5, dur: 0.45 });
     G.fx.smoke(pos.clone().add(V(0, 0.3, 0)), 8, 1, 0x3a2a4a, 1, 1);
     const ent = { pos: pos.clone(), vel: V(), yaw: 0, radius: 0.4, height: 1.8, def, anim: m, cd: 0, walk: 0, atk: 0 };
-    C.addAlly({
-      t: dur,
+    let seekT = 0;
+    // one blow on e (an arrow loosed at him for a bowman): the foe pointed out takes more of it; poison on it with 骨の毒
+    const blow = (e) => {
+      const k = o.focusK && o.focus && o.focus() === e ? o.focusK : 1;
+      const info = { src: 'ally', sk, noMarker: true };
+      if (o.poison) { info.elem = 'poison'; info.elemChance = 1; }
+      if (o.bow) {
+        const from = ent.pos.clone().add(V(0, 1.5, 0)), dir = e.centerPos().sub(from).normalize();
+        C.spawnProjectile({ kind: 'arrow', pos: from.clone().addScaledVector(dir, 0.6), vel: dir.multiplyScalar(BOW.speed), grav: 2, owner: 'player', dmg: dmg * k, radius: 0.12, info });
+        G.sfx.launcher('crossbow');
+        return;
+      }
+      info.pos = e.centerPos(); C.damageEnemy(e, dmg * k, info); G.sfx.melee(true);
+      if (o.poison) G.fx.sparks(info.pos, null, 6, 0x8ad040, 3);
+    };
+    return C.addAlly({
+      t: dur, ent, bow: !!o.bow, shield: !!o.shield && !o.bow,
       info() { return { icon: '💀', name: '骸骨の従者', t: this.t, tMax: dur }; },
       update(dt) {
-        ent.cd -= dt;
-        const e = G.enemies.nearest(ent.pos, 30);
+        ent.cd -= dt; seekT -= dt;
+        const f = o.focus ? o.focus() : null;
+        const e = f && f.alive && f.pos.distanceTo(ent.pos) < 30 ? f : G.enemies.nearest(ent.pos, 30);
         let moving = false;
         if (e) {
           const to = e.pos.clone().sub(ent.pos); to.y = 0; const l = to.length();
           ent.yaw = Math.atan2(to.x, to.z);
-          if (l > e.radius + 1.2) { G.enemies.groundMove(ent, to.x / l, to.z / l, 5.5, dt); moving = true; }
-          else if (ent.cd <= 0) { ent.cd = 0.9; ent.atk = 0.4; C.damageEnemy(e, dmg, { src: 'ally', sk, noMarker: true, pos: e.centerPos() }); G.sfx.melee(true); }
+          if (o.bow) {
+            // a bowman keeps off: in to BOW.range (or till it sees him), back from under BOW.near, and looses from there
+            if ((l > BOW.range || seekT > 0) && l > BOW.near) { G.enemies.groundMove(ent, to.x / l, to.z / l, 5.5, dt); moving = true; }
+            else if (l < BOW.near) { G.enemies.groundMove(ent, -to.x / l, -to.z / l, 4, dt); moving = true; }
+            if (l <= BOW.range && ent.cd <= 0) {
+              if (G.world.los(ent.pos.clone().add(V(0, 1.5, 0)), e.centerPos())) { ent.cd = BOW.cd; ent.atk = 0.4; blow(e); }
+              else { seekT = 0.8; ent.cd = 0.3; }
+            }
+          } else if (l > e.radius + 1.2) { G.enemies.groundMove(ent, to.x / l, to.z / l, 5.5, dt); moving = true; }
+          else if (ent.cd <= 0) { ent.cd = 0.9; ent.atk = 0.4; blow(e); }
         } else {
           const to = P.pos.clone().sub(ent.pos); to.y = 0; const l = to.length();
           if (l > 4) { G.enemies.groundMove(ent, to.x / l, to.z / l, 6, dt); moving = true; ent.yaw = Math.atan2(to.x, to.z); }

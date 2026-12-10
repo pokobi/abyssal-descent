@@ -456,7 +456,7 @@
   // 断罪: the left hand raised to the shoulder and closed round a lever there (the gun kept in the right), held while the sigils burn under
   // the foes, the arm shaking more and more with the strain, drawn up a last hair - and yanked down hard as the blades of light come
   // down (2.0 s), the body dropping with it
-  M('u_execution', () => ({ dur: 2.5, hit: 2.0, both: false,
+  const EXEC = () => ({ dur: 2.5, hit: 2.0, both: false,
     main: [
       { t: 0, p: [0.17, -0.34, -0.3], q: [0.6, 0.05, -0.6], f: 'relax' },
       { t: 0.22, p: [0.2, -0.06, -0.48], q: Q.hammer, f: 'clawOpen', e: 'o' },
@@ -468,7 +468,29 @@
       { t: 2.2, e: 'l' },
       { t: 2.5, p: 'grip', f: 'grip', e: 's' }],
     body: [{ t: 0 }, { t: 0.22, p: 0.02, d: -0.008 }, { t: 1.0, p: 0.025, d: -0.01, s: 0.0005 }, { t: 1.84, p: 0.035, d: -0.015, s: 0.0012 }, { t: 2.03, p: -0.06, d: 0.045, f: 0.03 }, { t: 2.2, p: -0.05, d: 0.035, f: 0.02 }, { t: 2.5 }],
-    jolt: [[2.0, 0.18]], snd: [[0, 'cl', 1], [0.05, 'sw', 0.15, 0.16], [0.48, 'cl', 1.2], [1.9, 'sw', 0.38, 0.14]] }));
+    jolt: [[2.0, 0.18]], snd: [[0, 'cl', 1], [0.05, 'sw', 0.15, 0.16], [0.48, 'cl', 1.2], [1.9, 'sw', 0.38, 0.14]] });
+  // (即決, its upgrade: the blades come down at 1.0 s - the hold on the lever before the yank half as long, the rest as it was)
+  M('u_execution', () => {
+    const mv = EXEC(), q = G.abilities && G.abilities.skm && G.abilities.skm('ult_execution').x_quick;
+    if (!q) return mv;
+    const H = mv.hit, k = 0.5, tm = (t) => (t <= H ? t * k : t - H * (1 - k));
+    const fk = (a) => a.map((o) => Object.assign({}, o, { t: tm(o.t) }));
+    return Object.assign(mv, { dur: tm(mv.dur), hit: tm(H), main: fk(mv.main), body: fk(mv.body), jolt: mv.jolt.map((j) => [tm(j[0])].concat(j.slice(1))), snd: mv.snd.map((j) => [tm(j[0])].concat(j.slice(1))) });
+  });
+  // 二度目の裁き (断罪's upgrade, ultimates.js): the left hand off the gun again, up to the lever, closed on it, a short strain - and
+  // yanked down once more as the second blades come down (0.7 s), the body dropping with it
+  M('u_execution_again', () => ({ dur: 1.25, hit: 0.7, both: false,
+    main: [
+      { t: 0, p: [0.17, -0.34, -0.3], q: [0.6, 0.05, -0.6], f: 'relax' },
+      { t: 0.2, p: [0.2, -0.06, -0.48], q: Q.hammer, f: 'clawOpen', e: 'o' },
+      { t: 0.34, p: [0.2, -0.065, -0.48], f: 'fist', e: 's' },
+      { t: 0.6, p: [0.2, -0.045, -0.472], e: 's', s: 0.0028 },
+      { t: 0.7, p: [0.19, -0.2, -0.45], q: [0.0, 0, -1.57], e: 'i' },
+      { t: 0.77, p: [0.19, -0.205, -0.448], e: 'b', s: 0.003 },
+      { t: 0.9, e: 'l' },
+      { t: 1.25, p: 'grip', f: 'grip', e: 's' }],
+    body: [{ t: 0 }, { t: 0.2, p: 0.02, d: -0.008 }, { t: 0.6, p: 0.035, d: -0.015, s: 0.0012 }, { t: 0.73, p: -0.065, d: 0.05, f: 0.032 }, { t: 0.9, p: -0.05, d: 0.035, f: 0.02 }, { t: 1.25 }],
+    jolt: [[0.7, 0.2]], snd: [[0, 'cl', 1], [0.32, 'cl', 1.2], [0.6, 'sw', 0.38, 0.14]] }));
 
   // ================================================ 支援砲撃・突破・標的指定 (ultimates.js, the block at its end)
   // 支援砲撃: a road flare in the right fist (the gun lowered), its head out above the thumb. Taken up from below and held upright before
@@ -748,7 +770,8 @@
     ult_overcharge: { m: 'u_overcharge' },    // 過充電: palms rubbed, flung apart
     ult_titan: { m: 'u_titan' },              // 巨人化: fists into the ground, rising
     ult_bladestorm: { m: 'u_bladestorm' },    // 剣の嵐: drawn from the hips, arms laid out
-    ult_execution: { m: 'u_execution' },      // 断罪: a lever yanked at 2.0 s
+    ult_execution: { m: 'u_execution' },      // 断罪: a lever yanked at 2.0 s (即決: 1.0 s)
+    ult_execution_again: { m: 'u_execution_again' }, //   二度目の裁き: yanked again
     ult_barrage: { m: 'u_flare_take', side: 'R' },          // 支援砲撃: the flare taken up and struck (then the ones below, ultimates.js)
     ult_barrage_hold: { m: 'u_flare_hold', side: 'R' },     //   held burning, low at the right
     ult_barrage_wind: { m: 'u_flare_wind', side: 'R' },     //   drawn back by the ear

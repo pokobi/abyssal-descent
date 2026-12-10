@@ -152,11 +152,11 @@ const KEY = 'abyssal_descent_save_v1';
     // ---- the common branch in a new run: the coins, the first boon; a free first shop reroll
     const c0 = await J(p, `const M = G.Meta; return { c: [M.buy({ common: 'coins' }), M.buy({ common: 'coins' }), M.buy({ common: 'coins' })], boon: M.buy({ common: 'boon' }), shop: M.buy({ common: 'freeShop' }) };`);
     check(c0.c[0] && c0.c[1] && !c0.c[2] && c0.boon && c0.shop, 'the common items bought (the coins twice, then refused)');
-    // 頑健 / 練達: three steps each, 80 / 140 / 220, a fourth refused
+    // 頑健 / 練達: three steps each, 40 / 80 / 120, a fourth refused
     const hc = await J(p, `const M = G.Meta, o = { hp: [], cd: [] };
       for (const id of ['hp', 'cd']) for (let i = 0; i < 4; i++) { const a = M.pts(), ok = M.buy({ common: id }); o[id].push(ok ? a - M.pts() : 0); }
       o.mods = M.mods(); o.steps = [M.has('hp'), M.has('cd')]; return o;`);
-    check(hc.hp.join() === '80,140,220,0' && hc.cd.join() === '80,140,220,0' && hc.steps.join() === '3,3', `頑健 and 練達 bought step by step: ${hc.hp.join('/')} and ${hc.cd.join('/')}, the fourth refused`);
+    check(hc.hp.join() === '40,80,120,0' && hc.cd.join() === '40,80,120,0' && hc.steps.join() === '3,3', `頑健 and 練達 bought step by step: ${hc.hp.join('/')} and ${hc.cd.join('/')}, the fourth refused`);
     check(hc.mods && hc.mods.maxHp === 15 && hc.mods.skillCd === 0.1 && hc.mods.ultCd === 0.1, `...together: ${JSON.stringify(hc.mods)}`);
     await p.eval("G.Classes.remember('soldier'); G.ui.clearScreen(); G.game.startRun({ id: 'normal', lv: 0 }, 1); 1");
     await p.running(null, 90000);

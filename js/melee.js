@@ -878,6 +878,7 @@
     const cleave = heavy && P.has('k_cleave');
     let range = s.range + (heavy ? 0.6 : 0) + (cleave ? 0.8 : 0);
     if (heavy && def.mcat === 'axe' && P.has('k_weaponway')) range *= 1.5; // (武器の真髄: the axe's heavy blow)
+    if (W.meleeReach) range = W.meleeReach(range, heavy, o, f, s.arc); // (a skill's longer reach, shown as it swings: 巨人化's 巨人の腕, ultimates.js)
     const arc = cleave ? -1.1 : heavy ? s.arc - 0.12 : s.arc;
     let dmg = s.dmg * (heavy ? s.heavy[0] : 1) * (1 + 0.08 * (W.devour || 0));
     if (def.trait === 'midas' && heavy && G.game.run.coins >= 50) { G.game.run.coins -= 50; dmg *= 3; G.fx.sparks(o.clone().addScaledVector(f, 1.5), null, 20, 0xffd040, 6); G.sfx.coins(5); }
@@ -975,6 +976,7 @@
       }
     }
     if (heavy && G.Classes) G.Classes.onHeavy(o, f, dmg); // 飛燕 (剣士): the heavy blow's crescent flies on
+    if (heavy && W.onHeavy) W.onHeavy(o, f, dmg); // (a skill's on a heavy blow: 巨人化's 地裂き, ultimates.js)
     G.sfx.meleeHit(hit, def.mcat, heavy);
     if (hit) {
       P.addShake(heavy ? 0.45 : 0.18);

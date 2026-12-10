@@ -128,8 +128,9 @@
       }
       case 'ult_timestop':
         G.game.slowTime(0.95, p.dur); // enemies keep 5% of their speed
-        tmp('ult_timestop', p.dur, { dmg: m.x_free ? 0.35 : 0, hpRegen: m.x_heal ? st.maxHp * 0.012 : 0 }, '⏱️', '時止め');
+        tmp('ult_timestop', p.dur, { dmg: m.x_free ? 0.35 : 0, hpRegen: m.x_heal ? st.maxHp * 0.012 : 0, moveSpeed: m.x_walk ? 0.3 : 0 }, '⏱️', '時止め');
         VX.nova(P.pos.clone(), 45, 0.7, { style: 'time', hk: 0.25 });
+        if (A.ultC) A.ultC.timestop(m, p.dur); // (its upgrades: the block below)
         G.ui.tint('chrono', p.dur); G.sfx.magic(P.pos, 'dark'); G.sfx.bell(); break;
       case 'ult_berserk':
         tmp('ult_berserk', p.dur, { dmg: 0.8 + (m.x_rage ? 0.4 : 0), fireRate: 0.4, moveSpeed: 0.2, reloadSpeed: m.x_reload ? 0.5 : 0, armor: m.x_iron ? 0.24 : 0 }, '👹', '鬼神化');
@@ -168,10 +169,15 @@
         VX.nova(P.pos.clone(), p.r, 0.3, { style: 'fire' }); VX.motes(P, 0xff8030, p.dur, 30);
         G.sfx.fire && G.sfx.fire(P.pos, true); G.fx.fireBurst(P.pos.clone(), 3); break;
       case 'ult_armory':
-        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 1.2 : 0.8, dmg: m.x_dmg ? 0.25 : 0 }, '🔫', '無限兵装'); C.refill && C.refill(1, true);
+        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 1.2 : 0.8, dmg: m.x_dmg ? 0.25 : 0, recoil: m.x_cool ? -0.5 : 0, spread: m.x_cool ? -0.5 : 0, pierce: m.x_ap ? 1 : 0 }, '🔫', '無限兵装'); C.refill && C.refill(1, true);
         VX.nova(P.pos.clone(), 3.5, 0.3, { style: 'gold', dome: false }); VX.motes(P, 0xffd060, p.dur, 14);
+        if (A.ultC) A.ultC.armory(m); // (its upgrades: the block below)
         G.sfx.mech('boltBack'); G.sfx.mech('boltFwd', 0.15); break;
-      case 'ult_legion': { const n = p.n + (m.x_more ? 5 : 0); for (let i = 0; i < n; i++) A.summonSkeleton(P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2.5, 0, Math.sin(i * 6.28 / n) * 2.5)), p.dur, sc(p.dmg), m.x_explode ? sc(150) : 0); G.sfx.monster(P.pos, 'groan', 1.1, 0.8); break; }
+      case 'ult_legion': {
+        const n = p.n + (m.x_more ? 5 : 0), L = A.ultC ? A.ultC.legion(m, p.dur, sc(p.dmg), m.x_explode ? sc(150) : 0) : null; // (its upgrades: the block below)
+        for (let i = 0; i < n; i++) { const a = A.summonSkeleton(P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2.5, 0, Math.sin(i * 6.28 / n) * 2.5)), p.dur, sc(p.dmg), m.x_explode ? sc(150) : 0, L ? L.opt() : undefined); if (L) L.add(a); }
+        G.sfx.monster(P.pos, 'groan', 1.1, 0.8); break;
+      }
       case 'ult_tsunami': {
         // a wall of water rises in front of you and rolls 30 m along your aim: each foe in its lane is hit when its leading edge reaches him
         const f = P.forward(); f.y = 0; f.normalize();
@@ -226,7 +232,8 @@
         G.sfx.zap && G.sfx.zap(P.pos); G.fx.flash(P.chestPos(), 0x80d0ff, 50, 0.3, 14); break;
       case 'ult_titan': {
         const before = st.maxHp;
-        tmp('ult_titan', p.dur, { maxHpPct: 0.8, meleeDmg: 1.5, pileDmg: 1.0, armor: m.x_iron ? 0.32 : 0.2 }, '🗿', '巨人化');
+        tmp('ult_titan', p.dur, { maxHpPct: 0.8, meleeDmg: 1.5, pileDmg: 1.0, armor: m.x_iron ? 0.32 : 0.2, moveSpeed: m.x_step ? 0.2 : 0 }, '🗿', '巨人化');
+        if (A.ultC) A.ultC.titan(m, sc); // (its upgrades: the block below)
         P.hp += Math.max(0, P.stats.maxHp - before);
         if (m.x_heal) C.heal(P.stats.maxHp * 0.09);
         if (m.x_stomp) A.auras.push({ kind: 'stomp', t: p.dur, r: 8 * (1 + m.area), dmg: sc(80), follow: true, every: 1.5, sk: id });
@@ -235,24 +242,34 @@
       }
       case 'ult_bladestorm': P.bladesT = p.dur; P.bladesDps = sc(p.dps); P.bladesUlt = true; P.bladesN = 6; P.bladesR = 3 + (m.x_wide ? 1.5 : 0) + m.area * 3; P.bladesSk = id; G.sfx.whoosh(0.8, 0.6); break;
       case 'ult_execution': {
-        // a red sigil under each foe within r; 2 s later a blade of light comes down on every one still standing
-        const list = G.enemies.inRadius(P.pos, p.r);
-        const th = m.x_thresh ? 0.3 : 0.2, k = m.x_dmg ? 1.4 : 1;
-        for (const e of list) VX.area(e.pos.clone(), 1.3, 'blood', 2.1, { follow: e, col: [0xff2040, 0xff6070] });
+        // a red sigil under each foe within r; 2 s later (即決: 1 s) a blade of light comes down on every one still standing. Its other
+        // upgrades (A.ultC, the block below): 罪の重さ (a share of what each took while marked, put on after the blade), 見せしめ (the foes
+        // round each one it fells stunned), 二度目の裁き (the same again on the ones left, 3 s on)
+        const list = G.enemies.inRadius(P.pos, p.r), X5 = A.ultC;
+        const th = m.x_thresh ? 0.3 : 0.2, k = m.x_dmg ? 1.4 : 1, wait = m.x_quick ? 1 : 2;
+        for (const e of list) VX.area(e.pos.clone(), 1.3, 'blood', wait + 0.1, { follow: e, col: [0xff2040, 0xff6070] });
         VX.nova(P.pos.clone(), p.r, 0.45, { style: 'blood', dome: false });
-        A.task(() => {
-          let kills = 0;
+        const sin = m.x_sin && X5 ? X5.watch(list) : null;
+        const strike = (first) => {
+          let kills = 0; const fell = [];
           for (const e of list) {
             if (!e.alive) continue;
             VX.pillar(e.pos.clone(), 0.7, 14, 0xff2a48, 0.3, { c2: 0xffd0d8, ground: false, speed: 9 });
             VX.slash(e.centerPos(), P.pos.clone().sub(e.pos).setY(0).normalize(), 1.6, 2.6, 0xff4060, { tilt: 0.9, dur: 0.16 });
-            if (!e.boss && e.hp < e.maxHp * th) { C.damageEnemy(e, e.hp + 1, Object.assign({ noBuffs: true }, info, { fixed: true })); kills++; continue; }
+            if (!e.boss && e.hp < e.maxHp * th) { C.damageEnemy(e, e.hp + 1, Object.assign({ noBuffs: true }, info, { fixed: true })); kills++; fell.push(e); continue; }
             C.damageEnemy(e, e.maxHp * (e.boss ? 0.06 : 0.25) * k * (1 + (st.ultDmg || 0)) * (1 + m.dmg), Object.assign({ noBuffs: true }, info, { fixed: true }));
-            if (!e.alive) kills++;
+            if (first && sin && e.alive) X5.sin(e, sin);
+            if (!e.alive) { kills++; fell.push(e); }
           }
           if (m.x_refund && kills) { C.ultReduce(3 * kills); G.ui.toastSmall(`🔁 断罪の連鎖：CT-${3 * kills}秒`); }
+          if (m.x_fear && X5) X5.fear(fell);
           G.sfx.bell(); P.addShake(0.4);
-        }, 2.0);
+        };
+        A.task(() => {
+          if (sin) X5.unwatch(sin);
+          strike(true);
+          if (m.x_again && X5) X5.again(list, strike);
+        }, wait);
         G.sfx.magic(P.pos, 'dark'); if (!list.length) G.ui.toastSmall('⚖️ 断罪すべき者がいない');
         break;
       }
@@ -317,6 +334,339 @@
     if (G.player) { G.player.leap = null; G.player.dragT = 0; }
     if (A.shadows) { for (const s of A.shadows.list) G.scene.remove(s.g); A.shadows = null; }
   };
+})();
+
+// ================================================================ 無限兵装・時止め・亡者の軍勢・巨人化・断罪: their upgrades
+// (skillaug.js UQ2, read with A.skm). castUlt above calls A.ultC as each goes off (and puts the ones that are only numbers into its own
+// temp); the rest is hooked here - a hit, a kill, a shot, a melee blow, each frame - and dropped with an area left. The places they
+// reach into: weapons.js (W.switchK, s.burst), melee.js (W.meleeReach, W.onHeavy), abilities.js (summonSkeleton's o), enemies.js
+// (C.tauntOf), combat.js (C.dropProjectile); the second yank of 断罪: castanim_ults.js u_execution_again
+(function () {
+  const A = G.abilities, U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), UP = new THREE.Vector3(0, 1, 0);
+  const W = G.weapons, VX = G.vfx, Cm = G.combat;
+  let P, C;
+  const env = () => { P = G.player; C = G.combat; };
+  const X = (A.ultC = {});
+  const now = () => G.game.time;
+  const on = (id) => !!(P && P.temps && P.temps.has(id));
+  const skm = (id) => A.skm(id);
+
+  // ---------------------------------------------------------------- 無限兵装
+  // 冷えた銃身 (recoil and spread -50%) and 鋼芯弾 (+1 pierce): in its own temp (castUlt). 持ち替え無用 (as it goes off the magazines of the
+  // other guns you carry full; while it lasts a gun comes up in SWAP.k of the time: weapons.js W.switchK), 爆ぜる弾 (every BOOM.n-th shot
+  // while it lasts a round that bursts where it strikes, a foe or the wall it stops at: BOOM.r m, BOOM.k of its damage - weapons.js
+  // s.burst, its tracer orange), 尽きぬ弾雨 (each foe killed while it lasts: STORM.t s more of it)
+  const SWAP = { k: 0.5 }, BOOM = { n: 5, r: 2.5, k: 0.5 }, STORM = { t: 0.5 };
+  let boomN = 0;
+  X.armory = function (m) {
+    env(); boomN = 0;
+    if (!m.x_swap) return;
+    let n = 0;
+    for (const w of P.weapons) {
+      if (!w || w === P.weapon || (W.isHeat && W.isHeat(w))) continue;
+      const mx = W.stats(w).mag; if (w.mag < mx) { w.mag = mx; w.magAcc = 0; n++; }
+    }
+    if (n) { G.sfx.mech('magIn', 0.12, 0.6); G.ui.toastSmall('🔄 持ち替え無用：ほかの銃も満タン'); }
+  };
+  W.switchK = () => (on('ult_armory') && skm('ult_armory').x_swap ? SWAP.k : 1);
+  const shoot0 = W.shoot;
+  W.shoot = function (w, s) {
+    if (on('ult_armory') && skm('ult_armory').x_boom && ++boomN >= BOOM.n) { boomN = 0; s = Object.assign({}, s, { burst: { r: BOOM.r, k: BOOM.k } }); }
+    return shoot0.apply(this, [w, s].concat(Array.prototype.slice.call(arguments, 2)));
+  };
+  function stormKill(e) {
+    const tp = P.temps.get('ult_armory'); if (!tp) return;
+    tp.t += STORM.t; tp.max += STORM.t;
+    G.fx.dmgNum(e.centerPos().add(V(0, 0.9, 0)), `+${STORM.t}秒`, 'crit');
+    G.fx.sparks(e.centerPos(), UP, 8, 0xffd060, 3);
+  }
+
+  // ---------------------------------------------------------------- 時止め
+  // 自由な歩み (+30% speed): in its own temp (castUlt). While it lasts the foes are stopped (X.stopped). 余波 (time moving again: every foe
+  // AFTER.k slower for AFTER.t s, a guardian not - C.slowFor), 砕ける刻 (a melee blow on a stopped foe a crit: the hit hook below), 止まった
+  // 弾 (a foe's round that comes within CATCH.r of you while they are stopped falls apart where it is), 溜まる傷 (ECHO.k of all you dealt
+  // each foe while they were stopped, on him again as time moves - as it is, nothing added to it or taken off it)
+  const AFTER = { t: 2, k: 0.5 }, ECHO = { k: 0.3 }, CATCH = { r: 0.6 };
+  let TS = null;   // { area, acc: Map(foe -> damage dealt), m }
+  X.timestop = function (m, dur) {
+    env();
+    const area = G.game.area, S = { area, acc: TS && TS.area === area ? TS.acc : new Map(), m };
+    TS = S;
+    if (m.x_catch) A.flow(() => { if (TS !== S || G.game.area !== area || !on('ult_timestop')) return false; catchRounds(); return true; });
+    if (m.x_after || m.x_echo) A.task(() => release(S), dur);
+  };
+  X.stopped = () => !!(TS && on('ult_timestop') && G.game.area === TS.area);
+  function catchRounds() {
+    const px = P.pos.x, py = P.pos.y, pz = P.pos.z, ph = P.height || 1.8;
+    for (let i = C.projectiles.length - 1; i >= 0; i--) {
+      const p = C.projectiles[i]; if (!p || p.owner !== 'enemy' || p.stuck) continue;
+      const dy = U.clamp(p.pos.y - py, 0, ph);
+      if (Math.hypot(p.pos.x - px, p.pos.z - pz, p.pos.y - (py + dy)) > CATCH.r + (p.radius || 0.1)) continue;
+      const at = p.pos.clone();
+      C.dropProjectile(p);
+      // (it shatters like glass where it hung: pale shards, a glint)
+      G.fx.sparks(at, null, 14, 0xc8e0ff, 3); G.fx.flash(at, 0xa8c8ff, 6, 0.14, 4);
+      if (G.sfx.hitShield) G.sfx.hitShield(at);
+    }
+  }
+  function release(S) {
+    if (TS !== S) return;
+    TS = null;
+    if (G.game.area !== S.area) return;
+    env();
+    const m = S.m;
+    // time let go: a ring of it runs back out over the ground
+    VX.nova(P.pos.clone(), 30, 0.45, { style: 'time', dome: false });
+    if (m.x_after) for (const e of G.enemies.list) {
+      if (!e.alive || e.ally || e.boss) continue;
+      C.slowFor(e, AFTER.t, AFTER.k);
+      G.fx.ring(V(e.pos.x, e.pos.y + 0.06, e.pos.z), Math.max(0.6, (e.radius || 0.5) * 1.6), 0x9cc8ff, 0.4);
+    }
+    if (m.x_echo) for (const [e, d] of S.acc) {
+      if (!e.alive || !(d > 0)) continue;
+      const at = e.centerPos();
+      const r = C.damageEnemy(e, d * ECHO.k, { src: 'dot', fixed: true, silent: true, noBuffs: true, ult: true, c5: true });
+      if (r > 0) G.fx.dmgNum(at.clone().add(V(0, 0.4, 0)), r, 'crit');
+      // the wounds it took all at once: shards of pale light burst off it
+      G.fx.sparks(at, null, 18, 0xd8ecff, 6); G.fx.flash(at, 0xb8d8ff, 10, 0.18, 6);
+    }
+    if (m.x_echo && S.acc.size) P.addShake(0.25);
+  }
+
+  // ---------------------------------------------------------------- 亡者の軍勢
+  // 骨の毒 (their blows and arrows poison), 弓兵 (every other one a hooded bowman: abilities.js summonSkeleton o.bow), 盾持ち (the ones with
+  // a sword carry a shield, and every foe within TAUNT.r of one, a guardian not, goes for the nearest of them - C.tauntOf, enemies.js;
+  // the blows they take only chip the bone, as nothing has ever worn them down), 将の号令 (the foe you last struck with a shot or a blow,
+  // within CMD.t s: every one of them goes for him first and CMD.k as hard on him; a ring of old bone at his feet as you pick him),
+  // 死者の列 (each foe killed while they stand rises where he fell as one more, for the time the rest have left)
+  const TAUNT = { r: 14 }, CMD = { t: 3, k: 1.3 };
+  let LG = null;   // { until, area, dmg, boom, m, list: [allies], n, focus, focusT }
+  X.legion = function (m, dur, dmg, boom) {
+    env();
+    const L = { until: now() + dur, area: G.game.area, dmg, boom, m, list: [], n: 0, focus: null, focusT: -99 };
+    L.focusOf = () => (L.focus && L.focus.alive && now() - L.focusT < CMD.t ? L.focus : null);
+    L.opt = () => ({ bow: !!m.x_bow && L.n++ % 2 === 1, shield: !!m.x_shield, poison: !!m.x_poison, focus: m.x_cmd ? L.focusOf : null, focusK: m.x_cmd ? CMD.k : 0 });
+    L.add = (a) => { if (a) L.list.push(a); };
+    LG = L;
+    return L;
+  };
+  const legionOn = () => !!(LG && G.game.area === LG.area && now() < LG.until);
+  Cm.tauntOf = function (e) {
+    if (!LG || !LG.m.x_shield || e.boss || e.ally || !legionOn()) return null;
+    let best = null, bd = TAUNT.r;
+    for (const a of LG.list) {
+      if (!a.shield || !(a.t > 0) || a.dead) continue;
+      const d = a.ent.pos.distanceTo(e.pos); if (d < bd) { bd = d; best = a; }
+    }
+    if (!best) return null;
+    const t = best._tgt || (best._tgt = { pos: best.ent.pos, eye: V(), vel: V(), invisible: false, isPlayer: false, ally: { hurt: () => chip(best) } });
+    t.eye.set(best.ent.pos.x, best.ent.pos.y + 1.3, best.ent.pos.z);
+    return t;
+  };
+  function chip(a) {
+    const at = a.ent.pos.clone().add(V(0, 1.15, 0));
+    G.fx.sparks(at, null, 6, 0xe8dcc0, 3);
+    if (G.sfx.impact && (!a._chipT || now() - a._chipT > 0.25)) { a._chipT = now(); G.sfx.impact(at, 'metal'); }
+  }
+  function aim(e) {
+    if (LG.focus === e) { LG.focusT = now(); return; }
+    LG.focus = e; LG.focusT = now();
+    G.fx.ring(V(e.pos.x, e.pos.y + 0.06, e.pos.z), Math.max(0.7, (e.radius || 0.5) * 1.8), 0xd8ccb0, 0.45);
+  }
+  function rise(e) {
+    const left = LG.until - now(), fl = G.world.floorBelow(e.pos.x, e.pos.y + 1.5, e.pos.z);
+    if (!(left > 0.3) || fl < -50) return;
+    const L = LG;
+    const a = A.withSk('ult_legion', () => A.summonSkeleton(V(e.pos.x, fl, e.pos.z), left, L.dmg, L.boom, L.opt()))();
+    L.add(a);
+  }
+
+  // ---------------------------------------------------------------- 巨人化
+  // 巨人の一歩 (its speed in its own temp; a foe you walk into or that walks into you, a guardian not, thrown off STEP.knock - each one
+  // once in STEP.gap s), 投げ飛ばし (a melee blow on a foe, a guardian not: thrown THROW.knock away and THROW.up up; for THROW.t s each other
+  // foe it is thrown into takes THROW.k of that blow, once), 巨人の腕 (the melee reach REACH.k as far: melee.js W.meleeReach, its sweep
+  // drawn out as far), 踏み潰し (coming down CRUSH.min m or more below where you left the ground: a shock of CRUSH.dmg for every m come down,
+  // CRUSH.r m round where you land), 地裂き (a heavy blow sends a shock along the ground ahead, RIFT.len m, RIFT.w m to either side, at RIFT.v
+  // m/s - a crack opening as it runs, a foe hit as it reaches him - as hard as the blow; not through a wall, not off a drop)
+  const STEP = { knock: 12, gap: 0.6 }, THROW = { knock: 40, up: 7, t: 1.0, k: 0.5 }, REACH = { k: 1.5 }, CRUSH = { min: 1, dmg: 40, r: 5 }, RIFT = { len: 12, w: 1.5, v: 24 };
+  let TT = null;   // { m, sc, area, from, air }
+  X.titan = function (m, sc) {
+    env();
+    const area = G.game.area, T = TT = { m, sc, area, from: P.pos.y, air: !P.grounded };
+    if (m.x_step || m.x_crush) A.flow(() => {
+      if (TT !== T || G.game.area !== area || !on('ult_titan') || P.dead) return false;
+      if (m.x_step) bump();
+      if (m.x_crush) landing(T);
+      return true;
+    });
+  };
+  function bump() {
+    const t = now();
+    for (const e of G.enemies.inRadius(P.pos, 3)) {
+      if (!e.alive || e.ally || e.boss || (e._tStep || 0) > t) continue;
+      const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, l = Math.hypot(dx, dz);
+      if (l > 0.5 + (e.radius || 0.5) + 0.2 || Math.abs(e.pos.y - P.pos.y) > 1.6) continue;
+      e._tStep = t + STEP.gap;
+      const f = P.forward(), dir = l > 1e-3 ? V(dx / l, 0, dz / l) : V(f.x, 0, f.z).normalize();
+      e.knockback(dir, STEP.knock);
+      G.fx.dust(e.pos.clone().add(V(0, 0.2, 0)), UP, 0x8a7a60, 8);
+      if (G.sfx.breach) G.sfx.breach('hit', e.centerPos());
+      P.addShake(0.14);
+    }
+  }
+  function landing(T) {
+    if (!P.grounded) { T.air = true; return; }
+    if (T.air) { T.air = false; const drop = T.from - P.pos.y; if (drop >= CRUSH.min) crush(drop, T); }
+    T.from = P.pos.y;
+  }
+  function crush(drop, T) {
+    const c = P.pos.clone(), r = CRUSH.r * (1 + T.m.area), d = T.sc(CRUSH.dmg) * drop, f = P.forward(); f.y = 0; f.normalize();
+    VX.nova(c, r, 0.3, { style: 'shock', dome: false }); VX.quake(c, r, f);
+    G.fx.debris(c.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 10, 0.3, 7); G.fx.dust(c.clone().add(V(0, 0.1, 0)), UP, 0x8a7a60, 22);
+    G.sfx.explosion(c, 0.8); P.addShake(0.6);
+    A.radial(c, r, 0.3, (e) => {
+      const to = e.pos.clone().sub(c).setY(0); if (to.lengthSq() < 1e-4) to.copy(f); to.normalize(); to.y = 0.5;
+      C.damageEnemy(e, d, { src: 'skill', ult: true, knock: 12, dir: to.normalize(), sk: 'ult_titan' });
+    }, (e) => !e.ally);
+  }
+  function throwFoe(e, amount) {
+    const f = P.forward(), dir = e.pos.clone().sub(P.pos).setY(0); if (dir.lengthSq() < 1e-4) dir.set(f.x, 0, f.z); dir.normalize();
+    e.knockback(dir, THROW.knock);
+    if (!e.flyer) { e.vel.y = Math.max(e.vel.y || 0, THROW.up); e.grounded = false; }
+    e.kbT = Math.max(e.kbT || 0, THROW.t);
+    const hit = new Set([e]), area = G.game.area; let t = 0;
+    A.flow((dt) => {
+      t += dt; if (t > THROW.t || !e.alive || G.game.area !== area) return false;
+      if (Math.random() < dt * 30) G.fx.dust(e.pos.clone().add(V(0, 0.3, 0)), UP, 0x8a7a60, 2);
+      for (const o of G.enemies.inRadius(e.pos, 3)) {
+        if (hit.has(o) || !o.alive || o.ally) continue;
+        if (Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) > (o.radius || 0.5) + (e.radius || 0.5) + 0.3 || Math.abs(o.pos.y - e.pos.y) > 1.8) continue;
+        hit.add(o);
+        C.damageEnemy(o, amount * THROW.k, { src: 'melee', proc: true, noMarker: true, knock: 8, dir: dir.clone().setY(0.4).normalize(), pos: o.centerPos() });
+        G.fx.dust(o.centerPos(), UP, 0x8a7a60, 12);
+        if (G.sfx.breach) G.sfx.breach('hit', o.centerPos());
+        P.addShake(0.12);
+      }
+      return true;
+    }, 'ult_titan');
+  }
+  W.meleeReach = function (range, heavy, o, f, arc) {
+    if (!on('ult_titan') || !skm('ult_titan').x_reach) return range;
+    const r = range * REACH.k, full = Math.min(2.6, 2 * Math.acos(U.clamp(arc === undefined ? 0.3 : arc, -1, 1)));
+    // the sweep, as far as it now reaches: a pale arc about the chest
+    VX.slash(o.clone().add(V(0, -0.35, 0)), V(f.x, 0, f.z).normalize(), r, full, 0xe8dcc0, { tilt: heavy ? 0.5 : -0.25, dur: 0.2, r0: range * 0.55 });
+    return r;
+  };
+  W.onHeavy = function (o, f, dmg) {
+    if (!on('ult_titan') || !skm('ult_titan').x_rift) return;
+    rift(f, dmg);
+  };
+  function rift(f0, dmg) {
+    env();
+    const f = V(f0.x, 0, f0.z); if (f.lengthSq() < 1e-4) return; f.normalize();
+    const a = P.pos.clone(), area = G.game.area, hit = new Set();
+    let y = a.y, d = 0, next = 0.8, lim = RIFT.len;
+    { const wh = G.world.raycast(V(a.x, a.y + 0.5, a.z), f, RIFT.len); if (wh) lim = Math.max(0, wh.t - 0.3); }
+    P.addShake(0.35);
+    A.flow((dt) => {
+      if (G.game.area !== area) return false;
+      const d1 = Math.min(lim, d + RIFT.v * dt);
+      // the crack opens along the floor as the front goes; a drop or a step up stops it there
+      while (next <= d1) {
+        const x = a.x + f.x * next, z = a.z + f.z * next, fl = G.world.floorBelow(x, y + 1.2, z);
+        if (fl < -50 || Math.abs(fl - y) > 1.2) { lim = Math.max(0, next - 0.5); break; }
+        y = fl;
+        const pt = V(x, fl, z);
+        G.fx.decal(V(x, fl + 0.02, z), UP, 'crack', 1.3);
+        G.fx.debris(pt.clone().add(V(0, 0.2, 0)), G.world.mats.rock, 3, 0.18, 5);
+        G.fx.dust(pt.clone().add(V(0, 0.1, 0)), UP, 0x8a7a60, 5);
+        next += 1;
+      }
+      d = Math.min(d1, lim);
+      const mid = V(a.x + f.x * d / 2, y, a.z + f.z * d / 2);
+      for (const e of G.enemies.inRadius(mid, d / 2 + RIFT.w + 1.5)) {
+        if (hit.has(e) || !e.alive || e.ally) continue;
+        const rx = e.pos.x - a.x, rz = e.pos.z - a.z, along = rx * f.x + rz * f.z, side = Math.abs(rx * f.z - rz * f.x);
+        if (along < 0 || along > d + (e.radius || 0.5) || side > RIFT.w + (e.radius || 0.5) || Math.abs(e.pos.y - y) > 2.5) continue;
+        hit.add(e);
+        C.damageEnemy(e, dmg, { src: 'melee', proc: true, pos: e.centerPos(), dir: f.clone().setY(0.6).normalize(), knock: 6 });
+        G.fx.debris(e.pos.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 4, 0.2, 6);
+      }
+      if (d >= lim - 1e-6) { if (d > 1) G.sfx.explosion(V(a.x + f.x * d, y, a.z + f.z * d), 0.4); return false; }
+      return true;
+    }, 'ult_titan');
+    G.sfx.rumble && G.sfx.rumble(0.6, 0.6);
+  }
+
+  // ---------------------------------------------------------------- 断罪
+  // 即決: castUlt (and its motion: castanim_ults.js). 罪の重さ (what each marked foe takes from you while marked - the hit hook - SIN.k of
+  // it put on after the blade, as it is), 見せしめ (a ring of red from each one it fells: every foe within FEAR.r stunned FEAR.t s as it
+  // reaches him, a guardian not), 二度目の裁き (the sigils again under the ones left, and AGAIN.t s on the same blade on them, the lever
+  // yanked again: castanim_ults.js u_execution_again)
+  const SIN = { k: 0.3 }, FEAR = { r: 5, t: 2 }, AGAIN = { t: 3 };
+  const WATCH = new Set();   // { set: the foes marked, acc: Map(foe -> damage) }
+  X.watch = (list) => { const w = { set: new Set(list), acc: new Map() }; WATCH.add(w); return w; };
+  X.unwatch = (w) => { WATCH.delete(w); };
+  X.sin = function (e, w) {
+    const d = w.acc.get(e); if (!(d > 0) || !e.alive) return;
+    const at = e.centerPos();
+    const r = C.damageEnemy(e, d * SIN.k, { src: 'dot', fixed: true, silent: true, noBuffs: true, ult: true, c5: true });
+    if (r > 0) { G.fx.dmgNum(at.clone().add(V(0, 0.5, 0)), r, 'crit'); G.fx.sparks(at, null, 12, 0xff3a50, 5); }
+  };
+  X.fear = function (fell) {
+    for (const e of fell) {
+      const c = e.pos.clone();
+      VX.nova(c, FEAR.r, 0.3, { style: 'blood', dome: false });
+      A.radial(c, FEAR.r, 0.3, (o) => C.stun(o, FEAR.t), (o) => o !== e && !o.ally && !o.boss);
+    }
+  };
+  X.again = function (list, strike) {
+    const area = G.game.area, left = list.filter((e) => e.alive);
+    if (!left.length) return;
+    for (const e of left) VX.area(e.pos.clone(), 1.3, 'blood', AGAIN.t + 0.1, { follow: e, col: [0xff2040, 0xff6070] });
+    const CA = G.CastAnim, inf = CA && CA.info ? CA.info('ult_execution_again') : null, h = inf ? inf.hit || 0 : 0;
+    A.task(() => { if (G.game.area === area && CA && CA.play) CA.play('ult_execution_again'); }, Math.max(0, AGAIN.t - h));
+    A.task(() => { if (G.game.area === area) strike(false); }, AGAIN.t);
+  };
+
+  // ---------------------------------------------------------------- the hooks
+  // a hit: 砕ける刻 (made a crit before it lands), then 溜まる傷 / 罪の重さ (what it dealt, kept), 将の号令 (the foe you are on), 投げ飛ばし.
+  // Only your own (not a foe's on a foe, not a friend's in co-op, not these upgrades' own second blows)
+  const de0 = Cm.damageEnemy;
+  Cm.damageEnemy = function (e, amount, info) {
+    env();
+    const mine = !!(info && !info.enemy && info.remote === undefined && !info.c5), src = info && info.src;
+    if (mine && src === 'melee' && !info.forceCrit && e && e.alive && X.stopped() && skm('ult_timestop').x_shatter) { info.forceCrit = true; info.cloakMul = info.cloakMul || 1; }
+    const was = !!(e && e.alive && !e.ally);
+    const r = de0.apply(this, arguments);
+    if (!mine || !was) return r;
+    try {
+      if (r > 0) {
+        if (TS && TS.m.x_echo && X.stopped()) TS.acc.set(e, (TS.acc.get(e) || 0) + r);
+        for (const w of WATCH) if (w.set.has(e)) w.acc.set(e, (w.acc.get(e) || 0) + r);
+      }
+      if ((src === 'bullet' || src === 'melee') && !info.proc && LG && LG.m.x_cmd && legionOn()) aim(e);
+      if (src === 'melee' && !info.proc && e.alive && !e.boss && on('ult_titan') && skm('ult_titan').x_throw) throwFoe(e, amount);
+    } catch (er) { console.error(er); }
+    return r;
+  };
+  // a foe killed (by you, your summons, your blasts - not a friend's in co-op): 尽きぬ弾雨, 死者の列
+  const kill0 = Cm.killEnemy;
+  Cm.killEnemy = function (e, info) {
+    const was = !!(e && e.alive && !e.ally);
+    const r = kill0.apply(this, arguments);
+    if (was && !e.alive && !(info && (info.remote !== undefined || info.src === 'clear'))) {
+      try {
+        env();
+        if (on('ult_armory') && skm('ult_armory').x_storm) stormKill(e);
+        if (legionOn() && LG.m.x_rise) rise(e);
+      } catch (er) { console.error(er); }
+    }
+    return r;
+  };
+  // an area left: nothing of them goes on
+  const cua = A.clearUltAuras;
+  A.clearUltAuras = function () { TS = null; LG = null; TT = null; WATCH.clear(); boomN = 0; return cua.apply(A, arguments); };
 })();
 
 // ================================================================ 支援砲撃・突破・標的指定

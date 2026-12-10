@@ -2485,7 +2485,9 @@
       G.ui.showInteract({ key: 'rift', icon: '✨', name: '光の裂け目', rc: '#ffe6a8', cat: 'この先に、深淵の外の光が見える', desc: '', action: '入る' });
     } else if (best.type === 'loot') {
       const g = best.g, d = G.Inv.def(g.it);
-      G.ui.showInteract({ key: 'loot' + g.it.uid, icon: d.icon, kc: G.InvUI.kindCls ? G.InvUI.kindCls(g.it) : '', el: G.Elem.itemTag(g.it), name: d.name + (g.it.n > 1 ? ` ×${g.it.n}` : ''), rc: G.ui.R(d.rarity), cat: '地面に落ちている', desc: '', action: '拾う' });
+      // (a kit, js/flask.js G.Medkit: one carrying the most is told so before trying)
+      const MK = G.Medkit, full = !!(MK && MK.isKit(g.it) && MK.count() >= MK.MAX);
+      G.ui.showInteract(Object.assign({ key: 'loot' + g.it.uid + (full ? 'f' : ''), icon: d.icon, kc: G.InvUI.kindCls ? G.InvUI.kindCls(g.it) : '', el: G.Elem.itemTag(g.it), name: d.name + (g.it.n > 1 ? ` ×${g.it.n}` : ''), rc: G.ui.R(d.rarity), cat: '地面に落ちている', desc: '', action: '拾う' }, full ? { note: `これ以上持てない（${MK.MAX}個まで）` } : {}));
       if (I.hit('interact')) G.Inv.pickUp(g);
       return;
     } else if (best.type === 'chestOpen') {

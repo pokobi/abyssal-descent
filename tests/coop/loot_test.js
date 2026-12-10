@@ -93,6 +93,27 @@ const PORT = +process.env.COOP_PORT || 8961;
     await g.eval("G.Inv.dropToGround(G.Inv.make('item', 'u_iron', 1), G.player.pos.clone()); 1");
     await sleep(600);
     check(await h.eval('G.Inv.ground.length === 1'), 'an item dropped by the guest lies on the host ground');
+    // a kit (js/flask.js G.Medkit) laid down by one: seen by the other, taken up into their count and gone for both; one carrying the
+    // most cannot take it up, and it stays on both sides
+    const kits = (p, src) => p.eval(`JSON.stringify((() => { const k = G.Inv.ground.filter((x) => x.it.type === 'kit'); ${src || ''} return { n: k.length, gid: k.length ? k[0].gid : 0, kits: G.player.kits }; })())`).then(JSON.parse);
+    await g.eval('G.player.kits = 1; 1');
+    const hd = await h.eval('(() => { G.player.kits = 2; return G.Medkit.drop(); })()');
+    await sleep(600);
+    let kh = await kits(h), kg = await kits(g);
+    check(hd && kh.kits === 1 && kh.n === 1 && kg.n === 1 && kg.gid && kg.gid === kh.gid, `a kit dropped by the host lies on the guest's ground too (host ${kh.kits} left, ${kh.n} / ${kg.n} on the ground)`);
+    const gt = await g.eval("(() => { const k = G.Inv.ground.find((x) => x.it.type === 'kit'); return k ? G.Inv.pickUp(k) : false; })()");
+    await sleep(600);
+    kh = await kits(h); kg = await kits(g);
+    check(gt && kg.kits === 2 && kg.n === 0 && kh.n === 0 && kh.kits === 1, `taken up by the guest: their count ${kg.kits}, gone for both (${kh.n} / ${kg.n}), the host's own count as it was (${kh.kits})`);
+    await h.eval('G.Medkit.drop(); 1'); await g.eval('G.player.kits = 3; 1');
+    await sleep(600);
+    const gf = await g.eval("(() => { const k = G.Inv.ground.find((x) => x.it.type === 'kit'); return k ? G.Inv.pickUp(k) : 'none'; })()");
+    await sleep(600);
+    kh = await kits(h); kg = await kits(g);
+    check(gf === false && kg.kits === 3 && kh.n === 1 && kg.n === 1, `the guest carrying three: not taken up (${gf}), still on both grounds (${kh.n} / ${kg.n})`);
+    await h.eval("(() => { const k = G.Inv.ground.find((x) => x.it.type === 'kit'); return k ? G.Inv.pickUp(k) : false; })()");
+    await sleep(600);
+    check((await kits(g)).n === 0 && (await kits(h)).kits === 1, 'taken back up by the host: gone for the guest too');
     // ---- a body
     await h.eval('(() => { const e = G.enemies.list.find((x) => x.alive && x._nid && !x.custom); window.__eid = e ? e._nid : 0; if (e) { e.noReward = false; G.combat.damageEnemy(e, 1e6, { src: "bullet" }); } })(); 1');
     await sleep(1200);

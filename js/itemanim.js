@@ -625,13 +625,14 @@
   // an item as it is shown in the world - on a shop's stand, lying on the ground - rather than in the hand: its own shape (the tools
   // have shapes of their own here), grown from its true size by k (between min and max across) or fitted to fit across, its
   // middle at the origin; lie: laid down on its side if it stands taller than it is wide, its foot at y = 0. null for what has none
-  const SHOWN = { u_repair: 'toolRoll', u_chisel: 'chisel' };
+  // (the kit, js/flask.js G.Medkit, is no item of the list: it lies on the ground as its pouch, the one hung from the fist when it is used)
+  const SHOWN = { u_repair: 'toolRoll', u_chisel: 'chisel', h_medkit: 'kit' };
   IA.display = function (id, o) {
     mats(); o = o || {};
-    const it = G.ITEM_BY_ID[id]; if (!it) return null;
+    const it = G.ITEM_BY_ID[id]; if (!it && !SHOWN[id]) return null;
     let m = null;
     try {
-      if (it.cat === 'grenade') m = G.GrenFX ? G.GrenFX.build(id, 0.42) : null;
+      if (it && it.cat === 'grenade') m = G.GrenFX ? G.GrenFX.build(id, 0.42) : null;
       else if (SHOWN[id]) { m = new THREE.Group(); if (!putG(m, SHOWN[id], id)) m = null; }
       else { const k = LOOK[id] || IA.kindOf(id); if (k !== 'device') m = buildItem(k, id); }
     } catch (e) { m = null; }

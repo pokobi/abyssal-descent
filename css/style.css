@@ -1195,6 +1195,8 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 #inv-ui .iv-spec { padding: 0; border: 0; background: none; box-shadow: none; }
 .iv-sph { display: flex; align-items: center; gap: 0.5em; margin-bottom: calc(var(--u) * 8); font: 700 calc(var(--u) * 16)/1 var(--jp); color: #e2d2ae; letter-spacing: 0.08em; white-space: nowrap; }
 .iv-sph kbd { margin-left: auto; font-size: calc(var(--u) * 14); }
+/* the kits (js/flask.js G.Medkit): one cell beside the pockets, a count; pressed, not dragged */
+#inv-ui .iv-kit { cursor: pointer; }
 .iv-grid { position: relative; flex: none; }
 #inv-ui .iv-grid { box-shadow: inset -1px -1px 0 rgba(214,178,106,0.36), inset 0 0 30px rgba(0,0,0,0.6), 0 0 0 3px #060504, 0 0 0 4px rgba(170,138,84,0.28); }
 

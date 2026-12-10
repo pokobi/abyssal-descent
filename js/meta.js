@@ -47,7 +47,7 @@
     { id: 'hp', icon: '❤️', name: '頑健', desc: '最大HP +5／+10／+15', steps: ['+5', '+10', '+15'], amount: [0, 5, 10, 15], price: [80, 140, 220] },
     // (the kits a run starts with, js/flask.js G.Medkit: kept under the id of the row it took the place of - 薬瓶 +1 / +2 - so that a step
     // bought there is the same step here, one kit or two)
-    { id: 'flask', get icon() { return G.Medkit ? G.Medkit.icon() : '🧰'; }, name: '救急キット', desc: '救急キットを1／2／3個持って出発する。1個で最大HPの40%を回復する使い切り', steps: ['1個', '2個', '3個'], amount: [0, 1, 2, 3], price: [150, 300, 450] },
+    { id: 'flask', get icon() { return G.Medkit ? G.Medkit.icon() : '🧰'; }, name: '救急キット', desc: '救急キットを1／2／3個持って出発する。1個で最大HPの40%を回復する使い切りで、3個まで持てる', steps: ['1個', '2個', '3個'], amount: [0, 1, 2, 3], price: [150, 300, 450] },
     { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [80, 140, 220] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
     { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'エリアごとに、防具工房での最初のエンチャントのリロールが無料', price: [120] },

@@ -4,6 +4,8 @@
 // and nowhere else; kept by a save midway and by the area's entry (the lantern's restart); a save from before (no flask in it, healing
 // consumables held, a second consumable pocket) loads without a page error, the healing ones turned into coins, the pocket's things in
 // the bag (or sold); key 4 drinks, key 5 uses the one pocket; the HUD tile shows the count and what a draught gives.
+// The kit (G.Medkit): dropped one at a time from its box in the bag's screen (a right click held, its menu), taken up from the ground
+// with the interact key, three carried at most (one carrying three leaves it lying), not dropped in the hall nor while being used.
 //   node tests/flask_test.js        (COOP_PORT: the page's port, the browser's is +1000; default 9930)
 const { serve, launch, sleep } = require('./coop/cdp');
 const path = require('path');
@@ -183,6 +185,73 @@ const PORT = +process.env.COOP_PORT || 9930;
       delete snap.kits; delete snap.healSel; G.game.applyPlayerSnap(snap); return { a, b, c: [P.kits, P.healSel] };`);
     check(r.a.join() === '2,kit' && r.b.join() === '2,kit' && r.c.join() === '0,flask', `kept by a save midway (${r.a}) and the entry's record (${r.b}); a save from before them: none (${r.c})`);
     await p.eval('play(); 1');
+
+    // ---- the kit passed on by hand: its box beside the pockets, one dropped at a time (a right click held, or its menu), on the ground
+    // as a thing anyone takes up with the interact key, three carried at most (G.Medkit.MAX)
+    await p.eval('play(); var P = G.player; P.kits = 3; P.healSel = "kit"; P.hp = P.stats.maxHp; G.Inv.ground.slice().forEach((g) => G.Inv.unground(g)); G.InvUI.open(null); 1');
+    await p.frames(4); await sleep(300);
+    r = await J(`const b = document.querySelector('#inv-ui .iv-kit'), r0 = b && b.getBoundingClientRect(); window.KB = { scr: document.querySelector('#inv-ui .iv-screen'), cell: b, box: document.querySelector('#inv-ui .iv-kitsp') };
+      return { has: !!b, n: b && (b.querySelector('.iv-n') || {}).textContent, x: r0 && Math.round(r0.left + r0.width / 2), y: r0 && Math.round(r0.top + r0.height / 2), inBag: !!(b && b.closest('[data-grid]')), max: G.Medkit.MAX, desc: G.Medkit.desc() };`);
+    check(r.has && r.n === '3' && !r.inBag && r.max === 3, `the bag's screen shows the kits' box beside the pockets (×${r.n}, not a cell of the bag), the most carried ${r.max}`);
+    check(/3個まで持てる/.test(r.desc), `the kit's description says how many are carried at most (${r.desc})`);
+    const KX = r.x, KY = r.y;
+    // a right click held on it: one laid on the ground at your feet
+    await p.eval(`(() => { const e = document.querySelector('#inv-ui .iv-kit'); e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: ${KX}, clientY: ${KY}, bubbles: true, cancelable: true })); return 1; })()`);
+    await sleep(1100); await p.frames(4); await sleep(200);
+    r = await J(`const P = G.player, g = G.Inv.ground, b = document.querySelector('#inv-ui .iv-kit'); return { kits: P.kits, sel: P.healSel, gn: g.length, gt: g.map((o) => o.it.type + ':' + o.it.id), near: g.length ? Math.hypot(g[0].pos.x - P.pos.x, g[0].pos.z - P.pos.z) : -1,
+      n: b && (b.querySelector('.iv-n') || {}).textContent, same: !!b && b === KB.cell && document.querySelector('#inv-ui .iv-screen') === KB.scr, tile: (document.querySelector('#item-row .ab.flask .fl-kit b') || {}).textContent, look: g.length ? g[0].g.children.length : 0 };`);
+    check(r.kits === 2 && r.sel === 'kit' && r.gn === 1 && r.gt[0] === 'kit:h_medkit' && r.near >= 0 && r.near < 2.5, `a right click held: one kit laid at the feet (${r.kits} left, ground ${JSON.stringify(r.gt)}, ${r.near.toFixed(2)} m away)`);
+    check(r.n === '2' && r.same, `the box shows ×${r.n} at once, the screen and the cell the same nodes (not built again: ${r.same})`);
+    check(r.tile === '×2', `the flask tile's corner follows (${r.tile})`);
+    // its menu (a left click): 1個落とす, twice - the last one gone, the flask chosen again, the box gone
+    for (let i = 0; i < 2; i++) {
+      await p.eval(`(() => { const e = document.querySelector('#inv-ui .iv-kit'); if (!e) return 0; const q = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', { button: 0, clientX: q.left + 5, clientY: q.top + 5, bubbles: true })); return 1; })()`);
+      await p.frames(2);
+      await p.eval(`(() => { const m = [...document.querySelectorAll('.iv-menu [data-i]')].find((d) => /1個落とす/.test(d.textContent)); if (m) m.click(); return m ? 1 : 0; })()`);
+      await p.frames(4); await sleep(250);
+    }
+    r = await J(`const P = G.player; return { kits: P.kits, sel: P.healSel, gn: G.Inv.ground.length, box: !!document.querySelector('#inv-ui .iv-kit'), kitTile: document.querySelector('#item-row .ab.flask').classList.contains('kit') };`);
+    check(r.kits === 0 && r.sel === 'flask' && r.gn === 3, `its menu's 1個落とす twice: none left (${r.kits}), the flask chosen again (${r.sel}), three on the ground (${r.gn})`);
+    check(!r.box && !r.kitTile, `with none carried the box is not shown (${r.box}), nor the tile's corner (${r.kitTile})`);
+    // not dropped in the hall
+    r = await J(`const GM = G.game, w = G.world, st = GM.stage, lb = w.lobby, P = G.player, n0 = G.Inv.ground.length; P.kits = 1; GM.stage = 'lobby'; w.lobby = true; const hall = !!(G.Lobby && G.Lobby.active); let ok; try { ok = G.Medkit.drop(); } finally { GM.stage = st; w.lobby = lb; } const k = P.kits; P.kits = 0; return { ok, k, hall, gn: G.Inv.ground.length - n0 };`);
+    check(r.hall && !r.ok && r.k === 1 && !r.gn, `not dropped in the hall (${r.ok}, ${r.k} kept, ${r.gn} laid)`);
+    await p.eval('G.InvUI.close(); play(); 1'); await sleep(400); await p.frames(4);
+    // taken up with the interact key: the prompt names it, the count goes up, it leaves the ground; it never goes into the bag
+    // (a step from it, looking down at it: the prompt is for what is looked at)
+    const stand = (i) => `(() => { const g = G.Inv.ground[${i}], P = G.player; P.pos.set(g.pos.x, g.g.position.y + 0.05, g.pos.z + 1.2); P.vel && P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.8; return 1; })()`;
+    const aim = (i) => `(() => { const g = G.Inv.ground[${i}], P = G.player, d = g.pos.clone().sub(G.camera.position); P.yaw = Math.atan2(-d.x, -d.z); P.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); return 1; })()`;
+    await p.eval('play(); G.player.kits = 0; ' + stand(0)); await p.frames(3); await p.eval(aim(0)); await p.frames(4); await p.eval(aim(0)); await p.frames(4);
+    r = await J(`const el = document.getElementById('interact-panel'); return { t: el ? el.textContent : '', hid: !el || el.classList.contains('hidden'), bag: G.player.bag.items.length };`);
+    const bag0 = r.bag;
+    check(!r.hid && /救急キット/.test(r.t) && /拾う/.test(r.t), `standing by it, the prompt names it (${r.t.replace(/\s+/g, ' ').slice(0, 60)})`);
+    await tap('KeyE'); await p.until('G.player.kits === 1', 3000).catch(() => {});
+    // (a press the game's frame did not see - the page held between frames - pressed once more)
+    if (!(await J('return G.player.kits;'))) { console.log('     (the first press not seen: pressed again)'); await tap('KeyE'); await p.until('G.player.kits === 1', 3000).catch(() => {}); }
+    r = await J(`const P = G.player; return { kits: P.kits, gn: G.Inv.ground.length, bag: P.bag.items.length, tile: (document.querySelector('#item-row .ab.flask .fl-kit b') || {}).textContent };`);
+    check(r.kits === 1 && r.gn === 2 && r.bag === bag0 && r.tile === '×1', `the interact key takes it up: ${r.kits} kit, ${r.gn} left on the ground, the bag untouched, the tile ×1 (${r.tile})`);
+    // three carried: not taken up, told so, it stays
+    await p.eval('play(); G.player.kits = 3; ' + stand(0)); await p.frames(3); await p.eval(aim(0)); await p.frames(4); await p.eval(aim(0)); await p.frames(4);
+    r = await J(`const el = document.getElementById('interact-panel'); return { t: el ? el.textContent : '' };`);
+    check(/これ以上持てない/.test(r.t), `with three carried the prompt says no more are carried (${r.t.replace(/\s+/g, ' ').slice(0, 80)})`);
+    await tap('KeyE'); await p.frames(3);
+    r = await J(`const P = G.player, ts = [...document.querySelectorAll('#toasts .toast')].map((t) => t.textContent); return { kits: P.kits, gn: G.Inv.ground.length, ts };`);
+    check(r.kits === 3 && r.gn === 2 && r.ts.some((t) => /これ以上持てない/.test(t)), `with three carried: not taken up (${r.kits}), still on the ground (${r.gn}), told so (${r.ts.join(' / ').slice(0, 80)})`);
+    // the one at the lips is not dropped; the count stays right
+    await p.eval('play(); var P = G.player; P.kits = 1; P.healSel = "kit"; P.hp = 20; G.Medkit.use(); 1'); await p.frames(2);
+    r = await J(`const ok = G.Medkit.drop(); return { ok, kits: G.player.kits, using: G.abilities.usingId, spare: G.Medkit.spare() };`);
+    check(!r.ok && r.kits === 1 && r.using === 'h_medkit' && r.spare === 0, `the kit being used is not dropped (${r.ok}, ${r.kits}, spare ${r.spare})`);
+    await p.until('G.player.kits === 0 && !G.ItemAnim.busy()', 10000).catch(() => {});
+    r = await J(`return { kits: G.player.kits, sel: G.player.healSel, t: !!G.player.temps.get('regen_h_medkit') };`);
+    check(r.kits === 0 && r.sel === 'flask', `and it is used as ever (${r.kits} left, ${r.sel} chosen)`);
+    // kept by a save midway: the ones on the ground (as kits) and the count; a count over the most is brought down to it
+    r = await J(`const P = G.player; P.kits = 2; const S = JSON.parse(JSON.stringify(G.MidSave.snapshot()));
+      const snap = JSON.parse(JSON.stringify(G.game.playerSnap())); P.kits = 0; G.game.applyPlayerSnap(snap); const back = P.kits; snap.kits = 7; G.game.applyPlayerSnap(snap);
+      const ser = G.Inv.ser(G.Inv.ground[0].it), de = G.Inv.de(ser);
+      return { back, over: P.kits, ser: ser.t + ':' + ser.id, de: de.type + ':' + de.id, def: !!G.Inv.def(de), json: JSON.stringify(S).split('"t":"kit"').length - 1 };`);
+    check(r.back === 2 && r.over === 3, `the count kept by the entry's record (${r.back}); one over the most read as ${r.over}`);
+    check(r.ser === 'kit:h_medkit' && r.de === 'kit:h_medkit' && r.def && r.json === 2, `a kit on the ground written and read back as one (${r.ser} -> ${r.de}), the save midway keeps both on the ground (${r.json})`);
+    await p.eval('play(); G.player.kits = 0; G.player.healSel = "flask"; G.Inv.ground.slice().forEach((g) => G.Inv.unground(g)); 1');
 
     // ---- what draws from the consumables does not fail on the shorter list: the shop, chests, corpses, the merchant before a guardian
     r = await J(`const IV = G.Inv; let n = 0; for (let i = 0; i < 300; i++) { IV.chestLoot(i % 4); n++; } for (let i = 0; i < 300; i++) IV.rollThing('item', 0, 0); const s = []; for (let i = 0; i < 50; i++) s.push(G.game.pickOffer('util', new Set(), G.game.rng || new G.RNG(i)) ? 1 : 0); return { n, s: s.reduce((a, b) => a + b, 0) };`);

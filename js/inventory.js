@@ -102,6 +102,7 @@
     if (it.type === 'att') return G.ATT_BY_ID[it.id];
     if (it.type === 'gun') return G.armAt(G.WEAPON_BY_ID[it.id], it.gun && it.gun.rar); // a gun out of your hands: on the ground or in a bag / box (its attachments, ammo and the rarity it was raised to ride along in it.gun)
     if (it.type === 'melee') return G.armAt(G.MELEE_BY_ID[it.id], it.gun && it.gun.rar);
+    if (it.type === 'kit') return G.Medkit ? G.Medkit.def : null; // the kit (js/flask.js G.Medkit): only ever on the ground - carried, it is a count (P.kits)
     if (it.type === 'part') return G.PART_BY_ID ? G.PART_BY_ID[it.id] || (G.Parts && G.Parts.legacy(it.id)) || null : null; // weapon parts (parts.js): three of a rarity make a weapon at a workbench; an old kind x rarity id reads as its rarity
     return null;
   };
@@ -837,7 +838,7 @@
     const d = IV.def(it);
     const g = new THREE.Group();
     // (a consumable lies there as the thing it is, laid down, a little larger than life to be seen: itemanim.js display. Anything else: a sack)
-    const shown = it.type === 'item' && G.ItemAnim && G.ItemAnim.display ? G.ItemAnim.display(it.id, { k: 2, min: 0.12, max: 0.36, lie: true, yaw: Math.random() * 6.28 }) : null;
+    const shown = (it.type === 'item' || it.type === 'kit') && G.ItemAnim && G.ItemAnim.display ? G.ItemAnim.display(it.id, { k: 2, min: 0.12, max: 0.36, lie: true, yaw: Math.random() * 6.28 }) : null;
     if (shown) g.add(shown);
     else if (d && d.shape) g.add(relicLook(d));
     else { const sack = new THREE.Mesh(G.Props.PG.sph, GROUND.sack || (GROUND.sack = new THREE.MeshStandardMaterial({ color: 0x6a5238, roughness: 0.9 }))); sack.scale.set(0.22, 0.16, 0.2); sack.position.y = 0.14; g.add(sack); }
@@ -874,6 +875,8 @@
   };
   IV.pickUp = function (gr) {
     const P = G.player;
+    // a kit (js/flask.js G.Medkit): into the count, never the bag; one carrying the most leaves it lying
+    if (gr.it.type === 'kit') { if (!G.Medkit || !G.Medkit.take()) return false; IV.unground(gr); return true; }
     // a weapon goes into your hands when they are free (a gun slot open / only fists), otherwise into the bag
     if (IV.isArm(gr.it)) {
       const free = gr.it.type === 'gun' ? P.weapons.length < P.stats.weaponSlots : !P.melee || P.melee.id === (G.BARE_MELEE || 'fists');

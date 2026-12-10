@@ -226,6 +226,7 @@
   UIV.kindOf = function (it) {
     if (!it) return null;
     if (it.type === 'valuable') return { k: 'val' };
+    if (it.type === 'kit') return { k: 'use', u: 'heal' }; // (the kit on the ground: js/flask.js G.Medkit)
     if (it.type === 'item') { const d = IV.def(it); return { k: 'use', u: d && d.cat === 'grenade' ? 'throw' : d && d.cat === 'heal' ? 'heal' : 'boost' }; }
     return { k: 'gear' };
   };
@@ -500,7 +501,8 @@
       if (el._w) continue;
       el._w = 1;
       const c = el.classList;
-      if (c.contains('iv-it')) wire(el);
+      if (c.contains('iv-kit')) wireKit(el);
+      else if (c.contains('iv-it')) wire(el);
       else if (c.contains('iv-lk')) wireLock(el);
       else if (c.contains('iv-eq')) wireEq(el);
       else if (c.contains('iv-pt')) wirePart(el);
@@ -596,7 +598,7 @@
       const side = MB || loot ? `${partsBox(true)}${UIV.viewOnly ? '' : npBox(true)}` : '';
       patch(sec.invh, `${bagHd}${kindBar()}${side}<span class="iv-cnt">${MB ? `<em class="iv-vt">💰<b>${U.fmt(valTotal)}</b></em>` : `<b>${P.bag.items.length}</b> 個`}</span>${sortB}`);
       patch(sec.bag, gridEl(P.bag, 'bag'));
-      patch(sec.specs, IV.SPEC.map((S) => `<div class="iv-spec" data-spec="${S.id}"><div class="iv-sph"><span>${S.icon} ${S.name}</span><kbd>${G.K(S.key)}</kbd></div>${gridEl(P.spec[S.id], 'spec:' + S.id, PCS)}</div>`).join(''));
+      patch(sec.specs, IV.SPEC.map((S) => `<div class="iv-spec" data-spec="${S.id}"><div class="iv-sph"><span>${S.icon} ${S.name}</span><kbd>${G.K(S.key)}</kbd></div>${gridEl(P.spec[S.id], 'spec:' + S.id, PCS)}</div>`).join('') + kitBox());
       if (!(loot && MB)) patch(sec.weap, weaponBoxes(MB));
       if (loot) {
         patch(sec.eq, SLOT_ORDER.map((k) => eqBox(SL[k])).join(''));
@@ -731,6 +733,40 @@
       popMenu([[`<b style="color:${R(r)}">${U.esc(nm)}</b> ×${n}`, () => {}]].concat(opts.map(([l, fn]) => [l, () => { if (G.Parts.count(r)) fn(); else G.sfx.ui('deny'); }])), e);
       const head = menu && menu.firstChild; if (head) head.classList.add('iv-mh');
     });
+  }
+  // ---------------- the kits (js/flask.js G.Medkit): a count, no cell of the bag - a box of one cell beside the pockets, shown while any is carried ----------------
+  // Laid on the ground one at a time, as anything is thrown away: the right button held (holdDrop), or its menu (a quick right click, a
+  // left click; on a phone a long press or a tap). Not in the hall (noDrop: the menu then only names it)
+  function kitBox() {
+    const K = G.Medkit, n = K ? K.count() : 0; if (!n) return '';
+    const ic = Math.round(0.62 * PCS);
+    return `<div class="iv-spec iv-kitsp" data-spec="kit"><div class="iv-sph"><span>${K.icon()} ${K.NAME}</span><kbd>${G.K('flask')}</kbd></div>`
+      + `<div class="iv-grid iv-kitg${PCS < 34 ? ' sm' : ''}" style="width:${PCS}px;height:${PCS}px;--cs:${PCS}px"><div class="iv-it iv-kit t-kit k-use u-heal one iv-noname" style="--rc:${R('common')};--cs:${PCS}px;left:0;top:0;width:${PCS - 3}px;height:${PCS - 3}px">`
+      + `<span class="iv-ic" style="font-size:${ic}px">${K.icon()}</span><span class="iv-tr"><b class="iv-n">${n}</b></span><span class="iv-nm">${K.NAME}</span></div></div></div>`;
+  }
+  function kitTip() {
+    const K = G.Medkit, n = K.count();
+    return `<div class="ivt-h" style="color:${R('common')}">${K.icon()} ${U.esc(K.NAME)}</div><div class="ivt-s">回復 · 枠を取らない · ×${n}／${K.MAX}</div><div class="ivt-d">${U.esc(K.desc())}</div>`
+      + (UIV.viewOnly || noDrop() ? '' : `<div class="ivt-v">右クリック長押しで1個足元に落とす　クリックでメニュー</div>`);
+  }
+  function kitDrop() { if (G.Medkit.drop()) render(); }
+  function kitMenu(e) {
+    const K = G.Medkit, n = K.count(); if (!n) { G.sfx.ui('deny'); return; }
+    const opts = noDrop() ? [] : [['🗑️ 1個落とす', () => { if (K.count()) kitDrop(); else G.sfx.ui('deny'); }]];
+    popMenu([[`<b style="color:${R('common')}">${U.esc(K.NAME)}</b> ×${n}`, () => {}]].concat(opts), e);
+    const head = menu && menu.firstChild; if (head) head.classList.add('iv-mh');
+  }
+  function wireKit(el) {
+    el.addEventListener('mouseenter', (e) => { if (!drag && G.Medkit) showTip(kitTip(), e); });
+    el.addEventListener('mousemove', (e) => { if (!drag && tip) placeTip(e); });
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 2 || UIV.viewOnly || !G.Medkit || drag || sweep) return;
+      e.preventDefault(); closeMenu(); hideTip();
+      if (noDrop()) kitMenu(e); else holdDrop(e, () => kitMenu(e), kitDrop);
+    });
+    el.addEventListener('click', (e) => { if (UIV.viewOnly || !G.Medkit || drag || sweep) return; closeMenu(); hideTip(); kitMenu(e); });
   }
   // a thing moved by hand is no longer one that came in by itself: it is never moved out to the box for a better one (haul.js)
   const hand = (it) => { if (it && it.auto) delete it.auto; };

@@ -104,16 +104,58 @@
 // none is spent). Its look, its motion (the kit hung from the other fist, its flap undone, the syrette out and into the arm) and its sounds
 // are the medkit's of before the flask (itemanim.js plan 'kit', audio.js); its time is the flask's multiplier on that motion's length.
 // Used with the flask's key: a hold of it (only while one is carried) brings up the wheel of the two, to choose which a tap uses.
+// Passed on by hand: one at a time laid at your feet from the bag's screen (invui.js, the kit's box by the pockets: a right click held,
+// or its menu), where anyone takes it up with the interact key (inventory.js IV.pickUp: a thing on the ground of its own type 'kit', which
+// never goes into a bag; co-op shares it as any thing on the ground). No more than K.MAX are carried (the 功績's most): one carrying that many
+// cannot take one up, and it stays where it lies. Not dropped in the hall (the next run starts with the 功績's count anyway).
 (function () {
   const F = G.Flask, P = () => G.player;
   const K = (G.Medkit = { ID: 'h_medkit', NAME: '救急キット' });
+  // the most carried at once: the 功績's row's last step (meta.js, 3個)
+  K.MAX = 3;
   K.icon = () => (G.Icons && G.Icons.ch ? G.Icons.ch('item:h_medkit', '🧰') : '🧰');
   K.count = () => { const p = P(); return p && p.kits > 0 ? p.kits : 0; };
   // how many a run starts with (the 功績's row: none bought, none)
   K.start = () => (G.Meta && G.Meta.kitStart ? G.Meta.kitStart() : 0);
-  K.desc = (p) => `1個で最大HPの40%（今は${F.shown(p)}）を2秒かけて回復する。使い切り。`;
-  K.load = (v) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(9, Math.round(v))) : 0);
+  K.desc = (p) => `1個で最大HPの40%（今は${F.shown(p)}）を2秒かけて回復する。使い切り。${K.MAX}個まで持てる。持ち物の画面から足元に落とせば、仲間が拾える。`;
+  K.load = (v) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(K.MAX, Math.round(v))) : 0);
   const entry = { id: K.ID, kind: 'kit', name: K.NAME, get icon() { return K.icon(); }, get desc() { return K.desc(); } };
+  // a kit as a thing on the ground (inventory.js IV.def for the type 'kit'): its name, its drawing, a plain rarity for its ring
+  K.def = { id: K.ID, name: K.NAME, rarity: 'common', cat: 'heal', get icon() { return K.icon(); }, get desc() { return K.desc(); } };
+  K.TYPE = 'kit';
+  K.isKit = (it) => !!it && it.type === K.TYPE;
+  // how many may be dropped now: not the one at the lips (taken from the count only when it takes effect, so it is still counted)
+  K.spare = () => {
+    const p = P(), A = G.abilities, IA = G.ItemAnim; if (!p) return 0;
+    const using = !!(A && A.usingId === K.ID && IA && IA.busy() && IA.left(K.ID) && IA.left(K.ID)[0] > 0);
+    return Math.max(0, K.count() - (using ? 1 : 0));
+  };
+  K.canDrop = () => !!(G.game && G.game.run && !(G.Lobby && G.Lobby.active) && G.player && !G.player.dead);
+  // one laid at your feet (a little in front, as a thing thrown away from the bag is: invui.js discard)
+  K.drop = function () {
+    const p = P(), IV = G.Inv; if (!p || !IV || !K.canDrop()) { G.sfx.ui('deny'); return false; }
+    if (!(K.spare() > 0)) { G.sfx.ui('deny'); G.ui.toastSmall(K.count() > 0 ? `${K.icon()} 使っている救急キットは落とせない` : `${K.icon()} 救急キットを持っていない`); return false; }
+    p.kits--;
+    if (p.kits <= 0 && p.healSel === 'kit') p.healSel = 'flask';
+    const fw = p.forward().setY(0); if (fw.lengthSq() > 1e-6) fw.normalize();
+    IV.dropToGround(IV.make(K.TYPE, K.ID, 1), p.pos.clone().add(new THREE.Vector3(0, 0.4, 0)).addScaledVector(fw, 0.9));
+    G.sfx.ui('click');
+    G.ui.toastSmall(`🗑️ ${K.icon()} ${K.NAME}を落とした（残り${p.kits}）`);
+    if (G.ui.refreshItems) G.ui.refreshItems();
+    if (IV.onChange) IV.onChange(p.bag);
+    return true;
+  };
+  // one taken up from the ground (inventory.js IV.pickUp): false, and a word, when as many as may be are carried
+  K.take = function () {
+    const p = P(); if (!p) return false;
+    if (K.count() >= K.MAX) { G.sfx.ui('deny'); G.ui.toastSmall(`${K.icon()} 救急キットはこれ以上持てない（${K.MAX}個まで）`); return false; }
+    p.kits = K.count() + 1;
+    G.sfx.ui('select');
+    G.ui.toastSmall(`${K.icon()} ${K.NAME}を拾った（${p.kits}/${K.MAX}）`);
+    if (G.ui.refreshItems) G.ui.refreshItems();
+    if (G.Inv && G.Inv.onChange) G.Inv.onChange(p.bag);
+    return true;
+  };
   K.card = () => entry;
   K.entry = () => entry;
   K.use = function () {

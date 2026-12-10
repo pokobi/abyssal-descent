@@ -446,9 +446,9 @@
   function launch(sk, under) {
     env();
     const { o, vel } = G.GrenHold.launch(under);
-    const p = A.scaleP(sk), pw = A.ultPower(sk);
+    const p = A.scaleP(sk), pw = A.ultPower(sk), from = P.pos.clone();
     let done = false;
-    const settle = (pj) => { if (done) return; done = true; landed(pj.pos.clone(), p, pw, sk.def.p.r); };
+    const settle = (pj) => { if (done) return; done = true; landed(pj.pos.clone(), p, pw, sk.def.p.r, from); };
     const pj = C.spawnProjectile({ kind: 'flare', pos: o, vel, grav: 18, bounce: true, fuse: 6, life: 8, explode: 0.01, dmg: 0, radius: 0.06, owner: 'player', info: { src: 'skill', ult: true }, onDetonate: settle, onEnd: settle });
     // (come to rest: down where it lies)
     A.flow(() => { if (done || C.projectiles.indexOf(pj) < 0) return false; if (pj.rest) pj.fuse = 0; return true; });
@@ -502,33 +502,76 @@
     }
     return c.clone();
   }
-  function landed(pos, p, pw, r0) {
+  // its upgrades (skillaug.js UQ2): 即応射撃 (the shells from 1 s after it lands, not 2), 榴散弾 (a shell's blast half as wide again),
+  // 制圧 (a foe in a blast slowed PIN.k for PIN.t s), 焼夷砲弾 (a fire of FIRE.t s left where each lands), 移動弾幕 (the ring goes on the
+  // way it was thrown, CREEP.v m a second from when the shells start, its ring with it - not into a wall or over a drop), 止めの一発 (after
+  // the last one a shell over the whole ring, FINAL.k shells' damage), 無線手 (each foe they kill: the cooldown -2 s, the kill hook below)
+  const PIN = { k: 0.6, t: 2 }, FIRE = { t: 3, dps: 25 }, CREEP = { v: 1 }, FINAL = { k: 3, lead: 1.2 };
+  function landed(pos, p, pw, r0, from) {
     env();
+    const m = A.skm('ult_barrage');
     const c = pos.clone(), fl = G.world.floorBelow(c.x, c.y + 0.4, c.z);
     // (thrown over an edge into the void: nothing to call the guns down on - it is lost, as a grenade thrown there is)
     if (fl < -50 || c.y < G.world.killY + 1) { G.ui.toastSmall('🎆 発煙筒は奈落へ落ちた'); return; }
     c.y = fl;
-    const ceil = ceilAbove(c, 40), room = ceil === null ? 40 : ceil - c.y, burn = 2 + p.dur + 0.6;
-    G.vfx.flareSmoke(c, burn, Math.random() * Math.PI * 2, room, p.r);
+    const start = m.x_quick ? 1 : 2, fin = m.x_final ? start + p.dur + 0.6 : 0;
+    // 移動弾幕: the way from where it was thrown to where it lies, and how far the ring may go that way
+    let creep = null;
+    if (m.x_creep) {
+      const d = from ? V(c.x - from.x, 0, c.z - from.z) : V(); if (d.lengthSq() < 0.25) { const f = P.forward(); d.set(f.x, 0, f.z); } d.normalize();
+      const want = CREEP.v * Math.max(p.dur, fin ? fin - start : 0), wh = G.world.raycast(V(c.x, c.y + 1, c.z), d, want + 1.5), lim = wh ? Math.max(0, wh.t - 1.5) : want;
+      let max = 0;
+      for (let s = 0.5; s <= lim + 1e-6; s += 0.5) { const f2 = G.world.floorBelow(c.x + d.x * s, c.y + 2.5, c.z + d.z * s); if (f2 < -50 || Math.abs(f2 - c.y) > 2.5) break; max = s; }
+      creep = { x: +d.x.toFixed(4), z: +d.z.toFixed(4), v: CREEP.v, t0: start, max };
+    }
+    // the middle of the ring t s after it lands
+    const mid = (t) => {
+      if (!creep) return c;
+      const d = Math.min(creep.max, creep.v * Math.max(0, t - start)), q = V(c.x + creep.x * d, c.y, c.z + creep.z * d), f2 = G.world.floorBelow(q.x, c.y + 2.5, q.z);
+      if (f2 > -50 && Math.abs(f2 - c.y) < 4) q.y = f2;
+      return q;
+    };
+    const ceil = ceilAbove(c, 40), room = ceil === null ? 40 : ceil - c.y, burn = fin ? fin + 0.4 : start + p.dur + 0.6;
+    G.vfx.flareSmoke(c, burn, Math.random() * Math.PI * 2, room, p.r, creep);
     if (G.sfx.flareHiss) G.sfx.flareHiss(c.clone(), burn);
-    const brV = p.br * (1 + (P.stats.explosionRadius || 0)), dens = Math.pow(p.r / (r0 || p.r), 2), n = Math.max(3, Math.round(p.dur * 2 * dens)), dmg = p.dmg * pw;
-    const area = G.game.area, vel = watchFoes(c, p.r, G.game.time + burn, area);
+    const er = 1 + (P.stats.explosionRadius || 0), br = p.br * (1 + 0.5 * m.x_frag), brV = br * er, dens = Math.pow(p.r / (r0 || p.r), 2), n = Math.max(3, Math.round(p.dur * 2 * dens)), dmg = p.dmg * pw;
+    const slowT = m.x_pin ? PIN.t : AIM.slow, slowK = m.x_pin ? PIN.k : 0.4;
+    const area = G.game.area, vel = watchFoes(c, p.r + (creep ? creep.max : 0), G.game.time + burn, area);
+    // a blast: its damage, its earth thrown up, the foes in it slowed, its fire left
+    const blast = (pt, r, rV, d, o) => {
+      const at = pt.clone().add(V(0, 0.4, 0));
+      C.explode(at, r, d, { src: 'skill', ult: true, selfHit: true, selfSlow: AIM.slow, color: 0xff8a40, knock: o.knock });
+      G.vfx.shellBlast(pt, rV);
+      if (G.game.area !== area) return;
+      for (const e of G.enemies.inRadius(at, rV + 0.6)) if (e.alive && !e.ally && !e.boss && !(G.Shrine && G.Shrine.cut(at, e.pos))) C.slowFor(e, slowT, slowK);
+      if (m.x_fire) C.zone(pt, rV * 0.5, FIRE.t, 'fire', FIRE.dps * pw);
+    };
     for (let i = 0; i < n; i++) {
-      const ti = 2 + (i + Math.random() * 0.7) * p.dur / n;
+      const ti = start + (i + Math.random() * 0.7) * p.dur / n;
       // fired far off (under a roof the dust it shakes down), then coming in for 1 s, then the blast
       A.task(() => { if (G.sfx.artyBoom) G.sfx.artyBoom(c.clone()); if (ceil !== null) G.vfx.ceilSand(V(c.x + U.rand(-3, 3), ceil, c.z + U.rand(-3, 3)), 2.5, 1.2); }, Math.max(0.05, ti - 1.8));
       A.task(() => {
-        const pt = shellPoint(c, p.r, vel), cy = ceilAbove(pt, 60);
+        const pt = shellPoint(mid(ti), p.r, vel), cy = ceilAbove(pt, 60);
         G.vfx.shellIn(pt, brV, 1.0, cy);
         if (G.sfx.shellWhistle) G.sfx.shellWhistle(pt.clone(), 1.0);
         if (cy !== null && cy > pt.y + 1) A.task(() => G.sfx.breakObj && G.sfx.breakObj(V(pt.x, cy, pt.z), 'stone'), 0.72);
-        A.task(() => {
-          const at = pt.clone().add(V(0, 0.4, 0));
-          C.explode(at, p.br, dmg, { src: 'skill', ult: true, selfHit: true, selfSlow: AIM.slow, color: 0xff8a40, knock: 9 });
-          G.vfx.shellBlast(pt, brV);
-          if (G.game.area === area) for (const e of G.enemies.inRadius(at, brV + 0.6)) if (e.alive && !e.ally && !e.boss && !(G.Shrine && G.Shrine.cut(at, e.pos))) C.status(e, 'shellSlow', AIM.slow);
-        }, 1.0);
+        A.task(() => blast(pt, br, brV, dmg, { knock: 9 }), 1.0);
       }, ti - 1.0);
+    }
+    // 止めの一発: heard fired, then its shadow over the whole ring for FINAL.lead s, then the ground heaved across all of it
+    if (fin) {
+      A.task(() => { if (G.sfx.artyBoom) G.sfx.artyBoom(c.clone()); }, Math.max(0.05, fin - FINAL.lead - 0.8));
+      A.task(() => {
+        const pt = mid(fin).clone(), cy = ceilAbove(pt, 60);
+        G.vfx.shellIn(pt, p.r * er, FINAL.lead, cy);
+        if (G.sfx.shellWhistle) G.sfx.shellWhistle(pt.clone(), FINAL.lead);
+        A.task(() => {
+          blast(pt, p.r, p.r * er, dmg * FINAL.k, { knock: 14 });
+          G.vfx.nova(pt, p.r * er, 0.3, { style: 'shock', dome: false });
+          if (G.sfx.artyBoom) G.sfx.artyBoom(pt.clone());
+          if (P.pos.distanceTo(pt) < p.r * 3) P.addShake(0.45);
+        }, FINAL.lead);
+      }, fin - FINAL.lead);
     }
   }
   // the burning flare in the hand gives off its fire, sparks and a thin smoke into the world: from where its head is seen on the screen
@@ -633,8 +676,15 @@
   // (a charge whose flow no longer runs - the run or the area left, the flows cleared - holds nothing back)
   const brk = () => (BRK && G.game.time - BRK.at < 0.5 ? BRK : null);
   A.breaching = () => !!brk();
+  // its upgrades (skillaug.js UQ2): 轢き潰し (every foe met stunned RUN.stun s, a big one too; not a guardian), 余勢 (the blow's motion
+  // over, AFTER.t s faster by AFTER.k), 火の轍 (a fire of TRAIL.t s left every TRAIL.step m of the run), 勢いのまま (the blow MOM.k
+  // harder for each foe met), 突き上げ (the blow throws the foes up, LAUNCH.vy m/s, and marks them 3 s: +60% damage taken), 二段叩き (the
+  // fists hauled up and hammered down once more TW.gap s after the blow, the shock TW.k as wide, the same damage), 止まらない (a foe
+  // killed while it runs: the run MORE.t s longer; the kill hook below)
+  const RUN = { stun: 1.5 }, AFTER = { t: 3, k: 0.25 }, TRAIL = { t: 3, step: 1.6, r: 1.6, dps: 25 }, MOM = { k: 0.15 }, LAUNCH = { vy: 9, mark: 3 }, TW = { gap: 0.3, hit: 0.3, k: 1.5, end: 0.75 }, MORE = { t: 1 };
   function breach(sk, o) {
-    const { p, sc, tmp } = o, id = sk.id, area = G.game.area, runMax = p.dur;
+    const { p, sc, tmp } = o, id = sk.id, area = G.game.area, m = A.skm(id);
+    let runMax = p.dur;
     const f = P.forward(); f.y = 0; if (f.lengthSq() < 1e-6) f.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); f.normalize();
     const side = V(-f.z, 0, f.x);
     let hd = Math.atan2(-f.x, -f.z);   // the heading, as a yaw
@@ -643,7 +693,15 @@
     if (P.sliding) P.endSlide();
     G.sfx.breach('wind', P.pos.clone());
     const B = BRK = { want: false, at: G.game.time, free: false }, hitAt = new Map(), last = P.pos.clone();
-    let t = 0, ph = 0, scr = 0, ended = false, sndT = 0, segN = 0;
+    let t = 0, ph = 0, scr = 0, trl = 0, ended = false, sndT = 0, segN = 0;
+    // 止まらない: the run made longer (and its guard with it), a burst of dust thrown up from the feet
+    B.more = () => {
+      if (ended || !m.x_more) return;
+      runMax += MORE.t * m.x_more;
+      tmp('ult_breach', (ph === 0 ? BR.wind - t + runMax : runMax - t) + BR.slamAt + 0.4, { armor: BR.armor }, '🦏', '突破');
+      G.fx.dust(P.pos.clone().add(V(0, 0.2, 0)), UP, 0xc8a070, 14); P.fovKick = Math.max(P.fovKick || 0, 10);
+      G.ui.toastSmall(`🦏 止まらない：+${MORE.t * m.x_more}秒`);
+    };
     const quit = () => { ended = true; if (BRK === B) BRK = null; P.breachRoll = 0; };
     const stop = (dt) => {
       if (ended) return;
@@ -654,10 +712,15 @@
       P.vel.x = fs.x * on; P.vel.z = fs.z * on;
       if (P.launchY) P.launchY(BR.hop[0], dt || 1 / 60); else P.vel.y = BR.hop[0];
       P.grounded = false; P.dragT = BR.slamMax;
-      tmp('ult_breach', BR.slamMax + BR.after + 0.2, { armor: BR.armor }, '🦏', '突破');
+      tmp('ult_breach', BR.slamMax + BR.after + 0.2 + (m.x_twice ? TW.gap + TW.hit + TW.end : 0), { armor: BR.armor }, '🦏', '突破');
       play('ult_breach_end');
-      let st = 0, hitT = -1;
-      const done = () => { P.dragT = 0; if (BRK === B) BRK = null; };
+      let st = 0, hitT = -1, t2 = -1, hit2 = false;
+      const sl = { m, mul: 1 + MOM.k * m.x_mom * hitAt.size, n: hitAt.size };
+      const done = () => {
+        P.dragT = 0; if (BRK === B) BRK = null;
+        // 余勢: free to move again, and faster a while (the dust kicked up off the feet as you go: vfx.js motes)
+        if (m.x_after) { C.temp('ult_breach_after', AFTER.t, { moveSpeed: AFTER.k * m.x_after }, '👟', '余勢'); G.vfx.motes(P, 0xc8b088, AFTER.t, 18); }
+      };
       A.flow((dt2) => {
         if (P.dead || G.game.area !== area) { done(); return false; }
         st += dt2; B.at = G.game.time;
@@ -667,9 +730,14 @@
         if (hitT < 0) {
           if (st < BR.slamAt || (!P.grounded && st < BR.slamMax)) return true;
           hitT = st; P.vel.x *= 0.3; P.vel.z *= 0.3;
-          slam(p, sc, fs);
+          slam(p, sc, fs, sl);
         }
-        if (st - hitT < BR.after) return true;
+        // 二段叩き: the fists hauled up off the ground and hammered down once more (castanim_ults.js u_breach_twice), a wider shock
+        if (m.x_twice) {
+          if (t2 < 0 && st - hitT >= TW.gap) { t2 = st; if (!play('ult_breach_twice')) t2 -= TW.hit; }
+          if (t2 >= 0 && !hit2 && st - t2 >= TW.hit) { hit2 = true; slam(p, sc, fs, Object.assign({}, sl, { r: p.r * TW.k, again: true })); }
+          if (!hit2 || st - t2 < TW.hit + TW.end) return true;
+        } else if (st - hitT < BR.after) return true;
         done(); FIREHOLD = true;
         return false;
       }, id);
@@ -709,7 +777,9 @@
         const big = e.boss || e.big || (e.def && e.def.plan === 'golem');
         const kd = f.clone().multiplyScalar(0.75).addScaledVector(side, (sd < 0 ? -1 : 1) * 0.6); kd.y = 0.55; kd.normalize();
         C.damageEnemy(e, sc(p.hit), { src: 'skill', ult: true, knock: big ? 0 : 18, dir: kd, pos: e.centerPos() });
-        if (e.alive && !big) C.stun(e, 1.2);
+        // (轢き潰し: every one met stunned longer, a big one too - the stars knocked out of it)
+        if (m.x_run) { if (e.alive && !e.boss) { C.stun(e, RUN.stun); G.fx.sparks(e.centerPos().add(V(0, (e.height || 1.6) * 0.45, 0)), UP, 10, 0xffe6a0, 3); } }
+        else if (e.alive && !big) C.stun(e, 1.2);
         G.sfx.breach('hit', e.centerPos()); G.fx.dust(e.pos.clone().add(V(0, 0.2, 0)), UP, 0x8a7a60, 8); P.addShake(big ? 0.22 : 0.14);
       }
       // nothing under it ahead (the edge of the world): it ends there. (A drop to a floor below is run off; in the air the look runs
@@ -723,6 +793,8 @@
       P.vel.x = f.x * BR.spd; P.vel.z = f.z * BR.spd;
       P.fovKick = Math.max(P.fovKick || 0, 7);
       scr += mv; if (scr > 1.4 && P.grounded) { scr = 0; G.vfx.scrape(P.pos.clone(), f); }
+      // 火の轍: a fire left burning on the ground behind
+      if (m.x_trail) { trl += mv; if (trl > TRAIL.step && P.grounded) { trl = 0; C.zone(P.pos.clone(), TRAIL.r, TRAIL.t, 'fire', sc(TRAIL.dps)); } }
       // dust hanging in the air ahead, off to the sides and low: met and passed at the charge's speed, it streams by (the speed is seen
       // without the view itself being shaken)
       for (let i = 0; i < 2; i++) {
@@ -767,19 +839,31 @@
       try { return cu0.call(CA, dt); } finally { I.mouse[2] = m2; I.mpressed[0] = p0; }
     };
   }
-  function slam(p, sc, f) {
+  // o: { r (the shock's reach, p.r if not given), mul (勢いのまま), n (the foes met), m (the upgrades), again (二段叩き's second) }
+  function slam(p, sc, f, o) {
+    o = o || {};
+    const m = o.m || {}, r = o.r || p.r, mul = o.mul || 1;
     const c = P.pos.clone(), fl = G.world.floorBelow(c.x, c.y + 0.3, c.z); if (fl > -50) c.y = fl;
-    G.vfx.quake(c, p.r, f);
-    A.radial(c, p.r, 0.3, (e) => {
+    G.vfx.quake(c, r, f);
+    A.radial(c, r, 0.3, (e) => {
       const to = e.pos.clone().sub(c).setY(0); if (to.lengthSq() < 1e-4) to.copy(f); to.normalize(); to.y = 0.5;
-      C.damageEnemy(e, sc(p.dmg), { src: 'skill', ult: true, knock: 14, dir: to.normalize() });
+      C.damageEnemy(e, sc(p.dmg) * mul, { src: 'skill', ult: true, knock: 14, dir: to.normalize() });
       if (e.alive && !e.boss) C.stun(e, 1.5);
+      // 突き上げ: thrown up off the ground and marked (combat.js: +60% damage taken, a red cross daubed on it)
+      if (m.x_launch && e.alive && !e.boss) {
+        if (!e.flyer) { e.vel.y = Math.max(e.vel.y || 0, LAUNCH.vy); e.grounded = false; e.kbT = Math.max(e.kbT || 0, 0.8); }
+        if (!(e.st.mark > 0)) { e.st.markMul = 1.6; e.st.markKillReset = false; }
+        C.status(e, 'mark', LAUNCH.mark);
+        G.fx.dust(e.pos.clone().add(V(0, 0.15, 0)), UP, 0x8a7a60, 8);
+      }
     }, (e) => !e.ally);
     // (the things set about the floor near it shaken loose: barrels, crates, urns)
-    for (const ds of G.world.destructibles || []) if (ds.alive && ds.pos.distanceTo(c) < p.r * 0.55) C.damageDestructible(ds, sc(p.dmg), c);
+    for (const ds of G.world.destructibles || []) if (ds.alive && ds.pos.distanceTo(c) < r * 0.55) C.damageDestructible(ds, sc(p.dmg) * mul, c);
     G.sfx.breach('slam', c.clone());
-    P.addShake(0.6);
-    G.fx.dust(c.clone().add(V(0, 0.1, 0)), UP, 0x8a7a60, 24);
+    P.addShake(o.again ? 0.75 : 0.6);
+    G.fx.dust(c.clone().add(V(0, 0.1, 0)), UP, 0x8a7a60, o.again ? 34 : 24);
+    // 勢いのまま: how much harder the blow came down, shown over it
+    if (m.x_mom && o.n > 0 && !o.again) G.fx.dmgNum(c.clone().add(V(0, 1.7, 0)).addScaledVector(f, 2), `勢い +${Math.round((mul - 1) * 100)}%`, 'crit');
   }
 
   // ---------------------------------------------------------------- 標的指定
@@ -801,17 +885,97 @@
     }
     if (!cand.length) { G.ui.toastSmall('💯 見えている敵がいない'); G.sfx.ui('deny'); G.ui.abilityDeny(sk); return false; }
     cand.sort((a, b) => b.k - a.k);
-    const list = cand.slice(0, p.n).map((x) => x.e), dur = p.dur;
+    const m = A.skm(sk.id), list = cand.slice(0, p.n + MARK.more * m.x_more).map((x) => x.e), dur = p.dur;
+    MK.list = list.slice();
     list.forEach((e, i) => {
       const d = 0.14 + i * 0.08;
-      G.vfx.foeMark(e._nid !== undefined ? e._nid : e, d, dur);
+      G.vfx.foeMark(ref(e), d, dur);
       A.task(() => { if (G.sfx.markLock) G.sfx.markLock(i); }, d + 0.16);
+      A.task(() => own(e, dur, m), d);
     });
     const all = 0.14 + (list.length - 1) * 0.08 + dur;
+    MK.until = G.game.time + all;
     C.temp('ult_mark', all, {}, '💯', '標的指定');
-    A.task(() => { if (G.sfx.markOut) G.sfx.markOut(); }, all);
+    // (its end heard when the last of them is over: 狩りの刻 and 連鎖指定 can make it later)
+    A.flow(() => { if (G.game.time < MK.until) return true; if (G.sfx.markOut) G.sfx.markOut(); return false; });
     return true;
   }
+  // its upgrades (skillaug.js UQ2): 追加の標的 (MARK.more more), 足封じ (marked: slowed SLOW.k for SLOW.t s), 弾の回収 (one of them killed:
+  // MARK.ammo of the magazine back), 弱点露出 (crit damage +MARK.weak on them), 狩りの刻 (one of them killed: every mark MARK.hunt s
+  // longer), 徹甲指定 (their front armour no use), 一射一殺 (the first blow on each MARK.first harder), 連鎖指定 (one of them killed: the
+  // nearest foe not marked within MARK.chain m marked for what time it had left). They go with the marks made here (e._tmkOwn), on
+  // your own blows; a teammate's blows on them are crits as before
+  const MARK = { more: 4, ammo: 0.1, weak: 0.4, hunt: 1, first: 2.5, chain: 20 }, SLOW = { t: 1.5, k: 0.5 };
+  const MK = { list: [], until: 0 };
+  const ref = (e) => (e._nid !== undefined ? e._nid : e);
+  function own(e, dur, m) {
+    if (!e.alive) return;
+    e._tmkOwn = Math.max(e._tmkOwn || 0, G.game.time + dur); e._tmkFirst = false;
+    // 足封じ: held a moment where it stands - a ring of the mark's brass thrown out over the ground at its feet
+    if (m.x_slow && !e.boss) { C.slowFor(e, SLOW.t, SLOW.k); G.fx.ring(V(e.pos.x, e.pos.y + 0.06, e.pos.z), Math.max(1.3, (e.radius || 0.5) * 2.6), 0xe0c890, 0.55); }
+  }
+  G.combat.tmarkHit = function (e, info, src) {
+    if (!(e._tmkOwn > G.game.time) || info.remote !== undefined || info.enemy) return null;
+    const m = A.skm('ult_mark');
+    if (!m.x_weak && !m.x_pierce && !m.x_first) return null;
+    let first = 0;
+    if (m.x_first && !e._tmkFirst && !info.proc && src !== 'ally') {
+      e._tmkFirst = true; first = MARK.first;
+      // (the blow that takes it: a burst of brass where it lands)
+      const at = info.pos || e.centerPos();
+      G.fx.sparks(at, null, 16, 0xffe2a0, 7); G.fx.flash(at, 0xffd890, 4, 0.14, 5);
+    }
+    return { critAdd: MARK.weak * m.x_weak, pierce: !!m.x_pierce, first };
+  };
+  function markKill(e) {
+    const now = G.game.time; if (!(e._tmkOwn > now)) return;
+    const m = A.skm('ult_mark');
+    let left = e._tmkOwn - now; e._tmkOwn = 0;
+    const at = e.centerPos();
+    // 弾の回収: rounds back into the gun in the hand
+    if (m.x_ammo) { C.refill(MARK.ammo * m.x_ammo); G.sfx.mech('magIn', 0, 0.5); G.fx.dmgNum(at.clone().add(V(0, 0.5, 0)), '弾 +' + Math.round(MARK.ammo * m.x_ammo * 100) + '%', 'crit'); }
+    // 狩りの刻: every mark still on longer, its line under it grown back (on every screen: vfx.js foeMarkMore)
+    if (m.x_hunt) {
+      const s = MARK.hunt * m.x_hunt;
+      for (const o of MK.list) if (o.alive && o._tmkOwn > now) { o._tmkOwn += s; G.vfx.foeMarkMore(ref(o), s); }
+      MK.until += s; left += s;
+      const tp = P.temps.get('ult_mark'); if (tp) { tp.t += s; tp.max += s; }
+      G.fx.dmgNum(at.clone().add(V(0, 0.9, 0)), `+${s}秒`, 'crit');
+    }
+    // 連鎖指定: the nearest one not marked takes it over, a thread of brass drawn from the one fallen to it
+    if (m.x_chain && left > 0.3) {
+      let best = null, bd = MARK.chain;
+      for (const o of G.enemies.inRadius(e.pos, MARK.chain)) {
+        if (o === e || !o.alive || o.ally || o.dying || o._tmarkUntil > now) continue;
+        const d = o.pos.distanceTo(e.pos); if (d < bd) { bd = d; best = o; }
+      }
+      if (best) {
+        const dl = 0.12;
+        G.vfx.foeMark(ref(best), dl, left - dl);
+        G.fx.beam(at, best.centerPos(), 0xe8d8b0, 0.03, 0.35);
+        own(best, left, m); MK.list.push(best);
+        MK.until = Math.max(MK.until, now + left);
+        if (G.sfx.markLock) A.task(() => G.sfx.markLock(0), dl + 0.16);
+      }
+    }
+  }
+
+  // ---- a foe killed: 無線手 (支援砲撃), 止まらない (突破), 標的指定's upgrades
+  const kill0 = G.combat.killEnemy;
+  G.combat.killEnemy = function (e, info) {
+    const was = !!(e && e.alive && !e.ally);
+    const r = kill0.apply(this, arguments);
+    if (was && !e.alive) {
+      try {
+        env(); info = info || {};
+        const u = P.skills[0];
+        if (info.sk === 'ult_barrage' && u && u.id === 'ult_barrage') { const k = A.skm('ult_barrage').x_radio; if (k && u.cd > 0) { C.ultReduce(2 * k); G.ui.toastSmall(`📻 無線手：クールタイム-${2 * k}秒`); } }
+        const b = brk(); if (b && !b.end && b.more) b.more();
+        markKill(e);
+      } catch (er) { console.error(er); }
+    }
+    return r;
+  };
 
   // ---- each frame, and an area left
   const uua = A.updateUltAuras;

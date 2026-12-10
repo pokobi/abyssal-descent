@@ -99,6 +99,13 @@
     e.stunRes += 0.3 + Math.min(0.3, d * 0.15);
     if (e.stunRes >= 0.85) { e.stunImmuneUntil = now + e.st.stun + 3.5; e.stunRes = 0; G.fx.dmgNum(e.centerPos().add(new THREE.Vector3(0, 0.6, 0)), 'スタン耐性', 'immune'); }
   };
+  // a foe slowed by k (0.4 = -40%) for t s, shown as a shell's slow is (🐌); a guardian is not slowed. While a slow is on it, the
+  // strongest of them holds
+  C.slowFor = function (e, t, k) {
+    if (!e || !e.alive || e.boss) return;
+    C.status(e, 'shellSlow', t);
+    if (e.st.shellSlow > 0) e.st.shellSlowK = Math.max(e.st.shellSlowK || 0.4, k);
+  };
   C.fear = function (e, d) { if (!e.alive || e.boss) return; e.st.fear = Math.max(e.st.fear || 0, d); };
   // you in the blast of a shell of 支援砲撃 (yours, or a friend's in co-op: coop/fxsync.js): -40% to your speed for t s (player.js),
   // the screen dusted brown while it lasts (pstatus.js 足止め)
@@ -344,12 +351,15 @@
     if (info.pile) { if (e.pileRes) dmg *= [1, 0.7, 0.45, 0.25][e.pileRes]; if (e.flyer && e.pos.y - P.pos.y > 2.2) dmg *= 0.5; if (e.boss) dmg *= 0.5; } // guardians brace against the shockwave
     if (info.head) dmg *= info.headMul || 2;
     // crits
-    let crit = false;
+    let crit = false, tmk = null;
     if (src === 'bullet' || src === 'melee' || src === 'skill' || src === 'ally') {
       let cc = st.critChance + (info.critBonus || 0);
       // 標的指定 (ultimates.js, vfx.js foeMark): on a marked foe every hit is a crit, at the usual crit multiplier (nothing added since 2026-11-29)
       const tm = e._tmarkUntil > G.game.time;
-      if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul; }
+      // (the marker's own upgrades on a foe of his marks: more crit damage, the first blow harder, the front armour gone - ultimates.js C.tmarkHit)
+      tmk = tm && C.tmarkHit ? C.tmarkHit(e, info, src) : null;
+      if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= (info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + (tmk ? tmk.critAdd : 0); }
+      if (tmk && tmk.first) dmg *= tmk.first;
     }
     ctx.crit = crit; info.wasCrit = info0.wasCrit = crit; // (read back by the gun that fired: 月影, 魔弾の引鉄)
     if (e.st.mark > 0) dmg *= e.st.markMul || 1.6; // 'mark' skill levels raise it
@@ -372,7 +382,7 @@
     { const dk = C.defK(e, info, src, crit); if (dk !== 1) dmg *= dk; }
     // front armour (beetles etc.)
     let armored = false;
-    if (e.def.frontArmor && src !== 'dot' && !e.st.stun && !(src === 'melee' && P.has('k_steel'))) { // (斬鉄: melee ignores front armour)
+    if (e.def.frontArmor && src !== 'dot' && !e.st.stun && !(src === 'melee' && P.has('k_steel')) && !(tmk && tmk.pierce)) { // (斬鉄: melee ignores front armour)
       const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw);
       const tx = P.pos.x - e.pos.x, tz = P.pos.z - e.pos.z, tl = Math.hypot(tx, tz) || 1;
       if ((fx * tx + fz * tz) / tl > 0.45) { dmg *= 1 - e.def.frontArmor; armored = true; }
@@ -564,7 +574,7 @@
         if (G.Elem) G.Elem.fromStatus(e, 'volt'); // (shock leaves volt on the foe)
         break;
       case 'slow': s.slow = 4; break;
-      case 'shellSlow': s.shellSlow = Math.max(s.shellSlow || 0, stacks); break;   // (支援砲撃's shells: stacks = the s it lasts, ultimates.js)
+      case 'shellSlow': if (!(s.shellSlow > 0)) s.shellSlowK = 0.4; s.shellSlow = Math.max(s.shellSlow || 0, stacks); break;   // (支援砲撃's shells: stacks = the s it lasts, ultimates.js; -40%, or more by C.slowFor)
       case 'mark': s.mark = stacks; break;
       case 'bane': s.bane = Math.max(s.bane || 0, stacks); break;   // (stacks: the seconds; put on again, its time starts over and no more)
       case 'root': s.root = stacks; break;
@@ -623,7 +633,7 @@
     let m = 1;
     if (s.frost > 0) m *= 1 - Math.min(0.5, (s.frostStacks || 0) * 0.1 + 0.1);
     if (s.slow > 0) m *= 0.7;
-    if (s.shellSlow > 0) m *= 0.6; // (in a shell's blast a moment ago: 支援砲撃, ultimates.js)
+    if (s.shellSlow > 0) m *= 1 - (s.shellSlowK || 0.4); // (in a shell's blast a moment ago: 支援砲撃, ultimates.js; C.slowFor)
     if (s.wade > 0) m *= 0.5; // (chest-deep in the drowned town's water: as slow as you are there, fields.js)
     if (s.elSlow > 0) m *= 0.4; // a guardian caught in 凍結 (element.js)
     if (G.game.enemyTimeScale < 1) m *= 1;

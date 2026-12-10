@@ -176,9 +176,9 @@
   };
   // more uniques (2026-12): one line a skill, the same form with the most it stacks to as a 7th item (1 when left out)
   const UQ2 = {
-    ult_barrage: [],
-    ult_breach: [],
-    ult_mark: [],
+    ult_barrage: [['x_quick', '即応射撃', '⏱️', 'uncommon', { x_quick: 1 }, '着弾までの待ちが2秒から1秒になる。'], ['x_frag', '榴散弾', '💥', 'uncommon', { x_frag: 1 }, '砲弾1発の爆発の半径+50%。'], ['x_pin', '制圧', '🐌', 'uncommon', { x_pin: 1 }, '砲弾の鈍足が、移動速度-60%・2秒になる。'], ['x_fire', '焼夷砲弾', '🔥', 'rare', { x_fire: 1 }, '砲弾の落ちた所に、3秒燃える炎が残る。'], ['oh_mark', '弾着観測', '🎯', 'rare', { oh_mark: 1 }], ['x_creep', '移動弾幕', '➡️', 'epic', { x_creep: 1 }, '砲撃の範囲が、投げた向きへ毎秒1mずつ進む。'], ['x_final', '止めの一発', '☄️', 'legendary', { x_final: 1 }, '砲撃の最後に、範囲全体へ砲弾3発分の大きな1発が落ちる。'], ['x_radio', '無線手', '📻', 'epic', { x_radio: 1 }, '砲撃で倒した敵1体につき、クールタイム-2秒。']],
+    ult_breach: [['x_run', '轢き潰し', '🦏', 'rare', { x_run: 1 }, '突進でぶつかった敵を1.5秒スタンさせる（ボスは無効）。'], ['oc_ammo', '駆け込み装填', '♻️', 'uncommon', { oc_ammo: 1 }], ['x_after', '余勢', '👟', 'uncommon', { x_after: 1 }, '叩きつけの後3秒間、移動速度+25%。'], ['x_trail', '火の轍', '🔥', 'rare', { x_trail: 1 }, '走った跡に、3秒燃える炎が残る。'], ['x_mom', '勢いのまま', '💪', 'rare', { x_mom: 1 }, '突進でぶつかった敵1体につき、叩きつけのダメージ+15%。'], ['x_launch', '突き上げ', '⤴️', 'rare', { x_launch: 1 }, '叩きつけが敵を打ち上げ、3秒間の刻印（受けるダメージ+60%）を付ける。'], ['x_twice', '二段叩き', '👊', 'legendary', { x_twice: 1 }, '叩きつけた後もう一度叩きつけ、1.5倍の広さに同じダメージの衝撃波を出す。'], ['x_more', '止まらない', '⏩', 'epic', { x_more: 1 }, '突進中に敵を倒すと、突進の時間+1秒。']],
+    ult_mark: [['x_more', '追加の標的', '➕', 'rare', { x_more: 1 }, '指定できる数+4体。', 2], ['x_slow', '足封じ', '🐌', 'uncommon', { x_slow: 1 }, '指定した敵は1.5秒間、移動速度-50%（ボスは無効）。'], ['x_ammo', '弾の回収', '♻️', 'uncommon', { x_ammo: 1 }, '指定した敵を倒すと、構えている武器のマガジンに弾が10%戻る。'], ['x_weak', '弱点露出', '🩸', 'rare', { x_weak: 1 }, '指定した敵への会心ダメージ+40%。'], ['x_hunt', '狩りの刻', '⏳', 'epic', { x_hunt: 1 }, '指定した敵を倒すたび、効果時間+1秒。'], ['x_pierce', '徹甲指定', '🔩', 'rare', { x_pierce: 1 }, '指定した敵への攻撃は、前面装甲を無視する。'], ['x_first', '一射一殺', '🎯', 'legendary', { x_first: 1 }, '指定した敵への最初の1発だけ、ダメージ+150%（敵ごとに1回）。'], ['x_chain', '連鎖指定', '🔗', 'legendary', { x_chain: 1 }, '指定した敵を倒すと、20m以内の未指定の敵1体に指定が移る（残り時間はそのまま）。']],
     ult_bandolier: [],
     ult_shadow: [],
     ult_bell: [],

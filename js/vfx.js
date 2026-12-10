@@ -1507,9 +1507,10 @@
   };
   // the ground the guns will cover, r m round c: a thin line at its edge and a band of dashes just inside it, each point of them laid on
   // the floor under it (sampled once, as it lands: a step, a slope, a ramp are followed), drawn glowing over whatever is there
-  function areaRing(c, r) {
+  // (flat: every point at c's height - a ring that moves over the floor, 移動弾幕, is lifted as a whole to the floor under its middle)
+  function areaRing(c, r, flat) {
     const N = Math.max(48, Math.round(r * 14)), pos = [], idx = [];
-    const yAt = (x, z) => { const f = G.world.floorBelow(x, c.y + 2.5, z); return (f > -50 && Math.abs(f - c.y) < 4 ? f : c.y) + 0.06; };
+    const yAt = (x, z) => { if (flat) return c.y + 0.08; const f = G.world.floorBelow(x, c.y + 2.5, z); return (f > -50 && Math.abs(f - c.y) < 4 ? f : c.y) + 0.06; };
     const ang = [], ys = [];
     for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; ang.push(a); ys.push(i === N ? ys[0] : yAt(c.x + Math.cos(a) * r, c.z + Math.sin(a) * r)); }
     const quad = (i, r1, r2) => {
@@ -1531,21 +1532,30 @@
   // flare to land made it on the spot (and the GPU then stopped the frames, drawing with it for the first time)
   VX.flareKit = () => new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 8), ringMat());
   // the flare lying where it came to rest, burning for dur s and then going out; wind: the way its smoke is blown (rad); room: how high
-  // the smoke can rise before a ceiling (m); ring: the ground the guns will cover round it (m), shown as long as it burns
-  VX.flareSmoke = function (pos, dur, wind, room, ring) {
+  // the smoke can rise before a ceiling (m); ring: the ground the guns will cover round it (m), shown as long as it burns.
+  // creep (移動弾幕): { x, z: the way it goes, v: m/s, t0: s before it starts, max: m it goes at most } - the ring goes that way over the
+  // floor (the shells follow it: ultimates.js), the flare stays where it lies
+  VX.flareSmoke = function (pos, dur, wind, room, ring, creep) {
     const g = put(VX.flareModel({ lit: true, glow: 0.24 }));
     g.position.set(pos.x, pos.y + 0.021, pos.z); g.rotation.set(0, Math.random() * 6.283, Math.PI / 2 - 0.08);
     const wv = [Math.cos(wind || 0) * 1.1, Math.sin(wind || 0) * 1.1];
     // (a picture of someone else's thrown flare that came to rest here: this one takes its place)
     const C = G.combat; if (C && C.projectiles) for (const p of C.projectiles) if (p.kind === 'flare' && p.owner !== 'player' && p.pos.distanceTo(pos) < 2.5) p.fuse = 0;
     let t = 0, fl = 0;
-    const hp = V(), hd = V(), rg = ring > 0 ? areaRing(pos, ring) : null;
+    const hp = V(), hd = V(), rg = ring > 0 ? areaRing(pos, ring, !!creep) : null;
+    let ry = 0;
     live.push({
       update(dt) {
         t += dt;
         const k = t < dur ? 1 : Math.max(0, 1 - (t - dur) / 1.2);
         g.userData.burn(dt, k);
         if (rg) rg.material.opacity = 0.42 * Math.min(1, t / 0.35) * k * (0.78 + 0.22 * Math.sin(t * 2.6));
+        if (rg && creep) {
+          const d = Math.min(creep.max, creep.v * Math.max(0, t - creep.t0)), x = creep.x * d, z = creep.z * d;
+          const f = G.world ? G.world.floorBelow(pos.x + x, pos.y + 2.5, pos.z + z) : pos.y;
+          if (f > -50 && Math.abs(f - pos.y) < 4) ry += (f - pos.y - ry) * Math.min(1, dt * 8);
+          rg.position.set(x, ry, z);
+        }
         g.updateMatrixWorld(); g.localToWorld(hp.copy(g.userData.head)); hd.set(0, 1, 0).transformDirection(g.matrixWorld);
         if (k > 0) VX.flareFire(hp, hd, dt, { k, smoke: (t < 0.6 ? 3 : 1.6) * k, wind: wv, room, s: 1, plume: true });
         // (its red light flickering on the ground and the walls round it)
@@ -1729,6 +1739,9 @@
   }
   const findFoe = (ref) => (ref && typeof ref === 'object' ? ref : G.enemies && G.enemies.list.find((e) => e._nid === ref)) || null;
   const _mc = V();
+  const MKL = [];   // the marks drawn now: { e, add(s) }
+  // a mark on the foe made s longer (狩りの刻: ultimates.js); the line under it grows back with it
+  VX.foeMarkMore = function (ref, s) { const e = findFoe(ref); if (!e) return; for (const m of MKL) if (m.e === e) m.add(s); };
   VX.foeMark = function (ref, delay, dur) {
     const e = findFoe(ref); if (!e || !e.alive || !e.model || !e.model.group) return;
     const L = markLook();
@@ -1736,6 +1749,8 @@
     const ds = spr(L.tex), bs = spr(L.bar);
     const sil = silFix(L.sil.clone()), rim = L.rim.clone(), parts = [];
     let t = -(delay || 0), on = false, dead = 0;
+    const ent = { e, add(s) { dur += s; if (on && G.game && e._tmarkUntil > G.game.time) e._tmarkUntil = Math.max(e._tmarkUntil, G.game.time + dur - t); } };
+    MKL.push(ent);
     // (each part drawn again for the fill, and for the outline on a foe of few parts: the small ones - teeth, claws, buckles - left out,
     // they add nothing to the shape seen through a wall and each would be one more draw)
     const big = (o) => { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.updateWorldMatrix(true, false); return g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 0.07; };
@@ -1770,7 +1785,7 @@
         sil.opacity = 0.3 * eL * fk; rim.opacity = 0.75 * eL * fk;
         return !(dead > 0.2 || left < -0.25);
       },
-      dispose() { drop(ds); drop(bs); ds.material.dispose(); bs.material.dispose(); for (const p of parts) drop(p); sil.dispose(); rim.dispose(); },
+      dispose() { const i = MKL.indexOf(ent); if (i >= 0) MKL.splice(i, 1); drop(ds); drop(bs); ds.material.dispose(); bs.material.dispose(); for (const p of parts) drop(p); sil.dispose(); rim.dispose(); },
     });
   };
 

@@ -618,6 +618,21 @@
       body: [{ t: 0, d: 0.03, p: -0.045, r: 0.035, f: 0.045 }, { t: 0.26, d: -0.03, p: 0.05, r: 0.01 }, { t: 0.4, d: -0.035, p: 0.06 }, { t: 0.54, d: 0.16, p: -0.16, f: 0.05 }, { t: 0.9, d: 0.11, p: -0.12, f: 0.03 }, { t: 1.35 }],
       jolt: [[0.52, 0.22]], snd: [[0, 'cl', 1.3], [0.2, 'cl', 1.1], [0.4, 'sw', 0.38, 0.16], [0.52, 'th', 0.75]] };
   });
+  // 二段叩き (突破's upgrade, ultimates.js): the fists, still down on the ground from the blow, are hauled up again to the chest - not
+  // over the head, there is no hop - and hammered down a second time, harder, the body bowed lower with it
+  M('u_breach_twice', () => {
+    const k = (d) => [
+      { t: 0, p: [0.14, -0.178, -0.48], q: Q.hammerDn, f: 'fist' },
+      { t: 0.17 + d, p: [0.21, -0.01, -0.38], q: [1.15, 0, -1.57], f: 'fist', e: 'o' },
+      { t: 0.22 + d, p: [0.215, 0.0, -0.375], q: [1.22, 0, -1.57], e: 's', s: 0.002 },
+      { t: 0.3 + d, p: [0.14, -0.185, -0.49], q: Q.hammerDn, e: 'i', on: true },
+      { t: 0.36 + d, p: [0.14, -0.18, -0.486], e: 'b', s: 0.005 },
+      { t: 0.62, p: [0.14, -0.182, -0.488], e: 'l', s: 0.0025 },
+      { t: 1.0, p: 'rest', q: RQ, f: 'rest', e: 's' }];
+    return { dur: 1.0, hit: 0.3, both: true, main: k(0), off: k(0.008),
+      body: [{ t: 0, d: 0.11, p: -0.12, f: 0.03 }, { t: 0.18, d: 0.0, p: 0.04, r: 0.01 }, { t: 0.32, d: 0.19, p: -0.19, f: 0.06 }, { t: 0.62, d: 0.12, p: -0.12, f: 0.03 }, { t: 1.0 }],
+      jolt: [[0.3, 0.28]], snd: [[0, 'cl', 1.2], [0.16, 'sw', 0.36, 0.14], [0.3, 'th', 0.8]] };
+  });
 
   // 標的指定: the left hand comes off the fore-end with the first finger out, levelled ahead beside the aim (not over it), and laid on
   // the marks one after another along a short sweep, each a small push of the finger, as they close (0.08 s apart); then back to the
@@ -736,6 +751,7 @@
     ult_barrage_away: { m: 'u_flare_away', side: 'R' },     //   put away, lowered out of the view
     ult_breach: { m: 'u_breach' },            // 突破: the shoulder put down behind a guarding forearm
     ult_breach_end: { m: 'u_breach_end' },    //   its end: both fists hammered into the ground
+    ult_breach_twice: { m: 'u_breach_twice' }, //   二段叩き: hauled up and hammered down once more
     ult_mark: { m: 'u_mark' },                // 標的指定: the marks pointed out one by one
     ult_bandolier: { m: 'u_bandolier', side: 'R' },   // 弾帯一斉投擲: drawn from the bandolier, crossed, flung apart
   });

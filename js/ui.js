@@ -365,12 +365,14 @@
       // so the shards, the icons and the direction you aim at all line up and the spacing is even
       const ca = -Math.PI / 2 + i * step;
       const cen = (P) => { let A = 0, X = 0, Y = 0; for (let k = 0; k < P.length; k++) { const [x0, y0] = P[k], [x1, y1] = P[(k + 1) % P.length], c = x0 * y1 - x1 * y0; A += c; X += (x0 + x1) * c; Y += (y0 + y1) * c; } return [X / (3 * A), Y / (3 * A)]; };
-      let [cx, cy] = cen(poly);
+      const [cx, cy] = cen(poly);
       const turn = ca - Math.atan2(cy, cx), ct = Math.cos(turn), st = Math.sin(turn);
       poly = poly.map((q) => [q[0] * ct - q[1] * st, q[0] * st + q[1] * ct]);
-      [cx, cy] = cen(poly);
       paths.push('M' + poly.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z');
-      centers.push([cx, cy, Math.cos(ca) * 9, Math.sin(ca) * 9]);
+      // (where the icon goes: the middle of the ring's width on the slot's angle. Not the shard's centroid - a wide shard's, with two
+      // or three entries, lies near the inner rim)
+      const rm = (WH.in + WH.out) / 2;
+      centers.push([Math.cos(ca) * rm, Math.sin(ca) * rm, Math.cos(ca) * 9, Math.sin(ca) * 9]);
     }
     return { paths, centers };
   }

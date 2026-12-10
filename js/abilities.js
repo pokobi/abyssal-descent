@@ -194,7 +194,7 @@
         P.lunge = null;
       }
     }
-    for (const w of C.walls) { w.t -= dt; }
+    for (const w of C.walls) { w.t -= dt; if (w.tick) w.tick(dt); }
     for (let i = C.walls.length - 1; i >= 0; i--) if (C.walls[i].t <= 0) { C.walls[i].remove(); C.walls.splice(i, 1); }
   };
 
@@ -241,6 +241,42 @@
     run();
   };
   // range / duration augments (all skills + this skill's own) scale the skill's numbers
+  // 石壁: a slab of stone across the way you face, at whatever angle that is. The world's solids are boxes along the axes, so a slab
+  // askew is a row of short ones along its line (one box where it lies along an axis); what is drawn is the one slab, turned.
+  // (cx, y0, cz): the middle of its foot; (ux, uz): the way it runs; hw, ht: half its length and thickness; h: its height.
+  // WALL_WARN s before it goes it shudders and sheds grit, in beats that come faster. o.net: one another player set down (co-op) - its
+  // place is not tested again and it makes no sound of its own. Returns the wall (in C.walls), or null where there is no room for it
+  const WALL_WARN = 2.5;
+  A.stoneWall = function (cx, y0, cz, ux, uz, hw, ht, h, dur, o) {
+    const w = G.world, net = !!(o && o.net), boxes = [];
+    if (Math.abs(ux) < 0.02 || Math.abs(uz) < 0.02) { const ax = Math.abs(ux) > Math.abs(uz); boxes.push([cx - (ax ? hw : ht), cz - (ax ? ht : hw), cx + (ax ? hw : ht), cz + (ax ? ht : hw)]); }
+    else {
+      const n = Math.ceil(2 * hw / 0.25), st = 2 * hw / n, ex = Math.abs(ux) * st / 2 + Math.abs(uz) * ht, ez = Math.abs(uz) * st / 2 + Math.abs(ux) * ht;
+      for (let i = 0; i < n; i++) { const s = -hw + st * (i + 0.5), x = cx + ux * s, z = cz + uz * s; boxes.push([x - ex, z - ez, x + ex, z + ez]); }
+    }
+    if (!net) for (const b of boxes) if (!w.boxFree(b[0], y0 + 0.05, b[1], b[2], y0 + h, b[3])) return null;
+    const cols = boxes.map((b) => w.addCollider(b[0], y0, b[1], b[2], y0 + h, b[3], { surf: 'stone' }));
+    const mesh = new THREE.Mesh(G.Props.PG.box, w.mats.block);
+    mesh.scale.set(hw * 2, h, ht * 2); mesh.rotation.y = Math.atan2(-uz, ux); mesh.position.set(cx, y0 + h / 2, cz); mesh.castShadow = true; mesh.receiveShadow = true;
+    G.scene.add(mesh); G.vfx.rise(mesh, h, y0, 0.18);
+    G.fx.dust(V(cx, y0, cz), V(0, 1, 0), 0x8a8070, 12);
+    let beat = 0, said = 0;
+    const wall = { t: dur, wall: [cx, y0, cz, ux, uz, hw, ht, h],
+      tick(dt) {
+        if (this.t > WALL_WARN || this.t <= 0) return;
+        const k = 1 - this.t / WALL_WARN, j = 0.014 + 0.036 * k;
+        mesh.position.set(cx + (Math.random() - 0.5) * j, y0 + h / 2, cz + (Math.random() - 0.5) * j);
+        if (!net && (said === 0 || (said === 1 && this.t < 1))) { said++; G.sfx.stoneGrind(V(cx, y0, cz), said === 1 ? 0.5 : 0.9); }
+        beat -= dt; if (beat > 0) return;
+        beat = 0.5 - 0.36 * k;
+        const s = (Math.random() * 2 - 1) * hw, x = cx + ux * s, z = cz + uz * s;
+        G.fx.debris(V(x, y0 + h * (0.45 + Math.random() * 0.55), z), w.mats.block, 2 + Math.round(3 * k), 0.11, 2);
+        G.fx.dust(V(x, y0 + h, z), V(0, -1, 0), 0x8a8070, 2 + Math.round(4 * k));
+      },
+      remove() { for (const c of cols) c.alive = false; G.scene.remove(mesh); G.fx.debris(V(cx, y0 + 1, cz), w.mats.block, 10, 0.3, 4); if (!net) G.sfx.breakObj(V(cx, y0, cz), 'stone'); } };
+    C.walls.push(wall);
+    return wall;
+  };
   A.scaleP = function (sk, bare) {
     const p = Object.assign({}, sk.def.p), L = bare ? (sk && sk.lv) || 0 : A.totalLv(sk);
     if (!bare) {
@@ -550,21 +586,16 @@
       }
       case 'berserk': tmp('berserk', p.dur, { dmg: m.x_fury ? 0.8 : 0.5, fireRate: 0.3, armor: m.x_guard ? 0.16 : 0, moveSpeed: m.x_speed ? 0.25 : 0 }, '😡'); G.vfx.nova(P.pos.clone(), 4, 0.25, { style: 'blood' }); G.vfx.motes(P, 0xff3020, p.dur, 14); G.sfx.monster(null, 'roar', 1.6, 0.4); G.ui.tint('rage', p.dur); break;
       case 'barrier': {
-        const f = P.forward(); f.y = 0; f.normalize();
+        // (across the way you face, at whatever angle that is: A.stoneWall)
+        const f = P.forward(); f.y = 0; if (f.lengthSq() < 1e-6) f.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); f.normalize();
         const c = P.pos.clone().addScaledVector(f, 2.6);
-        const alongX = Math.abs(f.z) > Math.abs(f.x);
         const hw = 1.9 * (m.x_wide ? 1.6 : 1), ht = 0.3, h = 3.0 * (m.x_wide ? 1.3 : 1);
-        const x0 = c.x - (alongX ? hw : ht), x1 = c.x + (alongX ? hw : ht), z0 = c.z - (alongX ? ht : hw), z1 = c.z + (alongX ? ht : hw);
         const fl = G.world.floorBelow(c.x, P.pos.y + 0.5, c.z);
         const y0 = fl > -50 ? fl : P.pos.y;
-        if (!G.world.boxFree(x0, y0 + 0.05, z0, x1, y0 + h, z1)) { G.ui.toastSmall('🛡️ 設置できない'); ok = false; break; }
-        const col = G.world.addCollider(x0, y0, z0, x1, y0 + h, z1, { surf: 'stone' });
-        const mesh = new THREE.Mesh(G.Props.PG.box, G.world.mats.block); mesh.scale.set(x1 - x0, h, z1 - z0); mesh.position.set(c.x, y0 + h / 2, c.z); mesh.castShadow = true; mesh.receiveShadow = true;
-        G.scene.add(mesh); G.vfx.rise(mesh, h, y0, 0.18);
-        G.fx.dust(V(c.x, y0, c.z), V(0, 1, 0), 0x8a8070, 12); G.fx.debris(V(c.x, y0 + 0.3, c.z), G.world.mats.rock, 6, 0.25, 5); G.sfx.stoneGrind(c, 0.5);
+        if (!A.stoneWall(c.x, y0, c.z, -f.z, f.x, hw, ht, h, p.dur)) { G.ui.toastSmall('🛡️ 設置できない'); ok = false; break; }
+        G.fx.debris(V(c.x, y0 + 0.3, c.z), G.world.mats.rock, 6, 0.25, 5); G.sfx.stoneGrind(c, 0.5);
         if (m.x_spikes) C.zone(V(c.x, y0, c.z), hw + 3, p.dur, 'grasp', sc(40), { interval: 0.5 });
         if (m.x_heal) C.zone(V(c.x, y0, c.z), hw + 3, p.dur, 'heal', 0, { hps: 1.8, interval: 0.5 });
-        C.walls.push({ t: p.dur, remove() { col.alive = false; G.scene.remove(mesh); G.fx.debris(V(c.x, y0 + 1, c.z), G.world.mats.block, 10, 0.3, 4); G.sfx.breakObj(c, 'stone'); } });
         break;
       }
       case 'decoy': {

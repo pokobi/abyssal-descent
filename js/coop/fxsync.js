@@ -259,11 +259,14 @@
     Wp.addCollider = function () { const c = ac.apply(this, arguments); if (here() && C.curSk && !K._net) lastCol = c; return c; };
     C.walls.push = function (o) {
       const r = Array.prototype.push.call(this, o);
-      if (here() && lastCol && !K._net) { const c = lastCol; push(['wl', { b: [c.x0, c.y0, c.z0, c.x1, c.y1, c.z1].map(r2), t: r2(o.t) }]); }
+      // (石壁: its middle, the way it runs and its size - it may lie askew, abilities.js A.stoneWall; any other wall: its box)
+      if (here() && !K._net && o && o.wall && A.stoneWall) push(['wl', { w: o.wall.map((v) => Math.round(v * 1000) / 1000), t: r2(o.t) }]);
+      else if (here() && lastCol && !K._net) { const c = lastCol; push(['wl', { b: [c.x0, c.y0, c.z0, c.x1, c.y1, c.z1].map(r2), t: r2(o.t) }]); }
       lastCol = null;
       return r;
     };
     const putWall = (a) => {
+      if (a.w && A.stoneWall) { K._net = true; try { A.stoneWall(a.w[0], a.w[1], a.w[2], a.w[3], a.w[4], a.w[5], a.w[6], a.w[7], a.t, { net: true }); } finally { K._net = false; } return; }
       const [x0, y0, z0, x1, y1, z1] = a.b, w = G.world, col = ac.call(w, x0, y0, z0, x1, y1, z1, { surf: 'stone' });
       const mesh = new THREE.Mesh(G.Props.PG.box, w.mats.block); mesh.scale.set(x1 - x0, y1 - y0, z1 - z0); mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); G.scene.add(mesh);
       G.fx.dust(V((x0 + x1) / 2, y0, (z0 + z1) / 2), V(0, 1, 0), 0x8a8070, 12);

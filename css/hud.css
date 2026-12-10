@@ -25,7 +25,7 @@ html.altp.lbar-run #hud-rmid { margin-top: 84px; }
 #hud-lmid:empty, #hud-rmid:empty { display: none; }
 /* every full-screen piece of the interface over the game (the bag, a menu): the corners step back (the middle's cards stay over it) */
 body.inv-open #hud-L, body.inv-open #hud-R, body.inv-open #hud-bc, body.inv-open #hud-band,
-#app:has(#screens > .screen.dim, #screens > .screen.solid) :is(#hud-L, #hud-R, #hud-band) { visibility: hidden; }
+html.scr-dim :is(#hud-L, #hud-R, #hud-band) { visibility: hidden; } /* (a dimmed or solid screen up: a mark set by ui.js, not a :has of #app) */
 
 /* ---- the band along the bottom: one dark strip under health, skills and weapon, a fine gold line over it ---- */
 #hud-band { position: absolute; left: 0; right: 0; bottom: 0; height: 132px; pointer-events: none;

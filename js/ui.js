@@ -8,6 +8,20 @@
   const R = (r) => (G.RARITY[r] ? G.RARITY[r].color : '#aaa');
   UI.R = R;
 
+  const scrMarks = () => {
+    const box = UI.el && UI.el.screens; if (!box) return;
+    let up = false, dim = false, tome = false;
+    for (const c of box.children) {
+      const l = c.classList; if (!l.contains('screen')) continue;
+      up = true;
+      if (l.contains('dim') || l.contains('solid')) dim = true;
+      if (l.contains('live') && l.contains('tome')) tome = true;
+    }
+    const h = document.documentElement.classList;
+    if (h.contains('scr-up') !== up) h.toggle('scr-up', up);
+    if (h.contains('scr-dim') !== dim) h.toggle('scr-dim', dim);
+    if (h.contains('scr-tome') !== tome) h.toggle('scr-tome', tome);
+  };
   UI.init = function () {
     P = G.player;
     UI.fontsReady = UI.warmFonts(); // (the start waits for it a while behind the loading screen: game.js)
@@ -33,6 +47,11 @@
       tt.style.left = x + 'px'; tt.style.top = y + 'px';
     });
     UI.dirHits = [];
+    // what is up in #screens, marked on the page for the style sheets (a mark, not a :has of #app - that wraps the whole page): any screen
+    // (scr-up), a dimmed or solid one (scr-dim: the HUD's columns hidden, hud.css), the skill tome's live screen (scr-tome, style.css).
+    // Kept by an observer, so a screen put or taken away from anywhere is followed; UI.screen and clearScreen set it at once too
+    new MutationObserver(scrMarks).observe(UI.el.screens, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    scrMarks();
     UI.buildAbilityRow();
     if (G.HudLay) G.HudLay.init(); // (the HUD's columns: hudlay.js)
   };
@@ -101,15 +120,20 @@
   UI.hitMarker = function (kind) {
     const h = UI.el.hitmarker;
     h.className = kind || '';
-    h.style.transition = 'none'; h.style.opacity = 1; h.style.transform = kind === 'kill' ? 'scale(1.4)' : 'scale(1.1)';
-    void h.offsetWidth;
-    h.style.transition = 'opacity .25s, transform .2s'; h.style.opacity = 0; h.style.transform = 'scale(1)';
+    // the same fade as the old transitions (opacity 1 -> 0 in .25 s, the scale back to 1 in .2 s, both 'ease'), played as animations
+    // started again: no read of the layout to restart a transition (it laid the page out once per pellet that hit)
+    if (h._hmA) { h._hmA.cancel(); h._hmB.cancel(); }
+    h.style.transition = 'none'; h.style.opacity = 0; h.style.transform = 'scale(1)';
+    h._hmA = h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease' });
+    h._hmB = h.animate([{ transform: kind === 'kill' ? 'scale(1.4)' : 'scale(1.1)' }, { transform: 'scale(1)' }], { duration: 200, easing: 'ease' });
     G.sfx.hitConfirm(kind === 'kill');
   };
   UI.damageFlash = function (k, srcPos) {
     const f = UI.el.dmgFlash;
-    f.style.transition = 'none'; f.style.opacity = Math.min(0.9, 0.3 + k * 0.6); void f.offsetWidth;
-    f.style.transition = 'opacity .5s'; f.style.opacity = 0;
+    // (as the old transition: from the flash's strength to 0 in .5 s, 'ease' - an animation started again, no read of the layout)
+    if (f._dfA) f._dfA.cancel();
+    f.style.transition = 'none'; f.style.opacity = 0;
+    f._dfA = f.animate([{ opacity: Math.min(0.9, 0.3 + k * 0.6) }, { opacity: 0 }], { duration: 500, easing: 'ease' });
     if (srcPos) {
       const d = document.createElement('div'); d.className = 'di';
       UI.el.dirind.appendChild(d);
@@ -233,17 +257,18 @@
     const n = P.stats.weaponSlots;
     // (the slots are put in place, UI.put: a slot pressed with the pointer let out - freeptr.js - stays the same node)
     let sh = '';
-    const slot = (key, html, active) => { sh += `<div class="wslot${active ? ' active' : ''}"><b>${key}</b>${html}</div>`; };
+    // (a slot with a key of its own - the first three, weapon 1 / 2 / the melee weapon - carries its number in data-w; the key shown is the one bound to it now)
+    const slot = (n, html, active) => { sh += n ? `<div class="wslot${active ? ' active' : ''}" data-w="${n}"><b>${G.input.tagName('w' + n)}</b>${html}</div>` : `<div class="wslot${active ? ' active' : ''}"><b>⇕</b>${html}</div>`; };
     // slots in key order (hold a number key to rearrange); free gun slots are listed last
     const o = G.weapons.order();
     const empty = '<span style="opacity:.5">空き</span>';
     let free = Math.max(0, n - P.weapons.length);
     o.forEach((t, i) => {
-      if (!t) { if (free > 0) { free--; slot(i + 1, empty, false); } return; }
+      if (!t) { if (free > 0) { free--; slot(i < 3 ? i + 1 : 0, empty, false); } return; }
       const lab = t === 'm' ? (md ? md.icon + ' ' + U.esc(md.name) + G.Elem.badge(P.melee, 'in') : '') : t.def.icon + ' ' + U.esc(t.def.name) + G.Elem.badge(t, 'in');
-      slot(i < 3 ? i + 1 : '⇕', lab, t === 'm' ? P.meleeMode : !P.meleeMode && t === P.weapon);
+      slot(i < 3 ? i + 1 : 0, lab, t === 'm' ? P.meleeMode : !P.meleeMode && t === P.weapon);
     });
-    for (; free > 0; free--) slot('⇕', empty, false);
+    for (; free > 0; free--) slot(0, empty, false);
     UI.put(UI.el.wSlots, sh);
   };
   // tile icons: only touch the DOM when the icon really changes (the icon layer swaps characters for drawings)
@@ -397,14 +422,14 @@
     const CL = G.Classes; if (!CL || !P) return;
     let el = UI._clsEl;
     if (!el || !el.isConnected) { const bl = document.getElementById('hud-bl'); if (!bl) return; el = UI._clsEl = document.createElement('div'); el.id = 'cls-ind'; bl.prepend(el); }
-    const parts = [];
-    if (P.cls === 'heavy' && CL.ironOn()) parts.push('🛡️ 鉄壁');
-    if (CL.has('heavy_2b') && CL.gritLeft() > 0) parts.push(`💢 不屈 ${Math.ceil(CL.gritLeft())}秒`);
-    if (CL.backWater()) parts.push('🌊 背水');
-    if (CL.rushLeft() > 0) parts.push(`🩸 血の昂り 移動+25% ${CL.rushLeft().toFixed(1)}秒`);
+    // (the parts joined as they come, with no list made per frame)
+    let txt = '';
+    if (P.cls === 'heavy' && CL.ironOn()) txt += (txt ? '　' : '') + '🛡️ 鉄壁';
+    if (CL.has('heavy_2b') && CL.gritLeft() > 0) txt += (txt ? '　' : '') + `💢 不屈 ${Math.ceil(CL.gritLeft())}秒`;
+    if (CL.backWater()) txt += (txt ? '　' : '') + '🌊 背水';
+    if (CL.rushLeft() > 0) txt += (txt ? '　' : '') + `🩸 血の昂り 移動+25% ${CL.rushLeft().toFixed(1)}秒`;
     if (UI._rushEl) sStyle(UI._rushEl, 'opacity', (CL.rushLeft() / 5 * 0.4).toFixed(2)); // (the red edge fades with the speed)
-    if (CL.rxStacks() > 0) parts.push(`🔥 昂る理 ×${CL.rxStacks()}`);
-    const txt = parts.join('　');
+    if (CL.rxStacks() > 0) txt += (txt ? '　' : '') + `🔥 昂る理 ×${CL.rxStacks()}`;
     sText(el, txt); el.classList.toggle('on', !!txt);
     // 携行防盾 (重装兵): its strength as an upright gauge beside the crosshair while the sights are up, a blue rim round the screen
     let sg = UI._shEl;
@@ -575,15 +600,17 @@
       const gid = P.grenadeSel, gn = G.abilities.grenHave(gid);
       const gi = G.ITEM_BY_ID[gid];
       UI.setIc(UI.gnEl, gi && gn ? gi.icon : '💣'); UI.setEl(UI.gnEl, gi && gn ? gi : null);
-      UI.gnEl.querySelector('.cnt').textContent = gn === Infinity ? '×∞' : gn ? '×' + gn : '';
+      // (written only when they change, the tiles' parts found once: the tiles are made again whole when they change - buildAbilityRow)
+      sText(UI.gnEl._cnt || (UI.gnEl._cnt = UI.gnEl.querySelector('.cnt')), gn === Infinity ? '×∞' : gn ? '×' + gn : '');
       UI.gnEl.classList.toggle('empty', !gn);
       const types = G.abilities.grenOwned().length;
-      { const gk = G.input.keyName('grenade'); UI.gnEl.querySelector('.key').textContent = types > 1 ? `${gk} (${G.input.keyName('cycleGrenade')})` : gk; }
+      { const gk = G.input.keyName('grenade'); sText(UI.gnEl._key || (UI.gnEl._key = UI.gnEl.querySelector('.key')), types > 1 ? `${gk} (${G.input.keyName('cycleGrenade')})` : gk); }
       G.ITEM_SLOTS.forEach((S, i) => {
         const el = UI.itEls[i], id = P.selItem(S.id), kinds = P.slotItems(S.id).length;
-        if (!id) { el.classList.add('empty'); UI.setIc(el, '·'); el.querySelector('.cnt').textContent = ''; return; }
-        el.classList.remove('empty');
-        UI.setIc(el, G.ITEM_BY_ID[id].icon); el.querySelector('.cnt').textContent = '×' + P.itemCount(id) + (kinds > 1 ? ` +${kinds - 1}` : '');
+        const cnt = el._cnt || (el._cnt = el.querySelector('.cnt'));
+        if (!id) { el.classList.toggle('empty', true); UI.setIc(el, '·'); sText(cnt, ''); return; }
+        el.classList.toggle('empty', false);
+        UI.setIc(el, G.ITEM_BY_ID[id].icon); sText(cnt, '×' + P.itemCount(id) + (kinds > 1 ? ` +${kinds - 1}` : ''));
       });
       // buffs grid
       const sig = [...P.buffs].map(([k, n]) => k + n).join();
@@ -616,8 +643,7 @@
     // directional damage indicators
     for (let i = UI.dirHits.length - 1; i >= 0; i--) {
       const h = UI.dirHits[i]; h.t -= dt;
-      const to = h.pos.clone().sub(P.pos);
-      const ang = Math.atan2(to.x, -to.z) + P.yaw;
+      const ang = Math.atan2(h.pos.x - P.pos.x, -(h.pos.z - P.pos.z)) + P.yaw; // (no vector made per frame)
       h.el.style.transform = `rotate(${ang}rad)`;
       h.el.style.opacity = Math.min(1, h.t);
       if (h.t <= 0) { h.el.remove(); UI.dirHits.splice(i, 1); }
@@ -626,25 +652,41 @@
     UI.updateCompass();
   };
   let compassT = 0;
+  // The strip's marks are spans kept from pass to pass, in the order the old string put them (directions, ticks, exits, chests, the
+  // shrine's marks, foes), each only as far as it is in view: a span's class, text, left and font size are written only when they change
+  // (it was the whole strip's HTML 30 times a second, parsed again, its emoji drawn again by the icon layer each time)
+  const CMP_CARD = [['N', 0], ['E', Math.PI / 2], ['S', Math.PI], ['W', -Math.PI / 2]];
+  const cmpPool = []; let cmpN = 0, cmpStrip = null;
+  const cmpPut = (a, cls, txt, fs) => {
+    if (Math.abs(a) > Math.PI / 2) return;
+    const W2 = 230, left = (W2 + a / (Math.PI / 2) * W2).toFixed(1) + 'px';
+    let s = cmpPool[cmpN];
+    if (!s) s = cmpPool[cmpN] = document.createElement('span');
+    if (s._c !== cls) { s._c = cls; s.className = cls; }
+    if (s._t !== txt) { s._t = txt; s.textContent = txt; }
+    if (s._l !== left) { s._l = left; s.style.left = left; }
+    if (s._f !== fs) { s._f = fs; s.style.fontSize = fs; }
+    if (s.parentNode !== cmpStrip) cmpStrip.appendChild(s);
+    cmpN++;
+  };
   UI.updateCompass = function () {
     const nowT = performance.now(); if (nowT - compassT < 33) return; compassT = nowT; // 30 Hz is plenty for a compass strip
-    const strip = UI.el.compass; const W2 = 230;
-    const items = [];
-    const card = [['N', 0], ['E', Math.PI / 2], ['S', Math.PI], ['W', -Math.PI / 2]];
+    if (document.documentElement.classList.contains('m')) return; // (a phone shows no compass: mobile.css)
+    const strip = UI.el.compass;
+    if (cmpStrip !== strip) { cmpStrip = strip; strip.textContent = ''; for (const s of cmpPool) s.remove(); cmpPool.length = 0; }
+    cmpN = 0;
     const yawH = -P.yaw; // heading (0 = north/-z)
-    const rel = (a) => U.wrapAngle(a - yawH);
-    for (const [l, a] of card) items.push([rel(a), `<span class="cdir" style="left:${W2}px">${l}</span>`]);
-    for (let a = -Math.PI; a < Math.PI; a += Math.PI / 4) if (Math.abs(a % (Math.PI / 2)) > 0.1) items.push([rel(a), `<span style="left:${W2}px">·</span>`]);
+    for (let i = 0; i < 4; i++) cmpPut(U.wrapAngle(CMP_CARD[i][1] - yawH), 'cdir', CMP_CARD[i][0], '');
+    for (let a = -Math.PI; a < Math.PI; a += Math.PI / 4) if (Math.abs(a % (Math.PI / 2)) > 0.1) cmpPut(U.wrapAngle(a - yawH), '', '·', '');
     const w = G.world;
-    if (w && w.exits) for (const ex of w.exits) if (ex.open && ex.type) items.push([rel(Math.atan2(ex.x - P.pos.x, -(ex.z - P.pos.z))), `<span class="mark" style="left:${W2}px">${G.Areas.TYPES[ex.type].icon}</span>`]);
-    if (w) for (const it of w.interactables) if (it.type === 'chest' && !it.opened) items.push([rel(Math.atan2(it.pos.x - P.pos.x, -(it.pos.z - P.pos.z))), `<span class="mark" style="left:${W2}px;font-size:11px">📦</span>`]);
+    if (w && w.exits) for (const ex of w.exits) if (ex.open && ex.type) cmpPut(U.wrapAngle(Math.atan2(ex.x - P.pos.x, -(ex.z - P.pos.z)) - yawH), 'mark', G.Areas.TYPES[ex.type].icon, '');
+    if (w) for (const it of w.interactables) if (it.type === 'chest' && !it.opened) cmpPut(U.wrapAngle(Math.atan2(it.pos.x - P.pos.x, -(it.pos.z - P.pos.z)) - yawH), 'mark', '📦', '11px');
     // (a shrine of trial, a skill stone on the floor: shrine.js)
-    if (w && G.Shrine && G.Shrine.compass) for (const [x, z, ic] of G.Shrine.compass()) items.push([rel(Math.atan2(x - P.pos.x, -(z - P.pos.z))), `<span class="mark" style="left:${W2}px;font-size:12px">${ic}</span>`]);
+    if (w && G.Shrine && G.Shrine.compass) for (const [x, z, ic] of G.Shrine.compass()) cmpPut(U.wrapAngle(Math.atan2(x - P.pos.x, -(z - P.pos.z)) - yawH), 'mark', ic, '12px');
     let n = 0;
-    for (const e of G.enemies.list) { if (!e.alive || e.noBar || e.boss && !e.showBar || n > 40) continue; n++; items.push([rel(Math.atan2(e.pos.x - P.pos.x, -(e.pos.z - P.pos.z))), `<span class="enemy${e.elite ? ' elite' : ''}" style="left:${W2}px"></span>`]); }
-    let html = '';
-    for (const [a, h] of items) { if (Math.abs(a) > Math.PI / 2) continue; const x = W2 + a / (Math.PI / 2) * W2; html += h.replace(`left:${W2}px`, `left:${x.toFixed(1)}px`); }
-    sHtml(strip, html);
+    for (const e of G.enemies.list) { if (!e.alive || e.noBar || e.boss && !e.showBar || n > 40) continue; n++; cmpPut(U.wrapAngle(Math.atan2(e.pos.x - P.pos.x, -(e.pos.z - P.pos.z)) - yawH), e.elite ? 'enemy elite' : 'enemy', '', ''); }
+    // (the spans past those used this pass leave the strip; they are kept for the next)
+    for (let i = cmpN; i < cmpPool.length; i++) if (cmpPool[i].parentNode) cmpPool[i].remove();
   };
   // the frenzy timer: a quiet thin bar with the time left until the foes grow frantic (and, once they have, until the next step)
   UI.enrageGauge = function () {
@@ -1017,7 +1059,7 @@
         // (a tab change starts from the top; so does another page, unless it was shown before and is come back to)
         if (tab || page) { if (tab) bySig.clear(); for (const el of [old, ...old.querySelectorAll('*')]) if (el.scrollTop) el.scrollTop = 0; if (page && !tab && bySig.has(k)) putScroll(old, bySig.get(k)); }
         old._kept = true; old._put = true; old._gen = ++screenGen;
-        hover(old);
+        hover(old); scrMarks();
         return old;
       }
     }
@@ -1032,10 +1074,10 @@
     if (keep && keep.sig !== sig(s) && bySig.has(sig(s))) keep = bySig.get(sig(s));
     if (keep && keep.pos.length && keep.sig === sig(s)) { s._kept = true; putScroll(s, keep); }
     s._cls = cls || ''; s._put = false; s._gen = ++screenGen;
-    hover(s);
+    hover(s); scrMarks();
     return s;
   };
-  UI.clearScreen = function () { UI._scrollKeep = snapScroll(); bySig = new Map(); UI.el.screens.innerHTML = ''; UI.tt.style.display = 'none'; UI._buffApi = null; };
+  UI.clearScreen = function () { UI._scrollKeep = snapScroll(); bySig = new Map(); UI.el.screens.innerHTML = ''; scrMarks(); UI.tt.style.display = 'none'; UI._buffApi = null; };
 
   // the version shown on the title and the pause screen: when the release was made and its build (index.html; 'dev' in the working tree)
   UI.version = () => { const b = String(window.BUILD || 'dev'), at = String(window.BUILD_AT || ''); return at ? `ver. ${at} · ${b}` : `ver. ${b}`; };
@@ -1099,17 +1141,18 @@
     UI.choice('記録がいっぱいです', '新しく始めるには、どれか1つを上書きします。', opts, cancel);
   };
   UI.help = function (back) {
+    const S = G.save.data.settings;
     const k = (a, b) => `<kbd>${a}</kbd><span>${b}</span>`;
     const s = UI.screen(`<div class="panel" style="width:min(820px,94vw)">${G.HallUI ? G.HallUI.title('keys', '操作方法') : '<h2>🎮 操作方法</h2>'}
       <div class="keys">
         ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ（段差の前で押し続けるとよじ登り）')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
-        ${k(G.K('sprint'), '歩く（標準は常に走る・設定で変更可）')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ（スプリント中でスライディング）')}
+        ${k(G.K('sprint'), S.autoSprint ? '押している間 歩く（設定：常に走る）' : S.sprintTap === false ? '押している間 走る' : '走る（1回押すと走り続ける）')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ（スプリント中でスライディング）')}
         ${k('左クリック', '射撃 ／ 近接武器時は連撃')}${k('右クリック', 'ADS（照準） ／ 近接武器時は重撃（隙大）')}
         ${k(G.K('reload'), 'リロード（近接武器では押している間 防御：正面の攻撃を軽減、照準右のゲージを消費）')}${k(G.K('w3'), `近接武器に持ち替え（${G.K('w3')}は近接武器の固定枠・持っている間は移動が速い）`)}
         ${k(G.K('grapple'), `グラップル（押し続けて巻き取り / 離すと解除 / ${G.K('jump')}で跳躍解除）`)}${k(G.K('interact'), 'インタラクト（購入・宝箱・出口）')}
         ${k(G.input.skillKey(0), 'アルティメット（CT約2分）')}${k(G.input.skillKeys().join(' / '), 'スキル（インベントリでドラッグして入れ替え）')}
-        ${k(G.K('grenade'), '投擲物を投げる（長押しで選択ホイール）')}${k(G.K('cycleGrenade'), '投擲物の切替')}
-        ${k(G.K('flask'), `薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回。守護者を倒すと満ちる）`)}${k(G.K('item1'), '消耗品の使用・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替（ホイールは全武器を順に）')}${k(G.K('status'), '銃1・銃2の入れ替え（インベントリで銃どうしをドラッグ）')}
+        ${k(G.K('grenade'), '投擲物を構える（左クリックで投げる・長押しで選択ホイール）')}${k(G.K('cycleGrenade'), '投擲物の切替')}
+        ${k(G.K('flask'), `薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回。守護者を倒すと満ちる）`)}${k(G.K('item1'), '消耗品の使用・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替（ホイールは全武器を順に）')}
         ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータスの画面（防具・アタッチメントの付け替え、武器1/2の入れ替え、インベントリの整理、加護や効果の一覧）')}${k('Esc / I', 'ポーズ（Iはもう一度押すと再開）')}
       </div>
       <h3>流れ</h3>
@@ -1135,7 +1178,7 @@
     // the tabs and what is on each (the frame-rate cap is put in after the quality row by game.js, the phone's layout button above the tabs by mobile.js)
     const TABS = [
       ['ctrl', '🎮 操作', head('視点') + rowR('sens', '🖱️ マウス感度') + rowR('adsSens', '🎯 ADS感度倍率') + rowC('invertY', '↕️ 上下反転')
-        + head('移動') + rowC('crouchToggle', '🧎 しゃがみ切替式') + rowC('autoSprint', `🏃 常に走る（${G.K('sprint')}で歩く）`) + rowC('sprintToggle', '🏃 スプリント切替式（常に走るがOFFの時）')
+        + head('移動') + rowC('crouchToggle', '🧎 しゃがみ切替式') + rowC('autoSprint', `🏃 常に走る（${G.K('sprint')}で歩く）`) + rowC('sprintTap', '🏃 スプリント切替式（常に走るがOFFの時）')
         + head('キー') + `<div class="set-row"><span>キー配置</span><button class="btn small" id="s-keys">キー設定を開く</button><span></span></div>`],
       ['view', '🖥️ 映像', head('見え方') + rowR('bright', '☀️ 明るさ') + rowR('fov', '👁️ 視野角（水平）')
         + head('画質') + `<div class="set-row"><span>画質</span><select id="s-quality"><option value="low">低</option><option value="med">中</option><option value="high">高</option></select><span></span></div>` + rowC('motionBlur', '💨 モーションブラー（画質が中・高の時）') + rowC('fullscreen', '⛶ 開始時フルスクリーン')
@@ -1173,7 +1216,7 @@
       num.onchange = () => { const x = parseFloat(num.value); if (isFinite(x)) set(x / k); else num.value = shown(id, S[id]); };
       num.onkeydown = (e) => { if (e.key === 'Enter') num.blur(); };
     }
-    for (const id of ['dmgNums', 'crouchToggle', 'autoSprint', 'sprintToggle', 'invertY', 'fullscreen', 'showFps', 'showSpeed', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); }; }
+    for (const id of ['dmgNums', 'crouchToggle', 'autoSprint', 'sprintTap', 'invertY', 'fullscreen', 'showFps', 'showSpeed', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); }; }
     s.querySelector('#s-quality').onchange = (e) => { S.quality = e.target.value; G.save.write(); G.game.applyQuality(); };
     s.querySelector('#s-back').onclick = () => { G.sfx.ui('click'); back(); };
   };
@@ -1208,7 +1251,7 @@
     const I = G.input, S = G.save.data.settings;
     let waiting = null; // { a, i }
     const snap = () => { S.keys = S.keys || {}; for (const [a] of I.BIND_LIST) if (!Array.isArray(S.keys[a])) S.keys[a] = I.slots(a); };
-    const done = () => { I.applyBinds(); G.save.write(); if (UI.buildAbilityRow && G.player && G.player.skills) UI.buildAbilityRow(); };
+    const done = () => { I.applyBinds(); G.save.write(); if (UI.buildAbilityRow && G.player && G.player.skills) UI.buildAbilityRow(); if (P && P === G.player && P.weapons && UI.el && UI.el.wSlots) UI.refreshWeapon(); };
     const render = () => {
       I.capturing = !!waiting;
       const rows = I.BIND_LIST.map(([a, label]) => { const sl = I.slots(a); return `<div class="set-row kc-row"><span>${String(label).replace(/[\p{Extended_Pictographic}️‍]\s*/gu, '')}</span><span class="kc-btns">${[0, 1].map((i) => { const w = waiting && waiting.a === a && waiting.i === i; return `<button class="btn small kc-btn${w ? ' wait' : ''}" data-a="${a}" data-i="${i}">${w ? '入力待ち…' : I.codeName(sl[i])}</button>`; }).join('')}</span></div>`; }).join('');
@@ -1224,6 +1267,8 @@
       s.querySelector('#kc-back').onclick = () => { G.sfx.ui('click'); waiting = null; I.capturing = false; window.removeEventListener('keydown', onKey, true); back(); };
     };
     const onKey = (e) => {
+      // (the screen left by another way than its back button: the listener goes with it)
+      if (!document.getElementById('kc-back')) { window.removeEventListener('keydown', onKey, true); if (UI._kcKey === onKey) UI._kcKey = null; return; }
       if (!waiting) return;
       e.preventDefault(); e.stopPropagation();
       if (e.code === 'Escape') { waiting = null; render(); return; }
@@ -1236,6 +1281,8 @@
       if (lost.length) G.ui.toastSmall(`${I.codeName(code)} を「${lost.join('」「')}」から外しました`);
       waiting = null; render();
     };
+    if (UI._kcKey) window.removeEventListener('keydown', UI._kcKey, true); // (one listener at a time: the screen opened again)
+    UI._kcKey = onKey;
     window.addEventListener('keydown', onKey, true);
     render();
   };
@@ -1363,7 +1410,8 @@
       setTimeout(() => opts.onPick(choices[i]), 300);
     };
     s.querySelectorAll('.card').forEach((el) => { el.onclick = () => pick(+el.dataset.i); });
-    const rr = s.querySelector('#bs-reroll'); if (rr) rr.onclick = () => { if (picked) return; G.sfx.ui('card'); opts.onReroll(); };
+    // (the button gives its focus up: left on it, the Enter that picks the card would press it again too)
+    const rr = s.querySelector('#bs-reroll'); if (rr) rr.onclick = () => { rr.blur(); if (picked) return; G.sfx.ui('card'); opts.onReroll(); };
     UI.wirePeek(s, () => picked);
     // keyboard / wheel / click control while the mouse stays locked
     let hl = 0;
@@ -1679,6 +1727,7 @@
     const c = zzC.get(el); if (c && c[0] === zzGen) return c[1];
     const z = el.currentCSSZoom || 1; zzC.set(el, [zzGen, z]); return z;
   };
+  const lcSmEl = [], lcSmOn = []; // (layoutCenter's short lines under the card, filled again each frame)
   const lcOff = (el, off) => { if (el && el._lcOff !== off) { el._lcOff = off; el.classList.toggle('lc-off', off); } };
   // lines other parts make and ask a place for: under the great card (UI.midLines), over the band at the bottom (UI.bandLines)
   UI.midLines = UI.midLines || []; UI.bandLines = UI.bandLines || [];
@@ -1707,11 +1756,18 @@
     const bn = UI.el.banner, bnOn = UI.bannerOn();
     const gh = document.getElementById('gain-host'), ghOn = !!(gh && gh.firstChild);
     const big = aa || (bnOn ? bn : null) || (ghOn ? gh : null);
-    for (const [el, on] of [[aa, !!aa], [bn, bnOn], [gh, ghOn]]) if (el) { lcWatch(el); lcOff(el, on && el !== big); }
+    // (the three one by one, in the same order: no list made per frame)
+    if (aa) { lcWatch(aa); lcOff(aa, aa !== big); }
+    if (bn) { lcWatch(bn); lcOff(bn, bnOn && bn !== big); }
+    if (gh) { lcWatch(gh); lcOff(gh, ghOn && gh !== big); }
     // the short lines under it
     const tn = document.getElementById('tome-nag');
-    const small = [[UI.el.toasts, UI.el.toasts.childElementCount > 0], ...UI.midLines.map((el) => [el, shown(el)]), [tn, !!(tn && tn.classList.contains('on'))]];
-    let smallH = 0; for (const [el, on] of small) if (el) { lcWatch(el); if (on) smallH += (lcH.get(el) || 0) * zz(el) + 8; }
+    // (the lines and whether each is shown, read here once, in two lists kept from frame to frame)
+    const smEl = lcSmEl, smOn = lcSmOn; smEl.length = 0; smOn.length = 0;
+    smEl.push(UI.el.toasts); smOn.push(UI.el.toasts.childElementCount > 0);
+    for (const el of UI.midLines) { smEl.push(el); smOn.push(shown(el)); }
+    smEl.push(tn); smOn.push(!!(tn && tn.classList.contains('on')));
+    let smallH = 0; for (let i = 0; i < smEl.length; i++) { const el = smEl[i]; if (el) { lcWatch(el); if (smOn[i]) smallH += (lcH.get(el) || 0) * zz(el) + 8; } }
     const lim = H * (tut ? 0.66 : 0.45); // (its foot: over the crosshair)
     // (no room for both the card and two lines under it - a guardian's bar over them on a low screen: the newest line only)
     // (the lines are reckoned as if all were shown - a line's height from those shown now - so that hiding one does not undo the need)
@@ -1728,7 +1784,7 @@
       setTop(big, y / zk); setScale(big, k);
       y += h * zk * k + 10;
     }
-    for (const [el, on] of small) { if (!el || !on) continue; const zk = zz(el); setTop(el, y / zk); y += (lcH.get(el) || 0) * zk + 8; }
+    for (let i = 0; i < smEl.length; i++) { const el = smEl[i]; if (!el || !smOn[i]) continue; const zk = zz(el); setTop(el, y / zk); y += (lcH.get(el) || 0) * zk + 8; }
     // the panel of a thing near you: under the crosshair, over the band
     const bc = document.getElementById('hud-bc'); lcWatch(bc);
     const band = H - 20 - (bc && !m ? (lcH.get(bc) || 120) * zz(bc) : 60) - 10; // (zz: a large screen draws the row with zoom, css/hud.css)
@@ -1741,7 +1797,9 @@
     }
     // the prompts over the band, stacked up from it
     let yb = H - band;
-    for (const el of [...UI.bandLines, document.getElementById('frz-msg')]) {
+    const nBand = UI.bandLines.length; // (the band's lines, then the frost's: no list made per frame)
+    for (let i = 0; i <= nBand; i++) {
+      const el = i < nBand ? UI.bandLines[i] : document.getElementById('frz-msg');
       if (!el) continue; lcWatch(el);
       if (!shown(el) || el.style.opacity === '0') continue;
       const v = Math.round(yb) + 'px'; if (el._lcBot !== v) { el._lcBot = v; el.style.bottom = v; }
@@ -1800,8 +1858,17 @@
   // game's clock or a pause between calls)
   let mkObs = [], mkObsAt = -1e9, mkPlaced = [], mkFrameT = -1, mkLast = 0;
   const MK_OBS = ['#gain-host > *', '#anom-alert', '#wait-gauge.on', '#toasts > .toast', '#bossbar:not(.hidden)', '#interact-panel:not(.hidden)'];
+  // (read where the page's layout is still clean - the head of the game's frame, UI.markPre, before the frame writes anything - not in
+  // the middle of the frame's writes, where each read laid the page out on the spot. Only a first read after a while is taken at once)
+  let mkWant = false;
   function markObstacles(now) {
     if (now - mkObsAt < 200) return mkObs;
+    if (now - mkObsAt < 1000) { mkWant = true; return mkObs; }
+    mkRead(now);
+    return mkObs;
+  }
+  UI.markPre = function () { if (mkWant) { mkWant = false; mkRead(performance.now()); } };
+  function mkRead(now) {
     mkObsAt = now; mkObs = [];
     for (const sel of MK_OBS) for (const e of document.querySelectorAll(sel)) {
       if (!e.isConnected || e.classList.contains('lc-off')) continue;
@@ -1809,7 +1876,6 @@
       const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || +cs.opacity < 0.05) continue;
       mkObs.push({ l: q.left, t: q.top, r: q.right, b: q.bottom });
     }
-    return mkObs;
   }
   let mkSeen = []; // (the marks over things in view, of the frame before: a pinned mark keeps clear of them too, whichever was placed first)
   function markAvoid(x, y, hw, hh, l, r, t, b, pinned) {

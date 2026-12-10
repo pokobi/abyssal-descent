@@ -236,6 +236,8 @@
       J.legs.forEach((l, i) => { rot(l.hip, -0.2 - i * 0.3, 0, 0, k); rot(l.kn, 0.4 + i * 0.6, 0, 0, k); });
       return;
     }
+    if (rp.rvg && !rp.dead) { kneel(B, rp, dt, J, k, t); return; }
+    B.rvYaw = null;
     // body height and legs: standing, crouching, running, in the air
     const bodyY = rp.cr ? 0.7 : 0.95;
     J.body.position.y += (bodyY - J.body.position.y) * k;
@@ -279,6 +281,29 @@
     bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
   };
+  // Getting a teammate who is down back up (core.js rp.rvg): turned to the one down nearest them, down on one knee, the body leaning over
+  // and both arms reaching down to them, the weight put through the arms in time (a press each 0.6 s, as the one doing it feels it)
+  const KN = { y: 0.5, lean: 0.5, chest: 0.22 };
+  function kneel(B, rp, dt, J, k, t) {
+    let tg = null, best = 3.4;
+    const P = G.player;
+    if (P && P.dead) { const d = Math.hypot(P.pos.x - rp.pos.x, P.pos.z - rp.pos.z); if (d < best) { best = d; tg = P.pos; } }
+    for (const o of K.players.values()) if (o !== rp && o.id !== K.id && o.dead) { const d = Math.hypot(o.pos.x - rp.pos.x, o.pos.z - rp.pos.z); if (d < best) { best = d; tg = o.pos; } }
+    const want = tg && best > 0.05 ? Math.atan2(tg.x - rp.pos.x, tg.z - rp.pos.z) : B.root.rotation.y;
+    if (B.rvYaw == null) B.rvYaw = B.root.rotation.y;
+    let dy = want - B.rvYaw; dy -= Math.round(dy / (Math.PI * 2)) * Math.PI * 2;
+    B.rvYaw += dy * Math.min(1, dt * 8); B.root.rotation.y = B.rvYaw;
+    const b = t % 0.6, p = b < 0.12 ? b / 0.12 : Math.max(0, 1 - (b - 0.12) / 0.3), pp = p * p * (3 - 2 * p);
+    J.body.position.y += (KN.y - 0.012 * pp - J.body.position.y) * k;
+    rot(J.body, KN.lean + 0.04 * pp, 0, 0, k); rot(J.chest, KN.chest + 0.06 * pp, 0, 0, k);
+    // the front leg's foot flat on the ground, the other's knee down and its shin along the ground behind
+    rot(J.legs[0].hip, -1.5 - KN.lean, 0, 0.06, k); rot(J.legs[0].kn, 1.5, 0, 0, k);
+    rot(J.legs[1].hip, 0.05 - KN.lean, 0, -0.04, k); rot(J.legs[1].kn, 1.62, 0, 0, k);
+    // both arms down and in to the middle of the one lying there, nearly straight
+    const sh = -0.82 - 0.03 * pp, el = -0.26 + 0.12 * pp;
+    J.arms.forEach((a, i) => { rot(a.sh, sh, 0, (i ? -1 : 1) * 0.24, k); rot(a.el, el, 0, 0, k); });
+    rot(J.head, 0.45, 0, 0, k);
+  }
   // 弾帯一斉投擲 (ultimates.js): from the moment rp.ub comes on, 1.5 s of both arms - down to the bandolier across the chest, the
   // grenades drawn, the forearms crossed before the chest, flung apart and out to the sides (the grenades leave the hands there: the
   // thrown ones are seen by fxsync.js), then back to the gun. Laid over whatever the arms were doing

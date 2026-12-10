@@ -2322,8 +2322,8 @@ html.m .pk-cards { flex-direction: column; gap: 12px; padding: 12px; } html.m .c
 .pk-wrap.tome .pk-title { font-family: 'Zen Antique', 'Shippori Mincho', serif; font-size: calc(var(--sh) * 0.095); font-weight: 400; letter-spacing: 0.3em; margin-right: -0.3em; line-height: 1; color: #3a1f0d; text-shadow: 0 0 1px rgba(58, 31, 13, 0.55); }
 .pk-wrap.tome .pk-cls { margin-top: calc(var(--sh) * 0.008); font-size: calc(var(--sh) * 0.045); line-height: 1.1; color: #5a391e; }
 /* (the HUD under the scroll steps back while it is read: the hints line sits where the item row is, the cross hairs on the ink) */
-#app:has(#screens > .screen.live.tome) #hud-bc { opacity: 0; transition: opacity .2s; }
-#app:has(#screens > .screen.live.tome) #crosshair { visibility: hidden; }
+html.scr-tome #hud-bc { opacity: 0; transition: opacity .2s; } /* (the tome's live screen up: a mark set by ui.js, not a :has of #app) */
+html.scr-tome #crosshair { visibility: hidden; }
 #screens .pk-wrap.tome .pk-cards { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: row; gap: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 #screens .pk-wrap.tome .card.pk-card { flex: 1 1 50%; width: auto; min-width: 0; min-height: 0; margin: calc(var(--sh) * 0.025) calc(var(--sh) * 0.04); padding: calc(var(--sh) * 0.02) calc(var(--sh) * 0.035); gap: calc(var(--sh) * 0.01);
   justify-content: flex-start; border: 0; border-radius: 3px; background: none; box-shadow: none; color: #2b1a0c; transition: background-color .15s, box-shadow .15s; animation: pkInk .5s both; }

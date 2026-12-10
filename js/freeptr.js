@@ -42,18 +42,21 @@
     (U.abEls || []).forEach((el, i) => out.push([el, bind('skill' + (i + 1))]));
     out.push([U.pileEl, bind('crouch')], [U.grEl, bind('grapple')], [U.gnEl, bind('grenade')], [U.flEl, bind('flask')]);
     (U.itEls || []).forEach((el, k) => out.push([el, bind('item' + (k + 1))]));
-    for (const w of doc.querySelectorAll('#weapon-slots .wslot')) { const n = w.querySelector('b') ? w.querySelector('b').textContent.trim() : ''; out.push([w, /^[1-3]$/.test(n) ? bind('w' + n) : null]); }
+    for (const w of doc.querySelectorAll('#weapon-slots .wslot')) out.push([w, w.dataset.w ? bind('w' + w.dataset.w) : null]);
     out.push([doc.getElementById('weapon-info'), 'next']);
     // (an empty tile, a free weapon slot: nothing to press)
     return out.filter((t) => t[0] && t[1] && t[0].isConnected && !t[0].classList.contains('empty') && !(t[0].classList.contains('wslot') && /空き/.test(t[0].textContent)));
   }
-  let marked = [];
+  // (the tiles marked now carry this pass's number: those of the last pass without it lose the mark - no set or list made but targets')
+  const marked = []; let markN = 0;
   function mark() {
-    const now = I.free ? targets() : [];
-    const keep = new Set(now.map((t) => t[0]));
-    for (const el of marked) if (!keep.has(el)) el.classList.remove('fp-btn');
-    for (const [el, code] of now) { el.classList.add('fp-btn'); el._fpCode = code; }
-    marked = [...keep];
+    const now = I.free ? targets() : marked.length ? [] : null;
+    if (!now) return;
+    const n = ++markN;
+    for (const t of now) t[0]._fpN = n;
+    for (const el of marked) if (el._fpN !== n) el.classList.remove('fp-btn');
+    marked.length = 0;
+    for (const t of now) { const el = t[0]; el.classList.add('fp-btn'); el._fpCode = t[1]; if (!marked.includes(el)) marked.push(el); }
   }
 
   // ---------------- a press: the key it stands for, held as long as the button is ----------------

@@ -5,9 +5,10 @@
 //   ids that clash, names or descriptions that are empty or show "undefined" / "NaN", rarities that do not exist, prices that are
 //   not numbers, lookup tables that miss an entry, ids that point at nothing (classes, element tables), retired items still defined.
 // And one rule of the style sheets (css/, and the CSS the scripts put on the page): no :has() asked of the page's root (html, body,
-// :root, or a bare :has with nothing before it). Asked there, any change anywhere in the page - the HUD changes every frame - can
+// :root, #app - it wraps the whole page - or a bare :has with nothing before it). Asked there, any change anywhere in the page - the HUD changes every frame - can
 // change the answer, and the browser works out the style of the whole page again: 9-14 ms a frame once, half the frame (12/5, p433).
-// Ask it of the nearest element that holds what it looks for (#app:has(#screens > .screen) ~ ...), or mark the page from the script.
+// Ask it of the nearest element that holds what it looks for, or mark the page from the script (html.scr-up / scr-dim / scr-tome: a
+// screen in #screens, ui.js scrMarks).
 //   node tests/data_check.js            (exit code 0 = all fine)
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = process.env.DATA_ROOT ? path.resolve(process.env.DATA_ROOT) : path.resolve(__dirname, '..'); // (DATA_ROOT: check another copy)
@@ -132,15 +133,19 @@ if (G.U && G.U.descHTML) {
 
 // ---- :has() asked of the page's root (see the head of this file) ----
 {
-  // (html / body / :root with its classes or ids, then :has; or a :has that begins a selector, with nothing before it = any element)
-  const ROOTHAS = [/(^|[\s,{}>~+(`'";])((?:html|body|:root)(?:[.#[][^\s,{}>~+:]*)*):has\(/g, /(^|[,{}`'";(])\s*()(?=:has\()/g];
+  // (html / body / :root / #app with its classes or ids, then :has; or a :has that begins a selector, with nothing before it = any element)
+  const ROOTHAS = [/(^|[\s,{}>~+(`'";])((?:html|body|:root|#app)(?:[.#[][^\s,{}>~+:]*)*):has\(/g, /(^|[,{}`'";(])\s*()(?=:has\()/g];
+  // (a file still to be moved onto the marks by the one working on it: told, not failed, until then - js/coop/inspect.js, #coop-hall's
+  // pointer rule, is to ask html.scr-up instead)
+  const PENDING = new Set();
+  const warn = (s) => console.log('WARN ' + s + ' (to be moved onto the marks)');
   const files = [];
   const walk = (dir) => { for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) { const p = dir + '/' + e.name; if (e.isDirectory()) walk(p); else if (/\.(js|css)$/.test(e.name)) files.push(p); } };
   for (const d of ['js', 'css']) if (fs.existsSync(path.join(ROOT, d))) walk(d);
   for (const f of fs.readdirSync(ROOT)) if (/\.html$/.test(f)) files.push(f);
   for (const f of files) {
     const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split(/\r?\n/);
-    lines.forEach((l, i) => { for (const re of ROOTHAS) { re.lastIndex = 0; let m; while ((m = re.exec(l))) { fail(`${f}:${i + 1} :has() asked of the page's root (${(m[2] || '*') + ':has('}) - the whole page restyled on every change; ask it of a nearer element`); re.lastIndex = m.index + m[0].length + 1; } } });
+    lines.forEach((l, i) => { for (const re of ROOTHAS) { re.lastIndex = 0; let m; while ((m = re.exec(l))) { (PENDING.has(f) ? warn : fail)(`${f}:${i + 1} :has() asked of the page's root (${(m[2] || '*') + ':has('}) - the whole page restyled on every change; ask it of a nearer element`); re.lastIndex = m.index + m[0].length + 1; } } });
   }
 }
 

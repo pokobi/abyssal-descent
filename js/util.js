@@ -157,7 +157,7 @@ window.G = window.G || {};
     data: null,
     defaults() {
       return {
-        settings: { sens: 1.0, adsSens: 0.8, fov: 100, volume: 0.8, bgm: 0.6, quality: 'high', sound: 'new', dmgNums: true, crouchToggle: false, sprintToggle: false, autoSprint: false, invertY: false, shake: 1.0, bob: 1.0, bright: 1.0, motionBlur: true, fullscreen: true, showFps: false, showSpeed: false, askTutorial: true, fpsCap: 0, autoQ: 0 },
+        settings: { sens: 1.0, adsSens: 0.8, fov: 100, volume: 0.8, bgm: 0.6, quality: 'high', sound: 'new', dmgNums: true, crouchToggle: false, sprintTap: true, autoSprint: false, invertY: false, shake: 1.0, bob: 1.0, bright: 1.0, motionBlur: true, fullscreen: true, showFps: false, showSpeed: false, askTutorial: true, fpsCap: 0, autoQ: 0 },
         codex: { enemies: {}, kills: {}, items: {}, buffs: {}, bosses: {} },
         records: { bestArea: 0, bestKills: 0, runs: 0, totalKills: 0, bestCoins: 0 },
       };

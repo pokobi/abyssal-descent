@@ -30,6 +30,8 @@
   ];
   let bound = new Set();
   const ALT = new Set(['AltLeft', 'AltRight']);
+  // keys no action can have: Alt (the hall's own key, lobby_bar.js) and I (the pause menu, game.js)
+  const NOBIND = new Set(['AltLeft', 'AltRight', 'KeyI']);
   I.slots = (a) => {
     const S = G.save && G.save.data && G.save.data.settings, o = S && S.keys && S.keys[a];
     let d = Array.isArray(o) ? o : DEF[a];
@@ -59,9 +61,10 @@
       for (const a in tmp) S.keys[a] = [tmp[a][0] || null, tmp[a][1] || null];
       try { G.save.write(); } catch (e) { /* ignore */ }
     }
-    // Alt is the hall's own key (lobby_bar.js: the pointer and the menus' row) and is never an action's: an action saved on it is back on its defaults
-    if (S && S.keys && Object.keys(S.keys).some((a) => Array.isArray(S.keys[a]) && S.keys[a].some((k) => ALT.has(k)))) {
-      for (const a of Object.keys(S.keys)) if (Array.isArray(S.keys[a]) && S.keys[a].some((k) => ALT.has(k))) delete S.keys[a];
+    // Alt is the hall's own key (lobby_bar.js: the pointer and the menus' row) and I the pause menu's (game.js): neither is ever an action's,
+    // and an action saved on one is back on its defaults
+    if (S && S.keys && Object.keys(S.keys).some((a) => Array.isArray(S.keys[a]) && S.keys[a].some((k) => NOBIND.has(k)))) {
+      for (const a of Object.keys(S.keys)) if (Array.isArray(S.keys[a]) && S.keys[a].some((k) => NOBIND.has(k))) delete S.keys[a];
       try { G.save.write(); } catch (e) { /* ignore */ }
     }
     for (const a in DEF) B[a] = I.slots(a).filter(Boolean);
@@ -86,6 +89,8 @@
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
     // (a key being set in the key settings: Alt is not taken - it is kept for the hall's row of menus, lobby_bar.js)
     if (I.capturing && ALT.has(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('Alt は割り当てられない'); return; }
+    // (nor I: it opens and closes the pause menu, game.js)
+    if (I.capturing && e.code === 'KeyI') { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('I はポーズ用のキーなので割り当てられない'); return; }
     // (frozen solid: the bag stays shut - its keys open it straight from here, game.js; the menu still opens)
     if (I.frozen && I.frozen() && ((B.status || []).includes(e.code) || (B.inventory || []).includes(e.code))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!e.repeat) I.pressed[e.code] = true;
@@ -155,6 +160,8 @@
   let lockT0 = 0, rawSlow = false;
   try { rawSlow = sessionStorage.getItem('ad.rawSlow') === '1'; } catch (e) { /* ignore */ }
   I.lockStats = { n: 0, last: 0, max: 0, plain: () => rawSlow };
+  // the actions whose keys stay held when the lock is let go in the window (the bag is up and you still walk in it): wherever they are bound
+  const KEEP_ACTS = ['forward', 'back', 'left', 'right', 'sprint', 'crouch', 'jump'];
   document.addEventListener('pointerlockchange', () => {
     const was = I.locked;
     I.locked = document.pointerLockElement === I.el;
@@ -166,7 +173,7 @@
     }
     // leaving the lock normally drops held keys; during the boon choice we keep them so you keep moving
     // (the pointer let out by a held Alt, freeptr.js: every key held stays held)
-    if (!I.locked) { if (!(G.game && G.game.state === 'buff') && !document.hasFocus()) I.keys = {}; else if (!(G.game && G.game.state === 'buff') && !I.free) { const keep = {}; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']) if (I.keys[k]) keep[k] = true; I.keys = keep; } I.mouse = [false, false, false, false, false]; I.lastLockExit = performance.now(); }
+    if (!I.locked) { if (!(G.game && G.game.state === 'buff') && !document.hasFocus()) I.keys = {}; else if (!(G.game && G.game.state === 'buff') && !I.free) { const keep = {}; for (const a of KEEP_ACTS) for (const k of B[a] || []) if (I.keys[k]) keep[k] = true; I.keys = keep; } I.mouse = [false, false, false, false, false]; I.lastLockExit = performance.now(); }
     if (was !== I.locked) G.emit('lockchange', I.locked);
   });
   document.addEventListener('pointerlockerror', () => { G.emit('lockerror'); });

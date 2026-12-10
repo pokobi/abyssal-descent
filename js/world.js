@@ -2358,7 +2358,10 @@
         if (!s) { l.intensity = 0; continue; }
         l.userData.fade = Math.min(1, (l.userData.fade || 0) + dt * 3);
         l.position.copy(s.pos); l.position.y += 0.25;
-        l.color.set(s.color); l.distance = s.range;
+        // (the colour read from its string only when it changes - a colour given as an object is set every frame, as it may be changed in place)
+        const c = s.color;
+        if (typeof c === 'object' || l.userData.col !== c) { l.userData.col = c; l.color.set(c); }
+        l.distance = s.range;
         const fl = s.steady ? 1 : 0.82 + 0.1 * Math.sin(time * 9.1 + s.ph) + 0.08 * Math.sin(time * 23.3 + s.ph * 2) + 0.05 * (Math.random() - 0.5);
         l.intensity = s.intensity * fl * l.userData.fade * (s.on === false ? 0 : 1) * (G.LIGHT_K || 1);
       }

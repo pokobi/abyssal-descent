@@ -396,6 +396,7 @@
       if (S.crouchToggle) { if (crouchHit) this.crouchToggle = !this.crouchToggle; wantCrouch = this.crouchToggle; }
       else wantCrouch = I.down('crouch');
       if (S.autoSprint) this.sprintToggle = !I.down('sprint'); // run by default, hold Shift to walk
+      else if (S.sprintTap === false) this.sprintToggle = I.down('sprint'); // the toggle turned off in the settings: run only while Shift is held
       else {
         // a tap of Shift starts a run that goes on by itself until it breaks (you stop, aim, shoot, reload, crouch); Shift again ends it early
         const shDown = I.down('sprint');
@@ -892,12 +893,15 @@
         shX = sp.x + n3(1.1, 5.9, 2.4) * sh * 0.005; shY = sp.y + n3(3.6, 2.2, 0.9) * sh * 0.005; shZ = sp.z;
       }
       const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
-      cam.position.set(this.pos.x + rx * (bobX + shX) - rz * shZ, this.pos.y + this.eyeH + this.eyeOff + this.landDip + bobY + shY, this.pos.z + rz * (bobX + shX) + rx * shZ);
+      // (bent down over something both hands are at, itemanim.js IA.tend: the eye down to a kneeling height and turned down towards it,
+      // eased in and out; your own aim is left as it was)
+      const IAm = G.ItemAnim, bend = IAm ? IAm.bend || 0 : 0, bendY = bend > 0.001 ? -Math.max(0, this.eyeH - 1.18) * bend + (IAm.dip || 0) : 0;
+      cam.position.set(this.pos.x + rx * (bobX + shX) - rz * shZ, this.pos.y + this.eyeH + this.eyeOff + this.landDip + bobY + shY + bendY, this.pos.z + rz * (bobX + shX) + rx * shZ);
       // tilt (strafe & slide)
       const strafe = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
       const targetRoll = (this.sliding ? 0.07 : 0) - strafe * 0.018 * (this.grounded ? 1 : 0.5) + (this.grapple.state === 'attached' ? -strafe * 0.05 : 0) + (this.breachRoll || 0);   // (突破: leaning into its turns)
       this.roll = U.damp(this.roll, targetRoll, 8, dt);
-      cam.rotation.set(this.pitch + shp + bobP + this.hurtKick * 0.03, this.yaw + shy, this.roll + shr + bobR, 'YXZ');
+      cam.rotation.set(this.pitch + (bend > 0.001 ? (-0.75 - this.pitch) * 0.7 * bend : 0) + shp + bobP + this.hurtKick * 0.03, this.yaw + shy, this.roll + shr + bobR, 'YXZ');
       // third-person camera for grapple swings and the pile driver
       const gs = this.grapple.state;
       const wantTP = gs === 'firing' || gs === 'attached' || gs === 'reelEnemy' || !!this.pileState || (this.pileLandT || 0) > 0 || !!this.duelLock; // (a duel, duel.js: third person all through)

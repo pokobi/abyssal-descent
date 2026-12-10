@@ -644,6 +644,7 @@
     mats();
     for (const it of G.ITEMS || []) { try { p.add(buildItem(it.cat === 'grenade' ? 'throw' : LOOK[it.id] || IA.kindOf(it.id), it.id)); } catch (e) { /* made when used */ } }
     try { p.add(buildItem('drink', 'flask')); } catch (e) { /* made when used */ }
+    try { if (G.GFX && G.GFX.openHand && G.GFX.sleeve) p.add(tendPair().g); } catch (e) { /* made when used */ }   // (the two hands of IA.tend)
     // (a turning hand's grip (rollTo) worked through in many ways once: its code compiled here, not on the first frame a melee weapon
     // is held, which took 3 ms more)
     try {
@@ -844,6 +845,81 @@
     if (on && Math.sin(t) > 0.97 && Math.random() < 0.5) G.sfx.whoosh && G.sfx.whoosh(0.08, 0.6 + Math.random() * 0.3, true);
     if (!on && rum.k < 0.02) { root.remove(rum.g); rum = null; }
   }
+  // ------------------------------------------------ both hands at someone (or something) lying low in front of you, for some seconds.
+  // Whoever drives it sets IA.tend = { k, beat, n } each frame: k how far it has gone (0-1), beat the seconds since the last press (each
+  // press lands on a beat), n the frames it is held without being set again (it lapses by itself after them: whatever happens to the
+  // one driving it, the hands are never left out). The body bends down over it (IA.bend and IA.dip, read by player.js for the eye), the
+  // gun is let down; the hands come up into view open and settle one on the other on the middle of it (k 0-0.2); press down at each
+  // beat with the weight of the body, the arms straight (0.2-0.8); part, take hold at both sides (0.8-0.9) and pull it up towards you
+  // (0.9-1). Let go of at any moment: the hands go down out of view from where they were, the eye comes back up, the gun comes back.
+  IA.tend = null; IA.bend = 0; IA.dip = 0;
+  let td = null, TND = null;
+  // the keys of each hand: [k, x (out from the middle), y, z, turn x, turn y (out), turn z (out), wrist bent to the palm, to the little
+  // finger, how far the fingers close]. The left hand lies under the right on the middle, the right's fingers laid over its back
+  const TK = {
+    l: [[0, 0.16, -0.38, -0.4, 0.95, 0.3, -0.2, 0.2, 0, 0.35], [0.09, 0.1, -0.13, -0.47, 0.55, 0.28, -0.1, 0.12, 0, 0.12],
+      [0.19, 0.006, -0.088, -0.45, 0.42, 0.25, 0.04, -0.05, 0, 0.04], [0.79, 0.006, -0.088, -0.45, 0.42, 0.25, 0.04, -0.05, 0, 0.04],
+      [0.86, 0.19, -0.085, -0.52, 0.5, 0.15, 0.2, 0.1, 0, 0.1], [0.9, 0.185, -0.097, -0.51, 0.55, 0.15, 0.22, 0.25, 0, 0.6],
+      [1, 0.175, -0.065, -0.44, 0.4, 0.15, 0.22, 0.35, 0, 0.68]],
+    r: [[0, 0.16, -0.4, -0.4, 0.95, 0.3, -0.2, 0.2, 0, 0.35], [0.09, 0.1, -0.14, -0.47, 0.55, 0.28, -0.1, 0.12, 0, 0.12],
+      [0.19, 0.012, -0.066, -0.452, 0.42, 0.25, -0.04, -0.1, 0, 0.55], [0.79, 0.012, -0.066, -0.452, 0.42, 0.25, -0.04, -0.1, 0, 0.55],
+      [0.86, 0.19, -0.085, -0.52, 0.5, 0.15, 0.2, 0.1, 0, 0.1], [0.9, 0.185, -0.097, -0.51, 0.55, 0.15, 0.22, 0.25, 0, 0.6],
+      [1, 0.175, -0.065, -0.44, 0.4, 0.15, 0.22, 0.35, 0, 0.68]],
+  };
+  IA.TEND_KEYS = TK;   // (for the tools that pose it: docs/tools)
+  const _TP = new Array(10).fill(0), _TF = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], _TT = [0, 0, 0, 0], _TW = [0, 0];
+  function tendAt(keys, k) {
+    let i = 0; while (i < keys.length - 2 && k > keys[i + 1][0]) i++;
+    const a = keys[i], b = keys[i + 1], u = EASE.s(seg(k, a[0], b[0]));
+    for (let j = 1; j < 10; j++) _TP[j] = a[j] + (b[j] - a[j]) * u;
+    return _TP;
+  }
+  // how far down the hands are pushed at a moment of the beat: quickly down, slower back up, still between
+  const pressOf = (b) => (b < 0 ? 0 : b < 0.12 ? sm01(b / 0.12) : 1 - sm01((b - 0.12) / 0.3));
+  function tendPair() {
+    if (!TND) { const g = new THREE.Group(); TND = { g, l: digHand(g, -1), r: digHand(g, 1) }; }
+    return TND;
+  }
+  function tending(dt) {
+    const T = IA.tend;
+    if (T && !(T.n-- > 0)) IA.tend = null;
+    const on = !!IA.tend, k = on ? U.clamp(+T.k || 0, 0, 1) : td ? td.k : 0;
+    // the body: down over it as the hands go out (and a little up again as it is pulled up), back up when let go
+    const bendTo = on ? sm01(k / 0.09) * (1 - 0.35 * seg(k, 0.88, 1)) : 0;
+    IA.bend = U.damp(IA.bend, bendTo, on ? 7 : 9, dt);
+    // the press: its weight through the arms, the eye going with it a little (a centimetre or two: nothing to be sick from)
+    const wp = on ? seg(k, 0.19, 0.23) * (1 - seg(k, 0.77, 0.8)) : 0, p = wp * pressOf(on ? +T.beat : -1);
+    IA.dip = -0.016 * p;
+    if (!G.weapons.vmRoot || !(G.GFX && G.GFX.openHand && G.GFX.sleeve)) return;
+    if (on && !td) {
+      mats();
+      if (!root) { root = new THREE.Group(); G.weapons.vmScene.add(root); }
+      const H = tendPair(); root.add(H.g);
+      td = { g: H.g, l: H.l, r: H.r, out: 1, k: 0, t: 0 };
+    }
+    if (!td) return;
+    td.k = k; td.t += dt;
+    td.out = U.damp(td.out, on ? 0 : 1, on ? 8 : 7, dt);
+    const sink = td.out * td.out, t = td.t;
+    const put = (H, side, keys, ph) => {
+      const q = tendAt(keys, k), h = H.g;
+      // (the arm never quite still: breath, the weight of it)
+      const dx = 0.0015 * Math.sin(t * 1.7 + ph), dy = 0.0015 * Math.sin(t * 2.3 + ph * 2);
+      h.position.set(side * q[1] + dx, q[2] - 0.026 * p - sink * 0.36 + dy, q[3] - 0.018 * p + sink * 0.04);
+      h.rotation.set(q[4] + 0.04 * p + sink * 0.5, side * q[5], side * q[6]);
+      _TW[0] = q[7] - 0.14 * p; _TW[1] = q[8];
+      // the fingers, each a little after the one before; open, they lie a little apart
+      for (let f = 0; f < 4; f++) {
+        const c = U.clamp(q[9] - f * 0.03 * (1 - q[9]), 0, 1), z = _TF[f];
+        z[0] = -0.12 + 1.15 * c; z[1] = 0.06 + 1.3 * c; z[2] = 0.05 + 0.9 * c; z[3] = (1 - c) * 0.07 * (f - 1.5);
+      }
+      const c = q[9]; _TT[0] = 0.12 + 0.3 * c; _TT[1] = 0.12 + 0.4 * c; _TT[2] = 0.15 + 0.5 * c; _TT[3] = 0.1 + 0.35 * c;
+      H.oh.pose(_TF, _TT, _TW);
+    };
+    if (td.l.oh) put(td.l, -1, TK.l, 0);
+    if (td.r.oh) put(td.r, 1, TK.r, 1.3);
+    if (!on && td.out > 0.97) { root.remove(td.g); td = null; IA.dip = 0; }
+  }
   function drop(c) { root.remove(c.g); if (c.fore) root.remove(c.fore); for (const r of c.rel) if (r.obj.parent === root) root.remove(r.obj); }
   // the whole pose of a use at moment k of it (a function of k alone: a use can be set to any moment of it)
   function pose(c, k) {
@@ -863,9 +939,10 @@
     const holding = G.GrenHold && G.GrenHold.active();
     const searching = !!(G.game && G.game.search) && !cur;
     const casting = !!(G.CastAnim && G.CastAnim.lowerWant);   // (a skill's motion that needs the weapon out of the way: castanim.js)
-    const low = !!(G.player && G.player.handsLow); // (both hands at something that has no motion of its own yet - a fallen companion got back up: the weapon let down)
+    const low = !!(G.player && G.player.handsLow) || !!IA.tend; // (both hands at something: the weapon let down)
     IA.lower = U.damp(IA.lower, cur || holding || searching || casting || low ? 1 : 0, cur || holding || searching || casting || low ? 14 : 8, dt);
     rummage(dt, searching);
+    tending(dt);
     if (!cur) return;
     const c = cur;
     c.t += dt;

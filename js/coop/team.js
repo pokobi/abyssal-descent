@@ -206,7 +206,13 @@
     // reviving takes the hands like a reload or a bandage (player.js stopActions): starting it puts those down, and starting one of them
     // puts the revive down (the key has to be let go and held again)
     P.handsHooks = P.handsHooks || {};
-    P.handsHooks.revive = { active: () => rvT > 0, stop: () => { rvT = 0; rvHeld = true; P.handsLow = false; }, word: '起こすのを中断' };
+    P.handsHooks.revive = { active: () => rvT > 0, stop: () => { rvT = 0; rvHeld = true; P.handsLow = false; tendOff(); }, word: '起こすのを中断' };
+    // the motion of it (itemanim.js IA.tend): kneeling at them, hands on their chest pressing at each beat, then pulling them up. Set
+    // again each frame while it goes on; let go of, it lapses (the hands go down, the gun comes back)
+    const tend = { k: 0, beat: 0, n: 0 };
+    const tendOff = () => { const IA = G.ItemAnim; if (IA && IA.tend === tend) IA.tend = null; };
+    // (the others see you kneeling at them: core.js sendSelf, body.js)
+    K.reviving = () => rvT > 0;
     const specOrder = () => [...K.players.values()].filter((p) => p.id !== K.id && !p.dead);
     let specI = 0;
     window.addEventListener('mousedown', () => { if (K.live && P.dead) specI++; });
@@ -307,27 +313,27 @@
         const rvOn = I.down('interact') && !rvHeld && !P.handsBlocked();
         if (rvOn && rvT <= 0) { P.beginHands('revive'); rvBeat = 0; }
         rvT = rvOn ? rvT + dt : 0;
-        // (a stand-in for a motion of its own: the weapon let down - P.handsLow, itemanim.js - the view dipping at each press, a
-        // heartbeat that grows; the others see this player low, core.js; the one on the ground hears it and sees how far it is, rvp)
+        // (the weapon let down - P.handsLow, itemanim.js - both hands at them, pressing on each beat of a heartbeat that grows; the others
+        // see this player kneeling at them, body.js; the one on the ground hears it and sees how far it is, rvp)
         P.handsLow = rvOn;
         if (rvOn) {
           rvBeat -= dt;
           if (rvBeat <= 0) {
             rvBeat = 0.6; const bk = Math.min(1, rvT / REVIVE);
             try { G.sfx.heartbeat(0.45 + 0.55 * bk); } catch (e) { /* no sound now */ }
-            P.landDip = Math.min(P.landDip, -0.06);
             K.send({ t: 'rvp', to: near.id, n: K.name, k: +bk.toFixed(2) }, K.role === 'host' ? near.id : undefined);
           }
-        }
+          if (G.ItemAnim) { tend.k = Math.min(1, rvT / REVIVE); tend.beat = 0.6 - rvBeat; tend.n = 3; G.ItemAnim.tend = tend; }
+        } else tendOff();
         rv.children[1].firstChild.style.width = Math.min(100, rvT / REVIVE * 100) + '%';
-        if (rvT >= REVIVE) { rvT = 0; P.handsLow = false; G.sfx.heal(); if (K.role !== 'host' || revOk(K.id, near.id)) K.send({ t: 'rv', to: near.id, n: K.name }, K.role === 'host' ? near.id : undefined); K.feed(`${U.esc(near.name)} を起こした`, true); }
+        if (rvT >= REVIVE) { rvT = 0; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); if (K.role !== 'host' || revOk(K.id, near.id)) K.send({ t: 'rv', to: near.id, n: K.name }, K.role === 'host' ? near.id : undefined); K.feed(`${U.esc(near.name)} を起こした`, true); }
       } else if (P.dead && helped && performance.now() - helped.t < 900) {
         // (down, a teammate at it: the same bar, filling as theirs does)
-        P.handsLow = false; rvT = 0; rvWho = null;
+        P.handsLow = false; rvT = 0; rvWho = null; tendOff();
         rv.style.display = 'block';
         rv.children[0].textContent = `${helped.n} が起こしている`;
         rv.children[1].firstChild.style.width = Math.min(100, helped.k * 100) + '%';
-      } else { P.handsLow = false; if (rv.style.display !== 'none') { rv.style.display = 'none'; rvT = 0; rvWho = null; } }
+      } else { P.handsLow = false; tendOff(); if (rv.style.display !== 'none') { rv.style.display = 'none'; rvT = 0; rvWho = null; } }
     }
     // (a line for one player goes to that one alone: the host sends it on; another guest who hears it lets it be)
     // (the host's word on it, a guest's or its own: the one at it standing, the one on the ground down, the two near - 2.8 m on the

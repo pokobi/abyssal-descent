@@ -163,7 +163,7 @@
   /* (but not while anything is up over the hall: the panel stands above the screens and the bag, and its lines took the presses meant
      for the buttons under them). The :has is asked of #app (#screens is in it; #coop-hall is a later child of body): asked of html, every
      change anywhere in the HUD restyled the whole page - some 1900 elements, about 10 ms - every frame */
-  #app:has(#screens > .screen) ~ #coop-hall *,body:is(.inv-open,.inv-ghost) #coop-hall *{pointer-events:none!important}
+  html.scr-up #coop-hall *,body:is(.inv-open,.inv-ghost) #coop-hall *{pointer-events:none!important}
   .insp-pz{margin-top:10px;display:flex;flex-direction:column;gap:6px}
   .insp-pz .insp-h{font-size:11px;letter-spacing:.12em;color:var(--dim)}
   html.insp-on :is(#coop-hall,#coop-hud,#coop-chat,#coop-quick,#coop-marks,#coop-gate,#coop-rv,#coop-spec){visibility:hidden!important}

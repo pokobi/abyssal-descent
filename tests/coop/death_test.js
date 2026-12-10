@@ -45,6 +45,23 @@ const PORT = +process.env.COOP_PORT || 8831;
     await g.until('G.game.area === 2', 15000);
     check(await g.eval('G.player.dead === false && G.player.hp > 1'), 'the next area brings the guest back');
     await sleep(3400);
+    // a teammate's hand (team.js, itemanim.js IA.tend): held beside the one down, both hands go to it and the gun is let down; let go half
+    // way, the hands, the bent eye and the gun come back; held to the end, the guest stands and nothing of it is left out. (The key held
+    // is stood for by window.RVHOLD: a page whose frames stop for a moment lets go of its real keys, and one of the two always does)
+    await g.eval(`G.player.revives = 0; ${hit}`);
+    await h.until('G.Coop.players.get(1).dead === true', 6000);
+    await h.eval("(() => { const I = G.input, od = I.down; I.down = function (k) { return (k === 'interact' && !!window.RVHOLD) || od.apply(this, arguments); }; const P = G.player, rp = G.Coop.players.get(1); P.pos.set(rp.pos.x + 1.2, rp.pos.y, rp.pos.z); P.vel.set(0, 0, 0); P.invulnT = 9999; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; return 1; })()");
+    const rvBar = "(() => { const i = document.querySelector('#coop-rv div i'); return i && document.getElementById('coop-rv').style.display !== 'none' ? parseFloat(i.style.width) || 0 : -1; })()";
+    await h.eval('window.RVHOLD = 1; 1');
+    await h.until(`${rvBar} >= 40`, 20000);
+    check(await h.eval('!!G.ItemAnim.tend && G.ItemAnim.lower > 0.5 && G.ItemAnim.bend > 0.5'), 'getting a teammate up: both hands at it, bent over it, the gun let down');
+    await h.eval('window.RVHOLD = 0; 1'); await h.gameFor(1);
+    check(await h.eval('!G.ItemAnim.tend && G.ItemAnim.bend < 0.03 && G.ItemAnim.lower < 0.15') && await g.eval('G.player.dead === true'), 'let go half way: the hands, the eye and the gun come back, the teammate still down');
+    await h.eval('window.RVHOLD = 1; 1');
+    await g.until('G.player.dead === false', 20000);
+    await h.eval('window.RVHOLD = 0; 1'); await h.gameFor(1);
+    check(await g.eval('G.player.dead === false') && await h.eval('!G.ItemAnim.tend && G.ItemAnim.bend < 0.03 && G.ItemAnim.lower < 0.15'), 'held to the end: the guest stands, nothing of the motion left out');
+    await sleep(3400);
     // everyone down, a lantern left: nobody can get anybody up - after a moment the one with the most burns one by itself
     await h.eval(`G.player.revives = 1; ${hit}`);
     await g.eval(`G.player.revives = 2; ${hit}`);

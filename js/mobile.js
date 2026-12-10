@@ -253,7 +253,7 @@
   const hud = $('hud');
   const tileCode = (el) => {
     const U = G.ui;
-    if (el.closest('#weapon-slots')) { const w = el.closest('.wslot'), n = w && w.querySelector('b') ? w.querySelector('b').textContent.trim() : ''; return /^[1-3]$/.test(n) ? 'Digit' + n : null; }
+    if (el.closest('#weapon-slots')) { const w = el.closest('.wslot'); return w && w.dataset.w ? bind('w' + w.dataset.w) : null; }
     const ab = el.closest('.ab'); if (!ab || !U) return null;
     const i = U.abEls ? U.abEls.indexOf(ab) : -1;
     if (i >= 0) return bind('skill' + (i + 1));

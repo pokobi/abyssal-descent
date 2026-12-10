@@ -1535,16 +1535,17 @@
     if (key !== airJumpKey) { airJumpKey = key; airJumpEl.innerHTML = `<kbd>${U.esc(key)}</kbd>で二段ジャンプ`; }
     airJumpEl.classList.toggle('on', on);
   }
+  const WAVE_STAGES = new Set(['combat', 'elite', 'cursed', 'vault']); // (the stages whose foes come in waves: updateObjective)
   function updateObjective(dt) {
     sweepCleared();
     const O = GM.objective;
     if (O && O.tutorial) return G.Tutorial.update(dt); // (an objective run from elsewhere: its update is put in G.Tutorial - guide.js)
-    if (!O || GM.areaCleared || !['combat', 'elite', 'cursed', 'vault'].includes(GM.stage)) return;
+    if (!O || GM.areaCleared || !WAVE_STAGES.has(GM.stage)) return;
     const n = GM.area;
     const alive = G.enemies.aliveCount();
     GM.spawnT -= dt;
     // wave flow: the next wave arrives once the current one is down (survival waves also arrive on a timer)
-    const hostile = G.enemies.list.filter((e) => e.alive && !e.boss && !e.ignoreCount && e.def.id !== 'mimic_gold').length;
+    let hostile = 0; for (const e of G.enemies.list) if (e.alive && !e.boss && !e.ignoreCount && e.def.id !== 'mimic_gold') hostile++; // (counted, no list made)
     const moreWaves = O.wave < O.waves.length;
     if (moreWaves) {
       const due = O.kind === 'ritual' ? O.wave === 0 || O.altars.filter((a) => a.done).length >= O.wave
@@ -2394,12 +2395,14 @@
 
   // ---------------- interaction ----------------
   let lookTarget = null;
+  let cTo = null;
   function updateInteraction(dt) {
     const w = G.world;
+    cTo = cTo || new THREE.Vector3();
     const eye = camera.position, f = P.forward();
     let best = null, bd = 1e9;
     const consider = (pos, r, data, maxDist) => {
-      const to = pos.clone().sub(eye); const d = to.length();
+      const to = cTo.copy(pos).sub(eye); const d = to.length(); // (a vector kept, not one made per thing looked at)
       if (d > (maxDist || 3.4)) return;
       const t = to.dot(f); if (t < 0) return;
       const perp = Math.sqrt(Math.max(0, d * d - t * t));
@@ -2439,8 +2442,12 @@
     const coins = GM.run.coins;
     if (best.type === 'offer') {
       const o = best.o, ob = o.obj;
-      const info = describeOffer(o);
-      G.ui.showInteract({ key: 'o' + ob.id + coins + P.wIdx + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : ''), icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: U.esc(ob.desc), stats: info.stats, note: withShopNote(info.note, 'offer'), price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
+      // (the panel's key first: the same as shown, the panel is left as it is and the offer is not described again - it was, every frame)
+      const ikey = 'o' + ob.id + coins + P.wIdx + ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : '');
+      if (G.ui._ikey !== ikey) {
+        const info = describeOffer(o);
+        G.ui.showInteract({ key: ikey, icon: o.kind === 'armor' ? G.armorIcon(ob) : ob.icon, kc: o.kind === 'item' && G.InvUI.kindCls ? G.InvUI.kindCls({ type: 'item', id: ob.id }) : '', el: G.Elem.tagOf(ob), name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: U.esc(ob.desc), stats: info.stats, note: withShopNote(info.note, 'offer'), price: (o.kind === 'forge' || o.kind === 'tome') && !o.free ? GM.priceLabel(o) : o.price, afford: coins >= ((o.kind === 'forge' || o.kind === 'tome') && !o.free ? (o.kind === 'forge' ? GM.forgeRange()[0] : GM.tomeRange()[0]) : o.price), action: info.action || '購入' });
+      }
     } else if (best.type === 'fountain') {
       const F = GM.FOUNTAIN, used = !!GM.shop.fountUsed, cost = GM.fountainCost(), full = P.hp >= P.stats.maxHp;
       G.ui.showInteract({ key: 'fount' + coins + Math.round(P.hp) + (used ? 'u' : ''), icon: '⛲', name: '癒しの泉', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `HPを最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
@@ -3097,6 +3104,15 @@
   // (the frame's own steps that live in this file, called through this table: the same functions, so nothing changes in play - the
   // performance monitor, perfmon.js, puts its timers round them while it is on and gives them back when it is turned off)
   const FS = GM._steps = { updateObjective, updateHighFire, updateInteraction, checkTriggers, updateWorldFx, render };
+  // the movement actions' keys wherever they are bound (the bag and the boon choice leave only these live); made again only when the bindings change
+  const MOVE_ACTS = ['forward', 'back', 'left', 'right', 'jump', 'sprint', 'crouch'], mvRefs = [];
+  let mvSet = null;
+  const moveKeys = () => {
+    let same = !!mvSet;
+    for (let i = 0; i < MOVE_ACTS.length; i++) if (mvRefs[i] !== G.BIND[MOVE_ACTS[i]]) { same = false; mvRefs[i] = G.BIND[MOVE_ACTS[i]]; }
+    if (!same) mvSet = new Set(MOVE_ACTS.flatMap((a) => G.BIND[a] || []));
+    return mvSet;
+  };
   function frame(now) {
     requestAnimationFrame(frame);
     // the GPU taken away: nothing is updated or drawn until the page is reloaded (ctxReload). (The context is lost at once, its event comes a
@@ -3109,6 +3125,7 @@
     const cap = GM.fpsCap();
     if (capGate.skip(now, hzMs && cap * hzMs >= 970 ? 0 : cap, hzMs)) return;
     GM.frameN = (GM.frameN || 0) + 1;
+    if (G.ui.markPre) G.ui.markPre(); // (the edge marks' reads of the middle's boxes, before the frame writes anything: ui.js)
     const PF = G.Perf; if (PF && PF.on) PF.begin(now);
     const real = (now - last) / 1000;
     let dt = Math.min(0.05, real);
@@ -3122,24 +3139,25 @@
       else if (GM.state === 'inv') {
         // inventory / looting: the world keeps going, you don't move or shoot
         // movement keys stay live (the cursor is free, so no looking around); everything else is the UI's
-        const mv = new Set(['forward', 'back', 'left', 'right', 'jump', 'sprint', 'crouch'].flatMap((a) => G.BIND[a] || []));
-        for (const k of Object.keys(I.keys)) if (!mv.has(k)) I.keys[k] = false;
-        for (const k of Object.keys(I.pressed)) if (!mv.has(k)) delete I.pressed[k];
+        const mv = moveKeys();
+        for (const k in I.keys) if (!mv.has(k)) I.keys[k] = false;
+        for (const k in I.pressed) if (!mv.has(k)) delete I.pressed[k];
         I.mouse = [false, false, false, false, false]; I.mpressed = [false, false, false, false, false]; I.wheel = 0;
         update(dt);
         if (G.InvUI.tick) G.InvUI.tick();
       }
       else if (GM.state === 'buff') {
         // the boon choice is an overlay: the world keeps running and WASD still moves while the cursor picks a card;
-        // number keys do nothing here (cards are picked with the mouse / wheel + Enter) and E/skills/items stay idle
+        // number keys do nothing here (cards are picked with the mouse / wheel + Enter) and E/skills/items stay idle: of the keys pressed,
+        // only the movement actions' are left (wherever they are bound - a skill or the flask moved to another key stays idle too)
         const api = G.InvUI.isOpen() ? null : G.ui._buffApi; // looking at the inventory: the cards behind it don't react
         if (api) {
           if (I.wheel) api.move(Math.sign(I.wheel));
           if (I.pressed.Enter || (I.locked && I.mpressed[0])) api.confirm();
           if (I.pressed.KeyR) api.reroll();
         }
-        const sks = new Set(['skill1', 'skill2', 'skill3', 'skill4', 'skill5'].flatMap((a) => G.BIND[a] || [])); // (the skills' keys wherever they are bound: the fourth skill's thumb button too)
-        for (const k in I.pressed) if (/^Digit|^Key[EQXZGTRF]$|^Enter$|^Backspace$/.test(k) || sks.has(k)) delete I.pressed[k];
+        const mv = moveKeys();
+        for (const k in I.pressed) if (!mv.has(k)) delete I.pressed[k];
         I.mouse = [false, false, false, false, false]; I.mpressed = [false, false, false, false, false]; I.wheel = 0;
         update(dt);
       }

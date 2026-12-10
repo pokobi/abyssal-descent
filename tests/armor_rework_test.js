@@ -117,24 +117,28 @@ const PORT = +process.env.COOP_PORT || 9993;
     check(r.broken && r.again, 'one saved at 0 durability loads broken, and it saves and loads again the same');
     check(r.text && typeof r.unknown === 'string', 'an enchantment of a kind that is gone does not break its text');
 
-    // (8) the merchant's stand: one re-roll at the workshop's price
+    // (8) the merchant's hall's armour workshop (since 2026-12-04: no stand on the shelves; a workshop by the ring, 1.5x the workshop's
+    // price for the piece chosen, as many re-rolls as you like, game.js GM.useWorkshop)
     await p.eval(`G.game.run.freeArea = 999; G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(6, 'shop'); 1`);
     await p.until("G.game.stage === 'shop' && !!G.game.shop && G.game.shop.offers.length > 10", 20000);
     await sleep(400);
     r = await p.eval(`(() => { G.ui.clearScreen(); G.game.state = 'playing'; __reset(); const P = G.player, GM = G.game, it = G.Inv.makeArmor('ar_hands_plate_epic'); P.equip.hands = it; P.recalc();
-      const o = GM.shop.offers.find((x) => x.kind === 'forge'); if (!o) return { none: true };
-      o.free = false; const range = GM.forgeRange(), c = G.Forge.rerollCost(it), coins0 = GM.run.coins;
-      GM.buyOffer(o); const open = !!document.querySelector('#screens .fg-panel.fg-once'), tabs = document.querySelectorAll('#screens .fg-tabs .pw-tab').length;
+      if (!(G.world.workshop && G.world.workshop.forge)) return { none: true };
+      GM.run.coins = 1e6; const stand = GM.shop.offers.some((x) => x.kind === 'forge'), range = GM.wsRange('forge'), c = G.Forge.rerollCost(it, GM.WS_MUL), c1 = G.Forge.rerollCost(it), coins0 = GM.run.coins;
+      GM.useWorkshop('forge'); const open = !!document.querySelector('#screens .fg-panel'), once = !!document.querySelector('#screens .fg-panel.fg-once'), tabs = document.querySelectorAll('#screens .fg-tabs .pw-tab').length;
       document.querySelector('#screens .fg-slot').click(); document.getElementById('fg-roll').click();
-      const cands = document.querySelectorAll('#screens .fg-cand:not(.keep)').length, paid = coins0 - GM.run.coins, sold = o.sold;
+      const cands = document.querySelectorAll('#screens .fg-cand:not(.keep)').length, paid = coins0 - GM.run.coins;
       document.querySelector('#screens .fg-cand').click();
-      return { open, tabs, cands, paid, c, range, sold, shut: !document.querySelector('#screens .fg-panel'), rr: it.rr }; })()`);
-    console.log('     stand', JSON.stringify(r));
-    if (r.none) check(false, 'the merchant\'s hall has its armour re-roll stand');
+      const still = !!document.querySelector('#screens .fg-panel'), again = !!document.getElementById('fg-roll');
+      const cc = document.getElementById('c-cancel'); if (cc) cc.click();
+      return { stand, open, once, tabs, cands, paid, c, c1, range, still, again, shut: !document.querySelector('#screens .fg-panel'), rr: it.rr }; })()`);
+    console.log('     workshop', JSON.stringify(r));
+    if (r.none) check(false, 'the merchant\'s hall has its armour workshop');
     else {
-      check(r.range[0] === r.c && r.range[1] === r.c, `the stand's price is the workshop's for the one piece carried (${JSON.stringify(r.range)} / ${r.c})`);
-      check(r.open && r.tabs === 0 && r.cands === 3 && r.paid === r.c && r.sold && r.rr === 1, `bought: the re-roll screen alone, three candidates, paid ${r.paid}, the stand sold`);
-      check(r.shut, 'one re-roll and the screen shuts');
+      check(!r.stand, 'no armour re-roll stand on the shelves');
+      check(r.range[0] === r.c && r.range[1] === r.c && r.c >= r.c1, `the workshop's price is 1.5 times the armour workshop's for the one piece carried (${JSON.stringify(r.range)} / ${r.c}, the room's ${r.c1})`);
+      check(r.open && !r.once && r.tabs === 0 && r.cands === 3 && r.paid === r.c && r.rr === 1, `used: the re-roll screen alone, three candidates, paid ${r.paid}`);
+      check(r.still && r.again && r.shut, 'a candidate taken: the screen stays for another re-roll; 立ち去る shuts it');
     }
     check(!p.errs.length, 'no errors' + (p.errs.length ? ': ' + p.errs.slice(-2).join(' | ').slice(0, 300) : ''));
   } catch (e) { check(false, 'crashed: ' + (e && e.message || e)); }

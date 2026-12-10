@@ -156,20 +156,36 @@
     }
   }
   // ---------------- one who is down, seen through walls ----------------
-  // Each part of the figure gets a shell of its own shape (as the frost's above), drawn over everything - through the walls between -
-  // and lit by how far it is turned from you: the edge of the figure burns red, its inside only faintly, so the outline of where a
-  // teammate lies stands out from anywhere it is on the screen, and the figure itself still shows when it is in sight. The material is
-  // one, kept for good, and drawn once as the first figure is made: the first fall does not stall the frame on its making
+  // Each part of the figure gets shells of its own shape (as the frost's above), lit by how far each point is turned from you. Where
+  // something else stands between - a wall, a tree, a rise of the ground - the figure is drawn filled red with a bright edge, through
+  // whatever is in the way, so where a teammate lies stands out from anywhere on the screen. Where it is in sight only a thin red edge is
+  // drawn over it: the figure itself still shows as it is. Its own parts never count as in the way (a limb behind the body, the body under
+  // its armour): the first shell marks on the screen (the stencil) where any of the figure shows, and the filled red is kept off there.
+  // The materials are kept for good and drawn once as the first figure is made: the first fall does not stall the frame on their making
+  // (one program for all three: the depth and stencil tests are the difference)
   const XR_VS = 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }';
-  const XR_FS = 'uniform vec3 uC; uniform float uA; varying vec3 vN; varying vec3 vV; void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); float rim = pow(f, 1.6); float a = (0.1 + 0.95 * rim) * uA; gl_FragColor = vec4(uC * (0.7 + 1.3 * rim), a); }';
-  let xrMat = null, xrWarm = 0;
-  const xrM = () => xrMat || (xrMat = new THREE.ShaderMaterial({ vertexShader: XR_VS, fragmentShader: XR_FS, uniforms: { uC: { value: new THREE.Color(0xff3c28) }, uA: { value: 1 } },
-    transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const XR_FS = 'uniform vec3 uC; uniform float uA; uniform float uFill; uniform float uRim; uniform float uP; varying vec3 vN; varying vec3 vV; void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); float rim = pow(f, uP); float a = (uFill + uRim * rim) * uA; gl_FragColor = vec4(uC * (0.75 + 0.6 * rim), a); }';
+  let xrMats = null, xrWarm = 0;
+  const xrUA = { value: 1 }; // (the pulse, shared)
+  // (each pulled a hair forward, so the figure's own surface in sight is never behind its shell)
+  const XR_OFF = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, blending: THREE.AdditiveBlending };
+  const xrU = (fill, rim, p) => ({ uC: { value: new THREE.Color(0xff3220) }, uA: xrUA, uFill: { value: fill }, uRim: { value: rim }, uP: { value: p } });
+  // [renderOrder, material]: drawn in this order, after everything solid and before anything see-through (a sheet of mist or a pane that
+  // writes its depth would otherwise count as something in the way)
+  const xrM = () => xrMats || (xrMats = [
+    // where the figure shows: marked (stencil 1), nothing drawn
+    [-30, new THREE.ShaderMaterial(Object.assign({ vertexShader: XR_VS, fragmentShader: XR_FS, uniforms: xrU(0, 0, 1), colorWrite: false, depthTest: true,
+      stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }, XR_OFF))],
+    // hidden: behind something drawn there, and not where the figure itself shows
+    [-29, new THREE.ShaderMaterial(Object.assign({ vertexShader: XR_VS, fragmentShader: XR_FS, uniforms: xrU(0.32, 1.0, 1.3), depthTest: true, depthFunc: THREE.GreaterDepth,
+      stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.KeepStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp }, XR_OFF))],
+    // in sight: a thin edge
+    [-28, new THREE.ShaderMaterial(Object.assign({ vertexShader: XR_VS, fragmentShader: XR_FS, uniforms: xrU(0, 0.9, 3.0), depthTest: true }, XR_OFF))],
+  ]);
   function warmXr() {
     if (xrWarm) return; xrWarm = 1;
-    const g = new THREE.SphereGeometry(0.001, 4, 3), m = new THREE.Mesh(g, xrM());
-    m.frustumCulled = false; m.position.set(0, -500, 0); G.scene.add(m);
-    setTimeout(() => { G.scene.remove(m); g.dispose(); }, 1500);
+    const g = new THREE.SphereGeometry(0.001, 4, 3), ms = xrM().map(([ro, mt]) => { const m = new THREE.Mesh(g, mt); m.renderOrder = ro; m.frustumCulled = false; m.position.set(0, -500, 0); G.scene.add(m); return m; });
+    setTimeout(() => { for (const m of ms) G.scene.remove(m); g.dispose(); }, 1500);
   }
   function xrayLook(B, on) {
     if (on === !!B.xr) return;
@@ -177,7 +193,7 @@
       B.xr = [];
       const list = [];
       B.root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.normal && !o.userData.rime && !o.userData.xr && !(o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending))) list.push(o); });
-      for (const o of list) { const m = new THREE.Mesh(o.geometry, xrM()); m.userData.xr = true; m.raycast = () => {}; m.castShadow = false; m.frustumCulled = false; m.renderOrder = 20; o.add(m); B.xr.push(m); }
+      for (const o of list) for (const [ro, mt] of xrM()) { const m = new THREE.Mesh(o.geometry, mt); m.userData.xr = true; m.raycast = () => {}; m.castShadow = false; m.frustumCulled = false; m.renderOrder = ro; o.add(m); B.xr.push(m); }
     } else {
       for (const m of B.xr) if (m.parent) m.parent.remove(m);
       B.xr = null;
@@ -186,7 +202,7 @@
   K.animBody = function (B, rp, dt) {
     warmXr();
     xrayLook(B, !!rp.dead);
-    if (B.xr) xrM().uniforms.uA.value = 0.8 + 0.2 * Math.sin(G.game.time * 5);
+    if (B.xr) xrUA.value = 0.8 + 0.2 * Math.sin(G.game.time * 5);
     if (B.J.orbs) G.avatar.orbTick(B.J, dt, null); // (a mage's orbs keep turning)
     effects(B, rp, dt);
     const J = B.J, k = Math.min(1, dt * 12), t = G.game.time;

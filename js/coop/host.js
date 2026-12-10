@@ -544,6 +544,9 @@
         if (rp.id === 0 || rp.first === undefined) continue;
         const s = K.saved[saveKey(rp)]; if (!ofThisRun(s) || !s.d) continue;
         s.d.down = rp.dead ? 1 : 0; s.d.hp = rp.dead ? 0 : Math.max(1, Math.round(+rp.hp || 0));
+        // (where it lies, and in which area: one back comes back there, where the others saw it fall - not at the area's start (in the
+        // first area the lift chamber, which nobody can go back into). Down in an area left since: the next one has got it up)
+        s.d.at = rp.dead ? [GM.area, r2(rp.pos.x), r2(rp.pos.y), r2(rp.pos.z)] : null;
       }
     };
     K.lateJoin = function (to, name) {

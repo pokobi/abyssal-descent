@@ -38,6 +38,8 @@ const T = {
   lobby: ['tests/coop/lobby_test.js'], coop_ritual: ['tests/coop/ritual_test.js'], coop_event: ['tests/coop/event_test.js'], hazard: ['tests/hazard_test.js'], device: ['tests/device_test.js'], chest: ['tests/chest_test.js'], water: ['tests/water_test.js'], coop_device: ['tests/coop/device_test.js'], coop_ground: ['tests/coop/ground_test.js'], rest: ['tests/rest_test.js'], geom: ['tests/geom_audit.js', 'all', 'combat', '1'], geom_rooms: ['tests/geom_audit.js', 'all', 'shop,event,shrine,forge,alchemy,arsenal,boss', '1'], signs: ['tests/geom_audit.js', 'all', 'combat,shop,event,shrine,forge,alchemy,boss', '1', 'signs'], shopview: ['tests/geom_audit.js', 'all', 'shop', '1', 'shopview'], swim: ['tests/swim_test.js'], grapple: ['tests/grapple_test.js'], rim: ['tests/rim_test.js'], skillaug: ['tests/skillaug_test.js'], perk: ['tests/perk_test.js'], tome: ['tests/tome_test.js'], trait: ['tests/trait_test.js'], scope: ['tests/scope_test.js'], flyer: ['tests/flyer_test.js'], reuse: ['tests/reuse_test.js'], shader: ['tests/shader_test.js'], clear: ['tests/clear_test.js'], coop_perk: ['tests/coop/perk_test.js'], warm: ['tests/warm_test.js'], free: ['tests/free_test.js'], bat: ['tests/bat_test.js'], bossfield: ['tests/bossfield_test.js'], fieldrot: ['tests/fieldrot_test.js'], extralv: ['tests/extralv_test.js'], minishop: ['tests/geom_audit.js', 'all', 'combat', '1', 'mini'], loot: ['tests/coop/loot_test.js'], give: ['tests/give_test.js'], gimmick: ['tests/gimmick_test.js'], shop: ['tests/shop_test.js'], fx: ['tests/coop/fx_test.js'], room: ['tests/coop/room_test.js'], playtest: ['tests/coop/playtest_test.js'], pillar: ['tests/pillar_test.js'], works: ['tests/works_test.js'], feel: ['tests/feel_test.js'], action: ['tests/action_test.js'], freeze: ['tests/freeze_test.js'], mythic_stage: ['tests/mythic_stage_test.js'],
   door: ['tests/door_test.js'],
   hpguide: ['tests/hpguide_test.js'],
+  flask: ['tests/flask_test.js'], items3: ['tests/items3_test.js'], defnerf: ['tests/defnerf_test.js'], nolife: ['tests/nolife_test.js'], coop_death: ['tests/coop/death_test.js'],
+  enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'],
   codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'],
   ults3: ['tests/ults3_test.js'],
   skills2: ['tests/skills2_test.js'],
@@ -180,6 +182,17 @@ const MAP = [
   [/^js\/(fx|statusui|pstatus|hudextra|ui|codex|devmode|perfmon|audio|textures|icons|icondata|avatar|warmup|util|smoothscroll)\.js$/, ['solo_smoke']],
   [/^js\/(hpguide|data_buffs|classes|combat|player)\.js$|^css\/style\.css$|^tests\/hpguide_test\.js$/, ['hpguide']], // (the HP bar's guides: the clockwork heart's band and time, thresholds, timed heals)
   [/^js\/coop\//, ['coop', 'world', 'run']],
+  [/^js\/(flask|itemanim|ui)\.js$|^js\/game\.js$|^tests\/flask_test\.js$/, ['flask']], // (the flask: its sips, the guardian's refill, no healing picked up or bought)
+  [/^js\/(data_items|inventory|enemies)\.js$|^tests\/items3_test\.js$/, ['items3']],
+  [/^js\/(data_armor|data_buffs|combat|classes|abilities)\.js$|^tests\/defnerf_test\.js$/, ['defnerf']], // (the toughness cut of 12/4)
+  [/^js\/(combat|data_weapons|skillaug|data_buffs|data_armor)\.js$|^tests\/nolife_test\.js$/, ['nolife']], // (the drain: gone from the stats, kept on what is made for it)
+  [/^js\/coop\/(core|host|team)\.js$|^tests\/coop\/death_test\.js$/, ['coop_death']],
+  [/^js\/(data_armor|data_weapons|inventory|invui|forge)\.js$|^tests\/enchant_band_test\.js$/, ['enchant_band']],
+  [/^js\/(ui|invui|pawn|forge|shop|statusui|codex|meta)\.js$|^css\/style\.css$|^tests\/noredraw_test\.js$/, ['noredraw']], // (a screen is not drawn whole again at each press)
+  [/^js\/(inventory|invui)\.js$|^tests\/grid_test\.js$/, ['grid']],
+  [/^js\/(abilities|world|player)\.js$|^tests\/blink_test\.js$/, ['blink']], // (blink, lunge and rewind never put the body in a wall)
+  [/^js\/(shrine|skillstone)\.js$|^js\/coop\/sync\.js$|^tests\/coop\/shrine_coop_test\.js$/, ['coop_shrine']],
+  [/^js\/coop\/team\.js$|^tests\/coop\/revive_check_test\.js$/, ['coop_revive']],
   [/^(index|coop)\.html$|^css\//, ['mobile']],
   [/^js\/coop\/(host|client|sync)\.js$|^js\/(game|enemies|inventory)\.js$|^tests\/coop\/ritual_test\.js$/, ['coop_ritual']], // (the guest's ritual: its gauge, centre ring and clear; the foes' bars on the guest; no body on the guest the host has none of)
   [/^js\/coop\/(host|client|sync)\.js$|^js\/(areas|rooms2|game)\.js$|^tests\/coop\/event_test\.js$/, ['coop_event']], // (an event chosen by the guest: the ambush's foes round the guest and its chest on both sides; the map's chest on both sides)

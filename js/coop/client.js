@@ -153,7 +153,14 @@
         G.weapons.dirty = true; G.weapons.equip(true); G.ui.refreshWeapon(); G.ui.refreshItems();
         K.msg('🔗 復帰した — インベントリは最後の状態に戻っている');
         // (down when the line was lost: down again - a reload is no way up. Up, the HP is as the host last heard it: host.js K.stampSaved)
-        if (m.snap.down && !P.dead) { P.hp = 0; P.os = 0; P.dead = true; P.deathT = 0; P.vel.set(0, 0, 0); GM.playerDied(); }
+        // (it lies where it fell - host.js K.stampSaved keeps the place - so the others find it where they saw it go down. Down in an area
+        // the run has left since: up, as the next area got everyone down up, with the half of its health that gives)
+        const at = m.snap.down && Array.isArray(m.snap.at) ? m.snap.at : null;
+        if (m.snap.down && at && at[0] !== m.n) P.hp = P.stats.maxHp * 0.5;
+        else if (m.snap.down && !P.dead) {
+          if (at && at.slice(1).every(Number.isFinite)) { P.pos.set(at[1], at[2] + 0.05, at[3]); G.world.depenetrate(P.pos, P.hw, P.height); }
+          P.hp = 0; P.os = 0; P.dead = true; P.deathT = 0; P.vel.set(0, 0, 0); GM.playerDied();
+        }
       }
       const fp = K.fingerprint();
       K.fpOk = fp === m.fp;

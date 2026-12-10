@@ -129,6 +129,15 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await c.eval("window.__build = window.BUILD; window.BUILD = 'other'; G.Lobby.open('bell'); 1");
     await c.until(`/版が違う/.test(card('${A}'))`, 20000).catch(() => {});
     check(/版が違う/.test(await c.eval(`card('${A}')`)) && !(await c.eval(`!!document.querySelector('.fr-card[data-c="${A}"] [data-go]')`)), 'another build: the list says 版が違う, no 合流する ' + await c.eval(`card('${A}')`));
+    // (whose is the older, by when each copy was made - window.BUILD_AT, core.js K.bt: C's the newer, then the older)
+    await a.eval("window.__bat = window.BUILD_AT; window.BUILD_AT = '2026-12-01 10:00'; 1");
+    await c.eval("window.__bat = window.BUILD_AT; window.BUILD_AT = '2026-12-01 12:00'; G.Lobby.open('bell'); 1");
+    await c.until(`/相手が古い/.test(card('${A}'))`, 20000).catch(() => {});
+    check(/相手が古い/.test(await c.eval(`card('${A}')`)), 'another build, theirs made earlier: 相手が古い ' + await c.eval(`card('${A}')`));
+    await c.eval("window.BUILD_AT = '2026-12-01 08:00'; G.Lobby.open('bell'); 1");
+    await c.until(`/こちらが古い/.test(card('${A}'))`, 20000).catch(() => {});
+    check(/こちらが古い/.test(await c.eval(`card('${A}')`)), 'ours made earlier: こちらが古い ' + await c.eval(`card('${A}')`));
+    await a.eval('window.BUILD_AT = window.__bat; 1'); await c.eval('window.BUILD_AT = window.__bat; 1');
     await c.eval("window.BUILD = window.__build; 1");
     await c.until(`/降下口に居る/.test(card('${A}'))`, 20000).catch(() => {});
     check(/降下口に居る\s*2人/.test(await c.eval(`card('${A}')`)), 'the same build again: A in a hall with 2 ' + await c.eval(`card('${A}')`));

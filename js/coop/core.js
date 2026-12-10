@@ -326,7 +326,8 @@
   K.payRun = function (end) { const g = GM(); if (G.RunClock && g.run && !g.run.lobby) G.RunClock.end(end || 'quit'); if (G.Meta && g.run && !g.run.lobby && !g.run.metaPaid) G.Meta.award({ end: end || 'quit' }); };
   // (the host's own solo run that friends came into, left: its record stays to go on with alone, and is paid at its end, as one put aside)
   K.keptRun = function () { const g = GM(); return K.role === 'host' && !!(g.slot && g.run && !g.run.lobby && !g.run.dev && g.loadRun && g.loadRun()); };
-  K.quit = function () { if (!K.keptRun()) K.payRun('quit'); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
+  // (_leaving: the page is going - its last save on the way out (midsave.js, pagehide) is held as the shared area's is, though the game was let go first: toTitle / leaveRun below)
+  K.quit = function () { K._leaving = true; if (!K.keptRun()) K.payRun('quit'); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
   K.rejoin = function () { GM().debug = true; location.href = pageUrl(K.code, false); };
   // the host let this guest go while it was away
   // (or while it waited in the lobby to come into a run under way: it is shown so, with a way back in, not left waiting under the dark)
@@ -909,7 +910,7 @@
     if (lr0) GM().leaveRun = function () { if (K.live) { K.live = false; return K.quit(); } return lr0.apply(this, arguments); };
     // (the host's solo run that friends came into goes on being written at each area's entrance; but not midway through an area made for
     // more than one - its foes as strong as for the team - lest it be gone on with alone so. Alone again, from the next area: midsave.js)
-    if (G.MidSave) G.MidSave.hold = () => !!K.live && (K.role !== 'host' || K.players.size > 1 || (K._pcUsed || 1) > 1);
+    if (G.MidSave) { const shared = () => K.role !== 'host' || K.players.size > 1 || (K._pcUsed || 1) > 1; G.MidSave.hold = () => (!!K.live || !!K._leaving) && shared(); }
     // your shots are drawn on the others' screens (a line from you along your aim, a few per second at most)
     const sh = G.weapons.shoot;
     let shotT = 0, heard = null, loud = null;

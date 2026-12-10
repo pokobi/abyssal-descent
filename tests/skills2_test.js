@@ -6,7 +6,7 @@
 //     not
 //   - 盾突進: ~8 m ahead; the foe it meets takes the blow, is knocked away and stunned (~1.5 s), and the charge goes on past it; a
 //     guardian takes the blow but is not knocked or stunned, and stops the charge; a wall stops it too (never through it); a blow from
-//     ahead during it is cut by 60%, one from behind is not
+//     ahead during it is cut by 48% (60% before the toughness cut of 2026-12-04), one from behind is not
 //   node tests/skills2_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -158,7 +158,7 @@ window.__s2 = {
     ok(boss.took > 50 && boss.stun === 0 && !boss.kb, 'a guardian takes the blow but is neither knocked nor stunned');
     ok(boss.m.along < 4.2, `and the charge stops at it (${boss.m.along.toFixed(2)} m)`);
 
-    // ---- 盾突進: a blow from ahead during it is cut by 60%, one from behind is not
+    // ---- 盾突進: a blow from ahead during it is cut by 48% (the toughness cut, x0.8), one from behind is not
     const guard = await J(`(() => {
       __s2.clean(__s2.yaw, 0); const P = G.player, C = G.combat, f = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
       __s2.cast('sk_shieldrush'); __s2.run(0.15); P.invulnT = 0;
@@ -172,7 +172,7 @@ window.__s2 = {
       return JSON.stringify({ front: a, back: b, guardOn: on });
     })()`);
     console.log('      ' + JSON.stringify(guard));
-    ok(guard.back > 0 && Math.abs(guard.front / guard.back - 0.4) < 0.08, `a blow from ahead is cut by 60% (${guard.front} of ${guard.back})`);
+    ok(guard.back > 0 && Math.abs(guard.front / guard.back - 0.52) < 0.08, `a blow from ahead is cut by 48% (${guard.front} of ${guard.back})`);
     const errs = p.errs || [];
     ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));
   } catch (e) { console.log('crashed', e && e.stack || e); fails++; }

@@ -1068,7 +1068,7 @@
       this.losT = Math.random() * 0.3; this.hasLOS = false;
       this.aware = true;
       this.bloodColor = PLANCOL[def.plan].blood;
-      this.centerRef = V();
+      this.centerRef = V(this.pos.x, this.pos.y + this.height * 0.55, this.pos.z);   // (as centerPos has it until the first updateHits: a foe come this frame is not at the origin to E.inRadius)
       this.grounded = true;
       this.alt = this.flyer ? U.rand(2.5, 4.5) : 0;
       this.revived = false;

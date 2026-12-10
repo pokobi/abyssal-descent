@@ -57,13 +57,23 @@ const PORT = +process.env.COOP_PORT || 9401;
     check(await g.eval('!G.bosses.active.act'), 'and ends on the guest');
     await h.until('!G.bosses.active.act', 15000);
     await g.eval('G.player.hp = G.player.stats.maxHp; 1');
-    // the second form
+    // the second form (SKY_CASE=far: the guest far off from the host as it begins; down: the host down)
+    const CASE = process.env.SKY_CASE || 'near';
+    if (CASE === 'far') await g.eval('(() => { const P = G.player, w = G.world, c = G.Coop.players.get(0).to; P.pos.set(c.x + (c.x > w.arenaCenter.x ? -24 : 24), c.y + 0.2, c.z); P.vel.set(0, 0, 0); G.world.depenetrate(P.pos, P.hw, P.height); })(); 1');
+    if (CASE === 'down') await h.eval("G.game.dev = { god: false, speed: 1 }; G.player.revives = 0; G.player.invulnT = 0; G.player.stats.dodge = 0; G.player.os = 0; G.player.hp = 1; G.combat.damagePlayer(99999, { src: 'melee', fixed: true }); 1");
+    await sleep(600);
+    console.log('     case', CASE, await h.eval('JSON.stringify({ hostDead: G.player.dead, apart: Math.round(G.player.pos.distanceTo(G.Coop.players.get(1).to)) })'));
     await h.eval('(() => { const b = G.bosses.active; b.state = "fight"; b.act = null; b.beginTransform(); })(); 1');
     await g.until('G.bosses.active && G.bosses.active.state === "transform"', 5000);
     check(true, 'the second form begins on the guest');
     await g.until('G.bosses.active.stage2 === true', 40000);
+    await h.until('G.bosses.active.stage2 === true', 20000);
     await sleep(3000);
     check(await g.eval('G.player.pos.y > 100'), 'the guest was carried up to the sky floor ' + await g.eval('Math.round(G.player.pos.y)'));
+    // the host: up there too, and let go - not carried on upwards (host.js BS.update)
+    const hy = async () => JSON.parse(await h.eval('JSON.stringify({ y: Math.round(G.player.pos.y * 10) / 10, lift: G.player.liftVy == null ? null : Math.round(G.player.liftVy), dead: G.player.dead })'));
+    const y0 = await hy(); await sleep(3000); const y1 = await hy();
+    check(y0.y > 100 && y1.lift === null && Math.abs(y1.y - y0.y) < 3 && y1.y < 400, `the host is up on the sky floor and stays there, its lift let go (${JSON.stringify(y0)} -> ${JSON.stringify(y1)})`);
     check(await g.eval('G.bosses.active.state') === 'fight' || true, 'the guardian fights on');
     await h.until('G.bosses.active.state === "fight"', 15000);
     await h.eval('(() => { const S = G.bosses.active.stg; window.__sg = 3; const s = S.segs[3]; s.state = "warn"; s.warn = s.timer = 0.6; })(); 1');

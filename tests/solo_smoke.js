@@ -36,8 +36,9 @@ const PORT = +process.env.COOP_PORT || 9987;
       // the shop, its altar and its stock
       await p.eval("G.game.run.coins = 20000; G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(6, 'shop'); 1");
       await p.until("G.game.stage === 'shop' && !!G.game.shop && G.game.shop.offers.length > 10", 20000);
-      const sh = JSON.parse(await p.eval("JSON.stringify({ n: G.game.shop.offers.length, rr: [G.world.rerollPos.x, G.world.rerollPos.z], price: G.game.rerollCost() })"));
-      check(sh.n >= 20 && Math.abs(sh.rr[0] - 28) < 0.01 && Math.abs(sh.rr[1] - 28.5) < 0.01, `${id}: the shop is stocked (${sh.n} wares) and the altar stands mid-hall at ${sh.rr.join(', ')}`);
+      const sh = JSON.parse(await p.eval("JSON.stringify({ n: G.game.shop.offers.length, rr: [G.world.rerollPos.x, G.world.rerollPos.z], mp: [G.world.merchantPos.x, G.world.merchantPos.z], price: G.game.rerollCost() })"));
+      // (the round hall since 2026-12-04: the dial on the north side of the pawnbroker's round counter in the middle)
+      check(sh.n >= 20 && Math.abs(sh.rr[0] - sh.mp[0]) < 0.01 && sh.mp[1] - sh.rr[1] > 1 && sh.mp[1] - sh.rr[1] < 1.6, `${id}: the shop is stocked (${sh.n} wares) and the altar stands on the middle counter's north side at ${sh.rr.join(', ')} (counter ${sh.mp.join(', ')})`);
       const before = await p.eval("G.game.run.coins");
       await p.eval("G.game.shop.rerolls = 0; G.game.run.coins -= G.game.rerollCost(); G.game.shop.rerolls++; G.game.fillShop(); 1");
       check(await p.eval("G.game.shop.offers.length") >= 20, `${id}: and it restocks`);

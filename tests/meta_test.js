@@ -91,7 +91,7 @@ const KEY = 'abyssal_descent_save_v1';
       o.kit = { w: P.weapons[0].id, wr: P.weapons[0].def.rarity, m: P.melee.id, s: P.skills[1].id, lv: P.skills[1].lv, u: P.skills[0].id, e: Object.values(P.equip).filter(Boolean).map((x) => G.ARMOR_BY_ID[x.id] && G.ARMOR_BY_ID[x.id].rarity), ench: Object.values(P.equip).filter(Boolean).every((x) => (x.ench || []).length === (G.ENCH_SLOTS[G.ARMOR_BY_ID[x.id].rarity] || 0)) };
       o.left = M.pts(); o.math = M.pts() === M.got() - M.spent();
       return o;`);
-    check(b.g1 && b.g2 && !b.g3 && b.cost === 350 && b.gun === 'a_crusader', `soldier's gun: two grades (100 + 250 = ${b.cost}), a third refused (rare is the top), a_crusader`);
+    check(b.g1 && b.g2 && !b.g3 && b.cost === 700 && b.gun === 'a_crusader', `soldier's gun: two grades (200 + 500 = ${b.cost}), a third refused (rare is the top), a_crusader`);
     check(b.dmr && b.dmrGun === 'd_hawk', `a kind bought is chosen at once: marksman rifle at rare (${b.dmrGun})`);
     check(b.m[0] && b.m[1] && !b.m[2] && b.lv[0] && b.lv[1] && !b.lv[2] && b.a[0] && b.a[1] && !b.a[2], 'melee to rare, the skill to Lv3, armour to uncommon: each refused past its top');
     check(b.sk && b.ult && !b.twice, 'another skill and ultimate bought, one already owned refused');
@@ -126,7 +126,7 @@ const KEY = 'abyssal_descent_save_v1';
       return o;`);
     const allRows = Object.values(op.rows).every((r) => r.length >= 6 && r.includes('optic:o_reddot') && r.includes('optic:o_2x'));
     check(allRows && op.rows.sniper.join() === 'base:o_x2,optic:none,optic:o_reddot,optic:o_reflex,optic:o_holo,optic:o_2x,optic:o_4x' && op.rows.heavy[0] === 'base:-' && !op.rows.heavy.includes('optic:o_4x'), `every class has the sight row (sniper: ${op.rows.sniper.join(' ')}; heavy: ${op.rows.heavy.join(' ')})`);
-    check(op.holo && op.price === 80 && op.kitH === 'o_holo' && op.onGun === 'o_holo' && op.back && op.offGun === null && !op.notOwned, `a sight bought for 80 (${op.price}) goes on the kit's gun (${op.onGun}); the class's own (none) chosen again takes it off; one not bought cannot be chosen`);
+    check(op.holo && op.price === 30 && op.kitH === 'o_holo' && op.onGun === 'o_holo' && op.back && op.offGun === null && !op.notOwned, `a sight bought for 30 (${op.price}) goes on the kit's gun (${op.onGun}); the class's own (none) chosen again takes it off; one not bought cannot be chosen`);
     check(op.bx2 && op.bKit === 'o_x2' && op.bGun[1] === null, `blade: a 2x scope chosen, the pistol (${op.bGun[0]}) does not take it - nothing on it`);
     check(op.sOwn === 'o_x2' && op.sNone && op.sNoneFree && !op.sNoneBuy && op.sNoneGun === null && op.s4 && op.s4Gun === 'o_4x' && !op.g4, `sniper: its own 2x, "none" free (${op.sNoneGun}), the 4x bought (${op.s4Gun}); the grenadier cannot buy a 4x`);
 

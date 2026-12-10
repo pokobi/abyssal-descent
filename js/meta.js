@@ -44,18 +44,20 @@
     { id: 'boon', icon: '🌟', name: '最初の加護', desc: '出発してすぐ、加護を3つから1つ選ぶ', price: [200] },
     // (a run's numbers from its start, every class: Player.recalc takes M.mods - the hp added as any flat hp is, the cooldowns cut as
     // 高速詠唱 / 覚醒の刻 cut them, both on one stack with those)
-    { id: 'hp', icon: '❤️', name: '頑健', desc: '最大HP +5／+10／+15', steps: ['+5', '+10', '+15'], amount: [0, 5, 10, 15], price: [80, 140, 220] },
+    { id: 'hp', icon: '❤️', name: '頑健', desc: '最大HP +5／+10／+15', steps: ['+5', '+10', '+15'], amount: [0, 5, 10, 15], price: [40, 80, 120] },
     // (the kits a run starts with, js/flask.js G.Medkit: kept under the id of the row it took the place of - 薬瓶 +1 / +2 - so that a step
     // bought there is the same step here, one kit or two)
     { id: 'flask', get icon() { return G.Medkit ? G.Medkit.icon() : '🧰'; }, name: '救急キット', desc: '救急キットを1／2／3個持って出発する。1個で最大HPの40%を回復する使い切りで、3個まで持てる', steps: ['1個', '2個', '3個'], amount: [0, 1, 2, 3], price: [150, 300, 450] },
-    { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [80, 140, 220] },
+    { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [40, 80, 120] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
     { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'エリアごとに、防具工房での最初のエンチャントのリロールが無料', price: [120] },
     { id: 'freeShop', icon: '🎲', name: 'ショップの品の入れ替え', desc: 'エリアごとに、ショップの品揃えの最初の入れ替えが無料', price: [120] },
   ];
   M.COMMON_BY = Object.fromEntries(M.COMMON.map((c) => [c.id, c]));
   // the class branch: the prices
-  M.PRICE = { gun: [100, 250], melee: [60, 150], lv: [80, 200], armor: [60, 150], gunKind: 80, meleeKind: 80, skill: 100, core: 80, gren: 80, optic: 80 };
+  // (2026-12-11: the grade of the gun and of the melee weapon doubled - a rare gun is about twice the fire of the common one, and what
+  // a shop sells for 2,000 coins and more; the armour up, 頑健 / 練達 and the sights down)
+  M.PRICE = { gun: [200, 500], melee: [120, 300], lv: [80, 200], armor: [100, 200], gunKind: 80, meleeKind: 80, skill: 100, core: 80, gren: 80, optic: 30 };
   M.RAR = ['common', 'uncommon', 'rare']; // (the grades of the kit: never past rare - 11.5)
   M.LV_MAX = 2; // (the starting skill: stored 0..2, shown as Lv1..Lv3)
   M.ARMOR_R = [null, 'common', 'uncommon'];

@@ -180,6 +180,7 @@
   // "depth" (area + the difficulty's depth offset), which runs past 40; the pool of foes is chosen from that depth (game.js enemyPool): a kind is in
   // from depth 5 * unlockK + 1. Extra grows with its level (+2 depth per level): shown for Extra 1.
   const firstSeen = (o) => {
+    if (o.fields) return o.fields.map((f) => G.Run.FIELD_NAME[f] || f).join('・'); // (its field's own: there wherever the field is)
     if (o.unlockK === undefined) return o.minArea ? `エリア${o.minArea}〜` : '特定の場所';
     const R = G.Run, keep = R.cur, out = [];
     try {

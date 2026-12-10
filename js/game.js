@@ -1389,8 +1389,9 @@
     const vfav = { frozen: 'frost', foundry: 'fire', flooded: 'tide', castle: 'shadow', sanctum: 'storm' }[B]; // (the new fields lean on one kind of the 10 variants)
     const k = Math.floor((Math.max(1, G.Run.depthArea(n)) - 1) / 5); // which foes have appeared by this depth
     const dn = Math.max(1, G.Run.depthArea(n));
-    // (a field's own foes, fieldfoes.js, come only in that field, and often: FIELD_SHARE below)
-    const pool = G.ENEMIES.filter((e) => !e.special && (!e.fields || e.fields.includes(B)) && (e.unlockK ?? 0) <= k && !(e.fromArea > dn)).map((e) => [e, (e.fields ? 5 : e.variant === 'normal' ? 3 : e.variant === 'abyss' ? 0.5 : 1.4) * (fav.includes(e.plan) ? 2 : 1) * (vfav && e.variant === vfav ? 1.8 : 1) * ((e.unlockK ?? 0) === k && k > 0 ? 1.5 : 1)]);
+    // (a field's own foes, fieldfoes.js, come only in that field, and often: FIELD_SHARE below - and from the first area the field is
+    // drawn at, in any difficulty: the depth a kind waits for, unlockK, is not asked of them, or a field met shallow would have none)
+    const pool = G.ENEMIES.filter((e) => !e.special && (!e.fields || e.fields.includes(B)) && (e.fields || (e.unlockK ?? 0) <= k) && !(e.fromArea > dn)).map((e) => [e, (e.fields ? 5 : e.variant === 'normal' ? 3 : e.variant === 'abyss' ? 0.5 : 1.4) * (fav.includes(e.plan) ? 2 : 1) * (vfav && e.variant === vfav ? 1.8 : 1) * ((e.unlockK ?? 0) === k && k > 0 ? 1.5 : 1)]);
     // The field's own foes are a set part of what comes, at any depth: both of its two there, two in five; only one of them there
     // yet, one in four. (Their weight alone thinned out as the depth brought more kinds in - a third of the foes on the surface,
     // a few in a hundred further down.) Between the two, and among the others, the weights above stand as they are.

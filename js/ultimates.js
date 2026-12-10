@@ -90,7 +90,9 @@
       }
       case 'ult_bell': {
         // a bell appears above you; at each toll a golden ring runs out to 60 m and every foe in sight is struck as it reaches him
-        const n = p.n + (m.x_four ? 1 : 0), gap = 0.9, R = 60, dur = 0.9;
+        // (早鐘: the tolls twice as close; 余韻: a longer stun; 響き渡る: through walls; 割れ鐘: 防御ダウン; 弔鐘: a foe it kills bursts, A.augB)
+        const n = p.n + (m.x_four ? 1 : 0), gap = m.x_quick ? 0.45 : 0.9, R = 60, dur = 0.9, stun = m.x_linger ? 3 : 2, toll = m.x_toll ? sc(120) : 0;
+        A.bellPlan = { n, gap }; // (the rope hauled as many times, as far apart: castanim_ults.js u_bell)
         VX.bell(P, gap * (n - 1) + 1.5, [...Array(n)].map((_, i) => i * gap));
         for (let i = 0; i < n; i++) A.task(() => {
           G.sfx.bell(); G.fx.flash(P.chestPos(), 0xffe8b0, 90, 0.3, 30); P.addShake(0.3);
@@ -98,13 +100,14 @@
           VX.nova(c, R, dur, { style: 'gold', dome: false });
           for (const e of G.enemies.list) {
             if (!e.alive || e.ally || e.pos.distanceTo(c) > R) continue;
-            if (!G.world.los(eye, e.centerPos())) continue;
+            if (!m.x_far && !G.world.los(eye, e.centerPos())) continue;
             const d = Math.max(0, Math.hypot(e.pos.x - c.x, e.pos.z - c.z) - (e.radius || 0.5));
             A.task(() => {
               if (!e.alive) return;
-              C.damageEnemy(e, e.maxHp * (e.boss ? 0.03 : 0.1), Object.assign({ noMarker: true, fixed: true }, info));
-              if (!e.boss) C.stun(e, 2);
+              C.damageEnemy(e, e.maxHp * (e.boss ? 0.03 : 0.1), Object.assign({ noMarker: true, fixed: true, bellToll: toll }, info));
+              if (!e.boss) C.stun(e, stun);
               G.fx.sparks(e.centerPos(), null, 8, 0xffe0a0, 4);
+              if (m.x_crack && A.augB) A.augB.crack(e);
             }, VX.novaTime(d, R, dur));
           }
           if (m.x_heal) C.heal(st.maxHp * 0.015);
@@ -113,7 +116,8 @@
       }
       case 'ult_godfall': {
         const dur = p.dur + (m.x_long ? 5 : 0);
-        tmp('ult_godfall', dur, { dmg: 0.5, fireRate: 0.5, reloadSpeed: 0.5, moveSpeed: 0.5, meleeDmg: 0.5, skillDmg: 0.5, armor: 0.4 }, '🌟', '神降ろし');
+        tmp('ult_godfall', dur, { dmg: 0.5, fireRate: 0.5, reloadSpeed: 0.5, moveSpeed: 0.5 + (m.x_swift ? 0.2 : 0), jumpPower: m.x_swift ? 0.3 : 0, meleeDmg: 0.5, skillDmg: 0.5, armor: 0.4 }, '🌟', '神降ろし');
+        if (A.augB) A.augB.godfall(sk, m, dur, sc);
         // a column of light comes down on you; the glow stays on you for as long as it lasts
         VX.pillar(P.pos.clone(), 2.2, 45, 0xffe8a0, 1.0, { c2: 0xffffff, groundKind: 'holy', speed: 6 });
         VX.motes(P, 0xffe090, dur, 26);
@@ -128,7 +132,8 @@
         VX.nova(P.pos.clone(), 45, 0.7, { style: 'time', hk: 0.25 });
         G.ui.tint('chrono', p.dur); G.sfx.magic(P.pos, 'dark'); G.sfx.bell(); break;
       case 'ult_berserk':
-        tmp('ult_berserk', p.dur, { dmg: 0.8 + (m.x_rage ? 0.4 : 0), fireRate: 0.4, moveSpeed: 0.2, armor: m.x_iron ? 0.24 : 0 }, '👹', '鬼神化');
+        tmp('ult_berserk', p.dur, { dmg: 0.8 + (m.x_rage ? 0.4 : 0), fireRate: 0.4, moveSpeed: 0.2, reloadSpeed: m.x_reload ? 0.5 : 0, armor: m.x_iron ? 0.24 : 0 }, '👹', '鬼神化');
+        if (A.augB) A.augB.berserk(sk, m);
         VX.nova(P.pos.clone(), 6, 0.3, { style: 'blood' }); VX.motes(P, 0xff3020, p.dur, 22);
         G.ui.tint('rage', p.dur); G.sfx.monster(null, 'roar', 1.3, 0.6); break;
       case 'ult_blackhole': {
@@ -208,13 +213,15 @@
         G.sfx.fire && G.sfx.fire(P.pos, true); break;
       case 'ult_shadow':
         tmp('ult_shadow', p.dur, { invis: 1, critChance: 0.6, critMul: m.x_lethal ? 1.0 : 0.5, moveSpeed: m.x_speed ? 0.3 : 0 }, '🥷', '影の舞');
+        if (A.augB) A.augB.shadow(sk, m, p.dur);
         VX.nova(P.pos.clone(), 4, 0.3, { style: 'dark' }); G.fx.smoke(P.pos.clone().add(V(0, 0.6, 0)), 18, 1.3, 0x1a1024, 0.5, 1.3);
         G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_orbital': A.auras.push({ kind: 'beam', t: p.dur, r: p.r, dps: sc(p.dps), pt: aimPt(70), track: m.x_track ? 9 : 3, sk: id }); G.sfx.zap && G.sfx.zap(P.pos); break;
       case 'ult_sanctuary': { const c = P.pos.clone(); A.auras.push({ kind: 'holy', t: p.dur, r: p.r, dps: sc(p.dps), c, heal: (m.x_heal ? 0.02 : 0.012) * A.effK(sk), follow: !!m.x_follow, sk: id }); VX.nova(c, p.r, 0.35, { style: 'holy', dome: false }); G.sfx.magic(P.pos, 'holy'); break; }
       case 'ult_bloodstorm': A.auras.push({ kind: 'drain', t: p.dur, r: p.r, dps: sc(p.dps), follow: true, ls: m.x_ls ? 0.08 : 0.05, over: !!m.x_over, sk: id }); VX.nova(P.pos.clone(), p.r, 0.4, { style: 'blood', dome: false }); G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_overcharge':
-        P.ocCd = Math.max(0.12, 0.3 * Math.pow(0.95, A.totalLv(sk))); C.cdResetAll(); P.pileCd = 0; tmp('ult_overcharge', p.dur, { skillDmg: m.x_power ? 0.3 : 0 }, '🔋', '過充電');
+        P.ocCd = Math.max(0.12, 0.3 * Math.pow(0.95, A.totalLv(sk))); C.cdResetAll(); P.pileCd = 0; tmp('ult_overcharge', p.dur, { skillDmg: m.x_power ? 0.3 : 0, moveSpeed: m.x_volt ? 0.2 : 0 }, '🔋', '過充電');
+        if (A.augB) A.augB.overcharge(sk, m, sc);
         VX.nova(P.pos.clone(), 4, 0.3, { style: 'emp' }); VX.motes(P, 0x80d0ff, p.dur, 16);
         G.sfx.zap && G.sfx.zap(P.pos); G.fx.flash(P.chestPos(), 0x80d0ff, 50, 0.3, 14); break;
       case 'ult_titan': {
@@ -998,7 +1005,8 @@
   const A = G.abilities, U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), UP = new THREE.Vector3(0, 1, 0);
   // fan: the spread (deg, the outer lines' angle apart); rel0 / relW: when the first pair of grenades leaves the hands and over how
   // long the rest follow (s into the motion); fuse0 / fuseStep: the left-most one's fuse and how much longer each next one's is
-  const BD = (A.BANDOLIER = { fan: 70, rel0: 0.79, relW: 0.12, fuse0: 1.45, fuseStep: 0.14, cap: { g_hole: 2, g_dyna: 2 }, cur: null });
+  // aimFan / aimPow: 狙い撒き's fan (a share of fan) and how much harder each is thrown; again: when 二投目's second motion starts (s after the first)
+  const BD = (A.BANDOLIER = { fan: 70, rel0: 0.79, relW: 0.12, fuse0: 1.45, fuseStep: 0.14, cap: { g_hole: 2, g_dyna: 2 }, cur: null, aimFan: 0.45, aimPow: 1.35, again: 1.5 });
   // the kinds of n grenades, in the order they are drawn
   A.bandolierKinds = function (n) {
     // (what is carried: abilities.js grenOwned, with the 擲弾兵's endless 破片手榴弾 in it)
@@ -1026,7 +1034,8 @@
     const kinds = A.bandolierKinds(n), pw = o.pw || A.ultPower(sk), area = G.game && G.game.area;
     // (the lines, left to right; the right hand throws the right half, each hand from the middle out as it sweeps away from it)
     const L = [];
-    for (let i = 0; i < n; i++) L.push({ i, a: n > 1 ? (i / (n - 1) - 0.5) * BD.fan : 0, kind: null });
+    const fan = BD.fan * (m.x_aim ? BD.aimFan : 1); // (狙い撒き: a narrower fan, thrown harder - throwOne)
+    for (let i = 0; i < n; i++) L.push({ i, a: n > 1 ? (i / (n - 1) - 0.5) * fan : 0, kind: null });
     const order = [];
     for (let j = 0; j < per; j++) { const r = Math.floor(n / 2) + j, l = Math.ceil(n / 2) - 1 - j; if (r < n) order.push({ ln: L[r], side: 1, j }); if (l >= 0 && l !== r) order.push({ ln: L[l], side: -1, j }); }
     order.forEach((x, k) => { x.ln.kind = kinds[k]; });
@@ -1036,7 +1045,28 @@
     for (const x of order) A.task(() => { if (P.dead || (G.game && G.game.area !== area)) return; throwOne(sk, x, pw, n); }, BD.relAt(x.j, per));
     A.task(() => { if (G.sfx.bandolier) G.sfx.bandolier('draw'); }, 0.27);
     A.task(() => { if (G.sfx.bandolier) G.sfx.bandolier('cross'); }, 0.5);
+    if (!o.again) {
+      // 補充: one of what you carry back in the pocket. 二投目: the whole motion again BD.again s on, as many thrown again
+      if (m.x_refill) refill();
+      if (m.x_twice) A.task(() => {
+        if (P.dead || (G.game && G.game.area !== area)) return;
+        bandolier(sk, Object.assign({}, o, { again: true }));
+        if (G.CastAnim && G.CastAnim.play) G.CastAnim.play('ult_bandolier');
+      }, BD.again);
+    }
     return true;
+  }
+  // 補充: the kind chosen, or (that one never runs out) the first other kind carried; none: a 破片手榴弾
+  function refill() {
+    const P = G.player, ok = (k) => G.ITEM_BY_ID[k] && G.ITEM_BY_ID[k].cat === 'grenade' && !(A.grenInf && A.grenInf(k));
+    const have = A.grenOwned ? A.grenOwned() : [];
+    const id = ok(P.grenadeSel) ? P.grenadeSel : have.find(ok) || 'g_frag';
+    if (!G.ITEM_BY_ID[id] || !G.Inv) return;
+    G.Inv.give(P, 'item', id, 1);
+    if (P.refillPockets) P.refillPockets();
+    if (G.ui.refreshItems) G.ui.refreshItems();
+    const it = G.ITEM_BY_ID[id]; G.ui.toastSmall(`${it.icon} ${it.name} +1`);
+    if (G.sfx.mech) G.sfx.mech('magIn');
   }
   const _v = new THREE.Vector3();
   function throwOne(sk, x, pw, n) {
@@ -1051,16 +1081,17 @@
     if (dl > 1e-3 && G.world.raycast(eye, dd.divideScalar(dl), dl + 0.15)) o = eye.clone().addScaledVector(f, -0.1);
     const dir = f.clone().applyAxisAngle(UP, (-x.ln.a * Math.PI) / 180);
     // (thrown as hard as by hand; every other one a little short, so they do not all come down on one line)
-    const k = [1, 0.84, 0.95, 0.78, 0.9, 0.82][x.j % 6] * U.rand(0.97, 1.03);
-    const vel = dir.multiplyScalar(20 * (1 + (P.stats.throwPow || 0)) * k).add(V(0, 8 * (0.9 + 0.1 * k), 0)).addScaledVector(P.vel, 0.5);
+    const k = [1, 0.84, 0.95, 0.78, 0.9, 0.82][x.j % 6] * U.rand(0.97, 1.03), m = A.skm(sk.id), far = m.x_aim ? BD.aimPow : 1;
+    const vel = dir.multiplyScalar(20 * (1 + (P.stats.throwPow || 0)) * k * far).add(V(0, 8 * (0.9 + 0.1 * k) * far, 0)).addScaledVector(P.vel, 0.5);
     const dmg = C.scale(d.dmg) * pw;
     const pr = { kind: id === 'g_dyna' ? 'dyna' : 'grenade', pos: o, vel, grav: 18, owner: 'player', dmg, radius: 0.12, life: 10,
       info: { src: 'explosion', grenade: true, ult: true, shieldMul: d.shieldMul || 1, emp: !!d.emp } };
-    const sh = A.skm(sk.id).x_short;
+    const sh = m.x_short;
     pr.fuse = (sh ? BD.fuse0 - 0.4 : BD.fuse0) + x.ln.i * BD.fuseStep * (sh ? 0.5 : 1) * (8 / Math.max(8, n)); pr.bounce = true; pr.explode = d.r;
-    if (d.sticky) { pr.sticky = true; pr.bounce = false; }
+    if (d.sticky || m.x_glue) { pr.sticky = true; pr.bounce = false; } // (粘着: every kind sticks where it first meets a foe, the floor or a wall)
     pr.look = 'gl_' + id;
-    pr.onDetonate = (p) => A.grenadeEffect(id, p.pos.clone(), dmg, { info: { ult: true } }); // (the ultimate's: boons to an ultimate's damage count, the little ones of 子母弾 too)
+    // (the ultimate's: boons to an ultimate's damage count, the little ones of 子母弾 too. bdBlast: what 誘爆 goes by - A.augB)
+    pr.onDetonate = (p) => A.grenadeEffect(id, p.pos.clone(), dmg, { info: { ult: true, bdBlast: dmg } });
     const p = C.spawnProjectile(pr);
     // (drawn from where it is seen leaving the hand - the grenade held in the arms' view - and carried onto its own way, as a shot thrown
     // from a held throw is: combat.js visFrom / visStep)
@@ -1079,17 +1110,21 @@
     const e = cam.getWorldPosition(V()), d = V(_v.x, _v.y, 0.5).unproject(cam).sub(e).normalize();
     return e.addScaledVector(d, 0.9);
   }
+  // (the spoons still flying when the flows are dropped - a death, another area: A.clearUltAuras - are taken out of the view with them;
+  // left, they hung before the eyes for good)
+  const SPOONS = [], cua = A.clearUltAuras;
+  A.clearUltAuras = function () { for (const ms of SPOONS) if (ms.parent) ms.parent.remove(ms); SPOONS.length = 0; return cua.apply(this, arguments); };
   // the spoon of the grenade x thrown off as it leaves the hand: spinning away out of the view, outward and up (as grenhold.js spoonOff)
   function spoon(x) {
     const CA = G.CastAnim, W = G.weapons, h = CA && CA.bandolierHeld ? CA.bandolierHeld(x.side, x.j) : null;
     const sp = h && h.userData.spoon; if (!sp || !W.vmScene) return;
     sp.updateMatrixWorld(true);
-    const ms = new THREE.Mesh(sp.geometry, sp.material); sp.matrixWorld.decompose(ms.position, ms.quaternion, ms.scale); W.vmScene.add(ms);
+    const ms = new THREE.Mesh(sp.geometry, sp.material); sp.matrixWorld.decompose(ms.position, ms.quaternion, ms.scale); W.vmScene.add(ms); SPOONS.push(ms);
     const v = V(x.side * U.rand(0.8, 1.3), U.rand(0.9, 1.4), U.rand(-0.6, -0.2)), w = V(U.rand(14, 26), U.rand(-6, 6), U.rand(6, 12));
     let t = 0;
     A.flow((dt) => {
       t += dt; v.y -= 6 * dt; ms.position.addScaledVector(v, dt); ms.rotation.x += w.x * dt; ms.rotation.y += w.y * dt; ms.rotation.z += w.z * dt;
-      if (t > 0.5) { if (ms.parent) ms.parent.remove(ms); return false; }
+      if (t > 0.5) { if (ms.parent) ms.parent.remove(ms); const i = SPOONS.indexOf(ms); if (i >= 0) SPOONS.splice(i, 1); return false; }
       return true;
     });
   }
@@ -1104,4 +1139,254 @@
     ], '💣');
     const u = G.SKILL_BY_ID.ult_bandolier; if (u) u.icon = IC.ch('ult:bandolier', u.icon);
   }
+})();
+
+// ================================================================ 組B's upgrades (2026-12-11)
+// 弾帯一斉投擲 / 影の舞 / 終焉の鐘 / 鬼神化 / 神降ろし / 過充電: their upgrades (skillaug.js UQ2) that need more than a number in castUlt.
+// The cases of castUlt hand them here (A.augB.*); what has to be watched while the ultimate lasts is watched from here: a foe killed
+// (combat.js killEnemy, wrapped), a hit (preHit / onHit, hooks put on the upgrades themselves), a skill used (onSkill), a shot heard
+// (enemies.js heardShot, wrapped) and a skill's reach (A.scaleP, wrapped).
+(function () {
+  const A = G.abilities, U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), VX = G.vfx;
+  let P, C;
+  const env = () => { P = G.player; C = G.combat; };
+  const B = (A.augB = {});
+  // AWE_R: 神威's reach; PIN: 影縫い's stun and how often a foe may be pinned; CHAIN_R: 誘爆's blast
+  const K = (B.K = { AWE_R: 5, HALO_R: 5, ROAR_R: 8, BURST_R: 8, TOLL_R: 5, CHAIN_R: 3, PIN: 1, PIN_GAP: 2, WALK: 1, BLOOD: 0.5, RAPID: 2 });
+  const on = (id) => { const p = G.player; return !!(p && p.temps && p.temps.has(id)); };
+  const skm = (id) => A.skm(id);
+  const ultSlot = (id) => { const s = G.player && G.player.skills[0]; return s && s.id === id ? s : null; };
+  const pwOf = (id) => { const s = ultSlot(id); return s ? A.ultPower(s) : 1; };
+  const live = (e) => e && e.alive && !e.ally;
+
+  // ---- the hooks (once; again whenever the shot heard has been wrapped over since) ----
+  let hooked = false;
+  function install() {
+    env();
+    hush();
+    if (hooked) return; hooked = true;
+    const hk = (skill, key, hooks) => { const b = G.BUFF_BY_ID[`sk_${skill}_${key}`]; if (b) b.hooks = Object.assign({}, b.hooks || {}, hooks); };
+    // 影打ち: the first shot (or blow) that lands while it lasts, +100% (every pellet of that one shot: the same moment)
+    hk('ult_shadow', 'x_first', { preHit(c) {
+      const f = B.first; if (!f || !on('ult_shadow') || c.proc || (c.src !== 'bullet' && c.src !== 'melee')) return;
+      const now = G.game.time; if (f.t === null) f.t = now; else if (f.t !== now) { B.first = null; return; }
+      c.bonus += 1;
+      if (!f.fx) { f.fx = true; const p = c.e.centerPos(); G.fx.sparks(p, null, 16, 0x9a6cff, 8); G.fx.flash(p, 0x8a60ff, 40, 0.18, 8); G.fx.dmgNum(p.clone().add(V(0, 0.7, 0)), '影打ち', 'crit'); }
+    } });
+    // 影縫い: a foe struck from behind is pinned to his shadow a moment (not a guardian; a foe once in PIN_GAP s)
+    hk('ult_shadow', 'x_pin', { onHit(c) {
+      env(); const e = c.e; if (!on('ult_shadow') || c.proc || c.src === 'ally' || !live(e) || e.boss) return;
+      const now = G.game.time; if (now - (e._pinT ?? -99) < K.PIN_GAP) return;
+      const to = V(P.pos.x - e.pos.x, 0, P.pos.z - e.pos.z); if (to.lengthSq() < 1e-6) return; to.normalize();
+      if (Math.sin(e.yaw || 0) * to.x + Math.cos(e.yaw || 0) * to.z >= -0.3) return; // (as melee.js reads a blow from behind)
+      e._pinT = now; C.stun(e, K.PIN);
+      if (e.st.stun > 0) pinFx(e);
+    } });
+    // 羅刹: half of the share of HP you have lost, added to every blow while it lasts
+    hk('ult_berserk', 'x_rakshasa', { preHit(c, n) {
+      if (!on('ult_berserk')) return; env();
+      const lost = 1 - P.hp / Math.max(1, P.stats.maxHp); if (!(lost > 0)) return;
+      c.bonus += 0.5 * lost * n;
+      if (lost > 0.15 && Math.random() < 0.4) G.fx.sparks(c.e.centerPos(), null, Math.round(3 + lost * 10), 0xff2a14, 4 + lost * 5);
+    } });
+    // 後光 / 余剰電力: a skill used while it lasts (not an ultimate, not the pile driver)
+    const isSkill = (c) => !c.ult && c.skill && c.skill.def && !c.skill.def.ult;
+    hk('ult_godfall', 'x_halo', { onSkill(c) { if (isSkill(c) && on('ult_godfall')) A.withSk('ult_godfall', halo)(); } });
+    hk('ult_overcharge', 'x_surplus', { onSkill(c) { if (isSkill(c) && on('ult_overcharge')) A.withSk('ult_overcharge', surplus)(); } });
+  }
+  B.install = install;
+  // 忍び足: while it lasts the foes do not hear your shots (the outermost wrap: what is told of the shot goes nowhere either)
+  function hush() {
+    const E = G.enemies; if (!E || !E.heardShot || E.heardShot._hush) return;
+    const hs = E.heardShot;
+    const f = function () { if (on('ult_shadow') && skm('ult_shadow').x_hush) return; return hs.apply(this, arguments); };
+    f._hush = true; E.heardShot = f;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else setTimeout(install, 0);
+
+  // ---- a foe killed (combat.js killEnemy, wrapped) ----
+  const ke = G.combat.killEnemy;
+  G.combat.killEnemy = function (e, info, ov) {
+    const had = live(e);
+    const r = ke.apply(this, arguments);
+    if (had && (!e.alive || e.dying) && !(info && info.src === 'clear')) { try { killed(e, info || {}); } catch (err) { console.error(err); } }
+    return r;
+  };
+  function killed(e, info) {
+    env();
+    const pos = e.centerPos();
+    // 誘爆: a foe a grenade of 弾帯一斉投擲 killed bursts again, small (not one its burst killed)
+    if (info.bdBlast && !info.bdChain && skm('ult_bandolier').x_chain) {
+      const dmg = info.bdBlast * 0.5;
+      A.task(() => { C.explode(pos, K.CHAIN_R, dmg, { src: 'explosion', ult: true, sk: 'ult_bandolier', bdChain: true, small: true, color: 0xffb050 }); G.fx.flash(pos, 0xffa040, 40, 0.15, 10); }, 0.18, 'ult_bandolier');
+    }
+    // 弔鐘: a foe the bell killed bursts in a ring of gold
+    if (info.bellToll > 0) {
+      const dmg = info.bellToll, fl = G.world.floorBelow(pos.x, pos.y + 0.3, pos.z), g = V(pos.x, fl > -50 ? fl : e.pos.y, pos.z);
+      A.task(() => {
+        C.explode(pos, K.TOLL_R, dmg, { src: 'skill', ult: true, sk: 'ult_bell', color: 0xffd890 });
+        VX.nova(g, K.TOLL_R * (1 + (P.stats.explosionRadius || 0)), 0.25, { style: 'gold', dome: false });
+      }, 0.15, 'ult_bell');
+    }
+    // 影渡り / 血気: a kill while it lasts makes it last longer
+    if (on('ult_shadow') && skm('ult_shadow').x_walk) extend('ult_shadow', K.WALK * skm('ult_shadow').x_walk, pos, 0x8050e0);
+    if (on('ult_berserk') && skm('ult_berserk').x_zeal) extend('ult_berserk', K.BLOOD * skm('ult_berserk').x_zeal, pos, 0xff2a14);
+    // 急速充電: a kill by a skill (not an ultimate) while it lasts takes 2 s off this one's cooldown
+    if (on('ult_overcharge') && skm('ult_overcharge').x_rapid) {
+      const id = info.sk || ((info.src === 'skill' || info.src === 'explosion') && C.curSk), d = id && G.SKILL_BY_ID[id];
+      if (d && !d.ult && ultSlot('ult_overcharge')) { C.ultReduce(K.RAPID * skm('ult_overcharge').x_rapid); G.fx.beam(pos, P.chestPos(), 0x80d0ff, 0.035, 0.3); G.fx.sparks(pos, null, 6, 0x9ad8ff, 5); }
+    }
+  }
+  // an ultimate's time made longer by s: what it shows (the decoy of 残像, the red of 鬼神化 and its motes) lasts as long
+  function extend(id, s, from, col) {
+    const t = P.temps.get(id); if (!t) return;
+    const left = t.t; t.t += s; t.max = Math.max(t.max || 0, t.t);
+    G.fx.beam(from, P.chestPos(), col, 0.04, 0.3);
+    if (id === 'ult_shadow' && B.decoy && C.decoys.includes(B.decoy)) B.decoy.t += s;
+    if (id === 'ult_berserk') { A.task(() => VX.motes(P, 0xff3020, s, 22), left, id); if (G.ui.tintK === 'rage') G.ui.tint('rage', t.t); }
+  }
+
+  // ---- 影の舞 ----
+  B.shadow = function (sk, m, dur) {
+    install();
+    B.first = m.x_first ? { t: null } : null;
+    B.decoy = null;
+    if (m.x_after) {
+      // 残像: a dark likeness of you left where you stood, drawing the foes' eyes (combat.js decoy) for as long as it lasts
+      const at = P.pos.clone(), d = C.addDecoy(at, dur, 0);
+      if (d && d.mesh) d.mesh.traverse((o) => { const mt = o.material; if (mt && mt.color) { mt.color.setHex(0x2c2040); if (mt.emissive) mt.emissive.setHex(0x30186a); mt.opacity = 0.62; } });
+      B.decoy = d;
+      G.fx.smoke(at.clone().add(V(0, 0.9, 0)), 14, 1.1, 0x1a1024, 0.4, 1.2);
+    }
+  };
+  function pinFx(e) {
+    // the foe's shadow holds him: a dark pool under him for as long as he is held, dark threads drawn down into it
+    VX.area(e.pos.clone(), Math.max(0.7, (e.radius || 0.5) * 1.5), 'dark', K.PIN, { follow: e, alpha: 0.9 });
+    const c = e.centerPos();
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + U.rand(-0.3, 0.3), r = (e.radius || 0.5) + 0.2; G.fx.beam(V(c.x + Math.cos(a) * r * 0.4, c.y, c.z + Math.sin(a) * r * 0.4), V(e.pos.x + Math.cos(a) * r, e.pos.y + 0.03, e.pos.z + Math.sin(a) * r), 0x4a2a80, 0.02, 0.45); }
+    G.fx.sparks(c, null, 8, 0x7048c0, 4);
+  }
+
+  // ---- 終焉の鐘 ----
+  // 割れ鐘: the toll cracks his guard
+  B.crack = function (e) {
+    if (!e || !e.alive) return;
+    C.defDown(e, 'ult_bell_crack', 0.2, 8);
+    G.fx.sparks(e.centerPos(), null, 7, 0xd8c8a0, 5);
+  };
+
+  // ---- 鬼神化 ----
+  B.berserk = function (sk, m) {
+    install();
+    if (m.x_roar) {
+      // 鬼の咆哮: the roar throws every foe within ROAR_R away and stuns him (not a guardian), as its front reaches him
+      const c = P.pos.clone();
+      VX.nova(c, K.ROAR_R, 0.3, { style: 'shout' });
+      A.radial(c, K.ROAR_R, 0.3, (e) => {
+        if (e.ally || e.boss) return;
+        const d = V(e.pos.x - c.x, 0, e.pos.z - c.z); if (d.lengthSq() < 1e-6) d.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); d.normalize(); d.y = 0.55; d.normalize();
+        e.knockback(d, 20); C.stun(e, 1.5);
+        G.fx.dust(e.pos.clone().add(V(0, 0.2, 0)), null, 0x8a7a60, 6);
+      });
+      G.sfx.monster(null, 'roar', 1.0, 1.0); P.addShake(0.35);
+    }
+    if (m.x_trample) {
+      // 踏み荒らし: a foe you run into (or that runs into you) is thrown aside, a foe once in 0.8 s
+      const hit = new Map();
+      A.flow(() => { env(); if (!on('ult_berserk') || P.dead) return false; trample(hit); return true; }, 'ult_berserk');
+    }
+  };
+  function trample(hit) {
+    const now = G.game.time;
+    for (const e of G.enemies.inRadius(P.pos, 2.4)) {
+      if (!live(e) || e.boss) continue;
+      const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz);
+      if (d > (e.radius || 0.5) + P.hw + 0.3) continue;
+      if (e.pos.y > P.pos.y + P.height + 0.2 || e.pos.y + (e.height || 1.8) < P.pos.y - 0.3) continue;
+      if (now - (hit.get(e) ?? -99) < 0.8) continue;
+      hit.set(e, now);
+      const k = d > 1e-3 ? V(dx / d, 0.5, dz / d) : V(-Math.sin(P.yaw), 0.5, -Math.cos(P.yaw)); k.normalize();
+      e.knockback(k, 16);
+      G.fx.dust(e.pos.clone().add(V(0, 0.2, 0)), null, 0x8a7a60, 8); G.fx.sparks(e.centerPos(), null, 5, 0xff5030, 4);
+      if (G.sfx.breach) G.sfx.breach('hit', e.centerPos()); P.addShake(0.12);
+    }
+  }
+
+  // ---- 神降ろし ----
+  B.godfall = function (sk, m, dur, sc) {
+    install();
+    if (m.x_awe) {
+      // 神威: a ring of light round you; a foe inside it moves 40% slower (as a shell of 支援砲撃 slows: shellSlow)
+      const ring = VX.area(P.pos.clone(), K.AWE_R, 'holy', dur, { follow: P, alpha: 0.5 });
+      let tick = 0;
+      A.flow((dt) => {
+        env(); if (!on('ult_godfall') || P.dead) { ring.end(0.3); return false; }
+        tick -= dt; if (tick > 0) return true; tick = 0.15;
+        for (const e of G.enemies.inRadius(P.pos, K.AWE_R)) if (!e.ally) C.status(e, 'shellSlow', 0.3);
+        return true;
+      }, 'ult_godfall');
+    }
+    if (m.x_ascend) A.task(() => ascend(sc), dur, 'ult_godfall'); // 昇天の一撃: as it ends
+  };
+  // 後光: a skill used under it sends a ring of light out HALO_R
+  function halo() {
+    env(); const c = P.pos.clone(), dmg = 80 * pwOf('ult_godfall');
+    VX.nova(c, K.HALO_R, 0.22, { style: 'holy' });
+    A.radial(c, K.HALO_R, 0.22, (e) => { if (!e.ally) C.damageEnemy(e, dmg, { src: 'skill', ult: true, sk: 'ult_godfall', noMarker: true }); });
+    G.fx.flash(P.chestPos(), 0xfff0c0, 40, 0.2, 10); G.sfx.magic(P.pos, 'holy');
+  }
+  function ascend(sc) {
+    env(); if (P.dead) return;
+    const c = P.pos.clone();
+    VX.pillar(c.clone(), 2.6, 45, 0xffe8a0, 0.9, { c2: 0xffffff, groundKind: 'holy', speed: 6 });
+    VX.nova(c, 15, 0.4, { style: 'holy' });
+    A.radial(c, 15, 0.4, (e) => { if (!e.ally) C.damageEnemy(e, sc(600), { src: 'skill', ult: true, sk: 'ult_godfall', noMarker: true }); });
+    G.fx.flash(P.chestPos(), 0xfff0c0, 120, 0.5, 30); G.sfx.magic(P.pos, 'holy'); G.sfx.bell(); P.addShake(0.3);
+  }
+
+  // ---- 過充電 ----
+  B.overcharge = function (sk, m, sc) {
+    install();
+    if (m.x_burst) {
+      // 一斉放電: arcs run out to every foe within BURST_R as the ring reaches him; then from those struck to the 2 nearest beyond
+      const c = P.pos.clone(), dmg = sc(100), hit = [];
+      VX.nova(c, K.BURST_R, 0.25, { style: 'emp' });
+      const info = { src: 'skill', ult: true, sk: 'ult_overcharge', elem: 'shock' };
+      A.radial(c, K.BURST_R, 0.25, (e) => {
+        if (e.ally) return;
+        hit.push({ e, p: e.centerPos() });
+        G.fx.lightning(P.chestPos(), e.centerPos(), 0xd0e4ff); C.damageEnemy(e, dmg, info);
+      });
+      A.task(() => {
+        if (!hit.length) return;
+        const near = [];
+        for (const e of G.enemies.list) {
+          if (!live(e) || hit.some((h) => h.e === e)) continue;
+          let best = null, bd = K.BURST_R;
+          for (const h of hit) { const d = h.p.distanceTo(e.centerPos()); if (d < bd) { bd = d; best = h; } }
+          if (best) near.push({ e, from: best.p, d: bd });
+        }
+        near.sort((a, b) => a.d - b.d);
+        for (const n of near.slice(0, 2)) { G.fx.lightning(n.from, n.e.centerPos(), 0xd0e4ff); C.damageEnemy(n.e, dmg, Object.assign({ proc: true }, info)); }
+        if (near.length) G.sfx.zap(near[0].e.centerPos());
+      }, 0.32, 'ult_overcharge');
+    }
+  };
+  // 余剰電力: a skill used under it calls a bolt down on the nearest foe within 20 m in sight
+  function surplus() {
+    env();
+    const eye = G.camera.position.clone(); let best = null, bd = 20;
+    for (const e of G.enemies.list) { if (!live(e) || e.burrowed || e.untargetable) continue; const d = e.pos.distanceTo(P.pos); if (d < bd && G.world.los(eye, e.centerPos())) { bd = d; best = e; } }
+    if (!best) return;
+    const p = best.centerPos(), top = p.clone().add(V(U.rand(-2, 2), 18, U.rand(-2, 2)));
+    G.fx.lightning(top, p, 0xe0ecff); G.fx.flash(p, 0xcfe0ff, 60, 0.15, 20); G.sfx.zap(p);
+    C.damageEnemy(best, 60 * pwOf('ult_overcharge'), { src: 'skill', ult: true, sk: 'ult_overcharge', elem: 'shock', proc: true });
+  }
+  // 過出力: a skill used under it reaches 30% farther (every reach A.scaleP gives it: radius, length, range, width)
+  const sp = A.scaleP;
+  A.scaleP = function (sk, bare) {
+    const p = sp.apply(this, arguments);
+    if (!bare && sk && !A.isUlt(sk) && on('ult_overcharge')) { const k = skm('ult_overcharge').x_amp; if (k) for (const key of ['r', 'len', 'range', 'w']) if (p[key]) p[key] *= 1 + 0.3 * k; }
+    return p;
+  };
 })();

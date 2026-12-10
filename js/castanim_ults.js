@@ -101,22 +101,29 @@
   // 終焉の鐘: the left hand reaches up and takes the bell's rope above (the gun kept in the right) and hauls it down hard, once for each
   // toll (0, 0.9, 1.8 s); between the tolls the hand goes up with the rope as the bell swings back, the elbow out and the forearm coming
   // in from the edge of the view; let go after the last
+  // (as many hauls as the bell tolls, as far apart: ultimates.js sets A.bellPlan as it goes off - 四度目の鐘 a 4th, 早鐘 half the gap; each
+  // haul lands as its toll rings, the last one the hardest)
   M('u_bell', () => {
     const T = [0.3, 0.2, -0.26], B = [0.19, -0.12, -0.44], EL = [0.42, -0.02, -0.18];
     const nb = (dy) => [B[0], B[1] + dy, B[2]];
+    const pl = (G.abilities && G.abilities.bellPlan) || { n: 3, gap: 0.9 }, n = Math.max(1, pl.n | 0), g = pl.gap || 0.9, s = Math.min(1, g / 0.9);
+    const H = []; for (let i = 0; i < n; i++) H.push(Math.max(0.09, i * g));
+    const last = H[n - 1], end = last + 0.65;
     const main = [{ t: 0, p: T, q: Q.hammerUp, f: 'fist', el: EL }];
-    for (const [t0, t1] of [[0.09, 0.66], [0.9, 1.56]]) {
-      main.push({ t: t0, p: B, q: Q.hammer, e: 'i', on: true }, { t: t0 + 0.07, p: nb(-0.008), e: 'b', s: 0.002 }, { t: t0 + 0.26, p: nb(0.012), e: 's' },
+    for (let i = 0; i < n - 1; i++) {
+      const t0 = H[i], t1 = H[i + 1] - 0.24 * s;
+      main.push({ t: t0, p: B, q: Q.hammer, e: 'i', on: true }, { t: t0 + 0.07 * s, p: nb(-0.008), e: 'b', s: 0.002 }, { t: t0 + 0.26 * s, p: nb(0.012), e: 's' },
         { t: t1, p: T, q: Q.hammerUp, e: 's', el: EL });
     }
-    main.push({ t: 1.8, p: B, q: Q.hammer, e: 'i', on: true }, { t: 1.88, p: nb(-0.01), e: 'b', s: 0.0025 }, { t: 2.08, p: nb(-0.006), f: 'relax', e: 'l', s: 0.0012 },
-      { t: 2.45, p: 'grip', f: 'grip', e: 's' });
+    main.push({ t: last, p: B, q: Q.hammer, e: 'i', on: true }, { t: last + 0.08, p: nb(-0.01), e: 'b', s: 0.0025 }, { t: last + 0.28, p: nb(-0.006), f: 'relax', e: 'l', s: 0.0012 },
+      { t: end, p: 'grip', f: 'grip', e: 's' });
     const body = [{ t: 0, p: 0.03, d: -0.01 }];
-    for (const [t0, t1] of [[0.09, 0.66], [0.9, 1.56]]) body.push({ t: t0 + 0.03, p: -0.03, d: 0.025, f: 0.012 }, { t: t1, p: 0.03, d: -0.01 });
-    body.push({ t: 1.83, p: -0.035, d: 0.03, f: 0.014 }, { t: 2.1, d: 0.01 }, { t: 2.45 });
-    return { dur: 2.45, hit: 0.09, both: false, main, body,
-      jolt: [[0.09, 0.12], [0.9, 0.12], [1.8, 0.16]],
-      snd: [[0, 'cl', 1.2], [0.02, 'sw', 0.2, 0.1], [0.5, 'cl', 0.8], [0.8, 'sw', 0.22, 0.12], [1.4, 'cl', 0.8], [1.7, 'sw', 0.26, 0.12]] };
+    for (let i = 0; i < n - 1; i++) body.push({ t: H[i] + 0.03 * s, p: -0.03, d: 0.025, f: 0.012 }, { t: H[i + 1] - 0.24 * s, p: 0.03, d: -0.01 });
+    body.push({ t: last + 0.03, p: -0.035, d: 0.03, f: 0.014 }, { t: last + 0.3, d: 0.01 }, { t: end });
+    const jolt = H.map((h, i) => [h, i === n - 1 ? 0.16 : 0.12]);
+    const snd = [[0, 'cl', 1.2], [0.02, 'sw', 0.2, 0.1]];
+    for (let i = 1; i < n; i++) snd.push([H[i] - 0.4 * s, 'cl', 0.8], [H[i] - 0.1 * s, 'sw', i === n - 1 ? 0.26 : 0.22, 0.12]);
+    return { dur: end, hit: 0.09, both: false, main, body, jolt, snd };
   });
 
   // 神降ろし: both arms opened out low at the sides, the palms turned up to the light coming down as if into rain, the head raised to it;

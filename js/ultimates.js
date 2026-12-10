@@ -71,7 +71,7 @@
       }
       case 'ult_meteor': {
         // each one: a warning circle on the floor, a burning rock that falls into it in exactly 1 s, and the blast as it lands
-        const c = aimPt(60), n = p.n + (m.x_more ? 3 : 0), er = p.r * (1 + (st.explosionRadius || 0));
+        const c = aimPt(60), n = p.n + (m.x_more ? 5 : 0), er = p.r * (1 + (st.explosionRadius || 0));
         for (let i = 0; i < n; i++) {
           const pt = i ? c.clone().add(V(U.rand(-p.r, p.r), 0, U.rand(-p.r, p.r))) : c.clone();
           A.task(() => {
@@ -154,7 +154,7 @@
           return n;
         };
         if (!strike(1)) G.ui.toastSmall('⚡ 雷は天を裂いた（敵がいない）');
-        if (m.x_twice) A.task(() => strike(0.6), 1.0);
+        if (m.x_twice) A.task(() => strike(1), 1.0);
         break;
       }
       case 'ult_phoenix':
@@ -166,7 +166,7 @@
         tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 1.2 : 0.8, dmg: m.x_dmg ? 0.25 : 0 }, '🔫', '無限兵装'); C.refill && C.refill(1, true);
         VX.nova(P.pos.clone(), 3.5, 0.3, { style: 'gold', dome: false }); VX.motes(P, 0xffd060, p.dur, 14);
         G.sfx.mech('boltBack'); G.sfx.mech('boltFwd', 0.15); break;
-      case 'ult_legion': { const n = p.n + (m.x_more ? 3 : 0); for (let i = 0; i < n; i++) A.summonSkeleton(P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2.5, 0, Math.sin(i * 6.28 / n) * 2.5)), p.dur, sc(p.dmg), m.x_explode ? sc(150) : 0); G.sfx.monster(P.pos, 'groan', 1.1, 0.8); break; }
+      case 'ult_legion': { const n = p.n + (m.x_more ? 5 : 0); for (let i = 0; i < n; i++) A.summonSkeleton(P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2.5, 0, Math.sin(i * 6.28 / n) * 2.5)), p.dur, sc(p.dmg), m.x_explode ? sc(150) : 0); G.sfx.monster(P.pos, 'groan', 1.1, 0.8); break; }
       case 'ult_tsunami': {
         // a wall of water rises in front of you and rolls 30 m along your aim: each foe in its lane is hit when its leading edge reaches him
         const f = P.forward(); f.y = 0; f.normalize();
@@ -189,7 +189,7 @@
           G.sfx.whoosh(1, 0.4); G.sfx.rumble(1.2, k);
         };
         wave(1);
-        if (m.x_second) A.task(() => wave(0.7), 0.8);
+        if (m.x_second) A.task(() => wave(1), 0.8);
         break;
       }
       case 'ult_cryo': {
@@ -197,7 +197,7 @@
         const c = P.pos.clone(), dur = 0.6, hit = [];
         VX.nova(c, p.r, dur, { style: 'ice' }); VX.area(c, p.r, 'frost', dur + 1.6, { grow: dur });
         A.radial(c, p.r, dur, (e) => { hit.push(e); C.damageEnemy(e, sc(p.dmg), Object.assign({ elem: 'frost' }, info)); C.status(e, 'frost', 10); });
-        if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive) { C.damageEnemy(e, sc(p.dmg) * 0.6, Object.assign({ elem: 'frost' }, info)); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); VX.spikes([e.pos.clone()], { kind: 'ice', r: 1.2, h: 1.6, n: 4, dur: 0.5 }); } G.sfx.ice(P.pos); }, 1.5);
+        if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive) { C.damageEnemy(e, sc(p.dmg), Object.assign({ elem: 'frost' }, info)); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); VX.spikes([e.pos.clone()], { kind: 'ice', r: 1.2, h: 1.6, n: 4, dur: 0.5 }); } G.sfx.ice(P.pos); }, 1.5);
         if (m.x_armor) tmp('ult_cryo_armor', 8, { armor: 0.24 }, '🛡️');
         G.fx.flash(P.chestPos(), 0xd8f0ff, 70, 0.4, 30); G.sfx.magic(P.pos, 'ice'); break;
       }

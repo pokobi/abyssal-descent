@@ -338,7 +338,7 @@
           G.sfx.whoosh(0.4, 1.0); G.sfx.explosion(o, 0.4); P.addShake(0.3);
         };
         wave(1);
-        if (m.x_double) A.task(() => wave(0.7), 0.4);
+        if (m.x_double) A.task(() => wave(1), 0.4);
         break;
       }
       case 'emp': {
@@ -413,7 +413,7 @@
         const n = p.n + (m.x_more ? 3 : 0);
         for (let i = 0; i < n; i++) {
           const d = f.clone().applyAxisAngle(V(0, 1, 0), (i - (n - 1) / 2) * 0.25 * 5 / n * 1.2);
-          const pr = { kind: 'mine', pos: P.handPos(), vel: d.multiplyScalar(U.rand(7, 10)).add(V(0, 4, 0)), grav: 18, owner: 'player', dmg: sc(p.dmg), explode: 4 * (1 + m.area), mine: true, info: { src: 'explosion', sk: id, cluster: m.x_cluster ? 3 : 0 } };
+          const pr = { kind: 'mine', pos: P.handPos(), vel: d.multiplyScalar(U.rand(7, 10)).add(V(0, 4, 0)), grav: 18, owner: 'player', dmg: sc(p.dmg), explode: 4 * (1 + m.area), mine: true, info: { src: 'explosion', sk: id, cluster: m.x_cluster ? 5 : 0 } };
           C.spawnProjectile(pr);
         }
         G.sfx.throwG();
@@ -463,7 +463,7 @@
           later(() => C.spawnProjectile({ kind: 'bigfire', pos: start, vel: q.clone().sub(start).divideScalar(1.2), owner: 'player', dmg, explode: r, life: 1.25, radius: 0.5, info: { src: 'skill', color: 0xff7020 }, onEnd: () => { G.fx.endTelegraph(tg); G.vfx.nova(q.clone(), r * (1 + (P.stats.explosionRadius || 0)), 0.25, { style: 'fire', dome: false }); G.fx.debris(q.clone().add(V(0, 0.5, 0)), G.world.mats.rock, 6, 0.3, 7); if (m.x_crater) C.zone(q, r * 0.7, 5, 'fire', sc(30)); } }), delay * 1000);
         };
         drop(pt, p.r, sc(p.dmg), 0);
-        if (m.x_shower) for (let i = 0; i < 2; i++) drop(pt.clone().add(V(U.rand(-p.r, p.r), 0, U.rand(-p.r, p.r))), p.r * 0.6, sc(p.dmg) * 0.5, 0.35 + i * 0.3);
+        if (m.x_shower) for (let i = 0; i < 3; i++) drop(pt.clone().add(V(U.rand(-p.r, p.r), 0, U.rand(-p.r, p.r))), p.r * 0.6, sc(p.dmg) * 0.5, 0.35 + i * 0.3);
         G.sfx.rumble(1.4, 0.8);
         break;
       }
@@ -472,7 +472,7 @@
         const d0 = tgt.sub(o).normalize();
         const kind = id === 'spear' ? 'spear' : id === 'icespear' ? 'icespear' : 'fireball';
         for (const ang of fan(m.x_triple)) {
-          const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = ang ? 0.7 : 1;
+          const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = 1; // (the side ones as hard as the middle one)
           const pr = { kind, pos: o.clone(), vel: d.multiplyScalar(id === 'fireball' ? 40 : 65), grav: id === 'spear' ? 3 : 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6 } };
           if (id === 'icespear') pr.onHitEnemy = (e) => C.status(e, 'frost', m.x_deep ? 10 : 5);
           if (id === 'fireball') { pr.explode = p.r; pr.info = { src: 'skill', elem: 'fire', color: 0xff8030 }; if (m.x_napalm) pr.onDetonate = (q) => { C.explode(q.pos, q.explode, q.dmg, Object.assign({ src: 'explosion' }, q.info)); /* (an onDetonate takes the place of the blast: the fireball's own blast first, then the fire left behind) */ const g = q.pos.clone(); const fl = G.world.floorBelow(g.x, g.y + 0.5, g.z); if (fl > -50) g.y = fl; C.zone(g, p.r * 0.7, 4, 'fire', sc(28)); }; }
@@ -486,7 +486,7 @@
         const o = P.handPos(); const a = aim(80); const tgt = a.e ? a.e.centerPos() : a.wh ? a.wh.point : a.o.clone().addScaledVector(a.d, 80);
         const d0 = tgt.sub(o).normalize();
         for (const ang of fan(m.x_triple)) {
-          const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = ang ? 0.7 : 1;
+          const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = 1; // (the side ones as hard as the middle one)
           C.spawnProjectile({ kind: 'waterorb', pos: o.clone(), vel: d.multiplyScalar(48), grav: 2, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: 0, life: 4, explode: p.r, info: { src: 'skill', color: 0x3f9dff, small: true } });
         }
         G.sfx.whoosh(0.3, 1.1);
@@ -620,7 +620,7 @@
         G.sfx.bell();
         break;
       }
-      case 'summon': { const n = p.n + (m.x_more ? 2 : 0); for (let i = 0; i < n; i++) A.summonSkeleton(P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2, 0, Math.sin(i * 6.28 / n) * 2)), p.dur, sc(p.dmg), m.x_explode ? sc(100) : 0); G.sfx.monster(P.pos, 'groan', 1.3, 0.6); break; }
+      case 'summon': { const n = p.n + (m.x_more ? 3 : 0); for (let i = 0; i < n; i++) A.summonSkeleton(P.pos.clone().add(V(Math.cos(i * 6.28 / n) * 2, 0, Math.sin(i * 6.28 / n) * 2)), p.dur, sc(p.dmg), m.x_explode ? sc(100) : 0); G.sfx.monster(P.pos, 'groan', 1.3, 0.6); break; }
       case 'harvest': {
         let n = 0; const th = m.x_thresh ? 0.45 : 0.3;
         for (const e of G.enemies.inRadius(P.pos, p.r)) {
@@ -699,7 +699,7 @@
           for (let i = 0; i < 20; i++) { const an = Math.random() * 6.28, d = Math.random() * p.r; G.fx.dust(V(c.x + Math.cos(an) * d, c.y + 0.1, c.z + Math.sin(an) * d), V(0, 1, 0), 0x7a6a50, 2); }
         };
         shake(1);
-        if (m.x_after) A.task(() => shake(0.5), 1.0);
+        if (m.x_after) A.task(() => shake(1), 1.0);
         break;
       }
       case 'thornarmor': tmp('thornarmor', p.dur, { armor: m.x_harden ? 0.4 : 0.28, hpRegen: m.x_heal ? 0.9 : 0 }, '🌵'); G.vfx.spikes(G.vfx.ringPts(P.pos.clone(), 1.3, 12), { kind: 'rock', r: 0.4, h: 0.8, n: 1, dur: 0.5 }); G.vfx.motes(P, 0x90d060, p.dur, 6); G.sfx.mech('grab'); break;

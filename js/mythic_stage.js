@@ -1080,7 +1080,14 @@
     const Wp = G.weapons;
     for (const S of [vm.add, vm.norm]) { S.geo.setDrawRange(0, 1); S.pts.visible = true; }
     vm.glow.visible = true;
-    try { Wp.vmScene.updateMatrixWorld(true); r.compile(Wp.vmScene, Wp.vmCam); } catch (e) { /* made when first shown */ }
+    // (made for the target the hands are drawn into (post.js), and drawn there once: compiled for the screen itself, the program made was
+    // not the one the frame uses, and the first motes of 黄金律 / 残響のアリア in the hands made their shaders on the spot)
+    try {
+      Wp.vmScene.updateMatrixWorld(true);
+      const cmp = () => r.compile(Wp.vmScene, Wp.vmCam);
+      if (G.Post && G.Post.withTarget) G.Post.withTarget(cmp); else cmp();
+      if (G.Post && G.Post.drawWarm) G.Post.drawWarm(Wp.vmScene, Wp.vmCam, true);
+    } catch (e) { /* made when first shown */ }
     for (const S of [vm.add, vm.norm]) { S.geo.setDrawRange(0, 0); S.pts.visible = false; }
     vm.glow.visible = false;
   };

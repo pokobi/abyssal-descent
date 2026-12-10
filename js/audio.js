@@ -3458,7 +3458,8 @@
   }
   A.waterBed = function (o) {
     const b = waterBeds(); if (!b) return;
-    const t = ctx.currentTime, set = (n, v, pan) => { n.g.gain.setTargetAtTime(Math.max(0, v), t, 0.18); if (n.p && pan !== undefined) n.p.pan.setTargetAtTime(pan, t, 0.2); };
+    // (only what changed is sent to the audio clock: a bed far from any water is told 0 ten times a second)
+    const t = ctx.currentTime, set = (n, v, pan) => { v = Math.max(0, v); if (n.gv !== v) { n.gv = v; n.g.gain.setTargetAtTime(v, t, 0.18); } if (n.p && pan !== undefined && n.pv !== pan) { n.pv = pan; n.p.pan.setTargetAtTime(pan, t, 0.2); } };
     set(b.wade, (o.wade || 0) * 0.55); set(b.fall, (o.fall || 0) * 0.55, o.fallPan); set(b.fallHiss, (o.fall || 0) * 0.09, o.fallPan);
     set(b.brook, (o.brook || 0) * 0.55, o.brookPan); set(b.lap, (o.lap || 0) * 0.2, o.lapPan);
     // (called about ten times a second) the stream's bubbles and gurgles, the odd plop in still water, the slosh of your legs
@@ -3586,10 +3587,13 @@
       const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90;
       src.connect(f); f.connect(hp); hp.connect(mod); mod.connect(g); g.connect(dest(null, 0.1));
       src.start(); l1.start(); l2.start();
-      boil = { g, f };
+      boil = { g, f, gv: -1, fv: -1 };
     }
-    boil.g.gain.setTargetAtTime(Math.max(0.0001, v * 0.055), ctx.currentTime, 0.25);
-    boil.f.frequency.setTargetAtTime(blue ? 170 : 120, ctx.currentTime, 0.4);
+    // (it is called every frame, mostly with the same value - silence, far from any lava: a call to the audio clock each time held the
+    // frame about a millisecond. Only a value that changed is sent; the ramp to it is the same)
+    const gv = Math.max(0.0001, v * 0.055), fv = blue ? 170 : 120;
+    if (Math.abs(gv - boil.gv) > 1e-5) { boil.gv = gv; boil.g.gain.setTargetAtTime(gv, ctx.currentTime, 0.25); }
+    if (fv !== boil.fv) { boil.fv = fv; boil.f.frequency.setTargetAtTime(fv, ctx.currentTime, 0.4); }
   };
   // distant thunder roll
   A.thunder = function (delay) {

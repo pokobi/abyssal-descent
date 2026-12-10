@@ -59,7 +59,7 @@
       pos: vec(P.pos), yaw: r2(P.yaw), pitch: r2(P.pitch),
       st: Object.assign({}, P.st),
       temps: [...P.temps].filter(([, t]) => t.t < 9000).map(([id, t]) => [id, { t: t.t, max: t.max, mods: t.mods, icon: t.icon, label: t.label }]),
-      skillCd: P.skills.map((s) => (s ? { cd: s.cd, charges: s.charges } : null)),
+      skillCd: P.skills.map((s) => (s ? { cd: s.cd, charges: s.charges, max: s.maxCharges || 0 } : null)),
       grappleCd: P.grappleCd || 0, pileCd: P.pileCd || 0, pileFree: !!P.pileFree, meleeMode: !!P.meleeMode, devour: G.weapons.devour || 0,
     });
     S.cleared = !!GM.areaCleared;
@@ -121,7 +121,9 @@
       const pl = S.player;
       P.st = Object.assign({}, pl.st || {});
       P.temps = new Map((pl.temps || []).map(([id, t]) => [id, Object.assign({}, t)])); P.recalc();
-      (pl.skillCd || []).forEach((c, i) => { const s = P.skills[i]; if (s && c) { s.cd = c.cd; s.charges = c.charges; s.maxCd = G.abilities.cdOf(s); } });
+      // (the charges' top as saved with them: A.update moves the count by how much the top changed, and a slot made anew starts at the
+      // skill's own top. A save from before this has none: its count is held to the slot's top)
+      (pl.skillCd || []).forEach((c, i) => { const s = P.skills[i]; if (s && c) { s.cd = c.cd; if (c.max) s.maxCharges = c.max; s.charges = c.max || !s.maxCharges ? c.charges : Math.min(c.charges, s.maxCharges); s.maxCd = G.abilities.cdOf(s); } });
       P.grappleCd = pl.grappleCd || 0; P.pileCd = pl.pileCd || 0; P.pileFree = !!pl.pileFree; G.weapons.devour = pl.devour || 0; // (喰魂の大鎌: its stacks last the area)
       P.hp = Math.min(P.stats.maxHp, pl.hp); P.os = pl.os || 0; P.tShields = (pl.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));
       G.weapons.equip(true);

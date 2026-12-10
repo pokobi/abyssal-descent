@@ -316,7 +316,7 @@
           }
         }
         rv.children[1].firstChild.style.width = Math.min(100, rvT / REVIVE * 100) + '%';
-        if (rvT >= REVIVE) { rvT = 0; P.handsLow = false; G.sfx.heal(); K.send({ t: 'rv', to: near.id, n: K.name }, K.role === 'host' ? near.id : undefined); K.feed(`${U.esc(near.name)} を起こした`, true); }
+        if (rvT >= REVIVE) { rvT = 0; P.handsLow = false; G.sfx.heal(); if (K.role !== 'host' || revOk(K.id, near.id)) K.send({ t: 'rv', to: near.id, n: K.name }, K.role === 'host' ? near.id : undefined); K.feed(`${U.esc(near.name)} を起こした`, true); }
       } else if (P.dead && helped && performance.now() - helped.t < 900) {
         // (down, a teammate at it: the same bar, filling as theirs does)
         P.handsLow = false; rvT = 0; rvWho = null;
@@ -326,13 +326,21 @@
       } else { P.handsLow = false; if (rv.style.display !== 'none') { rv.style.display = 'none'; rvT = 0; rvWho = null; } }
     }
     // (a line for one player goes to that one alone: the host sends it on; another guest who hears it lets it be)
+    // (the host's word on it, a guest's or its own: the one at it standing, the one on the ground down, the two near - 2.8 m on the
+    // screen it is done on, 4 m here for the lag between)
+    const REACH = 4;
+    const posOf = (id) => { if (id === K.id) return P.pos; const rp = K.players.get(id); return rp ? rp.to || rp.pos : null; };
+    const downOf = (id) => (id === K.id ? !!P.dead : !!(K.players.get(id) || {}).dead);
+    const revOk = (by, to) => { if (by === to || downOf(by) || !downOf(to)) return false; const a = posOf(by), b = posOf(to); return !!(a && b) && a.distanceTo(b) <= REACH; };
     K.handlers.rv = function (m, from) {
+      if (K.role === 'host' && !revOk(from, m.to)) return;
       if (K.role === 'host' && m.to !== 0) { K.send(m, m.to); return; }
       if (K.role !== 'host' && m.to !== undefined && m.to !== K.id) return;
       if (P.dead) { helped = null; K.rise(P.pos, P.stats.maxHp * 0.4, false); K.msg(`${m.n} に起こされた`); }
     };
     // a teammate's hands on you, a beat at a time: how far it is, and the heart coming back
     K.handlers.rvp = function (m, from) {
+      if (K.role === 'host' && (downOf(from) || !downOf(m.to))) return;
       if (K.role === 'host' && m.to !== 0) { K.send(m, m.to); return; }
       if (K.role !== 'host' && m.to !== undefined && m.to !== K.id) return;
       if (!P.dead) return;

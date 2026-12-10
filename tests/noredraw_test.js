@@ -165,6 +165,18 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'workshop repair tab', open: '', press: '.pw-tab', pick: "!e.classList.contains('on')", look: T('.fg-tabs .pw-tab.on') });
     await run({ name: 'pawn counter tab', open: "play(); G.Pawn.tab = 'all'; G.Pawn.open(); 1", press: '.pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.pw-tab.on') });
     await run({ name: 'pawn counter sell', open: "play(); for (const r of G.Parts.R) G.Inv.addParts(G.player, r, 4, true); G.Pawn.tab = 'part'; G.Pawn.open(); 1", press: '[data-s]', look: "G.game.run.coins" });
+    // (a sale draws again only its own row, the tabs' counts, the coins and the bulk button: the screen is not drawn again - its count of
+    // drawings stays - and the other rows are the same nodes with the same words and buttons (its icons drawn as pictures meanwhile not counted); all of one sold, its row goes and the tab's count with it)
+    const PWM = "{ const TX = (e) => e.textContent.replace(/\\p{Extended_Pictographic}|\\uFE0F/gu, ''), s = document.querySelector('#screens > .screen'); window.__pwr = { gen: s._gen, rows: [...s.querySelectorAll('.pw-row')].map((e) => [e, TX(e), [...e.querySelectorAll('button')]]) }; window.TX = TX; } 1";
+    const PWC = async (name, gone) => {
+      const r = await J(`const s = document.querySelector('#screens > .screen'), R = __pwr.rows, b = R.find(([e]) => e.contains(__nr.b) || !e.isConnected); return { gen: s._gen === __pwr.gen, others: R.filter(([e]) => !b || e !== b[0]).every(([e, h, bs]) => e.isConnected && TX(e) === h && bs.every((x) => e.contains(x))), n: R.length, row: !!b && (${gone ? '!b[0].isConnected' : 'b[0].isConnected && TX(b[0]) !== b[1]'}), tab: document.querySelector('.pw-tab.on small').textContent };`);
+      check(r.gen && r.others && r.row, `${name}: the screen not drawn again (${r.gen}), the other ${r.n - 1} rows untouched (${r.others}), the sold one's row ${gone ? 'gone' : 'brought up to date'} (${r.row}), the tab's count ${r.tab}`);
+      rows.push([name + ' (its row alone)', r.gen && r.others && r.row ? 'ok' : 'NG', '']);
+    };
+    await run({ name: 'pawn counter sell one', open: "play(); for (const r of G.Parts.R) G.Inv.addParts(G.player, r, 4, true); G.Pawn.tab = 'part'; G.Pawn.open(); " + PWM, press: '[data-s]', look: "G.game.run.coins + '|' + document.querySelector('.pw-head .coinbox b').textContent" });
+    await PWC('pawn counter sell one');
+    await run({ name: 'pawn counter sell all of one', open: PWM, press: '[data-a]', look: "G.game.run.coins + '|' + document.querySelector('.pw-tab.on small').textContent", gone: true });
+    await PWC('pawn counter sell all of one', true);
     await p.eval("play(); window.__T = { of: (list, rar, n) => list.filter((d) => d.rarity === rar && !d.mythic).slice(0, n) }; for (const d of __T.of(G.ARMOR, 'common', 2)) { G.Inv.give(G.player, 'armor', d.id, 1); G.Inv.give(G.player, 'armor', d.id, 1); } 1");
     await run({ name: 'transmutation pick', open: "play(); G.Areas.useAlchemy(); 1", press: '.alch-item', pick: "!/dim/.test(e.className)", look: "document.querySelectorAll('.alch-slot.filled').length" });
     await run({ name: 'transmutation tab', open: '', press: '.alch-tabs .pw-tab', pick: "!e.classList.contains('on') && !e.classList.contains('none')", look: T('.alch-tabs .pw-tab.on'), top0: true });

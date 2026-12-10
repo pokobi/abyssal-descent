@@ -1,7 +1,15 @@
 'use strict';
 // Orchestration: renderer, area flow (normal / shop / boss), objectives & waves, shop & chests, buff choices, main loop.
 (function () {
-  const GM = (G.game = { state: 'loading', time: 0, timeScale: 1, enemyTimeScale: 1, area: 1, seed: 0, run: null, objective: null, chronoT: 0, chronoSlow: 0.4 });
+  const GM = (G.game = { state: 'loading', time: 0, timeScale: 1, enemyTimeScale: 1, area: 1, seed: 0, run: null, objective: null, chronoT: 0, chronoSlow: 0.4, slows: [] });
+  // a slowing of time laid on (skill, ultimate, item, relic): each lasts its own time, and the strongest of those running holds (one laid
+  // on over another no longer takes its place). GM.chronoT / GM.chronoSlow follow them - the longest left, the strongest - for what reads them
+  GM.slowTime = function (s, dur) {
+    if (!(dur > 0)) return;
+    const same = GM.slows.find((L) => L.s === s);
+    if (same) same.t = Math.max(same.t, dur); else GM.slows.push({ s, t: dur });
+    GM.chronoT = Math.max(...GM.slows.map((L) => L.t)); GM.chronoSlow = Math.max(...GM.slows.map((L) => L.s));
+  };
   const U = G.U, I = G.input;
   const V = G.U.V;
   const LIGHT_K = 6;
@@ -923,7 +931,7 @@
     // whatever was under way as the last place was left (an item in the hands, a throwable held, a reload, a swing, a search; the time
     // slowed) is put down first: it does not take effect in the new run (from the hall of descent: lobby.js)
     if (P.stopActions) P.stopActions('run');
-    GM.chronoT = 0; GM.enemyTimeScale = 1;
+    GM.chronoT = 0; GM.slows.length = 0; GM.enemyTimeScale = 1;
     GM.slot = slot === undefined ? (GM.slot || GM.firstEmptySlot() || 1) : slot;
     if (GM.slot && G.save.data.settings) G.save.data.settings.hallSlot = GM.slot; // (the run the hall's lift goes on with, while it is under way: lobby.js)
     if (G.Dev && !G.Dev.keep && G.Dev.on()) G.Dev.disable();
@@ -2802,7 +2810,7 @@
     G.combat.clear(); G.enemies.clear(); G.bosses.clear(); G.fx.clear();
     G.ui.bossBar(null);
     // everything timed or half-done from the life that ended
-    GM.chronoT = 0; GM.enemyTimeScale = 1;
+    GM.chronoT = 0; GM.slows.length = 0; GM.enemyTimeScale = 1;
     if (G.abilities.clearUltAuras) G.abilities.clearUltAuras();
     if (G.GrenHold) G.GrenHold.putAway(true);
     if (G.ItemAnim && G.ItemAnim.abort) G.ItemAnim.abort();
@@ -3037,6 +3045,9 @@
   };
 
   // ---------------- main loop ----------------
+  // (the frame's own steps that live in this file, called through this table: the same functions, so nothing changes in play - the
+  // performance monitor, perfmon.js, puts its timers round them while it is on and gives them back when it is turned off)
+  const FS = GM._steps = { updateObjective, updateHighFire, updateInteraction, checkTriggers, updateWorldFx, render };
   function frame(now) {
     requestAnimationFrame(frame);
     // the GPU taken away: nothing is updated or drawn until the page is reloaded (ctxReload). (The context is lost at once, its event comes a
@@ -3090,7 +3101,7 @@
       // (the GPU's time for the frame, on a first visit only: autoq.js)
       const AQ = G.AutoQ;
       if (AQ) AQ.pre(now);
-      render();
+      FS.render();
       if (AQ) AQ.post();
     } catch (e) {
       console.error(e);
@@ -3111,7 +3122,11 @@
     GM.time += gdt;
     if (G.RunClock) G.RunClock.tick(dt * (GM.dev ? GM.dev.speed : 1)); // the run's time, GM.run.playT: the frame's own length, not slowed with the world (runclock.js)
     let timeSlow = 0;
-    if (GM.chronoT > 0) { GM.chronoT -= gdt; timeSlow = GM.chronoSlow; }
+    if (GM.slows.length) {
+      let s = 0, t = 0;
+      for (let i = GM.slows.length - 1; i >= 0; i--) { const L = GM.slows[i]; L.t -= gdt; if (L.t <= 0) GM.slows.splice(i, 1); else { s = Math.max(s, L.s); t = Math.max(t, L.t); } }
+      GM.chronoT = t; if (t > 0) { GM.chronoSlow = s; timeSlow = s; }
+    } else if (GM.chronoT > 0) { GM.chronoT -= gdt; timeSlow = GM.chronoSlow; }
     // the item wheel slows the foes while it is open (no effects: it is a selection aid, not a time skill, and it never touches chronoT / chronoSlow)
     GM.enemyTimeScale = 1 - Math.max(timeSlow, G.abilities.wheelOpen && G.abilities.wheelOpen() ? 0.65 : 0);
     // how strongly time is being bent (skill, ultimate, item, relic, perk) drives the screen / sound effects
@@ -3130,9 +3145,9 @@
     G.combat.update(gdt);
     G.buffs.emit('tick', gdt);
     if (G.Classes) G.Classes.tick(gdt);
-    updateObjective(gdt);
+    FS.updateObjective(gdt);
     GM.updateEnrage(gdt);
-    updateHighFire(gdt);
+    FS.updateHighFire(gdt);
     G.Fields.update(gdt);
     if (G.Weather) G.Weather.update(gdt); // (rain, snow, embers keep their element on everyone; lightning: weather.js)
     G.Strata.update(gdt);
@@ -3150,11 +3165,11 @@
     if (G.Lobby) G.Lobby.tick(gdt); // (the hall of descent: its lift and its rules, lobby.js)
     if (G.Guide) G.Guide.tick(gdt); // (the guide: the hall's goals, the first run's notes - guide.js)
     if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.start(G.bosses.forArea(GM.area), GM.area, G.world); }
-    updateInteraction(gdt);
+    FS.updateInteraction(gdt);
     G.Inv.tick(gdt); if (G.Haul) G.Haul.tick(gdt);
     if (G.FieldGen) G.FieldGen.tickDoor(gdt);
-    checkTriggers();
-    updateWorldFx(gdt);
+    FS.checkTriggers();
+    FS.updateWorldFx(gdt);
     G.LightPool.update(gdt, G.world, camera.position, GM.time);
     if (G.MythicStage) G.MythicStage.tick(gdt, dt); // (the mythic weapons' presentation: mythic_stage.js)
     G.fx.update(gdt, camera, renderer);
@@ -3175,7 +3190,7 @@
     }
     camera.fov = 70; camera.updateProjectionMatrix();
     G.sfx.listener.x = camera.position.x; G.sfx.listener.y = camera.position.y; G.sfx.listener.z = camera.position.z;
-    updateWorldFx(dt);
+    FS.updateWorldFx(dt);
     G.LightPool.update(dt, w, camera.position, GM.time);
     G.fx.update(dt, camera, renderer);
   }

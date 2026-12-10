@@ -196,9 +196,10 @@
   UI.pileIndicator = function (on) { on = !!on; if (UI._pileOn === on) return; UI._pileOn = on; UI.el.pileInd.classList.toggle('hidden', !on); };
   UI.grappleHint = function (pv, state, cd) {
     const ch = UI.el.crosshair, gi = UI.el.grappleInd;
-    const ok = pv && pv.ok && state === 'none' && cd <= 0;
-    ch.classList.toggle('grapple-ok', !!ok);
-    gi.classList.remove('show');
+    const ok = !!(pv && pv.ok && state === 'none' && cd <= 0);
+    // (every frame: the classes are touched only when they change)
+    if (UI._grOk !== ok) { UI._grOk = ok; ch.classList.toggle('grapple-ok', ok); }
+    if (!UI._grHid) { UI._grHid = true; gi.classList.remove('show'); }
   };
   UI.speedLines = function (k) {
     const c = UI.el.speed, g = UI.speedCtx;
@@ -597,7 +598,13 @@
       // coins & meta
       sText(e.coinVal, U.fmt(G.game.run.coins));
       const r = G.game.run;
-      sHtml(e.runMeta, `⏱ <b>${U.time(r.playT !== undefined ? r.playT : G.game.time - r.startT)}</b>　💀 <b>${r.kills}</b>　⚔️ <b>${U.fmt(Math.round(r.dmgDealt || 0))}</b><br><span style="letter-spacing:2px">${(G.game.route || []).slice(-12).map((k) => G.Areas.TYPES[k].icon).join('')}</span>`);
+      // (laid out once, then only its figures are written: written whole, the clock's every second made its icons anew - icons.js swaps
+      // each icon character for a drawing as it comes into the page)
+      { const rm = e.runMeta;
+        if (!rm._b || !rm._b[0].isConnected) { rm.innerHTML = '⏱ <b></b>　💀 <b></b>　⚔️ <b></b><br><span style="letter-spacing:2px"></span>'; rm._b = [...rm.querySelectorAll('b')]; rm._rt = rm.querySelector('span:last-child'); rm._rk = null; }
+        sText(rm._b[0], U.time(r.playT !== undefined ? r.playT : G.game.time - r.startT)); sText(rm._b[1], String(r.kills)); sText(rm._b[2], U.fmt(Math.round(r.dmgDealt || 0)));
+        const rk = (G.game.route || []).slice(-12).map((k) => G.Areas.TYPES[k].icon).join('');
+        if (rm._rk !== rk) { rm._rk = rk; rm._rt.innerHTML = rk; } }
       UI.updateObjective();
       // the boon grid always sits just below the top-left panel (objective / run info grow and shrink): its place is read after the
       // page's own layout of the frame (UI.afterLayout), not here, where it laid the page out on the spot
@@ -1648,7 +1655,16 @@
   // the frost) are stacked up from it.
   const vis = (el) => el && !el.classList.contains('hidden') && (lcH.get(el) || 0) > 0;
   const shown = (el) => el && el.style.display !== 'none' && (lcH.get(el) || 0) > 0;
-  const zz = (el) => el.currentCSSZoom || 1; // (a phone's pieces are drawn smaller with zoom: mobile.js hudScale)
+  // (a phone's pieces are drawn smaller with zoom: mobile.js hudScale; a large screen's larger, css/hud.css --hz). Reading it asks the
+  // page for its style there and then: in the middle of the frame, after the HUD was written, that restyled the page every frame (about
+  // a millisecond). It is read again twice a second and at once after the window's size changes - the only times it changes
+  const zzC = new WeakMap(); let zzT = 0, zzGen = 0;
+  addEventListener('resize', () => { zzT = 0; });
+  const zz = (el) => {
+    const t = performance.now(); if (t - zzT > 500) { zzT = t; zzGen++; }
+    const c = zzC.get(el); if (c && c[0] === zzGen) return c[1];
+    const z = el.currentCSSZoom || 1; zzC.set(el, [zzGen, z]); return z;
+  };
   const lcOff = (el, off) => { if (el && el._lcOff !== off) { el._lcOff = off; el.classList.toggle('lc-off', off); } };
   // lines other parts make and ask a place for: under the great card (UI.midLines), over the band at the bottom (UI.bandLines)
   UI.midLines = UI.midLines || []; UI.bandLines = UI.bandLines || [];

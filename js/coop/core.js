@@ -106,7 +106,7 @@
       if (rp.id === K.id) continue;
       rp.pos.lerp(rp.to, Math.min(1, dt * 14));
       // (a body is dressed for its class: built again when the class becomes known / changes)
-      if (rp.body && rp.cls && rp.body.cls !== rp.cls) { G.scene.remove(rp.body.root); rp.body = null; }
+      if (rp.body && rp.cls && rp.body.cls !== rp.cls) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; }
       if (!rp.body) { const C = G.Classes.BY[rp.cls]; rp.body = K.buildBody((C ? C.icon + ' ' : '') + rp.name, C ? C.col : COLS[rp.id % COLS.length], rp.cls); G.scene.add(rp.body.root); }
       else if (rp.body.root.parent !== G.scene) G.scene.add(rp.body.root);
       const b = rp.body;
@@ -451,7 +451,7 @@
     const rp = K.players.get(id); if (!rp) return;
     keepRow(rp);
     K.players.delete(id);
-    if (rp.body) G.scene.remove(rp.body.root);
+    if (rp.body) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; }
     if (rp.mk) { rp.mk.remove(); rp.mk = null; }
     if (K.role === 'guest') {
       if (K.live) K.ended('ホストとの接続が切れました', '周回は終了します', true);
@@ -466,7 +466,7 @@
   K.handlers.left = function (m) {
     const rp = K.players.get(m.i); if (!rp) return;
     keepRow(rp);
-    K.players.delete(m.i); if (rp.body) G.scene.remove(rp.body.root); if (rp.mk) { rp.mk.remove(); rp.mk = null; }
+    K.players.delete(m.i); if (rp.body) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; } if (rp.mk) { rp.mk.remove(); rp.mk = null; }
     K.msg(`${rp.name} が抜けた`); K.notice('out');
     if (!K.live) { K.UI.left(rp); K.UI.log(`<b>${G.U.esc(rp.name)}</b> が抜けた`); roomScreen(); }
   };
@@ -815,7 +815,7 @@
     if (K.live || K.soloRun()) {
       // (the host's run alone: its own difficulty, not the room's of last time)
       if (!K.live) K.diff = { id: G.Run.cur.id, lv: G.Run.cur.lv | 0 };
-      K.players.delete(from); if (rp.body) { G.scene.remove(rp.body.root); rp.body = null; } if (rp.mk) { rp.mk.remove(); rp.mk = null; }
+      K.players.delete(from); if (rp.body) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; } if (rp.mk) { rp.mk.remove(); rp.mk = null; }
       K.pend.set(from, rp);
       K.send({ t: 'room', id: from, r: roster(), d: K.diff, live: 1, a: GM().area, st: GM().stage }, from);
       sendLr(from);
@@ -833,7 +833,7 @@
   // again for the new entry when it is next heard. Left behind, a mark stayed where it was last put, a 💀 of a fall long past)
   K.dropLook = function (rp) {
     if (!rp || rp.id === K.id) return;
-    if (rp.body) { G.scene.remove(rp.body.root); rp.body = null; }
+    if (rp.body) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; }
     if (rp.mk) { rp.mk.remove(); rp.mk = null; }
   };
   K.handlers.roster = function (m) {

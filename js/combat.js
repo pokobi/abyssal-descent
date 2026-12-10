@@ -492,7 +492,7 @@
     if (G.Classes) G.Classes.onKill(e, info); // (the class's own effect: 一点集中)
     if (G.weapons && G.weapons.onKillTrait) G.weapons.onKillTrait(e, info); // (a crowned foe passes its crown on: 王権)
     if (info.weapon && info.weapon.def && info.weapon.def.trait === 'killReload') { info.weapon.mag = G.weapons.stats(info.weapon).mag; info.weapon.reloading = false; }
-    if (e.st.markKillReset) {
+    if (e.st.markKillReset && e.st.mark > 0) { // (only while the mark lasts)
       const sk = P.skills.find((s) => s && s.id === 'mark'); if (sk) sk.cd = 0;
       const m = G.abilities.skm('mark');
       if (m.x_heal) C.heal(4.5);
@@ -842,7 +842,7 @@
     if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // 携行防盾 (重装兵): the shield raised with the sights
     if (P.has('d_iron') && !fall) dmg = Math.min(dmg, P.stats.maxHp * 0.25);
     // 天秤の祈り: the foes around you take the blow instead (x3: their health runs on a bigger scale)
-    if (dmg > 0 && P.temps.has('sk_scale') && G.abilities.scale && !info.fall) {
+    if (dmg > 0 && P.temps.has('sk_scale') && G.abilities.scale && !fall) {
       const A = G.abilities, r = A.scale.r, foes = G.enemies.inRadius(P.pos, r).filter((e) => e.alive && !e.ally).slice(0, 3);
       for (const e of foes) { G.fx.beam(P.chestPos(), e.centerPos(), 0xffe090, 0.05, 0.25); C.damageEnemy(e, dmg * 3, { src: 'skill', sk: 'sk_scale', proc: true, noMarker: true }); }
       if (A.scale.heal) C.heal(dmg * 0.06, true);

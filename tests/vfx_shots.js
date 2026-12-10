@@ -34,7 +34,7 @@ process.env.COOP_W = process.env.COOP_W || '1280'; process.env.COOP_H = process.
       window.__C = w.arenaCenter.clone(); __C.y = Math.max(0, w.floorBelow(__C.x, 3, __C.z));
       window.__stage = (n, spread, back) => {
         const P = G.player, c = __C; P.pos.set(c.x, c.y + 0.05, c.z - back); P.vel.set(0, 0, 0); P.yaw = Math.PI; P.pitch = -0.12; P.hp = P.stats.maxHp;
-        G.enemies.clear(); if (G.bosses.active) G.bosses.clear(); G.abilities.clearUltAuras(); G.combat.zones.length = 0; G.game.chronoT = 0; P.bladesT = 0;
+        G.enemies.clear(); if (G.bosses.active) G.bosses.clear(); G.abilities.clearUltAuras(); G.combat.zones.length = 0; G.game.chronoT = 0; if (G.game.slows) G.game.slows.length = 0; P.bladesT = 0;
         const def = G.ENEMY_BY_ID.skeleton_normal || G.ENEMIES[0]; let s = 7;
         const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
         for (let i = 0, tries = 0; i < n && tries < 400; tries++) {

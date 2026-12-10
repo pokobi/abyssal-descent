@@ -123,7 +123,7 @@
         break;
       }
       case 'ult_timestop':
-        G.game.chronoT = p.dur; G.game.chronoSlow = 0.95; // enemies keep 5% of their speed
+        G.game.slowTime(0.95, p.dur); // enemies keep 5% of their speed
         tmp('ult_timestop', p.dur, { dmg: m.x_free ? 0.35 : 0, hpRegen: m.x_heal ? st.maxHp * 0.012 : 0 }, '⏱️', '時止め');
         VX.nova(P.pos.clone(), 45, 0.7, { style: 'time', hk: 0.25 });
         G.ui.tint('chrono', p.dur); G.sfx.magic(P.pos, 'dark'); G.sfx.bell(); break;
@@ -302,7 +302,14 @@
     // time-limited shields expire (whatever of them is left is removed)
     if (P.tShields && P.tShields.length) for (let i = P.tShields.length - 1; i >= 0; i--) { const s = P.tShields[i]; s.t -= dt; if (s.t <= 0) { P.os = Math.max(0, P.os - Math.min(P.os, s.left)); P.tShields.splice(i, 1); } }
   };
-  A.clearUltAuras = function () { for (const a of A.auras) VX.auraEnd(a); A.auras.length = 0; A.tasks.length = 0; A.flows.length = 0; };
+  A.clearUltAuras = function () {
+    for (const a of A.auras) VX.auraEnd(a); A.auras.length = 0; A.tasks.length = 0; A.flows.length = 0;
+    // what a cast of the life that ended had going, its flow dropped above: a rush / charge cut off mid-way (else it stayed taken for
+    // good, and the charge's guard held on with no end), the rifts, the shadows, a leap still in the air
+    A.rush = A.charge = A.guard = null; if (A.rifts) A.rifts.length = 0;
+    if (G.player) { G.player.leap = null; G.player.dragT = 0; }
+    if (A.shadows) { for (const s of A.shadows.list) G.scene.remove(s.g); A.shadows = null; }
+  };
 })();
 
 // ================================================================ 支援砲撃・突破・標的指定

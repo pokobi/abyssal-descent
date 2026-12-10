@@ -690,6 +690,7 @@
   };
   // where an attack is from: a guest's (on the host: info.remote), else this screen's player
   SH.posOf = () => null;
+  SH.keyOf = (id) => String(id);   // (co-op: who a player is across a reload - its place in the room is new)
   // the last guard (combat.js damageEnemy / C.status / damagePlayer): what the veil should have stopped and did not. Counted by kind
   // (SH.leaks, for the tests: ideally none), a ring where it would have struck the veil, and nothing else: no number, no mark, no sound
   SH.leaks = {};
@@ -791,8 +792,10 @@
   };
   SH.askClaim = function (m, from) { const st = SH.st; if (!st || m.a !== st.n || SH.role() !== 'host') return; grant(st, m.i | 0, from); };
   function grant(st, i, by) {
-    if ((st.phase !== 'won' && st.phase !== 'done') || !st.as || !st.offers || st.as[by] || i === st.pick || !st.offers[i]) return;
+    if ((st.phase !== 'won' && st.phase !== 'done') || !st.as || !st.offers || st.as[by] || !st.offers[i] || (st.dust && st.dust[i])) return;
     if (Object.values(st.as).includes(st.offers[i])) return;
+    // (one who took a stone here, gone and come back in under a new place in the room: not a second one)
+    if (st.took && Object.values(st.took).includes(SH.keyOf(by))) return;
     st.as = Object.assign({}, st.as, { [by]: st.offers[i] });
     const GM = G.game; if (GM.run && by === SH.me() && st.phase === 'won') GM.run.ordeal = { a: st.n, s: 'won', k: st.offers[i], o: st.offers.slice() };
     placeWon(st);
@@ -802,23 +805,52 @@
   // take, the others' seen faint with their name; the ones nobody has yet stand up again, to be chosen; once everyone has one the
   // rest go to dust
   function placeWon(st) {
-    const as = st.as || {}, n = st.offers.length, me = SH.me();
+    const as = st.as || {}, n = st.offers.length, me = SH.me(), took = st.took || {};
     st.placed = st.placed || {};
+    st.dust = st.dust || {};
+    // (one who chose and went without taking it: its stone back on the stand)
+    for (const pid of Object.keys(st.placed)) if (as[pid] === undefined) release(st, pid);
     for (const [pid, id] of Object.entries(as)) {
       if (st.placed[pid]) continue;
-      st.placed[pid] = true;
+      st.placed[pid] = id;
       const i = Math.max(0, st.offers.indexOf(id)), p = slotPos(st, i, n), mine = String(pid) === String(me);
       const s0 = st.stones.find((s) => s.i === i), stood = !!(s0 && s0.back && !s0.gone);
       if (s0) s0.hide = true;
+      // (taken already, before this screen saw it: nothing to put out)
+      if (took[pid]) { if (mine && st.phase === 'won') st.phase = 'done'; continue; }
       const t = G.SkillStone.place(id, p, { shrine: true, yaw: st.yaw, src: 'shrine', ghost: !mine, owner: +pid, name: SH.nameOf(+pid), col: SH.colOf(+pid) });
-      if (t) { if (!stood) { t.rise = 1; t.lean.position.y = -0.5; } if (mine) { t.onTaken = () => taken(st); st.mine = t; } }
+      if (t) { if (!stood && !st.quiet) { t.rise = 1; t.lean.position.y = -0.5; } if (mine) { t.onTaken = () => taken(st); st.mine = t; } }
     }
-    const ids = SH.ids(), open = ids.length > 1 && !ids.every((id) => as[id]);
+    // (the host's word on who is here, on a guest: the same judgement on every screen)
+    const ids = st.hids || SH.ids(), open = !ids.every((id) => as[id]);
     for (const s of st.stones) {
       if (s.gone || s.hide) continue;
-      if (open) { s.back = true; s.sink = 0; } else if (s.back) s.crumble = true; else s.hide = true;
+      if (st.dust[s.i] || !open) { st.dust[s.i] = 1; if (s.back && !st.quiet) s.crumble = true; else s.hide = true; continue; }
+      s.back = true; s.sink = 0;
     }
   }
+  // a stone chosen and never taken, its chooser gone: it stands up out of the stand again (to dust at once if everyone left has one)
+  function release(st, pid) {
+    const id = st.placed[pid]; delete st.placed[pid];
+    try { G.SkillStone.unghost(+pid, id); } catch (e) { console.warn(e); }
+    const i = st.offers.indexOf(id), s = st.stones.find((q) => q.i === i);
+    if (!s || s.crumble || st.dust[i]) return;
+    if (s.gone) { st.dyn.add(s.g); s.gone = false; }
+    s.hide = false; s.back = true; s.sink = 0; s.y = 0.5; s.g.visible = true; s.g.position.y = s.p.y - 0.035 - s.y;
+  }
+  // the host: one gone from the room (sync.js K.onLeave). A stone it chose and did not take goes back; whether the rest go to dust is
+  // judged again by those left
+  SH.left = function (id) {
+    const st = SH.st; if (!st || SH.role() !== 'host' || (st.phase !== 'won' && st.phase !== 'done') || !st.as || !st.offers) return;
+    if (st.as[id] !== undefined && !(st.took && st.took[id])) { const as = Object.assign({}, st.as); delete as[id]; st.as = as; }
+    placeWon(st);
+    sync(st);
+  };
+  // the host: one who took its stone ('ost')
+  SH.took = function (id, a) {
+    const st = SH.st; if (!st || a !== st.n || SH.role() !== 'host') return;
+    st.took = Object.assign({}, st.took, { [id]: SH.keyOf(id) });
+  };
   SH.request = function (i) {
     const st = SH.st; if (!st || st.phase !== 'idle') return;
     if (SH.role() === 'guest') { if (SH.net) SH.net({ t: 'osp', a: st.n, i }); return; }
@@ -850,10 +882,11 @@
     if (!st.inMe) G.ui.toastSmall('🔔 帳の外 — 外からの攻撃は届かない。帳は外から入れる');
   }
   // a phase entered (on every screen)
+  // (st.quiet: come into the area after it was over - put as it stands, no bell, no banner, no veil)
   function enter(st, ph) {
     if (st.phase === ph) return;
     const prev = st.phase; st.phase = ph; st.t = 0;
-    const GM = G.game, P = G.player, me = SH.me();
+    const GM = G.game, P = G.player, me = SH.me(), quiet = !!st.quiet;
     if (ph === 'call') {
       toll(st, 1);
       showStones(st);
@@ -869,14 +902,15 @@
       raise(st); toll(st, 0.6);
       st.wave = 0; st.waveT = 0;
     } else if (ph === 'won') {
-      toll(st, 1.2); setTimeout(() => toll(st, 0.8), 900);
+      if (!quiet) { toll(st, 1.2); setTimeout(() => toll(st, 0.8), 900); }
       st.fence.want = 0; fenceWalls(st, false);
       for (const s of st.flames) { s.lit = true; }
       // (the chooser's stone rises out of the stand - seen faint by the others, with the name; the rest stand up again for the
       // others to choose from: placeWon)
       const as = st.as || {};
       placeWon(st);
-      if (!st.resumeWon) {
+      if (quiet) { if (!as[me] && st.phase === 'won') G.ui.toastSmall('🔔 試練の祠：台に残った刻石から一つ選べる'); }
+      else if (!st.resumeWon) {
         G.ui.banner('試練を越えた', as[me] ? '— 台の刻石を手に取れ —' : '— 台に残った刻石から一つ選べ —');
         if (G.sfx.ordeal) G.sfx.ordeal('win', st.spot.S);
         if (!as[me]) G.ui.toast('🔔 台に残った刻石から一つ選べる — 一人一つ、早い者勝ち', 'good');
@@ -884,10 +918,10 @@
       const GM2 = G.game; if (GM2.run && SH.role() !== 'guest' && as[me]) GM2.run.ordeal = { a: st.n, s: 'won', k: as[me], o: st.offers.slice() };
     } else if (ph === 'lost') {
       st.fence.want = 0; fenceWalls(st, false);
-      for (const s of st.stones) s.crumble = true;
-      dark(st, false);
-      G.ui.banner('試練に敗れた', '— 祠の灯は消えた —');
-      if (G.sfx.ordeal) G.sfx.ordeal('fail', st.spot.S);
+      for (const s of st.stones) { if (quiet) s.hide = true; else s.crumble = true; }
+      dark(st, quiet);
+      if (!quiet) G.ui.banner('試練に敗れた', '— 祠の灯は消えた —');
+      if (G.sfx.ordeal && !quiet) G.sfx.ordeal('fail', st.spot.S);
       if (GM.run && SH.role() !== 'guest') GM.run.ordeal = { a: st.n, s: 'lost' };
     }
     void prev;
@@ -895,6 +929,7 @@
   function taken(st) {
     const GM = G.game;
     if (GM.run && SH.role() !== 'guest') GM.run.ordeal = { a: st.n, s: 'taken' };
+    if (SH.role() === 'host') SH.took(SH.me(), st.n);
     st.mine = null;
     if (st.phase === 'won') { st.phase = 'done'; }
   }
@@ -923,7 +958,8 @@
     if (st.wave >= st.plan.length && alive === 0) {
       // won: the chooser gets the one chosen; the others choose from the rest themselves, first come first served (SH.claim). They
       // used to be handed one each by the order of the players
-      st.as = { [st.by]: st.offers[st.pick] };
+      // (the chooser gone from the room meanwhile: no one's yet - all of them stand up for those here)
+      st.as = SH.ids().some((id) => String(id) === String(st.by)) ? { [st.by]: st.offers[st.pick] } : {};
       enter(st, 'won'); sync(st);
       return;
     }
@@ -996,21 +1032,36 @@
   }
 
   // ------------------------------------------------ co-op: what the others are told, what a guest is told
-  function snap(st) { return { t: 'oso', a: st.n, o: st.offers, s: st.phase, k: st.pick, by: st.by, tl: Math.round(st.left * 10) / 10, w: st.wave, al: st.alive, as: st.as }; }
+  function snap(st) {
+    const m = { t: 'oso', a: st.n, o: st.offers, s: st.phase, k: st.pick, by: st.by, tl: Math.round(st.left * 10) / 10, w: st.wave, al: st.alive, as: st.as };
+    if (st.phase === 'won' || st.phase === 'done') { m.ids = SH.ids(); m.tk = Object.keys(st.took || {}).map(Number); m.du = Object.keys(st.dust || {}).map(Number); }
+    return m;
+  }
   function sync(st) { if (SH.net && SH.role() === 'host') { try { SH.net(snap(st)); } catch (e) { console.warn(e); } } }
   SH.snap = () => (SH.st && SH.st.w === G.world ? snap(SH.st) : null);
   // a guest: the host's word
   SH.apply = function (m) {
     const st = SH.st; if (!st || m.a !== st.n || SH.role() !== 'guest') return;
+    // (heard before the area's first frame - one come in is told at once: the stones put out now would be swept with the last area's,
+    // skillstone.js SS.tick. Kept for that frame)
+    if (!st.ticked) { st.held = m; return; }
     if (m.o && !st.offers) { st.offers = m.o.slice(); }
     if (st.phase === 'idle' && st.offers && !st.stones.length) showStones(st);
     st.pick = m.k; st.by = m.by; st.left = m.tl; st.wave = m.w; st.alive = m.al; if (m.as) st.as = m.as;
+    if (m.ids) st.hids = m.ids;
+    if (m.tk) { st.took = {}; for (const p of m.tk) st.took[p] = 1; }
+    if (m.du) { st.dust = st.dust || {}; for (const i of m.du) st.dust[i] = 1; }
+    // (the host done - its own stone taken - is won for the rest; spent is lost, seen from outside)
+    const ms = m.s === 'done' ? 'won' : m.s === 'spent' ? 'lost' : m.s;
     // (one who has taken its stone is done here while the host still says won - the others are choosing: not won again)
-    if (m.s !== st.phase && !(m.s === 'won' && st.phase === 'done')) {
-      if (m.s === 'fight' && st.phase === 'idle') enter(st, 'call');
-      if ((m.s === 'won' || m.s === 'lost') && st.phase === 'idle') enter(st, 'call');
-      if ((m.s === 'won' || m.s === 'lost') && st.phase === 'call') enter(st, 'fight');
-      if (m.s !== 'done' && m.s !== 'spent') enter(st, m.s);
+    if (ms !== st.phase && !(ms === 'won' && st.phase === 'done')) {
+      // (come in after it was over: as it stands, quietly)
+      if ((ms === 'won' || ms === 'lost') && st.phase === 'idle') { st.quiet = true; try { enter(st, ms); } finally { st.quiet = false; } }
+      else {
+        if (ms === 'fight' && st.phase === 'idle') enter(st, 'call');
+        if ((ms === 'won' || ms === 'lost') && st.phase === 'call') enter(st, 'fight');
+        enter(st, ms);
+      }
     }
     // (a stone chosen since: out of the stand for the one who chose it)
     if ((st.phase === 'won' || st.phase === 'done') && st.as && st.offers) placeWon(st);
@@ -1023,6 +1074,7 @@
   SH.tick = function (dt) {
     const st = SH.st, GM = G.game;
     if (!st || st.w !== G.world) { if (hud) hud.style.display = 'none'; return; }
+    if (!st.ticked) { st.ticked = true; if (st.held) { const m = st.held; st.held = null; SH.apply(m); } }
     st.t += dt;
     // (a guest asks for what the host has: the stand's skills, where the trial is)
     if (SH.role() === 'guest' && !st.offers && !st.asked) { st.asked = true; if (SH.net) SH.net({ t: 'osq', a: st.n }); }

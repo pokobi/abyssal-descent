@@ -2370,7 +2370,8 @@
       // (in sight of this screen's player: hasLOS is toward the foe's own target, which is you unless something else measured barLOS for it)
       const seen = e.barLOS === undefined ? e.hasLOS : e.barLOS;
       const show = e.alive && !e.burrowed && !(e.cloakOn) && e.state !== 'spawn' && !e.untargetable && (e.marked || (seen || G.game.time - e.lastHitT < 3 || e.showBar) && e.pos.distanceTo(P.pos) < (sharp ? 90 : 55));
-      if (e.marked) E.edgeMark(e, show);
+      // (a fallen target's body stays in the list, still marked: its mark was made here and taken away below in the same frame, every frame)
+      if (e.marked && e.alive) E.edgeMark(e, show);
       else if (rest && rest.has(e)) E.edgeMark(e, show, 'rest');
       else if (E.marks.has(e)) E.marks.get(e).style.display = 'none';
       if (!show) { if (e.bar) { e.bar.el.style.display = 'none'; e.bar.used = false; e.bar = null; } continue; }

@@ -483,8 +483,8 @@
       vig.style.boxShadow = `inset 0 0 ${200 + spread}px ${spread}px rgba(${r},${g},${b},${a.toFixed(2)})`;
       vig.style.background = `radial-gradient(ellipse at center, rgba(${r},${g},${b},0) 55%, rgba(${r},${g},${b},${(wash * 4).toFixed(3)}) 100%), rgba(${r},${g},${b},${wash.toFixed(3)})`;
       vig.style.opacity = 1;
-      vig.dataset.st = top;
-    } else { vig.style.opacity = 0; vig.dataset.st = ''; }
+      if (vig.dataset.st !== top) vig.dataset.st = top;
+    } else { vig.style.opacity = 0; if (vig.dataset.st) vig.dataset.st = ''; } // (the mark written only when it changes: every frame it was an attribute change)
     // ---- active self-buff look (the body tint only when no status is showing) ----
     const iv = P.invulnT || 0;
     if (iv > invLast + 0.05) invMax = iv; invLast = iv;

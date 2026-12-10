@@ -53,6 +53,16 @@
     return { root, J, cls, ph: 0, sw: 0, swT: 9, holdKey: '', hold: null, tag, badge, bc, glow, tbKey: null, hpFg, hpBg };
   };
 
+  // a body taken away for good: what was made for it alone - its name's and its badge's canvases and its five sprites' materials - let
+  // go. Not the glow's map (G.Tex.spr.soft, shared), the figure's meshes and materials, what is in its hand, the frost or the red shell
+  // (shared shapes and materials)
+  K.freeBody = function (B) {
+    if (!B || B.freed) return;
+    B.freed = true;
+    for (const s of [B.tag, B.badge]) if (s && s.material.map) s.material.map.dispose();
+    for (const s of [B.tag, B.badge, B.glow, B.hpBg, B.hpFg]) if (s) s.material.dispose();
+  };
+
   // what is in the hand: the same display model the shop uses, turned so the barrel (or the blade) points where the figure looks
   function holdModel(B, rp) {
     const key = (rp.mm ? 'm:' : 'g:') + rp.w;

@@ -156,13 +156,13 @@
       const cat = it.type === 'item' ? (d.cat === 'grenade' ? 'grenade' : 'item') : it.type === 'gun' ? 'weapon' : it.type;
       const unit = IV.value(Object.assign({}, it, { n: 1 }));
       const sub = it.type === 'armor' ? `${G.ARMOR_SLOT_BY_ID[d.slot].name}防具・防御力${d.def}${it.ench && it.ench.length ? '・' + it.ench.map(G.enchantText).join(' ') : ''}` : it.type === 'valuable' ? '金品（売却専用）' : it.type === 'att' ? 'アタッチメント（インベントリ）' : IV.isArm(it) ? `${it.type === 'gun' ? '銃' : '近接武器'}（インベントリ）` : d.passive ? '所持品（常時効果）' : cat === 'grenade' ? '投擲物' : '消耗品';
-      out.push({ cat, icon: it.type === 'armor' ? G.armorIcon(d) : d.icon, kc: G.InvUI && G.InvUI.kindCls ? G.InvUI.kindCls(it) : '', el: G.Elem.itemTag(it), rc: d.rarity, name: d.name + (it.n > 1 ? ` ×${it.n}` : ''), sub, v: unit, n: it.n, act: () => { sellInst(it, 1); PW.open(); }, actAll: it.n > 1 ? () => { sellInst(it, it.n); PW.open(); } : null });
+      out.push({ key: it, cat, icon: it.type === 'armor' ? G.armorIcon(d) : d.icon, kc: G.InvUI && G.InvUI.kindCls ? G.InvUI.kindCls(it) : '', el: G.Elem.itemTag(it), rc: d.rarity, name: d.name + (it.n > 1 ? ` ×${it.n}` : ''), sub, v: unit, n: it.n, act: () => { sellInst(it, 1); sold(it); }, actAll: it.n > 1 ? () => { sellInst(it, it.n); sold(it); } : null });
     }
     if (G.Parts) for (const r of G.Parts.R) {
       const n = G.Parts.count(r); if (!n) continue;
       const d = G.PART_BY_ID[G.Parts.id(r)], NEED = G.Parts.NEED;
-      out.push({ cat: 'part', icon: d.icon, el: '', rc: r, name: d.name + (n > 1 ? ` ×${n}` : ''), sub: n >= NEED ? `武器の部品・${NEED}つ揃っている` : '武器の部品', v: partUnit(r), n,
-        act: () => { sellParts(r, 1); PW.open(); }, actAll: n > 1 ? () => { sellParts(r, n); PW.open(); } : null });
+      out.push({ key: 'part:' + r, cat: 'part', icon: d.icon, el: '', rc: r, name: d.name + (n > 1 ? ` ×${n}` : ''), sub: n >= NEED ? `武器の部品・${NEED}つ揃っている` : '武器の部品', v: partUnit(r), n,
+        act: () => { sellParts(r, 1); sold('part:' + r); }, actAll: n > 1 ? () => { sellParts(r, n); sold('part:' + r); } : null });
     }
     return out;
   }
@@ -300,18 +300,17 @@
     }
     return null;
   }
-  PW.open = function () {
-    const p = P(), IV = G.Inv;
-    const all = rows();
-    const list = all.filter((r) => PW.tab === 'all' || r.cat === PW.tab);
-    const bulk = getBulk(PW.tab);
-    GM().state = 'modal'; G.input.exitLock();
-    const s = G.ui.screen(`<div class="panel pw-panel" style="width:min(940px,96vw)">
-      <div class="pw-head"><h2>⚖️ 買取屋</h2><span>買値の<b>${Math.round(PW.RATE * 100)}%</b>で買い取る（金品は満額）</span>${G.ui.coinBox()}</div>
-      <div class="pw-tabs">${CATS.map(([k, n]) => { const c = k === 'all' ? all.length : all.filter((r) => r.cat === k).length; return `<span class="pw-tab${PW.tab === k ? ' on' : ''}${c ? '' : ' none'}" data-t="${k}">${n} <small>${c}</small></span>`; }).join('')}</div>
-      <div class="pw-bulk">${bulk ? `<button class="btn${bulk.primary && bulk.count ? ' primary' : ''}" id="pw-bulk-btn" ${bulk.count ? '' : 'disabled'}>${bulk.label}</button>` : ''}</div>
-      <div class="pw-list">${list.length ? list.map((r, i) => `<div class="pw-row${r.no ? ' no' : ''}" style="--rc:${R(r.rc || 'common')}"><span class="pw-ic${r.kc ? ' ' + r.kc : ''}">${r.icon}${G.Elem.badge(r.el)}</span><div class="pw-t"><b>${U.esc(r.name)}</b><small>${U.esc(r.sub)}</small></div><span class="pw-v">${r.no ? '—' : '+' + fmt(r.v) + '🪙' + (r.n > 1 ? '<small>/1個</small>' : '')}</span>${r.no ? '' : `<button class="btn small" data-s="${i}">売る</button>`}${r.actAll ? `<button class="btn small" data-a="${i}">すべて（+${fmt(r.v * r.n)}）</button>` : ''}</div>`).join('') : '<div class="pw-none">売れるものがない</div>'}</div>
-      <div style="text-align:right;margin-top:10px"><button class="btn" id="pw-close">🚶 取引を終える</button></div></div>`, 'dim');
+  // the parts of the counter's screen (each drawn alone again after a sale: sold)
+  const tabsHTML = (all) => CATS.map(([k, n]) => { const c = k === 'all' ? all.length : all.filter((r) => r.cat === k).length; return `<span class="pw-tab${PW.tab === k ? ' on' : ''}${c ? '' : ' none'}" data-t="${k}">${n} <small>${c}</small></span>`; }).join('');
+  const bulkHTML = (bulk) => (bulk ? `<button class="btn${bulk.primary && bulk.count ? ' primary' : ''}" id="pw-bulk-btn" ${bulk.count ? '' : 'disabled'}>${bulk.label}</button>` : '');
+  const rowIn = (r, i) => `<span class="pw-ic${r.kc ? ' ' + r.kc : ''}">${r.icon}${G.Elem.badge(r.el)}</span><div class="pw-t"><b>${U.esc(r.name)}</b><small>${U.esc(r.sub)}</small></div><span class="pw-v">${r.no ? '—' : '+' + fmt(r.v) + '🪙' + (r.n > 1 ? '<small>/1個</small>' : '')}</span>${r.no ? '' : `<button class="btn small" data-s="${i}">売る</button>`}${r.actAll ? `<button class="btn small" data-a="${i}">すべて（+${fmt(r.v * r.n)}）</button>` : ''}`;
+  const NONE = '<div class="pw-none">売れるものがない</div>';
+  let cur = null; // (the counter as drawn: its screen, the drawing it is, its rows by their place)
+  function wireRows(el, list) {
+    el.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { const r = list[+b.dataset.s]; if (r) r.act(); });
+    el.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => { const r = list[+b.dataset.a]; if (r && r.actAll) r.actAll(); });
+  }
+  function wireTabs(s) {
     // (each tab keeps its own place in the list: a tab opened again is where it was left; a new one starts at the top)
     s.querySelectorAll('.pw-tab').forEach((t) => t.onclick = () => {
       const l0 = s.querySelector('.pw-list'), pn0 = s.querySelector('.pw-panel'); PW._top[PW.tab] = [l0 ? l0.scrollTop : 0, pn0 ? pn0.scrollTop : 0];
@@ -319,14 +318,45 @@
       const k = PW._top[PW.tab], s2 = document.querySelector('#screens .screen'); if (!k || !s2) return;
       const l1 = s2.querySelector('.pw-list'), pn1 = s2.querySelector('.pw-panel'); if (pn1) pn1.scrollTop = k[1]; if (l1) l1.scrollTop = k[0];
     });
-    s.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => list[+b.dataset.s].act());
-    s.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => list[+b.dataset.a].actAll());
-    if (bulk) {
-      const b = s.querySelector('#pw-bulk-btn');
-      if (b) b.onclick = bulk.act;
-    }
+  }
+  function wireBulk(s, bulk) { const b = s.querySelector('#pw-bulk-btn'); if (b && bulk) b.onclick = bulk.act; }
+  PW.open = function () {
+    const all = rows();
+    const list = all.filter((r) => PW.tab === 'all' || r.cat === PW.tab);
+    const bulk = getBulk(PW.tab);
+    GM().state = 'modal'; G.input.exitLock();
+    const s = G.ui.screen(`<div class="panel pw-panel" style="width:min(940px,96vw)">
+      <div class="pw-head"><h2>⚖️ 買取屋</h2><span>買値の<b>${Math.round(PW.RATE * 100)}%</b>で買い取る（金品は満額）</span>${G.ui.coinBox()}</div>
+      <div class="pw-tabs">${tabsHTML(all)}</div>
+      <div class="pw-bulk">${bulkHTML(bulk)}</div>
+      <div class="pw-list">${list.length ? list.map((r, i) => `<div class="pw-row${r.no ? ' no' : ''}" data-r="${i}" style="--rc:${R(r.rc || 'common')}">${rowIn(r, i)}</div>`).join('') : NONE}</div>
+      <div style="text-align:right;margin-top:10px"><button class="btn" id="pw-close">🚶 取引を終える</button></div></div>`, 'dim');
+    cur = { s, gen: s._gen, list };
+    wireTabs(s);
+    wireRows(s, list);
+    wireBulk(s, bulk);
     s.querySelector('#pw-close').onclick = () => { G.sfx.ui('click'); GM()._keepModal = false; GM().resume(); };
   };
+  // one row's thing sold (one, or all of it): that row drawn again - or gone, sold out - and the tabs' counts, the coins and the bulk
+  // button; the rest of the screen is left as it is. The counter drawn since by another hand (a confirmation over it): drawn whole
+  function sold(key) {
+    const c = cur, s = c && c.s;
+    if (!s || G.ui.gone(s, c.gen) || GM().state !== 'modal') return PW.open();
+    const i = c.list.findIndex((r) => r && r.key === key), el = i >= 0 ? s.querySelector(`.pw-row[data-r="${i}"]`) : null;
+    if (!el) return PW.open();
+    const all = rows(), nr = all.find((r) => r.key === key && (PW.tab === 'all' || r.cat === PW.tab));
+    if (nr) {
+      c.list[i] = nr;
+      el.className = 'pw-row' + (nr.no ? ' no' : ''); el.style.setProperty('--rc', R(nr.rc || 'common'));
+      G.ui.put(el, rowIn(nr, i)); wireRows(el, c.list);
+    } else {
+      c.list[i] = null; el.remove();
+      const ls = s.querySelector('.pw-list'); if (ls && !c.list.some(Boolean)) G.ui.put(ls, NONE);
+    }
+    const tb = s.querySelector('.pw-tabs'); if (tb) { G.ui.put(tb, tabsHTML(all)); wireTabs(s); }
+    const bulk = getBulk(PW.tab), bk = s.querySelector('.pw-bulk'); if (bk) { G.ui.put(bk, bulkHTML(bulk)); wireBulk(s, bulk); }
+    const cb = s.querySelector('.pw-head .coinbox b'); if (cb) cb.textContent = fmt((GM().run && GM().run.coins) || 0);
+  }
 
   // ---------------- trade-in: a weapon that gets replaced is sold automatically ----------------
   // same rate as the pawn counter (starter pistol / fists are worth nothing); 鉄屑回収 adds +30% of the price on top

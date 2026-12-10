@@ -430,7 +430,7 @@
       }
       if (K.role === 'host') K.relay(m, from);
     };
-    K.handlers.cr = function (m) { if (K.role === 'host') { GM.chronoT = Math.max(GM.chronoT || 0, m.d); GM.chronoSlow = Math.max(GM.chronoSlow || 0, m.s); G.ui.toastSmall('⌛ 仲間が時間を操った'); } };
+    K.handlers.cr = function (m) { if (K.role === 'host') { GM.slowTime(m.s, m.d); G.ui.toastSmall('⌛ 仲間が時間を操った'); } };
     K.vizCount = () => vz.length + vAuras.length;
     K.clearViz = function () { for (const id of [...theirAllies.keys()]) dropAlly(id); for (const m of theirMines.values()) G.scene.remove(m); theirMines.clear(); myAllies.length = 0; for (const z of vz) G.vfx.zoneEnd(z); vz.length = 0; for (const a of vAuras) G.vfx.auraEnd(a); vAuras.length = 0; };
   };

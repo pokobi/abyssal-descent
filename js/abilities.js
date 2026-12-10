@@ -148,7 +148,8 @@
       // charges: the skill's own + 多重充填 (charge skills only) + this skill's charge augments
       { const base = sk.def.p.charges || 0, ex = A.skm(sk.id).charges + (base && !sk.def.ult ? P.stats.skillCharges || 0 : 0), mc = base ? base + ex : ex ? 1 + ex : 0;
         if (mc !== sk.maxCharges) { if (!sk.maxCharges) sk.charges = sk.cd > 0 ? mc - 1 : mc; else sk.charges = Math.max(0, sk.charges + mc - sk.maxCharges); sk.maxCharges = mc; } }
-      if (sk.cd > 0) {
+      // (a charge skill whose cooldown something set to 0 while charges were missing keeps refilling)
+      if (sk.cd > 0 || (sk.maxCharges && sk.charges < sk.maxCharges)) {
         sk.cd -= dt;
         if (sk.cd <= 0) {
           if (sk.maxCharges) { sk.charges = Math.min(sk.maxCharges, sk.charges + 1); if (sk.charges < sk.maxCharges) sk.cd = A.cdOf(sk); else sk.cd = 0; }
@@ -323,7 +324,7 @@
         break;
       }
       case 'chrono':
-        G.game.chronoT = p.dur; G.game.chronoSlow = 1 - Math.max(0.08, (m.x_deep ? 0.2 : p.slow) * Math.pow(0.93, A.totalLv(sk))); // p.slow = the speed that is left; levels leave less of it
+        G.game.slowTime(1 - Math.max(0.08, (m.x_deep ? 0.2 : p.slow) * Math.pow(0.93, A.totalLv(sk))), p.dur); // p.slow = the speed that is left; levels leave less of it
         if (m.x_self || m.x_vuln) tmp('chrono_fx', p.dur, { moveSpeed: m.x_self ? 0.2 : 0, fireRate: m.x_self ? 0.2 : 0, dmg: m.x_vuln ? 0.25 : 0 }, '⏳');
         G.vfx.nova(P.pos.clone(), 30, 0.6, { style: 'time', hk: 0.25 });
         G.sfx.magic(P.pos, 'dark'); G.sfx.rumble(0.8, 0.5); G.ui.tint('chrono', p.dur); break;
@@ -583,7 +584,8 @@
         tmp('overdrive', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 0.9 : 0.6, dmg: m.x_dmg ? 0.2 : 0 }, '🔫');
         if (m.x_reload) for (const w of P.weapons) if (w && w.mag !== undefined) w.mag = G.weapons.stats(w).mag;
         G.vfx.motes(P, 0xffc060, p.dur, 10); G.sfx.mech('boltBack'); break;
-      case 'blades': P.bladesT = p.dur; P.bladesDps = sc(p.dps); P.bladesN = 6 + (m.x_more ? 3 : 0); P.bladesR = 3 + (m.x_wide ? 1.5 : 0) + m.area * 3; P.bladesSk = id; P.bladesUlt = false; G.sfx.whoosh(0.5, 0.8); break;
+      case 'blades': if (P.bladesUlt && P.bladesT > 0) { G.ui.toastSmall('⚔️ 剣の嵐の最中'); ok = false; break; } // (it would put out the ultimate's storm)
+        P.bladesT = p.dur; P.bladesDps = sc(p.dps); P.bladesN = 6 + (m.x_more ? 3 : 0); P.bladesR = 3 + (m.x_wide ? 1.5 : 0) + m.area * 3; P.bladesSk = id; P.bladesUlt = false; G.sfx.whoosh(0.5, 0.8); break;
       case 'leap': {
         const f = P.forward(); f.y = 0; f.normalize();
         const k = m.x_far ? 1.4 : 1;
@@ -1286,7 +1288,7 @@
     if (d.cleanse) { P.st = {}; }
     if (d.resist) C.temp('item_resist', d.resist, { statusRes: 0.7, dotRes: 0.5 }, it.icon, '状態異常耐性'); // status time -70%, burn / poison damage -50% (see player.js updateStatuses)
     if (d.temp) C.temp('item_' + u.id, d.dur, d.temp, it.icon);
-    if (d.slowmo) { G.game.chronoT = d.slowmo; G.game.chronoSlow = 0.5; G.ui.tint('chrono', d.slowmo); }
+    if (d.slowmo) { G.game.slowTime(0.5, d.slowmo); G.ui.tint('chrono', d.slowmo); }
     if (d.cdReset) { C.cdResetAll(); G.sfx.magic(P.pos); }
     // the spirit: every skill and the ultimate ready again (their charges full)
     if (d.rekindle) { for (const sk of P.skills) if (sk) { sk.cd = 0; if (sk.maxCharges) sk.charges = sk.maxCharges; } G.sfx.magic(P.pos); G.fx.bubble(P.chestPos(), 1.0, 0xc86a30); }

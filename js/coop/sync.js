@@ -654,6 +654,11 @@
       K.handlers.osp = function (m, from) { if (K.role === 'host') SH.ask(m, from); };
       K.handlers.osc = function (m, from) { if (K.role === 'host') SH.askClaim(m, from); };
       K.handlers.osq = function (m, from) { if (K.role !== 'host') return; const s = SH.snap(); if (s && s.a === m.a) K.send(s, from); };
+      // (who a player is across a reload or a cut line: its page's own mark, not its place in the room)
+      SH.keyOf = (id) => { const rp = K.players.get(id) || K.pend.get(id); return (rp && (rp.pid || rp.addr)) || 'i' + id; };
+      // (one gone: a stone it chose and never took goes back on the stand)
+      const ol4 = K.onLeave;
+      K.onLeave = function (rp) { try { SH.left(rp.id); } catch (e) { console.error(e); } if (ol4) ol4(rp); };
       // (a newcomer is told of the shrine as it stands)
       const cu3 = K.catchUp;
       K.catchUp = function (to) { if (cu3) cu3.call(K, to); try { const s = SH.snap(); if (s) K.send(s, to); } catch (e) { console.error(e); } };
@@ -661,7 +666,7 @@
     if (G.SkillStone) {
       const SS = G.SkillStone;
       SS.onTake = (id, q, src) => { if (K.live && src === 'shrine') K.send({ t: 'ost', o: K.id, a: GM.area, k: id }); };
-      K.handlers.ost = function (m, from) { if (K.role === 'host') K.relay(m, from); if (m.a !== GM.area || m.o === K.id) return; SS.unghost(m.o, m.k); };
+      K.handlers.ost = function (m, from) { if (K.role === 'host') { K.relay(m, from); if (G.Shrine && m.o === from) G.Shrine.took(from, m.a); } if (m.a !== GM.area || m.o === K.id) return; SS.unghost(m.o, m.k); };
       const ol3 = K.onLeave;
       K.onLeave = function (rp) { try { SS.unghost(rp.id); } catch (e) { console.error(e); } if (ol3) ol3(rp); };
     }

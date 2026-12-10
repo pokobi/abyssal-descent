@@ -105,10 +105,41 @@ const PORT = +process.env.COOP_PORT || 9841;
     await p.eval("G.game.run.playT = 2000; G.game.area = G.Run.areas(); G.game.victory(); 1");
     check(await p.eval("G.RunClock.best('normal').t === 1234.5"), 'a slower clear leaves the fastest as it was');
 
-    // ---- giving it up
+    // ---- giving it up (the pause menu: its confirmation, then the result screen - its numbers, its 功績 paid once, the world standing still)
     await start();
-    const qu = await J(p, `const GM = G.game; GM.run.playT = 77; const cls = GM.run.cls; GM.abandon(); const L = G.save.data.runlog.recent['normal|' + cls]; return { n: L.length, e: L[0].e, t: L[0].t };`);
+    const qu = await J(p, `const GM = G.game, M = G.Meta, R = G.Run; GM.run.playT = 77; const cls = GM.run.cls;
+      GM.area = R.CYCLE; GM.stage = 'boss'; GM.areaCleared = true; // (past the first guardian)
+      const toasts = [], t0 = G.ui.toast; G.ui.toast = function (t) { toasts.push(String(t)); return t0.apply(this, arguments); };
+      const g0 = M.got(); GM.state = 'paused'; G.ui.pause(); document.querySelector('#screens #p-quit').click();
+      const ask = (document.querySelector('#screens .panel') || {}).textContent || '';
+      document.querySelector('#screens .choice').click(); G.ui.toast = t0;
+      const L = G.save.data.runlog.recent['normal|' + cls], pan = document.querySelector('#screens .retreat-panel');
+      const w = M.calc({ diff: { id: 'normal', lv: 0 }, bosses: 1 }); M.timeBonus(w, { playT: 77 }, R.CYCLE);
+      return { n: L.length, e: L[0].e, t: L[0].t, ask, pan: !!pan, head: pan ? pan.querySelector('.quit-title').textContent : '', text: pan ? pan.textContent.replace(/\\s+/g, ' ') : '',
+        boxes: pan ? pan.querySelectorAll('.stat-box').length : 0, res: pan ? (pan.querySelector('.mt-res') || {}).textContent || '' : '', btns: pan ? [...pan.querySelectorAll('button')].map((x) => x.id) : [],
+        total: M.last && M.last.total, mine: !!M.last && M.last.run === GM.run, paid: GM.run.metaPaid, gain: M.got() - g0, want: w.total, state: GM.state, kept: !!GM.loadRun(1), hud: G.ui.el.hud && getComputedStyle(G.ui.el.hud).display, toasts };`);
+    check(/諦めますか/.test(qu.ask) && /功績ポイント/.test(qu.ask) && /戦績/.test(qu.ask), `the confirmation says the record stays and the points are paid (${qu.ask.replace(/\s+/g, ' ').slice(0, 80)})`);
     check(qu.n === 4 && qu.e === 'q' && qu.t === 77, `given up: one entry (${qu.e}, ${qu.t} s)`);
+    check(qu.pan && qu.head === 'RETREAT' && /撤 退/.test(qu.text) && qu.boxes === 6 && /経過時間/.test(qu.text) && !/致命傷|YOU DIED|生存時間/.test(qu.text), `the result screen: ${qu.head}, ${qu.boxes} boxes (${qu.text.slice(0, 140)})`);
+    check(qu.btns.join() === 'q-title,q-retry', `...its buttons: back to the hall, the same again (${qu.btns.join()})`);
+    check(qu.mine && qu.paid === 1 && qu.total === qu.want && qu.want === 26 && qu.gain === qu.total, `the 功績 paid as the table says, past one guardian in 77 s: +${qu.total} (gain ${qu.gain}, want ${qu.want})`);
+    check(qu.res.includes('+' + qu.total) && /守護者 1体/.test(qu.res), `...and shown on it: ${qu.res.replace(/\s+/g, ' ').slice(0, 120)}`);
+    check(!qu.toasts.some((t) => /\+\d/.test(t)), `no notice of the points besides the screen (${qu.toasts.join(' | ') || 'none'})`);
+    check(qu.state === 'modal' && !qu.kept, `the game stands behind it (${qu.state}); the saved run is gone (続きから brings nothing back)`);
+    // behind the screen: no time, no harm; Esc / I / Tab / a second give-up change nothing; a mid-area save writes nothing back
+    const q2 = await J(p, `const GM = G.game, M = G.Meta, P = G.player; const t = GM.time, pt = GM.run.playT, hp = P.hp, g = M.got();
+      for (const code of ['Escape', 'KeyI', 'Tab']) window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code === 'Escape' ? 'Escape' : code, bubbles: true }));
+      GM.abandon(); const again = M.award({ end: 'quit' }); G.MidSave.tick();
+      return { t, pt, hp, g, again, inv: G.InvUI.isOpen(), pan: !!document.querySelector('#screens .retreat-panel'), pause: !!document.querySelector('#screens #p-resume'), state: GM.state, kept: !!GM.loadRun(1) };`);
+    await sleep(1200);
+    const q3 = await J(p, "const GM = G.game; return { t: GM.time, pt: GM.run.playT, hp: G.player.hp, g: G.Meta.got(), n: G.save.data.runlog.recent['normal|' + GM.run.cls].length, state: GM.state, pan: !!document.querySelector('#screens .retreat-panel') };");
+    check(q2.pan && !q2.pause && !q2.inv && q2.state === 'modal' && q3.state === 'modal' && q3.pan, `Esc, I and Tab on it: still up, no pause menu, no bag (${q3.state})`);
+    check(q3.t === q2.t && q3.pt === q2.pt && q3.hp === q2.hp, `1.2 s behind it: the world's time, the run's time and the hp stood (${q2.t.toFixed(2)} -> ${q3.t.toFixed(2)})`);
+    check(q2.again === null && q3.g === q2.g && q3.n === 4 && !q2.kept, `given up again / paid again: nothing more (${q3.g} points, ${q3.n} entries); no save written back`);
+    // back to the hall from it
+    await p.eval("document.querySelector('#screens #q-title').click(); 1");
+    await p.until("G.Lobby && G.Lobby.active && !document.querySelector('#screens .retreat-panel')", 30000);
+    check(await p.eval("G.save.data.runlog.recent['normal|' + G.game.run.cls].length === 4 && !G.game.loadRun(1)"), 'back in the hall: still one entry for it, no run to go on with');
 
     // ---- the bonus: not set (nothing changes); its line when it is
     const bo = await J(p, `const M = G.Meta, set = M.TIME_BONUS; M.TIME_BONUS = null; const off = M.timeBonusX(100, 10) === 1;

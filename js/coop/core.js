@@ -267,7 +267,7 @@
   };
   // (rejoin: a guest cut off is offered the way back into the same room, with what it carried - the host keeps it by the page's id, host.js K.saved)
   K.ended = function (title, sub, rejoin) {
-    K.live = false;
+    K.live = false; K._resShown = 1; // (the run's result is up: leaving from here goes at once - K.quit)
     const g = GM();
     // 功績 (meta.js): the run is over for this player - everyone down, or the host gone. One cut off who may come back in is paid when it
     // leaves the room instead (K.quit, or back to the hall: hall.js); a run paid already (a clear) is not paid again
@@ -323,11 +323,38 @@
   // question is for solo runs, so it is switched off first). It comes up in the hall, alone
   // the run's 功績, once: every way out of a run in co-op comes here (left, cut off and gone back to the hall, everyone down, gone to a
   // friend). meta.js pays a run once - a clear or a wipe paid already is not paid again
-  K.payRun = function (end) { const g = GM(); if (G.RunClock && g.run && !g.run.lobby) G.RunClock.end(end || 'quit'); if (G.Meta && g.run && !g.run.lobby && !g.run.metaPaid) G.Meta.award({ end: end || 'quit' }); };
+  // (shown: the breakdown goes on a screen of its own - K.quit - so no notice of it)
+  K.payRun = function (end, shown) { const g = GM(); if (G.RunClock && g.run && !g.run.lobby) G.RunClock.end(end || 'quit'); if (G.Meta && g.run && !g.run.lobby && !g.run.metaPaid) G.Meta.award({ end: end || 'quit', shown: !!shown }); };
   // (the host's own solo run that friends came into, left: its record stays to go on with alone, and is paid at its end, as one put aside)
   K.keptRun = function () { const g = GM(); return K.role === 'host' && !!(g.slot && g.run && !g.run.lobby && !g.run.dev && g.loadRun && g.loadRun()); };
   // (_leaving: the page is going - its last save on the way out (midsave.js, pagehide) is held as the shared area's is, though the game was let go first: toTitle / leaveRun below)
-  K.quit = function () { K._leaving = true; if (!K.keptRun()) K.payRun('quit'); GM().debug = true; location.href = pageUrl(); }; // (leaving a run under way: its 功績, once - meta.js)
+  // (leaving a run under way: its 功績, once - meta.js. Its numbers and the breakdown are shown first, as a run given up alone shows them
+  // (ui.js UI.retreat): not for the host's own run kept to go on with, nor once the run's result is up already (K.ended))
+  K.quit = function () {
+    K._leaving = true;
+    const g = GM(), kept = K.keptRun(), show = !kept && K.live && !!g.run && !g.run.lobby && !K._resShown && !!K.backEl;
+    if (!kept) K.payRun('quit', show);
+    if (show) { outScreen(); return; }
+    g.debug = true; location.href = pageUrl();
+  };
+  // out of the room at once - the others told as a page that goes tells them (pagehide below), the line closed - and the result over the
+  // game, standing still behind it; its one button takes the page to the hall
+  function outScreen() {
+    const g = GM(), stats = K.statsHTML ? K.statsHTML() : '', mh = G.Meta ? G.Meta.resultHTML() : '', area = g.area | 0;
+    K.live = false; K._resShown = 1;
+    const n = K.net;
+    if (n) {
+      try { if (K.role === 'host') { for (const id of [...K.players.keys(), ...K.pend.keys()]) if (id) n.send(id, { t: 'bye', end: 1 }); } else n.send(0, { t: 'bye' }); } catch (e) { /* going anyway */ }
+      K.net = null; try { n.close(); } catch (e) { /* gone */ }
+    }
+    g.state = 'modal'; G.input.exitLock(); G.ui.clearScreen(); G.ui.statusOverlay(false); if (G.InvUI.isOpen()) G.InvUI.close();
+    G.ui.showHud(false); G.ui.bossBar(null);
+    for (const e of [K.hudEl, K.waitEl, K.msgEl]) if (e) e.style.display = 'none';
+    const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
+    b.innerHTML = `<div class="cb-box out"><div class="cb-t">冒険から抜けた</div><div class="cb-s">${area > 0 ? `エリア ${area}（${G.Run.label()}）まで` : ''}</div>${stats}${mh}<div class="cb-b"><button class="btn primary" id="coop-out">⬇️ 降下口へ戻る</button></div></div>`;
+    const go = b.querySelector('#coop-out');
+    go.onclick = () => { if (go.disabled) return; go.disabled = true; G.sfx.ui('click'); g.debug = true; location.href = pageUrl(); };
+  }
   K.rejoin = function () { GM().debug = true; location.href = pageUrl(K.code, false); };
   // the host let this guest go while it was away
   // (or while it waited in the lobby to come into a run under way: it is shown so, with a way back in, not left waiting under the dark)

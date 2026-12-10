@@ -111,7 +111,9 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     await s.eval('G.save._dirty2 = false; G.save.write = () => {}; 1');
     await s.close();
     await p.eval('G.save.data.settings.shake = 0.5; G.save.data.settings.quality = "high"; G.save.data.records.runs += 7; G.save.data.codex.kills.__gate = 3; G.save.write(); 1');
-    await p.eval('window.__old = 1; G.Coop.quit(); 1');
+    // (leaving a run under way shows its result first - the team's numbers and the 功績: core.js K.quit - and its button goes to the hall)
+    check(await p.eval("window.__old = 1; G.Coop.quit(); !!document.querySelector('#coop-back .cb-box.out #coop-out') && /room=/.test(location.search)"), 'leaving the shared run: its result is shown before the page goes');
+    await p.eval("document.getElementById('coop-out').click(); 1");
     await p.until('!window.__old && window.G && G.Coop && G.Lobby.active && !G.Coop.live && /hall=1/.test(location.search) === false && G.game.state !== "title"', 90000);
     await p.booted();
     check(await p.eval(ALONE) === ALONE_OK, 'leaving the room: the page comes up again in the hall, alone, solo\'s ' + await p.eval(ALONE));

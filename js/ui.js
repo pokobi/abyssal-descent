@@ -1409,7 +1409,7 @@
     s.querySelector('#p-help').onclick = () => { G.sfx.ui('open'); UI.help(() => UI.pause()); };
     { const d = s.querySelector('#p-dev'); if (d) d.onclick = () => { G.sfx.ui('open'); G.ui.clearScreen(); G.Dev.open(() => UI.pause()); }; }
     { const b = s.querySelector('#p-susp'); if (b) b.onclick = () => { G.sfx.ui('click'); G.game.suspend(); }; }
-    s.querySelector('#p-quit').onclick = () => { G.sfx.ui('click'); UI.choice('本当に諦めますか？', 'この周回の進行は失われます（記録は保存されます）。', [{ icon: '🏳', label: '諦める', onPick: () => G.game.abandon() }], () => UI.pause()); };
+    s.querySelector('#p-quit').onclick = () => { G.sfx.ui('click'); UI.choice('本当に諦めますか？', 'この周回はここで終わる。ここまでの戦績は記録に残り、功績ポイントも入る。', [{ icon: '🏳', label: '諦める', onPick: () => G.game.abandon() }], () => UI.pause()); };
   };
   UI.clickToResume = function () {
     const s = UI.screen(`<div class="clicklock" id="cl">🖱️ クリックして再開</div>`);
@@ -1686,25 +1686,45 @@
     s.querySelector('#v-title').onclick = () => { G.sfx.ui('click'); G.game.toLobby(); };
     s.querySelector('#v-again').onclick = () => { G.sfx.ui('select'); G.game.startRun(Object.assign({}, R.cur)); };
   };
-  UI.death = function (stats) {
+  // the six boxes of a run that ended short of the clear (the death screen's, a run given up's): time: the label of the run's time
+  const endBoxes = (time) => {
     const r = G.game.run;
-    const s = UI.screen(`<div class="panel" style="width:min(760px,94vw);text-align:center">
-      <div class="death-title">YOU DIED</div><div style="color:var(--dim);margin-top:-4px;letter-spacing:6px">力 尽 き た</div>
-      <div class="stats-grid">
+    return `<div class="stats-grid">
         <div class="stat-box"><div class="sv">🗺️ ${G.game.area}/${G.Run.areas()}</div><div class="sl">到達エリア（${G.Run.label()}）</div></div>
         <div class="stat-box"><div class="sv">💀 ${r.kills}</div><div class="sl">撃破数</div></div>
         <div class="stat-box"><div class="sv">⚔️ ${U.fmt(Math.round(r.dmgDealt || 0))}</div><div class="sl">与えたダメージ</div></div>
         <div class="stat-box"><div class="sv">🪙 ${U.fmt(r.coinsTotal)}</div><div class="sl">獲得コイン</div></div>
-        <div class="stat-box"><div class="sv">⏱ ${U.time(r.playT !== undefined ? r.playT : G.game.time - r.startT)}</div><div class="sl">生存時間</div></div>
+        <div class="stat-box"><div class="sv">⏱ ${U.time(r.playT !== undefined ? r.playT : G.game.time - r.startT)}</div><div class="sl">${time}</div></div>
         <div class="stat-box"><div class="sv">🌟 ${P.buffs.size}</div><div class="sl">取得加護</div></div>
-      </div>
+      </div>`;
+  };
+  UI.death = function (stats) {
+    const s = UI.screen(`<div class="panel end-panel" style="width:min(760px,94vw);text-align:center">
+      <div class="death-title">YOU DIED</div><div style="color:var(--dim);margin-top:-4px;letter-spacing:6px">力 尽 き た</div>
+      ${endBoxes('生存時間')}
       <div style="font-size:13px;color:var(--dim)">致命傷: ${U.esc(stats.cause || '不明')}${stats.newRecord ? '　·　<b style="color:var(--gold2)">🏆 新記録！</b>' : ''}</div>
       ${G.Meta ? G.Meta.resultHTML() : ''}
-      <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+      <div class="end-btns" style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
         <button class="btn primary" id="d-title">⬇️ 降下口へ戻る</button><button class="btn" id="d-retry">🔁 同じ条件でもう一度</button>
       </div></div>`, 'dim');
     s.querySelector('#d-retry').onclick = () => { G.sfx.ui('select'); G.game.startRun(); };
     s.querySelector('#d-title').onclick = () => { G.sfx.ui('click'); G.game.toLobby(); };
+  };
+  // a run given up (game.js GM.abandon): its numbers and its 功績 as the death screen has them, under a heading of its own. Drawn once;
+  // the way back to the hall is the game's leaveRun (a shared run's goes out of the room)
+  UI.retreat = function (o) {
+    o = o || {};
+    const s = UI.screen(`<div class="panel end-panel retreat-panel" style="width:min(760px,94vw);text-align:center">
+      <div class="death-title quit-title">RETREAT</div><div class="quit-sub">撤 退</div>
+      ${endBoxes('経過時間')}
+      ${o.newRecord ? '<div style="font-size:13px"><b style="color:var(--gold2)">🏆 新記録！</b></div>' : ''}
+      ${G.Meta ? G.Meta.resultHTML() : ''}
+      <div class="end-btns" style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+        <button class="btn primary" id="q-title">⬇️ 降下口へ戻る</button><button class="btn" id="q-retry">🔁 同じ条件でもう一度</button>
+      </div></div>`, 'dim');
+    let gone = false;
+    s.querySelector('#q-retry').onclick = () => { if (gone) return; gone = true; G.sfx.ui('select'); G.game.startRun(); };
+    s.querySelector('#q-title').onclick = () => { if (gone) return; gone = true; G.sfx.ui('click'); G.game.leaveRun(); };
   };
   UI.revivePrompt = function (left, cause, onRevive, onGiveUp) {
     const s = UI.screen(`<div class="panel revive-panel" style="width:min(520px,94vw);text-align:center">

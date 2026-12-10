@@ -395,6 +395,9 @@ button { font-family: inherit; }
 
 /* death */
 .death-title { font-family: 'Cinzel', 'Noto Sans JP', serif; font-size: clamp(36px, 6vw, 70px); font-weight: 900; color: #c8322b; letter-spacing: 8px; text-shadow: 0 4px 30px #000; animation: titlein 1.2s; }
+/* a run given up (ui.js UI.retreat): the death screen's heading, in a cold quiet grey instead of its red */
+.death-title.quit-title { color: #b8c2c8; text-shadow: 0 0 26px rgba(150, 175, 190, 0.28), 0 4px 30px #000; }
+.quit-sub { color: #9aa4aa; margin-top: -4px; letter-spacing: 6px; }
 .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0; }
 .stat-box { padding: 12px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; text-align: center; }
 .stat-box .sv { font-size: 26px; font-weight: 900; color: var(--gold2); }

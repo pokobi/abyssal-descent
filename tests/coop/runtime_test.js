@@ -56,9 +56,25 @@ const PORT = +process.env.COOP_PORT || 9842;
     check(l(a) === '1:combat' && l(b) === l(a) && l(d) === l(a), `the areas left behind: ${l(a)} / ${l(b)} / ${l(d)}`);
     check(Math.abs(a.log[0][2] - b.log[0][2]) < 2 && Math.abs(a.log[0][2] - d.log[0][2]) < 2, `...each with the same time (${a.log[0][2]} / ${b.log[0][2]} / ${d.log[0][2]} s)`);
     check(Math.abs(a.t - b.t) < 1.5 && Math.abs(a.t - d.t) < 1.5, `and the run's time still one (${a.t.toFixed(1)} / ${b.t.toFixed(1)} / ${d.t.toFixed(1)})`);
-    // ---- leaving: written down once, with both times
-    const e = JSON.parse(await t.eval("G.Coop.payRun('quit'); G.Coop.payRun('quit'); JSON.stringify({ e: G.RunClock.lastEnt, n: Object.values(G.save.data.runlog.recent).reduce((s, L) => s + L.filter((x) => x.id === (G.RunClock.lastEnt || {}).id).length, 0) })"));
+    // ---- leaving (G.Coop.quit, as the pause menu's 抜ける): written down once, with both times; its result shown before the page goes -
+    // the team's numbers and the 功績 breakdown, the others told at once, the world standing still behind it; its button to the hall
+    const n0 = await h.eval('G.Coop.players.size');
+    const e = JSON.parse(await t.eval(`(() => { const K = G.Coop, M = G.Meta, toasts = [], t0 = G.ui.toast; G.ui.toast = function (x) { toasts.push(String(x)); return t0.apply(this, arguments); };
+      const g0 = M.got(); K.quit(); K.payRun('quit'); G.ui.toast = t0; // (K.quit again from here would go at once, as from K.ended's screen)
+      const box = document.querySelector('#coop-back .cb-box.out'), L = G.RunClock.lastEnt;
+      return JSON.stringify({ e: L, n: Object.values(G.save.data.runlog.recent).reduce((s, Q) => s + Q.filter((x) => x.id === (L || {}).id).length, 0),
+        box: !!box && getComputedStyle(document.getElementById('coop-back')).display === 'flex', title: box ? box.querySelector('.cb-t').textContent : '', stats: box ? box.querySelectorAll('.coop-stats tr').length : 0,
+        res: box ? (box.querySelector('.mt-res') || {}).textContent || '' : '', total: M.last && M.last.total, mine: !!M.last && M.last.run === G.game.run, gain: M.got() - g0,
+        live: K.live, net: !!K.net, state: G.game.state, here: /room=/.test(location.search), toasts });
+    })()`));
     check(e.e && e.e.e === 'q' && Math.abs(e.e.t - d.t) < 3 && e.e.s && e.e.s < e.e.t - 5 && e.n === 1, `the late one leaving: one entry, the run's ${e.e && e.e.t} s and its own ${e.e && e.e.s} s`);
+    check(e.box && /抜けた/.test(e.title) && e.stats >= 3 && e.mine && e.res.includes('+' + e.total) && e.gain === e.total, `...its result before the page goes: ${e.title}, ${e.stats - 1} rows of the team, the 功績 +${e.total} (gain ${e.gain}) - ${e.res.replace(/\s+/g, ' ').slice(0, 100)}`);
+    check(e.here && !e.live && !e.net && e.state === 'modal' && !e.toasts.some((x) => /\+\d/.test(x)), `...out of the room at once, the page still there, the game standing (${e.state}), no notice besides (${e.toasts.join(' | ') || 'none'})`);
+    let gone = false; try { await h.until(`G.Coop.players.size < ${n0}`, 15000); gone = true; } catch (err) { /* checked below */ }
+    check(gone, 'the host lets the late one go at once (not after its silence)');
+    await t.eval("document.getElementById('coop-out').click(); 1");
+    let hall = false; try { await t.until("/hall=1/.test(location.search) && !/room=/.test(location.search)", 30000); hall = true; } catch (err) { /* checked below */ }
+    check(hall, "its button: the page comes up in the hall, out of the room");
     await sleep(500);
     check(!h.errs.length && !g.errs.length && !t.errs.length, 'no errors ' + h.errs.concat(g.errs, t.errs).slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }

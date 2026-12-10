@@ -2828,7 +2828,16 @@
     // fall back to an explicit click prompt if the browser refuses the lock
     setTimeout(() => { if (GM.state === 'resuming' && !I.locked) G.ui.clickToResume(); }, 400);
   };
-  GM.abandon = function () { GM.clearRun(); recordRun(); if (G.Meta) G.Meta.award({ end: 'quit' }); GM.leaveRun(); };
+  // giving the run up (the pause menu): its end written as a fall's is - the saved place gone, the record, its 功績 paid (meta.js) - then the
+  // result screen, the world standing still behind it as behind the clear's (ui.js UI.retreat; its buttons go back to the hall or again)
+  GM.abandon = function () {
+    const run = GM.run; if (!run || run._quit) return;
+    run._quit = 1;
+    GM.clearRun(); const rec = recordRun(); if (G.Meta) G.Meta.award({ end: 'quit', shown: 1 });
+    GM.state = 'modal'; I.exitLock(); G.ui.statusOverlay(false); if (G.InvUI && G.InvUI.isOpen()) G.InvUI.close();
+    G.ui.showHud(false); G.ui.bossBar(null); GM.clearScreenFx();
+    G.ui.retreat({ newRecord: rec });
+  };
   // leave for the hall and keep the run: the slot keeps it, and the mid-area snapshot (taken right now) lets 続きから pick up where you stood
   GM.canSuspend = () => !!(GM.run && GM.slot && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.loadRun());
   GM.suspend = function () {

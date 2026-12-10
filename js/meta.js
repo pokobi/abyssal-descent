@@ -350,7 +350,7 @@
   };
 
   // ---------------- the end of a run ----------------
-  // result: { end: 'clear' | 'death' | 'quit', first } -> the breakdown (also kept as M.last for the result screen), or null when nothing is
+  // result: { end: 'clear' | 'death' | 'quit', first, shown (a run given up whose result screen shows the breakdown: no notice of it) } -> the breakdown (also kept as M.last for the result screen), or null when nothing is
   // due (a developer's run, the tutorial, a run already paid). Paid once a run whatever the way it ends (each co-op page pays its own player)
   M.award = function (result) {
     const GM = G.game, run = GM && GM.run, R = G.Run;
@@ -366,7 +366,7 @@
     if (res.total > 0) tx((m) => { m.got += res.total; });
     res.left = M.pts();
     M.last = res;
-    if (o.end === 'quit' && res.total > 0 && G.ui && G.ui.toast) G.ui.toast(`${W.icon} ${W.pt} +${U.fmt(res.total)}`, 'good');
+    if (o.end === 'quit' && !o.shown && res.total > 0 && G.ui && G.ui.toast) G.ui.toast(`${W.icon} ${W.pt} +${U.fmt(res.total)}`, 'good');
     return res;
   };
   // the block of the result screens (the breakdown of this run's award)

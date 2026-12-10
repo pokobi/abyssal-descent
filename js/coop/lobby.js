@@ -115,6 +115,7 @@
   #coop-back .cb-b .btn{min-width:170px;min-height:46px;font-size:16px}
   #coop-back .cb-box.mini{cursor:pointer;padding:22px 34px 20px}
   #coop-back .cb-box.mini .cb-t{font-size:22px}
+  #coop-back .cb-box.out{max-height:100%;overflow-y:auto}
   #coop-back .coop-stats{margin-top:2px}
   #coop-wait{padding:9px 20px !important;border:1px solid #070605 !important;border-radius:2px !important;background:linear-gradient(180deg,rgba(34,30,25,.96),rgba(15,13,10,.97)) !important;box-shadow:var(--frame-thin),0 6px 18px rgba(0,0,0,.6);font-family:var(--serif) !important;color:#ffc6a6 !important;letter-spacing:.06em}
   #coop-msg{border:1px solid #070605 !important;border-radius:2px !important;background:linear-gradient(180deg,rgba(34,30,25,.95),rgba(15,13,10,.96)) !important;box-shadow:var(--frame-thin),0 6px 18px rgba(0,0,0,.6);font-family:var(--serif) !important;letter-spacing:.06em}

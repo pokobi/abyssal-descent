@@ -49,38 +49,15 @@
     R2['setup_' + kind](c);
   };
 
-  // ---------------- roadside merchant before a boss: talk to buy; what guards you (鎧板, 鉄皮の薬, 透明薬, 清めの水: one or two of each) and two throwables ----------------
-  // (the healing on the road is the basin beside it: R2.buildBasin)
+  // ---------------- the stone machine before a guardian: its wares set out on three stands beside it ----------------
+  // (two of the four wares that guard you and a throwable, bought at the stands as the mini shop's are: areas.js AR.spawnRoadShop.
+  // The healing on the road is the basin beside it: R2.buildBasin)
   R2.setupRoadMerchant = function () {
     const w = G.world;
     if (w.road) R2.buildBasin(w);
     if (!w.roadMerchant) return;
-    // (the stock is drawn from the run's seed and the area, and what is left of it kept with the run - GM.run.road, saved at the area's
-    // entry and midway: a page loaded again finds the same wares, as many as were left)
-    const rng = new G.RNG((GM.seed ^ U.hashStr('road' + GM.area)) >>> 0);
-    const guard = G.ITEMS.filter((x) => x.sub === 'guard');
-    const gren = rng.shuffle(G.ITEMS.filter((x) => x.cat === 'grenade' && x.rarity !== 'legendary')).slice(0, 2); // (no legendary one: 災いの小瓶 is found, or bought at a shop by its rarity)
-    const stock = [...guard.map((it) => ({ it, n: rng.int(1, 2) })), ...gren.map((it) => ({ it, n: 1 }))].map((s) => Object.assign(s, { price: GM.price(s.it.price * 1.15) }));
-    if (G.Run.revivesAllowed() && rng.next() < 0.08) stock.push({ revive: true, n: 1, price: Math.round(GM.revivePrice() * 1.15 / 10) * 10 });
-    const sync = () => { const R = GM.run && GM.run.road; if (R && R.a === GM.area && Array.isArray(R.n) && R.n.length === stock.length) stock.forEach((s, i) => { s.n = R.n[i] | 0; }); };
-    const sold = () => { if (GM.run) GM.run.road = { a: GM.area, n: stock.map((s) => s.n) }; };
     if (w.stoneVendor && !w._vendSign) { w._vendSign = true; const sp = w.stoneVendor.pos; G.Props.label(w, '🗿 交換石機', sp.x, sp.y + 2.6, sp.z, Math.PI / 2, 3.4, { color: '#d8ffd0' }); }
-    // the ancient stone machine: drop coins in, wares roll out (no one tends it)
-    const stoneNpc = (def, pos, ev) => w.interactables.push({ type: 'npc', ev, pos: w.stoneVendor.pos.clone(), model: null, used: false });
-    (w.stoneVendor ? stoneNpc : npc)(G.ENEMY_BY_ID.shaman_normal, w.roadMerchant, {
-      id: 'roadshop', npc: w.stoneVendor ? '古の交換石機' : '道端の薬売り', icon: w.stoneVendor ? '🗿' : '🧳', repeat: true,
-      get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 守りの品は揃えておきな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
-      opts: () => {
-        sync();
-        const out = stock.filter((s) => s.n > 0).map((s) => {
-          if (s.revive) return { icon: GM.REVIVE.icon, label: `${GM.REVIVE.name}（${fmt(s.price)}🪙）`, sub: GM.REVIVE.desc, disabled: coins() < s.price, run: () => { pay(s.price); s.n--; sold(); P.revives++; G.ui.toast('🪔 魂の灯火が1つ灯った', 'good'); return { reopen: true }; } };
-          const S = null;
-          const full = !P.canAddItem(s.it.id);
-          return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '　インベントリが満杯' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; sold(); P.addItem(s.it.id, 1); return { reopen: true }; } };
-        });
-        return out;
-      },
-    }, '#ffc080');
+    G.Areas.spawnRoadShop();
     // (said once the area's banner has gone by; the basin named only while it holds water - a page loaded again on a road where it was drunk)
     setTimeout(() => {
       if (G.world !== w || GM.stage !== 'boss' || GM.bossEngaged) return;
@@ -108,6 +85,7 @@
     g.add(new THREE.Mesh(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28), w.mats.block));
     for (const [r, y, tb] of [[0.3, 0.55, 0.028], [0.66, 0.8, 0.022], [0.53, 0.1, 0.03]]) { const band = new THREE.Mesh(new THREE.TorusGeometry(r, tb, 6, 32), w.mats.trim); band.rotation.x = Math.PI / 2; band.position.y = y; g.add(band); }
     g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    g.userData.shopPiece = true; // (what stands in the place kept, not the room: tests/geom_audit.js 'mini')
     const water = new THREE.Mesh(new THREE.CircleGeometry(0.58, 32), new THREE.MeshStandardMaterial({ color: 0x04080a, emissive: 0x100b05, roughness: 0.06, metalness: 0.2, envMapIntensity: 0.8, transparent: true, opacity: 0.94, depthWrite: false }));
     water.rotation.x = -Math.PI / 2; water.position.y = 0.86; g.add(water);
     w.group.add(g);

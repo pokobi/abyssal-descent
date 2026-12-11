@@ -1,7 +1,7 @@
 'use strict';
 // The healing basin by a guardian's road (rooms2.js R2.buildBasin): it stands on every guardian's road (w.road) and nowhere else (not
-// by the stall after a cleared area); level floor, nothing standing in it, clear of the stone machine; the stone machine's menu has no
-// healing in it any more (nor the peddler's line); looked at, it says what it gives and costs as the merchant hall's fountain does
+// by the stall after a cleared area); level floor, nothing standing in it, clear of the stone machine; the stone machine's wares on their
+// three stands (areas.js AR.spawnRoadShop) have no healing among them, and it has no menu any more; looked at, it says what it gives and costs as the merchant hall's fountain does
 // (GM.FOUNTAIN: 30% of max HP, 120 + 8 x the area with the shop's prices), and the interact key drinks; not with the HP full, not
 // without the coins; once a road (GM.run.treated), drawn down with its light out after; kept by a save midway and by the area
 // entered again (a page loaded again finds it dry); a new road has its own.
@@ -45,12 +45,12 @@ const PORT = +process.env.COOP_PORT || 9935;
     check(r.fl.every((y) => Math.abs(y) < 0.04) && r.own === 1 && r.others === 0, `on level floor (${r.fl.join(' ')}), its own collider, nothing else standing in it (${r.others})`);
     check(r.sv > 2.6, `clear of the stone machine (${r.sv.toFixed(1)} m)`);
 
-    // ---- the stone machine's menu: no healing in it
-    r = await J(`const it = G.world.interactables.find((i) => i.type === 'npc' && i.ev && i.ev.id === 'roadshop'); if (!it) return { none: 1 }; const o = it.ev.opts();
-      return { labels: o.map((x) => x.label + ' ' + (x.sub || '')), text: it.ev.text };`);
-    check(!r.none && r.labels.length > 0 && !r.labels.some((l) => /癒し|手当て|回復/.test(l)), `the stone machine's menu: ${r.labels.length} wares, no healing (${r.labels.map((l) => l.split('（')[0]).join(' / ')})`);
-    r = await J(`return { treat: G.Rooms2.TREAT === undefined, peddler: !/傷も診て/.test(String(G.Rooms2.setupRoadMerchant)) };`);
-    check(r.treat && r.peddler, 'R2.TREAT gone, the peddler\'s line without the treatment');
+    // ---- the stone machine's wares: on its three stands, no healing among them; no menu
+    r = await J(`const S = G.game.shop, menu = G.world.interactables.some((i) => i.type === 'npc' && i.ev && i.ev.id === 'roadshop');
+      return { road: !!(S && S.road), labels: S ? S.offers.map((o) => o.obj.name + ' ' + (o.obj.desc || '')) : [], menu };`);
+    check(r.road && r.labels.length === 3 && !r.labels.some((l) => /癒し|手当て|回復/.test(l)) && !r.menu, `the stone machine's stands: ${r.labels.length} wares, no healing, no menu (${r.labels.map((l) => l.split(' ')[0]).join(' / ')})`);
+    r = await J(`return { treat: G.Rooms2.TREAT === undefined };`);
+    check(r.treat, 'R2.TREAT gone');
 
     // ---- looked at: the panel as the fountain's
     await p.eval('play(); G.player.hp = 30; G.game.run.coins = 5000; G.game.run.treated = null; face(2.0); 1');

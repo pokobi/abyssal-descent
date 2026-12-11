@@ -260,14 +260,56 @@
     }
     set(out);
   };
+  // ---------------- the stone machine's wares on a guardian's road ----------------
+  // Three stands by the stone machine (the places the road laid: fieldgen.js, w.miniSlots), set out as the mini shop's and bought as
+  // its are (one of each; in co-op one for everyone, coop/shop.js), there from the moment the road is entered. What is on them is the
+  // run's seed and the area's: two of the four wares that guard you (鎧板, 鉄皮の薬, 透明薬, 清めの水: G.ITEMS sub 'guard') and a
+  // throwable (no legendary one: 災いの小瓶 is found, or bought at a shop by its rarity); now and then (8%, where the lanterns are
+  // allowed) a soul lantern in the throwable's place. Each at the merchant's price and 15% on (AR.miniPrice).
+  // What is sold out is kept with the run (GM.run.road = { a: area, s: [1 / 0 a stand] }: written as a save is taken, midsave.js, and
+  // put back by AR.roadSync), so a page loaded again finds the same wares and the same stands empty. (A save from before the stands
+  // has { a, n: [what was left] } there: not read, the stands are set out full.)
+  AR.ROAD_MUL = 1.15;
+  AR.miniPrice = (kind, obj, road) => (kind === 'revive' ? Math.round(GM.revivePrice() * (road ? AR.ROAD_MUL : 1.1) / 10) * 10 : road ? GM.price(obj.price * AR.ROAD_MUL) : GM.offerPrice(kind, obj));
+  AR.roadStock = function () {
+    const rng = new G.RNG((GM.seed ^ U.hashStr('road' + GM.area)) >>> 0);
+    const guard = rng.shuffle(G.ITEMS.filter((x) => x.sub === 'guard')).slice(0, 2);
+    const gren = rng.pick(G.ITEMS.filter((x) => x.cat === 'grenade' && x.rarity !== 'legendary'));
+    const out = guard.concat([gren]).map((obj) => ({ kind: 'item', obj }));
+    if (G.Run.revivesAllowed() && rng.next() < 0.08) out[2] = { kind: 'revive', obj: GM.REVIVE };
+    return out;
+  };
+  const roadSold = () => { const R = GM.run && GM.run.road; return R && R.a === GM.area && Array.isArray(R.s) ? R.s : null; };
+  AR.roadKeep = function () { const S = GM.shop; if (S && S.road && GM.run) GM.run.road = { a: GM.area, s: S.offers.map((o) => (o.sold ? 1 : 0)) }; };
+  // (the stands as the run has them: a save taken midway put back after the road was set out - midsave.js applyBoss)
+  AR.roadSync = function () {
+    const S = GM.shop, s = roadSold(); if (!S || !S.road || !s) return;
+    S.offers.forEach((o, i) => { if (s[i] && !o.sold) { o.sold = true; if (o.mesh) o.mesh.visible = false; } });
+  };
+  AR.spawnRoadShop = function () {
+    const w = G.world;
+    if (!w || !w.road || !w.miniSlots || w.miniSlots.length < 3) return;
+    AR.spawnMiniShop('road', null, true);
+  };
   AR.spawnMiniShop = function (roadside, preset, quiet) {
     const w = G.world;
     if (!w.miniSlots || GM.shop) return;
+    const road = roadside === 'road' && !!w.road;
     if (!w.road) AR.miniPlace(w); // (the post-clear stall: by the north gates, never buried; a guardian's road keeps the places it laid)
     if (preset) {
       // restore a mini shop exactly as it was
-      GM.shop = { offers: preset, rerolls: 0, w, mini: true };
+      GM.shop = { offers: preset, rerolls: 0, w, mini: true, road };
       for (const o of preset) { buildStand(w, o.slot.x, o.slot.z, (o.slot.y || 1.15) - 1.15); GM.buildPedestal(o, w); if (o.sold) o.mesh.visible = false; }
+      return;
+    }
+    if (road) {
+      const S = GM.shop = { offers: [], rerolls: 0, w, mini: true, road: true }, sold = roadSold();
+      AR.roadStock().forEach((o, i) => {
+        const slot = w.miniSlots[i];
+        buildStand(w, slot.x, slot.z, (slot.y || 1.15) - 1.15);
+        S.offers.push({ kind: o.kind, obj: o.obj, price: AR.miniPrice(o.kind, o.obj, true), sold: !!(sold && sold[i]), slot });
+      });
+      for (const o of S.offers) { GM.buildPedestal(o, w); if (o.sold) o.mesh.visible = false; }
       return;
     }
     const S = GM.shop = { offers: [], rerolls: 0, w, mini: true };
@@ -299,6 +341,7 @@
     const b = new THREE.Mesh(G.Props.PG.box, w.mats.block); b.scale.set(0.8, 0.8, 0.8); b.position.y = 0.65; g.add(b);
     const c = new THREE.Mesh(G.Props.PG.box, w.mats.trim); c.scale.set(1.0, 0.1, 1.0); c.position.y = 1.1; g.add(c);
     g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    g.userData.shopPiece = true; // (the stall's own, not the room's: tests/geom_audit.js 'mini')
     w.group.add(g);
   }
 

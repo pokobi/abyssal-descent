@@ -55,6 +55,7 @@ const T = {
   wallaim: ['tests/wallaim_test.js'],
   basin: ['tests/basin_test.js'],
   lowhp: ['tests/lowhp_test.js'],
+  roadshop: ['tests/roadshop_test.js'], coop_roadshop: ['tests/coop/roadshop_test.js'],
   survive: ['tests/survive_test.js'], coop_survive: ['tests/coop/survive_coop_test.js'], coop_ritual_sync: ['tests/coop/ritual_sync_test.js'], coop_ritual_down: ['tests/coop/ritual_down_test.js'],
   bossabyss: ['tests/bossabyss_test.js'],
   shrine: ['tests/shrine_test.js'],

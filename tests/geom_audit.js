@@ -31,8 +31,11 @@ function audit(o) {
   // (characters are not the world: a monster's or a room keeper's body is pushed against, not stood on; its meshes are left out)
   const bodies = new Set(); for (const e of (G.enemies && G.enemies.list) || []) if (e.model && e.model.group) bodies.add(e.model.group);
   const inBody = (ob) => { for (let o = ob; o; o = o.parent) if (bodies.has(o)) return true; return false; };
+  // (looking at the stall's places: the stall's own stands and wares and the basin in the place kept are not the room - a guardian's road sets them out
+  // as it is entered, areas.js AR.spawnRoadShop, rooms2.js R2.buildBasin)
+  const inShop = (ob) => { if (o.only !== 'mini') return false; for (let q = ob; q; q = q.parent) if (q.userData && q.userData.shopPiece) return true; return false; };
   w.group.traverseVisible((ob) => {
-    if (!ob.isMesh || ob.isSkinnedMesh || (ob.userData && ob.userData.noAudit) || inBody(ob)) return;
+    if (!ob.isMesh || ob.isSkinnedMesh || (ob.userData && ob.userData.noAudit) || inBody(ob) || inShop(ob)) return;
     const g = ob.geometry; if (!g || !g.attributes.position) return;
     const pos = g.attributes.position, idx = g.index;
     const mats = Array.isArray(ob.material) ? ob.material : [ob.material];
@@ -150,7 +153,7 @@ function audit(o) {
   // each takes (up to above the head) nor in front of it where you stand
   if (o.only === 'mini') {
     const d0 = (w.miniSlots || []).map((q) => [q.x, q.z]);
-    G.Areas.miniPlace(w);
+    if (!w.road) G.Areas.miniPlace(w); // (a guardian's road keeps the places it laid, as the game does: areas.js AR.spawnMiniShop)
     const pieces = (w.miniSlots || []).map((q, k) => ({ k: 'stand' + (k + 1), x: q.x, z: q.z, f: q.y - 1.15 })).concat(w.miniHeal ? [{ k: 'bare', x: w.miniHeal.x, z: w.miniHeal.z, f: w.miniHeal.y }] : []);
     const out = [];
     for (const q of pieces) {

@@ -392,8 +392,14 @@
     for (const sx of [-1, 1]) { w.solid('trim', cx + sx * gate - 0.7, 0, gz0 - 0.4, cx + sx * gate + 0.7, 7, gz1 + 0.4, { uv: 2 }); P().skull(w, cx + sx * gate, 7.2, gz1, 0, 1.6); w.addLight(cx + sx * gate, 7.6, gz1 + 1, { flame: 0.3, intensity: 7, range: 11, color: '#ff7a40', prio: 1.2 }); }
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
-    return { nz: gz1 + (D - gz1) * 0.45, side: -1, nx: cx - hw - 2.4 };
+    const nz = gz1 + (D - gz1) * 0.45;
+    return { nz, side: -1, nx: cx - hw - 2.4, stands: F.edgeStands(cx, hw, nz) };
   }
+  // the three stands of the stone machine's wares on an open road (its nook beside the road, the machine facing it): a row along the
+  // road's left edge, a metre in from it, across from the machine - the middle one level with it; the basin beyond the last, the rest
+  // of the road clear (the road's own dressing - lamps, braziers, pillars - is kept out of the nook's stretch). Returned by each road
+  // as nook.stands, laid as w.miniSlots by LG.boss
+  F.edgeStands = (cx, hw, nz) => [-2.6, 0, 2.6].map((dz) => [cx - hw + 1.0, nz + dz]);
   function roadHall(w, rng, W, AD, D, ruined) {
     const cx = W / 2, gz0 = AD, gz1 = AD + 3, hw = 7, HC = 13;
     w.solid('floor', 0, -1, gz1, W, 0, D, { uv: 2 });
@@ -435,7 +441,9 @@
     });
     w.slideDoor = door;
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2, pc: null, slide: door };
-    return { nz, side: -1, nx: cx - hw - 3 };
+    // (stands: the three stands of the stone machine's wares, a row across the alcove's south end - the machine at its middle, the
+    // basin at its north end; room to stand between them and the machine, the corridor and its dressing untouched)
+    return { nz, side: -1, nx: cx - hw - 3, stands: [-5, -3, -1].map((dx) => [cx - hw + dx, nz - 3.9]) };
   }
   // the door: slides sideways into the wall when you approach (before the fight), back shut once you're in
   F.tickDoor = function (dt) {
@@ -498,7 +506,7 @@
     const vx = nook.nx, vz = nook.nz;
     w.stoneVendor = F.stoneVendor(w, vx - 0.6, vz, 0, 1);
     w.roadMerchant = w.stoneVendor.pos.clone().setY(0);
-    w.miniSlots = [];
+    w.miniSlots = (nook.stands || []).map(([x, z]) => ({ x, y: 1.15, z, face: 1 })); // (the stone machine's wares: rooms2.js R2.setupRoadMerchant)
     w.miniHeal = V(vx + 1.6, 0, vz + 4.2);
     w.road = { z0: AD + 7, z1: D - 4 };
     w.npcSpots = [];
@@ -581,7 +589,7 @@
     const vx = nook.nx, vz = nook.nz;
     w.stoneVendor = F.stoneVendor(w, vx - 0.6, vz, 0, 1);
     w.roadMerchant = w.stoneVendor.pos.clone().setY(0);
-    w.miniSlots = [];
+    w.miniSlots = (nook.stands || []).map(([x, z]) => ({ x, y: 1.15, z, face: 1 })); // (the stone machine's wares: rooms2.js R2.setupRoadMerchant)
     w.miniHeal = V(vx + 1.6, 0, vz + 4.2);
     w.road = { z0: AD + 7, z1: D - 4 };
     w.npcSpots = [];

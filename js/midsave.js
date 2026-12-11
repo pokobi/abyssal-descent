@@ -52,6 +52,7 @@
   MS.objByKind = objByKind;
   MS.snapshot = function () {
     const w = G.world;
+    if (G.Areas.roadKeep) G.Areas.roadKeep(); // (the stands of a guardian's road sold out, kept with the run: areas.js)
     const S = { area: GM.area, kind: GM.stage, t: Date.now(), run: GM.run, route: GM.route };
     S.player = Object.assign(GM.playerSnap(), {
       pos: vec(P.pos), yaw: r2(P.yaw), pitch: r2(P.pitch),
@@ -193,6 +194,7 @@
   function applyBoss(S) {
     const w = G.world;
     restoreChests(S); restorePickups(S);
+    if (G.Areas.roadSync) G.Areas.roadSync(); // (the road's stands as the run has them: GM.run is back now, the road was set out before it)
     if (S.cleared) {
       // guardian already slain: stand in the courtyard with the exits open
       GM.bossEngaged = true; GM.areaCleared = true; GM.bossStartT = 0; GM.dreadLifted = false;

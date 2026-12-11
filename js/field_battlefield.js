@@ -333,7 +333,7 @@
     }
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
-    return { nz, side: -1, nx };
+    return { nz, side: -1, nx, stands: F.edgeStands(cx, hw, nz) };
   }
   F.SHELL.battlefield = {
     outdoor: true, wallH: 3.2, road: roadBattle,

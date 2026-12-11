@@ -143,7 +143,7 @@
     }
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
-    return { nz, side: -1, nx: cx - hw - 2.4 };
+    return { nz, side: -1, nx: cx - hw - 2.4, stands: F.edgeStands(cx, hw, nz) };
   }
   F.SHELL.hamlet = {
     outdoor: true, wallH: 3.2, road: roadHamlet,
@@ -326,7 +326,7 @@
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
     skyline(w, rng, W, D);
-    return { nz, side: -1, nx: cx - hw - 2.4 };
+    return { nz, side: -1, nx: cx - hw - 2.4, stands: F.edgeStands(cx, hw, nz) };
   }
   // the parapets along the bridge's deck (par[x]: the z of each 1.8 m stretch that stands, 0.45 thick, 1 m high, the boxes the field laid):
   // the narrow slots between neighbours filled (one wall, as it was built), a coping of long stones along the top, weathered to a low

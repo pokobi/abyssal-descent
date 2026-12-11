@@ -2371,6 +2371,7 @@
     const ring = new THREE.Mesh(onRack ? new THREE.PlaneGeometry(0.62, 0.035) : new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: rc, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     if (onRack) ring.position.set(0, -0.27, -0.3); else { ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; }
     g.add(ring);
+    g.userData.shopPiece = true; // (a stall's own, not the room's: tests/geom_audit.js 'mini')
     w.group.add(g);
     o.mesh = g; o.disp = disp; o.tag = tag;
     if (o.free) buildFreeHighlight(o, g, disp);

@@ -6,8 +6,9 @@
 //    holds the stand for them while they choose (a forge, a tome, a weapon to trade in), and the stand is then sold (mss) or let go (msr). Nobody pays before
 //    the host has said yes, so one who comes second never loses a coin.
 //  - what a ware costs is each player's own, by their own boons (the price is worked out on each screen).
-//  - the merchant hall (an area of its own) stays each one's own: only the stall built by G.Areas.spawnMiniShop is shared. The roadside merchant and the ancient
-//    stone machine on a guardian's road are an event of their own (rooms2.js): not shared here.
+//  - the merchant hall (an area of its own) stays each one's own: only the stall built by G.Areas.spawnMiniShop is shared. The stone machine's three stands on a
+//    guardian's road (G.Areas.spawnRoadShop: there from the moment the road is entered, no post-clear stall on a road) are such a stall too, shared the same
+//    way (rd: their prices are the road's, G.Areas.miniPrice).
 (function () {
   const K = G.Coop;
   const U = G.U;
@@ -29,7 +30,7 @@
       const S = GM.shop, w = G.world;
       if (!isMine(S) || !w || !w.miniSlots) return null;
       return {
-        t: 'msh', a: GM.area, q: quiet ? 1 : 0, rs: S._rs ? 1 : 0,
+        t: 'msh', a: GM.area, q: quiet ? 1 : 0, rs: S._rs ? 1 : 0, rd: S.road ? 1 : 0,
         // (the third place held a forge level once: always 0 now, kept so the message keeps its shape)
         o: S.offers.map((o) => [o.kind, o.obj.id, 0, w.miniSlots.indexOf(o.slot), r2(o.slot.x), r2(o.slot.y), r2(o.slot.z), o.sold ? 1 : 0]),
       };
@@ -57,11 +58,10 @@
       const preset = m.o.map(([kind, id, , si, , , , sold]) => {
         const obj = G.MidSave.objByKind(kind, id), slot = w.miniSlots[si];
         if (!obj || !slot) return null;
-        const price = kind === 'revive' ? Math.round(GM.revivePrice() * 1.1 / 10) * 10 : GM.offerPrice(kind, obj);
-        return { kind, obj, price, sold: !!sold, slot };
+        return { kind, obj, price: AR.miniPrice(kind, obj, !!m.rd), sold: !!sold, slot };
       });
       if (preset.some((o) => !o)) { console.error('coop: a ware of the mini shop is unknown here', m.o); return false; }
-      AR.spawnMiniShop(false, preset, true);
+      AR.spawnMiniShop(m.rd ? 'road' : false, preset, true);
       if (!GM.shop) return false;
       GM.shop._msA = m.a;
       if (m.q) return true;
@@ -81,7 +81,7 @@
       }
       if (GM.shop) return;
       if (have && have.a === GM.area) build(have);
-      K.send({ t: 'mshq', a: GM.area, mk: roadside ? 1 : 0 }); // (the stall as it stands now; mk: a stall asked for from the dev menu)
+      K.send({ t: 'mshq', a: GM.area, mk: roadside === true ? 1 : 0 }); // (the stall as it stands now; mk: a stall asked for from the dev menu)
     };
     K.handlers.msh = function (m) {
       if (K.role === 'host') return;
@@ -175,6 +175,10 @@
       const S = cur(m.a); if (!S || m.by === K.id) return;
       markSold(S.offers[m.i], m.by, false);
     };
+
+    // the road's stands put back as a save midway had them (the host's: midsave.js): every screen told
+    const rsy = AR.roadSync;
+    AR.roadSync = function () { const r = rsy.apply(AR, arguments); if (K.live && K.role === 'host') { const s = snap(true); if (s) K.send(s); } return r; };
 
     // a newcomer is sent the stall as it stands; one who leaves lets go of a stand it held
     const cu = K.catchUp;

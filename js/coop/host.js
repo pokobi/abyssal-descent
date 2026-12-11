@@ -650,8 +650,15 @@
       let text = '', sub = '', prog = null, segs = null;
       try { text = O.text ? O.text() : ''; sub = !O.done && O.sub ? O.sub() : ''; segs = O.segs ? O.segs().map((x) => ({ w: x.w, k: r2(x.k), cur: x.cur ? 1 : 0, ticks: x.ticks || 0 })) : null; prog = O.segs ? null : O.progress ? O.progress() : null; } catch (e) { return null; }
       const al = O.altars ? O.altars.map((a) => [r2(a.p), a.done ? 1 : 0]) : null;
-      // (sv: a survival fight's clock, the time run and the time to run - a guest runs it on by its own clock between these, client.js)
-      const sv = O.kind === 'survive' && O.dur > 0 ? [r2(O.t || 0), r2(O.dur)] : undefined;
+      // (sv: a survival fight's clock - the time run, the time to run, and how fast it has been going against the wall's clock over the last
+      // second or so: the game's time runs slower than the wall's when the frames come slowly. A guest runs it on from these, client.js)
+      let sv;
+      if (O.kind === 'survive' && O.dur > 0) {
+        const now = performance.now(), t = O.t || 0, R = K._svR && K._svR.O === O ? K._svR : (K._svR = { O, t, at: now, rate: 1 });
+        if (now - R.at >= 1000) { const r = (t - R.t) / ((now - R.at) / 1000); if (r >= 0 && r <= 1.5) R.rate = r; R.t = t; R.at = now; }
+        else if (t < R.t) { R.t = t; R.at = now; } // (set back: measured afresh)
+        sv = [r2(t), r2(O.dur), r2(R.rate)];
+      }
       return { t: 'o', x: text, s: sub, p: prog, ic: O.icon, sg: segs, al, rs: E.restSet(true) ? 1 : 0, sv };
     }
     K.objSnap = objSnap;

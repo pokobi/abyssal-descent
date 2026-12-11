@@ -77,17 +77,21 @@ const LEFT = `new Promise((res) => requestAnimationFrame((t1) => requestAnimatio
     await g.until('G.game.objective.dur > 100', 5000).catch(() => {});
 
     // ---------------- 2. the time left, the host's ----------------
+    // (a reading is the clock as the page's last frame left it: on a busy machine a page's frame can take 150 ms and more - a reading
+    // taken in or next to such a frame says how slowly the page draws, not how far the clocks are apart. Those are set aside and more
+    // taken, up to three times as many; at least n count, or the test says how many it could not use)
     const drift = async (n, what) => {
-      const ds = [];
-      for (let i = 0; i < n; i++) {
+      const ds = []; let slow = 0;
+      for (let i = 0; i < n * 3 && ds.length < n; i++) {
         const a = await rd(h), b = await rd(g), c = await rd(h);
         // (the host's time left at the moment the guest's was read: between its two readings, by the wall's clock)
         const hl = a.left + (c.left - a.left) * ((b.at - a.at) / Math.max(1, c.at - a.at));
+        if (Math.max(a.gap, b.gap, c.gap) > 120 || c.at - a.at > 600) { slow++; console.log(`      (a reading set aside: frames host ${a.gap} / ${c.gap} ms, guest ${b.gap} ms, ${c.at - a.at} ms to read; ${(b.left - hl).toFixed(2)} s apart)`); await sleep(250); continue; }
         ds.push(b.left - hl); if (Math.abs(b.left - hl) > 0.3) console.log(`      (a sample ${(b.left - hl).toFixed(2)} s off: the frames then - host ${a.gap} / ${c.gap} ms, guest ${b.gap} ms)`);
         await sleep(250);
       }
-      const mx = Math.max(...ds.map(Math.abs));
-      check(mx < 0.5, `${what}: the guest's time left is the host's within half a second (largest ${mx.toFixed(3)} s; ${ds.map((d) => d.toFixed(2)).join(' ')})`);
+      const mx = ds.length ? Math.max(...ds.map(Math.abs)) : 99;
+      check(ds.length >= n && mx < 0.5, `${what}: the guest's time left is the host's within half a second (largest ${mx.toFixed(3)} s of ${ds.length}, ${slow} set aside; ${ds.map((d) => d.toFixed(2)).join(' ')})`);
       return mx;
     };
     await sleep(1500);
@@ -135,10 +139,10 @@ const LEFT = `new Promise((res) => requestAnimationFrame((t1) => requestAnimatio
     // ---------------- 6. the end ----------------
     const e0 = (await rd(g)).ends;
     await h.eval('G.game.objective.t = G.game.objective.dur - 0.4; 1');
-    await g.until('G.game.areaCleared', 10000).catch(() => {});
-    await g.frames(2);
+    // (looked for as it comes: the words stay 1.6 s of the wall's clock)
+    const sawDone = await g.until("document.getElementById('surv-clock').classList.contains('done')", 10000).then(() => true, () => false);
     gr = await rd(g);
-    check(gr.done && gr.ends === e0 + 1, `the end: 生き延びた on the guest (${JSON.stringify([gr.done, gr.ends])})`);
+    check(sawDone && gr.ends === e0 + 1, `the end: 生き延びた on the guest (${JSON.stringify([sawDone, gr.ends])})`);
     await sleep(2500);
     gr = await rd(g);
     check(!gr.on && !gr.done, 'then the guest\'s clock goes');

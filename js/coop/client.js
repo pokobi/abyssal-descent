@@ -453,27 +453,28 @@
       }
     };
     // ---------------- a survival fight's clock, seen from here ----------------
-    // The host keeps it (game.js: O.t runs to O.dur, then the area clears; host.js objSnap sv, a word each beat of 0.4 s). Its word comes
-    // half the way's time late (the host's last measured round trip). Between words the host's clock is carried on from its last word by
-    // the wall's clock at the pace the host's has been going (its game time can go slower than the wall's when its frames come slowly),
-    // and no further than 1.5 s past the word (a host that has stopped - paused, its page put away - holds the clock here too). That is
-    // the clock shown (survclock.js, with its ticks) - not this page's own game time, which runs slow while its frames do (a page just
-    // come in) - only never set back by a little (a word a hair behind what is shown: it waits for the host's to catch up, the seconds do
-    // not jump back and forth). Only the host's word of the clear ends it.
+    // The host keeps it (game.js: O.t runs to O.dur, then the area clears; host.js objSnap sv, a word each beat of 0.4 s, with the pace its
+    // clock has been going against the wall's - slower when its frames come slowly). A word is taken as said half the way's time ago (the
+    // host's last measured round trip, at most 0.15 s: on a page whose frames come slowly the round trip counts its frames' waits too).
+    // Between words the host's clock is carried on from its last word by the wall's clock at the host's pace, no further than 1.2 s past
+    // it (a host that has stopped - paused, its page put away - holds the clock here too). That is the clock shown (survclock.js, with its
+    // ticks) - not this page's own game time, which runs slow while its frames do - only never set back by a little (a word a hair behind
+    // what is shown: it waits for the host's to catch up, the seconds do not jump back and forth).
+    // The first word of a fight is not shown: the one that comes with the area (its build, or a page coming in mid-fight) was taken
+    // before the area was built here, seconds ago perhaps. The clock is shown from the next word, a beat later, taken at once.
+    // Only the host's word of the clear ends it.
     function survWord(O, sv) {
-      const dur = +sv[1], hp = K.players.get(0), t = +sv[0] + ((hp && hp.rtt) || 0) / 2000, now = performance.now();
+      const dur = +sv[1], hp = K.players.get(0), t = +sv[0] + Math.min(0.15, ((hp && hp.rtt) || 0) / 2000), rate = sv[2] >= 0 && sv[2] <= 1.5 ? +sv[2] : 1;
       if (!(dur > 0) || !isFinite(t)) return;
       const w = O._svW;
-      if (w && now - w.at > 150) { const r = (t - w.t) / ((now - w.at) / 1000); w.rate = r >= 0 && r < 2 ? U.clamp(w.rate * 0.5 + r * 0.5, 0.2, 1.25) : w.rate; }
-      O._svW = { t, at: now, rate: w ? w.rate : 1 };
+      O._svW = { t, at: performance.now(), rate, n: w ? w.n + 1 : 1 };
       O.dur = dur;
-      if (!w || Math.abs(O.t - t) > 0.6) O.t = t;
-      O.t = Math.min(O.t, O.dur);
+      if (O._svW.n === 2 || (O._svW.n > 2 && Math.abs(O.t - t) > 0.6)) O.t = Math.min(t, O.dur);
     }
     function guestSurvive(dt) {
       const O = GM.objective, w = O && O._svW;
-      if (!w || O.kind !== 'survive' || GM.areaCleared || !['combat', 'elite', 'cursed', 'vault'].includes(GM.stage)) return;
-      const want = Math.min(O.dur, w.t + w.rate * Math.min(1.5, (performance.now() - w.at) / 1000));
+      if (!w || w.n < 2 || O.kind !== 'survive' || GM.areaCleared || !['combat', 'elite', 'cursed', 'vault'].includes(GM.stage)) return;
+      const want = Math.min(O.dur, w.t + w.rate * Math.min(1.2, (performance.now() - w.at) / 1000));
       if (want >= O.t || O.t - want > 0.3) O.t = U.clamp(want, 0, O.dur);
     }
     // ---------------- the ritual, seen from here ----------------

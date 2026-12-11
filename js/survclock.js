@@ -8,9 +8,11 @@
 (function () {
   const SC = (G.SurvClock = {});
   const STAGES = new Set(['combat', 'elite', 'cursed', 'vault']);
-  const DONE_T = 1.6; // (s the words 生き延びた stay)
+  // (s the words 生き延びた stay: by the wall's clock, as their fading runs - css svDone. By the game's, a page whose frames stall and
+  // whose world is then carried on in steps of a second, core.js, had them gone before they were drawn)
+  const DONE_T = 1.6;
   let el = null, numEl = null, barEl = null;
-  let O0 = null, lastSec = -1, tickSec = 99, doneT = 0, beat = 0, wasLive = false;
+  let O0 = null, lastSec = -1, tickSec = 99, doneAt = 0, beat = 0, wasLive = false;
   // (tests: the element as made, the ticks played - the second and the game's time - and the clears seen)
   SC.stat = { made: 0, ticks: [], ends: 0 };
   const sStyle = (e, k, v) => { const c = e._s || (e._s = {}); if (c[k] !== v) { c[k] = v; e.style[k] = v; } };
@@ -27,20 +29,20 @@
   SC.el = () => el;
   function hide() {
     if (el) { sClass(el, 'on', false); sClass(el, 'done', false); }
-    wasLive = false; doneT = 0;
+    wasLive = false; doneAt = 0;
   }
   SC.update = function (dt) {
     const GM = G.game, O = GM && GM.objective;
     const ok = !!(O && O.kind === 'survive' && O.dur > 0 && GM.run && STAGES.has(GM.stage));
     if (!ok) { if (el) hide(); O0 = null; return; }
-    if (O !== O0) { O0 = O; lastSec = -1; tickSec = 99; doneT = 0; wasLive = false; }
+    if (O !== O0) { O0 = O; lastSec = -1; tickSec = 99; doneAt = 0; wasLive = false; }
     const cleared = !!(O.done || GM.areaCleared);
     if (cleared) {
       // (only a clock that was seen running ends with the words: an area come back to already cleared shows nothing)
       if (!wasLive) { if (el) hide(); return; }
-      if (doneT === 0) { doneT = DONE_T; SC.stat.ends++; sClass(el, 'done', true); sClass(el, 'warn', false); sClass(el, 'urgent', false); sClass(el, 'b0', false); sClass(el, 'b1', false); sStyle(barEl, 'transform', 'scaleX(0)'); }
-      doneT -= dt;
-      if (doneT <= 0) { sClass(el, 'on', false); sClass(el, 'done', false); wasLive = false; doneT = 0; }
+      const now = performance.now();
+      if (doneAt === 0) { doneAt = now + DONE_T * 1000; SC.stat.ends++; sClass(el, 'done', true); sClass(el, 'warn', false); sClass(el, 'urgent', false); sClass(el, 'b0', false); sClass(el, 'b1', false); sStyle(barEl, 'transform', 'scaleX(0)'); }
+      if (now >= doneAt) { sClass(el, 'on', false); sClass(el, 'done', false); wasLive = false; doneAt = 0; }
       return;
     }
     // (not before its clock has begun: a page shown another's fight waits for the first word of it)

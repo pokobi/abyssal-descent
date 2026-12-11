@@ -32,7 +32,9 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await p.eval(`G.save.data.settings.volume = 0; G.save.data.settings.bgm = 0; G.save.data.settings.askTutorial = false; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.bgm && G.bgm.setVolume && G.bgm.setVolume(0);
       G.input.requestLock = () => { if (!G.input.locked) { G.input.locked = true; G.emit('lockchange', true); } };
       G.input.exitLock = () => { if (G.input.locked) { G.input.locked = false; G.emit('lockchange', false); } };
-      window.play = () => { G.ui.clearScreen(); if (G.InvUI.isOpen()) G.InvUI.close(); G.game.state = 'playing'; G.input.locked = true; return 1; };
+      // (the player is kept from harm: the run's first area has its foes, and on a busy machine the test is long enough for them to
+      // bring the player down - the bag then does not open, invui.js UIV.open, and a case finds nothing to press)
+      window.play = () => { G.ui.clearScreen(); if (G.InvUI.isOpen()) G.InvUI.close(); G.game.dev = Object.assign(G.game.dev || {}, { god: true, speed: 1 }); if (G.player.dead && G.Coop && G.Coop.rise) G.Coop.rise(G.player.pos, G.player.stats.maxHp, false); G.game.state = 'playing'; G.input.locked = true; return 1; };
       // the nearest box round el that scrolls
       const scroller = (el) => { for (let a = el && el.parentElement; a && a !== document.body; a = a.parentElement) { const cs = getComputedStyle(a); if (a.scrollHeight > a.clientHeight + 8 && /auto|scroll/.test(cs.overflowY)) return a; } return null; };
       const shows = (el) => { const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || el.disabled) return null; const x = r.left + r.width / 2, y = r.top + r.height / 2; const at = document.elementFromPoint(x, y); return at && (at === el || el.contains(at)) ? { x: Math.round(x), y: Math.round(y) } : null; };
@@ -73,7 +75,11 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     const run = async (c) => {
       const rootSel = c.root || '#screens > .screen';
       if (c.open) { await p.eval(c.open); await p.frames(3); await sleep(c.wait || 350); await still(); }
-      const pre = await J(`return NR0(${JSON.stringify(rootSel)}, ${JSON.stringify(c.press)}, ${c.pick ? `(e) => (${c.pick})` : 'null'}, () => (${c.look}), ${JSON.stringify(c.scroll || '')});`);
+      // (what is to be pressed is waited for a while - a screen drawn on a busy machine comes a frame or two late - and, if it never comes,
+      // the page's state is told with it)
+      let pre = null;
+      for (let k = 0; k < 12; k++) { pre = await J(`return NR0(${JSON.stringify(rootSel)}, ${JSON.stringify(c.press)}, ${c.pick ? `(e) => (${c.pick})` : 'null'}, () => (${c.look}), ${JSON.stringify(c.scroll || '')});`); if (!pre.err || !/^nothing to press/.test(pre.err)) break; await sleep(300); }
+      if (pre.err) pre.err += ' ' + await p.eval("JSON.stringify({ state: G.game.state, dead: G.player.dead, inv: G.InvUI.isOpen() })");
       if (pre.err) { check(false, `${c.name}: ${pre.err}`); rows.push([c.name, 'NG', pre.err]); return; }
       await shot(c.name, 'a');
       await click(pre.at);

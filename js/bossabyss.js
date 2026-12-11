@@ -29,13 +29,16 @@
 
   // ---------------------------------------------------------------- how it is reached
   A.pick = null; // the guardian the last area of a run is given in its deep form (dev menu, ?abyss=: one, on its own, of any difficulty)
-  A.PLAIN = []; // guardians that keep their own form even there (none: every guardian was tried in its deep form, tests/bossabyss_test.js)
+  // guardians that keep their own form even there (every guardian was tried in its deep form, tests/bossabyss_test.js ALL=): the brood
+  // mother climbs to its nest on a hall's wall (the last field has none), the twin knights walk two bodies of their own the measure does not
+  // carry, the serpent burrows under a floor the last field does not have. None is in the pool of extra's last area: never met there
+  A.PLAIN = ['broodmother', 'twins', 'wyrm'];
   A.can = (id) => !!G.BOSS_BY_ID[id] && !!BS.has && BS.has(id) && !/^sovereign/.test(id) && !A.PLAIN.includes(id);
   // ids: the guardians of the area's hall (one, or a group). All of them deep, or none (a group is never half of one kind)
   A.on = function (n, ids) {
     const R = G.Run, L = [].concat(ids).filter(Boolean);
     if (!R || !L.length || !R.isLast(n) || !R.isBoss(n)) return false;
-    if (A.pick) return L.includes(A.pick);
+    if (A.pick) return L.includes(A.pick) && A.can(A.pick);
     return !!R.cur && R.cur.id === 'extra' && L.every(A.can);
   };
   { const fa = BS.forArea; BS.forArea = function (n) { return A.pick && G.Run && G.Run.isLast(n) && G.Run.isBoss(n) && G.BOSS_BY_ID[A.pick] ? A.pick : fa.apply(BS, arguments); }; }
@@ -274,15 +277,18 @@
   // crosses each quarter), in the last guardian's own patterns (bosses6.js TR.runPhase). The tiles it stands on, and those about it, stay.
   // A group keeps one clock (the world's w.abyssFl) by the health of all of them together; the tiles under each one still standing stay.
   const GAP = [14, 12, 10, 8.5];
-  function floor(list, dt) {
+  function floor(list, dt, duel) {
     const T = TR(), w = G.world, fl = w && w.abyssFl;
     if (!w || !w.final || !w.tiles || !fl || !list.length) return;
+    // (a duel: the whole floor back under the ring, and none falls while it lasts - the duel's own rule, everything else cleared away)
+    if (duel && !fl.duel) { fl.tr._restoreQ = []; T.restoreAll(false); }
+    fl.duel = !!duel;
     const live = list.filter((b) => !b.dead);
     const spare = (t) => live.some((b) => { const p = b.pos, dx = Math.max(t.x0 - p.x, 0, p.x - t.x1), dz = Math.max(t.z0 - p.z, 0, p.z - t.z1); return Math.hypot(dx, dz) < b.aby.rr + 3; });
     T.spare = spare;
     try { T.tick(fl.tr, dt); } finally { T.spare = null; }
     if (!live.length) { if (!fl.restored) { fl.restored = true; fl.tr._restoreQ = []; T.restoreAll(false); } return; }
-    if (!G.game.bossEngaged) return;
+    if (!G.game.bossEngaged || duel) return;
     let hp = 0, mx = 0; for (const b of list) { hp += b.dead ? 0 : Math.max(0, b.hp); mx += b.maxHp; }
     const f = hp / Math.max(1, mx), st = f > 0.75 ? 0 : f > 0.5 ? 1 : f > 0.25 ? 2 : 3;
     if (st > fl.st) { fl.st = st; fl.ft = Math.min(fl.ft, 1.5); }
@@ -458,12 +464,56 @@ void main() {
   }
   A.stat = { made: 0, dark: 0, lit: 0, copied: 0, falls: 0, steps: 0, frames: 0 };
 
+  // ---------------------------------------------------------------- its codex entry (codex.js: a guardian of its own, legendary)
+  A.CODEX_ID = (id) => 'abyss_' + id;
+  // one for each guardian that can be drawn for extra's last area (its field's pool, those that take the deep form)
+  A.codexIds = function () {
+    const R = G.Run, ex = R && R.DIFFS && R.DIFFS.extra; if (!ex || !R.bossPool) return [];
+    return R.bossPool(ex.segs[ex.segs.length - 1][0]).filter(A.can);
+  };
+  let entries = null;
+  A.entries = function () {
+    if (entries) return entries; // (the same objects every time: the codex knows the one picked by it)
+    entries = A.codexIds().map((id) => {
+      const d = G.BOSS_BY_ID[id], k = A.SIZE[id] || A.SIZE0;
+      return { id: A.CODEX_ID(id), abyss: id, name: A.nameOf(id), title: 'ABYSSAL ' + (d.title || ''), icon: d.icon, rarity: 'legendary',
+        desc: `深淵に呑まれて姿を変えた${d.name}。`, mech: [`大きさ${k}倍・HP${A.HP_K}倍。`, '戦いが進むと足場の床が崩れ落ちる。'] };
+    });
+    return entries;
+  };
+  // a model of it as the codex shows it (bosses3.js BS.buildModelOnly's): its size, its sunk body, its light - the shells on its parts
+  A.dress = function (m, id) {
+    const k = A.SIZE[id] || A.SIZE0, r = m.root;
+    r.scale.multiplyScalar(k); r.updateMatrixWorld(true);
+    darken({ root: r });
+    const s = new THREE.Box3().setFromObject(r).getSize(V()), rr = U.clamp(Math.max(s.x, s.z) * 0.35, 1, 12), meshes = [], ws = V();
+    r.traverse((q) => {
+      if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.normal) return;
+      const mt = [].concat(q.material)[0]; if (mt && (mt.blending === THREE.AdditiveBlending || mt.transparent && mt.opacity < 0.5)) return;
+      if (!q.geometry.boundingSphere) q.geometry.computeBoundingSphere();
+      q.matrixWorld.decompose(sp, tmpQ, ws);
+      if (q.geometry.boundingSphere && q.geometry.boundingSphere.radius * Math.max(ws.x, ws.y, ws.z) >= rr * 0.05) meshes.push(q);
+    });
+    for (const q of meshes) for (const L of A.SHELLS) {
+      const mat = shellMat(), u = mat.uniforms;
+      u.uC.value.copy(q.geometry.boundingSphere.center); u.uPush.value = L.push * rr; u.uPow.value = L.pow; u.uBase.value = L.base; u.uSoft.value = L.soft; u.uFreq.value = 1.6 / rr; u.uA.value = L.a;
+      const sh = new THREE.Mesh(q.geometry, mat); sh.renderOrder = 56; sh.frustumCulled = false; sh.userData.abyssShell = true;
+      sh.onBeforeRender = () => { u.uT.value = performance.now() / 1000; };
+      q.add(sh);
+    }
+    return m;
+  };
+
   // ---------------------------------------------------------------- making one
   A.make = function (b, world) {
     const id = b.def.id, k = A.SIZE[id] || A.SIZE0, O = world.arenaCenter;
     const ts = world.tiles || [], box = ts.length ? { x0: Math.min(...ts.map((t) => t.x0)), x1: Math.max(...ts.map((t) => t.x1)), z0: Math.min(...ts.map((t) => t.z0)), z1: Math.max(...ts.map((t) => t.z1)) } : { x0: 2, x1: world.W - 2, z0: 2, z1: (world.arenaD || world.D) - 2 };
     const look = b.S && b.S.look ? String(b.S.look) : '';
-    const ab = (b.aby = { b, k, ox: O.x, oz: O.z, box, rr: ((b.S && b.S.radius) || (b.main && b.main.radius) || 2) * k, tempo: A.TEMPO(k),
+    // (its body: the main part, or for a guardian of its own kind without one its first that can be struck; its radius that part's, or
+    // failing that what its drawn body spans across)
+    const main = b.main || (b.parts || []).find((q) => q.hitW && q.hitW.length) || null;
+    const span = () => { const s = new THREE.Box3().setFromObject(b.root).getSize(V()); return U.clamp(Math.max(s.x, s.z) * 0.35, 1, 4); };
+    const ab = (b.aby = { b, k, ox: O.x, oz: O.z, box, rr: ((b.S && b.S.radius) || (b.main && b.main.radius) || span()) * k, tempo: A.TEMPO(k),
       objs: new Set([b.root]), fresh: [], sR: new Map(), sV: new Map(), vR: V(), vB: V(), patches: null,
       last: V(), lp: V(), ran: false,
       acc: 0, accM: 0, walks: !/float:\s*true/.test(look), stride: 2.6 * k, sAcc: 0, side: 1, pool: poolFor(world), pf: world.abyssFlame || null, pg: world.abyssGlow || null, shells: null });
@@ -487,9 +537,9 @@ void main() {
     // (a giant's lowest body sphere is up at your chest or over your head: a blade swung, a shot fired level at its legs (or the hem of
     // its robe) would pass under it. One that reaches down to the floor is given one more, low on its middle, as a part of its body)
     const foot = new THREE.Box3().setFromObject(b.root).min.y;
-    if (foot < 0.8 && b.main && b.main.hitW.length) {
-      const low = Math.min(...b.main.hitW.map((h) => h.w.y - h.r));
-      if (low > 1.1) { const r = ab.rr * 0.42, sy = b.root.scale.y || 1; b.main.hitW.push({ n: b.root, r, o: V(0, Math.max(r, 1.4) / sy, 0), w: V(), part: 'body' }); b.updateHits(); ab.shin = true; }
+    if (foot < 0.8 && main && main.hitW.length) {
+      const low = Math.min(...main.hitW.map((h) => h.w.y - h.r));
+      if (low > 1.1) { const r = ab.rr * 0.42, sy = b.root.scale.y || 1; main.hitW.push({ n: b.root, r, o: V(0, Math.max(r, 1.4) / sy, 0), w: V(), part: 'body' }); b.updateHits(); ab.shin = true; }
     }
     darken(b);
     // its update in its own measure, on its slower clock
@@ -528,9 +578,10 @@ void main() {
   { const st = BS.start;
     BS.start = function (id, level, world) {
       if (!(world && world.abyssIds && world.abyssIds.includes(id))) return st.apply(this, arguments);
-      if (!A.pick) { const b = st.apply(this, arguments); return b ? A.make(b, world) : b; } // (met in a run: its codex entry as for any guardian)
-      const S = G.save, mk = S.mark; S.mark = function (kind) { if (kind !== 'bosses') return mk.apply(this, arguments); }; // (the dev menu's: not marked)
+      // (its own codex entry, not the guardian's it was made from: a guardian of its own. The dev menu's marks nothing)
+      const S = G.save, mk = S.mark; S.mark = function (kind) { if (kind !== 'bosses') return mk.apply(this, arguments); };
       let b; try { b = st.apply(this, arguments); } finally { S.mark = mk; }
+      if (b && !A.pick) S.mark('bosses', A.CODEX_ID(id));
       return b ? A.make(b, world) : b;
     };
   }
@@ -541,7 +592,8 @@ void main() {
   A.frame = function (dt) {
     const L = A.list(); if (!L.length) return;
     let ran = false; for (const b of L) if (b.aby.ran) { ran = true; b.aby.ran = false; }
-    if (ran) floor(L.filter((b) => !b._gone), dt);
+    const D = G.Duel, duel = !!(D && D.cur && D.authority && L.includes(D.cur.b));
+    if (ran || duel) floor(L.filter((b) => !b._gone), dt, duel);
     for (const b of L) { if (b.dead && !b.aby.shells && b._gone) continue; aura(b, dt); steps(b, dt); }
     // (its own flame and smoke: the game's measure of a particle on the screen, its fog, its light, then moved on - once a frame for all)
     const ab = L[0].aby;

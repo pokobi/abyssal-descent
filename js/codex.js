@@ -16,7 +16,7 @@
     ['skill', '🔮 スキル', () => G.SKILLS],
     ['ult', '🌟 アルティメット', () => G.ULTS],
     ['enemy', '👹 敵', () => G.ENEMIES.filter((e) => !extraHidden('enemy', e))],
-    ['boss', '👑 ボス', () => G.BOSSES.filter((b) => !(G.RETIRED_BOSSES || []).includes(b.id) && !extraHidden('boss', b))],
+    ['boss', '👑 ボス', () => G.BOSSES.filter((b) => !(G.RETIRED_BOSSES || []).includes(b.id) && !b.codexHide && !extraHidden('boss', b)).concat(G.BossAbyss ? G.BossAbyss.entries().filter((b) => !extraHidden('boss', b)) : [])], // (codexHide: kept in the game, left out of the codex - its record kept; the deep guardians: entries of their own, bossabyss.js)
     ['stage', '🗺️ フィールド', () => stages()],
     ['depth', '🌀 深淵', () => G.Depth.CODEX],
     ['rx', '🌈 属性反応', () => G.Elem.CODEX],
@@ -60,7 +60,7 @@
   const extraOpen = () => G.Run.unlocked('extra', 1);
   function extraHidden(kind, o) {
     if (extraOpen()) return false;
-    const only = (kind === 'boss' && (o.id === 'sovereign' || o.id === 'sovereign2')) || (kind === 'enemy' && o.variant === 'abyss');
+    const only = (kind === 'boss' && (o.id === 'sovereign' || o.id === 'sovereign2' || !!o.abyss)) || (kind === 'enemy' && o.variant === 'abyss');
     return only && !disc(kind, o);
   }
   // sorting: the way the list is ordered is chosen in the header (kept between visits). A tab offers the modes that mean something for it.
@@ -264,8 +264,8 @@
         html += '<div style="margin-top:4px;font-size:12px;color:var(--dim)">基準：ノーマル・エリア7</div>';
         if (st.weak.length) html += `<div style="margin-top:6px"><span class="tag">🎯 部位: ${st.weak.map(U.esc).join(' / ')}</span></div>`;
       }
-      { const E = G.Elem, b = E.BOSS[o.id], k = o.id === 'abyssking' ? E.KING : o.id === 'twins' ? [['fire', 'ice'], ['ice', 'fire']] : b ? [b] : null; if (k) html += `<div style="margin-top:6px">${k.map(([u, w]) => `${u ? `<span class="tag" style="color:${E.BY[u].col}">${E.BY[u].icon} ${E.BY[u].name}属性の攻撃（${E.BY[u].name}に25%耐性）</span>` : ''}${w ? `<span class="tag" style="color:${E.BY[w].col}">${E.BY[w].icon} ${E.BY[w].name}が弱点（+25%）</span>` : ''}`).join('')}${o.id === 'abyssking' ? '<span class="tag">段階ごとに炎→氷→雷</span>' : o.id === 'twins' ? '<span class="tag">片方が炎・片方が氷</span>' : ''}</div>`; }
-      html += `<div style="margin-top:6px">${o.mech.map((m) => `<div style="padding:4px 0">◆ ${m}</div>`).join('')}</div><div style="margin-top:8px"><span class="tag">⚔ 出現: ${o.id === 'sovereign' ? 'エクストラの最終エリア' : o.id === 'sovereign2' ? '虚無の君主の王冠が砕けた後' : (Object.keys(G.Run.BOSS_POOLS).filter((f) => G.Run.BOSS_POOLS[f].includes(o.id)).map((f) => G.Run.FIELD_NAME[f]).join('・') || '—') + 'の守護者'}</span></div>`;
+      { const E = G.Elem, b = E.BOSS[o.abyss || o.id], k = o.id === 'abyssking' ? E.KING : o.id === 'twins' ? [['fire', 'ice'], ['ice', 'fire']] : b ? [b] : null; if (k) html += `<div style="margin-top:6px">${k.map(([u, w]) => `${u ? `<span class="tag" style="color:${E.BY[u].col}">${E.BY[u].icon} ${E.BY[u].name}属性の攻撃（${E.BY[u].name}に25%耐性）</span>` : ''}${w ? `<span class="tag" style="color:${E.BY[w].col}">${E.BY[w].icon} ${E.BY[w].name}が弱点（+25%）</span>` : ''}`).join('')}${o.id === 'abyssking' ? '<span class="tag">段階ごとに炎→氷→雷</span>' : o.id === 'twins' ? '<span class="tag">片方が炎・片方が氷</span>' : ''}</div>`; }
+      html += `<div style="margin-top:6px">${o.mech.map((m) => `<div style="padding:4px 0">◆ ${m}</div>`).join('')}</div><div style="margin-top:8px"><span class="tag">⚔ 出現: ${o.id === 'sovereign' || o.abyss ? 'エクストラの最終エリア' : o.id === 'sovereign2' ? '虚無の君主の王冠が砕けた後' : (Object.keys(G.Run.BOSS_POOLS).filter((f) => G.Run.BOSS_POOLS[f].includes(o.id)).map((f) => G.Run.FIELD_NAME[f]).join('・') || '—') + 'の守護者'}</span></div>`;
     } else if (tab === 'stage') {
       html += stageDetail(o);
     } else if (tab === 'attachment') {
@@ -375,6 +375,10 @@
   const BOSS_REF = 7;
   function bossStats(o) {
     if (bossCache[o.id]) return bossCache[o.id];
+    if (o.abyss) { // (a deep one: its guardian's, at its size and health)
+      const A = G.BossAbyss, s0 = bossStats(G.BOSS_BY_ID[o.abyss]), k = A.SIZE[o.abyss] || A.SIZE0;
+      return s0 ? (bossCache[o.id] = { hp: Math.round(s0.hp * A.HP_K), dmg: s0.dmg * A.DMG_K, size: s0.size * k, weak: s0.weak }) : null;
+    }
     const R = G.Run, GM = G.game, keepRun = R.cur, keepArea = GM.area;
     R.cur = { id: 'normal', lv: 0 }; GM.area = BOSS_REF;
     try {
@@ -410,8 +414,9 @@
     if (model) scene.remove(model);
     animState = null;
     if (tab === 'boss') {
-      const m = G.bosses.buildModelOnly(o.id, BOSS_REF);
+      const m = G.bosses.buildModelOnly(o.abyss || o.id, BOSS_REF);
       if (!m) { host.innerHTML = `<div class="cd-icon">${o.icon}</div>`; return; }
+      if (o.abyss) G.BossAbyss.dress(m, o.abyss); // (as it is met: its size, its sunk body, its light)
       const r = m.root; r.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(r); const c = box.getCenter(new THREE.Vector3()); const sz = box.getSize(new THREE.Vector3());
       r.position.sub(c);

@@ -1386,8 +1386,10 @@
   // ---------------- registration ----------------
   // (the second half is a secret: the first entry says nothing of it, and the second stays hidden in the codex until the crown has broken once)
   G.BOSSES.push(
-    { id: 'sovereign', name: '虚無の君主', title: 'CRIMSON SOVEREIGN', icon: '🌑', rarity: 'mythic', desc: '紅い月の下、深淵の最奥の奈落の向こう岸にそびえる巨人。決して届かない場所から床を剥がし、巨大な手で叩き潰し薙ぎ払う。', mech: ['エクストラの最終エリアに必ず現れる。戦いが始まると入口の足場は閉ざされる', '床が赤く光ると約2秒後に崩れて奈落になる。落ちると最大HPの30%のダメージを受けて近くの無事な床へ戻される', '叩きつけた手はしばらく床に残り攻撃できる（ダメージ1.5倍）。薙ぎ払いは大きくノックバックする', 'しばらくダメージが入らないと、こちら側に「虚晶の造物」が現れる。砕くと君主に大ダメージ'], field: true, ending: true },
-    { id: 'sovereign2', name: '虚無の化身', title: 'AVATAR OF THE VOID', icon: '🌌', rarity: 'mythic', codexOnly: true, desc: '王冠が砕けた君主の真の姿。重力を裏返して戦う者を星々の只中へ引きずり上げ、天空の円い足場の周りを巡りながら攻め立てる。', mech: ['虚無の君主の王冠が砕けると現れる。重力が裏返り天空の円い足場へ舞台が移る', '足場は扇形や渦巻き状に崩れ、しばらくすると戻る。落ちると大ダメージを受けて無事な足場へ戻される', '星の環・天の裂け目・彗星の槍・掌の檻で攻めてくる。胸の虚無核が弱点。閉じた両手は攻撃できる（ダメージ1.5倍）', '紫の紋章に入ると重力が反転し、高く打ち上げられてから叩きつけられる（最大HPの50%）。空中では少しだけ動けて射撃もできるが、スキル・アルティメット・グラップルは使えない', '虚無の渦はどこにでも開き、ほかの攻撃と重複することもある。強く引き寄せるがスプリントで逃げられる'], field: true },
+    // (codexHide: not met in a run now - extra's last area has the deep guardians, bossabyss.js - so out of the codex; its record kept, the
+    // dev menu still brings it. Take the mark away to show it again)
+    { id: 'sovereign', codexHide: true, name: '虚無の君主', title: 'CRIMSON SOVEREIGN', icon: '🌑', rarity: 'mythic', desc: '紅い月の下、深淵の最奥の奈落の向こう岸にそびえる巨人。決して届かない場所から床を剥がし、巨大な手で叩き潰し薙ぎ払う。', mech: ['エクストラの最終エリアに必ず現れる。戦いが始まると入口の足場は閉ざされる', '床が赤く光ると約2秒後に崩れて奈落になる。落ちると最大HPの30%のダメージを受けて近くの無事な床へ戻される', '叩きつけた手はしばらく床に残り攻撃できる（ダメージ1.5倍）。薙ぎ払いは大きくノックバックする', 'しばらくダメージが入らないと、こちら側に「虚晶の造物」が現れる。砕くと君主に大ダメージ'], field: true, ending: true },
+    { id: 'sovereign2', codexHide: true, name: '虚無の化身', title: 'AVATAR OF THE VOID', icon: '🌌', rarity: 'mythic', codexOnly: true, desc: '王冠が砕けた君主の真の姿。重力を裏返して戦う者を星々の只中へ引きずり上げ、天空の円い足場の周りを巡りながら攻め立てる。', mech: ['虚無の君主の王冠が砕けると現れる。重力が裏返り天空の円い足場へ舞台が移る', '足場は扇形や渦巻き状に崩れ、しばらくすると戻る。落ちると大ダメージを受けて無事な足場へ戻される', '星の環・天の裂け目・彗星の槍・掌の檻で攻めてくる。胸の虚無核が弱点。閉じた両手は攻撃できる（ダメージ1.5倍）', '紫の紋章に入ると重力が反転し、高く打ち上げられてから叩きつけられる（最大HPの50%）。空中では少しだけ動けて射撃もできるが、スキル・アルティメット・グラップルは使えない', '虚無の渦はどこにでも開き、ほかの攻撃と重複することもある。強く引き寄せるがスプリントで逃げられる'], field: true },
   );
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
   BS.CLS.sovereign = Sovereign; BS.CLS.sovereign2 = Sovereign; // (sovereign2: only ever built by the codex)

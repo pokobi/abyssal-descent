@@ -48,7 +48,8 @@
   };
   D.STYLE = STYLE;
   // how close it stands to strike, by the size of its body (a big knight keeps a step further off so it stays in view)
-  const near = (b) => ((b.S && b.S.radius) || 0.6) * 1.5 + 1.6;
+  const rad = (b) => (b.aby ? b.aby.rr : (b.S && b.S.radius) || 0.6); // (a deep one: its own size, bossabyss.js)
+  const near = (b) => rad(b) * 1.5 + 1.6;
   const reachOf = (b) => near(b) + 0.8;
   D.has = (id) => !!STYLE[id];
   function makeCombo(st) {
@@ -285,7 +286,7 @@
     else if (!d.combo) {
       b.face(P, dt, 8);
       d.cd -= dt;
-      if (dh > reachOf(b)) { const l = dh || 1; b.groundMove((P.x - b.pos.x) / l, (P.z - b.pos.z) / l, st.speed, dt, (b.S && b.S.radius) || 1.2); b.mv = 1; b.walk = (b.walk || 0) + dt * ((b.S && b.S.stride) || 6); pose(b, 'run'); }
+      if (dh > reachOf(b)) { const l = dh || 1; b.groundMove((P.x - b.pos.x) / l, (P.z - b.pos.z) / l, st.speed, dt, b.aby ? b.aby.rr : (b.S && b.S.radius) || 1.2); b.mv = 1; b.walk = (b.walk || 0) + dt * ((b.S && b.S.stride) || 6); pose(b, 'run'); }
       else pose(b, 'idle');
       if (d.cd <= 0 && dh < reachOf(b) + 1.2 && D.authority) D.startCombo(makeCombo(st));
     } else combo(d, dt, P);
@@ -311,10 +312,10 @@
       if (!A) { /* the guardian itself moves on the host */ } else if (ct < s.at - 0.22) {
         b.face(P, dt, 10);
         const dx = P.x - b.pos.x, dz = P.z - b.pos.z, l = Math.hypot(dx, dz) || 1;
-        if (l > reachOf(b) + 1) b.groundMove(dx / l, dz / l, b.duelStyle.speed * 1.2, dt, (b.S && b.S.radius) || 1.2);
+        if (l > reachOf(b) + 1) b.groundMove(dx / l, dz / l, b.duelStyle.speed * 1.2, dt, b.aby ? b.aby.rr : (b.S && b.S.radius) || 1.2);
       } else {
         const dx = P.x - b.pos.x, dz = P.z - b.pos.z, l = Math.hypot(dx, dz) || 1, want = near(b);
-        if (l > want) { const m = Math.min(l - want, dt * 70); b.groundMove(dx / l, dz / l, m / Math.max(dt, 1e-4), dt, (b.S && b.S.radius) || 1.2); }
+        if (l > want) { const m = Math.min(l - want, dt * 70); b.groundMove(dx / l, dz / l, m / Math.max(dt, 1e-4), dt, b.aby ? b.aby.rr : (b.S && b.S.radius) || 1.2); }
         b.face(P, dt, 20);
       }
       if (A) { if (d.recoil > 0) pose(b, 'recoil'); else pose(b, 'wind', k); }

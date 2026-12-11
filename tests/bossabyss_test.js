@@ -49,17 +49,18 @@ window.T = {
   // what is measured of its body against the same guardian built as ever
   body(b) {
     b = b || G.bosses.active; const ab = b.aby, o = G.bosses.buildModelOnly(b.def.id, b.level || 5).boss; // (a model of it as ever: buildModelOnly's own)
-    const hr = (pp) => pp.main.hitW.slice(0, o.main.hitW.length).map((h) => h.r);
+    const M = (q) => q.main || q.parts.find((x) => x.hitW && x.hitW.length) || { hitW: [], radius: 0 }; // (a guardian of its own kind without a main part: its first)
+    const hr = (pp) => M(pp).hitW.slice(0, M(o).hitW.length).map((h) => h.r);
     // (how light its surfaces are, all told: those that light themselves left out)
     const lum = (root) => { let t = 0; root.traverse((m) => { if (!m.material) return; for (const x of [].concat(m.material)) if (x.color && !(x.emissive && Math.max(x.emissive.r, x.emissive.g, x.emissive.b) * (x.emissiveIntensity ?? 1) > 0.3) && x.blending !== THREE.AdditiveBlending) t += x.color.r * 0.3 + x.color.g * 0.55 + x.color.b * 0.15; }); return t; };
     const col = lum(b.root), col0 = lum(o.root);
     // (its hit spheres on its body: each sphere's middle within the box of its drawn body, grown by the sphere)
     const box = new THREE.Box3().setFromObject(b.root);
     let hitOut = 0; for (const p of b.parts) for (const h of p.hitW || []) { const bb = box.clone().expandByScalar(h.r + 0.5); if (!bb.containsPoint(h.w)) hitOut++; }
-    const r = { id: b.def.id, name: b.def.name, k: ab && ab.k, sc: b.root.scale.x, sc0: o.root.scale.x, hr: hr(b), hr0: hr(o), rad: b.main.radius, rad0: o.main.radius,
+    const r = { id: b.def.id, name: b.def.name, k: ab && ab.k, sc: b.root.scale.x, sc0: o.root.scale.x, hr: hr(b), hr0: hr(o), rad: M(b).radius, rad0: M(o).radius,
       hp: b.maxHp, hp0: ab && ab.hp0, hpK: G.BossAbyss.HP_K, mhp0: o.maxHp, col, col0, final: !!G.world.final, abyss: G.world.abyss, rr: ab && ab.rr, x: b.pos.x, z: b.pos.z,
       hint: b.phaseText(), hint0: o.phaseText ? o.phaseText() : '', glow: ab && ab.shells ? ab.shells.filter((s) => s.sh.visible && s.sh.parent).length : 0, sp0: T.sp0, hitOut,
-      onTile: ab ? G.BossAbyss.stands(ab, b.pos.x, b.pos.z) : false };
+      onTile: ab ? G.BossAbyss.stands(ab, b.pos.x, b.pos.z) : false, foot: +box.min.y.toFixed(2), y0: +b.root.position.y.toFixed(2) };
     try { o.dispose && o.dispose(); } catch (e) { /* only a model */ }
     return r;
   },
@@ -104,13 +105,27 @@ window.T = {
     return r;
   },
   _errs: [], errs() { return T._errs.slice(); },
+  // a guardian that duels, brought to its first duel: the duel called, the floor all under it, it on the tiles and at its own reach
+  async duel() {
+    const b = G.bosses.active, D = G.Duel, TR = G.bosses.terrain; if (!D || !D.has(b.def.id)) return null;
+    G.game.bossEngaged = true; T.look(b.pos.x, b.pos.z + b.aby.rr + 8, b.pos, 3);
+    b.hp = b.maxHp * 0.68;
+    for (let i = 0; i < 60 && !D.cur; i++) await T.wait(100);
+    const on = !!D.cur; await T.wait(5000);
+    const P = G.player, r = { on, up: TR.tiles().filter((t) => t.state === 'up').length, all: TR.tiles().length, stands: G.BossAbyss.stands(b.aby, b.pos.x, b.pos.z), d: +Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z).toFixed(2), rr: b.aby.rr, still: !!D.cur };
+    if (D.cur) D.abort();
+    return r;
+  },
   async kill() {
     const TR = G.bosses.terrain, L = G.bosses.all();
-    for (const b of L) { if (!b.dead) G.combat.damageEnemy(b.main, b.hp + 10, { src: 'bullet', pos: b.main.centerRef.clone() }); await T.wait(300); }
-    for (let i = 0; i < 40 && L.some((b) => !b.dead); i++) { for (const b of L) if (!b.dead) { if (b.duelSt) b.duelSt.wg = 0; G.combat.damageEnemy(b.main, b.hp + 10, { src: 'bullet', pos: b.main.centerRef.clone() }); } await T.wait(200); }
+    // (every part of it struck hard, again and again; one that will not fall to blows - a guardian whose health is in pieces it must lose first - is put to death as its last part would: forced)
+    const hit = (b) => { if (b.duelSt) b.duelSt.wg = 0; for (const q of b.parts) if (q.alive !== false && q.hitW && q.hitW.length) G.combat.damageEnemy(q, Math.max(b.hp, q.hp || 0) + 10, { src: 'bullet', pos: q.centerRef.clone() }); };
+    for (const b of L) { if (!b.dead) hit(b); await T.wait(300); }
+    for (let i = 0; i < 30 && L.some((b) => !b.dead); i++) { for (const b of L) if (!b.dead) hit(b); await T.wait(200); }
+    let forced = 0; for (const b of L) if (!b.dead) { forced++; b.hp = 0; b.kill(); }
     for (let i = 0; i < 150 && !(G.Rift && G.Rift.active()); i++) await T.wait(100);
     await T.wait(600);
-    return { dead: L.every((b) => b.dead), left: G.world.group.children.filter((o) => o.userData.abyssShell).length, rift: !!(G.Rift && G.Rift.active()), up: TR.tiles().filter((t) => t.state === 'up').length, all: TR.tiles().length };
+    return { forced, dead: L.every((b) => b.dead), left: G.world.group.children.filter((o) => o.userData.abyssShell).length, rift: !!(G.Rift && G.Rift.active()), up: TR.tiles().filter((t) => t.state === 'up').length, all: TR.tiles().length };
   },
 };
 window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 300)));
@@ -140,13 +155,15 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
         if (!met) continue;
         await p.eval('T.glowWait()');
         const B = JSON.parse(await p.eval('JSON.stringify(T.body())'));
-        console.log('    ', JSON.stringify({ id: B.id, name: B.name, k: B.k, rr: B.rr, sc: B.sc / B.sc0, hp: B.hp, hp0: B.hp0, glow: B.glow, hitOut: B.hitOut, onTile: B.onTile, col: +(B.col / B.col0).toFixed(2) }));
+        console.log('    ', JSON.stringify({ id: B.id, name: B.name, k: B.k, rr: B.rr, sc: B.sc / B.sc0, hp: B.hp, hp0: B.hp0, glow: B.glow, hitOut: B.hitOut, onTile: B.onTile, foot: B.foot, col: +(B.col / B.col0).toFixed(2) }));
         check(Math.abs(B.sc / B.sc0 - B.k) < 0.01 && B.hp === Math.round(B.hp0 * B.hpK), `${id}: ${B.k}x, health x${B.hpK}`);
         check(B.hitOut === 0, `${id}: its hit spheres on its body (${B.hitOut} off it)`);
         check(B.glow > 0, `${id}: its light on it (${B.glow})`);
         check(B.onTile, `${id}: stands on whole tiles at the start`);
         const R = JSON.parse(await p.eval('JSON.stringify(T.reach())'));
-        check(R.some((x) => x[1]), `${id}: a blade swung level from beside it reaches it (${JSON.stringify(R)})`);
+        check(B.foot > 0.8 || B.y0 > 2 || R.some((x) => x[1]), `${id}: a blade swung level from beside it reaches it, unless it floats up out of reach as ever (${JSON.stringify(R)}; its feet at ${B.foot}, it at ${B.y0})`);
+        const Du = JSON.parse(await p.eval('T.duel().then(JSON.stringify)'));
+        if (Du) { console.log('     duel', JSON.stringify(Du)); check(Du.on && Du.up === Du.all && Du.stands && Du.d > Du.rr, `${id}: its duel called on the deep field, the floor all under it, it on the tiles, you outside its body (${JSON.stringify(Du)})`); }
         const F = JSON.parse(await p.eval(`T.fight(${SEC}).then(JSON.stringify)`));
         console.log('    ', JSON.stringify(F));
         check(F.offTile === 0 && F.outBox === 0 && F.minY > -0.5, `${id}: on the tiles all the fight (off ${F.offTile}, out ${F.outBox} of ${F.samples}, lowest ${F.minY.toFixed(2)})`);

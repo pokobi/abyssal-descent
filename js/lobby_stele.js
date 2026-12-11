@@ -66,7 +66,7 @@
       ['敵のHP', `${U.fmt(hp0)} 〜 ${U.fmt(hp1)}`],
       ['魂の灯火', rev ? `${rev}${d.id === 'extra' ? '　増えない' : ''}` : '灯らない'],
       ['ドロップ', d.id === 'easy' || d.id === 'normal' ? '深さどおり' : d.id === 'hard' ? '深さより良い　品揃えは少なめ' : 'さらに良い　品揃えは少なめ'],
-    ].concat(nb > 1 ? [['守護者', `${nb}体同時　HPの合計は1体分`]] : []);
+    ].concat(nb > 1 ? [['守護者', `${nb}体同時`]] : []);
   }
   const rows = () => BASE.map((id) => ({ id, lv: 0 })).concat(canExtra() ? [{ id: 'extra', lv: xlvOf() }] : []);
   const factsHTML = (d) => `<dl class="ls-facts">${facts(d).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;

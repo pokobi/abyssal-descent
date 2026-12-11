@@ -213,21 +213,51 @@
   // the small, quick guardians (bosses7.js) make up about a fifth of every field's draw, however many big ones the field has
   R.SMALL_SHARE = 1 / 5;
   const isSmall = (id) => !!(G.BOSS_BY_ID[id] && G.BOSS_BY_ID[id].small);
-  // a run never meets the same guardian twice: the earlier guardians of the run are drawn first (drawn from the run's own random key, so a restarted area meets the same one), then excluded
-  R.bossFor = function (n) {
-    if (R.cur.id === 'extra' && R.isLast(n)) return 'sovereign'; // extra: the last guardian is always the Crimson Sovereign, on its own field
+  // ---- how many guardians stand in a guardian's hall at once: the one place that says it (extra 5-9: two, extra 10: three, all else one).
+  // n: the area (the last one keeps a single guardian while R.MULTI_LAST is off); d: the difficulty (default the run's own)
+  R.MULTI_LAST = false;
+  R.bossCount = function (n, d) {
+    d = d || R.cur;
+    if (d.id !== 'extra') return 1;
+    if (n !== undefined && n >= R.DIFFS.extra.areas && !R.MULTI_LAST) return 1;
+    return d.lv >= 10 ? 3 : d.lv >= 5 ? 2 : 1;
+  };
+  // the share of a pair / trio drawn as the same guardian side by side (all of them the same one)
+  R.SAME_SHARE = 0.1;
+  // pairs that cannot share one hall (bosses.js judges the stage each guardian needs; see BOSS_APART in multiboss.js): never drawn together
+  R.apart = (a, b) => !!(G.bosses && G.bosses.apart && G.bosses.apart(a, b));
+  // a run never meets the same guardian twice: the earlier guardians of the run are drawn first (drawn from the run's own random key, so a restarted area meets the same one), then excluded.
+  // R.bossSetFor(n): every guardian of the hall (one id, or two / three: R.bossCount); everyone met together counts as met, a same-guardian pair once.
+  R.bossSetFor = function (n) {
+    if (R.cur.id === 'extra' && R.isLast(n)) return ['sovereign']; // extra: the last guardian is always the Crimson Sovereign, on its own field
     const used = new Set(), draw = (m) => {
-      const pool = R.bossPool(R.segBase(m)).filter((id) => G.BOSS_BY_ID[id] && G.bosses.has(id)); // (the segment's guardians, whichever of the pool's fields it drew)
+      const k = R.bossCount(m), multiOk = (id) => !G.bosses.multiOk || G.bosses.multiOk(id);
+      let pool = R.bossPool(R.segBase(m)).filter((id) => G.BOSS_BY_ID[id] && G.bosses.has(id)); // (the segment's guardians, whichever of the pool's fields it drew)
+      if (k > 1 && pool.some(multiOk)) pool = pool.filter(multiOk); // (only guardians that can share a hall stand in one)
       if (!pool.length) return null;
       const fresh = pool.filter((id) => !used.has(id)), c = fresh.length ? fresh : pool;
       const rng = new G.RNG(((G.game.seed || 1) ^ G.U.hashStr('boss' + m)) >>> 0);
-      const ns = c.filter(isSmall).length, nb = c.length - ns;
-      const ws = ns && nb ? R.SMALL_SHARE * nb / ((1 - R.SMALL_SHARE) * ns) : 1, wt = (id) => (isSmall(id) ? ws : 1);
-      let x = rng.next() * c.reduce((s, id) => s + wt(id), 0), id = c[c.length - 1];
-      for (const k of c) { x -= wt(k); if (x <= 0) { id = k; break; } }
-      used.add(id); return id;
+      const pick = (list) => {
+        const ns = list.filter(isSmall).length, nb = list.length - ns;
+        const ws = ns && nb ? R.SMALL_SHARE * nb / ((1 - R.SMALL_SHARE) * ns) : 1, wt = (id) => (isSmall(id) ? ws : 1);
+        let x = rng.next() * list.reduce((s, id) => s + wt(id), 0), id = list[list.length - 1];
+        for (const q of list) { x -= wt(q); if (x <= 0) { id = q; break; } }
+        return id;
+      };
+      const out = [pick(c)];
+      if (k > 1) {
+        if (rng.next() < R.SAME_SHARE) while (out.length < k) out.push(out[0]);
+        else while (out.length < k) {
+          const ok = (id) => !out.includes(id) && !out.some((o) => R.apart(o, id));
+          const fr = c.filter(ok), all = pool.filter(ok), from = fr.length ? fr : all;
+          out.push(from.length ? pick(from) : out[0]); // (a pool too small for a mixed group: the same one again)
+        }
+      }
+      for (const id of out) used.add(id);
+      return out;
     };
     for (let m = R.CYCLE; m < n; m += R.CYCLE) draw(m);
-    return draw(n);
+    return draw(n) || [];
   };
+  R.bossFor = (n) => R.bossSetFor(n)[0] || null;
 })();

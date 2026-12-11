@@ -21,8 +21,9 @@
     D.limit = () => Math.max(D.LIMIT, ((D.cur && D.cur.np) || 1) * D.SLOT);
     const alive = () => D.players().filter((p) => p.alive).map((p) => p.id).sort((a, b) => a - b);
     const nextOf = (who) => { const a = alive().filter((id) => id !== who); if (!a.length) return null; const after = a.find((id) => id > who); return after ?? a[0]; };
-    const bossOk = () => { const b = BS.active; return b && !b.dead && b.duelSt ? b : null; };
-    const state = (d) => ({ t: 'dsy', ti: r2(d.t), f: r2(d.fightT), r: r2(d.readUntil), w: d.who, n: d.b.duelSt.n, g: Math.round(d.b.duelSt.wg), gm: Math.round(d.b.duelSt.wgMax), np: d.np, c: [r2(d.c.x), r2(d.c.z)] });
+    // (bi: which guardian of a group - multiboss.js; 0 for one alone)
+    const bossOk = (bi) => { const b = bi === undefined ? BS.active : BS.at(bi); return b && !b.dead && b.duelSt ? b : null; };
+    const state = (d) => ({ t: 'dsy', bi: d.b.mbI | 0, ti: r2(d.t), f: r2(d.fightT), r: r2(d.readUntil), w: d.who, n: d.b.duelSt.n, g: Math.round(d.b.duelSt.wg), gm: Math.round(d.b.duelSt.wgMax), np: d.np, c: [r2(d.c.x), r2(d.c.z)] });
 
     // ---------------- the golden aura on a teammate who is duelling ----------------
     let aura = null;
@@ -56,9 +57,9 @@
       D.onCombo = (d) => { K.send({ t: 'dcb', k: d.combo.id, t0: r2(d.combo.t0), l: d.combo.list.map((s) => [r2(s.at), r2(s.from), r2(s.hold)]) }); };
       D.onParry = (d, i) => { K.send({ t: 'dpx', k: d.combo.id, i }); }; // the host itself parried
       D.onSwitch = (d) => { d.note = ''; d.warned = false; K.send({ t: 'dsw', w: d.who, ti: r2(d.t), r: r2(d.readUntil) }); };
-      D.onEnd = (d, broke) => { K.send({ t: 'den', b: broke ? 1 : 0, g: Math.round(d.b.duelSt.wg), gm: Math.round(d.b.duelSt.wgMax) }); };
+      D.onEnd = (d, broke) => { K.send({ t: 'den', bi: d.b.mbI | 0, b: broke ? 1 : 0, g: Math.round(d.b.duelSt.wg), gm: Math.round(d.b.duelSt.wgMax) }); };
       const bfx = D.breakFx;
-      D.breakFx = function (b) { K.send({ t: 'dbr' }); return bfx.call(D, b); };
+      D.breakFx = function (b) { K.send({ t: 'dbr', bi: b ? b.mbI | 0 : 0 }); return bfx.call(D, b); };
       K.handlers.dpr = function (m, from) {
         const d = D.cur; if (!d || d.who !== from || !d.combo || d.combo.id !== m.k) return;
         const s = d.combo.list[m.i]; if (!s || s.parried) return;
@@ -84,18 +85,19 @@
         if (d0 && K.live) { K.live = false; try { bu.call(BS, dt); } finally { K.live = true; } }
         else bu.call(BS, dt);
         if (pend) { const b = pend; pend = null; if (b === BS.active && !b.dead && !D.cur) D.begin(b); }
+        if (BS.multiOn() && BS.active !== BS.list.find((q) => !q._gone)) return; // (a group: the clocks below run once a frame, with the first of it)
         if (D.cur) rotate(dt);
         auraTick(dt);
         if (!K.live) return;
         syT -= dt; wgT -= dt;
         if (D.cur && syT <= 0) { syT = 0.5; K.send(state(D.cur)); }
         const b = bossOk();
-        if (!D.cur && b && b.duelSt.wg > 0 && wgT <= 0) { wgT = 0.5; K.send({ t: 'dwg', g: Math.round(b.duelSt.wg), gm: Math.round(b.duelSt.wgMax) }); }
+        if (!D.cur && b && b.duelSt.wg > 0 && wgT <= 0) { wgT = 0.5; K.send({ t: 'dwg', bi: b.mbI | 0, g: Math.round(b.duelSt.wg), gm: Math.round(b.duelSt.wgMax) }); }
       };
     } else {
       // ---------------- a guest: follows the host's duel, judges its own parries ----------------
       const adopt = (m) => {
-        const b = bossOk(); if (!b) return null;
+        const b = bossOk(m.bi | 0); if (!b) return null;
         let d = D.cur;
         if (!d) { b.duelSt.n = (m.n || 1) - 1; d = D.begin(b, m.w, { x: m.c[0], z: m.c[1] }); }
         d.np = m.np || d.np;
@@ -121,16 +123,17 @@
       };
       K.handlers.dsw = function (m) { const d = D.cur; if (!d) return; d.t = m.ti; D.switchTo(m.w); d.readUntil = m.r; d.note = ''; };
       K.handlers.dnx = function (m) { const d = D.cur; if (!d) return; d.note = `次の決闘：${D.nameOf(m.id)}（2秒後）`; if (m.id === K.id) G.ui.toast('⚔ まもなくあなたの決闘　金色の閃光に合わせて構える', 'warn'); };
-      K.handlers.dbr = function () { const b = BS.active; if (b) D.breakFx(b); };
-      K.handlers.den = function (m) { const b = bossOk(); if (b) { b.duelSt.wg = m.g; b.duelSt.wgMax = m.gm; } if (D.cur) D.finish(!!m.b); };
-      K.handlers.dwg = function (m) { const b = bossOk(); if (b && !D.cur) { b.duelSt.wg = m.g; b.duelSt.wgMax = m.gm; } };
+      K.handlers.dbr = function (m) { const b = BS.at(m && m.bi); if (b) D.breakFx(b); };
+      K.handlers.den = function (m) { const b = bossOk(m.bi | 0); if (b) { b.duelSt.wg = m.g; b.duelSt.wgMax = m.gm; } if (D.cur) D.finish(!!m.b); };
+      K.handlers.dwg = function (m) { const b = bossOk(m.bi | 0); if (b && !D.cur) { b.duelSt.wg = m.g; b.duelSt.wgMax = m.gm; } };
       const bu = BS.update;
       BS.update = function (dt) {
         bu.call(BS, dt);
         const b = BS.active;
-        if (D.cur) { if (!b || b.dead || D.cur.b !== b) D.abort(); else D.tick(dt); }
+        // (a group: each guardian comes through here in turn - the duel is ticked with its own, and ends only when that one is gone)
+        if (D.cur) { const db = D.cur.b; if (!db || db.dead || !BS.inFight(db)) D.abort(); else if (db === b) D.tick(dt); }
         auraTick(dt);
-        D.bar(b && !b.dead ? b : null);
+        if (!BS.multiOn()) D.bar(b && !b.dead ? b : null);
       };
     }
     // a guardian gone (area left, run over) ends any duel

@@ -854,7 +854,7 @@
         w.addCollider(g.x - g.w / 2, 0, g.z0, g.x + g.w / 2, 7, g.z1 + 0.2, { surf: 'metal' });   // (the portcullis: iron, it holds the hook)
         GM.gateDrop = 0.0001;
         G.sfx.mech('boltFwd', 0, 1.6); G.sfx.explosion(V(g.x, 1, g.z1), 0.5); P.addShake(0.5);
-        GM.objective = { icon: '👑', text: () => '守護者を討伐せよ', progress: () => G.bosses.active ? 1 - Math.max(0, G.bosses.active.hp) / G.bosses.active.maxHp : 1 };
+        GM.objective = { icon: '👑', text: () => '守護者を討伐せよ', progress: () => { const L = G.bosses.all(); if (!L.length) return 1; let h = 0, m = 0; for (const b of L) { h += Math.max(0, b.hp); m += b.maxHp; } return m > 0 ? 1 - h / m : 1; } };
         GM.bossStartT = 1.8;
       }
     }
@@ -1140,7 +1140,7 @@
     if (G.Arrival) G.Arrival.gen = G.Arrival.wanted(n, kind); // (the lift chamber to come: the wall behind the entrance gate left open for it, arrival.js AR.plan)
     try {
       if (kind === 'shop') w = G.LevelGen.shop(n, seed, gates);
-      else if (kind === 'boss') w = G.LevelGen.boss(n, seed, G.bosses.forArea(n));
+      else if (kind === 'boss') w = G.LevelGen.boss(n, seed, G.bosses.setFor(n)); // (every guardian of the hall: one, or a group - multiboss.js)
       else if (G.Areas.ROOMS.includes(kind) || kind === 'trial') w = G.LevelGen.room(n, seed, kind, gates);
       else w = G.LevelGen.generate(n, seed, { extraChests: P.stats.extraChests, gates, kind });
     } finally { G.Run._blueGen = false; if (G.Arrival) G.Arrival.gen = false; }
@@ -1168,7 +1168,8 @@
       G.Areas.openGates(true); GM.areaCleared = true;
       G.ui.banner('商人の間', '— 次なる試練に備えよ —');
     } else if (kind === 'boss') {
-      const bid = G.bosses.forArea(n);
+      const ids = G.bosses.setFor(n), bid = ids[0];
+      GM.bossIds = ids;
       const bd0 = G.BOSS_BY_ID[bid], cyc = G.bosses.cycleOf(n);
       const bd = cyc > 0 ? Object.assign({}, bd0, { name: G.bosses.cyclePrefix(cyc) + bd0.name }) : bd0;
       GM.bossDef = bd; GM.bossEngaged = false; GM.bossStartT = 0;
@@ -3243,15 +3244,15 @@
     G.ui.timeFx(Math.max(timeSlow, 1 - GM.timeScale), dt);
     GM.enemyTimeScale *= GM.enrage.tm;
     if (GM.dev) { if (GM.dev.freeze) GM.enemyTimeScale = 0; if (GM.dev.noCd) { for (const s of P.skills) if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } P.pileCd = 0; P.grappleCd = 0; } }
-    if (GM.state === 'dead') { if (GM.deathFrozen) return; P.update(gdt); G.enemies.update(gdt); G.bosses.update(gdt); G.combat.update(gdt); G.fx.update(gdt, camera, renderer); G.LightPool.update(gdt, G.world, camera.position, GM.time); return; }
+    if (GM.state === 'dead') { if (GM.deathFrozen) return; P.update(gdt); G.enemies.update(gdt); G.bosses.tick(gdt); G.combat.update(gdt); G.fx.update(gdt, camera, renderer); G.LightPool.update(gdt, G.world, camera.position, GM.time); return; }
     if (G.world) G.world.pp = true; // the player's own movement does not see monster-only colliders (the tightrope)
     try { P.update(gdt); } finally { if (G.world) G.world.pp = false; }
     if (G.Arrival) G.Arrival.tick(gdt);
     G.weapons.update(gdt);
     G.abilities.update(gdt);
     G.enemies.update(gdt);
-    G.bosses.update(gdt * GM.enemyTimeScale); // time slowing / stopping works on guardians too (enemyTimeScale already carries the enrage factor)
-    if (G.bosses.active) for (const p of G.bosses.active.parts) if (p.alive && !p.removed) G.combat.updateStatus(p, gdt);
+    G.bosses.tick(gdt * GM.enemyTimeScale); // time slowing / stopping works on guardians too (enemyTimeScale already carries the enrage factor)
+    for (const b of G.bosses.all()) for (const p of b.parts) if (p.alive && !p.removed) G.combat.updateStatus(p, gdt);
     G.combat.update(gdt);
     G.buffs.emit('tick', gdt);
     if (G.Classes) G.Classes.tick(gdt);
@@ -3276,7 +3277,7 @@
     if (G.SkillStone) G.SkillStone.tick(gdt); // (skill stones, foes' skills, the shrine of trial: skillstone.js, foeskill.js, shrine.js)
     if (G.Lobby) G.Lobby.tick(gdt); // (the hall of descent: its lift and its rules, lobby.js)
     if (G.Guide) G.Guide.tick(gdt); // (the guide: the hall's goals, the first run's notes - guide.js)
-    if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.start(G.bosses.forArea(GM.area), GM.area, G.world); }
+    if (GM.stage === 'boss' && GM.bossStartT > 0) { GM.bossStartT -= gdt; if (GM.bossStartT <= 0) G.bosses.startArea(GM.area, G.world); }
     FS.updateInteraction(gdt);
     G.Inv.tick(gdt); if (G.Haul) G.Haul.tick(gdt);
     if (G.FieldGen) G.FieldGen.tickDoor(gdt);

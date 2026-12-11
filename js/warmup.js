@@ -463,8 +463,8 @@
 (function () {
   const W = G.Warm, wa = W && W.worldAsync; if (!wa) return;
   W.worldAsync = function () {
-    const p = wa.apply(this, arguments), GM = G.game, D = G.Duel, bd = GM && GM.bossDef;
-    if (!GM || !GM._warming || GM.stage !== 'boss' || !bd || !D || !D.warm || !D.has(bd.id)) return p;
+    const p = wa.apply(this, arguments), GM = G.game, D = G.Duel, ids = GM && (GM.bossIds || (GM.bossDef ? [GM.bossDef.id] : [])), did = D && D.has && (ids || []).find((id) => D.has(id)), bd = did && G.BOSS_BY_ID[did];
+    if (!GM || !GM._warming || GM.stage !== 'boss' || !bd || !D || !D.warm) return p; // (a group: the first of it that duels)
     let g; try { g = D.warm(bd.name); } catch (e) { g = null; }
     return g ? Promise.all([p, g.catch(() => {})]).then(() => undefined) : p;
   };

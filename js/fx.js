@@ -1044,6 +1044,7 @@
   };
   FX.endTeleLine = function (o) { if (o) { o.active = false; o.m.visible = false; } };
   FX.clearTelegraphs = function () { for (const t of pools.teleL) { t.m.visible = false; t.active = false; } for (const t of pools.tele) { t.m.visible = false; t.active = false; } };
+  FX.teleAll = () => pools.tele.concat(pools.teleL); // (every warning, live or not: multiboss.js ends one guardian's own)
   FX.endTelegraph = function (o) { if (o) { o.active = false; o.m.visible = false; } };
   FX.beam = function (a, b, color, width, life) {
     const o = pools.beam.find((x) => x.t <= 0) || pools.beam[0];

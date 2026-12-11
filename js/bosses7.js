@@ -180,7 +180,7 @@
       if (this.deathT > 2.4) {
         this.dispose();
         BS.active = null;
-        G.game.onBossDefeated(this);
+        BS.defeated(this);
         return true;
       }
       return false;

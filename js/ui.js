@@ -871,18 +871,24 @@
   UI.bannerOn = () => UI.el.banner.classList.contains('show') && performance.now() < (UI.bannerUntil || 0) + 1500;
   // guardians' displayed level (the boss bar and the codex use the same number)
   UI.bossLv = (lv) => Math.round(lv * 1.6 + 8) + (G.Run ? G.Run.lvOff() : 0); // + the difficulty's level offset, like every other enemy
-  UI.bossBar = function (o) {
-    const e = UI.el;
-    if (!o) { e.boss.classList.add('hidden'); document.body.classList.remove('boss-on'); return; }
-    e.boss.classList.remove('hidden'); document.body.classList.add('boss-on');
+  // the line of a guardian's name: its level, the element it uses, its name and title, the element on it, 防御ダウン, 災い (b: the guardian)
+  UI.bossNameHTML = function (o, bA, noTitle) {
     // guardians wear a higher level than the area (display only; their stats are unchanged)
-    const bA = G.bosses && G.bosses.active, EL = G.Elem, p0 = bA && bA.parts && bA.parts[0];
+    const EL = G.Elem, p0 = bA && bA.parts && bA.parts[0];
     const ew = bA && bA.elAtk && EL ? `<span class="boss-el" style="--ec:${EL.BY[bA.elAtk].col}" title="扱う属性">${EL.BY[bA.elAtk].icon}</span>` : '';
     const au = p0 && EL ? EL.auraOf(p0) : null;
     const ea = au ? `<span class="boss-au" style="--ec:${EL.BY[au].col}" title="付いている属性">${EL.BY[au].icon}</span>` : '';
     const dd = p0 && G.combat.defDownOf && G.combat.defDownOf(p0) > 0 && G.enemies.DD_ICON ? `<span class="boss-dd" title="防御ダウン" style="display:inline-block;width:0;height:21px;overflow:visible;white-space:nowrap;vertical-align:-4px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000)">${G.enemies.DD_ICON.replace('width="14" height="16"', 'width="18" height="21" style="margin-left:6px"')}</span>` : '';
     const bn = p0 && p0.st && p0.st.bane > 0 ? '<span class="boss-bane" title="災い：被ダメ+40%" style="margin-left:6px">🥀</span>' : '';   // (災いの小瓶: combat.js C.bane)
-    const nm = `${o.lv ? `<span class="boss-lv">Lv.${UI.bossLv(o.lv)}</span>` : ''}${ew}${U.esc(o.name)}  —  ${U.esc(o.title)}${ea}${dd}${bn}`;
+    return `${o.lv ? `<span class="boss-lv">Lv.${UI.bossLv(o.lv)}</span>` : ''}${ew}${noTitle ? `<span class="boss-nm">${U.esc(o.name)}</span>` : `${U.esc(o.name)}  —  ${U.esc(o.title)}`}${ea}${dd}${bn}`;
+  };
+  UI.bossBar = function (o) {
+    const e = UI.el;
+    // (a group's bars are drawn by UI.bossBars: the fall of one of them takes nothing down)
+    if (!o && G.bosses && G.bosses.multiOn && G.bosses.multiOn()) return;
+    if (!o) { e.boss.classList.add('hidden'); e.boss.classList.remove('multi'); document.body.classList.remove('boss-on'); return; }
+    e.boss.classList.remove('hidden'); e.boss.classList.remove('multi'); document.body.classList.add('boss-on');
+    const nm = UI.bossNameHTML(o, G.bosses && G.bosses.active);
     if (e.bossName._h !== nm) { e.bossName.innerHTML = nm; e.bossName._h = nm; }
     // multi-boss fights (the twins): one bar per boss, side by side
     let sp = document.getElementById('boss-split');
@@ -904,6 +910,36 @@
     e.bossShield.style.display = o.maxShield ? '' : 'none';
     if (o.maxShield) e.bossShieldFill.style.width = (o.shield / o.maxShield * 100) + '%';
     e.bossPhase.textContent = o.phase || '';
+  };
+  // a group of guardians (multiboss.js): one column each, side by side - its name line, its health, its shield, the duel's white gauge
+  // and its hint. Built once for the group; each frame only what changed is written.
+  UI.bossBars = function (list) {
+    const e = UI.el, box = e.boss;
+    if (!list || !list.length) return UI.bossBar(null);
+    box.classList.remove('hidden'); box.classList.add('multi'); document.body.classList.add('boss-on');
+    let m = UI._bm;
+    if (!m || !m.isConnected) { m = UI._bm = document.createElement('div'); m.id = 'boss-multi'; box.appendChild(m); }
+    if (m._n !== list.length) {
+      m._n = list.length; m.dataset.n = list.length;
+      m.innerHTML = list.map(() => '<div class="bm-one"><div class="bm-nm"></div><div class="bm-bar"><div class="bm-trail"></div><div class="bm-fill"></div></div><div class="bm-sh"><i></i></div><div class="bm-duel"><i></i></div><div class="bm-ph"></div></div>').join('');
+      m._els = [...m.children].map((c) => ({ c, nm: c.querySelector('.bm-nm'), fill: c.querySelector('.bm-fill'), trail: c.querySelector('.bm-trail'), sh: c.querySelector('.bm-sh'), shi: c.querySelector('.bm-sh i'), du: c.querySelector('.bm-duel'), dui: c.querySelector('.bm-duel i'), ph: c.querySelector('.bm-ph') }));
+    }
+    const D = G.Duel;
+    list.forEach((b, i) => {
+      const r = m._els[i], o = b._barO || { lv: b.level, name: b.def.name, title: b.def.title, hp: b.hp, max: b.maxHp };
+      const nm = UI.bossNameHTML(o, b, true);
+      if (r.nm._h !== nm) { r.nm.innerHTML = nm; r.nm._h = nm; }
+      const k = b.dead ? 0 : Math.max(0, o.hp) / Math.max(1, o.max), w = (k * 100).toFixed(1) + '%';
+      if (r._w !== w) { r._w = w; r.fill.style.width = w; r.trail.style.width = w; }
+      const cls = 'bm-one' + (b.dead ? ' down' : '') + (D && D.cur && D.cur.b === b ? ' duel' : '') + (b._held ? ' held' : '');
+      if (r.c.className !== cls) r.c.className = cls;
+      const sh = o.maxShield ? (o.shield / o.maxShield * 100).toFixed(1) + '%' : '';
+      if (r._s !== sh) { r._s = sh; r.sh.classList.toggle('on', !!sh); if (sh) r.shi.style.width = sh; }
+      const s = b.duelSt, du = s && s.wg > 0 && s.wgMax > 0 && !b.dead ? (s.wg / s.wgMax * 100).toFixed(1) + '%' : '';
+      if (r._d !== du) { r._d = du; r.du.classList.toggle('on', !!du); if (du) r.dui.style.width = du; }
+      const ph = b.dead ? '' : o.phase || '';
+      if (r.ph.textContent !== ph) r.ph.textContent = ph;
+    });
   };
   UI.showInteract = function (o) {
     const p = UI.el.interact;

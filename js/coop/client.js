@@ -572,17 +572,23 @@
     const bs = BS.start, bu = BS.update;
     BS.start = function () { return undefined; };
     K.handlers.bstart = function (m) {
-      const b = K.seeded(m.seed, () => bs.call(BS, m.id, m.level, G.world));
+      // (one of a group: built the same way, and put in its place - multiboss.js; a copy already standing is not built twice)
+      const bi = m.bi | 0, nb = m.nb | 0, had = nb > 1 && BS.at(bi);
+      if (had && !had.dead && had.def && had.def.id === m.id) return;
+      if (nb > 1) BS.hpShare = 1 / nb;
+      let b; try { b = K.seeded(m.seed, () => bs.call(BS, m.id, m.level, G.world)); } finally { BS.hpShare = 1; }
+      if (nb > 1) { BS.place(b, bi, nb); BS.active = BS.list.find((q) => q && !q._gone) || b; }
       b.maxHp = m.mx; b.hp = m.hp;
-      b.parts.forEach((p, i) => { p._nid = -(i + 1); });
+      b.mbI = bi;
+      b.parts.forEach((p, i) => { p._nid = BS.nid(bi, i); });
       b.phaseText = () => b._ph || '';
-      K.bossNodes = K.nodesOf(b);
-      K._pose = K.bossNodes.map(() => null);
-      if (K.bossNodes.length !== m.n) console.error('coop: guardian differs from the host', K.bossNodes.length, m.n);
+      K.bossNodes = b._kNodes = K.nodesOf(b);
+      K._pose = b._kPose = b._kNodes.map(() => null);
+      if (b._kNodes.length !== m.n) console.error('coop: guardian differs from the host', b._kNodes.length, m.n);
       if (!GM.bossEngaged) K.handlers.engage();
     };
     K.handlers.b = function (m) {
-      const b = BS.active; if (!b || b.dead || !K._pose) return;
+      const b = BS.at(m.bi); if (!b || b.dead || !b._kPose) return;
       const now = performance.now();
       if (!(b._hitT > now - 400)) b.hp = m.hp;
       b.shield = m.sh; b.maxShield = m.mxs; b.pos.set(...m.pos); b.yaw = m.yaw; b._ph = m.ph;
@@ -596,7 +602,7 @@
       if (m.st === 'transform' && b.state !== 'transform' && !b._bT && b.beginTransform) { b._bT = true; b.beginTransform(); }
       if (m.tl) for (const [i, s, tm] of m.tl) applyFloor(BS.terrain.tiles()[i], s, tm, -0.5);
       if (m.sg && b.stg) for (const [i, s, tm] of m.sg) applyFloor(b.stg.segs[i], s, tm, 0);
-      for (const a of m.nodes) K._pose[a[0]] = a;
+      for (const a of m.nodes) b._kPose[a[0]] = a;
       b.parts.forEach((p, i) => {
         const s = m.parts[i]; if (!s || p.isGap) return;
         if (p.alive && !s[0] && b.constructs) { const c = b.constructs.find((q) => q.p === p); if (c) { try { b.constructBroken(c); } catch (e) { console.error(e); } } }
@@ -639,7 +645,7 @@
       b.holes = b.holes || [];
       try { b.spawnHole(); const h = b.holes[b.holes.length - 1]; h.c.set(...m.c); h.g.position.copy(h.c); } catch (e) { console.error(e); }
     };
-    K.handlers.bdead = function (m) { const b = BS.active; K.clearBossObjs(); K._bossIds = m && m.ids; if (b && !b.dead) { b.hp = 0; b.kill(); } };
+    K.handlers.bdead = function (m) { const b = BS.at(m && m.bi); if (!BS.list.length || BS.list.every((q) => q === b || q.dead || q._gone)) K.clearBossObjs(); K._bossIds = m && m.ids; if (b && !b.dead) { b.hp = 0; b.kill(); } }; // (of a group: what the others made stays until the last falls)
     function applyFloor(t, s, tm, y0) {
       if (!t) return;
       if (s === 'warn') { t.state = 'warn'; t.warn = t.timer = Math.max(0.1, tm); t.rot = t.rot || 1; }
@@ -661,13 +667,13 @@
       if (b.constructs) for (const c of b.constructs) { c.t += dt; c.spin.rotation.y += dt * 1.6; c.ring.rotation.z += dt * 0.8; c.g.position.copy(c.pos); c.p.hitW[0].w.copy(c.pos); c.p.pos.copy(c.pos); c.p.centerRef.copy(c.pos); }
       if (b.stg && b.stg.stars) { b.stg.stars.position.copy(G.camera.position); b.stg.spin.rotation.y += dt * 0.05; }
       const q = new THREE.Quaternion(), T = V();
-      K.bossNodes.forEach((n, i) => {
-        const a = K._pose[i]; if (!a) return;
+      (b._kNodes || []).forEach((n, i) => {
+        const a = b._kPose[i]; if (!a) return;
         T.set(a[1], a[2], a[3]); n.position.lerp(T, k);
         q.set(a[4] / 1000, a[5] / 1000, a[6] / 1000, a[7] / 1000).normalize(); n.quaternion.slerp(q, k);
         n.visible = !!a[8]; n.scale.setScalar === undefined || (Math.abs(n.scale.x - a[9]) > 0.001 && n.scale.multiplyScalar(a[9] / (n.scale.x || 1)));
       });
-      K.poseBossObjs(dt);
+      if (!BS.multiOn() || b === BS.all()[0]) K.poseBossObjs(dt); // (a group's things are posed once a frame)
       b.updateHits();
       b.bar();
     }

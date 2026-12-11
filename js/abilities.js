@@ -441,7 +441,7 @@
         G.vfx.nova(P.pos.clone(), p.r, dur, { style: 'emp' });
         const n = A.radial(o, p.r, dur, (e) => { const had = e.shield > 0; C.damageEnemy(e, sc(p.dmg), { src: 'skill', shieldMul: p.shieldMul, emp: true }); if (had) C.stun(e, 3); else if (m.x_stunall && !e.boss) C.stun(e, 1.2); });
         if (m.x_absorb && n) C.timedShield(Math.min(60, 6 * n), 8, 150);
-        if (G.bosses.active && G.bosses.active.emp) G.bosses.active.emp(o, p.r);
+        for (const b of G.bosses.all()) if (b.emp) b.emp(o, p.r);
         G.fx.flash(o, 0xa8d0ff, 60, 0.2, 20);
         G.sfx.zap(o); G.sfx.shieldBreak(o);
         break;
@@ -1286,7 +1286,7 @@
     C.explode(pos, R, dmg, Object.assign({}, info, { color: d.elem === 'frost' ? 0xbfe8ff : d.emp ? 0xa8d0ff : d.elem === 'shock' ? 0xe0e8ff : undefined }));
     if (d.zone) { const v = d.zone === 'fire' ? 26 : 16; C.zone(ground, R, d.dur * (ch ? 0.6 : 1), d.zone, (x.k ? v * x.k : C.scale(v)) * cm, { el: G.Elem.GREN[id] || undefined }); }
     if (d.elem === 'shock') for (const e of G.enemies.inRadius(pos, R)) C.chain(e, 2, dmg * 0.3, 8, { src: 'explosion' });
-    if (d.emp) { G.fx.ring(ground, R, 0xa8d0ff, 0.5); G.sfx.zap(pos); if (G.bosses.active && G.bosses.active.emp) G.bosses.active.emp(pos, R); }
+    if (d.emp) { G.fx.ring(ground, R, 0xa8d0ff, 0.5); G.sfx.zap(pos); for (const b of G.bosses.all()) if (b.emp) b.emp(pos, R); }
   };
   // ---- 子母弾 (擲弾兵, classes.js CL.clusterAll): a throwable of yours going off scatters 3 little ones of its own kind, each going off as
   // that kind does with 35% of the damage and 55% of the radius (its fire or gas 35% as strong, 60% as long). They scatter none ----

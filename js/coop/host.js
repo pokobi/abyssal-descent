@@ -197,19 +197,21 @@
     const bs = BS.start;
     BS.start = function (id, level, world) {
       if (!K.live) return bs.call(BS, id, level, world);
-      const seed = (GM.seed ^ G.U.hashStr('bossbody' + GM.area)) >>> 0;
+      const bi = BS._mbIdx | 0, nb = BS._mbN | 0; // (one of a group: its place in it and how many - multiboss.js)
+      const seed = (GM.seed ^ G.U.hashStr('bossbody' + GM.area + (bi ? '/' + bi : ''))) >>> 0;
       const b = K.seeded(seed, () => bs.call(BS, id, level, world));
       const k = K.hpScale();
       b.maxHp *= k; b.hp = b.maxHp;
       for (const p of b.parts) if (Object.getOwnPropertyDescriptor(p, 'hp').writable) { p.maxHp = (p.maxHp || 0) * k; p.hp = (p.hp || 0) * k; }
       // (the twin knights keep their health on b.K[i].hp/maxHp, not on the parts; the guests take both from each snapshot's part rows, so scaling them here is enough)
-      b.parts.forEach((p, i) => { p._nid = -(i + 1); });
-      K.bossNodes = K.nodesOf(b);
-      K._bossLast = [];
+      b.mbI = bi;
+      b.parts.forEach((p, i) => { p._nid = BS.nid(bi, i); });
+      K.bossNodes = b._kNodes = K.nodesOf(b);
+      K._bossLast = b._kLast = [];
       K.bossReady(b);
       // (a guest's gravity reversal runs on the guest's own machine)
       if (b.startLift) { const s = b.startLift; b.startLift = function () { if (!K.swap) return s.call(b); }; }
-      K._bs = { t: 'bstart', id, level, seed, hp: b.hp, mx: b.maxHp, n: K.bossNodes.length };
+      K._bs = b._kBs = { t: 'bstart', id, level, seed, hp: b.hp, mx: b.maxHp, n: K.bossNodes.length, bi, nb };
       K.send(K._bs);
       return b;
     };
@@ -365,7 +367,7 @@
       if (e._nid) { e._killer = info && info.src === 'dot' && e._dotBy ? e._dotBy : 0; e._clr = !!(info && info.src === 'clear'); } // (swept away by a clear: the guests are told, see sendEnemies)
       return ke.call(C, e, info, ov);
     };
-    const find = (id) => (id < 0 ? BS.active && BS.active.parts[-id - 1] : known.get(id));
+    const find = (id) => (id < 0 ? BS.byNid(id) : known.get(id));
     K.handlers.hit = function (m, from) {
       const rp = K.players.get(from);
       for (const [id, dh, ds, kn, hs, nl] of m.h) {
@@ -626,7 +628,7 @@
     K.handlers.ready = function (m, from) {
       const list = [...known.values()].filter((e) => e.alive).map(esRow);
       if (list.length) K.send({ t: 'es', a: list }, from);
-      if (BS.active && !BS.active.dead && K._bs) { K.send(K._bs, from); K._bossLast = []; K.resendBossObjs(from); }
+      { let any = false; for (const b of BS.all()) if (!b.dead && b._kBs) { K.send(b._kBs, from); b._kLast = []; any = true; } if (any) K.resendBossObjs(from); }
       if (GM.bossEngaged) K.send({ t: 'engage' }, from);
       else if (G.world._hallOpen) K.send({ t: 'hall' }, from);
       // (the gates drawn at the clear go before the word of the clear: its own clear on that page opens the same ones)
@@ -663,12 +665,17 @@
       if (snap.length) K.send({ t: 's', e: snap });
     };
     K.sendBoss = function () {
-      const b = BS.active;
-      if (!b || !K.bossNodes) return;
+      const L = BS.list.length ? BS.list : BS.active ? [BS.active] : [];
+      if (!L.length) return;
       K.sendBossObjs();
-      if (b.dead) { if (!b._cpSent) { b._cpSent = true; K.send({ t: 'bdead', ids: [...K.players.keys()].sort((a, c) => a - c) }); } return; }
-      const nodes = [], last = K._bossLast;
-      K.bossNodes.forEach((n, i) => {
+      for (const b of L) sendOne(b);
+    };
+    // one guardian (bi: its place in a group, 0 for one alone)
+    function sendOne(b) {
+      const bi = b.mbI | 0, bn = b._kNodes; if (!bn) return;
+      if (b.dead) { if (!b._cpSent) { b._cpSent = true; K.send({ t: 'bdead', bi, ids: [...K.players.keys()].sort((a, c) => a - c) }); } return; }
+      const nodes = [], last = b._kLast;
+      bn.forEach((n, i) => {
         const a = [r2(n.position.x), r2(n.position.y), r2(n.position.z), Math.round(n.quaternion.x * 1000), Math.round(n.quaternion.y * 1000), Math.round(n.quaternion.z * 1000), Math.round(n.quaternion.w * 1000), n.visible ? 1 : 0, r2(n.scale.x)];
         const key = a.join();
         if (last[i] !== key) { last[i] = key; nodes.push([i].concat(a)); }
@@ -689,11 +696,11 @@
       if (b.act && b.act.k === 'gravity' && b.act.zones && K._gaSent !== b.act) { K._gaSent = b.act; K.send({ t: 'bg', z: b.act.zones.map(K.vec) }); }
       if (b.constructs) for (const c of b.constructs) if (!c._sent) { c._sent = true; K.send({ t: 'bcn', pi: b.parts.indexOf(c.p), tile: c.tile ? BS.terrain.tiles().indexOf(c.tile) : -1, seg: c.seg ? b.stg.segs.indexOf(c.seg) : -1 }); }
       if (b.holes) for (const h of b.holes) if (!h._sent) { h._sent = true; K.send({ t: 'bhl', c: K.vec(h.c) }); }
-      K.send({ t: 'b', pa: b.phase, cs: b.constructs ? b.constructs.map((c) => [b.parts.indexOf(c.p), r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]) : undefined, hp: Math.round(b.hp), sh: Math.round(b.shield || 0), mxs: Math.round(b.maxShield || 0), pos: K.vec(b.pos), yaw: r2(b.yaw), ph: b.phaseText ? b.phaseText() : '', nodes, parts,
+      K.send({ t: 'b', bi, pa: b.phase, cs: b.constructs ? b.constructs.map((c) => [b.parts.indexOf(c.p), r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]) : undefined, hp: Math.round(b.hp), sh: Math.round(b.shield || 0), mxs: Math.round(b.maxShield || 0), pos: K.vec(b.pos), yaw: r2(b.yaw), ph: b.phaseText ? b.phaseText() : '', nodes, parts,
         dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0,
         lk: b.K ? (b.linked ? 1 : 0) : undefined, kn: b.K ? b.K.map((q) => [q.down ? 1 : 0, r2(q.reviveT || 0), q.enraged ? 1 : 0]) : undefined,
         st: typeof b.state === 'string' ? b.state : '', tl:BS.terrain && G.world.final ? scan(BS.terrain.tiles()) : undefined, sg: b.stg ? scan(b.stg.segs) : undefined });
-    };
+    }
     // the objective panel as it stands here (rs: the last foes are being pointed at, enemies.js E.restSet - a guest's page runs no waves to tell)
     function objSnap() {
       const O = GM.objective; if (!O) return null;

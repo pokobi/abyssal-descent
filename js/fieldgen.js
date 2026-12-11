@@ -560,6 +560,7 @@
   };
   F.shellOf = (field) => F.SHELL[field] || (field === 'grave' ? F.SHELL.grave : F.SHELL.hall);
   LG.boss = function (area, seed, bossId) {
+    const ids = Array.isArray(bossId) ? bossId : [bossId]; bossId = ids[0]; // (a hall for a group: laid out for the first; the nest ledge if any of them uses it)
     if (bossId === 'sovereign') return F.finalArena(area, seed);
     const rng = new G.RNG(seed);
     const style = LG.bossStyle(bossId, seed);
@@ -591,7 +592,7 @@
     H.arenaDressing(w, rng, W, AD, cx, cz);
     if (SH.dress) SH.dress(w, rng, W, AD, cx, cz);
     w.nestPos = V(W - 4, 11, cz);
-    if (bossId === 'broodmother') {
+    if (ids.includes('broodmother')) {
       w.solid('rock', W - 8, 9, cz - 7, W, 10.5, cz + 7, { uv: 4 });
       for (let i = 0; i < 6; i++) P().web(w, rng.range(W - 8, W - 1), rng.range(7, 13), cz + rng.range(-7, 7), Math.PI / 2, rng.range(3, 6));
     }

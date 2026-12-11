@@ -25,7 +25,7 @@
       this.def = def; this.level = level; this.world = world;
       const L = Math.max(0, level - 5);
       const RN = G.Run, an = G.game.area || level;
-      this.hpScale = G.Nums.bossHp(L) * Math.max(0.3, 1 + P.stats.enemyHp) * RN.bossHpMul(an);
+      this.hpScale = G.Nums.bossHp(L) * Math.max(0.3, 1 + P.stats.enemyHp) * RN.bossHpMul(an) * (BS.hpShare || 1); // (hpShare: the share of one guardian's health each of a group carries, multiboss.js)
       this.dmgScale = G.Nums.bossDmg(L) * RN.bossDmgMul(an);
       { const tk = RN.bossTierK && def && RN.bossTierK(def.id, an); if (tk) { this.hpScale *= tk.hp; this.dmgScale *= tk.dmg; } } // (away from its own depth: that depth's strength, runplan.js)
       this.loop = Math.floor((level - 1) / 25);
@@ -138,7 +138,7 @@
         G.sfx.explosion(this.pos, 2.5); G.sfx.bell();
         this.dispose();
         BS.active = null;
-        G.game.onBossDefeated(this);
+        BS.defeated(this);
         return true;
       }
       return false;
@@ -1052,5 +1052,8 @@
     try { if (b && b.extraDispose) b.extraDispose(); } catch (e) { console.error(e); }
     for (const e of G.enemies.list) if (e.alive && !e.boss && e.def.id !== 'mimic_gold') { G.fx.smoke(e.centerPos(), 6, 1, 0x1a1412, 1, 1); e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: 'clear', proc: true }, 0); }
   };
-  BS.clear = function () { if (BS.active) { BS.active.dispose(); BS.active = null; } G.ui.bossBar(null); };
+  BS.clear = function () { for (const b of BS.list || []) if (b !== BS.active && !b._gone) b.dispose(); BS.list = []; BS.bigOwner = null; if (BS.active) { BS.active.dispose(); BS.active = null; } G.ui.bossBar(null); };
+  // a guardian's fall has played out: the fight ends here (a group's ends with the last of them, multiboss.js)
+  BS.defeated = function (b) { G.game.onBossDefeated(b); };
+  BS.list = [];
 })();

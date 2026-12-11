@@ -252,7 +252,7 @@
   // a skill augment's, a boon's for this one blow, info.defIgnore. 鉄面 (a mutation) takes both at half.
   // Not scaled: what is an exact share or amount (info.fixed: the break's 12%, executes, a share of max HP), the field's own harm (src 'env').
   C.DEF_BREAK = 0.7;
-  const defHolder = (e) => { const B = G.bosses && G.bosses.active; return e && e.multiPart && B && B.parts && B.parts.includes(e) ? B : e; };
+  const defHolder = (e) => { const B = e && e.multiPart && G.bosses && G.bosses.ownerOf(e); return B || e; };
   C.defHolder = defHolder;
   const ddBoost = () => (P && P.has('o_collapse') ? 1.5 : 1); // 総崩れ: every share you put on x1.5 (the break is not yours)
   C.defDown = function (e, id, v, t, o) {
@@ -307,7 +307,7 @@
   function updateDefence(dt) {
     const L = G.enemies && G.enemies.list;
     if (L) for (const e of L) if (e.defDown) { if (!e.alive && !e.multiPart) e.defDown = null; else tickDefMap(e.defDown, dt); }
-    const b = G.bosses && G.bosses.active; if (b && b.defDown) tickDefMap(b.defDown, dt);
+    if (G.bosses) for (const b of G.bosses.all()) if (b.defDown) tickDefMap(b.defDown, dt);
   }
 
   // ---------------- damage to enemies ----------------
@@ -324,7 +324,7 @@
     const src = info.src || 'bullet';
     const st = P.stats;
     const pos = info.pos || e.centerPos();
-    if (e.invuln || (e.isInvuln && e.isInvuln(info))) {
+    if (e.invuln || (e.isInvuln && e.isInvuln(info)) || (e.multiPart && G.bosses.held && G.bosses.held(e))) {
       if (!info.silent && src !== 'dot') { G.fx.dmgNum(pos, '無効', 'immune'); if (src === 'bullet') { G.fx.sparks(pos, null, 4, 0xcfcfcf, 5); G.sfx.impact(pos, 'metal'); } }
       if (e.onImmuneHit) e.onImmuneHit(info);
       return 0;
@@ -595,7 +595,7 @@
   C.BANE = { mul: 0.4 };
   C.bane = function (e, t) {
     if (!e || !e.alive) return;
-    const b = G.bosses && G.bosses.active, parts = b && b.parts && b.parts.includes(e) ? b.parts : [e];
+    const b = G.bosses && G.bosses.ownerOf(e), parts = b ? b.parts : [e];
     for (const q of parts) if (q && q.alive && q.st) C.status(q, 'bane', t);
   };
   C.updateStatus = function (e, dt) {
@@ -725,7 +725,7 @@
     if (G.Strata.doors.length) for (const dr of G.Strata.doorsNear(pos, r + 0.5)) G.Strata.hitDoor(dr, dmg, 'explosion');
     if (G.Gim && G.Gim.list.length) G.Gim.blast(pos, r); // (a field's device in the blast: gimmick.js)
     if (G.Water) G.Water.blast(pos, r); // (the water under it thrown up: water.js)
-    if (G.bosses.active) G.bosses.active.aoe && G.bosses.active.aoe(pos, r, dmg, info);
+    for (const b of G.bosses.all()) if (b.aoe) b.aoe(pos, r, dmg, info);
     if (!info.proc) G.buffs.emit('onExplode', { pos, radius: r });
     if (G.Fields) G.Fields.onExplode(pos, r);
     if (info.cluster) for (let i = 0; i < info.cluster; i++) C.spawnProjectile({ kind: 'grenade', pos: pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-5, 5), U.rand(5, 8), U.rand(-5, 5)), grav: 18, owner: 'player', dmg: dmg * 0.4, explode: r * 0.55, fuse: U.rand(0.5, 0.9), bounce: true, info: { src: 'explosion', sk: info.sk, isCluster: true, small: true } });
@@ -986,6 +986,11 @@
     C.muteHostileUntil = G.game.time + 4;
     for (let i = C.projectiles.length - 1; i >= 0; i--) { const p = C.projectiles[i]; if (p.owner !== 'player') { releaseMesh(p.mesh); C.projectiles.splice(i, 1); } }
     for (let i = C.zones.length - 1; i >= 0; i--) { const z = C.zones[i]; if (z.enemy) { if (z.pos) G.fx.smoke(z.pos.clone().setY(z.pos.y + 0.3), 4, 1, 0x1a1412, 1, 1); G.vfx.zoneEnd(z); C.zones.splice(i, 1); } }
+  };
+  // one guardian of a group falls (multiboss.js): only its own shots and fields go, the others' stay (and nothing is muted)
+  C.purgeWhere = function (fn) {
+    for (let i = C.projectiles.length - 1; i >= 0; i--) { const p = C.projectiles[i]; if (p.owner !== 'player' && fn(p)) { releaseMesh(p.mesh); C.projectiles.splice(i, 1); } }
+    for (let i = C.zones.length - 1; i >= 0; i--) { const z = C.zones[i]; if (z.enemy && fn(z)) { if (z.pos) G.fx.smoke(z.pos.clone().setY(z.pos.y + 0.3), 4, 1, 0x1a1412, 1, 1); G.vfx.zoneEnd(z); C.zones.splice(i, 1); } }
   };
   // can the pile shockwave reach this foe? (a wall in between blocks it; checked low and high so a waist-high ledge doesn't)
   C.pileLos = function (pos, e) {

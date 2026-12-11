@@ -147,7 +147,7 @@
       for (const id in (G.Classes ? G.Classes.PERK : {})) ACT['pk_' + id] = () => { const pk = G.Classes.PERK[id]; if (pk.cls !== P.cls) return; const had = (P.perks || []).indexOf(id) >= 0; P.perks = (P.perks || []).filter((x) => !G.Classes.PERK[x] || G.Classes.PERK[x].tier !== pk.tier); if (!had) P.perks.push(id); P._cs = null; P.recalc(); toast(`${pk.icon} 秘伝「${pk.name}」を${had ? '外した' : '付けた'}`); };
       ACT.heal = () => { P.dead = false; P.hp = P.stats.maxHp; P.st = {}; };
       ACT.kill = () => { for (const e of G.enemies.list) if (e.alive && !e.boss) { e.hp = 0; G.combat.killEnemy(e, { src: 'clear', proc: true }, 0); } };
-      ACT.killBoss = () => { const b = G.bosses.active; if (b && !b.dead) { if (b.parts) for (const p of b.parts) p.hp = 0; b.hp = 0; b.kill(); } };
+      ACT.killBoss = () => { for (const b of G.bosses.all()) if (b && !b.dead) { if (b.parts) for (const p of b.parts) p.hp = 0; b.hp = 0; b.kill(); } }; // (every guardian of a group)
       ACT.codex = () => { const c = G.save.data.codex; for (const e of G.ENEMIES) c.enemies[e.id] = 1; for (const b of G.BOSSES) c.bosses[b.id] = 1; for (const b of G.BUFFS) c.buffs[b.id] = 1; for (const a of [].concat(G.WEAPONS, G.MELEE, G.ATTACHMENTS, G.ITEMS, G.SKILLS)) c.items[a.id] = 1; G.save.data.records.bestArea = Math.max(G.save.data.records.bestArea || 0, 300); G.save.write(); toast('図鑑を全開放'); };
       ACT.tut = () => { if (panel) panel.remove(); panel = null; back = null; if (G.Guide) { G.Guide.restart(); toast('📘 案内を最初から'); } };
       ACT.off = () => { D.disable(); D.close(); G.ui.toast('🛠 デバッグモードを終了しました', 'good'); };

@@ -763,6 +763,28 @@ html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: s
 #boss-split .enraged .bs-bar { box-shadow: 0 0 10px rgba(255,80,60,0.8); }
 #boss-split .linked .bs-bar { box-shadow: 0 0 8px rgba(230,200,255,0.9); }
 @keyframes bsDown { 50% { background: rgba(120,0,0,0.6); } }
+/* a group of guardians (multiboss.js): a column each */
+#bossbar.multi > #boss-name, #bossbar.multi > #boss-bar, #bossbar.multi > #boss-shield, #bossbar.multi > #boss-phase, #bossbar.multi #boss-split, #bossbar.multi #boss-duel, #bossbar.multi #boss-duel-lbl { display: none !important; }
+#boss-multi { display: none; gap: 12px; }
+#bossbar.multi #boss-multi { display: flex; }
+#boss-multi .bm-one { flex: 1; min-width: 0; transition: opacity .3s; }
+#boss-multi .bm-nm { font-family: 'Cinzel', 'Noto Sans JP', serif; font-weight: 900; font-size: 14px; color: #ffd7a0; text-shadow: 0 2px 5px #000; letter-spacing: 1px; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#boss-multi .bm-nm .boss-lv { font-size: 11px; padding: 0 5px; margin-right: 6px; vertical-align: 2px; }
+#boss-multi .boss-el, #boss-multi .boss-au { display: inline-block; width: 17px; height: 17px; line-height: 17px; margin: 0 4px; font-size: 10px; text-align: center; border-radius: 50%; vertical-align: 1px; background: rgba(10,10,14,0.85); box-shadow: 0 0 0 1.5px var(--ec); }
+#boss-multi .boss-au { box-shadow: 0 0 0 1.5px var(--ec), 0 0 8px var(--ec); }
+#boss-multi .bm-bar { position: relative; height: 12px; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,200,140,0.4); border-radius: 2px; overflow: hidden; }
+#boss-multi .bm-fill, #boss-multi .bm-trail { position: absolute; left: 0; top: 0; bottom: 0; }
+#boss-multi .bm-fill { background: linear-gradient(180deg, #d0402e, #7a1a10); }
+#boss-multi .bm-trail { background: #f2d8a0; transition: width .8s .3s; }
+#boss-multi .bm-sh, #boss-multi .bm-duel { height: 4px; margin-top: 2px; background: rgba(0,0,0,0.5); border-radius: 2px; overflow: hidden; display: none; }
+#boss-multi .bm-sh.on, #boss-multi .bm-duel.on { display: block; }
+#boss-multi .bm-sh i { display: block; height: 100%; background: linear-gradient(90deg, #8fc4e8, #e6f4ff); }
+#boss-multi .bm-duel { height: 6px; border: 1px solid rgba(255,255,255,0.55); }
+#boss-multi .bm-duel i { display: block; height: 100%; background: linear-gradient(180deg, #ffffff, #d8dde8); box-shadow: 0 0 8px rgba(255,255,255,0.8); transition: width .15s; }
+#boss-multi .bm-ph { font-size: 11px; color: var(--dim); margin-top: 3px; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#boss-multi .down { opacity: 0.35; }
+#boss-multi .held { opacity: 0.55; }
+#boss-multi .duel .bm-bar { box-shadow: 0 0 10px rgba(255,200,80,0.8); }
 
 /* status icons v2: bigger, persistent (no flicker), coloured plate with name + time; bad statuses pulse */
 #pstatus { gap: 10px; margin-bottom: 18px; align-items: flex-end; }

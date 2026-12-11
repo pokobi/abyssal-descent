@@ -96,11 +96,11 @@
   const up0 = BS.update;
   BS.update = function (dt) {
     const b = BS.active;
-    if (D.cur && D.cur.b !== b) D.abort();
+    if (D.cur && D.cur.b !== b && !(BS.inFight && BS.inFight(D.cur.b))) D.abort(); // (a group's other guardians: multiboss.js runs them one by one)
     if (!b || !b.duelSt) { bar(null); return up0(dt); }
     const s = b.duelSt;
     if (b.dead) { bar(null); return up0(dt); }
-    if (D.cur) { tick(dt); bar(b); return; }
+    if (D.cur) { if (D.cur.b !== b) return up0(dt); tick(dt); bar(b); return; }
     if (s.stunT > 0) { stunTick(b, dt); bar(b); return; }
     if (D.authority && s.wg <= 0 && s.n < D.AT.length && b.hp / b.maxHp <= D.AT[s.n]) { D.want(b); bar(b); return; }
     up0(dt);

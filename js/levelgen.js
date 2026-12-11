@@ -3904,6 +3904,7 @@
   // building blocks shared with fieldgen.js
   LG._ = { Occ, stairs, parapet, platform, lowWall, house, colonnade, archWall, perimeter, floors, scatter, structures, biomeExtras, lightShafts, placeChests, validate, fireTops, pike, tree, gateFrame, portcullis, scenery, arenaDressing, ARENA, WALL_H, WALL_T, makeSimple };
   LG.boss = function (area, seed, bossId) {
+    const ids = Array.isArray(bossId) ? bossId : [bossId]; bossId = ids[0];
     const rng = new G.RNG(seed);
     const style = LG.bossStyle(bossId, seed);
     // the arena (the guardian's field) is the northern 76m; south of it runs the approach road
@@ -3944,7 +3945,7 @@
     if (style.arena !== 'throne') arenaDressing(w, rng, W, AD, cx, cz);
     // nest ledge for the brood mother: on the east wall (high, unreachable without grapple), clear of the exit gates
     w.nestPos = new THREE.Vector3(W - 4, 11, cz);
-    if (bossId === 'broodmother') {
+    if (ids.includes('broodmother')) {
       w.solid('rock', W - 8, 9, cz - 7, W, 10.5, cz + 7, { uv: 4 });
       for (let i = 0; i < 6; i++) P().web(w, rng.range(W - 8, W - 1), rng.range(7, 13), cz + rng.range(-7, 7), Math.PI / 2, rng.range(3, 6));
     }

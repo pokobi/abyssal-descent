@@ -42,12 +42,15 @@
     let nextId = 1, lastAdd = null;
     const sa = G.scene.add;
     G.scene.add = function (o) { if (arguments.length === 1 && K.own > 0) lastAdd = o; return sa.apply(G.scene, arguments); };
-    const track = (o) => {
+    // (b: the guardian that made it - one of a group, multiboss.js: its place in the group goes with it)
+    const track = (o, b) => {
       for (const t of tracked.values()) if (t.o === o) return t;
-      if (tracked.size >= 48) return null;
-      const t = { id: nextId++, o, nodes: flat(o, []), last: [], inRoot: o.parent === (BS.active && BS.active.root) ? 1 : 0 };
+      if (tracked.size >= 48 * Math.max(1, BS.list.length)) return null;
+      b = b || BS.active;
+      const t = { id: nextId++, o, nodes: flat(o, []), last: [], root: b && b.root, bi: (b && b.mbI) | 0 };
+      t.inRoot = o.parent === t.root ? 1 : 0;
       tracked.set(t.id, t);
-      K.send({ t: 'bo', id: t.id, inRoot: t.inRoot, d: ser(o) });
+      K.send({ t: 'bo', id: t.id, inRoot: t.inRoot, bi: t.bi, d: ser(o) });
       return t;
     };
     // the thing a part belongs to: climb from its hit node to just under the scene (or the guardian's own root)
@@ -56,11 +59,11 @@
     BS.Boss.prototype.part = function (o) {
       const p = pt.call(this, o);
       if (!K.live || !this._cpReady || skip(this)) return p;
-      const hn = p.hitW.find((h) => h.n), top = hn ? topOf(this, hn.n) : lastAdd, t = top ? track(top) : null;
+      const hn = p.hitW.find((h) => h.n), top = hn ? topOf(this, hn.n) : lastAdd, t = top ? track(top, this) : null;
       const pi = this.parts.indexOf(p);
-      p._nid = -(pi + 1);
+      p._nid = BS.nid(this.mbI, pi);
       // (a part's hit points may be set just after this: the snapshots carry them)
-      const m = { t: 'bp', pi, name: p.name, shared: o.shared === false ? 0 : 1, radius: p.radius, height: p.height, bar: p.showBar ? 1 : 0, blood: p.bloodColor, obj: t ? t.id : 0,
+      const m = { t: 'bp', pi, bi: this.mbI | 0, name: p.name, shared: o.shared === false ? 0 : 1, radius: p.radius, height: p.height, bar: p.showBar ? 1 : 0, blood: p.bloodColor, obj: t ? t.id : 0,
         hw: p.hitW.map((h) => ({ n: h.n && t ? t.nodes.indexOf(h.n) : -1, r: h.r, part: h.part, o: h.o ? K.vec(h.o) : 0, w: h.w ? K.vec(h.w) : 0 })) };
       sentParts.push(m);
       K.send(m);
@@ -69,12 +72,12 @@
     K.bossReady = function (b) {
       b._cpReady = true;
       if (skip(b)) return;
-      for (const fn of ['own', 'keep']) if (b[fn]) { const f = b[fn]; b[fn] = function (o) { const r = f.call(b, o); track(o); return r; }; }
+      for (const fn of ['own', 'keep']) if (b[fn]) { const f = b[fn]; b[fn] = function (o) { const r = f.call(b, o); track(o, b); return r; }; }
     };
     K.sendBossObjs = function () {
       const rows = [];
       for (const [id, t] of tracked) {
-        const alive = t.o.parent === G.scene || (BS.active && t.o.parent === BS.active.root);
+        const alive = t.o.parent === G.scene || (t.root && t.o.parent === t.root);
         if (!alive) { tracked.delete(id); K.send({ t: 'bx', id }); continue; }
         t.nodes.forEach((n, i) => {
           const a = [r2(n.position.x), r2(n.position.y), r2(n.position.z), Math.round(n.quaternion.x * 1000), Math.round(n.quaternion.y * 1000), Math.round(n.quaternion.z * 1000), Math.round(n.quaternion.w * 1000), n.visible ? 1 : 0, r2(n.scale.x), r2(n.scale.y), r2(n.scale.z)], key = a.join();
@@ -84,7 +87,7 @@
       if (rows.length) K.send({ t: 'bn', r: rows });
     };
     K.clearBossObjsHost = function () { tracked.clear(); sentParts.length = 0; };
-    K.resendBossObjs = function (to) { for (const t of tracked.values()) { K.send({ t: 'bo', id: t.id, inRoot: t.inRoot, d: ser(t.o) }, to); t.last = []; } for (const m of sentParts) K.send(m, to); };
+    K.resendBossObjs = function (to) { for (const t of tracked.values()) { K.send({ t: 'bo', id: t.id, inRoot: t.inRoot, bi: t.bi, d: ser(t.o) }, to); t.last = []; } for (const m of sentParts) K.send(m, to); };
   };
 
   // ---------------- guest ----------------
@@ -92,7 +95,7 @@
     const BS = G.bosses, objs = new Map(), waiting = new Map();
     K.handlers.bo = function (m) {
       if (objs.has(m.id)) return;
-      const o = build(m.d), b = BS.active;
+      const o = build(m.d), b = BS.at(m.bi);
       (m.inRoot && b ? b.root : G.scene).add(o);
       objs.set(m.id, { o, nodes: flat(o, []), pose: [] });
       const w = waiting.get(m.id); if (w) { waiting.delete(m.id); w.forEach(K.handlers.bp); }
@@ -100,7 +103,7 @@
     K.handlers.bx = function (m) { const t = objs.get(m.id); if (t) { t.o.parent && t.o.parent.remove(t.o); objs.delete(m.id); } };
     K.handlers.bn = function (m) { for (const a of m.r) { const t = objs.get(a[0]); if (t) t.pose[a[1]] = a; } };
     K.handlers.bp = function (m) {
-      const b = BS.active; if (!b || b.dead) return;
+      const b = BS.at(m.bi); if (!b || b.dead) return;
       // (a part waits for its object, and takes its own place in the list whatever arrived first)
       if (b.parts[m.pi] && !b.parts[m.pi].isGap) return;
       const t = objs.get(m.obj);
@@ -110,7 +113,7 @@
       const p = b.part({ name: m.name, shared: m.shared ? undefined : false, hitW, radius: m.radius, height: m.height, showBar: !!m.bar, blood: m.blood });
       b.parts.pop(); b.parts[m.pi] = p;
       if (!m.shared) { p.hp = 1; p.maxHp = 1; }
-      p._nid = -(m.pi + 1);
+      p._nid = BS.nid(m.bi, m.pi);
       p.barPos = () => p.centerRef.clone().add(V(0, (p.height || 2) * 0.7, 0));
     };
     const q = new THREE.Quaternion(), T = V();

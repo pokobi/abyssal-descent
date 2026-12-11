@@ -137,6 +137,7 @@ h1, h2, h3, #banner { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.95), 0 0 20px rgba(20
 .ebar .hb,
 .ebar .sb,
 #boss-split .bs-bar,
+#boss-multi .bm-bar,
 #guard-gauge,
 #focus-bar,
 #shield-gauge {

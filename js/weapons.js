@@ -1722,7 +1722,7 @@
       if (s.burst && depth === 0) burstAt(wh.point.clone().addScaledVector(wh.normal, 0.15), s, 1);
       if (wh.c.dest) G.combat.damageDestructible(wh.c.dest, s.dmg, wh.point);
       if (wh.c.gim && G.Gim) G.Gim.hit(wh.c.gim, s.dmg, 'bullet', wh.point, dir);
-      if (G.bosses.active && G.bosses.active.onWorldHit) G.bosses.active.onWorldHit(wh);
+      for (const b of G.bosses.all()) if (b.onWorldHit) b.onWorldHit(wh);
       if (G.Water && G.Water.shot(wh.point)) { /* (a splash: water.js) */ }
       else if (surf === 'metal') { G.fx.sparks(wh.point, wh.normal, 8, 0xffd090, 6); }
       else if (surf === 'wood') { G.fx.dust(wh.point, wh.normal, 0x6a4a30, 3); }

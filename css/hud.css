@@ -263,6 +263,14 @@ html.m #hud-L #coop-chat { box-sizing: border-box; padding-left: calc(var(--m-lp
 html.m #hud-rmid > #coop-hud { left: 57%; top: calc(var(--u) * 84); }
 html.m #bossbar, html.m #toasts, html.m #gain-host, html.m #anom-alert, html.m #interact-panel { left: 57%; }
 html.m #bossbar { width: 36%; }
+/* (a group of guardians: wider, each column's name smaller, so two or three names stay readable) */
+/* (mobile.css zooms #bossbar to 0.72: 84vw here is about 60vw on the screen - 60% came out as 43% and cut the names) */
+html.m #bossbar.multi { width: min(84vw, 1020px); }
+html.m #boss-multi { gap: 8px; }
+html.m #boss-multi .bm-nm { font-size: 13px; letter-spacing: 0; }
+html.m #boss-multi .bm-nm .boss-lv { font-size: 10px; padding: 0 3px; margin-right: 3px; }
+html.m #boss-multi .boss-el, html.m #boss-multi .boss-au { margin: 0 2px; }
+html.m #boss-multi .bm-ph { font-size: 10px; }
 html.m #gain-host { width: 36%; }
 html.m #anom-alert { min-width: 0; max-width: 36%; }
 html.m #toasts { max-width: 36%; }

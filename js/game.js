@@ -2430,6 +2430,7 @@
     };
     if (G.Rift.active()) { const q = G.Rift.reach(); consider(G.Rift.target(), q.r, { type: 'rift' }, q.d); }
     if (G.Tome) G.Tome.consider(consider); // (a guardian's 秘伝の書 on the floor)
+    if (G.Rooms2.considerBasin) G.Rooms2.considerBasin(consider); // (the healing basin by a guardian's road: rooms2.js)
     if (G.Haul) G.Haul.consider(consider); // (the box of what did not fit in the bag, by the gates: haul.js)
     if (G.SkillStone) G.SkillStone.consider(consider); // (a skill stone on the floor, the stones of a shrine of trial: skillstone.js, shrine.js)
     if (G.Lobby) G.Lobby.consider(consider); // (the stations of the hall of descent, lobby.js)

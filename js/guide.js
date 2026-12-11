@@ -360,7 +360,7 @@
     room('cursed', () => '<b>呪いの闘技場</b>。敵が強い。加護を2つ選べる。'),
     { id: 'room_other', when: () => { const s = GM().stage, T = AT(s); return GM().area > 0 && areaT() > 1.2 && !!T && !ARENA.includes(s) && !['shop', 'forge', 'alchemy', 'shrine', 'event', 'boss'].includes(s) && !SAVE().seen['k_' + s] && (SAVE().seen['k_' + s] = 1); },
       text: () => { const T = AT(GM().stage); return T ? `<b>${T.name}</b>。${U.esc(T.hint || '')}` : ''; }, again: true },
-    { id: 'boss', when: () => GM().stage === 'boss' && GM().area > 0, text: () => '<b>守護者の間</b>。守護者は数エリアごとに待つ。その手前は必ず商人の間。' },
+    { id: 'boss', when: () => GM().stage === 'boss' && GM().area > 0, text: () => '<b>守護者の間</b>。守護者は数エリアごとに待つ。その手前は必ず商人の間。道の脇の<b>癒しの水盆</b>は、コインで一度だけ体力を少し戻す。' },
     { id: 'tome', when: () => GM().stage === 'boss' && GM().areaCleared, text: () => '守護者は<b>秘伝の書</b>を落とす。拾うと、秘伝を1つ選べる。' },
   ];
   GD.NOTES = NOTES;

@@ -49,10 +49,12 @@
     R2['setup_' + kind](c);
   };
 
-  // ---------------- roadside merchant before a boss: talk to buy; what guards you (鎧板, 鉄皮の薬, 透明薬, 清めの水: one or two of each), two throwables and one treatment ----------------
-  R2.TREAT = { frac: 0.3, base: 120, perArea: 16 };
+  // ---------------- roadside merchant before a boss: talk to buy; what guards you (鎧板, 鉄皮の薬, 透明薬, 清めの水: one or two of each) and two throwables ----------------
+  // (the healing on the road is the basin beside it: R2.buildBasin)
   R2.setupRoadMerchant = function () {
-    const w = G.world; if (!w.roadMerchant) return;
+    const w = G.world;
+    if (w.road) R2.buildBasin(w);
+    if (!w.roadMerchant) return;
     // (the stock is drawn from the run's seed and the area, and what is left of it kept with the run - GM.run.road, saved at the area's
     // entry and midway: a page loaded again finds the same wares, as many as were left)
     const rng = new G.RNG((GM.seed ^ U.hashStr('road' + GM.area)) >>> 0);
@@ -62,18 +64,12 @@
     if (G.Run.revivesAllowed() && rng.next() < 0.08) stock.push({ revive: true, n: 1, price: Math.round(GM.revivePrice() * 1.15 / 10) * 10 });
     const sync = () => { const R = GM.run && GM.run.road; if (R && R.a === GM.area && Array.isArray(R.n) && R.n.length === stock.length) stock.forEach((s, i) => { s.n = R.n[i] | 0; }); };
     const sold = () => { if (GM.run) GM.run.road = { a: GM.area, n: stock.map((s) => s.n) }; };
-    // the one healing coins buy: a treatment here, once on each guardian's road - R2.TREAT.frac of max HP (回復量 laid on it as on any healing;
-    // the figure shown is the one given), for R2.TREAT.base + R2.TREAT.perArea x the area, the shop's prices laid on it (GM.price)
-    // (taken once: kept with the run by the area's number - GM.run is saved at the area's entry and midway - so a run gone on with after
-    // the page was loaded again does not offer it a second time)
-    const treatKey = 'treat' + GM.area, isTreated = () => !!(GM.run && GM.run.treated === treatKey);
-    const treatAmt = () => P.stats.maxHp * R2.TREAT.frac * Math.max(0, 1 + (P.stats.healMul || 0));
     if (w.stoneVendor && !w._vendSign) { w._vendSign = true; const sp = w.stoneVendor.pos; G.Props.label(w, '🗿 交換石機', sp.x, sp.y + 2.6, sp.z, Math.PI / 2, 3.4, { color: '#d8ffd0' }); }
     // the ancient stone machine: drop coins in, wares roll out (no one tends it)
     const stoneNpc = (def, pos, ev) => w.interactables.push({ type: 'npc', ev, pos: w.stoneVendor.pos.clone(), model: null, used: false });
     (w.stoneVendor ? stoneNpc : npc)(G.ENEMY_BY_ID.shaman_normal, w.roadMerchant, {
       id: 'roadshop', npc: w.stoneVendor ? '古の交換石機' : '道端の薬売り', icon: w.stoneVendor ? '🗿' : '🧳', repeat: true,
-      get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば、品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 守りの品は揃えておきな。傷も診てやるよ、一度だけな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
+      get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば、品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 守りの品は揃えておきな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
       opts: () => {
         sync();
         const out = stock.filter((s) => s.n > 0).map((s) => {
@@ -82,11 +78,100 @@
           const full = !P.canAddItem(s.it.id);
           return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '（インベントリがいっぱい）' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; sold(); P.addItem(s.it.id, 1); return { reopen: true }; } };
         });
-        const tc = GM.price(R2.TREAT.base + GM.area * R2.TREAT.perArea), full = P.hp >= P.stats.maxHp;
-        out.push({ icon: w.stoneVendor ? '✨' : '🩹', label: w.stoneVendor ? `癒しの光を浴びる（${fmt(tc)}🪙）` : `手当てを受ける（${fmt(tc)}🪙）`, sub: isTreated() ? 'ここではもう受けられない' : `HPを最大HPの${Math.round(R2.TREAT.frac * 100)}%（今は${Math.round(treatAmt())}）回復する。一度だけ${full ? '　HPは満ちている' : ''}`, disabled: isTreated() || coins() < tc || full, run: () => { pay(tc); if (GM.run) GM.run.treated = treatKey; C.heal(P.stats.maxHp * R2.TREAT.frac); G.sfx.heal(); return { reopen: true }; } });
         return out;
       },
     }, '#ffc080');
+    // (said once the area's banner has gone by; the basin named only while it holds water - a page loaded again on a road where it was drunk)
+    setTimeout(() => {
+      if (G.world !== w || GM.stage !== 'boss' || GM.bossEngaged) return;
+      const b = !!w.basin && !R2.basinUsed();
+      G.ui.toastSmall(w.stoneVendor ? `🗿 道の脇に古の交換石機${b ? 'と癒しの水盆' : ''}がある` : `🧳 道の脇に薬売りがいる${b ? '。癒しの水盆もある' : ''}`);
+    }, 3200);
+  };
+
+  // ---------------- the healing basin by a guardian's road ----------------
+  // In the place each road keeps bare beside the stone machine (w.miniHeal): a draught once on each road, what the merchant hall's
+  // fountain gives for what it costs (game.js GM.FOUNTAIN, GM.fountainCost, GM.fountainHeal: one table for both). Taken once: kept with
+  // the run by the area's number (GM.run.treated, saved at the area's entry and midway - the stone machine's treatment it took the place
+  // of wrote the same), so a page loaded again, or a save in which that treatment was taken, finds it dry. Each player's run is their
+  // own: in co-op each one drinks once, and each screen shows its own player's basin full or drawn down (as the hall's fountain is each one's).
+  R2.basinUsed = () => !!(GM.run && GM.run.treated === 'treat' + GM.area);
+  R2.buildBasin = function (w) {
+    if (!w.miniHeal || w.basin) return;
+    const h = basinSpot(w); w.miniHeal.copy(h);
+    w.addCollider(h.x - 0.7, h.y, h.z - 0.7, h.x + 0.7, h.y + 0.92, h.z + 0.7, { surf: 'stone' });
+    const g = new THREE.Group(); g.position.copy(h);
+    // (carved stone on a stem - a foot, a waisted stem, a bowl with a thick lip and bands cut round it - inside the 0.7 m it takes;
+    // dark water standing in it, a faint warm light over it, a breath of steam and a few motes rising off it while it is full)
+    const prof = [[0.56, 0], [0.6, 0.05], [0.52, 0.13], [0.3, 0.19], [0.22, 0.3], [0.22, 0.48], [0.3, 0.55], [0.5, 0.64], [0.64, 0.76], [0.69, 0.86], [0.66, 0.91], [0.6, 0.9], [0.56, 0.84], [0.4, 0.8], [0.001, 0.78]];
+    // (in the walls' own weathered stone, the bands in the trim's: a pale dressed stone made it look new and clean beside the road's grime)
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28), w.mats.block));
+    for (const [r, y, tb] of [[0.3, 0.55, 0.028], [0.66, 0.8, 0.022], [0.53, 0.1, 0.03]]) { const band = new THREE.Mesh(new THREE.TorusGeometry(r, tb, 6, 32), w.mats.trim); band.rotation.x = Math.PI / 2; band.position.y = y; g.add(band); }
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const water = new THREE.Mesh(new THREE.CircleGeometry(0.58, 32), new THREE.MeshStandardMaterial({ color: 0x04080a, emissive: 0x100b05, roughness: 0.06, metalness: 0.2, envMapIntensity: 0.8, transparent: true, opacity: 0.94, depthWrite: false }));
+    water.rotation.x = -Math.PI / 2; water.position.y = 0.86; g.add(water);
+    w.group.add(g);
+    const light = { pos: h.clone().add(V(0, 1.3, 0)), color: '#d8b070', intensity: 1.6, range: 3.6, flame: 0, emit: false, ph: 0, prio: 1.5, steady: true };
+    w.lightSources.push(light);
+    const B = (w.basin = { pos: h.clone(), at: h.clone().setY(h.y + 0.9), g, water, light, I0: light.intensity, k: 1, seen: false, t: 0, mote: 0, steam: 0 });
+    B.k = R2.basinUsed() ? 0 : 1; poseBasin(B); // (a run gone on with from its save: GM.run is back before the area is made)
+  };
+  // the water at its level (B.k: 1 full, 0 drawn down) and the light with it; returns the eased level
+  function poseBasin(B) {
+    const k = B.k, e = k * k * (3 - 2 * k), m = B.water.material;
+    B.water.position.y = 0.806 + 0.054 * e; B.water.scale.setScalar(0.69 + 0.31 * e); // (the bowl narrows as it goes down: a wet dark film left at its bottom, kept clear of the stone under it)
+    m.emissiveIntensity = e; m.opacity = 0.86 + 0.08 * e; m.roughness = 0.06 + 0.6 * (1 - e); // (the film dull and dark enough to hide the bowl's floor under it)
+    B.light.intensity = B.I0 * e;
+    return e;
+  }
+  // where it stands: the place the road kept for it, or the nearest beside it (up to 1.5 m) that is level floor at the same height with
+  // nothing standing in its 0.7 m and above it to head height, no lamp in it, and clear of the stone machine - a road's own dressing
+  // (a pillar's foot, a camp's tent, a boulder) now and then comes up to the place kept
+  function basinSpot(w) {
+    const h0 = w.miniHeal, y = h0.y, R = 0.8, sv = w.stoneVendor && w.stoneVendor.pos;
+    const fits = (x, z) => {
+      for (const [a, b] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R], [0.55, 0.55], [-0.55, 0.55], [0.55, -0.55], [-0.55, -0.55]]) if (Math.abs(w.floorBelow(x + a, y + 1.2, z + b) - y) > 0.04) return false;
+      for (const c of w.query(x - R, y + 0.05, z - R, x + R, y + 2.2, z + R)) if (c.alive !== false && c.x0 < x + R && c.x1 > x - R && c.z0 < z + R && c.z1 > z - R && c.y1 > y + 0.05 && c.y0 < y + 2.2) return false;
+      for (const L of w.lightSources) if (L.pos.y < y + 2.4 && Math.hypot(L.pos.x - x, L.pos.z - z) < 1.0) return false;
+      return !sv || Math.abs(sv.x - x) > 1.0 + R + 0.4 || Math.abs(sv.z - z) > 1.4 + R + 0.4;
+    };
+    if (fits(h0.x, h0.z)) return h0.clone();
+    for (let d = 0.25; d <= 1.5; d += 0.25) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, x = h0.x + Math.cos(a) * d, z = h0.z + Math.sin(a) * d; if (fits(x, z)) return V(x, y, z); }
+    return h0.clone();
+  }
+  // the water drawn down and its light put out once it is drunk (about 2 s); the steam and the motes while it stands full
+  R2.tickBasin = function () {
+    const B = G.world && G.world.basin; if (!B) return;
+    const t = GM.time, dt = U.clamp(t - B.t, 0, 0.1); B.t = t;
+    const want = R2.basinUsed() ? 0 : 1;
+    if (!B.seen) { B.seen = true; B.k = want; } // (as it stands when first seen - a save midway put back after the area was made: one found dry is dry, not drying)
+    else if (B.k !== want) B.k = want ? 1 : Math.max(0, B.k - dt / 2.2);
+    const e = poseBasin(B);
+    if (e < 0.5 || !G.camera || G.camera.position.distanceToSquared(B.pos) > 26 * 26) return;
+    const h = B.pos;
+    B.steam += dt; if (B.steam > 0.24) { B.steam = 0; const a = Math.random() * 6.283, d = Math.random() * 0.45; G.fx.norm.spawn(h.x + Math.cos(a) * d, h.y + 0.9, h.z + Math.sin(a) * d, (Math.random() - 0.5) * 0.08, 0.18 + Math.random() * 0.12, (Math.random() - 0.5) * 0.08, 2.2, 0.12, 0.55, 0.74, 0.73, 0.7, 0.14 * e, -0.03, 0.4); }
+    B.mote += dt * 3.5; while (B.mote >= 1) { B.mote -= 1; const a = Math.random() * 6.283, d = Math.random() * 0.45; G.fx.add.spawn(h.x + Math.cos(a) * d, h.y + 0.9, h.z + Math.sin(a) * d, 0, 0.25 + Math.random() * 0.3, 0, 2.2, 0.05, 0.02, 0.85, 0.68, 0.38, 0.6 * e, -0.04, 0.4); }
+  };
+  // looked at (game.js updateInteraction): what it gives and costs, written as the hall's fountain is; the interact key drinks
+  R2.considerBasin = function (consider) {
+    R2.tickBasin();
+    const B = G.world && G.world.basin; if (!B) return;
+    consider(B.at, 0.9, { type: 'basin', prompt: R2.basinPrompt }, 3.6);
+  };
+  R2.basinPrompt = function (best, I) {
+    const F = GM.FOUNTAIN, used = R2.basinUsed(), cost = GM.fountainCost(), full = P.hp >= P.stats.maxHp, c = coins();
+    G.ui.showInteract({ key: 'basin' + c + Math.round(P.hp) + (used ? 'u' : ''), icon: '⛲', name: '癒しの水盆', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `HPを最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
+      desc: used ? 'ここではもう飲めない' : `一度だけ飲める。現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: used ? undefined : cost, afford: !used && c >= cost && !full, action: used ? null : '飲む' });
+    if (I.hit('interact')) R2.useBasin();
+  };
+  R2.useBasin = function () {
+    const no = (msg) => { G.sfx.ui('error'); G.ui.shakeInteract(); G.ui.toastSmall(msg); return false; };
+    if (!GM.run || !G.world || !G.world.basin) return false;
+    if (R2.basinUsed()) return no('⛲ 水盆はもう涸れている');
+    if (P.hp >= P.stats.maxHp) return no('❤️ HPは満タン');
+    const c = GM.fountainCost(); if (coins() < c) return no('🪙 コインが足りない');
+    GM.run.coins -= c; GM.run.treated = 'treat' + GM.area; C.heal(P.stats.maxHp * GM.FOUNTAIN.frac); G.sfx.heal(); G.sfx.ui('buy'); G.ui._ikey = null;
+    return true;
   };
 
   // ---------------- casino ----------------

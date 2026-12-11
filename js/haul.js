@@ -320,7 +320,7 @@
     }
     return 0;
   }
-  function boxFull(n) { if (n > 0) G.ui.toastSmall(`📦 門のそばの箱に入らない — ${n}点を箱の横に置いた`); }
+  function boxFull(n) { if (n > 0) G.ui.toastSmall(`📦 門の箱が満杯 — ${n}点を箱の横に置いた`); }
   // by the gates (the middle one), on level open floor clear of the stall that comes after the clear; else where you stand
   function place() {
     const w = G.world, P = G.player, ex = w.exit, taken = H.boxes.map((b) => [b.pos.x, b.pos.z]);
@@ -357,7 +357,7 @@
     w.group.add(g);
     const col = w.addCollider(at.x - 0.46, at.y, at.z - 0.33, at.x + 0.46, at.y + 0.52, at.z + 0.33, { surf: 'wood' });
     G.fx.smoke(at.clone().setY(at.y + 0.3), 8, 1, 0x8a7a50, 0.5, 1);
-    return { cont: IV.container(BOX_COLS, BOX_ROWS, '残りの品', 'box'), pos: at.clone().setY(at.y + 0.5), g, tag, who, ring, col, tagText: '', haul: true };
+    return { cont: IV.container(BOX_COLS, BOX_ROWS, '残りのアイテム', 'box'), pos: at.clone().setY(at.y + 0.5), g, tag, who, ring, col, tagText: '', haul: true };
   }
   function disposeBox(b) {
     if (b.g.parent) b.g.parent.remove(b.g);
@@ -387,14 +387,14 @@
   H.showBox = function (owner, p, cont) {
     let b = H.boxes.find((x) => !x.mine && x.owner === owner);
     if (!b) { b = makeBox(V(p[0], p[1], p[2])); b.owner = owner; H.boxes.push(b); }
-    b.cont = cont; b.cont.name = `${H.nameOf(owner)} の残りの品`;
+    b.cont = cont; b.cont.name = `${H.nameOf(owner)} の残りのアイテム`;
     paintBox(b); IV.ver++;
     return b;
   };
   H.consider = function (consider) { for (const b of H.boxes) if (b.cont.items.length) consider(b.pos, 0.9, { type: 'haulbox', b, prompt: H.prompt }, 3.4); };
   H.prompt = function (best, I) {
     const b = best.b, { n, rc } = boxInfo(b);
-    G.ui.showInteract({ key: 'hbox' + b.owner + ':' + n, icon: '📦', name: b.cont.name, rc, cat: `バッグに入らなかった品 ${n}点`, desc: '門をくぐると消える。', action: '開く' });
+    G.ui.showInteract({ key: 'hbox' + b.owner + ':' + n, icon: '📦', name: b.cont.name, rc, cat: `あふれたアイテム ${n}点`, desc: '門をくぐると消滅', action: '開く' });
     if (I.hit('interact') && G.game.mayOpen(b)) G.InvUI.open(b.cont, b);
   };
 
@@ -405,7 +405,7 @@
     else if (soon >= 0) { soon -= dt; if (soon < 0) H.pay(); }
     else if (H.owed.length && !GM().transitioning) soon = H.GATHER; // (up again: what came meanwhile flies in now, all of it)
     // (what had no room in the bag it came back to - a run saved with another bag: inventory.js IV.overflow - to the box, said once)
-    { const P = G.player; if (P && P.over && P.over.length && GM().run && GM().area > 0 && G.world && !GM().transitioning) { const list = P.over; P.over = []; toBox(list, true); G.ui.toastSmall(`📦 バッグに入らなかった品 ${list.length}点を門のそばの箱に置いた`); } }
+    { const P = G.player; if (P && P.over && P.over.length && GM().run && GM().area > 0 && G.world && !GM().transitioning) { const list = P.over; P.over = []; toBox(list, true); G.ui.toastSmall(`📦 あふれたアイテム ${list.length}点を門の箱へ`); } }
     if (boxWait.length) flushBox(false);
     if (sndN > 0) chime();
     if (queue.length) {

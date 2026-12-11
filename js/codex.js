@@ -2,7 +2,7 @@
 // Encyclopedia of every buff, weapon, attachment, item, skill, monster and boss (with live 3D previews).
 (function () {
   const CX = (G.codex = {});
-  CX.DEF_NOTE = '敵はみなダメージを抑える防御を持つ。防御ダウン・防御無視を合わせて100%で、ダメージは2倍になる。';
+  CX.DEF_NOTE = '敵はみな防御でダメージを抑える。防御ダウン・防御無視の合計100%でダメージ2倍。';
   const U = G.U;
   let view = null, ctx = null, scene = null, cam = null, model = null, raf = 0, canvas = null, animState = null;
   const TABS = [
@@ -15,7 +15,7 @@
     ['valuable', '💰 金品', () => G.VALUABLES],
     ['skill', '🔮 スキル', () => G.SKILLS],
     ['ult', '🌟 アルティメット', () => G.ULTS],
-    ['enemy', '👹 魔物', () => G.ENEMIES.filter((e) => !extraHidden('enemy', e))],
+    ['enemy', '👹 敵', () => G.ENEMIES.filter((e) => !extraHidden('enemy', e))],
     ['boss', '👑 ボス', () => G.BOSSES.filter((b) => !(G.RETIRED_BOSSES || []).includes(b.id) && !extraHidden('boss', b))],
     ['stage', '🗺️ フィールド', () => stages()],
     ['depth', '🌀 深淵', () => G.Depth.CODEX],
@@ -65,11 +65,11 @@
   }
   // sorting: the way the list is ordered is chosen in the header (kept between visits). A tab offers the modes that mean something for it.
   const SORTS = {
-    rarity: ['レアリティ順（低い順）', '低いレアリティを上に。同じなら種類・名前の順'],
-    rarityHi: ['レアリティ順（高い順）', '高いレアリティを上に。同じなら種類・名前の順'],
+    rarity: ['レアリティ 低い順', '低いレアリティを上に。同じなら種類・名前の順'],
+    rarityHi: ['レアリティ 高い順', '高いレアリティを上に。同じなら種類・名前の順'],
     cat: ['種類順', '種類ごとにまとめ、その中はレアリティの高い順'],
-    name: ['名前順（あいうえお）', ''],
-    kind: ['種類順（種類→レアリティ）', '魔物の種類ごとにまとめ、その中は低いレアリティから'],
+    name: ['名前順', ''],
+    kind: ['種類順', '魔物の種類ごとにまとめ、その中は低いレアリティから'],
     area: ['出現が早い順', '早い段階から出る魔物を上に'],
     disc: ['未発見を先に', '未発見のものを上に集める'],
     def: ['標準の並び', ''],
@@ -125,7 +125,7 @@
   const secret = (kind, o) => SECRET.has(kind) && !disc(kind, o);
   // the tabs in groups: the group's row above, its own tabs below (each group opens on the tab last open in it)
   const GROUPS = [['power', '加護・技', ['buff', 'skill', 'ult']], ['gear', '装備', ['weapon', 'melee', 'attachment', 'armor']], ['goods', '道具', ['item', 'valuable']],
-    ['foes', '魔物', ['enemy', 'boss']], ['world', '環境', ['stage', 'depth', 'rx']], ['rec', '記録', ['rec']]];
+    ['foes', '敵', ['enemy', 'boss']], ['world', '環境', ['stage', 'depth', 'rx']], ['rec', '記録', ['rec']]];
   const groupOf = (t) => GROUPS.find((g) => g[2].includes(t)) || GROUPS[0];
   const lastIn = {};
   const plainName = (s) => String(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
@@ -212,7 +212,7 @@
     const o = sel;
     if (secret(tab, o)) {
       // a monster / guardian not met yet: nothing but the bare fact
-      G.ui.put(d, `<div style="--rc:${G.ui.R(o.rarity || 'epic')}"><div class="cd-icon">❔</div><div class="cd-name">？？？</div><div class="cd-cat">❔ 未発見</div><div class="cd-desc">まだ出会っていない。</div></div>`);
+      G.ui.put(d, `<div style="--rc:${G.ui.R(o.rarity || 'epic')}"><div class="cd-icon">❔</div><div class="cd-name">？？？</div><div class="cd-cat">❔ 未発見</div></div>`);
       return;
     }
     if (tab === 'rec') { G.ui.put(d, recDetail(o)); return; }
@@ -261,11 +261,11 @@
         html += bar('❤️', 'HP', st.hp, bossHpMax(), U.fmt(st.hp));
         html += bar('⚔️', '攻撃倍率', st.dmg, 3, '×' + st.dmg.toFixed(2));
         html += bar('📐', 'サイズ', st.size, 14, st.size.toFixed(1) + 'm');
-        html += '<div style="margin-top:4px;font-size:12px;color:var(--dim)">基準：ノーマル・エリア7の守護者（難易度やエリアで変わります）</div>';
+        html += '<div style="margin-top:4px;font-size:12px;color:var(--dim)">基準：ノーマル・エリア7</div>';
         if (st.weak.length) html += `<div style="margin-top:6px"><span class="tag">🎯 部位: ${st.weak.map(U.esc).join(' / ')}</span></div>`;
       }
-      { const E = G.Elem, b = E.BOSS[o.id], k = o.id === 'abyssking' ? E.KING : o.id === 'twins' ? [['fire', 'ice'], ['ice', 'fire']] : b ? [b] : null; if (k) html += `<div style="margin-top:6px">${k.map(([u, w]) => `${u ? `<span class="tag" style="color:${E.BY[u].col}">${E.BY[u].icon} ${E.BY[u].name}属性の攻撃（${E.BY[u].name}に25%耐性）</span>` : ''}${w ? `<span class="tag" style="color:${E.BY[w].col}">${E.BY[w].icon} ${E.BY[w].name}が弱点（+25%）</span>` : ''}`).join('')}${o.id === 'abyssking' ? '<span class="tag">段階ごとに炎→氷→雷</span>' : o.id === 'twins' ? '<span class="tag">片方が炎、片方が氷</span>' : ''}</div>`; }
-      html += `<div style="margin-top:6px">${o.mech.map((m) => `<div style="padding:4px 0">◆ ${m}</div>`).join('')}</div><div style="margin-top:8px"><span class="tag">⚔ 出現: ${o.id === 'sovereign' ? 'エクストラの最終エリア（専用のフィールド）' : o.id === 'sovereign2' ? '虚無の君主の王冠が砕けた後' : (Object.keys(G.Run.BOSS_POOLS).filter((f) => G.Run.BOSS_POOLS[f].includes(o.id)).map((f) => G.Run.FIELD_NAME[f]).join('・') || '—') + 'の守護者'}</span></div>`;
+      { const E = G.Elem, b = E.BOSS[o.id], k = o.id === 'abyssking' ? E.KING : o.id === 'twins' ? [['fire', 'ice'], ['ice', 'fire']] : b ? [b] : null; if (k) html += `<div style="margin-top:6px">${k.map(([u, w]) => `${u ? `<span class="tag" style="color:${E.BY[u].col}">${E.BY[u].icon} ${E.BY[u].name}属性の攻撃（${E.BY[u].name}に25%耐性）</span>` : ''}${w ? `<span class="tag" style="color:${E.BY[w].col}">${E.BY[w].icon} ${E.BY[w].name}が弱点（+25%）</span>` : ''}`).join('')}${o.id === 'abyssking' ? '<span class="tag">段階ごとに炎→氷→雷</span>' : o.id === 'twins' ? '<span class="tag">片方が炎・片方が氷</span>' : ''}</div>`; }
+      html += `<div style="margin-top:6px">${o.mech.map((m) => `<div style="padding:4px 0">◆ ${m}</div>`).join('')}</div><div style="margin-top:8px"><span class="tag">⚔ 出現: ${o.id === 'sovereign' ? 'エクストラの最終エリア' : o.id === 'sovereign2' ? '虚無の君主の王冠が砕けた後' : (Object.keys(G.Run.BOSS_POOLS).filter((f) => G.Run.BOSS_POOLS[f].includes(o.id)).map((f) => G.Run.FIELD_NAME[f]).join('・') || '—') + 'の守護者'}</span></div>`;
     } else if (tab === 'stage') {
       html += stageDetail(o);
     } else if (tab === 'attachment') {
@@ -277,21 +277,21 @@
       html += `<div style="margin-top:8px"><span class="tag">${S.icon} 部位: ${S.name}</span><span class="tag">🧵 素材: ${M.name}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
       { const fx = G.armorFixed(o); if (fx.length) html += `<div style="margin-top:6px">${fx.map((f) => `<div style="padding:3px 0;color:${f.mythic ? '#ffb36a' : '#ffd890'}${f.mythic ? ';font-weight:700' : ''}">◆ ${U.esc(G.armorFixedText(f))}</div>`).join('')}</div>`; }
       html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">🔧 総耐久 <b style="color:var(--text)">${G.armorMaxDur(o)}</b></div>`;
-      { const n = G.ENCH_SLOTS[o.rarity] || 0; html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">${n ? `エンチャントの枠 <b style="color:#c9a0ff">${'✦'.repeat(n)}</b>（${n}つ）。格が高いほど、高い値が出る。防具工房で1枠ずつリロールできる。` : 'エンチャントは付かない。'}</div>`; }
+      { const n = G.ENCH_SLOTS[o.rarity] || 0; html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">${n ? `エンチャントの枠 <b style="color:#c9a0ff">${'✦'.repeat(n)}</b>（${n}つ）。レアリティが高いほど高い値が出る。防具工房で1枠ずつリロールできる。` : 'エンチャント枠なし'}</div>`; }
     } else if (tab === 'valuable') {
       html += `<div style="margin-top:8px"><span class="tag">💰 売値 ${U.fmt(o.value)}🪙</span><span class="tag">📐 大きさ ${o.size[0]}×${o.size[1]}</span><span class="tag">⚖️ 商人で売却専用</span></div>`;
     } else if (tab === 'item' && o.kind === 'flask') {
-      html += `<div><span class="tag">🔑 ${G.K('flask')} で飲む</span><span class="tag">🎒 持ち物の枠を使わない</span></div>`;
+      html += `<div><span class="tag">🔑 ${G.K('flask')} で飲む</span><span class="tag">🎒 インベントリの枠を使わない</span></div>`;
       // (the draughts: the same at every difficulty and for everyone, js/flask.js F.BASE)
       { const F = G.Flask; if (F) html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">回数　<b style="color:var(--text)">${F.BASE}</b></div>`; }
     } else if (tab === 'item' && o.kind === 'kit') {
-      html += `<div><span class="tag">🔑 ${G.K('flask')} 長押しで薬瓶と持ち替え</span><span class="tag">🎒 持ち物の枠を使わない</span></div>`;
-      html += '<div style="margin-top:6px;font-size:12px;color:var(--dim)">功績の台の「救急キット」で、ランの最初に1〜3個持って出発する。守護者を倒しても増えない</div>';
+      html += `<div><span class="tag">🔑 ${G.K('flask')} 長押しで薬瓶と持ち替え</span><span class="tag">🎒 インベントリの枠を使わない</span></div>`;
+      html += '<div style="margin-top:6px;font-size:12px;color:var(--dim)">功績の台の「救急キット」でラン開始時に1〜3個所持。守護者を倒しても補充されない。</div>';
     } else if (tab === 'item') {
-      html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→左クリック投擲/右クリック下投げ` : (o.passive ? '常時：持っているだけで発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : '防具'}へドラッグ` : `${G.K('item1')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
+      html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→左クリック投擲/右クリック下投げ` : (o.passive ? '所持するだけで常時発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : '防具'}へドラッグ` : `${G.K('item1')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
     } else if (tab === 'ult') {
       html += bar('⏳', 'クールタイム', o.cd, 160, o.cd + '秒');
-      html += `<div><span class="tag">🔑 ${G.input.skillKey(0)}（アルティメット専用枠）</span>${(() => { const c = G.Classes && G.Classes.LIST.find((x) => x.ult === o.id); return c ? `<span class="tag">🎁 ${c.icon}${c.name}の初期装備</span><span class="tag">🪙 ${U.fmt(o.price)}</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`; })()}</div>`;
+      html += `<div><span class="tag">🔑 ${G.input.skillKey(0)}</span>${(() => { const c = G.Classes && G.Classes.LIST.find((x) => x.ult === o.id); return c ? `<span class="tag">🎁 ${c.icon}${c.name}の初期装備</span><span class="tag">🪙 ${U.fmt(o.price)}</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`; })()}</div>`;
     } else if (tab === 'skill') {
       html += bar('⏳', 'クールタイム', o.cd, 35, o.cd + '秒');
       html += `<div><span class="tag">🔑 ${G.input.skillKeys().join(' / ')}</span>${o.p.charges ? `<span class="tag">🔋 チャージ ${o.p.charges}</span>` : ''}<span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
@@ -302,7 +302,7 @@
     G.ui.put(d, html);
     if (want3d) mount3d(document.getElementById('cx-3d'), o);
   }
-  const ATK = { lunge: '飛びかかり', slash: '斬撃', slam: '叩きつけ（範囲）', bounce: '跳躍圧殺', swoop: '急降下', pounce: '跳躍＋糸', throw: '火球投擲', beam: '熱線', charge: '突進', orb: '追尾呪弾', spore: '毒胞子', boulder: '岩投げ＋叩きつけ', dashslash: '迅速斬り', burrow: '地中奇襲', support: '回復・シールド付与', none: '逃走' };
+  const ATK = { lunge: '飛びかかり', slash: '斬撃', slam: '範囲叩きつけ', bounce: '跳躍圧殺', swoop: '急降下', pounce: '跳躍＋糸', throw: '火球投擲', beam: '熱線', charge: '突進', orb: '追尾呪弾', spore: '毒胞子', boulder: '岩投げ＋叩きつけ', dashslash: '迅速斬り', burrow: '地中奇襲', support: '回復・シールド付与', none: '逃走' };
   const AI = { flank: '包囲型', ranged: '遠距離型', melee: '近接型', flyer: '飛行型', support: '支援型', burrow: '潜伏型', flee: '逃走型' };
   function catText(o) {
     if (tab === 'buff') return '加護';
@@ -312,7 +312,7 @@
     if (tab === 'item') return o.kind === 'flask' ? '常に持つ' : o.kind === 'kit' ? '功績で持つ' : G.ITEM_CAT[o.cat].name;
     if (tab === 'skill') return 'スキル';
     if (tab === 'ult') return 'アルティメット';
-    if (tab === 'enemy') return '魔物' + (o.vicon ? ' ' + o.vicon : '');
+    if (tab === 'enemy') return '敵' + (o.vicon ? ' ' + o.vicon : '');
     if (tab === 'boss') return 'ボス';
     if (tab === 'armor') return '防具（' + G.ARMOR_SLOT_BY_ID[o.slot].name + '・' + G.ARMOR_MAT_BY_ID[o.mat].name + '）';
     if (tab === 'valuable') return '金品';
@@ -323,24 +323,24 @@
   // ---------------- the four fields ----------------
   // (the rarity of a field is its depth: the surface uncommon, the eight of the middle tiers one pool and rare, the deep epic)
   const FIELD_INFO = {
-    grave: { icon: '🪦', rarity: 'uncommon', desc: '月明かりの下の屋外の墓所。墓石と鉄柵、枯れ木、霊廟が並ぶ。守護者は長い墓道の先で待つ。' },
-    gate: { icon: '🚪', rarity: 'rare', desc: '迷宮の入口。鉄格子の窓から月明かりが差し込む。守護者の間の石の扉は、くぐると戻れない。' },
-    halls: { icon: '🏛️', rarity: 'rare', desc: '溶岩の谷で東西に分かれた、3階建ての迷宮の中層。谷には板の橋と細い鎖が渡る。鉄格子の部屋の「湧き墓」は、近づくと敵が這い出る。' },
-    hamlet: { icon: '🏚️', rarity: 'uncommon', desc: '霧に沈む、人の消えた村。路地と家の中、平らな屋根の上で戦う。広場の鐘楼の鐘は三度鳴り、響きの届いた敵をスタンさせる（一度きり）。' },
-    dusk: { icon: '🌇', rarity: 'uncommon', desc: '深淵にかかる大橋の上に残る、夕日の廃都。両脇は奈落で、甲板が崩れ落ちた所もある。ひびの入った大柱は、撃つか叩くと倒れ、下にいる者を押し潰す。' },
+    grave: { icon: '🪦', rarity: 'uncommon', desc: '月明かりの下の屋外の墓所。墓石・鉄柵・枯れ木・霊廟が並ぶ。守護者は長い墓道の先で待つ。' },
+    gate: { icon: '🚪', rarity: 'rare', desc: '迷宮の入口。鉄格子の窓から月明かりが差し込む。守護者の間の石の扉をくぐると戻れない。' },
+    halls: { icon: '🏛️', rarity: 'rare', desc: '溶岩の谷で東西に分かれた3階建ての迷宮の中層。谷には板の橋と細い鎖が渡る。鉄格子の部屋の「湧き墓」に近づくと敵が這い出る。' },
+    hamlet: { icon: '🏚️', rarity: 'uncommon', desc: '霧に沈む人の消えた村。路地・家の中・平らな屋根の上で戦う。広場の鐘楼の鐘は一度だけ鳴らせ、三度の響きが届いた敵をスタンさせる。' },
+    dusk: { icon: '🌇', rarity: 'uncommon', desc: '深淵にかかる大橋の上に残る夕日の廃都。両脇は奈落で、甲板もところどころ崩れ落ちている。ひびの入った大柱は撃つか叩くと倒れ、下にいる者を押し潰す。' },
     battlefield: { icon: '⚔️', rarity: 'uncommon', desc: '夜明け前の灰色の空の下、かつて戦があった丘。壁はなく、尾根と塚の間に攻城兵器の残骸や杭の列が残る。' },
     shaft: { icon: '🌀', rarity: 'rare', desc: '岩に穿たれた巨大な円い縦穴。壁に沿った道を螺旋に下っていく。真ん中は底まで吹き抜けで、下の段へ飛び降りれば近道になる。' },
-    mine: { icon: '⛏️', rarity: 'rare', desc: '掘り捨てられた古い坑道。高さの違う洞窟を、狭い坑道が網の目につなぐ。門は別々の洞窟の奥に開く。' },
-    pillars: { icon: '🗿', rarity: 'epic', desc: '闇から立ち上がる、無数の石柱の海。継ぎ目が光った柱は闇へ沈み、乗ったままだと一緒に沈む。入口から門までは、沈まない柱の道がつながる。' },
-    catacombs: { icon: '⚰️', rarity: 'rare', desc: '骨の棚が段々に積み上がる、細長い納骨の大回廊。高さ4.5mと9mの二段の通路が続く。納骨室の鉄格子の扉を閉めれば、敵は叩き壊すまで足止めされる。' },
+    mine: { icon: '⛏️', rarity: 'rare', desc: '掘り捨てられた古い坑道。高さの違う洞窟を狭い坑道が網の目につなぐ。門は別々の洞窟の奥に開く。' },
+    pillars: { icon: '🗿', rarity: 'epic', desc: '闇から立ち上がる無数の石柱の海。継ぎ目が光った柱は闇へ沈み、乗ったままだと一緒に沈む。入口から門までは沈まない柱の道がつながる。' },
+    catacombs: { icon: '⚰️', rarity: 'rare', desc: '骨の棚が段々に積み上がる細長い納骨の大回廊。高さ4.5mと9mの二段の通路が続く。納骨室の鉄格子の扉を閉めれば、敵は叩き壊すまで足止めされる。' },
     castle: { icon: '🏰', rarity: 'rare', desc: '血の色の月の下、山の斜面に三段に築かれた古城。胸壁から飛び降りられるが、上るには階段しかない。外郭の大釜を傾けると、城壁の下に煮え油が流れて燃え上がる。' },
-    flooded: { icon: '🌊', rarity: 'rare', desc: '洞窟の底に沈んだ町。道は壁の上と屋根で、水に入ると歩みが遅く、ほとんど跳べない。水門の車輪を回すと激流が通りを横切り、水の中の敵を押し流す。' },
-    foundry: { icon: '🔥', rarity: 'epic', desc: '溶けた鉄の湖の上に建つ、まだ機械の動く溶鉱炉。溶鉄に落ちると熱に弾き返され、元の場所に戻る。吊られたるつぼを撃つと、真下に溶鉄が降り注ぐ。' },
+    flooded: { icon: '🌊', rarity: 'rare', desc: '洞窟の底に沈んだ町。道は壁の上と屋根で、水中では移動が遅くジャンプもほぼできない。水門の車輪を回すと激流が通りを横切り、水の中の敵を押し流す。' },
+    foundry: { icon: '🔥', rarity: 'epic', desc: '溶けた鉄の湖の上に建つ、まだ機械の動く溶鉱炉。溶鉄に落ちると熱に弾き返されて元の地点に戻る。吊られたるつぼを撃つと真下に溶鉄が降り注ぐ。' },
     frozen: { icon: '❄️', rarity: 'rare', desc: '凍りついた地底湖の上の霊廟。氷の床はよく滑り、爆発や落ちる氷柱でひびが入って二度目で割れる。水に落ちると最後に立っていた岸へ戻される。' },
-    sanctum: { icon: '☁️', rarity: 'epic', desc: '偽りの空に浮かぶ、白い石の島々の聖域。雲の下は闇。島の縁の風の像を目覚めさせると、突風が敵を奈落へ押し流す。' },
-    ruin: { icon: '🕳️', rarity: 'epic', desc: '蒼い炎が燃える、迷宮の最奥の廃都。谷で二分された3階建てで、谷底と床の裂け目から蒼炎が噴き出す（触れると高レベルの炎上）。「湧き墓」が中層より多い。' },
+    sanctum: { icon: '☁️', rarity: 'epic', desc: '偽りの空に浮かぶ白い石の島々の聖域。雲の下は闇。島の縁の風の像を目覚めさせると、突風が敵を奈落へ押し流す。' },
+    ruin: { icon: '🕳️', rarity: 'epic', desc: '蒼い炎が燃える迷宮の最奥の廃都。谷で二分された3階建てで、「湧き墓」が中層より多い。谷底と床の裂け目から噴く蒼炎に触れると高レベルの炎上。' },
     spire: { icon: '⛪', rarity: 'epic', desc: '奈落へ逆さに落ち、谷に挟まった大聖堂。天井だったヴォールトの上を歩く。交差部の大穴と東西の切れ目の先は奈落。' },
-    plant: { icon: '⚡', rarity: 'epic', desc: '地下の洞窟に建つ、放棄された発電所。時々電源が入り、床の鉄板や電線に電気が流れる（触れるとダメージ）。近くの配電箱を壊すと、その仕掛けがしばらく止まる。' },
+    plant: { icon: '⚡', rarity: 'epic', desc: '地下の洞窟に建つ放棄された発電所。時々電源が入り、電気の流れる床の鉄板や電線に触れるとダメージ。近くの配電箱を壊すとその仕掛けがしばらく止まる。' },
   };
   let STAGES = null;
   function stages() {
@@ -365,9 +365,9 @@
     const R = G.Run, bases = R.drawPool ? R.TIERS.map((t) => t[0]).filter((b) => R.drawPool(b).includes(o.key)) : [o.key];
     const pool = [...new Set(bases.flatMap((b) => (R.bossPool ? R.bossPool(b) : R.BOSS_POOLS[b] || [])))].map((id) => G.BOSS_BY_ID[id]).filter(Boolean);
     let h = `<div style="margin-top:8px;font-weight:700">🗺️ 登場する難易度・区分</div><div style="font-size:12.5px;line-height:1.7;color:#cfc4b0">${o.where.join('　/　') || '—'}</div>`;
-    h += `<div style="margin-top:10px;font-weight:700">👑 守護者（区分ごとに、その区分の候補から1体が現れる）</div><div style="margin-top:4px">${pool.map((b) => G.save.data.codex.bosses[b.id] ? `<span class="tag">${b.icon} ${U.esc(b.name)}</span>` : '<span class="tag">❔ ？？？</span>').join('')}</div>`;
+    h += `<div style="margin-top:10px;font-weight:700">👑 守護者（区分ごとに1体）</div><div style="margin-top:4px">${pool.map((b) => G.save.data.codex.bosses[b.id] ? `<span class="tag">${b.icon} ${U.esc(b.name)}</span>` : '<span class="tag">❔ ？？？</span>').join('')}</div>`;
     const pool2 = G.game.enemyPool(13, o.key).slice().sort((a, b) => b[1] - a[1]).slice(0, 8);
-    h += `<div style="margin-top:10px;font-weight:700">👹 よく現れる魔物</div><div style="margin-top:4px">${pool2.map(([e]) => G.save.data.codex.enemies[e.id] ? `<span class="tag">${e.icon} ${U.esc(e.name)}</span>` : '<span class="tag">❔ ？？？</span>').join('')}</div>`;
+    h += `<div style="margin-top:10px;font-weight:700">👹 よく現れる敵</div><div style="margin-top:4px">${pool2.map(([e]) => G.save.data.codex.enemies[e.id] ? `<span class="tag">${e.icon} ${U.esc(e.name)}</span>` : '<span class="tag">❔ ？？？</span>').join('')}</div>`;
     return h;
   }
   const bossCache = {};

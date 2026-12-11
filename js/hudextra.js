@@ -30,13 +30,13 @@
     const fairy = P.itemCount ? P.itemCount('h_fairy') : 0;
     if (fairy > 0) out.push({ kind: 'revive', icon: '🧚', name: '妖精の小瓶', n: fairy > 1 ? fairy : 0, ready: true, frac: 1, note: '死亡時に自動で全快復活' });
     if (P.has('d_phoenix') && !P.phoenixUsed) out.push({ kind: 'revive', icon: '🐦', name: '不死鳥', ready: true, frac: 1, note: '1回だけ全快復活＋大爆発' });
-    if (P.has('d_secondwind') && !(P.buffState.d_secondwind && P.buffState.d_secondwind.used)) out.push({ kind: 'revive', icon: '💗', name: '不屈', ready: true, frac: 1, note: '倒れてもHP50%で復活（守護者を倒すと戻る）' });
+    if (P.has('d_secondwind') && !(P.buffState.d_secondwind && P.buffState.d_secondwind.used)) out.push({ kind: 'revive', icon: '💗', name: '不屈', ready: true, frac: 1, note: '倒れてもHP50%で復活・守護者撃破で再使用可' });
     if (P.has('e_miser') && P.miserArea !== G.game.area) { const ok = run && run.coins >= 5000; out.push({ kind: 'revive', icon: '🧳', name: '守銭奴の執念', ready: ok, frac: ok ? 1 : Math.min(0.99, (run ? run.coins : 0) / 5000), note: ok ? 'コイン半分で復活' : '5,000🪙以上で有効' }); }
     const und = P.has('d_undying'), grit = P.has('d_grit');
     if (und || grit) {
       const cd = und ? 30 : 45, th = und ? 0.5 : 0.8, el = t - (P.lastGuardT ?? -99);
       const cdOk = el > cd, hpOk = P.hp >= mx * th;
-      out.push({ kind: 'endure', icon: und ? '♾️' : '💢', name: und ? '不死身' : '踏みとどまり', ready: cdOk && hpOk, frac: cdOk ? 1 : el / cd, cd: cdOk ? 0 : cd - el, note: !cdOk ? '再使用待ち' : hpOk ? '致死の一撃を耐える' : `HP${th * 100}%以上で有効` });
+      out.push({ kind: 'endure', icon: und ? '♾️' : '💢', name: und ? '不死身' : '踏みとどまり', ready: cdOk && hpOk, frac: cdOk ? 1 : el / cd, cd: cdOk ? 0 : cd - el, note: !cdOk ? 'クールタイム中' : hpOk ? '致死の一撃を耐える' : `HP${th * 100}%以上で有効` });
     }
     if (P.has('d_lifeline')) { const s = P.buffState.d_lifeline || {}, el = t - (s.last ?? -99); out.push({ icon: '🪢', name: '命綱', ready: el > 40, frac: Math.min(1, el / 40), cd: el > 40 ? 0 : 40 - el, note: 'HP30%未満で11%回復' }); }
     if (P.has('d_emergency')) { const s = P.buffState.d_emergency || {}, el = t - (s.last ?? -99); out.push({ icon: '🚨', name: '緊急障壁', ready: el > 15, frac: Math.min(1, el / 15), cd: el > 15 ? 0 : 15 - el, note: '大きな被弾でシールド' }); }

@@ -134,7 +134,7 @@ const OUT = process.env.OUT || '';
     await p.frames(3);
     const BO = await ev(`const f = document.querySelector('#inv-ui .iv-contbody'), g = f && f.querySelector('.iv-grid');
       return { open: G.InvUI.isOpen(), name: G.Inv.openCont && G.Inv.openCont.name, scroll: !!f && f.classList.contains('iv-scroll') && f.scrollHeight > f.clientHeight + 10, cs: g ? +g.dataset.cs : 0 };`);
-    check(BO.open && BO.name === '残りの品' && BO.scroll, `one press opens the big box, its cells in a frame that scrolls (${JSON.stringify(BO)})`);
+    check(BO.open && BO.name === '残りのアイテム' && BO.scroll, `one press opens the big box, its cells in a frame that scrolls (${JSON.stringify(BO)})`);
     // (its cells as big as a box of six rows shows them: the screen is not shrunk to fit them)
     const B6 = await ev(`G.InvUI.close(); const c = G.Inv.container(8, 6, 'six', 'box'); G.InvUI.open(c, { pos: G.player.pos.clone() }); const g = document.querySelector('#inv-ui .iv-contbody .iv-grid'); const cs = g ? +g.dataset.cs : 0; G.InvUI.close(); return { cs };`);
     check(BO.cs > 0 && BO.cs >= B6.cs - 3, `the big box's cells keep the size of a box of six rows (${BO.cs} / ${B6.cs})`);
@@ -281,7 +281,7 @@ const OUT = process.env.OUT || '';
     await p.eval(`G.input.pressed['${keyE}'] = true; 1`);
     await p.frames(3);
     const O = await ev(`return { open: G.InvUI.isOpen(), cont: G.Inv.openCont && G.Inv.openCont.name };`);
-    check(O.open && O.cont === '残りの品', `one press opens the box (${JSON.stringify(O)})`);
+    check(O.open && O.cont === '残りのアイテム', `one press opens the box (${JSON.stringify(O)})`);
     await sleep(500);
     if (OUT) await p.shot(path.join(OUT, 'haul_box_open.png'));
     // a thing from the box into the bag

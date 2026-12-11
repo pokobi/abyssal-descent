@@ -204,7 +204,7 @@
   add('d_melee', '堅牢', '🧱', 'uncommon', 'defense', '近接攻撃の被ダメ-12%。', { max: 2, hooks: { preDamaged(c, n) { if (c.src === 'melee') c.red += 0.12 * n; } } });
   add('d_blast', '爆風耐性', '💣', 'common', 'defense', '爆発・範囲攻撃の被ダメ-30%。', { hooks: { preDamaged(c) { if (c.src === 'explosion' || c.src === 'aoe') c.red += 0.3; } } });
   add('d_laststand', '最後の抵抗', '⚔️', 'rare', 'defense', 'HP25%以下で被ダメ-20%。', { hpGuide: () => [{ kind: 'mark', at: 0.25, side: 'below' }], hooks: { preDamaged(c) { if (P.hp < P.stats.maxHp * 0.25) c.red += 0.2; } } });
-  add('d_phoenix', '不死鳥', '🐦', 'mythic', 'defense', '周回中1回だけ、死亡時にHP全快で復活し周囲に大爆発を起こす。', { flag: true });
+  add('d_phoenix', '不死鳥', '🐦', 'mythic', 'defense', 'ラン中1回だけ、死亡時にHP全快で復活し周囲に大爆発を起こす。', { flag: true });
   add('d_iron', '鉄の皮膚', '🪖', 'legendary', 'defense', '1回の被ダメが最大HPの25%を超えなくなる。', { flag: true });
   add('d_cleanse', '浄化の加護', '✨', 'uncommon', 'defense', '状態異常の持続時間-60%。', { flag: true });
 

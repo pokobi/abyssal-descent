@@ -58,7 +58,7 @@ const PORT = +process.env.COOP_PORT || 9935;
     let pn = await panel();
     r = await J(`const GM = G.game, P = G.player; return { cost: GM.fountainCost(), want: GM.price(120 + 8 * GM.area), heal: Math.round(GM.fountainHeal()), frac: GM.FOUNTAIN.frac, max: P.stats.maxHp };`);
     check(r.cost === r.want && r.frac === 0.3, `the price is the fountain's: ${r.cost} (GM.price(120 + 8 x ${8}) = ${r.want}), 30% of max HP`);
-    check(pn.on && /癒しの水盆/.test(pn.text) && pn.text.includes(`HPを最大HPの30%（${r.heal}）回復する`) && pn.text.includes(String(r.cost)) && /一度だけ飲める/.test(pn.text) && /飲む/.test(pn.text), `looked at: ${pn.text}`);
+    check(pn.on && /癒しの水盆/.test(pn.text) && pn.text.includes(`HPを最大HPの30%（${r.heal}）回復する`) && pn.text.includes(String(r.cost)) && /1回のみ/.test(pn.text) && /飲む/.test(pn.text), `looked at: ${pn.text}`);
 
     // ---- not with the HP full, not without the coins
     r = await J(`const P = G.player, GM = G.game; P.hp = P.stats.maxHp; const c0 = GM.run.coins; const a = G.Rooms2.useBasin(); P.hp = 30; GM.run.coins = GM.fountainCost() - 1; const b = G.Rooms2.useBasin(); const c1 = GM.run.coins; GM.run.coins = 5000;

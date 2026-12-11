@@ -25,8 +25,8 @@
     return bellGeo;
   }
   Gm.K.bell = {
-    name: '弔いの鐘', icon: '🔔', rc: '#e8c070', cat: '鳴らす — 綱を引くか、鐘を撃つ',
-    desc: '三度鳴り、響きの届いた敵（約25m）が鳴るたびにスタンする。一度きり。',
+    name: '弔いの鐘', icon: '🔔', rc: '#e8c070', cat: '鳴らす — 綱を引く・鐘を撃つ',
+    desc: '3回鳴り、響きの届いた敵（約25m）を鳴るたびにスタンさせる。1回だけ。',
     interact: { verb: '綱を引く', doing: '綱を引いている…', dur: 1.0 },
     build(g, w) {
       const grp = new THREE.Group(); grp.position.set(g.x, g.py, g.z); w.group.add(grp);
@@ -193,7 +193,7 @@
   const slideOf = (th) => { const k = smooth(U.clamp((th - 1.15) / (Math.PI / 2 - 1.15), 0, 1)); return { s: PIL.R + 0.28 * k, y: PIL.base * (1 - k) }; };
   Gm.K.pillar = {
     name: '崩れかけた大柱', icon: '🏛️', rc: '#e0b080', cat: '撃つ・叩く・爆発で倒れる',
-    desc: '傾いている向きへ倒れ、下にいる者を押し潰す（自分も）。倒れた柱は低い遮蔽物として残る。一度きり。',
+    desc: '傾いた向きへ倒れ、自分も含めて下にいる者を押し潰す。倒れた柱は低い遮蔽物になる。1回だけ。',
     build(g, w) {
       const stone = w.mats.block, dark = new THREE.MeshBasicMaterial({ color: 0x120a05 });
       const glowM = new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -444,7 +444,7 @@
   Gm.warmMats.push(() => Gm.mat(POUR_VS, POUR_FS, { uFront: { value: 0 }, uTail: { value: 0 }, uA: { value: 0 } }, { blending: THREE.AdditiveBlending }));
   Gm.K.oil = {
     name: '煮え油の大釜', icon: '🫕', rc: '#e09040', cat: '傾ける — 調べる・撃つ・叩く',
-    desc: '城壁の下の焦げ跡（7×4m）に煮え油が流れ落ち、9秒燃える。油が届いた者はダメージを受けて炎上する（自分も）。一度きり。',
+    desc: '城壁の下の焦げ跡（7×4m）に煮え油が流れ落ち、9秒燃える。油を浴びた者は自分も含めてダメージを受けて炎上する。1回だけ。',
     interact: { verb: '傾ける', doing: '大釜を傾けている…', dur: 1.0 },
     build(g, w) {
       potShape();

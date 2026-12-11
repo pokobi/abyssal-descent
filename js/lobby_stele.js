@@ -36,7 +36,7 @@
   const canExtra = () => R.maxExtra() >= 1; // (hidden until hard, or some level of the extra, counts as cleared)
   const xmax = () => Math.max(1, R.maxExtra());
   const locked = () => !!(L.hooks.canSetDiff && !L.hooks.canSetDiff());
-  const why = () => (L.hooks.diffWhy && L.hooks.diffWhy()) || '難易度は、今は変えられない';
+  const why = () => (L.hooks.diffWhy && L.hooks.diffWhy()) || '今は難易度を変更できない';
   const resumable = () => !L.hooks.canResume || !!L.hooks.canResume();
   const same = (a, b) => a.id === b.id && (a.id !== 'extra' || (a.lv | 0) === (b.lv | 0));
   // the extra's level as it would be taken: the one the lift is set to, else the one picked last (save extraLv)
@@ -58,9 +58,9 @@
     return [
       ['道のり', path.length > 1 ? path.join(' → ') : path[0] + 'のみ'],
       ['エリア', `全 ${df.areas}　守護者 ${df.areas / R.CYCLE}`],
-      ['敵の体力', `${U.fmt(hp0)} 〜 ${U.fmt(hp1)}`],
+      ['敵のHP', `${U.fmt(hp0)} 〜 ${U.fmt(hp1)}`],
       ['魂の灯火', rev ? `${rev}${d.id === 'extra' ? '　増えない' : ''}` : '灯らない'],
-      ['拾える物', d.id === 'easy' || d.id === 'normal' ? '深さどおり' : d.id === 'hard' ? '深さより良い　売り物は少ない' : 'さらに良い　売り物は少ない'],
+      ['ドロップ', d.id === 'easy' || d.id === 'normal' ? '深さどおり' : d.id === 'hard' ? '深さより良い　品揃えは少なめ' : 'さらに良い　品揃えは少なめ'],
     ];
   }
   const rows = () => BASE.map((id) => ({ id, lv: 0 })).concat(canExtra() ? [{ id: 'extra', lv: xlvOf() }] : []);
@@ -345,7 +345,7 @@
     const fs = facts(d).map(([k, v], i) => `<div class="ls-cf${i >= 4 ? ' wide' : ''}${i >= 2 && i <= 3 ? '' : ' ph'}"><span>${k}</span><b>${v}</b></div>`).join('');
     const notes = [];
     if (lock) notes.push(`<span class="ls-cn why">${IC.lock}${why()}</span>`);
-    else if (d.id === 'extra' && xm < 10) notes.push(`<span class="ls-cn">${IC.lock}エクストラ ${xm + 1} は、${opens(xm + 1)}</span>`);
+    else if (d.id === 'extra' && xm < 10) notes.push(`<span class="ls-cn">${IC.lock}エクストラ ${xm + 1} は${opens(xm + 1)}</span>`);
     if (d.id === 'extra' && d.lv >= 10) notes.push('<span class="ls-cn peak">至高の試練</span>');
     if (recs) notes.push(`<span class="ls-cn">${IC.book}途中の記録 ${recs}件</span>`);
     return {

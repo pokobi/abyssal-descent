@@ -404,7 +404,7 @@
       for (let i = 0; i < 200; i++) this.trail.push(this.hpos.clone());
       this.extraDispose = () => {};
     }
-    phaseText() { return this.state === 'under' ? '🌋 地中を移動中 — 地面の揺れに注意' : '🎯 頭部が弱点（胴体はダメージ大幅軽減）'; }
+    phaseText() { return this.state === 'under' ? '🌋 地中を移動中 — 地面の揺れに注意' : '🎯 頭部が弱点 — 胴体はダメージ大幅軽減'; }
     update(dt) {
       if (this.dead) return this.updateDeath(dt);
       this.t += dt; this.stateT -= dt;
@@ -876,7 +876,7 @@
       this.state = 'ground'; this.groundT = 14;
       this.eggs = [];
     }
-    phaseText() { const n = this.eggs.filter((e) => e.alive).length; return this.state === 'nest' ? `🕸 巣に退避中（無敵） — 卵嚢を破壊せよ！ 残り${n}` : '🎯 背中（腹部）の紋様が弱点'; }
+    phaseText() { const n = this.eggs.filter((e) => e.alive).length; return this.state === 'nest' ? `🕸 巣に退避中・無敵 — 卵嚢を破壊せよ！ 残り${n}` : '🎯 背中側の腹部の紋様が弱点'; }
     update(dt) {
       if (this.dead) return this.updateDeath(dt);
       this.t += dt;

@@ -25,7 +25,7 @@
   // what one draught gives back now (its HP over the 2 s: 回復量 is laid on it as on any healing over time, player.js)
   F.amount = (p) => { p = p || P(); const s = p && p.stats; return s ? s.maxHp * F.FRAC * Math.max(0, 1 + (s.healMul || 0)) : 0; };
   F.shown = (p) => Math.round(F.amount(p));
-  F.desc = (p) => `${F.max()}回まで飲める。1回で最大HPの40%（今は${F.shown(p)}）を2秒かけて回復する。守護者を倒すと満ちる。`;
+  F.desc = (p) => `1回で最大HPの40%（現在${F.shown(p)}）を2秒かけて回復する。最大${F.max()}回。守護者を倒すと補充。`;
   // the drink and the kit share the key (4: a tap uses the one chosen, a hold chooses - abilities.js updateItemKeys)
   // the drink's length is multiplied by this
   F.timeMul = (p) => {
@@ -47,7 +47,7 @@
     // (the same flask already at the lips: the key again changes nothing)
     if (IA.busy() && IA.left(F.ID)) return false;
     if (!(p.flask > 0)) { G.ui.toastSmall(`${F.icon()} 薬瓶は空`); G.sfx.ui('deny'); return false; }
-    if (p.hp >= p.stats.maxHp) { G.ui.toastSmall('❤️ HPは満タン'); G.sfx.ui('deny'); return false; }
+    if (p.hp >= p.stats.maxHp) { G.ui.toastSmall('❤️ HPは最大'); G.sfx.ui('deny'); return false; }
     if (p.handsBlocked()) return false;
     if (A.useQueue) A.useQueue = null;   // (drinking by hand ends a queue of items, as using anything does)
     if (G.GrenHold) G.GrenHold.putAway(true);
@@ -82,7 +82,7 @@
       if (!G.game.run || P() !== p) return;
       if (G.sfx.flaskFill) G.sfx.flaskFill(); else G.sfx.heal();
       if (G.ui.flaskFill) G.ui.flaskFill();
-      G.ui.toast(`${F.icon()} ${mended ? '薬瓶が満ち、傷が癒えた' : '薬瓶が満ちた'}（${p.flask}/${F.max()}）`, 'good');
+      G.ui.toast(`${F.icon()} ${mended ? '薬瓶を補充・傷が癒えた' : '薬瓶を補充'}（${p.flask}/${F.max()}）`, 'good');
     }, 1600);
   };
   // ---- the key shared with the kit (G.Medkit below): a tap uses the one chosen (P.healSel: 'flask', the first, or 'kit'); the one chosen
@@ -117,7 +117,7 @@
   K.count = () => { const p = P(); return p && p.kits > 0 ? p.kits : 0; };
   // how many a run starts with (the 功績's row: none bought, none)
   K.start = () => (G.Meta && G.Meta.kitStart ? G.Meta.kitStart() : 0);
-  K.desc = (p) => `1個で最大HPの40%（今は${F.shown(p)}）を2秒かけて回復する。使い切り。${K.MAX}個まで持てる。持ち物の画面から外へドラッグして足元に落とせば、仲間が拾える。`;
+  K.desc = (p) => `1個で最大HPの40%（現在${F.shown(p)}）を2秒かけて回復する。最大${K.MAX}個まで所持。インベントリから外へドラッグすると足元に落とせる。`;
   K.load = (v) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(K.MAX, Math.round(v))) : 0);
   const entry = { id: K.ID, kind: 'kit', name: K.NAME, get icon() { return K.icon(); }, get desc() { return K.desc(); } };
   // a kit as a thing on the ground (inventory.js IV.def for the type 'kit'): its name, its drawing, a plain rarity for its ring
@@ -164,7 +164,7 @@
     if (p.duelLock) { G.sfx.ui('deny'); return false; }
     if (IA.busy() && IA.left(K.ID)) return false;
     if (!(p.kits > 0)) { G.ui.toastSmall(`${K.icon()} 救急キットを持っていない`); G.sfx.ui('deny'); return false; }
-    if (p.hp >= p.stats.maxHp) { G.ui.toastSmall('❤️ HPは満タン'); G.sfx.ui('deny'); return false; }
+    if (p.hp >= p.stats.maxHp) { G.ui.toastSmall('❤️ HPは最大'); G.sfx.ui('deny'); return false; }
     if (p.handsBlocked()) return false;
     if (A.useQueue) A.useQueue = null;
     if (G.GrenHold) G.GrenHold.putAway(true);

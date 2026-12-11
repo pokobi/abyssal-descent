@@ -25,7 +25,7 @@
   const SL = { open: 0.8, wave: 0.5, speed: 11, hw: 4, flow: 4.6, H: 1.0 };
   Gm.K.sluice = {
     name: '水門の車輪', icon: '🛞', rc: '#7ac8e0', cat: '回す — 調べる',
-    desc: '壁の水門が開き、激流（幅約8m）が広間を横切る。水の中の敵は押し流され、遅くなり、水属性が付く（雷で漏電）。歩廊の上は安全。一度きり。',
+    desc: '壁の水門が開き、激流（幅約8m）が広間を横切る。水の中の敵を押し流して遅くし、水属性を付与する。歩廊の上は安全。1回だけ。',
     interact: { verb: '回す', doing: '車輪を回している…', dur: 1.5 },
     build(g, w) {
       const iron = w.mats.iron, stone = w.mats.block, trim = w.mats.trim, s = g.sgn; // (s: the way the water runs, away from the wall)
@@ -149,7 +149,7 @@
   Gm.warmMats.push(() => Gm.mat(STREAM_VS, STREAM_FS, { uFront: { value: 0 }, uTail: { value: 0 }, uA: { value: 0 } }, { blending: THREE.AdditiveBlending }));
   Gm.K.crucible = {
     name: '吊りるつぼ', icon: '🔥', rc: '#ff8a40', cat: '撃つと落ちる — 鎖かるつぼを撃つ',
-    desc: '鎖が切れて傾き、真下（半径3m）に溶鉄が落ちる。中の敵に大ダメージと炎属性。溶鉄は10秒残る（自分も燃える）。一度きり。',
+    desc: '鎖が切れて傾き、真下（半径3m）に溶鉄が落ちる。中の敵に大ダメージと炎属性。溶鉄は10秒残り、自分も燃える。1回だけ。',
     build(g, w) {
       crShape();
       const iron = w.mats.iron, top = g.top;
@@ -307,7 +307,7 @@
   const GA = { inhale: 1.0, blow: 3.0, hw: 3, speed: 28, push: 62, me: 4.6, meAir: 7.5, cd: 20 }; // (me / meAir: how fast it carries you, m/s; you walk at 6.2. cd: ready again, s after it was woken)
   Gm.K.gale = {
     name: '風の像', icon: '🌬️', rc: '#bfe8ff', cat: '目覚めさせる — 調べる・撃つ・叩く',
-    desc: '息を吸い、島を横切る突風（幅6m）を3秒吹く。風の中の敵は奈落の方へ押し流される。自分も流されるが、風上へ歩けば踏みとどまれる（空中ではより大きく流される）。像ごとに、使ってから20秒で再び風が溜まる。',
+    desc: '島を横切る突風（幅6m）を3秒吹き、風の中の敵を奈落の方へ押し流す。自分も流されるが風上へ歩けば踏みとどまれる。像ごとにクールタイム20秒。',
     cd: GA.cd, recharge: '風を溜めている',
     interact: { verb: '目覚めさせる', doing: '像に触れている…', dur: 1.0 },
     build(g, w) {

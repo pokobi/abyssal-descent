@@ -239,7 +239,7 @@ const KEY = 'abyssal_descent_save_v1';
     check(await p.eval("!!document.querySelector('.mt-wrap')"), '...and back to the table');
     // the sight row on a class's branch: the blade's pistol takes no scope - those chips say so
     await p.eval("document.querySelector('.mt-clsb[data-c=\"blade\"]').click(); 1"); await sleep(200);
-    const orow = await J(p, "const k = [...document.querySelectorAll('.mc-kinds')].find((e) => /照準器/.test(e.querySelector('.mc-lab').textContent)); if (!k) return null; return { n: k.querySelectorAll('.mc-chip').length, no: [...k.querySelectorAll('.mc-chip')].filter((c) => /今の銃には付かない/.test(c.textContent)).map((c) => c.querySelector('.mc-pc b').textContent), on: (k.querySelector('.mc-chip.on .mc-pc b') || {}).textContent };");
+    const orow = await J(p, "const k = [...document.querySelectorAll('.mc-kinds')].find((e) => /照準器/.test(e.querySelector('.mc-lab').textContent)); if (!k) return null; return { n: k.querySelectorAll('.mc-chip').length, no: [...k.querySelectorAll('.mc-chip')].filter((c) => /今の銃には装着不可/.test(c.textContent)).map((c) => c.querySelector('.mc-pc b').textContent), on: (k.querySelector('.mc-chip.on .mc-pc b') || {}).textContent };");
     check(orow && orow.n === 6 && orow.no.length === 2 && orow.no.every((t) => /スコープ/.test(t)), `blade's sight row: ${orow && orow.n} chips, the scopes marked as not fitting (${orow && orow.no.join(', ')}), chosen: ${orow && orow.on}`);
     await p.eval("document.querySelector('#mc-back').click(); 1"); await sleep(200);
     // ---- 戻る (and Esc) from a class's branch: one step to the station's first screen, however it was reached - never into another

@@ -181,15 +181,15 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(inf.st > 0 && inf.same && inf.hud === '∞' && inf.keep === true, 'on: a shot takes no round, the HUD shows ∞ ' + JSON.stringify(inf));
     check(!(inf.st2 > 0) && inf.less && inf.hud2 !== '∞', 'off again: the rounds run down as before ' + JSON.stringify(inf));
     // what the merit table and the bench's second tab are called, and the line that says what they are for
-    const mw = await J(`play(); const o = {}; G.Lobby.open('merit'); const t = document.getElementById('screens').textContent; o.table = /共通の強化[^]*クラスの強化/.test(t); o.lead = t.includes('ランで得た功績で、次の出発を強くする。いつでも払い戻せる。');
-      o.how = t.includes('守護者を倒すか、クリアすると功績が入る。') === !(G.Meta.got() > 0);
-      document.querySelector('#screens [data-c="soldier"]').click(); o.head = (document.querySelector('#screens .mc-wrap h2') || {}).textContent; o.lead2 = document.getElementById('screens').textContent.includes('次の出発を強くする');
-      G.ui.clearScreen(); play(); G.Lobby.open('armory'); document.querySelector('#screens [data-hstab="tree"]').click(); o.tab = (document.querySelector('#screens .hs-tab.on') || {}).textContent; o.lead3 = document.getElementById('screens').textContent.includes('次の出発を強くする');
+    const mw = await J(`play(); const o = {}; G.Lobby.open('merit'); const t = document.getElementById('screens').textContent; o.table = /共通の強化[^]*クラスの強化/.test(t); o.lead = !t.includes('次の出発を強くする');
+      o.how = t.includes('守護者撃破・クリアで功績を入手') === !(G.Meta.got() > 0);
+      document.querySelector('#screens [data-c="soldier"]').click(); o.head = (document.querySelector('#screens .mc-wrap h2') || {}).textContent; o.lead2 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
+      G.ui.clearScreen(); play(); G.Lobby.open('armory'); document.querySelector('#screens [data-hstab="tree"]').click(); o.tab = (document.querySelector('#screens .hs-tab.on') || {}).textContent; o.lead3 = !document.getElementById('screens').textContent.includes('次の出発を強くする');
       const all = document.getElementById('screens').textContent; o.old = /育成|枝/.test(all + t); G.ui.clearScreen(); play();
       const card = G.Lobby.STATIONS.merit.info(); o.desc = card.desc; return o;`);
-    check(mw.table && mw.lead && mw.how, 'the merit table: 共通の強化 and クラスの強化, the line saying what they are for (and, before any merit, how it comes) ' + JSON.stringify(mw));
-    check(/兵士の強化/.test(mw.head || '') && mw.lead2 && mw.tab === 'クラスの強化' && mw.lead3 && !mw.old, 'a class\'s screen is 兵士の強化; the bench\'s second tab クラスの強化, with the line; no 育成 or 枝 left ' + JSON.stringify(mw));
-    check(mw.desc === '功績で、次の出発を強くする。', 'the stand\'s card: 功績で、次の出発を強くする。 ' + JSON.stringify(mw.desc));
+    check(mw.table && mw.lead && mw.how, 'the merit table: 共通の強化 and クラスの強化, no lead under the title (only, before any merit, how it comes) ' + JSON.stringify(mw));
+    check(/兵士の強化/.test(mw.head || '') && mw.lead2 && mw.tab === 'クラスの強化' && mw.lead3 && !mw.old, 'a class\'s screen is 兵士の強化; the bench\'s second tab クラスの強化, no lead; no 育成 or 枝 left ' + JSON.stringify(mw));
+    check(mw.desc === '次の出発を強化', 'the stand\'s card: 次の出発を強化 ' + JSON.stringify(mw.desc));
 
     // ---- the firing range
     const fr = await J(`const D = G.Lobby.dummies(), T = D[0], R = G.save.data.records, run = G.game.run, cx = JSON.stringify(G.save.data.codex).length;

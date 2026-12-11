@@ -40,7 +40,7 @@ const EMOJI = '/[\\u{1F300}-\\u{1FAFF}\\u2600-\\u26FF\\u{1F000}-\\u{1F2FF}]/u'; 
     const S = await J('return G.Lobby.LAYOUT.stations.stele;');
     await p.eval(`play(); goTo(${S.x}, ${S.z + 3.2}, 0)`); await settle();
     const cd = await J("const el = G.ui.el.interact; return { on: !el.classList.contains('hidden'), t: el.textContent.replace(/\\s+/g, ' '), svg: !!el.querySelector('.ip-icon svg') };");
-    check(cd.on && /難易度の碑/.test(cd.t) && /昇降機：\s*ノーマル/.test(cd.t) && /敵の体力/.test(cd.t) && /魂の灯火/.test(cd.t) && /選ぶ/.test(cd.t) && cd.svg, 'walking up to it: its card says where the lift goes and what it holds, with its line drawing ' + JSON.stringify(cd.t.slice(0, 160)));
+    check(cd.on && /難易度の碑/.test(cd.t) && /昇降機：\s*ノーマル/.test(cd.t) && /敵のHP/.test(cd.t) && /魂の灯火/.test(cd.t) && /選ぶ/.test(cd.t) && cd.svg, 'walking up to it: its card says where the lift goes and what it holds, with its line drawing ' + JSON.stringify(cd.t.slice(0, 160)));
 
     // ---- its screen
     await p.eval("G.Lobby.open('stele'); 1"); await settle();

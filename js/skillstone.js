@@ -189,8 +189,8 @@
     const have = P.skills.findIndex((s, i) => i > 0 && s && s.id === id);
     if (have > 0) {
       const s = P.skills[have], A = G.abilities;
-      if ((s.lv || 0) < A.MAXLV) { s.lv = (s.lv || 0) + 1; s.maxCd = A.cdOf(s); G.ui.toast(`${def.icon} ${def.name} は覚えている — Lv+1`, 'good'); }
-      else G.ui.toast(`${def.icon} ${def.name} はもう極めている`, 'good');
+      if ((s.lv || 0) < A.MAXLV) { s.lv = (s.lv || 0) + 1; s.maxCd = A.cdOf(s); G.ui.toast(`${def.icon} ${def.name} は習得済み — Lv+1`, 'good'); }
+      else G.ui.toast(`${def.icon} ${def.name} は最大レベル`, 'good');
       finish(have, true);
       return;
     }
@@ -455,8 +455,8 @@
     if (t.ghost) { G.ui.showInteract({ key: 'stg' + t.owner + t.id, icon: def.icon, name: `${t.name || '仲間'} の刻石 — ${def.name}`, rc, cat: '拾えるのは本人だけ', desc: def.desc, action: null }); return; }
     const own = P.skills.find((s, i) => i > 0 && s && s.id === t.id);
     const full = !P.freeSkill();
-    const cat = `刻石 — スキル（${RN(def.rarity)}）${t.src === 'foe' ? '・魔物から奪った技' : '・試練の褒美'}`;
-    const note = own ? `<br><small>覚えている技：拾うと Lv+1</small>` : full ? `<br><small>スロットが埋まっている：拾うと入れ替える技を選ぶ</small>` : '';
+    const cat = `刻石 — スキル（${RN(def.rarity)}）${t.src === 'foe' ? '・敵から奪ったスキル' : '・試練の褒美'}`;
+    const note = own ? `<br><small>習得済み：拾うと Lv+1</small>` : full ? `<br><small>スキル枠が満杯：拾うと入れ替えるスキルを選択</small>` : '';
     G.ui.showInteract({ key: 'st' + t.id + (own ? 'o' : full ? 'f' : ''), icon: def.icon, name: def.name, rc, cat, desc: def.desc + note, action: '拾う' });
     if (I.hit('interact')) SS.take(t);
   };
@@ -569,7 +569,7 @@
     if (!show) { if (markEl) markEl.style.display = 'none'; return; }
     if (!markEl) { markEl = document.createElement('div'); markEl.id = 'ss-marks'; (G.ui.el.hud || document.body).appendChild(markEl); }
     markEl.style.display = '';
-    if (!SS.announced) { SS.announced = true; G.ui.toast('🪨 刻石が落ちた — 拾うとそのスキルを覚える', 'good'); }
+    if (!SS.announced) { SS.announced = true; G.ui.toast('🪨 刻石が落ちた — 拾うとスキルを習得', 'good'); }
     const W = window.innerWidth, Hh = window.innerHeight, v = new V3(), cam = G.camera;
     list.forEach((t, i) => {
       let el = markEl.children[i];

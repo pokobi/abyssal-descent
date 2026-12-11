@@ -661,8 +661,8 @@
     if (o.kind === 'weapon' && G.traitInfo(ob)) { const t = G.traitInfo(ob); lines.push(`${t.icon} ${t.name}: ${t.desc}`); }
     if (o.kind === 'melee' && ob.traitDesc) lines.push('✦ ' + ob.traitDesc);
     if (!room) lines.push('⚠ インベントリに空きがない');
-    else if (free) lines.push(o.kind === 'melee' ? '素手の代わりにそのまま持つ' : '空いている武器スロットにそのまま持つ');
-    else lines.push(`インベントリにしまう（${G.K('status')} で開いて持ち替え）`);
+    else if (free) lines.push(o.kind === 'melee' ? '素手の代わりにそのまま持つ' : '空いている武器枠にそのまま持つ');
+    else lines.push(`インベントリへ入れる`);
     lines.push('選ばなかった2つは台座に沈む');
     const note = lines.join('<br>');
     G.ui.showInteract({ key: 'ars' + o.i + ob.id + P.wIdx + P.weapons.length + (P.melee && P.melee.id) + G.Inv.ver + (room ? 1 : 0), icon: ob.icon, el: G.Elem && G.Elem.tagOf ? G.Elem.tagOf(ob) : '', name: ob.name, rc: G.ui.R(ob.rarity), cat: info.cat, desc: G.U.esc(ob.desc || ''), stats: info.stats, note, action: '持って行く' });
@@ -687,7 +687,7 @@
     const GM = G.game, P = G.player, it = itemOf(o);
     if (handsFree(o)) { if (o.kind === 'melee') GM.takeMelee(it, true); else GM.takeGun(it, true); }
     else if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, o.pos.clone()); G.ui.toastSmall('🎒 インベントリに空きがない'); }
-    else { const d = G.Inv.def(it); G.ui.toastSmall(`🎒 ${d.icon} ${d.name} をインベントリにしまった`); }
+    else { const d = G.Inv.def(it); G.ui.toastSmall(`🎒 ${d.icon} ${d.name} をインベントリへ`); }
     if (!quiet) G.sfx.ui('select');
   }
 

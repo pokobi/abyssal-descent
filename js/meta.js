@@ -15,7 +15,7 @@
     pt: '功績', icon: '🎖️', table: '功績の台', common: '共通の強化', cls: 'クラスの強化', kit: '初期装備',
     left: '残り', got: 'これまでに得た', buy: '解放', refund: '払い戻す', refundAll: 'すべて払い戻す', back: '戻る', pick: '選ぶ', picked: '使用中',
     result: '獲得した功績',
-    lead: 'ランで得た功績で、次の出発を強くする。いつでも払い戻せる。', how: '守護者を倒すか、クリアすると功績が入る。',
+    lead: '', how: '守護者撃破・クリアで功績を入手',
   });
 
   // ---------------- what a run earns: ONE table and ONE function (to be replaced as a whole when the difficulties are remade) ----------------
@@ -41,17 +41,17 @@
   // ---------------- what can be bought ----------------
   // the common branch: one row each, a step per price
   M.COMMON = [
-    { id: 'boon', icon: '🌟', name: '最初の加護', desc: '出発してすぐ、加護を3つから1つ選ぶ', price: [200] },
+    { id: 'boon', icon: '🌟', name: '最初の加護', desc: '出発時に加護を3つから1つ選択', price: [200] },
     // (a run's numbers from its start, every class: Player.recalc takes M.mods - the hp added as any flat hp is, the cooldowns cut as
     // 高速詠唱 / 覚醒の刻 cut them, both on one stack with those)
     { id: 'hp', icon: '❤️', name: '頑健', desc: '最大HP +5／+10／+15', steps: ['+5', '+10', '+15'], amount: [0, 5, 10, 15], price: [40, 80, 120] },
     // (the kits a run starts with, js/flask.js G.Medkit: kept under the id of the row it took the place of - 薬瓶 +1 / +2 - so that a step
     // bought there is the same step here, one kit or two)
-    { id: 'flask', get icon() { return G.Medkit ? G.Medkit.icon() : '🧰'; }, name: '救急キット', desc: '救急キットを1／2／3個持って出発する。1個で最大HPの40%を回復する使い切りで、3個まで持てる', steps: ['1個', '2個', '3個'], amount: [0, 1, 2, 3], price: [150, 300, 450] },
+    { id: 'flask', get icon() { return G.Medkit ? G.Medkit.icon() : '🧰'; }, name: '救急キット', desc: '救急キットを1／2／3個持って出発。1個で最大HPの40%を回復。最大3個まで所持', steps: ['1個', '2個', '3個'], amount: [0, 1, 2, 3], price: [150, 300, 450] },
     { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [40, 80, 120] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
-    { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: '防具工房では2回目のリロールも無料。商人の間の工房などでも、エリアごとに最初の1回が無料', price: [120] },
-    { id: 'freeShop', icon: '🎲', name: 'ショップの品の入れ替え', desc: 'エリアごとに、ショップの品揃えの最初の入れ替えが無料', price: [120] },
+    { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: '防具工房のリロールが2回目まで無料。商人の間の工房などもエリアごとに初回無料', price: [120] },
+    { id: 'freeShop', icon: '🎲', name: 'ショップの品の入れ替え', desc: 'エリアごとにショップの品揃えの初回入れ替えが無料', price: [120] },
   ];
   M.COMMON_BY = Object.fromEntries(M.COMMON.map((c) => [c.id, c]));
   // the class branch: the prices
@@ -339,10 +339,10 @@
     run.metaBoon = 1;
     if (P.buffs && P.buffs.size) return;
     if (!GM.rollBuffs(1).length) { run.metaBoon = 2; return; } // (nothing there to choose: nothing waits for it)
-    GM.offerBuffs(false, { title: 'FIRST BOON', sub: '出発の加護 — 一つを選べ', onPicked: () => { if (GM.run === run) run.metaBoon = 2; } });
+    GM.offerBuffs(false, { title: 'FIRST BOON', sub: '出発の加護 — 1つを選べ', onPicked: () => { if (GM.run === run) run.metaBoon = 2; } });
   }, 400);
   // until it is chosen the lift chamber's veil holds the player in (arrival.js AR.holds): touched, the screen comes up again if it is not
-  if (G.Arrival && G.Arrival.holds) G.Arrival.holds.push({ on: () => M.firstDue(), say: '🌟 出発の加護を選ぶと、帳が開く', touch: () => { againAt = 0; } });
+  if (G.Arrival && G.Arrival.holds) G.Arrival.holds.push({ on: () => M.firstDue(), say: '🌟 出発の加護を選ぶと帳が開く', touch: () => { againAt = 0; } });
   // its wait, under the middle's card as a clear's boon has it (ui.js UI.waits): the game's time it waits for, read each frame
   if (G.ui && G.ui.waits) G.ui.waits.push(() => {
     const GM = G.game, run = GM && GM.run, P = G.player;
@@ -409,7 +409,7 @@
   const RNAME = (r) => (G.RARITY[r] ? G.RARITY[r].name : r);
   const RCOL = (r) => (G.RARITY[r] ? G.RARITY[r].color : '#ccc');
   const purse = () => { const m = M.data(); return `<div class="mt-purse"><span class="mt-coin">${W.icon}</span><b>${U.fmt(m.pts)}</b><small>${W.pt}　${W.got} ${U.fmt(m.got)}</small></div>`; };
-  const lead = () => `<div class="hs-lead mt-lead">${W.lead}${M.got() > 0 ? '' : `<br>${W.how}`}</div>`;
+  const lead = () => (M.got() > 0 ? '' : `<div class="hs-lead mt-lead">${W.how}</div>`);
   const pips = (n, max) => `<span class="mt-pips">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const keyBack = (s, back) => {
     const gen = s._gen; // (the screen drawn again in place is the same node: this drawing's key goes with it)
@@ -448,11 +448,11 @@
     s.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { sfx('click'); M.openClass(b.dataset.c, again); }; });
     s.querySelector('#mt-all').onclick = () => {
       sfx('click');
-      UI.choice(`${W.refundAll}？`, `買った物をすべて払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: W.refundAll, onPick: () => { M.refundAll(null); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again);
+      UI.choice(`${W.refundAll}？`, `強化をすべて払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: W.refundAll, onPick: () => { M.refundAll(null); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again);
     };
     const bk = () => { sfx('back'); back(); };
     s.querySelector('#mt-back').onclick = bk; keyBack(s, bk);
-    const g = M.data().gift; if (g) { tx((mm) => { delete mm.gift; }); UI.toast(`${W.icon} これまでのクリアの記録から ${W.pt} ${U.fmt(g)} を受け取った`, 'good'); }
+    const g = M.data().gift; if (g) { tx((mm) => { delete mm.gift; }); UI.toast(`${W.icon} 過去のクリア記録から ${W.pt} ${U.fmt(g)} を入手`, 'good'); }
     M.sayBack();
     return s;
   };
@@ -485,15 +485,15 @@
         return `<div class="mc-chip${on ? ' on' : ''}${mine ? '' : ' locked'}">${body}<div class="mc-ca">${act}${!x.base && own[x.key] ? `<button class="mt-ref" data-refk="${x.key}">${W.refund}</button>` : ''}</div></div>`;
       }).join('')}</div></div>`;
     };
-    const gunBody = (x) => { const id = M.pieceAt(x, g), d0 = id && gun(id), d = d0 && G.armAt(d0, M.raised(d0, g)); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">銃の格が${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
-    const melBody = (x) => { const id = M.pieceAt(x, mg), d0 = id && mel(id), d = d0 && G.armAt(d0, M.raised(d0, mg)); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">近接の格が${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
-    const skBody = (x) => { const d = skd(x.id); return `<div class="mc-kn">${x.t === 'ult' ? 'アルティメット' : 'スキル'}${x.base ? '<em>クラスの物</em>' : ''}</div>${piece(d, d ? esc(d.desc) : '')}`; };
-    const coreBody = (x) => { const a = G.ATT_BY_ID[x.id]; return `<div class="mc-kn">属性コア${x.base ? '<em>クラスの物</em>' : ''}</div>${piece(a, '')}`; };
-    const grenBody = (x) => { const d = x.id && G.ITEM_BY_ID[x.id]; return `<div class="mc-kn">投擲物${x.base ? '<em>クラスの物</em>' : ''}</div>${d ? piece(d, `${tree(c.id).gren_n || 3}個持って出発`) : '<span class="mc-pc none"><b>追加なし</b></span>'}`; };
+    const gunBody = (x) => { const id = M.pieceAt(x, g), d0 = id && gun(id), d = d0 && G.armAt(d0, M.raised(d0, g)); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>初期装備</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">銃の格が${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
+    const melBody = (x) => { const id = M.pieceAt(x, mg), d0 = id && mel(id), d = d0 && G.armAt(d0, M.raised(d0, mg)); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>初期装備</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">近接の格が${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
+    const skBody = (x) => { const d = skd(x.id); return `<div class="mc-kn">${x.t === 'ult' ? 'アルティメット' : 'スキル'}${x.base ? '<em>初期装備</em>' : ''}</div>${piece(d, d ? esc(d.desc) : '')}`; };
+    const coreBody = (x) => { const a = G.ATT_BY_ID[x.id]; return `<div class="mc-kn">属性コア${x.base ? '<em>初期装備</em>' : ''}</div>${piece(a, '')}`; };
+    const grenBody = (x) => { const d = x.id && G.ITEM_BY_ID[x.id]; return `<div class="mc-kn">投擲物${x.base ? '<em>初期装備</em>' : ''}</div>${d ? piece(d, `${tree(c.id).gren_n || 3}個持って出発`) : '<span class="mc-pc none"><b>追加なし</b></span>'}`; };
     // a sight the gun of the kit does not take is chosen all the same: it goes on no gun, and the chip says so
     const optBody = (x) => {
       const a = x.id && G.ATT_BY_ID[x.id], fits = !a || G.attOk(a, gun(kit.gun));
-      return `<div class="mc-kn">照準器${x.base ? '<em>クラスの物</em>' : ''}</div>${a ? piece(a, '') : '<span class="mc-pc none"><b>照準器なし</b></span>'}${fits ? '' : '<span class="mc-need">今の銃には付かない</span>'}`;
+      return `<div class="mc-kn">照準器${x.base ? '<em>初期装備</em>' : ''}</div>${a ? piece(a, '') : '<span class="mc-pc none"><b>照準器なし</b></span>'}${fits ? '' : '<span class="mc-need">今の銃には装着不可</span>'}`;
     };
     // the kit as it will start (the right-hand summary)
     const kg = G.armAt(gun(kit.gun), kit.gunRar), km = G.armAt(mel(kit.melee), kit.meleeRar), ks = skd(kit.skill), ku = skd(kit.ult);
@@ -533,7 +533,7 @@
     s.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { M.choose(c.id, b.dataset.pick, b.dataset.k || null); sfx('select'); again(); }; });
     s.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (b.dataset.tab === c.id) return; sfx('click'); M.openClass(b.dataset.tab, back, o); }; });
     if (TB) TB.wire(s, 'tree', () => c.id);
-    s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の強化を払い戻す？`, `このクラスで買った物をすべて払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again); };
+    s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の強化を払い戻しますか？`, `このクラスの強化をすべて払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again); };
     // the table: the one this branch was opened from (its own way out kept), or - opened from elsewhere (the bench) - the table with
     // this branch's way out as its own: 戻る from it leaves as the branch would have, never back into this class's branch
     s.querySelector('#mc-table').onclick = () => { sfx('click'); if ('mtTable' in back) back(); else M.openTable(back); };
@@ -576,7 +576,7 @@
     const m = M.data(), n = m.back; if (!(n > 0)) return false;
     const what = (m.backWhat && m.backWhat.length ? m.backWhat : [GONE_NAME.tome]).join('・');
     tx((mm) => { delete mm.back; delete mm.backWhat; });
-    if (G.ui && G.ui.toast) G.ui.toast(`${W.icon} ${what}を払い戻した。${W.pt} ${U.fmt(n)} が戻った`, 'good');
+    if (G.ui && G.ui.toast) G.ui.toast(`${W.icon} ${what}を払い戻し — ${W.pt} ${U.fmt(n)} 返還`, 'good');
     return true;
   };
   setInterval(() => {

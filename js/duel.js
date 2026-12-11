@@ -68,7 +68,7 @@
   function arm(b) {
     const s = (b.duelSt = { n: 0, wg: 0, wgMax: 0, stunT: 0 });
     const pt0 = b.phaseText.bind(b);
-    b.phaseText = () => (D.cur && D.cur.b === b ? `⚔ 決闘中 — 金色に光った瞬間に${D.keyName()}でパリィ（ブレイクゲージを削り切ればブレイク）` : s.stunT > 0 ? `💥 ブレイク — 総攻撃の好機！（防御ダウン${Math.round(D.STUN_DOWN * 100)}%）` : s.wg > 0 ? '⚪ ブレイクゲージ（盾）を削り切るまで本体は無傷' : pt0());
+    b.phaseText = () => (D.cur && D.cur.b === b ? `⚔ 決闘中 — 金色に光った瞬間に${D.keyName()}でパリィ` : s.stunT > 0 ? `💥 ブレイク — 総攻撃の好機！（防御ダウン${Math.round(D.STUN_DOWN * 100)}%）` : s.wg > 0 ? '⚪ ブレイクゲージを削り切るまで本体は無傷' : pt0());
     // its health only falls while no white gauge is left; what would have come off goes into the gauge instead (at a rate)
     let hp = b.hp;
     Object.defineProperty(b, 'hp', { configurable: true, get: () => hp, set: (v) => {
@@ -158,7 +158,7 @@
     leaveMe(d);
     if (me) G.player.invulnT = Math.max(G.player.invulnT || 0, 1);
     if (D.authority) { stopBoss(b); if (b.recover && !broke) b.recover(1.5); }
-    if (!broke && b.duelSt.wg > 0) G.ui.toast('⏳ 決闘の時間切れ — ブレイクゲージが盾として残った（削り切るまで本体は無傷）', 'warn');
+    if (!broke && b.duelSt.wg > 0) G.ui.toast('⏳ 決闘の時間切れ — ブレイクゲージを削り切るまで本体は無傷', 'warn');
     D.onEnd(d, broke);
   };
   D.abort = function () { const d = D.cur; if (!d) return; D.cur = null; dropRing(d); leaveMe(d); };

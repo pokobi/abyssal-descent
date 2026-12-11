@@ -1537,7 +1537,7 @@
   };
   W.shoot = function (w, s) {
     if (G.CastAnim) G.CastAnim.cut('fire');   // (a shot cuts a skill's motion short at once)
-    if (G.game.search) G.game.cancelSearch('撃ったので探索を中断した');
+    if (G.game.search) G.game.cancelSearch('射撃で探索を中断');
     const st = P.stats, t = G.game.time;
     // ammo (無尽: no magazine - the round heats it instead, W.heatShot)
     const save = st.infAmmo > 0 || Math.random() < s.ammoSave;
@@ -1838,7 +1838,7 @@
       const it = G.ITEM_BY_ID[g[0]], d = G.WEAPON_BY_ID[id]; if (!it) return;
       G.Inv.give(P, 'item', g[0], g[1]);
       if (!(G.abilities.grenHave(P.grenadeSel) > 0)) { P.grenadeSel = g[0]; G.GrenHold.refresh(); }
-      G.ui.toast(`${it.icon} ${d ? d.name + 'に付いていた' : ''}${it.name} ×${g[1]} を手に入れた`);
+      G.ui.toast(`${it.icon} ${d ? d.name + 'に付いていた' : ''}${it.name} ×${g[1]} を入手`);
       G.sfx.pickup(); G.ui.refreshItems();
     };
     for (const w of P.weapons) if (w && w.def && w.def.arch === 'gl' && !w.glg) give(w, w.def.id);
@@ -1854,7 +1854,7 @@
   // flamethrower: cone damage tick
   W.fireFlame = function (w, s) {
     if (G.CastAnim) G.CastAnim.cut('fire');   // (a shot cuts a skill's motion short at once)
-    if (G.game.search) G.game.cancelSearch('撃ったので探索を中断した');
+    if (G.game.search) G.game.cancelSearch('射撃で探索を中断');
     if (!(P.stats.infAmmo > 0) && Math.random() >= s.ammoSave) w.mag--;
     P.lastShotT = G.game.time;
     const o = G.camera.position.clone(), f = P.forward();

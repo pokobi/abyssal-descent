@@ -71,7 +71,7 @@
     { id: 'training', name: '手引き' },
     { id: 'bell', name: 'フレンド' },
     // (a phone has its bag button at the top right already, beside this row)
-    { id: 'bag', name: '持ち物', open: openBag, only: () => !phone(), run: true },
+    { id: 'bag', name: 'インベントリ', open: openBag, only: () => !phone(), run: true },
     { id: 'pause', name: 'ポーズ', open: openPause, run: true, hall: false },
   ];
   const inRun = () => { const gm = GM(); return !!gm && !!gm.run && !L.active && gm.state !== 'title'; };

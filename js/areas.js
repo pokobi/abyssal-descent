@@ -9,16 +9,16 @@
 
   // ---------------- area type catalogue ----------------
   AR.TYPES = {
-    combat: { name: '戦闘', icon: '⚔️', hint: '魔物の群れ／報酬: 加護', color: '#d0703a', w: 5, min: 1 },
-    elite: { name: '精鋭狩り', icon: '👑', hint: '強力な精鋭／報酬: 上位の加護', color: '#e0b040', w: 2.2, min: 2 },
-    trial: { name: '射的の試練', icon: '🎯', hint: '制限時間内に的を撃て／スコアで報酬', color: '#5ab0e0', w: 1.4, min: 2 },
-    event: { name: '邂逅', icon: '❓', hint: '誰かが待っている…（危険もある）', color: '#a880e0', w: 1.6, min: 2 },
+    combat: { name: '戦闘', icon: '⚔️', hint: '敵の群れ・報酬は加護', color: '#d0703a', w: 5, min: 1 },
+    elite: { name: '精鋭狩り', icon: '👑', hint: '強力な精鋭・報酬は上位の加護', color: '#e0b040', w: 2.2, min: 2 },
+    trial: { name: '射的の試練', icon: '🎯', hint: '制限時間内に的を撃つ・スコアで報酬', color: '#5ab0e0', w: 1.4, min: 2 },
+    event: { name: '邂逅', icon: '❓', hint: '誰かが待つ・危険もある', color: '#a880e0', w: 1.6, min: 2 },
     shop: { name: '商人の間', icon: '🛒', hint: '武器・スキル・アイテムを購入', color: '#7acb6a', w: 0.9, min: 2 },
-    vault: { name: '宝物庫', icon: '💰', hint: '大量の宝箱（ミミック注意）', color: '#f0c040', w: 1.0, min: 3 },
-    shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復・呪いを解く＋強化を一つ', color: '#60d0c0', w: 1.2, min: 3 },
-    forge: { name: '防具工房', icon: '⚒️', hint: 'リロール（最初の1回は無料）と修理', color: '#e08040', w: 2.0, min: 3 },
-    alchemy: { name: '練成所', icon: '⚗️', hint: '防具や品を掛け合わせて練成', color: '#58d898', w: 0.85, min: 3 },
-    cursed: { name: '呪いの闘技場', icon: '☠️', hint: '強化された敵／報酬: 加護×2', color: '#d0405a', w: 0.8, min: 4 },
+    vault: { name: '宝物庫', icon: '💰', hint: '大量の宝箱・ミミックに注意', color: '#f0c040', w: 1.0, min: 3 },
+    shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復・呪いを解く＋強化を1つ', color: '#60d0c0', w: 1.2, min: 3 },
+    forge: { name: '防具工房', icon: '⚒️', hint: 'リロール・修理・初回リロール無料', color: '#e08040', w: 2.0, min: 3 },
+    alchemy: { name: '練成所', icon: '⚗️', hint: '防具・アイテムを掛け合わせて練成', color: '#58d898', w: 0.85, min: 3 },
+    cursed: { name: '呪いの闘技場', icon: '☠️', hint: '強化された敵・報酬は加護×2', color: '#d0405a', w: 0.8, min: 4 },
     boss: { name: '守護者の間', icon: '👿', hint: '守護者が待ち構える', color: '#ff5030', w: 0, min: 5 },
   };
   AR.ARENA = ['combat', 'elite', 'cursed', 'vault', 'trial'];
@@ -288,7 +288,7 @@
     for (const o of S.offers) GM.buildPedestal(o, w);
     if (w.roadMerchant) { const m = G.enemies.buildModel(G.ENEMY_BY_ID.shaman_normal, {}); m.group.position.copy(w.roadMerchant); m.group.rotation.y = Math.PI / 2; w.group.add(m.group); AR.keeperCol(w, m); }
     if (quiet) return;
-    if (!roadside) { const s0 = w.miniSlots[1] || w.miniSlots[0]; G.fx.smoke(s0 ? V(s0.x, s0.y - 0.65, s0.z) : V(w.W / 2, 0.5, 12), 14, 1.5, 0x5a4a30, 0.6, 1.2); G.ui.toast('🛒 旅の商人が店を広げた（北の門の前）', 'good'); }
+    if (!roadside) { const s0 = w.miniSlots[1] || w.miniSlots[0]; G.fx.smoke(s0 ? V(s0.x, s0.y - 0.65, s0.z) : V(w.W / 2, 0.5, 12), 14, 1.5, 0x5a4a30, 0.6, 1.2); G.ui.toast('🛒 北の門の前に旅の商人が店を広げた', 'good'); }
     else setTimeout(() => G.ui.toastSmall(w.stoneVendor ? '🗿 道の脇に古の交換石機がある' : '🛒 道の脇に商人がいる'), 3200);
   };
   function buildStand(w, x, z, y) {
@@ -339,10 +339,10 @@
     O.progress = () => O.t / O.dur;
     AR.targets = [];
     // nothing to shoot with: a pistol is lent for the round (taken back at the end)
-    if (!P.weapons.length) { const w = G.weapons.make('starter'); w.mag = G.weapons.stats(w).mag; w.trialLoan = true; P.weapons.push(w); G.weapons.switchTo(P.weapons.length - 1); G.weapons.order(); G.ui.refreshWeapon(); G.ui.toastSmall('🔫 試練の間、拳銃を貸し出す'); }
+    if (!P.weapons.length) { const w = G.weapons.make('starter'); w.mag = G.weapons.stats(w).mag; w.trialLoan = true; P.weapons.push(w); G.weapons.switchTo(P.weapons.length - 1); G.weapons.order(); G.ui.refreshWeapon(); G.ui.toastSmall('🔫 試練中は拳銃を貸し出す'); }
     else if (P.meleeMode) G.weapons.switchTo(P.wIdx);
     for (const w of P.weapons) { w.reloading = false; w.mag = Math.max(w.mag, G.weapons.stats(w).mag); } // (every gun full: no reloading in the round)
-    G.ui.toast('🎯 的を撃ち抜け！ 中心ほど高得点・連続で倍率UP・的を逃すとコンボが途切れる（試練中は弾が減らない）', 'good');
+    G.ui.toast('🎯 的を撃ち抜け！ 中心ほど高得点・連続で倍率UP・逃すとコンボ終了・弾薬消費なし', 'good');
     AR.trialHud(O);
   };
   // shots fired in the round (for the accuracy; a flamethrower's stream is not counted), and the magazine never runs dry in the round (a reload would
@@ -514,7 +514,7 @@
     const coins = Math.round(Math.min(O.score / 150, 260 + GM.area * 35)); // (about the same coins as before the scores grew with the denser round)
     G.ui.banner(`RANK ${rank}`, `スコア ${U.fmt(O.score)}（${U.fmt(raw)} × 命中率 ${Math.round(acc * 100)}%）／ 命中 ${O.hits} ／ 最大コンボ ${O.best}`, false, true);
     G.combat.coins(Math.round(G.Run.income(coins)), null, '射的報酬');
-    if (rank === 'B') { const it = U.pick(G.ITEMS.filter((x) => G.RARITY[x.rarity].tier <= 2)); if (P.addItem(it.id, 1)) { G.ui.toast(`${it.icon} ${it.name} を手に入れた`, 'good'); G.ui.gain(it); } }
+    if (rank === 'B') { const it = U.pick(G.ITEMS.filter((x) => G.RARITY[x.rarity].tier <= 2)); if (P.addItem(it.id, 1)) { G.ui.toast(`${it.icon} ${it.name} を入手`, 'good'); G.ui.gain(it); } }
     GM.clearArea({ reward: rank === 'S' ? 'boost' : rank === 'A' ? 'buff' : 'none', noBase: true });
   };
 
@@ -560,23 +560,23 @@
     { id: 'armorer', npc: '旅の鎧職人', icon: '🛡️', text: '「傷んだ鎧は命取りだ。腕のいい職人が直してやろう」',
       opts: () => { const eq = G.Inv.damaged(P, 'equip').length, all = G.Inv.damaged(P, 'all').length, c1 = repairPrice('equip', 1), c2 = repairPrice('all', 1), ch = repairPrice('equip', 0.5);
         return [{ icon: '🛡️', label: `装備中の防具をすべて修理（${c1}🪙）`, sub: eq ? `傷んでいる防具 ${eq}点 → 耐久を全回復` : '傷んでいる防具はない', disabled: !eq || GM.run.coins < c1, run: () => { GM.run.coins -= c1; G.Inv.repair(P, 'equip', 1); G.ui.toast('🛡️ 装備中の防具を修理した', 'good'); } },
-          { icon: '🎒', label: `持っている防具をすべて修理（${c2}🪙）`, sub: all ? `インベントリの中も含めて ${all}点 → 耐久を全回復` : '傷んでいる防具はない', disabled: !all || GM.run.coins < c2, run: () => { GM.run.coins -= c2; G.Inv.repair(P, 'all', 1); G.ui.toast('🎒 持っている防具を修理した', 'good'); } },
-          { icon: '🔧', label: `応急処置（${ch}🪙）`, sub: eq ? '装備中の防具の失われた耐久を半分だけ回復' : '傷んでいる防具はない', disabled: !eq || GM.run.coins < ch, run: () => { GM.run.coins -= ch; G.Inv.repair(P, 'equip', 0.5); G.ui.toast('🔧 応急処置をした', 'good'); } }]; } },
-    { id: 'blood_altar', npc: '血の司祭', icon: '🩸', text: '「血を捧げよ。さすれば力を授けよう」\n最大HPを永続的に10%失う代わりに、上位の加護を一つ選べる。',
+          { icon: '🎒', label: `持っている防具をすべて修理（${c2}🪙）`, sub: all ? `インベントリ内も含む ${all}点 → 耐久を全回復` : '傷んでいる防具はない', disabled: !all || GM.run.coins < c2, run: () => { GM.run.coins -= c2; G.Inv.repair(P, 'all', 1); G.ui.toast('🎒 持っている防具を修理した', 'good'); } },
+          { icon: '🔧', label: `応急処置（${ch}🪙）`, sub: eq ? '装備中の防具の減った耐久を半分回復' : '傷んでいる防具はない', disabled: !eq || GM.run.coins < ch, run: () => { GM.run.coins -= ch; G.Inv.repair(P, 'equip', 0.5); G.ui.toast('🔧 応急処置をした', 'good'); } }]; } },
+    { id: 'blood_altar', npc: '血の司祭', icon: '🩸', text: '「血を捧げよ。さすれば力を授けよう」',
       opts: () => [{ icon: '🩸', label: '血を捧げる', sub: '最大HP -10%（永続） → 上位の加護を選択', run: () => { P.permMaxHp -= Math.round(P.stats.maxHp * 0.1); P.recalc(); return { boon: 'boost' }; } }] },
     { id: 'gambler', npc: '骸骨の賭博師', icon: '🎲', text: '「賭けをしないか？ 所持金の3割を賭けて、勝てば倍だ」',
       opts: () => { const bet = Math.floor(GM.run.coins * 0.3); return [{ icon: '🎲', label: `${bet}🪙 賭ける`, sub: '勝率50%：勝てば賭け金×2', disabled: bet < 20, run: () => { if (Math.random() < 0.5) { G.combat.payout(bet, '賭けに勝利', bet); G.ui.toast('🎲 勝った！', 'good'); } else { GM.run.coins -= bet; G.ui.toast(`🎲 負けた… -${bet}🪙`, 'warn'); } } }]; } },
     { id: 'cursed_spring', npc: '泉の番人', icon: '⛲', text: '「この泉の水は力を授ける。だが、時に呪いも運ぶ」',
       opts: () => [{ icon: '🥤', label: '泉の水を飲む', sub: '50%で加護 / 50%で呪い', run: () => { G.sfx.drink(); if (Math.random() < 0.5) AR.randomGoodBuff(1); else AR.addCurse(); } }] },
     { id: 'lost_soul', npc: '迷える魂', icon: '👻', text: '「…さむい…なにか…わけて…」\n施せば何かを返してくれそうだ。',
-      opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を一つ得る', disabled: GM.run.coins < cost(80), run: () => { GM.run.coins -= cost(80); AR.randomGoodBuff(2); } },
+      opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を1つ入手', disabled: GM.run.coins < cost(80), run: () => { GM.run.coins -= cost(80); AR.randomGoodBuff(2); } },
         { icon: '🗡️', label: '魂を斬り払う', sub: '+' + cost(150) + '🪙 ／ 呪い「狩られる者」', run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
     // a worn piece of armour forged anew: every enchantment on it at the top of what its rarity draws (G.enchantBand), for a curse
     { id: 'ghost_smith', npc: '亡霊の鍛冶師', icon: '⚒️', text: '「その鎧、鍛え直してやろう。代価は…お前の運だ」',
       opts: () => { const hi = (it, E) => G.enchantBand(E, G.ARMOR_BY_ID[it.id].rarity)[1]; // (the top of what the piece's rarity draws)
         const top = (it) => (it.ench || []).some((e) => { const E = G.ENCHANT_BY_ID[e.id]; return E && e.v < hi(it, E); });
         const worn = G.ARMOR_SLOTS.map((S) => P.equip && P.equip[S.id]).filter((it) => it && G.ARMOR_BY_ID[it.id] && !it.broken && top(it));
-        if (!worn.length) return [{ icon: '⚒️', label: '鍛えてもらう', sub: '鍛え直せる防具を着ていない', disabled: true, run: () => {} }];
+        if (!worn.length) return [{ icon: '⚒️', label: '鍛えてもらう', sub: '鍛え直せる防具を装備していない', disabled: true, run: () => {} }];
         return worn.map((it) => { const d = G.ARMOR_BY_ID[it.id]; return { icon: G.armorIcon(d), label: `${d.name} を鍛えてもらう`, sub: `エンチャントの値がすべて最大になる（${it.ench.map((e) => U.esc(G.enchantText(e))).join('・')}） ／ ランダムな呪い`,
           run: () => { for (const e of it.ench) { const E = G.ENCHANT_BY_ID[e.id]; if (E && e.v < hi(it, E)) e.v = hi(it, E); } P.recalc(); G.ui.toast(`⚒️ ${d.name} を鍛え直した`, 'good'); AR.addCurse(); } }; }); } },
     { id: 'peddler', npc: '怪しい行商人', icon: '🎁', text: '「中身は開けてのお楽しみさ。損はさせない…たぶんね」',
@@ -593,22 +593,22 @@
           // a skill you don't have yet (an item once you have them all)
           const sk = r < 0.40 && U.pick(G.SKILLS.filter((x) => !x.ult && !P.skills.some((s) => s && s.id === x.id)));
           // (every slot full: which to give up is asked; turned down, the box goes back and its price with it, as a shelf's goods are not bought)
-          const back = () => { GM.run.coins += cost(160); G.ui.toastSmall(`🎁 箱を返した（${cost(160)}🪙 戻った）`); };
-          if (sk && !P.freeSkill()) return { sub: () => GM.giveSkill(sk.id, { onKeep: back, keepSub: `箱を返す・${cost(160)}🪙 は戻る` }) };
+          const back = () => { GM.run.coins += cost(160); G.ui.toastSmall(`🎁 箱を返品（${cost(160)}🪙 返金）`); };
+          if (sk && !P.freeSkill()) return { sub: () => GM.giveSkill(sk.id, { onKeep: back, keepSub: `箱を返品・${cost(160)}🪙 返金` }) };
           if (sk) GM.giveSkill(sk.id);
           else { const it = U.pick(G.ITEMS.filter((x) => !x.noLoot && G.RARITY[x.rarity].tier >= 1)); P.addItem(it.id, 1); G.ui.itemCard(it, '[謎の箱]'); }
         } else {
           AR.addCurse();
         }
       } }] },
-    { id: 'ambush', npc: '物乞いの老人', icon: '🧓', text: '「…近う寄れ…」\n（どこか様子がおかしい）',
+    { id: 'ambush', npc: '物乞いの老人', icon: '🧓', text: '「…近う寄れ…」\nどこか様子がおかしい',
       opts: () => [{ icon: '⚔️', label: '近づく', sub: '???', run: () => { G.ui.toast('罠だ！ 魔物が現れた！', 'warn'); for (let i = 0; i < 2 + Math.floor(GM.area / G.Run.CYCLE); i++) GM.spawnEnemy({ elite: true, near: true }); GM.ambushReward = true; } }] },
     { id: 'spirit', npc: '囚われた精霊', icon: '🧚', text: '「封印を解いて…あなたの力を少しだけ分けて…」',
       opts: () => [{ icon: '💔', label: 'HPを分け与える', sub: '現在HPの40%を失う → 使い魔を得る', run: () => { P.hp = Math.max(1, P.hp * 0.6); const b = P.has('z_owl') ? 'z_wolf' : 'z_owl'; P.addBuff(b); G.ui.itemCard(G.BUFF_BY_ID[b], '[使い魔]'); } }] },
     { id: 'purifier', npc: '浄化の僧', icon: '📿', text: '「呪いに蝕まれておるな。祓ってしんぜよう」',
       opts: () => { const cs = AR.curses(); return [{ icon: '✨', label: `全ての呪いを祓う（${cost(140)}🪙）`, sub: cs.length ? `呪い ${cs.length}種` : '呪いはない', disabled: !cs.length || GM.run.coins < cost(140), run: () => { GM.run.coins -= cost(140); for (const id of cs) { P.buffs.delete(id); } P.recalc(); G.ui.toast('✨ 全ての呪いが祓われた', 'good'); } }]; } },
     { id: 'veteran', npc: '老兵', icon: '🪖', text: '「その落下の拳…まだ甘い。稽古をつけてやる」',
-      opts: () => [{ icon: '🔨', label: '稽古を受ける', sub: 'HP30を失う → スキル・アルティメットの強化を一つ選ぶ', run: () => { P.hp = Math.max(1, P.hp - 30); return { boon: 'pile' }; } }] },
+      opts: () => [{ icon: '🔨', label: '稽古を受ける', sub: 'HP30を失う → スキル・アルティメットの強化を1つ選ぶ', run: () => { P.hp = Math.max(1, P.hp - 30); return { boon: 'pile' }; } }] },
     { id: 'bard', npc: '吟遊詩人', icon: '🪕', text: '「一曲いかが？ 次の戦いで力が湧くよ」',
       opts: () => [{ icon: '🎵', label: `歌を聴く（${cost(60)}🪙）`, sub: '120秒間 与ダメ+25%・移動速度+10%', disabled: GM.run.coins < cost(60), run: () => { GM.run.coins -= cost(60); G.combat.temp('bard', 120, { dmg: 0.25, moveSpeed: 0.1 }, '🪕'); } }] },
     { id: 'cartographer', npc: '地図描き', icon: '🗺️', text: '「この先に隠し宝がある。地図、要るかい？」',
@@ -687,7 +687,7 @@
   // what an item has, as the inventory's hover card shows it: extra effects in gold (◆), enchantments in purple (✦), one per line
   const fxLine = (d, ench) => G.armorFixed(d).map((f) => `<span class="cd-line cd-fx${f.mythic ? ' cd-mfx' : ''}">◆ ${U.esc(G.armorFixedText(f))}</span>`).concat((ench || []).map((e) => `<span class="cd-line cd-en">✦ ${U.esc(G.enchantText(e))}</span>`)).join('');
   const fxInline = (d, ench) => G.armorFixed(d).map((f) => `<span class="cd-fx${f.mythic ? ' cd-mfx' : ''}">◆${U.esc(G.armorFixedText(f))}</span>`).concat((ench || []).map((e) => `<span class="cd-en">✦${U.esc(G.enchantText(e))}</span>`)).join(' ');
-  const armorCard = (d, ench) => `<span class="cd-line cd-dim">${U.esc(G.ARMOR_SLOT_BY_ID[d.slot].name)}（${U.esc(G.ARMOR_MAT_BY_ID[d.mat].name)}）</span><span class="cd-line">🛡️ 防御力 <b class="cd-n">${d.def}</b></span><span class="cd-line">🔧 耐久 <b class="cd-good">100%</b>（新品）</span>${fxLine(d, ench)}`;
+  const armorCard = (d, ench) => `<span class="cd-line cd-dim">${U.esc(G.ARMOR_SLOT_BY_ID[d.slot].name)}（${U.esc(G.ARMOR_MAT_BY_ID[d.mat].name)}）</span><span class="cd-line">🛡️ 防御力 <b class="cd-n">${d.def}</b></span><span class="cd-line">🔧 耐久 <b class="cd-good">100%</b></span>${fxLine(d, ench)}`;
   const r1 = (v) => Math.round(v * 10) / 10;
   const gunCard = (d) => { const tr = G.traitInfo(d); return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span><span class="cd-line">ダメージ <b class="cd-n">${r1(d.dmg)}</b></span><span class="cd-line">連射 <b class="cd-n">${r1(d.rpm)}</b>　${G.heatGun(d) ? `過熱まで <b class="cd-n">${G.weapons.heatText().fill}</b>` : `装弾 <b class="cd-n">${r1(d.mag)}</b>`}</span>${tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : ''}${d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : ''}`; };
   AR.gunCard = (d) => gunCard(d); AR.meleeCard = (d) => meleeCard(d);
@@ -872,7 +872,7 @@
           alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[防具練成]');
         } };
       });
-      alchChoiceModal(`🛡️ 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} から、次のうち1つを練成する。`, opts, RAR_BY_TIER[targetTier], a, b);
+      alchChoiceModal(`🛡️ 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name}`, opts, RAR_BY_TIER[targetTier], a, b);
       return;
     }
     if (a.cat === 'weapon') {
@@ -884,7 +884,7 @@
       const cands = U.shuffle(pool.slice()).slice(0, 3);
       const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: d.kind === 'melee' ? meleeCmpCard(d) : gunCmpCard(d), onPick: () => {
         consumeBoth();
-        const stash = (it) => { if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0))); G.ui.toastSmall('🎒 インベントリに空きがないので足元に置いた'); } };
+        const stash = (it) => { if (G.Inv.stow(P, it) > 0) { G.Inv.dropToGround(it, P.pos.clone().add(V(0, 0.4, 0))); G.ui.toastSmall('🎒 インベントリが満杯 — 足元に置いた'); } };
         if (d.kind === 'melee') {
           if (P.melee && P.melee.id !== (G.BARE_MELEE || 'fists')) stash(GM.meleeItem(P.melee)); // the one in hand was not a material: it goes into the bag
           P.melee = G.weapons.makeMelee(d.id);
@@ -897,7 +897,7 @@
         G.weapons.order(); G.ui.refreshWeapon(); G.ui.refreshItems(); P.recalc();
         alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[武器練成]');
       } }));
-      alchChoiceModal(`🔫 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} から、次のうち1つを練成する。（ ）内は今持っている武器の値。`, opts, RAR_BY_TIER[targetTier], a, b);
+      alchChoiceModal(`🔫 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} — （ ）内は今の武器の値`, opts, RAR_BY_TIER[targetTier], a, b);
       return;
     }
     if (a.cat === 'part') {
@@ -908,7 +908,7 @@
         G.Inv.addParts(P, d.rarity, 1, true); G.ui.refreshItems();
         alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[部品練成]');
       } }] : [];
-      alchChoiceModal(`🔧 練成結果（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} から、1つ上のレアリティの武器の部品を練成する。`, opts, RAR_BY_TIER[targetTier], a, b);
+      alchChoiceModal(`🔧 練成結果（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} → 1つ上のレアリティの部品`, opts, RAR_BY_TIER[targetTier], a, b);
       return;
     }
     if (a.cat === 'att') {
@@ -926,7 +926,7 @@
         G.Inv.give(P, 'att', d.id, 1); G.ui.refreshWeapon(); G.ui.refreshItems();
         alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[アタッチメント練成]');
       } }));
-      alchChoiceModal(`🔩 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} から、次のうち1つを練成する。`, opts, RAR_BY_TIER[targetTier], a, b);
+      alchChoiceModal(`🔩 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name}`, opts, RAR_BY_TIER[targetTier], a, b);
       return;
     }
     if (a.cat === 'item') {
@@ -943,7 +943,7 @@
         P.addItem(d.id, 1); G.ui.refreshItems();
         alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[消耗品練成]');
       } }));
-      alchChoiceModal(`🧪 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} から、次のうち1つを練成する。`, opts, RAR_BY_TIER[targetTier], a, b);
+      alchChoiceModal(`🧪 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name}`, opts, RAR_BY_TIER[targetTier], a, b);
       return;
     }
     if (a.cat === 'valuable') {
@@ -959,7 +959,7 @@
         { icon: attD.icon, label: `【アタッチメント】${attD.name}（${G.RARITY[attD.rarity].name}）`, sub: attCard(attD), onPick: () => { consumeBoth(); G.Inv.give(P, 'att', attD.id, 1); G.ui.refreshWeapon(); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${attD.icon} ${attD.name}`, 'good'); G.ui.itemCard(attD, '[練成した]'); } },
         { icon: itD.icon, label: `【消耗品】${itD.name}（${G.RARITY[itD.rarity].name}）`, sub: itemCard(itD), onPick: () => { consumeBoth(); P.addItem(itD.id, 1); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${itD.icon} ${itD.name}`, 'good'); G.ui.itemCard(itD, '[練成した]'); } },
       ];
-      alchChoiceModal(`💎 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name} から、次のうち1つを練成する。`, opts, RAR_BY_TIER[targetTier], a, b);
+      alchChoiceModal(`💎 練成結果の選択（${rarName}）`, `${a.d.icon} ${a.d.name} ＋ ${b.d.icon} ${b.d.name}`, opts, RAR_BY_TIER[targetTier], a, b);
     }
   }
   const ALCH_CAT_ORDER = { armor: 0, weapon: 1, part: 1.5, att: 2, item: 3, valuable: 4 };
@@ -969,7 +969,7 @@
   }
   AR.useAlchemy = function (arg) {
     const cz = alchCauldron(), used = cz ? cz.used || 0 : 0, left = ALCH_MAX - used;
-    if (left <= 0) { G.ui.toast('⚗️ 練成の釜はもう冷え切っている（この練成所での練成は2回まで）', 'warn'); return; }
+    if (left <= 0) { G.ui.toast('⚗️ 練成の釜はもう冷え切っている（練成は2回まで）', 'warn'); return; }
     const keepState = arg && arg.keep ? arg : null;
     GM.state = 'modal';
     G.input.exitLock();
@@ -1036,9 +1036,9 @@
           </div>
         </button>`;
       };
-      let prevHtml = `<div class="alch-prev wait"><div class="ap-ic">？</div><div class="ap-txt">同じ種類・同じレアリティの素材を2つ選ぶと<br><b>1段階上のレアリティ</b>の候補から選べます</div></div>`;
+      let prevHtml = `<div class="alch-prev wait"><div class="ap-ic">？</div><div class="ap-txt">同じ種類・同じレアリティの素材2つで<br><b>1段階上のレアリティ</b>の候補から選択</div></div>`;
       const dead = !!(s1 && s2 && alchDead(s1, s2));
-      if (dead) prevHtml = `<div class="alch-prev wait"><div class="ap-ic">✕</div><div class="ap-txt">この2つでは素材と同じ物しか出ないため、作り変えられない</div></div>`;
+      if (dead) prevHtml = `<div class="alch-prev wait"><div class="ap-ic">✕</div><div class="ap-txt">この2つでは素材と同じアイテムしか出ないため練成できない</div></div>`;
       else if (s1 && s2) {
         const isReroll = s1.tier >= 5;
         const tTier = s1.tier >= 5 ? s1.tier : s1.tier + 1;
@@ -1047,9 +1047,9 @@
         prevHtml = `<div class="alch-prev ready ${isReroll ? 'reroll' : ''}" style="--rc:${G.ui.R(RAR_BY_TIER[tTier])}">
           <div class="ap-ic">？</div>
           <div class="ap-info">
-            <div class="ap-tag">${isReroll ? '⚠️ 同レアリティ再練成（リロール）' : '✦ レアリティ +1 確定'}</div>
+            <div class="ap-tag">${isReroll ? '⚠️ 同レアリティ再練成' : '✦ レアリティ +1 確定'}</div>
             <div class="ap-main" style="color:${G.ui.R(RAR_BY_TIER[tTier])}">【${tRar.name}】の${catLabel}</div>
-            <div class="ap-sub">${isReroll ? `${G.RARITY[RAR_BY_TIER[s1.tier]].name}同士ではレアリティは上がらず、別の新品の候補へ作り変えます` : '候補の中から好きな1つを選んで獲得できます（耐久100%・新品）'}</div>
+            <div class="ap-sub">${isReroll ? `${G.RARITY[RAR_BY_TIER[s1.tier]].name}同士ではレアリティは上がらず別の候補へ作り変える` : '候補から1つを選択（耐久100%）'}</div>
           </div>
         </div>`;
       }
@@ -1068,13 +1068,13 @@
       if (goBtn) goBtn.onclick = () => {
         if (sel.length < 2) return;
         const [a, b] = sel;
-        if (alchDead(a, b)) { G.sfx.ui('deny'); G.ui.toast('⚗️ この2つでは素材と同じ物しか出ないため、作り変えられない', 'warn'); return; }
+        if (alchDead(a, b)) { G.sfx.ui('deny'); G.ui.toast('⚗️ この2つでは素材と同じアイテムしか出ないため練成できない', 'warn'); return; }
         if (a.tier >= 5) {
           const snap = { keep: true, tab, scrollTop: invEl.scrollTop, selUids: sel.map((x) => x.uid) };
           const rn = G.RARITY[RAR_BY_TIER[a.tier]].name;
-          alchChoiceModal(`⚠️ ${rn}同士の練成確認`, `これ以上レアリティは上昇しません。<br>【${U.esc(a.name)}】と【${U.esc(b.name)}】を消費し、同じ${rn}帯の別アイテムへ作り変えます（候補から1つ選ぶ）。よろしいですか？`, [
-            { icon: '⚗️', label: '練成を実行する（リロール）', sub: `素材2つを消費して${rn}の候補を開く`, onPick: () => { GM._keepModal = true; alchOpenResult(a, b); } },
-            { icon: '↩', label: 'やめて素材選択へ戻る', onPick: () => { GM._keepModal = true; AR.useAlchemy(snap); } },
+          alchChoiceModal(`⚠️ ${rn}同士の練成確認`, `これ以上レアリティは上がりません。<br>【${U.esc(a.name)}】と【${U.esc(b.name)}】を消費して同じ${rn}の別アイテムに作り変えます。よろしいですか？`, [
+            { icon: '⚗️', label: '練成を実行', sub: `素材2つを消費して${rn}の候補を開く`, onPick: () => { GM._keepModal = true; alchOpenResult(a, b); } },
+            { icon: '↩', label: '素材選択へ戻る', onPick: () => { GM._keepModal = true; AR.useAlchemy(snap); } },
           ]);
           return;
         }
@@ -1121,7 +1121,7 @@
             <div class="ai-sub">${U.esc(x.sub)}${x.subHTML ? ' ' + x.subHTML : ''}</div>
           </div>
         </button>`;
-      }).join('') : `<div class="alch-empty">練成できる物がない</div>`);
+      }).join('') : `<div class="alch-empty">練成できるアイテムがない</div>`);
       gridEl.querySelectorAll('.alch-item').forEach((b) => {
         b.onmouseenter = () => G.sfx.ui('hover');
         b.onclick = () => {
@@ -1130,7 +1130,7 @@
           const idx = sel.indexOf(it);
           if (idx >= 0) { G.sfx.ui('click'); sel.splice(idx, 1); syncSelection(); return; }
           if (sel.length === 0) {
-            if (!pairableUids.has(it.uid)) { G.sfx.ui('deny'); G.ui.toast(items.some((x) => x !== it && x.cat === it.cat && x.rarity === it.rarity) ? '⚗️ この2つでは素材と同じ物しか出ないため、作り変えられない' : '⚗️ 同じ種類・同じレアリティの素材がもう1つ必要', 'warn'); return; }
+            if (!pairableUids.has(it.uid)) { G.sfx.ui('deny'); G.ui.toast(items.some((x) => x !== it && x.cat === it.cat && x.rarity === it.rarity) ? '⚗️ この2つでは素材と同じアイテムしか出ないため練成できない' : '⚗️ 同じ種類・同じレアリティの素材がもう1つ必要', 'warn'); return; }
             G.sfx.ui('click'); sel.push(it); syncSelection(); return;
           }
           if (sel.length === 1) {
@@ -1140,7 +1140,7 @@
               G.ui.toast(`⚗️ 1つ目と同じ【${G.RARITY[first.rarity].name}・${ALCH_CATS[first.cat].short}】しか選べない`, 'warn');
               return;
             }
-            if (alchDead(first, it)) { G.sfx.ui('deny'); G.ui.toast('⚗️ この2つでは素材と同じ物しか出ないため、作り変えられない', 'warn'); return; }
+            if (alchDead(first, it)) { G.sfx.ui('deny'); G.ui.toast('⚗️ この2つでは素材と同じアイテムしか出ないため練成できない', 'warn'); return; }
             G.sfx.ui('click'); sel.push(it); syncSelection();
           }
         };
@@ -1165,9 +1165,9 @@
       // keep the dialog open for repeat purchases (no mouse-lock round trip)
       if (res.reopen) { GM._keepModal = true; setTimeout(() => AR.runEvent(it), 0); }
       if (res.sub) { GM._keepModal = true; setTimeout(() => res.sub(() => AR.runEvent(it)), 0); } // a sub-menu of this dialog; its back button reopens the dialog
-      if (res.offer) setTimeout(() => GM.offerBuffs(true, { filter: res.offer, title: 'OFFERING', sub: '捧げた分の加護 — 一つを選べ', onPicked: (b) => G.ui.itemCard(b, '[献納]', { now: true }), after: () => setTimeout(() => AR.runEvent(it), 120) }), 60);
+      if (res.offer) setTimeout(() => GM.offerBuffs(true, { filter: res.offer, title: 'OFFERING', sub: '捧げた分の加護 — 1つを選べ', onPicked: (b) => G.ui.itemCard(b, '[献納]', { now: true }), after: () => setTimeout(() => AR.runEvent(it), 120) }), 60);
       if (res.boon === 'boost') setTimeout(() => GM.offerBuffs(true), 50);
-      else if (res.boon === 'pile') setTimeout(() => GM.offerBuffs(false, { filter: G.isTech, title: 'SKILL TRAINING', sub: 'スキル・アルティメットの強化を一つ選べ' }), 50);
+      else if (res.boon === 'pile') setTimeout(() => GM.offerBuffs(false, { filter: G.isTech, title: 'SKILL TRAINING', sub: 'スキル・アルティメットの強化を1つ選べ' }), 50);
     } }));
     // (a one-off meeting offers leaving as one of its choices; a counter you come back to - a shop, the bank, the stele - is left by
     // its cancel button alone)
@@ -1185,9 +1185,9 @@
   // The prayer lifts every curse held as well: it was a choice of its own that took the place of the prayer, and nobody took it)
   AR.useShrine = function (it) {
     const cs = AR.curses();
-    const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の防具の耐久を全回復 ＋ ' + (cs.length ? `呪いをすべて解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}） ＋ ` : '') + 'スキル・アルティメット／グラップル／防御の強化を一つ選ぶ', onPick: () => { it.used = true; P.hp = P.stats.maxHp; AR.clearCurses(); G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.sfx.bell(); GM.boonSoon(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 一つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
+    const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の防具の耐久を全回復 ＋ ' + (cs.length ? `呪いをすべて解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}） ＋ ` : '') + 'スキル・アルティメット／グラップル／防御の強化を1つ選ぶ', onPick: () => { it.used = true; P.hp = P.stats.maxHp; AR.clearCurses(); G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.sfx.bell(); GM.boonSoon(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 1つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
     opts.push({ icon: '🚶', label: '立ち去る', onPick: () => {} });
-    GM.modal('⛩️ 祈りの祠', '静かな祠だ。ここで祈れば力が満ちる。（一度だけ）', opts);
+    GM.modal('⛩️ 祈りの祠', '静かな祠だ。祈れるのは1回だけ。', opts);
   };
   AR.setupForge = function () {
     const w = G.world;

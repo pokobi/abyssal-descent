@@ -103,7 +103,7 @@
     phaseText() {
       if (this.state === 'ground') return this.crashed ? `💥 墜落！ 頭部が弱点 — 残り ${Math.max(0, this.groundT).toFixed(1)}秒` : '🐉 着地中 — 頭部を狙え';
       const n = this.wings.filter((w) => !w.broken).length;
-      return `🪽 飛行中（胴体は硬い） — 翼を両方撃ち落とせ！ 残り${n}/2`;
+      return `🪽 飛行中は胴体が硬い — 翼を両方撃ち落とせ！ 残り${n}/2`;
     }
     wingBroken(w) {
       if (w.broken) return;
@@ -404,7 +404,7 @@
       if (a) return `🔮 深淵の帳：楔 残り${a} — 楔を壊すまで化身へのダメージ大幅軽減`;
       const ec = this.echoes.filter((e) => e.alive).length;
       const nx = `次の帳まで ${Math.max(0, Math.ceil(this.anchorT || 0))}秒`;
-      return (this.form === 3 ? '☠ 終焉 — 紫の壁の内側で戦え' : '👁 胸の核が弱点') + `・${nx}` + (ec ? `・👻 残響${ec}体（砕くと化身にダメージ）` : '');
+      return (this.form === 3 ? '☠ 終焉 — 紫の壁の内側で戦え' : '👁 胸の核が弱点') + `・${nx}` + (ec ? `・👻 残響${ec}体 — 砕くと化身にダメージ` : '');
     }
     // --------------------------------------------------------- update
     update(dt) {
@@ -721,7 +721,7 @@
       const c = this.world.arenaCenter;
       const m = this.edgeRing = new THREE.Mesh(new THREE.CylinderGeometry(this.edgeR(), this.edgeR(), 14, 64, 1, true), new THREE.MeshBasicMaterial({ color: G.fx.tone(0x6020c0), transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
       m.position.set(c.x, 7, c.z); this.own(m);
-      G.ui.toast('☠ 外周（紫の壁の外）は虚無 — 内側で戦え', 'warn');
+      G.ui.toast('☠ 紫の壁の外は虚無 — 内側で戦え', 'warn');
     }
     avatarAct(dt, sp) {
       const a = this.act; a.t += dt * sp;
@@ -742,7 +742,7 @@
             C.spawnProjectile({ kind: 'darkorb', pos: V(this.pos.x, 1.3, this.pos.z).addScaledVector(dir, 3), vel: dir.multiplyScalar(10), grav: 0, owner: 'enemy', dmg: 14 * this.dmgScale, radius: 0.45, attacker: this.avBody, life: 5 });
           }
           G.sfx.magic(this.pos, 'dark');
-          if (a.n === 1) G.ui.toastSmall('⚠ 虚無の環 — 切れ目をくぐれ（ジャンプでも越えられる）');
+          if (a.n === 1) G.ui.toastSmall('⚠ 虚無の環 — 切れ目をくぐるかジャンプで越えろ');
         }
         if (a.n >= N && a.t > a.next) end();
       } else if (a.k === 'beams') {
@@ -820,7 +820,7 @@
         if (a.n >= N && a.t > a.next + 0.6) end();
       } else if (a.k === 'pull') {
         if (!a.vx) {
-          a.vx = true; G.ui.toastSmall('⚠ 深淵の渦 — 中心から離れろ！（スプリント）'); G.sfx.magic(c, 'dark');
+          a.vx = true; G.ui.toastSmall('⚠ 深淵の渦 — スプリントで中心から離れろ！'); G.sfx.magic(c, 'dark');
           const m = a.ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 4.5, 48), new THREE.MeshBasicMaterial({ color: G.fx.tone(0x8030ff), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
           m.rotation.x = -Math.PI / 2; m.position.set(this.pos.x, 0.08, this.pos.z); this.own(m);
         }
@@ -1002,8 +1002,8 @@
   };
   BS.order.push('drake');
   G.BOSSES.push(
-    { id: 'drake', name: '嵐翼の竜', title: 'TEMPEST DRAKE', icon: '🐉', desc: '嵐を纏う飛竜。空を旋回している間は胴体がとても硬い。両翼を撃ち抜くと墜落し、しばらく頭部が無防備になる。HP50%で雷を纏い、落雷を呼ぶ。', mech: ['飛行中は胴体ダメージ大幅軽減', '両翼の破壊で墜落（頭部が弱点）', '火炎の息（帯状）・火球・急降下', '尾の薙ぎ払い（ジャンプ）・咆哮', 'HP50%で落雷'] },
-    { id: 'abyssking', name: '深淵の王', title: 'THE ABYSS KING', icon: '👑', desc: '深淵の最奥、玉座に座す王。50エリアごとに立ちはだかる最後の守護者。王冠の宝石が弱点。倒すと深淵そのものである「化身」へと姿を変える。化身は楔に守られ、光線は柱で防げる。', mech: ['第1形態：大剣の薙ぎ払い・叩きつけ・瞬間移動の突き・魔弾', '形態変化：深淵の化身', '深淵の帳（楔を壊すまでほぼ無敵）', '光線（柱で防ぐ）・星墜ち・巨腕・渦', 'HP35%で終焉（外周が虚無に）'], final: true },
+    { id: 'drake', name: '嵐翼の竜', title: 'TEMPEST DRAKE', icon: '🐉', desc: '嵐を纏う飛竜。旋回中は胴体がとても硬いが、両翼を撃ち抜くと墜落してしばらく頭部が無防備になる。HP50%で雷を纏い落雷を呼ぶ。', mech: ['飛行中は胴体ダメージ大幅軽減', '両翼の破壊で墜落 — 頭部が弱点', '帯状の火炎の息・火球・急降下', '咆哮・尾の薙ぎ払い — 薙ぎ払いはジャンプでかわせ', 'HP50%で落雷'] },
+    { id: 'abyssking', name: '深淵の王', title: 'THE ABYSS KING', icon: '👑', desc: '深淵の最奥の玉座に座し、50エリアごとに立ちはだかる最後の守護者。王冠の宝石が弱点で、倒すと深淵そのものである「化身」へ姿を変える。化身を守る楔を壊し、光線は柱で防げ。', mech: ['第1形態：大剣の薙ぎ払い・叩きつけ・瞬間移動の突き・魔弾', '形態変化：深淵の化身', '深淵の帳 — 楔を壊すまでほぼ無敵', '星墜ち・巨腕・渦・柱で防げる光線', 'HP35%で終焉 — 外周が虚無になる'], final: true },
   );
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
 

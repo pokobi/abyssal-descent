@@ -105,7 +105,7 @@
     S = { tab: once || ws ? 'ench' : tab === 'fix' ? 'fix' : 'ench', sel: null, cands: null, slot: -1, once: once || null, ws: ws || null };
     GM().state = 'modal';
     G.input.exitLock();
-    const hd = once ? '<b>✦ エンチャントのリロール</b><span>防具を1つ選び、エンチャントを1枠だけリロールする（1回）</span>' : ws ? '<b>⚒️ エンチャントのリロール</b><span>防具のエンチャントを1枠ずつリロールする。何度でも使える</span>' : '<b>⚒️ 防具工房</b><span>エンチャントのリロールと修理。何度でも使える</span>';
+    const hd = once ? '<b>✦ エンチャントのリロール（1回）</b>' : ws ? '<b>⚒️ エンチャントのリロール</b>' : '<b>⚒️ 防具工房</b>';
     const s = G.ui.screen(`<div class="panel alch-panel fg-panel${once ? ' fg-once' : ''}">
       <div class="alch-ph">${hd}<div class="alch-uses fg-coins"></div></div>
       <div class="pw-tabs alch-tabs fg-tabs"></div>
@@ -150,20 +150,20 @@
     tabsEl.style.display = tabs.length ? '' : 'none';
     const inv = root.querySelector('.alch-inv'), grid = root.querySelector('.fg-grid'), top = inv.scrollTop;
     G.ui.put(grid, list.length ? list.map((r, k) => r.html(k, keyOf(r) === S.sel)).join('')
-      : `<div class="alch-empty">${S.tab === 'ench' ? 'エンチャントの付いた防具を持っていない' : '傷んだ防具は無い'}</div>`);
+      : `<div class="alch-empty">${S.tab === 'ench' ? 'エンチャント付きの防具がない' : '傷んだ防具はない'}</div>`);
     inv.scrollTop = top;
     grid.classList.toggle('fg-lock', !!S.cands);
     G.ui.put(root.querySelector('.fg-work'), S.tab === 'ench' ? workEnch() : workFix(list));
     // the handlers
-    tabsEl.querySelectorAll('.pw-tab').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); b.onclick = () => { if (S.tab === b.dataset.tab) return; if (S.cands) return deny('候補を選ぶか、元のままにする'); G.sfx.ui('click'); S.tab = b.dataset.tab; S.sel = null; inv.scrollTop = 0; render(); }; });
-    grid.querySelectorAll('.fg-it').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); b.onclick = () => { if (S.cands) return deny('候補を選ぶか、元のままにする'); const r = list[+b.dataset.k]; if (!r) return; G.sfx.ui('click'); S.sel = keyOf(r); S.slot = -1; render(); }; });
+    tabsEl.querySelectorAll('.pw-tab').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); b.onclick = () => { if (S.tab === b.dataset.tab) return; if (S.cands) return deny('候補を選択'); G.sfx.ui('click'); S.tab = b.dataset.tab; S.sel = null; inv.scrollTop = 0; render(); }; });
+    grid.querySelectorAll('.fg-it').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); b.onclick = () => { if (S.cands) return deny('候補を選択'); const r = list[+b.dataset.k]; if (!r) return; G.sfx.ui('click'); S.sel = keyOf(r); S.slot = -1; render(); }; });
     const work = root.querySelector('.fg-work');
     work.querySelectorAll('button').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); });
     const on = (sel, f) => { const b = work.querySelector(sel); if (b) b.onclick = f; };
     work.querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => { if (S.cands) return; G.sfx.ui('click'); S.slot = +b.dataset.slot; render(); }; });
     on('#fg-roll', () => {
       const it = S.sel, i = S.slot;
-      if (!it || i < 0) return deny('リロールする枠を選ぶ');
+      if (!it || i < 0) return deny('リロールする枠を選択');
       const c = cost(it); if (run.coins < c) return deny('🪙 コインが足りない');
       if (S.once) {
         // a stand's one re-roll: the stand is bought here (done() charges o.price and takes it off the shelf), the piece's count goes up
@@ -182,8 +182,8 @@
       if (S.once) { if (ok) fx('apply'); return close(); }
       render(); if (ok) fx('apply');
     }; });
-    on('#fg-fix1', () => { const it = S.sel, c = FG.repairPrice(it); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; const was = it.broken; FG.repair([it]); G.ui.toast(`🛡️ ${G.ARMOR_BY_ID[it.id].name} を直した${was ? '（効果が戻った）' : ''}`, 'good'); render(); fx('fix'); });
-    on('#fg-fixall', () => { const l = FG.damagedList(), c = FG.repairTotal(l); if (!l.length) return deny(); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; FG.repair(l); G.ui.toast(`🛡️ 防具を ${l.length}点 直した`, 'good'); render(); fx('fix'); });
+    on('#fg-fix1', () => { const it = S.sel, c = FG.repairPrice(it); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; const was = it.broken; FG.repair([it]); G.ui.toast(`🛡️ ${G.ARMOR_BY_ID[it.id].name} を修理${was ? ' — 効果が復活' : ''}`, 'good'); render(); fx('fix'); });
+    on('#fg-fixall', () => { const l = FG.damagedList(), c = FG.repairTotal(l); if (!l.length) return deny(); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; FG.repair(l); G.ui.toast(`🛡️ 防具を ${l.length}点 修理`, 'good'); render(); fx('fix'); });
     // leaving with candidates up keeps the piece as it was (the re-roll is paid)
     on('#c-cancel', () => { G.sfx.ui('click'); close(); });
   }
@@ -191,7 +191,7 @@
   // the right side, enchantments: the piece, its slots, the re-roll (or the three candidates)
   function workEnch() {
     const it = S.sel, leave = '<button class="btn small alch-close" id="c-cancel">🚶 立ち去る</button>';
-    if (!it) return `<div class="alch-prev wait"><div class="ap-ic">✦</div><div class="ap-txt">エンチャントの付いた防具を持っていない</div></div>${leave}`;
+    if (!it) return `<div class="alch-prev wait"><div class="ap-ic">✦</div><div class="ap-txt">エンチャント付きの防具がない</div></div>${leave}`;
     const d = G.ARMOR_BY_ID[it.id], rc = R(d.rarity), run = GM().run;
     const head = `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）· 防御力 ${d.def}${it.broken ? ' · <b class="fg-bad">壊れている</b>' : ''}</span></div></div>`;
     const fixed = G.armorFixed(d).length ? `<div class="fg-fx">${fixedLines(d, 'fg-fxl')}</div>` : '';
@@ -204,11 +204,11 @@
     const slots = (it.ench || []).map((e, i) => `<button class="fg-slot${S.slot === i ? ' on' : ''}" data-slot="${i}"><span class="fg-stx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`).join('');
     const c = cost(it), ok = S.slot >= 0 && run.coins >= c;
     return `${head}${fixed}<div class="fg-sh">エンチャント <small>${(it.ench || []).length}枠${it.rr ? `・リロール ${it.rr}回` : ''}</small></div><div class="fg-slots">${slots}</div>
-      <div class="fg-note">${S.slot >= 0 ? '選んだ枠に新しい候補が3つ出る。どれかを選ぶか、元のままにできる' : 'リロールする枠を選ぶ'}。リロールするたびに、この防具のリロール代は1.5倍になる${S.once ? '。ここでリロールできるのは1回だけ' : ''}${freeNote()}</div>
+      <div class="fg-note">${S.slot >= 0 ? '候補3つから選択・元のままも可' : 'リロールする枠を選択'}・リロールのたびにこの防具の代金は1.5倍${S.once ? '・リロールは1回のみ' : ''}${freeNote()}</div>
       <button class="btn primary alch-go" id="fg-roll" ${ok ? '' : 'disabled'}>✦ この枠をリロールする（${c ? fmt(c) + '🪙' : '無料'}）</button>${leave}`;
   }
   // the free re-rolls left here, said under the slots (a stand free of itself, 常連客, says nothing of them)
-  const freeNote = () => { const n = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0; return n ? `。<b class="fg-free">${n > 1 || G.game.stage === 'forge' ? `あと${n}回、リロールが無料` : 'このエリアの最初のリロールは無料'}</b>` : ''; };
+  const freeNote = () => { const n = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0; return n ? `・<b class="fg-free">${n > 1 || G.game.stage === 'forge' ? `あと${n}回リロール無料` : 'このエリアの初回リロール無料'}</b>` : ''; };
   // a stand's price for a piece: the workshop's (nothing when the stand is free, 常連客)
   const standPrice = (o, it) => (o.free ? 0 : FG.rerollCost(it));
   // what one re-roll of the piece costs on the screen as it is open
@@ -217,19 +217,19 @@
   function workFix(list) {
     const it = S.sel, run = GM().run, leave = '<button class="btn small alch-close" id="c-cancel">🚶 立ち去る</button>';
     const all = list.map((r) => r.it), tot = FG.repairTotal(all);
-    const allBtn = all.length > 1 ? `<button class="btn alch-go fg-all" id="fg-fixall" ${run.coins >= tot ? '' : 'disabled'}>🛡️ すべて直す（${all.length}点・${fmt(tot)}🪙）</button>` : '';
-    if (!it) return `<div class="alch-prev wait"><div class="ap-ic">🛡️</div><div class="ap-txt">傷んだ防具は無い</div></div>${leave}`;
+    const allBtn = all.length > 1 ? `<button class="btn alch-go fg-all" id="fg-fixall" ${run.coins >= tot ? '' : 'disabled'}>🛡️ すべて修理（${all.length}点・${fmt(tot)}🪙）</button>` : '';
+    if (!it) return `<div class="alch-prev wait"><div class="ap-ic">🛡️</div><div class="ap-txt">傷んだ防具はない</div></div>${leave}`;
     const d = G.ARMOR_BY_ID[it.id], rc = R(d.rarity), f = G.Inv.durFrac(it), c = FG.repairPrice(it);
     return `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）</span></div></div>
       <div class="fg-durbig"><span>耐久</span><i style="--f:${f.toFixed(3)};--dc:${durCol(f)}"></i><b style="color:${durCol(f)}">${Math.ceil(G.Inv.durOf(it))} / ${G.Inv.durMax(it)}</b></div>
-      ${it.broken ? '<div class="fg-warn">壊れている。直すまで、防御力・エンチャント・固定効果が働かない</div>' : ''}
+      ${it.broken ? '<div class="fg-warn">破損：修理するまで防御力・エンチャント・固定効果なし</div>' : ''}
       <button class="btn primary alch-go" id="fg-fix1" ${run.coins >= c ? '' : 'disabled'}>🛡️ 直す（${fmt(c)}🪙）</button>${allBtn}${leave}`;
   }
   // ---------------- a stand's one re-roll (the merchant's hall, the stall after an area) ----------------
   // o: the stand's offer; done(): the purchase made (charges o.price, takes the stand off the shelf). The workshop's screen, the
   // enchantments only, closed after the one re-roll; leaving before it buys nothing.
   FG.standReroll = function (o, done) {
-    if (!FG.rerollTargets().length) { G.sfx.ui('error'); G.ui.shakeInteract && G.ui.shakeInteract(); G.ui.toastSmall('✦ エンチャントの付いた防具を持っていない'); return; }
+    if (!FG.rerollTargets().length) { G.sfx.ui('error'); G.ui.shakeInteract && G.ui.shakeInteract(); G.ui.toastSmall('✦ エンチャント付きの防具がない'); return; }
     return FG.open('ench', { o, done });
   };
 
@@ -259,7 +259,7 @@
     return `<div class="fga">${rows}</div>
       <div class="fga-h">エンチャントの合計</div>${cats || '<div class="none">エンチャントなし</div>'}
       ${fixed.length ? `<div class="fga-h">固定効果</div>${fixed.map((f) => `<div class="fga-fx${f.mythic ? ' fg-mfx' : ''}">◆ ${esc(G.armorFixedText(f))}</div>`).join('')}` : ''}
-      ${broken ? `<div class="fga-warn">壊れた防具 ${broken}点：直すまで効果が無い</div>` : ''}`;
+      ${broken ? `<div class="fga-warn">壊れた防具 ${broken}点：修理するまで効果なし</div>` : ''}`;
   };
 
   // ---------------- the HUD: a chip for each worn piece that is broken or nearly so ----------------

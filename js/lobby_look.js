@@ -2495,7 +2495,7 @@
     };
     const P = LL.plaque, R = A.range, bd = R.board;
     if (P) { const m = mk(P.w, P.h, 1024, 256, (text, pw, ph) => { text('昇降機 — ノーマル', ph * 0.42, 96, '#e8c878'); text('乗って 5 秒で降下　全 8 エリア', ph * 0.78, 40, '#d8c8a8'); }); m.position.set(P.x + A.ox, P.y, P.z + A.oz + 0.008); }
-    { const bw = num(bd.w, 4.8), m = mk(bw, bw * 0.19, 1024, 196, (text, pw, ph) => { text('的：ふつう　強さ：エリア 1 相当（ノーマル）', ph * 0.38, 54, '#f0d890'); text('体力 1,200　—　撃つと揺れて戻る', ph * 0.74, 34, '#d8c8a8'); });
+    { const bw = num(bd.w, 4.8), m = mk(bw, bw * 0.19, 1024, 196, (text, pw, ph) => { text('的：ふつう　強さ：エリア 1 相当（ノーマル）', ph * 0.38, 54, '#f0d890'); text('HP 1,200　—　撃つと揺れて戻る', ph * 0.74, 34, '#d8c8a8'); });
       m.position.set(num(bd.x, 31) + A.ox, num(bd.y, 4.5), num(bd.z, R.zm) + A.oz); m.rotation.y = -HX; }
   }
   // the places to look from: [x, z, eye height over the floor (a hidden floor is put under you when it is more than standing), the

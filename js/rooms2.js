@@ -15,7 +15,7 @@
     bank: { name: '深淵銀行', icon: '🏦', hint: '預けたコインに利息が付く', color: '#60c0a0', w: 0.75, min: 6 },
     auction: { name: '競売所', icon: '🔨', hint: '神器・遺物を競り落とせ', color: '#c080e0', w: 0.7, min: 10 },
     merc: { name: '傭兵の詰所', icon: '🛡️', hint: 'コインで傭兵を雇う', color: '#a0a0c0', w: 0.7, min: 8 },
-    offering: { name: '献納の祭壇', icon: '🏛️', hint: '大金を捧げて上位の加護を得る', color: '#f0d070', w: 0.65, min: 12 },
+    offering: { name: '献納の祭壇', icon: '🏛️', hint: '大金を捧げて上位の加護を入手', color: '#f0d070', w: 0.65, min: 12 },
   };
   const coins = () => GM.run.coins;
   const fmt = (v) => U.fmt(Math.round(v));
@@ -69,14 +69,14 @@
     const stoneNpc = (def, pos, ev) => w.interactables.push({ type: 'npc', ev, pos: w.stoneVendor.pos.clone(), model: null, used: false });
     (w.stoneVendor ? stoneNpc : npc)(G.ENEMY_BY_ID.shaman_normal, w.roadMerchant, {
       id: 'roadshop', npc: w.stoneVendor ? '古の交換石機' : '道端の薬売り', icon: w.stoneVendor ? '🗿' : '🧳', repeat: true,
-      get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば、品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 守りの品は揃えておきな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
+      get text() { return w.stoneVendor ? `<i>……石の機械が低く唸る。硬貨を投じれば品が転がり出てくるようだ。</i><br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}` : `「この先へ行くのかい？ 守りの品は揃えておきな」<br>所持 🪙${fmt(coins())}　HP ${Math.ceil(P.hp)}/${P.stats.maxHp}`; },
       opts: () => {
         sync();
         const out = stock.filter((s) => s.n > 0).map((s) => {
-          if (s.revive) return { icon: GM.REVIVE.icon, label: `${GM.REVIVE.name}（${fmt(s.price)}🪙）`, sub: GM.REVIVE.desc, disabled: coins() < s.price, run: () => { pay(s.price); s.n--; sold(); P.revives++; G.ui.toast('🪔 魂の灯火が一つ灯った', 'good'); return { reopen: true }; } };
+          if (s.revive) return { icon: GM.REVIVE.icon, label: `${GM.REVIVE.name}（${fmt(s.price)}🪙）`, sub: GM.REVIVE.desc, disabled: coins() < s.price, run: () => { pay(s.price); s.n--; sold(); P.revives++; G.ui.toast('🪔 魂の灯火が1つ灯った', 'good'); return { reopen: true }; } };
           const S = null;
           const full = !P.canAddItem(s.it.id);
-          return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '（インベントリがいっぱい）' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; sold(); P.addItem(s.it.id, 1); return { reopen: true }; } };
+          return { icon: s.it.icon, label: `${s.it.name}（${fmt(s.price)}🪙）　残り${s.n}`, sub: `${s.it.passive ? '[常時] ' : s.it.cat === 'grenade' ? `[${G.K('grenade')}:投擲] ` : `[${G.K('item1')}:消耗品] `}${s.it.desc}　所持 ${s.it.cat === 'grenade' ? (P.grenades[s.it.id] || 0) : P.itemCount(s.it.id)}${full ? '　インベントリが満杯' : ''}`, disabled: coins() < s.price || full, run: () => { pay(s.price); s.n--; sold(); P.addItem(s.it.id, 1); return { reopen: true }; } };
         });
         return out;
       },
@@ -85,7 +85,7 @@
     setTimeout(() => {
       if (G.world !== w || GM.stage !== 'boss' || GM.bossEngaged) return;
       const b = !!w.basin && !R2.basinUsed();
-      G.ui.toastSmall(w.stoneVendor ? `🗿 道の脇に古の交換石機${b ? 'と癒しの水盆' : ''}がある` : `🧳 道の脇に薬売りがいる${b ? '。癒しの水盆もある' : ''}`);
+      G.ui.toastSmall(w.stoneVendor ? `🗿 道の脇に古の交換石機${b ? 'と癒しの水盆' : ''}がある` : `🧳 道の脇に薬売りがいる${b ? '・癒しの水盆あり' : ''}`);
     }, 3200);
   };
 
@@ -161,14 +161,14 @@
   R2.basinPrompt = function (best, I) {
     const F = GM.FOUNTAIN, used = R2.basinUsed(), cost = GM.fountainCost(), full = P.hp >= P.stats.maxHp, c = coins();
     G.ui.showInteract({ key: 'basin' + c + Math.round(P.hp) + (used ? 'u' : ''), icon: '⛲', name: '癒しの水盆', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `HPを最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
-      desc: used ? 'ここではもう飲めない' : `一度だけ飲める。現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: used ? undefined : cost, afford: !used && c >= cost && !full, action: used ? null : '飲む' });
+      desc: used ? 'ここではもう飲めない' : `1回のみ · 現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: used ? undefined : cost, afford: !used && c >= cost && !full, action: used ? null : '飲む' });
     if (I.hit('interact')) R2.useBasin();
   };
   R2.useBasin = function () {
     const no = (msg) => { G.sfx.ui('error'); G.ui.shakeInteract(); G.ui.toastSmall(msg); return false; };
     if (!GM.run || !G.world || !G.world.basin) return false;
     if (R2.basinUsed()) return no('⛲ 水盆はもう涸れている');
-    if (P.hp >= P.stats.maxHp) return no('❤️ HPは満タン');
+    if (P.hp >= P.stats.maxHp) return no('❤️ HPは最大');
     const c = GM.fountainCost(); if (coins() < c) return no('🪙 コインが足りない');
     GM.run.coins -= c; GM.run.treated = 'treat' + GM.area; C.heal(P.stats.maxHp * GM.FOUNTAIN.frac); G.sfx.heal(); G.sfx.ui('buy'); G.ui._ikey = null;
     return true;
@@ -186,8 +186,8 @@
         syncLots();
         const bet = Math.max(100, Math.round(coins() * 0.25 / 10) * 10), lot = GM.price(500), slot = GM.price(150);
         return [
-          { icon: '🎲', label: `倍か無か（${fmt(bet)}🪙）`, sub: '所持の25%（最低100）を賭ける。47%で倍になる', disabled: coins() < bet, run: () => { pay(bet); if (Math.random() < 0.47) { gain(bet * 2, '倍!', bet); G.ui.toast(`🎲 当たり！ +${fmt(bet * 2)}`, 'good'); G.sfx.ui('rare'); } else { G.ui.toast('🎲 外れ…', 'warn'); G.sfx.ui('deny'); } return { reopen: true }; } },
-          { icon: '📦', label: lotsLeft > 0 ? `宝箱くじ（${fmt(lot)}🪙） 残り${lotsLeft}回` : '宝箱くじ（売り切れ）', sub: lotsLeft > 0 ? '古びた55%・上等30%・装飾8%・ミミック7%' : 'この部屋の分は売り切れた', disabled: lotsLeft <= 0 || coins() < lot, run: () => {
+          { icon: '🎲', label: `倍か無か（${fmt(bet)}🪙）`, sub: '所持の25%（最低100）を賭ける・47%で倍', disabled: coins() < bet, run: () => { pay(bet); if (Math.random() < 0.47) { gain(bet * 2, '倍!', bet); G.ui.toast(`🎲 当たり！ +${fmt(bet * 2)}`, 'good'); G.sfx.ui('rare'); } else { G.ui.toast('🎲 外れ…', 'warn'); G.sfx.ui('deny'); } return { reopen: true }; } },
+          { icon: '📦', label: lotsLeft > 0 ? `宝箱くじ（${fmt(lot)}🪙） 残り${lotsLeft}回` : '宝箱くじ（売り切れ）', sub: lotsLeft > 0 ? '古びた55%・上等30%・装飾8%・ミミック7%' : '売り切れ', disabled: lotsLeft <= 0 || coins() < lot, run: () => {
             lotsLeft--; if (GM.run) GM.run.lots = { a: GM.area, n: lotsLeft };
             pay(lot);
             const r = Math.random();
@@ -229,7 +229,7 @@
     // money left in the bank draws you back: every area its door gets a little likelier (no limit), until you take the money out
     if (GM.run.bank > 0) GM.run.bankUp = (GM.run.bankUp || 0) + 1;
     if (GM.run.bank > 0) { const it = Math.round(GM.run.bank * 0.08); GM.run.bank += it; G.ui.feed(`🏦 利息 +${fmt(it)}（預金 ${fmt(GM.run.bank)}）`); }
-    if (GM.run.merc && GM.run.merc.left > 0) { GM.run.merc.left--; if (GM.run.merc.left <= 0) { const m = GM.run.merc; rosterSave(m); G.ui.toast(`🛡️ 傭兵の契約が満了した（Lv${m.lv} は名簿に残る）`, 'warn'); GM.run.merc = null; } }
+    if (GM.run.merc && GM.run.merc.left > 0) { GM.run.merc.left--; if (GM.run.merc.left <= 0) { const m = GM.run.merc; rosterSave(m); G.ui.toast(`🛡️ 傭兵の契約が満了 — Lv${m.lv} は名簿に残る`, 'warn'); GM.run.merc = null; } }
   };
 
   // ---------------- auction ----------------
@@ -254,7 +254,7 @@
           if (bid > l.rival || Math.random() < 0.18) {
             pay(bid); l.sold = true; G.ui.toast(`🔨 落札！ ${l.obj.icon} ${l.obj.name}`, 'good'); G.sfx.ui('rare'); G.sfx.bell();
             // a 4th relic: close the auction and ask which one to give up
-            if (l.kind === 'relic' && GM.relicCount() >= 3) { setTimeout(() => GM.relicSwap(l.obj, { cancelLabel: '手放さない（落札品は破棄）' }), 120); return { reopen: false }; }
+            if (l.kind === 'relic' && GM.relicCount() >= 3) { setTimeout(() => GM.relicSwap(l.obj, { cancelLabel: '手放さない・落札品は破棄' }), 120); return { reopen: false }; }
             R2.grant(l);
             return { reopen: lots.some((x) => !x.sold) };
           }
@@ -277,7 +277,7 @@
     bow: { name: '傭兵弓兵', icon: '🏹', def: 'skeleton_bone', base: 1700, role: '後衛', hp: 260, dmg: 36, cd: 1.1, range: 16, ranged: true, desc: '後方から矢を射る。' },
     shield: { name: '傭兵盾兵', icon: '🛡️', def: 'skeleton_elder', base: 1600, role: '壁役', hp: 780, dmg: 28, cd: 1.0, range: 1.4, ranged: false, reduce: 0.3, taunt: 14, desc: '被ダメ-30%。14m以内の敵はあなたより盾兵を優先して狙う。' },
     mage: { name: '傭兵魔術師', icon: '🔮', def: 'shaman_normal', base: 2000, role: '後衛', hp: 220, dmg: 30, cd: 1.6, range: 18, ranged: true, splash: 3.5, desc: '着弾点の半径3.5mに範囲ダメージ（外側は半分）。HPが低い。' },
-    medic: { name: '傭兵衛生兵', icon: '➕', def: 'skeleton_crystal', base: 1800, role: '支援', hp: 300, dmg: 14, cd: 1.4, range: 10, ranged: true, heal: 0.02, healCd: 4, desc: '4秒ごとにあなたの最大HPの2%を回復（HP90%以下のとき）。攻撃は弱い。' },
+    medic: { name: '傭兵衛生兵', icon: '➕', def: 'skeleton_crystal', base: 1800, role: '支援', hp: 300, dmg: 14, cd: 1.4, range: 10, ranged: true, heal: 0.02, healCd: 4, desc: 'HP90%以下の時、4秒ごとにあなたの最大HPの2%を回復。攻撃は弱い。' },
   };
   R2.MERCS = MERCS;
   // contract / growth / down rules (see mercStats and spawnMerc)
@@ -321,7 +321,7 @@
     const m = GM.run && GM.run.merc; if (!m || m.left <= 0) return '';
     const s = R2.mercStats(m), d = s.d, a = R2.mercAlly, hp = a ? a.hp : s.cap, need = m.lv >= MERC.cap ? 0 : mercNeed(m.lv);
     const row = (k, v) => `<div class="ivt-r">${k}　<b>${v}</b></div>`;
-    const lockTxt = s.downs >= MERC.downMax ? '<b style="color:#ff9090">戦闘不能（このエリアでは復帰しない）</b>' : s.downs ? `${s.downs}/${MERC.downMax}回　最大HP ${100 - MERC.lock * 100 * s.downs}%（このエリアのみ）` : 'なし（4ダウンで復帰不可）';
+    const lockTxt = s.downs >= MERC.downMax ? '<b style="color:#ff9090">戦闘不能 — このエリアでは復帰しない</b>' : s.downs ? `${s.downs}/${MERC.downMax}回　最大HP ${100 - MERC.lock * 100 * s.downs}%（このエリアのみ）` : 'なし（4ダウンで復帰不可）';
     const sp = [d.reduce ? `被ダメ-${d.reduce * 100}%` : '', d.taunt ? `${d.taunt}m以内の敵を引きつける` : '', d.splash ? `範囲 半径${d.splash}m（外側は半分）` : '', d.heal ? `${d.healCd}秒ごとに最大HPの${(s.healPct * 100).toFixed(1)}%を回復` : ''].filter(Boolean);
     return `<div class="ivt-h">${d.icon} ${U.esc(d.name)} <b style="color:#ffd890">Lv${m.lv}</b></div><div class="ivt-s">${d.role}・契約 残り${m.left}エリア</div>`
       + row('経験値', need ? `${m.xp || 0} / ${need}` : 'MAX')
@@ -332,7 +332,7 @@
       + row('射程', d.range <= 2 ? '近接' : `${d.range}m`)
       + (sp.length ? `<div class="ivt-fx">✦ ${sp.join('／')}</div>` : '')
       + `<div class="ivt-v">ダウン: ${lockTxt}</div>`
-      + `<div class="ivt-s" style="margin-top:0.3em">敵を倒すと経験値（通常1・精鋭5・守護者20）。詰所でコインでも鍛えられる。</div>`;
+      + `<div class="ivt-s" style="margin-top:0.3em">撃破で経験値（通常1・精鋭5・守護者20）。詰所でコインでも強化できる。</div>`;
   };
   R2.setup_merc = function (c) {
     npc(G.ENEMY_BY_ID.brute_normal, c, {
@@ -342,7 +342,7 @@
         const m = GM.run.merc, ros = GM.run.mercRoster || {};
         const out = Object.entries(MERCS).map(([k, d]) => {
           const pr = GM.price(d.base), rs = ros[k], same = m && m.type === k;
-          return { icon: d.icon, label: `${d.name}を雇う（${fmt(pr)}🪙）`, sub: `${d.desc} ${rs ? `名簿 Lv${rs.lv} から再開` : 'Lv1'}・${MERC.term}エリア契約${m && !same ? '（今の契約は解除）' : ''}`, disabled: coins() < pr || same, run: () => { pay(pr); if (m) rosterSave(m); const r2 = ros[k]; GM.run.merc = { type: k, lv: r2 ? r2.lv : 1, xp: r2 ? r2.xp : 0, left: MERC.term, downs: 0, dArea: 0 }; R2.spawnMerc(); G.ui.toast(`${d.icon} ${d.name}と契約した`, 'good'); return { reopen: true }; } };
+          return { icon: d.icon, label: `${d.name}を雇う（${fmt(pr)}🪙）`, sub: `${d.desc} ${rs ? `名簿 Lv${rs.lv} から再開` : 'Lv1'}・${MERC.term}エリア契約${m && !same ? '・今の契約は解除' : ''}`, disabled: coins() < pr || same, run: () => { pay(pr); if (m) rosterSave(m); const r2 = ros[k]; GM.run.merc = { type: k, lv: r2 ? r2.lv : 1, xp: r2 ? r2.xp : 0, left: MERC.term, downs: 0, dArea: 0 }; R2.spawnMerc(); G.ui.toast(`${d.icon} ${d.name}と契約した`, 'good'); return { reopen: true }; } };
         });
         if (m) {
           const up = GM.price(900 * Math.pow(1.35, m.lv)), ext = GM.price(MERCS[m.type].base * 0.6), cap = m.lv >= MERC.cap;
@@ -531,7 +531,7 @@
         this.hp -= v; this.lastHurt = G.game.time; G.fx.sparks(ent.pos.clone().add(V(0, 1.2, 0)), null, 4, 0xff3030, 2);
         if (this.hp <= 0) {
           this.hp = 0; m.downs = (m.downs || 0) + 1; G.fx.smoke(ent.pos, 6, 1, 0x606070, 1, 1);
-          if (m.downs >= MERC.downMax) { this.down = Infinity; G.ui.toast(`${d.icon} ${d.name}は戦闘不能になった（このエリアでは復帰しない）`, 'bad'); }
+          if (m.downs >= MERC.downMax) { this.down = Infinity; G.ui.toast(`${d.icon} ${d.name}が戦闘不能 — このエリアでは復帰しない`, 'bad'); }
           else { this.down = MERC.downT; G.ui.toast(`${d.icon} ${d.name}がダウンした（${MERC.downT}秒後に復帰・最大HP ${Math.round(100 - MERC.lock * 100 * m.downs)}%）`, 'warn'); }
         }
       },
@@ -631,7 +631,7 @@
           // coins into a skill level: pick the skill (or the ultimate / the pile driver); the price follows that skill's own Lv and the altar's rising factor
           (() => {
             const costs = GM.tomeTargets().map((x) => Math.round(GM.price(1500 * Math.pow(1.25, x.lv)) * k / 10) * 10), lo = costs.length ? Math.min(...costs) : 0;
-            return { icon: '📘', label: costs.length ? `スキルの献納（${fmt(lo)}🪙〜）` : 'スキルの献納（全て最大レベル）', sub: 'スキル・アルティメット・パイルドライバーを1つ選び、レベル+1', disabled: !costs.length || coins() < lo, run: () => ({ sub: R2.skillOffering }) };
+            return { icon: '📘', label: costs.length ? `スキルの献納（${fmt(lo)}🪙〜）` : 'スキルの献納（全て最大レベル）', sub: 'スキル・アルティメット・パイルドライバーを1つ選んでレベル+1', disabled: !costs.length || coins() < lo, run: () => ({ sub: R2.skillOffering }) };
           })(),
         ];
       },

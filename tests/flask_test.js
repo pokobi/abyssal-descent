@@ -88,7 +88,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     check(r.fl === MX && r.hp === r.max, `a guardian's fall: the flask full (${r.fl}) and the HP full (${r.hp}/${r.max}${r.dead ? ", dead" : ""})`);
     await sleep(2200);
     r = await J(`return { toast: [...document.querySelectorAll('.toast')].map((e) => e.textContent).filter((t) => /薬瓶/.test(t)).join('|') };`);
-    check(r.toast.includes(`薬瓶が満ち、傷が癒えた（${MX}/${MX}）`), `the word of it: ${r.toast}`);
+    check(r.toast.includes(`薬瓶を補充・傷が癒えた（${MX}/${MX}）`), `the word of it: ${r.toast}`);
     await p.eval('play(); 1');
 
     // ---- kept: a save midway, the area's entry
@@ -193,7 +193,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     r = await J(`const b = document.querySelector('#inv-ui .iv-kit'), r0 = b && b.getBoundingClientRect(); window.KB = { scr: document.querySelector('#inv-ui .iv-screen'), cell: b, box: document.querySelector('#inv-ui .iv-kitsp') };
       return { has: !!b, n: b && (b.querySelector('.iv-n') || {}).textContent, x: r0 && Math.round(r0.left + r0.width / 2), y: r0 && Math.round(r0.top + r0.height / 2), inBag: !!(b && b.closest('[data-grid]')), max: G.Medkit.MAX, desc: G.Medkit.desc() };`);
     check(r.has && r.n === '3' && !r.inBag && r.max === 3, `the bag's screen shows the kits' box beside the pockets (×${r.n}, not a cell of the bag), the most carried ${r.max}`);
-    check(/3個まで持てる/.test(r.desc), `the kit's description says how many are carried at most (${r.desc})`);
+    check(/最大3個まで所持/.test(r.desc), `the kit's description says how many are carried at most (${r.desc})`);
     const KX = r.x, KY = r.y;
     // a right click held on it: its menu, none dropped (the hold that threw one away is gone)
     await p.eval(`(() => { const e = document.querySelector('#inv-ui .iv-kit'); e.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: ${KX}, clientY: ${KY}, bubbles: true, cancelable: true })); return 1; })()`);

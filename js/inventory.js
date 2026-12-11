@@ -250,7 +250,7 @@
     if ((c.kind === 'bag' || c.kind === 'spec') && G.save) {
       // the first repair kit ever picked up: one quiet line on how it is used (the item card keeps its short hint)
       if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ 名工の補修具：インベントリで防具にドラッグして耐久を修復');
-      if (it.type === 'item' && it.id === 'u_chisel' && !G.save.data.codex.items.u_chisel && G.ui && G.ui.toastSmall) G.ui.toastSmall('⚒️ 名工の鏨：インベントリで武器にドラッグして格を一つ上げる');
+      if (it.type === 'item' && it.id === 'u_chisel' && !G.save.data.codex.items.u_chisel && G.ui && G.ui.toastSmall) G.ui.toastSmall('⚒️ 名工の鏨：インベントリで武器にドラッグして格を1つ上げる');
       G.save.mark('items', it.id);
     }
     if (it.n <= 0) { IV.changed(c); return 0; }
@@ -610,7 +610,7 @@
   // areas). lastOff: where the last one went ('bag' | 'box' | 'floor'), for the notice.
   IV.away = null;
   let lastOff = null;
-  const offNote = () => (lastOff === 'box' ? '　外した物は門のそばの箱へ送った' : lastOff === 'floor' ? '　外した物は足元に置いた' : '');
+  const offNote = () => (lastOff === 'box' ? '　外したアイテムは門の箱へ' : lastOff === 'floor' ? '　外したアイテムは足元へ' : '');
   IV.equip = function (P, it, from, auto) {
     const d = G.ARMOR_BY_ID[it.id]; if (!d) return false;
     const prev = P.equip[d.slot];
@@ -883,7 +883,7 @@
       if (free) { if (gr.it.type === 'gun') G.game.takeGun(gr.it); else G.game.takeMelee(gr.it); }
       else {
         if (IV.stow(P, gr.it) > 0) { G.ui.toastSmall('🎒 インベントリに空きがない'); G.sfx.ui('deny'); return false; }
-        const d = IV.def(gr.it); G.ui.toastSmall(`🎒 ${d.icon} ${d.name} をインベントリにしまった`);
+        const d = IV.def(gr.it); G.ui.toastSmall(`🎒 ${d.icon} ${d.name} をインベントリへ`);
       }
       IV.unground(gr); G.sfx.ui('select');
       return true;

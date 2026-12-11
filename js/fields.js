@@ -13,15 +13,15 @@
   const F = (G.Fields = {});
   const U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
   F.KINDS = {
-    water: { name: '浅瀬', icon: '💧', tip: '浅瀬：少し遅くなる・炎上が消える・自分にも中の敵にも水属性が付く' },
-    lava: { name: '溶岩', icon: '🌋', tip: '溶岩：踏むと激しく燃え、炎属性が付く' },
+    water: { name: '浅瀬', icon: '💧', tip: '浅瀬：移動が少し遅い・炎上が消える・自分と中の敵に水属性を付与' },
+    lava: { name: '溶岩', icon: '🌋', tip: '溶岩：踏むと激しく燃える・炎属性を付与' },
     // (a blue-flame patch is a 'lava' field with blue = true: the same burning, in the ruined depths)
     moss: { name: '苔', icon: '🌿', tip: '苔：足が滑る・スライディングが伸びる' },
-    ice: { name: '氷床', icon: '❄️', tip: '氷床：とても滑る・自分にも上の敵にも氷属性が付く' },
-    mud: { name: '泥沼', icon: '🟫', tip: '泥沼：移動とジャンプが重くなる（敵も遅くなる）' },
-    poison: { name: '毒沼', icon: '☠️', tip: '毒沼：浸かると毒を受ける（敵も）' },
-    oil: { name: '油溜まり', icon: '🛢️', tip: '油溜まり：炎や爆発で引火し、しばらく燃え続ける（燃えている間は炎属性が付く）' },
-    thorns: { name: '茨の茂み', icon: '🌵', tip: '茨の茂み：動くと傷つく・遅くなる（敵も傷つく）' },
+    ice: { name: '氷床', icon: '❄️', tip: '氷床：とても滑る・自分と上の敵に氷属性を付与' },
+    mud: { name: '泥沼', icon: '🟫', tip: '泥沼：移動とジャンプが重くなる・敵も遅くなる' },
+    poison: { name: '毒沼', icon: '☠️', tip: '毒沼：浸かると毒を受ける・敵も同じ' },
+    oil: { name: '油溜まり', icon: '🛢️', tip: '油溜まり：炎や爆発で引火してしばらく燃える・燃焼中は炎属性を付与' },
+    thorns: { name: '茨の茂み', icon: '🌵', tip: '茨の茂み：動くと傷つく・遅くなる・敵も傷つく' },
     vent: { name: '上昇気流', icon: '🌀', tip: '上昇気流：乗ると高く打ち上げられる' },
   };
   // which gimmicks each biome likes (plus a little of everything)
@@ -117,7 +117,7 @@
   // lava pools of the forge, the strata trench ...) and burning oil lay their element on you and on the foes standing in them.
   // On a foe it can set off a reaction (a frozen foe in a puddle freezes: element.js give); on you it is only laid down (envPlayer).
   const ZEL = { water: 'water', lava: 'fire', ice: 'ice', oil: 'fire' };
-  const ELTIP = { water: '💧 水に入ると、自分にも敵にも水属性が付く', fire: '🔥 溶岩や炎の上では、自分にも敵にも炎属性が付く', ice: '❄️ 氷の上では、自分にも敵にも氷属性が付く' };
+  const ELTIP = { water: '💧 水に入ると自分にも敵にも水属性が付く', fire: '🔥 溶岩や炎の上では自分にも敵にも炎属性が付く', ice: '❄️ 氷の上では自分にも敵にも氷属性が付く' };
   let envT = 0;
   const zoneAt = (z, p, up) => p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1 && p.y < (z.y || 0) + up && p.y > (z.y || 0) - 0.3 - (z.deep || 0); // (z.deep: water that deep over its bed)
   // under the face of deep water (w.deepWater: also where a lid of ice lies over it, the frozen lake, and no pool of w.waterZones is open)
@@ -165,7 +165,7 @@
   function deepTip(w, P) {
     if (seen.k.deep || P.dead || !w.deepWater || !P.swimming) return;
     if (!w.deepWater.some((d) => d.open && P.pos.x > d.x0 && P.pos.x < d.x1 && P.pos.z > d.z0 && P.pos.z < d.z1)) return;
-    seen.k.deep = true; G.ui.toastSmall(`💧 深い水：${G.K('jump')} 長押しで浮き上がる・縁へ進みながら長押しで上がる。沈み続けると奈落`);
+    seen.k.deep = true; G.ui.toastSmall(`💧 深い水：${G.K('jump')} 長押しで浮上・縁へ進みながら長押しで上陸・沈み続けると奈落`);
   }
   function boilLava(f, dt, dist) {
     const cam = G.camera.position, blue = !!f.blue, y = f.y + 0.05;
@@ -239,7 +239,7 @@
       const onGround = P.grounded && feet.y < f.y + 0.25 && feet.y > f.y - 0.3;
       const pin = inside(f, feet) && (f.kind === 'vent' ? feet.y < f.y + 1 && feet.y > f.y - 0.3 : onGround);
       if (pin) {
-        const tk = f.blue ? 'blue' : f.kind; if (!seen.k[tk]) { seen.k[tk] = true; if (ZEL[f.kind]) seen.k['el:' + ZEL[f.kind]] = true; G.ui.toastSmall(f.blue ? '🔵 蒼炎：踏むと激しく燃え、炎属性が付く' : `${F.KINDS[f.kind].icon} ${F.KINDS[f.kind].tip}`); }
+        const tk = f.blue ? 'blue' : f.kind; if (!seen.k[tk]) { seen.k[tk] = true; if (ZEL[f.kind]) seen.k['el:' + ZEL[f.kind]] = true; G.ui.toastSmall(f.blue ? '🔵 蒼炎：踏むと激しく燃える・炎属性を付与' : `${F.KINDS[f.kind].icon} ${F.KINDS[f.kind].tip}`); }
         switch (f.kind) {
           case 'moss': P.fieldSlip = 0.35; P.fieldSlide = 1.5; break;
           case 'ice': P.fieldSlip = 0.12; P.fieldSlide = 1.8; break;

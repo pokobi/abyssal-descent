@@ -59,7 +59,7 @@
         minArea: p.minArea + v.minAdd,
         sound: p.sound, pitch: p.pitch / Math.sqrt(v.size),
         color: v.color, eye: v.eye, orn: v.orn,
-        desc: p.desc + (v.desc ? '\n【' + (v.prefix.replace('の', '') || v.key) + '】' + v.desc : '') + (v.el || p.key === 'imp' ? `\n攻撃が${ELN0[v.el || 'fire']}属性を伴う。${ELN0[v.el || 'fire']}属性に少し強い（25%）。` : ''),
+        desc: p.desc + (v.desc ? '\n【' + (v.prefix.replace('の', '') || v.key) + '】' + v.desc : '') + (v.el || p.key === 'imp' ? `\n攻撃が${ELN0[v.el || 'fire']}属性を伴う。${ELN0[v.el || 'fire']}属性に25%耐性。` : ''),
         rarity: v.key === 'abyss' ? 'legendary' : v.key === 'crystal' || v.key === 'elder' ? 'epic' : v.key === 'normal' ? 'common' : v.key === 'bone' || v.key === 'shadow' ? 'rare' : 'uncommon',
       };
       ENEMIES.push(e);
@@ -87,7 +87,7 @@
   // foes born with an element (element.js): it is always on them and never replaced; every other element sets off a reaction; their own does little (x0.3)
   const ELN = { fire: '炎', water: '水', ice: '氷', volt: '雷' };
   const ELC = { fire: ['#c0441a', '#ffd080'], water: ['#2a6ad0', '#c0e8ff'], ice: ['#a8d8f0', '#ffffff'], volt: ['#7a50d0', '#f0e0ff'] };
-  const born = (base, id, name, el, o) => { const b = ENEMIES.find((e) => e.id === base); const d = Object.assign({}, b, { id, variant: 'el_' + el, name, vicon: '', auFix: el, el, elRes: { [el]: 0.7 }, color: ELC[el][0], eye: ELC[el][1] }, o); d.desc = d.desc.split('\n')[0] + `\n【${ELN[el]}】常に${ELN[el]}属性を帯びている。上書きされず、他の属性を当てると必ず反応する。${ELN[el]}属性はほとんど効かない。`; ENEMIES.push(d); return d; };
+  const born = (base, id, name, el, o) => { const b = ENEMIES.find((e) => e.id === base); const d = Object.assign({}, b, { id, variant: 'el_' + el, name, vicon: '', auFix: el, el, elRes: { [el]: 0.7 }, color: ELC[el][0], eye: ELC[el][1] }, o); d.desc = d.desc.split('\n')[0] + `\n【${ELN[el]}】常に${ELN[el]}属性を帯び、上書きされない。他の属性を当てると必ず反応する。${ELN[el]}属性はほとんど効かない。`; ENEMIES.push(d); return d; };
   for (const el of ['fire', 'water', 'ice', 'volt']) {
     born('slime_normal', 'slime_el' + el, ELN[el] + 'のスライム', el, { unlockK: 0, fromArea: 3, rarity: 'uncommon' });
     born('wraith_normal', 'core_' + el, ELN[el] + 'の元素核', el, { plan: 'wraith', hp: 90, dmg: 10, size: 0.8, h: 2.1 * 0.8, orn: 'crystal', undead: false, blink: false, attack: 'orb', range: 26, cd: 2.4, unlockK: 1, coreBurst: true, rarity: 'uncommon', desc: '宙に浮く結晶の核。まわりを属性が渦巻き、遠くから属性の弾を撃つ。倒すと周囲5mの敵にその属性をばらまく。' });
@@ -98,11 +98,11 @@
   G.ENEMY_BY_ID = Object.fromEntries(ENEMIES.map((e) => [e.id, e]));
 
   G.BOSSES = [
-    { id: 'colossus', name: '石棺の巨像', title: 'SARCOPHAGUS COLOSSUS', icon: '🗿', desc: '古代の守護像。本体は無敵で、体に埋め込まれた4つの魂核を破壊すると崩れ落ち、頭部が露出する。地面を叩く衝撃波はジャンプで、薙ぎ払いはしゃがみで避けろ。', mech: ['魂核の破壊でダウン', '衝撃波（ジャンプで回避）', '岩塊投擲', '薙ぎ払い（しゃがみ回避）'] },
-    { id: 'wyrm', name: '深淵の大蛇', title: 'ABYSS WYRM', icon: '🐍', desc: '地中を泳ぐ巨大な蛇。地面が揺れる場所から飛び出してくる。弱点は頭部のみで、胴体へのダメージは大きく軽減される。酸の溜まりを残す。', mech: ['地中からの奇襲', '頭部のみが弱点', '酸弾の連射', '第2形態で同時潜行'] },
-    { id: 'archon', name: '百眼の司教', title: 'HUNDRED-EYED ARCHON', icon: '👁️', desc: '宙に浮かぶ大司教。周囲を回る6つの護符眼がシールドを張っている。護符眼を全て破壊すると本体が無防備になる。回転する熱線は柱の陰へ。', mech: ['護符眼のシールド', '弾幕', '回転熱線（遮蔽で回避）', '眷属召喚・瞬間移動'] },
-    { id: 'executioner', name: '鎖の処刑人', title: 'CHAINED EXECUTIONER', icon: '🪓', desc: '鎖を纏う巨大な処刑人。正面の装甲は銃弾をほとんど通さない。突進を柱に激突させるとスタンし、装甲が剥がれる。背中の傷は常に弱点。', mech: ['正面装甲（-85%）', '突進→柱で自滅スタン', '鎖の引き寄せ', '大斧の叩き付け'] },
-    { id: 'broodmother', name: '巣の女王', title: 'BROOD MOTHER', icon: '🕷️', desc: '巨大な母蜘蛛。高所の巣に登ると攻撃が届かなくなり、卵嚢から子蜘蛛が孵化する。卵嚢を破壊し、降りてきた所で腹部の弱点を撃て。', mech: ['巣への退避（無敵）', '卵嚢と子蜘蛛', '粘着糸で鈍化', '跳躍のしかかり'] },
+    { id: 'colossus', name: '石棺の巨像', title: 'SARCOPHAGUS COLOSSUS', icon: '🗿', desc: '古代の守護像。体に埋め込まれた4つの魂核を壊すまで無敵で、壊すと崩れ落ちて頭部が露出する。衝撃波はジャンプ、薙ぎ払いはしゃがんで避けろ。', mech: ['魂核の破壊でダウン', '衝撃波はジャンプで回避', '岩塊投擲', '薙ぎ払いはしゃがんで回避'] },
+    { id: 'wyrm', name: '深淵の大蛇', title: 'ABYSS WYRM', icon: '🐍', desc: '地中を泳ぐ巨大な蛇。揺れる地面から飛び出し、酸の溜まりを残す。弱点は頭部のみで、胴体へのダメージは大きく軽減される。', mech: ['地中からの奇襲', '頭部のみが弱点', '酸弾の連射', '第2形態で同時潜行'] },
+    { id: 'archon', name: '百眼の司教', title: 'HUNDRED-EYED ARCHON', icon: '👁️', desc: '宙に浮かぶ大司教。周囲を回る6つの護符眼を全て壊すまでシールドで守られる。回転する熱線は柱の陰へ。', mech: ['護符眼のシールド', '弾幕', '回転熱線は遮蔽で回避', '眷属召喚・瞬間移動'] },
+    { id: 'executioner', name: '鎖の処刑人', title: 'CHAINED EXECUTIONER', icon: '🪓', desc: '鎖を纏う巨大な処刑人。正面の装甲は銃弾をほとんど通さず、背中の傷は常に弱点。突進を柱に激突させるとスタンして装甲が剥がれる。', mech: ['正面装甲（-85%）', '突進→柱で自滅スタン', '鎖の引き寄せ', '大斧の叩き付け'] },
+    { id: 'broodmother', name: '巣の女王', title: 'BROOD MOTHER', icon: '🕷️', desc: '巨大な母蜘蛛。高所の巣に登ると攻撃が届かず、卵嚢から子蜘蛛が孵化する。卵嚢を壊して降りてきたら腹部の弱点を撃て。', mech: ['巣への退避中は無敵', '卵嚢と子蜘蛛', '粘着糸で鈍化', '跳躍のしかかり'] },
   ];
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
 })();

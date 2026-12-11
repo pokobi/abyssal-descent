@@ -88,7 +88,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     const k1 = worn.k;
     check(worn.r.every((x) => x === 'ok') && k1.g[1] === `${pick.gun}:epic:${pick.att}` && k1.m.startsWith(pick.mel) && k1.s[2] === pick.sk && k1.s[0] === pick.ult && k1.p.join() === [pick.p1, pick.p2].join() && k1.lent,
       '3.1', 'worn: the gun at epic on key 2 with its sight, the melee weapon, a skill, the ultimate, one 秘伝 of each volume', worn);
-    check(/true/.test(worn.why) && /付かない/.test(worn.why), '3.2', 'a sight that does not go on the gun: dimmed, with why', worn.why);
+    check(/true/.test(worn.why) && /装着不可/.test(worn.why), '3.2', 'a sight that does not go on the gun: dimmed, with why', worn.why);
     const swap = await J(`G.Armory.wear(Object.assign(G.Armory.cur(), { p: ['${pick.other}', null] })); const a = kitNow().p;
       const c = G.Armory.cur(); c.p = ['${pick.p1}', '${pick.p2}']; G.Armory.wear(c); return { other: a, back: kitNow().p, has: G.Classes.has('${pick.p1}') };`);
     check(!swap.other.length && swap.back.length === 2 && swap.has, '3.3', 'another class\'s 秘伝 is not taken; the class\'s work as in a run (CL.has)', swap);

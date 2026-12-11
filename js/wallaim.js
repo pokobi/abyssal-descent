@@ -32,7 +32,7 @@
     if (p.liftLock || p.duelLock || (p.handsBlocked && p.handsBlocked())) { deny(sk); return; }
     if (!A.ready(sk)) { deny(sk); return; }
     p.handsHooks = p.handsHooks || {};
-    if (!p.handsHooks.wallaim) p.handsHooks.wallaim = { active: () => !!S, stop: () => putAway(false), word: '🧱 石壁をしまった' };
+    if (!p.handsHooks.wallaim) p.handsHooks.wallaim = { active: () => !!S, stop: () => putAway(false), word: '🧱 石壁を解除' };
     p.beginHands('wallaim');   // (what else had the hands is put down: player.js stopActions)
     S = { sk, area: G.game.area, rot: 0, weapon: p.weapon, melee: !!p.meleeMode, free: !I.mouse[0], m2: !!I.mouse[2], m2T: -9, frame: G.game.frameN | 0, spot: null };
     p.wallAim = true;

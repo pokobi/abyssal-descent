@@ -82,7 +82,7 @@
     if (!o) return '';
     const rar = G.RARITY[o.rarity];
     const cat = o.kind === 'buff' ? (G.BUFF_CAT[o.cat] ? UI.catLabel(o.cat, '加護') : '加護') : o.kind === 'weapon' ? '🔫 ' + o.cat : o.kind === 'attachment' ? G.ATT_SLOTS[o.slot].icon + ' アタッチメント / ' + G.ATT_SLOTS[o.slot].name : o.kind === 'skill' ? '🔮 スキル（CT ' + o.cd + '秒）' : o.kind === 'item' ? G.ITEM_CAT[o.cat].icon + ' ' + G.ITEM_CAT[o.cat].name : '';
-    const elL = (o.kind === 'weapon' || o.kind === 'melee') && o.el && G.Elem && G.Elem.BY[o.el] ? `<div style="margin-top:4px;color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性（攻撃が${G.Elem.BY[o.el].name}属性になる）</div>` : '';
+    const elL = (o.kind === 'weapon' || o.kind === 'melee') && o.el && G.Elem && G.Elem.BY[o.el] ? `<div style="margin-top:4px;color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</div>` : '';
     const tg = !elL && G.Elem && G.Elem.tagOf(o), tgL = tg ? `<div style="margin-top:4px">${G.Elem.chip(tg)} <span style="color:var(--dim);font-size:12px">${o.kind === 'attachment' && o.slot === 'core' ? '装着した武器の攻撃に付く' : o.kind === 'attachment' || o.kind === 'weapon' ? '状態異常と一緒に付く' : '当たった敵に付く'}</span></div>` : '';
     return `<div class="tt-name">${o.icon || ''} ${U.esc(o.name)}</div><div class="tt-cat">${rar ? rar.name + ' · ' : ''}${cat}</div>${elL}${tgL}<div style="margin-top:6px">${U.descHTML(o.desc)}</div>${extra || ''}`;
   };
@@ -555,7 +555,7 @@
       if (el._lv !== lv) { el._lv = lv; el.style.setProperty('--lv', lv); }
       sText(el._cnt || (el._cnt = el.querySelector('.cnt')), n + '/' + mx);
       sClass(el, 'dry', n <= 0); sClass(el, 'sip', sip);
-      el.title = `薬瓶　残り${n}/${mx}回（1回で${amt}回復）` + (kn ? `\n救急キット　${kn}個${ks ? '（キーで使う）' : ''}` : '');
+      el.title = `薬瓶　残り${n}/${mx}回（1回で${amt}回復）` + (kn ? `\n救急キット　${kn}個${ks ? '・キーで使用' : ''}` : '');
       // the kit's corner: its drawing put in once (the icons are made at the start), its count
       const kc = el._kc || (el._kc = el.querySelector('.fl-kit'));
       if (kn && !kc._ic && G.Icons && G.Icons.has && G.Icons.has('item:h_medkit')) { kc._ic = 1; UI.put(kc.firstChild, G.Icons.html('item:h_medkit')); }
@@ -590,7 +590,7 @@
       if (!ht._n) {
         ht.innerHTML = `<span class="hp-os os-num" title="オーバーシールド">${G.Icons ? G.Icons.html('ui:os') : '🛡'}<b>+0</b></span>`
           + '<span class="hp-n"><b class="hp-cur">0</b><small class="hp-max">/ 0</small></span>'
-          + '<span class="revives" title="魂の灯火（死亡時に燃えて復活する）">🪔<small>×</small><b>0</b></span>';
+          + '<span class="revives" title="魂の灯火 — 倒れた時に1つ使って復活">🪔<small>×</small><b>0</b></span>';
         ht._n = { os: ht.querySelector('.hp-os'), osN: ht.querySelector('.hp-os b'), cur: ht.querySelector('.hp-cur'), max: ht.querySelector('.hp-max'), rev: ht.querySelector('.revives'), revN: ht.querySelector('.revives b') };
         UI._hk = null;
       }
@@ -879,7 +879,7 @@
     const au = p0 && EL ? EL.auraOf(p0) : null;
     const ea = au ? `<span class="boss-au" style="--ec:${EL.BY[au].col}" title="付いている属性">${EL.BY[au].icon}</span>` : '';
     const dd = p0 && G.combat.defDownOf && G.combat.defDownOf(p0) > 0 && G.enemies.DD_ICON ? `<span class="boss-dd" title="防御ダウン" style="display:inline-block;width:0;height:21px;overflow:visible;white-space:nowrap;vertical-align:-4px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000)">${G.enemies.DD_ICON.replace('width="14" height="16"', 'width="18" height="21" style="margin-left:6px"')}</span>` : '';
-    const bn = p0 && p0.st && p0.st.bane > 0 ? '<span class="boss-bane" title="災い：受けるダメージ+40%" style="margin-left:6px">🥀</span>' : '';   // (災いの小瓶: combat.js C.bane)
+    const bn = p0 && p0.st && p0.st.bane > 0 ? '<span class="boss-bane" title="災い：被ダメ+40%" style="margin-left:6px">🥀</span>' : '';   // (災いの小瓶: combat.js C.bane)
     const nm = `${o.lv ? `<span class="boss-lv">Lv.${UI.bossLv(o.lv)}</span>` : ''}${ew}${U.esc(o.name)}  —  ${U.esc(o.title)}${ea}${dd}${bn}`;
     if (e.bossName._h !== nm) { e.bossName.innerHTML = nm; e.bossName._h = nm; }
     // multi-boss fights (the twins): one bar per boss, side by side
@@ -1197,7 +1197,7 @@
   UI.firstUsedSlot = () => { for (let i = 1; i <= G.game.SLOTS; i++) if (G.game.loadRun(i)) return i; return 0; };
   const slotText = (i) => {
     const d = G.game.loadRun(i), n = `スロット${i}`;
-    if (!d) return { label: `${n}　（空き）`, sub: '' };
+    if (!d) return { label: `${n}　空き`, sub: '' };
     const df = d.run && d.run.diff && G.Run.DIFFS[d.run.diff.id], t = new Date(d.t);
     const p2 = (v) => String(v).padStart(2, '0');
     const cl = G.Classes && G.Classes.BY[d.cls || (d.run && d.run.cls)];
@@ -1220,25 +1220,25 @@
     const opts = [];
     for (let i = 1; i <= GM.SLOTS; i++) {
       const tx = slotText(i);
-      opts.push({ icon: '♻', label: tx.label, sub: `${tx.sub}　（この記録を消して始める）`, onPick: () => UI.choice('この記録を上書きしますか？', `${tx.label}（${tx.sub}）は消えます。`, [{ icon: '⚔️', label: '上書きして始める', onPick: () => cb(i) }, { icon: '↩', label: 'やめる', onPick: () => UI.slotForNew(cb, cancel) }], () => UI.slotForNew(cb, cancel)) });
+      opts.push({ icon: '♻', label: tx.label, sub: `${tx.sub}　上書きして開始`, onPick: () => UI.choice('この記録を上書きしますか？', `${tx.label}（${tx.sub}）は消えます。`, [{ icon: '⚔️', label: '上書きして始める', onPick: () => cb(i) }, { icon: '↩', label: 'やめる', onPick: () => UI.slotForNew(cb, cancel) }], () => UI.slotForNew(cb, cancel)) });
     }
     opts.push({ icon: '↩', label: 'やめる', onPick: cancel });
-    UI.choice('記録がいっぱいです', '新しく始めるには、どれか1つを上書きします。', opts, cancel);
+    UI.choice('記録がいっぱいです', '新しく始めるにはどれか1つを上書きします。', opts, cancel);
   };
   UI.help = function (back) {
     const S = G.save.data.settings;
     const k = (a, b) => `<kbd>${a}</kbd><span>${b}</span>`;
     const s = UI.screen(`<div class="panel" style="width:min(820px,94vw)">${G.HallUI ? G.HallUI.title('keys', '操作方法') : '<h2>🎮 操作方法</h2>'}
       <div class="keys">
-        ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ（段差の前で押し続けるとよじ登り）')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
-        ${k(G.K('sprint'), S.autoSprint ? '押している間 歩く（設定：常に走る）' : S.sprintTap === false ? '押している間 走る' : '走る（1回押すと走り続ける）')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ（スプリント中でスライディング）')}
-        ${k('左クリック', '射撃 ／ 近接武器時は連撃')}${k('右クリック', 'ADS（照準） ／ 近接武器時は重撃（隙大）')}
-        ${k(G.K('reload'), 'リロード（近接武器では押している間 防御：正面の攻撃を軽減、照準右のゲージを消費）')}${k(G.K('w3'), `近接武器に持ち替え（${G.K('w3')}は近接武器の固定枠・持っている間は移動が速い）`)}
-        ${k(G.K('grapple'), `グラップル（押し続けて巻き取り / 離すと解除 / ${G.K('jump')}で跳躍解除）`)}${k(G.K('interact'), 'インタラクト（購入・宝箱・出口）')}
-        ${k(G.input.skillKey(0), 'アルティメット（CT約2分）')}${k(G.input.skillKeys().join(' / '), 'スキル（インベントリでドラッグして入れ替え）')}
-        ${k(G.K('grenade'), '投擲物を構える（左クリックで投げる・長押しで選択ホイール）')}${k(G.K('cycleGrenade'), '投擲物の切替')}
-        ${k(G.K('flask'), `薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回。守護者を倒すと満ちる）・救急キットを持っている時は長押しで持ち替え`)}${k(G.K('item1'), '消耗品の使用・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替（ホイールは全武器を順に）')}
-        ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータスの画面（防具・アタッチメントの付け替え、武器1/2の入れ替え、インベントリの整理、加護や効果の一覧）')}${k('Esc / I', 'ポーズ（Iはもう一度押すと再開）')}
+        ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ・段差の前で長押しでよじ登り')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
+        ${k(G.K('sprint'), S.autoSprint ? '押している間 歩く・常に走るがONの時' : S.sprintTap === false ? '押している間 スプリント' : 'スプリント・1回押すと継続')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ・スプリント中はスライディング')}
+        ${k('左クリック', '射撃 ／ 近接武器時は連撃')}${k('右クリック', 'ADS ／ 近接武器時は重撃・隙大')}
+        ${k(G.K('reload'), 'リロード ／ 近接武器時は押している間 防御・正面の攻撃を軽減・照準右のゲージを消費')}${k(G.K('w3'), `近接武器に切り替え・持っている間は移動が速い`)}
+        ${k(G.K('grapple'), `グラップル・長押しで巻き取り・離すと解除・${G.K('jump')}でジャンプして解除`)}${k(G.K('interact'), 'インタラクト')}
+        ${k(G.input.skillKey(0), 'アルティメット（CT約2分）')}${k(G.input.skillKeys().join(' / '), 'スキル')}
+        ${k(G.K('grenade'), '投擲物を構える・左クリックで投げる・長押しで選択ホイール')}${k(G.K('cycleGrenade'), '投擲物の切替')}
+        ${k(G.K('flask'), `薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回）・守護者撃破で補充・長押しで救急キットに切り替え`)}${k(G.K('item1'), '消耗品の使用・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替')}
+        ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータス')}${k('Esc / I', 'ポーズ')}
       </div>
       <h3>流れ</h3>
       <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">エリアの目標を達成すると北の3つの門が開き、行き先（戦闘・精鋭・射的・邂逅・商人・宝物庫・祠・防具工房・修練場・呪いの闘技場 など）を自由に選べます。門の前には旅の商人（または古の交換石機）も店を出します。7エリアごとに守護者（ボス）が待ち構え（その手前の6つ目は商人の間）、最後の守護者を倒すとクリアです。敵はエリアが進むほど強く（Lv表示）、一部はシールドを持ちます（EMP・電撃・爆発が有効）。コインは撃破・クリア・ボーナス・宝箱・破壊可能オブジェクトから得られます。</div>
@@ -1323,7 +1323,7 @@
     const confirm = (k) => {
       const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);text-align:center">${G.HallUI ? G.HallUI.title('warn', '本当にリセットしますか？') : '<h2>⚠️ 本当にリセットしますか？</h2>'}
         <div style="font-size:15px;color:#ecdcb8;margin:8px 0"><b>${kinds[k][0]}</b></div>
-        <div style="font-size:13px;color:#ddd3c0;line-height:1.6">${kinds[k][1]}<br><b style="color:#ff8a7a">この操作は元に戻せません。</b>${G.game && G.game.run && G.game.state !== 'title' ? '<br>プレイ中の周回は、そのまま終了します。' : ''}</div>
+        <div style="font-size:13px;color:#ddd3c0;line-height:1.6">${kinds[k][1]}<br><b style="color:#ff8a7a">この操作は元に戻せません。</b>${G.game && G.game.run && G.game.state !== 'title' ? '<br>プレイ中のランはそのまま終了します。' : ''}</div>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:18px"><button class="btn primary" id="rs-yes" style="background:#8a2a2a">リセットする</button><button class="btn" id="rs-no">やめる</button></div></div>`, 'dim');
       s.querySelector('#rs-no').onclick = () => { G.sfx.ui('click'); pick(); };
       s.querySelector('#rs-yes').onclick = () => { G.sfx.ui('select'); G.save.reset(k); if (G.game) G.game.state = 'title'; s.querySelector('.panel').innerHTML = '<h2>リセットしました</h2><div style="margin-top:8px">再読み込みします…</div>'; setTimeout(() => location.reload(), 500); };
@@ -1380,7 +1380,7 @@
         <button class="btn" id="p-settings">⚙️ 設定</button>
         <button class="btn" id="p-help">🎮 操作方法</button>
         ${G.Dev && G.Dev.on() ? '<button class="btn" id="p-dev">🛠 デバッグ（F9）</button>' : ''}
-        ${G.game.canSuspend() ? '<button class="btn" id="p-susp">🏠 中断して降下口へ<small style="display:block;font-size:11px;color:var(--dim);margin-top:2px">この周回は残る。昇降機かタイトルの「続きから」で再開できる</small></button>' : ''}
+        ${G.game.canSuspend() ? '<button class="btn" id="p-susp">🏠 中断して降下口へ<small style="display:block;font-size:11px;color:var(--dim);margin-top:2px">ランは保存される</small></button>' : ''}
         <button class="btn" id="p-quit">🏳 諦めて降下口へ</button>
       </div><div style="margin-top:12px;font-size:12px;color:var(--dim)">エリア ${G.game.area}</div><div style="margin-top:4px;font-size:11px;color:var(--dim);opacity:0.7;letter-spacing:0.04em">${UI.version()}</div></div>`, 'dim');
     s.querySelector('#p-resume').onclick = () => G.game.resume();
@@ -1398,7 +1398,7 @@
     s.querySelector('#p-help').onclick = () => { G.sfx.ui('open'); UI.help(() => UI.pause()); };
     { const d = s.querySelector('#p-dev'); if (d) d.onclick = () => { G.sfx.ui('open'); G.ui.clearScreen(); G.Dev.open(() => UI.pause()); }; }
     { const b = s.querySelector('#p-susp'); if (b) b.onclick = () => { G.sfx.ui('click'); G.game.suspend(); }; }
-    s.querySelector('#p-quit').onclick = () => { G.sfx.ui('click'); UI.choice('本当に諦めますか？', 'この周回はここで終わる。ここまでの戦績は記録に残り、功績ポイントも入る。', [{ icon: '🏳', label: '諦める', onPick: () => G.game.abandon() }], () => UI.pause()); };
+    s.querySelector('#p-quit').onclick = () => { G.sfx.ui('click'); UI.choice('本当に諦めますか？', 'このランは終了します。戦績は記録に残り、功績ポイントも入ります。', [{ icon: '🏳', label: '諦める', onPick: () => G.game.abandon() }], () => UI.pause()); };
   };
   UI.clickToResume = function () {
     const s = UI.screen(`<div class="clicklock" id="cl">🖱️ クリックして再開</div>`);
@@ -1422,7 +1422,7 @@
     // without one - a counter you come back to shows it always)
     const coins = !!(opt && opt.coins) || /所持 🪙/.test(desc || '');
     if (coins) desc = desc.replace(/所持 🪙[\d,]+[　 ]*/g, '').replace(/(?:<br>|[　 ])+$/, '');
-    const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);position:relative">${coins ? UI.coinBox('float') : ''}<h2>${title}</h2><div style="font-size:13.5px;color:#ddd3c0;line-height:1.6">${desc || ''}</div><div class="choice-list">${options.map((o, i) => `<div class="choice${o.disabled ? ' disabled' : ''}" data-i="${i}" ${o.tip ? o.tip : ''}><span class="ci">${o.icon}</span><div style="flex:1"><b>${U.esc(o.label)}</b>${o.sub ? `<div style="font-size:12px;color:var(--dim)">${o.sub}</div>` : ''}</div>${o.aside ? `<button class="choice-aside" data-i="${i}" title="${U.esc(o.aside.tip || '')}"${o.aside.hidden ? ' style="visibility:hidden" tabindex="-1"' : ''}>${o.aside.icon}</button>` : ''}</div>`).join('')}</div>${cancel ? '<div style="margin-top:14px;text-align:right"><button class="btn small" id="c-cancel">キャンセル</button></div>' : ''}</div>`, 'dim');
+    const s = UI.screen(`<div class="panel" style="width:min(520px,94vw);position:relative">${coins ? UI.coinBox('float') : ''}<h2>${title}</h2>${desc ? `<div style="font-size:13.5px;color:#ddd3c0;line-height:1.6">${desc}</div>` : ''}<div class="choice-list">${options.map((o, i) => `<div class="choice${o.disabled ? ' disabled' : ''}" data-i="${i}" ${o.tip ? o.tip : ''}><span class="ci">${o.icon}</span><div style="flex:1"><b>${U.esc(o.label)}</b>${o.sub ? `<div style="font-size:12px;color:var(--dim)">${o.sub}</div>` : ''}</div>${o.aside ? `<button class="choice-aside" data-i="${i}" title="${U.esc(o.aside.tip || '')}"${o.aside.hidden ? ' style="visibility:hidden" tabindex="-1"' : ''}>${o.aside.icon}</button>` : ''}</div>`).join('')}</div>${cancel ? '<div style="margin-top:14px;text-align:right"><button class="btn small" id="c-cancel">キャンセル</button></div>' : ''}</div>`, 'dim');
     s.querySelectorAll('.choice-aside').forEach((el) => el.onclick = (ev) => { ev.stopPropagation(); G.sfx.ui('click'); const a = options[+el.dataset.i].aside; if (a && a.onPick) a.onPick(); });
     s.querySelectorAll('.choice').forEach((el) => el.onclick = () => {
       const o = options[+el.dataset.i];
@@ -1450,7 +1450,7 @@
       <h2>${o.title}</h2>${o.why ? `<div class="skp-why">${o.why}</div>` : ''}
       <div class="skp-body">
         <div class="skp-new"><div class="skp-lab">手に入る${o.def.ult ? 'アルティメット' : 'スキル'}</div>${SU.skillTip(o.nw, '新')}</div>
-        <div class="skp-own"><div class="skp-lab">${o.slots.length > 1 ? '手放す枠を選ぶ' : '今のアルティメット'}</div><div class="skp-list">${own}</div></div>
+        <div class="skp-own"><div class="skp-lab">${o.slots.length > 1 ? '手放す枠を選択' : '今のアルティメット'}</div><div class="skp-list">${own}</div></div>
       </div>
       <div class="skp-act">${o.keepSub ? `<span>${o.keepSub}</span>` : ''}<button class="btn" id="c-cancel">${esc(o.keepLabel || '入れ替えない')}</button></div>
     </div>`, 'dim');
@@ -1470,7 +1470,7 @@
     return `<div class="bs-wrap">
       <div class="side-info"><h3 style="margin-top:0">❤️ HP <b style="float:right">${Math.ceil(P.hp)} / ${st.maxHp}</b></h3><div class="si-stat"><span>🪙 コイン</span><b>${U.fmt(G.game.run ? G.game.run.coins : 0)}</b></div><div class="si-stat"><span>🗺️ エリア</span><b>${G.game.area}</b></div>${UI.statsTable()}<h3>🌟 所持加護（${P.buffs.size}）</h3><div class="si-buffs">${sideBuffs || '<span style="color:var(--dim);font-size:12px;grid-column:1/-1">なし</span>'}</div></div>
       <div class="bs-title">${opts.title || 'CHOOSE A BOON'}</div>
-      <div class="bs-sub">${opts.sub || '加護を一つ選べ'}　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定${opts.reroll ? ` ／ ${G.K('reload')}：リロール` : ''} ／ 選択中も${['forward', 'left', 'back', 'right'].map(G.K).join('')}で移動可能</span></div>
+      <div class="bs-sub">${opts.sub || '加護を1つ選べ'}　<span class="bs-keys">クリック：選択 ／ ホイール：切替 → Enter：決定${opts.reroll ? ` ／ ${G.K('reload')}：リロール` : ''} ／ 選択中も${['forward', 'left', 'back', 'right'].map(G.K).join('')}で移動可能</span></div>
       <div class="bs-cards" data-n="${n}"${n > 4 ? ` data-rows="2" style="--cols:${Math.ceil(n / 2)}"` : ''}>${cards}</div>
       <div class="bs-actions">${opts.reroll ? `<button class="btn" ${opts.reroll.afford ? '' : 'disabled'} id="bs-reroll">🎲 リロール（${opts.reroll.free > 0 ? `無料 残り${opts.reroll.free}` : `${U.fmt(opts.reroll.cost)}🪙`}）</button>` : ''}</div>
       ${UI.peekBtn()}
@@ -1666,7 +1666,7 @@
         <div class="stat-box"><div class="sv">🩸 ${U.fmt(Math.round(r.dmgTaken || 0))}</div><div class="sl">受けたダメージ</div></div>
         <div class="stat-box"><div class="sv">🪔 ${P.revives || 0}</div><div class="sl">残った灯火</div></div>
       </div>
-      ${o.unlock ? `<div class="vic-unlock">🔓 ${o.unlock} が解放されました</div>` : ''}
+      ${o.unlock ? `<div class="vic-unlock">🔓 ${o.unlock} を解放</div>` : ''}
       <div style="font-size:13px;color:var(--dim)">${o.first ? '<b style="color:var(--gold2)">🏆 初クリア！</b>' : ''}</div>
       ${G.Meta ? G.Meta.resultHTML() : ''}
       <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">

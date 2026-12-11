@@ -758,11 +758,11 @@
     const s = best.s, def = G.SKILL_BY_ID[s.id]; if (!def) return;
     const T = st.left, own = G.player.skills.find((k, i) => i > 0 && k && k.id === s.id);
     if (best.claim) {
-      G.ui.showInteract({ key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>試練は越えた。台に残った刻石から一つ選べる（一人一つ・早い者勝ち）。${own ? '（覚えている技：得ると Lv+1）' : ''}</small>`, action: '選ぶ' });
+      G.ui.showInteract({ key: 'ordealc' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>台に残った刻石から1つ選択（1人1つ・早い者勝ち）${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
       if (I.hit('interact')) confirmClaim(s);
       return;
     }
-    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>選ぶと試練が始まる：囲いの中で魔物の群れを ${T}秒以内に全て倒すと、このスキルを得る。${own ? '（覚えている技：得ると Lv+1）' : ''}</small>`, action: '選ぶ' });
+    G.ui.showInteract({ key: 'ordeal' + s.id, icon: def.icon, name: def.name, rc: G.ui.R(def.rarity), cat: `試練の祠 — スキル（${RN(def.rarity)}）`, desc: `${def.desc}<br><small>試練：囲いの中の敵を${T}秒以内に全て倒すとこのスキルを入手${own ? '・習得済み：入手で Lv+1' : ''}</small>`, action: '選ぶ' });
     if (I.hit('interact')) confirm(s);
   };
   function confirm(s) {
@@ -770,8 +770,8 @@
     if (!st || st.phase !== 'idle' || GM.state !== 'playing') return;
     G.ui.showInteract(null);
     const N = foeCount(st);
-    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）を選ぶ。<br>鐘が鳴ると祠の帳が囲いを閉ざし、魔物の群れが三度現れる。帳の外からは攻撃が届かない。<b>${st.left}秒</b>の内に全て倒すと、この技を刻んだ石が台に現れる。<br>倒しきれなければ技は失われ、祠は閉ざされる。`, [
-      { icon: '🔔', label: '試練を受ける', sub: `制限時間 ${st.left}秒・魔物 ${N}体`, onPick: () => SH.request(s.i) },
+    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）<br>帳が囲いを閉ざし、敵の群れが3回現れます。帳の外からの攻撃は届きません。<b>${st.left}秒</b>以内に全て倒すとこのスキルの刻石が台に現れます。<br>倒しきれなければスキルは失われ、祠は閉ざされます。`, [
+      { icon: '🔔', label: '試練を受ける', sub: `制限時間 ${st.left}秒・敵 ${N}体`, onPick: () => SH.request(s.i) },
       { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
     ]);
   }
@@ -779,8 +779,8 @@
     const st = SH.st, def = G.SKILL_BY_ID[s.id], GM = G.game;
     if (!st || st.phase !== 'won' || GM.state !== 'playing') return;
     G.ui.showInteract(null);
-    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）を選ぶ。<br>選べるのは一人一つ。選び直しはできない。`, [
-      { icon: def.icon, label: 'この刻石を選ぶ', sub: '先に仲間が選んでいたら、選べない', onPick: () => SH.claim(s.i) },
+    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）<br>選べるのは1人1つ。選び直しはできません。`, [
+      { icon: def.icon, label: 'この刻石を選ぶ', sub: '仲間が先に選んだ場合は選べない', onPick: () => SH.claim(s.i) },
       { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
     ]);
   }
@@ -879,7 +879,7 @@
     setFence(st, Math.max(f.k, 0.35)); veilMat().uniforms.uK.value = ss(0, 1, f.k);
     if (G.sfx.ordeal) G.sfx.ordeal('veil', st.spot.C);
     for (const r of f.runs) for (const q of r.pts) if (Math.random() < 0.18) G.fx.smoke(V(q.x, q.f + 0.15, q.z), 1, 0.5, 0x8a7458, 0.4, 0.8);
-    if (!st.inMe) G.ui.toastSmall('🔔 帳の外 — 外からの攻撃は届かない。帳は外から入れる');
+    if (!st.inMe) G.ui.toastSmall('🔔 帳の外 — 外からの攻撃は無効・外から入れる');
   }
   // a phase entered (on every screen)
   // (st.quiet: come into the area after it was over - put as it stands, no bell, no banner, no veil)
@@ -909,11 +909,11 @@
       // others to choose from: placeWon)
       const as = st.as || {};
       placeWon(st);
-      if (quiet) { if (!as[me] && st.phase === 'won') G.ui.toastSmall('🔔 試練の祠：台に残った刻石から一つ選べる'); }
+      if (quiet) { if (!as[me] && st.phase === 'won') G.ui.toastSmall('🔔 試練の祠：台に残った刻石から1つ選べる'); }
       else if (!st.resumeWon) {
-        G.ui.banner('試練を越えた', as[me] ? '— 台の刻石を手に取れ —' : '— 台に残った刻石から一つ選べ —');
+        G.ui.banner('試練を越えた', as[me] ? '— 台の刻石を手に取れ —' : '— 台に残った刻石から1つ選べ —');
         if (G.sfx.ordeal) G.sfx.ordeal('win', st.spot.S);
-        if (!as[me]) G.ui.toast('🔔 台に残った刻石から一つ選べる — 一人一つ、早い者勝ち', 'good');
+        if (!as[me]) G.ui.toast('🔔 台に残った刻石から1つ選べる — 1人1つ・早い者勝ち', 'good');
       }
       const GM2 = G.game; if (GM2.run && SH.role() !== 'guest' && as[me]) GM2.run.ordeal = { a: st.n, s: 'won', k: as[me], o: st.offers.slice() };
     } else if (ph === 'lost') {
@@ -1080,7 +1080,7 @@
     // (a guest asks for what the host has: the stand's skills, where the trial is)
     if (SH.role() === 'guest' && !st.offers && !st.asked) { st.asked = true; if (SH.net) SH.net({ t: 'osq', a: st.n }); }
     if (st.phase === 'idle' && st.offers) showStones(st);
-    if (!st.seen && st.phase === 'idle' && GM.state === 'playing') { st.seen = true; setTimeout(() => { if (SH.st === st && st.phase === 'idle') G.ui.toast('🔔 このエリアには試練の祠がある — 琥珀の煙の柱の下（羅針盤の 🔔）', 'good'); }, 2600); }
+    if (!st.seen && st.phase === 'idle' && GM.state === 'playing') { st.seen = true; setTimeout(() => { if (SH.st === st && st.phase === 'idle') G.ui.toast('🔔 このエリアに試練の祠あり — 琥珀の煙の柱の下・羅針盤の 🔔', 'good'); }, 2600); }
     // (a run resumed in the middle of this area: what it remembers, put back after the area was built)
     if (GM.run && GM.run.ordeal !== st._rec && st.phase === 'idle') remembered(st);
     if (st.resumeWon && !st.mine && st.phase === 'won' && !st._rw) { st._rw = true; st.phase = 'resume'; enter(st, 'won'); }
@@ -1221,7 +1221,7 @@
     const now = performance.now(); if (hud._t && now - hud._t < 90) return; hud._t = now;
     const T = SH.timeFor(st.n), left = st.phase === 'call' ? T : st.left, sec = Math.ceil(left);
     const tt = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-    const sub = st.phase === 'call' ? `魔物が来る — ${Math.max(0, SH.CALL + 0.7 - st.t).toFixed(1)}秒` : `第${Math.max(1, st.wave)}波 / ${st.waves || 3} ・ 残り <b>${st.alive}</b>体`;
+    const sub = st.phase === 'call' ? `敵が来る — ${Math.max(0, SH.CALL + 0.7 - st.t).toFixed(1)}秒` : `第${Math.max(1, st.wave)}波 / ${st.waves || 3} ・ 残り <b>${st.alive}</b>体`;
     const el = hud.children;
     if (el[1].textContent !== tt) el[1].textContent = tt;
     el[2].firstChild.style.width = (clamp(left / T, 0, 1) * 100).toFixed(1) + '%';

@@ -182,7 +182,7 @@
   AQ.pre = function (now) {
     const GM = G.game;
     if (AQ._cal) { calPre(); return; }
-    if (ses.toast && eligible(GM)) { const q = ses.toast; ses.toast = null; try { G.ui.toast(`画質を『${JP[q]}』に設定しました（設定で変えられます）`); } catch (e) { /* no HUD */ } }
+    if (ses.toast && eligible(GM)) { const q = ses.toast; ses.toast = null; try { G.ui.toast(`画質を『${JP[q]}』に設定しました。設定で変更できます`); } catch (e) { /* no HUD */ } }
     const a = mark();
     if (!a || (a.st !== 'wait' && a.st !== 'rev')) { ses.frame = false; return; }
     if (!ours(a)) { done('hand'); ses.frame = false; return; }

@@ -21,12 +21,12 @@
     { id: 'haste', name: '疾風', icon: '💨', col: 0x80ffb0, desc: '自分と周囲の仲間の移動速度を上げる。' },
     { id: 'leech', name: '吸魂', icon: '🩸', col: 0xc01030, desc: '攻撃を当てると少し回復する。' },
     { id: 'gravity', name: '重力', icon: '🧲', col: 0x9060ff, desc: '定期的にプレイヤーを引き寄せる。' },
-    { id: 'mirror', name: '鏡面', icon: '🪞', col: 0xd0e8ff, desc: '7〜10秒ごとに青く光る。光っている間（約2秒）に銃で撃つと、一部が自分に跳ね返る。' },
+    { id: 'mirror', name: '鏡面', icon: '🪞', col: 0xd0e8ff, desc: '7〜10秒ごとに約2秒青く光る。光っている間に銃で撃つと、ダメージの一部が自分に跳ね返る。' },
     { id: 'splitter', name: '分裂', icon: '🧬', col: 0xa0e040, desc: '倒されると小さな分身を2体生む。' },
     { id: 'frenzy', name: '狂乱', icon: '😈', col: 0xff3030, desc: 'HPが40%を切ると速く、攻撃間隔も短くなる。' },
     { id: 'nullify', name: '無効化', icon: '🚫', col: 0xb0b0b0, desc: '状態異常・属性とスタンを一切受けない。' },
     { id: 'hardshell', name: '硬殻', icon: '🐚', col: 0xc8b89a, desc: '最大HPの60%にあたる硬いシールドを纏っている。' },
-    { id: 'ironface', name: '鉄面', icon: '⛓️', col: 0x8a8c90, desc: '防御ダウンと防御無視が、半分しか効かない。' }, // (combat.js C.defK)
+    { id: 'ironface', name: '鉄面', icon: '⛓️', col: 0x8a8c90, desc: '防御ダウンと防御無視が半分しか効かない。' }, // (combat.js C.defK)
   ];
   // the one-character chip each shows on the HP bar (enemies.js)
   const CHIP = { blink: '瞬', warden: '守', volatile: '爆', undying: '不', haste: '疾', leech: '吸', gravity: '重', mirror: '鏡', splitter: '分', frenzy: '狂', nullify: '無', hardshell: '硬', ironface: '鉄' };
@@ -86,7 +86,7 @@
       } else if (e.mirT <= 0 && e.hasLOS !== false && !P.dead && P.pos.distanceTo(e.pos) < 40) {
         e.mirT = U.rand(7, 10); e.mirWarn = 0.8;
         G.fx.ring(e.pos.clone().setY(e.pos.y + 0.1), 2.4, 0xd0e8ff, 0.8); G.fx.flash(e.centerPos(), 0xd0e8ff, 45, 0.5, 9); G.sfx.magic(e.pos, 'holy');
-        if (!P.mirTip) { P.mirTip = true; G.ui.toastSmall && G.ui.toastSmall('🪞 鏡面 — 青く光っている間に撃つと、ダメージが跳ね返る'); }
+        if (!P.mirTip) { P.mirTip = true; G.ui.toastSmall && G.ui.toastSmall('🪞 鏡面 — 青く光っている間に撃つとダメージが跳ね返る'); }
       }
     }
     if (m.haste) for (const o of G.enemies.inRadius(e.pos, 8)) if (!o.boss) o.hasteT = 0.5;
@@ -211,7 +211,7 @@
   // ---------------------------------------------------------------- anomalies
   D.ANOMS = [
     { id: 'darkness', name: '暗黒', icon: '🌑', desc: '光が奪われる。手元の灯りだけが頼り。' },
-    { id: 'meteor', name: '隕石雨', icon: '☄️', desc: '頭上から火球が降り注ぐ。落ちる所に赤い円が出る。' },
+    { id: 'meteor', name: '隕石雨', icon: '☄️', desc: '頭上から火球が降り注ぐ。落下地点に赤い円が出る。' },
     { id: 'stalker', name: '追跡者', icon: '👁️‍🗨️', desc: 'しばらくすると倒せない追跡者が現れ、ゆっくり追ってくる。エリアを片付けると消える。' },
     { id: 'miasma', name: '瘴気', icon: '☁️', desc: '毒の霧が漂い、プレイヤーに寄ってくる。中にいるとHPが削れる。' },
   ];
@@ -335,7 +335,7 @@
   // ---------------------------------------------------------------- pacts
   D.offerPact = function (after) {
     GM.offerBuffs(false, {
-      filter: (b) => b.cat === 'pact', title: 'ABYSSAL PACT', sub: '深淵は代償を求める — 誓いを一つ結べ（必須・報酬付き）', noReroll: true,
+      filter: (b) => b.cat === 'pact', title: 'ABYSSAL PACT', sub: '深淵は代償を求める — 誓いを一つ結べ　|　必須・報酬付き', noReroll: true,
       onPicked: (b) => { if (b.id === 'pact_merciless') { P.revives++; G.ui.toast('🪔 魂の灯火が一つ灯った', 'good'); } },
       after,
     });
@@ -345,6 +345,6 @@
   D.CODEX = [
     { id: 'mut_pileres', name: '衝撃耐性 Ⅰ〜Ⅲ', icon: '🪨', rarity: 'epic', desc: 'パイルドライバーの衝撃を受け流す。Ⅰ: -30% / Ⅱ: -55% / Ⅲ: -75%。', cat: '耐性' },
     ...D.MUTS.map((m) => ({ id: 'mut_' + m.id, name: '変異: ' + m.name, icon: m.icon, rarity: 'epic', desc: m.desc, cat: '変異' })),
-    ...D.ANOMS.map((a) => ({ id: 'anom_' + a.id, name: '異変: ' + a.name, icon: a.icon, rarity: 'legendary', desc: a.desc + '\n（深層の戦闘エリアで発生することがある）', cat: '異変' })),
+    ...D.ANOMS.map((a) => ({ id: 'anom_' + a.id, name: '異変: ' + a.name, icon: a.icon, rarity: 'legendary', desc: a.desc + '\n深層の戦闘エリアで発生することがある。', cat: '異変' })),
   ];
 })();

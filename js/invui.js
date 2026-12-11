@@ -25,7 +25,7 @@
   // in the hall of descent (lobby.js) nothing is thrown away: the kit is dealt again there, and what lay on the floor would only be left behind
   const noDrop = () => !!(G.Lobby && G.Lobby.active);
   // the tab shown: 'inv' (持ち物), 'stat' (能力値), 'boon' (加護)
-  const TABS = [['inv', '持ち物', 'INVENTORY'], ['stat', '能力値', 'STATUS'], ['boon', '加護', 'BOONS']];
+  const TABS = [['inv', 'インベントリ', 'INVENTORY'], ['stat', '能力値', 'STATUS'], ['boon', '加護', 'BOONS']];
   let TAB = 'inv';
   UIV.tab = () => TAB;
 
@@ -406,10 +406,10 @@
   function socket(w, i, sl) {
     const id = w.atts && w.atts[sl], a = id && G.ATT_BY_ID[id], S = G.ATT_SLOTS[sl];
     // a weapon with an element of its own: its 属性コア slot is closed
-    if (sl === 'core' && !a && G.ownEl(w)) { const E = G.Elem.BY[w.el || w.def.el]; return `<div class="iv-as iv-lock" data-as="${i}:${sl}" data-why="${E.name}属性を持つ武器なので、属性コアは付けられない" style="--rc:${E.col}"><span class="iv-asl">${E.icon}</span>${attTxt(S, E.name + '属性', 'no')}</div>`; }
-    if (!a && !canTake(w, sl)) return `<div class="iv-as iv-none" data-as="${i}:${sl}" data-why="この武器に付けられる物は無い"><span class="iv-asl">${S.icon}</span>${attTxt(S, '付かない', 'no')}</div>`;
+    if (sl === 'core' && !a && G.ownEl(w)) { const E = G.Elem.BY[w.el || w.def.el]; return `<div class="iv-as iv-lock" data-as="${i}:${sl}" data-why="${E.name}属性の武器には属性コアを装着できない" style="--rc:${E.col}"><span class="iv-asl">${E.icon}</span>${attTxt(S, E.name + '属性', 'no')}</div>`; }
+    if (!a && !canTake(w, sl)) return `<div class="iv-as iv-none" data-as="${i}:${sl}" data-why="装着できるアタッチメントなし"><span class="iv-asl">${S.icon}</span>${attTxt(S, '装着不可', 'no')}</div>`;
     const want = !a && wantsOne(w, sl);
-    return `<div class="iv-as${a ? ' on' : ''}${want ? ' iv-fitslot' : ''}" data-as="${i}:${sl}"${a ? '' : ` data-why="${want ? '持ち物に付けられる物がある' : '空き'}"`} style="--rc:${a ? R(a.rarity) : '#3a332a'}">${a ? `<div class="iv-it t-att" data-uid="0" data-where="as:${i}:${sl}" style="--rc:${R(a.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic">${a.icon}</span>${attTxt(S, U.esc(a.name), '', a.name.length)}</div>` : `<span class="iv-asl">${S.icon}</span>${attTxt(S, want ? '持ち物にあり' : '空き', want ? 'fit' : 'emp')}`}</div>`;
+    return `<div class="iv-as${a ? ' on' : ''}${want ? ' iv-fitslot' : ''}" data-as="${i}:${sl}"${a ? '' : ` data-why="${want ? '装着できるアタッチメントあり' : '空き'}"`} style="--rc:${a ? R(a.rarity) : '#3a332a'}">${a ? `<div class="iv-it t-att" data-uid="0" data-where="as:${i}:${sl}" style="--rc:${R(a.rarity)};position:relative;width:100%;height:100%"><span class="iv-ic">${a.icon}</span>${attTxt(S, U.esc(a.name), '', a.name.length)}</div>` : `<span class="iv-asl">${S.icon}</span>${attTxt(S, want ? 'インベントリにあり' : '空き', want ? 'fit' : 'emp')}`}</div>`;
   }
   const sockets = (w, i) => Object.keys(G.ATT_SLOTS).map((sl) => socket(w, i, sl)).join('');
   // the hover card of a socket: the part in it (its name, grade, what it does), else the socket and why it is empty - with the parts
@@ -423,7 +423,7 @@
     if (sEl.classList.contains('iv-fitslot')) {
       const A = G.ATT_BY_ID, seen = new Set(), list = [...P.bag.items, ...(IV.openCont ? IV.openCont.items : [])];
       for (const q of list) { const qa = q.type === 'att' && A[q.id]; if (qa && qa.slot === sl && G.attOk(qa, w) && !seen.has(qa.id)) { seen.add(qa.id); out += `<div class="ivt-r">${qa.icon} <b style="color:${R(qa.rarity)}">${U.esc(qa.name)}</b></div>`; } }
-      out += '<div class="ivt-v">この枠へドラッグして付ける</div>';
+      out += '<div class="ivt-v">この枠へドラッグして装着</div>';
     }
     return out;
   }
@@ -438,7 +438,7 @@
     const pv = (k, d, a) => (MB ? '' : `<div class="iv-wpv">${G.StatusUI.preview(k, d, a)}</div>`);
     const out = [0, 1].map((i) => {
       const w = guns[i];
-      if (!w) return `<div class="iv-wbox empty" data-wslot="${i}"><div class="iv-wh"><kbd>${G.K('w' + (i + 1))}</kbd><span class="wnm"><b class="dim">武器スロット：空き</b></span></div></div>`;
+      if (!w) return `<div class="iv-wbox empty" data-wslot="${i}"><div class="iv-wh"><kbd>${G.K('w' + (i + 1))}</kbd><span class="wnm"><b class="dim">武器枠：空き</b></span></div></div>`;
       const dps = Math.round(W.gunDps(w)); // (same number as the status screen: 与ダメ included)
       return `<div class="iv-wbox${isSel('w:' + i, 0) ? ' iv-sel' : ''}" data-wslot="${i}" style="--rc:${R(w.def.rarity)}"><div class="iv-wh"><kbd>${G.K('w' + (i + 1))}</kbd><span class="wnm"><b style="color:${R(w.def.rarity)}">${U.esc(w.def.name)}${G.Elem.badge(w, 'in')}</b><small>${U.esc(w.def.cat || '')}</small></span><span class="wdps"><b>${dps}</b><small>DPS</small></span></div>${pv('gun', w.def, w.atts)}${MB ? '' : `${attCount(w)}<div class="iv-asg">${sockets(w, i)}</div>`}</div>`;
     });
@@ -631,7 +631,7 @@
       setAttr(s, 'data-kf', KF);
       // the bag's title line: the filter, the count, the sort (looting: the parts and the 拾わない list come here, as the right side is the other's)
       const sortB = UIV.viewOnly ? '' : `<button class="iv-sort btn" id="iv-sort" title="種類 → レアリティ順に並べて左上へ詰める">${SORT_SVG}${MB ? '整理' : '自動整理'}</button>`;
-      const bagHd = MB ? '' : loot ? '<div class="iv-hd"><span class="jp">持ち物</span></div>' : HD('INVENTORY', '持ち物');
+      const bagHd = MB ? '' : loot ? '<div class="iv-hd"><span class="jp">インベントリ</span></div>' : HD('INVENTORY', 'インベントリ');
       const side = MB || loot ? `${partsBox(true)}${UIV.viewOnly ? '' : npBox(true)}` : '';
       patch(sec.invh, `${bagHd}${kindBar()}${side}<span class="iv-cnt">${MB ? `<em class="iv-vt">💰<b>${U.fmt(valTotal)}</b></em>` : `<b>${P.bag.items.length}</b> 個`}</span>${sortB}`);
       patch(sec.bag, gridEl(P.bag, 'bag'));
@@ -680,9 +680,9 @@
   // the keys that turn the tabs (Q back, E on; looting, E closes, so Q alone goes round)
   const tabKey = (k) => (k < 0 ? 'Q' : IV.openCont && G.BIND.interact.includes('KeyE') ? 'Q' : 'E');
   function footHTML(loot) {
-    if (UIV.viewOnly) return `<span><b>確認のみ</b>ここでは移動・使用・装備はできない</span><span><b>${G.K('status')}</b>・<b>Esc</b>　<button class="btn small" id="iv-peekback">↩ 選択画面に戻る</button></span>`;
+    if (UIV.viewOnly) return `<span><b>確認のみ</b>移動・使用・装備は不可</span><span><b>${G.K('status')}</b>・<b>Esc</b>　<button class="btn small" id="iv-peekback">↩ 選択画面に戻る</button></span>`;
     const L = [['ドラッグ', '移動・入れ替え'], ['R', '回転'], ['ダブルクリック', loot ? '反対側へ・使う' : '使う・装備'], ['Shift+なぞる', '反対側へ'], ['右クリック', 'メニュー・今後は拾わない']];
-    if (!noDrop()) L.push(['置けない所へ', '捨てる']);
+    if (!noDrop()) L.push(['枠の外へ', '捨てる']);
     L.push([loot ? `${G.K('interact')}・Esc` : `${G.K('status')}・Esc`, '閉じる']);
     return L.map(([k, v]) => `<span><b>${k}</b>${v}</span>`).join('');
   }
@@ -712,8 +712,8 @@
     let cmp = '';
     if (it.type === 'armor') {
       const worn = P.equip[d.slot];
-      if (worn && worn !== it) { const wd = IV.def(worn), df = IV.diffText(it, worn); cmp = `<div class="ivc-cmp">着けている <b style="color:${R(wd.rarity)}">${U.esc(wd.name)}</b> と比べて　${df ? df.replace(/([+-][\d.]+%?)/g, (m) => `<b class="${m[0] === '+' ? 'up' : 'dn'}">${m}</b>`) : '差はほとんどない'}</div>`; }
-      else if (!worn) cmp = `<div class="ivc-cmp">${(G.ARMOR_SLOT_BY_ID[d.slot] || {}).name || ''}は空いている</div>`;
+      if (worn && worn !== it) { const wd = IV.def(worn), df = IV.diffText(it, worn); cmp = `<div class="ivc-cmp">装備中の <b style="color:${R(wd.rarity)}">${U.esc(wd.name)}</b> と比較　${df ? df.replace(/([+-][\d.]+%?)/g, (m) => `<b class="${m[0] === '+' ? 'up' : 'dn'}">${m}</b>`) : '差はほとんどない'}</div>`; }
+      else if (!worn) cmp = `<div class="ivc-cmp">${(G.ARMOR_SLOT_BY_ID[d.slot] || {}).name || ''}は空き</div>`;
     }
     const big = it.type === 'gun';
     return (cardHtml = `<div class="ivc${big ? ' gun' : ''}" style="--rc:${R(d.rarity)}"><div class="ivc-h"><div class="ivc-ic">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</div><div class="ivc-t"><b class="ivc-nm">${U.esc(d.name)}</b><span class="ivc-sub"><i>${G.RARITY[d.rarity] ? G.RARITY[d.rarity].name : ''}</i>${KIND_NAME(it, d)}${it.n > 1 ? `　×${it.n}` : ''}</span></div></div><div class="ivc-b">${UIV.describe(it, true)}</div>${cmp}</div>`);
@@ -741,8 +741,8 @@
   }
   function partTip(r) {
     const PT = G.Parts, d = G.PART_BY_ID[PT.id(r)], n = PT.count(r);
-    return `<div class="ivt-h" style="color:${R(r)}">${d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${G.RARITY[r].name} · 武器の部品（枠を取らない）${n ? ` · ×${n}` : ''}</div><div class="ivt-d">${U.esc(d.desc)}</div>`
-      + `<div class="ivt-r">${n >= PT.NEED ? `<b style="color:${R(r)}">${PT.NEED}つ揃っている</b> — 作業台で使える` : `作業台で使うには あと <b>${PT.NEED - n}</b> 個`}</div><div class="ivt-v">売値 ${U.fmt(IV.value(IV.make('part', d.id, 1)))}🪙／1個${UIV.viewOnly || noDrop() ? '' : '　クリックでメニュー（捨てる）・ドラッグで外へ捨てる'}</div>`;
+    return `<div class="ivt-h" style="color:${R(r)}">${d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${G.RARITY[r].name} · 武器の部品 · 枠を取らない${n ? ` · ×${n}` : ''}</div><div class="ivt-d">${U.esc(d.desc)}</div>`
+      + `<div class="ivt-r">${n >= PT.NEED ? `<b style="color:${R(r)}">${PT.NEED}つ揃っている</b> — 作業台で使える` : `作業台で使うには あと <b>${PT.NEED - n}</b> 個`}</div><div class="ivt-v">売値 ${U.fmt(IV.value(IV.make('part', d.id, 1)))}🪙／1個${UIV.viewOnly || noDrop() ? '' : '　クリックでメニュー・外へドラッグで捨てる'}</div>`;
   }
   // throw parts on the ground / put them in what is being looted
   function partOut(r, k, into) {
@@ -824,7 +824,7 @@
     let moved = 0;
     for (const it of C.items.slice()) { hand(it); IV.remove(C, it); const left = IV.stow(P, it); if (left > 0) { it.n = left; it.rot = false; IV.put(C, it); } else moved++; }
     G.sfx.ui(moved ? 'select' : 'deny');
-    if (C.items.length) G.ui.toastSmall('🎒 入りきらない物が残った');
+    if (C.items.length) G.ui.toastSmall('🎒 入りきらないアイテムが残った');
     render();
   }
 
@@ -956,7 +956,7 @@
         e.preventDefault(); closeMenu(); hideTip();
         const w = G.weapons.gunSlots()[+el.dataset.wslot]; if (!w) return;
         const drop = () => { if (P.weapons.includes(w) && GM.dropGun(w)) { G.sfx.ui('click'); G.ui.toastSmall(`🗑️ ${w.def.name} を捨てた`); } else G.sfx.ui('deny'); render(); };
-        const opts = [['📥 インベントリにしまう', () => { if (P.weapons.includes(w) && GM.stowGun(w)) { G.sfx.ui('click'); G.ui.toastSmall(`🎒 ${w.def.name} をしまった`); } else { G.sfx.ui('deny'); G.ui.toastSmall('🎒 インベントリに空きがない'); } render(); }]];
+        const opts = [['📥 インベントリへ', () => { if (P.weapons.includes(w) && GM.stowGun(w)) { G.sfx.ui('click'); G.ui.toastSmall(`🎒 ${w.def.name} をインベントリへ`); } else { G.sfx.ui('deny'); G.ui.toastSmall('🎒 インベントリに空きがない'); } render(); }]];
         if (noDrop()) { popMenu(opts, e); return; }
         holdDrop(e, () => popMenu(opts.concat([['🗑️ 捨てる', drop]]), e), drop);
         return;
@@ -964,9 +964,9 @@
       if (e.button === 2 && kind === 'm' && !onPart) {
         e.preventDefault(); closeMenu(); hideTip();
         const m = P.melee; if (!m) return;
-        if (m.id === (G.BARE_MELEE || 'fists')) { G.sfx.ui('deny'); G.ui.toastSmall('素手はしまえない'); return; }
-        const drop = () => { if (P.melee === m && GM.dropMelee()) { G.sfx.ui('click'); G.ui.toastSmall(`🗑️ ${m.def.name} を捨てた（素手になった）`); } else { G.sfx.ui('deny'); G.ui.toastSmall('素手は捨てられない'); } render(); };
-        const opts = [['📥 インベントリにしまう', () => { if (P.melee === m && GM.stowMelee()) { G.sfx.ui('click'); G.ui.toastSmall(`🎒 ${m.def.name} をしまった（素手になった）`); } else { G.sfx.ui('deny'); G.ui.toastSmall('🎒 インベントリに空きがない'); } render(); }]];
+        if (m.id === (G.BARE_MELEE || 'fists')) { G.sfx.ui('deny'); G.ui.toastSmall('素手は外せない'); return; }
+        const drop = () => { if (P.melee === m && GM.dropMelee()) { G.sfx.ui('click'); G.ui.toastSmall(`🗑️ ${m.def.name} を捨てた`); } else { G.sfx.ui('deny'); G.ui.toastSmall('素手は捨てられない'); } render(); };
+        const opts = [['📥 インベントリへ', () => { if (P.melee === m && GM.stowMelee()) { G.sfx.ui('click'); G.ui.toastSmall(`🎒 ${m.def.name} をインベントリへ`); } else { G.sfx.ui('deny'); G.ui.toastSmall('🎒 インベントリに空きがない'); } render(); }]];
         if (noDrop()) { popMenu(opts, e); return; }
         holdDrop(e, () => popMenu(opts.concat([['🗑️ 捨てる', drop]]), e), drop);
         return;
@@ -1010,7 +1010,7 @@
   }
   function mend(f, it, piece) {
     const d = G.ARMOR_BY_ID[piece.id], gain = IV.useKit(P, it, f.from, piece);
-    if (gain < 0) { G.sfx.ui('deny'); G.ui.toastSmall(`🛠️ ${d.name} は傷んでいない（耐久は最大）`); }
+    if (gain < 0) { G.sfx.ui('deny'); G.ui.toastSmall(`🛠️ ${d.name} の耐久は最大`); }
     else G.ui.toastSmall(`🛠️ ${d.name} の耐久を +${Math.round(gain)} 修復した（${Math.ceil(IV.durOf(piece))} / ${IV.durMax(piece)}）`);
     render();
   }
@@ -1022,7 +1022,7 @@
     if (IV.isArm(it)) { if (GM.equipArm(it, f.from)) G.sfx.mech('switch'); else G.sfx.ui('deny'); render(); return; }
     if (it.type === 'att' && isMine(f.from)) { equipAtt(it); return; }
     if (!isMine(f.from)) { quickMove(f); return; }
-    if (isRepair(it)) { const w = worstWorn(); if (w) mend(f, it, w); else { G.sfx.ui('deny'); G.ui.toastSmall('🛠️ 修復が必要な防具は装備していない（インベントリの防具にもドラッグで使える）'); } return; }
+    if (isRepair(it)) { const w = worstWorn(); if (w) mend(f, it, w); else { G.sfx.ui('deny'); G.ui.toastSmall('🛠️ 修復が必要な防具を装備していない'); } return; }
     if (IV.isChisel(it)) { G.sfx.ui('deny'); G.ui.toastSmall('⚒️ 格を上げたい武器へドラッグして使う'); return; }
     if (usable(it)) { UIV.close(); G.abilities.useItemId(it.id); return; }
     if (IV.openCont) quickMove(f);
@@ -1057,8 +1057,8 @@
   function equipAtt(it, gun) {
     const a = G.ATT_BY_ID[it.id], guns = armsAll().filter((w) => G.attOk(a, w));
     const w = gun || (guns.includes(P.weapon) ? P.weapon : guns[0]);
-    if (!w) { G.sfx.ui('deny'); G.ui.toastSmall('付けられる武器がない'); return false; }
-    if (!GM.moveAtt(it.id, 'stash', w)) { G.sfx.ui('deny'); G.ui.toastSmall('この武器には付けられない'); return false; }
+    if (!w) { G.sfx.ui('deny'); G.ui.toastSmall('装着できる武器がない'); return false; }
+    if (!GM.moveAtt(it.id, 'stash', w)) { G.sfx.ui('deny'); G.ui.toastSmall('この武器には装着できない'); return false; }
     G.sfx.mech('magIn'); render(); return true;
   }
   function unequipAtt(as) {
@@ -1177,8 +1177,8 @@
   // a bag tool in hand: one line beside the cursor on where it goes (or that there is nothing to use it on)
   function kitGuide(it) {
     const n = root.querySelectorAll('.iv-glow').length, g = document.createElement('div'); g.className = 'iv-kitguide';
-    if (IV.isChisel(it)) g.innerHTML = n ? '<span>⚒️ 光っている武器へ落とすと<b>格が一つ上がる</b></span>' : '<span>⚒️ 格を上げられる武器がない</span>';
-    else g.innerHTML = n ? `<span>🛠️ 光っている防具へ落とすと<b>耐久+${IV.kitPower(it)}</b></span>` : '<span>🛠️ 傷んでいる防具がない</span>';
+    if (IV.isChisel(it)) g.innerHTML = n ? '<span>⚒️ 光る武器へドラッグで<b>格が1つ上がる</b></span>' : '<span>⚒️ 格を上げられる武器がない</span>';
+    else g.innerHTML = n ? `<span>🛠️ 光る防具へドラッグで<b>耐久+${IV.kitPower(it)}</b></span>` : '<span>🛠️ 傷んでいる防具がない</span>';
     if (!n) g.classList.add('no');
     document.body.appendChild(g); return g;
   }
@@ -1299,8 +1299,8 @@
     if (it && !stillThere(f)) { G.sfx.ui('deny'); render(); return; }
     // guns / skills onto each other
     if (f.melee) {
-      if (t && t.grid && t.key === 'bag') { const m = P.melee; if (GM.stowMelee()) { G.sfx.ui('click'); G.ui.toastSmall(`🎒 ${m.def.name} をしまった（素手になった）`); } else { G.sfx.ui('deny'); G.ui.toastSmall('🎒 インベントリに空きがない'); } render(); return; }
-      if (t && t.ground) { const m = P.melee; if (m && GM.dropMelee()) { G.sfx.ui('click'); G.ui.toastSmall(`🗑️ ${m.def.name} を捨てた（素手になった）`); } else { G.sfx.ui('deny'); G.ui.toastSmall('素手は捨てられない'); } }
+      if (t && t.grid && t.key === 'bag') { const m = P.melee; if (GM.stowMelee()) { G.sfx.ui('click'); G.ui.toastSmall(`🎒 ${m.def.name} をインベントリへ`); } else { G.sfx.ui('deny'); G.ui.toastSmall('🎒 インベントリに空きがない'); } render(); return; }
+      if (t && t.ground) { const m = P.melee; if (m && GM.dropMelee()) { G.sfx.ui('click'); G.ui.toastSmall(`🗑️ ${m.def.name} を捨てた`); } else { G.sfx.ui('deny'); G.ui.toastSmall('素手は捨てられない'); } }
       render(); return;
     }
     if (f.wslot !== undefined && t && t.ground) {
@@ -1310,7 +1310,7 @@
     }
     if (f.wslot !== undefined && t && t.grid && t.key === 'bag') {
       const w = G.weapons.gunSlots()[f.wslot];
-      if (w && GM.stowGun(w)) { G.sfx.ui('click'); G.ui.toastSmall(`🎒 ${w.def.name} をしまった`); } else { G.sfx.ui('deny'); G.ui.toastSmall('🎒 インベントリに空きがない'); }
+      if (w && GM.stowGun(w)) { G.sfx.ui('click'); G.ui.toastSmall(`🎒 ${w.def.name} をインベントリへ`); } else { G.sfx.ui('deny'); G.ui.toastSmall('🎒 インベントリに空きがない'); }
       render(); return;
     }
     if (f.wslot !== undefined) { if (t && t.wslot !== undefined && t.wslot !== f.wslot) swapGuns(); render(); return; }
@@ -1332,7 +1332,7 @@
     // a part dropped anywhere on a gun's box (even on the wrong little socket) goes into the socket it belongs to
     if (t.as && t.as[0] !== 'm' && it.type === 'att' && G.ATT_BY_ID[it.id] && !(f.as && f.as.w === G.weapons.gunSlots()[+t.as.split(':')[0]])) t = { wslot: +t.as.split(':')[0] };
     if (t.melee && it.type === 'att') t = { as: 'm:core' }; // (a part dropped on the melee weapon's box goes to its core socket)
-    if (t.melee) { if (it.type === 'melee' && GM.equipArm(it, f.from)) G.sfx.mech('switch'); else { G.sfx.ui('deny'); if (it.type !== 'melee') G.ui.toastSmall('そこには近接武器しか持てない'); } render(); return; }
+    if (t.melee) { if (it.type === 'melee' && GM.equipArm(it, f.from)) G.sfx.mech('switch'); else { G.sfx.ui('deny'); if (it.type !== 'melee') G.ui.toastSmall('その枠は近接武器専用'); } render(); return; }
     if (t.wslot !== undefined) {
       const w = G.weapons.gunSlots()[t.wslot];
       if (it.type === 'gun') { if (GM.equipArm(it, f.from, w)) G.sfx.mech('switch'); else G.sfx.ui('deny'); render(); return; }
@@ -1344,9 +1344,9 @@
     if (t.as) {
       const [wi, sl] = t.as.split(':'), w = slotW(wi);
       const a = it.type === 'att' && G.ATT_BY_ID[it.id];
-      if (!a || !w) { G.sfx.ui('deny'); G.ui.toastSmall('そこにはアタッチメントしか付けられない'); }
-      else if (a.slot !== sl) { G.sfx.ui('deny'); G.ui.toastSmall(`${a.name} は ${G.ATT_SLOTS[a.slot].icon}${G.ATT_SLOTS[a.slot].name} スロット用`); }
-      else if (!G.attOk(a, w)) { G.sfx.ui('deny'); G.ui.toastSmall(a.slot === 'core' && G.ownEl(w) ? 'この武器は自分の属性を持っているので、属性コアは付けられない' : 'この武器には付けられない'); }
+      if (!a || !w) { G.sfx.ui('deny'); G.ui.toastSmall('その枠はアタッチメント専用'); }
+      else if (a.slot !== sl) { G.sfx.ui('deny'); G.ui.toastSmall(`${a.name} は ${G.ATT_SLOTS[a.slot].icon}${G.ATT_SLOTS[a.slot].name} 枠用`); }
+      else if (!G.attOk(a, w)) { G.sfx.ui('deny'); G.ui.toastSmall(a.slot === 'core' && G.ownEl(w) ? '属性を持つ武器には属性コアを装着できない' : 'この武器には装着できない'); }
       else if (f.as) { if (f.as.w !== w && GM.moveAtt(it.id, f.as.w, w)) G.sfx.mech('magIn'); }
       else if (isMine(f.from)) { equipAtt(it, w); return; }
       else {
@@ -1369,7 +1369,7 @@
     }
     if (t.grid) {
       const c = contOf(t.key);
-      if (c.accept && !c.accept(it)) { G.sfx.ui('deny'); G.ui.toastSmall(`その枠には${c.name}しか入らない`); render(); return; }
+      if (c.accept && !c.accept(it)) { G.sfx.ui('deny'); G.ui.toastSmall(`その枠は${c.name}専用`); render(); return; }
       if (IV.fitsAt(c, it, t.cx, t.cy, rot, c === f.from ? it : null)) {
         if (f.eq) IV.unworn(P, f.eq); else if (c !== f.from) IV.remove(f.from, it);
         it.x = t.cx; it.y = t.cy; it.rot = rot;
@@ -1433,7 +1433,7 @@
     if (isMine(f.from) && IV.isChisel(it) && G.Parts) for (const a of G.Parts.arms()) if (!G.Parts.chiselWhy(a)) opts.push([`⚒️ 格を上げる：${a.where} ${a.def.name}`, () => chiselOn(f, it, a)]);
     if (isMine(f.from) && isRepair(it)) { const w = worstWorn(), wd = w && G.ARMOR_BY_ID[w.id]; if (w) opts.push([`🛠️ 最も傷んだ防具を修復：${wd.name} ${Math.ceil(IV.durOf(w))}/${IV.durMax(w)}`, () => mend(f, it, w)]); }
     if (it.type === 'armor' && !f.eq) opts.push(['🛡️ 装備する', () => { IV.equip(P, it, f.from); render(); }]);
-    if (IV.isArm(it)) opts.push([`${it.type === 'gun' ? '🔫' : '🗡️'} 装備する${it.type === 'gun' && P.weapons.length >= P.stats.weaponSlots ? '（持っている銃と入れ替え）' : it.type === 'melee' && P.melee && P.melee.id !== (G.BARE_MELEE || 'fists') ? '（今の近接武器と入れ替え）' : ''}`, () => { if (GM.equipArm(it, f.from)) G.sfx.mech('switch'); else G.sfx.ui('deny'); render(); }]);
+    if (IV.isArm(it)) opts.push([`${it.type === 'gun' ? '🔫' : '🗡️'} 装備する${it.type === 'gun' && P.weapons.length >= P.stats.weaponSlots ? ' — 持っている銃と入れ替え' : it.type === 'melee' && P.melee && P.melee.id !== (G.BARE_MELEE || 'fists') ? ' — 今の近接武器と入れ替え' : ''}`, () => { if (GM.equipArm(it, f.from)) G.sfx.mech('switch'); else G.sfx.ui('deny'); render(); }]);
     if (f.eq) opts.push(['📥 外す', () => { IV.unequip(P, f.eq); render(); }]);
     if (f.eq) opts.push(lockOpt(f.eq));
     if (IV.openCont && !f.eq) opts.push([isMine(f.from) ? '📤 箱へ移す' : '📥 インベントリへ', () => quickMove(f)]);
@@ -1454,7 +1454,7 @@
   function npBox(strip) {
     const L = IV.noPickList(); if (!L.length) { npOpen = false; return ''; }
     const rows = npOpen ? `<div class="iv-npl">${L.map(([t, id]) => { const d = IV.def({ type: t, id }); return `<div class="iv-npr" style="--rc:${R(d.rarity)}"><span class="iv-npi">${t === 'armor' ? G.armorIcon(d) : d.icon}</span><b>${U.esc(d.name)}</b><button data-npx="${U.esc(t + ':' + id)}" title="拾うようにする">外す</button></div>`; }).join('')}</div>` : '';
-    return `<div class="iv-npbox${strip ? ' strip' : ''}"><button class="iv-npt${npOpen ? ' on' : ''}" data-npt="1"><b class="iv-npm">${NP_SVG}</b>${strip ? '' : '<span>拾わない物</span>'}<em>${L.length}</em>${strip ? '' : `<i>${npOpen ? 'たたむ' : 'ひらく'}</i>`}</button>${rows}</div>`;
+    return `<div class="iv-npbox${strip ? ' strip' : ''}"><button class="iv-npt${npOpen ? ' on' : ''}" data-npt="1"><b class="iv-npm">${NP_SVG}</b>${strip ? '' : '<span>拾わないアイテム</span>'}<em>${L.length}</em>${strip ? '' : `<i>${npOpen ? 'たたむ' : 'ひらく'}</i>`}</button>${rows}</div>`;
   }
   function wireNp(s) {
     const t = s.querySelector('[data-npt]'); if (t) t.onclick = () => { npOpen = !npOpen; G.sfx.ui('click'); render(); };
@@ -1506,7 +1506,7 @@
       return G.StatusUI.gunTip(w) + `<div class="ivt-v">ダブルクリック／武器枠へドラッグで装備　売値 ${U.fmt(IV.value(it))}🪙</div>`;
     }
     const rar = G.RARITY[d.rarity];
-    let out = body ? '' : `<div class="ivt-h" style="color:${R(d.rarity)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${rar ? rar.name : ''} · ${{ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品（常時効果）' : d.kit ? (d.data.chisel ? '道具（武器へドラッグして使う）' : '補修具（防具へドラッグして使う）') : '消耗品', armor: '防具', valuable: '金品（売却専用）', att: 'アタッチメント', part: `武器の部品（取ると部品の欄へ・枠を取らない）`, melee: `近接武器（${d.cat}）` }[it.type]}${it.n > 1 ? ` · ×${it.n}` : ''}</div>`;
+    let out = body ? '' : `<div class="ivt-h" style="color:${R(d.rarity)}">${it.type === 'armor' ? G.armorIcon(d) : d.icon} ${U.esc(d.name)}</div><div class="ivt-s">${rar ? rar.name : ''} · ${{ item: d.cat === 'grenade' ? '投擲物' : d.passive ? '所持品 · 常時効果' : d.kit ? (d.data.chisel ? '道具 · 武器へドラッグで使用' : '補修具 · 防具へドラッグで使用') : '消耗品', armor: '防具', valuable: '金品 · 売却専用', att: 'アタッチメント', part: `武器の部品 · 枠を取らない`, melee: `近接武器（${d.cat}）` }[it.type]}${it.n > 1 ? ` · ×${it.n}` : ''}</div>`;
     { const tg = G.Elem.itemTag(it), core = it.gun && it.gun.atts && it.gun.atts.core && G.ATT_BY_ID[it.gun.atts.core];
       if (tg) out += `<div class="ivt-r">${G.Elem.chip(tg)} <span style="color:var(--dim)">${core && !d.el ? `${core.icon} ${U.esc(core.name)}を装着中` : it.type === 'item' ? '当たった敵に付く' : it.type === 'att' && d.slot === 'core' ? '装着した武器の攻撃に付く' : it.type === 'att' ? '状態異常と一緒に付く' : '攻撃に付く'}</span></div>`; }
     if (it.type === 'armor') {
@@ -1523,7 +1523,7 @@
       if (body && (it.ench || []).length) out += '<div class="ivc-sec">エンチャント</div>';
       for (const e of it.ench || []) out += `<div class="ivt-en">✦ ${G.enchantText(e)}</div>`;
       if (!body) { const f = IV.durFrac(it); out += `<div class="ivt-r">🔧 耐久 <b style="color:${durCol(f)}">${Math.ceil(IV.durOf(it))} / ${IV.durMax(it)}</b>（${Math.round(f * 100)}%）${it.rr ? `　✦ リロール ${it.rr}回` : ''}</div>`; }
-      if (it.broken) out += '<div class="ivt-brk">⚠ 壊れている：直すまで、防御力・エンチャント・固定効果が働かない</div>';
+      if (it.broken) out += '<div class="ivt-brk">⚠ 破損：修理するまで防御力・エンチャント・固定効果なし</div>';
     } else {
       out += `<div class="ivt-d">${U.esc(d.desc || '')}</div>`;
       // (a weapon's own description is one line of character: what its trait does is told here, with the numbers)

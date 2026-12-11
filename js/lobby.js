@@ -83,8 +83,8 @@
   const KINDS = ['plain', 'armored', 'weak'];
   const KIND = {
     plain: { name: 'ふつう', desc: '体と頭だけの的' },
-    armored: { name: '装甲つき', desc: '正面の装甲（正面からの攻撃を軽減）とシールド' },
-    weak: { name: '弱点つき', desc: '胸に光る弱点（頭と同じ大きなダメージ）' },
+    armored: { name: '装甲つき', desc: '正面からの攻撃を軽減する装甲・シールド' },
+    weak: { name: '弱点つき', desc: '胸に光る弱点・頭と同じダメージ倍率' },
   };
   const POWERS = [1, 7, 14, 21];
   const DUMMY_BASE = 100; // (the hp of an ordinary foe of the first area before the depth's growth: between a skeleton and a beetle)
@@ -375,7 +375,7 @@
     if (b.sig === sig) return; b.sig = sig;
     plate(b);
     text(b, `的：${KIND[range.kind].name}　強さ：エリア ${range.power} 相当（${R.label()}）`, b.c.width / 2, b.c.height * 0.38, 54, '#f0d890', 900);
-    text(b, `体力 ${U.fmt(hp)}${range.kind === 'armored' ? `　シールド ${U.fmt(Math.round(hp * ARMOR_SHIELD))}` : ''}　—　${KIND[range.kind].desc}`, b.c.width / 2, b.c.height * 0.74, 34, '#d8c8a8', 700);
+    text(b, `HP ${U.fmt(hp)}${range.kind === 'armored' ? `　シールド ${U.fmt(Math.round(hp * ARMOR_SHIELD))}` : ''}　—　${KIND[range.kind].desc}`, b.c.width / 2, b.c.height * 0.74, 34, '#d8c8a8', 700);
     b.tex.needsUpdate = true;
   }
 
@@ -596,8 +596,8 @@
         const n = Math.min(7, Math.floor(k * 8));
         if (n > lift.notch && lift.t < LIFT_T) { lift.notch = n; liftSnd('tick', n); }
         if (lift.t >= LIFT_T) { lift.notch = 0; liftSnd('full'); L.descend(); }
-      } else { lift.t = 0; G.ui.holdRing(0, null, { center: '…', label: typeof ok === 'string' ? ok : '出発を待っている' }); }
-    } else if (on && lift.hold) G.ui.holdRing(0, null, { center: '↩', label: '一度降りると、また数える' });
+      } else { lift.t = 0; G.ui.holdRing(0, null, { center: '…', label: typeof ok === 'string' ? ok : '出発待ち' }); }
+    } else if (on && lift.hold) G.ui.holdRing(0, null, { center: '↩', label: '降りるとカウントをリセット' });
     if (lift.notch && !lift.going && lift.t === 0) { lift.notch = 0; liftSnd('back'); }
     if (lift.going) { k = 1; lift.notch = 0; }
     const r = G.world.lobbyRefs.ring; if (r) { const n = r.geometry.index ? r.geometry.index.count : 0; r.geometry.setDrawRange(0, Math.floor(n * k / 6) * 6); }
@@ -654,23 +654,23 @@
       use: () => L.stele.open(),
     },
     armory: {
-      info: () => { const c = G.Classes && G.Classes.of(P().cls); return { cat: c ? `今のクラス：${c.icon} ${c.name}` : '', desc: 'クラスを選ぶと、その場で体と持ち物がそのクラスの初期装備に変わる。', action: '開く' }; },
+      info: () => { const c = G.Classes && G.Classes.of(P().cls); return { cat: c ? `今のクラス：${c.icon} ${c.name}` : '', desc: 'クラスを変更する', action: '開く' }; },
       use: () => openUI(armory),
     },
     merit: {
-      info: () => ({ cat: '功績', desc: '功績で、次の出発を強くする。', action: '開く' }),
+      info: () => ({ cat: '功績', desc: '次の出発を強化', action: '開く' }),
       use: () => openUI(() => G.Meta.openTable(closeUI)),
     },
     codex: {
-      info: () => ({ cat: '図鑑と記録', desc: '出会った物の図鑑と、これまでの記録。', action: '読む' }),
+      info: () => ({ cat: '図鑑と記録', desc: '', action: '読む' }),
       use: () => openUI(() => G.codex.open(closeUI)),
     },
     training: {
-      info: () => ({ icon: L.ICON && L.ICON.guide ? `<i class="gd-ic">${L.ICON.guide}</i>` : undefined, cat: '手引き', desc: '案内をもう一度受ける。操作とランの流れを見直す。', action: '読む' }),
+      info: () => ({ icon: L.ICON && L.ICON.guide ? `<i class="gd-ic">${L.ICON.guide}</i>` : undefined, cat: '手引き', desc: '操作とランの流れを見直す', action: '読む' }),
       use: () => openUI(() => G.Guide.menu(closeUI)),
     },
     bell: {
-      info: () => ({ cat: 'フレンド', desc: 'フレンドの所へ行く・呼ぶ。名前もここで変える。', action: '鳴らす' }),
+      info: () => ({ cat: 'フレンド', desc: 'フレンドの所へ移動・呼び出し・名前の変更', action: '鳴らす' }),
       use: () => { if (L.hooks.bell) return L.hooks.bell(); openUI(bellMenu); },
     },
     lever_kind: {
@@ -680,14 +680,14 @@
     },
     lever_power: {
       name: '的の強さのレバー', icon: '💪',
-      info: () => { const n = POWERS[(POWERS.indexOf(range.power) + 1) % POWERS.length]; return { cat: `今：エリア ${range.power} 相当（体力 ${U.fmt(L.dummyHp(range.power))}）`, desc: `${G.Run.label()}の、その深さの敵と同じ体力。難易度の碑で難易度を変えると、合わせて変わる。`, action: `エリア ${n} 相当にする`, k: range.power + G.Run.key() }; },
+      info: () => { const n = POWERS[(POWERS.indexOf(range.power) + 1) % POWERS.length]; return { cat: `今：エリア ${range.power} 相当（HP ${U.fmt(L.dummyHp(range.power))}）`, desc: `${G.Run.label()}のその深さの敵と同じHP。難易度に合わせて変わる。`, action: `エリア ${n} 相当にする`, k: range.power + G.Run.key() }; },
       use: () => { pull('power'); L.setRange({ power: POWERS[(POWERS.indexOf(range.power) + 1) % POWERS.length] }); },
     },
   };
   // the firing range as one screen (both levers' settings at once; also what the list's 'range' opens)
   ST.range = {
     name: '試し撃ちの場', icon: '🎯',
-    info: () => ({ cat: `的：${KIND[range.kind].name}／エリア ${range.power} 相当`, desc: '的の種類と強さを選ぶ。', action: '選ぶ' }),
+    info: () => ({ cat: `的：${KIND[range.kind].name}／エリア ${range.power} 相当`, desc: '', action: '選ぶ' }),
     use: () => openUI(rangeMenu),
   };
   L.RANGE = { KINDS, KIND, POWERS }; // (the hall's screen of it: js/hallui.js)
@@ -696,14 +696,14 @@
   L.loaned = false;
   ST.rack = {
     name: '武器棚', icon: '🗄️',
-    info: () => ({ cat: L.loaned ? '棚の装備で試している' : '図鑑の装備を試す', desc: '図鑑に載った武器・アタッチメント・スキル・秘伝を付けて試す。昇降機で降りると、クラスの初期装備に戻る。', action: '開く', k: L.loaned ? 1 : 0 }),
+    info: () => ({ cat: L.loaned ? '棚の装備で試している' : '図鑑の装備を試す', desc: '降下時にクラスの初期装備に戻る', action: '開く', k: L.loaned ? 1 : 0 }),
     use: () => openUI(() => { if (G.Armory) G.Armory.open(closeUI); else closeUI(); }),
   };
   function rangeMenu() {
     if (G.HallUI) return G.HallUI.range(closeUI);
     const kinds = KINDS.map((k) => ({ icon: k === range.kind ? '▶' : '🎯', label: `的：${KIND[k].name}`, sub: KIND[k].desc, onPick: () => { pull(); L.setRange({ kind: k }); rangeMenu(); } }));
-    const pows = POWERS.map((n) => ({ icon: n === range.power ? '▶' : '💪', label: `強さ：エリア ${n} 相当`, sub: `体力 ${U.fmt(L.dummyHp(n))}（${G.Run.label()}）`, onPick: () => { pull(); L.setRange({ power: n }); rangeMenu(); } }));
-    G.ui.choice('🎯 試し撃ちの場', '東の壁の先の射撃場の的。入口のレバーでも変えられる。', kinds.concat(pows), closeUI);
+    const pows = POWERS.map((n) => ({ icon: n === range.power ? '▶' : '💪', label: `強さ：エリア ${n} 相当`, sub: `HP ${U.fmt(L.dummyHp(n))}（${G.Run.label()}）`, onPick: () => { pull(); L.setRange({ power: n }); rangeMenu(); } }));
+    G.ui.choice('🎯 試し撃ちの場', '', kinds.concat(pows), closeUI);
   }
   function pull() { if (G.sfx.mech) G.sfx.mech('boltBack', 0, 0.9); else G.sfx.ui('click'); }
   L.STATIONS = ST;
@@ -757,7 +757,7 @@
     const meta = G.Meta && G.Meta.openClass;
     const tabs = meta && G.HallUI ? G.HallUI.benchTabs((id, c) => (id === 'tree' ? G.Meta.openClass(c, closeUI, { tabs }) : armory(c))) : null;
     const ex = meta && !tabs ? { label: 'クラスの強化', onClick: (c) => G.Meta.openClass(c, armory) } : null;
-    G.Classes.select((id) => { L.setClass(id); closeUI(); const c = G.Classes.of(id); G.ui.toast(`${c.icon} ${c.name}の装備に替えた`, 'good'); }, closeUI, { look: 'solid', goText: 'にする', extra: ex, tabs, cur: typeof cur === 'string' ? cur : null });
+    G.Classes.select((id) => { L.setClass(id); closeUI(); const c = G.Classes.of(id); G.ui.toast(`${c.icon} ${c.name}の初期装備に変更`, 'good'); }, closeUI, { look: 'solid', goText: 'にする', extra: ex, tabs, cur: typeof cur === 'string' ? cur : null });
   }
   function bellMenu() {
     G.ui.choice('🔔 フレンドの鐘', '鐘は鳴らない。', [{ icon: '↩', label: '戻る', onPick: closeUI }], closeUI);
@@ -928,7 +928,7 @@
     Pl.spawnAt(w);
     G.weapons.equip(true); G.weapons.hidden(false);
     gm.areaCleared = true; gm.areaDamage = 0; gm.areaStartT = gm.time; gm.areaKills = 0; if (gm.enrageReset) gm.enrageReset();
-    gm.objective = { icon: '⬇️', text: () => (resumeN ? `昇降機に ${LIFT_T} 秒乗ると、続きから降下 — ${resumeText()}（新しく始めるなら、石碑で難易度を選ぶ）` : `昇降機に ${LIFT_T} 秒乗ると降下 — ${G.Run.label()}`), done: true };
+    gm.objective = { icon: '⬇️', text: () => (resumeN ? `昇降機に ${LIFT_T} 秒乗ると続きから降下 — ${resumeText()}・新規は難易度の碑で選択` : `昇降機に ${LIFT_T} 秒乗ると降下 — ${G.Run.label()}`), done: true };
     gm.waves = null; gm.shop = null; if (gm.clearMarkers) gm.clearMarkers(); gm.mimic = null; gm.mimicT = -1; gm.ambushReward = false; gm.areaMods = { hp: 1, dmg: 1 };
     G.ui.showHud(true); G.ui.bossBar(null);
     G.ui.setArea('降下口', AREA_SUB);

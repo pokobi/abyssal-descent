@@ -113,7 +113,7 @@
       return;
     }
     const S = GM.search && GM.search.it === it ? GM.search : null, A = K.interact, dur = A.dur;
-    G.ui.showInteract({ key: 'gim-' + g.kind + (S ? 's' : ''), icon: K.icon, name: K.name, rc: K.rc, cat: `${A.verb} — ${dur.toFixed(1)}秒`, desc: S ? A.doing + ' 視点を大きく外したり離れると最初からやり直し' : K.desc, action: S ? A.doing : A.verb });
+    G.ui.showInteract({ key: 'gim-' + g.kind + (S ? 's' : ''), icon: K.icon, name: K.name, rc: K.rc, cat: `${A.verb} — ${dur.toFixed(1)}秒`, desc: S ? A.doing + ' 視点を外すか離れるとやり直し' : K.desc, action: S ? A.doing : A.verb });
     if (I.hit('interact') && !S) GM.startSearch(it, it.pos, A.dur, K.icon, () => Gm.trigger(g, { by: 'use' }), A.doing);
   };
 

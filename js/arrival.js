@@ -242,7 +242,7 @@
     const g = GM(); if (!g.run || g.run.arrOut) return;
     g.run.arrOut = 1;
     AR.go();
-    if (!quiet && !warned) G.ui.toastSmall('⚔️ ここから先は、敵に見つかる');
+    if (!quiet && !warned) G.ui.toastSmall('⚔️ ここから先は敵に見つかる');
     warned = true;
     if (AR.hooks.onOut) AR.hooks.onOut();
   }
@@ -317,10 +317,10 @@
       // back just inside the doorway, never out into the fight without what was to be done)
       if (!AR.inside(P.pos)) { if (hold) keepIn(R, P); else stepOut(false); }
       else {
-        if (!greeted && run.arrHi !== 1) { greeted = true; run.arrHi = 1; setTimeout(() => { if (AR.mine()) G.ui.toastSmall('🛗 昇降機の間 — ここにいる間は、敵に見つからない'); }, 1800); }
+        if (!greeted && run.arrHi !== 1) { greeted = true; run.arrHi = 1; setTimeout(() => { if (AR.mine()) G.ui.toastSmall('🛗 昇降機の間 — 敵に見つからない'); }, 1800); }
         if (hold) touchVeil(R, P, hold);
         // a step from the doorway: what lies past it
-        else if (!warned && P.pos.z < R.zF + 1.0) { warned = true; G.ui.toastSmall('⚔️ ここから先は、敵に見つかる'); }
+        else if (!warned && P.pos.z < R.zF + 1.0) { warned = true; G.ui.toastSmall('⚔️ ここから先は敵に見つかる'); }
       }
     }
     if (AR.mine()) scrub(P);
@@ -399,7 +399,7 @@
       if (I.pressed[c]) { tried = true; delete I.pressed[c]; }
       if (I.keys[c]) { saved.keys[c] = true; I.keys[c] = false; }
     }
-    if (tried && performance.now() > refuseT) { refuseT = performance.now() + 1800; G.ui.toastSmall('🛗 昇降機の間では、武器を構えられない'); }
+    if (tried && performance.now() > refuseT) { refuseT = performance.now() + 1800; G.ui.toastSmall('🛗 昇降機の間では武器を構えられない'); }
     return saved;
   };
   AR.unmask = function (saved) {

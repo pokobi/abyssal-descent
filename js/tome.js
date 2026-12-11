@@ -415,7 +415,7 @@
     const t = best.t, C = CLS(), c = C.of(G.player.cls);
     if (t.ghost) { G.ui.showInteract({ key: 'tomeg' + t.owner, icon: '📜', name: `${t.name || '仲間'} の秘伝の書`, rc: '#b8a07a', cat: '拾えるのは本人だけ', desc: '', action: null }); return; }
     const tier = C.perksOf(G.player).length;
-    G.ui.showInteract({ key: 'tome' + tier, icon: '📜', name: '秘伝の書', rc: c.col, cat: `秘伝 ${C.TIER[Math.min(1, tier)]} — ${c.icon} ${c.name}`, desc: '封を解き、二つの秘伝から一つを選ぶ。', action: '拾う' });
+    G.ui.showInteract({ key: 'tome' + tier, icon: '📜', name: '秘伝の書', rc: c.col, cat: `秘伝 ${C.TIER[Math.min(1, tier)]} — ${c.icon} ${c.name}`, desc: '2つの秘伝から1つを選択', action: '拾う' });
     if (I.hit('interact')) TM.pick(t);
   };
   // read: the scroll in the hands ({ t, at: seconds since picked, shown: the choice is up, picked: a perk was taken })
@@ -522,7 +522,7 @@
     nagT = now;
     const t = nearest(), P = G.player, d = t ? Math.round(Math.hypot(t.pos.x - P.pos.x, t.pos.z - P.pos.z)) : 0;
     if (!nagEl) { nagEl = document.createElement('div'); nagEl.id = 'tome-nag'; document.body.appendChild(nagEl); }
-    nagEl.innerHTML = `<b>📜 秘伝の書を拾っていない</b><small>書を拾って秘伝を選ぶまで、門は通れない${t ? `（${d}m 先・📜 の印）` : ''}</small>`;
+    nagEl.innerHTML = `<b>📜 秘伝の書を拾っていない</b><small>秘伝を選ぶまで門は通れない${t ? `（${d}m 先・📜 の印）` : ''}</small>`;
     nagEl.classList.remove('on'); void nagEl.offsetWidth; nagEl.classList.add('on');
     clearTimeout(nagEl._t); nagEl._t = setTimeout(() => nagEl.classList.remove('on'), 2800);
     if (G.sfx.tome) G.sfx.tome('nag'); else G.sfx.ui('error');
@@ -585,7 +585,7 @@
     if (!show) { if (markEl) markEl.style.display = 'none'; return; }
     if (!markEl) { markEl = document.createElement('div'); markEl.id = 'tome-marks'; (G.ui.el.hud || document.body).appendChild(markEl); }
     markEl.style.display = '';
-    if (!TM.announced) { TM.announced = true; G.ui.toast('📜 秘伝の書が落ちている — 拾うと秘伝を一つ選べる', 'good'); }
+    if (!TM.announced) { TM.announced = true; G.ui.toast('📜 秘伝の書が落ちている — 拾うと秘伝を1つ選べる', 'good'); }
     const W = window.innerWidth, Hh = window.innerHeight, v = new V3(), cam = G.camera, list = own(), nag = performance.now() < nagUntil;
     list.forEach((t, i) => {
       let el = markEl.children[i];

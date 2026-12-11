@@ -54,42 +54,42 @@
   G.PLAYER_BASE = BASE;
   // what each stat does (the tooltip on its name in the status / inventory screens)
   G.STAT_DESC = {
-    elMastery: '属性反応の強さ。爆轟・漏電などのダメージと、沸騰・熱融の倍率が上がる。値が大きいほど伸びはゆるやかになる（100で爆轟・漏電などのダメージ+50%、沸騰・熱融の倍率+0.15）。',
-    elRes_fire: '炎属性の攻撃から受けるダメージを減らす（最大70%）。',
-    elRes_water: '水属性の攻撃から受けるダメージを減らす（最大70%）。',
-    elRes_ice: '氷属性の攻撃から受けるダメージを減らす（最大70%）。',
-    elRes_volt: '雷属性の攻撃から受けるダメージを減らす（最大70%）。',
-    elRes_wind: '風属性の攻撃から受けるダメージを減らす（最大70%）。',
-    elRes_earth: '地属性の攻撃から受けるダメージを減らす（最大70%）。',
-    elDmg_fire: '炎属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
-    elDmg_water: '水属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
-    elDmg_ice: '氷属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
-    elDmg_volt: '雷属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
-    elDmg_wind: '風属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
-    elDmg_earth: '地属性の攻撃で与えるダメージが増える（属性反応のダメージは増えない）。',
+    elMastery: '属性反応の強さ。爆轟・漏電などのダメージと沸騰・熱融の倍率が上がる。値が大きいほど伸びは緩やか（100で爆轟・漏電などのダメージ+50%・沸騰・熱融の倍率+0.15）。',
+    elRes_fire: '炎属性の被ダメを減らす（最大70%）。',
+    elRes_water: '水属性の被ダメを減らす（最大70%）。',
+    elRes_ice: '氷属性の被ダメを減らす（最大70%）。',
+    elRes_volt: '雷属性の被ダメを減らす（最大70%）。',
+    elRes_wind: '風属性の被ダメを減らす（最大70%）。',
+    elRes_earth: '地属性の被ダメを減らす（最大70%）。',
+    elDmg_fire: '炎属性の与ダメが増える。属性反応のダメージは対象外。',
+    elDmg_water: '水属性の与ダメが増える。属性反応のダメージは対象外。',
+    elDmg_ice: '氷属性の与ダメが増える。属性反応のダメージは対象外。',
+    elDmg_volt: '雷属性の与ダメが増える。属性反応のダメージは対象外。',
+    elDmg_wind: '風属性の与ダメが増える。属性反応のダメージは対象外。',
+    elDmg_earth: '地属性の与ダメが増える。属性反応のダメージは対象外。',
     maxHp: 'HPの上限。',
-    armor: '受けるダメージを割合で減らす（最大85%）。',
-    dmg: '与えるダメージ全体が増える（銃・近接・スキル・爆発）。',
-    fireRate: '銃の連射の速さ。近接武器の連撃の間隔にも半分だけ効く。',
-    reloadSpeed: 'リロードの速さ。',
-    critChance: '会心が出る確率。会心のダメージ数字には「!!」が付く。',
-    critMul: '会心が出たときのダメージ倍率。',
+    armor: '被ダメを割合で減らす（最大85%）。',
+    dmg: '銃・近接・スキル・爆発の与ダメが増える。',
+    fireRate: '銃の連射速度。近接武器の連撃間隔にも半分だけ効く。',
+    reloadSpeed: 'リロード速度。',
+    critChance: '会心の発生率。',
+    critMul: '会心時のダメージ倍率。',
     headMul: 'ヘッドショットのダメージ倍率への上乗せ。',
-    moveSpeed: '移動の速さ。防具と、手に持つ武器の重さで変わる。',
+    moveSpeed: '移動速度。装備が重いほど低下する。',
     hpRegen: '毎秒回復するHP。',
-    flaskTime: '薬瓶を1回飲むのにかかる時間の増減。マイナスほど早く飲める。',
-    cdr: 'スキルのクールタイムを短くする（最大60%。アルティメットには半分だけ効く）。',
-    coinMul: '手に入るコインが増える。',
-    skillDmg: 'スキルとアルティメットのダメージが増える。',
-    explosionDmg: '爆発のダメージが増える（投擲物・爆発する弾・スキルの爆発）。',
-    defense: '防具の防御力。受けるダメージが ×100÷(100＋防御力) になる。',
-    weight: '防具の重さ。重いほど移動が遅くなる（布の防具は重さ0）。',
-    shieldDmg: '敵のシールドに与えるダメージが増える。',
-    defIgnore: '敵の防御を無視する割合。防御ダウンと合わせて100%まで。100%で敵へのダメージが2倍。',
-    defIgnoreGun: '銃の攻撃だけにかかる防御無視。防御ダウンと合わせて100%まで。100%で敵へのダメージが2倍。',
-    maxJumps: '空中も含めて続けて跳べる回数。',
+    flaskTime: '薬瓶を1回飲む時間の増減。マイナスほど速い。',
+    cdr: 'スキルのクールタイムを短縮（最大60%）。アルティメットには半分だけ効く。',
+    coinMul: 'コインの入手量が増える。',
+    skillDmg: 'スキル・アルティメットの与ダメが増える。',
+    explosionDmg: '投擲物・爆発する弾・スキルの爆発の与ダメが増える。',
+    defense: '防具の防御力。被ダメが ×100÷(100＋防御力) になる。',
+    weight: '防具の重さ。重いほど移動速度が低下する。布の防具は重さ0。',
+    shieldDmg: '敵のシールドへの与ダメが増える。',
+    defIgnore: '敵の防御を無視する割合。防御ダウンと合わせて最大100%。100%で与ダメ2倍。',
+    defIgnoreGun: '銃の攻撃だけにかかる防御無視。防御ダウンと合わせて最大100%。100%で与ダメ2倍。',
+    maxJumps: '空中を含めて連続でジャンプできる回数。',
     grappleRange: 'グラップルが届く距離。',
-    luck: 'レアリティの高い物が出やすくなる。',
+    luck: 'レアリティの高いアイテムが出やすくなる。',
   };
   G.statTip = (k) => { const n = G.STAT_NAMES[k], d = G.STAT_DESC[k]; return n && d ? `data-tip="${('<b>' + n[0] + ' ' + n[1] + '</b><br>' + d).replace(/"/g, '&quot;')}"` : ''; };
   G.STAT_NAMES = {
@@ -332,7 +332,7 @@
       const pocket = it.cat === 'grenade' || it.passive ? null : G.ITEM_SLOTS.find((S) => this.slotItems(S.id).includes(id));
       if (pocket && !this.slotItems(pocket.id).includes(this.isel[pocket.id])) this.isel[pocket.id] = id;
       if (G.game.state === 'playing' || G.game.state === 'modal') {
-        G.ui.itemCard(it, it.cat === 'grenade' ? `[${G.K('grenade')} で構え→クリックで投擲・長押しで選択]` : it.passive ? '[常時：持っているだけで自動発動]' : it.kit ? (it.data.chisel ? '[インベントリで武器へドラッグして格上げ]' : '[インベントリで防具へドラッグして修復]') : pocket ? `[${G.K('item' + (G.ITEM_SLOTS.indexOf(pocket) + 1))} で使用・長押しで選択]` : '[インベントリから使用（消耗品枠が満杯）]');
+        G.ui.itemCard(it, it.cat === 'grenade' ? `[${G.K('grenade')} で構え→クリックで投擲・長押しで選択]` : it.passive ? '[常時発動]' : it.kit ? (it.data.chisel ? '[インベントリで武器へドラッグして格上げ]' : '[インベントリで防具へドラッグして修復]') : pocket ? `[${G.K('item' + (G.ITEM_SLOTS.indexOf(pocket) + 1))} で使用・長押しで選択]` : '[インベントリから使用・消耗品枠が満杯]');
       }
       G.ui.refreshItems && G.ui.refreshItems();
       return true;
@@ -753,10 +753,10 @@
         if (l && l[0] > 0 && id) {
           if (this.healGauge && this.healGauge.id === id) this.healGauge = null;
           // (the flask: a draught is taken from it only when it takes effect, js/flask.js - put down before that, it is as full as it was)
-          if (fl) cut.push(`${G.Flask.icon()} ${G.Flask.NAME}を中断（飲まずにしまった）`);
-          else if (kt) cut.push(`${G.Medkit.icon()} ${G.Medkit.NAME}を中断（使わずにしまった）`);
+          if (fl) cut.push(`${G.Flask.icon()} ${G.Flask.NAME}を中断`);
+          else if (kt) cut.push(`${G.Medkit.icon()} ${G.Medkit.NAME}を中断`);
           else { if (G.Inv && G.Inv.give) G.Inv.give(this, 'item', id, 1); if (G.ui.refreshItems) G.ui.refreshItems(); }
-          if (it) cut.push(`${it.icon} ${it.name}を中断（使わずに戻した）`);
+          if (it) cut.push(`${it.icon} ${it.name}を中断`);
         }
       }
       if (keep !== 'grenade' && G.GrenHold && G.GrenHold.active && G.GrenHold.active()) G.GrenHold.putAway(true);
@@ -1275,7 +1275,7 @@
         G.combat.untemp('ult_phoenix');
         this.hp = this.stats.maxHp * (this.phoenixFull ? 1 : 0.5); this.invulnT = 2;
         G.combat.explode(this.chestPos(), 8, G.combat.scale(260) * (this.phoenixFull ? 2 : 1), { src: 'skill', ult: true, sk: 'ult_phoenix', color: 0xff8030 });
-        G.ui.toast('🐦 鳳凰転生 — 炎の中から蘇った！', 'good');
+        G.ui.toast('🐦 鳳凰転生 — 炎の中から復活！', 'good');
         return;
       }
       // fairy bottle
@@ -1295,7 +1295,7 @@
         this.phoenixUsed = true;
         this.hp = this.stats.maxHp; this.invulnT = 2;
         G.combat.explode(this.chestPos(), 12, G.combat.scale(400), { src: 'skill', color: 0xff8030 });
-        G.ui.toast('🐦 不死鳥の炎で蘇った！', 'good');
+        G.ui.toast('🐦 不死鳥の炎で復活！', 'good');
         return;
       }
       this.hp = 0;

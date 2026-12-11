@@ -38,13 +38,13 @@
   const MELEE = () => G.MELEE.filter((m) => !m.legacy);
   // why a part does not go on a weapon ('' when it does): the attachment's own rule (data_weapons.js G.attOk), in words
   AR.why = function (a, w) {
-    if (!a || !w) return '付けられない';
+    if (!a || !w) return '装着不可';
     const d = w.def || w;
-    if (d.kind === 'melee') return a.slot !== 'core' ? '近接武器には付かない' : d.id === (G.BARE_MELEE || 'fists') ? '素手には付かない' : (w.el || d.el) ? '属性を持つ武器には付かない' : '';
-    if (a.slot === 'core' && (w.el || d.el)) return '属性を持つ武器には付かない';
-    if (a.slot === 'mag' && G.heatGun && G.heatGun(d)) return '弾倉の無い武器';
-    if (!a.compat(d)) return 'この武器には付かない';
-    return G.attOk(a, w) ? '' : 'この武器には付かない';
+    if (d.kind === 'melee') return a.slot !== 'core' ? '近接武器には装着不可' : d.id === (G.BARE_MELEE || 'fists') ? '素手には装着不可' : (w.el || d.el) ? '属性を持つ武器には装着不可' : '';
+    if (a.slot === 'core' && (w.el || d.el)) return '属性を持つ武器には装着不可';
+    if (a.slot === 'mag' && G.heatGun && G.heatGun(d)) return 'マガジンのない武器';
+    if (!a.compat(d)) return 'この武器には装着不可';
+    return G.attOk(a, w) ? '' : 'この武器には装着不可';
   };
 
   // ---------------- a set: { g: [gun, gun] (each { id, rar, atts } or null), m: { id, rar, core }, s: [ultimate, skills...], p: [一の巻, 二の巻] } ----------------
@@ -220,7 +220,7 @@
   // the set along the top: each slot pressed opens its tab on it
   function nowHTML(d) {
     const Pl = P(), C = CL(), k = KEYS();
-    const g = [0, 1].map((i) => { const x = d.g[i], def = x && G.armAt(G.WEAPON_BY_ID[x.id], x.rar); return slotBtn('go:w' + i, ui.tab !== 'skill' && ui.tab !== 'perk' && (ui.tab === 'weapon' ? ui.ws : ui.as) === i, String(i + 1), def, def ? rname(def.rarity) + (Object.keys(x.atts).length ? `・付属 ${Object.keys(x.atts).length}` : '') : '', !def); }).join('');
+    const g = [0, 1].map((i) => { const x = d.g[i], def = x && G.armAt(G.WEAPON_BY_ID[x.id], x.rar); return slotBtn('go:w' + i, ui.tab !== 'skill' && ui.tab !== 'perk' && (ui.tab === 'weapon' ? ui.ws : ui.as) === i, String(i + 1), def, def ? rname(def.rarity) + (Object.keys(x.atts).length ? `・アタッチメント ${Object.keys(x.atts).length}` : '') : '', !def); }).join('');
     const md = d.m && G.armAt(G.MELEE_BY_ID[d.m.id], d.m.rar);
     const m = slotBtn('go:wm', ui.tab !== 'skill' && ui.tab !== 'perk' && (ui.tab === 'weapon' ? ui.ws : ui.as) === 'm', '3', md, md ? rname(md.rarity) + (d.m.core ? '・' + G.ATT_BY_ID[d.m.core].name : '') : '');
     const s = d.s.map((id, i) => { const o = id && G.SKILL_BY_ID[id]; return slotBtn('go:s' + i, ui.tab === 'skill' && ui.ss === i, k[i] || '', o, i ? 'スキル' : 'アルティメット', !o); }).join('');
@@ -249,11 +249,11 @@
     const where = (o) => { if (melee) return d.m && d.m.id === o.id ? '近接' : ''; const i = d.g.findIndex((x) => x && x.id === o.id); return i >= 0 ? `${i + 1}に持つ` : ''; };
     let h = `<div class="ar-bar"><i>入れる枠</i>${chip('ws:0', '1', ui.ws === 0)}${chip('ws:1', '2', ui.ws === 1)}${chip('ws:m', '近接', melee)}`;
     // (the rarity of the one in that slot: its own and each it can be raised to)
-    if (def) h += `<i>持っている物の格</i>${AR.rars(def).map((r) => chip('wr:' + r, rname(r), cur.rar === r, { rc: R(r) })).join('')}`;
+    if (def) h += `<i>所持武器の格</i>${AR.rars(def).map((r) => chip('wr:' + r, rname(r), cur.rar === r, { rc: R(r) })).join('')}`;
     if (!melee && cur) h += chip('wclr', '外す', false);
     h += `</div><div class="ar-bar"><i>種類</i>${chip('kf:all', 'すべて', ui.kf === 'all')}${kinds.map((k) => chip('kf:' + k, esc(k), ui.kf === k)).join('')}</div>`;
     h += `<div class="ar-bar"><i>格</i>${rarChips('rf', ui.rf, rars)}<span class="ar-cnt">図鑑 ${nK} / ${all.length}</span></div>`;
-    h += `<div class="ar-list">${list.map((o) => (known(melee ? 'melee' : 'weapon', o, kit) ? card(o, 'wput:' + o.id, { on: !!cur && cur.id === o.id, r: `${rname(o.rarity)}・${o.cat}`, mark: where(o) }) : card(o, '', { unk: true }))).join('') || '<div class="ar-note">この絞り込みに当てはまる物は無い。</div>'}</div>`;
+    h += `<div class="ar-list">${list.map((o) => (known(melee ? 'melee' : 'weapon', o, kit) ? card(o, 'wput:' + o.id, { on: !!cur && cur.id === o.id, r: `${rname(o.rarity)}・${o.cat}`, mark: where(o) }) : card(o, '', { unk: true }))).join('') || '<div class="ar-note">該当なし</div>'}</div>`;
     return h;
   }
   function attTab(d, kit) {
@@ -261,14 +261,14 @@
     const socks = melee ? ['core'] : Object.keys(G.ATT_SLOTS);
     if (socks.indexOf(ui.sock) < 0) ui.sock = socks[0];
     const on = (sl) => (melee ? x && x.core : x && x.atts[sl]) || null;
-    let h = `<div class="ar-bar"><i>付ける武器</i>${[0, 1].map((i) => { const g = d.g[i], o = g && G.WEAPON_BY_ID[g.id]; return chip('as:' + i, `${i + 1}：${o ? esc(o.name) : 'なし'}`, ui.as === i, { off: !o }); }).join('')}${chip('as:m', `近接：${d.m ? esc(G.MELEE_BY_ID[d.m.id].name) : 'なし'}`, melee)}</div>`;
+    let h = `<div class="ar-bar"><i>装着する武器</i>${[0, 1].map((i) => { const g = d.g[i], o = g && G.WEAPON_BY_ID[g.id]; return chip('as:' + i, `${i + 1}：${o ? esc(o.name) : 'なし'}`, ui.as === i, { off: !o }); }).join('')}${chip('as:m', `近接：${d.m ? esc(G.MELEE_BY_ID[d.m.id].name) : 'なし'}`, melee)}</div>`;
     if (!w) return h + '<div class="ar-list"><div class="ar-note">この枠に武器なし</div></div>';
     h += `<div class="ar-bar"><i>場所</i>${socks.map((sl) => { const S = G.ATT_SLOTS[sl], a = on(sl) && G.ATT_BY_ID[on(sl)]; return chip('sock:' + sl, `${esc(S.name)}${a ? '・' + esc(a.name) : ''}`, ui.sock === sl); }).join('')}${on(ui.sock) ? chip('aoff', '外す', false) : ''}</div>`;
     const all = G.ATTACHMENTS.filter((a) => a.slot === ui.sock), rars = [...new Set(all.map((o) => o.rarity))].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
     if (ui.arf !== 'all' && rars.indexOf(ui.arf) < 0) ui.arf = 'all';
     const list = byRar(all.filter((o) => ui.arf === 'all' || o.rarity === ui.arf));
     h += `<div class="ar-bar"><i>格</i>${rarChips('arf', ui.arf, rars)}<span class="ar-cnt">図鑑 ${all.filter((o) => known('attachment', o, kit)).length} / ${all.length}</span></div>`;
-    h += `<div class="ar-list">${list.map((a) => (known('attachment', a, kit) ? card(a, 'aput:' + a.id, { on: on(a.slot) === a.id, why: AR.why(a, w), sub: a.desc, mark: on(a.slot) === a.id ? '付いている' : '' }) : card(a, '', { unk: true }))).join('')}</div>`;
+    h += `<div class="ar-list">${list.map((a) => (known('attachment', a, kit) ? card(a, 'aput:' + a.id, { on: on(a.slot) === a.id, why: AR.why(a, w), sub: a.desc, mark: on(a.slot) === a.id ? '装着中' : '' }) : card(a, '', { unk: true }))).join('')}</div>`;
     return h;
   }
   function skillTab(d, kit) {
@@ -279,7 +279,7 @@
     let h = `<div class="ar-bar"><i>枠</i>${d.s.map((id, i) => chip('ss:' + i, `${esc(k[i] || '')}：${id && G.SKILL_BY_ID[id] ? esc(G.SKILL_BY_ID[id].name) : 'なし'}`, ui.ss === i)).join('')}${!ult && d.s[ui.ss] ? chip('soff', '外す', false) : ''}</div>`;
     h += `<div class="ar-bar"><i>格</i>${rarChips('srf', ui.srf, rars)}<span class="ar-cnt">${ult ? 'アルティメット' : 'スキル'}　図鑑 ${all.filter((o) => known(kind, o, kit)).length} / ${all.length}　どれも Lv1</span></div>`;
     const at = (id) => d.s.indexOf(id);
-    h += `<div class="ar-list big">${list.map((o) => (known(kind, o, kit) ? card(o, 'sput:' + o.id, { on: d.s[ui.ss] === o.id, sub: `${o.desc}`, mark: at(o.id) >= 0 ? (at(o.id) === ui.ss ? '付いている' : `${k[at(o.id)] || ''}に付いている`) : '' }) : card(o, '', { unk: true }))).join('')}</div>`;
+    h += `<div class="ar-list big">${list.map((o) => (known(kind, o, kit) ? card(o, 'sput:' + o.id, { on: d.s[ui.ss] === o.id, sub: `${o.desc}`, mark: at(o.id) >= 0 ? (at(o.id) === ui.ss ? '装備中' : `${k[at(o.id)] || ''}に装備中`) : '' }) : card(o, '', { unk: true }))).join('')}</div>`;
     return h;
   }
   function perkTab(d) {

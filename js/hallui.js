@@ -150,13 +150,12 @@
   H.range = function (close) {
     const R = L.RANGE, cur = L.range(), Run = G.Run;
     const kinds = R.KINDS.map((k) => `<button class="hs-opt${k === cur.kind ? ' on' : ''}" data-kind="${k}"><em>選択中</em><b>${esc(R.KIND[k].name)}</b><small>${esc(R.KIND[k].desc)}</small></button>`).join('');
-    const pows = R.POWERS.map((n) => `<button class="hs-opt${n === cur.power ? ' on' : ''}" data-pow="${n}"><em>選択中</em><small>エリア</small><span class="hs-n">${n}</span><small>体力 ${U.fmt(L.dummyHp(n))}</small></button>`).join('');
+    const pows = R.POWERS.map((n) => `<button class="hs-opt${n === cur.power ? ' on' : ''}" data-pow="${n}"><em>選択中</em><small>エリア</small><span class="hs-n">${n}</span><small>HP ${U.fmt(L.dummyHp(n))}</small></button>`).join('');
     // 弾を減らさない: off (as in a run) or on, for your own guns only
-    const infs = [[0, '切', 'ランと同じく、撃つと減る。弾を込め直す。'], [1, '入', '撃っても減らない。']].map(([v, t, d]) => `<button class="hs-opt${!!v === !!cur.inf ? ' on' : ''}" data-inf="${v}"><em>選択中</em><b>${t}</b><small>${d}</small></button>`).join('');
+    const infs = [[0, '切', '弾薬を消費する'], [1, '入', '弾薬を消費しない']].map(([v, t, d]) => `<button class="hs-opt${!!v === !!cur.inf ? ' on' : ''}" data-inf="${v}"><em>選択中</em><b>${t}</b><small>${d}</small></button>`).join('');
     // クールタイムなし: off (the hall's short waits) or on (none at all), here only
-    const ncds = [[0, '切', `使った後、最大 ${L.HALL_CD} 秒待つ。`], [1, '入', 'スキル・アルティメット・鉤縄・パイルドライバーを、待たずに何度でも使える。']].map(([v, t, d]) => `<button class="hs-opt${!!v === !!cur.nocd ? ' on' : ''}" data-ncd="${v}"><em>選択中</em><b>${t}</b><small>${d}</small></button>`).join('');
+    const ncds = [[0, '切', `クールタイム最大${L.HALL_CD}秒`], [1, '入', 'スキル・アルティメット・グラップル・パイルドライバーのクールタイムなし']].map(([v, t, d]) => `<button class="hs-opt${!!v === !!cur.nocd ? ' on' : ''}" data-ncd="${v}"><em>選択中</em><b>${t}</b><small>${d}</small></button>`).join('');
     const s = G.ui.screen(`<div class="panel mt-wrap hs-wrap">${H.title('range', '試し撃ちの場')}
-      <div class="hs-lead">東の壁の先に、的が3体。壁ぎわのレバーでも変えられる。</div>
       <div class="mt-sec">的の種類</div><div class="hs-opts">${kinds}</div>
       <div class="mt-sec">的の強さ</div><div class="hs-opts n4">${pows}</div>
       <div class="hs-note">体力は、${esc(Run.label())}のその深さの敵と同じ。難易度を変えると、合わせて変わる。</div>

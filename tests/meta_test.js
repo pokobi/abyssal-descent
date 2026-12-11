@@ -184,6 +184,13 @@ const KEY = 'abyssal_descent_save_v1';
       return { before, bought, c0, lab0, btn, n: cands && cands.length, paid, c1, lab1, after, rr, paid2 };`);
     check(!fr.before && fr.bought && fr.c0 === 0 && fr.lab0 === '無料!' && /無料/.test(fr.btn), `防具工房のリロール bought: the first enchantment reroll costs nothing, the stand says 無料!, the button 無料 (${fr.c0}, ${fr.lab0}, ${fr.btn.trim()})`);
     check(fr.n === 3 && fr.paid === 0 && !fr.after && fr.c1 > 0 && fr.lab1 !== '無料!' && fr.rr === 1 && fr.paid2 === fr.c1, `...used by the first reroll (paid ${fr.paid}); the next costs ${fr.c1} and is paid (${fr.paid2})`);
+    // three steps each (120 / 500 / 1,500): as many free ones an area as steps bought, the armour workshop's own first on top in its room
+    const f3 = await J(p, `const M = G.Meta, GM = G.game, b = G.save.data.meta.buy, keep = [b.freeForge, b.freeShop], row = (id) => M.COMMON.find((r) => r.id === id);
+      const a0 = GM.area, room = GM.stage === 'forge' ? 1 : 0, left = [];
+      for (const n of [1, 2, 3]) { b.freeForge = n; b.freeShop = n; GM.area = a0 + 7; left.push([M.freeLeft('forge'), M.freeLeft('shop')]); }
+      GM.area = a0; b.freeForge = keep[0]; b.freeShop = keep[1];
+      return { left, room, price: [row('freeForge').price, row('freeShop').price] };`);
+    check(JSON.stringify(f3.price) === '[[120,500,1500],[120,500,1500]]' && f3.left.every((l, i) => l[0] === i + 1 + f3.room && l[1] === i + 1), `the free re-rolls in three steps: prices ${JSON.stringify(f3.price)}, free ones an area by step ${JSON.stringify(f3.left)} (the room's own ${f3.room})`);
     // the first boon: offered a moment in
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.resume && G.game.resume(); 1");
     let boonUp = false; for (let i = 0; i < 100 && !boonUp; i++) { await p.eval("if (G.game.state === 'paused') G.game.state = 'playing'; 1"); await sleep(250); boonUp = await p.eval("G.game.run.metaBoon === 1 && !!document.querySelector('#screens .bs-cards')"); }

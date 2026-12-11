@@ -51,8 +51,9 @@
     { id: 'flask', get icon() { return G.Medkit ? G.Medkit.icon() : '🧰'; }, name: '救急キット', desc: '救急キットを1／2／3個持って出発。1個で最大HPの40%を回復。最大3個まで所持', steps: ['1個', '2個', '3個'], amount: [0, 1, 2, 3], price: [150, 300, 450] },
     { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [40, 80, 120] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300', '+1,000'], amount: [0, 150, 300, 1000], price: [80, 160, 1000] },
-    { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: '防具工房のリロールが2回目まで無料。商人の間の工房などもエリアごとに初回無料', price: [120] },
-    { id: 'freeShop', icon: '🎲', name: 'ショップのリロール', desc: 'エリアごとにショップの品揃えの初回入れ替えが無料', price: [120] },
+    // (the step is the number of free ones an area: M.freeLeft)
+    { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'エリアごとに防具のリロールが1／2／3回無料。防具工房の初回無料とは別', steps: ['1回', '2回', '3回'], amount: [0, 1, 2, 3], price: [120, 500, 1500] },
+    { id: 'freeShop', icon: '🎲', name: 'ショップのリロール', desc: 'エリアごとにショップの品揃えの入れ替えが1／2／3回無料', steps: ['1回', '2回', '3回'], amount: [0, 1, 2, 3], price: [120, 500, 1500] },
     // (the lanterns a run starts with, on top of the difficulty's own: runplan.js R.startRevives -> M.lanterns)
     { id: 'lantern', icon: '🪔', name: '魂の灯火', desc: '魂の灯火を1つ／2つ多く持って出発', steps: ['+1', '+2'], amount: [0, 1, 2], price: [2000, 4000] },
     // (the class's 一の巻 chosen at the start; then the first guardian gives the 二の巻 and none after: M.tomeDue, CL.perkDue below.
@@ -150,14 +151,14 @@
   M.has = (id) => (norm(data()).buy[id] | 0);
   // the free uses of an area (forge: an enchantment re-roll / shop: the stock's change / dojo: a skill's level): free(kind) says whether
   // one is still there, freeLeft(kind) how many, useFree(kind) spends one. What an area allows: the room's own first one (the armour
-  // workshop's, the training hall's - in that room only, not the merchant's hall's workshops) and the bought one (freeForge / freeShop:
+  // workshop's, the training hall's - in that room only, not the merchant's hall's workshops) and the bought ones (freeForge / freeShop, a step each:
   // anywhere, the armour workshop's on top of the room's own). Kept as the area last used in (metaFree[kind]) and how many were used
   // there (metaFree[kind + 'N']; an older save has the area alone: one used)
   const freeUsed = (GM, kind) => { const mf = GM.run.metaFree; return mf && mf[kind] === GM.area ? mf[kind + 'N'] || 1 : 0; };
   M.freeLeft = (kind) => {
     const GM = G.game; if (!GM || !GM.run || GM.run.lobby) return 0;
     const id = kind === 'forge' ? 'freeForge' : kind === 'shop' ? 'freeShop' : null;
-    const room = (kind === 'forge' || kind === 'dojo') && GM.stage === kind ? 1 : 0, bought = id && !GM.run.dev && M.has(id) ? 1 : 0;
+    const room = (kind === 'forge' || kind === 'dojo') && GM.stage === kind ? 1 : 0, bought = id && !GM.run.dev ? M.has(id) : 0;
     return Math.max(0, room + bought - freeUsed(GM, kind));
   };
   M.free = (kind) => M.freeLeft(kind) > 0;

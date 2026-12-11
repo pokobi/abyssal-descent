@@ -300,8 +300,8 @@ function mark() {
     const T = JSON.parse(await p.eval(`JSON.stringify(['ult_barrage', 'ult_breach', 'ult_mark'].map((s) => G.SKILL_AUGS.filter((b) => b.skill === s && !['dmg', 'mastery', 'cd', 'area', 'dur', 'elT', 'elCd'].includes(b.id.slice(4 + s.length))).map((b) => b.id.slice(4 + s.length) + ':' + b.rarity + ':' + b.max)))`));
     console.log('     table: ' + JSON.stringify(T));
     const want = [
-      ['x_quick:uncommon:1', 'x_frag:uncommon:1', 'x_pin:uncommon:1', 'x_fire:rare:1', 'oh_mark:rare:1', 'x_creep:epic:1', 'x_final:legendary:1', 'x_radio:epic:1'],
-      ['x_run:rare:1', 'oc_ammo:uncommon:1', 'x_after:uncommon:1', 'x_trail:rare:1', 'x_mom:rare:1', 'x_launch:rare:1', 'x_twice:legendary:1', 'x_more:epic:1'],
+      ['x_quick:uncommon:1', 'x_frag:uncommon:1', 'x_pin:uncommon:1', 'x_fire:rare:1', 'oh_mark:epic:1', 'x_creep:epic:1', 'x_final:legendary:1', 'x_radio:epic:1'],
+      ['x_run:rare:1', 'oc_ammo:uncommon:1', 'x_after:uncommon:1', 'x_trail:rare:1', 'x_mom:rare:1', 'x_launch:epic:1', 'x_twice:legendary:1', 'x_more:epic:1'],
       ['x_more:rare:2', 'x_slow:uncommon:1', 'x_ammo:uncommon:1', 'x_weak:rare:1', 'x_hunt:epic:1', 'x_pierce:rare:1', 'x_first:legendary:1', 'x_chain:legendary:1']];
     for (let i = 0; i < 3; i++) for (const w of want[i]) ok(T[i].includes(w), `the table has ${['支援砲撃', '突破', '標的指定'][i]} ${w}`);
     await p.eval("(() => { G.Run.field = () => 'dusk'; G.game.seed = 4242; G.game.area = 1; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(2, 'combat'); })(); 1");

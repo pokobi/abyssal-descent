@@ -1633,7 +1633,7 @@
   const soulOf = (w) => { if (w.soulArea !== G.game.area) { w.soul = (w.soul || 0) / 2; w.soulArea = G.game.area; } return w.soul || 0; };
   // a sure crit, whatever kind of round it is: the first hit out of 隠密 (with its own multiplier), 月影 / 魔弾の引鉄, 神の眼 (aimed, on the head), 急所穿ち
   const sureCrit = (s, info, ads) => {
-    if (P.temps.has('cloak') && !W._cloakUsed) { info.forceCrit = true; info.cloakMul = W._cloakMul; W._cloakUsed = true; G.combat.untemp('cloak'); }
+    if (P.temps.has('cloak') && !W._cloakUsed) { info.forceCrit = true; info.cloakAdd = W._cloakAdd || 0; W._cloakUsed = true; G.combat.untemp('cloak'); }
     if (s.moonShot || s.forceCrit || (s.godEye && ads && info.head) || (G.Classes && G.Classes.sureCrit(s, info))) { info.forceCrit = true; info.cloakMul = info.cloakMul || 1; }
   };
   // 魔弾の引鉄: a crit leaves the next shot a sure crit, for as many in a row as it allows. A shot counts once, however many of its

@@ -41,7 +41,7 @@ window.T = {
   fire(w, s) { const P = G.player, W = G.weapons, sp0 = W.currentSpread; if (P.stats.critChance > 0) P.stats.critChance = 0; P.pitch = 0; P.yaw = T.yaw; W.currentSpread = () => 0; try { if (w.def.flame) W.fireFlame(w, s || W.stats(w)); else W.shoot(w, s || W.stats(w)); } finally { W.currentSpread = sp0; P.pitch = 0; P.yaw = T.yaw; } },
   lost(e) { return e.maxHp - e.hp; },
   hurt() { const P = G.player; P.hp = P.stats.maxHp * 0.5; P._lsB = undefined; P._lsT = undefined; return P.hp; },
-  cloak(mul) { G.combat.temp('cloak', 6, { invis: 1 }, '👻'); G.weapons._cloakUsed = false; G.weapons._cloakMul = mul; },
+  cloak(mul) { G.combat.temp('cloak', 6, { invis: 1 }, '👻'); G.weapons._cloakUsed = false; G.weapons._cloakAdd = mul; }, // (the bonus on top of your own crit multiplier)
 };
 1;`;
 
@@ -120,9 +120,9 @@ window.T = {
       const b0 = shot('c_hunter', {}, {}), b1 = shot('c_hunter', {}, { cloak: 4 }), b2 = shot('c_hunter', { trigger: 't_magic' }, { next: true }), b3 = shot('c_hunter', { trigger: 't_magic' }, { next: true, cloak: 4 }), b4 = shot('c_hunter', { trigger: 't_magic' }, {});
       const g0 = shot('s_wasp', {}, {}), g1 = shot('s_wasp', { trigger: 't_magic' }, { next: true, cloak: 4 }), g2 = shot('s_wasp', { trigger: 't_magic' }, { next: true }); T.clean();
       return { cm, cloak: b1.d / b0.d, left: b1.cloak, magic: b2.d / b0.d, next: b2.next, both: b3.d / b0.d, none: b4.d / b0.d, noneNext: b4.next, gBoth: g1.d / g0.d, gMagic: g2.d / g0.d };`);
-    check(near(cr.cloak, Math.max(4, cr.cm), 0.02) && !cr.left, `隠密's first shot crits with a bolt too (x${r2(cr.cloak)}), and the cloak ends as the bolt lands`);
+    check(near(cr.cloak, (cr.cm + 4), 0.02) && !cr.left, `隠密's first shot crits with a bolt too (x${r2(cr.cloak)}), and the cloak ends as the bolt lands`);
     check(near(cr.magic, cr.cm, 0.02) && cr.next && near(cr.none, 1, 0.02) && !cr.noneNext, `魔弾の引鉄 on a bolt: the sure crit (x${r2(cr.magic)}) and the next one armed; a bolt that did not crit arms nothing (x${r2(cr.none)})`);
-    check(near(cr.both, Math.max(4, cr.cm), 0.02) && near(cr.gBoth, Math.max(4, cr.cm), 0.02) && near(cr.gMagic, cr.cm, 0.02), `隠密 with another sure crit keeps its own multiplier (bolt x${r2(cr.both)}, gun x${r2(cr.gBoth)}; 魔弾 alone x${r2(cr.gMagic)})`);
+    check(near(cr.both, (cr.cm + 4), 0.02) && near(cr.gBoth, (cr.cm + 4), 0.02) && near(cr.gMagic, cr.cm, 0.02), `隠密 with another sure crit keeps its own multiplier (bolt x${r2(cr.both)}, gun x${r2(cr.gBoth)}; 魔弾 alone x${r2(cr.gMagic)})`);
 
     // ---------------- 狙撃手: a bolt in the head gives the gauge back like any round
     const sn = await J(p, `const P = T.as('sniper'); const W = G.weapons, C = G.Classes; T.clean(); const w = T.gun('c_hunter'); const e = T.mk(6);

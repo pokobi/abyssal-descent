@@ -72,7 +72,7 @@
       case 'thornarmor': return [row('被ダメ軽減', 'armor', 0.28, m.x_harden ? 0.4 : 0.28), ['反射ダメージ', 100, (m.x_reflect ? 200 : 100) * k, '%', 0, false, 100 * k0]];
       case 'healaura': return [row('被ダメ軽減', 'armor', 0.16, m.x_armor ? 0.28 : 0.16)];
       case 'warcry': return [row('与ダメ', 'dmg', 0.25, m.x_rally ? 0.45 : 0.25)];
-      case 'cloak': return [['最初の一撃の会心倍率', 2.5, 1 + 1.5 * k, '倍', 2, false, 1 + 1.5 * k0]];
+      case 'cloak': return [['最初の一撃の会心ダメージ', 50, 50 * k, '%', 0, false, 50 * k0]];
       case 'chrono': { const b = m.x_deep ? 0.2 : 0.4; return [['減速量', 60, pc(1 - Math.max(0.08, b * Math.pow(0.93, L))), '%', 0, false, pc(1 - Math.max(0.08, 0.4 * Math.pow(0.93, L0)))]]; }
       case 'mark': return [['受けるダメージ増加', 40, 40 * (1 + 0.5 * (k - 1)), '%', 0, false, 40 * (1 + 0.5 * (k0 - 1))]];
       case 'rewind': return [['巻き戻り時の回復（最大HP比）', 0, 0.6 * L, '%', 1, false, 0.6 * L0]];
@@ -682,7 +682,7 @@
         break;
       }
       case 'cloak':
-        tmp('cloak', p.dur, { invis: 1, critMul: m.x_assassin ? 1.0 : 0, moveSpeed: m.x_speed ? 0.3 : 0, hpRegen: m.x_heal ? P.stats.maxHp * 0.012 : 0 }, '👻'); G.weapons._cloakUsed = false; G.weapons._cloakMul = 1 + 1.5 * ek;
+        tmp('cloak', p.dur, { invis: 1, critMul: m.x_assassin ? 1.0 : 0, moveSpeed: m.x_speed ? 0.3 : 0, hpRegen: m.x_heal ? P.stats.maxHp * 0.012 : 0 }, '👻'); G.weapons._cloakUsed = false; G.weapons._cloakAdd = 0.5 * ek;
         if (m.x_smoke) C.zone(P.pos.clone(), 5, 6, 'smoke', 0);
         G.vfx.nova(P.pos.clone(), 3, 0.25, { style: 'dark', dome: false }); G.fx.smoke(P.pos.clone().add(V(0, 0.8, 0)), 12, 1, 0x1a1024, 0.4, 1.1);
         G.sfx.magic(P.pos, 'dark'); break;

@@ -358,7 +358,7 @@
       const tm = e._tmarkUntil > G.game.time;
       // (the marker's own upgrades on a foe of his marks: more crit damage, the first blow harder, the front armour gone - ultimates.js C.tmarkHit)
       tmk = tm && C.tmarkHit ? C.tmarkHit(e, info, src) : null;
-      if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= (info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + (tmk ? tmk.critAdd : 0); }
+      if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= (info.cloakAdd != null ? st.critMul + info.cloakAdd : info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + (tmk ? tmk.critAdd : 0); } // (透明化's first blow: your own crit multiplier and its bonus on top - info.cloakAdd)
       if (tmk && tmk.first) dmg *= tmk.first;
     }
     ctx.crit = crit; info.wasCrit = info0.wasCrit = crit; // (read back by the gun that fired: 月影, 魔弾の引鉄)

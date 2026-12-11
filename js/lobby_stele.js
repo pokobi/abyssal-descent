@@ -107,8 +107,9 @@
   // abyss: notchAt, the same as lobby_look.js STELE_NOTCH). Drawn on planes just before its face.
   const SB = { y0: 0.38, b: [0.12, 0.74, 1.24, 1.74, 2.24], z: 0.262, ppm: 420 };
   const glow = { w: null, grp: null, planes: {}, sig: '', t: 0 };
-  // where notch lv stands on the stone ([x, half its height] in m): the extra's five, a gap, the nightmare's five, a gap, the abyss's tall one
-  const notchAt = (lv) => (lv <= 5 ? [-0.43 + (lv - 1) * 0.07, 0.12] : lv <= 10 ? [-0.07 + (lv - 6) * 0.07, 0.12] : [0.33, 0.16]);
+  // where notch lv stands on the stone ([x, half its height, half its width] in m): the extra's five, a gap, the nightmare's five, a gap,
+  // the abyss's tall wide one - where lobby_look.js cut them (LL.STELE_NOTCH)
+  const notchAt = (lv) => (G.LobbyLook && G.LobbyLook.STELE_NOTCH ? G.LobbyLook.STELE_NOTCH(lv) : lv <= 5 ? [-0.5 + (lv - 1) * 0.072, 0.12, 0.012] : lv <= 10 ? [-0.07 + (lv - 6) * 0.072, 0.12, 0.012] : [0.37, 0.2, 0.03]);
   function bandTex(id, xl, xm) {
     const W = 1.1, H = 0.4, c = doc.createElement('canvas'); c.width = Math.round(W * SB.ppm); c.height = Math.round(H * SB.ppm);
     const g = c.getContext('2d'), k = SB.ppm, X = (x) => (x + W / 2) * k, Y = (y) => (H / 2 - y) * k;
@@ -117,8 +118,11 @@
     if (id === 'extra') {
       // the notches: lv 1 at the left as you face it; the ones open faint, the one chosen alight, each in its difficulty's colour
       for (let lv = 1; lv <= R.XMAX; lv++) {
-        const [x, hh] = notchAt(lv), a = lv === xl ? 1 : lv <= xm ? 0.3 : 0, c = R.look({ id: 'extra', lv });
-        if (a) stroke(() => { g.moveTo(X(x), Y(hh - 0.02)); g.lineTo(X(x), Y(-hh + 0.02)); }, a, 0.012, lv === xl ? 5 : 2, lv === xl ? c.col2 : c.col);
+        const [x, hh, hw] = notchAt(lv), a = lv === xl ? 1 : lv <= xm ? 0.34 : 0, c = R.look({ id: 'extra', lv }), on = lv === xl, top = lv === R.XMAX;
+        if (!a) continue;
+        // (the abyss's: red along its sides, gold down its middle)
+        if (top) stroke(() => { g.moveTo(X(x), Y(hh - 0.02)); g.lineTo(X(x), Y(-hh + 0.02)); }, a, hw * 1.6, on ? 8 : 3, c.col);
+        stroke(() => { g.moveTo(X(x), Y(hh - 0.02)); g.lineTo(X(x), Y(-hh + 0.02)); }, a, top ? hw * 0.7 : 0.012, on ? 6 : 2, on || top ? c.col2 : c.col);
       }
     } else {
       const n = id === 'hard' ? 3 : id === 'normal' ? 2 : 1, xs = n === 3 ? [-0.3, 0, 0.3] : n === 2 ? [-0.16, 0.16] : [0];

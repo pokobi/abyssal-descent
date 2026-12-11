@@ -1233,27 +1233,32 @@
   // chevrons pointing down (one to three), the deepest with eleven notches (the levels of the extra: five, five and a tall one - the
   // extra's, the nightmare's, the abyss's), on a plinth of two steps, a brazier
   const STELE = { y0: 0.38, H: 2.62, bands: [0.12, 0.74, 1.24, 1.74, 2.24] };
-  // where notch lv (1 .. 11) is cut: [x, half its height] in m (the same as lobby_stele.js notchAt, which lights them)
-  const STELE_NOTCH = (lv) => (lv <= 5 ? [-0.43 + (lv - 1) * 0.07, 0.12] : lv <= 10 ? [-0.07 + (lv - 6) * 0.07, 0.12] : [0.33, 0.16]);
+  // where notch lv (1 .. 11) is cut: [x as you face it, half its height, half its width] in m (lobby_stele.js lights them there).
+  // The stone is meshed in steps of STELE.cell and drawn turned half round: each notch is centred on a column of those steps (its x
+  // mirrored), three steps apart, so that its sides come out straight and whole. The extra's five, a gap, the nightmare's five, a gap,
+  // the abyss's one: twice as wide and taller (the top of the ladder)
+  const STELE_SNAP = (v) => -(-0.68 + Math.round((-v + 0.68) / 0.024) * 0.024);
+  const STELE_NOTCH = (lv) => (lv <= 5 ? [STELE_SNAP(-0.5 + (lv - 1) * 0.072), 0.12, 0.012] : lv <= 10 ? [STELE_SNAP(-0.07 + (lv - 6) * 0.072), 0.12, 0.012] : [STELE_SNAP(0.37), 0.2, 0.03]);
+  LL.STELE_NOTCH = STELE_NOTCH;
   const steleGeo = () => once('stele', () => {
     const S = GX().S, Hh = STELE.H, hw0 = 0.58, hd0 = 0.25, bands = STELE.bands;
+    const body0 = (x, y, z) => { const t = y / Hh, sx = 1 - 0.07 * t, sz = 1 - 0.12 * t; return S.box(x / sx, y, z / sz, 0, Hh / 2, 0, hw0, Hh / 2, hd0, 0.04) * Math.min(sx, sz); };
     const fn = (x, y, z) => {
-      const t = y / Hh, sx = 1 - 0.07 * t, sz = 1 - 0.12 * t;
-      const d0 = S.box(x / sx, y, z / sz, 0, Hh / 2, 0, hw0, Hh / 2, hd0, 0.04) * Math.min(sx, sz);
+      const d0 = body0(x, y, z);
       let d = S.smax(d0, y - (2.5 + 0.1 * Math.sin(x * 6.1 + 0.5) + 0.06 * Math.sin(x * 13.7 + z * 9) + 0.05 * Math.sin(z * 17 - x * 4)), 0.03);
       const bi = y < bands[0] ? 0 : y < bands[1] ? 1 : y < bands[2] ? 2 : y < bands[3] ? 3 : y < bands[4] ? 4 : 5;
       d += [0.0, 0.004, -0.002, 0.003, -0.003, 0.0][bi] + [0.004, 0.0045, 0.003, 0.0022, 0.0016, 0.005][bi] * sn(x * (1 + bi * 0.2), y, z);
       for (const yb of bands) { const gR = Math.max(Math.abs(y - yb) - 0.013, -d0 - 0.014); d = S.smax(d, -gR, 0.006); }
       if (z < -0.08) {
-        // the chevrons, the notches: cut into the front a centimetre and a half
+        // the chevrons, the notches: cut into the front four centimetres (deeper than a step of the mesh, or the cut breaks up)
         let c = 1e9;
-        const chev = (cx, cy2) => { c = Math.min(c, seg2(x, y, cx - 0.13, cy2 + 0.07, cx, cy2 - 0.05) - 0.014, seg2(x, y, cx, cy2 - 0.05, cx + 0.13, cy2 + 0.07) - 0.014); };
+        const chev = (cx, cy2) => { c = Math.min(c, seg2(x, y, cx - 0.13, cy2 + 0.07, cx, cy2 - 0.05) - 0.019, seg2(x, y, cx, cy2 - 0.05, cx + 0.13, cy2 + 0.07) - 0.019); };
         const mid = (i) => (bands[i] + bands[i + 1]) / 2;
         chev(-0.3, mid(1)); chev(0, mid(1)); chev(0.3, mid(1));
         chev(-0.16, mid(2)); chev(0.16, mid(2));
         chev(0, mid(3));
-        for (let lv = 1; lv <= 11; lv++) { const [nx, hh] = STELE_NOTCH(lv); c = Math.min(c, Math.max(Math.abs(x - nx) - 0.012, Math.abs(y - 0.43) - hh)); }
-        d = S.smax(d, -Math.max(c, -d0 - 0.016), 0.005);
+        for (let lv = 1; lv <= 11; lv++) { const [nx, hh, hw] = STELE_NOTCH(lv); c = Math.min(c, Math.max(Math.abs(x + nx) - hw, Math.abs(y - 0.43) - hh)); }
+        d = S.smax(d, -Math.max(c, -d0 - 0.04), 0.005);
       }
       return d;
     };
@@ -1264,6 +1269,7 @@
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), bi = y < bands[0] ? 0 : y < bands[1] ? 1 : y < bands[2] ? 2 : y < bands[3] ? 3 : y < bands[4] ? 4 : 5;
       let k = 0.9 + 0.12 * Math.sin(x * 3.1 + y * 2.3) * Math.sin(z * 4.7 + y * 1.3) + 0.05 * sn(x * 2, y * 2, z * 2);
       for (const yb of bands) if (Math.abs(y - yb) < 0.022) k *= 0.6;
+      if (z < -0.08 && body0(x, y, z) < -0.02) k *= 0.5; // (the floor and sides of a cut: in shadow)
       if (z < -0.22 && bi > 0 && bi < 5) k *= 0.94;
       col[i * 3] = TN[bi][0] * k; col[i * 3 + 1] = TN[bi][1] * k; col[i * 3 + 2] = TN[bi][2] * k;
     }
@@ -2068,30 +2074,56 @@
   // the ones cleared since. Returns the group (w._lookBanners)
   const DIFF = { easy: { bg: '#38452f', k: 1 }, normal: { bg: '#6a5124', k: 2 }, hard: { bg: '#5a1c15', k: 3 }, extra: { bg: '#1e2738', k: 0 } };
   const xlook = (lv) => (G.Run && G.Run.look ? G.Run.look({ id: 'extra', lv }) : null);
-  const bannerTex = (id, lv) => canvasTex('lobby_ban_' + id + (lv || ''), 256, 448, (g, w, h) => {
-    const D = DIFF[id], gold = '#a8894c', xl = id === 'extra' ? xlook(lv) : null;
-    g.fillStyle = (xl && xl.bg) || D.bg; g.fillRect(0, 0, w, h);
+  // (the extra's three by R.look(d).t: the cloth, the frame, the name's colour; the abyss black over crimson, framed twice in gold)
+  const XBAN = { 1: { bg: '#1d3456', fr: '#78b0f0', nm: '#b8d2f0' }, 2: { bg: '#33204e', fr: '#b48cf0', nm: '#d8c4f6' }, 3: { bg: '#0e0808', inner: '#3a0e0c', fr: '#f1c862', nm: '#f1c862' } };
+  // a crown filled in gold (one for each guardian at once), its foot at (x, y), w wide
+  const crownAt = (g, x, y, w) => {
+    const h = w * 0.62;
+    g.save(); g.beginPath();
+    g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y - h * 0.28);
+    g.lineTo(x + w * 1.02, y - h); g.lineTo(x + w * 0.74, y - h * 0.5); g.lineTo(x + w * 0.5, y - h * 1.08); g.lineTo(x + w * 0.26, y - h * 0.5); g.lineTo(x - w * 0.02, y - h);
+    g.lineTo(x, y - h * 0.28); g.closePath();
+    const gr = g.createLinearGradient(0, y - h, 0, y); gr.addColorStop(0, '#fbe6a2'); gr.addColorStop(0.55, '#e0b452'); gr.addColorStop(1, '#9a7428');
+    g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 4; g.shadowOffsetY = 2; g.fillStyle = gr; g.fill();
+    g.shadowColor = 'transparent'; g.lineWidth = 1.5; g.strokeStyle = '#5a4316'; g.stroke();
+    g.fillStyle = 'rgba(40,24,6,0.55)'; g.fillRect(x + w * 0.08, y - h * 0.2, w * 0.84, h * 0.08);
+    g.restore();
+  };
+  const bannerTex = (id, lv) => canvasTex('lobby_ban2_' + id + (lv || ''), 256, 448, (g, w, h) => {
+    const D = DIFF[id], gold = '#a8894c', xl = id === 'extra' ? xlook(lv) : null, xb = xl ? XBAN[xl.t] : null;
+    g.fillStyle = (xb && xb.bg) || D.bg; g.fillRect(0, 0, w, h);
+    if (xb && xb.inner) { const gr = g.createLinearGradient(0, 30, 0, h - 60); gr.addColorStop(0, xb.inner); gr.addColorStop(0.6, '#1a0706'); gr.addColorStop(1, '#0e0808'); g.fillStyle = gr; g.fillRect(30, 26, w - 60, h - 112); }
     // (the weave and the fading: darker toward the hem and the edges)
     for (let y = 0; y < h; y += 3) { g.fillStyle = 'rgba(0,0,0,' + (0.03 + hs(y, 1) * 0.05) + ')'; g.fillRect(0, y, w, 1); }
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0.25)'); gr.addColorStop(0.15, 'rgba(0,0,0,0)'); gr.addColorStop(0.8, 'rgba(0,0,0,0.1)'); gr.addColorStop(1, 'rgba(0,0,0,0.5)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.strokeStyle = gold; g.lineWidth = 6; g.strokeRect(14, 10, w - 28, h - 60);
+    const fr = (xb && xb.fr) || gold;
+    g.strokeStyle = fr; g.lineWidth = 6; g.strokeRect(14, 10, w - 28, h - 60);
     g.lineWidth = 2; g.strokeRect(24, 20, w - 48, h - 80);
+    if (xl && xl.t === 3) { g.strokeStyle = xl.col; g.lineWidth = 2; g.strokeRect(31, 27, w - 62, h - 94); }
     // (the name across its head)
-    g.fillStyle = gold; g.font = FONT(34, 800); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = (xb && xb.nm) || gold; g.font = FONT(xl ? 36 : 34, 800); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(xl ? xl.name : G.Run && G.Run.DIFFS && G.Run.DIFFS[id] ? G.Run.DIFFS[id].name : id, w / 2, 62);
-    g.fillRect(48, 92, w - 96, 3);
-    // (the device: chevrons pointing down, one for each step deeper - the same as on the stele; the extra's ten notches)
-    g.lineWidth = 16; g.lineCap = 'butt'; g.lineJoin = 'miter';
+    g.fillStyle = fr; g.fillRect(48, 92, w - 96, 3);
+    // (the device: chevrons pointing down, one for each step deeper - the same as on the stele)
+    g.strokeStyle = gold; g.lineWidth = 16; g.lineCap = 'butt'; g.lineJoin = 'miter';
     if (D.k) for (let i = 0; i < D.k; i++) { const y = 160 + i * 58 - (D.k - 1) * 16; g.beginPath(); g.moveTo(w / 2 - 62, y - 26); g.lineTo(w / 2, y + 26); g.lineTo(w / 2 + 62, y - 26); g.stroke(); }
     else if (xl) {
-      // (the crowns: one for each guardian at once; under them the notches of its levels and the level, the abyss's one tall notch)
-      const cs = 40, cx0 = w / 2 - (xl.crowns * cs + (xl.crowns - 1) * 6) / 2;
-      for (let i = 0; i < xl.crowns; i++) { if (G.Icons && G.Icons.drawIcon) G.Icons.drawIcon(g, 'e:👑', cx0 + i * (cs + 6), 112, cs); }
-      g.fillStyle = gold;
+      // (the crowns: one for each guardian at once; under them the notches of its levels, those reached lit, and the level; the
+      // abyss: its one tall notch, gold in red)
+      const cs = 48, gap = 8, cx0 = w / 2 - (xl.crowns * cs + (xl.crowns - 1) * gap) / 2;
+      for (let i = 0; i < xl.crowns; i++) crownAt(g, cx0 + i * (cs + gap), 150, cs);
       if (xl.n) {
-        for (let i = 0; i < 5; i++) { const x = w / 2 - 2 * 26 - 5 + i * 26; g.fillStyle = i < xl.n ? xl.col : 'rgba(168,137,76,0.28)'; g.fillRect(x, 172, 10, 96); }
-        g.fillStyle = gold; g.font = FONT(64, 800); g.fillText(String(xl.n), w / 2, 320);
-      } else { g.fillStyle = xl.col; g.fillRect(w / 2 - 7, 168, 14, 150); }
+        for (let i = 0; i < 5; i++) {
+          const x = w / 2 - 2 * 28 - 6 + i * 28, on = i < xl.n;
+          g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(x - 1, 170, 14, 96);
+          g.save(); if (on) { g.shadowColor = xl.col; g.shadowBlur = 10; } g.fillStyle = on ? xl.col2 : 'rgba(168,137,76,0.22)'; g.fillRect(x + 1, 172, 10, 92); g.restore();
+        }
+        g.fillStyle = xb.nm; g.font = FONT(64, 800); g.fillText(String(xl.n), w / 2, 312);
+      } else {
+        g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(w / 2 - 15, 172, 30, 156);
+        g.save(); g.shadowColor = xl.col; g.shadowBlur = 14; g.fillStyle = xl.col; g.fillRect(w / 2 - 12, 174, 24, 152); g.restore();
+        g.fillStyle = xl.col2; g.fillRect(w / 2 - 5, 178, 10, 144);
+      }
     }
     weather(g, w, h, 0.9, (D.k + 3) * 7 + (lv || 0));
   });
@@ -2118,7 +2150,9 @@
       const lv = id === 'extra' ? ex : 0; if (id === 'extra' ? !ex : !clears[id]) return;
       const x = BAN.xs[i], geo = pg ? pg[0].g : new THREE.PlaneGeometry(1.1, 1, 1, 8).translate(0, -0.5, 0);
       const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bannerTex(id, lv), roughness: 0.96, side: THREE.DoubleSide }));
-      m.position.set(x, BAN.y - 0.03, z0 + 0.2); m.scale.y = BAN.len; m.castShadow = true; m.receiveShadow = true; m.userData.noAudit = true; m.userData.ll = 1;
+      // (the abyss's hangs longer, down to its plate, and a little wider: the top of the wall)
+      const top = id === 'extra' && G.Run && lv >= (G.Run.XMAX || 11);
+      m.position.set(x, BAN.y - 0.03, z0 + 0.2); m.scale.y = top ? BAN.len * 1.12 : BAN.len; if (top) m.scale.x = 1.1; m.castShadow = true; m.receiveShadow = true; m.userData.noAudit = true; m.userData.ll = 1;
       grp.add(m); grp.userData.cloth.push(m);
       (w.animated || (w.animated = [])).push({ kind: 'banner', m, ph: i * 2.3 });
       const p = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.19), new THREE.MeshStandardMaterial({ map: plateTex(id, lv), roughness: 0.6, metalness: 0.5 }));

@@ -1267,6 +1267,9 @@
     const pl = G.player;
     for (let i = C.zones.length - 1; i >= 0; i--) {
       const z = C.zones[i];
+      // (a zone's own hit can end the fight - the guardian falls, its zones are swept away: C.purgeHostile - and the list is shorter
+      // than this loop's place in it: nothing there to run)
+      if (!z) continue;
       if (!z._tk) { z._tk = 1; if (z.tick <= 0) z.tick = dt; } // (its first tick falls at the end of its first frame)
       z.t += dt; z.tick -= dt;
       if (z.follow) z.pos.set(pl.pos.x, pl.pos.y, pl.pos.z);
@@ -1319,7 +1322,7 @@
       if (z.kind === 'gravity') {
         for (const e of G.enemies.inRadius(p, r * 1.2)) { if (e.boss) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.5) G.enemies.pullTo(e, d.normalize(), Math.min(l, 9 * dt)); e.st.stun = Math.max(e.st.stun || 0, 0.1); }
       }
-      if (z.t >= z.dur) { G.vfx.zoneEnd(z); if (z.onEnd) G.abilities.withSk(z.sk || null, z.onEnd)(z); C.zones.splice(i, 1); }
+      if (z.t >= z.dur) { G.vfx.zoneEnd(z); if (z.onEnd) G.abilities.withSk(z.sk || null, z.onEnd)(z); const j = C.zones.indexOf(z); if (j >= 0) C.zones.splice(j, 1); } // (by itself, not by its place: the list may have changed under the loop)
     }
   }
 

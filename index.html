@@ -6,9 +6,9 @@
 <title>ABYSSAL DESCENT — 深淵降下</title>
 <script>
 /* The build of this page: both sides of a shared game must have the same one. 'dev' in the working tree; the release tool writes its own mark here. */
-window.BUILD = '27158b2';
+window.BUILD = '96ac04f';
 /* When this release was made ('' in the working tree): shown with the build on the title and the pause screen (ui.js UI.version). */
-window.BUILD_AT = '2026-12-12 02:53';
+window.BUILD_AT = '2026-12-12 02:58';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,10 +20,10 @@ window.BUILD_AT = '2026-12-12 02:53';
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cinzel+Decorative:wght@700;900&family=Spectral:wght@500;700&family=Zen+Antique&family=Shippori+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=27158b2">
-<link rel="stylesheet" href="css/skin.css?v=27158b2">
-<link rel="stylesheet" href="css/meta.css?v=27158b2">
-<link rel="stylesheet" href="css/hud.css?v=27158b2">
+<link rel="stylesheet" href="css/style.css?v=96ac04f">
+<link rel="stylesheet" href="css/skin.css?v=96ac04f">
+<link rel="stylesheet" href="css/meta.css?v=96ac04f">
+<link rel="stylesheet" href="css/hud.css?v=96ac04f">
 <script>
 /* touch device detection (?mobile=1 / ?pc=1 force it). A PC loads nothing extra; a phone adds css/mobile.css + js/mobile.js. */
 (function () {
@@ -35,7 +35,7 @@ window.BUILD_AT = '2026-12-12 02:53';
     document.documentElement.classList.add('m');
     /* (from the first paint: no zoom, and the page under the notch and the rounded corners too - mobile.js keeps its controls inside the safe area) */
     var vp = document.querySelector('meta[name=viewport]'); if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
-    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/mobile.css?v=27158b2'; document.head.appendChild(l);
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/mobile.css?v=96ac04f'; document.head.appendChild(l);
   }
 })();
 </script>
@@ -144,160 +144,160 @@ window.addEventListener('error', function (e) {
   });
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-<script src="js/util.js?v=27158b2"></script>
-<script src="js/nums.js?v=27158b2"></script>
-<script src="js/sndbank.js?v=27158b2"></script>
-<script src="js/audio.js?v=27158b2"></script>
-<script src="js/bgm.js?v=27158b2"></script>
-<script src="js/textures.js?v=27158b2"></script>
-<script src="js/gfx.js?v=27158b2"></script>
-<script src="js/handdata.js?v=27158b2"></script>
-<script src="js/hand.js?v=27158b2"></script>
-<script src="js/data_weapons.js?v=27158b2"></script>
-<script src="js/data_items.js?v=27158b2"></script>
-<script src="js/data_armor.js?v=27158b2"></script>
-<script src="js/inventory.js?v=27158b2"></script>
-<script src="js/data_buffs.js?v=27158b2"></script>
-<script src="js/data_enemies.js?v=27158b2"></script>
-<script src="js/icondata.js?v=27158b2"></script>
-<script src="js/icons.js?v=27158b2"></script>
-<script src="js/input.js?v=27158b2"></script>
-<script src="js/fx.js?v=27158b2"></script>
-<script src="js/vfx.js?v=27158b2"></script>
-<script src="js/skyvary.js?v=27158b2"></script>
-<script src="js/weather.js?v=27158b2"></script>
-<script src="js/world.js?v=27158b2"></script>
-<script src="js/terrain.js?v=27158b2"></script>
-<script src="js/props.js?v=27158b2"></script>
-<script src="js/levelgen.js?v=27158b2"></script>
-<script src="js/fieldgen.js?v=27158b2"></script>
-<script src="js/strata.js?v=27158b2"></script>
-<script src="js/graves.js?v=27158b2"></script>
-<script src="js/fields.js?v=27158b2"></script>
-<script src="js/fieldgen_t1.js?v=27158b2"></script>
-<script src="js/fieldgen_t2.js?v=27158b2"></script>
-<script src="js/fieldgen_t3.js?v=27158b2"></script>
-<script src="js/fieldgen_t4.js?v=27158b2"></script>
-<script src="js/field_battlefield.js?v=27158b2"></script>
-<script src="js/field_shaft.js?v=27158b2"></script>
-<script src="js/field_mine.js?v=27158b2"></script>
-<script src="js/field_pillars.js?v=27158b2"></script>
-<script src="js/field_catacombs.js?v=27158b2"></script>
-<script src="js/field_castle.js?v=27158b2"></script>
-<script src="js/field_hamlet.js?v=27158b2"></script>
-<script src="js/field_dusk.js?v=27158b2"></script>
-<script src="js/field_flooded.js?v=27158b2"></script>
-<script src="js/field_foundry.js?v=27158b2"></script>
-<script src="js/field_frozen.js?v=27158b2"></script>
-<script src="js/field_spire.js?v=27158b2"></script>
-<script src="js/field_rooms.js?v=27158b2"></script>
-<script src="js/forgeroom.js?v=27158b2"></script>
-<script src="js/field_plant.js?v=27158b2"></script>
-<script src="js/lobby_look.js?v=27158b2"></script>
-<script src="js/gimmick.js?v=27158b2"></script>
-<script src="js/gimmick_a.js?v=27158b2"></script>
-<script src="js/gimmick_b.js?v=27158b2"></script>
-<script src="js/elec.js?v=27158b2"></script>
-<script src="js/water.js?v=27158b2"></script>
-<script src="js/combat.js?v=27158b2"></script>
-<script src="js/element.js?v=27158b2"></script>
-<script src="js/player.js?v=27158b2"></script>
-<script src="js/avatar.js?v=27158b2"></script>
-<script src="js/armorlook.js?v=27158b2"></script>
-<script src="js/pstatus.js?v=27158b2"></script>
-<script src="js/hudextra.js?v=27158b2"></script>
-<script src="js/hpguide.js?v=27158b2"></script>
-<script src="js/guidecard.js?v=27158b2"></script>
-<script src="js/guide.js?v=27158b2"></script>
-<script src="js/smoothscroll.js?v=27158b2"></script>
-<script src="js/pawn.js?v=27158b2"></script>
-<script src="js/optics.js?v=27158b2"></script>
-<script src="js/weapons.js?v=27158b2"></script>
-<script src="js/melee.js?v=27158b2"></script>
-<script src="js/itemanim.js?v=27158b2"></script>
-<script src="js/castanim.js?v=27158b2"></script>
-<script src="js/castanim_skills.js?v=27158b2"></script>
-<script src="js/castanim_ults.js?v=27158b2"></script>
-<script src="js/grenfx.js?v=27158b2"></script>
-<script src="js/abilities.js?v=27158b2"></script>
-<script src="js/flask.js?v=27158b2"></script>
-<script src="js/ultimates.js?v=27158b2"></script>
-<script src="js/skillaug.js?v=27158b2"></script>
-<script src="js/rewind.js?v=27158b2"></script>
-<script src="js/grenhold.js?v=27158b2"></script>
-<script src="js/wallaim.js?v=27158b2"></script>
-<script src="js/enemies.js?v=27158b2"></script>
-<script src="js/fieldfoes.js?v=27158b2"></script>
-<script src="js/bosses.js?v=27158b2"></script>
-<script src="js/bosses2.js?v=27158b2"></script>
-<script src="js/bosses3.js?v=27158b2"></script>
-<script src="js/bosses4.js?v=27158b2"></script>
-<script src="js/bosses5.js?v=27158b2"></script>
-<script src="js/bosses5b.js?v=27158b2"></script>
-<script src="js/bosses5c.js?v=27158b2"></script>
-<script src="js/bosses6.js?v=27158b2"></script>
-<script src="js/bosses7.js?v=27158b2"></script>
-<script src="js/rift.js?v=27158b2"></script>
-<script src="js/bossabyss.js?v=27158b2"></script>
-<script src="js/ui.js?v=27158b2"></script>
-<script src="js/survclock.js?v=27158b2"></script>
-<script src="js/hudlay.js?v=27158b2"></script>
-<script src="js/statusui.js?v=27158b2"></script>
-<script src="js/codex.js?v=27158b2"></script>
-<script src="js/runplan.js?v=27158b2"></script>
-<script src="js/areas.js?v=27158b2"></script>
-<script src="js/forge.js?v=27158b2"></script>
-<script src="js/parts.js?v=27158b2"></script>
-<script src="js/classes.js?v=27158b2"></script>
-<script src="js/tome.js?v=27158b2"></script>
-<script src="js/haul.js?v=27158b2"></script>
-<script src="js/duel.js?v=27158b2"></script>
-<script src="js/multiboss.js?v=27158b2"></script>
-<script src="js/depth.js?v=27158b2"></script>
-<script src="js/rooms2.js?v=27158b2"></script>
-<script src="js/healmark.js?v=27158b2"></script>
-<script src="js/rooms3.js?v=27158b2"></script>
-<script src="js/arsenal.js?v=27158b2"></script>
-<script src="js/midsave.js?v=27158b2"></script>
-<script src="js/runclock.js?v=27158b2"></script>
-<script src="js/arrival.js?v=27158b2"></script>
-<script src="js/post.js?v=27158b2"></script>
-<script src="js/game.js?v=27158b2"></script>
-<script src="js/meta.js?v=27158b2"></script>
-<script src="js/skillstone.js?v=27158b2"></script>
-<script src="js/foeskill.js?v=27158b2"></script>
-<script src="js/shrine.js?v=27158b2"></script>
-<script src="js/lobby.js?v=27158b2"></script>
-<script src="js/hallkit.js?v=27158b2"></script>
-<script src="js/devmode.js?v=27158b2"></script>
-<script src="js/invui.js?v=27158b2"></script>
-<script src="js/mythic_stage.js?v=27158b2"></script>
-<script src="js/warmup.js?v=27158b2"></script>
-<script src="js/perfmon.js?v=27158b2"></script>
-<script src="js/autoq.js?v=27158b2"></script>
-<script src="js/freeptr.js?v=27158b2"></script>
-<script src="js/lobby_bar.js?v=27158b2"></script>
-<script src="js/hallui.js?v=27158b2"></script>
-<script src="js/armory.js?v=27158b2"></script>
-<script src="js/lobby_stele.js?v=27158b2"></script>
-<script src="js/coop/net.js?v=27158b2"></script>
-<script src="js/coop/core.js?v=27158b2"></script>
-<script src="js/coop/lobby.js?v=27158b2"></script>
-<script src="js/coop/host.js?v=27158b2"></script>
-<script src="js/coop/client.js?v=27158b2"></script>
-<script src="js/coop/body.js?v=27158b2"></script>
-<script src="js/coop/sync.js?v=27158b2"></script>
-<script src="js/coop/fxsync.js?v=27158b2"></script>
-<script src="js/coop/team.js?v=27158b2"></script>
-<script src="js/coop/bossobj.js?v=27158b2"></script>
-<script src="js/coop/duel.js?v=27158b2"></script>
-<script src="js/coop/shop.js?v=27158b2"></script>
-<script src="js/coop/arrival.js?v=27158b2"></script>
-<script src="js/coop/hall.js?v=27158b2"></script>
-<script src="js/coop/friends.js?v=27158b2"></script>
-<script src="js/coop/inspect.js?v=27158b2"></script>
-<script src="js/coop/friendrec.js?v=27158b2"></script>
-<script src="js/coop/callwheel.js?v=27158b2"></script>
-<script>if (window.G_MOBILE) { var ms = document.createElement('script'); ms.src = 'js/mobile.js?v=27158b2'; document.body.appendChild(ms); }</script>
+<script src="js/util.js?v=96ac04f"></script>
+<script src="js/nums.js?v=96ac04f"></script>
+<script src="js/sndbank.js?v=96ac04f"></script>
+<script src="js/audio.js?v=96ac04f"></script>
+<script src="js/bgm.js?v=96ac04f"></script>
+<script src="js/textures.js?v=96ac04f"></script>
+<script src="js/gfx.js?v=96ac04f"></script>
+<script src="js/handdata.js?v=96ac04f"></script>
+<script src="js/hand.js?v=96ac04f"></script>
+<script src="js/data_weapons.js?v=96ac04f"></script>
+<script src="js/data_items.js?v=96ac04f"></script>
+<script src="js/data_armor.js?v=96ac04f"></script>
+<script src="js/inventory.js?v=96ac04f"></script>
+<script src="js/data_buffs.js?v=96ac04f"></script>
+<script src="js/data_enemies.js?v=96ac04f"></script>
+<script src="js/icondata.js?v=96ac04f"></script>
+<script src="js/icons.js?v=96ac04f"></script>
+<script src="js/input.js?v=96ac04f"></script>
+<script src="js/fx.js?v=96ac04f"></script>
+<script src="js/vfx.js?v=96ac04f"></script>
+<script src="js/skyvary.js?v=96ac04f"></script>
+<script src="js/weather.js?v=96ac04f"></script>
+<script src="js/world.js?v=96ac04f"></script>
+<script src="js/terrain.js?v=96ac04f"></script>
+<script src="js/props.js?v=96ac04f"></script>
+<script src="js/levelgen.js?v=96ac04f"></script>
+<script src="js/fieldgen.js?v=96ac04f"></script>
+<script src="js/strata.js?v=96ac04f"></script>
+<script src="js/graves.js?v=96ac04f"></script>
+<script src="js/fields.js?v=96ac04f"></script>
+<script src="js/fieldgen_t1.js?v=96ac04f"></script>
+<script src="js/fieldgen_t2.js?v=96ac04f"></script>
+<script src="js/fieldgen_t3.js?v=96ac04f"></script>
+<script src="js/fieldgen_t4.js?v=96ac04f"></script>
+<script src="js/field_battlefield.js?v=96ac04f"></script>
+<script src="js/field_shaft.js?v=96ac04f"></script>
+<script src="js/field_mine.js?v=96ac04f"></script>
+<script src="js/field_pillars.js?v=96ac04f"></script>
+<script src="js/field_catacombs.js?v=96ac04f"></script>
+<script src="js/field_castle.js?v=96ac04f"></script>
+<script src="js/field_hamlet.js?v=96ac04f"></script>
+<script src="js/field_dusk.js?v=96ac04f"></script>
+<script src="js/field_flooded.js?v=96ac04f"></script>
+<script src="js/field_foundry.js?v=96ac04f"></script>
+<script src="js/field_frozen.js?v=96ac04f"></script>
+<script src="js/field_spire.js?v=96ac04f"></script>
+<script src="js/field_rooms.js?v=96ac04f"></script>
+<script src="js/forgeroom.js?v=96ac04f"></script>
+<script src="js/field_plant.js?v=96ac04f"></script>
+<script src="js/lobby_look.js?v=96ac04f"></script>
+<script src="js/gimmick.js?v=96ac04f"></script>
+<script src="js/gimmick_a.js?v=96ac04f"></script>
+<script src="js/gimmick_b.js?v=96ac04f"></script>
+<script src="js/elec.js?v=96ac04f"></script>
+<script src="js/water.js?v=96ac04f"></script>
+<script src="js/combat.js?v=96ac04f"></script>
+<script src="js/element.js?v=96ac04f"></script>
+<script src="js/player.js?v=96ac04f"></script>
+<script src="js/avatar.js?v=96ac04f"></script>
+<script src="js/armorlook.js?v=96ac04f"></script>
+<script src="js/pstatus.js?v=96ac04f"></script>
+<script src="js/hudextra.js?v=96ac04f"></script>
+<script src="js/hpguide.js?v=96ac04f"></script>
+<script src="js/guidecard.js?v=96ac04f"></script>
+<script src="js/guide.js?v=96ac04f"></script>
+<script src="js/smoothscroll.js?v=96ac04f"></script>
+<script src="js/pawn.js?v=96ac04f"></script>
+<script src="js/optics.js?v=96ac04f"></script>
+<script src="js/weapons.js?v=96ac04f"></script>
+<script src="js/melee.js?v=96ac04f"></script>
+<script src="js/itemanim.js?v=96ac04f"></script>
+<script src="js/castanim.js?v=96ac04f"></script>
+<script src="js/castanim_skills.js?v=96ac04f"></script>
+<script src="js/castanim_ults.js?v=96ac04f"></script>
+<script src="js/grenfx.js?v=96ac04f"></script>
+<script src="js/abilities.js?v=96ac04f"></script>
+<script src="js/flask.js?v=96ac04f"></script>
+<script src="js/ultimates.js?v=96ac04f"></script>
+<script src="js/skillaug.js?v=96ac04f"></script>
+<script src="js/rewind.js?v=96ac04f"></script>
+<script src="js/grenhold.js?v=96ac04f"></script>
+<script src="js/wallaim.js?v=96ac04f"></script>
+<script src="js/enemies.js?v=96ac04f"></script>
+<script src="js/fieldfoes.js?v=96ac04f"></script>
+<script src="js/bosses.js?v=96ac04f"></script>
+<script src="js/bosses2.js?v=96ac04f"></script>
+<script src="js/bosses3.js?v=96ac04f"></script>
+<script src="js/bosses4.js?v=96ac04f"></script>
+<script src="js/bosses5.js?v=96ac04f"></script>
+<script src="js/bosses5b.js?v=96ac04f"></script>
+<script src="js/bosses5c.js?v=96ac04f"></script>
+<script src="js/bosses6.js?v=96ac04f"></script>
+<script src="js/bosses7.js?v=96ac04f"></script>
+<script src="js/rift.js?v=96ac04f"></script>
+<script src="js/bossabyss.js?v=96ac04f"></script>
+<script src="js/ui.js?v=96ac04f"></script>
+<script src="js/survclock.js?v=96ac04f"></script>
+<script src="js/hudlay.js?v=96ac04f"></script>
+<script src="js/statusui.js?v=96ac04f"></script>
+<script src="js/codex.js?v=96ac04f"></script>
+<script src="js/runplan.js?v=96ac04f"></script>
+<script src="js/areas.js?v=96ac04f"></script>
+<script src="js/forge.js?v=96ac04f"></script>
+<script src="js/parts.js?v=96ac04f"></script>
+<script src="js/classes.js?v=96ac04f"></script>
+<script src="js/tome.js?v=96ac04f"></script>
+<script src="js/haul.js?v=96ac04f"></script>
+<script src="js/duel.js?v=96ac04f"></script>
+<script src="js/multiboss.js?v=96ac04f"></script>
+<script src="js/depth.js?v=96ac04f"></script>
+<script src="js/rooms2.js?v=96ac04f"></script>
+<script src="js/healmark.js?v=96ac04f"></script>
+<script src="js/rooms3.js?v=96ac04f"></script>
+<script src="js/arsenal.js?v=96ac04f"></script>
+<script src="js/midsave.js?v=96ac04f"></script>
+<script src="js/runclock.js?v=96ac04f"></script>
+<script src="js/arrival.js?v=96ac04f"></script>
+<script src="js/post.js?v=96ac04f"></script>
+<script src="js/game.js?v=96ac04f"></script>
+<script src="js/meta.js?v=96ac04f"></script>
+<script src="js/skillstone.js?v=96ac04f"></script>
+<script src="js/foeskill.js?v=96ac04f"></script>
+<script src="js/shrine.js?v=96ac04f"></script>
+<script src="js/lobby.js?v=96ac04f"></script>
+<script src="js/hallkit.js?v=96ac04f"></script>
+<script src="js/devmode.js?v=96ac04f"></script>
+<script src="js/invui.js?v=96ac04f"></script>
+<script src="js/mythic_stage.js?v=96ac04f"></script>
+<script src="js/warmup.js?v=96ac04f"></script>
+<script src="js/perfmon.js?v=96ac04f"></script>
+<script src="js/autoq.js?v=96ac04f"></script>
+<script src="js/freeptr.js?v=96ac04f"></script>
+<script src="js/lobby_bar.js?v=96ac04f"></script>
+<script src="js/hallui.js?v=96ac04f"></script>
+<script src="js/armory.js?v=96ac04f"></script>
+<script src="js/lobby_stele.js?v=96ac04f"></script>
+<script src="js/coop/net.js?v=96ac04f"></script>
+<script src="js/coop/core.js?v=96ac04f"></script>
+<script src="js/coop/lobby.js?v=96ac04f"></script>
+<script src="js/coop/host.js?v=96ac04f"></script>
+<script src="js/coop/client.js?v=96ac04f"></script>
+<script src="js/coop/body.js?v=96ac04f"></script>
+<script src="js/coop/sync.js?v=96ac04f"></script>
+<script src="js/coop/fxsync.js?v=96ac04f"></script>
+<script src="js/coop/team.js?v=96ac04f"></script>
+<script src="js/coop/bossobj.js?v=96ac04f"></script>
+<script src="js/coop/duel.js?v=96ac04f"></script>
+<script src="js/coop/shop.js?v=96ac04f"></script>
+<script src="js/coop/arrival.js?v=96ac04f"></script>
+<script src="js/coop/hall.js?v=96ac04f"></script>
+<script src="js/coop/friends.js?v=96ac04f"></script>
+<script src="js/coop/inspect.js?v=96ac04f"></script>
+<script src="js/coop/friendrec.js?v=96ac04f"></script>
+<script src="js/coop/callwheel.js?v=96ac04f"></script>
+<script>if (window.G_MOBILE) { var ms = document.createElement('script'); ms.src = 'js/mobile.js?v=96ac04f'; document.body.appendChild(ms); }</script>
 </body>
 </html>

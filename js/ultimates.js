@@ -12,7 +12,7 @@
     ['ult_blackhole', '虚無の渦', '🌀', 'legendary', 9200, 130, '照準地点に巨大な重力場を5秒間生んで最後に大爆縮させる。', { r: 14, dur: 5, dmg: 800 }],
     ['ult_judgement', '天罰', '🏛️', 'epic', 8200, 120, '周囲40mの全ての敵に落雷してダメージと1.5秒のスタン。ボスはスタンしない。', { r: 40, dmg: 380 }],
     ['ult_phoenix', '鳳凰転生', '🐦', 'legendary', 9000, 150, '15秒間、炎の衣を纏い周囲を焼く。その間に倒れるとHP50%で蘇る。', { dur: 15, dps: 90, r: 6 }],
-    ['ult_armory', '無限兵装', '♾️', 'epic', 7600, 110, '15秒間、弾薬無限・連射速度+80%。', { dur: 15 }],
+    ['ult_armory', '無限兵装', '♾️', 'epic', 7600, 110, '12秒間、弾薬無限・連射速度+50%。', { dur: 12 }],
     ['ult_legion', '亡者の軍勢', '🦴', 'epic', 8400, 140, '6体のスケルトンを25秒間召喚して共に戦わせる。', { n: 6, dur: 25, dmg: 55 }],
     ['ult_tsunami', '大海嘯', '🌊', 'epic', 8000, 120, '前方30mを大波で押し流す。ダメージと大きなノックバック。', { len: 30, w: 14, dmg: 450 }],
     ['ult_cryo', '絶対零度', '🥶', 'epic', 8000, 120, '周囲25mの敵を凍結させてダメージを与える。', { r: 25, dmg: 300 }],
@@ -169,7 +169,7 @@
         VX.nova(P.pos.clone(), p.r, 0.3, { style: 'fire' }); VX.motes(P, 0xff8030, p.dur, 30);
         G.sfx.fire && G.sfx.fire(P.pos, true); G.fx.fireBurst(P.pos.clone(), 3); break;
       case 'ult_armory':
-        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 1.2 : 0.8, dmg: m.x_dmg ? 0.25 : 0, recoil: m.x_cool ? -0.5 : 0, spread: m.x_cool ? -0.5 : 0, pierce: m.x_ap ? 1 : 0 }, '🔫', '無限兵装'); C.refill && C.refill(1, true);
+        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 0.9 : 0.5, dmg: m.x_dmg ? 0.25 : 0, recoil: m.x_cool ? -0.5 : 0, spread: m.x_cool ? -0.5 : 0, pierce: m.x_ap ? 1 : 0 }, '🔫', '無限兵装'); C.refill && C.refill(1, true);
         VX.nova(P.pos.clone(), 3.5, 0.3, { style: 'gold', dome: false }); VX.motes(P, 0xffd060, p.dur, 14);
         if (A.ultC) A.ultC.armory(m); // (its upgrades: the block below)
         G.sfx.mech('boltBack'); G.sfx.mech('boltFwd', 0.15); break;

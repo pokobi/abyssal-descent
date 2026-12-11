@@ -22,7 +22,12 @@
   D.authority = true; // who judges the gauge and the clock: the solo game, or the co-op host (the guests' copies only show it)
   D.cur = null;
   const isM = () => !!(window.G_MOBILE || document.documentElement.classList.contains('m'));
-  D.win = () => (isM() ? D.WIN_M : D.WIN);
+  // (2026-12-12: on ハード and エクストラ the parry window is narrower - D.WIN_HARD / D.WIN_M_HARD; イージー and ノーマル keep theirs. The gaps
+  // between a combo's blows are still worked out from the wide one, D.winBase: only the window changes, not the rhythm)
+  D.WIN_HARD = 0.22; D.WIN_M_HARD = 0.3;
+  D.hard = () => { const c = G.Run && G.Run.cur; return !!c && (c.id === 'hard' || c.id === 'extra'); };
+  D.winBase = () => (isM() ? D.WIN_M : D.WIN);
+  D.win = () => (D.hard() ? (isM() ? D.WIN_M_HARD : D.WIN_HARD) : D.winBase());
   // ---- who is who (co-op replaces these: js/coop) ----
   D.myId = () => 0;
   D.players = () => [{ id: 0, pos: G.player.pos, alive: !G.player.dead }];
@@ -47,7 +52,7 @@
   const reachOf = (b) => near(b) + 0.8;
   D.has = (id) => !!STYLE[id];
   function makeCombo(st) {
-    const c = st.combo(), minGap = D.win() + D.LATE + 0.08, out = [];
+    const c = st.combo(), minGap = D.winBase() + D.LATE + 0.08, out = [];
     let at = c.first;
     for (let i = 0; i <= c.gaps.length; i++) {
       if (i > 0) at += Math.max(minGap, c.gaps[i - 1]);

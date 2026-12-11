@@ -15,7 +15,7 @@
     event: { name: '邂逅', icon: '❓', hint: '誰かが待っている…（危険もある）', color: '#a880e0', w: 1.6, min: 2 },
     shop: { name: '商人の間', icon: '🛒', hint: '武器・スキル・アイテムを購入', color: '#7acb6a', w: 0.9, min: 2 },
     vault: { name: '宝物庫', icon: '💰', hint: '大量の宝箱（ミミック注意）', color: '#f0c040', w: 1.0, min: 3 },
-    shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復＋強化を一つ', color: '#60d0c0', w: 1.2, min: 3 },
+    shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復・呪いを解く＋強化を一つ', color: '#60d0c0', w: 1.2, min: 3 },
     forge: { name: '防具工房', icon: '⚒️', hint: 'エンチャントのリロールと修理', color: '#e08040', w: 2.0, min: 3 },
     alchemy: { name: '練成所', icon: '⚗️', hint: '防具や品を掛け合わせて練成', color: '#58d898', w: 0.85, min: 3 },
     cursed: { name: '呪いの闘技場', icon: '☠️', hint: '強化された敵／報酬: 加護×2', color: '#d0405a', w: 0.8, min: 4 },
@@ -535,6 +535,15 @@
     if (n > 1) P.buffs.set(id, n - 1); else P.buffs.delete(id);
     P.recalc();
     G.ui.toast(`✨ 呪い「${G.BUFF_BY_ID[id].name}」が解けた`, 'good');
+  };
+  // every curse held, all its stacks, in one go (祈りの祠's prayer)
+  AR.clearCurses = function () {
+    const cs = AR.curses(); if (!cs.length) return 0;
+    const names = cs.map((id) => `「${G.BUFF_BY_ID[id].name}」`).join('');
+    for (const id of cs) P.buffs.delete(id);
+    P.recalc(); G.ui._itemsDirty = true;
+    G.ui.toast(`✨ 呪い${names}が解けた`, 'good');
+    return cs.length;
   };
   AR.randomGoodBuff = function (minTier) {
     const pool = G.BUFFS.filter((b) => b.cat !== 'curse' && G.RARITY[b.rarity].tier >= (minTier || 0) && (P.buffs.get(b.id) || 0) < b.max && G.buffNeedOk(b));
@@ -1141,11 +1150,11 @@
     w.interactables.push({ type: 'shrine', pos: w.altarPos.clone(), used: false });
     w.lightSources.push({ pos: w.altarPos.clone().add(V(0, 1.5, 0)), color: '#80ffe0', intensity: 10, range: 10, flame: 0, emit: false, ph: 0, prio: 3, steady: true });
   };
-  // (祈る: the HP full again - the one place on the road that mends, a rest room met from the third area on, once; the flask is not filled)
+  // (祈る: the HP full again - the one place on the road that mends, a rest room met from the third area on, once; the flask is not filled.
+  // The prayer lifts every curse held as well: it was a choice of its own that took the place of the prayer, and nobody took it)
   AR.useShrine = function (it) {
     const cs = AR.curses();
-    const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の防具の耐久を全回復 ＋ スキル・アルティメット／グラップル／防御の強化を一つ選ぶ', onPick: () => { it.used = true; P.hp = P.stats.maxHp; G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.sfx.bell(); GM.boonSoon(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 一つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
-    if (cs.length) opts.push({ icon: '✨', label: '浄化を願う', sub: `呪いを一つ解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}）`, onPick: () => { it.used = true; AR.removeCurse(cs[0]); } });
+    const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の防具の耐久を全回復 ＋ ' + (cs.length ? `呪いをすべて解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}） ＋ ` : '') + 'スキル・アルティメット／グラップル／防御の強化を一つ選ぶ', onPick: () => { it.used = true; P.hp = P.stats.maxHp; AR.clearCurses(); G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.sfx.bell(); GM.boonSoon(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 一つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
     opts.push({ icon: '🚶', label: '立ち去る', onPick: () => {} });
     GM.modal('⛩️ 祈りの祠', '静かな祠だ。ここで祈れば力が満ちる。（一度だけ）', opts);
   };

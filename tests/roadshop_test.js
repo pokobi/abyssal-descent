@@ -1,10 +1,10 @@
 'use strict';
-// The stone machine's wares on a guardian's road (areas.js AR.spawnRoadShop, 2026-12-11): set out on three stands as the mini shop's
+// The road shop on a guardian's road (areas.js AR.spawnRoadShop, 2026-12-11): set out on three stands as the mini shop's
 // are, there from the moment the road is entered - two of the four wares that guard you (no two alike) and a throwable that is not
 // legendary (or a soul lantern in its place), each at GM.price(its price x 1.15); bought at the stand (gone from it, in the bag),
 // not without the coins; the same seed and area, the same wares; what is sold out kept by a save midway (GM.run.road) and by the road
-// entered again; a save of the old menu's (GM.run.road = { a, n }) loads without a fault, the stands full; the stone machine has no menu
-// any more; the guardian beaten, the next area has nothing of the road's stands, and the stall after a clear there is its own.
+// entered again; a save of the old menu's (GM.run.road = { a, n }) loads without a fault, the stands full; no stone machine, no menu.
+// The guardian beaten, the next area has nothing of the road's stands, and the stall after a clear there is its own.
 //   node tests/roadshop_test.js        (COOP_PORT: the page's port, the browser's is +1000; default 9760)
 const { serve, launch, sleep } = require('./coop/cdp');
 const path = require('path');
@@ -38,7 +38,7 @@ const PORT = +process.env.COOP_PORT || 9760;
     const tap = async (code) => { await p.eval(`key('${code}', true); 1`); await p.frames(2); await p.eval(`key('${code}', false); 1`); await p.frames(2); };
 
     for (const [n, field] of [[8, 'grave'], [11, 'sanctum'], [14, 'halls']]) {
-      // ---- the road entered: three stands by the stone machine, set out at once
+      // ---- the road entered: three stands in a row across the way (no stone machine), set out at once
       check(await p.eval(`road(${n}, '${field}')`), `${field}: a guardian's road entered (area ${n})`);
       let r = await J(`const GM = G.game, S = GM.shop, w = G.world;
         if (!S) return { none: 1 };
@@ -53,7 +53,7 @@ const PORT = +process.env.COOP_PORT || 9760;
           menu: w.interactables.some((i) => i.type === 'npc' && i.ev && i.ev.id === 'roadshop'),
           spread: Math.min(...w.miniSlots.map((a, i) => Math.min(...w.miniSlots.filter((b, j) => j !== i).map((b) => Math.hypot(a.x - b.x, a.z - b.z))))),
           basin: w.basin ? Math.min(...w.miniSlots.map((s) => Math.hypot(s.x - w.basin.pos.x, s.z - w.basin.pos.z))) : -1,
-          vend: Math.min(...w.miniSlots.map((s) => Math.hypot(s.x - w.stoneVendor.pos.x, s.z - w.stoneVendor.pos.z))),
+          machine: !!w.stoneVendor, row: Math.max(...w.miniSlots.map((s) => Math.abs(s.z - w.miniSlots[0].z))), across: Math.abs(w.miniSlots[2].x - w.miniSlots[0].x),
           door: Math.min(...w.miniSlots.map((s) => s.z - w.bossGate.z1)),
           fl: w.miniSlots.map((s) => +w.floorBelow(s.x, s.y + 0.5, s.z).toFixed(2)) };`);
       check(!r.none && r.road && r.mini && r.n === 3 && r.slots === 3 && r.on, `${field}: the road's stall is up at once - 3 wares on the road's 3 stands, drawn (${JSON.stringify(r.kinds)})`);
@@ -61,8 +61,9 @@ const PORT = +process.env.COOP_PORT || 9760;
       check(r.g01, `${field}: two of the wares that guard you, not alike (${r.ids.slice(0, 2).join(', ')})`);
       check(r.third === 'grenade' || r.third === 'revive', `${field}: the third a throwable not legendary, or a soul lantern (${r.ids[2]}: ${r.third})`);
       check(r.prices.every(([a, b]) => a === b && a > 0), `${field}: each at GM.price(its price x 1.15) (${JSON.stringify(r.prices)})`);
-      check(!r.menu, `${field}: the stone machine has no menu`);
-      check(r.spread >= 1.9 && r.basin > 1.6 && r.vend > 1.2 && r.door > 6, `${field}: the stands apart (${r.spread.toFixed(1)} m), clear of the basin (${r.basin.toFixed(1)}), the machine (${r.vend.toFixed(1)}), the door (${r.door.toFixed(1)})`);
+      check(!r.menu && !r.machine, `${field}: no stone machine, no menu`);
+      check(r.row < 0.05 && r.across > 3.5, `${field}: the stands side by side across the way, turned to whoever comes down the road (z spread ${r.row.toFixed(2)}, x span ${r.across.toFixed(1)})`);
+      check(r.spread >= 1.9 && r.basin > 1.6 && r.door > 6, `${field}: the stands apart (${r.spread.toFixed(1)} m), clear of the basin (${r.basin.toFixed(1)}), the door (${r.door.toFixed(1)})`);
       check(r.fl.every((y) => Math.abs(y - 1.15) < 0.05 || Math.abs(y) < 0.05), `${field}: on the floor (${r.fl.join(' ')})`);
 
       // ---- the same seed and area: the same wares (worked out again, and the road entered again)

@@ -35,20 +35,20 @@ const PORT = +process.env.COOP_PORT || 9935;
 
     // ---- a guardian's road: the basin stands where the road kept its place
     check(await p.eval("road(8, 'grave')"), 'a guardian\'s road entered (墓所)');
-    let r = await J(`const w = G.world, B = w.basin, h = w.miniHeal, sv = w.stoneVendor.pos;
+    let r = await J(`const w = G.world, B = w.basin, h = w.miniHeal;
       const fl = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].map(([a, b]) => w.floorBelow(B.pos.x + a, B.pos.y + 0.5, B.pos.z + b));
       const own = w.colliders.filter((c) => c.alive && Math.abs((c.x0 + c.x1) / 2 - B.pos.x) < 0.01 && Math.abs((c.z0 + c.z1) / 2 - B.pos.z) < 0.01 && c.y1 - c.y0 > 0.85 && c.y1 - c.y0 < 1).length;
       const others = w.colliders.filter((c) => c.alive && c.x0 < B.pos.x + 0.7 && c.x1 > B.pos.x - 0.7 && c.z0 < B.pos.z + 0.7 && c.z1 > B.pos.z - 0.7 && c.y1 > B.pos.y + 0.05 && c.y0 < B.pos.y + 2.2).length - own;
-      return { has: !!B, at: B && B.pos.distanceTo(h) < 1e-6, fl, own, others, sv: Math.hypot(sv.x - B.pos.x, sv.z - B.pos.z), mesh: !!(B && B.g.parent), light: w.lightSources.includes(B.light) && B.light.intensity > 0,
+      return { has: !!B, at: B && B.pos.distanceTo(h) < 1e-6, fl, own, others, machine: !!w.stoneVendor, st: Math.min(...w.miniSlots.map((s) => Math.hypot(s.x - B.pos.x, s.z - B.pos.z))), mesh: !!(B && B.g.parent), light: w.lightSources.includes(B.light) && B.light.intensity > 0,
         treat: G.Rooms2.TREAT === undefined };`);
     check(r.has && r.at && r.mesh && r.light, `the basin stands at the road's kept place (w.miniHeal), drawn and lit`);
     check(r.fl.every((y) => Math.abs(y) < 0.04) && r.own === 1 && r.others === 0, `on level floor (${r.fl.join(' ')}), its own collider, nothing else standing in it (${r.others})`);
-    check(r.sv > 2.6, `clear of the stone machine (${r.sv.toFixed(1)} m)`);
+    check(!r.machine && r.st > 2.6, `no stone machine; clear of the shop's stands (${r.st.toFixed(1)} m)`);
 
-    // ---- the stone machine's wares: on its three stands, no healing among them; no menu
+    // ---- the road's shop: three stands, no healing among them; no menu
     r = await J(`const S = G.game.shop, menu = G.world.interactables.some((i) => i.type === 'npc' && i.ev && i.ev.id === 'roadshop');
       return { road: !!(S && S.road), labels: S ? S.offers.map((o) => o.obj.name + ' ' + (o.obj.desc || '')) : [], menu };`);
-    check(r.road && r.labels.length === 3 && !r.labels.some((l) => /癒し|手当て|回復/.test(l)) && !r.menu, `the stone machine's stands: ${r.labels.length} wares, no healing, no menu (${r.labels.map((l) => l.split(' ')[0]).join(' / ')})`);
+    check(r.road && r.labels.length === 3 && !r.labels.some((l) => /癒し|手当て|回復/.test(l)) && !r.menu, `the road's stands: ${r.labels.length} wares, no healing, no menu (${r.labels.map((l) => l.split(' ')[0]).join(' / ')})`);
     r = await J(`return { treat: G.Rooms2.TREAT === undefined };`);
     check(r.treat, 'R2.TREAT gone');
 

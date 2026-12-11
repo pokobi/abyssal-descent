@@ -376,7 +376,7 @@
     w.solid('floor', 0, -1, gz1, W, 0, D, { uv: 2 });
     w.visual('cobble', cx - hw, 0, gz1, cx + hw, 0.03, D, { uv: 2, grad: false });
     // cemetery walls either side of the road; the land beyond is graves under the moon
-    const side = 15;
+    const side = 15, nz = gz1 + (D - gz1) * 0.45; // (nz: the shop's nook, half way down)
     w.solid('block', 0, 0, gz1, cx - side, 4.6, D, { uv: 3 }); w.solid('block', cx + side, 0, gz1, W, 4.6, D, { uv: 3 });
     F.roadEnd(w, W, D, side, 4.6);
     for (let z = gz1 + 6; z < D - 4; z += 7) for (const sx of [-1, 1]) {
@@ -392,7 +392,6 @@
     for (const sx of [-1, 1]) { w.solid('trim', cx + sx * gate - 0.7, 0, gz0 - 0.4, cx + sx * gate + 0.7, 7, gz1 + 0.4, { uv: 2 }); P().skull(w, cx + sx * gate, 7.2, gz1, 0, 1.6); w.addLight(cx + sx * gate, 7.6, gz1 + 1, { flame: 0.3, intensity: 7, range: 11, color: '#ff7a40', prio: 1.2 }); }
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
-    const nz = gz1 + (D - gz1) * 0.45;
     return { nz, side: -1, stands: F.edgeStands(cx, hw, nz), heal: F.edgeHeal(cx, hw, nz) };
   }
   // the three stands of the road's shop on an open road: a row across the way at the nook beside its left edge, turned to whoever comes

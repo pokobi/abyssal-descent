@@ -1,5 +1,5 @@
 'use strict';
-// The stone machine's three stands on a guardian's road in co-op (areas.js AR.spawnRoadShop, js/coop/shop.js, 2026-12-11): the host's
+// The road shop's three stands on a guardian's road in co-op (areas.js AR.spawnRoadShop, js/coop/shop.js, 2026-12-11): the host's
 // wares on every screen, on the same stands; each player's own prices (GM.price(its price x 1.15) by that player's boons); one of each
 // for everyone - bought by one, gone from every screen; two at once: one has it, the other pays nothing; a guest on the road before the
 // host's wares come is given them when they do; one who comes back is given the stands as they stand, sold out included.

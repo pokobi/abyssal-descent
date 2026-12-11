@@ -48,8 +48,8 @@ const only = process.argv.slice(2);
           for (const bid of ['colossus', 'houndlord', 'warden', 'oboro', 'lich']) {
             try {
               const w = LG.boss(7, 31337 + bid.length * 17, bid);
-              if (w && w.arenaCenter && w.bossGate && w.stoneVendor && w.roadText && w.reachMask) out.boss++;
-              else out.errs.push('boss ' + bid + ': ' + JSON.stringify({ c: !!(w && w.arenaCenter), g: !!(w && w.bossGate), v: !!(w && w.stoneVendor), t: !!(w && w.roadText), r: !!(w && w.reachMask) }));
+              if (w && w.arenaCenter && w.bossGate && w.miniSlots && w.miniSlots.length === 3 && w.roadText && w.reachMask) out.boss++;
+              else out.errs.push('boss ' + bid + ': ' + JSON.stringify({ c: !!(w && w.arenaCenter), g: !!(w && w.bossGate), v: !!(w && w.miniSlots && w.miniSlots.length === 3), t: !!(w && w.roadText), r: !!(w && w.reachMask) }));
             } catch (e) { out.errs.push('boss ' + bid + ': ' + e.message); }
           }
         } finally { R.field = f0; }

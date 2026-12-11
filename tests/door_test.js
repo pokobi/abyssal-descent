@@ -169,7 +169,6 @@ function inPage() {
     }
     for (const s of w.shopSlots || []) g.push({ kind: 'ware', what: 'ware', x: s.x, z: s.z, y: s.y, r: 3.2, ok: eye(s, 3.2) });
     for (const s of w.miniSlots || []) g.push({ kind: 'mini', what: 'mini shop', x: s.x, z: s.z, y: s.y, r: 3.2, ok: eye(s, 3.2) });
-    if (w.stoneVendor && w.stoneVendor.pos) g.push({ kind: 'vendor', what: 'stone vendor', x: w.stoneVendor.pos.x, z: w.stoneVendor.pos.z, y: w.stoneVendor.pos.y, r: 3.2, ok: eye(w.stoneVendor.pos, 3.2) });
     for (const s of w.npcSpots || []) g.push({ kind: 'figure', what: 'figure', x: s.x, z: s.z, y: (s.y || 0) + 1.2, r: 4, ok: eye({ x: s.x, y: (s.y || 0) + 1.2, z: s.z }, 4) });
     return g;
   };

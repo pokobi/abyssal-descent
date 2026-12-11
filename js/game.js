@@ -1177,13 +1177,13 @@
       GM.objective = { icon: RT.icon, text: () => RT.obj, done: false };
       G.Rooms2.setupRoadMerchant();
     } else if (G.Areas.ROOMS.includes(kind)) {
-      if (kind === 'event') { G.Areas.setupEvents(); GM.objective = { icon: '❓', text: () => `人影に話しかけろ（${G.K('interact')}）／ 準備ができたら門へ`, done: true }; }
-      if (kind === 'shrine') { G.Areas.setupShrine(); GM.objective = { icon: '⛩️', text: () => `祭壇で祈れ（${G.K('interact')}）`, done: true }; }
+      if (kind === 'event') { G.Areas.setupEvents(); GM.objective = { icon: '❓', text: () => `${G.KDo('interact', '人影に話しかけろ')} ／ 準備ができたら門へ`, done: true }; }
+      if (kind === 'shrine') { G.Areas.setupShrine(); GM.objective = { icon: '⛩️', text: () => G.KDo('interact', '祭壇で祈れ'), done: true }; }
       if (G.Rooms2.KINDS.includes(kind)) G.Rooms2.setup(kind);
       if (G.Rooms3 && G.Rooms3.KINDS.includes(kind)) G.Rooms3.setup(kind);
       if (G.Arsenal && G.Arsenal.KINDS.includes(kind)) G.Arsenal.setup(kind);
-      if (kind === 'forge') { G.Areas.setupForge(); GM.objective = { icon: '⚒️', text: () => `金床でエンチャントのリロール・修理（${G.K('interact')}）`, done: true }; }
-      if (kind === 'alchemy') { G.Areas.setupAlchemy(); GM.objective = { icon: '⚗️', text: () => { const cz = G.world && G.world.interactables.find((i) => i.type === 'cauldron'), left = Math.max(0, 2 - (cz && cz.used || 0)); return left > 0 ? `練成釜で装備・アイテムを練成しろ（残り${left}回 · ${G.K('interact')}）` : '練成を終えたら次の門へ進め'; }, done: true }; }
+      if (kind === 'forge') { G.Areas.setupForge(); GM.objective = { icon: '⚒️', text: () => G.KDo('interact', '金床でエンチャントのリロール・修理'), done: true }; }
+      if (kind === 'alchemy') { G.Areas.setupAlchemy(); GM.objective = { icon: '⚗️', text: () => { const cz = G.world && G.world.interactables.find((i) => i.type === 'cauldron'), left = Math.max(0, 2 - (cz && cz.used || 0)); return left > 0 ? `${G.KDo('interact', '練成釜で装備・アイテムを練成しろ')}（残り${left}回）` : '練成を終えたら次の門へ進め'; }, done: true }; }
       G.Areas.openGates(true); GM.areaCleared = true;
       G.ui.banner(T.name, `— ${T.hint} —`);
     } else if (kind === 'trial') {
@@ -2110,9 +2110,9 @@
     }
     return null;
   };
-  GM.REVIVE = { id: 'revive_ticket', name: '封魂の灯籠', icon: '🪔', rarity: 'legendary', kind: 'revive', desc: '魂の灯火が1つ増える。倒れた時に灯火を1つ使い、エリアに入った時の状態から再開する。' };
+  GM.REVIVE = { id: 'revive_ticket', name: '封魂の灯籠', icon: '🪔', rarity: 'legendary', kind: 'revive', desc: '魂の灯火が1つ増える。倒れた時に灯火を1つ使ってエリアに入った時の状態から再開する。' };
   GM.revivePrice = () => GM.price(4200 + GM.area * 160);
-  GM.SVC_FORGE = { id: 'svc_forge', name: 'エンチャントのリロール', icon: '⚒️', rarity: 'rare', desc: '防具のエンチャント枠を1つ選び、3つの候補からリロールする（1回）。' };
+  GM.SVC_FORGE = { id: 'svc_forge', name: 'エンチャントのリロール', icon: '⚒️', rarity: 'rare', desc: '防具のエンチャント枠を1つ選んで3つの候補からリロールする（1回）。' };
   GM.SVC_TOME = { id: 'svc_tome', name: 'スキル強化の書', icon: '📘', rarity: 'epic', desc: '所持スキルを1つ選んでレベル+1（効果量UP・クールタイム-2%）。' };
   // what the tome can raise right now, each with its own price (the same rule as the dojo: 1500 x 1.25^that skill's Lv, AR.skillLvCost)
   GM.tomeTargets = function () {
@@ -2490,7 +2490,7 @@
       const k = best.k, lab = GM.wsLabel(k), lo = GM.wsRange(k)[0];
       if (k === 'forge') {
         const n = GM.forgeTargets().length;
-        G.ui.showInteract({ key: 'wsf' + coins + lab + n, icon: '⚒️', name: 'エンチャントのリロール', rc: '#ffa860', cat: '工房・何度でも使える', desc: '防具のエンチャント枠を1つ選び、3つの候補からリロールする。', note: n ? `エンチャント付きの防具 ${n}点・リロールのたびに値上がり` : 'エンチャント付きの防具がない', price: lab, afford: n > 0 && (lab === '無料!' || coins >= lo), action: '使う' });
+        G.ui.showInteract({ key: 'wsf' + coins + lab + n, icon: '⚒️', name: 'エンチャントのリロール', rc: '#ffa860', cat: '工房・何度でも使える', desc: '防具のエンチャント枠を1つ選んで3つの候補からリロールする。', note: n ? `エンチャント付きの防具 ${n}点・リロールのたびに値上がり` : 'エンチャント付きの防具がない', price: lab, afford: n > 0 && (lab === '無料!' || coins >= lo), action: '使う' });
       } else {
         const list = GM.wsTomeTargets();
         G.ui.showInteract({ key: 'wst' + coins + lab, icon: '📘', name: 'スキル強化', rc: '#a8c4ff', cat: '工房・何度でも使える', desc: '所持スキルを1つ選んでレベル+1（効果量UP・クールタイム-2%）。', note: list.length ? '値段はスキルの Lv で変わる：' + P.skills.filter((s) => s).map((s) => `${s.def.icon}Lv${(s.lv || 0) + 1}`).join(' ') : '全て最大レベル', price: lab, afford: list.length > 0 && coins >= lo, action: '使う' });
@@ -2618,7 +2618,7 @@
       stats = cmp('💥ダメージ', sm.dmg, cur.dmg, (v) => Math.round(v)) + cmp('⚡攻撃間隔', sm.swing, cur.swing, (v) => v.toFixed(2) + 's', 'low') + cmp('📊DPS', sm.dps, cur.dps, (v) => Math.round(v)) + cmp('📏リーチ', sm.range, cur.range, (v) => +v.toFixed(1) + 'm') + cmp('🔨重撃', sm.heavyDmg, cur.heavyDmg, (v) => Math.round(v)) + cmp('👟移動', sm.moveMul, cur.moveMul, (v) => '×' + v.toFixed(2));
       if (ob.traitDesc) note += '✦ ' + ob.traitDesc + '　';
       { const tv = G.Pawn.tradeValue(P.melee, true); if (tv > 0) note += `♻️ 今の${P.melee.def.name}は下取り +${U.fmt(tv)}🪙　`; }
-      note += `⚠ 現在の ${curD.icon}${curD.name} と交換（${G.K('w3')}）`;
+      note += `⚠ 現在の ${curD.icon}${curD.name} と交換`;
     } else if (o.kind === 'forge') {
       { const n = GM.forgeTargets().length; cat = '✦ エンチャントのリロール（1回）'; note = n ? `購入時に防具と枠を選択（エンチャント付きの防具 ${n}点）` : 'エンチャント付きの防具がない'; }
     } else if (o.kind === 'tome') {
@@ -2631,7 +2631,7 @@
       cat = `${G.ATT_SLOTS[ob.slot].icon} アタッチメント（${G.ATT_SLOTS[ob.slot].name}）`;
       const ok = P.weapons.filter((pw) => G.attOk(ob, pw));
       if (!ok.length) note = '⚠ 今の武器には装着できない · インベントリへ';
-      else if (ok.length === 1) { note = `装着先: ${ok[0].def.icon} ${ok[0].def.name}`; if (ok[0].atts[ob.slot]) note += `（${G.ATT_BY_ID[ok[0].atts[ob.slot]].name} と交換・外したアタッチメントはインベントリへ）`; }
+      else if (ok.length === 1) { note = `装着先: ${ok[0].def.icon} ${ok[0].def.name}`; if (ok[0].atts[ob.slot]) note += ` — ${G.ATT_BY_ID[ok[0].atts[ob.slot]].name} と交換・外したアタッチメントはインベントリへ`; }
       else note = '購入時に装着する武器を選択';
     } else if (o.kind === 'item') {
       cat = `${G.ITEM_CAT[ob.cat].icon} ${G.ITEM_CAT[ob.cat].name}`;
@@ -2640,10 +2640,10 @@
       if (ob.slot === 'c') cat += `　[${G.K('item1')}キー: 消耗品]`; else if (ob.passive) cat += '　[常時発動]'; else if (ob.kit) cat += ob.data.chisel ? '　[インベントリで武器へドラッグして格上げ]' : '　[インベントリで防具へドラッグして修復]';
       if (have) note += ` 所持 ×${have}`;
     } else if (o.kind === 'ult') {
-      cat = `🌟 アルティメット（${G.input.skillKey(0)}） · CT ${ob.cd}秒`;
+      cat = `🌟 アルティメット [${G.input.skillKey(0)}] · CT ${ob.cd}秒`;
       const cur = P.skills[0]; note = cur ? `⚠ 現在の ${cur.def.icon} ${cur.def.name} と入れ替え` : `${G.input.skillKey(0)}に装備`;
     } else if (o.kind === 'skill') {
-      cat = `🔮 スキル（${G.input.skillKeys().join('/')}） · CT ${Math.round(ob.cd * G.abilities.SKILL_CD_MUL)}秒`;
+      cat = `🔮 スキル [${G.input.skillKeys().join('/')}] · CT ${Math.round(ob.cd * G.abilities.SKILL_CD_MUL)}秒`;
       const free = P.freeSkill();
       if (!free) note = '⚠ スキル枠が満杯：購入時に交換する枠を選択';
       else note = `空き枠 ${G.input.skillKey(free)} に装備`;

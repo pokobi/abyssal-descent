@@ -89,7 +89,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       ['armory', '.cls-item', /クラス選びの台[\s\S]*クラスの選択[\s\S]*クラスの強化[\s\S]*にする/],
       ['codex', '.cx-tab[data-t="rec"].on', /全体の記録[\s\S]*挑戦回数/, "document.querySelector('.cx-tab[data-t=\"rec\"]').click(); document.querySelector('.cx-item') && document.querySelector('.cx-item').click(); 1"],
       ['training', '#screens .hs-opt', /手引き[\s\S]*最初から[\s\S]*操作の一覧/],
-      ['bell', '#screens .fr-wrap', /フレンド[\s\S]*自分のコード[\s\S]*入り方/],
+      ['bell', '#screens .fr-wrap', /フレンド[\s\S]*自分のコード[\s\S]*参加の受け付け/],
     ];
     for (const [id, sel, re, then] of os) { const r = await open(id, sel, re, then); check(r.ok, `${S[id].name}: its screen opens, and goes back to the hall ` + (r.ok ? '' : JSON.stringify(r).slice(0, 500))); }
     check(await J("G.Lobby.open('stele'); const d = !document.querySelector('#screens [data-go]') && document.querySelectorAll('#screens .ls-rec.none').length === 3; document.querySelector('#ls-close').click(); play(); return d;"), 'the stele: no record to take up, its three slots empty');
@@ -104,15 +104,15 @@ const PORT = +process.env.COOP_PORT || 9995;
     // the bench's class screen: Esc is its 閉じる too
     const ce = await J(`play(); G.Lobby.open('armory'); const t = (document.querySelector('#cls-back') || {}).textContent; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); const o = { t, gone: !document.querySelector('#screens .cls-wrap'), st: G.game.state }; play(); return o;`);
     check(/閉じる/.test(ce.t || '') && ce.gone && ce.st !== 'modal', 'the class screen: 閉じる, and Esc closes it ' + JSON.stringify(ce));
-    // its second tab: a class's kit and branch, the class shown carried across both ways; the merit table from there and Esc back to it,
-    // then Esc out to the hall
+    // its second tab: a class's kit and branch, the class shown carried across both ways; the merit table from there, and Esc from it
+    // leaves as the branch would have (out to the hall in one step, never back into the branch: js/meta.js M.openClass's 功績の台)
     const bt = await J(`play(); const esc = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); G.Lobby.open('armory'); const o = {};
       document.querySelector('#screens .cls-item[data-c="sniper"]').click(); document.querySelector('#screens [data-hstab="tree"]').click();
       o.tree = !!document.querySelector('#screens .mc-wrap') && document.querySelector('#screens .mc-tab.on').dataset.tab; o.tabOn = document.querySelector('#screens .hs-tab.on').dataset.hstab;
       document.querySelector('#screens [data-tab="blade"]').click(); document.querySelector('#screens [data-hstab="select"]').click(); o.sel = document.querySelector('#screens .cls-item.on').dataset.c;
       document.querySelector('#screens [data-hstab="tree"]').click(); document.querySelector('#screens #mc-table').click(); o.table = !!document.querySelector('#screens #mt-back');
-      esc(); o.backTree = !!document.querySelector('#screens .mc-wrap'); esc(); o.gone = !document.querySelector('#screens .screen'); o.st = G.game.state; play(); return o;`);
-    check(bt.tree === 'sniper' && bt.tabOn === 'tree' && bt.sel === 'blade' && bt.table && bt.backTree && bt.gone && bt.st !== 'modal', "the bench's two tabs: the class carried across, Esc one step at a time " + JSON.stringify(bt));
+      esc(); o.backTree = !!document.querySelector('#screens .mc-wrap'); o.gone = !document.querySelector('#screens .screen'); o.st = G.game.state; play(); return o;`);
+    check(bt.tree === 'sniper' && bt.tabOn === 'tree' && bt.sel === 'blade' && bt.table && !bt.backTree && bt.gone && bt.st !== 'modal', "the bench's two tabs: the class carried across, Esc from the merit table out in one step " + JSON.stringify(bt));
 
     // ---- the levers, and the difficulty the targets follow
     const lv = await J(`const L = G.Lobby, o = {}; L.setRange({ kind: 'plain', power: 1 }); L.open('lever_kind'); o.kind = L.range().kind; o.shield = L.dummies().every((d) => d.maxShield > 0 && d.def.frontArmor > 0);

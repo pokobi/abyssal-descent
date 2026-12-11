@@ -337,7 +337,7 @@
     const n = P.skills ? P.skills.length : 5, keys = Array.from({ length: n }, (_, i) => G.input.tagName('skill' + (i + 1))); // (the tiles' short key tags: the thumb button as M4)
     // Q = ultimate (big, gold), then the four skills (X/Z/V and the thumb button) and the pile driver (also a skill), then the grapple
     for (let i = 0; i < n; i++) { const d = mk(keys[i]); if (i === 0) { d.classList.add('ult'); d.insertAdjacentHTML('beforeend', '<span class="ulttag">ULT</span>'); } row.appendChild(d); UI.abEls.push(d); if (i === 0) row.insertAdjacentHTML('beforeend', '<span class="ab-sep"></span>'); }
-    UI.pileEl = mk(G.input.tagName('crouch')); UI.pileEl.classList.add('pileab'); UI.pileEl.title = `パイルドライバー（空中で${G.input.keyName('crouch')}）`; UI.setIc(UI.pileEl, '🔨'); row.appendChild(UI.pileEl);
+    UI.pileEl = mk(G.input.tagName('crouch')); UI.pileEl.classList.add('pileab'); UI.pileEl.title = `パイルドライバー：空中で${G.input.keyName('crouch')}`; UI.setIc(UI.pileEl, '🔨'); row.appendChild(UI.pileEl);
     row.insertAdjacentHTML('beforeend', '<span class="ab-sep"></span>');
     UI.grEl = mk(G.input.tagName('grapple')); UI.setIc(UI.grEl, '⚓'); row.appendChild(UI.grEl);
     const irow = UI.el.itemRow; irow.innerHTML = '';
@@ -1231,17 +1231,17 @@
     const s = UI.screen(`<div class="panel" style="width:min(820px,94vw)">${G.HallUI ? G.HallUI.title('keys', '操作方法') : '<h2>🎮 操作方法</h2>'}
       <div class="keys">
         ${k(['forward', 'left', 'back', 'right'].map(G.K).join(' '), '移動')}${k(G.K('jump'), 'ジャンプ・段差の前で長押しでよじ登り')}${k('空中で' + G.K('crouch'), 'パイルドライバー')}
-        ${k(G.K('sprint'), S.autoSprint ? '押している間 歩く・常に走るがONの時' : S.sprintTap === false ? '押している間 スプリント' : 'スプリント・1回押すと継続')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ・スプリント中はスライディング')}
-        ${k('左クリック', '射撃 ／ 近接武器時は連撃')}${k('右クリック', 'ADS ／ 近接武器時は重撃・隙大')}
-        ${k(G.K('reload'), 'リロード ／ 近接武器時は押している間 防御・正面の攻撃を軽減・照準右のゲージを消費')}${k(G.K('w3'), `近接武器に切り替え・持っている間は移動が速い`)}
-        ${k(G.K('grapple'), `グラップル・長押しで巻き取り・離すと解除・${G.K('jump')}でジャンプして解除`)}${k(G.K('interact'), 'インタラクト')}
+        ${k(G.K('sprint'), S.autoSprint ? '押している間 歩く' : S.sprintTap === false ? '押している間 スプリント' : 'スプリント・1回押すと継続')}${k(G.BIND.crouch.map(G.input.codeName).filter((v, i, a) => a.indexOf(v) === i).join(' / '), 'しゃがみ・スプリント中はスライディング')}
+        ${k('左クリック', '射撃・近接武器は連撃')}${k('右クリック', 'ADS・近接武器は重撃')}
+        ${k(G.K('reload'), 'リロード・近接武器は長押しで防御')}${k(G.K('w3'), '近接武器に切り替え')}
+        ${k(G.K('grapple'), `グラップル・長押しで巻き取り・${G.K('jump')}で解除`)}${k(G.K('interact'), 'インタラクト')}
         ${k(G.input.skillKey(0), 'アルティメット（CT約2分）')}${k(G.input.skillKeys().join(' / '), 'スキル')}
         ${k(G.K('grenade'), '投擲物を構える・左クリックで投げる・長押しで選択ホイール')}${k(G.K('cycleGrenade'), '投擲物の切替')}
         ${k(G.K('flask'), `薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回）・守護者撃破で補充・長押しで救急キットに切り替え`)}${k(G.K('item1'), '消耗品の使用・長押しで選択ホイール')}${k(['w1', 'w2', 'w3'].map(G.K).join('・') + ' / ホイール', '武器の切替')}
         ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータス')}${k('Esc / I', 'ポーズ')}
       </div>
       <h3>流れ</h3>
-      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">エリアの目標を達成すると北の3つの門が開き、行き先（戦闘・精鋭・射的・邂逅・商人・宝物庫・祠・防具工房・修練場・呪いの闘技場 など）を自由に選べます。門の前には旅の商人（または古の交換石機）も店を出します。7エリアごとに守護者（ボス）が待ち構え（その手前の6つ目は商人の間）、最後の守護者を倒すとクリアです。敵はエリアが進むほど強く（Lv表示）、一部はシールドを持ちます（EMP・電撃・爆発が有効）。コインは撃破・クリア・ボーナス・宝箱・破壊可能オブジェクトから得られます。</div>
+      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">目標を達成すると門が開く・門の上の札が行き先<br>7エリアごとに守護者・その手前は商人の間<br>シールドにはEMP・電撃・爆発が有効</div>
       <div style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#h-back').onclick = () => { G.sfx.ui('click'); back(); };
   };
@@ -1263,10 +1263,10 @@
     // the tabs and what is on each (the frame-rate cap is put in after the quality row by game.js, the phone's layout button above the tabs by mobile.js)
     const TABS = [
       ['ctrl', '🎮 操作', head('視点') + rowR('sens', '🖱️ マウス感度') + rowR('adsSens', '🎯 ADS感度倍率') + rowC('invertY', '↕️ 上下反転')
-        + head('移動') + rowC('crouchToggle', '🧎 しゃがみ切替式') + rowC('autoSprint', `🏃 常に走る（${G.K('sprint')}で歩く）`) + rowC('sprintTap', '🏃 スプリント切替式（常に走るがOFFの時）')
+        + head('移動') + rowC('crouchToggle', '🧎 しゃがみ切替式') + rowC('autoSprint', `🏃 常に走る・${G.K('sprint')}で歩く`) + rowC('sprintTap', '🏃 スプリント切替式')
         + head('キー') + `<div class="set-row"><span>キー配置</span><button class="btn small" id="s-keys">キー設定を開く</button><span></span></div>`],
-      ['view', '🖥️ 映像', head('見え方') + rowR('bright', '☀️ 明るさ') + rowR('fov', '👁️ 視野角（水平）')
-        + head('画質') + `<div class="set-row"><span>画質</span><select id="s-quality"><option value="low">低</option><option value="med">中</option><option value="high">高</option></select><span></span></div>` + rowC('motionBlur', '💨 モーションブラー（画質が中・高の時）') + rowC('fullscreen', '⛶ 開始時フルスクリーン')
+      ['view', '🖥️ 映像', head('見え方') + rowR('bright', '☀️ 明るさ') + rowR('fov', '👁️ 水平視野角')
+        + head('画質') + `<div class="set-row"><span>画質</span><select id="s-quality"><option value="low">低</option><option value="med">中</option><option value="high">高</option></select><span></span></div>` + rowC('motionBlur', '💨 モーションブラー') + rowC('fullscreen', '⛶ 開始時フルスクリーン')
         + head('揺れ') + rowR('shake', '📳 画面揺れ') + rowR('bob', '🚶 視点の揺れ')],
       ['misc', '🔊 音・その他', head('音') + rowR('volume', '🔊 音量') + rowR('bgm', '🎵 BGM の音量')
         + head('表示') + rowC('dmgNums', '🔢 ダメージ表記') + rowC('showFps', '📈 FPS表示') + rowC('showSpeed', '🏃 移動速度表示')
@@ -1301,20 +1301,23 @@
       num.onchange = () => { const x = parseFloat(num.value); if (isFinite(x)) set(x / k); else num.value = shown(id, S[id]); };
       num.onkeydown = (e) => { if (e.key === 'Enter') num.blur(); };
     }
-    for (const id of ['dmgNums', 'crouchToggle', 'autoSprint', 'sprintTap', 'invertY', 'fullscreen', 'showFps', 'showSpeed', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); }; }
-    s.querySelector('#s-quality').onchange = (e) => { S.quality = e.target.value; G.save.write(); G.game.applyQuality(); };
+    // (a row that does nothing under another setting is shown off: the toggle sprint while always running, the blur on low quality)
+    const offRows = () => { for (const [id, off] of [['sprintTap', !!S.autoSprint], ['motionBlur', S.quality === 'low']]) { const inp = s.querySelector('#s-' + id); if (!inp) continue; inp.disabled = off; const r = inp.closest('.set-row'); if (r) r.style.opacity = off ? '0.45' : ''; } };
+    for (const id of ['dmgNums', 'crouchToggle', 'autoSprint', 'sprintTap', 'invertY', 'fullscreen', 'showFps', 'showSpeed', 'askTutorial', 'motionBlur']) { const inp = s.querySelector('#s-' + id); inp.onchange = () => { S[id] = inp.checked; G.save.write(); offRows(); }; }
+    s.querySelector('#s-quality').onchange = (e) => { S.quality = e.target.value; G.save.write(); G.game.applyQuality(); offRows(); };
+    offRows();
     s.querySelector('#s-back').onclick = () => { G.sfx.ui('click'); back(); };
   };
   // data reset: choose what, then confirm (nothing can be undone); the page reloads afterwards
   UI.resetData = function (back) {
     const kinds = {
-      settings: ['設定のみ', '操作感度・音量・画質・キー配置などを初期値に戻します。プレイ進捗はそのまま。'],
-      progress: ['プレイ進捗のみ', '図鑑・記録・クリア履歴・中断データを消します。設定はそのまま。'],
-      all: ['すべて', '設定とプレイ進捗の両方を消し、初めて起動した状態に戻します。'],
+      settings: ['設定のみ', '操作感度・音量・画質・キー配置を初期値に戻します。プレイ進捗は残ります。'],
+      progress: ['プレイ進捗のみ', '図鑑・記録・クリア履歴・中断データを消します。設定は残ります。'],
+      all: ['すべて', '設定とプレイ進捗を消して初回起動の状態に戻します。'],
     };
     const pick = () => {
       const s = UI.screen(`<div class="panel" style="width:min(560px,94vw)">${G.HallUI ? G.HallUI.title('settings', 'データのリセット') : '<h2>🗑️ データのリセット</h2>'}
-        <div style="font-size:13.5px;color:#ddd3c0;line-height:1.6;margin-bottom:10px">消すものを選んでください。リセット後、ゲームを再読み込みします。</div>
+        <div style="font-size:13.5px;color:#ddd3c0;line-height:1.6;margin-bottom:10px">リセット後にゲームを再読み込みします。</div>
         <div class="col">${Object.entries(kinds).map(([k, [t, d]]) => `<button class="choice" data-k="${k}" style="display:block;width:100%;text-align:left;color:#e8dcc0;font:inherit"><b>${t}</b><div style="font-size:12px;opacity:.8;margin-top:2px">${d}</div></button>`).join('')}</div>
         <div style="margin-top:14px;text-align:right"><button class="btn" id="rs-back">↩ 戻る</button></div></div>`, 'dim');
       s.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { G.sfx.ui('click'); confirm(b.dataset.k); });
@@ -1341,7 +1344,7 @@
       I.capturing = !!waiting;
       const rows = I.BIND_LIST.map(([a, label]) => { const sl = I.slots(a); return `<div class="set-row kc-row"><span>${String(label).replace(/[\p{Extended_Pictographic}️‍]\s*/gu, '')}</span><span class="kc-btns">${[0, 1].map((i) => { const w = waiting && waiting.a === a && waiting.i === i; return `<button class="btn small kc-btn${w ? ' wait' : ''}" data-a="${a}" data-i="${i}">${w ? '入力待ち…' : I.codeName(sl[i])}</button>`; }).join('')}</span></div>`; }).join('');
       const s = UI.screen(`<div class="panel" style="width:min(680px,94vw);max-height:90vh;overflow:auto">${G.HallUI ? G.HallUI.title('keys', 'キー設定') : '<h2>⌨️ キー設定</h2>'}
-        <div class="kc-note">各操作に、キーを2つまで割り当てられます。枠をクリックして、新しいキー・マウスのホイール（回す／クリック）・サイドボタンを押してください（Escで取消、右クリックで空にする）。他の操作で使っているキーを選ぶと、そちらは空になります。</div>
+        <div class="kc-note">枠をクリックしてキー・ホイール・サイドボタンを入力してください。Esc で取消・右クリックで空にします。ほかの操作で使用中のキーはそちらから外れます。</div>
         ${rows}
         <div style="margin-top:18px;display:flex;justify-content:space-between"><button class="btn small" id="kc-reset">↺ 初期設定に戻す</button><button class="btn" id="kc-back">↩ 戻る</button></div></div>`, 'dim');
       s.querySelectorAll('.kc-btn').forEach((b) => {
@@ -1592,7 +1595,7 @@
 
   // ---------------- a look at the inventory from a forced choice (boon pick, transmutation result) ----------------
   // the choice screen is only hidden meanwhile (its cards, rerolls and materials stay exactly as they were); Tab / I open it too
-  UI.peekBtn = () => (window.G_MOBILE ? '' : `<div class="bs-peek"><button class="btn" id="bs-inv">🎒 インベントリを見る（${G.K('status')}）</button></div>`);
+  UI.peekBtn = () => (window.G_MOBILE ? '' : `<div class="bs-peek"><button class="btn" id="bs-inv">🎒 インベントリを見る [${G.K('status')}]</button></div>`);
   UI.wirePeek = function (s, done) {
     const b = s.querySelector('#bs-inv'); if (!b) return;
     b.onclick = () => {
@@ -1720,9 +1723,9 @@
       <div class="death-title" style="font-size:44px">FALLEN</div><div style="color:var(--dim);margin-top:-2px;letter-spacing:4px">致命傷: ${U.esc(cause || '不明')}</div>
       <div class="revive-ticket">🪔</div>
       <div style="font-size:15px;color:#ecdcb8">魂の灯火を燃やし、深淵より還りますか？ <b style="color:var(--gold2)">残り ${left} 灯</b></div>
-      <div style="font-size:12px;color:var(--dim);margin-top:4px">このエリアの入口から再開します（インベントリ・加護・敵は入った時点に戻る／HP全快・クールタイムリセット）</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:4px">このエリアの入口から再開します。インベントリ・加護・敵は入った時点に戻り、HPとクールタイムは全回復します。</div>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
-        <button class="btn primary" id="rv-yes">🪔 灯火を燃やす（Enter）</button><button class="btn" id="rv-no">💀 闇に還る</button>
+        <button class="btn primary" id="rv-yes">🪔 灯火を燃やす [Enter]</button><button class="btn" id="rv-no">💀 闇に還る</button>
       </div></div>`, 'dim');
     let done = false;
     const yes = () => { if (done) return; done = true; window.removeEventListener('keydown', key); G.sfx.ui('rare'); onRevive(); };

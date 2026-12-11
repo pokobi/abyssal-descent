@@ -235,7 +235,7 @@
   const KINDS = [['all', '全部'], ['gear', '装備'], ['use', '消耗品'], ['val', '金品']];
   let KF = 'all';
   function kindBar() {
-    return `<div class="iv-kf" role="tablist">${KINDS.map(([k, n], i) => `<button class="${k === KF ? 'on' : ''}" data-kf="${k}" title="${n}を明るく表示（${i + 1} キー）"><i class="kfm k-${k}${k === 'use' ? ' u-heal' : ''}"></i>${n}<small>${i + 1}</small></button>`).join('')}</div>`;
+    return `<div class="iv-kf" role="tablist">${KINDS.map(([k, n], i) => `<button class="${k === KF ? 'on' : ''}" data-kf="${k}" title="${i + 1} ${n}を明るく表示"><i class="kfm k-${k}${k === 'use' ? ' u-heal' : ''}"></i>${n}<small>${i + 1}</small></button>`).join('')}</div>`;
   }
   function setKf(k) {
     if (!shown || !KINDS.some((o) => o[0] === k)) return;
@@ -386,7 +386,7 @@
     const lk = IV.locked(P, S.id);
     return `<div class="iv-eq ${S.id} ${cls || ''} on" data-eq="${S.id}" style="--rc:${R(d.rarity)}">
       <div class="iv-it t-armor${it.broken ? ' iv-broken' : ''}${isSel('eq:' + S.id, it.uid) ? ' iv-sel' : ''}" data-uid="${it.uid}" data-where="eq:${S.id}" style="--rc:${R(d.rarity)};position:relative;width:100%;height:100%"><span class="iv-tl"><span class="iv-eql">${S.name}</span><em class="iv-def">🛡${d.def}</em>${it.ench && it.ench.length ? `<i class="iv-ench">${'✦'.repeat(it.ench.length)}</i>` : ''}</span><span class="iv-ic">${G.armorIcon(d)}</span><span class="iv-nm">${U.esc(d.name)}</span>${durBar(it)}${it.broken ? '<b class="iv-brk">破損</b>' : ''}</div>
-      <button class="iv-lk${lk ? ' on' : ''}" data-lk="${S.id}" title="${lk ? '自動で替えない（押すと解除）' : '自動で替えてよい（押すと固定）'}">${LOCK_SVG(lk)}</button></div>`;
+      <button class="iv-lk${lk ? ' on' : ''}" data-lk="${S.id}" title="${lk ? '自動で替えない' : '自動で替えてよい'}">${LOCK_SVG(lk)}</button></div>`;
   }
   const SLOT_ORDER = ['head', 'chest', 'hands', 'legs', 'feet'];
   // the figure behind the five places (fine gold lines)

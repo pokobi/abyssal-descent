@@ -25,7 +25,7 @@
   const SL = { open: 0.8, wave: 0.5, speed: 11, hw: 4, flow: 4.6, H: 1.0 };
   Gm.K.sluice = {
     name: '水門の車輪', icon: '🛞', rc: '#7ac8e0', cat: '回す — 調べる',
-    desc: '壁の水門が開き、激流（幅約8m）が広間を横切る。水の中の敵を押し流して遅くし、水属性を付与する。歩廊の上は安全。1回だけ。',
+    desc: '壁の水門が開いて激流（幅約8m）が広間を横切る。水の中の敵を押し流して遅くし水属性を付与する。歩廊の上は安全。1回だけ。',
     interact: { verb: '回す', doing: '車輪を回している…', dur: 1.5 },
     build(g, w) {
       const iron = w.mats.iron, stone = w.mats.block, trim = w.mats.trim, s = g.sgn; // (s: the way the water runs, away from the wall)
@@ -149,7 +149,7 @@
   Gm.warmMats.push(() => Gm.mat(STREAM_VS, STREAM_FS, { uFront: { value: 0 }, uTail: { value: 0 }, uA: { value: 0 } }, { blending: THREE.AdditiveBlending }));
   Gm.K.crucible = {
     name: '吊りるつぼ', icon: '🔥', rc: '#ff8a40', cat: '撃つと落ちる — 鎖かるつぼを撃つ',
-    desc: '鎖が切れて傾き、真下（半径3m）に溶鉄が落ちる。中の敵に大ダメージと炎属性。溶鉄は10秒残り、自分も燃える。1回だけ。',
+    desc: '鎖が切れて傾き、真下（半径3m）に溶鉄が落ちる。中の敵に大ダメージと炎属性。溶鉄は10秒残る。自分も燃える。1回だけ。',
     build(g, w) {
       crShape();
       const iron = w.mats.iron, top = g.top;

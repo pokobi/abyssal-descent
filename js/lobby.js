@@ -670,7 +670,7 @@
       use: () => openUI(() => G.Guide.menu(closeUI)),
     },
     bell: {
-      info: () => ({ cat: 'フレンド', desc: 'フレンドの所へ移動・呼び出し・名前の変更', action: '鳴らす' }),
+      info: () => ({ cat: 'フレンド', desc: 'フレンドへの参加・招待・名前の変更', action: '鳴らす' }),
       use: () => { if (L.hooks.bell) return L.hooks.bell(); openUI(bellMenu); },
     },
     lever_kind: {

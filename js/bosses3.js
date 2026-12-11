@@ -399,7 +399,7 @@
     }
     phaseText() {
       if (this.state === 'transform') return '⚠ ……深淵が脈打つ';
-      if (this.form === 1) return this.hp < this.maxHp * 0.5 ? '👑 王冠の宝石が弱点 — 激昂' : '👑 王冠の宝石が弱点 — 薙ぎ払いはジャンプ、叩きつけの波もジャンプ';
+      if (this.form === 1) return this.hp < this.maxHp * 0.5 ? '👑 王冠の宝石が弱点 — 激昂' : '👑 王冠の宝石が弱点 — 薙ぎ払いと叩きつけの波はジャンプでかわせ';
       const a = this.anchors.filter((x) => x.alive).length;
       if (a) return `🔮 深淵の帳：楔 残り${a} — 楔を壊すまで化身へのダメージ大幅軽減`;
       const ec = this.echoes.filter((e) => e.alive).length;

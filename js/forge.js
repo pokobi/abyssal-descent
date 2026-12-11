@@ -198,7 +198,7 @@
     if (S.cands) {
       const cur = it.ench[S.slot];
       const card = (e, k) => `<button class="fg-cand" data-cand="${k}"><span class="fg-ctx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`;
-      return `${head}<div class="fg-ch">新しい候補 — 1つ選ぶか、元のままにする</div>
+      return `${head}<div class="fg-ch">候補を選択</div>
         <div class="fg-cands">${S.cands.map(card).join('')}<button class="fg-cand keep" data-cand="-1"><span class="fg-ctx">元のまま：${esc(G.enchantText(cur))}</span>${qBar(cur)}<small>${range(cur, d)}</small></button></div>${leave}`;
     }
     const slots = (it.ench || []).map((e, i) => `<button class="fg-slot${S.slot === i ? ' on' : ''}" data-slot="${i}"><span class="fg-stx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`).join('');
@@ -223,7 +223,7 @@
     return `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）</span></div></div>
       <div class="fg-durbig"><span>耐久</span><i style="--f:${f.toFixed(3)};--dc:${durCol(f)}"></i><b style="color:${durCol(f)}">${Math.ceil(G.Inv.durOf(it))} / ${G.Inv.durMax(it)}</b></div>
       ${it.broken ? '<div class="fg-warn">破損：修理するまで防御力・エンチャント・固定効果なし</div>' : ''}
-      <button class="btn primary alch-go" id="fg-fix1" ${run.coins >= c ? '' : 'disabled'}>🛡️ 直す（${fmt(c)}🪙）</button>${allBtn}${leave}`;
+      <button class="btn primary alch-go" id="fg-fix1" ${run.coins >= c ? '' : 'disabled'}>🛡️ 修理（${fmt(c)}🪙）</button>${allBtn}${leave}`;
   }
   // ---------------- a stand's one re-roll (the merchant's hall, the stall after an area) ----------------
   // o: the stand's offer; done(): the purchase made (charges o.price, takes the stand off the shelf). The workshop's screen, the

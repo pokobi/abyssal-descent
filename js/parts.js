@@ -21,7 +21,7 @@
     const rn = G.RARITY[r].name;
     G.PARTS.push({ id: `pt_${r}`, kind: 'part', rarity: r, name: `武器の部品（${rn}）`, short: '武器の部品', icon: PT.ICON, value: Math.round(WPRICE[r] * 0.03),
       desc: r === 'common' ? `作業台で${PT.NEED}つをアンコモンの部品1つにできる。インベントリの枠は取らない。`
-        : `作業台で${PT.NEED}つ使うと、所持している武器1つを${rn}に上げられる。下の格の部品${PT.NEED}つからも作れる。インベントリの枠は取らない。` });
+        : `作業台で${PT.NEED}つ使うと所持している武器1つを${rn}に上げられる。下の格の部品${PT.NEED}つからも作れる。インベントリの枠は取らない。` });
   }
   G.PART_BY_ID = Object.fromEntries(G.PARTS.map((p) => [p.id, p]));
   PT.R = G.PARTS.map((p) => p.rarity); // the rarities parts come in, lowest first
@@ -176,9 +176,9 @@
     done = null;
     const s = UI.screen(`<div class="pb-wrap">
       <div class="pb-head"><div class="pb-title">🔧 部品の作業台<span class="pb-tag${free ? ' free' : ''}">${free ? '無料' : '有料'}</span></div><div class="pb-coins"></div></div>
-      <div class="pb-rule">上げたい格の部品${PT.NEED}つで、武器が同じまま1つ上の格になる。</div>
+      <div class="pb-rule">上げたい格の部品${PT.NEED}つで武器を1つ上の格へ</div>
       <div class="pb-main"><div class="pb-list"></div><div class="pb-side"></div></div>
-      <div class="pb-foot"><div class="pb-mix"><div class="pb-mh"><b>${PT.ICON} 部品の合成</b><span>同じ格の部品${PT.NEED}つを、1つ上の格の部品1つにする。</span></div><div class="pb-parts"></div></div><button class="btn" id="pb-close">閉じる</button></div></div>`, 'pb-screen');
+      <div class="pb-foot"><div class="pb-mix"><div class="pb-mh"><b>${PT.ICON} 部品の合成</b><span>同じ格の部品${PT.NEED}つを1つ上の格の部品1つに</span></div><div class="pb-parts"></div></div><button class="btn" id="pb-close">閉じる</button></div></div>`, 'pb-screen');
     const wrap = s.querySelector('.pb-wrap'), list = wrap.querySelector('.pb-list'), side = wrap.querySelector('.pb-side'), strip = wrap.querySelector('.pb-parts');
     const hov = (root) => root.querySelectorAll('button').forEach((b) => { if (!b._hv) { b._hv = 1; b.addEventListener('mouseenter', () => G.sfx.ui('hover')); } });
     const close = () => { UI.clearScreen(); gm.resume(); };

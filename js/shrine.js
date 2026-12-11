@@ -770,7 +770,7 @@
     if (!st || st.phase !== 'idle' || GM.state !== 'playing') return;
     G.ui.showInteract(null);
     const N = foeCount(st);
-    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）<br>帳が囲いを閉ざし、敵の群れが3回現れます。帳の外からの攻撃は届きません。<b>${st.left}秒</b>以内に全て倒すとこのスキルの刻石が台に現れます。<br>倒しきれなければスキルは失われ、祠は閉ざされます。`, [
+    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）<br>帳が囲いを閉ざして敵の群れが3回現れます。帳の外からの攻撃は届きません。<b>${st.left}秒</b>以内に全て倒すとこのスキルの刻石が台に現れます。<br>倒しきれなければスキルは失われ、祠は閉ざされます。`, [
       { icon: '🔔', label: '試練を受ける', sub: `制限時間 ${st.left}秒・敵 ${N}体`, onPick: () => SH.request(s.i) },
       { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
     ]);

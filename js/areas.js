@@ -987,7 +987,7 @@
     const dots = Array.from({ length: ALCH_MAX }, (_, i) => `<i class="alch-dot ${i < left ? 'on' : 'off'}"></i>`).join('');
     const s = G.ui.screen(`<div class="panel alch-panel">
       <div class="alch-ph">
-        <b>⚗️ 練成所</b><span>同じ種類・同じレアリティの素材を2つ掛け合わせ、<b>1段階上のレアリティ</b>の品を練成する</span>
+        <b>⚗️ 練成所</b><span></span>
         <div class="alch-uses"><span>釜の魔力</span><div class="alch-dots">${dots}</div><b>残り ${left} / ${ALCH_MAX}回</b></div>
       </div>
       <div class="pw-tabs alch-tabs"></div>
@@ -1058,7 +1058,7 @@
         ${slotHtml(s2, 2)}
         <div class="alch-op">⬇</div>
         ${prevHtml}
-        <button class="btn primary alch-go" id="alch-go" ${s1 && s2 && !dead ? '' : 'disabled'}>⚗️ 練成を実行する（候補から選択）</button>
+        <button class="btn primary alch-go" id="alch-go" ${s1 && s2 && !dead ? '' : 'disabled'}>⚗️ 練成する</button>
         <button class="btn small alch-close" id="alch-close">🚶 立ち去る</button>`);
       workEl.querySelectorAll('button').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); });
       workEl.querySelectorAll('[data-unel]').forEach((b) => {

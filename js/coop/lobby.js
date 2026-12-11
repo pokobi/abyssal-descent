@@ -176,7 +176,7 @@
   UI.connecting = function (kind) {
     conn = { kind, list: STEPS.guest, at: 0 };
     const cp = $('.lb-cp'); cp.classList.remove('fail');
-    $('.lb-cp-h', cp).textContent = '合流中';
+    $('.lb-cp-h', cp).textContent = '参加中';
     // (the parts are put in place, G.ui.put: what stays the same is not built again)
     G.ui.put($('.lb-steps', cp), conn.list.map(([k, t], i) => `<li data-s="${k}"><i>${i + 1}</i>${t}</li>`).join(''));
     G.ui.put($('.lb-next', cp), '');
@@ -211,7 +211,7 @@
     K.lobbyEl.classList.add('conn-on');
     cp.classList.add('fail');
     if (!conn) { $('.lb-cp-h', cp).textContent = '繋がらなかった'; G.ui.put($('.lb-steps', cp), ''); }
-    else { $('.lb-cp-h', cp).textContent = '合流できなかった'; const li = $$('.lb-steps li')[conn.at]; if (li) { li.className = 'bad'; li.querySelector('i').textContent = '×'; } }
+    else { $('.lb-cp-h', cp).textContent = '参加できなかった'; const li = $$('.lb-steps li')[conn.at]; if (li) { li.className = 'bad'; li.querySelector('i').textContent = '×'; } }
     conn = null;
     $('#cl-err').textContent = msg;
     const n = NEXT.find((r) => r[0].test(msg));
@@ -249,7 +249,7 @@
     const key = (a) => { try { return `<kbd>${esc(G.K(a))}</kbd>`; } catch (e) { return a; } };
     const items = [
       ['👥', 'フレンド', [
-        'フレンドの鐘でフレンドの所へ行く・フレンドを呼ぶ',
+        'フレンドの鐘でフレンドのランに参加・フレンドを招待',
         `${K.MAX}人まで一緒に遊べる`]],
       ['🪔', '倒れた時', [
         `${key('interact')} 魂の灯火を1つ使ってその場で復活・HP全回復`,
@@ -276,8 +276,8 @@
         `1人増えるごとに守護者のHP<b>+${pct(K.BOSS_SHARE || 0.6)}</b>`,
         '門と守護者の間の扉は生存者全員がそろうと開く']],
       ['🔗', '途中参加と入り直し', [
-        'ラン中のフレンドへの合流は初期装備から',
-        '一人で潜るフレンドには次のエリアから合流',
+        'ラン中のフレンドへの参加は初期装備から',
+        '一人で潜るフレンドには次のエリアから参加',
         '接続が切れたら「入り直す」で復帰・インベントリとコインも元通り',
         'ホストが抜けると残った人はエリアの入口から一人で続けられる']],
       ['⬇️', '降下口', [
@@ -328,7 +328,7 @@
   UI.depart = function (early) {
     const dp = UI.departEl, D = G.Run.DIFFS[K.diff.id] || G.Run.DIFFS.normal;
     const team = members().map((rp) => `<span style="--pc:${pcol(rp.id)}"><i></i>${esc(rp.name)}・${esc((CL().BY[clsOf(rp)] || CL().of(myCls())).name)}</span>`).join('');
-    if (!(dp.classList.contains('on') && dp._live)) dp.innerHTML = `<div class="dp-k">ABYSSAL DESCENT</div><div class="dp-t">${K.lateInfo ? '合流' : '出撃'}</div><div class="dp-d">${esc(D.name)}${K.diff.id === 'extra' ? ' ' + K.diff.lv : ''}${K.lateInfo ? `・エリア${K.lateInfo.a}へ` : ''}</div><div class="dp-team">${team}</div><div class="dp-bar"><i></i></div><div class="dp-s">エリアを生成中…</div>`;
+    if (!(dp.classList.contains('on') && dp._live)) dp.innerHTML = `<div class="dp-k">ABYSSAL DESCENT</div><div class="dp-t">${K.lateInfo ? '参加' : '出撃'}</div><div class="dp-d">${esc(D.name)}${K.diff.id === 'extra' ? ' ' + K.diff.lv : ''}${K.lateInfo ? `・エリア${K.lateInfo.a}へ` : ''}</div><div class="dp-team">${team}</div><div class="dp-bar"><i></i></div><div class="dp-s">エリアを生成中…</div>`;
     dp.classList.add('on'); dp._live = true; void dp.offsetWidth; dp.classList.add('show');
     if (early) return;
     const t0 = performance.now(), bar = dp.querySelector('.dp-bar i'), s = dp.querySelector('.dp-s'), GM = G.game;

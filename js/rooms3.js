@@ -448,7 +448,7 @@
     const w = G.world, st = w && w.dojo, GM = G.game;
     if (!st) return;
     const T = R3.TYPES[kind];
-    GM.objective = { icon: T.icon, text: () => `修練の碑でスキルを鍛えろ（${G.K('interact')}）／ 準備ができたら門へ`, done: true };
+    GM.objective = { icon: T.icon, text: () => `${G.KDo('interact', '修練の碑でスキルを鍛えろ')} ／ 準備ができたら門へ`, done: true };
     w.interactables.push({ type: 'npc', ev: stoneEv(), pos: st.at.clone(), model: null, used: false });
     R3._gainedN = 0;
   };

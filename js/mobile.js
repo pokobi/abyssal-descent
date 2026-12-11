@@ -639,7 +639,7 @@
     p.insertAdjacentHTML('afterend', '<button class="btn" id="m-layout" style="width:100%;margin-bottom:8px">ボタン配置・UIの大きさ</button>');
     doc.getElementById('m-layout').onclick = () => editor(() => G.ui.settings(back));
     const row = (sel) => { const e = pan.querySelector(sel); return e && e.closest('.set-row'); };
-    const sens = row('#s-sens'); if (sens && sens.firstElementChild) sens.firstElementChild.textContent = '視点感度（ドラッグ）';
+    const sens = row('#s-sens'); if (sens && sens.firstElementChild) sens.firstElementChild.textContent = 'ドラッグの視点感度';
     for (const sel of ['#s-keys', '#s-fullscreen', '#s-showFps', '#s-showSpeed']) {
       const r = row(sel); if (!r) continue;
       const h = r.previousElementSibling; r.remove();

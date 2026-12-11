@@ -206,7 +206,7 @@
         if (!e || e.st !== 'ok' || blocked) { reply({ t: 'x' }); return; }
         heard(c, m); e.n = nameOf(m.n); save();
         called.set(c, performance.now());
-        note({ key: 'call' + c, icon: '🔔', text: `${esc(e.n)} が呼んでいる`, sub: stateText(pres.get(c)), acts: [['合流する', () => F.join(c)], ['あとで', null]], t: 30000 });
+        note({ key: 'call' + c, icon: '🔔', text: `${esc(e.n)} から招待`, sub: stateText(pres.get(c)), acts: [['参加する', () => F.join(c)], ['あとで', null]], t: 30000 });
         K.notice('come'); repaint();
         reply({ t: 'st', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() });
       }
@@ -247,11 +247,11 @@
   const callT = new Map();
   F.call = function (c) {
     const e = entry(c); if (!e || e.st !== 'ok') return;
-    if (performance.now() - (callT.get(c) || -1e9) < 15000) { say('🔔 呼んだばかり'); return; }
+    if (performance.now() - (callT.get(c) || -1e9) < 15000) { say('🔔 招待したばかり'); return; }
     callT.set(c, performance.now());
     const l = N().connect(c, 'f');
     l.onopen = () => l.send({ t: 'call', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() });
-    l.ondata = (m) => { if (m && m.t === 'st') { heard(c, m); say(`🔔 ${e.n} を呼んだ`, 'good'); } else if (m && m.t === 'x') say('🔔 呼べなかった'); try { l.close(); } catch (e2) { /* gone */ } repaint(); };
+    l.ondata = (m) => { if (m && m.t === 'st') { heard(c, m); say(`🔔 ${e.n} を招待した`, 'good'); } else if (m && m.t === 'x') say('🔔 招待できなかった'); try { l.close(); } catch (e2) { /* gone */ } repaint(); };
     l.onclose = () => { if (l.na) { const p = pres.get(c) || {}; p.on = false; pres.set(c, p); say(`🔔 ${e.n} は今ゲームを開いていない`); repaint(); } };
     sfx('select');
   };
@@ -273,13 +273,13 @@
       g.debug = true; location.href = K.pageUrl(null, false, c);
     };
     const confirm = (html, yes) => G.ui.choice(`${esc(e.n || show(c))} の所へ`, html, [{ icon: '👥', label: yes, onPick: go }, { icon: '↩', label: 'やめる', onPick: () => F.open(back0) }], () => F.open(back0));
-    if (K.live) { confirm('今のランから抜けて合流する。', '抜けて合流する'); return; }
+    if (K.live) { confirm('今のランから抜けて参加する。', '抜けて参加する'); return; }
     if (K.soloRun()) {
       const keep = g.canSuspend && g.canSuspend();
-      confirm(keep ? '今のランを中断する。続きから再開できる。' : '今のランはここで終わる。', '中断して合流する');
+      confirm(keep ? '今のランを中断する。続きから再開できる。' : '今のランはここで終わる。', '中断して参加する');
       return;
     }
-    if (K.inRoom && K.inRoom()) { confirm(K.role === 'host' ? '全員が各自の降下口へ戻る。' : '今の仲間から抜ける。', '合流する'); return; }
+    if (K.inRoom && K.inRoom()) { confirm(K.role === 'host' ? '全員が各自の降下口へ戻る。' : '今の仲間から抜ける。', '参加する'); return; }
     sfx('select'); go();
   };
   // (asked by the knock of one wanting to come in - core.js: friends and those vouched for, by the rule of the door)
@@ -407,8 +407,8 @@
     const here = withHost(e.c), go = canGo(p) && !here;
     const call = called.get(e.c) && performance.now() - called.get(e.c) < 60000;
     return `<div class="mt-card fr-card${on ? ' on' : ' off'}${run ? ' run' : ''}${call ? ' own' : ''}" data-c="${e.c}" data-open="${e.c}"><div class="mt-ic">${ICN('person', '👤')}</div>
-      <div class="mt-tx"><b>${esc(e.n || show(e.c))}</b><small class="${bad ? 'bad' : ''}">${here ? '一緒にいる' : call ? '呼んでいる・' + esc(stateText(p)) : esc(stateText(p))}</small>${K.FriendRec ? K.FriendRec.line(e.c) : ''}</div>
-      <div class="mt-act">${go ? `<button class="btn small primary" data-go="${e.c}">合流する</button>` : ''}${on && !p.x && !here ? `<button class="btn small" data-call="${e.c}">呼ぶ</button>` : ''}<button class="mt-ref" data-rm="${e.c}">消す</button></div></div>`;
+      <div class="mt-tx"><b>${esc(e.n || show(e.c))}</b><small class="${bad ? 'bad' : ''}">${here ? '一緒にいる' : call ? '招待あり・' + esc(stateText(p)) : esc(stateText(p))}</small>${K.FriendRec ? K.FriendRec.line(e.c) : ''}</div>
+      <div class="mt-act">${go ? `<button class="btn small primary" data-go="${e.c}">参加する</button>` : ''}${on && !p.x && !here ? `<button class="btn small" data-call="${e.c}">招待</button>` : ''}<button class="mt-ref" data-rm="${e.c}">消す</button></div></div>`;
   }
   // the friends in the order shown: those you can go to first, then those open, then the rest - each in the order they were added. Put
   // in order again only when one of them moves from one of these to another (not at every answer: the cards do not jump about)
@@ -503,7 +503,7 @@
   F.repaint = repaint;
 
   // ---------------- a friend's own page (and one met lately, with a record) ----------------
-  // its head (the name, the code, what it is doing now, the same 合流する and 呼ぶ as its card), then the record (friendrec.js FR.plate);
+  // its head (the name, the code, what it is doing now, the same 参加する and 招待 as its card), then the record (friendrec.js FR.plate);
   // at the foot フレンドから消す and 戻る (to the list). Drawn in the same frame as the list, in place: going there and back builds nothing
   // anew, and the list comes back scrolled where it was
   const met0 = (c) => R().recent.find((x) => x.c === c);
@@ -514,8 +514,8 @@
     const here = friend && withHost(c), go = friend && canGo(p) && !here;
     const call = friend && called.get(c) && performance.now() - called.get(c) < 60000;
     const since = K.FriendRec ? K.FriendRec.since(c) : '';
-    const st = !friend ? (e && e.st === 'out' ? '申請中' : '最近一緒に潜った人') : here ? '一緒にいる' : call ? '呼んでいる・' + esc(stateText(p)) : esc(stateText(p));
-    const acts = friend ? `${go ? `<button class="btn small primary" data-go="${c}">合流する</button>` : ''}${on && !here ? `<button class="btn small" data-call="${c}">呼ぶ</button>` : ''}`
+    const st = !friend ? (e && e.st === 'out' ? '申請中' : '最近一緒に潜った人') : here ? '一緒にいる' : call ? '招待あり・' + esc(stateText(p)) : esc(stateText(p));
+    const acts = friend ? `${go ? `<button class="btn small primary" data-go="${c}">参加する</button>` : ''}${on && !here ? `<button class="btn small" data-call="${c}">招待</button>` : ''}`
       : !e && !R().block.includes(c) ? `<button class="btn small" data-add="${c}">申請する</button>` : '';
     return `<div class="fp-head${on ? ' on' : ''}${run ? ' run' : ''}"><div class="mt-ic">${ICN('person', '👤')}</div>
       <div class="fp-who"><b class="fp-nm">${esc(name)}</b><small class="fp-code">${show(c)}${since ? `<span>フレンドになった日 ${since}</span>` : ''}</small><small class="fp-st${p && (p.ver || p.x) ? ' bad' : ''}">${st}</small></div>

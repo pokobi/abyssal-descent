@@ -104,7 +104,7 @@
   const inRoom = () => !!(K.net && K._inRoom && (K.role === 'guest' || K.players.size + K.pend.size > 1));
   K.inRoom = inRoom;
   function canDescend() {
-    if (K.lateInfo && K.lateInfo.w) return '仲間が次のエリアへ進むと合流';
+    if (K.lateInfo && K.lateInfo.w) return '仲間が次のエリアへ進むと参加';
     if (K.lateInfo) return true;
     const m = members(), n = m.filter(aboard).length;
     return n === m.length ? true : `仲間を待っている　${n} / ${m.length}`;
@@ -267,8 +267,8 @@
     // the board
     const host = K.role === 'host';
     let foot;
-    if (K.lateInfo && K.lateInfo.w) foot = '仲間が次のエリアへ進むと合流';
-    else if (K.lateInfo) foot = '乗ると降下中の仲間に合流';
+    if (K.lateInfo && K.lateInfo.w) foot = '仲間が次のエリアへ進むと参加';
+    else if (K.lateInfo) foot = '乗ると降下中の仲間のランに参加';
     else if (all) foot = 'まもなく降下';
     else if (host && list.length > 1) foot = lift.on ? `〔${G.K('interact')}〕全員で降下` : '全員が乗ると2秒で降下';
     else foot = list.length < 2 ? '仲間を待っている' : '全員が乗ると2秒で降下';
@@ -302,8 +302,8 @@
         h += `<div class="hl-p${on ? ' on' : ''}${me ? ' me' : ''}${away ? ' away' : ''}" style="--pc:${pcol(rp.id)};--cc:${C ? C.col : '#c9b88f'}"><i></i><div class="nm">${rp.id === 0 ? '👑 ' : ''}${esc(rp.name)}<small>${C ? C.icon + ' ' + esc(C.name) : ''}</small></div><em>${where}</em></div>`;
       }
       for (let i = m.length; i < K.MAX; i++) h += '<div class="hl-p empty"><i></i><div class="nm">空き</div></div>';
-      if (K.lateInfo && K.lateInfo.w) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>仲間が次のエリアへ進むと合流</small></div>`;
-      else if (K.lateInfo) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>昇降機に乗ると合流</small></div>`;
+      if (K.lateInfo && K.lateInfo.w) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>仲間が次のエリアへ進むと参加</small></div>`;
+      else if (K.lateInfo) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>昇降機に乗ると参加</small></div>`;
       else {
         const n = m.filter(aboard).length, all = m.length > 1 && n === m.length;
         h += all ? '<div class="hl-f go">全員そろった　まもなく降下</div>'
@@ -567,7 +567,7 @@
     const late0 = Hd.late;
     // (the card says the run's own difficulty and the area it comes into)
     if (late0) Hd.late = function (m, from) { const g = GM(); if (K.lateInfo && m && m.n) K.lateInfo.a = m.n; if (m && m.diff && G.Run.DIFFS[m.diff]) K.diff = { id: m.diff, lv: m.lv | 0 }; if (K.lateInfo && K.lateInfo.w && K.UI.departEl && !K.UI.departEl._live) { K.UI.depart(true); departFx(); } if (g.run && g.run.lobby) g.run = null; return late0(m, from); };
-    K.onLateWait = () => { hideDepart(); goWait = 0; if (LB().active) LB().resetLift(); freeGame(); G.ui.toast('⬇️ 仲間が次のエリアへ進むと合流', 'good'); paint(true); };
+    K.onLateWait = () => { hideDepart(); goWait = 0; if (LB().active) LB().resetLift(); freeGame(); G.ui.toast('⬇️ 仲間が次のエリアへ進むと参加', 'good'); paint(true); };
     // the area of the run under way, for one waiting in its own hall
     const lr0 = Hd.lr;
     Hd.lr = function (m, from) { if (m && m.ar && K.lateInfo) K.lateInfo.a = m.ar; return lr0(m, from); };

@@ -103,7 +103,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
 
     // ---- 4. who is where; a call, and joining from it ----
     await a.until(`/降下口に居る/.test(card('${B}'))`, 20000).catch(() => {});
-    check(/ベニ/.test(await a.eval(`card('${B}')`)) && /降下口に居る/.test(await a.eval(`card('${B}')`)) && await a.eval(`!!document.querySelector('.fr-card[data-c="${B}"] [data-go]')`), 'A\'s list: ベニ, in its hall, a 合流する button ' + await a.eval(`card('${B}')`));
+    check(/ベニ/.test(await a.eval(`card('${B}')`)) && /降下口に居る/.test(await a.eval(`card('${B}')`)) && await a.eval(`!!document.querySelector('.fr-card[data-c="${B}"] [data-go]')`), 'A\'s list: ベニ, in its hall, a 参加する button ' + await a.eval(`card('${B}')`));
     await shot(a, 'progress_12_friends_list.png');
     // (what each says of itself came with the asking: A's of B, B's of A)
     await a.until(`!!(G.Coop.FriendRec.raw('${B}') || {}).i`, 20000).catch(() => {});
@@ -113,17 +113,17 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await a.eval(`document.querySelector('.fr-card[data-c="${B}"] .mt-tx').click(); 1`);
     await a.until("!!document.querySelector('#fr-pv .fp-nm')", 5000).catch(() => {});
     const pg = await J(a, `const v = document.getElementById('fr-pv'); return v ? { nm: v.querySelector('.fp-nm').textContent, st: v.querySelector('.fp-st').textContent, go: !!v.querySelector('[data-go]'), call: !!v.querySelector('[data-call]'), me: /ベニ の記録/.test(v.textContent), sig: document.querySelector('#screens .fr-wrap').dataset.sig, rm: !!document.getElementById('fr-prm'), nums: v.querySelectorAll('.fp-num').length, rows: [...v.querySelectorAll('.fp-tab tbody th')].map((e) => e.textContent) } : null;`);
-    check(pg && pg.nm === 'ベニ' && /降下口に居る/.test(pg.st) && pg.go && pg.call && pg.rm && pg.sig === 'fr-' + B, 'a card pressed: its own page - the name, what it is doing, 合流する / 呼ぶ, フレンドから消す ' + JSON.stringify(pg));
+    check(pg && pg.nm === 'ベニ' && /降下口に居る/.test(pg.st) && pg.go && pg.call && pg.rm && pg.sig === 'fr-' + B, 'a card pressed: its own page - the name, what it is doing, 参加する / 招待, フレンドから消す ' + JSON.stringify(pg));
     check(pg && pg.me && pg.nums >= 4 && pg.rows.join(',') === 'イージー,ノーマル,ハード', 'on it: the numbers, each difficulty (nothing yet: — ), and what B says of itself ' + JSON.stringify(pg && pg.rows));
     await shot(a, 'progress_12b_friend_page.png');
     await a.eval("document.getElementById('fr-pback').click(); 1");
     check(await a.eval(`!!document.getElementById('fr-body') && !!document.querySelector('.fr-card[data-c="${B}"]') && document.querySelector('#screens .fr-wrap').dataset.sig === 'fr'`), '戻る: the list again');
     await a.eval('G.Coop.Friends.close(); play()');
     await b.eval(`G.Coop.Friends.call('${A}'); 1`);
-    await a.until('!!note(/が呼んでいる/)', 15000).catch(() => {});
-    check(await a.eval('!!note(/ベニ が呼んでいる/)'), 'B calls: A gets a notice (ベニ が呼んでいる) with 合流する');
+    await a.until('!!note(/から招待/)', 15000).catch(() => {});
+    check(await a.eval('!!note(/ベニ から招待/)'), 'B calls: A gets a notice (ベニ から招待) with 参加する');
     await shot(a, 'progress_13_called.png');
-    await a.eval('pick(/が呼んでいる/, 0)');
+    await a.eval('pick(/から招待/, 0)');
     await a.until("G.Coop.role === 'guest' && G.Coop._inRoom && G.Coop.hall", 60000);
     await b.until('G.Coop.players.size === 2', 15000).catch(() => {});
     check(await b.eval("G.Coop.role === 'host' && G.Coop.players.size === 2 && G.Coop.inRoom()") && await a.eval(`G.Coop.code === '${B}' && G.Coop.players.size === 2`), 'joined from the notice: A in B\'s hall, the room open on B (one press, no code)');
@@ -147,7 +147,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(await c.eval(`G.Coop.Friends.isFriend('${A}')`) && await a.eval(`G.Coop.Friends.isFriend('${C}')`), 'C opens, takes A\'s request: friends');
     await c.eval("window.__build = window.BUILD; window.BUILD = 'other'; G.Lobby.open('bell'); 1");
     await c.until(`/版が違う/.test(card('${A}'))`, 20000).catch(() => {});
-    check(/版が違う/.test(await c.eval(`card('${A}')`)) && !(await c.eval(`!!document.querySelector('.fr-card[data-c="${A}"] [data-go]')`)), 'another build: the list says 版が違う, no 合流する ' + await c.eval(`card('${A}')`));
+    check(/版が違う/.test(await c.eval(`card('${A}')`)) && !(await c.eval(`!!document.querySelector('.fr-card[data-c="${A}"] [data-go]')`)), 'another build: the list says 版が違う, no 参加する ' + await c.eval(`card('${A}')`));
     // (whose is the older, by when each copy was made - window.BUILD_AT, core.js K.bt: C's the newer, then the older)
     await a.eval("window.__bat = window.BUILD_AT; window.BUILD_AT = '2026-12-01 10:00'; 1");
     await c.eval("window.__bat = window.BUILD_AT; window.BUILD_AT = '2026-12-01 12:00'; G.Lobby.open('bell'); 1");
@@ -273,7 +273,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await e.until('!!G.Coop.lateInfo && G.Coop._inRoom', 40000).catch(() => {});
     await e.eval('play(); G.Coop.lateEnter(); 1');
     await e.until('G.Coop.lateInfo && G.Coop.lateInfo.w', 20000).catch(() => {});
-    check(await e.eval('!!(G.Coop.lateInfo && G.Coop.lateInfo.w)') && /次のエリアから合流する/.test(await d.eval("document.getElementById('toasts').textContent")), 'E asks in: told it comes in at the next area; D told so (が次のエリアから合流する)');
+    check(await e.eval('!!(G.Coop.lateInfo && G.Coop.lateInfo.w)') && /次のエリアから参加する/.test(await d.eval("document.getElementById('toasts').textContent")), 'E asks in: told it comes in at the next area; D told so (が次のエリアから参加する)');
     await shot(e, 'progress_20_wait_next_area.png');
     check(await d.eval('!G.Coop.live && G.Coop.soloRun()'), 'D\'s run still its own meanwhile');
     await d.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.transitioning = false; G.game.enterArea(2, 'combat'); 1");

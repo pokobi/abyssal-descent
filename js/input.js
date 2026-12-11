@@ -22,11 +22,11 @@
   const DEF = JSON.parse(JSON.stringify(B)); I.DEFAULT_BIND = DEF;
   I.BIND_LIST = [
     ['skill1', '🌟 アルティメット'], ['skill2', '✨ スキル1'], ['skill3', '✨ スキル2'], ['skill4', '✨ スキル3'], ['skill5', '✨ スキル4'],
-    ['crouch', '🧎 しゃがみ／🔨 パイルドライバー（空中）'], ['grapple', '⚓ グラップル'], ['interact', '✋ インタラクト'], ['reload', '🔄 リロード／🛡️ 防御（近接武器・押している間）'],
+    ['crouch', '🧎 しゃがみ／🔨 パイルドライバー'], ['grapple', '⚓ グラップル'], ['interact', '✋ インタラクト'], ['reload', '🔄 リロード／🛡️ 近接防御'],
     ['grenade', '💣 投擲物'], ['cycleGrenade', '🔁 投擲物の切替'],
     ['flask', '🧪 薬瓶'], ['item1', '🧪 消耗品'],
     ['jump', '⤴️ ジャンプ'], ['sprint', '🏃 スプリント／歩き'], ['forward', '⬆ 前進'], ['back', '⬇ 後退'], ['left', '⬅ 左'], ['right', '➡ 右'],
-    ['inventory', '🎒 インベントリ・ステータス画面（サブキー）'], ['w1', '🔫 武器1'], ['w2', '🔫 武器2'], ['w3', '🗡️ 近接武器'], ['status', '🎒 インベントリ・ステータス画面'],
+    ['inventory', '🎒 インベントリ・ステータス画面 2'], ['w1', '🔫 武器1'], ['w2', '🔫 武器2'], ['w3', '🗡️ 近接武器'], ['status', '🎒 インベントリ・ステータス画面'],
   ];
   let bound = new Set();
   const ALT = new Set(['AltLeft', 'AltRight']);
@@ -80,6 +80,8 @@
   const SHORT = { MouseMiddle: 'M3', Mouse4: 'M4', Mouse5: 'M5', WheelUp: 'W↑', WheelDown: 'W↓' };
   I.tagName = (a) => { const c = B[a] && B[a][0]; return SHORT[c] || I.keyName(a); };
   G.K = (a) => I.keyName(a); // shorthand for texts: the key currently bound to an action
+  // a hint as key + action ("[E] 祭壇で祈れ"); on a phone the use button is a tap on the thing itself, so its hints name the action only
+  G.KDo = (a, act) => (a === 'interact' && document.documentElement.classList.contains('m') ? act : `<kbd>${G.U ? G.U.esc(String(I.keyName(a))) : I.keyName(a)}</kbd> ${act}`);
   I.down = (a) => B[a].some((k) => I.keys[k]);
   I.hit = (a) => B[a].some((k) => I.pressed[k]);
   I.up = (a) => B[a].some((k) => I.released[k]);
@@ -88,9 +90,9 @@
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
     // (a key being set in the key settings: Alt is not taken - it is kept for the hall's row of menus, lobby_bar.js)
-    if (I.capturing && ALT.has(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('Alt は割り当てられない'); return; }
+    if (I.capturing && ALT.has(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('Alt は割り当てられません'); return; }
     // (nor I: it opens and closes the pause menu, game.js)
-    if (I.capturing && e.code === 'KeyI') { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('I はポーズ用のキーなので割り当てられない'); return; }
+    if (I.capturing && e.code === 'KeyI') { e.preventDefault(); e.stopImmediatePropagation(); if (G.ui && G.ui.toastSmall) G.ui.toastSmall('I はポーズ用のため割り当てられません'); return; }
     // (frozen solid: the bag stays shut - its keys open it straight from here, game.js; the menu still opens)
     if (I.frozen && I.frozen() && ((B.status || []).includes(e.code) || (B.inventory || []).includes(e.code))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!e.repeat) I.pressed[e.code] = true;

@@ -45,7 +45,7 @@
     // the bank keeps its showcase chests shut
     for (const it of w.interactables) if (it.type === 'chest' && it.locked) it.opened = true;
     const T = R2.TYPES[kind];
-    GM.objective = { icon: T.icon, text: () => `${T.name} — 話しかけろ（${G.K('interact')}）／ 準備ができたら門へ`, done: true };
+    GM.objective = { icon: T.icon, text: () => `${T.name} — ${G.KDo('interact', '話しかけろ')} ／ 準備ができたら門へ`, done: true };
     R2['setup_' + kind](c);
   };
 

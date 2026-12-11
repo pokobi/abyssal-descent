@@ -573,7 +573,7 @@
     let rec = GM.run.ars;
     if (!rec || rec.a !== GM.area || !Array.isArray(rec.ids)) rec = GM.run.ars = { a: GM.area, ids: ARS.roll(GM.area), took: -1, got: true };
     place(w, rec);
-    GM.objective = { icon: '🗃️', text: () => (S && S.rec.took >= 0 ? '武器を受け取った ／ 準備ができたら門へ' : `台座の武器を1つ選んで持って行け（${G.K('interact')}）／ 準備ができたら門へ`), done: true };
+    GM.objective = { icon: '🗃️', text: () => (S && S.rec.took >= 0 ? '武器を受け取った ／ 準備ができたら門へ' : `${G.KDo('interact', '台座の武器を1つ選んで持って行け')} ／ 準備ができたら門へ`), done: true };
     addMove();
   };
 

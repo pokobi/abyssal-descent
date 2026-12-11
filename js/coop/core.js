@@ -649,7 +649,7 @@
     if (K.role !== 'host') return;
     const rp = K.pend.get(from); if (!rp) return;
     // (the host's own run, alone so far: the newcomer comes in at the next area, which is built for two - K.takeWaiting, host.js)
-    if (!K.live && K.soloRun()) { if (G.Classes.BY[m.k]) rp.cls = m.k; if (!rp.lj) { rp.lj = 1; G.ui.toastSmall(`👥 ${rp.name} が次のエリアから合流する`); } K.send({ t: 'lw' }, from); return; }
+    if (!K.live && K.soloRun()) { if (G.Classes.BY[m.k]) rp.cls = m.k; if (!rp.lj) { rp.lj = 1; G.ui.toastSmall(`👥 ${rp.name} が次のエリアから参加する`); } K.send({ t: 'lw' }, from); return; }
     if (!K.live) { K.pend.delete(from); K.send({ t: 'no', why: 'そのランは終わりました' }, from); return; }
     if (G.Classes.BY[m.k]) rp.cls = m.k;
     // (it builds the area next: waited for as for one that said so (K.handlers.wt) - its own word of it may come only once its page is free again)
@@ -904,7 +904,7 @@
     K.players.get(K.id).cls = G.Classes.last();
     K.lobbyErr('', true);
     roomScreen();
-    if (!was.size) K.UI.log(K.lateInfo ? `ラン中の仲間に合流：エリア${m.a}` : `${G.U.esc((K.players.get(0) || {}).name || '')} の降下口に入った`);
+    if (!was.size) K.UI.log(K.lateInfo ? `ラン中の仲間に参加：エリア${m.a}` : `${G.U.esc((K.players.get(0) || {}).name || '')} の降下口に入った`);
     sayLs();
     // (opened by its address - a test, or coming back in after a reload or a cut line: straight into the run, with the class of last time)
     if (K.lateInfo && K.byAddr()) K.lateEnter();

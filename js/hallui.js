@@ -75,6 +75,7 @@
     background:rgba(10,8,6,.62);border:1px solid rgba(170,138,84,.22);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6);transition:border-color .12s,background .12s}
   .hs-opt:hover{border-color:var(--gold);background:rgba(30,24,16,.86)}
   .hs-opt b{font-size:15px;color:#f0dcae;letter-spacing:.04em}
+  .hs-opt.one{justify-content:center;min-height:56px}
   .hs-opt small{font-size:12px;line-height:1.5;color:#b8ac94}
   .hs-opt em{position:absolute;right:10px;top:10px;font-style:normal;font-size:11px;letter-spacing:.16em;color:var(--gold2);opacity:0}
   .hs-opt.on{border-color:rgba(201,164,92,.7);background:linear-gradient(90deg,rgba(201,164,92,.13),rgba(10,8,6,.66) 70%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 3px 0 0 var(--gold),0 0 14px rgba(201,164,92,.1)}
@@ -158,7 +159,7 @@
     const s = G.ui.screen(`<div class="panel mt-wrap hs-wrap">${H.title('range', '試し撃ちの場')}
       <div class="mt-sec">的の種類</div><div class="hs-opts">${kinds}</div>
       <div class="mt-sec">的の強さ</div><div class="hs-opts n4">${pows}</div>
-      <div class="hs-note">体力は、${esc(Run.label())}のその深さの敵と同じ。難易度を変えると、合わせて変わる。</div>
+      <div class="hs-note">HPは${esc(Run.label())}の同じエリアの敵に合わせる</div>
       <div class="mt-sec">弾を減らさない</div><div class="hs-opts n2">${infs}</div>
       <div class="mt-sec">クールタイムなし</div><div class="hs-opts n2">${ncds}</div>
       <div class="mt-foot">${G.Armory ? `<button class="btn" id="hs-rack">${H.ic('rack')}武器棚を開く</button>` : ''}<span class="hs-sp"></span><button class="btn" id="hs-back" data-esc>↩ ${H.leaveWord(close)}</button></div></div>`, 'dim mt-screen');

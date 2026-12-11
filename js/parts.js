@@ -21,7 +21,7 @@
     const rn = G.RARITY[r].name;
     G.PARTS.push({ id: `pt_${r}`, kind: 'part', rarity: r, name: `武器の部品（${rn}）`, short: '武器の部品', icon: PT.ICON, value: Math.round(WPRICE[r] * 0.03),
       desc: r === 'common' ? `作業台で${PT.NEED}つをアンコモンの部品1つにできる。インベントリの枠は取らない。`
-        : `作業台で${PT.NEED}つ使うと、持っている武器を1つ${rn}に上げられる。下の格の部品${PT.NEED}つからも作れる。インベントリの枠は取らない。` });
+        : `作業台で${PT.NEED}つ使うと、所持している武器1つを${rn}に上げられる。下の格の部品${PT.NEED}つからも作れる。インベントリの枠は取らない。` });
   }
   G.PART_BY_ID = Object.fromEntries(G.PARTS.map((p) => [p.id, p]));
   PT.R = G.PARTS.map((p) => p.rarity); // the rarities parts come in, lowest first
@@ -193,14 +193,14 @@
     };
     const updRow = (t) => { const b = list.querySelector(`[data-k="${t.key}"]`); if (!b) return; UI.put(b, rowIn(t)); b.style.setProperty('--rc', RC(t.def.rarity)); b.classList.toggle('ready', !PT.why(t, free)); b.classList.toggle('max', !PT.toOf(t.def)); };
     const drawList = () => {
-      UI.put(list, arms.length ? arms.map((t) => `<button class="pb-w${t.key === selKey ? ' sel' : ''}" data-k="${t.key}"></button>`).join('') : '<div class="pb-empty">上げられる武器を持っていない。</div>');
+      UI.put(list, arms.length ? arms.map((t) => `<button class="pb-w${t.key === selKey ? ' sel' : ''}" data-k="${t.key}"></button>`).join('') : '<div class="pb-empty">格上げできる武器なし</div>');
       for (const t of arms) updRow(t);
       list.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { if (selKey === b.dataset.k) return; selKey = b.dataset.k; done = null; G.sfx.ui('click'); list.querySelectorAll('.pb-w').forEach((x) => x.classList.toggle('sel', x.dataset.k === selKey)); updSide(); }; });
       hov(list);
     };
     const updSide = () => {
       const t = byKey(selKey);
-      if (!t) { UI.put(side, '<div class="pb-empty">武器を選ぶ。</div>'); return; }
+      if (!t) { UI.put(side, '<div class="pb-empty">武器を選択</div>'); return; }
       const d = t.def, to = PT.toOf(d), why = PT.why(t, free);
       const tr = G.traitInfo(d), atts = Object.values(t.w.atts || {}).filter((a) => G.ATT_BY_ID[a]).length;
       const keep = ['名前と形', t.kind === 'gun' ? '撃ち方' : '振り方', tr ? `固有効果（${tr.name}）` : d.traitDesc ? '固有効果' : '', atts ? `付いている部品${atts}個` : '', t.w.el || d.el ? '属性' : ''].filter(Boolean).join('・');

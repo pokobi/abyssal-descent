@@ -73,7 +73,7 @@
       case 'healaura': return [row('被ダメ軽減', 'armor', 0.16, m.x_armor ? 0.28 : 0.16)];
       case 'warcry': return [row('与ダメ', 'dmg', 0.25, m.x_rally ? 0.45 : 0.25)];
       case 'cloak': return [['最初の一撃の会心倍率', 2.5, 1 + 1.5 * k, '倍', 2, false, 1 + 1.5 * k0]];
-      case 'chrono': { const b = m.x_deep ? 0.2 : 0.4; return [['敵を遅くする割合', 60, pc(1 - Math.max(0.08, b * Math.pow(0.93, L))), '%', 0, false, pc(1 - Math.max(0.08, 0.4 * Math.pow(0.93, L0)))]]; }
+      case 'chrono': { const b = m.x_deep ? 0.2 : 0.4; return [['減速量', 60, pc(1 - Math.max(0.08, b * Math.pow(0.93, L))), '%', 0, false, pc(1 - Math.max(0.08, 0.4 * Math.pow(0.93, L0)))]]; }
       case 'mark': return [['受けるダメージ増加', 40, 40 * (1 + 0.5 * (k - 1)), '%', 0, false, 40 * (1 + 0.5 * (k0 - 1))]];
       case 'rewind': return [['巻き戻り時の回復（最大HP比）', 0, 0.6 * L, '%', 1, false, 0.6 * L0]];
       case 'flight': return [['上昇の勢い', 100, 100 * (1 + 0.02 * L), '%', 0, false, 100 * (1 + 0.02 * L0)]];
@@ -942,7 +942,7 @@
     if (!P.skills.includes(sk)) return;
     if (sk.maxCharges) { if (sk.charges < sk.maxCharges) { sk.charges++; if (sk.charges >= sk.maxCharges) sk.cd = 0; } }
     else if (sk.cd > 0.01) sk.cd = 0.01; // (the ready sound and flash come with the next frame, as for any cooldown run out)
-    G.ui.toastSmall('🔪 駆け抜け斬り：クールタイムが戻った');
+    G.ui.toastSmall('🔪 駆け抜け斬り：クールタイムリセット');
   }
   function rushEnd(R, hit) {
     if (A.rush === R) A.rush = null;

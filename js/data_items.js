@@ -6,12 +6,12 @@
   const IT = [
     // grenades (G to throw, T to cycle)
     ['g_frag', 'grenade', '破片手榴弾', '💣', 'common', 90, '爆発する（半径5m・120ダメージ）。', { dmg: 120, r: 5, fuse: 1.6 }],
-    ['g_fire', 'grenade', '焼夷手榴弾', '🔥', 'uncommon', 130, '爆発し、着弾地点を6秒間炎上させる（半径4.5m・60ダメージ、炎は毎秒26ダメージ）。', { dmg: 60, r: 4.5, fuse: 1.2, zone: 'fire', dur: 6 }],
+    ['g_fire', 'grenade', '焼夷手榴弾', '🔥', 'uncommon', 130, '爆発し、着弾地点を6秒間炎上させる（半径4.5m・60ダメージ・炎は毎秒26ダメージ）。', { dmg: 60, r: 4.5, fuse: 1.2, zone: 'fire', dur: 6 }],
     ['g_cryo', 'grenade', '冷凍手榴弾', '❄️', 'uncommon', 130, '敵を凍結させる（半径5m・50ダメージ）。', { dmg: 50, r: 5, fuse: 1.4, elem: 'frost', stacks: 6 }],
     ['g_shock', 'grenade', '電撃手榴弾', '⚡', 'uncommon', 130, '爆発後、範囲内の敵へ雷撃が連鎖する（半径5m・80ダメージ）。', { dmg: 80, r: 5, fuse: 1.4, elem: 'shock', stacks: 3, shieldMul: 2.5 }],
-    ['g_toxic', 'grenade', '毒ガス弾', '☠️', 'uncommon', 120, '8秒間残る毒ガスを発生させる（半径5m・20ダメージ、毒ガスは毎秒16ダメージ）。', { dmg: 20, r: 5, fuse: 1.2, zone: 'poison', dur: 8 }],
+    ['g_toxic', 'grenade', '毒ガス弾', '☠️', 'uncommon', 120, '8秒間残る毒ガスを発生させる（半径5m・20ダメージ・毒ガスは毎秒16ダメージ）。', { dmg: 20, r: 5, fuse: 1.2, zone: 'poison', dur: 8 }],
     ['g_sticky', 'grenade', '粘着爆弾', '🧲', 'uncommon', 150, '敵や壁に貼り付いて爆発する（半径3.8m・230ダメージ）。', { dmg: 230, r: 3.8, fuse: 1.4, sticky: true }],
-    ['g_water', 'grenade', '水風船爆弾', '💧', 'common', 90, '割れて敵を水浸しにし、水属性を付ける（半径3.75m・40ダメージ）。', { dmg: 40, r: 3.75, fuse: 1.2, color: 0x3f9dff }],
+    ['g_water', 'grenade', '水風船爆弾', '💧', 'common', 90, '割れて敵を水浸しにし、水属性を付与する（半径3.75m・40ダメージ）。', { dmg: 40, r: 3.75, fuse: 1.2, color: 0x3f9dff }],
     ['g_flash', 'grenade', '閃光弾', '✨', 'common', 80, '敵を2.5秒間スタンさせる（半径10m・ダメージなし）。', { dmg: 5, r: 10, fuse: 1.0, stun: 2.5 }],
     ['g_hole', 'grenade', '重力子爆弾', '🕳️', 'epic', 320, '半径8mの敵を3秒間吸い寄せ、最後に爆発する（260ダメージ）。', { dmg: 260, r: 8, fuse: 1.0, blackhole: 3 }],
     ['g_nail', 'grenade', '礫弾', '⛰️', 'uncommon', 140, '炸裂して石礫を撒き散らす地属性の爆弾（半径3.75m・110ダメージ）。', { dmg: 110, r: 3.75, fuse: 1.4 }],
@@ -22,21 +22,21 @@
     ['g_smoke', 'grenade', '煙幕弾', '🌫️', 'rare', 180, '6秒間残る煙幕を張る（半径5m・ダメージなし）。煙の中では敵がこちらを見失う。', { dmg: 0, r: 5, fuse: 1.0, zone: 'smoke', dur: 6 }],
     // (impact: it breaks on what it meets first. bane: the seconds its mark lasts - combat.js C.BANE. Left out of the grenades' blast
     // and shield rules below: it is no blast and does no damage)
-    ['g_bane', 'grenade', '災いの小瓶', '🥀', 'legendary', 340, '割れて黒い雫を撒く（半径6m）。浴びた敵は20秒間、受けるダメージ+40%。守護者にも効く。ダメージは与えない。', { dmg: 0, r: 6, fuse: 3, impact: true, bane: 20 }],
+    ['g_bane', 'grenade', '災いの小瓶', '🥀', 'legendary', 340, '割れて黒い雫を撒く（半径6m・ダメージなし）。浴びた敵は20秒間、受けるダメージ+40%。守護者にも有効。', { dmg: 0, r: 6, fuse: 3, impact: true, bane: 20 }],
     // the body's own (the healing ones are gone: the flask, js/flask.js, is the one way to mend in a run)
     ['h_troll', 'heal', 'トロールの心臓', '🫀', 'legendary', 320, '最大HP+15（永続）。', { maxHp: 15 }],
-    ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '死亡時にHP全快で復活する（持っていれば自動で使う）。', { revive: true }],
+    ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '所持していれば死亡時に自動で使い、HP全快で復活する。', { revive: true }],
     ['h_water', 'util', '清めの水', '⚗️', 'rare', 180, '状態異常を解除する。さらに90秒間、状態異常の持続時間-70%・炎上と毒の被ダメ-50%。', { cleanse: true, resist: 90 }],
     // utilities
     ['u_plate', 'util', '鎧板', '🛡️', 'epic', 280, 'オーバーシールド+50。', { os: 50 }],
     ['u_iron', 'util', '鉄皮の薬', '🪨', 'uncommon', 130, '10秒間、被ダメ-30%。', { temp: { armor: 0.3 }, dur: 10 }],
-    ['u_invis', 'util', '透明薬', '👻', 'rare', 190, '8秒間透明になり、敵に狙われなくなる（同じ場所から撃ち続けると見つかる）。', { invis: 8 }],
+    ['u_invis', 'util', '透明薬', '👻', 'rare', 190, '8秒間透明になり、敵に狙われなくなる。同じ場所から撃ち続けると見つかる。', { invis: 8 }],
     // (rekindle: every skill's and the ultimate's cooldown to 0 - abilities.js; not drunk while none of them is cooling down)
     ['u_spirit', 'util', '再燃の火酒', '🍶', 'legendary', 360, '喉を焼く古い火酒。すべてのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
     // repair kit: not a pocket item - it is dragged onto an armour piece on the inventory screen (see js/invui.js)
     // the chisel: a bag tool as the repair kit is, dropped on a weapon - one rarity up, as a bench's parts do (parts.js PT.lift)
-    ['u_chisel', 'util', '名工の鏨', '⚒️', 'legendary', 900, '名工が遺した古い鏨。インベントリで武器へドラッグ＆ドロップして使う。対象の武器の格を一つ上げる（レジェンダリーまで）。', { chisel: true }],
-    ['u_repair', 'util', '名工の補修具', '🛠️', 'epic', 380, '名工が遺した携帯用の補修具。インベントリで防具へドラッグ＆ドロップして使う。対象の防具の耐久を+150修復する（最大値まで）。', { repair: 150 }],
+    ['u_chisel', 'util', '名工の鏨', '⚒️', 'legendary', 900, '名工が遺した古い鏨。インベントリで武器にドラッグ＆ドロップすると、その武器の格を一つ上げる（レジェンダリーまで）。', { chisel: true }],
+    ['u_repair', 'util', '名工の補修具', '🛠️', 'epic', 380, '名工が遺した携帯用の補修具。インベントリで防具にドラッグ＆ドロップすると、その防具の耐久を150修復する（最大値まで）。', { repair: 150 }],
   ];
   G.ITEMS = IT.map(([id, cat, name, icon, rarity, price, desc, data]) => ({ id, cat, name, icon, rarity, price, desc, data, kind: 'item' }));
   G.ITEM_BY_ID = Object.fromEntries(G.ITEMS.map((i) => [i.id, i]));
@@ -91,32 +91,32 @@
     ['frostnova', 'フロストノヴァ', '❄️', 'rare', 3000, 12, '周囲9mの敵を即座に凍結させ、ダメージを与える。', { r: 9, dmg: 70 }],
     ['gravity', '重力井戸', '🕳️', 'epic', 4300, 18, '照準地点に敵を吸い込む重力場を4秒間生成し、最後に圧壊させる。', { r: 10, dur: 4, dmg: 220 }],
     ['healaura', '癒しの泉', '💚', 'rare', 3200, 22, '8秒間、範囲内で毎秒HP3.6回復。自分は被ダメ-16%。', { r: 5, dur: 8, hps: 3.6 }],
-    ['drain', '生命吸収', '🩸', 'rare', 3600, 12, '周囲10mの敵全員からHPを吸い取り、与えたダメージの7.5%を回復。', { r: 10, dmg: 70 }],
+    ['drain', '生命吸収', '🩸', 'rare', 3600, 12, '周囲10mの敵全員からHPを吸い取り、与ダメの7.5%を回復。', { r: 10, dmg: 70 }],
     ['turret', '自動弩砲', '🏹', 'epic', 3900, 25, '20秒間、敵を自動で撃つ弩砲を設置する。', { dur: 20, dmg: 30 }],
     ['mines', '地雷散布', '⚙️', 'uncommon', 2800, 15, '前方に5つの地雷をばら撒く。', { n: 5, dmg: 140 }],
     ['meteor', '隕石落とし', '☄️', 'legendary', 4900, 22, '1.2秒後、照準地点に巨大な隕石が落下する。', { r: 9, dmg: 520 }],
     // ミシック (2026-11)
-    ['sk_rift', '次元斬', '🌌', 'mythic', 9000, 24, '照準方向の空間を12m裂く。裂け目は6秒残り、触れた通常の敵を消し去り、敵の弾を消す（精鋭・ボスには大ダメージ）。', { len: 12, dur: 6, dmg: 300 }],
-    ['sk_shadow', '影分身', '👥', 'mythic', 9000, 30, '10秒間、自分の動きをまねる分身を2体出す。分身は自分と一緒に撃ち、斬る（攻撃は本体の50%）。', { dur: 10, n: 2 }],
+    ['sk_rift', '次元斬', '🌌', 'mythic', 9000, 24, '照準方向の空間を12m裂く。裂け目は6秒残り、触れた通常の敵と敵の弾を消し去る。精鋭・ボスには大ダメージ。', { len: 12, dur: 6, dmg: 300 }],
+    ['sk_shadow', '影分身', '👥', 'mythic', 9000, 30, '10秒間、自分の動きをまねる分身を2体出す。分身は本体と一緒に撃って斬る（攻撃は本体の50%）。', { dur: 10, n: 2 }],
     ['sk_scale', '天秤の祈り', '🙏', 'mythic', 9000, 35, '8秒間、受けるダメージをすべて周囲12mの敵に肩代わりさせる。', { dur: 8, r: 12 }],
     ['spear', '投槍', '🔱', 'uncommon', 2600, 6, '全てを貫く槍を投げる。シールドに×3。', { dmg: 200, shieldMul: 3 }],
     ['spikes', '大地の棘', '⛰️', 'rare', 3200, 10, '前方一直線に石の棘を突き出し、敵を打ち上げる。', { len: 18, dmg: 130 }],
     ['berserk', '狂戦士化', '😡', 'epic', 4100, 30, '8秒間、与ダメ+50%・連射速度+30%。', { dur: 8 }],
-    ['barrier', '石壁', '🛡️', 'uncommon', 3000, 20, '狙った所に、投射物を防ぐ石壁を10秒間立てる。', { dur: 10 }],
+    ['barrier', '石壁', '🛡️', 'uncommon', 3000, 20, '照準地点に投射物を防ぐ石壁を10秒間立てる。', { dur: 10 }],
     ['decoy', '幻影の囮', '🎭', 'uncommon', 2600, 20, '10秒間敵を引き付ける幻影を生み出す。消滅時に爆発。', { dur: 10, dmg: 120 }],
     ['cloak', '透明化', '👻', 'rare', 3400, 20, '6秒間透明になる。透明中の最初の一撃は確定会心（×2.5）。', { dur: 6 }],
     ['overdrive', '弾幕', '🔫', 'epic', 4300, 25, '7秒間、弾薬無限・連射速度+60%。', { dur: 7 }],
     ['blades', '刃の旋風', '⚔️', 'epic', 3900, 16, '8秒間、周囲を6本の刃が回転し敵を切り刻む。', { dur: 8, dps: 70 }],
     ['leap', '雷鳴の跳躍', '🦘', 'rare', 3200, 10, '前方へ大跳躍し、着地時に雷撃の衝撃波を放つ。', { dmg: 120, r: 7 }],
-    ['mark', '処刑の刻印', '🎯', 'epic', 4000, 10, '照準先の敵に刻印。受けるダメージ+40%。刻印中に倒すとクールタイムをリセット。', { dur: 8 }],
+    ['mark', '処刑の刻印', '🎯', 'epic', 4000, 10, '照準先の敵に刻印し、受けるダメージ+40%。刻印中に倒すとクールタイムをリセット。', { dur: 8 }],
     ['toxic', '毒霧', '☁️', 'uncommon', 2800, 14, '照準地点に10秒間の猛毒の霧を発生させる。', { r: 7, dur: 10 }],
     ['ricostorm', '跳弾の嵐', '↪️', 'rare', 3000, 20, '10秒間、全ての弾が近くの敵へ跳弾する。', { dur: 10 }],
     ['grasp', '闇の手', '🖐️', 'rare', 3200, 16, '照準地点の敵を3.5秒間拘束し、継続ダメージ。', { r: 8, dur: 3.5, dps: 40 }],
-    ['holynova', '聖なる光', '🌅', 'epic', 4100, 18, '周囲11mに光の爆発。敵にダメージ、自分はHP12回復。不死の魔物に3倍。', { r: 11, dmg: 150, heal: 12 }],
+    ['holynova', '聖なる光', '🌅', 'epic', 4100, 18, '周囲11mの敵に光の爆発でダメージを与え、HP12回復。不死の魔物には3倍。', { r: 11, dmg: 150, heal: 12 }],
     ['summon', 'スケルトン召喚', '💀', 'legendary', 5300, 35, '3体のスケルトンを20秒間召喚し、共に戦わせる。', { n: 3, dur: 20, dmg: 35 }],
     ['harvest', '魂の収穫', '⚰️', 'legendary', 4900, 25, '周囲16mのHP30%以下の通常敵を即死させ、1体毎にHP1.5回復。', { r: 16 }],
     ['magnet', '磁力爆弾', '🧲', 'uncommon', 2600, 14, '照準先に磁力爆弾を撃ち込み、周囲の敵を引き寄せてから爆発。', { r: 6, dmg: 160 }],   // (r: the pull's reach; the blast is 0.7 of it. Made the grenadier's first skill 2026-11-29: down from rare, r 7, 190, 12 s)
-    ['haste', '加速装置', '🏃', 'uncommon', 2400, 18, '7秒間、移動速度+60%、ジャンプ力+30%。', { dur: 7 }],
+    ['haste', '加速装置', '🏃', 'uncommon', 2400, 18, '7秒間、移動速度+60%・ジャンプ力+30%。', { dur: 7 }],
     ['rewind', '時間逆行', '⏪', 'legendary', 4600, 30, '3秒前の位置とHPに巻き戻る。', { t: 3 }],
     ['lunge', '吸血の刃', '🗡️', 'rare', 3400, 7, '照準先の敵へ一瞬で踏み込み斬撃。与ダメの5%を回復。', { range: 16, dmg: 180 }],
     ['warcry', '鬨の声', '📯', 'rare', 3000, 25, '周囲の敵を3秒間恐怖させ、自身は8秒間与ダメ+25%。', { r: 14 }],
@@ -124,18 +124,18 @@
     ['quake', '地震', '🌋', 'epic', 4400, 18, '地上にいる周囲20mの全ての敵にダメージ＋2秒スタン。', { r: 20, dmg: 110 }],
     ['icespear', '氷槍', '🧊', 'uncommon', 3000, 8, '貫通する氷の槍を放ち、命中した敵を凍結させる。', { dmg: 150 }],
     ['waterbolt', '水弾', '💧', 'uncommon', 3000, 7, '水の弾を撃つ。当たると半径3mで弾け、ダメージと水属性を与える。', { dmg: 120, r: 3 }],
-    ['whirlpool', '渦潮', '⛲', 'rare', 3200, 14, '照準地点に5秒間の渦を作る。範囲の敵に水属性を付け続け、ダメージを与え、中心へ弱く引き寄せる。', { r: 4.5, dur: 5, dmg: 25 }],
+    ['whirlpool', '渦潮', '⛲', 'rare', 3200, 14, '照準地点に5秒間の渦を作る。範囲の敵にダメージと水属性を与え続け、中心へ弱く引き寄せる。', { r: 4.5, dur: 5, dmg: 25 }],
     ['fireball', '火球', '🌞', 'uncommon', 3200, 7, '爆発する火球を放ち、敵を炎上させる。', { dmg: 170, r: 4.5 }],
-    ['thornarmor', '茨の鎧', '🌵', 'uncommon', 2800, 20, '8秒間、被ダメ-28%、近接攻撃してきた敵へ反射。', { dur: 8 }],
-    ['groundpound', '地裂掌', '👊', 'rare', 3100, 9, '地面を叩き、前方扇状に衝撃の亀裂を走らせる。パイルドライバーのクールタイムを2秒短縮。', { dmg: 120, r: 12 }],
+    ['thornarmor', '茨の鎧', '🌵', 'uncommon', 2800, 20, '8秒間、被ダメ-28%・近接攻撃してきた敵へダメージを反射。', { dur: 8 }],
+    ['groundpound', '地裂掌', '👊', 'rare', 3100, 9, '地面を叩き、前方扇状に衝撃の亀裂を走らせる。パイルドライバーのクールタイム-2秒。', { dmg: 120, r: 12 }],
     ['anchorstorm', '鉤鎖乱舞', '⛓️', 'epic', 4200, 16, '周囲の敵最大6体へ鎖を撃ち込み、自分の元へ引き寄せてスタンさせる。', { n: 6, r: 22 }],
     ['flight', '飛翔', '🪽', 'rare', 2800, 12, '真上へ大きく飛び上がり、3秒間滑空できる。', { dur: 3 }],
     // the enemy's defence (防御ダウン: combat.js C.defDown)
-    ['sk_pile', '破甲杭', '🔩', 'rare', 3000, 12, '視線の先へ杭を撃ち込む。当たった敵と、周り4mの敵に120ダメージと防御ダウン35%（8秒）。', { dmg: 120, r: 4, down: 0.35, t: 8 }],
-    ['sk_acid', '腐食の雨', '🌧️', 'epic', 3800, 20, '照準地点（半径6m）に8秒間、酸の雨を降らせる。中の敵に防御ダウン25%と毎秒15ダメージ。', { r: 6, dur: 8, dps: 15, down: 0.25 }],
+    ['sk_pile', '破甲杭', '🔩', 'rare', 3000, 12, '視線の先へ杭を撃ち込む。当たった敵と周囲4mの敵に120ダメージ・防御ダウン35%（8秒）。', { dmg: 120, r: 4, down: 0.35, t: 8 }],
+    ['sk_acid', '腐食の雨', '🌧️', 'epic', 3800, 20, '照準地点（半径6m）に8秒間、酸の雨を降らせる。範囲内の敵に防御ダウン25%・毎秒15ダメージ。', { r: 6, dur: 8, dps: 15, down: 0.25 }],
     // the 剣士's and the 重装兵's own (abilities.js A.rushCut / A.shieldRush). w: the reach either side of the way run (the hit test's)
-    ['sk_rushcut', '駆け抜け斬り', '🔪', 'uncommon', 2800, 13, '視線の先へ11m駆け抜け、通り道の敵を近接武器で斬る。この技で倒すとクールタイムが戻る。', { w: 1.2 }],
-    ['sk_shieldrush', '盾突進', '🐏', 'uncommon', 2700, 12, '盾を構えて前へ8m突進し、ぶつかった敵をノックバックし、1.5秒スタンさせる。突進中は正面からの被ダメ-48%。', { dmg: 110, w: 1.2, t: 1.5 }],
+    ['sk_rushcut', '駆け抜け斬り', '🔪', 'uncommon', 2800, 13, '視線の先へ11m駆け抜け、通り道の敵を近接武器で斬る。この技で倒すとクールタイムをリセット。', { w: 1.2 }],
+    ['sk_shieldrush', '盾突進', '🐏', 'uncommon', 2700, 12, '盾を構えて前へ8m突進し、ぶつかった敵をノックバック・1.5秒スタン。突進中は正面からの被ダメ-48%。', { dmg: 110, w: 1.2, t: 1.5 }],
   ];
   G.SKILLS = SK.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'skill' }));
   G.SKILL_BY_ID = Object.fromEntries(G.SKILLS.map((s) => [s.id, s]));

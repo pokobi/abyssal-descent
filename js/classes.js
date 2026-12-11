@@ -18,14 +18,14 @@
       mods: { magSize: -0.25, moveSpeed: 0.1 }, minus: '銃の装弾数-25%', favName: '近接武器、近接の加護',
       fav: (o) => o.kind === 'melee', look: '橙の羽織と紺の袴、白い鉢巻、背中に鞘', role: '近接で斬り込む' },
     { id: 'heavy', name: '重装兵', icon: '🛡️', col: '#c08a5a', gun: 'g_breacher', melee: 'm_woodshield', skill: 'sk_shieldrush', ult: 'ult_bastion', grapple: 28,
-      mods: { armor: 0.06, maxHp: 20, moveSpeed: -0.12, slideBoost: -0.4 }, minus: '移動速度-12%、スライディングの距離-40%', favName: '防具・盾、防御の加護',
+      mods: { armor: 0.06, maxHp: 20, moveSpeed: -0.12, slideBoost: -0.4 }, minus: '移動速度-12%・スライディングの距離-40%', favName: '防具・盾、防御の加護',
       fav: (o) => o.kind === 'armor' || (o.kind === 'melee' && !!o.guard && o.guard[0] >= 0.75), look: '板金の鎧と大きな肩当て、茶色の陣羽織とマント、顔まで覆う兜', role: '前に立って受け止める' },
     { id: 'mage', name: '術士', icon: '🔮', col: '#b07aff', gun: 't_rivet', atts: { core: 'c_water' }, melee: 'm_basic', skill: 'fireball', ult: 'ult_tsunami', grapple: 20,
       mods: { elIcd: 0.4, maxHp: -15 }, minus: '最大HP-15', favName: '属性コア・属性のスキル、属性・状態異常・スキル強化の加護',
       fav: (o) => (o.kind === 'attachment' && o.slot === 'core') || (o.kind === 'skill' && G.Elem && !!G.Elem.skEl(o.id)), look: '紫のフード付きローブ。フードの奥で目が光り、まわりに属性の光球が浮く', role: '属性反応で崩す' },
     // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag); weak to foes that get in close (CL.hurtMul)
     { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_bandolier', grapple: 18,
-      mods: { explosionRadius: 0.25 }, minus: '5m以内の敵から受けるダメージ+25%', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
+      mods: { explosionRadius: 0.25 }, minus: '5m以内の敵からの被ダメ+25%', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
       fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
       look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
   ];
@@ -34,17 +34,17 @@
   const PAS = {
     soldier: { name: '目利き', icon: '🃏', short: '加護の選択肢が1枚多く、無料リロールも1回多い', rows: [['加護の選択肢', '+1枚'], ['加護の無料リロール', '+1回']],
       notes: [] },
-    assault: { name: '突貫', icon: '💨', short: '近い敵ほど大ダメージ', rows: [['近い敵への与ダメ（0mで最大、12mで0）', '+30%']],
+    assault: { name: '突貫', icon: '💨', short: '近い敵ほど大ダメージ', rows: [['近い敵への与ダメ（0mで最大・12mで0）', '+30%']],
       notes: [] },
-    sniper: { name: '一点集中', icon: '🎯', short: 'ためるほど強い1発。頭を撃てばゲージが戻る', rows: [['ゲージに応じた与ダメ（満タン時）', '+40%'], ['撃った弾', '1体貫通'], ['ヘッドショットで戻るゲージ', '50%'], ['ヘッドショットで倒した時', '全部戻る']],
-      notes: ['ADS中にゲージがたまる（1.5秒で満タン）。撃つと0、ADSをやめると1秒で半分減る。', '腰だめ撃ちには乗らない。'] },
+    sniper: { name: '一点集中', icon: '🎯', short: 'ためるほど強い1発。ヘッドショットでゲージ回復', rows: [['ゲージに応じた与ダメ（満タン時）', '+40%'], ['撃った弾', '1体貫通'], ['ヘッドショットで回復するゲージ', '50%'], ['ヘッドショットで倒した時', '全回復']],
+      notes: ['ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', '腰だめ撃ちには乗らない。'] },
     blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど、攻撃も移動も速くなる', rows: [['近接を当てるとたまる層の上限', '5層']],
       notes: ['1層につき近接の攻撃速度+5%・移動速度+3%。', '当てるたびに7.5秒続く。切れると全部なくなる。'] },
-    heavy: { name: '鉄壁', icon: '🛡️', short: '攻撃を受けると、しばらく硬くなる', rows: [['ダメージを受けた後3秒間の被ダメ', '-6%'], ['常に被ダメ', '-6%']],
+    heavy: { name: '鉄壁', icon: '🛡️', short: '被弾するとしばらく硬くなる', rows: [['被弾後3秒間の被ダメ', '-6%'], ['常に被ダメ', '-6%']],
       notes: [] },
     mage: { name: '反応強化', icon: '🔮', short: '属性反応のダメージが大きい', rows: [['反応のダメージ（凍結の時間なども）', '+20%'], ['沸騰・熱融の倍率', '+0.1'], ['銃の属性付与の間隔', '1.5秒']],
       notes: [] },
-    grenadier: { name: '火薬庫', icon: '💣', short: '破片手榴弾が尽きず、爆発が大きい。自分の爆発で傷つかない', rows: [['破片手榴弾', '減らない（∞）'], ['爆発の半径', '+25%'], ['自分の爆発で受けるダメージ', 'なし']],
+    grenadier: { name: '火薬庫', icon: '💣', short: '破片手榴弾が尽きず、爆発が大きい。自分の爆発で傷つかない', rows: [['破片手榴弾', '減らない（∞）'], ['爆発の半径', '+25%'], ['自分の爆発からの被ダメ', 'なし']],
       notes: ['破片手榴弾は持っていなくても投げられ、グレネードランチャーでも撃てる。'] },
   };
   for (const c of CL.LIST) c.pas = PAS[c.id];
@@ -53,19 +53,19 @@
   const PK = (id, name, icon, desc) => ({ id, name, icon, desc });
   const PERKS = {
     soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', '仕切り直し', '🎲', '加護の無料リロール +1回')],
-      [PK('soldier_2a', '掘り出し物', '💎', '加護の選択肢に、レア以上の加護が2倍出やすくなる'), PK('soldier_2b', '百戦の備え', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +2.5%、レア +5%、エピック +10%、レジェンダリー +20%、ミシック +40%）')]],
-    assault: [[PK('assault_1a', '肉薄', '👊', '突貫の与ダメが +40%、効く距離が 15m になる'), PK('assault_1b', '血の昂り', '🩸', '敵を倒すとHP5回復。5秒間移動速度 +25%')],
-      [PK('assault_2a', '猛進', '🐗', 'スライディングでぶつかった敵に重撃のダメージを与え、1秒間スタンさせる。スライディングの距離 +30%'), PK('assault_2b', '背水', '🌊', 'HPが半分未満の間、与ダメ +30%・連射速度 +20%')]],
-    sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大 +40%）'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ +100%。満タンの1発のヘッドショットで弾が1発戻り、倒せばさらに1発戻る')],
+      [PK('soldier_2a', '掘り出し物', '💎', '加護の選択肢にレア以上の加護が2倍出やすくなる'), PK('soldier_2b', '百戦の備え', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +2.5%、レア +5%、エピック +10%、レジェンダリー +20%、ミシック +40%）')]],
+    assault: [[PK('assault_1a', '肉薄', '👊', '突貫の与ダメが+40%・効く距離が15mになる'), PK('assault_1b', '血の昂り', '🩸', '敵を倒すとHP5回復。5秒間移動速度+25%')],
+      [PK('assault_2a', '猛進', '🐗', 'スライディングでぶつかった敵に重撃のダメージを与え、1秒間スタンさせる。スライディングの距離+30%'), PK('assault_2b', '背水', '🌊', 'HPが半分未満の間、与ダメ+30%・連射速度+20%')]],
+    sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大+40%）'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで弾を1発補充、倒せばさらに1発補充')],
       [PK('sniper_2a', '急所穿ち', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり、線上の敵をすべて貫く。貫通でダメージが落ちない')]],
-    blade: [[PK('blade_1a', '深い連斬', '🌀', '連斬の層の上限が7層になる'), PK('blade_1b', '軽身', '🍃', '近接武器を持っている間、移動速度 +10%')],
+    blade: [[PK('blade_1a', '深い連斬', '🌀', '連斬の層の上限が7層になる'), PK('blade_1b', '軽身', '🍃', '近接武器を持っている間、移動速度+10%')],
       [PK('blade_2a', '見切り', '👁️', '近接武器を持っている間、被弾直前のガード（リロード）でパリィする。近接攻撃には重撃の200%のダメージを返す。遠距離攻撃は防ぐだけ'), PK('blade_2b', '飛燕', '🕊️', '重撃で前へ斬撃を飛ばす。斬撃は敵を貫き、重撃の60%のダメージを与える')]],
-    heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメが -12% になる'), PK('heavy_1b', '根を張る', '🌳', '自分が受けるノックバック -50%')],
-      [PK('heavy_2a', '携行防盾', '🔰', 'ADS中、前からの攻撃を防ぐ盾を構える。耐久は最大HPの60%で、構えていない間に回復する。壊れると20秒で戻る'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けても、HP1で耐えて2秒間無敵になる（90秒に1回）')]],
-    mage: [[PK('mage_1a', '元素の奔流', '🌊', '反応のダメージが +35% になる'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム -20%')],
-      [PK('mage_2a', '昂る理', '🔥', '反応を起こすたびに8秒間与ダメ +4%（最大 +40%）'), PK('mage_2b', '理の障壁', '🔷', '反応を起こすたびにオーバーシールド +8（最大80）')]],
-    grenadier: [[PK('grenadier_1a', '遠投', '🦾', '投擲物の飛距離とグレネードランチャーの弾速 +40%'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する')],
-      [PK('grenadier_2a', '子母弾', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）'), PK('grenadier_2b', '爆圧', '🧱', '爆発が敵に与えるノックバック 2倍。壁に当たった敵は1秒スタンし、追加で50%のダメージ')]],
+    heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメが-12%になる'), PK('heavy_1b', '根を張る', '🌳', '自分が受けるノックバック-50%')],
+      [PK('heavy_2a', '携行防盾', '🔰', 'ADS中、前からの攻撃を防ぐ盾を構える。耐久は最大HPの60%で、構えていない間に回復する。壊れると20秒で復活'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けても、HP1で耐えて2秒間無敵になる（90秒に1回）')]],
+    mage: [[PK('mage_1a', '元素の奔流', '🌊', '反応のダメージが+35%になる'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム-20%')],
+      [PK('mage_2a', '昂る理', '🔥', '反応を起こすたびに8秒間与ダメ+4%（最大+40%）'), PK('mage_2b', '理の障壁', '🔷', '反応を起こすたびにオーバーシールド+8（最大80）')]],
+    grenadier: [[PK('grenadier_1a', '遠投', '🦾', '投擲物の飛距離とグレネードランチャーの弾速+40%'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する')],
+      [PK('grenadier_2a', '子母弾', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた投擲物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）'), PK('grenadier_2b', '爆圧', '🧱', '爆発が敵に与えるノックバック2倍。壁に当たった敵は1秒スタンし、追加で50%のダメージ')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
@@ -218,7 +218,7 @@
       s.shHp = 0; s.shBrokeT = now() + 20;
       G.fx.sparks(at, null, 30, 0xcfe8ff, 9); G.fx.flash(at, 0x9fd0ff, 40, 0.2, 8);
       if (G.sfx.shieldBreak) G.sfx.shieldBreak(P.pos);
-      G.ui.toastSmall('🔰 携行防盾が壊れた（20秒で元に戻る）');
+      G.ui.toastSmall('🔰 携行防盾が壊れた（20秒で復活）');
     }
     return dmg - cut;
   };
@@ -356,7 +356,7 @@
     if (CL.has('heavy_2a')) {
       const s = SH(), mx = CL.shMax();
       if (CL.shieldRaised()) s.shUpT = now();
-      if (s.shBrokeT && s.shBrokeT <= now()) { s.shBrokeT = 0; s.shHp = mx; if (G.sfx.shieldUp) G.sfx.shieldUp(); G.ui.toastSmall('🔰 携行防盾が元に戻った'); }
+      if (s.shBrokeT && s.shBrokeT <= now()) { s.shBrokeT = 0; s.shHp = mx; if (G.sfx.shieldUp) G.sfx.shieldUp(); G.ui.toastSmall('🔰 携行防盾が復活した'); }
       else if (!s.shBrokeT && now() - (s.shUpT || -9) > 2) s.shHp = Math.min(mx, s.shHp + mx / 15 * dt);
       if (s.shHp > mx) s.shHp = mx;
       s.shFlash = Math.max(0, (s.shFlash || 0) - dt * 4);

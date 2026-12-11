@@ -63,7 +63,7 @@
     hands1: { desc: '反動-15%', mods: { recoil: -0.15 } },
     hands2: { desc: '近接攻撃の間隔-20%', mods: { meleeCd: 0.2 } },
     feet1: { desc: 'スライディングの加速+25%', mods: { slideBoost: 0.25 } },
-    feet2: { desc: '空中での制御+40%', mods: { airControl: 0.4 } },
+    feet2: { desc: '空中制御+40%', mods: { airControl: 0.4 } },
   };
   for (const k in FX) FX[k].id = k;
   // ミシック: the same two effects of its part, much stronger (all the mythic numbers are here)
@@ -77,7 +77,7 @@
     hands1: { desc: '反動-30%', mods: { recoil: -0.3 } },
     hands2: { desc: '近接攻撃の間隔-35%', mods: { meleeCd: 0.35 } },
     feet1: { desc: 'スライディングの加速+50%', mods: { slideBoost: 0.5 } },
-    feet2: { desc: '空中での制御+80%', mods: { airControl: 0.8 } },
+    feet2: { desc: '空中制御+80%', mods: { airControl: 0.8 } },
   };
   for (const k in FXM) Object.assign(FXM[k], { id: k, mythic: true });
   G.ARMOR_FX = FX; G.ARMOR_FX_MYTHIC = FXM;
@@ -236,7 +236,7 @@
     ['r_keys', '錆びた鍵束', 'uncommon', 'lt', ['XX', 'X.'], [
       ly(ring(55, 55, 40, 29), IRON, 1), ly(ring(98, 54, 17, 8), BRONZE, 1), ly(pR(112, 47, 70, 14, 4), BRONZE), ly(pR(160, 58, 14, 24, 2), BRONZE), ly(pR(178, 58, 10, 16, 2), BRONZE2),
       ly(ring(55, 100, 17, 8), IRON2, 1), ly(pR(48, 114, 14, 72, 4), IRON2), ly(pR(60, 158, 24, 14, 2), IRON2), ly(pR(60, 176, 16, 10, 2), IRON), ly(pO(72, 30, 7), RUST, 0, 0.7)],
-    '番人の詰所で錆びついていた鍵の束。どの扉の物かは誰も知らない。'],
+    '番人の詰所で錆びついていた鍵の束。どの扉の鍵かは誰も知らない。'],
     ['r_axe', '首斬りの斧', 'uncommon', 'lt', ['XX', 'X.', 'X.'], [
       ly(pR(40, 34, 22, 258, 6), WOOD), ly(pR(37, 232, 28, 9, 3), '#3a2a1e'), ly(pR(37, 252, 28, 9, 3), '#3a2a1e'), ly(pR(37, 272, 28, 9, 3), '#3a2a1e'),
       ly(pR(28, 20, 46, 54, 7), IRON2), ly(pG(70, 30, 150, 10, 190, 20, 196, 60, 188, 94, 150, 88, 70, 64), '#86827a'), ly(pG(184, 22, 196, 60, 188, 94, 178, 90, 186, 60, 176, 26), '#b4b0a6'),
@@ -246,7 +246,7 @@
       ly(pR(44, 66, 14, 176, 5), BRONZE), ly('M44 236Q44 282 92 282L176 282L176 266L94 266Q58 266 58 236Z', BRONZE), ly(pO(51, 124, 11), BRONZE2), ly(pO(51, 192, 11), BRONZE2),
       ly(pG(22, 70, 80, 70, 70, 50, 32, 50), BRONZE), ly(pR(18, 66, 66, 9, 3), BRONZE2), ly(pR(38, 16, 26, 36, 5), WAX), ly(pR(49, 6, 4, 13, 1), '#2a2018'),
       ly(pG(146, 266, 198, 266, 190, 246, 154, 246), BRONZE), ly(pR(160, 214, 24, 34, 5), WAX), ly(pR(170, 204, 4, 12, 1), '#2a2018'), ly('M64 52q8 10 0 22', '#e4d8b6', 0, 0.6)],
-    '礼拝堂の燭台。落盤の下で、根元から折れ曲がっている。'],
+    '礼拝堂の燭台。落盤の下で根元から折れ曲がっている。'],
     ['r_hammer', '祭具の鎚', 'epic', 'lt', ['XXX', '.X.', '.X.'], [
       ly(pR(136, 88, 28, 186, 6), '#4a3526'), ly(pR(131, 196, 38, 10, 3), BRONZE2), ly(pR(131, 216, 38, 10, 3), BRONZE2), ly(pR(131, 236, 38, 10, 3), BRONZE2), ly(pO(150, 282, 15), BRONZE),
       ly(pR(14, 22, 272, 70, 10), IRON), ly(pR(6, 30, 22, 54, 5), IRON2), ly(pR(272, 30, 22, 54, 5), IRON2), ly(pR(70, 17, 18, 80, 3), BRONZE), ly(pR(212, 17, 18, 80, 3), BRONZE),

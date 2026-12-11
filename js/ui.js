@@ -541,7 +541,6 @@
   }
   // the HP bar's word of the flask: where the bar would stand after a draught drunk now (only while one can be drunk: not with the HP
   // full, the flask empty, or a draught or any other healing already on its way - that one has its own look, pstatus.js)
-  let flHint = null;
   function flaskTile(hpk) {
     const el = UI.flEl, F = G.Flask; if (!el || !F) return;
     const n = F.count(), mx = F.max(), amt = F.shown(), A = G.abilities, IA = G.ItemAnim, MK = G.Medkit, kn = MK ? MK.count() : 0, ks = kn > 0 && G.player.healSel === 'kit';
@@ -566,16 +565,6 @@
     // low on health with a draught (or a kit) left: the tile beats slowly (from where the screen's red edge begins: UI.update's lowk)
     const P = G.player, can = (n > 0 || kn > 0) && !P.dead && P.hp < P.stats.maxHp;
     sClass(el, 'urge', can && hpk < 0.5 && !sip);
-    // the word on the HP bar
-    const bar = UI.el.hpBar; if (!bar) return;
-    if (!flHint) { flHint = document.createElement('div'); flHint.id = 'hp-flask'; bar.appendChild(flHint); }
-    let on = can && !sip && !(A && A.usingId);
-    if (on && P.temps) for (const [id, t] of P.temps) if (id.startsWith('regen_') && t.t > 0) { on = false; break; }
-    sStyle(flHint, 'opacity', on ? '1' : '0');
-    if (on) {
-      const mxHp = P.stats.maxHp, add = Math.min(F.amount(P), mxHp - Math.max(0, P.hp));
-      sStyle(flHint, 'left', (hpk * 100).toFixed(1) + '%'); sStyle(flHint, 'width', (Math.max(0, add) / mxHp * 100).toFixed(1) + '%');
-    }
   }
   let slowT = 0, lastHp = -1, trailHp = 0;
   UI.update = function (dt) {

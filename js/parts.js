@@ -178,7 +178,7 @@
       <div class="pb-head"><div class="pb-title">🔧 部品の作業台<span class="pb-tag${free ? ' free' : ''}">${free ? '無料' : '有料'}</span></div><div class="pb-coins"></div></div>
       <div class="pb-rule">上げたい格の部品${PT.NEED}つで、武器が同じまま1つ上の格になる。</div>
       <div class="pb-main"><div class="pb-list"></div><div class="pb-side"></div></div>
-      <div class="pb-foot"><div class="pb-parts"></div><button class="btn" id="pb-close">閉じる</button></div></div>`, 'pb-screen');
+      <div class="pb-foot"><div class="pb-mix"><div class="pb-mh"><b>${PT.ICON} 部品の合成</b><span>同じ格の部品${PT.NEED}つを、1つ上の格の部品1つにする。</span></div><div class="pb-parts"></div></div><button class="btn" id="pb-close">閉じる</button></div></div>`, 'pb-screen');
     const wrap = s.querySelector('.pb-wrap'), list = wrap.querySelector('.pb-list'), side = wrap.querySelector('.pb-side'), strip = wrap.querySelector('.pb-parts');
     const hov = (root) => root.querySelectorAll('button').forEach((b) => { if (!b._hv) { b._hv = 1; b.addEventListener('mouseenter', () => G.sfx.ui('hover')); } });
     const close = () => { UI.clearScreen(); gm.resume(); };
@@ -216,7 +216,7 @@
           <div class="pb-need"><span class="pb-pi" style="--rc:${RC(to)}">${PT.ICON}</span><span>${RNm(to)}の部品</span><b class="${n >= PT.NEED ? 'ok' : 'short'}">${n}</b><i>/ ${PT.NEED}</i><span class="pb-cost">${costTxt(c)}</span></div>`;
       }
       side.classList.toggle('fin', !!fin);
-      UI.put(side, `${head}${fin}${body}<div class="pb-act"><button class="btn primary" id="pb-raise"${why ? ' disabled' : ''}>${to ? `${RNm(to)}に上げる` : '上げられない'}</button><div class="pb-why">${esc(why)}</div></div>`);
+      UI.put(side, `${head}${fin}${body}<div class="pb-act"><button class="btn primary" id="pb-raise"${why ? ' disabled' : ''}>${to ? `${RNm(to)}に上げる<small>${costTxt(PT.cost(to, free))}</small>` : '上げられない'}</button><div class="pb-why">${esc(why)}</div></div>`);
       side.querySelector('#pb-raise').onclick = () => {
         const tt = byKey(selKey); if (!tt) return;
         const d0 = tt.def, a = numsAt(tt, d0);
@@ -228,10 +228,15 @@
       hov(side);
     };
     const updParts = () => {
-      UI.put(strip, `<span class="pb-pl">${PT.ICON} 部品</span>` + PT.R.map((r) => {
-        const n = PT.count(r), to = PT.next(r), c = to ? PT.upCost(to, free) : 0, ok = !!to && n >= PT.NEED && gm.run.coins >= c;
-        const why = !to ? 'これより上の部品は無い' : n < PT.NEED ? `${PT.NEED}つで${RNm(to)}の部品1つ` : gm.run.coins < c ? 'コインが足りない' : `${PT.NEED}つを${RNm(to)}の部品1つに（${costTxt(c)}）`;
-        return `<div class="pb-p${n ? ' have' : ''}" style="--rc:${RC(r)}"><span class="pb-pn">${RNm(r)}</span><b>${n}</b>${to ? `<button class="pb-pu" data-up="${r}" title="${esc(why)}"${ok ? '' : ' disabled'}>⏫</button>` : ''}</div>`;
+      // (each step of the strip: the parts held of a rarity, then the press that makes three of them one of the next - what it costs and
+      // what is short written on the button itself, as a phone shows no tooltip)
+      UI.put(strip, PT.R.map((r) => {
+        const n = PT.count(r), to = PT.next(r);
+        const chip = `<div class="pb-p${n ? ' have' : ''}" style="--rc:${RC(r)}"><span class="pb-pn">${RNm(r)}</span><b>${n}</b></div>`;
+        if (!to) return chip;
+        const c = PT.upCost(to, free), short = Math.max(0, PT.NEED - n), poor = gm.run.coins < c, ok = !short && !poor;
+        const why = short ? `あと${short}個` : poor ? 'コイン不足' : '';
+        return chip + `<button class="pb-pu" data-up="${r}" style="--rc:${RC(to)}"${ok ? '' : ' disabled'}><span class="pb-ua">${PT.NEED}つ <i>➜</i> 1つ</span><span class="pb-uc${poor && !short ? ' poor' : ''}">${costTxt(c)}${why ? `<em>${why}</em>` : ''}</span></button>`;
       }).join(''));
       strip.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => { if (!PT.up(b.dataset.up, free)) { G.sfx.ui('deny'); return; } G.sfx.ui('select'); updCoins(); updParts(); for (const x of arms) updRow(x); updSide(); }; });
       hov(strip);

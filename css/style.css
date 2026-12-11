@@ -2066,16 +2066,24 @@ html.m *::-webkit-scrollbar { width: 6px; height: 6px; }
 .pb-side.fin .pb-sec { display: none; }
 @keyframes pbIn { from { box-shadow: inset 0 0 0 1px #fff7dc, 0 0 22px rgba(236,212,154,0.45); } }
 .pb-empty { margin: auto; text-align: center; color: var(--dim); line-height: 1.8; }
-.pb-foot { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid rgba(170,138,84,0.25); }
-.pb-parts { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.pb-pl { font-size: 12px; letter-spacing: 0.18em; color: var(--gold); white-space: nowrap; margin-right: 4px; }
-.pb-p { --rc: #888; display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 9px; border-radius: 2px; color: #5d564a; }
+.pb-foot { display: flex; align-items: flex-end; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(170,138,84,0.25); }
+.pb-mix { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pb-mh { display: flex; align-items: baseline; gap: 12px; }
+.pb-mh b { font-size: 13px; letter-spacing: 0.18em; color: var(--gold); white-space: nowrap; }
+.pb-mh span { font-size: 12px; color: var(--dim); }
+.pb-parts { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+.pb-p { --rc: #888; flex: 0 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 8px; border-radius: 2px; color: #5d564a; }
 .pb-p.have { color: var(--text); }
 .pb-pn { font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--rc) 80%, #222); white-space: nowrap; }
-.pb-p b { font-size: 16px; min-width: 1.1em; text-align: right; font-variant-numeric: tabular-nums; }
-.pb-pu { width: 24px; height: 22px; font: inherit; font-size: 12px; line-height: 1; padding: 0; cursor: pointer; color: var(--gold2); border: 1px solid #070605; border-radius: 2px; background: linear-gradient(180deg, #312b23, #18150f); box-shadow: inset 0 0 0 1px rgba(201,164,92,0.5); }
-.pb-pu:hover { box-shadow: inset 0 0 0 1px rgba(236,212,154,0.95); }
-.pb-pu:disabled { opacity: 0.25; cursor: default; }
+.pb-p b { font-size: 19px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pb-pu { --rc: #888; flex: 1 1 0; min-width: 96px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 8px; font: inherit; cursor: pointer; color: var(--text); border: 1px solid #070605; border-radius: 2px; background: linear-gradient(180deg, #3a3226, #1b1711); box-shadow: inset 0 0 0 1px rgba(201,164,92,0.6), 0 2px 6px rgba(0,0,0,0.4); }
+.pb-ua { font-size: 14px; font-weight: 700; white-space: nowrap; } .pb-ua i { font-style: normal; color: var(--rc); }
+.pb-uc { font-size: 13px; font-weight: 700; color: #ecd49a; white-space: nowrap; font-variant-numeric: tabular-nums; } .pb-uc.poor { color: #d08a6a; }
+.pb-uc em { font-style: normal; font-weight: 400; margin-left: 7px; color: #d08a6a; }
+.pb-pu:hover:not(:disabled) { box-shadow: inset 0 0 0 1px rgba(236,212,154,0.95), 0 2px 6px rgba(0,0,0,0.4); }
+.pb-pu:disabled { cursor: default; background: linear-gradient(180deg, #211e19, #141210); box-shadow: inset 0 0 0 1px rgba(120,100,70,0.28); }
+.pb-pu:disabled .pb-ua, .pb-pu:disabled .pb-ua i { color: #6a6256; } .pb-pu:disabled .pb-uc { color: #8a7c5e; } .pb-pu:disabled .pb-uc.poor { color: #d08a6a; }
+.pb-act .btn small { margin-left: 10px; font-size: 14px; font-weight: 700; color: #ecd49a; }
 html.m .pb-wrap { width: calc(100vw / var(--mz, 0.72) - 14px); height: calc(var(--vh1, 100vh) / var(--mz, 0.72) - 12px); padding: 8px 16px 8px; gap: 6px; }
 html.m .pb-title { font-size: 19px; } html.m .pb-coins { font-size: 17px; }
 /* (the head clear of the frame's corner fittings: on a phone the panel's padding is narrower than they are) */
@@ -2093,7 +2101,7 @@ html.m .pb-need { padding: 5px 10px; }
 html.m .pb-act { padding-top: 0; gap: 2px; } html.m .pb-act .btn { padding: 9px 12px; }
 html.m .pb-done { padding: 4px 10px; }
 html.m .pb-foot { padding-top: 6px; } html.m .pb-foot .btn { padding: 8px 16px; }
-html.m .pb-parts { gap: 4px; } html.m .pb-pl { display: none; } html.m .pb-pu { width: 30px; height: 28px; font-size: 14px; }
+html.m .pb-parts { gap: 4px; } html.m .pb-mh { display: none; } html.m .pb-p { min-width: 56px; padding: 2px 6px; } html.m .pb-pu { min-width: 84px; min-height: 44px; }
 
 /* a weapon with an element of its own: the 属性コア slot is closed */
 .iv-as.iv-lock { opacity: 0.55; background: repeating-linear-gradient(45deg, rgba(0,0,0,0.35) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px var(--rc); cursor: not-allowed; }

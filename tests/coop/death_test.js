@@ -69,8 +69,8 @@ const PORT = +process.env.COOP_PORT || 8831;
     console.log('     bar (helper / down):', JSON.stringify(lh), JSON.stringify(lg));
     // (under the crosshair, not down at the band; some 30% of the screen across - no narrower than 300 px on a small one; a 14 px bar)
     const placed = (l) => !!l && l.y > 0.53 && l.y < 0.7 && l.w >= Math.min(0.24 * l.ww, 300) && l.bh >= 12;
-    check(placed(lh) && /Guest を起こしている\s*\d+%/.test(lh.t), 'the helper sees a wide bar under the crosshair: whom it gets up and how far');
-    check(placed(lg) && /Host が起こしている\s*\d+%/.test(lg.t), 'the one down sees the same bar: who gets it up and how far');
+    check(placed(lh) && /Guest を蘇生中\s*\d+%/.test(lh.t), 'the helper sees a wide bar under the crosshair: whom it gets up and how far');
+    check(placed(lg) && /Host が蘇生中\s*\d+%/.test(lg.t), 'the one down sees the same bar: who gets it up and how far');
     // the colour coming back as it goes, and the high tone heard on both sides
     const satNow = await g.eval('G.Post.set.sat');
     check(satNow > 0.4 && satNow < 0.95, 'the colour comes back to the one down as it is got up (' + satNow.toFixed(2) + ')');
@@ -92,7 +92,7 @@ const PORT = +process.env.COOP_PORT || 8831;
     await h.eval('window.RVHOLD = 0; 1');
     let back = false; try { back = !!(await g.until("G.Post.set.sat === 1 && !document.documentElement.classList.contains('coop-down')", 1500)); } catch (e) { /* checked below */ }
     const lg2 = await g.eval(rvLook);
-    check(back && !!lg2 && /done/.test(lg2.c) && /Host に起こされた/.test(lg2.t), 'held to the end: the one up sees the bar full and lit, its colour all back at once ' + JSON.stringify(lg2));
+    check(back && !!lg2 && /done/.test(lg2.c) && /Host に蘇生された/.test(lg2.t), 'held to the end: the one up sees the bar full and lit, its colour all back at once ' + JSON.stringify(lg2));
     await h.gameFor(1);
     check(await g.eval('G.player.dead === false') && await h.eval('!G.ItemAnim.tend && G.ItemAnim.bend < 0.03 && G.ItemAnim.lower < 0.15'), 'held to the end: the guest stands, nothing of the motion left out');
     const th3 = JSON.parse(await h.eval(tone)), tg3 = JSON.parse(await g.eval(tone));

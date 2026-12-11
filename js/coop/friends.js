@@ -119,7 +119,7 @@
       // (one line that got no answer - a slow moment of the network, the friend's page busy - does not make a friend who was there a
       // moment ago gone: asked once more at once, and gone at the second)
       if (what === 'none' && why !== 'req' && (pres.get(c) || {}).on && !pres.get(c).x && !pres.get(c).miss) { pres.get(c).miss = 1; asked.set(c, -1e9); }
-      else if (what === 'none') { const p = pres.get(c) || {}; p.on = false; p.miss = 0; p.t = performance.now(); pres.set(c, p); if (why === 'req') say(`📨 ${show(c)} は今ゲームを開いていない。開いている時に届ける`); }
+      else if (what === 'none') { const p = pres.get(c) || {}; p.on = false; p.miss = 0; p.t = performance.now(); pres.set(c, p); if (why === 'req') say(`📨 ${show(c)} は今ゲームを開いていない。開いた時に届ける`); }
       repaint();
     };
     const tm = setTimeout(() => end('none'), Q_WAIT);
@@ -136,7 +136,7 @@
         if (me && K.FriendRec) K.FriendRec.sent(c, me.k);
       } else if (m.t === 'got' && ee) {
         const p = pres.get(c) || {}; p.on = true; p.t = performance.now(); pres.set(c, p);
-        if (why === 'req') say(`📨 ${show(c)} に申請を届けた。承諾されると一覧に入る`, 'good');
+        if (why === 'req') say(`📨 ${show(c)} に申請を送った`, 'good');
       } else if (m.t === 'x' && ee) {
         const p = pres.get(c) || {}; p.x = true; p.on = true; p.t = performance.now(); pres.set(c, p);
         if (why === 'req') { say(`📨 ${show(c)} には申請できなかった`); K.notice('out'); R().list = R().list.filter((x) => x !== ee); save(); }
@@ -219,10 +219,10 @@
   // a request to the code typed (or the invite's): kept as asked, and sent now - or when that one is next seen
   F.request = function (v) {
     const c = cleanCode(v);
-    if (c.length !== 8) return '8文字のコードを入れる';
+    if (c.length !== 8) return '8文字のコードを入力';
     if (c === F.code()) return '自分のコード';
     const e = entry(c);
-    if (e && e.st === 'ok') return 'もうフレンド';
+    if (e && e.st === 'ok') return 'すでにフレンド';
     if (e && e.st === 'in') { F.accept(c); return ''; }
     if (R().list.filter((x) => x.st !== 'in').length >= MAX_F) return `フレンドは${MAX_F}人まで`;
     R().block = R().block.filter((x) => x !== c);
@@ -247,7 +247,7 @@
   const callT = new Map();
   F.call = function (c) {
     const e = entry(c); if (!e || e.st !== 'ok') return;
-    if (performance.now() - (callT.get(c) || -1e9) < 15000) { say('🔔 さっき呼んだ'); return; }
+    if (performance.now() - (callT.get(c) || -1e9) < 15000) { say('🔔 呼んだばかり'); return; }
     callT.set(c, performance.now());
     const l = N().connect(c, 'f');
     l.onopen = () => l.send({ t: 'call', n: F.name(), v: K.ver(), bt: K.bt(), s: myState() });
@@ -259,8 +259,8 @@
   F.join = function (c) {
     const e = entry(c), p = pres.get(c) || {};
     if (!e || e.st !== 'ok') return;
-    if (p.ver) { say(p.ver === 'me' ? '版が違う — こちらのページが古い。読み込み直してください' : p.ver === 'you' ? '版が違う — 相手のページが古い' : '版が違う'); return; }
-    if (withHost(c)) { say('もう一緒にいる'); return; }
+    if (p.ver) { say(p.ver === 'me' ? '版が違う。こちらのページを読み込み直してください' : p.ver === 'you' ? '版が違う。相手のページが古い' : '版が違う'); return; }
+    if (withHost(c)) { say('すでに一緒にいる'); return; }
     unnote('call' + c);
     const g = G.game;
     const go = () => {
@@ -273,13 +273,13 @@
       g.debug = true; location.href = K.pageUrl(null, false, c);
     };
     const confirm = (html, yes) => G.ui.choice(`${esc(e.n || show(c))} の所へ`, html, [{ icon: '👥', label: yes, onPick: go }, { icon: '↩', label: 'やめる', onPick: () => F.open(back0) }], () => F.open(back0));
-    if (K.live) { confirm('今の冒険から抜けて、合流する。', '抜けて合流する'); return; }
+    if (K.live) { confirm('今のランから抜けて合流する。', '抜けて合流する'); return; }
     if (K.soloRun()) {
       const keep = g.canSuspend && g.canSuspend();
-      confirm(keep ? '今の冒険はここで中断し、記録に残る（続きから再開できる）。' : '今の冒険はここで終わる。', '中断して合流する');
+      confirm(keep ? '今のランを中断する。続きから再開できる。' : '今のランはここで終わる。', '中断して合流する');
       return;
     }
-    if (K.inRoom && K.inRoom()) { confirm(K.role === 'host' ? '今いる仲間は、それぞれの降下口へ戻る。' : '今の仲間から抜ける。', '合流する'); return; }
+    if (K.inRoom && K.inRoom()) { confirm(K.role === 'host' ? '全員が各自の降下口へ戻る。' : '今の仲間から抜ける。', '合流する'); return; }
     sfx('select'); go();
   };
   // (asked by the knock of one wanting to come in - core.js: friends and those vouched for, by the rule of the door)
@@ -308,7 +308,7 @@
   F.invited = function (c) {
     if (c.length !== 8 || c === F.code()) return;
     const e = entry(c);
-    if (e && e.st === 'ok') { say(`👥 ${e.n || show(c)} はもうフレンド`, 'good'); return; }
+    if (e && e.st === 'ok') { say(`👥 ${e.n || show(c)} はすでにフレンド`, 'good'); return; }
     F.open(null, c);
   };
   // the people met in a room (their station is a friend code: a stand-in of a second tab is not kept)
@@ -385,14 +385,14 @@
   const scr = () => !!(scrEl && scrEl.isConnected);
   const D = (s) => (s && G.Run.DIFFS[s.d] ? (s.d === 'extra' ? G.Run.DIFFS.extra.name + s.lv : G.Run.DIFFS[s.d].name) : '');
   function stateText(p) {
-    if (!p) return '確かめている…';
+    if (!p) return '確認中…';
     if (p.x) return '相手の一覧にいない';
     if (!p.on) return '開いていない';
-    if (p.ver) return p.ver === 'me' ? '版が違う（こちらが古い）' : p.ver === 'you' ? '版が違う（相手が古い）' : '版が違う';
+    if (p.ver) return p.ver === 'me' ? '版が違う・こちらが古い' : p.ver === 'you' ? '版が違う・相手が古い' : '版が違う';
     const s = p.s; if (!s) return '開いている';
     const who = s.n > 1 ? `　${s.n}人` : '';
     if (s.full) return `満員${who}`;
-    if (s.w === 'run') return `冒険中：${D(s)}・エリア${s.a}${who}`;
+    if (s.w === 'run') return `ラン中：${D(s)}・エリア${s.a}${who}`;
     if (s.w === 'hall') return `降下口に居る${who}`;
     return `開いている${who}`;
   }
@@ -407,7 +407,7 @@
     const here = withHost(e.c), go = canGo(p) && !here;
     const call = called.get(e.c) && performance.now() - called.get(e.c) < 60000;
     return `<div class="mt-card fr-card${on ? ' on' : ' off'}${run ? ' run' : ''}${call ? ' own' : ''}" data-c="${e.c}" data-open="${e.c}"><div class="mt-ic">${ICN('person', '👤')}</div>
-      <div class="mt-tx"><b>${esc(e.n || show(e.c))}</b><small class="${bad ? 'bad' : ''}">${here ? '一緒にいる' : call ? '呼んでいる — ' + esc(stateText(p)) : esc(stateText(p))}</small>${K.FriendRec ? K.FriendRec.line(e.c) : ''}</div>
+      <div class="mt-tx"><b>${esc(e.n || show(e.c))}</b><small class="${bad ? 'bad' : ''}">${here ? '一緒にいる' : call ? '呼んでいる・' + esc(stateText(p)) : esc(stateText(p))}</small>${K.FriendRec ? K.FriendRec.line(e.c) : ''}</div>
       <div class="mt-act">${go ? `<button class="btn small primary" data-go="${e.c}">合流する</button>` : ''}${on && !p.x && !here ? `<button class="btn small" data-call="${e.c}">呼ぶ</button>` : ''}<button class="mt-ref" data-rm="${e.c}">消す</button></div></div>`;
   }
   // the friends in the order shown: those you can go to first, then those open, then the rest - each in the order they were added. Put
@@ -427,11 +427,11 @@
     if (pending.size) h += `<div class="mt-sec">入りたい人</div><div class="fr-list">${[...pending].map(([c, o]) => `<div class="mt-card own"><div class="mt-ic">${ICN('door', '🚪')}</div><div class="mt-tx"><b>${esc(o.n)}</b><small>${show(c)}</small></div><div class="mt-act fr-row"><button class="btn small primary" data-adm="${c}">入れる</button><button class="btn small" data-deny="${c}">断る</button></div></div>`).join('')}</div>`;
     if (inn.length) h += `<div class="mt-sec">届いた申請</div><div class="fr-list">${inn.map((e) => `<div class="mt-card own"><div class="mt-ic">${ICN('letter', '📨')}</div><div class="mt-tx"><b>${esc(e.n || '？')}</b><small>${show(e.c)}</small></div><div class="mt-act fr-row"><button class="btn small primary" data-acc="${e.c}">承諾</button><button class="mt-ref" data-no="${e.c}">断る</button></div></div>`).join('')}</div>`;
     h += `<div class="mt-sec">フレンド ${ok.length ? ok.length + ' / ' + MAX_F : ''}</div>`;
-    h += ok.length ? `<div class="fr-list">${order(ok).map(card).join('')}</div>` : '<div class="fr-note">まだいない。相手のコードを上の欄に入れて申請する。</div>';
-    if (S.state === 'fail') h += `<div class="fr-note" style="color:#f0a084;margin-top:6px">通信に繋がっていない <button class="mt-ref" data-retry="1">もう一度</button></div>`;
-    else if (S.state === 'wait') h += '<div class="fr-note" style="margin-top:6px">通信を繋いでいる…</div>';
-    else if (S.temp) h += '<div class="fr-note" style="margin-top:6px">同じコードのゲームが、別のタブか別の機械で開いている。そちらを閉じると、ここで使えるようになる。</div>';
-    if (out.length) h += `<div class="mt-sec">申請中</div><div class="fr-list">${out.map((e) => { const p = pres.get(e.c); return `<div class="mt-card"><div class="mt-ic">${ICN('hourglass', '⏳')}</div><div class="mt-tx"><b>${show(e.c)}</b><small>${p && p.on ? '承諾を待っている' : '相手が開いている時に届ける'}</small></div><div class="mt-act"><button class="mt-ref" data-rm="${e.c}">取り消す</button></div></div>`; }).join('')}</div>`;
+    h += ok.length ? `<div class="fr-list">${order(ok).map(card).join('')}</div>` : '<div class="fr-note">まだいない</div>';
+    if (S.state === 'fail') h += `<div class="fr-note" style="color:#f0a084;margin-top:6px">通信に繋がっていない <button class="mt-ref" data-retry="1">再試行</button></div>`;
+    else if (S.state === 'wait') h += '<div class="fr-note" style="margin-top:6px">接続中…</div>';
+    else if (S.temp) h += '<div class="fr-note" style="margin-top:6px">同じコードのゲームが別のタブか別の端末で開いています。そちらを閉じてください。</div>';
+    if (out.length) h += `<div class="mt-sec">申請中</div><div class="fr-list">${out.map((e) => { const p = pres.get(e.c); return `<div class="mt-card"><div class="mt-ic">${ICN('hourglass', '⏳')}</div><div class="mt-tx"><b>${show(e.c)}</b><small>${p && p.on ? '承諾待ち' : '相手が開いた時に届ける'}</small></div><div class="mt-act"><button class="mt-ref" data-rm="${e.c}">取り消す</button></div></div>`; }).join('')}</div>`;
     if (rec2.length) h += `<div class="mt-sec">最近一緒に潜った人</div><div class="fr-list">${rec2.map((r) => `<div class="mt-card"${K.FriendRec && K.FriendRec.has(r.c) ? ` data-open="${r.c}"` : ''}><div class="mt-ic">${ICN('candle', '🕯')}</div><div class="mt-tx"><b>${esc(r.n)}</b><small>${show(r.c)}</small>${K.FriendRec ? K.FriendRec.line(r.c) : ''}</div><div class="mt-act"><button class="btn small" data-add="${r.c}">申請する</button></div></div>`).join('')}</div>`;
     return h;
   }
@@ -442,14 +442,14 @@
     const pol = R().pol, P = [['open', 'いつでも入れる'], ['ask', '承諾してから'], ['closed', '入れない']];
     const s = G.ui.screen(`<div class="panel mt-wrap fr-wrap" data-sig="fr">${G.HallUI ? G.HallUI.title('bell', 'フレンド') : '<h2>🔔 フレンド</h2>'}
       <div class="mt-sec">自分</div>
-      <div class="fr-me"><div class="fr-row"><input class="fr-in" id="fr-name" maxlength="12" value="${esc(F.name())}" autocomplete="off" spellcheck="false" aria-label="名前"><button class="btn small" id="fr-rename">名前を変える</button></div>
+      <div class="fr-me"><div class="fr-row"><input class="fr-in" id="fr-name" maxlength="12" value="${esc(F.name())}" autocomplete="off" spellcheck="false" aria-label="名前"><button class="btn small" id="fr-rename">名前を変更</button></div>
         <div class="fr-code" id="fr-code">${show(F.code())}<small>自分のコード</small></div>
         <div class="fr-row"><button class="btn small" id="fr-link">招待リンクをコピー</button><button class="btn small" id="fr-copy">コードをコピー</button></div></div>
-      <div class="mt-sec">フレンドを足す</div>
+      <div class="mt-sec">フレンドを追加</div>
       <div class="fr-row"><input class="fr-in code" id="fr-add" maxlength="64" value="${esc(show(addFor))}" placeholder="相手のコード" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters"><button class="btn small primary" id="fr-req">申請する</button></div>
-      <div class="fr-err" id="fr-err">${addFor ? '招待リンクのコード。申請すると、相手が承諾した時に一覧に入る' : ''}</div>
+      <div class="fr-err" id="fr-err">${addFor ? '招待リンクのコード' : ''}</div>
       <div id="fr-body">${body()}</div>
-      <div class="mt-sec">入り方</div>
+      <div class="mt-sec">参加の受け付け</div>
       <div class="fr-pol">${P.map(([k, t]) => `<button class="btn small${pol === k ? ' on' : ''}" data-pol="${k}">${t}</button>`).join('')}</div>
       <div class="mt-foot"><button class="btn small" id="fr-rules">${ICN('rules', '📜 ')}決まり</button>${K.inRoom && K.inRoom() && K.role === 'guest' && !K.live ? `<button class="btn small" id="fr-leave">${ICN('door', '🚪 ')}抜ける</button>` : ''}<button class="btn" id="fr-back">↩ ${back0 ? '戻る' : '閉じる'}</button></div></div>`, 'dim mt-screen');
     scrEl = s;
@@ -482,7 +482,7 @@
     const on = (sel, fn) => s.querySelectorAll(sel).forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); fn(b); }; });
     on('[data-go]', (b) => F.join(b.dataset.go));
     on('[data-call]', (b) => F.call(b.dataset.call));
-    on('[data-rm]', (b) => { const c = b.dataset.rm, e = entry(c); sfx('click'); G.ui.choice(`${esc((e && e.n) || show(c))} を消す`, e && e.st === 'out' ? '申請を取り消す。' : '一覧から消す。相手の一覧には残る。この人との記録も消える。', [{ icon: '🗑', label: '消す', onPick: () => { F.remove(c); F.open(back0); } }, { icon: '🚫', label: '消して、受け付けない', onPick: () => { F.remove(c, true); F.open(back0); } }], () => F.open(back0)); });
+    on('[data-rm]', (b) => { const c = b.dataset.rm, e = entry(c); sfx('click'); G.ui.choice(`${esc((e && e.n) || show(c))} を消す`, e && e.st === 'out' ? '申請を取り消す。' : 'この人との記録も消える。相手の一覧には残る。', [{ icon: '🗑', label: '消す', onPick: () => { F.remove(c); F.open(back0); } }, { icon: '🚫', label: '消して受け付けない', onPick: () => { F.remove(c, true); F.open(back0); } }], () => F.open(back0)); });
     on('[data-acc]', (b) => F.accept(b.dataset.acc));
     on('[data-no]', (b) => { sfx('click'); F.remove(b.dataset.no); });
     on('[data-add]', (b) => { const why = F.request(b.dataset.add); if (why) say(why); });
@@ -514,7 +514,7 @@
     const here = friend && withHost(c), go = friend && canGo(p) && !here;
     const call = friend && called.get(c) && performance.now() - called.get(c) < 60000;
     const since = K.FriendRec ? K.FriendRec.since(c) : '';
-    const st = !friend ? (e && e.st === 'out' ? '申請中' : '最近一緒に潜った人') : here ? '一緒にいる' : call ? '呼んでいる — ' + esc(stateText(p)) : esc(stateText(p));
+    const st = !friend ? (e && e.st === 'out' ? '申請中' : '最近一緒に潜った人') : here ? '一緒にいる' : call ? '呼んでいる・' + esc(stateText(p)) : esc(stateText(p));
     const acts = friend ? `${go ? `<button class="btn small primary" data-go="${c}">合流する</button>` : ''}${on && !here ? `<button class="btn small" data-call="${c}">呼ぶ</button>` : ''}`
       : !e && !R().block.includes(c) ? `<button class="btn small" data-add="${c}">申請する</button>` : '';
     return `<div class="fp-head${on ? ' on' : ''}${run ? ' run' : ''}"><div class="mt-ic">${ICN('person', '👤')}</div>
@@ -541,7 +541,7 @@
     v._h = h; wirePlate(v, c);
     const back = () => { sfx('back'); F.open(back0); };
     $('#fr-pback').onclick = back;
-    { const rm = $('#fr-prm'); if (rm) rm.onclick = () => { sfx('click'); G.ui.choice(`${esc((e && e.n) || show(c))} を消す`, '一覧から消す。相手の一覧には残る。この人との記録も消える。', [{ icon: '🗑', label: '消す', onPick: () => { F.remove(c); F.open(back0); } }, { icon: '🚫', label: '消して、受け付けない', onPick: () => { F.remove(c, true); F.open(back0); } }], () => F.plate(c)); }; }
+    { const rm = $('#fr-prm'); if (rm) rm.onclick = () => { sfx('click'); G.ui.choice(`${esc((e && e.n) || show(c))} を消す`, 'この人との記録も消える。相手の一覧には残る。', [{ icon: '🗑', label: '消す', onPick: () => { F.remove(c); F.open(back0); } }, { icon: '🚫', label: '消して受け付けない', onPick: () => { F.remove(c, true); F.open(back0); } }], () => F.plate(c)); }; }
     const gen = s._gen;
     const k = (ev) => { if (G.ui.gone(s, gen)) { window.removeEventListener('keydown', k, true); return; } if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); window.removeEventListener('keydown', k, true); back(); } };
     window.addEventListener('keydown', k, true);

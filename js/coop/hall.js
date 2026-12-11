@@ -86,7 +86,7 @@
     chatHint();
     paint(true);
   }
-  const chatHint = () => { if (!K._chatSaid && K.feed && !document.documentElement.classList.contains('m')) { K._chatSaid = 1; K.feed(`${esc(G.K('ping'))}: ピン　Enter: チャット`, true); } };
+  const chatHint = () => { if (!K._chatSaid && K.feed && !document.documentElement.classList.contains('m')) { K._chatSaid = 1; K.feed(`${esc(G.K('ping'))} ピン　Enter チャット`, true); } };
   K.enterHall = enterHall;
   // the difficulty the host chose, on this hall's sign, board and targets
   function syncDiff(quiet) {
@@ -104,7 +104,7 @@
   const inRoom = () => !!(K.net && K._inRoom && (K.role === 'guest' || K.players.size + K.pend.size > 1));
   K.inRoom = inRoom;
   function canDescend() {
-    if (K.lateInfo && K.lateInfo.w) return '仲間が次のエリアへ進むと、合流する';
+    if (K.lateInfo && K.lateInfo.w) return '仲間が次のエリアへ進むと合流';
     if (K.lateInfo) return true;
     const m = members(), n = m.filter(aboard).length;
     return n === m.length ? true : `仲間を待っている　${n} / ${m.length}`;
@@ -141,7 +141,7 @@
   function allDown() {
     const left = members().filter((rp) => !aboard(rp));
     holdGame(); snd('ui', 'open');
-    G.ui.choice('⬇️ 全員で降りる', `<b>${left.map((rp) => esc(rp.name)).join('、')}</b> はまだ昇降機に乗っていない。<br>全員が今のクラスのまま、一緒に降りる。`, [
+    G.ui.choice('⬇️ 全員で降りる', `<b>${left.map((rp) => esc(rp.name)).join('・')}</b> はまだ昇降機に乗っていない。<br>全員が今のクラスのまま降下する。`, [
       { icon: '⬇️', label: '全員で降りる', sub: G.Run.label(), onPick: () => { G.ui.clearScreen(); const g = GM(); g.state = 'playing'; LB().descend(); } },
       { icon: '↩', label: '待つ', onPick: () => freeGame() },
     ], () => freeGame());
@@ -261,22 +261,22 @@
       const me = lift.on !== vis.me;
       if (!me) snd('mech', n > vis.n ? 'click' : 'boltBack', 0, 0.8);
       if (all && !vis.all) { snd('bell'); }
-      else if (!all && vis.all && !K.live) G.ui.toastSmall('⬇️ 誰かが昇降機を降りた — 出発を取りやめた');
+      else if (!all && vis.all && !K.live) G.ui.toastSmall('⬇️ 誰かが昇降機を降りた　出発を中止');
     }
     vis.n = n; vis.me = lift.on; vis.all = all;
     // the board
     const host = K.role === 'host';
     let foot;
-    if (K.lateInfo && K.lateInfo.w) foot = '仲間が次のエリアへ進むと、合流する';
-    else if (K.lateInfo) foot = '乗ると、降下中の仲間に合流する';
+    if (K.lateInfo && K.lateInfo.w) foot = '仲間が次のエリアへ進むと合流';
+    else if (K.lateInfo) foot = '乗ると降下中の仲間に合流';
     else if (all) foot = 'まもなく降下';
-    else if (host && list.length > 1) foot = lift.on ? `〔${G.K('interact')}〕この札で、全員で降りる` : '全員が乗ると、2秒で降下';
-    else foot = list.length < 2 ? '仲間を待っている' : '全員が乗ると、2秒で降下';
+    else if (host && list.length > 1) foot = lift.on ? `〔${G.K('interact')}〕全員で降下` : '全員が乗ると2秒で降下';
+    else foot = list.length < 2 ? '仲間を待っている' : '全員が乗ると2秒で降下';
     boardDraw({ n: K.lateInfo ? (lift.on ? 1 : 0) : on.length, tot: K.lateInfo ? 1 : list.length, all, foot, list: list.slice(0, K.MAX).map((rp) => ({ nm: rp.name + (rp.id === K.id ? '（自分）' : ''), c: pcol(rp.id), on: aboard(rp) })) });
     // a guest that counted its two seconds waits for the host's word; one stepping off meanwhile, or no word, gives it up
     if (goWait) {
       if (K.live) goWait = 0;
-      else if (canDescend() !== true || performance.now() - goWait > 4000) { goWait = 0; LB().resetLift(); G.ui.toastSmall('⬇️ 出発を取りやめた — 一度降りて、また乗る'); }
+      else if (canDescend() !== true || performance.now() - goWait > 4000) { goWait = 0; LB().resetLift(); G.ui.toastSmall('⬇️ 出発を中止　一度降りて乗り直す'); }
       else G.ui.holdRing(1, null, { center: '…', label: 'ホストの合図を待っている' });
     }
   }
@@ -298,16 +298,16 @@
       for (const rp of m) {
         const C = clsOf(rp.id === K.id ? G.Classes.last() : rp.cls), on = aboard(rp), me = rp.id === K.id;
         const away = !me && !K.samePlace(rp);
-        const where = me ? (on ? '昇降機' : '降下口') : rp.first === undefined ? '来ている…' : away ? (rp.inHall ? '降下口' : '冒険中') : on ? '昇降機' : '降下口';
+        const where = me ? (on ? '昇降機' : '降下口') : rp.first === undefined ? '接続中…' : away ? (rp.inHall ? '降下口' : 'ラン中') : on ? '昇降機' : '降下口';
         h += `<div class="hl-p${on ? ' on' : ''}${me ? ' me' : ''}${away ? ' away' : ''}" style="--pc:${pcol(rp.id)};--cc:${C ? C.col : '#c9b88f'}"><i></i><div class="nm">${rp.id === 0 ? '👑 ' : ''}${esc(rp.name)}<small>${C ? C.icon + ' ' + esc(C.name) : ''}</small></div><em>${where}</em></div>`;
       }
       for (let i = m.length; i < K.MAX; i++) h += '<div class="hl-p empty"><i></i><div class="nm">空き</div></div>';
-      if (K.lateInfo && K.lateInfo.w) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>仲間が次のエリアへ進むと、そのまま合流する</small></div>`;
-      else if (K.lateInfo) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>クラス選びの台でクラスを選び、昇降機に乗ると合流する</small></div>`;
+      if (K.lateInfo && K.lateInfo.w) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>仲間が次のエリアへ進むと合流</small></div>`;
+      else if (K.lateInfo) h += `<div class="hl-late">仲間は降下中（エリア ${K.lateInfo.a | 0}）<small>昇降機に乗ると合流</small></div>`;
       else {
         const n = m.filter(aboard).length, all = m.length > 1 && n === m.length;
-        h += all ? '<div class="hl-f go">全員が乗った — まもなく降下</div>'
-          : `<div class="hl-f">昇降機に全員が乗ると降下　<b>${n} / ${m.length}</b>${K.role === 'host' ? '<br>昇降機の札から、全員で降りられる' : ''}</div>`;
+        h += all ? '<div class="hl-f go">全員そろった　まもなく降下</div>'
+          : `<div class="hl-f">昇降機に全員が乗ると降下　<b>${n} / ${m.length}</b>${K.role === 'host' ? '<br>昇降機の札から全員で降下できる' : ''}</div>`;
       }
       h += '</div>';
     }
@@ -434,7 +434,7 @@
       if (K.role === 'guest' && /ホスト/.test(title) && g.run && !g.run.lobby && g.area > 0) {
         b.querySelectorAll('.btn.primary').forEach((x) => x.classList.remove('primary'));
         b.insertAdjacentHTML('afterbegin', `<button class="btn primary" id="coop-alone">▶ 一人で続ける</button>`);
-        const s0 = K.backEl.querySelector('.cb-s'); if (s0) s0.textContent = `一人で続けると、エリア ${g.area} の入口から。持ち物・コイン・加護はそのまま`;
+        const s0 = K.backEl.querySelector('.cb-s'); if (s0) s0.textContent = `一人で続けるとエリア ${g.area} の入口から。インベントリ・コイン・加護はそのまま`;
         document.getElementById('coop-alone').onclick = () => { snd('ui', 'select'); K.handoff(); };
       }
       // (the quit button of a room: out of it, to one's own hall)
@@ -465,7 +465,7 @@
       if (!K.hall || !inRoom()) return;
       const q = document.querySelector('#p-quit'); if (!q) return;
       q.textContent = '🚪 抜ける';
-      q.onclick = () => { snd('ui', 'click'); G.ui.choice('抜けますか？', K.role === 'host' ? '仲間は、それぞれの降下口へ戻る。' : '自分の降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); };
+      q.onclick = () => { snd('ui', 'click'); G.ui.choice('抜けますか？', K.role === 'host' ? '全員が各自の降下口へ戻る。' : '自分の降下口へ戻る。', [{ icon: '🚪', label: '抜ける', onPick: () => K.quit() }], () => G.ui.pause()); };
     };
     // the seams of the hall
     const H = LB().hooks, S = LB().STATIONS;
@@ -478,7 +478,7 @@
       H.canSetDiff = on ? () => K.role === 'host' && !K.lateInfo : null;
       // the stele's screen (js/lobby_stele.js): a guest, or one waiting to come into a run under way, sees it but is told why it is not
       // theirs to change; the host is told the others' stele and sign follow; no solo record is taken up while others are here
-      H.diffWhy = on ? () => (K.lateInfo ? '冒険の途中からは、難易度を変えられない' : `難易度は ${esc((K.players.get(0) || {}).name || '')} が決める`) : null;
+      H.diffWhy = on ? () => (K.lateInfo ? 'ランの途中からは難易度を変えられない' : `難易度は ${esc((K.players.get(0) || {}).name || '')} が決める`) : null;
       H.diffNote = on ? () => (K.role === 'host' ? '仲間全員の碑と昇降機の札も変わる' : '') : null;
       H.canResume = on ? () => false : null;
       if (LB().refreshSign) LB().refreshSign();
@@ -495,7 +495,7 @@
     H.onReturn = () => { if (!K.live && !inRoom()) return false; backToHall(null); return true; };
     // (the 手引き station is each player's own, alone or with others: left as solo's)
     // the host on the lift, not everyone aboard: the board on the shaft wall takes everyone down
-    S.coop_lift = { name: '全員で降りる', icon: '⬇️', info: () => ({ cat: '最初にいた人だけ', desc: '乗っていない仲間も、今のクラスのまま一緒に降りる。', action: '選ぶ' }), use: allDown };
+    S.coop_lift = { name: '全員で降りる', icon: '⬇️', info: () => ({ cat: 'ホストのみ', desc: '乗っていない仲間も今のクラスのまま一緒に降下する。', action: '選ぶ' }), use: allDown };
     const cons0 = LB().consider;
     LB().consider = function (consider) {
       cons0.call(LB(), consider);
@@ -537,7 +537,7 @@
     try { localStorage.setItem(g.runKey(s), JSON.stringify(d)); } catch (e) { return false; }
     try { g.continueRun(s); } catch (e) { console.error(e); g.clearRun(s); return false; }
     if (!free) { g.clearRun(9); g.slot = null; }
-    setTimeout(() => G.ui.toast(`▶ 一人で続ける — エリア ${d.area} の入口から${free ? '' : '（記録は残らない）'}`, 'good'), 900);
+    setTimeout(() => G.ui.toast(`▶ 一人で続行：エリア ${d.area} の入口から${free ? '' : '・記録は残らない'}`, 'good'), 900);
     if (K.Friends) K.Friends.boot();
     return true;
   }
@@ -567,7 +567,7 @@
     const late0 = Hd.late;
     // (the card says the run's own difficulty and the area it comes into)
     if (late0) Hd.late = function (m, from) { const g = GM(); if (K.lateInfo && m && m.n) K.lateInfo.a = m.n; if (m && m.diff && G.Run.DIFFS[m.diff]) K.diff = { id: m.diff, lv: m.lv | 0 }; if (K.lateInfo && K.lateInfo.w && K.UI.departEl && !K.UI.departEl._live) { K.UI.depart(true); departFx(); } if (g.run && g.run.lobby) g.run = null; return late0(m, from); };
-    K.onLateWait = () => { hideDepart(); goWait = 0; if (LB().active) LB().resetLift(); freeGame(); G.ui.toast('⬇️ 仲間が次のエリアへ進むと、そのまま合流する', 'good'); paint(true); };
+    K.onLateWait = () => { hideDepart(); goWait = 0; if (LB().active) LB().resetLift(); freeGame(); G.ui.toast('⬇️ 仲間が次のエリアへ進むと合流', 'good'); paint(true); };
     // the area of the run under way, for one waiting in its own hall
     const lr0 = Hd.lr;
     Hd.lr = function (m, from) { if (m && m.ar && K.lateInfo) K.lateInfo.a = m.ar; return lr0(m, from); };

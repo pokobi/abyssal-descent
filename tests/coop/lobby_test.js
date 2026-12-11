@@ -132,7 +132,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(l0.late && !l0.live && l0.hall && /仲間は降下中（エリア 1）/.test(l0.panel), 'a newcomer to a run under way stands in a hall of its own: "仲間は降下中（エリア 1）" ' + JSON.stringify(l0));
     check(await h.eval('G.Coop.pend.size === 1 && G.Coop.players.size === 2'), 'the host holds it apart meanwhile');
     await l.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
-    check(await l.eval("(() => { const w = document.querySelector('#screens .ls-why'), k = G.Run.key(), b = document.querySelector('#screens [data-d=easy]'); if (b) b.click(); const ok = /冒険の途中/.test(w ? w.textContent : '') && G.Run.key() === k; document.querySelector('#ls-close').click(); return ok; })()"), 'it cannot change the difficulty');
+    check(await l.eval("(() => { const w = document.querySelector('#screens .ls-why'), k = G.Run.key(), b = document.querySelector('#screens [data-d=easy]'); if (b) b.click(); const ok = /ランの途中/.test(w ? w.textContent : '') && G.Run.key() === k; document.querySelector('#ls-close').click(); return ok; })()"), 'it cannot change the difficulty');
     await l.eval("play(); G.Lobby.setClass('grenadier'); 1");
     await h.until("[...G.Coop.pend.values()][0].cls === 'grenadier'", 8000).catch(() => {});
     check(await h.eval("[...G.Coop.pend.values()][0].cls === 'grenadier'"), 'the host hears its class');

@@ -46,7 +46,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     // the pause menu alone: the keys, nothing of teammates
     await p.eval("play(); G.ui.pause(); 1");
     const pz = await p.eval("document.getElementById('screens').textContent");
-    check(/ピン/.test(pz) && /チャット/.test(pz) && !/起こす|仲間|時間が止まらない/.test(pz) && !(await p.eval("!!document.querySelector('#screens .coop-stats')")), 'the pause menu alone says the keys, nothing of teammates');
+    check(/ピン/.test(pz) && /チャット/.test(pz) && !/起こす|蘇生|仲間|時間が止まらない/.test(pz) && !(await p.eval("!!document.querySelector('#screens .coop-stats')")), 'the pause menu alone says the keys, nothing of teammates');
     await p.eval("G.ui.clearScreen(); play(); 1");
     // ---- a run alone ----
     await p.eval("G.game.startRun({ id: 'normal', lv: 0 }, 0); G.game.dev = { god: true, speed: 1 }; 1");

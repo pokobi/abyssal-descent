@@ -127,15 +127,15 @@
     for (const k of ORDER()) { const x = s.b[k]; if (x && x[0] > 0) t += row(dkName(k), x); else if (!/^extra/.test(k)) t += row(dkName(k), null, 'none'); }
     if (s.o && s.o.n > 0) t += `<tr class="old"><th>以前の記録</th><td>${s.o.n}回</td><td>${s.o.a ? 'エリア' + s.o.a : '—'}</td><td></td><td></td></tr>`;
     t += '</tbody></table>';
-    if (s.o && s.o.n > 0) t += '<div class="fp-foot">以前の記録は、難易度の分からない回数と最深のエリアだけ</div>';
+    if (s.o && s.o.n > 0) t += '<div class="fp-foot">以前の記録は回数と最深のエリアのみ</div>';
     // the two of you
     const clsList = (o) => { const ks = top(o, 3); return ks.length ? ks.map((k) => `${clsName(k)} <i>${o[k]}回</i>`).join('　') : '—'; };
     const line = (lab, v) => `<div class="fp-row"><span>${lab}</span><b>${v}</b></div>`;
     let two = '';
     two += line(`${esc(name)} がよく使う`, clsList(s.yc));
     two += line('自分がよく使う', clsList(s.mc));
-    two += line('起こした', s.g + ' 回');
-    two += line('起こされた', s.u + ' 回');
+    two += line('蘇生した', s.g + ' 回');
+    two += line('蘇生された', s.u + ' 回');
     two += line('一緒に倒した敵', big(s.e) + ' 体');
     two += line('一緒に稼いだコイン', big(s.m));
     two += line('一緒に全滅', s.w + ' 回');
@@ -150,7 +150,7 @@
       const cl = (x.y ? `<i>${clsName(x.y)}</i>` : '') + (x.m ? `${x.y ? 'と' : ''}${clsName(x.m)}` : '') + x.o.map((k) => '・' + clsName(k)).join('');
       log += `<div class="fp-h"><span class="fp-hd">${x.at ? md(x.at) : '—'}</span><span class="fp-hk">${dkName(x.d)}</span><span class="fp-ha">エリア${x.a}</span><b class="fp-he ${r[1]}">${r[0]}</b><span class="fp-ht">${x.t ? U.time(x.t) : ''}</span><span class="fp-hc">${cl}</span></div>`;
     }
-    if (!log) log = `<div class="fr-note">${s.o && s.o.n > 0 ? 'これからの冒険がここに残る' : 'まだ一緒に潜っていない'}</div>`;
+    if (!log) log = `<div class="fr-note">${s.o && s.o.n > 0 ? 'これからのランがここに残る' : 'まだ一緒に潜っていない'}</div>`;
     // what it says of itself
     let me = '';
     if (s.i) {
@@ -164,7 +164,7 @@
       me += `</div>${i.at ? `<div class="fp-foot">${day(i.at)} ${hm(i.at)} の時点</div>` : ''}`;
     }
     return `${h}<div class="fp-cols"><div><div class="mt-sec">難易度ごと</div>${t}<div class="mt-sec">二人の記録</div><div class="fp-rows">${two}</div></div>
-      <div><div class="mt-sec">最近の一緒の冒険</div><div class="fp-log">${log}</div>${me}</div></div>`;
+      <div><div class="mt-sec">最近一緒に潜ったラン</div><div class="fp-log">${log}</div>${me}</div></div>`;
   };
 
   // ---------------- what you say of yourself to a friend ----------------

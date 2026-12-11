@@ -80,7 +80,7 @@
   const ui = doc.createElement('div'); ui.id = 'm-ui';
   ui.innerHTML = '<div id="m-look"></div><div id="m-stickzone"></div><div id="m-stick"><i></i></div>';
   const btnLayer = doc.createElement('div'); btnLayer.id = 'm-btns';
-  const rot = doc.createElement('div'); rot.id = 'm-rotate'; rot.innerHTML = '<div><div class="mr-ic"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="1.6"/><path d="M10.6 4.6h2.8M11 19.2h2"/></svg></div><div class="mr-t">横向きにしてください</div><div class="mr-s">このゲームは横画面で遊びます</div></div>';
+  const rot = doc.createElement('div'); rot.id = 'm-rotate'; rot.innerHTML = '<div><div class="mr-ic"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="1.6"/><path d="M10.6 4.6h2.8M11 19.2h2"/></svg></div><div class="mr-t">横向きにしてください</div></div>';
   const app = $('app');
   app.insertBefore(ui, $('hud'));
   app.insertBefore(btnLayer, $('screens'));
@@ -386,7 +386,7 @@
   const PANELS = [
     { id: 'i_tl', t: 'エリア・目標', sel: '#hud-tl', def: (W, H, u) => ({ x: 10 * u, y: 6 * u, w: 150 * u, h: 50 * u }) },
     { id: 'i_tr', t: 'コイン・時間', sel: '#hud-tr', def: (W, H, u) => ({ x: W - 100 * u - 84 * u, y: 6 * u, w: 84 * u, h: 22 * u }) },
-    { id: 'i_br', t: '武器・弾', sel: '#hud-br', def: (W, H, u) => ({ x: W - 10 * u - 110 * u, y: 50 * u, w: 110 * u, h: 58 * u }) },
+    { id: 'i_br', t: '武器・弾薬', sel: '#hud-br', def: (W, H, u) => ({ x: W - 10 * u - 110 * u, y: 50 * u, w: 110 * u, h: 58 * u }) },
     { id: 'i_bl', t: 'HP・状態', sel: '#hud-bl', def: (W, H, u) => ({ x: 8 * u, y: H - 6 * u - 40 * u, w: 170 * u, h: 40 * u }) },
   ].map((p) => Object.assign(p, { panel: true }));
   const panelEl = (p) => doc.querySelector(p.sel);
@@ -649,7 +649,7 @@
     const pc = (v) => Math.round(v * 100) + '%';
     page.insertAdjacentHTML('beforeend', `<div class="set-head">タッチ操作</div>
       <div class="set-row"><span>メニューの文字の大きさ</span><input type="range" id="m-menu" min="0.85" max="1.25" step="0.05" value="${S.mMenu || 1}"><span class="v" id="m-menu-v">${pc(S.mMenu || 1)}</span></div>
-      <div class="set-row"><span>ボタンを押した時の振動</span><input type="checkbox" id="m-vib"${S.mNoVib ? '' : ' checked'}><span></span></div>`);
+      <div class="set-row"><span>ボタンの振動</span><input type="checkbox" id="m-vib"${S.mNoVib ? '' : ' checked'}><span></span></div>`);
     const mi = page.querySelector('#m-menu');
     // (applied when the finger lets go: the panel under the finger changing size while it is dragged would move the slider away from it)
     mi.oninput = () => { page.querySelector('#m-menu-v').textContent = pc(+mi.value); };
@@ -662,15 +662,15 @@
     help0.call(G.ui, back);
     const keys = doc.querySelector('#screens .keys'); if (!keys) return;
     const k = (a, b) => `<kbd>${a}</kbd><span>${b}</span>`;
-    keys.innerHTML = k('左側をドラッグ', '移動（スティックをいっぱいに倒すと走る。設定の「常に走る」で逆にもできる）') + k('右側をドラッグ', '視点（感度は設定の「視点感度」）')
-      + k('射撃', '射撃（押している間は撃ち続ける）／近接武器では連撃。左上にもう1つ') + k('構え', 'ADS（押すたびに入／切）／近接武器では重撃／投擲物を構えている時は下手投げ')
-      + k('ジャンプ', 'ジャンプ（段差の前で押し続けるとよじ登り）／水の中では浮く') + k('しゃがみ', 'しゃがみ（走っている間はスライディング）')
-      + k('パイル', '空中でパイルドライバー') + k('リロード', 'リロード／近接武器では押している間 防御（正面の攻撃を軽減）')
-      + k('グラップル', '押している間 巻き取り／離すと解除／ジャンプで跳躍解除') + k('画面の物をタップ', '調べる・宝箱・商人・扉（設定の「ボタン配置」で調べるボタンも出せる）')
-      + k('アルティメット・スキル1〜3', 'スキル（インベントリで入れ替え）') + k('投擲', '投擲物を構える → 射撃で投げる／長押しで選択ホイール')
-      + k('薬瓶', `飲む（${G.Flask ? G.Flask.max() : 0}回。守護者を倒すと満ちる）／救急キットを持っている時は長押しで持ち替え`) + k('消耗品', '使う／長押しで選択ホイール（指を動かして選ぶ）') + k('右上の武器の枠', '武器の持ち替え（弾数の表示をタップで順に）')
-      + k('バッグ', 'インベントリ・装備・ステータス（防具・アタッチメントの付け替え）') + k('バッグの中', 'ドラッグで移動／長押しでメニュー（使う・装着・分ける など）／2回タップで反対側へ移す・使う／持ったまま2本目の指でタップで回転') + k('ポーズ', 'ポーズ（図鑑・設定・操作方法）')
-      + (bind('ping') ? k('ピン', '見ている所に印を付ける') : '');
+    keys.innerHTML = k('左側をドラッグ', '移動／いっぱいに倒すとスプリント') + k('右側をドラッグ', '視点移動')
+      + k('射撃', '射撃／近接武器では連撃') + k('構え', '構える・解除／近接武器では重い一撃／投擲物は転がす')
+      + k('ジャンプ', 'ジャンプ／段差の前で押し続けてよじ登る／水中で浮上') + k('しゃがみ', 'しゃがみ／スプリント中はスライディング')
+      + k('パイル', '空中でパイルドライバー') + k('リロード', 'リロード／近接武器では押し続けて防御')
+      + k('グラップル', '押し続けて巻き取り／離すと解除／ジャンプで大ジャンプ') + k('対象をタップ', '調べる・宝箱・商人・扉')
+      + k('アルティメット・スキル1〜3', '発動／インベントリで入れ替え') + k('投擲', '投擲物を構える → 射撃で投げる／長押しで種類を選択')
+      + k('薬瓶', `飲む（${G.Flask ? G.Flask.max() : 0}回）／守護者を倒すと補充／長押しで救急キットと切り替え`) + k('消耗品', '使用／長押しで種類を選択') + k('右上の武器の枠', 'タップで武器の切り替え')
+      + k('バッグ', 'インベントリ・装備・ステータス') + k('バッグの中', 'ドラッグで移動／長押しでメニュー／ダブルタップで使用・移動／ドラッグ中に2本目の指でタップして回転') + k('ポーズ', 'ポーズ・図鑑・設定・操作方法')
+      + (bind('ping') ? k('ピン', '視線の先にピンを立てる') : '');
   };
   // ---- iPhone / iPad: the browser's bars cannot be hidden from the page; an app added to the home screen has none. Until the game is opened
   // that way, a full-screen card says how, every time the page is opened ("このまま遊ぶ" hides it for this time only). In an app's own browser
@@ -685,17 +685,17 @@
     const tip = doc.createElement('div'); tip.id = 'm-hometip';
     tip.innerHTML = inApp
       ? '<div class="ht-box"><div class="ht-t">Safariで開いてください</div>'
-        + '<div class="ht-s">このアプリの中のブラウザでは、画面の上下にバーが残り、ボタンが押しにくくなります。メニュー（… や 共有）から「Safariで開く」を選んでください。</div>'
+        + '<div class="ht-s">アプリ内ブラウザでは画面の上下のバーでボタンが隠れます。メニューから「Safariで開く」を選んでください。</div>'
         + '<div class="ht-btns"><button class="ht-main" data-a="copy">アドレスをコピー</button></div>'
         + '<button class="ht-later" data-a="later">このまま遊ぶ</button></div>'
       : '<div class="ht-box"><div class="ht-t">ホーム画面に追加して遊んでください</div>'
-        + '<div class="ht-s">ブラウザのままでは画面の上下にバーが残り、ボタンが隠れたり押しにくくなります。</div>'
+        + '<div class="ht-s">ブラウザのままでは画面の上下のバーでボタンが隠れます。</div>'
         + '<ol class="ht-steps">'
-        + '<li><span class="ht-ic">' + IC_SHARE + '</span><span>共有ボタンを押す</span></li>'
-        + '<li><span class="ht-ic">' + IC_ADD + '</span><span>「ホーム画面に追加」を選ぶ</span></li>'
+        + '<li><span class="ht-ic">' + IC_SHARE + '</span><span>共有ボタンをタップ</span></li>'
+        + '<li><span class="ht-ic">' + IC_ADD + '</span><span>「ホーム画面に追加」を選択</span></li>'
         + '<li><span class="ht-ic ht-app"><img src="icons/icon-180.png?v=2" alt=""></span><span>追加されたアイコンから開く</span></li>'
         + '</ol>'
-        + '<div class="ht-note">ブラウザで遊んだ記録は、ホーム画面から開いた方には引き継がれません。</div>'
+        + '<div class="ht-note">ブラウザでの記録はホーム画面のアプリに引き継がれません。</div>'
         + '<button class="ht-later" data-a="later">このまま遊ぶ</button></div>';
     tip.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('[data-a]'), k = a && a.dataset.a; if (!k) return;
@@ -707,7 +707,7 @@
     });
     doc.body.appendChild(tip);
     // (upright with the lock on, the phone never turns the page: say where the lock is)
-    const ms = rot.querySelector('.mr-s'); if (ms) ms.insertAdjacentHTML('afterend', '<div class="mr-s mr-ios">横にならない時は、コントロールセンターの「画面縦向きのロック」を切ってください</div>');
+    const ms = rot.querySelector('.mr-t'); if (ms) ms.insertAdjacentHTML('afterend', '<div class="mr-s mr-ios">横にならない時はコントロールセンターの「画面縦向きのロック」を切ってください</div>');
   }
   window.__mobile = { kd, ku, tapKey, releaseAll, layout, editor };
 })();

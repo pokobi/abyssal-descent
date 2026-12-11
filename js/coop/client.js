@@ -151,7 +151,7 @@
       if (m.snap) {
         K.takeMine(m.snap);
         G.weapons.dirty = true; G.weapons.equip(true); G.ui.refreshWeapon(); G.ui.refreshItems();
-        K.msg('🔗 復帰した — インベントリは最後の状態に戻っている');
+        K.msg('🔗 復帰しました。インベントリは切断前の状態です');
         // (down when the line was lost: down again - a reload is no way up. Up, the HP is as the host last heard it: host.js K.stampSaved)
         // (it lies where it fell - host.js K.stampSaved keeps the place - so the others find it where they saw it go down. Down in an area
         // the run has left since: up, as the next area got everyone down up, with the half of its health that gives)

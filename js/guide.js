@@ -52,61 +52,61 @@
   const SLOTKEY = { g: 'grenade', c1: 'item1' };
   const gunNow = () => (P().meleeMode ? 'm' : P().weapon);
   const HALL = [
-    { id: 'look', title: '見回す・歩く',
+    { id: 'look', title: '見回す・移動',
       parts: [
-        { t: () => pc(`${k('マウス')} で見回す`, `${k('画面の右側')} をドラッグして見回す`), ok: (s) => s.turn > 1.4 },
-        { t: () => pc(`${k(WASD())} で歩く`, `${k('左のスティック')} で歩く`), ok: (s) => s.dist > 5 },
+        { t: () => pc(`${k('マウス')} 見回す`, `${k('画面の右側')} ドラッグで見回す`), ok: (s) => s.turn > 1.4 },
+        { t: () => pc(`${k(WASD())} 移動`, `${k('左のスティック')} 移動`), ok: (s) => s.dist > 5 },
       ] },
-    { id: 'move', title: '走る・跳ぶ・しゃがむ',
+    { id: 'move', title: 'スプリント・ジャンプ・しゃがみ',
       parts: [
-        { t: () => (G.save.data.settings.autoSprint ? '前へ進み続けると走る' : `${K('sprint')} で走る`), ok: (s) => s.runT > 0.5 },
-        { t: () => `${K('jump')} で跳ぶ`, ok: (s) => s.jumps > 0 },
-        { t: () => `${K('crouch')} でしゃがむ`, ok: (s) => s.crouch },
+        { t: () => (G.save.data.settings.autoSprint ? '前進し続けるとスプリント' : `${K('sprint')} スプリント`), ok: (s) => s.runT > 0.5 },
+        { t: () => `${K('jump')} ジャンプ`, ok: (s) => s.jumps > 0 },
+        { t: () => `${K('crouch')} しゃがみ`, ok: (s) => s.crouch },
       ],
-      sub: () => '走りながらしゃがむとスライディング。段差の前で跳び続けると、よじ登る。' },
+      sub: () => 'スプリント中にしゃがみでスライディング' },
     { id: 'range', title: '試し撃ちの場へ', at: 'range',
-      parts: [{ t: () => '東の壁の先、試し撃ちの場へ行く', ok: () => inRange() }] },
-    { id: 'shoot', title: '撃つ・構える・弾を込める', at: 'range',
+      parts: [{ t: () => '東の試し撃ちの場へ行く', ok: () => inRange() }] },
+    { id: 'shoot', title: '撃つ・構える・リロード', at: 'range',
       parts: [
-        { t: () => `${CLICK()} で的に当てる`, ok: (s) => s.hit },
-        { t: () => pc(`${k('右クリック')} を押している間、構える`, `${k('構え')} で構える`), ok: (s) => s.ads },
-        { t: () => `${K('reload')} で弾を込める`, ok: (s) => s.rl },
+        { t: () => `${CLICK()} 的を撃つ`, ok: (s) => s.hit },
+        { t: () => pc(`${k('右クリック')} 押し続けて構える`, `${k('構え')} 構える`), ok: (s) => s.ads },
+        { t: () => `${K('reload')} リロード`, ok: (s) => s.rl },
       ],
-      sub: () => '頭に当てると大きなダメージ。的の上の札が、毎秒のダメージ。' },
-    { id: 'melee', title: '持ち替える・近接武器',
+      sub: () => '頭に当てると大ダメージ' },
+    { id: 'melee', title: '武器の切り替え・近接武器',
       parts: [
-        { t: () => `${K('w1')} ${K('w2')} で銃を持ち替える`, ok: (s) => s.swap, need: () => (G.weapons.gunSlots ? G.weapons.gunSlots().filter(Boolean).length : 2) > 1 },
-        { t: () => `${K('w3')} で近接武器を持ち、${CLICK()} で打つ`, ok: (s) => s.mhit },
-        { t: () => `近接武器のまま ${K('reload')} を押している間、防御`, ok: (s) => s.guard },
+        { t: () => `${K('w1')} ${K('w2')} 銃の切り替え`, ok: (s) => s.swap, need: () => (G.weapons.gunSlots ? G.weapons.gunSlots().filter(Boolean).length : 2) > 1 },
+        { t: () => `${K('w3')} 近接武器 → ${CLICK()} 攻撃`, ok: (s) => s.mhit },
+        { t: () => `近接武器で ${K('reload')} 押し続けて防御`, ok: (s) => s.guard },
       ],
-      sub: () => pc(`${k('右クリック')} で重い一撃。${k('ホイール')} でも持ち替える。`, `${k('構え')} で重い一撃。`) },
+      sub: () => pc(`${k('右クリック')} 重い一撃　${k('ホイール')} 切り替え`, `${k('構え')} 重い一撃`) },
     { id: 'skill', title: 'スキルとアルティメット',
       parts: [
-        { t: () => `${skillKeysUsed().map(k).join(' ')} でスキル`, ok: (s) => s.sk, need: () => skillSlots().length > 0 },
-        { t: () => `${K('skill1')} でアルティメット`, ok: (s) => s.ult, need: () => !!ultSlot() },
+        { t: () => `${skillKeysUsed().map(k).join(' ')} スキル`, ok: (s) => s.sk, need: () => skillSlots().length > 0 },
+        { t: () => `${K('skill1')} アルティメット`, ok: (s) => s.ult, need: () => !!ultSlot() },
       ],
-      sub: () => 'アルティメットは長い待ちのある大技。持って使う物は、もう一度押すとしまえる。ここでは待ちが短い。' },
+      sub: () => '手に持つ型のアルティメットは再入力で解除' },
     { id: 'items', title: '投擲物と消耗品',
       parts: [
-        { t: () => `${K('grenade')} で投擲物を構え、${CLICK()} で投げる`, ok: (s) => s.thrown },
-        { t: () => `${K(SLOTKEY[multiSlot()] || 'grenade')} を長押しして、種類を選ぶ`, ok: (s) => s.wheel, need: () => !!multiSlot() },
+        { t: () => `${K('grenade')} 投擲物を構える → ${CLICK()} 投げる`, ok: (s) => s.thrown },
+        { t: () => `${K(SLOTKEY[multiSlot()] || 'grenade')} 長押しで種類を選択`, ok: (s) => s.wheel, need: () => !!multiSlot() },
       ],
-      sub: () => `${K('flask')} で薬瓶を飲む。${K('item1')} で消耗品を使う。ここでは投擲物が減らない。` },
+      sub: () => `${K('flask')} 薬瓶　${K('item1')} 消耗品` },
     { id: 'rope', title: 'グラップルとパイルドライバー',
       parts: [
-        { t: () => `${K('grapple')} を押している間、壁や天井へロープを掛ける`, ok: (s) => s.grap },
-        { t: () => `ロープで上がった所など、高い宙で ${K('crouch')}：真下へパイルドライバー`, ok: (s) => s.pile },
+        { t: () => `${K('grapple')} 押し続けて壁や天井へロープを掛ける`, ok: (s) => s.grap },
+        { t: () => `高い空中で ${K('crouch')} パイルドライバー`, ok: (s) => s.pile },
       ],
-      sub: () => `ロープの間に ${K('jump')} で勢いよく跳ぶ。パイルドライバーは高い所からほど強く、低い跳びでは出ない。` },
-    { id: 'bag', title: '持ち物',
+      sub: () => `ロープ中に ${K('jump')} 大ジャンプ` },
+    { id: 'bag', title: 'インベントリ',
       parts: [
-        { t: () => `${K('status')} で持ち物を開く`, ok: (s) => s.open },
-        { t: () => '品を動かすか、⇅ 整理で並べ替える', ok: (s) => s.arranged },
+        { t: () => `${K('status')} インベントリを開く`, ok: (s) => s.open },
+        { t: () => 'アイテムを動かす・⇅ 整理で並べ替える', ok: (s) => s.arranged },
       ],
-      sub: () => pc(`${k('R')} で回す。${k('右クリック')} でメニュー。開いている間も時は止まらない。`, '長押しでメニュー。開いている間も時は止まらない。') },
+      sub: () => pc(`${k('R')} 回転　${k('右クリック')} メニュー　開いている間も時間は進む`, '長押しでメニュー　開いている間も時間は進む') },
     { id: 'lift', title: '出発', at: 'lift',
-      parts: [{ t: () => '昇降機に乗って降りる', ok: () => false }],
-      sub: () => '2秒乗ると降りる。この案内は、手引きの台で受け直せる。' },
+      parts: [{ t: () => '昇降機で降下', ok: () => false }],
+      sub: () => '案内は手引きの台で受け直せる' },
   ];
   GD.HALL = HALL;
   const skillKeysUsed = () => { const out = []; (P().skills || []).forEach((s, i) => { if (i > 0 && s) out.push(G.input.skillKey(i)); }); return out.length ? out : [G.input.skillKey(1)]; };
@@ -328,53 +328,53 @@
   const areaT = () => GM().time - (GM().areaStartT || 0);
   const NOTES = [
     { id: 'lift', when: () => !!(G.Arrival && G.Arrival.mine()),
-      text: () => '<b>昇降機の間</b>。中にいる間は敵に見つからないが、攻撃もできない。出口の帳を抜けると戦いが始まり、もう戻れない。' },
+      text: () => '<b>昇降機の間</b>　出口の帳を抜けると戻れない' },
     { id: 'area', when: () => ARENA.includes(GM().stage) && GM().area > 0 && !GM().areaCleared && areaT() > 1.5,
-      text: () => '左上が、このエリアの目標。満たすと奥の門が開く。' },
-    { id: 'tele', when: () => areaT() > 4 && foesNear(18).length > 0, text: () => '床に出る<b>赤い円</b>は攻撃の予告。円の外へ。' },
-    { id: 'shield', when: () => foesNear(28).some((e) => e.shield > 0), text: () => '敵の<b>青いバー</b>はシールド。爆発と電撃がよく効く。' },
+      text: () => '左上の目標を達成すると奥の門が開く' },
+    { id: 'tele', when: () => areaT() > 4 && foesNear(18).length > 0, text: () => '床の<b>赤い円</b>は攻撃の予告' },
+    { id: 'shield', when: () => foesNear(28).some((e) => e.shield > 0), text: () => '<b>青いバー</b>のシールドには爆発・電撃が有効' },
     { id: 'loot', when: () => G.world && G.world.interactables.some((i) => i.type === 'chest' && !i.opened && i.pos && near(i.pos, 4.5)),
-      text: () => pc(`宝箱は ${K('interact')} で開ける。中身は飛び出して手元に届く。`, '宝箱は、タップして開ける。中身は飛び出して手元に届く。') },
+      text: () => pc(`${K('interact')} 宝箱を開ける`, 'タップで宝箱を開ける') },
     { id: 'haul_in', when: () => G.Haul && G.Haul.gotN > 0,
-      text: () => '倒した敵の持ち物は、飛んできてバッグに入る。入った品は左に出る。' },
+      text: () => 'ドロップは自動で入手' },
     { id: 'haul', when: () => GM().areaCleared && G.Haul && G.Haul.boxes.some((b) => b.mine && b.cont.items.length),
-      text: () => 'バッグに入らなかった品は、門のそばの箱に残る。' + pc(`${K('interact')} で開けると入れ替えられる。`, 'タップして開けると入れ替えられる。') + '開けずに進んでもよい（箱は消える）。' },
-    { id: 'att', when: () => { const n = (P().attStash || []).length; const r = n > attN; attN = n; return r; }, text: () => `付属品を拾った。${K('status')} で持ち物を開き、銃の枠へドラッグして付ける。` },
+      text: () => 'あふれたアイテムは門の箱へ。進むと箱は消える' },
+    { id: 'att', when: () => { const n = (P().attStash || []).length; const r = n > attN; attN = n; return r; }, text: () => `アタッチメントは ${K('status')} インベントリで銃の枠へドラッグして装着` },
     { id: 'elem', when: () => G.Elem && G.Elem.auraOf && foesNear(28).some((e) => { try { return !!G.Elem.auraOf(e); } catch (er) { return false; } }),
-      text: () => '炎・水・氷・雷は敵に残る（体力バーの左の印）。別の属性を当てると<b>反応</b>が起きる。' },
+      text: () => '敵に残った属性に別の属性を当てると<b>反応</b>が起きる' },
     { id: 'lowhp', when: () => !P().dead && P().hp < P().stats.maxHp * 0.4,
-      text: () => `${K('flask')} で薬瓶を飲んで回復（残り${G.Flask ? G.Flask.count() : 0}回。守護者を倒すと満ちる）。` + (P() && P().revives > 0 ? '倒れると<b>魂の灯火</b>を1つ使い、そのエリアの最初から立ち上がる。' : '') },
-    { id: 'clear', when: () => GM().areaCleared && ARENA.includes(GM().stage) && GM().area > 0, text: () => '目標を満たした。<b>加護</b>を1つ選ぶ。加護はこのランの間ずっと続く。' },
+      text: () => `${K('flask')} 薬瓶で回復（残り${G.Flask ? G.Flask.count() : 0}回）` + (P() && P().revives > 0 ? '。倒れると<b>魂の灯火</b>を1つ使ってエリアの最初から復活' : '') },
+    { id: 'clear', when: () => GM().areaCleared && ARENA.includes(GM().stage) && GM().area > 0, text: () => '目標達成。<b>加護</b>はラン中ずっと有効' },
     { id: 'gate', when: () => GM().areaCleared && !GM().rewardPending && GM().state === 'playing' && G.world && (G.world.exits || []).some((e) => e.open),
-      text: () => '奥の<b>門</b>が開いた。門の上の札が行き先。くぐると戻れない。' },
-    { id: 'save', when: () => GM().area >= 2 && GM().slot && areaT() > 2, text: () => `進み具合は自動で記録される。${pc(k('Esc'), k('ポーズ'))} から中断すると、後で続きから遊べる。` },
-    { id: 'enrage', when: () => { const E = GM().enrage; return !!(E && E.on && E.grace > 0 && E.t > 2); }, text: () => '時間をかけると、敵が<b>激化</b>する。左上の時計が目安。' },
-    room('shop', () => `<b>商人の間</b>。コインで武器・スキル・品を買う。品の前で ${pc(K('interact'), k('タップ'))}。入口の脇の<b>癒しの泉</b>は、コインで一度だけ体力を少し戻す。`),
-    room('forge', () => '<b>防具工房</b>。エンチャントをリロールする・防具を直す。この部屋での最初のリロールは無料。'),
-    room('alchemy', () => '<b>練成所</b>。防具や品を掛け合わせて、別の物にする。'),
-    room('shrine', () => '<b>祈りの祠</b>。体力が全て戻り、防具が直り、呪いが解け、強化を1つ選べる。'),
-    room('event', () => '<b>邂逅</b>。話しかけると、何をするか選べる。危険もある。'),
-    room('trial', () => '<b>射的の試練</b>。時間内に的を撃つ。点が高いほど報酬が多い。'),
-    room('vault', () => '<b>宝物庫</b>。宝箱が多い。ミミックに気をつける。'),
-    room('elite', () => '<b>精鋭狩り</b>。強い敵が出る。報酬の加護が良い。'),
-    room('cursed', () => '<b>呪いの闘技場</b>。敵が強い。加護を2つ選べる。'),
+      text: () => '<b>門</b>の上の札が行き先。くぐると戻れない' },
+    { id: 'save', when: () => GM().area >= 2 && GM().slot && areaT() > 2, text: () => `進行は自動保存。${pc(k('Esc'), k('ポーズ'))} から中断して後で再開できる` },
+    { id: 'enrage', when: () => { const E = GM().enrage; return !!(E && E.on && E.grace > 0 && E.t > 2); }, text: () => '時間をかけると敵が<b>激化</b>する' },
+    room('shop', () => '<b>商人の間</b>　コインで武器・スキル・アイテムを購入。入口の<b>癒しの泉</b>はコインで1回だけHPを少し回復'),
+    room('forge', () => '<b>防具工房</b>　エンチャントのリロール・防具の修理。最初のリロールは無料'),
+    room('alchemy', () => '<b>練成所</b>　防具やアイテムを掛け合わせて別のアイテムにする'),
+    room('shrine', () => '<b>祈りの祠</b>　HP全回復・防具の修理・呪いの解除・強化を1つ選択'),
+    room('event', () => '<b>邂逅</b>　話しかけて行動を選択。危険もある'),
+    room('trial', () => '<b>射的の試練</b>　時間内に的を撃つ。高得点ほど報酬が多い'),
+    room('vault', () => '<b>宝物庫</b>　宝箱が多い。ミミックに注意'),
+    room('elite', () => '<b>精鋭狩り</b>　強敵が出る。報酬の加護が良い'),
+    room('cursed', () => '<b>呪いの闘技場</b>　敵が強い。加護を2つ選択'),
     { id: 'room_other', when: () => { const s = GM().stage, T = AT(s); return GM().area > 0 && areaT() > 1.2 && !!T && !ARENA.includes(s) && !['shop', 'forge', 'alchemy', 'shrine', 'event', 'boss'].includes(s) && !SAVE().seen['k_' + s] && (SAVE().seen['k_' + s] = 1); },
-      text: () => { const T = AT(GM().stage); return T ? `<b>${T.name}</b>。${U.esc(T.hint || '')}` : ''; }, again: true },
-    { id: 'boss', when: () => GM().stage === 'boss' && GM().area > 0, text: () => '<b>守護者の間</b>。守護者は数エリアごとに待つ。その手前は必ず商人の間。道の脇の<b>癒しの水盆</b>は、コインで一度だけ体力を少し戻す。' },
-    { id: 'tome', when: () => GM().stage === 'boss' && GM().areaCleared, text: () => '守護者は<b>秘伝の書</b>を落とす。拾うと、秘伝を1つ選べる。' },
+      text: () => { const T = AT(GM().stage); return T ? `<b>${T.name}</b>　${U.esc(T.hint || '')}` : ''; }, again: true },
+    { id: 'boss', when: () => GM().stage === 'boss' && GM().area > 0, text: () => '<b>守護者の間</b>　道の脇の<b>癒しの水盆</b>はコインで1回だけHPを少し回復' },
+    { id: 'tome', when: () => GM().stage === 'boss' && GM().areaCleared, text: () => '<b>秘伝の書</b>を拾うと秘伝を1つ選択' },
   ];
   GD.NOTES = NOTES;
   // the hall's notes: a station the first time it is come near, the row at the top right once it is the time for it
   const stationNear = (id, r) => { const L = G.Lobby, x = L && L.stations && L.stations.find((q) => q.id === id); return !!(x && x.pos && near(x.pos, r)); };
   const barUp = () => { const b = G.Lobby && G.Lobby.bar && G.Lobby.bar.el; return !!(b && b.classList.contains('on')); };
   const HALL_NOTES = [
-    { id: 'h_armory', when: () => stationNear('armory', 4), text: () => '<b>クラス選びの台</b>。クラスを選ぶ。替えると、その場で初期装備が替わる。' },
-    { id: 'h_stele', when: () => stationNear('stele', 4.5), text: () => '<b>難易度の碑</b>。昇降機が降りる難易度を選ぶ。途中の記録の続きも、ここから。' },
-    { id: 'h_merit', when: () => stationNear('merit', 4), text: () => '<b>功績の台</b>。ランで得た功績で、次の出発を強くする。' },
-    { id: 'h_bell', when: () => stationNear('bell', 4), text: () => '<b>フレンドの鐘</b>。フレンドを呼ぶ。フレンドの所へ行く。' },
+    { id: 'h_armory', when: () => stationNear('armory', 4), text: () => '<b>クラス選びの台</b>　クラスと初期装備を変更' },
+    { id: 'h_stele', when: () => stationNear('stele', 4.5), text: () => '<b>難易度の碑</b>　難易度の選択・中断したランの再開' },
+    { id: 'h_merit', when: () => stationNear('merit', 4), text: () => '<b>功績の台</b>　ランで得た功績で次の出発を強化' },
+    { id: 'h_bell', when: () => stationNear('bell', 4), text: () => '<b>フレンドの鐘</b>　フレンドを呼ぶ・フレンドの所へ行く' },
     // (the row: not over the first goals, which are about the body; once the goals are past the bag, or there are none)
     { id: 'h_bar', when: () => barUp() && hallT > 3 && (cur < 0 || HALL.findIndex((q) => q.id === 'bag') < cur),
-      text: () => pc(`${k('Alt')} を押している間、右上の並びを押せる。台の画面を、歩いて行かずに開ける。`, '右上の並びのボタンで、台の画面を、歩いて行かずに開ける。') },
+      text: () => pc(`${k('Alt')}＋右上のボタンで台の画面を開く`, '右上のボタンで台の画面を開く') },
   ];
   GD.HALL_NOTES = HALL_NOTES;
   let hallT = 0;
@@ -440,15 +440,15 @@
 
   // ---------------- the 手引き station (lobby.js): again from the start, or a page of what each thing does ----------------
   const LIST = [
-    { name: '動く', lines: () => [pc(`${k('マウス')} 見回す　${k(WASD())} 歩く`, '画面の右側をドラッグ：見回す　左のスティック：歩く'), `${K('sprint')} 走る（止まる・撃つ・構えるまで続く）`, `${K('jump')} 跳ぶ。段差の前で跳び続けると、よじ登る`, `${K('crouch')} しゃがむ。走りながらでスライディング`, `グラップル：${K('grapple')} を押している間、壁や天井へロープを掛けて巻き取る。ロープの間に ${K('jump')} で跳ぶ`, `パイルドライバー：高い宙で ${K('crouch')}。真下へ落ちて周りを叩く（高い所からほど強い）`] },
-    { name: '撃つ', lines: () => [`${CLICK()} 撃つ`, pc(`${k('右クリック')} を押している間、構える`, `${k('構え')} 構える（押すたびに入・切）`), `${K('reload')} 弾を込める（空になると自動でも）`, '頭に当てると大きなダメージ', `${K('w1')} ${K('w2')} 銃を持ち替える${pc('（ホイールでも）', '')}`] },
-    { name: '近接武器', lines: () => [`${K('w3')} 近接武器を持つ`, `${CLICK()} 連撃　${pc(k('右クリック'), k('構え'))} 重い一撃`, `${K('reload')} を押している間、防御（正面からの攻撃を軽くする）`, '軽い近接武器ほど、持っている間の移動が速い'] },
-    { name: 'スキルとアルティメット', lines: () => [`${G.input.skillKeys().map(k).join(' ')} スキル`, `${K('skill1')} アルティメット（待ちが長い大技。持って使う物は、もう一度押すとしまえる）`, 'スキルは商人・邂逅・試練の祠・魔物が落とす刻石で手に入る'] },
-    { name: '投擲物と消耗品', lines: () => [`${K('grenade')} 投擲物を構える → ${CLICK()} 投げる・${pc(k('右クリック'), k('構え'))} 転がす`, `${K('flask')} 薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回。守護者を倒すと満ちる）`, `${K('flask')} を長押し：救急キットを持っている時、薬瓶とどちらを使うか選ぶ`, pc(`救急キットは持ち物の画面で ${k('外へドラッグ')}・${k('右クリック長押し')}：足元に1個落とす。落ちた物は誰でも拾える（${G.Medkit ? G.Medkit.MAX : 3}個まで持てる）`, `救急キットは持ち物の画面で外へドラッグ・長押し→「1個落とす」：足元に1個落とす。落ちた物は誰でも拾える（${G.Medkit ? G.Medkit.MAX : 3}個まで持てる）`), `${K('item1')} 消耗品を使う`, `${K('grenade')} ${K('item1')} を長押し：種類を選ぶ`, '自分の爆発でも、自分は押し飛ばされる'] },
-    { name: '持ち物', lines: () => [`${K('status')} 持ち物を開く・閉じる`, pc(`ドラッグで動かす　${k('R')} 回す　${k('右クリック')} メニュー　${k('ダブルクリック')} 使う・付ける`, 'ドラッグで動かす　長押しでメニュー　ダブルタップで使う・付ける'), '枠の外へドラッグで捨てる　⇅ 整理で並べ替える', '倒した敵の持ち物は、自動で入る。入らない品は門のそばの箱へ', '付属品は銃の枠へドラッグして付ける', '開いている間も、時は止まらない'] },
-    { name: '属性', lines: () => ['炎・水・氷・雷は、当たった敵に8秒残る（体力バーの左に印）', '残った属性に別の属性を当てると反応が起き、両方消える', '風と地は残らない。風は付いた属性を周りへ広げ、地は結晶にする', '種類と効き目は図鑑の「属性反応」'] },
-    { name: 'エリアの流れ', lines: () => ['最初のエリアは昇降機の間から。中では敵に見つからず、攻撃もできない。出口の帳を一度抜けると、もう戻れない', '左上がエリアの目標。満たすと加護を1つ選び、奥の門が開く', '門の上の札が行き先（戦闘・商人・祠など）。くぐると戻れない', '加護は、そのランの間ずっと続く強化', '数エリアごとに守護者。その手前は必ず商人の間', '時間をかけると敵が激化する（左上の時計）', '倒れると魂の灯火を1つ使い、そのエリアの最初から立ち上がる', `進み具合は自動で記録される。${pc(k('Esc'), k('ポーズ'))} から中断できる`] },
-    { name: '降下口', lines: () => ['難易度の碑：昇降機が降りる難易度を選ぶ。途中の記録の続きもここから', 'クラス選びの台：クラスを選ぶ。その場で初期装備が替わる', '持ち物は、ここで見たまま降りる。数と弾と耐久は、出発の時に満ちる。防具のエンチャントは、ランから戻るたびに替わる','功績の台：ランで得た功績で、次の出発を強くする', 'フレンドの鐘：フレンドを呼ぶ。フレンドの所へ行く', pc(`${k('Alt')} を押している間、右上の並びを押せる（${k('Alt')}＋数字でも開く）`, '右上の並びのボタンで、台の画面を開ける'), '昇降機に2秒乗ると降りる'] },
+    { name: '動く', lines: () => [pc(`${k('マウス')} 見回す　${k(WASD())} 移動`, '画面の右側をドラッグで見回す　左のスティックで移動'), `${K('sprint')} スプリント　止まる・撃つ・構えると解除`, `${K('jump')} ジャンプ　段差の前で押し続けてよじ登る`, `${K('crouch')} しゃがみ　スプリント中でスライディング`, `${K('grapple')} グラップル　押し続けて壁や天井へロープを掛けて巻き取る`, `ロープ中に ${K('jump')} 大ジャンプ`, `高い空中で ${K('crouch')} パイルドライバー　高所からほど強い`] },
+    { name: '撃つ', lines: () => [`${CLICK()} 撃つ`, pc(`${k('右クリック')} 押し続けて構える`, `${k('構え')} 構える・解除`), `${K('reload')} リロード　空になると自動`, '頭に当てると大ダメージ', `${K('w1')} ${K('w2')}${pc(` ${k('ホイール')}`, '')} 銃の切り替え`] },
+    { name: '近接武器', lines: () => [`${K('w3')} 近接武器に切り替え`, `${CLICK()} 連撃　${pc(k('右クリック'), k('構え'))} 重い一撃`, `${K('reload')} 押し続けて防御　正面からの被ダメを軽減`, '軽い近接武器ほど移動が速い'] },
+    { name: 'スキルとアルティメット', lines: () => [`${G.input.skillKeys().map(k).join(' ')} スキル`, `${K('skill1')} アルティメット`, 'スキルは商人・邂逅・試練の祠・敵が落とす刻石で入手'] },
+    { name: '投擲物と消耗品', lines: () => [`${K('grenade')} 投擲物を構える → ${CLICK()} 投げる・${pc(k('右クリック'), k('構え'))} 転がす`, `${K('flask')} 薬瓶を飲む（${G.Flask ? G.Flask.max() : 0}回）　守護者を倒すと補充`, `${K('flask')} 長押しで薬瓶と救急キットを選択`, `救急キットの所持は${G.Medkit ? G.Medkit.MAX : 3}個まで`, pc(`救急キット：インベントリで ${k('外へドラッグ')}・${k('右クリック長押し')} 足元に1個落とす。誰でも拾える`, '救急キット：インベントリで外へドラッグ・長押し→「1個落とす」 足元に1個落とす。誰でも拾える'), `${K('item1')} 消耗品を使う`, `${K('grenade')} ${K('item1')} 長押しで種類を選択`, '自分の爆発でも吹き飛ばされる'] },
+    { name: 'インベントリ', lines: () => [`${K('status')} インベントリを開く・閉じる`, pc(`ドラッグで移動　${k('R')} 回転　${k('右クリック')} メニュー　${k('ダブルクリック')} 使用・装備`, 'ドラッグで移動　長押しでメニュー　ダブルタップで使用・装備'), '枠の外へドラッグで捨てる　⇅ 整理で並べ替える', 'ドロップは自動で入手。あふれた分は門の箱へ', 'アタッチメントは銃の枠へドラッグして装着', '開いている間も時間は進む'] },
+    { name: '属性', lines: () => ['炎・水・氷・雷は当たった敵に8秒残る', '残った属性に別の属性を当てると反応が起きて両方消える', '風と地は残らない', '風は残った属性を周りへ広げる', '地は残った属性を結晶にする', '種類と効き目は図鑑の「属性反応」'] },
+    { name: 'エリアの流れ', lines: () => ['昇降機の間では敵に見つからず攻撃もできない', '出口の帳を抜けると戻れない', '左上の目標を達成すると加護を1つ選択して奥の門が開く', '門の上の札が行き先。くぐると戻れない', '加護はラン中ずっと続く強化', '数エリアごとに守護者。その手前は必ず商人の間', '時間をかけると敵が激化する', '倒れると魂の灯火を1つ使ってエリアの最初から復活', `進行は自動保存。${pc(k('Esc'), k('ポーズ'))} から中断できる`] },
+    { name: '降下口', lines: () => ['難易度の碑：難易度の選択・中断したランの再開', 'クラス選びの台：クラスと初期装備を変更', '降下時に弾薬・耐久・所持数を全回復', '防具のエンチャントはランから戻るたびに変わる', '功績の台：ランで得た功績で次の出発を強化', 'フレンドの鐘：フレンドを呼ぶ・フレンドの所へ行く', pc(`${k('Alt')}＋右上のボタン・${k('Alt')}＋数字 台の画面を開く`, '右上のボタンで台の画面を開く'), '昇降機に2秒乗ると降下'] },
   ];
   GD.LIST = LIST;
   // the station's screens, in the hall's manner (js/hallui.js): the heading with its drawing, plain cards, one button that leaves at the
@@ -464,15 +464,15 @@
   const opt = (a, b, sm) => `<button class="hs-opt" data-a="${a}"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</button>`;
   GD.menu = function (close) {
     const going = GD.hallActive();
-    const body = `<div class="hs-opts${going ? '' : ' gd-two'}">${opt('restart', '案内を最初から受ける', 'この降下口の案内と、初めて出会った物の案内')}${opt('list', '操作の一覧', '項目を選んで見直す')}${going ? opt('quit', '案内をやめる', '今の案内を終える。この台で受け直せる') : ''}</div>`;
-    const s = sheet('手引き', '操作と、ランの流れの手引き。', body, close);
+    const body = `<div class="hs-opts${going ? '' : ' gd-two'}">${opt('restart', '案内を最初から受ける', '')}${opt('list', '操作の一覧', '')}${going ? opt('quit', '案内をやめる', 'この台で受け直せる') : ''}</div>`;
+    const s = sheet('手引き', '', body, close);
     s.querySelector('[data-a=restart]').onclick = () => { G.sfx.ui('select'); GD.restart(); close(); G.ui.toast('案内を最初から始めた', 'good'); };
     s.querySelector('[data-a=list]').onclick = () => { G.sfx.ui('click'); listMenu(close); };
     const q = s.querySelector('[data-a=quit]'); if (q) q.onclick = () => { G.sfx.ui('click'); GD.quit(); close(); };
   };
   function listMenu(close) {
     const body = `<div class="hs-opts">${LIST.map((it, i) => opt('i' + i, it.name, '')).join('')}</div>`;
-    const s = sheet('操作の一覧', '見たい項目を選ぶ。', body, () => GD.menu(close));
+    const s = sheet('操作の一覧', '', body, () => GD.menu(close));
     LIST.forEach((it, i) => { s.querySelector(`[data-a=i${i}]`).onclick = () => { G.sfx.ui('click'); page(it, close); }; });
   }
   function page(it, close) {

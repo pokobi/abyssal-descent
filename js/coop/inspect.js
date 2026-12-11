@@ -194,7 +194,7 @@
     hold = G.ui.screen('', 'insp-hold'); hold.style.pointerEvents = 'none';
     G.ui.statusOverlay(true, true);
     document.documentElement.classList.add('insp-on');
-    paint(waitHTML(rp.name, '確かめている…'));
+    paint(waitHTML(rp.name, '確認中…'));
     onKey = (e) => { if (!openFor) return; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { snd('back'); IN.close(); } } };
     window.addEventListener('keydown', onKey, true);
     snd('open');

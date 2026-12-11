@@ -44,7 +44,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(await d.eval('!!(G.game.loadRun(1) || {}).mid'), 'alone, the save midway through an area is written');
     // E comes in at the next area
     await e.eval("G.Lobby.open('bell'); 1");
-    await e.until(`/冒険中/.test(card('${D}'))`, 30000).catch(() => {});
+    await e.until(`/ラン中/.test(card('${D}'))`, 30000).catch(() => {});
     await e.eval(`document.querySelector('.fr-card[data-c="${D}"] [data-go]').click(); 1`);
     await e.until('!!G.Coop.lateInfo && G.Coop._inRoom', 40000).catch(() => {});
     await e.eval('play(); G.Coop.lateEnter(); 1');
@@ -65,7 +65,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await d.eval("document.querySelector('#p-quit').click(); 1");
     await sleep(300);
     const ask = await d.eval("document.querySelector('#screens').textContent");
-    check(/自分の周回は残り/.test(ask), 'leaving asks, and says the run stays: ' + ask.replace(/\s+/g, ' ').slice(0, 80));
+    check(/自分のランは続きから/.test(ask), 'leaving asks, and says the run stays: ' + ask.replace(/\s+/g, ' ').slice(0, 80));
     const got0 = await d.eval('G.Meta.data().got');
     await d.eval("window.__old = 1; G.Coop.quit(); 1");
     await d.until('!window.__old && window.G && G.game && G.Lobby', 120000);

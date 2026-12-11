@@ -113,7 +113,7 @@
       const id = K.live ? cidOf(src) : null;
       if (!id || src.haul) return spill0.call(GM, src);
       if (K.role === 'host') {
-        if (src.taken) { if (src.cont) src.cont.items = []; K.msg('中身はもう残っていない'); return; }
+        if (src.taken) { if (src.cont) src.cont.items = []; K.msg('中身は空'); return; }
         src.taken = true; src.opened = true;
         spill0.call(GM, src);
         took(src, id, 0);
@@ -138,7 +138,7 @@
       if (K.role === 'host') return;
       const src = find(m.id); if (!src) return;
       const items = (m.it || []).filter((o) => IV.def({ type: o.t, id: o.id })).map(IV.de);
-      if (!items.length) { K.msg('中身はもう残っていない'); return; }
+      if (!items.length) { K.msg('中身は空'); return; }
       const c = Array.isArray(m.c) ? m.c : [];
       src.cont = IV.container(+c[0] || 4, +c[1] || 3, typeof c[2] === 'string' ? c[2] : '', 'chest'); src.cont.items = items;
       spill0.call(GM, src);
@@ -150,7 +150,7 @@
       const id = K.live && cont && !K._real ? cidOf(src) : null;
       if (!id) return open0.call(UIV, cont, src);
       if (K.role === 'host') {
-        if (locks[id] !== undefined) { K.msg('仲間が漁っています'); return; }
+        if (locks[id] !== undefined) { K.msg('仲間が漁っている'); return; }
         locks[id] = 0; hold = { id, cont, src };
         K.send({ t: 'cs', id, d: snap(cont), a: GM.area });
         open0.call(UIV, cont, src);
@@ -176,9 +176,9 @@
       const pd = pending; pending = null;
       if (!pd || pd.id !== m.id) return;
       const src = find(m.id) || pd.src;
-      if (m.gone) { K.msg('中身はもう残っていない'); return; }
+      if (m.gone) { K.msg('中身は空'); return; }
       apply(src, m.id, m.d);
-      if (!m.ok) { K.msg('仲間が漁っています'); return; }
+      if (!m.ok) { K.msg('仲間が漁っている'); return; }
       hold = { id: m.id, cont: src.cont, src };
       K._real = true;
       try { open0.call(UIV, src.cont, src); } finally { K._real = false; }
@@ -583,7 +583,7 @@
     GM.mayOpen = function (it) {
       if (K.live && it && it.type === 'chest' && it.owner !== undefined && it.owner !== K.id) {
         const rp = K.players.get(it.owner);
-        if (rp && !(rp.dead && (it._deadT || 0) > 30)) { G.ui.toastSmall(`🔒 ${rp.name} の宝箱です（開けられるのは自分の色の宝箱）`); G.sfx.ui('deny'); return; }
+        if (rp && !(rp.dead && (it._deadT || 0) > 30)) { G.ui.toastSmall(`🔒 ${rp.name} の宝箱　自分の色の宝箱だけ開けられる`); G.sfx.ui('deny'); return; }
       }
       return mo.apply(GM, arguments);
     };
@@ -731,8 +731,8 @@
       const live = standing(), n = live.filter((p) => p.at).length, mine = at;
       const kinds = new Set(live.filter((p) => p.at).map((p) => p.at));
       let h = '';
-      if (mine && n < live.length) h = mine === 'hall' ? `⏳ 全員が扉の前に集まると開きます（${n}/${live.length}）` : `⏳ 全員が門に集まるのを待っています（${n}/${live.length}）<small>全員が同じ門に入ると次のエリアへ進みます</small>`;
-      if (mine && kinds.size > 1) h = `⚠ 別々の門にいます<small>行き先をそろえてください（${[...kinds].map(kindName).join(' / ')}）</small>`;
+      if (mine && n < live.length) h = mine === 'hall' ? `⏳ 全員が扉の前に集まると開く（${n}/${live.length}）` : `⏳ 全員が同じ門に入ると次のエリアへ（${n}/${live.length}）`;
+      if (mine && kinds.size > 1) h = `⚠ 行き先が分かれている<small>${[...kinds].map(kindName).join(' / ')}</small>`;
       if (gateEl._h !== h) { gateEl._h = h; gateEl.innerHTML = h; gateEl.style.display = h ? 'block' : 'none'; }
     };
     K.onFrame = function (dt) {
@@ -763,7 +763,7 @@
         if (live.length && live.every((p) => p.at) && new Set(live.map((p) => p.at)).size === 1) {
           const kind = live[0].at;
           if (kind === 'hall') { hallOpen(G.world); K.send({ t: 'hall' }); K.msg('守護者の間の扉が開く'); K.send({ t: 'gn', x: '守護者の間の扉が開く' }); }
-          else if (!(K._goT > 0)) { K._goT = 1.5; const x = live.length > 1 ? '全員そろった — まもなく出発' : '次のエリアへ'; K.msg(x); K.send({ t: 'gn', x }); }
+          else if (!(K._goT > 0)) { K._goT = 1.5; const x = live.length > 1 ? '全員そろった　まもなく出発' : '次のエリアへ'; K.msg(x); K.send({ t: 'gn', x }); }
           K._goT -= dt;
           if (kind !== 'hall' && K._goT <= 0) { K._goT = 0; K.go(GM.area + 1, kind); }
         } else K._goT = 0;

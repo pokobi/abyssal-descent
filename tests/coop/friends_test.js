@@ -76,7 +76,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
 
     // ---- 2. the code box ----
     const a = await open(A);
-    check(await a.eval("G.Coop.Friends.request('AB2') === '8文字のコードを入れる' && G.Coop.Friends.request('" + A + "') === '自分のコード' && G.Coop.Friends.list().length === 0"), 'the code box: too short / your own code, said, nothing kept');
+    check(await a.eval("G.Coop.Friends.request('AB2') === '8文字のコードを入力' && G.Coop.Friends.request('" + A + "') === '自分のコード' && G.Coop.Friends.list().length === 0"), 'the code box: too short / your own code, said, nothing kept');
     await a.eval("G.Lobby.open('bell'); 1");
     await a.until("!!document.getElementById('fr-add')", 5000);
     // (an invite link pasted whole, in small letters: its code taken out; B is not open yet)
@@ -204,8 +204,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await sleep(800);
     const runs0 = await c.eval('G.save.data.records.runs');
     await c.eval("G.Lobby.open('bell'); 1");
-    await c.until(`/冒険中：ハード・エリア1/.test(card('${A}'))`, 25000).catch(() => {});
-    check(/冒険中：ハード・エリア1/.test(await c.eval(`card('${A}')`)), 'C\'s list: A on a run (冒険中：ハード・エリア1) ' + await c.eval(`card('${A}')`));
+    await c.until(`/ラン中：ハード・エリア1/.test(card('${A}'))`, 25000).catch(() => {});
+    check(/ラン中：ハード・エリア1/.test(await c.eval(`card('${A}')`)), 'C\'s list: A on a run (ラン中：ハード・エリア1) ' + await c.eval(`card('${A}')`));
     await c.eval(`document.querySelector('.fr-card[data-c="${A}"] [data-go]').click(); 1`);
     await c.until('!!G.Coop.lateInfo && G.Coop._inRoom && G.Coop.hall', 40000).catch(() => {});
     check(await c.eval('!!G.Coop.lateInfo && G.Coop._inRoom') && await b.eval('G.Coop.pend.size === 1'), 'C into the run under way: in a hall of its own meanwhile, held apart by the host');
@@ -267,8 +267,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await d.running(null, 90000); await d.eval('G.game.dev = { god: true, speed: 1 }; play()');
     check(await d.eval('!G.Coop.live && !G.Coop.net && G.Coop.soloRun()'), 'D on a run alone: solo\'s, nothing of a room');
     await e.eval("G.Lobby.open('bell'); 1");
-    await e.until(`/冒険中/.test(card('${D}'))`, 30000).catch(() => {});
-    check(/冒険中：ノーマル・エリア1/.test(await e.eval(`card('${D}')`)), 'E\'s list: D on a run (冒険中：ノーマル・エリア1)');
+    await e.until(`/ラン中/.test(card('${D}'))`, 30000).catch(() => {});
+    check(/ラン中：ノーマル・エリア1/.test(await e.eval(`card('${D}')`)), 'E\'s list: D on a run (ラン中：ノーマル・エリア1)');
     await e.eval(`document.querySelector('.fr-card[data-c="${D}"] [data-go]').click(); 1`);
     await e.until('!!G.Coop.lateInfo && G.Coop._inRoom', 40000).catch(() => {});
     await e.eval('play(); G.Coop.lateEnter(); 1');

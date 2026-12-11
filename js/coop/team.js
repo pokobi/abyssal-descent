@@ -72,7 +72,7 @@
     // (their places in the HUD: the chat over the left column's foot, getting a friend up over the band - hudlay.js, ui.js)
     if (G.HudLay) G.HudLay.put(log, 'left-foot');
     rv.innerHTML = '<div class="rv-r"><span class="rv-l"></span><b class="rv-n"></b></div><div class="rv-b"><i class="rv-f"></i></div>';
-    input.maxLength = 80; input.placeholder = 'Enterで送信・Escで閉じる・数字で合図';
+    input.maxLength = 80; input.placeholder = 'Enter 送信・Esc 閉じる・数字 合図';
     // short calls: with the box open and nothing typed, a number key sends one at once
     const QUICK = ['了解', '待って', 'こっちへ', '助けて', 'ありがとう', '先に行く'];
     quick.innerHTML = QUICK.map((q, i) => `<span><b>${i + 1}</b>${q}</span>`).join('');
@@ -246,14 +246,14 @@
     // (let go on the way: the one on the ground is told at once, not left to find it out from the silence)
     const rvStop = (id, name) => {
       rvGo = false; G.sfx.holdToneEnd(false);
-      rvFlash(`${name} を起こすのを中断`, +rv._k || 0, false); // (where the bar stood: the hands may have been taken already, rvT 0)
+      rvFlash(`${name} の蘇生を中断`, +rv._k || 0, false); // (where the bar stood: the hands may have been taken already, rvT 0)
       if (id !== null && id !== undefined) K.send({ t: 'rvp', to: id, n: K.name, k: 0, x: 1 });
     };
     let helped = null; // (a teammate is getting you up: { n its name, k how far, t when last heard })
     // reviving takes the hands like a reload or a bandage (player.js stopActions): starting it puts those down, and starting one of them
     // puts the revive down (the key has to be let go and held again)
     P.handsHooks = P.handsHooks || {};
-    P.handsHooks.revive = { active: () => rvT > 0, stop: () => { rvT = 0; rvHeld = true; P.handsLow = false; tendOff(); }, word: '起こすのを中断' };
+    P.handsHooks.revive = { active: () => rvT > 0, stop: () => { rvT = 0; rvHeld = true; P.handsLow = false; tendOff(); }, word: '蘇生を中断' };
     // the motion of it (itemanim.js IA.tend): kneeling at them, hands on their chest pressing at each beat, then pulling them up. Set
     // again each frame while it goes on; let go of, it lapses (the hands go down, the gun comes back)
     const tend = { k: 0, beat: 0, n: 0, at: null, eye: null };
@@ -284,7 +284,7 @@
     }, { passive: true });
     K.specCam = function () {
       // (with a lantern left you wait too, watching, and the line says the key that burns it: core.js K.lantern)
-      const list = specOrder(), lan = P.revives > 0 ? `${G.K('interact')} で魂の灯火を燃やして起きる（残り ${P.revives}灯）` : '';
+      const list = specOrder(), lan = P.revives > 0 ? `${G.K('interact')} 魂の灯火で復活（残り ${P.revives}灯）` : '';
       let h;
       if (!list.length) {
         // (nobody to watch: the view goes back to where you fell - it was left over the teammate watched last)
@@ -292,12 +292,12 @@
         // (everyone down: a lantern burns by itself after a moment, host.js checkWipe - yours by the key before that, or a teammate's)
         const theirs = [...K.players.values()].some((p) => p.id !== K.id && p.rev > 0);
         if (!lan && !theirs) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
-        h = `全員が倒れている<small>${lan ? lan + '<br>押さなくても、まもなく灯火の多い者の灯火が燃える' : 'まもなく仲間の魂の灯火が燃える'}</small>`;
+        h = `全員が倒れている<small>${lan ? lan + '<br>まもなく灯火の多い人の灯火で自動復活' : 'まもなく仲間の魂の灯火で復活'}</small>`;
       } else {
         const rp = list[specI % list.length], c = G.camera, yaw = rp.yaw;
         c.position.set(rp.pos.x + Math.sin(yaw) * 3.4, rp.pos.y + 2.5, rp.pos.z + Math.cos(yaw) * 3.4);
         c.lookAt(rp.pos.x, rp.pos.y + 1.3, rp.pos.z);
-        h = `${U.esc(rp.name)} を観戦中<small>${lan ? lan + '<br>' : ''}${lan ? '待つと、仲間に起こしてもらうか次のエリアで復帰する' : '起こしてもらうか、次のエリアで復帰する'}（${document.documentElement.classList.contains('m') ? 'タップ' : 'クリック'}で切替）</small>`;
+        h = `${U.esc(rp.name)} を観戦中<small>${lan ? lan + '<br>' : ''}仲間の蘇生か次のエリアで復帰　${document.documentElement.classList.contains('m') ? 'タップ' : 'クリック'}で切替</small>`;
       }
       if (spec._h !== h) { spec._h = h; G.ui.put(spec, h); }
       spec.style.display = 'block';
@@ -364,7 +364,7 @@
         // (a teammate's fall and return are announced once)
         if (rp._wd !== rp.dead) {
           if (rp._wd !== undefined) {
-            K.feed(`${U.esc(rp.name)} ${rp.dead ? 'が倒れた' : 'が起き上がった'}`, true);
+            K.feed(`${U.esc(rp.name)} ${rp.dead ? 'が倒れた' : 'が復活した'}`, true);
             // (the fall heard - its own sound, not the others' - and a ring of red dust thrown out where it fell)
             if (rp.dead) { K.notice('down'); quietFx(() => FX.ring(rp.pos, 2.6, 0xff4a36, 0.7)); }
           }
@@ -395,21 +395,21 @@
           if (G.ItemAnim) { tend.k = Math.min(1, rvT / REVIVE); tend.beat = 0.6 - rvBeat; tend.n = 3; tendAim(near); G.ItemAnim.tend = tend; }
         } else tendOff();
         // (and a high clear tone the whole time, climbing as it goes: audio.js holdTone - the one on the ground hears it too)
-        if (rvOn) { rvEnd = 0; rvSet(`${near.name} を起こしている`, Math.min(1, rvT / REVIVE), true); G.sfx.holdTone(Math.min(1, rvT / REVIVE)); }
-        else if (!rvFlashing(dt)) rvSet(`${G.K('interact')} 長押しで ${near.name} を起こす`, 0, false);
-        if (rvT >= REVIVE) { rvT = 0; rvGo = false; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); G.sfx.holdToneEnd(true); rvFlash(`${near.name} を起こした`, 1, true); if (K.role !== 'host' || revOk(K.id, near.id)) { K.send({ t: 'rv', to: near.id, n: K.name, i: K.id }); if (K.onGaveRevive) K.onGaveRevive(near.id); } K.feed(`${U.esc(near.name)} を起こした`, true); }
+        if (rvOn) { rvEnd = 0; rvSet(`${near.name} を蘇生中`, Math.min(1, rvT / REVIVE), true); G.sfx.holdTone(Math.min(1, rvT / REVIVE)); }
+        else if (!rvFlashing(dt)) rvSet(`${G.K('interact')} 長押しで ${near.name} を蘇生`, 0, false);
+        if (rvT >= REVIVE) { rvT = 0; rvGo = false; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); G.sfx.holdToneEnd(true); rvFlash(`${near.name} を蘇生した`, 1, true); if (K.role !== 'host' || revOk(K.id, near.id)) { K.send({ t: 'rv', to: near.id, n: K.name, i: K.id }); if (K.onGaveRevive) K.onGaveRevive(near.id); } K.feed(`${U.esc(near.name)} を起こした`, true); }
       } else if (P.dead && helped && performance.now() - helped.t < 1500) {
         // (down, a teammate at it: the same bar, filling as theirs does - their word comes at each beat, and between two it is carried on
         // at the pace of holding, no further than one beat on)
         P.handsLow = false; rvT = 0; rvWho = null; rvGo = false; tendOff();
         const k = Math.min(1, helped.k + Math.min(0.7, (performance.now() - helped.t) / 1000) / REVIVE);
         helped.now = k; rvEnd = 0;
-        rvSet(`${helped.n} が起こしている`, k, true); G.sfx.holdTone(k);
+        rvSet(`${helped.n} が蘇生中`, k, true); G.sfx.holdTone(k);
       } else {
         P.handsLow = false; tendOff();
         // (left on the way - walked off, or the one on the ground stood up some other way: as let go; their word stopped coming: the same)
         if (rvGo) { const o = K.players.get(rvWho); rvStop(rvWho, o ? o.name : ''); }
-        if (helped) { if (P.dead) rvFlash(`${helped.n} が起こすのを中断`, helped.now || helped.k, false); helped = null; G.sfx.holdToneEnd(false); }
+        if (helped) { if (P.dead) rvFlash(`${helped.n} が蘇生を中断`, helped.now || helped.k, false); helped = null; G.sfx.holdToneEnd(false); }
         rvT = 0; rvWho = null;
         if (!rvFlashing(dt)) rvHide();
       }
@@ -434,7 +434,7 @@
       if (!K.live) return; // (a run over - one on its result screen, or back in the hall - is not got up)
       if (K.role === 'host') { if (!revOk(from, m.to)) return; K.relay(m, from); if (m.to !== 0) { rvHeard(m, true); return; } }
       else if (m.to !== undefined && m.to !== K.id) { rvHeard(m, true); return; }
-      if (P.dead) { helped = null; K.rise(P.pos, P.stats.maxHp * 0.4, false); K.msg(`${m.n} に起こされた`); G.sfx.holdToneEnd(true); rvFlash(`${K.cleanName ? K.cleanName(m.n) : m.n} に起こされた`, 1, true); }
+      if (P.dead) { helped = null; K.rise(P.pos, P.stats.maxHp * 0.4, false); K.msg(`${m.n} に蘇生された`); G.sfx.holdToneEnd(true); rvFlash(`${K.cleanName ? K.cleanName(m.n) : m.n} に蘇生された`, 1, true); }
     };
     // a teammate's hands on you, a beat at a time: how far it is, and the heart coming back
     K.handlers.rvp = function (m, from) {
@@ -443,7 +443,7 @@
       else if (m.to !== undefined && m.to !== K.id) { rvHeard(m); return; }
       if (!P.dead) return;
       // (let go on the way: red for a moment)
-      if (m.x) { if (helped) { rvFlash(`${helped.n} が起こすのを中断`, helped.now || helped.k, false); helped = null; G.sfx.holdToneEnd(false); } return; }
+      if (m.x) { if (helped) { rvFlash(`${helped.n} が蘇生を中断`, helped.now || helped.k, false); helped = null; G.sfx.holdToneEnd(false); } return; }
       helped = { n: K.cleanName ? K.cleanName(m.n) : String(m.n || ''), k: Math.max(0, Math.min(1, +m.k || 0)), t: performance.now() };
       if (m.h) try { G.sfx.heartbeat(0.4 + 0.6 * helped.k); } catch (e) { /* no sound now */ }
     };
@@ -453,7 +453,7 @@
     K.handlers.ts = function (m, from) { const rp = K.players.get(m.i); if (rp) rp.stats = m.s; if (K.role === 'host') K.relay(m, from); };
     K.statsHTML = function () {
       const n0 = { k: 0, d: 0, t: 0, c: 0 }, num = (v) => (+v || 0).toLocaleString();
-      const row = (n, s, gone) => `<tr${gone ? ' style="opacity:.6"' : ''}><td>${U.esc(n)}${gone ? ' <small>（抜けた）</small>' : ''}</td><td>${+s.k || 0}</td><td>${num(s.d)}</td><td>${num(s.t)}</td><td>${num(s.c)}</td></tr>`;
+      const row = (n, s, gone) => `<tr${gone ? ' style="opacity:.6"' : ''}><td>${U.esc(n)}${gone ? ' <small>離脱</small>' : ''}</td><td>${+s.k || 0}</td><td>${num(s.d)}</td><td>${num(s.t)}</td><td>${num(s.c)}</td></tr>`;
       let h = `<table class="coop-stats"><tr><th></th><th>撃破</th><th>与ダメ</th><th>被ダメ</th><th>獲得コイン</th></tr>` + row(K.name, myStats());
       for (const rp of K.players.values()) if (rp.id !== K.id) h += row(rp.name, rp.stats || n0);
       // (those who left the run on the way: their numbers as last heard - the host gone included; one back in under its name has its own line)

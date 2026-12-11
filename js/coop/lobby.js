@@ -53,7 +53,7 @@
   #coop-lobby #cl-err{min-height:20px;text-align:center;font-size:15px;line-height:1.6;color:#d8cbae;letter-spacing:.04em}
   #coop-lobby .lb-cp.fail #cl-err{font-size:18px;color:#ffb59a;font-weight:700}
   #coop-lobby .lb-next{display:none;margin:0;padding:12px 16px 12px 18px;list-style:none;flex-direction:column;gap:7px;font-size:14px;line-height:1.6;color:#d5c9ae;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(170,138,84,.22);border-radius:2px}
-  #coop-lobby .lb-next::before{content:'次にする事';font-family:var(--display);font-size:12px;letter-spacing:.24em;color:#c9a45c}
+  #coop-lobby .lb-next::before{content:'対処';font-family:var(--display);font-size:12px;letter-spacing:.24em;color:#c9a45c}
   #coop-lobby .lb-next li{padding-left:18px;background:var(--loz) left 6px/7px no-repeat}
   #coop-lobby .lb-cp.fail .lb-next{display:flex}
   #coop-lobby .lb-cp-b{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
@@ -176,7 +176,7 @@
   UI.connecting = function (kind) {
     conn = { kind, list: STEPS.guest, at: 0 };
     const cp = $('.lb-cp'); cp.classList.remove('fail');
-    $('.lb-cp-h', cp).textContent = '合流している';
+    $('.lb-cp-h', cp).textContent = '合流中';
     // (the parts are put in place, G.ui.put: what stays the same is not built again)
     G.ui.put($('.lb-steps', cp), conn.list.map(([k, t], i) => `<li data-s="${k}"><i>${i + 1}</i>${t}</li>`).join(''));
     G.ui.put($('.lb-next', cp), '');
@@ -196,13 +196,13 @@
   UI.connected = function () { conn = null; K.lobbyEl.classList.remove('conn-on'); };
   // what went wrong, in words a player acts on: the reason (core.js K.whyText), and the next things to try
   const NEXT = [
-    [/見つからない/, ['相手がゲームを開いているか確かめる', '相手が開いてから、一覧でもう一度']],
-    [/満員/, [`入れるのは${K.MAX}人まで。誰かが抜けるのを待つ`]],
-    [/版が違う/, ['読み込み直して、同じ版にする'], 'reload'],
-    [/通信/, ['ネットワークに繋がっているか確かめる', '広告ブロックなどの拡張機能が通信を止めていないか確かめる'], 'reload'],
-    [/応答/, ['しばらく待ってからもう一度', 'どちらかが別の回線で試す']],
-    [/切れ|閉じ/, ['相手が降下口にいるか確かめる']],
-    [/設定|断られ|フレンドでは/, ['相手に、入れる設定にしてもらう']],
+    [/見つからない/, ['相手がゲームを開いているか確認', '相手が開いてから一覧で再試行']],
+    [/満員/, [`最大${K.MAX}人。誰かが抜けるのを待つ`]],
+    [/版が違う/, ['読み込み直して同じ版にする'], 'reload'],
+    [/通信/, ['ネットワークの接続を確認', '広告ブロックなどの拡張機能を確認'], 'reload'],
+    [/応答/, ['しばらく待って再試行', 'どちらかが別の回線で試す']],
+    [/切れ|閉じ/, ['相手が降下口にいるか確認']],
+    [/設定|断られ|フレンドでは/, ['相手に入れる設定にしてもらう']],
   ];
   UI.fail = function (msg) {
     const cp = $('.lb-cp'); if (!cp) return;
@@ -215,7 +215,7 @@
     conn = null;
     $('#cl-err').textContent = msg;
     const n = NEXT.find((r) => r[0].test(msg));
-    G.ui.put($('.lb-next', cp), (n ? n[1] : ['しばらく待ってからもう一度']).map((t) => `<li>${esc(t)}</li>`).join(''));
+    G.ui.put($('.lb-next', cp), (n ? n[1] : ['しばらく待って再試行']).map((t) => `<li>${esc(t)}</li>`).join(''));
     G.ui.put($('.lb-cp-b', cp), (n && n[2] === 'reload' ? '<button class="btn primary" data-act="reload">読み込み直す</button>' : '') + '<button class="btn" data-act="out">降下口へ戻る</button>');
     wireActs(cp);
     K.notice('out');
@@ -248,50 +248,49 @@
     const R = G.Run, sh = K.SHARE || 0.6, pct = (v) => Math.round(v * 100) + '%';
     const key = (a) => { try { return `<kbd>${esc(G.K(a))}</kbd>`; } catch (e) { return a; } };
     const items = [
-      ['👥', 'フレンド', '合流と呼び出し', [
-        'フレンドの鐘で、フレンドの所へ行く・呼ぶ。相手がゲームを開いている間だけ見える',
-        'フレンドになるには、コードか招待リンクを一度だけ交わす',
-        '入り方は鐘で決める：いつでも入れる／承諾してから／入れない',
-        `一緒に遊べるのは${K.MAX}人まで`]],
-      ['🪔', '倒れた時', '灯火・起こす・全滅', [
-        `<b>魂の灯火</b>が残っていれば、${key('interact')} でその場に起き上がれる。灯火を1つ使い、HPは満タン`,
-        `灯火を使わずに待てば、仲間が横で ${key('interact')} を${K.REVIVE_S || 5}秒長押しして起こせる。灯火は減らず、HPは${pct(K.REVIVE_HP || 0.4)}`,
-        '起こされないまま次のエリアへ進むと、HP 50%で戻る。待つ間は仲間を観戦する',
-        '全員が倒れて灯火が残っていれば、少し待つと灯火の多い者の灯火が燃える',
-        '全員が倒れ、誰にも灯火が残っていなければ<b>全滅</b>。冒険は終わる',
-        `${R.DIFFS.extra.name}では灯火は最初の1つだけで、増えない`]],
-      ['💰', '戦利品とコイン', '分け方', [
-        '敵を倒すと、誰が倒しても<b>全員</b>にコインが入る',
-        '宝箱の中身は<b>全員で一つ</b>。早い者勝ちで、開けられるのは一度に1人。倒した敵の持ち物は各自に入る',
-        'エリアの宝箱は人数ぶん多く置かれる',
-        '<b>商人の間</b>の店は一人ずつ別。品ぞろえも、買った物も、リロールも自分だけ。守護者への道の脇の店も一人ずつ別',
-        'エリアのクリア後に来る<b>旅の商人</b>の店は全員で同じ。先に買った人の物になる',
-        '地面に置いた物は全員に見え、先に拾った人の物になる',
-        '守護者を倒すと、1人に1つ<b>自分の色の宝箱</b>が出る。開けられるのは自分の箱だけ']],
-      ['✨', '加護・秘伝・刻石', '一人ずつ', [
-        '<b>加護</b>は各自が選ぶ',
-        '<b>秘伝の書</b>は守護者を倒すと一人に一冊ずつ落ちる。読めるのは自分の書だけ',
-        '敵が落とす<b>刻石</b>は各自の物。試練の祠に勝つと、選んだ人はその刻石を、ほかの人は残りから一つずつ選ぶ（早い者勝ち）']],
-      ['⚔', '敵の数と強さ', '難易度と人数', [
-        `敵の強さは難易度で決まる：${['easy', 'normal', 'hard'].map((id) => `${R.DIFFS[id].name} ×${fmt(R.DIFFS[id].mul)}`).join('、')}、${R.DIFFS.extra.name} ×${fmt(xMul(1))}から段ごとに上がる`,
-        `1人増えるごとに、普通のエリアの敵が<b>${pct(sh)}</b>増える`,
-        `守護者のHPは1人増えるごとに<b>+${pct(K.BOSS_SHARE || 0.6)}</b>`,
-        '出口の門と守護者の間は、倒れていない全員がそろうと開く']],
-      ['🔗', '途中参加と入り直し', 'つながりが切れた時', [
-        '冒険中のフレンドにも合流できる。降下口でクラスを選び、昇降機に乗ると、仲間のいるエリアから始める。持ち物は初めから',
-        '一人で潜っているフレンドには、その次のエリアから合流する',
-        '接続が切れたら「入り直す」で戻れる。持ち物とコインも戻る',
-        '最初に潜った人が抜けると、残った人は、そのエリアの入口から一人で続けられる']],
-      ['⬇️', '降下口', '出発と、その後', [
-        '昇降機に全員が乗って2秒たつと、全員で降りる。最初にいた人は、昇降機の札から全員で降りられる',
-        '難易度は、最初にいた人が碑で選ぶ。クラス・図鑑・功績・試し撃ちの場は各自',
-        '冒険が終わると、全員が同じ降下口へ戻る']],
-      ['📜', 'セーブ', 'いつもと同じ', [
-        '図鑑・記録・功績・解放した難易度は、自分のセーブに入る',
-        '一人で始めた冒険は、仲間が入っても始めた人の記録に残り、続きから再開できる。途中から入った人の記録には残らない']],
+      ['👥', 'フレンド', [
+        'フレンドの鐘でフレンドの所へ行く・フレンドを呼ぶ',
+        `${K.MAX}人まで一緒に遊べる`]],
+      ['🪔', '倒れた時', [
+        `${key('interact')} 魂の灯火を1つ使ってその場で復活・HP全回復`,
+        `仲間の蘇生：横で ${key('interact')} を${K.REVIVE_S || 5}秒長押し・HP${pct(K.REVIVE_HP || 0.4)}・灯火は減らない`,
+        '蘇生されないまま次のエリアへ進むとHP 50%で復帰',
+        '全員が倒れると灯火の多い人の灯火で自動復活',
+        '全員が倒れて灯火も無ければ<b>全滅</b>']],
+      ['💰', '戦利品とコイン', [
+        'コインは誰が倒しても<b>全員</b>に入る',
+        '宝箱の中身は<b>全員で共有</b>・早い者勝ち',
+        '倒した敵のドロップは各自に入る',
+        '<b>商人の間</b>と守護者への道の店は各自別',
+        '<b>旅の商人</b>の店は全員で共有・早い者勝ち',
+        '地面のアイテムは早い者勝ち',
+        '守護者を倒すと各自に<b>自分の色の宝箱</b>が出る']],
+      ['✨', '加護・秘伝・刻石', [
+        '<b>加護</b>は各自が選択',
+        '<b>秘伝の書</b>は各自に1冊ずつ',
+        '敵が落とす<b>刻石</b>は各自に入る',
+        '試練の祠の刻石：選んだ人はその刻石・ほかの人は残りから1つずつ早い者勝ち']],
+      ['⚔', '敵の数と強さ', [
+        `敵の強さ：${['easy', 'normal', 'hard'].map((id) => `${R.DIFFS[id].name} ×${fmt(R.DIFFS[id].mul)}`).join('・')}・${R.DIFFS.extra.name} ×${fmt(xMul(1))}から段ごとに上昇`,
+        `1人増えるごとに通常エリアの敵<b>+${pct(sh)}</b>`,
+        `1人増えるごとに守護者のHP<b>+${pct(K.BOSS_SHARE || 0.6)}</b>`,
+        '門と守護者の間の扉は生存者全員がそろうと開く']],
+      ['🔗', '途中参加と入り直し', [
+        'ラン中のフレンドへの合流は初期装備から',
+        '一人で潜るフレンドには次のエリアから合流',
+        '接続が切れたら「入り直す」で復帰・インベントリとコインも元通り',
+        'ホストが抜けると残った人はエリアの入口から一人で続けられる']],
+      ['⬇️', '降下口', [
+        '全員が昇降機に乗って2秒で降下',
+        'ホストは昇降機の札から全員で降下できる',
+        '難易度はホストが碑で選択',
+        'ランが終わると全員で同じ降下口へ戻る']],
+      ['📜', 'セーブ', [
+        '図鑑・記録・功績は各自のセーブに入る',
+        '続きから再開できるのはランを始めた人だけ']],
     ];
-    if (!isM()) items.push(['📍', '合図とチャット', '仲間に伝える', [`${key('ping')} で見ている物に印を付ける。すばやく2回で危険の合図`, '<kbd>Enter</kbd> でチャットを打つ', 'メニューを開いている間も、時間は止まらない']]);
-    return items.map(([ic, t, s, li], i) => `<div class="lb-acc${i === 0 ? ' open' : ''}"><button><span class="lb-seal">${ic}</span>${esc(t)}<small>${esc(s)}</small></button><div><ul>${li.map((x) => `<li>${x}</li>`).join('')}</ul></div></div>`).join('');
+    if (!isM()) items.push(['📍', '合図とチャット', [`${key('ping')} 視線の先にピン・すばやく2回で危険の合図`, '<kbd>Enter</kbd> チャット', 'メニュー中も時間は止まらない']]);
+    return items.map(([ic, t, li], i) => `<div class="lb-acc${i === 0 ? ' open' : ''}"><button><span class="lb-seal">${ic}</span>${esc(t)}</button><div><ul>${li.map((x) => `<li>${x}</li>`).join('')}</ul></div></div>`).join('');
   };
   UI.rules = function () {
     const m = $('.lb-modal');
@@ -329,7 +328,7 @@
   UI.depart = function (early) {
     const dp = UI.departEl, D = G.Run.DIFFS[K.diff.id] || G.Run.DIFFS.normal;
     const team = members().map((rp) => `<span style="--pc:${pcol(rp.id)}"><i></i>${esc(rp.name)}・${esc((CL().BY[clsOf(rp)] || CL().of(myCls())).name)}</span>`).join('');
-    if (!(dp.classList.contains('on') && dp._live)) dp.innerHTML = `<div class="dp-k">ABYSSAL DESCENT</div><div class="dp-t">${K.lateInfo ? '合流' : '出撃'}</div><div class="dp-d">${esc(D.name)}${K.diff.id === 'extra' ? ' ' + K.diff.lv : ''}${K.lateInfo ? ` — エリア${K.lateInfo.a}へ` : ''}</div><div class="dp-team">${team}</div><div class="dp-bar"><i></i></div><div class="dp-s">エリアを作っている…</div>`;
+    if (!(dp.classList.contains('on') && dp._live)) dp.innerHTML = `<div class="dp-k">ABYSSAL DESCENT</div><div class="dp-t">${K.lateInfo ? '合流' : '出撃'}</div><div class="dp-d">${esc(D.name)}${K.diff.id === 'extra' ? ' ' + K.diff.lv : ''}${K.lateInfo ? `・エリア${K.lateInfo.a}へ` : ''}</div><div class="dp-team">${team}</div><div class="dp-bar"><i></i></div><div class="dp-s">エリアを生成中…</div>`;
     dp.classList.add('on'); dp._live = true; void dp.offsetWidth; dp.classList.add('show');
     if (early) return;
     const t0 = performance.now(), bar = dp.querySelector('.dp-bar i'), s = dp.querySelector('.dp-s'), GM = G.game;
@@ -339,7 +338,7 @@
       const el = performance.now() - t0, run = !!GM.run && !GM.run.lobby && !!G.world, warm = !!GM._warming || !!GM.transitioning;
       const want = !run ? Math.min(0.55, el / 9000) : warm ? 0.6 + Math.min(0.3, el / 30000) : 1;
       k = Math.max(k, want); bar.style.width = (k * 100).toFixed(1) + '%';
-      s.textContent = !run ? 'エリアを作っている…' : warm ? '影と光を整えている…' : '降りる';
+      s.textContent = !run ? 'エリアを生成中…' : warm ? '準備中…' : '降りる';
       if (run && !warm) okT = okT || performance.now();
       if ((okT && performance.now() - okT > 450) || el > 25000) { clearInterval(depT); dp.classList.remove('show'); dp._live = false; setTimeout(() => { if (!dp._live) dp.classList.remove('on'); }, 600); }
     }, 100);

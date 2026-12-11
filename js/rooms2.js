@@ -116,12 +116,13 @@
     const B = (w.basin = { pos: h.clone(), at: h.clone().setY(h.y + 0.9), g, water, light, I0: light.intensity, k: 1, seen: false, t: 0, mote: 0, steam: 0 });
     B.k = R2.basinUsed() ? 0 : 1; poseBasin(B); // (a run gone on with from its save: GM.run is back before the area is made)
   };
-  // the water at its level (B.k: 1 full, 0 drawn down) and the light with it; returns the eased level
+  // the water at its level (B.k: 1 full, 0 drawn down) and the light with it; returns the eased level. B.hlW, B.hlL: how much brighter
+  // the water's glow and the light are made while it is shown to one low on health (healmark.js; 0: as it is)
   function poseBasin(B) {
     const k = B.k, e = k * k * (3 - 2 * k), m = B.water.material;
     B.water.position.y = 0.806 + 0.054 * e; B.water.scale.setScalar(0.69 + 0.31 * e); // (the bowl narrows as it goes down: a wet dark film left at its bottom, kept clear of the stone under it)
-    m.emissiveIntensity = e; m.opacity = 0.86 + 0.08 * e; m.roughness = 0.06 + 0.6 * (1 - e); // (the film dull and dark enough to hide the bowl's floor under it)
-    B.light.intensity = B.I0 * e;
+    m.emissiveIntensity = e * (1 + (B.hlW || 0)); m.opacity = 0.86 + 0.08 * e; m.roughness = 0.06 + 0.6 * (1 - e); // (the film dull and dark enough to hide the bowl's floor under it)
+    B.light.intensity = B.I0 * e * (1 + (B.hlL || 0));
     return e;
   }
   // where it stands: the place the road kept for it, or the nearest beside it (up to 1.5 m) that is level floor at the same height with

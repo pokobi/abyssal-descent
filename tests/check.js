@@ -53,6 +53,7 @@ const T = {
   rewind: ['tests/rewind_test.js'], coop_rewind: ['tests/coop/rewind_test.js'],
   wallaim: ['tests/wallaim_test.js'],
   basin: ['tests/basin_test.js'],
+  lowhp: ['tests/lowhp_test.js'],
   survive: ['tests/survive_test.js'], coop_survive: ['tests/coop/survive_coop_test.js'], coop_ritual_sync: ['tests/coop/ritual_sync_test.js'], coop_ritual_down: ['tests/coop/ritual_down_test.js'],
   shrine: ['tests/shrine_test.js'],
   foeskill: ['tests/foeskill_test.js'],
@@ -135,6 +136,7 @@ const MAP = [
   [/^js\/(abilities|ultimates|skillaug|combat)\.js$|^tests\/skillaug_test\.js$/, ['skillaug']], // (a skill's upgrade never takes its own damage away)
   [/^js\/(ultimates|skillaug|castanim_ults|combat|abilities|enemies)\.js$|^tests\/augnew_B_test\.js$/, ['augnew_B']], // (組B's upgrades: 弾帯一斉投擲, 影の舞, 終焉の鐘, 鬼神化, 神降ろし, 過充電 - each there with it, not without)
   [/^js\/(wallaim|abilities|castanim_skills|melee|grenhold)\.js$|^js\/coop\/(fxsync|body|core)\.js$|^tests\/wallaim_test\.js$/, ['wallaim']], // (石壁 readied then set down: the preview, the turn, one of your own, the warning, no shot, no blow through a wall, co-op)
+  [/^js\/(healmark|rooms2|areas|ui|enemies|gimmick|mobile)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/lowhp_test\.js$/, ['lowhp']], // (low on health: the fountain, the basin, the shrine shown while they would heal you; nothing of one area left in the next; the edge mark, off a phone's buttons)
   [/^js\/(rooms2|midsave|fieldgen|levelgen|guide)\.js$|^js\/game\.js$|^tests\/basin_test\.js$/, ['basin']], // (the healing basin by a guardian's road: where it stands, its draught and price, once a road, kept by a save; no healing on the stone machine's menu)
   [/^js\/(survclock|game|ui|audio|midsave)\.js$|^css\/hud\.css$|^tests\/survive_test\.js$/, ['survive']], // (the big clock of a survival fight: shown, counting, the beat and the ticks, held with time, back from a save, the end)
   [/^js\/(survclock|game)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/survive_coop_test\.js$/, ['coop_survive']], // (the same on a guest's screen, by the host's clock)

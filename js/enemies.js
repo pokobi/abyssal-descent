@@ -2450,12 +2450,20 @@
       return;
     }
     m.querySelector('i').style.display = '';
-    // direction relative to the view
+    const q = E.edgeAt(to, edgeOut);
+    m.style.display = ''; m.style.left = q.x + 'px'; m.style.top = q.y + 'px';
+    m.querySelector('i').style.transform = `rotate(${q.ang}rad)`;
+    m.querySelector('b').textContent = Math.round(to.length()) + 'm';
+  };
+  // where an edge mark stands for something lying along `to` (from you to it): its direction relative to the view (ang, turning the
+  // arrow), and the point where that direction meets a frame inset pad[0] px from the sides and pad[1] px from the top and bottom
+  // (x, y; sx, sy: the direction on the screen; kk: how far from the middle). Shared with the low-health marks (healmark.js)
+  const edgeOut = {};
+  E.edgeAt = function (to, out, pad) {
     const ang = Math.atan2(to.x, -to.z) + P.yaw;
     const W = innerWidth, H = innerHeight, cx = W / 2, cy = H / 2, sx = Math.sin(ang), sy = -Math.cos(ang);
-    const kk = Math.min((cx - 50) / Math.max(0.001, Math.abs(sx)), (cy - 60) / Math.max(0.001, Math.abs(sy)));
-    m.style.display = ''; m.style.left = (cx + sx * kk) + 'px'; m.style.top = (cy + sy * kk) + 'px';
-    m.querySelector('i').style.transform = `rotate(${ang}rad)`;
-    m.querySelector('b').textContent = Math.round(to.length()) + 'm';
+    const kk = Math.min((cx - (pad ? pad[0] : 50)) / Math.max(0.001, Math.abs(sx)), (cy - (pad ? pad[1] : 60)) / Math.max(0.001, Math.abs(sy)));
+    out.ang = ang; out.sx = sx; out.sy = sy; out.kk = kk; out.x = cx + sx * kk; out.y = cy + sy * kk;
+    return out;
   };
 })();

@@ -567,6 +567,10 @@
     sClass(el, 'urge', can && hpk < 0.5 && !sip);
   }
   let slowT = 0, lastHp = -1, trailHp = 0;
+  // how low the health is, for what tells you so (0 at half health and above, 1 at none): the screen's red edge and the heartbeat
+  // below, the places that heal standing out (healmark.js)
+  UI.lowK = (hpk) => (hpk < 0.5 ? Math.pow(1 - Math.max(0, hpk) / 0.5, 0.7) : 0);
+  UI.beatAt = -99;
   UI.update = function (dt) {
     const e = UI.el;
     if (!P || !P.weapons) return;
@@ -619,9 +623,10 @@
       } else UI._osPh = 0;
     }
     // low health: the red edge and the heartbeat begin at half health and are plain to see and hear by 30% (0.53 of their full strength there)
-    const lowk = hpk < 0.5 ? Math.pow(1 - hpk / 0.5, 0.7) : 0;
+    const lowk = UI.lowK(hpk);
     sStyle(e.lowhp, 'opacity', lowk > 0 ? ((0.5 + Math.sin(G.game.time * 6) * 0.25) * lowk).toFixed(3) : 0);
-    if (lowk > 0 && !P.dead) { UI._hb = (UI._hb || 0) - dt; if (UI._hb <= 0) { UI._hb = 0.5 + hpk * 1.6; G.sfx.heartbeat(lowk); } }
+    // (UI.beatAt: when the last beat was heard - the places that heal beat with it, healmark.js)
+    if (lowk > 0 && !P.dead) { UI._hb = (UI._hb || 0) - dt; if (UI._hb <= 0) { UI._hb = 0.5 + hpk * 1.6; G.sfx.heartbeat(lowk); UI.beatAt = G.game.time; } }
     // ammo
     const w = P.weapon, ws = G.weapons.curStats;
     UI.heatHud(w, !P.meleeMode && !!w && !!ws && !!ws.heat); // (無尽: its heat in place of the rounds)

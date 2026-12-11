@@ -1066,6 +1066,10 @@ html.m #trial-hud { left: calc(50% + 34px); top: 6px; width: 260px; transform: s
 .tgt-edge.rest span { font-size: 22px; opacity: 0.9; filter: drop-shadow(0 0 6px #a02020); }
 .tgt-edge.rest b { color: #f0e6d6; }
 .tgt-edge.champ span { filter: drop-shadow(0 0 8px #ff3010); }
+/* low on health: a place that still heals, out of view (healmark.js; --hc its colour, set there with the rest of its look) */
+.tgt-edge.heal i { border-bottom-color: var(--hc); filter: drop-shadow(0 0 6px var(--hc)); }
+.tgt-edge.heal span { font-size: 32px; filter: drop-shadow(0 0 7px var(--hc)); }
+.tgt-edge.heal b { color: #e4f6f2; font-size: 13px; }
 
 /* Tab: small descriptions under items and attachments */
 :is(#status-overlay, #iv-st) .it .ds { grid-column: 2 / -1; font-size: 0.72em; line-height: 1.45; color: #a2967e; margin-top: -0.15em; }

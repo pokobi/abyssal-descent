@@ -3283,6 +3283,7 @@
     if (G.FieldGen) G.FieldGen.tickDoor(gdt);
     FS.checkTriggers();
     FS.updateWorldFx(gdt);
+    if (G.HealMark) G.HealMark.update(gdt); // (low on health: the places that still heal shown, healmark.js - before the lights are given out)
     G.LightPool.update(gdt, G.world, camera.position, GM.time);
     if (G.MythicStage) G.MythicStage.tick(gdt, dt); // (the mythic weapons' presentation: mythic_stage.js)
     G.fx.update(gdt, camera, renderer);

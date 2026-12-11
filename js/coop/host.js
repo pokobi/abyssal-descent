@@ -565,6 +565,9 @@
       // (a rite's gauges go out every 0.4 s of the wall's clock too: the beat above counts frames, and when they come slowly its words came
       // 0.8 s and more apart - a guest's gauge, carried on from the last, fell behind. Only the panel: the rest keeps its beat)
       { const O = GM.objective, now = performance.now(); if (O && O.altars && !GM.areaCleared && now - (K._objAt || 0) >= 400) { K._objAt = now; sendObjective(); } }
+      // (and said again every 1.2 s even when nothing changed, the clear after it included: a guest hears that a gauge stands still - the
+      // host's count not going on, nobody in it as the host has it - and a word of an altar done or of the end that it lost is said again)
+      { const O = GM.objective, now = performance.now(); if (O && O.altars && now - (K._alSaid || 0) >= 1200) { K._alSaid = now; K._objKey = ''; sendObjective(); } }
       sendEnrage(dt);
       if (GM.areaCleared && !K._cleared) { K._cleared = true; K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }); }
       if (GM.bossEngaged && !K._engaged) { K._engaged = true; K.send({ t: 'engage' }); }
@@ -712,7 +715,7 @@
       // (a survival fight's clock goes with every beat: a guest's runs on from it - client.js survWord)
       const key = m.x + '|' + m.s + '|' + (m.p === null ? '' : Math.round(m.p * 50)) + JSON.stringify(m.sg) + JSON.stringify(m.al) + m.rs + (m.sv ? '|' + m.sv[0] : '');
       if (key === K._objKey) return;
-      K._objKey = key;
+      K._objKey = key; K._alSaid = performance.now();
       K.send(m);
     }
     // the frenzy's clock (game.js updateEnrage): sent when it starts, stops or steps up, and every 3 s while it runs (the guest's page runs it on

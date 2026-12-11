@@ -455,6 +455,10 @@
           a.lock = Math.max(a.lock || 0, Math.floor(p * 3 + 1e-6) / 3); // (the host's held third: the gauge never falls below it)
           if (Math.abs(a.p - p) > 0.3) { a.p = p; a._cue = a.lock; } // (far off, as on coming in: taken at once)
         });
+        // every altar done by the host's word: the rite is over, as the host's own frame clears it (game.js updateObjective) - the word of the
+        // clear that follows changes nothing then. One lost, or thrown away, used to leave this page with the rite never ending
+        // (quiet: done before this page heard anything - a late clear, not paid again, as K.handlers.clear's late)
+        if (!GM.areaCleared && O.altars.length && O.altars.every((a) => a.done) && GM.run) GM.clearArea({ boss: false, noPay: quiet });
       }
     };
     // ---------------- a survival fight's clock, seen from here ----------------
@@ -514,7 +518,11 @@
         const want = U.clamp(hp + rate * Math.min(0.6, (now - Math.max((a._ht || 0) - lat / 2, occ ? a._inT : 0)) / 1000), 0, 0.995);
         // with someone in the circle the gauge only goes on, at the pace it fills, a little faster or slower to meet the host's carried on
         // (never standing still, never leaping: a quarter of the pace to two and a half times it); empty, it eases to the host's
-        if (occ) a.p = Math.min(0.995, a.p + wdt * rate * U.clamp(1 + (want - a.p) * 8, 0.25, 2.5));
+        // (but never more than a little past the host's word carried on: a host whose count does not go on - its page put away or frozen, a
+        // phone on another app, its frames hardly coming - holds the gauge here where it is, near the host's (well above it, it eases back to
+        // it; a little above, it waits: the host's word of a fill just begun comes a moment late). It used to run on to full at the fill's
+        // pace and stand there, the altar never done)
+        if (occ) { if (a.p <= want + 0.03) a.p = Math.min(want + 0.03, 0.995, a.p + wdt * rate * U.clamp(1 + (want - a.p) * 8, 0.25, 2.5)); else if (a.p > want + 0.15) a.p += (want - a.p) * Math.min(1, wdt * 3); }
         else a.p += (want - a.p) * Math.min(1, wdt * 6);
         a.p = U.clamp(a.p, a.lock || 0, 0.995);
         // (a third reached: the chime and the ring as in solo; the third is held only once the host's gauge has it, see K.handlers.o)

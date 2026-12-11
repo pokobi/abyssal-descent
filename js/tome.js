@@ -375,6 +375,16 @@
       const F = G.fx; if (F && F.norm) for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, s = 0.4 + Math.random() * 0.5; F.norm.spawn(t.pos.x + Math.cos(a) * 0.15, t.pos.y + 0.05, t.pos.z + Math.sin(a) * 0.15, Math.cos(a) * s, 0.15 + Math.random() * 0.2, Math.sin(a) * s, 0.8 + Math.random() * 0.5, 0.12, 0.45, 0.42, 0.38, 0.33, 0.35, -0.2, 2.5); }
     }
   }
+  TM.missing = () => missing();
+  // one scroll laid at a given place (meta.js: the 一の巻 bought, laid in the lift chamber at the start): exact, there; else the nearest
+  // free floor round it. fallH 0: lying there already (laid again on a world made again). start: its marker shown before the area is cleared
+  TM.lay = function (at, o) {
+    o = o || {};
+    const GM = G.game; if (!GM || !GM.run || GM.tutorial || !G.world || G.world !== world || !G.player || missing() <= 0) return null;
+    const made = place(1, at, o.exact ? { pts: [at.clone()], fallH: o.fallH || 0 } : { fallH: o.fallH || 0 });
+    for (const t of made) t.start = true;
+    return made[0] || null;
+  };
   // a 秘伝 owed and no scroll for it: brought back once the area is quiet (classes.js CL.tick asks every 2 s)
   TM.owed = function () {
     const GM = G.game, P = G.player; if (!GM || !GM.run || !G.world || GM.tutorial || P.dead) return false;
@@ -581,7 +591,7 @@
   let markEl = null;
   function markers(off) {
     const GM = G.game, P = G.player;
-    const show = !off && !TM.reading && GM.state === 'playing' && GM.areaCleared && !GM.rewardPending && own().some((t) => t.landed);
+    const show = !off && !TM.reading && GM.state === 'playing' && ((GM.areaCleared && !GM.rewardPending) || own().some((t) => t.start)) && own().some((t) => t.landed);
     if (!show) { if (markEl) markEl.style.display = 'none'; return; }
     if (!markEl) { markEl = document.createElement('div'); markEl.id = 'tome-marks'; (G.ui.el.hud || document.body).appendChild(markEl); }
     markEl.style.display = '';

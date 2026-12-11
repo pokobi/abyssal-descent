@@ -368,10 +368,13 @@
     return { key: 'first', label: '出発の加護まで', at, total: Math.max(need * 1000, at - now) };
   });
 
-  // ---------------- 一の巻を持って出発: the class's first volume chosen at the start, after the first boon(s) ----------------
-  // run.metaTome: 'due' to be offered, 1 offered (on the screen), 2 taken. A run that holds it counts its perks from one: the first
-  // guardian gives the 二の巻 (easy's first guardian too: one, not two), none after. The volumes come from the class's own list
-  // (classes.js CL.PERKS, CL.offerPerks); nothing of it is named here
+  // ---------------- 一の巻を持って出発: the class's first volume, a 秘伝の書 laid before you at the start, after the first boon(s) ----------------
+  // run.metaTome: 'due' to be laid, 1 laid (lying before you, or in the hands), 2 taken. The scroll is a guardian's own (tome.js TM.lay):
+  // it falls in the lift chamber a step before the lift's platform (out of the fight), is picked up, opened in the hands and chosen on;
+  // until then the chamber's veil holds you in (AR.holds below; without the chamber, the gates hold you: TM.mustPick). Laid again where it
+  // lay when the world is made again (a run taken up again) before it was read; never once a perk is held. A run that holds it counts its
+  // perks from one: the first guardian gives the 二の巻 (easy's first guardian too: one, not two), none after. The volumes come from the
+  // class's own list (classes.js CL.PERKS); nothing of it is named here
   const CLs = () => G.Classes;
   M.tomeDue = function () {
     const GM = G.game, run = GM && GM.run, P = G.player, C = CLs();
@@ -388,23 +391,34 @@
       return Math.max(0, Math.min(2, 1 + done) - C.perksOf(P).length);
     };
   }
-  let tomeAgainAt = 0;
+  // where it is laid: in the chamber, on the floor a step before the lift's platform in the doorway's line (co-op: each player's a little
+  // aside of the others', TM.slot); without the chamber, before you where there is floor for it (tome.js picks the spot)
+  function tomeAt() {
+    const T = G.Tome, w = G.world, R = G.Arrival && G.Arrival.room && G.Arrival.room(), P = G.player;
+    if (R && G.Arrival.mine()) {
+      const sl = T.slot ? T.slot() : { i: 0, n: 1 }, x = R.cx + (sl.n > 1 ? (sl.i - (sl.n - 1) / 2) * 1.2 : 0), z = R.zB - 4.6;
+      const g = w.groundAt(new THREE.Vector3(x, R.fy + 0.4, z), 0.05, 1.5);
+      return { at: new THREE.Vector3(x, g > R.fy - 0.3 && g < R.fy + 0.3 ? g : R.fy, z), exact: true };
+    }
+    const f = P.forward(); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
+    return { at: P.pos.clone().addScaledVector(f, 2.2), exact: false };
+  }
   setInterval(() => {
-    const GM = G.game, run = GM && GM.run, P = G.player, C = CLs();
-    if (!run || !C) return;
-    if (run.metaTome && run.metaTome !== 2 && P && C.perksOf(P).length) { run.metaTome = 2; return; } // (chosen some other way)
-    // (its screen gone without a choice: due again a moment later)
-    if (run.metaTome === 1 && GM.state !== 'buff' && !document.querySelector('#screens .pk-card')) { run.metaTome = 'due'; tomeAgainAt = performance.now() + 2500; }
+    const GM = G.game, run = GM && GM.run, P = G.player, C = CLs(), T = G.Tome;
+    if (!run || !C || !T) return;
+    if (run.metaTome && run.metaTome !== 2 && P && C.perksOf(P).length) { run.metaTome = 2; return; } // (chosen)
     const inRoom = !!(G.Arrival && G.Arrival.mine());
-    if (run.metaTome !== 'due' || !M.on() || M.firstDue() || GM.state !== 'playing' || GM.transitioning || GM._warming || (GM.time || 0) < (inRoom ? 1.5 : 4) || !P || P.dead) return;
+    if ((run.metaTome !== 'due' && run.metaTome !== 1) || !M.on() || M.firstDue() || GM.state !== 'playing' || GM.transitioning || GM._warming || (GM.time || 0) < (inRoom ? 1.5 : 4) || !P || P.dead || !G.world) return;
     if (G.ui && performance.now() < (G.ui.bannerHold || 0)) return;
-    if (performance.now() < tomeAgainAt || C._offering || (G.Tome && G.Tome.reading)) return;
+    if (C._offering || T.reading) return;
     if (!(C.PERKS && C.PERKS[P.cls]) || C.perkDue() <= 0) { run.metaTome = 2; return; }
-    run.metaTome = 1;
-    C.offerPerks(null, { one: true, done: () => { if (GM.run === run) run.metaTome = 2; } });
+    if (T.pending() > 0 || T.missing() <= 0) return; // (it lies here already)
+    // (the first time it falls before you; laid again on a world made again, it lies there already)
+    const sp = tomeAt(), again = run.metaTome === 1;
+    if (T.lay(sp.at, { exact: sp.exact, fallH: again ? 0 : 1.6 })) run.metaTome = 1;
   }, 400);
   // held in the lift chamber until it is chosen, as the first boon holds (after it)
-  if (G.Arrival && G.Arrival.holds) G.Arrival.holds.push({ on: () => !M.firstDue() && M.tomeDue(), say: '📜 秘伝を選ぶと帳が開く', touch: () => { tomeAgainAt = 0; } });
+  if (G.Arrival && G.Arrival.holds) G.Arrival.holds.push({ on: () => !M.firstDue() && M.tomeDue(), say: '📜 秘伝の書で秘伝を選ぶと帳が開く' });
 
   // ---------------- what the common branch adds to the numbers (Player.recalc, with the class's and the boons') ----------------
   // In a run with a slot (solo, co-op: each page its own player and its own save) and in the hall of descent, where the numbers shown are

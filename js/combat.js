@@ -1065,6 +1065,36 @@
     }
   }
   const tmpD = V(), tmpS = V();
+  // A round that bounces and rolls (a grenade, a flare) is a thing of some size, not a point: it does not go down a crack narrower than itself.
+  // 沈む石柱の海's pillars stand 0.18-0.26 m apart over the void (field_pillars.js), and a flare or a grenade coming down on a join fell
+  // through it. Coming down past a top's edge, it lands on that edge only when it is in a crack: another stone stands across the gap, no
+  // more than CRACK_W away and at least as high, the round between the two, and the crack is deep (no floor close under it). An edge with
+  // open space past it (a cliff, a pillar over a channel, a ledge thrown off on purpose) is as it was: the round falls.
+  const CRACK_W = 0.3;
+  const boxGap = (x, z, c) => Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1));
+  const solidFor = (c) => !(c.ghost || c.enemyOnly || c.bars); // (as the ray passes them)
+  // the crack's near edge it comes down on within maxT along d (a unit vector going down), as world.raycast gives a hit, or null
+  function crackLand(p, d, maxT) {
+    const o = p.pos, ex = o.x + d.x * maxT, ez = o.z + d.z * maxT, ey = o.y + d.y * maxT, pad = CRACK_W;
+    const a = G.world.query(Math.min(o.x, ex) - pad, ey - 0.01, Math.min(o.z, ez) - pad, Math.max(o.x, ex) + pad, o.y + 0.01, Math.max(o.z, ez) + pad);
+    let best = maxT, hit = null;
+    for (const c of a) {
+      if (!solidFor(c) || c.y1 > o.y) continue; // (its top above the round: a side it may strike, the ray's to find)
+      const t = (c.y1 - o.y) / d.y; if (!(t >= 0 && t < best)) continue;
+      const x = o.x + d.x * t, z = o.z + d.z * t, g = boxGap(x, z, c);
+      if (g === 0 || g > pad) continue; // (over the top itself the ray finds it; too far off its edge for a crack)
+      // the stone across the gap: as high at least, the point between the two
+      let across = false;
+      for (const c2 of G.world.query(x - CRACK_W, c.y1 - 0.05, z - CRACK_W, x + CRACK_W, c.y1, z + CRACK_W)) {
+        if (c2 === c || !solidFor(c2) || c2.y1 < c.y1 - 0.05 || c2.y0 > c.y1) continue;
+        const w = Math.hypot(Math.max(c2.x0 - c.x1, c.x0 - c2.x1, 0), Math.max(c2.z0 - c.z1, c.z0 - c2.z1, 0));
+        if (w > 0 && w <= CRACK_W && g + boxGap(x, z, c2) <= w + 0.02) { across = true; break; }
+      }
+      if (!across || G.world.floorBelow(x, c.y1 - 0.05, z) > c.y1 - 1.5) continue; // (below the top: not the top itself, just off its edge)
+      best = t; hit = c;
+    }
+    return hit ? { t: best, point: V(o.x + d.x * best, o.y + d.y * best, o.z + d.z * best), normal: V(0, 1, 0), c: hit } : null;
+  }
   // The game's feel was set on a 144 Hz screen (H144, above), and the rounds' flight is kept to what that screen gave at every rate:
   //  - a round under gravity moved each frame by its speed after that frame's gravity. On a 144 Hz screen that is the exact arc of a
   //    launch grav/288 m/s lower than the real one; a frame of dt now moves by that speed plus grav·dt·(dt − 1/144)/2 upward (nothing
@@ -1123,7 +1153,8 @@
       if (arc) tmpD.copy(tmpS).divideScalar(step); else tmpD.copy(p.vel).divideScalar(p.vel.length());
       let done = false, bounced = false;
       // world
-      const wh = G.world.raycast(p.pos, tmpD, step + p.radius * 0.5);
+      let wh = G.world.raycast(p.pos, tmpD, step + p.radius * 0.5);
+      if (p.bounce && p.fuse !== undefined && tmpD.y < -1e-6) { const eh = crackLand(p, tmpD, wh ? wh.t : step + p.radius * 0.5); if (eh) wh = eh; }
       let enemyHit = null;
       if (p.owner === 'player') enemyHit = G.enemies.raycast(p.pos, tmpD, wh ? wh.t : step, p.radius, p.hit);
       if (p.owner === 'player' && !enemyHit && G.Strata.doors.length) for (const [dr] of G.Strata.doorsOnRay(p.pos, tmpD, wh ? wh.t : step)) G.Strata.hitDoor(dr, p.dmg, 'bullet');

@@ -1416,8 +1416,9 @@
       const s = G.Terrain.surf(c.tg, Math.min(c.x1 - 1e-4, Math.max(c.x0 + 1e-4, x)), Math.min(c.z1 - 1e-4, Math.max(c.z0 + 1e-4, z)));
       return s == null ? c.y1 : s;
     }
-    floorBelow(x, y, z) {
-      const a = this.query(x - 0.01, -60, z - 0.01, x + 0.01, y + 0.01, z + 0.01);
+    // (pad: the highest top within pad m of (x, z) - a thing of that size lying on an edge; 0.01 when not given)
+    floorBelow(x, y, z, pad) {
+      const h = pad || 0.01, a = this.query(x - h, -60, z - h, x + h, y + 0.01, z + h);
       let best = -100;
       for (const c of a) if (c.y1 <= y + 0.02 && c.y1 > best) best = c.y1;
       return best;

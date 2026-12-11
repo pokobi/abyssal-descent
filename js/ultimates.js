@@ -867,7 +867,8 @@
   function landed(pos, p, pw, r0, from) {
     env();
     const m = A.skm('ult_barrage');
-    const c = pos.clone(), fl = G.world.floorBelow(c.x, c.y + 0.4, c.z);
+    // (its floor within the round's size of it: it may lie in a crack on the edge of a stone, combat.js crackLand)
+    const c = pos.clone(), fl = G.world.floorBelow(c.x, c.y + 0.4, c.z, 0.2);
     // (thrown over an edge into the void: nothing to call the guns down on - it is lost, as a grenade thrown there is)
     if (fl < -50 || c.y < G.world.killY + 1) { G.ui.toastSmall('🎆 発煙筒は奈落へ落ちた'); return; }
     c.y = fl;

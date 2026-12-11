@@ -315,6 +315,81 @@ function mark() {
   return JSON.stringify(R);
 }
 
+// ---- 支援砲撃 on 沈む石柱の海 (field_pillars.js): the pillars stand 0.18 m apart, and a flare (or a grenade) coming down on the join or
+// rolling over it lands on the stone (combat.js crackLand), the shells come; one thrown out over the dark, or rolled off a pillar's
+// edge into it, is still lost
+function pillars() {
+  const u = window.__u3, GM = G.game, P = G.player, C = G.combat, w = G.world, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (const q of w.pillars) q.next = 1e9; // (nothing sinks while it is tried)
+  w.sky = null; if (G.Weather && G.Weather.reset) G.Weather.reset();
+  const toasts = []; const ts0 = G.ui.toastSmall; G.ui.toastSmall = function (m) { toasts.push(String(m)); return ts0.apply(this, arguments); };
+  // the flare that leaves the hand set going from where the test wants it (the throw itself as ever)
+  const sp1 = C.spawnProjectile; C.spawnProjectile = function (o) { if (o && o.kind === 'flare' && u.aim) { o.pos = u.aim.pos.clone(); o.vel = u.aim.vel.clone(); u.aim = null; } return sp1.apply(this, arguments); };
+  const kind = (x, z) => (G.FieldGen.pillarAt(w, x, z) ? 'sink' : w.groundTop(x, z) === null ? 'dark' : 'stand');
+  // joins between two pillars side by side (along x: the cells are 4 m, the join at a multiple of 4), the side by the landing first
+  const joins = [];
+  for (let z = 13; z < w.D - 10; z += 4) for (let x = 4; x < w.W - 4; x += 4) {
+    const a = kind(x - 2, z), b = kind(x + 2, z); if (a !== 'stand' || b === 'dark') continue;
+    joins.push({ x, z, ha: w.groundTop(x - 2, z), hb: b === 'stand' ? w.groundTop(x + 2, z) : (G.FieldGen.pillarAt(w, x + 2, z) || {}).top, b });
+  }
+  // a pillar's edge with the dark past it (along x)
+  let brink = null;
+  for (let z = 13; z < w.D - 10 && !brink; z += 4) for (let x = 4; x < w.W - 4 && !brink; x += 4) if (kind(x - 2, z) === 'stand' && kind(x + 2, z) === 'dark' && kind(x + 5, z) === 'dark') brink = { x, z, ha: w.groundTop(x - 2, z), hb: w.groundTop(x - 2, z) };
+  const same = joins.find((j) => j.b === 'stand' && j.ha === j.hb), step = joins.find((j) => j.b === 'stand' && j.ha !== j.hb), sink = joins.find((j) => j.b === 'sink' && j.ha === j.hb);
+  let dark = null;
+  for (let z = 15; z < w.D - 12 && !dark; z += 4) for (let x = 6; x < w.W - 6 && !dark; x += 4) if ([[0, 0], [-2.5, 0], [2.5, 0], [0, -2.5], [0, 2.5]].every(([dx, dz]) => kind(x + dx, z + dz) === 'dark')) dark = { x, z };
+  const R = { joins: joins.length, same: !!same, step: !!step, sink: !!sink, dark: !!dark };
+  const throwAt = (j, pos, vel) => {
+    const s = u.slot('ult_barrage'); s.cd = 0;
+    u.put({ x: j.x - 2, y: j.ha, z: j.z, yaw: Math.PI / 2 });
+    u.proj.length = 0; u.smoke.length = 0; u.blasts.length = 0; toasts.length = 0;
+    u.aim = { pos, vel };
+    u.frame(['KeyQ']); u.secs(1.0); u.frame(null, 0);
+    for (let i = 0; i < 600 && !u.smoke.length && !toasts.some((t) => /発煙筒/.test(t)); i++) u.frame();
+    const pj = u.proj[0] && u.proj[0].pj;
+    const r = { smoke: u.smoke.length, y: u.smoke[0] ? +u.smoke[0].p.y.toFixed(2) : pj ? +pj.pos.y.toFixed(2) : null, lost: toasts.some((t) => /発煙筒は奈落/.test(t)), cd: +s.cd.toFixed(1), shells: 0 };
+    if (r.smoke) { u.secs(8.5); r.shells = u.blasts.length; }
+    return r;
+  };
+  const top = (j) => Math.max(j.ha, j.hb);
+  // dropped on the join itself, and rolled over it from the pillar beside it
+  if (same) { R.sameDrop = throwAt(same, V(same.x + 0.01, top(same) + 1.5, same.z), V(0.3, -1, 0.2)); R.sameRoll = throwAt(same, V(same.x - 1.2, top(same) + 0.3, same.z), V(4.5, 0, 0)); R.sameTop = top(same); }
+  if (step) { R.stepDrop = throwAt(step, V(step.x, top(step) + 1.5, step.z), V(-0.3, -1, 0.1)); R.stepRoll = throwAt(step, V(step.x - 1.2, step.ha + 0.3, step.z), V(4.5, 0, 0)); R.stepTops = [step.ha, step.hb]; }
+  if (sink) { R.sinkDrop = throwAt(sink, V(sink.x + 0.02, top(sink) + 1.5, sink.z), V(0.2, -1, -0.2)); R.sinkTop = top(sink); }
+  // out over the dark: lost as it ever was (the cooldown spent: it left the hand)
+  if (dark && same) R.dark = throwAt(same, V(dark.x, 3, dark.z), V(0, -1, 0));
+  // rolled slowly off a pillar's edge into the dark: no stone across, it falls as it did
+  if (brink) R.brink = throwAt(brink, V(brink.x - 0.5, brink.ha + 0.08, brink.z), V(3, 0, 0));
+  // a grenade on the join: it blows on the stone, not down the crack
+  if (same) {
+    u.put({ x: same.x - 2, y: same.ha, z: same.z, yaw: 0 });
+    const g = C.spawnProjectile({ kind: 'grenade', pos: V(same.x, top(same) + 1.5, same.z + 0.3), vel: V(0.2, -1, 0), grav: 18, owner: 'player', dmg: 0, explode: 3, fuse: 1.6, bounce: true, info: { src: 'explosion', grenade: true } });
+    let y = null; for (let i = 0; i < 90 && C.projectiles.indexOf(g) >= 0; i++) { y = g.pos.y; u.frame(); }
+    R.gren = { y: y === null ? null : +y.toFixed(2), top: top(same) };
+  }
+  G.ui.toastSmall = ts0; C.spawnProjectile = sp1;
+  u.put({ x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: 0 });
+  return JSON.stringify(R);
+}
+
+// ---- a guardian killed by your own field (fire) while its fields are on the ground: they go with it (C.purgeHostile), from inside the
+// fields' own loop (combat.js updateZones) - no page error, nothing left
+function zoneKill() {
+  const u = window.__u3, C = G.combat, b = G.bosses.active, P = G.player;
+  if (!b || !b.parts || !b.parts[0]) return JSON.stringify({ err: 'no guardian' });
+  G.game.state = 'playing'; C.muteHostileUntil = 0; C.zones.length = 0;
+  const part = b.parts.find((q) => q.alive) || b.parts[0], at = part.pos.clone();
+  P.pos.set(at.x + 6, at.y, at.z); P.vel.set(0, 0, 0);
+  // its own three fields first in the list, then yours over it: the loop runs from the end, and the guardian falls at your field's tick
+  for (let i = 0; i < 3; i++) C.zone(at.clone().setX(at.x + 8 + i * 3), 2, 20, 'acid', 1, { enemy: true });
+  C.zone(at.clone(), 4, 3, 'fire', 400);
+  const n0 = C.zones.length;
+  b.hp = 1;
+  let err = null;
+  try { for (let i = 0; i < 30 && !b.dead; i++) G.game.step(1 / 60, 1); for (let i = 0; i < 240; i++) G.game.step(1 / 60, 1); } catch (e) { err = String(e && e.message || e); }
+  return JSON.stringify({ id: b.def.id, n0, dead: !!b.dead, hostile: C.zones.filter((z) => z.enemy).length, left: C.zones.length, err });
+}
+
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   let fails = 0;
@@ -413,6 +488,35 @@ function mark() {
     ok(c.unmarked !== null && near(c.unmarked, c.plain, 0.01), `a foe not marked at the same time: an ordinary hit (${c.unmarked} vs ${c.plain})`);
     ok(c.noAug && c.noBonusText && c.noCm, `no crit-damage bonus left: no 威力強化 for it (${c.noAug}), none in its text (${c.noBonusText}), no cm (${c.noCm})`);
     ok(c.left === 0, 'the marks end after their time, the hits ordinary again');
+    // 沈む石柱の海: the flare on the joins between the pillars
+    await p.eval("(() => { G.Run.field = () => 'pillars'; G.game.seed = 4242; G.game.area = 15; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(16, 'combat'); })(); 1");
+    await p.until("G.world && G.world.biome === 'pillars' && !!G.world.pillars && G.game.state === 'playing' && !G.game.transitioning", 40000).catch(() => {});
+    await sleep(1500);
+    await p.eval("G.enemies.clear(); G.game.objective = null; G.game.waves = null; G.ui.clearScreen(); G.game.state = 'playing'; 1");
+    const PL = JSON.parse(await p.eval('(' + pillars.toString() + ')()'));
+    console.log('     pillars: ' + JSON.stringify(PL));
+    ok(PL.same && PL.step && PL.dark, `石柱の海: joins found (${PL.joins}; level ${PL.same}, a step between ${PL.step}, by a sinking one ${PL.sink}), the dark ${PL.dark}`);
+    const shelled = (r, top) => r && r.smoke === 1 && !r.lost && r.shells >= 10 && Math.abs(r.y - top) < 0.6;
+    if (PL.sameDrop) ok(shelled(PL.sameDrop, PL.sameTop), `a flare dropped on the join of two pillars lands on the stone, the shells come (${JSON.stringify(PL.sameDrop)}, top ${PL.sameTop})`);
+    if (PL.sameRoll) ok(shelled(PL.sameRoll, PL.sameTop), `one rolled over the join stops on the stone, the shells come (${JSON.stringify(PL.sameRoll)})`);
+    if (PL.stepDrop) ok(PL.stepDrop.smoke === 1 && !PL.stepDrop.lost && PL.stepDrop.shells >= 10 && PL.stepTops.some((t) => Math.abs(PL.stepDrop.y - t) < 0.6), `on the join of two pillars a step apart (${PL.stepTops}): ${JSON.stringify(PL.stepDrop)}`);
+    if (PL.stepRoll) ok(PL.stepRoll.smoke === 1 && !PL.stepRoll.lost && PL.stepRoll.shells >= 10, `rolled over that join: ${JSON.stringify(PL.stepRoll)}`);
+    if (PL.sinkDrop) ok(shelled(PL.sinkDrop, PL.sinkTop), `on the join by a sinking pillar: ${JSON.stringify(PL.sinkDrop)}`);
+    if (PL.dark) ok(PL.dark.lost && !PL.dark.smoke && PL.dark.cd > 100, `one out over the dark is lost as before: the toast, no shells, the cooldown spent (${JSON.stringify(PL.dark)})`);
+    if (PL.brink) ok(PL.brink.lost && !PL.brink.smoke, `one rolled off a pillar's edge into the dark is lost as before (${JSON.stringify(PL.brink)})`);
+    if (PL.gren) ok(PL.gren.y !== null && Math.abs(PL.gren.y - PL.gren.top) < 0.6, `a grenade on the join blows on the stone (at ${PL.gren.y}, top ${PL.gren.top})`);
+
+    // a guardian killed by your fire field while its own fields lie about
+    await p.eval("G.bosses.forArea = () => 'minotaur'; G.bosses.clear(); G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(5, 'boss'); 1");
+    await p.until("G.game.stage === 'boss' && !!G.world.arenaCenter", 30000).catch(() => {});
+    await sleep(500);
+    await p.eval("(() => { const w = G.world, P = G.player; G.ui.clearScreen(); G.game.state = 'playing'; P.pos.set(w.arenaCenter.x, (w.roadFloorY ? 0 : P.pos.y) + 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); return 1; })()");
+    await p.until('!!G.bosses.active && !G.bosses.active.dead', 20000).catch(() => {});
+    await sleep(800);
+    const e0 = (p.errs || []).length;
+    const ZK = JSON.parse(await p.eval('(' + zoneKill.toString() + ')()'));
+    console.log('     zones: ' + JSON.stringify(ZK));
+    ok(!ZK.err && ZK.dead && ZK.n0 === 4 && ZK.hostile === 0 && (p.errs || []).length === e0, `a guardian falls to your fire field with its own fields about: they go with it, no error (${JSON.stringify(ZK)}${(p.errs || []).length > e0 ? ' ' + p.errs.slice(e0, e0 + 2).join(' | ') : ''})`);
     const errs = p.errs || [];
     ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));
   } catch (e) { console.log('crashed', e && e.stack || e); fails++; }

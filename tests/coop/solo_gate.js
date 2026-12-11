@@ -137,18 +137,20 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     check(await p.eval(ms) === JSON.stringify([2, 'low', 0.8, 1.3]), 'the phone again: the buttons\' places and sizes kept, its graphics not set back to medium ' + await p.eval(ms));
     // a phone that played before the first launch chose medium (mobileInit 1, low, a menu factor of the old count): medium once, the menus the same size
     const mzOf = "+getComputedStyle(document.documentElement).getPropertyValue('--mz')";
+    // (the menus' size follows the window's height: js/mobile.js menuZoom - the factor the phone chose is on top of that)
+    const mzBase = "Math.max(0.72, Math.min(1, innerHeight / 520)) * 0.85"; // (MENU_K)
     await p.eval("(() => { const S = G.save.data.settings; S.mobileInit = 1; S.quality = 'low'; S.mMenu = 1.1; G.save.write(); return 1; })()");
     await p.send('Page.navigate', { url: `${ORIGIN}/index.html?mobile=1&hall=1&local=1` });
     await p.until('window.G && G.Coop && G.Lobby.active && window.G_MOBILE === true', 90000);
     await p.booted();
-    const old1 = JSON.parse(await p.eval(`JSON.stringify([G.save.data.settings.mobileInit, G.save.data.settings.quality, ${mzOf}])`));
-    check(old1[0] === 2 && old1[1] === 'med' && Math.abs(old1[2] - 0.72 * 1.1) < 0.005, 'a phone from before: medium once, its menus the size it chose ' + JSON.stringify(old1));
+    const old1 = JSON.parse(await p.eval(`JSON.stringify([G.save.data.settings.mobileInit, G.save.data.settings.quality, ${mzOf}, ${mzBase}])`));
+    check(old1[0] === 2 && old1[1] === 'med' && Math.abs(old1[2] - old1[3] * 1.1) < 0.005, 'a phone from before: medium once, its menus the size it chose ' + JSON.stringify(old1));
     await p.eval("G.save.data.settings.quality = 'low'; G.save.write(); 1");
     await p.send('Page.navigate', { url: `${ORIGIN}/index.html?mobile=1&hall=1&local=1` });
     await p.until('window.G && G.Coop && G.Lobby.active && window.G_MOBILE === true', 90000);
     await p.booted();
-    const old2 = JSON.parse(await p.eval(`JSON.stringify([G.save.data.settings.mobileInit, G.save.data.settings.quality, ${mzOf}])`));
-    check(old2[1] === 'low' && Math.abs(old2[2] - 0.72 * 1.1) < 0.005, 'and not again: low stays low, the menus as they were ' + JSON.stringify(old2));
+    const old2 = JSON.parse(await p.eval(`JSON.stringify([G.save.data.settings.mobileInit, G.save.data.settings.quality, ${mzOf}, ${mzBase}])`));
+    check(old2[1] === 'low' && Math.abs(old2[2] - old2[3] * 1.1) < 0.005, 'and not again: low stays low, the menus as they were ' + JSON.stringify(old2));
   } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `\nGATE FAILED (${fails.length})` : '\nGATE PASSED');
   process.exit(fails.length ? 1 : 0);

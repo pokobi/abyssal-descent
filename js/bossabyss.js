@@ -308,6 +308,7 @@
   // ---------------------------------------------------------------- the look
   const tmpC = new THREE.Color();
   A.DARK = 0.7; // how far its surfaces are sunk (of their colour)
+  A.LUM_MAX = 0.12; // and no lighter than this, all told (a pale robe or bare bone sunk by the share alone stayed pale: the arbiter's robe)
   const glows = (m) => !!m.emissive && Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * (m.emissiveIntensity ?? 1) > 0.3;
   function darken(b) {
     // its own surfaces; one that anything else in the scene also wears is copied for it first, so nothing outside it changes
@@ -321,7 +322,7 @@
       if (mm.blending === THREE.AdditiveBlending || mm.userData.abyDark) continue; // (a glow drawn over it stays a glow; one sunk already, worn by another of a group, not twice)
       mm.userData.abyDark = true;
       if (glows(mm)) { mm.emissiveIntensity = (mm.emissiveIntensity ?? 1) * 1.3; if (mm.color) mm.color.multiplyScalar(0.45); A.stat.lit++; continue; } // (eyes, cores, a lit crown: what lights itself stays lit)
-      if (mm.color) { const c = mm.color, l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; c.lerp(tmpC.setRGB(l, l, l), 0.6).multiplyScalar(A.DARK); c.b *= 1.06; c.r *= 0.97; }
+      if (mm.color) { const c = mm.color, l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; c.lerp(tmpC.setRGB(l, l, l), 0.6).multiplyScalar(A.DARK); const l2 = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; if (l2 > A.LUM_MAX) c.multiplyScalar(A.LUM_MAX / l2); c.b *= 1.06; c.r *= 0.97; }
       if (mm.emissive) mm.emissive.setRGB(0, 0, 0);
       if (mm.roughness !== undefined) mm.roughness = Math.max(0.3, mm.roughness * 0.6);
       A.stat.dark++;
@@ -372,6 +373,10 @@ void main() {
   }
   // the three shells: how far out (of its radius), how sharp the outline, how bright, how much over its front
   A.SHELLS = [{ push: 0.03, pow: 2.6, a: 0.55, base: 0.012, soft: 0.25 }, { push: 0.09, pow: 1.6, a: 0.3, base: 0.004, soft: 1 }, { push: 0.18, pow: 1.3, a: 0.17, base: 0, soft: 1 }];
+  // a small part (a finger, a leg's last joint, a plate: under this share of its radius) wears the first, tight shell only - the wide ones
+  // of the larger parts about it already light the air there (a trio of the most finely made drew some 700 shells: 3 a part)
+  A.SMALL = 0.16;
+  const layersOf = (wr, rr) => (wr < rr * A.SMALL ? A.SHELLS.slice(0, 1) : A.SHELLS);
   // its parts that get a shell: what it is drawn of (not its own glows, nor a speck too small to be seen inside the others' light)
   function shellsOf(b, world) {
     const ab = b.aby, out = [];
@@ -383,7 +388,7 @@ void main() {
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
       const bs = m.geometry.boundingSphere; m.matrixWorld.decompose(sp, tmpQ, ws);
       if (!bs || bs.radius * Math.max(ws.x, ws.y, ws.z) < ab.rr * 0.05) return;
-      for (const L of A.SHELLS) {
+      for (const L of layersOf(bs.radius * Math.max(ws.x, ws.y, ws.z), ab.rr)) {
         const mat = shellMat(); mat.uniforms.uC.value.copy(bs.center); mat.uniforms.uPush.value = L.push * ab.rr; mat.uniforms.uPow.value = L.pow; mat.uniforms.uBase.value = L.base; mat.uniforms.uSoft.value = L.soft;
         mat.uniforms.uFreq.value = 1.6 / ab.rr;
         const sh = new THREE.Mesh(m.geometry, mat);
@@ -496,13 +501,13 @@ void main() {
       q.matrixWorld.decompose(sp, tmpQ, ws);
       if (q.geometry.boundingSphere && q.geometry.boundingSphere.radius * Math.max(ws.x, ws.y, ws.z) >= rr * 0.05) meshes.push(q);
     });
-    for (const q of meshes) for (const L of A.SHELLS) {
+    for (const q of meshes) { q.matrixWorld.decompose(sp, tmpQ, ws); for (const L of layersOf(q.geometry.boundingSphere.radius * Math.max(ws.x, ws.y, ws.z), rr)) {
       const mat = shellMat(), u = mat.uniforms;
       u.uC.value.copy(q.geometry.boundingSphere.center); u.uPush.value = L.push * rr; u.uPow.value = L.pow; u.uBase.value = L.base; u.uSoft.value = L.soft; u.uFreq.value = 1.6 / rr; u.uA.value = L.a;
       const sh = new THREE.Mesh(q.geometry, mat); sh.renderOrder = 56; sh.frustumCulled = false; sh.userData.abyssShell = true;
       sh.onBeforeRender = () => { u.uT.value = performance.now() / 1000; };
       q.add(sh);
-    }
+    } }
     return m;
   };
 

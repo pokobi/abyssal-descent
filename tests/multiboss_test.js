@@ -1,6 +1,6 @@
 'use strict';
 // Guardians in groups (js/multiboss.js, runplan.js R.bossCount / R.bossSetFor), solo:
-//  - how many stand in a hall: extra 5-9 two, extra 10 three, every other difficulty one, the last area one
+//  - how many stand in a hall: extra 5-9 two, extra 10 three, every other difficulty one (extra's last area too: R.MULTI_LAST, its group all deep - bossabyss.js)
 //  - the draw: the same for the same run (seeded), never a guardian met earlier in the run, a same-guardian group about one time in ten
 //  - their health together is one guardian's (each 1/n of its own); a forced pair of the same guardian
 //  - a long fight of three: never two big moves at once
@@ -34,7 +34,7 @@ const PORT = +process.env.COOP_PORT || 9561;
     check(['easy0', 'normal0', 'hard0', 'extra1', 'extra4'].every((k) => cnt[k].every((n) => n === 1)), 'one guardian below extra 5');
     check([5, 6, 7, 8, 9].every((lv) => cnt['extra' + lv][0] === 2 && cnt['extra' + lv][1] === 2 && cnt['extra' + lv][2] === 2), 'extra 5-9: two at once');
     check(cnt.extra10[0] === 3 && cnt.extra10[1] === 3 && cnt.extra10[2] === 3, 'extra 10: three at once');
-    check([5, 9, 10].every((lv) => cnt['extra' + lv][3] === 1), 'the last guardian stands alone');
+    check(cnt.extra1[3] === 1 && cnt.extra5[3] === 2 && cnt.extra9[3] === 2 && cnt.extra10[3] === 3, 'the last area: its group as any hall (extra 1 one, 5-9 two, 10 three)');
 
     // ---------------- the draw ----------------
     const dr = await J(p, `(() => { const R = G.Run, GM = G.game, s0 = GM.seed, cur = R.cur, o = { det: true, rep: 0, same: 0, groups: 0, sizes: {}, lastOne: true, onlyOk: true };
@@ -43,7 +43,7 @@ const PORT = +process.env.COOP_PORT || 9561;
           for (let s = 1; s <= 400; s++) { GM.seed = s * 7919 + lv;
             const a = R.bossSetFor(7), b = R.bossSetFor(14), a2 = R.bossSetFor(7), last = R.bossSetFor(21);
             if (a.join() !== a2.join() || R.bossFor(7) !== a[0]) o.det = false;
-            if (last.length !== 1 || last[0] !== 'sovereign') o.lastOne = false;
+            if (last.length !== (lv >= 10 ? 3 : 2) || last.includes('sovereign')) o.lastOne = false;
             for (const g of [a, b]) { o.sizes[g.length] = (o.sizes[g.length] || 0) + 1; o.groups++; if (new Set(g).size === 1) o.same++; if (g.some((id) => !G.bosses.multiOk(id))) o.onlyOk = false; }
             const ua = new Set(a); if (b.some((id) => ua.has(id))) o.rep++;
           } }
@@ -55,7 +55,7 @@ const PORT = +process.env.COOP_PORT || 9561;
     check(dr.sizes[2] === 800 && dr.sizes[3] === 800, 'groups of two at extra 5, of three at extra 10');
     check(dr.same > 1600 * 0.05 && dr.same < 1600 * 0.16, `about one group in ten is one guardian repeated (${dr.same} of 1600)`);
     check(dr.onlyOk, 'only guardians that can share a hall are drawn into a group');
-    check(dr.lastOne, 'the last area keeps its single guardian');
+    check(dr.lastOne, 'the last area draws its group (never the sovereign)');
 
     // ---------------- health ----------------
     const enter = async (set, n) => {

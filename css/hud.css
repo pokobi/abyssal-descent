@@ -326,3 +326,37 @@ html.m #banner { left: 39%; right: 25%; }
 /* a phone: the tile is one of the row of buttons (mobile.js), square as they are; the count smaller */
 #m-tiles .ab.flask .fl-glass { top: 4%; height: 70%; }
 #m-tiles .ab.flask .cnt { font-size: 10px; bottom: 0; }
+/* ---- the big clock of a survival fight (survclock.js): under the compass, the seconds left large, a heading over them and a bar under
+   them running down; from ten seconds a beat a second, from five a dull red; at the end the words 生き延びた a moment ---- */
+#surv-clock { position: absolute; left: 50%; top: 50px; transform: translateX(-50%); width: 220px; text-align: center; pointer-events: none; z-index: 5;
+  opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; --sc: #e9dcbf; --sg: rgba(201, 164, 92, 0.35); }
+#surv-clock.on { opacity: 1; visibility: visible; transition: opacity .25s; }
+#surv-clock::before { content: ''; position: absolute; left: 6%; right: 6%; top: 4px; bottom: -4px; z-index: -1;
+  background: radial-gradient(ellipse at 50% 55%, rgba(8, 6, 4, 0.62), rgba(8, 6, 4, 0.3) 52%, rgba(8, 6, 4, 0) 72%); }
+#surv-clock .sv-h { font: 700 13px/1 var(--display); letter-spacing: 6px; text-indent: 6px; color: var(--gold); text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+#surv-clock .sv-h::before, #surv-clock .sv-h::after { content: ''; display: inline-block; width: 22px; height: 1px; vertical-align: 4px; margin: 0 8px; background: linear-gradient(90deg, rgba(201, 164, 92, 0), var(--gold)); }
+#surv-clock .sv-h::after { background: linear-gradient(90deg, var(--gold), rgba(201, 164, 92, 0)); }
+#surv-clock .sv-n { height: 64px; margin-top: 2px; }
+#surv-clock .sv-n b { display: inline-block; font: 700 60px/64px var(--display); font-variant-numeric: tabular-nums lining-nums; color: var(--sc);
+  text-shadow: 0 2px 0 #000, 0 0 14px var(--sg), 0 0 3px #000; transition: color .3s; }
+#surv-clock .sv-bar { position: relative; width: 150px; height: 4px; margin: 3px auto 0; background: rgba(10, 8, 6, 0.75); box-shadow: 0 0 0 1px rgba(170, 138, 84, 0.45); }
+#surv-clock .sv-bar i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(90deg, #8a6a34, var(--sc)); }
+#surv-clock .sv-done { display: none; font: 700 32px/64px var(--display); letter-spacing: 6px; text-indent: 6px; color: var(--gold2); text-shadow: 0 2px 0 #000, 0 0 16px rgba(201, 164, 92, 0.5); }
+#surv-clock.warn { --sc: #f1d79b; --sg: rgba(226, 178, 92, 0.55); }
+#surv-clock.urgent { --sc: #d0574a; --sg: rgba(170, 40, 28, 0.75); }
+#surv-clock.urgent .sv-h { color: #c98a6a; }
+#surv-clock.b0 .sv-n b { animation: svBeatA .9s ease-out; }
+#surv-clock.b1 .sv-n b { animation: svBeatB .9s ease-out; }
+#surv-clock.urgent.b0 .sv-n b { animation: svBeatHotA .9s ease-out; }
+#surv-clock.urgent.b1 .sv-n b { animation: svBeatHotB .9s ease-out; }
+@keyframes svBeatA { 0% { transform: scale(1.16); } 100% { transform: scale(1); } }
+@keyframes svBeatB { 0% { transform: scale(1.16); } 100% { transform: scale(1); } }
+@keyframes svBeatHotA { 0% { transform: scale(1.26); } 100% { transform: scale(1); } }
+@keyframes svBeatHotB { 0% { transform: scale(1.26); } 100% { transform: scale(1); } }
+#surv-clock.done .sv-n, #surv-clock.done .sv-bar { display: none; }
+#surv-clock.done .sv-h { visibility: hidden; }
+#surv-clock.done .sv-done { display: block; animation: svDone 1.6s ease-out forwards; }
+@keyframes svDone { 0% { opacity: 0; transform: scale(1.2); letter-spacing: 2px; } 18% { opacity: 1; transform: scale(1); letter-spacing: 6px; } 75% { opacity: 1; } 100% { opacity: 0; } }
+body.inv-open #surv-clock, html.scr-dim #surv-clock { visibility: hidden; }
+/* a phone: under the row of buttons at the top, smaller */
+html.m #surv-clock { top: 54px; zoom: 0.72; }

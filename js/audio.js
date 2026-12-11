@@ -4968,4 +4968,42 @@
     let i = 0; const step = () => { try { if (i >= jobs.length) return; const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; setTimeout(step, 30); } catch (e) { /* written when first played */ } };
     setTimeout(step, 4000);
   }; }
+  // ---------- 生き延びる (survclock.js): the start of a survival fight and its last ten seconds ----------
+  // start: a great iron bar struck twice, low and slow (a bar's modes, not a bell's: ~1, 2.76, 5.4 times the low one), the floor
+  // answering under it and a long dark ring; tick: a heavy clock's catch - a dull knock, a small iron ring and a low thump - the last
+  // three seconds harder and higher. Kept a little over the footsteps, under the shots and the foes.
+  const SURV = {
+    start: ['surv:start', 2, 2.6, (L, R, sr, at) => {
+      for (const [tt, g, f0] of [[0, 1, 62], [0.42, 0.8, 58]]) {
+        lowIn(L, R, at(tt), f0 * 1.4, f0, 0.32, 0.9 * g, sr); knockIn(L, R, at(tt), vr(150, 0.04), 0.9 * g, 0, sr); thudIn(L, R, at(tt), 320, 0.06, 0.8 * g, sr);
+        ringIn(L, R, at(tt + 0.004), [[vr(f0 * 2, 0.02), 0.5, 2.2], [vr(f0 * 5.52, 0.02), 0.3, 1.3], [vr(f0 * 10.8, 0.02), 0.14, 0.7], [vr(f0 * 3.1, 0.02), 0.18, 1.6]], 0.7 * g, 0.15, tt ? 0.12 : -0.12, sr);
+      }
+      slideIn(L, R, at(0.05), 260, 140, 0.9, 0.18, 0, sr);
+    }, 0.42, 3000],
+    tick: ['surv:tick', 3, 0.42, (L, R, sr, at) => {
+      knockIn(L, R, 0, vr(330, 0.05), 0.8, 0, sr); lowIn(L, R, 0, vr(120, 0.05), 80, 0.035, 0.6, sr);
+      ringIn(L, R, at(0.002), [[vr(690, 0.03), 0.4, 0.22], [vr(1610, 0.03), 0.2, 0.12]], 0.35, 0.25, 0, sr);
+    }, 0.12, 4500],
+    hot: ['surv:hot', 3, 0.5, (L, R, sr, at) => {
+      knockIn(L, R, 0, vr(470, 0.05), 1, 0, sr); lowIn(L, R, 0, vr(150, 0.05), 95, 0.045, 0.75, sr); thudIn(L, R, 0, 600, 0.015, 0.5, sr);
+      ringIn(L, R, at(0.002), [[vr(930, 0.03), 0.5, 0.3], [vr(2170, 0.03), 0.28, 0.18], [vr(3500, 0.03), 0.1, 0.1]], 0.5, 0.35, 0, sr);
+    }, 0.19, 6000],
+  };
+  A.surviveStat = { start: 0, tick: 0, hot: 0 }; // (tests: how many of each were asked for)
+  A.survive = function (kind, sec) {
+    const k = kind === 'start' ? 'start' : sec <= 3 ? 'hot' : 'tick';
+    A.surviveStat[k]++;
+    if (!ctx) return;
+    const S = SURV[k];
+    fxPlay(S[0], S[1], S[2], S[3], S[4], null, k === 'start' ? 0.35 : 0.12, k === 'hot' ? vr(1 + (3 - sec) * 0.04, 0.01) : vr(1, 0.02), S[5]);
+  };
+  // (their takes written ahead after the rest of the set, a few ms at a time: A.sndPrep)
+  { const sp0 = A.sndPrep; A.sndPrep = function () {
+    const was = sndPrepped; sp0.apply(this, arguments);
+    if (was || !sndPrepped) return;
+    const jobs = Object.values(SURV).map((S) => [S[0], S[1], S[2], S[3], S[5]]);
+    let i = 0;
+    const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < 4) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) setTimeout(slice, 16); };
+    setTimeout(slice, 2500);
+  }; }
 })();

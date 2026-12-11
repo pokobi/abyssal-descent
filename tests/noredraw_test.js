@@ -190,6 +190,12 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'class branch tab', open: "play(); G.Meta.openClass('assault', () => play()); 1", press: '.mc-tab', pick: "!e.classList.contains('on')", look: T('.mc-tab.on') });
     await run({ name: 'class branch buy', open: '', press: '[data-g]', look: T('.mt-purse b') });
 
+    // ---- the big clock of a survival fight (survclock.js): made once, its number written in place as the seconds go
+    const SURV = "play(); G.enemies.clear(); { const GM = G.game; window.__sv0 = [GM.stage, GM.areaCleared]; GM.stage = 'combat'; GM.areaCleared = false; } { const GM = G.game, r = GM.arng, w = r.weighted; r.weighted = function (a) { if (!(Array.isArray(a) && a.includes('survive'))) return w.apply(r, arguments); r.weighted = w; w.apply(r, arguments); return 'survive'; }; try { GM.setupObjective(6); } finally { r.weighted = w; } GM.objective.t = 5; } 1";
+    await redraw({ name: 'survival clock: the seconds go', open: SURV, root: '#surv-clock', act: 'G.game.objective.t += 1.2; 1', keep: '.sv-n b', look: T('#surv-clock .sv-n b') });
+    await redraw({ name: 'survival clock: into the last ten', open: '', root: '#surv-clock', act: 'G.game.objective.t = G.game.objective.dur - 9.5; 1', keep: '.sv-bar i', look: "document.getElementById('surv-clock').className" });
+    await p.eval('G.game.objective = null; G.enemies.clear(); [G.game.stage, G.game.areaCleared] = window.__sv0; 1');
+
     // ---- the hall's stations
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.game.toLobby(); 1");
     await p.until('G.Lobby && G.Lobby.active && G.game.state === "playing"', 30000).catch(() => {});

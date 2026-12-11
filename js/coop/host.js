@@ -650,12 +650,15 @@
       let text = '', sub = '', prog = null, segs = null;
       try { text = O.text ? O.text() : ''; sub = !O.done && O.sub ? O.sub() : ''; segs = O.segs ? O.segs().map((x) => ({ w: x.w, k: r2(x.k), cur: x.cur ? 1 : 0, ticks: x.ticks || 0 })) : null; prog = O.segs ? null : O.progress ? O.progress() : null; } catch (e) { return null; }
       const al = O.altars ? O.altars.map((a) => [r2(a.p), a.done ? 1 : 0]) : null;
-      return { t: 'o', x: text, s: sub, p: prog, ic: O.icon, sg: segs, al, rs: E.restSet(true) ? 1 : 0 };
+      // (sv: a survival fight's clock, the time run and the time to run - a guest runs it on by its own clock between these, client.js)
+      const sv = O.kind === 'survive' && O.dur > 0 ? [r2(O.t || 0), r2(O.dur)] : undefined;
+      return { t: 'o', x: text, s: sub, p: prog, ic: O.icon, sg: segs, al, rs: E.restSet(true) ? 1 : 0, sv };
     }
     K.objSnap = objSnap;
     function sendObjective() {
       const m = objSnap(); if (!m) return;
-      const key = m.x + '|' + m.s + '|' + (m.p === null ? '' : Math.round(m.p * 50)) + JSON.stringify(m.sg) + JSON.stringify(m.al) + m.rs;
+      // (a survival fight's clock goes with every beat: a guest's runs on from it - client.js survWord)
+      const key = m.x + '|' + m.s + '|' + (m.p === null ? '' : Math.round(m.p * 50)) + JSON.stringify(m.sg) + JSON.stringify(m.al) + m.rs + (m.sv ? '|' + m.sv[0] : '');
       if (key === K._objKey) return;
       K._objKey = key;
       K.send(m);

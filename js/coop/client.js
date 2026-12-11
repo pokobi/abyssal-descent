@@ -47,7 +47,7 @@
     let spawning = false;
     E.spawn = function (def, level, pos, opts) { const e = es.call(E, def, level, pos, opts); if (!spawning) e._stray = true; return e; };
     // (the objective is tamed below, so the game calls this in its place every frame: the ritual's look runs here)
-    G.Tutorial.update = function (dt) { try { guestRitual(dt); } catch (e) { console.error(e); } };
+    G.Tutorial.update = function (dt) { try { guestRitual(dt); guestSurvive(dt); } catch (e) { console.error(e); } };
     const trap = G.Areas.springTrap;
     G.Areas.springTrap = function (it) { K.send({ t: 'trap', p: K.vec(it.pos), i: G.world.interactables.indexOf(it), a: GM.area }); return trap.call(G.Areas, it); };
     // ---------------- what your choice at an event brings into the world (areas.js AR.EVENTS, rooms2.js) ----------------
@@ -432,6 +432,7 @@
     K.handlers.o = function (m) {
       const O = GM.objective; if (!O || O.kind === 'trial') return;
       if (m.rs !== undefined) restAr = m.rs ? GM.area : -1;
+      if (Array.isArray(m.sv) && O.kind === 'survive') survWord(O, m.sv);
       if (GM.bossEngaged) return;
       // (a ritual keeps its own lines and gauge: they are read off the altars, which follow the host's below, every frame)
       if (!(m.al && O.altars)) {
@@ -451,6 +452,30 @@
         });
       }
     };
+    // ---------------- a survival fight's clock, seen from here ----------------
+    // The host keeps it (game.js: O.t runs to O.dur, then the area clears; host.js objSnap sv, a word each beat of 0.4 s). Its word comes
+    // half the way's time late (the host's last measured round trip). Between words the host's clock is carried on from its last word by
+    // the wall's clock at the pace the host's has been going (its game time can go slower than the wall's when its frames come slowly),
+    // and no further than 1.5 s past the word (a host that has stopped - paused, its page put away - holds the clock here too). That is
+    // the clock shown (survclock.js, with its ticks) - not this page's own game time, which runs slow while its frames do (a page just
+    // come in) - only never set back by a little (a word a hair behind what is shown: it waits for the host's to catch up, the seconds do
+    // not jump back and forth). Only the host's word of the clear ends it.
+    function survWord(O, sv) {
+      const dur = +sv[1], hp = K.players.get(0), t = +sv[0] + ((hp && hp.rtt) || 0) / 2000, now = performance.now();
+      if (!(dur > 0) || !isFinite(t)) return;
+      const w = O._svW;
+      if (w && now - w.at > 150) { const r = (t - w.t) / ((now - w.at) / 1000); w.rate = r >= 0 && r < 2 ? U.clamp(w.rate * 0.5 + r * 0.5, 0.2, 1.25) : w.rate; }
+      O._svW = { t, at: now, rate: w ? w.rate : 1 };
+      O.dur = dur;
+      if (!w || Math.abs(O.t - t) > 0.6) O.t = t;
+      O.t = Math.min(O.t, O.dur);
+    }
+    function guestSurvive(dt) {
+      const O = GM.objective, w = O && O._svW;
+      if (!w || O.kind !== 'survive' || GM.areaCleared || !['combat', 'elite', 'cursed', 'vault'].includes(GM.stage)) return;
+      const want = Math.min(O.dur, w.t + w.rate * Math.min(1.5, (performance.now() - w.at) / 1000));
+      if (want >= O.t || O.t - want > 0.3) O.t = U.clamp(want, 0, O.dur);
+    }
     // ---------------- the ritual, seen from here ----------------
     // The host keeps the count (a circle fills while anyone stands in it, host.js helpAltars). Here the circles, the centre ring with the time
     // left, the chanting and the sparks run every frame as in solo (game.js updateObjective), carried toward the host's gauge: its last word

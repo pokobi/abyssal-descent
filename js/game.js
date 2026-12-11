@@ -1257,7 +1257,7 @@
     } else if (pick === 'survive') {
       O.title = '生存'; O.icon = '⏳'; O.dur = 30 + Math.min(15, n * 0.8); O.t = 0;
       O.text = () => `生き延びろ — 残り <b>${Math.ceil(Math.max(0, O.dur - O.t))}</b> 秒`;
-      O.sub = () => `${wavePips()} 敵は倒さなくてもよい・魔物が絶え間なく湧き続ける`;
+      O.sub = () => `${wavePips()} 時間まで耐えろ・敵は倒さなくてもよい`;
       O.progress = () => Math.min(1, O.t / O.dur);
     } else if (pick === 'hunt') {
       O.title = variant === 'elite' ? '精鋭狩り' : '狩猟'; O.icon = variant === 'elite' ? '👑' : '🎯';
@@ -1380,6 +1380,9 @@
   GM.waveCue = function (kind, wave, count) {
     if (kind === 'ritual') { if (wave > 1) { G.ui.feed('🕯️ 儀式に呼応し、魔物が這い出た', 'big'); G.ui.banner('増援', '— 儀式に呼応し、魔物が這い出る —'); } }
     else if (count > 1) { G.ui.feed(`⚔️ WAVE ${wave}/${count}`, 'big'); if (wave > 1) G.ui.banner(`WAVE ${wave} / ${count}`, wave === count ? '— 最終WAVE —' : '— 増援が現れた —'); }
+    // (a survival fight begins with a heading and a cue of its own: its clock, not its foes, ends it - survclock.js)
+    const O = GM.objective;
+    if (kind === 'survive' && wave === 1 && G.SurvClock && O && O.dur > 0) { G.SurvClock.start(O.dur); return; }
     G.sfx.bell && G.sfx.bell();
   };
   GM.targetCue = function (champion, name) { G.ui.toast(`${champion ? '👑' : '🎯'} 標的出現: ${name}`, 'warn'); };
@@ -3258,6 +3261,7 @@
     G.Depth.update(gdt);
     G.PStatus.update(gdt);
     G.HudX.update(gdt);
+    if (G.SurvClock) G.SurvClock.update(gdt); // (the big clock of a survival fight)
     G.HpGuide.update(gdt);
     G.Rift.update(gdt);
     if (G.SkillStone) G.SkillStone.tick(gdt); // (skill stones, foes' skills, the shrine of trial: skillstone.js, foeskill.js, shrine.js)

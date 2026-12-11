@@ -1853,7 +1853,8 @@
       if (vis(bb)) setTop(bb, bTop / zz(bb));
     }
     if (vis(bb)) top0 = Math.max(top0, bTop + lcH.get(bb) * zz(bb) + (m ? 10 : 20));
-    for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud']) { const t = document.getElementById(id); if (t) { lcWatch(t); if ((lcH.get(t) || 0) > 0) top0 = Math.max(top0, (m ? 64 : 86) + lcH.get(t) + 10); } }
+    // (the survival clock, survclock.js, is kept hidden between its fights: only while it is up)
+    for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud', 'surv-clock']) { const t = document.getElementById(id); if (t && (id !== 'surv-clock' || t.classList.contains('on'))) { lcWatch(t); if ((lcH.get(t) || 0) > 0) top0 = Math.max(top0, (m ? 64 : 86) + lcH.get(t) + 10); } }
     // the great card
     const aa = document.getElementById('anom-alert');
     if (lcAA && lcAA !== aa) { if (lcRO) lcRO.unobserve(lcAA); lcAA._lcRO = false; lcAA = null; }

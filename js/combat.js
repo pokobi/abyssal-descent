@@ -465,7 +465,7 @@
     if (crit && src === 'melee' && info.critSlash && e.alive && !info.proc) C.damageEnemy(e, amount * info.critSlash, { src: 'melee', proc: true, noBuffs: true, noMarker: true, pos: info.pos });
     if (src === 'skill' && !info.proc && !info.noTech && dealt + shieldDealt > 0) C.techOnHit(e, dealt + shieldDealt, info);
     { const skId = info.sk || ((src === 'skill' || src === 'explosion') && C.curSk); if (skId && !info.noSkOn && dealt + shieldDealt > 0 && C.skOnHit) C.skOnHit(e, dealt + shieldDealt, skId, info); }
-    if (G.game.run && !e.ally && !info.ally) G.game.run.dmgDealt = (G.game.run.dmgDealt || 0) + dealt + shieldDealt; // the run's total damage (result screen)
+    if (G.game.run && !e.ally && !info.ally && info.remote === undefined) G.game.run.dmgDealt = (G.game.run.dmgDealt || 0) + dealt + shieldDealt; // the run's total damage (result screen; a friend's blow taken here - info.remote - is counted on that friend's own screen)
     return dealt + shieldDealt;
   };
   C.killEnemy = function (e, info, overkill) {

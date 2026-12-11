@@ -468,6 +468,41 @@
       return k;
     };
     C.status = function (e) { if (e && e._dotBy) e._dotBy = 0; return st0.apply(C, arguments); };
+    // ---------------- whose damage it was (the run's 与ダメ, run.dmgDealt) ----------------
+    // A guest's own blows are counted on its own screen (client.js C.damageEnemy); the host takes them in as info.remote and does not count them
+    // (combat.js). What a guest set going that is worked out here - its burning, poison and 漏電 ticking (e._dotBy: who put the statuses on last;
+    // the host's own status takes it back, C.status above), a foe it threw into a wall (爆圧, info.slamHit) - is put down to that guest here
+    // and told to it ('dcr', twice a second), where it is added to its own count. Nothing about the damage itself changes.
+    const owed = new Map(); // guest id -> damage not yet told
+    K.owe = function (id, d) { if (id && d > 0) owed.set(id, (owed.get(id) || 0) + d); };
+    K.flushOwed = function () {
+      for (const [id, d] of owed) {
+        const rp = K.players.get(id);
+        if (rp) K.send({ t: 'dcr', a: Math.round(d * 100) / 100 }, id);
+        else { const o = GM.run && (GM.run._gone || []).find((g) => g.i === id); if (o && o.s) o.s.d = (+o.s.d || 0) + Math.round(d); } // (gone on the way: onto its line as last heard)
+      }
+      owed.clear();
+    };
+    let dotBy = 0, dotE = null; // (while a foe's statuses tick for a guest: that guest and that foe)
+    const us0 = C.updateStatus;
+    C.updateStatus = function (e, dt) {
+      const by = K.live && K.role === 'host' && e && e._dotBy;
+      if (!by) return us0.call(C, e, dt);
+      const b0 = dotBy, e0 = dotE; dotBy = by; dotE = e;
+      try { return us0.call(C, e, dt); } finally { dotBy = b0; dotE = e0; }
+    };
+    const dmo = C.damageEnemy;
+    C.damageEnemy = function (e, amount, info) {
+      if (info && info.slamHit && info.remote !== undefined) { const r = dmo.call(C, e, amount, info); if (r > 0 && e && !e.ally) K.owe(info.remote, r); return r; }
+      if (!dotBy || e !== dotE || !info || (info.src !== 'dot' && info.src !== 'react') || info.remote !== undefined || info.ally) return dmo.call(C, e, amount, info);
+      // the tick itself (what it sets off in turn - a kill's boons and the like - stays the host's)
+      const by = dotBy; dotBy = 0;
+      let r = 0;
+      try { r = dmo.call(C, e, amount, info); } finally { dotBy = by; }
+      if (r > 0 && !e.ally && GM.run) { GM.run.dmgDealt = (GM.run.dmgDealt || 0) - r; K.owe(by, r); }
+      return r;
+    };
+    let owT = 0;
     // a status a guest's reaction stopped (element.js): stopped here too, where it ticks
     K.handlers.xs = function (m) { for (const [id, el] of m.a) { const e = find(id); if (e && e.alive) G.Elem.stopStatus(e, el); } };
     // the element a guest left on a foe, or spent in a reaction (element.js): taken as it is
@@ -533,6 +568,7 @@
       sendEnrage(dt);
       if (GM.areaCleared && !K._cleared) { K._cleared = true; K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }); }
       if (GM.bossEngaged && !K._engaged) { K._engaged = true; K.send({ t: 'engage' }); }
+      owT -= dt; if (owT <= 0) { owT = 0.5; K.flushOwed(); }
     };
     // one foe as a newcomer is told of it
     // (17: the skill it uses, foeskill.js; 18: a foe of the shrine of trial, shrine.js)

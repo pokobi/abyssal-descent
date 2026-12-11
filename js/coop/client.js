@@ -345,6 +345,8 @@
       if (e.hp <= 0 && e.alive) e.hp = 1;
       return r;
     };
+    // what of the damage the host worked out was yours (your burning and poison ticking there, a foe you threw into a wall): host.js K.owe
+    K.handlers.dcr = function (m, from) { if (from === 0 && K.live && GM.run && !GM.run.lobby && m.a > 0) GM.run.dmgDealt = (GM.run.dmgDealt || 0) + m.a; };
     function pushHit(e, dh, ds, kn, hs, nl) { const a = [e._nid, r2(Math.max(0, dh)), r2(Math.max(0, ds)), kn || 0, hs || 0]; if (nl) a.push(nl); hits.push(a); }
     // the host's count of the nails in a foe (or in a guardian's parts), unless you have just put one in yourself and its word has not caught up
     K.applyNails = function (e, n) { if (!e || !e.st || e._nlT > performance.now() - 600) return; e.st.nails = n | 0; e.st.nailT = n ? 8 : 0; };

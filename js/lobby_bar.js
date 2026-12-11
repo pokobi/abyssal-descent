@@ -124,6 +124,18 @@
   html.m #lbar .lb-i.press .lb-ic{background:radial-gradient(circle at 50% 40%,rgba(120,100,64,.62),rgba(30,24,16,.7) 70%);transform:scale(.93)}
   html.m #lbar .lb-k, html.m #lbar .lb-alt{display:none}
   html.m #lbar .lb-n{opacity:.88;margin-top:2px;font-size:var(--lbf,9px)}
+  /* the class worn, at the top left in the hall (between the place's name and the task): its drawing and name on the HUD's dark band,
+     edged at the left in the class's colour */
+  #hall-cls{display:none;align-items:center;gap:9px;width:max-content;max-width:100%;box-sizing:border-box;margin-top:9px;padding:5px 16px 6px 11px;pointer-events:none;
+    font-family:var(--serif);border-left:3px solid var(--cc,#c9a45c);border-radius:2px;
+    background:linear-gradient(90deg,rgba(201,164,92,0),rgba(214,178,106,.5) 18%,rgba(214,178,106,.5) 82%,rgba(201,164,92,0)) 0 0/100% 1px no-repeat,
+      linear-gradient(90deg,rgba(201,164,92,0),rgba(214,178,106,.32) 18%,rgba(214,178,106,.32) 82%,rgba(201,164,92,0)) 0 100%/100% 1px no-repeat,
+      linear-gradient(90deg,color-mix(in srgb,var(--cc,#c9a45c) 16%,rgba(18,15,12,.86)),rgba(10,9,7,.8) 62%,rgba(10,9,7,.64));box-shadow:0 3px 14px rgba(0,0,0,.5)}
+  #hall-cls.on{display:flex}
+  #hall-cls .hc-ic{display:grid;place-items:center;width:24px;height:24px;font-size:20px;line-height:1;filter:drop-shadow(0 1px 1px #000)}
+  #hall-cls .hc-ic svg{width:24px;height:24px}
+  #hall-cls .hc-k{font-size:12px;letter-spacing:.18em;color:#a99c80}
+  #hall-cls .hc-n{font-size:18px;font-weight:700;letter-spacing:.1em;color:color-mix(in srgb,var(--cc,#c9a45c) 45%,#f2e4c2);text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.6)}
   `;
   const st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
 
@@ -137,6 +149,22 @@
     if (G.ui && G.ui.put) G.ui.put(bar, h); else bar.innerHTML = h; // (in place: a sign that stays is the same node)
   }
   build();
+
+  // ---------------- the class worn, on the HUD in the hall ----------------
+  // At the top left, under the place's name, over the task: the class's drawing, クラス, its name - changed as the class is (the bench,
+  // a shared game's own class); in a run it is not there. Drawn again only when the class changes
+  const cls = doc.createElement('div'); cls.id = 'hall-cls';
+  { const tl = doc.getElementById('hud-tl'), ob = doc.getElementById('objective'); (tl || bar.parentNode).insertBefore(cls, ob && ob.parentNode === tl ? ob : null); }
+  let clsSig = '';
+  function clsShow(on) {
+    const c = on && G.Classes && G.player ? G.Classes.of(G.player.cls) : null, s = c ? c.id : '';
+    if (s !== clsSig) {
+      clsSig = s;
+      if (c) { cls.style.setProperty('--cc', c.col); G.ui.put(cls, `<span class="hc-ic">${c.icon}</span><span class="hc-k">クラス</span><b class="hc-n">${G.U.esc(c.name)}</b>`); }
+    }
+    if (cls.classList.contains('on') !== !!c) cls.classList.toggle('on', !!c);
+  }
+  L.clsHud = { el: cls, show: clsShow };
 
   // ---------------- using one ----------------
   // the hall in play, standing (not going down the shaft, not the training, not the title)
@@ -191,6 +219,7 @@
     // a run: only while Alt is held (a phone has its own bag and pause buttons)
     const run = !hall && alt && !phone() && inRun() && hudOn;
     const on = hall || run;
+    clsShow(inHall() && hudOn);
     if (on) build();
     bar.classList.toggle('on', on);
     bar.classList.toggle('alt', alt);
@@ -205,7 +234,7 @@
   // layout editor (mobile.js), the block as one; not set, the row goes along the top, from the phone's buttons at the top right leftwards
   // as far as the HUD's top left (the area's name and the task) lets it; what does not fit there goes on a second line under the phone's
   // buttons, left of the weapon panel - away from the middle of the view either way.
-  const LEFTS = '#area-title, #area-sub, #objective, #guide, #guide-note';
+  const LEFTS = '#area-title, #area-sub, #hall-cls, #objective, #guide, #guide-note';
   let lastAuto = null;
   const rects = (sel) => [...doc.querySelectorAll(sel)].map((el) => { if (!el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; }).filter(Boolean);
   const mine = () => { const S = G.save && G.save.data && G.save.data.settings, o = S && S.mLayout && S.mLayout.i_lb; return o || {}; };

@@ -242,6 +242,21 @@ const KEY = 'abyssal_descent_save_v1';
     const orow = await J(p, "const k = [...document.querySelectorAll('.mc-kinds')].find((e) => /照準器/.test(e.querySelector('.mc-lab').textContent)); if (!k) return null; return { n: k.querySelectorAll('.mc-chip').length, no: [...k.querySelectorAll('.mc-chip')].filter((c) => /今の銃には付かない/.test(c.textContent)).map((c) => c.querySelector('.mc-pc b').textContent), on: (k.querySelector('.mc-chip.on .mc-pc b') || {}).textContent };");
     check(orow && orow.n === 6 && orow.no.length === 2 && orow.no.every((t) => /スコープ/.test(t)), `blade's sight row: ${orow && orow.n} chips, the scopes marked as not fitting (${orow && orow.no.join(', ')}), chosen: ${orow && orow.on}`);
     await p.eval("document.querySelector('#mc-back').click(); 1"); await sleep(200);
+    // ---- 戻る (and Esc) from a class's branch: one step to the station's first screen, however it was reached - never into another
+    // class's branch (the branch's 功績の台 button used to open the table over the branch, and 戻る from it walked back into that class)
+    const at = "(() => { const s = document.querySelector('#screens'); if (s.querySelector('.mc-wrap')) { const t = s.querySelector('.mc-tab.on'); return 'class:' + (t ? t.dataset.tab : '?'); } return s.querySelector('.mt-wrap') ? 'table' : s.querySelector('.cls-wrap') ? 'select' : 'closed'; })()";
+    const tap = async (sel) => { const ok = await p.eval(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return false; b.click(); return true; })()`); await sleep(220); return ok ? await p.eval(at) : 'no ' + sel; };
+    const escK = async () => { await p.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); 1"); await sleep(220); return p.eval(at); };
+    const openSt = async (id) => { await p.eval(`G.ui.clearScreen(); G.game.state = 'playing'; G.Lobby.open('${id}'); 1`); await sleep(300); return p.eval(at); };
+    const w1 = [await openSt('merit'), await tap('.mt-clsb[data-c="heavy"]'), await tap('.mc-tab[data-tab="sniper"]'), await tap('.mc-tab[data-tab="mage"]'), await tap('#mc-back'), await tap('#mt-back')];
+    check(w1.join() === 'table,class:heavy,class:sniper,class:mage,table,closed', `the table: a branch, its class changed twice, 戻る - the table; 閉じる - closed (${w1.join(' > ')})`);
+    const w2 = [await openSt('merit'), await tap('.mt-clsb[data-c="heavy"]'), await tap('#mc-table'), await tap('.mt-clsb[data-c="blade"]'), await escK(), await escK()];
+    check(w2.join() === 'table,class:heavy,table,class:blade,table,closed', `the table, a branch, its 功績の台 button, another branch, Esc twice: the table, then closed - not the first branch (${w2.join(' > ')})`);
+    const w3 = [await openSt('armory'), await tap('[data-hstab="tree"]'), await tap('.mc-tab[data-tab="heavy"]'), await tap('.mc-tab[data-tab="mage"]'), await tap('#mc-back')];
+    check(w3[0] === 'select' && w3[3] === 'class:mage' && w3[4] === 'closed', `the bench: its branches' tab, the class changed twice, 閉じる - closed (${w3.join(' > ')})`);
+    const w4 = [await openSt('armory'), await tap('[data-hstab="tree"]'), await tap('#mc-table'), await p.eval("(document.querySelector('#mt-back') || {}).textContent || ''"), await tap('.mt-clsb[data-c="blade"]'), await tap('#mc-back'), await escK()];
+    check(w4[2] === 'table' && /閉じる/.test(w4[3]) && w4[4] === 'class:blade' && w4[5] === 'table' && w4[6] === 'closed', `the bench's branch, its 功績の台 button: the table (its button ${w4[3].trim()}), a branch, 戻る - the table, Esc - closed (${w4.join(' > ')})`);
+    await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     await sleep(200);
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }

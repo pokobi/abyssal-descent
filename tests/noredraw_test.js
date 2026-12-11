@@ -201,6 +201,9 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'firing range power', open: "play(); G.Lobby.open('range'); 1", press: '[data-pow]', pick: "!e.classList.contains('on')", look: T('.hs-opt.on') });
     await run({ name: 'guide list page', open: "play(); G.Lobby.open('training'); 1", press: '[data-a=list]', look: T('h2'), gone: true });
     await run({ name: 'guide a page of the list', open: '', press: '[data-a=i1]', look: T('.gd-list li'), gone: true });
+    // the class worn, on the hall's HUD (lobby_bar.js): another class put on - the same plate, its name changed in place
+    await redraw({ name: 'the hall HUD: the class worn changed', open: "G.ui.clearScreen(); play(); G.Lobby.setClass('soldier'); 1", root: '#hall-cls', act: "G.Lobby.setClass('mage'); 1", keep: '.hc-n', look: T('#hall-cls .hc-n') });
+    await p.eval("G.Lobby.setClass('soldier'); 1");
     await redraw({ name: 'friends drawn again', open: "play(); G.Coop.Friends.open(); 1", act: 'G.Coop.Friends.open(); 1', keep: '#fr-back' });
     await redraw({ name: 'friends list from the net', open: '', act: "G.Coop.Friends.repaint(); 1", keep: '#fr-body' });
     // a friend's own page (friends.js plate): opened from its card and left by 戻る in the same frame; its record drawn again in place

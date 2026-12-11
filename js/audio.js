@@ -2181,7 +2181,7 @@
   }
   // each sound's level (so that it stands as loud against the rest as the old one did)
   const BV = { hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
-    timeIn: 0.7, timeOut: 0.335, timeTick: 0.16, tick: 0.215, duel: 0.33 };
+    timeIn: 0.7, timeOut: 0.335, timeTick: 0.16, tick: 0.215, duel: 0.33, liftTk: 0.1, liftFull: 0.22, liftBack: 0.12 };
   // (a landing's level by what is underfoot and how far it fell: light, middling, heavy)
   const LANDG = { stone: [0.75, 0.85, 0.85], wood: [0.98, 0.93, 0.78], grass: [0.74, 0.76, 0.74], ice: [0.8, 0.9, 0.85], metal: [1, 1.3, 1.15] };
   const SN = {
@@ -2286,6 +2286,36 @@
         for (const tt of mine ? [0, 0.11] : [0]) { knockIn(L, R, at(tt), vr(mine ? 420 : 340, 0.04), 0.9, 0, sr); ringIn(L, R, at(tt), [[vr(mine ? 980 : 800, 0.02), 0.5, 0.3], [vr(mine ? 2260 : 1840, 0.02), 0.35, 0.22], [vr(mine ? 3800 : 3100, 0.02), 0.12, 0.12]], 0.7, 0.6, 0, sr); }
       }, BV.duel, null, 0.2, undefined, 6000);
     },
+    // the hall's lift counting down to leave (lobby.js liftTick): its winch taking up the chain one notch at a time - the pawl dropping
+    // over a tooth of the drum, the drum's low groan, the chain shaking against its guides - each notch a little higher than the last
+    // (i: 1..7); full, the brake's catch dropping home with a heavy clank and the chain ringing on; stepped off part-way, the pawl
+    // lifted and the drum running back, its ticks quickening and falling, settling with a dull knock
+    liftTick(i) {
+      i = Math.max(1, Math.min(7, i | 0));
+      fxPlay('liftTk' + i, 2, 0.32, (L, R, sr, at) => {
+        const f = 150 + i * 22;
+        lowIn(L, R, 0, vr(f * 0.5, 0.04), f * 0.36, 0.05, 0.5, sr); knockIn(L, R, 0, vr(f * 1.4, 0.05), 0.85, 0, sr);
+        ringIn(L, R, 0, [[vr(f * 3.2, 0.03), 0.35, 0.09], [vr(f * 5.9, 0.03), 0.18, 0.06]], 0.45, 0.3, 0, sr);
+        slideIn(L, R, at(0.01), 260 + i * 30, 180 + i * 25, 0.16, 0.25, 0, sr);
+        for (let k = 0; k < 3; k++) ringIn(L, R, at(0.02 + Math.random() * 0.08), [[vr(2600, 0.25), 0.3, 0.03]], 0.06, 0.4, Math.random() * 0.8 - 0.4, sr);
+      }, BV.liftTk * (0.85 + i * 0.03), null, 0.2, undefined, 4500);
+    },
+    liftFull() {
+      fxPlay('liftFull', 2, 1.0, (L, R, sr, at) => {
+        lowIn(L, R, 0, vr(95, 0.05), 46, 0.09, 1, sr); thudIn(L, R, 0, 600, 0.03, 0.9, sr); knockIn(L, R, 0, vr(240, 0.05), 1, 0, sr);
+        ringIn(L, R, at(0.004), [[vr(330, 0.03), 0.5, 0.55], [vr(790, 0.03), 0.35, 0.4], [vr(1480, 0.03), 0.18, 0.25], [vr(2350, 0.03), 0.08, 0.15]], 0.75, 0.3, 0, sr);
+        knockIn(L, R, at(0.07), vr(380, 0.05), 0.45, 0, sr);
+        for (let k = 0; k < 7; k++) ringIn(L, R, at(0.03 + Math.random() * 0.22), [[vr(2400, 0.3), 0.3, 0.04]], 0.08, 0.4, Math.random() * 1.2 - 0.6, sr);
+      }, BV.liftFull, null, 0.3, undefined, 4500);
+    },
+    liftBack() {
+      fxPlay('liftBack', 2, 0.6, (L, R, sr, at) => {
+        let tt = 0, dt = 0.07;
+        for (let k = 0; k < 7; k++) { const f = 300 - k * 24; knockIn(L, R, at(tt), vr(f, 0.05), 0.55 - k * 0.04, 0, sr); ringIn(L, R, at(tt), [[vr(f * 3.2, 0.03), 0.25, 0.05]], 0.25, 0.3, 0, sr); tt += dt; dt *= 0.82; }
+        slideIn(L, R, 0, 520, 220, tt + 0.04, 0.3, 0, sr);
+        lowIn(L, R, at(tt + 0.03), vr(80, 0.05), 50, 0.05, 0.55, sr); knockIn(L, R, at(tt + 0.03), vr(160, 0.05), 0.6, 0, sr);
+      }, BV.liftBack, null, 0.2, undefined, 4000);
+    },
   };
   A.hurt = function (amount) {
     if (!ctx || smp('hurt', null, Math.min(1, 0.4 + amount / 40), 1, 0.1)) return;
@@ -2310,6 +2340,11 @@
     if (NEW()) { SN.rush(); return; }
     const t = ctx.currentTime, out = dest(null, 0.2); out.gain.value = 0.4;
     tn({ t, f0: 520, f1: 780, d: 0.12, g: 0.06, to: out }); tn({ t: t + 0.1, f0: 780, f1: 1170, d: 0.2, g: 0.07, to: out });
+  };
+  // the hall's lift counting down (lobby.js): kind 'tick' (i: the notch, 1..7), 'full' (the count done), 'back' (stepped off part-way)
+  A.lift = function (kind, i) {
+    if (!ctx) return;
+    if (kind === 'tick') SN.liftTick(i); else if (kind === 'full') SN.liftFull(); else if (kind === 'back') SN.liftBack();
   };
   A.heal = function () {
     if (!ctx || smp('heal', null, 0.5, 1, 0.4)) return;
@@ -4255,6 +4290,8 @@
     for (const k of [0, 1, 2, 3, 4]) asks.push(() => SN.focus(k));
     for (const l of [0, 1, 2]) asks.push(() => SN.tick(l, 5));
     asks.push(() => SN.duelTurn(true), () => SN.duelTurn(false), () => SN.drink());
+    for (let i = 1; i <= 7; i++) asks.push(() => SN.liftTick(i));
+    asks.push(() => SN.liftFull(), () => SN.liftBack());
     priming = new Map();
     try { for (const a of asks) { try { a(); } catch (e) { /* written when first played */ } } } finally { const m = priming; priming = null; A._sndJobs = [...m.values()]; }
     // (first, the guns' own shared ones: open ground's answer to a shot (tails, 3) and the brass case landing (cases, 4) - the first

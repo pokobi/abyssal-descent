@@ -440,7 +440,9 @@
       <div class="mt-sec">${W.common}</div><div class="mt-grid">${M.COMMON.map(card).join('')}</div>
       <div class="mt-sec">${W.cls}</div><div class="mt-clss">${CLS().LIST.map(clsRow).join('')}</div>
       <div class="mt-foot"><button class="btn small" id="mt-all">${W.refundAll}</button><button class="btn" id="mt-back">↩ ${HU ? HU.leaveWord(back) : W.back}</button></div></div>`, 'dim mt-screen');
-    const again = () => M.openTable(back);
+    // (marked as the table: a class's branch opened from here goes back to it in one step, and its 功績の台 button is that same step -
+    // the table is never opened again over a branch, so that 戻る never walks back through screens stacked one on another)
+    const again = () => M.openTable(back); again.mtTable = back;
     s.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { if (M.buy({ common: b.dataset.buy })) sfx('buy'); again(); }; });
     s.querySelectorAll('[data-ref]').forEach((b) => { b.onclick = () => { if (M.refund({ common: b.dataset.ref })) sfx('click'); again(); }; });
     s.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { sfx('click'); M.openClass(b.dataset.c, again); }; });
@@ -457,7 +459,7 @@
   // the class's branch and the choice of its starting kit. o.tabs: shown as the hall's bench's second tab (js/hallui.js H.benchTabs) -
   // the bench's heading and tabs where the class's own heading was
   M.openClass = function (cls, back, o) {
-    back = back || (() => M.openTable());
+    if (!back) { back = () => M.openTable(); back.mtTable = null; }
     o = o || {};
     const UI = G.ui, CLx = CLS(), c = CLx.of(cls), m = M.data(), s0 = m.cls[c.id] || {}, own = s0.k || {}, kit = M.kitOf(c.id), list = M.kindList(c.id);
     const gun = (id) => G.WEAPON_BY_ID[id], mel = (id) => G.MELEE_BY_ID[id], skd = (id) => G.SKILL_BY_ID[id];
@@ -532,7 +534,9 @@
     s.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (b.dataset.tab === c.id) return; sfx('click'); M.openClass(b.dataset.tab, back, o); }; });
     if (TB) TB.wire(s, 'tree', () => c.id);
     s.querySelector('#mc-all').onclick = () => { sfx('click'); UI.choice(`${c.name}の強化を払い戻す？`, `このクラスで買った物をすべて払い戻します。${W.pt}は全額戻ります。`, [{ icon: '↺', label: '払い戻す', onPick: () => { M.refundAll(c.id); sfx('click'); again(); } }, { icon: '↩', label: 'やめる', onPick: again }], again); };
-    s.querySelector('#mc-table').onclick = () => { sfx('click'); M.openTable(again); };
+    // the table: the one this branch was opened from (its own way out kept), or - opened from elsewhere (the bench) - the table with
+    // this branch's way out as its own: 戻る from it leaves as the branch would have, never back into this class's branch
+    s.querySelector('#mc-table').onclick = () => { sfx('click'); if ('mtTable' in back) back(); else M.openTable(back); };
     const bk = () => { sfx('back'); back(); };
     s.querySelector('#mc-back').onclick = bk; keyBack(s, bk);
     // (the lobby's armoury re-dresses the player on a change: told here)

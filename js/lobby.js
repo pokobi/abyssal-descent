@@ -559,11 +559,15 @@
     s.hallDiff = { id: G.Run.cur.id, lv: G.Run.cur.lv }; if (!L.hooks.descend) s.hallSlot = 0; G.save.write();
     resumeN = 0; resumeD = null; if (L.active) drawSign(G.world);
   };
-  const lift = { on: false, t: 0, going: false, hold: false, msg: '' };
+  const lift = { on: false, t: 0, going: false, hold: false, msg: '', notch: 0 };
   const onLift = () => {
     const p = P().pos, lf = LA.lift, x = p.x - O.x, z = p.z - O.z;
     return Math.abs(x - lf.x) < lf.w / 2 - 0.2 && z > lf.z - lf.d / 2 + 0.2 && z < LA.hall.z0 - LA.wall - 0.1 && p.y < 1.2;
   };
+  // the count heard as the winch taking up its chain (audio.js A.lift): a notch each eighth of the way after the first, a little higher
+  // each time; full, the brake's catch; the count let go part-way (stepped off, or - in a shared game - waiting on the others again), the
+  // drum running back. lift.notch: the last notch heard (0: none)
+  const liftSnd = (kind, i) => { if (G.sfx.lift) G.sfx.lift(kind, i); };
   function liftTick(dt) {
     const on = onLift();
     if (on !== lift.on) { lift.on = on; lift.t = 0; lift.hold = false; if (L.hooks.onBoard) L.hooks.onBoard(on); if (on) G.sfx.ui('click'); }
@@ -573,10 +577,13 @@
       if (ok === true) {
         lift.t += dt; k = Math.min(1, lift.t / LIFT_T);
         G.ui.holdRing(k, null, { center: Math.max(0, LIFT_T - lift.t).toFixed(1), label: resumeN ? `続きから降下まで — ${resumeText()}` : `降下まで — ${G.Run.label()}` });
-        if (lift.t >= LIFT_T) L.descend();
+        const n = Math.min(7, Math.floor(k * 8));
+        if (n > lift.notch && lift.t < LIFT_T) { lift.notch = n; liftSnd('tick', n); }
+        if (lift.t >= LIFT_T) { lift.notch = 0; liftSnd('full'); L.descend(); }
       } else { lift.t = 0; G.ui.holdRing(0, null, { center: '…', label: typeof ok === 'string' ? ok : '出発を待っている' }); }
     } else if (on && lift.hold) G.ui.holdRing(0, null, { center: '↩', label: '一度降りると、また数える' });
-    if (lift.going) k = 1;
+    if (lift.notch && !lift.going && lift.t === 0) { lift.notch = 0; liftSnd('back'); }
+    if (lift.going) { k = 1; lift.notch = 0; }
     const r = G.world.lobbyRefs.ring; if (r) { const n = r.geometry.index ? r.geometry.index.count : 0; r.geometry.setDrawRange(0, Math.floor(n * k / 6) * 6); }
   }
   // leave now (the lift's count ran out; also what a shared game's "all go down" may call)
@@ -896,7 +903,7 @@
     G.ui.showHud(true); G.ui.bossBar(null);
     G.ui.setArea('降下口', AREA_SUB);
     G.ui.refreshWeapon(); G.ui.refreshItems(); if (G.ui.buildAbilityRow) G.ui.buildAbilityRow();
-    lift.on = false; lift.t = 0; lift.going = false; lift.hold = false; warm.t = 0;
+    lift.on = false; lift.t = 0; lift.going = false; lift.hold = false; lift.notch = 0; warm.t = 0;
     gm.state = 'playing';
     if (G.sfx.setAmbience) G.sfx.setAmbience(0.7);
     L.setRange({});

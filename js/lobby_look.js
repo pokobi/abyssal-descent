@@ -1332,14 +1332,41 @@
     }
     const glow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffb060, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     glow.rotation.x = -HX; glow.position.set(0, A.dais + 0.012, A.z); glow.visible = false; glow.renderOrder = 2; glow.userData.ll = 1; root.add(glow);
+    // the worn class's candle: a pricket stand of black iron on the dais at its stand's side, a thick candle burning on it - the one flame
+    // among the stands, its light on that class's gear and banner, seen across the hall. Moved to the stand of the class worn (setCur);
+    // its light is the second of the station's (moved with it)
+    const CAN = { dx: 0.4, z: 0.24, h: 1.12 };
+    const cand = new THREE.Group(); cand.position.set(xOf(0), A.dais, 0); root.add(cand);
+    {
+      const C = new G.Batch(), cs = [], x = CAN.dx, z = CAN.z, h = CAN.h;
+      for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; cs.push(tube([[x + Math.cos(a) * 0.13, 0.0, z + Math.sin(a) * 0.13], [x + Math.cos(a) * 0.08, 0.07, z + Math.sin(a) * 0.08], [x, 0.2, z]], 0.012, 5, 8)); }
+      cs.push(lathe([[0.0005, 0.18], [0.03, 0.18], [0.034, 0.22], [0.02, 0.26], [0.0005, 0.26]], 10).translate(x, 0, z));
+      cs.push(cy(0.016, h - 0.26, [x, 0.26 + (h - 0.26) / 2, z], null, 8), tor(0.024, 0.008, [x, h * 0.62, z], [HX, 0, 0], 4, 10));
+      cs.push(lathe([[0.0005, h - 0.02], [0.09, h - 0.02], [0.1, h + 0.01], [0.085, h + 0.012], [0.0005, h]], 14).translate(x, 0, z));
+      C.geo('iron', boxUV(merge(cs), 3), new THREE.Matrix4(), { tint: [0.34, 0.31, 0.29] });
+      const wx = lathe([[0.0005, 0], [0.034, 0], [0.032, 0.15], [0.028, 0.165], [0.012, 0.158], [0.0005, 0.155]], 12).translate(x, h + 0.01, z);
+      C.geo('candle', boxUV(wx, 6), new THREE.Matrix4(), { tint: [0.9, 0.85, 0.74] });
+      bake(C, cand, true);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: 0xffb468, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false }));
+      halo.scale.set(0.42, 0.42, 1); halo.position.set(x, h + 0.24, z); halo.renderOrder = 3; halo.userData.ll = 1; cand.add(halo);
+    }
+    const canAt = () => [cand.position.x + CAN.dx, A.dais + CAN.h + 0.2, CAN.z];
+    const canLight = { p: canAt(), move: true, o: { flame: 0.3, intensity: 4.2, range: 6.5, prio: 2.4, color: '#ffae58', card: 0, halo: 0 } };
     if (name) {
       const pm = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.72), new THREE.MeshStandardMaterial({ map: armPlateTex(name), roughness: 0.55, metalness: 0.5 }));
       pm.position.set(0, A.lint + 0.23, 0.9); pm.rotation.y = Math.PI; root.add(pm);
     }
+    lights.push(canLight);
     root.userData.lights = lights;
+    // the class worn: its banner lit and the others dimmed, the glow at its foot, the candle at its side (and its light, once lit: the
+    // station's lights as LL.attach keeps them, in the same order; before that, the place it is to be lit at - LL.station has turned it)
+    const v3 = new THREE.Vector3();
     root.userData.setCur = (id) => {
-      for (const k in bmats) bmats[k].emissiveIntensity = k === id ? 0.42 : 0;
-      const b = banners[id]; glow.visible = !!b; if (b) glow.position.x = b.x;
+      for (const k in bmats) { bmats[k].emissiveIntensity = k === id ? 0.75 : 0; bmats[k].color.setScalar(k === id || !banners[id] ? 1 : 0.5); }
+      const b = banners[id]; glow.visible = !!b; cand.visible = !!b; if (b) { glow.position.x = b.x; cand.position.x = b.x; }
+      const sr = root.userData.srcs && root.userData.srcs[lights.indexOf(canLight)], at = canAt();
+      if (sr && sr.src) { cand.updateWorldMatrix(true, false); v3.set(at[0] - cand.position.x, at[1] - A.dais, at[2]); cand.localToWorld(v3); sr.src.pos.copy(v3); sr.src.on = !!b; sr.src.intensity = b ? canLight.o.intensity : 0; }
+      else canLight.p = [-at[0], at[1], -at[2]];
     };
     return root;
   };

@@ -51,6 +51,11 @@ const PORT = +process.env.COOP_PORT || 9987;
     check(b1.list.every((x, i) => x.key === 'Alt+' + (i + 1)), 'their keys Alt+1.. from the left');
     check(b1.r[2] > 1400 && b1.r[1] < 40, 'at the top right');
     check(b1.signs.every(Boolean), 'each sign a line drawing, no emoji');
+    // the class worn, at the top left under the place's name (and changed with it at the bench)
+    const hc = async () => J("const e = document.getElementById('hall-cls'), r = e.getBoundingClientRect(), o = document.getElementById('objective').getBoundingClientRect(); return { on: e.classList.contains('on') && !!e.getClientRects().length, n: (e.querySelector('.hc-n') || {}).textContent || '', cls: G.Classes.of(G.player.cls).name, left: r.left < 120, over: r.bottom <= o.top + 1 };");
+    const c0 = await p.eval('G.player.cls'), hc1 = await hc(); await p.eval(`G.Lobby.setClass('${c0 === 'mage' ? 'sniper' : 'mage'}'); 1`); await settle(); const hc2 = await hc();
+    await p.eval(`G.Lobby.setClass('${c0}'); 1`); await settle();
+    check(hc1.on && hc1.n === hc1.cls && hc1.left && hc1.over && hc2.on && hc2.n === hc2.cls && hc2.n !== hc1.n, 'the hall: the class worn at the top left, over the task, changed with the class ' + JSON.stringify([hc1, hc2]));
 
     // ---- Alt held: the pointer out, the row lit, the game going on; let go: the lock asked for again, the view back
     // (not in debug here: a pause on losing the lock would show)
@@ -171,6 +176,7 @@ const PORT = +process.env.COOP_PORT || 9987;
     await p.running(); await p.eval('play()'); await settle(); await sleep(800);
     const run1 = await J('return bar();');
     check(!run1.on, 'in a run, walking: no row ' + JSON.stringify(run1));
+    check(!(await p.eval("document.getElementById('hall-cls').classList.contains('on') || !!document.getElementById('hall-cls').getClientRects().length")), 'in a run: no class plate of the hall');
     const mouse = (type, x, y, extra) => p.send('Input.dispatchMouseEvent', Object.assign({ type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1, modifiers: 1 }, extra || {}));
     const clickAt = async (pt, extra) => { await mouse('mouseMoved', pt[0], pt[1]); await mouse('mousePressed', pt[0], pt[1], extra); await sleep(60); await mouse('mouseReleased', pt[0], pt[1], extra); };
     const ctr = (sel) => J(`const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
@@ -259,7 +265,7 @@ const PORT = +process.env.COOP_PORT || 9987;
     await m.eval(`G.save.data.settings.askTutorial = false; G.sfx.setVolume && G.sfx.setVolume(0); G.Lobby.enter({ noAsk: true }); G.ui.clearScreen(); G.game.state = 'playing'; G.input.requestLock();
       window.lay = () => { const box = (el) => { if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? [r.left, r.top, r.right, r.bottom] : null; };
         const mine = [...document.querySelectorAll('#lbar .lb-i')].map(box).filter(Boolean);
-        const others = [...document.querySelectorAll('#m-btns .mb, #coop-qbtn, #hud-br, #area-title, #area-sub, #objective, #guide, #hud-bl, #ability-row, #item-row, #m-tiles > *')].map((e) => [e.id || e.dataset.id, box(e)]).filter((x) => x[1]);
+        const others = [...document.querySelectorAll('#m-btns .mb, #coop-qbtn, #hud-br, #area-title, #area-sub, #hall-cls, #objective, #guide, #hud-bl, #ability-row, #item-row, #m-tiles > *')].map((e) => [e.id || e.dataset.id, box(e)]).filter((x) => x[1]);
         const hit = []; for (const a of mine) for (const [n, o] of others) if (a[0] < o[2] - 1 && a[2] > o[0] + 1 && a[1] < o[3] - 1 && a[3] > o[1] + 1) hit.push(n);
         return { n: mine.length, ids: [...document.querySelectorAll('#lbar .lb-i')].map((e) => e.dataset.id).join(), min: Math.min(...mine.map((a) => Math.min(a[2] - a[0], document.querySelector('#lbar .lb-ic').getBoundingClientRect().height))), hit: [...new Set(hit)], on: document.getElementById('lbar').classList.contains('on'), W: innerWidth, H: innerHeight,
           inside: mine.every((a) => a[0] >= 0 && a[2] <= innerWidth && a[1] >= 0 && a[3] <= innerHeight), top: Math.round(Math.min(...mine.map((a) => a[1]))),

@@ -344,6 +344,7 @@
       // (what it was hit by goes up too: a foe the host owns turns to look where the blow came from, as in solo E.onDamaged; a proc does not)
       const hs = info && info.proc ? 0 : (info && info.src) || 'bullet';
       if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; pushHit(e, dh, ds, kn, hs, nl); }
+      if (hs === 'bullet' && e.mirOn > 0 && (dh > 0 || ds > 0) && G.Depth && G.Depth.mirHit) G.Depth.mirHit(e); // (鏡面: the shell flares at once; whether it bounces is the host's word, 'mrf')
       // (the real kill is the host's: until its word comes the foe stands at 1)
       if (e.hp <= 0 && e.alive) e.hp = 1;
       return r;
@@ -408,6 +409,14 @@
       // (how much of a blow this one's armour lets through, said when it changes: what a foe that drinks its blood takes from it on the host - host.js.
       // More than the blow itself when the frenzy and a weakness add to it: x2.5 and a grenadier's x1.2 close by go past 3)
       if (d > 0 && m.a > 0) { const r = Math.round(Math.min(5, d / m.a) * 20) / 20; if (r !== K._tk) { K._tk = r; K.send({ t: 'tk', r }); } }
+    };
+    // 鏡面: your round struck a shut shell on the host's clock (host.js mirrorGuest): the bounce, as solo takes it (depth.js D.mirBack)
+    K.handlers.mrf = function (m) {
+      const D = G.Depth;
+      if (!(+m.a > 0) || P.dead || !D || !D.mirBack) return;
+      const e = reps.get(m.n), c = K.v3(m.p) || (e && e.alive ? e.centerPos() : null); if (!c) return;
+      if (!P.mirTip) { P.mirTip = true; D.mirTipShow(); }
+      D.mirBack(e && e.alive ? e : striker([m.n, c.x, c.z, 0.5], ''), +m.a, c);
     };
     K.handlers.kick = function (m) { P.vel.x += m.v[0]; P.vel.y += m.v[1]; P.vel.z += m.v[2]; };
     // what a foe did to you besides the damage: grabs, pulls, slows, being thrown off a grapple

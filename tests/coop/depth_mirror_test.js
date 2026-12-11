@@ -3,7 +3,10 @@
 // stance is set off and every frame is recorded on both screens: the warning (0.8 s) and the reflecting (2 s) as the clock says, the shell of
 // plates there through both (closing over the warning, shut while it reflects), bursting and gone after; the HP bar's mark (blinking class,
 // then steady); the hold-fire mark round the crosshair while it lies on the foe; the next stance 7-10 s away. The guest sees the same
-// stance (host.js mirRow) with its own shell and marks. No shader error on either page.
+// stance (host.js mirRow) with its own shell and marks. Then the bounce: a guest's round on the shut shell comes back at that guest (host.js
+// mirrorGuest, client.js 'mrf') at the share solo's does, the shell flaring on the guest's screen and the tip shown once; not while the shell
+// is open, not for the guest's melee, skills, blasts or procs; the host's own rounds bounce as before, at the host alone.
+// No shader error on either page.
 //   node tests/coop/depth_mirror_test.js        (COOP_PORT: the page's port, the browser's is +1000; default 9741)
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
@@ -96,6 +99,47 @@ const PORT = +process.env.COOP_PORT || 9741;
     check(share(rg, (r) => r[2], (r) => r[5] === 2) > 0.9, 'guest: the steady mark on the HP bar');
     const aG = after(rg);
     check(aG.length > 5 && aG[0][3] === 2 && aG.filter((r) => r[0] - aG[0][0] > 0.7).every((r) => r[3] === 0 && r[5] <= 0), 'guest: it bursts and is gone after, the marks with it');
+    // ---- the bounce (the stance held shut on the host's clock; spies on D.mirBack: [due, what was taken])
+    const SPY = `window.__mb = []; window.__tips = 0; { const D = G.Depth, mb = D.mirBack, tp = D.mirTipShow;
+      D.mirBack = function (e, due, c) { const d = mb.call(D, e, due, c); __mb.push([due, d, +(G.player.stats.maxHp * D.MIR_CAP).toFixed(3)]); return d; };
+      D.mirTipShow = function () { __tips++; return tp.call(D); }; } 1`;
+    for (const pg of [h, g]) await pg.eval(SPY);
+    await h.eval('__e.mirT = 99; __e.mirWarn = 0; __e.mirOn = 30; __e.mirrorAcc = 0; __e.mirrorT = -9; __e._mirG = null; 1');
+    const REP = "G.enemies.list.find((e) => e._rep && e.alive && (e.mutView || []).includes('mirror'))";
+    const shut = await g.until(`(${REP} || {}).mirOn > 1`, 5000).then(() => true, () => false);
+    check(shut, 'guest: the held stance is seen');
+    await sleep(300);
+    await g.eval('G.player.mirTip = false; 1');
+    // a guest's round on the shut shell
+    const gs = await J(g, `const e = ${REP}; const h0 = e.hp; G.combat.damageEnemy(e, 200, { src: 'bullet' }); return { dh: h0 - e.hp, flare: !!(e._mirS && e._mirS.hit > 0) };`);
+    const gotB = await g.until('__mb.length > 0', 4000).then(() => true, () => false);
+    const mbG = await J(g, 'return __mb.slice();'), tipsG = await J(g, 'return __tips;');
+    console.log('   guest round', JSON.stringify(gs), 'bounce', JSON.stringify(mbG));
+    check(gs.flare, 'guest: the shell flares where the round strikes it');
+    check(gotB && mbG.length === 1, 'guest: a round on the shut shell bounces back at the guest');
+    check(gotB && gs.dh > 0 && Math.abs(mbG[0][0] - gs.dh * 0.1) < 0.02 + gs.dh * 0.002, `guest: a tenth of what it did, as solo (${gotB ? mbG[0][0] : '-'} of ${gs.dh})`);
+    check(gotB && Math.abs(mbG[0][1] - Math.min(mbG[0][0], mbG[0][2])) < 0.01, `guest: capped at 4% of the guest's own max HP (${gotB ? mbG[0][1] + ' / ' + mbG[0][2] : '-'})`);
+    check(tipsG === 1, `guest: the tip shown once (${tipsG})`);
+    const hostGot = await J(h, 'return { mb: __mb.length, tally: !!(__e._mirG && __e._mirG[1]) };');
+    check(hostGot.mb === 0 && hostGot.tally, 'host: the guest\'s bounce is not the host\'s, kept in a tally of the guest\'s own');
+    // the guest's melee, skills, blasts and procs: never
+    await sleep(700);
+    await g.eval(`(() => { const e = ${REP}; for (const src of ['melee', 'skill', 'explosion']) G.combat.damageEnemy(e, 200, { src }); G.combat.damageEnemy(e, 200, { src: 'bullet', proc: true }); return 1; })()`);
+    await sleep(1500);
+    check((await J(g, 'return __mb.length;')) === 1, 'guest: melee, skills, blasts and procs do not bounce');
+    // the host's own round: as before, at the host alone
+    const hs = await J(h, `const e = __e; e.mirrorT = -9; e.mirrorAcc = 0; const h0 = e.hp; G.combat.damageEnemy(e, 200, { src: 'bullet' }); return { dh: h0 - e.hp, mb: __mb.slice() };`);
+    console.log('   host round', JSON.stringify(hs));
+    check(hs.mb.length === 1 && Math.abs(hs.mb[0][0] - hs.dh * 0.1) < 0.01 && Math.abs(hs.mb[0][1] - Math.min(hs.mb[0][0], hs.mb[0][2])) < 0.01, 'host: its own round bounces as before (a tenth, capped)');
+    await sleep(1200);
+    check((await J(g, 'return __mb.length;')) === 1, 'guest: the host\'s round does not bounce at the guest');
+    // the shell open: no bounce
+    await h.eval('__e.mirOn = 0; __e.mirWarn = 0; __e.mirT = 99; 1');
+    const open = await g.until(`!((${REP} || {}).mirOn > 0)`, 5000).then(() => true, () => false);
+    await sleep(800);
+    const go = await J(g, `const e = ${REP}; const h0 = e.hp; G.combat.damageEnemy(e, 200, { src: 'bullet' }); return h0 - e.hp;`);
+    await sleep(1500);
+    check(open && go > 0 && (await J(g, 'return __mb.length;')) === 1, 'guest: no bounce while the shell is open');
     const eh = h.errs.slice(e0h), eg = g.errs.slice(e0g);
     check(!eh.length && !eg.length, 'no errors on either page' + (eh.length + eg.length ? ': ' + JSON.stringify(eh.concat(eg).slice(0, 3)) : ''));
   } catch (e) { console.log('crashed', e && e.stack || e); fails.push('crashed'); }

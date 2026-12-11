@@ -89,7 +89,7 @@
         if (e.mirWarn <= 0) e.mirOn = 2.0;
       } else if (e.mirT <= 0 && e.hasLOS !== false && !P.dead && P.pos.distanceTo(e.pos) < 40) {
         e.mirT = U.rand(7, 10); e.mirWarn = D.MIR_WARN; // (its sounds go with the shell, on every screen: D.mirFrame)
-        if (!P.mirTip) { P.mirTip = true; G.ui.toastSmall && G.ui.toastSmall('🪞 鏡面 — 殻が閉じている間の射撃は跳ね返る'); }
+        if (!P.mirTip) { P.mirTip = true; D.mirTipShow(); }
       }
     }
     if (m.haste) for (const o of G.enemies.inRadius(e.pos, 8)) if (!o.boss) o.hasteT = 0.5;
@@ -328,19 +328,34 @@
     const m = mirMesh(); m.position.set(0, -500, 0); m.material.uniforms.uClose.value = 1;
     return () => { const i = mirPool.indexOf(m); if (i < 0) { m.visible = false; if (m.parent) m.parent.remove(m); mirPool.push(m); } };
   };
+  // the bounce's numbers, the same for every shooter: a tenth of what the rounds did is sent back, at most once every 0.5 s, and no more
+  // than 4% of the shooter's max HP at a time
+  D.MIR_SHARE = 0.1; D.MIR_GAP = 0.5; D.MIR_CAP = 0.04;
+  D.mirTipShow = function () { G.ui.toastSmall && G.ui.toastSmall('🪞 鏡面 — 殻が閉じている間の射撃は跳ね返る'); };
+  // a round striking the reflecting shell: the shell flares and the damage is kept in acc (one tally per shooter: the foe itself for the
+  // player here). Returns what is due back now (before the cap), or 0
+  D.mirTake = function (e, dealt, acc) {
+    acc.mirrorAcc = (acc.mirrorAcc || 0) + dealt * D.MIR_SHARE;
+    D.mirHit(e);
+    const now = GM.time;
+    if (now - (acc.mirrorT || -9) > D.MIR_GAP && acc.mirrorAcc > 1) { const a = acc.mirrorAcc; acc.mirrorT = now; acc.mirrorAcc = 0; return a; }
+    return 0;
+  };
+  // the bounce reaching the player: capped by the player's max HP; a bright line back, a clink off the plates and a knock to the view.
+  // e: the foe (or a stand-in with pos); c: where it comes from (the foe's centre when not given)
+  D.mirBack = function (e, due, c) {
+    c = c || e.centerPos();
+    const d = Math.min(due, P.stats.maxHp * D.MIR_CAP);
+    C.damagePlayer(d, { src: 'ranged', attacker: e, pos: c });
+    G.fx.tracer(c, P.chestPos(), 0xe8f0ff, 0.05, 0.2); G.fx.flash(c, 0xe8f0ff, 30, 0.1, 6);
+    G.sfx.hitShield && G.sfx.hitShield(c); P.addShake && P.addShake(0.1);
+    return d;
+  };
   D.onHurt = function (e, info, dealt) {
     const m = e.mut;
     if (m.mirror && e.mirOn > 0 && info.src === 'bullet' && dealt > 0 && !info.proc) {
-      e.mirrorAcc = (e.mirrorAcc || 0) + dealt * 0.1;
-      D.mirHit(e); // (every round on it: the shell flares)
-      const now = GM.time;
-      if (now - (e.mirrorT || -9) > 0.5 && e.mirrorAcc > 1) {
-        e.mirrorT = now; const d = Math.min(e.mirrorAcc, P.stats.maxHp * 0.04); e.mirrorAcc = 0; C.damagePlayer(d, { src: 'ranged', attacker: e, pos: e.centerPos() });
-        // the bounce, plainly: a bright line back to you, a clink off the plates and a knock to the view
-        const c = e.centerPos();
-        G.fx.tracer(c, P.chestPos(), 0xe8f0ff, 0.05, 0.2); G.fx.flash(c, 0xe8f0ff, 30, 0.1, 6);
-        G.sfx.hitShield && G.sfx.hitShield(c); P.addShake && P.addShake(0.1);
-      }
+      const due = D.mirTake(e, dealt, e);
+      if (due > 0) D.mirBack(e, due);
     }
     if (m.blink && e.alive && GM.time - (e.blinkT || -9) > 4 && Math.random() < 0.3) {
       e.blinkT = GM.time;

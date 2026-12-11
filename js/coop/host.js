@@ -372,6 +372,7 @@
       const rp = K.players.get(from);
       for (const [id, dh, ds, kn, hs, nl] of m.h) {
         const e = find(id); if (!e || !e.alive || e.dying) continue;
+        const sh0 = e.shield || 0, hp0 = e.hp;
         if (ds && e.shield > 0) { e.shield = Math.max(0, e.shield - ds); if (e.shield <= 0 && e.onShieldBreak) e.onShieldBreak(); }
         if (dh > 0) {
           // the guest's machine already worked out armour, marks, shields, 脆化, the nails in it and the defence (its own 防御無視, the 防御ダウン the host sends
@@ -387,8 +388,18 @@
         if (kn && !e.boss && e.knockback) e.knockback(V(kn[0], 0, kn[1]), kn[2]);
         if (kn && kn[3] > 0 && !e.boss && e.alive && C.slamWatch) C.slamWatch(e, kn[3], { remote: from }); // (爆圧 of a guest 擲弾兵: thrown into a wall here, combat.js)
         if (hs && rp) hurtBy(e, hs, rp);
+        if (hs === 'bullet' && rp) mirrorGuest(e, (dh > 0 ? Math.min(hp0, dh) : 0) + Math.max(0, sh0 - (e.shield || 0)), rp);
       }
     };
+    // 鏡面 (depth.js): a guest's round that strikes the shell while it is shut (by this machine's clock) sends the same share back as one of yours
+    // does, kept in a tally of that guest's own; the guest's page takes it with its own max HP for the cap (client.js 'mrf')
+    function mirrorGuest(e, got, rp) {
+      const D = G.Depth;
+      if (!(got > 0) || rp.dead || !e.mut || !e.mut.mirror || !(e.mirOn > 0) || !D || !D.mirTake) return;
+      const t = e._mirG || (e._mirG = {}), acc = t[rp.id] || (t[rp.id] = {});
+      const due = D.mirTake(e, got, acc);
+      if (due > 0) { const c = e.centerPos(); K.send({ t: 'mrf', a: r2(due), n: e._nid, p: [r2(c.x), r2(c.y), r2(c.z)] }, rp.id); }
+    }
     // a foe hurt by a guest goes to look where the blow came from, as solo's E.onDamaged does for you (a round or a blast: where that guest last fired from;
     // anything else: where the guest stands), even while the guest is invisible or a decoy holds it. A blow in close is heard close by.
     function hurtBy(e, src, rp) {

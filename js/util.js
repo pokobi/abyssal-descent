@@ -34,7 +34,7 @@ window.G = window.G || {};
   // words just before the number that turn it round: "CT短縮+8%" is a gain, "被ダメ軽減+10%" too
   const REDUCER = /(短縮|軽減|減少|低減|カット|耐性|削減)$/;
   const SEP = /[・、。,，／\n]/; // (／ splits "ナイフ：攻撃の間隔-15%／斧：重撃の範囲+50%")
-  U.numTone = (before, whole) => {
+  U.numTone = (before, whole, after) => {
     // a number in brackets right after another one ("被ダメ+25%（ボスは+15%）") reads like that one: drop the earlier number and the bracket
     const clause = before.split(SEP).pop().replace(/[+\-−＋]?\d+(?:\.\d+)?\S*?（[^）]*$/, '');
     const near = clause.slice(-10);
@@ -44,7 +44,8 @@ window.G = window.G || {};
     let lower = LOWER_BETTER.test(clause);
     if (REDUCER.test(near.replace(/[\s:：]+$/, ''))) return 'up'; // reducing a bad thing (as a gain) written "+"
     // "受けるダメージ" on a foe (a mark, a weakness) is a gain; on the player it is a loss
-    const foeTakes = /受けるダメージ/.test(clause) && /(敵|刻印|弱点)/.test(whole);
+    // (so is 被ダメ put on a foe: "命中した敵に被ダメ+60%", "浴びた敵は20秒間被ダメ+40%", "被ダメ+60%の刻印" - not "敵からの被ダメ", which is yours)
+    const foeTakes = (/受けるダメージ/.test(clause) && /(敵|刻印|弱点)/.test(whole)) || (/被ダメ\s*$/.test(clause) && (/敵(は|に|を)/.test(clause) || /^の刻印/.test(after || '')));
     if (foeTakes) lower = false;
     // for a foe's own stat a higher value is worse for the player, except the rate at which it acts (interval / cooldown), where lower is worse
     if (enemy && !foeTakes) lower = !lower;
@@ -60,7 +61,7 @@ window.G = window.G || {};
           const sign = /^[+＋]/.test(g) ? 1 : /^[\-−]/.test(g) ? -1 : 0;
           let cls = 'cd-n';
           if (sign) {
-            const tone = kind === '代償' ? 'bad' : kind === '報酬' ? 'good' : (() => { const t2 = U.numTone(t.slice(0, off), whole); return t2 === 'bad' ? 'bad' : t2 === 'up' ? (sign > 0 ? 'good' : 'bad') : (sign > 0) === (t2 === 'higher') ? 'good' : 'bad'; })();
+            const tone = kind === '代償' ? 'bad' : kind === '報酬' ? 'good' : (() => { const t2 = U.numTone(t.slice(0, off), whole, t.slice(off + g.length)); return t2 === 'bad' ? 'bad' : t2 === 'up' ? (sign > 0 ? 'good' : 'bad') : (sign > 0) === (t2 === 'higher') ? 'good' : 'bad'; })();
             cls += tone === 'good' ? ' up' : ' dn';
           }
           return `<b class="${cls}">${g}</b>`;

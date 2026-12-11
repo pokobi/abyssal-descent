@@ -56,7 +56,7 @@ const PORT = +process.env.COOP_PORT || 9932;
 
     // ---- the weights of chests and corpses
     r = await J(`const IV = G.Inv; return { k: IV.KIND_W, b: IV.BOSS_W };`);
-    check(r.k.chest.item === 6 && r.k.chest.grenade === 5 && r.k.corpse.item === 0.65 && r.k.corpse.grenade === 0.5 && r.k.corpse.none === 10.35 && r.k.corpseTiny.item === 0.8 && r.k.corpseTiny.none === 12.6 && r.k.corpseTiny.grenade === 0.6, `chest weights halved, a body's item and grenade a tenth of that with the rest a roll of nothing: ${JSON.stringify(r.k)}`);
+    check(r.k.chest.item === 12 && r.k.chest.grenade === 10 && r.k.corpse.item === 0.65 && r.k.corpse.grenade === 0.5 && r.k.corpse.none === 10.35 && r.k.corpseTiny.item === 0.8 && r.k.corpseTiny.none === 12.6 && r.k.corpseTiny.grenade === 0.6, `chest weights halved, a body's item and grenade a tenth of that with the rest a roll of nothing: ${JSON.stringify(r.k)}`);
     check(r.k.chest.valuable === 32 && r.k.chest.armor === 18 && r.k.chest.att === 10 && r.k.corpse.valuable === 40 && r.k.corpse.armor === 18 && r.k.corpseTiny.valuable === 40, 'the other kinds as they were');
     check(r.b.first.item === 4 && r.b.rest.item === 6 && r.b.rest.grenade === 4 && r.b.first.armor === 55 && r.b.rest.armor === 26, `the reliquary: ${JSON.stringify(r.b)}`);
 

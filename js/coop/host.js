@@ -393,7 +393,10 @@
       if (!e.alive || (src !== 'bullet' && src !== 'explosion' && src !== 'melee' && src !== 'skill')) return;
       const ls = rp.lastShot, now = GM.time;
       E.probe(e, (src === 'bullet' || src === 'explosion') && ls && now - ls.t < 3 && now >= ls.t ? ls.p : rp.to, true);
-      if (src === 'melee') { const p0 = P.pos.clone(); P.pos.copy(rp.to); try { E.noise(rp.to, E.MELEE_R); } finally { P.pos.copy(p0); } } // (E.noise sends them to "the player": here the guest)
+      if (src === 'melee') {
+        const p0 = P.pos.clone(); P.pos.copy(rp.to); try { E.noise(rp.to, E.MELEE_R); } finally { P.pos.copy(p0); } // (E.noise sends them to "the player": here the guest)
+        e.spotT = Math.max(e.spotT || 0, E.SPOT.dur); e._spotBy = rp.id; // (struck in close it goes for the one who struck it, invisible or not: solo's E.onDamaged)
+      }
     }
     // 防御ダウン a guest put on a foe (client.js): the share and time it came to there, merged in as it is (the guest's own 総崩れ is already in it)
     K.handlers.dd = function (m) {
@@ -409,6 +412,8 @@
     // Solo's E.heardShot counts the shots of "the player" in one log of its own, and makes a foe it gives you away to go for "the player". A guest's shot
     // (core.js, the 'sh' message: the kind of gun, suppressed or not, the muzzle and where the guest stood) is heard here the same way, from the guest's
     // muzzle, counted in a log of that guest's own, and a foe it is given away to goes for that guest (pick() below). Your own shots are solo's, marked yours.
+    const od0 = E.onDamaged; // (your own blow in close gives you away to the one struck: marked yours, as your shots are below)
+    E.onDamaged = function (e, info) { const s0 = e.spotT || 0; const r = od0.call(E, e, info); if (e.spotT > s0) e._spotBy = 0; return r; };
     const hs0 = E.heardShot;
     E.heardShot = function (pos, arch, quiet) {
       for (const e of E.list) e._sp0 = e.spotT;

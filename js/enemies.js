@@ -2169,7 +2169,8 @@
     if (src !== 'bullet' && src !== 'explosion' && src !== 'melee' && src !== 'skill') return;
     const ls = E.lastShot, from = (src === 'bullet' || src === 'explosion') && ls && G.game.time - ls.t < 3 && G.game.time >= ls.t ? ls.p : P.pos;
     E.probe(e, from, true);
-    if (src === 'melee') E.noise(P.pos, E.MELEE_R); // (a blow and the cry it brings out: heard close by only)
+    if (src === 'melee') { E.noise(P.pos, E.MELEE_R); e.spotT = Math.max(e.spotT || 0, E.SPOT.dur); } // (a blow and the cry it brings out: heard close by only.
+    // The one struck knows who struck it - it goes for you for E.SPOT.dur, invisible or not, as one given away by shots does)
   };
 
   // ---------------- gunfire heard ----------------

@@ -127,7 +127,7 @@
       w.batch.geo('woodDark', PG().box, Mx((x0 + x1) / 2 - sx * 1.6, h + 0.9, (z0 + z1) / 2, d * 0.6, 0.12, 8.2, 0, 0, -sx * 0.55));
       w.addCollider(x0, h, z0, x1, h + 2, z1); w.skyCap(x0, h + 2, z0, x1, z1);   // (the roof holds the hook; nobody stands on its box's flat top)
       if (!(sx < 0 && Math.abs(z + 3 - nz) < 8)) { if (rng.chance(0.5)) haystack(w, cx + sx * (hw + 3), z + 3.5, 0.8); else if (rng.chance(0.5)) P().barrel(w, cx + sx * (hw + 2.4), z + 2, 0, rng); } // (the merchant's nook stays clear)
-      if ((z / 10) % 2 < 1) F.lantern(w, cx + sx * (hw + 0.6), z + 5, '#ffb070');
+      if ((z / 10) % 2 < 1 && !(sx < 0 && Math.abs(z + 5 - nz) < 6)) F.lantern(w, cx + sx * (hw + 0.6), z + 5, '#ffb070');
     }
     // the palisade gate: two timber towers, the iron gate slams shut behind you
     const gate = 3.2;
@@ -143,7 +143,7 @@
     }
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
-    return { nz, side: -1, nx: cx - hw - 2.4, stands: F.edgeStands(cx, hw, nz) };
+    return { nz, side: -1, stands: F.edgeStands(cx, hw, nz, 2.0), heal: F.edgeHeal(cx, hw, nz) }; // (closer: the last house stands 4 m off the road there)
   }
   F.SHELL.hamlet = {
     outdoor: true, wallH: 3.2, road: roadHamlet,
@@ -326,7 +326,7 @@
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
     skyline(w, rng, W, D);
-    return { nz, side: -1, nx: cx - hw - 2.4, stands: F.edgeStands(cx, hw, nz) };
+    return { nz, side: -1, stands: F.edgeStands(cx, hw, nz), heal: F.edgeHeal(cx, hw, nz) };
   }
   // the parapets along the bridge's deck (par[x]: the z of each 1.8 m stretch that stands, 0.45 thick, 1 m high, the boxes the field laid):
   // the narrow slots between neighbours filled (one wall, as it was built), a coping of long stones along the top, weathered to a low

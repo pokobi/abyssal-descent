@@ -380,11 +380,11 @@
     w.solid('block', 0, 0, gz1, cx - side, 4.6, D, { uv: 3 }); w.solid('block', cx + side, 0, gz1, W, 4.6, D, { uv: 3 });
     F.roadEnd(w, W, D, side, 4.6);
     for (let z = gz1 + 6; z < D - 4; z += 7) for (const sx of [-1, 1]) {
-      const fx = cx + sx * (hw + 1.2);
-      F.fence(w, fx, z, fx, z + 5, 1.2, []);
-      for (let k = 0; k < 2; k++) P().gravestone(w, cx + sx * rng.range(hw + 3, side - 1.5), z + rng.range(0.5, 4.5), 0, rng.range(-0.3, 0.3), rng);
-      if (rng.chance(0.4)) F.deadTree(w, cx + sx * rng.range(hw + 4, side - 2), z + 2.5, rng, rng.range(1, 1.3));
-      if ((z / 7) % 2 < 1) F.lantern(w, cx + sx * (hw + 0.6), z + 3, sx < 0 ? '#ffb070' : '#9ab4ff');
+      const fx = cx + sx * (hw + 1.2), nk = sx < 0 && z + 5 > nz - 3 && z < nz + 6.5; // (nk: the stretch of the shop's nook - no fence, lamp or grave in it; the same draws taken)
+      if (!nk) F.fence(w, fx, z, fx, z + 5, 1.2, []);
+      for (let k = 0; k < 2; k++) { const d = rng.range(hw + 3, side - 1.5); P().gravestone(w, cx + sx * (nk ? Math.max(d, hw + 5.4) : d), z + rng.range(0.5, 4.5), 0, rng.range(-0.3, 0.3), rng); }
+      if (rng.chance(0.4)) { const d = rng.range(hw + 4, side - 2); F.deadTree(w, cx + sx * (nk ? Math.max(d, hw + 7.5) : d), z + 2.5, rng, rng.range(1, 1.3)); }
+      if ((z / 7) % 2 < 1 && !nk) F.lantern(w, cx + sx * (hw + 0.6), z + 3, sx < 0 ? '#ffb070' : '#9ab4ff');
     }
     // the arena gate: stone gate piers and an iron gate that slams shut behind you
     const gate = 3.2;
@@ -393,13 +393,15 @@
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
     const nz = gz1 + (D - gz1) * 0.45;
-    return { nz, side: -1, nx: cx - hw - 2.4, stands: F.edgeStands(cx, hw, nz) };
+    return { nz, side: -1, stands: F.edgeStands(cx, hw, nz), heal: F.edgeHeal(cx, hw, nz) };
   }
-  // the three stands of the stone machine's wares on an open road (its nook beside the road, the machine facing it): a row along the
-  // road's left edge, a metre in from it, across from the machine - the middle one level with it; the basin beyond the last, the rest
-  // of the road clear (the road's own dressing - lamps, braziers, pillars - is kept out of the nook's stretch). Returned by each road
-  // as nook.stands, laid as w.miniSlots by LG.boss
-  F.edgeStands = (cx, hw, nz) => [-2.6, 0, 2.6].map((dz) => [cx - hw + 1.0, nz + dz]);
+  // the three stands of the road's shop on an open road: a row across the way at the nook beside its left edge, turned to whoever comes
+  // down the road (from the south end, walking north) so the three wares and their prices stand side by side - the first a metre in
+  // from the road's edge, the others out into the nook, sp apart; the healing basin a little nearer the way you come, off the row's
+  // middle. The road's own dressing (lamps, braziers, pillars, graves) is kept out of the nook's stretch. Returned by each road as
+  // nook.stands and nook.heal, laid as w.miniSlots and w.miniHeal by LG.boss
+  F.edgeStands = (cx, hw, nz, sp) => [0, 1, 2].map((i) => [cx - hw + 1.1 - i * (sp || 2.2), nz]);
+  F.edgeHeal = (cx, hw, nz) => [cx - hw - 2.2, nz + 3.4];
   function roadHall(w, rng, W, AD, D, ruined) {
     const cx = W / 2, gz0 = AD, gz1 = AD + 3, hw = 7, HC = 13;
     w.solid('floor', 0, -1, gz1, W, 0, D, { uv: 2 });
@@ -441,9 +443,9 @@
     });
     w.slideDoor = door;
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2, pc: null, slide: door };
-    // (stands: the three stands of the stone machine's wares, a row across the alcove's south end - the machine at its middle, the
-    // basin at its north end; room to stand between them and the machine, the corridor and its dressing untouched)
-    return { nz, side: -1, nx: cx - hw - 3, stands: [-5, -3, -1].map((dx) => [cx - hw + dx, nz - 3.9]) };
+    // (stands: the road's shop, a row across the alcove a little south of its middle, turned to whoever comes down the corridor; the
+    // basin north of them, nearer the way you come; room to stand in front of each, the corridor and its dressing untouched)
+    return { nz, side: -1, stands: [0, 1, 2].map((i) => [cx - hw - 1 - i * 2, nz - 2]), heal: [cx - hw - 4, nz + 2] };
   }
   // the door: slides sideways into the wall when you approach (before the fight), back shut once you're in
   F.tickDoor = function (dt) {
@@ -464,27 +466,6 @@
     if (d.rune) d.rune.material.opacity = 0.5 + 0.4 * Math.sin(GM.time * 3);
   };
 
-  // ---------------------------------------------------------------- ancient stone vending machine (coins -> items)
-  F.stoneVendor = function (w, x, z, y, face) {
-    y = y || 0;
-    const sx = face || 1; // +1: faces +x
-    w.solid('block', x - 0.9, y, z - 1.2, x + 0.9, y + 3.0, z + 1.2, { uv: 2 });
-    w.solid('trim', x - 1.05, y + 3.0, z - 1.35, x + 1.05, y + 3.4, z + 1.35, { uv: 1 });
-    w.visual('trim', x - 1.0, y, z - 1.3, x + 1.0, y + 0.3, z + 1.3, { uv: 1 });
-    const fx = x + sx * 0.92;
-    w.visual('dark', fx - 0.02, y + 0.6, z - 0.5, fx + 0.02, y + 1.0, z + 0.5, { uv: 1, grad: false }); // the tray slot
-    w.visual('glow', fx - 0.02, y + 2.2, z - 0.15, fx + 0.02, y + 2.5, z + 0.15, { uv: 1, grad: false }); // the coin slot glows
-    const obj = { pos: V(x + sx * 1.2, y + 1.4, z), runes: [] };
-    w.deferred.push((grp) => {
-      for (let i = 0; i < 5; i++) {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28), new THREE.MeshBasicMaterial({ map: G.Tex.textTex(['ᚠ', 'ᚢ', 'ᚦ', 'ᚨ', 'ᚱ'][i], { size: 40, color: '#7ae0ff' }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-        m.position.set(fx + sx * 0.03, y + 1.3 + (i % 3) * 0.35, z - 0.6 + Math.floor(i / 3) * 1.2); m.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; grp.add(m); obj.runes.push(m);
-      }
-    });
-    w.addLight(x + sx * 1.4, y + 2, z, { flame: 0, intensity: 5, range: 8, color: '#7ae0ff', emit: false, prio: 1.4, steady: true });
-    return obj;
-  };
-
   // ---------------------------------------------------------------- the last guardian's field (extra, the last area)
   // A floating arena of 7x7 stone tiles over a bottomless dark, under a crimson sky. The guardian tears tiles away and raises them again
   // (see bosses6.js); whoever falls takes a heavy hit and is put back on the ledge at the entrance.
@@ -502,12 +483,7 @@
     for (let z = 0; z < LEDGE; z++) for (let x = 0; x < W; x++) pit[z * W + x] = 1;
     H.floors(w, W, AD + 3, pit, 'cobble');
     H.perimeter(w, rng, W, D, { beams: 0, gates: 3, noExits: true, voidArena: true, arenaD: AD, h: 8, openNorth: true });
-    const nook = roadHall(w, rng, W, AD, D, true);
-    const vx = nook.nx, vz = nook.nz;
-    w.stoneVendor = F.stoneVendor(w, vx - 0.6, vz, 0, 1);
-    w.roadMerchant = w.stoneVendor.pos.clone().setY(0);
-    w.miniSlots = (nook.stands || []).map(([x, z]) => ({ x, y: 1.15, z, face: 1 })); // (the stone machine's wares: rooms2.js R2.setupRoadMerchant)
-    w.miniHeal = V(vx + 1.6, 0, vz + 4.2);
+    F.roadShop(w, roadHall(w, rng, W, AD, D, true));
     w.road = { z0: AD + 7, z1: D - 4 };
     w.npcSpots = [];
     w.killY = -24; // deep: you watch yourself fall a while before the void takes you
@@ -548,8 +524,14 @@
   // ---------------------------------------------------------------- the guardian's hall of each field
   // Every field dresses the same 76 x 76 arena (whose layout belongs to the guardian, see levelgen ARENA) in its own way:
   //   outdoor: open sky (no ceiling); wallH: the outer wall; ring(w, rng, W, AD, last): the arena's edge (fence / ceiling / ...);
-  //   road(w, rng, W, AD, D): the approach (returns the merchant's nook { nz, nx }); dress(w, rng, W, AD, cx, cz): the field's touch on the arena;
+  //   road(w, rng, W, AD, D): the approach (returns the shop's nook { nz, stands, heal }); dress(w, rng, W, AD, cx, cz): the field's touch on the arena;
   //   text: what the banner and the objective say on the way in. The fields of fieldgen_t*.js add their own.
+  // the road's shop and its basin where the road laid them (nook.stands, nook.heal: rooms2.js R2.setupRoadMerchant, areas.js AR.spawnRoadShop)
+  F.roadShop = function (w, nook) {
+    w.miniSlots = (nook.stands || []).map(([x, z]) => ({ x, y: 1.15, z, face: 1 }));
+    const h = nook.heal || [w.W / 2 - 8, nook.nz + 3.4];
+    w.miniHeal = V(h[0], 0, h[1]);
+  };
   F.SHELL = {
     grave: {
       outdoor: true, wallH: 3.2, road: (w, rng, W, AD, D) => roadGrave(w, rng, W, AD, D),
@@ -583,14 +565,8 @@
     H.floors(w, W, AD + 3, null, style.arena === 'colosseum' ? 'floor' : 'cobble');
     H.perimeter(w, rng, W, D, Object.assign({ beams: 0, gates: 3, noExits: last, h: outdoor ? (SH.wallH || 3.2) : 16, top: outdoor ? undefined : 24 }, SH.perim ? SH.perim(AD) : {}));
     SH.ring(w, rng, W, AD, last);
-    const nook = SH.road(w, rng, W, AD, D);
+    F.roadShop(w, SH.road(w, rng, W, AD, D));
     w.roadText = SH.text;
-    // the stone vending machine + the paid basin
-    const vx = nook.nx, vz = nook.nz;
-    w.stoneVendor = F.stoneVendor(w, vx - 0.6, vz, 0, 1);
-    w.roadMerchant = w.stoneVendor.pos.clone().setY(0);
-    w.miniSlots = (nook.stands || []).map(([x, z]) => ({ x, y: 1.15, z, face: 1 })); // (the stone machine's wares: rooms2.js R2.setupRoadMerchant)
-    w.miniHeal = V(vx + 1.6, 0, vz + 4.2);
     w.road = { z0: AD + 7, z1: D - 4 };
     w.npcSpots = [];
     w.killY = -12;

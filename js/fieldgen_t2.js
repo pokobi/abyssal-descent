@@ -219,7 +219,7 @@
     for (const sx of [-1, 1]) w.addLight(cx + sx * (gate + 0.8), 5.5, gz1 + 4.4, { flame: 0.3, intensity: 7, range: 11, color: '#ff6a40', prio: 1.2 });
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
-    return { nz, side: -1, nx: cx - hw - 2.4, stands: F.edgeStands(cx, hw, nz) };
+    return { nz, side: -1, stands: F.edgeStands(cx, hw, nz), heal: F.edgeHeal(cx, hw, nz) };
   }
   F.SHELL.castle = {
     outdoor: true, wallH: 8, road: roadCastle,

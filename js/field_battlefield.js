@@ -316,7 +316,7 @@
       if (rng.chance(0.8)) { const z = side < 0 ? D - 12 : rng.range(gz1 + 20, D - 14), x = cx + side * (hw + 11); (rng.chance(0.5) ? catapult : tower)(w, rng, x, gy(x, z), z, rng.range(0, 6.3)); }
     }
     for (let z = gz1 + 6; z < D - 3; z += 14) for (const s of [-1, 1]) if (!(s < 0 && Math.abs(z - nz) < 8)) F.lantern(w, cx + s * (hw + 0.4), z, '#ffb070');
-    camp(w, rng, nx - 3.5, 0, nz + 5.5, true);
+    camp(w, rng, nx - 3.5, 0, nz - 5.5, true); // (south of the shop's row: the way you come to it kept clear)
     // the gate: an earthen rampart with a palisade on it, two timber towers, the iron gate slams shut behind you
     const gate = 3.2;
     for (const s of [-1, 1]) {
@@ -333,7 +333,7 @@
     }
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
-    return { nz, side: -1, nx, stands: F.edgeStands(cx, hw, nz) };
+    return { nz, side: -1, stands: F.edgeStands(cx, hw, nz), heal: F.edgeHeal(cx, hw, nz) };
   }
   F.SHELL.battlefield = {
     outdoor: true, wallH: 3.2, road: roadBattle,

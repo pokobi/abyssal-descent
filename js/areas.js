@@ -260,8 +260,8 @@
     }
     set(out);
   };
-  // ---------------- the stone machine's wares on a guardian's road ----------------
-  // Three stands by the stone machine (the places the road laid: fieldgen.js, w.miniSlots), set out as the mini shop's and bought as
+  // ---------------- the road's shop on a guardian's road ----------------
+  // Three stands in a row beside the road (the places the road laid: fieldgen.js, w.miniSlots), set out as the mini shop's and bought as
   // its are (one of each; in co-op one for everyone, coop/shop.js), there from the moment the road is entered. What is on them is the
   // run's seed and the area's: two of the four wares that guard you (鎧板, 鉄皮の薬, 透明薬, 清めの水: G.ITEMS sub 'guard') and a
   // throwable (no legendary one: 災いの小瓶 is found, or bought at a shop by its rarity); now and then (8%, where the lanterns are
@@ -331,7 +331,7 @@
     if (w.roadMerchant) { const m = G.enemies.buildModel(G.ENEMY_BY_ID.shaman_normal, {}); m.group.position.copy(w.roadMerchant); m.group.rotation.y = Math.PI / 2; w.group.add(m.group); AR.keeperCol(w, m); }
     if (quiet) return;
     if (!roadside) { const s0 = w.miniSlots[1] || w.miniSlots[0]; G.fx.smoke(s0 ? V(s0.x, s0.y - 0.65, s0.z) : V(w.W / 2, 0.5, 12), 14, 1.5, 0x5a4a30, 0.6, 1.2); G.ui.toast('🛒 北の門の前に旅の商人が店を広げた', 'good'); }
-    else setTimeout(() => G.ui.toastSmall(w.stoneVendor ? '🗿 道の脇に古の交換石機がある' : '🛒 道の脇に商人がいる'), 3200);
+    else setTimeout(() => G.ui.toastSmall('🛒 道の脇に商人がいる'), 3200);
   };
   function buildStand(w, x, z, y) {
     y = y || 0;

@@ -49,28 +49,27 @@
     R2['setup_' + kind](c);
   };
 
-  // ---------------- the stone machine before a guardian: its wares set out on three stands beside it ----------------
+  // ---------------- the road's shop before a guardian: three stands in the nook beside the road ----------------
   // (two of the four wares that guard you and a throwable, bought at the stands as the mini shop's are: areas.js AR.spawnRoadShop.
-  // The healing on the road is the basin beside it: R2.buildBasin)
+  // The healing on the road is the basin beside them: R2.buildBasin)
   R2.setupRoadMerchant = function () {
     const w = G.world;
     if (w.road) R2.buildBasin(w);
-    if (!w.roadMerchant) return;
-    if (w.stoneVendor && !w._vendSign) { w._vendSign = true; const sp = w.stoneVendor.pos; G.Props.label(w, '🗿 交換石機', sp.x, sp.y + 2.6, sp.z, Math.PI / 2, 3.4, { color: '#d8ffd0' }); }
+    if (!w.road || !w.miniSlots || !w.miniSlots.length) return;
     G.Areas.spawnRoadShop();
     // (said once the area's banner has gone by; the basin named only while it holds water - a page loaded again on a road where it was drunk)
     setTimeout(() => {
       if (G.world !== w || GM.stage !== 'boss' || GM.bossEngaged) return;
       const b = !!w.basin && !R2.basinUsed();
-      G.ui.toastSmall(w.stoneVendor ? `🗿 道の脇に古の交換石機${b ? 'と癒しの水盆' : ''}がある` : `🧳 道の脇に薬売りがいる${b ? '・癒しの水盆あり' : ''}`);
+      G.ui.toastSmall(w.roadMerchant ? `🧳 道の脇に薬売りがいる${b ? '・癒しの水盆あり' : ''}` : `🛒 道の脇に露店${b ? 'と癒しの水盆' : ''}がある`);
     }, 3200);
   };
 
   // ---------------- the healing basin by a guardian's road ----------------
-  // In the place each road keeps bare beside the stone machine (w.miniHeal): a draught once on each road, what the merchant hall's
+  // In the place each road keeps bare beside its shop (w.miniHeal): a draught once on each road, what the merchant hall's
   // fountain gives for what it costs (game.js GM.FOUNTAIN, GM.fountainCost, GM.fountainHeal: one table for both). Taken once: kept with
-  // the run by the area's number (GM.run.treated, saved at the area's entry and midway - the stone machine's treatment it took the place
-  // of wrote the same), so a page loaded again, or a save in which that treatment was taken, finds it dry. Each player's run is their
+  // the run by the area's number (GM.run.treated, saved at the area's entry and midway - the old stone machine's treatment it took the
+  // place of wrote the same), so a page loaded again, or a save in which that treatment was taken, finds it dry. Each player's run is their
   // own: in co-op each one drinks once, and each screen shows its own player's basin full or drawn down (as the hall's fountain is each one's).
   R2.basinUsed = () => !!(GM.run && GM.run.treated === 'treat' + GM.area);
   R2.buildBasin = function (w) {
@@ -104,15 +103,15 @@
     return e;
   }
   // where it stands: the place the road kept for it, or the nearest beside it (up to 1.5 m) that is level floor at the same height with
-  // nothing standing in its 0.7 m and above it to head height, no lamp in it, and clear of the stone machine - a road's own dressing
+  // nothing standing in its 0.7 m and above it to head height, no lamp in it, and clear of the shop's stands - a road's own dressing
   // (a pillar's foot, a camp's tent, a boulder) now and then comes up to the place kept
   function basinSpot(w) {
-    const h0 = w.miniHeal, y = h0.y, R = 0.8, sv = w.stoneVendor && w.stoneVendor.pos;
+    const h0 = w.miniHeal, y = h0.y, R = 0.8, st = w.miniSlots || [];
     const fits = (x, z) => {
       for (const [a, b] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R], [0.55, 0.55], [-0.55, 0.55], [0.55, -0.55], [-0.55, -0.55]]) if (Math.abs(w.floorBelow(x + a, y + 1.2, z + b) - y) > 0.04) return false;
       for (const c of w.query(x - R, y + 0.05, z - R, x + R, y + 2.2, z + R)) if (c.alive !== false && c.x0 < x + R && c.x1 > x - R && c.z0 < z + R && c.z1 > z - R && c.y1 > y + 0.05 && c.y0 < y + 2.2) return false;
       for (const L of w.lightSources) if (L.pos.y < y + 2.4 && Math.hypot(L.pos.x - x, L.pos.z - z) < 1.0) return false;
-      return !sv || Math.abs(sv.x - x) > 1.0 + R + 0.4 || Math.abs(sv.z - z) > 1.4 + R + 0.4;
+      return st.every((q) => Math.abs(q.x - x) > 0.55 + R + 0.3 || Math.abs(q.z - z) > 0.55 + R + 1.8); // (and the room in front of each, +z)
     };
     if (fits(h0.x, h0.z)) return h0.clone();
     for (let d = 0.25; d <= 1.5; d += 0.25) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, x = h0.x + Math.cos(a) * d, z = h0.z + Math.sin(a) * d; if (fits(x, z)) return V(x, y, z); }

@@ -1,7 +1,8 @@
 'use strict';
 // 修練場 (js/rooms3.js): the room is entered (in a field's own shell and in the stone hall), its stele is walked up to and used: the
 // menu comes up, a skill's level and the pile driver's go up by one and the coins come down by the price (areas.js AR.skillUpCost), a
-// row it cannot pay for or at the top does nothing; the hands go through the form once the menu is left. The gates (areas.js): each
+// row it cannot pay for or at the top does nothing; the hall's first level is free (whichever row), the next ones paid, and the free one
+// is not given back by the run read again from its save; the hands go through the form once the menu is left. The gates (areas.js): each
 // kind's weight, the weight of a kind not offered for a while grows (and stops at its cap; the fights' never), what the gates showed is
 // kept in the run (so a saved run draws the same), the draw is the seed's own, and a room not seen for long comes up more often.
 //   node tests/dojo_test.js
@@ -57,15 +58,20 @@ const PORT = +process.env.COOP_PORT || 9897;
     const rows = await J(p, `return [...document.querySelectorAll('#screens .choice')].map((e) => ({ t: e.innerText.replace(/\\n/g, ' / '), d: e.classList.contains('disabled') }));`);
     // (no row for leaving: the stele is left by its cancel button)
     check(rows.length === up.n + 1 && /パイルドライバー/.test(rows[rows.length - 1].t) && !rows.some((r) => /立ち去る/.test(r.t)), `a row for each skill and the pile driver (${rows.length})`);
-    check(rows.every((r) => /→ Lv\d+（[\d,]+/.test(r.t) && (r.t.match(/→/g) || []).length >= 2), 'each row shows the next level, its price and what changes (' + (rows[0] && rows[0].t) + ')');
+    check(rows.every((r) => /→ Lv\d+（無料）/.test(r.t) && (r.t.match(/→/g) || []).length >= 2), 'each row shows the next level, 無料 for the hall\'s first, and what changes (' + (rows[0] && rows[0].t) + ')');
     const buy = await J(p, `const P = G.player, GM = G.game, AR = G.Areas, s = P.skills.find(Boolean), i = P.skills.indexOf(s), c = AR.skillUpCost(s), c0 = GM.run.coins, lv0 = s.lv || 0;
       const el = document.querySelectorAll('#screens .choice')[0]; el.click();
-      return { i, c, c0, c1: GM.run.coins, lv0, lv1: s.lv, modal: GM.state === 'modal', glow: G.world.dojo.glowT > 0 };`);
-    check(buy.lv1 === buy.lv0 + 1 && buy.c1 === buy.c0 - buy.c, `a skill's level up by one, its price paid (${JSON.stringify(buy)})`);
+      const run = JSON.parse(JSON.stringify(GM.run)), r0 = GM.run; GM.run = run; const freeRead = G.Meta.free('dojo'); GM.run = r0;
+      return { i, c, c0, c1: GM.run.coins, lv0, lv1: s.lv, modal: GM.state === 'modal', glow: G.world.dojo.glowT > 0, free: G.Meta.free('dojo'), freeRead, mf: GM.run.metaFree };`);
+    check(buy.lv1 === buy.lv0 + 1 && buy.c1 === buy.c0 && buy.c > 0, `the hall's first level costs nothing: a skill's level up by one, no coins paid (${JSON.stringify(buy)})`);
+    check(!buy.free && !buy.freeRead, 'the free one is used, and the run read back from its save does not give it again');
     check(buy.modal && buy.glow, 'the menu stays up for the next purchase; the carving is lit');
     await sleep(300);
     const flash = await p.eval(`!!document.querySelector('#screens .choice .r3-up') && document.querySelectorAll('#screens .choice')[0].innerText.includes('Lv' + G.abilities.dispLv(${buy.lv1}) + ' →')`);
     check(flash, 'the menu comes back with the raised row marked and its new level shown');
+    const rows2 = await J(p, `return [...document.querySelectorAll('#screens .choice')].map((e) => e.innerText.replace(/\\n/g, ' / '));`);
+    await sleep(450); // (a different row picked within 350 ms of the last is let pass: ui.js UI.quickGuard)
+    check(rows2.length && rows2.every((t) => /→ Lv\d+（[\d,]+/.test(t) && !/無料/.test(t)), 'then every row shows its price again (' + rows2[0] + ')');
     const pile = await J(p, `const P = G.player, GM = G.game, AR = G.Areas, c = AR.skillUpCost('pile'), c0 = GM.run.coins, l0 = P.pileLevel();
       const el = [...document.querySelectorAll('#screens .choice')].find((e) => /パイルドライバー/.test(e.innerText)); el.click();
       return { c, c0, c1: GM.run.coins, l0, l1: P.pileLevel() };`);

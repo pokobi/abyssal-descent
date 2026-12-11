@@ -40,7 +40,7 @@ const T = {
   hpguide: ['tests/hpguide_test.js'],
   flask: ['tests/flask_test.js'], items3: ['tests/items3_test.js'], defnerf: ['tests/defnerf_test.js'], nolife: ['tests/nolife_test.js'], coop_death: ['tests/coop/death_test.js'],
   enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'],
-  codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'],
+  codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'],
   ults3: ['tests/ults3_test.js'],
   augnew_A: ['tests/augnew_A_test.js'],
   augnew_C: ['tests/augnew_C_test.js'],
@@ -140,6 +140,7 @@ const MAP = [
   [/^js\/(data_weapons|weapons|classes|optics)\.js$|^tests\/scope_test\.js$/, ['scope']], // (the magnification while aiming is the scope's own; iron sights on the sniper rifles; the sniper class's 2x scope)
   [/^js\/(codex|runplan)\.js$|^tests\/codex_test\.js$/, ['codex']], // (the codex's field list: every field a new run can draw, no retired one)
   [/^js\/enemies\.js$|^tests\/seek_test\.js$/, ['seek']], // (foes that cannot see you do not face where you are)
+  [/^js\/(meta|forge|rooms3|areas)\.js$|^tests\/roomfree_test\.js$/, ['roomfree']], // (a room's first one free: the armour workshop's re-roll, the training hall's level; a ミシック pair at the cauldron)
   [/^js\/areas\.js$|^tests\/alch_test\.js$/, ['alch']], // (the transmutation hall: two of a rarity make one of the next)
   [/^js\/(enemies|world|fieldfoes|data_enemies|fieldgen\w*|field_\w+|levelgen|terrain)\.js$|^tests\/flyer_test\.js$/, ['flyer']], // (flyers never leave the field: never into the rock, over the outer wall or a roof)
   [/^js\/(fx|vfx|pstatus|warmup|ultimates)\.js$|^tests\/reuse_test\.js$/, ['reuse']], // (what comes and goes makes no shader on the spot: shock rings, see-through hands, the great wave)

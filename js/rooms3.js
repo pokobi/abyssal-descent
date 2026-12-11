@@ -6,7 +6,7 @@
 (function () {
   const R3 = (G.Rooms3 = {});
   R3.KINDS = ['dojo'];
-  R3.TYPES = { dojo: { name: '修練場', icon: '🤺', hint: 'スキルを鍛える', color: '#d8c49a', w: 2.0, min: 3 } };
+  R3.TYPES = { dojo: { name: '修練場', icon: '🤺', hint: 'スキルを鍛える（最初の1回は無料）', color: '#d8c49a', w: 2.0, min: 3 } };
   Object.assign(G.Areas.TYPES, R3.TYPES);
   for (const k of R3.KINDS) if (!G.Areas.ROOMS.includes(k)) G.Areas.ROOMS.push(k);
 
@@ -398,6 +398,9 @@
   // the choices: each skill and the ultimate (in the order of their keys), then the pile driver
   R3.opts = function () {
     const GM = G.game, P = G.player, A = G.abilities, AR = G.Areas, MAX = A.MAXLV, coins = GM.run.coins;
+    // (the hall's first level is free, whichever is chosen: meta.js M.free('dojo'), kept in the run - a reload does not give it back)
+    const free = !!(G.Meta && G.Meta.free('dojo')), price = (c) => (free ? '無料' : `${fmt(c)}🪙`);
+    const up = (i) => { const fr = !!(G.Meta && G.Meta.free('dojo')); if (!AR.skillUp(i, '🤺', fr)) return false; if (fr) G.Meta.useFree('dojo'); return true; };
     const fl = R3._flash; R3._flash = null;
     const mark = (k) => (fl === k ? '<i class="r3-up"></i>' : '');
     const out = [];
@@ -406,20 +409,20 @@
       const lv = s.lv || 0, c = AR.skillUpCost(s), mx = c == null, ult = !!s.def.ult, key = G.input.skillKey(i);
       out.push({
         icon: s.def.icon,
-        label: `[${key}] ${s.def.name} Lv${A.dispLv(lv)}${mx ? '（最大）' : ` → Lv${A.dispLv(lv + 1)}（${fmt(c)}🪙）`}`,
+        label: `[${key}] ${s.def.name} Lv${A.dispLv(lv)}${mx ? '（最大）' : ` → Lv${A.dispLv(lv + 1)}（${price(c)}）`}`,
         // (the ultimate's row: a gold edge and a small plate saying so - the plate left out where its key already reads ULT)
         sub: (ult ? `<span class="r3-ult">${/ULT/.test(key) ? '' : 'アルティメット'}</span>` : '') + (mx ? '<span class="r3-max">これ以上は深まらない</span>' : rowsHTML(skillRows(s))) + mark(i),
-        disabled: mx || coins < c,
-        run: () => { if (AR.skillUp(i, '🤺')) { s.maxCd = A.cdOf(s); R3.gained(i, s.def.icon, s.def.name, s.lv, s.lv >= MAX); } return { reopen: true }; },
+        disabled: mx || (!free && coins < c),
+        run: () => { if (up(i)) { s.maxCd = A.cdOf(s); R3.gained(i, s.def.icon, s.def.name, s.lv, s.lv >= MAX); } return { reopen: true }; },
       });
     });
     const pl = P.pileLevel(), pc = AR.skillUpCost('pile'), pmx = pc == null;
     out.push({
       icon: '🔨',
-      label: `[${G.input.keyName('crouch')}] パイルドライバー Lv${A.dispLv(pl)}${pmx ? '（最大）' : ` → Lv${A.dispLv(pl + 1)}（${fmt(pc)}🪙）`}`,
+      label: `[${G.input.keyName('crouch')}] パイルドライバー Lv${A.dispLv(pl)}${pmx ? '（最大）' : ` → Lv${A.dispLv(pl + 1)}（${price(pc)}）`}`,
       sub: (pmx ? '<span class="r3-max">これ以上は深まらない</span>' : rowsHTML(pileRows())) + mark('pile'),
-      disabled: pmx || coins < pc,
-      run: () => { if (AR.skillUp('pile', '🤺')) R3.gained('pile', '🔨', 'パイルドライバー', P.pileLevel(), P.pileLevel() >= MAX); return { reopen: true }; },
+      disabled: pmx || (!free && coins < pc),
+      run: () => { if (up('pile')) R3.gained('pile', '🔨', 'パイルドライバー', P.pileLevel(), P.pileLevel() >= MAX); return { reopen: true }; },
     });
     return out;
   };
@@ -437,7 +440,7 @@
   function stoneEv() {
     return {
       id: 'dojo', npc: '修練の碑', icon: '🤺', repeat: true, cat: '調べる', desc: '刻まれた型をなぞり、スキルを鍛える', act: '調べる', rc: '#d8c49a',
-      get text() { addCss(); return `古い型が刻まれた石碑。鉢にコインを納めて型をなぞると、技が一段深まる。<br>所持 🪙${fmt(G.game.run.coins)}`; },
+      get text() { addCss(); return `古い型が刻まれた石碑。鉢にコインを納めて型をなぞると、技が一段深まる。${G.Meta && G.Meta.free('dojo') ? '<br>最初の1回は、コインを納めずになぞれる。' : ''}<br>所持 🪙${fmt(G.game.run.coins)}`; },
       opts: () => R3.opts(),
     };
   }

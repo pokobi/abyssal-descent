@@ -16,7 +16,7 @@
     shop: { name: '商人の間', icon: '🛒', hint: '武器・スキル・アイテムを購入', color: '#7acb6a', w: 0.9, min: 2 },
     vault: { name: '宝物庫', icon: '💰', hint: '大量の宝箱（ミミック注意）', color: '#f0c040', w: 1.0, min: 3 },
     shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復・呪いを解く＋強化を一つ', color: '#60d0c0', w: 1.2, min: 3 },
-    forge: { name: '防具工房', icon: '⚒️', hint: 'エンチャントのリロールと修理', color: '#e08040', w: 2.0, min: 3 },
+    forge: { name: '防具工房', icon: '⚒️', hint: 'リロール（最初の1回は無料）と修理', color: '#e08040', w: 2.0, min: 3 },
     alchemy: { name: '練成所', icon: '⚗️', hint: '防具や品を掛け合わせて練成', color: '#58d898', w: 0.85, min: 3 },
     cursed: { name: '呪いの闘技場', icon: '☠️', hint: '強化された敵／報酬: 加護×2', color: '#d0405a', w: 0.8, min: 4 },
     boss: { name: '守護者の間', icon: '👿', hint: '守護者が待ち構える', color: '#ff5030', w: 0, min: 5 },
@@ -818,6 +818,33 @@
     const side = a && b ? `<h3 style="margin-top:0">⚗️ 練成の素材</h3>${mat(a)}${mat(b)}<div style="margin-top:10px;font-size:12px;color:var(--dim);line-height:1.6">${desc}</div>` : '';
     G.ui.cardSelect(wrap, { title: 'TRANSMUTATION', sub: title, side });
   }
+  // a ミシック pair's remake: how many things other than the two materials it could give, from the pools alchOpenResult draws on. None
+  // (two 妖精の小瓶, the one consumable of that rarity: two in, the same one back) and the pair cannot be chosen. Parts and valuables
+  // always have something else.
+  function alchRemakeOthers(a, b) {
+    const t = a.tier, not = (x) => x.id !== a.d.id && x.id !== b.d.id, at = (x) => G.RARITY[x.rarity].tier === t, low = Math.max(2, t - 1);
+    if (a.cat === 'armor') return G.ARMOR.filter((x) => at(x) && not(x)).length;
+    if (a.cat === 'weapon') {
+      const my = (x) => !!(x.mythic || x.rarity === 'mythic');
+      let g = G.WEAPONS.filter((x) => x.id !== 'starter' && not(x) && my(x));
+      if (!g.length) g = G.WEAPONS.filter((x) => x.id !== 'starter' && !x.mythic && at(x) && not(x));
+      const m = !a.gun || !b.gun ? G.MELEE.filter((x) => !G.isDefaultMelee(x.id) && not(x) && my(x)) : [];
+      return g.length + m.length;
+    }
+    if (a.cat === 'att') {
+      const p = G.ATTACHMENTS.filter((x) => at(x) && not(x));
+      return p.length || G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier >= low && not(x)).length;
+    }
+    if (a.cat === 'item') {
+      const gren = a.d.cat === 'grenade' && b.d.cat === 'grenade';
+      const pool = G.ITEMS.filter((x) => (gren || x.cat !== 'grenade') && !x.noLoot && at(x));
+      let all = pool.length < 3 ? pool.concat(G.ITEMS.filter((x) => !x.noLoot && at(x) && !pool.includes(x))) : pool;
+      if (!all.length) all = G.ITEMS.filter((x) => (gren || x.cat !== 'grenade') && !x.noLoot && G.RARITY[x.rarity].tier >= low);
+      return all.filter(not).length;
+    }
+    return 1;
+  }
+  const alchDead = (x, y) => x.tier >= 5 && alchRemakeOthers(x, y) === 0;
   function alchOpenResult(a, b) {
     const tA = a.tier, targetTier = tA >= 5 ? tA : tA + 1, rarName = G.RARITY[RAR_BY_TIER[targetTier]].name; // (two of a rarity make one of the next - legendary + legendary: ミシック; ミシック + ミシック: another ミシック)
     const consumeBoth = () => { a.consume(); b.consume(); };
@@ -950,7 +977,7 @@
     const pairableUids = new Set();
     for (let i = 0; i < items.length; i++) {
       for (let j = i + 1; j < items.length; j++) {
-        if (items[i].cat === items[j].cat && items[i].rarity === items[j].rarity) {
+        if (items[i].cat === items[j].cat && items[i].rarity === items[j].rarity && !alchDead(items[i], items[j])) {
           pairableUids.add(items[i].uid); pairableUids.add(items[j].uid);
         }
       }
@@ -985,7 +1012,7 @@
         let state = '';
         if (isSel) state = 'sel';
         else if (s1 && !s2) {
-          const ok = x.cat === s1.cat && x.rarity === s1.rarity;
+          const ok = x.cat === s1.cat && x.rarity === s1.rarity && !alchDead(s1, x);
           state = ok ? 'match' : 'dim';
         } else if (s1 && s2) state = 'dim';
         else if (!pairableUids.has(x.uid)) state = 'dim no-pair';
@@ -1009,8 +1036,10 @@
           </div>
         </button>`;
       };
-      let prevHtml = `<div class="alch-prev wait"><div class="ap-ic">？</div><div class="ap-txt">同じ種類・同じレアリティの素材を2つ選ぶと<br><b>1段階上のレアリティ</b>の3候補から選べます</div></div>`;
-      if (s1 && s2) {
+      let prevHtml = `<div class="alch-prev wait"><div class="ap-ic">？</div><div class="ap-txt">同じ種類・同じレアリティの素材を2つ選ぶと<br><b>1段階上のレアリティ</b>の候補から選べます</div></div>`;
+      const dead = !!(s1 && s2 && alchDead(s1, s2));
+      if (dead) prevHtml = `<div class="alch-prev wait"><div class="ap-ic">✕</div><div class="ap-txt">この2つでは素材と同じ物しか出ないため、作り変えられない</div></div>`;
+      else if (s1 && s2) {
         const isReroll = s1.tier >= 5;
         const tTier = s1.tier >= 5 ? s1.tier : s1.tier + 1;
         const tRar = G.RARITY[RAR_BY_TIER[tTier]];
@@ -1020,7 +1049,7 @@
           <div class="ap-info">
             <div class="ap-tag">${isReroll ? '⚠️ 同レアリティ再練成（リロール）' : '✦ レアリティ +1 確定'}</div>
             <div class="ap-main" style="color:${G.ui.R(RAR_BY_TIER[tTier])}">【${tRar.name}】の${catLabel}</div>
-            <div class="ap-sub">${isReroll ? `${G.RARITY[RAR_BY_TIER[s1.tier]].name}同士ではレアリティは上がらず、別の新品候補（3択）へ作り変えます` : '3つの候補の中から好きな1つを選んで獲得できます（耐久100%・新品）'}</div>
+            <div class="ap-sub">${isReroll ? `${G.RARITY[RAR_BY_TIER[s1.tier]].name}同士ではレアリティは上がらず、別の新品の候補へ作り変えます` : '候補の中から好きな1つを選んで獲得できます（耐久100%・新品）'}</div>
           </div>
         </div>`;
       }
@@ -1029,7 +1058,7 @@
         ${slotHtml(s2, 2)}
         <div class="alch-op">⬇</div>
         ${prevHtml}
-        <button class="btn primary alch-go" id="alch-go" ${s1 && s2 ? '' : 'disabled'}>⚗️ 練成を実行する（3候補から選択）</button>
+        <button class="btn primary alch-go" id="alch-go" ${s1 && s2 && !dead ? '' : 'disabled'}>⚗️ 練成を実行する（候補から選択）</button>
         <button class="btn small alch-close" id="alch-close">🚶 立ち去る</button>`);
       workEl.querySelectorAll('button').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); });
       workEl.querySelectorAll('[data-unel]').forEach((b) => {
@@ -1039,11 +1068,12 @@
       if (goBtn) goBtn.onclick = () => {
         if (sel.length < 2) return;
         const [a, b] = sel;
+        if (alchDead(a, b)) { G.sfx.ui('deny'); G.ui.toast('⚗️ この2つでは素材と同じ物しか出ないため、作り変えられない', 'warn'); return; }
         if (a.tier >= 5) {
           const snap = { keep: true, tab, scrollTop: invEl.scrollTop, selUids: sel.map((x) => x.uid) };
           const rn = G.RARITY[RAR_BY_TIER[a.tier]].name;
-          alchChoiceModal(`⚠️ ${rn}同士の練成確認`, `これ以上レアリティは上昇しません。<br>【${U.esc(a.name)}】と【${U.esc(b.name)}】を消費し、同じ${rn}帯の別アイテム（3候補）へ作り変えます。よろしいですか？`, [
-            { icon: '⚗️', label: '練成を実行する（リロール）', sub: `素材2つを消費して${rn}3候補を開く`, onPick: () => { GM._keepModal = true; alchOpenResult(a, b); } },
+          alchChoiceModal(`⚠️ ${rn}同士の練成確認`, `これ以上レアリティは上昇しません。<br>【${U.esc(a.name)}】と【${U.esc(b.name)}】を消費し、同じ${rn}帯の別アイテムへ作り変えます（候補から1つ選ぶ）。よろしいですか？`, [
+            { icon: '⚗️', label: '練成を実行する（リロール）', sub: `素材2つを消費して${rn}の候補を開く`, onPick: () => { GM._keepModal = true; alchOpenResult(a, b); } },
             { icon: '↩', label: 'やめて素材選択へ戻る', onPick: () => { GM._keepModal = true; AR.useAlchemy(snap); } },
           ]);
           return;
@@ -1100,7 +1130,7 @@
           const idx = sel.indexOf(it);
           if (idx >= 0) { G.sfx.ui('click'); sel.splice(idx, 1); syncSelection(); return; }
           if (sel.length === 0) {
-            if (!pairableUids.has(it.uid)) { G.sfx.ui('deny'); G.ui.toast('⚗️ 同じ種類・同じレアリティの素材がもう1つ必要', 'warn'); return; }
+            if (!pairableUids.has(it.uid)) { G.sfx.ui('deny'); G.ui.toast(items.some((x) => x !== it && x.cat === it.cat && x.rarity === it.rarity) ? '⚗️ この2つでは素材と同じ物しか出ないため、作り変えられない' : '⚗️ 同じ種類・同じレアリティの素材がもう1つ必要', 'warn'); return; }
             G.sfx.ui('click'); sel.push(it); syncSelection(); return;
           }
           if (sel.length === 1) {
@@ -1110,6 +1140,7 @@
               G.ui.toast(`⚗️ 1つ目と同じ【${G.RARITY[first.rarity].name}・${ALCH_CATS[first.cat].short}】しか選べない`, 'warn');
               return;
             }
+            if (alchDead(first, it)) { G.sfx.ui('deny'); G.ui.toast('⚗️ この2つでは素材と同じ物しか出ないため、作り変えられない', 'warn'); return; }
             G.sfx.ui('click'); sel.push(it); syncSelection();
           }
         };
@@ -1171,11 +1202,12 @@
   // the price of a skill's next level (s: one of P.skills, or 'pile' for the pile driver); null at the top level
   AR.skillUpCost = (s) => { const lv = s === 'pile' ? P.pileLevel() : (s && s.lv) || 0; return lv >= G.abilities.MAXLV ? null : AR.skillLvCost(lv); };
   // raise it by one, paid (i: the index in P.skills, or 'pile'); false when it is at the top or the coins are short. The room that
-  // calls it shows its own sparks and sounds; icon: the one its toast carries (the room's own, ⚒️ when none is given).
-  AR.skillUp = function (i, icon) {
+  // calls it shows its own sparks and sounds; icon: the one its toast carries (the room's own, ⚒️ when none is given); free: this one
+  // costs nothing (the training hall's first, rooms3.js - the price itself is left as it is)
+  AR.skillUp = function (i, icon, free) {
     const pile = i === 'pile', s = pile ? 'pile' : P.skills[i];
     if (!s) return false;
-    const c = AR.skillUpCost(s);
+    const c0 = AR.skillUpCost(s), c = c0 == null ? null : free ? 0 : c0;
     if (c == null || GM.run.coins < c) return false;
     GM.run.coins -= c;
     const ic = icon || '⚒️';

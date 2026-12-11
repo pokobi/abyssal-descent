@@ -50,7 +50,7 @@
     { id: 'flask', get icon() { return G.Medkit ? G.Medkit.icon() : '🧰'; }, name: '救急キット', desc: '救急キットを1／2／3個持って出発する。1個で最大HPの40%を回復する使い切りで、3個まで持てる', steps: ['1個', '2個', '3個'], amount: [0, 1, 2, 3], price: [150, 300, 450] },
     { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [40, 80, 120] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
-    { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: 'エリアごとに、防具工房での最初のエンチャントのリロールが無料', price: [120] },
+    { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: '防具工房では2回目のリロールも無料。商人の間の工房などでも、エリアごとに最初の1回が無料', price: [120] },
     { id: 'freeShop', icon: '🎲', name: 'ショップの品の入れ替え', desc: 'エリアごとに、ショップの品揃えの最初の入れ替えが無料', price: [120] },
   ];
   M.COMMON_BY = Object.fromEntries(M.COMMON.map((c) => [c.id, c]));
@@ -142,9 +142,20 @@
   M.got = () => M.data().got;
   // has(id): a common item bought (its steps: has('coins') is 0, 1 or 2)
   M.has = (id) => (norm(data()).buy[id] | 0);
-  // the free first reroll of a run (forge / shop): free(kind) says whether it is still there, useFree(kind) spends it
-  M.free = (kind) => { const GM = G.game; const id = kind === 'forge' ? 'freeForge' : 'freeShop'; return !!(GM && GM.run && !GM.run.dev && M.has(id) && !(GM.run.metaFree && GM.run.metaFree[kind] === GM.area)); };
-  M.useFree = (kind) => { const GM = G.game; if (!M.free(kind)) return false; GM.run.metaFree = Object.assign({}, GM.run.metaFree, { [kind]: GM.area }); return true; }; // (the area it was used in: free again in the next)
+  // the free uses of an area (forge: an enchantment re-roll / shop: the stock's change / dojo: a skill's level): free(kind) says whether
+  // one is still there, freeLeft(kind) how many, useFree(kind) spends one. What an area allows: the room's own first one (the armour
+  // workshop's, the training hall's - in that room only, not the merchant's hall's workshops) and the bought one (freeForge / freeShop:
+  // anywhere, the armour workshop's on top of the room's own). Kept as the area last used in (metaFree[kind]) and how many were used
+  // there (metaFree[kind + 'N']; an older save has the area alone: one used)
+  const freeUsed = (GM, kind) => { const mf = GM.run.metaFree; return mf && mf[kind] === GM.area ? mf[kind + 'N'] || 1 : 0; };
+  M.freeLeft = (kind) => {
+    const GM = G.game; if (!GM || !GM.run || GM.run.lobby) return 0;
+    const id = kind === 'forge' ? 'freeForge' : kind === 'shop' ? 'freeShop' : null;
+    const room = (kind === 'forge' || kind === 'dojo') && GM.stage === kind ? 1 : 0, bought = id && !GM.run.dev && M.has(id) ? 1 : 0;
+    return Math.max(0, room + bought - freeUsed(GM, kind));
+  };
+  M.free = (kind) => M.freeLeft(kind) > 0;
+  M.useFree = (kind) => { const GM = G.game; if (!M.free(kind)) return false; GM.run.metaFree = Object.assign({}, GM.run.metaFree, { [kind]: GM.area, [kind + 'N']: freeUsed(GM, kind) + 1 }); return true; }; // (free again in the next area)
   // the write of the save takes in a newer meta first; a wipe of the progress (G.save.reset) clears it too
   { const w0 = G.save.write; G.save.write = function () { if (!this._wipe && this.data) sync(); return w0.apply(this, arguments); }; }
   { const r0 = G.save.reset; G.save.reset = function (what) { if (what === 'progress' || what === 'all') { sync(); const rev = (data().rev || 0) + 1; this.data.meta = Object.assign(fresh(), { seeded: true, rev }); } return r0.apply(this, arguments); }; }

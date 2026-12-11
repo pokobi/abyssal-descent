@@ -323,23 +323,23 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await phase('forge', async () => {
       await go(2, 'forge');
       await h.eval('G.game.run.coins += 5000; 1'); await g.eval('G.game.run.coins += 5000; 1');
-      const fr = await both("return { free: G.Meta.free('forge'), has: G.Meta.has('freeForge'), n: G.Forge.rerollTargets().length };");
-      rec('3.free-reroll', 'own', fr[0].free === false && fr[1].free === true, "the first reroll free comes with the guest's own meta, not the host's", fr[0], fr[1]);
+      const fr = await both("return { left: G.Meta.freeLeft('forge'), has: G.Meta.has('freeForge'), n: G.Forge.rerollTargets().length };");
+      rec('3.free-reroll', 'own', fr[0].left === 1 && fr[1].left === 2, "the room's own first reroll free for each, a second with the guest's own meta, not the host's", fr[0], fr[1]);
       const roll = (p) => p.J(`const FG = G.Forge, it = FG.rerollTargets()[0]; if (!it) return null; const r = G.game.run, o = { id: it.id, rr0: it.rr | 0, c0: r.coins, cost1: FG.rerollCost(it) };
         const c1 = FG.roll(it, 0); o.got1 = !!c1; if (c1) FG.apply(it, 0, c1[0]); o.rr1 = it.rr | 0; o.c1 = r.coins; o.cost2 = FG.rerollCost(it);
         const c2 = FG.roll(it, 0); o.got2 = !!c2; if (c2) FG.apply(it, 0, c2[c2.length - 1]); o.rr2 = it.rr | 0; o.c2 = r.coins; o.cost3 = FG.rerollCost(it); o.ench = (it.ench || []).map((x) => x.id + '=' + x.v); o.slot = G.ARMOR_BY_ID[it.id].slot; return o;`);
       const rg = await roll(g), rh = await roll(h);
       console.log('     host reroll', str(rh)); console.log('     guest reroll', str(rg));
       if (rg) {
-        rec('3.reroll.guest-free', 'own', rg.cost1 === 0 && rg.c1 === rg.c0 && rg.rr1 === rg.rr0 + 1, "the guest's first reroll: free, the piece's count up", null, rg);
-        rec('3.reroll.guest-paid', 'own', rg.cost2 > 0 && rg.c2 === rg.c1 - rg.cost2 && rg.rr2 === rg.rr0 + 2 && rg.cost3 > rg.cost2, 'the second: paid at its price, the count and the next price up', null, [rg.cost2, rg.c1 - rg.c2, rg.cost3]);
+        rec('3.reroll.guest-free', 'own', rg.cost1 === 0 && rg.c1 === rg.c0 && rg.rr1 === rg.rr0 + 1 && rg.cost2 === 0 && rg.c2 === rg.c1 && rg.rr2 === rg.rr0 + 2, "the guest's first two rerolls (the room's and its meta's): free, the piece's count up", null, rg);
+        rec('3.reroll.guest-paid', 'own', rg.cost3 > 0, 'the third has a price', null, rg.cost3);
       } else rec('3.reroll.guest', 'own', false, 'the guest has a piece with an enchantment to reroll', null, rg);
-      if (rh) rec('3.reroll.host-paid', 'own', rh.cost1 > 0 && rh.c1 === rh.c0 - rh.cost1, "the host's first reroll is paid (no meta of its own)", rh, null);
+      if (rh) rec('3.reroll.host-paid', 'own', rh.cost1 === 0 && rh.c1 === rh.c0 && rh.cost2 > 0 && rh.c2 === rh.c1 - rh.cost2, "the host's first reroll is the room's free one, its second paid (no meta of its own)", rh, null);
       else rec('3.reroll.host', 'own', true, 'the host wears nothing to reroll (a mage with no meta armour)', null, null, 'info');
       const mf = await both('return G.game.run.metaFree || null;');
-      // (spent, it notes the area it was spent in: free again in the next area - meta.js M.useFree)
+      // (spent, it notes the area it was spent in and how many: free again in the next area - meta.js M.useFree)
       const fa = await g.eval('G.game.area');
-      rec('3.metaFree', 'own', !mf[0] && mf[1] && mf[1].forge === fa, 'the free reroll is spent on the guest only, in this area (GM.run.metaFree: the area it was spent in)', mf[0], mf[1], 'the guest in area ' + fa);
+      rec('3.metaFree', 'own', (!rh || (mf[0] && mf[0].forge === fa && mf[0].forgeN === 1)) && mf[1] && mf[1].forge === fa && mf[1].forgeN === 2, 'the free rerolls are counted on each player in this area (GM.run.metaFree: the area, how many)', mf[0], mf[1], 'the guest in area ' + fa);
       // ---- what the host draws of the guest's armour, broken, mended, taken off ----
       if (rg) {
         const sl = rg.slot;

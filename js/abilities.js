@@ -59,7 +59,7 @@
     switch (id) {
       case 'ult_bastion': { const r = m.x_regen ? 1.5 : 0.9, rk = A.bastionRegenK ? A.bastionRegenK(sk) : 1 + 0.04 * L, rk0 = A.bastionRegenK ? A.bastionRegenK(sk, true) : 1 + 0.04 * L0; return [row('被ダメ軽減', 'armor', 0.48, m.x_fort ? 0.58 : 0.48), ['毎秒回復（最大HP比）', 0.9, r * rk, '%', 1, false, 0.9 * rk0]]; }
       case 'ult_berserk': return [row('与ダメ', 'dmg', 0.8, 0.8 + (m.x_rage ? 0.4 : 0)), row('連射速度', 'fireRate', 0.4), row('移動速度', 'moveSpeed', 0.2)];
-      case 'ult_armory': return [row('連射速度', 'fireRate', 0.5, m.x_rate ? 0.9 : 0.5)];
+      case 'ult_armory': return [row('連射速度', 'fireRate', 0.5, m.x_rate ? 0.75 : 0.5)];
       case 'ult_shadow': return [row('会心率', 'critChance', 0.6), row('会心ダメージ', 'critMul', 0.5, m.x_lethal ? 1 : 0.5)];
       case 'ult_breach': return [row('突進中の被ダメ軽減', 'armor', A.breachArmor || 0.48)];
       case 'ult_mark': return []; // (every hit on a marked foe a crit, at the usual multiplier: no number of its own)

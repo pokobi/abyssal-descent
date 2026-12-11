@@ -169,7 +169,7 @@
         VX.nova(P.pos.clone(), p.r, 0.3, { style: 'fire' }); VX.motes(P, 0xff8030, p.dur, 30);
         G.sfx.fire && G.sfx.fire(P.pos, true); G.fx.fireBurst(P.pos.clone(), 3); break;
       case 'ult_armory':
-        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 0.9 : 0.5, dmg: m.x_dmg ? 0.25 : 0, recoil: m.x_cool ? -0.5 : 0, spread: m.x_cool ? -0.5 : 0, pierce: m.x_ap ? 1 : 0 }, '🔫', '無限兵装'); C.refill && C.refill(1, true);
+        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 0.75 : 0.5, dmg: m.x_dmg ? 0.25 : 0, recoil: m.x_cool ? -0.5 : 0, spread: m.x_cool ? -0.5 : 0, pierce: m.x_ap ? 1 : 0 }, '🔫', '無限兵装'); C.refill && C.refill(1, true);
         VX.nova(P.pos.clone(), 3.5, 0.3, { style: 'gold', dome: false }); VX.motes(P, 0xffd060, p.dur, 14);
         if (A.ultC) A.ultC.armory(m); // (its upgrades: the block below)
         G.sfx.mech('boltBack'); G.sfx.mech('boltFwd', 0.15); break;

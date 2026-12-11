@@ -163,7 +163,7 @@
     ult_blackhole: [['x_tear', '虚無の牙', '🌀', 'rare', { x_tear: 1 }, '吸い込んでいる間も毎秒80ダメージ。'], ['x_crush', '特異点', '🕳️', 'epic', { x_crush: 1 }, '大爆縮のダメージ+60%。'], ['oh_mark', '歪む装甲', '🎯', 'epic', { oh_mark: 1 }]],
     ult_judgement: [['x_twice', '再審', '⚡', 'legendary', { x_twice: 1 }, '1秒後にもう一度落雷する。'], ['x_stun', '天の怒り', '💫', 'rare', { x_stun: 1 }, 'スタン時間+1.5秒。'], ['oh_mark', '裁きの刻印', '🎯', 'epic', { oh_mark: 1 }]],
     ult_phoenix: [['x_rebirth', '不死鳥', '🐦', 'legendary', { x_rebirth: 1 }, '蘇生時のHP+50%（全回復）・蘇生時の爆発ダメージ×2。'], ['x_heal', '再生の炎', '💚', 'rare', { x_heal: 1 }, '効果中、毎秒最大HPの0.6%回復。'], ['oc_shield', '炎の衣', '🛡️', 'uncommon', { oc_shield: 1 }]],
-    ult_armory: [['x_dmg', '強化弾頭', '💥', 'rare', { x_dmg: 1 }, '効果中、与ダメ+25%。'], ['x_rate', '過給', '🔁', 'rare', { x_rate: 1 }, '連射速度+40%。'], ['oc_haste', '突撃', '👟', 'uncommon', { oc_haste: 1 }]],
+    ult_armory: [['x_dmg', '強化弾頭', '💥', 'rare', { x_dmg: 1 }, '効果中、与ダメ+25%。'], ['x_rate', '過給', '🔁', 'rare', { x_rate: 1 }, '連射速度+25%。'], ['oc_haste', '突撃', '👟', 'uncommon', { oc_haste: 1 }]],
     ult_legion: [['x_more', '大軍勢', '💀', 'legendary', { x_more: 1 }, 'スケルトン+5体。'], ['x_explode', '屍爆', '💥', 'rare', { x_explode: 1 }, 'スケルトンが消える時に爆発する（150ダメージ）。']],
     ult_tsunami: [['x_second', '大津波', '🌊', 'legendary', { x_second: 1 }, '0.8秒後に二の波が来る。'], ['oh_frost', '凍てつく潮', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_stun', '溺れる', '💫', 'rare', { oh_stun: 1 }]],
     ult_cryo: [['x_shatter', '砕ける氷河', '💠', 'legendary', { x_shatter: 1 }, '1.5秒後、凍った敵が砕けて同じダメージをもう一度受ける。'], ['x_armor', '氷の鎧', '🛡️', 'rare', { x_armor: 1 }, '発動後8秒間、被ダメ-24%。'], ['oh_mark', '凍傷', '🎯', 'epic', { oh_mark: 1 }]],

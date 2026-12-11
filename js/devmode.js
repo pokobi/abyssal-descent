@@ -127,7 +127,7 @@
     const kindName = (k) => (T[k] ? T[k].icon + ' ' + T[k].name : { casino: '🎰 賭場', bank: '🏦 銀行', auction: '🔨 競売', merc: '🗡️ 傭兵', offering: '🙏 献納' }[k] || k);
     if (tab === 'run') {
       ACT.start = () => { const df = panel.querySelector('#dv-diff').value.split(':'); if (panel) panel.remove(); panel = null; back = null; D.keep = true; GM.startRun({ id: df[0], lv: +df[1] || 0 }, null); D.keep = false; GM.run.dev = true; };
-      ACT.unlockAll = () => { const c = G.Run.rec(); c.easy = c.normal = c.hard = c.easy || 1; for (let k = 1; k <= 10; k++) c['extra' + k] = c['extra' + k] || 1; G.save.write(); toast('全難易度を解放'); };
+      ACT.unlockAll = () => { const c = G.Run.rec(); c.easy = c.normal = c.hard = c.easy || 1; for (let k = 1; k <= G.Run.XMAX; k++) c['extra' + k] = c['extra' + k] || 1; G.save.write(); toast('全難易度を解放'); };
       ACT.go = () => {
         const n = Math.max(1, +panel.querySelector('#dv-area').value | 0), k = panel.querySelector('#dv-kind').value, b = panel.querySelector('#dv-boss').value;
         D.bossOverride = k === 'boss' && b ? b : null; D.bossArea = n;
@@ -167,7 +167,7 @@
         <div class="dv-note">指定している間、どの区間も（商人の間・守護者の間も）この場所で作られます。深さ・敵の強さ・守護者は区間のまま。変えると次に入るエリアから効きます。指定は再読み込みしても残り、デバッグモードの間だけ効きます。</div>`;
       const bosses = G.BOSSES.filter((b) => !b.codexOnly).map((b) => `<option value="${b.id}">${b.icon || '👿'} ${esc(b.name)}</option>`).join('');
       return `${sec('ラン')}
-        <div class="dv-row">難易度 <select id="dv-diff">${['easy', 'normal', 'hard'].map((k) => `<option value="${k}:0" ${G.Run.cur.id === k ? 'selected' : ''}>${G.Run.DIFFS[k].name}</option>`).join('')}${Array.from({ length: 10 }, (_, i) => `<option value="extra:${i + 1}" ${G.Run.cur.id === 'extra' && G.Run.cur.lv === i + 1 ? 'selected' : ''}>エクストラ${i + 1}</option>`).join('')}</select></div>
+        <div class="dv-row">難易度 <select id="dv-diff">${['easy', 'normal', 'hard'].map((k) => `<option value="${k}:0" ${G.Run.cur.id === k ? 'selected' : ''}>${G.Run.DIFFS[k].name}</option>`).join('')}${Array.from({ length: G.Run.XMAX }, (_, i) => `<option value="extra:${i + 1}" ${G.Run.cur.id === 'extra' && G.Run.cur.lv === i + 1 ? 'selected' : ''}>${G.Run.label({ id: 'extra', lv: i + 1 })}</option>`).join('')}</select></div>
         <div class="dv-row">${btn('start', '▶ 新しいランを開始')}${btn('startFinal', '🌑 新しいランでラスボスへ')}</div>
         ${fieldSec}
         ${inRun() ? `${sec('エリア移動')}

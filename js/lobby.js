@@ -280,10 +280,10 @@
     for (const x of [-4.6, 4.6]) PR.brazier(w, X(x), 0, Z(H.z0 + 1.4), 1, false);
     for (const x of [24, 38, 52]) PR.torch(w, X(x), 3, Z(rg.z0), 'pz');
     for (const x of [31, 45]) PR.torch(w, X(x), 3, Z(rg.z1), 'nz');
-    // the banners of the difficulties cleared, on the north wall (extra: one for the highest level cleared, its number on the sign)
+    // the banners of the difficulties cleared, on the north wall (extra: one for the highest level cleared, in its difficulty's name and colour)
     const D = G.Run.DIFFS, ex = G.Run.topExtra();
     const flags = ['easy', 'normal', 'hard'].filter((k) => G.Run.cleared(k)).map((k) => [D[k].col, D[k].name]);
-    if (ex) flags.push([D.extra.col, `${D.extra.name} ${ex}`]);
+    if (ex) { const lk = G.Run.look({ id: 'extra', lv: ex }); flags.push([lk.col, lk.label]); }
     flags.forEach(([col, name], i) => {
       const x = H.x0 + 2 + i * 2.2;
       PR.banner(w, X(x), 6.2, Z(H.z0), 'pz', 2.8, col);
@@ -362,10 +362,10 @@
   }
   function drawSign(w) {
     const b = w && w.lobbyRefs && w.lobbyRefs.sign; if (!b) return;
-    const R = G.Run, rd = resumeN && resumeD ? resumeD : null, D = rd ? R.DIFFS[rd.diff.id] : R.def(), sig = rd ? 'resume' + resumeN + ':' + rd.area + R.key(rd.diff) : R.key();
+    const R = G.Run, rd = resumeN && resumeD ? resumeD : null, D = rd ? R.DIFFS[rd.diff.id] : R.def(), col = R.look(rd ? rd.diff : null).col, sig = rd ? 'resume' + resumeN + ':' + rd.area + R.key(rd.diff) : R.key();
     if (b.sig === sig) return; b.sig = sig;
-    plate(b, D.col);
-    liftLine(b, rd ? `昇降機 — 続きから` : `昇降機 — ${R.label()}`, b.c.height * 0.42, 96, D.col);
+    plate(b, col);
+    liftLine(b, rd ? `昇降機 — 続きから` : `昇降機 — ${R.label()}`, b.c.height * 0.42, 96, col);
     text(b, rd ? `${R.label(rd.diff)}　エリア ${rd.area}　乗って ${LIFT_T} 秒で降下` : `乗って ${LIFT_T} 秒で降下　全 ${D.areas} エリア`, b.c.width / 2, b.c.height * 0.78, 40, '#d8c8a8', 700);
     b.tex.needsUpdate = true;
   }

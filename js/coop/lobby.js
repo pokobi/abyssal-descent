@@ -271,7 +271,7 @@
         '敵が落とす<b>刻石</b>は各自に入る',
         '試練の祠の刻石：選んだ人はその刻石・ほかの人は残りから1つずつ早い者勝ち']],
       ['⚔', '敵の数と強さ', [
-        `敵の強さ：${['easy', 'normal', 'hard'].map((id) => `${R.DIFFS[id].name} ×${fmt(R.DIFFS[id].mul)}`).join('・')}・${R.DIFFS.extra.name} ×${fmt(xMul(1))}から段ごとに上昇`,
+        `敵の強さ：${['easy', 'normal', 'hard'].map((id) => `${R.DIFFS[id].name} ×${fmt(R.DIFFS[id].mul)}`).join('・')}・${R.label({ id: 'extra', lv: 1 })} ×${fmt(xMul(1))}から段ごとに上昇`,
         `1人増えるごとに通常エリアの敵<b>+${pct(sh)}</b>`,
         `1人増えるごとに守護者のHP<b>+${pct(K.BOSS_SHARE || 0.6)}</b>`,
         '門と守護者の間の扉は生存者全員がそろうと開く']],
@@ -328,7 +328,7 @@
   UI.depart = function (early) {
     const dp = UI.departEl, D = G.Run.DIFFS[K.diff.id] || G.Run.DIFFS.normal;
     const team = members().map((rp) => `<span style="--pc:${pcol(rp.id)}"><i></i>${esc(rp.name)}・${esc((CL().BY[clsOf(rp)] || CL().of(myCls())).name)}</span>`).join('');
-    if (!(dp.classList.contains('on') && dp._live)) dp.innerHTML = `<div class="dp-k">ABYSSAL DESCENT</div><div class="dp-t">${K.lateInfo ? '参加' : '出撃'}</div><div class="dp-d">${esc(D.name)}${K.diff.id === 'extra' ? ' ' + K.diff.lv : ''}${K.lateInfo ? `・エリア${K.lateInfo.a}へ` : ''}</div><div class="dp-team">${team}</div><div class="dp-bar"><i></i></div><div class="dp-s">エリアを生成中…</div>`;
+    if (!(dp.classList.contains('on') && dp._live)) dp.innerHTML = `<div class="dp-k">ABYSSAL DESCENT</div><div class="dp-t">${K.lateInfo ? '参加' : '出撃'}</div><div class="dp-d">${esc(G.Run.label(K.diff))}${K.lateInfo ? `・エリア${K.lateInfo.a}へ` : ''}</div><div class="dp-team">${team}</div><div class="dp-bar"><i></i></div><div class="dp-s">エリアを生成中…</div>`;
     dp.classList.add('on'); dp._live = true; void dp.offsetWidth; dp.classList.add('show');
     if (early) return;
     const t0 = performance.now(), bar = dp.querySelector('.dp-bar i'), s = dp.querySelector('.dp-s'), GM = G.game;

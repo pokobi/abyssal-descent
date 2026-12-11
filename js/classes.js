@@ -603,7 +603,7 @@
   };
   const wDef = (id) => G.WEAPON_BY_ID[id] || G.MELEE_BY_ID[id];
   const sk = (id) => G.SKILL_BY_ID[id] || (G.ULTS || []).find((u) => u.id === id) || { name: id, icon: '', desc: '' };
-  const rec = (c) => { const r = G.save && G.save.data.records.byClass && G.save.data.records.byClass[c.id]; if (!r) return '—'; const R = G.Run, x = R.topExtra(r.clears || {}), cl = ['easy', 'normal', 'hard'].filter((k) => R.cleared(k, r.clears || {})).map((k) => R.DIFFS[k].name).concat(x ? [R.DIFFS.extra.name + ' ' + x] : []).join('・'); return `最深エリア ${r.bestArea}${cl ? `／クリア ${cl}` : ''}`; };
+  const rec = (c) => { const r = G.save && G.save.data.records.byClass && G.save.data.records.byClass[c.id]; if (!r) return '—'; const R = G.Run, x = R.topExtra(r.clears || {}), cl = ['easy', 'normal', 'hard'].filter((k) => R.cleared(k, r.clears || {})).map((k) => R.DIFFS[k].name).concat(x ? [R.label({ id: 'extra', lv: x })] : []).join('・'); return `最深エリア ${r.bestArea}${cl ? `／クリア ${cl}` : ''}`; };
   const bar = (label, v, lo, hi, txt, good) => { const k = Math.max(0.04, Math.min(1, (v - lo) / (hi - lo))); return `<div class="cls-bar"><span>${label}</span><i><b style="width:${(k * 100).toFixed(0)}%;background:${good ? 'var(--cc)' : '#c06050'}"></b></i><em>${txt}</em></div>`; };
   CL.detailHTML = function (c) {
     const k = G.Meta && G.Meta.kitOf ? G.Meta.kitOf(c.id) : c; // (the kit as the class's 功績 branch makes it, meta.js)

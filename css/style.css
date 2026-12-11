@@ -1135,6 +1135,10 @@ body.boss-on #objective { display: none; }
 /* area title: "AREA 7 / 18" + difficulty tag */
 #area-title .ar-of { font-size: 0.55em; opacity: 0.7; letter-spacing: 1px; }
 #area-title .ar-diff { display: inline-block; vertical-align: 4px; margin-left: 8px; padding: 0 7px; font: 800 11px/1.6 "Noto Sans JP", sans-serif; letter-spacing: 1px; color: #120c06; background: var(--dc); border-radius: 3px; }
+#area-title .ar-diff .ar-cr { display: inline-flex; gap: 0; margin: 0 4px 0 -2px; vertical-align: -0.2em; }
+#area-title .ar-diff .ar-cr .gx { width: 1.25em; height: 1.25em; vertical-align: 0; }
+/* (the abyss: red and gold) */
+#area-title .ar-diff.x3, .vic-diff.x3 { color: var(--dc2); background: linear-gradient(180deg, color-mix(in srgb, var(--dc) 80%, #000), color-mix(in srgb, var(--dc) 45%, #000)); box-shadow: inset 0 0 0 1px var(--dc2); }
 
 /* ---------------- difficulty select / clear ---------------- */
 .df-wrap { width: min(1100px, 96vw); margin: auto; }
@@ -1154,6 +1158,7 @@ body.boss-on #objective { display: none; }
 @media (max-width: 900px) { .df-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } }
 .vic-title { font-family: Cinzel, serif; font-size: 72px; font-weight: 900; letter-spacing: 14px; color: #ffe2a0; text-shadow: 0 0 30px rgba(255,200,90,0.8), 0 4px 10px #000; }
 .vic-diff { display: inline-block; margin: 12px 0 4px; padding: 2px 14px; font-weight: 900; color: #120c06; background: var(--dc); border-radius: 4px; letter-spacing: 2px; }
+.vic-diff .gx { width: 1.1em; height: 1.1em; margin-right: -2px; }
 .vic-unlock { margin: 10px 0; font-weight: 900; color: #ff9aa8; text-shadow: 0 0 10px rgba(255,60,90,0.6); }
 
 /* ---------------- inventory ---------------- */
@@ -1690,6 +1695,8 @@ html.m #inv-ui .iv-stp .sp-b:has(.rt-bar), html.m #inv-ui .iv-stp .sp-b:has(.fga
 .rt-n { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #6a604f; font-style: normal; font-size: 10px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); color: #a99d88; box-sizing: border-box; }
 .rt-n.done { background: #3a3120; color: #ffd27a; border-color: #b89850; }
 .rt-n.boss { border-radius: 4px; border-color: #e05a4a; color: #ffb0a0; width: 21px; }
+.rt-n.boss.m2 { width: 30px; } .rt-n.boss.m3 { width: 39px; }
+.rt-n.boss.m2 .gx, .rt-n.boss.m3 .gx { width: 1.05em; height: 1.05em; margin: 0 -1px; }
 .rt-n.cur { box-shadow: 0 0 8px #ffe070; border-color: #ffe070; color: #fff; transform: scale(1.22); background: #5a4818; }
 .rt-next { margin-top: 5px; font-size: 11px; color: #ffcf8a; text-shadow: 0 0 4px #000; }
 /* attachments you could fit right now (free socket on a gun that can use them) */

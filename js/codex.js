@@ -29,7 +29,7 @@
   const clearRows = (cl) => {
     const R = G.Run, D = R.DIFFS, v = R.clearView(cl || {}), x = R.topExtra(cl || {});
     const ks = ['easy', 'normal', 'hard'].concat(Array.from({ length: x }, (_, i) => 'extra' + (i + 1)));
-    const rows = ks.map((k) => { const d = D[k] || D.extra, on = k in v, n = v[k] || 0; return `<div class="si-stat"><span>${d.icon} ${k.startsWith('extra') ? d.name + ' ' + k.slice(5) : d.name}</span><b style="color:${on ? d.col : '#5a5048'}">${n ? n + ' 回' : on ? '✓' : '—'}</b></div>`; });
+    const rows = ks.map((k) => { const d = R.look(k.startsWith('extra') ? { id: 'extra', lv: +k.slice(5) } : { id: k }), on = k in v, n = v[k] || 0; return `<div class="si-stat"><span>${d.icon} ${d.label}</span><b style="color:${on ? d.col : '#5a5048'}">${n ? n + ' 回' : on ? '✓' : '—'}</b></div>`; });
     return rows.join('');
   };
   function recDetail(o) {
@@ -51,7 +51,7 @@
     const RC = G.RunClock, R = G.Run, D = R.DIFFS; if (!RC) return '';
     const best = (G.save.data.runlog && G.save.data.runlog.best) || {};
     const ks = Object.keys(best).sort((a, b) => (a.startsWith('extra') ? 3 + +a.slice(5) : ['easy', 'normal', 'hard'].indexOf(a)) - (b.startsWith('extra') ? 3 + +b.slice(5) : ['easy', 'normal', 'hard'].indexOf(b)));
-    const rows = ks.map((k) => { const b = RC.best(k, cls || null), d = D[k] || D.extra; return b && d ? `<div class="si-stat"><span>${d.icon} ${k.startsWith('extra') ? d.name + ' ' + k.slice(5) : d.name}</span><b>⏱ ${U.time(b.t)}</b></div>` : ''; }).join('');
+    const rows = ks.map((k) => { const b = RC.best(k, cls || null), d = (D[k] || /^extra\d+$/.test(k)) && R.look(k.startsWith('extra') ? { id: 'extra', lv: +k.slice(5) } : { id: k }); return b && d ? `<div class="si-stat"><span>${d.icon} ${d.label}</span><b>⏱ ${U.time(b.t)}</b></div>` : ''; }).join('');
     return rows ? `<h3 style="margin:12px 0 4px">最速クリア</h3>${rows}` : '';
   }
   let tab = 'buff', sel = null, query = '', backFn = null;
@@ -185,7 +185,7 @@
     if (o.unlockK === undefined) return o.minArea ? `エリア${o.minArea}〜` : '特定の場所';
     const R = G.Run, keep = R.cur, out = [];
     try {
-      for (const [id, lv, label] of [['easy', 0, 'イージー'], ['normal', 0, 'ノーマル'], ['hard', 0, 'ハード'], ['extra', 1, 'エクストラ1']].filter((d) => d[0] !== 'extra' || extraOpen())) {
+      for (const [id, lv, label] of [['easy', 0, 'イージー'], ['normal', 0, 'ノーマル'], ['hard', 0, 'ハード'], ['extra', 1, R.label({ id: 'extra', lv: 1 })]].filter((d) => d[0] !== 'extra' || extraOpen())) {
         R.cur = { id, lv };
         let first = 0;
         for (let n = 1; n <= R.areas() && !first; n++) if (!R.isBoss(n) && !R.isPrep(n) && Math.floor((Math.max(1, R.depthArea(n)) - 1) / 5) >= o.unlockK) first = n;

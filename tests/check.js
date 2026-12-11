@@ -30,7 +30,7 @@ files = files.map((f) => f.replace(/\\/g, '/')).filter((f) => !f.startsWith('doc
 // ---- which tests (name -> [file, args...]) ----
 const T = {
   solo_gate: ['tests/coop/solo_gate.js'], solo_smoke: ['tests/solo_smoke.js'], class: ['tests/class_test.js'], element: ['tests/element_test.js'],
-  parts: ['tests/parts_test.js'], shop_free: ['tests/shop_free_test.js'], duel: ['tests/duel_test.js'], multiboss: ['tests/multiboss_test.js'], runplan: ['tests/runplan_test.js'],
+  parts: ['tests/parts_test.js'], shop_free: ['tests/shop_free_test.js'], duel: ['tests/duel_test.js'], multiboss: ['tests/multiboss_test.js'], runplan: ['tests/runplan_test.js'], xnames: ['tests/xnames_test.js'],
   mobile: ['tests/mobile_test.js'], guide: ['tests/guide_test.js'], quality: ['tests/quality_test.js'], trial: ['tests/trial_test.js'], boss_hp: ['tests/boss_hp_test.js'],
   skill: ['tests/coop/skill_test.js'], coop: ['tests/coop/coop_test.js'], world: ['tests/coop/world_test.js'], sky: ['tests/coop/sky_test.js'], coop_elec: ['tests/coop/elec_test.js'], coop_rest: ['tests/coop/rest_test.js'],
   run: ['tests/coop/run_test.js', 'normal', '5'], field: ['tests/field_test.js'], foe: ['tests/foe_test.js'], coop_duel: ['tests/coop/duel_test.js'], coop_multiboss: ['tests/coop/multiboss_test.js'], bossobj: ['tests/coop/bossobj_test.js'],
@@ -133,6 +133,7 @@ const MAP = [
   [/^js\/duel\.js$/, ['duel', 'coop_duel']],
   [/^js\/(multiboss|runplan|bosses|bosses4|bosses7|duel)\.js$|^js\/coop\/(host|client|bossobj|duel)\.js$|^tests\/(coop\/)?multiboss_test\.js$/, ['multiboss', 'coop_multiboss']], // (guardians in groups)
   [/^js\/runplan\.js$/, ['runplan', 'solo_smoke']],
+  [/^js\/(coop\/)?\w+\.js$|^tests\/xnames_test\.js$/, ['xnames']], // (the extra's names: extra / nightmare / abyss only through R.look / R.label - plain node, quick)
   [/^js\/(mobile|input)\.js$/, ['mobile']],
   [/^js\/(player|abilities|ui|input|mobile|invui|skillstone|devmode|midsave|ultimates|codex|guide)\.js$|^js\/game\.js$|^tests\/slot5_test\.js$/, ['slot5']], // (the fourth skill slot, open from the start: on the HUD, taken, cast by its keys, swapped, saved and resumed (an older save too); the key settings; the phone's tiles)
   [/^js\/(abilities|ultimates|skillaug|grenfx|grenhold|itemanim)\.js$/, ['skill']],

@@ -32,7 +32,7 @@
     if (o.clear) { base += A.clear; rows.push({ label: 'クリア', v: A.clear }); }
     const dk = d.id === 'extra' ? A.extra(Math.max(1, d.lv | 0)) : A.diff[d.id] || 1;
     const D = G.Run && G.Run.DIFFS[d.id];
-    let mul = dk; rows.push({ label: `難易度（${D ? (d.id === 'extra' ? D.name + ' ' + (d.lv | 0) : D.name) : d.id}）`, x: dk });
+    let mul = dk; rows.push({ label: `難易度（${D ? G.Run.label(d) : d.id}）`, x: dk });
     if (o.clear && o.first) { mul *= A.first; rows.push({ label: '初めてのクリア', x: A.first }); }
     if (o.clear && o.lanternsOn && !(o.lanterns > 0)) { mul *= A.noLantern; rows.push({ label: '魂の灯火を使わずにクリア', x: A.noLantern }); }
     return { rows, base, mul, total: Math.round(base * mul) };

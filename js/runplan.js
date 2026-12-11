@@ -82,9 +82,27 @@
     return fieldsVal;
   };
   R.cur = { id: 'normal', lv: 0 };
-  R.set = function (id, lv) { R.cur = { id: R.DIFFS[id] ? id : 'normal', lv: id === 'extra' ? Math.max(1, Math.min(10, lv | 0 || 1)) : 0 }; };
+  // ---- the extra's levels (lv 1 .. R.XMAX, one ladder inside: the save keys extraN, a shared game's { id: 'extra', lv }, every number
+  // that grows with lv) are shown as three difficulties: R.XT[t] holds lv from .. to, its guardians at once (crowns) and its colours.
+  // Every name / colour / crown of the extra on screen comes from R.look(d); nothing else spells them out.
+  R.XMAX = 11;
+  R.XT = [
+    { name: 'エクストラ', en: 'EXTRA', from: 1, to: 5, crowns: 1, col: '#78b0f0', col2: '#a8c8ec', bg: '#1e2738', desc: '魂の灯火は最初の1つだけ。' },
+    { name: 'ナイトメア', en: 'NIGHTMARE', from: 6, to: 10, crowns: 2, col: '#b48cf0', col2: '#d4bcf6', bg: '#2a1e3c', desc: '守護者が2体同時に現れる。魂の灯火は最初の1つだけ。' },
+    { name: 'アビス', en: 'ABYSS', from: 11, to: 11, crowns: 3, col: '#e0584a', col2: '#f1c862', bg: '#3a1512', desc: '守護者が3体同時に現れる。魂の灯火は最初の1つだけ。' },
+  ];
+  R.xtOf = (lv) => { lv = Math.max(1, Math.min(R.XMAX, lv | 0 || 1)); return R.XT.findIndex((x) => lv >= x.from && lv <= x.to); };
+  // R.look(d): how difficulty d (default the run's) is shown. t: 0 for easy / normal / hard, 1-3 for the extra's three; n: the level
+  // within its difficulty (0 where it has none: the abyss); crowns: guardians at once (0 off the extra); label: the name with n
+  R.look = function (d) {
+    d = d || R.cur; const D = R.DIFFS[d.id] || R.DIFFS.normal;
+    if (d.id !== 'extra') return { t: 0, id: d.id, name: D.name, en: D.en, n: 0, col: D.col, col2: D.col, crowns: 0, icon: D.icon, desc: D.desc, label: D.name };
+    const lv = Math.max(1, Math.min(R.XMAX, d.lv | 0 || 1)), i = R.xtOf(lv), X = R.XT[i], n = X.to > X.from ? lv - X.from + 1 : 0;
+    return { t: i + 1, id: 'extra', lv, name: X.name, en: X.en, n, col: X.col, col2: X.col2, bg: X.bg, crowns: X.crowns, icon: '👑'.repeat(X.crowns), desc: X.desc, label: X.name + (n ? n : '') };
+  };
+  R.set = function (id, lv) { R.cur = { id: R.DIFFS[id] ? id : 'normal', lv: id === 'extra' ? Math.max(1, Math.min(R.XMAX, lv | 0 || 1)) : 0 }; };
   R.def = () => R.DIFFS[R.cur.id];
-  R.label = (d) => { d = d || R.cur; const D = R.DIFFS[d.id]; return d.id === 'extra' ? `${D.name}${d.lv}` : D.name; };
+  R.label = (d) => R.look(d).label;
   R.key = (d) => { d = d || R.cur; return d.id === 'extra' ? 'extra' + d.lv : d.id; };
   R.areas = () => R.def().areas;
   R.CYCLE = 7; // areas 1-5 ordinary, 6 = the merchant-only preparation area, 7 = the guardian
@@ -169,10 +187,10 @@
   // ---- unlocks (saved): hard clear opens extra 1; an extra n clear opens every level up to n+1 - with or without hard or the levels below
   // cleared (a co-op guest brought into extra 2 by the host goes on to extra 3 of their own) ----
   R.rec = function () { const r = G.save.data.records; r.clears = r.clears || {}; return r.clears; };
-  // ---- "cleared": a difficulty counts as cleared once it or any harder one has been (easy < normal < hard < extra 1 < .. < extra 10).
+  // ---- "cleared": a difficulty counts as cleared once it or any harder one has been (easy < normal < hard < extra 1 < .. < extra 11).
   // Asked here and only here, from the clears the save holds (records.clears, or a class's records.byClass[c].clears), so an old save
   // reads the same way and nothing is written for the ones below. ----
-  R.ORDER = ['easy', 'normal', 'hard'].concat(Array.from({ length: 10 }, (_, i) => 'extra' + (i + 1)));
+  R.ORDER = ['easy', 'normal', 'hard'].concat(Array.from({ length: R.XMAX }, (_, i) => 'extra' + (i + 1)));
   R.rank = (k) => R.ORDER.indexOf(k === 'extra' ? 'extra1' : k);
   // the rank of the hardest difficulty cleared in clears (default: the save's), -1 for none
   R.topClear = function (clears) { const c = clears || R.rec(); let t = -1; R.ORDER.forEach((k, i) => { if (c[k] > 0) t = i; }); return t; };
@@ -182,13 +200,13 @@
   R.clearView = function (clears) { const c = clears || R.rec(), t = R.topClear(c), o = {}; R.ORDER.forEach((k, i) => { if (i <= t) o[k] = c[k] > 0 ? c[k] : 0; }); return o; };
   // the highest extra level cleared (0 for none)
   R.topExtra = (clears) => Math.max(0, R.topClear(clears) - 2);
-  R.maxExtra = function () { const k = R.topExtra(); return k ? Math.min(10, k + 1) : R.cleared('hard') ? 1 : 0; };
+  R.maxExtra = function () { const k = R.topExtra(); return k ? Math.min(R.XMAX, k + 1) : R.cleared('hard') ? 1 : 0; };
   R.unlocked = function (id, lv) {
     if (id !== 'extra') return true;
     return (lv || 1) <= R.maxExtra();
   };
   // first: the difficulty did not count as cleared before (one a harder clear already passed brings no first-clear reward)
-  R.markClear = function () { const c = R.rec(); const k = R.key(); const first = !R.cleared(k, c); c[k] = (c[k] || 0) + 1; if (first && R.cur.id === 'extra' && R.cur.lv < 10) G.save.data.extraLv = R.cur.lv + 1; /* (the highest extra level you could play is cleared: the next one, just opened, is the one picked next time, ui.js) */ const r = G.save.data.records, ck = (G.player && G.player.cls) || 'soldier'; r.byClass = r.byClass || {}; const bc = r.byClass[ck] || (r.byClass[ck] = { bestArea: 0, clears: {} }); bc.clears[k] = (bc.clears[k] || 0) + 1; G.save.write(); return first; };
+  R.markClear = function () { const c = R.rec(); const k = R.key(); const first = !R.cleared(k, c); c[k] = (c[k] || 0) + 1; if (first && R.cur.id === 'extra' && R.cur.lv < R.XMAX) G.save.data.extraLv = R.cur.lv + 1; /* (the highest extra level you could play is cleared: the next one, just opened, is the one picked next time, ui.js) */ const r = G.save.data.records, ck = (G.player && G.player.cls) || 'soldier'; r.byClass = r.byClass || {}; const bc = r.byClass[ck] || (r.byClass[ck] = { bestArea: 0, clears: {} }); bc.clears[k] = (bc.clears[k] || 0) + 1; G.save.write(); return first; };
 
   // ---- guardians: each field has its own pool; one is drawn at random (equal odds) ----
   R.BOSS_POOLS = {
@@ -214,14 +232,15 @@
   // the small, quick guardians (bosses7.js) make up about a fifth of every field's draw, however many big ones the field has
   R.SMALL_SHARE = 1 / 5;
   const isSmall = (id) => !!(G.BOSS_BY_ID[id] && G.BOSS_BY_ID[id].small);
-  // ---- how many guardians stand in a guardian's hall at once: the one place that says it (extra 5-9: two, extra 10: three, all else one).
+  // ---- how many guardians stand in a guardian's hall at once: the one place that says it (the extra's own difficulties: R.XT[..].crowns -
+  // extra 1-5 one, nightmare (lv 6-10) two, abyss (lv 11) three; all else one).
   // n: the area (the last one keeps a single guardian while R.MULTI_LAST is off); d: the difficulty (default the run's own)
   R.MULTI_LAST = true; // (extra's last area: its group stands there too, every one in its deep form - bossabyss.js)
   R.bossCount = function (n, d) {
     d = d || R.cur;
     if (d.id !== 'extra') return 1;
     if (n !== undefined && n >= R.DIFFS.extra.areas && !R.MULTI_LAST) return 1;
-    return d.lv >= 10 ? 3 : d.lv >= 5 ? 2 : 1;
+    return R.XT[R.xtOf(d.lv)].crowns;
   };
   // the share of a pair / trio drawn as the same guardian side by side (all of them the same one)
   R.SAME_SHARE = 0.1;

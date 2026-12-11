@@ -533,7 +533,7 @@
   K.diff = { id: 'normal', lv: 0 };
   // a friend's grenade or rocket hurts you as your own does: always (fxsync.js reads it; no longer a setting of the room)
   K.ff = true;
-  const diffName = (d) => (d.id === 'extra' ? G.Run.DIFFS.extra.name + ' ' + d.lv : G.Run.DIFFS[d.id].name);
+  const diffName = (d) => G.Run.label(d);
   function roomScreen() { if (K.lobbyEl && K.UI) K.UI.room(); }
   // what the room looked like a moment ago, to say what changed (the room's record, lobby.js UI.log)
   const ROOM_KEY = 'abyss_coop_room';

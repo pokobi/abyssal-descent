@@ -387,7 +387,7 @@
   // ---------------- the screen (the bell, and the pause menu) ----------------
   let back0 = null, scrEl = null, addFor = '', view = ''; // (view: the code whose own page is up, '' for the list)
   const scr = () => !!(scrEl && scrEl.isConnected);
-  const D = (s) => (s && G.Run.DIFFS[s.d] ? (s.d === 'extra' ? G.Run.DIFFS.extra.name + s.lv : G.Run.DIFFS[s.d].name) : '');
+  const D = (s) => (s && G.Run.DIFFS[s.d] ? G.Run.label({ id: s.d, lv: s.lv }) : '');
   function stateText(p) {
     if (!p) return '確認中…';
     if (p.x) return '相手の一覧にいない';

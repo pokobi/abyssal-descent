@@ -854,14 +854,15 @@
       if (!last || last.f !== f || R.seg(a) !== last.s) segs.push({ f, s: R.seg(a), nodes: [], cur: false });
       const boss = R.isBoss(a), prep = R.isPrep(a), done = a < n, cur = a === n, kind = (GM.route || [])[a - 1];
       if (cur) segs[segs.length - 1].cur = true; // (the field you are in: the only one shown, but while Alt is held - css/hud.css)
-      segs[segs.length - 1].nodes.push(`<i class="rt-n${boss ? ' boss' : ''}${done ? ' done' : ''}${cur ? ' cur' : ''}" title="エリア${a}${boss ? '（守護者）' : prep ? '（準備の商人）' : ''}">${boss ? '👑' : done || cur ? (ROUTE_ICON[kind] || a) : prep ? '🛒' : a}</i>`);
+      const nk = boss ? R.bossCount(a) : 1; // (a crown for each guardian that stands in the hall at once)
+      segs[segs.length - 1].nodes.push(`<i class="rt-n${boss ? ' boss' : ''}${nk > 1 ? ' m' + nk : ''}${done ? ' done' : ''}${cur ? ' cur' : ''}" title="エリア${a}${boss ? '（守護者）' : prep ? '（準備の商人）' : ''}">${boss ? '👑'.repeat(nk) : done || cur ? (ROUTE_ICON[kind] || a) : prep ? '🛒' : a}</i>`);
     }
-    const nb = Math.min(tot, Math.ceil(n / R.CYCLE) * R.CYCLE);
-    return `<div class="rt-bar">${segs.map((s) => `<div class="rt-seg${s.cur ? ' cur' : ''}"><span class="rt-name">${G.Run.FIELD_NAME[s.f] || s.f}</span><span class="rt-nodes">${s.nodes.join('')}</span></div>`).join('')}</div><div class="rt-next">${n >= tot ? '最後の守護者が待つ' : nb === n ? '👑 守護者の間' : `👑 守護者まで あと${nb - n}エリア（エリア${nb}）`}</div>`;
+    const nb = Math.min(tot, Math.ceil(n / R.CYCLE) * R.CYCLE), cr = '👑'.repeat(R.bossCount(nb));
+    return `<div class="rt-bar">${segs.map((s) => `<div class="rt-seg${s.cur ? ' cur' : ''}"><span class="rt-name">${G.Run.FIELD_NAME[s.f] || s.f}</span><span class="rt-nodes">${s.nodes.join('')}</span></div>`).join('')}</div><div class="rt-next">${n >= tot ? '最後の守護者が待つ' : nb === n ? `${cr} 守護者の間` : `${cr} 守護者まで あと${nb - n}エリア（エリア${nb}）`}</div>`;
   };
   UI.setArea = function (title, sub) {
-    const D = G.Run.def();
-    UI.el.areaTitle.innerHTML = title + ` <span class="ar-diff" style="--dc:${D.col}">${G.Run.label()}</span>`;
+    const lk = G.Run.look(); // (the difficulty's tag: its colours, a crown for each guardian at once, its name: runplan.js R.look)
+    UI.el.areaTitle.innerHTML = title + ` <span class="ar-diff${lk.t ? ' x' + lk.t : ''}" style="--dc:${lk.col};--dc2:${lk.col2}">${lk.crowns ? `<span class="ar-cr">${'👑'.repeat(lk.crowns)}</span>` : ''}${lk.label}</span>`;
     UI.el.areaSub.textContent = sub;
     let rb = document.getElementById('route-bar');
     if (!rb) { rb = document.createElement('div'); rb.id = 'route-bar'; UI.el.areaSub.after(rb); }
@@ -1709,7 +1710,7 @@
     const r = G.game.run, R = G.Run;
     const s = UI.screen(`<div class="panel victory-panel" style="width:min(780px,94vw);text-align:center">
       <div class="vic-title">CLEAR</div><div style="color:#e8d8b0;margin-top:-4px;letter-spacing:6px">深 淵 を 制 し た</div>
-      <div class="vic-diff" style="--dc:${R.def().col}">${R.def().icon} ${R.label()}</div>
+      <div class="vic-diff${R.look().t ? ' x' + R.look().t : ''}" style="--dc:${R.look().col};--dc2:${R.look().col2}">${R.look().icon} ${R.label()}</div>
       <div class="stats-grid">
         <div class="stat-box"><div class="sv">🗺️ ${G.game.area}/${R.areas()}</div><div class="sl">踏破エリア</div></div>
         <div class="stat-box"><div class="sv">💀 ${r.kills}</div><div class="sl">撃破数</div></div>

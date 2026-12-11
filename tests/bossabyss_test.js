@@ -211,7 +211,7 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
         const R = G.Run, A = G.BossAbyss, c0 = R.cur, s0 = G.game.seed, pk = A.pick, out = { lv: {}, bad: [], met: [] };
         A.pick = null;
         try {
-          for (const lv of [1, 4, 5, 9, 10]) {
+          for (const lv of [1, 5, 6, 10, 11]) {
             R.set('extra', lv); const n = R.areas(), pool = R.bossPool(R.segBase(n));
             for (let s = 0; s < 30; s++) {
               G.game.seed = 5000 + s * 17;
@@ -229,17 +229,17 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
         return JSON.stringify(out);
       })()`));
       console.log('    ', JSON.stringify(D));
-      check(String(D.lv[1]) === '1' && String(D.lv[4]) === '1' && String(D.lv[5]) === '2' && String(D.lv[9]) === '2' && String(D.lv[10]) === '3', `draw: 1 / 2 / 3 guardians by extra's level (${JSON.stringify(D.lv)})`);
+      check(String(D.lv[1]) === '1' && String(D.lv[5]) === '1' && String(D.lv[6]) === '2' && String(D.lv[10]) === '2' && String(D.lv[11]) === '3', `draw: 1 / 2 / 3 guardians by the extra / nightmare / abyss (${JSON.stringify(D.lv)})`);
       check(!D.bad.length, `draw: from the field's pool, never the sovereign, always deep (${D.bad.slice(0, 4)})`);
       check(!D.met.length, `draw: none met earlier in the run (${D.met.slice(0, 4)})`);
       check(Object.values(D.other).length && Object.values(D.other).every((o) => !o.on), `other difficulties: their last area as it was (${JSON.stringify(D.other)})`);
       // ---- a run of extra, its own draw: one, two, three ----
       const drawn = new Set();
-      for (const lv of [1, 5, 10]) {
+      for (const lv of [1, 6, 11]) {
         const E = JSON.parse(await p.eval(`T.enter(null, ${lv}).then(JSON.stringify)`));
         console.log('    ', lv, JSON.stringify(E));
         for (const id of E.got) drawn.add(id);
-        const want = lv >= 10 ? 3 : lv >= 5 ? 2 : 1;
+        const want = lv >= 11 ? 3 : lv >= 6 ? 2 : 1;
         check(E.ids.length === want && E.got.length === want && E.got.join() === E.ids.join(), `extra ${lv}: ${want} drawn and met (${E.ids} / ${E.got})`);
         if (E.got.length !== want) continue;
         await p.eval('T.glowWait()');

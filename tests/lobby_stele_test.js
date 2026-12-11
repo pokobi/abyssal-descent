@@ -31,6 +31,9 @@ const EMOJI = '/[\\u{1F300}-\\u{1FAFF}\\u2600-\\u26FF\\u{1F000}-\\u{1F2FF}]/u'; 
       window.goTo = (x, z, yaw) => { const P = G.player, O = G.Lobby.LAYOUT.origin; P.pos.set(x + O.x, 0.001, z + O.z); P.vel.set(0, 0, 0); P.yaw = yaw || 0; P.pitch = -0.12; return 1; };
       window.scr = () => { const s = document.querySelector('#screens .ls-a'); return s ? s.textContent.replace(/\\s+/g, ' ') : ''; };
       window.rowT = (id) => { const r = document.querySelector('#screens [data-d=' + id + ']'); return r ? r.textContent.replace(/\\s+/g, ' ').trim() : null; };
+      window.cardT = (t) => { const r = document.querySelector('#screens .ls-xc[data-t="' + t + '"]'); return r ? r.textContent.replace(/\\s+/g, ' ').trim() : null; };
+      window.crownsIn = (sel) => { const r = document.querySelector(sel); return r ? r.querySelectorAll('.ls-cr .gx').length + ((r.querySelector('.ls-cr') || {}).textContent || '').split('👑').length - 1 : -1; };
+      window.lvs = () => [...document.querySelectorAll('#screens [data-lv]')].map((b) => b.classList.contains('shut') ? 'x' : 'o').join('');
       window.state = () => ({ key: G.Run.key(), sign: G.world.lobbyRefs && G.world.lobbyRefs.sign && G.world.lobbyRefs.sign.sig, glow: G.Lobby.stele.glow().sig, lit: Object.keys(G.Lobby.stele.glow().planes).filter((k) => G.Lobby.stele.glow().planes[k].visible && G.Lobby.stele.glow().planes[k].userData.k === 1).join() });
       G.Lobby.enter({ noAsk: true }); G.Lobby.setDiff({ id: 'normal', lv: 0 }); play(); 1`);
     const key = (code, vk) => p.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', code, key: code, windowsVirtualKeyCode: vk }).then(() => p.send('Input.dispatchKeyEvent', { type: 'keyUp', code, key: code, windowsVirtualKeyCode: vk }));
@@ -46,12 +49,12 @@ const EMOJI = '/[\\u{1F300}-\\u{1FAFF}\\u2600-\\u26FF\\u{1F000}-\\u{1F2FF}]/u'; 
     await p.eval("G.Lobby.open('stele'); 1"); await settle();
     const s1 = await J(`const s = document.querySelector('#screens .ls-a'), cl = document.querySelector('#ls-close'), E = ${EMOJI};
       const press = [...s.querySelectorAll('[data-d], [data-lv], [data-go], [data-del], #ls-close')];
-      return { open: !!s, st: G.game.state, head: !!s.querySelector('h2.hs-h svg') && /難易度の碑/.test(s.querySelector('h2').textContent), close: cl && cl.textContent.trim(), esc: cl && cl.hasAttribute('data-esc'), primary: !!s.querySelector('.btn.primary'),
+      return { open: !!s, st: G.game.state, head: !!s.querySelector('h2.hs-h svg') && /難易度の碑/.test(s.querySelector('h2').textContent), close: cl && cl.textContent.trim(), esc: cl && cl.hasAttribute('data-esc'), primary: !!s.querySelector('.btn.primary'), xs: !!s.querySelector('.ls-xs'),
         buttons: press.every((b) => b.tagName === 'BUTTON'), emoji: E.test(s.querySelector('h2').textContent) || [...s.querySelectorAll('button')].some((b) => E.test(b.textContent)), easy: rowT('easy'), normal: rowT('normal'), hard: rowT('hard'), extra: rowT('extra') };`);
     check(s1.open && s1.st === 'modal' && s1.head, 'E there: its screen, the line drawing in its heading ' + JSON.stringify(s1).slice(0, 200));
     check(/閉じる/.test(s1.close) && s1.esc && !s1.primary, 'one button that leaves, a plain one (no gold button on it), taken by Esc');
     check(s1.buttons && !s1.emoji, 'every thing pressed is a button, none with an emoji');
-    check(s1.extra === null, 'hard not cleared: no extra');
+    check(s1.extra === null && !s1.xs, 'hard not cleared: no extra');
     check(/✓/.test(s1.easy) && !/回/.test(s1.easy) && /クリア 1 回/.test(s1.normal) && /まだクリアしていない/.test(s1.hard), 'cleared: times for normal, a mark for easy (passed by normal), hard not yet ' + JSON.stringify([s1.easy, s1.normal, s1.hard]));
 
     // ---- a difficulty chosen: the sign, the stone, the lift
@@ -83,15 +86,16 @@ const EMOJI = '/[\\u{1F300}-\\u{1FAFF}\\u2600-\\u26FF\\u{1F000}-\\u{1F2FF}]/u'; 
 
     // ---- the extra: hidden until hard is cleared; its levels
     await p.eval("G.save.data.records.clears = { hard: 1 }; G.save.write(); play(); G.Lobby.open('stele'); 1"); await settle();
-    const x1 = await J(`return { extra: rowT('extra'), lv: [...document.querySelectorAll('#screens [data-lv]')].map((b) => b.classList.contains('shut') ? 'x' : 'o').join(''), lock: !!document.querySelector('#screens [data-lv="2"] svg'), easy: rowT('easy'), normal: rowT('normal') };`);
-    check(/エクストラ 1/.test(x1.extra) && x1.lv === 'oxxxxxxxxx' && x1.lock, 'hard cleared: the extra is there, level 1 open and the nine above shut with a lock ' + JSON.stringify(x1));
+    const x1 = await J(`return { c1: cardT(1), c2: cardT(2), c3: cardT(3), n1: crownsIn('#screens .ls-xc[data-t="1"]'), n2: crownsIn('#screens .ls-xc[data-t="2"]'), n3: crownsIn('#screens .ls-xc[data-t="3"]'), lv: lvs(), lock: !!document.querySelector('#screens [data-lv="2"] svg'), one: (document.querySelector('#screens [data-lv="1"]') || {}).textContent, easy: rowT('easy'), normal: rowT('normal'), row: rowT('extra') };`);
+    check(/エクストラ/.test(x1.c1) && /ナイトメア/.test(x1.c2) && /アビス/.test(x1.c3) && x1.n1 === 1 && x1.n2 === 2 && x1.n3 === 3 && x1.row === null, 'hard cleared: the extra\'s three side by side, a crown for each guardian at once (1 / 2 / 3) ' + JSON.stringify(x1));
+    check(x1.lv === 'oxxxxxx' && x1.lock && x1.one === '1' && /エクストラ5\s*クリアで開放/.test(x1.c2) && /ナイトメア5\s*クリアで開放/.test(x1.c3), 'level 1 open, 2-5 shut with a lock; the nightmare and the abyss locked with what opens them ' + JSON.stringify(x1));
     check(/✓/.test(x1.easy) && /✓/.test(x1.normal), 'hard cleared alone: easy and normal marked as passed');
     await p.eval("document.querySelector('#screens [data-lv=\"2\"]').click(); 1"); await settle();
     const x2 = await J("return { key: G.Run.key(), det: (document.querySelector('#screens .ls-det') || {}).textContent };");
-    check(x2.key === 'hard' && /エクストラ 1 をクリアすると開く/.test(x2.det), 'a shut level: not taken, what opens it shown ' + JSON.stringify(x2.key));
+    check(x2.key === 'hard' && /エクストラ1をクリアで開放/.test(x2.det), 'a shut level: not taken, what opens it shown ' + JSON.stringify(x2));
     await p.eval("G.save.data.records.clears = { hard: 1, extra2: 1 }; G.save.write(); play(); G.Lobby.open('stele'); 1"); await settle();
-    const x3 = await J(`const c = (n) => document.querySelector('#screens [data-lv="' + n + '"]').className; return { lv: [...document.querySelectorAll('#screens [data-lv]')].map((b) => b.classList.contains('shut') ? 'x' : 'o').join(''), c1: c(1), c2: c(2), t1: document.querySelector('#screens [data-lv="1"]').title };`);
-    check(x3.lv === 'oooxxxxxxx' && /pass/.test(x3.c1) && /clr/.test(x3.c2) && !/pass/.test(x3.c2) && /✓/.test(x3.t1), 'extra 2 cleared: levels 1-3 open; 1 marked as passed, 2 as cleared ' + JSON.stringify(x3));
+    const x3 = await J(`const c = (n) => document.querySelector('#screens [data-lv="' + n + '"]').className; return { lv: lvs(), c1: c(1), c2: c(2), t1: document.querySelector('#screens [data-lv="1"]').title };`);
+    check(x3.lv === 'oooxxxx' && /pass/.test(x3.c1) && /clr/.test(x3.c2) && !/pass/.test(x3.c2) && /✓/.test(x3.t1), 'extra 2 cleared: levels 1-3 open; 1 marked as passed, 2 as cleared ' + JSON.stringify(x3));
     await p.eval("document.querySelector('#screens [data-lv=\"3\"]').click(); 1"); await settle();
     const x4 = await J('return state();');
     check(x4.key === 'extra3' && x4.sign === 'extra3' && x4.lit === 'extra' && G_ok(x4), 'extra 3 chosen: the sign and the extra\'s notches ' + JSON.stringify(x4));
@@ -105,6 +109,33 @@ const EMOJI = '/[\\u{1F300}-\\u{1FAFF}\\u2600-\\u26FF\\u{1F000}-\\u{1F2FF}]/u'; 
     const k3 = await p.eval('G.Run.key()');
     check(k1 === 'hard' && k2 === 'extra3' && k3 === 'extra2', 'the arrows: up and down through the difficulties, left and right through the levels ' + JSON.stringify([k1, k2, k3]));
     await key('Escape', 27); await settle();
+
+    // ---- the nightmare: extra 5 cleared opens its level 1 (inner lv 6); the arrows cross from one card to the next
+    await p.eval("G.save.data.records.clears = { hard: 1, extra5: 1 }; G.save.write(); play(); G.Lobby.open('stele'); 1"); await settle();
+    const n1 = await J(`return { lv: lvs(), six: (document.querySelector('#screens [data-lv="6"]') || {}).textContent, c2: cardT(2), c3: cardT(3) };`);
+    check(n1.lv === 'ooooooxxxxx' && n1.six === '1' && /ナイトメア1\s*クリアで開放|ナイトメア5\s*クリアで開放/.test(n1.c3), 'extra 5 cleared: the nightmare\'s level 1 opens (its own number), the abyss still locked ' + JSON.stringify(n1));
+    await p.eval("document.querySelector('#screens [data-lv=\"6\"]').click(); 1"); await settle();
+    const n2 = await J(`return Object.assign(state(), { lab: G.Run.label(), det: (document.querySelector('#screens .ls-det-n') || {}).textContent, cr: crownsIn('#screens .ls-det-n'), now: (document.querySelector('#screens .ls-now') || {}).textContent, on: (document.querySelector('#screens .ls-xc.on') || {}).dataset });`);
+    check(n2.key === 'extra6' && n2.lab === 'ナイトメア1' && /ナイトメア1/.test(n2.det) && n2.cr === 2 && /ナイトメア1/.test(n2.now) && n2.on && n2.on.t === '2' && n2.glow.startsWith('extra6'), 'nightmare 1 chosen: inner level 6, named and crowned as the nightmare, its card lit ' + JSON.stringify(n2));
+    await key('ArrowLeft', 37); await settle();
+    const n3 = await p.eval('G.Run.key()');
+    await key('ArrowRight', 39); await settle();
+    const n4 = await p.eval('G.Run.key()');
+    check(n3 === 'extra5' && n4 === 'extra6', 'left and right cross from the nightmare to the extra and back ' + JSON.stringify([n3, n4]));
+    await key('Escape', 27); await settle();
+
+    // ---- the abyss: extra lv 10 (nightmare 5) cleared opens it; its card is one button
+    await p.eval("G.save.data.records.clears = { hard: 1, extra10: 1 }; G.save.write(); play(); G.Lobby.open('stele'); 1"); await settle();
+    const a1 = await J(`const b = document.querySelector('#screens .ls-xc[data-t="3"]'); return { lv: lvs(), btn: !!b && b.tagName === 'BUTTON' && b.dataset.lv === '11', c3: cardT(3) };`);
+    check(a1.lv === 'ooooooooooo' && a1.btn && /アビス/.test(a1.c3), 'nightmare 5 cleared: the abyss opens, its whole card the button ' + JSON.stringify(a1));
+    await p.eval("document.querySelector('#screens .ls-xc[data-t=\"3\"]').click(); 1"); await settle();
+    const a2 = await J(`return Object.assign(state(), { lab: G.Run.label(), cr: crownsIn('#screens .ls-det-n'), det: (document.querySelector('#screens .ls-det') || {}).textContent, on: document.querySelector('#screens .ls-xc[data-t="3"]').classList.contains('on') });`);
+    check(a2.key === 'extra11' && a2.lab === 'アビス' && a2.cr === 3 && a2.on && /3体同時/.test(a2.det) && !/至高の試練/.test(a2.det), 'the abyss chosen: inner level 11, three crowns, three guardians at once ' + JSON.stringify(a2));
+    await key('ArrowLeft', 37); await settle();
+    const a3 = await p.eval('G.Run.key() + "|" + G.Run.label()');
+    check(a3 === 'extra10|ナイトメア5', 'left from the abyss: nightmare 5 ' + a3);
+    await key('Escape', 27); await settle();
+    await p.eval("G.save.data.records.clears = { hard: 1, extra2: 1 }; G.save.write(); G.Lobby.setDiff({ id: 'extra', lv: 3 }); 1");
 
     // ---- from the row at the top right
     await p.eval('play()'); await settle();

@@ -15,7 +15,7 @@
   const COLS = ['#ffd27a', '#7ad0ff', '#ff9ab0', '#9aef8a'];
   const pcol = (id) => (K.colOf ? K.colOf(id) : COLS[id % COLS.length]);
   const snd = (k, a, b, c) => { try { if (G.sfx && G.sfx[k]) G.sfx[k](a, b, c); } catch (e) { /* no sound now */ } };
-  const diffName = (d) => (d.id === 'extra' ? G.Run.DIFFS.extra.name + ' ' + d.lv : (G.Run.DIFFS[d.id] || G.Run.DIFFS.normal).name);
+  const diffName = (d) => G.Run.label(d);
   const clsOf = (id) => (G.Classes.BY[id] ? G.Classes.BY[id] : null);
 
   // standing in the hall (not in a run, not on a result screen)
@@ -93,7 +93,7 @@
     const c = G.Run.cur, d = K.diff;
     if (!d || !G.Run.DIFFS[d.id] || (c.id === d.id && (c.lv | 0) === (d.lv | 0))) return;
     if (LB().active) LB().setDiff(d); else G.Run.set(d.id, d.lv);
-    if (!quiet && K.role === 'guest') { snd('chime', LB().toWorld(LB().LAYOUT.lift.x, 3, LB().LAYOUT.lift.z)); G.ui.toast(`🗿 難易度：${G.Run.def().icon} ${G.Run.label()}`, 'good'); }
+    if (!quiet && K.role === 'guest') { snd('chime', LB().toWorld(LB().LAYOUT.lift.x, 3, LB().LAYOUT.lift.z)); G.ui.toast(`🗿 難易度：${G.Run.look().icon} ${G.Run.label()}`, 'good'); }
   }
 
   // ---------------- the lift ----------------
@@ -292,7 +292,7 @@
     // (alone: nothing - the hall as solo has it)
     if (!inRoom()) { if (hallEl.style.display !== 'none') hallEl.style.display = 'none'; return; }
     else {
-      const m = members(), D = G.Run.DIFFS[K.diff.id] || G.Run.DIFFS.normal, h0 = K.players.get(0);
+      const m = members(), D = G.Run.look(K.diff), h0 = K.players.get(0);
       h = `<div class="hl-box"><div class="hl-h"><span>降下口</span><b>${esc(h0 ? h0.name : '')}</b><em>${m.length} / ${K.MAX}</em></div>`
         + `<div class="hl-d">難易度　<b style="color:${D.col || '#ecd49a'}">${D.icon || ''} ${esc(diffName(K.diff))}</b></div>`;
       for (const rp of m) {

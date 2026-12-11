@@ -1,5 +1,5 @@
 'use strict';
-// Guardians in groups: from extra 5 two guardians stand in each guardian's hall, from extra 10 three (runplan.js R.bossCount says how many,
+// Guardians in groups: in the nightmare (extra lv 6-10) two guardians stand in each guardian's hall, in the abyss (lv 11) three (runplan.js R.bossCount says how many,
 // R.bossSetFor which). Their health together is one guardian's (each carries 1/n of its own: Boss hpScale x BS.hpShare); a blow lands as hard
 // as ever. The fight is over when the last of them falls: the chest, the exits, the music and everything "a guardian slain" does come once.
 //  - BS.list: the guardians of the fight (empty for a single one, which runs exactly as before). BS.tick(dt) runs each in turn with BS.active

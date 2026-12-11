@@ -19,7 +19,7 @@ const fHp = (L) => G.Nums.foeHp(L);
 const threat = (cap, mul, n) => cap(n) * fHp(n - 1) * mul(n);
 const skip = (n) => R.isBoss(n) || R.isPrep(n); // (no foes of this kind there)
 
-const modes = [['easy', 0], ['normal', 0], ['hard', 0], ['extra', 1], ['extra', 5], ['extra', 10]];
+const modes = [['easy', 0], ['normal', 0], ['hard', 0], ['extra', 1], ['extra', 5], ['extra', 10], ['extra', 11]];
 for (const [id, lv] of modes) {
   R.set(id, lv); const name = R.label();
   const N = R.areas();
@@ -86,6 +86,29 @@ R.set('hard', 0); check(R.shopRarityBonus(1) === 0, 'hard: no bonus'); R.set('ex
   R.set('extra', 4); check(R.markClear() === true && G.save.data.extraLv === 5, 'extra 4 cleared after extra 3: a first clear, extra 5 picked next');
   // a class's own clears read the same way
   check(R.cleared('hard', { extra1: 1 }) && !R.cleared('extra2', { extra1: 1 }) && R.topExtra({ hard: 3 }) === 0, 'a given set of clears (a class\'s) reads the same way');
+  R.set('normal', 0);
+}
+
+// the extra's three difficulties (display only): one ladder of lv 1-11 inside, shown as extra 1-5 / nightmare 1-5 / abyss
+{
+  const L = (lv) => R.look({ id: 'extra', lv });
+  const names = Array.from({ length: 11 }, (_, i) => R.label({ id: 'extra', lv: i + 1 })).join(',');
+  check(names === 'エクストラ1,エクストラ2,エクストラ3,エクストラ4,エクストラ5,ナイトメア1,ナイトメア2,ナイトメア3,ナイトメア4,ナイトメア5,アビス', 'the names: ' + names);
+  check([1, 5, 6, 10, 11].map((lv) => L(lv).t + ':' + L(lv).n + ':' + L(lv).crowns).join() === '1:1:1,1:5:1,2:1:2,2:5:2,3:0:3', 'R.look: difficulty, level within it, crowns');
+  check(R.look({ id: 'hard', lv: 0 }).t === 0 && R.look({ id: 'hard', lv: 0 }).label === 'ハード' && R.look({ id: 'hard', lv: 0 }).crowns === 0, 'R.look off the extra: its own name, no crowns');
+  check([1, 5, 6, 10, 11].map((lv) => R.bossCount(undefined, { id: 'extra', lv })).join() === '1,1,2,2,3' && R.bossCount(21, { id: 'extra', lv: 11 }) === 3, 'guardians at once: 1 (lv 1-5), 2 (lv 6-10), 3 (lv 11) - the crowns');
+  R.set('extra', 14); const top = R.cur.lv; R.set('extra', 11); const k11 = R.key();
+  check(top === 11 && k11 === 'extra11' && R.ORDER[R.ORDER.length - 1] === 'extra11', 'R.set stops at 11; the save key stays extraN (' + k11 + ')');
+  // lv 11 is lv 10's curves one step further (no formula of its own): the numbers the report gives
+  const at = (lv) => { R.set('extra', lv); return { base: R.baseMul(), off: R.lvOff(), depth: R.depthArea(21) }; };
+  const a9 = at(9), a10 = at(10), a11 = at(11);
+  check(Math.abs(a11.base / a10.base - 1.15) < 1e-9 && a11.off - a10.off === 7 && a11.depth - a10.depth === 2, `lv 11 = the same curves: x${a9.base.toFixed(2)} / x${a10.base.toFixed(2)} / x${a11.base.toFixed(2)}, level +${a9.off} / +${a10.off} / +${a11.off}, depth ${a9.depth} / ${a10.depth} / ${a11.depth}`);
+  const save = (clears) => { G.save = { data: { records: { clears }, extraLv: 0 }, write() {} }; return clears; };
+  save({ extra10: 1 }); check(R.maxExtra() === 11 && R.unlocked('extra', 11), 'lv 10 (nightmare 5) cleared: the abyss opens');
+  save({ extra9: 1 }); check(R.maxExtra() === 10 && !R.unlocked('extra', 11), 'lv 9 cleared: up to lv 10, the abyss shut');
+  save({ extra11: 1 }); check(R.maxExtra() === 11 && R.cleared('extra10'), 'the abyss cleared: nothing past it');
+  save({}); R.set('extra', 10); check(R.markClear() === true && G.save.data.extraLv === 11, 'lv 10 cleared for the first time: the abyss picked next');
+  save({}); R.set('extra', 11); R.markClear(); check(G.save.data.extraLv === 0, 'the abyss cleared: no level past it to pick');
   R.set('normal', 0);
 }
 

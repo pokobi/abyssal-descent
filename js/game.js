@@ -1768,7 +1768,7 @@
     if (G.Haul) G.Haul.settle();
     const R = G.Run, first = GM.run.dev ? false : R.markClear();
     if (G.Meta) G.Meta.award({ end: 'clear', first }); // 功績 (meta.js): shown on the clear screen
-    const unlock = first && R.cur.id === 'hard' ? 'エクストラ1' : first && R.cur.id === 'extra' && R.cur.lv < 10 ? 'エクストラ' + (R.cur.lv + 1) : null;
+    const unlock = first && R.cur.id === 'hard' ? R.label({ id: 'extra', lv: 1 }) : first && R.cur.id === 'extra' && R.cur.lv < R.XMAX ? R.label({ id: 'extra', lv: R.cur.lv + 1 }) : null; // (the next one's own name: nightmare 1 after extra 5)
     GM.clearRun(); recordRun();
     GM.state = 'modal'; I.exitLock(); G.ui.showHud(false); G.ui.bossBar(null); GM.clearScreenFx();
     G.sfx.bell && G.sfx.bell(); G.sfx.ui('rare');

@@ -43,6 +43,7 @@ html.scr-dim :is(#hud-L, #hud-R, #hud-band) { visibility: hidden; } /* (a dimmed
 .rt-name { font-size: 12px; letter-spacing: 0.08em; }
 .rt-n { width: 21px; height: 21px; font-size: 12px; }
 .rt-n.boss { width: 24px; }
+.rt-n.boss.m2 { width: 34px; } .rt-n.boss.m3 { width: 44px; }
 .rt-n.cur { transform: scale(1.14); }
 .rt-next { font-size: 12px; }
 /* (the way: the field you are in; all of it while Alt is held) */

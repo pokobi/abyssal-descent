@@ -88,7 +88,7 @@
           clearInterval(iv);
           if (!G.BOSS_BY_ID[qp]) { G.ui.toast('その守護者はいない: ' + qp, 'warn'); A.pick = null; return; }
           if (G.save.data.settings) G.save.data.settings.askTutorial = false;
-          GM.startRun({ id: 'extra', lv: Math.max(1, Math.min(10, +qs.get('lv') || 1)) }, null); GM.run.dev = true;
+          GM.startRun({ id: 'extra', lv: Math.max(1, Math.min(G.Run.XMAX, +qs.get('lv') || 1)) }, null); GM.run.dev = true;
           setTimeout(() => { const n = G.Run.areas(); GM.area = n; GM.enterArea(n, 'boss'); }, 400);
         }, 250);
       }

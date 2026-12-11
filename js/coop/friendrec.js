@@ -80,7 +80,7 @@
 
   // ---------------- words ----------------
   const D = () => G.Run.DIFFS;
-  const dkName = (k) => (!k ? '' : /^extra\d+$/.test(k) ? D().extra.name + k.slice(5) : D()[k] ? D()[k].name : '');
+  const dkName = (k) => (!k ? '' : /^extra\d+$/.test(k) ? G.Run.label({ id: 'extra', lv: +k.slice(5) }) : D()[k] ? D()[k].name : '');
   const clsName = (c) => (G.Classes && G.Classes.BY[c] ? G.Classes.BY[c].name : '');
   const day = (t) => { const d = new Date(t); return `${d.getMonth() + 1}月${d.getDate()}日`; };
   const md = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
@@ -95,7 +95,7 @@
     if ((s.a | 0) > a) { a = s.a | 0; k = ''; }
     return { a, k };
   }
-  const clearWord = (s) => (s.d && D()[s.d] ? (s.d === 'extra' ? D().extra.name + Math.max(1, s.l) : D()[s.d].name) : '');
+  const clearWord = (s) => (s.d && D()[s.d] ? G.Run.label({ id: s.d, lv: Math.max(1, s.l | 0) }) : '');
   // the line on a card (nothing yet: no line)
   FR.text = function (c) {
     const s = entry(c); if (!s || !((s.n | 0) > 0)) return '';

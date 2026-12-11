@@ -27,23 +27,23 @@ const PORT = +process.env.COOP_PORT || 9561;
 
     // ---------------- counts ----------------
     const cnt = await J(p, `(() => { const R = G.Run, o = {};
-      for (const d of [{ id: 'easy', lv: 0 }, { id: 'normal', lv: 0 }, { id: 'hard', lv: 0 }].concat([1,2,3,4,5,6,7,8,9,10].map((lv) => ({ id: 'extra', lv }))))
+      for (const d of [{ id: 'easy', lv: 0 }, { id: 'normal', lv: 0 }, { id: 'hard', lv: 0 }].concat([1,2,3,4,5,6,7,8,9,10,11].map((lv) => ({ id: 'extra', lv }))))
         o[d.id + d.lv] = [R.bossCount(undefined, d), R.bossCount(7, d), R.bossCount(14, d), R.bossCount(21, d)];
       return o; })()`);
     console.log('     ', JSON.stringify(cnt));
-    check(['easy0', 'normal0', 'hard0', 'extra1', 'extra4'].every((k) => cnt[k].every((n) => n === 1)), 'one guardian below extra 5');
-    check([5, 6, 7, 8, 9].every((lv) => cnt['extra' + lv][0] === 2 && cnt['extra' + lv][1] === 2 && cnt['extra' + lv][2] === 2), 'extra 5-9: two at once');
-    check(cnt.extra10[0] === 3 && cnt.extra10[1] === 3 && cnt.extra10[2] === 3, 'extra 10: three at once');
-    check(cnt.extra1[3] === 1 && cnt.extra5[3] === 2 && cnt.extra9[3] === 2 && cnt.extra10[3] === 3, 'the last area: its group as any hall (extra 1 one, 5-9 two, 10 three)');
+    check(['easy0', 'normal0', 'hard0', 'extra1', 'extra4', 'extra5'].every((k) => cnt[k].every((n) => n === 1)), 'one guardian up to extra 5 (lv 5)');
+    check([6, 7, 8, 9, 10].every((lv) => cnt['extra' + lv][0] === 2 && cnt['extra' + lv][1] === 2 && cnt['extra' + lv][2] === 2), 'nightmare 1-5 (lv 6-10): two at once');
+    check(cnt.extra11[0] === 3 && cnt.extra11[1] === 3 && cnt.extra11[2] === 3, 'abyss (lv 11): three at once');
+    check(cnt.extra1[3] === 1 && cnt.extra5[3] === 1 && cnt.extra6[3] === 2 && cnt.extra10[3] === 2 && cnt.extra11[3] === 3, 'the last area: its group as any hall (extra lv 1-5 one, nightmare lv 6-10 two, abyss lv 11 three)');
 
     // ---------------- the draw ----------------
     const dr = await J(p, `(() => { const R = G.Run, GM = G.game, s0 = GM.seed, cur = R.cur, o = { det: true, rep: 0, same: 0, groups: 0, sizes: {}, lastOne: true, onlyOk: true };
       try {
-        for (const lv of [5, 10]) { R.cur = { id: 'extra', lv };
+        for (const lv of [6, 11]) { R.cur = { id: 'extra', lv };
           for (let s = 1; s <= 400; s++) { GM.seed = s * 7919 + lv;
             const a = R.bossSetFor(7), b = R.bossSetFor(14), a2 = R.bossSetFor(7), last = R.bossSetFor(21);
             if (a.join() !== a2.join() || R.bossFor(7) !== a[0]) o.det = false;
-            if (last.length !== (lv >= 10 ? 3 : 2) || last.includes('sovereign')) o.lastOne = false;
+            if (last.length !== (lv >= 11 ? 3 : 2) || last.includes('sovereign')) o.lastOne = false;
             for (const g of [a, b]) { o.sizes[g.length] = (o.sizes[g.length] || 0) + 1; o.groups++; if (new Set(g).size === 1) o.same++; if (g.some((id) => !G.bosses.multiOk(id))) o.onlyOk = false; }
             const ua = new Set(a); if (b.some((id) => ua.has(id))) o.rep++;
           } }

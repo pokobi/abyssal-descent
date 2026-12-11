@@ -1230,8 +1230,11 @@
   const sn = (x, y, z) => Math.sin(x * 23.1 + y * 7.3 + 1.7) * Math.sin(z * 19.7 - y * 11.3 + 0.4) * Math.sin(x * 5.1 + z * 6.7 + y * 3.1);
   const seg2 = (px, py, ax, ay, bx2, by) => { const dx = bx2 - ax, dy = by - ay, h = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(px - ax - dx * h, py - ay - dy * h); };
   // -- the stele of the depths: a standing stone in layers (the four difficulties, the deepest darkest at its foot), each carved with
-  // chevrons pointing down (one to three), the deepest with ten notches (the levels of the extra), on a plinth of two steps, a brazier
+  // chevrons pointing down (one to three), the deepest with eleven notches (the levels of the extra: five, five and a tall one - the
+  // extra's, the nightmare's, the abyss's), on a plinth of two steps, a brazier
   const STELE = { y0: 0.38, H: 2.62, bands: [0.12, 0.74, 1.24, 1.74, 2.24] };
+  // where notch lv (1 .. 11) is cut: [x, half its height] in m (the same as lobby_stele.js notchAt, which lights them)
+  const STELE_NOTCH = (lv) => (lv <= 5 ? [-0.43 + (lv - 1) * 0.07, 0.12] : lv <= 10 ? [-0.07 + (lv - 6) * 0.07, 0.12] : [0.33, 0.16]);
   const steleGeo = () => once('stele', () => {
     const S = GX().S, Hh = STELE.H, hw0 = 0.58, hd0 = 0.25, bands = STELE.bands;
     const fn = (x, y, z) => {
@@ -1249,7 +1252,7 @@
         chev(-0.3, mid(1)); chev(0, mid(1)); chev(0.3, mid(1));
         chev(-0.16, mid(2)); chev(0.16, mid(2));
         chev(0, mid(3));
-        for (let i = 0; i < 10; i++) { const nx = -0.405 + i * 0.09; c = Math.min(c, Math.max(Math.abs(x - nx) - 0.012, Math.abs(y - 0.43) - 0.12)); }
+        for (let lv = 1; lv <= 11; lv++) { const [nx, hh] = STELE_NOTCH(lv); c = Math.min(c, Math.max(Math.abs(x - nx) - 0.012, Math.abs(y - 0.43) - hh)); }
         d = S.smax(d, -Math.max(c, -d0 - 0.016), 0.005);
       }
       return d;
@@ -2060,13 +2063,14 @@
   };
 
   // ---------------- the banners of the difficulties cleared: banners(clears, w) ----------------
-  // One cloth on each rod of the north wall for each difficulty cleared (clears: G.Run.rec(); extra: its highest level cleared, the
-  // notches of the levels on it and the level written under it), its name let into the iron plate under it. Called again, it puts up
+  // One cloth on each rod of the north wall for each difficulty cleared (clears: G.Run.rec(); extra: its highest level cleared, shown
+  // as its difficulty - extra / nightmare / abyss, G.Run.look: its cloth, its crowns, the notches of its levels and the level), its name let into the iron plate under it. Called again, it puts up
   // the ones cleared since. Returns the group (w._lookBanners)
   const DIFF = { easy: { bg: '#38452f', k: 1 }, normal: { bg: '#6a5124', k: 2 }, hard: { bg: '#5a1c15', k: 3 }, extra: { bg: '#1e2738', k: 0 } };
+  const xlook = (lv) => (G.Run && G.Run.look ? G.Run.look({ id: 'extra', lv }) : null);
   const bannerTex = (id, lv) => canvasTex('lobby_ban_' + id + (lv || ''), 256, 448, (g, w, h) => {
-    const D = DIFF[id], gold = '#a8894c';
-    g.fillStyle = D.bg; g.fillRect(0, 0, w, h);
+    const D = DIFF[id], gold = '#a8894c', xl = id === 'extra' ? xlook(lv) : null;
+    g.fillStyle = (xl && xl.bg) || D.bg; g.fillRect(0, 0, w, h);
     // (the weave and the fading: darker toward the hem and the edges)
     for (let y = 0; y < h; y += 3) { g.fillStyle = 'rgba(0,0,0,' + (0.03 + hs(y, 1) * 0.05) + ')'; g.fillRect(0, y, w, 1); }
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0.25)'); gr.addColorStop(0.15, 'rgba(0,0,0,0)'); gr.addColorStop(0.8, 'rgba(0,0,0,0.1)'); gr.addColorStop(1, 'rgba(0,0,0,0.5)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -2074,20 +2078,26 @@
     g.lineWidth = 2; g.strokeRect(24, 20, w - 48, h - 80);
     // (the name across its head)
     g.fillStyle = gold; g.font = FONT(34, 800); g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(G.Run && G.Run.DIFFS && G.Run.DIFFS[id] ? G.Run.DIFFS[id].name : id, w / 2, 62);
+    g.fillText(xl ? xl.name : G.Run && G.Run.DIFFS && G.Run.DIFFS[id] ? G.Run.DIFFS[id].name : id, w / 2, 62);
     g.fillRect(48, 92, w - 96, 3);
     // (the device: chevrons pointing down, one for each step deeper - the same as on the stele; the extra's ten notches)
     g.lineWidth = 16; g.lineCap = 'butt'; g.lineJoin = 'miter';
     if (D.k) for (let i = 0; i < D.k; i++) { const y = 160 + i * 58 - (D.k - 1) * 16; g.beginPath(); g.moveTo(w / 2 - 62, y - 26); g.lineTo(w / 2, y + 26); g.lineTo(w / 2 + 62, y - 26); g.stroke(); }
-    else {
-      for (let i = 0; i < 10; i++) { const x = 46 + i * 18.4; g.fillStyle = i < lv ? gold : 'rgba(168,137,76,0.28)'; g.fillRect(x, 130, 10, 120); }
-      g.fillStyle = gold; g.font = FONT(64, 800); g.fillText('Lv ' + lv, w / 2, 316);
+    else if (xl) {
+      // (the crowns: one for each guardian at once; under them the notches of its levels and the level, the abyss's one tall notch)
+      const cs = 40, cx0 = w / 2 - (xl.crowns * cs + (xl.crowns - 1) * 6) / 2;
+      for (let i = 0; i < xl.crowns; i++) { if (G.Icons && G.Icons.drawIcon) G.Icons.drawIcon(g, 'e:👑', cx0 + i * (cs + 6), 112, cs); }
+      g.fillStyle = gold;
+      if (xl.n) {
+        for (let i = 0; i < 5; i++) { const x = w / 2 - 2 * 26 - 5 + i * 26; g.fillStyle = i < xl.n ? xl.col : 'rgba(168,137,76,0.28)'; g.fillRect(x, 172, 10, 96); }
+        g.fillStyle = gold; g.font = FONT(64, 800); g.fillText(String(xl.n), w / 2, 320);
+      } else { g.fillStyle = xl.col; g.fillRect(w / 2 - 7, 168, 14, 150); }
     }
     weather(g, w, h, 0.9, (D.k + 3) * 7 + (lv || 0));
   });
   const plateTex = (id, lv) => canvasTex('lobby_banplate_' + id + (lv || ''), 256, 72, (g, w, h) => {
     g.fillStyle = '#2c2925'; g.fillRect(0, 0, w, h);
-    const nm = (G.Run && G.Run.DIFFS && G.Run.DIFFS[id] ? G.Run.DIFFS[id].name : id) + (id === 'extra' ? ' Lv ' + lv : '');
+    const nm = id === 'extra' && xlook(lv) ? xlook(lv).label : G.Run && G.Run.DIFFS && G.Run.DIFFS[id] ? G.Run.DIFFS[id].name : id;
     g.font = FONT(38, 800); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillText(nm, w / 2 + 1.5, h / 2 + 2.5);
     g.fillStyle = '#b89a5c'; g.fillText(nm, w / 2, h / 2 + 1);
@@ -2102,7 +2112,7 @@
     if (G.Run && G.Run.clearView) { const v = G.Run.clearView(clears); clears = {}; for (const k in v) clears[k] = 1; }
     if (w._lookBanners) { const o = w._lookBanners; if (o.parent) o.parent.remove(o); w.animated = (w.animated || []).filter((a) => !o.userData.cloth.includes(a.m)); }
     const grp = new THREE.Group(); grp.name = 'lobby_banners'; grp.position.set(A.ox, 0, A.oz); grp.userData.cloth = [];
-    let ex = 0; for (let n = 1; n <= 10; n++) if (clears['extra' + n]) ex = n;
+    let ex = 0; for (let n = 1; n <= ((G.Run && G.Run.XMAX) || 11); n++) if (clears['extra' + n]) ex = n;
     const pg = G.GFX && G.GFX.propGeo ? G.GFX.propGeo('banner') : null;
     ['easy', 'normal', 'hard', 'extra'].forEach((id, i) => {
       const lv = id === 'extra' ? ex : 0; if (id === 'extra' ? !ex : !clears[id]) return;

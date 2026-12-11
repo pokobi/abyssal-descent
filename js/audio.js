@@ -3604,7 +3604,7 @@
       stop() { out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4); setTimeout(() => { try { oscs.forEach((o) => o.stop()); src.stop(); lfo.stop(); } catch (e) {} }, 1600); },
     };
   };
-  // The hidden "extra" difficulty. k = 0 .. 1 (extra 1 .. 10): the lower, the heavier.
+  // The hidden "extra" difficulty. k = 0 .. 1 (extra lv 1 .. 11, the stele passes 0 .. 0.6): the lower, the heavier.
   // sting: the way down (ui.js: the dark closes in over half a second, then the world changes) - air drawn in as the dark closes, then,
   // as it changes, the floor going out from under (a sub tone falling away), one dull blow, and a great iron door far below: a toll of
   // partials that do not agree, dying over three seconds, with cold air after it. short: only the toll, smaller (a step of the level).

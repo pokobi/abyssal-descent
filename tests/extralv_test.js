@@ -20,12 +20,12 @@ const PORT = +process.env.COOP_PORT || 9883;
     };
     await boot();
     // hard and extra 1-3 cleared: extra 4 is the highest you can play
-    await p.eval("(() => { const c = G.Run.rec(); c.hard = c.hard || 1; for (let k = 1; k <= 10; k++) delete c['extra' + k]; c.extra1 = c.extra2 = c.extra3 = 1; delete G.save.data.extraLv; G.save.write(); })(); 1");
-    // the stele's screen, the lift set to normal: the level its extra row offers
+    await p.eval("(() => { const c = G.Run.rec(); c.hard = c.hard || 1; for (let k = 1; k <= 11; k++) delete c['extra' + k]; c.extra1 = c.extra2 = c.extra3 = 1; delete G.save.data.extraLv; G.save.write(); })(); 1");
+    // the stele's screen, the lift set to normal: the extra level it offers (the one its arrows step into from hard)
     const open = async () => {
       await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.Lobby.setDiff({ id: 'normal', lv: 0 }); G.Lobby.open('stele'); 1");
-      await p.until("!!document.querySelector('#screens [data-d=extra]')", 5000); await sleep(150);
-      return p.eval("+document.querySelector('#screens [data-d=extra] b').textContent.replace(/[^0-9]/g, '')");
+      await p.until("!!document.querySelector('#screens .ls-xs [data-lv]')", 5000); await sleep(150);
+      return p.eval("(G.Lobby.stele.rows().find((d) => d.id === 'extra') || {}).lv");
     };
     const pickAt = async (lv) => {
       await p.eval(`document.querySelector('#screens [data-lv="${lv}"]').click(); 1`); await sleep(150);
@@ -55,7 +55,16 @@ const PORT = +process.env.COOP_PORT || 9883;
     ok(lv === 5, `after a reload: still that level (${lv})`);
     const errs = p.errs || [];
     ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));
-    await p.eval("(() => { const c = G.Run.rec(); for (let k = 1; k <= 10; k++) delete c['extra' + k]; delete G.save.data.extraLv; G.save.write(); })(); 1");
+    // the highest of all: nightmare 5 (lv 10) cleared for the first time opens the abyss (lv 11) and offers it; the abyss cleared offers it again
+    pk = await pickAt(10).catch(() => null);
+    await p.eval("(() => { const c = G.Run.rec(); for (let k = 1; k <= 9; k++) c['extra' + k] = 1; G.save.write(); })(); 1");
+    const f10 = await clear(10);
+    lv = await open();
+    ok(f10 && lv === 11 && (await p.eval("G.Run.label({ id: 'extra', lv: 11 })")) === 'アビス', `nightmare 5 cleared for the first time: the abyss (${lv})`);
+    const f11 = await clear(11);
+    lv = await open();
+    ok(f11 && lv === 11 && (await p.eval('G.Run.maxExtra()')) === 11, `the abyss cleared: nothing past it, it stays the pick (${lv})`);
+    await p.eval("(() => { const c = G.Run.rec(); for (let k = 1; k <= 11; k++) delete c['extra' + k]; delete G.save.data.extraLv; G.save.write(); })(); 1");
   } catch (e) { console.log('crashed', e && e.stack || e); fails++; }
   finally { ch.close(); srv.close(); }
   console.log(fails ? '\nEXTRA LEVEL TEST FAILED (' + fails + ')' : '\nEXTRA LEVEL TEST PASSED');

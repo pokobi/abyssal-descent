@@ -41,7 +41,8 @@
   // ---------------- what can be bought ----------------
   // the common branch: one row each, a step per price
   M.COMMON = [
-    { id: 'boon', icon: '🌟', name: '最初の加護', desc: '出発時に加護を3つから1つ選択', price: [200] },
+    // (the second step: the choice twice - run.metaBoonN)
+    { id: 'boon', icon: '🌟', name: '最初の加護', desc: '出発時に加護を1回／2回選ぶ', steps: ['1回', '2回'], amount: [0, 1, 2], price: [200, 1500] },
     // (a run's numbers from its start, every class: Player.recalc takes M.mods - the hp added as any flat hp is, the cooldowns cut as
     // 高速詠唱 / 覚醒の刻 cut them, both on one stack with those)
     { id: 'hp', icon: '❤️', name: '頑健', desc: '最大HP +5／+10／+15', steps: ['+5', '+10', '+15'], amount: [0, 5, 10, 15], price: [40, 80, 120] },
@@ -49,9 +50,14 @@
     // bought there is the same step here, one kit or two)
     { id: 'flask', get icon() { return G.Medkit ? G.Medkit.icon() : '🧰'; }, name: '救急キット', desc: '救急キットを1／2／3個持って出発。1個で最大HPの40%を回復。最大3個まで所持', steps: ['1個', '2個', '3個'], amount: [0, 1, 2, 3], price: [150, 300, 450] },
     { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [40, 80, 120] },
-    { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
+    { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300', '+1,000'], amount: [0, 150, 300, 1000], price: [80, 160, 1000] },
     { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: '防具工房のリロールが2回目まで無料。商人の間の工房などもエリアごとに初回無料', price: [120] },
     { id: 'freeShop', icon: '🎲', name: 'ショップのリロール', desc: 'エリアごとにショップの品揃えの初回入れ替えが無料', price: [120] },
+    // (the lanterns a run starts with, on top of the difficulty's own: runplan.js R.startRevives -> M.lanterns)
+    { id: 'lantern', icon: '🪔', name: '魂の灯火', desc: '魂の灯火を1つ／2つ多く持って出発', steps: ['+1', '+2'], amount: [0, 1, 2], price: [2000, 4000] },
+    // (the class's 一の巻 chosen at the start; then the first guardian gives the 二の巻 and none after: M.tomeDue, CL.perkDue below.
+    // Not 'tome': that id is the old row taken off the shelf - M.GONE)
+    { id: 'perk1', icon: '📜', name: '一の巻を持って出発', desc: '秘伝の一の巻を1つ選んで出発', price: [2500] },
   ];
   M.COMMON_BY = Object.fromEntries(M.COMMON.map((c) => [c.id, c]));
   // the class branch: the prices
@@ -312,9 +318,10 @@
     const GM = G.game, run = GM && GM.run;
     if (run && !run.metaKit && !hall) {
       run.metaKit = 1;
-      const coins = M.COMMON_BY.coins.amount[Math.min(2, m.buy.coins | 0)];
+      const cA = M.COMMON_BY.coins.amount, coins = cA[Math.min(cA.length - 1, m.buy.coins | 0)];
       if (coins) run.coins = (run.coins || 0) + coins;
-      if (m.buy.boon) run.metaBoon = 'due';
+      if (m.buy.boon) { run.metaBoon = 'due'; run.metaBoonN = Math.min(2, m.buy.boon | 0); run.metaBoonTook = 0; }
+      if (m.buy.perk1 && G.Classes && G.Classes.PERKS && G.Classes.PERKS[P.cls]) run.metaTome = 'due';
     }
     if (changed) { P.recalc(); P.hp = P.stats.maxHp; for (const s of P.skills) if (s) s.maxCd = A.cdOf(s); Wp.dirty = true; }
   };
@@ -323,9 +330,12 @@
   // A screen gone without a card taken (another screen or the game put over it, a page taken up again from a save made while it was up):
   // due again, offered again a moment later - or at once when the lift chamber's shut veil is touched
   // still to be chosen: due, or offered and not taken (one holding boons already is not offered one: older saves took the boon as 1 too)
+  // (bought twice: chosen twice, one screen after the other - run.metaBoonN the choices, run.metaBoonTook those made; the boons they
+  // gave are not boons "held already")
+  const boonHeld = (P, run) => (P.buffs ? P.buffs.size : 0) > (run.metaBoonTook | 0);
   M.firstDue = function () {
     const GM = G.game, run = GM && GM.run, P = G.player;
-    return !!run && (run.metaBoon === 'due' || run.metaBoon === 1) && M.on() && !!P && !(P.buffs && P.buffs.size);
+    return !!run && (run.metaBoon === 'due' || run.metaBoon === 1) && M.on() && !!P && !boonHeld(P, run);
   };
   let againAt = 0;
   setInterval(() => {
@@ -337,20 +347,63 @@
     if (G.ui && performance.now() < (G.ui.bannerHold || 0)) return;
     if (performance.now() < againAt) return;
     run.metaBoon = 1;
-    if (P.buffs && P.buffs.size) return;
+    if (boonHeld(P, run)) return;
     if (!GM.rollBuffs(1).length) { run.metaBoon = 2; return; } // (nothing there to choose: nothing waits for it)
-    GM.offerBuffs(false, { title: 'FIRST BOON', sub: '出発の加護 — 1つを選べ', onPicked: () => { if (GM.run === run) run.metaBoon = 2; } });
+    const nB = Math.max(1, run.metaBoonN | 0), k = (run.metaBoonTook | 0) + 1;
+    GM.offerBuffs(false, { title: 'FIRST BOON', sub: nB > 1 ? `出発の加護 ${k}/${nB} — 1つを選べ` : '出発の加護 — 1つを選べ', onPicked: () => {
+      if (GM.run !== run) return;
+      run.metaBoonTook = k;
+      if (k < nB) { run.metaBoon = 'due'; againAt = performance.now() + 700; } else run.metaBoon = 2; // (the next one a moment later)
+    } });
   }, 400);
   // until it is chosen the lift chamber's veil holds the player in (arrival.js AR.holds): touched, the screen comes up again if it is not
   if (G.Arrival && G.Arrival.holds) G.Arrival.holds.push({ on: () => M.firstDue(), say: '🌟 出発の加護を選ぶと帳が開く', touch: () => { againAt = 0; } });
   // its wait, under the middle's card as a clear's boon has it (ui.js UI.waits): the game's time it waits for, read each frame
   if (G.ui && G.ui.waits) G.ui.waits.push(() => {
     const GM = G.game, run = GM && GM.run, P = G.player;
-    if (!run || run.metaBoon !== 'due' || !M.on() || GM.transitioning || GM._warming || !P || (P.buffs && P.buffs.size)) return null;
+    if (!run || run.metaBoon !== 'due' || !M.on() || GM.transitioning || GM._warming || !P || boonHeld(P, run)) return null;
     const need = G.Arrival && G.Arrival.mine() ? 1.5 : 4, now = performance.now();
     const at = Math.max(now + Math.max(0, need - (GM.time || 0)) * 1000, (G.ui && G.ui.bannerHold) || 0, againAt);
     return { key: 'first', label: '出発の加護まで', at, total: Math.max(need * 1000, at - now) };
   });
+
+  // ---------------- 一の巻を持って出発: the class's first volume chosen at the start, after the first boon(s) ----------------
+  // run.metaTome: 'due' to be offered, 1 offered (on the screen), 2 taken. A run that holds it counts its perks from one: the first
+  // guardian gives the 二の巻 (easy's first guardian too: one, not two), none after. The volumes come from the class's own list
+  // (classes.js CL.PERKS, CL.offerPerks); nothing of it is named here
+  const CLs = () => G.Classes;
+  M.tomeDue = function () {
+    const GM = G.game, run = GM && GM.run, P = G.player, C = CLs();
+    return !!run && (run.metaTome === 'due' || run.metaTome === 1) && M.on() && !!P && !!C && C.perksOf(P).length === 0;
+  };
+  if (CLs() && CLs().perkDue) {
+    const C = CLs(), pd0 = C.perkDue;
+    C.perkDue = function () {
+      const GM = G.game, R = G.Run, P = G.player, run = GM && GM.run;
+      if (!run || !run.metaTome) return pd0.apply(this, arguments);
+      if (!R || !P || !GM.area || GM.tutorial) return 0;
+      let done = Math.floor((GM.area - 1) / R.CYCLE);
+      if (R.isBoss(GM.area) && GM.areaCleared) done++;
+      return Math.max(0, Math.min(2, 1 + done) - C.perksOf(P).length);
+    };
+  }
+  let tomeAgainAt = 0;
+  setInterval(() => {
+    const GM = G.game, run = GM && GM.run, P = G.player, C = CLs();
+    if (!run || !C) return;
+    if (run.metaTome && run.metaTome !== 2 && P && C.perksOf(P).length) { run.metaTome = 2; return; } // (chosen some other way)
+    // (its screen gone without a choice: due again a moment later)
+    if (run.metaTome === 1 && GM.state !== 'buff' && !document.querySelector('#screens .pk-card')) { run.metaTome = 'due'; tomeAgainAt = performance.now() + 2500; }
+    const inRoom = !!(G.Arrival && G.Arrival.mine());
+    if (run.metaTome !== 'due' || !M.on() || M.firstDue() || GM.state !== 'playing' || GM.transitioning || GM._warming || (GM.time || 0) < (inRoom ? 1.5 : 4) || !P || P.dead) return;
+    if (G.ui && performance.now() < (G.ui.bannerHold || 0)) return;
+    if (performance.now() < tomeAgainAt || C._offering || (G.Tome && G.Tome.reading)) return;
+    if (!(C.PERKS && C.PERKS[P.cls]) || C.perkDue() <= 0) { run.metaTome = 2; return; }
+    run.metaTome = 1;
+    C.offerPerks(null, { one: true, done: () => { if (GM.run === run) run.metaTome = 2; } });
+  }, 400);
+  // held in the lift chamber until it is chosen, as the first boon holds (after it)
+  if (G.Arrival && G.Arrival.holds) G.Arrival.holds.push({ on: () => !M.firstDue() && M.tomeDue(), say: '📜 秘伝を選ぶと帳が開く', touch: () => { tomeAgainAt = 0; } });
 
   // ---------------- what the common branch adds to the numbers (Player.recalc, with the class's and the boons') ----------------
   // In a run with a slot (solo, co-op: each page its own player and its own save) and in the hall of descent, where the numbers shown are
@@ -359,6 +412,12 @@
     const GM = G.game; if (!GM || !(M.on() || (GM.run && GM.run.lobby))) return null;
     const b = norm(data()).buy, hp = M.COMMON_BY.hp.amount[Math.min(3, b.hp | 0)], cd = M.COMMON_BY.cd.amount[Math.min(3, b.cd | 0)];
     return hp || cd ? { maxHp: hp, skillCd: cd, ultCd: cd } : null;
+  };
+  // the lanterns added to a run's start (runplan.js R.startRevives): where M.mods works. Every difficulty, the extra depths too. Given
+  // by Player.resetRun only: a resumed run, a lantern's restart, take the count kept with the run (game.js loadRun) - never added twice
+  M.lanterns = function () {
+    const GM = G.game; if (!GM || GM.tutorial || !(M.on() || (GM.run && GM.run.lobby))) return 0;
+    const c = M.COMMON_BY.lantern; return c.amount[Math.min(c.amount.length - 1, norm(data()).buy.lantern | 0)] || 0;
   };
   // the kits a run starts with, the row 救急キット (js/flask.js G.Medkit): where M.mods works - a run with a slot, the hall
   M.kitStart = function () {
@@ -424,9 +483,10 @@
     const card = (c) => {
       const n = m.buy[c.id] | 0, max = c.price.length, nx = M.nextCommon(c.id), done = n >= max;
       const step = c.steps ? `<em>${n ? esc(c.steps[n - 1]) : 'なし'}</em>` : '';
-      return `<div class="mt-card${n ? ' own' : ''}${done ? ' full' : ''}" data-id="${c.id}"><div class="mt-ic">${c.icon}</div>
+      const hi = c.price.every((p) => p >= 1000) ? ' hi' : ''; // (the dear rows: marked - css/meta.css .mt-card.hi)
+      return `<div class="mt-card${n ? ' own' : ''}${done ? ' full' : ''}${hi}" data-id="${c.id}"><div class="mt-ic">${c.icon}</div>
         <div class="mt-tx"><b>${esc(c.name)}${step}</b><small>${esc(c.desc)}</small>${max > 1 ? pips(n, max) : ''}</div>
-        <div class="mt-act">${nx ? `<button class="btn small mt-buy${m.pts >= nx.price ? '' : ' poor'}" data-buy="${c.id}">${n ? (c.steps ? esc(c.steps[n]) : '') : W.buy} <i>${W.icon}${U.fmt(nx.price)}</i></button>` : `<span class="mt-done">${W.picked}</span>`}
+        <div class="mt-act">${nx ? `<button class="btn small mt-buy${m.pts >= nx.price ? '' : ' poor'}${nx.price >= 1000 ? ' hi' : ''}" data-buy="${c.id}">${n ? (c.steps ? esc(c.steps[n]) : '') : W.buy} <i>${W.icon}${U.fmt(nx.price)}</i></button>` : `<span class="mt-done">${W.picked}</span>`}
         ${n ? `<button class="mt-ref" data-ref="${c.id}">${W.refund}</button>` : ''}</div></div>`;
     };
     // a class's row: its name, what it starts with now (the weapons on one line, the skill and the ultimate on the next), the points in it

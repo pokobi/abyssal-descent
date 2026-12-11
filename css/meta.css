@@ -28,6 +28,11 @@
 .mt-act { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .mt-buy i { font-style: normal; margin-left: 4px; font-family: 'Cinzel', var(--serif); font-size: 12px; }
 .mt-buy.poor { opacity: 0.45; }
+.mt-buy { white-space: nowrap; }
+/* the dear rows (a step of 1,000 and more): a deeper gold edge and the price in gold */
+.mt-card.hi { border-color: rgba(214, 170, 84, 0.42); background: linear-gradient(100deg, rgba(48, 34, 14, 0.7), rgba(10, 8, 6, 0.62) 55%); }
+.mt-card.hi .mt-ic { box-shadow: inset 0 0 0 1px #070605, inset 0 0 0 2px rgba(236, 200, 120, 0.85), 0 0 10px rgba(236, 190, 100, 0.25); }
+.mt-buy.hi i { color: #f3d48a; }
 .mt-done, .mc-on { font-size: 12px; letter-spacing: 0.16em; color: var(--gold2); padding: 4px 2px; }
 .mt-ref { pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0 2px; font-size: 11px; color: #a3927a; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(163, 146, 122, 0.45); }
 .mt-ref:hover { color: #e8c890; }

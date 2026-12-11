@@ -156,7 +156,8 @@
   R.valuableMul = () => (R.cur.id === 'extra' ? 0.5 : R.cur.id === 'hard' ? 0.7 : 1);
   R.valuableShare = () => (R.cur.id === 'extra' ? 0.5 : R.cur.id === 'hard' ? 0.65 : 1);
   // soul lanterns (revive tickets): hard starts with one and earns more; extra starts with one too, and never earns another
-  R.startRevives = () => (R.cur.id === 'extra' || R.cur.id === 'hard' ? 1 : 3);
+  // (+ the lanterns the 功績 add: meta.js M.lanterns - a run with a slot and the hall only)
+  R.startRevives = () => (R.cur.id === 'extra' || R.cur.id === 'hard' ? 1 : 3) + (G.Meta && G.Meta.lanterns ? G.Meta.lanterns() : 0);
   R.revivesAllowed = () => R.cur.id !== 'extra';
   // "depth" (the old area number) used by mutations, anomalies and pile resistance
   R.depthArea = function (n) {

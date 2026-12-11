@@ -150,8 +150,8 @@ const KEY = 'abyssal_descent_save_v1';
     check(!cap.bad.length && cap.lv === 2 && cap.ar === 'uncommon', `every piece exists at its grade, none past rare; Lv3; uncommon armour (${cap.bad.join(', ') || 'all fine'})`);
 
     // ---- the common branch in a new run: the coins, the first boon; a free first shop reroll
-    const c0 = await J(p, `const M = G.Meta; return { c: [M.buy({ common: 'coins' }), M.buy({ common: 'coins' }), M.buy({ common: 'coins' })], boon: M.buy({ common: 'boon' }), shop: M.buy({ common: 'freeShop' }) };`);
-    check(c0.c[0] && c0.c[1] && !c0.c[2] && c0.boon && c0.shop, 'the common items bought (the coins twice, then refused)');
+    const c0 = await J(p, `const M = G.Meta, a = M.pts(); const c = [M.buy({ common: 'coins' }), M.buy({ common: 'coins' }), M.buy({ common: 'coins' }), M.buy({ common: 'coins' })]; return { c, cost: a - M.pts(), boon: M.buy({ common: 'boon' }), shop: M.buy({ common: 'freeShop' }) };`);
+    check(c0.c[0] && c0.c[1] && c0.c[2] && !c0.c[3] && c0.cost === 1240 && c0.boon && c0.shop, `the common items bought (the coins three times: 80 + 160 + 1,000 = ${c0.cost}, then refused)`);
     // 頑健 / 練達: three steps each, 40 / 80 / 120, a fourth refused
     const hc = await J(p, `const M = G.Meta, o = { hp: [], cd: [] };
       for (const id of ['hp', 'cd']) for (let i = 0; i < 4; i++) { const a = M.pts(), ok = M.buy({ common: id }); o[id].push(ok ? a - M.pts() : 0); }
@@ -161,7 +161,7 @@ const KEY = 'abyssal_descent_save_v1';
     await p.eval("G.Classes.remember('soldier'); G.ui.clearScreen(); G.game.startRun({ id: 'normal', lv: 0 }, 1); 1");
     await p.running(null, 90000);
     const r1 = await J(p, "const GM = G.game; return { coins: GM.run.coins, boon: GM.run.metaBoon, free: GM.rerollCost(), shopFree: G.Meta.free('shop') };");
-    check(r1.coins === 300 && r1.boon === 'due', `a new run: 300 coins, the first boon due`);
+    check(r1.coins === 1000 && r1.boon === 'due', `a new run: ${r1.coins} coins (the third step), the first boon due`);
     // 頑健 / 練達 in the run from its start: the max hp (full), the skill's and the ultimate's cooldowns (as the status screen reads them)
     const hr = await J(p, `const M = G.Meta, P = G.player, A = G.abilities, mm = M.mods;
       const on = { mx: P.stats.maxHp, hp: P.hp, s: A.cdOf(P.skills[1]), u: A.cdOf(P.skills[0]), sc: P.stats.skillCd, uc: P.stats.ultCd };
@@ -170,7 +170,7 @@ const KEY = 'abyssal_descent_save_v1';
     check(hr.on.mx - hr.off.mx === 15 && hr.on.hp === hr.on.mx, `a new run: max hp ${hr.off.mx} -> ${hr.on.mx}, full (${hr.on.hp})`);
     check(Math.abs(hr.rs - 0.9) < 1e-6 && Math.abs(hr.ru - 0.9) < 1e-6, `...the skill's cooldown ${hr.off.s.toFixed(2)} -> ${hr.on.s.toFixed(2)} s, the ultimate's ${hr.off.u.toFixed(2)} -> ${hr.on.u.toFixed(2)} s (x${hr.rs.toFixed(3)}, x${hr.ru.toFixed(3)})`);
     await p.eval("G.player.resetRun(); 1");
-    check(await p.eval("G.game.run.coins === 300"), 'the kit given again in the same run (a lantern, a resume) does not give the coins twice');
+    check(await p.eval("G.game.run.coins === 1000"), 'the kit given again in the same run (a lantern, a resume) does not give the coins twice');
     check(r1.free === 0 && r1.shopFree, 'the first shop reroll is free');
     const r2 = await J(p, "const GM = G.game; GM.shop = GM.shop || { rerolls: 0, offers: [] }; GM.shop.rerolls = 1; try { GM.fillShop(); } catch (e) { /* no shop room here */ } return { free: G.Meta.free('shop'), cost: GM.rerollCost() };");
     check(!r2.free && r2.cost > 0, `...once (then ${r2.cost})`);
@@ -211,6 +211,72 @@ const KEY = 'abyssal_descent_save_v1';
     // no slot: the kit is the class's own
     check(await p.eval(`(() => { const P = G.player; P.cls = 'soldier'; P.resetRun(); return P.weapons[0].id === 'a_ranger' && P.skills[1].id === G.Classes.BY.soldier.skill; })()`), '...and the kit is the plain one');
     await p.eval("G.game.slot = 1; 1");
+    // ---- the dear rows (2026-12-11): 魂の灯火 +1 / +2, the first boon twice, 一の巻を持って出発, the coins' third step
+    await p.eval("(() => { const m = G.save.data.meta; m.got += 20000; m.rev++; G.save.write(); return 1; })()");
+    const dr = await J(p, `const M = G.Meta, o = {}, step = (c) => { const a = M.pts(), ok = M.buy({ common: c }); return ok ? a - M.pts() : 0; };
+      o.lan = [step('lantern'), step('lantern'), step('lantern')]; o.boon2 = [step('boon'), step('boon')]; o.perk1 = [step('perk1'), step('perk1')];
+      o.has = [M.has('lantern'), M.has('boon'), M.has('perk1'), M.has('coins')]; o.math = M.pts() === M.got() - M.spent();
+      const R = G.Run, was = R.cur; o.rev = {};
+      for (const id of ['easy', 'normal', 'hard', 'extra']) { R.cur = { id, lv: id === 'extra' ? 1 : 0 }; o.rev[id] = R.startRevives(); }
+      R.cur = was; o.lanterns = M.lanterns();
+      return o;`);
+    check(dr.lan.join() === '2000,4000,0' && dr.boon2.join() === '1500,0' && dr.perk1.join() === '2500,0' && dr.has.join() === '2,2,1,3' && dr.math, `the dear rows bought: 魂の灯火 ${dr.lan.join('/')}, 最初の加護 2nd ${dr.boon2.join('/')}, 一の巻 ${dr.perk1.join('/')} - each refused past its top (${dr.has.join(',')})`);
+    check(dr.lanterns === 2 && dr.rev.easy === 5 && dr.rev.normal === 5 && dr.rev.hard === 3 && dr.rev.extra === 3, `魂の灯火 +2 on every difficulty: ${JSON.stringify(dr.rev)}`);
+    // a new run: the lanterns, the coins; a resume keeps the count it saved (never added twice)
+    await p.eval("G.Classes.remember('soldier'); G.ui.clearScreen(); G.game.startRun({ id: 'normal', lv: 0 }, 1); 1");
+    await p.running(null, 90000);
+    const nr = await J(p, `const GM = G.game, P = G.player, run = GM.run, o = { rev: P.revives, coins: run.coins, n: run.metaBoonN, tome: run.metaTome, boon: run.metaBoon };
+      P.revives = 4; const d = GM.playerSnap(); GM.applyPlayerSnap(d); o.resumed = P.revives; P.revives = 5; return o;`);
+    check(nr.rev === 5 && nr.resumed === 4 && nr.coins === 1000 && nr.n === 2 && nr.tome === 'due' && nr.boon === 'due', `a new normal run: 5 lanterns (a resume keeps its own: ${nr.resumed}), ${nr.coins} coins, the boon twice and the 一の巻 due (${JSON.stringify(nr)})`);
+    // the boon twice, one screen after the other, then the 一の巻; held in the lift chamber until both are done
+    await p.eval("clearInterval(window._keep); window._keep = setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 30); G.ui.clearScreen(); G.game.state = 'playing'; 1");
+    const boonScr = "G.game.state === 'buff' && !!document.querySelector('#screens .bs-cards')";
+    const subOf = "(document.querySelector('#screens .bs-sub, #screens .sub') || document.querySelector('#screens')).textContent";
+    const b1 = await p.until(boonScr, 30000).then(() => true).catch(() => false);
+    const b1t = await p.eval(subOf);
+    const held1 = await p.eval("!G.Arrival.mine() || !!G.Arrival.held()");
+    await p.eval("document.querySelector('#screens .bs-cards .card').click(); 1");
+    const b1d = await p.until('G.player.buffs.size === 1 && G.game.run.metaBoonTook === 1 && G.game.run.metaBoon === "due"', 5000).then(() => true).catch(() => false);
+    const held2 = await p.eval("!G.Arrival.mine() || /加護/.test((G.Arrival.held() || {}).say || '')");
+    const b2 = await p.until(boonScr, 15000).then(() => true).catch(() => false);
+    const b2t = await p.eval(subOf);
+    await p.eval("document.querySelector('#screens .bs-cards .card').click(); 1");
+    const b2d = await p.until('G.player.buffs.size === 2 && G.game.run.metaBoon === 2', 5000).then(() => true).catch(() => false);
+    check(b1 && b2 && b1d && b2d && /1\/2/.test(b1t) && /2\/2/.test(b2t) && held1 && held2, `the first boon chosen twice (${b1t.match(/出発の加護[^—]*/)} / ${b2t.match(/出発の加護[^—]*/)}), held in between`);
+    const held3 = await p.eval("!G.Arrival.mine() || /秘伝/.test((G.Arrival.held() || {}).say || '')");
+    const t1 = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .pk-card')", 15000).then(() => true).catch(() => false);
+    const t1c = await J(p, "const P = G.player; return { cards: [...document.querySelectorAll('#screens .pk-card .pk-name')].map((e) => e.textContent), own: G.Classes.PERKS[P.cls][0].map((x) => x.name), title: (document.querySelector('#screens .pk-title') || {}).textContent };");
+    await p.eval("document.querySelector('#screens .pk-card').click(); 1");
+    const t1d = await p.until('G.Classes.perksOf(G.player).length === 1 && G.game.run.metaTome === 2', 5000).then(() => true).catch(() => false);
+    await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1"); await sleep(300);
+    const free = await p.eval("!G.Arrival.held()");
+    check(t1 && t1d && held3 && free && t1c.cards.join() === t1c.own.join() && /一の巻/.test(t1c.title), `then the class's 一の巻 (${t1c.cards.join(', ')}), held until chosen, then nothing holds`);
+    // the guardians after it: the first gives the 二の巻 (easy's first too: one, not two), none after
+    const pd = await J(p, `const GM = G.game, R = G.Run, C = G.Classes, sv = { a: GM.area, s: GM.stage, c: GM.areaCleared, cur: R.cur }, o = {};
+      GM.stage = 'boss'; GM.areaCleared = true;
+      GM.area = R.CYCLE; o.first = C.perkDue(); const P = G.player, pk0 = P.perks.slice(); P.perks = pk0.concat(C.PERKS[P.cls][1][0].id); GM.area = 2 * R.CYCLE; o.second = C.perkDue(); P.perks = pk0; o.owed = C.perkDue();
+      R.cur = { id: 'easy', lv: 0 }; GM.area = R.CYCLE; o.easy = C.perkDue();
+      GM.area = 1; GM.areaCleared = false; GM.stage = sv.s; o.start = C.perkDue();
+      const keep = GM.run.metaTome; delete GM.run.metaTome; GM.area = R.CYCLE; GM.stage = 'boss'; GM.areaCleared = true; o.plainEasy = C.perkDue(); GM.run.metaTome = keep;
+      GM.area = sv.a; GM.stage = sv.s; GM.areaCleared = sv.c; R.cur = sv.cur;
+      return o;`);
+    check(pd.first === 1 && pd.second === 0 && pd.owed === 1 && pd.easy === 1 && pd.start === 0 && pd.plainEasy === 1, `with the 一の巻 held: the 1st guardian one 秘伝 (${pd.first}), the 2nd none with the 二の巻 taken (${pd.second}; ${pd.owed} while it is still owed), easy's 1st one (${pd.easy}); ${JSON.stringify(pd)}`);
+    await p.eval("clearInterval(window._keep); G.ui.clearScreen(); G.game.state = 'paused'; 1");
+    // an older save without the new rows: nothing of them
+    check(await p.eval("(() => { const m = G.save.data.meta, b = m.buy; const keep = Object.assign({}, b); delete b.lantern; delete b.perk1; const r = G.Meta.lanterns() === 0 && G.Meta.has('perk1') === 0 && G.Meta.nextCommon('lantern').price === 2000; Object.assign(b, keep); return r; })()"), 'a save without the new rows: no lanterns added, nothing owned, the first step on offer');
+    // the table: the dear rows marked, their prices kept inside the card
+    await p.eval("G.ui.clearScreen(); G.Meta.openTable(); 1"); await sleep(250);
+    const tb = await J(p, `const card = (id) => document.querySelector('.mt-card[data-id="' + id + '"]');
+      const fit = (id) => { const c = card(id), r = c.getBoundingClientRect(); return [...c.querySelectorAll('button, .mt-tx b, small')].every((e) => { const q = e.getBoundingClientRect(); return q.right <= r.right + 0.5 && e.scrollWidth <= e.clientWidth + 1; }); };
+      return { hi: ['lantern', 'perk1'].every((id) => card(id).classList.contains('hi')), lowHi: card('hp').classList.contains('hi'), fit: ['lantern', 'boon', 'perk1', 'coins'].every(fit), pips: card('lantern').querySelectorAll('.mt-pips i').length, coinPips: card('coins').querySelectorAll('.mt-pips i').length, step: (card('coins').querySelector('.mt-tx em') || {}).textContent };`);
+    check(tb.hi && !tb.lowHi && tb.fit && tb.pips === 2 && tb.coinPips === 3 && tb.step === '+1,000', `the table: the dear rows marked, the 4-figure prices inside their cards, steps 2 / 3 (${JSON.stringify(tb)})`);
+    // refunds: step by step, every point back
+    const rr = await J(p, `const M = G.Meta, o = {}; const back = (c) => { const a = M.pts(), ok = M.refund({ common: c }); return ok ? M.pts() - a : 0; };
+      o.lan = [back('lantern'), back('lantern'), back('lantern')]; o.perk1 = [back('perk1'), back('perk1')]; o.boon = back('boon'); o.coins = back('coins');
+      o.has = [M.has('lantern'), M.has('perk1'), M.has('boon'), M.has('coins')]; o.math = M.pts() === M.got() - M.spent(); o.lanterns = M.lanterns();
+      return o;`);
+    check(rr.lan.join() === '4000,2000,0' && rr.perk1.join() === '2500,0' && rr.boon === 1500 && rr.coins === 1000 && rr.has.join() === '0,0,1,2' && rr.math && rr.lanterns === 0, `the dear rows refunded step by step: ${JSON.stringify(rr)}`);
+    await p.eval("G.ui.clearScreen(); 1");
 
     // ---- refunds: all of it back, the kit as before
     const rf = await J(p, `const M = G.Meta, P = G.player; const r1 = M.refund({ cls: 'soldier', grade: 'g' }); const g = M.gradeOf('soldier', 'g');

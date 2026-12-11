@@ -256,7 +256,7 @@ const SHOTS = process.env.SHOTS || '';
     // (the gates: in view - turned to the nearest open one)
     await p.eval("(() => { const x = (G.world.exits || []).find((e) => e.open); if (!x) return 0; const P = G.player; P.yaw = Math.atan2(-(x.x - P.pos.x), -(x.z - P.pos.z)); P.pitch = 0.05; return 1; })()");
     await untilG("G.save.data.guide.seen.f_gate", 20);
-    const g3 = await J("return { seen: Object.keys(G.save.data.guide.seen), hold: gs().hold };");
+    const g3 = await J("const P = G.player, xs = (G.world.exits || []).filter((e) => e && e.open); return { seen: Object.keys(G.save.data.guide.seen), hold: gs().hold, state: G.game.state, rp: !!G.game.rewardPending, scr: document.querySelectorAll('#screens > *').length, open: xs.length, d: xs.map((x) => Math.round(Math.hypot(P.pos.x - x.x, P.pos.z - x.z))) };");
     check(g3.seen.includes('f_clear') && g3.seen.includes('f_gate'), 'the area cleared: the clear\'s hint and the gates\' ' + JSON.stringify(g3));
     if (g3.hold && g3.hold.stop) { await sleep(600); await shot(p, 'progress_guide_14_gate_stop'); }
     await p.eval('drain(4)');
@@ -287,9 +287,11 @@ const SHOTS = process.env.SHOTS || '';
     check(g1.s.step === 'look' && !g1.s.end && g1.seen === 0 && g1.fight === false, 'again from the start: the first goal, the notes and the fight\'s hints forgotten ' + JSON.stringify(g1));
 
     // ---- skipped: Backspace held, the card's button
-    await p.eval("kd('Backspace')"); await p.gameFor(1.2); await p.eval("ku('Backspace')");
+    await p.eval("kd('Backspace')"); await p.gameFor(1.2);
+    const kb = await J("const a = document.activeElement; return { ae: a ? a.tagName + '#' + a.id : '', state: G.game.state, bk: !!G.input.keys.Backspace, hold: gs().hold, lobby: !!(G.Lobby && G.Lobby.active), scr: document.querySelectorAll('#screens > *').length };");
+    await p.eval("ku('Backspace')");
     const k1 = await J('return gs();');
-    check(k1.step === 'move' && k1.done.includes('look'), 'Backspace held: that goal skipped ' + k1.step);
+    check(k1.step === 'move' && k1.done.includes('look'), 'Backspace held: that goal skipped ' + k1.step + ' ' + JSON.stringify(kb));
     await p.eval("kd('AltLeft'); 1"); await p.frames(3);
     const k2 = await J("const b = document.querySelector('#guide button[data-a=\"skip\"]'); return { vis: !!b && getComputedStyle(b).display !== 'none' };");
     check(k2.vis, 'Alt held: the card\'s buttons can be pressed');

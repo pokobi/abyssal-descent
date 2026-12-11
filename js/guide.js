@@ -658,7 +658,8 @@
     if (G.Lobby && G.Lobby.active) return !SAVE().hall.end;
     return fightOn();
   };
-  GD.closed = () => CFG.soloOnly && !soft() && GD.busy();
+  // (with others in the game already the guide is hidden and waits: the door stays open to more)
+  GD.closed = () => CFG.soloOnly && !soft() && alone() && GD.busy();
 
   // ---------------- each frame of play (game.js update) ----------------
   let wasHall = null, hidden = false;

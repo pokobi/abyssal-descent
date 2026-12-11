@@ -45,6 +45,7 @@ const T = {
   codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'],
   ults3: ['tests/ults3_test.js'],
   augnew_A: ['tests/augnew_A_test.js'],
+  fan: ['tests/fan_test.js'],
   augnew_C: ['tests/augnew_C_test.js'],
   skills2: ['tests/skills2_test.js'],
   bandolier: ['tests/bandolier_test.js'],
@@ -132,6 +133,7 @@ const MAP = [
   [/^js\/(abilities|ultimates|skillaug|grenfx|grenhold|itemanim)\.js$/, ['skill']],
   [/^js\/(ultimates|castanim_ults|castanim|combat|vfx|audio|classes|weapons|grenhold)\.js$|^js\/coop\/fxsync\.js$|^tests\/ults3_test\.js$/, ['ults3']], // (支援砲撃 held then thrown, its cooldown on the throw; 突破 stopped by a wall or a big foe; 標的指定's crit raised once)
   [/^js\/(ultimates|castanim_ults|skillaug|combat|vfx)\.js$|^js\/coop\/fxsync\.js$|^tests\/augnew_A_test\.js$/, ['augnew_A']], // (the new upgrades of 支援砲撃・突破・標的指定: each does what it says, the bare one does not)
+  [/^js\/(abilities|weapons|skillaug|data_items)\.js$|^tests\/fan_test\.js$/, ['fan']], // (弾幕: rounds to the sides of each shot, their share, the magazine, 厚い弾幕・強装弾)
   [/^js\/(ultimates|castanim_ults|skillaug|combat|abilities|weapons|melee|enemies)\.js$|^tests\/augnew_C_test\.js$/, ['augnew_C']], // (the new upgrades of 無限兵装・時止め・亡者の軍勢・巨人化・断罪: each does what it says, the bare one does not)
   [/^js\/(abilities|ultimates|skillaug|combat)\.js$|^tests\/skillaug_test\.js$/, ['skillaug']], // (a skill's upgrade never takes its own damage away)
   [/^js\/(ultimates|skillaug|castanim_ults|combat|abilities|enemies)\.js$|^tests\/augnew_B_test\.js$/, ['augnew_B']], // (組B's upgrades: 弾帯一斉投擲, 影の舞, 終焉の鐘, 鬼神化, 神降ろし, 過充電 - each there with it, not without)

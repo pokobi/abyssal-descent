@@ -40,7 +40,11 @@
   A.power = (sk, bare) => G.Nums.skill(bare ? (sk && sk.lv) || 0 : A.totalLv(sk)) * A.SKILL_POW_MUL * (1 + (!bare && sk && A.skm ? A.skm(sk.id).dmg : 0));
   // the other half of levelling: buffs and heals grow too (damage uses A.power). +10% of every buff amount per level; damage reduction closes in on a cap
   A.effK = (sk, bare) => 1 + 0.1 * (bare ? (sk && sk.lv) || 0 : A.totalLv(sk));
-  const AMT = ['dmg', 'fireRate', 'moveSpeed', 'jumpPower', 'reloadSpeed', 'critChance', 'critMul', 'skillDmg', 'meleeDmg', 'pileDmg', 'maxHpPct'];
+  const AMT = ['dmg', 'fireRate', 'moveSpeed', 'jumpPower', 'reloadSpeed', 'critChance', 'critMul', 'skillDmg', 'meleeDmg', 'pileDmg', 'maxHpPct', 'fanK'];
+  // 弾幕 (overdrive): while it lasts every shot sends n more rounds out to each side (deg, and deg2 for the second with 厚い弾幕 x_rate),
+  // each k of the shot's damage (kUp with 強装弾 x_dmg; k grows with the level as a buff does, 'fanK' above), none of them taken from
+  // the magazine. Put on the player as the stats fanN / fanK by its temp; weapons.js W.shoot fires them (W.fanRounds)
+  A.FAN = { n: 1, deg: 6, k: 0.4, kUp: 0.6, n2: 2, deg2: 12 };
   A.effStats = (sk, s, bare) => {
     const o = {}, k = A.effK(sk, bare), L = bare ? (sk && sk.lv) || 0 : A.totalLv(sk);
     for (const key in s) {
@@ -68,7 +72,7 @@
       case 'ult_sanctuary': { const h = m.x_heal ? 2 : 1.2; return [['毎秒回復（最大HP比）', 1.2, h * k, '%', 1, false, 1.2 * k0]]; }
       case 'berserk': return [row('与ダメ', 'dmg', 0.5, m.x_fury ? 0.8 : 0.5), row('連射速度', 'fireRate', 0.3)];
       case 'haste': return [row('移動速度', 'moveSpeed', 0.6), row('ジャンプ力', 'jumpPower', 0.3, m.x_jump ? 0.6 : 0.3)];
-      case 'overdrive': return [row('連射速度', 'fireRate', 0.6, m.x_rate ? 0.9 : 0.6)];
+      case 'overdrive': return [row('追加の弾のダメージ', 'fanK', A.FAN.k, m.x_dmg ? A.FAN.kUp : A.FAN.k)];
       case 'thornarmor': return [row('被ダメ軽減', 'armor', 0.28, m.x_harden ? 0.4 : 0.28), ['反射ダメージ', 100, (m.x_reflect ? 200 : 100) * k, '%', 0, false, 100 * k0]];
       case 'healaura': return [row('被ダメ軽減', 'armor', 0.16, m.x_armor ? 0.28 : 0.16)];
       case 'warcry': return [row('与ダメ', 'dmg', 0.25, m.x_rally ? 0.45 : 0.25)];
@@ -687,7 +691,7 @@
         G.vfx.nova(P.pos.clone(), 3, 0.25, { style: 'dark', dome: false }); G.fx.smoke(P.pos.clone().add(V(0, 0.8, 0)), 12, 1, 0x1a1024, 0.4, 1.1);
         G.sfx.magic(P.pos, 'dark'); break;
       case 'overdrive':
-        tmp('overdrive', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 0.9 : 0.6, dmg: m.x_dmg ? 0.2 : 0 }, '🔫');
+        tmp('overdrive', p.dur, { fanN: m.x_rate ? A.FAN.n2 : A.FAN.n, fanK: m.x_dmg ? A.FAN.kUp : A.FAN.k }, '🔫');
         if (m.x_reload) for (const w of P.weapons) if (w && w.mag !== undefined) w.mag = G.weapons.stats(w).mag;
         G.vfx.motes(P, 0xffc060, p.dur, 10); G.sfx.mech('boltBack'); break;
       case 'blades': if (P.bladesUlt && P.bladesT > 0) { G.ui.toastSmall('⚔️ 剣の嵐の最中'); ok = false; break; } // (it would put out the ultimate's storm)

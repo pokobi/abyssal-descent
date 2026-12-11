@@ -1565,11 +1565,12 @@
     // 蒼海 (tide): aimed at a foe with water on it, every pellet goes to the centre
     let tideLock = false;
     if (w.def.trait === 'tide') { const th = G.enemies.raycast(o, fwd, 45, 0.3); if (th && G.Elem.auraOf(th.e) === 'water') tideLock = true; }
-    const sets = doubled ? 2 : 1;
+    const sets = doubled ? 2 : 1, fan = W.fanOf(s);
     for (let k = 0; k < sets; k++) for (let i = 0; i < pellets; i++) {
       const dir = tideLock ? coneDir(fwd, THREE.MathUtils.degToRad(0.4)) : coneDir(fwd, THREE.MathUtils.degToRad(spreadDeg + (k ? 0.6 : 0)));
       if (s.proj) W.fireProjectile(w, s, muzzle, o, dir);
       else W.traceShot(w, s, o, dir, muzzle, pellets);
+      if (fan) W.fanRounds(w, fan, o, dir, muzzle, pellets); // (弾幕)
       // 時穿ちの引鉄: the same round again along the same line, 0.5 s later
       if (s.echoShot) { const o2 = o.clone(), d2 = dir.clone(), m2 = muzzle.clone(), s2 = Object.assign({}, s, { dmg: s.dmg * 0.6, echoShot: 0, critChain: 0 }), area = G.game.area; setTimeout(() => { if (!G.game || G.game.area !== area || P.dead) return; if (s2.proj) W.fireProjectile(w, s2, m2, o2, d2); else W.traceShot(w, s2, o2, d2, m2, pellets); G.fx.flash(m2, 0xb0a0ff, 20, 0.06, 6); }, 500); }
     }
@@ -1616,6 +1617,20 @@
       }
     }
     if (G.MythicStage && w.def.mythic) G.MythicStage.shot(w, s, muzzle, fwd, tideLock); // (a mythic's own muzzle, trail and sound: mythic_stage.js)
+  };
+  // 弾幕 (abilities.js A.FAN): the rounds that go out to the sides of each round of a shot while it lasts. They are rounds of the shot
+  // as a ricochet's are (s copied, its damage cut: what a hit sets off, a boon, an element, a burst, goes off as for the shot) and cost
+  // nothing from the magazine; turned about the view's up (without the shake's roll), so they spread left and right of where you look; their tracer thinner, amber
+  W.fanOf = function (s) {
+    const st = P.stats, n = Math.round(st.fanN || 0); if (!(n > 0) || !(st.fanK > 0)) return null;
+    const F = G.abilities.FAN;
+    return { n, s: Object.assign({}, s, { dmg: s.dmg * st.fanK, fan: true, echoShot: 0 }), up: V(Math.sin(P.yaw) * Math.sin(P.pitch), Math.cos(P.pitch), Math.cos(P.yaw) * Math.sin(P.pitch)), deg: [F.deg, F.deg2] };
+  };
+  W.fanRounds = function (w, f, o, dir, muzzle, pellets) {
+    for (let j = 0; j < f.n; j++) for (const sg of [-1, 1]) {
+      const d = dir.clone().applyAxisAngle(f.up, sg * THREE.MathUtils.degToRad(f.deg[Math.min(j, f.deg.length - 1)]));
+      if (f.s.proj) W.fireProjectile(w, f.s, muzzle, o, d); else W.traceShot(w, f.s, o, d, muzzle, pellets);
+    }
   };
   function coneDir(fwd, ang) {
     if (ang <= 0) return fwd.clone();
@@ -1705,7 +1720,9 @@
     }
     if (G.Strata.doors.length) for (const [dr] of G.Strata.doorsOnRay(o, dir, o.distanceTo(end))) G.Strata.hitDoor(dr, s.dmg, 'bullet');
     // tracer
-    if (s.beam && muzzle && depth === 0) { // 一閃: the shaft of light from the muzzle to the wall it stops at
+    if (s.fan && muzzle) { // (a round of 弾幕: thinner than the shot's, amber)
+      if (pellets <= 1 || Math.random() < 0.35) G.fx.tracer(muzzle, end, 0xffbe46, pellets > 1 ? 0.008 : 0.013, 0.05);
+    } else if (s.beam && muzzle && depth === 0) { // 一閃: the shaft of light from the muzzle to the wall it stops at
       const bEnd = wh ? wh.point : o.clone().addScaledVector(dir, 120);
       if (G.vfx.focusBeam) G.vfx.focusBeam(muzzle, bEnd, 0x6ab8ff);
       G.fx.flash(muzzle, 0x9fd4ff, 70, 0.14, 10);

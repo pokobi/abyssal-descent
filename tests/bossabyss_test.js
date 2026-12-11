@@ -7,7 +7,7 @@
 //  4. it can be killed: the floor all comes back and the rift of the last guardian opens;
 //  5. no shader is made in the fight;
 //  6. a run of extra: its last area draws from its field's pool (no sovereign, none met earlier in the run), 1 / 2 / 3 of them by its
-//     level (1-4 / 5-9 / 10); the group all deep, each its share of the health x the deep share, standing apart on whole tiles, one
+//     level (1-5 / 6-10 / 11: the extra, the nightmare, the abyss); the group all deep, each its share of the health x the deep share, standing apart on whole tiles, one
 //     falling floor for all of them, all of them killed -> the rift;
 //  7. the other difficulties are as they were: their last area is an ordinary hall; a guardian met in an ordinary area is its own size,
 //     colour and health;

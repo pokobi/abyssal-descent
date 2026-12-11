@@ -1,6 +1,6 @@
 'use strict';
 // Guardians in groups (js/multiboss.js, runplan.js R.bossCount / R.bossSetFor), solo:
-//  - how many stand in a hall: extra 5-9 two, extra 10 three, every other difficulty one (extra's last area too: R.MULTI_LAST, its group all deep - bossabyss.js)
+//  - how many stand in a hall: extra lv 6-10 (the nightmare) two, lv 11 (the abyss) three, every other difficulty one (extra's last area too: R.MULTI_LAST, its group all deep - bossabyss.js)
 //  - the draw: the same for the same run (seeded), never a guardian met earlier in the run, a same-guardian group about one time in ten
 //  - their health together is one guardian's (each 1/n of its own); a forced pair of the same guardian
 //  - a long fight of three: never two big moves at once

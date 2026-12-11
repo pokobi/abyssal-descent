@@ -1252,13 +1252,16 @@
       if (z < -0.08) {
         // the chevrons, the notches: cut into the front four centimetres (deeper than a step of the mesh, or the cut breaks up)
         let c = 1e9;
-        const chev = (cx, cy2) => { c = Math.min(c, seg2(x, y, cx - 0.13, cy2 + 0.07, cx, cy2 - 0.05) - 0.019, seg2(x, y, cx, cy2 - 0.05, cx + 0.13, cy2 + 0.07) - 0.019); };
+        // (the chevrons cut as a V: sloping sides come out smooth along a slant, where square ones step with the mesh)
+        let v = 1e9;
+        const chev = (cx, cy2) => { v = Math.min(v, seg2(x, y, cx - 0.13, cy2 + 0.07, cx, cy2 - 0.05), seg2(x, y, cx, cy2 - 0.05, cx + 0.13, cy2 + 0.07)); };
         const mid = (i) => (bands[i] + bands[i + 1]) / 2;
         chev(-0.3, mid(1)); chev(0, mid(1)); chev(0.3, mid(1));
         chev(-0.16, mid(2)); chev(0.16, mid(2));
         chev(0, mid(3));
         for (let lv = 1; lv <= 11; lv++) { const [nx, hh, hw] = STELE_NOTCH(lv); c = Math.min(c, Math.max(Math.abs(x + nx) - hw, Math.abs(y - 0.43) - hh)); }
         d = S.smax(d, -Math.max(c, -d0 - 0.04), 0.005);
+        d = S.smax(d, -(v - 0.03 - 0.75 * d0), 0.004);
       }
       return d;
     };

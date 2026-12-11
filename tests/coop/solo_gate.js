@@ -122,19 +122,33 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     check(a1.records.runs >= want && a1.codex.enemies.__gate === 9 && a1.codex.kills.__gate === 3, `the one save holds the shared run's progress and keeps the other page's (runs ${a1.records.runs}, want ${want})`);
     check(a1.settings.shake === 0.5 && a1.settings.quality === 'high' && a1.settings.fov === 93, 'the settings changed in the shared run are the settings');
     check(own1 === null, 'no co-op key of its own any more');
-    // ---- on a phone: the buttons' places and sizes are settings too; the first-launch lighter graphics happen once only ----
+    // ---- on a phone: the buttons' places and sizes are settings too; the first launch's medium graphics happen once only ----
     await p.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
     await p.send('Page.navigate', { url: ORIGIN + '/index.html?mobile=1' });
     await p.until("window.G && G.game && G.game.state === 'title' && window.G_MOBILE === true", 90000);
     await p.booted();
     const ms = "JSON.stringify((() => { const S = G.save.data.settings; return [S.mobileInit, S.quality, S.mHud, S.mLayout && S.mLayout.fire && S.mLayout.fire.s]; })())";
     const m0 = JSON.parse(await p.eval(ms));
-    check(m0[0] === 1 && m0[1] === 'low', 'the game on a phone the first time: lighter graphics ' + JSON.stringify(m0));
-    await p.eval("(() => { const S = G.save.data.settings; S.quality = 'med'; S.mHud = 0.8; S.mLayout = Object.assign(S.mLayout || {}, { fire: { x: 0.8, y: 0.6, s: 1.3 } }); G.save.write(); return 1; })()");
+    check(m0[0] === 2 && m0[1] === 'med', 'the game on a phone the first time: medium graphics ' + JSON.stringify(m0));
+    await p.eval("(() => { const S = G.save.data.settings; S.quality = 'low'; S.mHud = 0.8; S.mLayout = Object.assign(S.mLayout || {}, { fire: { x: 0.8, y: 0.6, s: 1.3 } }); G.save.write(); return 1; })()");
     await p.send('Page.navigate', { url: `${ORIGIN}/index.html?mobile=1&hall=1&local=1` });
     await p.until('window.G && G.Coop && G.Lobby.active && window.G_MOBILE === true', 90000);
     await p.booted();
-    check(await p.eval(ms) === JSON.stringify([1, 'med', 0.8, 1.3]), 'the phone again: the buttons\' places and sizes kept, its graphics not set back to low ' + await p.eval(ms));
+    check(await p.eval(ms) === JSON.stringify([2, 'low', 0.8, 1.3]), 'the phone again: the buttons\' places and sizes kept, its graphics not set back to medium ' + await p.eval(ms));
+    // a phone that played before the first launch chose medium (mobileInit 1, low, a menu factor of the old count): medium once, the menus the same size
+    const mzOf = "+getComputedStyle(document.documentElement).getPropertyValue('--mz')";
+    await p.eval("(() => { const S = G.save.data.settings; S.mobileInit = 1; S.quality = 'low'; S.mMenu = 1.1; G.save.write(); return 1; })()");
+    await p.send('Page.navigate', { url: `${ORIGIN}/index.html?mobile=1&hall=1&local=1` });
+    await p.until('window.G && G.Coop && G.Lobby.active && window.G_MOBILE === true', 90000);
+    await p.booted();
+    const old1 = JSON.parse(await p.eval(`JSON.stringify([G.save.data.settings.mobileInit, G.save.data.settings.quality, ${mzOf}])`));
+    check(old1[0] === 2 && old1[1] === 'med' && Math.abs(old1[2] - 0.72 * 1.1) < 0.005, 'a phone from before: medium once, its menus the size it chose ' + JSON.stringify(old1));
+    await p.eval("G.save.data.settings.quality = 'low'; G.save.write(); 1");
+    await p.send('Page.navigate', { url: `${ORIGIN}/index.html?mobile=1&hall=1&local=1` });
+    await p.until('window.G && G.Coop && G.Lobby.active && window.G_MOBILE === true', 90000);
+    await p.booted();
+    const old2 = JSON.parse(await p.eval(`JSON.stringify([G.save.data.settings.mobileInit, G.save.data.settings.quality, ${mzOf}])`));
+    check(old2[1] === 'low' && Math.abs(old2[2] - 0.72 * 1.1) < 0.005, 'and not again: low stays low, the menus as they were ' + JSON.stringify(old2));
   } finally { ch.close(); srv.close(); }
   console.log(fails.length ? `\nGATE FAILED (${fails.length})` : '\nGATE PASSED');
   process.exit(fails.length ? 1 : 0);

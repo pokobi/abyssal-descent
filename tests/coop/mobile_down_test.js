@@ -49,6 +49,7 @@ const SHOTS = process.env.MD_SHOTS || '';
       const sys = [...document.querySelectorAll('#m-btns .mb.sys')].filter(seen).length;
       const at = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
       return JSON.stringify({ on, box: r ? [r.left, r.top, r.width, r.height].map(Math.round) : null, inside: !!r && r.left >= 0 && r.top >= 0 && r.right <= W && r.bottom <= H, top: !!at && (at === b || b.contains(at)), over, fight, sys,
+        st: G.game.state, cls: document.documentElement.className, scr: ((document.querySelector('#screen.on, .screen.on') || {}).className || ''),
         txt: b.textContent, spec: (document.getElementById('coop-spec') || {}).textContent || '', dead: G.player.dead, rev: G.player.revives });
     })()`;
     let first = true;
@@ -61,7 +62,7 @@ const SHOTS = process.env.MD_SHOTS || '';
       await sleep(300);
       const r = JSON.parse(await g.eval(READ));
       if (SHOTS) await g.shot(path.join(SHOTS, `down_${W}x${H}.png`));
-      check(r.on && r.inside && r.top && /灯火で復活/.test(r.txt) && /残り2灯/.test(r.txt), `${W}x${H}: down with two lanterns: the button shows, on the screen and on top ${JSON.stringify([r.box, r.txt])}`);
+      check(r.on && r.inside && r.top && /灯火で復活/.test(r.txt) && /残り2灯/.test(r.txt), `${W}x${H}: down with two lanterns: the button shows, on the screen and on top ${JSON.stringify([r.box, r.txt, r.st, r.cls, r.scr])}`);
       check(!r.over.length, `${W}x${H}: nothing of the HUD lies over it ${r.over.join(' | ')}`);
       check(!r.fight.length && r.sys >= 2, `${W}x${H}: the fighting buttons and tiles are put away, the system buttons stay (${r.fight.join(',')} / ${r.sys})`);
       check(!/対象をタップ/.test(r.spec), `${W}x${H}: the line at the top names no tap on a target "${r.spec}"`);

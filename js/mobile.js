@@ -13,10 +13,18 @@
   const $ = (id) => doc.getElementById(id);
   let lastTouch = 0;
 
-  // ---- first launch on a phone: lighter graphics ----
+  // the menus are drawn at this share of the size a landscape phone allows (more on a screen at once); the player's own factor counts from it
+  const MENU_K = 0.85;
+  // ---- first launch on a phone: medium graphics (a phone's own caps hold whatever is chosen: game.js MOBILE_CAP) ----
+  // (mobileInit 1: a phone that played before 2026-12-12, when the first launch chose low - put to medium once; and its menus'
+  // factor, counted from the larger size then, said in the new count: the same size on the screen)
   try {
     const S = G.save.data.settings;
-    if (!S.mobileInit) { S.mobileInit = 1; S.quality = 'low'; S.fullscreen = false; G.save.write(); if (G.game && G.game.applyQuality && G.game.state) G.game.applyQuality(); }
+    if ((S.mobileInit | 0) < 2) {
+      if (!S.mobileInit) S.fullscreen = false;
+      if (S.mMenu) S.mMenu = S.mMenu / MENU_K;
+      S.mobileInit = 2; S.quality = 'med'; G.save.write(); if (G.game && G.game.applyQuality && G.game.state) G.game.applyQuality();
+    }
   } catch (e) { /* ignore */ }
 
   // ---- emulated pointer lock ----
@@ -461,8 +469,9 @@
     const op = S.mOpacity === undefined ? 1 : S.mOpacity;
     btnLayer.style.opacity = op; tileLayer.style.opacity = op;
   }
-  // the menus' size: as large as a landscape phone allows (they scroll when taller), full size from a tablet up; S.mMenu: the player's factor
-  const menuZoom = () => Math.max(0.6, Math.min(1.25, Math.max(0.72, Math.min(1, window.innerHeight / 520)) * (opts().mMenu || 1)));
+  // the menus' size: MENU_K of what a landscape phone allows (they scroll when taller; from a tablet up, of the full size), times S.mMenu,
+  // the player's factor - the slider's ends are its only bounds
+  const menuZoom = () => Math.max(0.72, Math.min(1, window.innerHeight / 520)) * MENU_K * (opts().mMenu || 1);
   function layout() {
     const u = unit();
     readSafe();
@@ -698,7 +707,7 @@
     const S = opts(), page = pan.querySelector('.set-page[data-page=ctrl]'); if (!page) return;
     const pc = (v) => Math.round(v * 100) + '%';
     page.insertAdjacentHTML('beforeend', `<div class="set-head">タッチ操作</div>
-      <div class="set-row"><span>メニューの文字の大きさ</span><input type="range" id="m-menu" min="0.85" max="1.25" step="0.05" value="${S.mMenu || 1}"><span class="v" id="m-menu-v">${pc(S.mMenu || 1)}</span></div>
+      <div class="set-row"><span>メニューの文字の大きさ</span><input type="range" id="m-menu" min="0.85" max="1.5" step="0.05" value="${S.mMenu || 1}"><span class="v" id="m-menu-v">${pc(S.mMenu || 1)}</span></div>
       <div class="set-row"><span>ボタンの振動</span><input type="checkbox" id="m-vib"${S.mNoVib ? '' : ' checked'}><span></span></div>`);
     const mi = page.querySelector('#m-menu');
     // (applied when the finger lets go: the panel under the finger changing size while it is dragged would move the slider away from it)

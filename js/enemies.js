@@ -2451,7 +2451,18 @@
     }
     m.querySelector('i').style.display = '';
     const q = E.edgeAt(to, edgeOut);
-    m.style.display = ''; m.style.left = q.x + 'px'; m.style.top = q.y + 'px';
+    let mx = q.x, my = q.y;
+    // (a phone: kept in the HUD's free room like the other edge marks, off its columns and the buttons - ui.js markClamp)
+    // (put just past the room's edge along its way, so that it is taken as pinned to the edge and slides past the middle's cards)
+    if (document.documentElement.classList.contains('m') && G.ui.markClamp) {
+      const W = innerWidth, cx = W / 2, cy = innerHeight / 2, sx = q.sx, sy = q.sy;
+      const B = G.HudLay && G.HudLay.box;
+      if (B) { let t = Infinity; if (sx > 0.001) t = Math.min(t, (B.r - 30 - cx) / sx); if (sx < -0.001) t = Math.min(t, (B.l + 30 - cx) / sx); if (sy > 0.001) t = Math.min(t, (B.b - 22 - cy) / sy); if (sy < -0.001) t = Math.min(t, (B.t + 22 - cy) / sy); if (t > 0 && isFinite(t)) { mx = cx + sx * (t + 40); my = cy + sy * (t + 40); } }
+      const c = G.ui.markClamp(mx, my, 30, 22, m); mx = c[0]; my = c[1];
+      // (and left of the buttons on the right below the top row: the room's right side reaches over the nearest of them)
+      if (G.mBtnBoxes) { let rl = Infinity; for (const bb of G.mBtnBoxes()) if (bb.left > W / 2 && bb.top > 70 && bb.top < my + 24 && bb.bottom > my - 24) rl = Math.min(rl, bb.left); if (mx > rl - 24) mx = rl - 24; }
+    }
+    m.style.display = ''; m.style.left = mx + 'px'; m.style.top = my + 'px';
     m.querySelector('i').style.transform = `rotate(${q.ang}rad)`;
     m.querySelector('b').textContent = Math.round(to.length()) + 'm';
   };

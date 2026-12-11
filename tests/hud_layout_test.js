@@ -2,7 +2,7 @@
 // The HUD's places (js/hudlay.js, css/hud.css, ui.js UI.layoutCenter): in every busy combination the pieces on screen lie over none of
 // the others and stay inside the screen. Each combination is built in the real game (a run, its fourth area), the boxes of everything shown
 // are read (getBoundingClientRect), and every pair is checked; the wait for a boon screen (ui.js UI.waits) is shown with several of them
-// (alone, the great cards and lines, a team of four). PC 1920x1080 / 1366x768 / 2560x1440, a phone held sideways 844x390 / 667x375.
+// (alone, the great cards and lines, a team of four). PC 1920x1080 / 1366x768 / 2560x1440, a phone held sideways 844x390 / 667x375 / 932x430.
 // The health block is read in states that grow its figures (max HP 85 to 12000, a large overshield, statuses; on a phone also moved and
 // enlarged in the layout editor): its figures on one line, level with their bars, inside the block and the block inside its column.
 //   node tests/hud_layout_test.js            (HUD_SHOTS=<dir>: a picture of each combination there; HUD_ONLY=<name part>: only those)
@@ -31,11 +31,13 @@ const PIECES = String.raw`(() => {
   const gh = document.getElementById('gain-host'); if (gh && gh.firstChild) add('#gain-host', gh);
   one('#toasts'); one('#wait-gauge'); one('#interact-panel'); one('#coop-wait'); one('#coop-gate'); one('#coop-rv'); one('#coop-msg');
   // the marks pinned to the screen's edge
-  for (const m of document.querySelectorAll('#coop-marks .cm, #obj-markers .om, #free-markers .fm, #ally-markers .am, #tome-marks .tm, #ss-marks .sm, #guide-mk.on')) { if (m.style.display === 'none') continue;
+  for (const m of document.querySelectorAll('#coop-marks .cm, #obj-markers .om, #free-markers .fm, #ally-markers .am, #tome-marks .tm, #ss-marks .sm, #guide-mk.on, .tgt-edge')) { if (m.style.display === 'none') continue;
+    if (m.matches('.tgt-edge') && (!document.documentElement.classList.contains('m') || m.querySelector('i').style.display === 'none')) continue; /* (the arrows to foes off the screen: kept in the free room on a phone, enemies.js E.edgeMark) */
     if (m.matches('.om, .tm, .sm, .fm, #guide-mk') && !m.classList.contains('off')) continue; /* (a mark over the thing itself, in view, goes with the world: only those pinned to the edge are the HUD's to place) */
     add('mark ' + (m.textContent || '').replace(/\s+/g, ' ').slice(0, 14), m); }
   // a phone's buttons and tiles
   for (const b of document.querySelectorAll('#m-btns .mb, #m-tiles .ab')) add('btn ' + (b.id || b.className.split(' ').slice(0, 2).join('.')), b);
+  one('#m-lantern'); one('#coop-spec'); one('#coop-qbtn');
   const bad = [], outside = [];
   for (const p of out) if (p.l < -1 || p.t < -1 || p.r > W + 1 || p.b > H + 1) outside.push(p.n + ' ' + [p.l, p.t, p.r, p.b].map(Math.round).join(','));
   for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
@@ -241,7 +243,7 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
     }
 
     // ---------------- a phone, sideways ----------------
-    for (const [W, H] of [[844, 390], [667, 375]]) {
+    for (const [W, H] of [[844, 390], [667, 375], [932, 430]]) {
       const tag = `m${W}`;
       if (RES && !RES.split(',').includes(tag)) continue;
       process.env.COOP_W = String(W); process.env.COOP_H = String(H);

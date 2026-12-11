@@ -69,6 +69,8 @@
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const marks = el('div', 'coop-marks'), rv = el('div', 'coop-rv'), spec = el('div', 'coop-spec'), log = el('div', 'coop-chat'), input = el('input', 'coop-chatin'), quick = el('div', 'coop-quick');
     G.mHoldUse = () => rv.style.display === 'block' && rvWho !== null; // (a teammate to get up: the phone's interact button shows, mobile.js)
+    // (down with a lantern to burn, past the first moment of the fall: the phone's own button for it, mobile.js - core.js K.lantern)
+    G.mLantern = () => (K.live && P.dead && P.revives > 0 && !K.chatting && performance.now() - (K._downAt || 0) >= 1200 ? P.revives : 0);
     // (their places in the HUD: the chat over the left column's foot, getting a friend up over the band - hudlay.js, ui.js)
     if (G.HudLay) G.HudLay.put(log, 'left-foot');
     rv.innerHTML = '<div class="rv-r"><span class="rv-l"></span><b class="rv-n"></b></div><div class="rv-b"><i class="rv-f"></i></div>';

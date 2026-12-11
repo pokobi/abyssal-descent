@@ -49,7 +49,7 @@ const PORT = +process.env.COOP_PORT || 9981;
     check(await p.eval('document.querySelector("[data-id=ping]").style.display') !== 'none', 'the ping button alone too (the ping works alone)');
     // (at the sizes of real phones, landscape: the test's own window is far smaller than any phone. Round buttons are compared as circles)
     const touchF = (type, pts) => p.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) });
-    for (const [sw, sh] of [[844, 390], [667, 375]]) {
+    for (const [sw, sh] of [[844, 390], [667, 375], [932, 430]]) {
       await p.send('Emulation.setDeviceMetricsOverride', { width: sw, height: sh, deviceScaleFactor: 1, mobile: false }); await sleep(400); await p.eval('window.__mobile.layout(); 1'); await sleep(500);
       const lay = await p.eval(`(() => { const W = innerWidth, H = innerHeight, els = [...document.querySelectorAll('#m-btns .mb'), ...document.querySelectorAll('#m-tiles .ab')].filter((e) => e.offsetParent && getComputedStyle(e).display !== 'none'), bad = [];
         const R = els.map((e) => [e.dataset.id || e.className.split(' ').slice(0, 2).join('.'), e.getBoundingClientRect(), e.classList.contains('mb')]);
@@ -64,7 +64,8 @@ const PORT = +process.env.COOP_PORT || 9981;
         const hb = document.getElementById('hud-bl').getBoundingClientRect(), fr = document.querySelector('[data-id=fire]').getBoundingClientRect();
         return JSON.stringify({ W, H, n: R.length, bad, small, hp: Math.round(hb.right), fire: Math.round(fr.left) }); })()`);
       const lyo = JSON.parse(lay);
-      check(lyo.W === sw && lyo.n >= 16 && !lyo.bad.length, `${sw}x${sh}: the buttons and tiles lie apart, all on the screen ` + lay);
+      // (an empty place in the row - a skill not had - is not shown: mobile.js tileRow)
+      check(lyo.W === sw && lyo.n >= 12 && !lyo.bad.length, `${sw}x${sh}: the buttons and tiles lie apart, all on the screen ` + lay);
       check(!lyo.small.length, `${sw}x${sh}: and none is smaller than ${sw >= 800 ? 40 : 31} px (a small phone: the tiles share less room) ` + lyo.small.join(','));
       if (sw !== 844) continue;
       // a tap on the weapon / ammo panel takes up the next weapon

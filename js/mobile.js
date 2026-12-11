@@ -37,7 +37,8 @@
     interact: '対象をタップ', grapple: 'グラップル', grenade: '投擲', cycleGrenade: '投擲の長押し', skill1: 'ULT', skill2: 'スキル1', skill3: 'スキル2', skill4: 'スキル3', skill5: 'スキル4', flask: '薬瓶', item1: '消耗品',
     w1: '武器1', w2: '武器2', w3: '近接', status: 'バッグ', inventory: 'バッグ', ping: 'ピン' };
   const keyName0 = I.keyName;
-  I.keyName = (a) => (a in TOUCH_NAME ? TOUCH_NAME[a] : keyName0(a));
+  // (down, no target can be tapped: the line that offers a soul lantern names no control - its own button says it, below)
+  I.keyName = (a) => (a === 'interact' && G.player && G.player.dead ? '' : a in TOUCH_NAME ? TOUCH_NAME[a] : keyName0(a));
 
   // ---- helpers: synthetic key / mouse events ----
   const down = new Set();
@@ -164,6 +165,26 @@
     else tapKey(bind('status') || 'Tab');
   });
   app.insertBefore(closeBtn, $('screens'));
+  // Down in a shared run with a soul lantern left: the PC burns it with the interact key, a phone with this button (G.mLantern, set by
+  // whoever has lanterns to burn: the count left once it may be burned, else 0). The key is held while the finger is down, as the PC's is.
+  const lanBtn = doc.createElement('div'); lanBtn.id = 'm-lantern';
+  lanBtn.innerHTML = `<span class="mi">${svg('<path d="M9 4.2h6M10 4.2V2.6h4v1.6"/><path d="M7.4 7.4h9.2l-1 11.2H8.4z"/><path d="M6.6 21.2h10.8"/><path d="M12 10.6c1.5 1.6 1.9 2.9 1.2 4.2-.5.9-1.9.9-2.4 0-.7-1.3-.3-2.6 1.2-4.2z" class="f"/>')}</span><b>灯火で復活</b><small></small>`;
+  btnLayer.appendChild(lanBtn);
+  let lanPid = null, lanN = -1;
+  lanBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); lastTouch = performance.now(); lanPid = e.pointerId;
+    try { lanBtn.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+    lanBtn.classList.add('press'); kd(bind('interact'));
+    if (navigator.vibrate && !opts().mNoVib) { try { navigator.vibrate(12); } catch (er) { /* ignore */ } }
+  });
+  const lanEnd = (e) => { if (lanPid === null || (e && e.pointerId !== lanPid)) return; lanPid = null; lanBtn.classList.remove('press'); ku(bind('interact')); };
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) lanBtn.addEventListener(t, lanEnd);
+  function lanTick() {
+    const n = (G.mLantern && G.mLantern()) | 0;
+    if (n === lanN) return;
+    lanN = n; lanBtn.classList.toggle('on', n > 0);
+    if (n > 0) lanBtn.querySelector('small').textContent = `残り${n}灯`; else lanEnd();
+  }
 
   // ---- look ----
   // Only one finger steers the view, however many are on the glass. A finger on the look area beats a finger on a fire button, and among equals the first one down
@@ -237,6 +258,7 @@
     lastTouch = performance.now(); e.preventDefault();
     if (stick.id !== null) return;
     stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY;
+    root.classList.add('m-stick-used'); // (the stick's word on the ground is no longer needed once it has been used: css/mobile.css)
     try { stickZone.setPointerCapture(stick.id); } catch (er) { /* ignore */ }
     stickEl.style.left = stick.ox + 'px'; stickEl.style.top = stick.oy + 'px'; stickEl.classList.add('on');
     stickSet(0, 0);
@@ -355,7 +377,9 @@
   readSafe();
   // the row of tiles: as big as the room allows (30..40 u), between the HP panel's right edge and the fire button's left edge, on the bottom edge.
   // Where the ten tiles are short of room (a small phone) the gaps close up first; only below that do the tiles go under 30 u
-  let rowEdge = -1;
+  let rowEdge = -1, rowSig = '';
+  const tileEmpty = (tl) => !!(tl.el && tl.el.classList.contains('empty'));
+  const tileSig = () => TILES.map((tl) => (tileEmpty(tl) ? 0 : 1)).join('');
   function tileRow() {
     const u = unit(), W = window.innerWidth, S = opts(), hb = doc.getElementById('hud-bl'), hr = hb ? hb.getBoundingClientRect() : null;
     const movedHp = S.mLayout.i_bl && S.mLayout.i_bl.x !== undefined, fire = BTN[0], fo = S.mLayout.fire;
@@ -364,7 +388,9 @@
     rowEdge = hr ? Math.round(hr.right) : -1;
     L += 6 * u;
     const R = (fo && fo.x !== undefined) ? W - sa.r - 120 * u : centre(fire)[0] - sizeOf(fire) / 2 - 6 * u;
-    const row = TILES.filter((tl) => !tl.only || tl.only()), n = row.length, room = R - L, fit = (g1, g2) => (room - (n - 3) * g1 - 2 * g2) / n;
+    // (an empty place - a skill not had, no grenade, no consumable - is not shown: css/mobile.css; the others close up)
+    rowSig = tileSig();
+    const row = TILES.filter((tl) => (!tl.only || tl.only()) && !tileEmpty(tl)), n = row.length, room = R - L, fit = (g1, g2) => (room - (n - 3) * g1 - 2 * g2) / n;
     const tight = fit(4 * u, 9 * u) < 30 * u, gap = (tight ? 2.5 : 4) * u, gg = (tight ? 6 : 9) * u;
     const t = Math.max(26 * u, Math.min(40 * u, fit(gap, gg))), total = n * t + (n - 3) * gap + 2 * gg;
     let x = L + Math.max(0, (room - total) / 2) + t / 2;
@@ -459,7 +485,27 @@
   if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (Math.abs(window.innerHeight - parseFloat(root.style.getPropertyValue('--vh1'))) > 1) layout(); });
   layout();
   // the tile row follows the HP panel's width (its numbers grow, the HUD comes up after the title)
-  setInterval(() => { const hb = doc.getElementById('hud-bl'), r = hb ? Math.round(hb.getBoundingClientRect().right) : -1; if (r !== rowEdge && !doc.getElementById('m-edit')) { tileRow(); for (const t of TILES) place(t); } }, 400);
+  // (and the places that are shown: a skill learnt, a grenade picked up)
+  setInterval(() => { const hb = doc.getElementById('hud-bl'), r = hb ? Math.round(hb.getBoundingClientRect().right) : -1; if ((r !== rowEdge || tileSig() !== rowSig) && !doc.getElementById('m-edit')) { tileRow(); for (const t of TILES) place(t); if (G.HudLay && G.HudLay.measure) G.HudLay.measure(); } }, 400);
+
+  // The task panel at the top left: one line on a phone (the task, its bar, the chests left), written out in full only for a few seconds
+  // after the task changes (ui.js opens it then: UI._obOpenUntil) - and never a long one, which would run down over the buttons. The run's
+  // way (the field's areas, the guardian ahead) is shown with it, and goes with it (css/mobile.css m-obopen).
+  const updOb = G.ui.updateObjective;
+  G.ui.updateObjective = function () {
+    const r = updOb.apply(this, arguments), el = G.ui.el && G.ui.el.objective;
+    if (el) {
+      // (the way's line goes by the clock alone: tied to the fold, the panel's height - measured for the fold, ui.js lcPlaceTl - would
+      // change with it and the two would chase each other)
+      const recent = !!(I.free || performance.now() < (G.ui._obOpenUntil || 0)), open = (recent && !G.ui._obLong) || el.style.display === 'none';
+      if (el.classList.contains('fold') === open) el.classList.toggle('fold', !open);
+      if (root.classList.contains('m-obopen') !== recent) root.classList.toggle('m-obopen', recent);
+    }
+    return r;
+  };
+  // the pause menu: its buttons two to a row (one under another, they ran past a phone's height)
+  const pause0 = G.ui.pause;
+  G.ui.pause = function () { const r = pause0.apply(this, arguments); const c = doc.querySelector('#screens .panel #p-resume'); if (c && c.parentElement) c.parentElement.classList.add('m-pcol'); return r; };
 
   // keep the page still (no pull-to-refresh / bounce / zoom)
   const vp = doc.querySelector('meta[name=viewport]');
@@ -505,6 +551,10 @@
     const play = (st === 'playing' || st === 'resuming') && !portrait;
     root.classList.toggle('m-play', play);
     root.classList.toggle('m-inv', st === 'inv');
+    // (down, watching the others: the fighting buttons and tiles have nothing to do - only the system buttons and the lantern's stay)
+    { const dn = play && !!(G.player && G.player.dead); if (root.classList.contains('m-down') !== dn) root.classList.toggle('m-down', dn); }
+    lanTick();
+    { const on = play && !!lastUse; if (root.classList.contains('m-use') !== on) root.classList.toggle('m-use', on); }
     if (wasOn && !play) releaseAll();
     wasOn = play;
     unstick();

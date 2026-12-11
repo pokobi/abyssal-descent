@@ -695,8 +695,19 @@
       if (GM.stage !== 'boss' || !w.arenaD || GM.bossEngaged || w._hall || w._hallOpen) return;
       const z = hallZ(w);
       w._hall = w.addCollider(0, -40, z - 0.3, w.W, 80, z + 0.3, { surf: 'metal', noGrapple: true, navIgnore: true });
+      w.hallShut = true;   // (its door, where it has one, shut with it on every screen: fieldgen.js tickDoor - not opened by one's own coming near)
+      const g = w.bossGate;   // (a portcullis instead: let down, its bars solid, until the hall opens - hallGate)
+      if (g && !w.slideDoor && !w.ledgeZ) { w._hallPc = w.addCollider(g.x - g.w / 2, 0, g.z0, g.x + g.w / 2, 7, g.z1 + 0.2, { surf: 'metal', navIgnore: true }); w._pcK = 0; }
     };
-    const hallOpen = (w) => { w._hallOpen = true; if (w._hall) { w._hall.alive = false; w._hall = null; } }; // (for good: a wall put back around people walking through traps them inside it)
+    // the portcullis follows the hall: down (at once, where it was never seen up) while it is shut, drawn up over a second as it opens; the
+    // fight's own drop takes it from there (game.js gateDrop)
+    const hallGate = (w, dt) => {
+      const g = w.bossGate, pc = g && g.pc; if (!pc || w._pcK === undefined || GM.bossEngaged || GM.gateDrop > 0) return;
+      const k = w._pcK, to = w.hallShut ? 0 : 1; if (k === to && w._pcSet) return;
+      w._pcK = to > k ? Math.min(1, k + dt) : 0; w._pcSet = true; pc.position.y = 5.8 * w._pcK * (2 - w._pcK);
+      if (to > k && k === 0) { G.sfx.mech && G.sfx.mech('boltBack', 0, 1.2); G.sfx.rumble && G.sfx.rumble(0.35, 0.8); }
+    };
+    const hallOpen = (w) => { w._hallOpen = true; w.hallShut = false; if (w._hall) { w._hall.alive = false; w._hall = null; } if (w._hallPc) { w._hallPc.alive = false; w._hallPc = null; } }; // (for good: a wall put back around people walking through traps them inside it)
     // Someone else stepped in first: you are brought along, onto real floor with nothing in the way (the road runs far below the arena, so moving you only sideways would leave you inside the ground).
     K.toHall = function () {
       const w = G.world;
@@ -741,6 +752,7 @@
       if (G.world !== lastWorld) { lastWorld = G.world; K._owned = []; prep(); at = null; for (const p of K.players.values()) p.at = null; }
       hallDoor(G.world);
       if (GM.bossEngaged) hallOpen(G.world);
+      hallGate(G.world, dt);
       for (const it of K._owned || []) { const rp = K.players.get(it.owner); it._deadT = rp && rp.dead ? (it._deadT || 0) + dt : 0; }
       if (GM.area !== lastArea) { lastArea = GM.area; for (const id of Object.keys(locks)) delete locks[id]; hold = null; pending = null; boxHeld = false; G.ui.trialClock(-1); if (K.clearViz) K.clearViz(); }
       const me = K.players.get(K.id);

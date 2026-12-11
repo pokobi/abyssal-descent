@@ -110,7 +110,7 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
     await sleep(300);
     const e0 = await J("return { rows: [...document.querySelectorAll('#screens .choice')].map((e) => e.innerText.replace(/\\n/g, ' / ')), text: (document.querySelector('#screens .ev-text, #screens p') || {}).textContent || document.querySelector('#screens').textContent };");
     check(e0.rows.length > 1 && e0.rows.every((r) => /（無料）/.test(r)), `the training hall: every row 無料 at first (${e0.rows[0]})`);
-    check(/最初の1回/.test(e0.text), 'the stele says the first one is free');
+    check(/初回は無料/.test(e0.text), 'the stele says the first one is free');
     await shot('dojo_free.png');
     const e1 = await J(`const GM = G.game, P = G.player, s = P.skills.find(Boolean), c0 = GM.run.coins, lv0 = s.lv | 0; document.querySelectorAll('#screens .choice')[0].click();
       const c1 = GM.run.coins, lv1 = s.lv | 0, want = G.Areas.skillUpCost(s); document.querySelectorAll('#screens .choice')[0].click();
@@ -133,7 +133,7 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
     const tile = (name) => `[...document.querySelectorAll('#screens .alch-item')].filter((b) => b.querySelector('.ai-nm') && b.querySelector('.ai-nm').textContent === ${JSON.stringify(name)})`;
     const f1 = await J(`const t = ${tile('妖精の小瓶')}; t[0] && t[0].click(); t[1] && t[1].click();
       return { n: t.length, sel: document.querySelectorAll('#screens .alch-item.sel').length, dis: !!(document.getElementById('alch-go') || {}).disabled, toast: window.__toasts.slice(-1)[0] || '' };`);
-    check(f1.n >= 2 && f1.sel === 0 && f1.dis && /同じ物しか出ない/.test(f1.toast), `two 妖精の小瓶 cannot be paired (${f1.n} there, ${f1.sel} chosen; ${f1.toast})`);
+    check(f1.n >= 2 && f1.sel === 0 && f1.dis && /同じアイテムしか出ない/.test(f1.toast), `two 妖精の小瓶 cannot be paired (${f1.n} there, ${f1.sel} chosen; ${f1.toast})`);
     const ar = await J("return G.ARMOR.filter((x) => x.rarity === 'mythic').slice(0, 2).map((x) => x.name);");
     const f2 = await J(`const t = [...${tile(ar[0])}, ...${tile(ar[1])}]; t[0] && t[0].click(); t[1] && t[1].click();
       return { sel: document.querySelectorAll('#screens .alch-item.sel').length, dis: !!document.getElementById('alch-go').disabled, sub: (document.querySelector('#screens .ap-sub') || {}).textContent || '' };`);

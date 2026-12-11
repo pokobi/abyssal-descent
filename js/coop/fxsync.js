@@ -287,11 +287,24 @@
     const putTurret = (a) => { K._net = true; let r; try { r = tu.call(C, V(...a.p), a.t, 0); } finally { K._net = false; } if (r) { r.update = function () {}; r.info = () => null; } };
     // ---------------- zones ----------------
     const zn = C.zone, vz = [];
+    // smoke ends on every screen when it ends on its maker's: each screen's game clock runs at its own pace (a slow frame counts for at most
+    // 0.05 s), so the maker numbers its smoke (sid) and says when it is gone ('ze'); a copy waits for that near its end, thinned
+    // (and hiding still, as the maker's does), or 10 s if it never comes (its maker gone). The host's real zone for a guest's smoke goes with its copy
+    const mySmoke = []; let zSeq = 0;
     C.zone = function (pos, r, dur, kind, dps, opts) {
       const z = zn.call(C, pos, r, dur, kind, dps, opts);
-      if (here() && !(opts && opts.enemy) && !K._net) push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0, bw: C.curSk === 'barrier' ? 1 : 0, can: opts && opts.can ? 1 : 0 }]);
+      if (here() && !(opts && opts.enemy) && !K._net) {
+        const sid = kind === 'smoke' && z ? ++zSeq : 0;
+        if (sid) mySmoke.push({ z, sid });
+        push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0, bw: C.curSk === 'barrier' ? 1 : 0, can: opts && opts.can ? 1 : 0, sid }]);
+      }
       return z;
     };
+    const dropHz = (z) => { if (z.hz) { const j = C.zones.indexOf(z.hz); if (j >= 0) { G.vfx.zoneEnd(z.hz); C.zones.splice(j, 1); } z.hz = null; } };
+    const endCopy = (i) => { const z = vz[i]; G.vfx.zoneEnd(z); dropHz(z); vz.splice(i, 1); };
+    // told its maker's is gone: at its last moment, gone now; a copy behind (this screen's clock slower) stops hiding now and fades out as it would
+    const smokeGone = (i) => { const z = vz[i]; if (z.t >= z.dur - 1.7) { endCopy(i); return; } z.t = z.dur - 1.6; z.sid = 0; z.gone = 1; dropHz(z); };
+    let vzGT = null;
     const zoneVisual = (z, dt) => { G.vfx.zoneTick(z, dt); };
 
     // ---------------- ultimate auras ----------------
@@ -397,17 +410,20 @@
         if (q.length) { K.send({ t: 'fx', e: q.splice(0, 60), a: K.hall ? undefined : GM.area }); }
       }
       tickViz(dt);
+      for (let i = mySmoke.length - 1; i >= 0; i--) if (!C.zones.includes(mySmoke[i].z)) { push(['ze', { who: K.id, sid: mySmoke[i].sid }]); mySmoke.splice(i, 1); }
+      { const gt = GM.time; if (vzGT === null || !(gt >= vzGT)) vzGT = gt; const gdt = Math.min(0.1, gt - vzGT); vzGT = gt;
       for (let i = vz.length - 1; i >= 0; i--) {
-        const z = vz[i]; z.t += dt;
+        const z = vz[i]; z.t += gdt;
+        if (z.sid && z.t >= z.dur - 0.4) { z.t = z.dur - 0.4; z.hold = (z.hold || 0) + dt; if (z.hold > 10) { endCopy(i); continue; } }   // (its maker's not gone yet: thin, not gone - at its very end its cloud would go and be poured anew)
         const rp = K.players.get(z.who); if (z.fol && rp) z.pos.copy(rp.pos);
-        zoneVisual(z, dt);
+        zoneVisual(z, gdt);
         // a healing field heals whoever stands in it
-        if (z.hps && !P.dead && Math.hypot(P.pos.x - z.pos.x, P.pos.z - z.pos.z) < z.r) C.heal(z.hps * dt, true);
+        if (z.hps && !P.dead && Math.hypot(P.pos.x - z.pos.x, P.pos.z - z.pos.z) < z.r) C.heal(z.hps * gdt, true);
         // a friend's smoke can hides whoever stands in it, as one's own does: smokeT here goes out with this player's state (ps 16), and the
         // host's foes lose them by it (host.js). (A cloak's smoke, 煙幕 - no can - is left hiding its own maker only.)
-        if (z.kind === 'smoke' && z.can && !P.dead && C.inSmoke && C.inSmoke(z, P.pos)) P.smokeT = Math.max(P.smokeT || 0, 0.6);
-        if (z.t >= z.dur) { G.vfx.zoneEnd(z); vz.splice(i, 1); }
-      }
+        if (z.kind === 'smoke' && z.can && !z.gone && !P.dead && C.inSmoke && C.inSmoke(z, P.pos)) P.smokeT = Math.max(P.smokeT || 0, 0.6);
+        if (z.t >= z.dur) endCopy(i);
+      } }
       for (let i = vAuras.length - 1; i >= 0; i--) {
         const a = vAuras[i]; a.t -= dt; a.age += dt;
         auraVisual(a, dt);
@@ -438,10 +454,11 @@
           else if (kind === 'mx') { const m = theirMines.get(a); if (m) { G.scene.remove(m); theirMines.delete(a); } }
           else if (kind === 'd') { K._net = true; try { ad.call(C, V(...a.p), a.dur, 0); } finally { K._net = false; } }
           else if (kind === 'z') {
-            vz.push({ pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps, bw: a.bw | 0, can: a.can | 0 });   // (bw: a 石壁's field, gone with the wall: putWall; can: a smoke can lies there, vfx.js VX.smokeCloud)
+            const cz = { pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps, bw: a.bw | 0, can: a.can | 0, sid: a.sid | 0 }; vz.push(cz);   // (bw: a 石壁's field, gone with the wall: putWall; can: a smoke can lies there, vfx.js VX.smokeCloud)
             // what pulls or blinds has to work on the real foes
-            if (K.role === 'host' && K.live && (a.k === 'gravity' || a.k === 'smoke')) { K._net = true; try { const hz = zn.call(C, V(...a.p), a.r, a.dur, a.k, 0, {}); if (a.k === 'smoke' && hz) hz.noLook = 1; } finally { K._net = false; } }
+            if (K.role === 'host' && K.live && (a.k === 'gravity' || a.k === 'smoke')) { K._net = true; try { const hz = zn.call(C, V(...a.p), a.r, a.dur + (cz.sid ? 30 : 0), a.k, 0, {}); if (a.k === 'smoke' && hz) { hz.noLook = 1; if (cz.sid) cz.hz = hz; } } finally { K._net = false; } }
           }
+          else if (kind === 'ze') { const i = vz.findIndex((z) => z.who === a.who && z.sid === a.sid); if (i >= 0) smokeGone(i); }
           else if (kind === 'a') vAuras.push({ id: a.id, k: a.k, t: a.t, r: a.r, col: a.col, fol: a.fol, who: a.who, heal: a.heal, c: a.c ? V(...a.c) : null, pt: a.pt ? V(...a.pt) : null, age: 0 });
           else if (kind === 'b') { const v = vAuras.find((x) => x.id === a.id); if (v) { if (!v.pt) v.pt = V(...a.pt); else v.pt.lerp(V(...a.pt), 0.5); } }
         } catch (e) { console.error(e); }

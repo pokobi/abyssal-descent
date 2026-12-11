@@ -1056,13 +1056,16 @@
     P.hp = Math.min(P.stats.maxHp, Math.max(P.hp, d.hp || 0));
     if (d.fallen) { // (closed on the soul lantern's prompt: it was spent, the area begins again - GM.saveFallen)
       P.hp = P.stats.maxHp; P.invulnT = 3;
-      G.ui.toast(`🪔 魂の灯火が燃え尽きた — エリア ${d.area} の入口から再開（残り ${P.revives}灯）`, 'good');
+      GM.toastSeen(`🪔 魂の灯火が燃え尽きた — エリア ${d.area} の入口から再開（残り ${P.revives}灯）`, 'good');
     } else if (mid) {
       G.MidSave.apply(mid);
       G.MidSave.tick();
-      G.ui.toast(d.kind === 'boss' && !mid.cleared ? `💾 エリア ${d.area} — 守護者の間の手前から再開` : `💾 エリア ${d.area} — 中断した所から再開`, 'good');
-    } else G.ui.toast(`💾 エリア ${d.area} の入口から再開`, 'good');
+      GM.toastSeen(d.kind === 'boss' && !mid.cleared ? `💾 エリア ${d.area} — 守護者の間の手前から再開` : `💾 エリア ${d.area} — 中断した所から再開`, 'good');
+    } else GM.toastSeen(`💾 エリア ${d.area} の入口から再開`, 'good');
   };
+  // a note for the area just entered, shown once its warm-up's black screen has lifted (a toast lasts 3.1 s: put up behind the black, it
+  // was gone before the area showed on a slow machine)
+  GM.toastSeen = (text, cls) => { if (GM._warming && GM._warmP) GM._warmP.then(() => G.ui.toast(text, cls)); else G.ui.toast(text, cls); };
   // (a run taken up mid-area is read twice - its checkpoint, then the mid-area save: the note of a payment back is shown once, for the last)
   const payT = {};
   const payNote = (k, msg, ms) => { clearTimeout(payT[k]); payT[k] = setTimeout(() => G.ui.toast(msg, 'good'), ms); };
@@ -2926,7 +2929,7 @@
     GM.enterArea(d.area, d.kind);
     P.hp = P.stats.maxHp; P.invulnT = 3;
     G.sfx.heal();
-    G.ui.toast(`🪔 魂の灯火が燃え尽きた — エリア ${d.area} の入口から再開（残り ${P.revives}灯）`, 'good');
+    GM.toastSeen(`🪔 魂の灯火が燃え尽きた — エリア ${d.area} の入口から再開（残り ${P.revives}灯）`, 'good');
     G.ui.showHud(true);
     GM.resume();
   };

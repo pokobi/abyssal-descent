@@ -638,6 +638,8 @@
       K._objKey = ''; // (the objective as it stands goes out again at the next beat: a ritual's circles stand still while nobody is in them)
       K.catchUp(from);
     };
+    // 鏡面 (depth.js): where the stance stands - 10 + the time left reflecting, else the warning's time left, else 0 - so a guest sees the same shell and marks
+    const mirRow = (e) => (!e.mut || !e.mut.mirror ? 0 : e.mirOn > 0 ? 10 + r2(e.mirOn) : e.mirWarn > 0 ? r2(e.mirWarn) : 0);
     K.sendEnemies = function () {
       const add = [], snap = [];
       for (const e of E.list) {
@@ -649,7 +651,7 @@
           add.push(esRow(e));
         }
         const fl = (e.burrowed ? 1 : 0) | (e.untargetable ? 2 : 0) | (e.invuln ? 4 : 0) | (e.st.stun > 0 ? 8 : 0) | (e.st.frozen > 0 ? 16 : 0) | (e.state === 'spawn' ? 32 : 0) | (e.model.group.visible ? 0 : 64) | (e._elFrozen ? 128 : 0);
-        snap.push([e._nid, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), Math.round(e.shield), fl, r2(e.atk || 0), r2(e.wind || 0), r2(e.mv || 0), K.statusBits(e), [e.st.poisonStacks | 0, e.st.frostStacks | 0, e.st.burnLv | 0, e.st.markMul || 0], e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), r2(G.Elem.auraLeft(e)), r2(e.st.brittleK || 0), K.ddRow(e), e.st.nails > 0 ? e.st.nails : 0]);
+        snap.push([e._nid, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), Math.round(e.shield), fl, r2(e.atk || 0), r2(e.wind || 0), r2(e.mv || 0), K.statusBits(e), [e.st.poisonStacks | 0, e.st.frostStacks | 0, e.st.burnLv | 0, e.st.markMul || 0], e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), r2(G.Elem.auraLeft(e)), r2(e.st.brittleK || 0), K.ddRow(e), e.st.nails > 0 ? e.st.nails : 0, mirRow(e)]);
       }
       if (add.length) K.send({ t: 'es', a: add });
       for (const [id, e] of known) {

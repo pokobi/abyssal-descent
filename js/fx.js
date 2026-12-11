@@ -593,6 +593,7 @@
   FX.setLit = function (k) { for (const s of [FX.norm, FX.drops]) s.mat.uniforms.uLit.value = k; SU.uLit.value = k; if (G.vfx && G.vfx.setLit) G.vfx.setLit(k); };
   FX.lit = () => SU.uLit.value;
   FX.clear = function () {
+    if (G.Depth && G.Depth.mirClear) G.Depth.mirClear();
     if (G.GrenFX) G.GrenFX.clear();
     if (G.vfx && G.vfx.clear) G.vfx.clear();
     FX.add.clear(); FX.flame.clear(); FX.norm.clear(); FX.streak.clear(); FX.drops.clear(); if (FX.arc) FX.arc.clear();

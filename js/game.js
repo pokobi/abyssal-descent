@@ -3267,6 +3267,7 @@
     G.Graves.update(gdt);
     G.Areas.update(gdt);
     G.Depth.update(gdt);
+    G.Depth.mirFrame(gdt); // (the 鏡面 shells: depth.js)
     G.PStatus.update(gdt);
     G.HudX.update(gdt);
     if (G.SurvClock) G.SurvClock.update(gdt); // (the big clock of a survival fight)

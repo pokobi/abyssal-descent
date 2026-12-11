@@ -6,7 +6,12 @@
   const U = G.U;
   const V = G.U.V;
   let P, C, GM;
-  D.init = function () { P = G.player; C = G.combat; GM = G.game; };
+  D.init = function () {
+    P = G.player; C = G.combat; GM = G.game;
+    // (the mirror shell's shader made behind the loading screen with the other effects': D.mirWarm)
+    const VX = G.vfx, ws = VX && VX.warmShow;
+    if (VX && !VX._mirW) { VX._mirW = true; VX.warmShow = function () { const back = ws ? ws.apply(VX, arguments) : null; let mb = null; try { mb = D.mirWarm(); } catch (err) { console.error(err); } return () => { if (back) back(); if (mb) mb(); }; }; }
+  };
 
   D.TIERS = [{ name: '上層', from: 1 }, { name: '深層', from: 26 }, { name: '奈落', from: 51 }];
   D.tier = (n) => (n >= 51 ? 2 : n >= 26 ? 1 : 0);
@@ -21,7 +26,7 @@
     { id: 'haste', name: '疾風', icon: '💨', col: 0x80ffb0, desc: '自分と周囲の仲間の移動速度を上げる。' },
     { id: 'leech', name: '吸魂', icon: '🩸', col: 0xc01030, desc: '攻撃を当てると少し回復する。' },
     { id: 'gravity', name: '重力', icon: '🧲', col: 0x9060ff, desc: '定期的にプレイヤーを引き寄せる。' },
-    { id: 'mirror', name: '鏡面', icon: '🪞', col: 0xd0e8ff, desc: '7〜10秒ごとに約2秒青く光る。光っている間に銃で撃つと、ダメージの一部が自分に跳ね返る。' },
+    { id: 'mirror', name: '鏡面', icon: '🪞', col: 0xd0e8ff, desc: '7〜10秒ごとに約2秒鏡の殻をまとう。殻が閉じている間に銃で撃つと、ダメージの一部が自分に跳ね返る。' },
     { id: 'splitter', name: '分裂', icon: '🧬', col: 0xa0e040, desc: '倒されると小さな分身を2体生む。' },
     { id: 'frenzy', name: '狂乱', icon: '😈', col: 0xff3030, desc: 'HPが40%を切ると速くなり攻撃間隔も短くなる。' },
     { id: 'nullify', name: '無効化', icon: '🚫', col: 0xb0b0b0, desc: '状態異常・属性とスタンを一切受けない。' },
@@ -71,22 +76,20 @@
         if (Math.random() < 0.3) G.fx.tracer(e.centerPos(), o.centerPos(), 0x80d0ff, 0.02, 0.15);
       }
     }
-    // mirror: a readable stance instead of a constant tax. A pale ring flashes (0.8 s warning), then for 2 s the foe glints blue and bullets that hit it
-    // send a little of their damage back at you (see onHurt). Outside the stance nothing is reflected; melee, skills and explosions never are.
+    // mirror: a readable stance instead of a constant tax. A shell of plates closes round the foe (0.8 s warning), then for 2 s it stays shut and bullets
+    // that hit it send a little of their damage back at you (see onHurt); then it bursts (the look: D.mirFrame). Outside the stance nothing is
+    // reflected; melee, skills and explosions never are.
     if (m.mirror) {
       if (e.mirT === undefined) e.mirT = U.rand(3, 6);
       e.mirT -= dt;
       if (e.mirOn > 0) {
         e.mirOn -= dt;
-        e.mirFx = (e.mirFx || 0) - dt;
-        if (e.mirFx <= 0) { e.mirFx = 0.3; G.fx.flash(e.centerPos(), 0xd0e8ff, 30, 0.16, 7); G.fx.ring(e.pos.clone().setY(e.pos.y + 0.1), 1.3, 0xd0e8ff, 0.35); }
       } else if (e.mirWarn > 0) {
         e.mirWarn -= dt;
-        if (e.mirWarn <= 0) { e.mirOn = 2.0; e.mirFx = 0; G.sfx.shieldUp && G.sfx.shieldUp(); }
+        if (e.mirWarn <= 0) e.mirOn = 2.0;
       } else if (e.mirT <= 0 && e.hasLOS !== false && !P.dead && P.pos.distanceTo(e.pos) < 40) {
-        e.mirT = U.rand(7, 10); e.mirWarn = 0.8;
-        G.fx.ring(e.pos.clone().setY(e.pos.y + 0.1), 2.4, 0xd0e8ff, 0.8); G.fx.flash(e.centerPos(), 0xd0e8ff, 45, 0.5, 9); G.sfx.magic(e.pos, 'holy');
-        if (!P.mirTip) { P.mirTip = true; G.ui.toastSmall && G.ui.toastSmall('🪞 鏡面 — 青く光っている間に撃つとダメージが跳ね返る'); }
+        e.mirT = U.rand(7, 10); e.mirWarn = D.MIR_WARN; // (its sounds go with the shell, on every screen: D.mirFrame)
+        if (!P.mirTip) { P.mirTip = true; G.ui.toastSmall && G.ui.toastSmall('🪞 鏡面 — 殻が閉じている間の射撃は跳ね返る'); }
       }
     }
     if (m.haste) for (const o of G.enemies.inRadius(e.pos, 8)) if (!o.boss) o.hasteT = 0.5;
@@ -126,12 +129,218 @@
     if (m.frenzy && e.hp < e.maxHp * 0.4) { if (!e.frenzied) { e.frenzied = true; G.sfx.monster(e.pos, e.def.sound, (e.def.pitch || 1) * 1.2, 1); } if (e.atkCd > 0) e.atkCd -= dt * 0.6; }
   };
   function endGrav(e, gw) { if (gw.line) G.fx.endTeleLine(gw.line); gw.hit.t = 0.15; e.gravWarn = null; }
+
+  // ---------------------------------------------------------------- 鏡面: how the stance is seen
+  // Burning, poison, frost and shock keep their colours and motes on a foe for good past the middle depths, so a blue glint was lost under
+  // them. The stance is told by shape and movement instead: a shell of flat, dark plates with hard pale edges closes round the foe over the
+  // warning (each plate flying in on its own), stays shut while it reflects, and bursts apart when it ends. It is drawn after the statuses'
+  // motes and hides them by its own alpha, so its outline reads over any of them. The HP bar carries a mark (blinking: warning, steady:
+  // reflecting) and the crosshair turns into a "hold fire" mark while it lies on a reflecting foe (D.mirAim, ui.js).
+  // The clock itself (tickEnemy) and the numbers are unchanged; everything here only reads e.mirWarn / e.mirOn, which a co-op guest is sent.
+  D.MIR_WARN = 0.8; // the warning's length (tickEnemy sets e.mirWarn to it)
+  // the look, in one place (tune here)
+  const MIRL = {
+    pad: 0.28,        // m: the shell's gap round the foe's body (sideways; and above / below its height)
+    minR: 0.6,        // m: the least half-width of the shell
+    gap: 0.86,        // each plate's size against its place (1: no gaps between the plates)
+    fly: 1.1,         // how far out (in shell radii) the plates start, before the warning pulls them in
+    spin: 2.2,        // how much they turn on the way in (radians, at the start of the warning)
+    stagger: 0.35,    // share of the warning over which the plates set off one after another
+    brk: 0.45,        // s: the burst at the end
+    brkOut: 2.0,      // how far (in shell radii) the plates fly at the burst
+    fill: 0.5,        // the plates' own darkness (alpha: how much of what is behind them they hide)
+    edge: 1.35,       // brightness of the plates' edges
+    edgeCol: [0.92, 0.96, 1.0],
+    fillCol: [0.02, 0.025, 0.035],
+    sheenCol: [0.5, 0.58, 0.68],
+    blink: 6,         // blinks a second of the edges during the warning
+    hitFlash: 0.18,   // s: the plates flaring as a round strikes them while it reflects
+    aimPad: 0.15,     // m: added to the shell's radius for the crosshair's test
+  };
+  D.MIRL = MIRL;
+  let mirGeo = null, mirMat0 = null;
+  const mirLive = [], mirPool = [];
+  const _mv = new THREE.Vector3(), _md = new THREE.Vector3(), _mo = new THREE.Vector3();
+  function mirParts() {
+    if (mirGeo) return;
+    // a twice-split icosahedron: 80 flat triangular plates, each with its own centre, its own random axis and its barycentric corners
+    const g = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), pos = g.attributes.position, n = pos.count;
+    const cen = new Float32Array(n * 3), rnd = new Float32Array(n * 4), bar = new Float32Array(n * 3);
+    let s = 9173;
+    const R = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let f = 0; f < n; f += 3) {
+      const cx = (pos.getX(f) + pos.getX(f + 1) + pos.getX(f + 2)) / 3, cy = (pos.getY(f) + pos.getY(f + 1) + pos.getY(f + 2)) / 3, cz = (pos.getZ(f) + pos.getZ(f + 1) + pos.getZ(f + 2)) / 3;
+      const r = [R(), R(), R(), R()];
+      for (let k = 0; k < 3; k++) {
+        const i = f + k;
+        cen[i * 3] = cx; cen[i * 3 + 1] = cy; cen[i * 3 + 2] = cz;
+        rnd.set(r, i * 4);
+        bar[i * 3 + k] = 1;
+      }
+    }
+    g.setAttribute('aCen', new THREE.BufferAttribute(cen, 3));
+    g.setAttribute('aRnd', new THREE.BufferAttribute(rnd, 4));
+    g.setAttribute('aBary', new THREE.BufferAttribute(bar, 3));
+    g.deleteAttribute('uv');
+    mirGeo = g;
+    const c3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+    mirMat0 = new THREE.ShaderMaterial({
+      uniforms: {
+        uClose: { value: 0 }, uBreak: { value: 0 }, uT: { value: 0 }, uA: { value: 1 }, uWarn: { value: 0 }, uHit: { value: 0 }, uFloor: { value: -1e4 },
+        uGap: { value: MIRL.gap }, uFly: { value: MIRL.fly }, uSpin: { value: MIRL.spin }, uStag: { value: MIRL.stagger }, uOut: { value: MIRL.brkOut },
+        uFill: { value: MIRL.fill }, uEdge: { value: MIRL.edge }, uBlink: { value: MIRL.blink },
+        uEdgeC: { value: c3(MIRL.edgeCol) }, uFillC: { value: c3(MIRL.fillCol) }, uSheenC: { value: c3(MIRL.sheenCol) },
+      },
+      vertexShader: `
+        attribute vec3 aCen; attribute vec4 aRnd; attribute vec3 aBary;
+        uniform float uClose, uBreak, uGap, uFly, uSpin, uStag, uOut;
+        varying vec3 vBary; varying vec3 vN; varying vec3 vV; varying float vWy; varying float vSeed; varying float vK;
+        vec3 rotA(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }
+        void main() {
+          // each plate sets off a little after the one before (aRnd.w), so the shell is seen to close rather than fade in
+          float k = clamp((uClose - aRnd.w * uStag) / max(0.001, 1.0 - uStag), 0.0, 1.0);
+          float open = 1.0 - k * k * (3.0 - 2.0 * k);
+          vec3 ax = normalize(aRnd.xyz - 0.5 + vec3(0.001));
+          float ang = open * uSpin * (0.6 + aRnd.w) + uBreak * (2.5 + aRnd.w * 4.0);
+          vec3 cn = normalize(aCen);
+          vec3 loc = rotA((position - aCen) * (uGap - 0.4 * uBreak), ax, ang);
+          vec3 p = aCen + loc + cn * (open * uFly * (0.7 + aRnd.w * 0.6) + uBreak * uOut * (0.6 + aRnd.w * 0.8)) + (aRnd.xyz - 0.5) * (open * 0.8 + uBreak * 0.9);
+          p.y -= uBreak * uBreak * 1.4;
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          vWy = wp.y;
+          vec4 mv = viewMatrix * wp;
+          vN = normalize(normalMatrix * rotA(cn, ax, ang));
+          vV = -mv.xyz; vBary = aBary; vSeed = aRnd.w; vK = 1.0 - open;
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform float uT, uA, uWarn, uHit, uFloor, uBreak, uFill, uEdge, uBlink;
+        uniform vec3 uEdgeC, uFillC, uSheenC;
+        varying vec3 vBary; varying vec3 vN; varying vec3 vV; varying float vWy; varying float vSeed; varying float vK;
+        void main() {
+          if (vWy < uFloor) discard;
+          float e = min(min(vBary.x, vBary.y), vBary.z), w = fwidth(e);
+          float rim = 1.0 - smoothstep(w * 0.9, w * 2.4, e);          // a hard line on each plate's edge, about two pixels wide
+          float bev = 1.0 - smoothstep(0.0, 0.18, e);                   // the bevel inside it
+          vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+          float fr = pow(1.0 - abs(dot(n, normalize(vV))), 2.0);
+          float sweep = smoothstep(0.82, 1.0, sin(vWy * 2.6 - uT * 4.0 + vSeed * 1.5) * 0.5 + 0.5);   // a glint running up the plates
+          float face = gl_FrontFacing ? 1.0 : 0.45;
+          // the warning: the edges blink hard (on / off, not a soft pulse) while the plates close in
+          float bl = uWarn > 0.5 ? 0.35 + 0.65 * step(0.45, fract(uT * uBlink)) : 1.0;
+          float a = (uFill + 0.25 * fr) * uA * face * (0.35 + 0.65 * vK) * (1.0 - uBreak * 0.5);
+          vec3 col = (uFillC + uSheenC * (0.22 * fr + 0.3 * sweep + 0.2 * bev)) * a;
+          col += uEdgeC * (rim * uEdge * bl + bev * 0.12 + uHit * (0.6 + rim)) * uA * face;   // (light: added)
+          gl_FragColor = vec4(col, a);
+        }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
+    });
+    mirMat0.extensions = { derivatives: true };
+  }
+  function mirMesh() {
+    mirParts();
+    let m = mirPool.pop();
+    if (!m) { m = new THREE.Mesh(mirGeo, mirMat0.clone()); m.frustumCulled = false; m.renderOrder = 12; } // (after the statuses' motes)
+    m.material.uniforms.uT.value = Math.random() * 10;
+    m.visible = true; G.scene.add(m);
+    return m;
+  }
+  function mirStart(e) {
+    const s = { e, m: mirMesh(), brk: -1, hit: 0, on: false, pos: new THREE.Vector3() };
+    e._mirS = s; mirLive.push(s);
+    if (!(e.mirOn > 0)) G.sfx.magic && G.sfx.magic(e.pos, 'holy'); // (the warning)
+    return s;
+  }
+  function mirRelease(s, i) {
+    s.m.visible = false; if (s.m.parent) s.m.parent.remove(s.m);
+    mirPool.push(s.m); mirLive.splice(i, 1);
+    if (s.e._mirS === s) s.e._mirS = null;
+  }
+  // the burst at the end (or the foe gone mid-stance)
+  function mirBreak(s, quiet) {
+    if (s.brk >= 0) return;
+    s.brk = 0;
+    if (quiet) return;
+    G.fx.flash(s.pos, 0xe8f0ff, 22, 0.12, 5);
+    G.sfx.breakObj && G.sfx.breakObj(s.pos, 'ceramic');
+  }
+  // the shell's half sizes for a foe
+  function mirSize(e, out) {
+    const r = Math.max(MIRL.minR, (e.radius || 0.5) * 1.15) + MIRL.pad, hh = (e.height || 1.8) * 0.5 + MIRL.pad;
+    return out.set(r, hh, r);
+  }
+  // every frame (game.js, after D.update): starts the shells of the foes whose stance began, moves and draws them, ends them
+  D.mirFrame = function (dt) {
+    const list = G.enemies && G.enemies.list;
+    if (list) for (let i = 0; i < list.length; i++) { const e = list[i]; if (!e._mirS && e.alive && !e.dying && (e.mirWarn > 0 || e.mirOn > 0)) mirStart(e); }
+    for (let i = mirLive.length - 1; i >= 0; i--) {
+      const s = mirLive[i], e = s.e, u = s.m.material.uniforms;
+      const gone = !e.alive || e.dying || e.removed || !list || !list.includes(e);
+      if (!gone) {
+        // (on a guest the stance is the host's word, eased down between its snapshots: coop/client.js)
+        s.pos.set(e.pos.x, e.pos.y + (e.height || 1.8) * 0.5, e.pos.z);
+        if (e.mirOn > 0) { u.uClose.value = 1; u.uWarn.value = 0; if (!s.on) { s.on = true; G.sfx.shieldUp && G.sfx.shieldUp(); } }
+        else if (e.mirWarn > 0) { u.uClose.value = U.clamp(1 - e.mirWarn / D.MIR_WARN, 0, 1); u.uWarn.value = 1; }
+        else mirBreak(s);
+      } else mirBreak(s, true);
+      if (s.brk >= 0) {
+        s.brk += dt / MIRL.brk;
+        if (s.brk >= 1) { mirRelease(s, i); continue; }
+        u.uWarn.value = 0;
+      }
+      s.hit = Math.max(0, s.hit - dt);
+      u.uBreak.value = Math.max(0, s.brk);
+      u.uA.value = s.brk >= 0 ? 1 - s.brk : 1;
+      u.uHit.value = s.hit / MIRL.hitFlash;
+      u.uT.value += dt;
+      mirSize(e, s.m.scale); s.m.position.copy(s.pos);
+      u.uFloor.value = e.flyer ? -1e4 : e.pos.y + 0.02;
+    }
+  };
+  // the stance of the foe the crosshair lies on: 2 reflecting, 1 warning, 0 none (ui.js: the hold-fire mark)
+  D.mirAim = function () {
+    if (!mirLive.length || P.dead) return 0;
+    const cam = G.camera; if (!cam) return 0;
+    cam.getWorldPosition(_mo); cam.getWorldDirection(_md);
+    let best = 0, bt = Infinity;
+    for (const s of mirLive) {
+      if (s.brk >= 0) continue;
+      const e = s.e, st = e.mirOn > 0 ? 2 : e.mirWarn > 0 ? 1 : 0; if (!st) continue;
+      _mv.copy(s.pos).sub(_mo);
+      const t = _mv.dot(_md); if (t <= 0 || t > 120) continue;
+      const r = Math.max(s.m.scale.x, s.m.scale.y) + MIRL.aimPad;
+      if (_mv.lengthSq() - t * t > r * r) continue;
+      if (t >= bt) continue;
+      // (not through a wall)
+      const wh = G.world && G.world.raycast ? G.world.raycast(_mo, _md, t) : null;
+      if (wh && wh.t < t - r) continue;
+      bt = t; best = st;
+    }
+    return best;
+  };
+  // a round striking the reflecting shell: it flares
+  D.mirHit = function (e) { if (e._mirS && e._mirS.brk < 0) e._mirS.hit = MIRL.hitFlash; };
+  D.mirClear = function () { for (let i = mirLive.length - 1; i >= 0; i--) mirRelease(mirLive[i], i); };
+  // made with the other effects' shaders behind the loading screen, not as the first shell closes (vfx.js VX.warmShow)
+  D.mirWarm = function () {
+    mirParts();
+    const m = mirMesh(); m.position.set(0, -500, 0); m.material.uniforms.uClose.value = 1;
+    return () => { const i = mirPool.indexOf(m); if (i < 0) { m.visible = false; if (m.parent) m.parent.remove(m); mirPool.push(m); } };
+  };
   D.onHurt = function (e, info, dealt) {
     const m = e.mut;
     if (m.mirror && e.mirOn > 0 && info.src === 'bullet' && dealt > 0 && !info.proc) {
       e.mirrorAcc = (e.mirrorAcc || 0) + dealt * 0.1;
+      D.mirHit(e); // (every round on it: the shell flares)
       const now = GM.time;
-      if (now - (e.mirrorT || -9) > 0.5 && e.mirrorAcc > 1) { e.mirrorT = now; const d = Math.min(e.mirrorAcc, P.stats.maxHp * 0.04); e.mirrorAcc = 0; C.damagePlayer(d, { src: 'ranged', attacker: e, pos: e.centerPos() }); G.fx.tracer(e.centerPos(), P.chestPos(), 0xd0e8ff, 0.02, 0.12); }
+      if (now - (e.mirrorT || -9) > 0.5 && e.mirrorAcc > 1) {
+        e.mirrorT = now; const d = Math.min(e.mirrorAcc, P.stats.maxHp * 0.04); e.mirrorAcc = 0; C.damagePlayer(d, { src: 'ranged', attacker: e, pos: e.centerPos() });
+        // the bounce, plainly: a bright line back to you, a clink off the plates and a knock to the view
+        const c = e.centerPos();
+        G.fx.tracer(c, P.chestPos(), 0xe8f0ff, 0.05, 0.2); G.fx.flash(c, 0xe8f0ff, 30, 0.1, 6);
+        G.sfx.hitShield && G.sfx.hitShield(c); P.addShake && P.addShake(0.1);
+      }
     }
     if (m.blink && e.alive && GM.time - (e.blinkT || -9) > 4 && Math.random() < 0.3) {
       e.blinkT = GM.time;

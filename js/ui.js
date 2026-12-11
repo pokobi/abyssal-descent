@@ -30,7 +30,7 @@
       runMeta: $('run-meta'), wName: $('weapon-name'), wAtts: $('weapon-atts'), ammoMag: $('ammo-mag'), ammoMax: $('ammo-max'), ammo: $('ammo'), reloadBar: $('reload-bar'), wSlots: $('weapon-slots'),
       abilityRow: $('ability-row'), itemRow: $('item-row'), buffs: $('hud-buffs'), tempfx: $('tempfx'), feed: $('feed'), toasts: $('toasts'), interact: $('interact-panel'),
       boss: $('bossbar'), bossName: $('boss-name'), bossFill: $('boss-fill'), bossTrail: $('boss-trail'), bossShield: $('boss-shield'), bossShieldFill: $('boss-shield-fill'), bossPhase: $('boss-phase'),
-      banner: $('banner'), areaTitle: $('area-title'), areaSub: $('area-sub'), objective: $('objective'), crosshair: $('crosshair'), hitmarker: $('hitmarker'), dirind: $('dirind'),
+      banner: $('banner'), areaTitle: $('area-title'), areaSub: $('area-sub'), objective: $('objective'), crosshair: $('crosshair'), hitmarker: $('hitmarker'), mirX: $('mir-x'), dirind: $('dirind'),
       grappleInd: $('grapple-ind'), pileInd: $('pile-ind'), dmgFlash: $('dmg-flash'), lowhp: $('lowhp'), scope: $('scope-overlay'), speed: $('speedlines'), screens: $('screens'), fade: $('fade'),
       statusOv: $('status-overlay'), tint: $('status-tint'), compass: $('compass-strip'), fps: $('fps'), spd: $('spd'),
     };
@@ -654,6 +654,8 @@
       if (ring) { const d = Math.max(16, Math.round((gq - 6) * 2)) + 'px'; sStyle(ch[5], 'width', d); sStyle(ch[5], 'height', d); }
     }
     UI.glRound();
+    // 鏡面: the hold-fire mark while the crosshair lies on a foe in the stance (depth.js)
+    if (e.mirX) { const mx = G.Depth && G.Depth.mirAim ? G.Depth.mirAim() : 0; sClass(e.mirX, 'warn', mx === 1); sClass(e.mirX, 'on', mx === 2); }
     // abilities (cap: the hall of descent's shorter waits, lobby.js L.cdCap - the rings measure against what the wait is there)
     const cap = G.Lobby && G.Lobby.cdCap ? G.Lobby.cdCap : (m) => m;
     if (UI.abEls.length !== P.skills.length) UI.buildAbilityRow(); // (a different number of slots: an older save resumed)

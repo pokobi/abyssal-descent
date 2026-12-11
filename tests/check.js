@@ -40,7 +40,7 @@ const T = {
   hpguide: ['tests/hpguide_test.js'],
   flask: ['tests/flask_test.js'], items3: ['tests/items3_test.js'], defnerf: ['tests/defnerf_test.js'], nolife: ['tests/nolife_test.js'], coop_death: ['tests/coop/death_test.js'],
   enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'],
-  codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'], smoke: ['tests/smoke_test.js'], coop_smoke: ['tests/coop/smoke_test.js'], halldoor: ['tests/coop/halldoor_test.js'],
+  codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'], smoke: ['tests/smoke_test.js'], coop_smoke: ['tests/coop/smoke_test.js'], halldoor: ['tests/coop/halldoor_test.js'], depth_mirror: ['tests/coop/depth_mirror_test.js'],
   enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'], coop_revive3: ['tests/coop/revive_trio_test.js'],
   codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'],
   ults3: ['tests/ults3_test.js'],
@@ -213,6 +213,7 @@ const MAP = [
   [/^js\/(data_items|inventory|enemies)\.js$|^tests\/items3_test\.js$/, ['items3']],
   [/^js\/(data_items|abilities|combat|vfx|grenfx)\.js$|^tests\/smoke_test\.js$/, ['smoke']], // (煙幕弾: its cloud, how far it works, its can)
   [/^js\/fieldgen\.js$|^js\/coop\/sync\.js$|^tests\/coop\/halldoor_test\.js$/, ['halldoor']], // (the guardian's hall in co-op: shut on every screen until all stand before it)
+  [/^js\/depth\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/depth_mirror_test\.js$/, ['depth_mirror']], // (鏡面: the stance's clock, its shell and marks, on the guest too)
   [/^js\/(abilities|combat|vfx)\.js$|^js\/coop\/fxsync\.js$|^tests\/coop\/smoke_test\.js$/, ['coop_smoke']], // (煙幕弾 in co-op: on both screens once, the foes lose sight on the host)
   [/^js\/(data_armor|data_buffs|combat|classes|abilities)\.js$|^tests\/defnerf_test\.js$/, ['defnerf']], // (the toughness cut of 12/4)
   [/^js\/(combat|data_weapons|skillaug|data_buffs|data_armor)\.js$|^tests\/nolife_test\.js$/, ['nolife']], // (the drain: gone from the stats, kept on what is made for it)

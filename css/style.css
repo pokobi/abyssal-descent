@@ -69,6 +69,15 @@ button { font-family: inherit; }
 #crosshair.ring .ch-t, #crosshair.ring .ch-b, #crosshair.ring .ch-l, #crosshair.ring .ch-r, #crosshair.ads .ch-ring { opacity: 0; }
 #crosshair.grapple-ok .ch-dot { background: #f0c060; width: 5px; height: 5px; left: -2.5px; top: -2.5px; }
 #hitmarker { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
+/* 鏡面 (depth.js D.mirAim): round the crosshair while it lies on a foe in the stance - a faceted ring blinking through the warning, the
+   ring struck through while it reflects. Shown down a scope too (the crosshair itself is hidden there). */
+#mir-x { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; display: none; pointer-events: none; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
+#mir-x svg { display: block; width: 100%; height: 100%; }
+#mir-x .bar { display: none; }
+#mir-x.warn, #mir-x.on { display: block; }
+#mir-x.warn { animation: mirBlink 0.18s steps(1) infinite alternate; }
+#mir-x.warn .ring { stroke-dasharray: 6 4; }
+#mir-x.on .bar { display: inline; }
 #hitmarker i { position: absolute; width: 2px; height: 9px; background: #fff; box-shadow: 0 0 2px #000; }
 #hitmarker i:nth-child(1) { transform: translate(-8px,-14px) rotate(-45deg); }
 #hitmarker i:nth-child(2) { transform: translate(6px,-14px) rotate(45deg); }
@@ -287,6 +296,14 @@ button { font-family: inherit; }
 .ebar.far .en, .ebar.far .st, .ebar.far .xn { display: none; }
 .ebar.far .ch { visibility: hidden; }
 .ebar.boss-weak .hb { width: 50px; }
+/* 鏡面 (depth.js): a faceted plate and 反射 over the name - blinking hard through the warning, steady while it reflects - and a pale frame on the bar */
+.ebar .mr { display: none; align-items: center; justify-content: center; gap: 3px; margin: 0 auto 2px; padding: 1px 6px 1px 3px; width: max-content; background: rgba(10, 12, 16, 0.88); border: 1px solid #eef4ff; box-shadow: 0 0 0 1px #000, 0 0 6px rgba(220, 232, 255, 0.55); }
+.ebar .mr svg { display: block; }
+.ebar .mr b { font-size: 11px; font-weight: 900; line-height: 13px; letter-spacing: 0.1em; color: #f4f8ff; text-shadow: 0 0 2px #000; }
+.ebar.mirw .mr, .ebar.miron .mr { display: flex; }
+.ebar.mirw .mr { border-style: dashed; animation: mirBlink 0.18s steps(1) infinite alternate; }
+.ebar.miron .hb { outline: 2px solid #eef4ff; outline-offset: 1px; }
+@keyframes mirBlink { from { opacity: 1; } to { opacity: 0.15; } }
 .dnum { position: absolute; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 0 3px #000, 0 2px 2px #000; transform: translate(-50%,-50%); animation: dnum .8s ease-out forwards; white-space: nowrap; }
 .dnum.head { font-size: 27px; font-style: italic; letter-spacing: 0.02em; color: #fff1b0; text-shadow: 0 0 2px #000, 0 2px 2px #000, 0 0 10px rgba(255,205,60,0.95), 0 0 20px rgba(255,170,30,0.6); }
 /* the colour of a number is the element of the hit (element.js), pale gold without one; a headshot glows gold, bigger and leaning; a crit has '!!' after it */

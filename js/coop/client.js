@@ -235,6 +235,8 @@
       this.walk += sp2 * dt * 1.2;
       this.flinch = Math.max(0, this.flinch - dt * 3);
       this.atk = n.atk; this.wind = n.wind;
+      // 鏡面: the host's clock eased down between its snapshots; only the host's word ends a part of it (else the shell would burst and close again)
+      if (this.mirOn > 0) this.mirOn = Math.max(0.001, this.mirOn - dt); else if (this.mirWarn > 0) this.mirWarn = Math.max(0.001, this.mirWarn - dt);
       K.mirrorStatus(this, n, dt);
       this.burrowed = !!(n.fl & 1); this.untargetable = !!(n.fl & 2); this.invuln = !!(n.fl & 4);
       this.model.group.visible = !(n.fl & 64);
@@ -304,6 +306,7 @@
         e._elFrozen = !!(a[7] & 128); if (a[15]) e.st.brittleK = a[15];
         K.applyDD(e, a[16]); // (防御ダウン: the cracked shield on its bar, and what your own blows are worked out with)
         K.applyNails(e, a[17]);
+        { const mw = a[18] || 0; if (mw >= 10) { e.mirOn = Math.max(0.001, mw - 10); e.mirWarn = 0; } else { e.mirOn = 0; e.mirWarn = mw; } } // (鏡面: host.js mirRow)
         // your own last hits are ahead of what the host has seen yet
         if (!(e._hitT > now - 400)) { if (a[5] < e.hp - 0.5) { e.lastHitT = GM.time; e.flinch = Math.min(1, e.flinch + 0.2); } e.hp = a[5]; e.shield = a[6]; }
       }

@@ -32,6 +32,8 @@ html.m-play #m-stickzone::after { content: '移動'; position: absolute; left: c
 .mb.fire.press { background: radial-gradient(circle at 50% 40%, rgba(170,60,36,0.72), rgba(60,16,8,0.74) 70%); }
 .mb.lit { color: #1a140c; background: radial-gradient(circle at 50% 35%, rgba(236,212,154,0.86), rgba(170,132,66,0.8) 72%); border-color: var(--gold2, #ecd49a); }
 .mb.lit .mt { color: #1a140c; text-shadow: none; }
+/* a button with nothing to do now (the reload while rounds are not spent): faded to its rim, the sign greyed */
+.mb.idle { opacity: 0.38; filter: grayscale(0.85); }
 #m-close { display: none; position: absolute; z-index: 90; right: calc(var(--u) * 10 + env(safe-area-inset-right, 0px)); top: calc(var(--u) * 8); min-height: 44px; box-sizing: border-box; padding: calc(var(--u) * 7) calc(var(--u) * 16); border-radius: 999px; background: rgba(14,12,10,0.88); border: 2px solid var(--gold, #d9b46a); color: #fff; font-weight: 900; font-size: calc(var(--u) * 15); }
 html.m-inv #m-close { display: block; }
 #m-rotate { display: none; position: fixed; inset: 0; z-index: 500; background: radial-gradient(ellipse at 50% 45%, #17130e, #050404 70%); color: var(--gold2, #ecd49a); align-items: center; justify-content: center; text-align: center; font-family: var(--serif, serif); }

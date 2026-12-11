@@ -2181,7 +2181,7 @@
   }
   // each sound's level (so that it stands as loud against the rest as the old one did)
   const BV = { hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
-    timeIn: 0.7, timeOut: 0.335, timeTick: 0.16, tick: 0.215, duel: 0.33, liftTk: 0.1, liftFull: 0.22, liftBack: 0.12 };
+    timeIn: 0.7, timeOut: 0.335, timeTick: 0.16, tick: 0.215, liftTk: 0.1, liftFull: 0.22, liftBack: 0.12 };
   // (a landing's level by what is underfoot and how far it fell: light, middling, heavy)
   const LANDG = { stone: [0.75, 0.85, 0.85], wood: [0.98, 0.93, 0.78], grass: [0.74, 0.76, 0.74], ice: [0.8, 0.9, 0.85], metal: [1, 1.3, 1.15] };
   const SN = {
@@ -2279,12 +2279,6 @@
     tick(lvl, sec) {
       const f = lvl === 2 ? 500 : lvl === 1 ? 1200 : 900, up = lvl === 1 ? (1200 + (5 - (sec || 5)) * 80) / 1200 : 1;
       fxPlay('tock' + lvl, 3, 0.15, (L, R, sr) => { knockIn(L, R, 0, f, 0.7, 0, sr); knockIn(L, R, 0, f * 0.28, 0.35, 0, sr); ringIn(L, R, 0, [[f * 2.3, 0.3, 0.04], [f * 3.9, 0.12, 0.025]], 0.5, 0.5, 0, sr); }, BV.tick * (lvl === 2 ? 0.6 : lvl === 1 ? 3.8 : 0.9), null, 0.05, up);
-    },
-    // a duel's turn passing: one short strike of a hammer on iron (two, quick, when the turn is yours)
-    duelTurn(mine) {
-      fxPlay('duelT' + (mine ? 1 : 0), 2, 0.5, (L, R, sr, at) => {
-        for (const tt of mine ? [0, 0.11] : [0]) { knockIn(L, R, at(tt), vr(mine ? 420 : 340, 0.04), 0.9, 0, sr); ringIn(L, R, at(tt), [[vr(mine ? 980 : 800, 0.02), 0.5, 0.3], [vr(mine ? 2260 : 1840, 0.02), 0.35, 0.22], [vr(mine ? 3800 : 3100, 0.02), 0.12, 0.12]], 0.7, 0.6, 0, sr); }
-      }, BV.duel, null, 0.2, undefined, 6000);
     },
     // the hall's lift counting down to leave (lobby.js liftTick): its winch taking up the chain one notch at a time - the pawl dropping
     // over a tooth of the drum, the drum's low groan, the chain shaking against its guides - each notch a little higher than the last
@@ -3118,8 +3112,6 @@
     tdr.out.gain.setTargetAtTime(0.05 + 0.1 * k, now, 0.15); tdr.o1.frequency.setTargetAtTime(46 - 14 * k, now, 0.3);
     if (!tdr.w) tdr.w = setInterval(() => { if (performance.now() - tdr.t > 300) { tdr.out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12); clearInterval(tdr.w); tdr.w = 0; } }, 120);
   };
-  // a duel's turn passing: one short strike of a hammer on iron; two, quick, when the turn is yours (the new set; the old one: a click)
-  A.duelTurn = function (mine) { if (!ctx) return; if (!NEW()) { A.ui('click'); return; } if (voice(0.5)) SN.duelTurn(!!mine); };
   // the duel's warning flash: a bright, high blade-ring "shing!" (a scrape sweeping up into inharmonic steel partials that hang a moment)
   A.shing = function () {
     if (!ctx) return;
@@ -3616,7 +3608,6 @@
   // sting: the way down (ui.js: the dark closes in over half a second, then the world changes) - air drawn in as the dark closes, then,
   // as it changes, the floor going out from under (a sub tone falling away), one dull blow, and a great iron door far below: a toll of
   // partials that do not agree, dying over three seconds, with cold air after it. short: only the toll, smaller (a step of the level).
-  // rise: the way back up - the same air, let out. drone: sub tones that sit lower (and louder) the higher the level.
   A.hellSting = function (k, short) {
     if (!ctx) return;
     k = Math.max(0, Math.min(1, k || 0));
@@ -3634,32 +3625,6 @@
     const base = 104 - k * 26;
     for (const [r, g, d] of [[1, 0.3, 3.6], [1.47, 0.2, 3.0], [2.09, 0.13, 2.3], [2.56, 0.09, 1.9], [3.34, 0.06, 1.3], [4.2, 0.035, 0.9]])
       tn({ t: hit + 0.012, f0: base * r, f1: base * r * 0.988, d: d * (short ? 0.6 : 1), g: g * m, to: out, type: 'sine' });
-  };
-  A.hellRise = function () {
-    if (!ctx) return;
-    const t0 = ctx.currentTime, out = dest(null, 0.4); out.gain.value = 0.6;
-    nz({ t: t0, buf: 'brown', f: [['bandpass', 520, 0.8, 150, 0.9]], g: 0.4, a: 0.3, d: 1.0, to: out });
-    tn({ t: t0, f0: 46, f1: 74, d: 0.7, g: 0.3, to: out, type: 'sine' });
-    tn({ t: t0 + 0.54, f0: 196, f1: 194, d: 1.4, g: 0.07, to: out, type: 'sine' });
-  };
-  A.hellDrone = function (k) {
-    if (!ctx) return { set() {}, stop() {} };
-    const out = ctx.createGain(); out.gain.value = 0.0001; out.connect(dest(null, 0.3));
-    const oscs = [];
-    const mk = (f, g, type) => { const o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.value = f; const og = ctx.createGain(); og.gain.value = g; o.connect(og); og.connect(out); o.start(); oscs.push([o, f]); return o; };
-    mk(36, 0.6); mk(36.6, 0.5); mk(54, 0.18); mk(72.3, 0.07, 'triangle');
-    const src = ctx.createBufferSource(); src.buffer = brown; src.loop = true;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 120; lp.Q.value = 2;
-    const ng = ctx.createGain(); ng.gain.value = 0.5; src.connect(lp); lp.connect(ng); ng.connect(out); src.start();
-    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.09; const lg = ctx.createGain(); lg.gain.value = 0.3; lfo.connect(lg); lg.connect(ng.gain); lfo.start();
-    const set = (v) => {
-      v = Math.max(0, Math.min(1, v)); const now = ctx.currentTime;
-      out.gain.setTargetAtTime(0.35 + v * 0.45, now, 0.6);
-      for (const [o, f] of oscs) o.frequency.setTargetAtTime(f * (1 - v * 0.42), now, 0.8); // the whole drone sinks
-      lp.frequency.setTargetAtTime(150 - v * 80, now, 0.8);
-    };
-    set(k || 0);
-    return { set, stop() { out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4); setTimeout(() => { try { oscs.forEach(([o]) => o.stop()); src.stop(); lfo.stop(); } catch (e) { /* ignore */ } }, 1600); } };
   };
   // breathy whisper somewhere around the listener
   A.whisper = function (pos) {
@@ -4291,7 +4256,7 @@
     for (const k of [0, 1 / 3, 2 / 3, 1]) asks.push(() => SN.invulnTick(k));
     for (const k of [0, 1, 2, 3, 4]) asks.push(() => SN.focus(k));
     for (const l of [0, 1, 2]) asks.push(() => SN.tick(l, 5));
-    asks.push(() => SN.duelTurn(true), () => SN.duelTurn(false), () => SN.drink());
+    asks.push(() => SN.drink());
     for (let i = 1; i <= 7; i++) asks.push(() => SN.liftTick(i));
     asks.push(() => SN.liftFull(), () => SN.liftBack());
     priming = new Map();
@@ -4850,13 +4815,6 @@
           if (o.end) { tn({ t, f0: 45, f1: 25, d: 1.5, g: 0.6, to: out, type: 'sine' }); nz({ t, buf: 'brown', f: [['lowpass', 220]], g: 0.8, a: 0.01, d: 1.4, to: out }); break; }
           tn({ t, f0: 38, f1: 30, d: 2.8, a: 0.4, g: 0.45, to: out, type: 'sine' });
           nz({ t, buf: 'brown', f: [['lowpass', 160, 0.8, 90, 2.8]], g: 0.55, a: 0.5, d: 2.4, to: out });
-          break;
-        }
-        case 'y_eternal': {
-          // the barrel's whine rising, steam off it
-          tn({ t, f0: 300, f1: 1500, d: 0.9, a: 0.3, g: 0.07, to: out, type: 'triangle', lp: 4000 });
-          nz({ t, buf: 'white', f: [['highpass', 3000], ['lowpass', 9000]], g: 0.2, a: 0.02, d: 0.8, to: out });
-          ringOf(t, out, 0.4, 0.8, 520);
           break;
         }
         case 'y_moon': ringOf(t, out, 0.7, 2.2, 1180); tn({ t, f0: 2360, f1: 2350, d: 1.6, g: 0.03, to: out, type: 'sine' }); break;

@@ -1309,7 +1309,7 @@
       if (best) {
         const dl = 0.12;
         G.vfx.foeMark(ref(best), dl, left - dl);
-        G.fx.beam(at, best.centerPos(), 0xe8d8b0, 0.03, 0.35);
+        G.fx.beam(at, best.centerPos(), 0xe8d8b0, 0.055, 0.55);
         own(best, left, m); MK.list.push(best);
         MK.until = Math.max(MK.until, now + left);
         if (G.sfx.markLock) A.task(() => G.sfx.markLock(0), dl + 0.16);
@@ -1604,7 +1604,7 @@
     if (m.x_after) {
       // 残像: a dark likeness of you left where you stood, drawing the foes' eyes (combat.js decoy) for as long as it lasts
       const at = P.pos.clone(), d = C.addDecoy(at, dur, 0);
-      if (d && d.mesh) d.mesh.traverse((o) => { const mt = o.material; if (mt && mt.color) { mt.color.setHex(0x2c2040); if (mt.emissive) mt.emissive.setHex(0x30186a); mt.opacity = 0.62; } });
+      if (d && d.mat) { d.mat.color.setHex(0x0a080e); d.mat.emissive.setHex(0x150a2a); d.mat.opacity = 0.72; d.mc = [0.32, 0.16, 0.55]; } // (near black, a violet sheen)
       B.decoy = d;
       G.fx.smoke(at.clone().add(V(0, 0.9, 0)), 14, 1.1, 0x1a1024, 0.4, 1.2);
     }

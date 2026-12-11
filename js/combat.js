@@ -1335,13 +1335,20 @@
   }
   C.addAlly = function (a) { C.allies.push(a); return a; };
   C.getDecoy = function () { for (const d of C.decoys) if (d.t > 0) return d; return null; };
+  // A decoy: a likeness of you the foes go for (enemies.js: their target while it stands). Drawn as your own figure, gun up (avatar.js
+  // AV.shade), in one material of its own that its maker may colour (囮 grey-blue, 時の影 and 影の舞 dark); it fades in and out
   C.addDecoy = function (pos, dur, explodeDmg) {
-    const g = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: 0x8090a0, emissive: 0x203040, roughness: 0.5, transparent: true, opacity: 0.75 });
-    const body = new THREE.Mesh(G.Props.PG.cyl8, mat); body.scale.set(0.3, 1.2, 0.3); body.position.y = 0.9; g.add(body);
-    const head = new THREE.Mesh(G.Props.PG.sph, mat); head.scale.setScalar(0.2); head.position.y = 1.7; g.add(head);
+    let g = null; try { g = G.avatar && G.avatar.shade ? G.avatar.shade(mat) : null; } catch (e) { g = null; }
+    const fig = !!g;
+    if (fig) { const P = G.player; g.rotation.y = (P ? P.yaw : 0) + Math.PI; } // (facing the way you faced)
+    else {
+      g = new THREE.Group();
+      const body = new THREE.Mesh(G.Props.PG.cyl8, mat); body.scale.set(0.3, 1.2, 0.3); body.position.y = 0.9; g.add(body);
+      const head = new THREE.Mesh(G.Props.PG.sph, mat); head.scale.setScalar(0.2); head.position.y = 1.7; g.add(head);
+    }
     g.position.copy(pos); G.scene.add(g);
-    const d = { pos: pos.clone(), t: dur, mesh: g, explodeDmg, hp: 9999, sk: C.curSk };
+    const d = { pos: pos.clone(), t: dur, t0: dur, mesh: g, mat, fig, explodeDmg, hp: 9999, sk: C.curSk, mc: [0.5, 0.7, 1.0] };
     C.decoys.push(d);
     G.sfx.magic(pos);
     return d;
@@ -1350,8 +1357,14 @@
     for (let i = C.decoys.length - 1; i >= 0; i--) {
       const d = C.decoys[i];
       d.t -= dt;
-      d.mesh.rotation.y += dt * 2;
-      if (Math.random() < dt * 6) G.fx.add.spawn(d.pos.x + U.rand(-0.3, 0.3), d.pos.y + U.rand(0.3, 1.8), d.pos.z + U.rand(-0.3, 0.3), 0, 0.5, 0, 0.6, 0.1, 0.02, 0.5, 0.7, 1.0, 0.6, 0, 0);
+      if (d.fig) {
+        // (a figure stands: it breathes, and it fades in over a moment and out over its last half second, from the opacity its maker set)
+        if (d.op === undefined) d.op = d.mat.opacity;
+        d.mat.opacity = d.op * Math.min(1, (d.t0 - d.t) / 0.15, Math.max(0, d.t) / 0.5);
+        d.mesh.position.y = d.pos.y + Math.sin((d.t0 - d.t) * 2.2) * 0.012;
+      } else d.mesh.rotation.y += dt * 2;
+      const mc = d.mc || [0.5, 0.7, 1.0];
+      if (Math.random() < dt * 6) G.fx.add.spawn(d.pos.x + U.rand(-0.3, 0.3), d.pos.y + U.rand(0.3, 1.8), d.pos.z + U.rand(-0.3, 0.3), 0, 0.5, 0, 0.6, 0.1, 0.02, mc[0], mc[1], mc[2], 0.6, 0, 0);
       if (d.t <= 0) {
         if (d.explodeDmg) C.explode(d.pos.clone().add(V(0, 1, 0)), d.explodeR || 5, d.explodeDmg, { src: 'skill', sk: d.sk });
         G.scene.remove(d.mesh); C.decoys.splice(i, 1);

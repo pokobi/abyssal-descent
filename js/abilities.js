@@ -1615,8 +1615,8 @@
   // 縫い付け: the foe the stake strikes is thrown back along it with the stake in him; one that meets a wall is pinned to it
   const stake = () => {
     const g = new THREE.Group(), PG = G.Props.PG, iron = G.world.mats.iron;
-    const rod = new THREE.Mesh(PG.box, iron); rod.scale.set(0.05, 0.05, 1.2); g.add(rod);
-    const tip = new THREE.Mesh(PG.cone, iron); tip.scale.set(0.09, 0.26, 0.09); tip.position.z = -0.68; tip.rotation.x = -Math.PI / 2; g.add(tip);
+    const rod = new THREE.Mesh(PG.box, iron); rod.scale.set(0.07, 0.07, 1.2); g.add(rod); // (thick enough to be seen in him from across a room)
+    const tip = new THREE.Mesh(PG.cone, iron); tip.scale.set(0.12, 0.28, 0.12); tip.position.z = -0.68; tip.rotation.x = -Math.PI / 2; g.add(tip);
     G.scene.add(g); return g;
   };
   const drop = (g) => { if (g && g.parent) g.parent.remove(g); };
@@ -1682,7 +1682,7 @@
     // 時の影: where you stood, a shade of you is left a moment, drawing the foes' eyes (combat.js decoy)
     if (m.x_shade) {
       const d = C.addDecoy(from.clone(), K.SHADE, 0);
-      if (d && d.mesh) d.mesh.traverse((o) => { const mt = o.material; if (mt && mt.color) { mt.color.setHex(0x8aa0c8); if (mt.emissive) mt.emissive.setHex(0x203a6a); mt.opacity = 0.5; } });
+      if (d && d.mat) { d.mat.color.setHex(0x10141c); d.mat.emissive.setHex(0x0c1a34); d.mat.opacity = 0.66; d.mc = [0.3, 0.42, 0.75]; } // (a dark shade, cold blue)
       VX.nova(from.clone(), 1.6, 0.25, { style: 'time', dome: false });
       G.fx.smoke(from.clone().add(V(0, 0.9, 0)), 8, 0.8, 0x8a96b0, 0.35, 0.9);
     }
@@ -1720,7 +1720,7 @@
       const c = V(e.pos.x, e.pos.y + 0.05, e.pos.z), from = e.centerPos(), dur = 0.22;
       const n = A.radial(c, K.CRACK_R, dur, (o) => {
         for (const [id, v, t] of dd) C.defDown(o, id, v, t, { raw: true });
-        G.fx.beam(from, o.centerPos(), 0xe0a860, 0.03, 0.3); G.fx.sparks(o.centerPos(), null, 8, 0xffc880, 5);
+        G.fx.beam(from, o.centerPos(), 0xe0a860, 0.06, 0.5); G.fx.sparks(o.centerPos(), null, 8, 0xffc880, 5);
       }, (o) => live(o) && o !== e);
       if (n) { VX.nova(c, K.CRACK_R, dur, { style: 'shock', dome: false }); G.fx.sparks(from, null, 12, 0xffc880, 6); }
     }

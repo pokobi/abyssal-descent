@@ -1447,8 +1447,12 @@
     let t = iv, n = 0; while (t > 0 && n < 100000) { t -= H144; n++; }
     r = n * H144; if (w144.size > 512) w144.clear(); w144.set(iv, r); return r;
   }
+  // a reload that would do nothing now: rounds are not being spent (無限兵装 and the like) and one is still in the gun, or the gun has none
+  // to reload (無尽, 永劫の弾倉). The R key does nothing then and the phone's button is drawn dim (mobile.js)
+  W.reloadIdle = function (w, s) { return !!w && !!s && (!!s.noReload || (G.player.stats.infAmmo > 0 && w.mag > 0)); };
   W.startReload = function (w, s) {
     if (w.reloading || w.mag >= s.mag || s.noReload) return; // (永劫の弾倉: never)
+    if (W.reloadIdle(w, s)) return; // (rounds that are not spent: nothing to reload while one is left)
     if (P.handsBlocked()) return;
     P.beginHands('reload');   // (an item, a throwable, a search ... are put down: player.js stopActions)
     let dur = s.reload;

@@ -121,6 +121,28 @@
     }
     return { root, J };
   };
+  // A shade of you (combat.js C.addDecoy: the decoy of 囮, 時の影, 影の舞's 残像): your own figure as it is now - its class's clothes,
+  // the armour worn - copied (the shapes shared, nothing made anew) and stood with the gun up at the shoulder, every part of it in the
+  // one material given (the decoy's own: its colour and how much it is seen through). It faces as your body does at yaw 0: turned by
+  // yaw + PI, as AV.update turns your own
+  AV.shade = function (mat) {
+    if (!root || !J.chest) return null;
+    const c = root.clone(true), src = [], dst = [];
+    root.traverse((o) => src.push(o)); c.traverse((o) => dst.push(o));
+    const of = new Map(); for (let i = 0; i < src.length; i++) of.set(src[i], dst[i]);
+    const at = (o) => (o && of.get(o)) || null, set = (o, x, y, z) => { const q = at(o); if (q) q.rotation.set(x, y, z); };
+    // (standing square, the weight a little forward, the gun up at the shoulder and looked along: as a team-mate aims, coop/body.js)
+    { const b = at(J.body); if (b) b.position.y = 0.94; }
+    set(J.body, 0.04, 0, 0); set(J.chest, 0.05, -0.12, 0); set(J.head, 0.02, 0.1, 0);
+    const R = J.arms[1], L = J.arms[0];
+    set(R.sh, -1.5, 0, -0.08); set(R.el, -0.2, 0, 0); set(L.sh, -1.38, 0, 0.42); set(L.el, -0.75, 0, 0);
+    set(J.legs[0].hip, -0.16, 0, 0.04); set(J.legs[0].kn, 0.2, 0, 0); set(J.legs[1].hip, 0.14, 0, -0.04); set(J.legs[1].kn, 0.12, 0, 0);
+    c.traverse((o) => { if (o.isSprite || o.isPoints || o.isLight) o.visible = false; else if (o.isMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; } });
+    // (the gun along the forearm, its muzzle forward, as a team-mate holds one: the hand's -y runs along the forearm)
+    { const g = at(J.gun), bl = at(J.blade); if (g) { g.visible = true; g.rotation.set(Math.PI / 2, 0, 0); g.position.set(0, -0.12, 0.03); } if (bl) bl.visible = false; }
+    c.visible = true; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(1);
+    return c;
+  };
   AV.init = function (scene) {
     const PG = G.Props.PG;
     const gun = new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.4, metalness: 0.6 });

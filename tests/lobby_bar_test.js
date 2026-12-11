@@ -285,10 +285,10 @@ const PORT = +process.env.COOP_PORT || 9987;
     await m.eval("document.querySelector('#cx-back').click(); 1"); await sleep(500);
     await m.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.input.requestLock(); 1"); await m.frames(3); await sleep(300);
     check((await MJ('return lay();')).on, 'and the row is back after it');
-    // narrow, and with the shared game's call button at the top (a stand-in of its size and place, team.js)
+    // narrow, and with the shared game's call button at the top (a stand-in of its size and place, and marked .m-avoid as team.js marks it)
     for (const [w, h, q] of [[667, 375, false], [667, 375, true], [932, 430, true], [740, 360, true]]) {
       await m.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
-      await m.eval(`(() => { let q = document.getElementById('coop-qbtn'); if (${q} && !q) { q = document.createElement('div'); q.id = 'coop-qbtn'; q.style.cssText = 'position:fixed;display:block;width:calc(var(--u)*40);height:calc(var(--u)*40);right:calc(var(--u)*150);top:calc(var(--u)*6)'; document.body.appendChild(q); } if (!${q} && q) q.remove(); window.dispatchEvent(new Event('resize')); return 1; })()`);
+      await m.eval(`(() => { let q = document.getElementById('coop-qbtn'); if (${q} && !q) { q = document.createElement('div'); q.id = 'coop-qbtn'; q.className = 'm-avoid'; q.style.cssText = 'position:fixed;display:block;width:calc(var(--u)*40);height:calc(var(--u)*40);right:calc(var(--u)*150);top:calc(var(--u)*6)'; document.body.appendChild(q); } if (!${q} && q) q.remove(); window.dispatchEvent(new Event('resize')); return 1; })()`);
       await m.frames(4); await sleep(500);
       const r = await MJ('return lay();');
       check(r.on && r.min >= 43 && !r.hit.length && r.inside && !r.mid && r.low < h * 0.34, `${w}x${h}${q ? ' with the call button' : ''}: buttons of ${Math.round(r.min)} px, clear of the rest and of the middle ${JSON.stringify([r.hit, r.mid, r.top, r.low])}`);

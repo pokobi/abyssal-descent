@@ -513,6 +513,10 @@
     { const use = BTN.find((b) => b.id === 'use'); use.el.style.display = (G.mHoldUse && G.mHoldUse()) || (opts().mUseBtn && lastUse) ? '' : 'none'; } // (G.mHoldUse: something else to be held on the button now - set by whoever has one)
     // ads button light follows the real state
     const ads = btnLayer.querySelector('[data-id=ads]'); if (ads) ads.classList.toggle('lit', adsOn);
+    // the reload button dim while a reload would do nothing (rounds not spent, or a gun with no reload: weapons.js W.reloadIdle); in the
+    // hands' fighting it is the guard, never dim
+    { const P = G.player, W = G.weapons, rb = BTN.find((b) => b.id === 'reload').el, idle = !!(P && W && W.reloadIdle && !P.meleeMode && W.reloadIdle(P.weapon, W.curStats));
+      if (rb.classList.contains('idle') !== idle) rb.classList.toggle('idle', idle); }
     // buttons that exist only where the game has their key (the ping)
     for (const b of BTN) if (b.only) { const on = b.only(); b.el.style.display = on ? '' : 'none'; if (on !== b.wasOnly) { b.wasOnly = on; layout(); } }
     // an item being carried in the bag: the second finger's tap turns it (the R key of the PC)

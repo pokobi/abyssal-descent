@@ -669,8 +669,10 @@
   // the dose: the left forearm held out (the kit hanging by its strap from the fist, for the kit's syrette), the right hand brings the
   // needle in from above and puts it in the top of the forearm (see jabAt)
   function playInject(c) {
-    // (held low enough that the other arm, coming over it, passes under the middle of the view)
-    const F = foreArm(root, new V3(-0.08, -0.165, -0.46), new V3(-0.33, -0.32, -0.2), new V3(-0.15, 1, 0.3), c.id === 'h_medkit' ? -1.2 : -0.4);
+    // (held low enough that the other arm, coming over it, passes under the middle of the view; the kit's arm higher, so that the kit
+    // hanging from its fist is seen over the HUD's rows at the foot of the screen)
+    const ku = c.id === 'h_medkit' ? 0.08 : 0;
+    const F = foreArm(root, new V3(-0.08, -0.165 + ku, -0.46), new V3(-0.33, -0.32 + ku, -0.2), new V3(-0.15, 1, 0.3), c.id === 'h_medkit' ? -1.2 : -0.4);
     if (c.id === 'h_medkit') {
       const pouch = new THREE.Group(); F.userData.hand.add(pouch); const tg = putG(pouch, 'kit') || {};
       // (it hangs straight down from the fist, its face to the eye; a little lower on its strap than gfx.js draws it, so that the
@@ -769,8 +771,8 @@
     const a = PLAN[plan] && PLAN[plan].a;
     if (plan === 'throw') return [[0, 0.2, -0.21, -0.3, 0, 0, 0], [0.3, 0.2, 0.03, -0.26, 0.9, 0, -0.2], [0.45, 0.04, 0.0, -0.6, -0.6, 0, 0.1], [1, 0.14, -0.36, -0.5, -0.8, 0, 0]];
     if (plan === 'drink') return [
-      [0, -0.17, -0.4, -0.33, 0.55, 0.1, 0.25], [a.reach - 0.01, -0.095, -0.14, -0.36, 0.1, 0.35, -0.04, 'o'],   // (up from the belt, turned to the eye)
-      [a.raise, -0.088, -0.138, -0.355, 0.12, 0.42, -0.03, 's'],
+      [0, -0.17, -0.4, -0.33, 0.55, 0.1, 0.25], [a.reach - 0.01, -0.095, -0.095, -0.36, 0.1, 0.35, -0.04, 'o'],   // (up from the belt, turned to the eye: over the HUD's rows)
+      [a.raise, -0.088, -0.093, -0.355, 0.12, 0.42, -0.03, 's'],
       [a.gulp1 - 0.01, -0.03, -0.098, -0.215, 1.08, 0.12, -0.14, 'q'],   // (the lip at the mouth, below the eye: tipped)
       [a.gulp2 - 0.01, -0.03, -0.092, -0.212, 1.3, 0.12, -0.14, 's'], [a.gulp3 - 0.01, -0.03, -0.086, -0.209, 1.52, 0.12, -0.14, 's'],
       [a.lower - 0.005, -0.03, -0.08, -0.206, 1.78, 0.12, -0.14, 's'], [1, -0.16, -0.4, -0.3, 0.3, 0, 0.18, 'i']];
@@ -1024,7 +1026,7 @@
     if (c.fore) {
       const fr = PLAN[pl].fore || [0.15, 0.86], fk = k < fr[0] ? EASE.s(k / fr[0]) : k > fr[1] ? EASE.s(Math.max(0, (1 - k) / (1 - fr[1]))) : 1, b = c.fore.userData.base;
       // (the kit held higher while it is opened and gone into: lowered to the dose)
-      const up = pl === 'kit' ? 0.075 * (1 - EASE.s(seg(k, c.A.ready - 0.05, c.A.jab - 0.03))) : 0;
+      const up = pl === 'kit' ? 0.045 * (1 - EASE.s(seg(k, c.A.ready - 0.05, c.A.jab - 0.03))) : 0;
       c.fore.position.set(b.x, b.y - (1 - fk) * 0.32 + up, b.z + (1 - fk) * 0.05);
     }
     if (pl === 'kit') kitStep(c, k);

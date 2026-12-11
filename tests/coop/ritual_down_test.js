@@ -93,9 +93,13 @@ const READ = `JSON.stringify((() => { const GM = G.game, O = GM.objective, hr = 
     await pin(g, 0); await sleep(2000);
     const before = await rd(h);
     await h.send('Debugger.enable', {}); await h.send('Debugger.pause', {}); // (its scripts stopped where they stand: nothing of the page runs)
-    await sleep(9000);
+    // (the host's count goes on between its read above and the stop - a second and more on a loaded machine: the gauge is held to have
+    // stopped, read twice once the stop has surely come, and to be nowhere near full)
+    await sleep(2500);
+    const g1 = await rd(g);
+    await sleep(6500);
     const gf = await rd(g);
-    check(gf.al[0][0] < Math.min(0.995, before.al[0][0] + 0.2) && !gf.al[0][1], `host frozen: the guest's gauge stays near the host's last word, not run on to full (host ${before.al[0][0]} before it froze, guest ${gf.al[0][0]}, ring "${gf.ringTxt}")`);
+    check(gf.al[0][0] < Math.min(0.995, before.al[0][0] + 0.35) && gf.al[0][0] - g1.al[0][0] < 0.03 && !gf.al[0][1], `host frozen: the guest's gauge stays near the host's last word, not run on to full (host ${before.al[0][0]} before it froze, guest ${g1.al[0][0]} then ${gf.al[0][0]}, ring "${gf.ringTxt}")`);
     await h.send('Debugger.resume', {}); await h.send('Debugger.disable', {});
     { const okH = await h.until('G.game.objective.altars[0].done', 20000).then(() => true).catch(() => false);
       const okG = await g.until('G.game.objective.altars[0].done', 5000).then(() => true).catch(() => false);

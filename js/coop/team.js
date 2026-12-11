@@ -269,6 +269,9 @@
     const tendOff = () => { const IA = G.ItemAnim; if (IA && IA.tend === tend) IA.tend = null; };
     // (the others see you kneeling at them: core.js sendSelf, body.js)
     K.reviving = () => rvT > 0;
+    // (while the key is held on them the move keys push nothing - player.js holdsStill - so walking does not take you out of reach and
+    // put it down; let go of the key, you move as before)
+    P.holdsStill = () => rvT > 0 && I.down('interact') && !P.dead;
     const specOrder = () => [...K.players.values()].filter((p) => p.id !== K.id && !p.dead);
     let specI = 0;
     window.addEventListener('mousedown', () => { if (K.live && P.dead) specI++; });

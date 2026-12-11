@@ -399,8 +399,11 @@
       // 時間逆行's way back: the body carried along it in place of its own movement (rewind.js)
       if (this.rewinding) { if (G.Rewind) G.Rewind.step(this, dt); else this.rewinding = null; this.postMove(dt, 0, true); return; }
 
-      const fwdIn = (I.down('forward') ? 1 : 0) - (I.down('back') ? 1 : 0);
-      const rightIn = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
+      // (a module may hold the body in place while something is held at a spot - P.holdsStill, a function: the move keys push nothing then,
+      // the view still turns)
+      const still = !!(this.holdsStill && this.holdsStill());
+      const fwdIn = still ? 0 : (I.down('forward') ? 1 : 0) - (I.down('back') ? 1 : 0);
+      const rightIn = still ? 0 : (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
       const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
       const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
       let wx = fx * fwdIn + rx * rightIn, wz = fz * fwdIn + rz * rightIn;

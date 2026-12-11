@@ -60,6 +60,46 @@ const PORT = +process.env.COOP_PORT || 9910;
     const near = await h.eval('G.Coop.players.get(1).to.distanceTo(G.player.pos)');
     await g.eval(rv); await sleep(800);
     check(await h.eval('G.player.dead') === false, `a guest standing ${near.toFixed(1)} m away gets the host up`);
+    // held with the move key down too (player.js holdsStill): the guest stays where it kneels and the host gets up; let go of interact
+    // with the move key still down, it is put down and the guest walks on. The keys are stood for by window.RVHOLD / window.MVHOLD
+    // (a page whose frames stop for a moment lets go of its real keys) - the phone's stick and button press the same keys (mobile.js)
+    await g.eval("(() => { const I = G.input, od = I.down; I.down = function (k) { return (k === 'interact' && !!window.RVHOLD) || (k === 'forward' && !!window.MVHOLD) || od.apply(this, arguments); }; return 1; })()");
+    const rvBar = "(() => { const r = document.getElementById('coop-rv'), i = r && r.querySelector('.rv-f'); return i && r.style.display !== 'none' ? (parseFloat((i.style.transform || '').replace('scaleX(', '')) || 0) * 100 : -1; })()";
+    const down = async () => {
+      await h.eval("G.game.dev = { god: false, speed: 1 }; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; G.player.revives = 0; G.player.invulnT = 0; G.player.stats.dodge = 0; G.player.os = 0; G.player.hp = 1; G.combat.damagePlayer(99999, { src: 'melee', fixed: true }); 1");
+      await h.until('G.player.dead === true', 6000);
+      await g.until('G.Coop.players.get(0).dead === true', 6000);
+      // beside the one down, facing away from it (forward is +x)
+      await g.eval("(() => { const P = G.player, rp = G.Coop.players.get(0); P.pos.set(rp.pos.x + 1.3, rp.pos.y, rp.pos.z + 0.4); P.vel.set(0, 0, 0); P.yaw = -Math.PI / 2; G.ui.clearScreen(); G.game.state = 'playing'; return 1; })()");
+      await g.gameFor(0.6);
+      return JSON.parse(await g.eval('JSON.stringify(G.player.pos.toArray())'));
+    };
+    const moved = async (p0) => { const p = JSON.parse(await g.eval('JSON.stringify(G.player.pos.toArray())')); return Math.hypot(p[0] - p0[0], p[2] - p0[2]); };
+    let p0 = await down();
+    await g.eval('window.RVHOLD = 1; window.MVHOLD = 1; 1');
+    await g.until(`${rvBar} >= 30`, 8000);
+    const mid = await moved(p0);
+    // (looked at just short of the end: once it is done the key is let be and the move key walks again)
+    await g.until(`${rvBar} >= 90`, 8000).catch(() => {});
+    const end = await moved(p0);
+    let upOk = true; await h.until('G.player.dead === false', 15000).catch(() => { upOk = false; });
+    await g.eval('window.RVHOLD = 0; window.MVHOLD = 0; 1');
+    check(mid < 0.3 && end < 0.3, `interact held with the move key down: the guest stays where it kneels (${mid.toFixed(2)} m, ${end.toFixed(2)} m near the end)`);
+    check(upOk, 'interact held with the move key down: the revive goes on to the end, the host is up');
+    await g.gameFor(1.2);
+    p0 = await down();
+    await g.eval('window.RVHOLD = 1; window.MVHOLD = 1; 1');
+    await g.until(`${rvBar} >= 30`, 8000);
+    const still = await moved(p0);
+    await g.eval('window.RVHOLD = 0; 1');
+    let failOk = true; await g.until(`(document.getElementById('coop-rv').className || '').includes('fail')`, 4000).catch(() => { failOk = false; });
+    await g.gameFor(0.8);
+    const walked = await moved(p0);
+    await g.eval('window.MVHOLD = 0; 1');
+    check(still < 0.3 && failOk, `interact let go with the move key still down: the revive is put down (${still.toFixed(2)} m while held)`);
+    check(walked > 0.5, `interact let go: the guest walks on (${walked.toFixed(2)} m)`);
+    await g.gameFor(1.5);
+    check(await h.eval('G.player.dead') === true, 'let go half way: the host stays down');
     const errs = h.errs.concat(g.errs);
     check(!errs.length, 'no errors ' + errs.slice(0, 3).join(' | ').slice(0, 500));
   } finally { if (h) await h.close(); if (g) await g.close(); ch.close(); srv.close(); }

@@ -67,6 +67,7 @@
   function holdModel(B, rp) {
     const key = (rp.mm ? 'm:' : 'g:') + rp.w;
     if (B.holdKey === key) return;
+    if (B.holdKey) B.swapT = 0; // (a change of weapon: the arm drops and brings the next up, swapArm)
     B.holdKey = key;
     if (B.hold) { B.J.hold.remove(B.hold); B.hold.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) { /* shared geometry stays */ } }); B.hold = null; }
     const W = G.weapons;
@@ -200,6 +201,7 @@
     }
   }
   K.animBody = function (B, rp, dt) {
+    swapUndo(B, B.J);
     warmXr();
     xrayLook(B, !!rp.dead);
     if (B.xr) xrUA.value = 0.8 + 0.2 * Math.sin(G.game.time * 5);
@@ -287,9 +289,29 @@
       rot(L.sh, up + 0.12, 0, 0.42 + (rp.ads || 0) * 0.08, k); rot(L.el, -0.75, 0, 0, k);
       rot(J.chest, (rp.ads || 0) * 0.08, (rp.ads || 0) * -0.18, 0, k);
     }
+    swapArm(B, dt, J, R, L);
     bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
   };
+  // a change of weapon (holdModel): the right arm dropped to the hip with what it held and swung up again with the next, the left off
+  // the gun meanwhile, a turn of the chest with it, over SWAP s. Laid over the pose as it is drawn and taken off again before the next
+  // frame's pose (swapUndo), so the pose's own easing never sees it
+  const SWAP = 0.32;
+  function swapUndo(B, J) {
+    const o = B.swOff; if (!o) return;
+    const R = J.arms[1], L = J.arms[0];
+    R.sh.rotation.x -= o[0]; R.sh.rotation.z -= o[1]; R.el.rotation.x -= o[2]; L.sh.rotation.x -= o[3]; L.sh.rotation.z -= o[4]; J.chest.rotation.y -= o[5];
+    if (o[7] && o[7].parent) o[7].rotation.z -= o[6];
+    B.swOff = null;
+  }
+  function swapArm(B, dt, J, R, L) {
+    if (B.swapT === undefined || B.swapT >= SWAP) return;
+    B.swapT += dt;
+    const u = Math.min(1, B.swapT / SWAP), d = Math.sin(u * Math.PI);
+    const o = (B.swOff = [1.0 * d, -0.25 * d, -0.5 * d, 0.5 * d, 0.15 * d, -0.2 * d, 0.9 * d * (1 - u), B.hold]);
+    R.sh.rotation.x += o[0]; R.sh.rotation.z += o[1]; R.el.rotation.x += o[2]; L.sh.rotation.x += o[3]; L.sh.rotation.z += o[4]; J.chest.rotation.y += o[5];
+    if (B.hold) B.hold.rotation.z += o[6];
+  }
   // ---------------- one who is down: how the body lies ----------------
   // On its back, fallen backwards from where it stood, its hips where it stood. Laid on the ground under it, not on the one height of
   // its feet: the ground is looked at under its head, chest, hips, knees and feet, and the body lies along a line over all of them - up

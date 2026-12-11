@@ -2,7 +2,7 @@
 // 秘伝 (js/classes.js, js/tome.js): after each guardian (its boon first) a 秘伝の書 falls; picked up, it offers the class's pair of perks
 // (一の巻, then 二の巻; easy: two scrolls at the first; none at the last guardian); the choice is saved with the run and a perk still owed is offered later. Every one of the
 // 28 perks does what its card says (the 擲弾兵's four: tests/grenadier_test.js), the class's start effects changed (sniper: the gauge, every shot through one, a head gives the gauge back; heavy: knocked about again), and the
-// pictures (飛燕's crescent, 一閃's beam) run without errors.
+// pictures (飛燕's crescent, 一閃's beam, 迫撃's shells, 早替え's draw) run without errors.
 //   node tests/perk_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -126,14 +126,70 @@ window.T = {
 
     // ---------------- 兵士
     const so = await J(p, `const C = G.Classes; let P = T.as('soldier'); const ch0 = P.stats.buffChoices, rr0 = C.freeRerolls();
-      P = T.as('soldier', ['soldier_1a']); const ch1 = P.stats.buffChoices; P = T.as('soldier', ['soldier_1b']); const rr1 = C.freeRerolls();
-      P = T.as('soldier', ['soldier_2a']); const w = [C.rarW('common'), C.rarW('uncommon'), C.rarW('rare'), C.rarW('legendary')];
-      P = T.as('soldier'); for (const id of ['h_synergy', 'x_master', 'rx_echo']) P.buffs.set(id, 1); P.recalc(); const d0 = P.stats.dmg;
-      P.perks = ['soldier_2b']; P.recalc(); const d1 = P.stats.dmg;
-      const want = ['h_synergy', 'x_master', 'rx_echo'].map((id) => ({ common: 0.025, uncommon: 0.025, rare: 0.05, epic: 0.1, legendary: 0.2, mythic: 0.4 })[G.BUFF_BY_ID[id].rarity]).reduce((a, b) => a + b, 0);
-      return { ch: [ch0, ch1], rr: [rr0, rr1], w, dd: Math.round((d1 - d0) * 1000) / 1000, want: Math.round(want * 1000) / 1000 };`);
-    check(so.ch[1] === so.ch[0] + 1 && so.rr[0] === 1 && so.rr[1] === 2, `兵士 選り取り: one more card (${so.ch}); 仕切り直し: two free rerolls (${so.rr})`);
-    check(so.w.join() === '1,1,2,2' && so.dd === so.want && so.dd > 0, `兵士 掘り出し物: rare and better x2 (${so.w}); 百戦の備え: +${so.dd} damage for the boons held (${so.want})`);
+      P = T.as('soldier', ['soldier_1a']); const ch1 = P.stats.buffChoices; P = T.as('soldier', ['soldier_1b', 'soldier_2a', 'soldier_2b']); const rr1 = C.freeRerolls();
+      const ids = ['h_synergy', 'x_master', 'rx_echo'], curse = Object.values(G.BUFF_BY_ID).find((b) => b.cat === 'curse');
+      P = T.as('soldier'); for (const id of ids) P.buffs.set(id, 2); if (curse) P.buffs.set(curse.id, 1); P.recalc(); const d0 = P.stats.dmg;
+      P.perks = ['soldier_1b']; P.recalc(); const d1 = P.stats.dmg;
+      const R = { common: 0.0125, uncommon: 0.0125, rare: 0.025, epic: 0.05, legendary: 0.1, mythic: 0.2 }, want = ids.map((id) => R[G.BUFF_BY_ID[id].rarity] * 2).reduce((a, b) => a + b, 0);
+      const r = (x) => Math.round(x * 10000) / 10000;
+      return { ch: [ch0, ch1], rr: [rr0, rr1], dd: r(d1 - d0), want: r(want), curse: !!curse, rar: ids.map((id) => G.BUFF_BY_ID[id].rarity), rw: typeof C.rarW };`);
+    check(so.ch[1] === so.ch[0] + 1 && so.rr[0] === 1 && so.rr[1] === 1 && so.rw === 'undefined', `兵士 選り取り: one more card (${so.ch}); one free reroll (目利き) whatever is held (${so.rr}); nothing makes rare boons likelier now`);
+    check(so.dd === so.want && so.dd > 0 && so.curse, `兵士 歴戦: +${so.dd} damage for the boons held (two each of ${so.rar}: ${so.want}, half of the old table; the curse not counted)`);
+    // 迫撃: a kill brings a shell down on the foe nearest the fallen one (10 m at most), 25% of a 支援砲撃 shell, 3 m; a kill by a shell
+    // brings the next; nothing near: nothing. Its damage from the ultimate's own sum (its level while it is the ultimate held)
+    const mo = await J(p, `const C = G.Classes, A = G.abilities; let P = T.as('soldier', ['soldier_2a']); P.pitch = 0; G.game.step(0.02, 2);
+      const u = P.skills[0], md0 = C.mortarDmg(); u.lv = 2; const md2 = C.mortarDmg(); u.lv = 0; const ult = u.id;
+      P.skills[0] = A.makeSlot('ult_bastion'); const mdB = C.mortarDmg(); P.skills[0] = u;
+      let ins = 0, hits = 0; const i0 = C.mortarIn, h0 = C.mortarHit; C.mortarIn = function () { ins++; return i0.apply(this, arguments); }; C.mortarHit = function () { hits++; return h0.apply(this, arguments); };
+      const st = P.stats, want = md0 * (1 + st.dmg + st.explosionDmg + (st.ultDmg || 0));
+      try {
+        // one foe falls; its neighbour 4 m off takes the shell, one 9 m further on does not
+        const v = T.mk(6, 0, 1), a = T.mk(6, 4), far = T.mk(6, 13); G.combat.damageEnemy(v, 50, { src: 'bullet' });
+        const q0 = C.shells.length; T.step(0.3); const early = [a.maxHp - a.hp, ins]; T.step(0.1); early.push(ins, a.maxHp - a.hp); T.step(0.8);
+        const one = { a: Math.round(a.maxHp - a.hp), far: Math.round(far.maxHp - far.hp), q0, early, ins, hits };
+        T.clean(); ins = hits = 0;
+        // a chain: each foe 6 m from the last, the first two fall to a shell (1 HP), the last is only hurt
+        const c0 = T.mk(5, 0, 1), c1 = T.mk(5, 6, 1), c2 = T.mk(5, 12, 1), c3 = T.mk(5, 18);
+        G.combat.damageEnemy(c0, 50, { src: 'bullet' });
+        const t0 = G.game.time; let tDead1 = 0, tDead2 = 0, tHit3 = 0;
+        for (let i = 0; i < 200 && !tHit3; i++) { T.step(0.02); const t = G.game.time - t0; if (!tDead1 && !c1.alive) tDead1 = t; if (!tDead2 && !c2.alive) tDead2 = t; if (c3.hp < c3.maxHp) tHit3 = t; }
+        const chain = { d1: !c1.alive, d2: !c2.alive, h3: Math.round(c3.maxHp - c3.hp), t: [tDead1, tDead2, tHit3].map((x) => Math.round(x * 100) / 100), ins, hits };
+        T.clean(); ins = hits = 0;
+        // alone: nothing to fall on; and a foe swept away by a clear calls nothing
+        const lone = T.mk(6, 0, 1), away = T.mk(6, 11); G.combat.damageEnemy(lone, 50, { src: 'bullet' }); const nq = C.shells.length; T.step(1.2);
+        const cl = T.mk(6, 3, 1); G.combat.killEnemy(cl, { src: 'clear', proc: true }, 0); const cq = C.shells.length;
+        const alone = { nq, ins, away: Math.round(away.maxHp - away.hp), cq };
+        T.clean();
+        P = T.as('soldier'); const nv = T.mk(6, 0, 1), nb = T.mk(6, 3); G.combat.damageEnemy(nv, 50, { src: 'bullet' }); const none = C.shells.length; T.step(1.2); const noneHurt = nb.maxHp - nb.hp; T.clean();
+        return { ult, md: [md0, md2, mdB].map((x) => Math.round(x * 100) / 100), want: Math.round(want), one, chain, alone, none: [none, noneHurt] };
+      } finally { C.mortarIn = i0; C.mortarHit = h0; }`);
+    check(mo.ult === 'ult_barrage' && mo.md[0] === 65 && mo.md[1] === Math.round(65 * 1.5625 * 100) / 100 && mo.md[2] === 65, `兵士 迫撃: a shell is 25% of a 支援砲撃 shell (${mo.md[0]}), grows with the ultimate's level (Lv3: ${mo.md[1]}), its bare numbers with another ultimate held (${mo.md[2]})`);
+    check(mo.one.q0 === 1 && mo.one.early.join() === '0,0,1,0' && mo.one.ins === 1 && mo.one.hits === 1 && mo.one.a >= mo.want * 0.5 && mo.one.a <= mo.want * 1.25 && mo.one.far === 0, `兵士 迫撃: a kill calls one shell, marked 0.35 s on, landing 1 s on (${mo.one.early}); the nearest foe 4 m off takes ${mo.one.a} (at most ${mo.want}), the one 13 m off nothing (${mo.one.far})`);
+    check(mo.chain.d1 && mo.chain.d2 && mo.chain.h3 > 0 && mo.chain.hits === 3 && mo.chain.t[0] > 0.9 && mo.chain.t[1] - mo.chain.t[0] > 0.9 && mo.chain.t[2] - mo.chain.t[1] > 0.9, `兵士 迫撃: a kill by a shell brings the next - three links, one a second (${mo.chain.t} s), the last foe hurt ${mo.chain.h3}`);
+    check(mo.alone.nq === 0 && mo.alone.ins === 0 && mo.alone.away === 0 && mo.alone.cq === 0 && mo.none.join() === '0,0', `兵士 迫撃: no foe within 10 m - no shell (${mo.alone.nq}; the one 11 m off untouched); a clear's sweep calls none (${mo.alone.cq}); without the perk none (${mo.none})`);
+    // 早替え: a change of weapon gives 3 s of +20% damage (the melee weapon too) and +15% fire rate; the gun put away is full 1.5 s on (a
+    // reload under way or not), not if it was taken up again first; nothing without it. Its draw in the hands, the HUD's chip, the slot lit
+    const qs = await J(p, `const C = G.Classes, W = G.weapons; let P = T.as('soldier', ['soldier_2b']); P.weapons.push(W.make('p_viper')); W.order(); P.wIdx = 0; P.meleeMode = false; W.equip(true); G.game.step(0.02, 2);
+      const r = (x) => Math.round(x * 1000) / 1000;
+      const w0 = P.weapons[0], w1 = P.weapons[1], s1 = W.stats(w1).rpm, d0 = C.dmgAdd(P, 5, 'bullet');
+      w0.mag = 1; W.switchTo(1); const draw = [W.qsDraw, W.flinging()];
+      const on = [r(C.qsLeft()), r(C.dmgAdd(P, 5, 'bullet') - d0), r(C.fireAdd()), r(W.stats(w1).rpm / s1)];
+      G.ui.clsHud(); const chip = (document.getElementById('cls-ind') || {}).textContent || '';
+      T.step(0.2); const mid = [W.flinging()];
+      T.step(1.1); mid.push(W.qsDraw); const m13 = w0.mag; T.step(0.3); const m16 = w0.mag; const lit = !!document.querySelector('#weapon-slots .wslot.qsfill');
+      T.step(1.5); const off = [r(C.qsLeft()), r(C.dmgAdd(P, 5, 'bullet') - d0), r(C.fireAdd())];
+      // a reload under way when it is put away for the melee weapon: full all the same; the melee weapon's blows +20%
+      w1.mag = 0; W.startReload(w1, W.stats(w1)); const rl = w1.reloading; W.setMelee(); const mel = [P.meleeMode, r(C.dmgAdd(P, 2, 'melee')), r(C.qsLeft())];
+      T.step(1.6); const fill2 = [w1.mag === W.stats(w1).mag, w1.reloading];
+      // taken up again before the 1.5 s: not filled
+      W.switchTo(0); T.step(0.4); w0.mag = 1; W.switchTo(1); T.step(0.4); W.switchTo(0); T.step(1.4); const back = w0.mag;
+      // without it: nothing
+      P = T.as('soldier'); P.weapons.push(W.make('p_viper')); W.order(); P.wIdx = 0; P.meleeMode = false; W.equip(true); const b0 = P.weapons[0]; b0.mag = 1; const e0 = C.dmgAdd(P, 5, 'bullet'); W.switchTo(1); const no = [r(C.qsLeft()), r(C.dmgAdd(P, 5, 'bullet') - e0), W.qsDraw]; T.step(1.7); no.push(b0.mag);
+      return { draw, mid, on, chip, m: [m13, m16, W.stats(w0).mag], lit, off, rl, mel, fill2, back, no };`);
+    check(qs.on.join() === '3,0.2,0.15,1.15' && /早替え/.test(qs.chip), `兵士 早替え: a change of gun gives 3 s, +20% damage, +15% fire rate (${qs.on}), shown on the HUD ("${qs.chip}")`);
+    check(qs.m[0] === 1 && qs.m[1] === qs.m[2] && qs.lit && qs.off.join() === '0,0,0', `兵士 早替え: the gun put away is full 1.5 s on (1.3 s: ${qs.m[0]}, 1.6 s: ${qs.m[1]}/${qs.m[2]}), its slot lit; all over after 3 s (${qs.off})`);
+    check(qs.rl && qs.mel[0] && qs.mel[1] === 0.2 && qs.mel[2] > 2.9 && qs.fill2.join() === 'true,false' && qs.back === 1, `兵士 早替え: to the melee weapon counts (+${qs.mel[1]} on its blows), a reload cut short by it is full 1.5 s on (${qs.fill2}); a gun taken up again first is not filled (${qs.back})`);
+    check(qs.draw[0] === true && qs.draw[1] >= 1 && qs.mid.join() === '0,false' && qs.no.join() === '0,0,false,1', `兵士 早替え: its own draw, the last gun thrown aside (${qs.draw}; done 0.2 s on: ${qs.mid}); nothing of it without the perk (${qs.no})`);
 
     // ---------------- 突撃兵
     const as = await J(p, `const C = G.Classes; let P = T.as('assault'); const a = [C.dmgAdd(P, 5), C.dmgAdd(P, 13)]; P = T.as('assault', ['assault_1a']); const b = [C.dmgAdd(P, 5), C.dmgAdd(P, 13), C.dmgAdd(P, 25)];

@@ -720,6 +720,9 @@
     W.melee.equip(false);
     W.meleeDrawT = G.game.time; W.quickUsed = false;
     W.melee.show(true);
+    // 早替え (兵士): the gun thrown aside as the blade comes out (weapons.js W.flingOut), and the change counted (classes.js CL.onSwap)
+    { const gm = W.getModel(); if (old && gm && G.Classes && G.Classes.quickDraw && G.Classes.quickDraw() && W.vmRoot && W.vmRoot.visible) W.flingOut(gm.group); }
+    if (W.swapped) W.swapped(old);
     G.ui.scope(false); W.isScoped = false;
   };
   // ---------------- key layout ----------------

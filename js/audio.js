@@ -4363,12 +4363,13 @@
     nz({ t, buf: 'brown', f: [['lowpass', 520, 0.6, 90, 1.4]], g: 0.75, a: 0.03, d: 1.5, to: out });
     nz({ t: t + 0.25, buf: 'brown', f: [['lowpass', 260, 0.7]], g: 0.35, a: 0.2, d: 1.6, to: out });
   };
-  // the shell coming in over lead s to pos: the whistle of it falling (its note dropping as it nears), the air it tears, louder and louder
-  A.shellWhistle = function (pos, lead) {
+  // the shell coming in over lead s to pos: the whistle of it falling (its note dropping as it nears), the air it tears, louder and louder.
+  // k: its level (迫撃's small shells: lower, and a higher, thinner note)
+  A.shellWhistle = function (pos, lead, k) {
     if (!ctx || !voice(lead + 0.2)) return;
-    lead = lead || 1;
-    const t = ctx.currentTime, out = dest(pos, 0.35); out.gain.value = 0.6;
-    const f0 = vr(1500, 0.08);
+    lead = lead || 1; k = k > 0 ? k : 1;
+    const t = ctx.currentTime, out = dest(pos, 0.35); out.gain.value = 0.6 * k;
+    const f0 = vr(k < 1 ? 2100 : 1500, 0.08);
     tn({ t, f0, f1: f0 * 0.36, fd: lead, a: lead * 0.92, d: 0.08, g: 0.16, to: out, type: 'sine' });
     tn({ t, f0: f0 * 1.012, f1: f0 * 0.37, fd: lead, a: lead * 0.92, d: 0.08, g: 0.07, to: out, type: 'triangle', lp: 2600 });
     nz({ t, buf: 'pink', f: [['bandpass', 3200, 5, 900, lead]], g: 0.22, a: lead * 0.9, d: 0.08, to: out });

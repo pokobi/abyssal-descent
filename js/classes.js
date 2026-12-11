@@ -52,8 +52,8 @@
   // (a new way to fight). Easy has two guardians, the last ending the run: both at the first. The pairs are fixed (seen on the class screen).
   const PK = (id, name, icon, desc) => ({ id, name, icon, desc });
   const PERKS = {
-    soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', '仕切り直し', '🎲', '加護の無料リロール +1回')],
-      [PK('soldier_2a', '掘り出し物', '💎', '加護の選択肢にレア以上の加護が2倍出やすくなる'), PK('soldier_2b', '百戦の備え', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +2.5%、レア +5%、エピック +10%、レジェンダリー +20%、ミシック +40%）')]],
+    soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', '歴戦', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +1.25%・レア +2.5%・エピック +5%・レジェンダリー +10%・ミシック +20%）')],
+      [PK('soldier_2a', '迫撃', '🧨', '敵を倒すと近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了')]],
     assault: [[PK('assault_1a', '肉薄', '👊', '突貫の与ダメが+40%・効く距離が15mになる'), PK('assault_1b', '血の昂り', '🩸', '敵を倒すとHP5回復。5秒間移動速度+25%')],
       [PK('assault_2a', '猛進', '🐗', 'スライディングでぶつかった敵に重撃のダメージを与えて1秒間スタンさせる。スライディングの距離+30%'), PK('assault_2b', '背水', '🌊', 'HPが半分未満の間、与ダメ+30%・連射速度+20%')]],
     sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大+40%）'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで弾薬を1発補充。倒すとさらに1発補充')],
@@ -89,13 +89,14 @@
     P.skills[0].kit = true; P.skills[1].kit = true;
     P.kitAtts = Object.values(c.atts || {}); // (the mage's water core sells for nothing, once)
     P._cs = null; // (the class effect's stacks and gauges)
+    if (CL.shells) CL.shells.length = 0; // (迫撃's shells on their way)
     P.perks = []; // (秘伝: chosen after the guardians)
   };
   // the perks a player holds (only those of their class: a class changed in the dev menu leaves none behind)
   CL.perksOf = (P) => ((P && P.perks) || []).filter((id) => CL.PERK[id] && CL.PERK[id].cls === P.cls);
   CL.has = (id) => { const P = G.player; return !!P && !!P.perks && P.perks.indexOf(id) >= 0 && !!CL.PERK[id] && CL.PERK[id].cls === P.cls; };
-  // 百戦の備え (兵士): damage for every boon held, by its rarity (each stack counts)
-  const VETERAN = { common: 0.025, uncommon: 0.025, rare: 0.05, epic: 0.1, legendary: 0.2, mythic: 0.4 };
+  // 歴戦 (兵士): damage for every boon held, by its rarity (each stack counts; a curse does not)
+  const VETERAN = (CL.VETERAN = { common: 0.0125, uncommon: 0.0125, rare: 0.025, epic: 0.05, legendary: 0.1, mythic: 0.2 });
   // the class's strength / weakness as stats (folded in by Player.recalc), the grapple's own cooldown, and what its perks add to them
   CL.mods = function (P) {
     const c = CL.of(P.cls), m = Object.assign({ grappleBase: c.grapple }, c.mods), pk = CL.perksOf(P), on = (id) => pk.indexOf(id) >= 0;
@@ -104,7 +105,7 @@
     if (on('assault_2a')) add('slideBoost', 0.3);
     if (on('heavy_1a')) add('armor', 0.06);
     if (on('grenadier_1a')) add('throwPow', 0.4); // 遠投 (the grenade launcher's rounds ride on throwPow too: weapons.js fireProjectile)
-    if (on('soldier_2b') && P.buffs) { let a = 0; for (const [id, n] of P.buffs) { const b = G.BUFF_BY_ID[id]; if (b && b.cat !== 'curse') a += (VETERAN[b.rarity] || 0) * (n || 1); } add('dmg', a); }
+    if (on('soldier_1b') && P.buffs) { let a = 0; for (const [id, n] of P.buffs) { const b = G.BUFF_BY_ID[id]; if (b && b.cat !== 'curse') a += (VETERAN[b.rarity] || 0) * (n || 1); } add('dmg', a); }
     return m;
   };
   // how many perks are still to be chosen: the guardians fallen so far say how many are due (1 per guardian, 2 at the first on easy, never more than 2)
@@ -132,10 +133,11 @@
       if (CL.has('assault_2b') && P.hp < P.stats.maxHp * 0.5) a += 0.3;
     }
     if (is('mage')) a += CL.rxStacks() * 0.04;
+    if (CL.qsLeft() > 0) a += QS.dmg; // 早替え (兵士): every blow, the melee weapon's too
     return a;
   };
   CL.backWater = () => CL.has('assault_2b') && G.player.hp < G.player.stats.maxHp * 0.5;
-  CL.fireAdd = () => (CL.backWater() ? 0.2 : 0); // 背水 (突撃兵)
+  CL.fireAdd = () => (CL.backWater() ? 0.2 : 0) + (CL.qsLeft() > 0 ? QS.rof : 0); // 背水 (突撃兵), 早替え (兵士: the guns' only - weapons.js W.stats)
   // 剣士: its stacks (+3% each), 軽身 with the melee weapon in hand; 突撃兵 血の昂り: a burst of speed after a kill
   CL.moveAdd = function () {
     let a = 0;
@@ -246,12 +248,101 @@
     if (CL.has('mage_2a')) { const s = S(); s.rxN = Math.min(10, CL.rxStacks() + 1); s.rxT = now() + 8; }
     if (CL.has('mage_2b')) G.combat.overshield(8, 80);
   };
-  // 兵士: one more free reroll on every boon screen (仕切り直し: two); 掘り出し物: rare and better twice as likely
-  CL.freeRerolls = () => (is('soldier') ? (CL.has('soldier_1b') ? 2 : 1) : 0);
-  CL.rarW = (k) => (CL.has('soldier_2a') && G.RARITY[k] && G.RARITY[k].tier >= 2 ? 2 : 1);
-  // a kill by the player (C.killEnemy): 血の昂り
+  // 兵士 目利き: one more free reroll on every boon screen
+  CL.freeRerolls = () => (is('soldier') ? 1 : 0);
+  // ---- 早替え (兵士): a change of weapon (gun to gun, to or from the melee weapon: weapons.js W.switchTo, melee.js W.setMelee) gives QS.t s
+  // of +20% damage (CL.dmgAdd) and +15% fire rate (CL.fireAdd); the gun put away is full QS.fill s later, a reload under way or not
+  // (qsTick), unless it was taken up again first. A throwable or an item taken in hand is no change. The time a change takes is not touched
+  const QS = (CL.QS = { t: 3, dmg: 0.2, rof: 0.15, fill: 1.5 });
+  CL.qsLeft = () => (CL.has('soldier_2b') ? Math.max(0, (S().qsT || 0) - now()) : 0);
+  CL.quickDraw = () => CL.has('soldier_2b'); // (the change's own motion in the hands: weapons.js W.flingTick / W.animate)
+  CL.onSwap = function (from) {
+    if (!CL.has('soldier_2b') || G.player.dead) return;
+    S().qsT = now() + QS.t;
+    if (from && from.def && !from.def.melee) from._qsFill = now() + QS.fill;
+  };
+  function qsTick() {
+    const P = G.player, W = G.weapons;
+    for (const w of P.weapons) {
+      if (!w || !w._qsFill) continue;
+      if (!CL.has('soldier_2b') || (w === P.weapon && !P.meleeMode)) { w._qsFill = 0; continue; } // (in the hands again before it was full: no)
+      if (now() < w._qsFill) continue;
+      w._qsFill = 0;
+      const s = W.stats(w);
+      if (s.noReload || (W.isHeat && W.isHeat(w)) || w.mag >= s.mag) continue;
+      w.mag = s.mag; w.reloading = false; w.reloadT = 0;
+      if (G.ui.qsFill) G.ui.qsFill(w);
+      if (G.sfx.mech) G.sfx.mech('magIn', 0, 0.35);
+    }
+  }
+  // ---- 迫撃 (兵士): every kill brings a small shell down on the live foe nearest the fallen one (within MORTAR.reach m; none there: none).
+  // Its damage is MORTAR.k of a 支援砲撃 shell's, worked out as that shell's is (ultimates.js landed: the ultimate's level, mastery and
+  // upgrades' damage while 支援砲撃 is the ultimate held, else its bare numbers; your damage, blast and ultimate damage on the blow),
+  // a blast of MORTAR.r m, no slow. A kill by a shell brings the next one: each takes MORTAR.aim + MORTAR.lead s to come, so a chain
+  // runs a link at a time. Seen and heard smaller than the ultimate's (CL.mortarIn / CL.mortarHit, mirrored in co-op: fxsync.js)
+  const MORTAR = (CL.MORTAR = { k: 0.25, r: 3, reach: 10, aim: 0.35, lead: 0.65, maxLead: 2, knock: 5, size: 0.6 });
+  const shells = (CL.shells = []);
+  CL.mortarDmg = function () {
+    const d = G.SKILL_BY_ID.ult_barrage; if (!d || !d.p) return 0;
+    const u = G.player.skills && G.player.skills[0];
+    return d.p.dmg * MORTAR.k * (u && u.id === 'ult_barrage' && G.abilities.ultPower ? G.abilities.ultPower(u) : 1);
+  };
+  const live = (o) => !!o && o.alive && !o.dying && !o.ally && o.hp > 0;
+  function nearFoe(at, not) {
+    let best = null, bd = MORTAR.reach * MORTAR.reach;
+    for (const o of G.enemies.inRadius(at, MORTAR.reach)) {
+      if (o === not || !live(o)) continue;
+      const d = o.pos.distanceToSquared(at);
+      if (d < bd) { bd = d; best = o; }
+    }
+    return best;
+  }
+  function mortarCall(e) {
+    const at = e.pos.clone(), tgt = nearFoe(at, e);
+    if (!tgt) return;
+    shells.push({ at, tgt, p0: tgt.pos.clone(), t: 0, area: G.game.area, pt: null, led: true });
+  }
+  const UP = new THREE.Vector3(0, 1, 0);
+  const ceilAbove = (p) => { const wh = G.world.raycast(new THREE.Vector3(p.x, p.y + 0.3, p.z), UP, 60); return wh ? wh.point.y : null; };
+  const mortarR = () => MORTAR.r * (1 + (G.player.stats.explosionRadius || 0));
+  // the shell coming in at pt: its warning ring, its shadow, the shell itself over its last moments, its whistle (all of the ultimate's, smaller)
+  CL.mortarIn = function (pt) {
+    G.vfx.shellIn(pt, mortarR(), MORTAR.lead, ceilAbove(pt), MORTAR.size);
+    if (G.sfx.shellWhistle) G.sfx.shellWhistle(pt.clone(), MORTAR.lead, 0.4);
+  };
+  // the shell landing at pt: the blast (combat.js explode, small, the screen barely shaken), the earth it throws up (fewer clods)
+  CL.mortarHit = function (pt) {
+    const at = pt.clone(); at.y += 0.3;
+    G.combat.explode(at, MORTAR.r, CL.mortarDmg(), { src: 'explosion', ult: true, small: true, shake: 0.1, color: 0xff8a40, knock: MORTAR.knock, mortar: true, noSkOn: true });
+    G.vfx.shellBlast(pt, mortarR(), true);
+  };
+  function mortarTick(dt) {
+    for (let i = shells.length - 1; i >= 0; i--) {
+      const q = shells[i];
+      if (q.area !== G.game.area || !G.world) { shells.splice(i, 1); continue; }
+      q.t += dt;
+      if (q.pt) { if (q.t >= MORTAR.lead) { shells.splice(i, 1); CL.mortarHit(q.pt); } continue; }
+      if (q.t < MORTAR.aim) continue;
+      // its mark: the foe as it will be when the shell lands (led by the way it went since the kill); gone already: the next nearest, unled
+      let tg = q.tgt, lx = 0, lz = 0;
+      if (!live(tg)) { tg = nearFoe(q.at, null); q.led = false; }
+      if (!tg) { shells.splice(i, 1); continue; }
+      if (q.led) {
+        lx = (tg.pos.x - q.p0.x) / q.t * MORTAR.lead; lz = (tg.pos.z - q.p0.z) / q.t * MORTAR.lead;
+        const l = Math.hypot(lx, lz); if (l > MORTAR.maxLead) { lx *= MORTAR.maxLead / l; lz *= MORTAR.maxLead / l; }
+      }
+      const pt = tg.pos.clone();
+      const fl = G.world.floorBelow(pt.x + lx, tg.pos.y + 1.5, pt.z + lz);
+      if (fl > -50 && Math.abs(fl - tg.pos.y) < 2.5) { pt.x += lx; pt.z += lz; pt.y = fl; }
+      else { const f0 = G.world.floorBelow(pt.x, tg.pos.y + 1.5, pt.z); if (f0 > -50 && Math.abs(f0 - tg.pos.y) < 2.5) pt.y = f0; } // (a flyer: the floor under it, or where it is)
+      q.pt = pt; q.t = 0;
+      CL.mortarIn(pt);
+    }
+  }
+  // a kill by the player (C.killEnemy): 血の昂り, 迫撃
   CL.onKill = function (e, info) {
     const P = G.player; if (!P || !e || (info && (info.enemy || info.remote !== undefined))) return;
+    if (CL.has('soldier_2a') && !(info && info.src === 'clear')) mortarCall(e);
     if (CL.has('assault_1b') && !P.dead) {
       const hp0 = P.hp; G.combat.heal(5, true); const healed = Math.round(P.hp - hp0);
       S().rushT = now() + 5;
@@ -353,6 +444,8 @@
     const P = G.player; if (!P) return;
     slashTick(dt);
     tackle();
+    if (shells.length) mortarTick(dt);
+    qsTick();
     if (CL.has('heavy_2a')) {
       const s = SH(), mx = CL.shMax();
       if (CL.shieldRaised()) s.shUpT = now();

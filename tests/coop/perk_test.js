@@ -1,6 +1,7 @@
 'use strict';
 // 秘伝 in co-op: when a guardian falls each player's own 秘伝の書 falls (the other's seen, not taken); each picks theirs up and chooses on
 // their own screen (their own class's pair; nobody waits for anyone), a player with a perk still owed (joined later) gets a scroll once the area is clear, and 飛燕's crescent / 一閃's beam show on the other screen.
+// A guest 兵士 with 迫撃: its kill (the host's word) brings its shell down on the next foe, a chain of them, seen on the host's screen, the damage the guest's.
 //   node tests/coop/perk_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
@@ -75,6 +76,30 @@ const PORT = +process.env.COOP_PORT || 9711;
     await g.eval("(() => { const P = G.player, f = P.forward(); f.y = 0; f.normalize(); const a = P.pos.clone(); a.y += 1.15; G.vfx.skySlash(a, f, 12, 32, 0xbfe4ff, 0, 0.3); G.vfx.focusBeam(a, a.clone().addScaledVector(f, 30), 0x6ab8ff); return 1; })()");
     let n1 = n0; for (let i = 0; i < 12 && n1 < n0 + 2; i++) { await sleep(150); n1 = await h.eval('G.vfx.liveCount()'); }
     check(n1 >= n0 + 2, `飛燕's crescent and 一閃's beam made on the guest show on the host's screen (${n0} -> ${n1})`);
+    // ---- 迫撃 on a guest 兵士: the guest kills a foe (the host says so), its shell falls on the next and kills it, the next one's falls on the
+    // last; the host's foes take it and the host sees the shells; the damage is the guest's (its 与ダメ, not the host's)
+    await g.eval("(() => { const P = G.player; G.ui.clearScreen(); G.game.state = 'playing'; P.cls = 'soldier'; G.game.run.cls = 'soldier'; P._cs = null; P.perks = ['soldier_2a']; P.recalc(); P.stats.critChance = 0; P.stats.elemChance = 0; return 1; })()");
+    await h.eval(`(() => {
+      const GM = G.game; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1, freeze: true };
+      for (const e of G.enemies.list) if (e.alive && !e.custom) { e.alive = false; e.remove(); e.removed = true; }
+      const P = G.player, f = P.forward(); f.y = 0; f.normalize(); const sx = -f.z, sz = f.x;
+      window.__M = [0, 1, 2].map((i) => { const e = GM.spawnEnemy({ def: G.ENEMY_BY_ID.skeleton_normal, at: { x: P.pos.x + f.x * 6 + sx * i * 6, y: P.pos.y, z: P.pos.z + f.z * 6 + sz * i * 6 } });
+        e.maxHp = e.hp = i < 2 ? 5 : 1e5; e.shield = e.maxShield = 0; e.elite = false; e.mut = null; e.dmgMul = null; e.defDown = null; e.def = Object.assign({}, e.def, { frontArmor: 0 }); return e; });
+      return 1; })()`);
+    await h.until('window.__M.every((e) => e._nid > 0)', 5000);
+    const mids = await h.eval('JSON.stringify(window.__M.map((e) => e._nid))').then(JSON.parse);
+    await g.until(`[${mids}].every((id) => G.enemies.list.some((x) => x._nid === id && x.alive))`, 8000);
+    const hd0 = await h.eval('G.game.run.dmgDealt || 0'), gd0 = await g.eval('G.game.run.dmgDealt || 0'), vn0 = await h.eval('G.vfx.liveCount()');
+    let ins = 0, maxV = vn0;
+    await g.eval(`(() => { const C = G.Classes; window.__mi = 0; const f0 = C.mortarIn; C.mortarIn = function () { window.__mi++; return f0.apply(this, arguments); }; G.combat.damageEnemy(G.enemies.list.find((x) => x._nid === ${mids[0]}), 50, { src: 'bullet' }); return 1; })()`);
+    for (let i = 0; i < 40; i++) { await sleep(150); maxV = Math.max(maxV, await h.eval('G.vfx.liveCount()')); if (await h.eval('window.__M[2].hp < window.__M[2].maxHp')) break; }
+    await sleep(600);
+    const mr = await h.eval('JSON.stringify({ d: window.__M.map((e) => e.alive), lost: Math.round(window.__M[2].maxHp - window.__M[2].hp) })').then(JSON.parse);
+    ins = await g.eval('window.__mi');
+    const hd1 = await h.eval('G.game.run.dmgDealt || 0'), gd1 = await g.eval('G.game.run.dmgDealt || 0');
+    check(mr.d.join() === 'false,false,true' && mr.lost > 0 && ins === 2, `a guest 兵士's 迫撃: its kill brings a shell on the next foe, that kill the next (${ins} shells; alive: ${mr.d}; the last lost ${mr.lost})`);
+    check(maxV > vn0 && hd1 - hd0 === 0 && gd1 - gd0 >= mr.lost, `...its shells seen on the host's screen (${vn0} -> ${maxV} effects), the damage the guest's (guest +${Math.round(gd1 - gd0)}, host +${Math.round(hd1 - hd0)})`);
+    await h.eval('G.game.dev = { god: true, speed: 1 }; for (const e of window.__M) if (e.alive) { e.alive = false; e.remove(); e.removed = true; } 1');
     const errs = h.errs.concat(g.errs);
     check(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | ').slice(0, 400));
   } catch (e) { console.error(e); fails.push(String(e)); }

@@ -1714,7 +1714,7 @@
 
   // ---------------- a shell coming in at pt: the warning ring (its blast's r), its shadow drawn in small and dark as it comes, and over
   // its last moments the shell itself falling from high above, a little off the vertical - or from the ceiling right above it
-  // (ceilY), which bursts and drops stones and dust as it comes through. lead: s until it lands
+  // (ceilY), which bursts and drops stones and dust as it comes through. lead: s until it lands; size: the shell's (1: the ultimate's)
   let SHT = null, SHG = null, SHM = null, SHP = null;
   const shadowTex = () => SHT || (SHT = G.Tex.canvasTex(64, (g, s) => { const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.7)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, s, s); }));
   function shellParts() {
@@ -1725,7 +1725,7 @@
     SHM = new THREE.MeshStandardMaterial({ color: 0x3c3e34, roughness: 0.55, metalness: 0.6 });
     SHP = new THREE.PlaneGeometry(1, 1); SHP.rotateX(-Math.PI / 2);
   }
-  VX.shellIn = function (pt, r, lead, ceilY) {
+  VX.shellIn = function (pt, r, lead, ceilY, size) {
     shellParts();
     G.fx.telegraph(V(pt.x, pt.y + 0.02, pt.z), r, lead, 0xb4461c);
     const sm = new THREE.MeshBasicMaterial({ map: shadowTex(), color: 0x000000, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false });
@@ -1734,6 +1734,7 @@
     const top = roof ? V(pt.x, ceilY - 0.05, pt.z) : V(pt.x + rnd(-9, 9), pt.y + 85, pt.z + rnd(-9, 9));
     const dir = pt.clone().sub(top).normalize(), sp = top.distanceTo(pt) / FALL;
     const shell = put(new THREE.Mesh(SHG, SHM)); shell.visible = false; shell.quaternion.setFromUnitVectors(V(0, 1, 0), dir.clone().negate()); shell.frustumCulled = false;
+    const sz = size > 0 ? size : 1; if (sz !== 1) shell.scale.setScalar(sz);
     let t = 0, broke = false;
     live.push({
       update(dt) {
@@ -1744,8 +1745,8 @@
         if (u >= 0) {
           shell.visible = true; shell.position.lerpVectors(top, pt, Math.min(1, u));
           const q = shell.position;
-          G.fx.streak.spawn(q.x, q.y, q.z, dir.x * sp, dir.y * sp, dir.z * sp, 0.045, 0.035, 0.55, 0.5, 0.44, 0, 0, 0.022);
-          if (Math.random() < 0.7) G.fx.norm.spawn(q.x, q.y, q.z, rnd(-0.3, 0.3), rnd(0, 0.4), rnd(-0.3, 0.3), rnd(0.5, 0.9), 0.1, 0.6, 0.42, 0.4, 0.38, 0.3, -0.1, 1.5);
+          G.fx.streak.spawn(q.x, q.y, q.z, dir.x * sp, dir.y * sp, dir.z * sp, 0.045 * sz, 0.035, 0.55, 0.5, 0.44, 0, 0, 0.022 * sz);
+          if (Math.random() < 0.7 * sz) G.fx.norm.spawn(q.x, q.y, q.z, rnd(-0.3, 0.3), rnd(0, 0.4), rnd(-0.3, 0.3), rnd(0.5, 0.9), 0.1, 0.6, 0.42, 0.4, 0.38, 0.3, -0.1, 1.5);
           if (roof && !broke) { broke = true; ceilBreak(top); }
         }
         return t < lead;
@@ -1774,13 +1775,14 @@
     });
   };
   // the shell landing at pt (the blast itself, its ball and its ring, is combat.js explode's): a column of earth thrown straight up and
-  // falling back, clods and stones flung out on their arcs, a skirt of dust rolling out low, and the ground cracked under it
-  VX.shellBlast = function (pt, r) {
-    const x = pt.x, y = pt.y, z = pt.z, s = r / 4, ss = Math.sqrt(s);
-    for (let i = 0; i < 34; i++) { const a = Math.random() * 6.283, sp = rnd(0, 1.6) * s; G.fx.norm.spawn(x + Math.cos(a) * 0.3 * s, y + 0.2, z + Math.sin(a) * 0.3 * s, Math.cos(a) * sp, rnd(6, 15) * ss, Math.sin(a) * sp, rnd(1.2, 2.2), 0.5 * s, rnd(1.8, 3.0) * s, 0.3, 0.25, 0.19, 0.8, 7, 1.6); }
-    for (let i = 0; i < 28; i++) { const a = Math.random() * 6.283, sp = rnd(2, 7) * s; G.fx.drops.spawn(x, y + 0.3, z, Math.cos(a) * sp, rnd(5, 13) * ss, Math.sin(a) * sp, rnd(0.8, 1.5), rnd(0.02, 0.045), 0.17, 0.14, 0.1, 14, 0.2, 0.02); }
-    const W = G.world; if (W && W.mats) G.fx.debris(V(x, y + 0.4, z), W.mats.rock || W.mats.floor, 9, 0.22 * s, 9);
-    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283 + rnd(0, 0.3), v = rnd(4, 8) * s; G.fx.norm.spawn(x, y + 0.25, z, Math.cos(a) * v, rnd(0.2, 0.8), Math.sin(a) * v, rnd(1.6, 2.6), 0.6 * s, rnd(2.2, 3.4) * s, 0.42, 0.38, 0.32, 0.42, -0.1, 2.2); }
+  // falling back, clods and stones flung out on their arcs, a skirt of dust rolling out low, and the ground cracked under it.
+  // lite: half of each (迫撃's small shells, one a kill: many of them together do not bury the screen)
+  VX.shellBlast = function (pt, r, lite) {
+    const x = pt.x, y = pt.y, z = pt.z, s = r / 4, ss = Math.sqrt(s), h = lite ? 0.5 : 1;
+    for (let i = 0; i < 34 * h; i++) { const a = Math.random() * 6.283, sp = rnd(0, 1.6) * s; G.fx.norm.spawn(x + Math.cos(a) * 0.3 * s, y + 0.2, z + Math.sin(a) * 0.3 * s, Math.cos(a) * sp, rnd(6, 15) * ss, Math.sin(a) * sp, rnd(1.2, 2.2), 0.5 * s, rnd(1.8, 3.0) * s, 0.3, 0.25, 0.19, 0.8, 7, 1.6); }
+    for (let i = 0; i < 28 * h; i++) { const a = Math.random() * 6.283, sp = rnd(2, 7) * s; G.fx.drops.spawn(x, y + 0.3, z, Math.cos(a) * sp, rnd(5, 13) * ss, Math.sin(a) * sp, rnd(0.8, 1.5), rnd(0.02, 0.045), 0.17, 0.14, 0.1, 14, 0.2, 0.02); }
+    const W = G.world; if (W && W.mats) G.fx.debris(V(x, y + 0.4, z), W.mats.rock || W.mats.floor, lite ? 4 : 9, 0.22 * s, 9);
+    for (let i = 0; i < 18 * h; i++) { const a = i / (18 * h) * 6.283 + rnd(0, 0.3), v = rnd(4, 8) * s; G.fx.norm.spawn(x, y + 0.25, z, Math.cos(a) * v, rnd(0.2, 0.8), Math.sin(a) * v, rnd(1.6, 2.6), 0.6 * s, rnd(2.2, 3.4) * s, 0.42, 0.38, 0.32, 0.42, -0.1, 2.2); }
     G.fx.decal(V(x, y + 0.02, z), V(0, 1, 0), 'crack', r * 1.1, true);
   };
 

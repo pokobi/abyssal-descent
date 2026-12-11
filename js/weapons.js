@@ -1108,7 +1108,10 @@
     const w = P.weapon;
     if (!w && !P.meleeMode) P.meleeMode = true; // no gun at all: the melee weapon (or bare fists) it is
     if (P.meleeMode) { if (model) model.group.visible = false; W.melee.equip(immediate); return; }
-    if (model) vmRoot.remove(model.group);
+    // (早替え of the 兵士: the gun in the hands is swept away as the next comes up - W.flingTick - and the next comes up its own way: W.animate)
+    const quick = !immediate && !!(G.Classes && G.Classes.quickDraw && G.Classes.quickDraw());
+    if (model) { if (quick && model.group.visible && vmRoot.visible) W.flingOut(model.group); else vmRoot.remove(model.group); }
+    W.qsDraw = quick;
     model = buildGun(w.def, w.atts, true);
     vmRoot.add(model.group);
     if (G.sfx.gunPrep) G.sfx.gunPrep(); // (the shots of the guns now in hand made ahead, in spare time: audio.js)
@@ -1125,16 +1128,42 @@
     if (W.spinLoop) { W.spinLoop.stop(); W.spinLoop = null; }
     G.ui.refreshWeapon();
   };
+  // a change of weapon made (from: the gun that was in the hands, or 'm' the melee weapon): the class's 早替え (classes.js CL.onSwap)
+  const swapped = (from) => { if (G.Classes && G.Classes.onSwap) G.Classes.onSwap(from); };
+  W.swapped = swapped;
   W.switchTo = function (i) {
     if (G.player && G.player.duelLock) return; // a duel (duel.js) keeps the melee weapon in hand
-    if (P.meleeMode && P.weapons[i]) { P.beginHands('switch'); P.meleeMode = false; if (W.melee) W.melee.show(false); if (i === P.wIdx) { G.sfx.mech('switch'); W.equip(false); return; } }
+    const wasM = !!P.meleeMode;
+    if (P.meleeMode && P.weapons[i]) { P.beginHands('switch'); P.meleeMode = false; if (W.melee) W.melee.show(false); if (i === P.wIdx) { G.sfx.mech('switch'); W.equip(false); swapped('m'); return; } }
     if (i === P.wIdx || !P.weapons[i]) return;
     P.beginHands('switch');   // (a reload, an item, a throwable, a search ... are put down: player.js stopActions)
     const old = P.weapon; if (old) { W.interruptReload(old); old.charge = 0; old.spin = 0; old.burstQ = 0; }
     P.wIdx = i;
     G.sfx.mech('switch');
     W.equip(false);
+    swapped(wasM ? 'm' : old);
   };
+  // ---- 早替え's motion: the gun that was in the hands thrown down and out to the right, rolling over, as the next is drawn (FLING s).
+  // Its own group is moved on from where it was (the next gun is a new one); a gun put away for the melee weapon is the one gun model,
+  // shown again for the throw and hidden at its end
+  const FLING = 0.15, flung = [];
+  W.flingOut = function (g) {
+    if (!g || flung.some((f) => f.g === g)) return;
+    g.visible = true;
+    flung.push({ g, t: 0, p: g.position.clone(), r: g.rotation.clone() });
+  };
+  W.flingTick = function (dt) {
+    for (let i = flung.length - 1; i >= 0; i--) {
+      const f = flung[i]; f.t += dt;
+      const u = Math.min(1, f.t / FLING), e = u * u;
+      f.g.position.set(f.p.x + 0.17 * e, f.p.y - 0.3 * e, f.p.z + 0.05 * e);
+      f.g.rotation.set(f.r.x - 0.55 * e, f.r.y + 0.35 * e, f.r.z - 1.5 * e);
+      if (u < 1) continue;
+      flung.splice(i, 1);
+      if (model && f.g === model.group) { f.g.visible = !P.meleeMode; f.g.position.copy(f.p); f.g.rotation.copy(f.r); } else vmRoot.remove(f.g);
+    }
+  };
+  W.flinging = () => flung.length;
   W.adsZoom = function () { const s = W.curStats; if (!s) return 1; return 1 + (s.zoom - 1) * W.adsT; };
   W.reloadBlocksSprint = function () { const w = P.weapon; return !!(w && w.reloading && !P.has('m_sprintreload')); };
 
@@ -1324,6 +1353,7 @@
     if (G.CastAnim) G.CastAnim.update(dt);   // (a skill's motion of the arms: castanim.js)
     W.traitTick(dt); if (W.spearTick) W.spearTick(dt);
     W.heatTick(dt); // (無尽's heat: every one carried, in hand or not)
+    if (flung.length) W.flingTick(dt); // (早替え: the gun thrown aside)
     W.glGiftTick(dt); // (a grenade launcher's throwables, the first time it is yours)
     if (W.dirty) { W.ver++; W.dirty = false; }
     const w = P.weapon;
@@ -1986,7 +2016,15 @@
     }
     if (model.barrels) model.barrels.rotation.z = anim.spinA;
     // switch
-    if (W.switchT > 0) { const k = Math.min(1, W.switchT / (W.switchMax || 0.35)); p.y -= 0.25 * k; rx -= 0.6 * k; }
+    if (W.switchT > 0) {
+      const k = Math.min(1, W.switchT / (W.switchMax || 0.35));
+      if (W.qsDraw) {
+        // 早替え: while the last is thrown aside the next is still low; then whipped up from the lower left, rolled on its side and turning
+        // upright as it comes, fast at first and easing in; at the end its muzzle tips up a touch and settles
+        const v = Math.max(0, Math.min(1, (1 - k - 0.22) / 0.78)), off = Math.pow(1 - v, 3), tip = Math.sin(Math.max(0, Math.min(1, (v - 0.55) / 0.45)) * Math.PI);
+        p.x -= 0.12 * off; p.y -= 0.32 * off; p.z += 0.04 * off; rx -= 0.8 * off + -0.06 * tip; ry += 0.25 * off; rz += 1.25 * off - 0.05 * tip;
+      } else { p.y -= 0.25 * k; rx -= 0.6 * k; }
+    } else W.qsDraw = false; // (a gun raised again after an item or a throw comes up the plain way)
     // melee
     if (anim.melee > 0) { const k = Math.sin((1 - anim.melee / 0.42) * Math.PI); p.z -= 0.12 * k; p.x -= 0.08 * k; ry += 0.5 * k; rz -= 0.4 * k; }
     // item in use: weapon dips out of the way

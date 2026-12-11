@@ -2183,6 +2183,9 @@ html.m .pb-parts { gap: 4px; } html.m .pb-mh { display: none; } html.m .pb-p { m
 /* the class's own effect on the HUD (classes.js / UI.clsHud) */
 #cls-ind { display: none; margin-bottom: 6px; padding: 3px 10px; width: max-content; font-size: 13px; font-weight: 800; color: #ffe2a0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 #cls-ind.on { display: block; }
+/* 早替え (兵士): a gun put away filled - its slot lights up a moment (UI.qsFill) */
+.wslot.qsfill { animation: qsfill 0.7s ease-out; }
+@keyframes qsfill { 0% { color: #fff6d0; border-color: #ffe27a; box-shadow: 0 0 10px rgba(255,226,122,0.75); } 100% { box-shadow: 0 0 0 rgba(255,226,122,0); } }
 #hp-wrap.iron { border-color: #d89a62; box-shadow: 0 0 0 1px #d89a62, 0 0 14px rgba(192,138,90,0.6); }
 #focus-bar { position: absolute; left: calc(50% - 26px); top: calc(50% + 26px); width: 52px; height: 4px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.35); border-radius: 3px; overflow: hidden; display: none; }
 #focus-bar.on { display: block; }

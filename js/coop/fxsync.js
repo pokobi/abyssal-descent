@@ -60,6 +60,10 @@
         try { return f.apply(VX, arguments); } finally { K._vxDepth--; }
       };
     }
+    // 迫撃 of the 兵士 (classes.js): its shell coming in and landing are the player's own, seen on the other screens as the ultimate's are
+    // (the blast's damage is worked out where it was called, as a grenade's is)
+    const CLs = G.Classes;
+    for (const fn of ['mortarIn', 'mortarHit']) { const f = CLs && CLs[fn]; if (f && !f._own) { CLs[fn] = withOwn(f); CLs[fn]._own = true; } }
     // a held beam (a guardian's sweeping laser): its position goes out 20 times a second and the other screens hold their own copy
     const vray = VX.ray, rays = new Map(); let rid = 0;
     VX.ray = function (col, c2, al) {

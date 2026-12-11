@@ -1988,7 +1988,7 @@
     const out = [];
     const r = rnd || Math.random;
     for (let i = 0; i < n && pool.length; i++) {
-      const rar = U.weighted(G.RARITY_ORDER.filter((k) => pool.some((b) => b.rarity === k)), (k) => G.rarityWeight(k, GM.area, luck) * (boost && G.RARITY[k].tier < 2 ? 0.25 : 1) * (G.Classes ? G.Classes.rarW(k) : 1), r); // (掘り出し物 of the 兵士: rare and better x2)
+      const rar = U.weighted(G.RARITY_ORDER.filter((k) => pool.some((b) => b.rarity === k)), (k) => G.rarityWeight(k, GM.area, luck) * (boost && G.RARITY[k].tier < 2 ? 0.25 : 1), r);
       const cands = pool.filter((b) => b.rarity === rar && !out.includes(b));
       if (!cands.length) continue;
       // prefer mechanics over plain stats a bit

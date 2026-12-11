@@ -263,7 +263,8 @@
     // (the slots are put in place, UI.put: a slot pressed with the pointer let out - freeptr.js - stays the same node)
     let sh = '';
     // (a slot with a key of its own - the first three, weapon 1 / 2 / the melee weapon - carries its number in data-w; the key shown is the one bound to it now)
-    const slot = (n, html, active) => { sh += n ? `<div class="wslot${active ? ' active' : ''}" data-w="${n}"><b>${G.input.tagName('w' + n)}</b>${html}</div>` : `<div class="wslot${active ? ' active' : ''}"><b>⇕</b>${html}</div>`; };
+    // (a gun's slot carries its place among the guns carried in data-g: UI.qsFill)
+    const slot = (n, html, active, g) => { const dg = g >= 0 ? ` data-g="${g}"` : ''; sh += n ? `<div class="wslot${active ? ' active' : ''}" data-w="${n}"${dg}><b>${G.input.tagName('w' + n)}</b>${html}</div>` : `<div class="wslot${active ? ' active' : ''}"${dg}><b>⇕</b>${html}</div>`; };
     // slots in key order (hold a number key to rearrange); free gun slots are listed last
     const o = G.weapons.order();
     const empty = '<span style="opacity:.5">空き</span>';
@@ -271,10 +272,16 @@
     o.forEach((t, i) => {
       if (!t) { if (free > 0) { free--; slot(i < 3 ? i + 1 : 0, empty, false); } return; }
       const lab = t === 'm' ? (md ? md.icon + ' ' + U.esc(md.name) + G.Elem.badge(P.melee, 'in') : '') : t.def.icon + ' ' + U.esc(t.def.name) + G.Elem.badge(t, 'in');
-      slot(i < 3 ? i + 1 : 0, lab, t === 'm' ? P.meleeMode : !P.meleeMode && t === P.weapon);
+      slot(i < 3 ? i + 1 : 0, lab, t === 'm' ? P.meleeMode : !P.meleeMode && t === P.weapon, t === 'm' ? -1 : P.weapons.indexOf(t));
     });
     for (; free > 0; free--) slot(0, empty, false);
     UI.put(UI.el.wSlots, sh);
+  };
+  // 早替え (兵士, classes.js): a gun put away has just been filled - its slot in the list lights up a moment
+  UI.qsFill = function (w) {
+    const i = P.weapons.indexOf(w), box = UI.el.wSlots; if (i < 0 || !box) return;
+    const el = box.querySelector(`.wslot[data-g="${i}"]`); if (!el) return;
+    el.classList.remove('qsfill'); void el.offsetWidth; el.classList.add('qsfill');
   };
   // tile icons: only touch the DOM when the icon really changes (the icon layer swaps characters for drawings)
   UI.setIc = (el, v) => { const ic = el.querySelector('.ic'); v = String(v); if (ic._v !== v) { ic._v = v; ic.textContent = v; } };
@@ -472,6 +479,7 @@
     if (CL.rushLeft() > 0) txt += (txt ? '　' : '') + `🩸 血の昂り 移動+25% ${CL.rushLeft().toFixed(1)}秒`;
     if (UI._rushEl) sStyle(UI._rushEl, 'opacity', (CL.rushLeft() / 5 * 0.4).toFixed(2)); // (the red edge fades with the speed)
     if (CL.rxStacks() > 0) txt += (txt ? '　' : '') + `🔥 昂る理 ×${CL.rxStacks()}`;
+    if (CL.qsLeft && CL.qsLeft() > 0) txt += (txt ? '　' : '') + `🔀 早替え 与ダメ+20% ${CL.qsLeft().toFixed(1)}秒`;
     sText(el, txt); el.classList.toggle('on', !!txt);
     // 携行防盾 (重装兵): its strength as an upright gauge beside the crosshair while the sights are up, a blue rim round the screen
     let sg = UI._shEl;

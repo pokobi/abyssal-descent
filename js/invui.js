@@ -1350,7 +1350,7 @@
       else if (f.as) { if (f.as.w !== w && GM.moveAtt(it.id, f.as.w, w)) G.sfx.mech('magIn'); }
       else if (isMine(f.from)) { equipAtt(it, w); return; }
       else {
-        IV.remove(f.from, it); const left = IV.stow(P, it);
+        IV.remove(f.from, it); const was = IV.noAuto; IV.noAuto = true; let left; try { left = IV.stow(P, it); } finally { IV.noAuto = was; }
         if (left > 0) { it.n = left; IV.put(f.from, it); G.sfx.ui('deny'); G.ui.toastSmall('🎒 インベントリに空きがない'); } else equipAtt(it, w);
       }
       render(); return;

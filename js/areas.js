@@ -750,6 +750,7 @@
   };
   AR.gunCmpCard = (d) => gunCmpCard(d);
   AR.meleeCmpCard = (d) => meleeCmpCard(d);
+  AR.alchItems = () => alchAllItems(); // (the materials the hall offers, for the tests)
   const meleeCmpCard = (d) => {
     const W = G.weapons, s = W.meleeView({ id: d.id, def: d, atts: {} }), c = P.melee ? W.meleeView(P.melee) : null, R0 = (v) => Math.round(v);
     return `<span class="cd-line cd-dim">🗡️ 近接武器（${U.esc(d.cat || '')}）</span>` + cmpLine('ダメージ', s.dmg, c && c.dmg, R0) + cmpLine('間隔', s.swing, c && c.swing, (v) => v.toFixed(2) + '秒', true)
@@ -795,14 +796,14 @@
         sub: gun ? `銃（${d.cat}）` : '近接武器', d, it, gun,
         consume: () => {
           G.Inv.remove(P.bag, it);
-          for (const a of Object.values((gun && it.gun && it.gun.atts) || {})) if (G.ATT_BY_ID[a]) G.Inv.give(P, 'att', a, 1); // its attachments come off into the bag first
+          for (const a of Object.values((it.gun && it.gun.atts) || {})) if (G.ATT_BY_ID[a]) GM.attOff(a); // its attachments (a melee weapon's 属性コア) come off into the bag first
         } });
     }
     if (P.melee && P.melee.id !== (G.BARE_MELEE || 'fists')) {
       const d = P.melee.def;
       out.push({ uid: 'wep:melee', cat: 'weapon', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: d.name, badge: '装備中',
         sub: '近接武器', d, w: P.melee, gun: false,
-        consume: () => { P.melee = G.weapons.makeMelee(G.BARE_MELEE || 'fists'); } });
+        consume: () => { const c = P.melee.atts && P.melee.atts.core; P.melee = G.weapons.makeMelee(G.BARE_MELEE || 'fists'); if (c && G.ATT_BY_ID[c]) GM.attOff(c); } });
     }
     for (const pw of G.weapons.gunsInOrder()) for (const sl in pw.atts) {
       const id = pw.atts[sl], d = G.ATT_BY_ID[id];

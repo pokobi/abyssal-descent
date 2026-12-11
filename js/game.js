@@ -970,7 +970,12 @@
     setTimeout(() => { if (G.Flask) G.ui.itemCard(G.Flask.card(), `[${G.K('flask')} で飲む]`, { noBanner: true }); G.ui.itemCard(G.ITEM_BY_ID.g_frag, `[${G.K('grenade')} で構え→クリックで投擲]`, { noBanner: true }); G.ui.toastSmall(`💡 ${G.K('status')}：インベントリ・装備・ステータス`); }, 3200);
   };
   // ---------------- attachments: stash & moving between weapons ----------------
-  GM.stashAtts = function (w) { if (!w) return; for (const sl in w.atts) if (w.atts[sl]) P.attStash.push(w.atts[sl]); w.atts = {}; w.ver++; };
+  // A part taken off a weapon (by hand, a weapon traded in or given up): into the bag as it is, never fitted onto another weapon by
+  // itself (IV.autoAtt is for parts picked up); at your feet when the bag is full (IV.give says so). true when it went into the bag
+  GM.attOff = function (id) { const was = G.Inv.noAuto; G.Inv.noAuto = true; try { return G.Inv.give(P, 'att', id, 1); } finally { G.Inv.noAuto = was; } };
+  // the same with a toast when it went into the bag (at your feet IV.give tells)
+  GM.attOffNote = function (id, delay) { const a = G.ATT_BY_ID[id]; if (!a || !GM.attOff(id)) return false; setTimeout(() => G.ui.toastSmall(`🗃️ 外した ${a.icon} ${a.name} はインベントリへ`), delay || 0); return true; };
+  GM.stashAtts = function (w) { if (!w) return; const ids = Object.values(w.atts).filter(Boolean); w.atts = {}; w.ver++; for (const id of ids) GM.attOff(id); };
   // move attachment `id` from `from` (weapon or 'stash') to `to` (weapon or 'stash')
   GM.moveAtt = function (id, from, to) {
     // moving parts around by hand must never trigger the "auto equip on pickup" of the parts it sets down
@@ -2725,7 +2730,7 @@
       }
       // (off the rack: the right hand reaches for it and takes it; the weapon comes into your hands when the move is done - arsenal.js)
       const fin = (eq) => { if (rack) G.Arsenal.rackTake(o.kind, ob, o.mesh, eq); else eq(); };
-      if (o.kind === 'melee') { G.Pawn.tradeIn(P.melee, true); P.melee = G.weapons.makeMelee(ob.id); done(); fin(() => { if (P.meleeMode) G.weapons.melee.equip(false); else G.weapons.setMelee(); }); return; }
+      if (o.kind === 'melee') { const oldCore = P.melee && P.melee.atts && P.melee.atts.core; if (oldCore) { delete P.melee.atts.core; P.melee.ver++; GM.attOffNote(oldCore, 400); } G.Pawn.tradeIn(P.melee, true); P.melee = G.weapons.makeMelee(ob.id); done(); fin(() => { if (P.meleeMode) G.weapons.melee.equip(false); else G.weapons.setMelee(); }); return; }
       if (o.kind === 'item') { if (!P.canAddItem(ob.id)) return deny('インベントリがいっぱい'); P.addItem(ob.id, 1); return done(); }
       if (o.kind === 'weapon') {
         const mkW = () => { const nw = G.weapons.make(ob.id); nw.ver++; nw.mag = G.weapons.stats(nw).mag; return nw; };
@@ -2748,7 +2753,7 @@
       if (o.kind === 'attachment') {
         const ok = G.weapons.gunsInOrder().concat(ob.slot === 'core' && P.melee ? [P.melee] : []).map((pw) => [pw, P.weapons.indexOf(pw)]).filter(([pw]) => G.attOk(ob, pw)); // (a 属性コア fits the melee weapon too)
         if (!ok.length) { P.attStash.push(ob.id); done(); G.ui.toastSmall('🔩 インベントリへ入れた'); return; }
-        const apply = (pw) => { const prev = pw.atts[ob.slot]; if (prev && prev !== ob.id) { P.attStash.push(prev); setTimeout(() => G.ui.toastSmall(`🗃️ 外した ${G.ATT_BY_ID[prev].icon} ${G.ATT_BY_ID[prev].name} はインベントリへ`), 400); } pw.atts[ob.slot] = ob.id; pw.ver++; G.weapons.dirty = true; if (pw === P.weapon) G.weapons.equip(true); if (pw === P.melee) G.weapons.melee.rebuild(); done(); };
+        const apply = (pw) => { const prev = pw.atts[ob.slot]; if (prev === ob.id) { GM.attOff(ob.id); done(); setTimeout(() => G.ui.toastSmall('🔩 インベントリへ入れた'), 400); return; } pw.atts[ob.slot] = ob.id; if (prev) GM.attOffNote(prev, 400); pw.ver++; G.weapons.dirty = true; if (pw === P.weapon) G.weapons.equip(true); if (pw === P.melee) G.weapons.melee.rebuild(); done(); };
         if (ok.length === 1) return apply(ok[0][0]);
         return modal('装着する武器を選択', `${ob.icon} <b>${ob.name}</b>（${G.ATT_SLOTS[ob.slot].name}）`, ok.map(([pw]) => ({ icon: pw.def.icon, label: G.weapons.keyLabel(pw) + pw.def.name, sub: pw.atts[ob.slot] ? '交換: ' + G.ATT_BY_ID[pw.atts[ob.slot]].name + '・外したアタッチメントはインベントリへ' : '空き枠', onPick: () => apply(pw) })));
       }

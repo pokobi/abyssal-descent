@@ -58,6 +58,7 @@ const T = {
   roadshop: ['tests/roadshop_test.js'], coop_roadshop: ['tests/coop/roadshop_test.js'],
   survive: ['tests/survive_test.js'], coop_survive: ['tests/coop/survive_coop_test.js'], coop_ritual_sync: ['tests/coop/ritual_sync_test.js'], coop_ritual_down: ['tests/coop/ritual_down_test.js'],
   bossabyss: ['tests/bossabyss_test.js'],
+  att: ['tests/att_test.js'],
   shrine: ['tests/shrine_test.js'],
   foeskill: ['tests/foeskill_test.js'],
   gl: ['tests/gl_test.js'],
@@ -93,6 +94,8 @@ const T = {
 };
 // game file (regex on the path) -> tests. The guardians are handled apart: only the ones defined in the changed files are fought.
 const MAP = [
+  // (attachments changing place - bought over one on, a weapon traded in or given up, moved by hand with the bag full - none lost; a part picked up only onto a free socket)
+  [/^js\/(game|inventory|invui|areas|pawn|haul)\.js$|^tests\/att_test\.js$/, ['att']],
   // (the run's clock: counted in played time, stopped by a menu / a hidden tab / loading; the areas' times; kept through a mid-area save; written down once at the end; the 功績's row, the 功績 unchanged; co-op: the host's time on every page, a late one's own time apart)
   [/^js\/(runclock|game|midsave|meta|util|codex)\.js$|^tests\/runtime_test\.js$/, ['runtime']],
   [/^js\/runclock\.js$|^js\/coop\/(core|host|client)\.js$|^tests\/coop\/runtime_test\.js$/, ['coop_runtime']],

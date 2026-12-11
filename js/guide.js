@@ -201,7 +201,7 @@
     notes.length = 0; noteNow = null; hintNow = null; holdsN = 0;
     if (hold) endHold();
     cur = -1; st = null;
-    if (G.Lobby && G.Lobby.active) begin(Math.max(0, nextIdx()));
+    if (G.Lobby && G.Lobby.active && alone()) begin(Math.max(0, nextIdx()));
   };
   // the trackers of the step that is up
   function track(dt) {
@@ -667,7 +667,8 @@
     try {
       if (!G.save || !P() || !GM()) return;
       // (others in the game: nothing of the guide shows - what is done stays kept, and goes on alone)
-      if (!alone()) { if (!hidden) { hidden = true; GD.clear(); } return; }
+      // (also a card put up while shared - the 手引き station's restart in a shared hall: taken down again)
+      if (!alone()) { if (!hidden || C().showing()) { hidden = true; GD.clear(); } return; }
       hidden = false;
       const inHall = !!(G.Lobby && G.Lobby.active);
       // (from the hall to a run and back: what was waiting is about the other place)

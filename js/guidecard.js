@@ -156,6 +156,7 @@
   /* ---- lent to a screen (the class screen's tour, guide.js): at the foot of the box it is put in, its buttons for the pointer ---- */
   html #guide.gd-lent{position:absolute;left:10px;right:10px;top:auto !important;bottom:10px;width:auto !important;margin:0;z-index:2;transform:none !important;visibility:visible !important}
   #guide.gd-lent button{display:inline-block}
+  #guide.gd-lent .gd-x{display:none} /* (a note of the hall is about the hall, not the screen) */
   #guide.gd-lent .gd-f{flex-wrap:wrap}
   #guide.gd-lent .gd-f .gd-go{margin-left:auto;color:#fff0c8;border-color:rgba(236,212,154,.9)}
   /* the part of the screen taught */

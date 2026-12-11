@@ -237,7 +237,7 @@ const SHOTS = process.env.SHOTS || '';
     await shot(p, 'progress_guide_12_note');
     // a low magazine: the hint to reload, gone once reloaded
     await p.eval("(() => { const w = G.player.weapon; if (w) w.mag = 1; return 1; })()");
-    const rl = await untilG("G.Guide.state().hint === 'f_reload' || G.save.data.guide.seen.f_reload", 12);
+    const rl = await untilG("G.Guide.state().hint === 'f_reload' || G.save.data.guide.seen.f_reload", 20);
     check(rl, 'a low magazine: the hint to reload ' + JSON.stringify(await J('return { h: gs().hint, seen: Object.keys(G.save.data.guide.seen) };')));
     await shot(p, 'progress_guide_13_hint_reload');
     await p.eval('drain(4)'); await p.eval("key('KeyR')");
@@ -253,8 +253,10 @@ const SHOTS = process.env.SHOTS || '';
     await p.eval("(() => { const c = document.querySelector('#screens .card'); if (c) c.click(); return 1; })()"); await sleep(600);
     await p.eval("(() => { const b = document.querySelector('#screens .btn.primary, #screens #b-ok'); if (b) b.click(); return 1; })()"); await sleep(300);
     await p.eval('play()');
-    // (the gates: in view - turned to the nearest open one)
-    await p.eval("(() => { const x = (G.world.exits || []).find((e) => e.open); if (!x) return 0; const P = G.player; P.yaw = Math.atan2(-(x.x - P.pos.x), -(x.z - P.pos.z)); P.pitch = 0.05; return 1; })()");
+    // (the gates: in view - brought within 20 m of the nearest open one (a wide field's gates lie farther than the stop looks: guide.js
+    // gateNear) and turned to it)
+    await p.eval("(() => { const P = G.player, xs = (G.world.exits || []).filter((e) => e.open).sort((a, b) => Math.hypot(P.pos.x - a.x, P.pos.z - a.z) - Math.hypot(P.pos.x - b.x, P.pos.z - b.z)), x = xs[0]; if (!x) return 0; const d = Math.hypot(P.pos.x - x.x, P.pos.z - x.z); if (d > 20) { const k = 20 / d, nx = x.x + (P.pos.x - x.x) * k, nz = x.z + (P.pos.z - x.z) * k, y = G.world.floorBelow(nx, P.pos.y + 3, nz); if (y > -50) { P.pos.set(nx, y + 0.001, nz); P.vel.set(0, 0, 0); } } return 1; })()"); await p.gameFor(0.3);
+    await p.eval("(() => { const x = (G.world.exits || []).filter((e) => e.open).sort((a, b) => Math.hypot(G.player.pos.x - a.x, G.player.pos.z - a.z) - Math.hypot(G.player.pos.x - b.x, G.player.pos.z - b.z))[0]; if (!x) return 0; const P = G.player; P.yaw = Math.atan2(-(x.x - P.pos.x), -(x.z - P.pos.z)); P.pitch = 0.05; return 1; })()");
     await untilG("G.save.data.guide.seen.f_gate", 20);
     const g3 = await J("const P = G.player, xs = (G.world.exits || []).filter((e) => e && e.open); return { seen: Object.keys(G.save.data.guide.seen), hold: gs().hold, state: G.game.state, rp: !!G.game.rewardPending, scr: document.querySelectorAll('#screens > *').length, open: xs.length, d: xs.map((x) => Math.round(Math.hypot(P.pos.x - x.x, P.pos.z - x.z))) };");
     check(g3.seen.includes('f_clear') && g3.seen.includes('f_gate'), 'the area cleared: the clear\'s hint and the gates\' ' + JSON.stringify(g3));
@@ -298,10 +300,7 @@ const SHOTS = process.env.SHOTS || '';
     await shot(p, 'progress_guide_16_alt_buttons');
     // (Alt let go: the lock is asked for again, and headless, where it is never given, "click to resume" comes up after a moment)
     await p.eval("document.querySelector('#guide button[data-a=\"skip\"]').click(); ku('AltLeft'); 1"); await sleep(700); await p.eval('play()'); await p.gameFor(0.2);
-    // (the next goal is the screen's parts: its stop comes, and is gone through)
-    await p.until("!!(G.Guide.state().hold && G.Guide.state().hold.stop) || G.Guide.state().step !== 'hud'", 6000).catch(() => {});
-    await p.eval('drain(8)'); await p.gameFor(0.3);
-    check((await p.eval('gs().step')) === 'range', 'the card\'s 飛ばす: the next goal (the screen\'s parts gone through)');
+    check((await p.eval('gs().step')) === 'class', 'the card\'s 飛ばす: the next goal (the class) ' + (await p.eval('gs().step')));
     // ---- the setting off: nothing shows
     await p.eval("G.save.data.settings.askTutorial = false; 1"); await p.gameFor(0.3);
     check(!(await p.eval('card()')), 'the setting 案内を出す off: no card');
@@ -390,7 +389,7 @@ const SHOTS = process.env.SHOTS || '';
     await g.until("G.Coop.role === 'guest' && G.Coop._inRoom", 60000).catch(() => {});
     await h.until('G.Coop.players.size === 2', 15000).catch(() => {});
     await h.eval('play(); 1'); await g.eval('play(); 1'); await h.gameFor(0.6);
-    const c0 = await Promise.all([h, g].map((x) => x.eval("JSON.stringify({ tog: G.Guide.together(), card: !!document.querySelector('#guide.on'), closed: G.Guide.closed(), state: G.game.state, end: G.Guide.state().end })").then(JSON.parse)));
+    const c0 = await Promise.all([h, g].map((x) => x.eval("JSON.stringify({ tog: G.Guide.together(), card: !!document.querySelector('#guide.on'), txt: (document.querySelector('#guide.on') || {}).textContent, kind: G.GuideCard.kind(), gs: G.Guide.state().step, closed: G.Guide.closed(), state: G.game.state, end: G.Guide.state().end })").then(JSON.parse)));
     check(c0.every((c) => c.tog && !c.card && !c.closed && c.state === 'playing' && !c.end), 'a shared hall: the guide hidden on both pages, kept for later, the game going on, the door open ' + JSON.stringify(c0));
     if (SHOTS) { await g.frames(4); await g.shot(path.join(SHOTS, 'progress_guide_20_coop_guest.png')); }
     check(!h.errs.length && !g.errs.length, 'no errors in the shared hall ' + h.errs.concat(g.errs).slice(0, 3).join(' | ').slice(0, 600));

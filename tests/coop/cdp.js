@@ -64,6 +64,9 @@ exports.launch = async function (port) {
       // (the lift chamber of the first area, js/arrival.js, is left out of every test but its own: their first area is as it was before it.
       // ARRIVAL=1 keeps it in for every page; the room's own tests take it away themselves - window.ABYSS_NOARR = 0 - before the run starts)
       if (!process.env.ARRIVAL) await send('Page.addScriptToEvaluateOnNewDocument', { source: "window.ABYSS_NOARR=1;" });
+      // (the guide's stops of time and its shut door - js/guide.js - are left out of every page too: a fresh save's first area would stop
+      // the game, and its hall shut a friend out, in tests not about them. GUIDE_HOLD=1 keeps them; the guide's own test takes it away itself)
+      if (!process.env.GUIDE_HOLD) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.ABYSS_GUIDE_SOFT=1;' });
       await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{const k='abyssal_descent_save_v1';const d=JSON.parse(localStorage.getItem(k)||'{}');d.settings=Object.assign(d.settings||{},{volume:0});"+(process.env.COOP_HARD?"d.records=d.records||{};d.records.clears={hard:1};":"")+"localStorage.setItem(k,JSON.stringify(d));}catch(e){}" });
       // (the game is one page: an address of the old co-op page is that page, with the same query - and, as coop.html itself does, standing
       // in the hall at once when the query says nowhere else to go)

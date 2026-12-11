@@ -2017,7 +2017,7 @@
   // its edge past them, to the nearer side that has room. (The middle's boxes are read at most 5 times a second; a frame is told by the
   // game's clock or a pause between calls)
   let mkObs = [], mkObsAt = -1e9, mkPlaced = [], mkFrameT = -1, mkLast = 0;
-  const MK_OBS = ['#gain-host > *', '#anom-alert', '#wait-gauge.on', '#toasts > .toast', '#bossbar:not(.hidden)', '#interact-panel:not(.hidden)'];
+  const MK_OBS = ['#gain-host > *', '#anom-alert', '#wait-gauge.on', '#toasts > .toast', '#bossbar:not(.hidden)', '#interact-panel:not(.hidden)', '#guide.on'];
   // (read where the page's layout is still clean - the head of the game's frame, UI.markPre, before the frame writes anything - not in
   // the middle of the frame's writes, where each read laid the page out on the spot. Only a first read after a while is taken at once)
   let mkWant = false;

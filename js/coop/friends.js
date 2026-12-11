@@ -78,13 +78,15 @@
     const n = K.inRoom && K.inRoom() ? K.players.size : 1;
     const s = { w: run ? 'run' : K.live || (LB() && LB().active) ? 'hall' : 'menu', d: d.id, lv: d.lv | 0, a: run ? g.area | 0 : 0, n, full: n >= K.MAX ? 1 : 0, pol: R().pol };
     if (G.Tutorial && G.Tutorial.active) s.w = 'menu';
+    // (the guide under way alone: the door is shut until it is over - guide.js GD.closed; said so on a friend's list)
+    if (G.Guide && G.Guide.closed && G.Guide.closed()) s.g = 1;
     return s;
   };
   // a state from the other side, kept only in its plain parts
   const takeState = (s) => {
     if (!s || typeof s !== 'object') return null;
     const D = G.Run.DIFFS;
-    return { w: /^(run|hall|menu)$/.test(s.w) ? s.w : 'menu', d: D[s.d] ? s.d : 'normal', lv: Math.max(0, Math.min(99, s.lv | 0)), a: Math.max(0, Math.min(999, s.a | 0)), n: Math.max(1, Math.min(8, s.n | 0)), full: s.full ? 1 : 0, pol: /^(open|ask|closed)$/.test(s.pol) ? s.pol : 'open' };
+    return { w: /^(run|hall|menu)$/.test(s.w) ? s.w : 'menu', d: D[s.d] ? s.d : 'normal', lv: Math.max(0, Math.min(99, s.lv | 0)), a: Math.max(0, Math.min(999, s.a | 0)), n: Math.max(1, Math.min(8, s.n | 0)), full: s.full ? 1 : 0, pol: /^(open|ask|closed)$/.test(s.pol) ? s.pol : 'open', g: s.g ? 1 : 0 };
   };
   // (whose page is the older, a friend's build time against ours: 'you' = the friend's, 'me' = ours. It was the other way round here -
   // a friend on an older page was told as "ours is the older")
@@ -288,6 +290,8 @@
     const c = l.id, e = entry(c);
     if (R().block.includes(c)) return { no: 'nf' };
     if (!(e && e.st === 'ok') && !vouched) return { no: 'nf' };
+    // (the guide under way alone shuts the door - one called here by this page in the last two minutes excepted)
+    if (G.Guide && G.Guide.closed && G.Guide.closed() && !(performance.now() - (callT.get(c) || -1e9) < 120000)) return { no: 'guide' };
     if (e && e.st === 'ok' && typeof k.n === 'string') { e.n = nameOf(k.n); save(); }
     const pol = R().pol;
     if (pol === 'closed') return { no: 'closed' };
@@ -392,11 +396,12 @@
     const s = p.s; if (!s) return '開いている';
     const who = s.n > 1 ? `　${s.n}人` : '';
     if (s.full) return `満員${who}`;
+    if (s.g) return '手引き中・参加不可';
     if (s.w === 'run') return `ラン中：${D(s)}・エリア${s.a}${who}`;
     if (s.w === 'hall') return `降下口に居る${who}`;
     return `開いている${who}`;
   }
-  const canGo = (p) => !!(p && p.on && !p.x && !p.ver && p.s && !p.s.full && p.s.pol !== 'closed');
+  const canGo = (p) => !!(p && p.on && !p.x && !p.ver && p.s && !p.s.full && !p.s.g && p.s.pol !== 'closed');
   // (in that friend's room now, and it still there: a host gone leaves the room standing on this page until it is left)
   const withHost = (c) => K.role === 'guest' && K.code === c && !!K._inRoom && K.players.has(0);
   // a card's drawing (the hall's line drawings, js/hallui.js; the old picture where that is not loaded)

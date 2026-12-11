@@ -111,8 +111,8 @@ const MAP = [
   [/^js\/game\.js$|^tests\/quality_test\.js$/, ['quality']], // (the quality setting changed in a run: normal maps set aside on low come back whole on high, clones too, no error)
   [/^js\/element\.js$/, ['element', 'skill']],
   [/^js\/classes\.js$/, ['class']],
-  [/^js\/guide\.js$|^tests\/guide_test\.js$/, ['guide', 'mobile', 'hall', 'alone']], // (the guide: the hall's goals one by one, done by doing them, skipped and quit, the run's first-time notes, its board, a phone)
-  [/^js\/(lobby|lobby_look|lobby_bar|game|ui|input|mobile)\.js$/, ['guide']],
+  [/^js\/guide(card)?\.js$|^tests\/guide_test\.js$/, ['guide', 'mobile', 'hall', 'alone', 'hud_layout', 'noredraw']], // (the guide: the hall's goals one by one, done by doing them, skipped and quit, the run's first-time notes, its board, a phone)
+  [/^js\/(lobby|lobby_look|lobby_bar|game|ui|input|mobile|hudlay)\.js$|^js\/coop\/friends\.js$|^tests\/coop\/cdp\.js$/, ['guide']],
   [/^js\/(parts|pawn)\.js$/, ['parts', 'shop_free']],
   [/^js\/(inventory|invui)\.js$/, ['parts', 'shop_free', 'loot']],
   [/^js\/(invui|inventory|statusui|forge|lobby)\.js$|^css\/(style|skin|mobile)\.css$|^tests\/inventory_ui_test\.js$/, ['inv_ui']], // (the inventory screen by hand: tabs, card, lock, sweep, letting go where nothing takes it, the menu, closed, the hall)

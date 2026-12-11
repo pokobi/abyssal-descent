@@ -659,6 +659,8 @@
     K.feed(`${G.U.esc(rp.name)} が参加した`, true);
     K.lateJoin(from, rp.name);
   };
+  // the guide (guide.js) runs alone only: told when others are in the game with this page (it hides itself then)
+  if (G.Guide) G.Guide.together = () => !!(K.live || (K.inRoom && K.inRoom() && K.players.size > 1));
   // the host's run alone: is one under way (not the hall, not the training)
   K.soloRun = function () { const g = GM(); return !!(g.run && !g.run.lobby && !g.run.dev && !(G.Tutorial && G.Tutorial.active) && g.state !== 'title' && !(G.Lobby && G.Lobby.active)); };
   // the next area of the host's solo run is being entered: those waiting for it come in now (the run is a shared one from here). host.js asks
@@ -768,7 +770,7 @@
   };
   // what a refusal or a failed line is called, as a player is told it
   K.whyText = function (why, w) {
-    const T = { na: '相手が見つからない', net: '通信に繋がっていない', time: '相手から応答がない', full: '満員', closed: '入れない設定になっている', nf: 'フレンドではない', deny: '断られた', busy: '相手は今入れない場所にいる', end: 'そのランは終わった' };
+    const T = { na: '相手が見つからない', net: '通信に繋がっていない', time: '相手から応答がない', full: '満員', closed: '入れない設定になっている', nf: 'フレンドではない', deny: '断られた', busy: '相手は今入れない場所にいる', end: 'そのランは終わった', guide: '相手は手引きの途中' };
     if (why === 'ver') return w === 'you' ? '版が違う。こちらのページが古い' : w === 'me' ? '版が違う。相手のページが古い' : '版が違う。両方のページを読み込み直す';
     return T[why] || String(why || '繋がらなかった');
   };

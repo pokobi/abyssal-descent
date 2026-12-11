@@ -453,7 +453,7 @@
   const devK = () => Math.max(1, Math.min(1.45, window.innerHeight / 390));
   function hudScale() {
     const S = opts(), k = 0.8 * (S.mHud || 1) * devK(), z = (v, id) => (v * k * (id ? factor(id) : 1)).toFixed(3), wu = (window.innerWidth - sa.l - sa.r) / unit(), fb = factor('i_bl') * (wu < 660 ? 0.64 : wu < 700 ? 0.78 : 1);
-    hudCss.textContent = `html.m #hud-tl > * { zoom: ${z(0.78, 'i_tl')}; } html.m #hud-L #guide, html.m #hud-L #guide-note { zoom: ${z(0.62, 'i_tl')}; }html.m #hud-tr > * { zoom: ${z(0.62, 'i_tr')}; } html.m #hud-br > * { zoom: ${z(0.62, 'i_br')}; } html.m #hud-buffs { zoom: ${z(0.62, 'i_bf')}; }
+    hudCss.textContent = `html.m #hud-tl > * { zoom: ${z(0.78, 'i_tl')}; } html.m #hud-L #guide { zoom: ${z((G.GuideCard && G.GuideCard.CFG.phoneZoom) || 0.9, 'i_tl')}; }html.m #hud-tr > * { zoom: ${z(0.62, 'i_tr')}; } html.m #hud-br > * { zoom: ${z(0.62, 'i_br')}; } html.m #hud-buffs { zoom: ${z(0.62, 'i_bf')}; }
       html.m #hud-bl > *, html.m #pstatus { zoom: ${z(0.6, 'i_bl')}; }
       html.m #interact-panel { zoom: ${z(0.62)}; } html.m #bossbar { zoom: ${z(0.72)}; } html.m #toasts { zoom: ${z(0.72)}; } html.m #banner { zoom: ${z(0.7)}; }
       html.m #item-cards, html.m #gain-host, html.m #anom-alert { zoom: ${z(0.66)}; } html.m #pile-ind, html.m #gren-hint, html.m #airjump-hint { zoom: ${z(0.7)}; }

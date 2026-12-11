@@ -218,6 +218,10 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'rack back to the kit', open: '', press: '[data-a="reset"]', look: "String(G.Lobby.loaned)", scroll: 'none' });
     await run({ name: 'guide list page', open: "play(); G.Lobby.open('training'); 1", press: '[data-a=list]', look: T('h2'), gone: true });
     await run({ name: 'guide a page of the list', open: '', press: '[data-a=i1]', look: T('.gd-list li'), gone: true });
+    // the guide's card (guidecard.js): a goal's line done, the next goal - the card, its lines and its buttons the same nodes, written in place
+    await redraw({ name: 'the guide card: a line done', open: "G.ui.clearScreen(); play(); G.Guide.restart(); 1", root: '#guide', act: 'G.Guide.state().s.turn = 9; 1', keep: '.gd-p', look: "document.querySelectorAll('#guide .gd-p.ok').length" });
+    await redraw({ name: 'the guide card: the next goal', open: '', root: '#guide', act: 'G.Guide.skip(); 1', keep: 'button[data-a="skip"]', look: T('#guide .gd-t') });
+    await p.eval('G.Guide.quit(); G.save.data.settings.askTutorial = false; 1');
     // the class worn, on the hall's HUD (lobby_bar.js): another class put on - the same plate, its name changed in place
     await redraw({ name: 'the hall HUD: the class worn changed', open: "G.ui.clearScreen(); play(); G.Lobby.setClass('soldier'); 1", root: '#hall-cls', act: "G.Lobby.setClass('mage'); 1", keep: '.hc-n', look: T('#hall-cls .hc-n') });
     await p.eval("G.Lobby.setClass('soldier'); 1");

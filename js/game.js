@@ -3170,6 +3170,7 @@
     if (capGate.skip(now, hzMs && cap * hzMs >= 970 ? 0 : cap, hzMs)) return;
     GM.frameN = (GM.frameN || 0) + 1;
     if (G.ui.markPre) G.ui.markPre(); // (the edge marks' reads of the middle's boxes, before the frame writes anything: ui.js)
+    if (G.GuideCard) G.GuideCard.pre(now); // (the guide's card: what it keeps clear of read here too, guidecard.js)
     const PF = G.Perf; if (PF && PF.on) PF.begin(now);
     const real = (now - last) / 1000;
     let dt = Math.min(0.05, real);
@@ -3206,7 +3207,7 @@
         update(dt);
       }
       else if (GM.state === 'title') titleUpdate(dt);
-      else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { if (G.Rewind && G.Rewind.active()) G.Rewind.finish(true); G.fx.update(0, camera, renderer); if (G.ui.coinSync) G.ui.coinSync(); } // (a screen opened: 時間逆行's way back ends at once - rewind.js)
+      else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { if (G.Rewind && G.Rewind.active()) G.Rewind.finish(true); G.fx.update(0, camera, renderer); if (G.ui.coinSync) G.ui.coinSync(); if (GM._guideHold && G.Guide) G.Guide.heldTick(dt); } // (a screen opened: 時間逆行's way back ends at once - rewind.js; time stood still by the guide: its pages, guide.js)
       G.ui.speedTick(spdDt);
       if (G.ui.layoutCenter) G.ui.layoutCenter();
       // (the GPU's time for the frame, on a first visit only: autoq.js)

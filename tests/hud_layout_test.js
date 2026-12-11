@@ -15,6 +15,9 @@ const SHOTS = process.env.HUD_SHOTS || '', ONLY = process.env.HUD_ONLY || '', RE
 let fails = 0;
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; };
 
+// the guide's card shown as in a first run (a hint with its keys, a note under it); taken away again
+const GUIDE = "(() => { G.save.data.settings.askTutorial = true; G.Guide.preview('f_shoot'); G.Guide.preview('loot'); return 1; })()";
+const GUIDE_OFF = "(() => { G.Guide.clear(); return 1; })()";
 // every piece of the HUD that can be seen, by its box; the middle's banner by its words (its own box spans the screen)
 const PIECES = String.raw`(() => {
   const out = [], W = innerWidth, H = innerHeight;
@@ -25,6 +28,8 @@ const PIECES = String.raw`(() => {
   one('#hud-tl'); one('#hud-tr'); one('#hud-bl'); one('#hud-br'); one('#hud-bc');
   for (const id of ['hud-lmid', 'hud-rmid']) { const m = document.getElementById(id); if (m && getComputedStyle(m).display !== 'contents') { const mr = m.getBoundingClientRect(); for (const c of m.children) { if (!seen(c)) continue; const r = c.getBoundingClientRect(); if (r.height < 2) continue; add('#' + (c.id || id), c, { left: r.left, right: r.right, top: Math.max(r.top, mr.top), bottom: Math.min(r.bottom, mr.bottom) }); } } }
   one('#coop-chat'); one('#compass'); one('#bossbar');
+  // the guide's card (guidecard.js): on a PC it stands free (on a phone it is in the left column, counted there)
+  { const g = document.getElementById('guide'); if (g && g.classList.contains('on') && g.parentElement && g.parentElement.id === 'hud') add('#guide', g); }
   // the middle
   const aa = document.getElementById('anom-alert'); if (aa) add('#anom-alert', aa);
   const bn = document.getElementById('banner'); if (bn && bn.classList.contains('show') && !bn.classList.contains('lc-off')) { let u = null; for (const c of bn.children) { if (!c.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(c); const r = rg.getBoundingClientRect(); if (r.height < 2) continue; const rr = r; u = u ? { left: Math.min(u.left, rr.left), right: Math.max(u.right, rr.right), top: Math.min(u.top, rr.top), bottom: Math.max(u.bottom, rr.bottom) } : rr; } if (u && +getComputedStyle(bn).opacity > 0.05) add('#banner', bn, u); }
@@ -206,6 +211,10 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       await verify(p, `${tag}_busy_solo`);
       await p.eval(ENRAGE); await p.eval(ALERTS); await sleep(500);
       await verify(p, `${tag}_alerts_solo`);
+      // the guide's card over all that: a hint of the first area with a note at its foot (guide.js GD.preview), placed clear of the rest
+      await p.eval(GUIDE); await sleep(900);
+      await verify(p, `${tag}_guide_solo`);
+      await p.eval(GUIDE_OFF);
       await withWait(p, `${tag}_wait_alerts`);
       await p.eval(BANNER_GAIN); await sleep(400);
       await verify(p, `${tag}_banner_gain`);
@@ -254,6 +263,9 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       await run(m);
       await m.eval("document.documentElement.classList.add('m-play'); 1");
       await verify(m, `${tag}_combat`);
+      await m.eval(GUIDE); await sleep(900);
+      await verify(m, `${tag}_guide`);
+      await m.eval(GUIDE_OFF);
       await hpCheck(m, `${tag}_health`);
       // (the health block moved and made larger in the layout editor: mobile.js placePanels)
       await m.eval("(() => { const S = G.save.data.settings; S.mLayout = S.mLayout || {}; S.mLayout.i_bl = { x: 0.3, y: 0.6, s: 1.35 }; window.dispatchEvent(new Event('resize')); return 1; })()"); await sleep(400);

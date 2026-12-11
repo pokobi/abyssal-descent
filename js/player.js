@@ -186,7 +186,7 @@
       this.pileCd = 0; this.pileFree = false; this._pileBounced = false;
       // the moments of the game's clock kept from the last run: the clock starts again at 0 with a run (game.js startRun, continueRun), and
       // a moment left from far into the last one would hold back what waits on it (the drain's pool, 不死身 / 踏みとどまり, 秘伝's offer) or
-      // keep on what it ends (滑走射撃, 鉤縄の一撃, 盾打ち, 抜刀術, a guardian's fall stopping the foes' shots). A moment later than now can
+      // keep on what it ends (滑走射撃, グラップルの一撃, 盾打ち, 抜刀術, a guardian's fall stopping the foes' shots). A moment later than now can
       // only be the last run's (a revive restarts the area at a later time and keeps them); what lasts "until" a moment ends with the life
       { const now = G.game ? G.game.time : 0, W = G.weapons;
         if (this._lsT > now) this._lsB = this._lsT = undefined;

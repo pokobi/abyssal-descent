@@ -34,7 +34,7 @@
     ['spread', '精密', '📐', [-0.1, -0.17, -0.25], (v) => `弾の拡散${Math.round(v * 100)}%。`],
     ['recoil', '安定', '🧘', [-0.12, -0.2, -0.3], (v) => `反動${Math.round(v * 100)}%。`],
     ['jumpPower', '跳躍', '🦘', [0.08, 0.14, 0.2], (v) => `ジャンプ力+${Math.round(v * 100)}%。`],
-    ['grappleCd', '鉤縄習熟', '⚓', [0.12, 0.2, 0.3], (v) => `グラップルのクールタイム-${Math.round(v * 100)}%。`],
+    ['grappleCd', 'グラップル習熟', '⚓', [0.12, 0.2, 0.3], (v) => `グラップルのクールタイム-${Math.round(v * 100)}%。`],
     ['elemChance', '異常親和', '☣️', [0.05, 0.08, 0.12], (v) => `全攻撃に${Math.round(v * 100)}%で武器の状態異常を付与。武器に状態異常がなければランダム。`],
     ['pickupRange', '磁力', '🧲', [2, 3.5, 5], (v) => `コインの取得範囲+${v}m。`],
     ['bossDmg', '英雄', '👑', [0.1, 0.18, 0.28], (v) => `ボスへのダメージ+${Math.round(v * 100)}%。`],
@@ -98,7 +98,7 @@
   add('k_plague', '疫病の伝播', '🦠', 'rare', 'element', '状態異常の敵を倒すと、その状態異常が周囲6mの敵に伝染する。', { hooks: { onKill(c) { C.spreadStatus(c.e, 6); } } });
   add('k_ash', '灰燼', '🔥', 'uncommon', 'element', '撃破時、周囲4mの敵を炎上させる。', { hooks: { onKill(c) { for (const e of C.inRadius(c.pos, 4)) C.status(e, 'burn', 2); } } });
   add('k_icegrave', '氷葬', '❄️', 'uncommon', 'element', '撃破時、周囲4mの敵に冷気を付与。', { hooks: { onKill(c) { for (const e of C.inRadius(c.pos, 4)) C.status(e, 'frost', 2); } } });
-  add('k_grapple', '鉤縄の補充', '⚓', 'uncommon', 'mobility', '撃破時、35%でグラップルのクールタイムをリセット。', { hooks: { onKill() { if (Math.random() < 0.35) P.grappleCd = 0; } } });
+  add('k_grapple', 'グラップルの補充', '⚓', 'uncommon', 'mobility', '撃破時、35%でグラップルのクールタイムをリセット。', { hooks: { onKill() { if (Math.random() < 0.35) P.grappleCd = 0; } } });
   add('k_overkill', '過剰殺傷', '🔪', 'rare', 'offense', '撃破時の超過ダメージが最も近い敵に転移する。', { hooks: { onKill(c) { if (c.overkill > 1) { const t = C.nearest(c.pos, 12, c.e); if (t) C.damageEnemy(t, c.overkill, { src: 'buff', proc: true, fixed: true }); } } } });
   add('k_soul', '魂弾', '👻', 'epic', 'offense', '撃破時、追尾する魂弾が近くの敵へ飛ぶ（ダメージ大）。', { max: 2, hooks: { onKill(c, n) { for (let i = 0; i < n; i++) C.soulBolt(c.pos, sc(45)); } } });
   add('k_multi', '連続撃破報酬', '🏅', 'common', 'economy', 'マルチキルのコインボーナス+100%。', { flag: true });
@@ -169,15 +169,15 @@
   add('m_slideshield', '滑走の盾', '🛡️', 'uncommon', 'defense', 'スライディング中の被ダメ-30%。', { hooks: { preDamaged(c) { if (P.sliding) c.red += 0.3; } } });
   add('m_landshock', '着地衝撃', '💥', 'uncommon', 'mobility', '高所から着地すると、周囲4.5mに衝撃波（ダメージ＋ノックバック）。', { hooks: { onLand(c) { if (c.speed > 13) C.explode(P.pos.clone().setY(P.pos.y + 0.3), 4.5, sc(25) + c.speed * 2, { src: 'buff', proc: true, color: 0xd0b080, small: true, knock: 8 }); } } });
   add('m_feather', '羽毛の加護', '🪶', 'common', 'mobility', '奈落への落下ダメージ-50%、空中制御+30%。', { mods: { airControl: 0.3 }, flag: true });
-  add('m_grapdmg', '鉤縄の一撃', '⚓', 'rare', 'mobility', 'グラップル中と解除後2秒間、与ダメ+30%。', { hooks: { preHit(c) { if (P.grapple.state === 'attached' || G.game.time - P.grapple.endT < 2) c.bonus += 0.3; } } });
+  add('m_grapdmg', 'グラップルの一撃', '⚓', 'rare', 'mobility', 'グラップル中と解除後2秒間、与ダメ+30%。', { hooks: { preHit(c) { if (P.grapple.state === 'attached' || G.game.time - P.grapple.endT < 2) c.bonus += 0.3; } } });
   add('m_grapenemy', '獲物の鉤爪', '🪝', 'epic', 'mobility', 'ボス以外の敵にグラップル可能。命中した敵を引き寄せてダメージ＋スタン。', { flag: true });
   add('m_graprange', '長鎖', '⛓️', 'common', 'mobility', 'グラップル射程+15m。', { mods: { grappleRange: 15 }, max: 2 });
   // ---- grapple (its cooldown is 15 s by default, so these matter) ----
-  add('g_oil', '鉤縄の油', '🛢️', 'uncommon', 'mobility', 'グラップルのクールタイム-25%。', { mods: { grappleCd: 0.25 }, max: 3 });
+  add('g_oil', 'グラップルの油', '🛢️', 'uncommon', 'mobility', 'グラップルのクールタイム-25%。', { mods: { grappleCd: 0.25 }, max: 3 });
   add('g_recoil', '反動利用', '🏹', 'uncommon', 'mobility', 'グラップル使用時、4秒間与ダメ+20%。', { max: 2, hooks: { onGrapple(c, n) { C.temp('g_recoil', 4, { dmg: 0.2 * n }, '🏹'); } } });
   add('g_gale', '疾風の鉤', '🌬️', 'uncommon', 'mobility', 'グラップル使用時、4秒間移動速度+30%。', { hooks: { onGrapple() { C.temp('g_gale', 4, { moveSpeed: 0.3 }, '🌬️'); } } });
-  add('g_wave', '鉤縄衝撃', '💥', 'rare', 'mobility', 'グラップル使用時、周囲5mに衝撃波（ダメージ＋ノックバック）。', { max: 2, hooks: { onGrapple(c, n) { C.explode(P.pos.clone().setY(P.pos.y + 0.8), 5, sc(60 * n), { src: 'buff', proc: true, knock: 8, color: 0xbfd8ff }); } } });
-  add('g_guard', '鉤縄の加護', '🛡️', 'rare', 'mobility', 'グラップル使用時、オーバーシールド+25（最大60）。', { hooks: { onGrapple() { C.overshield(25, 60); } } });
+  add('g_wave', 'グラップル衝撃', '💥', 'rare', 'mobility', 'グラップル使用時、周囲5mに衝撃波（ダメージ＋ノックバック）。', { max: 2, hooks: { onGrapple(c, n) { C.explode(P.pos.clone().setY(P.pos.y + 0.8), 5, sc(60 * n), { src: 'buff', proc: true, knock: 8, color: 0xbfd8ff }); } } });
+  add('g_guard', 'グラップルの加護', '🛡️', 'rare', 'mobility', 'グラップル使用時、オーバーシールド+25（最大60）。', { hooks: { onGrapple() { C.overshield(25, 60); } } });
   add('g_aerial', '空中戦の流儀', '🕊️', 'epic', 'mobility', 'グラップル移動中に敵を倒すと、グラップルのクールタイムを即リセット。', { hooks: { onKill() { const g = P.grapple; if (g && (g.state === 'attached' || g.state === 'firing' || g.state === 'retract' || (G.game.time - (g.endT || -10)) < 3)) { P.grappleCd = 0; G.ui.toastSmall('⚓ グラップル再使用可能'); } } } });
   add('g_twin', '双鉤', '⚓', 'legendary', 'mobility', 'グラップルのクールタイム-40%・射程+10m・巻き取り速度+25%。', { mods: { grappleCd: 0.4, grappleRange: 10, grappleSpeed: 0.25 } });
   add('m_grapspeed', '巻上げ機', '⚙️', 'uncommon', 'mobility', 'グラップルの巻き取り速度+35%。', { mods: { grappleSpeed: 0.35 }, max: 2 });

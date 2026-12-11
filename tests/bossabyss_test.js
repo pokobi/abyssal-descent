@@ -11,7 +11,10 @@
 //     falling floor for all of them, all of them killed -> the rift;
 //  7. the other difficulties are as they were: their last area is an ordinary hall; a guardian met in an ordinary area is its own size,
 //     colour and health;
-//  8. no errors on the page.
+//  8. the codex (codex.js): each deep guardian an entry of its own on the guardians' tab - met in a run, only its entry is marked (not the
+//     guardian it was made from; one put there by ?abyss= marks nothing); unmet ones hidden altogether until extra is open, then shown as
+//     ？？？; the sovereign and its avatar never listed nor counted, even in a save that met them; a met one opens on its deep model;
+//  9. no errors on the page.
 //   node tests/bossabyss_test.js
 //   ALL=<from>-<to> node tests/bossabyss_test.js   every guardian (G.BOSSES, the sovereign's two forms left out) from index from to to,
 //     one by one in its deep form, fought for SEC seconds (default 20): met, no errors, never off the tiles nor sunk, its hit spheres on
@@ -231,9 +234,11 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
       check(!D.met.length, `draw: none met earlier in the run (${D.met.slice(0, 4)})`);
       check(Object.values(D.other).length && Object.values(D.other).every((o) => !o.on), `other difficulties: their last area as it was (${JSON.stringify(D.other)})`);
       // ---- a run of extra, its own draw: one, two, three ----
+      const drawn = new Set();
       for (const lv of [1, 5, 10]) {
         const E = JSON.parse(await p.eval(`T.enter(null, ${lv}).then(JSON.stringify)`));
         console.log('    ', lv, JSON.stringify(E));
+        for (const id of E.got) drawn.add(id);
         const want = lv >= 10 ? 3 : lv >= 5 ? 2 : 1;
         check(E.ids.length === want && E.got.length === want && E.got.join() === E.ids.join(), `extra ${lv}: ${want} drawn and met (${E.ids} / ${E.got})`);
         if (E.got.length !== want) continue;
@@ -250,9 +255,56 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
         check(F.falls >= 1 && F.falls <= 3 && F.down > 0, `extra ${lv}: one falling floor for the fight (${F.falls} falls in 16 s, ${F.down} tiles at most)`);
         check(F.offTile === 0 && F.outBox === 0 && F.minY > -0.5, `extra ${lv}: all on the tiles (off ${F.offTile}, out ${F.outBox} of ${F.samples}, lowest ${F.minY.toFixed(2)})`);
         check(F.p1 === F.p0, `extra ${lv}: no shader made in the fight (${F.p0} -> ${F.p1})`);
+        // (pushed hard from outside its update - as the group's easing apart does, multiboss.js spread - each way: it stops at the floor's edge)
+        const Pu = JSON.parse(await p.eval(`(() => { const A = G.BossAbyss, out = []; for (const b of G.bosses.all().filter((q) => !q.dead)) for (const [ux, uz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { b.groundMove(ux, uz, 400, 0.1, b.aby.rr); out.push(A.stands(b.aby, b.pos.x, b.pos.z) ? 1 : 0); } return JSON.stringify(out); })()`));
+        check(Pu.every((x) => x === 1), `extra ${lv}: a push from outside stops at the floor's edge (${Pu.join('')})`);
         const K = JSON.parse(await p.eval('T.kill().then(JSON.stringify)'));
         check(K.dead && K.rift && K.left === 0 && K.up === K.all, `extra ${lv}: all killed, the rift opened, no light left, the floor back (${JSON.stringify(K)})`);
       }
+      // ---- the codex: the deep guardians met in the runs above ----
+      const C = JSON.parse(await p.eval(`(async () => {
+        const A = G.BossAbyss, CX = G.codex, S = G.save.data, cb = S.codex.bosses, GM = G.game;
+        const drawn = ${JSON.stringify([...drawn])}, ents = A.entries();
+        const plain = G.BOSSES.filter((b) => !(G.RETIRED_BOSSES || []).includes(b.id) && !b.codexHide);
+        const r = { n: ents.length, ids: ents.map((e) => e.abyss), drawn, plainN: plain.length, plainUnmet: plain.filter((b) => !cb[b.id]).length,
+          noDeepMark: drawn.filter((id) => !cb[A.CODEX_ID(id)]), plainMarked: drawn.filter((id) => cb[id]), pickMarked: ['minotaur', 'cerberus', 'lich'].filter((id) => !drawn.includes(id) && (cb[A.CODEX_ID(id)] || cb[id])),
+          notEntry: drawn.filter((id) => !ents.some((e) => e.abyss === id)),
+          // (each its own name: none the same as another entry's or a guardian's own, none 深淵の深淵の…)
+          names: ents.map((e) => e.name).filter((nm, i, L) => L.indexOf(nm) !== i || G.BOSSES.some((b) => b.name === nm) || /深淵の深淵/.test(nm)) };
+        const tabEl = () => [...document.querySelectorAll('.cx-tab')].find((e) => e.dataset.t === 'boss');
+        const view = () => {
+          GM.state = 'paused'; CX.open(() => {}); tabEl().click();
+          const items = [...document.querySelectorAll('#cx-grid .cx-item')].map((e) => e.querySelector('.cn').textContent);
+          return { items, count: +tabEl().querySelector('.cx-count').textContent, found: document.querySelector('.cx-found').textContent.replace(/\\s+/g, ' ').trim(),
+            sov: /虚無の君主|虚無の化身/.test(document.querySelector('.codex').textContent), deep: items.filter((t) => ents.some((e) => e.name === t)), unk: items.filter((t) => t === '？？？').length };
+        };
+        const c0 = S.records.clears, sov0 = [cb.sovereign, cb.sovereign2];
+        try {
+          S.records.clears = {}; r.closed = view();
+          S.records.clears = { hard: 1 }; r.open = view();
+          cb.sovereign = 1; cb.sovereign2 = 1; r.old = view();
+          // a met one opened: its deep model (BossAbyss.dress) under its own name
+          const nm = A.nameOf(drawn[0]), el = [...document.querySelectorAll('#cx-grid .cx-item')].find((e) => e.querySelector('.cn').textContent === nm);
+          const dr = A.dress, dressed = []; A.dress = function (m, id) { dressed.push(id); return dr.apply(this, arguments); };
+          try { if (el) el.click(); await new Promise((ok) => setTimeout(ok, 400)); } finally { A.dress = dr; }
+          const d = document.getElementById('cx-detail');
+          r.detail = { clicked: !!el, name: (d.querySelector('.cd-name') || {}).textContent, canvas: !!d.querySelector('#cx-3d canvas'), where: /エクストラの最終エリア/.test(d.textContent), mech: /HP2\.6倍/.test(d.textContent), dressed };
+        } finally {
+          S.records.clears = c0; if (sov0[0] === undefined) delete cb.sovereign; else cb.sovereign = sov0[0]; if (sov0[1] === undefined) delete cb.sovereign2; else cb.sovereign2 = sov0[1];
+          CX.close(); G.ui.clearScreen(); GM.state = 'playing';
+        }
+        return JSON.stringify(r);
+      })()`));
+      console.log('    ', JSON.stringify(Object.assign({}, C, { closed: Object.assign({}, C.closed, { items: C.closed.items.length }), open: Object.assign({}, C.open, { items: C.open.items.length }), old: Object.assign({}, C.old, { items: C.old.items.length }) })));
+      check(C.n >= 10 && !C.notEntry.length, `codex: an entry for each guardian extra's last area can draw (${C.n}; drawn but no entry: ${C.notEntry})`);
+      check(!C.noDeepMark.length && !C.plainMarked.length, `codex: meeting one deep marks its own entry, not the guardian it was made from (unmarked ${C.noDeepMark}; plain marked ${C.plainMarked})`);
+      check(!C.names.length, `codex: each deep one a name of its own (clashing: ${C.names})`);
+      check(!C.pickMarked.length, `codex: one put there by ?abyss= marks nothing (${C.pickMarked})`);
+      check(C.closed.count === C.closed.items.length && C.closed.items.length === C.plainN + C.drawn.length && C.closed.deep.length === C.drawn.length, `codex, extra not open: the met deep ones listed, the others not at all (${C.closed.items.length} = ${C.plainN} + ${C.drawn.length}; ${C.closed.deep})`);
+      check(C.open.count === C.open.items.length && C.open.items.length === C.plainN + C.n && C.open.deep.length === C.drawn.length && C.open.unk === C.plainUnmet + C.n - C.drawn.length, `codex, extra open: every deep one listed, the unmet as ？？？ (${C.open.items.length} = ${C.plainN} + ${C.n}; ？？？ ${C.open.unk})`);
+      check(!C.closed.sov && !C.open.sov && !C.old.sov, 'codex: the sovereign and its avatar nowhere on the page');
+      check(C.old.found === C.open.found && C.old.count === C.open.count, `codex: a save that met the sovereign counts the same (${C.old.found} / ${C.open.found})`);
+      check(C.detail.clicked && /^深淵の/.test(C.detail.name) && C.detail.canvas && C.detail.where && C.detail.mech && C.detail.dressed.includes(C.drawn[0]), `codex: a met deep one opens on its deep model, named and placed (${JSON.stringify(C.detail)})`);
       // ---- an ordinary area ----
       const O = JSON.parse(await p.eval(`(async () => {
         const A = G.BossAbyss; A.pick = null; G.Run.set('extra', 1);

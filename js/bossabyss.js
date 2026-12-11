@@ -25,7 +25,9 @@
   A.DMG_K = 1; // blows x this
   A.TEMPO = (k) => 1 / Math.sqrt(k); // a giant moves and winds up slower: its own clock runs at this (1.6x: 0.79)
   A.PITCH = (k) => Math.pow(k, -0.35); // its voice lower
-  A.nameOf = (id) => '深淵の' + ((G.BOSS_BY_ID[id] && G.BOSS_BY_ID[id].name) || id);
+  // (one already named of the abyss - 深淵の紡ぎ女 - is not named twice over: 深淵の大紡ぎ女, ABYSSAL GREAT WEAVER)
+  A.nameOf = (id) => { const n = (G.BOSS_BY_ID[id] && G.BOSS_BY_ID[id].name) || id; return /^深淵の/.test(n) ? n.replace(/^深淵の/, '深淵の大') : '深淵の' + n; };
+  A.titleOf = (id) => { const t = (G.BOSS_BY_ID[id] && G.BOSS_BY_ID[id].title) || ''; return /^ABYSSAL /.test(t) ? t.replace(/^ABYSSAL /, 'ABYSSAL GREAT ') : 'ABYSSAL ' + t; };
 
   // ---------------------------------------------------------------- how it is reached
   A.pick = null; // the guardian the last area of a run is given in its deep form (dev menu, ?abyss=: one, on its own, of any difficulty)
@@ -476,7 +478,7 @@ void main() {
     if (entries) return entries; // (the same objects every time: the codex knows the one picked by it)
     entries = A.codexIds().map((id) => {
       const d = G.BOSS_BY_ID[id], k = A.SIZE[id] || A.SIZE0;
-      return { id: A.CODEX_ID(id), abyss: id, name: A.nameOf(id), title: 'ABYSSAL ' + (d.title || ''), icon: d.icon, rarity: 'legendary',
+      return { id: A.CODEX_ID(id), abyss: id, name: A.nameOf(id), title: A.titleOf(id), icon: d.icon, rarity: 'legendary',
         desc: `深淵に呑まれて姿を変えた${d.name}。`, mech: [`大きさ${k}倍・HP${A.HP_K}倍。`, '戦いが進むと足場の床が崩れ落ちる。'] };
     });
     return entries;
@@ -519,7 +521,7 @@ void main() {
       acc: 0, accM: 0, walks: !/float:\s*true/.test(look), stride: 2.6 * k, sAcc: 0, side: 1, pool: poolFor(world), pf: world.abyssFlame || null, pg: world.abyssGlow || null, shells: null });
     // its name, and its strength (the trial's numbers above)
     const d0 = b.def; b.baseName = d0.name;
-    b.def = Object.assign({}, d0, { name: A.nameOf(id), title: 'ABYSSAL ' + (d0.title || '') });
+    b.def = Object.assign({}, d0, { name: A.nameOf(id), title: A.titleOf(id) });
     for (const p of b.parts) { if (p.name === d0.name) p.name = b.def.name; if (p.def && p.def.name === d0.name) p.def = Object.assign({}, p.def, { name: b.def.name }); }
     ab.hp0 = b.maxHp; b.maxHp = Math.round(b.maxHp * A.HP_K);
     // the hints under its health bar: only those that hold on this field (no pillars, no cover, no walls to run it into)
@@ -557,6 +559,15 @@ void main() {
         if (G.world && G.world.tiles) settle(this);
         A.stat.frames++;
       }
+    };
+    // a push from outside its own update (a group's two eased apart, multiboss.js spread; one stepping out of a duel's ring): not out
+    // over the dark or onto a tile about to go - it stops at the edge, as its own steps do (settle above)
+    const gm = b.groundMove;
+    if (typeof gm === 'function') b.groundMove = function () {
+      if (cur || !this.aby || !(G.world && G.world.tiles)) return gm.apply(this, arguments);
+      const x0 = this.pos.x, z0 = this.pos.z, r = gm.apply(this, arguments);
+      if (A.stands(this.aby, this.pos.x, this.pos.z)) this.aby.last.set(this.pos.x, 0, this.pos.z); else { this.pos.x = x0; this.pos.z = z0; }
+      return r;
     };
     const dp = b.dispose;
     b.dispose = function () { const r = dp.apply(this, arguments); if (this.aby && this.aby.pool) this.aby.pool.material.opacity = 0; if (this.aby) A.dropShells(this.aby); if (A.live === this) A.live = null; return r; };

@@ -422,7 +422,7 @@
       r.position.sub(c);
       const g = new THREE.Group(); g.add(r); model = g;
       const s = Math.max(sz.x, sz.y, sz.z);
-      cam.position.set(0, s * 0.18, s * 1.55); cam.lookAt(0, 0, 0); cam.far = s * 10; cam.updateProjectionMatrix();
+      cam.position.set(0, s * 0.12, s * 1.8); cam.lookAt(0, 0, 0); cam.far = s * 10; cam.updateProjectionMatrix(); // (a tall one whole, its light about it too)
       scene.add(model); draw3d(true); if (!raf) loop(); return;
     }
     if (tab === 'weapon' || tab === 'melee') {

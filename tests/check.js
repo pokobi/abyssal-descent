@@ -41,6 +41,8 @@ const T = {
   flask: ['tests/flask_test.js'], items3: ['tests/items3_test.js'], defnerf: ['tests/defnerf_test.js'], nolife: ['tests/nolife_test.js'], coop_death: ['tests/coop/death_test.js'],
   enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'],
   codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'], smoke: ['tests/smoke_test.js'], coop_smoke: ['tests/coop/smoke_test.js'],
+  enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'], coop_revive3: ['tests/coop/revive_trio_test.js'],
+  codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'],
   ults3: ['tests/ults3_test.js'],
   augnew_A: ['tests/augnew_A_test.js'],
   augnew_C: ['tests/augnew_C_test.js'],
@@ -217,6 +219,7 @@ const MAP = [
   [/^js\/(abilities|world|player)\.js$|^tests\/blink_test\.js$/, ['blink']], // (blink, lunge and rewind never put the body in a wall)
   [/^js\/(shrine|skillstone)\.js$|^js\/coop\/sync\.js$|^tests\/coop\/shrine_coop_test\.js$/, ['coop_shrine']],
   [/^js\/coop\/team\.js$|^tests\/coop\/revive_check_test\.js$/, ['coop_revive']],
+  [/^js\/coop\/(team|body)\.js$|^tests\/coop\/revive_trio_test\.js$/, ['coop_revive3']], // (three in the run: the third hears a revive from where the one down lies; the one kneeling drawn with its hands on the chest)
   [/^(index|coop)\.html$|^css\//, ['mobile']],
   [/^js\/coop\/(host|client|sync)\.js$|^js\/(game|enemies|inventory)\.js$|^tests\/coop\/ritual_test\.js$/, ['coop_ritual']], // (the guest's ritual: its gauge, centre ring and clear; the foes' bars on the guest; no body on the guest the host has none of)
   [/^js\/coop\/(host|client|sync)\.js$|^js\/(areas|rooms2|game)\.js$|^tests\/coop\/event_test\.js$/, ['coop_event']], // (an event chosen by the guest: the ambush's foes round the guest and its chest on both sides; the map's chest on both sides)

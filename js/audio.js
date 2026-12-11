@@ -2195,11 +2195,11 @@
       }, (0.75 + 0.25 * k) * BV.hurt, null, 0.1, (k > 0.8 ? 0.92 : 1) * vr(1, 0.04), 2500);
     },
     // mended: a long breath drawn in, the gear settling, the chest easing and the breath let out
-    heal() {
+    heal(pos) {
       fxPlay('heal4', 3, 0.8, (L, R, sr, at) => {
         breathIn(L, R, 0, vr(0.5, 0.1), 0.8, false, sr); slideIn(L, R, at(0.05), 450, 260, 0.35, 1, 0, sr);
         thudIn(L, R, at(0.4), 500, 0.06, 0.9, sr); lowIn(L, R, at(0.4), vr(110, 0.08), 70, 0.08, 0.35, sr); breathIn(L, R, at(0.5), 0.24, 0.35, true, sr);
-      }, BV.heal, null, 0.3, undefined, 4500);
+      }, BV.heal, pos || null, 0.3, undefined, 4500);
     },
     // the blood up after a kill (突撃兵 血の昂り): a sharp breath drawn in, a buckle pulled tight twice - the second a fifth higher and brighter
     rush() {
@@ -2328,9 +2328,10 @@
     // breath/grunt-ish exhale
     nz({ t: t + 0.03, buf: 'pink', f: [['bandpass', 700, 2.5, 450, 0.25], ['bandpass', 1100, 1.2]], g: 0.45, a: 0.02, d: 0.25, to: out });
   };
-  A.heartbeat = function (strength) {
+  // (pos: heard from there - a teammate's chest, co-op; none: your own)
+  A.heartbeat = function (strength, pos) {
     if (!ctx) return;
-    const t = ctx.currentTime, out = dest(null, 0); out.gain.value = 0.6 * strength;
+    const t = ctx.currentTime, out = dest(pos || null, 0); out.gain.value = 0.6 * strength;
     tn({ t, f0: 60, f1: 40, d: 0.12, g: 0.9, to: out, lp: 150 });
     tn({ t: t + 0.18, f0: 55, f1: 38, d: 0.1, g: 0.6, to: out, lp: 150 });
   };
@@ -2346,10 +2347,11 @@
     if (!ctx) return;
     if (kind === 'tick') SN.liftTick(i); else if (kind === 'full') SN.liftFull(); else if (kind === 'back') SN.liftBack();
   };
-  A.heal = function () {
-    if (!ctx || smp('heal', null, 0.5, 1, 0.4)) return;
-    if (NEW()) { SN.heal(); return; }
-    const t = ctx.currentTime, out = dest(null, 0.4); out.gain.value = 0.5;
+  A.heal = function (pos) {
+    if (pos && !pos.isVector3) pos = null;   // (pos: heard from there; none: your own)
+    if (!ctx || smp('heal', pos, 0.5, 1, 0.4)) return;
+    if (NEW()) { SN.heal(pos); return; }
+    const t = ctx.currentTime, out = dest(pos, 0.4); out.gain.value = 0.5;
     nz({ t, buf: 'pink', f: [['bandpass', 500, 1, 1800, 0.5]], g: 0.3, a: 0.15, d: 0.4, to: out });
     nz({ t: t + 0.05, f: [['bandpass', 1200, 3]], g: 0.15, a: 0.05, d: 0.25, to: out }); // liquid
     tn({ t, f0: 330, f1: 440, d: 0.5, g: 0.05, to: out });

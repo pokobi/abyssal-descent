@@ -909,11 +909,18 @@
       // eased in and out; your own aim is left as it was)
       const IAm = G.ItemAnim, bend = IAm ? IAm.bend || 0 : 0, bendY = bend > 0.001 ? -Math.max(0, this.eyeH - 1.18) * bend + (IAm.dip || 0) : 0;
       cam.position.set(this.pos.x + rx * (bobX + shX) - rz * shZ, this.pos.y + this.eyeH + this.eyeOff + this.landDip + bobY + shY + bendY, this.pos.z + rz * (bobX + shX) + rx * shZ);
+      // (what is bent over may say where the eye goes and what it looks at - IA.tend.eye / .at, world points: the eye taken there and
+      // turned to it as far as the body is bent, kept as last said while it straightens up)
+      if (IAm && IAm.tend && IAm.tend.at && IAm.tend.eye) this._tendTo = IAm.tend; else if (bend <= 0.001) this._tendTo = null;
+      const TT = bend > 0.001 && this._tendTo && this._tendTo.at && this._tendTo.eye ? this._tendTo : null;
+      if (TT) cam.position.lerp(TT.eye, bend).y += IAm.dip || 0;
       // tilt (strafe & slide)
       const strafe = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
       const targetRoll = (this.sliding ? 0.07 : 0) - strafe * 0.018 * (this.grounded ? 1 : 0.5) + (this.grapple.state === 'attached' ? -strafe * 0.05 : 0) + (this.breachRoll || 0);   // (突破: leaning into its turns)
       this.roll = U.damp(this.roll, targetRoll, 8, dt);
-      cam.rotation.set(this.pitch + (bend > 0.001 ? (-0.75 - this.pitch) * 0.7 * bend : 0) + shp + bobP + this.hurtKick * 0.03, this.yaw + shy, this.roll + shr + bobR, 'YXZ');
+      let lkP = this.pitch + (bend > 0.001 ? (-0.75 - this.pitch) * 0.7 * bend : 0), lkY = this.yaw;
+      if (TT) { const dx = TT.at.x - cam.position.x, dy = TT.at.y - cam.position.y, dz = TT.at.z - cam.position.z; lkY = this.yaw + U.wrapAngle(Math.atan2(-dx, -dz) - this.yaw) * bend; lkP = this.pitch + (Math.atan2(dy, Math.hypot(dx, dz)) - this.pitch) * bend; }
+      cam.rotation.set(lkP + shp + bobP + this.hurtKick * 0.03, lkY + shy, this.roll + shr + bobR, 'YXZ');
       // third-person camera for grapple swings and the pile driver
       const gs = this.grapple.state;
       const wantTP = gs === 'firing' || gs === 'attached' || gs === 'reelEnemy' || !!this.pileState || (this.pileLandT || 0) > 0 || !!this.duelLock; // (a duel, duel.js: third person all through)

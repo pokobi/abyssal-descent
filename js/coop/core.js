@@ -112,8 +112,9 @@
       const b = rp.body;
       b.root.position.copy(rp.pos);
       b.root.rotation.y = rp.yaw + Math.PI;
-      // (one standing where you stand - both just come in at the same entrance - is not drawn around your eyes)
-      const cp = G.camera.position, inMe = Math.hypot(cp.x - rp.pos.x, cp.z - rp.pos.z) < 0.6 && cp.y > rp.pos.y - 0.2 && cp.y < rp.pos.y + 2.4;
+      // (one standing where you stand - both just come in at the same entrance - is not drawn around your eyes; one lying down is: your
+      // eye comes down over its chest as you get it up)
+      const cp = G.camera.position, inMe = !rp.dead && Math.hypot(cp.x - rp.pos.x, cp.z - rp.pos.z) < 0.6 && cp.y > rp.pos.y - 0.2 && cp.y < rp.pos.y + 2.4;
       b.root.visible = !!G.world && !inMe;
       K.animBody(b, rp, dt);
     }

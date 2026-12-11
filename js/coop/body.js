@@ -209,7 +209,8 @@
     const sp = Math.hypot(rp.vel.x, rp.vel.z), amp = Math.min(1, sp / 5.5), air = !rp.gnd && Math.abs(rp.vel.y) > 0.5;
     holdModel(B, rp);
     // (石壁 in the hands: the gun put away while they are out, wallArms)
-    if (B.hold) B.hold.visible = !(rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
+    // (down, or both hands on one down: the gun out of the hands too)
+    if (B.hold) B.hold.visible = !(rp.dead || (rp.rvg && !rp.dead) || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
     frozenLook(B, rp, !!(rp.ps & 64) && !rp.dead);
     // (the armour they wear: put on again only when it changed, armorlook.js - frozen or not)
     if (G.ArmorLook) G.ArmorLook.sync(J, rp.ar || '');
@@ -223,7 +224,9 @@
     B.ph += dt * (2.2 + sp * 1.15) * (rp.cr ? 0.7 : 1);
     const pitch = U.clamp(rp.pitch || 0, -1.2, 1.2);
     const root = B.root;
-    root.rotation.x = rp.dead ? -1.45 : 0;
+    root.rotation.order = 'YXZ';
+    if (rp.dead) { lie(B, rp, J, k); return; }
+    root.rotation.x = 0; root.rotation.z = 0;
     if (rp.pl === 1) {
       B.spin = (B.spin || 0) + dt * 14;
       rot(J.body, B.spin, 0, 0, 1); rot(J.chest, 0.5, 0, 0, k);
@@ -240,6 +243,9 @@
     }
     if (rp.rvg && !rp.dead) { kneel(B, rp, dt, J, k, t); return; }
     B.rvYaw = null;
+    // (up from kneeling at one down: back to where they stand, the hands to the gun again)
+    if (B.kOff && B.kOff.lengthSq() > 1e-6) { B.kOff.multiplyScalar(Math.max(0, 1 - dt * 7)); root.position.add(B.kOff); }
+    if (B.hRot) { for (const a of J.arms) rot(a.hand, 0, 0, 0, k); if (Math.abs(J.arms[0].hand.rotation.x) < 0.01) { for (const a of J.arms) a.hand.rotation.set(0, 0, 0); B.hRot = false; } }
     // body height and legs: standing, crouching, running, in the air
     const wa = rp.wa === 1 && !rp.cr && !rp.sp && !air;   // (石壁 readied: let down a little at the knees, leaning over the hands)
     const bodyY = rp.cr ? 0.7 : wa ? 0.86 : 0.95;
@@ -284,28 +290,165 @@
     bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
   };
-  // Getting a teammate who is down back up (core.js rp.rvg): turned to the one down nearest them, down on one knee, the body leaning over
-  // and both arms reaching down to them, the weight put through the arms in time (a press each 0.6 s, as the one doing it feels it)
-  const KN = { y: 0.5, lean: 0.5, chest: 0.22 };
+  // ---------------- one who is down: how the body lies ----------------
+  // On its back, fallen backwards from where it stood, its hips where it stood. Laid on the ground under it, not on the one height of
+  // its feet: the ground is looked at under its head, chest, hips, knees and feet, and the body lies along a line over all of them - up
+  // or down a slope, along the nosings of a flight of steps, the head out over a drop where there is nothing under it. A wall, or a step
+  // up taller than a body is thick, where its head would be: it lies the other way round, or across. In deep water it floats at the top.
+  // Every screen works it out alike from where it fell and which way it faced then (the facing kept from the fall: one down who looks
+  // about does not turn the body), so one getting it up kneels at the same chest everywhere (K.layOf, K.kneelSpot).
+  const LAY = new Map(), _lv = new THREE.Vector3(), _le = new THREE.Euler(0, 0, 0, 'YXZ');
+  const SS = [-0.85, -0.45, 0, 0.5, 0.95];   // (along the body from the hips: the head, the chest, the hips, the knees, the feet)
+  const BACK = 0.14;   // (from the line of the joints to the back: the hips and the ribs lie on the ground)
+  // the top of the ground at (x, z), between y - down and y + up (a terrain's drawn surface; walls, veils and what only foes stand on
+  // are not ground); -Infinity: none
+  function topAt(w, x, z, y, up, down) {
+    const a = w.query(x - 0.01, y - down, z - 0.01, x + 0.01, y + up + 0.01, z + 0.01);
+    let b = -Infinity;
+    for (const c of a) { if (c.enemyOnly || c.veil || c.arrVeil) continue; const h = c.tg ? w.tTop(c, x, z) : c.y1; if (h <= y + up && h >= y - down && h > b) b = h; }
+    return b;
+  }
+  // something standing up out of the ground at (x, z) higher than a step there (a wall, a pillar, a crate)
+  function wallAt(w, x, z, h) {
+    for (const c of w.query(x - 0.04, h + 0.05, z - 0.04, x + 0.04, h + 0.5, z + 0.04)) { if (c.enemyOnly || c.veil || c.arrVeil) continue; if ((c.tg ? w.tTop(c, x, z) : c.y1) > h + 0.3) return true; }
+    return false;
+  }
+  function layOut(w, p, yaw) {
+    const dw = w.deepWater && w.deepWater.find((d) => p.x > d.x0 && p.x < d.x1 && p.z > d.z0 && p.z < d.z1 && p.y < d.y + 0.3);
+    let best = null;
+    for (const turn of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) {
+      const yw = yaw + turn, fx = -Math.sin(yw), fz = -Math.cos(yw), hs = [];
+      let bad = 0;
+      for (const s of SS) {
+        const x = p.x + fx * s, z = p.z + fz * s, h = dw ? dw.y - 0.1 : topAt(w, x, z, p.y, 0.6, 1.5);
+        hs.push(h);
+        if (h > -Infinity && !dw && wallAt(w, x, z, h)) bad++;
+      }
+      if (!best || bad < best.bad) best = { bad, yw, fx, fz, hs };
+      if (!bad) break;
+    }
+    // the line it lies along: the lean of the ground under it, then raised until nothing of the ground is above it
+    const { yw, fx, fz, hs } = best;
+    let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    SS.forEach((s, i) => { const h = hs[i]; if (h === -Infinity) return; n++; sx += s; sy += h; sxx += s * s; sxy += s * h; });
+    let b = 0, a = p.y;
+    if (n >= 2) { const den = n * sxx - sx * sx; b = den > 1e-6 ? U.clamp((n * sxy - sx * sy) / den, -0.6, 0.6) : 0; }
+    if (n) { a = -Infinity; SS.forEach((s, i) => { if (hs[i] > -Infinity) a = Math.max(a, hs[i] - b * s); }); }
+    const th = Math.atan(-b), rx = -Math.PI / 2 + th, ry = yw + Math.PI;
+    _le.set(rx, ry, 0, 'YXZ');
+    const root = new THREE.Vector3(p.x, a + BACK / Math.cos(th), p.z).sub(_lv.set(0, 0.95, 0).applyEuler(_le));
+    const st = new THREE.Vector3(0, 1.39, 0.135).applyEuler(_le).add(root);   // (the middle of the chest, on its front)
+    const up = new THREE.Vector3(0, 0, 1).applyEuler(_le);
+    // (top: the chest as this screen draws it - raised by what that one wears on its back, lie)
+    return { root, rx, ry, f: new THREE.Vector3(fx, 0, fz), st, up, fl: a + b * -0.45, lift: 0, top: st.clone() };
+  }
+  // o: a teammate (K.players) or yourself (G.player), down
+  K.layOf = function (o) {
+    const w = G.world; if (!w || !o || !o.pos) return null;
+    const key = o === G.player ? 'me' : o.id, now = G.game.time, p = o.pos;
+    let c = LAY.get(key);
+    // (not looked at for a moment: up again since, and down anew - the facing of this fall)
+    if (!c || !(now - c.t < 0.5) || c.w !== w) { c = { yaw: o.yaw || 0, x: NaN, y: 0, z: 0, w, L: null }; LAY.set(key, c); }
+    c.t = now;
+    if (!(Math.abs(c.x - p.x) + Math.abs(c.y - p.y) + Math.abs(c.z - p.z) < 0.02)) { c.x = p.x; c.y = p.y; c.z = p.z; c.L = layOut(w, p, c.yaw); }
+    return c.L;
+  };
+  // where one getting them up kneels: beside the chest, on the side they come from (the other side if that one is walled or has no
+  // ground at about the same height), facing it. null: neither side will do
+  const KD = 0.48;
+  K.kneelSpot = function (L, from) {
+    const w = G.world; if (!w || !L) return null;
+    const st = L.st, nx = -L.f.z, nz = L.f.x;
+    const side = (from && Math.sign((from.x - st.x) * nx + (from.z - st.z) * nz)) || 1;
+    for (const sd of [side, -side]) {
+      const x = st.x + nx * sd * KD, z = st.z + nz * sd * KD, f = topAt(w, x, z, L.fl, 0.45, 0.8);
+      if (f === -Infinity || !w.boxFree(x - 0.16, f + 0.14, z - 0.16, x + 0.16, f + 1.1, z + 0.16)) continue;
+      return { x, y: f, z, yaw: Math.atan2(st.x - x, st.z - z) };
+    }
+    return null;
+  };
+  // How far behind the back what a body wears reaches past BACK - a pack, a cloak, plates - over the trunk (not what hangs below the
+  // hips, nor the orbs that go round a mage): it lies on that. Measured once for each class and armour worn
+  const _bv = new THREE.Vector3(), _bm = new THREE.Matrix4();
+  function backLift(B, rp) {
+    const key = (B.cls || '') + '|' + (rp.ar || '');
+    if (B.backKey === key) return B.backLift;
+    const J = B.J, skip = new Set([J.head, J.orbs, ...J.arms.map((a) => a.sh), ...J.legs.map((l) => l.hip)]);
+    let mn = 0;
+    B.root.updateMatrixWorld(true);
+    for (const [jt, y0, y1] of [[J.chest, -0.1, 0.62], [J.body, -0.2, 0.15]]) {
+      _bm.copy(jt.matrixWorld).invert();
+      const walk = (o) => {
+        if (o !== jt && (skip.has(o) || (jt === J.body && o === J.chest))) return;
+        if (o.isMesh && o.geometry && o.geometry.attributes.position && !o.userData.xr && !o.userData.rime && !(o.material && o.material.transparent)) {
+          const ps = o.geometry.attributes.position;
+          for (let i = 0; i < ps.count; i++) { _bv.fromBufferAttribute(ps, i).applyMatrix4(o.matrixWorld).applyMatrix4(_bm); if (_bv.y > y0 && _bv.y < y1 && _bv.z < mn) mn = _bv.z; }
+        }
+        for (const c of o.children) walk(c);
+      };
+      walk(jt);
+    }
+    B.backKey = key; B.backLift = Math.max(0, -mn - BACK);
+    return B.backLift;
+  }
+  // the pose of one lying there: the arms by the sides and a little out, one knee drawn up a little, the head fallen to one side
+  function lie(B, rp, J, k) {
+    const L = K.layOf(rp), root = B.root;
+    B.rvYaw = null; if (B.kOff) B.kOff.set(0, 0, 0);
+    if (L) {
+      const lift = backLift(B, rp);
+      if (L.lift !== lift) { L.lift = lift; L.top.copy(L.st).addScaledVector(L.up, lift); }
+      root.position.copy(L.root).addScaledVector(L.up, lift); root.rotation.set(L.rx, L.ry, 0, 'YXZ');
+    } else root.rotation.set(-Math.PI / 2, root.rotation.y, 0, 'YXZ');
+    J.body.position.y += (0.95 - J.body.position.y) * k;
+    rot(J.body, 0, 0, 0, k); rot(J.chest, 0, 0, 0, k); rot(J.head, -0.05, 0.5, 0.1, k);
+    J.arms.forEach((a, i) => { rot(a.sh, 0.2, 0, (i ? 1 : -1) * 0.2, k); rot(a.el, -0.12, 0, 0, k); rot(a.hand, 0, 0, 0, k); });
+    rot(J.legs[0].hip, -0.3, 0, 0.05, k); rot(J.legs[0].kn, 0.55, 0, 0, k);
+    rot(J.legs[1].hip, -0.04, 0, -0.08, k); rot(J.legs[1].kn, 0.06, 0, 0, k);
+  }
+  // an arm put so that its hand is at a point of the world (the hand's joint): the shoulder turned forward / out and the elbow bent as
+  // much as the distance needs (the upper arm and the forearm 0.3 each; out of reach, straight towards it)
+  const _ra = new THREE.Vector3();
+  function reach(B, arm, tgt, k) {
+    _ra.copy(tgt); B.J.chest.worldToLocal(_ra); _ra.sub(arm.sh.position);
+    let m = _ra.length(); if (m < 1e-4) return;
+    const dx = _ra.x / m, dy = _ra.y / m, dz = _ra.z / m;
+    m = U.clamp(m, 0.2, 0.598);
+    const be = 2 * Math.acos(m / 0.6), c = 1 + Math.cos(be), s = Math.sin(be), q = m / 0.3;
+    const ga = Math.asin(U.clamp(dx * q / c, -1, 1)), al = Math.atan2(dz * q, dy * q) - Math.atan2(s, -c * Math.cos(ga));
+    rot(arm.sh, al - Math.round(al / (Math.PI * 2)) * Math.PI * 2, 0, ga, k); rot(arm.el, -be, 0, 0, k);
+  }
+  // Getting a teammate who is down back up (core.js rp.rvg): drawn kneeling at the chest of the one down nearest them (K.kneelSpot -
+  // moved there from where they stand, and back again after), on both knees, leant over it, the arms straight down and the hands one
+  // on the other on the middle of the chest (wherever it lies, however high), the weight put through them in time (a press each 0.6 s,
+  // as the one doing it feels it)
+  const KN = { y: 0.56, lean: 0.62, chest: 0.4, thigh: 0.37 };
+  const _kw = new THREE.Vector3(), _kh = new THREE.Vector3();
   function kneel(B, rp, dt, J, k, t) {
     let tg = null, best = 3.4;
     const P = G.player;
-    if (P && P.dead) { const d = Math.hypot(P.pos.x - rp.pos.x, P.pos.z - rp.pos.z); if (d < best) { best = d; tg = P.pos; } }
-    for (const o of K.players.values()) if (o !== rp && o.id !== K.id && o.dead) { const d = Math.hypot(o.pos.x - rp.pos.x, o.pos.z - rp.pos.z); if (d < best) { best = d; tg = o.pos; } }
-    const want = tg && best > 0.05 ? Math.atan2(tg.x - rp.pos.x, tg.z - rp.pos.z) : B.root.rotation.y;
+    if (P && P.dead) { const d = Math.hypot(P.pos.x - rp.pos.x, P.pos.z - rp.pos.z); if (d < best) { best = d; tg = P; } }
+    for (const o of K.players.values()) if (o !== rp && o.id !== K.id && o.dead) { const d = Math.hypot(o.pos.x - rp.pos.x, o.pos.z - rp.pos.z); if (d < best) { best = d; tg = o; } }
+    const L = tg ? K.layOf(tg) : null, S = L ? K.kneelSpot(L, rp.pos) : null;
+    const off = B.kOff || (B.kOff = new THREE.Vector3());
+    if (S) _kw.set(S.x - rp.pos.x, S.y - rp.pos.y, S.z - rp.pos.z); else _kw.set(0, 0, 0);
+    off.lerp(_kw, Math.min(1, dt * 7)); B.root.position.add(off);
+    const at = B.root.position, want = S ? S.yaw : L ? Math.atan2(L.st.x - at.x, L.st.z - at.z) : B.root.rotation.y;
     if (B.rvYaw == null) B.rvYaw = B.root.rotation.y;
     let dy = want - B.rvYaw; dy -= Math.round(dy / (Math.PI * 2)) * Math.PI * 2;
     B.rvYaw += dy * Math.min(1, dt * 8); B.root.rotation.y = B.rvYaw;
     const b = t % 0.6, p = b < 0.12 ? b / 0.12 : Math.max(0, 1 - (b - 0.12) / 0.3), pp = p * p * (3 - 2 * p);
-    J.body.position.y += (KN.y - 0.012 * pp - J.body.position.y) * k;
-    rot(J.body, KN.lean + 0.04 * pp, 0, 0, k); rot(J.chest, KN.chest + 0.06 * pp, 0, 0, k);
-    // the front leg's foot flat on the ground, the other's knee down and its shin along the ground behind
-    rot(J.legs[0].hip, -1.5 - KN.lean, 0, 0.06, k); rot(J.legs[0].kn, 1.5, 0, 0, k);
-    rot(J.legs[1].hip, 0.05 - KN.lean, 0, -0.04, k); rot(J.legs[1].kn, 1.62, 0, 0, k);
-    // both arms down and in to the middle of the one lying there, nearly straight
-    const sh = -0.82 - 0.03 * pp, el = -0.26 + 0.12 * pp;
-    J.arms.forEach((a, i) => { rot(a.sh, sh, 0, (i ? -1 : 1) * 0.24, k); rot(a.el, el, 0, 0, k); });
-    rot(J.head, 0.45, 0, 0, k);
+    J.body.position.y += (KN.y - 0.02 * pp - J.body.position.y) * k;
+    rot(J.body, KN.lean + 0.03 * pp, 0, 0, k); rot(J.chest, KN.chest + 0.04 * pp, 0, 0, k);
+    // both knees down a little apart, the thighs leaning forward, the shins along the ground behind
+    for (let i = 0; i < 2; i++) { rot(J.legs[i].hip, -KN.thigh - KN.lean, 0, (i ? -1 : 1) * 0.12, k); rot(J.legs[i].kn, Math.PI / 2 + 0.12 + KN.thigh, 0, 0, k); }
+    rot(J.head, 0.35, 0, 0, k);
+    // the hands on the chest, the right over the left, pressed down a little at each beat
+    if (L) {
+      B.root.updateMatrixWorld(true);
+      J.arms.forEach((a, i) => { _kh.copy(L.top).addScaledVector(L.up, (i ? 0.085 : 0.05) - 0.02 * pp); reach(B, a, _kh, k); rot(a.hand, -1.15, 0, 0, k); });
+      B.hRot = true;
+    } else J.arms.forEach((a, i) => { rot(a.sh, -0.85, 0, (i ? -1 : 1) * 0.24, k); rot(a.el, -0.26, 0, 0, k); });
   }
   // 石壁 (wallaim.js; core.js rp.wa): readied (1), both arms put out low before the body, nearly straight, the hands over the ground the
   // wall will rise from, breathing; set down (2 comes on), WS_T s of the hands dipping to the ground and hauling the slab up to the chest,

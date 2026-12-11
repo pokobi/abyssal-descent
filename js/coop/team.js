@@ -210,6 +210,7 @@
 
     // ---------------- teammates on the screen; getting one back up ----------------
     const REVIVE = 5; // seconds of holding the key
+    const TEND_EYE = { back: 0.22, up: 0.52 }; // (the eye over the chest of one being got up: how far back towards where you kneel, how high)
     let rvT = 0, rvWho = null, rvHeld = false, rvBeat = 0, rvGo = false;
     // The bar both of the two see, the same: under the crosshair, what goes on, how far (the number too). Only what changed is written.
     // Let go on the way it goes red for a moment, done it fills and lights up - then it goes (rvEnd: the seconds of that left)
@@ -246,7 +247,7 @@
     const rvStop = (id, name) => {
       rvGo = false; G.sfx.holdToneEnd(false);
       rvFlash(`${name} を起こすのを中断`, +rv._k || 0, false); // (where the bar stood: the hands may have been taken already, rvT 0)
-      if (id !== null && id !== undefined) K.send({ t: 'rvp', to: id, n: K.name, k: 0, x: 1 }, K.role === 'host' ? id : undefined);
+      if (id !== null && id !== undefined) K.send({ t: 'rvp', to: id, n: K.name, k: 0, x: 1 });
     };
     let helped = null; // (a teammate is getting you up: { n its name, k how far, t when last heard })
     // reviving takes the hands like a reload or a bandage (player.js stopActions): starting it puts those down, and starting one of them
@@ -255,7 +256,16 @@
     P.handsHooks.revive = { active: () => rvT > 0, stop: () => { rvT = 0; rvHeld = true; P.handsLow = false; tendOff(); }, word: '起こすのを中断' };
     // the motion of it (itemanim.js IA.tend): kneeling at them, hands on their chest pressing at each beat, then pulling them up. Set
     // again each frame while it goes on; let go of, it lapses (the hands go down, the gun comes back)
-    const tend = { k: 0, beat: 0, n: 0 };
+    const tend = { k: 0, beat: 0, n: 0, at: null, eye: null };
+    // (and the eye taken down to where the others see you kneel - beside their chest, body.js K.kneelSpot - looking at the middle of
+    // it, the hands on it there: player.js, as far as the body is bent over)
+    const tendAim = (rp) => {
+      const L = K.layOf && K.layOf(rp), S = L && K.kneelSpot(L, P.pos);
+      if (!S) { tend.at = tend.eye = null; return; }
+      const d = Math.hypot(L.st.x - S.x, L.st.z - S.z) || 1, k = TEND_EYE.back / d;
+      tend.at = (tend.at || L.top.clone()).copy(L.top);
+      tend.eye = (tend.eye || L.top.clone()).set(L.top.x + (S.x - L.top.x) * k, L.top.y + TEND_EYE.up, L.top.z + (S.z - L.top.z) * k);
+    };
     const tendOff = () => { const IA = G.ItemAnim; if (IA && IA.tend === tend) IA.tend = null; };
     // (the others see you kneeling at them: core.js sendSelf, body.js)
     K.reviving = () => rvT > 0;
@@ -380,14 +390,14 @@
           if (rvBeat <= 0) {
             rvBeat = 0.6; const bk = Math.min(1, rvT / REVIVE);
             try { G.sfx.heartbeat(0.45 + 0.55 * bk); } catch (e) { /* no sound now */ }
-            K.send({ t: 'rvp', to: near.id, n: K.name, k: +bk.toFixed(2), h: 1 }, K.role === 'host' ? near.id : undefined);
-          } else if (half && rvBeat <= 0.3) K.send({ t: 'rvp', to: near.id, n: K.name, k: +Math.min(1, rvT / REVIVE).toFixed(2) }, K.role === 'host' ? near.id : undefined); // (how far, between two beats: the other's bar keeps pace)
-          if (G.ItemAnim) { tend.k = Math.min(1, rvT / REVIVE); tend.beat = 0.6 - rvBeat; tend.n = 3; G.ItemAnim.tend = tend; }
+            K.send({ t: 'rvp', to: near.id, n: K.name, k: +bk.toFixed(2), h: 1 });
+          } else if (half && rvBeat <= 0.3) K.send({ t: 'rvp', to: near.id, n: K.name, k: +Math.min(1, rvT / REVIVE).toFixed(2) }); // (how far, between two beats: the other's bar keeps pace)
+          if (G.ItemAnim) { tend.k = Math.min(1, rvT / REVIVE); tend.beat = 0.6 - rvBeat; tend.n = 3; tendAim(near); G.ItemAnim.tend = tend; }
         } else tendOff();
         // (and a high clear tone the whole time, climbing as it goes: audio.js holdTone - the one on the ground hears it too)
         if (rvOn) { rvEnd = 0; rvSet(`${near.name} を起こしている`, Math.min(1, rvT / REVIVE), true); G.sfx.holdTone(Math.min(1, rvT / REVIVE)); }
         else if (!rvFlashing(dt)) rvSet(`${G.K('interact')} 長押しで ${near.name} を起こす`, 0, false);
-        if (rvT >= REVIVE) { rvT = 0; rvGo = false; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); G.sfx.holdToneEnd(true); rvFlash(`${near.name} を起こした`, 1, true); if (K.role !== 'host' || revOk(K.id, near.id)) { K.send({ t: 'rv', to: near.id, n: K.name, i: K.id }, K.role === 'host' ? near.id : undefined); if (K.onGaveRevive) K.onGaveRevive(near.id); } K.feed(`${U.esc(near.name)} を起こした`, true); }
+        if (rvT >= REVIVE) { rvT = 0; rvGo = false; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); G.sfx.holdToneEnd(true); rvFlash(`${near.name} を起こした`, 1, true); if (K.role !== 'host' || revOk(K.id, near.id)) { K.send({ t: 'rv', to: near.id, n: K.name, i: K.id }); if (K.onGaveRevive) K.onGaveRevive(near.id); } K.feed(`${U.esc(near.name)} を起こした`, true); }
       } else if (P.dead && helped && performance.now() - helped.t < 1500) {
         // (down, a teammate at it: the same bar, filling as theirs does - their word comes at each beat, and between two it is carried on
         // at the pace of holding, no further than one beat on)
@@ -412,19 +422,25 @@
     const posOf = (id) => { if (id === K.id) return P.pos; const rp = K.players.get(id); return rp ? rp.to || rp.pos : null; };
     const downOf = (id) => (id === K.id ? !!P.dead : !!(K.players.get(id) || {}).dead);
     const revOk = (by, to) => { if (by === to || downOf(by) || !downOf(to)) return false; const a = posOf(by), b = posOf(to); return !!(a && b) && a.distanceTo(b) <= REACH; };
+    // The one it is for is the one who acts on these. The host sends them on to everyone (3 or more: the others hear it too, from where
+    // the one down lies - its heart coming back at each press, the breath it draws as it is up; nothing for them on the screen)
+    const rvHeard = (m, up) => {
+      const rp = K.players.get(m.to); if (!rp || !rp.dead || (K.samePlace && !K.samePlace(rp))) return;
+      const at = rp.pos.clone(); at.y += 0.3;
+      if (at.distanceTo(G.camera.position) > 40) return;
+      try { if (up) G.sfx.heal(at); else if (m.h) G.sfx.heartbeat(0.4 + 0.6 * Math.max(0, Math.min(1, +m.k || 0)), at); } catch (e) { /* no sound now */ }
+    };
     K.handlers.rv = function (m, from) {
       if (!K.live) return; // (a run over - one on its result screen, or back in the hall - is not got up)
-      if (K.role === 'host' && !revOk(from, m.to)) return;
-      if (K.role === 'host' && m.to !== 0) { K.send(m, m.to); return; }
-      if (K.role !== 'host' && m.to !== undefined && m.to !== K.id) return;
+      if (K.role === 'host') { if (!revOk(from, m.to)) return; K.relay(m, from); if (m.to !== 0) { rvHeard(m, true); return; } }
+      else if (m.to !== undefined && m.to !== K.id) { rvHeard(m, true); return; }
       if (P.dead) { helped = null; K.rise(P.pos, P.stats.maxHp * 0.4, false); K.msg(`${m.n} に起こされた`); G.sfx.holdToneEnd(true); rvFlash(`${K.cleanName ? K.cleanName(m.n) : m.n} に起こされた`, 1, true); }
     };
     // a teammate's hands on you, a beat at a time: how far it is, and the heart coming back
     K.handlers.rvp = function (m, from) {
       if (!K.live) return; // (a run over - one on its result screen, or back in the hall - is not got up)
-      if (K.role === 'host' && (downOf(from) || !downOf(m.to))) return;
-      if (K.role === 'host' && m.to !== 0) { K.send(m, m.to); return; }
-      if (K.role !== 'host' && m.to !== undefined && m.to !== K.id) return;
+      if (K.role === 'host') { if (downOf(from) || !downOf(m.to)) return; K.relay(m, from); if (m.to !== 0) { rvHeard(m); return; } }
+      else if (m.to !== undefined && m.to !== K.id) { rvHeard(m); return; }
       if (!P.dead) return;
       // (let go on the way: red for a moment)
       if (m.x) { if (helped) { rvFlash(`${helped.n} が起こすのを中断`, helped.now || helped.k, false); helped = null; G.sfx.holdToneEnd(false); } return; }

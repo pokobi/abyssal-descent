@@ -18,7 +18,7 @@
       mods: { magSize: -0.25, moveSpeed: 0.1 }, minus: '銃の装弾数-25%', favName: '近接武器、近接の加護',
       fav: (o) => o.kind === 'melee', look: '橙の羽織と紺の袴、白い鉢巻、背中に鞘', role: '近接で斬り込む' },
     { id: 'heavy', name: '重装兵', icon: '🛡️', col: '#c08a5a', gun: 'g_breacher', melee: 'm_woodshield', skill: 'sk_shieldrush', ult: 'ult_bastion', grapple: 28,
-      mods: { armor: 0.06, maxHp: 20, moveSpeed: -0.12, slideBoost: -0.4 }, minus: '移動速度-12%・スライディングの距離-40%', favName: '防具・盾、防御の加護',
+      mods: { armor: 0.1, maxHp: 20, moveSpeed: -0.12, slideBoost: -0.4 }, minus: '移動速度-12%・スライディングの距離-40%', favName: '防具・盾、防御の加護',
       fav: (o) => o.kind === 'armor' || (o.kind === 'melee' && !!o.guard && o.guard[0] >= 0.75), look: '板金の鎧と大きな肩当て、茶色の陣羽織とマント、顔まで覆う兜', role: '前に立って受け止める' },
     { id: 'mage', name: '術士', icon: '🔮', col: '#b07aff', gun: 't_rivet', atts: { core: 'c_water' }, melee: 'm_basic', skill: 'fireball', ult: 'ult_tsunami', grapple: 20,
       mods: { elIcd: 0.4, maxHp: -15 }, minus: '最大HP-15', favName: '属性コア・属性のスキル、属性・状態異常・スキル強化の加護',
@@ -40,7 +40,7 @@
       notes: ['ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', '腰だめ撃ちには乗らない。'] },
     blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど攻撃も移動も速くなる', rows: [['近接を当てるとたまる層の上限', '5層']],
       notes: ['1層につき近接の攻撃速度+5%・移動速度+3%。', '当てるたびに7.5秒続く。切れると全部なくなる。'] },
-    heavy: { name: '鉄壁', icon: '🛡️', short: '被弾するとしばらく硬くなる', rows: [['被弾後3秒間の被ダメ', '-6%'], ['常に被ダメ', '-6%']],
+    heavy: { name: '鉄壁', icon: '🛡️', short: '被弾するとしばらく硬くなる', rows: [['被弾後3秒間の被ダメ', '-10%'], ['常に被ダメ', '-10%']],
       notes: [] },
     mage: { name: '反応強化', icon: '🔮', short: '属性反応のダメージが大きい', rows: [['反応のダメージ・凍結の時間', '+20%'], ['沸騰・熱融の倍率', '+0.1'], ['銃の属性付与の間隔', '1.5秒']],
       notes: [] },
@@ -60,7 +60,7 @@
       [PK('sniper_2a', '急所穿ち', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり線上の敵をすべて貫く。貫通でダメージが落ちない')]],
     blade: [[PK('blade_1a', '深い連斬', '🌀', '連斬の層の上限が7層になる'), PK('blade_1b', '軽身', '🍃', '近接武器を持っている間、移動速度+10%')],
       [PK('blade_2a', '見切り', '👁️', '近接武器を持っている間、被弾直前にリロードでガードするとパリィ。近接攻撃には重撃の200%のダメージを返す。遠距離攻撃は防ぐだけ'), PK('blade_2b', '飛燕', '🕊️', '重撃で前へ斬撃を飛ばす。斬撃は敵を貫いて重撃の60%のダメージを与える')]],
-    heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメが-12%になる'), PK('heavy_1b', '根を張る', '🌳', '自分が受けるノックバック-50%')],
+    heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメが-20%になる'), PK('heavy_1b', '根を張る', '🌳', '自分が受けるノックバック-50%')],
       [PK('heavy_2a', '携行防盾', '🔰', 'ADS中、前からの攻撃を防ぐ盾を構える。耐久は最大HPの60%。構えていない間に回復する。壊れると20秒で復活'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けてもHP1で耐えて2秒間無敵になる（90秒に1回）')]],
     mage: [[PK('mage_1a', '元素の奔流', '🌊', '反応のダメージが+35%になる'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム-20%')],
       [PK('mage_2a', '昂る理', '🔥', '反応を起こすたびに8秒間与ダメ+4%（最大+40%）'), PK('mage_2b', '理の障壁', '🔷', '反応を起こすたびにオーバーシールド+8（最大80）')]],
@@ -103,7 +103,7 @@
     const add = (k, v) => { m[k] = (m[k] || 0) + v; };
     if (on('soldier_1a')) add('buffChoices', 1);
     if (on('assault_2a')) add('slideBoost', 0.3);
-    if (on('heavy_1a')) add('armor', 0.06);
+    if (on('heavy_1a')) add('armor', 0.1);
     if (on('grenadier_1a')) add('throwPow', 0.4); // 遠投 (the grenade launcher's rounds ride on throwPow too: weapons.js fireProjectile)
     if (on('soldier_1b') && P.buffs) { let a = 0; for (const [id, n] of P.buffs) { const b = G.BUFF_BY_ID[id]; if (b && b.cat !== 'curse') a += (VETERAN[b.rarity] || 0) * (n || 1); } add('dmg', a); }
     return m;
@@ -172,9 +172,9 @@
     if (killed && !f.kill) { f.kill = true; st.focus = 1; if (f.full && CL.has('sniper_1b')) mag(1); }
   };
   CL.sureCrit = (s, info) => !!(s && s.focusShot && s.focusShot.full && info.head && CL.has('sniper_2a')); // 急所穿ち (a full shot only)
-  // 重装兵: a hit opens 3 s of 鉄壁 (-6%); 根を張る halves the knockback taken (combat.js damagePlayer / player.js)
+  // 重装兵: a hit opens 3 s of 鉄壁 (-10%); 根を張る halves the knockback taken (combat.js damagePlayer / player.js)
   CL.ironOn = () => is('heavy') && S().ironT > now();
-  CL.ironRed = () => (CL.ironOn() ? 0.06 : 0);
+  CL.ironRed = () => (CL.ironOn() ? 0.1 : 0);
   CL.onHurt = function () { if (is('heavy')) S().ironT = now() + 3; };
   // 擲弾兵: a blow from a foe within 5 m of you (its edge, not its middle) is 25% harder. Not what burns or poisons, nor a fall, nor the
   // field's own hazards (they have no attacker)

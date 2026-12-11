@@ -174,7 +174,7 @@ html:not(.m) #hud-R #hud-br { align-items: flex-end; }
 
 /* ---- the middle (ui.js UI.layoutCenter): one great card; what waits behind it is out of sight; never wider than between the columns ---- */
 .lc-off { visibility: hidden !important; }
-#anom-alert, #gain-host, #toasts { transform-origin: 50% 0; }
+#anom-alert, #gain-host, #toasts, #banner { transform-origin: 50% 0; } /* (the banner too: drawn smaller it keeps its top, its foot where layoutCenter reckons it - not over the lines under it) */
 /* the anomaly's card: as loud, less tall */
 #anom-alert { padding: 12px 26px 12px; }
 #anom-alert .aa-head { font-size: 28px; letter-spacing: 8px; margin-bottom: 4px; }

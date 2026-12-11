@@ -403,6 +403,9 @@
         zoneVisual(z, dt);
         // a healing field heals whoever stands in it
         if (z.hps && !P.dead && Math.hypot(P.pos.x - z.pos.x, P.pos.z - z.pos.z) < z.r) C.heal(z.hps * dt, true);
+        // a friend's smoke can hides whoever stands in it, as one's own does: smokeT here goes out with this player's state (ps 16), and the
+        // host's foes lose them by it (host.js). (A cloak's smoke, 煙幕 - no can - is left hiding its own maker only.)
+        if (z.kind === 'smoke' && z.can && !P.dead && C.inSmoke && C.inSmoke(z, P.pos)) P.smokeT = Math.max(P.smokeT || 0, 0.6);
         if (z.t >= z.dur) { G.vfx.zoneEnd(z); vz.splice(i, 1); }
       }
       for (let i = vAuras.length - 1; i >= 0; i--) {

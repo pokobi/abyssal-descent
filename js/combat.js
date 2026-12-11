@@ -1243,6 +1243,10 @@
   }
 
   // ---------------- zones ----------------
+  // whether pos stands in a smoke field: out from its middle as far as the cloud has spread (vfx.js VX.smokeReach), as high as it stands.
+  // The one test for hiding in smoke - one's own field here, a friend's smoke can drawn on this screen (coop/fxsync.js)
+  C.inSmoke = (z, pos) => { const p = z.pos, r = G.vfx.smokeReach ? z.r * G.vfx.smokeReach(z.t) : z.r, dy = pos.y - p.y;
+    return Math.hypot(pos.x - p.x, pos.z - p.z) < r && dy < 3 && dy > -1.5; };
   // kind: fire, poison, smoke, heal, acid(enemy), web(enemy), frost, gravity, holy, arrowrain, grasp
   C.zone = function (pos, r, dur, kind, dps, opts) {
     if (opts && opts.enemy && G.game.time < (C.muteHostileUntil || 0)) return Object.assign({ pos: pos.clone(), r, dur, t: dur, kind }, opts);
@@ -1302,7 +1306,7 @@
             else if (z.kind === 'arrowrain' || z.kind === 'grasp' || z.kind === 'holy') { C.damageEnemy(e, dmg * (z.kind === 'holy' && e.def.undead ? 3 : 1), { src: 'skill', sk: z.sk, proc: true, noMarker: true, armorPierce: !!z.armorPierce }); if (z.kind === 'grasp') e.st.root = Math.max(e.st.root || 0, 0.6); }
           }
           if (z.kind === 'heal' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r) { C.heal(z.hps * iv, true); pl.healZoneT = 0.6; }
-          if (z.kind === 'smoke' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && pl.pos.y - p.y < 3 && pl.pos.y - p.y > -1.5) pl.smokeT = 0.6;   // (as high as the cloud stands)
+          if (z.kind === 'smoke' && C.inSmoke(z, pl.pos)) pl.smokeT = 0.6;
         }
       }
       if (z.kind === 'whirl') { for (const e of G.enemies.inRadius(p, r)) { if (e.boss || e.def.big) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.8) G.enemies.pullTo(e, d.normalize(), Math.min(l, 2.5 * dt)); } }

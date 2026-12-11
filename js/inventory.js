@@ -717,10 +717,12 @@
   IV.VAL_W = 0.72;
   // (item: x0.4 of what it was - 30 / 32 / 40 - when the healing consumables went: the few left would otherwise come about 2.5 times as
   // often; then item and grenade both halved, 2026-12-05 - 12 / 13 / 16 and 10 / 10 / 12 before: consumables are found half as often)
-  const KIND_W = { chest: { item: 6, grenade: 5, valuable: 32, armor: 18, att: 10 }, corpse: { item: 6.5, grenade: 5, valuable: 40, armor: 18 }, corpseTiny: { item: 8, grenade: 6, valuable: 40 } };
+  // (2026-12-11: a body's item and grenade a tenth of that - 6.5 / 5 and 8 / 6 before: they are bought, hardly ever found on the dead. What
+  // they gave up is 'none', a roll that brings nothing, so valuables and armour come exactly as often as before. Chests keep theirs)
+  const KIND_W = { chest: { item: 6, grenade: 5, valuable: 32, armor: 18, att: 10 }, corpse: { item: 0.65, grenade: 0.5, valuable: 40, armor: 18, none: 10.35 }, corpseTiny: { item: 0.8, grenade: 0.6, valuable: 40, none: 12.6 } };
   IV.KIND_W = KIND_W;
   IV.fill = function (c, n, src, luck, floor) {
-    for (let i = 0; i < n; i++) { const kw = Object.assign({}, KIND_W[src]); kw.valuable *= IV.VAL_W; if (G.Run) kw.valuable *= G.Run.valuableShare(); const it = IV.rollThing(pickR(kw), luck, i === 0 ? floor : 0); IV.put(c, it); }
+    for (let i = 0; i < n; i++) { const kw = Object.assign({}, KIND_W[src]); kw.valuable *= IV.VAL_W; if (G.Run) kw.valuable *= G.Run.valuableShare(); const k = pickR(kw); if (k === 'none') continue; const it = IV.rollThing(k, luck, i === 0 ? floor : 0); IV.put(c, it); }
     return c;
   };
   // the guardian's reliquary: its first thing (always of the best), and the rest

@@ -326,7 +326,7 @@
     const w = G.world, P = G.player, ex = w.exit, taken = H.boxes.map((b) => [b.pos.x, b.pos.z]);
     if (w.miniSlots && w.miniSlots.length) {
       if (!w.road && G.Areas.miniPlace) G.Areas.miniPlace(w);
-      for (const q of w.miniSlots) taken.push([q.x, q.z], [q.x, q.z + 1.8]);
+      for (const q of w.miniSlots) taken.push([q.x, q.z], q.face === 'px' ? [q.x + 1.8, q.z] : [q.x, q.z + 1.8]);
       if (w.miniHeal) taken.push([w.miniHeal.x, w.miniHeal.z]);
     }
     if (ex && G.Areas.freeSpot) {

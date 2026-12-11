@@ -155,12 +155,12 @@ function audit(o) {
     const d0 = (w.miniSlots || []).map((q) => [q.x, q.z]);
     if (!w.road) G.Areas.miniPlace(w); // (a guardian's road keeps the places it laid, as the game does: areas.js AR.spawnMiniShop)
     const pieces = (w.miniSlots || []).map((q, k) => ({ k: 'stand' + (k + 1), x: q.x, z: q.z, f: q.y - 1.15 })).concat(w.miniHeal ? [{ k: 'bare', x: w.miniHeal.x, z: w.miniHeal.z, f: w.miniHeal.y }] : []);
-    const out = [];
+    const out = [], px = (w.miniSlots || []).some((q) => q.face === 'px');
     for (const q of pieces) {
       let hits = 0; const y0 = q.f + 0.2, y1 = q.f + 2.4;
       for (let a = -0.5; a <= 0.51; a += 0.25) for (let b = -0.5; b <= 0.51; b += 0.25) if (ray(q.x + a, y1, q.z + b, 0, -1, 0, y1 - y0) < y1 - y0) hits++;
       for (const hy of [0.4, 1.0, 1.8]) for (const b of [-0.5, 0, 0.5]) { if (ray(q.x - 0.6, q.f + hy, q.z + b, 1, 0, 0, 1.2) < 1.2) hits++; if (ray(q.x + b, q.f + hy, q.z - 0.6, 0, 0, 1, 1.2) < 1.2) hits++; }
-      for (const hy of [0.5, 1.4]) if (ray(q.x, q.f + hy, q.z + 0.6, 0, 0, 1, 1.8) < 1.8) hits++; // (in front, where you stand)
+      for (const hy of [0.5, 1.4]) if (px ? ray(q.x + 0.6, q.f + hy, q.z, 1, 0, 0, 1.8) < 1.8 : ray(q.x, q.f + hy, q.z + 0.6, 0, 0, 1, 1.8) < 1.8) hits++; // (in front, where you stand: +x for a road's row along its edge, slot.face 'px')
       out.push({ k: q.k, x: +q.x.toFixed(1), z: +q.z.toFixed(1), f: +q.f.toFixed(2), hits });
     }
     const moved = d0.some(([x, z], k) => !w.miniSlots[k] || Math.abs(w.miniSlots[k].x - x) > 0.01 || Math.abs(w.miniSlots[k].z - z) > 0.01);

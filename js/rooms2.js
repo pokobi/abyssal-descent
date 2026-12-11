@@ -111,7 +111,9 @@
       for (const [a, b] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R], [0.55, 0.55], [-0.55, 0.55], [0.55, -0.55], [-0.55, -0.55]]) if (Math.abs(w.floorBelow(x + a, y + 1.2, z + b) - y) > 0.04) return false;
       for (const c of w.query(x - R, y + 0.05, z - R, x + R, y + 2.2, z + R)) if (c.alive !== false && c.x0 < x + R && c.x1 > x - R && c.z0 < z + R && c.z1 > z - R && c.y1 > y + 0.05 && c.y0 < y + 2.2) return false;
       for (const L of w.lightSources) if (L.pos.y < y + 2.4 && Math.hypot(L.pos.x - x, L.pos.z - z) < 1.0) return false;
-      return st.every((q) => Math.abs(q.x - x) > 0.55 + R + 0.3 || Math.abs(q.z - z) > 0.55 + R + 1.8); // (and the room in front of each, +z)
+      // (and the room in front of each: on the side it is bought from, q.face 'px' the road's +x, else +z)
+      return st.every((q) => { const fx = q.face === 'px' ? 1.8 : 0, fz = fx ? 0 : 1.8, m = 0.55 + 0.3;
+        return x + R < q.x - m || x - R > q.x + m + fx || z + R < q.z - m || z - R > q.z + m + fz; });
     };
     if (fits(h0.x, h0.z)) return h0.clone();
     for (let d = 0.25; d <= 1.5; d += 0.25) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, x = h0.x + Math.cos(a) * d, z = h0.z + Math.sin(a) * d; if (fits(x, z)) return V(x, y, z); }

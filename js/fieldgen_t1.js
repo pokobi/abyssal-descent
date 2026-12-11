@@ -143,7 +143,7 @@
     }
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2 };
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
-    return { nz, side: -1, stands: F.edgeStands(cx, hw, nz, 2.0), heal: F.edgeHeal(cx, hw, nz) }; // (closer: the last house stands 4 m off the road there)
+    return { nz, side: -1, stands: F.edgeStands(cx, hw, nz, 2.0), heal: F.edgeHeal(cx, hw, nz, 2.0) }; // (closer: the last house stands 4 m off the road there)
   }
   F.SHELL.hamlet = {
     outdoor: true, wallH: 3.2, road: roadHamlet,
@@ -307,7 +307,7 @@
     w.solid('block', 0, 0, gz1, cx - side, 6.5, D, { uv: 3 }); w.solid('block', cx + side, 0, gz1, W, 6.5, D, { uv: 3 });
     const nz = gz1 + (D - gz1) * 0.45;
     for (let z = gz1 + 6; z < D - 4; z += 5) for (const sx of [-1, 1]) {
-      if (sx < 0 && Math.abs(z - nz) < 4) continue;
+      if (sx < 0 && z > nz - 4 && z < nz + 7) continue; // (the shop's row and its basin stand on the pillars' line)
       P().pillarRound(w, cx + sx * (hw + 1.2), z, 0, rng.chance(0.2) ? rng.range(2, 4) : 7, 0.45, false, rng);
     }
     for (let z = gz1 + 8; z < D - 6; z += 15) for (const sx of [-1, 1]) { if (sx < 0 && Math.abs(z - nz) < 6) continue; w.solid('block', cx + sx * (side - 1.4) - 1, 0, z - 1, cx + sx * (side - 1.4) + 1, 1, z + 1, { uv: 1 }); if (LG.pedestal) LG.pedestal(w, cx + sx * (side - 1.4), z, 1, 0, 1, { cap: false }); P().statue(w, cx + sx * (side - 1.4), z, 1, sx < 0 ? Math.PI / 2 : -Math.PI / 2, rng, 0.9); }

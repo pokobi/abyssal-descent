@@ -394,13 +394,14 @@
     w.deferred.push((grp) => { const pc = H.portcullis(w, gate * 2 - 0.2, 6.2); pc.position.set(cx, 5.8, gz1 - 0.2); grp.add(pc); w.bossGate.pc = pc; });
     return { nz, side: -1, stands: F.edgeStands(cx, hw, nz), heal: F.edgeHeal(cx, hw, nz) };
   }
-  // the three stands of the road's shop on an open road: a row across the way at the nook beside its left edge, turned to whoever comes
-  // down the road (from the south end, walking north) so the three wares and their prices stand side by side - the first a metre in
-  // from the road's edge, the others out into the nook, sp apart; the healing basin a little nearer the way you come, off the row's
-  // middle. The road's own dressing (lamps, braziers, pillars, graves) is kept out of the nook's stretch. Returned by each road as
-  // nook.stands and nook.heal, laid as w.miniSlots and w.miniHeal by LG.boss
-  F.edgeStands = (cx, hw, nz, sp) => [0, 1, 2].map((i) => [cx - hw + 1.1 - i * (sp || 2.2), nz]);
-  F.edgeHeal = (cx, hw, nz) => [cx - hw - 2.2, nz + 3.4];
+  // the three stands of the road's shop on an open road: a row along the road's left edge in the nook beside it, where its fence or
+  // its pillars would run, their backs to the nook and their fronts to the road (you buy from the road's edge, walking past them),
+  // sp apart about the nook's middle; the healing basin in the same line at the end nearer the way you come (the road is walked
+  // from its south end, z = D, north to the arena). The road's own dressing (lamps, braziers, pillars, graves) is kept out of the
+  // nook's stretch. Returned by each road as nook.stands and nook.heal, laid as w.miniSlots and w.miniHeal by F.roadShop
+  F.EDGE_IN = 1.2; // (how far off the road's edge the row stands)
+  F.edgeStands = (cx, hw, nz, sp) => [-1, 0, 1].map((i) => [cx - hw - F.EDGE_IN, nz + i * (sp || 2.2)]);
+  F.edgeHeal = (cx, hw, nz, sp) => [cx - hw - F.EDGE_IN, nz + (sp || 2.2) + 2.8];
   function roadHall(w, rng, W, AD, D, ruined) {
     const cx = W / 2, gz0 = AD, gz1 = AD + 3, hw = 7, HC = 13;
     w.solid('floor', 0, -1, gz1, W, 0, D, { uv: 2 });
@@ -442,9 +443,12 @@
     });
     w.slideDoor = door;
     w.bossGate = { x: cx, z0: gz0, z1: gz1, w: gate * 2, pc: null, slide: door };
-    // (stands: the road's shop, a row across the alcove a little south of its middle, turned to whoever comes down the corridor; the
-    // basin north of them, nearer the way you come; room to stand in front of each, the corridor and its dressing untouched)
-    return { nz, side: -1, stands: [0, 1, 2].map((i) => [cx - hw - 1 - i * 2, nz - 2]), heal: [cx - hw - 4, nz + 2] };
+    // (stands: the road's shop, a row along the alcove's back wall, their fronts to the corridor; the basin in the same line at the
+    // end nearer the way you come; a sconce on the back wall over the row, the alcove's own light. Room to stand in front of each,
+    // the corridor and its dressing untouched)
+    const bx = cx - hw - 6 + 0.95;
+    P().torch(w, cx - hw - 6 + 0.15, 3.4, nz - 2.2, 'px');
+    return { nz, side: -1, stands: [-3.2, -1.2, 0.8].map((dz) => [bx, nz + dz]), heal: [bx, nz + 3.6] };
   }
   // the door: slides sideways into the wall when you approach (before the fight), back shut once you're in
   F.tickDoor = function (dt) {
@@ -527,7 +531,7 @@
   //   text: what the banner and the objective say on the way in. The fields of fieldgen_t*.js add their own.
   // the road's shop and its basin where the road laid them (nook.stands, nook.heal: rooms2.js R2.setupRoadMerchant, areas.js AR.spawnRoadShop)
   F.roadShop = function (w, nook) {
-    w.miniSlots = (nook.stands || []).map(([x, z]) => ({ x, y: 1.15, z, face: 1 }));
+    w.miniSlots = (nook.stands || []).map(([x, z]) => ({ x, y: 1.15, z, face: 'px' })); // (face: the side they are bought from, +x - the road)
     const h = nook.heal || [w.W / 2 - 8, nook.nz + 3.4];
     w.miniHeal = V(h[0], 0, h[1]);
   };

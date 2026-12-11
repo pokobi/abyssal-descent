@@ -53,7 +53,7 @@ const PORT = +process.env.COOP_PORT || 9760;
           menu: w.interactables.some((i) => i.type === 'npc' && i.ev && i.ev.id === 'roadshop'),
           spread: Math.min(...w.miniSlots.map((a, i) => Math.min(...w.miniSlots.filter((b, j) => j !== i).map((b) => Math.hypot(a.x - b.x, a.z - b.z))))),
           basin: w.basin ? Math.min(...w.miniSlots.map((s) => Math.hypot(s.x - w.basin.pos.x, s.z - w.basin.pos.z))) : -1,
-          machine: !!w.stoneVendor, row: Math.max(...w.miniSlots.map((s) => Math.abs(s.z - w.miniSlots[0].z))), across: Math.abs(w.miniSlots[2].x - w.miniSlots[0].x),
+          machine: !!w.stoneVendor, row: Math.max(...w.miniSlots.map((s) => Math.abs(s.x - w.miniSlots[0].x))), along: Math.abs(w.miniSlots[2].z - w.miniSlots[0].z), face: w.miniSlots.every((s) => s.face === 'px'), edge: Math.min(...w.miniSlots.map((s) => w.W / 2 - s.x)),
           door: Math.min(...w.miniSlots.map((s) => s.z - w.bossGate.z1)),
           fl: w.miniSlots.map((s) => +w.floorBelow(s.x, s.y + 0.5, s.z).toFixed(2)) };`);
       check(!r.none && r.road && r.mini && r.n === 3 && r.slots === 3 && r.on, `${field}: the road's stall is up at once - 3 wares on the road's 3 stands, drawn (${JSON.stringify(r.kinds)})`);
@@ -62,7 +62,7 @@ const PORT = +process.env.COOP_PORT || 9760;
       check(r.third === 'grenade' || r.third === 'revive', `${field}: the third a throwable not legendary, or a soul lantern (${r.ids[2]}: ${r.third})`);
       check(r.prices.every(([a, b]) => a === b && a > 0), `${field}: each at GM.price(its price x 1.15) (${JSON.stringify(r.prices)})`);
       check(!r.menu && !r.machine, `${field}: no stone machine, no menu`);
-      check(r.row < 0.05 && r.across > 3.5, `${field}: the stands side by side across the way, turned to whoever comes down the road (z spread ${r.row.toFixed(2)}, x span ${r.across.toFixed(1)})`);
+      check(r.row < 0.05 && r.along > 3.5 && r.face && r.edge > 3, `${field}: the stands in a row along the road's left side, bought from the road (x spread ${r.row.toFixed(2)}, z span ${r.along.toFixed(1)}, ${r.edge.toFixed(1)} m left of the middle)`);
       check(r.spread >= 1.9 && r.basin > 1.6 && r.door > 6, `${field}: the stands apart (${r.spread.toFixed(1)} m), clear of the basin (${r.basin.toFixed(1)}), the door (${r.door.toFixed(1)})`);
       check(r.fl.every((y) => Math.abs(y - 1.15) < 0.05 || Math.abs(y) < 0.05), `${field}: on the floor (${r.fl.join(' ')})`);
 

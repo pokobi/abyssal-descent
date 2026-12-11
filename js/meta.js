@@ -51,7 +51,7 @@
     { id: 'cd', icon: '⏳', name: '練達', desc: 'スキル・アルティメットのクールタイム -3%／-6%／-10%', steps: ['-3%', '-6%', '-10%'], amount: [0, 0.03, 0.06, 0.1], price: [40, 80, 120] },
     { id: 'coins', icon: '🪙', name: '最初のコイン', desc: 'コインを持って出発する', steps: ['+150', '+300'], amount: [0, 150, 300], price: [80, 160] },
     { id: 'freeForge', icon: '⚒️', name: '防具工房のリロール', desc: '防具工房のリロールが2回目まで無料。商人の間の工房などもエリアごとに初回無料', price: [120] },
-    { id: 'freeShop', icon: '🎲', name: 'ショップの品の入れ替え', desc: 'エリアごとにショップの品揃えの初回入れ替えが無料', price: [120] },
+    { id: 'freeShop', icon: '🎲', name: 'ショップのリロール', desc: 'エリアごとにショップの品揃えの初回入れ替えが無料', price: [120] },
   ];
   M.COMMON_BY = Object.fromEntries(M.COMMON.map((c) => [c.id, c]));
   // the class branch: the prices

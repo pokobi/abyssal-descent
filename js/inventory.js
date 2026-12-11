@@ -720,7 +720,10 @@
   // (2026-12-11: a body's item and grenade a tenth of that - 6.5 / 5 and 8 / 6 before: they are bought, hardly ever found on the dead. What
   // they gave up is 'none', a roll that brings nothing, so valuables and armour come exactly as often as before. Chests keep theirs)
   // (2026-12-12: a chest's item and grenade twice as heavy - 6 / 5 before: with the bodies' a tenth they came too seldom)
-  const KIND_W = { chest: { item: 12, grenade: 10, valuable: 32, armor: 18, att: 10 }, corpse: { item: 0.65, grenade: 0.5, valuable: 40, armor: 18, none: 10.35 }, corpseTiny: { item: 0.8, grenade: 0.6, valuable: 40, none: 12.6 } };
+  // (2026-12-12, later: a body's item and grenade half as heavy again - 0.65 / 0.5 and 0.8 / 0.6 before - out of 'none' as ever; a chest holds
+  // more valuables for the same count of things - valuable 32, armor 18, att 10 before: about 40 % of a chest now for 32 %, its item and
+  // grenade the share they were)
+  const KIND_W = { chest: { item: 12, grenade: 10, valuable: 40, armor: 14, att: 8 }, corpse: { item: 1, grenade: 0.75, valuable: 40, armor: 18, none: 9.75 }, corpseTiny: { item: 1.2, grenade: 0.9, valuable: 40, none: 11.9 } };
   IV.KIND_W = KIND_W;
   IV.fill = function (c, n, src, luck, floor) {
     for (let i = 0; i < n; i++) { const kw = Object.assign({}, KIND_W[src]); kw.valuable *= IV.VAL_W; if (G.Run) kw.valuable *= G.Run.valuableShare(); const k = pickR(kw); if (k === 'none') continue; const it = IV.rollThing(k, luck, i === 0 ? floor : 0); IV.put(c, it); }

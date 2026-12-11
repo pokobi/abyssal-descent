@@ -386,6 +386,24 @@ vec3 lensShade(vec2 uv, vec3 c){
   c *= mix(1., texture2D(tAO, uv).r, aoAmt * (1. - smoothstep(.6, 5., lum) * .7));
   return c + air(uv);
 }
+// smoke standing in the view (vfx.js VX.smokeCloud: Post.smoke): how much of what lies at uv is hidden by it - the length of the ray
+// from the eye to it inside each cloud (an upright ellipsoid: xyz its middle, w its radius across; uSmkH: its half height, how thick it
+// is per metre). The world's own shade and the wear on its edges are laid on what it hides only as much as it shows through
+uniform vec4 uSmk[4]; uniform vec2 uSmkH[4]; uniform float uSmkN;
+float smokeCover(vec2 uv){
+  if (uSmkN < .5) return 0.;
+  float d = texture2D(tDepth, uv).x; vec4 v = projInv * vec4(uv * 2. - 1., d * 2. - 1., 1.); vec3 vp = v.xyz / v.w;
+  float L = length(vp); vec3 rd = normalize(mat3(uCamW) * vp); float cov = 0.;
+  for (int i = 0; i < 4; i++) {
+    if (float(i) >= uSmkN) break;
+    vec3 sc = vec3(uSmk[i].w, uSmkH[i].x, uSmk[i].w), o = (uCamP - uSmk[i].xyz) / sc, dd = rd / sc;
+    float a = dot(dd, dd), b = dot(o, dd), q = b * b - a * (dot(o, o) - 1.);
+    if (q <= 0.) continue;
+    q = sqrt(q); float t0 = max(0., (-b - q) / a), t1 = min(L, (-b + q) / a);
+    cov = 1. - (1. - cov) * exp(-max(0., t1 - t0) * uSmkH[i].y);
+  }
+  return cov;
+}
 void main(){
   vec2 uv = vUv, cc = uv - .5;
   bool wat =uWat.x > .5 || uWatT.y > .001 || uWatT.w > .001;
@@ -406,9 +424,10 @@ void main(){
     if (frz && fTh > .03) c = fzBlur(uv, c);
     float lum = dot(c, vec3(.2126, .7152, .0722));
     vec3 aoS = texture2D(tAO, uv).rgb;
-    c *= mix(1., aoS.r, aoAmt * (1. - smoothstep(.6, 5., lum) * .7));
+    float smk = 1. - smokeCover(uv);   // (behind smoke: as much of the shade and the wear as shows through it)
+    c *= mix(1., aoS.r, aoAmt * (1. - smoothstep(.6, 5., lum) * .7) * smk);
     // wear: an edge that stands out catches a little more light, a crease holds a little more dark
-    float cv = aoS.b * 2. - 1.; c *= 1. + cv * (cv > 0. ? .6 : .32) * cavAmt * step(.001, aoAmt);
+    float cv = aoS.b * 2. - 1.; c *= 1. + cv * (cv > 0. ? .6 : .32) * cavAmt * step(.001, aoAmt) * smk;
     c += air(uv);
     if (uWat.x > .5) c = wView(uv, c);
   }
@@ -522,7 +541,7 @@ void main(){
     mFin = mk(FIN_FS, { tScene: T(), tGun: T(), gunOn: { value: 0 }, tAO: T(), tBloom: T(), time: { value: 0 }, aoAmt: { value: 1 }, bloomAmt: { value: 0.05 }, exposure: { value: 1 }, res: V2(), grade: { value: 1 }, sat: { value: 1 }, tDepth: T(), reproj: M4(), mblur: { value: 0 }, cavAmt: { value: 0 }, airK: { value: 0 }, projInv: M4(),
       aL: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, aC: { value: Array.from({ length: 12 }, () => new THREE.Vector4(1, 1, 1, 10)) },
       uWat: { value: new THREE.Vector4() }, uWatT: { value: new THREE.Vector4() }, uWatD: { value: new THREE.Vector4(0.3, 0, 0, 0) }, uWatC: { value: new THREE.Color() }, uWatL: { value: new THREE.Color() }, uWatA: { value: new THREE.Color() }, uWatS: { value: new THREE.Vector3(0, -1, 0) }, uWatO: { value: new THREE.Vector4() },
-      uCamW: M4(), uCamP: { value: new THREE.Vector3() }, uVP: M4(), tCaus: T(),
+      uCamW: M4(), uCamP: { value: new THREE.Vector3() }, uVP: M4(), tCaus: T(), uSmk: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uSmkH: { value: Array.from({ length: 4 }, () => new THREE.Vector2()) }, uSmkN: { value: 0 },
       uFrz: { value: new THREE.Vector4(0, -1, 0, 1) }, uFrzW: { value: new THREE.Vector4() }, uFrzC: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, tFrz: T(),
       uLens: { value: new THREE.Vector4() }, uLensK: V2() });
     mCaus = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: CAUS_FS, depthTest: false, depthWrite: false });
@@ -665,6 +684,13 @@ void main(){
       prevVP.copy(curVP); mbLast.copy(mbP); mbHas = true;
     } else if (!warming) mbHas = false;
     u.tDepth.value = depth; u.mblur.value = mb; u.cavAmt.value = Post.ao && camera && !warming ? s.cav : 0;
+    // smoke in the view (vfx.js sets Post.smoke each frame: [x, y, z, radius, half height, thickness per metre] for each cloud, at most 4)
+    const Sm = Post.smoke; let ns = 0;
+    if (Sm && Sm.length && camera && !warming) {
+      for (const q of Sm) { if (ns >= 4) break; u.uSmk.value[ns].set(q[0], q[1], q[2], q[3]); u.uSmkH.value[ns].set(q[4], q[5]); ns++; }
+      if (ns) { u.uCamW.value.copy(camera.matrixWorld); u.uCamP.value.setFromMatrixPosition(camera.matrixWorld); u.projInv.value.copy(camera.projectionMatrixInverse); }
+    }
+    u.uSmkN.value = ns;
     // under the water (water.js): its colour and thickness, where the surface is, the light through it; drops and bubbles on the eyes
     const Wd = Post.water;
     if (Wd && camera && !warming && (Wd.mode || Wd.drops > 0 || Wd.dive > 0)) {

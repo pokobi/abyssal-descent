@@ -1266,6 +1266,9 @@
     // 子母弾 (擲弾兵): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
     if (!ch && G.Classes && G.Classes.clusterAll()) A.grenScatter(id, pos, dmg, R, x);
     if (x.elem2) for (const e of G.enemies.inRadius(pos, rb + 0.6)) if (Math.random() < (x.elemChance2 ?? 1)) C.status(e, x.elem2, 1);
+    // 煙幕弾: no blast - the can lies where it came to rest and pours out a cloud of its own size (not a launcher's blast or the blast
+    // boons: a little one's 55%) that spreads in a second and lasts d.dur s (a little one's 60%): combat.js updateZones, vfx.js VX.smokeCloud
+    if (d.zone === 'smoke') { C.zone(ground, d.r * (ch ? 0.55 : 1), d.dur * (ch ? 0.6 : 1), 'smoke', 0, { can: 1 }); return; }
     if (d.blackhole) {
       C.zone(ground, R, d.blackhole * (ch ? 0.6 : 1), 'gravity', 0, { noCore: true, onEnd: () => C.explode(ground.clone().add(V(0, 1, 0)), R * 0.7, dmg, Object.assign({}, info, { color: 0xa070ff })) });
       G.sfx.magic(pos, 'dark'); G.sfx.rumble(d.blackhole * (ch ? 0.5 : 1), ch ? 0.3 : 0.6);

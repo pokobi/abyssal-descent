@@ -1260,7 +1260,8 @@
       if (!z._tk) { z._tk = 1; if (z.tick <= 0) z.tick = dt; } // (its first tick falls at the end of its first frame)
       z.t += dt; z.tick -= dt;
       if (z.follow) z.pos.set(pl.pos.x, pl.pos.y, pl.pos.z);
-      const p = z.pos, r = z.r;
+      // (smoke works as far as it is seen: out from its middle as the cloud spreads - vfx.js VX.smokeReach, the one curve for both)
+      const p = z.pos, r = z.kind === 'smoke' && G.vfx.smokeReach ? z.r * G.vfx.smokeReach(z.t) : z.r;
       G.vfx.zoneTick(z, dt); // (its look: a ground area drawn exactly to r, and what rises from it: vfx.js, shared with the co-op pictures)
       // 腐食の雨: the acid pool's look (vfx.js) and the rain coming down into it - thin dull streaks and the hiss where they land
       if (z.rain && z.t < z.dur - 0.2) {
@@ -1301,7 +1302,7 @@
             else if (z.kind === 'arrowrain' || z.kind === 'grasp' || z.kind === 'holy') { C.damageEnemy(e, dmg * (z.kind === 'holy' && e.def.undead ? 3 : 1), { src: 'skill', sk: z.sk, proc: true, noMarker: true, armorPierce: !!z.armorPierce }); if (z.kind === 'grasp') e.st.root = Math.max(e.st.root || 0, 0.6); }
           }
           if (z.kind === 'heal' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r) { C.heal(z.hps * iv, true); pl.healZoneT = 0.6; }
-          if (z.kind === 'smoke' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r) pl.smokeT = 0.6;
+          if (z.kind === 'smoke' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && pl.pos.y - p.y < 3 && pl.pos.y - p.y > -1.5) pl.smokeT = 0.6;   // (as high as the cloud stands)
         }
       }
       if (z.kind === 'whirl') { for (const e of G.enemies.inRadius(p, r)) { if (e.boss || e.def.big) continue; const d = p.clone().sub(e.pos); d.y = 0; const l = d.length(); if (l > 0.8) G.enemies.pullTo(e, d.normalize(), Math.min(l, 2.5 * dt)); } }

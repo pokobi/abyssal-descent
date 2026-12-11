@@ -17,6 +17,9 @@
     ['g_nail', 'grenade', '礫弾', '⛰️', 'uncommon', 140, '炸裂して石礫を撒き散らす地属性の爆弾（半径3.75m・110ダメージ）。', { dmg: 110, r: 3.75, fuse: 1.4 }],
     ['g_shatter', 'grenade', 'シールド粉砕弾', '💠', 'epic', 280, 'シールドに×20のダメージ（半径7m・60ダメージ）。', { dmg: 60, r: 7, fuse: 1.2, shieldMul: 20, emp: true }],
     ['g_dyna', 'grenade', 'ダイナマイト束', '🧨', 'rare', 230, '長い導火線の後、大爆発する（半径7.5m・420ダメージ）。', { dmg: 420, r: 7.5, fuse: 2.6 }],
+    // (smoke: no blast - a cloud that spreads out to r in about a second and lasts dur s; foes in it lose you, and so do those that look
+    // for you while you are in it: combat.js updateZones; its look vfx.js VX.smokeCloud. Its r is its own: not widened as a blast's is below)
+    ['g_smoke', 'grenade', '煙幕弾', '🌫️', 'rare', 180, '6秒間残る煙幕を張る（半径5m・ダメージなし）。煙の中では敵がこちらを見失う。', { dmg: 0, r: 5, fuse: 1.0, zone: 'smoke', dur: 6 }],
     // (impact: it breaks on what it meets first. bane: the seconds its mark lasts - combat.js C.BANE. Left out of the grenades' blast
     // and shield rules below: it is no blast and does no damage)
     ['g_bane', 'grenade', '災いの小瓶', '🥀', 'legendary', 340, '割れて黒い雫を撒く（半径6m）。浴びた敵は20秒間、受けるダメージ+40%。守護者にも効く。ダメージは与えない。', { dmg: 0, r: 6, fuse: 3, impact: true, bane: 20 }],
@@ -39,7 +42,7 @@
   G.ITEM_BY_ID = Object.fromEntries(G.ITEMS.map((i) => [i.id, i]));
   // consumables that were retired (the kit was cut down to what gets used; 2026-11: the grenades 21 -> 12, 鎧板 took in 魔力電池;
   // 2026-12: 鍛冶神の槌, weapons are not forged any more): a held one is turned into coins when a saved run loads (inventory.js IV.load)
-  G.RETIRED_ITEMS = {'u_hammer': 1200, 'g_frag2': 150, 'g_emp': 170, 'g_cluster': 210, 'g_holy': 120, 'g_molotov': 90, 'g_mine': 170, 'g_smoke': 70, 'g_thermite': 200, 'g_decoy': 160, 'h_blood': 110, 'u_battery': 190, 'u_oil_fire': 60, 'u_oil_water': 60, 'u_oil_ice': 60, 'u_oil_volt': 60, 'h_herb': 45, 'u_adren': 120, 'u_rage': 130, 'u_focus': 170, 'u_infinite': 170, 'u_sand': 230, 'u_turret': 210, 'u_doll': 120, 'u_wind': 110, 'u_lucky': 180, 'u_map': 150, 'u_feather': 60, 'u_ward': 210, 'u_ammo': 40, 'u_berserk': 260, 'u_lantern': 280, 'u_whet': 70,
+  G.RETIRED_ITEMS = {'u_hammer': 1200, 'g_frag2': 150, 'g_emp': 170, 'g_cluster': 210, 'g_holy': 120, 'g_molotov': 90, 'g_mine': 170, 'g_thermite': 200, 'g_decoy': 160, 'h_blood': 110, 'u_battery': 190, 'u_oil_fire': 60, 'u_oil_water': 60, 'u_oil_ice': 60, 'u_oil_volt': 60, 'h_herb': 45, 'u_adren': 120, 'u_rage': 130, 'u_focus': 170, 'u_infinite': 170, 'u_sand': 230, 'u_turret': 210, 'u_doll': 120, 'u_wind': 110, 'u_lucky': 180, 'u_map': 150, 'u_feather': 60, 'u_ward': 210, 'u_ammo': 40, 'u_berserk': 260, 'u_lantern': 280, 'u_whet': 70,
     // 2026-12: the healing consumables, put by for the flask (js/flask.js)
     'h_bandage': 60, 'h_medkit': 120, 'h_elixir': 380, 'h_regen': 110, 'h_apple': 320, 'h_ambrosia': 900};
   G.ITEM_CAT = { grenade: { name: '投擲物', icon: '💣' }, heal: { name: '回復', icon: '❤️' }, util: { name: '補助', icon: '🧰' } };
@@ -57,7 +60,7 @@
   G.GRENADE_RADIUS_MUL = 1.6; G.GRENADE_SHIELD_MUL = 3;
   G.GRENADE_SELF = 0.05; // what your own grenade (and a teammate's) does to you inside its blast: 5% of its damage (combat.js, coop/fxsync.js)
   for (const it of G.ITEMS) {
-    if (it.cat !== 'grenade' || !it.data || it.data.bane) continue;
+    if (it.cat !== 'grenade' || !it.data || it.data.bane || it.data.zone === 'smoke') continue;
     const d = it.data;
     if (d.r) { d.r = Math.round(d.r * G.GRENADE_RADIUS_MUL * 10) / 10; it.desc = it.desc.replace(/半径(\d+(?:\.\d+)?)m/g, () => `半径${d.r}m`); }
     d.shieldMul = (d.shieldMul || 1) * G.GRENADE_SHIELD_MUL;

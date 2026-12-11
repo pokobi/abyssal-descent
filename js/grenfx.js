@@ -45,7 +45,7 @@
     Object.assign(M, {
       iron: s(0x8a8e88, Object.assign({ roughness: 1 }, sf(cast, true))), verdigris: s(0x5c6852, Object.assign({ roughness: 1 }, sf(cast, true))),
       tin: s(0x8a8c88, Object.assign({ roughness: 0.7, metalness: 0.8 }, sf(steelT))), brassOld: s(0x8a6e38, Object.assign({ roughness: 0.75, metalness: 0.85 }, sf(steelT))), copper: s(0x7a4a2e, Object.assign({ roughness: 0.7, metalness: 0.85 }, sf(steelT))),
-      cRed: pt(0x4c2c24), cBlue: pt(0x34465a), cYellow: pt(0x75683a), cGreen: pt(0x3a4a2e), cWhite: pt(0x8e8c84),
+      cRed: pt(0x4c2c24), cBlue: pt(0x34465a), cYellow: pt(0x75683a), cGreen: pt(0x3a4a2e), cWhite: pt(0x8e8c84), cGrey: pt(0x45484a),
       paperOld: s(0x38211a, Object.assign({ roughness: 1, metalness: 0 }, hideT ? { normalMap: hideT.normalMap, roughnessMap: hideT.orm, normalScale: new THREE.Vector2(0.5, 0.5) } : {})),
       hide: s(0x3e2c1e, Object.assign({ roughness: 0.75, metalness: 0 }, hideT ? { normalMap: hideT.normalMap, normalScale: new THREE.Vector2(0.25, 0.25) } : {})), rope: s(0x6a5a40, Object.assign({ roughness: 1, metalness: 0 }, sf(weave))),
       clay: s(0x6a4a36, Object.assign({ roughness: 1, metalness: 0 }, sf(rock))), ceramicW: s(0x9a9080, Object.assign({ roughness: 0.4, metalness: 0 }, poly ? { normalMap: poly.normalMap, normalScale: new THREE.Vector2(0.4, 0.4) } : {})),
@@ -64,7 +64,7 @@
   function lever(g, m, top) { mesh(g, 'box', m, 0.014, 0.09, 0.028, 0.05, top - 0.04, 0, 0, 0, -0.25); ring(g, M.brass, 0.022, top + 0.02, 0.3).position.x = -0.03; }
 
   // ---------------- models ----------------
-  const KNOWN = { g_frag: 1, g_fire: 1, g_water: 1, g_cryo: 1, g_shock: 1, g_toxic: 1, g_sticky: 1, g_flash: 1, g_hole: 1, g_nail: 1, g_shatter: 1, g_dyna: 1, g_decoy: 1, g_bane: 1 };
+  const KNOWN = { g_frag: 1, g_fire: 1, g_water: 1, g_cryo: 1, g_shock: 1, g_toxic: 1, g_sticky: 1, g_flash: 1, g_hole: 1, g_nail: 1, g_shatter: 1, g_dyna: 1, g_decoy: 1, g_bane: 1, g_smoke: 1 };
   GF.build = function (id, scale) {
     mats();
     const root = new THREE.Group(), g = new THREE.Group();
@@ -164,6 +164,7 @@
       case 'g_shatter': if (r < 0.5) add(x, y, z, U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), 0.3, 0.08, 0.01, 0.6, 1.4, 1.6, 1, 0, 0); break;
       case 'g_nail': if (r < 0.4) norm(x, y, z, 0, -0.3, 0, 0.5, 0.05, 0.12, 0.45, 0.33, 0.2, 0.7, 2, 0); break;
       case 'g_flash': if (r < 0.3) add(x, y, z, 0, 0, 0, 0.12, 0.06, 0.01, 1.8, 1.8, 1.8, 1, 0, 0); break;
+      case 'g_smoke': if (r < 0.35) norm(x, y, z, 0, 0.3, 0, 0.5, 0.04, 0.16, 0.5, 0.49, 0.46, 0.3, -0.1, 1); break;   // (a thread of smoke from the fuze as it burns)
       case 'g_bane': if (r < 0.25) G.fx.drops.spawn(x, y, z, 0, -0.4, 0, 0.5, 0.02, 0.05, 0.015, 0.02, 9, 0.3, 0.04); break;   // (a black drop now and then, from round the cork)
       case 'g_dyna': { // the fuse sputters and burns down on the way
         if (ud.fuseLine) { ud.burn = Math.min(0.85, (ud.burn || 0) + dt * 0.33); ud.fuseLine.scale.y = 0.1 * (1 - ud.burn); }
@@ -235,6 +236,8 @@
         for (const e of G.enemies.inRadius(pos, r)) { if (!e.alive) continue; const h = e.centerPos().add(V(0, (e.height || 1.6) * 0.6, 0)); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; add(h.x + Math.cos(a) * 0.35, h.y, h.z + Math.sin(a) * 0.35, -Math.sin(a) * 1.5, 0.2, Math.cos(a) * 1.5, 1.6, 0.07, 0.03, 1.8, 1.7, 0.6, 1, 0, 0); } }
         break;
       case 'g_hole': GF.blackhole(ground, r, d.blackhole || 3); break;
+      case 'g_smoke': // the fuze pops and the can starts to pour (the cloud and the can left lying in it: vfx.js VX.smokeCloud)
+        burst(c, 6, 3, [0.9, 0.7, 0.45], 0.12, 0.03, 4); if (S.smokeCan) S.smokeCan(pos); else if (S.hiss) S.hiss(pos, 2.5); break;
       case 'g_bane': { // the phial breaks: glass flies, black drops are thrown out over its reach, a dark mist settles, a stain where it came down, a dim ring at its edge
         S.breakObj && S.breakObj(pos, 'ceramic'); S.drip && S.drip(pos);
         for (let i = 0; i < 40; i++) { const dd = V(U.rand(-1, 1), U.rand(0.3, 1.3), U.rand(-1, 1)).normalize().multiplyScalar(U.rand(2.5, 7)); FX.drops.spawn(c.x, c.y, c.z, dd.x, dd.y, dd.z, U.rand(0.5, 0.9), 0.03, 0.05, 0.015, 0.02, 12, 0.2, 0.05); }

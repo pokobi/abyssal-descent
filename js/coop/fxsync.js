@@ -289,7 +289,7 @@
     const zn = C.zone, vz = [];
     C.zone = function (pos, r, dur, kind, dps, opts) {
       const z = zn.call(C, pos, r, dur, kind, dps, opts);
-      if (here() && !(opts && opts.enemy) && !K._net) push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0, bw: C.curSk === 'barrier' ? 1 : 0 }]);
+      if (here() && !(opts && opts.enemy) && !K._net) push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0, bw: C.curSk === 'barrier' ? 1 : 0, can: opts && opts.can ? 1 : 0 }]);
       return z;
     };
     const zoneVisual = (z, dt) => { G.vfx.zoneTick(z, dt); };
@@ -435,9 +435,9 @@
           else if (kind === 'mx') { const m = theirMines.get(a); if (m) { G.scene.remove(m); theirMines.delete(a); } }
           else if (kind === 'd') { K._net = true; try { ad.call(C, V(...a.p), a.dur, 0); } finally { K._net = false; } }
           else if (kind === 'z') {
-            vz.push({ pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps, bw: a.bw | 0 });   // (bw: a 石壁's field, gone with the wall: putWall)
+            vz.push({ pos: V(...a.p), r: a.r, dur: a.dur, t: 0, kind: a.k, who: a.who, fol: a.fol, hps: a.hps, bw: a.bw | 0, can: a.can | 0 });   // (bw: a 石壁's field, gone with the wall: putWall; can: a smoke can lies there, vfx.js VX.smokeCloud)
             // what pulls or blinds has to work on the real foes
-            if (K.role === 'host' && K.live && (a.k === 'gravity' || a.k === 'smoke')) { K._net = true; try { zn.call(C, V(...a.p), a.r, a.dur, a.k, 0, {}); } finally { K._net = false; } }
+            if (K.role === 'host' && K.live && (a.k === 'gravity' || a.k === 'smoke')) { K._net = true; try { const hz = zn.call(C, V(...a.p), a.r, a.dur, a.k, 0, {}); if (a.k === 'smoke' && hz) hz.noLook = 1; } finally { K._net = false; } }
           }
           else if (kind === 'a') vAuras.push({ id: a.id, k: a.k, t: a.t, r: a.r, col: a.col, fol: a.fol, who: a.who, heal: a.heal, c: a.c ? V(...a.c) : null, pt: a.pt ? V(...a.pt) : null, age: 0 });
           else if (kind === 'b') { const v = vAuras.find((x) => x.id === a.id); if (v) { if (!v.pt) v.pt = V(...a.pt); else v.pt.lerp(V(...a.pt), 0.5); } }

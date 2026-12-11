@@ -2993,6 +2993,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   };
   // the gas can: brass gone green, vents in a ring about its middle, a green band, a fuze and spoon
   GREN.g_toxic = () => { const s = spoon(0.084, 0.05); return [gq('verdigris', can(0.05, 0.16)), gq('cGreen', gband(0.05, 0.05, 0.016)), gq('dark', dots(0.05, 0, 8, 0.0065).concat(dots(0.05, -0.022, 8, 0.0065, 0.39))), gq('cGreen', gband(0.05, -0.052, 0.006)), gq('iron', fuze(0.084)), gq('tin', s.lever, 'spoon'), gq('brassOld', s.ring, 'pin')]; };
+  // the smoke can: a tall tin painted a dark grey worn through to the iron, a broad band of dull ochre and a thin pale one (what it is,
+  // told at a glance among the others), four ports under its shoulder the smoke pours from, a fuze and spoon
+  GREN.g_smoke = () => { const s = spoon(0.09, 0.044); return [gq('cGrey', can(0.044, 0.18)), gq('cYellow', gband(0.044, 0.004, 0.034)), gq('cWhite', gband(0.044, -0.06, 0.008)), gq('dark', dots(0.044, 0.064, 4, 0.0075, 0.4)), gq('iron', fuze(0.09)), gq('tin', s.lever, 'spoon'), gq('brassOld', s.ring, 'pin')]; };
   // the limpet: an iron puck with teeth round its rim, set in a pad of dark glue that has run (its light: grenfx's own)
   GREN.g_sticky = () => {
     const teeth = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; teeth.push(spike(0.011, 0.03, [Math.cos(a) * 0.072, -0.012, Math.sin(a) * 0.072], [Math.PI * 0.72, -a + HX, 0], 4)); }

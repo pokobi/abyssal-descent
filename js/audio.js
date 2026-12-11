@@ -4939,4 +4939,33 @@
     const F = FORGE[kind] || FORGE.roll;
     fxPlay('forge:' + kind, F[0], F[1], F[2], kind === 'apply' ? 0.36 : 0.32, null, 0.22, vr(1, 0.02), 9000);
   };
+  // ---------- 煙幕弾 (grenfx.js boom): the fuze pops, the tin knocks and rattles on the ground as the gas pushes it, and the smoke pours
+  // out hissing - hard at first and sputtering, a breathy gush under it, falling away over some 4 s ----------
+  const smokeCanIn = (L, R, sr, at) => {
+    knockIn(L, R, 0, vr(1500, 0.1), 0.55, 0, sr); thudIn(L, R, 0, 3200, 0.006, 0.6, sr);
+    ringIn(L, R, at(0.004), [[vr(2900, 0.06), 0.3, 0.12], [vr(4650, 0.06), 0.2, 0.07], [vr(1720, 0.06), 0.22, 0.1]], 0.35, 0, -0.1, sr);
+    for (let i = 0, t = 0.06; i < 5; i++, t += vr(0.07, 0.4)) { const f = vr(3100, 0.12); ringIn(L, R, at(t), [[f, 0.4, 0.05], [f * 1.58, 0.25, 0.035]], 0.24 * (1 - i * 0.16), 0, Math.random() * 0.6 - 0.3, sr); }
+    const i0 = at(0.03), n = Math.min(L.length - i0, at(4.2)); if (n <= 0) return;
+    const x = new Float32Array(n), y = new Float32Array(n), z = new Float32Array(n);
+    let s = 1;
+    for (let j = 0; j < n; j++) {
+      if (j % 60 === 0) s += (0.55 + Math.random() * 0.9 - s) * 0.45;   // (the sputter of the gas through the ports)
+      const u = j / sr, e = Math.min(1, u / 0.05) * (u < 1.4 ? 1 : Math.exp(-(u - 1.4) / 0.9)) * s;
+      x[j] = (Math.random() * 2 - 1) * e; y[j] = (Math.random() * 2 - 1) * e; z[j] = (Math.random() * 2 - 1) * e;
+    }
+    bqRun(x, 'bp', 3800, 0.6, sr); bqRun(y, 'bp', 3500, 0.6, sr); bqRun(z, 'bp', 850, 0.9, sr); bqRun(z, 'lp', 1800, 0.7, sr);
+    for (let j = 0; j < n; j++) { L[i0 + j] += x[j] * 0.9 + z[j] * 0.55; R[i0 + j] += y[j] * 0.9 + z[j] * 0.55; }
+  };
+  A.smokeCan = function (pos) {
+    if (!ctx) return;
+    fxPlay('smokecan', 3, 4.4, smokeCanIn, 0.42, pos || null, 0.3, vr(1, 0.04), 11000);
+  };
+  // (its takes written ahead, a few seconds after the rest of the sounds are: one every 30 ms)
+  { const sp2 = A.sndPrep; A.sndPrep = function () {
+    const was = sndPrepped; sp2.apply(this, arguments); if (was || !sndPrepped) return;
+    priming = new Map(); let jobs = [];
+    try { A.smokeCan(null); } catch (e) { /* written when first played */ } finally { jobs = [...priming.values()]; priming = null; }
+    let i = 0; const step = () => { try { if (i >= jobs.length) return; const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; setTimeout(step, 30); } catch (e) { /* written when first played */ } };
+    setTimeout(step, 4000);
+  }; }
 })();

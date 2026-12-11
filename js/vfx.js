@@ -930,12 +930,17 @@
   };
 
   // ================================================================ zones and ultimate auras: one look, on every screen
-  const ZONE_AREA = { fire: 'fire', poison: 'poison', smoke: 'smoke', heal: 'heal', holy: 'holy', frost: 'frost', gravity: 'gravity', whirl: 'whirl', grasp: 'grasp', arrowrain: 'arrowrain', acid: 'acid', web: 'web' };
+  const ZONE_AREA = { fire: 'fire', poison: 'poison', heal: 'heal', holy: 'holy', frost: 'frost', gravity: 'gravity', whirl: 'whirl', grasp: 'grasp', arrowrain: 'arrowrain', acid: 'acid', web: 'web' };
   VX.zoneTick = function (z, dt) {
+    if (z.noLook) return;   // (one drawn already by another: a teammate's smoke on the host's screen, coop/fxsync.js)
     const p = z.pos, r = z.r, left = z.dur - z.t, k = Math.min(1, left * 2), R = Math.random;
     const kind = ZONE_AREA[z.kind];
     if (kind && (!z.vx || z.vx.dead)) z.vx = VX.area(p, r, kind, Infinity, { alpha: z.enemy ? 0.92 : 1, lease: 0.3 });
     if (z.vx) { z.vx.touch(); z.vx.pos.copy(p); z.vx.r = r; if (left < 0.35) z.vx.end(Math.max(0.05, left)); }
+    if (z.kind === 'smoke') {
+      if (!z.cloud || z.cloud.dead) z.cloud = VX.smokeCloud(p, r, z.dur, { can: !!z.can, t: z.t, lease: 0.3 });
+      z.cloud.touch(z.t, z.dur);
+    }
     if (z.kind === 'gravity' && r >= 3 && !z.noCore && (!z.vxCore || z.vxCore.dead)) z.vxCore = VX.vortex(p, r, Infinity, { lease: 0.3 });
     if (z.vxCore) { z.vxCore.touch(); z.vxCore.pos.copy(p); if (left < 0.35) z.vxCore.end(Math.max(0.05, left)); }
     const rp = () => { const a = R() * 6.28, d = Math.sqrt(R()) * r; return [p.x + Math.cos(a) * d, p.z + Math.sin(a) * d]; };
@@ -943,7 +948,6 @@
       case 'fire': for (let n = 0; n < r * r * dt * 2.4 * k; n++) { const [x, zz] = rp(); G.fx.flameLick(x, p.y + 0.05, zz, 1.3 + R()); } break;
       case 'poison': case 'acid': if (z.kind === 'poison') for (let n = 0, m = dt * r * 4 * k; n < m || R() < m - n; n++) { if (n > 4) break; const a = R() * 6.283, d = r * (0.84 + R() * 0.1); G.fx.norm.spawn(p.x + Math.cos(a) * d, p.y + 0.18, p.z + Math.sin(a) * d, -Math.cos(a) * 0.12, 0.05, -Math.sin(a) * 0.12, 2.4, 0.5, 1.2, 0.28, 0.29, 0.14, 0.4, 0, 0.6); } // (the murk banks up along its edge)
         if (R() < dt * r * (z.kind === 'poison' ? 5 : 3)) { const [x, zz] = rp(); if (z.kind === 'poison') { G.fx.norm.spawn(x, p.y + 0.3, zz, R() * 0.4 - 0.2, 0.12, R() * 0.4 - 0.2, 3.0, 1.0, 3.4, 0.32, 0.33, 0.17, 0.36 * k, -0.02, 0.5); if (R() < 0.5) { const [x2, z2] = rp(); G.fx.norm.spawn(x2, p.y + 0.1, z2, 0, 0.05, 0, 2.2, 0.6, 2.2, 0.3, 0.31, 0.16, 0.28 * k, 0, 0.5); } } else G.fx.norm.spawn(x, p.y + 0.12, zz, 0, 0.35, 0, 1.0, 0.25, 0.9, 0.4, 0.4, 0.22, 0.22 * k, -0.08, 0.5); } break; // (poison: a murk that hangs low and spreads; acid: fumes off its fizzing)
-      case 'smoke': if (R() < dt * r * 6) { const [x, zz] = rp(); G.fx.norm.spawn(x, p.y + 0.5, zz, 0, 0.2, 0, 2.5, 1.5, 4, 0.5, 0.5, 0.5, 0.6 * k, -0.02, 0.3); } break;
       case 'heal': case 'holy': for (let n = 0, m = dt * (6 + r * 4); n < m || R() < m - n; n++) { if (n > 5) break; const [x, zz] = rp(); const c = z.kind === 'heal' ? 0.9 : 1.15; G.fx.add.spawn(x, p.y + 0.05 + R() * 0.4, zz, R() * 0.16 - 0.08, 0.45 + R() * 0.55, R() * 0.16 - 0.08, 1.5 + R() * 0.6, 0.07, 0.035, c, c * 0.8, c * 0.5, 0.85, -0.05, 0.4); } break; // (motes of light rising out of it: where it helps, seen from afar)
       case 'frost': if (R() < dt * r * 3) { const [x, zz] = rp(); G.fx.norm.spawn(x, p.y + 0.1, zz, R() * 0.3 - 0.15, 0.08, R() * 0.3 - 0.15, 2.0, 0.5, 1.8, 0.78, 0.82, 0.86, 0.22 * k, 0.02, 0.5); } break; // (cold air: a low mist that creeps out)
       case 'arrowrain': if (R() < dt * 30) { const [x, zz] = rp(); G.fx.tracer(V(x + 1, p.y + 10, zz), V(x, p.y, zz), 0xcfc0a0, 0.02, 0.12); if (R() < 0.3) G.fx.dust(V(x, p.y, zz), V(0, 1, 0), 0x8a8070, 1); } break;
@@ -952,7 +956,146 @@
       default: break;
     }
   };
-  VX.zoneEnd = function (z) { if (z.vx) { z.vx.end(0.3); z.vx = null; } if (z.vxCore) { z.vxCore.end(0.3); z.vxCore = null; } };
+  VX.zoneEnd = function (z) { if (z.vx) { z.vx.end(0.3); z.vx = null; } if (z.vxCore) { z.vxCore.end(0.3); z.vxCore = null; } z.cloud = null; };   // (a cloud thins out on its own, by its time)
+  // ================================================================ smoke (煙幕弾, 煙幕): a cloud that pours out and stands
+  // A smoke zone's look: billows of smoke (camera-facing sheets with fx.js's pictures of smoke on them, each its own size, turning
+  // slowly) that pour out of where it starts - a can lying on its side jetting, or the feet of one who vanished - and spread to the
+  // zone's radius in about a second, stand thick for its time, then rise a little, swell and thin away over its last 1.6 s. They fade
+  // where they meet the floor (no hard line along it) and where they come close to the eye: from inside, a haze over the whole view
+  // (thinner than the cloud seen from outside, so a foe's shape still shows) takes their place. One curve, VX.smokeReach, says how far
+  // it has spread: combat.js blinds foes and hides you out to that radius, no farther.
+  VX.smokeReach = (t) => { const k = Math.min(1, Math.max(0, t) / 1.1); return 0.1 + 0.9 * (1 - Math.pow(1 - k, 2.5)); };
+  const SMK_VS = `attribute vec4 iP; attribute vec4 iD; uniform float uFogD; varying float vDepth; varying vec2 vUv; varying float vA; varying float vWY; varying float vG; varying vec3 vRot;
+    void main() {
+      vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+      vec3 w = iP.xyz + (rt * position.x + up * position.y) * iD.x;
+      vUv = position.xy; vA = iD.y; vWY = w.y; vG = iP.w; vRot = vec3(cos(iD.z), sin(iD.z), iD.w);
+      vec4 mv = viewMatrix * vec4(w, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv;
+    }`;
+  const SMK_FS = `uniform sampler2D map; uniform float uLit; uniform vec3 uC; ${FOG_U} varying vec2 vUv; varying float vA; varying float vWY; varying float vG; varying vec3 vRot;
+    void main() {
+      vec2 q = vec2(vUv.x * vRot.x - vUv.y * vRot.y, vUv.x * vRot.y + vUv.y * vRot.x) + 0.5;
+      q = clamp(q, 0.015, 0.985); float c = floor(vRot.z + 0.5);
+      vec4 t = texture2D(map, (vec2(mod(c, 2.0), floor(c * 0.5)) + q) * 0.5);
+      float a = smoothstep(0.0, 0.72, t.a) * vA * smoothstep(vG - 0.04, vG + 0.3, vWY) * smoothstep(0.6, 2.8, vDepth);   // (its body fuller, its edge soft; soft into the floor; gone right at the eye)
+      if (a < 0.004) discard;
+      float h = clamp((vWY - vG) / 3.2, 0.0, 1.0);
+      float sh = clamp((t.r - 0.58) / 0.42, 0.0, 1.0);   // (the light side of each swell, as the picture has it)
+      vec3 col = uC * mix(0.5, 1.2, sh) * (0.55 + 0.6 * h) * (0.2 + 0.8 * uLit);   // (its crowns lit from above, its foot and its folds in its own shadow)
+      ${fogAdd}
+      gl_FragColor = vec4(mix(uFogC, col, fogv) * a, a);
+    }`;
+  // the haze over the view from inside a cloud: drawn over the whole screen (not the hands: they are drawn after), a slow mottle in it
+  const HAZE_VS = `varying vec2 vS; void main() { vS = position.xy; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }`;
+  const HAZE_FS = `uniform float uT; uniform float uA; uniform float uLit; uniform vec3 uC; varying vec2 vS;
+    ${NOISE}
+    void main() {
+      float n = fbm3(vS * vec2(3.2, 2.0) + vec2(uT * 0.07, -uT * 0.05)) * 0.6 + fbm3(vS * 6.0 - vec2(uT * 0.11, 0.0)) * 0.4;
+      float a = uA * (0.78 + 0.4 * n) * (0.9 + 0.2 * smoothstep(0.1, 0.75, length(vS)));   // (a little thicker to the sides)
+      gl_FragColor = vec4(uC * (0.3 + 0.7 * uLit) * (0.8 + 0.3 * n) * a, a);
+    }`;
+  const SMK_C = 0x6a6863, HAZE_A = 0.36;   // (the smoke's colour; how thick the haze is, deep inside)
+  const smoothstepJ = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  let smkMat = null, hazeM = null;
+  const smokeClouds = [];
+  VX.smokeCount = () => smokeClouds.length;   // (how many clouds stand: tests/smoke_test.js)
+  function smokeMat() {
+    if (smkMat) return smkMat;
+    smkMat = premul(mk(SMK_VS, SMK_FS, { map: { value: null }, uLit: LIT, uC: { value: tone(SMK_C) } }, {}));
+    return smkMat;
+  }
+  function hazeMesh() {
+    if (hazeM) return hazeM;
+    hazeM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), premul(mk(HAZE_VS, HAZE_FS, { uA: { value: 0 }, uLit: LIT, uC: { value: tone(SMK_C) } }, { depthTest: false })));
+    hazeM.frustumCulled = false; hazeM.renderOrder = 40; hazeM.visible = false;
+    return hazeM;
+  }
+  // one sheet of the cloud: where it goes (a, d of r, its height), how big, how thick, when it leaves the can, how it turns
+  function smokePuffs(n) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const d = Math.sqrt((i + Math.random()) / n);   // (spread evenly over the ground it covers, from the middle out)
+      const low = i % 3 === 0, wisp = i % 5 === 4;   // (a third of them low and wide along the floor; a few small and thin on its crown, so its outline is ragged)
+      out.push({ a: Math.random() * Math.PI * 2, d: wisp ? 0.12 + 0.5 * d : 0.08 + 0.76 * d, h: low ? rnd(0.35, 0.6) : wisp ? rnd(1.7, 2.4) : rnd(0.7, 1.5) + (1 - d) * rnd(0.2, 1.1),
+        s: (low ? rnd(2.8, 3.6) : wisp ? rnd(1.4, 2.1) : rnd(2.4, 3.4)) * (1.12 - 0.2 * d), al: wisp ? rnd(0.4, 0.6) : rnd(0.7, 0.9),
+        delay: (i / n) * 0.38 + Math.random() * 0.06, rot: Math.random() * 6.283, spin: rnd(-0.12, 0.12), cell: Math.floor(Math.random() * 4), seed: Math.random() * 6.283 });
+    }
+    return out;
+  }
+  // c: the ground at its middle; r: its full radius; dur: how long it stands; o: { can (a can lies there, jetting), t (time already gone: a
+  // late start), lease }
+  VX.smokeCloud = function (c, r, dur, o) {
+    o = o || {};
+    const n = Math.max(12, Math.min(44, Math.round(r * r * 1.75)));
+    const g = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1);
+    g.index = pl.index; g.setAttribute('position', pl.attributes.position);
+    const iP = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), iD = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    iP.setUsage(THREE.DynamicDrawUsage); iD.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', iP); g.setAttribute('iD', iD);
+    g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+    const m = new THREE.Mesh(g, smokeMat()); m.frustumCulled = false; m.renderOrder = 9;
+    if (!smkMat.uniforms.map.value && G.Tex && G.Tex.spr) smkMat.uniforms.map.value = G.Tex.spr.smoke;
+    scene.add(m);
+    const hz = hazeMesh(); if (!hz.parent) scene.add(hz);
+    const puffs = smokePuffs(n), order = puffs.map((p, i) => i), dist = new Float32Array(n), cp = new THREE.Vector3();
+    let can = null; const ax = new THREE.Vector3(0, 1, 0);
+    if (o.can && G.GrenFX) { can = G.GrenFX.build('g_smoke'); can.rotation.set(0, Math.random() * 6.283, Math.PI / 2); can.position.set(c.x, c.y + 0.042, c.z); scene.add(can); ax.applyEuler(can.rotation); }   // (ax: the way its mouth points)
+    const h = { pos: c.clone(), r, t: o.t || 0, dur, dead: false, lease: o.lease || 0, seen: o.t || 0, inside: 0, jet: 0,
+      end(f) { if (this.dur > this.t + (f ?? 0.4)) this.dur = this.t + (f ?? 0.4); },
+      touch(t, d) { if (t !== undefined) this.t = t; if (d !== undefined) this.dur = d; this.seen = this.t; },
+      update(dt) {
+        this.t += dt;
+        if (this.lease && this.t - this.seen > this.lease) this.end(0.3);
+        const t = this.t, left = this.dur - t, fade = Math.max(0, Math.min(1, left / 1.6)), gone = 1 - fade, P = this.pos;
+        const cam = G.camera; if (cam) cp.setFromMatrixPosition(cam.matrixWorld);
+        // the sheets: out from the middle (each a little after the one before), up as they thin; back to front for the blending
+        for (let i = 0; i < n; i++) {
+          const q = puffs[i], k = Math.min(1, Math.max(0, t - q.delay) / 1.0), e = 1 - Math.pow(1 - k, 2.6);
+          const dd = q.d * r * e + Math.sin(t * 0.35 + q.seed) * 0.25 * e, ang = q.a + Math.sin(t * 0.2 + q.seed) * 0.05;
+          const x = P.x + Math.cos(ang) * dd, z = P.z + Math.sin(ang) * dd, y = P.y + 0.3 + (q.h - 0.3) * Math.min(1, e * 1.4) + t * 0.035 + gone * (0.6 + q.h * 0.3);
+          const s = q.s * (0.25 + 0.75 * Math.min(1, e * 1.25)) * (1 + 0.3 * gone), a = q.al * Math.min(1, Math.max(0, t - q.delay) / 0.18) * Math.pow(fade, 1.5);
+          q.x = x; q.y = y; q.z = z; q.sz = s; q.aa = a; q.rr = q.rot + q.spin * t;
+          dist[i] = (x - cp.x) * (x - cp.x) + (y - cp.y) * (y - cp.y) + (z - cp.z) * (z - cp.z);
+        }
+        order.sort((a, b) => dist[b] - dist[a]);
+        const pa = iP.array, da = iD.array;
+        for (let j = 0; j < n; j++) { const q = puffs[order[j]], j4 = j * 4; pa[j4] = q.x; pa[j4 + 1] = q.y; pa[j4 + 2] = q.z; pa[j4 + 3] = P.y; da[j4] = q.sz; da[j4 + 1] = q.aa; da[j4 + 2] = q.rr; da[j4 + 3] = q.cell; }
+        iP.needsUpdate = true; iD.needsUpdate = true;
+        // the jet: hard out of the can's mouth (or round the feet) at first, dying down over 3 s; the can trembles while it pours
+        const jr = t < 0.25 ? 60 : t < 3 ? 34 * (1 - (t - 0.25) / 2.75) + 4 : 0;
+        this.jet += jr * dt;
+        if (can) {
+          if (t < 3) { can.position.y = P.y + 0.042 + Math.sin(t * 90) * 0.002 * (1 - t / 3); }
+          if (left < 0.05) can.visible = false;
+        }
+        while (this.jet >= 1) {
+          this.jet -= 1;
+          let ox = 0, oz = 0, vx, vz;
+          if (can) { ox = ax.x * 0.1; oz = ax.z * 0.1; const sp = rnd(3, 6.5); vx = ax.x * sp + rnd(-0.8, 0.8); vz = ax.z * sp + rnd(-0.8, 0.8); }
+          else { const a = Math.random() * 6.283, sp = rnd(2, 4.5); vx = Math.cos(a) * sp; vz = Math.sin(a) * sp; }
+          G.fx.norm.spawn(P.x + ox, P.y + 0.12, P.z + oz, vx, rnd(0.6, 1.6), vz, rnd(0.7, 1.1), 0.25, rnd(1.2, 1.8), 0.25, 0.245, 0.235, 0.55, -0.3, 2.2);   // (the same grey as the cloud it feeds)
+        }
+        // how far into the cloud the eye is (for the haze): its spread so far, its height, how thick it still is
+        const R = r * VX.smokeReach(t), dx = Math.hypot(cp.x - P.x, cp.z - P.z), hy = cp.y - P.y;
+        this.inside = (1 - smoothstepJ(R * 0.62, R * 1.0, dx)) * (1 - smoothstepJ(2.6, 3.6, hy)) * smoothstepJ(-1.5, -0.6, hy) * fade * Math.min(1, t / 0.5);
+        this.post = [P.x, P.y + 1.2, P.z, R * 0.95 + 0.4, 1.8, 0.5 * Math.pow(fade, 1.5) * Math.min(1, t / 0.4)];
+        let hk = 0; for (const s of smokeClouds) hk = Math.max(hk, s.inside);
+        hz.visible = hk > 0.003; hz.material.uniforms.uA.value = HAZE_A * hk;
+        if (G.Post) G.Post.smoke = smokeClouds.map((s) => s.post).filter(Boolean);
+        return left > 0;
+      },
+      dispose() {
+        scene.remove(m); g.dispose(); if (can) scene.remove(can); this.dead = true; this.inside = 0;
+        const i = smokeClouds.indexOf(this); if (i >= 0) smokeClouds.splice(i, 1);
+        let hk = 0; for (const s of smokeClouds) hk = Math.max(hk, s.inside);
+        hz.visible = hk > 0.003; hz.material.uniforms.uA.value = HAZE_A * hk;
+        if (G.Post) G.Post.smoke = smokeClouds.map((s) => s.post).filter(Boolean);
+      },
+    };
+    smokeClouds.push(h);
+    h.update(0);
+    live.push(h);
+    return h;
+  };
   // an ultimate's aura centred on c (the caster / a fixed spot / the orbital beam's point)
   VX.auraTick = function (a, c, dt) {
     const k = a.kind || a.k, R = Math.random;
@@ -1198,6 +1341,9 @@
     VX.bellMat = new THREE.MeshStandardMaterial({ color: 0x5c4a30, metalness: 0.85, roughness: 0.48, side: THREE.DoubleSide });
     add(new THREE.Mesh(sphGeo, VX.bellMat));
     add(new THREE.Mesh(sphGeo, smokeBallMat()));   // (a shot of darkness: VX.shellMat('spiral'))
+    { const g = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1); g.index = pl.index; g.setAttribute('position', pl.attributes.position);
+      g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array([0, -500, 0, -501]), 4)); g.setAttribute('iD', new THREE.InstancedBufferAttribute(new Float32Array([0.01, 0, 0, 0]), 4)); g.instanceCount = 1;
+      add(new THREE.Mesh(g, smokeMat())); const hz = new THREE.Mesh(hazeMesh().geometry, hazeMesh().material); add(hz); }   // (the smoke cloud's sheets and its haze: VX.smokeCloud)
     VX.rimeMat = new THREE.MeshStandardMaterial({ color: 0xd0dae2, emissive: 0x0c1216, roughness: 0.45, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false });
     VX.crystalMat = new THREE.MeshStandardMaterial({ color: 0xb0a890, emissive: 0x2a2620, roughness: 0.35, metalness: 0, flatShading: true, vertexColors: true });
     add(new THREE.Mesh(sphGeo, VX.rimeMat)); add(new THREE.Mesh(sphGeo, VX.crystalMat));

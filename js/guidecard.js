@@ -152,6 +152,15 @@
   #guide-mk.off i{display:none}
   #guide-mk.off s{display:block}
   #guide-mk.off b{margin-top:34px}
+
+  /* ---- lent to a screen (the class screen's tour, guide.js): at the foot of the box it is put in, its buttons for the pointer ---- */
+  html #guide.gd-lent{position:absolute;left:10px;right:10px;top:auto !important;bottom:10px;width:auto !important;margin:0;z-index:2;transform:none !important;visibility:visible !important}
+  #guide.gd-lent button{display:inline-block}
+  #guide.gd-lent .gd-f{flex-wrap:wrap}
+  #guide.gd-lent .gd-f .gd-go{margin-left:auto;color:#fff0c8;border-color:rgba(236,212,154,.9)}
+  /* the part of the screen taught */
+  #screens .gd-lit{outline:2px solid rgba(240,212,150,.95);outline-offset:3px;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 18px rgba(240,200,120,.45);animation:gdLit 1.8s ease-in-out infinite}
+  @keyframes gdLit{50%{outline-color:rgba(240,212,150,.4)}}
   `;
   { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
 
@@ -160,6 +169,8 @@
   const P = {}; // the card's parts
   GC.els = function () {
     if (card && card.isConnected) return card;
+    // (lent to a screen that has gone: back to the HUD, as it was)
+    if (card && card.classList.contains('gd-lent')) { GC.host(null); if (card.isConnected) return card; }
     const hud = (G.ui && G.ui.el && G.ui.el.hud) || document.getElementById('hud') || document.body;
     card = document.getElementById('guide') || document.createElement('div');
     card.id = 'guide';
@@ -190,6 +201,22 @@
     return card;
   };
   GC.card = () => GC.els();
+  // the card lent to a box of a screen that covers the HUD (the class screen's tour: guide.js); null: back to the HUD (a phone: to its
+  // column, hudlay.js HL.adopt - which leaves a lent card be). While lent its place is the box's (the CSS above), not worked out here
+  GC.host = function (el) {
+    if (el) {
+      GC.els();
+      if (card.parentNode !== el) el.appendChild(card);
+      if (!card.classList.contains('gd-lent')) { card.classList.add('gd-lent', 'pop'); for (const c of ['t', 'b', 'l', 'r']) card.classList.remove('ar-' + c); card.classList.remove('mini'); }
+      return;
+    }
+    if (!card || !card.classList.contains('gd-lent')) return;
+    card.classList.remove('gd-lent');
+    const hud = (G.ui && G.ui.el && G.ui.el.hud) || document.getElementById('hud') || document.body;
+    hud.appendChild(card); spot = ''; placeNow = true;
+    if (G.HudLay && G.HudLay.adopt) G.HudLay.adopt();
+  };
+  GC.lent = () => !!(card && card.classList.contains('gd-lent'));
 
   // ---------------- the card's content: each part written only when it changed ----------------
   const last = {};
@@ -212,7 +239,7 @@
     card.classList.toggle('xonly', !o.title && !lines.length && !!last.x);
     card.classList.toggle('done', !!o.done);
     card.classList.add('on');
-    if (fresh) { card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop'); placeNow = true; if (!phone() && !card._tr) card.style.visibility = 'hidden'; } // (unseen until its first place is set: GC.pre)
+    if (fresh) { card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop'); placeNow = true; if (!phone() && !card._tr && !GC.lent()) card.style.visibility = 'hidden'; } // (unseen until its first place is set: GC.pre)
     showing = true; kindNow = o.kind;
   };
   // the note strip (a first-time note under whatever the card shows, or alone)
@@ -283,7 +310,7 @@
   }
   // read at the head of the game's frame (game.js: before the frame writes anything), at most every CFG.reread ms
   GC.pre = function (now) {
-    if (!showing || !card) return;
+    if (!showing || !card || card.classList.contains('gd-lent')) return;
     if (!placeNow && now - obsAt < CFG.reread) return;
     if (phone()) { obsAt = now; placeNow = false; phoneAim(); return; }
     read(now);

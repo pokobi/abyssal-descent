@@ -1,7 +1,8 @@
 'use strict';
 // The guide (手引き): no area of its own. One card (guidecard.js draws it) for all of it:
 //  - In the hall of descent (lobby.js), the first time in, goals come one at a time, each done by doing it (look, move, the screen's
-//    parts, the firing range, shooting, the melee weapon, the skills, the throwables, the rope, the bag, the lift). A goal has a line for
+//    class bench and its screen, the screen's parts, the firing range, shooting, the melee weapon, the skills, the throwables, the rope, the
+//    bag, the lift). A goal has a line for
 //    each thing to do, with its key drawn, and a mark lands on each one done; all done, the card lights and the next comes. Where a goal
 //    is a place, a ring and a pillar of light stand there and a mark on the screen gives the distance (an arrow at the edge when it is out
 //    of view). The stations and the row at the top right get a short note the first time they are come near. A goal can be skipped
@@ -107,6 +108,13 @@
         { k: () => K('crouch'), a: () => 'しゃがみ', ok: (s) => s.crouch },
       ],
       sub: () => 'スプリント中にしゃがみでスライディング' },
+    // (the bench: walked to and its screen opened; the screen's parts then taught on the card lent into it - the tour below. Done once
+    // the screen is closed, the class changed or not)
+    { id: 'class', title: 'クラスの変更', at: 'armory',
+      parts: [
+        { k: () => '', a: () => 'クラス選びの台へ行く', ok: (s) => !!s.bench || !!s.used.armory },
+        { k: () => pc(K('interact'), ''), a: () => pc('クラス画面を開く', 'タップでクラス画面を開く'), ok: (s) => !!s.used.armory },
+      ] },
     { id: 'hud', title: '画面の見方', pages: HUD_PAGES, kind: 'hud' },
     { id: 'range', title: '試し撃ちの場へ', at: 'range',
       parts: [{ k: () => '', a: () => '東の試し撃ちの場へ行く', ok: () => inRange() }] },
@@ -150,11 +158,11 @@
       sub: () => pc(`${k('R')} 回転　${C().mouse('r')} メニュー　開いている間も時間は進む`, '長押しでメニュー　開いている間も時間は進む') },
     { id: 'lift', title: '出発', at: 'lift',
       parts: [{ k: () => '', a: () => '昇降機に乗って降下', ok: () => false }],
-      sub: () => '難易度は難易度の碑・クラスはクラス選びの台で変更' },
+      sub: () => '難易度は難易度の碑で変更' },
   ];
   GD.HALL = HALL;
   // a station used (lobby.js L.prompt / L.open tell it): kept on the step that is up
-  GD.used = function (id) { if (st) (st.used || (st.used = {}))[id] = true; };
+  GD.used = function (id) { if (st) (st.used || (st.used = {}))[id] = true; if (id === 'armory') tourStart(); };
   const inRange = () => { const L = G.Lobby; if (!L || !L.LAYOUT) return false; return P().pos.x - L.LAYOUT.origin.x > L.LAYOUT.hall.x1 + 0.3; };
 
   // ---------------- the hall's run of goals ----------------
@@ -163,7 +171,8 @@
   const nextIdx = () => { const d = SAVE().hall.done; return HALL.findIndex((s) => !d.includes(s.id)); };
   GD.hallActive = () => cur >= 0 && hallOn();
   GD.state = () => ({ step: cur >= 0 ? HALL[cur].id : null, idx: cur, n: HALL.length, s: st, done: SAVE().hall.done.slice(), end: !!SAVE().hall.end,
-    hold: hold ? { id: hold.id, i: hold.i, n: hold.pages.length, stop: !!hold.stop } : null, hint: hintNow ? hintNow.id : null, fight: !SAVE().fight });
+    hold: hold ? { id: hold.id, i: hold.i, n: hold.pages.length, stop: !!hold.stop } : null, hint: hintNow ? hintNow.id : null, fight: !SAVE().fight,
+    tour: tour ? { i: tour.i, n: CLS_PAGES.length } : null });
   function begin(i) {
     cur = i; doneT = 0; holdT = 0;
     const p = P();
@@ -172,6 +181,7 @@
     render(true);
   }
   function finish(id, skipped) {
+    if (tour) endTour();
     const g = SAVE();
     if (!g.hall.done.includes(id)) g.hall.done.push(id);
     write();
@@ -181,7 +191,7 @@
     if (n < 0) { g.hall.end = true; write(); stopHall(); return; }
     begin(n);
   }
-  function stopHall() { if (hold && hold.step) endHold(); cur = -1; st = null; render(); C().mark(null); }
+  function stopHall() { endTour(); if (hold && hold.step) endHold(); cur = -1; st = null; render(); C().mark(null); }
   GD.skip = function () { if (cur < 0) return; finish(HALL[cur].id, true); };
   GD.quit = function () { const g = SAVE(); g.hall.end = true; write(); G.sfx.ui('click'); stopHall(); };
   // from the start again: the hall's goals, the first area's hints and the first run's notes
@@ -217,6 +227,7 @@
     if (G.abilities.wheelOpen && G.abilities.wheelOpen()) s.wheel = true;
     if (p.grapple && p.grapple.state === 'attached') s.grap = true;
     if (p.pileState) s.pile = true;
+    if (HALL[cur] && HALL[cur].id === 'class' && stationNear('armory', 3.5)) s.bench = true;
     if ((G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen()) || (G.ui.statusOpen && G.ui.statusOpen())) s.open = true;
     if (s.open && G.Inv && (G.Inv.acts || 0) > s.acts0) s.arranged = true;
     // (the rope's goal: the rope and the drive come back at once, to be tried again)
@@ -264,7 +275,65 @@
     if (!skipBar || !skipBar.isConnected) { skipBar = C().card().querySelector('.gd-sk i'); skipP = -1; }
     if (skipBar && p !== skipP) { skipP = p; skipBar.style.width = p + '%'; }
   }
-  C().onButton = (a) => { if (a === 'skip') { if (hold && !hold.step) nextPage(); else GD.skip(); } else if (a === 'quit') GD.quit(); };
+  C().onButton = (a) => {
+    if (a === 'next') tourNext();
+    else if (a === 'skip') {
+      // (skipped from the class screen's tour: the screen stays up, the next goal's card waits for the game to go on)
+      if (tour) { endTour(); GD.skip(); if (shownScreen()) C().show(null); } else if (hold && !hold.step) nextPage(); else GD.skip();
+    } else if (a === 'quit') GD.quit();
+  };
+
+  // ---------------- the class screen's tour (the hall's goal クラスの変更) ----------------
+  // The class screen covers the HUD: the card is lent into the screen's figure pane (guidecard.js GC.host), clear of the list, the
+  // details and the buttons, and goes through the screen's parts a page at a time, the part taught lit; 次へ goes on, the last closes it.
+  // Time stands already (a screen is up). Another tab of the bench: the card back to the HUD, the tour kept until the bench is shown again
+  const CLS_PAGES = [
+    { title: 'クラスの選択', lines: ['左の一覧でクラスを選択', '右下のボタンで決定'], lit: ['.cls-list', '#cls-go'] },
+    { title: 'クラスごとに違う', lines: ['武器・スキル・固有効果・秘伝'], lit: ['.cls-detail'] },
+    { title: 'いつでも変更', lines: ['降下口のクラス選びの台で変更'], sub: '閉じると今のクラスのまま', lit: ['#cls-back'] },
+  ];
+  let tour = null, tourRaf = 0, lit = [];
+  const tourOn = () => cur >= 0 && !!HALL[cur] && HALL[cur].id === 'class' && !!st && hallOn();
+  const unlit = () => { for (const e of lit) e.classList.remove('gd-lit'); lit = []; };
+  function tourStart() {
+    if (!tourOn() || st.toured) return;
+    if (!tour) tour = { i: 0, shown: -1 };
+    if (!tourRaf) tourRaf = requestAnimationFrame(tourTick);
+  }
+  function tourTick() {
+    tourRaf = 0;
+    if (!tour) return;
+    if (!tourOn()) { endTour(); return; }
+    const scr = document.querySelector('#screens .cls-wrap'), box = scr && scr.querySelector('.cls-model');
+    if (!box) {
+      if (C().lent()) { unlit(); C().host(null); C().show(null); tour.shown = -1; }
+      if (GM().state === 'playing') { endTour(); return; } // (the screen closed: the goal's own card again)
+    } else if (tour.shown !== tour.i || C().card().parentNode !== box) tourPage(scr, box);
+    tourRaf = requestAnimationFrame(tourTick);
+  }
+  function tourPage(scr, box) {
+    const pg = CLS_PAGES[tour.i], n = CLS_PAGES.length, last = tour.i === n - 1;
+    C().host(box);
+    C().show({ kind: 'hold', tag: '手引き', n: `${cur + 1} / ${HALL.length}　${tour.i + 1}/${n}`, title: pg.title, lines: pg.lines.map((a) => ({ k: '', a })), sub: pg.sub || '',
+      foot: `<button data-a="skip">飛ばす</button><button data-a="next" class="gd-go">${last ? '閉じる' : '次へ'}</button>`, fresh: tour.shown !== tour.i });
+    unlit();
+    for (const sel of pg.lit) { const e = scr.querySelector(sel); if (e) { e.classList.add('gd-lit'); lit.push(e); } }
+    tour.shown = tour.i;
+  }
+  function tourNext() {
+    if (!tour) return;
+    G.sfx.ui('click');
+    if (tour.i < CLS_PAGES.length - 1) { tour.i++; const scr = document.querySelector('#screens .cls-wrap'), box = scr && scr.querySelector('.cls-model'); if (box) tourPage(scr, box); return; }
+    if (st) st.toured = true;
+    endTour();
+  }
+  function endTour() {
+    if (tourRaf) cancelAnimationFrame(tourRaf);
+    tourRaf = 0; tour = null; unlit();
+    if (C().lent()) { C().host(null); C().show(null); }
+  }
+  GD.tourNext = tourNext;
+  GD.CLS_PAGES = CLS_PAGES;
 
   // ---------------- where to go ----------------
   function placeOf(id) {
@@ -614,6 +683,7 @@
   GD.clear = function () {
     notes.length = 0; noteNow = null; hintNow = null;
     if (hold) { const h = hold; hold = null; C().spotlight(null); if (h.stop && GM()) GM()._guideHold = false; }
+    endTour();
     if (cur >= 0) stopHall();
     C().note(''); C().timer(null); C().show(null); C().mark(null);
   };

@@ -124,6 +124,13 @@ window.T = {
     check(await p.eval("(() => { const c = G.Classes.BY.sniper, h = G.Classes.detailHTML(c); return ['鷹の目', '一発入魂', '急所穿ち', '一閃'].every((n) => h.includes(n)) && /秘伝/.test(h) && !/Lv3/.test(h) && /\\+40%/.test(h); })()"), 'class screen: the start effect (+40%) and the four perks, no Lv');
     check(await p.eval("(() => { const c = G.Classes.BY.heavy, h = G.Classes.perksHTML(c, ['heavy_1a']); const d = document.createElement('div'); d.innerHTML = h; return d.querySelectorAll('.cls-pk-c.on').length === 1 && d.querySelectorAll('.cls-pk-c.off').length === 1 && /次の守護者で選ぶ/.test(d.textContent); })()"), 'status sheet: the perk taken, the other one dimmed, the next scroll still to come');
 
+    // every perk's icon on the page is its drawing, with nothing of the badge's look on it (2026-12-12: a bare "i" rule for the 会得 badge gave the
+    // icons - <i class="gx"> - its round class-coloured back; an emoji with no drawing stayed an emoji)
+    await p.eval("(() => { const d = document.createElement('div'); d.id = 't-pk-ic'; d.className = 'cls-wrap'; d.innerHTML = G.Classes.LIST.map((c) => G.Classes.perksHTML(c, [])).join(''); document.body.appendChild(d); return 1; })()");
+    await p.frames(8); await sleep(300);
+    const icBad = JSON.parse(await p.eval("JSON.stringify((() => { const bad = [], d = document.getElementById('t-pk-ic'); for (const el of d.querySelectorAll('.cls-pk-ic')) { const g = el.querySelector('.gx'), nm = el.parentNode.querySelector('b').textContent; if (!g || !g.firstElementChild) { bad.push(nm + ': no drawing'); continue; } const cs = getComputedStyle(g); if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.paddingLeft) > 0 || parseFloat(cs.borderTopLeftRadius) > 0) bad.push(nm + ': ' + cs.backgroundColor + ' pad ' + cs.paddingLeft + ' r ' + cs.borderTopLeftRadius); } const n = d.querySelectorAll('.cls-pk-ic').length; d.remove(); return { n, bad }; })())"));
+    check(icBad.n >= 28 && !icBad.bad.length, `every perk's icon is a drawing with no back, padding or rounding of its own (${icBad.n} icons) ${icBad.bad.slice(0, 6).join(' | ')}`);
+
     // ---------------- 兵士
     const so = await J(p, `const C = G.Classes; let P = T.as('soldier'); const ch0 = P.stats.buffChoices, rr0 = C.freeRerolls();
       P = T.as('soldier', ['soldier_1a']); const ch1 = P.stats.buffChoices; P = T.as('soldier', ['soldier_1b', 'soldier_2a', 'soldier_2b']); const rr1 = C.freeRerolls();

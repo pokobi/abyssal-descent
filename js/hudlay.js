@@ -63,7 +63,7 @@
     // the guide's card (guidecard.js): on a phone, at the foot of the column's middle - there it keeps clear of the button beside the
     // column, and its own buttons can be pressed; on a PC it stands free over the HUD (its place: guidecard.js)
     const m = document.documentElement.classList.contains('m'), want = m ? lmid : $('hud');
-    if (want && !(G.ui && G.ui.pressing && G.ui.pressing())) { const g = $('guide'); if (g && (g.parentNode !== want || (m && g.nextElementSibling))) want.appendChild(g); }
+    if (want && !(G.ui && G.ui.pressing && G.ui.pressing())) { const g = $('guide'); if (g && !g.classList.contains('gd-lent') && (g.parentNode !== want || (m && g.nextElementSibling))) want.appendChild(g); }
   };
 
   // the free room between the columns and above the band (read after the page's layout: the observer above, a resize)

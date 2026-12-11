@@ -231,6 +231,7 @@
 
   A.cast = function (sk) {
     if (!sk || P.dead) return;
+    if (P.rewinding) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; } // (時間逆行's way back under way: rewind.js)
     if (P.liftLock || P.duelLock) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; } // held up by the last guardian's gravity reversal (bosses6.js) / in a duel (duel.js)
     if (!A.ready(sk)) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; }
     if (A.isUlt(sk)) return A.castUlt(sk);
@@ -244,7 +245,7 @@
   // A skill readied first and set down after (石壁: wallaim.js) goes off here, at place (A.wallSpot), with no readying. Without place,
   // where you aim now (for the tools and tests: one call for both steps). true when it went off
   A.castNow = function (sk, place) {
-    if (!sk || P.dead || !A.ready(sk)) return false;
+    if (!sk || P.dead || P.rewinding || !A.ready(sk)) return false;
     const prev = C.curSk; C.curSk = sk.id; A.lastCastOk = false;
     try { castSkill(sk, place); } finally { C.curSk = prev; }
     return !!A.lastCastOk;
@@ -758,20 +759,20 @@
         const from = P.pos.clone();
         G.fx.smoke(P.chestPos(), 8, 0.8, 0x5a6066, 0.4, 0.8); G.vfx.burst(P.chestPos(), 1.0, 0x9098a0);
         // back along the way walked, as it stands now: a door shut since, a room closed, a veil, the bounds hold it where they stand
-        // (it stops at the last place on the way the body had room in)
-        let at = P.pos.clone();
+        // (it stops at the last place on the way the body had room in). The way is laid out now; the body is carried along it over
+        // G.Rewind.DUR s, and where it ends, the HP, the shield, the magazines and the statuses are put back then (rewind.js)
+        let at = P.pos.clone(); const way = [at.clone()];
         for (let i = P.history.length - 1; i >= 0; i--) {
           const e = P.history[i], L = at.distanceTo(e.p);
-          if (L > 1e-3) { const sw = A.bodyWay(at, e.p.clone().sub(at), L); at = sw.pos; if (sw.pos.distanceTo(e.p) > 0.3) break; }
+          if (L > 1e-3) { const sw = A.bodyWay(at, e.p.clone().sub(at), L); at = sw.pos; if (sw.pos.distanceTo(way[way.length - 1]) > 1e-3) way.push(at.clone()); if (sw.pos.distanceTo(e.p) > 0.3) break; }
           if (e === h) break;
         }
-        // the HP of t0 (logged at each change, not only at the 0.1 s samples), never less than the HP of now, never past the max HP of now
-        { const past = P.hpAt ? P.hpAt(t0) : null; P.pos.copy(at); P.vel.set(0, 0, 0); P.hp = Math.min(P.stats.maxHp, Math.max(P.hp, past != null ? past : h.hp)); }
-        { const hl = 0.006 * A.totalLv(sk); if (hl > 0) C.heal(P.stats.maxHp * hl); } // each level: +0.6% max HP healed on the way back
-        if (m.x_heal) C.heal(P.stats.maxHp * 0.06);
-        if (A.augD) A.augD.rewind(sk, m, from.clone(), t0); // (時の影, 巻き戻る傷, 二度目の機会)
+        const R = G.Rewind.start({ sk, m, t0, way, from });
+        if (R.past.hp == null) R.past.hp = h.hp;
+        // (what happens where you stood happens now: 時の爆縮, 時の影. What is given to you comes at the end: rewind.js)
+        if (A.augD) A.augD.rewind(sk, m, from.clone(), t0, 'cast');
         if (m.x_nova) C.explode(from.add(V(0, 1, 0)), 5, sc(120), { src: 'skill', color: 0x80b0ff });
-        G.vfx.nova(P.pos.clone(), 3, 0.25, { style: 'time' }); G.sfx.magic(P.pos); G.ui.tint('rewind', 0.5); P.fovKick = 12;
+        G.sfx.magic(P.pos);
         break;
       }
       case 'lunge': {
@@ -1677,17 +1678,19 @@
   };
   D.again = null;
   // sk: the rewind's slot; from: where you stood; t0: the moment you are taken back to
-  D.rewind = function (sk, m, from, t0) {
+  // phase: 'cast' (as it is pressed: 時の影, where you stood) or 'end' (as the way back ends: 巻き戻る傷, 二度目の機会 - rewind.js); none, both
+  D.rewind = function (sk, m, from, t0, phase) {
     env(); install();
+    const now = phase !== 'end', end = phase !== 'cast';
     // 時の影: where you stood, a shade of you is left a moment, drawing the foes' eyes (combat.js decoy)
-    if (m.x_shade) {
+    if (m.x_shade && now) {
       const d = C.addDecoy(from.clone(), K.SHADE, 0);
       if (d && d.mat) { d.mat.color.setHex(0x10141c); d.mat.emissive.setHex(0x0c1a34); d.mat.opacity = 0.66; d.mc = [0.3, 0.42, 0.75]; } // (a dark shade, cold blue)
       VX.nova(from.clone(), 1.6, 0.25, { style: 'time', dome: false });
       G.fx.smoke(from.clone().add(V(0, 0.9, 0)), 8, 0.8, 0x8a96b0, 0.35, 0.9);
     }
     // 巻き戻る傷: what you dealt over the time wound back comes again, a share of it, to every foe round where you come back to
-    if (m.x_wound) {
+    if (m.x_wound && end) {
       const share = D.dealtSince(t0) * K.WOUND * m.x_wound;
       if (share > 0) {
         const c = P.pos.clone(), k = Math.max(0.1, 1 + (P.stats.dmg || 0) + (P.stats.skillDmg || 0)), dur = 0.3;
@@ -1698,8 +1701,8 @@
       }
     }
     // 二度目の機会: a kill within the next seconds gives back half the cooldown (once)
-    D.again = m.x_again ? { until: G.game.time + K.AGAIN_T, sk, area: G.game.area } : null;
-    if (D.again) VX.motes(P, 0x9ab0e0, K.AGAIN_T, 10);
+    if (end) { D.again = m.x_again ? { until: G.game.time + K.AGAIN_T, sk, area: G.game.area } : null;
+      if (D.again) VX.motes(P, 0x9ab0e0, K.AGAIN_T, 10); }
   };
 
   // ---- a foe killed (combat.js killEnemy, wrapped) ----

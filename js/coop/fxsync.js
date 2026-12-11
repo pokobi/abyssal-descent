@@ -43,7 +43,7 @@
     const VX = G.vfx;
     // (支援砲撃's flare lying in its smoke and its shells, 突破's scraped ground and its split floor, 標的指定's marks - by the foe's
     // number: vfx.js, the block at its end)
-    for (const fn of ['nova', 'wave', 'pillar', 'slash', 'spikes', 'meteor', 'bell', 'shield', 'motes', 'area', 'wall', 'tube', 'fan', 'vortex', 'flareSmoke', 'shellIn', 'shellBlast', 'ceilSand', 'scrape', 'quake', 'foeMark', 'foeMarkMore']) {
+    for (const fn of ['nova', 'wave', 'pillar', 'slash', 'spikes', 'meteor', 'bell', 'shield', 'motes', 'area', 'wall', 'tube', 'fan', 'vortex', 'flareSmoke', 'shellIn', 'shellBlast', 'ceilSand', 'scrape', 'quake', 'foeMark', 'foeMarkMore', 'rewindGhost']) {
       const f = VX[fn]; if (!f) continue;
       VX[fn] = function () {
         if (own() && !(K._vxDepth > 0)) push(['v', fn, Array.prototype.map.call(arguments, enc)]);
@@ -100,7 +100,7 @@
         try { return f.apply(VX, arguments); } finally { K._vxDepth--; }
       };
     }
-    for (const fn of ['rushCut', 'rushSever', 'shieldCharge', 'shieldSlam']) {
+    for (const fn of ['rushCut', 'rushSever', 'shieldCharge', 'shieldSlam', 'rewind']) {
       const f = G.sfx[fn]; if (!f) continue;
       G.sfx[fn] = function () {
         if (own() && sndN < 10) { sndN++; push(['s', fn, Array.prototype.map.call(arguments, enc)]); }

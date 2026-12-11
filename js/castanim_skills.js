@@ -655,23 +655,24 @@
     GE(0.95)]),
     body: [{ t: 0 }, { t: 0.14, p: -0.04, d: 0.006 }, { t: 0.3, p: -0.045, d: 0.008 }, { t: 0.6, p: -0.03, d: 0.006 }, { t: 0.95 }],
     jolt: [[0.3, 0.02]], snd: [[0, 'cl', 0.8], [0.3, 'cl', 1.6]] }));
-  // ---- 時間逆行: a dial in the air taken between the thumb and the first two fingers and wound back hard, twice (the hand lets go and
-  // takes it again between the turns), then snatched back low to the body
+  // ---- 時間逆行: a dial in the air taken between the thumb and the first two fingers and wound back, held and turned on through the way
+  // back (rewind.js, 0.8 s: slow, then hard, the hand trembling with it and drawn in a little towards the body), then let go as the way
+  // ends - the fingers flicked open - and the hand dropped back to the gun
   mv('sk_unwind', () => {
-    const P0 = [0.14, -0.12, -0.51], qa = (z) => [0.85, 0.0, z];
-    return { dur: 0.78, hit: 0.08, main: F([
+    const qa = (z) => [0.85, 0.0, z];
+    return { dur: 1.05, hit: 0.08, main: F([
       ...OFF(0.04, [0.13, -0.3, -0.44]),
-      { t: 0.08, p: P0, q: qa(-0.2), f: 'pinchOpen', e: 'o' },
-      { t: 0.11, f: 'pinch', e: 'i', on: true },
-      { t: 0.22, q: qa(-1.15), e: 'q', s: 0.0008 },
-      { t: 0.26, f: 'pinchOpen', e: 'o' },
-      { t: 0.3, q: qa(-0.2), e: 'q' },
-      { t: 0.33, f: 'pinch', e: 'i' },
-      { t: 0.44, q: qa(-1.15), e: 'q', s: 0.0008 },
-      { t: 0.54, p: [0.21, -0.27, -0.37], q: [0.6, 0.2, -1.1], f: 'fist', e: 'o' },
-      GE(0.78)]),
-      body: [{ t: 0 }, { t: 0.1, f: 0.012 }, { t: 0.44, f: 0.012 }, { t: 0.56, f: -0.04, p: 0.015 }, { t: 0.78 }],
-      jolt: [[0.54, 0.03]], snd: [[0, 'cl', 0.8], [0.11, 'cl', 0.9], [0.33, 'cl', 0.9], [0.48, 'sw', 0.2, 0.1]] };
+      { t: 0.09, p: [0.14, -0.12, -0.51], q: qa(-0.2), f: 'pinchOpen', e: 'o' },
+      { t: 0.12, f: 'pinch', e: 'i', on: true },
+      { t: 0.3, p: [0.136, -0.124, -0.5], q: qa(-0.75), e: 's', s: 0.0005 },
+      { t: 0.55, p: [0.131, -0.13, -0.488], q: qa(-1.35), e: 'l', s: 0.0009 },
+      { t: 0.79, p: [0.124, -0.136, -0.475], q: qa(-1.95), e: 'i', s: 0.0013 },
+      { t: 0.83, p: [0.152, -0.112, -0.53], q: qa(-1.7), f: 'flick', e: 'b' },
+      { t: 0.9, f: 'relax', e: 'o' },
+      { t: 0.95, p: [0.12, -0.3, -0.44], q: [0.4, 0.1, -1.4], e: 'o' },
+      GE(1.05)]),
+      body: [{ t: 0 }, { t: 0.12, f: 0.01 }, { t: 0.45, f: -0.012, p: 0.01, s: 0.004 }, { t: 0.79, f: -0.03, p: 0.02, s: 0.007 }, { t: 0.85, f: 0.018, p: -0.012 }, { t: 1.05 }],
+      jolt: [[0.82, 0.035]], snd: [[0, 'cl', 0.8], [0.12, 'cl', 0.9], [0.82, 'sw', 0.25, 0.12], [0.92, 'cl', 0.6]] };
   });
   // ---- 透明化: the hood drawn up: the hand reaches up past the edge of the view to the hood behind the head, takes its edge and pulls it
   // forward down over the brow, and lets go
@@ -1034,7 +1035,7 @@
     summon: { m: 'sk_puppet' },                                  // スケルトン召喚: drawn up on strings
     // ---- on yourself
     chrono: { m: 'sk_watch', tick: (c, t) => { if (c.prop) c.prop.visible = t < 0.8; } },   // 時間減速: a pocket watch's crown pressed
-    rewind: { m: 'sk_unwind' },                                  // 時間逆行: a dial pinched and wound back, snatched back
+    rewind: { m: 'sk_unwind' },                                  // 時間逆行: a dial pinched and wound back through the way back, let go
     cloak: { m: 'sk_hood' },                                     // 透明化: the hood drawn up over the brow
     sk_shadow: { m: 'sk_send' },                                 // 影分身: the shadows sent out to either side
     sk_scale: { m: 'sk_scales' },                                // 天秤の祈り: the pans of a scale

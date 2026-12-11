@@ -356,7 +356,7 @@
       this.mantle = null; this.pileState = null;
       this.grapple.state = 'none'; this.grappleCd = 0;
       this.lastSafe.copy(this.pos);
-      this.history = []; this.hpLog = [];
+      this.history = []; this.hpLog = []; this._histCut = true;
       this.st = {};
       this.eyeOff = 0; this.landDip = 0; this.rc = null;
       if (this.slideLoop) { this.slideLoop.stop(); this.slideLoop = null; }
@@ -369,10 +369,12 @@
       const t = G.game.time;
       // the pile driver's label follows its state, whatever ended it (the slam, a fall into the pit, a respawn, being carried off by a guardian ...)
       G.ui.pileIndicator(!!this.pileState && !this.dead);
-      if (this.dead) { this._histCut = true; return this.updateDeadCam(dt); }
+      if (this.dead) { this._histCut = true; if (this.rewinding && G.Rewind) G.Rewind.finish(true, true); return this.updateDeadCam(dt); }
       // frozen solid (凍結, element.js): only the look. A fresh press of jump cracks the ice; every other input of this frame is held
       // back (input.js I.hold: the weapons, the skills, the items, the bag read nothing pressed), jump too, once its press is taken here
       if (this.elFrozen > 0) { const tap = I.hit('jump'); I.hold(); if (tap && G.Elem) G.Elem.tapFrozen(); }
+      // (時間逆行's way back under way: only the look - rewind.js)
+      if (this.rewinding) I.hold();
       this.updateLook(dt);
       // timers
       this.coyote -= dt; this.jumpBuf -= dt; this.grappleCd = Math.max(0, this.grappleCd - dt);
@@ -387,12 +389,15 @@
       // samples is not missed). Kept HIST_KEEP s back, with one entry older than that. A life ended (up again after a fall) or a clock set
       // back (a new run) starts it anew, as a new area does (spawnAt)
       { const H = this.history, L = this.hpLog || (this.hpLog = []);
-        if (this._histCut || (H.length && H[H.length - 1].t > t) || (L.length && L[L.length - 1].t > t)) { this._histCut = false; H.length = 0; L.length = 0; }
+        if (this._histCut || (H.length && H[H.length - 1].t > t) || (L.length && L[L.length - 1].t > t)) { this._histCut = false; H.length = 0; L.length = 0; if (G.Rewind) G.Rewind.clear(this); }
         this._histT = (this._histT || 0) - dt;
         if (this._histT <= 0 || !H.length) { this._histT = 0.1; H.push({ p: this.pos.clone(), hp: this.hp, t }); }
         if (!L.length || L[L.length - 1].hp !== this.hp) L.push({ t, hp: this.hp });
         while (H.length > 1 && H[1].t <= t - HIST_KEEP) H.shift();
-        while (L.length > 1 && L[1].t <= t - HIST_KEEP) L.shift(); }
+        while (L.length > 1 && L[1].t <= t - HIST_KEEP) L.shift();
+        if (G.Rewind) G.Rewind.record(this, t); } // (the magazines, the shield, the statuses: rewind.js)
+      // 時間逆行's way back: the body carried along it in place of its own movement (rewind.js)
+      if (this.rewinding) { if (G.Rewind) G.Rewind.step(this, dt); else this.rewinding = null; this.postMove(dt, 0, true); return; }
 
       const fwdIn = (I.down('forward') ? 1 : 0) - (I.down('back') ? 1 : 0);
       const rightIn = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
@@ -951,6 +956,7 @@
       if (this.grapple.state === 'attached') extra += 8;
       extra += U.clamp((this.speedH - 10) * 0.9, 0, 14);
       if (this.pileState === 'fall') extra += 16;
+      if (this.rewinding && G.Rewind) extra += G.Rewind.fovExtra();
       if (this.fovKick) { extra += this.fovKick; this.fovKick = Math.max(0, this.fovKick - dt * 30); }
       this.baseV = baseV;
       const zoom = G.weapons.camZoom();

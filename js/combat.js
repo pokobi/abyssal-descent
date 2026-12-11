@@ -823,6 +823,7 @@
     if (!P || P.dead || (G.game.state !== 'playing' && G.game.state !== 'inv')) return 0;
     info = info || {};
     if (P.invulnT > 0 || (G.game.dev && G.game.dev.god) || (G.Lobby && G.Lobby.active)) return 0; // (the hall of descent hurts nobody: lobby.js)
+    if (P.rewinding) return 0; // (時間逆行's way back: nothing reaches you - no blow, shot, blast, ground, fall or status: rewind.js)
     if (G.Arrival && G.Arrival.safe()) return 0; // (nor the lift chamber, before its threshold is once crossed: arrival.js)
     if (G.Shrine && G.Shrine.blockHurt(info)) return 0; // (a foe of the trial, the shrine's veil between it and you: shrine.js)
     if (G.Classes && G.Classes.parry(amount, info)) return 0; // 見切り (剣士): parried

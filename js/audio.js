@@ -4966,4 +4966,45 @@
     const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < 4) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) setTimeout(slice, 16); };
     setTimeout(slice, 2500);
   }; }
+  // ---- 時間逆行 (rewind.js): the way back - a sound drawn in, rising as it goes, a bell's ring played backwards swelling into a stop, a
+  // ratchet's ticks coming closer together - and its end: a low stop, a short glassy ring, a soft knock. A.rewindStat: how many were
+  // asked for (tests); played at pos (the others hear it from there: coop/fxsync.js)
+  const REW = {
+    run: ['rew:run', 2, 0.86, (L, R, sr, at) => {
+      const N = at(0.8), tl = new Float32Array(at(1.2)), tr = new Float32Array(at(1.2));
+      // the bell, rung and then laid in backwards: its tail first, its strike at the end of the way back
+      ringIn(tl, tr, 0, [[vr(620, 0.02), 0.6, 1.1], [vr(930, 0.02), 0.45, 0.9], [vr(1480, 0.02), 0.32, 0.7], [vr(2350, 0.02), 0.18, 0.45], [vr(3720, 0.03), 0.08, 0.3]], 0.9, 0.2, 0, sr);
+      for (let j = 0; j < N; j++) { const u = j / N, e = Math.pow(u, 1.6); L[j] += tl[N - 1 - j] * e; R[j] += tr[N - 1 - j] * e * 0.94; }
+      // air drawn in: noise in a band that climbs, swelling
+      { const x = new Float32Array(N), y = new Float32Array(N); for (let j = 0; j < N; j++) { const u = j / N, e = Math.pow(u, 2.2) * (0.25 + 0.75 * u); x[j] = (Math.random() * 2 - 1) * e; y[j] = (Math.random() * 2 - 1) * e; }
+        const lo = Math.floor(N / 4);
+        for (let q = 0; q < 4; q++) { const a = q * lo, b = q === 3 ? N : a + lo, f = 380 * Math.pow(2, q * 0.9); bqRun(x.subarray(a, b), 'bp', f, 1.2, sr); bqRun(y.subarray(a, b), 'bp', f * 1.06, 1.2, sr); }
+        for (let j = 0; j < N; j++) { L[j] += x[j] * 1.6; R[j] += y[j] * 1.6; } }
+      // a ratchet wound back: its ticks closer and closer, each a touch higher
+      for (let i = 0; i < 12; i++) { const u = 1 - Math.pow(1 - i / 12, 1.8), tt = 0.04 + u * 0.72; ringIn(L, R, at(tt), [[vr(2400 + i * 90, 0.05), 0.5, 0.025], [vr(5200, 0.05), 0.2, 0.012]], 0.18 + 0.02 * i, 0.3, (i % 2 ? 0.3 : -0.3), sr); }
+      // and under it, a low tone pulled up
+      { let ph = 0; for (let j = 0; j < N; j++) { const u = j / N; ph += (2 * Math.PI * (55 + 70 * u * u)) / sr; const v = Math.sin(ph) * 0.35 * u * u; L[j] += v; R[j] += v; } }
+    }, 0.5, 9000],
+    end: ['rew:end', 2, 0.9, (L, R, sr, at) => {
+      lowIn(L, R, 0, vr(110, 0.04), 48, 0.12, 0.9, sr); thudIn(L, R, 0, 500, 0.03, 0.7, sr); knockIn(L, R, 0, vr(240, 0.05), 0.6, 0, sr);
+      ringIn(L, R, at(0.003), [[vr(1320, 0.02), 0.5, 0.5], [vr(1980, 0.02), 0.35, 0.38], [vr(2970, 0.02), 0.2, 0.25], [vr(4450, 0.03), 0.08, 0.15]], 0.55, 0.4, 0, sr);
+      slideIn(L, R, at(0.01), 1800, 900, 0.12, 0.12, 0, sr);
+    }, 0.45, 10000],
+  };
+  A.rewindStat = { run: 0, end: 0 };
+  A.rewind = function (kind, pos) {
+    const k = kind === 'end' ? 'end' : 'run';
+    A.rewindStat[k]++;
+    if (!ctx) return;
+    const S = REW[k];
+    fxPlay(S[0], S[1], S[2], S[3], S[4], pos || null, k === 'end' ? 0.3 : 0.18, vr(1, 0.02), S[5]);
+  };
+  { const sp3 = A.sndPrep; A.sndPrep = function () {
+    const was = sndPrepped; sp3.apply(this, arguments);
+    if (was || !sndPrepped) return;
+    const jobs = Object.values(REW).map((S) => [S[0], S[1], S[2], S[3], S[5]]);
+    let i = 0;
+    const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < 4) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) setTimeout(slice, 16); };
+    setTimeout(slice, 3200);
+  }; }
 })();

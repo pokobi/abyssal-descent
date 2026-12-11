@@ -79,10 +79,14 @@
   G.combat.skOnCast = function (id) {
     env();
     const m = A.skm(id), st = P.stats;
-    if (m.oc_heal) C.heal((3.5 + st.maxHp * 0.012) * m.oc_heal);
-    if (m.oc_shield) C.timedShield(25 * m.oc_shield, 6, 150);
-    if (m.oc_dmg) C.temp('skd_' + id, 4, { dmg: 0.15 * m.oc_dmg }, '⚔️');
-    if (m.oc_haste) C.temp('skh_' + id, 3, { moveSpeed: 0.25 * m.oc_haste }, '👟');
+    // (what is given to you: with 時間逆行, from the end of its way back - rewind.js RW.later)
+    const self = () => {
+      if (m.oc_heal) C.heal((3.5 + st.maxHp * 0.012) * m.oc_heal);
+      if (m.oc_shield) C.timedShield(25 * m.oc_shield, 6, 150);
+      if (m.oc_dmg) C.temp('skd_' + id, 4, { dmg: 0.15 * m.oc_dmg }, '⚔️');
+      if (m.oc_haste) C.temp('skh_' + id, 3, { moveSpeed: 0.25 * m.oc_haste }, '👟');
+    };
+    if (!(id === 'rewind' && G.Rewind && G.Rewind.later(self))) self();
     if (m.oc_ammo) { const w = P.weapons[P.wIdx]; if (w && w.mag !== undefined) { w.mag = G.weapons.stats(w).mag; G.sfx.mech('magIn'); } }
     if (m.oc_nova) { C.explode(P.pos.clone().add(V(0, 1, 0)), 5, C.scale(80) * m.oc_nova, { src: 'skill', sk: id, color: 0xffe0a0, knock: 10 }); }
     if (m.oc_echo && Math.random() < 0.2 * m.oc_echo) { G.ui.toastSmall('🔁 残響：クールタイムなし'); return true; }
@@ -192,7 +196,7 @@
     ult_execution: [['x_quick', '即決', '⚡', 'uncommon', { x_quick: 1 }, '刻印から発動までが2秒から1秒になる。'], ['x_fear', '見せしめ', '😱', 'rare', { x_fear: 1 }, '断罪で倒れた敵の周囲5mの敵を2秒スタン。ボスには無効。'], ['x_sin', '罪の重さ', '⛓️', 'rare', { x_sin: 1 }, '刻印中に与えたダメージの30%が発動時に上乗せされる。'], ['x_again', '二度目の裁き', '⚖️', 'legendary', { x_again: 1 }, '発動の3秒後、生き残った敵にもう一度同じ断罪が下る。']],
     arrowrain: [['charges', '重ね撃ち', '🏹', 'epic', { charges: 1 }, 'チャージ数+1。'], ['x_pin', '釘付け', '📌', 'rare', { x_pin: 1 }, '矢の雨の中にいる敵は移動速度-40%。ボスには無効。'], ['x_chase', '追い矢', '🎯', 'epic', { x_chase: 1 }, '矢の雨が中の敵を追って毎秒2mで動く。'], ['x_pierce', '貫く矢', '🔩', 'rare', { x_pierce: 1 }, '矢の雨が敵の前面装甲とシールドを無視する。'], ['x_final', '止めの斉射', '☄️', 'epic', { x_final: 1 }, '最後に一斉に降り、2秒分のダメージをまとめて与える。']],
     sk_pile: [['x_nail', '縫い付け', '🧷', 'rare', { x_nail: 1 }, '杭が当たった通常の敵を後ろへ飛ばす。壁に当たると2秒スタン。'], ['charges', '二本目', '➕', 'epic', { charges: 1 }, 'チャージ数+1。'], ['x_pierce', '貫通杭', '🗡️', 'rare', { x_pierce: 1 }, '杭が敵を貫き、線上の全員に当たる。周囲への衝撃は杭が止まった地点で起きる。'], ['x_weak', '弱点打ち', '🩸', 'rare', { x_weak: 1 }, '防御ダウン中の敵への会心率+20%。'], ['x_crack', '広がる亀裂', '💢', 'epic', { x_crack: 1 }, '防御ダウン中の敵が倒れると、周囲4mの敵に残り時間ごと防御ダウンが広がる。']],
-    rewind: [['oc_ammo', '弾も戻る', '♻️', 'uncommon', { oc_ammo: 1 }], ['oc_haste', '時の加速', '👟', 'uncommon', { oc_haste: 1 }], ['x_shade', '時の影', '👤', 'epic', { x_shade: 1 }, '元いた場所に、3秒の囮が残る。'], ['x_wound', '巻き戻る傷', '🔁', 'rare', { x_wound: 1 }, '巻き戻る時、巻き戻した間に与えたダメージの20%を、周り8mの敵にもう一度与える。'], ['x_again', '二度目の機会', '⏳', 'epic', { x_again: 1 }, '巻き戻った後4秒以内に最初に敵を倒した時、クールタイムが半分戻る。']],
+    rewind: [['oc_ammo', '満ちる弾倉', '♻️', 'uncommon', { oc_ammo: 1 }], ['oc_haste', '時の加速', '👟', 'uncommon', { oc_haste: 1 }], ['x_shade', '時の影', '👤', 'epic', { x_shade: 1 }, '元いた場所に3秒の囮が残る。'], ['x_wound', '巻き戻る傷', '🔁', 'rare', { x_wound: 1 }, '巻き戻り時、巻き戻した間の与ダメの20%を周囲8mの敵に与える。'], ['x_again', '二度目の機会', '⏳', 'epic', { x_again: 1 }, '巻き戻り後4秒以内に最初に敵を倒した時、クールタイムを半分回復。']],
   };
   const descOf = (sm) => Object.keys(sm).map((k) => OH[k] || '').join('');
   const list = [];

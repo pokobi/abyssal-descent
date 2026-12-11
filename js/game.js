@@ -3202,7 +3202,7 @@
         update(dt);
       }
       else if (GM.state === 'title') titleUpdate(dt);
-      else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { G.fx.update(0, camera, renderer); if (G.ui.coinSync) G.ui.coinSync(); }
+      else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { if (G.Rewind && G.Rewind.active()) G.Rewind.finish(true); G.fx.update(0, camera, renderer); if (G.ui.coinSync) G.ui.coinSync(); } // (a screen opened: 時間逆行's way back ends at once - rewind.js)
       G.ui.speedTick(spdDt);
       if (G.ui.layoutCenter) G.ui.layoutCenter();
       // (the GPU's time for the frame, on a first visit only: autoq.js)

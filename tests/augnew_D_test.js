@@ -6,7 +6,7 @@
 //   破甲杭    縫い付け (the foe struck thrown back; at a wall: stunned 2 s), 二本目 (a second charge), 貫通杭 (a foe behind the first is
 //             struck too), 弱点打ち (+20% crit on a foe whose defence is down, not on another), 広がる亀裂 (a foe with his defence down
 //             falls: those within 4 m get it, one further off not)
-//   時間逆行  弾も戻る (the magazine full), 時の加速 (speed +25%), 時の影 (a decoy where you stood), 巻き戻る傷 (what you dealt in
+//   時間逆行  満ちる弾倉 (the magazine full), 時の加速 (speed +25%), 時の影 (a decoy where you stood), 巻き戻る傷 (what you dealt in
 //             the time wound back: 20% of it to the foes round you), 二度目の機会 (a kill soon after: half the cooldown back, once)
 //   node tests/augnew_D_test.js [keys, e.g. x_pin,x_nail]          (COOP_PORT: the port; SHOTS=<dir>: a few pictures, nothing stubbed)
 const path = require('path'), fs = require('fs');
@@ -143,13 +143,13 @@ window.__d = {
     w.mag = 0; this.cast('rewind'); return { mag: w.mag, full: G.weapons.stats(w).mag };
   },
   rw_haste(on) {
-    this.reset(on ? [this.key('rewind', 'oc_haste')] : []); this.past(); const m0 = G.player.stats.moveSpeed || 0; this.cast('rewind'); this.run(0.1);
+    this.reset(on ? [this.key('rewind', 'oc_haste')] : []); this.past(); const m0 = G.player.stats.moveSpeed || 0; this.cast('rewind'); this.run(0.9); // (from the end of the way back: rewind.js)
     return { move: +((G.player.stats.moveSpeed || 0) - m0).toFixed(2) };
   },
   x_shade(on) {
     this.reset(on ? [this.key('rewind', 'x_shade')] : []); this.past();
     const P = G.player; P.pos.addScaledVector(this.fwd(), 3); this.run(0.2); const at = P.pos.clone();
-    this.cast('rewind'); this.run(0.1);
+    this.cast('rewind'); this.run(0.9);
     const d = G.combat.getDecoy();
     return { back: +P.pos.distanceTo(this.home).toFixed(2), decoy: !!d, at: d ? +Math.hypot(d.pos.x - at.x, d.pos.z - at.z).toFixed(2) : -1, t: d ? +d.t.toFixed(1) : 0 };
   },
@@ -157,12 +157,12 @@ window.__d = {
     this.reset(on ? [this.key('rewind', 'x_wound')] : []);
     const near = this.foe(3, 0), far = this.foe(15, 0);
     this.run(1.0); G.combat.damageEnemy(far, 1000, { src: 'bullet', noMarker: true }); const dealt = this.dmg(far); this.run(2.5);
-    this.cast('rewind'); this.run(0.6);
+    this.cast('rewind'); this.run(1.2);
     return { dealt: Math.round(dealt), near: Math.round(this.dmg(near)), farAgain: Math.round(this.dmg(far) - dealt) };
   },
   x_again(on) {
     this.reset(on ? [this.key('rewind', 'x_again')] : []); this.past();
-    const e1 = this.foe(6, 0, 5), e2 = this.foe(6, 2, 5), s = this.cast('rewind'); this.run(0.5);
+    const e1 = this.foe(6, 0, 5), e2 = this.foe(6, 2, 5), s = this.cast('rewind'); this.run(1.1);
     const A = G.abilities, cd0 = s.cd; G.combat.damageEnemy(e1, 100, { src: 'bullet' }); const off1 = cd0 - s.cd;
     const cd1 = s.cd; G.combat.damageEnemy(e2, 100, { src: 'bullet' }); const off2 = cd1 - s.cd;
     return { killed: !e1.alive && !e2.alive, off: +off1.toFixed(2), half: +(A.cdOf(s) * 0.5).toFixed(2), second: +off2.toFixed(2) };
@@ -197,7 +197,7 @@ const T = [
   ['x_crack', (w, o) => w.killed && o.killed && w.near > 0.3 && Math.abs(w.nearT) < 0.3 && w.far === 0 && o.near === 0, '広がる亀裂: the 防御ダウン runs on to those near'],
   ['rw_ammo', (w, o) => !w.noGun && w.mag === w.full && o.mag === 0, '弾も戻る: the magazine full'],
   ['rw_haste', (w, o) => Math.abs(w.move - 0.25) < 0.01 && o.move === 0, '時の加速: speed +25%'],
-  ['x_shade', (w, o) => w.back < 0.5 && w.decoy && w.at < 0.5 && w.t > 2.5 && !o.decoy, '時の影: a decoy where you stood'],
+  ['x_shade', (w, o) => w.back < 0.5 && w.decoy && w.at < 0.5 && w.t > 1.8 && !o.decoy, '時の影: a decoy where you stood (left as it is pressed)'],
   ['x_wound', (w, o) => w.dealt > 0 && w.near > 0 && w.farAgain === 0 && o.near === 0, '巻き戻る傷: what you dealt comes again to the foes round you'],
   ['x_again', (w, o) => w.killed && o.killed && Math.abs(w.off - w.half) < 0.01 && w.second === 0 && o.off === 0, '二度目の機会: a kill gives back half the cooldown, once'],
 ];

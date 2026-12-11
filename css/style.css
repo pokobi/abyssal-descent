@@ -2326,7 +2326,8 @@ html.m .pk-cards { flex-direction: column; gap: 12px; padding: 12px; } html.m .c
 .cls-pk-c + .cls-pk-c { border-top: 1px dashed rgba(255,255,255,0.08); }
 .cls-pk-ic { font-size: 18px; width: 24px; text-align: center; flex: none; }
 .cls-pk-c b { color: #f0e2c8; } .cls-pk-c small { display: block; color: #cfc4b0; line-height: 1.45; }
-.cls-pk-c i { font-style: normal; margin-left: 6px; font-size: 10px; padding: 0 6px; border-radius: 99px; background: var(--cc, #ffd27a); color: #1a1410; font-weight: 800; }
+/* (the 会得 badge only: a bare "i" here also caught the icons, which are <i class="gx"> - icons.js) */
+.cls-pk-c i:not(.gx) { font-style: normal; margin-left: 6px; font-size: 10px; padding: 0 6px; border-radius: 99px; background: var(--cc, #ffd27a); color: #1a1410; font-weight: 800; }
 .cls-pk-c.on { background: color-mix(in srgb, var(--cc, #ffd27a) 14%, transparent); border-radius: 4px; }
 .cls-pk-c.off { opacity: 0.4; }
 #shield-gauge { position: absolute; left: calc(50% + 48px); top: calc(50% - 42px); width: 8px; height: 84px; border: 1px solid rgba(180,220,255,0.75); border-radius: 3px; background: rgba(0,0,0,0.5); display: none; pointer-events: none; filter: drop-shadow(0 0 3px rgba(0,0,0,0.9)); }

@@ -87,6 +87,7 @@ const T = {
   haul: ['tests/haul_test.js'],
   arrival: ['tests/arrival_test.js'], coop_arrival: ['tests/coop/arrival_test.js'],
   startlock: ['tests/startlock_test.js'],
+  metatome: ['tests/metatome_test.js'],
   armorlook: ['tests/armorlook_test.js'],
   inspect: ['tests/coop/inspect_test.js'],
   // (long: the audit runs a whole shared run, some 4-8 minutes - put with the long ones, last)
@@ -127,6 +128,7 @@ const MAP = [
   [/^js\/(arrival|enemies|combat|element|depth|meta|rooms2|fieldgen\w*|field_\w+|levelgen|world)\.js$|^js\/game\.js$|^tests\/arrival_test\.js$/, ['arrival']],
   [/^js\/arrival\.js$|^js\/coop\/(arrival|host|core)\.js$|^tests\/coop\/arrival_test\.js$/, ['coop_arrival']],
   [/^js\/(arrival|meta|world)\.js$|^tests\/startlock_test\.js$/, ['startlock']], // (the first boon holds the player in the lift chamber until it is chosen: every way out tried, the screen brought back, kept in saves)
+  [/^js\/(arrival|meta|tome)\.js$|^tests\/metatome_test\.js$/, ['metatome']], // (一の巻を持って出発: the 秘伝の書 laid in the lift chamber, picked up and chosen on, held in until then, laid again on a run taken up again; a phone's tap)
   // (armour: the enchantment slots by rarity, the fixed effects by part, the workshop's re-roll and repair, a broken piece kept on and mended, old saves; the auto-wear)
   [/^js\/(data_armor|inventory|invui|forge|forgeroom|statusui|codex)\.js$|^tests\/armor_(rework_)?test\.js$/, ['armor_rework', 'armor']],
   [/^js\/forge\.js$/, ['shop_free', 'coop_minishop']],

@@ -251,13 +251,19 @@ const KEY = 'abyssal_descent_save_v1';
     const b2d = await p.until('G.player.buffs.size === 2 && G.game.run.metaBoon === 2', 5000).then(() => true).catch(() => false);
     check(b1 && b2 && b1d && b2d && /1\/2/.test(b1t) && /2\/2/.test(b2t) && held1 && held2, `the first boon chosen twice (${b1t.match(/出発の加護[^—]*/)} / ${b2t.match(/出発の加護[^—]*/)}), held in between`);
     const held3 = await p.eval("!G.Arrival.mine() || /秘伝/.test((G.Arrival.held() || {}).say || '')");
-    const t1 = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .pk-card')", 15000).then(() => true).catch(() => false);
+    // the 一の巻: no card screen; a 秘伝の書 laid before you (a guardian's own), picked up and chosen on in the hands
+    const laid = await p.until("G.Tome.pending() === 1 && G.Tome.list[0].landed", 15000).then(() => true).catch(() => false);
+    const noScr = await p.eval("!document.querySelector('#screens .pk-card') && G.game.state === 'playing' && G.game.run.metaTome === 1");
+    const lt = await J(p, "const t = G.Tome.list[0], P = G.player, R = G.Arrival.room && G.Arrival.room(); return { d: +Math.hypot(t.pos.x - P.pos.x, t.pos.z - P.pos.z).toFixed(2), start: !!t.start, inRoom: R ? G.Arrival.inside(t.pos) : null, gate: G.Tome.mustPick() };");
+    await p.eval("G.Tome.pick(G.Tome.list[0]); 1");
+    const t1 = await p.until("G.game.state === 'buff' && !!document.querySelector('#screens .pk-wrap.tome .pk-card')", 15000).then(() => true).catch(() => false);
     const t1c = await J(p, "const P = G.player; return { cards: [...document.querySelectorAll('#screens .pk-card .pk-name')].map((e) => e.textContent), own: G.Classes.PERKS[P.cls][0].map((x) => x.name), title: (document.querySelector('#screens .pk-title') || {}).textContent };");
     await p.eval("document.querySelector('#screens .pk-card').click(); 1");
-    const t1d = await p.until('G.Classes.perksOf(G.player).length === 1 && G.game.run.metaTome === 2', 5000).then(() => true).catch(() => false);
-    await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1"); await sleep(300);
-    const free = await p.eval("!G.Arrival.held()");
-    check(t1 && t1d && held3 && free && t1c.cards.join() === t1c.own.join() && /一の巻/.test(t1c.title), `then the class's 一の巻 (${t1c.cards.join(', ')}), held until chosen, then nothing holds`);
+    const t1d = await p.until('G.Classes.perksOf(G.player).length === 1 && G.game.run.metaTome === 2 && !G.Tome.reading', 5000).then(() => true).catch(() => false);
+    await p.eval("if (G.game.state === 'buff') { G.ui.clearScreen(); G.game.state = 'playing'; } 1"); await sleep(1200);
+    const free = await p.eval("!G.Arrival.held() && G.Tome.pending() === 0 && !G.Tome.mustPick()");
+    check(laid && noScr && lt.start && lt.gate && lt.d < 6 && lt.inRoom !== false, `the 一の巻: no card screen, a 秘伝の書 laid ${lt.d} m before you (${JSON.stringify(lt)})`);
+    check(t1 && t1d && held3 && free && t1c.cards.join() === t1c.own.join() && /一の巻/.test(t1c.title), `picked up, the class's 一の巻 on the scroll (${t1c.cards.join(', ')}), held until chosen, then nothing holds, none laid again`);
     // the guardians after it: the first gives the 二の巻 (easy's first too: one, not two), none after
     const pd = await J(p, `const GM = G.game, R = G.Run, C = G.Classes, sv = { a: GM.area, s: GM.stage, c: GM.areaCleared, cur: R.cur }, o = {};
       GM.stage = 'boss'; GM.areaCleared = true;

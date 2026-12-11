@@ -370,7 +370,7 @@
 
   // ---------------- 一の巻を持って出発: the class's first volume, a 秘伝の書 laid before you at the start, after the first boon(s) ----------------
   // run.metaTome: 'due' to be laid, 1 laid (lying before you, or in the hands), 2 taken. The scroll is a guardian's own (tome.js TM.lay):
-  // it falls in the lift chamber a step before the lift's platform (out of the fight), is picked up, opened in the hands and chosen on;
+  // it falls in the lift chamber between the lift's platform and the doorway, in sight from the platform (out of the fight), is picked up, opened in the hands and chosen on;
   // until then the chamber's veil holds you in (AR.holds below; without the chamber, the gates hold you: TM.mustPick). Laid again where it
   // lay when the world is made again (a run taken up again) before it was read; never once a perk is held. A run that holds it counts its
   // perks from one: the first guardian gives the 二の巻 (easy's first guardian too: one, not two), none after. The volumes come from the
@@ -391,12 +391,12 @@
       return Math.max(0, Math.min(2, 1 + done) - C.perksOf(P).length);
     };
   }
-  // where it is laid: in the chamber, on the floor a step before the lift's platform in the doorway's line (co-op: each player's a little
+  // where it is laid: in the chamber, on the floor between the lift's platform and the doorway, in its line (seen from the platform) (co-op: each player's a little
   // aside of the others', TM.slot); without the chamber, before you where there is floor for it (tome.js picks the spot)
   function tomeAt() {
     const T = G.Tome, w = G.world, R = G.Arrival && G.Arrival.room && G.Arrival.room(), P = G.player;
     if (R && G.Arrival.mine()) {
-      const sl = T.slot ? T.slot() : { i: 0, n: 1 }, x = R.cx + (sl.n > 1 ? (sl.i - (sl.n - 1) / 2) * 1.2 : 0), z = R.zB - 4.6;
+      const sl = T.slot ? T.slot() : { i: 0, n: 1 }, x = R.cx + (sl.n > 1 ? (sl.i - (sl.n - 1) / 2) * 1.2 : 0), z = R.zB - 5.2;
       const g = w.groundAt(new THREE.Vector3(x, R.fy + 0.4, z), 0.05, 1.5);
       return { at: new THREE.Vector3(x, g > R.fy - 0.3 && g < R.fy + 0.3 ? g : R.fy, z), exact: true };
     }
@@ -418,7 +418,7 @@
     if (T.lay(sp.at, { exact: sp.exact, fallH: again ? 0 : 1.6 })) run.metaTome = 1;
   }, 400);
   // held in the lift chamber until it is chosen, as the first boon holds (after it)
-  if (G.Arrival && G.Arrival.holds) G.Arrival.holds.push({ on: () => !M.firstDue() && M.tomeDue(), say: '📜 秘伝の書で秘伝を選ぶと帳が開く' });
+  if (G.Arrival && G.Arrival.holds) G.Arrival.holds.push({ on: () => !M.firstDue() && M.tomeDue(), say: '📜 秘伝を選ぶと帳が開く' });
 
   // ---------------- what the common branch adds to the numbers (Player.recalc, with the class's and the boons') ----------------
   // In a run with a slot (solo, co-op: each page its own player and its own save) and in the hall of descent, where the numbers shown are

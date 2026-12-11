@@ -153,17 +153,23 @@
     const pows = R.POWERS.map((n) => `<button class="hs-opt${n === cur.power ? ' on' : ''}" data-pow="${n}"><em>選択中</em><small>エリア</small><span class="hs-n">${n}</span><small>体力 ${U.fmt(L.dummyHp(n))}</small></button>`).join('');
     // 弾を減らさない: off (as in a run) or on, for your own guns only
     const infs = [[0, '切', 'ランと同じく、撃つと減る。弾を込め直す。'], [1, '入', '撃っても減らない。']].map(([v, t, d]) => `<button class="hs-opt${!!v === !!cur.inf ? ' on' : ''}" data-inf="${v}"><em>選択中</em><b>${t}</b><small>${d}</small></button>`).join('');
+    // クールタイムなし: off (the hall's short waits) or on (none at all), here only
+    const ncds = [[0, '切', `使った後、最大 ${L.HALL_CD} 秒待つ。`], [1, '入', 'スキル・アルティメット・鉤縄・パイルドライバーを、待たずに何度でも使える。']].map(([v, t, d]) => `<button class="hs-opt${!!v === !!cur.nocd ? ' on' : ''}" data-ncd="${v}"><em>選択中</em><b>${t}</b><small>${d}</small></button>`).join('');
     const s = G.ui.screen(`<div class="panel mt-wrap hs-wrap">${H.title('range', '試し撃ちの場')}
       <div class="hs-lead">東の壁の先に、的が3体。壁ぎわのレバーでも変えられる。</div>
       <div class="mt-sec">的の種類</div><div class="hs-opts">${kinds}</div>
       <div class="mt-sec">的の強さ</div><div class="hs-opts n4">${pows}</div>
       <div class="hs-note">体力は、${esc(Run.label())}のその深さの敵と同じ。難易度を変えると、合わせて変わる。</div>
       <div class="mt-sec">弾を減らさない</div><div class="hs-opts n2">${infs}</div>
-      <div class="mt-foot"><span class="hs-sp"></span><button class="btn" id="hs-back" data-esc>↩ ${H.leaveWord(close)}</button></div></div>`, 'dim mt-screen');
+      <div class="mt-sec">クールタイムなし</div><div class="hs-opts n2">${ncds}</div>
+      <div class="mt-foot">${G.Armory ? `<button class="btn" id="hs-rack">${H.ic('rack')}武器棚を開く</button>` : ''}<span class="hs-sp"></span><button class="btn" id="hs-back" data-esc>↩ ${H.leaveWord(close)}</button></div></div>`, 'dim mt-screen');
     const pull = () => { if (G.sfx.mech) G.sfx.mech('boltBack', 0, 0.9); else sfx('click'); };
     s.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => { if (b.dataset.kind === L.range().kind) return; pull(); L.setRange({ kind: b.dataset.kind }); H.range(close); }; });
     s.querySelectorAll('[data-pow]').forEach((b) => { b.onclick = () => { if (+b.dataset.pow === L.range().power) return; pull(); L.setRange({ power: +b.dataset.pow }); H.range(close); }; });
     s.querySelectorAll('[data-inf]').forEach((b) => { b.onclick = () => { const v = b.dataset.inf === '1'; if (v === !!L.range().inf) return; pull(); L.setRange({ inf: v }); H.range(close); }; });
+    s.querySelectorAll('[data-ncd]').forEach((b) => { b.onclick = () => { const v = b.dataset.ncd === '1'; if (v === !!L.range().nocd) return; pull(); L.setRange({ nocd: v }); H.range(close); }; });
+    // (the rack, from here too: what the hall's row of menus opens for the range leads on to it - js/armory.js)
+    { const r = s.querySelector('#hs-rack'); if (r) r.onclick = () => { sfx('click'); G.Armory.open(close); }; }
     s.querySelector('#hs-back').onclick = () => { sfx('back'); close(); };
     return s;
   };

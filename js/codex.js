@@ -119,6 +119,7 @@
     if (o.kind === 'flask' || o.kind === 'kit') return true;
     return !!c.items[o.id];
   };
+  CX.disc = disc; // (met or not, as the codex says it: also what the hall's rack offers, js/armory.js)
   // not yet met: monsters and guardians are hidden completely (name, icon, model, text); everything else is shown as it is
   const SECRET = new Set(['enemy', 'boss']);
   const secret = (kind, o) => SECRET.has(kind) && !disc(kind, o);

@@ -65,8 +65,8 @@ const PORT = +process.env.COOP_PORT || 9836;
       const db = JSON.parse(await D.eval('JSON.stringify(SND)')).filter((s) => s.fn === 'heartbeat');
       check(db.length >= 2 && db.every((s) => !s.p), `${what}: the one down still hears the heart as its own (${db.length})`);
       // drawn on the third's screen: the one down on its back, the helper kneeling with its hands on the middle of its chest
-      const pose = JSON.parse(await T.eval(`(() => { const K = G.Coop, d = K.players.get(${di}), r = K.players.get(${hi}); if (!d.body || !r.body) return 'null'; const L = K.layOf(d); r.body.root.updateMatrixWorld(true); const hs = r.body.J.arms.map((a) => a.hand.getWorldPosition(new THREE.Vector3()).distanceTo(L.st)); return JSON.stringify({ hs, rx: d.body.root.rotation.x, off: r.body.kOff ? r.body.kOff.length() : 0 }); })()`));
-      check(pose && Math.abs(pose.rx + Math.PI / 2) < 0.7 && pose.hs.every((d) => d < 0.16), `${what}: on the third's screen the hands are on the chest of the one lying on its back ${JSON.stringify(pose)}`);
+      const pose = JSON.parse(await T.eval(`(() => { const K = G.Coop, d = K.players.get(${di}), r = K.players.get(${hi}); if (!d.body || !r.body) return 'null'; const L = K.layOf(d); r.body.root.updateMatrixWorld(true); const hs = r.body.J.arms.map((a) => a.hand.getWorldPosition(new THREE.Vector3()).distanceTo(L.top)); return JSON.stringify({ hs, lift: L.lift, rx: d.body.root.rotation.x, off: r.body.kOff ? r.body.kOff.length() : 0 }); })()`));
+      check(pose && Math.abs(pose.rx + Math.PI / 2) < 0.7 && pose.hs.every((d) => d < 0.16) && pose.lift >= 0 && pose.lift < 0.3, `${what}: on the third's screen the hands are on the chest of the one lying on its back ${JSON.stringify(pose)}`);
       await H.eval('window.RVHOLD = 0; 1');
       await H.until(`(document.getElementById('coop-rv').className || '').includes('fail')`, 4000);
       await T.gameFor(0.8);

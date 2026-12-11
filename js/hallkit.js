@@ -165,6 +165,7 @@
   HK.keep = function () {
     const L = G.Lobby, P = G.player;
     if (!L || !L.active || !P || !P.bag || !GM() || !GM().playerSnap) return;
+    if (L.loaned) return; // (what the rack lent is not the class's: js/armory.js. The record stays as the kit was dealt)
     const cls = P.cls; if (held[cls] === undefined) return;
     const j = JSON.stringify(snapOf());
     if (j === lastJ[cls]) return;

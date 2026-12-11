@@ -26,6 +26,7 @@
     pillars: [[-9, -5.5], [9, -5.5], [-9, 5.5], [9, 5.5]], pillarS: 1.4,
     ring: 2.35, sign: { x: 0, y: 6, z: -13.93, w: 4.4 },
     board: { x: 31, y: 4.5, z: -5, w: 4.8 },
+    rack: { x0: 19, x1: 22.3, z1: 6.4, h: 3.2, ox0: 19.35, ox1: 22, oh: 2.75 },
     levers: { kind: { x: 20.2, z: -9.75, face: 'pz' }, power: { x: 20.2, z: -0.25, face: 'nz' } },
     booths: { x0: 24.5, x1: 25.1, h: 1.0, at: [[-12.6, -9.7], [-8.3, -5.7], [-4.3, -1.7], [-0.3, 2.6]], walls: [-9, -1], wx0: 21.6, wx1: 23.2, wh: 1.9 },
     trusses: [22.6, 28, 34, 40, 46, 52, 58, 64, 70, 76, 82, 88],
@@ -55,7 +56,7 @@
       st: {}, entry: pt(L.entry) || DEF.entry,
       range: { x0: num(r.x0, DEF.range.x0), x1: num(r.x1, DEF.range.x1), z0: num(r.z0, DEF.range.z0), z1: num(r.z1, DEF.range.z1), gz0: num(r.gz0 ?? gp.z0, DEF.range.gz0), gz1: num(r.gz1 ?? gp.z1, DEF.range.gz1),
         gh: num(r.gh ?? gp.h, DEF.range.gh), line: num(r.line, DEF.range.line), h: num(r.h, DEF.range.h), tx: DEF.range.tx.slice(), tz: DEF.range.tz.slice(), forms: DEF.range.forms.slice(),
-        board: Object.assign({}, DEF.board, r.board || {}), levers: [], booths: Object.assign({}, DEF.booths, r.booths || {}), trusses: (r.trusses || DEF.trusses).slice(),
+        board: Object.assign({}, DEF.board, r.board || {}), rack: Object.assign({}, DEF.rack, r.rack || {}), levers: [], booths: Object.assign({}, DEF.booths, r.booths || {}), trusses: (r.trusses || DEF.trusses).slice(),
         movers: (r.movers || DEF.movers).map((m) => Object.assign({}, m)) },
       pillars: (Array.isArray(L.pillars) ? L.pillars : DEF.pillars).map((p) => pt(p)).filter(Boolean), pillarS: num(L.pillarS, DEF.pillarS),
       face: {},
@@ -361,6 +362,7 @@
     buildShaft(w, B, A, box, lg, sh);
     buildSouth(w, B, A, box, plate);
     buildRange(w, B, A, box, plate);
+    buildRack(w, B, A, box);
     buildHallThings(w, B, A, box, plate);
     buildPillars(w, B, A, box);
     banners0(w, B, A, box);
@@ -623,16 +625,19 @@
     // the lanes: faint lines of lime along the field from each booth's middle
     for (const [z0, z1] of bo.at) { const z = (z0 + z1) / 2; box('bone', dx1, 0, z - 0.03, R.x1 - 1, 0.003, z + 0.03, { uv: 1, tint: [0.42, 0.38, 0.3], grad: false }); }
     // the rock of its sides and roof: square-cut low down (to the line of the colliders), rougher higher up; the end wall
+    // (the south side has the way into the rack in it: what lies across that is cut round it - buildRack draws the opening's own stone)
+    const ra = R.rack, gap = (zz, a, b, f) => { if (zz !== R.z1 || b <= ra.x0 || a >= ra.x1) return f(a, b); if (a < ra.x0) f(a, ra.x0); if (b > ra.x1) f(ra.x1, b); };
+    const gapL = (zz, a, b, f) => { const q0 = ra.ox0 - 0.36, q1 = ra.ox1 + 0.36; if (zz !== R.z1 || b <= q0 || a >= q1) return f(a, b); if (a < q0) f(a, q0); if (b > q1) f(q1, b); };
     for (const [zz, out, seed] of [[R.z0, -1, 21], [R.z1, 1, 22]]) {
       for (let x = gx, i = 0; x < R.x1 + 0.6; i++) {
         const len = Math.min(R.x1 + 0.6 - x, 2.4 + hs(i, seed) * 2.4), k = 0.74 + hs(i, seed, 2) * 0.2;
-        box('rock', x, 0, zz - out * hs(i, seed, 3) * 0.04, x + len, 3.2, zz + out * 1.0, { uv: 3, tint: [k, k * 0.95, k * 0.9] });
+        gap(zz, x, x + len, (a, b) => box('rock', a, 0, zz - out * hs(i, seed, 3) * 0.04, b, 3.2, zz + out * 1.0, { uv: 3, tint: [k, k * 0.95, k * 0.9] }));
         box('rock', x, 3.2, zz - out * (0.08 + hs(i, seed, 4) * 0.3), x + len, rh + 0.8, zz + out * 1.0, { uv: 3, tint: [k * 0.94, k * 0.9, k * 0.86] });
         x += len;
       }
       // (the deck's walls lined with planks to the height of a man and a half)
-      for (let x = gx, i = 0; x < dx1 - 0.3; i++) { const wd = Math.min(dx1 - 0.3 - x, 0.3 + hs(i, seed, 9) * 0.06), k = 0.72 + hs(i, seed, 8) * 0.2; box('woodDark', x + 0.008, 0, zz - out * 0.07, x + wd - 0.008, 2.7, zz, { uv: 1.2, tint: [k * 0.86, k * 0.8, k * 0.72], grad: false }); x += wd; }
-      box('woodDark', gx, 2.7, zz - out * 0.12, dx1 - 0.3, 2.86, zz, { uv: 1.2, tint: [0.58, 0.52, 0.46] });
+      for (let x = gx, i = 0; x < dx1 - 0.3; i++) { const wd = Math.min(dx1 - 0.3 - x, 0.3 + hs(i, seed, 9) * 0.06), k = 0.72 + hs(i, seed, 8) * 0.2; gapL(zz, x + 0.008, x + wd - 0.008, (a, b) => box('woodDark', a, 0, zz - out * 0.07, b, 2.7, zz, { uv: 1.2, tint: [k * 0.86, k * 0.8, k * 0.72], grad: false })); x += wd; }
+      gapL(zz, gx, dx1 - 0.3, (a, b) => box('woodDark', a, 2.7, zz - out * 0.12, b, 2.86, zz, { uv: 1.2, tint: [0.58, 0.52, 0.46] }));
     }
     for (let x = gx, i = 0; x < R.x1 + 0.6; i++) { const len = Math.min(R.x1 + 0.6 - x, 3 + hs(i, 23) * 3), yb = rh - 0.05 + hs(i, 24) * 0.45, k = 0.66 + hs(i, 25) * 0.18; box('rock', x, yb, R.z0 - 1, x + len, rh + 1.6, R.z1 + 1, { uv: 3.2, tint: [k, k * 0.96, k * 0.92] }); x += len; }
     box('rock', R.x1 + 0.6, 0, R.z0 - 1, R.x1 + 1.6, rh + 1.6, R.z1 + 1, { uv: 3, tint: [0.7, 0.67, 0.63] });
@@ -758,7 +763,7 @@
     for (let t = 0; t < R.tx.length; t++) lamp(R.tx[t] - 1.5, (R.tz[t] + R.zm) / 2, { range: 18 });
     // ammunition: crates stacked by the deck's back wall, a barrel of sand by the mouth
     G.Props.put(w, 'crate', gx + 0.55, 0, R.z0 + 0.6, 0.06, 0.72); G.Props.put(w, 'crate', gx + 0.55, 0.72 * 0.985, R.z0 + 0.62, -0.1, 0.62);
-    G.Props.put(w, 'crate', gx + 0.5, 0, R.z1 - 0.6, -0.08, 0.7);
+    G.Props.put(w, 'crate', gx + 1.3, 0, R.z0 + 0.55, -0.08, 0.7); // (the south side is the rack's way in)
     // the frame G.Lobby's board of the targets hangs in (it faces back to the line): a backing of planks, an iron edge, two chains up to
     // the tie beam
     { const bd = R.board, bw = num(bd.w, 4.8) / 2 + 0.12, bh = num(bd.w, 4.8) * 0.095 + 0.1, x = num(bd.x, 27.5), y = num(bd.y, 4.4), z = num(bd.z, R.zm);
@@ -767,6 +772,117 @@
       box('iron', x + 0.02, y - bh - 0.03, z - bw - 0.02, x + 0.1, y - bh + 0.03, z + bw + 0.02, { uv: 1, tint: [0.38, 0.36, 0.33], grad: false });
       for (const sz of [-1, 1]) { box('iron', x + 0.02, y - bh - 0.03, z + sz * bw - 0.03, x + 0.1, y + bh + 0.03, z + sz * bw + 0.03, { uv: 1, tint: [0.38, 0.36, 0.33], grad: false }); chainDown(B, x + 0.06, TIE, z + sz * (bw - 0.25), TIE - (y + bh + 0.03), 0.03); } }
     void plate; void M;
+  }
+  // -- the rack (武器棚): a small armoury let into the range's south wall beside the way in (G.Lobby LAYOUT.range.rack; js/armory.js is
+  // what it opens). A way through the wall under an oak lintel between quoins of dressed stone, an iron plate with its name on the lintel;
+  // inside, walls of dressed stone, a floor and a ceiling of planks on oak beams, one hooded lamp. On the back wall a board of oak with
+  // long guns hung across it on iron pegs, a shelf of ammunition tins under them, crates under that; on the west wall an upright rack of
+  // guns stood on their butts; on the east a bench (a vice, a pistol laid down, an oil can, a rag, a box of rounds) and a barrel
+  const RACK = {
+    // what stands in it (G.Lobby's colliders: LL.solids): the upright rack, the bench, the barrel, the shelf and the crates under it
+    solids: (ra) => [
+      [ra.x0, 0, ra.z1 - 2.42, ra.x0 + 0.45, 1.2, ra.z1 - 0.68, 'rack'],
+      [ra.x1 - 0.72, 0, ra.z1 - 2.47, ra.x1, 0.95, ra.z1 - 0.93, 'rack_bench'],
+      [ra.x1 - 0.74, 0, ra.z1 - 0.76, ra.x1 - 0.04, 0.82, ra.z1 - 0.04, 'rack_barrel'],
+      [ra.x0 + 0.3, 0, ra.z1 - 0.4, ra.x1 - 0.3, 0.9, ra.z1, 'rack'],
+    ],
+    // the long guns on the back wall: three rows, [arch, length]
+    rows: [[['rifle', 0.95], ['dmr', 1.05]], [['shotgun', 0.95], ['lmg', 1.1]], [['smg', 0.7], ['burst', 0.9]]],
+    // the guns stood on the west wall's rack, along it from the front
+    stood: [['autoshotgun', 0.96], ['sniper', 1.1], ['rocket', 1.0], ['gl', 0.9]],
+  };
+  function buildRack(w, B, A, box) {
+    const R = A.range, ra = R.rack, t0 = R.z1 + 0.6, zf = R.z1, cx = (ra.x0 + ra.x1) / 2;
+    // the floor: beaten earth under planks running in from the range's deck (through the way in, then the whole room)
+    box('earth', ra.x0, -0.5, zf, ra.x1, -0.06, ra.z1, { uv: 2.5, grad: false });
+    for (let x = ra.x0, i = 0; x < ra.x1 - 0.01; i++) {
+      const wd = Math.min(ra.x1 - x, 0.22 + hs(i, 61) * 0.05), k = 0.78 + hs(i, 62) * 0.2, a = x + 0.006, b = x + wd - 0.006;
+      const z0 = b <= ra.ox0 || a >= ra.ox1 ? t0 : zf;
+      box('woodDark', a, -0.06, z0, b, 0, ra.z1, { uv: 1.2, tint: [k * 0.84, k * 0.78, k * 0.7], grad: false });
+      x += wd;
+    }
+    box('iron', ra.ox0, -0.06, zf - 0.02, ra.ox1, 0.012, zf + 0.1, { uv: 1, tint: [0.4, 0.38, 0.35], grad: false });
+    // the way in: quoins of dressed stone each side through the wall, standing a little proud of the range's lining in turn
+    for (const [xa, xb, sd] of [[ra.ox0 - 0.36, ra.ox0, 63], [ra.ox1, ra.ox1 + 0.36, 64]]) {
+      let y = 0, i = 0;
+      while (y < ra.oh - 0.01) { const hh = Math.min(ra.oh - y, 0.5 + hs(i, sd) * 0.2), pr = i % 2 ? 0.03 : 0.09, k = 0.88 + hs(i, sd, 2) * 0.12; box('block', xa, y, zf - 0.07 - pr, xb, y + hh, t0 + 0.02, { uv: 1.6, tint: [k, k * 0.97, k * 0.93] }); y += hh; i++; }
+    }
+    // the lintel: a baulk of oak across the top, iron straps round it
+    box('woodDark', ra.ox0 - 0.46, ra.oh, zf - 0.16, ra.ox1 + 0.46, ra.h, t0 + 0.02, { uv: 1.3, tint: [0.7, 0.63, 0.56] });
+    for (const x of [ra.ox0 - 0.24, ra.ox1 + 0.24, cx - 0.9, cx + 0.9]) box('iron', x - 0.045, ra.oh - 0.015, zf - 0.175, x + 0.045, ra.h, zf - 0.155, { uv: 1, tint: [0.4, 0.38, 0.35], grad: false });
+    // the walls: courses of dressed stone (west, east, back), each course its own shade
+    const courses = (f, sd) => { for (let y = 0, i = 0; y < ra.h - 0.01; i++) { const hh = Math.min(ra.h - y, 0.42 + hs(i, sd) * 0.16), k = 0.74 + hs(i, sd, 3) * 0.14; f(y + 0.004, y + hh - 0.004, [k, k * 0.96, k * 0.91]); y += hh; } };
+    courses((y0, y1, tn) => box('block', ra.x0 - 0.3, y0, t0, ra.x0, y1, ra.z1 + 0.3, { uv: 1.7, tint: tn }), 65);
+    courses((y0, y1, tn) => box('block', ra.x1, y0, t0, ra.x1 + 0.3, y1, ra.z1 + 0.3, { uv: 1.7, tint: tn }), 66);
+    courses((y0, y1, tn) => box('block', ra.x0, y0, ra.z1, ra.x1, y1, ra.z1 + 0.3, { uv: 1.7, tint: tn }), 67);
+    // (the inside of the front wall, either side of the way in and over it)
+    box('block', ra.x0, 0, t0 - 0.02, ra.ox0 - 0.36, ra.h, t0, { uv: 1.7, tint: [0.8, 0.77, 0.72] });
+    box('block', ra.ox1 + 0.36, 0, t0 - 0.02, ra.x1, ra.h, t0, { uv: 1.7, tint: [0.8, 0.77, 0.72] });
+    // the ceiling: two beams of oak across, planks over them, the rock over all
+    for (const z of [t0 + 0.75, t0 + 1.95]) box('woodDark', ra.x0, ra.h - 0.26, z - 0.13, ra.x1, ra.h, z + 0.13, { uv: 1.3, tint: [0.6, 0.54, 0.47] });
+    for (let x = ra.x0, i = 0; x < ra.x1 - 0.01; i++) { const wd = Math.min(ra.x1 - x, 0.26 + hs(i, 68) * 0.06), k = 0.6 + hs(i, 69) * 0.16; box('woodDark', x + 0.006, ra.h, t0, x + wd - 0.006, ra.h + 0.05, ra.z1, { uv: 1.2, tint: [k * 0.84, k * 0.78, k * 0.7], grad: false }); x += wd; }
+    box('rock', ra.x0 - 0.3, ra.h + 0.05, t0 - 0.4, ra.x1 + 0.3, ra.h + 0.7, ra.z1 + 0.3, { uv: 3, tint: [0.66, 0.63, 0.6] });
+    // the back wall's rack: a board of oak (rails at its top and foot), iron pegs for each gun, a shelf under it on brackets, tins on it
+    const bx0 = ra.x0 + 0.3, bx1 = ra.x1 - 0.3, bz = ra.z1, wd = [], ir = [], tin = [];
+    for (let x = bx0, i = 0; x < bx1 - 0.01; i++) { const q = Math.min(bx1 - x, 0.24 + hs(i, 71) * 0.04); wd.push(cb(q - 0.01, 1.66, 0.04, 0.006, x + q / 2, 1.0 + 0.83, bz - 0.02)); x += q; }
+    const rails = [cb(bx1 - bx0 + 0.12, 0.09, 0.07, 0.01, (bx0 + bx1) / 2, 2.7, bz - 0.04), cb(bx1 - bx0 + 0.12, 0.09, 0.07, 0.01, (bx0 + bx1) / 2, 1.0, bz - 0.04)];
+    for (const x of [bx0 - 0.02, bx1 + 0.02]) rails.push(cb(0.09, 1.78, 0.07, 0.01, x, 1.84, bz - 0.04));
+    const pegs = [];
+    RACK.rows.forEach((row, r) => {
+      const y = 2.34 - r * 0.56, sum = row.reduce((s, q) => s + q[1], 0), gap = (bx1 - bx0 - sum) / (row.length + 1);
+      let x = bx0 + gap;
+      for (const [arch, len] of row) {
+        for (const f of [0.22, 0.74]) { const px = x + len * f; ir.push(rod([px, y - 0.07, bz - 0.03], [px, y - 0.07, bz - 0.17], 0.011, 6), rod([px, y - 0.07, bz - 0.17], [px, y - 0.01, bz - 0.19], 0.009, 5)); }
+        pegs.push({ arch, len, x, y, z: bz - 0.105 });
+        x += len + gap;
+      }
+    });
+    wd.push(cb(bx1 - bx0, 0.05, 0.36, 0.008, (bx0 + bx1) / 2, 0.855, bz - 0.18));
+    for (const x of [bx0 + 0.3, (bx0 + bx1) / 2, bx1 - 0.3]) ir.push(rod([x, 0.83, bz - 0.01], [x, 0.83, bz - 0.3], 0.012, 5), rod([x, 0.5, bz - 0.01], [x, 0.82, bz - 0.28], 0.012, 5));
+    for (let i = 0; i < 6; i++) { const x = bx0 + 0.25 + i * 0.42 + hs(i, 72) * 0.1; if (hs(i, 73) < 0.2) continue; tin.push(cb(0.22, 0.14, 0.12, 0.012, x, 0.88 + 0.07, bz - 0.2 + (hs(i, 74) - 0.5) * 0.06, [0, (hs(i, 75) - 0.5) * 0.3, 0])); if (hs(i, 76) > 0.6) tin.push(cb(0.22, 0.14, 0.12, 0.012, x + 0.02, 0.88 + 0.21, bz - 0.2, [0, (hs(i, 77) - 0.5) * 0.4, 0])); }
+    // the upright rack on the west wall: a trough of oak at the foot, a notched bar at shoulder height, posts at its ends
+    const ux = ra.x0, uz0 = ra.z1 - 2.4, uz1 = ra.z1 - 0.7;
+    wd.push(cb(0.44, 0.12, uz1 - uz0, 0.01, ux + 0.22, 0.06, (uz0 + uz1) / 2), cb(0.3, 0.07, uz1 - uz0, 0.01, ux + 0.15, 1.02, (uz0 + uz1) / 2));
+    for (const z of [uz0 + 0.04, uz1 - 0.04]) wd.push(cb(0.08, 1.16, 0.08, 0.01, ux + 0.06, 0.58, z));
+    for (let i = 0; i < RACK.stood.length; i++) { const z = uz0 + 0.3 + i * (uz1 - uz0 - 0.6) / (RACK.stood.length - 1); ir.push(cb(0.32, 0.02, 0.025, 0.004, ux + 0.16, 1.065, z - 0.06), cb(0.32, 0.02, 0.025, 0.004, ux + 0.16, 1.065, z + 0.06)); }
+    // the bench on the east wall: a thick top, legs, a shelf under it; a vice at its front end; a shelf on the wall over it, tins on it
+    const ex = ra.x1, ez0 = ra.z1 - 2.45, ez1 = ra.z1 - 0.95, em = (ez0 + ez1) / 2;
+    wd.push(cb(0.7, 0.08, ez1 - ez0, 0.012, ex - 0.35, 0.87, em), cb(0.6, 0.04, ez1 - ez0 - 0.12, 0.008, ex - 0.33, 0.22, em));
+    for (const x of [ex - 0.64, ex - 0.06]) for (const z of [ez0 + 0.06, ez1 - 0.06]) wd.push(cb(0.07, 0.83, 0.07, 0.01, x, 0.415, z));
+    wd.push(cb(0.24, 0.04, ez1 - ez0, 0.006, ex - 0.12, 1.72, em));
+    for (const z of [ez0 + 0.25, ez1 - 0.25]) ir.push(rod([ex - 0.01, 1.7, z], [ex - 0.2, 1.7, z], 0.011, 5), rod([ex - 0.01, 1.45, z], [ex - 0.2, 1.69, z], 0.011, 5));
+    for (let i = 0; i < 4; i++) tin.push(cb(0.15, 0.12 + hs(i, 78) * 0.05, 0.22, 0.01, ex - 0.13, 1.74 + 0.07, ez0 + 0.3 + i * 0.3, [0, (hs(i, 79) - 0.5) * 0.3, 0]));
+    // (the vice: its body bolted to the top, a jaw, the screw and its bar)
+    ir.push(cb(0.2, 0.12, 0.14, 0.01, ex - 0.36, 0.97, ez0 + 0.12), cb(0.2, 0.1, 0.04, 0.006, ex - 0.36, 0.98, ez0 + 0.01), cy(0.016, 0.2, [ex - 0.36, 0.97, ez0 - 0.06], [HX, 0, 0], 8), cy(0.008, 0.22, [ex - 0.36, 0.97, ez0 - 0.16], [0, 0, HX], 6));
+    // (an oil can, a box of rounds, a rag)
+    ir.push(lathe([[0.0005, 0], [0.06, 0], [0.065, 0.01], [0.065, 0.09], [0.04, 0.12], [0.012, 0.13], [0.0005, 0.13]], 12).translate(ex - 0.2, 0.91, ez1 - 0.22), rod([ex - 0.2, 1.03, ez1 - 0.22], [ex - 0.33, 1.16, ez1 - 0.26], 0.006, 5));
+    tin.push(cb(0.18, 0.09, 0.12, 0.008, ex - 0.48, 0.955, ez1 - 0.2, [0, 0.35, 0]));
+    B.geo('cloth2', boxUV(cb(0.22, 0.02, 0.17, 0.008, ex - 0.42, 0.92, em + 0.28, [0, 0.5, 0]), 3), new THREE.Matrix4(), { tint: [0.42, 0.38, 0.33] });
+    B.geo('woodDark', boxUV(merge(wd), 1.3), new THREE.Matrix4(), { tint: [0.74, 0.64, 0.52] });
+    B.geo('woodDark', boxUV(merge(rails), 1.3), new THREE.Matrix4(), { tint: [0.52, 0.46, 0.4] });
+    B.geo('iron', boxUV(merge(ir), 2.5), new THREE.Matrix4(), { tint: [0.46, 0.43, 0.4] });
+    B.geo('iron', boxUV(merge(tin), 3), new THREE.Matrix4(), { tint: [0.56, 0.58, 0.44] });
+    // crates under the shelf, a barrel in the east corner
+    G.Props.put(w, 'crate', bx0 + 0.4, 0, bz - 0.3, 0.05, 0.52); G.Props.put(w, 'crate', bx0 + 1.15, 0, bz - 0.29, -0.1, 0.5);
+    lay3(B, barrelParts(), M4(ra.x1 - 0.39, 0, ra.z1 - 0.4, 0.82, 0, 0.8));
+    // the lamp: a lantern under its hood, hung on a chain from the beam over the middle
+    { const y = 2.3, z = t0 + 1.35; lay3(B, hoodLampParts(), M4(cx, y, z)); chainDown(B, cx, ra.h - 0.26, z, ra.h - 0.26 - y - 0.52, 0.03);
+      w.addLight(cx, y + 0.02, z, { flame: 0.22, intensity: 6.5, range: 7.5, prio: 0.6, color: '#ffc68e', fp: new THREE.Vector3(cx, y + 0.18, z), card: 1, halo: 0.6 });
+      const s = w.lightSources[w.lightSources.length - 1]; if (s) { s._range = true; (LL._rangeLights || (LL._rangeLights = [])).push(s); } }
+    // the name on an iron plate on the lintel
+    const tex = canvasTex('lobby_rack_plate', 512, 128, (g, cw, ch) => { g.fillStyle = '#2a2420'; g.fillRect(0, 0, cw, ch); g.strokeStyle = '#8a7650'; g.lineWidth = 6; g.strokeRect(8, 8, cw - 16, ch - 16); g.fillStyle = '#d8c294'; g.font = FONT(78, 900); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('武 器 棚', cw / 2, ch / 2 + 4); weather(g, cw, ch, 0.6, 7); });
+    // the guns: the game's own, kept oiled and dull (standGun), hung across the back wall and stood in the upright rack
+    w.deferred.push((grp) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.23), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.6 }));
+      m.position.set(cx, (ra.oh + ra.h) / 2, zf - 0.17); m.rotation.y = Math.PI; grp.add(m);
+      const g = new THREE.Group(); g.name = 'lobby_rack_guns'; grp.add(g);
+      for (const q of pegs) { const h = standGun(g, q.arch, q.x + q.len, q.y, q.z, q.len, 0); if (h) h.rotation.z = HX; }
+      const gw = new THREE.Group(); gw.position.set(ux + 0.2, 0.1, uz0); gw.rotation.y = -HX; g.add(gw);
+      RACK.stood.forEach(([arch, len], i) => standGun(gw, arch, 0.3 + i * (uz1 - uz0 - 0.6) / (RACK.stood.length - 1), 0, 0, len, 0.1));
+      { const h = standGun(g, 'pistol', ex - 0.3, 0.91, em - 0.05, 0.24, 0, true); if (h) h.rotation.y = 0.5; }
+      // (small, against a wall, under one lamp: they throw no shadow; drawn only when in view - a held gun's parts are drawn always)
+      g.traverse((c) => { if (c.isMesh) { c.castShadow = false; c.frustumCulled = true; } });
+    });
   }
   // the hall's pillars (G.Lobby's colliders stand there, pillarS square): a plinth, courses of dressed stone, a capital, a bolster of oak
   // under the rock, an iron band where the lamps' brackets would go
@@ -1220,6 +1336,7 @@
     out.add(h);
     return h;
   };
+  LL.standGun = standGun; // (the rack's guns use it too: buildRack)
   // -- the class stands (クラス選びの台): an alcove of dressed stone in the wall - two piers, a lintel with the place's name cut into an
   // iron plate on it - and in it a stand of oak for each class on a low dais, each dressed in the class's gear (a cuirass, a cloak, a
   // helm, a shield, a blade or a staff), the class's own gun stood beside it, the class's banner over it on the wall, its name painted
@@ -2286,7 +2403,11 @@
     { const bo = R.booths, gx = H.x1 + 0.6, dx1 = bo.x1 + 0.5, TIE = rangeTie(R), lt = R.gh - 0.4;
       for (const [z0, z1] of bo.at) out.push([bo.x0 - 0.08, 0, z0, bo.x1 + 0.08, bo.h, z1, 'booth']);
       for (const z of bo.walls) out.push([bo.wx0 - 0.05, 0, z - 0.06, bo.wx1 + 0.05, bo.wh, z + 0.06, 'screen']);
-      out.push([gx, 0, R.z0, dx1 - 0.3, 2.86, R.z0 + 0.12, 'booth'], [gx, 0, R.z1 - 0.12, dx1 - 0.3, 2.86, R.z1, 'booth']);
+      const ra = R.rack;
+      out.push([gx, 0, R.z0, dx1 - 0.3, 2.86, R.z0 + 0.12, 'booth'], [gx, 0, R.z1 - 0.12, ra.ox0 - 0.36, 2.86, R.z1, 'booth'], [ra.ox1 + 0.36, 0, R.z1 - 0.12, dx1 - 0.3, 2.86, R.z1, 'booth']);
+      // (the rack: the quoins of its way in, standing out of the wall's face; the upright rack, the bench, the crates, the shelf under the wall rack)
+      out.push([ra.ox0 - 0.36, 0, R.z1 - 0.12, ra.ox0, ra.oh, R.z1, 'rack_jamb'], [ra.ox1, 0, R.z1 - 0.12, ra.ox1 + 0.36, ra.oh, R.z1, 'rack_jamb']);
+      for (const b of RACK.solids(ra)) out.push(b);
       for (const x of R.trusses.filter((q) => q > gx + 1 && q < R.x1)) {
         for (const zp of [R.z0 + 0.16, R.z1 - 0.16]) out.push([x - 0.3, 0, zp - 0.24, x + 0.3, 0.3, zp + 0.24, 'pier'], [x - 0.16, 0.3, zp - 0.15, x + 0.16, TIE, zp + 0.15, 'truss']);
         out.push([x - 0.17, TIE, R.z0, x + 0.17, TIE + 0.4, R.z1, 'truss']);
@@ -2296,7 +2417,7 @@
         else if (m.kind === 'come') for (const x of [Math.max(m.x0, m.x1) + 0.9, Math.min(m.x0, m.x1) - 0.9]) { const xx = x + Math.sign(x - (m.x0 + m.x1) / 2) * 0.12; out.push([xx - 0.12, 0, m.z - 0.5, xx + 0.12, 0.34, m.z + 0.5, 'rail']); }
         else if (m.kind === 'fly') out.push([Math.min(m.x0, m.x1) - 1.4, m.y, m.z - 0.1, Math.max(m.x0, m.x1) + 1.4, m.y + 0.32, m.z + 0.1, 'rail']);
       }
-      out.push([gx + 0.15, 0, R.z0 + 0.2, gx + 0.95, 1.4, R.z0 + 1.0, 'range_crate'], [gx + 0.12, 0, R.z1 - 0.95, gx + 0.88, 0.7, R.z1 - 0.25, 'range_crate']);
+      out.push([gx + 0.15, 0, R.z0 + 0.2, gx + 0.95, 1.4, R.z0 + 1.0, 'range_crate'], [gx + 0.92, 0, R.z0 + 0.2, gx + 1.68, 0.7, R.z0 + 0.9, 'range_crate']);
       for (const z of [R.gz0 - 0.32, R.gz1 + 0.32]) out.push([gx, 0, z - 0.16, gx + 0.26, lt + 0.3, z + 0.16, 'range_jamb']);
       for (let i = 0; i < 4; i++) out.push([R.x1 - 0.55 - (4 - i) * 0.5, 0, R.z0 + 0.1, R.x1 - 0.55, 0.14 + i * 0.16, R.z1 - 0.1, 'backstop']); }
     // the berm behind each target that stands: its two deep courses, the shorter ones over them (buildRange)

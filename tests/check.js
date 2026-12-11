@@ -69,6 +69,7 @@ const T = {
   nums: ['tests/nums_test.js'],
   hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
   hall_kit: ['tests/hall_kit_test.js'], coop_hall_kit: ['tests/coop/hall_kit_test.js'],
+  armory: ['tests/armory_test.js'],
   mythic: ['tests/mythic_armor_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
   friends: ['tests/coop/friends_test.js'], entry: ['tests/coop/entry_test.js'], handoff: ['tests/coop/handoff_test.js'],
@@ -215,7 +216,7 @@ const MAP = [
   [/^js\/(combat|data_weapons|skillaug|data_buffs|data_armor)\.js$|^tests\/nolife_test\.js$/, ['nolife']], // (the drain: gone from the stats, kept on what is made for it)
   [/^js\/coop\/(core|host|team)\.js$|^tests\/coop\/death_test\.js$/, ['coop_death']],
   [/^js\/(data_armor|data_weapons|inventory|invui|forge)\.js$|^tests\/enchant_band_test\.js$/, ['enchant_band']],
-  [/^js\/(ui|invui|pawn|forge|shop|statusui|codex|meta)\.js$|^css\/style\.css$|^tests\/noredraw_test\.js$/, ['noredraw']], // (a screen is not drawn whole again at each press)
+  [/^js\/(ui|invui|pawn|forge|shop|statusui|codex|meta|armory|hallui)\.js$|^css\/style\.css$|^tests\/noredraw_test\.js$/, ['noredraw']], // (a screen is not drawn whole again at each press)
   [/^js\/(inventory|invui)\.js$|^tests\/grid_test\.js$/, ['grid']],
   [/^js\/(abilities|world|player)\.js$|^tests\/blink_test\.js$/, ['blink']], // (blink, lunge and rewind never put the body in a wall)
   [/^js\/(shrine|skillstone)\.js$|^js\/coop\/sync\.js$|^tests\/coop\/shrine_coop_test\.js$/, ['coop_shrine']],
@@ -247,6 +248,7 @@ const MAP = [
   [/^js\/(hallkit|lobby|meta|game|inventory|player|classes)\.js$|^tests\/hall_kit_test\.js$/, ['hall_kit']],
   [/^js\/(hallkit|lobby|meta|game)\.js$|^js\/coop\/(host|client|core|hall)\.js$|^tests\/coop\/hall_kit_test\.js$/, ['coop_hall_kit']],
   [/^js\/hallkit\.js$/, ['hall_inv', 'coop_hall_inv', 'hall', 'meta']],
+  [/^js\/(armory|lobby|lobby_look|hallui|hallkit|codex|classes|player|game)\.js$|^index\.html$|^tests\/armory_test\.js$/, ['armory']], // (the rack in the range: what the codex holds worn in the hall only, kept, nothing of it down the lift)
   [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']], // (the walkable lobby's look: every station, the targets rock and come back, the lever's handle, the banners, the preview renders)
   [/^js\/(lobby_look|props|gfx|textures|warmup|weapons)\.js$|^tests\/lobby_look_test\.js$/, ['lobby_look']],
   // (the calls' wheel: the ping's key held, a call picked by the mouse, sent; a short press still the ping)

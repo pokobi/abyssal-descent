@@ -211,6 +211,11 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'bench tab to the branches', open: '', press: '.hs-tab', pick: "!e.classList.contains('on')", look: T('.hs-tab.on') });
     await run({ name: 'bench tab back to the classes', open: '', press: '.hs-tab', pick: "!e.classList.contains('on')", look: T('.hs-tab.on'), scroll: 'none' });
     await run({ name: 'firing range power', open: "play(); G.Lobby.open('range'); 1", press: '[data-pow]', pick: "!e.classList.contains('on')", look: T('.hs-opt.on') });
+    await run({ name: 'firing range クールタイムなし', open: '', press: '[data-ncd]', pick: "!e.classList.contains('on')", look: "String(G.Lobby.range().nocd)" });
+    // the rack (armory.js): a gun of the codex worn, a tab, a skill's slot chosen
+    await run({ name: 'rack a gun worn', open: "play(); G.Lobby.setRange({ nocd: false }); for (const o of G.WEAPONS.slice(0, 8)) G.save.data.codex.items[o.id] = 1; G.Lobby.open('rack'); 1", press: '.ar-c[data-a^="wput:"]', pick: "!e.classList.contains('on')", look: T('.ar-sl.on b') });
+    await run({ name: 'rack tab', open: '', press: '.ar-wrap .hs-tab', pick: "!e.classList.contains('on')", look: T('.ar-wrap .hs-tab.on'), top0: true });
+    await run({ name: 'rack back to the kit', open: '', press: '[data-a="reset"]', look: "String(G.Lobby.loaned)", scroll: 'none' });
     await run({ name: 'guide list page', open: "play(); G.Lobby.open('training'); 1", press: '[data-a=list]', look: T('h2'), gone: true });
     await run({ name: 'guide a page of the list', open: '', press: '[data-a=i1]', look: T('.gd-list li'), gone: true });
     // the class worn, on the hall's HUD (lobby_bar.js): another class put on - the same plate, its name changed in place

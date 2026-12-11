@@ -48,6 +48,10 @@
       trusses: [22.6, 28, 34, 40, 46, 52, 58, 64, 70, 76, 82, 88],
       levers: { kind: { x: 20.2, z: -9.75, face: 'pz' }, power: { x: 20.2, z: -0.25, face: 'nz' } },
       board: { x: 31, y: 4.5, z: -5, w: 4.8 },
+      // the rack (武器棚): a small armoury let into the south wall beside the way in, clear of the walk from the mouth to the line. Inside
+      // x0..x1 and back to z1 (behind the wall's face at the range's z1), its roof at h; the way into it through the wall: ox0..ox1, under
+      // a lintel at oh. js/armory.js is what it opens; its look is G.LobbyLook's
+      rack: { x0: 19, x1: 22.3, z1: 6.4, h: 3.2, ox0: 19.35, ox1: 22, oh: 2.75 },
     },
   };
   const LA = L.LAYOUT, O = LA.origin;
@@ -84,8 +88,9 @@
   };
   const POWERS = [1, 7, 14, 21];
   const DUMMY_BASE = 100; // (the hp of an ordinary foe of the first area before the depth's growth: between a skeleton and a beetle)
-  // inf: the range's 弾を減らさない (off by default: the hall's guns run dry and reload as in a run). Like the rest, kept for this page only
-  const range = { kind: 'plain', power: 1, inf: false };
+  // inf: the range's 弾を減らさない (off by default: the hall's guns run dry and reload as in a run); nocd: its クールタイムなし (every wait
+  // after a use gone at once: rules() below). Like the rest, kept for this page only
+  const range = { kind: 'plain', power: 1, inf: false, nocd: false };
   // what a foe of area n of the chosen difficulty has (enemies.js: level growth, runplan.js hpMul, game.js setupObjective's toughness)
   L.dummyHp = function (n) {
     const R = G.Run, lv = R.enemyLv(n) - 1, f = (1 + 0.11 * lv) * Math.pow(1.015, lv), tough = Math.min(1.3, 1.14 + n * 0.006);
@@ -161,7 +166,17 @@
     solid('rock', lx0 - t, sH, lz0 - t, lx1 + t, sH + 0.5, H.z0 - t, { uv: 3 });
     // the range: its walls and roof
     solid('wall', H.x1 + t, 0, rg.z0 - t, rg.x1 + t, rg.h, rg.z0, { uv: 3 });
-    solid('wall', H.x1 + t, 0, rg.z1, rg.x1 + t, rg.h, rg.z1 + t, { uv: 3 });
+    { const ra = rg.rack, z1 = rg.z1 + t;
+      solid('wall', H.x1 + t, 0, rg.z1, ra.ox0, rg.h, z1, { uv: 3 });
+      solid('wall', ra.ox1, 0, rg.z1, rg.x1 + t, rg.h, z1, { uv: 3 });
+      solid('wall', ra.ox0, ra.oh, rg.z1, ra.ox1, rg.h, z1, { uv: 3 });
+      // (the rack: its floor, its sides, its back and its roof)
+      solid('floor', ra.ox0, -0.4, rg.z1, ra.ox1, 0, z1, { uv: 2.5 });
+      solid('floor', ra.x0, -0.4, z1, ra.x1, 0, ra.z1, { uv: 2.5 });
+      solid('wall', ra.x0 - t, 0, z1, ra.x0, ra.h + 0.5, ra.z1 + t, { uv: 3 });
+      solid('wall', ra.x1, 0, z1, ra.x1 + t, ra.h + 0.5, ra.z1 + t, { uv: 3 });
+      solid('wall', ra.x0, 0, ra.z1, ra.x1, ra.h + 0.5, ra.z1 + t, { uv: 3 });
+      solid('block', ra.x0, ra.h, z1, ra.x1, ra.h + 0.5, ra.z1, { uv: 3 }); }
     solid('wall', rg.x1, 0, rg.z0, rg.x1 + t, rg.h, rg.z1, { uv: 3 });
     solid('block', H.x1 + t, rg.h, rg.z0 - t, rg.x1 + t, rg.h + 0.5, rg.z1 + t, { uv: 3 });
     // the pillars, the stations and the levers. Drawn by the look, they stand as it draws them (its solids(): with them the winch,
@@ -528,6 +543,7 @@
     if (o.kind && KIND[o.kind]) range.kind = o.kind;
     if (o.power && POWERS.includes(o.power)) range.power = o.power;
     if (o.inf !== undefined) range.inf = !!o.inf;
+    if (o.nocd !== undefined) range.nocd = !!o.nocd;
     const w = G.world; if (!L.active) return;
     ammoRule();
     const lv = w.lobbyRefs.levers;
@@ -675,6 +691,14 @@
     use: () => openUI(rangeMenu),
   };
   L.RANGE = { KINDS, KIND, POWERS }; // (the hall's screen of it: js/hallui.js)
+  // the rack (武器棚): what the codex holds, worn here only (js/armory.js). L.loaned: the kit in hand is the rack's, not the class's own -
+  // nothing of it is kept for the run (hallkit.js, the order above), and the next kit dealt ends it
+  L.loaned = false;
+  ST.rack = {
+    name: '武器棚', icon: '🗄️',
+    info: () => ({ cat: L.loaned ? '棚の装備で試している' : '図鑑の装備を試す', desc: '図鑑に載った武器・アタッチメント・スキル・秘伝を付けて試す。昇降機で降りると、クラスの初期装備に戻る。', action: '開く', k: L.loaned ? 1 : 0 }),
+    use: () => openUI(() => { if (G.Armory) G.Armory.open(closeUI); else closeUI(); }),
+  };
   function rangeMenu() {
     if (G.HallUI) return G.HallUI.range(closeUI);
     const kinds = KINDS.map((k) => ({ icon: k === range.kind ? '▶' : '🎯', label: `的：${KIND[k].name}`, sub: KIND[k].desc, onPick: () => { pull(); L.setRange({ kind: k }); rangeMenu(); } }));
@@ -693,6 +717,7 @@
     if (G.Meta && G.Meta.openTable) out.push(st('merit'));
     out.push(st('codex'));
     out.push({ id: 'range', name: ST.range.name, icon: ST.range.icon, pos: L.toWorld(rg.line, 0, (rg.z0 + rg.z1) / 2), open: () => L.open('range') });
+    out.push({ id: 'rack', name: ST.rack.name, icon: ST.rack.icon, pos: L.toWorld((rg.rack.x0 + rg.rack.x1) / 2, 0, rg.rack.z1 - 1), open: () => L.open('rack') });
     out.push(st('training'), st('bell'));
     return out;
   } });
@@ -710,6 +735,8 @@
     const lv = LA.range.levers;
     consider(V(lv.kind.x + O.x, 1.1, lv.kind.z + O.z), 0.55, { type: 'lobby', id: 'lever_kind', prompt: L.prompt }, 3.2);
     consider(V(lv.power.x + O.x, 1.1, lv.power.z + O.z), 0.55, { type: 'lobby', id: 'lever_power', prompt: L.prompt }, 3.2);
+    // (the rack: the guns hung on its back wall)
+    const ra = LA.range.rack; consider(V((ra.x0 + ra.x1) / 2 + O.x, 1.55, ra.z1 - 0.25 + O.z), 1.5, { type: 'lobby', id: 'rack', prompt: L.prompt }, 4.2);
   };
   L.prompt = function (best, I) {
     const id = best.id, st = ST[id], s = LA.stations[id] || st, inf = st.info();
@@ -743,6 +770,7 @@
   let kitWas = '';
   function kit() {
     const Pl = P();
+    L.loaned = false; // (what the rack lent is given back: js/armory.js)
     Pl.resetRun();
     if (G.Meta && G.Meta.kit) G.Meta.kit(Pl, { hall: true });
     // (the class's kit as it was kept since its last run - the armour's enchantments, where things lie - or dealt now and kept: hallkit.js)
@@ -805,7 +833,7 @@
   };
   // the order as it stands, kept when it is the kit as dealt set out anew (not while something of it is put away or swapped for another)
   function noteOrder() {
-    if (!L.active) return;
+    if (!L.active || L.loaned) return; // (not what the rack lent: js/armory.js)
     const a = arrOf(P()), j = JSON.stringify(a);
     if (j === ordWas || setOf(a) !== ordSet) return;
     ordWas = j;
@@ -835,6 +863,8 @@
     if (Pl.grappleCd > HALL_CD) Pl.grappleCd = HALL_CD;
     if (Pl.pileCd > HALL_CD) Pl.pileCd = HALL_CD;
     const gd = G.weapons.gd; if (gd && gd.g < 1 && gd.rest > HALL_CD) gd.g = 1;
+    // クールタイムなし: no wait at all (the skills and their charges, the ultimate, the grapple, the pile driver), as the developer's switch does
+    if (range.nocd) { for (const s of Pl.skills) if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } Pl.grappleCd = 0; Pl.pileCd = 0; }
   }
   // the throwables are not used up here (abilities.js A.grenSpend)
   { const A = G.abilities, gs = A && A.grenSpend; if (gs) A.grenSpend = function (id) { if (L.active) return; return gs.call(this, id); }; }

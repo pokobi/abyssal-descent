@@ -1593,17 +1593,21 @@
       let inAltar = null;
       for (const a of O.altars) {
         if (a.done) continue;
-        const inside = Math.hypot(P.pos.x - a.x, P.pos.z - a.z) < 2.8 && Math.abs(P.pos.y - a.y) < 2;
+        // (self: this page's player stands in the circle, up - one who is down chants nothing. GM.altarOthers: someone besides stands in it,
+        // a hook filled in from elsewhere - none in a game alone. The circle fills, sparks, glows and chants for anyone in it; the centre
+        // ring with the time left and the chimes are only for the one who stands there)
+        const self = !P.dead && Math.hypot(P.pos.x - a.x, P.pos.z - a.z) < 2.8 && Math.abs(P.pos.y - a.y) < 2;
+        const inside = self || !!(GM.altarOthers && GM.altarOthers(a));
         if (inside) {
-          inAltar = a;
+          if (self) inAltar = a;
           a.p = Math.min(1, a.p + dt / DUR);
           const lk = Math.floor(a.p * 3 + 1e-6) / 3;
-          if (lk > (a.lock || 0) && a.p < 1) { a.lock = lk; G.sfx.ui('level'); G.fx.ring(V(a.x, a.y, a.z), 2.8 * lk, 0xffd080, 0.5); }
+          if (lk > (a.lock || 0) && a.p < 1) { a.lock = lk; if (self) G.sfx.ui('level'); G.fx.ring(V(a.x, a.y, a.z), 2.8 * lk, 0xffd080, 0.5); }
           for (let n = spawnN(dt * (20 + a.p * 40)); n > 0; n--) { const an = Math.random() * 6.28; G.fx.add.spawn(a.x + Math.cos(an) * 2.7, a.y + 0.1, a.z + Math.sin(an) * 2.7, 0, 2 + a.p * 3, 0, 0.8, 0.15, 0.02, 1.4, 0.8, 0.3, 1, -0.5, 0.5); }
           // chanting that speeds up and climbs as the rite nears completion
           a.chT = (a.chT || 0) - dt;
           if (a.chT <= 0) { a.chT = 0.55 - a.p * 0.33; G.sfx.chant ? G.sfx.chant(a.p, V(a.x, a.y + 1, a.z)) : G.sfx.crackle(P.pos); }
-          if (a.p > 0.85 && !a.nearCue) { a.nearCue = true; G.sfx.ui('level'); }
+          if (self && a.p > 0.85 && !a.nearCue) { a.nearCue = true; G.sfx.ui('level'); }
         } else { a.lock = Math.max(a.lock || 0, Math.floor(a.p * 3 + 1e-6) / 3); a.p = Math.max(a.lock, a.p - dt / 30); if (a.p < 0.8) a.nearCue = false; }
         a.fill.scale.setScalar(Math.max(0.01, a.p));
         a.ring.material.opacity = 0.45 + Math.sin(GM.time * (4 + a.p * 8)) * 0.2 + (inside ? 0.3 : 0);
@@ -1631,6 +1635,7 @@
     }
   }
   // a finished altar steps back: no pillar, dim green ring, weak light — clearly "done" at a glance
+  GM.altarOthers = null; // (fn(altar) -> someone besides this page's player stands in that circle: see updateObjective)
   GM.altarDone = function (a) {
     a.done = true; a.p = 1;
     a.ring.material.color.set(0x70c080); a.ring.material.opacity = 0.22;

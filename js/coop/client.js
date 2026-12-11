@@ -440,12 +440,15 @@
         O.segs = m.sg ? () => m.sg : null; if (m.p !== null && m.p !== undefined) O.progress = () => m.p;
       }
       // the ritual circles: the host's gauge and how fast it was going, which guestRitual runs on from between its words
+      // (the first word of this fight this page hears - come in late, or the page loaded again - finds what was done before it came: taken
+      // quietly, no bell nor line for each)
       if (m.al && O.altars) {
-        const now = performance.now();
+        const now = performance.now(), quiet = !O._alHeard; O._alHeard = true;
         m.al.forEach(([p, done], i) => {
           const a = O.altars[i]; if (!a) return;
-          if (done) { altarFinished(a); return; }
-          if (a._ht !== undefined && now > a._ht + 50) a._hr = U.clamp((p - a._hp) / ((now - a._ht) / 1000), -0.2, 0.5);
+          if (done) { altarFinished(a, quiet); return; }
+          // (its pace by the wall's clock, evened over two words: a word's way is a little longer or shorter each time)
+          if (a._ht !== undefined && now > a._ht + 50) { const r = U.clamp((p - a._hp) / ((now - a._ht) / 1000), -0.2, 0.5); a._hr = a._hr === undefined || Math.sign(r) !== Math.sign(a._hr) ? r : a._hr * 0.5 + r * 0.5; }
           a._hp = p; a._ht = now;
           a.lock = Math.max(a.lock || 0, Math.floor(p * 3 + 1e-6) / 3); // (the host's held third: the gauge never falls below it)
           if (Math.abs(a.p - p) > 0.3) { a.p = p; a._cue = a.lock; } // (far off, as on coming in: taken at once)
@@ -482,47 +485,62 @@
     // left, the chanting and the sparks run every frame as in solo (game.js updateObjective), carried toward the host's gauge: its last word
     // moved on at the pace it was going, and at least at the chant's own pace while you stand in the circle. Only the host finishes an altar.
     const RIT_DUR = 8; // (s of chanting for one altar, game.js)
+    // someone else up and standing in circle a, where they last said they were (the host counts the same: host.js GM.altarOthers)
+    const othersIn = (a) => { for (const rp of K.players.values()) if (rp.id !== K.id && !rp.dead && rp.first !== undefined && Math.hypot(rp.to.x - a.x, rp.to.z - a.z) < 2.8 && Math.abs(rp.to.y - a.y) < 2) return true; return false; };
     function guestRitual(dt) {
       const O = GM.objective;
       if (!O || O.kind !== 'ritual' || !O.altars || GM.areaCleared || !['combat', 'elite', 'cursed', 'vault'].includes(GM.stage)) return;
-      const now = performance.now();
+      // (the gauges follow the host's by the wall's clock, as its word is carried on: this page's game time runs slow while its frames do)
+      const now = performance.now(), wdt = U.clamp((now - (O._rtNow || now)) / 1000, 0, 0.25); O._rtNow = now;
       let inAltar = null;
       for (const a of O.altars) {
         if (a.done) continue;
+        // (inside: you stand in it - the centre ring and the chimes are yours. occ: anyone does - the circle fills, glows, sparks and chants,
+        // as the host's does for whoever stands in it)
         const inside = !P.dead && Math.hypot(P.pos.x - a.x, P.pos.z - a.z) < 2.8 && Math.abs(P.pos.y - a.y) < 2;
-        if (inside && !a._in) a._inT = now;
-        a._in = inside;
-        // (a word older than a second and a half says nothing of the pace now; the pace of standing in it counts from when you stepped in)
+        const occ = inside || othersIn(a);
+        if (occ && !a._in) a._inT = now;
+        a._in = occ;
+        // (a word older than a second and a half says nothing of the pace now; the pace of standing in it counts from when one stepped in)
         const fresh = a._ht !== undefined && now - a._ht < 1500, hp = a._hp === undefined ? a.p : a._hp;
-        const rate = inside ? Math.max(fresh ? a._hr || 0 : 0, 1 / RIT_DUR) : fresh ? a._hr || 0 : 0;
-        const want = U.clamp(hp + rate * Math.min(0.8, (now - Math.max(a._ht || 0, inside ? a._inT : 0)) / 1000), 0, 0.995);
-        // in the circle the gauge only goes on, a little faster or slower to meet the host's; out of it, it eases to the host's
-        if (inside) a.p = Math.min(0.995, a.p + dt / RIT_DUR * U.clamp(1 + (want - a.p) * 6, 0, 2));
-        else a.p += (want - a.p) * Math.min(1, dt * 5);
+        // (nobody in it: it cannot be rising, whatever pace the host's last word had - one who has just stepped out of it left it rising)
+        // (someone in it: the host's own pace once it has been seen rising - a host whose frames come slowly fills it slower by the wall's
+        // clock than 1/8 a second - else the chant's pace, from when one stepped in)
+        const rate = occ ? (fresh && a._hr > 0.03 ? Math.min(a._hr, 0.2) : 1 / RIT_DUR) : fresh ? Math.min(0, a._hr || 0) : 0;
+        // (the word left the host half the way's time before it came: hp0, the host's last word's time there - core.js rtt)
+        const hp0 = K.players.get(0), lat = (hp0 && hp0.rtt) || 0;
+        const want = U.clamp(hp + rate * Math.min(0.6, (now - Math.max((a._ht || 0) - lat / 2, occ ? a._inT : 0)) / 1000), 0, 0.995);
+        // with someone in the circle the gauge only goes on, at the pace it fills, a little faster or slower to meet the host's carried on
+        // (never standing still, never leaping: a quarter of the pace to two and a half times it); empty, it eases to the host's
+        if (occ) a.p = Math.min(0.995, a.p + wdt * rate * U.clamp(1 + (want - a.p) * 8, 0.25, 2.5));
+        else a.p += (want - a.p) * Math.min(1, wdt * 6);
         a.p = U.clamp(a.p, a.lock || 0, 0.995);
         // (a third reached: the chime and the ring as in solo; the third is held only once the host's gauge has it, see K.handlers.o)
         const lk = Math.floor(a.p * 3 + 1e-6) / 3;
         if (lk < (a._cue || 0)) a._cue = lk;
-        else if (lk > (a._cue || 0)) { a._cue = lk; if (inside && lk < 1) { G.sfx.ui('level'); G.fx.ring(V(a.x, a.y, a.z), 2.8 * lk, 0xffd080, 0.5); } }
-        if (inside) {
-          inAltar = a;
+        else if (lk > (a._cue || 0)) { a._cue = lk; if (occ && lk < 1) { if (inside) G.sfx.ui('level'); G.fx.ring(V(a.x, a.y, a.z), 2.8 * lk, 0xffd080, 0.5); } }
+        if (occ) {
+          if (inside) inAltar = a;
           for (let n = Math.floor(dt * (20 + a.p * 40) + Math.random()); n > 0; n--) { const an = Math.random() * 6.28; G.fx.add.spawn(a.x + Math.cos(an) * 2.7, a.y + 0.1, a.z + Math.sin(an) * 2.7, 0, 2 + a.p * 3, 0, 0.8, 0.15, 0.02, 1.4, 0.8, 0.3, 1, -0.5, 0.5); }
           a.chT = (a.chT || 0) - dt;
           if (a.chT <= 0) { a.chT = 0.55 - a.p * 0.33; G.sfx.chant ? G.sfx.chant(a.p, V(a.x, a.y + 1, a.z)) : G.sfx.crackle(P.pos); }
-          if (a.p > 0.85 && !a.nearCue) { a.nearCue = true; G.sfx.ui('level'); }
+          if (inside && a.p > 0.85 && !a.nearCue) { a.nearCue = true; G.sfx.ui('level'); }
         } else if (a.p < 0.8) a.nearCue = false;
         a.fill.scale.setScalar(Math.max(0.01, a.p));
-        a.ring.material.opacity = 0.45 + Math.sin(GM.time * (4 + a.p * 8)) * 0.2 + (inside ? 0.3 : 0);
-        if (a.beam) { const k = 0.75 + Math.sin(GM.time * 3 + a.x) * 0.25 + (inside ? 0.5 : 0); a.beam.children[0].material.opacity = 0.08 * k; a.beam.children[1].material.opacity = 0.18 * k; a.beam.rotation.y += dt * 0.4; }
+        a.ring.material.opacity = 0.45 + Math.sin(GM.time * (4 + a.p * 8)) * 0.2 + (occ ? 0.3 : 0);
+        if (a.beam) { const k = 0.75 + Math.sin(GM.time * 3 + a.x) * 0.25 + (occ ? 0.5 : 0); a.beam.children[0].material.opacity = 0.08 * k; a.beam.children[1].material.opacity = 0.18 * k; a.beam.rotation.y += dt * 0.4; }
       }
       if (inAltar) G.ui.holdRing(inAltar.p, 'pry', { center: `${((1 - inAltar.p) * RIT_DUR).toFixed(1)}s`, label: '詠唱中…', cls: 'ritual' });
       GM.ritualMarkers(O);
     }
-    // an altar the host has finished: done here too, with the bell, the line in the feed and the flash the host had
-    function altarFinished(a) {
+    // an altar the host has finished: done here too, with the bell, the line in the feed and the flash the host had (quiet: one finished
+    // before this page came in - only its look)
+    function altarFinished(a, quiet) {
       const O = GM.objective;
       if (a.done || !O || !O.altars) return;
-      GM.altarDone(a);
+      GM.altarDone(a); a._in = false;
+      O._alHeard = true;
+      if (quiet) return;
       G.sfx.ritualDone ? G.sfx.ritualDone(V(a.x, a.y + 1, a.z)) : G.sfx.bell();
       G.ui.feed(`🕯️ 祭壇の儀式完了（${O.altars.filter((x) => x.done).length}/${O.altars.length}）`, 'big');
       G.fx.ring(V(a.x, a.y, a.z), 4, 0xffd080, 0.8); if (G.fx.flash) G.fx.flash(V(a.x, a.y + 1.5, a.z), 0xffd080, 40, 0.3, 16);
@@ -534,7 +552,7 @@
       E0.lv = m.lv; E0.dmg = m.d; E0.tm = m.tm;
       if (m.on !== undefined) enH = { on: !!m.on, t: +m.et || 0, g: +m.g || 0, st: +m.st || 20, ar: m.ar, at: performance.now() };
     };
-    K.handlers.clear = function (m) { if (!GM.run) return; if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) { const O = GM.objective; if (O && O.kind === 'ritual' && O.altars) O.altars.forEach(altarFinished); GM.clearArea({ boss: !!m.boss, noPay: !!m.late }); } }; // (a rite ends only with every altar done: the last one's word can come after the clear)
+    K.handlers.clear = function (m) { if (!GM.run) return; if (GM.stage === 'trial') { if (!GM.areaCleared) { K._net = true; try { G.Areas.finishTrial(); } finally { K._net = false; } } return; } if (!GM.areaCleared) { const O = GM.objective; if (O && O.kind === 'ritual' && O.altars) O.altars.forEach((a) => altarFinished(a, !!m.late)); GM.clearArea({ boss: !!m.boss, noPay: !!m.late }); } }; // (a rite ends only with every altar done: the last one's word can come after the clear)
     K.handlers.engage = () => K.toHall();
     K.handlers.wipe = function () { K.ended('全滅', `エリア ${GM.area} で倒れた`); };
     // ---------------- the guardian as a puppet ----------------

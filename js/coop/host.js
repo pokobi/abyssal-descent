@@ -519,8 +519,12 @@
       snapT -= dt;
       if (snapT <= 0) { snapT = 0.066; K.sendEnemies(); K.sendBoss(); }
       objT -= dt;
-      if (objT <= 0) { objT = 0.4; sendObjective(); checkWipe(0.4); K.stampSaved(); }
-      helpAltars(); // (every beat: a circle a guest stands in fills smoothly, not in steps)
+      // (an altar finished goes out at once, not at the next beat of 0.4 s: its bell and flash on the guests' pages come with the host's)
+      { const O = GM.objective, nd = O && O.altars ? O.altars.reduce((s, a) => s + (a.done ? 1 : 0), 0) : -1; if (nd !== K._alDone) { if (nd > 0) objT = 0; K._alDone = nd; } }
+      if (objT <= 0) { objT = 0.4; K._objAt = performance.now(); sendObjective(); checkWipe(0.4); K.stampSaved(); }
+      // (a rite's gauges go out every 0.4 s of the wall's clock too: the beat above counts frames, and when they come slowly its words came
+      // 0.8 s and more apart - a guest's gauge, carried on from the last, fell behind. Only the panel: the rest keeps its beat)
+      { const O = GM.objective, now = performance.now(); if (O && O.altars && !GM.areaCleared && now - (K._objAt || 0) >= 400) { K._objAt = now; sendObjective(); } }
       sendEnrage(dt);
       if (GM.areaCleared && !K._cleared) { K._cleared = true; K.send({ t: 'clear', boss: GM.stage === 'boss' ? 1 : 0 }); }
       if (GM.bossEngaged && !K._engaged) { K._engaged = true; K.send({ t: 'engage' }); }
@@ -682,18 +686,12 @@
       K._enKey = key; enT = 3;
       K.send(K.enMsg());
     }
-    // a guest standing in a ritual circle chants too
-    function helpAltars() {
-      const O = GM.objective;
-      // (by the game's own clock, as the host's own chanting and the fading of an empty circle go: a net beat comes with a frame, not every 0.05 s)
-      const t = GM.time, dt = G.U.clamp(t - (K._altT === undefined ? t : K._altT), 0, 0.25); K._altT = t;
-      if (!O || !O.altars || GM.areaCleared) return;
-      for (const a of O.altars) {
-        if (a.done) continue;
-        const hostIn = !P.dead && Math.hypot(P.pos.x - a.x, P.pos.z - a.z) < 2.8;
-        if (hostIn) continue;
-        for (const rp of alivePlayers()) if (Math.hypot(rp.to.x - a.x, rp.to.z - a.z) < 2.8 && Math.abs(rp.to.y - a.y) < 2) { a.p = Math.min(1, a.p + dt * (1 / 8 + 1 / 30)); break; }
-      }
-    }
+    // a guest standing in a ritual circle chants too: the circle fills as for the host standing in it, by the same frame of the game
+    // (game.js updateObjective; one in it is enough, as for one player - a second in the same circle adds nothing), and it glows,
+    // sparks and chants on this page. Where the guests stand is what they last said (core.js K.handlers.p); one who is down chants nothing.
+    GM.altarOthers = function (a) {
+      for (const rp of alivePlayers()) if (rp.first !== undefined && Math.hypot(rp.to.x - a.x, rp.to.z - a.z) < 2.8 && Math.abs(rp.to.y - a.y) < 2) return true;
+      return false;
+    };
   };
 })();

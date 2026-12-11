@@ -53,7 +53,7 @@ const T = {
   rewind: ['tests/rewind_test.js'], coop_rewind: ['tests/coop/rewind_test.js'],
   wallaim: ['tests/wallaim_test.js'],
   basin: ['tests/basin_test.js'],
-  survive: ['tests/survive_test.js'], coop_survive: ['tests/coop/survive_coop_test.js'],
+  survive: ['tests/survive_test.js'], coop_survive: ['tests/coop/survive_coop_test.js'], coop_ritual_sync: ['tests/coop/ritual_sync_test.js'],
   shrine: ['tests/shrine_test.js'],
   foeskill: ['tests/foeskill_test.js'],
   gl: ['tests/gl_test.js'],
@@ -136,6 +136,7 @@ const MAP = [
   [/^js\/(rooms2|midsave|fieldgen|levelgen|guide)\.js$|^js\/game\.js$|^tests\/basin_test\.js$/, ['basin']], // (the healing basin by a guardian's road: where it stands, its draught and price, once a road, kept by a save; no healing on the stone machine's menu)
   [/^js\/(survclock|game|ui|audio|midsave)\.js$|^css\/hud\.css$|^tests\/survive_test\.js$/, ['survive']], // (the big clock of a survival fight: shown, counting, the beat and the ticks, held with time, back from a save, the end)
   [/^js\/(survclock|game)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/survive_coop_test\.js$/, ['coop_survive']], // (the same on a guest's screen, by the host's clock)
+  [/^js\/game\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/ritual_sync_test\.js$/, ['coop_ritual_sync']], // (the ritual on a guest's page against the host's: gauges, circles in use, each end told once, reinforcements, one come in or loaded again mid-rite, down in a circle, the clear; and the rite alone)
   [/^js\/(abilities|skillaug|combat|enemies)\.js$|^tests\/augnew_D_test\.js$/, ['augnew_D']], // (組D's upgrades: 矢の雨, 破甲杭, 時間逆行 - each there with it, not without)
   [/^js\/(abilities|player|combat|flask)\.js$|^tests\/rewind_test\.js$/, ['rewind']], // (時間逆行: the HP it gives back - the HP of 3 s ago, not past the max HP, not from before a fall, the flask, the level's heal)
   [/^js\/(abilities|player)\.js$|^js\/coop\/core\.js$|^tests\/coop\/rewind_test\.js$/, ['coop_rewind']], // (時間逆行 in co-op: each one's own HP, seen by the other as it rewound to; not from before a fall and a rise)

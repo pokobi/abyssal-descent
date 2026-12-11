@@ -215,7 +215,7 @@
   const isSmall = (id) => !!(G.BOSS_BY_ID[id] && G.BOSS_BY_ID[id].small);
   // ---- how many guardians stand in a guardian's hall at once: the one place that says it (extra 5-9: two, extra 10: three, all else one).
   // n: the area (the last one keeps a single guardian while R.MULTI_LAST is off); d: the difficulty (default the run's own)
-  R.MULTI_LAST = false;
+  R.MULTI_LAST = true; // (extra's last area: its group stands there too, every one in its deep form - bossabyss.js)
   R.bossCount = function (n, d) {
     d = d || R.cur;
     if (d.id !== 'extra') return 1;
@@ -229,7 +229,7 @@
   // a run never meets the same guardian twice: the earlier guardians of the run are drawn first (drawn from the run's own random key, so a restarted area meets the same one), then excluded.
   // R.bossSetFor(n): every guardian of the hall (one id, or two / three: R.bossCount); everyone met together counts as met, a same-guardian pair once.
   R.bossSetFor = function (n) {
-    if (R.cur.id === 'extra' && R.isLast(n)) return ['sovereign']; // extra: the last guardian is always the Crimson Sovereign, on its own field
+    // (extra's last area draws like any other; what it draws is met in its deep form on the last field: bossabyss.js)
     const used = new Set(), draw = (m) => {
       const k = R.bossCount(m), multiOk = (id) => !G.bosses.multiOk || G.bosses.multiOk(id);
       let pool = R.bossPool(R.segBase(m)).filter((id) => G.BOSS_BY_ID[id] && G.bosses.has(id)); // (the segment's guardians, whichever of the pool's fields it drew)

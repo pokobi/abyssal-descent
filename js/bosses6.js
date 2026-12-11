@@ -88,7 +88,8 @@
       }
     }
   };
-  const ups = () => TR.tiles().filter((t) => t.state === 'up');
+  TR.spare = null; // (set by a guardian that must keep some tiles: those it gives true for are never torn away - bossabyss.js, the tiles it stands on)
+  const ups = () => TR.tiles().filter((t) => t.state === 'up' && !(TR.spare && TR.spare(t)));
   // the patterns: each returns the tiles to tear away; `hold` is how long they stay gone
   const C3 = (N - 1) / 2;
   const PAT = {

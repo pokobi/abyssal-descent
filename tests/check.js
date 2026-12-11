@@ -56,6 +56,7 @@ const T = {
   basin: ['tests/basin_test.js'],
   lowhp: ['tests/lowhp_test.js'],
   survive: ['tests/survive_test.js'], coop_survive: ['tests/coop/survive_coop_test.js'], coop_ritual_sync: ['tests/coop/ritual_sync_test.js'], coop_ritual_down: ['tests/coop/ritual_down_test.js'],
+  bossabyss: ['tests/bossabyss_test.js'],
   shrine: ['tests/shrine_test.js'],
   foeskill: ['tests/foeskill_test.js'],
   gl: ['tests/gl_test.js'],
@@ -140,6 +141,7 @@ const MAP = [
   [/^js\/(wallaim|abilities|castanim_skills|melee|grenhold)\.js$|^js\/coop\/(fxsync|body|core)\.js$|^tests\/wallaim_test\.js$/, ['wallaim']], // (石壁 readied then set down: the preview, the turn, one of your own, the warning, no shot, no blow through a wall, co-op)
   [/^js\/(healmark|rooms2|areas|ui|enemies|gimmick|mobile)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/lowhp_test\.js$/, ['lowhp']], // (low on health: the fountain, the basin, the shrine shown while they would heal you; nothing of one area left in the next; the edge mark, off a phone's buttons)
   [/^js\/(rooms2|midsave|fieldgen|levelgen|guide)\.js$|^js\/game\.js$|^tests\/basin_test\.js$/, ['basin']], // (the healing basin by a guardian's road: where it stands, its draught and price, once a road, kept by a save; no healing on the stone machine's menu)
+  [/^js\/(bossabyss|bosses\d?c?|fieldgen|devmode|rift|runplan|multiboss|midsave)\.js$|^tests\/bossabyss_test\.js$/, ['bossabyss']], // (the deep form of the last guardian of extra: size, reach, falling floor, kill; the draw, a group of them; the other difficulties as they were)
   [/^js\/(survclock|game|ui|audio|midsave)\.js$|^css\/hud\.css$|^tests\/survive_test\.js$/, ['survive']], // (the big clock of a survival fight: shown, counting, the beat and the ticks, held with time, back from a save, the end)
   [/^js\/(survclock|game)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/survive_coop_test\.js$/, ['coop_survive']], // (the same on a guest's screen, by the host's clock)
   [/^js\/coop\/(core|host|client)\.js$|^tests\/coop\/ritual_down_test\.js$/, ['coop_ritual_down']], // (the ritual with the host down, its page put away, paused or frozen, and with a word of an altar or of the clear lost)

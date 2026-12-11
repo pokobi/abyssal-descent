@@ -15,6 +15,8 @@
   BS.list = BS.list || [];
   BS.hpShare = 1;
   BS.bigOwner = null;
+  BS.onPlace = BS.onPlace || null; // (b, i, n, dx): after a guardian of a group takes its place (bossabyss.js: a deep one's)
+  BS.radiusOf = BS.radiusOf || ((b) => (b && b.S && b.S.radius) || 1.5); // how big a guardian of a group stands (bossabyss.js: a deep one's own)
   BS.forceSet = null; // ids to meet in the next guardian's hall (tests, shots: ?mboss=lich,arbiter or the dev panel)
   { const q = /[?&]mboss=([a-z0-9_,]+)/.exec(location.search); if (q) BS.forceSet = q[1].split(',').filter(Boolean); }
 
@@ -77,6 +79,7 @@
     const dx = (SPREAD[n] || [])[i] || 0;
     if (dx) { b.pos.x += dx; if (b.root) b.root.position.x = b.pos.x; }
     if (i > 0) b.cd = (b.cd || 2) + 1.2 * i; // (they do not all open at once)
+    if (BS.onPlace) BS.onPlace(b, i, n, dx);
   };
 
   // ---------------- big moves ----------------
@@ -160,7 +163,7 @@
       if (b.act) { if (b.end) b.end(b.cd); else b.act = null; }
       b.hYbase = 0; b.hY = 0; if (b.root) b.root.visible = true;
     }
-    const r = (b.S && b.S.radius) || 1.5, want = d.R + r + 2.5;
+    const r = BS.radiusOf(b), want = d.R + r + 2.5;
     const dx = b.pos.x - d.c.x, dz = b.pos.z - d.c.z, l = Math.hypot(dx, dz) || 0.01;
     b.mv = 0;
     if (l < want) { b.groundMove(dx / l, dz / l, ((b.S && b.S.speed) || 4) * 1.2, dt, r); b.mv = 1; b.walk = (b.walk || 0) + dt * ((b.S && b.S.stride) || 5); }
@@ -190,7 +193,7 @@
   function spread(list, dt) {
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
       const a = list[i], b = list[j]; if (a.dead || b.dead) continue;
-      const ra = (a.S && a.S.radius) || 1.5, rb = (b.S && b.S.radius) || 1.5;
+      const ra = BS.radiusOf(a), rb = BS.radiusOf(b);
       const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = Math.hypot(dx, dz), ov = ra + rb - l;
       if (ov <= 0) continue;
       const ux = l > 0.01 ? dx / l : 1, uz = l > 0.01 ? dz / l : 0, v = Math.min(ov, 6 * dt) / Math.max(dt, 1e-4) * 0.5;

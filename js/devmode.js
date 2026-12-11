@@ -133,8 +133,11 @@
         D.bossOverride = k === 'boss' && b ? b : null; D.bossArea = n;
         GM.area = n; GM.enterArea(n, k); toast(`AREA ${n} ${kindName(k)} へ移動`);
       };
-      const toFinal = () => { const n = G.Run.areas(); D.bossOverride = 'sovereign'; D.bossArea = n; GM.area = n; GM.enterArea(n, 'boss'); toast(`AREA ${n} ラスボス（虚無の君主）へ移動`); };
+      const toFinal = () => { const n = G.Run.areas(); if (G.BossAbyss) G.BossAbyss.pick = null; D.bossOverride = 'sovereign'; D.bossArea = n; GM.area = n; GM.enterArea(n, 'boss'); toast(`AREA ${n} ラスボス（虚無の君主）へ移動`); };
       ACT.final = toFinal;
+      // the deep form of a guardian on the last field (a trial, bossabyss.js): the last area of this run, with it
+      const AB = G.BossAbyss;
+      if (AB) for (const id of AB.PROTO) ACT['aby_' + id] = () => { const n = G.Run.areas(); AB.pick = id; D.bossOverride = id; D.bossArea = n; GM.area = n; GM.enterArea(n, 'boss'); toast(`AREA ${n} ${AB.nameOf(id)}へ移動`); };
       ACT.startFinal = () => { ACT.start(); setTimeout(() => { toFinal(); }, 400); };
       ACT.skipHalf = () => { const b = G.bosses.active; if (!b || b.def.id !== 'sovereign' || b.form !== 1 || b.state !== 'fight') return toast('前半の虚無の君主と戦っていない'); b.hp = 0; b.onPartDeath(b.main); };
       ACT.clear = () => { if (!GM.areaCleared) GM.clearArea(); };
@@ -171,6 +174,7 @@
         <div class="dv-row">エリア ${num('dv-area', GM.area || 1)} 種類 <select id="dv-kind">${AREA_KINDS.map((k) => `<option value="${k}" ${k === GM.stage ? 'selected' : ''}>${kindName(k)}</option>`).join('')}</select></div>
         <div class="dv-row">ボス <select id="dv-boss"><option value="">（エリア番号どおり）</option>${bosses}</select> ${btn('go', '🚪 移動', 'pri')}</div>
         <div class="dv-row">${btn('next', '⏭ 次のエリア')}${GM.stage === 'boss' ? btn('bossNow', '⚔ ボス戦を開始') : ''}${btn('clear', '✅ エリアクリア')}${btn('gates', '🚪 門を開く')}</div>
+        ${G.BossAbyss ? `<div class="dv-row">深淵の姿（試作） ${G.BossAbyss.PROTO.map((id) => btn('aby_' + id, '🕳 ' + esc(G.BossAbyss.nameOf(id)))).join('')}</div>` : ''}
         <div class="dv-row">${btn('final', '🌑 ラスボスへ（最終エリア）', 'pri')}${G.bosses.active && G.bosses.active.def.id === 'sovereign' && G.bosses.active.form === 1 ? btn('skipHalf', '🌌 後半（天空）へ飛ばす') : ''}</div>
         ${sec('戦闘')}
         <div class="dv-row">${btn('heal', '❤️ 全回復・状態異常解除')}${btn('kill', '💀 敵を全滅')}${btn('killBoss', '👑 ボスを倒す')}</div>

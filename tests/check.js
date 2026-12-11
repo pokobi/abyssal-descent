@@ -48,6 +48,7 @@ const T = {
   bandolier: ['tests/bandolier_test.js'],
   augnew_B: ['tests/augnew_B_test.js'],
   augnew_D: ['tests/augnew_D_test.js'],
+  rewind: ['tests/rewind_test.js'], coop_rewind: ['tests/coop/rewind_test.js'],
   wallaim: ['tests/wallaim_test.js'],
   basin: ['tests/basin_test.js'],
   survive: ['tests/survive_test.js'], coop_survive: ['tests/coop/survive_coop_test.js'],
@@ -134,6 +135,8 @@ const MAP = [
   [/^js\/(survclock|game|ui|audio|midsave)\.js$|^css\/hud\.css$|^tests\/survive_test\.js$/, ['survive']], // (the big clock of a survival fight: shown, counting, the beat and the ticks, held with time, back from a save, the end)
   [/^js\/(survclock|game)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/survive_coop_test\.js$/, ['coop_survive']], // (the same on a guest's screen, by the host's clock)
   [/^js\/(abilities|skillaug|combat|enemies)\.js$|^tests\/augnew_D_test\.js$/, ['augnew_D']], // (組D's upgrades: 矢の雨, 破甲杭, 時間逆行 - each there with it, not without)
+  [/^js\/(abilities|player|combat|flask)\.js$|^tests\/rewind_test\.js$/, ['rewind']], // (時間逆行: the HP it gives back - the HP of 3 s ago, not past the max HP, not from before a fall, the flask, the level's heal)
+  [/^js\/(abilities|player)\.js$|^js\/coop\/core\.js$|^tests\/coop\/rewind_test\.js$/, ['coop_rewind']], // (時間逆行 in co-op: each one's own HP, seen by the other as it rewound to; not from before a fall and a rise)
   [/^js\/(classes|combat|weapons|melee|element|abilities|player|vfx|ui|statusui|midsave|tome)\.js$|^js\/game\.js$|^tests\/perk_test\.js$/, ['perk']],
   [/^js\/(tome|classes|castanim|hand|midsave|areas)\.js$|^js\/game\.js$|^tests\/tome_test\.js$/, ['tome']], // (秘伝の書: falls on floor you can stand on, holds the gates until read, put back after a resume; the hands open it) // (秘伝: offered after the guardians, every perk does what it says)
   [/^js\/(weapons|combat|classes|player|rooms2|areas|data_weapons|data_buffs|midsave|inventory)\.js$|^js\/game\.js$|^tests\/trait_test\.js$/, ['trait']], // (an arm's own effect and a part's promise where the shot lands, bolts too; what a save keeps of them; a bank's and a bet's coins as shown)

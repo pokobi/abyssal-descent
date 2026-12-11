@@ -765,7 +765,8 @@
           if (L > 1e-3) { const sw = A.bodyWay(at, e.p.clone().sub(at), L); at = sw.pos; if (sw.pos.distanceTo(e.p) > 0.3) break; }
           if (e === h) break;
         }
-        P.pos.copy(at); P.vel.set(0, 0, 0); P.hp = Math.max(P.hp, h.hp);
+        // the HP of t0 (logged at each change, not only at the 0.1 s samples), never less than the HP of now, never past the max HP of now
+        { const past = P.hpAt ? P.hpAt(t0) : null; P.pos.copy(at); P.vel.set(0, 0, 0); P.hp = Math.min(P.stats.maxHp, Math.max(P.hp, past != null ? past : h.hp)); }
         { const hl = 0.006 * A.totalLv(sk); if (hl > 0) C.heal(P.stats.maxHp * hl); } // each level: +0.6% max HP healed on the way back
         if (m.x_heal) C.heal(P.stats.maxHp * 0.06);
         if (A.augD) A.augD.rewind(sk, m, from.clone(), t0); // (時の影, 巻き戻る傷, 二度目の機会)

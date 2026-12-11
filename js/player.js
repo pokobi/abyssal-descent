@@ -13,6 +13,7 @@
   const U = G.U, I = G.input;
   const V = G.U.V;
   const FIRE_STAGES = new Set(['combat', 'elite', 'cursed', 'boss']); // the areas where a brazier's or a torch's flames burn (fireTouch)
+  const HIST_KEEP = 6; // how far back the rewind's history goes (s): its longest reach, 3 s + 長き逆行's 2 s, and a second over
   // How a frame's change of speed is laid out along the way: the same path at every frame rate. The feel was tuned at 144 Hz, where a
   // frame changed the speed first and then moved at the new speed for the whole 1/144 s - a path that runs half a 144 Hz frame (LEAD)
   // ahead of the one an exact sum gives. Each frame now moves along that path exactly, however long it is: a jump as high, a stop as
@@ -138,7 +139,7 @@
       this.buffs = new Map();
       this.buffState = {};
       this.stats = Object.assign({}, BASE);
-      this.history = [];
+      this.history = []; this.hpLog = [];
       this.lastSafe = V();
       this.dead = false;
     }
@@ -246,6 +247,8 @@
       if (this.hp > s.maxHp) this.hp = s.maxHp;
       if (G.weapons) G.weapons.dirty = true;
     }
+    // the HP you had at game time t0, by the history (the oldest kept when it does not go back that far); null with nothing kept
+    hpAt(t0) { const L = this.hpLog; if (!L || !L.length) return null; let h = L[0]; for (const e of L) { if (e.t <= t0) h = e; else break; } return h.hp; }
     eyePos() { return G.camera.position.clone(); }
     chestPos() { return V(this.pos.x, this.pos.y + this.height * 0.65, this.pos.z); }
     forward() { return V(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
@@ -353,7 +356,7 @@
       this.mantle = null; this.pileState = null;
       this.grapple.state = 'none'; this.grappleCd = 0;
       this.lastSafe.copy(this.pos);
-      this.history = [];
+      this.history = []; this.hpLog = [];
       this.st = {};
       this.eyeOff = 0; this.landDip = 0; this.rc = null;
       if (this.slideLoop) { this.slideLoop.stop(); this.slideLoop = null; }
@@ -366,7 +369,7 @@
       const t = G.game.time;
       // the pile driver's label follows its state, whatever ended it (the slam, a fall into the pit, a respawn, being carried off by a guardian ...)
       G.ui.pileIndicator(!!this.pileState && !this.dead);
-      if (this.dead) return this.updateDeadCam(dt);
+      if (this.dead) { this._histCut = true; return this.updateDeadCam(dt); }
       // frozen solid (凍結, element.js): only the look. A fresh press of jump cracks the ice; every other input of this frame is held
       // back (input.js I.hold: the weapons, the skills, the items, the bag read nothing pressed), jump too, once its press is taken here
       if (this.elFrozen > 0) { const tap = I.hit('jump'); I.hold(); if (tap && G.Elem) G.Elem.tapFrozen(); }
@@ -380,9 +383,16 @@
       // regen & player statuses
       if (st.hpRegen > 0 && this.hp < st.maxHp) this.hp = Math.min(st.maxHp, this.hp + st.hpRegen * Math.max(0, 1 + (st.healMul || 0)) * dt);
       this.updateStatuses(dt);
-      // history for rewind
-      this._histT = (this._histT || 0) - dt;
-      if (this._histT <= 0) { this._histT = 0.1; this.history.push({ p: this.pos.clone(), hp: this.hp, t }); if (this.history.length > 50) this.history.shift(); }
+      // history for rewind (時間逆行, abilities.js): where you stood every 0.1 s, and the HP each time it changed (a blow between two
+      // samples is not missed). Kept HIST_KEEP s back, with one entry older than that. A life ended (up again after a fall) or a clock set
+      // back (a new run) starts it anew, as a new area does (spawnAt)
+      { const H = this.history, L = this.hpLog || (this.hpLog = []);
+        if (this._histCut || (H.length && H[H.length - 1].t > t) || (L.length && L[L.length - 1].t > t)) { this._histCut = false; H.length = 0; L.length = 0; }
+        this._histT = (this._histT || 0) - dt;
+        if (this._histT <= 0 || !H.length) { this._histT = 0.1; H.push({ p: this.pos.clone(), hp: this.hp, t }); }
+        if (!L.length || L[L.length - 1].hp !== this.hp) L.push({ t, hp: this.hp });
+        while (H.length > 1 && H[1].t <= t - HIST_KEEP) H.shift();
+        while (L.length > 1 && L[1].t <= t - HIST_KEEP) L.shift(); }
 
       const fwdIn = (I.down('forward') ? 1 : 0) - (I.down('back') ? 1 : 0);
       const rightIn = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);

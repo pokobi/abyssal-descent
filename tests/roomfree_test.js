@@ -120,8 +120,8 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
 
     // ---- 5. the meta table's row
     await p.eval("G.ui.clearScreen(); G.Meta.openTable(); 1"); await sleep(400);
-    const mt = await J("const el = [...document.querySelectorAll('#screens *')].filter((e) => /防具工房のリロール/.test(e.textContent) && /2回目/.test(e.textContent)).sort((a, b) => a.textContent.length - b.textContent.length)[0]; if (el) el.scrollIntoView({ block: 'center' }); return { found: !!el, text: el ? el.textContent.trim() : '' };");
-    check(mt.found, `the meta table's row says the second one too (${mt.text})`);
+    const mt = await J("const el = [...document.querySelectorAll('#screens *')].filter((e) => /防具工房のリロール/.test(e.textContent) && /1／2／3回無料/.test(e.textContent) && /初回無料とは別/.test(e.textContent)).sort((a, b) => a.textContent.length - b.textContent.length)[0]; if (el) el.scrollIntoView({ block: 'center' }); return { found: !!el, text: el ? el.textContent.trim() : '' };");
+    check(mt.found, `the meta table's row: 1 / 2 / 3 free an area, apart from the workshop's own first (${mt.text})`);
     await shot('meta_row.png');
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
 

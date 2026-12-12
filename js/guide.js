@@ -422,8 +422,9 @@
   window.addEventListener('keydown', (e) => {
     if (!holding() || e.repeat) return;
     if (NEXT.has(e.code) || ((G.BIND && G.BIND.interact) || []).includes(e.code)) {
-      e.preventDefault();
-      // (the key itself does nothing in the game after: neither a jump nor a use)
+      e.preventDefault(); e.stopImmediatePropagation();
+      // (the key itself does nothing in the game after: neither a jump nor a use - nor, time going on again at once, Enter opening the chat:
+      // a listener after this one would find the game playing)
       delete I.pressed[e.code]; I.keys[e.code] = false;
       nextPage();
     }

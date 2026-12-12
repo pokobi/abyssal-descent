@@ -40,6 +40,8 @@ const SHOTS = process.env.SHOTS || '';
     window.drain = async (n) => { let k = 0; while (k < (n || 8) && G.Guide.state().hold && G.Guide.state().hold.stop) { kd('Enter'); await wait(40); ku('Enter'); await wait(250); k++; } return k; }; 1`;
   const shot = async (p, name) => { if (SHOTS) { await p.frames(4); await p.shot(path.join(SHOTS, name + '.png')); } };
   try {
+    // (a PC's screen: the headless window's own page is 500x205, where the class screen cannot lay out - its foot over its figure pane)
+    process.env.COOP_W = '1280'; process.env.COOP_H = '720';
     const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
     const J = async (expr) => JSON.parse(await p.eval(`JSON.stringify((() => { ${expr} })())`));
     await p.until("window.G && G.game && G.game.state === 'title'", 90000);
@@ -217,7 +219,7 @@ const SHOTS = process.env.SHOTS || '';
     // ---- the lift: the run starts, the hall's guide is over, the first area's hints follow
     const L = await J('const l = G.Lobby.LAYOUT.lift; return [l.x, l.z];');
     await p.eval(`goTo(${L[0]}, ${L[1]}, 0)`);
-    await p.until('!!G.game.run && !G.game.run.lobby', 30000); await p.running(null, 90000); await p.eval('play()');
+    await p.until('!!G.game.run && !G.game.run.lobby', 30000); await p.running(null, 90000); await p.eval('G.game.dev.god = true; play()');
     const r2 = await J('return { s: gs(), card: card() };');
     check(r2.s.end && r2.s.step === null && !/\d+ \/ 12/.test(r2.card), 'down the lift: the hall\'s guide is over ' + JSON.stringify(r2.s));
     check(r2.s.fight && !(await p.eval('G.Guide.closed() === false')), 'the first area\'s hints are on, the door still shut');
@@ -225,6 +227,8 @@ const SHOTS = process.env.SHOTS || '';
     const fs1 = await untilG("!!(G.Guide.state().hold && G.Guide.state().hold.stop)", 25);
     const f1 = await J("const s = gs(); return { hold: s.hold, state: G.game.state, iris: !!document.querySelector('#guide-iris.on'), card: card() };");
     check(fs1 && f1.state === 'modal' && f1.iris && (f1.hold.id === 'objective' || f1.hold.id === 'foe'), 'the first area: a stop on the task or the first foe, the rest dimmed ' + JSON.stringify(f1));
+    // (unhurt until this first stop: on a slow machine a foe out of sight could hit hard enough for the flask's stop to come first)
+    await p.eval('G.game.dev.god = false; 1');
     await sleep(600); await shot(p, 'progress_guide_11_fight_stop');
     await p.eval('drain(4)'); await p.gameFor(0.3);
     check((await p.eval('G.game.state')) === 'playing', 'gone on: the fight goes on');
@@ -255,7 +259,7 @@ const SHOTS = process.env.SHOTS || '';
     await p.eval('play()');
     // (the gates: in view - brought within 20 m of the nearest open one (a wide field's gates lie farther than the stop looks: guide.js
     // gateNear) and turned to it)
-    await p.eval("(() => { const P = G.player, xs = (G.world.exits || []).filter((e) => e.open).sort((a, b) => Math.hypot(P.pos.x - a.x, P.pos.z - a.z) - Math.hypot(P.pos.x - b.x, P.pos.z - b.z)), x = xs[0]; if (!x) return 0; const d = Math.hypot(P.pos.x - x.x, P.pos.z - x.z); if (d > 20) { const k = 20 / d, nx = x.x + (P.pos.x - x.x) * k, nz = x.z + (P.pos.z - x.z) * k, y = G.world.floorBelow(nx, P.pos.y + 3, nz); if (y > -50) { P.pos.set(nx, y + 0.001, nz); P.vel.set(0, 0, 0); } } return 1; })()"); await p.gameFor(0.3);
+    await p.eval("(() => { const P = G.player, xs = (G.world.exits || []).filter((e) => e.open).sort((a, b) => Math.hypot(P.pos.x - a.x, P.pos.z - a.z) - Math.hypot(P.pos.x - b.x, P.pos.z - b.z)), x = xs[0]; if (!x) return 0; const d = Math.hypot(P.pos.x - x.x, P.pos.z - x.z); if (d > 20) { const k = 20 / d, nx = x.x + (P.pos.x - x.x) * k, nz = x.z + (P.pos.z - x.z) * k, y = G.world.floorBelow(nx, P.pos.y + 3, nz); if (y > -50) { P.pos.set(nx, y + 0.001, nz); P.vel.set(0, 0, 0); } } return 1; })()"); await p.frames(6); // (frames, not the game's time: a gate already in view stops time at once)
     await p.eval("(() => { const x = (G.world.exits || []).filter((e) => e.open).sort((a, b) => Math.hypot(G.player.pos.x - a.x, G.player.pos.z - a.z) - Math.hypot(G.player.pos.x - b.x, G.player.pos.z - b.z))[0]; if (!x) return 0; const P = G.player; P.yaw = Math.atan2(-(x.x - P.pos.x), -(x.z - P.pos.z)); P.pitch = 0.05; return 1; })()");
     await untilG("G.save.data.guide.seen.f_gate", 20);
     const g3 = await J("const P = G.player, xs = (G.world.exits || []).filter((e) => e && e.open); return { seen: Object.keys(G.save.data.guide.seen), hold: gs().hold, state: G.game.state, rp: !!G.game.rewardPending, scr: document.querySelectorAll('#screens > *').length, open: xs.length, d: xs.map((x) => Math.round(Math.hypot(P.pos.x - x.x, P.pos.z - x.z))) };");

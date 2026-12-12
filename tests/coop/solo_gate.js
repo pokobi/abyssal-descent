@@ -138,7 +138,9 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     // a phone that played before the first launch chose medium (mobileInit 1, low, a menu factor of the old count): medium once, the menus the same size
     const mzOf = "+getComputedStyle(document.documentElement).getPropertyValue('--mz')";
     // (the menus' size follows the window's height: js/mobile.js menuZoom - the factor the phone chose is on top of that)
-    const mzBase = "Math.max(0.72, Math.min(1, innerHeight / 520)) * 0.85"; // (MENU_K)
+    // (an old phone's factor was counted without MENU_K (0.85): mobile.js divides it by MENU_K once, so the menus stay the size they had -
+    // the window's own size times the factor chosen, with no MENU_K)
+    const mzBase = "Math.max(0.72, Math.min(1, innerHeight / 520))";
     await p.eval("(() => { const S = G.save.data.settings; S.mobileInit = 1; S.quality = 'low'; S.mMenu = 1.1; G.save.write(); return 1; })()");
     await p.send('Page.navigate', { url: `${ORIGIN}/index.html?mobile=1&hall=1&local=1` });
     await p.until('window.G && G.Coop && G.Lobby.active && window.G_MOBILE === true', 90000);

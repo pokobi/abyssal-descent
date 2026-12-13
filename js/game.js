@@ -87,6 +87,10 @@
       const invReady = () => !(G.player && G.player.duelLock) && GM.state === 'playing' || GM.state === 'resuming' || (GM.state === 'paused' && !!document.querySelector('#screens .clicklock'));
       if ((G.BIND.status.includes(e.code) || G.BIND.inventory.includes(e.code)) && invReady()) { e.preventDefault(); if (!e.repeat && G.InvUI && !G.InvUI.isOpen()) { if (GM.state !== 'playing') { GM.state = 'playing'; G.ui.clearScreen(); } G.InvUI.open(null); } return; }
       if (e.code === 'Escape' && (GM.state === 'buff')) e.preventDefault();
+      // Esc in play: the pause menu. With Esc held by the keyboard lock (fullscreen, input.js I.fullscreen) the browser no longer lets the
+      // pointer go at the tap, so the game does it here; out of fullscreen the browser lets it go first and onLock pauses (state paused by then).
+      // A screen over the play that keeps its own Esc (the bag, the chat's box) has had it already
+      if (e.code === 'Escape' && !e.repeat && !e.defaultPrevented && GM.state === 'playing' && I.locked && !(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) && !(G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen())) { e.preventDefault(); pause(); }
       // Esc on a menu that can simply be left (a choice / shop / event panel, or the pause menu) goes back to the game
       // (a boon pick is a forced choice and stays as it is; the key-binding screen keeps Esc for cancelling a key capture)
       if (e.code === 'Escape' && !e.repeat && GM.state !== 'playing' && GM.state !== 'resuming' && GM.state !== 'buff' && !document.querySelector('#screens .kc-btn.wait')) {
@@ -889,6 +893,22 @@
     if (G.HpGuide) G.HpGuide.clear();
     for (const id of ['lowhp', 'dmg-flash', 'status-tint', 'trial-vig', 'mood-vig']) { const el = document.getElementById(id); if (el) { el.style.opacity = 0; delete el._s; } }
     G.ui.tintT = 0;
+  };
+  // ゲーム終了 (the title screen, the hall's pause menu): the save written, then the window closed where the browser lets its page close it
+  // (the game put in as an app from the address bar or the home screen, a window a script opened). A plain tab cannot be closed by its
+  // page: there the pointer, the fullscreen and the keyboard lock are let go, the sound stops, and a closing screen stands until the tab
+  // is closed - or 戻る, back to the screen it was asked from (back)
+  GM.quitGame = function (back) {
+    try { G.save.write(); } catch (e) { console.warn('quit: save', e); }
+    try { window.close(); } catch (e) { /* not a window this page may close */ }
+    setTimeout(() => {
+      if (window.closed) return;
+      I.exitLock();
+      if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      G.sfx.suspend();
+      G.ui.quitScreen(() => { G.sfx.resume(); G.sfx.ui('click'); if (back) back(); else G.ui.title(); });
+    }, 250);
   };
   GM.toTitle = function () {
     GM.clearScreenFx();

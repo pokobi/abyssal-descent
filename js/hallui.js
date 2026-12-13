@@ -20,6 +20,8 @@
     letter: svg('<rect x="3.6" y="6" width="16.8" height="12.4" rx="1.2"/><path d="M3.9 6.6 12 12.8l8.1-6.2"/>'),
     // an hourglass in its frame
     hourglass: svg('<path d="M6 3.4h12M6 20.6h12"/><path d="M7.4 3.4c0 4.4 4.6 5.6 4.6 8.6s-4.6 4.2-4.6 8.6M16.6 3.4c0 4.4-4.6 5.6-4.6 8.6s4.6 4.2 4.6 8.6"/><path class="f" d="M9.4 19.4c.8-1.9 2.6-2.4 2.6-3.6 0 1.2 1.8 1.7 2.6 3.6z"/>'),
+    // the power sign: ゲーム終了
+    power: svg('<path d="M12 3.2v8.4"/><path d="M7.3 6.2a7.6 7.6 0 1 0 9.4 0"/>'),
     // a door ajar in its frame
     door: svg('<path d="M5.4 20.6V3.6h13.2v17"/><path d="M5.4 3.6l7.8 1.8v16.6l-7.8-1.4"/><circle cx="11.2" cy="12.6" r=".9" class="f"/><path d="M3.6 20.6h16.8"/>'),
     // a candle on its dish
@@ -130,7 +132,7 @@
   // ---------------- the pause menu: its buttons in the same line drawings as the row at the top right (its heading: ui.js UI.pause) ----------------
   // (in the hall and in a run). The buttons are put in by more than one hand (ui.js UI.pause, the friends', a shared game's), so the
   // drawings go in once all of them are done: the emoji at the head of each button's words is taken off and the drawing set before them.
-  const PZ = { 'p-resume': 'play', 'p-status': 'status', 'p-codex': 'codex', 'p-friends': 'bell', 'p-settings': 'settings', 'p-help': 'keys', 'p-dev': 'wrench', 'p-susp': 'bookmark' };
+  const PZ = { 'p-resume': 'play', 'p-status': 'status', 'p-codex': 'codex', 'p-friends': 'bell', 'p-settings': 'settings', 'p-help': 'keys', 'p-dev': 'wrench', 'p-susp': 'bookmark', 'p-exit': 'power' };
   const EMO = /^[\s\p{Extended_Pictographic}️‍]+/u;
   function pzDraw() {
     const p = document.querySelector('#screens .panel'), h = p && p.querySelector(':scope > h2');

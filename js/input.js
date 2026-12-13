@@ -196,8 +196,9 @@
     const de = document.documentElement;
     if (!document.fullscreenElement && de.requestFullscreen) {
       de.requestFullscreen({ navigationUI: 'hide' }).then(() => {
-        // Keyboard lock lets Ctrl+W / Esc-tap reach the game instead of the browser
-        if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyT', 'KeyN', 'Tab']).catch(() => {});
+        // Keyboard lock lets Ctrl+W / Esc-tap reach the game instead of the browser. Esc among them: a tap no longer drops fullscreen (the
+        // game's own Esc - back, close, pause - gets it); held down it still does, the browser's own way out (its note at the top says so)
+        if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyT', 'KeyN', 'Tab']).catch(() => {});
       }).catch(() => {});
     }
   };

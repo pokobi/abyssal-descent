@@ -1235,6 +1235,7 @@
         ${cont}
         <button class="btn${rd ? '' : ' primary'}" id="t-enter">⬇️ 入る</button>
         <button class="btn" id="t-settings">⚙️ 設定</button>
+        <button class="btn" id="t-quit">🚪 ゲーム終了</button>
       </div>
       <div class="title-foot">クリックでゲーム開始時にマウスがロックされます</div>
       <div class="title-ver">${UI.version()}</div>
@@ -1244,6 +1245,14 @@
     // the codex, the training and the friends (the bell) are its stations now
     s.querySelector('#t-enter').onclick = () => { G.sfx.init(); G.sfx.ui('select'); if (G.Lobby) G.Lobby.enter(); else G.game.startRun(); };
     s.querySelector('#t-settings').onclick = () => { G.sfx.init(); G.sfx.ui('open'); UI.settings(() => UI.title()); };
+    s.querySelector('#t-quit').onclick = () => { G.sfx.init(); G.sfx.ui('click'); G.game.quitGame(() => UI.title()); };
+  };
+  // the screen left standing when ゲーム終了 cannot close the window (a plain browser tab: game.js GM.quitGame). back: 戻る
+  UI.quitScreen = function (back) {
+    const s = UI.screen(`<div class="panel quit-panel">${G.HallUI ? G.HallUI.title('power', 'ゲーム終了') : '<h2>ゲーム終了</h2>'}
+      <div class="quit-line">記録は保存済み<br>このタブを閉じれば終了</div>
+      <div class="col"><button class="btn" id="q-back" data-esc>↩ 戻る</button></div></div>`, 'dim');
+    s.querySelector('#q-back').onclick = () => back();
   };
   // ---- save slots (three records of a run in progress) ----
   UI.firstUsedSlot = () => { for (let i = 1; i <= G.game.SLOTS; i++) if (G.game.loadRun(i)) return i; return 0; };

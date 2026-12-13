@@ -875,6 +875,8 @@
     up.apply(this, arguments);
     if (!L.active) return;
     const q = document.querySelector('#p-quit'); if (q) { q.textContent = 'タイトルへ'; q.onclick = () => { G.sfx.ui('click'); GM().toTitle(); }; }
+    // ゲーム終了 under it (game.js GM.quitGame: the window closed where it may be, else the closing screen; 戻る comes back here)
+    if (q && !document.querySelector('#p-exit')) { q.insertAdjacentHTML('afterend', '<button class="btn" id="p-exit">🚪 ゲーム終了</button>'); document.querySelector('#p-exit').onclick = () => { G.sfx.ui('click'); GM().quitGame(() => G.ui.pause()); }; }
     const ft = [...document.querySelectorAll('#screens .panel > div')].find((d) => /^エリア /.test(d.textContent)); if (ft) ft.textContent = '降下口';
   }; }
 

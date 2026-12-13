@@ -860,9 +860,11 @@
     const nb = Math.min(tot, Math.ceil(n / R.CYCLE) * R.CYCLE), cr = '👑'.repeat(R.bossCount(nb));
     return `<div class="rt-bar">${segs.map((s) => `<div class="rt-seg${s.cur ? ' cur' : ''}"><span class="rt-name">${G.Run.FIELD_NAME[s.f] || s.f}</span><span class="rt-nodes">${s.nodes.join('')}</span></div>`).join('')}</div><div class="rt-next">${n >= tot ? '最後の守護者が待つ' : nb === n ? `${cr} 守護者の間` : `${cr} 守護者まで あと${nb - n}エリア（エリア${nb}）`}</div>`;
   };
+  // the tag's crown: a gold one in a dark edge of its own, drawn here (the emoji's drawing is dark inside, a blot on the blue and the purple)
+  const AR_CROWN = '<svg class="ar-crown" viewBox="0 0 26 18" aria-hidden="true"><path d="M3.6 15.4 2 5.2l6.4 4.6L13 2.4l4.6 7.4L24 5.2l-1.6 10.2z"/><circle cx="2" cy="4.6" r="1.5"/><circle cx="13" cy="2.2" r="1.6"/><circle cx="24" cy="4.6" r="1.5"/></svg>';
   UI.setArea = function (title, sub) {
     const lk = G.Run.look(); // (the difficulty's tag: its colours, a crown for each guardian at once, its name: runplan.js R.look)
-    UI.el.areaTitle.innerHTML = title + ` <span class="ar-diff${lk.t ? ' x' + lk.t : ''}" style="--dc:${lk.col};--dc2:${lk.col2}">${lk.crowns ? `<span class="ar-cr">${'👑'.repeat(lk.crowns)}</span>` : ''}${lk.label}</span>`;
+    UI.el.areaTitle.innerHTML = title + ` <span class="ar-diff${lk.t ? ' x' + lk.t : ''}" style="--dc:${lk.col};--dc2:${lk.col2}">${lk.crowns ? `<span class="ar-cr">${AR_CROWN.repeat(lk.crowns)}</span>` : ''}${lk.label}</span>`;
     UI.el.areaSub.textContent = sub;
     let rb = document.getElementById('route-bar');
     if (!rb) { rb = document.createElement('div'); rb.id = 'route-bar'; UI.el.areaSub.after(rb); }

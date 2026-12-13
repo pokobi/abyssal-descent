@@ -90,7 +90,7 @@
       // Esc in play: the pause menu. With Esc held by the keyboard lock (fullscreen, input.js I.fullscreen) the browser no longer lets the
       // pointer go at the tap, so the game does it here; out of fullscreen the browser lets it go first and onLock pauses (state paused by then).
       // A screen over the play that keeps its own Esc (the bag, the chat's box) has had it already
-      if (e.code === 'Escape' && !e.repeat && !e.defaultPrevented && GM.state === 'playing' && I.locked && !(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) && !(G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen())) { e.preventDefault(); pause(); }
+      if (e.code === 'Escape' && !e.repeat && GM.state === 'playing' && I.locked && !(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) && !(G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen())) { e.preventDefault(); pause(); return; } // (return: the same Esc would press 再開 below)
       // Esc on a menu that can simply be left (a choice / shop / event panel, or the pause menu) goes back to the game
       // (a boon pick is a forced choice and stays as it is; the key-binding screen keeps Esc for cancelling a key capture)
       if (e.code === 'Escape' && !e.repeat && GM.state !== 'playing' && GM.state !== 'resuming' && GM.state !== 'buff' && !document.querySelector('#screens .kc-btn.wait')) {

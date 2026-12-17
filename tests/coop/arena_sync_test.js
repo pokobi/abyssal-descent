@@ -69,6 +69,9 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     const alike = async (pg, what, tol) => { const a = await rd(h), b = await rd(pg), d = Math.max(...a.b.map((x, i) => Math.abs(x.hp / x.max - b.b[i].hp / b.b[i].max))); check(d <= (tol || 0.06) && a.b.every((x, i) => x.al === b.b[i].al), `${what}: the beacons as the host has them (off by ${(d * 100).toFixed(1)}%)`); };
     const count = (rc, k, t) => rc[k].filter((x) => x.includes(t)).length;
 
+    // a foe's share of coins and things: the same on every page
+    const pay = async (pgs, what) => { const v = []; for (const pg of pgs) v.push(+(await pg.eval('G.game.yieldK'))); check(v[0] > 0 && v.every((x) => Math.abs(x - v[0]) < 0.001), `${what}: a foe pays the same on every page (${v.map((x) => x.toFixed(3)).join(' / ')})`); };
+
     // ================= defense =================
     await go(10, 'defense', [h, g]);
     await pin(h, -1); await pin(g, -1);
@@ -78,7 +81,8 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
       const where = (r) => JSON.stringify(r.b.map((x) => [x.x, x.y, x.z, x.max]));
       check(a.b.length === 3 && where(a) === where(b), `the same beacons in the same places, as strong (${where(b)} / ${where(a)})`);
       check(count(a.rc, 'banner', '守り抜け') === 1 && count(b.rc, 'banner', '守り抜け') === 1, `its start told once on each page (${count(a.rc, 'banner', '守り抜け')} / ${count(b.rc, 'banner', '守り抜け')})`);
-      check(!!b.hud && !!a.hud, `the clock on both screens (${b.hud} / ${a.hud})`); }
+      check(!!b.hud && !!a.hud, `the clock on both screens (${b.hud} / ${a.hud})`);
+      await pay([h, g], 'defense'); }
     await clock(g, 'defense');
     // ---- struck at ----
     const n0 = await foes(0, 4); await sleep(600);
@@ -157,7 +161,8 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     await h.until('G.game.objective.wait <= 0', 20000); await sleep(1500);
     { const r = []; for (const pg of pgs) r.push(await rd(pg)); const [a, b, c] = r;
       check(a.goal > 0 && a.goal === b.goal && a.goal === c.goal && a.goal2 === b.goal2 && a.goal2 === c.goal2, `feast: the same goal on every page (${a.goal}/${a.goal2}, ${b.goal}/${b.goal2}, ${c.goal}/${c.goal2})`);
-      check(r.every((x) => count(x.rc, 'banner', 'で加護 —') === 1), `its start told once on each (${r.map((x) => count(x.rc, 'banner', 'で加護 —'))})`); }
+      check(r.every((x) => count(x.rc, 'banner', 'で加護 —') === 1), `its start told once on each (${r.map((x) => count(x.rc, 'banner', 'で加護 —'))})`);
+      await pay([h, g, t3], 'feast'); }
     await h.eval('G.game.objective.left = 15; 1'); await sleep(900); await clock(g, 'feast'); await h.eval('G.game.objective.left = 15; 1'); await sleep(900); await clock(t3, 'feast, the newcomer');
     await h.eval('G.game.objective.left = 15; 1');
     await h.until("G.enemies.list.some((e) => e.alive && !e.custom && e._nid)", 15000).catch(() => {}); await sleep(600);

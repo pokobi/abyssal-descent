@@ -2845,6 +2845,29 @@
     A.visible = true;
     for (const m of A.children) m.material.opacity = (0.07 + 0.16 * Math.min(1, flash)) * m.userData.o * k;
   }
+  // a figure shut in ice (凍結): a rime over every part of it and what it holds (the foes' own, vfx.js rimeMat) and a rough lump of clear
+  // ice round the whole of it. Your own body in third person and a team-mate's (coop/body.js)
+  let lumpGeo = null;
+  function iceLump() {
+    if (lumpGeo) return lumpGeo;
+    const g = new THREE.IcosahedronGeometry(1, 2), pa = g.attributes.position;
+    for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453, k = 0.86 + 0.22 * (h - Math.floor(h)); pa.setXYZ(i, x * k, y * k, z * k); }
+    g.computeVertexNormals(); g.userData.shared = true;
+    return (lumpGeo = g);
+  }
+  AV.ice = function (root, on) {
+    if (!root) return;
+    const was = root.userData.ice;
+    if (on === !!was) return;
+    if (!on) { for (const hm of was) if (hm.parent) hm.parent.remove(hm); root.userData.ice = null; return; }
+    const mat = G.vfx && G.vfx.rimeMat, out = root.userData.ice = [];
+    if (!mat) return;
+    const list = [];
+    root.traverse((o) => { if (o.isMesh && o.geometry && !o.userData.rime && !(o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending))) list.push(o); });
+    for (const o of list) { const hm = new THREE.Mesh(o.geometry, mat); hm.userData.rime = true; hm.raycast = () => {}; hm.scale.setScalar(1.05); hm.castShadow = false; o.add(hm); out.push(hm); }
+    const lump = new THREE.Mesh(iceLump(), mat); lump.userData.rime = true; lump.raycast = () => {}; lump.castShadow = false;
+    lump.scale.set(0.62, 1.12, 0.62); lump.position.y = 0.98; root.add(lump); out.push(lump);
+  };
   // where the camera goes for a guard (player.js): over the shoulder, nearer than for the grapple - up from the head first (a low roof
   // keeps it down), then back and out to the side from there (a wall stops it short), a foe in the way brought nearer than that (never
   // nearer than 1.1 m for it: in a crowd the view stays), and nothing closer to the lens than 0.2 m above, below or to a side. head and

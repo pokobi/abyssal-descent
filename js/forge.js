@@ -382,7 +382,7 @@ html.m .fg-lk { min-height: 42px; padding: 4px 12px 4px 8px; }
   html.m .fg-panel .fg-work { padding: 6px 8px; gap: 5px; justify-content: flex-start; }
   html.m .fg-panel .fg-work > * { flex: none; }
   html.m .fg-panel .fg-hd { padding: 3px 6px; } html.m .fg-panel .fg-hic { width: 34px; height: 34px; } html.m .fg-panel .fg-lk { min-height: 38px; }
-  html.m .fg-panel .fg-cand, html.m .fg-panel .fg-slot, html.m .fg-panel .fg-slot.fg-main { min-height: 38px; padding: 4px 10px; }
+  html.m .fg-panel .fg-cand, html.m .fg-panel .fg-slot, html.m .fg-panel .fg-slot.fg-main { min-height: 50px; padding: 4px 10px; }
   html.m .fg-panel #fg-roll, html.m .fg-panel #fg-fix1 { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 0 0 6px #0b0a08; }
   html.m .fg-panel #fg-roll:disabled, html.m .fg-panel #fg-fix1:disabled { opacity: 1; filter: brightness(0.5) saturate(0.5); }
 }

@@ -1944,6 +1944,7 @@
     if (vis(bb)) top0 = Math.max(top0, bTop + lcH.get(bb) * zz(bb) + (m ? 10 : 20));
     // (the survival clock, survclock.js, is kept hidden between its fights: only while it is up)
     for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud', 'surv-clock']) { const t = document.getElementById(id); if (t && (id !== 'surv-clock' || t.classList.contains('on'))) { lcWatch(t); if ((lcH.get(t) || 0) > 0) top0 = Math.max(top0, (m ? 64 : 86) + lcH.get(t) + 10); } }
+    { const t = document.getElementById('a2-hud'); if (t && t.classList.contains('on')) { lcWatch(t); const z = zz(t); if ((lcH.get(t) || 0) > 0) top0 = Math.max(top0, ((m ? 0 : 50) + lcH.get(t)) * z + 14); } } // (防衛 / 狂宴: arena2.js)
     // the great card
     const aa = document.getElementById('anom-alert');
     if (lcAA && lcAA !== aa) { if (lcRO) lcRO.unobserve(lcAA); lcAA._lcRO = false; lcAA = null; }

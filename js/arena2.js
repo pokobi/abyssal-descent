@@ -135,6 +135,11 @@
     uniforms: { col: { value: new THREE.Color(0xffa040) }, k: { value: 0 } },
     vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
     fragmentShader: 'uniform vec3 col; uniform float k; varying vec3 vN; varying vec3 vV; void main(){ float r = 1. - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(col * k * (0.16 + 1.1 * r * r), 1.); }' });
+  // the shaft of light: soft toward its sides, out of nothing over the flame and into nothing above
+  const beamMat = () => new THREE.ShaderMaterial({ name: 'beacon-beam', transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { col: { value: new THREE.Color(0xff5028) }, k: { value: 0 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vH; void main(){ vH = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform vec3 col; uniform float k; varying vec3 vN; varying vec3 vV; varying float vH; void main(){ float c = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(col * k * c * c * c * smoothstep(0., 0.12, vH) * (1. - smoothstep(0.35, 1., vH)), 1.); }' });
   const COL_OK = new THREE.Color(0xff9a38), COL_HIT = new THREE.Color(0xffd090), COL_LOW = new THREE.Color(0xff3018);
   let coalMat0 = null;
   function build(w, c, i) {
@@ -158,8 +163,7 @@
     const ring = new THREE.Mesh(new THREE.RingGeometry(DEF.REACH - 0.07, DEF.REACH, 48), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g0.add(ring);
     const shine = shineMat(), solid = []; g.traverse((o) => { if (o.isMesh) solid.push(o); });
     for (const o of solid) { const h = new THREE.Mesh(o.geometry, shine); h.renderOrder = 7; h.raycast = () => {}; h.frustumCulled = false; o.add(h); }
-    const beamM = new THREE.MeshBasicMaterial({ color: 0xff5028, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false });
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.6, 30, 12, 1, true), beamM); beam.position.y = 17; beam.renderOrder = 6; beam.raycast = () => {}; beam.visible = false; g0.add(beam);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.75, 30, 20, 1, true), beamMat()); beam.position.y = 17; beam.renderOrder = 6; beam.raycast = () => {}; beam.visible = false; g0.add(beam);
     w.group.add(g0);
     const col = w.addCollider(c.x - HALF, c.y, c.z - HALF, c.x + HALF, c.y + 1.2 * S, c.z + HALF, { surf: 'stone' });
     // its fire: a light whose flame the world draws (game.js updateWorldFx: flame tongues, its crackle)
@@ -218,12 +222,12 @@
     const hot = t - b.hitT < 1.5, low = k < DEF.LOW;
     b.hotK = U.damp(b.hotK, hot ? 1 : 0, hot ? 14 : 3, dt);
     // (close to it the flame itself tells: the highlight thins out from 14 m to 5 m, less so while it needs you)
-    const d = Math.hypot(P.pos.x - b.x, P.pos.z - b.z), far = U.clamp((d - 5) / 9, low || hot ? 0.6 : 0.3, 1);
+    const d = Math.hypot(P.pos.x - b.x, P.pos.z - b.z), near = U.clamp((d - 5) / 9, 0, 1), far = U.lerp(low || hot ? 0.3 : 0.1, 1, near);
     const beat = Math.pow(0.5 + 0.5 * Math.sin(t * (low ? (hot ? 17 : 8) : hot ? 11 : 2.2) + b.ph), 2);
     U1.col.value.copy(low ? COL_LOW : COL_OK); if (!low) U1.col.value.lerp(COL_HIT, b.hotK * beat);
     U1.k.value = far * (low ? 1.3 + 0.9 * beat + b.hotK * (0.5 + 1.1 * beat) : 0.6 + 0.12 * beat + b.hotK * (0.35 + 0.9 * beat));
     const bo = (low ? 0.2 + 0.12 * beat : 0) + b.hotK * (low ? 0.2 : 0.14) * (0.4 + 0.6 * beat);
-    b.beam.visible = bo > 0.005; b.beam.material.opacity = bo; b.beam.material.color.setHex(low ? 0xff3018 : 0xffa850);
+    b.beam.visible = bo > 0.005; b.beam.material.uniforms.k.value = bo * U.lerp(0.8, 2.2, near); b.beam.material.uniforms.col.value.setHex(low ? 0xff3018 : 0xffa850);
     // (heard wherever you are: one bar for the area, the worst off beats it - a single stroke, or two in haste)
     if (hot && st && st.O.wait <= 0 && t >= b.bellT && t >= (st.bellT || 0)) { b.bellT = t + (low ? 1.1 : 2.4); st.bellT = t + 0.45; if (G.sfx.beacon) G.sfx.beacon(low ? 1 : 0); }
   }
@@ -426,10 +430,13 @@
   }
 
   // ---------------- mending ----------------
+  const aimP = new THREE.Vector3();
   // (game.js updateInteraction): a beacon standing and not whole, looked at from within REACH m
   A2.consider = function (consider) {
     if (!st || st.kind !== 'defense' || st.O.done || GM.areaCleared || P.dead) return;
-    for (const b of st.beacons) if (b.alive && b.hp < b.max - 0.5) consider(b.fp, 1.0, { type: 'beacon', b, prompt: A2.prompt }, 4.8);
+    // (looked at anywhere from its foot to its fire: the point of it at the height you look at)
+    const ey = G.camera.position.y, s = Math.tan(U.clamp(P.pitch, -1.3, 1.3));
+    for (const b of st.beacons) if (b.alive && b.hp < b.max - 0.5) consider(aimP.set(b.x, U.clamp(ey + s * Math.hypot(P.pos.x - b.x, P.pos.z - b.z), b.y + 0.3, b.fp.y + 0.3), b.z), 1.0, { type: 'beacon', b, prompt: A2.prompt }, 4.8);
   };
   A2.prompt = function (best, I2) {
     const b = best.b, k = b.hp / b.max, pct = Math.floor(k * 100), dh = Math.hypot(P.pos.x - b.x, P.pos.z - b.z);
@@ -471,17 +478,19 @@
   }
 
   // ---------------- told by the one who runs it ----------------
-  // the state as it stands (for the others), and taken in: l the clock, k the kills, h each beacon's strength, w the wait, g the goal
+  // the state as it stands (for the others), and taken in: l the clock, k the kills, h each beacon's strength, w the wait, g the goal,
+  // y a foe's share of coins and things (worked out for how many play: a guest's page counted for one)
   A2.state = function () {
     if (!st || st.O !== GM.objective || GM.area !== st.n) return null;
     const O = st.O;
-    return { t: 'sg', a: GM.area, k: st.kind, l: Math.round(O.left * 10) / 10, kl: O.kills, w: O.wait > 0 ? 1 : 0, g: O.goal || 0, h: st.beacons.map((b) => (b.alive ? Math.max(1, Math.round(b.hp)) : 0)), x: st.beacons.length ? Math.round(st.beacons[0].max) : 0 };
+    return { t: 'sg', a: GM.area, k: st.kind, l: Math.round(O.left * 10) / 10, kl: O.kills, w: O.wait > 0 ? 1 : 0, g: O.goal || 0, y: r2(GM.yieldK * 100) / 100, h: st.beacons.map((b) => (b.alive ? Math.max(1, Math.round(b.hp)) : 0)), x: st.beacons.length ? Math.round(st.beacons[0].max) : 0 };
   };
   A2.take = function (m) {
     if (!st || st.O !== GM.objective || m.a !== GM.area || m.k !== st.kind) return;
     const O = st.O;
     if (Math.abs(O.left - m.l) > 0.4 || m.l > O.left) O.left = m.l;
     O.kills = m.kl | 0;
+    if (m.y > 0) GM.yieldK = m.y;
     if (!m.w && O.wait > 0) { O.wait = 0; if (st.kind === 'feast' ? !(m.kl > 2) : m.l > DEF.T - 6) startCue(); } // (not for one who comes in halfway)
     if (m.g && m.g !== O.goal) { O.goal = m.g; O.goal2 = Math.ceil(O.goal * FEAST.GOAL2); }
     (m.h || []).forEach((h, i) => {
@@ -568,7 +577,7 @@
       st.beacons.forEach((b, i) => {
         let m = marks.children[i];
         if (!m) { m = document.createElement('div'); m.className = 'a2m'; m.innerHTML = '<span class="a2m-i">🏮</span><b></b><span class="a2m-g"><span class="a2m-f"></span></span>'; marks.appendChild(m); m._b = m.querySelector('b'); m._f = m.querySelector('.a2m-f'); }
-        if (!b.alive || !cam) { sStyle(m, 'display', 'none'); return; }
+        if (!b.alive || !cam || Math.hypot(P.pos.x - b.x, P.pos.z - b.z) < 8 && Math.abs(P.pos.y - b.y) < 4) { sStyle(m, 'display', 'none'); return; } // (beside it, it is seen; its mark came over the clock)
         v.set(b.x, b.y + 3.6, b.z).project(cam);
         let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
         const behind = v.z > 1;

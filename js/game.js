@@ -1220,7 +1220,7 @@
       if (kind === 'cursed') GM.areaMods = { hp: 1.75 * G.Run.hpMul(n), dmg: 1.45 * G.Run.dmgMul(n), cursed: true };
       if (G.Arena2 && G.Arena2.KINDS.includes(kind)) G.Arena2.setup(n, kind); else GM.setupObjective(n, kind); // (防衛 / 狂宴: arena2.js)
       if (kind === 'vault') G.Areas.setupVault();
-      G.ui.banner(`AREA ${n}`, `${T.icon} ${T.name} — ${GM.objective.title}`);
+      G.ui.banner(`AREA ${n}`, `${T.icon} ${T.name}${GM.objective.title === T.name ? '' : ` — ${GM.objective.title}`}`);
     }
     GM.applyMood(kind);
     G.Depth.startArea(n, kind);

@@ -60,11 +60,14 @@
       ev.opts = function () { return o0.apply(this, arguments).map((o) => (o && o.run ? Object.assign({}, o, { run: () => eventRun(o) }) : o)); };
       try { return runEv.call(G.Areas, it); } finally { ev.opts = o0; }
     };
-    function eventRun(o) {
+    const eventRun = (o) => asked(() => o.run());
+    // (what a draw at the casino brings comes once its reels or its coin have stopped, after the choice itself: rooms2.js R2.play)
+    if (G.Rooms2 && G.Rooms2.play) { const pl0 = G.Rooms2.play; G.Rooms2.play = function (o, done) { return pl0.call(G.Rooms2, o, done && (() => asked(done))); }; }
+    function asked(run) {
       const sp = GM.spawnEnemy, want = [];
       GM.spawnEnemy = (q) => { want.push(Object.assign(K.plain(q || {}), q && q.def ? { d: q.def.id } : {})); return null; };
       let r;
-      try { r = o.run(); } finally { GM.spawnEnemy = sp; }
+      try { r = run(); } finally { GM.spawnEnemy = sp; }
       const amb = !!GM.ambushReward; GM.ambushReward = false; // (the host keeps the ambush: its chest comes once the foes it brought are down)
       if (want.length || amb) K.send({ t: 'evw', sp: want, amb: amb ? 1 : 0, ar: GM.area });
       return r;

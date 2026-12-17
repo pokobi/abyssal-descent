@@ -3,7 +3,7 @@
 // until the area is cleared. All the while every foe is watched: never standing (or flying) where you cannot reach (E.walkOk / E.airOk),
 // and one that has not moved for a long while far from you is noted (with where it is). No foe jumps more than a few metres in a moment.
 // When no foe has been hurt for 20 s the bot is set down near the nearest one left, in sight of it (walking to its 💀 mark, as you would).
-//   node tests/clear_test.js            (CLEAR_SECS: the longest an area may take, 150 by default)
+//   node tests/clear_test.js            (CLEAR_SECS: the longest an area may take, 150 by default; CLEAR_TRACE=1: you and the foes left every 5 s)
 const path = require('path'), fs = require('fs');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -62,15 +62,20 @@ const LIMIT = +(process.env.CLEAR_SECS || 150);
     const fields = JSON.parse(await p.eval('JSON.stringify(G.Run.TIERS.flat().filter((f) => G.Run.isField(f)))')).filter((f) => !process.env.CLEAR_FIELDS || process.env.CLEAR_FIELDS.split(',').includes(f));
     const times = [], marks = [];
     for (const f of fields) {
-      await p.eval(`(() => { const GM = G.game; G.Run.field = () => '${f}'; GM.seed = ${(f.length * 4099 + f.charCodeAt(0)) % 100000}; GM.area = 7; GM.transitioning = false; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1 }; GM.enterArea(8, 'combat'); return 1; })()`);
+      // (the bot may have gone into a gate as its last turn ended: that way over first)
+      await sleep(900); await p.until('!G.game.transitioning', 60000).catch(() => {});
+      await p.eval(`(() => { const GM = G.game; G.Run.field = () => '${f}'; GM.seed = ${(f.length * 4099 + f.charCodeAt(0)) % 100000}; GM.area = 7; GM.transitioning = false; GM.rewardPending = null; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1 }; GM.enterArea(8, 'combat'); return 1; })()`);
       await p.until(`G.world && G.world.field === '${f}' && G.game.state === 'playing' && !G.game.transitioning`, 40000).catch(() => {});
       await sleep(800);
+      // (the boon of the area before, not taken yet, would count as this one's clear)
+      await p.eval('G.game.rewardPending = null; 1'); check(!(await p.eval('!!G.game.areaCleared')), f + ': begun with its foes to come');
       const t0 = await p.eval('G.game.time');
       let cleared = false;
-      for (let k = 0; k < LIMIT / 5 + 2; k++) {
+      for (let k = 0, w0 = Date.now(); Date.now() - w0 < 240000; k++) { // (short turns of the bot: how much game time one brings is the machine's speed)
         await p.eval("(() => { const GM = G.game; GM.dev = { god: true, speed: 1 }; if (GM.state !== 'playing' && GM.state !== 'buff' && GM.state !== 'modal') { G.ui.clearScreen(); GM.state = 'playing'; } return 1; })()");
-        await p.eval('window.__bot(5000).then(String)');
+        await p.eval('window.__bot(300).then(String)');
         const st = JSON.parse(await p.eval(`JSON.stringify({ c: !!(G.game.areaCleared || G.game.rewardPending), a: G.game.area, t: G.game.time, quiet: G.game.time - Math.max(window.__W.hurt || 0, ${t0}) })`));
+        if (process.env.CLEAR_TRACE) console.log('        ' + (st.t - t0).toFixed(0) + ' s ' + (await p.eval("(() => { const P = G.player, W = G.weapons, o = G.game.objective || {}; return 'you ' + [P.pos.x, P.pos.y, P.pos.z].map((v) => v.toFixed(0)) + ' ' + (P.meleeMode ? 'melee' : P.weapon && P.weapon.def ? P.weapon.def.name + ' ' + P.weapon.mag : '') + ' wave ' + (o.wave || 0) + '/' + ((o.waves || []).length) + ' | ' + G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally).map((e) => e.def.name + ' ' + Math.round(e.hp) + '/' + Math.round(e.maxHp) + ' @' + [e.pos.x, e.pos.y, e.pos.z].map((v) => v.toFixed(0)) + (e.hasLOS ? ' los' : '')).join(' | '); })()")));
         if (st.c || st.a !== 8) { cleared = true; break; }
         if (st.t - t0 > LIMIT) break;
         if (st.quiet > 20) { const who = await p.eval('window.__toMark()'); if (who) marks.push(f + ': ' + who); await p.eval('window.__W.hurt = G.game.time; 1'); }

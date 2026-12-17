@@ -395,7 +395,7 @@
   PS.frostState = () => FR;
   if (G.Elem) G.Elem.onFrostTap = () => PS.frostTap();
   // (the hands and the gun while frozen: a cold white on them, frost motes off the hand)
-  const FROZEN = { rgb: [0.78, 0.85, 0.9], col: '200,214,224', glow: 0.32, mote: [0.85, 0.9, 0.94] };
+  const FROZEN = { rgb: [0.78, 0.85, 0.9], col: '200,214,224', glow: 0.32, mote: [0.85, 0.9, 0.94], body: 0.06 };
   PS.update = function (dt) {
     const P = G.player; if (!P || !P.st) return;
     ensureDom();
@@ -509,6 +509,7 @@
     if (frozen) tintViewmodel('frozen', t, dt, FROZEN); else tintViewmodel(invOn ? lookId : top || lookId, t, dt, invOn || !top ? look : null);
     const AV = G.avatar;
     // (body: how much of it the figure itself takes - a look that is steel or iron, not a light, keeps it to a faint sheen)
+    if (AV && AV.root && AV.ice) AV.ice(AV.root, frozen); // (your own body in third person: shut in ice as a team-mate's is)
     if (AV && AV.mats) for (const m of AV.mats) { if (!m.emissive) continue; if (vis) { const k = (invOn ? 0.6 + Math.sin(t * 10) * 0.2 : top ? 0.35 : 0.45 + guardT * 0.4) * (vis.body != null ? vis.body : 1); m.emissive.setRGB(vis.rgb[0] * k, vis.rgb[1] * k, vis.rgb[2] * k); } else m.emissive.setRGB(0, 0, 0); }
     // motes rising from the hands / body while a buff look is active
     if (look && !P.dead && Math.random() < dt * (invOn ? 40 : look.ult || look.shield ? 18 : 9)) {

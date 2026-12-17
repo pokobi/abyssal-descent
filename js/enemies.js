@@ -1252,6 +1252,8 @@
         this.spotT = 0;
         return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: true, isPlayer: true, sheltered: true };
       }
+      // a beacon of a defense it goes for (arena2.js A2.aim: the nearest standing, unless you shot it a moment ago or stand at its side)
+      { const ab = E.aimAt ? E.aimAt(this) : null; if (ab) return ab; }
       // given away (E.heardShot: shots from one place, again and again): it goes for you for a few seconds, invisible or not, decoy or not
       if (this.spotT > 0 && !P.dead) return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true, spotted: true };
       const d = C.getDecoy();

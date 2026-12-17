@@ -11,17 +11,17 @@
   AR.TYPES = {
     combat: { name: '戦闘', icon: '⚔️', hint: '敵の群れ・報酬は加護', color: '#d0703a', w: 5, min: 1 },
     elite: { name: '精鋭狩り', icon: '👑', hint: '強力な精鋭・報酬は上位の加護', color: '#e0b040', w: 2.2, min: 2 },
-    trial: { name: '射的の試練', icon: '🎯', hint: '制限時間内に的を撃つ・スコアで報酬', color: '#5ab0e0', w: 1.4, min: 2 },
+    trial: { name: '射的の試練', icon: '🎯', hint: '制限時間内に的を撃つ・スコアで報酬', color: '#5ab0e0', w: 1.4, min: 2, off: true },
     event: { name: '遭遇', icon: '❓', hint: '誰かが待つ・危険もある', color: '#a880e0', w: 1.6, min: 2 },
     shop: { name: 'ショップ', icon: '🛒', hint: '武器・スキル・アイテムを購入', color: '#7acb6a', w: 0.9, min: 2 },
-    vault: { name: '宝物庫', icon: '💰', hint: '大量の宝箱・ミミックに注意', color: '#f0c040', w: 1.0, min: 3 },
+    vault: { name: '宝物庫', icon: '💰', hint: '大量の宝箱・ミミックに注意', color: '#f0c040', w: 1.0, min: 3, off: true },
     shrine: { name: '祈りの祠', icon: '⛩️', hint: '全回復・呪いを解く＋強化を1つ', color: '#60d0c0', w: 1.2, min: 3 },
     forge: { name: '防具工房', icon: '⚒️', hint: 'リロール・修理・初回リロール無料', color: '#e08040', w: 2.0, min: 3 },
     alchemy: { name: '練成所', icon: '⚗️', hint: '防具・アイテムを掛け合わせて練成', color: '#58d898', w: 0.85, min: 3 },
     cursed: { name: '呪いの闘技場', icon: '☠️', hint: '強化された敵・報酬は加護×2', color: '#d0405a', w: 0.8, min: 4 },
     boss: { name: '守護者の間', icon: '👿', hint: '守護者が待ち構える', color: '#ff5030', w: 0, min: 5 },
   };
-  AR.ARENA = ['combat', 'elite', 'cursed', 'vault', 'trial'];
+  AR.ARENA = ['combat', 'elite', 'cursed', 'vault', 'trial', 'defense', 'feast']; // (射的の試練 and 宝物庫 kept but off the gates; 防衛 and 狂宴: arena2.js)
   AR.ROOMS = ['event', 'shrine', 'forge', 'alchemy', 'casino', 'bank', 'auction', 'merc', 'offering'];
 
   AR.rollGates = function (nextArea) {

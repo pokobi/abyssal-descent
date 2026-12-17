@@ -74,7 +74,7 @@
   ENEMIES.push({
     id: 'mimic_trap', plan: 'mimic', variant: 'normal', name: '人喰いミミック', icon: '📦', vicon: '', hp: 260, dmg: 18, speed: 7, size: 1.15, attack: 'bounce', range: 5, cd: 1.6, ai: 'melee', h: 1.1,
     flyer: false, hover: false, big: false, elem: null, shield: 0.2, minArea: 3, sound: 'chitter', pitch: 0.9, color: '#5a3a20', eye: '#ff4020',
-    desc: '宝物庫の宝箱に化けた凶暴なミミック。開けた者に襲いかかり、跳躍して押し潰そうとする。', rarity: 'epic', special: true,
+    desc: '宝箱に化けた凶暴なミミック。開けた者に襲いかかり、跳躍して押し潰そうとする。', rarity: 'epic', special: true,
   });
   G.ENEMY_PLANS = PLANS;
   G.ENEMY_VARIANTS = VARIANTS;

@@ -442,7 +442,7 @@
 
   // ---------------- the first area: hints for the fight ----------------
   const AT = (id) => (G.Areas && G.Areas.TYPES && G.Areas.TYPES[id]) || null;
-  const ARENA = ['combat', 'elite', 'cursed', 'vault', 'trial'];
+  const ARENA = ['combat', 'elite', 'cursed', 'vault', 'trial', 'defense', 'feast'];
   const near = (p, r) => Math.hypot(P().pos.x - p.x, P().pos.z - p.z) < r;
   const foesNear = (r) => G.enemies.list.filter((e) => e.alive && !e.isTarget && !e.lobbyDummy && e.pos && near(e.pos, r));
   const areaT = () => GM().time - (GM().areaStartT || 0);
@@ -594,8 +594,8 @@
     room('alchemy', () => '<b>練成所</b>　防具やアイテムを掛け合わせて別のアイテムにする'),
     room('shrine', () => '<b>祈りの祠</b>　HP全回復・防具の修理・呪いの解除・強化から1つ選択'),
     room('event', () => '<b>遭遇</b>　話しかけて行動を選択　危険もある'),
-    room('trial', () => '<b>射的の試練</b>　時間内に的を撃つ　高得点ほど報酬が多い'),
-    room('vault', () => '<b>宝物庫</b>　宝箱が多い　ミミックに注意'),
+    room('defense', () => `<b>防衛</b>　灯火を時間まで守る　${K('interact')} 長押しで修理　残った灯火の数だけ加護`),
+    room('feast', () => '<b>狂宴</b>　倒すと時間が延びる　目標の撃破数で加護　その1.6倍で加護がもう1つ'),
     room('elite', () => '<b>精鋭狩り</b>　強敵が出る　報酬の加護が良い'),
     room('cursed', () => '<b>呪いの闘技場</b>　敵が強い　加護を2つ選択'),
     { id: 'room_other', when: () => { const s = GM().stage, T = AT(s); return GM().area > 0 && areaT() > 1.2 && !!T && !ARENA.includes(s) && !['shop', 'forge', 'alchemy', 'shrine', 'event', 'boss'].includes(s) && !SAVE().seen['k_' + s] && (SAVE().seen['k_' + s] = 1); },

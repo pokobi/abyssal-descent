@@ -1400,7 +1400,7 @@
       }
     }
     // firing
-    const busy = W.switchT > 0 || w.reloading || anim.melee > 0 || anim.throwT > 0 || P.mantle || P.pileState || G.ItemAnim.busy() || G.GrenHold.active() || G.abilities.wheelOpen();
+    const busy = W.switchT > 0 || w.reloading || anim.melee > 0 || anim.throwT > 0 || P.mantle || P.pileState || G.ItemAnim.busy() || G.GrenHold.active() || G.abilities.wheelOpen() || !!(G.Arena2 && G.Arena2.mending()); // (mending a beacon: arena2.js)
     const trig = I.mouse[0], press = I.mpressed[0];
     if (press) W.trigBuf = 0.12; else W.trigBuf = Math.max(0, (W.trigBuf || 0) - dt);
     // The wait between shots. A shot that falls due inside a frame goes off in it, and the part of the frame after that moment counts

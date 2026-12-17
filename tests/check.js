@@ -181,6 +181,7 @@ const MAP = [
   [/^js\/(areas|rooms2|midsave)\.js$/, ['solo_smoke', 'room', 'give']],
   [/^js\/(rooms3|areas|castanim)\.js$|^tests\/dojo_test\.js$/, ['dojo', 'room']], // (the training hall: its stele raises a skill for coins, the gates' weights and the kinds not seen for a while)
   [/^js\/(areas|inventory|invui|ui|data_items|rooms3|midsave|itemanim|icons)\.js$|^js\/game\.js$|^tests\/clean_test\.js$/, ['clean']], // (no forging of weapons left anywhere, an old save's hammer and forge levels; the stele's screen; skillUp's icon)
+  [/^js\/arena2\.js$|^js\/coop\/arena2\.js$/, ['solo_smoke', 'playtest', 'arsenal']], // (防衛 and 狂宴: the beacons, the foes coming in, the clock; on a guest's screen; their gates)
   [/^js\/arsenal\.js$|^tests\/arsenal_test\.js$/, ['arsenal', 'room', 'geom_rooms']], // (the armoury: three plinths, one weapon taken, the rest go down; its gate)
   [/^js\/(armorlook|avatar|warmup|classes|data_armor|weapons)\.js$|^js\/coop\/(core|body|lobby)\.js$|^tests\/armorlook_test\.js$/, ['armorlook']], // (the armour worn shows: each piece on its bones, the rarity's coat, broken, the eyes clear, the others' copy, the arms in first person)
   [/^js\/(world|enemies|element|fields|skyvary|weather|fieldgen_t4)\.js$/, ['hazard']], // (the void's edge, bodies by it, the elements of the ground and the weather)

@@ -1182,6 +1182,7 @@
     if (G.Haul) G.Haul.newArea();
     GM.objective = null; GM.waves = null; GM.shop = null; GM.clearMarkers(); GM.clearSweep = false; { const fmk = document.getElementById('free-markers'); if (fmk) fmk.innerHTML = ''; } GM.mimic = null; GM.mimicT = -1; GM.ambushReward = false;
     GM.areaMods = { hp: G.Run.hpMul(n), dmg: G.Run.dmgMul(n) };
+    GM.yieldK = 1; // (the share of a foe's coins and things: below 1 where a fight brings many more foes - arena2.js A2.yieldOf)
     GM.arng = new G.RNG(seed ^ 0x51ed);
     G.ui.showHud(true);
     const B = w.mats.biome;
@@ -1217,7 +1218,7 @@
       G.ui.banner(T.name, '— 浮遊する的を撃ち抜け —');
     } else {
       if (kind === 'cursed') GM.areaMods = { hp: 1.75 * G.Run.hpMul(n), dmg: 1.45 * G.Run.dmgMul(n), cursed: true };
-      GM.setupObjective(n, kind);
+      if (G.Arena2 && G.Arena2.KINDS.includes(kind)) G.Arena2.setup(n, kind); else GM.setupObjective(n, kind); // (防衛 / 狂宴: arena2.js)
       if (kind === 'vault') G.Areas.setupVault();
       G.ui.banner(`AREA ${n}`, `${T.icon} ${T.name} — ${GM.objective.title}`);
     }
@@ -1501,6 +1502,7 @@
       return;
     }
     if (!O || GM.areaCleared) return;
+    if (O.onKill) O.onKill(e); // (arena2.js: the clock and the count)
     if (O.kind === 'exterminate' && e.waveFoe) O.killed++;
     if (e.waveNo && e.waveNo === O.wave) O.waveKilled = (O.waveKilled || 0) + 1;
     if (O.kind === 'hunt' && e.marked) O.markKilled++;
@@ -1587,6 +1589,7 @@
   function updateObjective(dt) {
     sweepCleared();
     const O = GM.objective;
+    if (O && O.tick) return O.tick(dt); // (a fight that runs itself: arena2.js)
     if (O && O.tutorial) return G.Tutorial.update(dt); // (an objective run from elsewhere: its update is put in G.Tutorial - guide.js)
     if (!O || GM.areaCleared || !WAVE_STAGES.has(GM.stage)) return;
     const n = GM.area;
@@ -1740,7 +1743,7 @@
       G.combat.coins(Math.round(G.Run.income(base)), null, 'エリアクリア');
     }
     const par = 45 + (O && O.total ? O.total * 3 : 40);
-    if (pay && !bossKill && stage !== 'trial' && t < par) { const b = Math.round(G.Run.income((60 + n * 8) * (P.has('e_speedrun') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '速攻'); G.ui.feed(`⏱ 速攻ボーナス +${b}`, 'big'); }, 500); }
+    if (pay && !bossKill && stage !== 'trial' && t < par && !(O && O.noRush)) { const b = Math.round(G.Run.income((60 + n * 8) * (P.has('e_speedrun') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '速攻'); G.ui.feed(`⏱ 速攻ボーナス +${b}`, 'big'); }, 500); }
     const flawless = GM.areaDamage <= 0;
     if (pay && flawless && stage !== 'trial') { const b = Math.round(G.Run.income((80 + n * 10) * (P.has('e_flawless') ? 2 : 1))); setTimeout(() => { G.combat.coins(b, null, '無傷'); G.ui.feed(`🏅 無傷ボーナス +${b}`, 'big'); }, 900); }
     if (pay) G.buffs.emit('onAreaClear', { flawless, time: t });
@@ -1753,12 +1756,13 @@
     { const R = G.save.data.records, k = P.cls || 'soldier'; R.byClass = R.byClass || {}; const c = R.byClass[k] || (R.byClass[k] = { bestArea: 0, clears: {} }); if (c.bestArea < n) c.bestArea = n; } // the best per class too
     G.save.write();
     if (!pay) return;
-    const reward = opts.reward || (bossKill || stage === 'elite' ? 'boost' : stage === 'cursed' ? 'double' : stage === 'vault' ? 'none' : 'buff');
+    const sp = O && O.spoils ? O.spoils() : null; // (how many boons a fight of its own gives: arena2.js)
+    const reward = opts.reward || (sp ? sp.reward : bossKill || stage === 'elite' ? 'boost' : stage === 'cursed' ? 'double' : stage === 'vault' ? 'none' : 'buff');
     if (reward === 'none') return;
     if (bossKill && G.Run.isLast(n)) return; // the run is over: the rift of light leads to the clear screen
     // a guardian's fall drops the 秘伝の書 where it fell (tome.js): its 秘伝 is chosen when it is picked up, apart from the boon below
     if (bossKill && G.Tome) { G.Tome.drop(GM._bossAt); GM._bossAt = null; }
-    GM.rewardPending = { reward, boss: bossKill, n };
+    GM.rewardPending = { reward, boss: bossKill, n, k: sp ? sp.k : undefined };
     GM.rewardIn(1000); // (a second: long enough to see the gauge run down - ui.js UI.waits)
   }
   // the boon screen comes up of itself ms from now (rp: the reward it is for; none - the one pending then). The wait is shown under the
@@ -1781,6 +1785,7 @@
     // (a guardian's 秘伝 is no longer offered here: it is in the scroll it dropped, chosen when that is picked up - tome.js)
     if (reward === 'double') GM.offerBuffs(false, { title: 'CURSED SPOILS (1/2)', after: () => { GM.boonSoon(); setTimeout(() => GM.offerBuffs(true, { title: 'CURSED SPOILS (2/2)' }), 300); } });
     // (the post-boss abyssal pact was retired)
+    else if (reward === 'many') { const k = Math.max(1, rp.k | 0), one = (i) => GM.offerBuffs(false, k > 1 ? { title: `SPOILS (${i}/${k})`, after: i < k ? () => { GM.boonSoon(); setTimeout(() => one(i + 1), 300); } : null } : {}); one(1); }
     else GM.offerBuffs(reward === 'boost');
   };
   GM.clearArea = clearArea;
@@ -2475,6 +2480,7 @@
     if (G.SkillStone) G.SkillStone.consider(consider); // (a skill stone on the floor, the stones of a shrine of trial: skillstone.js, shrine.js)
     if (G.Lobby) G.Lobby.consider(consider); // (the stations of the hall of descent, lobby.js)
     if (G.Arsenal) G.Arsenal.consider(consider); // (the three plinths of the armoury, arsenal.js)
+    if (G.Arena2) G.Arena2.consider(consider); // (a beacon of a defense to mend, arena2.js)
     if (GM.shop) {
       for (const o of GM.shop.offers) if (!o.sold) { consider(o.pos, 0.6, { type: 'offer', o }); retag(o); }
       if (GM.stage === 'shop') {

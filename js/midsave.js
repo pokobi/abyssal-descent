@@ -83,6 +83,7 @@
       S.obj = {};
       for (const k of ['kind', 'killed', 'total', 'spawned', 'wave', 'waveT', 'waveSize', 'waveKilled', 't', 'marked', 'markKilled', 'targets', 'done']) if (O[k] !== undefined && typeof O[k] !== 'function') S.obj[k] = O[k];
       if (O.altars) S.obj.altars = O.altars.map((a) => ({ p: a.p, done: a.done }));
+      if (O.save) S.obj.x = O.save(); // (a fight of its own: arena2.js)
     }
     // enemies (regular ones; allies & boss parts are excluded)
     S.enemies = G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally && !e.stalker && e.def && G.ENEMY_BY_ID[e.def.id]).map((e) => ({
@@ -141,6 +142,7 @@
       const O = GM.objective;
       if (O && S.obj && !S.trialRestart) {
         for (const k in S.obj) if (k !== 'altars') O[k] = S.obj[k];
+        if (O.load && S.obj.x) O.load(S.obj.x);
         if (O.altars && S.obj.altars) O.altars.forEach((a, i) => { const s = S.obj.altars[i]; if (!s) return; a.p = s.p; a.done = s.done; if (a.done) GM.altarDone(a); else a.fill.scale.setScalar(Math.max(0.01, a.p)); });
       }
       // enemies

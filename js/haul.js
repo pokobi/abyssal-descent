@@ -48,7 +48,7 @@
 
   IV.onLoot = function (items, e) {
     if (!GM().run || !(GM().area > 0)) return; // (a run's areas only: not the hall of descent's training)
-    const at = e && e.centerPos ? e.centerPos() : G.player.pos.clone().setY(G.player.pos.y + 1), k = H.share(e);
+    const at = e && e.centerPos ? e.centerPos() : G.player.pos.clone().setY(G.player.pos.y + 1), k = H.share(e) * (GM().yieldK ?? 1); // (yieldK: an area of many more foes, arena2.js)
     for (const it of items) { if (k < 1 && Math.random() >= k) continue; H.owed.push({ it, at: at.clone() }); }
     if (!GM().transitioning && H.owed.length && soon < 0 && !H.down()) soon = H.GATHER;
   };

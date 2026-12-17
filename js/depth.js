@@ -430,7 +430,7 @@
     { id: 'miasma', name: '毒ガス', icon: '☁️', desc: '毒の霧が漂ってプレイヤーに寄ってくる。中にいるとHPが削れる。' },
   ];
   D.ANOM_BY_ID = Object.fromEntries(D.ANOMS.map((a) => [a.id, a]));
-  const COMBAT_KINDS = ['combat', 'elite', 'cursed', 'vault', 'trial'];
+  const COMBAT_KINDS = ['combat', 'elite', 'cursed', 'vault', 'trial', 'defense', 'feast'];
   D.startArea = function (n, kind) {
     D.endArea();
     G.weapons.devour = 0;

@@ -139,7 +139,7 @@ const PORT = +process.env.COOP_PORT || 9893;
     check(gw.w === 1 && gw.min === 3 && gw.room, `the gate's weight ${gw.w}, from area ${gw.min}`);
     check(gw.early === 0, 'never offered before area 3');
     check(gw.cnt.arsenal === 0, `out of the gates' draw for now (${gw.cnt.arsenal} of 1200 draws)`);
-    check(['forge', 'dojo', 'shop', 'vault', 'shrine'].every((k) => gw.cnt[k] === undefined || gw.cnt[k] > 20), 'the other rooms still come up');
+    check(['forge', 'dojo', 'shop', 'defense', 'feast', 'shrine'].every((k) => gw.cnt[k] === undefined || gw.cnt[k] > 20), 'the other rooms still come up');
 
     check(p.errs.length === 0, 'no errors on the page' + (p.errs.length ? ': ' + p.errs.slice(0, 3).join(' | ') : ''));
   } catch (e) { console.error(e); fails.push(String(e)); }

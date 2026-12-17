@@ -62,6 +62,19 @@ const PORT = +process.env.COOP_PORT || 9973;
     check(await h.eval("G.game.areaCleared === true"), "the round ends for the host with the guest's");
     check(await h.eval("!document.getElementById('trial-clock') && !document.getElementById('trial-vig')"), "and the host's clock is taken down");
 
+    // ---- a defense (arena2.js, coop/arena2.js): the guest sees the host's beacons and clock; its mending reaches the host
+    await go(3, 'defense');
+    await h.eval('const s = G.Arena2.cur(); s.O.wait = 0; s.beacons[0].hp = Math.round(s.beacons[0].max * 0.5); 1');
+    await g.until('!!G.Arena2.cur() && G.Arena2.cur().beacons.length === 3 && G.Arena2.cur().beacons[0].hp < G.Arena2.cur().beacons[0].max * 0.6', 5000).catch(() => {});
+    check(await g.eval('!!G.Arena2.cur() && G.Arena2.cur().beacons[0].hp < G.Arena2.cur().beacons[0].max * 0.6 && G.Arena2.cur().O.wait <= 0'), "the guest's beacon shows the host's blow, its clock runs");
+    const same = JSON.parse(await h.eval('JSON.stringify(G.Arena2.cur().beacons.map((b) => [Math.round(b.x), Math.round(b.z)]))'));
+    check(JSON.stringify(same) === await g.eval('JSON.stringify(G.Arena2.cur().beacons.map((b) => [Math.round(b.x), Math.round(b.z)]))'), `the beacons stand in the same places on both (${JSON.stringify(same)})`);
+    await g.eval('const b = G.Arena2.cur().beacons[0]; G.player.pos.set(b.x + 1.6, b.y + 0.05, b.z); G.player.vel.set(0, 0, 0); 1');
+    await sleep(800);
+    const hp0 = await h.eval('G.Arena2.cur().beacons[0].hp');
+    await g.eval('G.Arena2.say({ i: 0, s: 0.5, a: G.game.area }); 1');
+    await h.until(`G.Arena2.cur().beacons[0].hp > ${hp0} + 1`, 3000).catch(() => {});
+    check(await h.eval(`G.Arena2.cur().beacons[0].hp > ${hp0} + 1`), "the guest's mending mends the host's beacon");
     // ---- brought into the hall from the road, for each kind of arena
     let n = 3;
     for (const id of ['warden', 'abyssking', 'broodmother', 'sovereign']) {

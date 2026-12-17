@@ -21,7 +21,7 @@ const PORT = +process.env.COOP_PORT || 9987;
       await sleep(800);
       await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
       const seen = [];
-      for (const [n, kind] of [[5, 'combat'], [8, 'combat'], [9, 'elite'], [9, 'cursed'], [12, 'combat'], [15, 'combat'], [16, 'vault']]) {
+      for (const [n, kind] of [[5, 'combat'], [8, 'combat'], [9, 'elite'], [9, 'cursed'], [12, 'combat'], [15, 'combat'], [16, 'cursed']]) {
         await p.eval(`G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(${n}, '${kind}'); 1`);
         await p.until(`G.game.area === ${n} && !!G.game.objective && !!G.game.objective.waves`, 20000);
         await sleep(300);
@@ -33,6 +33,15 @@ const PORT = +process.env.COOP_PORT || 9987;
         check(plan.total >= 2 && plan.waves.reduce((s, v) => s + v, 0) === plan.total && alive >= 1, `${id} area ${n} ${kind}: ${plan.total} foes planned (cap ${plan.cap.toFixed(2)}), ${alive} on the field`);
       }
       console.log('     ' + id + ' plans: ' + seen.join('  '));
+      // the fights against the clock (arena2.js): 防衛 - three beacons, foes come after the glow; 狂宴 - its goal, foes come round you
+      for (const [n, kind] of [[9, 'defense'], [16, 'feast']]) {
+        await p.eval(`G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(${n}, '${kind}'); 1`);
+        await p.until(`G.game.area === ${n} && !!G.game.objective && G.game.objective.a2 && !!G.Arena2.cur()`, 20000);
+        await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
+        await p.until("G.enemies.list.some((e) => e.alive && !e.custom && e.a2)", 20000).catch(() => {});
+        const a = JSON.parse(await p.eval("JSON.stringify((() => { const s = G.Arena2.cur(), O = G.game.objective; return { b: s.beacons.length, hp: s.beacons.map((b) => b.hp), left: O.left, goal: O.goal || 0, foes: G.enemies.list.filter((e) => e.alive && e.a2).length, y: G.game.yieldK }; })())"));
+        check(a.foes >= 1 && (kind === 'defense' ? a.b === 3 && a.hp.every((h) => h > 50) : a.goal >= 4) && a.y > 0 && a.y <= 1, `${id} area ${n} ${kind}: ${kind === 'defense' ? a.b + ' beacons (' + a.hp.join('/') + ')' : 'goal ' + a.goal}, ${a.foes} foes in, ${a.left.toFixed(1)} s left, coins x${a.y.toFixed(2)}`);
+      }
       // the shop, its altar and its stock
       await p.eval("G.game.run.coins = 20000; G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(6, 'shop'); 1");
       await p.until("G.game.stage === 'shop' && !!G.game.shop && G.game.shop.offers.length > 10", 20000);

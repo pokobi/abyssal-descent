@@ -421,6 +421,7 @@
       overkill = Math.max(0, dmg - e.hp);
       e.hp -= dmg;
       e.lastHitT = G.game.time;
+      if (src !== 'dot') e.hitByT = G.game.time; // (struck or shot, not a burn's tick: arena2.js, a foe of a defense turns on whoever did it)
       e.flinch = Math.min(1, e.flinch + (src === 'dot' ? 0.05 : 0.35));
       if (!info.silent) {
         // colour = the element of the hit (white: none), a gold glow, bigger and leaning = a headshot, '!!' after the number = a crit, a reaction's damage in its own colour
@@ -489,7 +490,7 @@
     // rewards
     if (!e.noReward && !e.bossSpawn) {
       // fewer foes per area (waves) -> each kill is worth more
-      let base = (7 + Math.max(1, e.level - G.Run.lvOff()) * 1.1) * 1.8 * (e.def.big ? 1.6 : 1) * (e.elite ? 4 : 1) * (e.boss ? 0 : 1);
+      let base = (7 + Math.max(1, e.level - G.Run.lvOff()) * 1.1) * 1.8 * (e.def.big ? 1.6 : 1) * (e.elite ? 4 : 1) * (e.boss ? 0 : 1) * (G.game.yieldK ?? 1); // (yieldK: an area of many more foes pays the same in all, arena2.js)
       if (e.elite && P.has('e_bounty')) base *= 2;
       if (P.has('k_combo')) base *= 1 + Math.min(1, (run.combo - 1) * 0.1);
       if (info.head) base += 3;
@@ -1233,6 +1234,8 @@
       } else if (p.owner === 'enemy' && hitPlayer(p, wh ? Math.max(0, wh.t) : step)) { // only up to the wall this shot hits: never through a pillar
         done = true;
       } else if (p.owner === 'enemy' && hitMerc(p, step)) {
+        done = true;
+      } else if (p.owner === 'enemy' && C.shotAt && C.shotAt(p, step, tmpD, detonate)) { // (a beacon of a defense in its way: arena2.js)
         done = true;
       } else if (wh) {
         p.pos.copy(wh.point);

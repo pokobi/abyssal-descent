@@ -24,7 +24,7 @@
     // (a change of your stats marks W.dirty; it used to be picked up only by W.update, i.e. not while the game is paused / in a menu)
     if (W.dirty) { W.ver++; W.dirty = false; }
     const dyn = (G.player.dynFireRate || 0) + (G.Classes ? G.Classes.fireAdd() : 0); // 連射狂: changes shot by shot without a recalc
-    const rld = G.Classes && G.Classes.reloadAdd ? G.Classes.reloadAdd() : 0; // (疾駆 of the 突撃兵: the same, for the reload)
+    const rld = G.Classes && G.Classes.reloadAdd ? G.Classes.reloadAdd() : 0; // (全力疾走 of the 突撃兵: the same, for the reload)
     if (w._sc && w._sc.ver === w.ver && w._sc.gv === W.ver && w._sc.dyn === dyn && w._sc.rld === rld) return w._sc.s;
     const d = w.def, st = G.player.stats, pl = G.player;
     const s = Object.assign({}, d);
@@ -65,7 +65,7 @@
     s.sprintFire = !!s.sprintFire;
     // 無尽 (eternal): no magazine and no reload - its heat holds it in check (W.HEAT)
     if (d.trait === 'eternal') { s.heat = true; s.noReload = true; }
-    // 疾風の銃床: the gun is carried as lightly as the plain knife (GALE_MOVE, m_basic's moveMul), whatever its weight - a faster gun keeps its own
+    // 羽根の銃床: the gun is carried as lightly as the plain knife (GALE_MOVE, m_basic's moveMul), whatever its weight - a faster gun keeps its own
     if (s.galeFire) s.moveMul = Math.max(s.moveMul || 1, W.GALE_MOVE);
     // (no forge levels: a gun is as strong as its rarity makes it, data_weapons.js / nums.js)
     w._sc = { ver: w.ver, gv: W.ver, dyn, rld, s };
@@ -1118,7 +1118,7 @@
     if (G.sfx.gunPrep) G.sfx.gunPrep(); // (the shots of the guns now in hand made ahead, in spare time: audio.js)
     if (model.pip) { const u = W.pipMaterial().uniforms; u.uKind.value = model.pipKind || 0; u.uRK.value = lensQ() / 0.92; } // (the reticle of this scope, at this scope's size on the screen)
     if (W.melee) W.melee.show(false);
-    // (how long the new one takes to come up: a skill may make it quicker, 無限兵装's 持ち替え無用 - ultimates.js W.switchK)
+    // (how long the new one takes to come up: a skill may make it quicker, 全弾発射's 持ち替え無用 - ultimates.js W.switchK)
     W.switchMax = 0.35 * (W.switchK ? W.switchK() : 1);
     W.switchT = immediate ? 0 : W.switchMax;
     W.adsT = 0;
@@ -1361,7 +1361,7 @@
     if (w) {
       const s0 = W.stats(w);
       W.sightFx(s0);
-      // 永劫の弾倉: no reloads; the rounds come back by themselves
+      // 永久弾倉: no reloads; the rounds come back by themselves
       if (s0.noReload && w.mag < s0.mag) { w.regenAcc = (w.regenAcc || 0) + s0.mag * 0.15 * dt; while (w.regenAcc >= 1 && w.mag < s0.mag) { w.mag++; w.regenAcc -= 1; } }
     } else W.sightFx(null);
     if (!w) { // every gun put away: melee only (1 / 2 / the wheel have nothing else to switch to)
@@ -1478,11 +1478,11 @@
     let t = iv, n = 0; while (t > 0 && n < 100000) { t -= H144; n++; }
     r = n * H144; if (w144.size > 512) w144.clear(); w144.set(iv, r); return r;
   }
-  // a reload that would do nothing now: rounds are not being spent (無限兵装 and the like) and one is still in the gun, or the gun has none
-  // to reload (無尽, 永劫の弾倉). The R key does nothing then and the phone's button is drawn dim (mobile.js)
+  // a reload that would do nothing now: rounds are not being spent (全弾発射 and the like) and one is still in the gun, or the gun has none
+  // to reload (無尽, 永久弾倉). The R key does nothing then and the phone's button is drawn dim (mobile.js)
   W.reloadIdle = function (w, s) { return !!w && !!s && (!!s.noReload || (G.player.stats.infAmmo > 0 && w.mag > 0)); };
   W.startReload = function (w, s) {
-    if (w.reloading || w.mag >= s.mag || s.noReload) return; // (永劫の弾倉: never)
+    if (w.reloading || w.mag >= s.mag || s.noReload) return; // (永久弾倉: never)
     if (W.reloadIdle(w, s)) return; // (rounds that are not spent: nothing to reload while one is left)
     if (P.handsBlocked()) return;
     P.beginHands('reload');   // (an item, a throwable, a search ... are put down: player.js stopActions)
@@ -1550,19 +1550,19 @@
   };
 
   const tmpO = V(), tmpDir = V();
-  // 疾風の銃床: the plain knife's moveMul (the top weight tier, 1.00; data_weapons.js MOVE)
+  // 羽根の銃床: the plain knife's moveMul (the top weight tier, 1.00; data_weapons.js MOVE)
   W.GALE_MOVE = (G.MELEE_BY_ID && G.MELEE_BY_ID.m_basic && G.MELEE_BY_ID.m_basic.moveMul) || 1;
   W.currentSpread = function (s) {
     const st = P.stats;
     const ads = W.adsT;
     let sp = U.lerp(s.spread * Math.max(0.2, 1 + st.hipSpread), s.adsSpread, ads);
-    // (疾風の銃床: moving and being in the air add nothing to the spread)
+    // (羽根の銃床: moving and being in the air add nothing to the spread)
     const mv = s.galeFire ? 0 : Math.min(1.5, P.speedH / 8);
     sp *= 1 + mv * 0.8 * (1 + (s.moveSpread || 0)) * (1 - ads * 0.6);
     if (!P.grounded && !s.galeFire) sp *= 1.6;
     if (P.crouching && P.grounded) sp *= 0.75;
     if (P.has('h_still') && P.speedH < 0.5) sp *= 0.7;
-    const cm = G.Classes ? G.Classes.spreadMul(ads) : 1; // (狙撃手: from the hip it scatters; 突撃兵: less with 疾駆, none in a slide with 滑り込み - the bloom too)
+    const cm = G.Classes ? G.Classes.spreadMul(ads) : 1; // (狙撃手: from the hip it scatters; 突撃兵: less with 全力疾走, none in a slide with 滑り込み - the bloom too)
     sp *= cm;
     sp += P.weapon.bloom * (1 - ads * 0.5) * Math.min(1, cm);
     return sp;
@@ -1591,7 +1591,7 @@
     if (w.def.trait === 'goldrush') { const run = G.game.run; if (run.coins >= 3) { run.coins -= 3; s = Object.assign({}, s, { dmg: s.dmg * 2.2, goldShot: true }); } }
     // 月影 (moon): every 6th round is a sure crit that pierces two and chills
     if (w.def.trait === 'moon') { w.moonN = (w.moonN || 0) + 1; if (w.moonN >= 6) { w.moonN = 0; s = Object.assign({}, s, { pierce: (s.pierce || 0) + 2, moonShot: true, elem: 'frost', elemChance: 1 }); G.fx.flash(muzzle, 0xbfd8ff, 60, 0.12, 14); } }
-    // 魔弾の引鉄: a crit leaves the next shot a sure crit
+    // 魔弾の引き金: a crit leaves the next shot a sure crit
     if (s.critChain && w.critNext) { w.critNext = false; s = Object.assign({}, s, { forceCrit: true }); }
     if (s.critChain) s = Object.assign({}, s, { crTok: { hit: false } }); // (this shot's: its hits count once among them, critRun)
     // 蒼海 (tide): aimed at a foe with water on it, every pellet goes to the centre
@@ -1606,7 +1606,7 @@
       // 時穿ちの引鉄: the same round again along the same line, 0.5 s later
       if (s.echoShot) { const o2 = o.clone(), d2 = dir.clone(), m2 = muzzle.clone(), s2 = Object.assign({}, s, { dmg: s.dmg * 0.6, echoShot: 0, critChain: 0 }), area = G.game.area; setTimeout(() => { if (!G.game || G.game.area !== area || P.dead) return; if (s2.proj) W.fireProjectile(w, s2, m2, o2, d2); else W.traceShot(w, s2, o2, d2, m2, pellets); G.fx.flash(m2, 0xb0a0ff, 20, 0.06, 6); }, 500); }
     }
-    // 双撃の銃架: every 10th shot, a small grenade goes out towards the aim point
+    // 副砲: every 10th shot, a small grenade goes out towards the aim point
     if (s.underGL) {
       w.ugN = (w.ugN || 0) + 1;
       if (w.ugN >= 10) {
@@ -1674,16 +1674,16 @@
     return fwd.clone().addScaledVector(right, Math.cos(th) * r).addScaledVector(u2, Math.sin(th) * r).normalize();
   }
   W.coneDir = coneDir;
-  // a round that bursts where it strikes (s.burst: { r, k } - k of the round's damage within r; 無限兵装's 爆ぜる弾, ultimates.js)
+  // a round that bursts where it strikes (s.burst: { r, k } - k of the round's damage within r; 全弾発射's 爆ぜる弾, ultimates.js)
   const burstAt = (pt, s, fall) => G.combat.explode(pt, s.burst.r, s.dmg * s.burst.k * (fall || 1), { src: 'explosion', small: true, proc: true, color: 0xff9a40 });
   // 魂喰らいの弾: what this arm has taken so far (half of it carries into a new area)
   const soulOf = (w) => { if (w.soulArea !== G.game.area) { w.soul = (w.soul || 0) / 2; w.soulArea = G.game.area; } return w.soul || 0; };
-  // a sure crit, whatever kind of round it is: the first hit out of 隠密 (with its own multiplier), 月影 / 魔弾の引鉄, 神の眼 (aimed, on the head), 急所穿ち
+  // a sure crit, whatever kind of round it is: the first hit out of 隠密 (with its own multiplier), 月影 / 魔弾の引き金, 神の眼 (aimed, on the head), 急所撃ち
   const sureCrit = (s, info, ads) => {
     if (P.temps.has('cloak') && !W._cloakUsed) { info.forceCrit = true; info.cloakAdd = W._cloakAdd || 0; W._cloakUsed = true; G.combat.untemp('cloak'); }
     if (s.moonShot || s.forceCrit || (s.godEye && ads && info.head) || (G.Classes && G.Classes.sureCrit(s, info))) { info.forceCrit = true; info.cloakMul = info.cloakMul || 1; }
   };
-  // 魔弾の引鉄: a crit leaves the next shot a sure crit, for as many in a row as it allows. A shot counts once, however many of its
+  // 魔弾の引き金: a crit leaves the next shot a sure crit, for as many in a row as it allows. A shot counts once, however many of its
   // rounds hit (a doubled shot, pellets, a round through two): it is a crit if one of them was, and further hits of it change nothing
   const critRun = (w, s, info) => { const tk = s.crTok; if (tk && tk.hit) return; if (info.wasCrit) { if (tk) tk.hit = true; w.critRun = (w.critRun || 0) + 1; if (w.critRun <= s.critChain) w.critNext = true; else { w.critRun = 0; w.critNext = false; } } else if (!s.forceCrit) w.critRun = 0; };
 
@@ -1693,7 +1693,7 @@
     const wh = G.world.raycast(o, dir, maxD);
     const limit = wh ? wh.t : maxD;
     const hits = G.enemies.raycastAll(o, dir, limit, exclude, s.beam || 0); // (一閃 of the 狙撃手: a shaft of light 0.8 m across)
-    // 導きの弾道: a round that hits no foe turns, 0.4 s later, towards the nearest one within 20 m (70%)
+    // 追尾弾: a round that hits no foe turns, 0.4 s later, towards the nearest one within 20 m (70%)
     if (!hits.length && depth === 0 && !s.guided && P.has('h_myth')) { const end0 = wh ? wh.point.clone() : o.clone().addScaledVector(dir, 40), area = G.game.area, dd = s.dmg * 0.7; setTimeout(() => { if (G.game.area !== area || P.dead) return; let best = null, bd = 20; for (const e of G.enemies.inRadius(end0, 20)) { if (!e.alive || e.ally) continue; const d = e.centerPos().distanceTo(end0); if (d < bd) { bd = d; best = e; } } if (!best) return; G.fx.tracer(end0, best.centerPos(), 0xa0e0ff, 0.025, 0.2); G.combat.damageEnemy(best, dd, { src: 'bullet', weapon: w, proc: true, noMarker: true }); }, 400); }
     let pierce = s.pierce || 0;
     let end = wh ? wh.point : o.clone().addScaledVector(dir, maxD);
@@ -1706,7 +1706,7 @@
       // distance falloff: full damage up close, fading towards the weapon's range (long-range arms such as snipers / marksman rifles keep full damage)
       const FP = W.FALLOFF[w.def.arch];
       if (FP) fall = Math.min(fall, 1 - (1 - FP[1]) * U.clamp((dist / s.range - FP[0]) / (1 - FP[0]), 0, 1));
-      if (h.e.noFalloff || s.noFall) fall = 1; // the last guardian stands across the void: every gun has to reach it (星鉄の銃身: always)
+      if (h.e.noFalloff || s.noFall) fall = 1; // the last guardian stands across the void: every gun has to reach it (隕鉄の銃身: always)
       const info = {
         src: 'bullet', head: h.part === 'head', part: h.part, headMul: s.headMul, weapon: w, dir: dir.clone(), pos: hp,
         elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), shieldMul: s.shieldMul, critBonus: s.critChance, eliteBonus: s.eliteDmg || 0,
@@ -1714,15 +1714,15 @@
         lowHit: hp.y < h.e.pos.y + h.e.height * 0.35,
       };
       if (w.def.trait === 'execute' && !h.e.boss && !h.e.elite && h.e.hp < h.e.maxHp * w.def.tp.hp) info.forceExecute = true; // (処刑: not on guardians nor elites)
-      // 消音の極意: a foe that is not on to you (cannot see you, or is after a decoy) takes more
+      // 暗殺者の消音器: a foe that is not on to you (cannot see you, or is after a decoy) takes more
       if (s.hush && (!h.e.hasLOS || (G.combat.getDecoy && G.combat.getDecoy()))) info.hushMul = 1 + s.hush;
       let dmg = s.dmg * fall * pmul * (info.hushMul || 1) * (1 + (s.soulAmmo ? soulOf(w) : 0)); // (魂喰らい: what the arm has taken so far)
       if (info.forceExecute) dmg = h.e.hp + h.e.shield + 1;
-      sureCrit(s, info, P.adsActive); // (隠密, 月影 / 魔弾の引鉄, 神の眼, 急所穿ち)
+      sureCrit(s, info, P.adsActive); // (隠密, 月影 / 魔弾の引き金, 神の眼, 急所撃ち)
       G.combat.damageEnemy(h.e, dmg, info);
       if (s.focusShot && G.Classes) G.Classes.focusHit(h.e, info, s); // the gauge back on a head, 一発入魂's rounds (狙撃手)
       if (s.beam) { G.fx.sparks(hp, null, 12, 0x9fd4ff, 8); G.fx.flash(hp, 0x9fd4ff, 30, 0.12, 6); }
-      if (s.burst) burstAt(hp, s, fall); // (a round of 無限兵装's 爆ぜる弾: ultimates.js)
+      if (s.burst) burstAt(hp, s, fall); // (a round of 全弾発射's 爆ぜる弾: ultimates.js)
       if (s.explo || w.def.trait === 'explosiveRounds') G.combat.explode(hp, w.def.trait === 'explosiveRounds' ? Math.max(1.6, w.def.tp.r) : 1.6, s.dmg * (w.def.trait === 'explosiveRounds' ? Math.max(0.6, w.def.tp.k) : 0.6) * fall, { src: 'explosion', small: true, proc: true });
       if (w.def.trait === 'chainHit' && Math.random() < w.def.tp.p) { G.combat.chain(h.e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(h.e.centerPos()); }
       if (s.chain) { G.combat.chain(h.e, s.chain, s.dmg * 0.6, 8, { src: 'bullet', proc: true, elem: 'shock', elemChance: 0.3 }); if (Math.random() < 0.35) G.fx.strike(h.e.centerPos()); }
@@ -1830,11 +1830,11 @@
     if (s.pull || w.def.pull) hits.push((e) => { if (!e.boss) { const toMe = P.pos.clone().sub(e.pos).setY(0); e.knockback(toMe.normalize(), Math.min(22, toMe.length() * 2.2)); G.combat.stun(e, 0.8); } G.sfx.chain(0.4, 0.4); });
     if (!pj.explode) {
       const ads = P.adsActive;
-      base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (隠密, 魔弾の引鉄, 神の眼, 急所穿ち)
+      base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (隠密, 魔弾の引き金, 神の眼, 急所撃ち)
       if (w.def.trait === 'chainHit') hits.push((e) => { if (Math.random() < w.def.tp.p) { G.combat.chain(e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(e.centerPos()); } }); // 連鎖雷 (雷霆弩)
-      if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // 魔弾の引鉄
+      if (s.critChain) hits.push((e, hp, info) => critRun(w, s, info)); // 魔弾の引き金
       if (s.focusShot && G.Classes) hits.push((e, hp, info) => G.Classes.focusHit(e, info, s)); // 狙撃手: the gauge back on a head
-      if (s.burst) hits.push((e, hp) => burstAt(hp, s, 1)); // (無限兵装's 爆ぜる弾)
+      if (s.burst) hits.push((e, hp) => burstAt(hp, s, 1)); // (全弾発射's 爆ぜる弾)
     }
     if (hits.length) base.onHitEnemy = (e, hp, info) => { for (const f of hits) f(e, hp, info); };
     const p = G.combat.spawnProjectile(base);
@@ -2038,7 +2038,7 @@
     // grapple: gun tilts aside
     const gpl = W._gp = U.damp(W._gp || 0, P.grapple.state === 'attached' || P.grapple.state === 'firing' ? 1 : 0, 10, dt);
     p.x += 0.03 * gpl; rz -= 0.25 * gpl;
-    // 疾駆 (突撃兵): leaning into it as the gauge fills (the gun pushed on and a little down), a jolt in the hands the moment it is full;
+    // 全力疾走 (突撃兵): leaning into it as the gauge fills (the gun pushed on and a little down), a jolt in the hands the moment it is full;
     // 滑り込み: the gun tipped and snapped back as the slide reloads it (classes.js)
     if (G.Classes && G.Classes.dashFull) {
       const CLs = G.Classes, ln = (W._dl = U.damp(W._dl || 0, CLs.dash() * (1 - spr * 0.5), 5, dt)) * (1 - ads * 0.8), pop = (CLs.state().dashPop || 0) * (1 - ads * 0.6);

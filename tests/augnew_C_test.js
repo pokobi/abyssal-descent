@@ -1,9 +1,9 @@
 'use strict';
-// The new upgrades of 無限兵装 / 時止め / 亡者の軍勢 / 巨人化 / 断罪 (skillaug.js UQ2, ultimates.js - their block, A.ultC): each one taken
+// The new upgrades of 全弾発射 / 時止め / 亡者の軍勢 / 巨人化 / 断罪 (skillaug.js UQ2, ultimates.js - their block, A.ultC): each one taken
 // alone does what it says, and the bare ultimate does not do it.
-//   無限兵装: 冷えた銃身 (recoil and spread halved), 鋼芯弾 (a round through one foe), 持ち替え無用 (the other gun full; a gun up in half the
+//   全弾発射: 冷えた銃身 (recoil and spread halved), 鋼芯弾 (a round through one foe), 持ち替え無用 (the other gun full; a gun up in half the
 //     time), 爆ぜる弾 (every 5th shot bursts, 2.5 m, half its damage), 尽きぬ弾雨 (a kill: +0.5 s of it)
-//   時止め: 自由な歩み (+30% speed), 余波 (-50% for 2 s after), 砕ける刻 (a melee blow a crit), 止まった弾 (a foe's round you walk into
+//   時止め: 自由な歩み (+30% speed), 余波 (-50% for 2 s after), 砕ける時 (a melee blow a crit), 止まった弾 (a foe's round you walk into
 //     is gone), 溜まる傷 (30% of what was dealt, again as time moves)
 //   亡者の軍勢: 骨の毒 (poison), 弓兵 (half of them bowmen, shooting), 盾持ち (shields; a foe goes for them), 将の号令 (they go for the foe
 //     you shoot, +30%), 死者の列 (a kill: one more)
@@ -103,7 +103,7 @@ function prep() {
   return JSON.stringify({ open: !!open });
 }
 
-// ---- 無限兵装 ----
+// ---- 全弾発射 ----
 function armory() {
   const u = window.__uc, GM = G.game, P = G.player, W = G.weapons, A = G.abilities, C = G.combat, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const R = {};
@@ -164,7 +164,7 @@ function timestop() {
   // 余波: a foe's slow right after time moves again
   const after = (key) => { const r = u.cast(ULT, key, (sp) => [u.foe('skeleton_normal', 6, 0, sp)]); const e = r.foes[0]; u.secs(4.9); const before = slowOf(e); u.secs(0.3); return { before, after: slowOf(e), on: P.temps.has(ULT) }; };
   R.afterBase = after(null); R.after = after('x_after');
-  // 砕ける刻: a melee blow on a foe while it is stopped (no crit by chance: critBonus -10), and once time moves
+  // 砕ける時: a melee blow on a foe while it is stopped (no crit by chance: critBonus -10), and once time moves
   const shat = (key) => {
     const r = u.cast(ULT, key, (sp) => [u.foe('skeleton_normal', 2, 0, sp)]); u.frames(2);
     const i1 = { src: 'melee', critBonus: -10 }; C.damageEnemy(r.foes[0], 100, i1);
@@ -354,7 +354,7 @@ function execution() {
       ['x_poison:uncommon:1', 'x_bow:epic:1', 'x_shield:rare:1', 'x_cmd:rare:1', 'x_rise:legendary:1'],
       ['x_step:rare:1', 'x_throw:rare:1', 'x_reach:rare:1', 'x_crush:epic:1', 'x_rift:legendary:1'],
       ['x_quick:uncommon:1', 'x_fear:rare:1', 'x_sin:rare:1', 'x_again:legendary:1']];
-    const NM = ['無限兵装', '時止め', '亡者の軍勢', '巨人化', '断罪'];
+    const NM = ['全弾発射', '時止め', '亡者の軍勢', '巨人化', '断罪'];
     for (let i = 0; i < 5; i++) for (const w of want[i]) ok(T[i].includes(w), `the table has ${NM[i]} ${w}`);
     await p.eval("(() => { G.Run.field = () => 'dusk'; G.game.seed = 4242; G.game.area = 1; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(2, 'combat'); })(); 1");
     await p.until("G.world && G.world.field === 'dusk' && G.game.state === 'playing' && !G.game.transitioning", 40000).catch(() => {});
@@ -364,7 +364,7 @@ function execution() {
 
     const Ar = JSON.parse(await p.eval('(' + armory.toString() + ')()'));
     console.log('     armory: ' + JSON.stringify(Ar));
-    ok(near(Ar.base.rec, Ar.base0.rec, 1e-6) && near(Ar.base.sp, Ar.base0.sp, 1e-6) && Ar.base.pierce === Ar.base0.pierce, `無限兵装 bare: recoil ${Ar.base.rec}, spread ${Ar.base.sp}, pierce ${Ar.base.pierce} as without it`);
+    ok(near(Ar.base.rec, Ar.base0.rec, 1e-6) && near(Ar.base.sp, Ar.base0.sp, 1e-6) && Ar.base.pierce === Ar.base0.pierce, `全弾発射 bare: recoil ${Ar.base.rec}, spread ${Ar.base.sp}, pierce ${Ar.base.pierce} as without it`);
     ok(near(Ar.cool.rec, Ar.base0.rec * 0.5, 1e-4) && near(Ar.cool.sp, Ar.base0.sp * 0.5, 1e-4) && near(Ar.cool.ads, Ar.base0.ads * 0.5, 1e-4), `冷えた銃身: recoil ${Ar.cool.rec} (was ${Ar.base0.rec}), spread ${Ar.cool.sp} (was ${Ar.base0.sp})`);
     ok(Ar.ap.pierce === Ar.base0.pierce + 1 && Ar.lineBase[0] > 0 && Ar.lineBase[1] === 0 && Ar.line[0] > 0 && Ar.line[1] > 0, `鋼芯弾: pierce ${Ar.ap.pierce}; a line of two hit ${JSON.stringify(Ar.line)} (bare ${JSON.stringify(Ar.lineBase)})`);
     ok(Ar.swapBase.m1 === 1 && near(Ar.swapBase.sw, 0.35, 1e-3) && Ar.swap.m1 === Ar.swap.max && near(Ar.swap.sw, 0.175, 1e-3), `持ち替え無用: the other gun ${Ar.swap.m1}/${Ar.swap.max}, up in ${Ar.swap.sw} s (bare ${Ar.swapBase.m1}, ${Ar.swapBase.sw} s)`);
@@ -375,7 +375,7 @@ function execution() {
     console.log('     timestop: ' + JSON.stringify(Ts));
     ok(near(Ts.walkBase, 0, 1e-3) && near(Ts.walk, 0.3, 1e-3), `自由な歩み: speed +${Ts.walk} (bare +${Ts.walkBase})`);
     ok(Ts.afterBase.after.t === 0 && Ts.after.before.t === 0 && near(Ts.after.after.k, 0.5, 0.02) && Ts.after.after.t > 1.6 && Ts.after.after.t <= 2.01 && !Ts.after.on, `余波: -50% for 2 s as time moves (${JSON.stringify(Ts.after.after)}; bare ${Ts.afterBase.after.t})`);
-    ok(!Ts.shatBase.stopped && Ts.shat.stopped && !Ts.shat.later, `砕ける刻: a blow while stopped a crit (${Ts.shat.stopped}), not after (${Ts.shat.later}); bare ${Ts.shatBase.stopped}`);
+    ok(!Ts.shatBase.stopped && Ts.shat.stopped && !Ts.shat.later, `砕ける時: a blow while stopped a crit (${Ts.shat.stopped}), not after (${Ts.shat.later}); bare ${Ts.shatBase.stopped}`);
     ok(Ts.catchBase.hits === 1 && Ts.catch.gone && Ts.catch.hits === 0, `止まった弾: the rock walked into is gone, no hit (bare: hit ${Ts.catchBase.hits})`);
     ok(Ts.echoBase.again === 0 && Ts.echo.dealt > 0 && near(Ts.echo.again, Ts.echo.dealt * 0.3, 2), `溜まる傷: ${Ts.echo.again} again of ${Ts.echo.dealt} (bare ${Ts.echoBase.again})`);
 

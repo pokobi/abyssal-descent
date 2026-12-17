@@ -847,7 +847,7 @@
     });
   };
 
-  // ================================================================ a spectral bell hanging above you (終焉の鐘): it swings and flares at each toll
+  // ================================================================ a spectral bell hanging above you (弔いの鐘): it swings and flares at each toll
   let bellGeo = null;
   VX.bell = function (follow, dur, tolls) {
     if (!bellGeo) { const pts = []; for (let i = 0; i <= 16; i++) { const y = i / 16; pts.push(new THREE.Vector2(0.2 + 0.8 * Math.pow(1 - y, 2.2) + (y < 0.06 ? 0.08 : 0), y)); } pts.push(new THREE.Vector2(0.001, 1.02)); bellGeo = new THREE.LatheGeometry(pts, 32); } // (wide mouth at the bottom, a closed crown on top)
@@ -915,7 +915,7 @@
       if (a < 0.01) discard;
       gl_FragColor = vec4(mix(uC, vec3(1.0), edge * trail * 0.5) * fogv * 0.45, clamp(a, 0.0, 1.0));
     }`;
-  // the ring of blades (刃の旋風 / 剣の嵐 / the blade boon): r = their radius, hw = how far either side of it they cut (the hit reach)
+  // the ring of blades (回転刃 / 剣の嵐 / the blade boon): r = their radius, hw = how far either side of it they cut (the hit reach)
   VX.spinRing = function () {
     const m = new THREE.Mesh(areaGeo, mk(SPIN_VS, SPIN_FS, { uS: { value: 1 }, uR: { value: 3 }, uHW: { value: 1.2 }, uN: { value: 6 }, uPh: { value: 0 }, uA: { value: 0 }, uC: { value: tone(0xc8dcff) } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     m.frustumCulled = false; m.renderOrder = 6; m.visible = false; scene.add(m);
@@ -1776,7 +1776,7 @@
   };
   // the shell landing at pt (the blast itself, its ball and its ring, is combat.js explode's): a column of earth thrown straight up and
   // falling back, clods and stones flung out on their arcs, a skirt of dust rolling out low, and the ground cracked under it.
-  // lite: half of each (迫撃's small shells, one a kill: many of them together do not bury the screen)
+  // lite: half of each (迫撃砲's small shells, one a kill: many of them together do not bury the screen)
   VX.shellBlast = function (pt, r, lite) {
     const x = pt.x, y = pt.y, z = pt.z, s = r / 4, ss = Math.sqrt(s), h = lite ? 0.5 : 1;
     for (let i = 0; i < 34 * h; i++) { const a = Math.random() * 6.283, sp = rnd(0, 1.6) * s; G.fx.norm.spawn(x + Math.cos(a) * 0.3 * s, y + 0.2, z + Math.sin(a) * 0.3 * s, Math.cos(a) * sp, rnd(6, 15) * ss, Math.sin(a) * sp, rnd(1.2, 2.2), 0.5 * s, rnd(1.8, 3.0) * s, 0.3, 0.25, 0.19, 0.8, 7, 1.6); }
@@ -1888,7 +1888,7 @@
   const findFoe = (ref) => (ref && typeof ref === 'object' ? ref : G.enemies && G.enemies.list.find((e) => e._nid === ref)) || null;
   const _mc = V();
   const MKL = [];   // the marks drawn now: { e, add(s) }
-  // a mark on the foe made s longer (狩りの刻: ultimates.js); the line under it grows back with it
+  // a mark on the foe made s longer (狩りの時間: ultimates.js); the line under it grows back with it
   VX.foeMarkMore = function (ref, s) { const e = findFoe(ref); if (!e) return; for (const m of MKL) if (m.e === e) m.add(s); };
   VX.foeMark = function (ref, delay, dur) {
     const e = findFoe(ref); if (!e || !e.alive || !e.model || !e.model.group) return;

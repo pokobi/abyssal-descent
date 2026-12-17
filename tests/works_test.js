@@ -1,6 +1,6 @@
 'use strict';
 // The moving ground of the new fields:
-//   溶鉱の深層 (field_foundry.js): a carriage carries you across its gap; a lift raises you to the high bay; a belt carries you along.
+//   溶鉱炉 (field_foundry.js): a carriage carries you across its gap; a lift raises you to the high bay; a belt carries you along.
 //   水没回廊 (field_flooded.js): chest-deep in the water you are slowed and can hardly jump.
 //   node tests/works_test.js
 const path = require('path');

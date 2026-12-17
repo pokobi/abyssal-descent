@@ -3,9 +3,9 @@
 // and what it adds is looked for - there with it, not there without it:
 //   弾帯一斉投擲  狙い撒き (a narrower fan thrown harder), 補充 (one of what is carried back), 粘着 (every kind sticks), 誘爆 (a foe its blast
 //                 kills bursts again), 二投目 (as many thrown again)
-//   影の舞        忍び足 (a shot heard by nobody), 影打ち (the first hit +100%, the next not), 残像 (a decoy left), 影縫い (struck from behind:
+//   闇討ち        忍び足 (a shot heard by nobody), 影打ち (the first hit +100%, the next not), 残像 (a decoy left), 影縫い (struck from behind:
 //                 stunned; from the front: not), 影渡り (a kill +1 s)
-//   終焉の鐘      余韻 (a 3 s stun), 早鐘 (the tolls half as far apart), 響き渡る (through a wall), 割れ鐘 (防御ダウン), 弔鐘 (a foe it kills bursts)
+//   弔いの鐘      余韻 (a 3 s stun), 早鐘 (the tolls half as far apart), 響き渡る (through a wall), 割れ鐘 (防御ダウン), 弔鐘 (a foe it kills bursts)
 //   鬼神化        止まらぬ手 (reload +50%), 踏み荒らし (a foe run into thrown), 鬼の咆哮 (thrown and stunned at the cast), 血気 (a kill +0.5 s),
 //                 羅刹 (more damage at half HP)
 //   神降ろし      神速 (jump, speed), 神威 (a foe near slowed, one far not), 後光 (a skill used: a ring of light), 昇天の一撃 (a blow as it ends)

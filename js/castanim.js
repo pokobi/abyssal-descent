@@ -1253,7 +1253,7 @@
     warmProps();
     return true;
   };
-  // the things some moves hold in the hand (the pocket watch of 時間減速, its face drawn on a canvas): made once here, with their shaders
+  // the things some moves hold in the hand (the pocket watch of スローモーション, its face drawn on a canvas): made once here, with their shaders
   // made for the hands' scene and their faces sent to the GPU. The first cast made them on the spot - a shader of their own (no other
   // thing in the hands' scene has a drawn face on that material), the canvas drawn and sent - and held that frame.
   function warmProps() {

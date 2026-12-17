@@ -235,7 +235,7 @@
       this.walk += sp2 * dt * 1.2;
       this.flinch = Math.max(0, this.flinch - dt * 3);
       this.atk = n.atk; this.wind = n.wind;
-      // 鏡面: the host's clock eased down between its snapshots; only the host's word ends a part of it (else the shell would burst and close again)
+      // 反射: the host's clock eased down between its snapshots; only the host's word ends a part of it (else the shell would burst and close again)
       if (this.mirOn > 0) this.mirOn = Math.max(0.001, this.mirOn - dt); else if (this.mirWarn > 0) this.mirWarn = Math.max(0.001, this.mirWarn - dt);
       K.mirrorStatus(this, n, dt);
       this.burrowed = !!(n.fl & 1); this.untargetable = !!(n.fl & 2); this.invuln = !!(n.fl & 4);
@@ -310,7 +310,7 @@
         K.applyDD(e, a[16]); // (防御ダウン: the cracked shield on its bar, and what your own blows are worked out with)
         K.applyNails(e, a[17]);
         n.gu = a[19] || 0; n.guAt = now; // (down, to get up again: enemies.js E.riseShow)
-        { const mw = a[18] || 0; if (mw >= 10) { e.mirOn = Math.max(0.001, mw - 10); e.mirWarn = 0; } else { e.mirOn = 0; e.mirWarn = mw; } } // (鏡面: host.js mirRow)
+        { const mw = a[18] || 0; if (mw >= 10) { e.mirOn = Math.max(0.001, mw - 10); e.mirWarn = 0; } else { e.mirOn = 0; e.mirWarn = mw; } } // (反射: host.js mirRow)
         // your own last hits are ahead of what the host has seen yet
         if (!(e._hitT > now - 400)) { if (a[5] < e.hp - 0.5) { e.lastHitT = GM.time; e.flinch = Math.min(1, e.flinch + 0.2); } e.hp = a[5]; e.shield = a[6]; }
       }
@@ -344,11 +344,11 @@
       if (nl) e._nlT = performance.now();
       // a blow that throws the foe back must throw the real one
       let kn = 0;
-      if (info && info.knock && !e.boss) { const d = info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(); kn = [r2(d.x), r2(d.z), r2(info.knock)]; if (info.slam > 0) kn.push(r2(info.slam)); } // (4th: 爆圧 of the 擲弾兵, the host watches the foe for a wall: combat.js slamWatch)
+      if (info && info.knock && !e.boss) { const d = info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(); kn = [r2(d.x), r2(d.z), r2(info.knock)]; if (info.slam > 0) kn.push(r2(info.slam)); } // (4th: 爆風 of the 擲弾兵, the host watches the foe for a wall: combat.js slamWatch)
       // (what it was hit by goes up too: a foe the host owns turns to look where the blow came from, as in solo E.onDamaged; a proc does not)
       const hs = info && info.proc ? 0 : (info && info.src) || 'bullet';
       if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; pushHit(e, dh, ds, kn, hs, nl); }
-      if (hs === 'bullet' && e.mirOn > 0 && (dh > 0 || ds > 0) && G.Depth && G.Depth.mirHit) G.Depth.mirHit(e); // (鏡面: the shell flares at once; whether it bounces is the host's word, 'mrf')
+      if (hs === 'bullet' && e.mirOn > 0 && (dh > 0 || ds > 0) && G.Depth && G.Depth.mirHit) G.Depth.mirHit(e); // (反射: the shell flares at once; whether it bounces is the host's word, 'mrf')
       // (the real kill is the host's: until its word comes the foe stands at 1)
       if (e.hp <= 0 && e.alive) e.hp = 1;
       return r;
@@ -414,7 +414,7 @@
       // More than the blow itself when the frenzy and a weakness add to it: x2.5 and a grenadier's x1.2 close by go past 3)
       if (d > 0 && m.a > 0) { const r = Math.round(Math.min(5, d / m.a) * 20) / 20; if (r !== K._tk) { K._tk = r; K.send({ t: 'tk', r }); } }
     };
-    // 鏡面: your round struck a shut shell on the host's clock (host.js mirrorGuest): the bounce, as solo takes it (depth.js D.mirBack)
+    // 反射: your round struck a shut shell on the host's clock (host.js mirrorGuest): the bounce, as solo takes it (depth.js D.mirBack)
     K.handlers.mrf = function (m) {
       const D = G.Depth;
       if (!(+m.a > 0) || P.dead || !D || !D.mirBack) return;

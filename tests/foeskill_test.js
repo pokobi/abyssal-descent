@@ -234,7 +234,7 @@ function ftSetup() {
     await p.eval("(() => { const w = G.world, P = G.player; G.enemies.clear(); G.game.objective = null; G.game.waves = null; G.game.dev = { god: false, speed: 1 }; P.pos.set(w.spawn.x, w.spawn.y || 0, w.spawn.z); P.vel.set(0, 0, 0); return 1; })()");
     await waitT(0.3);
     const ok = await p.eval(spawn('groundpound', 'brute', 7));
-    check(!!ok, 'an elite brute armed with 地裂掌');
+    check(!!ok, 'an elite brute armed with 地割れ');
     if (ok) {
       await waitT(0.6);
       const n = await J(p, "const e = window._fe, c = G.FoeSkill.chip(e); return { name: e.def.name, chip: c, fsk: e.fsk && e.fsk.id, rec: G.game.run.fsk };");
@@ -259,7 +259,7 @@ function ftSetup() {
       await p.eval("(() => { const P = G.player; P.hp = P.stats.maxHp; G.game.dev = { god: true, speed: 1 }; const e = window._fe; window._fp = [e.pos.x, e.pos.z, e.radius || 0.6]; e.hp = 0; G.combat.killEnemy(e, { src: 'bullet', pos: e.centerPos() }, 0); return 1; })()");
       await waitT(1.0);
       const s = await J(p, "const t = G.SkillStone.list.find((q) => q.src === 'foe' && !q.gone), f = window._fp; return t ? { id: t.id, off: Math.hypot(t.pos.x - f[0], t.pos.z - f[1]), r: f[2], rec: G.game.run.fsk, n: G.game.run.foeSkills || 0, floor: Math.abs(G.world.floorBelow(t.pos.x, t.pos.y + 1, t.pos.z) - t.pos.y) } : null;");
-      check(!!s && s.id === 'groundpound' && s.floor < 0.2, `its fall: a stone of 地裂掌 on the floor (${s && s.id})`);
+      check(!!s && s.id === 'groundpound' && s.floor < 0.2, `its fall: a stone of 地割れ on the floor (${s && s.id})`);
       check(!!s && s.off >= s.r + 0.3, `before it, clear of the body (${s && s.off.toFixed(2)} m from where it stood)`);
       check(!!s && s.rec && s.rec.got === 1 && s.n >= 1, "the run's record: dropped");
       // taken
@@ -267,7 +267,7 @@ function ftSetup() {
       const took = await p.eval("G.SkillStone.take(G.SkillStone.list.find((q) => q.src === 'foe' && !q.gone))");
       await waitT(1.4);
       const l = await J(p, "return { has: G.player.skills.some((s, i) => i > 0 && s && s.id === 'groundpound'), left: G.SkillStone.list.filter((q) => q.src === 'foe' && !q.gone).length };");
-      check(took && l.has && l.left === 0, 'taken: 地裂掌 learned into a free slot, the stone gone');
+      check(took && l.has && l.left === 0, 'taken: 地割れ learned into a free slot, the stone gone');
     }
     // swept away unbeaten by the area's clear: no stone
     const ok2 = await p.eval(spawn('fireball', 'imp', 9));
@@ -350,7 +350,7 @@ function ftSetup() {
         await waitT(1.6);
         const r = await J(p, 'return window._FT.result();');
         check(w.warn >= 2 && mid.warn === 0 && r.hits === 0, `stunned in its wind-up: its ${w.warn} lanes' warnings gone at once (${mid.warn} left), no blow (${r.hits})`);
-      } else check(false, 'a brute with 地裂掌 to be stunned in its wind-up (' + (s.why || st) + ')');
+      } else check(false, 'a brute with 地割れ to be stunned in its wind-up (' + (s.why || st) + ')');
     }
     // the guest's drawing of them all
     for (const withFoe of [true, false]) {

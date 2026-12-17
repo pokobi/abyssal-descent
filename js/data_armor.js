@@ -29,26 +29,26 @@
   const RPRICE = { common: 120, uncommon: 220, rare: 420, epic: 800, legendary: 1500, mythic: 2800 };
   const NOUN = {
     head: { cloth: '布の頭巾', leather: '革の帽子', scale: '鱗の兜', chain: '鎖の頭巾', plate: '鋼の大兜' },
-    chest: { cloth: '布の外套', leather: '革の鎧', scale: '鱗の鎧', chain: '鎖帷子', plate: '鋼の胸甲' },
-    legs: { cloth: '布の脚衣', leather: '革の脚衣', scale: '鱗の脚甲', chain: '鎖の脚衣', plate: '鋼の腿甲' },
+    chest: { cloth: '布の外套', leather: '革の鎧', scale: '鱗の鎧', chain: '鎖帷子', plate: '鋼の胸当て' },
+    legs: { cloth: '布のズボン', leather: '革のズボン', scale: '鱗の脚当て', chain: '鎖のズボン', plate: '鋼の腿当て' },
     hands: { cloth: '布の手袋', leather: '革の手袋', scale: '鱗の籠手', chain: '鎖の手甲', plate: '鋼の籠手' },
-    feet: { cloth: '布の靴', leather: '革の長靴', scale: '鱗の靴', chain: '鎖の脚絆', plate: '鋼の具足' },
+    feet: { cloth: '布の靴', leather: '革の長靴', scale: '鱗の靴', chain: '鎖のすね当て', plate: '鉄靴' },
   };
-  const PREFIX = { common: '粗末な', uncommon: '丈夫な', rare: '精巧な', epic: '名工の' };
+  const PREFIX = { common: '古びた', uncommon: '', rare: '上質な', epic: '特注の' };
   const LEGEND = {
-    head: { cloth: '月詠みの頭巾', leather: '狩人王の革帽', scale: '黒竜の鱗兜', chain: '聖堂騎士の鎖頭巾', plate: '不落城主の大兜' },
-    chest: { cloth: '星織りの外套', leather: '夜駆けの革鎧', scale: '竜血の鱗鎧', chain: '殉教者の鎖帷子', plate: '巨人殺しの胸甲' },
-    legs: { cloth: '霧渡りの脚衣', leather: '影走りの脚衣', scale: '大蛇の脚甲', chain: '守護者の鎖の脚衣', plate: '城壁の腿甲' },
-    hands: { cloth: '錬金術師の手袋', leather: '盗賊王の革手袋', scale: '竜爪の籠手', chain: '処刑人の手甲', plate: '鍛冶神の籠手' },
-    feet: { cloth: '風歩きの布靴', leather: '韋駄天の長靴', scale: '水蛇の靴', chain: '巡礼者の脚絆', plate: '踏破者の鉄靴' },
+    head: { cloth: '黒絹の頭巾', leather: '盗賊の革帽子', scale: '黒竜の鱗兜', chain: '聖堂騎士の鎖頭巾', plate: '城主の大兜' },
+    chest: { cloth: '黒絹の外套', leather: '盗賊の革鎧', scale: '黒竜の鱗鎧', chain: '聖堂騎士の鎖帷子', plate: '城主の胸当て' },
+    legs: { cloth: '黒絹のズボン', leather: '盗賊の革ズボン', scale: '黒竜の脚当て', chain: '聖堂騎士の鎖ズボン', plate: '城主の腿当て' },
+    hands: { cloth: '錬金術師の手袋', leather: '盗賊の革手袋', scale: '黒竜の籠手', chain: '聖堂騎士の手甲', plate: '城主の籠手' },
+    feet: { cloth: '黒絹の靴', leather: '盗賊の長靴', scale: '黒竜の靴', chain: '聖堂騎士のすね当て', plate: '城主の鉄靴' },
   };
   // ミシック: names of their own
   const MYTHN = {
-    head: { cloth: '天啓の聖冠布', leather: '神狩りの角兜', scale: '星竜の宝冠', chain: '天軍の聖頭巾', plate: '深淵王の大兜' },
-    chest: { cloth: '天の羽衣', leather: '神狩りの狩衣', scale: '星竜の逆鱗鎧', chain: '天軍の聖鎖帷子', plate: '深淵王の胸甲' },
-    legs: { cloth: '天翔の袴', leather: '神狩りの脚衣', scale: '星竜の脚甲', chain: '天軍の鎖の脚衣', plate: '深淵王の腿甲' },
-    hands: { cloth: '神織りの手袋', leather: '神狩りの手甲', scale: '星竜の爪籠手', chain: '天軍の聖手甲', plate: '深淵王の籠手' },
-    feet: { cloth: '天翔の沓', leather: '神狩りの長靴', scale: '星竜の鱗靴', chain: '天軍の脚絆', plate: '深淵王の鉄靴' },
+    head: { cloth: '天女の髪飾り', leather: '鬼の角兜', scale: '白竜の兜', chain: '大天使の鎖頭巾', plate: '深淵王の大兜' },
+    chest: { cloth: '天の羽衣', leather: '鬼の革鎧', scale: '白竜の鱗鎧', chain: '大天使の鎖帷子', plate: '深淵王の胸当て' },
+    legs: { cloth: '天女の袴', leather: '鬼のズボン', scale: '白竜の脚当て', chain: '大天使の鎖ズボン', plate: '深淵王の腿当て' },
+    hands: { cloth: '天女の手袋', leather: '鬼の手甲', scale: '白竜の籠手', chain: '大天使の手甲', plate: '深淵王の籠手' },
+    feet: { cloth: '天女の靴', leather: '鬼の長靴', scale: '白竜の靴', chain: '大天使のすね当て', plate: '深淵王の鉄靴' },
   };
   G.ARMOR = [];
   for (const S of G.ARMOR_SLOTS) for (const M of G.ARMOR_MATS) for (const r of G.RARITY_ORDER) {
@@ -211,23 +211,23 @@
     ['v_coinold', '古びた金貨', '🪙', 'common', 35, 1, 1, '刻印の擦り切れた古代の金貨。'],
     ['v_ring', '銀の指輪', '💍', 'common', 55, 1, 1, '名も知れぬ誰かの指から外れた銀の指輪。'],
     ['v_beads', '祈りの数珠', '📿', 'common', 45, 1, 1, '黒ずんだ木の数珠。'],
-    ['v_bone', '骨細工の賽子', '🎲', 'common', 40, 1, 1, '墓守たちの手慰み。'],
+    ['v_bone', '骨のサイコロ', '🎲', 'common', 40, 1, 1, '墓守たちの手慰み。'],
     ['v_shard', '黒曜石の欠片', '🔷', 'uncommon', 90, 1, 1, '鏡のように磨かれた火山硝子。'],
     ['v_amulet', '琥珀の護符', '🧿', 'uncommon', 120, 1, 1, '虫を閉じ込めた琥珀のお守り。'],
     ['v_candle', '銀の燭台', '🕯️', 'uncommon', 190, 1, 2, '礼拝堂から持ち出された燭台。'],
     ['v_dagger', '儀礼の短剣', '🗡️', 'uncommon', 200, 2, 1, '刃の潰された祭具の短剣。'],
-    ['v_ruby', '血紅玉', '❤️‍🔥', 'rare', 170, 1, 1, '血のように赤い宝石。'],
-    ['v_sapph', '深淵の蒼玉', '💎', 'rare', 190, 1, 1, '光を吸い込む蒼い宝石。'],
+    ['v_ruby', 'ルビー', '❤️‍🔥', 'rare', 170, 1, 1, '血のように赤い宝石。'],
+    ['v_sapph', 'サファイア', '💎', 'rare', 190, 1, 1, '光を吸い込む蒼い宝石。'],
     ['v_neck', '金の首飾り', '📿', 'rare', 340, 2, 1, '貴人の墓に納められていた首飾り。'],
     ['v_scepter', '錆びた王笏', '🪄', 'rare', 570, 1, 3, 'かつての王の権威の名残。'],
     ['v_idol', '黒檀の小像', '🗿', 'rare', 370, 1, 2, '名も無き神を象った小さな像。'],
     ['v_chalice', '黄金の聖杯', '🏆', 'epic', 1160, 2, 2, '聖別された黄金の杯。ずしりと重い。'],
     ['v_skull', '聖者の頭骨', '💀', 'epic', 1100, 2, 2, '金箔で装飾された聖遺物。'],
     ['v_casket', '宝石箱', '🧰', 'epic', 1240, 2, 2, '宝石が詰まった小箱。'],
-    ['v_crown', '堕ちた王冠', '👑', 'legendary', 2200, 2, 2, '深淵に呑まれた王の冠。'],
-    ['v_icon', '古の聖像画', '🖼️', 'legendary', 3480, 2, 3, '失われた聖堂の祭壇画。'],
-    ['v_heart', '深淵の心核', '❤️‍🔥', 'mythic', 4000, 2, 2, '深淵の底で脈打ち続ける、赤熱した結晶。'],
-    ['v_relic', '原初の聖遺物', '🏺', 'mythic', 6300, 2, 3, '世界が生まれた頃の神々の器と伝わる壺。'],
+    ['v_crown', '血染めの王冠', '👑', 'legendary', 2200, 2, 2, '深淵に呑まれた王の冠。'],
+    ['v_icon', '古い聖像画', '🖼️', 'legendary', 3480, 2, 3, '失われた聖堂の祭壇画。'],
+    ['v_heart', '黒曜石の心臓', '❤️‍🔥', 'mythic', 4000, 2, 2, '深淵の底で脈打ち続ける、赤熱した結晶。'],
+    ['v_relic', '聖骸布', '🏺', 'mythic', 6300, 2, 3, '世界が生まれた頃の神々の器と伝わる壺。'],
   ];
   G.VALUABLES = VL.map(([id, name, icon, rarity, value, w, h, desc]) => ({ id, kind: 'valuable', name, icon, rarity, value, price: value, size: [w, h], desc }));
 

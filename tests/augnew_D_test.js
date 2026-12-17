@@ -3,10 +3,10 @@
 // and what it adds is looked for - there with it, not there without it:
 //   矢の雨    重ね撃ち (a second charge), 釘付け (a foe under it slowed 40%), 追い矢 (the rain drifts after the foes), 貫く矢 (past the
 //             front armour and the shield), 止めの斉射 (two seconds of it in one blow as it ends)
-//   破甲杭    縫い付け (the foe struck thrown back; at a wall: stunned 2 s), 二本目 (a second charge), 貫通杭 (a foe behind the first is
+//   鉄杭    縫い付け (the foe struck thrown back; at a wall: stunned 2 s), 二本目 (a second charge), 貫通杭 (a foe behind the first is
 //             struck too), 弱点打ち (+20% crit on a foe whose defence is down, not on another), 広がる亀裂 (a foe with his defence down
 //             falls: those within 4 m get it, one further off not)
-//   時間逆行  満ちる弾倉 (the magazine full), 時の加速 (speed +25%), 時の影 (a decoy where you stood), 巻き戻る傷 (what you dealt in
+//   巻き戻し  満ちる弾倉 (the magazine full), 時の加速 (speed +25%), 時の影 (a decoy where you stood), 巻き戻る傷 (what you dealt in
 //             the time wound back: 20% of it to the foes round you), 二度目の機会 (a kill soon after: half the cooldown back, once)
 //   node tests/augnew_D_test.js [keys, e.g. x_pin,x_nail]          (COOP_PORT: the port; SHOTS=<dir>: a few pictures, nothing stubbed)
 const path = require('path'), fs = require('fs');
@@ -69,7 +69,7 @@ window.__d = {
   sh(e) { return (this.log.get(e) || []).reduce((s, x) => s + x.sh, 0); },
   zone() { return G.combat.zones.find((z) => z.kind === 'arrowrain'); },
   charges(id) { const A = G.abilities, s = A.makeSlot(id); G.player.skills[1] = s; this.run(0.1); return s.maxCharges; },
-  // time to lay down a way walked back to (時間逆行 reads the history of where you were)
+  // time to lay down a way walked back to (巻き戻し reads the history of where you were)
   past(sec) { this.run(sec || 3.5); },
 
   // ---------------- 矢の雨 ----------------
@@ -99,7 +99,7 @@ window.__d = {
     return { n: l.length, tick: Math.round(med), max: Math.round(max), ratio: +(max / Math.max(1e-6, med)).toFixed(1) };
   },
 
-  // ---------------- 破甲杭 ----------------
+  // ---------------- 鉄杭 ----------------
   pile_charges(on) { this.reset(on ? [this.key('sk_pile', 'charges')] : []); return { n: this.charges('sk_pile') }; },
   x_nail(on) {
     this.reset(on ? [this.key('sk_pile', 'x_nail')] : []); const e = this.foe(6, 0); this.cast('sk_pile');
@@ -136,7 +136,7 @@ window.__d = {
     return { killed: !a.alive, near: db ? +db.v.toFixed(2) : 0, nearT: db ? +(db.t + 0.5 - left).toFixed(1) : -9, far: dc ? +dc.v.toFixed(2) : 0 };
   },
 
-  // ---------------- 時間逆行 ----------------
+  // ---------------- 巻き戻し ----------------
   rw_ammo(on) {
     this.reset(on ? [this.key('rewind', 'oc_ammo')] : []); this.past();
     const P = G.player, w = P.weapons[P.wIdx]; if (!w || w.mag === undefined) return { noGun: true };

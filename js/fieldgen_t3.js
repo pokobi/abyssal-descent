@@ -2,7 +2,7 @@
 // The middle tier's new fields (runplan.js R.TIERS[2]): drawn instead of the storeyed halls for a segment.
 //   flooded - 水没回廊: halls drowned by the groundwater. The floor lies under shallow water; raised stone walkways and bridges run above
 //             it, pillars stand in it, water falls from grates high in the walls.
-//   foundry - 溶鉱の深層 (below): the old foundries, rivers of molten iron, furnaces, iron catwalks, steam.
+//   foundry - 溶鉱炉 (below): the old foundries, rivers of molten iron, furnaces, iron catwalks, steam.
 (function () {
   const LG = G.LevelGen, H = LG._, F = G.FieldGen, FB = F._, U = G.U, V = U.V;
   const P = () => G.Props, PG = () => G.Props.PG;
@@ -55,7 +55,7 @@
     for (const y of ys) { w.visual('iron', x0 - o, y, z0 - o, x1 + o, y + 0.16, z0, { uv: 1, tint: t }); w.visual('iron', x0 - o, y, z1, x1 + o, y + 0.16, z1 + o, { uv: 1, tint: t }); w.visual('iron', x0 - o, y, z0, x0, y + 0.16, z1, { uv: 1, tint: t }); w.visual('iron', x1, y, z0, x1 + o, y + 0.16, z1, { uv: 1, tint: t }); }
     for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) w.visual('iron', cx - 0.09, y0, cz - 0.09, cx + 0.09, y1, cz + 0.09, { uv: 1, tint: t });
   };
-  // ---------------------------------------------------------------- 溶鉱の深層
+  // ---------------------------------------------------------------- 溶鉱炉
   // a furnace: a brick mass with a glowing mouth, a chimney up to the vault, its light and its roar
   function furnace(w, rng, x, z, face, HT) {
     const s = 2.6, h = 6;

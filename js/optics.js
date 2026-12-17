@@ -87,7 +87,7 @@
         float tk = min(min(seg(p, vec2(0.0, 0.345), vec2(0.0, 0.4)), seg(p, vec2(0.0, -0.345), vec2(0.0, -0.4))), min(seg(p, vec2(0.345, 0.0), vec2(0.4, 0.0)), seg(p, vec2(-0.345, 0.0), vec2(-0.4, 0.0))));
         ret = max(max(ln(r, 0.011, aa), ln(abs(r - 0.34), 0.0038, aa) * 0.9), ln(tk, 0.0034, aa) * 0.9);
         core = ln(r, 0.0045, aa); glow = exp(-r * 120.0) * 0.25;
-      } else if (k == 3) { // 狩人の眼: a beast's slit pupil, breathing, in one thin ring, a pin of light at its middle
+      } else if (k == 3) { // 猟師の照準器: a beast's slit pupil, breathing, in one thin ring, a pin of light at its middle
         rc = vec3(1.0, 0.55, 0.06);
         float bw = 0.022 + 0.004 * sin(uTime * 2.2);
         float e = length(vec2(p.x / bw, p.y / 0.11));
@@ -206,7 +206,7 @@
       glassAt(true, R, R, D * 0.6, cy, zr, 'holo');
       dot(cy, R, zr);
     } else if (v === 'hunter') {
-      // 狩人の眼 (epic): an eye of horn and bone, the window almond-shaped, one fang over it, an amber stone that throbs
+      // 猟師の照準器 (epic): an eye of horn and bone, the window almond-shaped, one fang over it, an amber stone that throbs
       const Rx = 0.03, Ry = 0.016, D = 0.022, t = 0.0016, cy = y + 0.022 + Ry, zr = z + 0.015;
       bx(0.03, 0.016, 0.05, 0, y + 0.008, z);
       for (const s of [-1, 1]) bx(0.006, 0.012, 0.012, s * 0.02, y + 0.013, z, K.bone, 0, 0, -s * 0.5); // the bone claws that hold it (under the window's corners)

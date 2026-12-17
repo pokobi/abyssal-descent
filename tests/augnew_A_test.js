@@ -4,10 +4,10 @@
 //   支援砲撃: 即応射撃 (the shells from 1 s after it lands), 榴散弾 (a blast half as wide again), 制圧 (-60% for 2 s), 焼夷砲弾 (a fire where
 //     each lands), 弾着観測 (a mark on a foe hit), 移動弾幕 (the ring goes on the way it was thrown), 止めの一発 (one shell over the whole
 //     ring at the end, three shells' damage), 無線手 (each foe it kills: the cooldown -2 s)
-//   突破: 轢き潰し (a big foe met stunned 1.5 s too), 駆け込み装填 (the magazine full), 余勢 (faster after the blow), 火の轍 (fires along the
+//   突破: 轢き潰し (a big foe met stunned 1.5 s too), 駆け込み装填 (the magazine full), 余勢 (faster after the blow), 火の跡 (fires along the
 //     run), 勢いのまま (the blow +15% a foe met), 突き上げ (the foes thrown up and marked), 二段叩き (a second blow, 1.5 times as wide, its
 //     own motion), 止まらない (a foe killed: the run 1 s longer)
-//   標的指定: 追加の標的 (+4), 足封じ (-50% for 1.5 s), 弾の回収 (10% of the magazine back), 弱点露出 (crit damage +40%), 狩りの刻 (the
+//   標的指定: 追加の標的 (+4), 足封じ (-50% for 1.5 s), 弾の回収 (10% of the magazine back), 弱点露出 (crit damage +40%), 狩りの時間 (the
 //     marks 1 s longer a kill), 徹甲指定 (the front armour no use), 一射一殺 (the first blow on each x2.5), 連鎖指定 (a kill passes the mark on)
 //   node tests/augnew_A_test.js            (COOP_PORT: the port)
 const path = require('path');
@@ -182,7 +182,7 @@ function breach() {
     return a;
   };
   R.afterBase = after(null); R.after = after('x_after');
-  // 火の轍
+  // 火の跡
   const trail = (key) => { run(key); u.frame(['KeyQ']); u.secs(1.5); const n = u.fires; u.frame([], 0); u.secs(1.6); return { fires: n }; };
   R.trailBase = trail(null); R.trail = trail('x_trail');
   // 勢いのまま: the blow's damage with three met on the way
@@ -256,7 +256,7 @@ function mark() {
   // 弱点露出 / 一射一殺: the hits on a marked foe, against a plain one after it is over
   const hits = (key) => { const r = cast(key, 2); const e = r.marked[0]; const a = [hit(e), hit(e), hit(e)]; u.secs(9); return { a, plain: hit(e), cm: P.stats.critMul }; };
   R.hitBase = hits(null); R.weak = hits('x_weak'); R.first = hits('x_first');
-  // 狩りの刻: one killed, the others' marks a second longer
+  // 狩りの時間: one killed, the others' marks a second longer
   const hunt = (key) => {
     const r = cast(key, 3); const [a, b] = r.marked; const t0 = b._tmarkUntil;
     C.damageEnemy(a, 1e7, { src: 'bullet', noBuffs: true }); u.frame();
@@ -331,7 +331,7 @@ function mark() {
     ok(near(R.run.big, 1.5, 0.05) && near(R.run.small, 1.5, 0.05), `轢き潰し: both stunned 1.5 s (${JSON.stringify(R.run)})`);
     ok(R.ammoBase.m1 < R.ammoBase.max && R.ammo.m1 === R.ammo.max, `駆け込み装填: the magazine full (${R.ammo.m0} -> ${R.ammo.m1} of ${R.ammo.max}; bare ${R.ammoBase.m1})`);
     ok(!R.afterBase.temp && R.after.temp && near(R.after.ms, 0.25, 0.01) && !R.after.on && R.after.gone, `余勢: free after the blow, +25% speed (${JSON.stringify(R.after)})`);
-    ok(R.trailBase.fires === 0 && R.trail.fires >= 5, `火の轍: fires along the run (${R.trail.fires}; bare ${R.trailBase.fires})`);
+    ok(R.trailBase.fires === 0 && R.trail.fires >= 5, `火の跡: fires along the run (${R.trail.fires}; bare ${R.trailBase.fires})`);
     ok(R.momBase.slam > 0 && R.mom.slam > 0 && near(R.mom.slam / R.momBase.slam, 1.45, 0.02), `勢いのまま: three met, the blow x${(R.mom.slam / R.momBase.slam).toFixed(3)}`);
     ok(R.launchBase.mark === 0 && R.launch.vy >= 8.5 && R.launch.rise > 1 && R.launch.mark > 2.5, `突き上げ: thrown up ${R.launch.rise} m and marked (bare: up ${R.launchBase.rise} m, mark ${R.launchBase.mark})`);
     ok(R.twiceBase.q.length === 1 && R.twice.q.length === 2 && near(R.twice.q[1], R.twice.q[0] * 1.5, 0.05) && R.twice.motion && R.twice.heldAt2 && !R.twice.on, `二段叩き: a second blow ${R.twice.gap} s on, ${R.twice.q.join(' -> ')} m, its motion, held until it is over`);
@@ -345,7 +345,7 @@ function mark() {
     const k0 = M.hitBase.a[0] / M.hitBase.plain, kw = M.weak.a[0] / M.weak.plain;
     ok(near(k0, M.hitBase.cm, 0.02) && near(kw, M.weak.cm + 0.4, 0.02), `弱点露出: the crit x${kw.toFixed(3)} (bare x${k0.toFixed(3)})`);
     ok(near(M.first.a[0] / M.first.a[1], 2.5, 0.02) && near(M.first.a[1], M.first.a[2], 0.01) && near(M.hitBase.a[0], M.hitBase.a[1], 0.01), `一射一殺: the first blow x${(M.first.a[0] / M.first.a[1]).toFixed(3)}, then as before`);
-    ok(near(M.huntBase.add, 0, 0.01) && near(M.hunt.add, 1, 0.02), `狩りの刻: one killed, the others +${M.hunt.add} s (bare +${M.huntBase.add})`);
+    ok(near(M.huntBase.add, 0, 0.01) && near(M.hunt.add, 1, 0.02), `狩りの時間: one killed, the others +${M.hunt.add} s (bare +${M.huntBase.add})`);
     ok(!M.pierceBase.err && !M.pierce.err && M.pierceBase.d > 0 && near(M.pierceBase.d / M.pierce.d, 1 - M.pierce.armor, 0.02), `徹甲指定: ${M.pierce.d} through the front armour (bare ${M.pierceBase.d})`);
     ok(M.chainBase.rest === 1 && !M.chainBase.took && M.chain.took && near(M.chain.its, M.chain.left, 0.25) && M.chain.crit > 100, `連鎖指定: the ninth takes it over (${JSON.stringify(M.chain)}; bare ${M.chainBase.took})`);
     const errs = p.errs || [];

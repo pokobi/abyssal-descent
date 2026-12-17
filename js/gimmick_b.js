@@ -3,9 +3,9 @@
 //   sluice   - 水没回廊: a sluice gate in the wall and the wheel that opens it, on the nearest walkway. Turn the wheel: the gate rises,
 //              a surge rolls out across the hall (8 m wide, its front is where it hits) and a current runs behind it for a few seconds.
 //              Monsters in the water are swept along, slowed, soaked (water: volt on them is 漏電); you are only carried if you are in it.
-//   crucible - 溶鉱の深層: a crucible of molten iron hanging from the vault on two red-hot chains. Shoot it or a chain: a chain snaps, the
+//   crucible - 溶鉱炉: a crucible of molten iron hanging from the vault on two red-hot chains. Shoot it or a chain: a chain snaps, the
 //              crucible swings down and pours; where the iron lands (3 m round) it burns terribly, and the pool stays molten for 10 s.
-//   gale     - 天空の聖域: a statue on an island's rim that breathes the wind. Wake it (the key, a shot, a blow): after a breath in, a gale
+//   gale     - 天空の神殿: a statue on an island's rim that breathes the wind. Wake it (the key, a shot, a blow): after a breath in, a gale
 //              blows across the island for 3 s (6 m wide): monsters in it are driven toward the edge, and over it (as by your own blow).
 //              You are carried too, slower than you walk: walk into the wind and you hold your ground (or step out of it); in the air
 //              it takes you farther. It gathers itself again: ready once more 20 s after it was woken (the orb fills back up).
@@ -124,7 +124,7 @@
     return g;
   };
 
-  // ================================================================ 溶鉱の深層: the hanging crucibles
+  // ================================================================ 溶鉱炉: the hanging crucibles
   const CR = { imp: 1.0, r: 3, pool: 10, swing: -0.85 };
   let crGeo = null, crIn = null;
   function crShape() {
@@ -303,7 +303,7 @@
   };
   Gm.CR = CR;
 
-  // ================================================================ 天空の聖域: the statues that breathe the wind
+  // ================================================================ 天空の神殿: the statues that breathe the wind
   const GA = { inhale: 1.0, blow: 3.0, hw: 3, speed: 28, push: 62, me: 4.6, meAir: 7.5, cd: 20 }; // (me / meAir: how fast it carries you, m/s; you walk at 6.2. cd: ready again, s after it was woken)
   Gm.K.gale = {
     name: '風の像', icon: '🌬️', rc: '#bfe8ff', cat: '目覚めさせる — 調べる・撃つ・叩く',

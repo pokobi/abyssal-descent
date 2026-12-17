@@ -361,7 +361,7 @@
       if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= (info.cloakAdd != null ? st.critMul + info.cloakAdd : info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + (tmk ? tmk.critAdd : 0); } // (透明化's first blow: your own crit multiplier and its bonus on top - info.cloakAdd)
       if (tmk && tmk.first) dmg *= tmk.first;
     }
-    ctx.crit = crit; info.wasCrit = info0.wasCrit = crit; // (read back by the gun that fired: 月影, 魔弾の引鉄)
+    ctx.crit = crit; info.wasCrit = info0.wasCrit = crit; // (read back by the gun that fired: 月影, 魔弾の引き金)
     if (e.st.mark > 0) dmg *= e.st.markMul || 1.6; // 'mark' skill levels raise it
     // elements (element.js): resistance, the element left on the foe, an amplifying reaction; 脆化 makes every blow land harder
     const er = G.Elem && src !== 'dot' ? G.Elem.onEnemyHit(e, info, src) : null;
@@ -678,7 +678,7 @@
   C.speedMul = function (e) {
     const s = e.st;
     if (s.frozen > 0 || s.stun > 0 || s.root > 0) return 0;
-    if (e._blastHold > G.game.time && Math.hypot(e.vel.x, e.vel.z) >= 1.5) return 0; // 爆圧 (擲弾兵): thrown, no steps of its own (C.slamWatch)
+    if (e._blastHold > G.game.time && Math.hypot(e.vel.x, e.vel.z) >= 1.5) return 0; // 爆風 (擲弾兵): thrown, no steps of its own (C.slamWatch)
     let m = 1;
     if (s.frost > 0) m *= 1 - Math.min(0.5, (s.frostStacks || 0) * 0.1 + 0.1);
     if (s.slow > 0) m *= 0.7;
@@ -719,7 +719,7 @@
   // your own throwable (by hand, from the ultimate, a grenade launcher's round: info.grenade) or launcher round (a grenade launcher's or
   // a rocket launcher's: info.launcher, weapons.js fireProjectile) throws you too, away from its middle, whatever your class. At your feet
   // (within 1.5 m) about three times a jump's height (13.2 m/s up against a jump's 7.6 at g 22), less toward the edge (40% there),
-  // nothing outside it; a little one (子母弾, a cluster's) half as hard. 爆圧 (擲弾兵) doubles how high and far it throws you (the speed by
+  // nothing outside it; a little one (クラスター弾, a cluster's) half as hard. 爆風 (擲弾兵) doubles how high and far it throws you (the speed by
   // √2: twice the speed would be four times the height). Skills, boons, melee shocks, the pile driver and barrels throw you nowhere (C.explode)
   C.selfKnock = function (pos, r, info) {
     if (!pos || !(r > 0)) return;
@@ -746,7 +746,7 @@
       else { G.fx.explosion(pos, r, info.color || 0xff9a40); G.sfx.explosion(pos, r / 4); }
     }
     const d = P.pos.distanceTo(pos);
-    G.player.addShake(Math.max(0, (info.shake ?? (info.small ? 0.25 : 0.7)) * (1 - d / (r * 4))), pos); // (thrown away from the blast; info.shake: its own strength, 迫撃's shell)
+    G.player.addShake(Math.max(0, (info.shake ?? (info.small ? 0.25 : 0.7)) * (1 - d / (r * 4))), pos); // (thrown away from the blast; info.shake: its own strength, 迫撃砲's shell)
     if (info.enemy) {
       // enemy explosion hurts the player
       if (d < r + 0.4 && C.blastReaches(pos)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos, attacker: info.attacker, elem: info.elem });
@@ -760,7 +760,7 @@
     }
     // your own grenade, launcher round or rocket throws you too (C.selfKnock; not what a friend's blast shows here)
     if ((info.grenade || info.launcher) && !info.pile && !info.remoteViz && !info.ally) C.selfKnock(pos, r, info);
-    // 爆圧 (擲弾兵): the blast throws twice as hard, and a foe it throws into a wall is struck by half the blast again (slamWatch)
+    // 爆風 (擲弾兵): the blast throws twice as hard, and a foe it throws into a wall is struck by half the blast again (slamWatch)
     const kb = (info.knock ?? 6) * (G.Classes ? G.Classes.blastKnockK() : 1), slam = !!(G.Classes && G.Classes.slam()) && kb > 0;
     for (const e of G.enemies.inRadius(pos, r + 0.6)) {
       if (info.los && !C.pileLos(pos, e)) continue;
@@ -778,7 +778,7 @@
     if (!info.proc) G.buffs.emit('onExplode', { pos, radius: r });
     if (G.Fields) G.Fields.onExplode(pos, r);
     if (info.cluster) for (let i = 0; i < info.cluster; i++) C.spawnProjectile({ kind: 'grenade', pos: pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-5, 5), U.rand(5, 8), U.rand(-5, 5)), grav: 18, owner: 'player', dmg: dmg * 0.4, explode: r * 0.55, fuse: U.rand(0.5, 0.9), bounce: true, info: { src: 'explosion', sk: info.sk, isCluster: true, small: true } });
-    // (子母弾 of the 擲弾兵 scatters little ones of the throwable's own kind instead: abilities.js grenadeEffect. Not both)
+    // (クラスター弾 of the 擲弾兵 scatters little ones of the throwable's own kind instead: abilities.js grenadeEffect. Not both)
     if (info.grenade && P.has('g_cluster') && !info.isCluster && !(G.Classes && G.Classes.clusterAll())) {
       for (let i = 0; i < 3; i++) C.spawnProjectile({ kind: 'grenade', pos: pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-5, 5), U.rand(5, 8), U.rand(-5, 5)), grav: 18, owner: 'player', dmg: dmg * 0.35, explode: r * 0.55, fuse: U.rand(0.6, 1.0), bounce: true, info: { src: 'explosion', grenade: true, isCluster: true, small: true } });
     }
@@ -872,7 +872,7 @@
     if (!P || P.dead || (G.game.state !== 'playing' && G.game.state !== 'inv')) return 0;
     info = info || {};
     if (P.invulnT > 0 || (G.game.dev && G.game.dev.god) || (G.Lobby && G.Lobby.active)) return 0; // (the hall of descent hurts nobody: lobby.js)
-    if (P.rewinding) return 0; // (時間逆行's way back: nothing reaches you - no blow, shot, blast, ground, fall or status: rewind.js)
+    if (P.rewinding) return 0; // (巻き戻し's way back: nothing reaches you - no blow, shot, blast, ground, fall or status: rewind.js)
     if (G.Arrival && G.Arrival.safe()) return 0; // (nor the lift chamber, before its threshold is once crossed: arrival.js)
     if (G.Shrine && G.Shrine.blockHurt(info)) return 0; // (a foe of the trial, the shrine's veil between it and you: shrine.js)
     if (G.Classes && G.Classes.parry(amount, info)) return 0; // 見切り (剣士): parried
@@ -900,9 +900,9 @@
     if (iron > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - iron));
     let dmg = amount * (1 - armor);
     if (G.weapons.guardAbsorb && !fall) dmg = G.weapons.guardAbsorb(dmg, info); // a melee guard held up towards the hit
-    if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // 携行防盾 (重装兵): the shield raised with the sights
+    if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // 防弾盾 (重装兵): the shield raised with the sights
     if (P.has('d_iron') && !fall) dmg = Math.min(dmg, P.stats.maxHp * 0.25);
-    // 天秤の祈り: the foes around you take the blow instead (x3: their health runs on a bigger scale)
+    // 生贄: the foes around you take the blow instead (x3: their health runs on a bigger scale)
     if (dmg > 0 && P.temps.has('sk_scale') && G.abilities.scale && !fall) {
       const A = G.abilities, r = A.scale.r, foes = G.enemies.inRadius(P.pos, r).filter((e) => e.alive && !e.ally).slice(0, 3);
       for (const e of foes) { G.fx.beam(P.chestPos(), e.centerPos(), 0xffe090, 0.05, 0.25); C.damageEnemy(e, dmg * 3, { src: 'skill', sk: 'sk_scale', proc: true, noMarker: true }); }
@@ -1050,7 +1050,7 @@
     if (o.owner === 'enemy' && G.game.time < (C.muteHostileUntil || 0)) return Object.assign({}, o, { dead: true });
     const p = Object.assign({ grav: 0, life: 6, radius: 0.15, pierce: 0, hit: new Set(), t: 0 }, o);
     p.pos = o.pos.clone(); p.vel = o.vel.clone();
-    // 誘導 (擲弾兵): a throwable or a launcher's round (not the little ones a blast scatters) turns a little towards a foe near it
+    // 誘導弾 (擲弾兵): a throwable or a launcher's round (not the little ones a blast scatters) turns a little towards a foe near it
     if (p.owner === 'player' && !p.curve && p.info && !p.info.isCluster && !p.info.small && (p.info.grenade || (p.weapon && p.weapon.def && p.weapon.def.arch === 'gl')) && G.Classes) p.curve = G.Classes.throwCurve();
     if (C.curSk && p.owner === 'player') {
       p.info = Object.assign({}, p.info || {}); if (!p.info.sk) p.info.sk = C.curSk;
@@ -1115,7 +1115,7 @@
   }
   const tmpD = V(), tmpS = V();
   // A round that bounces and rolls (a grenade, a flare) is a thing of some size, not a point: it does not go down a crack narrower than itself.
-  // 沈む石柱の海's pillars stand 0.18-0.26 m apart over the void (field_pillars.js), and a flare or a grenade coming down on a join fell
+  // 石柱の海's pillars stand 0.18-0.26 m apart over the void (field_pillars.js), and a flare or a grenade coming down on a join fell
   // through it. Coming down past a top's edge, it lands on that edge only when it is in a crack: another stone stands across the gap, no
   // more than CRACK_W away and at least as high, the round between the two, and the crack is deep (no floor close under it). An edge with
   // open space past it (a cliff, a pillar over a channel, a ledge thrown off on purpose) is as it was: the round falls.
@@ -1186,7 +1186,7 @@
           p.vel.lerp(desired, sdt === H144 ? Math.min(1, p.homing * sdt) : 1 - Math.pow(Math.max(0, 1 - p.homing * H144), sdt / H144)); // (as far round a frame of a 144 Hz screen turned it, at any rate)
         }
       }
-      // 誘導: the flight's heading turned (by at most p.curve radians a second, never up or down) towards a foe within 7 m that lies ahead
+      // 誘導弾: the flight's heading turned (by at most p.curve radians a second, never up or down) towards a foe within 7 m that lies ahead
       if (p.curve) {
         if ((p.curveN = (p.curveN || 0) - sdt) <= 0) { p.curveN = 0.1; const e = G.enemies.nearest(p.pos, 7); p.curveT = e && !e.ally ? e : null; }
         const e = p.curveT && p.curveT.alive ? p.curveT : null, hs = Math.hypot(p.vel.x, p.vel.z);
@@ -1435,7 +1435,7 @@
   C.addAlly = function (a) { C.allies.push(a); return a; };
   C.getDecoy = function () { for (const d of C.decoys) if (d.t > 0) return d; return null; };
   // A decoy: a likeness of you the foes go for (enemies.js: their target while it stands). Drawn as your own figure, gun up (avatar.js
-  // AV.shade), in one material of its own that its maker may colour (囮 grey-blue, 時の影 and 影の舞 dark); it fades in and out
+  // AV.shade), in one material of its own that its maker may colour (囮 grey-blue, 時の影 and 闇討ち dark); it fades in and out
   C.addDecoy = function (pos, dur, explodeDmg) {
     const mat = new THREE.MeshStandardMaterial({ color: 0x8090a0, emissive: 0x203040, roughness: 0.5, transparent: true, opacity: 0.75 });
     let g = null; try { g = G.avatar && G.avatar.shade ? G.avatar.shade(mat) : null; } catch (e) { g = null; }
@@ -1489,7 +1489,7 @@
     let cd = 0; const sk = C.curSk;
     return C.addAlly({
       t: dur, mesh: g,
-      info() { return { icon: '🏹', name: '自動弩砲', t: this.t, tMax: dur }; },
+      info() { return { icon: '🏹', name: 'タレット', t: this.t, tMax: dur }; },
       update(dt) {
         cd -= dt;
         const e = G.enemies.nearest(pos, 32);
@@ -1574,7 +1574,7 @@
     updateDefence(dt);
     updateSlams(dt);
   };
-  // ---- 爆圧 (擲弾兵, classes.js CL.slam): a foe a blast of yours throws is watched for 0.6 s; meeting a wall while still flying (1 m/s
+  // ---- 爆風 (擲弾兵, classes.js CL.slam): a foe a blast of yours throws is watched for 0.6 s; meeting a wall while still flying (1 m/s
   // and faster, its own walking not counted: that is not in vel) it is stunned for 1 s and takes half the blast's damage again, once.
   // A foe the host runs is watched there (coop/host.js, from the blow sent up) ----
   C.slams = [];

@@ -386,12 +386,12 @@
         // the nails that blow left in it (a nail gun's round: combat.js, +3% damage taken each, up to 5, for 8 s): one count of them for everyone, kept here
         if (nl > 0 && e.alive) { e.st.nails = Math.min(5, (e.st.nails || 0) + nl); e.st.nailT = 8; }
         if (kn && !e.boss && e.knockback) e.knockback(V(kn[0], 0, kn[1]), kn[2]);
-        if (kn && kn[3] > 0 && !e.boss && e.alive && C.slamWatch) C.slamWatch(e, kn[3], { remote: from }); // (爆圧 of a guest 擲弾兵: thrown into a wall here, combat.js)
+        if (kn && kn[3] > 0 && !e.boss && e.alive && C.slamWatch) C.slamWatch(e, kn[3], { remote: from }); // (爆風 of a guest 擲弾兵: thrown into a wall here, combat.js)
         if (hs && rp) hurtBy(e, hs, rp);
         if (hs === 'bullet' && rp) mirrorGuest(e, (dh > 0 ? Math.min(hp0, dh) : 0) + Math.max(0, sh0 - (e.shield || 0)), rp);
       }
     };
-    // 鏡面 (depth.js): a guest's round that strikes the shell while it is shut (by this machine's clock) sends the same share back as one of yours
+    // 反射 (depth.js): a guest's round that strikes the shell while it is shut (by this machine's clock) sends the same share back as one of yours
     // does, kept in a tally of that guest's own; the guest's page takes it with its own max HP for the cap (client.js 'mrf')
     function mirrorGuest(e, got, rp) {
       const D = G.Depth;
@@ -486,7 +486,7 @@
     // ---------------- whose damage it was (the run's 与ダメ, run.dmgDealt) ----------------
     // A guest's own blows are counted on its own screen (client.js C.damageEnemy); the host takes them in as info.remote and does not count them
     // (combat.js). What a guest set going that is worked out here - its burning, poison and 漏電 ticking (e._dotBy: who put the statuses on last;
-    // the host's own status takes it back, C.status above), a foe it threw into a wall (爆圧, info.slamHit) - is put down to that guest here
+    // the host's own status takes it back, C.status above), a foe it threw into a wall (爆風, info.slamHit) - is put down to that guest here
     // and told to it ('dcr', twice a second), where it is added to its own count. Nothing about the damage itself changes.
     const owed = new Map(); // guest id -> damage not yet told
     K.owe = function (id, d) { if (id && d > 0) owed.set(id, (owed.get(id) || 0) + d); };
@@ -653,7 +653,7 @@
       K._objKey = ''; // (the objective as it stands goes out again at the next beat: a ritual's circles stand still while nobody is in them)
       K.catchUp(from);
     };
-    // 鏡面 (depth.js): where the stance stands - 10 + the time left reflecting, else the warning's time left, else 0 - so a guest sees the same shell and marks
+    // 反射 (depth.js): where the stance stands - 10 + the time left reflecting, else the warning's time left, else 0 - so a guest sees the same shell and marks
     const mirRow = (e) => (!e.mut || !e.mut.mirror ? 0 : e.mirOn > 0 ? 10 + r2(e.mirOn) : e.mirWarn > 0 ? r2(e.mirWarn) : 0);
     K.sendEnemies = function () {
       const add = [], snap = [];

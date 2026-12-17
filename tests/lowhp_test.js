@@ -110,7 +110,7 @@ const HELP = `
     // ---- a guardian's road: nothing of the hall left; the basin
     await p.eval('hpTo(0.3); stand(G.world.fountainPos, 6, true); 1'); await sleep(1200);
     check((await hm('fount')).mark, '(the hall: shown with its mark before leaving)');
-    check(await p.eval("goto(8, 'boss', 'grave')") === 'boss', 'a guardian\'s road entered (墓所)');
+    check(await p.eval("goto(8, 'boss', 'grave')") === 'boss', 'a guardian\'s road entered (墓地)');
     await p.eval("G.game.run.coins = 99999; G.game.run.treated = null; hpTo(0.3); 1"); await p.frames(3);
     r = await J(`const w = G.world; let left = 0; w.group.traverse((o) => { if (o.userData.healMark === 'fount' && o.visible) left++; }); return { f: hm('fount'), left, marks: [...document.querySelectorAll('.tgt-edge.heal')].filter((m) => m.style.display !== 'none').map((m) => m.dataset.kind) };`);
     check(!r.f.shown && !r.f.mark && r.left === 0 && !r.marks.includes('fount'), `the hall's fountain: nothing of it here (marks shown: ${r.marks.join(',') || 'none'})`);

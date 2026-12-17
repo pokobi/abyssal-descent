@@ -276,7 +276,7 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
           GM.state = 'paused'; CX.open(() => {}); tabEl().click();
           const items = [...document.querySelectorAll('#cx-grid .cx-item')].map((e) => e.querySelector('.cn').textContent);
           return { items, count: +tabEl().querySelector('.cx-count').textContent, found: document.querySelector('.cx-found').textContent.replace(/\\s+/g, ' ').trim(),
-            sov: /虚無の君主|虚無の化身/.test(document.querySelector('.codex').textContent), deep: items.filter((t) => ents.some((e) => e.name === t)), unk: items.filter((t) => t === '？？？').length };
+            sov: /真紅の王|虚無の化身/.test(document.querySelector('.codex').textContent), deep: items.filter((t) => ents.some((e) => e.name === t)), unk: items.filter((t) => t === '？？？').length };
         };
         const c0 = S.records.clears, sov0 = [cb.sovereign, cb.sovereign2];
         try {

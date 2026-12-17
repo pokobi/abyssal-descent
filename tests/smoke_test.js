@@ -1,6 +1,6 @@
 'use strict';
 // 煙幕弾 back (2026-12-11): a rare throwable (180, a 1.0 s fuse) that bursts into no blast and does no damage, but leaves a can pouring
-// out a cloud of 5 m that stands 6 s (a launcher's round and the blast boons do not change it; a 子母弾 little one 55% of it, 60% as
+// out a cloud of 5 m that stands 6 s (a launcher's round and the blast boons do not change it; a クラスター弾 little one 55% of it, 60% as
 // long). The cloud spreads in about a second, and works only as far as it has spread (vfx.js VX.smokeReach): a foe in it loses you
 // (blindT), you in it are not seen (smokeT: E.target gives an unseen target), and when it is gone so is all of that. Thrown from the
 // hand it is what lands that pours. No longer retired: an older save's smoke cans stay cans. In the grenades' loot and the codex.
@@ -83,7 +83,7 @@ const PORT = +process.env.COOP_PORT || 9936;
     check(r.smokeT > 0, `hidden once it has spread over you (smokeT ${r.smokeT.toFixed(2)})`);
     await p.eval(`G.combat.zones.length = 0; 1`);
 
-    // ---- a 子母弾 little one: 55% of it, 60% as long
+    // ---- a クラスター弾 little one: 55% of it, 60% as long
     r = await J(`const P = G.player; G.combat.zones.length = 0; G.abilities.grenadeEffect('g_smoke', P.pos.clone(), 0, { r: 2, child: true }); const z = G.combat.zones.find((q) => q.kind === 'smoke'); const o = z ? { r: z.r, dur: z.dur } : null; G.combat.zones.length = 0; return o;`);
     check(r && Math.abs(r.r - 2.75) < 1e-6 && Math.abs(r.dur - 3.6) < 1e-6, `a little one: 2.75 m for 3.6 s (${JSON.stringify(r)})`);
 

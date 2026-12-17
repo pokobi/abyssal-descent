@@ -7,17 +7,17 @@
     { key: 'imp', name: 'インプ', icon: '👺', hp: 38, dmg: 9, speed: 6.5, size: 0.75, attack: 'throw', range: 26, cd: 2.0, minArea: 1, sound: 'screech', pitch: 1.4, ai: 'ranged', h: 1.1, desc: '小柄な悪魔。距離を取りながら火の玉を投げつけてくる臆病者。' },
     { key: 'skeleton', name: 'スケルトン', icon: '💀', hp: 70, dmg: 14, speed: 4.6, size: 1.0, attack: 'slash', range: 2.3, cd: 1.5, minArea: 1, sound: 'groan', pitch: 1.2, ai: 'melee', h: 1.85, undead: true, desc: '錆びた剣を振るう不死の兵士。盾で身を守ることもある。' },
     { key: 'slime', name: 'スライム', icon: '🟢', hp: 85, dmg: 12, speed: 3.6, size: 1.0, attack: 'bounce', range: 5, cd: 2.2, minArea: 1, sound: 'slosh', pitch: 1.0, ai: 'melee', h: 1.1, split: true, desc: '跳ねて押し潰そうとする粘体。倒すと小さく分裂する。' },
-    { key: 'bat', name: '大蝙蝠', icon: '🦇', hp: 34, dmg: 9, speed: 9.5, size: 0.9, attack: 'swoop', range: 2.0, cd: 2.4, minArea: 2, sound: 'screech', pitch: 1.6, ai: 'flyer', flyer: true, h: 0.8, desc: '空を舞い急降下してくる。低い障害物は飛び越える。' },
+    { key: 'bat', name: '大コウモリ', icon: '🦇', hp: 34, dmg: 9, speed: 9.5, size: 0.9, attack: 'swoop', range: 2.0, cd: 2.4, minArea: 2, sound: 'screech', pitch: 1.6, ai: 'flyer', flyer: true, h: 0.8, desc: '空を舞い急降下してくる。低い障害物は飛び越える。' },
     { key: 'spider', name: '洞窟蜘蛛', icon: '🕷️', hp: 50, dmg: 10, speed: 8.6, size: 0.9, attack: 'pounce', range: 9, cd: 2.0, minArea: 2, sound: 'chitter', pitch: 1.0, ai: 'flank', h: 0.8, web: true, desc: '壁際から素早く跳びかかる。粘着質の糸を吐き動きを鈍らせる。' },
     { key: 'brute', name: 'オーガ', icon: '👹', hp: 260, dmg: 30, speed: 4.2, size: 1.0, attack: 'slam', range: 4.2, cd: 2.6, minArea: 3, sound: 'roar', pitch: 0.8, ai: 'melee', h: 3.0, big: true, desc: '巨体で地面を叩き割る怪物。衝撃波はジャンプで避けられる。' },
-    { key: 'gargoyle', name: 'ガーゴイル', icon: '😈', hp: 110, dmg: 16, speed: 4.2, size: 1.0, attack: 'rockthrow', range: 26, cd: 3, minArea: 3, sound: 'screech', pitch: 0.7, ai: 'ranged', flyer: true, h: 1.4, desc: '墓所や門に据えられた石の魔物。翼で宙に留まり、石の塊を拾い上げて投げつける。' },
+    { key: 'gargoyle', name: 'ガーゴイル', icon: '😈', hp: 110, dmg: 16, speed: 4.2, size: 1.0, attack: 'rockthrow', range: 26, cd: 3, minArea: 3, sound: 'screech', pitch: 0.7, ai: 'ranged', flyer: true, h: 1.4, desc: '墓地や門に据えられた石の魔物。翼で宙に留まり、石の塊を拾い上げて投げつける。' },
     { key: 'beetle', name: '甲殻虫', icon: '🪲', hp: 170, dmg: 22, speed: 5.0, size: 1.0, attack: 'charge', range: 16, cd: 3.2, minArea: 4, sound: 'chitter', pitch: 0.6, ai: 'melee', h: 1.3, frontArmor: 0.7, big: true, desc: '前面が硬い甲殻に覆われている。突進は横へ避け、背中を狙え。' },
     { key: 'wraith', name: 'レイス', icon: '👻', hp: 105, dmg: 14, speed: 5.5, size: 1.0, attack: 'orb', range: 28, cd: 2.4, minArea: 4, sound: 'wail', pitch: 1.0, ai: 'ranged', hover: true, h: 2.1, undead: true, blink: true, desc: '漂う亡霊。追尾する呪弾を放ち、瞬間移動で逃げる。' },
     { key: 'mushroom', name: '胞子茸', icon: '🍄', hp: 115, dmg: 8, speed: 3.0, size: 1.0, attack: 'spore', range: 14, cd: 3.0, minArea: 5, sound: 'gurgle', pitch: 0.9, ai: 'ranged', h: 1.6, desc: '歩く茸。毒の胞子雲を撒き散らし、死ぬと破裂する。' },
     { key: 'golem', name: '岩石ゴーレム', icon: '🗿', hp: 380, dmg: 28, speed: 3.4, size: 1.0, attack: 'boulder', range: 32, cd: 3.4, minArea: 6, sound: 'rumble', pitch: 0.7, ai: 'melee', h: 3.2, big: true, shield: 0.4, desc: '岩の巨人。岩塊を投げつけ、近づけば叩き潰す。シールドを持つ。' },
     { key: 'shaman', name: '呪術師', icon: '🧙', hp: 125, dmg: 12, speed: 4.5, size: 1.0, attack: 'support', range: 22, cd: 4.0, minArea: 6, sound: 'groan', pitch: 1.3, ai: 'support', h: 2.0, desc: '仲間を癒しシールドを与える。最優先で倒すべき支援役。' },
-    { key: 'mantis', name: '刃蟷螂', icon: '🦗', hp: 140, dmg: 24, speed: 7.0, size: 1.0, attack: 'dashslash', range: 10, cd: 2.4, minArea: 7, sound: 'hiss', pitch: 1.1, ai: 'flank', h: 2.4, cloak: true, desc: '姿を消して忍び寄り、一瞬で間合いを詰めて斬りつける。' },
-    { key: 'worm', name: '穴蟲', icon: '🪱', hp: 190, dmg: 22, speed: 6.0, size: 1.0, attack: 'burrow', range: 3.5, cd: 3.0, minArea: 8, sound: 'rumble', pitch: 1.1, ai: 'burrow', h: 2.2, big: true, desc: '地中を潜行し、足元から飛び出してくる。地面の揺れに注意。' },
+    { key: 'mantis', name: '大カマキリ', icon: '🦗', hp: 140, dmg: 24, speed: 7.0, size: 1.0, attack: 'dashslash', range: 10, cd: 2.4, minArea: 7, sound: 'hiss', pitch: 1.1, ai: 'flank', h: 2.4, cloak: true, desc: '姿を消して忍び寄り、一瞬で間合いを詰めて斬りつける。' },
+    { key: 'worm', name: '大ミミズ', icon: '🪱', hp: 190, dmg: 22, speed: 6.0, size: 1.0, attack: 'burrow', range: 3.5, cd: 3.0, minArea: 8, sound: 'rumble', pitch: 1.1, ai: 'burrow', h: 2.2, big: true, desc: '地中を潜行し、足元から飛び出してくる。地面の揺れに注意。' },
   ];
   const VARIANTS = [
     { key: 'normal', prefix: '', icon: '', minAdd: 0, hp: 1, dmg: 1, spd: 1, size: 1, desc: '', color: null },
@@ -28,8 +28,8 @@
     { key: 'storm', prefix: '雷鳴の', icon: '⚡', minAdd: 4, hp: 1.05, dmg: 1.1, spd: 1.22, size: 0.95, elem: 'shock', el: 'volt', desc: '素早く、攻撃が電撃を伴う。', orn: 'sparks', color: '#4a4a5a', eye: '#ffe880' },
     { key: 'tide', prefix: '水禍の', icon: '💧', minAdd: 3, hp: 1.15, dmg: 1.1, spd: 1.0, size: 1, el: 'water', desc: '体から絶えず水が滴っている。', orn: 'wisps', color: '#2a4a6a', eye: '#80c8ff' },
     { key: 'shadow', prefix: '影の', icon: '🌑', minAdd: 6, hp: 1.15, dmg: 1.2, spd: 1.15, size: 1, desc: '照準を感知して回避し、短距離を瞬間移動する。', orn: 'wisps', color: '#1a1820', eye: '#c060ff', dodge: true },
-    { key: 'bone', prefix: '屍骨の', icon: '☠', minAdd: 7, hp: 1.3, dmg: 1.15, spd: 0.95, size: 1.05, desc: '一度倒しても数秒後に蘇る。骨の鎧を纏う。', orn: 'bones', color: '#c8bca0', eye: '#80ffd0', revive: true, undead: true },
-    { key: 'crystal', prefix: '晶殻の', icon: '💎', minAdd: 9, hp: 1.3, dmg: 1.2, spd: 0.95, size: 1.1, desc: '結晶の殻が強固なシールドとなる。EMPや電撃で砕け。', orn: 'crystal', color: '#4a5a7a', eye: '#a0e0ff', shield: 0.8 },
+    { key: 'bone', prefix: '骨の', icon: '☠', minAdd: 7, hp: 1.3, dmg: 1.15, spd: 0.95, size: 1.05, desc: '一度倒しても数秒後に蘇る。骨の鎧を纏う。', orn: 'bones', color: '#c8bca0', eye: '#80ffd0', revive: true, undead: true },
+    { key: 'crystal', prefix: '水晶の', icon: '💎', minAdd: 9, hp: 1.3, dmg: 1.2, spd: 0.95, size: 1.1, desc: '結晶の殻が強固なシールドとなる。EMPや電撃で砕け。', orn: 'crystal', color: '#4a5a7a', eye: '#a0e0ff', shield: 0.8 },
     { key: 'abyss', prefix: '深淵の', icon: '🕳️', minAdd: 13, hp: 2.3, dmg: 1.45, spd: 1.08, size: 1.35, desc: '深淵から這い出た最上位種。シールドと威圧のオーラを持つ。', orn: 'abyss', color: '#140c18', eye: '#ff3040', shield: 0.6, aura: true },
   ];
   const ENEMIES = [];
@@ -102,7 +102,7 @@
     { id: 'wyrm', name: '深淵の大蛇', title: 'ABYSS WYRM', icon: '🐍', desc: '地中を泳ぐ巨大な蛇。揺れる地面から飛び出し、酸の溜まりを残す。弱点は頭部のみで、胴体へのダメージは大きく軽減される。', mech: ['地中からの奇襲', '頭部のみが弱点', '酸弾の連射', '第2形態で同時潜行'] },
     { id: 'archon', name: '百眼の司教', title: 'HUNDRED-EYED ARCHON', icon: '👁️', desc: '宙に浮かぶ大司教。周囲を回る6つの護符眼を全て壊すまでシールドで守られる。回転する熱線は柱の陰へ。', mech: ['護符眼のシールド', '弾幕', '回転熱線は遮蔽で回避', '眷属召喚・瞬間移動'] },
     { id: 'executioner', name: '鎖の処刑人', title: 'CHAINED EXECUTIONER', icon: '🪓', desc: '鎖を纏う巨大な処刑人。正面の装甲は銃弾をほとんど通さず、背中の傷は常に弱点。突進を柱に激突させるとスタンして装甲が剥がれる。', mech: ['正面装甲（-85%）', '突進→柱で自滅スタン', '鎖の引き寄せ', '大斧の叩き付け'] },
-    { id: 'broodmother', name: '巣の女王', title: 'BROOD MOTHER', icon: '🕷️', desc: '巨大な母蜘蛛。高所の巣に登ると攻撃が届かず、卵嚢から子蜘蛛が孵化する。卵嚢を壊して降りてきたら腹部の弱点を撃て。', mech: ['巣への退避中は無敵', '卵嚢と子蜘蛛', '粘着糸で鈍化', '跳躍のしかかり'] },
+    { id: 'broodmother', name: '女王蜘蛛', title: 'BROOD MOTHER', icon: '🕷️', desc: '巨大な母蜘蛛。高所の巣に登ると攻撃が届かず、卵嚢から子蜘蛛が孵化する。卵嚢を壊して降りてきたら腹部の弱点を撃て。', mech: ['巣への退避中は無敵', '卵嚢と子蜘蛛', '粘着糸で鈍化', '跳躍のしかかり'] },
   ];
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
 })();

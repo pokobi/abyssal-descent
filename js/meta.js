@@ -44,7 +44,7 @@
     // (the second step: the choice twice - run.metaBoonN)
     { id: 'boon', icon: '🌟', name: '最初の加護', desc: '出発時に加護を1回／2回選ぶ', steps: ['1回', '2回'], amount: [0, 1, 2], price: [200, 1500] },
     // (a run's numbers from its start, every class: Player.recalc takes M.mods - the hp added as any flat hp is, the cooldowns cut as
-    // 高速詠唱 / 覚醒の刻 cut them, both on one stack with those)
+    // 高速詠唱 / 早起き cut them, both on one stack with those)
     { id: 'hp', icon: '❤️', name: '頑健', desc: '最大HP +5／+10／+15', steps: ['+5', '+10', '+15'], amount: [0, 5, 10, 15], price: [40, 80, 120] },
     // (the kits a run starts with, js/flask.js G.Medkit: kept under the id of the row it took the place of - 薬瓶 +1 / +2 - so that a step
     // bought there is the same step here, one kit or two)
@@ -422,7 +422,7 @@
 
   // ---------------- what the common branch adds to the numbers (Player.recalc, with the class's and the boons') ----------------
   // In a run with a slot (solo, co-op: each page its own player and its own save) and in the hall of descent, where the numbers shown are
-  // the run's. maxHp: flat, before any % of max hp. skillCd / ultCd: added to the same stats 高速詠唱 / 覚醒の刻 give (abilities.js A.cdOf)
+  // the run's. maxHp: flat, before any % of max hp. skillCd / ultCd: added to the same stats 高速詠唱 / 早起き give (abilities.js A.cdOf)
   M.mods = function () {
     const GM = G.game; if (!GM || !(M.on() || (GM.run && GM.run.lobby))) return null;
     const b = norm(data()).buy, hp = M.COMMON_BY.hp.amount[Math.min(3, b.hp | 0)], cd = M.COMMON_BY.cd.amount[Math.min(3, b.cd | 0)];

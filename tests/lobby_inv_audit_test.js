@@ -401,7 +401,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await p.running(null, 90000); await p.eval('play()');
     const kept = Object.keys(lk).filter((k) => JSON.stringify(lk[k]) !== JSON.stringify({ perks: [], permMaxHp: 0, os: 0, pileCd: 0, grappleCd: 0, miserArea: 'undef', st: {}, revives: lk.revives, pileTome: 0, _cs: null, kitAtts: lk.kitAtts, phoenixUsed: false, tShields: [] }[k]));
     info('5.1', 'set by hand in the hall, read right after the run began (before its first frames): what P.resetRun did not make again', { kept, values: lk });
-    check(lk.miserArea === 'undef', '5.1b', '守銭奴の執念\'s area (P.miserArea) set in the hall: cleared as the run begins', { miserArea: lk.miserArea });
+    check(lk.miserArea === 'undef', '5.1b', '命の値段\'s area (P.miserArea) set in the hall: cleared as the run begins', { miserArea: lk.miserArea });
     const lk2 = await J(`const P = G.player; return { grappleCd: P.grappleCd, pileCd: P.pileCd, miserArea: P.miserArea, st: P.st };`);
     info('5.2', 'the same, after the run\'s first frames', lk2);
 

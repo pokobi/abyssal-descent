@@ -6,28 +6,28 @@
   // [id, name, icon, rarity, price, cooldown, desc, params]
   const UL = [
     ['ult_bastion', '不屈の城塞', '🏰', 'epic', 7800, 110, '10秒間、金色の障壁を纏う。被ダメ-48%・毎秒最大HPの0.9%回復。周囲15mの敵の狙いを自分に引き付け、周囲8mの味方の被ダメ-25%。', { dur: 10 }],
-    ['ult_meteor', '星落とし', '🌠', 'legendary', 9000, 125, '照準地点の周囲に2.5秒かけて5つの巨大隕石を落とす。', { r: 7, dmg: 520, n: 5 }],
+    ['ult_meteor', '流星群', '🌠', 'legendary', 9000, 125, '照準地点の周囲に2.5秒かけて5つの巨大隕石を落とす。', { r: 7, dmg: 520, n: 5 }],
     ['ult_timestop', '時止め', '⏱️', 'mythic', 9500, 140, '5秒間、敵と投射物の時間がほぼ止まる。', { dur: 5 }],
     ['ult_berserk', '鬼神化', '👹', 'epic', 7800, 120, '12秒間、与ダメ+80%・連射速度+40%・移動速度+20%。', { dur: 12 }],
-    ['ult_blackhole', '虚無の渦', '🌀', 'legendary', 9200, 130, '照準地点に巨大な重力場を5秒間生んで最後に大爆縮させる。', { r: 14, dur: 5, dmg: 800 }],
+    ['ult_blackhole', '重力崩壊', '🌀', 'legendary', 9200, 130, '照準地点に巨大な重力場を5秒間生んで最後に大爆縮させる。', { r: 14, dur: 5, dmg: 800 }],
     ['ult_judgement', '天罰', '🏛️', 'epic', 8200, 120, '周囲40mの全ての敵に落雷してダメージと1.5秒のスタン。ボスはスタンしない。', { r: 40, dmg: 380 }],
-    ['ult_phoenix', '鳳凰転生', '🐦', 'legendary', 9000, 150, '15秒間、炎の衣を纏い周囲を焼く。その間に倒れるとHP50%で蘇る。', { dur: 15, dps: 90, r: 6 }],
-    ['ult_armory', '無限兵装', '♾️', 'epic', 7600, 110, '12秒間、弾薬無限・連射速度+50%。', { dur: 12 }],
+    ['ult_phoenix', '鳳凰', '🐦', 'legendary', 9000, 150, '15秒間、炎の衣を纏い周囲を焼く。その間に倒れるとHP50%で蘇る。', { dur: 15, dps: 90, r: 6 }],
+    ['ult_armory', '全弾発射', '♾️', 'epic', 7600, 110, '12秒間、弾薬無限・連射速度+50%。', { dur: 12 }],
     ['ult_legion', '亡者の軍勢', '🦴', 'epic', 8400, 140, '6体のスケルトンを25秒間召喚して共に戦わせる。', { n: 6, dur: 25, dmg: 55 }],
     ['ult_tsunami', '大海嘯', '🌊', 'epic', 8000, 120, '前方30mを大波で押し流す。ダメージと大きなノックバック。', { len: 30, w: 14, dmg: 450 }],
     ['ult_cryo', '絶対零度', '🥶', 'epic', 8000, 120, '周囲25mの敵を凍結させてダメージを与える。', { r: 25, dmg: 300 }],
     ['ult_inferno', '煉獄', '🏮', 'epic', 7800, 120, '8秒間、自分の周囲12mを業火で包んで敵を炎上させる。', { r: 12, dur: 8, dps: 110 }],
-    ['ult_shadow', '影の舞', '🥷', 'epic', 8200, 125, '10秒間透明になり、会心率+60%・会心ダメージ+50%。', { dur: 10 }],
+    ['ult_shadow', '闇討ち', '🥷', 'epic', 8200, 125, '10秒間透明になり、会心率+60%・会心ダメージ+50%。', { dur: 10 }],
     ['ult_orbital', '衛星砲', '🛰️', 'legendary', 9400, 130, '6秒間、照準地点を追う天からの光線が地上を焼き払う。', { dur: 6, dps: 360, r: 3.2 }],
-    ['ult_sanctuary', '聖域', '⛩️', 'epic', 7200, 120, '10秒間、足元に聖域を展開。聖域内では毎秒HP1.2%回復・敵に継続ダメージと鈍化。', { r: 10, dur: 10, dps: 70 }],
-    ['ult_bloodstorm', '血の嵐', '🧛', 'epic', 8000, 120, '8秒間、周囲15mの敵からHPを吸い続けて与ダメの5%を回復する。', { r: 15, dur: 8, dps: 110 }],
+    ['ult_sanctuary', '結界', '⛩️', 'epic', 7200, 120, '10秒間、足元に結界を展開。結界内では毎秒HP1.2%回復・敵に継続ダメージと鈍化。', { r: 10, dur: 10, dps: 70 }],
+    ['ult_bloodstorm', '血の雨', '🧛', 'epic', 8000, 120, '8秒間、周囲15mの敵からHPを吸い続けて与ダメの5%を回復する。', { r: 15, dur: 8, dps: 110 }],
     ['ult_overcharge', '過充電', '🔋', 'epic', 6800, 95, '全スキルとグラップルのクールタイムを即リセット。10秒間、スキルのクールタイム-70%。', { dur: 10 }],
     ['ult_titan', '巨人化', '🗿', 'epic', 8600, 140, '12秒間、最大HP+80%・近接ダメージ+150%・パイルドライバー威力+100%・被ダメ-20%。', { dur: 12 }],
     ['ult_bladestorm', '剣の嵐', '🤺', 'epic', 8200, 120, '10秒間、周囲を刃が高速回転して触れた敵を切り刻む。', { dur: 10, dps: 240 }],
     ['ult_execution', '断罪', '⚖️', 'mythic', 9600, 135, '周囲30mの敵に刻印。2秒後に最大HPの25%（ボス6%）のダメージ。HP20%以下の通常敵は即死。', { r: 30 }],
-    ['ult_bell', '終焉の鐘', '🔔', 'mythic', 10000, 150, '鐘を3回鳴らす。1回ごとに見えている60m以内の敵に最大HPの10%（ボス3%）のダメージと2秒のスタン。ボスはスタンしない。', { n: 3 }],
+    ['ult_bell', '弔いの鐘', '🔔', 'mythic', 10000, 150, '鐘を3回鳴らす。1回ごとに見えている60m以内の敵に最大HPの10%（ボス3%）のダメージと2秒のスタン。ボスはスタンしない。', { n: 3 }],
     ['ult_godfall', '神降ろし', '🌟', 'mythic', 10000, 160, '15秒間、与ダメ・連射速度・リロード速度・移動速度・近接ダメージ・スキルダメージ+50%。被ダメ-40%・スキルのクールタイムなし。', { dur: 15 }],
-    // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 無限兵装 / 鬼神化 / 影の舞, which are still found: their
+    // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 全弾発射 / 鬼神化 / 闇討ち, which are still found: their
     // own block at the end of this file)
     ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を投げた地点（半径8m）に2秒後から6秒間砲弾が降り注ぐ。砲弾は範囲内の敵を狙って落ち、当たった敵は1秒間移動速度-40%。ボスには無効。', { r: 8, dur: 6, dmg: 260, br: 4 }],
     ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '5秒間突進してぶつかった敵をノックバックする。突進中は視点の方へ曲がり被ダメ-48%。突進中に射撃すると前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
@@ -164,12 +164,12 @@
         break;
       }
       case 'ult_phoenix':
-        tmp('ult_phoenix', p.dur, { hpRegen: m.x_heal ? st.maxHp * 0.006 : 0 }, '🐦', '鳳凰転生'); P.phoenixFull = !!m.x_rebirth;
+        tmp('ult_phoenix', p.dur, { hpRegen: m.x_heal ? st.maxHp * 0.006 : 0 }, '🐦', '鳳凰'); P.phoenixFull = !!m.x_rebirth;
         A.auras.push({ kind: 'fire', t: p.dur, r: p.r, dps: sc(p.dps), follow: true, col: 0xff7030, sk: id });
         VX.nova(P.pos.clone(), p.r, 0.3, { style: 'fire' }); VX.motes(P, 0xff8030, p.dur, 30);
         G.sfx.fire && G.sfx.fire(P.pos, true); G.fx.fireBurst(P.pos.clone(), 3); break;
       case 'ult_armory':
-        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 0.75 : 0.5, dmg: m.x_dmg ? 0.25 : 0, recoil: m.x_cool ? -0.5 : 0, spread: m.x_cool ? -0.5 : 0, pierce: m.x_ap ? 1 : 0 }, '🔫', '無限兵装'); C.refill && C.refill(1, true);
+        tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 0.75 : 0.5, dmg: m.x_dmg ? 0.25 : 0, recoil: m.x_cool ? -0.5 : 0, spread: m.x_cool ? -0.5 : 0, pierce: m.x_ap ? 1 : 0 }, '🔫', '全弾発射'); C.refill && C.refill(1, true);
         VX.nova(P.pos.clone(), 3.5, 0.3, { style: 'gold', dome: false }); VX.motes(P, 0xffd060, p.dur, 14);
         if (A.ultC) A.ultC.armory(m); // (its upgrades: the block below)
         G.sfx.mech('boltBack'); G.sfx.mech('boltFwd', 0.15); break;
@@ -218,7 +218,7 @@
         if (m.x_heal) tmp('ult_inferno_heal', p.dur, { hpRegen: st.maxHp * 0.006 }, '💚');
         G.sfx.fire && G.sfx.fire(P.pos, true); break;
       case 'ult_shadow':
-        tmp('ult_shadow', p.dur, { invis: 1, critChance: 0.6, critMul: m.x_lethal ? 1.0 : 0.5, moveSpeed: m.x_speed ? 0.3 : 0 }, '🥷', '影の舞');
+        tmp('ult_shadow', p.dur, { invis: 1, critChance: 0.6, critMul: m.x_lethal ? 1.0 : 0.5, moveSpeed: m.x_speed ? 0.3 : 0 }, '🥷', '闇討ち');
         if (A.augB) A.augB.shadow(sk, m, p.dur);
         VX.nova(P.pos.clone(), 4, 0.3, { style: 'dark' }); G.fx.smoke(P.pos.clone().add(V(0, 0.6, 0)), 18, 1.3, 0x1a1024, 0.5, 1.3);
         G.sfx.magic(P.pos, 'dark'); break;
@@ -337,7 +337,7 @@
   };
 })();
 
-// ================================================================ 無限兵装・時止め・亡者の軍勢・巨人化・断罪: their upgrades
+// ================================================================ 全弾発射・時止め・亡者の軍勢・巨人化・断罪: their upgrades
 // (skillaug.js UQ2, read with A.skm). castUlt above calls A.ultC as each goes off (and puts the ones that are only numbers into its own
 // temp); the rest is hooked here - a hit, a kill, a shot, a melee blow, each frame - and dropped with an area left. The places they
 // reach into: weapons.js (W.switchK, s.burst), melee.js (W.meleeReach, W.onHeavy), abilities.js (summonSkeleton's o), enemies.js
@@ -352,7 +352,7 @@
   const on = (id) => !!(P && P.temps && P.temps.has(id));
   const skm = (id) => A.skm(id);
 
-  // ---------------------------------------------------------------- 無限兵装
+  // ---------------------------------------------------------------- 全弾発射
   // 冷えた銃身 (recoil and spread -50%) and 鋼芯弾 (+1 pierce): in its own temp (castUlt). 持ち替え無用 (as it goes off the magazines of the
   // other guns you carry full; while it lasts a gun comes up in SWAP.k of the time: weapons.js W.switchK), 爆ぜる弾 (every BOOM.n-th shot
   // while it lasts a round that bursts where it strikes, a foe or the wall it stops at: BOOM.r m, BOOM.k of its damage - weapons.js
@@ -384,7 +384,7 @@
 
   // ---------------------------------------------------------------- 時止め
   // 自由な歩み (+30% speed): in its own temp (castUlt). While it lasts the foes are stopped (X.stopped). 余波 (time moving again: every foe
-  // AFTER.k slower for AFTER.t s, a guardian not - C.slowFor), 砕ける刻 (a melee blow on a stopped foe a crit: the hit hook below), 止まった
+  // AFTER.k slower for AFTER.t s, a guardian not - C.slowFor), 砕ける時 (a melee blow on a stopped foe a crit: the hit hook below), 止まった
   // 弾 (a foe's round that comes within CATCH.r of you while they are stopped falls apart where it is), 溜まる傷 (ECHO.k of all you dealt
   // each foe while they were stopped, on him again as time moves - as it is, nothing added to it or taken off it)
   const AFTER = { t: 2, k: 0.5 }, ECHO = { k: 0.3 }, CATCH = { r: 0.6 };
@@ -631,7 +631,7 @@
   };
 
   // ---------------------------------------------------------------- the hooks
-  // a hit: 砕ける刻 (made a crit before it lands), then 溜まる傷 / 罪の重さ (what it dealt, kept), 将の号令 (the foe you are on), 投げ飛ばし.
+  // a hit: 砕ける時 (made a crit before it lands), then 溜まる傷 / 罪の重さ (what it dealt, kept), 将の号令 (the foe you are on), 投げ飛ばし.
   // Only your own (not a foe's on a foe, not a friend's in co-op, not these upgrades' own second blows)
   const de0 = Cm.damageEnemy;
   Cm.damageEnemy = function (e, amount, info) {
@@ -1036,7 +1036,7 @@
   const brk = () => (BRK && G.game.time - BRK.at < 0.5 ? BRK : null);
   A.breaching = () => !!brk();
   // its upgrades (skillaug.js UQ2): 轢き潰し (every foe met stunned RUN.stun s, a big one too; not a guardian), 余勢 (the blow's motion
-  // over, AFTER.t s faster by AFTER.k), 火の轍 (a fire of TRAIL.t s left every TRAIL.step m of the run), 勢いのまま (the blow MOM.k
+  // over, AFTER.t s faster by AFTER.k), 火の跡 (a fire of TRAIL.t s left every TRAIL.step m of the run), 勢いのまま (the blow MOM.k
   // harder for each foe met), 突き上げ (the blow throws the foes up, LAUNCH.vy m/s, and marks them 3 s: +60% damage taken), 二段叩き (the
   // fists hauled up and hammered down once more TW.gap s after the blow, the shock TW.k as wide, the same damage), 止まらない (a foe
   // killed while it runs: the run MORE.t s longer; the kill hook below)
@@ -1152,7 +1152,7 @@
       P.vel.x = f.x * BR.spd; P.vel.z = f.z * BR.spd;
       P.fovKick = Math.max(P.fovKick || 0, 7);
       scr += mv; if (scr > 1.4 && P.grounded) { scr = 0; G.vfx.scrape(P.pos.clone(), f); }
-      // 火の轍: a fire left burning on the ground behind
+      // 火の跡: a fire left burning on the ground behind
       if (m.x_trail) { trl += mv; if (trl > TRAIL.step && P.grounded) { trl = 0; C.zone(P.pos.clone(), TRAIL.r, TRAIL.t, 'fire', sc(TRAIL.dps)); } }
       // dust hanging in the air ahead, off to the sides and low: met and passed at the charge's speed, it streams by (the speed is seen
       // without the view itself being shaken)
@@ -1255,12 +1255,12 @@
     const all = 0.14 + (list.length - 1) * 0.08 + dur;
     MK.until = G.game.time + all;
     C.temp('ult_mark', all, {}, '💯', '標的指定');
-    // (its end heard when the last of them is over: 狩りの刻 and 連鎖指定 can make it later)
+    // (its end heard when the last of them is over: 狩りの時間 and 連鎖指定 can make it later)
     A.flow(() => { if (G.game.time < MK.until) return true; if (G.sfx.markOut) G.sfx.markOut(); return false; });
     return true;
   }
   // its upgrades (skillaug.js UQ2): 追加の標的 (MARK.more more), 足封じ (marked: slowed SLOW.k for SLOW.t s), 弾の回収 (one of them killed:
-  // MARK.ammo of the magazine back), 弱点露出 (crit damage +MARK.weak on them), 狩りの刻 (one of them killed: every mark MARK.hunt s
+  // MARK.ammo of the magazine back), 弱点露出 (crit damage +MARK.weak on them), 狩りの時間 (one of them killed: every mark MARK.hunt s
   // longer), 徹甲指定 (their front armour no use), 一射一殺 (the first blow on each MARK.first harder), 連鎖指定 (one of them killed: the
   // nearest foe not marked within MARK.chain m marked for what time it had left). They go with the marks made here (e._tmkOwn), on
   // your own blows; a teammate's blows on them are crits as before
@@ -1293,7 +1293,7 @@
     const at = e.centerPos();
     // 弾の回収: rounds back into the gun in the hand
     if (m.x_ammo) { C.refill(MARK.ammo * m.x_ammo); G.sfx.mech('magIn', 0, 0.5); G.fx.dmgNum(at.clone().add(V(0, 0.5, 0)), '弾 +' + Math.round(MARK.ammo * m.x_ammo * 100) + '%', 'crit'); }
-    // 狩りの刻: every mark still on longer, its line under it grown back (on every screen: vfx.js foeMarkMore)
+    // 狩りの時間: every mark still on longer, its line under it grown back (on every screen: vfx.js foeMarkMore)
     if (m.x_hunt) {
       const s = MARK.hunt * m.x_hunt;
       for (const o of MK.list) if (o.alive && o._tmkOwn > now) { o._tmkOwn += s; G.vfx.foeMarkMore(ref(o), s); }
@@ -1442,7 +1442,7 @@
     pr.fuse = (sh ? BD.fuse0 - 0.4 : BD.fuse0) + x.ln.i * BD.fuseStep * (sh ? 0.5 : 1) * (8 / Math.max(8, n)); pr.bounce = true; pr.explode = d.r;
     if (d.sticky || m.x_glue) { pr.sticky = true; pr.bounce = false; } // (粘着: every kind sticks where it first meets a foe, the floor or a wall)
     pr.look = 'gl_' + id;
-    // (the ultimate's: boons to an ultimate's damage count, the little ones of 子母弾 too. bdBlast: what 誘爆 goes by - A.augB)
+    // (the ultimate's: boons to an ultimate's damage count, the little ones of クラスター弾 too. bdBlast: what 誘爆 goes by - A.augB)
     pr.onDetonate = (p) => A.grenadeEffect(id, p.pos.clone(), dmg, { info: { ult: true, bdBlast: dmg } });
     const p = C.spawnProjectile(pr);
     // (drawn from where it is seen leaving the hand - the grenade held in the arms' view - and carried onto its own way, as a shot thrown
@@ -1494,7 +1494,7 @@
 })();
 
 // ================================================================ 組B's upgrades (2026-12-11)
-// 弾帯一斉投擲 / 影の舞 / 終焉の鐘 / 鬼神化 / 神降ろし / 過充電: their upgrades (skillaug.js UQ2) that need more than a number in castUlt.
+// 弾帯一斉投擲 / 闇討ち / 弔いの鐘 / 鬼神化 / 神降ろし / 過充電: their upgrades (skillaug.js UQ2) that need more than a number in castUlt.
 // The cases of castUlt hand them here (A.augB.*); what has to be watched while the ultimate lasts is watched from here: a foe killed
 // (combat.js killEnemy, wrapped), a hit (preHit / onHit, hooks put on the upgrades themselves), a skill used (onSkill), a shot heard
 // (enemies.js heardShot, wrapped) and a skill's reach (A.scaleP, wrapped).
@@ -1598,7 +1598,7 @@
     if (id === 'ult_berserk') { A.task(() => VX.motes(P, 0xff3020, s, 22), left, id); if (G.ui.tintK === 'rage') G.ui.tint('rage', t.t); }
   }
 
-  // ---- 影の舞 ----
+  // ---- 闇討ち ----
   B.shadow = function (sk, m, dur) {
     install();
     B.first = m.x_first ? { t: null } : null;
@@ -1619,7 +1619,7 @@
     G.fx.sparks(c, null, 8, 0x7048c0, 4);
   }
 
-  // ---- 終焉の鐘 ----
+  // ---- 弔いの鐘 ----
   // 割れ鐘: the toll cracks his guard
   B.crack = function (e) {
     if (!e || !e.alive) return;

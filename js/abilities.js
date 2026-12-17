@@ -102,7 +102,7 @@
     sk.maxCd = A.cdOf(sk);
     G.ui.abilityFlash(sk);
   };
-  // ---- 次元斬 / 影分身 / 天秤の祈り / 神降ろし: what lasts after the cast ----
+  // ---- 次元斬 / 影分身 / 生贄 / 神降ろし: what lasts after the cast ----
   A.rifts = [];
   const segDist = (p, a, b) => { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / ab.lengthSq())); return p.distanceTo(a.clone().addScaledVector(ab, t)); };
   A.riftTick = function (dt) {
@@ -150,7 +150,7 @@
     if (P.skills.length < 1 + P.maxSkills()) P.fitSkills(); // (a kit or a save that laid out fewer slots: padded with empty ones)
     for (let i = 0; i < P.skills.length; i++) {
       const sk = P.skills[i]; if (!sk) continue;
-      // charges: the skill's own + 多重充填 (charge skills only) + this skill's charge augments
+      // charges: the skill's own + 予備充電 (charge skills only) + this skill's charge augments
       { const base = sk.def.p.charges || 0, ex = A.skm(sk.id).charges + (base && !sk.def.ult ? P.stats.skillCharges || 0 : 0), mc = base ? base + ex : ex ? 1 + ex : 0;
         if (mc !== sk.maxCharges) { if (!sk.maxCharges) sk.charges = sk.cd > 0 ? mc - 1 : mc; else sk.charges = Math.max(0, sk.charges + mc - sk.maxCharges); sk.maxCharges = mc; } }
       // (a charge skill whose cooldown something set to 0 while charges were missing keeps refilling)
@@ -235,7 +235,7 @@
 
   A.cast = function (sk) {
     if (!sk || P.dead) return;
-    if (P.rewinding) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; } // (時間逆行's way back under way: rewind.js)
+    if (P.rewinding) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; } // (巻き戻し's way back under way: rewind.js)
     if (P.liftLock || P.duelLock) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; } // held up by the last guardian's gravity reversal (bosses6.js) / in a duel (duel.js)
     if (!A.ready(sk)) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; }
     if (A.MOVE_SK.has(sk.id)) P.cutUse();
@@ -403,7 +403,7 @@
         if (m.x_fire) for (let i = 0; i < 3; i++) { const pt = from.clone().lerp(to, (i + 0.5) / 3); const fl = G.world.floorBelow(pt.x, pt.y + 0.5, pt.z); if (fl > -50) pt.y = fl; C.zone(pt, 2, 3, 'fire', sc(25)); }
         if (m.x_after) C.explode(from.clone().add(V(0, 1, 0)), 4, sc(80), { src: 'skill', elem: 'shock', color: 0xcfe0ff });
         G.buffs.emit('onDash', {});
-        if (G.Classes && G.Classes.onDash) G.Classes.onDash(); // (疾駆 of the 突撃兵 fills while it lasts)
+        if (G.Classes && G.Classes.onDash) G.Classes.onDash(); // (全力疾走 of the 突撃兵 fills while it lasts)
         break;
       }
       case 'blink': {
@@ -551,7 +551,7 @@
       }
       case 'sk_scale': {
         const dur = p.dur + (m.x_long ? 3 : 0);
-        tmp('sk_scale', dur, {}, '⚖️', '天秤の祈り');
+        tmp('sk_scale', dur, {}, '⚖️', '生贄');
         A.scale = { r: p.r + (m.x_wide ? 6 : 0), heal: !!m.x_heal };
         G.fx.ring(P.pos.clone().setY(P.pos.y + 0.1), A.scale.r, 0xffe090, 0.8); G.vfx.area(P.pos.clone(), A.scale.r, 'holy', dur, { follow: P, alpha: 0.5 }); G.sfx.magic(P.pos, 'holy');
         break;
@@ -601,7 +601,7 @@
         break;
       }
       case 'sk_pile': {
-        // 破甲杭: an iron stake shot where you look. Where it strikes (a foe or a wall), the foe it hit and every foe within r take the
+        // 鉄杭: an iron stake shot where you look. Where it strikes (a foe or a wall), the foe it hit and every foe within r take the
         // blow and lose their defence (防御ダウン, combat.js C.defDown)
         // (貫通杭 x_pierce: it goes through every foe on its line, each struck as the one it hits is, and the blow round about falls where
         // it stops; 縫い付け x_nail: a foe the stake itself strikes is thrown back along it - A.augD.nail)
@@ -1255,7 +1255,7 @@
     G.buffs.emit('onGrenade', { id });
     G.ui.refreshItems();
   };
-  // A throwable going off: a thrown one, a grenade launcher's round (weapons.js W.glLoad), a little one 子母弾 scattered. x (all of it may
+  // A throwable going off: a thrown one, a grenade launcher's round (weapons.js W.glLoad), a little one クラスター弾 scattered. x (all of it may
   // be left out): r the blast's radius (the throwable's own if not), k what its lasting fire or gas goes by in place of the depth (the
   // launcher's damage / 120), info more on the blast (the launcher, its element), elem2 a second status the blast puts on (霜嵐's cold),
   // child: one of the little ones (smaller in all, scatters none)
@@ -1271,7 +1271,7 @@
     // the phial of ill (災いの小瓶): no blast, no damage - every foe within its radius marked for d.bane s (combat.js C.bane: damage
     // taken +40%; a guardian's every part). It scatters no little ones
     if (d.bane) { for (const e of G.enemies.inRadius(pos, R)) C.bane(e, d.bane); return; }
-    // 子母弾 (擲弾兵): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
+    // クラスター弾 (擲弾兵): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
     if (!ch && G.Classes && G.Classes.clusterAll()) A.grenScatter(id, pos, dmg, R, x);
     if (x.elem2) for (const e of G.enemies.inRadius(pos, rb + 0.6)) if (Math.random() < (x.elemChance2 ?? 1)) C.status(e, x.elem2, 1);
     // 煙幕弾: no blast - the can lies where it came to rest and pours out a cloud of its own size (not a launcher's blast or the blast
@@ -1294,7 +1294,7 @@
     if (d.elem === 'shock') for (const e of G.enemies.inRadius(pos, R)) C.chain(e, 2, dmg * 0.3, 8, { src: 'explosion' });
     if (d.emp) { G.fx.ring(ground, R, 0xa8d0ff, 0.5); G.sfx.zap(pos); for (const b of G.bosses.all()) if (b.emp) b.emp(pos, R); }
   };
-  // ---- 子母弾 (擲弾兵, classes.js CL.clusterAll): a throwable of yours going off scatters 3 little ones of its own kind, each going off as
+  // ---- クラスター弾 (擲弾兵, classes.js CL.clusterAll): a throwable of yours going off scatters 3 little ones of its own kind, each going off as
   // that kind does with 35% of the damage and 55% of the radius (its fire or gas 35% as strong, 60% as long). They scatter none ----
   A.grenScatter = function (id, pos, dmg, R, x) {
     const d = G.ITEM_BY_ID[id].data, r = R * 0.55, k = x && x.k ? x.k : 0;
@@ -1542,7 +1542,7 @@
     } else anchorMk.visible = false;
   };
 })();
-// ================================================================ 組D: the newer upgrades of 矢の雨 / 破甲杭 / 時間逆行 (A.augD)
+// ================================================================ 組D: the newer upgrades of 矢の雨 / 鉄杭 / 巻き戻し (A.augD)
 // The cases of castSkill hand them here (A.augD.*). Watched besides: a foe killed (combat.js killEnemy, wrapped: 広がる亀裂, 二度目の機会),
 // a hit (preHit put on the upgrade itself: 弱点打ち) and the damage you have dealt, sampled for 巻き戻る傷 (A.update, wrapped).
 (function () {
@@ -1627,7 +1627,7 @@
     }, fall, z.sk || 'arrowrain');
   }
 
-  // ================= 破甲杭 =================
+  // ================= 鉄杭 =================
   // 縫い付け: the foe the stake strikes is thrown back along it with the stake in him; one that meets a wall is pinned to it
   const stake = () => {
     const g = new THREE.Group(), PG = G.Props.PG, iron = G.world.mats.iron;
@@ -1671,7 +1671,7 @@
     A.flow(() => { if (!e.alive || e.dying || !(e.st.stun > 0) || G.game.area !== area) { G.fx.sparks(g.position, null, 4, 0xd8c8a0, 3); drop(g); return false; } return true; }, 'sk_pile');
   }
 
-  // ================= 時間逆行 =================
+  // ================= 巻き戻し =================
   // what you have dealt, sampled (for 巻き戻る傷): [{ t, d: the run's total so far }]
   D.dd = []; D.ddRun = null;
   function sample() {

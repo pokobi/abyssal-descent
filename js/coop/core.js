@@ -838,7 +838,7 @@
       try {
         if (g.stage === 'shop' && g.run && !g.run._shopTold) {
           g.run._shopTold = 1;
-          setTimeout(() => { if (g.stage === 'shop' && K.live) G.ui.toastSmall('🛒 商人の間の店は各自別'); }, 1800);
+          setTimeout(() => { if (g.stage === 'shop' && K.live) G.ui.toastSmall('🛒 ショップは各自別'); }, 1800);
         }
       } catch (e) { console.error(e); }
       return r;

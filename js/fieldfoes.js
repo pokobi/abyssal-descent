@@ -1,17 +1,17 @@
 'use strict';
 // The foes of the new fields: two that live only in each of them (game.js enemyPool keeps them to their field, `fields`).
-//   霧の廃村   屍喰いの村人 (packs, leaps)            呪いの案山子 (throws sickles, blinks away)
-//   黄昏の廃都 夕陽の番兵 (a ray down a marked lane)    屍肉喰らいの禿鷲 (climbs, marks a spot, dives onto it)
-//   地下墓所   骨這い (a bone spider that rises again)  墓守の祈祷師 (raises skeletons out of the floor)
-//   血月の古城 呪われた騎士 (armoured in front)         城の弓兵 (three arrows at once)
-//   水没回廊   溺れ人 (grabs and drags you down: slow)  大蛭 (leaps, drinks what it bites)
-//   溶鉱の深層 鉱滓の巨人 (a slam that leaves molten iron) 火吹き職工 (a stream of fire you must step out of)
-//   凍てつく霊廟 霜の亡霊 (three slow frost orbs)       氷晶の守り手 (a lane of ice spikes)
-//   天空の聖域 虚空の使徒 (a column of light on a marked circle) 雲の守護像 (a gust that blows you back — mind the edge)
-//   古戦場の丘 亡霊の槍兵 (marks a lane, then charges down it) 屍肉の鴉 (a flock that swoops in turn)
-//   螺旋の大縦坑 鉤鎖の亡者 (a hooked chain down a lane: it reels you in) 落石の番人 (rocks fall on three marked circles)
-//   捨てられた坑道 坑夫の亡者 (rushes down a gallery, pick first)  鉱石喰らい (a beetle in a shell of ore: charges)
-//   沈む石柱の海 沈め手 (a stamp: the pillar under you starts to sink) 闇泳ぎのエイ (glides, a gust that blows you toward the dark)
+//   廃村   人喰いの村人 (packs, leaps)            動く案山子 (throws sickles, blinks away)
+//   夕暮れの都 廃都の番兵 (a ray down a marked lane)    ハゲワシ (climbs, marks a spot, dives onto it)
+//   地下墓所   骨蜘蛛 (a bone spider that rises again)  墓守 (raises skeletons out of the floor)
+//   古城 呪われた騎士 (armoured in front)         城の弓兵 (three arrows at once)
+//   水没回廊   溺れ人 (grabs and drags you down: slow)  大ヒル (leaps, drinks what it bites)
+//   溶鉱炉 溶鉄の巨人 (a slam that leaves molten iron) 火吹き職人 (a stream of fire you must step out of)
+//   氷窟 霜の亡霊 (three slow frost orbs)       氷の番人 (a lane of ice spikes)
+//   天空の神殿 堕天使 (a column of light on a marked circle) 天使像 (a gust that blows you back — mind the edge)
+//   古戦場 亡霊の槍兵 (marks a lane, then charges down it) 大ガラス (a flock that swoops in turn)
+//   大縦坑 鎖の亡者 (a hooked chain down a lane: it reels you in) 岩の番人 (rocks fall on three marked circles)
+//   廃坑 坑夫の亡者 (rushes down a gallery, pick first)  鉱石虫 (a beetle in a shell of ore: charges)
+//   石柱の海 石の手 (a stamp: the pillar under you starts to sink) 闇泳ぎのエイ (glides, a gust that blows you toward the dark)
 // New bodies are built here with the enemy builder's own parts (enemies.js E._); new attacks hook its attack switch.
 (function () {
   const E = G.enemies, X = E._, B = X.B, mesh = X.mesh, joint = X.joint, leg = X.leg;
@@ -113,7 +113,7 @@
   // rags hung about a waist: where each hangs by the angle about the body (0: before it)
   const tatters = (on, MM, angs, rx0, rz0, y, len) => { for (let i = 0; i < angs.length; i++) { const a = angs[i]; gear(on, 'tatter', MM, Math.sin(a) * rx0, y, Math.cos(a) * rz0, 0.06, a, 0, [1, (len || 1) * (0.8 + (i % 3) * 0.22), 1]); } };
 
-  // 屍喰いの村人: a stooped villager in what is left of a smock and a hood, a rope still about the neck, long arms, a hay fork
+  // 人喰いの村人: a stooped villager in what is left of a smock and a hood, a rope still about the neck, long arms, a hay fork
   B.villager = function (root, M, opts, def) {
     const th = 0.6, hu = 0.45, hr = 0.13, al = 0.34, miner = !!(def && def.id === 'ff_miner');
     const Hm = humanoid(root, M, { leg: 0.82, torso: th, hunch: hu, head: hr, arm: al, footMat: M.skin });
@@ -153,7 +153,7 @@
       },
     };
   };
-  // 呪いの案山子: a stake and a crossbar lashed together, a trunk of sacking stuffed with straw under a coat in rags, a sack for a head
+  // 動く案山子: a stake and a crossbar lashed together, a trunk of sacking stuffed with straw under a coat in rags, a sack for a head
   // with holes cut for eyes and a sewn grin, a shapeless hat; straw at every opening, a reaping hook in each bundle of a hand
   B.scarecrow = function (root, M) {
     PGs();
@@ -324,7 +324,7 @@
       },
     };
   };
-  // 大蛭: a fat worm of rings, dark above and pale under; a round mouth with rings of teeth inside a lip of flesh, no eyes to speak of
+  // 大ヒル: a fat worm of rings, dark above and pale under; a round mouth with rings of teeth inside a lip of flesh, no eyes to speak of
   B.leech = function (root, M) {
     PGs();
     const body = joint(root, 0, 0.36, 0);
@@ -352,7 +352,7 @@
       },
     };
   };
-  // 火吹き職工: a thick-set smith - a belly, a bull's neck, heavy arms in gauntlets of hide; an apron from breast to shin, an iron
+  // 火吹き職人: a thick-set smith - a belly, a bull's neck, heavy arms in gauntlets of hide; an apron from breast to shin, an iron
   // plate before the face with two slits the fire shows through, two bottles on the back, a fire-pipe whose mouth glows
   B.smith = function (root, M) {
     const th = 0.62, legL = 0.8;
@@ -382,7 +382,7 @@
       },
     };
   };
-  // 虚空の使徒: a tall figure in a robe that hangs to nothing, a veil over the head and before the face a blank oval of bone, cracked;
+  // 堕天使: a tall figure in a robe that hangs to nothing, a veil over the head and before the face a blank oval of bone, cracked;
   // a ring of light behind the head with rays out of it, six wings of soiled feathers, long hands out of wide sleeves; it hovers
   B.seraph = function (root, M) {
     PGs();
@@ -1100,17 +1100,17 @@
   const ENEMIES = G.ENEMIES;
   const base = { variant: 'field', vicon: '', flyer: false, hover: false, big: false, elem: null, el: null, elRes: null, shield: 0, revive: false, dodge: false, aura: false, undead: false, frontArmor: 0, split: false, web: false, cloak: false, blink: false, color: null, eye: null, orn: null, special: false, fieldFoe: true };
   const add = (o) => { const d = Object.assign({}, base, o); d.minArea = d.unlockK * 5 + 1; d.desc = d.desc + `\n【${G.Run && G.Run.FIELD_NAME ? o.fields.map((f) => G.Tex.BIOMES[f] ? G.Tex.BIOMES[f].name : f).join('・') : ''}限定】`; ENEMIES.push(d); return d; };
-  add({ id: 'ff_ghoul', fields: ['hamlet'], plan: 'villager', name: '屍喰いの村人', icon: '🧟', hp: 80, dmg: 13, speed: 6.4, size: 1, attack: 'lunge', range: 2.4, cd: 1.3, ai: 'flank', h: 1.6, undead: true, sound: 'groan', pitch: 0.9, unlockK: 0, rarity: 'common', pack: true,
+  add({ id: 'ff_ghoul', fields: ['hamlet'], plan: 'villager', name: '人喰いの村人', icon: '🧟', hp: 80, dmg: 13, speed: 6.4, size: 1, attack: 'lunge', range: 2.4, cd: 1.3, ai: 'flank', h: 1.6, undead: true, sound: 'groan', pitch: 0.9, unlockK: 0, rarity: 'common', pack: true,
     desc: '村を捨てきれなかった者の成れの果て。群れで獲物を囲み、熊手を構えて跳びかかる。一体が気づくと周りの仲間も駆けつける。' });
-  add({ id: 'ff_scarecrow', fields: ['hamlet'], plan: 'scarecrow', name: '呪いの案山子', icon: '🎃', hp: 115, dmg: 11, speed: 4.8, size: 1, attack: 'sickles', range: 22, cd: 2.8, ai: 'ranged', h: 2.4, hover: true, blink: true, sound: 'screech', pitch: 0.7, unlockK: 1, rarity: 'uncommon', color: '#7d6a44', eye: '#ff7a20',
+  add({ id: 'ff_scarecrow', fields: ['hamlet'], plan: 'scarecrow', name: '動く案山子', icon: '🎃', hp: 115, dmg: 11, speed: 4.8, size: 1, attack: 'sickles', range: 22, cd: 2.8, ai: 'ranged', h: 2.4, hover: true, blink: true, sound: 'screech', pitch: 0.7, unlockK: 1, rarity: 'uncommon', color: '#7d6a44', eye: '#ff7a20',
     desc: '呪いが宿った畑の案山子。鎌を三本まとめて投げ、狙われると一瞬で別の場所に移る。' });
-  add({ id: 'ff_sentinel', fields: ['dusk'], plan: 'golem', name: '夕陽の番兵', icon: '🗿', hp: 250, dmg: 24, speed: 3.0, size: 0.72, attack: 'sunray', range: 30, cd: 4.2, ai: 'ranged', h: 2.3, shield: 0.3, sound: 'rumble', pitch: 1.1, unlockK: 1, rarity: 'uncommon', color: '#c8a878', eye: '#ffb050', orn: 'ember',
+  add({ id: 'ff_sentinel', fields: ['dusk'], plan: 'golem', name: '廃都の番兵', icon: '🗿', hp: 250, dmg: 24, speed: 3.0, size: 0.72, attack: 'sunray', range: 30, cd: 4.2, ai: 'ranged', h: 2.3, shield: 0.3, sound: 'rumble', pitch: 1.1, unlockK: 1, rarity: 'uncommon', color: '#c8a878', eye: '#ffb050', orn: 'ember',
     desc: '廃都の門を守っていた砂岩の像。目に夕陽を集め、足元に印した一筋の道へ光線を放つ。光る線の上から横へ逃げろ。' });
-  add({ id: 'ff_vulture', fields: ['dusk'], plan: 'bat', name: '屍肉喰らいの禿鷲', icon: '🦅', hp: 75, dmg: 15, speed: 10.5, size: 1.45, attack: 'divebomb', range: 22, cd: 3.0, ai: 'flyer', flyer: true, h: 1.1, sound: 'screech', pitch: 0.75, unlockK: 0, rarity: 'common', color: '#5a4030', eye: '#ffd070',
+  add({ id: 'ff_vulture', fields: ['dusk'], plan: 'bat', name: 'ハゲワシ', icon: '🦅', hp: 75, dmg: 15, speed: 10.5, size: 1.45, attack: 'divebomb', range: 22, cd: 3.0, ai: 'flyer', flyer: true, h: 1.1, sound: 'screech', pitch: 0.75, unlockK: 0, rarity: 'common', color: '#5a4030', eye: '#ffd070',
     desc: '夕空を旋回する大きな禿鷲。高く昇って獲物の足元に狙いを定め、急降下して叩きつける。円が出たら外へ。' });
-  add({ id: 'ff_bonecrawler', fields: ['catacombs'], plan: 'spider', name: '骨這い', icon: '🦴', hp: 70, dmg: 12, speed: 8.6, size: 0.95, attack: 'pounce', range: 9, cd: 1.9, ai: 'flank', h: 0.8, revive: true, undead: true, sound: 'chitter', pitch: 1.2, unlockK: 1, rarity: 'uncommon', color: '#d8cdb4', eye: '#80ff60', orn: 'bones',
+  add({ id: 'ff_bonecrawler', fields: ['catacombs'], plan: 'spider', name: '骨蜘蛛', icon: '🦴', hp: 70, dmg: 12, speed: 8.6, size: 0.95, attack: 'pounce', range: 9, cd: 1.9, ai: 'flank', h: 0.8, revive: true, undead: true, sound: 'chitter', pitch: 1.2, unlockK: 1, rarity: 'uncommon', color: '#d8cdb4', eye: '#80ff60', orn: 'bones',
     desc: '納骨堂の骨が寄り集まった蜘蛛。跳びかかって噛みつき、崩しても数秒後に組み上がって起き上がる。' });
-  add({ id: 'ff_gravecaller', fields: ['catacombs'], plan: 'shaman', name: '墓守の祈祷師', icon: '🕯️', hp: 140, dmg: 10, speed: 4.4, size: 1, attack: 'raise', range: 20, cd: 8, ai: 'support', h: 2.0, sound: 'groan', pitch: 0.8, unlockK: 2, rarity: 'rare', color: '#2a2a30', eye: '#a0ff80', orn: 'wisps',
+  add({ id: 'ff_gravecaller', fields: ['catacombs'], plan: 'shaman', name: '墓守', icon: '🕯️', hp: 140, dmg: 10, speed: 4.4, size: 1, attack: 'raise', range: 20, cd: 8, ai: 'support', h: 2.0, sound: 'groan', pitch: 0.8, unlockK: 2, rarity: 'rare', color: '#2a2a30', eye: '#a0ff80', orn: 'wisps',
     desc: '地下墓所の墓守の亡霊。祈りの声で床から骸骨を呼び起こす。呼ばれた骸骨は脆いが、祈祷師を倒さない限り湧き続ける。' });
   add({ id: 'ff_knight', fields: ['castle'], plan: 'knight', name: '呪われた騎士', icon: '🛡️', hp: 230, dmg: 26, speed: 4.4, size: 1.12, attack: 'slash', range: 3.0, cd: 1.9, ai: 'melee', h: 2.1, frontArmor: 0.65, shield: 0.25, undead: true, sound: 'groan', pitch: 0.7, unlockK: 1, rarity: 'rare', big: true,
     desc: '血の月に呼び戻された古城の騎士。正面は大盾と鎧で固く、大剣で薙ぎ払う。背後か側面を狙え。' });
@@ -1118,33 +1118,33 @@
     desc: '城壁を守り続ける骸骨の弓兵。遠くから三本の矢をまとめて放つ。物陰から物陰へ移りながら近づけ。' });
   add({ id: 'ff_drowned', fields: ['flooded'], plan: 'drowned', name: '溺れ人', icon: '🫧', hp: 115, dmg: 14, speed: 4.4, size: 1.05, attack: 'grab', range: 2.6, cd: 2.2, ai: 'melee', h: 1.85, undead: true, el: 'water', elRes: { water: 0.5 }, sound: 'groan', pitch: 0.75, unlockK: 2, rarity: 'uncommon',
     desc: '水底から這い上がった溺死者。ゆっくり歩くが、近づくと掴みかかってくる。掴まれると水に引かれ、しばらく移動が遅くなる。' });
-  add({ id: 'ff_leech', fields: ['flooded'], plan: 'leech', name: '大蛭', icon: '🪱', hp: 85, dmg: 11, speed: 7.2, size: 1, attack: 'lunge', range: 2.0, cd: 1.6, ai: 'flank', h: 0.75, sound: 'slosh', pitch: 0.8, unlockK: 2, rarity: 'uncommon', drain: 0.6,
+  add({ id: 'ff_leech', fields: ['flooded'], plan: 'leech', name: '大ヒル', icon: '🪱', hp: 85, dmg: 11, speed: 7.2, size: 1, attack: 'lunge', range: 2.0, cd: 1.6, ai: 'flank', h: 0.75, sound: 'slosh', pitch: 0.8, unlockK: 2, rarity: 'uncommon', drain: 0.6,
     desc: '水路に潜む人ほどの大きさの蛭。跳びついて噛みつき、吸った血で傷を癒す。' });
-  add({ id: 'ff_slag', fields: ['foundry'], plan: 'brute', name: '鉱滓の巨人', icon: '🌋', hp: 300, dmg: 30, speed: 4.0, size: 1.05, attack: 'slagslam', range: 4.2, cd: 2.8, ai: 'melee', h: 3.0, big: true, frontArmor: 0.35, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'roar', pitch: 0.7, unlockK: 3, rarity: 'rare', color: '#3a3634', eye: '#ff7a20', orn: 'ember',
+  add({ id: 'ff_slag', fields: ['foundry'], plan: 'brute', name: '溶鉄の巨人', icon: '🌋', hp: 300, dmg: 30, speed: 4.0, size: 1.05, attack: 'slagslam', range: 4.2, cd: 2.8, ai: 'melee', h: 3.0, big: true, frontArmor: 0.35, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'roar', pitch: 0.7, unlockK: 3, rarity: 'rare', color: '#3a3634', eye: '#ff7a20', orn: 'ember',
     desc: '炉から溢れた鉱滓が固まった巨人。地面を叩き割り、その跡には溶けた鉄がしばらく残る。' });
-  add({ id: 'ff_smith', fields: ['foundry'], plan: 'smith', name: '火吹き職工', icon: '🔥', hp: 130, dmg: 7, speed: 4.6, size: 1, attack: 'flame', range: 9, cd: 3.4, ai: 'ranged', h: 1.8, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'groan', pitch: 0.9, unlockK: 3, rarity: 'uncommon',
+  add({ id: 'ff_smith', fields: ['foundry'], plan: 'smith', name: '火吹き職人', icon: '🔥', hp: 130, dmg: 7, speed: 4.6, size: 1, attack: 'flame', range: 9, cd: 3.4, ai: 'ranged', h: 1.8, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'groan', pitch: 0.9, unlockK: 3, rarity: 'uncommon',
     desc: '炉の番を続ける職工の亡霊。背負った油の筒から火を吹き、炎の帯でゆっくり薙ぐ。炎の扇の外へ回り込め。' });
   add({ id: 'ff_rimewraith', fields: ['frozen'], plan: 'wraith', name: '霜の亡霊', icon: '🥶', hp: 105, dmg: 11, speed: 5.2, size: 1, attack: 'frostfan', range: 26, cd: 2.8, ai: 'ranged', hover: true, blink: true, undead: true, el: 'ice', elRes: { ice: 0.6 }, elem: 'frost', sound: 'wail', pitch: 1.2, unlockK: 4, rarity: 'uncommon', color: '#a8d8f0', eye: '#e8ffff', orn: 'ice',
-    desc: '霊廟に眠る者の凍った魂。ゆっくり追ってくる霜の弾を三つ放ち、近づくと掻き消えるように移る。' });
-  add({ id: 'ff_icewarden', fields: ['frozen'], plan: 'golem', name: '氷晶の守り手', icon: '💠', hp: 320, dmg: 24, speed: 3.2, size: 0.85, attack: 'shardline', range: 16, cd: 3.6, ai: 'melee', h: 2.7, big: true, shield: 0.5, el: 'ice', elRes: { ice: 0.6 }, elem: 'frost', sound: 'rumble', pitch: 1.0, unlockK: 4, rarity: 'rare', color: '#9ac8e0', eye: '#e0f8ff', orn: 'crystal',
-    desc: '霊廟を守る結晶の巨人。床を叩くと、印した一筋に沿って氷の棘が突き上がる。厚い結晶の殻を持つ。' });
-  add({ id: 'ff_seraph', fields: ['sanctum'], plan: 'seraph', name: '虚空の使徒', icon: '😇', hp: 140, dmg: 24, speed: 5.0, size: 1, attack: 'smite', range: 34, cd: 3.2, ai: 'ranged', hover: true, blink: true, sound: 'wail', pitch: 1.4, unlockK: 4, rarity: 'rare', eye: '#fff0c0',
+    desc: '氷窟に眠る者の凍った魂。ゆっくり追ってくる霜の弾を三つ放ち、近づくと掻き消えるように移る。' });
+  add({ id: 'ff_icewarden', fields: ['frozen'], plan: 'golem', name: '氷の番人', icon: '💠', hp: 320, dmg: 24, speed: 3.2, size: 0.85, attack: 'shardline', range: 16, cd: 3.6, ai: 'melee', h: 2.7, big: true, shield: 0.5, el: 'ice', elRes: { ice: 0.6 }, elem: 'frost', sound: 'rumble', pitch: 1.0, unlockK: 4, rarity: 'rare', color: '#9ac8e0', eye: '#e0f8ff', orn: 'crystal',
+    desc: '氷窟を守る結晶の巨人。床を叩くと、印した一筋に沿って氷の棘が突き上がる。厚い結晶の殻を持つ。' });
+  add({ id: 'ff_seraph', fields: ['sanctum'], plan: 'seraph', name: '堕天使', icon: '😇', hp: 140, dmg: 24, speed: 5.0, size: 1, attack: 'smite', range: 34, cd: 3.2, ai: 'ranged', hover: true, blink: true, sound: 'wail', pitch: 1.4, unlockK: 4, rarity: 'rare', eye: '#fff0c0',
     desc: '偽りの空に仕える顔のない使徒。足元に光の輪を描き、そこへ天から光の柱を落とす。輪の外へ。' });
-  add({ id: 'ff_cloudguard', fields: ['sanctum'], plan: 'gargoyle', name: '雲の守護像', icon: '🗽', hp: 125, dmg: 8, speed: 4.2, size: 1.05, attack: 'gust', range: 15, cd: 3.2, ai: 'ranged', flyer: true, h: 1.4, sound: 'screech', pitch: 0.6, unlockK: 4, rarity: 'uncommon', color: '#e8e4dc', eye: '#ffd090',
-    desc: '聖域の縁に据えられた白い石像。翼を打って突風を起こし、獲物を吹き飛ばす。足場の縁では特に危ない。' });
+  add({ id: 'ff_cloudguard', fields: ['sanctum'], plan: 'gargoyle', name: '天使像', icon: '🗽', hp: 125, dmg: 8, speed: 4.2, size: 1.05, attack: 'gust', range: 15, cd: 3.2, ai: 'ranged', flyer: true, h: 1.4, sound: 'screech', pitch: 0.6, unlockK: 4, rarity: 'uncommon', color: '#e8e4dc', eye: '#ffd090',
+    desc: '神殿の縁に据えられた白い石像。翼を打って突風を起こし、獲物を吹き飛ばす。足場の縁では特に危ない。' });
   add({ id: 'ff_pikeman', fields: ['battlefield'], plan: 'knight', name: '亡霊の槍兵', icon: '🔱', hp: 160, dmg: 22, speed: 4.6, size: 1.02, attack: 'lancecharge', range: 16, cd: 3.6, ai: 'melee', h: 2.0, frontArmor: 0.35, undead: true, sound: 'groan', pitch: 0.8, unlockK: 0, rarity: 'common', color: '#6a6a62', eye: '#ff6a40',
     desc: '丘で討たれた兵の亡霊。槍を構えて足元に一筋の線を引き、その線の上を一気に駆け抜ける。線の上から横へ外れろ。' });
-  add({ id: 'ff_crow', fields: ['battlefield'], plan: 'bat', name: '屍肉の鴉', icon: '🐦‍⬛', hp: 38, dmg: 7, speed: 11, size: 0.8, attack: 'swoop', range: 2.0, cd: 2.0, ai: 'flyer', flyer: true, h: 0.8, sound: 'screech', pitch: 1.1, unlockK: 0, rarity: 'common', pack: true, color: '#1c1a20', eye: '#ff3a2a',
+  add({ id: 'ff_crow', fields: ['battlefield'], plan: 'bat', name: '大ガラス', icon: '🐦‍⬛', hp: 38, dmg: 7, speed: 11, size: 0.8, attack: 'swoop', range: 2.0, cd: 2.0, ai: 'flyer', flyer: true, h: 0.8, sound: 'screech', pitch: 1.1, unlockK: 0, rarity: 'common', pack: true, color: '#1c1a20', eye: '#ff3a2a',
     desc: '戦場の屍をついばむ黒い鴉。群れで飛び回り、代わる代わる急降下してくる。一羽は脆い。' });
-  add({ id: 'ff_hookwraith', fields: ['shaft'], plan: 'wraith', name: '鉤鎖の亡者', icon: '⛓️', hp: 110, dmg: 12, speed: 5.0, size: 1, attack: 'hook', range: 18, cd: 3.4, ai: 'ranged', hover: true, undead: true, sound: 'wail', pitch: 0.8, unlockK: 0, rarity: 'common', color: '#5a6070', eye: '#ffb050', orn: 'wisps',
+  add({ id: 'ff_hookwraith', fields: ['shaft'], plan: 'wraith', name: '鎖の亡者', icon: '⛓️', hp: 110, dmg: 12, speed: 5.0, size: 1, attack: 'hook', range: 18, cd: 3.4, ai: 'ranged', hover: true, undead: true, sound: 'wail', pitch: 0.8, unlockK: 0, rarity: 'common', color: '#5a6070', eye: '#ffb050', orn: 'wisps',
     desc: '縦坑の昇降機に繋がれて死んだ坑夫の亡霊。足元に引いた線の上へ鉤のついた鎖を投げ、掛かった獲物を手元まで引き寄せる。縁の近くでは特に危ない。' });
-  add({ id: 'ff_rockwarden', fields: ['shaft'], plan: 'golem', name: '落石の番人', icon: '🪨', hp: 260, dmg: 22, speed: 3.2, size: 0.8, attack: 'rockfall', range: 26, cd: 4.0, ai: 'ranged', h: 2.4, shield: 0.3, sound: 'rumble', pitch: 0.9, unlockK: 1, rarity: 'uncommon', color: '#7a7064', eye: '#ffd070',
+  add({ id: 'ff_rockwarden', fields: ['shaft'], plan: 'golem', name: '岩の番人', icon: '🪨', hp: 260, dmg: 22, speed: 3.2, size: 0.8, attack: 'rockfall', range: 26, cd: 4.0, ai: 'ranged', h: 2.4, shield: 0.3, sound: 'rumble', pitch: 0.9, unlockK: 1, rarity: 'uncommon', color: '#7a7064', eye: '#ffd070',
     desc: '縦坑の壁から削り出された石の番人。地を踏み鳴らすと、獲物の足元とその周りの三つの円に縁から岩が降ってくる。円の外へ。' });
   add({ id: 'ff_miner', fields: ['mine'], plan: 'villager', name: '坑夫の亡者', icon: '⛏️', hp: 120, dmg: 18, speed: 5.2, size: 1.05, attack: 'lancecharge', range: 14, cd: 3.2, ai: 'melee', h: 1.75, undead: true, sound: 'groan', pitch: 0.75, unlockK: 2, rarity: 'common', color: '#6a5a48', eye: '#ffd060',
     desc: '落盤で坑道に閉じ込められた坑夫の亡霊。つるはしを構えて足元に線を引き、狭い坑道を一気に駆け抜けてくる。坑道の中では避ける場所が少ない。' });
-  add({ id: 'ff_orebeetle', fields: ['mine'], plan: 'beetle', name: '鉱石喰らい', icon: '🪲', hp: 170, dmg: 16, speed: 4.4, size: 1.15, attack: 'charge', range: 2.5, cd: 2.6, ai: 'melee', h: 1.0, shield: 0.55, sound: 'chitter', pitch: 0.7, unlockK: 2, rarity: 'uncommon', color: '#4a5a6a', eye: '#60e0ff', orn: 'crystal',
+  add({ id: 'ff_orebeetle', fields: ['mine'], plan: 'beetle', name: '鉱石虫', icon: '🪲', hp: 170, dmg: 16, speed: 4.4, size: 1.15, attack: 'charge', range: 2.5, cd: 2.6, ai: 'melee', h: 1.0, shield: 0.55, sound: 'chitter', pitch: 0.7, unlockK: 2, rarity: 'uncommon', color: '#4a5a6a', eye: '#60e0ff', orn: 'crystal',
     desc: '鉱石を食べて殻を鉱石で固めた大きな甲虫。硬い殻で弾を受け止め、角を低く構えて突進してくる。' });
-  add({ id: 'ff_sinker', fields: ['pillars'], plan: 'shaman', name: '沈め手', icon: '🌑', hp: 150, dmg: 18, speed: 4.4, size: 1.05, attack: 'quake', range: 22, cd: 4.6, ai: 'ranged', h: 2.0, undead: true, sound: 'groan', pitch: 0.6, unlockK: 4, rarity: 'uncommon', color: '#3a2a4a', eye: '#c890ff', orn: 'wisps',
+  add({ id: 'ff_sinker', fields: ['pillars'], plan: 'shaman', name: '石の手', icon: '🌑', hp: 150, dmg: 18, speed: 4.4, size: 1.05, attack: 'quake', range: 22, cd: 4.6, ai: 'ranged', h: 2.0, undead: true, sound: 'groan', pitch: 0.6, unlockK: 4, rarity: 'uncommon', color: '#3a2a4a', eye: '#c890ff', orn: 'wisps',
     desc: '石柱の海の底から来る影の祈祷師。杖で闇を叩くと獲物の足元に輪が浮かび、そこが揺れて打ちのめす。足元が沈む柱ならすぐに沈み始める。' });
   add({ id: 'ff_voidray', fields: ['pillars'], plan: 'bat', name: '闇泳ぎのエイ', icon: '🦇', hp: 130, dmg: 10, speed: 7.5, size: 1.75, attack: 'gust', range: 14, cd: 3.4, ai: 'ranged', flyer: true, h: 1.0, sound: 'screech', pitch: 0.5, unlockK: 4, rarity: 'uncommon', color: '#2a2040', eye: '#e0a0ff',
     desc: '柱の間の闇を泳ぐ大きなエイ。翼を打って突風を送り、獲物を柱の縁から闇へ押し出す。' });
@@ -1185,7 +1185,7 @@
   const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
   const segDistH = (p, a, b) => { const abx = b.x - a.x, abz = b.z - a.z, l2 = abx * abx + abz * abz || 1e-6; const t = Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / l2)); return Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t)); };
 
-  // 呪いの案山子: three sickles, fanned, spinning
+  // 動く案山子: three sickles, fanned, spinning
   K.sickles = {
     can: (e, tgt, toT, d) => (d < e.def.range ? 0.6 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -1200,7 +1200,7 @@
       return { x: 0, z: 0 };
     },
   };
-  // 夕陽の番兵: a lane marked on the floor, then a ray down it
+  // 廃都の番兵: a lane marked on the floor, then a ray down it
   K.sunray = {
     can: (e, tgt, toT, d) => (d < e.def.range ? 1.1 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -1221,7 +1221,7 @@
       return { x: 0, z: 0 };
     },
   };
-  // 屍肉喰らいの禿鷲: up high, a ring on the ground where you stand, then the dive onto it
+  // ハゲワシ: up high, a ring on the ground where you stand, then the dive onto it
   K.divebomb = {
     can: (e, tgt, toT, d) => (d < e.def.range ? 0.9 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -1240,7 +1240,7 @@
       return { x: 0, z: 0, speed: 0, fly: true };
     },
   };
-  // 墓守の祈祷師: two skeletons out of the floor (never more than four of its own at a time)
+  // 墓守: two skeletons out of the floor (never more than four of its own at a time)
   K.raise = {
     blind: true,
     can: (e) => (E.list.filter((o) => o.alive && o.raisedBy === e).length < 3 ? 1.0 : null),
@@ -1308,7 +1308,7 @@
       return { x: 0, z: 0, speed: 0 };
     },
   };
-  // 鉱滓の巨人: the slam, and molten iron left where it struck
+  // 溶鉄の巨人: the slam, and molten iron left where it struck
   K.slagslam = {
     melee: true,
     can: (e, tgt, toT, d) => (d < e.def.range + e.radius * 0.5 && Math.abs(toT.y) < 2.5 ? 1.0 : null),
@@ -1328,7 +1328,7 @@
       return { x: 0, z: 0 };
     },
   };
-  // 火吹き職工: a stream of fire swept slowly toward you for a second and a half (step out of the fan)
+  // 火吹き職人: a stream of fire swept slowly toward you for a second and a half (step out of the fan)
   K.flame = {
     can: (e, tgt, toT, d) => (d < e.def.range && Math.abs(toT.y) < 2.5 ? 0.55 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -1368,7 +1368,7 @@
       return { x: 0, z: 0 };
     },
   };
-  // 氷晶の守り手: a lane marked toward you, then ice spikes up along all of it
+  // 氷の番人: a lane marked toward you, then ice spikes up along all of it
   K.shardline = {
     can: (e, tgt, toT, d) => (d < e.def.range ? 1.0 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -1390,7 +1390,7 @@
       return { x: 0, z: 0 };
     },
   };
-  // 虚空の使徒: a ring of light where you stand, then the column out of the sky onto it
+  // 堕天使: a ring of light where you stand, then the column out of the sky onto it
   // (in the air with no floor under you, over the void: at your own height. floorBelow gives -100 there, which is finite: the ring and the
   // column were drawn down at the bottom of the world, and the blow never reached you)
   K.smite = {
@@ -1410,7 +1410,7 @@
       return { x: 0, z: 0 };
     },
   };
-  // 雲の守護像: a gust down a fan in front of it: knocked back and off your feet
+  // 天使像: a gust down a fan in front of it: knocked back and off your feet
   // 亡霊の槍兵: a lane marked before it, then the charge down it, spear first (through you once, with a shove)
   // (min: the run-up it wants. Closer than that it backs off to get it, decideMove below; with no room to get - a wall behind it, you
   // keeping up with it - it charges from where it stands)
@@ -1438,7 +1438,7 @@
       return { x: dir.x, z: dir.z, speed: SP };
     },
   };
-  // 鉤鎖の亡者: a lane marked toward you, then the chain flies down it; caught, you are reeled in to it
+  // 鎖の亡者: a lane marked toward you, then the chain flies down it; caught, you are reeled in to it
   K.hook = {
     can: (e, tgt, toT, d) => (d < e.def.range && d > 4 ? 0.85 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -1464,7 +1464,7 @@
       return { x: 0, z: 0 };
     },
   };
-  // 落石の番人: three circles round you (one where you stand), then the rocks come down on them from above
+  // 岩の番人: three circles round you (one where you stand), then the rocks come down on them from above
   K.rockfall = {
     can: (e, tgt, toT, d) => (d < e.def.range ? 1.2 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
@@ -1492,7 +1492,7 @@
       return { x: 0, z: 0 };
     },
   };
-  // 沈め手: a ring under you, then the ground in it shakes; a sinking pillar under you starts going down at once (fieldgen: pillarAt)
+  // 石の手: a ring under you, then the ground in it shakes; a sinking pillar under you starts going down at once (fieldgen: pillarAt)
   K.quake = {
     can: (e, tgt, toT, d) => (d < e.def.range ? 1.0 : null),
     update(e, A, dt, tgt, toT, d, inWind) {

@@ -315,7 +315,7 @@ function mark() {
   return JSON.stringify(R);
 }
 
-// ---- 支援砲撃 on 沈む石柱の海 (field_pillars.js): the pillars stand 0.18 m apart, and a flare (or a grenade) coming down on the join or
+// ---- 支援砲撃 on 石柱の海 (field_pillars.js): the pillars stand 0.18 m apart, and a flare (or a grenade) coming down on the join or
 // rolling over it lands on the stone (combat.js crackLand), the shells come; one thrown out over the dark, or rolled off a pillar's
 // edge into it, is still lost
 function pillars() {
@@ -488,7 +488,7 @@ function zoneKill() {
     ok(c.unmarked !== null && near(c.unmarked, c.plain, 0.01), `a foe not marked at the same time: an ordinary hit (${c.unmarked} vs ${c.plain})`);
     ok(c.noAug && c.noBonusText && c.noCm, `no crit-damage bonus left: no 威力強化 for it (${c.noAug}), none in its text (${c.noBonusText}), no cm (${c.noCm})`);
     ok(c.left === 0, 'the marks end after their time, the hits ordinary again');
-    // 沈む石柱の海: the flare on the joins between the pillars
+    // 石柱の海: the flare on the joins between the pillars
     await p.eval("(() => { G.Run.field = () => 'pillars'; G.game.seed = 4242; G.game.area = 15; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(16, 'combat'); })(); 1");
     await p.until("G.world && G.world.biome === 'pillars' && !!G.world.pillars && G.game.state === 'playing' && !G.game.transitioning", 40000).catch(() => {});
     await sleep(1500);

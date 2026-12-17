@@ -114,7 +114,7 @@
     let col = 0, k = 0;
     for (const [bit, c] of PSC) if (rp.ps & bit) { col = c; k = 0.4; }
     if (rp.tb) { col = col || 0xffd27a; k = Math.max(k, 0.35); }
-    if (rp.sf) { col = col || 0xff7a50; k = Math.max(k, 0.25); } // 疾駆 full (突撃兵): a faint red-orange glow, and on the move a wisp at the heels (below)
+    if (rp.sf) { col = col || 0xff7a50; k = Math.max(k, 0.25); } // 全力疾走 full (突撃兵): a faint red-orange glow, and on the move a wisp at the heels (below)
     B.glow.material.opacity += ((rp.dead ? 0 : k) - B.glow.material.opacity) * Math.min(1, dt * 6);
     if (col) B.glow.material.color.setHex(col);
     const p = rp.pos, R = Math.random;

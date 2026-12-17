@@ -1,5 +1,5 @@
 'use strict';
-// 時間逆行 (2026-12-11): "3秒前の位置とHPに巻き戻る" - the HP it gives back, case by case. Each case is played out in game time inside one
+// 巻き戻し (2026-12-11): "3秒前の位置とHPに巻き戻る" - the HP it gives back, case by case. Each case is played out in game time inside one
 // step of the page (GM.step at a fixed dt), with the HP the player had at every moment logged by the test; the rewind is cast at the end
 // and the HP it leaves is held up against that log:
 //   expected = min(max HP now, max(HP now, HP 3 s ago)), then the level's heal (0.6% of max HP a level) and 巻き戻しの癒し (6%) on top
@@ -7,12 +7,12 @@
 // The cases: nothing happened / a blow inside the 3 s / a blow before them / healed above what it was / the flask drunk in between (its
 // draughts are not given back) / max HP lowered in between (never past the max HP of now) / max HP raised / an overshield (not given
 // back: HP only) / a burn ticking (the burn goes on) / the level's heal and 巻き戻しの癒し / a blow just past the 3 s (no sample gap) /
-// 長き逆行 (5 s) at 165 fps and at 20 fps / down and back up within the 3 s (the life before the fall is not reached into) / a new area
+// 長い巻き戻し (5 s) at 165 fps and at 20 fps / down and back up within the 3 s (the life before the fall is not reached into) / a new area
 // (nothing yet: the skill does not go off and costs nothing) / the clock set back (a new run) / not while down / a menu open stops the
 // clock (paused: game time does not run).
 // The way back played out (rewind.js, 2026-12-11): the cast is followed by G.Rewind.DUR s of play before the HP is read. And: not done
 // before ~0.8 s, the body carried back bit by bit, settled at the end / no harm of any kind while it goes, no new status, the foes lose
-// you, no moving, shooting or switching, the look free / every gun's magazine / the shield and its timed parts / the statuses / 長き逆行's
+// you, no moving, shooting or switching, the look free / every gun's magazine / the shield and its timed parts / the statuses / 長い巻き戻し's
 // 5 s for all of them / 時の殻 and 二度目の機会 from the end / a time stop cast meanwhile, a screen opened, a new area: ended at once.
 //   node tests/rewind_test.js [case,case]      (COOP_PORT: the page's port, the browser's is +1000; default 9760)
 const path = require('path');
@@ -252,8 +252,8 @@ const T = [
   ['lv_heal', (r) => r.went && r.lv === 6 && Math.abs(r.got - r.exp) < 0.6, "the level's heal on top (0.6% a level)"],
   ['x_heal', (r) => r.went && Math.abs(r.got - r.exp) < 0.6, '巻き戻しの癒し: 6% on top'],
   ['edge', (r) => r.bad === 0, 'a blow just past "3 s ago", at every phase of the samples: kept'],
-  ['long_fast', (r) => r.went && Math.abs(r.got - r.exp) < 0.6, '長き逆行 (5 s) at 165 frames a second'],
-  ['long_slow', (r) => r.went && Math.abs(r.got - r.exp) < 0.6, '長き逆行 (5 s) at 20 frames a second'],
+  ['long_fast', (r) => r.went && Math.abs(r.got - r.exp) < 0.6, '長い巻き戻し (5 s) at 165 frames a second'],
+  ['long_slow', (r) => r.went && Math.abs(r.got - r.exp) < 0.6, '長い巻き戻し (5 s) at 20 frames a second'],
   ['revive', (r) => r.went && Math.abs(r.got - r.up) < 0.6, 'down and up again inside the 3 s: the HP from before the fall is not reached'],
   ['area', (r) => !r.now.went && r.now.got === r.now.before && r.later.went && Math.abs(r.later.got - r.later.exp) < 0.6, 'a new area: nothing kept yet (no cast, no cooldown); 1 s on, back to its start'],
   ['clock_back', (r) => r.went && Math.abs(r.got - r.exp) < 0.6, 'the clock set back: only what came after it is used'],
@@ -269,7 +269,7 @@ const T = [
   ['status', (r) => r.burn === 0 && r.burnLv === 0 && r.brittle === 0 && r.poison > 0 && r.poisonWas - r.poison < 1.0 && r.poison < r.poisonWas && r.stacks === 3,
     'statuses: burn and 脆化 begun inside gone; the poison from before goes on with its time, its stacks back to 3'],
   ['long_all', (r) => r.a.A === r.a.full && r.a.C === r.a.Cwas && r.a.D === 0 && r.s.burn === 0 && r.s.stacks === 3 && Math.abs(r.hp - r.exp) < 0.6 && r.os > 0,
-    '長き逆行: 5 s for the magazines, the statuses, the HP and the shield'],
+    '長い巻き戻し: 5 s for the magazines, the statuses, the HP and the shield'],
   ['aug_timing', (r) => r.mid.os === 0 && !r.mid.again && r.os > 0 && r.again && r.againUntil > 3.5, '時の殻 and 二度目の機会: from the end of the way back, not the press'],
   ['overlap', (r) => !r.tsWent && r.ended && r.cut === 1 && r.hpUp, 'a time stop refused while it goes; a new area meanwhile: ended at once, the HP settled'],
 ];

@@ -265,7 +265,7 @@
         if (st.weak.length) html += `<div style="margin-top:6px"><span class="tag">🎯 部位: ${st.weak.map(U.esc).join(' / ')}</span></div>`;
       }
       { const E = G.Elem, b = E.BOSS[o.abyss || o.id], k = o.id === 'abyssking' ? E.KING : o.id === 'twins' ? [['fire', 'ice'], ['ice', 'fire']] : b ? [b] : null; if (k) html += `<div style="margin-top:6px">${k.map(([u, w]) => `${u ? `<span class="tag" style="color:${E.BY[u].col}">${E.BY[u].icon} ${E.BY[u].name}属性の攻撃（${E.BY[u].name}に25%耐性）</span>` : ''}${w ? `<span class="tag" style="color:${E.BY[w].col}">${E.BY[w].icon} ${E.BY[w].name}が弱点（+25%）</span>` : ''}`).join('')}${o.id === 'abyssking' ? '<span class="tag">段階ごとに炎→氷→雷</span>' : o.id === 'twins' ? '<span class="tag">片方が炎・片方が氷</span>' : ''}</div>`; }
-      html += `<div style="margin-top:6px">${o.mech.map((m) => `<div style="padding:4px 0">◆ ${m}</div>`).join('')}</div><div style="margin-top:8px"><span class="tag">⚔ 出現: ${o.id === 'sovereign' || o.abyss ? 'エクストラの最終エリア' : o.id === 'sovereign2' ? '虚無の君主の王冠が砕けた後' : (Object.keys(G.Run.BOSS_POOLS).filter((f) => G.Run.BOSS_POOLS[f].includes(o.id)).map((f) => G.Run.FIELD_NAME[f]).join('・') || '—') + 'の守護者'}</span></div>`;
+      html += `<div style="margin-top:6px">${o.mech.map((m) => `<div style="padding:4px 0">◆ ${m}</div>`).join('')}</div><div style="margin-top:8px"><span class="tag">⚔ 出現: ${o.id === 'sovereign' || o.abyss ? 'エクストラの最終エリア' : o.id === 'sovereign2' ? '真紅の王冠が砕けた後' : (Object.keys(G.Run.BOSS_POOLS).filter((f) => G.Run.BOSS_POOLS[f].includes(o.id)).map((f) => G.Run.FIELD_NAME[f]).join('・') || '—') + 'の守護者'}</span></div>`;
     } else if (tab === 'stage') {
       html += stageDetail(o);
     } else if (tab === 'attachment') {
@@ -323,7 +323,7 @@
   // ---------------- the four fields ----------------
   // (the rarity of a field is its depth: the surface uncommon, the eight of the middle tiers one pool and rare, the deep epic)
   const FIELD_INFO = {
-    grave: { icon: '🪦', rarity: 'uncommon', desc: '月明かりの下の屋外の墓所。墓石・鉄柵・枯れ木・霊廟が並ぶ。守護者は長い墓道の先で待つ。' },
+    grave: { icon: '🪦', rarity: 'uncommon', desc: '月明かりの下の屋外の墓地。墓石・鉄柵・枯れ木・霊廟が並ぶ。守護者は長い墓道の先で待つ。' },
     gate: { icon: '🚪', rarity: 'rare', desc: '迷宮の入口。鉄格子の窓から月明かりが差し込む。守護者の間の石の扉をくぐると戻れない。' },
     halls: { icon: '🏛️', rarity: 'rare', desc: '溶岩の谷で東西に分かれた3階建ての迷宮の中層。谷には板の橋と細い鎖が渡る。鉄格子の部屋の「湧き墓」に近づくと敵が這い出る。' },
     hamlet: { icon: '🏚️', rarity: 'uncommon', desc: '霧に沈む人の消えた村。路地・家の中・平らな屋根の上で戦う。広場の鐘楼の鐘は一度だけ鳴らせ、三度の響きが届いた敵をスタンさせる。' },
@@ -336,8 +336,8 @@
     castle: { icon: '🏰', rarity: 'rare', desc: '血の色の月の下、山の斜面に三段に築かれた古城。胸壁から飛び降りられるが、上るには階段しかない。外郭の大釜を傾けると、城壁の下に煮え油が流れて燃え上がる。' },
     flooded: { icon: '🌊', rarity: 'rare', desc: '洞窟の底に沈んだ町。道は壁の上と屋根で、水中では移動が遅くジャンプもほぼできない。水門の車輪を回すと激流が通りを横切り、水の中の敵を押し流す。' },
     foundry: { icon: '🔥', rarity: 'epic', desc: '溶けた鉄の湖の上に建つ、まだ機械の動く溶鉱炉。溶鉄に落ちると熱に弾き返されて元の地点に戻る。吊られたるつぼを撃つと真下に溶鉄が降り注ぐ。' },
-    frozen: { icon: '❄️', rarity: 'rare', desc: '凍りついた地底湖の上の霊廟。氷の床はよく滑り、爆発や落ちる氷柱でひびが入って二度目で割れる。水に落ちると最後に立っていた岸へ戻される。' },
-    sanctum: { icon: '☁️', rarity: 'epic', desc: '偽りの空に浮かぶ白い石の島々の聖域。雲の下は闇。島の縁の風の像を目覚めさせると、突風が敵を奈落へ押し流す。' },
+    frozen: { icon: '❄️', rarity: 'rare', desc: '凍りついた地底湖の上の氷窟。氷の床はよく滑り、爆発や落ちる氷柱でひびが入って二度目で割れる。水に落ちると最後に立っていた岸へ戻される。' },
+    sanctum: { icon: '☁️', rarity: 'epic', desc: '偽りの空に浮かぶ白い石の島々の神殿。雲の下は闇。島の縁の風の像を目覚めさせると、突風が敵を奈落へ押し流す。' },
     ruin: { icon: '🕳️', rarity: 'epic', desc: '蒼い炎が燃える迷宮の最奥の廃都。谷で二分された3階建てで、「湧き墓」が中層より多い。谷底と床の裂け目から噴く蒼炎に触れると高レベルの炎上。' },
     spire: { icon: '⛪', rarity: 'epic', desc: '奈落へ逆さに落ち、谷に挟まった大聖堂。天井だったヴォールトの上を歩く。交差部の大穴と東西の切れ目の先は奈落。' },
     plant: { icon: '⚡', rarity: 'epic', desc: '地下の洞窟に建つ放棄された発電所。時々電源が入り、電気の流れる床の鉄板や電線に触れるとダメージ。近くの配電箱を壊すとその仕掛けがしばらく止まる。' },

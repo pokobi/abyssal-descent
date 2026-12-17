@@ -477,10 +477,10 @@
     if (CL.has('heavy_2b') && CL.gritLeft() > 0) txt += (txt ? '　' : '') + `💢 不屈 ${Math.ceil(CL.gritLeft())}秒`;
     if (CL.rushLeft() > 0) txt += (txt ? '　' : '') + `🩸 血の昂り 移動+25% ${CL.rushLeft().toFixed(1)}秒`;
     if (UI._rushEl) sStyle(UI._rushEl, 'opacity', (CL.rushLeft() / 5 * 0.4).toFixed(2)); // (the red edge fades with the speed)
-    if (CL.rxStacks() > 0) txt += (txt ? '　' : '') + `🔥 昂る理 ×${CL.rxStacks()}`;
+    if (CL.rxStacks() > 0) txt += (txt ? '　' : '') + `🔥 臨界 ×${CL.rxStacks()}`;
     if (CL.qsLeft && CL.qsLeft() > 0) txt += (txt ? '　' : '') + `🔀 早替え 与ダメ+20% ${CL.qsLeft().toFixed(1)}秒`;
     sText(el, txt); el.classList.toggle('on', !!txt);
-    // 携行防盾 (重装兵): its strength as an upright gauge beside the crosshair while the sights are up, a blue rim round the screen
+    // 防弾盾 (重装兵): its strength as an upright gauge beside the crosshair while the sights are up, a blue rim round the screen
     let sg = UI._shEl;
     if (CL.has('heavy_2a')) {
       if (!sg || !sg.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; sg = UI._shEl = document.createElement('div'); sg.id = 'shield-gauge'; sg.innerHTML = '<i></i><b></b>'; hud.appendChild(sg); const v = document.createElement('div'); v.id = 'shield-veil'; hud.appendChild(v); UI._shVeil = v; }
@@ -510,7 +510,7 @@
       const f = CL.focus();
       sStyle(fb.firstChild, 'width', (f * 100).toFixed(1) + '%'); fb.classList.toggle('full', f >= 1); fb.classList.toggle('on', f > 0.01 && !P.meleeMode); fb.classList.toggle('ads', G.weapons.adsT > 0.5);
     } else if (fb) fb.classList.remove('on');
-    // 疾駆 (突撃兵): its gauge as a thin bar under the crosshair, gold and glowing when full, red-rimmed when empty (the slower fire)
+    // 全力疾走 (突撃兵): its gauge as a thin bar under the crosshair, gold and glowing when full, red-rimmed when empty (the slower fire)
     let db = UI._dashEl;
     if (P.cls === 'assault') {
       if (!db || !db.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; db = UI._dashEl = document.createElement('div'); db.id = 'dash-bar'; db.innerHTML = '<b></b>'; hud.appendChild(db); }
@@ -677,7 +677,7 @@
       if (ring) { const d = Math.max(16, Math.round((gq - 6) * 2)) + 'px'; sStyle(ch[5], 'width', d); sStyle(ch[5], 'height', d); }
     }
     UI.glRound();
-    // 鏡面: the hold-fire mark while the crosshair lies on a foe in the stance (depth.js)
+    // 反射: the hold-fire mark while the crosshair lies on a foe in the stance (depth.js)
     if (e.mirX) { const mx = G.Depth && G.Depth.mirAim ? G.Depth.mirAim() : 0; sClass(e.mirX, 'warn', mx === 1); sClass(e.mirX, 'on', mx === 2); }
     // abilities (cap: the hall of descent's shorter waits, lobby.js L.cdCap - the rings measure against what the wait is there)
     const cap = G.Lobby && G.Lobby.cdCap ? G.Lobby.cdCap : (m) => m;
@@ -1314,7 +1314,7 @@
         ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータス')}${k('Esc / I', 'ポーズ')}
       </div>
       <h3>流れ</h3>
-      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">目標を達成すると門が開く・門の上の札が行き先<br>7エリアごとに守護者・その手前は商人の間<br>シールドにはEMP・電撃・爆発が有効</div>
+      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">目標を達成すると門が開く・門の上の札が行き先<br>7エリアごとに守護者・その手前はショップ<br>シールドにはEMP・電撃・爆発が有効</div>
       <div style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#h-back').onclick = () => { G.sfx.ui('click'); back(); };
   };

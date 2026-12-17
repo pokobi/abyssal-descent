@@ -11,7 +11,7 @@
     hard: { name: 'ハード', en: 'HARD', icon: '🔥', col: '#e07040', areas: 21, mul: 1.5, segs: [['gate', 3], ['halls', 6], ['ruin', 9]], depth: [0, 8, 16], borrow: [[], [], [2]], desc: '手強い敵・深層の変異体・異変が現れる。' },
     extra: { name: 'エクストラ', en: 'EXTRA', icon: '☠️', col: '#78b0f0', areas: 21, mul: 3, segs: [['ruin', 6], ['ruin', 10], ['ruin', 10]], depth: [6, 22, 34], borrow: [[2, 1], [2, 1], [2, 1]], desc: '最も過酷な難易度。魂の灯火は最初の1つだけ。' },
   };
-  R.FIELD_NAME = { grave: '墓所', gate: '関門', halls: '回廊', ruin: '廃墟', hamlet: '廃村', dusk: '黄昏の都', catacombs: '地下墓所', castle: '古城', flooded: '水没回廊', foundry: '溶鉱炉', frozen: '霊廟', sanctum: '聖域', battlefield: '古戦場', shaft: '大縦坑', mine: '坑道', pillars: '石柱の海', spire: '逆さの尖塔', plant: '廃発電所' };
+  R.FIELD_NAME = { grave: '墓地', gate: '城門', halls: '大回廊', ruin: '廃墟', hamlet: '廃村', dusk: '夕暮れの都', catacombs: '地下墓所', castle: '古城', flooded: '水没回廊', foundry: '溶鉱炉', frozen: '氷窟', sanctum: '天空の神殿', battlefield: '古戦場', shaft: '大縦坑', mine: '廃坑', pillars: '石柱の海', spire: '逆さの尖塔', plant: '廃発電所' };
   // ---- the fields of a run: four depth tiers of three fields each. A difficulty's segments name the tier (by its first field, as above);
   // every run draws one field of that tier per segment (never the same one twice in a run while there is another to take), so the
   // depth, foe numbers and strength of each segment stay exactly what they were and only the place changes.

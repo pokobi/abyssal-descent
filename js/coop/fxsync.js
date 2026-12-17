@@ -60,7 +60,7 @@
         try { return f.apply(VX, arguments); } finally { K._vxDepth--; }
       };
     }
-    // 迫撃 of the 兵士 (classes.js): its shell coming in and landing are the player's own, seen on the other screens as the ultimate's are
+    // 迫撃砲 of the 兵士 (classes.js): its shell coming in and landing are the player's own, seen on the other screens as the ultimate's are
     // (the blast's damage is worked out where it was called, as a grenade's is)
     const CLs = G.Classes;
     for (const fn of ['mortarIn', 'mortarHit']) { const f = CLs && CLs[fn]; if (f && !f._own) { CLs[fn] = withOwn(f); CLs[fn]._own = true; } }
@@ -132,7 +132,7 @@
     A.summonSkeleton = withOwn(A.summonSkeleton);
 
     // ---------------- projectiles ----------------
-    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'lookS']; // (lookS: a grenade launcher's little ones, 子母弾, drawn as small: combat.js)
+    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'lookS']; // (lookS: a grenade launcher's little ones, クラスター弾, drawn as small: combat.js)
     const sp = C.spawnProjectile;
     C.spawnProjectile = function (o) {
       const p = sp.call(C, o);
@@ -140,7 +140,7 @@
         const m = { pos: enc(o.pos), vel: enc(o.vel), who: K.id };
         if (o.homing && o.target && o.target._nid) m.tg = o.target._nid; // (the foe a homing one is aimed at: the same foe on every screen)
         for (const k of PJ) if (o[k] !== undefined && typeof o[k] !== 'function' && typeof o[k] !== 'object') m[k] = o[k];
-        if (p && p.curve) m.curve = p.curve; // (誘導 of the 擲弾兵: set as the shot was made, combat.js)
+        if (p && p.curve) m.curve = p.curve; // (誘導弾 of the 擲弾兵: set as the shot was made, combat.js)
         push(['p', m]);
       }
       return p;

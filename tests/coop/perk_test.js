@@ -1,7 +1,7 @@
 'use strict';
 // 秘伝 in co-op: when a guardian falls each player's own 秘伝の書 falls (the other's seen, not taken); each picks theirs up and chooses on
 // their own screen (their own class's pair; nobody waits for anyone), a player with a perk still owed (joined later) gets a scroll once the area is clear, and 飛燕's crescent / 一閃's beam show on the other screen.
-// A guest 兵士 with 迫撃: its kill (the host's word) brings its shell down on the next foe, a chain of them, seen on the host's screen, the damage the guest's.
+// A guest 兵士 with 迫撃砲: its kill (the host's word) brings its shell down on the next foe, a chain of them, seen on the host's screen, the damage the guest's.
 //   node tests/coop/perk_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
@@ -56,12 +56,12 @@ const PORT = +process.env.COOP_PORT || 9711;
     await pick(h); await pick(g);
     const hs = await waitFor(h, '.pk-card'), gs = await waitFor(g, '.pk-card');
     const ht = hs ? await h.eval("document.querySelector('.pk-wrap').textContent") : '', gt = gs ? await g.eval("document.querySelector('.pk-wrap').textContent") : '';
-    check(hs && gs && /不動の城/.test(ht) && /堅守/.test(ht) && /連撃/.test(gt) && /踏み込み/.test(gt), 'each picks up their own: their own class\'s 一の巻 (host: 重装兵, guest: 剣士)');
+    check(hs && gs && /不動の城/.test(ht) && /完全防御/.test(ht) && /乱れ斬り/.test(gt) && /間合い/.test(gt), 'each picks up their own: their own class\'s 一の巻 (host: 重装兵, guest: 剣士)');
     await h.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(800);
     const gStill = await g.eval("!!document.querySelector('.pk-card')");
     check(gStill && (await h.eval("G.player.perks.join()")) === 'heavy_1a' && (await h.eval("G.game.state")) !== 'buff', 'the host chose (不動の城) and plays on while the guest is still choosing: nobody waits');
     await g.eval("G.ui._buffKeys('Digit2'); 1"); await sleep(800);
-    check((await g.eval("G.player.perks.join()")) === 'blade_1b' && (await h.eval("G.player.perks.join()")) === 'heavy_1a', 'each keeps their own choice (guest: 踏み込み)');
+    check((await g.eval("G.player.perks.join()")) === 'blade_1b' && (await h.eval("G.player.perks.join()")) === 'heavy_1a', 'each keeps their own choice (guest: 間合い)');
     const gone = (await waitJs(h, 'G.Tome.ghosts.length === 0 && G.Tome.list.length === 0', 4000)) && (await waitJs(g, 'G.Tome.ghosts.length === 0 && G.Tome.list.length === 0', 4000));
     check(gone && !(await h.eval('G.Tome.mustPick()')), "a scroll read is gone from the other's screen too; the gates let the host on");
     // ---- joined later: a perk still owed: its scroll appears once the area is clear
@@ -78,7 +78,7 @@ const PORT = +process.env.COOP_PORT || 9711;
     await g.eval("(() => { const P = G.player, f = P.forward(); f.y = 0; f.normalize(); const a = P.pos.clone(); a.y += 1.15; G.vfx.skySlash(a, f, 12, 32, 0xbfe4ff, 0, 0.3); G.vfx.focusBeam(a, a.clone().addScaledVector(f, 30), 0x6ab8ff); return 1; })()");
     let n1 = n0; for (let i = 0; i < 12 && n1 < n0 + 2; i++) { await sleep(150); n1 = await h.eval('G.vfx.liveCount()'); }
     check(n1 >= n0 + 2, `飛燕's crescent and 一閃's beam made on the guest show on the host's screen (${n0} -> ${n1})`);
-    // ---- 迫撃 on a guest 兵士: the guest kills a foe (the host says so), its shell falls on the next and kills it, the next one's falls on the
+    // ---- 迫撃砲 on a guest 兵士: the guest kills a foe (the host says so), its shell falls on the next and kills it, the next one's falls on the
     // last; the host's foes take it and the host sees the shells; the damage is the guest's (its 与ダメ, not the host's)
     await g.eval("(() => { const P = G.player; G.ui.clearScreen(); G.game.state = 'playing'; P.cls = 'soldier'; G.game.run.cls = 'soldier'; P._cs = null; P.perks = ['soldier_2a']; P.recalc(); G.game.areaCleared = false; G.game.stage = 'combat'; P.stats.critChance = 0; P.stats.elemChance = 0; return 1; })()");
     await h.eval(`(() => {
@@ -102,7 +102,7 @@ const PORT = +process.env.COOP_PORT || 9711;
     const mr = await h.eval('JSON.stringify({ d: window.__M.map((e) => e.alive), lost: Math.round(window.__M[2].maxHp - window.__M[2].hp) })').then(JSON.parse);
     ins = await g.eval('window.__mi');
     const hd1 = await h.eval('G.game.run.dmgDealt || 0'), gd1 = await g.eval('G.game.run.dmgDealt || 0'), hsh = await h.eval('JSON.stringify(window.__hs)').then(JSON.parse);
-    check(mr.d.join() === 'false,false,true' && mr.lost > 0 && ins === 2, `a guest 兵士's 迫撃: its kill brings a shell on the next foe, that kill the next (${ins} shells; alive: ${mr.d}; the last lost ${mr.lost})`);
+    check(mr.d.join() === 'false,false,true' && mr.lost > 0 && ins === 2, `a guest 兵士's 迫撃砲: its kill brings a shell on the next foe, that kill the next (${ins} shells; alive: ${mr.d}; the last lost ${mr.lost})`);
     check(hsh[0] === ins && hsh[1] === ins && hd1 - hd0 === 0 && gd1 - gd0 >= mr.lost, `...its shells seen on the host's screen (${hsh[0]} coming in, ${hsh[1]} landing), the damage the guest's (guest +${Math.round(gd1 - gd0)}, host +${Math.round(hd1 - hd0)})`);
     await h.eval('G.game.dev = { god: true, speed: 1 }; for (const e of window.__M) if (e.alive) { e.alive = false; e.remove(); e.removed = true; } 1');
     const errs = h.errs.concat(g.errs);

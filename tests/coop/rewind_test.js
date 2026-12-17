@@ -1,5 +1,5 @@
 'use strict';
-// 時間逆行 in co-op (2026-12-11): each player's HP is that player's own (the guest's page keeps it and says it every beat), so a rewind
+// 巻き戻し in co-op (2026-12-11): each player's HP is that player's own (the guest's page keeps it and says it every beat), so a rewind
 // is cast where it is and the others see what it left:
 //   - the guest, hit, rewinds: its HP back to what it was 3 s ago, on its own screen, and the host sees the same figure (the name tag and
 //     the team bar read it) - and it stays so (nothing from the host puts the old figure back)

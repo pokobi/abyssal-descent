@@ -19,18 +19,18 @@
   // ---------------------------------------------------------------- mutations
   // Each mutation changes how a foe behaves. Shown as icons on the HP bar and as a coloured aura.
   D.MUTS = [
-    { id: 'blink', name: '瞬身', icon: '🌀', col: 0x60a0ff, desc: '被弾すると一定確率でプレイヤーの近くへ瞬間移動する。' },
-    { id: 'warden', name: '守護', icon: '🛡️', col: 0x80d0ff, desc: '周囲の仲間にシールドを張り続ける。' },
-    { id: 'volatile', name: '爆裂', icon: '💥', col: 0xff7020, desc: '倒されると少し遅れて爆発する。' },
-    { id: 'undying', name: '不屈', icon: '♻️', col: 0xe0e0a0, desc: '一度だけHP40%で蘇る。' },
-    { id: 'haste', name: '疾風', icon: '💨', col: 0x80ffb0, desc: '自分と周囲の仲間の移動速度を上げる。' },
-    { id: 'leech', name: '吸魂', icon: '🩸', col: 0xc01030, desc: '攻撃を当てると少し回復する。' },
+    { id: 'blink', name: '瞬間移動', icon: '🌀', col: 0x60a0ff, desc: '被弾すると一定確率でプレイヤーの近くへ瞬間移動する。' },
+    { id: 'warden', name: '盾役', icon: '🛡️', col: 0x80d0ff, desc: '周囲の仲間にシールドを張り続ける。' },
+    { id: 'volatile', name: '自爆', icon: '💥', col: 0xff7020, desc: '倒されると少し遅れて爆発する。' },
+    { id: 'undying', name: '復活', icon: '♻️', col: 0xe0e0a0, desc: '一度だけHP40%で蘇る。' },
+    { id: 'haste', name: '加速', icon: '💨', col: 0x80ffb0, desc: '自分と周囲の仲間の移動速度を上げる。' },
+    { id: 'leech', name: '吸血', icon: '🩸', col: 0xc01030, desc: '攻撃を当てると少し回復する。' },
     { id: 'gravity', name: '重力', icon: '🧲', col: 0x9060ff, desc: '定期的にプレイヤーを引き寄せる。' },
-    { id: 'mirror', name: '鏡面', icon: '🪞', col: 0xd0e8ff, desc: '7〜10秒ごとに約2秒鏡の殻をまとう。殻が閉じている間に銃で撃つと、ダメージの一部が自分に跳ね返る。' },
+    { id: 'mirror', name: '反射', icon: '🪞', col: 0xd0e8ff, desc: '7〜10秒ごとに約2秒鏡の殻をまとう。殻が閉じている間に銃で撃つと、ダメージの一部が自分に跳ね返る。' },
     { id: 'splitter', name: '分裂', icon: '🧬', col: 0xa0e040, desc: '倒されると小さな分身を2体生む。' },
     { id: 'frenzy', name: '狂乱', icon: '😈', col: 0xff3030, desc: 'HPが40%を切ると速くなり攻撃間隔も短くなる。' },
     { id: 'nullify', name: '無効化', icon: '🚫', col: 0xb0b0b0, desc: '状態異常・属性とスタンを一切受けない。' },
-    { id: 'hardshell', name: '硬殻', icon: '🐚', col: 0xc8b89a, desc: '最大HPの60%にあたる硬いシールドを纏っている。' },
+    { id: 'hardshell', name: '硬い殻', icon: '🐚', col: 0xc8b89a, desc: '最大HPの60%にあたる硬いシールドを纏っている。' },
     { id: 'ironface', name: '鉄面', icon: '⛓️', col: 0x8a8c90, desc: '防御ダウンと防御無視が半分しか効かない。' }, // (combat.js C.defK)
   ];
   // the one-character chip each shows on the HP bar (enemies.js)
@@ -130,7 +130,7 @@
   };
   function endGrav(e, gw) { if (gw.line) G.fx.endTeleLine(gw.line); gw.hit.t = 0.15; e.gravWarn = null; }
 
-  // ---------------------------------------------------------------- 鏡面: how the stance is seen
+  // ---------------------------------------------------------------- 反射: how the stance is seen
   // Burning, poison, frost and shock keep their colours and motes on a foe for good past the middle depths, so a blue glint was lost under
   // them. The stance is told by shape and movement instead: a shell of flat, dark plates with hard pale edges closes round the foe over the
   // warning (each plate flying in on its own), stays shut while it reflects, and bursts apart when it ends. It is drawn after the statuses'
@@ -331,7 +331,7 @@
   // the bounce's numbers, the same for every shooter: a tenth of what the rounds did is sent back, at most once every 0.5 s, and no more
   // than 4% of the shooter's max HP at a time
   D.MIR_SHARE = 0.1; D.MIR_GAP = 0.5; D.MIR_CAP = 0.04;
-  D.mirTipShow = function () { G.ui.toastSmall && G.ui.toastSmall('🪞 鏡面 — 殻が閉じている間の射撃は跳ね返る'); };
+  D.mirTipShow = function () { G.ui.toastSmall && G.ui.toastSmall('🪞 反射 — 殻が閉じている間の射撃は跳ね返る'); };
   // a round striking the reflecting shell: the shell flares and the damage is kept in acc (one tally per shooter: the foe itself for the
   // player here). Returns what is due back now (before the cap), or 0
   D.mirTake = function (e, dealt, acc) {
@@ -383,7 +383,7 @@
       for (let i = 0; i < 26; i++) G.fx.add.spawn(c.x, c.y, c.z, U.rand(-4, 4), U.rand(2, 7), U.rand(-4, 4), 0.9, 0.16, 0.02, 1.6, 1.4, 0.75, 1, 6, 1);
       G.sfx.monster(e.pos, 'roar', e.def.pitch * 1.15, 0.9);
       G.sfx.heal && G.sfx.heal();
-      G.ui.feed(`♻️ ${e.def.name} が不屈の力で蘇った`);
+      G.ui.feed(`♻️ ${e.def.name} が復活した`);
     }
     if (e.stateT <= 0) {
       e.hp = e.maxHp * 0.4; e.state = 'chase'; e.stateT = 0; e.atkCd = Math.max(e.atkCd, 0.6);
@@ -427,7 +427,7 @@
     { id: 'darkness', name: '暗黒', icon: '🌑', desc: '光が奪われる。手元の灯りだけが頼り。' },
     { id: 'meteor', name: '隕石雨', icon: '☄️', desc: '頭上から火球が降り注ぐ。落下地点に赤い円が出る。' },
     { id: 'stalker', name: '追跡者', icon: '👁️‍🗨️', desc: 'しばらくすると倒せない追跡者が現れ、ゆっくり追ってくる。エリアを片付けると消える。' },
-    { id: 'miasma', name: '瘴気', icon: '☁️', desc: '毒の霧が漂ってプレイヤーに寄ってくる。中にいるとHPが削れる。' },
+    { id: 'miasma', name: '毒ガス', icon: '☁️', desc: '毒の霧が漂ってプレイヤーに寄ってくる。中にいるとHPが削れる。' },
   ];
   D.ANOM_BY_ID = Object.fromEntries(D.ANOMS.map((a) => [a.id, a]));
   const COMBAT_KINDS = ['combat', 'elite', 'cursed', 'vault', 'trial'];

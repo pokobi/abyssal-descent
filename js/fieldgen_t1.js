@@ -1,7 +1,7 @@
 'use strict';
 // The surface tier's new fields (runplan.js R.TIERS[0]): drawn instead of the graveyard for a segment.
-//   hamlet - 霧の廃村: the village's pieces (its area: field_hamlet.js) and the guardian's approach down its main street.
-//   dusk   - 黄昏の廃都: the fallen city's pieces (its area: field_dusk.js) and its guardian approach.
+//   hamlet - 廃村: the village's pieces (its area: field_hamlet.js) and the guardian's approach down its main street.
+//   dusk   - 夕暮れの都: the fallen city's pieces (its area: field_dusk.js) and its guardian approach.
 (function () {
   const LG = G.LevelGen, H = LG._, F = G.FieldGen, FB = F._, U = G.U, V = U.V;
   const P = () => G.Props, PG = () => G.Props.PG;
@@ -105,7 +105,7 @@
     w.addLight(x, h + 1.6, z, { flame: 0.2, intensity: 6, range: 12, color: '#ffb070', prio: 0.8 });
   }
 
-  // ---------------------------------------------------------------- 霧の廃村
+  // ---------------------------------------------------------------- 廃村
   // (the hamlet's area itself: field_hamlet.js, houses to walk into and roofs to walk on; it builds with these pieces)
   F._hamlet = { haystack, cart, stall, scarecrow, belltower };
 
@@ -160,7 +160,7 @@
     text: { sub: '— 村の奥へ —', icon: '🏚️', obj: '村の奥へ進め — 柵の門をくぐると戦いが始まる' },
   };
 
-  // ---------------------------------------------------------------- 黄昏の廃都
+  // ---------------------------------------------------------------- 夕暮れの都
   // A two-storey ruin: roofless outer walls (doorways, broken window rows) round a court; an upper floor along one side reached by
   // a stair inside, its parapet open toward the court: the rooftops you shoot from. Returns its upper floor (a platTop).
   function ruinBlock(w, rng, R, h2) {

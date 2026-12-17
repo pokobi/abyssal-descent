@@ -1,8 +1,8 @@
 'use strict';
 // What an arm's own effect and a part's promise do where the shot lands (weapons.js / combat.js), and what a save keeps of them:
-// 吸血 (ブラッドヴァイパー, 終焉の咆哮, 不死鳥の吐息), 撃破で即装填 (死神のシックスシューター), 消音の極意's +40%, 連鎖雷 on a bolt (雷霆弩),
-// the parts on rounds that fly (bolts, nails, harpoons: 銀の弾丸, 魂喰らいの弾, the sure crits of 隠密 and 魔弾の引鉄, the 狙撃手's
-// gauge on a head), 魂喰らい's count through a checkpoint and the bag, 喰魂's layers through a mid-area save, 初撃強化's five rounds,
+// 吸血 (ブラッドヴァイパー, 金獅子, 不死鳥の吐息), 撃破で即装填 (ピースメーカー), 暗殺者の消音器's +40%, 連鎖雷 on a bolt (雷霆弩),
+// the parts on rounds that fly (bolts, nails, harpoons: 銀の弾丸, 魂喰らいの弾, the sure crits of 隠密 and 魔弾の引き金, the 狙撃手's
+// gauge on a head), 魂喰らい's count through a checkpoint and the bag, 喰魂's layers through a mid-area save, 撃ち始め's five rounds,
 // フラッシュハイダー's smaller flash, and the coins a bank, a bet or a slot hands back (no coin-gain bonus on them, no onCoin).
 //   node tests/trait_test.js
 const path = require('path');
@@ -71,9 +71,9 @@ window.T = {
     // (what one shot drains comes out of the drain pool, combat.js C.leech: at most 5% of max HP at once)
     const want = (x, k) => Math.min(k, ls.pool / x.lost);
     check(near(rate(ls.s_viper), want(ls.s_viper, 0.005), 0.0005) && near(rate(ls.g_doom), want(ls.g_doom, 0.01), 0.001) && ls.f_phoenix.lost > 0 && ls.f_phoenix.heal === 0 && rate(ls.g_doom) > 0.004 && ls.s_wasp.lost > 0 && ls.s_wasp.heal === 0,
-      `吸血: ブラッドヴァイパー gives back 0.5% of what it deals, 終焉の咆哮 (legendary) 1% (${r2(rate(ls.s_viper))}, ${r2(rate(ls.g_doom))}); 不死鳥の吐息 none, its trait is 野火 (${r2(ls.f_phoenix.heal)}); an arm without it none (${r2(ls.s_wasp.heal)})`);
+      `吸血: ブラッドヴァイパー gives back 0.5% of what it deals, 金獅子 (legendary) 1% (${r2(rate(ls.s_viper))}, ${r2(rate(ls.g_doom))}); 不死鳥の吐息 none, its trait is 野火 (${r2(ls.f_phoenix.heal)}); an arm without it none (${r2(ls.s_wasp.heal)})`);
 
-    // ---------------- 処刑: under 12% of its health a foe dies at once, not an elite (慈悲の一撃)
+    // ---------------- 処刑: under 12% of its health a foe dies at once, not an elite (処刑人の拳銃)
     const ex = await J(p, `const P = T.as('assault'); const out = {};
       for (const [k, frac, elite] of [['low', 0.11, false], ['high', 0.14, false], ['elite', 0.11, true]]) { T.clean(); const w = T.gun('p_mercy'); const e = T.mk(5, 0, 1e5); e.hp = e.maxHp * frac; if (elite) e.elite = true; T.fire(w); out[k] = { dead: !e.alive || e.hp <= 0, left: e.hp / e.maxHp }; }
       T.clean(); return out;`);
@@ -84,7 +84,7 @@ window.T = {
       for (const id of ['s_swarm', 'p_twin', 'b_tempest', 's_frost', 'd_saint', 'a_crusader']) { const w = W.make(id), s = W.stats(w); out[id] = { rico: s.ricochet, ricoN: s.ricoN, dbl: s.doubleShot, el: s.elemChance, sh: s.shieldMul, pierce: s.pierce, txt: G.traitInfo(w.def).desc }; }
       return out;`);
     check(near(lg.s_swarm.rico, 0.75) && lg.s_swarm.ricoN === 4 && near(lg.p_twin.dbl, 0.5) && near(lg.b_tempest.el, 0.6) && near(lg.b_tempest.sh, 1.6) && near(lg.s_frost.el, 0.4) && lg.d_saint.pierce === 5 && lg.a_crusader.pierce === 2,
-      `legendary traits: 群蜂 75% x4, 双子 50%, テンペスト 60% / shield x1.6; a rare keeps the default (霜噛み 40%, クルセイダー pierce 2; 聖者 ${lg.d_saint.pierce})`);
+      `legendary traits: 蜂の巣 75% x4, 双子 50%, テンペスト 60% / shield x1.6; a rare keeps the default (ブリザード 40%, クルセイダー pierce 2; 聖者 ${lg.d_saint.pierce})`);
     check(/75%/.test(lg.s_swarm.txt) && /4回/.test(lg.s_swarm.txt) && /5体/.test(lg.d_saint.txt) && /60%/.test(lg.b_tempest.txt), `the text tells the gun's own numbers (${lg.s_swarm.txt} / ${lg.d_saint.txt})`);
 
     // ---------------- 撃破で即装填: a kill fills the cylinder
@@ -92,20 +92,20 @@ window.T = {
       for (const id of ['r_reaper', 'r_judge']) { T.clean(); const w = T.gun(id); const full = W.stats(w).mag; const e = T.mk(5, 0, 1); w.mag = 2; T.fire(w); out[id] = { mag: w.mag, full, dead: !e.alive || e.hp <= 0 }; }
       const w = T.gun('r_reaper'); T.clean(); const e = T.mk(5); w.mag = 2; T.fire(w); out.noKill = w.mag; T.clean(); return out;`);
     check(kr.r_reaper.dead && kr.r_reaper.mag === kr.r_reaper.full && kr.noKill === 1 && kr.r_judge.dead && kr.r_judge.mag === 1,
-      `撃破で即装填: 死神のシックスシューター is full after a kill (${kr.r_reaper.mag}/${kr.r_reaper.full}), not after a hit that does not kill (${kr.noKill}); another revolver is not (${kr.r_judge.mag})`);
+      `撃破で即装填: ピースメーカー is full after a kill (${kr.r_reaper.mag}/${kr.r_reaper.full}), not after a hit that does not kill (${kr.noKill}); another revolver is not (${kr.r_judge.mag})`);
 
-    // ---------------- 消音の極意: a foe that has not seen you takes 40% more (the bonus was worked out after the damage and never used)
+    // ---------------- 暗殺者の消音器: a foe that has not seen you takes 40% more (the bonus was worked out after the damage and never used)
     const hu = await J(p, `const P = T.as('assault'); const W = G.weapons; T.clean(); const w = T.gun('s_wasp', { muzzle: 'm_hush' });
       const a = T.mk(5); a.hasLOS = false; T.fire(w); const da = T.lost(a); T.clean(); const b = T.mk(5); b.hasLOS = true; T.fire(w); const db = T.lost(b); T.clean();
       return { hush: W.stats(w).hush, da, db, fits: G.attOk(G.ATT_BY_ID.m_hush, w) };`);
-    check(hu.fits && hu.hush === 0.4 && hu.db > 0 && near(hu.da / hu.db, 1.4), `消音の極意: +40% on a foe that has not seen you (x${r2(hu.da / hu.db)}), nothing on one that has`);
+    check(hu.fits && hu.hush === 0.4 && hu.db > 0 && near(hu.da / hu.db, 1.4), `暗殺者の消音器: +40% on a foe that has not seen you (x${r2(hu.da / hu.db)}), nothing on one that has`);
 
     // ---------------- 連鎖雷 on a bolt: 雷霆弩's lightning (half the hits), none from a plain crossbow
     const cl = await J(p, `const P = T.as('assault'); const C = G.combat; let n = 0; const c0 = C.chain; C.chain = function () { n++; return c0.apply(this, arguments); };
       const run = (id) => { n = 0; let hit = 0; const w = T.gun(id); for (let i = 0; i < 24; i++) { T.clean(); const e = T.mk(6); w.mag = 9; T.fire(w); T.step(0.3); if (T.lost(e) > 0) hit++; } return { n, hit }; };
       try { return { storm: run('c_storm'), hunter: run('c_hunter') }; } finally { C.chain = c0; T.clean(); }`);
     check(cl.storm.hit === 24 && cl.hunter.hit === 24 && cl.storm.n >= 4 && cl.storm.n <= 20 && cl.hunter.n === 0,
-      `連鎖雷: 雷霆弩's bolts set the lightning off on about half their hits (${cl.storm.n} of ${cl.storm.hit}); 狩人の連弩's never (${cl.hunter.n} of ${cl.hunter.hit})`);
+      `連鎖雷: 雷霆弩's bolts set the lightning off on about half their hits (${cl.storm.n} of ${cl.storm.hit}); 狩猟クロスボウ's never (${cl.hunter.n} of ${cl.hunter.hit})`);
 
     // ---------------- parts on a round that flies: 銀の弾丸 (+25% on elites); 吸血弾 is no more (2026-12-04)
     const pr = await J(p, `const P = T.as('soldier');
@@ -121,7 +121,7 @@ window.T = {
       const g0 = shot('s_wasp', {}, {}), g1 = shot('s_wasp', { trigger: 't_magic' }, { next: true, cloak: 4 }), g2 = shot('s_wasp', { trigger: 't_magic' }, { next: true }); T.clean();
       return { cm, cloak: b1.d / b0.d, left: b1.cloak, magic: b2.d / b0.d, next: b2.next, both: b3.d / b0.d, none: b4.d / b0.d, noneNext: b4.next, gBoth: g1.d / g0.d, gMagic: g2.d / g0.d };`);
     check(near(cr.cloak, (cr.cm + 4), 0.02) && !cr.left, `隠密's first shot crits with a bolt too (x${r2(cr.cloak)}), and the cloak ends as the bolt lands`);
-    check(near(cr.magic, cr.cm, 0.02) && cr.next && near(cr.none, 1, 0.02) && !cr.noneNext, `魔弾の引鉄 on a bolt: the sure crit (x${r2(cr.magic)}) and the next one armed; a bolt that did not crit arms nothing (x${r2(cr.none)})`);
+    check(near(cr.magic, cr.cm, 0.02) && cr.next && near(cr.none, 1, 0.02) && !cr.noneNext, `魔弾の引き金 on a bolt: the sure crit (x${r2(cr.magic)}) and the next one armed; a bolt that did not crit arms nothing (x${r2(cr.none)})`);
     check(near(cr.both, (cr.cm + 4), 0.02) && near(cr.gBoth, (cr.cm + 4), 0.02) && near(cr.gMagic, cr.cm, 0.02), `隠密 with another sure crit keeps its own multiplier (bolt x${r2(cr.both)}, gun x${r2(cr.gBoth)}; 魔弾 alone x${r2(cr.gMagic)})`);
 
     // ---------------- 狙撃手: a bolt in the head gives the gauge back like any round
@@ -146,11 +146,11 @@ window.T = {
     check(near(so.half, 0.1, 0.0001) && so.here && near(so.next, 1.1), `魂喰らいの弾: half of it is left in the next area (${r2(so.half)}, x${r2(so.next)})`);
     check(so.cp === 0.2 && so.cpArea && so.took && so.id === 's_wasp' && so.bag === 0.2 && so.bagArea, `魂喰らいの弾: the count comes back from a checkpoint (${so.cp}) and from the bag (${so.bag})`);
 
-    // ---------------- 初撃強化: the first five rounds after a reload (it was four)
+    // ---------------- 撃ち始め: the first five rounds after a reload (it was four)
     const fb = await J(p, `const P = T.as('soldier'); P.addBuff('h_firstb'); T.clean(); const w = T.gun('s_wasp'); const e = T.mk(5);
       const one = () => { const h = e.hp; T.fire(w); return h - e.hp; };
       const base = one(); G.buffs.emit('onReloadEnd', { weapon: w }); const ds = []; for (let i = 0; i < 7; i++) ds.push(Math.round(one() / base * 1000) / 1000); T.clean(); return { base, ds };`);
-    check(fb.base > 0 && fb.ds.slice(0, 5).every((x) => near(x, 1.3)) && fb.ds.slice(5).every((x) => near(x, 1)), `初撃強化: +30% on the five rounds after a reload, none on the sixth (${fb.ds.join(' ')})`);
+    check(fb.base > 0 && fb.ds.slice(0, 5).every((x) => near(x, 1.3)) && fb.ds.slice(5).every((x) => near(x, 1)), `撃ち始め: +30% on the five rounds after a reload, none on the sixth (${fb.ds.join(' ')})`);
 
     // ---------------- フラッシュハイダー: a smaller flash at the muzzle
     const fh = await J(p, `const P = T.as('assault'); const W = G.weapons; const f0 = G.fx.flash; let last = null; G.fx.flash = function (pos, c, i, d, r) { if (pos && pos.distanceTo(W.muzzleWorld()) < 0.5) last = { i, r }; return f0.apply(this, arguments); };

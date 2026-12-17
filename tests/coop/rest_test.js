@@ -204,7 +204,7 @@ const openAt = async (ch, url) => { if (!PIN) return ch.page(url); const pg = aw
       { name: 'a crossbow bolt (no pierce)', pj: { kind: 'bolt', grav: 5, pierce: 0 }, speed: 95, cut: true },
       { name: 'an arrow', pj: { kind: 'arrow', grav: 2, pierce: 0 }, speed: 70, cut: true },
       { name: 'a harpoon', pj: { kind: 'harpoon', grav: 4, pierce: 0 }, speed: 85, cut: true },
-      { name: 'a stake (破甲杭: it bursts where it strikes)', pj: { kind: 'harpoon', grav: 1.5, pierce: 0, explode: 3, life: 3 }, speed: 70, cut: true },
+      { name: 'a stake (鉄杭: it bursts where it strikes)', pj: { kind: 'harpoon', grav: 1.5, pierce: 0, explode: 3, life: 3 }, speed: 70, cut: true },
       { name: 'a nail', pj: { kind: 'nail', grav: 3, pierce: 0 }, speed: 140, cut: true },
       { name: 'a lobbed arrow (its straight line passes over the foe)', pj: { kind: 'arrow', grav: 9.8, pierce: 0 }, R: 9, t: 0.7, grav: 9.8, cut: true, arc: true, lower: [{ R: 6, t: 0.5 }, { R: 5, t: 0.4 }] },
       { name: 'a crossbow bolt that pierces (2)', pj: { kind: 'bolt', grav: 5, pierce: 2 }, speed: 95, cut: false },

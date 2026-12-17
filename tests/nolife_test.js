@@ -29,7 +29,7 @@ const GONE_BUFFS = ['s_lifesteal_1', 's_lifesteal_2', 's_lifesteal_3', 't_blood'
       const ids = gone.filter((id) => G.BUFF_BY_ID[id]);
       const augs = G.BUFFS.filter((b) => b.sm && (b.sm.oh_vamp || b.sm.x_blood || (b.skill === 'ult_shadow' && b.sm.x_vamp))).map((b) => b.id);
       const mods = G.BUFFS.filter((b) => b.mods && (b.mods.lifesteal || b.mods.techVamp)).map((b) => b.id);
-      const words = G.BUFFS.filter((b) => b.skill !== 'lunge' && /吸血/.test(b.name + b.desc)).map((b) => b.id); // (吸血の刃 keeps its name)
+      const words = G.BUFFS.filter((b) => b.skill !== 'lunge' && /吸血/.test(b.name + b.desc)).map((b) => b.id); // (血吸い keeps its name)
       let vampEnch = 0; for (let i = 0; i < 20000; i++) for (const e of G.rollEnchants(['rare', 'epic', 'legendary', 'mythic'][i % 4], null, null)) if (e.id === 'vamp') vampEnch++;
       const P = G.player; let offered = 0; const seen = new Set();
       for (let i = 0; i < 400; i++) for (const b of G.game.rollBuffs(4, i % 2 === 0)) { seen.add(b.id); if (gone.includes(b.id) || (b.sm && b.sm.oh_vamp)) offered++; }
@@ -38,7 +38,7 @@ const GONE_BUFFS = ['s_lifesteal_1', 's_lifesteal_2', 's_lifesteal_3', 't_blood'
     check(!r.ids.length && !r.augs.length && !r.mods.length && !r.words.length, `no boon or augment of 吸血 is left (${r.ids.concat(r.augs, r.mods, r.words).join(' ') || 'none'})`);
     check(!r.ench && r.vampEnch === 0 && !r.att && r.attLs === 0 && !r.stat, `no 吸血 enchantment drawn (${r.vampEnch} in 20000 pieces), no 吸血弾, no 吸血 row in the stat tables`);
     check(r.offered === 0 && r.seen > 20, `the boon draws never offer a removed one (${r.offered} in 400 draws, ${r.seen} kinds seen)`);
-    check(!/回復/.test(r.chalice || 'x') && /与ダメ\+40%/.test(r.chalice || '') && /大鎌：近接ダメージ\+20%/.test(r.way || ''), `血盟の杯 keeps only +40% (${r.chalice}); 武器の真髄's scythe: +20% melee damage`);
+    check(!/回復/.test(r.chalice || 'x') && /与ダメ\+40%/.test(r.chalice || '') && /大鎌：近接ダメージ\+20%/.test(r.way || ''), `血の杯 keeps only +40% (${r.chalice}); 武器の真髄's scythe: +20% melee damage`);
 
     // ---- the pool: max HP 150 -> at most 7.5 at once, 3 a second, however many sources pour into it
     r = await J(p, `const P = G.player, C = G.combat, GM = G.game; P.recalc(); P.stats.maxHp = 150; P.stats.healMul = 0; P.stats.hpRegen = 0; P.hp = 1; P._lsB = undefined; P._lsT = undefined;
@@ -57,7 +57,7 @@ const GONE_BUFFS = ['s_lifesteal_1', 's_lifesteal_2', 's_lifesteal_3', 't_blood'
     check(r.max === 150 && Math.abs(r.once - 7.5) < 1e-6, `max HP 150: a flood of drains heals 7.5 at once, no more (${r.once})`);
     check(r.two <= 6 + 1e-6 && r.two > 5.9 && Math.abs(r.refill - 7.5) < 1e-6, `then 3 a second (${r.two.toFixed(3)} in 2 s), and a long pause fills it back to 7.5 only (${r.refill})`);
 
-    // the real sources through it: ブラッドヴァイパー's hits, 生命吸収, 吸血の刃, 血の嵐, 喰魂 - all at once stay inside the pool
+    // the real sources through it: ブラッドヴァイパー's hits, 生命吸収, 血吸い, 血の雨, 喰魂 - all at once stay inside the pool
     r = await J(p, `const P = G.player, C = G.combat, A = G.abilities, GM = G.game; P.recalc(); P.stats.healMul = 0; P.stats.hpRegen = 0;
       for (const e of G.enemies.list.slice()) { e.alive = false; e.remove && e.remove(); } G.enemies.list.length = 0;
       const mk = (dx, dz) => { const e = G.enemies.spawn(G.ENEMY_BY_ID.brute_normal, 5, new THREE.Vector3(P.pos.x + dx, P.pos.y, P.pos.z + dz), { noSplit: true }); e.maxHp = e.hp = 1e7; e.shield = e.maxShield = 0; e.update = () => {}; return e; };
@@ -78,7 +78,7 @@ const GONE_BUFFS = ['s_lifesteal_1', 's_lifesteal_2', 's_lifesteal_3', 't_blood'
       return { viper: tp('s_viper'), doom: tp('g_doom'), phoenix: G.WEAPON_BY_ID.f_phoenix.trait, vt: T('s_viper'), scythe: G.MELEE_BY_ID.m_scythe.lifesteal, devour: G.MELEE_BY_ID.m_devour.lifesteal, ddesc: G.MELEE_BY_ID.m_devour.desc,
         drain: G.SKILL_BY_ID.drain.desc, lunge: G.SKILL_BY_ID.lunge.desc, storm: G.SKILL_BY_ID.ult_bloodstorm.desc, berserk: G.SKILL_BY_ID.berserk.desc, oni: G.SKILL_BY_ID.ult_berserk.desc };`);
     check(r.viper === 0.005 && r.doom === 0.01 && r.phoenix === 'wildfire' && /0\.5%を回復/.test(r.vt) && r.scythe === 0.01 && !r.devour && /HP1\.5%回復/.test(r.ddesc), `arms: ヴァイパー 0.5% (${r.vt}), 咆哮 1%, 吐息 野火 (no drain), 死神の大鎌 1%, 喰魂 0 and 1.5% a soul`);
-    check(/7\.5%/.test(r.drain) && /5%/.test(r.lunge) && /5%/.test(r.storm) && !/吸血/.test(r.berserk + r.oni), `skills: 生命吸収 7.5%, 吸血の刃 5%, 血の嵐 5%; 狂戦士化・鬼神化 without 吸血`);
+    check(/7\.5%/.test(r.drain) && /5%/.test(r.lunge) && /5%/.test(r.storm) && !/吸血/.test(r.berserk + r.oni), `skills: 生命吸収 7.5%, 血吸い 5%, 血の雨 5%; 狂戦士・鬼神化 without 吸血`);
 
     // ---- an old save: removed boons and augments, 吸血弾 on a gun and in the bag, a 吸血 enchantment on a worn piece
     r = await J(p, `const P = G.player, GM = G.game, IV = G.Inv;
@@ -116,7 +116,7 @@ const GONE_BUFFS = ['s_lifesteal_1', 's_lifesteal_2', 's_lifesteal_3', 't_blood'
       await p.eval(`(() => { const el = document.querySelector('${sel}'); if (el) el.dispatchEvent(new MouseEvent('mouseleave')); return 1; })()`); await p.frames(2);
     }
     r = await J(p, `const t = G.InvUI.root ? G.InvUI.root().innerText : document.body.innerText; return { undef: /undefined|NaN/.test(t), ls: t.split('\\n').filter((l) => /吸血/.test(l)) };`);
-    check(!r.undef && r.ls.every((l) => /ブラッドヴァイパー|与えたダメージ|吸血の刃/.test(l)), `the bag tab: no stray 吸血 / undefined (${r.ls.join(' | ').slice(0, 160)})`);
+    check(!r.undef && r.ls.every((l) => /ブラッドヴァイパー|与えたダメージ|血吸い/.test(l)), `the bag tab: no stray 吸血 / undefined (${r.ls.join(' | ').slice(0, 160)})`);
     await p.eval("(() => { G.InvUI.close && G.InvUI.close(); G.ui.clearScreen(); return 1; })()");
 
     await sleep(300);

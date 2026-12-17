@@ -4334,7 +4334,7 @@
     strike(t + 0.002, out, [[410, 0.3, 0.16], [980, 0.16, 0.1], [1720, 0.07, 0.06]], { g: 0.12, hp: 1200, d: 0.003 });
     if (wall) for (let i = 0; i < 6; i++) nz({ t: t + 0.08 + Math.random() * 0.35, f: [['bandpass', vr(2400, 0.4), 3]], g: 0.06 + Math.random() * 0.05, a: 0.001, d: 0.02, to: out });
   };
-  // ---- 擲弾兵 爆圧 (classes.js / combat.js slamWatch): a body thrown by a blast into a wall: the heavy dull thump of it, the breath
+  // ---- 擲弾兵 爆風 (classes.js / combat.js slamWatch): a body thrown by a blast into a wall: the heavy dull thump of it, the breath
   // knocked out of it (a short low grunt of noise), the stone's grit falling after. No ring: flesh and leather, not iron ----
   A.bodySlam = function (pos) {
     if (!ctx || !voice(0.5)) return;
@@ -4364,7 +4364,7 @@
     nz({ t: t + 0.25, buf: 'brown', f: [['lowpass', 260, 0.7]], g: 0.35, a: 0.2, d: 1.6, to: out });
   };
   // the shell coming in over lead s to pos: the whistle of it falling (its note dropping as it nears), the air it tears, louder and louder.
-  // k: its level (迫撃's small shells: lower, and a higher, thinner note)
+  // k: its level (迫撃砲's small shells: lower, and a higher, thinner note)
   A.shellWhistle = function (pos, lead, k) {
     if (!ctx || !voice(lead + 0.2)) return;
     lead = lead || 1; k = k > 0 ? k : 1;
@@ -4967,7 +4967,7 @@
     const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < 4) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) setTimeout(slice, 16); };
     setTimeout(slice, 2500);
   }; }
-  // ---- 時間逆行 (rewind.js): the way back - a sound drawn in, rising as it goes, a bell's ring played backwards swelling into a stop, a
+  // ---- 巻き戻し (rewind.js): the way back - a sound drawn in, rising as it goes, a bell's ring played backwards swelling into a stop, a
   // ratchet's ticks coming closer together - and its end: a low stop, a short glassy ring, a soft knock. A.rewindStat: how many were
   // asked for (tests); played at pos (the others hear it from there: coop/fxsync.js)
   const REW = {

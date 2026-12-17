@@ -165,7 +165,7 @@
       this.main.noFalloff = true;
       this.main.isInvuln = () => this.state !== 'fight';
       this.hands.forEach((h, i) => {
-        const p = this.part({ name: i ? '君主の右手' : '君主の左手', blood: this.bloodColor, radius: 3.4, height: 2.6, hitW: [{ n: h.g, r: 3.3, part: 'body', o: V(0, 0.2, 0.4) }, { n: h.g, r: 2.2, part: 'body', o: V(0, 0, 4.4) }, { n: h.g, r: 1.8, part: 'body', o: V(0, 0, 7.2) }] });
+        const p = this.part({ name: i ? '王の右手' : '王の左手', blood: this.bloodColor, radius: 3.4, height: 2.6, hitW: [{ n: h.g, r: 3.3, part: 'body', o: V(0, 0.2, 0.4) }, { n: h.g, r: 2.2, part: 'body', o: V(0, 0, 4.4) }, { n: h.g, r: 1.8, part: 'body', o: V(0, 0, 7.2) }] });
         p.noFalloff = true;
         p.isInvuln = () => this.state !== 'fight';
         p.dmgMul = () => (h.planted ? 1.5 : 0.5); // a hand pinned to the floor is the one place a blade can reach
@@ -339,9 +339,9 @@
       }
     }
     phaseText() {
-      if (this.state === 'intro') return '🌑 奈落の向こうから、君主が這い上がってくる…';
+      if (this.state === 'intro') return '🌑 奈落の向こうから、王が這い上がってくる…';
       if (this.state === 'transform') return '🌑 王冠が砕け、重力が裏返る';
-      return this.form === 1 ? '👑 紅月の玉座　|　床を叩いた手・造物を攻撃できる' : '🌌 天穹の果て　|　胸の虚無核が弱点・紫の紋章は重力反転';
+      return this.form === 1 ? '👑 紅月の玉座　|　床を叩いた手・巨像を攻撃できる' : '🌌 天穹の果て　|　胸の虚無核が弱点・紫の紋章は重力反転';
     }
     bar() {
       if (!this._broke) return super.bar();
@@ -364,7 +364,7 @@
       else {
         // escalation inside a form
         const frac = this.hp / this.maxHp;
-        if (this.form === 1 && this.phase === 1 && frac <= 0.5) this.escalate(2, '🌑 君主が怒りに震える — 攻撃が激しくなった', 'rings', 3);
+        if (this.form === 1 && this.phase === 1 && frac <= 0.5) this.escalate(2, '🌑 王が怒りに震える — 攻撃が激しくなった', 'rings', 3);
         if (this.form === 2 && this.phase === 3 && frac <= 0.5) this.escalate(4, '🌌 虚無が溢れ出す — 終焉が近い');
         this.cd -= dt * this.atkRate();
         this.tearT -= dt;
@@ -395,9 +395,9 @@
       const k = U.clamp(this.introT / 5, 0, 1), e = 1 - Math.pow(1 - k, 3);
       this.J.body.position.y = -46 * (1 - e);
       if (this.introT < 5) { Pl().addShake(dt * 0.6); if (Math.random() < dt * 3) G.sfx.rumble && G.sfx.rumble(0.8, 0.8); }
-      if (!this._introRoar && this.introT > 3.2) { this._introRoar = true; this.roar(0.35, 1.5); G.ui.banner('虚無の君主', '— 奈落の向こうより、紅い月の主が立ち上がる —', true); Pl().addShake(0.8); }
+      if (!this._introRoar && this.introT > 3.2) { this._introRoar = true; this.roar(0.35, 1.5); G.ui.banner('真紅の王', '— 奈落の向こうより、紅い月の主が立ち上がる —', true); Pl().addShake(0.8); }
       for (const h of this.hands) this.restHand(h, dt, this.introT < 3.5 ? -20 : 0);
-      if (this.introT > 6.2) { this.state = 'fight'; this.cd = 1.2; G.ui.toast('🌑 床を叩いた手とこちら側に現れる造物も攻撃できる', 'warn'); }
+      if (this.introT > 6.2) { this.state = 'fight'; this.cd = 1.2; G.ui.toast('🌑 床を叩いた手とこちら側に現れる巨像も攻撃できる', 'warn'); }
     }
     restHand(h, dt, dy) {
       const t = this.t + h.i * 1.7;
@@ -736,14 +736,14 @@
       const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.65, 32), new THREE.MeshBasicMaterial({ color: G.fx.tone(col), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = -1.8; g.add(ring);
       const hp = Math.round((this.form === 2 ? 700 : 520) * this.hpScale);
-      const p = this.part({ name: '虚晶の造物', shared: false, hp, maxHp: hp, hitW: [{ r: 1.2, part: 'body', w: pos.clone() }], radius: 1.2, height: 2.4, showBar: true, blood: col });
+      const p = this.part({ name: '水晶の巨像', shared: false, hp, maxHp: hp, hitW: [{ r: 1.2, part: 'body', w: pos.clone() }], radius: 1.2, height: 2.4, showBar: true, blood: col });
       p.noFalloff = true;
       const c = { g, spin, ring, p, tile, seg, pos, t: 0, pulse: 3.5 };
       p.die = () => { if (!p.alive) return false; p.alive = false; this.constructBroken(c); return true; };
       this.constructs.push(c);
       this.conCd = 10; this.conT = 38;
       G.fx.smoke(pos, 10, 1.4, col, 1, 1.2); G.fx.flash(pos, col, 40, 0.3, 10); G.sfx.magic(pos, 'dark');
-      G.ui.toastSmall(this.conTip ? '💎 虚晶の造物が現れた' : '💎 虚晶の造物が現れた — 砕けば君主に大ダメージ'); this.conTip = true;
+      G.ui.toastSmall(this.conTip ? '💎 水晶の巨像が現れた' : '💎 水晶の巨像が現れた — 砕けば王に大ダメージ'); this.conTip = true;
     }
     moveConstruct(c) {
       const t = U.pick(ups().filter((t) => !this.constructs.some((o) => o.tile === t)));
@@ -765,7 +765,7 @@
         if (this.dead || this.state !== 'fight' || G.world !== w0) return;
         this.hp -= dmg;
         G.fx.explosion(chest, 5, this.col(), { decal: false }); G.fx.dmgNum(chest, dmg, 'crit'); this.roar(0.55, 0.9); Pl().addShake(0.3);
-        G.ui.feed(`💎 造物を砕いた — 君主に ${dmg} ダメージ`, 'big');
+        G.ui.feed(`💎 巨像を砕いた — 王に ${dmg} ダメージ`, 'big');
         if (this.hp <= 0) { this.hp = 0; this.onPartDeath(this.main); }
       }, 320);
     }
@@ -1051,7 +1051,7 @@
       const cg = new THREE.ShapeGeometry(chev); cg.rotateX(-Math.PI / 2); // points along -z, flat on the floor
       for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(cg, addM(0xe0c0ff, 0.7)); m.position.z = -1.2 - i * 0.7; arrows.add(m); }
       this.holes.push({ c, g, tilt, disk, lens, pts, mote, rocks, t: 0, dur: 4.2, arrows, rings: [], ringT: 0 });
-      G.ui.toastSmall('⚠ 虚無の渦 — 強く引き寄せられる！ スプリントで逆へ'); if (G.sfx.rumble) G.sfx.rumble(1.4, 1.2);
+      G.ui.toastSmall('⚠ 重力崩壊 — 強く引き寄せられる！ スプリントで逆へ'); if (G.sfx.rumble) G.sfx.rumble(1.4, 1.2);
     }
     rotL(x, y, z) { const c = Math.cos(this.yawB), s = Math.sin(this.yawB); return V(x * c + z * s, y, -x * s + z * c); } // a point in the body's own frame (it only ever turns about y)
     floorY() { return this.stage2 ? Y2 : 0; }
@@ -1388,8 +1388,8 @@
   G.BOSSES.push(
     // (codexHide: not met in a run now - extra's last area has the deep guardians, bossabyss.js - so out of the codex; its record kept, the
     // dev menu still brings it. Take the mark away to show it again)
-    { id: 'sovereign', codexHide: true, name: '虚無の君主', title: 'CRIMSON SOVEREIGN', icon: '🌑', rarity: 'mythic', desc: '紅い月の下、深淵の最奥の奈落の向こう岸にそびえる巨人。決して届かない場所から床を剥がし、巨大な手で叩き潰し薙ぎ払う。', mech: ['エクストラの最終エリアに必ず現れる。戦いが始まると入口の足場は閉ざされる', '床が赤く光ると約2秒後に崩れて奈落になる。落ちると最大HPの30%のダメージを受けて近くの無事な床へ戻される', '叩きつけた手はしばらく床に残り攻撃できる（ダメージ1.5倍）。薙ぎ払いは大きくノックバックする', 'しばらくダメージが入らないと、こちら側に「虚晶の造物」が現れる。砕くと君主に大ダメージ'], field: true, ending: true },
-    { id: 'sovereign2', codexHide: true, name: '虚無の化身', title: 'AVATAR OF THE VOID', icon: '🌌', rarity: 'mythic', codexOnly: true, desc: '王冠が砕けた君主の真の姿。重力を裏返して戦う者を星々の只中へ引きずり上げ、天空の円い足場の周りを巡りながら攻め立てる。', mech: ['虚無の君主の王冠が砕けると現れる。重力が裏返り天空の円い足場へ舞台が移る', '足場は扇形や渦巻き状に崩れ、しばらくすると戻る。落ちると大ダメージを受けて無事な足場へ戻される', '星の環・天の裂け目・彗星の槍・掌の檻で攻めてくる。胸の虚無核が弱点。閉じた両手は攻撃できる（ダメージ1.5倍）', '紫の紋章に入ると重力が反転し、高く打ち上げられてから叩きつけられる（最大HPの50%）。空中では少しだけ動けて射撃もできるが、スキル・アルティメット・グラップルは使えない', '虚無の渦はどこにでも開き、ほかの攻撃と重複することもある。強く引き寄せるがスプリントで逃げられる'], field: true },
+    { id: 'sovereign', codexHide: true, name: '真紅の王', title: 'CRIMSON SOVEREIGN', icon: '🌑', rarity: 'mythic', desc: '紅い月の下、深淵の最奥の奈落の向こう岸にそびえる巨人。決して届かない場所から床を剥がし、巨大な手で叩き潰し薙ぎ払う。', mech: ['エクストラの最終エリアに必ず現れる。戦いが始まると入口の足場は閉ざされる', '床が赤く光ると約2秒後に崩れて奈落になる。落ちると最大HPの30%のダメージを受けて近くの無事な床へ戻される', '叩きつけた手はしばらく床に残り攻撃できる（ダメージ1.5倍）。薙ぎ払いは大きくノックバックする', 'しばらくダメージが入らないと、こちら側に「水晶の巨像」が現れる。砕くと王に大ダメージ'], field: true, ending: true },
+    { id: 'sovereign2', codexHide: true, name: '虚無の化身', title: 'AVATAR OF THE VOID', icon: '🌌', rarity: 'mythic', codexOnly: true, desc: '王冠が砕けた王の真の姿。重力を裏返して戦う者を星々の只中へ引きずり上げ、天空の円い足場の周りを巡りながら攻め立てる。', mech: ['真紅の王冠が砕けると現れる。重力が裏返り天空の円い足場へ舞台が移る', '足場は扇形や渦巻き状に崩れ、しばらくすると戻る。落ちると大ダメージを受けて無事な足場へ戻される', '星の環・天の裂け目・彗星の槍・掌の檻で攻めてくる。胸の虚無核が弱点。閉じた両手は攻撃できる（ダメージ1.5倍）', '紫の紋章に入ると重力が反転し、高く打ち上げられてから叩きつけられる（最大HPの50%）。空中では少しだけ動けて射撃もできるが、スキル・アルティメット・グラップルは使えない', '重力崩壊はどこにでも開き、ほかの攻撃と重複することもある。強く引き寄せるがスプリントで逃げられる'], field: true },
   );
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
   BS.CLS.sovereign = Sovereign; BS.CLS.sovereign2 = Sovereign; // (sovereign2: only ever built by the codex)

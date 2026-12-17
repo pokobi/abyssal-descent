@@ -13,7 +13,7 @@
   const U = G.U, I = G.input;
   const V = G.U.V;
   const FIRE_STAGES = new Set(['combat', 'elite', 'cursed', 'boss']); // the areas where a brazier's or a torch's flames burn (fireTouch)
-  const HIST_KEEP = 6; // how far back the rewind's history goes (s): its longest reach, 3 s + 長き逆行's 2 s, and a second over
+  const HIST_KEEP = 6; // how far back the rewind's history goes (s): its longest reach, 3 s + 長い巻き戻し's 2 s, and a second over
   // How a frame's change of speed is laid out along the way: the same path at every frame rate. The feel was tuned at 144 Hz, where a
   // frame changed the speed first and then moved at the new speed for the whole 1/144 s - a path that runs half a 144 Hz frame (LEAD)
   // ahead of the one an exact sum gives. Each frame now moves along that path exactly, however long it is: a jump as high, a stop as
@@ -180,13 +180,13 @@
       this.lastShotT = -10; this.lastHurtT = -10;
       this.dynFireRate = 0;
       this.wardT = 0; this.bladesT = 0; this.invisT = 0;
-      // (the rest of what is timed or once an area on you, as a revive clears it too - game.js GM.revive; miserArea: 守銭奴の執念's area)
+      // (the rest of what is timed or once an area on you, as a revive clears it too - game.js GM.revive; miserArea: 命の値段's area)
       this.smokeT = 0; this.healZoneT = 0; this.dragT = 0; this.pullT = 0; this.gravFreeAt = 0; this.pileLandT = 0; this.invulnT = 0; this.healGauge = null; this.miserArea = undefined;
       this.glideT = 0; this.joltT = 0; this.liftLock = false; this.liftVy = null; this.duelLock = false; // (a glide, a grab's current, a guardian's gravity or duel left from a run given up under them)
       this.pileCd = 0; this.pileFree = false; this._pileBounced = false;
       // the moments of the game's clock kept from the last run: the clock starts again at 0 with a run (game.js startRun, continueRun), and
       // a moment left from far into the last one would hold back what waits on it (the drain's pool, 不死身 / 踏みとどまり, 秘伝's offer) or
-      // keep on what it ends (滑走射撃, グラップルの一撃, 盾打ち, 抜刀術, a guardian's fall stopping the foes' shots). A moment later than now can
+      // keep on what it ends (滑り撃ち, グラップルの一撃, 盾打ち, 抜刀術, a guardian's fall stopping the foes' shots). A moment later than now can
       // only be the last run's (a revive restarts the area at a later time and keeps them); what lasts "until" a moment ends with the life
       { const now = G.game ? G.game.time : 0, W = G.weapons;
         if (this._lsT > now) this._lsB = this._lsT = undefined;
@@ -378,7 +378,7 @@
       // frozen solid (凍結, element.js): only the look. A fresh press of jump cracks the ice; every other input of this frame is held
       // back (input.js I.hold: the weapons, the skills, the items, the bag read nothing pressed), jump too, once its press is taken here
       if (this.elFrozen > 0) { const tap = I.hit('jump'); I.hold(); if (tap && G.Elem) G.Elem.tapFrozen(); }
-      // (時間逆行's way back under way: only the look - rewind.js)
+      // (巻き戻し's way back under way: only the look - rewind.js)
       if (this.rewinding) I.hold();
       this.updateLook(dt);
       // timers
@@ -390,7 +390,7 @@
       // regen & player statuses
       if (st.hpRegen > 0 && this.hp < st.maxHp) this.hp = Math.min(st.maxHp, this.hp + st.hpRegen * Math.max(0, 1 + (st.healMul || 0)) * dt);
       this.updateStatuses(dt);
-      // history for rewind (時間逆行, abilities.js): where you stood every 0.1 s, and the HP each time it changed (a blow between two
+      // history for rewind (巻き戻し, abilities.js): where you stood every 0.1 s, and the HP each time it changed (a blow between two
       // samples is not missed). Kept HIST_KEEP s back, with one entry older than that. A life ended (up again after a fall) or a clock set
       // back (a new run) starts it anew, as a new area does (spawnAt)
       { const H = this.history, L = this.hpLog || (this.hpLog = []);
@@ -401,7 +401,7 @@
         while (H.length > 1 && H[1].t <= t - HIST_KEEP) H.shift();
         while (L.length > 1 && L[1].t <= t - HIST_KEEP) L.shift();
         if (G.Rewind) G.Rewind.record(this, t); } // (the magazines, the shield, the statuses: rewind.js)
-      // 時間逆行's way back: the body carried along it in place of its own movement (rewind.js)
+      // 巻き戻し's way back: the body carried along it in place of its own movement (rewind.js)
       if (this.rewinding) { if (G.Rewind) G.Rewind.step(this, dt); else this.rewinding = null; this.postMove(dt, 0, true); return; }
 
       // (a module may hold the body in place while something is held at a spot - P.holdsStill, a function: the move keys push nothing then,
@@ -497,7 +497,7 @@
       if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove()) * this.moveMul();
       if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = G.MOVE_BASE.crouch * (1 + st.moveSpeed * 0.5) * this.moveMul();
       if (G.abilities.slowUse && G.abilities.slowUse()) targetSpeed *= G.abilities.USE_MOVE;   // (an item in use: abilities.js)
-      // (疾風の銃床 on the gun in your hands: aiming does not slow you)
+      // (羽根の銃床 on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
       if (this.st.slow > 0) targetSpeed *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));
       if (this.st.shellSlow > 0) targetSpeed *= 0.6; // 足止め: in a shell's blast of 支援砲撃 a moment ago (combat.js C.selfSlow)
@@ -820,7 +820,7 @@
     handsBlocked() { return !!this.pileState || !!(G.abilities && G.abilities.breaching && G.abilities.breaching()); }   // (突破's charge: ultimates.js)
     fellInPit() {
       // a fall into the void: 30% of max HP, every field alike, straight off the HP - past the overshield, defence and armour (combat.js src 'fall')
-      let dmg = Math.round(this.stats.maxHp * G.FALL_FRAC * (this.has('m_feather') ? 0.5 : 1)); // (羽毛の加護: half)
+      let dmg = Math.round(this.stats.maxHp * G.FALL_FRAC * (this.has('m_feather') ? 0.5 : 1)); // (羽毛: half)
       if (G.world.fallSpot) { dmg = Math.min(dmg, Math.max(0, Math.floor(this.hp) - 1)); this.pos.copy(G.world.fallSpotAt ? G.world.fallSpotAt(this.pos) : G.world.fallSpot); } // the last field: a heavy fall that never kills, then back on the nearest whole tile
       else {
         this.pos.copy(this.lastSafe);
@@ -1355,18 +1355,18 @@
     }
 
     onLethal() {
-      // 守銭奴の執念: buy your way back
+      // 命の値段: buy your way back
       if (this.has('e_miser') && G.game.run.coins >= 5000 && this.miserArea !== G.game.area) {
         this.miserArea = G.game.area; G.game.run.coins -= Math.floor(G.game.run.coins / 2);
         this.hp = this.stats.maxHp; this.invulnT = 2; G.sfx.coins(8); G.fx.sparks(this.chestPos(), null, 40, 0xffd040, 7);
-        G.ui.toast('🧳 守銭奴の執念 — 金で命を買い戻した', 'good');
+        G.ui.toast('🧳 命の値段 — 金で命を買い戻した', 'good');
         return;
       }
       if (this.temps.has('ult_phoenix')) {
         G.combat.untemp('ult_phoenix');
         this.hp = this.stats.maxHp * (this.phoenixFull ? 1 : 0.5); this.invulnT = 2;
         G.combat.explode(this.chestPos(), 8, G.combat.scale(260) * (this.phoenixFull ? 2 : 1), { src: 'skill', ult: true, sk: 'ult_phoenix', color: 0xff8030 });
-        G.ui.toast('🐦 鳳凰転生 — 炎の中から復活！', 'good');
+        G.ui.toast('🐦 鳳凰 — 炎の中から復活！', 'good');
         return;
       }
       // fairy bottle

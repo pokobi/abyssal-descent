@@ -1,6 +1,6 @@
 'use strict';
 // No shader made on the spot for things that come and go (fx.js FX.srKeep, pstatus.js ghostMat / PS.ghostWarm, vfx.js warm list): after an
-// area's warm-up, blasts' shock rings (again and again), turning invisible (影の舞) twice, and the great wave (大海嘯) make no new shader
+// area's warm-up, blasts' shock rings (again and again), turning invisible (闇討ち) twice, and the great wave (大海嘯) make no new shader
 // program, and none of them holds the page with over a quarter of a second of its own CPU (script, style, layout).
 // (A frame that comes late while the page's own work was short is not theirs: the browser's GPU process then builds shaders for its
 // own drawing of the page's HTML (a browser started with an empty profile has none of them saved: seconds of it), or shares the GPU
@@ -69,7 +69,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     }
     // a grenade's blast (its ring and the rest)
     await ctx('blast'); await p.eval("G.abilities.grenadeEffect('g_frag', G.player.pos.clone().add(new THREE.Vector3(0, 0, -6)), 10); 1"); await sleep(1500);
-    // 影の舞, twice (named: it is no longer the sniper's own ultimate)
+    // 闇討ち, twice (named: it is no longer the sniper's own ultimate)
     for (let i = 0; i < 2; i++) {
       await ctx('shadow ' + i);
       const cast = await p.eval("(() => { const P = G.player; G.ui.clearScreen(); G.game.state = 'playing'; P.meleeMode = false; G.weapons.equip(true); if (!P.skills[0] || P.skills[0].id !== 'ult_shadow') P.skills[0] = G.abilities.makeSlot('ult_shadow'); const sk = P.skills[0]; sk.cd = 0; G.abilities.cast(sk); return sk.id + ' ' + !!(P.stats.invis || (P.st && Object.keys(P.st).some((k) => /shadow/.test(k)))); })()");
@@ -96,7 +96,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     console.log("      the page's thread held (wall clock, ms): " + (mine.map((x) => `${x.ctx} ${x.d}${x.wait ? ' (GL wait ' + x.wait + ')' : ''}`).join(', ') || 'never over 0.1 s'));
     console.log("      ... and the CPU the page used in each (ms): " + (mine.map((x) => `${x.ctx} ${x.d} wall / ${x.cpu} cpu`).join(', ') || 'none') + ` (${cpu.length} readings, usual use ${Math.round(usual * 100)}%)`);
     check(!newp.some((x) => /uR,uHW,uCol,uA/.test(x)), 'shock rings: their shader is made once (the warm-up) and kept, never again on the spot');
-    check(!newp.some((x) => /^\[shadow/.test(x) && /vm .*transp/.test(x)), '影の舞: the see-through hands and gun make no shader on the spot (the first time or again)');
+    check(!newp.some((x) => /^\[shadow/.test(x) && /vm .*transp/.test(x)), '闇討ち: the see-through hands and gun make no shader on the spot (the first time or again)');
     check(!newp.some((x) => /uFront/.test(x)), '大海嘯: its sheet of water is made in the warm-up');
     check(cpu.length > 50 && !mine.some((x) => x.cpu == null || x.cpu > 250), "no frame of theirs holds the page with over 0.25 s of its own CPU: " + (mine.map((x) => x.ctx + ' ' + x.cpu + 'ms').join(', ') || 'never held over 0.1 s'));
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));

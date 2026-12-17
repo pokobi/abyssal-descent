@@ -1,9 +1,9 @@
 'use strict';
-// 時間逆行 (abilities.js castSkill, case 'rewind'): the way back, played out. Pressed, nothing is put back at once: for RW.DUR s the body is
+// 巻き戻し (abilities.js castSkill, case 'rewind'): the way back, played out. Pressed, nothing is put back at once: for RW.DUR s the body is
 // carried back along the way it walked (player.js history, as the bodyWay holds it now: a shut door, a wall, the area's bounds stop it),
 // eased in and out, the eye with it. Through that time the player takes no harm (combat.js damagePlayer), is lost to the foes (smokeT, as
 // smoke hides: enemies.js target), and does nothing but look round (player.js holds the keys, I.hold). At its end everything is settled
-// at once, each as it was at t0 (the moment pressed, less 3 s - 5 s with 長き逆行) and never less than it is now:
+// at once, each as it was at t0 (the moment pressed, less 3 s - 5 s with 長い巻き戻し) and never less than it is now:
 //   - where you stood (the end of the way), the HP (player.js hpLog), the shield (P.os and its timed parts, with the time each had left),
 //     the magazine of every gun you carry (a gun with no record from then: as far back as its record goes, none: as it is)
 //   - the statuses that took hold on you since t0 are gone; those from before are left with the time they have, their stacks no more than

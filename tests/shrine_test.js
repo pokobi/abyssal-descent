@@ -279,7 +279,7 @@ function inPage() {
         check(wi.inMe && wi.inside, `walked in through the veil from outside (in ${wi.inMe}, ${wi.off.toFixed(1)} m from the middle, half side ${wi.FH})${wi.inMe ? '' : ` — passing ${wi.vp}, in the way: ${wi.blk || 'nothing'}`}`);
       }
       // from inside it never lets you out: on every side and at every corner with floor to stand on both sides of it, in the game's own
-      // frames (the player's own moving): a sprint, a slide, 盾突進, a blast jump with 爆圧 (thrown hard out and up), falling onto it from
+      // frames (the player's own moving): a sprint, a slide, 盾突進, a blast jump with 爆風 (thrown hard out and up), falling onto it from
       // high up going outward; and the grapple's hook strikes it (it takes no hold on it, nor on anything past it)
       const tries = await J(p, `const st = G.Shrine.st, w = G.world, { C, FH } = st.spot, out = [];
         const fl = (x, z) => { const i = w.navIdx(x, z, C.y + 1.2); return i >= 0 && !w.nb[i] && w.nf[i] > -50 && Math.abs(w.nf[i] - C.y) < 1.5 ? w.nf[i] : null; };
@@ -389,7 +389,7 @@ function inPage() {
     check(e0, 'a shrine in the next area too (the test asks for one)');
     if (e0) {
       await p.eval(toStand);
-      // (its first wave all of a foe that comes in packs (屍喰いの村人, fieldfoes.js), each bringing its second along: those are the shrine's too)
+      // (its first wave all of a foe that comes in packs (人喰いの村人, fieldfoes.js), each bringing its second along: those are the shrine's too)
       await p.eval(`(() => { const GM = G.game, sp0 = GM.spawnEnemy, pk = (window._shPack = { calls: 0, sp0 });
         GM.spawnEnemy = function (o) {
           const st = G.Shrine.st;

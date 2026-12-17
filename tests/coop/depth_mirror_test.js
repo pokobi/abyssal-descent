@@ -1,5 +1,5 @@
 'use strict';
-// 鏡面 (depth.js): the stance's clock and its signs. A foe with the mutation stands before the host under burn, poison, frost and shock; its
+// 反射 (depth.js): the stance's clock and its signs. A foe with the mutation stands before the host under burn, poison, frost and shock; its
 // stance is set off and every frame is recorded on both screens: the warning (0.8 s) and the reflecting (2 s) as the clock says, the shell of
 // plates there through both (closing over the warning, shut while it reflects), bursting and gone after; the HP bar's mark (blinking class,
 // then steady); the hold-fire mark round the crosshair while it lies on the foe; the next stance 7-10 s away. The guest sees the same
@@ -51,7 +51,7 @@ const PORT = +process.env.COOP_PORT || 9741;
     // the guest stands beside the host, looking the same way
     await g.eval(`(() => { const P = G.player, a = new THREE.Vector3(${set.at[0]}, ${set.at[1]}, ${set.at[2]}); const f = new THREE.Vector3(-Math.sin(${set.yaw}), 0, -Math.cos(${set.yaw})); P.pos.copy(a).addScaledVector(f, -6).addScaledVector(new THREE.Vector3(-f.z, 0, f.x), 1.2); P.pos.y = G.world.floorBelow(P.pos.x, a.y + 2, P.pos.z) + 0.05; P.yaw = ${set.yaw}; P.pitch = -0.1; return 1; })()`);
     const gotRep = await g.until("G.enemies.list.some((e) => e._rep && e.alive && (e.mutView || []).includes('mirror'))", 15000).then(() => true, () => false);
-    check(gotRep, 'the guest has the foe, its 鏡面 on its bar');
+    check(gotRep, 'the guest has the foe, its 反射 on its bar');
     // the recorder: each frame [game time, warning, reflecting, shell (1 on / 2 bursting), how shut, bar mark (1 blink / 2 steady), crosshair mark]
     const REC = `window.__rec = (get, ms) => { const R = []; const t0 = performance.now(); window.__recDone = null;
       const f = () => { const e = get(); if (e) { const s = e._mirS, b = e.bar, mx = document.getElementById('mir-x');

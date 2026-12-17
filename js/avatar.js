@@ -121,7 +121,7 @@
     }
     return { root, J };
   };
-  // A shade of you (combat.js C.addDecoy: the decoy of 囮, 時の影, 影の舞's 残像): your own figure as it is now - its class's clothes,
+  // A shade of you (combat.js C.addDecoy: the decoy of 囮, 時の影, 闇討ち's 残像): your own figure as it is now - its class's clothes,
   // the armour worn - copied (the shapes shared, nothing made anew) and stood with the gun up at the shoulder, every part of it in the
   // one material given (the decoy's own: its colour and how much it is seen through). It faces as your body does at yaw 0: turned by
   // yaw + PI, as AV.update turns your own

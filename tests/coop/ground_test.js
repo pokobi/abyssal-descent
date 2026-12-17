@@ -1,8 +1,8 @@
 'use strict';
 // Co-op: the ground that moves and breaks is the same on every screen.
-//  沈む石柱の海 (field_pillars.js): a pillar starts to sink on the host's word: a 沈め手's stamp on the host sinks it on the guest too;
+//  石柱の海 (field_pillars.js): a pillar starts to sink on the host's word: a 石の手's stamp on the host sinks it on the guest too;
 //    over many turns the two screens keep in step; a screen that lost its way is put right when it asks.
-//  凍てつく霊廟 (field_frozen.js): the host keeps the ice. The guest's own blast cracks and breaks it on the host; the host's on the guest;
+//  氷窟 (field_frozen.js): the host keeps the ice. The guest's own blast cracks and breaks it on the host; the host's on the guest;
 //    a foe's blast (which both screens set off) leaves both alike; broken ice freezes over on the host's word only; a screen that asks is told.
 //   node tests/coop/ground_test.js
 const path = require('path');
@@ -47,7 +47,7 @@ const PORT = +process.env.COOP_PORT || 9451;
     const [ph, pg] = [await psig(h), await psig(g)];
     check(fp && ph === pg && JSON.parse(ph).length > 3, `pillars: the same sinking pillars on both sides (${JSON.parse(ph).length})`);
     const sts = (p) => p.eval("JSON.stringify(G.world.pillars.map((q) => q.st))").then(JSON.parse);
-    // a 沈め手's stamp on the host: the pillar sinks on the guest too
+    // a 石の手's stamp on the host: the pillar sinks on the guest too
     const k = await h.eval("G.world.pillars.findIndex((q) => q.st === 'up' && q.next - q.t > 3)");
     // (a pillar on the guest's screen never leaves 'up' on its own (sync.js): whatever step it is in once it has, the host's word came.
     // Waited for until both pages' game clocks have gone 4 s on, not 4 s of real time: a page can stop for seconds on a busy machine,
@@ -60,7 +60,7 @@ const PORT = +process.env.COOP_PORT || 9451;
       if ((await gt(h)) - th0 > 4 && (await gt(g)) - tg0 > 4) break;
       await sleep(100);
     }
-    check(k >= 0 && gotIt, `pillars: a pillar the host's 沈め手 stamps on starts to sink on the guest's screen too (pillar ${k})`);
+    check(k >= 0 && gotIt, `pillars: a pillar the host's 石の手 stamps on starts to sink on the guest's screen too (pillar ${k})`);
     // many turns: start every pillar on the host soon, then watch both screens side by side
     await h.eval("G.world.pillars.forEach((q) => { if (q.st === 'up') q.next = q.t + Math.random() * 8; }); 1");
     await g.eval("if (!window.__plN) { window.__plN = 0; const f = G.Coop.handlers.pl; G.Coop.handlers.pl = function () { window.__plN++; return f.apply(this, arguments); }; window.__plsN = window.__plsN || 0; const f2 = G.Coop.handlers.pls; G.Coop.handlers.pls = function () { window.__plsN++; return f2.apply(this, arguments); }; } 1");

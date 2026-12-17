@@ -34,7 +34,7 @@ const PORT = +process.env.COOP_PORT || 9935;
     const panel = () => J(`const e = G.ui.el.interact; return { on: !e.classList.contains('hidden'), text: e.textContent.replace(/\\s+/g, ' ') };`);
 
     // ---- a guardian's road: the basin stands where the road kept its place
-    check(await p.eval("road(8, 'grave')"), 'a guardian\'s road entered (墓所)');
+    check(await p.eval("road(8, 'grave')"), 'a guardian\'s road entered (墓地)');
     let r = await J(`const w = G.world, B = w.basin, h = w.miniHeal;
       const fl = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].map(([a, b]) => w.floorBelow(B.pos.x + a, B.pos.y + 0.5, B.pos.z + b));
       const own = w.colliders.filter((c) => c.alive && Math.abs((c.x0 + c.x1) / 2 - B.pos.x) < 0.01 && Math.abs((c.z0 + c.z1) / 2 - B.pos.z) < 0.01 && c.y1 - c.y0 > 0.85 && c.y1 - c.y0 < 1).length;

@@ -327,7 +327,7 @@
     }
 
     // ---------------- ground that moves and breaks: the host's is everyone's ----------------
-    // The sea of pillars (field_pillars.js): a pillar starts to sink on the host's word (its own clock, or a 沈め手's stamp); every step of
+    // The sea of pillars (field_pillars.js): a pillar starts to sink on the host's word (its own clock, or a 石の手's stamp); every step of
     // its turn after that (warning, sinking, down, rising, up) is the host's word too, each screen playing it out from that moment: a
     // screen whose clock runs slow (a heavy frame, a menu) is set right at every step, never drifting away from the host's.
     // The frozen lake (field_frozen.js): the host keeps the ice. A blow seen only on a guest's screen (its own blast, the icicles that fall

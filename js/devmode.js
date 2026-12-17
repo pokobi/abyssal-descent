@@ -133,13 +133,13 @@
         D.bossOverride = k === 'boss' && b ? b : null; D.bossArea = n;
         GM.area = n; GM.enterArea(n, k); toast(`AREA ${n} ${kindName(k)} へ移動`);
       };
-      const toFinal = () => { const n = G.Run.areas(); if (G.BossAbyss) G.BossAbyss.pick = null; D.bossOverride = 'sovereign'; D.bossArea = n; GM.area = n; GM.enterArea(n, 'boss'); toast(`AREA ${n} ラスボス（虚無の君主）へ移動`); };
+      const toFinal = () => { const n = G.Run.areas(); if (G.BossAbyss) G.BossAbyss.pick = null; D.bossOverride = 'sovereign'; D.bossArea = n; GM.area = n; GM.enterArea(n, 'boss'); toast(`AREA ${n} ラスボス（真紅の王）へ移動`); };
       ACT.final = toFinal;
       // the deep form of a guardian on the last field (a trial, bossabyss.js): the last area of this run, with it
       const AB = G.BossAbyss;
       if (AB) for (const id of AB.PROTO) ACT['aby_' + id] = () => { const n = G.Run.areas(); AB.pick = id; D.bossOverride = id; D.bossArea = n; GM.area = n; GM.enterArea(n, 'boss'); toast(`AREA ${n} ${AB.nameOf(id)}へ移動`); };
       ACT.startFinal = () => { ACT.start(); setTimeout(() => { toFinal(); }, 400); };
-      ACT.skipHalf = () => { const b = G.bosses.active; if (!b || b.def.id !== 'sovereign' || b.form !== 1 || b.state !== 'fight') return toast('前半の虚無の君主と戦っていない'); b.hp = 0; b.onPartDeath(b.main); };
+      ACT.skipHalf = () => { const b = G.bosses.active; if (!b || b.def.id !== 'sovereign' || b.form !== 1 || b.state !== 'fight') return toast('前半の真紅の王と戦っていない'); b.hp = 0; b.onPartDeath(b.main); };
       ACT.clear = () => { if (!GM.areaCleared) GM.clearArea(); };
       ACT.bossNow = () => { const w = G.world; if (GM.stage !== 'boss' || !w.arenaCenter) return toast('ボスエリアではない'); P.pos.set(w.arenaCenter.x, (w.roadFloorY ? 0 : P.pos.y) + 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); }; // (the last field starts once you are on the tiles, past its ledge)
       ACT.gates = () => { G.Areas.openGates(true); GM.areaCleared = true; };
@@ -164,7 +164,7 @@
       const fieldSec = `${sec('フィールド（試し遊び）')}
         <div class="dv-row">場所 <select id="dv-field"><option value="" ${D.pick.field ? '' : 'selected'}>自動（抽選のまま）</option>${fieldOpts}</select> 青の深層 ${blueSel}</div>
         ${inRun() ? `<div class="dv-row">${btn('rebuild', '🔁 今のエリアをこの場所で作り直す', 'pri')}${btn('next', '⏭ 次のエリア')}<span class="dv-note">今: ${esc(RP.FIELD_NAME[fieldNow] || fieldNow || '—')}${drawn ? ' ・ このランの抽選: ' + drawn.map((f) => esc(RP.FIELD_NAME[f] || f)).join(' → ') : ''}</span></div>` : ''}
-        <div class="dv-note">指定している間、どの区間も（商人の間・守護者の間も）この場所で作られます。深さ・敵の強さ・守護者は区間のまま。変えると次に入るエリアから効きます。指定は再読み込みしても残り、デバッグモードの間だけ効きます。</div>`;
+        <div class="dv-note">指定している間、どの区間も（ショップ・守護者の間も）この場所で作られます。深さ・敵の強さ・守護者は区間のまま。変えると次に入るエリアから効きます。指定は再読み込みしても残り、デバッグモードの間だけ効きます。</div>`;
       const bosses = G.BOSSES.filter((b) => !b.codexOnly).map((b) => `<option value="${b.id}">${b.icon || '👿'} ${esc(b.name)}</option>`).join('');
       return `${sec('ラン')}
         <div class="dv-row">難易度 <select id="dv-diff">${['easy', 'normal', 'hard'].map((k) => `<option value="${k}:0" ${G.Run.cur.id === k ? 'selected' : ''}>${G.Run.DIFFS[k].name}</option>`).join('')}${Array.from({ length: G.Run.XMAX }, (_, i) => `<option value="extra:${i + 1}" ${G.Run.cur.id === 'extra' && G.Run.cur.lv === i + 1 ? 'selected' : ''}>${G.Run.label({ id: 'extra', lv: i + 1 })}</option>`).join('')}</select></div>

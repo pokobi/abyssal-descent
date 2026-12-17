@@ -1,10 +1,10 @@
 'use strict';
 // Field gimmicks (gimmick.js) of the upper fields:
-//   bell   - 霧の廃村: the chapel's bell. Pull its rope or shoot it: it tolls three times, and every toll is a golden wave that spreads 25 m
+//   bell   - 廃村: the chapel's bell. Pull its rope or shoot it: it tolls three times, and every toll is a golden wave that spreads 25 m
 //            over the village; each monster it reaches staggers (about 2.5 s in all). Nothing happens to you.
-//   pillar - 黄昏の廃都: a great cracked pillar, leaning. A few shots or a heavy blow or a blast and it falls the way it leans: whatever the
+//   pillar - 夕暮れの都: a great cracked pillar, leaning. A few shots or a heavy blow or a blast and it falls the way it leans: whatever the
 //            falling shaft passes through is crushed (the lane on the floor is exactly where it lands), and it stays where it fell as low cover.
-//   oil    - 血月の古城: a cauldron of boiling oil on the wall walk. Tip it (the key, a shot, a blow): the oil pours over the parapet and
+//   oil    - 古城: a cauldron of boiling oil on the wall walk. Tip it (the key, a shot, a blow): the oil pours over the parapet and
 //            spreads burning over the scorched patch below the wall (7 x 4 m): a scald for whoever is there, then it burns for 9 s.
 (function () {
   const Gm = G.Gim, U = G.U, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
@@ -12,7 +12,7 @@
   const ease = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k);
   const C = () => G.combat, P = () => G.player;
 
-  // ================================================================ 霧の廃村: the chapel bell
+  // ================================================================ 廃村: the chapel bell
   const BELL_R = 25, TOLL = [0.45, 1.35, 2.25], WAVE_T = 0.6;
   let bellGeo = null;
   function bellShape() {
@@ -154,7 +154,7 @@
     return g;
   };
 
-  // ================================================================ 黄昏の廃都: the cracked great pillars
+  // ================================================================ 夕暮れの都: the cracked great pillars
   const PIL = { R: 0.72, H: 7.55, base: 0.5, drums: 5, lean: 0.035, k: 4.5, w0: 0.6, creak: 0.8, laneHW: 1.25, laneL: 9.0, cap: 0.82 };
   // a fluted drum: a cylinder whose surface dips into 20 flutes
   function flutedDrum(r0, r1, h, seed) {
@@ -378,7 +378,7 @@
   };
   Gm.PIL = PIL;
 
-  // ================================================================ 血月の古城: the cauldrons of boiling oil
+  // ================================================================ 古城: the cauldrons of boiling oil
   const OIL = { tip: 0.55, imp: 0.75, spread: 0.3, burn: 9, ang: 1.75 };
   let potGeo = null, potInner = null;
   // a cauldron that turns on trunnions through its middle (y = 0): rounded belly, a heavy rolled rim

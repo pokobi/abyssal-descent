@@ -2,7 +2,7 @@
 // 秘伝 (js/classes.js, js/tome.js): after each guardian (its boon first) a 秘伝の書 falls; picked up, it offers the class's pair of perks
 // (一の巻, then 二の巻; easy: two scrolls at the first; none at the last guardian); the choice is saved with the run and a perk still owed is offered later. Every one of the
 // 28 perks does what its card says (the 擲弾兵's four: tests/grenadier_test.js), the class's start effects changed (sniper: the gauge, every shot through one, a head gives the gauge back; heavy: knocked about again), and the
-// pictures (飛燕's crescent, 一閃's beam, 迫撃's shells, 早替え's draw) run without errors.
+// pictures (飛燕's crescent, 一閃's beam, 迫撃砲's shells, 早替え's draw) run without errors.
 //   node tests/perk_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -121,7 +121,7 @@ window.T = {
     check(await p.eval("G.player.perks.join() === 'blade_1a' && !document.querySelector('.pk-card') && G.game.state !== 'buff'"), '...taken, and back to the game');
 
     // ---------------- the screens: the class screen shows the four, the status sheet the chosen one
-    check(await p.eval("(() => { const c = G.Classes.BY.sniper, h = G.Classes.detailHTML(c); return ['鷹の目', '一発入魂', '急所穿ち', '一閃'].every((n) => h.includes(n)) && /秘伝/.test(h) && !/Lv3/.test(h) && /\\+40%/.test(h); })()"), 'class screen: the start effect (+40%) and the four perks, no Lv');
+    check(await p.eval("(() => { const c = G.Classes.BY.sniper, h = G.Classes.detailHTML(c); return ['鷹の目', '一発入魂', '急所撃ち', '一閃'].every((n) => h.includes(n)) && /秘伝/.test(h) && !/Lv3/.test(h) && /\\+40%/.test(h); })()"), 'class screen: the start effect (+40%) and the four perks, no Lv');
     check(await p.eval("(() => { const c = G.Classes.BY.heavy, h = G.Classes.perksHTML(c, ['heavy_1a']); const d = document.createElement('div'); d.innerHTML = h; return d.querySelectorAll('.cls-pk-c.on').length === 1 && d.querySelectorAll('.cls-pk-c.off').length === 1 && /次の守護者で選ぶ/.test(d.textContent); })()"), 'status sheet: the perk taken, the other one dimmed, the next scroll still to come');
 
     // every perk's icon on the page is its drawing, with nothing of the badge's look on it (2026-12-12: a bare "i" rule for the 会得 badge gave the
@@ -142,7 +142,7 @@ window.T = {
       return { ch: [ch0, ch1], rr: [rr0, rr1], dd: r(d1 - d0), want: r(want), curse: !!curse, rar: ids.map((id) => G.BUFF_BY_ID[id].rarity), rw: typeof C.rarW };`);
     check(so.ch[1] === so.ch[0] + 1 && so.rr[0] === 1 && so.rr[1] === 1 && so.rw === 'undefined', `兵士 選り取り: one more card (${so.ch}); one free reroll (目利き) whatever is held (${so.rr}); nothing makes rare boons likelier now`);
     check(so.dd === so.want && so.dd > 0 && so.curse, `兵士 歴戦: +${so.dd} damage for the boons held (two each of ${so.rar}: ${so.want}, half of the old table; the curse not counted)`);
-    // 迫撃: a kill brings a shell down on the foe nearest the fallen one (10 m at most), 25% of a 支援砲撃 shell, 3 m; a kill by a shell
+    // 迫撃砲: a kill brings a shell down on the foe nearest the fallen one (10 m at most), 25% of a 支援砲撃 shell, 3 m; a kill by a shell
     // brings the next; nothing near: nothing. Its damage from the ultimate's own sum (its level while it is the ultimate held)
     const mo = await J(p, `const C = G.Classes, A = G.abilities; let P = T.as('soldier', ['soldier_2a']); P.pitch = 0; G.game.step(0.02, 2);
       const u = P.skills[0], md0 = C.mortarDmg(); u.lv = 2; const md2 = C.mortarDmg(); u.lv = 0; const ult = u.id;
@@ -170,10 +170,10 @@ window.T = {
         P = T.as('soldier'); const nv = T.mk(6, 0, 1), nb = T.mk(6, 3); G.combat.damageEnemy(nv, 50, { src: 'bullet' }); const none = C.shells.length; T.step(1.2); const noneHurt = nb.maxHp - nb.hp; T.clean();
         return { ult, md: [md0, md2, mdB].map((x) => Math.round(x * 100) / 100), want: Math.round(want), one, chain, alone, none: [none, noneHurt] };
       } finally { C.mortarIn = i0; C.mortarHit = h0; }`);
-    check(mo.ult === 'ult_barrage' && mo.md[0] === 65 && mo.md[1] === Math.round(65 * 1.5625 * 100) / 100 && mo.md[2] === 65, `兵士 迫撃: a shell is 25% of a 支援砲撃 shell (${mo.md[0]}), grows with the ultimate's level (Lv3: ${mo.md[1]}), its bare numbers with another ultimate held (${mo.md[2]})`);
-    check(mo.one.q0 === 1 && mo.one.early.join() === '0,0,1,0' && mo.one.ins === 1 && mo.one.hits === 1 && mo.one.a >= mo.want * 0.5 && mo.one.a <= mo.want * 1.25 && mo.one.far === 0, `兵士 迫撃: a kill calls one shell, marked 0.35 s on, landing 1 s on (${mo.one.early}); the nearest foe 4 m off takes ${mo.one.a} (at most ${mo.want}), the one 13 m off nothing (${mo.one.far})`);
-    check(mo.chain.d1 && mo.chain.d2 && mo.chain.h3 > 0 && mo.chain.hits === 3 && mo.chain.t[0] > 0.9 && mo.chain.t[1] - mo.chain.t[0] > 0.9 && mo.chain.t[2] - mo.chain.t[1] > 0.9, `兵士 迫撃: a kill by a shell brings the next - three links, one a second (${mo.chain.t} s), the last foe hurt ${mo.chain.h3}`);
-    check(mo.alone.nq === 0 && mo.alone.ins === 0 && mo.alone.away === 0 && mo.alone.cq === 0 && mo.none.join() === '0,0', `兵士 迫撃: no foe within 10 m - no shell (${mo.alone.nq}; the one 11 m off untouched); a clear's sweep calls none (${mo.alone.cq}); without the perk none (${mo.none})`);
+    check(mo.ult === 'ult_barrage' && mo.md[0] === 65 && mo.md[1] === Math.round(65 * 1.5625 * 100) / 100 && mo.md[2] === 65, `兵士 迫撃砲: a shell is 25% of a 支援砲撃 shell (${mo.md[0]}), grows with the ultimate's level (Lv3: ${mo.md[1]}), its bare numbers with another ultimate held (${mo.md[2]})`);
+    check(mo.one.q0 === 1 && mo.one.early.join() === '0,0,1,0' && mo.one.ins === 1 && mo.one.hits === 1 && mo.one.a >= mo.want * 0.5 && mo.one.a <= mo.want * 1.25 && mo.one.far === 0, `兵士 迫撃砲: a kill calls one shell, marked 0.35 s on, landing 1 s on (${mo.one.early}); the nearest foe 4 m off takes ${mo.one.a} (at most ${mo.want}), the one 13 m off nothing (${mo.one.far})`);
+    check(mo.chain.d1 && mo.chain.d2 && mo.chain.h3 > 0 && mo.chain.hits === 3 && mo.chain.t[0] > 0.9 && mo.chain.t[1] - mo.chain.t[0] > 0.9 && mo.chain.t[2] - mo.chain.t[1] > 0.9, `兵士 迫撃砲: a kill by a shell brings the next - three links, one a second (${mo.chain.t} s), the last foe hurt ${mo.chain.h3}`);
+    check(mo.alone.nq === 0 && mo.alone.ins === 0 && mo.alone.away === 0 && mo.alone.cq === 0 && mo.none.join() === '0,0', `兵士 迫撃砲: no foe within 10 m - no shell (${mo.alone.nq}; the one 11 m off untouched); a clear's sweep calls none (${mo.alone.cq}); without the perk none (${mo.none})`);
     // 早替え: a change of weapon gives 3 s of +20% damage (the melee weapon too) and +15% fire rate; the gun put away is full 1.5 s on (a
     // reload under way or not), not if it was taken up again first; nothing without it. Its draw in the hands, the HUD's chip, the slot lit
     const qs = await J(p, `const C = G.Classes, W = G.weapons; let P = T.as('soldier', ['soldier_2b']); P.weapons.push(W.make('p_viper')); W.order(); P.wIdx = 0; P.meleeMode = false; W.equip(true); G.game.step(0.02, 2);
@@ -207,7 +207,7 @@ window.T = {
       P = T.as('assault'); const sl0 = P.stats.slideBoost; P = T.as('assault', ['assault_2a']); const sl1 = P.stats.slideBoost;
       const r = (x) => Math.round(x * 1000) / 1000;
       return { a: a.map(r), b: b.map(r), hi: hi.map(r), lo: lo.map(r), heal: hp1 - 20, m: [m0, m1, m2].map(r), sl: r(sl1 - sl0), fx };`);
-    check(as.a.join() === '0.25,0.3,0.6' && as.b.join() === '0.375,0.45,0.4', `突撃兵 全速: 疾駆 full x1.5 (fire rate, reload, spread: ${as.b}; without: ${as.a})`);
+    check(as.a.join() === '0.25,0.3,0.6' && as.b.join() === '0.375,0.45,0.4', `突撃兵 全速: 全力疾走 full x1.5 (fire rate, reload, spread: ${as.b}; without: ${as.a})`);
     check(as.heal === 5 && as.m.join() === '0,0.25,0', `突撃兵 血の昂り: a kill heals 5 (${as.heal}) and +25% speed for 5 s (${as.m})`);
     check(/\+5\b/.test(as.fx.pop) && as.fx.flare && as.fx.veil[0] && as.fx.veil[1] >= 0.39 && as.fx.after[2] === 0 && as.fx.beams >= 1 && as.fx.fov >= 6 && as.fx.lines > 0.4 && /血の昂り/.test(as.fx.chip) && /移動\+25%/.test(as.fx.chip) && as.fx.after[0] === 0 && !/血の昂り/.test(as.fx.after[1]), `突撃兵 血の昂り shows: the life drawn in from the foe, "${as.fx.pop}" from the HP bar, the bar's flare, the view washed green, the red edge (${as.fx.veil[1]} -> ${as.fx.after[2]}), the view widened, speed lines, "${as.fx.chip}"; all gone 5 s on`);
     check(as.hi.join() === '0,0.35' && as.lo.join() === '1,0.35' && as.sl === 0.3, `突撃兵 畳みかけ: from 80% on the gauge +35% damage (${as.hi}), a kill fills it (${as.lo}); 滑り込み: slides +30% further (${as.sl})`);
@@ -234,7 +234,7 @@ window.T = {
     check(sn.f.join() === '0,0.5,1', `狙撃手 start: a body hit gives nothing back, a head half the gauge, a head kill all of it (${sn.f})`);
     check(sn.far0 === 0 && sn.far.join() === '0,0.2,0.4,0.4,0', `狙撃手 鷹の目: a gun's hit +0 / +20 / +40 / +40% at 0 / 15 / 30 / 60 m, not a melee blow; nothing without it (${sn.far}; ${sn.far0})`);
     check(sn.fill >= 0.99 && sn.m.join() === '2,3,3,3', `狙撃手 一発入魂: the gauge full in 0.8 s (${sn.fill}); a full shot's head a round, one more on the kill, no more, none for a shot not full (${sn.m})`);
-    check(sn.sure.join() === 'true,false,false', `狙撃手 急所穿ち: a full shot to the head is a sure crit; not the body, not a shot that was not full (${sn.sure})`);
+    check(sn.sure.join() === 'true,false,false', `狙撃手 急所撃ち: a full shot to the head is a sure crit; not the body, not a shot that was not full (${sn.sure})`);
     // 一閃: more foes in a row than a plain full shot goes through (the beam takes them all); one foe just off the line, where a thin shot
     // misses it (the beam, 0.8 m across, still takes it). No spread on the shots.
     const beam = async (perks) => J(p, `const C = G.Classes, W = G.weapons; const P = T.as('sniper', ${JSON.stringify(perks)}); P.pitch = 0;
@@ -260,7 +260,7 @@ window.T = {
       const a0 = C.dmgAdd(P, 2, 'melee'), a1 = C.dmgAdd(P, 2, 'bullet');
       P = T.as('blade'); const r0 = G.weapons.meleeStats(P.melee).range; P = T.as('blade', ['blade_1b']); const r1 = G.weapons.meleeStats(P.melee).range;
       return { n: [n0, n1], a: [Math.round(a0 * 100), Math.round(a1 * 100)], rr: Math.round(r1 / r0 * 100) };`);
-    check(bl.n.join() === '9,9' && bl.a.join() === '27,0' && bl.rr === 130, `剣士 連撃: +3% melee damage a stack (${bl.a}); 踏み込み: reach +30% (${bl.rr}%)`);
+    check(bl.n.join() === '9,9' && bl.a.join() === '27,0' && bl.rr === 130, `剣士 乱れ斬り: +3% melee damage a stack (${bl.a}); 間合い: reach +30% (${bl.rr}%)`);
     const pa = await J(p, `const C = G.Classes; const P = T.as('blade', ['blade_2a']); P.meleeMode = true; const e = T.mk(1.5); const hp0 = e.hp;
       C.parryPress(); T.step(0.1); const h0 = P.hp; const a = G.combat.damagePlayer(40, { src: 'melee', attacker: e, pos: e.pos.clone() }); const keep = P.hp === h0, back = hp0 - e.hp;
       P.invulnT = 0; T.step(0.7); C.parryPress(); T.step(0.1); const r = G.combat.damagePlayer(40, { src: 'ranged', pos: e.pos.clone() }); const keep2 = P.hp === h0; const back2 = hp0 - e.hp;
@@ -280,7 +280,7 @@ window.T = {
       P = T.as('heavy', ['heavy_1a']); const ar1 = P.stats.armor; P = T.as('heavy', ['heavy_1b']); const kk = G.Classes.guardFull();
       return { ar: Math.round((ar1 - ar0) * 100) / 100, iron, snap0, kk };`);
     check(hv.iron === 0.1 && !hv.snap0, `重装兵 start: 鉄壁 -10% after a hit, and knocked about like anyone (no immunity now)`);
-    check(hv.ar === 0.1 && hv.kk === true, `重装兵 不動の城: -10% more at all times (${hv.ar}); 堅守: a guard takes all of a blow (${hv.kk})`);
+    check(hv.ar === 0.1 && hv.kk === true, `重装兵 不動の城: -10% more at all times (${hv.ar}); 完全防御: a guard takes all of a blow (${hv.kk})`);
     const sh = await J(p, `const C = G.Classes, W = G.weapons; const P = T.as('heavy', ['heavy_2a']); P.meleeMode = false; P.pitch = 0; G.game.step(0.02, 2);
       const f = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), front = P.pos.clone().addScaledVector(f, 5), back = P.pos.clone().addScaledVector(f, -5);
       const mx = C.shMax(); W.adsT = 1; const up = C.shieldUp(); const h0 = P.hp; G.combat.damagePlayer(30, { src: 'ranged', pos: front }); const kept = P.hp === h0, sh1 = C.state().shHp;
@@ -289,29 +289,29 @@ window.T = {
       W.adsT = 1; const through = C.shieldAbsorb(1e4, { src: 'ranged', pos: front }); const broke = C.state().shBrokeT > G.game.time && through > 0, upB = C.shieldUp(); W.adsT = 0;
       C.state().shBrokeT = G.game.time - 0.01; C.tick(0.02); const back2 = C.state().shHp;
       return { up, kept, hurtBack, used: Math.round(mx - sh1), mx: Math.round(mx), regen: [Math.round(s1 - s0), Math.round(s2 - s1)], broke, upB, back2: Math.round(back2) };`);
-    check(sh.up && sh.kept && sh.used > 0 && sh.hurtBack && sh.mx === Math.round(sh.mx), `重装兵 携行防盾: up with the sights, it takes a blow from the front (${sh.used} of ${sh.mx} = 60% of max HP), not one from behind`);
-    check(sh.regen[0] === 0 && sh.regen[1] > 0 && sh.broke && !sh.upB && sh.back2 === sh.mx, `重装兵 携行防盾: refills only 2 s after it was down (${sh.regen}), broken it is down, then whole again after 20 s (${sh.back2})`);
+    check(sh.up && sh.kept && sh.used > 0 && sh.hurtBack && sh.mx === Math.round(sh.mx), `重装兵 防弾盾: up with the sights, it takes a blow from the front (${sh.used} of ${sh.mx} = 60% of max HP), not one from behind`);
+    check(sh.regen[0] === 0 && sh.regen[1] > 0 && sh.broke && !sh.upB && sh.back2 === sh.mx, `重装兵 防弾盾: refills only 2 s after it was down (${sh.regen}), broken it is down, then whole again after 20 s (${sh.back2})`);
     const gr = await J(p, `const C = G.Classes; const P = T.as('heavy', ['heavy_2b']); P.hp = 10; G.combat.damagePlayer(500, { src: 'melee', fixed: true }); const hp1 = P.hp, inv = P.invulnT;
       const left = C.gritLeft(), again = C.lethal(500); P.hp = P.stats.maxHp; P.invulnT = 0; return { hp1, inv: Math.round(inv * 10) / 10, left: Math.round(left), again };`);
     check(gr.hp1 === 1 && gr.inv >= 1.9 && gr.left >= 89 && gr.again === 500, `重装兵 不屈: a lethal blow leaves 1 HP and 2 s untouchable (${gr.hp1}, ${gr.inv} s), then not again for 90 s (${gr.left})`);
 
     // ---------------- 術士
-    // (昂る理: the dummy is taken away before the 8 s pass - the weather or the floor under it could set off a reaction of its own meanwhile)
+    // (臨界: the dummy is taken away before the 8 s pass - the weather or the floor under it could set off a reaction of its own meanwhile)
     const mg = await J(p, `const C = G.Classes, A = G.abilities; let P = T.as('mage'); const rx0 = C.rxMul(); const fb = A.makeSlot('fireball'), dash = A.makeSlot('dash'); const c0 = [A.cdOf(fb), A.cdOf(dash)];
       P = T.as('mage', ['mage_1a']); const rx1 = C.rxMul(); P = T.as('mage', ['mage_1b']); const c1 = [A.cdOf(fb), A.cdOf(dash)];
       P = T.as('mage', ['mage_2a']); const e = T.mk(5); for (let i = 0; i < 12; i++) C.onReaction(e, 'boil', {}); const n = C.rxStacks(), add = C.dmgAdd(P, 5); C.onReaction(e, 'boil', { echo: true }); T.clean(); T.step(8.1); const n2 = C.rxStacks();
       P = T.as('mage', ['mage_2b']); P.os = 0; const e2 = T.mk(5); C.onReaction(e2, 'freeze', {}); const os1 = P.os; for (let i = 0; i < 20; i++) C.onReaction(e2, 'freeze', {}); const os2 = P.os; T.clean();
       const r = (x) => Math.round(x * 100) / 100; return { rx: [rx0, rx1], cd: [r(c1[0] / c0[0]), r(c1[1] / c0[1])], n, add: r(add), n2, os: [os1, os2] };`);
-    check(mg.rx.join() === '0.2,0.35' && mg.cd.join() === '0.8,1', `術士 元素の奔流: reactions +35% (${mg.rx}); 詠唱短縮: the fireball cools 20% faster, a skill with no element not (${mg.cd})`);
-    check(mg.n === 10 && mg.add === 0.4 && mg.n2 === 0, `術士 昂る理: +4% a reaction up to 10 (${mg.n}, +${mg.add}), all gone 8 s after the last (${mg.n2})`);
-    check(mg.os.join() === '8,80', `術士 理の障壁: +8 overshield a reaction, up to 80 (${mg.os})`);
+    check(mg.rx.join() === '0.2,0.35' && mg.cd.join() === '0.8,1', `術士 連鎖反応: reactions +35% (${mg.rx}); 詠唱短縮: the fireball cools 20% faster, a skill with no element not (${mg.cd})`);
+    check(mg.n === 10 && mg.add === 0.4 && mg.n2 === 0, `術士 臨界: +4% a reaction up to 10 (${mg.n}, +${mg.add}), all gone 8 s after the last (${mg.n2})`);
+    check(mg.os.join() === '8,80', `術士 魔法障壁: +8 overshield a reaction, up to 80 (${mg.os})`);
 
     // ---------------- the pictures: the crescent (on to a wall and broken there, in the open and spent), the beam; the HUD's chips and gauge
     const fx = await J(p, `const P = T.as('heavy', ['heavy_2a', 'heavy_1a']); const n0 = G.vfx.liveCount(); const f = P.forward(); f.y = 0; f.normalize(); const a = P.pos.clone(); a.y += 1.15;
       G.vfx.skySlash(a, f, 12, 32, 0xbfe4ff, 0, 0.3); G.vfx.skySlash(a, f.clone().negate(), 3, 32, 0xffa040, 1, -0.3); G.vfx.focusBeam(a, a.clone().addScaledVector(f, 30), 0x6ab8ff);
       const n1 = G.vfx.liveCount(); T.step(0.25); G.weapons.adsT = 1; G.ui.clsHud(); const g = document.getElementById('shield-gauge'), on = !!g && g.classList.contains('on'); G.weapons.adsT = 0; G.ui.clsHud(); T.step(3.2); const n2 = G.vfx.liveCount();
       return { n0, n1, n2, on };`);
-    check(fx.n1 >= fx.n0 + 3 && fx.n2 <= fx.n0 && fx.on, `the pictures run and end (${fx.n0} -> ${fx.n1} -> ${fx.n2}); 携行防盾's gauge shows with the sights up`);
+    check(fx.n1 >= fx.n0 + 3 && fx.n2 <= fx.n0 && fx.on, `the pictures run and end (${fx.n0} -> ${fx.n1} -> ${fx.n2}); 防弾盾's gauge shows with the sights up`);
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }
   finally { await ch.close(); srv.close(); }

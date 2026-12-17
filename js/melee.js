@@ -20,7 +20,7 @@
     s.swing = d.swing * (1 - W.meleeCut) / spd; // (連斬 of the 剣士: its own factor, past the -50% cap)
     s.dmg = d.dmg; // (no forge levels: the rarity is in d.dmg, data_weapons.js)
     s.critChance = (d.critChance || 0);
-    s.range = (d.range + (st.meleeRange || 0)) * (G.Classes ? G.Classes.meleeRangeMul() : 1); // (踏み込み of the 剣士)
+    s.range = (d.range + (st.meleeRange || 0)) * (G.Classes ? G.Classes.meleeRangeMul() : 1); // (間合い of the 剣士)
     if (way) { if (d.mcat === 'spear') s.range += 1; if (d.mcat === 'knife') s.swing *= 0.85; } // (武器の真髄)
     s.heavy = [d.heavy[0], d.heavy[1] * (1 - Math.min(0.5, (st.meleeRecover || 0) * 0.5)), d.heavy[2] * (1 - Math.min(0.6, st.meleeRecover || 0))];
     m._msc = { d, ver: m.ver, st, dyn, spd, way, rm, cut: W.meleeCut, s };
@@ -88,7 +88,7 @@
     if (d < 0.35) return dmg; // something on top of you (a puddle, a field) has no front
     const f = P.forward(); const fl = Math.hypot(f.x, f.z) || 1;
     if ((dx * f.x + dz * f.z) / (d * fl) < Math.cos(g[2] * Math.PI / 180)) return dmg;
-    const pool = g[1] * (1 + (P.stats.guardHp || 0)), cut = Math.min(dmg * (G.Classes && G.Classes.guardFull() ? 1 : g[0]), gd.g * pool); // (剣士: +30% guard; 堅守 of the 重装兵: all of it)
+    const pool = g[1] * (1 + (P.stats.guardHp || 0)), cut = Math.min(dmg * (G.Classes && G.Classes.guardFull() ? 1 : g[0]), gd.g * pool); // (剣士: +30% guard; 完全防御 of the 重装兵: all of it)
     gd.g = Math.max(0, gd.g - cut / pool); gd.rest = 0; gd.flash = 1; gd.kick = 1;
     G.buffs.emit('onGuard', { cut, amount: dmg }); // (受け流し, 金剛)
     const fw = P.forward();

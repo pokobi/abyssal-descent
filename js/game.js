@@ -1191,7 +1191,7 @@
       GM.setupShop(w);
       GM.objective = { icon: '🛒', text: () => '買い物を終えたら次の門を選べ', done: true };
       G.Areas.openGates(true); GM.areaCleared = true;
-      G.ui.banner('商人の間', '— 次なる試練に備えよ —');
+      G.ui.banner('ショップ', '— 次なる試練に備えよ —');
     } else if (kind === 'boss') {
       const ids = G.bosses.setFor(n), bid = ids[0];
       GM.bossIds = ids;
@@ -1254,7 +1254,7 @@
     try { if (G.sfx && G.sfx.applySet) G.sfx.applySet(); } catch (e) { /* readied at the first sound */ }
     try { if (GM.run && P.weapons && G.ui.update) { G.ui.update(0); if (G.ui.layoutCenter) G.ui.layoutCenter(); void document.body.offsetHeight; } } catch (e) { /* laid out in the first frame */ }
   }
-  function layoutName(l) { return { courtyard: '中庭', halls: '回廊', chasm: '大裂谷', terrace: '段丘', crypt: '納骨堂' }[l] || '遺構'; }
+  function layoutName(l) { return { courtyard: '中庭', halls: '大回廊', chasm: '大裂谷', terrace: '段丘', crypt: '納骨堂' }[l] || '遺構'; }
 
   // ---------------- objectives ----------------
   GM.setupObjective = function (n, variant) {
@@ -1548,7 +1548,7 @@
   // boss arenas: standing on anything high (pillar tops, walls, towers) is standing in fire
   // standing in fire raises the burn level every 0.5s with no cap (damage grows with it); stepping off cools it fast
   // (its name on screen, apart from the burning status: one string)
-  const HIGH_FIRE = '焦熱';
+  const HIGH_FIRE = '熱気';
   let fireT = 0, fireTick = 0, fireWarnT = 0, fireLv = 0, fireCool = 0, fireEl = null;
   function updateHighFire(dt) {
     const w = G.world;
@@ -3235,7 +3235,7 @@
         update(dt);
       }
       else if (GM.state === 'title') titleUpdate(dt);
-      else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { if (G.Rewind && G.Rewind.active()) G.Rewind.finish(true); G.fx.update(0, camera, renderer); if (G.ui.coinSync) G.ui.coinSync(); if (GM._guideHold && G.Guide) G.Guide.heldTick(dt); } // (a screen opened: 時間逆行's way back ends at once - rewind.js; time stood still by the guide: its pages, guide.js)
+      else if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { if (G.Rewind && G.Rewind.active()) G.Rewind.finish(true); G.fx.update(0, camera, renderer); if (G.ui.coinSync) G.ui.coinSync(); if (GM._guideHold && G.Guide) G.Guide.heldTick(dt); } // (a screen opened: 巻き戻し's way back ends at once - rewind.js; time stood still by the guide: its pages, guide.js)
       G.ui.speedTick(spdDt);
       if (G.ui.layoutCenter) G.ui.layoutCenter();
       // (the GPU's time for the frame, on a first visit only: autoq.js)
@@ -3297,7 +3297,7 @@
     G.Graves.update(gdt);
     G.Areas.update(gdt);
     G.Depth.update(gdt);
-    G.Depth.mirFrame(gdt); // (the 鏡面 shells: depth.js)
+    G.Depth.mirFrame(gdt); // (the 反射 shells: depth.js)
     G.PStatus.update(gdt);
     G.HudX.update(gdt);
     if (G.SurvClock) G.SurvClock.update(gdt); // (the big clock of a survival fight)

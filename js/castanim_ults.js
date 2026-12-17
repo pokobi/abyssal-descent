@@ -76,7 +76,7 @@
       { t: 0.72, d: 0.06, p: -0.012, s: 0.0008 }, { t: 1.05, d: 0.055, p: -0.01, s: 0.0006 }, { t: 1.4 }],
     jolt: [[0.13, 0.14], [0.7, 0.08]], snd: [[0, 'cl', 1.2], [0.05, 'sw', 0.22, 0.14], [0.13, 'cp', 1.3], [0.56, 'cl', 1.1], [0.62, 'sw', 0.16, 0.16]] }));
 
-  // 星落とし: both arms reached up and out past the top corners of the view, the head lifted after them, the hands closing on the sky
+  // 流星群: both arms reached up and out past the top corners of the view, the head lifted after them, the hands closing on the sky
   // up there and holding it a beat, shaking with the strain - then hauled down hard to the hips with the whole weight of the body as
   // the first rock comes down
   M('u_meteor', () => {
@@ -98,7 +98,7 @@
       jolt: [[0.5, 0.05], [0.95, 0.2]], snd: [[0, 'cl', 1], [0.05, 'sw', 0.2, 0.2], [0.48, 'cl', 1.4], [0.8, 'sw', 0.42, 0.22]] };
   });
 
-  // 終焉の鐘: the left hand reaches up and takes the bell's rope above (the gun kept in the right) and hauls it down hard, once for each
+  // 弔いの鐘: the left hand reaches up and takes the bell's rope above (the gun kept in the right) and hauls it down hard, once for each
   // toll (0, 0.9, 1.8 s); between the tolls the hand goes up with the rope as the bell swings back, the elbow out and the forearm coming
   // in from the edge of the view; let go after the last
   // (as many hauls as the bell tolls, as far apart: ultimates.js sets A.bellPlan as it goes off - 四度目の鐘 a 4th, 早鐘 half the gap; each
@@ -176,7 +176,7 @@
       jolt: [[0.12, 0.13], [1.0, 0.15]], snd: [[0, 'cl', 1.1], [0.12, 'cl', 1.4], [0.3, 'cl', 1.2], [0.95, 'sw', 0.3, 0.2]] };
   });
 
-  // 虚無の渦: both hands reach out and take hold of the air before the chest as if of a cloth, side by side, the elbows out, and wring it
+  // 重力崩壊: both hands reach out and take hold of the air before the chest as if of a cloth, side by side, the elbows out, and wring it
   // - the left rolled over and down, the right up and back - harder and harder, a last hard twist, then let go and drawn back apart
   M('u_blackhole', () => {
     const EL = [0.25, -0.2, -0.26];
@@ -208,7 +208,7 @@
     body: [{ t: 0 }, { t: 0.05, p: 0.02, d: -0.01 }, { t: 0.12, p: -0.045, d: 0.03, f: 0.04 }, { t: 0.5, p: -0.04, d: 0.028, f: 0.035 }, { t: 0.9, p: -0.015, d: 0.01, f: 0.01 }, { t: 1.25 }],
     jolt: [[0.1, 0.14]], snd: [[0, 'cl', 1], [0.03, 'sw', 0.32, 0.12], [0.6, 'cl', 0.8]] }));
 
-  // 鳳凰転生: the forearms crossed tight before the chest, fists clenched, the body hunched over them and shaking; then flung up and out
+  // 鳳凰: the forearms crossed tight before the chest, fists clenched, the body hunched over them and shaking; then flung up and out
   // wide like wings, the hands thrown open, the body rising and the head going back
   M('u_phoenix', () => {
     const k = (d, z) => [
@@ -225,7 +225,7 @@
       jolt: [[0.62, 0.13]], snd: [[0, 'cl', 1], [0.16, 'cl', 1.1], [0.5, 'sw', 0.35, 0.3]] };
   });
 
-  // 無限兵装: the left hand leaves the fore-end, slides back along the left side of the gun's receiver, hooks its handle and racks it
+  // 全弾発射: the left hand leaves the fore-end, slides back along the left side of the gun's receiver, hooks its handle and racks it
   // hard back and home (the ultimate's own bolt sounds come at 0 and 0.15 s), slaps it, and goes back to the fore-end - every place set from the
   // gun in hand (castanim.js 'gun', found from each gun's own model). With no gun in that hand (a hand weapon, the gun lowered), a fist
   // raised and clenched hard instead
@@ -334,7 +334,7 @@
       jolt: [[0.15, 0.06], [0.34, 0.07], [0.54, 0.14]], snd: [[0, 'cl', 1], [0.15, 'cp', 0.9], [0.34, 'cp', 1], [0.45, 'sw', 0.35, 0.25]] };
   });
 
-  // 影の舞: the left hand held out flat, palm down, and pressed down twice - the signal to get down and keep low (the gun kept in the
+  // 闇討ち: the left hand held out flat, palm down, and pressed down twice - the signal to get down and keep low (the gun kept in the
   // right) - as the body sinks into a crouch
   M('u_shadow', () => ({ dur: 1.05, hit: 0.1, both: false,
     main: [
@@ -362,7 +362,7 @@
     body: [{ t: 0 }, { t: 0.13, f: 0.04, p: -0.015, y: 0.01 }, { t: 0.7, f: 0.035, p: -0.012, y: 0.004 }, { t: 1.2, f: 0.035, p: -0.012 }, { t: 1.55 }],
     jolt: [[0.12, 0.07]], snd: [[0, 'cl', 0.9], [0.04, 'sw', 0.2, 0.1]] }));
 
-  // 聖域: the palms pressed together before the chest, the head bowed over them; then the hands parted, turned palm down and spread out
+  // 結界: the palms pressed together before the chest, the head bowed over them; then the hands parted, turned palm down and spread out
   // low over the ground, laying the sanctuary under you
   M('u_sanctuary', () => {
     const k = (d) => [
@@ -379,7 +379,7 @@
       jolt: [[0.88, 0.05]], snd: [[0, 'cl', 1], [0.14, 'cp', 0.6], [0.65, 'sw', 0.15, 0.3]] };
   });
 
-  // 血の嵐: the hands reach out by turns, open, close on something ahead and tear it back to the ribs, one and then the other - twice
+  // 血の雨: the hands reach out by turns, open, close on something ahead and tear it back to the ribs, one and then the other - twice
   // each - drawing the blood in; and are clenched together before the chest at the end, shaking
   M('u_bloodstorm', () => {
     const OUT = [0.14, -0.12, -0.53], IN = [0.18, -0.27, -0.4], FIN = [0.13, -0.125, -0.45];
@@ -750,23 +750,23 @@
 
   CA.table({
     ult_bastion: { m: 'u_bastion' },          // 不屈の城塞: fist into the palm, then braced
-    ult_meteor: { m: 'u_meteor' },            // 星落とし: the sky taken and hauled down
-    ult_bell: { m: 'u_bell' },                // 終焉の鐘: the bell's rope hauled down three times
+    ult_meteor: { m: 'u_meteor' },            // 流星群: the sky taken and hauled down
+    ult_bell: { m: 'u_bell' },                // 弔いの鐘: the bell's rope hauled down three times
     ult_godfall: { m: 'u_godfall' },          // 神降ろし: palms up to the light, taken in
     ult_timestop: { m: 'u_timestop' },        // 時止め: a hand held up to stop, clenched
     ult_berserk: { m: 'u_berserk' },          // 鬼神化: fists pulled in, straining
-    ult_blackhole: { m: 'u_blackhole' },      // 虚無の渦: the air wrung like a cloth
+    ult_blackhole: { m: 'u_blackhole' },      // 重力崩壊: the air wrung like a cloth
     ult_judgement: { m: 'u_judgement' },      // 天罰: a hand up, chopped down at the ground
-    ult_phoenix: { m: 'u_phoenix' },          // 鳳凰転生: arms crossed, flung up like wings
-    ult_armory: { m: 'u_armory' },            // 無限兵装: the gun racked
+    ult_phoenix: { m: 'u_phoenix' },          // 鳳凰: arms crossed, flung up like wings
+    ult_armory: { m: 'u_armory' },            // 全弾発射: the gun racked
     ult_legion: { m: 'u_legion' },            // 亡者の軍勢: the dead lifted from the ground
     ult_tsunami: { m: 'u_tsunami' },          // 大海嘯: scooped up low and pushed out
     ult_cryo: { m: 'u_cryo' },                // 絶対零度: both palms slammed down and held
     ult_inferno: { m: 'u_inferno' },          // 煉獄: flint struck twice, fire cast round
-    ult_shadow: { m: 'u_shadow' },            // 影の舞: the hand signal to get down
+    ult_shadow: { m: 'u_shadow' },            // 闇討ち: the hand signal to get down
     ult_orbital: { m: 'u_orbital' },          // 衛星砲: the target pointed and held
-    ult_sanctuary: { m: 'u_sanctuary' },      // 聖域: a prayer, laid on the ground
-    ult_bloodstorm: { m: 'u_bloodstorm' },    // 血の嵐: torn in by turns
+    ult_sanctuary: { m: 'u_sanctuary' },      // 結界: a prayer, laid on the ground
+    ult_bloodstorm: { m: 'u_bloodstorm' },    // 血の雨: torn in by turns
     ult_overcharge: { m: 'u_overcharge' },    // 過充電: palms rubbed, flung apart
     ult_titan: { m: 'u_titan' },              // 巨人化: fists into the ground, rising
     ult_bladestorm: { m: 'u_bladestorm' },    // 剣の嵐: drawn from the hips, arms laid out

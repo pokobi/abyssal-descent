@@ -29,9 +29,9 @@
   // ---------------- the numbers ----------------
   // defense: T the clock (s), KILL / KILL_ELITE taken off it by a kill, GAP0 -> GAP1 s between foes (of the depth's average toughness:
   // a tougher one waits longer) from the start to LATE s left, CAP foes at once, FAR_B / FAR_P m from any beacon / player where one
-  // comes, TELL s of the glow before it, HITS the beacon's strength in the depth's skeleton slashes, MEND of it a second, REACH m to mend
+  // comes, TELL s of the glow before it, HITS the beacon's strength in the depth's skeleton slashes, MEND of it a second, SIZE how large it stands, REACH m to mend
   // from, LOW its share where it flickers and warns, SHOT s a foe shot goes for you, SWING m close enough for its one blow at you
-  const DEF = A2.DEF = { T: 150, KILL: 2, KILL_ELITE: 6, GAP0: 4, GAP1: 1.5, LATE: 30, CAP: 14, FAR_B: 15, FAR_P: 10, TELL: 1.5, N: 3, FROM_START: 8, HITS: 40, MEND: 0.08, REACH: 2.5, LOW: 0.3, SHOT: 4, SWING: 3, SWING_T: 1.6, SWING_CD: 6 };
+  const DEF = A2.DEF = { T: 150, KILL: 2, KILL_ELITE: 6, GAP0: 4, GAP1: 1.5, LATE: 30, CAP: 14, FAR_B: 15, FAR_P: 10, TELL: 1.5, N: 3, FROM_START: 8, HITS: 40, MEND: 0.08, REACH: 3.4, SIZE: 1.8, LOW: 0.3, SHOT: 4, SWING: 3, SWING_T: 1.6, SWING_CD: 6 };
   // feast: T the clock at the start, KILL / KILL_ELITE put back on it, MAX its top, GAP s between foes, CAP at once, R0..R1 m round a
   // player where they come, GOAL x the ordinary fight's foes, GOAL2 x the goal for a second boon, EXPECT x the goal as the kills counted on
   const FEAST = A2.FEAST = { T: 20, KILL: 2.5, KILL_ELITE: 6, MAX: 30, GAP: 1.2, CAP: 12, R0: 15, R1: 30, TELL: 1.0, GOAL: 2.5, GOAL2: 1.6, EXPECT: 1.3 };
@@ -127,9 +127,16 @@
   };
 
   // ---------------- the beacon: a stone plinth, a brazier on it, its fire ----------------
+  // the beacon itself lit up, seen through walls from anywhere: its rim and a thin wash of colour over it (shineK), amber; whiter and
+  // beating while it is struck at; red, stronger, with a shaft of light over it when it is near to going out - the most when both
+  const shineMat = () => new THREE.ShaderMaterial({ name: 'beacon-shine', transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { col: { value: new THREE.Color(0xffa040) }, k: { value: 0 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform vec3 col; uniform float k; varying vec3 vN; varying vec3 vV; void main(){ float r = 1. - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(col * k * (0.16 + 1.1 * r * r), 1.); }' });
+  const COL_OK = new THREE.Color(0xff9a38), COL_HIT = new THREE.Color(0xffd090), COL_LOW = new THREE.Color(0xff3018);
   let coalMat0 = null;
   function build(w, c, i) {
-    const g = new THREE.Group(); g.position.set(c.x, c.y, c.z);
+    const g0 = new THREE.Group(), g = new THREE.Group(), S = DEF.SIZE; g0.position.set(c.x, c.y, c.z); g.scale.setScalar(S); g0.add(g);
     const M = w.mats || {}, stone = M.trim || M.wall || M.block || new THREE.MeshStandardMaterial({ color: 0x777066, roughness: 0.9 });
     const iron = M.iron || M.dark || stone;
     const ph = (i + 1) * 1.37;
@@ -146,15 +153,19 @@
     else { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.2, 0.3, 10, 1, true), iron); b.position.y = 0.85; bz.add(b); const k = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 5, 0, 6.3, 0, 1.2), coal); k.position.y = 0.7; bz.add(k); }
     // the ground it can be mended from: a faint ring
     const ringM = new THREE.MeshBasicMaterial({ color: 0xffa04a, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(DEF.REACH - 0.07, DEF.REACH, 48), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
-    w.group.add(g);
-    const col = w.addCollider(c.x - 0.44, c.y, c.z - 0.44, c.x + 0.44, c.y + 1.2, c.z + 0.44, { surf: 'stone' });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(DEF.REACH - 0.07, DEF.REACH, 48), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g0.add(ring);
+    const shine = shineMat(), solid = []; g.traverse((o) => { if (o.isMesh) solid.push(o); });
+    for (const o of solid) { const h = new THREE.Mesh(o.geometry, shine); h.renderOrder = 7; h.raycast = () => {}; h.frustumCulled = false; o.add(h); }
+    const beamM = new THREE.MeshBasicMaterial({ color: 0xff5028, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.6, 30, 12, 1, true), beamM); beam.position.y = 17; beam.renderOrder = 6; beam.raycast = () => {}; beam.visible = false; g0.add(beam);
+    w.group.add(g0);
+    const col = w.addCollider(c.x - 0.66, c.y, c.z - 0.66, c.x + 0.66, c.y + 1.2 * S, c.z + 0.66, { surf: 'stone' });
     // its fire: a light whose flame the world draws (game.js updateWorldFx: flame tongues, its crackle)
-    const fp = V(c.x, c.y + 0.51 + 0.8 * 0.86, c.z);
-    w.addLight(c.x, c.y + 1.9, c.z, { flame: 1.7, intensity: 13, range: 15, prio: 1.4, fp });
+    const fp = V(c.x, c.y + (0.51 + 0.8 * 0.86) * S, c.z);
+    w.addLight(c.x, c.y + 3.1, c.z, { flame: 2.7, intensity: 17, range: 19, prio: 1.4, fp });
     const light = w.lightSources[w.lightSources.length - 1];
-    const b = { i, x: c.x, y: c.y, z: c.z, pos: V(c.x, c.y, c.z), fp, g, bz, coal, ring, light, col, hp: 1, max: 1, alive: true, shown: 'ok', ph, field: null, hitT: -9, sparkT: 0 };
-    b.tgt = { pos: b.pos, eye: V(c.x, c.y + 1.35, c.z), vel: V(), invisible: false, isPlayer: false, ally: { hurt: (d) => hurt(b, d) }, beacon: b };
+    const b = { i, x: c.x, y: c.y, z: c.z, pos: V(c.x, c.y, c.z), fp, g: g0, bz, coal, ring, shine, beam, light, col, hp: 1, max: 1, alive: true, shown: 'ok', ph, field: null, hitT: -9, sparkT: 0, hotK: 0, bellT: 0 };
+    b.tgt = { pos: b.pos, eye: V(c.x, c.y + 1.7, c.z), vel: V(), invisible: false, isPlayer: false, ally: { hurt: (d) => hurt(b, d) }, beacon: b };
     return b;
   }
   // the ways to it: a flow field of its own, as the player's (world.js updateFlow), for the foes that go for it
@@ -168,7 +179,7 @@
   function hurt(b, d) {
     if (!st || !b.alive || !(d > 0)) return;
     const now = GM.time;
-    if (now - b.sparkT > 0.12) { b.sparkT = now; G.fx.sparks(V(b.x, b.y + 1.0, b.z), null, 6, 0xffb070, 4); if (G.sfx.impact) G.sfx.impact(V(b.x, b.y + 1, b.z), 'metal'); }
+    if (now - b.sparkT > 0.12) { b.sparkT = now; G.fx.sparks(V(b.x, b.y + 1.5, b.z), null, 9, 0xffb070, 5); if (G.sfx.impact) G.sfx.impact(V(b.x, b.y + 1.5, b.z), 'metal'); }
     b.hitT = now;
     if (A2.follow()) return;   // (the one who runs it counts it)
     b.hp = Math.max(0, b.hp - d);
@@ -186,22 +197,39 @@
         G.ui.toast('🏮 灯火が消えかけている', 'warn'); G.sfx.ui('deny');
       }
     }
+    shineTick(b, dt, k, t);
     if (b.shown === 'dead') {
       if (b.fallT < 1) { b.fallT = Math.min(1, b.fallT + dt * 2.2); const e = 1 - Math.pow(1 - b.fallT, 3); b.bz.rotation.z = e * 1.45; b.bz.position.set(e * 0.42, 0.51 - e * 0.36, 0); }
       return;
     }
     const L = b.light, low = b.shown === 'low', hit = t - b.hitT < 0.15;
-    const fl = low ? 0.55 + 0.35 * Math.abs(Math.sin(t * 9.3 + b.ph)) * (0.6 + 0.4 * Math.sin(t * 23 + b.ph * 3)) : 1.25 + 0.45 * k;
-    L.flame = fl * (hit ? 0.8 : 1); L.intensity = (low ? 6 + 4 * Math.abs(Math.sin(t * 11 + b.ph)) : 11 + 3 * k); L.emit = true;
+    const fl = low ? 0.9 + 0.55 * Math.abs(Math.sin(t * 9.3 + b.ph)) * (0.6 + 0.4 * Math.sin(t * 23 + b.ph * 3)) : 2.0 + 0.7 * k;
+    L.flame = fl * (hit ? 0.8 : 1); L.intensity = (low ? 8 + 6 * Math.abs(Math.sin(t * 11 + b.ph)) : 14 + 4 * k); L.emit = true;
     b.coal.emissiveIntensity = low ? 0.5 + 0.4 * Math.abs(Math.sin(t * 7 + b.ph)) : 1.2;
     b.ring.material.color.setHex(low ? 0xff4a30 : 0xffa04a);
     b.ring.material.opacity = (low ? 0.14 + 0.1 * Math.abs(Math.sin(t * 5)) : 0.08) + (st && st.mend && st.mend.b === b ? 0.18 : 0);
   }
+  // its highlight, its shaft of light and its alarm: struck at in the last 1.5 s / near to going out / both
+  function shineTick(b, dt, k, t) {
+    const U1 = b.shine.uniforms;
+    if (!b.alive || (st && st.O.done) || GM.areaCleared) { U1.k.value = Math.max(0, U1.k.value - dt * 2); b.beam.visible = false; return; }
+    const hot = t - b.hitT < 1.5, low = k < DEF.LOW;
+    b.hotK = U.damp(b.hotK, hot ? 1 : 0, hot ? 14 : 3, dt);
+    // (close to it the flame itself tells: the highlight thins out from 14 m to 5 m, less so while it needs you)
+    const d = Math.hypot(P.pos.x - b.x, P.pos.z - b.z), far = U.clamp((d - 5) / 9, low || hot ? 0.6 : 0.3, 1);
+    const beat = Math.pow(0.5 + 0.5 * Math.sin(t * (low ? (hot ? 17 : 8) : hot ? 11 : 2.2) + b.ph), 2);
+    U1.col.value.copy(low ? COL_LOW : COL_OK); if (!low) U1.col.value.lerp(COL_HIT, b.hotK * beat);
+    U1.k.value = far * (low ? 1.3 + 0.9 * beat + b.hotK * (0.5 + 1.1 * beat) : 0.6 + 0.12 * beat + b.hotK * (0.35 + 0.9 * beat));
+    const bo = (low ? 0.2 + 0.12 * beat : 0) + b.hotK * (low ? 0.2 : 0.14) * (0.4 + 0.6 * beat);
+    b.beam.visible = bo > 0.005; b.beam.material.opacity = bo; b.beam.material.color.setHex(low ? 0xff3018 : 0xffa850);
+    // (heard wherever you are: one bar for the area, the worst off beats it - a single stroke, or two in haste)
+    if (hot && st && st.O.wait <= 0 && t >= b.bellT && t >= (st.bellT || 0)) { b.bellT = t + (low ? 1.1 : 2.4); st.bellT = t + 0.45; if (G.sfx.beacon) G.sfx.beacon(low ? 1 : 0); }
+  }
   function fall(b, quiet) {
     b.fallT = 0; b.alive = false; b.hp = 0;
-    const at = V(b.x, b.y + 1.1, b.z);
-    G.fx.smoke(at, 14, 1.3, 0x2a2420, 1.2, 1.6); G.fx.sparks(at, null, 24, 0xff8a30, 7);
-    for (let i = 0; i < 10; i++) G.fx.flameLick(b.x + U.rand(-0.6, 0.6), b.y + 0.1, b.z + U.rand(-0.6, 0.6), 0.6, 0xff7a28);
+    const at = V(b.x, b.y + 1.9, b.z);
+    G.fx.smoke(at, 20, 1.9, 0x2a2420, 1.4, 2.2); G.fx.sparks(at, null, 36, 0xff8a30, 8);
+    for (let i = 0; i < 16; i++) G.fx.flameLick(b.x + U.rand(-1.1, 1.1), b.y + 0.1, b.z + U.rand(-1.1, 1.1), 0.9, 0xff7a28);
     if (G.sfx.explosion) G.sfx.explosion(at, 0.35);
     if (G.sfx.impact) G.sfx.impact(at, 'metal');
     const L = b.light; L.flame = 0; L.intensity = 0; L.emit = false;
@@ -249,8 +277,8 @@
         if (Math.abs(a.x - b.x) > step + 2 || Math.abs(a.z - b.z) > step + 2) continue;
         for (let k = 0; k <= 4; k++) {
           const s = step * k / 4, qx = a.x + dir.x * s, qy = a.y + dir.y * s, qz = a.z + dir.z * s;
-          if (qy < b.y || qy > b.y + 1.6) continue;
-          if (Math.hypot(qx - b.x, qz - b.z) < 0.5 + (p.radius || 0.1)) {
+          if (qy < b.y || qy > b.y + 2.7) continue;
+          if (Math.hypot(qx - b.x, qz - b.z) < 0.8 + (p.radius || 0.1)) {
             p.pos.set(qx, qy, qz);
             if (p.explode && detonate) { detonate(p); hurt(b, p.dmg * 0.6); } else { hurt(b, p.dmg); G.fx.sparks(p.pos, null, 6, 0xffa080, 4); }
             return true;
@@ -385,7 +413,7 @@
   // (game.js updateInteraction): a beacon standing and not whole, looked at from within REACH m
   A2.consider = function (consider) {
     if (!st || st.kind !== 'defense' || st.O.done || GM.areaCleared || P.dead) return;
-    for (const b of st.beacons) if (b.alive && b.hp < b.max - 0.5) consider(b.fp, 1.0, { type: 'beacon', b, prompt: A2.prompt }, 3.6);
+    for (const b of st.beacons) if (b.alive && b.hp < b.max - 0.5) consider(b.fp, 1.0, { type: 'beacon', b, prompt: A2.prompt }, 4.8);
   };
   A2.prompt = function (best, I2) {
     const b = best.b, k = b.hp / b.max, pct = Math.floor(k * 100), dh = Math.hypot(P.pos.x - b.x, P.pos.z - b.z);
@@ -523,7 +551,7 @@
         let m = marks.children[i];
         if (!m) { m = document.createElement('div'); m.className = 'a2m'; m.innerHTML = '<span class="a2m-i">🏮</span><b></b><span class="a2m-g"><span class="a2m-f"></span></span>'; marks.appendChild(m); m._b = m.querySelector('b'); m._f = m.querySelector('.a2m-f'); }
         if (!b.alive || !cam) { sStyle(m, 'display', 'none'); return; }
-        v.set(b.x, b.y + 2.0, b.z).project(cam);
+        v.set(b.x, b.y + 3.6, b.z).project(cam);
         let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
         const behind = v.z > 1;
         if (behind) { x = W - x; y = H - 40; }
@@ -531,7 +559,7 @@
         if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 26, 20); x = c[0]; y = c[1]; off = off || c[2]; } else { x = U.clamp(x, 30, W - 30); y = U.clamp(y, 60, H - 60); }
         const k = b.hp / b.max;
         sStyle(m, 'display', ''); sStyle(m, 'transform', `translate(${Math.round(x)}px, ${Math.round(y)}px)`);
-        sClass(m, 'off', off); sClass(m, 'low', k < DEF.LOW);
+        sClass(m, 'off', off); sClass(m, 'low', k < DEF.LOW); sClass(m, 'hit', GM.time - b.hitT < 1.5);
         sText(m._b, Math.round(Math.hypot(P.pos.x - b.x, P.pos.z - b.z)) + 'm');
         sStyle(m._f, 'transform', `scaleX(${k.toFixed(2)})`);
       });
@@ -587,6 +615,9 @@
 #a2-marks .a2m.low .a2m-f { background: #ff4a30; }
 #a2-marks .a2m.low .a2m-i { animation: a2Blink .6s steps(2, jump-none) infinite; }
 #a2-marks .a2m.off .a2m-i { font-size: 16px; opacity: 0.85; }
+#a2-marks .a2m.hit .a2m-i { font-size: 27px; opacity: 1; filter: drop-shadow(0 0 9px #ffd080) drop-shadow(0 0 3px #000); }
+#a2-marks .a2m.hit .a2m-g { box-shadow: 0 0 0 1px #ffd0a0; }
+#a2-marks .a2m.low.hit .a2m-i { font-size: 32px; filter: drop-shadow(0 0 11px #ff3a20) drop-shadow(0 0 4px #ff3a20); animation-duration: .3s; }
 body.inv-open #a2-hud, html.scr-dim #a2-hud, body.inv-open #a2-marks, html.scr-dim #a2-marks { visibility: hidden; }
 html.m #a2-hud { top: 0; zoom: 0.55; }
 html.m #a2-hud .a2-h { font-size: 17px; }

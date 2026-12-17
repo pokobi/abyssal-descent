@@ -2180,7 +2180,7 @@
     for (let j = 0; j < n; j++) { L[i0 + j] += x[j] * k; R[i0 + j] += x[j] * k; }
   }
   // each sound's level (so that it stands as loud against the rest as the old one did)
-  const BV = { hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, dashUp: 0.05, dashFull: 0.2, dashOff: 0.06, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
+  const BV = { hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, dashUp: 0.05, dashFull: 0.2, dashOff: 0.06, beacon: 0.2, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
     timeIn: 0.7, timeOut: 0.335, timeTick: 0.16, tick: 0.215, liftTk: 0.1, liftFull: 0.22, liftBack: 0.12 };
   // (a landing's level by what is underfoot and how far it fell: light, middling, heavy)
   const LANDG = { stone: [0.75, 0.85, 0.85], wood: [0.98, 0.93, 0.78], grass: [0.74, 0.76, 0.74], ice: [0.8, 0.9, 0.85], metal: [1, 1.3, 1.15] };
@@ -2225,6 +2225,17 @@
       else fxPlay('dashOff', 2, 0.45, (L, R, sr, at) => {
         slideIn(L, R, 0, 1100, 260, 0.32, 0.6, 0, sr); thudIn(L, R, at(0.2), 420, 0.03, 0.5, sr); gearIn(L, R, at(0.22), 0.12, sr);
       }, BV.dashOff, null, 0.1);
+    },
+    // a beacon of a defense struck at (k 0): an iron bar beaten once for alarm, its ring hard and short; near to going out (k 1): beaten
+    // twice in haste, higher, a crack in the ring
+    beacon(k) {
+      fxPlay('beacon' + (k ? 1 : 0), 2, 0.9, (L, R, sr, at) => {
+        for (const [tt, g, u] of k ? [[0, 1, 1], [0.17, 0.95, 1.19]] : [[0, 1, 1]]) {
+          const f = (k ? 560 : 430) * u;
+          knockIn(L, R, at(tt), vr(f * 0.7, 0.03), 0.8 * g, 0, sr); lowIn(L, R, at(tt), 170, 110, 0.03, 0.4 * g, sr);
+          ringIn(L, R, at(tt), [[vr(f, 0.01), 0.5, 0.4], [vr(f * 2.76, 0.01), 0.4, 0.28], [vr(f * 5.4, 0.01), 0.2, 0.14]].concat(k ? [[vr(f * 2.9, 0.01), 0.25, 0.2]] : []), 0.8 * g, 0.5, 0, sr);
+        }
+      }, BV.beacon * (k ? 1.25 : 1), null, 0.25, 1);
     },
     // a draught: the flask's lip at the teeth, then gulps (each a wet knock and the throat's low swallow)
     drink() {
@@ -2329,6 +2340,7 @@
     },
   };
   A.dash = function (k) { if (!ctx) return; if (NEW()) { SN.dash(k); return; } if (k >= 4) A.whoosh(0.25, 0.6, true); };
+  A.beacon = function (k) { if (!ctx) return; if (NEW()) { SN.beacon(k); return; } A.ui('deny'); };
   A.hurt = function (amount) {
     if (!ctx || smp('hurt', null, Math.min(1, 0.4 + amount / 40), 1, 0.1)) return;
     if (NEW()) { SN.hurt(amount); return; }
@@ -4288,6 +4300,7 @@
     for (const l of [0, 1, 2]) asks.push(() => SN.tick(l, 5));
     asks.push(() => SN.drink());
     for (const k of [0, 1, 2, 3, 4]) asks.push(() => SN.dash(k));
+    asks.push(() => SN.beacon(0), () => SN.beacon(1));
     for (let i = 1; i <= 7; i++) asks.push(() => SN.liftTick(i));
     asks.push(() => SN.liftFull(), () => SN.liftBack());
     priming = new Map();

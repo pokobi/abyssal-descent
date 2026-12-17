@@ -34,7 +34,7 @@
   const PAS = {
     soldier: { name: '目利き', icon: '🃏', short: '加護の選択肢が1枚多く、無料リロールも1回多い', rows: [['加護の選択肢', '+1枚'], ['加護の無料リロール', '+1回']],
       notes: [] },
-    assault: { name: '全力疾走', icon: '💨', short: '速く動き続けるほど撃つ手が速くなる', rows: [['連射速度（満タン時）', '+25%'], ['リロード速度（満タン時）', '+30%'], ['拡散（満タン時）', '-40%'], ['倒した時のゲージ', '+25%']],
+    assault: { name: '全力疾走', icon: '💨', short: '速く動き続けるほど撃つ手が速くなる', rows: [['連射速度（満タン時）', '+25%'], ['リロード速度（満タン時）', '+30%'], ['拡散（満タン時）', '-40%'], ['倒した時のゲージ', '+25%'], ['倒した後にゲージが減らない時間', '3秒']],
       notes: ['走るより速く動くとたまる。遅いほど速く減り、止まると約2秒で空になる。', 'スライディング・グラップル・ダッシュ・血の昂りの間はたまる。', '満タンになってから3秒は減らない。倒すたびに3秒に戻る。', '効果はゲージの量に比例する。'] },
     sniper: { name: '一点集中', icon: '🎯', short: 'ためるほど強い1発。ヘッドショットでゲージ回復', rows: [['ゲージに応じた与ダメ（満タン時）', '+40%'], ['撃った弾', '1体貫通'], ['ヘッドショットで回復するゲージ', '50%'], ['ヘッドショットで倒した時', '全回復']],
       notes: ['ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', '腰だめ撃ちには乗らない。'] },
@@ -126,11 +126,11 @@
   // ---- 全力疾走 (突撃兵): a gauge (0-1, a bar under the crosshair) that only your speed moves. Faster than DASH.cut x your run (the run as your
   // stats and the gun in hand make it; 血の昂り's haste left out) it fills, slower it drains, the slower the faster (stopped: empty in
   // 2 s, walking 4.5 s, running 15 s). A slide is measured by its own lower scale (DASH.sl0 of the run nothing, sl1 all of the fill): fast at its
-  // start, less as it slows, never a drain. The dash fills it for DASH.dashT s; the grapple and 血の昂り only by the speed they give. A kill adds
-  // DASH.kill; once full it holds for DASH.hold s, started again by every kill and every moment it is still filling. What it gives grows
+  // start, less as it slows, never a drain. The dash fills it for DASH.dashT s, the charge of 突破 by DASH.ult while it lasts; the grapple and 血の昂り only by the speed they give. A kill adds
+  // DASH.kill; it does not drain for DASH.hold s after a kill, nor after it is full (every kill and every moment it is still filling starts them again). What it gives grows
   // with it (全速: x1.5): fire rate, reload, less spread; empty, the guns fire slower (the class's weakness). 畳みかけ: a kill fills it,
   // and from DASH.at2b up every blow is stronger. The rate is per second, in hundredths of the gauge (CL.dashRate, the numbers' own check)
-  const DASH = (CL.DASH = { cut: 1.15, drain: 50, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, k1a: 1.5, dmg2b: 0.35, at2b: 0.8, slideCd: 4, dashT: 0.6, sl0: 0.7, sl1: 1.1, again: 0.9 }); // (again: fallen below this since it was last full, its filling up is told anew)
+  const DASH = (CL.DASH = { cut: 1.15, drain: 50, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, k1a: 1.5, dmg2b: 0.35, at2b: 0.8, slideCd: 4, dashT: 0.6, ult: 25, sl0: 0.7, sl1: 1.1, again: 0.9 }); // (again: fallen below this since it was last full, its filling up is told anew)
   CL.dashRate = function (r, slide) {
     const v = r < DASH.cut ? -DASH.drain * (1 - r / DASH.cut) : DASH.fill * Math.min(1, (r - DASH.cut) / DASH.ramp);
     return (slide ? Math.max(v, DASH.fill * Math.max(0, Math.min(1, (r - DASH.sl0) / (DASH.sl1 - DASH.sl0)))) : v) / 100;
@@ -166,11 +166,11 @@
     if (P.dead) return;
     if (s.dashPop) s.dashPop = Math.max(0, s.dashPop - dt * 3);
     const r = (P.speedH || 0) / Math.max(1, CL.runRef(P));
-    const v = Math.max(CL.dashRate(r, P.sliding), (s.dashT || 0) > now() ? DASH.fill / 100 : -1);
+    const v = Math.max(CL.dashRate(r, P.sliding), (s.dashT || 0) > now() ? DASH.fill / 100 : -1, G.abilities.breaching && G.abilities.breaching() ? DASH.ult / 100 : -1);
     s.dashUp = v > 0;
     const g0 = s.dash || 0;
     if (v > 0) dashFill(g0 + v * dt);
-    else if (v < 0 && !(g0 >= 1 && (s.dashHold || 0) > now())) s.dash = Math.max(0, g0 + v * dt);
+    else if (v < 0 && !((s.dashHold || 0) > now())) s.dash = Math.max(0, g0 + v * dt);
     if (s.dashHot && s.dash < DASH.again) { s.dashHot = false; if (G.sfx && G.sfx.dash) G.sfx.dash(0); } // (let go: the air falls away)
   }
   CL.onDash = function () { if (is('assault')) S().dashT = now() + DASH.dashT; };
@@ -399,7 +399,7 @@
   CL.onKill = function (e, info) {
     const P = G.player; if (!P || !e || (info && (info.enemy || info.remote !== undefined))) return;
     if (CL.has('soldier_2a') && !(info && info.src === 'clear')) mortarCall(e);
-    if (is('assault') && !P.dead && !(info && info.src === 'clear')) { const g = CL.has('assault_2b') ? 1 : CL.dash() + DASH.kill; dashFill(g); } // 全力疾走, 畳みかけ
+    if (is('assault') && !P.dead && !(info && info.src === 'clear')) { const g = CL.has('assault_2b') ? 1 : CL.dash() + DASH.kill; dashFill(g); S().dashHold = now() + DASH.hold; } // 全力疾走, 畳みかけ
     if (CL.has('assault_1b') && !P.dead) {
       const hp0 = P.hp; G.combat.heal(5, true); const healed = Math.round(P.hp - hp0);
       S().rushT = now() + 5;

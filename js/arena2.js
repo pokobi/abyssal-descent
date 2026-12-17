@@ -4,7 +4,7 @@
 //    shown by a glow on the ground a moment before, and go for the nearest beacon standing - for you only for a few seconds after you
 //    shot them, or with one blow when you come close (A2.aim). Hold the interact key by a beacon to mend it (your gun down meanwhile).
 //    The clock runs from DEF.T and every kill takes some off it. At 0 what is left of the foes falls to dust; a boon for every beacon
-//    still burning. All of them down: no more foes come, the last ones beaten open the gates, no boon.
+//    still burning. All of them down: it is over DOWN s later, whatever still stands falls to dust too, the gates open, no boon.
 //  feast: the clock runs from FEAST.T; every kill puts time back on it, up to FEAST.MAX. Foes come round you all the while. At 0 the rest
 //    fall to dust; a boon for reaching the goal (the depth's ordinary fight's foes x FEAST.GOAL), a second for FEAST.GOAL2 times it.
 // The host's page (or one alone) runs the clock, the kills, the beacons' strength and the foes coming in. A page that is shown another's
@@ -35,6 +35,7 @@
   // feast: T the clock at the start, KILL / KILL_ELITE put back on it, MAX its top, GAP s between foes, CAP at once, R0..R1 m round a
   // player where they come, GOAL x the ordinary fight's foes, GOAL2 x the goal for a second boon, EXPECT x the goal as the kills counted on
   const FEAST = A2.FEAST = { T: 20, KILL: 2.5, KILL_ELITE: 6, MAX: 30, GAP: 1.2, CAP: 12, R0: 15, R1: 30, TELL: 1.0, GOAL: 2.5, GOAL2: 1.6, EXPECT: 1.3 };
+  const DOWN = 1.6;  // (s from the last beacon's fall to the end: it is seen to fall)
   const WAIT = 2.5;  // (s after the area comes in before its clock runs)
 
   // hooks: set from js/coop/arena2.js. follow: this page shows another's fight. say(m): tell the one who runs it (a mend). others(): where
@@ -315,7 +316,7 @@
       for (const b of st.beacons) flowTo(w, b);
       st.flowT = 3;
       O.text = () => `灯火を守れ — 残り <b>${Math.ceil(Math.max(0, O.left))}</b> 秒`;
-      O.sub = () => (O.wait > 0 ? '敵が現れる…' : st.beacons.some((b) => b.alive) ? `灯火 <b>${st.beacons.filter((b) => b.alive).length}/${st.beacons.length}</b>・倒すと時間が縮む` : '残りの敵を倒せ');
+      O.sub = () => (O.wait > 0 ? '敵が現れる…' : st.beacons.some((b) => b.alive) ? `灯火 <b>${st.beacons.filter((b) => b.alive).length}/${st.beacons.length}</b>・倒すと時間が縮む` : '灯火が全て倒れた・加護なし');
       O.segs = () => st.beacons.map((b) => ({ w: 1, k: b.alive ? Math.max(0.01, b.hp / b.max) : 0 }));
     } else {
       O.goal = A2.feastGoal(n, mul); O.goal2 = Math.ceil(O.goal * FEAST.GOAL2);
@@ -353,10 +354,14 @@
     if (A2.follow()) return;
     // the ways to the beacons, again now and then (doors, walls broken)
     if (st.kind === 'defense') { st.flowT -= dt; if (st.flowT <= 0) { st.flowT = 3; for (const b of st.beacons) if (b.alive) flowTo(st.w, b); } }
-    tells(dt);
     const standing = st.kind !== 'defense' || st.beacons.some((b) => b.alive);
-    if (!standing) { if (!st.tells.length && hostile() === 0) GM.clearArea(); return; }
+    if (standing) tells(dt);
     if (O.left <= 0) { GM.clearArea(); return; }
+    if (!standing) {
+      if (st.downT === undefined) { st.downT = DOWN; G.ui.toast('🏮 灯火が全て倒れた', 'warn'); G.sfx.ui('deny'); }
+      if ((st.downT -= dt) <= 0) GM.clearArea();
+      return;
+    }
     feed(dt);
   }
   function startCue() {

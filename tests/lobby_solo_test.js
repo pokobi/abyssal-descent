@@ -194,11 +194,16 @@ const PORT = +process.env.COOP_PORT || 9995;
     // ---- the firing range
     const fr = await J(`const D = G.Lobby.dummies(), T = D[0], R = G.save.data.records, run = G.game.run, cx = JSON.stringify(G.save.data.codex).length;
       const k0 = [R.totalKills || 0, run.kills, run.coins, cx]; const hp0 = T.hp; G.combat.damageEnemy(T, 40, { src: 'bullet', el: null }); const hp1 = T.hp; T.update(0.016); const l1 = G.Lobby.dps(T);
-      G.combat.damageEnemy(T, T.hp + T.shield + 500, { src: 'bullet', el: null }); const back = T.alive && !T.removed && T.hp === T.maxHp && T.fallT > 0; T.update(0.016); const l2 = G.Lobby.dps(T);
+      G.combat.damageEnemy(T, T.hp + T.shield + 500, { src: 'bullet', el: null }); T.update(0.016); const back = T.alive && !T.removed && T.hp === T.maxHp && T.fallT > 0; const l2 = G.Lobby.dps(T);
       const k1 = [R.totalKills || 0, run.kills, run.coins, JSON.stringify(G.save.data.codex).length]; return { hp0, hp1, l1, back, l2, k0, k1, drops: G.combat.pickups ? G.combat.pickups.length : 0 };`);
     check(fr.hp1 < fr.hp0 && fr.l1.sum > 0 && fr.l1.dps > 0, 'a hit on a target: its health down, its board counts it ' + JSON.stringify([fr.hp0, fr.hp1, fr.l1]));
     check(fr.back && fr.l2.sum > fr.l1.sum, 'a killing blow: it goes over and stands again with full health, the blow counted');
     check(JSON.stringify(fr.k0) === JSON.stringify(fr.k1), 'no kill, coin or codex mark from a target ' + JSON.stringify([fr.k0, fr.k1]));
+    // what a kill sets off goes off on a target too: the class's own (突撃兵's gauge, 血の昂り), a boon's hook, the part's reload
+    const ok = await J(`const P = G.player, C = G.Classes, T = G.Lobby.dummies()[0], c0 = P.cls, pk = P.perks, run = G.game.run, o = {}; P.cls = 'assault'; P.perks = ['assault_1b']; C.state().dash = 0; let n = 0; const em = G.buffs.emit;
+      G.buffs.emit = function (k, a) { if (k === 'onKill') n++; return em.apply(this, arguments); }; const co = run.coins;
+      try { G.combat.damageEnemy(T, T.hp + T.shield + 50, { src: 'bullet', weapon: P.weapons[0] }); o.n = n; o.dash = C.state().dash; o.rush = C.rushLeft(); T.update(0.016); o.up = T.alive; o.kills = run.kills; o.coins = run.coins - co; } finally { G.buffs.emit = em; P.cls = c0; P.perks = pk; } return o;`);
+    check(ok.n === 1 && ok.dash >= 0.2 && ok.rush > 0 && ok.up && ok.coins === 0, 'a target felled sets off what a kill does (the gauge, 血の昂り, the hooks), pays nothing ' + JSON.stringify(ok));
     const st = await J(`const T = G.Lobby.dummies()[1]; G.combat.status(T, 'burn', 3); window.__T = T; window.__h = T.hp; window.__cx = JSON.stringify(G.save.data.codex).length; return { burn: T.st.burn || 0 };`);
     await p.gameFor(1.5);
     const st2 = await J(`const T = __T, E = G.Elem; const ks = Object.keys(E.BY).filter((k) => E.BY[k].aura); let rx = null; for (const a of ks) for (const b of ks) if (a !== b && !rx) { E.setAura(T, null); E.give(T, a); rx = E.give(T, b); } return { hp: T.hp, h: __h, rx, alive: T.alive, cx: JSON.stringify(G.save.data.codex).length === __cx };`);

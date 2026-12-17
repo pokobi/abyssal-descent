@@ -6,7 +6,7 @@
 //   石柱の海 闇泳ぎのエイ (glides over a marked lane and strikes down whoever is under it, a jumper into the dark / its tail)
 //   古城 呪われた騎士 (shield up, it shoves you down a lane: crushed against a wall, or over the parapet / a turning cut when flanked)
 //   水没回廊 大ヒル (swims under the water to you, then leaps out of a ring / spits slime up at you on a walkway)
-//   大回廊 牢番 (ball and chain thrown at a ring, then dragged back down a lane / a low shackle swung round it)
+//   大回廊 鍵番 (ball and chain thrown at a ring, then dragged back down a lane / a low shackle swung round it)
 //   大回廊 火夫 (a ladle of molten rock lobbed at you, three of them by the lava trench / hot cinders swept before it)
 (function () {
   const E = G.enemies, U = G.U, V = U.V;
@@ -28,7 +28,7 @@
     desc: '鉱石を食べて殻を鉱石で固めた大きな甲虫。体を丸めて転がり、坑道の壁で跳ね返って向きを変える。近くでは殻の結晶を振り落とす。' });
   add({ id: 'ff_voidray', fields: ['pillars'], plan: 'bat', name: '闇泳ぎのエイ', icon: '🦇', hp: 130, dmg: 10, speed: 7.5, size: 1.75, attack: 'shadowpass', skills: ['sting', 'shadowpass'], range: 18, cd: 3.2, ai: 'ranged', flyer: true, h: 1.0, sound: 'screech', pitch: 0.5, unlockK: 4, rarity: 'uncommon', color: '#2a2040', eye: '#e0a0ff',
     desc: '柱の間の闇を泳ぐ大きなエイ。印した筋の上を滑空し、下にいる獲物を打ち据える。跳んでいる獲物は闇へ叩き落とされる。近くでは尾の針で刺す。' });
-  add({ id: 'ff_jailer', fields: ['halls'], plan: 'villager', name: '牢番', icon: '🔗', hp: 150, dmg: 17, speed: 4.6, size: 1.1, attack: 'flail', skills: ['shackle', 'flail'], range: 8, cd: 2.8, ai: 'melee', h: 1.85, undead: true, sound: 'groan', pitch: 0.65, unlockK: 2, rarity: 'common', color: '#4a4440', eye: '#ffb050',
+  add({ id: 'ff_turnkey', fields: ['halls'], plan: 'villager', name: '鍵番', icon: '🔗', hp: 150, dmg: 17, speed: 4.6, size: 1.1, attack: 'flail', skills: ['shackle', 'flail'], range: 8, cd: 2.8, ai: 'melee', h: 1.85, undead: true, sound: 'groan', pitch: 0.65, unlockK: 2, rarity: 'common', color: '#4a4440', eye: '#ffb050',
     desc: '大回廊の牢を見回り続ける亡者。鎖つきの鉄球を投げ落とし、床を引きずって手元へ戻す。近くでは足枷を低く振り回す。' });
   add({ id: 'ff_stoker', fields: ['halls'], plan: 'smith', name: '火夫', icon: '🫕', hp: 125, dmg: 14, speed: 4.4, size: 1, attack: 'ladle', skills: ['cinders', 'ladle'], range: 22, cd: 3.6, ai: 'ranged', h: 1.8, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'groan', pitch: 0.9, unlockK: 2, rarity: 'uncommon', color: '#3a3230', eye: '#ff8a30',
     desc: '谷底の溶岩を汲み続ける亡者。柄杓で溶岩を投げつけ、落ちた所はしばらく燃える。溶岩の谷の近くでは三杯まとめて撒く。近くでは焼けた灰を掻き出す。' });
@@ -371,7 +371,7 @@
     },
   };
 
-  // ---------------------------------------------------------------- 牢番
+  // ---------------------------------------------------------------- 鍵番
   // The ball swung up (the wind-up: a ring where it will fall), then thrown down on it; then the chain is hauled in - a lane from the ball
   // back to it marked, and the ball dragged down it: what it meets is struck and pulled along toward the jailer
   K.flail = {

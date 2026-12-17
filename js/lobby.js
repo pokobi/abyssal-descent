@@ -448,6 +448,9 @@
     }
     return o;
   }
+  // (shared by every target: blowT, when you last struck one yourself, is kept on it by combat.js)
+  const DUMMY_DEF = [0, ARMOR_FRONT].map((a) => ({ id: 'lobby_dummy', name: '練習用の的', plan: 'target', frontArmor: a }));
+  const CHAIN_T = 8;
   function makeDummy(w, s, i) {
     const kind = range.kind, form = s.form || 'man', mover = s.kind ? s : null, model = dummyModel(kind, form), ud = model.userData, sc = ud.s || 1;
     const hd = ud.head || 1.68, ht = ud.h || 1.9, hT = ht * sc, yaw = -Math.PI / 2;
@@ -465,7 +468,7 @@
     const bd = board(w, 2.2, 0.62, 512, 144, true);
     const T = {
       isEnemy: true, custom: true, alive: true, noBar: true, ignoreCount: true, noReward: true, isTarget: true, lobbyDummy: true,
-      def: { id: 'lobby_dummy', name: '練習用の的', plan: 'target', frontArmor: kind === 'armored' ? ARMOR_FRONT : 0 },
+      def: DUMMY_DEF[kind === 'armored' ? 1 : 0],
       st: {}, level: G.Run.enemyLv(range.power), hp, maxHp: hp, shield, maxShield: shield, radius: 0.45 * sc, height: hT, pos, vel: V(), yaw,
       centerRef: V(pos.x, hT * 0.55, pos.z), hitW, bloodColor: 0xc8b070, lastHitT: -10, flinch: 0, elRes: null,
       holder, model: ud.body || model, board: bd, log: [], last: hp + shield, fallT: 0, idx: i, drawT: 0, mover, form, at: {},
@@ -490,6 +493,7 @@
       },
       update(dt) {
         if (this.removed) return;
+        this.alive = true;
         G.combat.updateStatus(this, dt);
         const tot = Math.max(0, this.hp) + this.shield;
         if (tot < this.last - 1e-6) this.take(this.last - tot);
@@ -503,13 +507,17 @@
         if (this.mover) this.place();
         this.drawT -= dt; if (this.drawT <= 0) { this.drawT = 0.15; drawDps(this); }
       },
-      // never dies: it takes the blow that would have, goes over and stands again full (no reward, no kill, no record: combat.js killEnemy)
+      // it takes the blow that would have killed it, goes over and stands again full: down for that frame, so that all a kill sets off
+      // goes off (combat.js killEnemy: no reward, no count, no record). What those effects kill in turn sets theirs off only within
+      // CHAIN_T s of a blow of your own - the targets never run out, so a blast or a fire would hand itself on for ever
       die() {
         this.take(this.last - this.shield);
         this.hp = this.maxHp; this.shield = this.maxShield; this.last = this.hp + this.shield; this.fallT = 0.9;
         G.fx.dmgNum(this.centerPos().add(V(0, 0.9, 0)), '撃破', 'shield');
         G.sfx.impact && G.sfx.impact(this.centerPos(), 'wood');
-        return false;
+        if (GM().time - Math.max(DUMMY_DEF[0].blowT || -99, DUMMY_DEF[1].blowT || -99) > CHAIN_T) return false;
+        this.alive = false;
+        return true;
       },
     };
     T.place();

@@ -52,7 +52,7 @@
     const alivePlayers = () => [...K.players.values()].filter((p) => p.id !== 0 && !p.dead);
     const tv0 = V(), tv1 = V();
     // run fn as if guest rp were the player. Whatever the foe does to "the player" meanwhile (a grab, a slow, a pull) is not the host's: it is taken back and sent to the guest
-    const SW = ['dragT', 'pullT', 'pullSpd', 'liftVy', 'liftLock', 'gravFreeAt', 'invulnT', 'mirTip', 'joltT', 'joltDmg'];   // (joltT / joltDmg: the current a grab leaves in you, fieldfoes.js)
+    const SW = ['dragT', 'pullT', 'pullSpd', 'liftVy', 'liftLock', 'gravFreeAt', 'invulnT', 'mirTip', 'joltT', 'joltDmg', 'faBlind', 'faCageT', 'faCageX', 'faCageZ', 'faCageR'];   // (joltT / joltDmg: the current a grab leaves in you, fieldfoes.js; faBlind / faCage*: dirt in your eyes, a cage over you, fieldfoes_a.js)
     const s0 = new Array(SW.length);
     // (the player's skills in force while a foe goes for a guest are the guest's: its thorns, not the host's - core.js says which, ps 128)
     const swTemps = new Map(), THORN = { t: 1 };

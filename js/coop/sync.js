@@ -650,6 +650,12 @@
       FS.net = (m) => { if (K.live && K.role === 'host') K.send(m); };
       K.handlers.fsc = function (m) { if (K.role !== 'host') FS.remote(m); };
     }
+    // the field foes' strikes (a spear falling, a cage, a ball on its chain: fieldfoes_a.js) are the host's, shown on every screen
+    if (G.FieldFoesA) {
+      const FA = G.FieldFoesA;
+      FA.net = (a) => { if (K.live && K.role === 'host') K.send({ t: 'ffa', a }); };
+      K.handlers.ffa = function (m) { if (K.role !== 'host') FA.remote(m.a); };
+    }
     if (G.Shrine) {
       const SH = G.Shrine;
       SH.role = () => (K.live ? K.role : 'solo');

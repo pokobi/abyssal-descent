@@ -23,6 +23,8 @@ const only = process.argv.slice(2);
     // (a retired field, R.RETIRED, is no longer drawn for a new run and has no foes of its own; of the first three, those given foes of their own count)
     const nf = await p.eval("G.Run.TIERS.flat().filter((f) => G.Run.ready(f) && f !== 'ruin' && !(G.Run.RETIRED && G.Run.RETIRED.has(f)) && (!['grave', 'gate', 'halls'].includes(f) || G.ENEMIES.some((e) => e.fields && e.fields.includes(f)))).length");
     check(foes.length === nf * 2, `two foes for each of the ${nf} new fields (${foes.length})`);
+    const per = {}; for (const [, f] of foes) per[f] = (per[f] || 0) + 1;
+    check(Object.values(per).every((n) => n === 2), `each field has two of its own (${JSON.stringify(per)})`);
     // the draw: each only in its field
     const pool = await p.eval(`JSON.stringify((() => { const out = {}; for (const f of G.Run.TIERS.flat()) out[f] = G.game.enemyPool(40, f).filter(([e]) => e.fields).map(([e]) => e.id); return out; })())`).then(JSON.parse);
     for (const [id, f] of foes) {

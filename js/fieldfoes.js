@@ -1,17 +1,17 @@
 'use strict';
 // The foes of the new fields: two that live only in each of them (game.js enemyPool keeps them to their field, `fields`).
-//   廃村   人喰いの村人 (packs, leaps)            動く案山子 (throws sickles, blinks away)
+//   廃村   動く案山子 (throws sickles, blinks away)
 //   夕暮れの都 廃都の番兵 (a ray down a marked lane)    ハゲワシ (climbs, marks a spot, dives onto it)
-//   地下墓所   骨蜘蛛 (a bone spider that rises again)  墓守 (raises skeletons out of the floor)
-//   古城 城の弓兵 (three arrows at once)            (呪われた騎士: fieldfoes_b.js)
-//   水没回廊   溺れ人 (grabs and drags you down: slow)  (大ヒル: fieldfoes_b.js)
+//   地下墓所   墓守 (raises skeletons out of the floor)
+//   古城 城の弓兵 (three arrows at once)
+//   水没回廊   溺れ人 (grabs and drags you down: slow)
 //   溶鉱炉 溶鉄の巨人 (a slam that leaves molten iron) 火吹き職人 (a stream of fire you must step out of)
 //   氷窟 霜の亡霊 (three slow frost orbs)       氷の番人 (a lane of ice spikes)
 //   天空の神殿 堕天使 (a column of light on a marked circle) 天使像 (a gust that blows you back — mind the edge)
-//   古戦場 亡霊の槍兵 (marks a lane, then charges down it) 大ガラス (a flock that swoops in turn)
+//   古戦場 亡霊の槍兵 (marks a lane, then charges down it)
 //   大縦坑 鎖の亡者 (a hooked chain down a lane: it reels you in) 岩の番人 (rocks fall on three marked circles)
-//   (廃坑 坑夫の亡者・鉱石虫: fieldfoes_b.js)
-//   石柱の海 石の手 (a stamp: the pillar under you starts to sink) (闇泳ぎのエイ: fieldfoes_b.js)
+//   石柱の海 石の手 (a stamp: the pillar under you starts to sink)
+// (人喰いの村人・骨蜘蛛・大ガラス, and the foes of 墓地 and 城門: fieldfoes_a.js; 呪われた騎士・大ヒル・坑夫の亡者・鉱石虫・闇泳ぎのエイ, and those of 大回廊: fieldfoes_b.js)
 // New bodies are built here with the enemy builder's own parts (enemies.js E._); new attacks hook its attack switch.
 (function () {
   const E = G.enemies, X = E._, B = X.B, mesh = X.mesh, joint = X.joint, leg = X.leg;
@@ -1100,16 +1100,12 @@
   const ENEMIES = G.ENEMIES;
   const base = { variant: 'field', vicon: '', flyer: false, hover: false, big: false, elem: null, el: null, elRes: null, shield: 0, revive: false, dodge: false, aura: false, undead: false, frontArmor: 0, split: false, web: false, cloak: false, blink: false, color: null, eye: null, orn: null, special: false, fieldFoe: true };
   const add = (o) => { const d = Object.assign({}, base, o); d.minArea = d.unlockK * 5 + 1; d.desc = d.desc + `\n【${G.Run && G.Run.FIELD_NAME ? o.fields.map((f) => G.Tex.BIOMES[f] ? G.Tex.BIOMES[f].name : f).join('・') : ''}限定】`; ENEMIES.push(d); return d; };
-  add({ id: 'ff_ghoul', fields: ['hamlet'], plan: 'villager', name: '人喰いの村人', icon: '🧟', hp: 80, dmg: 13, speed: 6.4, size: 1, attack: 'lunge', range: 2.4, cd: 1.3, ai: 'flank', h: 1.6, undead: true, sound: 'groan', pitch: 0.9, unlockK: 0, rarity: 'common', pack: true,
-    desc: '村を捨てきれなかった者の成れの果て。群れで獲物を囲み、熊手を構えて跳びかかる。一体が気づくと周りの仲間も駆けつける。' });
   add({ id: 'ff_scarecrow', fields: ['hamlet'], plan: 'scarecrow', name: '動く案山子', icon: '🎃', hp: 115, dmg: 11, speed: 4.8, size: 1, attack: 'sickles', range: 22, cd: 2.8, ai: 'ranged', h: 2.4, hover: true, blink: true, sound: 'screech', pitch: 0.7, unlockK: 1, rarity: 'uncommon', color: '#7d6a44', eye: '#ff7a20',
     desc: '呪いが宿った畑の案山子。鎌を三本まとめて投げ、狙われると一瞬で別の場所に移る。' });
   add({ id: 'ff_sentinel', fields: ['dusk'], plan: 'golem', name: '廃都の番兵', icon: '🗿', hp: 250, dmg: 24, speed: 3.0, size: 0.72, attack: 'sunray', range: 30, cd: 4.2, ai: 'ranged', h: 2.3, shield: 0.3, sound: 'rumble', pitch: 1.1, unlockK: 1, rarity: 'uncommon', color: '#c8a878', eye: '#ffb050', orn: 'ember',
     desc: '廃都の門を守っていた砂岩の像。目に夕陽を集め、足元に印した一筋の道へ光線を放つ。光る線の上から横へ逃げろ。' });
   add({ id: 'ff_vulture', fields: ['dusk'], plan: 'bat', name: 'ハゲワシ', icon: '🦅', hp: 75, dmg: 15, speed: 10.5, size: 1.45, attack: 'divebomb', range: 22, cd: 3.0, ai: 'flyer', flyer: true, h: 1.1, sound: 'screech', pitch: 0.75, unlockK: 0, rarity: 'common', color: '#5a4030', eye: '#ffd070',
     desc: '夕空を旋回する大きな禿鷲。高く昇って獲物の足元に狙いを定め、急降下して叩きつける。円が出たら外へ。' });
-  add({ id: 'ff_bonecrawler', fields: ['catacombs'], plan: 'spider', name: '骨蜘蛛', icon: '🦴', hp: 70, dmg: 12, speed: 8.6, size: 0.95, attack: 'pounce', range: 9, cd: 1.9, ai: 'flank', h: 0.8, revive: true, undead: true, sound: 'chitter', pitch: 1.2, unlockK: 1, rarity: 'uncommon', color: '#d8cdb4', eye: '#80ff60', orn: 'bones',
-    desc: '納骨堂の骨が寄り集まった蜘蛛。跳びかかって噛みつき、崩しても数秒後に組み上がって起き上がる。' });
   add({ id: 'ff_gravecaller', fields: ['catacombs'], plan: 'shaman', name: '墓守', icon: '🕯️', hp: 140, dmg: 10, speed: 4.4, size: 1, attack: 'raise', range: 20, cd: 8, ai: 'support', h: 2.0, sound: 'groan', pitch: 0.8, unlockK: 2, rarity: 'rare', color: '#2a2a30', eye: '#a0ff80', orn: 'wisps',
     desc: '地下墓所の墓守の亡霊。祈りの声で床から骸骨を呼び起こす。呼ばれた骸骨は脆いが、祈祷師を倒さない限り湧き続ける。' });
   add({ id: 'ff_archer', fields: ['castle'], plan: 'archer', name: '城の弓兵', icon: '🏹', hp: 70, dmg: 9, speed: 4.8, size: 1, attack: 'volley', range: 34, cd: 2.4, ai: 'ranged', h: 1.85, undead: true, sound: 'groan', pitch: 1.2, unlockK: 1, rarity: 'uncommon',
@@ -1130,8 +1126,6 @@
     desc: '神殿の縁に据えられた白い石像。翼を打って突風を起こし、獲物を吹き飛ばす。足場の縁では特に危ない。' });
   add({ id: 'ff_pikeman', fields: ['battlefield'], plan: 'knight', name: '亡霊の槍兵', icon: '🔱', hp: 160, dmg: 22, speed: 4.6, size: 1.02, attack: 'lancecharge', range: 16, cd: 3.6, ai: 'melee', h: 2.0, frontArmor: 0.35, undead: true, sound: 'groan', pitch: 0.8, unlockK: 0, rarity: 'common', color: '#6a6a62', eye: '#ff6a40',
     desc: '丘で討たれた兵の亡霊。槍を構えて足元に一筋の線を引き、その線の上を一気に駆け抜ける。線の上から横へ外れろ。' });
-  add({ id: 'ff_crow', fields: ['battlefield'], plan: 'bat', name: '大ガラス', icon: '🐦‍⬛', hp: 38, dmg: 7, speed: 11, size: 0.8, attack: 'swoop', range: 2.0, cd: 2.0, ai: 'flyer', flyer: true, h: 0.8, sound: 'screech', pitch: 1.1, unlockK: 0, rarity: 'common', pack: true, color: '#1c1a20', eye: '#ff3a2a',
-    desc: '戦場の屍をついばむ黒い鴉。群れで飛び回り、代わる代わる急降下してくる。一羽は脆い。' });
   add({ id: 'ff_hookwraith', fields: ['shaft'], plan: 'wraith', name: '鎖の亡者', icon: '⛓️', hp: 110, dmg: 12, speed: 5.0, size: 1, attack: 'hook', range: 18, cd: 3.4, ai: 'ranged', hover: true, undead: true, sound: 'wail', pitch: 0.8, unlockK: 0, rarity: 'common', color: '#5a6070', eye: '#ffb050', orn: 'wisps',
     desc: '縦坑の昇降機に繋がれて死んだ坑夫の亡霊。足元に引いた線の上へ鉤のついた鎖を投げ、掛かった獲物を手元まで引き寄せる。縁の近くでは特に危ない。' });
   add({ id: 'ff_rockwarden', fields: ['shaft'], plan: 'golem', name: '岩の番人', icon: '🪨', hp: 260, dmg: 22, speed: 3.2, size: 0.8, attack: 'rockfall', range: 26, cd: 4.0, ai: 'ranged', h: 2.4, shield: 0.3, sound: 'rumble', pitch: 0.9, unlockK: 1, rarity: 'uncommon', color: '#7a7064', eye: '#ffd070',

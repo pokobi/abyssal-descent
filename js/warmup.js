@@ -129,6 +129,8 @@
     if (G.GrenFX) for (const it of G.ITEMS || []) if (it.cat === 'grenade') { try { tmp.add(G.GrenFX.build(it.id)); } catch (e) { /* ignore */ } } // every throwable's materials, so the first throw doesn't stall
     // (the ring round a landed flare: vfx.js flareKit)
     if (G.vfx && G.vfx.flareKit) { try { tmp.add(G.vfx.flareKit()); } catch (e) { /* made with the first flare */ } }
+    // (what the field foes' strikes show: a spear, a lantern, a cage, a ball and chain - fieldfoes_a.js)
+    if (G.FieldFoesA && G.FieldFoesA.warmKit) { try { tmp.add(G.FieldFoesA.warmKit()); } catch (e) { /* made with the first strike */ } }
     return tmp;
   }
 

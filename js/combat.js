@@ -491,7 +491,10 @@
     if (!info.proc && src !== 'dot') G.buffs.emit('onHit', ctx);
     G.enemies.onDamaged(e, info);
     if (e.mut) G.Depth.onHurt(e, info, dealt + shieldDealt);
+    if (e.lobbyDummy && !info.proc && src !== 'dot') e.def.blowT = G.game.time; // (the last blow of your own on any target: lobby.js die)
     if (e.hp <= 0) C.killEnemy(e, info, overkill);
+    // (a target is down till the frame's end; the rest of one shot's pellets still land on it)
+    if (e.lobbyDummy && !e.alive && src === 'bullet' && !info.proc && info.weapon && (G.weapons.stats(info.weapon).pellets || 1) > 1) e.alive = true;
     if (er && er.rx) G.Elem.after(e, er.rx, er.rxWith, info);
     if (src === 'bullet' && info.weapon && info.weapon.def && info.weapon.def.arch === 'nail' && e.alive) { e.st.nails = Math.min(5, (e.st.nails || 0) + 1); e.st.nailT = 8; }
     // ククリ: a crit cuts once more for half
@@ -506,10 +509,13 @@
     const really = e.die(info);
     if (!really) return;
     if (e.ally) return;
-    run.kills++;
-    if (G.Rooms2 && G.Rooms2.mercKill) G.Rooms2.mercKill(e); // XP for the mercenary
-    if (info.head) run.headshots++;
-    G.save.mark('kills', e.def.id); G.save.data.records.totalKills++;
+    const dummy = !!e.lobbyDummy; // (a target of the hall's range: what a kill sets off goes off, nothing is counted or paid - lobby.js)
+    if (!dummy) {
+      run.kills++;
+      if (G.Rooms2 && G.Rooms2.mercKill) G.Rooms2.mercKill(e); // XP for the mercenary
+      if (info.head) run.headshots++;
+      G.save.mark('kills', e.def.id); G.save.data.records.totalKills++;
+    }
     // combo & multikill
     const now = G.game.time;
     run.combo = now - run.lastKillT < 3 ? run.combo + 1 : 1;
@@ -532,7 +538,7 @@
       if (info.head) G.ui.feed('ヘッドショット', 'hs');
       if (e.elite) G.ui.feed(`精鋭撃破 ${e.def.name}`, 'big');
     }
-    C._noCoins = !!e.bossSpawn; // kill hooks (bounties, midas...) pay nothing for boss adds either
+    C._noCoins = !!e.bossSpawn || dummy; // kill hooks (bounties, midas...) pay nothing for boss adds either
     try { G.buffs.emit('onKill', { e, pos: e.centerPos(), head: !!info.head, src: info.src, overkill: overkill || 0, weapon: info.weapon, proc: info.proc }); } finally { C._noCoins = false; }
     if (G.Classes) G.Classes.onKill(e, info); // (the class's own effect: 一点集中)
     if (G.weapons && G.weapons.onKillTrait) G.weapons.onKillTrait(e, info); // (a crowned foe passes its crown on: 王権)
@@ -543,7 +549,7 @@
       if (m.x_heal) C.heal(4.5);
       if (m.x_spread) { let n = 0; for (const o of G.enemies.inRadius(e.pos, 12)) { if (o === e || !o.alive || n >= 3) continue; C.status(o, 'mark', 8); o.st.markMul = e.st.markMul; o.st.markKillReset = true; G.fx.beam(e.centerPos(), o.centerPos(), 0xff4030, 0.04, 0.3); n++; } }
     }
-    G.game.onEnemyKilled(e);
+    if (!dummy) G.game.onEnemyKilled(e);
   };
 
   // ---------------- statuses ----------------

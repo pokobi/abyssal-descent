@@ -246,6 +246,7 @@
       // (down, to get up again: lying there as on the host, the light gathering, the bar filling - enemies.js E.riseShow)
       if (n.gu) { E.riseShow(this, dt, n.gu[0] - (performance.now() - n.guAt) / 1000, n.gu[1], n.gu[2]); this.updateHits(); return; }
       if (this.getUp) E.riseEnd(this);
+      if (this._gw) { const g = this._gw, D = G.Depth; g.t += dt; if (P.dead || g.t >= 1) { if (!P.dead) D.gravSnap(this, P.chestPos()); D.gravEnd(this, g); this._gw = null; } else D.gravFrame(this, g); }
       this.animate(dt);
       this.updateHits();
     }
@@ -425,13 +426,14 @@
       if (!P.mirTip) { P.mirTip = true; D.mirTipShow(); }
       D.mirBack(e && e.alive ? e : striker([m.n, c.x, c.z, 0.5], ''), +m.a, c);
     };
+    K.handlers.gvw = function (m) { const e = reps.get(m.n), D = G.Depth; if (e && e.alive && D && !P.dead) e._gw = D.gravShow(e); }; // (a gravity pull's warning, depth.js; the pull itself comes as pfx)
     K.handlers.kick = function (m) { P.vel.x += m.v[0]; P.vel.y += m.v[1]; P.vel.z += m.v[2]; };
     // what a foe did to you besides the damage: grabs, pulls, slows, being thrown off a grapple
     K.handlers.pfx = function (m) {
       const o = m.o;
       for (const k of ['dragT', 'pullT', 'pullSpd', 'gravFreeAt', 'mirTip', 'joltT', 'joltDmg', 'faBlind', 'faCageT', 'faCageX', 'faCageZ', 'faCageR']) if (k in o) P[k] = o[k];
       if ('invulnT' in o) P.invulnT = Math.max(P.invulnT || 0, o.invulnT || 0);
-      if (o.slow) P.st.slow = Math.max(P.st.slow || 0, o.slow);
+      if (o.slow) { const was = P.st.slow > 0 ? P.st.slowLv || 1 : 1; P.st.slow = Math.max(P.st.slow || 0, o.slow); P.st.slowLv = Math.max(was, Math.min(3, o.slowLv || 1)); }
       if (o.shock) P.st.shock = Math.max(P.st.shock || 0, o.shock);
       if (o.gr) P.grapple.state = 'none';
       if (o.pile) P.pileState = null;

@@ -188,7 +188,7 @@
       if (o.big) {
         // (coins thrown up out of it, more the greater the win)
         const n = [0, 12, 26, 48][o.big], box = document.createElement('div'); box.className = 'cz-burst';
-        for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 16 + Math.random() * 26, c = document.createElement('em'); c.style.cssText = `--x:${(Math.cos(a) * v).toFixed(1)}vmin;--y:${(Math.sin(a) * v).toFixed(1)}vmin;animation-delay:${(Math.random() * 0.12 * o.big).toFixed(2)}s`; box.appendChild(c); }
+        for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 16 + Math.random() * 26, c = document.createElement('em'); c.style.cssText = `--x:${(Math.cos(a) * v).toFixed(1)}vmin;--y:${(Math.sin(a) * v).toFixed(1)}vmin;--s:${(0.35 + Math.random() * 0.4).toFixed(2)}s;animation-delay:${(Math.random() * 0.12 * o.big).toFixed(2)}s`; box.appendChild(c); }
         el.appendChild(box);
       }
       at([750, 1150, 1700, 2600][o.big], end);

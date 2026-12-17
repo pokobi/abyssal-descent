@@ -370,6 +370,22 @@ html.m .fg-lk { min-height: 42px; padding: 4px 12px 4px 8px; }
 .fg-durbig i::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--f) * 100%); background: var(--dc); }
 .fg-all { width: 100%; }
 .fg-coins b { color: #ffd27a; }
+/* a phone held level: the list and the piece side by side, each scrolled by itself, the button that re-rolls always in reach */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* (the layer is drawn at --mz: the screen's own sizes are divided back) */
+  html.m #screens .panel.fg-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); width: min(1120px, calc(94vw / var(--mz, 0.72))); height: calc(var(--vh1, 100vh) / var(--mz, 0.72) - 20px); max-height: none; gap: 6px 14px; padding: 8px 12px 10px; overflow: hidden; }
+  html.m .fg-panel .alch-ph { border-bottom: 0; align-items: center; flex-wrap: nowrap; } html.m .fg-panel .fg-tabs { justify-content: flex-end; } html.m .fg-panel .alch-body { grid-column: 1 / -1; }
+  html.m .fg-panel .alch-ph { padding-bottom: 4px; }
+  html.m .fg-panel .alch-body { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); grid-template-rows: minmax(0, 1fr); gap: 10px; overflow: hidden; }
+  html.m .fg-panel .alch-inv, html.m .fg-panel .fg-work { min-height: 0; max-height: none; overflow-y: auto; }
+  html.m .fg-panel .fg-grid { grid-template-columns: minmax(0, 1fr); }
+  html.m .fg-panel .fg-work { padding: 6px 8px; gap: 5px; justify-content: flex-start; }
+  html.m .fg-panel .fg-work > * { flex: none; }
+  html.m .fg-panel .fg-hd { padding: 3px 6px; } html.m .fg-panel .fg-hic { width: 34px; height: 34px; } html.m .fg-panel .fg-lk { min-height: 38px; }
+  html.m .fg-panel .fg-cand, html.m .fg-panel .fg-slot, html.m .fg-panel .fg-slot.fg-main { min-height: 38px; padding: 4px 10px; }
+  html.m .fg-panel #fg-roll, html.m .fg-panel #fg-fix1 { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 0 0 6px #0b0a08; }
+  html.m .fg-panel #fg-roll:disabled, html.m .fg-panel #fg-fix1:disabled { opacity: 1; filter: brightness(0.5) saturate(0.5); }
+}
 /* the status screen's armour panel */
 .fga { display: flex; flex-direction: column; gap: 3px; }
 .fga-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 46px; gap: 6px; align-items: center; font-size: 13px; padding: 2px 6px; border-left: 2px solid var(--rc, #3a332a); background: rgba(0,0,0,0.22); }

@@ -27,7 +27,7 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
   const bad = js.concat(coop).filter((f) => { try { execFileSync('node', ['--check', path.join(ROOT, 'js', f)], { stdio: 'pipe' }); return false; } catch (e) { return true; } });
   check(!bad.length, 'syntax of every script ' + bad.join(' '));
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const tags = [...html.matchAll(/<script src="js\/coop\/([a-z]+)\.js(?:\?v=[0-9a-f]+)?"><\/script>/g)].map((m) => m[1] + '.js').sort();
+  const tags = [...html.matchAll(/<script src="js\/coop\/([a-z0-9]+)\.js(?:\?v=[0-9a-f]+)?"><\/script>/g)].map((m) => m[1] + '.js').sort();
   const files = coop.map((f) => f.slice(5)).filter((f) => f.endsWith('.js')).sort();
   check(!/peerjs/i.test(html) && JSON.stringify(tags) === JSON.stringify(files), 'index.html loads every script of js/coop/ and no network library ' + JSON.stringify(tags));
   check(/window\.BUILD = '(dev|[0-9a-f]{7,})';/.test(html), "index.html says its build ('dev' in the working tree, the release tool's mark once out)");

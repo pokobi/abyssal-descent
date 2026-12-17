@@ -72,7 +72,7 @@
     S.pickups = (G.combat.pickups || []).filter((p) => p.m && p.kind !== 'loot').map((p) => ({ kind: p.kind, pos: vec(p.m.position), value: p.value }));
     // what is left inside opened chests, the bodies lying about, things on the floor, and what the fallen carried (owed, or in the box: haul.js)
     S.chestCont = chests.map((c) => serCont(c.cont));
-    S.corpses = G.Inv.corpses.filter((c) => c.e && !c.e.removed && c.e.def && G.ENEMY_BY_ID[c.e.def.id]).map((c) => ({ id: c.e.def.id, lv: c.e.level, pos: vec(c.e.pos), yaw: r2(c.e.yaw), sc: r2((c.e.model && c.e.model.scale || 1) / (c.e.elite ? 1.15 : 1)) }));
+    S.corpses = G.Inv.corpses.filter((c) => c.e && !c.e.removed && c.e.def && G.ENEMY_BY_ID[c.e.def.id]).map((c) => ({ id: c.e.def.id, lv: c.e.level, pos: vec(c.e.pos), yaw: r2(c.e.yaw), sc: Math.round(G.enemies.sizeOf(c.e) * (c.e.elite ? 1.15 : 1) * 1000) / 1000 }));
     if (G.Haul) S.haul = G.Haul.save();
     S.ground = G.Inv.ground.map((g) => ({ it: G.Inv.ser(g.it), pos: vec(g.g.position) }));
     if (GM.stage === 'boss') { S.boss = { engaged: !!GM.bossEngaged }; S.exits = (w.exits || []).map((ex) => ({ type: ex.type || null, open: !!ex.open })); return S; }
@@ -90,7 +90,7 @@
       id: e.def.id, lv: e.level, pos: vec(e.pos), yaw: r2(e.yaw), hp: e.hp, maxHp: e.maxHp, shield: e.shield, maxShield: e.maxShield, dmg: e.dmg, speed: e.speed,
       elite: !!e.elite, em: e.eliteMod && e.eliteMod.id, em2: e.eliteMod2 && e.eliteMod2.id, champ: !!e.champion, cursed: !!e.cursed, marked: !!e.marked,
       mut: e.mut ? Object.keys(e.mut) : null, mutRev: !!e.mutRevived, pileRes: e.pileRes || 0, wf: !!e.waveFoe, wn: e.waveNo || 0,
-      noReward: !!e.noReward, revived: !!e.revived, split: !!e.split, sc: r2((e.model && e.model.scale || 1) / (e.elite ? 1.15 : 1)), mimic: e.def.id === 'mimic_gold', gs: !!e.graveSpawn, hunt: G.Hunt ? G.Hunt.save(e) : 0,
+      noReward: !!e.noReward, revived: !!e.revived, split: !!e.split, sc: G.enemies.sizeOf(e), mimic: e.def.id === 'mimic_gold', gs: !!e.graveSpawn, hunt: G.Hunt ? G.Hunt.save(e) : 0,
     }));
     // world changes
     S.dest = w.destructibles.map((d) => (d.alive ? 1 : 0));

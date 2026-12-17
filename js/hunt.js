@@ -131,15 +131,18 @@
   // more, it stuck at every arch and low beam. So what is over its path does not stop it above H.FIT.h, and where its full width makes no
   // headway it draws its shoulders in, to H.FIT.r at the least, and spreads them again once there is room. (Not while it strikes: a
   // charge still ends at the wall.)
-  H.FIT = { h: 1.9, r: 0.6, eye: 2.2 };
+  // (h: less than the 1.9 m itself - on a stair it stands up to a step over the cell's floor the head room was measured from)
+  H.FIT = { h: 1.4, r: 0.6, eye: 2.2 };
   const EPf = G.enemies.Enemy.prototype, po0 = EPf.pushOut, near = [];
   EPf.pushOut = function (dx, dz, y0, y1) {
     if (!this.hunt || this.flyer) return po0.call(this, dx, dz, y0, y1);
-    const R = this.radius, lo = Math.min(R, H.FIT.r), k = this._fit === undefined ? 1 : this._fit, x0 = this.pos.x, z0 = this.pos.z, want = Math.hypot(dx, dz);
+    const R = this.radius, lo = Math.min(R, H.FIT.r), k = G.game.time - (this._rimT || -9) < 0.4 ? 0 : this._fit === undefined ? 1 : this._fit, x0 = this.pos.x, z0 = this.pos.z, want = Math.hypot(dx, dz);
     y1 = Math.min(y1, this.pos.y + H.FIT.h);
     let hit;
     this.radius = lo + (R - lo) * k;
     try { hit = po0.call(this, dx, dz, y0, y1); } finally { this.radius = R; }
+    // (coming down off a rim beside a stair, enemies.js: drawn in at once, or the sides of the stair throw it back up)
+    if (k === 0) this._fit = 0;
     if (hit && want > 1e-4 && !this.attackState && ((this.pos.x - x0) * dx + (this.pos.z - z0) * dz) / want < want * 0.35) this._fit = Math.max(0, k - want * 0.5);
     else if (k < 1) {
       const k2 = Math.min(1, k + 0.002 + want * 0.25), r = (lo + (R - lo) * k2) * 0.8, p = this.pos;
@@ -250,11 +253,13 @@
   const VEIN_V = 'varying vec3 vHuP;\n';
   const VEIN_F = `varying vec3 vHuP; uniform float uHuT; uniform float uHuK;
 float huVein(vec3 p) { vec3 q = p * 5.5; return sin(q.x + 1.7 * sin(q.y * 0.83 + 0.4)) * sin(q.y * 1.13 + 1.9 * sin(q.z * 0.71)) * sin(q.z * 0.97 + 1.3 * sin(q.x * 1.21)); }
+// (how far the nearest line is, in metres: the field over how steeply it runs - as thin on a finger as on a shield, no blots where two cross)
+float huDist(vec3 p) { const float h = 0.006; float n = huVein(p); vec3 g = vec3(huVein(p + vec3(h, 0., 0.)), huVein(p + vec3(0., h, 0.)), huVein(p + vec3(0., 0., h))) - n; return abs(n) / max(length(g) / h, 0.9); }
 `;
   const VEIN_ADD = `
-  { float n = huVein(vHuP); float vein = 1.0 - smoothstep(0.0, 0.085, abs(n)); float wide = 1.0 - smoothstep(0.0, 0.3, abs(n));
-    float beat = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uHuT * 2.6 - vHuP.y * 3.5), 3.0);
-    totalEmissiveRadiance += vec3(1.0, 0.62, 0.16) * (vein * (0.6 + 1.6 * beat) + wide * 0.12 * beat) * uHuK; }
+  { float n = huDist(vHuP); float vein = 1.0 - smoothstep(0.003, 0.011, n); float wide = 1.0 - smoothstep(0.0, 0.05, n);
+    float beat = 0.3 + 0.7 * pow(0.5 + 0.5 * sin(uHuT * 2.6 - vHuP.y * 3.5), 3.0);
+    totalEmissiveRadiance += (vec3(1.0, 0.5, 0.1) * vein * (0.35 + 0.95 * beat) + vec3(1.0, 0.36, 0.05) * wide * 0.1 * beat) * uHuK; }
 `;
   function veins(m, k) {
     const hk = { value: k };

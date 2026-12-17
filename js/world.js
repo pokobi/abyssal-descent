@@ -1968,7 +1968,8 @@
       const ic = i % this.N, cx = ic % this.Wn - this.xo + 0.5, cz = ((ic / this.Wn) | 0) - this.zo + 0.5;
       const q = this._rimQ || (this._rimQ = []); q.length = 0; this.query(cx - 0.01, y - 0.6, cz - 0.01, cx + 0.01, y + 0.1, cz + 0.01, q);
       const n = q.length; q.length = 0; if (n) return null;
-      out.x = cx - x; out.z = cz - z; const l = Math.hypot(out.x, out.z) || 1; out.x /= l; out.z /= l;
+      // (eased as it comes to the centre, or it stepped past it and back, never over the drop)
+      out.x = cx - x; out.z = cz - z; const l = Math.max(0.3, Math.hypot(out.x, out.z)); out.x /= l; out.z /= l;
       return out;
     }
     canStep(a, b) { // a->b walkable (for monsters)

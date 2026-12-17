@@ -123,7 +123,7 @@ const PORT = +process.env.COOP_PORT || 9993;
       if (!(G.world.workshop && G.world.workshop.forge)) return { none: true };
       GM.run.coins = 1e6; const stand = GM.shop.offers.some((x) => x.kind === 'forge'), range = GM.wsRange('forge'), c = G.Forge.rerollCost(it, GM.WS_MUL), c1 = G.Forge.rerollCost(it), coins0 = GM.run.coins;
       GM.useWorkshop('forge'); const open = !!document.querySelector('#screens .fg-panel'), once = !!document.querySelector('#screens .fg-panel.fg-once'), tabs = document.querySelectorAll('#screens .fg-tabs .pw-tab').length;
-      document.querySelector('#screens .fg-slot').click(); document.getElementById('fg-roll').click();
+      document.querySelector('#screens .fg-slot:not(.fg-main)').click(); document.getElementById('fg-roll').click();
       const cands = document.querySelectorAll('#screens .fg-cand:not(.keep)').length, paid = coins0 - GM.run.coins;
       document.querySelector('#screens .fg-cand').click();
       const still = !!document.querySelector('#screens .fg-panel'), again = !!document.getElementById('fg-roll');

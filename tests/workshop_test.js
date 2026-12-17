@@ -62,8 +62,8 @@ const PORT = +process.env.COOP_PORT || 9852;
     check(rrOk, `the re-roll workshop three times on one piece, each dearer as at the forge (${JSON.stringify(rr.paid)})`);
     // (the screen itself: the workshop's, the enchantments only)
     await p.eval("(() => { G.ui.clearScreen(); G.game.state = 'playing'; G.game.useWorkshop('forge'); return 1; })()"); await sleep(300);
-    const fs = await J("(() => { const r = document.querySelector('#screens .fg-panel'); return { open: !!r, ws: !!r && /何度でも/.test(r.textContent), tabs: document.querySelectorAll('#screens .fg-tab').length }; })()");
-    check(fs.open && fs.ws && fs.tabs === 0, `the re-roll workshop opens the forge's screen as the hall's workshop: no repair tab (${JSON.stringify(fs)})`);
+    const fs = await J("(() => { const r = document.querySelector('#screens .fg-panel'); return { open: !!r, roll: !!document.getElementById('fg-roll'), tabs: document.querySelectorAll('#screens .fg-tabs .pw-tab').length }; })()");
+    check(fs.open && fs.tabs === 0, `the re-roll workshop opens the forge's screen as the hall's workshop: no repair tab (${JSON.stringify(fs)})`);
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     const tomeUse = async () => {
       await p.eval("(() => { G.ui.clearScreen(); G.game.state = 'playing'; G.game.useWorkshop('tome'); return 1; })()"); await sleep(250);

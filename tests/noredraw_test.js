@@ -168,7 +168,7 @@ const OUT = process.env.NOREDRAW_OUT || 'E:/dev-work/abyssal-descent/out/noredra
     await run({ name: 'parts bench part up', open: '', press: '[data-up]', pick: '!e.disabled', look: T('.pb-p b'), wait: 0 });
     await run({ name: 'parts bench another weapon', open: '', press: '.pb-w', pick: "!e.classList.contains('sel')", look: T('.pb-w.sel .pb-wn b') });
     await p.eval("for (const d of G.ARMOR.filter((x) => x.rarity === 'rare' && !x.mythic).slice(0, 2)) G.Inv.give(G.player, 'armor', d.id, 1); 1");
-    await run({ name: 'workshop slot', open: "play(); G.game.run.coins = 99999; G.Forge.open('ench'); 1", press: '[data-slot]', look: T('.fg-slot.on') });
+    await run({ name: 'workshop slot', open: "play(); G.game.run.coins = 99999; G.Forge.open('ench'); 1", press: '.fg-slots [data-slot]', look: T('.fg-slot.on') });
     await run({ name: 'workshop re-roll', open: '', press: '#fg-roll', look: "document.querySelectorAll('[data-cand]').length", gone: true });
     await run({ name: 'workshop keep as it was', open: '', press: '[data-cand="-1"]', look: "document.querySelectorAll('[data-cand]').length", gone: true });
     await run({ name: 'workshop repair tab', open: '', press: '.pw-tab', pick: "!e.classList.contains('on')", look: T('.fg-tabs .pw-tab.on') });

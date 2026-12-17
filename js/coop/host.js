@@ -53,15 +53,23 @@
     const tv0 = V(), tv1 = V();
     // run fn as if guest rp were the player. Whatever the foe does to "the player" meanwhile (a grab, a slow, a pull) is not the host's: it is taken back and sent to the guest
     const SW = ['dragT', 'pullT', 'pullSpd', 'liftVy', 'liftLock', 'gravFreeAt', 'invulnT', 'mirTip', 'joltT', 'joltDmg', 'faBlind', 'faCageT', 'faCageX', 'faCageZ', 'faCageR'];   // (joltT / joltDmg: the current a grab leaves in you, fieldfoes.js; faBlind / faCage*: dirt in your eyes, a cage over you, fieldfoes_a.js)
-    const s0 = new Array(SW.length);
+    const s0 = new Array(SW.length), s1 = new Array(SW.length);
+    // (begun from nothing for the guest: one set to what the host has left over from its own - the size of a cage, the speed of a pull -
+    // looked unchanged, and the guest was never sent it)
+    const BARE = ['dragT', 'pullT', 'pullSpd', 'joltT', 'joltDmg', 'faBlind', 'faCageT', 'faCageX', 'faCageZ', 'faCageR'];
     // (the player's skills in force while a foe goes for a guest are the guest's: its thorns, not the host's - core.js says which, ps 128)
     const swTemps = new Map(), THORN = { t: 1 };
     function withTarget(rp, fn) {
       tv0.copy(P.pos); tv1.copy(P.vel);
-      const d0 = P.dead, w = G.world, nd = w.ndist, smk = P.smokeT, inv = P.stats.invis, gr = P.grapple.state, pile = P.pileState, gnd = P.grounded, stS = P.st.slow, stK = P.st.shock, pd = P.pullDir;
-      SW.forEach((k, i) => { s0[i] = P[k]; });
+      const d0 = P.dead, w = G.world, nd = w.ndist, smk = P.smokeT, inv = P.stats.invis, gr = P.grapple.state, pile = P.pileState, gnd = P.grounded, stS = P.st.slow, stL = P.st.slowLv, stK = P.st.shock, pd = P.pullDir;
+      SW.forEach((k, i) => { s0[i] = P[k]; if (BARE.includes(k)) P[k] = undefined; });
+      // (its own rest between two gravity pulls, depth.js: not the host's; and the word on a shut shell is the host's own, K.handlers.mrf tells a guest)
+      P.gravFreeAt = rp._gravFree > GM.time + 15 ? 0 : rp._gravFree || 0; P.pullDir = null; P.mirTip = true;
+      SW.forEach((k, i) => { s1[i] = P[k]; });
       P.pos.copy(rp.to); P.vel.copy(rp.vel); P.dead = false; K.swap = rp; P.smokeT = rp.ps & 16 ? 1 : 0; P.stats.invis = 0; P.grounded = !!rp.gnd;
       if (rp.field && rp.field.length === nd.length) w.ndist = rp.field;
+      // (from nothing: a foe sets the longer of what is there and its own - against the host's own slow, a guest's shorter one was never told of)
+      P.st.slow = 0; P.st.slowLv = 0; P.st.shock = 0;
       const vx = P.vel.x, vy = P.vel.y, vz = P.vel.z, px = P.pos.x, py = P.pos.y, pz = P.pos.z;
       const tp = P.temps;
       swTemps.clear(); if (rp.ps & 128) swTemps.set('thornarmor', THORN); P.temps = swTemps;
@@ -70,17 +78,21 @@
         if (dx * dx + dy * dy + dz * dz > 1) K.send({ t: 'kick', v: [r2(dx), r2(dy), r2(dz)] }, rp.id);
         let o = null;
         const put = (k, v) => { (o || (o = {}))[k] = v; };
-        SW.forEach((k, i) => { if (P[k] !== s0[i]) { put(k, P[k] === undefined ? null : P[k]); P[k] = s0[i]; } });
-        if (P.st.slow !== stS) { put('slow', P.st.slow); P.st.slow = stS; }
-        if (P.st.shock !== stK) { put('shock', P.st.shock); P.st.shock = stK; }
+        SW.forEach((k, i) => { if (k === 'gravFreeAt') rp._gravFree = P[k]; else if (P[k] !== s1[i]) put(k, P[k] === undefined ? null : P[k]); P[k] = s0[i]; });
+        if (P.st.slow > 0) { put('slow', P.st.slow); if (P.st.slowLv > 1) put('slowLv', P.st.slowLv); }
+        if (P.st.shock > 0) put('shock', P.st.shock);
+        P.st.slow = stS; P.st.slowLv = stL; P.st.shock = stK;
         if (P.grapple.state !== gr) { put('gr', 1); P.grapple.state = gr; }
         if (P.pileState !== pile) { put('pile', 1); P.pileState = pile; }
-        if (P.pullDir !== pd) { if (P.pullDir) put('pd', [r2(P.pullDir.x), r2(P.pullDir.y || 0), r2(P.pullDir.z)]); P.pullDir = pd; }
+        if (P.pullDir) put('pd', [r2(P.pullDir.x), r2(P.pullDir.y || 0), r2(P.pullDir.z)]);
+        P.pullDir = pd;
         if (Math.abs(P.pos.x - px) + Math.abs(P.pos.y - py) + Math.abs(P.pos.z - pz) > 0.05) put('dp', [r2(P.pos.x - px), r2(P.pos.y - py), r2(P.pos.z - pz)]);
         if (o) K.send({ t: 'pfx', o }, rp.id);
         K.swap = null; w.ndist = nd; P.pos.copy(tv0); P.vel.copy(tv1); P.dead = d0; P.smokeT = smk; P.stats.invis = inv; P.grounded = gnd; P.temps = tp;
       }
     }
+    // (a gravity pull's warning: on the screen of the one it is for, depth.js)
+    if (G.Depth) { G.Depth.gravWho = () => (K.swap ? K.swap.id : 0); G.Depth.gravTell = (e) => { if (K.swap) K.send({ t: 'gvw', n: e._nid }, K.swap.id); }; }
     // ---------------- foes go for whoever is nearest (a little stickiness so they do not flip between two) ----------------
     // (one in the lift chamber who has never stepped out of it is nobody's to go for: coop/arrival.js, arrival.js)
     const arrSafe = (rp) => !!(K.arrSafe && K.arrSafe(rp)), hostSafe = () => !!(G.Arrival && G.Arrival.mine());
@@ -594,7 +606,9 @@
     };
     // one foe as a newcomer is told of it
     // (17: the skill it uses, foeskill.js; 18: a foe of the shrine of trial, shrine.js; 19: 覇種 1 / 覇者 2 of the elite hunt, hunt.js)
-    const esRow = (e) => [e._nid, e.def.id, e.level, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), e.maxHp, Math.round(e.shield), e.maxShield, e.elite ? 1 : 0, r2(e.model.scale / (e.elite ? 1.15 : 1)), e.def.name, (e.noReward ? 1 : 0) | (e.noLoot ? 2 : 0) | (e.bossSpawn ? 4 : 0) | (e.cursed ? 8 : 0) | (e.champion ? 16 : 0) | (e.marked ? 32 : 0) | (e.graveSpawn ? 64 : 0), e.mut ? e.mutCol || 0xffffff : 0, e.mut ? Object.keys(e.mut).join(',') : '', e.fsk ? e.fsk.id : 0, e.ordeal ? 1 : 0, e.hunt || 0];
+    // (the size: what it was made with over its kind's own, which the guest's copy is made with too - sent with the kind's in it, a guest
+    // saw, and hit, every big kind bigger still and every small one smaller)
+    const esRow = (e) => [e._nid, e.def.id, e.level, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), e.maxHp, Math.round(e.shield), e.maxShield, e.elite ? 1 : 0, E.sizeOf(e), e.def.name, (e.noReward ? 1 : 0) | (e.noLoot ? 2 : 0) | (e.bossSpawn ? 4 : 0) | (e.cursed ? 8 : 0) | (e.champion ? 16 : 0) | (e.marked ? 32 : 0) | (e.graveSpawn ? 64 : 0), e.mut ? e.mutCol || 0xffffff : 0, e.mut ? Object.keys(e.mut).join(',') : '', e.fsk ? e.fsk.id : 0, e.ordeal ? 1 : 0, e.hunt || 0];
     // ---------------- someone joins a run under way (or comes back after losing the connection, with what they carried when last seen) ----------------
     // (kept under the page's own id (core.js K.pid), not the name: two players may well share a name, the default プレイヤー first of all,
     // and each one's things are their own. A page that said no id is kept under its name)

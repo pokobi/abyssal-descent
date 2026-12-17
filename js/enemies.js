@@ -987,6 +987,10 @@
     return m;
   };
 
+  // the size a foe was made with over its kind's own and an elite's: what to give spawn's scale for another of the same size (a save, a
+  // co-op guest's copy). With the kind's own left in it, every big kind came back bigger still and every small one smaller
+  E.sizeOf = (e) => Math.round((e.model && e.model.scale || 1) / ((e.def.size || 1) * (e.elite ? 1.15 : 1)) * 1000) / 1000;
+
   // ---------------- enemy entity ----------------
   const TINT = new THREE.Color(), FLASH = new THREE.Color(), AURA_C = new THREE.Color(), MUTC = new THREE.Color();
   // the mark a marked foe bears: two strokes of red paint crossed, ragged, run a little (one material for all, kept)
@@ -1752,7 +1756,16 @@
         hq.length = 0;
         if (ny + this.height > cl - 0.02) { ny = cl - this.height - 0.02; this.vel.y = 0; }
       }
-      const a = w.query(this.pos.x - this.radius * 0.5, ny - 0.05, this.pos.z - this.radius * 0.5, this.pos.x + this.radius * 0.5, this.pos.y + 0.85, this.pos.z + this.radius * 0.5);
+      // (what it stands on is looked for half its width about it - but while it makes its way off a rim, down into the cell the route is in
+      // (rimDir), no wider than that cell: over a body wider than two metres the floor beside held it up in the middle of it for good, at
+      // the sides of stairs above all, turning to and fro. The elite hunt's great foes never wider than a cell: on a stair they stood a metre over
+      // the step under their middle, which read as a rim again, up and down for good; where the steps are a wall to their breadth they draw
+      // it in, hunt.js)
+      // (kept narrow all the way down, until it lands lower: back to its breadth in the middle of the fall, it was lifted up again)
+      if (this.grounded && this._rimY !== undefined && this.pos.y < this._rimY - 0.3) this._rimY = undefined;
+      const offRim = G.game.time - (this._rimT || -9) < 0.1; if (offRim) this._rimY = this.pos.y;
+      const ft = Math.min(this.radius * 0.5, offRim || G.game.time - (this._rimT || -9) < 0.7 && this._rimY !== undefined ? 0.1 : this.hunt ? 0.45 : 9);
+      const a = w.query(this.pos.x - ft, ny - 0.05, this.pos.z - ft, this.pos.x + ft, this.pos.y + 0.85, this.pos.z + ft);
       let top = -Infinity; for (const c of a) if (c.y1 <= this.pos.y + 0.86 && c.y1 > top) top = c.y1;
       if (top > -Infinity && ny <= top) { this.pos.y = U.damp(this.pos.y, top, 18, dt); if (top - this.pos.y < 0.02) this.pos.y = top; if (this.vel.y < 0) this.vel.y = 0; this.grounded = true; }
       else { this.pos.y = ny; this.grounded = false; }
@@ -1979,7 +1992,7 @@
         const h = new THREE.Mesh(o.geometry, om); h.userData.tgtHull = true; h.raycast = () => {};
         h.scale.setScalar(1.12); h.castShadow = false; h.renderOrder = -1; o.add(h);
       }
-      const top = this.height * (this.model.scale || 1) + 0.6;
+      const top = this.height + 0.6;
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.45, 40, 10, 1, true), beamMat(col));
       beam.position.y = top + 20; beam.renderOrder = 6; beam.raycast = () => {}; this.model.group.add(beam);
       this.tgtFx = { om, beam, col };

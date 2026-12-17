@@ -303,7 +303,7 @@
     bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
     // the guard: the stance your own body takes in third person (avatar.js), laid over the pose
-    if (rp.mm || J.gk) G.avatar.guardLayer(J, B.gH, { on: !!(rp.mm && rp.gd), kind: rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : 'fist', sp: amp, pitch }, dt);
+    if (rp.mm || J.gk) G.avatar.guardLayer(J, B.gH, { on: !!(rp.mm && rp.gd), kind: rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : 'fist', sp: amp, pitch, low: rp.cr, slide: rp.cr && !air && sp > 6.5, air }, dt);
   };
   // a change of weapon (holdModel): the right arm dropped to the hip with what it held and swung up again with the next, the left off
   // the gun meanwhile, a turn of the chest with it, over SWAP s. Laid over the pose as it is drawn and taken off again before the next

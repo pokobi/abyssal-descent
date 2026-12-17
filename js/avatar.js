@@ -2626,7 +2626,7 @@
     // the guard over it all (not in a duel, which has its own, nor in the pile driver)
     if (!duel && !P.pileState && !((P.pileLandT || 0) > 0)) {
       const gd = G.weapons.gd || {};
-      const gk = AV.guardLayer(J, mel ? J.gH : null, { on: !!AV.guardOn && mel, kind: AV.guardKind(mdef), kick: gd.kick, pk: gd.pk, brk: gd.brk, sp: Math.min(1, (P.speedH || 0) / 4), pitch: P.pitch }, dt);
+      const gk = AV.guardLayer(J, mel ? J.gH : null, { on: !!AV.guardOn && mel, kind: AV.guardKind(mdef), kick: gd.kick, pk: gd.pk, brk: gd.brk, sp: Math.min(1, (P.speedH || 0) / 4), pitch: P.pitch, low: P.crouching, slide: P.sliding, air: !P.grounded && !(P.coyote > 0) }, dt);
       guardArc(P, G.weapons.guarding && G.weapons.guarding() ? gk : 0, gd.flash || 0);
     } else guardArc(P, 0, 0);
   };
@@ -2706,18 +2706,23 @@
   AV.SKEL = { chest: [0, 0.12, 0], cs: 1, sh: [[-0.25, 0.48, 0], [0.25, 0.48, 0]], L1: 0.3, L2: 0.3, hip: [[-0.1, -0.06, 0], [0.1, -0.06, 0]], T1: 0.43, T2: 0.43, hold: [0, -0.02, 0.06] };
   AV.skel = (J) => ({ chest: J.chest.position.toArray(), cs: J.chest.scale.x || 1, sh: J.arms.map((a) => a.sh.position.toArray()), L1: Math.abs(J.arms[0].el.position.y), L2: Math.abs(J.arms[0].hand.position.y), hip: J.legs.map((l) => l.hip.position.toArray()), T1: Math.abs(J.legs[0].kn.position.y), T2: 0.43, hold: J.hold ? J.hold.position.toArray() : AV.SKEL.hold });
   // A stance worked out. o: { kind, kick (a blocked blow, 1 falling to 0), pk (a parry, 0.2 s falling to 0), brk (the guard broken, 1
-  // falling to 0), walk (the steps' phase), sp (0..1 of a walk), pitch }; K: AV.skel; H: what is held (AV.holdMelee: the grip and the
+  // falling to 0), walk (the steps' phase), sp (0..1 of a walk), pitch, low (0..1: crouched, down on the back knee - up off it as it
+  // walks), slide (0..1: feet first along the ground, leaning back), air (0..1: off the ground, the legs drawn up) }; K: AV.skel; H: what is held (AV.holdMelee: the grip and the
   // weapon's axes in its own space). Each joint's turn in its parent's space (q; the elbows' and knees' bends, x), the pelvis' height, the
   // weapon's turn (w) and the shield's (s) in the figure's space, the grip, and how far each hand and foot stays short (err)
   AV.stance = function (o, K, H) {
     const S = AV.GSTANCE[o.kind] || AV.GSTANCE.one, kick = o.kick || 0, brk = o.brk || 0, par = U.clamp((o.pk || 0) / 0.2, 0, 1);
     const two = !!S.o, b2 = two ? 0.5 * brk : brk; // (both hands on the weapon: it is knocked up and back with them still on it)
-    const y = S.y - 0.04 * brk, bx = S.b - 0.1 * kick - 0.22 * b2, cx = S.c - 0.06 * kick - 0.2 * b2, ty = S.t * (1 - 0.5 * b2);
+    const sl = U.clamp(o.slide || 0, 0, 1), air = U.clamp(o.air || 0, 0, 1) * (1 - sl), low = U.clamp(o.low || 0, 0, 1) * (1 - sl), cw = low * (o.sp || 0);
+    const mixY = (a, b, k) => a + (b - a) * k, y0 = mixY(mixY(S.y, 0.5 + 0.08 * (o.sp || 0), low), 0.3, sl), dY = y0 - S.y;
+    const y = y0 - 0.04 * brk, bx = S.b + 0.1 * low - 0.5 * sl - 0.1 * kick - 0.22 * b2, cx = S.c + 0.08 * low + 0.12 * sl - 0.06 * kick - 0.2 * b2, ty = S.t * (1 - 0.5 * b2);
     const qb = QM.eul(bx, 0, 0), qc = QM.eul(cx, ty, 0), P0 = [0, y, 0], qbc = QM.mul(qb, qc), qbcI = QM.inv(qbc);
     const toC = (p) => QM.sc(QM.sub(QM.rot(QM.inv(qc), QM.rot(QM.inv(qb), QM.sub(p, P0))), K.chest), 1 / K.cs);
     const C2F = (p) => QM.add(P0, QM.rot(qb, QM.add(K.chest, QM.rot(qc, QM.sc(p, K.cs)))));
     // (a parry throws the hands out a little; a blocked blow pushes them in; a broken guard lets them fall, out and low)
-    const at = (p) => { const q = [p[0], p[1] + 0.04 * par - 0.02 * kick, p[2] + 0.12 * par - 0.08 * kick]; return brk > 0 ? (two ? [q[0], q[1] + 0.04 * brk, q[2] - 0.1 * brk] : [q[0] * (1 + 0.6 * brk), q[1] - 0.32 * brk, q[2] - 0.14 * brk]) : q; };
+    // (low down the hands come down with the body; a tower shield only as far as its foot clears the ground)
+    const dH = S === AV.GSTANCE.tower ? Math.max(dY, -0.3) : dY, zH = 0.1 * low - 0.14 * sl;
+    const at = (p) => { const q = [p[0], p[1] + dH + 0.04 * par - 0.02 * kick, p[2] + zH + 0.12 * par - 0.08 * kick]; return brk > 0 ? (two ? [q[0], q[1] + 0.04 * brk, q[2] - 0.1 * brk] : [q[0] * (1 + 0.6 * brk), q[1] - 0.32 * (1 - 0.5 * low) * brk, q[2] - 0.14 * brk]) : q; };
     let d = S.d ? QM.nrm(S.d) : null;
     if (d && brk > 0) d = two ? QM.nrm(QM.add(d, [0, 0.6 * brk, 0])) : QM.nrm(QM.add(QM.sc(d, 1 - brk), QM.sc([0.35, -0.55, 0.6], brk)));
     if (d && par > 0) d = QM.nrm(QM.add(d, [0, 0, 0.6 * par]));
@@ -2742,6 +2747,11 @@
     // the feet: the front one (on the shield's side) ahead, the back one behind; a walk shuffles them, a broken guard steps back
     const qbI = QM.inv(qb), toB = (p) => QM.rot(qbI, QM.sub(p, P0)), ph = o.walk || 0, sp = o.sp || 0, sn = Math.sin(ph);
     const feet = [[-0.13, 0.02 + 0.06 * sp * Math.max(0, sn), 0.26 + 0.08 * sp * sn], [0.15, 0.02 + 0.06 * sp * Math.max(0, -sn), -0.24 - 0.08 * sp * sn - 0.14 * brk]];
+    // (crouched: the front foot flat, the back one up on its toes; sliding: the front leg out ahead, the other folded under; in the air both drawn up)
+    const ft = (f, k, x, yy, z) => { f[0] += (x - f[0]) * k; f[1] += (yy - f[1]) * k; f[2] += (z - f[2]) * k; };
+    ft(feet[0], low, -0.13, feet[0][1], 0.3 + 0.1 * cw * sn); ft(feet[1], low, 0.15, 0.09 + 0.05 * cw * Math.max(0, -sn), -0.3 - 0.1 * cw * sn);
+    ft(feet[0], air, -0.12, Math.max(0.05, y - 0.62), 0.2); ft(feet[1], air, 0.14, Math.max(0.05, y - 0.66), -0.26);
+    ft(feet[0], sl, -0.12, 0.07, 0.74); ft(feet[1], sl, 0.2, 0.06, 0.28);
     for (let i = 0; i < 2; i++) { const L = reach2(K.hip[i], toB(feet[i]), K.T1, K.T2, QM.rot(qbI, [(i ? 0.2 : -0.2), 0, 1]), 1); T.q['hip' + i] = L.q; T.x['kn' + i] = L.x; T.err['leg' + i] = L.err; }
     // the head looks where you look, the body's lean and turn taken out of it
     T.q.head = QM.eul(-0.5 * (o.pitch || 0) - 0.8 * (bx + cx) + 0.3 * brk, -0.85 * ty, 0);
@@ -2782,7 +2792,12 @@
     if (J.gk <= 0) { if (was > 0 && H) { H.w.quaternion.copy(H.wq0); H.w.position.set(0, 0, 0); if (H.sg && H.sq0) { H.sg.quaternion.copy(H.sq0); H.sg.position.copy(H.sp0); } } return 0; }
     const k = J.gk * J.gk * (3 - 2 * J.gk);
     J.gWalk = (J.gWalk || 0) + dt * (3 + (o.sp || 0) * 7);
-    const T = AV.stance(Object.assign({}, o, { kind: o.kind || (H && H.kind) || 'fist', walk: J.gWalk }), AV.skel(J), H);
+    // crouched / sliding / off the ground, each eased into; a landing after a fall gives at the knees (deeper the longer it was)
+    const first = was <= 0, ease = (key, v, l) => (J[key] = first ? v : U.damp(J[key] || 0, v, l, dt));
+    if (o.air) J.gAirT = (first ? 0 : J.gAirT || 0) + dt; else { if (J.gAirT > 0.35 && !first) J.gLand = Math.min(1, J.gAirT); J.gAirT = 0; }
+    J.gLand = first ? 0 : Math.max(0, (J.gLand || 0) - dt * 3);
+    const low = Math.max(ease('gLow', o.low ? 1 : 0, 14), 0.7 * J.gLand), slide = ease('gSlide', o.slide ? 1 : 0, 14), air = ease('gAir', o.air ? 1 : 0, 10);
+    const T = AV.stance(Object.assign({}, o, { kind: o.kind || (H && H.kind) || 'fist', walk: J.gWalk, low, slide, air }), AV.skel(J), H);
     const Q = AV._Q || (AV._Q = new THREE.Quaternion());
     const put = (obj, q) => { Q.set(q[0], q[1], q[2], q[3]); obj.quaternion.slerp(Q, k); };
     put(J.body, T.q.body); put(J.chest, T.q.chest); put(J.head, T.q.head);

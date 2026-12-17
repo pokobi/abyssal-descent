@@ -6,7 +6,7 @@
 //   石柱の海 闇泳ぎのエイ (glides over a marked lane and strikes down whoever is under it, a jumper into the dark / its tail)
 //   古城 呪われた騎士 (shield up, it shoves you down a lane: crushed against a wall, or over the parapet / a turning cut when flanked)
 //   水没回廊 大ヒル (swims under the water to you, then leaps out of a ring / spits slime up at you on a walkway)
-//   大回廊 鍵番 (ball and chain thrown at a ring, then dragged back down a lane / a low shackle swung round it)
+//   大回廊 鍵番 (three keys thrown round you and chained together, then hauled in to the middle / a long key thrust out and turned)
 //   大回廊 火夫 (a ladle of molten rock lobbed at you, three of them by the lava trench / hot cinders swept before it)
 (function () {
   const E = G.enemies, U = G.U, V = U.V;
@@ -28,8 +28,8 @@
     desc: '鉱石を食べて殻を鉱石で固めた大きな甲虫。体を丸めて転がり、坑道の壁で跳ね返って向きを変える。近くでは殻の結晶を振り落とす。' });
   add({ id: 'ff_voidray', fields: ['pillars'], plan: 'bat', name: '闇泳ぎのエイ', icon: '🦇', hp: 130, dmg: 10, speed: 7.5, size: 1.75, attack: 'shadowpass', skills: ['sting', 'shadowpass'], range: 18, cd: 3.2, ai: 'ranged', flyer: true, h: 1.0, sound: 'screech', pitch: 0.5, unlockK: 4, rarity: 'uncommon', color: '#2a2040', eye: '#e0a0ff',
     desc: '柱の間の闇を泳ぐ大きなエイ。印した筋の上を滑空し、下にいる獲物を打ち据える。跳んでいる獲物は闇へ叩き落とされる。近くでは尾の針で刺す。' });
-  add({ id: 'ff_turnkey', fields: ['halls'], plan: 'villager', name: '鍵番', icon: '🔗', hp: 150, dmg: 17, speed: 4.6, size: 1.1, attack: 'flail', skills: ['shackle', 'flail'], range: 8, cd: 2.8, ai: 'melee', h: 1.85, undead: true, sound: 'groan', pitch: 0.65, unlockK: 2, rarity: 'common', color: '#4a4440', eye: '#ffb050',
-    desc: '大回廊の牢を見回り続ける亡者。鎖つきの鉄球を投げ落とし、床を引きずって手元へ戻す。近くでは足枷を低く振り回す。' });
+  add({ id: 'ff_turnkey', fields: ['halls'], plan: 'villager', name: '鍵番', icon: '🗝️', hp: 150, dmg: 17, speed: 4.6, size: 1.1, attack: 'lock', skills: ['keythrust', 'lock'], range: 10, cd: 2.8, ai: 'melee', h: 1.85, undead: true, sound: 'groan', pitch: 0.65, unlockK: 2, rarity: 'common', color: '#4a4440', eye: '#ffb050',
+    desc: '大回廊の扉を預かる亡者。三本の鍵を床に突き立て、張った鎖で囲んでから中央へ引き絞る。近くでは長い鍵で突き、ひねって弾く。' });
   add({ id: 'ff_stoker', fields: ['halls'], plan: 'smith', name: '火夫', icon: '🫕', hp: 125, dmg: 14, speed: 4.4, size: 1, attack: 'ladle', skills: ['cinders', 'ladle'], range: 22, cd: 3.6, ai: 'ranged', h: 1.8, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'groan', pitch: 0.9, unlockK: 2, rarity: 'uncommon', color: '#3a3230', eye: '#ff8a30',
     desc: '谷底の溶岩を汲み続ける亡者。柄杓で溶岩を投げつけ、落ちた所はしばらく燃える。溶岩の谷の近くでは三杯まとめて撒く。近くでは焼けた灰を掻き出す。' });
   G.ENEMY_BY_ID = Object.fromEntries(ENEMIES.map((e) => [e.id, e]));
@@ -372,56 +372,70 @@
   };
 
   // ---------------------------------------------------------------- 鍵番
-  // The ball swung up (the wind-up: a ring where it will fall), then thrown down on it; then the chain is hauled in - a lane from the ball
-  // back to it marked, and the ball dragged down it: what it meets is struck and pulled along toward the jailer
-  K.flail = {
-    melee: true,
-    can: (e, tgt, toT, d) => (d > 2.8 && d < 9 && Math.abs(toT.y) < 2 ? 0.95 : null),
+  // Three great keys thrown to stand in the floor round you (the wind-up: the three sides marked), the chains between them snapped taut:
+  // a side strikes the shins of whoever is on it (jump it), then the lock is turned - all three hauled in to the middle of it (a ring)
+  const LOCK = { R: 3.0, fly: 0.45, slack: 0.45, hold: 0.75, shut: 0.15, side: 0.4, jump: 0.5, mid: 1.7 };
+  K.lock = {
+    can(e, tgt, toT, d) {
+      if (d < 4 || d > 11 || Math.abs(toT.y) > 2 || !e.hasLOS) return null;
+      const c = onFloor(tgt.pos); if (Math.abs(c.y - tgt.pos.y) > 2) return null;
+      // (a key to the foe's side and one to each other corner; nearer in where there is a wall; nowhere to stand one: not now)
+      const a0 = Math.atan2(-toT.x, -toT.z), pts = [];
+      for (let i = 0; i < 3; i++) {
+        const a = a0 + i * Math.PI * 2 / 3, dir = V(Math.sin(a), 0, Math.cos(a)), w = wallAlong(c, dir, LOCK.R + 0.4), r = Math.min(LOCK.R, w ? w.t - 0.4 : LOCK.R);
+        if (r < 1.9) return null;
+        const q = V(c.x + dir.x * r, c.y, c.z + dir.z * r), fy = floorAt(q.x, c.y + 0.5, q.z); if (fy == null || Math.abs(fy - c.y) > 0.6) return null;
+        q.y = fy; pts.push(q);
+      }
+      e._lock = { c, pts }; return 0.95;
+    },
     update(e, A, dt, tgt, toT, d, inWind) {
-      const R = 1.9, LANE = 0.45, DRAG = 0.35;
       if (!A.c) {
-        const k = Math.min(1, 8 / Math.max(d, 0.01)); A.c = onFloor(V(e.pos.x + toT.x * k, tgt.pos.y, e.pos.z + toT.z * k));
-        G.fx.telegraph(A.c, R, A.wind, 0xe0a040); G.sfx.chain(0.5, 0.4);
+        A.c = e._lock.c; A.p = e._lock.pts;
+        for (let i = 0; i < 3; i++) G.fx.teleLine(A.p[i], A.p[(i + 1) % 3], LOCK.side * 2, A.wind + LOCK.fly + LOCK.slack, 0xe0a040);
+        G.sfx.chain(0.5, 0.4);
       }
-      if (inWind) { e.yaw = Math.atan2(A.c.x - e.pos.x, A.c.z - e.pos.z); e.wind = A.t / A.wind; return STAND; }
-      const t = A.t - A.wind;
-      if (!A.slam) {
-        A.slam = true; e.atk = 1;
-        G.vfx.nova(A.c.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0x9a8a70 }); G.fx.dust(A.c, V(0, 1, 0), 0x7a6e60, 10);
-        G.sfx.impact(A.c, 'metal'); Pl().addShake(Math.max(0, 0.35 - Pl().pos.distanceTo(A.c) * 0.03));
-        if (inRing(tgt, A.c, R)) { A.hit = true; hitP(e, tgt, e.dmg, 'aoe'); }
-        A.home = onFloor(e.pos); G.fx.teleLine(A.c, A.home, 1.3, LANE, 0xe0a040);
+      if (inWind) { e.yaw = Math.atan2(A.c.x - e.pos.x, A.c.z - e.pos.z); return STAND; }
+      const s = A.t - A.wind, taut = LOCK.fly + LOCK.slack, shut = taut + LOCK.hold + LOCK.shut;
+      if (!A.thrown) {
+        A.thrown = true; e.atk = 1; G.sfx.whoosh(0.35, 0.7);
+        const f = e.centerPos().add(V(0, 0.3, 0)); G.FieldFoesA.show('ky', f.toArray(), A.p.map((q) => q.toArray()), A.c.toArray(), LOCK.fly, LOCK.slack, LOCK.hold, LOCK.shut);
       }
-      if (t >= LANE && t < LANE + DRAG) {
-        e.atk = 0.5;
-        const u = (t - LANE) / DRAG, tip = A.c.clone().lerp(A.home, u);
-        if (!A.dragHit && segDistH(tgt.pos, A.c, tip) < 0.9 && Math.abs(tgt.pos.y - A.c.y) < 1.5) {
-          A.dragHit = true; hitP(e, tgt, e.dmg * 0.5, 'melee');
-          const dx = A.home.x - tgt.pos.x, dz = A.home.z - tgt.pos.z, l = Math.hypot(dx, dz) || 1; knock(tgt, dx / l, dz / l, 8, 2.5);
+      if (s >= taut && !A.ringed) { A.ringed = true; e.atk = 0.5; G.fx.telegraph(A.c, LOCK.mid, LOCK.hold + LOCK.shut, 0xe0a040); }
+      if (s >= taut && s < shut - LOCK.shut && !A.trip) {
+        const f = floorAt(tgt.pos.x, tgt.pos.y, tgt.pos.z), up = f == null ? 9 : tgt.pos.y - f;
+        if (up < LOCK.jump && Math.abs(tgt.pos.y - A.c.y) < 1.2 && [0, 1, 2].some((i) => segDistH(tgt.pos, A.p[i], A.p[(i + 1) % 3]) < LOCK.side)) {
+          A.trip = true; hitP(e, tgt, e.dmg * 0.6, 'melee'); slowP(tgt, 1.2); G.sfx.impact(tgt.pos, 'metal');
         }
-        if (Math.random() < dt * 30) G.fx.sparks(tip.setY(tip.y + 0.15), V(0, 1, 0), 1, 0xffd090, 2);
-        if (!A.chainS) { A.chainS = true; G.sfx.chain(0.4, 0.5); }
       }
-      if (t > LANE + DRAG + 0.2) endA(e);
+      if (s >= shut && !A.done) { A.done = true; e.atk = 1; if (inRing(tgt, A.c, LOCK.mid)) hitP(e, tgt, e.dmg * 0.8, 'aoe'); }
+      if (s > shut + 0.3) endA(e);
       return STAND;
     },
   };
-  // close: a shackle on a short chain swung low round it (a ring marked about it); it takes the legs of whoever stands in it (jump it)
-  K.shackle = {
+  // close: the long key run straight out (a lane), then turned as in a lock (a ring at its end)
+  K.keythrust = {
     melee: true,
-    can: (e, tgt, toT, d) => (d <= 2.8 && Math.abs(toT.y) < 1.6 ? 0.7 : null),
+    can: (e, tgt, toT, d) => (d <= 3.2 && Math.abs(toT.y) < 1.6 ? 0.7 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
-      const R = 2.9;
-      if (!A.c) { A.c = onFloor(e.pos); G.fx.telegraph(A.c, R, A.wind, 0xe0a040); G.sfx.chain(0.4, 0.35); }
-      if (inWind) return STAND;
-      const t = A.t - A.wind;
-      if (!A.done) {
-        A.done = true; e.atk = 1; G.sfx.whoosh(0.35, 0.7);
-        G.vfx.nova(A.c.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0x8a8070 });
-        // (low: over the floor by less than 0.6 m - a jump clears it)
-        if (inRing(tgt, A.c, R, 0.6, 1.2)) { hitP(e, tgt, e.dmg * 0.6, 'melee'); slowP(tgt, 3); G.sfx.impact(tgt.pos, 'metal'); }
+      const L = 3.6, TURN = 0.45, R = 1.4;
+      if (!A.a) {
+        A.dir = V(toT.x, 0, toT.z).normalize(); A.a = onFloor(e.pos); const w = wallAlong(A.a, A.dir, L), l = w ? Math.max(1, w.t - 0.1) : L;
+        A.b = A.a.clone().addScaledVector(A.dir, l); G.fx.teleLine(A.a, A.b, 0.9, A.wind, 0xe0a040); G.sfx.chain(0.35, 0.35);
       }
-      if (t > 0.4) endA(e);
+      e.yaw = Math.atan2(A.dir.x, A.dir.z);
+      if (inWind) return STAND;
+      const s = A.t - A.wind;
+      if (!A.done) {
+        A.done = true; e.atk = 1; G.sfx.whoosh(0.35, 0.9);
+        if (segDistH(tgt.pos, A.a, A.b) < 0.45 + 0.35 && Math.abs(tgt.pos.y - A.a.y) < 1.8) hitP(e, tgt, e.dmg * 0.4, 'melee');
+        A.c = onFloor(A.a.clone().lerp(A.b, 0.8)); G.fx.telegraph(A.c, R, TURN, 0xe0a040);
+      }
+      if (s >= TURN && !A.turned) {
+        A.turned = true; G.sfx.chain(0.6, 0.9); G.FieldFoesA.show('sw', A.c.toArray(), R);
+        if (inRing(tgt, A.c, R)) { hitP(e, tgt, e.dmg * 0.4, 'melee'); knock(tgt, A.dir.x, A.dir.z, 6, 3); }
+      }
+      if (s > TURN + 0.3) endA(e);
       return STAND;
     },
   };

@@ -155,6 +155,59 @@
   };
 
   // ---------------- casino ----------------
+  // What was drawn, played out over the counter's dialog: the coin thrown (coin), the three reels (slot), the ticket pulled and turned
+  // (lot). The draw is made and the coins are settled before it begins (a page closed midway loses nothing); this only shows it. A press
+  // or a key goes straight to the outcome, another closes it. o: { kind, win (true / false), faces (slot: three), face (coin, lot),
+  // big (0 nothing, 1 a win, 2 a great one, 3 the jackpot), text, sub, col }; done: when it is gone
+  const SYMS = ['🍒', '💎', '💀', '👑', '🔔'];
+  R2.play = function (o, done) {
+    const old = document.getElementById('cz'); if (old && old._end) old._end();
+    const area = GM.area, el = document.createElement('div'), T = [], put = G.ui.put; el.id = 'cz'; el.className = 'cz-' + o.kind;
+    const at = (ms, fn) => T.push(setTimeout(fn, ms));
+    let html = '', len = 0;
+    if (o.kind === 'slot') {
+      // (two alike already: the last reel takes its time)
+      const tease = o.faces[0] === o.faces[1], stop = [700, 1100, tease ? 2300 : 1500];
+      html = '<div class="cz-reels">' + o.faces.map((f, i) => {
+        const n = 14 + i * 6 + (i === 2 && tease ? 12 : 0), strip = [f]; for (let k = 1; k < n; k++) strip.push(SYMS[(k * 3 + i * 2 + (k >> 2)) % SYMS.length]);
+        return `<div class="cz-reel${i === 2 && tease ? ' slow' : ''}"><div class="cz-strip" style="--n:${n - 1};animation-duration:${stop[i]}ms">${strip.map((x) => `<em>${x}</em>`).join('')}</div></div>`;
+      }).join('') + '<u></u></div>';
+      stop.forEach((t, i) => at(t, () => { const r = el.querySelectorAll('.cz-reel')[i]; if (r) r.classList.add('stop'); G.sfx.ui('click'); }));
+      len = stop[2] + 60;
+    } else if (o.kind === 'coin') {
+      html = `<div class="cz-toss"><div class="cz-coin" style="--turn:${o.win ? 1800 : 1980}deg"><b>👑</b><b>💀</b></div></div>`; len = 1350;
+    } else {
+      html = `<div class="cz-tick" style="--tc:${o.col}"><div class="cz-back">?</div><div class="cz-front">${o.face}</div></div>`; len = 1250;
+    }
+    put(el, `<div class="cz-in"><div class="cz-stage">${html}</div><div class="cz-res${o.big ? ' win w' + o.big : ''}"${o.col ? ` style="color:${o.col}"` : ''}><b>${o.text}</b>${o.sub ? `<span>${o.sub}</span>` : ''}</div></div>`);
+    let shown = false, over = false;
+    const show = () => {
+      if (shown) return; shown = true; T.forEach(clearTimeout); T.length = 0;
+      el.classList.add('out'); if (o.big) el.classList.add('hit');
+      if (o.big >= 2) { G.sfx.ui('rare'); if (o.big === 3 && G.sfx.bell) G.sfx.bell(); } else if (!o.big) G.sfx.ui('deny');
+      if (o.big) {
+        // (coins thrown up out of it, more the greater the win)
+        const n = [0, 12, 26, 48][o.big], box = document.createElement('div'); box.className = 'cz-burst';
+        for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 16 + Math.random() * 26, c = document.createElement('em'); c.style.cssText = `--x:${(Math.cos(a) * v).toFixed(1)}vmin;--y:${(Math.sin(a) * v).toFixed(1)}vmin;animation-delay:${(Math.random() * 0.12 * o.big).toFixed(2)}s`; box.appendChild(c); }
+        el.appendChild(box);
+      }
+      at([750, 1150, 1700, 2600][o.big], end);
+    };
+    const end = () => {
+      if (over) return; over = true; T.forEach(clearTimeout); window.removeEventListener('keydown', key, true); el.remove();
+      if (GM.run && GM.area === area) done();
+    };
+    const press = () => { if (shown) end(); else show(); };
+    const key = (e) => { if (/^F\d+$/.test(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) press(); };
+    el._end = end; el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); press(); });
+    window.addEventListener('keydown', key, true);
+    document.body.appendChild(el); at(len, show);
+  };
+  // the coins of a win at once, what tells of them once it has been shown
+  const settle = (v, earned) => { GM.run.coins += Math.round(v); GM.run.coinsTotal += Math.round(earned); };
+  const told = (v, label) => { G.ui.coinPop(Math.round(v), label); G.sfx.coins(5); };
+  // (back at the counter, unless you were taken from it meanwhile: killed, or the dialog closed)
+  const played = (o, then, stay) => ({ sub: (back) => R2.play(o, () => { if (then) then(); if (GM.state !== 'modal' || P.dead) return; if (stay === false) GM.resume(); else back(); }) });
   R2.setup_casino = function (c) {
     // (the draws left are kept with the run - GM.run.lots, saved at the area's entry and midway: a page loaded again does not refill them)
     let lotsLeft = 2;
@@ -166,27 +219,27 @@
         syncLots();
         const bet = Math.max(100, Math.round(coins() * 0.25 / 10) * 10), lot = GM.price(500), slot = GM.price(150);
         return [
-          { icon: '🎲', label: `倍か無か（${fmt(bet)}🪙）`, sub: '所持の25%（最低100）を賭ける・47%で倍', disabled: coins() < bet, run: () => { pay(bet); if (Math.random() < 0.47) { gain(bet * 2, '倍!', bet); G.ui.toast(`🎲 当たり！ +${fmt(bet * 2)}`, 'good'); G.sfx.ui('rare'); } else { G.ui.toast('🎲 外れ…', 'warn'); G.sfx.ui('deny'); } return { reopen: true }; } },
+          { icon: '🎲', label: `倍か無か（${fmt(bet)}🪙）`, sub: '所持の25%（最低100）を賭ける・47%で倍', disabled: coins() < bet, run: () => { pay(bet); const win = Math.random() < 0.47; if (win) settle(bet * 2, bet); return played({ kind: 'coin', win, big: win ? 2 : 0, text: win ? '当たり' : '外れ', sub: win ? `+${fmt(bet * 2)}🪙` : `-${fmt(bet)}🪙` }, () => { if (win) told(bet * 2, '倍!'); }); } },
           { icon: '📦', label: lotsLeft > 0 ? `宝箱くじ（${fmt(lot)}🪙） 残り${lotsLeft}回` : '宝箱くじ（売り切れ）', sub: lotsLeft > 0 ? '古びた55%・上等30%・装飾8%・ミミック7%' : '売り切れ', disabled: lotsLeft <= 0 || coins() < lot, run: () => {
             lotsLeft--; if (GM.run) GM.run.lots = { a: GM.area, n: lotsLeft };
             pay(lot);
             const r = Math.random();
             if (r < 0.07) {
-              G.ui.toast('😱 ミミックだ！', 'warn');
-              for (let i = 0; i < 2; i++) GM.spawnEnemy({ elite: true, near: true });
-              return {};
+              return played({ kind: 'lot', face: '👹', big: 0, text: 'ミミック', col: '#ff5a40' }, () => { for (let i = 0; i < 2; i++) GM.spawnEnemy({ elite: true, near: true }); }, false);
             }
             const tier = r < 0.15 ? 2 : r < 0.45 ? 1 : 0;
             GM.spawnChestNear(tier);
-            G.ui.toast(['📦 古びた宝箱', '💎 上等な宝箱', '👑 装飾された宝箱！'][tier], 'good');
-            return { reopen: true };
+            return played({ kind: 'lot', face: ['📦', '💎', '👑'][tier], big: tier + 1, text: ['古びた宝箱', '上等な宝箱', '装飾された宝箱'][tier], col: ['#cdbb98', '#62b4ff', '#ffc24a'][tier] });
           } },
           { icon: '🎰', label: `スロット（${fmt(slot)}🪙）`, sub: '2倍25%・5倍10%・15倍4%・大当たり50倍1%', disabled: coins() < slot, run: () => {
-            pay(slot); const r = Math.random(); const sym = ['🍒', '💎', '💀', '👑', '🔔'];
+            pay(slot); const r = Math.random();
             let mul = 0; if (r < 0.01) mul = 50; else if (r < 0.05) mul = 15; else if (r < 0.15) mul = 5; else if (r < 0.4) mul = 2;
-            const face = mul === 50 ? '👑👑👑' : mul === 15 ? '💎💎💎' : mul === 5 ? '🔔🔔🔔' : mul === 2 ? '🍒🍒' + U.pick(sym) : U.pick(sym) + U.pick(sym) + U.pick(sym);
-            if (mul) { gain(slot * mul, 'スロット', slot * (mul - 1)); G.ui.toast(`🎰 ${face} ×${mul}！ +${fmt(slot * mul)}`, 'good'); if (mul >= 15) G.sfx.ui('rare'); } else G.ui.toast(`🎰 ${face} はずれ`, 'warn');
-            return { reopen: true };
+            // (a miss never shows three alike, nor two cherries first: those pay)
+            let faces; if (mul === 50) faces = ['👑', '👑', '👑']; else if (mul === 15) faces = ['💎', '💎', '💎']; else if (mul === 5) faces = ['🔔', '🔔', '🔔'];
+            else if (mul === 2) faces = ['🍒', '🍒', U.pick(SYMS)];
+            else { faces = [U.pick(SYMS), U.pick(SYMS), U.pick(SYMS)]; if (faces[0] === '🍒' && faces[1] === '🍒') faces[1] = '💀'; if (faces[0] === faces[1] && faces[1] === faces[2]) faces[2] = SYMS[(SYMS.indexOf(faces[2]) + 1) % SYMS.length]; }
+            const won = slot * mul; if (mul) settle(won, slot * (mul - 1));
+            return played({ kind: 'slot', faces, big: mul === 50 ? 3 : mul >= 5 ? 2 : mul ? 1 : 0, text: mul === 50 ? '大当たり' : mul ? `×${mul}` : 'はずれ', sub: mul ? `+${fmt(won)}🪙` : '' }, () => { if (mul) told(won, 'スロット'); });
           } },
         ];
       },

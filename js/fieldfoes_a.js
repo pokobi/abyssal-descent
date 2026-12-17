@@ -488,8 +488,19 @@
     ln() { const g = new THREE.Group(); mk(g, GEO.lamp, MAT.glass, 0, 0, 0); mk(g, GEO.cap, MAT.iron, 0, 0.2, 0); return g; },
     cg() { const g = new THREE.Group(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; mk(g, GEO.bar, MAT.iron, Math.cos(a), 1.1, Math.sin(a), 0, 1, 2.2, 1); } mk(g, GEO.hoop, MAT.iron, 0, 0.05, 0, Math.PI / 2); mk(g, GEO.hoop, MAT.iron, 0, 2.2, 0, Math.PI / 2); return g; },
     bl() { const g = new THREE.Group(); const b = mk(g, GEO.ball, MAT.iron, 0, 0, 0), l = mk(new THREE.Group(), GEO.link, MAT.iron, 0, 0.5, 0); g.userData.ball = b; g.userData.link = l.parent; g.add(l.parent); return g; },
+    // three great keys (a bow, a stem, two wards: the stem's point down) and the chain from each to the next
+    ky() {
+      const g = new THREE.Group(), K3 = (g.userData.keys = []), L3 = (g.userData.links = []);
+      for (let i = 0; i < 3; i++) {
+        const q = new THREE.Group(); mk(q, GEO.bar, MAT.iron, 0, 0.5, 0, 0, 1.2, 1.1, 1.2); mk(q, GEO.hoop, MAT.iron, 0, 1.2, 0, 0, 0.17, 0.17, 0.7);
+        for (const y of [0.16, 0.32]) mk(q, GEO.bar, MAT.iron, 0.11, y, 0, 0, 1, 1, 1).scale.set(5.2, 0.09, 1.1);
+        g.add(q); K3.push(q);
+        const l = new THREE.Group(); mk(l, GEO.link, MAT.iron, 0, 0.5, 0); g.add(l); L3.push(l);
+      }
+      return g;
+    },
   };
-  const pool = { sp: [], ln: [], cg: [], bl: [] }, live = [];
+  const pool = { sp: [], ln: [], cg: [], bl: [], ky: [] }, live = [];
   const take = (k) => {
     kit();
     let o = pool[k].find((q) => !q.on);
@@ -515,8 +526,10 @@
     ln(from, to, T) { const o = take('ln'); o.a = v3(from); o.b = v3(to); o.T = T; },
     cg(c, r, wind, hold) { const o = take('cg'); o.c = v3(c); o.r = r; o.T = wind; o.hold = hold; o.g.scale.set(r, 1, r); },
     bl(from, c, home, tf, tw, tr) { const o = take('bl'); o.a = v3(from); o.c = v3(c); o.h = v3(home); o.tf = tf; o.tw = tw; o.tr = tr; },
+    ky(from, pts, c, tf, tw, th, tc) { const o = take('ky'); o.a = v3(from); o.p = pts.map(v3); o.c = v3(c); o.tf = tf; o.tw = tw; o.th = th; o.tc = tc; },
   };
   const show = (k, ...args) => { FXS[k](...args); if (FA.net) FA.net([k, args]); };
+  FA.show = show; // (fieldfoes_b.js: the turnkey's keys)
   FA.remote = (m) => { const f = m && FXS[m[0]]; if (f && Array.isArray(m[1])) f(...m[1]); };
   // (a link of the chain from a to b)
   const linkTo = (L, a, b) => { _d.subVectors(b, a); const l = _d.length() || 1e-3; L.position.copy(a); L.quaternion.setFromUnitVectors(_up, _d.divideScalar(l)); L.scale.set(1, l, 1); };
@@ -548,6 +561,22 @@
       else { const u = Math.min(1, (o.t - o.tf - o.tw) / o.tr); B.position.copy(o.c).lerp(o.h, u); B.position.y += 0.28; if (Math.random() < 0.5) G.fx.dust(B.position.clone(), V(0, 0.4, 0), 0x6a6050, 1); }
       linkTo(o.g.userData.link, o.h.clone().setY(o.h.y + 0.9), B.position);
       return o.t < o.tf + o.tw + o.tr;
+    },
+    // thrown turning over, stuck in the floor (tf), the chains slack on the floor then snapped taut (tw), held (th), all hauled in to the middle (tc)
+    ky(o) {
+      const K3 = o.g.userData.keys, L3 = o.g.userData.links, t1 = o.tf + o.tw, t2 = t1 + o.th, top = [];
+      for (let i = 0; i < 3; i++) {
+        const q = K3[i], p = o.p[i];
+        if (o.t < o.tf) { const u = o.t / o.tf; q.position.copy(o.a).lerp(p, u); q.position.y += 1.6 * 4 * u * (1 - u); q.rotation.set((1 - u) * 12.6, i * 2.1, 0); }
+        else if (o.t < t2) { q.position.copy(p); q.rotation.set(0, i * 2.1, o.t < o.tf + 0.2 ? Math.sin(o.t * 70) * 0.12 : 0); }
+        else { const u = Math.min(1, (o.t - t2) / o.tc); q.position.copy(p).lerp(o.c, u * u * 0.9); q.rotation.set(0, i * 2.1, 0); }
+        top.push(q.position.clone().setY(q.position.y + (o.t < o.tf ? 0.9 : o.t < t1 ? 0.06 : 0.42)));
+      }
+      for (let i = 0; i < 3; i++) { L3[i].visible = o.t >= o.tf; linkTo(L3[i], top[i], top[(i + 1) % 3]); }
+      if (!o.hit && o.t >= o.tf) { o.hit = true; for (const p of o.p) { G.fx.sparks(p.clone().setY(p.y + 0.1), V(0, 1, 0), 5, 0xffd090, 3); if (G.sfx.impact) G.sfx.impact(p, 'metal'); } }
+      if (!o.taut && o.t >= t1) { o.taut = true; if (G.sfx.chain) G.sfx.chain(0.7, 0.9); for (let i = 0; i < 3; i++) G.fx.sparks(top[i].clone().lerp(top[(i + 1) % 3], 0.5), V(0, 1, 0), 4, 0xffd090, 3); }
+      if (!o.shut && o.t >= t2 + o.tc) { o.shut = true; G.fx.dust(o.c, V(0, 1, 0), 0x7a6e60, 12); G.fx.sparks(o.c.clone().setY(o.c.y + 0.4), V(0, 1, 0), 12, 0xffd090, 5); if (G.sfx.impact) G.sfx.impact(o.c, 'metal'); nearShake(o.c, 0.3); }
+      return o.t < t2 + o.tc + 0.35;
     },
   };
   const vu0 = G.vfx.update;

@@ -921,7 +921,7 @@
       this.updateRecoil(dt);
       this.pitch = U.clamp(this.pitch, -1.55, 1.55);
       const cam = G.camera;
-      const bobK = S.bob * this.bobAmt * (G.weapons.adsT > 0.5 ? 0.25 : 1);
+      const bobK = S.bob * this.bobAmt * (G.weapons.adsT > 0.5 ? 0.25 : 1) * G.weapons.scopeHold();   // (through a scope a share of it by the power)
       // (a walk: the head rises and falls on each step - coming down a little sharply, as a heel does - sways with the weight from foot
       // to foot, and tips with it)
       const bobY = Math.pow(Math.abs(Math.sin(this.bobPhase)), 1.35) * 0.055 * bobK;

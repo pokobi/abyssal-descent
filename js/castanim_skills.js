@@ -852,7 +852,7 @@
       try { const root = W.meleeDisplayModel(def), l = root.children[1]; sg = l && l.userData.shield; } catch (e) { sg = null; }
       if (sg) {
         if (sg.parent) sg.parent.remove(sg);
-        sg.rotation.set(0, 0, kind === 'tower' ? Math.PI / 2 : 0); sg.scale.setScalar(kind === 'tower' ? 0.66 : 0.9);
+        sg.rotation.set(0, 0, kind === 'tower' ? Math.PI / 2 : 0); if (W.shieldSize) W.shieldSize(kind, sg.scale); else sg.scale.setScalar(kind === 'tower' ? 0.66 : 0.9);   // (as large as in the hand: melee.js W.SHIELD_SIZE)
       }
     }
     const mk = (o) => { const m = new THREE.MeshStandardMaterial(o); m.envMapIntensity = 2.4; return m; };
@@ -860,7 +860,7 @@
     const iron = mk(Object.assign({ color: 0x5e605c, roughness: 1, metalness: 0.75 }, ci ? { map: ci.map, normalMap: ci.normalMap, roughnessMap: ci.orm, metalnessMap: ci.orm, metalness: 1 } : {}));
     if (!sg) {
       const SP = X && X.shieldParts ? X.shieldParts('buckler') : null;
-      sg = new THREE.Group(); sg.scale.setScalar(0.86);
+      sg = new THREE.Group(); if (W && W.shieldSize) W.shieldSize('buckler', sg.scale); else sg.scale.setScalar(0.86);   // (a round shield's size in the hand)
       // (the iron of it, drawn once: dark, mottled with old rust and soot, dented by the hammer, scratched across - a few cuts deep
       // and bright, most faint; its grain the steel surface's. The face (seen from the front), the back (what you see of it, held))
       const cv = document.createElement('canvas'); cv.width = cv.height = 512;
@@ -961,8 +961,11 @@
   // ---- 盾突進: the left hand off the gun's fore-end and up behind a shield, the fist thumb up behind its boss, its face ahead and
   // turned a little in; the shoulder put in behind it and the head down, the whole of it shaking with each step of the charge; the
   // blow taken on it, then the shield let down and dropped out of the view
+  // (the shield's top a little under the middle of the view, the aim and what is ahead seen over it: the tower shield, gripped at its
+  // middle, held with the fist at the hip)
   mv('sk_shieldcharge', () => {
-    const FS = gripFist(), SQ = [0.06, 0.34, -1.57], SH = [0.2, -0.21, -0.44];
+    const P = G.player, tw = !!(P && P.melee && P.melee.def && P.melee.def.model === 'tower');
+    const FS = gripFist(), SQ = [0.06, 0.34, -1.57], SH = tw ? [0.12, -0.7, -0.26] : [0.13, -0.47, -0.37];
     const st = (t, dy, e) => ({ t, p: [SH[0] - dy * 0.3, SH[1] + dy, SH[2] - dy * 0.4], e: e || 's', s: 0.003 });
     return { dur: 0.95, hit: 0.13, prop: heldShield, main: [
       ...OFF(0.05),
@@ -972,8 +975,8 @@
       // (the blow taken on it: driven in and back a little)
       { t: 0.5, p: [SH[0] - 0.01, SH[1] + 0.004, SH[2] - 0.035], e: 'o', s: 0.002 },
       { t: 0.56, p: [SH[0], SH[1] - 0.004, SH[2] + 0.01], e: 'b' },
-      { t: 0.68, p: [0.23, -0.3, -0.42], q: [0.3, 0.3, -1.45], e: 's' },
-      { t: 0.79, p: [0.15, -0.43, -0.33], q: [0.4, 0.1, -1.4], e: 'i' },
+      { t: 0.68, p: [SH[0] + 0.06, SH[1] - 0.12, SH[2] + 0.08], q: [0.3, 0.3, -1.45], e: 's' },
+      { t: 0.79, p: [SH[0] + 0.1, SH[1] - 0.3, SH[2] + 0.18], q: [0.4, 0.1, -1.4], e: 'i' },
       GE(0.95)],
       body: [{ t: 0 }, { t: 0.12, d: 0.03, f: 0.035, y: 0.07, p: -0.03, r: 0.01 }, { t: 0.3, d: 0.035, f: 0.045, y: 0.075, p: -0.035, r: 0.012, s: 0.003 },
         { t: 0.48, d: 0.035, f: 0.05, y: 0.07, p: -0.03, s: 0.003 }, { t: 0.54, d: 0.04, f: 0.02, y: 0.06, p: -0.015 }, { t: 0.72, d: 0.012, y: 0.02 }, { t: 0.95 }],

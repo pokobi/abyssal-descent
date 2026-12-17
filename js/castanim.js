@@ -1094,7 +1094,7 @@
     c.arms.push({ A: main, ks: resolve(mv.main, c, main.side) });
     if (mv.both) c.arms.push({ A: other, ks: resolve(mv.off || mv.main, c, other.side) });
     for (const a of c.arms) { a.A.g.visible = true; a.trk = CA._noTrack ? null : track(a, c); }
-    if (mv.prop) { try { const o = mv.prop(); if (o) { o.visible = true; main.hand.add(o); c.prop = o; } } catch (e) { console.error(e); } }
+    if (mv.prop) { try { const o = mv.prop(); if (o) { o.visible = true; main.hand.add(o); c.prop = o; propsOut.add(o); } } catch (e) { console.error(e); } }
     if (oneHand) {
       if (melee) { if (ml.l) { c.lHand = ml.l; ml.l.visible = false; } }
       else { const m = W.dbgModel(); c.lHand = m.lHand; m.lHand.visible = false; }
@@ -1217,7 +1217,11 @@
     if (G.avatar && G.avatar.tpK > 0.3) return 'view';
     return null;
   }
+  // what a motion put in a hand and is not the motion in play now's: taken out (whatever way that motion ended)
+  const propsOut = new Set();
+  function strayProps() { for (const o of propsOut) { if (cur && cur.prop === o) continue; if (o.parent) o.parent.remove(o); propsOut.delete(o); } }
   CA.update = function (dt) {
+    if (propsOut.size) strayProps();
     let c = cur;
     if (c && c.freeze === undefined) {
       const why = cutBy(c);

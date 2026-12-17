@@ -565,7 +565,7 @@
     } else fist(r, true);
     if (def.model === 'fists' || def.model === 'twin') { if (!IAH) fist(l, false); }
     else if (SHIELDS[def.model]) {
-      const sg = buildShield(l, def.model, mk, mats, PG, box, gold, dark);
+      const sg = buildShield(l, def.model, mk, mats, PG, box, gold, dark, !!fp);
       // (the shield is held: a leather grip upright across the back of it, the left hand closed round it, the arm behind)
       if (IAH) {
         const hg = new THREE.Group(); hg.rotation.y = sg.rotation.y; hg.position.set(0, 0, 0.045); l.add(hg);
@@ -582,13 +582,30 @@
   }
   // the shield on the left arm (its face looks away from you, along -z)
   const SHIELDS = { buckler: 1, tower: 1 };
-  function buildShield(l, kind, mk, mats, PG, box, gold, dark) {
+  // a shield in the hand at its true size (x, y, z on gfx.js's shapes): the round one some 85 cm across, the tower 135 cm high and 67 cm
+  // wide; its face and rim thickened less than they are widened. The models to show (shop, codex, racks) keep the small measure
+  W.SHIELD_SIZE = { buckler: [2.04, 2.04, 1.25], tower: [1.8, 2.33, 1.3] };
+  W.shieldSize = (kind, o) => { const v = W.SHIELD_SIZE[kind] || W.SHIELD_SIZE.buckler; o = o || new THREE.Vector3(); return o.set(v[0], v[1], v[2]); };
+  // a figure's shield (the co-op body): the shield of a model to show (W.meleeDisplayModel) taken onto the figure's left hand at its true size,
+  // its face out past the back of the fist. null when the model has none
+  W.shieldOnHand = function (root, hand, kind) {
+    const l = root && root.children[1], sg = l && l.userData.shield; if (!sg || !hand) return null;
+    l.remove(sg); const g = new THREE.Group(); g.add(sg);
+    sg.position.set(0, 0, 0); sg.rotation.set(0, Math.PI, kind === 'tower' ? Math.PI / 2 : 0); W.shieldSize(kind, sg.scale);
+    g.position.set(0, -0.05, 0.07); hand.add(g);
+    return g;
+  };
+  function buildShield(l, kind, mk, mats, PG, box, gold, dark, big) {
     const sg = new THREE.Group(); l.add(sg); l.userData.shield = sg;
-    sg.scale.setScalar(kind === 'buckler' ? 0.5 : 0.52); sg.rotation.y = 0.35; // held a little turned, its face towards the middle of the view
+    if (big) W.shieldSize(kind, sg.scale); else sg.scale.setScalar(kind === 'buckler' ? 0.5 : 0.52);
+    sg.rotation.y = 0.35; // held a little turned, its face towards the middle of the view
     // (the shield shaped in gfx.js: a domed round one with rim, boss and studs; a tall plate bent round the arm)
     const SP = G.GFX && G.GFX.shieldParts ? G.GFX.shieldParts(kind) : null;
     if (SP) {
-      const MM = { face: kind === 'buckler' ? mk({ color: 0x6a2a20, metalness: 0.25, roughness: 0.55, map: G.Tex.tex.cloth.map }) : mk({ color: 0x3c3f48, metalness: 0.6, roughness: 0.38 }), steel: mats.steel, gold, dark };
+      // (its cloth at the weave's own size on the large one: the texture laid over it three times)
+      let cm = G.Tex.tex.cloth.map;
+      if (big && cm) { cm = cm.clone(); cm.wrapS = cm.wrapT = THREE.RepeatWrapping; cm.repeat.set(3, 3); cm.needsUpdate = true; }
+      const MM = { face: kind === 'buckler' ? mk({ color: 0x6a2a20, metalness: 0.25, roughness: 0.55, map: cm }) : mk({ color: 0x3c3f48, metalness: 0.6, roughness: 0.38 }), steel: mats.steel, gold, dark };
       for (const q of SP.parts) { const o = new THREE.Mesh(q.g, MM[q.m] || dark); o.position.set(q.at[0], q.at[1], q.at[2]); sg.add(o); }
       return sg;
     }
@@ -695,7 +712,7 @@
       mm = buildMelee(P.melee.def, true);
       elFilm(mm, G.Elem.wEl(P.melee));
       mm.trail = W.trailStyle(P.melee.def, mm.el || null);
-      W.vmRoot.add(mm.group);
+      W.vmRoot.add(mm.group); mm.group.visible = !!P.meleeMode;   // (made again with a gun in hand - a new blade's skin, a trade - it stays out of sight)
       W.switchT = 0;
       ms.ph = 'idle'; ms.t = 0; lastR = lastL = ms.fromR = ms.fromL = null;
       // draw flourish (flip / twirl / toss / baton spin / knuckle bump); quick-draw makes it snappier
@@ -1123,6 +1140,14 @@
   W.meleeMotion = (def) => (def.model === 'twin' ? MK.twin : def.model === 'scythe' ? MK.reap : def.mcat === 'axe' || def.mcat === 'blunt' ? MK.chop : W.meleeKind(def) === 'thrust' ? MK.thrust : def.mcat === 'knife' ? MK.knife : MK.slash);
   W.meleeTilt = (def) => W.meleeMotion(def).tilt || 0;
   let wasStriking = false, lastR = null, lastL = null;
+  // where the shield hand is (the shield's middle: [x, y, z, -, turn about y, -]): carried low at the left, an edge of it in the view;
+  // guarded across the body, its top a little under the middle of the view (the aim and what is ahead seen over it); the heavy blow
+  // drawn back to the left and driven out straight ahead, as low
+  const SHIELD_POSE = {
+    buckler: { rest: [-0.5, -0.5, -0.4, 0, 0.45, 0], guard: [-0.08, -0.52, -0.46, 0, 0.05, 0], wind: [-0.36, -0.54, -0.3, 0, 0.5, 0], bash: [-0.05, -0.5, -0.6, 0, -0.1, 0] },
+    tower: { rest: [-0.56, -0.8, -0.4, 0, 0.5, 0], guard: [-0.08, -0.78, -0.48, 0, 0.05, 0], wind: [-0.4, -0.82, -0.32, 0, 0.5, 0], bash: [-0.05, -0.77, -0.6, 0, -0.1, 0] },
+  };
+  W.SHIELD_POSE = SHIELD_POSE;
   function animateMelee(dt, s) {
     if (!mm) return;
     const def = mm.def, kind = W.meleeKind(def);
@@ -1179,12 +1204,12 @@
     // (the twin fangs' heavy blow is both hands at once, the left the right's mirror: each kept to its own side, the fists not crossing)
     if (twin && (ms.ph === 'hwind' || ms.ph === 'hrec')) { const o = 0.07 * (ms.ph === 'hwind' ? ease(Math.min(1, t / ms.dur)) : 1 - (t < 0.1 ? 0 : Math.min(1, (t - 0.1) / 0.2))); R[0] += o; Lp[0] -= o; }
     // ---- shield: the heavy blow is a punch with the shield arm; the right hand only cocks back ----
-    const shield = !!SHIELDS[def.model];
+    const shield = !!SHIELDS[def.model], SHP = shield ? SHIELD_POSE[def.model] : null;
     if (shield) {
-      Lp = [-0.2, -0.2, -0.4, 0, 0, 0];
+      Lp = SHP.rest.slice();
       if (ms.ph === 'hwind' || ms.ph === 'hrec') {
         R = ms.ph === 'hwind' ? blend6(fromR, REST, ease(Math.min(1, t / 0.15))) : REST.slice();
-        const H = [-0.16, -0.2, -0.24, 0, 0, 0], E = [-0.06, -0.13, -0.56, 0, 0, 0];   // (E: as far as the arm reaches)
+        const H = SHP.wind, E = SHP.bash;   // (E: as far as the arm reaches)
         if (ms.ph === 'hwind') { Lp = lerp6(Lp, H, ease(Math.min(1, t / ms.dur))); R[2] += 0.06 * ease(Math.min(1, t / ms.dur)); }
         else { const ks = 0.1; Lp = t < ks ? lerp6(H, E, easeOut(t / ks)) : lerp6(E, Lp, ease(Math.min(1, (t - ks) / Math.max(0.05, ms.dur - ks)))); }
         striking = false;
@@ -1194,7 +1219,7 @@
     if (gd.k > 0.001) {
       const k = ease(Math.min(1, gd.k)), kb = gd.kick * 0.05;
       const GR = shield ? [0.28, -0.32, -0.34, -1.05, 0.6, 0.35] : fist ? [0.1, -0.06, -0.3, 1.15, 0.25, 0.1] : MV.guard;
-      const GL = shield ? [-0.1, -0.13, -0.4, 0, 0, 0] : fist ? [-0.1, -0.06, -0.3, 1.15, -0.25, -0.1] : Lp;
+      const GL = shield ? SHP.guard : fist ? [-0.1, -0.06, -0.3, 1.15, -0.25, -0.1] : Lp;
       R = fist ? lerp6(R, GR, k) : blend6(R, GR, k); Lp = lerp6(Lp, GL, k);
       R[2] += kb; Lp[2] += kb; R[1] += kb * 0.4; Lp[1] += kb * 0.4;
     }

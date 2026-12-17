@@ -1166,6 +1166,9 @@
   };
   W.flinging = () => flung.length;
   W.adsZoom = function () { const s = W.curStats; if (!s) return 1; return 1 + (s.zoom - 1) * W.adsT; };
+  // how much of the gun's visible kick and the view's shake is left while looking through a scope (a lens or the 8x): 1/power at full
+  // aim (2x a half, 8x an eighth), eased in with the aim. Irons, dot sights and the hip: 1. The view's climb is not touched (W.recoilShot)
+  W.scopeHold = function () { const s = W.curStats; if (!s || !model || !model.scopeOptic || !(s.zoom > 1)) return 1; return 1 - easeInOut(W.adsT) * (1 - 1 / s.zoom); };
   W.reloadBlocksSprint = function () { const w = P.weapon; return !!(w && w.reloading && !P.has('m_sprintreload')); };
 
   // ---------------- update / firing ----------------
@@ -1630,7 +1633,7 @@
     const rec = s.recoil * (s.bloomRec || 1) * crouchRec * (1 - W.adsT * 0.35);
     W.recoilShot(w, s);
     w.bloom = Math.min(6, w.bloom + rec * 0.12);
-    P.addShake(Math.min(0.12, rec * 0.012));
+    P.addShake(Math.min(0.12, rec * 0.012) * W.scopeHold());
     // shell ejection
     if (!s.proj && !s.flame && s.sound !== 'tesla' && s.sound !== 'rail' && s.sound !== 'revolver' && Math.random() < 0.8) {
       // (a spent case: out to the right and up, a little back, with the speed the shooter has)
@@ -1971,9 +1974,10 @@
     const air = W._air = U.damp(W._air || 0, P.grounded ? 0 : U.clamp(P.vel.y * 0.01, -0.03, 0.03), 8, dt);
     p.y -= air;
     // recoil
-    p.z += anim.kick * 0.045 * (1 - ads * 0.4);
-    rx += anim.kick * 0.09 * (1 - ads * 0.5);
-    rz += anim.kickR * anim.kick;
+    const hold = W.scopeHold();
+    p.z += anim.kick * 0.045 * (1 - ads * 0.4) * hold;
+    rx += anim.kick * 0.09 * (1 - ads * 0.5) * hold;
+    rz += anim.kickR * anim.kick * hold;
     // reload
     const w = P.weapon;
     let rl = 0;

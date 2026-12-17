@@ -1176,8 +1176,9 @@
     const b = brk();
     if (!b) {
       const I = G.input;
+      const held = FIREHOLD;   // (the frame it is let go held back too: a phone's held fire button pressed fire again at the last frame's end)
       if (FIREHOLD && !I.mouse[0]) FIREHOLD = false;
-      if (!FIREHOLD) return wu0.call(G.weapons, dt);
+      if (!held) return wu0.call(G.weapons, dt);
       const m0 = I.mouse[0], p0 = I.mpressed[0];
       I.mouse[0] = false; I.mpressed[0] = false;
       try { return wu0.call(G.weapons, dt); } finally { I.mouse[0] = m0; I.mpressed[0] = p0; }

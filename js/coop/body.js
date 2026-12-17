@@ -69,6 +69,7 @@
     if (B.holdKey === key) return;
     if (B.holdKey) B.swapT = 0; // (a change of weapon: the arm drops and brings the next up, swapArm)
     B.holdKey = key;
+    if (B.shieldG) { if (B.shieldG.parent) B.shieldG.parent.remove(B.shieldG); B.shieldG = null; }
     if (B.hold) { B.J.hold.remove(B.hold); B.hold.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) { /* shared geometry stays */ } }); B.hold = null; }
     const W = G.weapons;
     let g = null;
@@ -85,6 +86,7 @@
     else w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0)));
     w.scale.setScalar(rp.mm ? 0.9 : 1);
     B.hold = w; B.J.hold.add(w);
+    if (rp.mm && W.shieldOnHand) { const d = G.MELEE_BY_ID[rp.w]; if (d && (d.model === 'buckler' || d.model === 'tower')) B.shieldG = W.shieldOnHand(g, B.J.arms[0].hand, d.model); }   // (a shield on the left arm, at its size in the hand)
     if (G.MythicStage) G.MythicStage.dressHeld(w, (rp.mm ? G.MELEE_BY_ID : G.WEAPON_BY_ID)[rp.w]); // (a mythic in a friend's hand carries its motes)
   }
 
@@ -215,6 +217,7 @@
     // (石壁 in the hands: the gun put away while they are out, wallArms)
     // (down, or both hands on one down: the gun out of the hands too)
     if (B.hold) B.hold.visible = !(rp.dead || (rp.rvg && !rp.dead) || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
+    if (B.shieldG) B.shieldG.visible = !!(B.hold && B.hold.visible);
     frozenLook(B, rp, !!(rp.ps & 64) && !rp.dead);
     // (the armour they wear: put on again only when it changed, armorlook.js - frozen or not)
     if (G.ArmorLook) G.ArmorLook.sync(J, rp.ar || '');

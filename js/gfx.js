@@ -1859,10 +1859,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const turn = (g) => { g.rotateX(-HX); return g; }, rv = [], bars = [];
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; rv.push(ball(0.0095, [Math.cos(a) * 0.172, Math.sin(a) * 0.172, -0.017])); }
     for (let i = 0; i < 4; i++) { const a = i * HX + Math.PI / 4; bars.push(rbx(0.018, 0.12, 0.008, 0.003, Math.cos(a) * 0.118, Math.sin(a) * 0.118, -0.021, [0, 0, a + HX])); }
-    const rim = new THREE.TorusGeometry(0.196, 0.0125, 8, 36); rim.translate(0, 0, -0.004);
+    const rim = new THREE.TorusGeometry(0.196, 0.0125, 10, 72); rim.translate(0, 0, -0.004);
     return { parts: [
-      mpart('face', turn(hl([[0.0005, -0.009], [0.19, -0.009], [0.2, 0.0], [0.188, 0.009], [0.14, 0.02], [0.07, 0.028], [0.0005, 0.03]], 1, 1, 36))),
-      mpart('steel', [rim, turn(hl([[0.0005, 0.022], [0.067, 0.022], [0.067, 0.028], [0.058, 0.03], [0.05, 0.047], [0.03, 0.066], [0.0005, 0.072]], 1, 1, 24))].concat(rv)),
+      mpart('face', turn(hl([[0.0005, -0.009], [0.19, -0.009], [0.2, 0.0], [0.188, 0.009], [0.14, 0.02], [0.07, 0.028], [0.0005, 0.03]], 1, 1, 72))),
+      mpart('steel', [rim, turn(hl([[0.0005, 0.022], [0.067, 0.022], [0.067, 0.028], [0.058, 0.03], [0.05, 0.047], [0.03, 0.066], [0.0005, 0.072]], 1, 1, 40))].concat(rv)),
       mpart('gold', bars),
     ] };
   };

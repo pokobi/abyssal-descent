@@ -98,11 +98,14 @@
   G.on('lockchange', (on) => { if (!on) putAway(false); });
   const up0 = A.update;
   A.update = function (dt) { const r = up0.apply(A, arguments); tick(dt); return r; };
-  // the gun's own inputs held back while it is in hand (fire, the sights), and after it is set down the fire button until let go
+  // the gun's own inputs held back while it is in hand (fire, the sights), and after it is set down the fire button until let go - and
+  // in the frame it is let go: a phone's fire button held down presses fire again at each frame's end (mobile.js I.endFrame), so the
+  // frame after the finger lifts still has a press in it
   const wu0 = G.weapons.update;
   G.weapons.update = function (dt) {
+    const held = hold0;
     if (hold0 && !I.mouse[0]) hold0 = false;
-    if (!S && !hold0) return wu0.apply(G.weapons, arguments);
+    if (!S && !held) return wu0.apply(G.weapons, arguments);
     const m0 = I.mouse[0], m2 = I.mouse[2], p0 = I.mpressed[0], p2 = I.mpressed[2];
     I.mouse[0] = false; I.mpressed[0] = false;
     if (S) { I.mouse[2] = false; I.mpressed[2] = false; }

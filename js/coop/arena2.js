@@ -15,6 +15,7 @@
       A2.others = () => { const o = []; if (K.live) for (const rp of K.players.values()) if (rp.id && !rp.dead && rp.to) o.push(rp.to); return o; };
       A2.foeMul = () => (K.live && K.foeExtra ? 1 + Math.max(0, K.foeExtra()) : 1);
       K.handlers.sgm = function (m, from) { const rp = K.players.get(from); if (rp && !rp.dead && rp.to) A2.mend(m.i | 0, +m.s || 0, rp.to, m.a); };
+      A2.onEnd = () => { try { const m = K.live && A2.state(); if (m) K.send(m); } catch (e) { console.error(e); } };
       let key = '', t = 0;
       setInterval(() => {
         try {

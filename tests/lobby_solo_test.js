@@ -29,7 +29,7 @@ const PORT = +process.env.COOP_PORT || 9995;
 
     // ---- the title, and in
     const t0 = await J("window.__w0 = G.world; return { lobby: !!G.world.lobby, btn: [...document.querySelectorAll('.title-menu .btn')].map((b) => b.id).join() };");
-    check(t0.lobby && t0.btn === 't-enter,t-settings', 'the title stands in the hall of descent, with 入る / 設定 only ' + JSON.stringify(t0));
+    check(t0.lobby && t0.btn === 't-enter,t-settings,t-quit', 'the title stands in the hall of descent, with 入る / 設定 / ゲーム終了 ' + JSON.stringify(t0));
     await p.eval("document.getElementById('t-enter').click(); 1"); await sleep(500);
     const e1 = await J("return { act: G.Lobby.active, same: G.world === window.__w0, stage: G.game.stage, area: G.game.area, slot: G.game.slot, hud: document.body.classList.contains('in-lobby'), ask: document.querySelectorAll('#screens > *').length > 0, guide: G.Guide && G.Guide.state().step, runs: G.save.data.records.runs || 0, used: G.game.slotsUsed() };");
     check(e1.act && e1.same && e1.stage === 'lobby' && e1.area === 0 && e1.slot === null && e1.hud, 'in at once: the same world (nothing loaded), area 0, no record slot, coins and clock off the HUD ' + JSON.stringify(e1));

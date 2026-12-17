@@ -44,6 +44,7 @@
   A2.say = null;
   A2.others = () => [];
   A2.foeMul = () => 1;
+  A2.onEnd = null;   // (the fight is over: its last state goes to the others before the area's clear does, so every page counts the same boons)
 
   let st = null;   // the fight now: { O, w, kind, n, beacons, tells, acc, next, pool, avgW, ... }
   A2.cur = () => st;   // (tests)
@@ -356,14 +357,16 @@
     if (st.kind === 'defense') { st.flowT -= dt; if (st.flowT <= 0) { st.flowT = 3; for (const b of st.beacons) if (b.alive) flowTo(st.w, b); } }
     const standing = st.kind !== 'defense' || st.beacons.some((b) => b.alive);
     if (standing) tells(dt);
-    if (O.left <= 0) { GM.clearArea(); return; }
+    if (O.left <= 0) { end(); return; }
     if (!standing) {
-      if (st.downT === undefined) { st.downT = DOWN; G.ui.toast('🏮 灯火が全て倒れた', 'warn'); G.sfx.ui('deny'); }
-      if ((st.downT -= dt) <= 0) GM.clearArea();
+      allDown();
+      if ((st.downT -= dt) <= 0) end();
       return;
     }
     feed(dt);
   }
+  function end() { if (A2.onEnd) A2.onEnd(); GM.clearArea(); }
+  function allDown() { if (st.downT !== undefined) return; st.downT = DOWN; G.ui.toast('🏮 灯火が全て倒れた', 'warn'); G.sfx.ui('deny'); }
   function startCue() {
     const O = st.O;
     if (st.kind === 'feast') { G.ui.banner('狂宴', `— 撃破 ${O.goal} で加護 —`); if (G.sfx.survive) G.sfx.survive('start'); else if (G.sfx.bell) G.sfx.bell(); }
@@ -472,22 +475,24 @@
   A2.state = function () {
     if (!st || st.O !== GM.objective || GM.area !== st.n) return null;
     const O = st.O;
-    return { t: 'sg', a: GM.area, k: st.kind, l: Math.round(O.left * 10) / 10, kl: O.kills, w: O.wait > 0 ? 1 : 0, g: O.goal || 0, h: st.beacons.map((b) => Math.round(b.hp)) };
+    return { t: 'sg', a: GM.area, k: st.kind, l: Math.round(O.left * 10) / 10, kl: O.kills, w: O.wait > 0 ? 1 : 0, g: O.goal || 0, h: st.beacons.map((b) => (b.alive ? Math.max(1, Math.round(b.hp)) : 0)), x: st.beacons.length ? Math.round(st.beacons[0].max) : 0 };
   };
   A2.take = function (m) {
     if (!st || st.O !== GM.objective || m.a !== GM.area || m.k !== st.kind) return;
     const O = st.O;
     if (Math.abs(O.left - m.l) > 0.4 || m.l > O.left) O.left = m.l;
     O.kills = m.kl | 0;
-    if (!m.w && O.wait > 0) { O.wait = 0; startCue(); }
+    if (!m.w && O.wait > 0) { O.wait = 0; if (st.kind === 'feast' ? !(m.kl > 2) : m.l > DEF.T - 6) startCue(); } // (not for one who comes in halfway)
     if (m.g && m.g !== O.goal) { O.goal = m.g; O.goal2 = Math.ceil(O.goal * FEAST.GOAL2); }
     (m.h || []).forEach((h, i) => {
       const b = st.beacons[i]; if (!b) return;
+      if (m.x) b.max = m.x;
       const mine = st.mend && st.mend.b === b;
       if (h <= 0) { b.hp = 0; b.alive = false; return; }
       if (h < b.hp - 1) b.hitT = GM.time;
       b.hp = mine ? Math.max(h, Math.min(b.hp, h + b.max * 0.1)) : h;
     });
+    if (st.kind === 'defense' && !GM.areaCleared && st.beacons.length && !st.beacons.some((b) => b.alive)) allDown();
   };
 
   // ---------------- the compass (ui.js) ----------------

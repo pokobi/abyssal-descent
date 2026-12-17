@@ -142,7 +142,7 @@
     if (S.tab === 'ench') {
       for (const it of FG.rerollTargets()) {
         const n = (it.ench || []).length;
-        out.push({ it, html: (k, sel) => itemTile(it, k, sel, `<span class="fg-mn">${esc(G.mainText(it))}</span> <span class="cd-en">${'✦'.repeat(n)}</span>${it.rr ? `<span class="fg-rr">リロール ${it.rr}回</span>` : ''}`, isWorn(it) ? '装備中' : '') });
+        out.push({ it, html: (k, sel) => itemTile(it, k, sel, `<span class="fg-mn">${esc(G.mainText(it))}</span> <span class="cd-en">${'✦'.repeat(n)}</span>${it.rr ? `<span class="fg-rr">リロール ${it.rr}回</span>` : ''}`, isWorn(it) ? (wornLock(it) ? '🔒 装備中' : '装備中') : '') });
       }
     } else {
       for (const it of FG.damagedList()) {
@@ -174,11 +174,12 @@
     G.ui.put(root.querySelector('.fg-work'), S.tab === 'ench' ? workEnch() : workFix(list));
     // the handlers
     tabsEl.querySelectorAll('.pw-tab').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); b.onclick = () => { if (S.tab === b.dataset.tab) return; if (S.cands) return deny('候補を選択'); G.sfx.ui('click'); S.tab = b.dataset.tab; S.sel = null; inv.scrollTop = 0; render(); }; });
-    grid.querySelectorAll('.fg-it').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); b.onclick = () => { if (S.cands) return deny('候補を選択'); const r = list[+b.dataset.k]; if (!r) return; G.sfx.ui('click'); S.sel = keyOf(r); S.slot = -1; render(); }; });
+    grid.querySelectorAll('.fg-it').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); b.onclick = () => { if (S.cands) return deny('候補を選択'); const r = list[+b.dataset.k]; if (!r) return; G.sfx.ui('click'); S.sel = keyOf(r); S.slot = -1; S.hot = null; render(); }; });
     const work = root.querySelector('.fg-work');
     work.querySelectorAll('button').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); });
     const on = (sel, f) => { const b = work.querySelector(sel); if (b) b.onclick = f; };
     work.querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => { if (S.cands) return; G.sfx.ui('click'); S.slot = b.dataset.slot === 'm' ? 'm' : +b.dataset.slot; render(); }; });
+    on('#fg-lk', () => { const it = S.sel, slot = it && G.ARMOR_BY_ID[it.id].slot; if (!it || !isWorn(it)) return; G.Inv.setLock(PL(), slot, !G.Inv.locked(PL(), slot)); S.hot = null; G.sfx.ui('click'); render(); });
     on('#fg-roll', () => {
       const it = S.sel, i = S.slot;
       if (!it || i < 0) return deny('リロールする枠を選択');
@@ -189,7 +190,7 @@
         else { if (!FG.rollMain(it, S.ws && S.ws.mul)) return deny(); G.sfx.ui('buy'); }
         G.sfx.ui('rare'); G.ui.toast(`◆ ${G.ARMOR_BY_ID[it.id].name}：${G.mainText(it)}`, 'good');
         if (S.once) { fx('apply'); return close(); }
-        render(); fx('apply'); return;
+        S.hot = it; render(); fx('apply'); return;
       }
       if (S.once) {
         // a stand's one re-roll: the stand is bought here (done() charges o.price and takes it off the shelf), the piece's count goes up
@@ -206,6 +207,7 @@
       const ok = !!(e && FG.apply(it, i, e));
       if (ok) { G.sfx.ui('rare'); G.ui.toast(`✦ ${d.name}：${G.enchantText(e)}`, 'good'); } else G.sfx.ui('click');
       if (S.once) { if (ok) fx('apply'); return close(); }
+      if (ok) S.hot = it;
       render(); if (ok) fx('apply');
     }; });
     on('#fg-fix1', () => { const it = S.sel, c = FG.repairPrice(it); if (run.coins < c) return deny('🪙 コインが足りない'); run.coins -= c; const was = it.broken; FG.repair([it]); G.ui.toast(`🛡️ ${G.ARMOR_BY_ID[it.id].name} を修理${was ? ' — 効果が復活' : ''}`, 'good'); render(); fx('fix'); });
@@ -214,12 +216,16 @@
     on('#c-cancel', () => { G.sfx.ui('click'); close(); });
   }
 
+  // the lock of a worn piece, the inventory's own (G.Inv.setLock): never changed for another of itself. Just after a re-roll of it (S.hot)
+  // it glows a little, until it is pressed or another piece is chosen
+  const wornLock = (it) => { const slot = G.ARMOR_BY_ID[it.id].slot; return isWorn(it) && G.Inv.locked(PL(), slot); };
+  const lockBtn = (it) => { if (!isWorn(it)) return ''; const on = wornLock(it); return `<button class="fg-lk${on ? ' on' : S.hot === it ? ' hot' : ''}" id="fg-lk"><span class="iv-lk${on ? ' on' : ''}">${G.InvUI.lockSvg(on)}</span>${on ? 'ロック中' : 'ロック'}</button>`; };
   // the right side, enchantments: the piece, its slots, the re-roll (or the three candidates)
   function workEnch() {
     const it = S.sel, leave = '<button class="btn small alch-close" id="c-cancel">🚶 立ち去る</button>';
     if (!it) return `<div class="alch-prev wait"><div class="ap-ic">✦</div><div class="ap-txt">防具がない</div></div>${leave}`;
     const d = G.ARMOR_BY_ID[it.id], rc = R(d.rarity), run = GM().run;
-    const head = `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）· 防御力 ${d.def}${it.broken ? ' · <b class="fg-bad">壊れている</b>' : ''}</span></div></div>`;
+    const head = `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）· 防御力 ${d.def}${it.broken ? ' · <b class="fg-bad">壊れている</b>' : ''}</span></div>${lockBtn(it)}</div>`;
     if (S.cands) {
       const cur = it.ench[S.slot];
       const card = (e, k) => `<button class="fg-cand" data-cand="${k}"><span class="fg-ctx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`;
@@ -327,6 +333,14 @@
 .fg-htx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fg-htx b { font-size: 14.5px; font-weight: 900; }
 .fg-htx span { font-size: 11.5px; color: #a99d88; }
+.fg-hd .fg-htx { flex: 1; }
+.fg-lk { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px 4px 6px; border: 1px solid rgba(201,164,92,0.35); border-radius: 3px; background: rgba(12,9,6,0.7); color: #b5a88e; font: 700 12.5px/1 var(--display, inherit); cursor: pointer; }
+.fg-lk:hover { border-color: rgba(236,212,154,0.75); color: #f0e2c0; }
+.fg-lk.on { color: #f3d58e; border-color: rgba(236,212,154,0.7); background: rgba(42,31,14,0.85); }
+.fg-lk .iv-lk { position: static; width: 20px; height: 20px; padding: 2px; background: none; box-shadow: none; color: inherit; pointer-events: none; }
+.fg-lk.hot { color: #f3dca4; border-color: rgba(236,212,154,0.8); animation: fgLk 1.5s ease-in-out infinite; }
+@keyframes fgLk { 0%, 100% { box-shadow: 0 0 0 0 rgba(236,200,120,0); } 50% { box-shadow: 0 0 11px 1px rgba(236,200,120,0.5); } }
+html.m .fg-lk { min-height: 42px; padding: 4px 12px 4px 8px; }
 .fg-mn { color: #ffd890; font-weight: 800; }
 .fg-slot.fg-main { padding: 9px 12px; border-color: rgba(255,216,144,0.45); }
 .fg-slot.fg-main .fg-stx { font-size: 16px; font-weight: 900; color: #ffd890; }

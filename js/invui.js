@@ -259,7 +259,7 @@
   const stepTab = (k) => { const i = TABS.findIndex((o) => o[0] === TAB); setTab(TABS[(i + k + TABS.length) % TABS.length][0]); };
 
   // small drawings: the lock on a worn piece (open = may be changed by itself, closed in gold = kept), the 拾わない mark, the sort arrow
-  const LOCK_SVG = (on) => (on
+  const LOCK_SVG = UIV.lockSvg = (on) => (on
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 10.5V7.6a4.5 4.5 0 0 1 9 0v2.9" fill="none" stroke="currentColor" stroke-width="2.3"/><rect x="4.6" y="10.2" width="14.8" height="11" rx="1.6" fill="currentColor"/><path d="M12 14.2v3.4" stroke="#140f09" stroke-width="2" stroke-linecap="round"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 10.5V7.6a4.5 4.5 0 0 1 8.7-1.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><rect x="4.6" y="10.2" width="14.8" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>');
   const NP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6.2 17.8L17.8 6.2" stroke="currentColor" stroke-width="2.6"/></svg>';

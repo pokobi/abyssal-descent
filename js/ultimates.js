@@ -860,7 +860,7 @@
     }
     return c.clone();
   }
-  // its upgrades (skillaug.js UQ2): 即応射撃 (the shells from 1 s after it lands, not 2), 榴散弾 (a shell's blast half as wide again),
+  // its upgrades (skillaug.js UQ2): 即応射撃 (the shells from 1 s after it lands, not 2), 大型榴弾 (a shell's blast half as wide again),
   // 制圧 (a foe in a blast slowed PIN.k for PIN.t s), 焼夷砲弾 (a fire of FIRE.t s left where each lands), 移動弾幕 (the ring goes on the
   // way it was thrown, CREEP.v m a second from when the shells start, its ring with it - not into a wall or over a drop), 止めの一発 (after
   // the last one a shell over the whole ring, FINAL.k shells' damage), 無線手 (each foe they kill: the cooldown -2 s, the kill hook below)

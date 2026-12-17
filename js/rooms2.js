@@ -210,8 +210,11 @@
   const played = (o, then, stay) => ({ sub: (back) => R2.play(o, () => { if (then) then(); if (GM.state !== 'modal' || P.dead) return; if (stay === false) GM.resume(); else back(); }) });
   R2.setup_casino = function (c) {
     // (the draws left are kept with the run - GM.run.lots, saved at the area's entry and midway: a page loaded again does not refill them)
-    let lotsLeft = 2;
-    const syncLots = () => { const L = GM.run && GM.run.lots; if (L && L.a === GM.area) lotsLeft = L.n | 0; };
+    // (the slot machine's turns too: SLOTS a visit, s)
+    const SLOTS = 5;
+    let lotsLeft = 2, slotsLeft = SLOTS;
+    const syncLots = () => { const L = GM.run && GM.run.lots; if (L && L.a === GM.area) { lotsLeft = L.n | 0; slotsLeft = L.s === undefined ? SLOTS : L.s | 0; } };
+    const keepLots = () => { if (GM.run) GM.run.lots = { a: GM.area, n: lotsLeft, s: slotsLeft }; };
     npc(G.ENEMY_BY_ID.skeleton_bone, c, {
       id: 'casino', npc: '骨の胴元', icon: '🎰', repeat: true,
       get text() { return `「さぁ張った張った！ 深淵では運も実力のうちさ」<br>所持 🪙${fmt(coins())}`; },
@@ -221,7 +224,7 @@
         return [
           { icon: '🎲', label: `倍か無か（${fmt(bet)}🪙）`, sub: '所持の25%（最低100）を賭ける・47%で倍', disabled: coins() < bet, run: () => { pay(bet); const win = Math.random() < 0.47; if (win) settle(bet * 2, bet); return played({ kind: 'coin', win, big: win ? 2 : 0, text: win ? '当たり' : '外れ', sub: win ? `+${fmt(bet * 2)}🪙` : `-${fmt(bet)}🪙` }, () => { if (win) told(bet * 2, '倍!'); }); } },
           { icon: '📦', label: lotsLeft > 0 ? `宝箱くじ（${fmt(lot)}🪙） 残り${lotsLeft}回` : '宝箱くじ（売り切れ）', sub: lotsLeft > 0 ? '古びた55%・上等30%・装飾8%・ミミック7%' : '売り切れ', disabled: lotsLeft <= 0 || coins() < lot, run: () => {
-            lotsLeft--; if (GM.run) GM.run.lots = { a: GM.area, n: lotsLeft };
+            lotsLeft--; keepLots();
             pay(lot);
             const r = Math.random();
             if (r < 0.07) {
@@ -231,7 +234,8 @@
             GM.spawnChestNear(tier);
             return played({ kind: 'lot', face: ['📦', '💎', '👑'][tier], big: tier + 1, text: ['古びた宝箱', '上等な宝箱', '装飾された宝箱'][tier], col: ['#cdbb98', '#62b4ff', '#ffc24a'][tier] });
           } },
-          { icon: '🎰', label: `スロット（${fmt(slot)}🪙）`, sub: '2倍25%・5倍10%・15倍4%・大当たり50倍1%', disabled: coins() < slot, run: () => {
+          { icon: '🎰', label: slotsLeft > 0 ? `スロット（${fmt(slot)}🪙） 残り${slotsLeft}回` : 'スロット（終了）', sub: slotsLeft > 0 ? '2倍25%・5倍10%・15倍4%・大当たり50倍1%' : '終了', disabled: slotsLeft <= 0 || coins() < slot, run: () => {
+            slotsLeft--; keepLots();
             pay(slot); const r = Math.random();
             let mul = 0; if (r < 0.01) mul = 50; else if (r < 0.05) mul = 15; else if (r < 0.15) mul = 5; else if (r < 0.4) mul = 2;
             // (a miss never shows three alike, nor two cherries first: those pay)

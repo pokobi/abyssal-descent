@@ -1,7 +1,7 @@
 'use strict';
 // The new upgrades of the first three ultimates (skillaug.js UQ2, ultimates.js): each one taken alone does what it says, and the bare
 // ultimate does not do it.
-//   支援砲撃: 即応射撃 (the shells from 1 s after it lands), 榴散弾 (a blast half as wide again), 制圧 (-60% for 2 s), 焼夷砲弾 (a fire where
+//   支援砲撃: 即応射撃 (the shells from 1 s after it lands), 大型榴弾 (a blast half as wide again), 制圧 (-60% for 2 s), 焼夷砲弾 (a fire where
 //     each lands), 弾着観測 (a mark on a foe hit), 移動弾幕 (the ring goes on the way it was thrown), 止めの一発 (one shell over the whole
 //     ring at the end, three shells' damage), 無線手 (each foe it kills: the cooldown -2 s)
 //   突破: 轢き潰し (a big foe met stunned 1.5 s too), 駆け込み装填 (the magazine full), 余勢 (faster after the blow), 火の跡 (fires along the
@@ -115,7 +115,7 @@ function barrage() {
   R.base = { n: v.bl.length, first: v.bl[0] ? v.bl[0].t : null, r: v.bl[0] ? v.bl[0].r : null, dmg: v.bl[0] ? v.bl[0].dmg : null, fires: v.fires, mark: v.foes[0].st.mark > 0, creep: v.sm.creep, big: v.bl.filter((b) => b.r > 6).length };
   // 即応射撃
   v = volley('x_quick', dummy); R.quick = { first: v.bl[0] ? v.bl[0].t : null, n: v.bl.length };
-  // 榴散弾
+  // 大型榴弾
   v = volley('x_frag', dummy); R.frag = { r: v.bl[0] ? v.bl[0].r : null };
   // 制圧: a foe in a blast, read right after the shells begin (the base slow then too)
   const slowRead = (key) => {
@@ -315,7 +315,7 @@ function mark() {
     if (B.err) { ok(false, B.err); throw new Error(B.err); }
     ok(B.base.first > 1.6 && B.base.r < 5 && B.base.fires === 0 && !B.base.mark && !B.base.creep && B.base.big === 0, `支援砲撃 bare: from ${B.base.first} s, blast ${B.base.r} m, no fire, no mark, no creep, no big shell`);
     ok(B.quick.first > 0.6 && B.quick.first < 1.6 && B.quick.n >= 10, `即応射撃: the shells from ${B.quick.first} s after it lands (${B.quick.n})`);
-    ok(near(B.frag.r, B.base.r * 1.5, 0.05), `榴散弾: a blast ${B.frag.r} m (bare ${B.base.r})`);
+    ok(near(B.frag.r, B.base.r * 1.5, 0.05), `大型榴弾: a blast ${B.frag.r} m (bare ${B.base.r})`);
     ok(near(B.slowBase.k, 0.6, 0.02) && B.slowBase.t <= 1.01, `bare: a foe slowed -40% for 1 s (x${B.slowBase.k}, ${B.slowBase.t} s)`);
     ok(near(B.pin.k, 0.4, 0.02) && B.pin.t > 1.5 && B.pin.t <= 2.01, `制圧: -60% for 2 s (x${B.pin.k}, ${B.pin.t} s)`);
     ok(B.fire.fires >= 3, `焼夷砲弾: fires left where they land (${B.fire.fires} at once)`);

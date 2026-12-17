@@ -6,9 +6,9 @@
   const IT = [
     // grenades (G to throw, T to cycle)
     ['g_frag', 'grenade', '手榴弾', '💣', 'common', 90, '爆発する（半径5m・120ダメージ）。', { dmg: 120, r: 5, fuse: 1.6 }],
-    ['g_fire', 'grenade', '焼夷手榴弾', '🔥', 'uncommon', 130, '爆発して着弾地点を6秒間炎上させる（半径4.5m・60ダメージ・炎は毎秒26ダメージ）。', { dmg: 60, r: 4.5, fuse: 1.2, zone: 'fire', dur: 6 }],
-    ['g_cryo', 'grenade', '冷凍手榴弾', '❄️', 'uncommon', 130, '敵を凍結させる（半径5m・50ダメージ）。', { dmg: 50, r: 5, fuse: 1.4, elem: 'frost', stacks: 6 }],
-    ['g_shock', 'grenade', '電撃手榴弾', '⚡', 'uncommon', 130, '爆発後、範囲内の敵へ雷撃が連鎖する（半径5m・80ダメージ）。', { dmg: 80, r: 5, fuse: 1.4, elem: 'shock', stacks: 3, shieldMul: 2.5 }],
+    ['g_fire', 'grenade', '焼夷弾', '🔥', 'uncommon', 130, '爆発して着弾地点を6秒間炎上させる（半径4.5m・60ダメージ・炎は毎秒26ダメージ）。', { dmg: 60, r: 4.5, fuse: 1.2, zone: 'fire', dur: 6 }],
+    ['g_cryo', 'grenade', '冷凍弾', '❄️', 'uncommon', 130, '敵を凍結させる（半径5m・50ダメージ）。', { dmg: 50, r: 5, fuse: 1.4, elem: 'frost', stacks: 6 }],
+    ['g_shock', 'grenade', '電撃弾', '⚡', 'uncommon', 130, '爆発後、範囲内の敵へ雷撃が連鎖する（半径5m・80ダメージ）。', { dmg: 80, r: 5, fuse: 1.4, elem: 'shock', stacks: 3, shieldMul: 2.5 }],
     ['g_toxic', 'grenade', '毒ガス弾', '☠️', 'uncommon', 120, '8秒間残る毒ガスを発生させる（半径5m・20ダメージ・毒ガスは毎秒16ダメージ）。', { dmg: 20, r: 5, fuse: 1.2, zone: 'poison', dur: 8 }],
     ['g_sticky', 'grenade', '吸着爆弾', '🧲', 'uncommon', 150, '敵や壁に貼り付いて爆発する（半径3.8m・230ダメージ）。', { dmg: 230, r: 3.8, fuse: 1.4, sticky: true }],
     ['g_water', 'grenade', '水風船', '💧', 'common', 90, '割れて敵を水浸しにして水属性を付与する（半径3.75m・40ダメージ）。', { dmg: 40, r: 3.75, fuse: 1.2, color: 0x3f9dff }],

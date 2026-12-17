@@ -175,7 +175,7 @@
   G.REROLL_BASE = { common: 60, uncommon: 60, rare: 100, epic: 160, legendary: 240, mythic: 360 };
   // the fixed effects to show for a piece (a ミシック's are marked mythic: shown in the mythic colour)
   G.armorFixed = (d) => (d && d.fixed) || [];
-  G.armorFixedText = (f) => f.desc || '';
+  G.armorFixedText = (f) => G.U.hpText(f.desc || '');
   // how far a value sits between its kind's lowest and highest (0..1; outside the range when an older piece carries it)
   G.enchantQ = (e) => { const E = G.ENCHANT_BY_ID[e.id]; return E && E.max > E.min ? (e.v - E.min) / (E.max - E.min) : 0.5; };
   G.enchantText = (e) => { const E = G.ENCHANT_BY_ID[e.id]; if (!E) return '?'; if (E.perEl) { const L = G.Elem && G.Elem.BY[e.el]; return `${L ? L.icon + L.name : ''}${E.elWord}+${e.v}%`; } return E.flat ? `${E.name}+${e.v}` : `${E.name}+${e.v}%`; };

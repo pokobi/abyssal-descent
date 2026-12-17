@@ -218,9 +218,10 @@
     addBuff(id) {
       const n = (this.buffs.get(id) || 0) + 1;
       this.buffs.set(id, n);
+      const was = this.stats ? this.stats.maxHp : 0;
       this.recalc();
       const b = G.BUFF_BY_ID[id];
-      if (b && b.mods && b.mods.maxHp > 0) this.hp += b.mods.maxHp;
+      if (b && b.mods && b.mods.maxHp > 0) this.hp += Math.max(0, this.stats.maxHp - was);
       if (b && b.mods && b.mods.maxHpPct) this.hp = Math.min(this.hp, this.stats.maxHp);
       if (b && b.mastery) { const s = this.skills.find((x) => x && x.id === b.skill); if (s) s.maxCd = G.abilities.cdOf(s); } // 習熟 counts as a separate level layer (G.abilities.totalLv)
       G.save.mark('buffs', id);
@@ -238,7 +239,9 @@
       if (G.Meta && G.Meta.mods && this === G.player) { const mm = G.Meta.mods(); if (mm) apply(mm, 1); } // 功績の台: 頑健 / 練達 (meta.js)
       if (this.devMods) apply(this.devMods, 1);
       G.Inv.applyArmor(this, s);
-      s.maxHp = Math.max(10, Math.round((s.maxHp + (this.permMaxHp || 0)) * Math.max(0.2, 1 + s.maxHpPct)));
+      // 最大HP = (基礎HP + every flat +N × 基礎HP/100) × (1 + the percentages): the class's base health (classes.js CL.baseHp) in place of BASE's
+      const hb = G.Classes ? G.Classes.baseHp(this) : BASE.maxHp;
+      s.maxHp = Math.max(10, Math.round((hb + (s.maxHp - BASE.maxHp + (this.permMaxHp || 0)) * hb / 100) * Math.max(0.2, 1 + s.maxHpPct)));
       s.cdr = Math.min(0.6, s.cdr);
       s.critChance = Math.min(1, s.critChance);
       s.hpRegen = Math.max(0, s.noRegen > 0 ? tempRegen : s.hpRegen);

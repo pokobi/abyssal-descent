@@ -103,7 +103,7 @@ const MAP = [
   [/^js\/(data_armor|inventory|player|weapons|melee|combat|audio)\.js$|^(index|coop)\.html$|^tests\/mythic_armor_test\.js$/, ['mythic']], // (mythic armour: its part's two fixed effects at the stronger numbers, each working at full value; the old striking effects gone)
   // (grenade launchers: the throwable chosen with T, one a shot, none: a click; each kind's own effect; 投擲 once; the first-time gift, kept in saves; the HUD's round)
   [/^js\/(weapons|abilities|combat|grenhold|data_weapons|data_items|data_buffs|inventory|ui)\.js$|^js\/game\.js$|^tests\/gl_test\.js$/, ['gl']],
-  // (擲弾兵: endless fragmentation grenades, wider blasts, unhurt by its own; +25% from near foes; 遠投, 爆風跳躍, 子母弾, 爆圧 by the numbers)
+  // (擲弾兵: endless fragmentation grenades, wider blasts, unhurt by its own; 誘導, 爆風跳躍, 子母弾, 爆圧 by the numbers)
   [/^js\/(classes|combat|abilities|weapons|player|grenhold|enemies)\.js$|^tests\/grenadier_test\.js$/, ['grenadier']],
   // (試練の祠: placed and walked to in every field, its fence, the same on every screen, the trial won, lost, resumed)
   [/^js\/(shrine|skillstone|foeskill|areas|levelgen|fieldgen\w*|field_\w+|terrain|strata|props|world|fields|midsave)\.js$|^js\/game\.js$|^tests\/shrine_test\.js$/, ['shrine']],

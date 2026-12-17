@@ -56,12 +56,12 @@ const PORT = +process.env.COOP_PORT || 9711;
     await pick(h); await pick(g);
     const hs = await waitFor(h, '.pk-card'), gs = await waitFor(g, '.pk-card');
     const ht = hs ? await h.eval("document.querySelector('.pk-wrap').textContent") : '', gt = gs ? await g.eval("document.querySelector('.pk-wrap').textContent") : '';
-    check(hs && gs && /不動の城/.test(ht) && /根を張る/.test(ht) && /深い連斬/.test(gt) && /軽身/.test(gt), 'each picks up their own: their own class\'s 一の巻 (host: 重装兵, guest: 剣士)');
+    check(hs && gs && /不動の城/.test(ht) && /堅守/.test(ht) && /連撃/.test(gt) && /踏み込み/.test(gt), 'each picks up their own: their own class\'s 一の巻 (host: 重装兵, guest: 剣士)');
     await h.eval("G.ui._buffKeys('Digit1'); 1"); await sleep(800);
     const gStill = await g.eval("!!document.querySelector('.pk-card')");
     check(gStill && (await h.eval("G.player.perks.join()")) === 'heavy_1a' && (await h.eval("G.game.state")) !== 'buff', 'the host chose (不動の城) and plays on while the guest is still choosing: nobody waits');
     await g.eval("G.ui._buffKeys('Digit2'); 1"); await sleep(800);
-    check((await g.eval("G.player.perks.join()")) === 'blade_1b' && (await h.eval("G.player.perks.join()")) === 'heavy_1a', 'each keeps their own choice (guest: 軽身)');
+    check((await g.eval("G.player.perks.join()")) === 'blade_1b' && (await h.eval("G.player.perks.join()")) === 'heavy_1a', 'each keeps their own choice (guest: 踏み込み)');
     const gone = (await waitJs(h, 'G.Tome.ghosts.length === 0 && G.Tome.list.length === 0', 4000)) && (await waitJs(g, 'G.Tome.ghosts.length === 0 && G.Tome.list.length === 0', 4000));
     check(gone && !(await h.eval('G.Tome.mustPick()')), "a scroll read is gone from the other's screen too; the gates let the host on");
     // ---- joined later: a perk still owed: its scroll appears once the area is clear

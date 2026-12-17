@@ -842,7 +842,6 @@
       if (atkEl && G.Elem) amount *= G.Elem.onPlayerHit(atkEl);
       if (P.elBrittle > 0) amount *= 1.15;
       if (G.Classes && G.Classes.allyGuard()) amount *= 0.75;
-      if (G.Classes) amount *= G.Classes.hurtMul(info); // (the 擲弾兵's weakness: a foe within 5 m)
     }
     const ctx = { amount, red: 0, src: info.src || 'melee', attacker: info.attacker, elem: info.elem };
     G.buffs.emit('preDamaged', ctx);
@@ -851,7 +850,6 @@
     let armor = info.fixed ? 0 : U.clamp(P.stats.armor + ctx.red, -1, 0.85);
     const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // 鉄壁 (重装兵): its own factor, the total still at most 85%
     if (iron > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - iron));
-    { const kk = G.Classes ? G.Classes.knockK() : 1; if (kk < 1 && !P._knockSnap) { P._knockSnap = P.vel.clone(); P._knockK = kk; } } // 根を張る (重装兵): knocked half as far (player.js)
     let dmg = amount * (1 - armor);
     if (G.weapons.guardAbsorb && !fall) dmg = G.weapons.guardAbsorb(dmg, info); // a melee guard held up towards the hit
     if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // 携行防盾 (重装兵): the shield raised with the sights
@@ -1003,6 +1001,8 @@
     if (o.owner === 'enemy' && G.game.time < (C.muteHostileUntil || 0)) return Object.assign({}, o, { dead: true });
     const p = Object.assign({ grav: 0, life: 6, radius: 0.15, pierce: 0, hit: new Set(), t: 0 }, o);
     p.pos = o.pos.clone(); p.vel = o.vel.clone();
+    // 誘導 (擲弾兵): a throwable or a launcher's round (not the little ones a blast scatters) turns a little towards a foe near it
+    if (p.owner === 'player' && !p.curve && p.info && !p.info.isCluster && !p.info.small && (p.info.grenade || (p.weapon && p.weapon.def && p.weapon.def.arch === 'gl')) && G.Classes) p.curve = G.Classes.throwCurve();
     if (C.curSk && p.owner === 'player') {
       p.info = Object.assign({}, p.info || {}); if (!p.info.sk) p.info.sk = C.curSk;
       for (const k of ['onDetonate', 'onHitEnemy', 'onEnd']) if (p[k]) p[k] = G.abilities.withSk(p.info.sk, p[k]);
@@ -1135,6 +1135,16 @@
         if (tp) {
           const desired = tp.sub(p.pos).normalize().multiplyScalar(p.vel.length());
           p.vel.lerp(desired, sdt === H144 ? Math.min(1, p.homing * sdt) : 1 - Math.pow(Math.max(0, 1 - p.homing * H144), sdt / H144)); // (as far round a frame of a 144 Hz screen turned it, at any rate)
+        }
+      }
+      // 誘導: the flight's heading turned (by at most p.curve radians a second, never up or down) towards a foe within 7 m that lies ahead
+      if (p.curve) {
+        if ((p.curveN = (p.curveN || 0) - sdt) <= 0) { p.curveN = 0.1; const e = G.enemies.nearest(p.pos, 7); p.curveT = e && !e.ally ? e : null; }
+        const e = p.curveT && p.curveT.alive ? p.curveT : null, hs = Math.hypot(p.vel.x, p.vel.z);
+        if (e && hs > 0.5) {
+          const c = e.centerRef || e.pos, a = Math.atan2(p.vel.x, p.vel.z);
+          let df = Math.atan2(c.x - p.pos.x, c.z - p.pos.z) - a; df = Math.atan2(Math.sin(df), Math.cos(df));
+          if (Math.abs(df) < Math.PI / 2) { const b = a + U.clamp(df, -p.curve * sdt, p.curve * sdt); p.vel.x = Math.sin(b) * hs; p.vel.z = Math.cos(b) * hs; }
         }
       }
       p.vel.y -= p.grav * sdt;

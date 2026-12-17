@@ -51,8 +51,10 @@ window.G = window.G || {};
     if (enemy && !foeTakes) lower = !lower;
     return lower ? 'lower' : 'higher';
   };
+  // a flat 最大HP+N in a text, as much as it gives your class (基礎HP/100 times: classes.js CL.hpK, Player.recalc); a percentage stays as it is
+  U.hpText = (s) => { const k = G.Classes && G.player ? G.Classes.hpK() : 1; return k === 1 || !s ? s : String(s).replace(/(最大HP\s?[+\-−]|合計\+|最大\+)(\d+)(?![\d.%％])/g, (a, w, n) => w + Math.round(n * k)); };
   U.descHTML = (s, opt) => {
-    const whole = String(s || ''), lines = [];
+    const whole = U.hpText(String(s || '')), lines = [];
     for (const raw of U.esc(whole).split(NL)) {
       const m = /^【(代償|報酬)】(.*)$/.exec(raw), kind = m && m[1], body = m ? m[2] : raw;
       const parts = body.replace(/。(?=.)/g, '。' + NL).split(NL).flatMap((t) => { const tok = t.split(/([・、])/); const out = [tok[0]]; for (let k = 2; k < tok.length; k += 2) { if (/\d/.test(out[out.length - 1]) && /\d/.test(tok[k])) out.push(tok[k]); else out[out.length - 1] += tok[k - 1] + tok[k]; } return out; });

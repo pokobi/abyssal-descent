@@ -452,7 +452,7 @@
     { const sg = w.el.querySelector(`.iw-seg[data-i="${w.sel}"]`), c = w.list[w.sel]; if (sg) { const t = w.ent ? null : (w.info ? G.weapons.tokInfo(c) : G.ITEM_BY_ID[c]); sg.style.setProperty('--rc', t ? R(t.rarity) : w.ent ? '#c9a46a' : '#f1d79b'); } }
     if (w.ent) { const e = w.ent(w.list[w.sel]); w.el.querySelector('.iw-name').innerHTML = `<b style="color:#e8d2a4">${U.esc(e.name)}</b><div class="iw-desc">${U.esc(e.desc)}</div>`; return; }
     if (w.info) { w.el.querySelector('.iw-name').innerHTML = w.info(w.list[w.sel]); return; }
-    const it = G.ITEM_BY_ID[w.list[w.sel]]; w.el.querySelector('.iw-name').innerHTML = it ? `<b style="color:${R(it.rarity)}">${it.name}</b><div class="iw-desc">${U.esc(it.desc)}</div>` : '';
+    const it = G.ITEM_BY_ID[w.list[w.sel]]; w.el.querySelector('.iw-name').innerHTML = it ? `<b style="color:${R(it.rarity)}">${it.name}</b><div class="iw-desc">${U.esc(U.hpText(it.desc))}</div>` : '';
   };
   UI.itemWheelClose = function () { const w = UI._iw; if (!w) return null; w.el.remove(); UI._iw = null; return w.list[w.sel]; };
   UI.abilityFlash = function (sk) {
@@ -964,7 +964,7 @@
     UI._ikey = o.key;
     p.classList.remove('hidden');
     p.style.setProperty('--rc', o.rc || 'var(--line)');
-    UI.put(p, `<div class="ip-head"><div class="ip-icon${o.kc ? ' ' + o.kc : ''}">${o.icon}${G.Elem.badge(o.el)}</div><div><div class="ip-name">${U.esc(o.name)}</div><div class="ip-cat">${o.cat || ''}${o.el ? ' ' + G.Elem.chip(o.el) : ''}</div></div></div>${o.desc ? `<div class="ip-desc">${o.desc}</div>` : ''}${o.stats ? `<div class="ip-stats">${o.stats}</div>` : ''}${o.note ? `<div class="ip-note">${o.note}</div>` : ''}<div class="ip-foot"><div class="ip-price ${o.afford === false ? 'no' : ''}">${o.price !== undefined ? '🪙 ' + (typeof o.price === 'string' ? o.price : U.fmt(o.price)) : ''}</div>${o.action === null ? '' : `<div class="ip-key">${G.K('interact')} ${o.action || '購入'}</div>`}</div>`); // (in place: the key pressed with the pointer let out stays)
+    UI.put(p, `<div class="ip-head"><div class="ip-icon${o.kc ? ' ' + o.kc : ''}">${o.icon}${G.Elem.badge(o.el)}</div><div><div class="ip-name">${U.esc(o.name)}</div><div class="ip-cat">${o.cat || ''}${o.el ? ' ' + G.Elem.chip(o.el) : ''}</div></div></div>${o.desc ? `<div class="ip-desc">${U.hpText(o.desc)}</div>` : ''}${o.stats ? `<div class="ip-stats">${o.stats}</div>` : ''}${o.note ? `<div class="ip-note">${o.note}</div>` : ''}<div class="ip-foot"><div class="ip-price ${o.afford === false ? 'no' : ''}">${o.price !== undefined ? '🪙 ' + (typeof o.price === 'string' ? o.price : U.fmt(o.price)) : ''}</div>${o.action === null ? '' : `<div class="ip-key">${G.K('interact')} ${o.action || '購入'}</div>`}</div>`); // (in place: the key pressed with the pointer let out stays)
   };
   // ---- centre-screen hold gauge (ornate chests) ----
   UI.holdRing = function (k, mode, o) { // (mode 'done': the ring full with a tick for a moment; o.label its words, else 開いた！)

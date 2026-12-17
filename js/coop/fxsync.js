@@ -140,6 +140,7 @@
         const m = { pos: enc(o.pos), vel: enc(o.vel), who: K.id };
         if (o.homing && o.target && o.target._nid) m.tg = o.target._nid; // (the foe a homing one is aimed at: the same foe on every screen)
         for (const k of PJ) if (o[k] !== undefined && typeof o[k] !== 'function' && typeof o[k] !== 'object') m[k] = o[k];
+        if (p && p.curve) m.curve = p.curve; // (誘導 of the 擲弾兵: set as the shot was made, combat.js)
         push(['p', m]);
       }
       return p;
@@ -174,18 +175,19 @@
       const p0 = K.v3(m && m.pos && m.pos.$v), v0 = K.v3(m && m.vel && m.vel.$v); if (!p0 || !v0) return;
       const o = { owner: 'remote', dmg: 0, info: { src: 'explosion', remoteViz: true }, pos: p0, vel: v0 };
       for (const k of PJ) if (m[k] !== undefined) o[k] = m[k];
+      if (m.curve > 0) o.curve = m.curve;
       o.life = Math.min(o.life || 6, 8);
       // (the foe it ends at: the first if it sticks or bursts, else the one past as many as it pierces)
       const n = o.sticky || o.explode ? 1 : Math.floor(Math.max(0, o.pierce || 0)) + 1;
       // (a homing one turns: no flight to foresee. It is steered and ended as it flies: homeNow)
       if (o.homing && m.tg) o.target = G.enemies.list.find((e) => e._nid === m.tg && e.alive) || null;
-      const f = n <= 20 && !o.homing ? nthFoe(o, n) : null;
+      const f = n <= 20 && !o.homing && !o.curve ? nthFoe(o, n) : null;
       if (f && !o.sticky) o.life = Math.min(o.life, f.t);
       let p;
       K._pjNet = true;
       try { p = sp.call(C, o); } finally { K._pjNet = false; }
       if (f && o.sticky && p) sticks.push({ p, e: f.e, t: f.t, off: f.p.clone().sub(f.e.centerPos()) });
-      if (o.homing && p) homers.push({ p, n, seen: new Set(), prev: p.pos.clone() });
+      if ((o.homing || o.curve) && p) homers.push({ p, n, seen: new Set(), prev: p.pos.clone() });
     };
     // (a sticky picture reaching its foe: stuck to it, as combat.js sticks a real one)
     const stickNow = () => {

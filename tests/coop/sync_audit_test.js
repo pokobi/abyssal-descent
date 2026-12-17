@@ -282,10 +282,10 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
         const one = (fn) => { const o = []; for (let i = 0; i < 6; i++) { P.hp = P.stats.maxHp; P.invulnT = 0; P.dead = false; const h0 = P.hp; fn(); o.push(Math.round((h0 - P.hp) * 100) / 100); } P.hp = P.stats.maxHp; P.invulnT = 0; return o; };
         const msg = one(() => G.Coop.handlers.dmg({ a: 20, s: 'melee', p: [A.pos.x, A.pos.y, A.pos.z], n: 'test', ai: [-1, A.pos.x, A.pos.z, A.radius] }));
         const solo = one(() => C.damagePlayer(20, { src: 'melee', attacker: A, pos: A.pos }));
-        return { msg, solo, hurtMulWith: G.Classes.hurtMul({ src: 'melee', attacker: A }), hurtMulMsg: G.Classes.hurtMul({ src: 'melee' }) };`);
+        return { msg, solo };`);
       await g.eval('G.game.dev = { god: true, speed: 1 }; 1');
       const md = (a) => { const b = a.filter((x) => x > 0).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
-      rec('2.guest-taken', 'same', Math.abs(md(tk.msg) - md(tk.solo)) < 0.05, "a foe's blow on the guest (a grenadier, foe 2 m away): taken through 'dmg' = taken as solo takes it", md(tk.msg), md(tk.solo), `hurtMul with attacker ${tk.hurtMulWith}, through dmg ${tk.hurtMulMsg}; samples ${tk.msg.join('/')} vs ${tk.solo.join('/')}`);
+      rec('2.guest-taken', 'same', Math.abs(md(tk.msg) - md(tk.solo)) < 0.05, "a foe's blow on the guest (a grenadier, foe 2 m away): taken through 'dmg' = taken as solo takes it", md(tk.msg), md(tk.solo), `samples ${tk.msg.join('/')} vs ${tk.solo.join('/')}`);
     });
 
     // ================= 9. coins of a kill =================

@@ -1525,7 +1525,7 @@
       if (!body) { const f = IV.durFrac(it); out += `<div class="ivt-r">🔧 耐久 <b style="color:${durCol(f)}">${Math.ceil(IV.durOf(it))} / ${IV.durMax(it)}</b>（${Math.round(f * 100)}%）${it.rr ? `　✦ リロール ${it.rr}回` : ''}</div>`; }
       if (it.broken) out += '<div class="ivt-brk">⚠ 破損：修理するまで防御力・エンチャント・固定効果なし</div>';
     } else {
-      out += `<div class="ivt-d">${U.esc(d.desc || '')}</div>`;
+      out += `<div class="ivt-d">${U.esc(U.hpText(d.desc || ''))}</div>`;
       // (a weapon's own description is one line of character: what its trait does is told here, with the numbers)
       const T = d.kind === 'weapon' ? G.traitInfo(d) : null;
       if (T && it.type !== 'melee') out += `<div class="ivt-fx">${T.icon} ${T.name}：${T.desc}</div>`;

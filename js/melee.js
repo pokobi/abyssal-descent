@@ -11,19 +11,19 @@
   W.meleeStats = function (m) {
     const d = m.def, st = G.player.stats;
     // (read every frame: made again only when what it is made of changed - the weapon, your stats, 連射狂, 連斬, 武器の真髄)
-    const dyn = (G.player && G.player.dynFireRate) || 0, spd = G.Classes ? G.Classes.meleeSpeed() : 1, way = !!(G.player && G.player.has && G.player.has('k_weaponway'));
+    const dyn = (G.player && G.player.dynFireRate) || 0, spd = G.Classes ? G.Classes.meleeSpeed() : 1, way = !!(G.player && G.player.has && G.player.has('k_weaponway')), rm = G.Classes ? G.Classes.meleeRangeMul() : 1;
     const c = m._msc;
-    if (c && c.d === d && c.ver === m.ver && c.st === st && c.dyn === dyn && c.spd === spd && c.way === way) { W.meleeCut = c.cut; return c.s; }
+    if (c && c.d === d && c.ver === m.ver && c.st === st && c.dyn === dyn && c.spd === spd && c.way === way && c.rm === rm) { W.meleeCut = c.cut; return c.s; }
     const s = Object.assign({}, d);
     // 連射速度 counts at half for the light swings (and slows them at half when it is negative); with 近接攻撃の間隔 at most -50% in all
     W.meleeCut = Math.min(0.5, (st.meleeCd || 0) + 0.5 * ((st.fireRate || 0) + dyn));
     s.swing = d.swing * (1 - W.meleeCut) / spd; // (連斬 of the 剣士: its own factor, past the -50% cap)
     s.dmg = d.dmg; // (no forge levels: the rarity is in d.dmg, data_weapons.js)
     s.critChance = (d.critChance || 0);
-    s.range = d.range + (st.meleeRange || 0);
+    s.range = (d.range + (st.meleeRange || 0)) * (G.Classes ? G.Classes.meleeRangeMul() : 1); // (踏み込み of the 剣士)
     if (way) { if (d.mcat === 'spear') s.range += 1; if (d.mcat === 'knife') s.swing *= 0.85; } // (武器の真髄)
     s.heavy = [d.heavy[0], d.heavy[1] * (1 - Math.min(0.5, (st.meleeRecover || 0) * 0.5)), d.heavy[2] * (1 - Math.min(0.6, st.meleeRecover || 0))];
-    m._msc = { d, ver: m.ver, st, dyn, spd, way, cut: W.meleeCut, s };
+    m._msc = { d, ver: m.ver, st, dyn, spd, way, rm, cut: W.meleeCut, s };
     return s;
   };
   W.meleeKind = function (def) { return def.mcat === 'fist' ? 'jab' : def.mcat === 'spear' || def.id === 'm_rapier' ? 'thrust' : 'slash'; };
@@ -88,7 +88,7 @@
     if (d < 0.35) return dmg; // something on top of you (a puddle, a field) has no front
     const f = P.forward(); const fl = Math.hypot(f.x, f.z) || 1;
     if ((dx * f.x + dz * f.z) / (d * fl) < Math.cos(g[2] * Math.PI / 180)) return dmg;
-    const pool = g[1] * (1 + (P.stats.guardHp || 0)), cut = Math.min(dmg * g[0], gd.g * pool); // (剣士: +30% guard)
+    const pool = g[1] * (1 + (P.stats.guardHp || 0)), cut = Math.min(dmg * (G.Classes && G.Classes.guardFull() ? 1 : g[0]), gd.g * pool); // (剣士: +30% guard; 堅守 of the 重装兵: all of it)
     gd.g = Math.max(0, gd.g - cut / pool); gd.rest = 0; gd.flash = 1; gd.kick = 1;
     G.buffs.emit('onGuard', { cut, amount: dmg }); // (受け流し, 金剛)
     const fw = P.forward();

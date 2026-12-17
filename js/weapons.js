@@ -1795,7 +1795,7 @@
     const target = wh ? wh.point : o.clone().addScaledVector(dir, 200);
     const d = target.clone().sub(muzzle).normalize();
     if (wh && wh.t < 2) d.copy(dir);
-    const speed = pj.speed * (1 + (P.stats.projSpeed || 0) + (s.glRound ? P.stats.throwPow || 0 : 0)); // (a launcher's throwable flies faster with what throws farther: 投擲の名手, 遠投)
+    const speed = pj.speed * (1 + (P.stats.projSpeed || 0) + (s.glRound ? P.stats.throwPow || 0 : 0)); // (a launcher's throwable flies faster with what throws farther: 投擲の名手)
     const base = {
       kind: pj.kind, pos: muzzle.clone(), vel: d.multiplyScalar(speed), grav: pj.grav, owner: 'player', dmg: s.dmg * (1 + (s.soulAmmo ? soulOf(w) : 0)), radius: pj.kind === 'rocket' ? 0.25 : 0.12, weapon: w,
       headMul: s.headMul, pierce: s.pierce || 0, life: 6,

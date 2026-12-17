@@ -5,27 +5,27 @@
 (function () {
   const CL = (G.Classes = {});
   CL.LIST = [
-    { id: 'soldier', name: '兵士', icon: '🪖', col: '#9ab070', gun: 'a_ranger', melee: 'm_basic', skill: 'spear', ult: 'ult_barrage', grapple: 18,
+    { id: 'soldier', name: '兵士', icon: '🪖', col: '#9ab070', gun: 'a_ranger', melee: 'm_basic', skill: 'spear', ult: 'ult_barrage', grapple: 18, hp: 100,
       mods: { buffChoices: 1 }, minus: 'なし', favName: 'なし', fav: null,
       look: 'オリーブ色の戦闘服とヘルメット', role: '何でもこなす' },
-    { id: 'assault', name: '突撃兵', icon: '💨', col: '#ff6a50', gun: 's_wasp', melee: 'm_basic', skill: 'dash', ult: 'ult_breach', grapple: 15,
+    { id: 'assault', name: '突撃兵', icon: '💨', col: '#ff6a50', gun: 's_wasp', melee: 'm_basic', skill: 'dash', ult: 'ult_breach', grapple: 15, hp: 100,
       mods: { moveSpeed: 0.1 }, minus: '20m以上の敵への与ダメ-20%', favName: 'SMG・ショットガン、機動・連射・装填の加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '近距離で暴れる' },
-    { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'decoy', ult: 'ult_mark', grapple: 18,
+    { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'decoy', ult: 'ult_mark', grapple: 18, hp: 80,
       mods: {}, minus: '腰だめ撃ちの拡散+40%', favName: '狙撃銃・DMR、会心・ヘッドショットの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'sniper' || o.arch === 'dmr'), look: '青いフード付きマントとマスク、右目の照準鏡', role: '遠くから急所を撃つ' },
-    { id: 'blade', name: '剣士', icon: '⚔️', col: '#ffb040', gun: 'p_viper', melee: 'm_machete', skill: 'sk_rushcut', ult: 'ult_bladestorm', grapple: 15,
+    { id: 'blade', name: '剣士', icon: '⚔️', col: '#ffb040', gun: 'p_viper', melee: 'm_machete', skill: 'sk_rushcut', ult: 'ult_bladestorm', grapple: 15, hp: 120,
       mods: { magSize: -0.25, moveSpeed: 0.1 }, minus: '銃の装弾数-25%', favName: '近接武器、近接の加護',
       fav: (o) => o.kind === 'melee', look: '橙の羽織と紺の袴、白い鉢巻、背中に鞘', role: '近接で斬り込む' },
-    { id: 'heavy', name: '重装兵', icon: '🛡️', col: '#c08a5a', gun: 'g_breacher', melee: 'm_woodshield', skill: 'sk_shieldrush', ult: 'ult_bastion', grapple: 28,
-      mods: { armor: 0.1, maxHp: 20, moveSpeed: -0.12, slideBoost: -0.4 }, minus: '移動速度-12%・スライディングの距離-40%', favName: '防具・盾、防御の加護',
+    { id: 'heavy', name: '重装兵', icon: '🛡️', col: '#c08a5a', gun: 'g_breacher', melee: 'm_woodshield', skill: 'sk_shieldrush', ult: 'ult_bastion', grapple: 28, hp: 150,
+      mods: { armor: 0.1, moveSpeed: -0.2, jumpPower: -0.2, slideBoost: -0.4 }, minus: '移動速度-20%・ジャンプ力-20%・スライディングの距離-40%', favName: '防具・盾、防御の加護',
       fav: (o) => o.kind === 'armor' || (o.kind === 'melee' && !!o.guard && o.guard[0] >= 0.75), look: '板金の鎧と大きな肩当て、茶色の陣羽織とマント、顔まで覆う兜', role: '前に立って受け止める' },
-    { id: 'mage', name: '術士', icon: '🔮', col: '#b07aff', gun: 't_rivet', atts: { core: 'c_water' }, melee: 'm_basic', skill: 'fireball', ult: 'ult_tsunami', grapple: 20,
-      mods: { elIcd: 0.4, maxHp: -15 }, minus: '最大HP-15', favName: '属性コア・属性のスキル、属性・状態異常・スキル強化の加護',
+    { id: 'mage', name: '術士', icon: '🔮', col: '#b07aff', gun: 't_rivet', atts: { core: 'c_water' }, melee: 'm_basic', skill: 'fireball', ult: 'ult_tsunami', grapple: 20, hp: 80,
+      mods: { elIcd: 0.4 }, minus: '基礎HPが低い', favName: '属性コア・属性のスキル、属性・状態異常・スキル強化の加護',
       fav: (o) => (o.kind === 'attachment' && o.slot === 'core') || (o.kind === 'skill' && G.Elem && !!G.Elem.skEl(o.id)), look: '紫のフード付きローブ。フードの奥で目が光り、まわりに属性の光球が浮く', role: '属性反応で崩す' },
-    // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag); weak to foes that get in close (CL.hurtMul)
-    { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_bandolier', grapple: 18,
-      mods: { explosionRadius: 0.25 }, minus: '5m以内の敵からの被ダメ+25%', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
+    // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag); low base health
+    { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_bandolier', grapple: 18, hp: 80,
+      mods: { explosionRadius: 0.25 }, minus: '基礎HPが低い', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
       fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
       look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
   ];
@@ -38,8 +38,8 @@
       notes: [] },
     sniper: { name: '一点集中', icon: '🎯', short: 'ためるほど強い1発。ヘッドショットでゲージ回復', rows: [['ゲージに応じた与ダメ（満タン時）', '+40%'], ['撃った弾', '1体貫通'], ['ヘッドショットで回復するゲージ', '50%'], ['ヘッドショットで倒した時', '全回復']],
       notes: ['ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', '腰だめ撃ちには乗らない。'] },
-    blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど攻撃も移動も速くなる', rows: [['近接を当てるとたまる層の上限', '5層']],
-      notes: ['1層につき近接の攻撃速度+5%・移動速度+3%。', '当てるたびに7.5秒続く。切れると全部なくなる。'] },
+    blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど攻撃も移動も速くなる', rows: [['近接を当てるとたまる層の上限', '10層']],
+      notes: ['1層につき近接の攻撃速度+3%・移動速度+2%。', '当てるたびに7.5秒続く。切れると全部なくなる。'] },
     heavy: { name: '鉄壁', icon: '🛡️', short: '被弾するとしばらく硬くなる', rows: [['被弾後3秒間の被ダメ', '-10%'], ['常に被ダメ', '-10%']],
       notes: [] },
     mage: { name: '反応強化', icon: '🔮', short: '属性反応のダメージが大きい', rows: [['反応のダメージ・凍結の時間', '+20%'], ['沸騰・熱融の倍率', '+0.1'], ['銃の属性付与の間隔', '1.5秒']],
@@ -58,13 +58,13 @@
       [PK('assault_2a', '猛進', '🐗', 'スライディングでぶつかった敵に重撃のダメージを与えて1秒間スタンさせる。スライディングの距離+30%'), PK('assault_2b', '背水', '🌊', 'HPが半分未満の間、与ダメ+30%・連射速度+20%')]],
     sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大+40%）'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで弾薬を1発補充。倒すとさらに1発補充')],
       [PK('sniper_2a', '急所穿ち', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり線上の敵をすべて貫く。貫通でダメージが落ちない')]],
-    blade: [[PK('blade_1a', '深い連斬', '🌀', '連斬の層の上限が7層になる'), PK('blade_1b', '軽身', '🍃', '近接武器を持っている間、移動速度+10%')],
+    blade: [[PK('blade_1a', '連撃', '🌀', '連斬の層1つにつき近接の与ダメ+3%'), PK('blade_1b', '踏み込み', '🍃', '近接攻撃の届く距離+30%')],
       [PK('blade_2a', '見切り', '👁️', '近接武器を持っている間、被弾直前にリロードでガードするとパリィ。近接攻撃には重撃の200%のダメージを返す。遠距離攻撃は防ぐだけ'), PK('blade_2b', '飛燕', '🕊️', '重撃で前へ斬撃を飛ばす。斬撃は敵を貫いて重撃の60%のダメージを与える')]],
-    heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメが-20%になる'), PK('heavy_1b', '根を張る', '🌳', '自分が受けるノックバック-50%')],
+    heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメが-20%になる'), PK('heavy_1b', '堅守', '🌳', '近接防御のガード率100%')],
       [PK('heavy_2a', '携行防盾', '🔰', 'ADS中、前からの攻撃を防ぐ盾を構える。耐久は最大HPの60%。構えていない間に回復する。壊れると20秒で復活'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けてもHP1で耐えて2秒間無敵になる（90秒に1回）')]],
     mage: [[PK('mage_1a', '元素の奔流', '🌊', '反応のダメージが+35%になる'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム-20%')],
       [PK('mage_2a', '昂る理', '🔥', '反応を起こすたびに8秒間与ダメ+4%（最大+40%）'), PK('mage_2b', '理の障壁', '🔷', '反応を起こすたびにオーバーシールド+8（最大80）')]],
-    grenadier: [[PK('grenadier_1a', '遠投', '🦾', '投擲物の飛距離とグレネードランチャーの弾速+40%'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する')],
+    grenadier: [[PK('grenadier_1a', '誘導', '🦾', '投擲物とグレネードランチャーの弾が近くの敵へ少し曲がる'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する')],
       [PK('grenadier_2a', '子母弾', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた投擲物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）'), PK('grenadier_2b', '爆圧', '🧱', '爆発が敵に与えるノックバック2倍。壁に当たった敵は1秒スタン・追加で50%のダメージ')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
@@ -75,6 +75,10 @@
   CL.BY = Object.fromEntries(CL.LIST.map((c) => [c.id, c]));
   CL.DEFAULT = 'soldier';
   CL.of = (id) => CL.BY[id] || CL.BY[CL.DEFAULT];
+  // 基礎HP: where a run's health starts; every flat 最大HP+N (an area passed, boons, 功績, armour, a skill's lasting gain) counts
+  // base/100 times over (Player.recalc). hpK(P) for a player (its class), hpK() for yours
+  CL.baseHp = (P) => CL.of(P && P.cls).hp;
+  CL.hpK = (P) => CL.baseHp(P || G.player) / 100;
   CL.last = () => { const s = G.save && G.save.data.settings; return s && CL.BY[s.lastClass] ? s.lastClass : CL.DEFAULT; };
   CL.remember = (id) => { if (!CL.BY[id] || !G.save) return; G.save.data.settings.lastClass = id; G.save.write(); };
 
@@ -104,7 +108,6 @@
     if (on('soldier_1a')) add('buffChoices', 1);
     if (on('assault_2a')) add('slideBoost', 0.3);
     if (on('heavy_1a')) add('armor', 0.1);
-    if (on('grenadier_1a')) add('throwPow', 0.4); // 遠投 (the grenade launcher's rounds ride on throwPow too: weapons.js fireProjectile)
     if (on('soldier_1b') && P.buffs) { let a = 0; for (const [id, n] of P.buffs) { const b = G.BUFF_BY_ID[id]; if (b && b.cat !== 'curse') a += (VETERAN[b.rarity] || 0) * (n || 1); } add('dmg', a); }
     return m;
   };
@@ -133,23 +136,28 @@
       if (CL.has('assault_2b') && P.hp < P.stats.maxHp * 0.5) a += 0.3;
     }
     if (is('mage')) a += CL.rxStacks() * 0.04;
+    if (is('blade') && src === 'melee' && CL.has('blade_1a')) a += CL.blade() * 0.03; // 連撃: +3% a stack
     if (CL.qsLeft() > 0) a += QS.dmg; // 早替え (兵士): every blow, the melee weapon's too
     return a;
   };
   CL.backWater = () => CL.has('assault_2b') && G.player.hp < G.player.stats.maxHp * 0.5;
   CL.fireAdd = () => (CL.backWater() ? 0.2 : 0) + (CL.qsLeft() > 0 ? QS.rof : 0); // 背水 (突撃兵), 早替え (兵士: the guns' only - weapons.js W.stats)
-  // 剣士: its stacks (+3% each), 軽身 with the melee weapon in hand; 突撃兵 血の昂り: a burst of speed after a kill
+  // 剣士: its stacks (+2% each); 突撃兵 血の昂り: a burst of speed after a kill
   CL.moveAdd = function () {
     let a = 0;
-    if (is('blade')) { a += CL.blade() * 0.03; if (CL.has('blade_1b') && G.player.meleeMode) a += 0.1; }
+    if (is('blade')) a += CL.blade() * 0.02;
     if (CL.rushLeft() > 0) a += 0.25;
     return a;
   };
-  // 剣士: stacks on every melee swing that lands (深い連斬: up to 7)
-  CL.bladeMax = () => (CL.has('blade_1a') ? 7 : 5);
+  // 剣士: stacks on every melee swing that lands (up to 10)
+  CL.bladeMax = () => 10;
   CL.blade = () => { if (!is('blade')) return 0; const s = S(); if (s.blade && s.bladeT <= now()) s.blade = 0; return s.blade; };
   CL.onMeleeHit = function () { if (!is('blade')) return; const s = S(); s.blade = Math.min(CL.bladeMax(), CL.blade() + 1); s.bladeT = now() + 7.5; };
-  CL.meleeSpeed = () => 1 + CL.blade() * 0.05;
+  CL.meleeSpeed = () => 1 + CL.blade() * 0.03;
+  // 踏み込み (剣士): the melee weapon reaches 30% farther (melee.js W.meleeStats)
+  CL.meleeRangeMul = () => (CL.has('blade_1b') ? 1.3 : 1);
+  // 堅守 (重装兵): a guard takes all of a blow from the front (the gauge and the front-only rule as they are: melee.js W.guardAbsorb)
+  CL.guardFull = () => CL.has('heavy_1b');
   // 狙撃手: the focus gauge (filled while aiming down the sights): a shot is stronger by as much as the gauge holds (full +40%, half +20%) and
   // every shot goes through one foe. Only a full shot is 急所穿ち's sure crit and 一閃's beam (through all, 0.8 m across)
   CL.focus = () => (is('sniper') ? S().focus : 0);
@@ -172,19 +180,10 @@
     if (killed && !f.kill) { f.kill = true; st.focus = 1; if (f.full && CL.has('sniper_1b')) mag(1); }
   };
   CL.sureCrit = (s, info) => !!(s && s.focusShot && s.focusShot.full && info.head && CL.has('sniper_2a')); // 急所穿ち (a full shot only)
-  // 重装兵: a hit opens 3 s of 鉄壁 (-10%); 根を張る halves the knockback taken (combat.js damagePlayer / player.js)
+  // 重装兵: a hit opens 3 s of 鉄壁 (-10%)
   CL.ironOn = () => is('heavy') && S().ironT > now();
   CL.ironRed = () => (CL.ironOn() ? 0.1 : 0);
   CL.onHurt = function () { if (is('heavy')) S().ironT = now() + 3; };
-  // 擲弾兵: a blow from a foe within 5 m of you (its edge, not its middle) is 25% harder. Not what burns or poisons, nor a fall, nor the
-  // field's own hazards (they have no attacker)
-  CL.hurtMul = function (info) {
-    if (!is('grenadier') || !info || info.src === 'dot' || info.src === 'fall') return 1;
-    const a = info.attacker; if (!a || !a.pos || a.isPlayer) return 1;
-    const P = G.player, d = Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) - (a.radius || 0.5);
-    return d < 5 ? 1.25 : 1;
-  };
-  CL.knockK = () => (CL.has('heavy_1b') ? 0.5 : 1);
   // ---- 擲弾兵 (the grenade launcher's side of it is in weapons.js / abilities.js / combat.js) ----
   // 火薬庫: fragmentation grenades never run out (they can be thrown or fired with none in the pockets), your own blasts do not hurt you
   CL.infFrag = () => is('grenadier');
@@ -198,6 +197,9 @@
   // on to the fuse; one that meets nothing still bursts when the fuse runs out (weapons.js fireProjectile). The little ones scattered
   // from them (子母弾, パンデモニウム) still bounce. Your own grenades throwing you about is for everyone: combat.js C.selfKnock
   CL.glImpact = () => CL.has('grenadier_1b');
+  // 誘導: your throwables and the grenade launcher's rounds turn a little (radians a second, sideways only) towards a foe near them
+  // (combat.js C.spawnProjectile / stepProjectile; a friend's picture of it turns the same way: coop/fxsync.js)
+  CL.throwCurve = () => (CL.has('grenadier_1a') ? 1.6 : 0);
   // 携行防盾: while aiming down the sights a shield takes what comes from the front (60% of max HP); it refills from 2 s after it was last
   // raised, all of it in 15 s; broken, it is back whole 20 s later
   CL.shMax = () => G.player.stats.maxHp * 0.6;
@@ -593,7 +595,7 @@
   CL.stats = function (c) {
     const s = Object.assign({}, G.PLAYER_BASE), m = CL.mods({ cls: c.id });
     for (const k in m) if (typeof m[k] === 'number') s[k] = (s[k] || 0) + m[k];
-    s.maxHp = Math.max(10, Math.round(s.maxHp * Math.max(0.2, 1 + (s.maxHpPct || 0))));
+    s.maxHp = Math.max(10, Math.round(c.hp * Math.max(0.2, 1 + (s.maxHpPct || 0))));
     return s;
   };
   // the numbers on the class screen come from the same functions the game uses
@@ -633,7 +635,7 @@
           ${CL.perksHTML(c)}
           <div class="cls-trait dn"><span>▼ 短所</span>${esc(c.minus)}</div>
           <div class="cls-sec">能力</div>
-          ${bar('最大HP', n.hp, 70, 140, n.hp, n.hp >= BASE_HP)}
+          ${bar('基礎HP', n.hp, 70, 150, n.hp, n.hp >= BASE_HP)}
           ${bar('移動速度', n.move, 85, 110, n.move + '%', n.move >= 100)}
           ${bar('グラップル', 32 - n.grapple, 0, 18, 'CT ' + n.grapple + '秒', n.grapple <= 18)}
           <div class="cls-sec">その他</div>

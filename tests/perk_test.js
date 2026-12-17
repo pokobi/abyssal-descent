@@ -258,9 +258,10 @@ window.T = {
     // ---------------- 剣士
     const bl = await J(p, `const C = G.Classes; let P = T.as('blade'); for (let i = 0; i < 9; i++) C.onMeleeHit(); const n0 = C.blade();
       P = T.as('blade', ['blade_1a']); for (let i = 0; i < 9; i++) C.onMeleeHit(); const n1 = C.blade();
-      P = T.as('blade', ['blade_1b']); P.meleeMode = false; const g = C.moveAdd(); P.meleeMode = true; const m = C.moveAdd(); P.meleeMode = false;
-      return { n: [n0, n1], mv: [g, m] };`);
-    check(bl.n.join() === '5,7' && bl.mv.join() === '0,0.1', `剣士 深い連斬: 7 stacks (${bl.n}); 軽身: +10% with the melee weapon in hand only (${bl.mv})`);
+      const a0 = C.dmgAdd(P, 2, 'melee'), a1 = C.dmgAdd(P, 2, 'bullet');
+      P = T.as('blade'); const r0 = G.weapons.meleeStats(P.melee).range; P = T.as('blade', ['blade_1b']); const r1 = G.weapons.meleeStats(P.melee).range;
+      return { n: [n0, n1], a: [Math.round(a0 * 100), Math.round(a1 * 100)], rr: Math.round(r1 / r0 * 100) };`);
+    check(bl.n.join() === '9,9' && bl.a.join() === '27,0' && bl.rr === 130, `剣士 連撃: +3% melee damage a stack (${bl.a}); 踏み込み: reach +30% (${bl.rr}%)`);
     const pa = await J(p, `const C = G.Classes; const P = T.as('blade', ['blade_2a']); P.meleeMode = true; const e = T.mk(1.5); const hp0 = e.hp;
       C.parryPress(); T.step(0.1); const h0 = P.hp; const a = G.combat.damagePlayer(40, { src: 'melee', attacker: e, pos: e.pos.clone() }); const keep = P.hp === h0, back = hp0 - e.hp;
       P.invulnT = 0; T.step(0.7); C.parryPress(); T.step(0.1); const r = G.combat.damagePlayer(40, { src: 'ranged', pos: e.pos.clone() }); const keep2 = P.hp === h0; const back2 = hp0 - e.hp;
@@ -277,10 +278,10 @@ window.T = {
 
     // ---------------- 重装兵
     const hv = await J(p, `const C = G.Classes; let P = T.as('heavy'); const ar0 = P.stats.armor; G.combat.damagePlayer(30, { src: 'melee' }); const iron = C.ironRed(), snap0 = !!P._knockSnap; P._knockSnap = null;
-      P = T.as('heavy', ['heavy_1a']); const ar1 = P.stats.armor; P = T.as('heavy', ['heavy_1b']); G.combat.damagePlayer(30, { src: 'melee' }); const kk = P._knockSnap ? P._knockK : null; P._knockSnap = null;
+      P = T.as('heavy', ['heavy_1a']); const ar1 = P.stats.armor; P = T.as('heavy', ['heavy_1b']); const kk = G.Classes.guardFull();
       return { ar: Math.round((ar1 - ar0) * 100) / 100, iron, snap0, kk };`);
     check(hv.iron === 0.1 && !hv.snap0, `重装兵 start: 鉄壁 -10% after a hit, and knocked about like anyone (no immunity now)`);
-    check(hv.ar === 0.1 && hv.kk === 0.5, `重装兵 不動の城: -10% more at all times (${hv.ar}); 根を張る: the knock taken halved (${hv.kk})`);
+    check(hv.ar === 0.1 && hv.kk === true, `重装兵 不動の城: -10% more at all times (${hv.ar}); 堅守: a guard takes all of a blow (${hv.kk})`);
     const sh = await J(p, `const C = G.Classes, W = G.weapons; const P = T.as('heavy', ['heavy_2a']); P.meleeMode = false; P.pitch = 0; G.game.step(0.02, 2);
       const f = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), front = P.pos.clone().addScaledVector(f, 5), back = P.pos.clone().addScaledVector(f, -5);
       const mx = C.shMax(); W.adsT = 1; const up = C.shieldUp(); const h0 = P.hp; G.combat.damagePlayer(30, { src: 'ranged', pos: front }); const kept = P.hp === h0, sh1 = C.state().shHp;

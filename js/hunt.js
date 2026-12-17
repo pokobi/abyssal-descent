@@ -47,13 +47,15 @@
     const Wn = w.Wn, Dn = w.Dn, N = w.N, L = w.L || 1;
     const ok = (i) => i >= 0 && !w.nb[i] && w.nf[i] > -50 && (!w.reachMask || w.reachMask[i]) && !(w.npen && w.npen[i] > 0.4);
     let cand = [];
-    for (const rc of [2, 1, 0]) {
+    // (nothing over it lower than need: first room for the whole of it, else for a lesser foe)
+    const over = [], low = (x, y, z, need) => { over.length = 0; w.query(x - 0.8, y + 1.9, z - 0.8, x + 0.8, y + need, z + 0.8, over); return over.some((c) => !c.navIgnore); };
+    for (const [rc, need] of [[2, 5.8], [1, 5.8], [2, 3.4], [1, 3.4], [0, 0]]) {
       cand = [];
       for (let l = 0; l < L; l++) for (let z = rc; z < Dn - rc; z += 2) for (let x = rc; x < Wn - rc; x += 2) {
         const i = l * N + z * Wn + x;
         if (!ok(i)) continue;
         const y = w.nf[i], cx = x - w.xo + 0.5, cz = z - w.zo + 0.5;
-        if (w.nc && rc > 0 && w.nc[i] - y < 3.4) continue;
+        if (w.nc && w.nc[i] - y < need) continue;
         if (G.Arrival && G.Arrival.near && G.Arrival.near(cx, cz, 8)) continue;
         let room = true;
         for (let dz = -rc; dz <= rc && room; dz++) for (let dx = -rc; dx <= rc; dx++) {
@@ -61,7 +63,7 @@
           const j = w.navIdx(cx + dx, cz + dz, y + 0.5);
           if (!ok(j) || Math.abs(w.nf[j] - y) > 0.5) { room = false; break; }
         }
-        if (room) cand.push(cx, y, cz);
+        if (room && !(need && low(cx, y, cz, need))) cand.push(cx, y, cz);
       }
       if (cand.length >= 3 * (k + 1)) break;
     }
@@ -94,6 +96,10 @@
     const start = w.spawn ? { x: w.spawn.x, y: G.player.pos.y, z: w.spawn.z } : G.player.pos;
     const spots = H.spots(w, N, start);
     O.missed = N - spots.length;
+    // (the frenzy of a fight that drags on counts from the foes there are, game.js updateEnrage: these few stand for a whole fight's)
+    { const B = GM.foeBudget(n); O.foes = Math.max(N, Math.min(GM.FOE_MAX, Math.round(B.budget / B.avgW))); }
+    // (no such place at all: anywhere you can walk to, so that there is something to beat)
+    if (!spots.length) { const c = w.randomOpenCell(GM.arng, (x, z, idx) => !w.reachMask || w.reachMask[idx]); if (c) spots.push({ x: c.x, y: c.y, z: c.z }); }
     const rng = new G.RNG((GM.seed ^ U.hashStr('hunt' + n)) >>> 0), ks = kinds(n), total = H.total(n), lv = G.Run.enemyLv(n) + 1;
     const P = G.player, perLv = G.Nums.foeHp(lv - 1) * Math.max(0.3, 1 + (P.stats.enemyHp || 0));
     spots.forEach((s, i) => {
@@ -107,6 +113,7 @@
       const FS = G.FoeSkill;
       if (tier === 2 && FS && e.fsk && GM.run && FS.planned(n, 'elite') && !(GM.run.fsk && GM.run.fsk.a === n)) { e.fsk.noStone = false; GM.run.fsk = { a: n, id: e.fsk.id, got: 0 }; }
     });
+    O.targets = O.total = O.placed; // (what is there is what there is to beat)
   };
   // a great foe made of a foe just made: its rank, name, mutations, skills, lair and look
   H.arm = function (e, tier, home) {
@@ -116,7 +123,30 @@
     giveSkills(e, H.SKILLS[tier]);
     e.lair = { home: home.clone(), awake: false, t0: G.game.time, goal: null, wait: U.rand(0.5, 3), go: 0 };
     e.state = 'chase'; e.stateT = 0; e.model.inner.position.y = 0; e.model.group.scale.setScalar(1);
+    e.eyeUp = Math.min(e.height * 0.7, H.FIT.eye);
     H.dress(e, tier);
+  };
+  // ---------------- through doors made for lesser foes ----------------
+  // The ways foes take are laid out for a body of ordinary size (world.js: 1.9 m of head room, a cell's width). Half as big again and
+  // more, it stuck at every arch and low beam. So what is over its path does not stop it above H.FIT.h, and where its full width makes no
+  // headway it draws its shoulders in, to H.FIT.r at the least, and spreads them again once there is room. (Not while it strikes: a
+  // charge still ends at the wall.)
+  H.FIT = { h: 1.9, r: 0.6, eye: 2.2 };
+  const EPf = G.enemies.Enemy.prototype, po0 = EPf.pushOut, near = [];
+  EPf.pushOut = function (dx, dz, y0, y1) {
+    if (!this.hunt || this.flyer) return po0.call(this, dx, dz, y0, y1);
+    const R = this.radius, lo = Math.min(R, H.FIT.r), k = this._fit === undefined ? 1 : this._fit, x0 = this.pos.x, z0 = this.pos.z, want = Math.hypot(dx, dz);
+    y1 = Math.min(y1, this.pos.y + H.FIT.h);
+    let hit;
+    this.radius = lo + (R - lo) * k;
+    try { hit = po0.call(this, dx, dz, y0, y1); } finally { this.radius = R; }
+    if (hit && want > 1e-4 && !this.attackState && ((this.pos.x - x0) * dx + (this.pos.z - z0) * dz) / want < want * 0.35) this._fit = Math.max(0, k - want * 0.5);
+    else if (k < 1) {
+      const k2 = Math.min(1, k + 0.002 + want * 0.25), r = (lo + (R - lo) * k2) * 0.8, p = this.pos;
+      near.length = 0; G.world.query(p.x - r, y0, p.z - r, p.x + r, y1, p.z + r, near);
+      if (!near.some((c) => Math.hypot(p.x - U.clamp(p.x, c.x0, c.x1), p.z - U.clamp(p.z, c.z0, c.z1)) < r)) this._fit = k2;
+    }
+    return hit;
   };
   function giveMuts(e, k) {
     const D = G.Depth; if (!D || !k) return;
@@ -147,7 +177,7 @@
     const L = this.lair;
     if (!L || !this.alive || this.dying) return up0.call(this, dt);
     if (!L.awake) return sleep(this, L, dt);
-    if (this._riseT !== undefined) { const C = G.combat; C.updateStatus(this, dt); if (!this.alive) return; this.physics(dt * G.game.enemyTimeScale, 0, 0, 0); this.animate(dt); this.updateHits(); return; }
+    if (this._riseT !== undefined) { const C = G.combat; C.updateStatus(this, dt); if (!this.alive) return; this.atkCd -= dt * G.game.enemyTimeScale; this.physics(dt * G.game.enemyTimeScale, 0, 0, 0); this.animate(dt); this.updateHits(); return; }
     return up0.call(this, dt);
   };
   function sleep(e, L, dt) {
@@ -328,6 +358,9 @@ float huVein(vec3 p) { vec3 q = p * 5.5; return sin(q.x + 1.7 * sin(q.y * 0.83 +
     e.hunt = tier; e.elite = true;
     e.def = Object.assign({}, e.def, { name: H.NAME[tier] + ' ' + e.def.name });
     if (s[5] && s[5].length) giveSkills(e, s[5].length, s[5]);
+    // (the 覇者 that was to drop the area's stone still is: H.setup)
+    { const r = G.game.run && G.game.run.fsk; if (tier === 2 && e.fsk && r && r.a === G.game.area && !r.got) e.fsk.noStone = false; }
+    e.eyeUp = Math.min(e.height * 0.7, H.FIT.eye);
     e.lair = { home: V(s[1], s[2], s[3]), awake: !!s[4], t0: G.game.time, goal: null, wait: 1, go: 0 };
     H.dress(e, tier);
   };

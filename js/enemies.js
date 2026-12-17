@@ -1193,7 +1193,7 @@
       }
       const toT = tgt.pos.clone().sub(this.pos);
       const distH = Math.hypot(toT.x, toT.z);
-      if (this.losT <= 0) { this.losT = 0.2 + Math.random() * 0.1; this.hasLOS = G.world.los(V(this.pos.x, this.pos.y + this.height * 0.7, this.pos.z), tgt.eye); }
+      if (this.losT <= 0) { this.losT = 0.2 + Math.random() * 0.1; this.hasLOS = G.world.los(V(this.pos.x, this.pos.y + (this.eyeUp || this.height * 0.7), this.pos.z), tgt.eye); } // (eyeUp: a giant in a room made for lesser ones sees from under its ceiling, hunt.js)
       const blind = this.blindT > 0 || tgt.invisible; if (this.blindT > 0) this.blindT -= dt;
       const sm = C.speedMul(this);
       // status: feared, stunned
@@ -1423,15 +1423,16 @@
           return { x: 0, z: 0 };
         }
         case 'slam': {
-          if (inWind && (!this.tele || !A.c)) { if (this.tele) G.fx.endTelegraph(this.tele); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); A.c = V(this.pos.x + fx * this.radius * 1.2, this.pos.y, this.pos.z + fz * this.radius * 1.2); this.tele = G.fx.telegraph(A.c, def.range, A.wind); }
+          const reach = def.attack === 'boulder' ? 4.2 : def.range; // (a golem's range is how far it throws its boulder, not how far its fists shake the ground)
+          if (inWind && (!this.tele || !A.c)) { if (this.tele) G.fx.endTelegraph(this.tele); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); A.c = V(this.pos.x + fx * this.radius * 1.2, this.pos.y, this.pos.z + fz * this.radius * 1.2); this.tele = G.fx.telegraph(A.c, reach, A.wind); }
           if (inWind) return { x: 0, z: 0 };
           this.atk = Math.min(1, (A.t - A.wind) / 0.15);
           if (!A.hit) {
             A.hit = true; this.tele = null;
-            G.vfx.nova(A.c, def.range, 0.12, { style: 'shock', dome: false }); G.fx.debris(A.c.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 6, 0.2, 6); G.fx.dust(A.c, V(0, 1, 0), 0x8a7a60, 14); G.fx.decal(A.c.clone().setY(A.c.y + 0.02), V(0, 1, 0), 'crack', def.range * 1.4, true);
+            G.vfx.nova(A.c, reach, 0.12, { style: 'shock', dome: false }); G.fx.debris(A.c.clone().add(V(0, 0.3, 0)), G.world.mats.rock, 6, 0.2, 6); G.fx.dust(A.c, V(0, 1, 0), 0x8a7a60, 14); G.fx.decal(A.c.clone().setY(A.c.y + 0.02), V(0, 1, 0), 'crack', reach * 1.4, true);
             G.sfx.explosion(A.c, 0.5); P.addShake(Math.max(0, 0.6 - P.pos.distanceTo(A.c) * 0.04));
             const d = Math.hypot(tgt.pos.x - A.c.x, tgt.pos.z - A.c.z);
-            if (d < def.range && tgt.pos.y - A.c.y < 0.9 && tgt.pos.y - A.c.y > -1.5) hitPlayer(this.dmg, 'aoe');
+            if (d < reach && tgt.pos.y - A.c.y < 0.9 && tgt.pos.y - A.c.y > -1.5) hitPlayer(this.dmg, 'aoe');
           }
           if (A.t - A.wind > 0.8) end();
           return { x: 0, z: 0 };

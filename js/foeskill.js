@@ -601,7 +601,7 @@
   // ------------------------------------------------ every frame (skillstone.js SS.tick)
   let world = null;
   FS.tick = function (dt) {
-    if (G.world !== world) { world = G.world; FS.live.length = 0; FS.pend.length = 0; FS.winds.length = 0; LATER.length = 0; for (const e of FS.foes) dropSign(e); FS.foes.clear(); FS._back = 1.2; }
+    if (G.world !== world) { world = G.world; FS.live.length = 0; FS.pend.length = 0; FS.winds.length = 0; LATER.length = 0; for (const e of FS.foes) if (!e.alive || !G.enemies.list.includes(e)) { dropSign(e); FS.foes.delete(e); } FS._back = 1.2; } // (those given theirs while the area was made, the elite hunt's, stay: struck off, their skills never came round)
     if (!world) return;
     // (a run resumed in this area after its skilled foe was given and before it fell: the skill goes to one of the foes put back, an
     // elite first; the save keeps the foes but not what they were given)

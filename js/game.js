@@ -1528,7 +1528,7 @@
     let on = false, grace = 0, step = 20;
     if ((id === 'hard' || id === 'extra') && !GM.areaCleared && GM.state === 'playing') {
       // combat areas only (guardian fights are not timed); the grace grows with the number of foes
-      if (['combat', 'elite', 'cursed', 'vault'].includes(GM.stage) && O && O.waves && O.wave > 0) { on = true; grace = (150 + 15 * (O.total || 6)) * (id === 'extra' ? 0.85 : 1); step = 25; }
+      if (['combat', 'elite', 'cursed', 'vault'].includes(GM.stage) && O && O.waves && O.wave > 0) { on = true; grace = (150 + 15 * (O.foes || O.total || 6)) * (id === 'extra' ? 0.85 : 1); step = 25; }
     }
     if (on && G.Arrival && G.Arrival.holding()) on = false; // (nobody out of the lift chamber yet: the fight has not begun, arrival.js)
     E.on = on;

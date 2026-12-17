@@ -1710,7 +1710,7 @@
       if (j > 0) {
         P.joltT = Math.max(0, j - dt);
         const n = Math.min(Math.round(JOLT_T / JOLT_TICK), Math.floor((JOLT_T - P.joltT) / JOLT_TICK + 1e-6));
-        while ((P._joltN || 0) < n) { P._joltN = (P._joltN || 0) + 1; if (!P.dead) { C().damagePlayer(P.joltDmg || 2, { src: 'dot', elem: 'shock', pos: P.pos.clone() }); if (G.sfx.elecShock) G.sfx.elecShock(false); if (P.addShake) P.addShake(0.05); } }
+        while ((P._joltN || 0) < n) { P._joltN = (P._joltN || 0) + 1; if (!P.dead) { C().damagePlayer(P.joltDmg || 2, { src: 'dot', elem: 'shock', pos: P.pos.clone(), cause: '感電' }); if (G.sfx.elecShock) G.sfx.elecShock(false); if (P.addShake) P.addShake(0.05); } }
       }
       P._joltPrev = P.joltT || 0;
     }

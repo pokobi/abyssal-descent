@@ -243,6 +243,9 @@
       // whether it is in sight of you: what shows its health bar, as in solo (enemies.js works it out in the foe's own update, which a puppet does not run)
       this.losT = (this.losT || 0) - dt;
       if (this.losT <= 0) { this.losT = 0.2 + Math.random() * 0.1; this.hasLOS = !!(G.world && G.world.los(V(this.pos.x, this.pos.y + this.height * 0.7, this.pos.z), P.chestPos())); }
+      // (down, to get up again: lying there as on the host, the light gathering, the bar filling - enemies.js E.riseShow)
+      if (n.gu) { E.riseShow(this, dt, n.gu[0] - (performance.now() - n.guAt) / 1000, n.gu[1], n.gu[2]); this.updateHits(); return; }
+      if (this.getUp) E.riseEnd(this);
       this.animate(dt);
       this.updateHits();
     }
@@ -306,6 +309,7 @@
         e._elFrozen = !!(a[7] & 128); if (a[15]) e.st.brittleK = a[15];
         K.applyDD(e, a[16]); // (防御ダウン: the cracked shield on its bar, and what your own blows are worked out with)
         K.applyNails(e, a[17]);
+        n.gu = a[19] || 0; n.guAt = now; // (down, to get up again: enemies.js E.riseShow)
         { const mw = a[18] || 0; if (mw >= 10) { e.mirOn = Math.max(0.001, mw - 10); e.mirWarn = 0; } else { e.mirOn = 0; e.mirWarn = mw; } } // (鏡面: host.js mirRow)
         // your own last hits are ahead of what the host has seen yet
         if (!(e._hitT > now - 400)) { if (a[5] < e.hp - 0.5) { e.lastHitT = GM.time; e.flinch = Math.min(1, e.flinch + 0.2); } e.hp = a[5]; e.shield = a[6]; }

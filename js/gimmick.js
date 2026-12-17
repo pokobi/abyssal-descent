@@ -127,7 +127,7 @@
   Gm.stunFoe = function (e, sec) { if (!e.alive || G.combat.stunImmune(e)) return; e.st.stun = Math.max(e.st.stun || 0, sec); };
   Gm.hurtMe = function (frac, info) {
     const P = G.player; if (!P || P.dead) return 0;
-    return G.combat.damagePlayer(P.stats.maxHp * frac, Object.assign({ src: 'aoe' }, info || {}));
+    return G.combat.damagePlayer(P.stats.maxHp * frac, Object.assign({ src: 'aoe', cause: '罠' }, info || {}));
   };
   // set alight the way lava does (a fierce, long burn)
   Gm.igniteMe = function () { const P = G.player; if (!P || P.dead) return; P.placeFire(4, 3, 5); if (G.Elem) G.Elem.envPlayer('fire'); };

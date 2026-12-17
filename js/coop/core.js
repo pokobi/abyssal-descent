@@ -101,7 +101,23 @@
     return rp;
   };
   const COLS = ['#ffd27a', '#7ad0ff', '#ff9ab0', '#9aef8a'];
+  // your own body while you are down: avatar.js draws none then, and you watch a teammate (team.js K.specCam) - it lies where you fell
+  // as the others see it (body.js), a figure of its own
+  let me = null;
+  function myBody(dt) {
+    const P = G.player, on = !!(K.live && P && P.dead && G.world);
+    if (!on) { if (me && me.body) me.body.root.visible = false; return; }
+    if (!me) me = { id: K.id, name: '', pos: V(), vel: V(), to: V(), yaw: 0, pitch: 0, hp: 0, maxHp: 1, dead: true, rev: 0, body: null, w: '', ps: 0, tb: '', mm: 0, gnd: 1, cr: 0, sp: 0, ads: 0, rl: 0, sw: 0, gd: 0, pl: 0, gr: 0, at: null, rtt: 0 };
+    me.id = K.id; me.pos.copy(P.pos); me.to.copy(P.pos); me.yaw = P.yaw; me.cls = P.cls; me.ar = G.ArmorLook ? G.ArmorLook.code(P.equip) : '';
+    if (me.body && me.body.cls !== me.cls) { G.scene.remove(me.body.root); K.freeBody(me.body); me.body = null; }
+    if (!me.body) { const C = G.Classes.BY[me.cls]; me.body = K.buildBody((C ? C.icon + ' ' : '') + (K.name || ''), C ? C.col : COLS[0], me.cls); }
+    const b = me.body;
+    if (b.root.parent !== G.scene) G.scene.add(b.root);
+    b.root.position.copy(me.pos); b.root.rotation.y = me.yaw + Math.PI; b.root.scale.setScalar(1); b.root.visible = true;
+    K.animBody(b, me, dt);
+  }
   function updateBodies(dt) {
+    myBody(dt);
     for (const rp of K.players.values()) {
       if (rp.id === K.id) continue;
       rp.pos.lerp(rp.to, Math.min(1, dt * 14));
@@ -111,6 +127,7 @@
       else if (rp.body.root.parent !== G.scene) G.scene.add(rp.body.root);
       const b = rp.body;
       b.root.position.copy(rp.pos);
+      rp.szv = G.U.damp(rp.szv || 1, rp.dead ? 1 : rp.sz || 1, 10, dt); if (Math.abs(rp.szv - 1) < 0.002 && !(rp.sz > 1)) rp.szv = 1; b.root.scale.setScalar(rp.szv);
       b.root.rotation.y = rp.yaw + Math.PI;
       // (one standing where you stand - both just come in at the same entrance - is not drawn around your eyes; one lying down is: your
       // eye comes down over its chest as you get it up)
@@ -147,7 +164,7 @@
     const P = G.player, W = G.weapons, f = (v) => +v.toFixed(2);
     const mm = P.meleeMode && P.melee, w = mm ? P.melee.id : P.weapon ? P.weapon.id : '';
     K.send({ t: 'p', i: K.id, x: f(P.pos.x), y: f(P.pos.y), z: f(P.pos.z), vx: +P.vel.x.toFixed(1), vy: +P.vel.y.toFixed(1), vz: +P.vel.z.toFixed(1), yaw: f(P.yaw), pt: f(P.pitch || 0),
-      hp: Math.round(P.hp), mx: Math.round(P.stats.maxHp), d: P.dead ? 1 : 0, r: P.revives,
+      hp: Math.round(P.hp), mx: Math.round(P.stats.maxHp), d: P.dead ? 1 : 0, r: P.revives, dc: P.dead && G.game.lastCause || undefined,
       g: P.grounded ? 1 : 0, c: P.crouching || P.sliding || P.handsLow ? 1 : 0, rv: K.reviving && K.reviving() ? 1 : 0, s: P.sprinting ? 1 : 0, a: Math.round((W.adsT || 0) * 10), w, m: mm ? 1 : 0,
       rl: !mm && P.weapon && P.weapon.reloading ? 1 : 0, sw: mm && W.meleeBusy && W.meleeBusy() ? 1 : 0, gd: mm && W.guarding && W.guarding() ? 1 : 0,
       pl: P.pileState === 'charge' ? 1 : P.pileState === 'fall' ? 2 : 0, gr: P.grapple && (P.grapple.state === 'attached' || P.grapple.state === 'firing') ? 1 : 0,
@@ -155,7 +172,7 @@
       hk: P.grapple && P.grapple.hook && (P.grapple.state === 'attached' || P.grapple.state === 'firing') ? [f(P.grapple.hook.x), f(P.grapple.hook.y), f(P.grapple.hook.z)] : 0,
       ha: hookOn(P),
       ps: (P.st.burn > 0 ? 1 : 0) | (P.st.poison > 0 ? 2 : 0) | (P.st.shock > 0 ? 4 : 0) | (P.st.slow > 0 ? 8 : 0) | (P.stats.invis > 0 || P.smokeT > 0 ? 16 : 0) | (P.wardT > 0 ? 32 : 0) | (P.elFrozen > 0 ? 64 : 0) | (P.temps.has('thornarmor') ? 128 : 0),
-      tb: [...P.temps.values()].filter((t) => t.icon).slice(0, 4).map((t) => t.icon).join(''), k: P.cls, bz: P.temps.has('ult_bastion') ? 1 : 0,
+      tb: [...P.temps.values()].filter((t) => t.icon).slice(0, 4).map((t) => t.icon).join(''), k: P.cls, bz: P.temps.has('ult_bastion') ? 1 : 0, sz: P.size !== 1 ? f(P.size) : undefined,
       // (弾帯一斉投擲: 1 while its throw is under way - the others' view of the arms: body.js)
       ub: P.ubT !== undefined && G.game.time - P.ubT >= 0 && G.game.time - P.ubT < 1.3 ? 1 : 0,
       // (石壁: 1 while it is readied in the hands, 2 for a moment as it is set down - the others' view of the body: body.js. Said in every
@@ -166,8 +183,8 @@
   };
   K.handlers.p = function (m) {
     const rp = K.players.get(m.i); if (!rp || m.i === K.id) return;
-    rp.to.set(m.x, m.y, m.z); rp.vel.set(m.vx, m.vy, m.vz); rp.yaw = m.yaw; rp.pitch = m.pt; rp.hp = m.hp; rp.maxHp = m.mx; rp.dead = !!m.d; rp.rev = m.r;
-    rp.gnd = m.g; rp.cr = m.c; rp.sp = m.s; rp.ads = m.a / 10; rp.w = m.w; rp.mm = m.m; rp.rl = m.rl; rp.sw = m.sw; rp.gd = m.gd; rp.pl = m.pl; rp.gr = m.gr; rp.ps = m.ps | 0; rp.tb = m.tb || ''; rp.hk = m.hk; rp.ha = m.ha || 0; rp.bl = m.bl | 0; rp.cls = m.k || rp.cls; rp.bz = m.bz | 0;
+    rp.to.set(m.x, m.y, m.z); rp.vel.set(m.vx, m.vy, m.vz); rp.yaw = m.yaw; rp.pitch = m.pt; rp.hp = m.hp; rp.maxHp = m.mx; rp.dead = !!m.d; rp.rev = m.r; rp.dc = typeof m.dc === 'string' ? m.dc.slice(0, 40) : '';
+    rp.gnd = m.g; rp.cr = m.c; rp.sp = m.s; rp.ads = m.a / 10; rp.w = m.w; rp.mm = m.m; rp.rl = m.rl; rp.sw = m.sw; rp.gd = m.gd; rp.pl = m.pl; rp.gr = m.gr; rp.ps = m.ps | 0; rp.tb = m.tb || ''; rp.hk = m.hk; rp.ha = m.ha || 0; rp.bl = m.bl | 0; rp.cls = m.k || rp.cls; rp.bz = m.bz | 0; rp.sz = m.sz || 1;
     rp.ub = m.ub | 0; rp.wa = m.wa | 0; rp.ar = typeof m.ar === 'string' ? m.ar : ''; rp.rvg = m.rv | 0;   // (rv: kneeling at a teammate who is down, getting them up - body.js)
     if (rp.first === undefined) { rp.first = 1; rp.pos.copy(rp.to); }
     if (K.role === 'host') for (const o of K.players.keys()) if (o && o !== m.i) K.net.send(o, m);

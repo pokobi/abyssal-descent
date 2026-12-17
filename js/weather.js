@@ -109,7 +109,7 @@
     if (G.Sky && G.Sky.flashNow) G.Sky.flashNow();
     if (G.sfx.thunder) G.sfx.thunder(0);
     P.addShake && P.addShake(Math.max(0, 0.35 - P.pos.distanceTo(p) * 0.02));
-    if (!P.dead && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < r && Math.abs(P.pos.y - p.y) < 2.5 && !W.roofed(P.pos.x, P.pos.y, P.pos.z, 1.7)) C.damagePlayer(P.stats.maxHp * 0.08, { src: 'aoe', pos: p.clone(), el: 'volt' });
+    if (!P.dead && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < r && Math.abs(P.pos.y - p.y) < 2.5 && !W.roofed(P.pos.x, P.pos.y, P.pos.z, 1.7)) C.damagePlayer(P.stats.maxHp * 0.08, { src: 'aoe', pos: p.clone(), el: 'volt', cause: '落雷' });
     for (const e of G.enemies.list) {
       if (!e.alive || e._rep || e.custom || e.boss || W.roofed(e.pos.x, e.pos.y, e.pos.z, e.height || 1.7)) continue;
       if (Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < r + (e.radius || 0.5) * 0.5 && Math.abs(e.pos.y - p.y) < 3) C.damageEnemy(e, e.maxHp * 0.08, { src: 'env', el: 'volt' });

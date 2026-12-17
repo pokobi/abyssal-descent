@@ -2554,7 +2554,7 @@
     // while easing back to first person, hide the body before the camera can pass through it
     root.visible = !P.dead && (AV.returning ? AV.tpK > 0.55 : AV.tpK > 0.03);
     if (!root.visible) return;
-    root.position.copy(P.pos);
+    root.position.copy(P.pos); root.scale.setScalar(P.size || 1);
     root.rotation.y = P.yaw + Math.PI;
     const k = Math.min(1, dt * 12);
     const t = G.game.time;

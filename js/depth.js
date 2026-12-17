@@ -364,23 +364,13 @@
       if (c) { G.fx.smoke(e.centerPos(), 8, 1, 0x3050a0, 0.5, 0.6); e.pos.set(c.x, c.y + (e.flyer ? 2.5 : 0), c.z); e.vel.set(0, 0, 0); G.fx.smoke(e.centerPos(), 8, 1, 0x3050a0, 0.5, 0.6); G.sfx.whoosh(0.3, 1.4); }
     }
   };
-  // undying: 0.5 s falling, lying there while golden motes gather, then the rise (the last 0.7 s)
+  // undying: 0.5 s falling, lying there while the light gathers (the fall, the streaks and the bar filling: enemies.js E.riseShow), then
+  // the rise (the last 0.7 s)
   D.UNDYING_T = 2.4;
   D.undyingTick = function (e, dt) {
-    const T = D.UNDYING_T, t = T - e.stateT, mi = e.model.inner, side = e.yaw > 0 ? 1 : -1;
-    const fall = Math.min(1, t / 0.5), rise = U.clamp((t - (T - 0.7)) / 0.7, 0, 1);
-    const k = fall * (1 - rise * rise * (3 - 2 * rise));
-    mi.rotation.z = k * 1.45 * side;
-    mi.position.y = -k * e.radius * 0.4;
+    const T = D.UNDYING_T, t = T - e.stateT, rise = U.clamp((t - (T - 0.7)) / 0.7, 0, 1);
+    G.enemies.riseShow(e, dt, e.stateT, T, 0.4);
     const c = e.centerPos();
-    // motes drift in towards the body, faster and denser as the rise nears
-    if (t > 0.5 && rise <= 0) {
-      const n = Math.random() < dt * (12 + t * 14) ? 1 : 0;
-      for (let i = 0; i < n + (Math.random() < 0.5 ? 1 : 0); i++) {
-        const a = Math.random() * Math.PI * 2, r = 1.2 + Math.random() * 1.4;
-        G.fx.add.spawn(c.x + Math.cos(a) * r, c.y + U.rand(-0.3, 1.2), c.z + Math.sin(a) * r, -Math.cos(a) * r * 1.6, U.rand(0.2, 1), -Math.sin(a) * r * 1.6, 0.6, 0.12, 0.03, 1.6, 1.45, 0.8, 1, 0, 0.5);
-      }
-    }
     if (t > 1.0 && !e.undyTele) { e.undyTele = true; G.fx.ring(e.pos.clone(), 1.6, 0xffe9a0, 1.0, { start: 0.9 }); G.sfx.magic(e.pos, 'holy'); }
     if (rise > 0 && !e.risen) {
       e.risen = true;
@@ -398,7 +388,7 @@
     if (e.stateT <= 0) {
       e.hp = e.maxHp * 0.4; e.state = 'chase'; e.stateT = 0; e.atkCd = Math.max(e.atkCd, 0.6);
       e.untargetable = false; e.dyingVisual = false; e.undyTele = false;
-      mi.rotation.z = 0; mi.position.y = 0;
+      G.enemies.riseEnd(e);
     }
   };
   // returns false to cancel the death (undying)
@@ -549,7 +539,7 @@
         const to = P.pos.clone().setY(P.pos.y + 1.2).sub(f.g.position); const l = to.length();
         if (l > 0.5) f.g.position.addScaledVector(to.divideScalar(l), f.sp * dt);
         f.g.children.forEach((s, i) => { s.material.rotation += dt * (i % 2 ? 0.3 : -0.3); });
-        if (l < f.r) { A.dotAcc = (A.dotAcc || 0) + dt; if (A.dotAcc > 0.5) { A.dotAcc = 0; C.damagePlayer(P.stats.maxHp * 0.03, { src: 'dot', elem: 'poison' }); } }
+        if (l < f.r) { A.dotAcc = (A.dotAcc || 0) + dt; if (A.dotAcc > 0.5) { A.dotAcc = 0; C.damagePlayer(P.stats.maxHp * 0.03, { src: 'dot', elem: 'poison', cause: '毒' }); } }
       }
     }
     if (cleared && A.fogs) for (const f of A.fogs) f.g.children.forEach((s) => { s.material.opacity = Math.max(0, s.material.opacity - dt * 0.4); });

@@ -122,7 +122,7 @@
     constructor() {
       this.pos = V(); this.vel = V();
       this.yaw = 0; this.pitch = 0; this.roll = 0;
-      this.hw = 0.35; this.standH = 1.8; this.crouchH = 1.15; this.height = 1.8;
+      this.hw = 0.35; this.standH = 1.8; this.crouchH = 1.15; this.height = 1.8; this.size = 1; this.grow = null;
       this.eyeH = 1.62; this.eyeOff = 0; this.landDip = 0;
       this.grounded = true; this.coyote = 0; this.jumpBuf = 0; this.jumps = 0;
       this.crouching = false; this.crouchToggle = false; this.sprinting = false; this.sprintToggle = false;
@@ -348,6 +348,7 @@
     spawnAt(w) {
       const s = w.spawn;
       this.pos.set(s.x, s.y + 0.001, s.z);
+      this.grow = null; this.crouching = false; this.setSize(1);
       w.depenetrate(this.pos, this.hw, this.standH);
       // snap to the real floor under the spawn point (never start mid-air)
       const g = w.groundAt(this.pos, this.hw, 3);
@@ -372,6 +373,7 @@
       const t = G.game.time;
       // the pile driver's label follows its state, whatever ended it (the slam, a fall into the pit, a respawn, being carried off by a guardian ...)
       G.ui.pileIndicator(!!this.pileState && !this.dead);
+      if (this.dead && this.size !== 1) { this.grow = null; this.setSize(1); }
       if (this.dead) { this._histCut = true; if (this.rewinding && G.Rewind) G.Rewind.finish(true, true); return this.updateDeadCam(dt); }
       // frozen solid (凍結, element.js): only the look. A fresh press of jump cracks the ice; every other input of this frame is held
       // back (input.js I.hold: the weapons, the skills, the items, the bag read nothing pressed), jump too, once its press is taken here
@@ -455,6 +457,7 @@
         if (!wantCrouch && !S.crouchToggle && this.slideT > 0.25) this.endSlide();
         else if (this.speedH < (this.slideEndV || 4.5) || this.slideT > 1.25 || !this.grounded && this.slideT > 0.3) this.endSlide();
       }
+      this.updateSize(dt, wx, wz);
       // ---- crouch state (head room check) ----
       const wantLow = wantCrouch || this.sliding;
       if (wantLow && !this.crouching) { this.crouching = true; }
@@ -463,7 +466,7 @@
       }
       if (this.crouching && S.crouchToggle && !S.autoSprint && this.sprintToggle && !this.sliding) { this.crouchToggle = false; this.crouching = false; }
       this.height = this.crouching ? this.crouchH : this.standH;
-      this.eyeH = U.damp(this.eyeH, this.crouching ? 1.02 : 1.62, 14, dt);
+      this.eyeH = U.damp(this.eyeH, (this.crouching ? 1.02 : 1.62) * this.size, 14, dt);
 
       // ---- jump input ----
       if (I.hit('jump')) this.jumpBuf = 0.14;
@@ -842,7 +845,7 @@
       for (const f of w.fireSpots) if (!f.off && Math.abs(p.x - f.x) < hw + f.r && Math.abs(p.z - f.z) < hw + f.r && p.y < f.y1 && top > f.y0) { hot = true; break; }
       if (!hot) return;
       this._fireT = (this._fireT || 0) - dt;
-      if (this._fireT <= 0) { this._fireT = Math.max(0, this._fireT + 0.5); G.combat.damagePlayer(1.5 + G.game.area * 0.15, { src: 'aoe', elem: 'fire' }); }
+      if (this._fireT <= 0) { this._fireT = Math.max(0, this._fireT + 0.5); G.combat.damagePlayer(1.5 + G.game.area * 0.15, { src: 'aoe', elem: 'fire', cause: '炎' }); }
       this.placeFire(1, 1, 2);
     }
     // A fire where you stand (lava, an open fire, a pool of melt) sets you alight at its own heat (mul: how many times an ordinary
@@ -872,7 +875,7 @@
         // Anything else lying on the ground, easily stepped in by mistake - a patch, a trench, a trough, blue fire - hurts half as much)
         const deep = !!z.lavaDeep;
         // (every 0.4 s stood in it: what a frame runs past the moment is carried, the same count at every frame rate)
-        if (this._lavaT <= 0) { this._lavaT = Math.max(0, this._lavaT + 0.4); G.combat.damagePlayer(deep ? 5 + G.game.area * 0.6 : 2.5 + G.game.area * 0.3, { src: 'aoe', elem: 'fire' }); G.sfx.lava(this.pos); }
+        if (this._lavaT <= 0) { this._lavaT = Math.max(0, this._lavaT + 0.4); G.combat.damagePlayer(deep ? 5 + G.game.area * 0.6 : 2.5 + G.game.area * 0.3, { src: 'aoe', elem: 'fire', cause: '溶岩' }); G.sfx.lava(this.pos); }
         // deep lava sets you alight with a fierce, long burn (it hurts several times more than an ordinary one); shallow lava with a short,
         // mild one (a fiercer burn already on you is not softened by it)
         if (deep) this.placeFire(4, 3, 5); else this.placeFire(1.5, 1, 2);
@@ -1016,8 +1019,8 @@
         const worn = (dt + s.tick) * (sdt / Math.max(1e-9, dt)); // (how much of each has worn off by the tick's moment)
         s.tick += 0.5;
         const sc = (1 + 0.1 * (G.game.area - 1)) * dr;
-        if (s.burn - worn > 1e-6) { G.combat.damagePlayer(1.6 * sc * (s.burnMul || 1) * G.combat.burnK(s.burnLv), { src: 'dot', elem: null }); }
-        if (s.poison - worn > 1e-6) { G.combat.damagePlayer(0.8 * sc * (s.poisonStacks || 1), { src: 'dot' }); }
+        if (s.burn - worn > 1e-6) { G.combat.damagePlayer(1.6 * sc * (s.burnMul || 1) * G.combat.burnK(s.burnLv), { src: 'dot', elem: null, cause: '炎上' }); }
+        if (s.poison - worn > 1e-6) { G.combat.damagePlayer(0.8 * sc * (s.poisonStacks || 1), { src: 'dot', cause: '毒' }); }
       }
       if (s.burn > 0 && s.placeT !== undefined) { const now = G.game.time; if (now - s.placeT >= 1) { s.burnMul = 1; if (s.burnLv > 1 && now - (s.burnDn || 0) >= 0.5) { s.burnDn = now; s.burnLv--; } } } // (out of the fire: it cools)
       if (s.burn > 0) { s.burn -= sdt; if (s.burn <= 0) { s.burnMul = 1; s.burnLv = 0; s.placeT = undefined; } }
@@ -1051,16 +1054,63 @@
       if (this._slideRun) { this._slideRun = false; this.sprintToggle = true; }
       if (this.slideLoop) { this.slideLoop.stop(); this.slideLoop = null; }
     }
+    // ---- body size ----
+    // P.grow = { k, temp, area } (巨人化, ultimates.js): the body k times as big - box, height, eye - for as long as that temp lasts, in the
+    // area it was taken in, alive; back to 1 when any of that ends (a new area, a death: at once). It grows and shrinks smoothly. A gap
+    // narrower or lower than the body, where it stands or just ahead the way it goes, makes it only as big as fits there (never below 1):
+    // into a passage a giant does not fit, the body shrinks as it goes in and grows back once out. Growing beside a wall eases the body
+    // off it; where there is no room it does not grow
+    sizeGoal() {
+      const g = this.grow;
+      if (g && (this.dead || !this.temps.has(g.temp) || G.game.area !== g.area)) this.grow = null;
+      return this.grow ? this.grow.k : 1;
+    }
+    setSize(s) {
+      this.size = s; this.hw = 0.35 * s; this.standH = 1.8 * s; this.crouchH = 1.15 * s;
+      this.height = this.crouching ? this.crouchH : this.standH;
+    }
+    sizeFits(w, x, y, z, s) { const r = 0.35 * s; return w.boxFree(x - r, y + 0.05, z - r, x + r, y + (this.crouching ? 1.15 : 1.8) * s, z + r); }
+    // the biggest size from lo (fits) to hi (does not) that fits at (x, y, z)
+    sizeMost(w, x, y, z, lo, hi) {
+      for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (this.sizeFits(w, x, y, z, m)) lo = m; else hi = m; }
+      return lo;
+    }
+    updateSize(dt, wx, wz) {
+      const w = G.world, goal = this.sizeGoal(), s0 = this.size, p = this.pos;
+      if (goal === 1 && s0 === 1) return;
+      let cap = goal;
+      // ahead, the way it goes or wants to (at its feet, and a step up): a gap the body at 1 goes into but not at this size
+      let dx = wx, dz = wz;
+      if (!(dx || dz) && this.speedH > 0.5) { dx = this.vel.x / this.speedH; dz = this.vel.z / this.speedH; }
+      if ((dx || dz) && goal > 1) {
+        const d = 0.35 * s0 + 0.3 + Math.min(1.2, (this.speedH || 0) * 0.15), ax = p.x + dx * d, az = p.z + dz * d;
+        let ahead = -1;
+        for (const ay of [p.y, p.y + 0.5]) if (this.sizeFits(w, ax, ay, az, 1)) ahead = Math.max(ahead, this.sizeFits(w, ax, ay, az, goal) ? goal : this.sizeMost(w, ax, ay, az, 1, goal));
+        if (ahead > 0) cap = Math.min(cap, ahead);
+      }
+      // (gone back to 1 when the time is up: as smooth as it came; squeezed into a gap: quicker)
+      let s1 = U.damp(s0, cap, cap < s0 && cap > goal - 1e-6 ? 5 : cap < s0 ? 12 : 4, dt);
+      if (Math.abs(s1 - cap) < 0.003) s1 = cap;
+      if (s1 > s0 && !this.sizeFits(w, p.x, p.y, p.z, s1)) {
+        const n = 0.35 * (s1 - s0) + 0.005;
+        let off = null;
+        for (const [ox, oz] of [[n, 0], [-n, 0], [0, n], [0, -n], [n, n], [n, -n], [-n, n], [-n, -n]]) if (this.sizeFits(w, p.x + ox, p.y, p.z + oz, s1)) { off = [ox, oz]; break; }
+        if (off) { p.x += off[0]; p.z += off[1]; }
+        else s1 = this.sizeFits(w, p.x, p.y, p.z, s0) ? this.sizeMost(w, p.x, p.y, p.z, s0, s1) : s0;
+      }
+      if (s1 !== s0) this.setSize(s1);
+    }
+
     // ---- mantle ----
     tryMantle(fx, fz) {
       const w = G.world;
-      const px = this.pos.x + fx * 0.55, pz = this.pos.z + fz * 0.55;
+      const px = this.pos.x + fx * 0.55 * this.size, pz = this.pos.z + fz * 0.55 * this.size;
       const a = w.query(px - 0.2, this.pos.y + 0.45, pz - 0.2, px + 0.2, this.pos.y + 1.75, pz + 0.2);
       if (!a.length) return false;
       let top = -Infinity; for (const c of a) top = Math.max(top, c.y1);
       if (top - this.pos.y > 1.7 || top - this.pos.y < 0.45) return false;
       // must have room on top
-      const tx = this.pos.x + fx * 0.75, tz = this.pos.z + fz * 0.75;
+      const tx = this.pos.x + fx * 0.75 * this.size, tz = this.pos.z + fz * 0.75 * this.size;
       if (!w.boxFree(tx - this.hw, top + 0.02, tz - this.hw, tx + this.hw, top + this.crouchH, tz + this.hw)) return false;
       if (!w.boxFree(this.pos.x - this.hw, this.pos.y + 0.1, this.pos.z - this.hw, this.pos.x + this.hw, top + this.crouchH, this.pos.z + this.hw)) return false;
       this.mantle = { t: 0, dur: 0.24, from: this.pos.clone(), to: V(tx, top + 0.01, tz), vel: Math.max(5, this.speedH) };

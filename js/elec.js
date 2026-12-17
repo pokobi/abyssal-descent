@@ -241,7 +241,7 @@
         E.pT -= dt;
         if (E.pT <= 0) {
           E.pT = Math.max(0, E.pT + T.tick);
-          const n = C.damagePlayer(T.floorDmg[0] + area * T.floorDmg[1], { src: 'aoe', el: 'volt', pos: P.pos.clone() });
+          const n = C.damagePlayer(T.floorDmg[0] + area * T.floorDmg[1], { src: 'aoe', el: 'volt', pos: P.pos.clone(), cause: '感電' });
           E.lastMe = { dev: d.id, dmg: n, t: GM.time };
           if (G.sfx.elecShock) G.sfx.elecShock(false);
           zapAt(V(P.pos.x, d.y + 0.02, P.pos.z), V(P.pos.x + U.rand(-0.15, 0.15), P.pos.y + U.rand(0.3, 0.8), P.pos.z + U.rand(-0.15, 0.15)));
@@ -263,7 +263,7 @@
       if (E.arcPT <= 0 && bodyNear(d, P.pos, P.height || 1.8, P.hw + T.arcR)) {
         E.arcPT = T.arcCd;
         const k = knockDir(d, P.pos);
-        const n = C.damagePlayer(T.arcDmg[0] + area * T.arcDmg[1], { src: 'aoe', el: 'volt', pos: _q.clone() });
+        const n = C.damagePlayer(T.arcDmg[0] + area * T.arcDmg[1], { src: 'aoe', el: 'volt', pos: _q.clone(), cause: '感電' });
         E.lastMe = { dev: d.id, dmg: n, t: GM.time, arc: true };
         P.vel.x += k.x * T.knockMe; P.vel.z += k.z * T.knockMe; P.vel.y = Math.max(P.vel.y, T.knockUp); P.grounded = false;
         strikeAt(_q.clone(), P.chestPos ? P.chestPos() : P.pos.clone().setY(P.pos.y + 1.1), true);

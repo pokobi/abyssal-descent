@@ -944,7 +944,7 @@
     if (info.elem === 'poison') { ps.poisonStacks = Math.min(5, (ps.poison > 0 ? ps.poisonStacks || 0 : 0) + 1); ps.poison = 4 * cl; }
     if (info.elem === 'shock') { ps.shockLv = Math.min(3, (ps.shock > 0 ? ps.shockLv || 1 : 0) + 1); ps.shock = 0.6 * cl; }
     if (info.elem === 'web') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5 * cl; }
-    G.game.lastCause = info.attacker && info.attacker.def ? info.attacker.def.name : ({ melee: '近接攻撃', ranged: '遠距離攻撃', explosion: '爆発', aoe: '範囲攻撃', dot: '状態異常', fall: '奈落' }[ctx.src] || ctx.src);
+    G.game.lastCause = info.cause || (info.attacker && info.attacker.def ? info.attacker.def.name : ({ melee: '近接攻撃', ranged: '遠距離攻撃', explosion: '爆発', aoe: '範囲攻撃', dot: '状態異常', fall: '奈落' }[ctx.src] || ctx.src)); // (info.cause: a place or a state - 溶岩, 炎上, 罠 ...)
     G.buffs.emit('onDamaged', { amount: dmg + osHit, raw: amount, src: ctx.src, attacker: info.attacker });
     if (P.hp <= 0) P.onLethal();
     return dmg;
@@ -1317,7 +1317,7 @@
       const dy = U.clamp(q.y - pl.pos.y, 0, ph);
       const dx = q.x - pl.pos.x, dz = q.z - pl.pos.z;
       const dist = Math.hypot(dx, dz, q.y - (pl.pos.y + dy));
-      if (dist < 0.42 + rad) {
+      if (dist < pl.hw + 0.07 + rad) {
         if (rad > 0.2 && !G.world.los(q, V(pl.pos.x, pl.pos.y + dy, pl.pos.z))) continue; // the edge of a big orb brushing past cover
         if (p.explode) { p.pos.copy(q); detonate(p); return true; }
         C.damagePlayer(p.dmg, { src: 'ranged', pos: p.pos.clone(), attacker: p.attacker, elem: p.elem });

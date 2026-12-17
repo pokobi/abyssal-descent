@@ -234,6 +234,7 @@
         const before = st.maxHp;
         tmp('ult_titan', p.dur, { maxHpPct: 0.8, meleeDmg: 1.5, pileDmg: 1.0, armor: m.x_iron ? 0.32 : 0.2, moveSpeed: m.x_step ? 0.2 : 0 }, '🗿', '巨人化');
         if (A.ultC) A.ultC.titan(m, sc); // (its upgrades: the block below)
+        P.grow = { k: 1.5, temp: 'ult_titan', area: G.game.area }; // (the body half as big again: player.js updateSize)
         P.hp += Math.max(0, P.stats.maxHp - before);
         if (m.x_heal) C.heal(P.stats.maxHp * 0.09);
         if (m.x_stomp) A.auras.push({ kind: 'stomp', t: p.dur, r: 8 * (1 + m.area), dmg: sc(80), follow: true, every: 1.5, sk: id });

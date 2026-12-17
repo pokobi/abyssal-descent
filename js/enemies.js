@@ -1117,7 +1117,7 @@
         return false;
       }
       if (this.mut && !cleared && !G.Depth.onDie(this, info)) return false;
-      this.alive = false; this.dying = true; this.deathT = 0;
+      this.alive = false; this.dying = true; this.deathT = 0; this.getUp = null;
       this.state = 'dead';
       if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; } // (the blow it was gathering will not come: its ring goes with it)
       // the body stays and can be searched (not for wiped-out leftovers, guardians or bodies that leave nothing)
@@ -1174,8 +1174,8 @@
         return;
       }
       if (this.state === 'revive') {
-        this.model.inner.rotation.z = Math.min(1.4, this.model.inner.rotation.z + dt * 4);
-        if (this.stateT <= 0) { this.hp = this.maxHp * 0.45; this.state = 'chase'; this.model.inner.rotation.z = 0; this.dyingVisual = false; G.fx.smoke(this.pos, 8, 1, 0x3a5a4a, 1, 1); G.sfx.monster(this.pos, 'roar', def.pitch * 1.3, 0.6); }
+        E.riseShow(this, sdt, this.stateT, 3.5, 0.45);
+        if (this.stateT <= 0) { this.hp = this.maxHp * 0.45; this.state = 'chase'; E.riseEnd(this); this.dyingVisual = false; G.fx.smoke(this.pos, 8, 1, 0x3a5a4a, 1, 1); G.sfx.monster(this.pos, 'roar', def.pitch * 1.3, 0.6); }
         this.physics(sdt, 0, 0, 0);
         this.updateHits();
         return;
@@ -2101,6 +2101,27 @@
     return e;
   };
   E.add = function (ent) { E.list.push(ent); return ent; };
+  // A foe down that will get up again (a bone foe's revive; 不屈, depth.js undyingTick): it falls in 0.5 s and gets up in the last 0.7 s;
+  // all the time it lies there dull gold streaks of light run in to the body, quicker and thicker as the rise nears, and its bar stays,
+  // a gold one filling from empty to the health it gets up with (e.getUp, read by updateBars). A foe that is really dead has none of it.
+  // left: s to the rise; T: the whole of it; hpK: the share of max HP it gets up with. A guest's copy runs it from the host's word
+  // (coop/host.js, client.js)
+  E.riseShow = function (e, dt, left, T, hpK) {
+    const t = T - left, mi = e.model.inner, side = e.yaw > 0 ? 1 : -1;
+    const fall = Math.min(1, t / 0.5), up = U.clamp((t - (T - 0.7)) / 0.7, 0, 1);
+    const k = fall * (1 - up * up * (3 - 2 * up));
+    mi.rotation.z = k * 1.45 * side; mi.position.y = -k * e.radius * 0.4;
+    e.getUp = { k: U.clamp(t / T, 0, 1), hp: hpK, left: Math.max(0, left), T };
+    if (up > 0 || !(dt > 0)) return;
+    const c = e.centerPos(), q = U.clamp(t / T, 0, 1), n = dt * (14 + 34 * q);
+    for (let i = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); i > 0; i--) {
+      const a = Math.random() * Math.PI * 2, r = 0.9 + e.radius + Math.random() * 1.5;
+      const x = c.x + Math.cos(a) * r, y = c.y + U.rand(-0.5, 1.8), z = c.z + Math.sin(a) * r;
+      const ty = c.y + U.rand(-0.15, 0.15) - k * e.radius * 0.3, dx = c.x - x, dy = ty - y, dz = c.z - z, d = Math.hypot(dx, dy, dz) || 1, sp = 3.5 + 4.5 * q;
+      G.fx.streak.spawn(x, y, z, dx / d * sp, dy / d * sp, dz / d * sp, d / sp, 0.016 + 0.008 * Math.min(2, e.radius), 1.15, 0.82, 0.38, 0, 0, 0.07);
+    }
+  };
+  E.riseEnd = function (e) { e.getUp = null; e.model.inner.rotation.z = 0; e.model.inner.position.y = 0; };
   E.ELITE_MODS = ELITE_MODS;
   E.clear = function () {
     for (const e of E.list) { if (e.custom) { if (e.remove) e.remove(); } else if (!e.removed) e.remove(); }
@@ -2376,7 +2397,7 @@
       if (e.noBar || e.boss && !e.showBar) { continue; }
       // (in sight of this screen's player: hasLOS is toward the foe's own target, which is you unless something else measured barLOS for it)
       const seen = e.barLOS === undefined ? e.hasLOS : e.barLOS;
-      const show = e.alive && !e.burrowed && !(e.cloakOn) && e.state !== 'spawn' && !e.untargetable && (e.marked || (seen || G.game.time - e.lastHitT < 3 || e.showBar) && e.pos.distanceTo(P.pos) < (sharp ? 90 : 55));
+      const show = e.alive && !e.burrowed && !(e.cloakOn) && e.state !== 'spawn' && (!e.untargetable || e.getUp) && (e.marked || (seen || G.game.time - e.lastHitT < 3 || e.showBar) && e.pos.distanceTo(P.pos) < (sharp ? 90 : 55));
       // (a fallen target's body stays in the list, still marked: its mark was made here and taken away below in the same frame, every frame)
       if (e.marked && e.alive) E.edgeMark(e, show);
       else if (rest && rest.has(e)) E.edgeMark(e, show, 'rest');
@@ -2412,7 +2433,8 @@
         let tg = b.el.querySelector('.tg');
         if (e.marked) { if (!tg) { tg = document.createElement('div'); tg.className = 'tg'; b.el.prepend(tg); } tg.textContent = e.champion ? '👑 覇者 — 討伐対象' : '🎯 標的 — 討伐対象'; } else if (tg) tg.remove();
       }
-      { const hw = (Math.max(0, e.hp) / e.maxHp * 100).toFixed(1) + '%'; sty(b.fl, 'width', hw); sty(b.tr, 'width', hw); }
+      // (down, to get up again: E.riseShow - the bar gold, filling to the health it gets up with)
+      { const gu = e.getUp, hw = ((gu ? gu.k * gu.hp : Math.max(0, e.hp) / e.maxHp) * 100).toFixed(1) + '%'; sty(b.fl, 'width', hw); sty(b.tr, 'width', hw); if (b.gu !== !!gu) { b.gu = !!gu; b.el.classList.toggle('getup', !!gu); } }
       sty(b.sb, 'display', e.maxShield > 0 ? '' : 'none');
       sty(b.dd, 'display', C.defDownOf && C.defDownOf(e) > 0 ? '' : 'none'); // 防御ダウン: the cracked shield while it lasts
       { const mk = e.mirOn > 0 ? 2 : e.mirWarn > 0 ? 1 : 0; if (b.mk !== mk) { b.mk = mk; b.el.classList.toggle('mirw', mk === 1); b.el.classList.toggle('miron', mk === 2); } } // 鏡面: its mark

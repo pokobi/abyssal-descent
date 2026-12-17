@@ -275,6 +275,11 @@ button { font-family: inherit; }
 .ebar .hb { width: 76px; height: 6px; margin: 0 auto; background: rgba(0,0,0,0.65); border: 1px solid rgba(0,0,0,0.9); position: relative; }
 .ebar .hb .tr { position: absolute; left: 0; top: 0; bottom: 0; background: #f0d9a8; transition: width .5s .2s; }
 .ebar .hb .fl { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #e94a38, #9a2218); }
+/* down, to get up again (enemies.js E.riseShow): old gold, filling to the health it gets up with */
+.ebar.getup .hb { border-color: rgba(120,88,30,.95); box-shadow: 0 0 5px rgba(210,165,70,.55); animation: ebGetup 0.9s ease-in-out infinite alternate; }
+.ebar.getup .hb .fl { background: linear-gradient(180deg, #d8b260, #7c5a20); }
+.ebar.getup .hb .tr { background: transparent; }
+@keyframes ebGetup { from { box-shadow: 0 0 3px rgba(210,165,70,.35); } to { box-shadow: 0 0 8px rgba(230,185,90,.8); } }
 .ebar .sb { width: 76px; height: 4px; margin: 1px auto 0; background: rgba(0,0,0,0.65); border: 1px solid rgba(0,0,0,0.9); }
 .ebar .sb .fl { height: 100%; background: linear-gradient(90deg, #9cc9ea, #f0f8ff); }
 .ebar .st { font-size: 9px; height: 11px; }

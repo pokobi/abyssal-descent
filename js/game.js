@@ -1568,7 +1568,7 @@
     for (let n = spawnN(dt * (30 + fireLv * 6)); n > 0; n--) G.fx.flameLick(P.pos.x + U.rand(-0.5, 0.5), P.pos.y + 0.05, P.pos.z + U.rand(-0.5, 0.5), 1.2 + fireLv * 0.08);
     if (fireT < 0.25) return;
     if (fireWarnT <= 0) { fireWarnT = 4; G.ui.toast('🔥 高所は炎に包まれている！ 降りろ！', 'warn'); }
-    if (fireTick <= 0) { fireTick = 0.5; fireLv++; G.combat.damagePlayer((4 + GM.area * 0.25) * (1 + (fireLv - 1) * 0.5), { src: 'aoe', elem: 'fire', pos: P.pos.clone() }); }
+    if (fireTick <= 0) { fireTick = 0.5; fireLv++; G.combat.damagePlayer((4 + GM.area * 0.25) * (1 + (fireLv - 1) * 0.5), { src: 'aoe', elem: 'fire', pos: P.pos.clone(), cause: HIGH_FIRE }); }
     fireEl.classList.add('on'); fireEl.textContent = `🔥 ${HIGH_FIRE} ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
     fireEl.style.setProperty('--h', Math.max(0, 40 - fireLv * 4));
   }
@@ -3100,7 +3100,7 @@
       if (h.up && !prevUp) {
         G.sfx.mech('boltFwd', 0, 1.2);
         const inside = (p) => Math.abs(p.x - h.x) < h.s / 2 && Math.abs(p.z - h.z) < h.s / 2;
-        if (inside(P.pos) && P.pos.y < h.y + 0.6) { G.combat.damagePlayer(12 + GM.area * 1.5, { src: 'aoe', pos: V(h.x, h.y, h.z) }); P.vel.y = 6; }
+        if (inside(P.pos) && P.pos.y < h.y + 0.6) { G.combat.damagePlayer(12 + GM.area * 1.5, { src: 'aoe', pos: V(h.x, h.y, h.z), cause: '罠' }); P.vel.y = 6; }
         for (const e of G.enemies.inRadius(V(h.x, h.y, h.z), h.s * 0.7)) if (!e.flyer && Math.abs(e.pos.y - h.y) < 0.6) G.combat.damageEnemy(e, G.combat.scale(40), { src: 'skill', proc: true, noMarker: true });
       }
     }

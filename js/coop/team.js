@@ -369,7 +369,8 @@
         // (a teammate's fall and return are announced once)
         if (rp._wd !== rp.dead) {
           if (rp._wd !== undefined) {
-            K.feed(`${U.esc(rp.name)} ${rp.dead ? 'が倒れた' : 'が復活した'}`, true);
+            // (what brought them down, as their own death screen says it - combat.js G.game.lastCause; unknown: only the fall)
+            K.feed(`${U.esc(rp.name)} ${!rp.dead ? 'が復活した' : !rp.dc ? 'が倒れた' : rp.dc === '奈落' ? 'が奈落に落ちた' : `が${U.esc(rp.dc)}に倒された`}`, true);
             // (the fall heard - its own sound, not the others' - and a ring of red dust thrown out where it fell)
             if (rp.dead) { K.notice('down'); quietFx(() => FX.ring(rp.pos, 2.6, 0xff4a36, 0.7)); }
           }

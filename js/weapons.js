@@ -2046,7 +2046,7 @@
     // 滑り込み: the gun tipped and snapped back as the slide reloads it (classes.js)
     if (G.Classes && G.Classes.dashFull) {
       const CLs = G.Classes, ln = (W._dl = U.damp(W._dl || 0, CLs.dash() * (1 - spr * 0.5), 5, dt)) * (1 - ads * 0.8), pop = (CLs.state().dashPop || 0) * (1 - ads * 0.6);
-      p.z -= 0.025 * ln + 0.02 * Math.sin(pop * Math.PI); p.y -= 0.008 * ln; rx -= 0.04 * ln - 0.05 * Math.sin(pop * Math.PI);
+      const jl = Math.sin(pop * Math.PI); p.z -= 0.025 * ln + 0.04 * jl; p.y -= 0.008 * ln - 0.012 * jl; rx -= 0.04 * ln - 0.09 * jl; rz -= 0.05 * jl;
       const sl2 = CLs.state().slideLd || 0;
       if (sl2 > 0) { CLs.state().slideLd = Math.max(0, sl2 - dt * 2.8); const k = Math.sin(sl2 * Math.PI); p.y -= 0.05 * k; rx += 0.3 * k; rz += 0.45 * k; }
     }

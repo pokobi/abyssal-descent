@@ -2180,7 +2180,7 @@
     for (let j = 0; j < n; j++) { L[i0 + j] += x[j] * k; R[i0 + j] += x[j] * k; }
   }
   // each sound's level (so that it stands as loud against the rest as the old one did)
-  const BV = { hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
+  const BV = { hurt: 0.48, heal: 0.038, rush: 0.14, drink: 0.021, jump: 0.026, land: 0.62, ok: 0.165, level: 0.31, clear: 0.47, focus: 0.053, focusFull: 0.125, dashUp: 0.05, dashFull: 0.2, dashOff: 0.06, invOn: 0.17, invHum: 0.037, invTick: 0.19, invOff: 0.114,
     timeIn: 0.7, timeOut: 0.335, timeTick: 0.16, tick: 0.215, liftTk: 0.1, liftFull: 0.22, liftBack: 0.12 };
   // (a landing's level by what is underfoot and how far it fell: light, middling, heavy)
   const LANDG = { stone: [0.75, 0.85, 0.85], wood: [0.98, 0.93, 0.78], grass: [0.74, 0.76, 0.74], ice: [0.8, 0.9, 0.85], metal: [1, 1.3, 1.15] };
@@ -2208,6 +2208,23 @@
         knockIn(L, R, at(0.1), vr(420, 0.05), 0.7, 0, sr); ringIn(L, R, at(0.1), [[vr(830, 0.03), 0.5, 0.16], [vr(1900, 0.03), 0.3, 0.12]], 0.7, 0.4, 0, sr);
         knockIn(L, R, at(0.2), vr(620, 0.05), 0.9, 0, sr); ringIn(L, R, at(0.2), [[vr(1245, 0.03), 0.5, 0.3], [vr(2850, 0.03), 0.35, 0.22], [vr(4300, 0.03), 0.15, 0.14]], 0.9, 0.5, 0, sr);
       }, BV.rush, null, 0.1);
+    },
+    // 全力疾走 (突撃兵): k 1..3 a strap drawn a notch tighter as the gauge gains a quarter, each a little higher; 4 full: the air rushing up past
+    // the ears, both buckles pulled home and the chest's one heavy beat under them; 0 let go: the air falling away, the gear settling
+    dash(k) {
+      if (k >= 4) fxPlay('dashFull', 3, 0.8, (L, R, sr, at) => {
+        slideIn(L, R, 0, 350, 2100, 0.26, 0.8, 0, sr); breathIn(L, R, 0, 0.2, 0.2, false, sr);
+        lowIn(L, R, at(0.16), vr(62, 0.05), 105, 0.11, 0.9, sr); thudIn(L, R, at(0.16), 700, 0.02, 0.7, sr);
+        knockIn(L, R, at(0.16), vr(520, 0.05), 0.9, -0.3, sr); knockIn(L, R, at(0.21), vr(660, 0.05), 0.8, 0.3, sr);
+        ringIn(L, R, at(0.21), [[vr(990, 0.03), 0.45, 0.28], [vr(2240, 0.03), 0.3, 0.2], [vr(3600, 0.03), 0.12, 0.12]], 0.6, 0.4, 0.2, sr);
+        slideIn(L, R, at(0.24), 1500, 500, 0.4, 0.3, 0, sr);
+      }, BV.dashFull, null, 0.12);
+      else if (k >= 1) fxPlay('dashUp' + (k | 0), 2, 0.16, (L, R, sr, at) => {
+        slideIn(L, R, 0, 500 + k * 120, 900 + k * 250, 0.07, 0.6, 0, sr); knockIn(L, R, at(0.06), vr(340 + k * 80, 0.04), 0.6, 0, sr);
+      }, BV.dashUp, null, 0.05, 1);
+      else fxPlay('dashOff', 2, 0.45, (L, R, sr, at) => {
+        slideIn(L, R, 0, 1100, 260, 0.32, 0.6, 0, sr); thudIn(L, R, at(0.2), 420, 0.03, 0.5, sr); gearIn(L, R, at(0.22), 0.12, sr);
+      }, BV.dashOff, null, 0.1);
     },
     // a draught: the flask's lip at the teeth, then gulps (each a wet knock and the throat's low swallow)
     drink() {
@@ -2311,6 +2328,7 @@
       }, BV.liftBack, null, 0.2, undefined, 4000);
     },
   };
+  A.dash = function (k) { if (!ctx) return; if (NEW()) { SN.dash(k); return; } if (k >= 4) A.whoosh(0.25, 0.6, true); };
   A.hurt = function (amount) {
     if (!ctx || smp('hurt', null, Math.min(1, 0.4 + amount / 40), 1, 0.1)) return;
     if (NEW()) { SN.hurt(amount); return; }
@@ -4257,6 +4275,7 @@
     for (const k of [0, 1, 2, 3, 4]) asks.push(() => SN.focus(k));
     for (const l of [0, 1, 2]) asks.push(() => SN.tick(l, 5));
     asks.push(() => SN.drink());
+    for (const k of [0, 1, 2, 3, 4]) asks.push(() => SN.dash(k));
     for (let i = 1; i <= 7; i++) asks.push(() => SN.liftTick(i));
     asks.push(() => SN.liftFull(), () => SN.liftBack());
     priming = new Map();

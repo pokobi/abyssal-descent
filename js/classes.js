@@ -125,14 +125,15 @@
   CL.state = S;
   // ---- 全力疾走 (突撃兵): a gauge (0-1, a bar under the crosshair) that only your speed moves. Faster than DASH.cut x your run (the run as your
   // stats and the gun in hand make it; 血の昂り's haste left out) it fills, slower it drains, the slower the faster (stopped: empty in
-  // 2 s, walking 4.5 s, running 15 s). A slide, the grapple's pull, the dash and 血の昂り (on the move) fill it while they last. A kill adds
+  // 2 s, walking 4.5 s, running 15 s). A slide is measured by its own lower scale (DASH.sl0 of the run nothing, sl1 all of the fill): fast at its
+  // start, less as it slows, never a drain. The dash fills it for DASH.dashT s; the grapple and 血の昂り only by the speed they give. A kill adds
   // DASH.kill; once full it holds for DASH.hold s, started again by every kill and every moment it is still filling. What it gives grows
   // with it (全速: x1.5): fire rate, reload, less spread; empty, the guns fire slower (the class's weakness). 畳みかけ: a kill fills it,
   // and from DASH.at2b up every blow is stronger. The rate is per second, in hundredths of the gauge (CL.dashRate, the numbers' own check)
-  const DASH = (CL.DASH = { cut: 1.15, drain: 50, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, k1a: 1.5, dmg2b: 0.35, at2b: 0.8, slideCd: 4, dashT: 0.6 });
-  CL.dashRate = function (r, boost) {
+  const DASH = (CL.DASH = { cut: 1.15, drain: 50, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, k1a: 1.5, dmg2b: 0.35, at2b: 0.8, slideCd: 4, dashT: 0.6, sl0: 0.7, sl1: 1.1, again: 0.9 }); // (again: fallen below this since it was last full, its filling up is told anew)
+  CL.dashRate = function (r, slide) {
     const v = r < DASH.cut ? -DASH.drain * (1 - r / DASH.cut) : DASH.fill * Math.min(1, (r - DASH.cut) / DASH.ramp);
-    return (boost ? Math.max(v, DASH.fill) : v) / 100;
+    return (slide ? Math.max(v, DASH.fill * Math.max(0, Math.min(1, (r - DASH.sl0) / (DASH.sl1 - DASH.sl0)))) : v) / 100;
   };
   // the run the gauge is measured against: the sprint's own speed (G.MOVE_BASE, player.js), with your 移動速度 and the gun's weight
   CL.runRef = (P) => G.MOVE_BASE.sprint * (1 + (P.stats.moveSpeed || 0)) * P.moveMul();
@@ -143,17 +144,34 @@
   const dashFill = function (g) {
     const s = S(), g0 = s.dash || 0;
     s.dash = Math.min(1, g); if (s.dash >= 1) s.dashHold = now() + DASH.hold;
-    if (g0 < 1 && s.dash >= 1) { s.dashPop = 1; if (G.sfx && G.sfx.whoosh) G.sfx.whoosh(0.2, 0.5, true); } // (the moment it is full: a light rush of air, a jolt in the hands)
+    if (s.dash >= 1 && !s.dashHot) dashTold(s); // (the moment it is full)
+    else if (!s.dashHot) { const q = Math.floor(s.dash * 4); if (q > Math.floor(g0 * 4) && G.sfx && G.sfx.dash) G.sfx.dash(q); } // (each quarter gained: a strap a notch tighter)
   };
+  // full: heard (air drawn in, the straps pulled home), seen (ui.js UI.dashFull: the bar bursts, the view's sides glow; dust streams past, the
+  // view widens, speed lines) and felt (weapons.js: a jolt in the hands). s.dashHot stays until the gauge is below DASH.again
+  function dashTold(s) {
+    const P = G.player; s.dashHot = true; s.dashPop = 1;
+    if (G.sfx && G.sfx.dash) G.sfx.dash(4);
+    if (G.ui && G.ui.dashFull) G.ui.dashFull();
+    P.fovKick = Math.max(P.fovKick || 0, 6);
+    if (!G.fx || !G.fx.norm || !P.pos) return;
+    const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+    for (let i = 0; i < 12; i++) {
+      const side = (i % 2 ? 1 : -1) * (0.8 + Math.random() * 0.8), d = 1.5 + Math.random() * 2;
+      G.fx.norm.spawn(P.pos.x + fx * d - fz * side, P.pos.y + 0.5 + Math.random() * 1.3, P.pos.z + fz * d + fx * side, -fx * 9, 0.2, -fz * 9, 0.4, 0.1, 0.3, 1, 0.62, 0.32, 0.45, 0, 1);
+    }
+  }
   function dashTick(dt) {
     const P = G.player, s = S();
     if (P.dead) return;
     if (s.dashPop) s.dashPop = Math.max(0, s.dashPop - dt * 3);
-    const r = (P.speedH || 0) / Math.max(1, CL.runRef(P)), gs = P.grapple && P.grapple.state;
-    const v = CL.dashRate(r, P.sliding || gs === 'attached' || (s.dashT || 0) > now() || (CL.rushLeft() > 0 && r > 0.3));
+    const r = (P.speedH || 0) / Math.max(1, CL.runRef(P));
+    const v = Math.max(CL.dashRate(r, P.sliding), (s.dashT || 0) > now() ? DASH.fill / 100 : -1);
+    s.dashUp = v > 0;
     const g0 = s.dash || 0;
     if (v > 0) dashFill(g0 + v * dt);
     else if (v < 0 && !(g0 >= 1 && (s.dashHold || 0) > now())) s.dash = Math.max(0, g0 + v * dt);
+    if (s.dashHot && s.dash < DASH.again) { s.dashHot = false; if (G.sfx && G.sfx.dash) G.sfx.dash(0); } // (let go: the air falls away)
   }
   CL.onDash = function () { if (is('assault')) S().dashT = now() + DASH.dashT; };
   // 滑り込み: a slide begun reloads the gun in hand at once (once every DASH.slideCd s; a full magazine uses none of it). 滑りながら装填 (a boon)
@@ -395,7 +413,8 @@
     }
   };
   CL.rushLeft = () => (CL.has('assault_1b') ? Math.max(0, (S().rushT || 0) - now()) : 0);
-  CL.rushLines = () => CL.rushLeft() / 5 * 0.45; // (the speed lines while 血の昂り lasts, fading with it)
+  // the speed lines: while 血の昂り lasts, fading with it; a burst as 全力疾走 fills up, a few while it is full and you are on the move
+  CL.rushLines = () => { const a = CL.rushLeft() / 5 * 0.45; if (!is('assault')) return a; const s = S(); return Math.max(a, (s.dashPop || 0) * 0.6, s.dashHot && (G.player.speedH || 0) > 6 ? 0.16 : 0); };
   // ---- 見切り (剣士): the guard key pressed just before a blow lands parries it (the guardians' duel window, duel.js D.win: no gold flash here).
   // A melee blow is struck back at 200% of the heavy blow; a shot is only stopped. Pressing again too soon after a press that caught nothing does nothing.
   CL.parryPress = function () {

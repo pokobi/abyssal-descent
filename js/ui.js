@@ -165,6 +165,17 @@
     if (!g || !g.isConnected) { g = UI._rushGreen = document.createElement('div'); g.id = 'rush-green'; (UI.el.hud || document.body).appendChild(g); }
     g.classList.remove('kick'); void g.offsetWidth; g.classList.add('kick');
   };
+  // 全力疾走 (突撃兵) full: the bar jumps and throws a streak out to each side, the view's sides flare amber (a fainter glow stays: clsHud)
+  UI.dashFull = function () {
+    const hud = document.getElementById('hud'); if (!hud) return;
+    let v = UI._dashVeil, b = UI._dashBurst; const db = UI._dashEl;
+    if (!v || !v.isConnected) { v = UI._dashVeil = document.createElement('div'); v.id = 'dash-veil'; hud.appendChild(v); }
+    if (!b || !b.isConnected) { b = UI._dashBurst = document.createElement('div'); b.id = 'dash-burst'; b.innerHTML = '<b></b><b></b>'; hud.appendChild(b); }
+    b.classList.toggle('ads', G.weapons.adsT > 0.5);
+    for (const el of [v, b, db]) if (el) el.classList.remove('kick');
+    void b.offsetWidth;
+    for (const el of [v, b, db]) if (el) el.classList.add('kick');
+  };
   UI.whiteFlash = function (k) {
     const f = UI.el.tint; f.style.background = '#fff';
     f.style.transition = 'none'; f.style.opacity = k; void f.offsetWidth; f.style.transition = 'opacity 1.6s'; f.style.opacity = 0;
@@ -513,11 +524,12 @@
     // 全力疾走 (突撃兵): its gauge as a thin bar under the crosshair, gold and glowing when full, red-rimmed when empty (the slower fire)
     let db = UI._dashEl;
     if (P.cls === 'assault') {
-      if (!db || !db.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; db = UI._dashEl = document.createElement('div'); db.id = 'dash-bar'; db.innerHTML = '<b></b>'; hud.appendChild(db); }
-      const g = CL.dash();
+      if (!db || !db.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; db = UI._dashEl = document.createElement('div'); db.id = 'dash-bar'; db.innerHTML = '<b></b><u></u>'; hud.appendChild(db); }
+      const g = CL.dash(), ds = CL.state();
       sStyle(db.firstChild, 'width', (g * 100).toFixed(1) + '%'); sClass(db, 'full', g >= 1); sClass(db, 'empty', g <= 0); sClass(db, 'hi', CL.has('assault_2b') && g >= CL.DASH.at2b && g < 1);
-      sClass(db, 'on', !P.dead); sClass(db, 'ads', G.weapons.adsT > 0.5);
-    } else if (db) sClass(db, 'on', false);
+      sClass(db, 'on', !P.dead); sClass(db, 'ads', G.weapons.adsT > 0.5); sClass(db, 'up', !!ds.dashUp && g < 1); sClass(db, 'p2b', CL.has('assault_2b')); // (u: the mark where 畳みかけ begins)
+      if (UI._dashVeil) sClass(UI._dashVeil, 'on', !!ds.dashHot && !P.dead);
+    } else if (db) { sClass(db, 'on', false); if (UI._dashVeil) sClass(UI._dashVeil, 'on', false); }
   };
   const sStyle = (el, k, v) => { const c = el._s || (el._s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } };
   const sClass = (el, k, on) => { on = !!on; const c = el._c || (el._c = {}); if (c[k] !== on) { c[k] = on; el.classList.toggle(k, on); } };

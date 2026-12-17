@@ -20,8 +20,8 @@ const only = process.argv.slice(2);
     await p.running();
     await sleep(600);
     const foes = await p.eval("JSON.stringify(G.ENEMIES.filter((e) => e.fields).map((e) => [e.id, e.fields[0], e.attack, e.name]))").then(JSON.parse);
-    // (a retired field, R.RETIRED, is no longer drawn for a new run and has no foes of its own)
-    const nf = await p.eval("G.Run.TIERS.flat().filter((f) => G.Run.ready(f) && !['grave', 'gate', 'halls', 'ruin'].includes(f) && !(G.Run.RETIRED && G.Run.RETIRED.has(f))).length");
+    // (a retired field, R.RETIRED, is no longer drawn for a new run and has no foes of its own; of the first three, those given foes of their own count)
+    const nf = await p.eval("G.Run.TIERS.flat().filter((f) => G.Run.ready(f) && f !== 'ruin' && !(G.Run.RETIRED && G.Run.RETIRED.has(f)) && (!['grave', 'gate', 'halls'].includes(f) || G.ENEMIES.some((e) => e.fields && e.fields.includes(f)))).length");
     check(foes.length === nf * 2, `two foes for each of the ${nf} new fields (${foes.length})`);
     // the draw: each only in its field
     const pool = await p.eval(`JSON.stringify((() => { const out = {}; for (const f of G.Run.TIERS.flat()) out[f] = G.game.enemyPool(40, f).filter(([e]) => e.fields).map(([e]) => e.id); return out; })())`).then(JSON.parse);
@@ -70,7 +70,7 @@ const only = process.argv.slice(2);
         // (what the start of a run still makes ready - a busy machine makes it longer), and the foe stands frozen through them; counted on
         // the wall, the first foe tried lost most of its 10 s to that and did not attack, or its lunge started on the far side of a hang)
         const gt0 = GM.time, w0 = performance.now(), gt = () => GM.time - gt0;
-        for (let i = 0; performance.now() - w0 < 60000; i++) { await sl(50); if (e.attackState && e.attackState.kind === '${attack}') attacked = true; if (attacked && !e.attackState) ended = true; if (attacked && ended && gt() > 3 && ((G.game.run.dmgTaken || 0) > hp0 || '${attack}' === 'raise')) break; if (gt() >= 10 && !(attacked && !ended)) break; if (gt() >= 15) break; P.hp = P.stats.maxHp; P.invulnT = 0; }
+        for (let i = 0; performance.now() - w0 < 60000; i++) { await sl(50); if (e.attackState && (def.skills || ['${attack}']).includes(e.attackState.kind)) attacked = true; if (attacked && !e.attackState) ended = true; if (attacked && ended && gt() > 3 && ((G.game.run.dmgTaken || 0) > hp0 || '${attack}' === 'raise')) break; if (gt() >= 10 && !(attacked && !ended)) break; if (gt() >= 15) break; P.hp = P.stats.maxHp; P.invulnT = 0; }
         const took = (G.game.run.dmgTaken || 0) - hp0, raised = G.enemies.list.filter((o) => o.alive && o.raisedBy === e).length;
         const model = !!(e.model && e.model.group && e.model.hits && e.model.hits.length);
         e.alive = false; e.remove && e.remove(); G.enemies.clear();

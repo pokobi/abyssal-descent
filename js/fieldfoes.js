@@ -3,15 +3,15 @@
 //   廃村   人喰いの村人 (packs, leaps)            動く案山子 (throws sickles, blinks away)
 //   夕暮れの都 廃都の番兵 (a ray down a marked lane)    ハゲワシ (climbs, marks a spot, dives onto it)
 //   地下墓所   骨蜘蛛 (a bone spider that rises again)  墓守 (raises skeletons out of the floor)
-//   古城 呪われた騎士 (armoured in front)         城の弓兵 (three arrows at once)
-//   水没回廊   溺れ人 (grabs and drags you down: slow)  大ヒル (leaps, drinks what it bites)
+//   古城 城の弓兵 (three arrows at once)            (呪われた騎士: fieldfoes_b.js)
+//   水没回廊   溺れ人 (grabs and drags you down: slow)  (大ヒル: fieldfoes_b.js)
 //   溶鉱炉 溶鉄の巨人 (a slam that leaves molten iron) 火吹き職人 (a stream of fire you must step out of)
 //   氷窟 霜の亡霊 (three slow frost orbs)       氷の番人 (a lane of ice spikes)
 //   天空の神殿 堕天使 (a column of light on a marked circle) 天使像 (a gust that blows you back — mind the edge)
 //   古戦場 亡霊の槍兵 (marks a lane, then charges down it) 大ガラス (a flock that swoops in turn)
 //   大縦坑 鎖の亡者 (a hooked chain down a lane: it reels you in) 岩の番人 (rocks fall on three marked circles)
-//   廃坑 坑夫の亡者 (rushes down a gallery, pick first)  鉱石虫 (a beetle in a shell of ore: charges)
-//   石柱の海 石の手 (a stamp: the pillar under you starts to sink) 闇泳ぎのエイ (glides, a gust that blows you toward the dark)
+//   (廃坑 坑夫の亡者・鉱石虫: fieldfoes_b.js)
+//   石柱の海 石の手 (a stamp: the pillar under you starts to sink) (闇泳ぎのエイ: fieldfoes_b.js)
 // New bodies are built here with the enemy builder's own parts (enemies.js E._); new attacks hook its attack switch.
 (function () {
   const E = G.enemies, X = E._, B = X.B, mesh = X.mesh, joint = X.joint, leg = X.leg;
@@ -1112,14 +1112,10 @@
     desc: '納骨堂の骨が寄り集まった蜘蛛。跳びかかって噛みつき、崩しても数秒後に組み上がって起き上がる。' });
   add({ id: 'ff_gravecaller', fields: ['catacombs'], plan: 'shaman', name: '墓守', icon: '🕯️', hp: 140, dmg: 10, speed: 4.4, size: 1, attack: 'raise', range: 20, cd: 8, ai: 'support', h: 2.0, sound: 'groan', pitch: 0.8, unlockK: 2, rarity: 'rare', color: '#2a2a30', eye: '#a0ff80', orn: 'wisps',
     desc: '地下墓所の墓守の亡霊。祈りの声で床から骸骨を呼び起こす。呼ばれた骸骨は脆いが、祈祷師を倒さない限り湧き続ける。' });
-  add({ id: 'ff_knight', fields: ['castle'], plan: 'knight', name: '呪われた騎士', icon: '🛡️', hp: 230, dmg: 26, speed: 4.4, size: 1.12, attack: 'slash', range: 3.0, cd: 1.9, ai: 'melee', h: 2.1, frontArmor: 0.65, shield: 0.25, undead: true, sound: 'groan', pitch: 0.7, unlockK: 1, rarity: 'rare', big: true,
-    desc: '血の月に呼び戻された古城の騎士。正面は大盾と鎧で固く、大剣で薙ぎ払う。背後か側面を狙え。' });
   add({ id: 'ff_archer', fields: ['castle'], plan: 'archer', name: '城の弓兵', icon: '🏹', hp: 70, dmg: 9, speed: 4.8, size: 1, attack: 'volley', range: 34, cd: 2.4, ai: 'ranged', h: 1.85, undead: true, sound: 'groan', pitch: 1.2, unlockK: 1, rarity: 'uncommon',
     desc: '城壁を守り続ける骸骨の弓兵。遠くから三本の矢をまとめて放つ。物陰から物陰へ移りながら近づけ。' });
   add({ id: 'ff_drowned', fields: ['flooded'], plan: 'drowned', name: '溺れ人', icon: '🫧', hp: 115, dmg: 14, speed: 4.4, size: 1.05, attack: 'grab', range: 2.6, cd: 2.2, ai: 'melee', h: 1.85, undead: true, el: 'water', elRes: { water: 0.5 }, sound: 'groan', pitch: 0.75, unlockK: 2, rarity: 'uncommon',
     desc: '水底から這い上がった溺死者。ゆっくり歩くが、近づくと掴みかかってくる。掴まれると水に引かれ、しばらく移動が遅くなる。' });
-  add({ id: 'ff_leech', fields: ['flooded'], plan: 'leech', name: '大ヒル', icon: '🪱', hp: 85, dmg: 11, speed: 7.2, size: 1, attack: 'lunge', range: 2.0, cd: 1.6, ai: 'flank', h: 0.75, sound: 'slosh', pitch: 0.8, unlockK: 2, rarity: 'uncommon', drain: 0.6,
-    desc: '水路に潜む人ほどの大きさの蛭。跳びついて噛みつき、吸った血で傷を癒す。' });
   add({ id: 'ff_slag', fields: ['foundry'], plan: 'brute', name: '溶鉄の巨人', icon: '🌋', hp: 300, dmg: 30, speed: 4.0, size: 1.05, attack: 'slagslam', range: 4.2, cd: 2.8, ai: 'melee', h: 3.0, big: true, frontArmor: 0.35, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'roar', pitch: 0.7, unlockK: 3, rarity: 'rare', color: '#3a3634', eye: '#ff7a20', orn: 'ember',
     desc: '炉から溢れた鉱滓が固まった巨人。地面を叩き割り、その跡には溶けた鉄がしばらく残る。' });
   add({ id: 'ff_smith', fields: ['foundry'], plan: 'smith', name: '火吹き職人', icon: '🔥', hp: 130, dmg: 7, speed: 4.6, size: 1, attack: 'flame', range: 9, cd: 3.4, ai: 'ranged', h: 1.8, el: 'fire', elRes: { fire: 0.6 }, elem: 'fire', sound: 'groan', pitch: 0.9, unlockK: 3, rarity: 'uncommon',
@@ -1140,14 +1136,8 @@
     desc: '縦坑の昇降機に繋がれて死んだ坑夫の亡霊。足元に引いた線の上へ鉤のついた鎖を投げ、掛かった獲物を手元まで引き寄せる。縁の近くでは特に危ない。' });
   add({ id: 'ff_rockwarden', fields: ['shaft'], plan: 'golem', name: '岩の番人', icon: '🪨', hp: 260, dmg: 22, speed: 3.2, size: 0.8, attack: 'rockfall', range: 26, cd: 4.0, ai: 'ranged', h: 2.4, shield: 0.3, sound: 'rumble', pitch: 0.9, unlockK: 1, rarity: 'uncommon', color: '#7a7064', eye: '#ffd070',
     desc: '縦坑の壁から削り出された石の番人。地を踏み鳴らすと、獲物の足元とその周りの三つの円に縁から岩が降ってくる。円の外へ。' });
-  add({ id: 'ff_miner', fields: ['mine'], plan: 'villager', name: '坑夫の亡者', icon: '⛏️', hp: 120, dmg: 18, speed: 5.2, size: 1.05, attack: 'lancecharge', range: 14, cd: 3.2, ai: 'melee', h: 1.75, undead: true, sound: 'groan', pitch: 0.75, unlockK: 2, rarity: 'common', color: '#6a5a48', eye: '#ffd060',
-    desc: '落盤で坑道に閉じ込められた坑夫の亡霊。つるはしを構えて足元に線を引き、狭い坑道を一気に駆け抜けてくる。坑道の中では避ける場所が少ない。' });
-  add({ id: 'ff_orebeetle', fields: ['mine'], plan: 'beetle', name: '鉱石虫', icon: '🪲', hp: 170, dmg: 16, speed: 4.4, size: 1.15, attack: 'charge', range: 2.5, cd: 2.6, ai: 'melee', h: 1.0, shield: 0.55, sound: 'chitter', pitch: 0.7, unlockK: 2, rarity: 'uncommon', color: '#4a5a6a', eye: '#60e0ff', orn: 'crystal',
-    desc: '鉱石を食べて殻を鉱石で固めた大きな甲虫。硬い殻で弾を受け止め、角を低く構えて突進してくる。' });
   add({ id: 'ff_sinker', fields: ['pillars'], plan: 'shaman', name: '石の手', icon: '🌑', hp: 150, dmg: 18, speed: 4.4, size: 1.05, attack: 'quake', range: 22, cd: 4.6, ai: 'ranged', h: 2.0, undead: true, sound: 'groan', pitch: 0.6, unlockK: 4, rarity: 'uncommon', color: '#3a2a4a', eye: '#c890ff', orn: 'wisps',
     desc: '石柱の海の底から来る影の祈祷師。杖で闇を叩くと獲物の足元に輪が浮かび、そこが揺れて打ちのめす。足元が沈む柱ならすぐに沈み始める。' });
-  add({ id: 'ff_voidray', fields: ['pillars'], plan: 'bat', name: '闇泳ぎのエイ', icon: '🦇', hp: 130, dmg: 10, speed: 7.5, size: 1.75, attack: 'gust', range: 14, cd: 3.4, ai: 'ranged', flyer: true, h: 1.0, sound: 'screech', pitch: 0.5, unlockK: 4, rarity: 'uncommon', color: '#2a2040', eye: '#e0a0ff',
-    desc: '柱の間の闇を泳ぐ大きなエイ。翼を打って突風を送り、獲物を柱の縁から闇へ押し出す。' });
   // (the power station's two: the plant's live floors and wires do not hurt them, elecProof - elec.js)
   add({ id: 'ff_lineman', fields: ['plant'], plan: 'lineman', name: '感電した作業員', icon: '⚡', hp: 160, dmg: 18, speed: 3.9, size: 1, attack: 'shockgrab', range: 2.5, cd: 2.4, ai: 'melee', h: 1.8, undead: true, el: 'volt', elRes: { volt: 0.6 }, elem: 'shock', sound: 'groan', pitch: 0.8, unlockK: 3, rarity: 'common', eye: '#b8c4d0', elecProof: true, plantFx: 'lineman', deathZap: true,
     desc: '発電所で感電死した作業員の亡骸。腕に放電が走ると掴みかかり、掴まれると打撃のあともしばらくしびれが続く。倒すと溜まった電気を周囲へ放ち、電気の床や帯では傷つかない。' });
@@ -1171,6 +1161,8 @@
   const C = () => G.combat, Pl = () => G.player;
   const endA = (e, cd) => { e.attackState = null; e.atk = 0; e.wind = 0; e.atkCd = (cd ?? e.def.cd) * (e.eliteMod && e.eliteMod.id === 'rage' ? 0.7 : 1) * (Pl().has('pact_fury') ? 0.8 : 1) * U.rand(0.85, 1.2); if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; } };
   // the same as the attack switch's own hitPlayer
+  // you, as a foe's aim (enemies.js target() gives its own little record each time, never the player itself)
+  const isP = (tgt) => !!(tgt && tgt.isPlayer && !tgt.probe && !tgt.sheltered);
   const hitP = (e, tgt, dmg, src) => {
     if (tgt.decoy) { tgt.decoy.t -= 1; return 0; } if (tgt.ally) { tgt.ally.hurt(dmg); return 0; }
     const P = Pl(), dealt = C().damagePlayer(dmg, { src: src || 'melee', attacker: e, pos: e.pos.clone(), elem: e.def.elem });
@@ -1301,7 +1293,7 @@
       e.atk = Math.min(1, (A.t - A.wind) * 4);
       if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.15 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
         A.hit = true; hitP(e, tgt, e.dmg);
-        if (tgt === Pl() || tgt.isPlayer) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 2.5); G.ui.tint && G.ui.tint('web', 1.2); }
+        if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, 2.5); G.ui.tint && G.ui.tint('web', 1.2); }
         G.fx.norm && G.fx.norm.spawn(tgt.pos.x, tgt.pos.y + 0.4, tgt.pos.z, 0, 2, 0, 0.6, 0.3, 0.1, 0.5, 0.7, 0.8, 0.6, 4, 0);
       }
       if (A.t - A.wind > 0.3 && e.grounded || A.t > 2) endA(e);
@@ -1431,7 +1423,7 @@
       const t = A.t - A.wind, SP = 15;
       if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < 1.5 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
         A.hit = true; hitP(e, tgt, e.dmg, 'melee');
-        if (tgt === Pl()) { const P = Pl(); P.vel.x += dir.x * 11; P.vel.z += dir.z * 11; P.vel.y = Math.max(P.vel.y, 4); P.grounded = false; }
+        if (isP(tgt)) { const P = Pl(); P.vel.x += dir.x * 11; P.vel.z += dir.z * 11; P.vel.y = Math.max(P.vel.y, 4); P.grounded = false; }
       }
       if (Math.random() < dt * 30) G.fx.dust(e.pos.clone(), V(-dir.x, 0.6, -dir.z), 0x6a6050, 1);
       if (t * SP >= A.lane.len || t > 1.6) endA(e);
@@ -1458,7 +1450,7 @@
       if (!A.caught && reach >= A.lane.len) A.missed = true;
       if (A.caught) {
         A.ct += dt;
-        if (tgt === Pl()) { const P = Pl(), dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, L = Math.hypot(dx, dz); if (L > 2.2) { P.vel.x = dx / L * 13; P.vel.z = dz / L * 13; P.vel.y = Math.max(P.vel.y, 1.5); P.grounded = false; } }
+        if (isP(tgt)) { const P = Pl(), dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, L = Math.hypot(dx, dz); if (L > 2.2) { P.vel.x = dx / L * 13; P.vel.z = dz / L * 13; P.vel.y = Math.max(P.vel.y, 1.5); P.grounded = false; } }
         if (A.ct > 0.55) endA(e);
       } else if (A.missed && t > A.lane.len / 34 + 0.25) endA(e);
       return { x: 0, z: 0 };
@@ -1523,7 +1515,7 @@
         const rel = V(tgt.pos.x - e.pos.x, 0, tgt.pos.z - e.pos.z), dist = rel.length();
         if (dist < R && Math.abs(angDiff(Math.atan2(rel.x, rel.z), e.yaw)) < HALF && Math.abs(tgt.pos.y - o.y) < 4) {
           hitP(e, tgt, e.dmg, 'aoe');
-          if (tgt === Pl()) { const P = Pl(); P.vel.x += f.x * 15; P.vel.z += f.z * 15; P.vel.y = Math.max(P.vel.y, 5.5); P.grounded = false; }
+          if (isP(tgt)) { const P = Pl(); P.vel.x += f.x * 15; P.vel.z += f.z * 15; P.vel.y = Math.max(P.vel.y, 5.5); P.grounded = false; }
         }
       }
       if (A.t - A.wind > 0.5) endA(e);
@@ -1549,7 +1541,7 @@
       e.atk = Math.min(1, t * 5);
       if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 1.0 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
         A.hit = true; hitP(e, tgt, e.dmg);
-        if (tgt === Pl() || tgt.isPlayer) { const P = Pl(); P.joltT = JOLT_T; P.joltDmg = e.dmg * 0.12; }
+        if (isP(tgt)) { const P = Pl(); P.joltT = JOLT_T; P.joltDmg = e.dmg * 0.12; }
         const to = tgt.eye ? tgt.eye.clone() : tgt.pos.clone().setY(tgt.pos.y + 1.1);
         for (const a of e.model.J.arms) { a.hand.getWorldPosition(_a); G.fx.arcBolt(_a, to.clone().add(V((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.3)), { col: ARC, w: 0.045, life: 0.14, branches: 1, rough: 0.3 }); }
         G.fx.sparks(to, null, 8, 0xd8e4ff, 4);
@@ -1583,7 +1575,7 @@
         e.atk = 1; e.yaw = Math.atan2(dir.x, dir.z);
         if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 0.75 && Math.abs(tgt.pos.y - e.pos.y) < 1.8) {
           A.hit = true; hitP(e, tgt, e.dmg, 'melee');
-          if (tgt === Pl()) { const P = Pl(); P.vel.x += dir.x * 9; P.vel.z += dir.z * 9; P.vel.y = Math.max(P.vel.y, 3.5); P.grounded = false; }
+          if (isP(tgt)) { const P = Pl(); P.vel.x += dir.x * 9; P.vel.z += dir.z * 9; P.vel.y = Math.max(P.vel.y, 3.5); P.grounded = false; }
           sndNet(e.pos, 'mHit');
         }
         // (a wall in the way stops it: it has not got anywhere for a moment)
@@ -1743,5 +1735,5 @@
     A.t += dt; const inWind = A.t < A.wind; this.wind = inWind ? A.t / A.wind : 0;
     return k.update(this, A, dt, tgt, toT, distH, inWind);
   };
-  G.FieldFoes = { K };
+  G.FieldFoes = { K, hitP, endA };
 })();

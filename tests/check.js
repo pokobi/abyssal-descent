@@ -108,7 +108,7 @@ const MAP = [
   // (試練の祠: placed and walked to in every field, its fence, the same on every screen, the trial won, lost, resumed)
   [/^js\/(shrine|skillstone|foeskill|areas|levelgen|fieldgen\w*|field_\w+|terrain|strata|props|world|fields|midsave)\.js$|^js\/game\.js$|^tests\/shrine_test\.js$/, ['shrine']],
   // (敵の技: the table, which areas, the waves' draw untouched, the warning, the blow, the stone it drops, taken)
-  [/^js\/(foeskill|skillstone|enemies|fieldfoes|data_enemies|combat|abilities|fx)\.js$|^js\/game\.js$|^tests\/foeskill_test\.js$/, ['foeskill']],
+  [/^js\/(foeskill|skillstone|enemies|fieldfoes|fieldfoes_b|data_enemies|combat|abilities|fx)\.js$|^js\/game\.js$|^tests\/foeskill_test\.js$/, ['foeskill']],
   [/^js\/(ultimates|castanim_ults|skillaug|grenfx|abilities|combat|data_items|audio)\.js$|^js\/coop\/(core|body)\.js$|^tests\/bandolier_test\.js$/, ['bandolier']], // (擲弾兵's 弾帯一斉投擲: the fan, the kinds carried in turn, nothing spent, the fuses in turn, its branches)
   [/^js\/(abilities|castanim_skills|skillaug|classes|data_items|pstatus|vfx)\.js$|^tests\/skills2_test\.js$/, ['skills2']], // (剣士's 駆け抜け斬り and 重装兵's 盾突進: the way, the wall, the cut, the kill's cooldown, the knock and the stun, the guard ahead)
   [/^js\/coop\/(client|host|core|fxsync)\.js$|^tests\/coop\/rest_test\.js$/, ['coop_rest']], // (co-op: a friend's burn and poison by the friend's own numbers, nails counted once and on the host's clock, a friend's gun heard as it is)
@@ -169,10 +169,10 @@ const MAP = [
   [/^js\/enemies\.js$|^tests\/seek_test\.js$/, ['seek']], // (foes that cannot see you do not face where you are)
   [/^js\/(meta|forge|rooms3|areas)\.js$|^tests\/roomfree_test\.js$/, ['roomfree']], // (a room's first one free: the armour workshop's re-roll, the training hall's level; a ミシック pair at the cauldron)
   [/^js\/areas\.js$|^tests\/alch_test\.js$/, ['alch']], // (the transmutation hall: two of a rarity make one of the next)
-  [/^js\/(enemies|world|fieldfoes|data_enemies|fieldgen\w*|field_\w+|levelgen|terrain)\.js$|^tests\/flyer_test\.js$/, ['flyer']], // (flyers never leave the field: never into the rock, over the outer wall or a roof)
+  [/^js\/(enemies|world|fieldfoes|fieldfoes_b|data_enemies|fieldgen\w*|field_\w+|levelgen|terrain)\.js$|^tests\/flyer_test\.js$/, ['flyer']], // (flyers never leave the field: never into the rock, over the outer wall or a roof)
   [/^js\/(fx|vfx|pstatus|warmup|ultimates)\.js$|^tests\/reuse_test\.js$/, ['reuse']], // (what comes and goes makes no shader on the spot: shock rings, see-through hands, the great wave)
   [/^js\/(warmup|post|weapons|melee|itemanim|optics|hand|pstatus|statusui|invui|castanim\w*|abilities|ultimates|grenfx|grenhold|depth|bosses\d*|shrine|tome|skillstone)\.js$|^tests\/shader_test\.js$/, ['shader']], // (nothing the play brings up makes a shader on the spot: each gun, sight, melee weapon, item, grenade, skill, the inventory, the darkness and its lifting, the shrine, the 秘伝の書, a guardian)
-  [/^js\/(enemies|world|levelgen|fieldgen\w*|field_\w+|terrain|strata|fieldfoes|data_enemies)\.js$|^tests\/clear_test\.js$/, ['clear']], // (no foe moved to you, none where you cannot reach it: every field's fight clears)
+  [/^js\/(enemies|world|levelgen|fieldgen\w*|field_\w+|terrain|strata|fieldfoes|fieldfoes_b|data_enemies)\.js$|^tests\/clear_test\.js$/, ['clear']], // (no foe moved to you, none where you cannot reach it: every field's fight clears)
   [/^js\/(melee|weapons|optics)\.js$/, ['solo_smoke', 'skill']],
   [/^js\/(combat|enemies|player|game|data_enemies|data_buffs|depth)\.js$/, ['solo_smoke', 'run']],
   [/^js\/(game|parts|pawn)\.js$/, ['give', 'shop']], // (weapons handed over: never pushing out the ones held)
@@ -196,7 +196,7 @@ const MAP = [
   [/^js\/water\.js$/, ['solo_smoke']],
   [/^js\/(field_pillars|terrain|player|world)\.js$|^tests\/pillar_test\.js$/, ['pillar']],
   [/^js\/(field_foundry|field_flooded|fields|player|world)\.js$|^tests\/works_test\.js$/, ['works']], // (the foundry's machines carry you; chest-deep water slows you) // (the sea of pillars: a pillar sinks with you on it and comes back up)
-  [/^js\/(fieldfoes|enemies|data_enemies)\.js$/, ['foe']],
+  [/^js\/(fieldfoes|fieldfoes_b|enemies|data_enemies)\.js$/, ['foe']],
   [/^js\/(player|weapons|data_weapons|data_buffs|data_armor|mobile|input|fields)\.js$|^tests\/feel_test\.js$/, ['feel']], // (a slide only out of a sprint; the recoil's size, its way back, what the parts take off, the phone's share)
   [/^js\/(player|weapons|melee|abilities|ultimates|grenhold|itemanim|game|input|mobile|element)\.js$|^js\/coop\/team\.js$|^tests\/action_test\.js$/, ['action']], // (one action of the hands at a time: the one started last goes on)
   [/^js\/(enemies|weather|world)\.js$|^tests\/rest_test\.js$/, ['rest']],

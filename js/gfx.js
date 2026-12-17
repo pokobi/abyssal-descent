@@ -3526,8 +3526,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const sh = Geo.lathe(P.filter((p) => p[1] > -0.004 && p[1] < 0.032).map((p) => [p[0] + 0.0007, p[1]]), 26);
     return [gq('clay', clay), gq('glazeBk', body), gq('glazeDk', sh), gq('cork', corkG(0.0064, 0.052, 0.009)), gq('cord', tieG(0.0082, 0.038, 0.018))];
   };
+  // the dragon's blood (竜血酒): the spirit's bottle, its cork sealed under dark red wax that has run down the neck
+  ITEM.tokkuriSeal = () => ITEM.tokkuri().concat([gq('wax', waxG(0.0106, 0.0505, 0.011, 0.006))]);
   // which vessel each draught comes in (the rest: the phial)
-  X.VESSEL = { h_water: 'ampulla', u_iron: 'tonic', u_invis: 'vial', h_fairy: 'fairy', flask: 'flask', u_spirit: 'tokkuri' };
+  X.VESSEL = { h_water: 'ampulla', h_brew: 'tonic', h_snake: 'stoneware', h_dragon: 'tokkuriSeal', u_invis: 'vial', h_fairy: 'fairy', flask: 'flask', u_spirit: 'tokkuri' };
   // ---- the chisel (名工の鏨): a cold chisel of steel worn by long use - a square shank, its edge ground to a short bevel and nicked, its
   // head mushroomed over from the hammer; a grip of old leather wound round its middle ----
   ITEM.chisel = () => {

@@ -110,7 +110,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     // the second pocket's things, the bag full: sold
     r = await J(`const P = G.player, GM = G.game, IV = G.Inv; const snap = JSON.parse(JSON.stringify(GM.playerSnap())); const c0 = GM.run.coins;
       const fill = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) fill.push({ t: 'valuable', id: 'v_bone', n: 1, x, y });
-      snap.invGrid.bag = fill; snap.invGrid.spec.c1 = [{ t: 'item', id: 'u_iron', n: 50, x: 0, y: 0 }, { t: 'item', id: 'u_invis', n: 50, x: 1, y: 0 }, { t: 'item', id: 'h_troll', n: 50, x: 2, y: 0 }, { t: 'item', id: 'h_fairy', n: 1, x: 3, y: 0 }];
+      snap.invGrid.bag = fill; snap.invGrid.spec.c1 = [{ t: 'item', id: 'h_water', n: 50, x: 0, y: 0 }, { t: 'item', id: 'u_invis', n: 50, x: 1, y: 0 }, { t: 'item', id: 'h_troll', n: 50, x: 2, y: 0 }, { t: 'item', id: 'h_fairy', n: 1, x: 3, y: 0 }];
       snap.invGrid.spec.c2 = [{ t: 'item', id: 'u_plate', n: 2, x: 0, y: 0 }];
       GM.applyPlayerSnap(snap); return { coins: GM.run.coins - c0, plate: P.itemCount('u_plate'), want: IV.value(IV.make('item', 'u_plate', 2)), over: (P.over || []).filter((o) => o.id === 'u_plate').length, others: (P.over || []).map((o) => o.id).join() };`);
     check(r.plate === 0 && r.coins === r.want && r.over === 0, `the bag full: the second pocket's 鎧板 x2 sold for ${r.coins} (its price ${r.want}), none of it lost or left waiting (${r.over}; waiting for the box otherwise: ${r.others || 'none'})`);

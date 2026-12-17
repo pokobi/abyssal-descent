@@ -420,7 +420,9 @@
       if (lf && lf[0] > 0) pending += it.data.heal * Math.max(0, 1 + (P.stats.healMul || 0));
       // (the flask and the kit: what one gives, js/flask.js - its 回復量 already in it)
       const fl = G.Flask && (id === G.Flask.ID || (G.Medkit && id === G.Medkit.ID)) && IA && IA.busy() ? IA.left(id) : null;
-      if (fl && fl[0] > 0) pending += G.Flask.amount(P); }
+      if (fl && fl[0] > 0) pending += G.Flask.amount(P);
+      // (a slow draught: its whole share; the one it would take the place of no longer counts)
+      if (G.Brew && G.Brew.is(id) && IA && IA.busy() && IA.left(id) && IA.left(id)[0] > 0) { const bt = G.Brew.cur(P); pending += G.Brew.amount(id, P) - (bt && bt.mods ? bt.t * bt.mods.hpRegen * Math.max(0, 1 + (P.stats.healMul || 0)) : 0); } }
     const mx = P.stats.maxHp;
     if (ghost) {
       // heal-over-time (bandage, regen potion) and a healing item being used: a guide segment shows where the HP bar will end up
@@ -445,6 +447,8 @@
         if (P.elFrozen > 0) want.push({ key: 'elfz', cls: 'bad st-el', icon: '🧊', name: '凍結', col: '#c8d4dc', frac: Math.min(1, P.elFrozen / (P.frzT0 || 1)), t: P.elFrozen, badge: '' });
         if (P.elLeak > 0) want.push({ key: 'ellk', cls: 'bad st-el', icon: '⚡', name: '漏電', col: '#7aa8ff', frac: Math.min(1, P.elLeak / 3), t: P.elLeak, badge: '' });
         if (P.elBrittle > 0) want.push({ key: 'elbr', cls: 'bad st-el', icon: '💔', name: '脆化', col: '#d0b8ff', frac: Math.min(1, P.elBrittle / 5), t: P.elBrittle, badge: '' }); }
+      // a slow draught healing (js/flask.js G.Brew): its time left
+      { const bt = G.Brew && G.Brew.cur(P); if (bt && !P.dead) want.push({ key: 'brew', cls: 'st-brew', icon: bt.icon, name: bt.label || '', col: '#8ac46a', frac: Math.min(1, bt.t / (bt.max || bt.t)), t: bt.t, badge: '' }); }
       const keep = new Set(want.map((w) => w.key));
       for (const [key, el] of PS.els) if (!keep.has(key)) { el.classList.add('out'); PS.els.delete(key); setTimeout(() => el.remove(), 220); }
       want.forEach((w, i) => {

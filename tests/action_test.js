@@ -61,7 +61,7 @@ function page() {
     for (const g of [gun1, gun2]) { g.reloading = false; g.reloadT = 0; g.mag = Math.max(1, W.stats(g).mag - 4); }
     P.weapons = [gun1, gun2]; P.wIdx = 0; P.wOrder = null; P.meleeMode = !!melee; W.equip(true);
     W.switchT = 0; W.adsT = 0; W.anim.throwT = 0;
-    P.inv = { u_plate: 6, u_iron: 4 }; P.isel.c1 = 'u_iron'; P.flask = 3; P.grenades = { g_frag: 5 }; P.grenadeSel = 'g_frag';
+    P.inv = { u_plate: 6, u_invis: 4 }; P.isel.c1 = 'u_invis'; P.flask = 3; P.grenades = { g_frag: 5 }; P.grenadeSel = 'g_frag';
     for (const sk of P.skills) if (sk) { sk.cd = 0; if (sk.maxCharges) sk.charges = sk.maxCharges; }
     for (let i = 0; i < 40 && W.meleePhase && W.meleePhase() !== 'idle'; i++) frame();
     frames(6);
@@ -71,8 +71,8 @@ function page() {
   const ACT = {
     reload: { mode: 'gun', start() { frame(['KeyR']); }, on: () => !!(P.weapon && P.weapon.reloading) },
     item: { start() { frame(['Digit4']); frame(); }, on: () => !!IA.left('flask') },
-    // (key 4 the flask, js/flask.js; key 5 the one consumable pocket: 鉄皮の薬 chosen there)
-    item2: { start() { P.isel.c1 = 'u_iron'; frame(['Digit5']); frame(); }, on: () => !!IA.left('u_iron') },
+    // (key 4 the flask, js/flask.js; key 5 the one consumable pocket: 透明薬 chosen there)
+    item2: { start() { P.isel.c1 = 'u_invis'; frame(['Digit5']); frame(); }, on: () => !!IA.left('u_invis') },
     queue: { start() { A.queueUse('u_plate', 3); frame(); }, on: () => !!A.useQueue },
     grenade: { start() { frame(['KeyG']); frame(); frames(3); }, on: () => GH.active() },
     swing: { mode: 'melee', start() { frame(null, 0); }, on: () => W.meleePhase() === 'light' },
@@ -259,6 +259,9 @@ function page() {
       // (an item in the hands is put down by a fresh press of fire / the sights / a melee attack: 無 while the weapon comes back up, 中 after)
       for (const b of ['fire', 'ads', 'swing', 'heavy']) for (const a of ['item', 'queue']) if (!['無', '中'].includes(r.out[a][b])) bad.push(`${a}→${b} ${r.out[a][b]} (a fresh press puts the item down)`);
       for (const b of ['item2', 'search']) if (r.out.ads[b] !== '中') bad.push(`ads→${b} ${r.out.ads[b]}`);
+      // (an item in use: no run - a run under way stops; a slide out of the run wanted puts the item down: abilities.js slowUse)
+      if (r.out.sprint.item !== '中') bad.push(`sprint→item ${r.out.sprint.item} (the run stops while an item is used)`);
+      if (r.out.item.slide !== '中') bad.push(`item→slide ${r.out.item.slide} (a slide puts the item down)`);
       for (const a of MELEE) for (const b of MELEE) if (a !== b && r.out[a][b] !== '止') bad.push(`${a}→${b} ${r.out[a][b]} (the melee weapon's own order)`);
       for (const a of ['grenade']) for (const b of ['swing', 'heavy']) if (r.out[a][b] !== '止') bad.push(`${a}→${b} ${r.out[a][b]} (an attack waits, as firing does)`);
       ok(!bad.length, 'every pair as the rule says' + (bad.length ? ': ' + bad.join(', ') : ''));

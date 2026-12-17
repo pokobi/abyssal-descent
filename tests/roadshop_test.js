@@ -1,6 +1,6 @@
 'use strict';
 // The road shop on a guardian's road (areas.js AR.spawnRoadShop, 2026-12-11): set out on three stands as the mini shop's
-// are, there from the moment the road is entered - two of the four wares that guard you (no two alike) and a throwable that is not
+// are, there from the moment the road is entered - two of the three wares that guard you (no two alike) and a throwable that is not
 // legendary (or a soul lantern in its place), each at GM.price(its price x 1.15); bought at the stand (gone from it, in the bag),
 // not without the coins; the same seed and area, the same wares; what is sold out kept by a save midway (GM.run.road) and by the road
 // entered again; a save of the old menu's (GM.run.road = { a, n }) loads without a fault, the stands full; no stone machine, no menu.

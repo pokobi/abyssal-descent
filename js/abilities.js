@@ -238,6 +238,7 @@
     if (P.rewinding) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; } // (時間逆行's way back under way: rewind.js)
     if (P.liftLock || P.duelLock) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; } // held up by the last guardian's gravity reversal (bosses6.js) / in a duel (duel.js)
     if (!A.ready(sk)) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); return; }
+    if (A.MOVE_SK.has(sk.id)) P.cutUse();
     if (A.isUlt(sk)) return A.castUlt(sk);
     const id = sk.id, CA = G.CastAnim;
     if (CA && CA.pending(id)) return;   // (its throw is being swung: it goes off as the hand comes through)
@@ -1314,13 +1315,13 @@
     if (I.hit('cycleGrenade')) A.cycleGrenade();
     // (the flask's key, js/flask.js: a tap uses the one chosen of the flask and the kit; held, the wheel of the two - only while a kit is
     // carried: with none, the tap drinks at once, as the key always did)
-    if (I.hit('flask') && !A.press && G.Flask) { if (G.Medkit && G.Medkit.count() > 0) A.press = { act: 'flask', slot: 'heal', t: 0 }; else G.Flask.use(); }
+    if (I.hit('flask') && !A.press && G.Flask) { if (G.Brew.list().length > 1) A.press = { act: 'flask', slot: 'heal', t: 0 }; else G.Flask.use(); }
     if (!A.press) for (const [act, slot] of SLOTKEYS) if (I.hit(act)) { A.press = { act, slot, t: 0 }; break; }
     const pr = A.press; if (!pr) return;
     if (I.down(pr.act)) {
       pr.t += dt;
       if (pr.slot === 'heal') {
-        if (pr.t > 0.22 && !pr.wheel && G.Medkit.count() > 0) { pr.wheel = true; G.ui.itemWheel('heal', G.Medkit.wheel(), P.healSel === 'kit' ? G.Medkit.ID : G.Flask.ID, { head: '回復', entry: G.Medkit.wheelEntry }); G.sfx.ui('open'); }
+        if (pr.t > 0.22 && !pr.wheel && G.Brew.list().length > 1) { pr.wheel = true; G.ui.itemWheel('heal', G.Brew.list(), G.Brew.selId(), { head: '回復', entry: G.Brew.entry }); G.sfx.ui('open'); }
       } else if (pr.t > 0.22 && !pr.wheel) {
         const list = P.slotCells(pr.slot).map((id) => (id && (pr.slot !== 'g' || A.grenHave(id) > 0) ? id : null)); // a fixed ring: every cell keeps its place, empty ones stay empty
         if (list.filter(Boolean).length > 1) { pr.wheel = true; G.ui.itemWheel(pr.slot, list, pr.slot === 'g' ? P.grenadeSel : P.selItem(pr.slot)); G.sfx.ui('open'); }
@@ -1331,7 +1332,7 @@
     // released
     if (pr.wheel) {
       const id = G.ui.itemWheelClose();
-      if (id) { if (pr.slot === 'heal') P.healSel = id === G.Medkit.ID ? 'kit' : 'flask'; else if (pr.slot === 'g') { P.grenadeSel = id; G.GrenHold.refresh(); } else P.isel[pr.slot] = id; G.sfx.ui('click'); G.ui.refreshItems(); }
+      if (id) { if (pr.slot === 'heal') G.Brew.choose(id); else if (pr.slot === 'g') { P.grenadeSel = id; G.GrenHold.refresh(); } else P.isel[pr.slot] = id; G.sfx.ui('click'); G.ui.refreshItems(); }
     } else if (pr.slot === 'heal') G.Flask.useChosen();
     else if (pr.slot === 'g') {
       // readying a throwable takes the hands: what else had them is put down (player.js stopActions); the key again puts it away
@@ -1400,13 +1401,21 @@
     A.useCut = { fire: f, ads: a };
     if (a && P.meleeMode) W.heldHeavy = true;   // (melee.js: the heavy blow, which wants a fresh press, starts when the draw is done if the button is still down)
   };
+  // ---------------- an item in the hands: slow, no run ----------------
+  // From the start of its motion to its end (the flask, the kit and every item used with a motion - not a throwable, which sets no
+  // usingId) you move at A.USE_MOVE of your pace and do not run (a jump is free: player.js). Anything that makes a use quicker (手際,
+  // itemanim.js IA.useMul / the flask's F.timeMul) shortens this with it. A slide, the grapple, or a skill that moves you (A.MOVE_SK)
+  // puts the item down (player.js cutUse: one that has not taken effect yet is given back)
+  A.USE_MOVE = 0.6;
+  A.slowUse = () => !!(A.usingId && G.ItemAnim.busy() && G.ItemAnim.left(A.usingId));
+  A.MOVE_SK = new Set(['dash', 'dash2', 'blink', 'leap', 'flight', 'lunge', 'rewind', 'sk_rushcut', 'sk_shieldrush', 'ult_breach']);
   // ---------------- utility items ----------------
   A.useItemId = function (id, fromQueue) {
     if (P.duelLock) { G.sfx.ui('deny'); return; } // sealed in a duel (duel.js)
     if (!fromQueue && A.useQueue) A.useQueue = null; // using anything by hand ends a queue
     const it = G.ITEM_BY_ID[id], d = it.data;
     if (d.revive) { G.ui.toastSmall('🧚 所持しているだけで効果を発揮'); return; }
-    if (d.heal && P.hp >= P.stats.maxHp && !d.temp && !d.maxHp && !d.os && !d.cleanse && !d.ambrosia) { G.ui.toastSmall('❤️ HPは満タン'); G.sfx.ui('deny'); return; }
+    if ((d.heal || d.brew) && P.hp >= P.stats.maxHp && !d.temp && !d.maxHp && !d.os && !d.cleanse && !d.ambrosia) { G.ui.toastSmall('❤️ HPは満タン'); G.sfx.ui('deny'); return; }
     // (the spirit: not drunk while nothing is cooling down - it is kept)
     if (d.rekindle && !A.anyCooling()) { G.ui.toastSmall(`${it.icon} クールタイム中のスキルがない`); G.sfx.ui('deny'); return; }
     // the same item already in the hands: the key again changes nothing. Another one: the one in the hands is put down (given back if it
@@ -1443,6 +1452,7 @@
     if (d.cleanse) { P.st = {}; }
     if (d.resist) C.temp('item_resist', d.resist, { statusRes: 0.7, dotRes: 0.5 }, it.icon, '状態異常耐性'); // status time -70%, burn / poison damage -50% (see player.js updateStatuses)
     if (d.temp) C.temp('item_' + u.id, d.dur, d.temp, it.icon);
+    if (d.brew) G.Brew.apply(id);
     if (d.slowmo) { G.game.slowTime(0.5, d.slowmo); G.ui.tint('chrono', d.slowmo); }
     if (d.cdReset) { C.cdResetAll(); G.sfx.magic(P.pos); }
     // the spirit: every skill and the ultimate ready again (their charges full)

@@ -558,10 +558,13 @@
   // full, the flask empty, or a draught or any other healing already on its way - that one has its own look, pstatus.js)
   function flaskTile(hpk) {
     const el = UI.flEl, F = G.Flask; if (!el || !F) return;
-    const n = F.count(), mx = F.max(), amt = F.shown(), A = G.abilities, IA = G.ItemAnim, MK = G.Medkit, kn = MK ? MK.count() : 0, ks = kn > 0 && G.player.healSel === 'kit';
+    const n = F.count(), mx = F.max(), amt = F.shown(), A = G.abilities, IA = G.ItemAnim, MK = G.Medkit, kn = MK ? MK.count() : 0;
+    // the corner: the kit or a slow draught (js/flask.js G.Brew) - the one chosen for the key if it is not the flask, else the kit, else the first draught in the bag
+    const B = G.Brew, sel = B.selId(), held = B.held(), alt = sel !== F.ID && B.have(sel) ? sel : kn > 0 ? MK.ID : held[0] || null;
+    const an = !alt ? 0 : alt === MK.ID ? kn : G.player.itemCount(alt), ks = !!alt && alt === sel;
     // a draught at the lips, not yet taken: the level goes down by one share over what is left of the motion until it takes effect
     const lf = A && A.usingId === F.ID && IA && IA.busy() ? IA.left(F.ID) : null, sip = !!(lf && lf[0] > 0 && n > 0);
-    const k = n + ':' + mx + ':' + amt + ':' + (sip ? 1 : 0) + ':' + kn + ':' + (ks ? 1 : 0);
+    const k = n + ':' + mx + ':' + amt + ':' + (sip ? 1 : 0) + ':' + kn + ':' + alt + ':' + an + ':' + held.length + ':' + (ks ? 1 : 0);
     if (el._fs !== k) {
       el._fs = k;
       if (el._mx !== mx) { el._mx = mx; UI.put(el._gl || (el._gl = el.querySelector('.fl-glass')), flaskGlass(mx)); }
@@ -570,15 +573,15 @@
       if (el._lv !== lv) { el._lv = lv; el.style.setProperty('--lv', lv); }
       sText(el._cnt || (el._cnt = el.querySelector('.cnt')), n + '/' + mx);
       sClass(el, 'dry', n <= 0); sClass(el, 'sip', sip);
-      el.title = `薬瓶　残り${n}/${mx}回（1回で${amt}回復）` + (kn ? `\n救急キット　${kn}個${ks ? '・キーで使用' : ''}` : '');
+      el.title = `薬瓶　残り${n}/${mx}回（1回で${amt}回復）` + (kn ? `\n救急キット　${kn}個${ks && alt === MK.ID ? '・キーで使用' : ''}` : '') + held.map((id) => `\n${G.ITEM_BY_ID[id].name}　${G.player.itemCount(id)}個${ks && alt === id ? '・キーで使用' : ''}`).join('');
       // the kit's corner: its drawing put in once (the icons are made at the start), its count
       const kc = el._kc || (el._kc = el.querySelector('.fl-kit'));
-      if (kn && !kc._ic && G.Icons && G.Icons.has && G.Icons.has('item:h_medkit')) { kc._ic = 1; UI.put(kc.firstChild, G.Icons.html('item:h_medkit')); }
-      sText(kc.lastChild, kn ? '×' + kn : '');
-      sClass(el, 'kit', kn > 0); sClass(el, 'ksel', ks);
+      if (alt && kc._ic !== alt && G.Icons && G.Icons.has && G.Icons.has('item:' + alt)) { kc._ic = alt; UI.put(kc.firstChild, G.Icons.html('item:' + alt)); }
+      sText(kc.lastChild, an ? '×' + an : '');
+      sClass(el, 'kit', an > 0); sClass(el, 'ksel', ks);
     }
     // low on health with a draught (or a kit) left: the tile beats slowly (from where the screen's red edge begins: UI.update's lowk)
-    const P = G.player, can = (n > 0 || kn > 0) && !P.dead && P.hp < P.stats.maxHp;
+    const P = G.player, can = (n > 0 || an > 0) && !P.dead && P.hp < P.stats.maxHp;
     sClass(el, 'urge', can && hpk < 0.5 && !sip);
   }
   let slowT = 0, lastHp = -1, trailHp = 0;

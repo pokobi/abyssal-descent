@@ -1139,7 +1139,7 @@
     // the flask's draughts left (a save from before the flask: full)
     P.flask = G.Flask ? G.Flask.load(d.flask) : 3;
     // the kits left (js/flask.js G.Medkit; none in a save from before them), and which of the two the key uses
-    P.kits = G.Medkit ? G.Medkit.load(d.kits) : 0; P.healSel = d.healSel === 'kit' && P.kits > 0 ? 'kit' : 'flask';
+    P.kits = G.Medkit ? G.Medkit.load(d.kits) : 0; P.healSel = d.healSel === 'kit' && P.kits > 0 ? 'kit' : G.Brew && G.Brew.is(d.healSel) ? d.healSel : 'flask';
     P.revives = d.revives ?? 3;
     P.recalc();
     P.hp = Math.min(P.stats.maxHp, d.hp || P.stats.maxHp); P.os = d.os || 0; P.tShields = (d.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));
@@ -2666,7 +2666,7 @@
       cat = `${G.ITEM_CAT[ob.cat].icon} ${G.ITEM_CAT[ob.cat].name}`;
       if (!P.canAddItem(ob.id)) note = '⚠ インベントリがいっぱいで持てない';
       const have = ob.cat === 'grenade' ? P.grenades[ob.id] || 0 : P.itemCount(ob.id);
-      if (ob.slot === 'c') cat += `　[${G.K('item1')}キー: 消耗品]`; else if (ob.passive) cat += '　[常時発動]'; else if (ob.kit) cat += ob.data.chisel ? '　[インベントリで武器へドラッグして格上げ]' : '　[インベントリで防具へドラッグして修復]';
+      if (ob.slot === 'c') cat += `　[${G.K('item1')}キー: 消耗品]`; else if (ob.slot === 'heal') cat += `　[${G.K('flask')}キー: 回復]`; else if (ob.passive) cat += '　[常時発動]'; else if (ob.kit) cat += ob.data.chisel ? '　[インベントリで武器へドラッグして格上げ]' : '　[インベントリで防具へドラッグして修復]';
       if (have) note += ` 所持 ×${have}`;
     } else if (o.kind === 'ult') {
       cat = `🌟 アルティメット [${G.input.skillKey(0)}] · CT ${ob.cd}秒`;

@@ -87,13 +87,14 @@
   };
   // ---- the key shared with the kit (G.Medkit below): a tap uses the one chosen (P.healSel: 'flask', the first, or 'kit'); the one chosen
   // empty and the other not, the other. Neither: the flask's own word that it is empty ----
+  // (the slow draughts in the bag, G.Brew below, after them: the one chosen empty, the first of flask, kit and draughts that is not)
   F.useChosen = function () {
-    const p = P(), K = G.Medkit; if (!p) return false;
-    const kit = !!(K && p.healSel === 'kit'), kn = K ? K.count() : 0, fn = F.count();
-    if (kit && kn > 0) return K.use();
-    if (!kit && fn > 0) return F.use();
-    if (kn > 0) return K.use();
-    return F.use();
+    const p = P(), K = G.Medkit, B = G.Brew; if (!p) return false;
+    const id = [B.selId(), F.ID, K.ID].concat(B.held(p)).find((x) => B.have(x));
+    if (!id || id === F.ID) return F.use();
+    if (id === K.ID) return K.use();
+    G.abilities.useItemId(id);
+    return true;
   };
 })();
 
@@ -189,4 +190,38 @@
   K.wheelEntry = (id) => (id === K.ID
     ? { icon: K.icon(), sub: '×' + K.count(), name: K.NAME, desc: K.desc(), empty: false }
     : { icon: F.icon(), sub: F.count() + '/' + F.max(), name: F.NAME, desc: F.desc(), empty: false });
+})();
+// The slow draughts (薬酒 / 蛇酒 / 竜血酒: data_items.js, data.brew). Carried in the bag as any consumable (taken up, dropped, passed on and
+// sold as one), drunk with the flask's key: a hold of it brings up its wheel, the flask, the kit while one is carried and every kind of
+// these in the bag (the count all of that kind carried); a tap uses the one chosen (P.healSel: 'flask', 'kit' or a draught's id).
+// Drunk (abilities.js useItemId / applyItem, the drink's motion: taken from the bag at once, given back if put down before it takes
+// effect), it gives back its share of max HP over its time - 回復量 laid on it as on any healing over time (player.js) - and, only while it
+// heals, its extra. One at a time: another drunk while one still heals takes its place (one temp, B.KEY, its time shown by pstatus.js).
+// A hit does not stop it. Saved midway with the other temps (midsave.js).
+(function () {
+  const F = G.Flask, K = G.Medkit, P = () => G.player;
+  const B = (G.Brew = { KEY: 'regen_brew' });
+  B.is = (id) => !!(id && G.ITEM_BY_ID[id] && G.ITEM_BY_ID[id].data && G.ITEM_BY_ID[id].data.brew);
+  B.ids = () => B._ids || (B._ids = G.ITEMS.filter((it) => it.data && it.data.brew).map((it) => it.id));
+  B.held = (p) => { p = p || P(); return p && p.bag ? B.ids().filter((id) => p.itemCount(id) > 0) : []; };
+  // what one gives back now, 回復量 on it (the HP bar's guide, pstatus.js)
+  B.amount = (id, p) => { p = p || P(); const d = G.ITEM_BY_ID[id].data, s = p && p.stats; return s ? s.maxHp * d.frac * Math.max(0, 1 + (s.healMul || 0)) : 0; };
+  // the moment it takes effect (abilities.js applyItem): the one healing now, if any, gives way to it
+  B.apply = function (id) {
+    const p = P(), it = G.ITEM_BY_ID[id], d = it && it.data; if (!p || !d || !d.brew) return;
+    G.combat.temp(B.KEY, d.dur, Object.assign({ hpRegen: p.stats.maxHp * d.frac / d.dur }, d.extra || {}), it.icon, it.name);
+    G.sfx.drink(); setTimeout(() => G.sfx.heal(), 300);
+  };
+  // the one healing now (its temp: t, max, icon, label) or null
+  B.cur = (p) => { p = p || P(); const t = p && p.temps && p.temps.get(B.KEY); return t && t.t > 0 ? t : null; };
+  // ---- the flask's key ----
+  B.list = () => [F.ID].concat(K.count() > 0 ? [K.ID] : [], B.held());
+  B.have = (id) => (id === F.ID ? F.count() > 0 : id === K.ID ? K.count() > 0 : !!id && P().itemCount(id) > 0);
+  B.selId = () => { const p = P(), s = p && p.healSel; return s === 'kit' ? K.ID : B.is(s) ? s : F.ID; };
+  B.choose = (id) => { P().healSel = id === K.ID ? 'kit' : B.is(id) ? id : 'flask'; };
+  B.entry = (id) => {
+    if (!B.is(id)) return K.wheelEntry(id);
+    const it = G.ITEM_BY_ID[id];
+    return { icon: it.icon, sub: '×' + P().itemCount(id), name: it.name, desc: it.desc, empty: false };
+  };
 })();

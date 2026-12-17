@@ -41,13 +41,13 @@ const PORT = +process.env.COOP_PORT || 9932;
 
     // ---- stacks: 3 to a cell, the legendary ones 1; more than fits in a cell goes into more cells; an older save's 50 is kept
     r = await J(`const P = G.player, IV = G.Inv, c = IV.container(6, 4, '', 'chest');
-      const ms = { frag: IV.maxStack(IV.make('item', 'g_frag', 1)), iron: IV.maxStack(IV.make('item', 'u_iron', 1)), troll: IV.maxStack(IV.make('item', 'h_troll', 1)), spirit: IV.maxStack(IV.make('item', 'u_spirit', 1)),
+      const ms = { frag: IV.maxStack(IV.make('item', 'g_frag', 1)), invis: IV.maxStack(IV.make('item', 'u_invis', 1)), troll: IV.maxStack(IV.make('item', 'h_troll', 1)), spirit: IV.maxStack(IV.make('item', 'u_spirit', 1)),
         bane: IV.maxStack(IV.make('item', 'g_bane', 1)), chisel: IV.maxStack(IV.make('item', 'u_chisel', 1)), fairy: IV.maxStack(IV.make('item', 'h_fairy', 1)), part: IV.maxStack(IV.make('part', 'pt_rare', 1)) };
       const left = IV.put(c, IV.make('item', 'g_frag', 8)); const cells = c.items.filter((o) => o.id === 'g_frag').map((o) => o.n).sort();
-      const old = IV.container(6, 4, '', 'chest'); old.items.push(Object.assign(IV.make('item', 'u_iron', 50), { x: 0, y: 0 }));
-      const l2 = IV.put(old, IV.make('item', 'u_iron', 2)); IV.sortContainer && IV.sortContainer(old); const oldN = old.items.filter((o) => o.id === 'u_iron').map((o) => o.n).sort((a, b) => b - a);
-      return { ms, left, cells, l2, oldN, total: IV.count(old, 'item', 'u_iron') };`);
-    check(r.ms.frag === 3 && r.ms.iron === 3 && r.ms.troll === 1 && r.ms.spirit === 1 && r.ms.bane === 1 && r.ms.chisel === 1 && r.ms.fairy === 1 && r.ms.part === 10, `to a cell: ${JSON.stringify(r.ms)}`);
+      const old = IV.container(6, 4, '', 'chest'); old.items.push(Object.assign(IV.make('item', 'u_invis', 50), { x: 0, y: 0 }));
+      const l2 = IV.put(old, IV.make('item', 'u_invis', 2)); IV.sortContainer && IV.sortContainer(old); const oldN = old.items.filter((o) => o.id === 'u_invis').map((o) => o.n).sort((a, b) => b - a);
+      return { ms, left, cells, l2, oldN, total: IV.count(old, 'item', 'u_invis') };`);
+    check(r.ms.frag === 3 && r.ms.invis === 3 && r.ms.troll === 1 && r.ms.spirit === 1 && r.ms.bane === 1 && r.ms.chisel === 1 && r.ms.fairy === 1 && r.ms.part === 10, `to a cell: ${JSON.stringify(r.ms)}`);
     check(r.left === 0 && JSON.stringify(r.cells) === '[2,3,3]', `8 grenades into 3 cells, none lost (${r.cells.join('+')})`);
     check(r.l2 === 0 && r.oldN[0] === 50 && r.total === 52, `an older save's stack of 50 kept, more goes elsewhere (${r.oldN.join('+')} = ${r.total})`);
     r = await J(`const P = G.player, IV = G.Inv; IV.clearItems(P, true); P.addItem('g_frag', 7); const n = P.itemCount('g_frag'); const st = IV.pcs(P).flatMap((c) => c.items).filter((o) => o.id === 'g_frag').map((o) => o.n);

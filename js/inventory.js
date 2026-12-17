@@ -192,6 +192,7 @@
     if (it.type !== 'item') return 1;
     const d = IV.def(it);
     if (d && d.data && d.data.revive) return 1; // the fairy bottle: one to a slot
+    if (d && d.data && d.data.brew) return IV.STACK; // (the slow draughts: three, the legendary one too)
     if (d && d.rarity === 'legendary') return 1; // the legendary ones (the troll's heart, the spirit, the phial of ill, the chisel): one to a cell
     if (d && (d.passive || d.kit)) return 3;
     return IV.STACK;
@@ -396,7 +397,7 @@
   ];
   IV.specOf = function (it) {
     if (!it || it.type !== 'item') return null;
-    const d = G.ITEM_BY_ID[it.id]; if (!d || d.passive || d.kit) return null;
+    const d = G.ITEM_BY_ID[it.id]; if (!d || d.passive || d.kit || d.slot === 'heal') return null;
     return d.slot === 'g' ? 'g' : 'c';
   };
   IV.pcs = (P) => (P.spec ? [P.spec.g, P.spec.c1] : []).concat(P.bag ? [P.bag] : []);
@@ -694,6 +695,7 @@
   // (IV.LEG_ITEM_W: a legendary consumable / grenade comes this much less often than the rarity's own weight would have it - the shops'
   // shelves of them too, game.js pickItem. A guardian's reliquary, whose first thing is always of the best, is not thinned: floor 4)
   IV.LEG_ITEM_W = 0.5;
+  IV.BREW_W = 0.5;
   const rollOf = (arr, luck, floor) => {
     const w = rarityW(luck, floor), has = {};
     if (!((floor || 0) >= 4)) w.legendary *= IV.LEG_ITEM_W;
@@ -708,7 +710,10 @@
     if (kind === 'att') return IV.make('att', pickOf(G.ATTACHMENTS, r).id, 1);
     if (kind === 'grenade') return IV.make('item', rollOf(G.ITEMS.filter((i) => i.cat === 'grenade'), luck, floor).id, 1 + (Math.random() < 0.3 ? 1 : 0));
     const cons = G.ITEMS.filter((i) => i.cat !== 'grenade' && !i.noLoot && !(i.data && i.data.chest));
-    return IV.make('item', rollOf(cons, luck, floor).id, 1);
+    let it = rollOf(cons, luck, floor);
+    // (a slow draught, js/flask.js G.Brew: kept only at IV.BREW_W, else one of the others of its rarity - each comes at most half as often as any of those)
+    if (it.data && it.data.brew && Math.random() >= IV.BREW_W) { const alt = cons.filter((i) => i.rarity === it.rarity && !(i.data && i.data.brew)); if (alt.length) it = pickOf(alt, it.rarity); }
+    return IV.make('item', it.id, 1);
   };
   // the odd-shaped relics (data_armor.js): this share of the valuables rolled, of a rarity that has them. They are worth about 1.4 times
   // what a plain one is on the whole, so valuables come this much less often (IV.VAL_W): what a run brings in stays as it was (+-2 %)

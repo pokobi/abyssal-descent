@@ -335,7 +335,7 @@
       const pocket = it.cat === 'grenade' || it.passive ? null : G.ITEM_SLOTS.find((S) => this.slotItems(S.id).includes(id));
       if (pocket && !this.slotItems(pocket.id).includes(this.isel[pocket.id])) this.isel[pocket.id] = id;
       if (G.game.state === 'playing' || G.game.state === 'modal') {
-        G.ui.itemCard(it, it.cat === 'grenade' ? `[${G.K('grenade')} で構え→クリックで投擲・長押しで選択]` : it.passive ? '[常時発動]' : it.kit ? (it.data.chisel ? '[インベントリで武器へドラッグして格上げ]' : '[インベントリで防具へドラッグして修復]') : pocket ? `[${G.K('item' + (G.ITEM_SLOTS.indexOf(pocket) + 1))} で使用・長押しで選択]` : '[インベントリから使用・消耗品枠が満杯]');
+        G.ui.itemCard(it, it.cat === 'grenade' ? `[${G.K('grenade')} で構え→クリックで投擲・長押しで選択]` : it.passive ? '[常時発動]' : it.kit ? (it.data.chisel ? '[インベントリで武器へドラッグして格上げ]' : '[インベントリで防具へドラッグして修復]') : pocket ? `[${G.K('item' + (G.ITEM_SLOTS.indexOf(pocket) + 1))} で使用・長押しで選択]` : it.slot === 'heal' ? `[${G.K('flask')} の長押しで選択]` : '[インベントリから使用・消耗品枠が満杯]');
       }
       G.ui.refreshItems && G.ui.refreshItems();
       return true;
@@ -431,8 +431,11 @@
       const ads = G.weapons.adsT > 0.3;
       const canSprintAfterShot = t - this.lastShotT > (G.weapons.curStats && G.weapons.curStats.sprintFire ? 0.05 : 0.22);
       if (this._sjRun && this.grounded) this._sjRun = false; // a slide-jump keeps the run through the air (even with crouch still held); landing ends that
-      this.sprinting = this.sprintToggle && fwdIn > 0 && !ads && (!this.crouching || this._sjRun) && canSprintAfterShot && !G.weapons.reloadBlocksSprint() && !(this.st.shock > 0) && !(G.weapons.guarding && G.weapons.guarding());
-      if (!this.sprinting && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun) this.sprintToggle = false; // the run broke: it does not resume by itself
+      // (an item in use, abilities.js slowUse: no run. A slide still starts out of the run held, and puts the item down - startSlide)
+      const useSlow = !!(G.abilities && G.abilities.slowUse && G.abilities.slowUse());
+      const wantRun = this.sprintToggle && fwdIn > 0 && !ads && (!this.crouching || this._sjRun) && canSprintAfterShot && !G.weapons.reloadBlocksSprint() && !(this.st.shock > 0) && !(G.weapons.guarding && G.weapons.guarding());
+      this.sprinting = wantRun && !useSlow;
+      if (!this.sprinting && !useSlow && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun) this.sprintToggle = false; // the run broke: it does not resume by itself
 
       // pile driver trigger: crouch in air
       this.pileCd = Math.max(0, (this.pileCd || 0) - dt);
@@ -451,7 +454,7 @@
       // ---- slide ----
       // (only out of a run: crouch pressed while sprinting slides, however slow the run still is; crouch at any other time is a crouch,
       // however fast a blast, a slope, a skill or the ice has you going)
-      if (this.grounded && crouchHit && this.sprinting && !this.sliding && !this.handsBlocked() && !(this.elFrozen > 0)) this.startSlide(wx, wz);
+      if (this.grounded && crouchHit && (this.sprinting || (wantRun && useSlow)) && !this.sliding && !this.handsBlocked() && !(this.elFrozen > 0)) this.startSlide(wx, wz);
       if (this.sliding) {
         this.slideT += dt;
         if (!wantCrouch && !S.crouchToggle && this.slideT > 0.25) this.endSlide();
@@ -493,6 +496,7 @@
       let targetSpeed = spd;
       if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove()) * this.moveMul();
       if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = G.MOVE_BASE.crouch * (1 + st.moveSpeed * 0.5) * this.moveMul();
+      if (G.abilities.slowUse && G.abilities.slowUse()) targetSpeed *= G.abilities.USE_MOVE;   // (an item in use: abilities.js)
       // (疾風の銃床 on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;
       if (this.st.slow > 0) targetSpeed *= Math.max(0.4, 0.7 - 0.1 * ((this.st.slowLv || 1) - 1));
@@ -759,18 +763,7 @@
     stopActions(why, keep) {
       const A = G.abilities, IA = G.ItemAnim, GM = G.game, W = G.weapons, hands = !!keep, cut = [];
       if (keep !== 'reload') for (const w of this.weapons || []) if (w && w.reloading) { if (W.interruptReload) W.interruptReload(w); else { w.reloading = false; w.reloadT = 0; } if (w === this.weapon) cut.push('🔄 リロードを中断'); }
-      if (IA && IA.busy && IA.busy()) {   // (an item starting: the one already in the hands is another one, useItemId)
-        const id = A && A.usingId, l = IA.left ? IA.left() : null, it = id && G.ITEM_BY_ID[id], fl = !!(id && G.Flask && id === G.Flask.ID), kt = !!(id && G.Medkit && id === G.Medkit.ID);
-        IA.abort(); if (A) A.usingId = null;
-        if (l && l[0] > 0 && id) {
-          if (this.healGauge && this.healGauge.id === id) this.healGauge = null;
-          // (the flask: a draught is taken from it only when it takes effect, js/flask.js - put down before that, it is as full as it was)
-          if (fl) cut.push(`${G.Flask.icon()} ${G.Flask.NAME}を中断`);
-          else if (kt) cut.push(`${G.Medkit.icon()} ${G.Medkit.NAME}を中断`);
-          else { if (G.Inv && G.Inv.give) G.Inv.give(this, 'item', id, 1); if (G.ui.refreshItems) G.ui.refreshItems(); }
-          if (it) cut.push(`${it.icon} ${it.name}を中断`);
-        }
-      }
+      this.dropItem(cut);   // (an item starting: the one already in the hands is another one, useItemId)
       if (keep !== 'grenade' && G.GrenHold && G.GrenHold.active && G.GrenHold.active()) G.GrenHold.putAway(true);
       if (A) {
         if (!hands && A.press) { if (A.press.wheel && G.ui.itemWheelClose) G.ui.itemWheelClose(); A.press = null; }
@@ -790,6 +783,29 @@
       this.sprintToggle = false; this.sprinting = false; this._sjRun = false; this.crouchToggle = false;
       if (this.grapple.state === 'attached' || this.grapple.state === 'firing') this.detachGrapple(false);
       if (G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen()) G.InvUI.close();
+    }
+    // The item in the hands put down (its motion stopped; one that has not taken effect yet is given back - the flask and the kit lose no
+    // draught, js/flask.js): what was cut short goes into cut, for the feed
+    dropItem(cut) {
+      const A = G.abilities, IA = G.ItemAnim;
+      if (!(IA && IA.busy && IA.busy())) return;
+      const id = A && A.usingId, l = IA.left ? IA.left() : null, it = id && G.ITEM_BY_ID[id], fl = !!(id && G.Flask && id === G.Flask.ID), kt = !!(id && G.Medkit && id === G.Medkit.ID);
+      IA.abort(); if (A) A.usingId = null;
+      if (l && l[0] > 0 && id) {
+        if (this.healGauge && this.healGauge.id === id) this.healGauge = null;
+        if (fl) cut.push(`${G.Flask.icon()} ${G.Flask.NAME}を中断`);
+        else if (kt) cut.push(`${G.Medkit.icon()} ${G.Medkit.NAME}を中断`);
+        else { if (G.Inv && G.Inv.give) G.Inv.give(this, 'item', id, 1); if (G.ui.refreshItems) G.ui.refreshItems(); }
+        if (it) cut.push(`${it.icon} ${it.name}を中断`);
+      }
+    }
+    // A slide, the grapple or a skill that moves you has started while an item is in use (abilities.js slowUse): the item is put down
+    // (given back if it has not taken effect yet), a queue of them stopped. The weapon comes back as after any use
+    cutUse() {
+      const A = G.abilities; if (!(A && A.slowUse && A.slowUse())) return;
+      const cut = []; this.dropItem(cut);
+      if (A.cancelUseQueue) A.cancelUseQueue();
+      if (cut.length) { G.sfx.mech('click', 0, 0.5); for (const c of cut) G.ui.feed(c); }
     }
     // An action that takes the hands begins (kind: see stopActions): whatever else had them is put down. handsBlocked: none can begin now
     // (the pile driver's slam has the whole body).
@@ -1030,6 +1046,7 @@
     // ---- slide ----
     // wx, wz: the way the keys push (flat, unit; 0 when none)
     startSlide(wx, wz) {
+      this.cutUse();
       this.sliding = true; this.slideT = 0; this.crouching = true;
       this._slideRun = true; // a slide only comes out of a run: the run carries on when the slide is over
       // which way: the way you are going; barely moving yet (the first step of a run), the way you push, or face
@@ -1155,6 +1172,7 @@
         if (gr.state === 'attached' || gr.state === 'firing') this.detachGrapple(false);
         else if (gr.state === 'none' && this.grappleCd <= 0) {
           const pv = this.grapplePreview;
+          this.cutUse();
           gr.hook.copy(this.handPos());
           G.sfx.grappleFire();
           if (pv && pv.ok) {

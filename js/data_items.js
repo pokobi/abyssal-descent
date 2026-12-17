@@ -27,9 +27,12 @@
     ['h_troll', 'heal', 'トロールの心臓', '🫀', 'legendary', 320, '最大HP+15（永続）。', { maxHp: 15 }],
     ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '所持していれば死亡時に自動で使用してHP全快で復活する。', { revive: true }],
     ['h_water', 'util', '清めの水', '⚗️', 'rare', 180, '状態異常を解除する。さらに90秒間、状態異常の持続時間-70%・炎上と毒の被ダメ-50%。', { cleanse: true, resist: 90 }],
+    // the slow draughts (js/flask.js G.Brew): in the bag, drunk with the flask's key. frac of max HP over dur s; extra only while it heals
+    ['h_brew', 'heal', '薬酒', '🍷', 'rare', 180, '最大HPの30%を30秒かけて回復する。', { brew: true, frac: 0.3, dur: 30 }],
+    ['h_snake', 'heal', '蛇酒', '🐍', 'epic', 280, '最大HPの30%を30秒かけて回復する。回復中は移動速度+10%。', { brew: true, frac: 0.3, dur: 30, extra: { moveSpeed: 0.1 } }],
+    ['h_dragon', 'heal', '竜血酒', '🐉', 'legendary', 340, '最大HPの50%を40秒かけて回復する。回復中は被ダメ-15%。', { brew: true, frac: 0.5, dur: 40, extra: { armor: 0.15 } }],
     // utilities
     ['u_plate', 'util', '鎧板', '🛡️', 'epic', 280, 'オーバーシールド+50。', { os: 50 }],
-    ['u_iron', 'util', '鉄皮の薬', '🪨', 'uncommon', 130, '10秒間、被ダメ-30%。', { temp: { armor: 0.3 }, dur: 10 }],
     ['u_invis', 'util', '透明薬', '👻', 'rare', 190, '8秒間透明になって敵に狙われなくなる。同じ場所から撃ち続けると見つかる。', { invis: 8 }],
     // (rekindle: every skill's and the ultimate's cooldown to 0 - abilities.js; not drunk while none of them is cooling down)
     ['u_spirit', 'util', '再燃の火酒', '🍶', 'legendary', 360, '喉を焼く古い火酒。すべてのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
@@ -42,7 +45,7 @@
   G.ITEM_BY_ID = Object.fromEntries(G.ITEMS.map((i) => [i.id, i]));
   // consumables that were retired (the kit was cut down to what gets used; 2026-11: the grenades 21 -> 12, 鎧板 took in 魔力電池;
   // 2026-12: 鍛冶神の槌, weapons are not forged any more): a held one is turned into coins when a saved run loads (inventory.js IV.load)
-  G.RETIRED_ITEMS = {'u_hammer': 1200, 'g_frag2': 150, 'g_emp': 170, 'g_cluster': 210, 'g_holy': 120, 'g_molotov': 90, 'g_mine': 170, 'g_thermite': 200, 'g_decoy': 160, 'h_blood': 110, 'u_battery': 190, 'u_oil_fire': 60, 'u_oil_water': 60, 'u_oil_ice': 60, 'u_oil_volt': 60, 'h_herb': 45, 'u_adren': 120, 'u_rage': 130, 'u_focus': 170, 'u_infinite': 170, 'u_sand': 230, 'u_turret': 210, 'u_doll': 120, 'u_wind': 110, 'u_lucky': 180, 'u_map': 150, 'u_feather': 60, 'u_ward': 210, 'u_ammo': 40, 'u_berserk': 260, 'u_lantern': 280, 'u_whet': 70,
+  G.RETIRED_ITEMS = {'u_hammer': 1200, 'u_iron': 130, 'g_frag2': 150, 'g_emp': 170, 'g_cluster': 210, 'g_holy': 120, 'g_molotov': 90, 'g_mine': 170, 'g_thermite': 200, 'g_decoy': 160, 'h_blood': 110, 'u_battery': 190, 'u_oil_fire': 60, 'u_oil_water': 60, 'u_oil_ice': 60, 'u_oil_volt': 60, 'h_herb': 45, 'u_adren': 120, 'u_rage': 130, 'u_focus': 170, 'u_infinite': 170, 'u_sand': 230, 'u_turret': 210, 'u_doll': 120, 'u_wind': 110, 'u_lucky': 180, 'u_map': 150, 'u_feather': 60, 'u_ward': 210, 'u_ammo': 40, 'u_berserk': 260, 'u_lantern': 280, 'u_whet': 70,
     // 2026-12: the healing consumables, put by for the flask (js/flask.js)
     'h_bandage': 60, 'h_medkit': 120, 'h_elixir': 380, 'h_regen': 110, 'h_apple': 320, 'h_ambrosia': 900};
   G.ITEM_CAT = { grenade: { name: '投擲物', icon: '💣' }, heal: { name: '回復', icon: '❤️' }, util: { name: '補助', icon: '🧰' } };
@@ -54,7 +57,7 @@
   G.ITEM_SLOTS = [
     { id: 'c1', key: '5', name: '消耗品', icon: '🧪' },
   ];
-  const GUARD = ['u_plate', 'u_iron', 'u_invis', 'h_water'];
+  const GUARD = ['u_plate', 'u_invis', 'h_water'];
   const TOOL = [];
   // grenades: a much bigger blast and far more damage to enemy shields (the descriptions follow the numbers)
   G.GRENADE_RADIUS_MUL = 1.6; G.GRENADE_SHIELD_MUL = 3;
@@ -68,6 +71,8 @@
     if (!/シールド/.test(it.desc) && d.dmg > 0 && !d.zone && !d.stun && !d.decoy) it.desc += ` シールドへのダメージ×${d.shieldMul}。`;
   }
   for (const it of G.ITEMS) { it.sub = it.cat === 'grenade' ? 'g' : it.cat === 'heal' ? 'heal' : GUARD.includes(it.id) ? 'guard' : TOOL.includes(it.id) ? 'tool' : 'boost'; it.slot = it.cat === 'grenade' ? 'g' : 'c'; }
+  // the slow draughts: no pocket of key 5 - they stay in the bag and are drunk with the flask's key (js/flask.js G.Brew)
+  for (const it of G.ITEMS) if (it.data && it.data.brew) it.slot = 'heal';
   // items that work just by being carried (e.g. the fairy bottle) take no key slot at all
   for (const it of G.ITEMS) if (it.data && it.data.revive) { it.passive = true; it.slot = 'passive'; }
   // the bag tools take no key slot either: they stay in the bag (1x2 cells) and are used by dropping them on what they work on

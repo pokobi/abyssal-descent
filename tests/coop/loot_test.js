@@ -90,7 +90,7 @@ const PORT = +process.env.COOP_PORT || 8961;
     await g.eval('G.Inv.pickUp(G.Inv.ground[0]); 1');
     await sleep(600);
     check(await h.eval('G.Inv.ground.length === 0'), 'picked up by the guest, gone for the host');
-    await g.eval("G.Inv.dropToGround(G.Inv.make('item', 'u_iron', 1), G.player.pos.clone()); 1");
+    await g.eval("G.Inv.dropToGround(G.Inv.make('item', 'u_invis', 1), G.player.pos.clone()); 1");
     await sleep(600);
     check(await h.eval('G.Inv.ground.length === 1'), 'an item dropped by the guest lies on the host ground');
     // a kit (js/flask.js G.Medkit) laid down by one: seen by the other, taken up into their count and gone for both; one carrying the

@@ -9,7 +9,8 @@
 
   // which animation each item uses (its length and the moment its effect lands come from this)
   const KIND = {
-    h_water: 'drink', u_spirit: 'drink', u_rage: 'drink', u_iron: 'drink', u_focus: 'drink', u_invis: 'drink', h_fairy: 'drink',
+    h_water: 'drink', u_spirit: 'drink', u_rage: 'drink', u_focus: 'drink', u_invis: 'drink', h_fairy: 'drink',
+    h_brew: 'drink', h_snake: 'drink', h_dragon: 'drink',   // (the slow draughts, js/flask.js G.Brew)
     h_troll: 'eat', h_herb: 'eat', u_berserk: 'eat',
     u_plate: 'plate',
     flask: 'drink',   // (the flask, js/flask.js)
@@ -57,7 +58,7 @@
     return { plan: planOf(id, kind), dur: r(d), apply: r(pl.apply * d), stages: pl.at.map(([n, f]) => [n, r(f * d)]) };
   };
   // what each draught or dose looks like in its glass: [colour, how much of the light it lets through]. Muted; nothing glows
-  const LIQ = { h_water: [0xb4c0b8, 0.32], u_rage: [0x5e2010, 0.86], u_iron: [0x261810, 0.94], u_focus: [0x26344e, 0.82], u_invis: [0xc0c8cc, 0.3], h_fairy: [0xd4d0c4, 0.62], flask: [0x76121a, 0.9] };
+  const LIQ = { h_water: [0xb4c0b8, 0.32], u_rage: [0x5e2010, 0.86], h_brew: [0x6a3a12, 0.9], u_focus: [0x26344e, 0.82], u_invis: [0xc0c8cc, 0.3], h_fairy: [0xd4d0c4, 0.62], flask: [0x76121a, 0.9] };
 
   function mats() {
     if (M) return M;

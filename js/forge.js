@@ -230,7 +230,7 @@
     const isM = S.slot === 'm', c = cost(it), ok = (isM || S.slot >= 0) && run.coins >= c;
     const main = `<div class="fg-sh">メイン</div><button class="fg-slot fg-main${isM ? ' on' : ''}" data-slot="m"><span class="fg-stx">◆ ${esc(G.mainText(it))}</span><small>${G.mainPool(d.slot).length - 1}種から</small></button>`;
     return `${head}${main}<div class="fg-sh">エンチャント <small>${(it.ench || []).length}枠${it.rr ? `・リロール ${it.rr}回` : ''}</small></div><div class="fg-slots">${slots}</div>
-      <div class="fg-note">${isM ? '今の種類以外から1つ' : S.slot >= 0 ? '候補3つから選択・元のままも可' : 'リロールする枠を選択'}・リロールのたびにこの防具の代金は1.5倍${S.once ? '・リロールは1回のみ' : ''}${freeNote()}</div>
+      <div class="fg-note">${isM ? '今の種類以外から1つ' : S.slot >= 0 ? '候補3つから選択・元のままも可' : 'リロールする枠を選択'}・リロールのたびにこの防具の代金+50%${S.once ? '・リロールは1回のみ' : ''}${freeNote()}</div>
       <button class="btn primary alch-go" id="fg-roll" ${ok ? '' : 'disabled'}>${isM ? '◆ メインをリロールする' : '✦ この枠をリロールする'}（${c ? fmt(c) + '🪙' : '無料'}）</button>${leave}`;
   }
   // the free re-rolls left here, said under the slots (a stand free of itself, 常連客, says nothing of them)

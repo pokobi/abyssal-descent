@@ -484,7 +484,7 @@ void main() {
     entries = A.codexIds().map((id) => {
       const d = G.BOSS_BY_ID[id], k = A.SIZE[id] || A.SIZE0;
       return { id: A.CODEX_ID(id), abyss: id, name: A.nameOf(id), title: A.titleOf(id), icon: d.icon, rarity: 'legendary',
-        desc: `深淵に呑まれて姿を変えた${d.name}。`, mech: [`大きさ${k}倍・HP${A.HP_K}倍。`, '戦いが進むと足場の床が崩れ落ちる。'] };
+        desc: `深淵に呑まれて姿を変えた${d.name}。`, mech: [`大きさ+${Math.round((k - 1) * 100)}%・HP+${Math.round((A.HP_K - 1) * 100)}%。`, '戦いが進むと足場の床が崩れ落ちる。'] };
     });
     return entries;
   };

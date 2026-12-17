@@ -454,7 +454,7 @@
       this.laser = null;
     }
     phaseText() {
-      return this.cloaked ? '👻 姿を消した — 背後に注意　|　透明中は被ダメ1.5倍' : this.state === 'air' ? '⚠ 上空 — 落下地点から離れろ！' : '🎯 赤いレーザーは狙撃の予兆 — 柱の陰へ';
+      return this.cloaked ? '👻 姿を消した — 背後に注意　|　透明中は被ダメ+50%' : this.state === 'air' ? '⚠ 上空 — 落下地点から離れろ！' : '🎯 赤いレーザーは狙撃の予兆 — 柱の陰へ';
     }
     setCloak(on) { this.cloaked = on; for (const m of this.mats) m.opacity = on ? 0.07 : 1; }
     update(dt) {

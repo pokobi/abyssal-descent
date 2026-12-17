@@ -104,7 +104,7 @@
   add('k_multi', '連続撃破ボーナス', '🏅', 'common', 'economy', 'マルチキルのコインボーナス+100%。', { flag: true });
   add('k_headpop', '破裂', '🎇', 'epic', 'offense', 'ヘッドショットで撃破時、頭部が爆発して半径4mにダメージ。', { hooks: { onKill(c) { if (c.head) C.explode(c.pos, 4, sc(60), { src: 'buff', proc: true, color: 0xffcc66 }); } } });
   add('k_elite', '精鋭狩り', '👑', 'rare', 'defense', '精鋭を撃破するたび、最大HP+4（永続・合計+60まで）。', { hooks: { onKill(c, n, s) { if (c.e.elite && (s.got || 0) < 60) { s.got = (s.got || 0) + 4; const was = P.stats.maxHp; P.permMaxHp += 4; P.recalc(); C.heal(P.stats.maxHp - was); G.ui.toast(`👑 最大HP+${P.stats.maxHp - was}`, 'good'); } } }, counter: (s) => `+${Math.round((s.got || 0) * G.Classes.hpK())}` });
-  add('k_asura', '修羅', '⚔️', 'epic', 'offense', 'エリア内の撃破数×0.6%与ダメ上昇（最大+40%）。エリアごとにリセット。', {
+  add('k_asura', '修羅', '⚔️', 'epic', 'offense', 'エリア内で1体倒すごとに与ダメ+0.6%（最大+40%）。エリアごとにリセット。', {
     hooks: { onAreaStart(c, n, s) { s.k = 0; }, onKill(c, n, s) { s.k = (s.k || 0) + 1; }, preHit(c, n, s) { c.bonus += Math.min(0.4, (s.k || 0) * 0.006); } }, counter: (s) => s.k || 0,
   });
   add('k_magfull', '弾薬強奪', '🔋', 'rare', 'offense', 'ヘッドショットで撃破するとマガジンが全回復。', { hooks: { onKill(c) { if (c.head) C.refill(1); } } });
@@ -216,8 +216,8 @@
   add('e_luck', '幸運', '🍀', 'uncommon', 'economy', '高レアリティの加護・商品が出やすくなる。', { mods: { luck: 0.35 }, max: 3 });
   add('e_treasure', '宝探し', '🗺️', 'uncommon', 'economy', '各エリアに宝箱が1つ追加される。', { mods: { extraChests: 1 }, max: 3 });
   add('e_chestbonus', '鍵師', '📦', 'common', 'economy', '宝箱から得られるコイン+50%。宝箱の中身が高レアリティになりやすい。', { mods: { chestBonus: 0.5 }, max: 3 });
-  add('e_speedrun', '速攻', '⏱️', 'uncommon', 'economy', '速攻クリアボーナスが2倍。', { flag: true });
-  add('e_flawless', '無傷の誇り', '🏅', 'uncommon', 'economy', '無傷クリアボーナスが2倍。無傷クリア毎に最大HP+3。', { hooks: { onAreaClear(c) { if (c.flawless) { P.permMaxHp += 3; P.recalc(); } } } });
+  add('e_speedrun', '速攻', '⏱️', 'uncommon', 'economy', '速攻クリアボーナス+100%。', { flag: true });
+  add('e_flawless', '無傷の誇り', '🏅', 'uncommon', 'economy', '無傷クリアボーナス+100%。無傷クリア毎に最大HP+3。', { hooks: { onAreaClear(c) { if (c.flawless) { P.permMaxHp += 3; P.recalc(); } } } });
   add('e_free', '常連客', '🎁', 'epic', 'economy', 'エリアごとに1回、ショップの商品が1つ無料になる。リロールでは増えない。', { flag: true });
   add('e_goldblood', '黄金の血', '💛', 'rare', 'economy', 'コインを拾う度にHPを0.3回復。', { hooks: { onCoin() { C.heal(0.3); } } });
   add('e_ready', '準備万端', '🔋', 'common', 'skill', 'エリア開始時に全スキルのクールタイムをリセット。', { hooks: { onAreaStart() { C.cdResetAll(); } } });
@@ -226,7 +226,7 @@
   add('e_chestbless', '宝箱の祝福', '🎁', 'rare', 'economy', '宝箱を開けると20秒間ランダムな強化を得る。', { hooks: { onChest() { const opts = [['dmg', 0.3, '💪'], ['fireRate', 0.3, '🔁'], ['moveSpeed', 0.3, '👟'], ['armor', 0.18, '🛡️'], ['critChance', 0.2, '💢']]; const o = opts[Math.floor(Math.random() * opts.length)]; C.temp('e_chestbless', 20, { [o[0]]: o[1] }, o[2]); } } });
   add('e_stealth', '隠密', '🤫', 'uncommon', 'offense', 'エリア開始時5秒間、透明になる。その間の与ダメ+100%。', { hooks: { onAreaStart() { C.temp('e_stealth', 5, { invis: 1 }, '🤫'); }, preHit(c) { if (P.stats.invis > 0) c.bonus += 1.0; } } });
   add('e_hawk', '鷹の目', '🦅', 'rare', 'skill', '25m以上でのヘッドショット時、スキルのクールタイム-1秒。', { hooks: { onHit(c) { if (c.head && c.dist > 25 && !c.proc) C.cdReduce(1); } } });
-  add('e_bounty', '賞金首', '💰', 'uncommon', 'economy', '精鋭撃破時のコイン×2。', { flag: true });
+  add('e_bounty', '賞金首', '💰', 'uncommon', 'economy', '精鋭撃破時のコイン+100%。', { flag: true });
   add('e_salvage', '鉄屑回収', '🔩', 'common', 'economy', '武器の下取り額が価格の30%分さらに増える。', { flag: true });
 
   // ---------- grenades / skills ----------
@@ -257,15 +257,15 @@
   add('rx_leakR', '導電', '🔌', 'uncommon', 'attr', '漏電が移る距離+3m・漏電のダメージ+30%。', { mods: { rxLeak: 0.3 } });
   add('rx_crystalPull', '結晶の守り', '💎', 'uncommon', 'attr', '晶壁のシールド+50%。結晶が自分に引き寄せられる。', { mods: { rxCrystal: 0.5 } });
   add('rx_ward', '属性の守り', '🧿', 'uncommon', 'attr', '自分に付く属性の時間-50%・自分に起きた反応の被ダメ-30%。', { mods: { elSelfT: 0.5, elSelfRes: 0.3 } });
-  add('rx_boilpt', '沸点', '♨️', 'rare', 'attr', '沸騰の倍率+0.3。', { mods: { rx_boil: 0.3 } });
-  add('rx_meltpt', '融点', '🌡️', 'rare', 'attr', '熱融の倍率+0.3。', { mods: { rx_thaw: 0.3 } });
+  add('rx_boilpt', '沸点', '♨️', 'rare', 'attr', '沸騰のダメージボーナス+30%。', { mods: { rx_boil: 0.3 } });
+  add('rx_meltpt', '融点', '🌡️', 'rare', 'attr', '熱融のダメージボーナス+30%。', { mods: { rx_thaw: 0.3 } });
   add('rx_brittle', '脆き鎧', '💔', 'rare', 'attr', '脆化した敵の被ダメ増加+10%。', { mods: { rxBrittle: 0.1 } });
   add('rx_eye', '嵐の目', '🌪️', 'rare', 'attr', '旋風の範囲+4m。旋風で広げた属性の時間+3秒。', { mods: { rxSwirlR: 4, rxSwirlT: 3 } });
   add('rx_fireHeart', '炎の心臓', '❤️‍🔥', 'rare', 'attr', '炎属性が付いた敵への与ダメ+15%。', { hooks: { preHit(c) { if (G.Elem.auraOf(c.e) === 'fire') c.bonus += 0.15; } } });
   add('rx_iceHeart', '氷の心臓', '❄️', 'rare', 'attr', '氷属性が付いた敵への与ダメ+15%。', { hooks: { preHit(c) { if (G.Elem.auraOf(c.e) === 'ice') c.bonus += 0.15; } } });
   add('rx_voltHeart', '雷の心臓', '🌩️', 'rare', 'attr', '雷属性が付いた敵への与ダメ+15%。', { hooks: { preHit(c) { if (G.Elem.auraOf(c.e) === 'volt') c.bonus += 0.15; } } });
   add('rx_echo', '共鳴', '🔔', 'epic', 'attr', '反応が起きると、一番近い敵1体にも同じ反応を起こす。', { flag: true });
-  add('rx_master', '触媒', '📜', 'legendary', 'attr', 'すべての効果型反応（爆轟・漏電など）のダメージ+40%。倍率型反応（沸騰・熱融）の倍率+0.2。', { mods: { reactDmg: 0.4, reactMul: 0.2 } });
+  add('rx_master', '触媒', '📜', 'legendary', 'attr', 'すべての効果型反応（爆轟・漏電など）のダメージ+40%。沸騰・熱融のダメージボーナス+20%。', { mods: { reactDmg: 0.4, reactMul: 0.2 } });
   add('x_slowtime', '刹那', '⌛', 'epic', 'offense', 'ADS中、時間の流れが25%遅くなる。', { flag: true });
   add('x_curse', '呪詛', '🕯️', 'rare', 'offense', '敵の最大HP-10%。', { mods: { enemyHp: -0.1 }, max: 2 });
   add('x_weaken', '脱力', '🧿', 'uncommon', 'defense', '敵の攻撃力-5%。', { mods: { enemyDmg: -0.05 }, max: 3 });
@@ -396,9 +396,9 @@
   add('p_bounce', '跳ね返り', '🦘', 'epic', 'pile', '着弾後に大きく跳ね上がり、クールタイムなしでもう一度パイルドライバーを放てる。', { mods: { pileBounce: 1 } });
   add('p_shield', '着地の盾', '🛡️', 'uncommon', 'pile', '着弾時にオーバーシールド+30（最大90）。', { mods: { pileShield: 1 }, max: 2 });
   add('p_heal', '血の杭', '💚', 'uncommon', 'pile', '着弾で命中した敵1体につきHPを1回復。', { mods: { pileHeal: 1 }, max: 2 });
-  add('p_height', '高飛び込み', '🏔️', 'rare', 'pile', '落下の高さによるダメージボーナスが2倍になる。', { mods: { pileHeight: 1 } });
-  add('p_shatter', '盾割りの杭', '💠', 'rare', 'pile', 'パイルドライバーのシールドへのダメージ×3（通常×2）。', { mods: { pileShieldMul: 1 } });
-  add('p_meteor', '隕石衝突', '☄️', 'legendary', 'pile', '着弾時に追加で大爆発（範囲1.5倍）。パイルドライバーのダメージ+50%。', { mods: { pileMeteor: 1, pileDmg: 0.5 } });
+  add('p_height', '高飛び込み', '🏔️', 'rare', 'pile', '落下の高さによるダメージボーナス+100%。', { mods: { pileHeight: 1 } });
+  add('p_shatter', '盾割りの杭', '💠', 'rare', 'pile', 'パイルドライバーのシールドへのダメージ+200%（通常+100%）。', { mods: { pileShieldMul: 1 } });
+  add('p_meteor', '隕石衝突', '☄️', 'legendary', 'pile', '着弾時に追加で大爆発（範囲+50%）。パイルドライバーのダメージ+50%。', { mods: { pileMeteor: 1, pileDmg: 0.5 } });
 
   // ---------- curses (negative effects from events; never offered as boons) ----------
   const curse = (id, name, icon, desc, def) => add(id, name, icon, 'cursed', 'curse', desc, Object.assign({ curse: true }, def));
@@ -456,7 +456,7 @@
       for (const e of G.enemies.inRadius(P.pos, 8)) if (e.alive && !e.ally) C.status(e, tgt, 3);
       G.fx.ring(P.pos.clone().setY(P.pos.y + 0.2), 8, 0xc0e8ff, 0.5); G.ui.toastSmall('🪞 鏡の鎧：状態異常を跳ね返した');
     } } });
-  add('m_myth', '疾風の理', '🍃', 'mythic', 'mobility', 'スキルとグラップルのクールタイムの減る速さがスプリント中は1.5倍・スライディング中とグラップル中は2倍。', { hooks: {
+  add('m_myth', '疾風の理', '🍃', 'mythic', 'mobility', 'スキルとグラップルのクールタイムの減る速さがスプリント中は+50%・スライディング中とグラップル中は+100%。', { hooks: {
     tick(dt) { const g = P.grapple && P.grapple.state && P.grapple.state !== 'none'; const k = P.sliding || g ? 1 : P.sprinting ? 0.5 : 0; if (!k) return;
       for (const sk of P.skills) if (sk && !(sk.def && sk.def.ult) && sk.cd > 0) sk.cd = Math.max(0, sk.cd - dt * k);
       if (P.grappleCd > 0) P.grappleCd = Math.max(0, P.grappleCd - dt * k); } } });
@@ -507,7 +507,7 @@
   add('k_shieldbash', '盾打ち', '🛡️', 'rare', 'melee', 'ガード解除後0.5秒以内の近接の通常攻撃で敵を1秒スタン。', { hooks: {
     onHit(c) { if (c.src === 'melee' && !c.heavy && c.e && c.e.alive && now() - (G.weapons.guardEndT ?? -9) < 0.5) C.stun(c.e, 1); } } });
   add('k_chainheavy', '溜め返し', '🔁', 'rare', 'melee', '重撃を当てると、4秒以内の次の重撃の溜め時間-50%。', { hooks: { onMeleeHit(c) { if (c.heavy) G.weapons.fastHeavyUntil = now() + 4; } } });
-  add('k_steel', '斬鉄', '⚔️', 'rare', 'melee', '近接攻撃が前面の装甲による軽減を無視する。精鋭の「装甲」のシールドへのダメージ2倍。', { hooks: { preHit(c) { if (isM(c) && c.e && c.e.eliteMod && c.e.eliteMod.id === 'armored') c.shieldBonus += 1; } } });
+  add('k_steel', '斬鉄', '⚔️', 'rare', 'melee', '近接攻撃が前面の装甲による軽減を無視する。精鋭の「装甲」のシールドへのダメージ+100%。', { hooks: { preHit(c) { if (isM(c) && c.e && c.e.eliteMod && c.e.eliteMod.id === 'armored') c.shieldBonus += 1; } } });
   add('k_weaponway', '武器の真髄', '📜', 'epic', 'melee', '持っている近接武器の種類で効果が変わる。刀剣：会心率+20%／打撃：重撃で1.2秒スタン／長柄：リーチ+1m／大鎌：近接ダメージ+20%／ナイフ：攻撃の間隔-15%／斧：重撃の範囲+50%／格闘：近接ダメージ+30%。', { hooks: {
     preHit(c) { if (!isM(c)) return; const k = P.melee && P.melee.def.mcat; if (k === 'blade' && Math.random() < 0.2) c.forceCrit = true; if (k === 'fist') c.bonus += 0.3; if (k === 'scythe') c.bonus += 0.2; },
     onHit(c) { if (c.src !== 'melee' || c.proc || !c.e) return; const k = P.melee && P.melee.def.mcat; if (k === 'blunt' && c.heavy && c.e.alive) C.stun(c.e, 1.2); } } });
@@ -531,7 +531,7 @@
     if (a.length >= 6) C.defDown(e, 'o_fray', 0.15, 5); } } });
   add('el_heatarmor', '熱で緩む鎧', '🔥', 'uncommon', 'element', '燃えている間、敵に防御ダウン15%。', { flag: true });
   add('p_pilemark', '杭打ちの痕', '🔨', 'uncommon', 'pile', 'パイルドライバーの衝撃を受けた敵に、防御ダウン25%（6秒）。', { hooks: { onHit(c) { if (c.pile && c.e && c.e.alive) C.defDown(c.e, 'p_pilemark', 0.25, 6); } } });
-  add('o_collapse', '総崩れ', '🏚️', 'legendary', 'offense', '付与する防御ダウンの割合が1.5倍になる。防御ダウン中の敵を倒すと、周囲6mの敵に防御ダウン20%（6秒）が広がる。', { hooks: { onKill(c) {
+  add('o_collapse', '総崩れ', '🏚️', 'legendary', 'offense', '付与する防御ダウンの効果+50%。防御ダウン中の敵を倒すと、周囲6mの敵に防御ダウン20%（6秒）が広がる。', { hooks: { onKill(c) {
     const e = c.e; if (!e || !(C.defDownOf(e) > 0)) return;
     let n = 0; for (const o of C.inRadius(e.pos, 6)) if (o !== e && o.alive && !o.ally) { C.defDown(o, 'o_collapse', 0.2, 6, { raw: true }); n++; }
     if (n) { const p = e.pos.clone(); p.y += 0.15; G.fx.ring(p, 6, 0xb8a888, 0.45); G.fx.dust(p, G.U.V(0, 1, 0), 0x6a6052, 6); } } } });

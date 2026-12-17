@@ -104,7 +104,7 @@
     ['g_widow', 'shotgun', 'ダブルバレル', 'uncommon', { dmg: 0.89, rpm: 2.2, mag: 0.34 }, null, 'wood', '2連発の水平二連銃。'],
     ['p_cinder', 'pistol', 'シンダー', 'uncommon', { dmg: 0.84 }, null, 'rust', '煤けた小型の拳銃。軽くて扱いやすい。'],
     // 神器 (mythic, deep shops / auctions only)
-    ['y_midas', 'revolver', '神器「黄金律」', 'mythic', { dmg: 0.91, rpm: 1.2 }, 'goldrush', 'gold', '撃つたびにコインを3枚弾丸に込める。コインがある限り威力2.2倍。'],
+    ['y_midas', 'revolver', '神器「黄金律」', 'mythic', { dmg: 0.91, rpm: 1.2 }, 'goldrush', 'gold', '撃つたびにコインを3枚弾丸に込める。コインがある限り威力+120%。'],
     ['y_echo', 'rifle', '神器「残響のアリア」', 'mythic', { dmg: 0.85, rpm: 1.1, mag: 1.3 }, 'echo', 'gold', '4発ごとに周囲の敵3体へ亡霊の弾が追撃する。'],
     ['y_maw', 'shotgun', '神器「虚喰らい」', 'mythic', { dmg: 0.65, pellets: 1.2 }, 'voidmaw', 'black', '命中した敵を手元へ引き寄せて被ダメ+60%の刻印を刻む。ボスには無効。'],
     ['y_hive', 'smg', '神器「女王蜂の羽音」', 'mythic', { dmg: 0.83, rpm: 1.1, mag: 1.5 }, 'hive', 'gold', '撃ち込んだ弾が敵に「蜂」を残す。蜂は3秒ごとに近くの別の敵へ飛び移って刺す（同時に最大12匹）。'],
@@ -142,7 +142,7 @@
     homing: { icon: '🧲', name: '追尾', txt: () => '弾が敵を追尾する' },
     cluster: { icon: '🎆', name: '分裂', txt: (t) => `爆発時に子爆弾を${t.n}個撒く（1個につき爆発のダメージの${pc(t.k)}）` },
     silent: { icon: '🤫', name: '消音', desc: '射撃音とマズルフラッシュが小さく銃声で敵が寄ってくる範囲が狭い' },
-    goldrush: { icon: '🪙', name: '黄金律', desc: '1発ごとにコイン3枚を消費して威力2.2倍' },
+    goldrush: { icon: '🪙', name: '黄金律', desc: '1発ごとにコイン3枚を消費して威力+120%' },
     echo: { icon: '👻', name: '残響', desc: '4発ごとに周囲3体へ追撃' },
     voidmaw: { icon: '🕳️', name: '虚喰らい', desc: '命中で引き寄せ・被ダメ+60%の刻印。ボスには無効' },
     stormcall: { icon: '🌩️', name: '天雷', desc: 'ヘッドショットで落雷が5体へ連鎖' },
@@ -351,7 +351,7 @@
     ['m_kukri', 'ククリ', '🗡️', 'uncommon', 'knife', { guard: [0.4, 35, 50], dmg: 41, swing: 0.36, range: 2.6, arc: 0.55, heavy: [2.8, 0.36, 0.45], moveMul: MOVE.light, knock: 4, critChance: 0.15, critSlash: 0.5 }, null, 'kukri', '湾曲した刃で急所を裂く。会心率が高い。会心時はもう一度斬りつける（ダメージ50%）。'],
     ['m_machete', 'マチェーテ', '🗡️', 'common', 'blade', { guard: [0.5, 50, 60], dmg: 50, swing: 0.44, range: 2.8, arc: 0.35, heavy: [2.6, 0.42, 0.5], moveMul: MOVE.normal, knock: 5 }, 'sweep', 'machete', '幅広の山刀。横薙ぎで複数の敵を巻き込む。'],
     ['m_katana', '打刀「時雨」', '⚔️', 'rare', 'blade', { guard: [0.65, 50, 55], dmg: 51, swing: 0.4, range: 3.0, arc: 0.5, heavy: [3.0, 0.3, 0.55], moveMul: MOVE.normal, knock: 4, critChance: 0.12 }, 'lunge', 'katana', '重撃は踏み込みの居合。一瞬で間合いを詰めて斬り抜ける。'],
-    ['m_rapier', 'レイピア', '🤺', 'rare', 'blade', { guard: [0.45, 40, 40], dmg: 32, swing: 0.27, range: 3.2, arc: 0.75, heavy: [3.2, 0.3, 0.4], moveMul: MOVE.light, knock: 2, critChance: 0.3, headMul: 2.2 }, null, 'rapier', '細身の刺突剣。会心率+30%・頭部への突きは2.2倍。'],
+    ['m_rapier', 'レイピア', '🤺', 'rare', 'blade', { guard: [0.45, 40, 40], dmg: 32, swing: 0.27, range: 3.2, arc: 0.75, heavy: [3.2, 0.3, 0.4], moveMul: MOVE.light, knock: 2, critChance: 0.3, headMul: 2.2 }, null, 'rapier', '細身の刺突剣。会心率+30%・頭部への突きのダメージ+120%。'],
     ['m_axe', '戦斧', '🪓', 'uncommon', 'axe', { guard: [0.55, 75, 60], dmg: 69, swing: 0.62, range: 2.8, arc: 0.45, heavy: [3.0, 0.55, 0.65], moveMul: MOVE.heavy, knock: 9, shieldMul: 1.8 }, null, 'axe', '重い斧刃でシールドを叩き割る（シールドへ+80%）。'],
     ['m_hammer', '戦鎚', '🔨', 'rare', 'blunt', { guard: [0.6, 100, 65], dmg: 71, swing: 0.72, range: 2.7, arc: 0.4, heavy: [2.6, 0.62, 0.7], moveMul: MOVE.vheavy, knock: 14, shieldMul: 1.4 }, 'quake', 'hammer', '重撃で地面を叩いて周囲に衝撃波とスタンを起こす。'],
     ['m_spear', '長槍', '🔱', 'uncommon', 'spear', { guard: [0.5, 60, 50], dmg: 52, swing: 0.5, range: 4.3, arc: 0.82, heavy: [2.7, 0.45, 0.5], moveMul: MOVE.normal, knock: 7 }, 'pierceLine', 'spear', '長いリーチの刺突。直線上の敵をまとめて貫く。'],
@@ -361,7 +361,7 @@
     ['m_scythe', '死神の大鎌', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 56, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.01 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。与ダメの1%を回復する。重撃はボス以外のHP25%以下の敵を即死させる。'],
     ['m_thunder', '大槌「鳴神」', '⚡', 'legendary', 'blunt', { guard: [0.55, 80, 60], dmg: 63, swing: 0.68, range: 2.9, arc: 0.4, heavy: [2.8, 0.55, 0.6], moveMul: MOVE.vheavy, knock: 12, elem: 'shock', elemChance: 0.6, shieldMul: 2.0 }, 'thunder', 'thunder', '雷を纏う戦鎚。命中時に40%で雷撃が連鎖。重撃は落雷を呼ぶ。'],
     ['m_devour', '神器「喰魂の大鎌」', '🌑', 'mythic', 'scythe', { guard: [0.35, 45, 75], dmg: 51, swing: 0.55, range: 3.6, arc: -0.15, heavy: [2.8, 0.45, 0.55], moveMul: MOVE.heavy, knock: 6 }, 'devour', 'scythe', '変異した敵を喰らうほど強くなる（エリア内で最大10層・1層につき+8%・HP1.5%回復）。'],
-    ['m_midas', '神器「黄金の拳」', '🥇', 'mythic', 'fist', { guard: [0.7, 50, 50], dmg: 32, swing: 0.3, range: 2.5, arc: 0.6, heavy: [3.0, 0.35, 0.4], moveMul: MOVE.light, knock: 8, critChance: 0.15 }, 'midas', 'fists', '殴るたびにコインがこぼれる。重撃はコイン50枚を込めて威力3倍。'],
+    ['m_midas', '神器「黄金の拳」', '🥇', 'mythic', 'fist', { guard: [0.7, 50, 50], dmg: 32, swing: 0.3, range: 2.5, arc: 0.6, heavy: [3.0, 0.35, 0.4], moveMul: MOVE.light, knock: 8, critChance: 0.15 }, 'midas', 'fists', '殴るたびにコインがこぼれる。重撃はコイン50枚を込めて威力+200%。'],
     // shields: the left hand holds a shield, the right a short weapon. Built to hold the line; their attacks are modest
     ['m_woodshield', '木の円盾', '🛡️', 'common', 'blade', { guard: [0.64, 104, 64], dmg: 32, swing: 0.42, range: 2.5, arc: 0.5, heavy: [2.2, 0.4, 0.5], moveMul: MOVE.heavy, knock: 5 }, null, 'buckler', '木の板を張り合わせた小ぶりの盾。攻撃をしっかり受け止める。'],
     ['m_buckler', '騎士の円盾', '🛡️', 'uncommon', 'blade', { guard: [0.8, 130, 80], dmg: 36, swing: 0.42, range: 2.6, arc: 0.5, heavy: [2.4, 0.4, 0.5], moveMul: MOVE.heavy, knock: 6 }, 'bash', 'buckler', '小ぶりな円盾と片手剣。広い角度を受け止める。重撃は盾で殴りつけてスタンさせる。'],
@@ -373,7 +373,7 @@
   ];
   const MTRAIT = {
     sweep: '横薙ぎ：攻撃範囲が広い', lunge: '居合：重撃で前方へ踏み込む', quake: '地震：重撃で周囲に衝撃波＋スタン', pierceLine: '貫通：直線上の敵をまとめて貫く',
-    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけて長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', midas: '黄金：殴るとコイン・重撃でコインを消費して威力3倍', reap: '刈取：ほぼ全方位攻撃・与ダメの1%を回復。重撃はボス以外のHP25%以下の敵を即死', thunder: '落雷：連鎖雷・重撃で落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
+    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけて長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', midas: '黄金：殴るとコイン・重撃でコインを消費して威力+200%', reap: '刈取：ほぼ全方位攻撃・与ダメの1%を回復。重撃はボス以外のHP25%以下の敵を即死', thunder: '落雷：連鎖雷・重撃で落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
     iai: '居合：重撃で前方20mを斬り抜けて0.6秒後にまとめて大ダメージ', breach: '破城：重撃が当たった敵に防御ダウン60%（8秒）', abyssSpear: '深淵の槍：重撃で投げて重力場・もう一度重撃で呼び戻して貫く',
   };
   // (a row's dmg is the weapon at common strength; its rarity's step is multiplied in here, nums.js G.Nums.ARMS)

@@ -2,7 +2,7 @@
 // Encyclopedia of every buff, weapon, attachment, item, skill, monster and boss (with live 3D previews).
 (function () {
   const CX = (G.codex = {});
-  CX.DEF_NOTE = '敵はみな防御でダメージを抑える。防御ダウン・防御無視の合計100%でダメージ2倍。';
+  CX.DEF_NOTE = '敵はみな防御でダメージを抑える。防御ダウン・防御無視の合計100%でダメージ+100%。';
   const U = G.U;
   let view = null, ctx = null, scene = null, cam = null, model = null, raf = 0, canvas = null, animState = null;
   const TABS = [
@@ -244,7 +244,7 @@
       html += bar('📊', 'DPS', o.dmg / o.swing, 200);
       html += bar('📏', 'リーチ', o.range, 4.5, o.range + 'm');
       html += bar('🔨', '重撃ダメージ', o.dmg * o.heavy[0], 320, String(Math.round(o.dmg * o.heavy[0])));
-      html += bar('🔨', '重撃倍率', o.heavy[0], 3.5, '×' + o.heavy[0]);
+      html += bar('🔨', '重撃倍率', o.heavy[0], 3.5, Math.round(o.heavy[0] * 100) + '%');
       html += bar('👟', '移動速度', o.moveMul - 0.6, 0.4, '×' + o.moveMul.toFixed(2)); // (the knife = x1.00, the top; the bar runs from x0.60)
       html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / 左:連撃 / 右:重撃</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.critChance ? `<span class="tag">💢 会心+${Math.round(o.critChance * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
     } else if (tab === 'enemy') {
@@ -259,7 +259,7 @@
       const st = bossStats(o);
       if (st) {
         html += bar('❤️', 'HP', st.hp, bossHpMax(), U.fmt(st.hp));
-        html += bar('⚔️', '攻撃倍率', st.dmg, 3, '×' + st.dmg.toFixed(2));
+        html += bar('⚔️', '攻撃倍率', st.dmg, 3, Math.round(st.dmg * 100) + '%');
         html += bar('📐', 'サイズ', st.size, 14, st.size.toFixed(1) + 'm');
         html += '<div style="margin-top:4px;font-size:12px;color:var(--dim)">基準：ノーマル・エリア7</div>';
         if (st.weak.length) html += `<div style="margin-top:6px"><span class="tag">🎯 部位: ${st.weak.map(U.esc).join(' / ')}</span></div>`;

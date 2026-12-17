@@ -316,7 +316,7 @@
       for (const it of this.bag.items.slice()) {
         if (it.type !== 'item') continue;
         const k = IV.specOf(it); if (!k) continue;
-        const list = k === 'g' ? [this.spec.g] : [this.spec.c1];
+        const list = [this.spec[k]];
         for (const c of list) for (const o of c.items) if (it.n > 0 && o.type === it.type && o.id === it.id && o.n < IV.maxStack(o)) { const t = Math.min(IV.maxStack(o) - o.n, it.n); o.n += t; it.n -= t; IV.changed(c); IV.changed(this.bag); }
         if (it.n <= 0) { IV.remove(this.bag, it); continue; }
         IV.remove(this.bag, it);

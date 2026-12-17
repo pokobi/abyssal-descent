@@ -71,7 +71,7 @@
     if (!/シールド/.test(it.desc) && d.dmg > 0 && !d.zone && !d.stun && !d.decoy) it.desc += ` シールドへのダメージ×${d.shieldMul}。`;
   }
   for (const it of G.ITEMS) { it.sub = it.cat === 'grenade' ? 'g' : it.cat === 'heal' ? 'heal' : GUARD.includes(it.id) ? 'guard' : TOOL.includes(it.id) ? 'tool' : 'boost'; it.slot = it.cat === 'grenade' ? 'g' : 'c'; }
-  // the slow draughts: no pocket of key 5 - they stay in the bag and are drunk with the flask's key (js/flask.js G.Brew)
+  // the slow draughts: not of key 5's pocket but of key 4's (inventory.js IV.SPEC), drunk with the flask's key (js/flask.js G.Brew)
   for (const it of G.ITEMS) if (it.data && it.data.brew) it.slot = 'heal';
   // items that work just by being carried (e.g. the fairy bottle) take no key slot at all
   for (const it of G.ITEMS) if (it.data && it.data.revive) { it.passive = true; it.slot = 'passive'; }

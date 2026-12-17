@@ -635,7 +635,7 @@
       const side = MB || loot ? `${partsBox(true)}${UIV.viewOnly ? '' : npBox(true)}` : '';
       patch(sec.invh, `${bagHd}${kindBar()}${side}<span class="iv-cnt">${MB ? `<em class="iv-vt">💰<b>${U.fmt(valTotal)}</b></em>` : `<b>${P.bag.items.length}</b> 個`}</span>${sortB}`);
       patch(sec.bag, gridEl(P.bag, 'bag'));
-      patch(sec.specs, IV.SPEC.map((S) => `<div class="iv-spec" data-spec="${S.id}"><div class="iv-sph"><span>${S.icon} ${S.name}</span><kbd>${G.K(S.key)}</kbd></div>${gridEl(P.spec[S.id], 'spec:' + S.id, PCS)}</div>`).join('') + kitBox());
+      patch(sec.specs, IV.SPEC.map((S) => `<div class="iv-spec" data-spec="${S.id}"><div class="iv-sph"><span>${S.icon} ${S.name}</span><kbd>${G.K(S.key)}</kbd></div>${S.id === 'h' ? healGrid() : gridEl(P.spec[S.id], 'spec:' + S.id, PCS)}</div>`).join(''));
       if (!(loot && MB)) patch(sec.weap, weaponBoxes(MB));
       if (loot) {
         patch(sec.eq, SLOT_ORDER.map((k) => eqBox(SL[k])).join(''));
@@ -780,19 +780,20 @@
       const head = menu && menu.firstChild; if (head) head.classList.add('iv-mh');
     });
   }
-  // ---------------- the kits (js/flask.js G.Medkit): a count, no cell of the bag - a box of one cell beside the pockets, shown while any is carried ----------------
+  // ---------------- the kits (js/flask.js G.Medkit): a count, no thing of a grid - shown over the last cell of key 4's slot while any is carried (that cell takes nothing then: inventory.js) ----------------
+  const healGrid = () => `<div style="position:relative;width:${P.spec.h.cols * PCS}px">${gridEl(Object.assign({}, P.spec.h, { mask: null }), 'spec:h', PCS)}${kitBox()}</div>`;
   // Laid on the ground one at a time, dragged out, or by its menu (a right click, a
   // left click; on a phone a long press or a tap). Not in the hall (noDrop: the menu then only names it)
   function kitBox() {
     const K = G.Medkit, n = K ? K.count() : 0; if (!n) return '';
     const ic = Math.round(0.62 * PCS);
-    return `<div class="iv-spec iv-kitsp" data-spec="kit"><div class="iv-sph"><span>${K.icon()} ${K.NAME}</span><kbd>${G.K('flask')}</kbd></div>`
-      + `<div class="iv-grid iv-kitg${PCS < 34 ? ' sm' : ''}" style="width:${PCS}px;height:${PCS}px;--cs:${PCS}px"><div class="iv-it iv-kit t-kit k-use u-heal one iv-noname" style="--rc:${R('common')};--cs:${PCS}px;left:0;top:0;width:${PCS - 3}px;height:${PCS - 3}px">`
-      + `<span class="iv-ic" style="font-size:${ic}px">${K.icon()}</span><span class="iv-tr"><b class="iv-n">${n}</b></span><span class="iv-nm">${K.NAME}</span></div></div></div>`;
+    return `<div class="iv-grid iv-kitsp${PCS < 34 ? ' sm' : ''}" style="--cs:${PCS}px;position:absolute;border:0;background:none;box-shadow:none;top:1px;left:${(P.spec.h.cols - 1) * PCS + 1}px;width:${PCS}px;height:${PCS}px">`
+      + `<div class="iv-it iv-kit t-kit k-use u-heal one iv-noname" style="--rc:${R('common')};--cs:${PCS}px;left:0;top:0;width:${PCS - 3}px;height:${PCS - 3}px">`
+      + `<span class="iv-ic" style="font-size:${ic}px">${K.icon()}</span><span class="iv-tr"><b class="iv-n">${n}</b></span><span class="iv-nm">${K.NAME}</span></div></div>`;
   }
   function kitTip() {
     const K = G.Medkit, n = K.count();
-    return `<div class="ivt-h" style="color:${R('common')}">${K.icon()} ${U.esc(K.NAME)}</div><div class="ivt-s">回復 · 枠を取らない · ×${n}／${K.MAX}</div><div class="ivt-d">${U.esc(K.desc())}</div>`
+    return `<div class="ivt-h" style="color:${R('common')}">${K.icon()} ${U.esc(K.NAME)}</div><div class="ivt-s">回復 · ×${n}／${K.MAX}</div><div class="ivt-d">${U.esc(K.desc())}</div>`
       + (UIV.viewOnly || noDrop() ? '' : `<div class="ivt-v">外へドラッグで1個足元に落とす　クリックでメニュー</div>`);
   }
   function kitDrop() { if (G.Medkit.drop()) render(); }
@@ -1164,7 +1165,7 @@
       const a = G.ATT_BY_ID[it.id];
       root.querySelectorAll('.iv-as').forEach((n) => { const [i, sl] = n.dataset.as.split(':'); const w = slotW(i); if (w && sl === a.slot && G.attOk(a, w)) n.classList.add('iv-glow'); });
       if (window.G_MOBILE) root.querySelectorAll('.iv-wbox').forEach((n) => { const w = n.dataset.melee ? P.melee : G.weapons.gunSlots()[+n.dataset.wslot]; if (w && !(n.dataset.melee && a.slot !== 'core') && G.attOk(a, w)) n.classList.add('iv-glow'); });
-    } else { const k = IV.specOf(it); if (k === 'g') add('.iv-spec[data-spec="g"]'); else if (k) add('.iv-spec[data-spec="c1"]'); }
+    } else { const k = IV.specOf(it); if (k) add(`.iv-spec[data-spec="${k}"]`); }
   }
   // repair kit held over a piece: the bar shows the part that would come back (pulsing cyan) and a small "+150" / "最大" tag
   function previewKit(piece, kit) {
@@ -1232,7 +1233,7 @@
       if (el.closest('[data-eq], [data-as], [data-wslot], [data-sk], [data-melee], [data-grid], .iv-spec, .iv-parts, .iv-ptstrip, .iv-contp, .iv-it')) return null;
       return away();
     }
-    if (el.closest('.iv-kitsp')) return null; // (the kits' box takes nothing)
+    if (el.closest('.iv-kitsp')) return null; // (the kits' cell takes nothing)
     const eq = el.closest('[data-eq]'); if (eq) return { eq: eq.dataset.eq };
     const as = el.closest('[data-as]'); if (as) return { as: as.dataset.as };
     const ws = el.closest('[data-wslot]'); if (ws) return { wslot: +ws.dataset.wslot };

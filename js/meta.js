@@ -444,7 +444,7 @@
     const P = G.player; if (!P || !P.stats || !(G.Lobby && G.Lobby.active)) return;
     P.recalc(); P.hp = P.stats.maxHp;
     if (G.Flask) P.flask = G.Flask.max();
-    if (G.Medkit) P.kits = G.Medkit.start();
+    if (G.Medkit) { P.kits = G.Medkit.start(); G.Inv.kitSeat(P); }
     const A = G.abilities; if (A && A.cdOf) for (const s of P.skills || []) if (s && s.def) s.maxCd = A.cdOf(s);
   };
 

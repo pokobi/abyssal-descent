@@ -36,7 +36,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     // (the run's draughts: 3 at every difficulty, whatever was bought)
     const MX = r.max;
     check(r.fl === MX && MX === 3 && r.base === 3 && r.frac === 0.4, `a run starts with the flask full (${r.fl}/${r.max}, ${r.frac})`);
-    check(!Object.keys(r.inv).length && r.spec.join() === 'g,c1', `nothing for healing carried at the start (${JSON.stringify(r.inv)}), pockets ${r.spec.join()}`);
+    check(!Object.keys(r.inv).length && r.spec.join() === 'g,c1,h', `nothing for healing carried at the start (${JSON.stringify(r.inv)}), pockets ${r.spec.join()}`);
     check(!r.items.length && r.troll === '最大HP+15（永続）。' && !r.trollHeal && r.water === 'util' && !r.waterHeal, `the six healing items gone (${r.items.join() || 'none'}); トロールの心臓 / 清めの水 heal nothing`);
     check(JSON.stringify(r.keys[0]) === '["Digit4"]' && JSON.stringify(r.keys[1]) === '["Digit5"]' && !r.keys[2], `keys: 4 the flask, 5 the pocket (${JSON.stringify(r.keys)})`);
 
@@ -106,7 +106,7 @@ const PORT = +process.env.COOP_PORT || 9930;
       GM.applyPlayerSnap(snap);
       return { fl: P.flask, coins: GM.run.coins - c0, plate: P.itemCount('u_plate'), plateBag: IV.count(P.bag, 'item', 'u_plate'), heal: ['h_bandage', 'h_medkit', 'h_elixir', 'h_ambrosia'].map((id) => IV.countAll(P, 'item', id)), spec: Object.keys(P.spec), isel: P.isel };`);
     const back = Math.round(60 * 0.5) * 3 + Math.round(120 * 0.5) + Math.round(380 * 0.5) + Math.round(900 * 0.5);
-    check(r.fl === MX && r.coins === back && r.plate === 2 && r.plateBag === 2 && r.heal.every((n) => n === 0) && r.spec.join() === 'g,c1', `an old save: the flask full (${r.fl}), the healing ones ${r.coins} coins (${back}), 鎧板 x${r.plate} from the second pocket into the bag (${r.plateBag}), pockets ${r.spec.join()}`);
+    check(r.fl === MX && r.coins === back && r.plate === 2 && r.plateBag === 2 && r.heal.every((n) => n === 0) && r.spec.join() === 'g,c1,h', `an old save: the flask full (${r.fl}), the healing ones ${r.coins} coins (${back}), 鎧板 x${r.plate} from the second pocket into the bag (${r.plateBag}), pockets ${r.spec.join()}`);
     // the second pocket's things, the bag full: sold
     r = await J(`const P = G.player, GM = G.game, IV = G.Inv; const snap = JSON.parse(JSON.stringify(GM.playerSnap())); const c0 = GM.run.coins;
       const fill = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) fill.push({ t: 'valuable', id: 'v_bone', n: 1, x, y });

@@ -390,17 +390,27 @@
     if (m.some((r) => r.indexOf('.') >= 0)) c.mask = m.slice();
     return c;
   };
-  // special slots: 4 cells each for grenades (G) and the consumables (key 5); they only accept their own kind (key 4 is the flask's, js/flask.js)
+  // special slots: 4 cells each for grenades (G), the consumables (key 5) and what the flask's key drinks besides it (key 4: the slow draughts,
+  // js/flask.js G.Brew); they only accept their own kind. While kits are carried (a count, G.Medkit) they sit in the last cell of key 4's.
   IV.SPEC = [
     { id: 'g', name: '投擲物', icon: '💣', key: 'grenade' },
     { id: 'c1', name: '消耗品', icon: '🧪', key: 'item1' },
+    { id: 'h', name: '回復', icon: '❤️', key: 'flask' },
   ];
   IV.specOf = function (it) {
     if (!it || it.type !== 'item') return null;
-    const d = G.ITEM_BY_ID[it.id]; if (!d || d.passive || d.kit || d.slot === 'heal') return null;
-    return d.slot === 'g' ? 'g' : 'c';
+    const d = G.ITEM_BY_ID[it.id]; if (!d || d.passive || d.kit) return null;
+    if (d.slot === 'heal') return d.data && d.data.brew ? 'h' : null;
+    return d.slot === 'g' ? 'g' : 'c1';
   };
-  IV.pcs = (P) => (P.spec ? [P.spec.g, P.spec.c1] : []).concat(P.bag ? [P.bag] : []);
+  // a kit come by with a draught in the last cell of key 4's slot: the draught moves over, or to the bag
+  IV.kitSeat = function (P) {
+    const c = P && P.spec && P.spec.h; if (!c || !(P.kits > 0)) return;
+    const it = c.items.find((o) => o.x + 1 >= c.cols); if (!it) return;
+    IV.remove(c, it);
+    const n = IV.put(c, it); if (n > 0) { it.n = n; if (IV.put(P.bag, it) > 0) IV.overflow(P, it); }
+  };
+  IV.pcs = (P) => (P.spec ? [P.spec.g, P.spec.c1, P.spec.h] : []).concat(P.bag ? [P.bag] : []);
   // ---- weapon parts: not in any grid, only a count per rarity (P.parts); they weigh nothing and take no cell ----
   const partR = (id) => (G.Parts ? G.Parts.rOf(id) : null);
   IV.partCount = (P, r) => (P && P.parts && r ? P.parts[r] || 0 : 0);
@@ -432,7 +442,7 @@
     if (it.type === 'part' && P.bag) return IV.addPartItem(P, it) ? 0 : it.n;
     const k = IV.specOf(it);
     if (k && P.spec) {
-      const list = k === 'g' ? [P.spec.g] : [P.spec.c1];
+      const list = [P.spec[k]];
       // top up stacks you already carry, then use a free cell
       for (const c of list) for (const o of c.items) if (it.n > 0 && o.type === it.type && o.id === it.id && o.n < IV.maxStack(o)) { const t = Math.min(IV.maxStack(o) - o.n, it.n); o.n += t; it.n -= t; IV.changed(c); }
       if (it.n <= 0) return 0;
@@ -545,7 +555,8 @@
     const B = IV.bagShape(P.cls);
     P.bag = IV.makeBag(P.cls);
     P.spec = {};
-    for (const S of IV.SPEC) { const c = IV.container(S.id === 'g' ? B.g || 4 : 4, 1, S.name, 'spec'); c.accept = (it) => IV.specOf(it) === (S.id === 'g' ? 'g' : 'c'); P.spec[S.id] = c; }
+    for (const S of IV.SPEC) { const c = IV.container(S.id === 'g' ? B.g || 4 : 4, 1, S.name, 'spec'); c.accept = (it) => IV.specOf(it) === S.id; P.spec[S.id] = c; }
+    Object.defineProperty(P.spec.h, 'mask', { get: () => (P.kits > 0 ? ['XXX.'] : null) });
     P.equip = { head: null, chest: null, legs: null, hands: null, feet: null };
     P.armLock = {};
     P.parts = {};

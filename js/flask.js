@@ -105,7 +105,7 @@
 // none is spent). Its look, its motion (the kit hung from the other fist, its flap undone, the syrette out and into the arm) and its sounds
 // are the medkit's of before the flask (itemanim.js plan 'kit', audio.js); its time is the flask's multiplier on that motion's length.
 // Used with the flask's key: a hold of it (only while one is carried) brings up the wheel of the two, to choose which a tap uses.
-// Passed on by hand: one at a time laid at your feet from the bag's screen (invui.js, the kit's box by the pockets: dragged out,
+// Passed on by hand: one at a time laid at your feet from the bag's screen (invui.js, the kit's cell in key 4's slot: dragged out,
 // or its menu), where anyone takes it up with the interact key (inventory.js IV.pickUp: a thing on the ground of its own type 'kit', which
 // never goes into a bag; co-op shares it as any thing on the ground). No more than K.MAX are carried (the 功績's most): one carrying that many
 // cannot take one up, and it stays where it lies. Not dropped in the hall (the next run starts with the 功績's count anyway).
@@ -150,7 +150,7 @@
   K.take = function () {
     const p = P(); if (!p) return false;
     if (K.count() >= K.MAX) { G.sfx.ui('deny'); G.ui.toastSmall(`${K.icon()} 救急キットはこれ以上持てない（${K.MAX}個まで）`); return false; }
-    p.kits = K.count() + 1;
+    p.kits = K.count() + 1; G.Inv.kitSeat(p);
     G.sfx.ui('select');
     G.ui.toastSmall(`${K.icon()} ${K.NAME}を拾った（${p.kits}/${K.MAX}）`);
     if (G.ui.refreshItems) G.ui.refreshItems();
@@ -191,9 +191,9 @@
     ? { icon: K.icon(), sub: '×' + K.count(), name: K.NAME, desc: K.desc(), empty: false }
     : { icon: F.icon(), sub: F.count() + '/' + F.max(), name: F.NAME, desc: F.desc(), empty: false });
 })();
-// The slow draughts (薬酒 / 蛇酒 / 竜血酒: data_items.js, data.brew). Carried in the bag as any consumable (taken up, dropped, passed on and
+// The slow draughts (薬酒 / 蛇酒 / 竜血酒: data_items.js, data.brew). Carried in key 4's slot (inventory.js IV.SPEC 'h'), then in the bag, as any consumable (taken up, dropped, passed on and
 // sold as one), drunk with the flask's key: a hold of it brings up its wheel, the flask, the kit while one is carried and every kind of
-// these in the bag (the count all of that kind carried); a tap uses the one chosen (P.healSel: 'flask', 'kit' or a draught's id).
+// these carried (the count all of that kind); a tap uses the one chosen (P.healSel: 'flask', 'kit' or a draught's id).
 // Drunk (abilities.js useItemId / applyItem, the drink's motion: taken from the bag at once, given back if put down before it takes
 // effect), it gives back its share of max HP over its time - 回復量 laid on it as on any healing over time (player.js) - and, only while it
 // heals, its extra. One at a time: another drunk while one still heals takes its place (one temp, B.KEY, its time shown by pstatus.js).

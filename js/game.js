@@ -1139,7 +1139,7 @@
     // the flask's draughts left (a save from before the flask: full)
     P.flask = G.Flask ? G.Flask.load(d.flask) : 3;
     // the kits left (js/flask.js G.Medkit; none in a save from before them), and which of the two the key uses
-    P.kits = G.Medkit ? G.Medkit.load(d.kits) : 0; P.healSel = d.healSel === 'kit' && P.kits > 0 ? 'kit' : G.Brew && G.Brew.is(d.healSel) ? d.healSel : 'flask';
+    P.kits = G.Medkit ? G.Medkit.load(d.kits) : 0; G.Inv.kitSeat(P); P.healSel = d.healSel === 'kit' && P.kits > 0 ? 'kit' : G.Brew && G.Brew.is(d.healSel) ? d.healSel : 'flask';
     P.revives = d.revives ?? 3;
     P.recalc();
     P.hp = Math.min(P.stats.maxHp, d.hp || P.stats.maxHp); P.os = d.os || 0; P.tShields = (d.ts || []).map((s) => ({ left: +s.left || 0, t: +s.t || 0 }));

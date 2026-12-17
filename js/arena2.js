@@ -159,7 +159,7 @@
     const beamM = new THREE.MeshBasicMaterial({ color: 0xff5028, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false });
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.6, 30, 12, 1, true), beamM); beam.position.y = 17; beam.renderOrder = 6; beam.raycast = () => {}; beam.visible = false; g0.add(beam);
     w.group.add(g0);
-    const col = w.addCollider(c.x - 0.66, c.y, c.z - 0.66, c.x + 0.66, c.y + 1.2 * S, c.z + 0.66, { surf: 'stone' });
+    const col = w.addCollider(c.x - HALF, c.y, c.z - HALF, c.x + HALF, c.y + 1.2 * S, c.z + HALF, { surf: 'stone' });
     // its fire: a light whose flame the world draws (game.js updateWorldFx: flame tongues, its crackle)
     const fp = V(c.x, c.y + (0.51 + 0.8 * 0.86) * S, c.z);
     w.addLight(c.x, c.y + 3.1, c.z, { flame: 2.7, intensity: 17, range: 19, prio: 1.4, fp });
@@ -252,6 +252,14 @@
     e._a2bT = now + 0.6;
     return best;
   }
+  // where on a beacon a foe at p looks and strikes: a point just off its side toward the foe, never one inside the stone (which stands
+  // taller than that: nothing had a clear sight of it, and no foe struck)
+  const HALF = 0.66, OFF = 0.3;
+  function faceOf(b, p) {
+    const dx = p.x - b.x, dz = p.z - b.z, m = Math.max(Math.abs(dx), Math.abs(dz)), k = m > 1e-3 ? Math.min(1, (HALF + OFF) / m) : 0;
+    b.tgt.eye.set(b.x + (k ? dx * k : HALF + OFF), b.y + 1.3, b.z + dz * k);
+  }
+  A2.faceOf = faceOf;
   function install() {
     E = G.enemies; C = G.combat;
     const Ep = E.Enemy && E.Enemy.prototype; if (!Ep || Ep._a2) return;
@@ -260,7 +268,7 @@
     // (each frame of a foe: whom it goes for, and the ways to that beacon while it does)
     Ep.update = function (dt) {
       if (!st || st.kind !== 'defense' || st.O.done || A2.follow() || !this.alive || this.dying || this.ally || this.custom || this.boss || this.isTarget) { this._a2t = null; return upd.call(this, dt); }
-      const b = aim(this); if (b) this._a2b = b;
+      const b = aim(this); if (b) { this._a2b = b; faceOf(b, this.pos); }
       this._a2t = b ? b.tgt : null;
       const w = G.world;
       if (!b || !b.field || !w || !w.ndist || b.field.length !== w.ndist.length) return upd.call(this, dt);
@@ -278,7 +286,7 @@
         for (let k = 0; k <= 4; k++) {
           const s = step * k / 4, qx = a.x + dir.x * s, qy = a.y + dir.y * s, qz = a.z + dir.z * s;
           if (qy < b.y || qy > b.y + 2.7) continue;
-          if (Math.hypot(qx - b.x, qz - b.z) < 0.8 + (p.radius || 0.1)) {
+          if (Math.hypot(qx - b.x, qz - b.z) < 1.0 + (p.radius || 0.1)) { // (its corners too)
             p.pos.set(qx, qy, qz);
             if (p.explode && detonate) { detonate(p); hurt(b, p.dmg * 0.6); } else { hurt(b, p.dmg); G.fx.sparks(p.pos, null, 6, 0xffa080, 4); }
             return true;

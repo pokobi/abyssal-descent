@@ -1548,7 +1548,7 @@
       const vel = to.clone().sub(from).divideScalar(t); vel.y += 0.5 * grav * t;
       const pr = { kind, pos: from, vel, grav, owner: 'enemy', dmg: this.dmg * (o.dmgMul || 1), radius: kind === 'boulder' ? 0.6 : kind === 'rock' ? 0.26 : 0.25, life: o.life || 6, attacker: this, elem: this.def.elem || (kind === 'web' ? 'web' : kind === 'spore' ? 'poison' : null) };
       if (o.explode) { pr.explode = o.explode; pr.info = { elem: pr.elem }; }
-      if (o.homing) pr.homing = o.homing;
+      if (o.homing && !tgt.beacon) pr.homing = o.homing; // (it bends after you: one loosed at a beacon goes straight at it)
       if (kind === 'rock') { // shatters on whatever it hits
         const crumble = (p) => { G.fx.debris(p, G.world.mats.rock, 7, 0.07, 6); G.fx.dust(p, V(0, 1, 0), 0x8a8070, 5); G.sfx.breakObj(p, 'stone'); };
         pr.onHitPlayer = (q) => crumble(q); pr.onHitWorld = (wh) => crumble(wh.point);

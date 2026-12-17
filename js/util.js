@@ -30,17 +30,28 @@ window.G = window.G || {};
   const NL = String.fromCharCode(10);
   const NUM = /([+\-−＋]?\d+(?:\.\d+)?(?:%|％|秒|m|体|個|本|倍|回|発|枚|エリア)?)/g;
   // stats where a HIGHER value is worse for whoever has it (so a minus is the good direction)
-  const LOWER_BETTER = /(クールタイム|CT|被ダメ|被弾|反動|拡散|ブレ|リロード時間|装填時間|間隔|消費|コスト|価格|費用|待機|チャージ時間|回転開始時間|ディレイ|状態異常の持続|落下ダメージ|自分に付く|重さ|重量|発動までの時間|隙|硬直|詠唱時間|発動時間|溜め時間|準備時間|使用時間|巻く時間)/;
+  const LOWER_BETTER = /(クールタイム|CT|被ダメ|被弾|反動|拡散|ブレ|リロード時間|装填時間|間隔|消費|コスト|価格|費用|待機|チャージ時間|回転開始時間|ディレイ|状態異常の持続|落下ダメージ|自分に付く|重さ|重量|発動までの時間|隙|硬直|詠唱時間|発動時間|溜め時間|準備時間|使用時間|巻く時間|飲む時間|導火線|横の振れ|跳ね上がり|積み重なり)/;
   // words just before the number that turn it round: "CT短縮+8%" is a gain, "被ダメ軽減+10%" too
   const REDUCER = /(短縮|軽減|減少|低減|カット|耐性|削減)$/;
   const SEP = /[・、。,，／\n]/; // (／ splits "ナイフ：攻撃の間隔-15%／斧：重撃の範囲+50%")
-  U.numTone = (before, whole, after) => {
+  // sent = the sentence from its start to the number (a "、" may stand between the foe and what is done to it), foe = the text tells of a foe throughout (the codex)
+  U.numTone = (before, whole, after, sent, foe) => {
+    sent = sent || before;
     // a number in brackets right after another one ("被ダメ+25%（ボスは+15%）") reads like that one: drop the earlier number and the bracket
-    const clause = before.split(SEP).pop().replace(/[+\-−＋]?\d+(?:\.\d+)?\S*?（[^）]*$/, '');
+    // (and one straight after a separator, "クールタイム-3%／-6%／-10%", like the one before it)
+    const bits = before.split(SEP);
+    while (bits.length > 1 && !bits[bits.length - 1].trim()) { bits.pop(); bits[bits.length - 1] = bits[bits.length - 1].replace(/[+\-−＋]?\d+(?:\.\d+)?[%％秒m]?\s*$/, ''); }
+    // ("コイン3枚を消費して威力+120%": what is paid is not what is raised)
+    const clause = bits.pop().replace(/[+\-−＋]?\d+(?:\.\d+)?[^\d（]*（[^）]*$/, '').replace(/^.*を消費して/, '');
     const near = clause.slice(-10);
     // a foe's own stat: "敵の" followed straight by the stat name (not "敵の状態異常ごとに与ダメ+10%", not "敵が3体以下で与ダメ+40%")
     const enemy = /敵(の|全体の)[^、・。]{0,10}$/.test(clause) && !/与ダメ|へのダメージ/.test(clause);
+    // how fast a thing runs down: a cooldown's is a gain, ammunition's is a loss ("クールタイムの減る速さ…+50%")
+    if (/減る速さ/.test(clause)) return /クールタイム|CT/.test(clause) ? 'higher' : 'lower';
     if (/(落ちる|遅くな|下がる|低下|減る)/.test(clause)) return 'bad';
+    // what is done TO a foe ("当たった敵は1秒間移動速度-40%", "敵に…その属性の耐性-30%") is a gain when it goes down
+    if ((/(敵は|鈍足)/.test(sent) && /(移動速度|攻撃速度|動き)\s*$/.test(clause)) || (/敵(は|に)/.test(sent) && /耐性\s*$/.test(clause))) return 'lower';
+    if (foe) return /(被ダメ|受けるダメージ|装甲)/.test(clause) ? 'higher' : 'lower';
     let lower = LOWER_BETTER.test(clause);
     if (REDUCER.test(near.replace(/[\s:：]+$/, ''))) return 'up'; // reducing a bad thing (as a gain) written "+"
     // "受けるダメージ" on a foe (a mark, a weakness) is a gain; on the player it is a loss
@@ -57,17 +68,20 @@ window.G = window.G || {};
     const whole = U.hpText(String(s || '')), lines = [];
     for (const raw of U.esc(whole).split(NL)) {
       const m = /^【(代償|報酬)】(.*)$/.exec(raw), kind = m && m[1], body = m ? m[2] : raw;
-      const parts = body.replace(/。(?=.)/g, '。' + NL).split(NL).flatMap((t) => { const tok = t.split(/([・、])/); const out = [tok[0]]; for (let k = 2; k < tok.length; k += 2) { if (/\d/.test(out[out.length - 1]) && /\d/.test(tok[k])) out.push(tok[k]); else out[out.length - 1] += tok[k - 1] + tok[k]; } return out; });
+      const parts = body.replace(/。(?=.)/g, '。' + NL).split(NL).flatMap((t) => { const tok = t.split(/(・|(?<!秒間)、)/); const out = [tok[0]]; for (let k = 2; k < tok.length; k += 2) { if (/\d/.test(out[out.length - 1]) && /\d/.test(tok[k])) out.push(tok[k]); else out[out.length - 1] += tok[k - 1] + tok[k]; } return out; });
+      let said = '';
       parts.forEach((t, k) => {
+        if (!k || /。$/.test(parts[k - 1])) said = '';
         const h = t.replace(NUM, (all, g, off) => {
           const sign = /^[+＋]/.test(g) ? 1 : /^[\-−]/.test(g) ? -1 : 0;
           let cls = 'cd-n';
           if (sign) {
-            const tone = kind === '代償' ? 'bad' : kind === '報酬' ? 'good' : (() => { const t2 = U.numTone(t.slice(0, off), whole, t.slice(off + g.length)); return t2 === 'bad' ? 'bad' : t2 === 'up' ? (sign > 0 ? 'good' : 'bad') : (sign > 0) === (t2 === 'higher') ? 'good' : 'bad'; })();
+            const tone = kind === '代償' ? 'bad' : kind === '報酬' ? 'good' : (() => { const t2 = U.numTone(t.slice(0, off), whole, t.slice(off + g.length), said + t.slice(0, off), opt && opt.foe); return t2 === 'bad' ? 'bad' : t2 === 'up' ? (sign > 0 ? 'good' : 'bad') : (sign > 0) === (t2 === 'higher') ? 'good' : 'bad'; })();
             cls += tone === 'good' ? ' up' : ' dn';
           }
           return `<b class="${cls}">${g}</b>`;
         });
+        said += t;
         if (opt && opt.inline) lines.push(kind ? `<b class="${kind === '代償' ? 'cost-tag' : 'reward-tag'}">${kind === '代償' ? '⚠ 代償' : '✦ 報酬'}</b>${h}` : h);
         else if (kind === '代償') lines.push(`<span class="cost-line">${k === 0 ? '<b class="cost-tag">⚠ 代償</b>' : ''}${h}</span>`);
         else if (kind === '報酬') lines.push(`<span class="reward-line">${k === 0 ? '<b class="reward-tag">✦ 報酬</b>' : ''}${h}</span>`);

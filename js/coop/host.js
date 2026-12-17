@@ -264,6 +264,10 @@
     // Each player's share of a foe's things (sync.js G.Haul.share) is what one player alone would have over how many foes there are
     // now: the foes as drawn for one over the foes after the extra (the ceiling can hold the extra back - the rest is toughness, which
     // brings no more things). An area without waves: one over the share the extra foes come in by. Sent with the area (lk).
+    // (the elite hunt's great foes are as many alone as together: their health grows by the share more foes would bring, hunt.js)
+    GM.partyHp = () => (K.live ? 1 + Math.max(0, K.foeExtra()) : 1);
+    // (and one that wakes rises on every screen: client.js hw)
+    if (G.Hunt) { const hw0 = G.Hunt.wake; G.Hunt.wake = function (e) { const was = !!(e.lair && e.lair.awake), r = hw0.apply(this, arguments); if (K.live && !was && e._nid) K.send({ t: 'hw', id: e._nid }); return r; }; }
     function scaleFoes() {
       const O = GM.objective, x = K.foeExtra();
       K._lootK = { a: GM.area, k: 1 / (1 + Math.max(0, x)) };
@@ -336,15 +340,15 @@
     const pch = G.Props.chest, scn = GM.spawnChestNear;
     // (kept for this area: one who comes in later builds the area afresh and is told them again, in order, before the chests' state - sync.js catchUp)
     const chestOut = (a) => { const c = { t: 'chn', a, i: G.world.interactables.length - 1, ar: GM.area }; if (!K._chn || K._chn.w !== G.world) K._chn = { w: G.world, l: [] }; K._chn.l.push(c); K.send(c); };
-    GM.spawnChestNear = function (tier) {
-      if (!K.live) return scn.call(GM, tier);
+    GM.spawnChestNear = function (tier, at0) {
+      if (!K.live) return scn.call(GM, tier, at0);
       let at = null, p0 = null;
       // (the reward of an ambush a guest sprang: before that guest)
       const rp = K._amb && K._amb.area === GM.area && !GM.ambushReward ? K.players.get(K._amb.from) : null;
       if (K._amb && !GM.ambushReward) K._amb = null;
-      if (rp && !rp.dead) { p0 = [P.pos.clone(), P.yaw, P.pitch]; P.pos.copy(rp.to); P.yaw = rp.yaw; P.pitch = 0; }
+      if (rp && !rp.dead && !at0) { p0 = [P.pos.clone(), P.yaw, P.pitch]; P.pos.copy(rp.to); P.yaw = rp.yaw; P.pitch = 0; }
       G.Props.chest = function (w, x, z, y, ry, t) { const r = pch.apply(this, arguments); at = [r2(x), r2(z), r2(y), r2(ry), t]; return r; };
-      try { return scn.call(GM, tier); } finally { G.Props.chest = pch; if (p0) { P.pos.copy(p0[0]); P.yaw = p0[1]; P.pitch = p0[2]; } if (at) chestOut(at); }
+      try { return scn.call(GM, tier, at0); } finally { G.Props.chest = pch; if (p0) { P.pos.copy(p0[0]); P.yaw = p0[1]; P.pitch = p0[2]; } if (at) chestOut(at); }
     };
     K.handlers.chq = function (m) {
       const w = G.world; if (!w || m.ar !== GM.area || GM.transitioning) return;
@@ -589,8 +593,8 @@
       owT -= dt; if (owT <= 0) { owT = 0.5; K.flushOwed(); }
     };
     // one foe as a newcomer is told of it
-    // (17: the skill it uses, foeskill.js; 18: a foe of the shrine of trial, shrine.js)
-    const esRow = (e) => [e._nid, e.def.id, e.level, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), e.maxHp, Math.round(e.shield), e.maxShield, e.elite ? 1 : 0, r2(e.model.scale / (e.elite ? 1.15 : 1)), e.def.name, (e.noReward ? 1 : 0) | (e.noLoot ? 2 : 0) | (e.bossSpawn ? 4 : 0) | (e.cursed ? 8 : 0) | (e.champion ? 16 : 0) | (e.marked ? 32 : 0) | (e.graveSpawn ? 64 : 0), e.mut ? e.mutCol || 0xffffff : 0, e.mut ? Object.keys(e.mut).join(',') : '', e.fsk ? e.fsk.id : 0, e.ordeal ? 1 : 0];
+    // (17: the skill it uses, foeskill.js; 18: a foe of the shrine of trial, shrine.js; 19: 覇種 1 / 覇者 2 of the elite hunt, hunt.js)
+    const esRow = (e) => [e._nid, e.def.id, e.level, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), e.maxHp, Math.round(e.shield), e.maxShield, e.elite ? 1 : 0, r2(e.model.scale / (e.elite ? 1.15 : 1)), e.def.name, (e.noReward ? 1 : 0) | (e.noLoot ? 2 : 0) | (e.bossSpawn ? 4 : 0) | (e.cursed ? 8 : 0) | (e.champion ? 16 : 0) | (e.marked ? 32 : 0) | (e.graveSpawn ? 64 : 0), e.mut ? e.mutCol || 0xffffff : 0, e.mut ? Object.keys(e.mut).join(',') : '', e.fsk ? e.fsk.id : 0, e.ordeal ? 1 : 0, e.hunt || 0];
     // ---------------- someone joins a run under way (or comes back after losing the connection, with what they carried when last seen) ----------------
     // (kept under the page's own id (core.js K.pid), not the name: two players may well share a name, the default プレイヤー first of all,
     // and each one's things are their own. A page that said no id is kept under its name)

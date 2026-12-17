@@ -131,6 +131,9 @@ button { font-family: inherit; }
 #compass-strip span.mark { top: 6px; font-size: 14px; }
 #compass-strip span.enemy { top: 18px; width: 6px; height: 6px; border-radius: 50%; background: #e04a3a; }
 #compass-strip span.enemy.elite { background: #ffcc33; }
+/* the elite hunt's 覇種 / 覇者 (hunt.js): a gold crown in a dark edge (the area tag's crown, ui.js AR_CROWN), the 覇者's bigger */
+#compass-strip span.enemy.crown { top: 15px; width: 15px; height: 11px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 30 22'%3E%3Cg fill='%23f4cf6a' stroke='%231a1007' stroke-width='1.7' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M3.6 15.4 2 5.2l6.4 4.6L13 2.4l4.6 7.4L24 5.2l-1.6 10.2z'/%3E%3Ccircle cx='2' cy='4.6' r='1.5'/%3E%3Ccircle cx='13' cy='2.2' r='1.6'/%3E%3Ccircle cx='24' cy='4.6' r='1.5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 2px rgba(0,0,0,0.8)); }
+#compass-strip span.enemy.crown.king { top: 12px; width: 21px; height: 15px; filter: drop-shadow(0 0 3px rgba(255,190,60,0.75)); }
 #compass-center { position: absolute; left: 50%; top: 0; width: 2px; height: 10px; background: var(--gold); transform: translateX(-1px); }
 
 #hud-buffs { position: absolute; left: 22px; top: 170px; display: grid; grid-template-columns: repeat(4, 34px); gap: 4px; max-height: 50vh; overflow: hidden; }
@@ -287,6 +290,14 @@ button { font-family: inherit; }
 .ebar .en .rk { display: none; font-size: 9px; line-height: 12px; padding: 0 4px; margin-right: 4px; border-radius: 2px; background: #ffd34a; color: #2a1a00; text-shadow: none; vertical-align: 1px; }
 .ebar.elite .en .rk { display: inline-block; }
 .ebar.cursed .en { color: #d8a8ff; }
+/* the elite hunt's 覇種 / 覇者 (hunt.js): the name in gold, the bar framed in gold (the 覇者's wider), no 精鋭 tag */
+.ebar.hunt .en { font-size: 13px; color: #ffd870; letter-spacing: 0.04em; text-shadow: 0 0 3px #000, 0 0 6px rgba(255,170,40,0.45); }
+.ebar.hunt .en .rk { display: none; }
+.ebar.hunt .hb { width: 112px; height: 8px; border: 1px solid #d8a640; box-shadow: 0 0 0 1px #000, 0 0 7px rgba(230,170,50,0.6); }
+.ebar.hunt .sb { width: 112px; }
+.ebar.hunt.king .en { font-size: 15px; color: #ffe39a; }
+.ebar.hunt.king .hb { width: 140px; height: 10px; border-width: 2px; box-shadow: 0 0 0 1px #000, 0 0 11px rgba(255,190,60,0.8); }
+.ebar.hunt.king .sb { width: 140px; }
 .ebar .hrow { display: flex; align-items: center; justify-content: center; gap: 3px; }
 .ebar .hrow .hb { margin: 0; }
 .ebar .eb { width: 14px; height: 14px; flex: none; font-size: 8px; line-height: 14px; border-radius: 50%; visibility: hidden; text-shadow: none; }

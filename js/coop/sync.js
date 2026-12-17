@@ -143,6 +143,27 @@
       src.cont = IV.container(+c[0] || 4, +c[1] || 3, typeof c[2] === 'string' ? c[2] : '', 'chest'); src.cont.items = items;
       spill0.call(GM, src);
     };
+    // ---- drops of healing out of a chest (game.js GM.healDrops): set down on every screen alike; the first one to take one has it, the
+    // others are told it is gone
+    const hd0 = GM.healDrops, C0 = G.combat;
+    let orbN = 0;
+    const orbTook = (id) => () => K.send({ t: 'hot', id, a: GM.area });
+    GM.healDrops = function () {
+      const l = hd0.apply(GM, arguments);
+      if (K.live && l.length) K.send({ t: 'ho', a: GM.area, l: l.map((p) => { const id = K.id + ':' + (++orbN), q = p.m.position; p.nid = id; p.took = orbTook(id); return [id, +q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2)]; }) });
+      return l;
+    };
+    K.handlers.ho = function (m, from) {
+      if (K.role === 'host') K.relay(m, from);
+      if (away(m)) return;
+      for (const [id, x, y, z] of m.l || []) { const p = C0.spawnPickup('orb', V(x, y, z), GM.HEAL_DROP_K); if (p) { p.nid = id; p.took = orbTook(id); } }
+    };
+    K.handlers.hot = function (m, from) {
+      if (K.role === 'host') K.relay(m, from);
+      if (away(m)) return;
+      const i = C0.pickups.findIndex((p) => p.nid === m.id); if (i < 0) return;
+      G.scene.remove(C0.pickups[i].m); C0.pickups.splice(i, 1);
+    };
     const release = () => { if (!hold) return; const h = hold; hold = null; if (K.role === 'host') unlock(h.id); else K.send({ t: 'cclose', id: h.id, a: GM.area }); };
 
     const open0 = UIV.open, close0 = UIV.close;

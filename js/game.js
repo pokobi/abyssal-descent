@@ -1261,17 +1261,18 @@
   GM.setupObjective = function (n, variant) {
     const r = GM.arng;
     GM.clearMarkers();
+    // a little tougher than the plain numbers, to make up for gear and buffs
+    const tough = Math.min(1.3, 1.14 + n * 0.006), harsh = Math.min(1.18, 1.06 + n * 0.005);
+    // the elite hunt: no waves, its few great foes wait about the area from the start (hunt.js)
+    if (variant === 'elite') { GM.areaMods.hp *= tough; GM.areaMods.dmg *= harsh; GM.mimicT = -1; G.Hunt.setup(n); return; }
     let pick = n === 1 ? 'exterminate' : r.weighted(['exterminate', 'survive', 'hunt', 'ritual'], () => 1);
-    if (variant === 'elite') pick = 'hunt';
     if (variant === 'cursed' || variant === 'vault') pick = 'exterminate';
     // ---- wave plan: at most 3 waves; the number of foes follows a total-HP budget (see wavePlan) ----
     const waves = GM.wavePlan(n, variant, pick);
     const total = waves.reduce((s, w) => s + w.n, 0);
     const O = GM.objective = { kind: pick, killed: 0, total, spawned: 0, waves, wave: 0, waveT: 1.2, waveAlive: 0 };
-    // a little tougher than the plain numbers, to make up for gear and buffs
-    const tough = Math.min(1.3, 1.14 + n * 0.006);
     GM.areaMods.hp *= tough * (1 + (waves.overflow || 0) * 0.07);
-    GM.areaMods.dmg *= Math.min(1.18, 1.06 + n * 0.005);
+    GM.areaMods.dmg *= harsh;
     GM.spawnT = 0.5;
     // display: a main line (what to do + overall count), a small sub-line (wave / hints) and a segmented gauge.
     // the gauge always shows progress toward CLEARING the area, so it is full exactly when the area clears.
@@ -1290,14 +1291,14 @@
       O.sub = () => `${wavePips()} 時間まで耐えろ・敵は倒さなくてもよい`;
       O.progress = () => Math.min(1, O.t / O.dur);
     } else if (pick === 'hunt') {
-      O.title = variant === 'elite' ? '精鋭狩り' : '狩猟'; O.icon = variant === 'elite' ? '👑' : '🎯';
-      O.targets = waves.reduce((s, w) => s + (w.target || 0), 0); O.marked = 0; O.markKilled = 0; O.champion = variant === 'elite';
-      const mk = () => (O.champion ? '👑覇者' : '★標的');
+      O.title = '狩猟'; O.icon = '🎯';
+      O.targets = waves.reduce((s, w) => s + (w.target || 0), 0); O.marked = 0; O.markKilled = 0;
+      const mk = () => '★標的';
       O.text = () => `${mk()}を倒せ — <b>${O.markKilled}/${O.targets}</b>`;
       O.sub = () => {
         const alive = G.enemies.list.filter((e) => e.alive && e.marked).length;
         const nextT = O.waves.findIndex((wv, i) => i >= O.wave && wv.target);
-        const hint = alive ? `${mk()}が出現中（頭上に${O.champion ? '👑' : '★'}）` : nextT >= 0 ? `${mk()}は WAVE ${nextT + 1} で現れる・まず今の群れを倒せ` : '';
+        const hint = alive ? `${mk()}が出現中（頭上に★）` : nextT >= 0 ? `${mk()}は WAVE ${nextT + 1} で現れる・まず今の群れを倒せ` : '';
         return `${wavePips()} ${hint}${alive || nextT < 0 ? '・他の敵は倒さなくてもよい' : ''}`;
       };
       // one segment per target; a living target fills as its HP drops
@@ -1349,11 +1350,20 @@
   // Weak packs therefore come in bigger numbers, heavy hitters in small ones, and the area never gets more HP to chew through than planned.
   GM.FOE_MAX = 18; // hard ceiling per area (performance)
   GM.foeWeight = (def) => def.hp / 100;
-  GM.wavePlan = function (n, variant, pick) {
-    const r = GM.arng, cap = GM.enemyCap(n), pool = enemyPool(n);
+  // the budget of an area of depth n, in average foes' weights (GM.foeWeight): what the waves are drawn against, and what the elite
+  // hunt's great foes share between them (hunt.js)
+  GM.foeBudget = function (n, pool) {
+    pool = pool || enemyPool(n);
+    const cap = GM.enemyCap(n);
     const avgW = pool.reduce((s, p) => s + GM.foeWeight(p[0]) * p[1], 0) / Math.max(1e-6, pool.reduce((s, p) => s + p[1], 0));
     const mulE = 1 + (P.stats.extraEnemies || 0); // curses / blessings that change how many foes come
-    let budget = cap * avgW * 1.8 * Math.max(0.4, mulE);
+    return { budget: cap * avgW * 1.8 * Math.max(0.4, mulE), cap, avgW, mulE };
+  };
+  // (what one player more adds to an area's foes, as a share of them: 0 alone - a shared game sets it, coop/host.js)
+  GM.partyHp = () => 1;
+  GM.wavePlan = function (n, variant, pick) {
+    const r = GM.arng, pool = enemyPool(n), B = GM.foeBudget(n, pool), cap = B.cap, avgW = B.avgW, mulE = B.mulE;
+    let budget = B.budget;
     const minN = Math.max(2, Math.round(cap * Math.max(0.5, Math.min(1, mulE))));
     const defs = []; let used = 0;
     while (defs.length < GM.FOE_MAX) {
@@ -1398,10 +1408,10 @@
     let tg = wv.target || 0;
     for (let i = 0; i < wv.n; i++) {
       const isT = tg > 0;
-      const e = GM.spawnEnemy({ wave: true, elite: isT, mark: isT, champion: isT && O.champion, def: wv.defs && wv.defs[i] });
+      const e = GM.spawnEnemy({ wave: true, elite: isT, mark: isT, def: wv.defs && wv.defs[i] });
       if (!e) continue;
       e.waveFoe = true; e.waveNo = O.wave; O.spawned++; O.waveSize++;
-      if (isT) { tg--; O.marked++; GM.targetCue(O.champion, e.def.name); }
+      if (isT) { tg--; O.marked++; GM.targetCue(false, e.def.name); }
     }
     if (O.wave > 1) G.buffs.emit('onWave', { wave: O.wave });
     GM.waveCue(O.kind, O.wave, O.waves.length);
@@ -1449,18 +1459,17 @@
     if (!c) return null;
     const pos = V(c.x, c.y + (def.flyer ? (opts.at ? 1.4 : 3) : 0), c.z);
     const mods = GM.areaMods || { hp: 1, dmg: 1 };
-    const elite = opts.elite || r.chance(Math.min(0.24, Math.max(0, n - 2) * 0.016) + (GM.stage === 'cursed' ? 0.3 : 0) + (P.has('pact_elite') ? 0.15 : 0));
-    const lvl = G.Run.enemyLv(n) + r.int(0, 1) + (elite ? 2 : 0) + (opts.champion ? 2 : 0);
+    // (opts.lv / hpMul / scale / dmgMul: a foe made to measure - the elite hunt's, hunt.js - not rolled as an elite)
+    const elite = !opts.lv && (opts.elite || r.chance(Math.min(0.24, Math.max(0, n - 2) * 0.016) + (GM.stage === 'cursed' ? 0.3 : 0) + (P.has('pact_elite') ? 0.15 : 0)));
+    const lvl = opts.lv || G.Run.enemyLv(n) + r.int(0, 1) + (elite ? 2 : 0);
     const cyc = G.bosses.cycleOf(n);
-    const e = G.enemies.spawn(def, lvl, pos, { elite, hpMul: mods.hp * (opts.champion ? 2.2 : 1), scale: (opts.champion ? 1.3 : 1) * (1 + 0.08 * Math.min(3, cyc)) });
+    const e = G.enemies.spawn(def, lvl, pos, { elite, hpMul: opts.hpMul || mods.hp, scale: (opts.scale || 1) * (1 + 0.08 * Math.min(3, cyc)) });
     if (cyc > 0) GM.applyCycleVariant(e, cyc);
-    e.dmg *= mods.dmg * (opts.champion ? 1.2 : 1);
+    e.dmg *= mods.dmg * (opts.dmgMul || 1);
     // curse-empowered foes (cursed arena / curses that strengthen enemies) wear a violet aura
     if (mods.cursed || P.stats.enemyDmg > 0 || P.stats.enemyHp > 0) { e.cursed = true; e.makeCurseRing(0x9a30ff); }
     if (mods.cursed && GM.stage === 'cursed') e.speed *= 1.12; // the arena's curse also quickens them
-    if (opts.champion) { e.champion = true; e.makeCurseRing(0xff3018); }
-    if (opts.champion) { e.eliteMod2 = U.pick([{ id: 'rage', icon: '😡' }, { id: 'fast', icon: '💨' }]); if (e.eliteMod2.id === 'fast') e.speed *= 1.25; e.def = Object.assign({}, e.def, { name: '覇者・' + e.def.name }); }
-    if (opts.mark) { e.marked = true; e.markTarget && e.markTarget(!!opts.champion); }
+    if (opts.mark) { e.marked = true; e.markTarget && e.markTarget(false); }
     if (opts.grave) { e.graveSpawn = true; e.ignoreCount = true; } // raised by a spawn grave: outside the cap, the waves and the kill target
     G.Depth.onSpawn(e, opts);
     // shock resistance vs. the pile driver: appears from area 16, with levels I–III deeper down
@@ -1506,6 +1515,7 @@
     if (O.kind === 'exterminate' && e.waveFoe) O.killed++;
     if (e.waveNo && e.waveNo === O.wave) O.waveKilled = (O.waveKilled || 0) + 1;
     if (O.kind === 'hunt' && e.marked) O.markKilled++;
+    if (O.kind === 'elite' && e.hunt) G.Hunt.felled(e);
   };
   // after a clear, anything hostile that is still (or again) standing fades away
   // ---- fights that drag on (hard / extra): hit-and-run chipping is not a way to win ----
@@ -1585,7 +1595,7 @@
     if (key !== airJumpKey) { airJumpKey = key; airJumpEl.innerHTML = `<kbd>${U.esc(key)}</kbd>で二段ジャンプ`; }
     airJumpEl.classList.toggle('on', on);
   }
-  const WAVE_STAGES = new Set(['combat', 'elite', 'cursed', 'vault']); // (the stages whose foes come in waves: updateObjective)
+  const WAVE_STAGES = new Set(['combat', 'elite', 'cursed', 'vault']); // (the stages with foes to beat: updateObjective - all in waves but the elite hunt's)
   function updateObjective(dt) {
     sweepCleared();
     const O = GM.objective;
@@ -1622,6 +1632,8 @@
       if (O.t >= O.dur) clearArea();
     } else if (O.kind === 'hunt') {
       if (O.markKilled >= O.targets && !moreWaves) clearArea();
+    } else if (O.kind === 'elite') {
+      if (O.placed > 0 && O.down >= O.placed) clearArea();
     } else if (O.kind === 'ritual') {
       const DUR = 8;
       let inAltar = null;
@@ -1825,13 +1837,14 @@
     if (!lastOne) G.ui.toast('🏆 守護者の秘宝箱が現れた！', 'good');
     clearArea({ boss: true });
   };
-  GM.spawnChestNear = function (tier) {
-    const w = G.world;
-    const f = P.forward(); f.y = 0; f.normalize();
-    for (let d = 2.5; d < 6; d += 0.5) {
-      const pt = P.pos.clone().addScaledVector(f, d);
+  // (at: { pos, yaw } - set down there, a little before it, instead of before you)
+  GM.spawnChestNear = function (tier, at) {
+    const w = G.world, o = at ? at.pos : P.pos, yaw = at ? at.yaw : P.yaw;
+    const f = at ? V(Math.sin(yaw), 0, Math.cos(yaw)) : P.forward(); f.y = 0; f.normalize();
+    for (let d = at ? 0 : 2.5; d < 6; d += 0.5) {
+      const pt = o.clone().addScaledVector(f, d);
       const g = w.groundAt(V(pt.x, pt.y + 0.5, pt.z), 0.4, 2);
-      if (g > -Infinity && w.boxFree(pt.x - 0.7, g + 0.05, pt.z - 0.7, pt.x + 0.7, g + 1, pt.z + 0.7)) { G.Props.chest(w, pt.x, pt.z, g, P.yaw, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true; }
+      if (g > -Infinity && w.boxFree(pt.x - 0.7, g + 0.05, pt.z - 0.7, pt.x + 0.7, g + 1, pt.z + 0.7)) { G.Props.chest(w, pt.x, pt.z, g, yaw, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true; }
     }
     G.combat.coins(Math.round(G.Run.income(150 + GM.area * 20)), null, '宝'); return false;
   };
@@ -2806,6 +2819,7 @@
       G.fx.flash(it.pos, tier >= 3 ? 0xff78e8 : 0xffd070, 40, 0.4, 8);
       G.sfx.coins(8);
       G.buffs.emit('onChest', {});
+      GM.healDrops(tier, it.pos.clone().add(V(0, 0.7, 0)));
     }, 120);
     // what a chest holds is fixed by the run seed, the area and the chest's place: restarting the area (a soul lantern) opens the same contents
     { const rng = new G.RNG((GM.seed ^ U.hashStr('chest' + GM.area + ':' + Math.round(it.pos.x) + ',' + Math.round(it.pos.z))) >>> 0), keep = Math.random;
@@ -2815,6 +2829,16 @@
     G.ui.showInteract(null);
     GM.spillChest(it);
   }
+  // Drops of healing out of an opened chest: by its tier, the chance of any and how many (each GM.HEAL_DROP_K of your max HP, combat.js
+  // 'orb'). One with your health full is left lying.
+  GM.HEAL_DROP = [[0.25, 1], [0.35, 1], [0.5, 1], [1, 2]];
+  GM.HEAL_DROP_K = 0.06;
+  GM.healDropCount = (tier, rnd) => { const d = GM.HEAL_DROP[tier] || GM.HEAL_DROP[0]; return (rnd || Math.random)() < d[0] ? d[1] : 0; };
+  GM.healDrops = function (tier, pos) {
+    const out = [];
+    for (let i = GM.healDropCount(tier); i > 0; i--) { const p = G.combat.spawnPickup('orb', pos.clone().add(V(U.rand(-0.3, 0.3), 0, U.rand(-0.3, 0.3))), GM.HEAL_DROP_K); if (p) out.push(p); }
+    return out;
+  };
   // What is in a chest springs out of it, scattering, and flies to the one who opened it, as what the fallen carry does (haul.js: in
   // the bag when it reaches you). What does not fit goes to the box by the gates as the fallen's things do; no screen opens.
   // A shared game: coop/sync.js (the host says who gets it: the one who opened it, all of it).

@@ -30,7 +30,8 @@ const PORT = +process.env.COOP_PORT || 9987;
         await p.until("G.enemies.list.some((e) => e.alive && !e.custom)", 20000).catch(() => {});
         const alive = await p.eval("G.enemies.list.filter((e) => e.alive && !e.custom).length");
         seen.push(`${n}${kind[0]}:${plan.total}/${plan.cap.toFixed(1)}`);
-        check(plan.total >= 2 && plan.waves.reduce((s, v) => s + v, 0) === plan.total && alive >= 1, `${id} area ${n} ${kind}: ${plan.total} foes planned (cap ${plan.cap.toFixed(2)}), ${alive} on the field`);
+        // (the elite hunt: no waves, its great foes all there from the start - hunt.js)
+        check(plan.total >= 2 && (kind === 'elite' ? !plan.waves.length && alive === plan.total : plan.waves.reduce((s, v) => s + v, 0) === plan.total) && alive >= 1, `${id} area ${n} ${kind}: ${plan.total} foes planned (cap ${plan.cap.toFixed(2)}), ${alive} on the field`);
       }
       console.log('     ' + id + ' plans: ' + seen.join('  '));
       // the fights against the clock (arena2.js): 防衛 - three beacons, foes come after the glow; 狂宴 - its goal, foes come round you

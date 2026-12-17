@@ -242,6 +242,7 @@
   EP.tryAttack = function (tgt, toT, distH) {
     const f = this.fsk;
     if (f && !this._rep && f.cd <= 0 && this.state !== 'spawn' && this.atkCd <= 0.6 && !this.ally && tgt && !tgt.decoy) {
+      if (f.ids) f.id = f.ids[f.cast % f.ids.length]; // (more than one: taken by turns - the elite hunt's, hunt.js)
       const S = SK[f.id], A = S && can(this, S, tgt, toT, distH);
       if (A) {
         this.attackState = Object.assign({ kind: 'fsk', t: 0, wind: S.wind, S, id: f.id }, A);
@@ -571,7 +572,7 @@
     if (had && (!e.alive || e.dying)) {
       e._fsDone = true; dropSign(e); FS.foes.delete(e); if (e._fsA) stopped(e);
       // (not when the area's clear swept it away unbeaten)
-      if (!e.noReward && !(info && info.src === 'clear') && G.SkillStone) {
+      if (!e.noReward && !e.fsk.noStone && !(info && info.src === 'clear') && G.SkillStone) {
         // (before it, where it faced: a body falls on to its side, so the stone lies clear of it and the body's own search does not
         // cover it)
         const fr = (e.radius || 0.6) + 0.9, at = e.pos.clone().add(V(Math.sin(e.yaw || 0) * fr, 0, Math.cos(e.yaw || 0) * fr)), id = e.fsk.id, w0 = G.world, GM = G.game;

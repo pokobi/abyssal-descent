@@ -807,7 +807,7 @@
     if (w && G.Shrine && G.Shrine.compass) for (const [x, z, ic] of G.Shrine.compass()) cmpPut(U.wrapAngle(Math.atan2(x - P.pos.x, -(z - P.pos.z)) - yawH), 'mark', ic, '12px');
     if (w && G.Arena2) for (const [x, z, ic] of G.Arena2.compass()) cmpPut(U.wrapAngle(Math.atan2(x - P.pos.x, -(z - P.pos.z)) - yawH), 'mark', ic, '13px'); // (a defense's beacons)
     let n = 0;
-    for (const e of G.enemies.list) { if (!e.alive || e.noBar || e.boss && !e.showBar || n > 40) continue; n++; cmpPut(U.wrapAngle(Math.atan2(e.pos.x - P.pos.x, -(e.pos.z - P.pos.z)) - yawH), e.elite ? 'enemy elite' : 'enemy', '', ''); }
+    for (const e of G.enemies.list) { if (!e.alive || e.noBar || e.boss && !e.showBar || n > 40) continue; n++; cmpPut(U.wrapAngle(Math.atan2(e.pos.x - P.pos.x, -(e.pos.z - P.pos.z)) - yawH), e.hunt ? (e.hunt === 2 ? 'enemy crown king' : 'enemy crown') : e.elite ? 'enemy elite' : 'enemy', '', ''); }
     // (the spans past those used this pass leave the strip; they are kept for the next)
     for (let i = cmpN; i < cmpPool.length; i++) if (cmpPool[i].parentNode) cmpPool[i].remove();
   };

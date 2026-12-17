@@ -291,12 +291,15 @@
         // (the skill it uses: its mark over it, its name on the bar, the stone it drops; a foe of the shrine of trial: not the area's)
         if (a[17] && G.FoeSkill) G.FoeSkill.mark(e, a[17]);
         if (a[18]) { e.ordeal = true; e.ignoreCount = true; }
+        if (a[19] && G.Hunt) G.Hunt.dress(e, a[19]); // (its look: the elite hunt's great foe, hunt.js)
         e._n = { pos: V(x, y, z), yaw, atk: 0, wind: 0, mv: 0, fl: 0 };
         e.update = repUpdate;
         e.model.inner.position.y = 0; e.model.group.scale.setScalar(1);
         reps.set(id, e);
       }
     };
+    // a great foe of the elite hunt wakes on the host: it rises here too (hunt.js H.rise)
+    K.handlers.hw = function (m) { const e = reps.get(m.id); if (e && e.alive && G.Hunt) G.Hunt.rise(e); };
     K.handlers.s = function (m) {
       const now = performance.now();
       for (const a of m.e) {

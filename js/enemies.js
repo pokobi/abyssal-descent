@@ -2415,8 +2415,9 @@
       const kg = !!e.graveSpawn;
       // the foe nearest the crosshair (within ~70px) shows its traits by name
       { const dx = scr.x - innerWidth / 2, dy = scr.y - innerHeight / 2, d2 = dx * dx + dy * dy; if (d2 < aimD2 && seen !== false) { aimD2 = d2; aimBar = b; } }
-      if (b.kl !== e.level || b.kn !== e.def.name || b.ke !== ke || b.kc !== kc || b.kmi !== (e.mutIcons || e.mutView) || b.kp !== e.pileRes || b.km !== km || b.kg !== kg || b.key === null) {
-        b.kl = e.level; b.kn = e.def.name; b.ke = ke; b.kc = kc; b.kmi = e.mutIcons || e.mutView; b.kp = e.pileRes; b.km = km; b.kg = kg; b.key = 1;
+      if (b.kl !== e.level || b.kn !== e.def.name || b.ke !== ke || b.kc !== kc || b.kmi !== (e.mutIcons || e.mutView) || b.kp !== e.pileRes || b.km !== km || b.kg !== kg || b.kh !== (e.hunt || 0) || b.key === null) {
+        b.kl = e.level; b.kn = e.def.name; b.ke = ke; b.kc = kc; b.kmi = e.mutIcons || e.mutView; b.kp = e.pileRes; b.km = km; b.kg = kg; b.kh = e.hunt || 0; b.key = 1;
+        b.el.classList.toggle('hunt', !!e.hunt); b.el.classList.toggle('king', e.hunt === 2); // (the elite hunt's 覇種 / 覇者: framed in gold, hunt.js)
         b.el.classList.toggle('grave', kg); b.el.classList.toggle('cursed', kc && !kg);
         b.lv.textContent = e.boss ? '' : 'Lv.' + e.level;
         b.nm.textContent = e.def.name;

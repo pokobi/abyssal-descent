@@ -143,7 +143,7 @@
     G.ui.coinPop(a, reason);
     G.sfx.coins(Math.min(5, Math.ceil(a / 20)));
   };
-  let coinGeo = null, coinMat = null, lootBase = null, coreMat = null;
+  let coinGeo = null, coinMat = null, lootBase = null, coreMat = null, orbMat = null;
   const lootMats = new Map(); // (a thing coming in, by its rarity's colour: one see-through material in another colour each - the same shader)
   const LOOT_BANDS = [[1.07, 0.22, 1.07], [0.22, 1.07, 1.07]]; // (the two straps round the little parcel)
   // kind 'coin', or 'loot': a thing the fallen carried coming in (haul.js) - a little strapped parcel of its rarity's colour
@@ -201,7 +201,11 @@
       m = lootShape(o && o.shape, lm);
       if (!m) { m = new THREE.Mesh(G.Props.PG.cbox, lm); m.scale.setScalar(0.2); for (const b of LOOT_BANDS) { const c = new THREE.Mesh(G.Props.PG.cbox, coreMat); c.scale.set(b[0], b[1], b[2]); m.add(c); } }
       m.rotation.set(Math.random() * 6.28, 0, Math.random() * 6.28);
-    } else return null; // (a coin or a parcel: nothing else is picked up)
+    } else if (kind === 'orb') {
+      // a drop of healing (game.js GM.healDrops): a bead of red glass, a light at its heart (the parcels' two materials: no shader of its own)
+      if (!orbMat) { orbMat = lootBase.clone(); orbMat.color.setHex(0xc0281c); orbMat.opacity = 0.78; }
+      m = new THREE.Mesh(G.Props.PG.sph, orbMat); m.scale.setScalar(0.15); const c = new THREE.Mesh(G.Props.PG.sph, coreMat); c.scale.setScalar(0.42); m.add(c);
+    } else return null; // (a coin, a parcel or a drop of healing: nothing else is picked up)
     m.position.copy(pos);
     G.scene.add(m);
     const a = Math.random() * 6.28;
@@ -215,6 +219,7 @@
     for (let i = C.pickups.length - 1; i >= 0; i--) {
       const p = C.pickups[i];
       p.t += dt;
+      if (p.kind === 'orb') { if (orbTick(p, dt, eye)) C.pickups.splice(i, 1); continue; }
       const at = p.to ? p.to() || eye : eye; // (a thing coming in to a box by the gates, or to a friend)
       const d = p.m.position.distanceTo(at);
       const range = P.stats.pickupRange;
@@ -243,6 +248,30 @@
     }
   }
 
+  // A drop of healing: it falls and lies, bobbing, until someone short of health comes near; then it flies to them and heals p.value of
+  // their max HP (by C.heal: what raises or lowers healing counts). With your health full it lies where it is. Taken: p.took() (a shared
+  // game tells the others it is gone, coop/sync.js). True: gone.
+  function orbTick(p, dt, eye) {
+    const pm = p.m.position, d = pm.distanceTo(eye), want = !P.dead && P.hp < P.stats.maxHp - 0.5;
+    if (want && p.t > 0.5 && d < Math.max(3, P.stats.pickupRange)) {
+      const dir = eye.clone().sub(pm).normalize();
+      p.hs = Math.min(18, (p.hs || 3) + dt * 14);
+      pm.addScaledVector(dir, p.hs * dt);
+      if (d < 0.7) {
+        C.heal(P.stats.maxHp * p.value); G.sfx.healDrop && G.sfx.healDrop();
+        if (p.took) p.took();
+        G.scene.remove(p.m); return true;
+      }
+    } else {
+      p.hs = 0;
+      if (!p.rest) {
+        p.v.y -= 20 * dt; pm.addScaledVector(p.v, dt);
+        if (pm.y < p.floor + 0.25) { pm.y = p.floor + 0.25; p.v.y = Math.abs(p.v.y) * 0.4; p.v.x *= 0.6; p.v.z *= 0.6; if (p.v.y < 0.6) p.rest = true; }
+      } else pm.y = p.floor + 0.3 + Math.sin(p.t * 2.4) * 0.05;
+    }
+    p.m.rotation.y += dt * 2;
+    return false;
+  }
   // ---------------- enemy defence (防御ダウン / 防御無視) ----------------
   // Every foe holds a defence that keeps half of a blow out (its toughness so far already counts it in). What strips it lets more
   // through: a hit is x 2 / (2 - down - ignore), the two together at most 100% (x2). Nothing stripped: x1, the numbers as before.
@@ -422,7 +451,7 @@
       e.hp -= dmg;
       e.lastHitT = G.game.time;
       if (src !== 'dot') e.hitByT = G.game.time; // (struck or shot, not a burn's tick: arena2.js, a foe of a defense turns on whoever did it)
-      e.flinch = Math.min(1, e.flinch + (src === 'dot' ? 0.05 : 0.35));
+      e.flinch = Math.min(1, e.flinch + (src === 'dot' ? 0.05 : e.hunt && !crit && src !== 'explosion' ? 0 : 0.35)); // (the elite hunt's great foes: only a crit or a blast, hunt.js)
       if (!info.silent) {
         // colour = the element of the hit (white: none), a gold glow, bigger and leaning = a headshot, '!!' after the number = a crit, a reaction's damage in its own colour
         const ncls = src === 'dot' ? (info.elem === 'poison' ? 'poison' : info.elem === 'shock' ? 'dot dshock' : 'dot') : src === 'react' ? 'rxn rx-' + (info.rx || 'blast') : (info.head ? 'head ' : '') + (er && er.el ? 'el-' + er.el : '') + (er && er.rx ? ' rxn' : '');
@@ -1630,5 +1659,5 @@
     for (const w of C.walls) w.remove();
     C.walls.length = 0;
   };
-  C.collectAllPickups = function () { for (const p of C.pickups) { p.homing = true; p.t = Math.max(p.t, 2); } };
+  C.collectAllPickups = function () { for (const p of C.pickups) { if (p.kind === 'orb') continue; p.homing = true; p.t = Math.max(p.t, 2); } }; // (a drop of healing waits for one who needs it)
 })();

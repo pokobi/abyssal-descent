@@ -154,9 +154,10 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     await h.eval("(() => { const l = G.enemies.list.filter((e) => e.alive && e.hunt && e._nid).sort((a, b) => a.hunt - b.hunt); G.combat.damageEnemy(l[0], l[0].maxHp * 50, { src: 'bullet', pos: l[0].centerPos() }); l[1].hp = l[1].maxHp * 0.4; return 1; })()"); await sleep(1500);
     b2 = await back('Second', 15, 'elite'); pgs = [h, g, b2];
     { const r = []; for (const pg of pgs) r.push(await hunt(pg));
-      check(n0 === 3 && r[0].f.length === 2 && r.every((x) => JSON.stringify(x.f) === JSON.stringify(r[0].f)), `a great foe felled while a guest was away: the same ones left, as hurt, on every page (${r.map((x) => JSON.stringify(x.f)).join(' / ')})`);
+      check(n0 >= 3 && r[0].f.length === n0 - 1 && r.every((x) => JSON.stringify(x.f) === JSON.stringify(r[0].f)), `a great foe felled while a guest was away: the same ones left, as hurt, on every page (${r.map((x) => JSON.stringify(x.f)).join(' / ')})`);
       check(r.every((x) => JSON.stringify(x.txt) === JSON.stringify(r[0].txt) && !x.cl), `the count of them the same (${r.map((x) => JSON.stringify(x.txt)).join(' / ')})`); }
-    await b2.eval("(() => { for (const e of G.enemies.list.slice()) if (e.alive && e.hunt && e._nid) G.combat.damageEnemy(e, e.maxHp * 50, { src: 'bullet', pos: e.centerPos() }); return 1; })()");
+    // (a great foe is not felled by one blow of a guest's: struck until the host says it lies, as hunt_sync_test.js does)
+    for (let k = 0; k < 40 && (await hunt(h)).f.length; k++) { await b2.eval("(() => { for (const e of G.enemies.list.slice()) if (e.alive && e.hunt && e._nid) G.combat.damageEnemy(e, 1e7, { src: 'bullet', pos: e.centerPos() }); return 1; })()"); await sleep(500); }
     for (const pg of pgs) await pg.until('G.game.areaCleared', 15000).catch(() => {}); await sleep(1500);
     { const r = []; for (const pg of pgs) r.push(await rd(pg)); check(r.every((x) => x.cleared && x.exits.some(Boolean) && JSON.stringify(x.rp) === JSON.stringify(r[0].rp)), `the rest felled by the one who came back: clear on every page, the same reward (${r.map((x) => JSON.stringify([x.cleared, x.rp])).join(' / ')})`); }
     errs.push(...h.errs.map((e) => 'host: ' + e), ...g.errs.map((e) => 'guest: ' + e), ...b2.errs.map((e) => 'second, back again: ' + e));

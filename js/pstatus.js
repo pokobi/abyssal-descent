@@ -508,9 +508,10 @@
     }
     if (frozen) tintViewmodel('frozen', t, dt, FROZEN); else tintViewmodel(invOn ? lookId : top || lookId, t, dt, invOn || !top ? look : null);
     const AV = G.avatar;
-    // (body: how much of it the figure itself takes - a look that is steel or iron, not a light, keeps it to a faint sheen)
+    // (body: how much of it the figure itself takes - a look that is steel or iron, not a light, keeps it to a faint sheen. The rest take
+    // a sixth: a warmth or a chill over the figure, its shape and its gear still seen - whole, it was one flat pale shape behind a guard)
     if (AV && AV.root && AV.ice) AV.ice(AV.root, frozen); // (your own body in third person: shut in ice as a team-mate's is)
-    if (AV && AV.mats) for (const m of AV.mats) { if (!m.emissive) continue; if (vis) { const k = (invOn ? 0.6 + Math.sin(t * 10) * 0.2 : top ? 0.35 : 0.45 + guardT * 0.4) * (vis.body != null ? vis.body : 1); m.emissive.setRGB(vis.rgb[0] * k, vis.rgb[1] * k, vis.rgb[2] * k); } else m.emissive.setRGB(0, 0, 0); }
+    if (AV && AV.mats) for (const m of AV.mats) { if (!m.emissive) continue; if (vis) { const k = (invOn ? 0.6 + Math.sin(t * 10) * 0.2 : top ? 0.35 : 0.45 + guardT * 0.4) * (vis.body != null ? vis.body : 0.16); m.emissive.setRGB(vis.rgb[0] * k, vis.rgb[1] * k, vis.rgb[2] * k); } else m.emissive.setRGB(0, 0, 0); }
     // motes rising from the hands / body while a buff look is active
     if (look && !P.dead && Math.random() < dt * (invOn ? 40 : look.ult || look.shield ? 18 : 9)) {
       const tp2 = AV && AV.tpK > 0.4;

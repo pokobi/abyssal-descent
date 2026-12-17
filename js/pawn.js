@@ -360,11 +360,12 @@
   }
 
   // ---------------- trade-in: a weapon that gets replaced is sold automatically ----------------
-  // same rate as the pawn counter (starter pistol / fists are worth nothing); 鉄屑回収 adds +30% of the price on top
+  // same rate as the pawn counter (starter pistol / fists are worth nothing); 鉄屑回収 adds +30% of the price on top - of what is
+  // worth something: the class's own kit stays at nothing, as the trade-in's card says
   PW.tradeValue = function (w, melee) {
     if (!w || (melee && w.id === (G.BARE_MELEE || 'fists'))) return 0;
     const base = melee ? PW.meleeValue(w) : PW.weaponValue(w);
-    return base + (w.def.price && P().has('e_salvage') ? Math.round((w.def.price || 0) * 0.3 / 5) * 5 : 0);
+    return base + (base > 0 && w.def.price && P().has('e_salvage') ? Math.round((w.def.price || 0) * 0.3 / 5) * 5 : 0);
   };
   PW.tradeIn = function (w, melee) {
     const v = PW.tradeValue(w, melee);

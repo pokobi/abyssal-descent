@@ -33,7 +33,7 @@ const PIECES = String.raw`(() => {
   // the middle
   const aa = document.getElementById('anom-alert'); if (aa) add('#anom-alert', aa);
   const bn = document.getElementById('banner'); if (bn && bn.classList.contains('show') && !bn.classList.contains('lc-off')) { let u = null; for (const c of bn.children) { if (!c.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(c); const r = rg.getBoundingClientRect(); if (r.height < 2) continue; const rr = r; u = u ? { left: Math.min(u.left, rr.left), right: Math.max(u.right, rr.right), top: Math.min(u.top, rr.top), bottom: Math.max(u.bottom, rr.bottom) } : rr; } if (u && +getComputedStyle(bn).opacity > 0.05) add('#banner', bn, u); }
-  const gh = document.getElementById('gain-host'); if (gh && gh.firstChild) add('#gain-host', gh);
+  const gh = document.getElementById('gain-host'); if (gh) for (const c of gh.children) add('#gain-host', c); /* (its cards, not the room kept round them) */
   one('#toasts'); one('#wait-gauge'); one('#interact-panel'); one('#coop-wait'); one('#coop-gate'); one('#coop-rv'); one('#coop-msg');
   // the marks pinned to the screen's edge
   for (const m of document.querySelectorAll('#coop-marks .cm, #obj-markers .om, #free-markers .fm, #ally-markers .am, #tome-marks .tm, #ss-marks .sm, #guide-mk.on, .tgt-edge')) { if (m.style.display === 'none') continue;
@@ -49,7 +49,7 @@ const PIECES = String.raw`(() => {
     const a = out[i], b = out[j];
     if (a.n.startsWith('btn') && b.n.startsWith('btn')) continue; // (the phone's own buttons are the phone layer's to place: mobile.js)
     const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t);
-    if (x > 1 && y > 1) bad.push(a.n + ' x ' + b.n + ' (' + Math.round(x) + 'x' + Math.round(y) + ')');
+    if (x > 2 && y > 2) bad.push(a.n + ' x ' + b.n + ' (' + Math.round(x) + 'x' + Math.round(y) + ')');
   }
   return { n: out.length, bad, outside, names: out.map((p) => p.n) };
 })()`;

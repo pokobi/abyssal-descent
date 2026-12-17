@@ -135,7 +135,7 @@
     double: { icon: '👯', name: '二重射撃', txt: (t) => `${pc(t.p)}で弾が2発発射される` },
     killReload: { icon: '♻️', name: '即装填', txt: () => '撃破すると即座に全弾装填' },
     explosiveRounds: { icon: '💥', name: '炸裂弾', txt: (t) => `着弾点で爆発する（半径${t.r}m・弾のダメージの${pc(t.k)}）` },
-    headhunter: { icon: '🎯', name: '首狩り', txt: () => 'ヘッドショットで弾薬2発回復' },
+    headhunter: { icon: '🎯', name: '首狩り', txt: () => 'ヘッドショット3回ごとに弾薬2発回復' },
     chainHit: { icon: '⛓️', name: '連鎖雷', txt: (t) => `命中時に${t.p >= 1 ? '必ず' : pc(t.p) + 'で'}雷撃が近くの敵${t.n}体へ連鎖（弾のダメージの${pc(t.k)}）` },
     knockback: { icon: '💨', name: '衝撃', txt: () => '敵を大きくノックバックする' },
     rampUp: { icon: '📈', name: '加熱', txt: (t) => `連射し続けると連射速度上昇（最大+${pc(t.max)}）` },

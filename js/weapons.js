@@ -1730,7 +1730,7 @@
       if (w.def.trait === 'chainHit' && Math.random() < w.def.tp.p) { G.combat.chain(h.e, w.def.tp.n, s.dmg * w.def.tp.k, 9, { src: 'bullet', proc: true }); G.fx.strike(h.e.centerPos()); }
       if (s.chain) { G.combat.chain(h.e, s.chain, s.dmg * 0.6, 8, { src: 'bullet', proc: true, elem: 'shock', elemChance: 0.3 }); if (Math.random() < 0.35) G.fx.strike(h.e.centerPos()); }
       if (w.def.trait === 'shock' && Math.random() < 0.2) G.fx.strike(h.e.centerPos());
-      if (w.def.trait === 'headhunter' && info.head) G.combat.refillN(2);
+      if (w.def.trait === 'headhunter' && info.head && (w._hhN = (w._hhN || 0) + 1) >= 3) { w._hhN = 0; G.combat.refillN(2); } // (every third: at two for each one a big head was shot at without end, never a reload)
       if (w.def.trait === 'voidmaw' && h.e.alive && !h.e.boss) { const to = P.pos.clone().sub(h.e.pos).setY(0); if (to.lengthSq() > 4) h.e.knockback(to.normalize(), 3.5); G.combat.status(h.e, 'mark', 3); }
       if (w.def.trait === 'hive' && W.bees.length < 12 && h.e.alive) W.bees.push({ e: h.e, pos: hp.clone(), t: 3, dmg: s.dmg * 0.6, w, area: G.game.area });
       if (w.def.trait === 'crown' && info.head) W.crown(h.e);

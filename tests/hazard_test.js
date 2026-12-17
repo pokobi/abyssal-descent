@@ -382,7 +382,7 @@ async function hotGrate() {
         // (the ticks carry what a frame overshoots over to the next, so that the count is the same at any refresh rate: one gap is a frame
         // shorter or longer than the interval, and their middle may fall a frame under it - 0.4 s is 0.383 / 0.4 at 60 Hz)
         check(r.n >= 4 && r.amts.length === 1 && Math.abs(r.amts[0] - want) < 0.01 && r.gap > 0.37 && r.gap < 0.5, `${what}: ${want} (${dmg[0]}+${dmg[1]}a) every 0.4 s while you stand in it (${r.n} hits of ${JSON.stringify(r.amts)}, every ${r.gap} s)`);
-        check(r.st.burn > st[0] - 0.5 && r.st.burn <= st[0] && r.st.burnMul === st[1] && r.st.burnLv === st[2], `${what}: it sets you alight at ${st.join('/')} (burn / its strength / its level: ${JSON.stringify(r.st)})`);
+        check(r.st.burn > st[0] - 0.5 && r.st.burn <= st[0] && r.st.burnMul === st[1] && r.st.burnLv >= st[2] + 4 && r.st.burnLv <= st[2] + 7, `${what}: it sets you alight at ${st.join('/')} (burn / its strength / its first level), the level 1 more every 0.5 s you stay (3 s: ${JSON.stringify(r.st)})`);
       }
       // a brazier: on its basket, fire; right beside it, none. A torch out of reach is left out
       const fire = JSON.parse(await p.eval('hotFire()'));
@@ -391,7 +391,7 @@ async function hotGrate() {
       else {
         const want = +(1.5 + 0.15 * fire.area).toFixed(3);
         check(fire.top.n >= 4 && fire.top.amts.length === 1 && Math.abs(fire.top.amts[0] - want) < 0.01 && fire.top.gap > 0.47 && fire.top.gap < 0.6, `standing on a brazier's basket: ${want} (1.5+0.15a) fire every 0.5 s (${fire.top.n} hits of ${JSON.stringify(fire.top.amts)}, every ${fire.top.gap} s)`);
-        check(fire.top.st.burn > 1.5 && fire.top.st.burn <= 2 && fire.top.st.burnMul === 1 && fire.top.st.burnLv === 1, `... and a mild burn (${JSON.stringify(fire.top.st)})`);
+        check(fire.top.st.burn > 1.5 && fire.top.st.burn <= 2 && fire.top.st.burnMul === 1 && fire.top.st.burnLv >= 5 && fire.top.st.burnLv <= 8, `... and a mild burn from level 1, 1 more every 0.5 s on it (3 s: ${JSON.stringify(fire.top.st)})`);
         check(fire.side.n === 0 && !fire.side.st.burn, `right beside the brazier: nothing (${fire.side.n} hits)`);
         check(fire.torches.high > 0 && fire.torches.highOn === 0, `torches out of reach (flame 1.8 m or more over the floor) are left out: ${fire.torches.high} of ${fire.torches.all}, ${fire.torches.highOn} left in`);
       }

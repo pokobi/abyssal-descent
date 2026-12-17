@@ -244,7 +244,7 @@
 
   // ---------- elemental mastery ----------
   add('x_master', '状態異常の王', '👑', 'legendary', 'element', '状態異常付与率+15%・状態異常ダメージ+50%。', { mods: { elemChance: 0.15, burnDmg: 0.5, poisonDmg: 0.5, dotDmg: 0.5 } });
-  add('x_spread', '延焼', '🔥', 'rare', 'element', '炎上中の敵が近くの敵に燃え移る。', { flag: true });
+  add('x_spread', '延焼', '🔥', 'rare', 'element', '炎上が燃え移る距離+3m・燃え移る数+2。', { flag: true });
   add('x_shatter', '凍結破砕', '❄️', 'rare', 'element', '凍結中の敵を倒すと氷片が飛び散り範囲ダメージ＋冷気。', { hooks: { onKill(c) { if (c.e.st && c.e.st.frozen > 0) { C.explode(c.pos, 4, sc(40), { src: 'buff', proc: true, color: 0xbfe8ff, small: true }); for (const e of C.inRadius(c.pos, 4)) C.status(e, 'frost', 3); } } } });
   add('x_toxburst', '毒爆', '☠️', 'rare', 'element', '毒が5スタック以上の敵は破裂して周囲に毒を撒く。', { flag: true });
   add('x_overload', '過負荷', '⚡', 'rare', 'element', '電撃状態の敵へのシールドダメージ+100%。', { hooks: { preHit(c) { if (c.e.st && c.e.st.shock > 0) c.shieldBonus = (c.shieldBonus || 0) + 1; } } });

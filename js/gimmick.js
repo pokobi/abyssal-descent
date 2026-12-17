@@ -130,7 +130,7 @@
     return G.combat.damagePlayer(P.stats.maxHp * frac, Object.assign({ src: 'aoe' }, info || {}));
   };
   // set alight the way lava does (a fierce, long burn)
-  Gm.igniteMe = function () { const P = G.player; if (!P || P.dead) return; P.st.burn = Math.max(P.st.burn || 0, 5); P.st.burnMul = 4; P.st.burnLv = Math.max(P.st.burnLv || 1, 3); if (G.Elem) G.Elem.envPlayer('fire'); };
+  Gm.igniteMe = function () { const P = G.player; if (!P || P.dead) return; P.placeFire(4, 3, 5); if (G.Elem) G.Elem.envPlayer('fire'); };
   // the camera shakes with how close you are
   Gm.shake = function (p, a, range) { const P = G.player; if (!P) return; const d = P.pos.distanceTo(p); if (d < range) P.addShake(a * (1 - d / range)); };
 

@@ -18,7 +18,7 @@
     { id: 'earth', name: '地', icon: '🪨', col: '#e0a640', hex: 0xe0a640, aura: false },
   ];
   EL.IDS = EL.LIST.map((x) => x.id);
-  EL.LIST.forEach((x) => { x.desc = { fire: '炎上を付けると炎も付く。水が付いた敵に当てると沸騰（×1.5）・氷が付いた敵に当てると熱融（×2.0）。', water: '他の属性の下地。炎で沸騰・氷で凍結・雷で漏電。炎上中の敵に当てると炎上が消える。', ice: '冷気を付けると氷も付く。水で凍結・炎が付いた敵に当てると熱融（×1.5）・雷で脆化。', volt: '電撃を付けると雷も付く。炎で爆轟・水で漏電・氷で脆化。', wind: '敵に残らない。付いている属性を周囲6mの敵へ広げる（旋風）。', earth: '敵に残らない。付いている属性で結晶を作る（晶壁）。凍結中の敵を砕く（粉砕）。' }[x.id]; });
+  EL.LIST.forEach((x) => { x.desc = { fire: '炎上を付けると炎も付く。水が付いた敵に当てると沸騰（×1.5）・氷が付いた敵に当てると熱融（×2.0）。', water: '他の属性の下地。炎で沸騰・氷で凍結・雷で漏電。炎上中の敵に当てると炎上が消える。', ice: '冷気を付けると氷も付く。水で凍結・炎が付いた敵に当てると熱融（×1.5）・雷で脆化。', volt: '電撃を付けると雷も付く。炎で爆轟・水で漏電・氷で脆化。', wind: '敵に残らない。付いている属性を周囲6mの敵へ広げてその属性の耐性を下げる（旋風）。', earth: '敵に残らない。付いている属性で結晶を作る（晶壁）。凍結中の敵を砕く（粉砕）。' }[x.id]; });
   EL.BY = Object.fromEntries(EL.LIST.map((x) => [x.id, x]));
   EL.idx = (id) => EL.IDS.indexOf(id) + 1; // 0 = none (wire format)
   EL.of = (i) => EL.IDS[i - 1] || null;
@@ -31,13 +31,13 @@
     blast: { name: '爆轟', col: '#ff6aa8', desc: '炎と雷。半径4mの爆発とノックバック。' },
     leak: { name: '漏電', col: '#7aa8ff', desc: '水と雷。4秒間0.5秒ごとにダメージ。近くの水が付いた敵にも移る。電撃を付与。' },
     brittle: { name: '脆化', col: '#d0b8ff', desc: '氷と雷。8秒間その敵の被ダメ+25%（ボスは+15%）。' },
-    swirl: { name: '旋風', col: '#4fd8c0', desc: '風と炎・水・氷・雷。周囲6mの敵に同じ属性をばらまく。' },
+    swirl: { name: '旋風', col: '#4fd8c0', desc: '風と炎・水・氷・雷。周囲6mの敵に同じ属性をばらまき、8秒間その属性の耐性-30%（ボスは-15%）。' },
     crystal: { name: '晶壁', col: '#e0a640', desc: '地と炎・水・氷・雷。結晶が落ちる。拾うとシールドとその属性の耐性を得る。' },
   };
 
   // the codex page (js/codex.js): the elements are always shown, a reaction once you have set it off
   EL.CODEX = [
-    { id: 'el_about', name: '属性について', icon: '🌈', rarity: 'common', cat: '属性', always: true, desc: '炎・水・氷・雷は当たった敵に8秒間残る（自分にも6秒）。炎上・冷気・電撃を付けると炎・氷・雷も付く。属性が残っている敵に違う属性が当たると反応が起き、両方の属性と伴う状態異常（炎上・冷気・電撃）が消える。風と地は残らず、付いている属性に作用する。\n銃は同じ敵へ2.5秒に1回・近接は1秒に1回、属性を残す。スキル・アルティメット・投擲物は毎回。\n常に属性を帯びた敵は上書きされず、他の属性で必ず反応する（同じ敵では1秒に1回）。\n属性熟練：反応が強くなる。属性耐性：その属性から受けるダメージが減る。' },
+    { id: 'el_about', name: '属性について', icon: '🌈', rarity: 'common', cat: '属性', always: true, desc: '炎・水・氷・雷は当たった敵に8秒間残る（自分にも6秒）。炎上・冷気・電撃を付けると炎・氷・雷も付く。属性が残っている敵に違う属性が当たると反応が起き、両方の属性と伴う状態異常（炎上・冷気・電撃）が消える。炎上が消える反応は炎上の段1つにつき反応ダメージ+5%。風と地は残らず、付いている属性に作用する。\n銃は同じ敵へ2.5秒に1回・近接は1秒に1回、属性を残す。スキル・アルティメット・投擲物は毎回。\n常に属性を帯びた敵は上書きされず、他の属性で必ず反応する（同じ敵では1秒に1回）。\n属性熟練：反応が強くなる。属性耐性：その属性から受けるダメージが減る。' },
     ...['fire', 'water', 'ice', 'volt', 'wind', 'earth'].map((id) => ({ id: 'el_' + id, always: true, cat: '属性' })),
     ...Object.entries({ boil: '♨️', thaw: '🌡️', freeze: '🧊', shatter: '💎', blast: '💥', leak: '🔌', brittle: '💔', swirl: '🌀', crystal: '💠' }).map(([id, icon]) => ({ id: 'rx_' + id, icon, rarity: 'rare', cat: '反応' })),
   ];
@@ -148,7 +148,17 @@
   EL.ampMul = (id, base) => base + EL.mulK(EL.mastery()) + sx('reactMul') + sx('rx_' + id) + (G.Classes ? G.Classes.ampAdd() : 0);
   EL.scale = (v) => (C ? C.scale(v) : v);
   // a foe's resistance to an element (0.7 = 70% less, negative = weak to it)
-  EL.resOf = (e, el) => { const r = e && e.elRes && e.elRes[el]; return r ? Math.max(-1, Math.min(0.9, r)) : 0; };
+  // 旋風 lowers the resistance to the element it spread, on the foe it went off on and on every foe it reached: by SWIRL_DN (a guardian
+  // SWIRL_DN_BOSS) for SWIRL_T s, not stacking (s.swirlDn: the time left, s.swirlEl: the element's EL.idx)
+  EL.SWIRL_DN = 0.3; EL.SWIRL_DN_BOSS = 0.15; EL.SWIRL_T = 8;
+  EL.swirlDown = function (e, el) { const s = e && e.st; if (!s || !e.alive || !el) return; s.swirlDn = EL.SWIRL_T; s.swirlEl = EL.idx(el); };
+  EL.resOf = (e, el) => {
+    let r = (e && e.elRes && e.elRes[el]) || 0;
+    const s = e && e.st; if (s && s.swirlDn > 0 && s.swirlEl && EL.IDS[s.swirlEl - 1] === el) r -= e.boss ? EL.SWIRL_DN_BOSS : EL.SWIRL_DN;
+    return r ? Math.max(-1, Math.min(0.9, r)) : 0;
+  };
+  // a reaction that puts a burning out (沸騰・熱融・爆轟) is 5% stronger for each level the burning had (e._rxBurn, taken as it stops)
+  EL.burnRx = (e) => 1 + 0.05 * ((e && e._rxBurn) || 0);
   EL.selfRes = (el) => Math.max(0, Math.min(0.7, sx('elRes_' + el)));
 
   // ---------------------------------------------------------------- state on a foe
@@ -209,6 +219,7 @@
   EL.onEnemyHit = function (e, info, src) {
     if (!e || !e.alive) return null;
     const out = { el: null, mul: 1, rx: null, rxWith: null };
+    e._rxBurn = 0;
     // shatter: a frozen foe struck by earth, a heavy melee blow or the pile driver (with or without an element)
     if (e.st && e.st.frozen > 0 && e._elFrozen && ownHit(info, src) && src !== 'react' && (info.heavy || info.pile || EL.hitEl(info, src) === 'earth')) {
       out.rx = 'shatter';
@@ -228,7 +239,7 @@
     out.el = el;
     out.mul = 1 - EL.resOf(e, el);
     // water puts out a fire
-    if (el === 'water' && e.st && e.st.burn > 0) { e.st.burn = 0; e.st.burnLv = 0; }
+    if (el === 'water' && e.st && e.st.burn > 0) { e._rxBurn = e.st.burnLv || 1; e.st.burn = 0; e.st.burnLv = 0; }
     if (out.rx === 'shatter') return out;
     const cur = EL.auraOf(e);
     const skId = (src === 'skill' || src === 'explosion') && (info.sk || C.curSk);
@@ -240,14 +251,14 @@
     if (e.auFix) { if ((e._rxCd || 0) > now) return out; e._rxCd = now + 1; } else { EL.setAura(e, null); EL.stopStatus(e, cur); }
     EL.stopStatus(e, el);
     out.rx = r.id; out.rxWith = r.with || null;
-    if (r.amp) out.mul *= EL.ampMul(r.id, r.amp);
+    if (r.amp) out.mul *= EL.ampMul(r.id, r.amp) * EL.burnRx(e);
     return out;
   };
 
   // A foe gets an element without a blow of its own (frost zones, a dying elemental core). Returns the reaction it set off, if any.
   EL.give = function (e, el, opts) {
     if (!e || !e.alive || !el || (e.mut && e.mut.nullify)) return null;
-    opts = opts || {};
+    opts = opts || {}; e._rxBurn = 0;
     const cur = EL.auraOf(e);
     const dur = EL.AURA_T + sx('elAuraT') + (opts.auraT || 0);
     if (!cur) { if (EL.BY[el].aura) EL.setAura(e, el, dur); return null; }
@@ -298,7 +309,7 @@
   EL.stopStatus = function (e, el) {
     const s = e && e.st; if (!s) return;
     if (EL.onNetStop) EL.onNetStop(e, el); // (co-op: a guest's reaction stops the status where it ticks, on the host)
-    if (el === 'fire') { s.burn = 0; s.burnLv = 0; }
+    if (el === 'fire') { if (s.burn > 0) e._rxBurn = Math.max(e._rxBurn || 0, s.burnLv || 1); s.burn = 0; s.burnLv = 0; }
     else if (el === 'ice') { s.frost = 0; s.frostStacks = 0; }
     else if (el === 'volt') { s.shock = 0; s.shockLv = 0; }
   };
@@ -354,7 +365,7 @@
         case 'blast': {
           const r = 4 * (1 + sx('rxBlastR'));
           G.fx.explosion(pos, r, 0xff8a40, { decal: false }); G.fx.arcsOn(pos, r * 0.3, 1.2, 4); G.sfx.explosion(pos, 0.7);
-          const dmg = EL.scale(90) * EL.effMul('blast');
+          const dmg = EL.scale(90) * EL.effMul('blast') * EL.burnRx(e);
           for (const o of G.enemies.inRadius(e.pos, r)) {
             const d = o.pos.clone().sub(e.pos).setY(0); if (d.lengthSq() < 0.01) d.set(1, 0, 0);
             rxHit(o, dmg, 'blast', { shieldMul: 2, knock: 8, dir: d.normalize() });
@@ -378,14 +389,17 @@
           const r = 6 + sx('rxSwirlR');
           if (G.fx.ring) G.fx.ring(e.pos.clone().setY(e.pos.y + 0.15), r, EL.BY.wind.hex, 0.45);
           const dmg = EL.scale(25) * EL.effMul('swirl');
+          EL.swirlDown(e, withEl);
           for (const o of G.enemies.inRadius(e.pos, r)) {
             if (o === e) continue;
             rxHit(o, dmg, 'swirl', { el: withEl, auraT: sx('rxSwirlT') });
+            EL.swirlDown(o, withEl);
           }
           break;
         }
         case 'crystal': EL.dropCrystal(e.pos.clone(), withEl); break;
       }
+      e._rxBurn = 0;
       EL.netAura(e); if (EL.onNetStatus) EL.onNetStatus(e);
       // 反応充填: the skill that set it off gets 1 s back (once a second)
       { const sk = opts.sk || ((opts.src === 'skill' || opts.src === 'explosion') && C.curSk); const now = G.game.time; if (sk && !opts.echo && G.abilities.skm(sk).x_elCd && (EL._cdT || 0) <= now) { EL._cdT = now + 1; const s = P.skills.find((x) => x && x.id === sk); if (s) s.cd = Math.max(0, (s.cd || 0) - 1); } }

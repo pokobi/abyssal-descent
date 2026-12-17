@@ -438,7 +438,7 @@
       const want = [];
       // (heal-over-time is shown on the HP bar only: no ring)
       const ROMAN = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'];
-      for (const k of act) { const d = PS.DEFS[k], lv = Math.min(10, Math.max(1, k === 'poison' ? s.poisonStacks || 1 : s[k + 'Lv'] || 1)), rm = ROMAN[lv] || 'Ⅰ'; want.push({ key: k, cls: 'bad st-' + k, col: d.col, icon: d.icon, name: d.name + (d.noLv ? '' : rm), frac: U.clamp(s[k] / (max[k] || 1), 0, 1), badge: d.noLv ? '' : rm, t: s[k] }); }
+      for (const k of act) { const d = PS.DEFS[k], lv = Math.max(1, k === 'poison' ? s.poisonStacks || 1 : s[k + 'Lv'] || 1), rm = ROMAN[lv] || String(lv); want.push({ key: k, cls: 'bad st-' + k, col: d.col, icon: d.icon, name: d.name + (d.noLv ? '' : rm), frac: U.clamp(s[k] / (max[k] || 1), 0, 1), badge: d.noLv ? '' : rm, t: s[k] }); }
       // the element on you and what a reaction left on you (element.js)
       { const EL = G.Elem, au = EL && EL.playerAura();
         if (au) { const left = Math.max(0, P.au.t - G.game.time), D = EL.BY[au]; want.push({ key: 'el', cls: 'bad st-el', icon: D.icon, name: D.name + '属性', col: D.col, frac: Math.min(1, left / EL.SELF_T), t: left, badge: '' }); }

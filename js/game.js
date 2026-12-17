@@ -1547,6 +1547,8 @@
   }
   // boss arenas: standing on anything high (pillar tops, walls, towers) is standing in fire
   // standing in fire raises the burn level every 0.5s with no cap (damage grows with it); stepping off cools it fast
+  // (its name on screen, apart from the burning status: one string)
+  const HIGH_FIRE = '焦熱';
   let fireT = 0, fireTick = 0, fireWarnT = 0, fireLv = 0, fireCool = 0, fireEl = null;
   function updateHighFire(dt) {
     const w = G.world;
@@ -1559,7 +1561,7 @@
     if (!on) {
       fireT = 0;
       if (fireLv > 0) { fireCool -= dt; if (fireCool <= 0) { fireCool = 0.35; fireLv--; } }
-      fireEl.classList.toggle('on', fireLv > 0); if (fireLv > 0) fireEl.textContent = `🔥 炎上 ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
+      fireEl.classList.toggle('on', fireLv > 0); if (fireLv > 0) fireEl.textContent = `🔥 ${HIGH_FIRE} ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
       return;
     }
     fireT += dt; fireTick -= dt; fireWarnT -= dt; fireCool = 0.35;
@@ -1567,7 +1569,7 @@
     if (fireT < 0.25) return;
     if (fireWarnT <= 0) { fireWarnT = 4; G.ui.toast('🔥 高所は炎に包まれている！ 降りろ！', 'warn'); }
     if (fireTick <= 0) { fireTick = 0.5; fireLv++; G.combat.damagePlayer((4 + GM.area * 0.25) * (1 + (fireLv - 1) * 0.5), { src: 'aoe', elem: 'fire', pos: P.pos.clone() }); }
-    fireEl.classList.add('on'); fireEl.textContent = `🔥 炎上 ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
+    fireEl.classList.add('on'); fireEl.textContent = `🔥 ${HIGH_FIRE} ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'][fireLv] || 'Lv.' + fireLv}`;
     fireEl.style.setProperty('--h', Math.max(0, 40 - fireLv * 4));
   }
   // small reminder under the crosshair while a double jump is available in mid-air (needs the 二段ジャンプ perk)

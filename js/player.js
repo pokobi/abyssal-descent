@@ -845,7 +845,19 @@
       if (!hot) return;
       this._fireT = (this._fireT || 0) - dt;
       if (this._fireT <= 0) { this._fireT = Math.max(0, this._fireT + 0.5); G.combat.damagePlayer(1.5 + G.game.area * 0.15, { src: 'aoe', elem: 'fire' }); }
-      this.st.burn = Math.max(this.st.burn || 0, 2); this.st.burnMul = Math.max(this.st.burnMul || 1, 1); this.st.burnLv = Math.max(this.st.burnLv || 1, 1);
+      this.placeFire(1, 1, 2);
+    }
+    // A fire where you stand (lava, an open fire, a pool of melt) sets you alight at its own heat (mul: how many times an ordinary
+    // burn it hurts) from level lv0, for t s at least, and the level climbs 1 every 0.5 s you stay in it, with no cap. Out of it for 1 s,
+    // the heat is gone (mul back to 1) and the level falls 1 every 0.5 s. The hottest fire touched in a frame sets the heat.
+    placeFire(mul, lv0, t) {
+      const s = this.st, now = G.game.time;
+      if (!(s.burn > 0)) { s.burnLv = 0; s.burnMul = 1; }
+      s.burnMul = s.placeT === now ? Math.max(s.burnMul || 1, mul) : mul;
+      if (!(s.burnLv > 0)) { s.burnLv = lv0; s.burnUpT = now; }
+      else if (now - (s.burnUpT || 0) >= 0.5) { s.burnLv++; s.burnUpT = now - s.burnUpT < 1 ? s.burnUpT + 0.5 : now; }
+      s.burnLv = Math.max(s.burnLv, lv0);
+      s.burn = Math.max(s.burn || 0, t); s.placeT = now;
     }
     postMove(dt, wl, mantling) {
       const S = G.save.data.settings, w = G.world;
@@ -865,8 +877,7 @@
         if (this._lavaT <= 0) { this._lavaT = Math.max(0, this._lavaT + 0.4); G.combat.damagePlayer(deep ? 5 + G.game.area * 0.6 : 2.5 + G.game.area * 0.3, { src: 'aoe', elem: 'fire' }); G.sfx.lava(this.pos); }
         // deep lava sets you alight with a fierce, long burn (it hurts several times more than an ordinary one); shallow lava with a short,
         // mild one (a fiercer burn already on you is not softened by it)
-        if (deep) { this.st.burn = Math.max(this.st.burn || 0, 5); this.st.burnMul = 4; this.st.burnLv = Math.max(this.st.burnLv || 1, 3); }
-        else { this.st.burn = Math.max(this.st.burn || 0, 2); this.st.burnMul = Math.max(this.st.burnMul || 1, 1.5); this.st.burnLv = Math.max(this.st.burnLv || 1, 1); }
+        if (deep) this.placeFire(4, 3, 5); else this.placeFire(1.5, 1, 2);
       }
       // (the open fires burn only where there is a fight: combat, elite hunt, cursed arena, guardian - not in the shop, the shrine, the vault...)
       if (w.fireSpots && w.fireSpots.length && FIRE_STAGES.has(G.game.stage)) this.fireTouch(w, dt);
@@ -1007,10 +1018,11 @@
         const worn = (dt + s.tick) * (sdt / Math.max(1e-9, dt)); // (how much of each has worn off by the tick's moment)
         s.tick += 0.5;
         const sc = (1 + 0.1 * (G.game.area - 1)) * dr;
-        if (s.burn - worn > 1e-6) { G.combat.damagePlayer(1.6 * sc * (s.burnMul || 1) * (0.7 + 0.3 * (s.burnLv || 1)), { src: 'dot', elem: null }); }
+        if (s.burn - worn > 1e-6) { G.combat.damagePlayer(1.6 * sc * (s.burnMul || 1) * G.combat.burnK(s.burnLv), { src: 'dot', elem: null }); }
         if (s.poison - worn > 1e-6) { G.combat.damagePlayer(0.8 * sc * (s.poisonStacks || 1), { src: 'dot' }); }
       }
-      if (s.burn > 0) { s.burn -= sdt; if (s.burn <= 0) { s.burnMul = 1; s.burnLv = 0; } }
+      if (s.burn > 0 && s.placeT !== undefined) { const now = G.game.time; if (now - s.placeT >= 1) { s.burnMul = 1; if (s.burnLv > 1 && now - (s.burnDn || 0) >= 0.5) { s.burnDn = now; s.burnLv--; } } } // (out of the fire: it cools)
+      if (s.burn > 0) { s.burn -= sdt; if (s.burn <= 0) { s.burnMul = 1; s.burnLv = 0; s.placeT = undefined; } }
       if (s.poison > 0) { s.poison -= sdt; if (s.poison <= 0) s.poisonStacks = 0; }
     }
 

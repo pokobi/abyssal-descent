@@ -63,15 +63,15 @@ window.T = {
     const room = await J(p, "T.yaw = 0; T.clean(); G.game.objective = null; T.as('assault'); return { room: T.room, crit: G.player.stats.critMul };");
     check(room.room >= 9, `a clear way of ${r2(room.room)} m ahead for the shots (the foes stand 5-6 m down it)`);
 
-    // ---------------- 吸血: 0.5% of the damage dealt comes back, 1% on the legendary ones (2026-12-04; it read w.trait, which no arm has, and never healed)
+    // ---------------- 吸血: 0.5% of the damage dealt comes back, 1% on the legendary one (2026-12-04; it read w.trait, which no arm has, and never healed)
     const ls = await J(p, `const P = T.as('assault'); const out = {};
       for (const id of ['s_viper', 'g_doom', 'f_phoenix', 's_wasp']) { T.clean(); const w = T.gun(id); const e = T.mk(5); const h0 = T.hurt(); T.fire(w); out[id] = { heal: P.hp - h0, lost: T.lost(e) }; }
       T.clean(); out.pool = P.stats.maxHp * 0.05; return out;`);
     const rate = (x) => (x.lost > 0 ? x.heal / x.lost : -1);
     // (what one shot drains comes out of the drain pool, combat.js C.leech: at most 5% of max HP at once)
     const want = (x, k) => Math.min(k, ls.pool / x.lost);
-    check(near(rate(ls.s_viper), want(ls.s_viper, 0.005), 0.0005) && near(rate(ls.g_doom), want(ls.g_doom, 0.01), 0.001) && near(rate(ls.f_phoenix), want(ls.f_phoenix, 0.01), 0.001) && rate(ls.g_doom) > 0.004 && ls.s_wasp.lost > 0 && ls.s_wasp.heal === 0,
-      `吸血: ブラッドヴァイパー gives back 0.5% of what it deals, 終焉の咆哮 and 不死鳥の吐息 (legendary) 1% (${r2(rate(ls.s_viper))}, ${r2(rate(ls.g_doom))}, ${r2(rate(ls.f_phoenix))}); an arm without it none (${r2(ls.s_wasp.heal)})`);
+    check(near(rate(ls.s_viper), want(ls.s_viper, 0.005), 0.0005) && near(rate(ls.g_doom), want(ls.g_doom, 0.01), 0.001) && ls.f_phoenix.lost > 0 && ls.f_phoenix.heal === 0 && rate(ls.g_doom) > 0.004 && ls.s_wasp.lost > 0 && ls.s_wasp.heal === 0,
+      `吸血: ブラッドヴァイパー gives back 0.5% of what it deals, 終焉の咆哮 (legendary) 1% (${r2(rate(ls.s_viper))}, ${r2(rate(ls.g_doom))}); 不死鳥の吐息 none, its trait is 野火 (${r2(ls.f_phoenix.heal)}); an arm without it none (${r2(ls.s_wasp.heal)})`);
 
     // ---------------- 処刑: under 12% of its health a foe dies at once, not an elite (慈悲の一撃)
     const ex = await J(p, `const P = T.as('assault'); const out = {};

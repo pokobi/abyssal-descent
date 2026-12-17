@@ -75,9 +75,9 @@ const GONE_BUFFS = ['s_lifesteal_1', 's_lifesteal_2', 's_lifesteal_3', 't_blood'
 
     // the kept numbers
     r = await J(p, `const tp = (id) => G.WEAPON_BY_ID[id].tp.ls; const T = (id) => G.traitInfo(G.WEAPON_BY_ID[id]).desc;
-      return { viper: tp('s_viper'), doom: tp('g_doom'), phoenix: tp('f_phoenix'), vt: T('s_viper'), scythe: G.MELEE_BY_ID.m_scythe.lifesteal, devour: G.MELEE_BY_ID.m_devour.lifesteal, ddesc: G.MELEE_BY_ID.m_devour.desc,
+      return { viper: tp('s_viper'), doom: tp('g_doom'), phoenix: G.WEAPON_BY_ID.f_phoenix.trait, vt: T('s_viper'), scythe: G.MELEE_BY_ID.m_scythe.lifesteal, devour: G.MELEE_BY_ID.m_devour.lifesteal, ddesc: G.MELEE_BY_ID.m_devour.desc,
         drain: G.SKILL_BY_ID.drain.desc, lunge: G.SKILL_BY_ID.lunge.desc, storm: G.SKILL_BY_ID.ult_bloodstorm.desc, berserk: G.SKILL_BY_ID.berserk.desc, oni: G.SKILL_BY_ID.ult_berserk.desc };`);
-    check(r.viper === 0.005 && r.doom === 0.01 && r.phoenix === 0.01 && /0\.5%を回復/.test(r.vt) && r.scythe === 0.01 && !r.devour && /HP1\.5%回復/.test(r.ddesc), `arms: ヴァイパー 0.5% (${r.vt}), 咆哮・吐息 1%, 死神の大鎌 1%, 喰魂 0 and 1.5% a soul`);
+    check(r.viper === 0.005 && r.doom === 0.01 && r.phoenix === 'wildfire' && /0\.5%を回復/.test(r.vt) && r.scythe === 0.01 && !r.devour && /HP1\.5%回復/.test(r.ddesc), `arms: ヴァイパー 0.5% (${r.vt}), 咆哮 1%, 吐息 野火 (no drain), 死神の大鎌 1%, 喰魂 0 and 1.5% a soul`);
     check(/7\.5%/.test(r.drain) && /5%/.test(r.lunge) && /5%/.test(r.storm) && !/吸血/.test(r.berserk + r.oni), `skills: 生命吸収 7.5%, 吸血の刃 5%, 血の嵐 5%; 狂戦士化・鬼神化 without 吸血`);
 
     // ---- an old save: removed boons and augments, 吸血弾 on a gun and in the bag, a 吸血 enchantment on a worn piece

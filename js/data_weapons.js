@@ -21,7 +21,7 @@
     crossbow: { cat: 'クロスボウ', icon: '🏹', dmg: 108.7, rpm: 80, mag: 5, reload: 2.2, auto: false, spread: 1.2, adsSpread: 0.0, recoil: 1.8, zoom: 1.6, range: 150, headMul: 2.5, adsTime: 0.2, moveMul: MOVE.long, proj: { kind: 'bolt', speed: 95, grav: 5 }, pierce: 2, sound: 'crossbow', reloadSeq: 'bolt', price: 600 },
     rocket: { cat: 'ロケットランチャー', icon: '🚀', dmg: 131.1, rpm: 55, mag: 3, reload: 3.0, auto: false, spread: 1, adsSpread: 0.2, recoil: 5, zoom: 1.6, range: 200, headMul: 1.0, adsTime: 0.35, moveMul: MOVE.big, proj: { kind: 'rocket', speed: 46, grav: 0, explode: 4.5 }, sound: 'rocket', reloadSeq: 'tube', price: 1400 },
     gl: { cat: 'グレネードランチャー', icon: '💣', dmg: 95.8, rpm: 110, mag: 6, reload: 2.8, auto: false, spread: 1, adsSpread: 0.3, recoil: 3, zoom: 1.3, range: 80, headMul: 1.0, adsTime: 0.25, moveMul: MOVE.heavyLong, proj: { kind: 'grenade', speed: 32, grav: 18, explode: 4, fuse: 1.6, bounce: true }, sound: 'gl', reloadSeq: 'cyl', price: 1100 },
-    flame: { cat: '火炎放射器', icon: '🔥', dmg: 6.1, rpm: 960, mag: 150, reload: 3.0, auto: true, spread: 8, adsSpread: 6, recoil: 0.1, zoom: 1.05, range: 10, headMul: 1.0, adsTime: 0.2, moveMul: MOVE.heavyLong, flame: true, element: 'fire', sound: 'flame', reloadSeq: 'tank', price: 900 },
+    flame: { cat: '火炎放射器', icon: '🔥', dmg: 9, rpm: 960, mag: 150, reload: 3.0, auto: true, spread: 8, adsSpread: 6, recoil: 0.1, zoom: 1.05, range: 10, headMul: 1.0, adsTime: 0.2, moveMul: MOVE.heavyLong, flame: true, element: 'fire', sound: 'flame', reloadSeq: 'tank', price: 900 },
     rail: { cat: 'レールガン', icon: '⚡', dmg: 186.5, rpm: 60, mag: 4, reload: 2.8, auto: false, charge: 0.7, spread: 0.5, adsSpread: 0, recoil: 7, zoom: 1.6, range: 250, headMul: 2.0, adsTime: 0.3, moveMul: MOVE.big, pierce: 99, shieldMul: 2.0, sound: 'rail', reloadSeq: 'cell', price: 1600 },
     nail: { cat: 'ネイルガン', icon: '📌', dmg: 14.3, rpm: 760, mag: 50, reload: 2.0, auto: true, spread: 2.4, adsSpread: 0.8, recoil: 0.5, zoom: 1.3, range: 60, headMul: 1.9, adsTime: 0.16, moveMul: MOVE.hand, proj: { kind: 'nail', speed: 140, grav: 3 }, sound: 'nail', reloadSeq: 'mag', price: 400 },
     harpoon: { cat: 'ハープーンガン', icon: '🪝', dmg: 92.3, rpm: 90, mag: 1, reload: 1.1, auto: false, spread: 1, adsSpread: 0.1, recoil: 3, zoom: 1.6, range: 70, headMul: 2.0, adsTime: 0.2, moveMul: MOVE.long, proj: { kind: 'harpoon', speed: 85, grav: 4 }, pull: true, sound: 'harpoon', reloadSeq: 'bolt', price: 700 },
@@ -88,7 +88,7 @@
     ['q_frost', 'gl', '霜嵐の擲弾筒', 'rare', { dmg: 0.92 }, 'cryo', 'steel', '選択中の投擲物を弾として撃ち出す。爆発に冷気を乗せる。初回入手時に冷凍手榴弾18個付き。'],
     ['q_pandemonium', 'gl', 'パンデモニウム', 'legendary', { mag: 1.5, rpm: 1.3, dmg: 0.72 }, 'cluster', 'gold', '選択中の投擲物を弾として撃ち出す。爆発のたびに子爆弾を撒く。初回入手時に破片手榴弾24個付き。'],
     ['f_scorch', 'flame', 'スコーチャー', 'rare', { dmg: 1.06 }, null, 'rust', '前方を焼き払う火炎放射器。'],
-    ['f_phoenix', 'flame', '不死鳥の吐息', 'legendary', { dmg: 0.96, range: 1.3 }, 'lifesteal', 'gold', '黄金の火炎放射器。'],
+    ['f_phoenix', 'flame', '不死鳥の吐息', 'legendary', { dmg: 0.96, range: 1.3 }, 'wildfire', 'gold', '黄金の火炎放射器。'],
     ['v_lance', 'rail', 'ランス RG', 'epic', { dmg: 1.06 }, null, 'steel', '全てを貫く電磁投射砲。'],
     ['v_judgement', 'rail', '雷罰', 'legendary', { dmg: 1.03, charge: 0.7 }, 'chainHit', 'gold', '貫いた敵それぞれから雷撃が連鎖する。'],
     ['t_rivet', 'nail', 'リベッター', 'common', { dmg: 0.83 }, null, 'rust', '工業用ネイルガンを改造した銃。当たった釘は刺さったまま残って敵の被ダメを上げる（1本+3%・最大5本）。'],
@@ -128,6 +128,7 @@
     toxic: stTrait('☠️', '猛毒', 'poison', 0.4, null, () => '（蓄積）'),
     shock: stTrait('⚡', '電撃', 'shock', 0.3, 'volt', (t) => `。シールドへのダメージ+${pc(t.sh - 1)}`),
     lifesteal: { icon: '🩸', name: '吸血', txt: (t) => `与ダメの${+(t.ls * 100).toFixed(1)}%を回復` },
+    wildfire: { icon: '🔥', name: '野火', txt: (t) => `この武器で付けた炎上は燃え移る距離+${t.r}m・燃え移る数+${t.n}` },
     ricochet: { icon: '↪️', name: '跳弾', txt: (t) => `命中時に${pc(t.p)}で近くの敵へ跳ねる（${t.n}回まで）` },
     pierce: { icon: '➶', name: '貫通', txt: (t) => `敵を${t.n + 1}体まで貫通する` },
     execute: { icon: '⚰️', name: '処刑', txt: (t) => `ボス・精鋭以外のHP${pc(t.hp)}未満の敵を即死させる` },
@@ -157,14 +158,14 @@
   // own; ricochet: bounces; chainHit: foes the lightning jumps to; cluster: bomblets), hp execute threshold, r radius (m), k damage share,
   // max / up 加熱's top and rise a second
   const TP = {
-    incendiary: { p: 0.35 }, cryo: { p: 0.4 }, toxic: { p: 0.4 }, shock: { p: 0.3, sh: 1.3 }, lifesteal: { ls: 0.005 }, ricochet: { p: 0.4, n: 2 },
+    incendiary: { p: 0.35 }, cryo: { p: 0.4 }, toxic: { p: 0.4 }, shock: { p: 0.3, sh: 1.3 }, lifesteal: { ls: 0.005 }, wildfire: { r: 3, n: 2 }, ricochet: { p: 0.4, n: 2 },
     pierce: { n: 1 }, execute: { hp: 0.12 }, double: { p: 0.25 }, explosiveRounds: { r: 1.6, k: 0.6 }, chainHit: { p: 0.5, n: 2, k: 0.5 },
     rampUp: { max: 0.6, up: 0.25 }, cluster: { n: 4, k: 0.4 },
   };
   // a legendary's trait is the same as a rarer gun's, taken further along its own numbers (nothing new is added to it)
   const TP_OF = {
     p_twin: { p: 0.5 }, r_sun: { r: 2.6, k: 1 }, n_dragon: { r: 3.2, k: 1.2 }, s_swarm: { p: 0.75, n: 4 },
-    b_tempest: { p: 0.6, sh: 1.6 }, x_maelstrom: { p: 0.5, sh: 1.6 }, d_saint: { n: 4 }, g_doom: { ls: 0.01 }, f_phoenix: { ls: 0.01 },
+    b_tempest: { p: 0.6, sh: 1.6 }, x_maelstrom: { p: 0.5, sh: 1.6 }, d_saint: { n: 4 }, g_doom: { ls: 0.01 },
     m_hell: { p: 0.7 }, l_wrath: { max: 1, up: 0.4 }, v_judgement: { p: 1, k: 0.6 }, e_zeus: { p: 1 }, q_pandemonium: { n: 8, k: 0.45 },
   };
   for (const k in TRAITS) { const T = TRAITS[k]; if (T.txt) Object.defineProperty(T, 'desc', { get: () => T.txt(TP[k] || {}), enumerable: true }); }

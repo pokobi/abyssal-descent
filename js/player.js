@@ -252,7 +252,7 @@
     }
     // the HP you had at game time t0, by the history (the oldest kept when it does not go back that far); null with nothing kept
     hpAt(t0) { const L = this.hpLog; if (!L || !L.length) return null; let h = L[0]; for (const e of L) { if (e.t <= t0) h = e; else break; } return h.hp; }
-    eyePos() { return G.camera.position.clone(); }
+    eyePos() { return (this._fpEye || G.camera.position).clone(); } // (the eye: where the view would be in first person, also while it is out behind you)
     chestPos() { return V(this.pos.x, this.pos.y + this.height * 0.65, this.pos.z); }
     forward() { return V(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
     // The view shaken. a: how hard (about 0..1). from (optional): where the blow came from, a point in the world - the view is thrown
@@ -966,18 +966,43 @@
       this.tpHold = wantTP ? 0.3 : Math.max(0, (this.tpHold || 0) - dt);
       const AV = G.avatar;
       const goingTP = wantTP || this.tpHold > 0;
-      AV.returning = !goingTP;
-      AV.tpK = U.damp(AV.tpK, goingTP ? 1 : 0, goingTP ? 7 : 10, dt);
-      if (!goingTP && AV.tpK < 0.02) AV.tpK = 0;
+      // and for a melee guard (melee.js W.gd): over the shoulder, nearer (avatar.js AV.guardEye). It goes out once the guard has been up
+      // 0.08 s (a tap for a parry stays in first person; raised again while still on the way back, at once) and takes 0.15 s, as long back
+      // when the guard comes down or anything else begins (a blow, a skill, a change of weapon); none on a new area or in death. A guard
+      // broken keeps it (if it was out) while the body staggers. With a wall at your back (too little room) it stays in first person
+      const gW = G.weapons, gS = gW.gd || {};
+      const gOn = !this.dead && !!(gW.guarding && gW.guarding()) && !(G.CastAnim && G.CastAnim.busy());
+      const gBrk = !this.dead && !!this.meleeMode && (gS.brk || 0) > 0;
+      const gv = this._gv || (this._gv = { k: 0 });
+      if (gv.area !== G.game.area) this._gSt = {};
+      const head = V(this.pos.x, this.pos.y + this.height * 0.85, this.pos.z), sz = this.size || 1;
+      let gEye = null;
+      if (gOn || gBrk || gv.k > 0) {
+        gEye = AV.guardEye(head, this.yaw, this.pitch, sz, (o, d, L) => w.raycast(V(o.x, o.y, o.z), V(d.x, d.y, d.z), L), G.enemies && G.enemies.list, this._gSt || (this._gSt = {}), dt);
+        this.gCramped = gEye.room < (this.gCramped ? 1.2 : 0.8);
+      } else { this.gCramped = false; if (this._gSt) this._gSt.d = null; }
+      this.tpG = AV.guardView(gv, { on: gOn, brk: gBrk, area: G.game.area, cramped: this.gCramped }, dt);
+      const wantG = gv.want;
+      AV.guardOn = gOn || gBrk;
+      this.tpGr = U.damp(this.tpGr || 0, goingTP ? 1 : 0, goingTP ? 7 : 10, dt);
+      if (!goingTP && this.tpGr < 0.02) this.tpGr = 0;
+      AV.returning = !goingTP && !wantG;
+      AV.soft = this.tpGr <= 0; // (the guard's alone: a skill's motion may start in it, castanim.js - it takes the view back)
+      AV.tpK = Math.max(this.tpGr, this.tpG);
+      (this._fpEye || (this._fpEye = V())).copy(cam.position); // (where the eye is: what aims from it, eyePos)
       if (AV.tpK > 0.001) {
-        const head = V(this.pos.x, this.pos.y + this.height * 0.85, this.pos.z);
+        let tp = null;
+        if (this.tpGr > 0.001) {
         const f = this.forward();
         const dl = !!this.duelLock, fh = dl ? V(f.x, 0, f.z).normalize() : f; // (a duel: further back and higher, level with the ground, so you and the guardian both fit)
         const desired = head.clone().addScaledVector(fh, dl ? -5.2 : -4.4).add(V(Math.cos(this.yaw) * 0.75, dl ? 0.75 : 0.9, -Math.sin(this.yaw) * 0.75));
         const dir = desired.clone().sub(head); const L = dir.length(); dir.divideScalar(L);
         const hit = w.raycast(head, dir, L + 0.3);
         const dist = hit ? Math.max(0.4, hit.t - 0.35) : L;
-        const tp = head.addScaledVector(dir, dist);
+        tp = head.clone().addScaledVector(dir, dist);
+        }
+        if (gEye && this.tpG > 0.001) { const gp = V(gEye.x, gEye.y, gEye.z); tp = tp ? gp.lerp(tp, this.tpGr / (this.tpGr + this.tpG)) : gp; }
+        if (!tp) tp = head;
         const k = AV.tpK * AV.tpK * (3 - 2 * AV.tpK);
         cam.position.lerp(tp, k);
       }
@@ -1396,7 +1421,7 @@
       G.game.playerDied();
     }
     updateDeadCam(dt) {
-      G.avatar.tpK = 0; if (G.avatar.root) G.avatar.root.visible = false;
+      G.avatar.tpK = 0; this.tpG = this.tpGr = 0; if (this._gv) this._gv.k = 0; if (G.avatar.root) G.avatar.root.visible = false;
       this.deathT += dt;
       const cam = G.camera;
       const k = Math.min(1, this.deathT / 1.2);

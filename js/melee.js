@@ -75,6 +75,7 @@
     gd.on = want;
     gd.k = U.damp(gd.k, gd.on ? 1 : 0, 16, dt);
     gd.flash = Math.max(0, gd.flash - dt * 3); gd.kick = Math.max(0, gd.kick - dt * 6);
+    gd.pk = Math.max(0, (gd.pk || 0) - dt); gd.brk = Math.max(0, (gd.brk || 0) - dt * 2); // (a parry's beat, a broken guard's stagger: avatar.js)
     if (gd.on) { P.sprinting = false; P.sprintToggle = false; }
     guardUI();
   }
@@ -92,11 +93,11 @@
     gd.g = Math.max(0, gd.g - cut / pool); gd.rest = 0; gd.flash = 1; gd.kick = 1;
     G.buffs.emit('onGuard', { cut, amount: dmg }); // (受け流し, 金剛)
     const fw = P.forward();
-    const at = G.camera.position.clone().addScaledVector(fw, 0.9).add(V(0, -0.15, 0));
+    const at = P.eyePos().addScaledVector(fw, 0.9).add(V(0, -0.15, 0));
     G.fx.sparks(at, fw.clone().negate(), 10, 0xffe0a0, 6);
     G.sfx.impact(at, 'metal'); G.sfx.mech('boltFwd', 0, 0.6);
     P.addShake(0.12);
-    if (gd.g <= 0) { gd.on = false; gd.lock = true; G.ui.toastSmall('🛡️ 防御の耐久が尽きた'); if (G.sfx.shieldBreak) G.sfx.shieldBreak(at); }
+    if (gd.g <= 0) { gd.on = false; gd.lock = true; gd.brk = 1; G.ui.toastSmall('🛡️ 防御の耐久が尽きた'); if (G.sfx.shieldBreak) G.sfx.shieldBreak(at); }
     return dmg - cut;
   };
   let gEl = null;
@@ -893,7 +894,7 @@
   W.spearTick = function (dt) { if (!W.spear) return; if (W.spear.area !== G.game.area) return W.spearClear(); W.spear.t -= dt; if (W.spear.t <= 0) { G.fx.sparks(W.spear.pos, null, 10, 0x9a6aff, 4); W.spearClear(); } };
   function doHit(s, heavy) {
     const C = G.combat;
-    const o = G.camera.position.clone(), f = P.forward();
+    const o = P.eyePos(), f = P.forward();
     const def = P.melee.def;
     const cleave = heavy && P.has('k_cleave');
     let range = s.range + (heavy ? 0.6 : 0) + (cleave ? 0.8 : 0);
@@ -1023,7 +1024,7 @@
   }
   function throwDagger(s) {
     if (!P.meleeMode) return;
-    const o = G.camera.position.clone(), f = P.forward();
+    const o = P.eyePos(), f = P.forward();
     const p = G.combat.spawnProjectile({ kind: 'nail', pos: o.clone().addScaledVector(f, 0.6), vel: f.clone().multiplyScalar(70), grav: 4, owner: 'player', dmg: s.dmg * 0.8, radius: 0.12, pierce: 3, life: 3, headMul: 2, info: { src: 'melee', el: G.Elem.wEl(P.melee) } });
     G.sfx.swing(false, 'knife');
     return p;

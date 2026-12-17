@@ -207,7 +207,7 @@
   // ends where the body last had room on the way, never past a wall, a ceiling, a floor, a closed door or a veil it may not pass
   A.bodyWay = (from, dir, dist) => G.world.sweepBody(from, dir, dist, P.hw, P.height, { inBounds: P.inBounds ? (x, y, z) => P.inBounds(x, y, z) : null });
   function aim(range, wantEnemy) {
-    const o = G.camera.position.clone(), d = P.forward();
+    const o = P.eyePos(), d = P.forward();
     const wh = G.world.raycast(o, d, range);
     let e = null;
     const eh = G.enemies.raycast(o, d, wh ? wh.t : range, 0.6);
@@ -320,7 +320,7 @@
   A.ownWallNow = () => (A.ownWall && C.walls.includes(A.ownWall) ? A.ownWall : null);
   A.wallSpot = function (sk, rot) {
     const d = A.wallDims(sk), R = A.WALL_REACH;
-    const eye = G.camera.position.clone(), dir = P.forward();
+    const eye = P.eyePos(), dir = P.forward();
     const f = V(dir.x, 0, dir.z); if (f.lengthSq() < 1e-6) f.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); f.normalize();
     const ux = rot ? f.x : -f.z, uz = rot ? f.z : f.x;
     // (how far the slab reaches from its middle along the way you face, and how near it may come: clear of your body)

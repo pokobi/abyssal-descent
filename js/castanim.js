@@ -1067,7 +1067,7 @@
     if (!P || P.dead || !W || !W.vmScene || !W.vmRoot) return false;
     if (G.ItemAnim && G.ItemAnim.busy()) return false;
     if (G.GrenHold && G.GrenHold.active && G.GrenHold.active()) return false;
-    if (G.avatar && G.avatar.tpK > 0.3) return false;
+    if (G.avatar && G.avatar.tpK > 0.3 && !G.avatar.soft) return false; // (a guard's third person gives the view back for it: player.js)
     return true;
   }
   // play the motion of skill / ultimate id. opts: { fire: fn (a held throw: run when the hand is swung through, or at once if the
@@ -1214,7 +1214,7 @@
     if (G.GrenHold && G.GrenHold.active && G.GrenHold.active()) return 'grenade';
     if (c.melee && I.mpressed && I.mpressed[0]) return 'melee';
     if (!c.melee && P.weapon && P.weapon.reloading) return 'reload';
-    if (G.avatar && G.avatar.tpK > 0.3) return 'view';
+    if (G.avatar && G.avatar.tpK > 0.3 && !G.avatar.soft) return 'view';
     return null;
   }
   // what a motion put in a hand and is not the motion in play now's: taken out (whatever way that motion ended)

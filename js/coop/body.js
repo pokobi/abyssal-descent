@@ -71,23 +71,28 @@
     B.holdKey = key;
     if (B.shieldG) { if (B.shieldG.parent) B.shieldG.parent.remove(B.shieldG); B.shieldG = null; }
     if (B.hold) { B.J.hold.remove(B.hold); B.hold.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) { /* shared geometry stays */ } }); B.hold = null; }
+    B.gH = null;
+    if (rp.mm) {
+      // (a hand weapon, and a shield on the other hand, held as your own body holds them: avatar.js - the guard's stance lays them on)
+      const d = G.MELEE_BY_ID[rp.w], H = d ? G.avatar.holdMelee(B.J, d) : null;
+      if (!H) return;
+      B.hold = H.w; B.shieldG = H.sg; B.gH = H;
+      if (G.MythicStage) G.MythicStage.dressHeld(H.w, d);
+      return;
+    }
     const W = G.weapons;
     let g = null;
     try {
-      if (rp.mm) { const d = G.MELEE_BY_ID[rp.w]; if (d && d.id !== 'fists') g = W.meleeDisplayModel(d); }
-      else { const d = G.WEAPON_BY_ID[rp.w]; if (d) g = W.displayModel(d, {}); }
+      const d = G.WEAPON_BY_ID[rp.w]; if (d) g = W.displayModel(d, {});
     } catch (e) { g = null; }
     if (!g) return;
     const w = new THREE.Group();
     g.rotation.set(0, 0, 0); g.position.set(0, 0, 0);
     w.add(g);
     // the hand's -y runs along the forearm and its +z is the back of the hand: the barrel (the model's -z) lies along the forearm, the top of the gun upwards
-    if (rp.mm) w.rotation.set(Math.PI, 0, 0);
-    else w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0)));
-    w.scale.setScalar(rp.mm ? 0.9 : 1);
+    w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0)));
     B.hold = w; B.J.hold.add(w);
-    if (rp.mm && W.shieldOnHand) { const d = G.MELEE_BY_ID[rp.w]; if (d && (d.model === 'buckler' || d.model === 'tower')) B.shieldG = W.shieldOnHand(g, B.J.arms[0].hand, d.model); }   // (a shield on the left arm, at its size in the hand)
-    if (G.MythicStage) G.MythicStage.dressHeld(w, (rp.mm ? G.MELEE_BY_ID : G.WEAPON_BY_ID)[rp.w]); // (a mythic in a friend's hand carries its motes)
+    if (G.MythicStage) G.MythicStage.dressHeld(w, G.WEAPON_BY_ID[rp.w]); // (a mythic in a friend's hand carries its motes)
   }
 
   let bladeM = null;
@@ -297,6 +302,8 @@
     swapArm(B, dt, J, R, L);
     bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
+    // the guard: the stance your own body takes in third person (avatar.js), laid over the pose
+    if (rp.mm || J.gk) G.avatar.guardLayer(J, B.gH, { on: !!(rp.mm && rp.gd), kind: rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : 'fist', sp: amp, pitch }, dt);
   };
   // a change of weapon (holdModel): the right arm dropped to the hip with what it held and swung up again with the next, the left off
   // the gun meanwhile, a turn of the chest with it, over SWAP s. Laid over the pose as it is drawn and taken off again before the next

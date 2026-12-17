@@ -140,6 +140,7 @@
     c.traverse((o) => { if (o.isSprite || o.isPoints || o.isLight) o.visible = false; else if (o.isMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; } });
     // (the gun along the forearm, its muzzle forward, as a team-mate holds one: the hand's -y runs along the forearm)
     { const g = at(J.gun), bl = at(J.blade); if (g) { g.visible = true; g.rotation.set(Math.PI / 2, 0, 0); g.position.set(0, -0.12, 0.03); } if (bl) bl.visible = false; }
+    { for (const o of [AV.arc, J.gH && J.gH.w, J.gH && J.gH.sg]) { const q = at(o); if (q) q.visible = false; } } // (no guard's band, no hand weapon: the gun only)
     c.visible = true; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(1);
     return c;
   };
@@ -155,6 +156,7 @@
     m(J.blade, PG.box, gun, 0.14, 0.03, 0.03, 0, -0.02, 0.15);
     m(J.blade, PG.box, new THREE.MeshStandardMaterial({ color: 0xd8dce6, roughness: 0.2, metalness: 0.95 }), 0.02, 0.06, 0.62, 0, -0.02, 0.46);
     J.blade.visible = false;
+    J.hold = new THREE.Group(); J.hold.position.set(0, -0.02, 0.06); J.arms[1].hand.add(J.hold); // (the hand weapon in the guard, AV.holdMelee)
     root.visible = false;
     scene.add(root);
     AV.root = root;
@@ -2560,7 +2562,11 @@
     const t = G.game.time;
     const gr = P.grapple;
     const duel = !!P.duelLock;
-    J.gun.visible = !duel;
+    // (a hand weapon out: it is in the hand, not the gun - the one a team-mate sees, AV.holdMelee)
+    const mel = !!P.meleeMode && !duel, mdef = P.melee && P.melee.def;
+    if (mel && mdef && J.gDef !== mdef.id) { AV.dropMelee(J.gH); J.gH = AV.holdMelee(J, mdef); J.gDef = mdef.id; }
+    if (J.gH) { J.gH.w.visible = mel; if (J.gH.sg) J.gH.sg.visible = mel; }
+    J.gun.visible = !duel && !mel;
     J.blade.visible = duel && !!P.melee && P.melee.id !== (G.BARE_MELEE || 'fists');
     if (duel) {
       // a duel: a low guard stance, the legs walking with your speed; a parry snaps the blade up across the body
@@ -2598,8 +2604,8 @@
       rot(J.legs[0].hip, -1.4, 0, 0, k); rot(J.legs[0].kn, 1.5, 0, 0, k);
       rot(J.legs[1].hip, 0.6, 0, 0, k); rot(J.legs[1].kn, 1.9, 0, 0, k);
       J.body.position.y = U.lerp(J.body.position.y, 0.55, k);
-    } else {
-      // grapple / airborne: lead arm reaches toward the hook
+    } else if (!(J.gk > 0) || gr.state === 'attached' || gr.state === 'firing' || gr.state === 'reelEnemy') {
+      // grapple / airborne: lead arm reaches toward the hook (not while a guard is coming down: the body stays in it as the view comes back)
       J.body.position.y = U.lerp(J.body.position.y, 0.95, k);
       const sw = Math.sin(t * 6);
       let reachX = -2.3, reachZ = 0.2;
@@ -2617,5 +2623,257 @@
       rot(J.legs[0].hip, 0.5 + sw * 0.25, 0, 0, k); rot(J.legs[0].kn, 0.6 + sw * 0.2, 0, 0, k);
       rot(J.legs[1].hip, -0.2 - sw * 0.25, 0, 0, k); rot(J.legs[1].kn, 1.0 - sw * 0.2, 0, 0, k);
     }
+    // the guard over it all (not in a duel, which has its own, nor in the pile driver)
+    if (!duel && !P.pileState && !((P.pileLandT || 0) > 0)) {
+      const gd = G.weapons.gd || {};
+      const gk = AV.guardLayer(J, mel ? J.gH : null, { on: !!AV.guardOn && mel, kind: AV.guardKind(mdef), kick: gd.kick, pk: gd.pk, brk: gd.brk, sp: Math.min(1, (P.speedH || 0) / 4), pitch: P.pitch }, dt);
+      guardArc(P, G.weapons.guarding && G.weapons.guarding() ? gk : 0, gd.flash || 0);
+    } else guardArc(P, 0, 0);
+  };
+
+  // ---- the guard seen from outside (melee.js W.gd) ----
+  // Your own body in third person and a team-mate's (coop/body.js) take the one stance (AV.guardLayer). What is held: the hand weapon's
+  // display model in the weapon hand (J.hold, AV.holdMelee) and a shield on the other. A stance is laid down as where the hands go and
+  // which way the weapon points, in the figure's own space (+z ahead, +y up, +x the weapon hand's side); the arms and the legs reach there
+  // on two bones (the elbows down and out, the knees forward), so the hands stay on the grip, the haft and the shield and the feet on the
+  // ground. Worked out on plain numbers (QM: quaternions [x, y, z, w], vectors [x, y, z]) and only then put on the figure
+  const QM = {
+    mul: (a, b) => [a[0] * b[3] + a[3] * b[0] + a[1] * b[2] - a[2] * b[1], a[1] * b[3] + a[3] * b[1] + a[2] * b[0] - a[0] * b[2], a[2] * b[3] + a[3] * b[2] + a[0] * b[1] - a[1] * b[0], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]],
+    inv: (a) => [-a[0], -a[1], -a[2], a[3]],
+    rot(q, v) { const tx = 2 * (q[1] * v[2] - q[2] * v[1]), ty = 2 * (q[2] * v[0] - q[0] * v[2]), tz = 2 * (q[0] * v[1] - q[1] * v[0]); return [v[0] + q[3] * tx + q[1] * tz - q[2] * ty, v[1] + q[3] * ty + q[2] * tx - q[0] * tz, v[2] + q[3] * tz + q[0] * ty - q[1] * tx]; },
+    eul(x, y, z) { const c1 = Math.cos(x / 2), c2 = Math.cos(y / 2), c3 = Math.cos(z / 2), s1 = Math.sin(x / 2), s2 = Math.sin(y / 2), s3 = Math.sin(z / 2); return [s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 + s1 * s2 * c3, c1 * c2 * c3 - s1 * s2 * s3]; },
+    // (the turn that takes the axes x, y, z to X, Y, Z)
+    basis(X, Y, Z) {
+      const m11 = X[0], m12 = Y[0], m13 = Z[0], m21 = X[1], m22 = Y[1], m23 = Z[1], m31 = X[2], m32 = Y[2], m33 = Z[2], tr = m11 + m22 + m33;
+      if (tr > 0) { const s = 0.5 / Math.sqrt(tr + 1); return [(m32 - m23) * s, (m13 - m31) * s, (m21 - m12) * s, 0.25 / s]; }
+      if (m11 > m22 && m11 > m33) { const s = 2 * Math.sqrt(1 + m11 - m22 - m33); return [0.25 * s, (m12 + m21) / s, (m13 + m31) / s, (m32 - m23) / s]; }
+      if (m22 > m33) { const s = 2 * Math.sqrt(1 + m22 - m11 - m33); return [(m12 + m21) / s, 0.25 * s, (m23 + m32) / s, (m13 - m31) / s]; }
+      const s = 2 * Math.sqrt(1 + m33 - m11 - m22); return [(m13 + m31) / s, (m23 + m32) / s, 0.25 * s, (m21 - m12) / s];
+    },
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    sc: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    len: (a) => Math.hypot(a[0], a[1], a[2]),
+    nrm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  };
+  AV.QM = QM;
+  // two bones from S (in their parent's space) reaching for T: the first bone's turn (q) and the second's bend about its own x (x).
+  // bend -1 folds the second bone to the first's +z (an elbow), +1 to its -z (a knee); pole: the way the joint between them points.
+  // err: how far short of T the end stays (out of reach)
+  function reach2(S, T, L1, L2, pole, bend) {
+    const v = QM.sub(T, S), d0 = QM.len(v), t = d0 > 1e-6 ? QM.sc(v, 1 / d0) : [0, -1, 0];
+    const d = U.clamp(d0, Math.abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3);
+    const a = Math.acos(U.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+    let p = QM.sub(pole, QM.sc(t, QM.dot(pole, t)));
+    if (QM.len(p) < 1e-6) p = QM.cross(t, Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+    p = QM.nrm(p);
+    const u = QM.add(QM.sc(t, Math.cos(a)), QM.sc(p, Math.sin(a)));
+    const E = QM.add(S, QM.sc(u, L1)), f = QM.nrm(QM.sub(QM.add(S, QM.sc(t, d)), E));
+    let z = QM.sub(f, QM.sc(u, QM.dot(f, u)));
+    z = QM.len(z) > 1e-6 ? QM.nrm(z) : QM.sc(p, -1);
+    if (bend > 0) z = QM.sc(z, -1);
+    const Y = QM.sc(u, -1);
+    return { q: QM.basis(QM.cross(Y, z), Y, z), x: bend * Math.acos(U.clamp(QM.dot(u, f), -1, 1)), err: Math.abs(d0 - d) };
+  }
+  // the stances by what is held: the grip (g, a point) and the way the weapon points (d), the free hand (l) or the second hand on the
+  // weapon (o: how far along it from the grip, less is towards the pommel), the shield's middle (s); the pelvis' height (y), its lean
+  // (b), the chest's bend (c) and turn (t: the free / shield side brought forward). The free hand, the shield and the front foot on -x
+  AV.GSTANCE = {
+    fist: { y: 0.9, b: 0.1, c: 0.1, t: 0.2, g: [0.11, 1.42, 0.3], l: [-0.1, 1.46, 0.33] },
+    knife: { y: 0.88, b: 0.12, c: 0.1, t: 0.25, g: [0.16, 1.28, 0.34], d: [-0.25, 0.55, 0.8], l: [-0.13, 1.42, 0.3] },
+    one: { y: 0.9, b: 0.1, c: 0.1, t: 0.15, g: [0.2, 1.2, 0.36], d: [-0.6, 0.75, 0.25], l: [-0.2, 1.3, 0.22] },
+    two: { y: 0.88, b: 0.1, c: 0.08, t: 0.1, g: [0.06, 1.18, 0.38], d: [-0.12, 0.8, 0.6], o: -0.13 },
+    haft: { y: 0.87, b: 0.12, c: 0.1, t: 0.1, g: [0.26, 1.2, 0.32], d: [-0.95, 0.3, 0.05], o: 0.34 },
+    spear: { y: 0.86, b: 0.15, c: 0.1, t: 0.35, g: [0.22, 1.08, 0.14], d: [-0.3, 0.12, 0.95], o: 0.38 },
+    pole: { y: 0.87, b: 0.12, c: 0.1, t: 0.15, g: [0.24, 1.12, 0.3], d: [-0.7, 0.7, 0.15], o: 0.36 },
+    shield: { y: 0.88, b: 0.12, c: 0.1, t: 0.3, s: [-0.04, 1.28, 0.42], g: [0.3, 1.18, 0.1], d: [0.05, 0.9, 0.42] },
+    tower: { y: 0.84, b: 0.15, c: 0.12, t: 0.3, s: [-0.05, 1.12, 0.38], g: [0.3, 1.1, 0.06], d: [0.05, 0.95, 0.3] },
+  };
+  AV.guardKind = function (def) {
+    const m = def && def.model;
+    if (!m || m === 'fists') return 'fist';
+    if (m === 'buckler') return 'shield';
+    if (m === 'tower' || m === 'spear') return m;
+    if (m === 'scythe') return 'pole';
+    if (m === 'katana' || m === 'emberblade') return 'two';
+    if (def.mcat === 'knife') return 'knife';
+    if (def.mcat === 'axe' || def.mcat === 'blunt') return 'haft';
+    return 'one';
+  };
+  // the figure's measures as a stance needs them (read off it: AV.SKEL is the plain figure's)
+  AV.SKEL = { chest: [0, 0.12, 0], cs: 1, sh: [[-0.25, 0.48, 0], [0.25, 0.48, 0]], L1: 0.3, L2: 0.3, hip: [[-0.1, -0.06, 0], [0.1, -0.06, 0]], T1: 0.43, T2: 0.43, hold: [0, -0.02, 0.06] };
+  AV.skel = (J) => ({ chest: J.chest.position.toArray(), cs: J.chest.scale.x || 1, sh: J.arms.map((a) => a.sh.position.toArray()), L1: Math.abs(J.arms[0].el.position.y), L2: Math.abs(J.arms[0].hand.position.y), hip: J.legs.map((l) => l.hip.position.toArray()), T1: Math.abs(J.legs[0].kn.position.y), T2: 0.43, hold: J.hold ? J.hold.position.toArray() : AV.SKEL.hold });
+  // A stance worked out. o: { kind, kick (a blocked blow, 1 falling to 0), pk (a parry, 0.2 s falling to 0), brk (the guard broken, 1
+  // falling to 0), walk (the steps' phase), sp (0..1 of a walk), pitch }; K: AV.skel; H: what is held (AV.holdMelee: the grip and the
+  // weapon's axes in its own space). Each joint's turn in its parent's space (q; the elbows' and knees' bends, x), the pelvis' height, the
+  // weapon's turn (w) and the shield's (s) in the figure's space, the grip, and how far each hand and foot stays short (err)
+  AV.stance = function (o, K, H) {
+    const S = AV.GSTANCE[o.kind] || AV.GSTANCE.one, kick = o.kick || 0, brk = o.brk || 0, par = U.clamp((o.pk || 0) / 0.2, 0, 1);
+    const two = !!S.o, b2 = two ? 0.5 * brk : brk; // (both hands on the weapon: it is knocked up and back with them still on it)
+    const y = S.y - 0.04 * brk, bx = S.b - 0.1 * kick - 0.22 * b2, cx = S.c - 0.06 * kick - 0.2 * b2, ty = S.t * (1 - 0.5 * b2);
+    const qb = QM.eul(bx, 0, 0), qc = QM.eul(cx, ty, 0), P0 = [0, y, 0], qbc = QM.mul(qb, qc), qbcI = QM.inv(qbc);
+    const toC = (p) => QM.sc(QM.sub(QM.rot(QM.inv(qc), QM.rot(QM.inv(qb), QM.sub(p, P0))), K.chest), 1 / K.cs);
+    const C2F = (p) => QM.add(P0, QM.rot(qb, QM.add(K.chest, QM.rot(qc, QM.sc(p, K.cs)))));
+    // (a parry throws the hands out a little; a blocked blow pushes them in; a broken guard lets them fall, out and low)
+    const at = (p) => { const q = [p[0], p[1] + 0.04 * par - 0.02 * kick, p[2] + 0.12 * par - 0.08 * kick]; return brk > 0 ? (two ? [q[0], q[1] + 0.04 * brk, q[2] - 0.1 * brk] : [q[0] * (1 + 0.6 * brk), q[1] - 0.32 * brk, q[2] - 0.14 * brk]) : q; };
+    let d = S.d ? QM.nrm(S.d) : null;
+    if (d && brk > 0) d = two ? QM.nrm(QM.add(d, [0, 0.6 * brk, 0])) : QM.nrm(QM.add(QM.sc(d, 1 - brk), QM.sc([0.35, -0.55, 0.6], brk)));
+    if (d && par > 0) d = QM.nrm(QM.add(d, [0, 0, 0.6 * par]));
+    const T = { y, q: { body: qb, chest: qc }, x: {}, w: null, s: null, err: {} };
+    const arm = (i, p) => { const R = reach2(K.sh[i], toC(p), K.L1, K.L2, QM.rot(qbcI, [(i ? 1 : -1) * 0.6, -1, -0.35]), -1); T.q['sh' + i] = R.q; T.x['el' + i] = R.x; T.err['arm' + i] = R.err * K.cs; return R; };
+    // the weapon hand, then where its grip came to (the hand held straight to the forearm)
+    const R1 = arm(1, at(S.g)), qa = QM.mul(R1.q, QM.eul(R1.x, 0, 0));
+    const hand1 = QM.add(QM.add(K.sh[1], QM.rot(R1.q, [0, -K.L1, 0])), QM.rot(qa, [0, -K.L2, 0]));
+    T.grip = C2F(QM.add(hand1, QM.rot(qa, K.hold)));
+    if (d && H && H.b) {
+      // (the weapon's own axes, its blade (b) and its edge (e), turned onto the way it points and ahead)
+      let F = [0, 0, 1]; if (Math.abs(QM.dot(F, d)) > 0.9) F = [0, 1, 0];
+      const Ed = QM.nrm(QM.sub(F, QM.sc(d, QM.dot(F, d)))), eb = QM.nrm(QM.sub(H.e, QM.sc(H.b, QM.dot(H.e, H.b))));
+      T.w = QM.mul(QM.basis(QM.cross(d, Ed), d, Ed), QM.inv(QM.basis(QM.cross(H.b, eb), H.b, eb)));
+    }
+    if (S.o && d) arm(0, QM.add(T.grip, QM.sc(d, S.o)));
+    else if (S.s) {
+      // the shield: the hand behind its middle, its face ahead turned a little in and leaning back (tipped down when broken)
+      arm(0, QM.sub(at(S.s), [0, 0, 0.08]));
+      T.s = QM.mul(QM.eul(-0.08 + 0.7 * brk, 0.18, 0), QM.eul(0, Math.PI, 0));
+    } else arm(0, at(S.l || [-0.15, 1.3, 0.25]));
+    // the feet: the front one (on the shield's side) ahead, the back one behind; a walk shuffles them, a broken guard steps back
+    const qbI = QM.inv(qb), toB = (p) => QM.rot(qbI, QM.sub(p, P0)), ph = o.walk || 0, sp = o.sp || 0, sn = Math.sin(ph);
+    const feet = [[-0.13, 0.02 + 0.06 * sp * Math.max(0, sn), 0.26 + 0.08 * sp * sn], [0.15, 0.02 + 0.06 * sp * Math.max(0, -sn), -0.24 - 0.08 * sp * sn - 0.14 * brk]];
+    for (let i = 0; i < 2; i++) { const L = reach2(K.hip[i], toB(feet[i]), K.T1, K.T2, QM.rot(qbI, [(i ? 0.2 : -0.2), 0, 1]), 1); T.q['hip' + i] = L.q; T.x['kn' + i] = L.x; T.err['leg' + i] = L.err; }
+    // the head looks where you look, the body's lean and turn taken out of it
+    T.q.head = QM.eul(-0.5 * (o.pitch || 0) - 0.8 * (bx + cx) + 0.3 * brk, -0.85 * ty, 0);
+    return T;
+  };
+  // the hand weapon's display model in the weapon hand (as the shop shows it, its blade along the forearm) and a shield on the other
+  // hand at its size in the hand (melee.js W.shieldOnHand); null for bare fists. Your own body and a team-mate's (coop/body.js) both
+  AV.holdMelee = function (J, d) {
+    const W = G.weapons;
+    let g = null;
+    try { if (d && d.id !== 'fists' && W.meleeDisplayModel) g = W.meleeDisplayModel(d); } catch (e) { g = null; }
+    if (!g || !J.hold) return null;
+    const w = new THREE.Group();
+    w.add(g); w.rotation.set(Math.PI, 0, 0); w.scale.setScalar(0.9);
+    J.hold.add(w);
+    const H = { w, sg: null, kind: AV.guardKind(d), wq0: w.quaternion.clone() };
+    if (W.shieldOnHand && (d.model === 'buckler' || d.model === 'tower')) H.sg = W.shieldOnHand(g, J.arms[0].hand, d.model);
+    if (H.sg) { H.sq0 = H.sg.quaternion.clone(); H.sp0 = H.sg.position.clone(); }
+    // (the grip - the weapon's pivot - and its blade's and edge's axes, in the model's own space)
+    const wg = g.children[0] && g.children[0].children[0];
+    if (wg && H.kind !== 'fist') {
+      g.updateMatrixWorld(true);
+      const e = new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(wg.matrixWorld).elements;
+      H.gp = [e[12], e[13], e[14]]; H.b = QM.nrm([e[4], e[5], e[6]]); H.e = QM.nrm([e[8], e[9], e[10]]);
+    }
+    return H;
+  };
+  AV.dropMelee = function (H) {
+    if (!H) return;
+    if (H.w.parent) H.w.parent.remove(H.w);
+    if (H.sg && H.sg.parent) H.sg.parent.remove(H.sg);
+  };
+  // the guard laid over whatever pose the figure took this frame, coming in and going out in 0.15 s (as the camera does, player.js).
+  // o: AV.stance's, with on (guarding now). Returns how far in it is (0..1)
+  AV.guardLayer = function (J, H, o, dt) {
+    const was = J.gk || 0;
+    J.gk = U.clamp(was + (o.on ? dt : -dt) / 0.15, 0, 1);
+    if (J.gk <= 0) { if (was > 0 && H) { H.w.quaternion.copy(H.wq0); H.w.position.set(0, 0, 0); if (H.sg && H.sq0) { H.sg.quaternion.copy(H.sq0); H.sg.position.copy(H.sp0); } } return 0; }
+    const k = J.gk * J.gk * (3 - 2 * J.gk);
+    J.gWalk = (J.gWalk || 0) + dt * (3 + (o.sp || 0) * 7);
+    const T = AV.stance(Object.assign({}, o, { kind: o.kind || (H && H.kind) || 'fist', walk: J.gWalk }), AV.skel(J), H);
+    const Q = AV._Q || (AV._Q = new THREE.Quaternion());
+    const put = (obj, q) => { Q.set(q[0], q[1], q[2], q[3]); obj.quaternion.slerp(Q, k); };
+    put(J.body, T.q.body); put(J.chest, T.q.chest); put(J.head, T.q.head);
+    J.body.position.y += (T.y - J.body.position.y) * k;
+    for (let i = 0; i < 2; i++) {
+      const a = J.arms[i], l = J.legs[i];
+      put(a.sh, T.q['sh' + i]); put(a.el, QM.eul(T.x['el' + i], 0, 0)); put(a.hand, [0, 0, 0, 1]);
+      put(l.hip, T.q['hip' + i]); put(l.kn, QM.eul(T.x['kn' + i], 0, 0));
+    }
+    if (!H) return k;
+    // the weapon and the shield laid on the hands where they are now (their turn in the figure's space, taken back into the hand's)
+    const top = J.body.parent, qf = (ob) => { let q = [0, 0, 0, 1]; for (let p = ob; p && p !== top; p = p.parent) q = QM.mul([p.quaternion.x, p.quaternion.y, p.quaternion.z, p.quaternion.w], q); return q; };
+    if (T.w && H.gp) {
+      const q = QM.mul(QM.inv(qf(J.hold)), T.w);
+      H.w.quaternion.copy(H.wq0).slerp(Q.set(q[0], q[1], q[2], q[3]), k);
+      // (the model's grip brought onto the hand)
+      const gp = QM.rot([H.w.quaternion.x, H.w.quaternion.y, H.w.quaternion.z, H.w.quaternion.w], QM.sc(H.gp, H.w.scale.x));
+      H.w.position.set(-gp[0] * k, -gp[1] * k, -gp[2] * k);
+    }
+    if (T.s && H.sg && H.sq0) {
+      const sg = H.sg.children[0], qh = qf(J.arms[0].hand), qi = sg ? [sg.quaternion.x, sg.quaternion.y, sg.quaternion.z, sg.quaternion.w] : [0, 0, 0, 1];
+      const q = QM.mul(QM.mul(QM.inv(qh), T.s), QM.inv(qi));
+      H.sg.quaternion.copy(H.sq0).slerp(Q.set(q[0], q[1], q[2], q[3]), k);
+      const off = QM.rot(QM.inv(qh), [0, 0, 0.08 / (J.chest.scale.x || 1)]);
+      H.sg.position.set(H.sp0.x + (off[0] - H.sp0.x) * k, H.sp0.y + (off[1] - H.sp0.y) * k, H.sp0.z + (off[2] - H.sp0.z) * k);
+    }
+    return k;
+  };
+  // the front a guard covers (its half-angle, melee.js guard[2]): a faint band on the ground round your own feet while you guard
+  function guardArc(P, k, flash) {
+    const g = P.melee && P.melee.def && P.melee.def.guard;
+    let A = AV.arc;
+    if (!g || k <= 0.01) { if (A) A.visible = false; return; }
+    if (!A || A.userData.deg !== g[2]) {
+      if (A) { root.remove(A); A.children.forEach((m) => m.geometry.dispose()); }
+      const a = g[2] * Math.PI / 180;
+      A = AV.arc = new THREE.Group(); A.userData.deg = g[2];
+      for (const [r0, r1, o] of [[1.3, 1.82, 1], [1.82, 1.88, 2.2]]) {
+        const geo = new THREE.RingGeometry(r0, r1, 40, 1, -Math.PI / 2 - a, 2 * a); geo.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffdcaa, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+        m.userData.o = o; m.frustumCulled = false; m.renderOrder = 3; A.add(m);
+      }
+      A.position.y = 0.04; root.add(A);
+    }
+    A.visible = true;
+    for (const m of A.children) m.material.opacity = (0.07 + 0.16 * Math.min(1, flash)) * m.userData.o * k;
+  }
+  // where the camera goes for a guard (player.js): over the shoulder, nearer than for the grapple - up from the head first (a low roof
+  // keeps it down), then back and out to the side from there (a wall stops it short), a foe in the way brought nearer than that (never
+  // nearer than 1.1 m for it: in a crowd the view stays), and nothing closer to the lens than 0.2 m above, below or to a side. head and
+  // the result: { x, y, z }; ray(from, dir, len) -> { t } | null (the world's); foes: [{ pos, radius, height }]; s: the body's size;
+  // st: what it keeps from frame to frame. room: how far back the walls let it go, in the body's size (player.js: too little, no third person)
+  AV.GEYE = { back: 2.3, side: 0.55, up: 0.32, pad: 0.25 };
+  // the guard's third person over time (player.js): how far out the view is (0..1) and whether it is going out (st.want). st keeps
+  // { up, k, area }; i: { on (guarding, no skill's motion playing), brk (a broken guard staggering), area, cramped }
+  AV.guardView = function (st, i, dt) {
+    st.up = i.on ? (st.up || 0) + dt : 0;
+    if (st.area !== i.area) { st.area = i.area; st.k = 0; }
+    st.want = ((i.on && (st.up >= 0.08 || st.k > 0)) || (i.brk && st.k > 0)) && !i.cramped;
+    st.k = U.clamp((st.k || 0) + (st.want ? dt : -dt) / 0.15, 0, 1);
+    return st.k;
+  };
+  AV.guardEye = function (head, yaw, pitch, s, ray, foes, st, dt) {
+    const E = AV.GEYE, pc = U.clamp(pitch, -0.35, 0.35), cp = Math.cos(pc);
+    const fx = -Math.sin(yaw) * cp, fy = Math.sin(pc), fz = -Math.cos(yaw) * cp, rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    let h = ray(head, { x: 0, y: 1, z: 0 }, E.up * s + E.pad);
+    const up = h ? Math.max(0, Math.min(E.up * s, h.t - E.pad)) : E.up * s;
+    const o = { x: head.x, y: head.y + up, z: head.z };
+    const vx = (-fx * E.back + rx * E.side) * s, vy = -fy * E.back * s, vz = (-fz * E.back + rz * E.side) * s, L = Math.hypot(vx, vy, vz);
+    const dir = { x: vx / L, y: vy / L, z: vz / L };
+    h = ray(o, dir, L + E.pad);
+    const dW = h ? Math.max(0, Math.min(L, h.t - E.pad)) : L;
+    let dF = dW;
+    const hl = Math.hypot(dir.x, dir.z);
+    if (foes && hl > 1e-6) for (const e of foes) {
+      if (!e || !e.pos || e.dead || e.alive === false) continue;
+      // (a foe as a standing round body: where the way back first meets it, within its height)
+      const r = (e.radius || 0.5) + 0.2, ox = o.x - e.pos.x, oz = o.z - e.pos.z, a = hl * hl, b = 2 * (ox * dir.x + oz * dir.z), c = ox * ox + oz * oz - r * r;
+      if (c < 0) continue;
+      const D = b * b - 4 * a * c; if (D < 0) continue;
+      const t = (-b - Math.sqrt(D)) / (2 * a); if (t < 0 || t > dF) continue;
+      const yy = o.y + dir.y * t; if (yy < e.pos.y - 0.2 || yy > e.pos.y + (e.height || 1.8) + 0.2) continue;
+      dF = t;
+    }
+    let want = dW; if (dF < dW) want = Math.max(Math.min(dW, 1.1 * s), dF);
+    if (st) { st.d = st.d == null || want < st.d ? (st.d == null ? want : st.d + (want - st.d) * Math.min(1, dt * 20)) : st.d + (want - st.d) * Math.min(1, dt * 5); st.d = Math.min(st.d, dW); want = st.d; }
+    const p = { x: o.x + dir.x * want, y: o.y + dir.y * want, z: o.z + dir.z * want };
+    for (const ax of [{ x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 }, { x: rx, y: 0, z: rz }, { x: -rx, y: 0, z: -rz }]) {
+      const q = ray(p, ax, 0.2); if (q && q.t < 0.2) { const m = 0.2 - q.t; p.x -= ax.x * m; p.y -= ax.y * m; p.z -= ax.z * m; }
+    }
+    p.room = dW / s;
+    return p;
   };
 })();

@@ -2097,6 +2097,8 @@
         x = okL && okR ? (x - lf <= rt - x ? lf : rt) : okL ? lf : rt;
       }
     }
+    // (a phone with the middle full of cards: no room left along the edge - the mark is put away until there is, not drawn through a card)
+    if (el && markObstacles(now).some((o) => x + hw > o.l && x - hw < o.r && y + hh > o.t && y - hh < o.b)) { el.classList.add('mk-under'); return [x, y]; }
     mkPlaced.push({ l: x - hw, t: y - hh, r: x + hw, b: y + hh, pin: true });
     return [x, y];
   }

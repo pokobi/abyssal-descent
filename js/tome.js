@@ -608,7 +608,7 @@
       else { x = clamp(x, 30, W - 30); y = clamp(y, 60, Hh - 60); }
       const d = Math.round(Math.hypot(P.pos.x - t.pos.x, P.pos.z - t.pos.z));
       el.style.display = d < 2 ? 'none' : ''; el.style.transform = `translate(${x}px, ${y}px)`;
-      el.className = 'tm' + (offs ? ' off' : '') + (nag ? ' nag' : '');
+      el.classList.toggle('off', !!offs); el.classList.toggle('nag', !!nag);
       const h = `<span>📜</span><b>${d}m</b>`; if (el._h !== h) { el.innerHTML = h; el._h = h; }
     });
     while (markEl.children.length > list.length) markEl.lastChild.remove();

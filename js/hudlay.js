@@ -29,14 +29,15 @@
         const t = en.target;
         // (its height as drawn: a large screen draws the column with zoom, css/hud.css)
         if (t === footL) { document.documentElement.style.setProperty('--bl-h', Math.round(t.getBoundingClientRect().height) + 'px'); if (HL.onFoot) HL.onFoot(); continue; } // (a phone: a moved foot kept on the screen as it grows - mobile.js placePanels)
-        if (t === L || t === R) continue;
+        if (t === L || t === R || t.id === 'hud-bc') continue;
         const cut = t.scrollHeight > t.clientHeight + 2;
         if (t._cut !== cut) { t._cut = cut; t.classList.toggle('cut', cut); }
       }
       HL.measure();
     });
     HL._ro = ro;
-    for (const t of [lmid, rmid, footL, L, R]) ro.observe(t);
+    // (the band's middle too: a second row of things carried makes it taller, and the room over it smaller)
+    for (const t of [lmid, rmid, footL, L, R, $('hud-bc')]) if (t) ro.observe(t);
     // (the content of a middle changes without its own box changing size once it is full: its children are watched too)
     const mo = new MutationObserver(() => { for (const t of [lmid, rmid, HL._chat]) if (t) { const cut = t.scrollHeight > t.clientHeight + 2; if (t._cut !== cut) { t._cut = cut; t.classList.toggle('cut', cut); } } });
     HL._mo = mo;

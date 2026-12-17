@@ -203,7 +203,7 @@
       if (behind) { x = W - x; y = H - 50; }
       // (kept clear of the HUD's columns and its band: ui.js UI.markClamp)
       let off = behind;
-      if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 24, 18, e); x = c[0]; y = c[1]; off = off || c[2]; }
+      if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 38, 24, e); x = c[0]; y = c[1]; off = off || c[2]; }
       else { off = off || x < 40 || x > W - 40 || y < 50 || y > H - 60; x = U.clamp(x, 40, W - 40); y = U.clamp(y, 50, H - 60); }
       e.style.transform = lift && !off ? `translate(calc(${Math.round(x)}px - 50%), calc(${Math.round(y - lift)}px - 100%))` : `translate(calc(${Math.round(x)}px - 50%), calc(${Math.round(y)}px - 50%))`;
       e.style.display = !keepOnScreen && !off ? 'none' : '';

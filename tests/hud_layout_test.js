@@ -172,7 +172,8 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
     const boot = async (p) => {
       await p.until("window.G && G.game && G.game.state === 'title'", 180000);
       await p.booted();
-      await p.eval("G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.game.debug = true; 1");
+      // (the size before may have saved its moved health block: the pages share one save)
+      await p.eval("G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; delete G.save.data.settings.mLayout; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.game.debug = true; window.dispatchEvent(new Event('resize')); 1");
     };
     const toArea = async (p, n, kind) => {
       await p.eval(`G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(${n}, '${kind}'); 1`);

@@ -1708,7 +1708,7 @@
       else { x = U.clamp(x, 30, W - 30); y = U.clamp(y, 60, H - 60); }
       const d = Math.round(Math.hypot(P.pos.x - a.x, P.pos.z - a.z));
       el.style.display = ''; el.style.transform = `translate(${x}px, ${y}px)`;
-      el.className = 'om' + (off ? ' off' : '') + (a.p > 0 ? ' prog' : '');
+      el.classList.toggle('off', !!off); el.classList.toggle('prog', a.p > 0);
       const html = `<span>🕯️</span><b>${d}m</b>${a.p > 0 ? `<i style="width:${Math.round(a.p * 100)}%"></i>` : ''}`;
       if (el._h !== html) { el.innerHTML = html; el._h = html; }
     });
@@ -2461,9 +2461,9 @@
       v.copy(o.pos).setY(o.pos.y + 1.8).project(camera);
       let x = (v.x * 0.5 + 0.5) * Wd, y = (-v.y * 0.5 + 0.5) * Hd; const behind = v.z > 1;
       if (behind) { x = Wd - x; y = Hd - 60; }
-      const off = behind || x < 40 || x > Wd - 40 || y < 70 || y > Hd - 70;
-      x = U.clamp(x, 40, Wd - 40); y = U.clamp(y, 70, Hd - 70);
-      el.style.transform = `translate(${x}px, ${y}px)`; el.className = 'fm' + (off ? ' off' : '');
+      let off = behind || x < 40 || x > Wd - 40 || y < 70 || y > Hd - 70;
+      if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 30, 22, null, el); x = c[0]; y = c[1]; off = off || c[2]; } else { x = U.clamp(x, 40, Wd - 40); y = U.clamp(y, 70, Hd - 70); }
+      el.style.transform = `translate(${x}px, ${y}px)`; el.classList.toggle('off', off);
       const html = `<span>🎁</span><b>無料 ${Math.round(Math.hypot(P.pos.x - o.pos.x, P.pos.z - o.pos.z))}m</b>`;
       if (el._h !== html) { el.innerHTML = html; el._h = html; }
     });

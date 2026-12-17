@@ -582,7 +582,7 @@
       else { x = clamp(x, 30, W - 30); y = clamp(y, 60, Hh - 60); }
       const d = Math.round(Math.hypot(P.pos.x - t.pos.x, P.pos.z - t.pos.z));
       el.style.display = d < 2 ? 'none' : ''; el.style.transform = `translate(${x}px, ${y}px)`;
-      el.className = 'sm' + (offs ? ' off' : '');
+      el.classList.toggle('off', !!offs);
       const def = G.SKILL_BY_ID[t.id], h = `<span>${def ? def.icon : '?'}</span><b>${d}m</b>`; if (el._h !== h) { el.innerHTML = h; el._h = h; }
     });
     while (markEl.children.length > list.length) markEl.lastChild.remove();

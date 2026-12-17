@@ -2835,15 +2835,20 @@
       if (A) { root.remove(A); A.children.forEach((m) => m.geometry.dispose()); }
       const a = g[2] * Math.PI / 180;
       A = AV.arc = new THREE.Group(); A.userData.deg = g[2];
-      for (const [r0, r1, o] of [[1.3, 1.82, 1], [1.82, 1.88, 2.2]]) {
-        const geo = new THREE.RingGeometry(r0, r1, 40, 1, -Math.PI / 2 - a, 2 * a); geo.rotateX(-Math.PI / 2);
-        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffdcaa, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-        m.userData.o = o; m.frustumCulled = false; m.renderOrder = 3; A.add(m);
+      // (a thin line at its edge, a breath of light fading off inward from it and out at its two ends: the weights at each radius)
+      const RW = [[1.2, 0], [1.5, 0.05], [1.72, 0.16], [1.81, 0.28], [1.835, 1], [1.86, 1], [1.885, 0.2], [1.95, 0]], NA = 44, pos = [], col = [], idx = [];
+      for (let i = 0; i <= NA; i++) {
+        const u = i / NA, t = -a + 2 * a * u, e = Math.min(1, Math.min(u, 1 - u) * 2 * a / 0.3), f = e * e * (3 - 2 * e);
+        for (const [r, w] of RW) { pos.push(Math.sin(t) * r, 0, Math.cos(t) * r); col.push(w * f, w * f * 0.74, w * f * 0.42); }
       }
+      for (let i = 0; i < NA; i++) for (let j = 0; j < RW.length - 1; j++) { const n = RW.length, q = i * n + j; idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+      m.frustumCulled = false; m.renderOrder = 3; A.add(m);
       A.position.y = 0.04; root.add(A);
     }
     A.visible = true;
-    for (const m of A.children) m.material.opacity = (0.07 + 0.16 * Math.min(1, flash)) * m.userData.o * k;
+    for (const m of A.children) m.material.opacity = (0.16 + 0.5 * Math.min(1, flash)) * k;
   }
   // a figure shut in ice (凍結): a rime over every part of it and what it holds (the foes' own, vfx.js rimeMat) and a rough lump of clear
   // ice round the whole of it. Your own body in third person and a team-mate's (coop/body.js)

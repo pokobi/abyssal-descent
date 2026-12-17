@@ -605,7 +605,7 @@
     if (SP) {
       // (its cloth at the weave's own size on the large one: the texture laid over it three times)
       let cm = G.Tex.tex.cloth.map;
-      if (big && cm) { cm = cm.clone(); cm.wrapS = cm.wrapT = THREE.RepeatWrapping; cm.repeat.set(3, 3); cm.needsUpdate = true; }
+      if (big && cm && kind === 'buckler' && G.GFX.retile) { const c3 = buildShield.c3 || (buildShield.c3 = G.GFX.retile(cm)); if (c3 !== cm) { c3.repeat.set(3, 3); cm = c3; } else buildShield.c3 = null; }
       const MM = { face: kind === 'buckler' ? mk({ color: 0x6a2a20, metalness: 0.25, roughness: 0.55, map: cm }) : mk({ color: 0x3c3f48, metalness: 0.6, roughness: 0.38 }), steel: mats.steel, gold, dark };
       for (const q of SP.parts) { const o = new THREE.Mesh(q.g, MM[q.m] || dark); o.position.set(q.at[0], q.at[1], q.at[2]); sg.add(o); }
       return sg;

@@ -583,7 +583,7 @@
         const behind = v.z > 1;
         if (behind) { x = W - x; y = H - 40; }
         let off = behind || x < 30 || x > W - 30 || y < 60 || y > H - 60;
-        if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 26, 20); x = c[0]; y = c[1]; off = off || c[2]; } else { x = U.clamp(x, 30, W - 30); y = U.clamp(y, 60, H - 60); }
+        if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 26, 20, null, m); x = c[0]; y = c[1]; off = off || c[2]; } else { x = U.clamp(x, 30, W - 30); y = U.clamp(y, 60, H - 60); }
         const k = b.hp / b.max;
         sStyle(m, 'display', ''); sStyle(m, 'transform', `translate(${Math.round(x)}px, ${Math.round(y)}px)`);
         sClass(m, 'off', off); sClass(m, 'low', k < DEF.LOW); sClass(m, 'hit', GM.time - b.hitT < 1.5);
@@ -646,7 +646,7 @@
 #a2-marks .a2m.hit .a2m-g { box-shadow: 0 0 0 1px #ffd0a0; }
 #a2-marks .a2m.low.hit .a2m-i { font-size: 32px; filter: drop-shadow(0 0 11px #ff3a20) drop-shadow(0 0 4px #ff3a20); animation-duration: .3s; }
 body.inv-open #a2-hud, html.scr-dim #a2-hud, body.inv-open #a2-marks, html.scr-dim #a2-marks { visibility: hidden; }
-html.m #a2-hud { top: 0; zoom: 0.55; }
+html.m #a2-hud { left: 57%; top: 10px; zoom: 0.55; }
 html.m #a2-hud .a2-h { font-size: 17px; }
 `;
   document.head.appendChild(css);

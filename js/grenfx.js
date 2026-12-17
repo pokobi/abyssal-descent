@@ -19,8 +19,8 @@
       tape: s(0x1a1a1a, { roughness: 0.95, metalness: 0 }), orange: s(0xd06010), yellow: s(0xe0c020), green: s(0x3f7a26, { roughness: 0.8 }),
       blue: s(0x2a5aa0), white: s(0xe8e8e0, { metalness: 0 }), grey: s(0x70757a), black: s(0x08060c, { roughness: 0.15, metalness: 0.9 }),
       gold: s(0xe0b050, { metalness: 1, roughness: 0.22 }), cloth: s(0xe0d4b8, { metalness: 0, roughness: 0.95 }),
-      // the phial of ill's: what is in it (near black, wet), the wax on its cork (red going black)
-      ichor: s(0x0c0507, { roughness: 0.12, metalness: 0 }), waxR: s(0x3a0c0c, { roughness: 0.55, metalness: 0 }),
+      // the acid's: what is in the bottle (heavy, a dirty yellow)
+      acid: s(0x8e7a1c, { roughness: 0.1, metalness: 0, transparent: true, opacity: 0.86 }),
       ice: s(0xbfe8ff, { roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.85 }),
       glass: s(0xd8f0ff, { roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.4 }),
       water: s(0x9ad8ff, { transparent: true, opacity: 0.8, emissive: 0x3070b0, emissiveIntensity: 0.5 }),
@@ -165,7 +165,7 @@
       case 'g_nail': if (r < 0.4) norm(x, y, z, 0, -0.3, 0, 0.5, 0.05, 0.12, 0.45, 0.33, 0.2, 0.7, 2, 0); break;
       case 'g_flash': if (r < 0.3) add(x, y, z, 0, 0, 0, 0.12, 0.06, 0.01, 1.8, 1.8, 1.8, 1, 0, 0); break;
       case 'g_smoke': if (r < 0.35) norm(x, y, z, 0, 0.3, 0, 0.5, 0.04, 0.16, 0.5, 0.49, 0.46, 0.3, -0.1, 1); break;   // (a thread of smoke from the fuze as it burns)
-      case 'g_bane': if (r < 0.25) G.fx.drops.spawn(x, y, z, 0, -0.4, 0, 0.5, 0.02, 0.05, 0.015, 0.02, 9, 0.3, 0.04); break;   // (a black drop now and then, from round the cork)
+      case 'g_bane': if (r < 0.25) norm(x, y, z, 0, 0.3, 0, 0.6, 0.04, 0.16, 0.66, 0.64, 0.46, 0.22, -0.1, 1); break;   // (a wisp of its fume now and then, from round the stopper)
       case 'g_dyna': { // the fuse sputters and burns down on the way
         if (ud.fuseLine) { ud.burn = Math.min(0.85, (ud.burn || 0) + dt * 0.33); ud.fuseLine.scale.y = 0.1 * (1 - ud.burn); }
         const f = V(0, 0.21 * (p.mesh.scale.x || 1), 0); if (ud.fuse) { ud.fuse.updateWorldMatrix(true, false); f.setFromMatrixPosition(ud.fuse.matrixWorld); } else f.add(p.pos);
@@ -238,12 +238,14 @@
       case 'g_hole': GF.blackhole(ground, r, d.blackhole || 3); break;
       case 'g_smoke': // the fuze pops and the can starts to pour (the cloud and the can left lying in it: vfx.js VX.smokeCloud)
         burst(c, 6, 3, [0.9, 0.7, 0.45], 0.12, 0.03, 4); if (S.smokeCan) S.smokeCan(pos); else if (S.hiss) S.hiss(pos, 2.5); break;
-      case 'g_bane': { // the phial breaks: glass flies, black drops are thrown out over its reach, a dark mist settles, a stain where it came down, a dim ring at its edge
-        S.breakObj && S.breakObj(pos, 'ceramic'); S.drip && S.drip(pos);
-        for (let i = 0; i < 40; i++) { const dd = V(U.rand(-1, 1), U.rand(0.3, 1.3), U.rand(-1, 1)).normalize().multiplyScalar(U.rand(2.5, 7)); FX.drops.spawn(c.x, c.y, c.z, dd.x, dd.y, dd.z, U.rand(0.5, 0.9), 0.03, 0.05, 0.015, 0.02, 12, 0.2, 0.05); }
+      case 'g_bane': { // the bottle breaks: glass flies, the acid is thrown out over its reach and lands in spots that go on hissing, a pale fume off them, the ground eaten dark
+        S.breakObj && S.breakObj(pos, 'ceramic'); S.hiss && S.hiss(pos, 2);
+        for (let i = 0; i < 54; i++) { const dd = V(U.rand(-1, 1), U.rand(0.3, 1.3), U.rand(-1, 1)).normalize().multiplyScalar(U.rand(2.5, 8)); FX.drops.spawn(c.x, c.y, c.z, dd.x, dd.y, dd.z, U.rand(0.5, 0.9), 0.03, 0.5, 0.42, 0.08, 12, 0.2, 0.05); }
         for (let i = 0; i < 12; i++) { const dd = V(U.rand(-1, 1), U.rand(0, 1), U.rand(-1, 1)).normalize().multiplyScalar(U.rand(3, 8)); add(c.x, c.y, c.z, dd.x, dd.y, dd.z, 0.35, 0.04, 0.01, 0.5, 0.55, 0.6, 0.8, 10, 1); }
-        puff(ground, 16, rb * 0.75, [0.09, 0.03, 0.04], 0.55, 2.4);
-        FX.ring(ground, rb, 0x5a1018, 0.5); FX.decal && FX.decal(ground, V(0, 1, 0), 'splat', r * 0.55, true, 0x120406);
+        puff(ground, 14, rb * 0.7, [0.62, 0.6, 0.44], 0.34, 2.4);
+        FX.ring(ground, rb, 0x8a7a28, 0.5); FX.decal && FX.decal(ground, V(0, 1, 0), 'splat', r * 0.55, true, 0x2a2408);
+        for (let i = 0; i < 9; i++) { const t = i / 9 * 6.28 + U.rand(-0.3, 0.3), dd = rb * U.rand(0.35, 0.95), q = V(ground.x + Math.cos(t) * dd, ground.y, ground.z + Math.sin(t) * dd);
+          later(300 + i * 60, () => { if (FX.decal) FX.decal(q, V(0, 1, 0), 'splat', U.rand(0.5, 1.1), true, 0x30290a); for (let k = 0; k < 3; k++) norm(q.x + U.rand(-0.2, 0.2), q.y + 0.1, q.z + U.rand(-0.2, 0.2), 0, U.rand(0.5, 1), 0, 1.6, 0.14, 0.6, 0.66, 0.64, 0.48, 0.26, -0.1, 1); }); }
         break;
       }
       case 'g_toxic': // a green cloud, bubbles, and a ring at the edge of the gas for as long as it stays

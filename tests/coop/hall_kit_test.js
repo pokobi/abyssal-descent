@@ -88,7 +88,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       return { c: cnt(), e: ench(), gid: IV.ground.length ? IV.ground[IV.ground.length - 1].gid || 0 : 0 };`);
     await h.until(`Object.values(G.Coop.saved || {}).some((s) => { const g = s.d && s.d.invGrid; if (!g) return false; const all = g.bag.concat(...Object.values(g.spec || {})); return all.filter((o) => o.id === 'u_plate').reduce((n, o) => n + o.n, 0) === ${r1.c.u_plate | 0} && !all.some((o) => o.id === 'u_invis'); })`, 10000).catch(() => {});
     const hg0 = await J(h, `return { ground: G.Inv.ground.filter((x) => x.gid === ${r1.gid}).length };`);
-    info('2.0', 'the guest in the run: two 鎧板 more, its 透明薬 left on the floor (the host sees it there)', { guest: r1, host: hg0 });
+    info('2.0', 'the guest in the run: two アーマープレート more, its 透明薬 left on the floor (the host sees it there)', { guest: r1, host: hg0 });
     await g.eval("G.Coop.quit(); 1").catch(() => {});
     await sleep(1500);
     await g.until('window.G && G.Coop && G.Lobby && G.Lobby.active && G.game.stage === "lobby"', 150000); await g.booted(); await g.eval(PREP);
@@ -108,7 +108,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await rejoin(g);
     const back = await J(g, "return { e: ench(), c: cnt() };");
     const hg1 = await J(h, `return { ground: G.Inv.ground.filter((x) => x.gid === ${r1.gid}).length };`);
-    check(back.e === r1.e && JSON.stringify(back.c) === JSON.stringify(r1.c), '3.1', 'back into the same run: the run\'s things (its 鎧板, no 透明薬, its marked armour), not the hall\'s kit', { run: r1, back, hall: out1 });
+    check(back.e === r1.e && JSON.stringify(back.c) === JSON.stringify(r1.c), '3.1', 'back into the same run: the run\'s things (its アーマープレート, no 透明薬, its marked armour), not the hall\'s kit', { run: r1, back, hall: out1 });
     check(hg1.ground === hg0.ground, '3.2', 'the stack it left is still on the run\'s floor (once)', { before: hg0, after: hg1 });
 
     // ---- 4: again, from a new tab under another name (the same station) ----

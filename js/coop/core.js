@@ -173,7 +173,7 @@
       ha: hookOn(P),
       ps: (P.st.burn > 0 ? 1 : 0) | (P.st.poison > 0 ? 2 : 0) | (P.st.shock > 0 ? 4 : 0) | (P.st.slow > 0 ? 8 : 0) | (P.stats.invis > 0 || P.smokeT > 0 ? 16 : 0) | (P.wardT > 0 ? 32 : 0) | (P.elFrozen > 0 ? 64 : 0) | (P.temps.has('thornarmor') ? 128 : 0),
       tb: [...P.temps.values()].filter((t) => t.icon).slice(0, 4).map((t) => t.icon).join(''), k: P.cls, bz: P.temps.has('ult_bastion') ? 1 : 0, sf: G.Classes.dashFull() ? 1 : 0, sz: P.size !== 1 ? f(P.size) : undefined,
-      // (弾帯一斉投擲: 1 while its throw is under way - the others' view of the arms: body.js)
+      // (絨毯爆撃: 1 while its throw is under way - the others' view of the arms: body.js)
       ub: P.ubT !== undefined && G.game.time - P.ubT >= 0 && G.game.time - P.ubT < 1.3 ? 1 : 0,
       // (石壁: 1 while it is readied in the hands, 2 for a moment as it is set down - the others' view of the body: body.js. Said in every
       // message, so it is right again at once for one who joins, comes into the area or comes back on line)
@@ -775,7 +775,7 @@
       K.installHost();
       K.installBossObjHost();
     } else {
-      t.onpeer = () => { K._lineUp = 1; K.code = t.to; K.send({ t: 'hi', v: K.ver(), name, pid: K.pid(), c: N().station.id }); };
+      t.onpeer = () => { K._lineUp = 1; K.code = t.to; K.send({ t: 'hi', v: K.ver(), name, pid: K.pid(), c: N().station.id, fc: K.Friends ? K.Friends.code() : '' }); };
       K.installGuest();
       K.installBossObjGuest();
     }
@@ -866,6 +866,8 @@
     if (K.players.size + K.pend.size > K.MAX) { K.send({ t: 'no', why: K.whyText('full') }, from); K.players.delete(from); return; }
     rp.pid = typeof m.pid === 'string' ? m.pid.slice(0, 16) : '';
     if (typeof m.c === 'string' && !rp.addr) rp.addr = m.c.slice(0, 16);
+    // (the friend code of its save: the same one when its station has had to take a stand-in address - host.js K.lateJoin)
+    rp.fc = typeof m.fc === 'string' ? m.fc.slice(0, 16) : '';
     if (rp.addr) been.add(rp.addr);
     rp.name = K.cleanName(m.name); m.name = rp.name; rp.rdy = false; rp.waitT = Math.min(rp.waitT || 0, performance.now() + 12000); // (it has spoken: of the 30 s given to a line that has just opened, 12 s are left for its page to settle; after that one that falls silent is let go as anyone is)
     // a run under way (a shared one, or the host's own alone): one who comes in waits outside it (K.pend) - choosing a class in its hall - until it

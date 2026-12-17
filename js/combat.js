@@ -362,7 +362,7 @@
     const ctx = { e, bonus: 0, head: !!info.head, src, dist, weapon: info.weapon, proc: !!info.proc, execute: false, crit: false, part: info.part, lowHit: info.lowHit, shieldBonus: 0, heavy: !!info.heavy, backstab: !!info.backstab, forceCrit: false, pile: !!info.pile };
     if (!info.noBuffs && src !== 'dot') G.buffs.emit('preHit', ctx);
     let add = st.dmg + ctx.bonus;
-    if (src === 'skill') add += st.skillDmg; if (info.ult) add += st.ultDmg || 0; // (an ultimate's own damage whatever its source: the grenades of 弾帯一斉投擲 are blasts)
+    if (src === 'skill') add += st.skillDmg; if (info.ult) add += st.ultDmg || 0; // (an ultimate's own damage whatever its source: the grenades of 絨毯爆撃 are blasts)
     if (src === 'explosion') add += st.explosionDmg;
     if (info.grenade) add += st.grenadeDmg;
     if (src === 'melee') add += st.meleeDmg;
@@ -397,7 +397,7 @@
     if (er) dmg *= er.mul;
     if (e.st.brittle > 0) dmg *= 1 + (e.st.brittleK || 0.25);
     if (e.st.vuln > 0) dmg *= 1.15;
-    if (e.st.bane > 0) dmg *= 1 + C.BANE.mul; // (災いの小瓶: C.bane)
+    if (e.st.bane > 0) dmg *= 1 + C.BANE.mul; // (強酸瓶: C.bane)
     // nails left in the foe (nail guns): +3% damage taken each, up to 5, for 8 s
     if (e.st.nails > 0) dmg *= 1 + 0.03 * e.st.nails;
     // 破砕弾: the same gun on the same foe without a break of 1.5 s grows +3% a round (up to +30%)

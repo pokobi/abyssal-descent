@@ -915,7 +915,7 @@
       if (a < 0.01) discard;
       gl_FragColor = vec4(mix(uC, vec3(1.0), edge * trail * 0.5) * fogv * 0.45, clamp(a, 0.0, 1.0));
     }`;
-  // the ring of blades (回転刃 / 剣の嵐 / the blade boon): r = their radius, hw = how far either side of it they cut (the hit reach)
+  // the ring of blades (回転刃 / 剣舞 / the blade boon): r = their radius, hw = how far either side of it they cut (the hit reach)
   VX.spinRing = function () {
     const m = new THREE.Mesh(areaGeo, mk(SPIN_VS, SPIN_FS, { uS: { value: 1 }, uR: { value: 3 }, uHW: { value: 1.2 }, uN: { value: 6 }, uPh: { value: 0 }, uA: { value: 0 }, uC: { value: tone(0xc8dcff) } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     m.frustumCulled = false; m.renderOrder = 6; m.visible = false; scene.add(m);
@@ -957,7 +957,7 @@
     }
   };
   VX.zoneEnd = function (z) { if (z.vx) { z.vx.end(0.3); z.vx = null; } if (z.vxCore) { z.vxCore.end(0.3); z.vxCore = null; } z.cloud = null; };   // (a cloud thins out on its own, by its time)
-  // ================================================================ smoke (煙幕弾, 煙幕): a cloud that pours out and stands
+  // ================================================================ smoke (発煙弾, 煙幕): a cloud that pours out and stands
   // A smoke zone's look: billows of smoke (camera-facing sheets with fx.js's pictures of smoke on them, each its own size, turning
   // slowly) that pour out of where it starts - a can lying on its side jetting, or the feet of one who vanished - and spread to the
   // zone's radius in about a second, stand thick for its time, then rise a little, swell and thin away over its last 1.6 s. They fade
@@ -1316,7 +1316,7 @@
     add(new THREE.Mesh(arcGeo(0.5, 1, 1, 4), mk(SLASH_VS, SLASH_FS, { uP: { value: 0 }, uA: { value: 0 }, uC: { value: col3(0xffffff) }, uTail: { value: 0.5 } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
     add(new THREE.Mesh(waveGeo(4, 2), mk(WAVE_VS, WAVE_FS, { uA: { value: 0 }, uHalf: { value: 2 } }, { side: THREE.DoubleSide })));
     add(new THREE.Mesh(arcGeo(0.5, 1, 1, 4), crescentMat(0xffffff)));
-    add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mk(SHEET_VS, SHEET_FS, { uA: { value: 0 }, uFront: { value: 0 }, uHalf: { value: 1 } }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); // (the great wave's sheet of water on the ground: 大海嘯)
+    add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mk(SHEET_VS, SHEET_FS, { uA: { value: 0 }, uFront: { value: 0 }, uHalf: { value: 1 } }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); // (the great wave's sheet of water on the ground: 大津波)
     for (const k of ['rock', 'ice', 'bone', 'blood', 'dark']) spikeKind(k);
     // the rime over a frozen foe (enemies.js rime) and the crystal a reaction drops (element.js): made here, so that they are warm
     // (coats over a foe's body, enemies.js coat: frost settling on what faces up - shoulders, head, the top of a blade - and a sick
@@ -1478,7 +1478,7 @@
     for (let i = dbg.length - 1; i >= 0; i--) { const d = dbg[i]; d.t -= dt; if (d.t <= 0) { scene.remove(d.o); d.o.geometry.dispose(); dbg.splice(i, 1); } }
   };
   VX.liveCount = () => live.length;
-  // ================================================================ 駆け抜け斬り (abilities.js A.rushCut)
+  // ================================================================ 居合斬り (abilities.js A.rushCut)
   // Both are drawn with the slash's and the crescent's shaders (warmed in VX.init): no program of their own.
   // The wake: the air torn along the run, laid frame by frame from a to b (the blade's height): two thin sheets crossed along the way
   // (one level, one upright, so that it reads from any side), a line of steel bright down the middle of each, fading out w to either

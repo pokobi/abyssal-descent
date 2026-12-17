@@ -311,7 +311,7 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
       IV.give(P, 'item', 'u_plate', 2); const t = P.skills[1]; P.skills[1] = P.skills[2]; P.skills[2] = t; P.hp = 30;
       const gun = G.WEAPONS.find((w) => w.rarity === 'rare' && w.id !== P.weapon.id); GM.takeGun({ type: 'gun', id: gun.id, n: 1, gun: {} }, true);
       GM.saveRun(GM.area, GM.stage); return snapP();`);
-    info('6.0', 'the run changed by hand before going back (coins, a boon, two 鎧板, a rare gun, the skills moved, health 30)', { coins: mut.coins, buffs: mut.buffs, inv: mut.inv, guns: mut.guns, skills: mut.skills, hp: mut.hp });
+    info('6.0', 'the run changed by hand before going back (coins, a boon, two アーマープレート, a rare gun, the skills moved, health 30)', { coins: mut.coins, buffs: mut.buffs, inv: mut.inv, guns: mut.guns, skills: mut.skills, hp: mut.hp });
     const back = await toHall();
     const backD = diff(hall0, back); for (const k of ['ground']) delete backD[k];
     check(!Object.keys(backD).length && back.runLobby && back.coins === 0 && back.full, '6.1', 'back in the hall from a run (G.game.toLobby): the class\'s kit again, nothing of the run\'s things (its skill swap included), no coins, no boons, full health', { diff: backD, coins: back.coins });

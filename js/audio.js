@@ -4322,7 +4322,7 @@
   // readied then, after its black screen: not in it, where the slices would wait on the area's own warm-up and it on them)
   { const init1 = A.init; A.init = function () { const had = !!ctx; init1.apply(this, arguments); if (!had && ctx) setTimeout(() => { const GM = G.game; (GM && GM._warming && GM._warmP ? GM._warmP : Promise.resolve()).then(() => setTimeout(() => A.sndPrep(), 300), () => A.sndPrep()); }, 1200); }; }
 
-  // ---------- 駆け抜け斬り・盾突進 (abilities.js A.rushCut / A.shieldRush) ----------
+  // ---------- 居合斬り・盾突進 (abilities.js A.rushCut / A.shieldRush) ----------
   // the run: the blade drawn (steel along the scabbard's mouth, a short rising scrape), then the air torn open (a hiss sweeping down,
   // the push of air under it). k < 1: 鎌鼬's second cut, the air alone, fainter
   A.rushCut = function (k, pos) {
@@ -4496,7 +4496,7 @@
     nz({ t, f: [['bandpass', 3000, 2, 1500, 0.25]], g: 0.06, a: 0.02, d: 0.25, to: out });
   };
 
-  // ---------- 弾帯一斉投擲 (ultimates.js, its own block) ----------
+  // ---------- 絨毯爆撃 (ultimates.js, its own block) ----------
   // draw: the grenades drawn out of the bandolier's loops (the leather dragged, the pins left in the loops pinging free of their
   // rings, the bodies knocking together in the fingers); cross: the arms crossed, the grenades in the two hands clacking together;
   // fling: the j-th grenade of a hand let go - its spoon sprung off with a thin ring (higher for the outer ones), the next a moment after
@@ -4944,7 +4944,7 @@
     const F = FORGE[kind] || FORGE.roll;
     fxPlay('forge:' + kind, F[0], F[1], F[2], kind === 'apply' ? 0.36 : 0.32, null, 0.22, vr(1, 0.02), 9000);
   };
-  // ---------- 煙幕弾 (grenfx.js boom): the fuze pops, the tin knocks and rattles on the ground as the gas pushes it, and the smoke pours
+  // ---------- 発煙弾 (grenfx.js boom): the fuze pops, the tin knocks and rattles on the ground as the gas pushes it, and the smoke pours
   // out hissing - hard at first and sputtering, a breathy gush under it, falling away over some 4 s ----------
   const smokeCanIn = (L, R, sr, at) => {
     knockIn(L, R, 0, vr(1500, 0.1), 0.55, 0, sr); thudIn(L, R, 0, 3200, 0.006, 0.6, sr);

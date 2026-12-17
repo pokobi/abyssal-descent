@@ -618,14 +618,4 @@
     }
     return r;
   };
-
-  // ---------------------------------------------------------------- the bone spider lying as a heap while it crawls (atk 0.3)
-  const EP = E.Enemy.prototype, animE0 = EP.animate;
-  EP.animate = function (dt) {
-    animE0.call(this, dt);
-    if (this.def.attack === 'fa_bone' && this.model && this.model.inner) {
-      const s = this.model.inner.scale, want = this.alive && Math.abs((this.atk || 0) - 0.3) < 0.03 ? 0.3 : 1;
-      if (s.y !== want) { s.y = U.damp(s.y, want, 14, dt); if (Math.abs(s.y - want) < 0.01) s.y = want; }
-    }
-  };
 })();

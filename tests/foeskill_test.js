@@ -33,6 +33,7 @@ function ftSetup() {
   FX.teleLine = function () { const o = l0.apply(this, arguments); if (FT.rec) FT.tl.push(o); return o; };
   C.zone = function (pos, r, dur, kind, dps, opts) { const z = z0.apply(this, arguments); if (FT.rec && opts && opts.enemy && z && z.pos) FT.zp.add(z.pos); return z; };
   C.damagePlayer = function (amount, info) {
+    if (G.player && !G.player.dead && G.player.stats) G.player.hp = G.player.stats.maxHp; // (stood in a lasting one to its end: never to die of it)
     if (FT.rec && FT.e && info && (info.attacker === FT.e || (info.pos && FT.zp.has(info.pos)))) FT.hits.push(Math.round(amount * 10) / 10);
     return dp0.apply(this, arguments);
   };

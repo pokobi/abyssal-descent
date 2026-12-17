@@ -263,8 +263,8 @@
   // ---------------- the road's shop on a guardian's road ----------------
   // Three stands in a row beside the road (the places the road laid: fieldgen.js, w.miniSlots), set out as the mini shop's and bought as
   // its are (one of each; in co-op one for everyone, coop/shop.js), there from the moment the road is entered. What is on them is the
-  // run's seed and the area's: two of the three wares that guard you (鎧板, 透明薬, 清めの水: G.ITEMS sub 'guard') and a
-  // throwable (no legendary one: 災いの小瓶 is found, or bought at a shop by its rarity); now and then (8%, where the lanterns are
+  // run's seed and the area's: two of the three wares that guard you (アーマープレート, 透明薬, 聖水: G.ITEMS sub 'guard') and a
+  // throwable (no legendary one: 強酸瓶 is found, or bought at a shop by its rarity); now and then (8%, where the lanterns are
   // allowed) a soul lantern in the throwable's place. Each at the merchant's price and 15% on (AR.miniPrice).
   // What is sold out is kept with the run (GM.run.road = { a: area, s: [1 / 0 a stand] }: written as a save is taken, midsave.js, and
   // put back by AR.roadSync), so a page loaded again finds the same wares and the same stands empty. (A save from before the stands

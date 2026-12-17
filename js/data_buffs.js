@@ -221,7 +221,7 @@
   add('e_free', '常連客', '🎁', 'epic', 'economy', 'エリアごとに1回、ショップの商品が1つ無料になる。リロールでは増えない。', { flag: true });
   add('e_goldblood', '黄金の血', '💛', 'rare', 'economy', 'コインを拾う度にHPを0.3回復。', { hooks: { onCoin() { C.heal(0.3); } } });
   add('e_ready', '準備万端', '🔋', 'common', 'skill', 'エリア開始時に全スキルのクールタイムをリセット。', { hooks: { onAreaStart() { C.cdResetAll(); } } });
-  add('e_bandolier', '弾薬帯', '🎗️', 'uncommon', 'economy', 'エリア開始時に破片手榴弾+1。', { max: 3, hooks: { onAreaStart(c, n) { P.addItem('g_frag', n); } } });
+  add('e_bandolier', '弾薬帯', '🎗️', 'uncommon', 'economy', 'エリア開始時に手榴弾+1。', { max: 3, hooks: { onAreaStart(c, n) { P.addItem('g_frag', n); } } });
   add('e_destroy', '破壊衝動', '🪓', 'common', 'economy', '破壊可能オブジェクトからのコイン+100%。', { flag: true });
   add('e_chestbless', '宝箱の祝福', '🎁', 'rare', 'economy', '宝箱を開けると20秒間ランダムな強化を得る。', { hooks: { onChest() { const opts = [['dmg', 0.3, '💪'], ['fireRate', 0.3, '🔁'], ['moveSpeed', 0.3, '👟'], ['armor', 0.18, '🛡️'], ['critChance', 0.2, '💢']]; const o = opts[Math.floor(Math.random() * opts.length)]; C.temp('e_chestbless', 20, { [o[0]]: o[1] }, o[2]); } } });
   add('e_stealth', '隠密', '🤫', 'uncommon', 'offense', 'エリア開始時5秒間、透明になる。その間の与ダメ+100%。', { hooks: { onAreaStart() { C.temp('e_stealth', 5, { invis: 1 }, '🤫'); }, preHit(c) { if (P.stats.invis > 0) c.bonus += 1.0; } } });

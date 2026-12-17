@@ -1,5 +1,5 @@
 'use strict';
-// The skills that put the body somewhere at once (ブリンク, 踏み込み, 巻き戻し) and the ones that run it there (駆け抜け斬り, 突進) never
+// The skills that put the body somewhere at once (ブリンク, 踏み込み, 巻き戻し) and the ones that run it there (居合斬り, 突進) never
 // take it through a wall, a ceiling, a floor, a closed door, the bars of a cell, the rock round an area or the lift chamber's veil, and
 // never leave it inside anything. Each is cast with its own key, as a player casts it, on several fields:
 //   - made here, in an open spot of the field: a thin wall, bars, the rock that bounds an area (a skyCap), a thin ceiling (looked at,
@@ -302,7 +302,7 @@ const PAGE = `
     }
     return out;
   };
-  // 駆け抜け斬り / 突進 at a thin wall and bars (the made spot)
+  // 居合斬り / 突進 at a thin wall and bars (the made spot)
   T.run_cases = function () {
     const out = [], O = T.open(5); if (!O) return out;
     const x = O.x, y = O.y, z = O.z;

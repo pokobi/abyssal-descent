@@ -282,7 +282,7 @@
     let free = Math.max(0, n - P.weapons.length);
     o.forEach((t, i) => {
       if (!t) { if (free > 0) { free--; slot(i < 3 ? i + 1 : 0, empty, false); } return; }
-      const lab = t === 'm' ? (md ? md.icon + ' ' + U.esc(md.name) + G.Elem.badge(P.melee, 'in') : '') : t.def.icon + ' ' + U.esc(t.def.name) + G.Elem.badge(t, 'in');
+      const lab = t === 'm' ? (md ? md.icon + ` <span class="wn">${U.esc(md.name)}</span>` + G.Elem.badge(P.melee, 'in') : '') : t.def.icon + ` <span class="wn">${U.esc(t.def.name)}</span>` + G.Elem.badge(t, 'in');
       slot(i < 3 ? i + 1 : 0, lab, t === 'm' ? P.meleeMode : !P.meleeMode && t === P.weapon, t === 'm' ? -1 : P.weapons.indexOf(t));
     });
     for (; free > 0; free--) slot(0, empty, false);
@@ -918,7 +918,7 @@
     const au = p0 && EL ? EL.auraOf(p0) : null;
     const ea = au ? `<span class="boss-au" style="--ec:${EL.BY[au].col}" title="付いている属性">${EL.BY[au].icon}</span>` : '';
     const dd = p0 && G.combat.defDownOf && G.combat.defDownOf(p0) > 0 && G.enemies.DD_ICON ? `<span class="boss-dd" title="防御ダウン" style="display:inline-block;width:0;height:21px;overflow:visible;white-space:nowrap;vertical-align:-4px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000)">${G.enemies.DD_ICON.replace('width="14" height="16"', 'width="18" height="21" style="margin-left:6px"')}</span>` : '';
-    const bn = p0 && p0.st && p0.st.bane > 0 ? '<span class="boss-bane" title="災い：被ダメ+40%" style="margin-left:6px">🥀</span>' : '';   // (災いの小瓶: combat.js C.bane)
+    const bn = p0 && p0.st && p0.st.bane > 0 ? '<span class="boss-bane" title="強酸：被ダメ+40%" style="margin-left:6px">🥀</span>' : '';   // (強酸瓶: combat.js C.bane)
     return `${o.lv ? `<span class="boss-lv">Lv.${UI.bossLv(o.lv)}</span>` : ''}${ew}${noTitle ? `<span class="boss-nm">${U.esc(o.name)}</span>` : `${U.esc(o.name)}  —  ${U.esc(o.title)}`}${ea}${dd}${bn}`;
   };
   UI.bossBar = function (o) {
@@ -1944,7 +1944,7 @@
     if (vis(bb)) top0 = Math.max(top0, bTop + lcH.get(bb) * zz(bb) + (m ? 10 : 20));
     // (the survival clock, survclock.js, is kept hidden between its fights: only while it is up)
     for (const id of ['trial-clock', 'trial-hud', 'ordeal-hud', 'surv-clock']) { const t = document.getElementById(id); if (t && (id !== 'surv-clock' || t.classList.contains('on'))) { lcWatch(t); if ((lcH.get(t) || 0) > 0) top0 = Math.max(top0, (m ? 64 : 86) + lcH.get(t) + 10); } }
-    { const t = document.getElementById('a2-hud'); if (t && t.classList.contains('on')) { lcWatch(t); const z = zz(t); if ((lcH.get(t) || 0) > 0) top0 = Math.max(top0, ((m ? 0 : 50) + lcH.get(t)) * z + 14); } } // (防衛 / 狂宴: arena2.js)
+    { const t = document.getElementById('a2-hud'); if (t && t.classList.contains('on')) { lcWatch(t); const z = zz(t); if ((lcH.get(t) || 0) > 0) top0 = Math.max(top0, ((m ? 10 : 50) + lcH.get(t)) * z + 14); } } // (防衛 / 狂宴: arena2.js)
     // the great card
     const aa = document.getElementById('anom-alert');
     if (lcAA && lcAA !== aa) { if (lcRO) lcRO.unobserve(lcAA); lcAA._lcRO = false; lcAA = null; }
@@ -2074,10 +2074,12 @@
     }
   }
   let mkSeen = []; // (the marks over things in view, of the frame before: a pinned mark keeps clear of them too, whichever was placed first)
-  function markAvoid(x, y, hw, hh, l, r, t, b, pinned) {
+  // (a mark over a thing in view is not moved off it: while one of the middle's cards lies over it, it is not drawn - el's mk-under)
+  function markAvoid(x, y, hw, hh, l, r, t, b, pinned, el) {
     const now = performance.now(), gt = G.game ? G.game.time : 0;
     if (gt !== mkFrameT || now - mkLast > 6) { mkSeen = mkPlaced.filter((m) => !m.pin); mkPlaced = []; mkFrameT = gt; }
     mkLast = now;
+    if (el) el.classList.toggle('mk-under', !pinned && markObstacles(now).some((o) => x + hw > o.l && x - hw < o.r && y + hh > o.t && y - hh < o.b));
     if (!pinned) { mkPlaced.push({ l: x - hw, t: y - hh, r: x + hw, b: y + hh, pin: false }); return [x, y]; }
     const vert = x <= l + 0.5 || x >= r - 0.5; // (pinned to a side: it slides up and down; to the top or the foot: sideways)
     const boxes = markObstacles(now).concat(mkPlaced, mkSeen), gap = 4;
@@ -2098,12 +2100,12 @@
     mkPlaced.push({ l: x - hw, t: y - hh, r: x + hw, b: y + hh, pin: true });
     return [x, y];
   }
-  UI.markClamp = function (x, y, padX, padY, el) {
+  UI.markClamp = function (x, y, padX, padY, el, un) { // (un: the mark itself where el is not given - its layer is not zoomed, or the caller sees to that)
     const B = (G.HudLay && G.HudLay.box) || { l: 0, t: 0, r: innerWidth, b: innerHeight };
     const l = B.l + (padX || 0), r = B.r - (padX || 0), t = B.t + (padY || 0), b = B.b - (padY || 0);
     const off = x < l || x > r || y < t || y > b;
     x = U.clamp(x, l, Math.max(l, r)); y = U.clamp(y, t, Math.max(t, b));
-    { const a = markAvoid(x, y, padX || 20, padY || 16, l, Math.max(l, r), t, Math.max(t, b), off); x = a[0]; y = a[1]; }
+    { const a = markAvoid(x, y, padX || 20, padY || 16, l, Math.max(l, r), t, Math.max(t, b), off, el || un); x = a[0]; y = a[1]; }
     const ly = el && el.parentElement;
     if (ly) {
       const now = performance.now(); let z = mkZ.get(ly);

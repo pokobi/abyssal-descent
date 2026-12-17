@@ -1,5 +1,5 @@
 'use strict';
-// The 擲弾兵 (js/classes.js 'grenadier'): its kit (サンパー GL, サバイバルナイフ, 磁力爆弾, 弾帯一斉投擲), 火薬庫 (fragmentation grenades never
+// The 擲弾兵 (js/classes.js 'grenadier'): its kit (サンパー GL, サバイバルナイフ, 磁力弾, 絨毯爆撃), 火薬庫 (fragmentation grenades never
 // run out - thrown or fired, with none in the pockets -, blasts 25% wider, none of its own blasts hurts it), no weakness by distance (only its
 // low 基礎HP), and its four perks: 誘導弾 (throws and launcher rounds turn a little towards a foe near them), 着発信管 (the
 // launcher's rounds burst on what they meet instead of bouncing), クラスター弾 (three little ones of the same kind, 35% / 55%, not with 拡散),
@@ -91,7 +91,7 @@ window.T = {
     // ---- the class
     const c = await J(p, "const c = G.Classes.BY.grenadier; return c && { col: c.col, kit: [c.gun, c.melee, c.skill, c.ult].join(' '), role: c.role, grapple: c.grapple, perks: (G.Classes.PERKS.grenadier || []).flat().map((x) => x.id).join(' ') };");
     console.log('      ' + JSON.stringify(c));
-    check(!!c && c.col === '#d9d05a' && c.kit === 'q_thumper m_basic magnet ult_bandolier' && c.role === '爆発で群れを崩す', '擲弾兵: its colour, kit (サンパー GL, サバイバルナイフ, 磁力爆弾, 弾帯一斉投擲) and role');
+    check(!!c && c.col === '#d9d05a' && c.kit === 'q_thumper m_basic magnet ult_bandolier' && c.role === '爆発で群れを崩す', '擲弾兵: its colour, kit (サンパー GL, サバイバルナイフ, 磁力弾, 絨毯爆撃) and role');
     check(!!c && /grenadier_1a/.test(c.perks) && /grenadier_1b/.test(c.perks) && /grenadier_2a/.test(c.perks) && /grenadier_2b/.test(c.perks), 'four perks: 誘導弾, 着発信管 (一の巻), クラスター弾, 爆風 (二の巻)');
 
     // ---- 火薬庫: never out of fragmentation grenades, thrown or fired; the other kinds still run out; blasts 25% wider

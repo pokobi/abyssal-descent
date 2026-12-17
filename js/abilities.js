@@ -696,7 +696,7 @@
         tmp('overdrive', p.dur, { fanN: m.x_rate ? A.FAN.n2 : A.FAN.n, fanK: m.x_dmg ? A.FAN.kUp : A.FAN.k }, '🔫');
         if (m.x_reload) for (const w of P.weapons) if (w && w.mag !== undefined) w.mag = G.weapons.stats(w).mag;
         G.vfx.motes(P, 0xffc060, p.dur, 10); G.sfx.mech('boltBack'); break;
-      case 'blades': if (P.bladesUlt && P.bladesT > 0) { G.ui.toastSmall('⚔️ 剣の嵐の最中'); ok = false; break; } // (it would put out the ultimate's storm)
+      case 'blades': if (P.bladesUlt && P.bladesT > 0) { G.ui.toastSmall('⚔️ 剣舞の最中'); ok = false; break; } // (it would put out the ultimate's storm)
         P.bladesT = p.dur; P.bladesDps = sc(p.dps); P.bladesN = 6 + (m.x_more ? 3 : 0); P.bladesR = 3 + (m.x_wide ? 1.5 : 0) + m.area * 3; P.bladesSk = id; P.bladesUlt = false; G.sfx.whoosh(0.5, 0.8); break;
       case 'leap': {
         const f = P.forward(); f.y = 0; f.normalize();
@@ -835,8 +835,8 @@
     if (G.CastAnim) { if (ok) G.CastAnim.cast(id); else G.CastAnim.fail(id); }
   }
 
-  // ---------------- 駆け抜け斬り (剣士) / 盾突進 (重装兵) ----------------
-  // 駆け抜け斬り: after a breath's draw (RUSH_WIND), a run along the view (up and down too; on the ground a look down runs along it) at
+  // ---------------- 居合斬り (剣士) / 盾突進 (重装兵) ----------------
+  // 居合斬り: after a breath's draw (RUSH_WIND), a run along the view (up and down too; on the ground a look down runs along it) at
   // RUSH_SP, its 11 m in about 0.2 s, through the foes on the way. It moves by the player's own physics (moveBox, as a dash): a wall, a
   // floor or a ceiling ends it where it stops, and the map's bounds hold. Each foe it passes within p.w of (and in sight of) is cut with
   // the melee weapon held: a hit of the weapon's damage a second x RUSH_K (so a slow heavy blade is worth no more than a quick one; the
@@ -873,7 +873,7 @@
       el: G.Elem && G.Elem.wEl ? G.Elem.wEl(mel) : null, a: P.chestPos(), prev: P.pos.clone(), pts: [], area: G.game.area, landed: false, reset: false, ended: false };
     R.pts.push(R.a.clone());
     P.dragT = A.RUSH_WIND + 0.05; P.invulnT = Math.max(P.invulnT || 0, 0.3);
-    C.temp('sk_rushcut', 0.55, {}, '🔪', '駆け抜け斬り');
+    C.temp('sk_rushcut', 0.55, {}, '🔪', '居合斬り');
     if (G.sfx.rushCut) G.sfx.rushCut(1, P.chestPos()); else G.sfx.whoosh(0.3, 1);
     A.flow((dt) => rushTick(R, dt));
     return true;
@@ -949,7 +949,7 @@
     if (!P.skills.includes(sk)) return;
     if (sk.maxCharges) { if (sk.charges < sk.maxCharges) { sk.charges++; if (sk.charges >= sk.maxCharges) sk.cd = 0; } }
     else if (sk.cd > 0.01) sk.cd = 0.01; // (the ready sound and flash come with the next frame, as for any cooldown run out)
-    G.ui.toastSmall('🔪 駆け抜け斬り：クールタイムリセット');
+    G.ui.toastSmall('🔪 居合斬り：クールタイムリセット');
   }
   function rushEnd(R, hit) {
     if (A.rush === R) A.rush = null;
@@ -1268,13 +1268,13 @@
     if (ch) { info.isCluster = true; info.small = true; }
     const rb = d.bane ? R : R * (1 + (P.stats.explosionRadius || 0));   // (the phial of ill is no blast: its reach is its own)
     if (G.GrenFX) G.GrenFX.boom(id, pos, ground, Object.assign({}, d, { r: R, rb })); // what this one looks and sounds like on top of the shared blast below (rb: the blast's real radius)
-    // the phial of ill (災いの小瓶): no blast, no damage - every foe within its radius marked for d.bane s (combat.js C.bane: damage
+    // the phial of ill (強酸瓶): no blast, no damage - every foe within its radius marked for d.bane s (combat.js C.bane: damage
     // taken +40%; a guardian's every part). It scatters no little ones
     if (d.bane) { for (const e of G.enemies.inRadius(pos, R)) C.bane(e, d.bane); return; }
     // クラスター弾 (擲弾兵): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
     if (!ch && G.Classes && G.Classes.clusterAll()) A.grenScatter(id, pos, dmg, R, x);
     if (x.elem2) for (const e of G.enemies.inRadius(pos, rb + 0.6)) if (Math.random() < (x.elemChance2 ?? 1)) C.status(e, x.elem2, 1);
-    // 煙幕弾: no blast - the can lies where it came to rest and pours out a cloud of its own size (not a launcher's blast or the blast
+    // 発煙弾: no blast - the can lies where it came to rest and pours out a cloud of its own size (not a launcher's blast or the blast
     // boons: a little one's 55%) that spreads in a second and lasts d.dur s (a little one's 60%): combat.js updateZones, vfx.js VX.smokeCloud
     if (d.zone === 'smoke') { C.zone(ground, d.r * (ch ? 0.55 : 1), d.dur * (ch ? 0.6 : 1), 'smoke', 0, { can: 1 }); return; }
     if (d.blackhole) {
@@ -1434,7 +1434,7 @@
     // centre gauge until the item takes effect (hudextra.js): every item used with a motion, the healing and the boosting alike
     P.healGauge = { t: 0, id, over: d.over || 0, icon: it.icon };
   };
-  // a skill or the ultimate cooling down (or short of its charges): what the spirit (再燃の火酒) has to work on
+  // a skill or the ultimate cooling down (or short of its charges): what the spirit (火酒) has to work on
   A.anyCooling = () => P.skills.some((sk) => sk && (sk.cd > 0 || (sk.maxCharges && sk.charges < sk.maxCharges)));
   A.applyItem = function (id) {
     const u = { id };

@@ -117,6 +117,21 @@ void main(){
   // each baked texture read back from the game's renderer once (cached), the materials of a model swapped for clones that use the
   // copies (cached per renderer and material; the game's own materials are left as they are)
   const RT_OF = new WeakMap(), PORT_T = new Map(), PORT_M = new WeakMap();
+  // a texture of its own laying (repeat, offset) over the same picture. A baked one is drawn into a render target and has no picture to
+  // send again: a plain clone of it uploads an empty one (WebGL throws in texSubImage2D, the surface is left plain). Its copy is given
+  // the same texture of the GPU instead
+  X.retile = function (t) {
+    if (!t) return t;
+    const c = t.clone(), rt = RT_OF.get(t);
+    c.wrapS = c.wrapT = THREE.RepeatWrapping;
+    if (rt || t.isRenderTargetTexture) {
+      const R = G.renderer, p = R && R.properties.get(t);
+      if (!p || !p.__webglTexture) return t;
+      const q = R.properties.get(c); q.__webglTexture = p.__webglTexture; q.__webglInit = true;
+      c.isRenderTargetTexture = true; c.version = 0; if (rt) RT_OF.set(c, rt);
+    } else c.needsUpdate = true;
+    return c;
+  };
   const PORT_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'displacementMap', 'lightMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularIntensityMap', 'specularColorMap', 'transmissionMap', 'thicknessMap', 'iridescenceMap', 'anisotropyMap'];
   function portTex(t) {
     if (PORT_T.has(t)) return PORT_T.get(t);
@@ -3027,14 +3042,16 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (const p of pos) st.push(Geo.xf(hl([[0.0005, -0.112], [0.012, -0.112], [0.02, -0.12], [0.028, -0.116], [0.028, 0.116], [0.02, 0.12], [0.012, 0.112], [0.0005, 0.112]], 1, 1, 12), [p[0], 0, p[1]]));
     return [gq('paperOld', st), gq('rope', [tie(-0.07), tie(-0.062), tie(0.07), tie(0.078)]), gq('dark', [ball(0.01, [0, 0.114, 0.03], [1, 0.5, 1])])];
   };
-  // the phial of ill (災いの小瓶): a thin bottle of old glass, long in the neck and a lip turned at its mouth; what is in it near black
-  // (ichor), the glass a little thick about it; a cork under red-black wax, a cord twice round the neck
+  // the acid (強酸瓶): a chemist's bottle of thick clear glass, broad in the shoulder and short in the neck, its stopper ground to fit and
+  // tied down with a cord; what is in it a heavy dirty yellow; a paper label round its front, eaten brown at one edge
   GREN.g_bane = () => {
-    const glass = hl([[0.0005, -0.075], [0.018, -0.075], [0.022, -0.071], [0.024, -0.06], [0.024, 0.02], [0.021, 0.034], [0.012, 0.046], [0.0085, 0.054], [0.0085, 0.088],
-      [0.0105, 0.091], [0.0105, 0.096], [0.0075, 0.097], [0.0068, 0.097], [0.0068, 0.054], [0.0105, 0.046], [0.0195, 0.034], [0.0222, 0.02], [0.0222, -0.06], [0.0205, -0.069],
-      [0.017, -0.0725], [0.0005, -0.0705]], 1, 1, 18);
-    const ichor = hl([[0.0005, -0.0702], [0.0168, -0.0702], [0.0214, -0.06], [0.0214, 0.02], [0.019, 0.032], [0.011, 0.042], [0.0005, 0.042]], 1, 1, 18);
-    return [gq('ichor', ichor), gq('glass', glass), gq('hide', corkG(0.0066, 0.09, 0.012)), gq('waxR', waxG(0.0106, 0.092, 0.012, 0.008)), gq('rope', tieG(0.0091, 0.06, 0.02))];
+    const glass = hl([[0.0005, -0.078], [0.029, -0.078], [0.0335, -0.075], [0.035, -0.069], [0.035, 0.006], [0.0335, 0.016], [0.028, 0.026], [0.0185, 0.033], [0.0145, 0.039], [0.014, 0.056], [0.0185, 0.058], [0.0195, 0.0615], [0.0185, 0.065], [0.0118, 0.066],
+      [0.0108, 0.058], [0.0108, 0.04], [0.0165, 0.0305], [0.0262, 0.0235], [0.0312, 0.014], [0.0325, 0.005], [0.0325, -0.068], [0.031, -0.072], [0.0005, -0.0725]], 1, 1, 22);
+    const acid = hl([[0.0005, -0.0722], [0.0305, -0.0718], [0.032, -0.068], [0.032, -0.004], [0.0312, -0.0028], [0.0005, -0.0036]], 1, 1, 22);
+    const stop = hl([[0.0005, 0.044], [0.0092, 0.044], [0.0112, 0.066], [0.0105, 0.07], [0.0125, 0.074], [0.0185, 0.079], [0.02, 0.086], [0.0165, 0.093], [0.008, 0.0965], [0.0005, 0.097]], 1, 1, 14);
+    const label = new THREE.CylinderGeometry(0.0354, 0.0354, 0.042, 12, 1, true, -0.95, 1.9).translate(0, -0.036, 0), stain = new THREE.CylinderGeometry(0.0357, 0.0357, 0.013, 5, 1, true, 0.5, 0.46).translate(0, -0.05, 0);
+    const cord = []; for (const a of [0.4, 1.97, 3.54, 5.11]) cord.push(tubeR([[Math.cos(a) * 0.0152, 0.05, Math.sin(a) * 0.0152], [Math.cos(a) * 0.0212, 0.0655, Math.sin(a) * 0.0212], [Math.cos(a) * 0.021, 0.084, Math.sin(a) * 0.021], [Math.cos(a) * 0.009, 0.0985, Math.sin(a) * 0.009], [0, 0.0995, 0]], 0.0011, 4, 10));
+    return [gq('acid', acid), gq('glass', [glass, stop]), gq('cloth', label), gq('hide', stain), gq('rope', tieG(0.0145, 0.05, 0.016).concat(cord))];
   };
   // the decoy: a hand bell of old brass on a turned wooden handle, its clapper showing
   GREN.g_decoy = () => [gq('brassOld', [hl([[0.0005, 0.045], [0.02, 0.045], [0.03, 0.03], [0.038, -0.01], [0.05, -0.045], [0.07, -0.062], [0.072, -0.07], [0.064, -0.07], [0.046, -0.05], [0.032, -0.012], [0.0005, 0.03]], 1, 1, 20), new THREE.TorusGeometry(0.036, 0.0025, 4, 20).rotateX(HX).translate(0, 0.0, 0)]),
@@ -3512,7 +3529,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       gq('cork', corkG(0.0069, 0.047, 0.008)), gq('pewter', cap, 'cap'),
     ];
   };
-  // ---- the spirit (再燃の火酒): a small sake bottle of dark stoneware, thrown on a wheel - a full body narrowing to a short neck, a lip
+  // ---- the spirit (火酒): a small sake bottle of dark stoneware, thrown on a wheel - a full body narrowing to a short neck, a lip
   // turned out; glazed near black, the glaze thinning to brown on its shoulder and stopping short of its foot (the bare clay showing in
   // a ring); a cord round its neck, a cork. Nothing of what is in it shows ----
   ITEM.tokkuri = () => {
@@ -3530,19 +3547,18 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   ITEM.tokkuriSeal = () => ITEM.tokkuri().concat([gq('wax', waxG(0.0106, 0.0505, 0.011, 0.006))]);
   // which vessel each draught comes in (the rest: the phial)
   X.VESSEL = { h_water: 'ampulla', h_brew: 'tonic', h_snake: 'stoneware', h_dragon: 'tokkuriSeal', u_invis: 'vial', h_fairy: 'fairy', flask: 'flask', u_spirit: 'tokkuri' };
-  // ---- the chisel (名工の鏨): a cold chisel of steel worn by long use - a square shank, its edge ground to a short bevel and nicked, its
-  // head mushroomed over from the hammer; a grip of old leather wound round its middle ----
-  ITEM.chisel = () => {
-    const L = 0.16, w = 0.0085;
-    const shank = rbx(w * 2, L * 0.72, w * 2, 0.0014, 0, 0, 0);
-    // the edge: the shank drawn down to a blade (wide across, thin through), its bevel
-    const edge = ext([[-w, 0], [w, 0], [w * 1.35, -0.026], [w * 1.3, -0.031], [-w * 1.3, -0.031], [-w * 1.35, -0.026]], w * 0.9, 0.0006).translate(0, -L * 0.36, -w * 0.45);
-    const nick = rbx(0.0024, 0.0028, w * 1.2, 0.0004, w * 0.4, -L * 0.36 - 0.0305, 0);
-    // the head: struck over, a rough lip all round it
-    const head = hl([[0.0005, 0.0], [w * 1.2, 0.0], [w * 1.45, 0.004], [w * 1.7, 0.0075], [w * 1.55, 0.0095], [w * 0.9, 0.0108], [0.0005, 0.0112]], 1, 1, 9).translate(0, L * 0.36, 0);
-    const hp = head.attributes.position; for (let i = 0; i < hp.count; i++) { const x = hp.getX(i), z = hp.getZ(i), a = Math.atan2(z, x), k = 1 + 0.12 * Math.sin(a * 5 + 1) + 0.06 * Math.sin(a * 9); hp.setX(i, x * k); hp.setZ(i, z * k); } head.computeVertexNormals();
-    const grip = []; for (let i = 0; i < 9; i++) grip.push(rbx(w * 2.3, 0.0062, w * 2.3, 0.0018, 0, L * 0.05 + (i - 4) * 0.0058, 0, [0, 0, (i % 2 ? 1 : -1) * 0.05]));
-    return [gq('steel', [shank, edge, nick]), gq('nickel', head), gq('leatherDk', grip)];
+  // ---- the whetstone (金剛砥石): a long stone of two grits glued back to back - the coarse dark below, the fine pale above, its face worn
+  // hollow along its length and wet with grey slurry - held between two stops on a block of old oak ----
+  ITEM.whetstone = () => {
+    const L = 0.15, W = 0.05, slab = (h, y, dish) => {
+      const g = new THREE.BoxGeometry(W, h, L, 6, 1, 18), p = g.attributes.position;
+      if (dish) for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { const u = p.getZ(i) / (L / 2), v = p.getX(i) / (W / 2); p.setY(i, p.getY(i) - dish * (1 - u * u) * (1 - 0.35 * v * v)); }
+      g.computeVertexNormals(); return g.translate(0, y, 0);
+    };
+    const wood = [rbx(0.07, 0.018, 0.196, 0.004, 0, -0.019, 0), rbx(0.058, 0.014, 0.012, 0.003, 0, -0.005, 0.082), rbx(0.058, 0.014, 0.012, 0.003, 0, -0.005, -0.082)];
+    const feet = [rbx(0.074, 0.007, 0.022, 0.002, 0, -0.0305, 0.07), rbx(0.074, 0.007, 0.022, 0.002, 0, -0.0305, -0.07)];
+    const wet = Geo.xf(new THREE.CircleGeometry(0.019, 14).rotateX(-HX), [0.004, 0.0122, 0.01], null, [0.9, 1, 2.1]);
+    return [gq('wood', wood.concat(feet)), gq('hone', slab(0.012, -0.004, 0)), gq('honeFine', slab(0.012, 0.0082, 0.0032)), gq('slurry', wet)];
   };
   // ---- the golden apple: an apple ripened to gold and russet (its skin: appleSkin), its shoulders a little uneven, the hollow of its
   // stalk and its eye with the dry sepals in it, a woody stalk, one leaf with its midrib ----

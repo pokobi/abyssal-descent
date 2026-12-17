@@ -95,7 +95,7 @@
         return f.apply(G.sfx, arguments);
       };
     }
-    // 駆け抜け斬り・盾突進 (abilities.js): the wake and the cuts, and their sounds (each given where it is, so that it is heard from there)
+    // 居合斬り・盾突進 (abilities.js): the wake and the cuts, and their sounds (each given where it is, so that it is heard from there)
     for (const fn of ['rushTrail', 'rushMark']) {
       const f = VX[fn]; if (!f) continue;
       VX[fn] = function () {

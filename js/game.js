@@ -1704,7 +1704,7 @@
       const behind = v.z > 1;
       if (behind) { x = W - x; y = H - 40; }
       let off = behind || x < 30 || x > W - 30 || y < 60 || y > H - 60;
-      if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 26, 20); x = c[0]; y = c[1]; off = off || c[2]; } // (clear of the HUD's columns and band)
+      if (G.ui.markClamp) { const c = G.ui.markClamp(x, y, 26, 20, null, el); x = c[0]; y = c[1]; off = off || c[2]; } // (clear of the HUD's columns and band)
       else { x = U.clamp(x, 30, W - 30); y = U.clamp(y, 60, H - 60); }
       const d = Math.round(Math.hypot(P.pos.x - a.x, P.pos.z - a.z));
       el.style.display = ''; el.style.transform = `translate(${x}px, ${y}px)`;
@@ -3076,7 +3076,7 @@
       else if (a.kind === 'islet') a.m.position.y = a.y0 + Math.sin(GM.time * 0.3 + a.ph) * 1.5;
       else if (a.kind === 'spin') a.m.rotation[a.axis || 'y'] += dt * a.sp;
       else if (a.kind === 'uvflow') { // (flowing water: the surface's ripples drift; the material gets its own copy of the texture first)
-        const m = a.mat; if (m && m.normalMap) { if (!m._flow) { m.normalMap = m.normalMap.clone(); m.normalMap.wrapS = m.normalMap.wrapT = THREE.RepeatWrapping; m.normalMap.needsUpdate = true; m._flow = true; } m.normalMap.offset.x += a.sp[0] * dt; m.normalMap.offset.y += a.sp[1] * dt; }
+        const m = a.mat; if (m && m.normalMap) { if (!m._flow) { m.normalMap = G.GFX.retile(m.normalMap); m._flow = true; } m.normalMap.offset.x += a.sp[0] * dt; m.normalMap.offset.y += a.sp[1] * dt; }
       }
     }
     if (w.icicles && G.FieldGen && G.FieldGen.tickIcicles) G.FieldGen.tickIcicles(w, dt); // (the frozen mausoleum's falling icicles)

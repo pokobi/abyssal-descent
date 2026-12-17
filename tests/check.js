@@ -109,8 +109,8 @@ const MAP = [
   [/^js\/(shrine|skillstone|foeskill|areas|levelgen|fieldgen\w*|field_\w+|terrain|strata|props|world|fields|midsave)\.js$|^js\/game\.js$|^tests\/shrine_test\.js$/, ['shrine']],
   // (敵の技: the table, which areas, the waves' draw untouched, the warning, the blow, the stone it drops, taken)
   [/^js\/(foeskill|skillstone|enemies|fieldfoes|fieldfoes_a|fieldfoes_b|data_enemies|combat|abilities|fx)\.js$|^js\/game\.js$|^tests\/foeskill_test\.js$/, ['foeskill']],
-  [/^js\/(ultimates|castanim_ults|skillaug|grenfx|abilities|combat|data_items|audio)\.js$|^js\/coop\/(core|body)\.js$|^tests\/bandolier_test\.js$/, ['bandolier']], // (擲弾兵's 弾帯一斉投擲: the fan, the kinds carried in turn, nothing spent, the fuses in turn, its branches)
-  [/^js\/(abilities|castanim_skills|skillaug|classes|data_items|pstatus|vfx)\.js$|^tests\/skills2_test\.js$/, ['skills2']], // (剣士's 駆け抜け斬り and 重装兵's 盾突進: the way, the wall, the cut, the kill's cooldown, the knock and the stun, the guard ahead)
+  [/^js\/(ultimates|castanim_ults|skillaug|grenfx|abilities|combat|data_items|audio)\.js$|^js\/coop\/(core|body)\.js$|^tests\/bandolier_test\.js$/, ['bandolier']], // (擲弾兵's 絨毯爆撃: the fan, the kinds carried in turn, nothing spent, the fuses in turn, its branches)
+  [/^js\/(abilities|castanim_skills|skillaug|classes|data_items|pstatus|vfx)\.js$|^tests\/skills2_test\.js$/, ['skills2']], // (剣士's 居合斬り and 重装兵's 盾突進: the way, the wall, the cut, the kill's cooldown, the knock and the stun, the guard ahead)
   [/^js\/coop\/(client|host|core|fxsync)\.js$|^tests\/coop\/rest_test\.js$/, ['coop_rest']], // (co-op: a friend's burn and poison by the friend's own numbers, nails counted once and on the host's clock, a friend's gun heard as it is)
   [/^js\/elec\.js$|^js\/coop\/sync\.js$|^js\/field_plant\.js$|^tests\/coop\/elec_test\.js$/, ['coop_elec']], // (the power plant's live devices in co-op: the host decides, a guest follows, a box either of them breaks stops it for both)
   [/^js\/game\.js$|^tests\/quality_test\.js$/, ['quality']], // (the quality setting changed in a run: normal maps set aside on low come back whole on high, clones too, no error)
@@ -144,7 +144,7 @@ const MAP = [
   [/^js\/(abilities|weapons|skillaug|data_items)\.js$|^tests\/fan_test\.js$/, ['fan']], // (弾幕: rounds to the sides of each shot, their share, the magazine, 厚い弾幕・強装弾)
   [/^js\/(ultimates|castanim_ults|skillaug|combat|abilities|weapons|melee|enemies)\.js$|^tests\/augnew_C_test\.js$/, ['augnew_C']], // (the new upgrades of 全弾発射・時止め・亡者の軍勢・巨人化・断罪: each does what it says, the bare one does not)
   [/^js\/(abilities|ultimates|skillaug|combat)\.js$|^tests\/skillaug_test\.js$/, ['skillaug']], // (a skill's upgrade never takes its own damage away)
-  [/^js\/(ultimates|skillaug|castanim_ults|combat|abilities|enemies)\.js$|^tests\/augnew_B_test\.js$/, ['augnew_B']], // (組B's upgrades: 弾帯一斉投擲, 闇討ち, 弔いの鐘, 鬼神化, 神降ろし, 過充電 - each there with it, not without)
+  [/^js\/(ultimates|skillaug|castanim_ults|combat|abilities|enemies)\.js$|^tests\/augnew_B_test\.js$/, ['augnew_B']], // (組B's upgrades: 絨毯爆撃, 闇討ち, 弔いの鐘, 鬼神化, 神降ろし, 過充電 - each there with it, not without)
   [/^js\/(wallaim|abilities|castanim_skills|melee|grenhold)\.js$|^js\/coop\/(fxsync|body|core)\.js$|^tests\/wallaim_test\.js$/, ['wallaim']], // (石壁 readied then set down: the preview, the turn, one of your own, the warning, no shot, no blow through a wall, co-op)
   [/^js\/(healmark|rooms2|areas|ui|enemies|gimmick|mobile)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/lowhp_test\.js$/, ['lowhp']], // (low on health: the fountain, the basin, the shrine shown while they would heal you; nothing of one area left in the next; the edge mark, off a phone's buttons)
   [/^js\/(rooms2|midsave|fieldgen|levelgen|guide)\.js$|^js\/game\.js$|^tests\/basin_test\.js$/, ['basin']], // (the healing basin by a guardian's road: where it stands, its draught and price, once a road, kept by a save; no healing on the stone machine's menu)
@@ -226,10 +226,10 @@ const MAP = [
   [/^js\/coop\//, ['coop', 'world', 'run']],
   [/^js\/(flask|itemanim|ui)\.js$|^js\/game\.js$|^tests\/flask_test\.js$/, ['flask']], // (the flask: its sips, the guardian's refill, no healing picked up or bought)
   [/^js\/(data_items|inventory|enemies)\.js$|^tests\/items3_test\.js$/, ['items3']],
-  [/^js\/(data_items|abilities|combat|vfx|grenfx)\.js$|^tests\/smoke_test\.js$/, ['smoke']], // (煙幕弾: its cloud, how far it works, its can)
+  [/^js\/(data_items|abilities|combat|vfx|grenfx)\.js$|^tests\/smoke_test\.js$/, ['smoke']], // (発煙弾: its cloud, how far it works, its can)
   [/^js\/fieldgen\.js$|^js\/coop\/sync\.js$|^tests\/coop\/halldoor_test\.js$/, ['halldoor']], // (the guardian's hall in co-op: shut on every screen until all stand before it)
   [/^js\/depth\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/depth_mirror_test\.js$/, ['depth_mirror']], // (反射: the stance's clock, its shell and marks, on the guest too)
-  [/^js\/(abilities|combat|vfx)\.js$|^js\/coop\/fxsync\.js$|^tests\/coop\/smoke_test\.js$/, ['coop_smoke']], // (煙幕弾 in co-op: on both screens once, the foes lose sight on the host)
+  [/^js\/(abilities|combat|vfx)\.js$|^js\/coop\/fxsync\.js$|^tests\/coop\/smoke_test\.js$/, ['coop_smoke']], // (発煙弾 in co-op: on both screens once, the foes lose sight on the host)
   [/^js\/(data_armor|data_buffs|combat|classes|abilities)\.js$|^tests\/defnerf_test\.js$/, ['defnerf']], // (the toughness cut of 12/4)
   [/^js\/(combat|data_weapons|skillaug|data_buffs|data_armor)\.js$|^tests\/nolife_test\.js$/, ['nolife']], // (the drain: gone from the stats, kept on what is made for it)
   [/^js\/coop\/(core|host|team)\.js$|^tests\/coop\/death_test\.js$/, ['coop_death']],

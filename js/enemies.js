@@ -979,7 +979,8 @@
     inner.scale.setScalar(s);
     m.group = root; m.inner = inner; m.M = M; m.scale = s;
     // guaranteed core hitbox so no visual body region is left without collision
-    if (!m.worm && !m.fly) m.hits.push({ n: inner, r: Math.max(m.r * 0.6, m.h * 0.2), part: 'body', o: V(0, m.h * 0.5, 0) });
+    // (noCore: a body whose own spots cover all of it, where a ball the size of its reach would stand out of it)
+    if (!m.worm && !m.fly && !m.noCore) m.hits.push({ n: inner, r: Math.max(m.r * 0.6, m.h * 0.2), part: 'body', o: V(0, m.h * 0.5, 0) });
     m.h *= s; m.r *= s;
     for (const h of m.hits) { h.r *= s * 1.15; h.w = V(); h.o = h.o || V(); }
     inner.traverse((o) => { if (o.isMesh) { o.castShadow = o.scale.x * o.scale.y * o.scale.z * s * s * s > 0.004; o.receiveShadow = false; } });
@@ -1891,7 +1892,7 @@
       if (S.stun > 0 && !(S.frozen > 0)) want(0xffe040, 0.7);
       if (S.slow > 0 || S.shellSlow > 0) addT(0.0, 0.02, 0.05, 1);
       if (S.mark > 0) { addT(0.3, 0.035, 0.02, pulse); want(0xff4040, 0.5); }
-      if (S.bane > 0) { addT(-0.08, -0.1, -0.1, 1); want(0x2a0608, 0.6); }   // (災い: darkened, a little towards old blood)
+      if (S.bane > 0) { addT(0.014, 0.009, -0.045, 1); want(0x221c04, 0.6); }   // (強酸: stained a dull yellow)
       if (S.fear > 0) { addT(0.11, 0.115, 0.13, 0.7 + 0.3 * Math.sin(gt * 13 + ph)); want(0x8040c0, 0.6); }   // (blanched)
       { const ck = S.frozen > 0 ? 'rime' : S.poison > 0 ? 'poison' : S.frost > 0 ? 'frost' : null; if (ck !== (this._coatK || null)) this.coat(ck); }
       for (const mat of m.M.all) {
@@ -1939,8 +1940,9 @@
       } else if (this._daub) this._daub.visible = false;
       // marked: blood running down it; afraid: it is pale, and its breath comes fast in grey puffs
       if (S.mark > 0 && R() < dt * 9) G.fx.drops.spawn(p.x + rx() * 0.5, p.y + h * (0.45 + R() * 0.4), p.z + rx() * 0.5, 0, -0.3, 0, 0.6, 0.028, 0.34, 0.02, 0.015, 9.8, 0.3, 0.06);
-      // 災い (the phial of ill): black drops running off it from its shoulders down, slow and thick
-      if (S.bane > 0 && R() < dt * 11) G.fx.drops.spawn(p.x + rx() * 0.6, p.y + h * (0.55 + R() * 0.4), p.z + rx() * 0.6, 0, -0.2, 0, 0.8, 0.032, 0.05, 0.02, 0.025, 7, 0.55, 0.06);
+      // 強酸: the acid running off it from its shoulders down, and a pale fume where it eats
+      if (S.bane > 0 && R() < dt * 11) G.fx.drops.spawn(p.x + rx() * 0.6, p.y + h * (0.55 + R() * 0.4), p.z + rx() * 0.6, 0, -0.2, 0, 0.8, 0.03, 0.46, 0.38, 0.07, 7, 0.55, 0.06);
+      if (S.bane > 0 && R() < dt * 7) G.fx.norm.spawn(p.x + rx() * 0.7, p.y + h * (0.4 + R() * 0.55), p.z + rx() * 0.7, 0, 0.5, 0, 1.1, 0.08, 0.42, 0.66, 0.64, 0.48, 0.28, -0.15, 1);
       if (S.fear > 0 && R() < dt * 12) { const f = this.yaw || 0; G.fx.norm.spawn(p.x + Math.sin(f) * r * 0.6, p.y + h * 0.88, p.z + Math.cos(f) * r * 0.6, Math.sin(f) * 1.2 + (R() - 0.5) * 0.4, 0.2, Math.cos(f) * 1.2 + (R() - 0.5) * 0.4, 0.9, 0.18, 0.75, 0.74, 0.76, 0.78, 0.6, -0.15, 2); }
       if (this.cursedRing) { this.cursedRing.rotation.z -= dt * 0.8; this.cursedRing.material.opacity = 0.35 + 0.15 * Math.sin(gt * 3 + (this.phase || 0)); }
     }

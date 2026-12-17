@@ -106,6 +106,8 @@
       // forged steel, a darker leather (the plate, the tool roll)
       plateSteel: mk(Object.assign({ color: 0x86888a, metalness: 0.85, roughness: 0.8 }, sf(steelT))),
       leatherDk: mk(Object.assign({ color: 0x2e1e14, roughness: 1, side: THREE.DoubleSide }, sf(hide))),
+      // the whetstone's two grits, the wet on its face
+      hone: mk(Object.assign({ color: 0x3e4244, roughness: 1 }, sf(rock))), honeFine: mk(Object.assign({ color: 0x9a948a, roughness: 0.8 }, sf(rock))), slurry: mk({ color: 0x4a4a46, roughness: 0.12, transparent: true, opacity: 0.55 }),
       // (the rest, as they were)
       cloth: mk({ color: 0xf0ece0, roughness: 0.95 }),
       gold: mk({ color: 0xb08a3a, metalness: 0.9, roughness: 0.32 }), stone: mk({ color: 0x5a5a58, roughness: 1 }),
@@ -627,7 +629,7 @@
   // have shapes of their own here), grown from its true size by k (between min and max across) or fitted to fit across, its
   // middle at the origin; lie: laid down on its side if it stands taller than it is wide, its foot at y = 0. null for what has none
   // (the kit, js/flask.js G.Medkit, is no item of the list: it lies on the ground as its pouch, the one hung from the fist when it is used)
-  const SHOWN = { u_repair: 'toolRoll', u_chisel: 'chisel', h_medkit: 'kit' };
+  const SHOWN = { u_repair: 'toolRoll', u_chisel: 'whetstone', h_medkit: 'kit' };
   IA.display = function (id, o) {
     mats(); o = o || {};
     const it = G.ITEM_BY_ID[id]; if (!it && !SHOWN[id]) return null;

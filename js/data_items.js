@@ -5,45 +5,45 @@
   // [id, cat, name, icon, rarity, price, desc, data]
   const IT = [
     // grenades (G to throw, T to cycle)
-    ['g_frag', 'grenade', '破片手榴弾', '💣', 'common', 90, '爆発する（半径5m・120ダメージ）。', { dmg: 120, r: 5, fuse: 1.6 }],
+    ['g_frag', 'grenade', '手榴弾', '💣', 'common', 90, '爆発する（半径5m・120ダメージ）。', { dmg: 120, r: 5, fuse: 1.6 }],
     ['g_fire', 'grenade', '焼夷手榴弾', '🔥', 'uncommon', 130, '爆発して着弾地点を6秒間炎上させる（半径4.5m・60ダメージ・炎は毎秒26ダメージ）。', { dmg: 60, r: 4.5, fuse: 1.2, zone: 'fire', dur: 6 }],
     ['g_cryo', 'grenade', '冷凍手榴弾', '❄️', 'uncommon', 130, '敵を凍結させる（半径5m・50ダメージ）。', { dmg: 50, r: 5, fuse: 1.4, elem: 'frost', stacks: 6 }],
     ['g_shock', 'grenade', '電撃手榴弾', '⚡', 'uncommon', 130, '爆発後、範囲内の敵へ雷撃が連鎖する（半径5m・80ダメージ）。', { dmg: 80, r: 5, fuse: 1.4, elem: 'shock', stacks: 3, shieldMul: 2.5 }],
     ['g_toxic', 'grenade', '毒ガス弾', '☠️', 'uncommon', 120, '8秒間残る毒ガスを発生させる（半径5m・20ダメージ・毒ガスは毎秒16ダメージ）。', { dmg: 20, r: 5, fuse: 1.2, zone: 'poison', dur: 8 }],
-    ['g_sticky', 'grenade', '粘着爆弾', '🧲', 'uncommon', 150, '敵や壁に貼り付いて爆発する（半径3.8m・230ダメージ）。', { dmg: 230, r: 3.8, fuse: 1.4, sticky: true }],
-    ['g_water', 'grenade', '水風船爆弾', '💧', 'common', 90, '割れて敵を水浸しにして水属性を付与する（半径3.75m・40ダメージ）。', { dmg: 40, r: 3.75, fuse: 1.2, color: 0x3f9dff }],
+    ['g_sticky', 'grenade', '吸着爆弾', '🧲', 'uncommon', 150, '敵や壁に貼り付いて爆発する（半径3.8m・230ダメージ）。', { dmg: 230, r: 3.8, fuse: 1.4, sticky: true }],
+    ['g_water', 'grenade', '水風船', '💧', 'common', 90, '割れて敵を水浸しにして水属性を付与する（半径3.75m・40ダメージ）。', { dmg: 40, r: 3.75, fuse: 1.2, color: 0x3f9dff }],
     ['g_flash', 'grenade', '閃光弾', '✨', 'common', 80, '敵を2.5秒間スタンさせる（半径10m・ダメージなし）。', { dmg: 5, r: 10, fuse: 1.0, stun: 2.5 }],
-    ['g_hole', 'grenade', '重力子爆弾', '🕳️', 'epic', 320, '半径8mの敵を3秒間吸い寄せてから爆発する（260ダメージ）。', { dmg: 260, r: 8, fuse: 1.0, blackhole: 3 }],
-    ['g_nail', 'grenade', '礫弾', '⛰️', 'uncommon', 140, '炸裂して石礫を撒き散らす地属性の爆弾（半径3.75m・110ダメージ）。', { dmg: 110, r: 3.75, fuse: 1.4 }],
-    ['g_shatter', 'grenade', 'シールド粉砕弾', '💠', 'epic', 280, '半径7mに60ダメージ。シールドへのダメージ+1900%。', { dmg: 60, r: 7, fuse: 1.2, shieldMul: 20, emp: true }],
-    ['g_dyna', 'grenade', 'ダイナマイト束', '🧨', 'rare', 230, '長い導火線の後、大爆発する（半径7.5m・420ダメージ）。', { dmg: 420, r: 7.5, fuse: 2.6 }],
+    ['g_hole', 'grenade', '重力弾', '🕳️', 'epic', 320, '半径8mの敵を3秒間吸い寄せてから爆発する（260ダメージ）。', { dmg: 260, r: 8, fuse: 1.0, blackhole: 3 }],
+    ['g_nail', 'grenade', '榴散弾', '⛰️', 'uncommon', 140, '炸裂して石礫を撒き散らす地属性の爆弾（半径3.75m・110ダメージ）。', { dmg: 110, r: 3.75, fuse: 1.4 }],
+    ['g_shatter', 'grenade', 'シールドブレイカー', '💠', 'epic', 280, '半径7mに60ダメージ。シールドへのダメージ+1900%。', { dmg: 60, r: 7, fuse: 1.2, shieldMul: 20, emp: true }],
+    ['g_dyna', 'grenade', 'ダイナマイト', '🧨', 'rare', 230, '長い導火線の後、大爆発する（半径7.5m・420ダメージ）。', { dmg: 420, r: 7.5, fuse: 2.6 }],
     // (smoke: no blast - a cloud that spreads out to r in about a second and lasts dur s; foes in it lose you, and so do those that look
     // for you while you are in it: combat.js updateZones; its look vfx.js VX.smokeCloud. Its r is its own: not widened as a blast's is below)
-    ['g_smoke', 'grenade', '煙幕弾', '🌫️', 'rare', 180, '6秒間残る煙幕を張る（半径5m・ダメージなし）。煙の中では敵がこちらを見失う。', { dmg: 0, r: 5, fuse: 1.0, zone: 'smoke', dur: 6 }],
+    ['g_smoke', 'grenade', '発煙弾', '🌫️', 'rare', 180, '6秒間残る煙幕を張る（半径5m・ダメージなし）。煙の中では敵がこちらを見失う。', { dmg: 0, r: 5, fuse: 1.0, zone: 'smoke', dur: 6 }],
     // (impact: it breaks on what it meets first. bane: the seconds its mark lasts - combat.js C.BANE. Left out of the grenades' blast
     // and shield rules below: it is no blast and does no damage)
-    ['g_bane', 'grenade', '災いの小瓶', '🥀', 'legendary', 340, '割れて黒い雫を撒く（半径6m・ダメージなし）。浴びた敵は20秒間被ダメ+40%。守護者にも有効。', { dmg: 0, r: 6, fuse: 3, impact: true, bane: 20 }],
+    ['g_bane', 'grenade', '強酸瓶', '🥀', 'legendary', 340, '割れて強酸を撒き散らす（半径6m・ダメージなし）。浴びた敵は20秒間被ダメ+40%。守護者にも有効。', { dmg: 0, r: 6, fuse: 3, impact: true, bane: 20 }],
     // the body's own (the healing ones are gone: the flask, js/flask.js, is the one way to mend in a run)
     ['h_troll', 'heal', 'トロールの心臓', '🫀', 'legendary', 320, '最大HP+15（永続）。', { maxHp: 15 }],
     ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '所持していれば死亡時に自動で使用してHP全快で復活する。', { revive: true }],
-    ['h_water', 'util', '清めの水', '⚗️', 'rare', 180, '状態異常を解除する。さらに90秒間、状態異常の持続時間-70%・炎上と毒の被ダメ-50%。', { cleanse: true, resist: 90 }],
+    ['h_water', 'util', '聖水', '⚗️', 'rare', 180, '状態異常を解除する。さらに90秒間、状態異常の持続時間-70%・炎上と毒の被ダメ-50%。', { cleanse: true, resist: 90 }],
     // the slow draughts (js/flask.js G.Brew): in the bag, drunk with the flask's key. frac of max HP over dur s; extra only while it heals
     ['h_brew', 'heal', '薬酒', '🍷', 'rare', 180, '最大HPの30%を30秒かけて回復する。', { brew: true, frac: 0.3, dur: 30 }],
     ['h_snake', 'heal', '蛇酒', '🐍', 'epic', 280, '最大HPの30%を30秒かけて回復する。回復中は移動速度+10%。', { brew: true, frac: 0.3, dur: 30, extra: { moveSpeed: 0.1 } }],
     ['h_dragon', 'heal', '竜血酒', '🐉', 'legendary', 340, '最大HPの50%を40秒かけて回復する。回復中は被ダメ-15%。', { brew: true, frac: 0.5, dur: 40, extra: { armor: 0.15 } }],
     // utilities
-    ['u_plate', 'util', '鎧板', '🛡️', 'epic', 280, 'オーバーシールド+50。', { os: 50 }],
+    ['u_plate', 'util', 'アーマープレート', '🛡️', 'epic', 280, 'オーバーシールド+50。', { os: 50 }],
     ['u_invis', 'util', '透明薬', '👻', 'rare', 190, '8秒間透明になって敵に狙われなくなる。同じ場所から撃ち続けると見つかる。', { invis: 8 }],
     // (rekindle: every skill's and the ultimate's cooldown to 0 - abilities.js; not drunk while none of them is cooling down)
-    ['u_spirit', 'util', '再燃の火酒', '🍶', 'legendary', 360, '喉を焼く古い火酒。すべてのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
+    ['u_spirit', 'util', '火酒', '🍶', 'legendary', 360, '喉を焼く古い酒。すべてのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
     // repair kit: not a pocket item - it is dragged onto an armour piece on the inventory screen (see js/invui.js)
     // the chisel: a bag tool as the repair kit is, dropped on a weapon - one rarity up, as a bench's parts do (parts.js PT.lift)
-    ['u_chisel', 'util', '名工の鏨', '⚒️', 'legendary', 900, '名工が遺した古い鏨。インベントリで武器にドラッグ＆ドロップすると格を1つ上げる（レジェンダリーまで）。', { chisel: true }],
-    ['u_repair', 'util', '名工の補修具', '🛠️', 'epic', 380, '名工が遺した携帯用の補修具。インベントリで防具にドラッグ＆ドロップすると耐久を150修復する（最大値まで）。', { repair: 150 }],
+    ['u_chisel', 'util', '金剛砥石', '⚒️', 'legendary', 900, 'どんな刃も研ぎ直せる砥石。インベントリで武器にドラッグ＆ドロップすると格を1つ上げる（レジェンダリーまで）。', { chisel: true }],
+    ['u_repair', 'util', 'リペアキット', '🛠️', 'epic', 380, '携帯用の修理道具。インベントリで防具にドラッグ＆ドロップすると耐久を150修復する（最大値まで）。', { repair: 150 }],
   ];
   G.ITEMS = IT.map(([id, cat, name, icon, rarity, price, desc, data]) => ({ id, cat, name, icon, rarity, price, desc, data, kind: 'item' }));
   G.ITEM_BY_ID = Object.fromEntries(G.ITEMS.map((i) => [i.id, i]));
-  // consumables that were retired (the kit was cut down to what gets used; 2026-11: the grenades 21 -> 12, 鎧板 took in 魔力電池;
+  // consumables that were retired (the kit was cut down to what gets used; 2026-11: the grenades 21 -> 12, アーマープレート took in 魔力電池;
   // 2026-12: 鍛冶神の槌, weapons are not forged any more): a held one is turned into coins when a saved run loads (inventory.js IV.load)
   G.RETIRED_ITEMS = {'u_hammer': 1200, 'u_iron': 130, 'g_frag2': 150, 'g_emp': 170, 'g_cluster': 210, 'g_holy': 120, 'g_molotov': 90, 'g_mine': 170, 'g_thermite': 200, 'g_decoy': 160, 'h_blood': 110, 'u_battery': 190, 'u_oil_fire': 60, 'u_oil_water': 60, 'u_oil_ice': 60, 'u_oil_volt': 60, 'h_herb': 45, 'u_adren': 120, 'u_rage': 130, 'u_focus': 170, 'u_infinite': 170, 'u_sand': 230, 'u_turret': 210, 'u_doll': 120, 'u_wind': 110, 'u_lucky': 180, 'u_map': 150, 'u_feather': 60, 'u_ward': 210, 'u_ammo': 40, 'u_berserk': 260, 'u_lantern': 280, 'u_whet': 70,
     // 2026-12: the healing consumables, put by for the flask (js/flask.js)
@@ -67,8 +67,8 @@
     const d = it.data;
     if (d.r) { d.r = Math.round(d.r * G.GRENADE_RADIUS_MUL * 10) / 10; it.desc = it.desc.replace(/半径(\d+(?:\.\d+)?)m/g, () => `半径${d.r}m`); }
     d.shieldMul = (d.shieldMul || 1) * G.GRENADE_SHIELD_MUL;
-    it.desc = it.desc.replace(/×(\d+)/g, (m, n) => `×${n * G.GRENADE_SHIELD_MUL}`);
-    if (!/シールド/.test(it.desc) && d.dmg > 0 && !d.zone && !d.stun && !d.decoy) it.desc += ` シールドへのダメージ×${d.shieldMul}。`;
+    it.desc = it.desc.replace(/シールドへのダメージ\+\d+%/, () => `シールドへのダメージ+${Math.round((d.shieldMul - 1) * 100)}%`);
+    if (!/シールド/.test(it.desc) && d.dmg > 0 && !d.zone && !d.stun && !d.decoy) it.desc += ` シールドへのダメージ+${Math.round((d.shieldMul - 1) * 100)}%。`;
   }
   for (const it of G.ITEMS) { it.sub = it.cat === 'grenade' ? 'g' : it.cat === 'heal' ? 'heal' : GUARD.includes(it.id) ? 'guard' : TOOL.includes(it.id) ? 'tool' : 'boost'; it.slot = it.cat === 'grenade' ? 'g' : 'c'; }
   // the slow draughts: not of key 5's pocket but of key 4's (inventory.js IV.SPEC), drunk with the flask's key (js/flask.js G.Brew)
@@ -108,7 +108,7 @@
     ['spikes', '針の山', '⛰️', 'rare', 3200, 10, '前方一直線に石の棘を突き出して敵を打ち上げる。', { len: 18, dmg: 130 }],
     ['berserk', '狂戦士', '😡', 'epic', 4100, 30, '8秒間、与ダメ+50%・連射速度+30%。', { dur: 8 }],
     ['barrier', '石壁', '🛡️', 'uncommon', 3000, 20, '照準地点に投射物を防ぐ石壁を10秒間立てる。', { dur: 10 }],
-    ['decoy', '幻影の囮', '🎭', 'uncommon', 2600, 20, '10秒間敵を引き付ける幻影を生み出す。消滅時に爆発。', { dur: 10, dmg: 120 }],
+    ['decoy', 'デコイ', '🎭', 'uncommon', 2600, 20, '10秒間敵を引き付ける幻影を生み出す。消滅時に爆発。', { dur: 10, dmg: 120 }],
     ['cloak', '透明化', '👻', 'rare', 3400, 20, '6秒間透明になる。透明中の最初の一撃は確定会心・会心ダメージ+50%。', { dur: 6 }],
     ['overdrive', '弾幕', '🔫', 'epic', 4300, 25, '6秒間、撃つたび左右に追加の弾が1発ずつ出る（各40%）。', { dur: 6 }],
     ['blades', '回転刃', '⚔️', 'epic', 3900, 16, '8秒間、周囲を6本の刃が回転し敵を切り刻む。', { dur: 8, dps: 70 }],
@@ -120,7 +120,7 @@
     ['holynova', '聖なる光', '🌅', 'epic', 4100, 18, '周囲11mの敵に光の爆発でダメージ・HP12回復。不死の魔物へのダメージ+200%。', { r: 11, dmg: 150, heal: 12 }],
     ['summon', 'スケルトン召喚', '💀', 'legendary', 5300, 35, '3体のスケルトンを20秒間召喚して共に戦わせる。', { n: 3, dur: 20, dmg: 35 }],
     ['harvest', '魂の収穫', '⚰️', 'legendary', 4900, 25, '周囲16mのHP30%以下の通常敵を即死させる。1体ごとにHP1.5回復。', { r: 16 }],
-    ['magnet', '磁力爆弾', '🧲', 'uncommon', 2600, 14, '照準先に磁力爆弾を撃ち込む。周囲の敵を引き寄せてから爆発。', { r: 6, dmg: 160 }],   // (r: the pull's reach; the blast is 0.7 of it. Made the grenadier's first skill 2026-11-29: down from rare, r 7, 190, 12 s)
+    ['magnet', '磁力弾', '🧲', 'uncommon', 2600, 14, '照準先に磁力弾を撃ち込む。周囲の敵を引き寄せてから爆発。', { r: 6, dmg: 160 }],   // (r: the pull's reach; the blast is 0.7 of it. Made the grenadier's first skill 2026-11-29: down from rare, r 7, 190, 12 s)
     ['haste', '加速装置', '🏃', 'uncommon', 2400, 18, '7秒間、移動速度+60%・ジャンプ力+30%。', { dur: 7 }],
     ['rewind', '巻き戻し', '⏪', 'legendary', 4600, 30, '3秒前の位置・HP・シールド・残弾に巻き戻る。巻き戻り中は無敵。', { t: 3 }],
     ['lunge', '血吸い', '🗡️', 'rare', 3400, 7, '照準先の敵へ一瞬で踏み込み斬撃。与ダメの5%を回復。', { range: 16, dmg: 180 }],
@@ -139,7 +139,7 @@
     ['sk_pile', '鉄杭', '🔩', 'rare', 3000, 12, '視線の先へ杭を撃ち込む。当たった敵と周囲4mの敵に120ダメージ・防御ダウン35%（8秒）。', { dmg: 120, r: 4, down: 0.35, t: 8 }],
     ['sk_acid', '腐食の雨', '🌧️', 'epic', 3800, 20, '照準地点（半径6m）に8秒間酸の雨を降らせる。範囲内の敵に防御ダウン25%・毎秒15ダメージ。', { r: 6, dur: 8, dps: 15, down: 0.25 }],
     // the 剣士's and the 重装兵's own (abilities.js A.rushCut / A.shieldRush). w: the reach either side of the way run (the hit test's)
-    ['sk_rushcut', '駆け抜け斬り', '🔪', 'uncommon', 2800, 13, '視線の先へ11m駆け抜け、通り道の敵を近接武器で斬る。この技で倒すとクールタイムをリセット。', { w: 1.2 }],
+    ['sk_rushcut', '居合斬り', '🔪', 'uncommon', 2800, 13, '視線の先へ11m駆け抜け、通り道の敵を近接武器で斬る。この技で倒すとクールタイムをリセット。', { w: 1.2 }],
     ['sk_shieldrush', '盾突進', '🐏', 'uncommon', 2700, 12, '盾を構えて前へ8m突進。ぶつかった敵をノックバック・1.5秒スタン。突進中は正面からの被ダメ-48%。', { dmg: 110, w: 1.2, t: 1.5 }],
   ];
   G.SKILLS = SK.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'skill' }));

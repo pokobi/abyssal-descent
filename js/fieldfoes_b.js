@@ -89,7 +89,7 @@
         G.sfx.monster(e.pos, 'chitter', 0.55, 0.9);
       }
       const L = A.legs[A.li];
-      if (inWind) { e.yaw = Math.atan2(L.dir.x, L.dir.z); return STAND; }
+      if (inWind) { e.yaw = Math.atan2(L.dir.x, L.dir.z); e.atk = 0.25; return STAND; }   // (atk: how the body shows it, on every screen - fieldfoes_beasts.js)
       e.atk = 1; e.yaw = Math.atan2(L.dir.x, L.dir.z);
       if (!A.p0) { A.p0 = e.pos.clone(); A.lp = e.pos.clone(); A.stuck = 0; G.sfx.stoneGrind(e.pos, 0.5); }
       if (!A.hit && Math.hypot(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z) < e.radius + 0.75 && Math.abs(tgt.pos.y - e.pos.y) < 1.6) {
@@ -123,9 +123,9 @@
       }
       if (inWind) { e.wind = A.t / A.wind; return STAND; }
       const t = A.t - A.wind;
-      if (!A.fell) { A.fell = true; e.atk = 0.6; for (const q of A.spots) G.fx.sparks(q.clone().setY(q.y + 0.2), V(0, 1, 0), 4, 0x80e8ff, 3); G.sfx.stoneGrind(e.pos, 0.3); }
+      if (!A.fell) { A.fell = true; e.atk = 0.66; for (const q of A.spots) G.fx.sparks(q.clone().setY(q.y + 0.2), V(0, 1, 0), 4, 0x80e8ff, 3); G.sfx.stoneGrind(e.pos, 0.3); }
       if (!A.done && t >= BURST) {
-        A.done = true; e.atk = 1;
+        A.done = true; e.atk = 0.8;
         for (const q of A.spots) { G.vfx.nova(q.clone(), R, 0.12, { style: 'shock', dome: false, ground: 0x60c8e8 }); G.fx.sparks(q.clone().setY(q.y + 0.3), null, 6, 0xa0f0ff, 5); }
         G.sfx.impact(e.pos, 'glass');
         for (const q of A.spots) if (inRing(tgt, q, R + 0.2)) { hitP(e, tgt, e.dmg * 0.9, 'aoe'); break; }
@@ -241,12 +241,13 @@
         G.fx.teleLine(A.a, A.b, 1.1, A.wind, 0xc060ff); A.lockYaw = true;
       }
       e.yaw = Math.atan2(A.f.x, A.f.z);
-      if (inWind) return STAND;
+      if (inWind) { e.atk = 0.2; return STAND; }   // (atk: the tail cocked, then how far the lash has gone - fieldfoes_beasts.js)
       if (!A.done) {
-        A.done = true; e.atk = 1; G.sfx.whoosh(0.3, 1.0);
+        A.done = true; G.sfx.whoosh(0.3, 1.0);
         G.fx.sparks(A.b.clone().setY(A.b.y + 0.3), V(0, 1, 0), 5, 0xd090ff, 3);
         if (segDistH(tgt.pos, A.a, A.b) < 0.8 && tgt.pos.y - A.a.y < 2 && tgt.pos.y - A.a.y > -1) { hitP(e, tgt, e.dmg, 'melee'); slowP(tgt, 1.5); }
       }
+      e.atk = 0.9 - 0.25 * Math.min(1, (A.t - A.wind) / 0.4);
       if (A.t - A.wind > 0.4) endA(e);
       return STAND;
     },
@@ -327,10 +328,10 @@
     can: (e, tgt, toT, d) => (inWater(e.pos) && d < e.def.range && Math.abs(toT.y) < 1.2 ? 0.35 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
       const R = 1.7, SWIM = 12, RISE = 0.6;
-      if (inWind) { e.atk = 0.5; return STAND; }
+      if (inWind) { e.atk = 0.9; return STAND; }   // (atk: under the water, then the leap - fieldfoes_beasts.js)
       if (!A.ph) { A.ph = 'swim'; A.st = A.t; G.sfx.monster(e.pos, 'slosh', 0.7, 0.8); }
       if (A.ph === 'swim') {
-        e.atk = 0.5;
+        e.atk = 0.9;
         if (Math.random() < dt * 25) G.fx.dust(e.pos.clone(), V(0, 1, 0), 0x8ab0a8, 1);
         if (d < 2.8 || A.t - A.st > 1.2 || !inWater(e.pos)) {
           A.ph = 'rise'; A.rt = A.t; A.c = onFloor(tgt.pos);
@@ -360,12 +361,13 @@
       if (!A.c) { A.c = onFloor(tgt.pos); G.fx.telegraph(A.c, R, A.wind + FLY, 0x9ad040); }
       if (inWind) { e.yaw = Math.atan2(toT.x, toT.z); return STAND; }
       const t = A.t - A.wind;
-      if (!A.thrown) { A.thrown = true; e.atk = 1; lob(e, 'acid', e.centerPos().add(V(0, 0.3, 0)), A.c.clone().setY(A.c.y + 0.2), FLY, Math.min(2, roomAbove(e.pos, 4) - 0.6), e.dmg * 0.3); G.sfx.spit(e.pos); }
+      if (!A.thrown) { A.thrown = true; lob(e, 'acid', e.centerPos().add(V(0, 0.3, 0)), A.c.clone().setY(A.c.y + 0.2), FLY, Math.min(2, roomAbove(e.pos, 4) - 0.6), e.dmg * 0.3); G.sfx.spit(e.pos); }
       if (!A.done && t >= FLY) {
         A.done = true;
         C().zone(A.c.clone(), R, 4, 'web', 0, { enemy: true });
         if (inRing(tgt, A.c, R)) { hitP(e, tgt, e.dmg * 0.6, 'ranged'); slowP(tgt, 2); }
       }
+      e.atk = 0.85 - 0.25 * Math.min(1, t / (FLY + 0.3));   // (atk: how far the spit has gone - fieldfoes_beasts.js)
       if (t > FLY + 0.3) endA(e);
       return STAND;
     },

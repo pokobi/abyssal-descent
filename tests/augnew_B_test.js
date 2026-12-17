@@ -1,7 +1,7 @@
 'use strict';
 // 組B's upgrades (2026-12-11, skillaug.js UQ2 and ultimates.js A.augB): for each of the 29, the ultimate is cast with it and without it,
 // and what it adds is looked for - there with it, not there without it:
-//   弾帯一斉投擲  狙い撒き (a narrower fan thrown harder), 補充 (one of what is carried back), 粘着 (every kind sticks), 誘爆 (a foe its blast
+//   絨毯爆撃  狙い撒き (a narrower fan thrown harder), 補充 (one of what is carried back), 粘着 (every kind sticks), 誘爆 (a foe its blast
 //                 kills bursts again), 二投目 (as many thrown again)
 //   闇討ち        忍び足 (a shot heard by nobody), 影打ち (the first hit +100%, the next not), 残像 (a decoy left), 影縫い (struck from behind:
 //                 stunned; from the front: not), 影渡り (a kill +1 s)

@@ -119,7 +119,7 @@
     if (!G.enemies || !G.enemies.buildModel || !G.ENEMIES) return null;
     const tmp = new THREE.Group(); tmp.position.set(0, -800, 0);
     const seen = new Set();
-    for (const d of G.ENEMIES) { const k = d.plan + '|' + d.variant; if (seen.has(k)) continue; seen.add(k); try { tmp.add(G.enemies.buildModel(d, { scale: 1 }).group); } catch (e) { /* ignore */ } }
+    for (const d of G.ENEMIES) { const k = (d.look || d.plan) + '|' + d.variant; if (seen.has(k)) continue; seen.add(k); try { tmp.add(G.enemies.buildModel(d, { scale: 1 }).group); } catch (e) { /* ignore */ } }
     // (a field's own foe is built from its own plan, and some are shaped by which one they are - the miner, the pikeman: each of them is
     // built once, so that none has its body melted for the first time as it comes. Built and let go: its materials are those of the
     // one kept above, and the warm-up of every area need not draw it again)

@@ -90,7 +90,7 @@
     chrono_fx: { rgb: [0.55, 0.75, 1], col: '140,190,255', glow: 0.15, mote: [0.7, 0.85, 1] },
     blades: { rgb: [0.85, 0.9, 1], col: '210,225,255', glow: 0.15, mote: [0.9, 0.95, 1] },
     flight_sky: { rgb: [0.8, 0.95, 1], col: '200,240,255', glow: 0.14, mote: [0.85, 0.95, 1] },
-    // 駆け抜け斬り (the run, a moment: cold steel) / its 残心 / 盾突進 (the charge and its guard: iron and old gold)
+    // 居合斬り (the run, a moment: cold steel) / its 残心 / 盾突進 (the charge and its guard: iron and old gold)
     sk_rushcut: { rgb: [0.8, 0.84, 0.9], col: '205,215,228', glow: 0.1, mote: [0.85, 0.88, 0.92], body: 0.07 },
     rush_zan: { rgb: [0.72, 0.76, 0.82], col: '185,195,210', glow: 0.1, mote: [0.8, 0.82, 0.86], body: 0.05 },
     sk_shieldrush: { rgb: [0.85, 0.68, 0.42], col: '215,175,110', glow: 0.12, mote: [0.82, 0.66, 0.42], body: 0.08 },

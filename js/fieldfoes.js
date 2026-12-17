@@ -26,7 +26,6 @@
     knight: { skin: '#4a4a52', sec: '#2a2224', rough: 0.45, metal: 0.6, blood: 0x2a2a2a, tex: 'skin' },
     archer: { skin: '#cfc2a6', sec: '#4a3a2a', rough: 0.7, blood: 0x6a6050, tex: 'skin' },
     drowned: { skin: '#687270', sec: '#2a3a34', rough: 0.3, blood: 0x2a4a40, tex: 'skin' },
-    leech: { skin: '#3a1a1c', sec: '#7a2a2a', rough: 0.2, blood: 0x6a0a0a, tex: 'skin' },
     smith: { skin: '#5e4636', sec: '#2a1a12', rough: 0.7, blood: 0x6a1a0a, tex: 'skin' },
     seraph: { skin: '#6a665e', sec: '#7a5f2e', rough: 0.4, blood: 0xc8b890, tex: 'skin' },
     lineman: { skin: '#3a2f28', sec: '#1c1916', rough: 0.85, blood: 0x2a1610, tex: 'skin' },
@@ -321,34 +320,6 @@
         walkAnim(Hm, a, { lean: 0.28, swing: 0.4 });
         for (const s of [0, 1]) { Hm.arms[s].sh.rotation.x = -1.3 - a.wind * 0.6 + a.atk * 0.6 + Math.sin(a.t * 2 + s) * 0.08; Hm.arms[s].sh.rotation.z = (s ? -1 : 1) * (0.2 + a.wind * 0.4); }
         weeds.forEach((j, i) => { j.rotation.x = Math.sin(a.t * 2.2 + i) * 0.2 + a.mv * 0.3; });
-      },
-    };
-  };
-  // 大ヒル: a fat worm of rings, dark above and pale under; a round mouth with rings of teeth inside a lip of flesh, no eyes to speak of
-  B.leech = function (root, M) {
-    PGs();
-    const body = joint(root, 0, 0.36, 0);
-    const segs = [];
-    for (let i = 0; i < 5; i++) {
-      const j = joint(body, 0, 0, 0.45 - i * 0.24), r = 0.32 - i * 0.03, h = 0.27 - i * 0.027;
-      for (const d of [-0.085, 0, 0.085]) mesh(j, PG.sph, M.skin, r * (d ? 0.9 : 1), h * (d ? 0.9 : 1), 0.1, 0, 0.02, d);
-      mesh(j, PG.sph, M.sec, r * 0.82, h * 0.5, 0.17, 0, -h * 0.55, 0);                                                    // the pale belly
-      for (const s of [-1, 1]) mesh(j, PG.sph, M.dark, 0.035, 0.012, 0.03, s * r * 0.45, h * 0.88 + 0.02, (i % 2 ? 0.03 : -0.03));   // blotches down the back
-      segs.push(j);
-    }
-    mesh(segs[4], PG.sph, M.skin, 0.13, 0.1, 0.12, 0, -0.03, -0.14); mesh(segs[4], PG.sph, M.sec, 0.1, 0.03, 0.08, 0, -0.12, -0.17);   // the tail and its sucker
-    const mouth = joint(segs[0], 0, 0.02, 0.18);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; mesh(mouth, PG.sph, M.skin, 0.05, 0.05, 0.045, Math.cos(a) * 0.15, Math.sin(a) * 0.14, -0.005); }   // the lip, in lobes
-    mesh(mouth, PG.torus, M.sec, 0.13, 0.125, 0.3, 0, 0, 0.022); mesh(mouth, PG.sph, M.dark, 0.125, 0.12, 0.03, 0, 0, 0.012); mesh(mouth, PG.sph, M.dark, 0.05, 0.05, 0.06, 0, 0, -0.01);
-    for (let k = 0; k < 3; k++) { const n = 12 - k * 3, rr = 0.105 - k * 0.03; for (let i = 0; i < n; i++) { const a = (i + k * 0.5) / n * Math.PI * 2; mesh(mouth, PG.cone, M.tooth, 0.011 - k * 0.002, 0.05 - k * 0.008, 0.011 - k * 0.002, Math.cos(a) * rr, Math.sin(a) * rr, 0.035 - k * 0.006, Math.PI / 2 + Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45); } }
-    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) mesh(segs[0], PG.sph, M.eye, 0.011, 0.011, 0.009, s * (0.13 + k * 0.035), 0.2 - k * 0.025, 0.11 - k * 0.04);
-    return {
-      J: { body, segs, mouth }, h: 0.75, r: 0.42,
-      hits: [{ n: segs[0], r: 0.3, part: 'head' }, { n: segs[2], r: 0.3, part: 'body' }, { n: segs[4], r: 0.26, part: 'body' }],
-      orn: { head: segs[0], back: segs[2], backZ: [0, 0], backY: 0.25 },
-      animate(a) {
-        segs.forEach((j, i) => { j.position.y = Math.sin(a.walk * 1.5 - i * 0.9) * 0.08 * a.mv; j.scale.z = 1 + Math.sin(a.walk * 1.5 - i * 0.9) * 0.15 * a.mv; });
-        body.rotation.x = -a.wind * 0.5 + a.atk * 0.3; mouth.scale.setScalar(1 + a.wind * 0.5);
       },
     };
   };
@@ -1729,5 +1700,5 @@
     A.t += dt; const inWind = A.t < A.wind; this.wind = inWind ? A.t / A.wind : 0;
     return k.update(this, A, dt, tgt, toT, distH, inWind);
   };
-  G.FieldFoes = { K, hitP, endA };
+  G.FieldFoes = { K, hitP, endA, mergeParts, wear };   // (mergeParts, wear: for the bodies built elsewhere, fieldfoes_beasts.js)
 })();

@@ -29,7 +29,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     await p.eval("document.querySelector('.cls-item[data-c=\"mage\"]').click(); 1"); await sleep(200);
     const card = await p.eval("document.querySelector('.cls-detail').textContent.replace(/\\s+/g, ' ')");
     console.log('      ' + card.slice(0, 260));
-    check(/火球/.test(card) && /大海嘯/.test(card) && /固有効果/.test(card) && /反応強化/.test(card) && /秘伝/.test(card) && /連鎖反応/.test(card) && /魔法障壁/.test(card) && !/Lv3/.test(card) && /短所/.test(card) && /CT 20秒/.test(card) && /リベッター/.test(card), 'a card names the skill and the ultimate with what they do, the strength, the weakness, the grapple');
+    check(/火球/.test(card) && /大津波/.test(card) && /固有効果/.test(card) && /反応強化/.test(card) && /秘伝/.test(card) && /連鎖反応/.test(card) && /魔法障壁/.test(card) && !/Lv3/.test(card) && /短所/.test(card) && /CT 20秒/.test(card) && /リベッター/.test(card), 'a card names the skill and the ultimate with what they do, the strength, the weakness, the grapple');
     await p.eval("document.querySelector('#cls-go').click(); 1"); await sleep(300);
     check(await p.eval("G.Lobby.active && G.player.cls === 'mage' && G.player.weapons[0].id === G.Classes.BY.mage.gun && G.save.data.settings.lastClass === 'mage'"), 'the bench puts the class on at once, its kit in hand, and remembers it');
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.Lobby.descend(); 1");

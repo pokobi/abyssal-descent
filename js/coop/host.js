@@ -617,7 +617,7 @@
     K.saved = {};
     const saveKey = (rp) => (rp.pid ? 'p:' + rp.pid : 'n:' + rp.name);
     const ofThisRun = (s) => !!s && s.r === K.runId();
-    K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp && GM.run && !GM.run.lobby) K.saved[saveKey(rp)] = { name: rp.name, addr: rp.addr || '', d: m.d, r: K.runId() }; };
+    K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp && GM.run && !GM.run.lobby) K.saved[saveKey(rp)] = { name: rp.name, addr: rp.addr || '', fc: rp.fc || '', d: m.d, r: K.runId() }; };
     // (what is kept is the kit as last sent, and the HP alone never makes it go (client.js saveMe): the HP and whether one is down, as the
     // host hears them, are put on it every beat - one back after a lost line or a reload comes back with them, not at full HP, nor up again)
     K.stampSaved = function () {
@@ -640,6 +640,13 @@
       if (!snap && me && me.addr) {
         const here = new Set([...K.players.values()].filter((rp) => rp.id !== to).map(saveKey));
         const left = Object.keys(K.saved).filter((k) => K.saved[k].addr === me.addr && !here.has(k) && ofThisRun(K.saved[k]));
+        if (left.length === 1) { snap = K.saved[left[0]]; delete K.saved[left[0]]; K.saved[saveKey(me)] = snap; }
+      }
+      // (one back while the broker still held its own address - a line cut a moment ago, a second tab of the browser - comes from a stand-in
+      // address (net.js N.start): known by the code of its save, when only one such is no longer here. Without this it came in with nothing)
+      if (!snap && me && me.fc) {
+        const here = new Set([...K.players.values()].filter((rp) => rp.id !== to).map(saveKey));
+        const left = Object.keys(K.saved).filter((k) => K.saved[k].fc === me.fc && !here.has(k) && ofThisRun(K.saved[k]));
         if (left.length === 1) { snap = K.saved[left[0]]; delete K.saved[left[0]]; K.saved[saveKey(me)] = snap; }
       }
       // (one coming back from another tab, or a browser opened again, has a new id: what was kept for a player of its name who is no

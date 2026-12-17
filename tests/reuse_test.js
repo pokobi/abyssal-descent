@@ -1,6 +1,6 @@
 'use strict';
 // No shader made on the spot for things that come and go (fx.js FX.srKeep, pstatus.js ghostMat / PS.ghostWarm, vfx.js warm list): after an
-// area's warm-up, blasts' shock rings (again and again), turning invisible (闇討ち) twice, and the great wave (大海嘯) make no new shader
+// area's warm-up, blasts' shock rings (again and again), turning invisible (闇討ち) twice, and the great wave (大津波) make no new shader
 // program, and none of them holds the page with over a quarter of a second of its own CPU (script, style, layout).
 // (A frame that comes late while the page's own work was short is not theirs: the browser's GPU process then builds shaders for its
 // own drawing of the page's HTML (a browser started with an empty profile has none of them saved: seconds of it), or shares the GPU
@@ -78,7 +78,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       await p.eval("(() => { const P = G.player; P.stats.invis = 0; if (P.st) for (const k in P.st) if (/shadow/.test(k)) P.st[k] = 0; if (P.buffs && P.tmp) {} return 1; })()");
       await sleep(1500);
     }
-    // 大海嘯 (the mage's ultimate)
+    // 大津波 (the mage's ultimate)
     await ctx('tsunami');
     await p.eval("(() => { const P = G.player; P.cls = 'mage'; P.resetRun(); P.meleeMode = false; G.weapons.equip(true); G.ui.clearScreen(); G.game.state = 'playing'; const sk = P.skills[0]; sk.cd = 0; G.abilities.cast(sk); return sk.id; })()");
     await sleep(3000);
@@ -97,7 +97,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     console.log("      ... and the CPU the page used in each (ms): " + (mine.map((x) => `${x.ctx} ${x.d} wall / ${x.cpu} cpu`).join(', ') || 'none') + ` (${cpu.length} readings, usual use ${Math.round(usual * 100)}%)`);
     check(!newp.some((x) => /uR,uHW,uCol,uA/.test(x)), 'shock rings: their shader is made once (the warm-up) and kept, never again on the spot');
     check(!newp.some((x) => /^\[shadow/.test(x) && /vm .*transp/.test(x)), '闇討ち: the see-through hands and gun make no shader on the spot (the first time or again)');
-    check(!newp.some((x) => /uFront/.test(x)), '大海嘯: its sheet of water is made in the warm-up');
+    check(!newp.some((x) => /uFront/.test(x)), '大津波: its sheet of water is made in the warm-up');
     check(cpu.length > 50 && !mine.some((x) => x.cpu == null || x.cpu > 250), "no frame of theirs holds the page with over 0.25 s of its own CPU: " + (mine.map((x) => x.ctx + ' ' + x.cpu + 'ms').join(', ') || 'never held over 0.1 s'));
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }

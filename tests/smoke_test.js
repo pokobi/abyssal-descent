@@ -1,5 +1,5 @@
 'use strict';
-// 煙幕弾 back (2026-12-11): a rare throwable (180, a 1.0 s fuse) that bursts into no blast and does no damage, but leaves a can pouring
+// 発煙弾 back (2026-12-11): a rare throwable (180, a 1.0 s fuse) that bursts into no blast and does no damage, but leaves a can pouring
 // out a cloud of 5 m that stands 6 s (a launcher's round and the blast boons do not change it; a クラスター弾 little one 55% of it, 60% as
 // long). The cloud spreads in about a second, and works only as far as it has spread (vfx.js VX.smokeReach): a foe in it loses you
 // (blindT), you in it are not seen (smokeT: E.target gives an unseen target), and when it is gone so is all of that. Thrown from the
@@ -30,7 +30,7 @@ const PORT = +process.env.COOP_PORT || 9936;
       return { cat: it.cat, name: it.name, rar: it.rarity, price: it.price, fuse: d.fuse, rad: d.r, dur: d.dur, dmg: d.dmg, zone: d.zone, desc: it.desc, retired: !!(G.RETIRED_ITEMS && G.RETIRED_ITEMS.g_smoke),
         loot: G.ITEMS.filter((x) => x.cat === 'grenade' && !x.noLoot).some((x) => x.id === 'g_smoke'), codex: G.ITEMS.includes(it), icon: [...String(it.icon)].length === 1 && it.icon !== '🌫️', slot: it.slot,
         model: !!(G.GFX.grenGeo && G.GFX.grenGeo('g_smoke')) };`);
-    check(!r.none && r.cat === 'grenade' && r.name === '煙幕弾' && r.rar === 'rare' && r.price === 180, `煙幕弾: a rare throwable for 180 (${JSON.stringify([r.cat, r.name, r.rar, r.price])})`);
+    check(!r.none && r.cat === 'grenade' && r.name === '発煙弾' && r.rar === 'rare' && r.price === 180, `発煙弾: a rare throwable for 180 (${JSON.stringify([r.cat, r.name, r.rar, r.price])})`);
     check(r.fuse === 1 && r.rad === 5 && r.dur === 6 && r.dmg === 0 && r.zone === 'smoke', `a 1.0 s fuse, 5 m, 6 s, no damage (${JSON.stringify([r.fuse, r.rad, r.dur, r.dmg, r.zone])})`);
     check(/半径5m/.test(r.desc) && /6秒/.test(r.desc) && /見失う/.test(r.desc), `its words say 5 m and 6 s: ${r.desc}`);
     check(!r.retired && r.loot && r.codex && r.slot === 'g', `not retired; in the grenades' loot and the codex; a G pocket throwable (${JSON.stringify([r.retired, r.loot, r.codex, r.slot])})`);
@@ -92,7 +92,7 @@ const PORT = +process.env.COOP_PORT || 9936;
     await p.until('G.GrenHold.active()', 10000);
     await sleep(600);
     r = await J(`G.combat.zones.length = 0; window.TT = G.game.time; G.abilities.releaseGrenade('g_smoke'); const pr = G.combat.projectiles.find((q) => q.look === 'gl_g_smoke'); return pr ? { fuse: pr.fuse, dmg: pr.dmg } : null;`);
-    check(r && r.fuse === 1 && r.dmg === 0, `thrown: it flies as 煙幕弾 with a 1.0 s fuse and no damage (${JSON.stringify(r)})`);
+    check(r && r.fuse === 1 && r.dmg === 0, `thrown: it flies as 発煙弾 with a 1.0 s fuse and no damage (${JSON.stringify(r)})`);
     await p.until("G.combat.zones.some((z) => z.kind === 'smoke') || G.game.time - window.TT > 4", 15000);
     r = await J(`const z = G.combat.zones.find((q) => q.kind === 'smoke'); return { dt: G.game.time - window.TT, z: z ? { r: z.r, can: z.can } : null };`);
     check(r.z && r.z.r === 5 && r.z.can === 1 && r.dt >= 0.95, `it poured where it came to rest after its fuse (${JSON.stringify(r)})`);

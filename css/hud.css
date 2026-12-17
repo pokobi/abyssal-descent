@@ -149,7 +149,8 @@ html:not(.m) #hud-rmid > #coop-hud { position: relative; left: auto; bottom: aut
 #feed div.big { font-size: 16px; }
 /* ---- bottom right: the weapon ---- */
 html:not(.m) #hud-R #hud-br { align-items: flex-end; }
-.wslot { font-size: 13px; padding: 4px 10px; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 2px; }
+.wslot { font-size: 13px; padding: 4px 10px; gap: 5px; max-width: 164px; box-sizing: border-box; white-space: nowrap; overflow: hidden; border-radius: 2px; }
+.wslot .wn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wslot b { font-size: 13px; }
 #gl-round .gl-l { font-size: 12px; }
 
@@ -158,6 +159,7 @@ html:not(.m) #hud-R #hud-br { align-items: flex-end; }
 .ab .cnt { font-size: 12px; }
 .ab .slotcap { font-size: 12px; }
 #ability-row .ab .ulttag { font-size: 11px; top: -10px; }
+#ability-row .ab.ult { overflow: visible; } /* (its tag stands over its edge) */
 
 /* ---- the rows over health (hudextra.js, pstatus.js): their small words readable ---- */
 #pallies .pa-name { font-size: 13px; }
@@ -369,3 +371,5 @@ html.m #banner { left: 39%; right: 25%; }
 body.inv-open #surv-clock, html.scr-dim #surv-clock { visibility: hidden; }
 /* a phone: under the row of buttons at the top, smaller */
 html.m #surv-clock { top: 54px; zoom: 0.72; }
+/* a mark over a thing in view, one of the middle's cards lying over it (ui.js markAvoid) */
+.mk-under { visibility: hidden !important; }

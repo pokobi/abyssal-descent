@@ -443,7 +443,7 @@ void main(){
   }
   if (uWatT.w > .001) c = mix(c, c * .7 + uWatL * 1.5, uWatT.w * .25);   // (going in: a pale churn for a moment)
   c += texture2D(tBloom, uv).rgb * bloomAmt;
-  c *= exposure;
+  c = max(c, vec3(0.)) * exposure;   // (never less than no light: a foe darkened by its condition, enemies.js, on a dark part of it went below, and the curve turned that bright)
   c = aces(c);
   // grade: a little more contrast, cool shadows, warm lights; the corners fall off; a fine grain
   float l = dot(c, vec3(.2126, .7152, .0722));

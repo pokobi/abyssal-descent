@@ -933,7 +933,7 @@
     ...[[150, 168], [362, 168], [154, 290], [358, 290], [162, 396], [350, 396]].map(([x, y]) => L(O(x, y, 12), '#94763c')),
     EV(O(256, 186, 26) + O(256, 186, 18), '#74787a'), L(R(252, 166, 8, 40, 3), '#74787a'),
   ];
-  // the spirit (再燃の火酒): a small sake bottle of dark stoneware, its glaze near black and thinning to brown on the shoulder, bare
+  // the spirit (火酒): a small sake bottle of dark stoneware, its glaze near black and thinning to brown on the shoulder, bare
   // clay at its foot, a cord at its neck, a cork
   II.u_spirit = [
     L('M222 92L290 92L290 150C330 176 382 222 382 300C382 380 340 432 300 448L212 448C172 432 130 380 130 300C130 222 182 176 222 150Z', '#3c322a'),
@@ -959,23 +959,22 @@
     L(R(214, 80, 84, 22, 9), '#2a1414'), L('M218 96C214 60 298 60 294 96L300 118L284 112L280 130L266 112L212 116Z', '#8a1c18'),
     L(R(160, 280, 16, 100, 8), '#a0705e', { o: 0.5 }),
   ];
-  // the phial of ill (災いの小瓶): a thin bottle long in the neck, what is in it near black, its cork under red-black wax, a cord twice
-  // round its neck
+  // the acid (強酸瓶): a chemist's bottle, broad in the shoulder, its glass stopper tied down, a heavy yellow in it, a label half eaten
   II.g_bane = [
-    L('M234 70L278 70L278 190C312 204 330 226 330 262L330 440C330 462 316 474 294 474L218 474C196 474 182 462 182 440L182 262C182 226 200 204 234 190Z', '#8a9696'),
-    L('M196 280C196 250 214 236 240 226L272 226C298 236 316 250 316 280L316 436C316 452 306 460 292 460L220 460C206 460 196 452 196 436Z', '#1c1012'),
-    L(R(200, 300, 12, 120, 6), '#c8d0d0', { o: 0.45 }),
-    L(R(224, 56, 64, 30, 10), '#5a1a18'), L('M222 60C230 40 282 40 290 60L294 84L218 84Z', '#4a1210'),
-    L(R(226, 150, 60, 12, 6), '#7a6a4a'), L(R(230, 166, 52, 10, 5), '#7a6a4a'),
+    L('M214 150L298 150L298 206C340 218 372 240 372 284L372 440C372 464 358 478 334 478L178 478C154 478 140 464 140 440L140 284C140 240 172 218 214 206Z', '#8a9696'),
+    L('M156 300L356 300L356 438C356 454 346 462 332 462L180 462C166 462 156 454 156 438Z', '#8e7a1c'), L(R(156, 292, 200, 14, 4), '#b49c34'),
+    L(R(196, 336, 120, 84, 4), '#cdbfa0'), L('M316 378L316 420L270 420C278 400 296 384 316 378Z', '#5c4428'), L(R(210, 354, 72, 8, 3), '#5a5040'), L(R(210, 374, 50, 8, 3), '#5a5040'),
+    L(R(158, 250, 14, 180, 7), '#d4dcdc', { o: 0.4 }),
+    L(R(200, 138, 112, 22, 8), '#a4b0b0'), L('M226 138L230 110C196 100 188 52 256 46C324 52 316 100 282 110L286 138Z', '#9caaaa'), L(R(228, 62, 12, 34, 6), '#dce4e4', { o: 0.6 }),
+    L(R(208, 178, 96, 10, 5), '#7a6a4a'), L('M210 180C176 130 190 60 256 42L258 52C204 68 190 130 222 180Z', '#7a6a4a'), L('M302 180C336 130 322 60 256 42L254 52C308 68 322 130 290 180Z', '#7a6a4a'),
   ];
-  // the chisel (名工の鏨): a cold chisel of worn steel laid aslant, its head mushroomed over from the hammer, a grip of leather wound
-  // round its middle, its edge nicked
-  II.u_chisel = Z([
-    L(R(226, 96, 60, 300, 6), '#8e9294'),
-    L(PG(226, 396, 286, 396, 300, 470, 212, 470), '#a2a6a6'), L(PG(248, 470, 264, 470, 256, 456), '#2a2622'),
-    L('M206 98C200 70 222 52 256 52C290 52 312 70 306 98Z', '#b0b2ae'),
-    L(R(218, 196, 76, 128, 10), '#4a3222'), ...[0, 1, 2, 3, 4].map((i) => L(R(216, 208 + i * 24, 80, 6, 3), '#2e1e14')),
-  ], 0.95, 32);
+  // the whetstone (金剛砥石): a long stone of two grits, pale over dark, its face worn hollow and wet, on a block of oak
+  II.u_chisel = [
+    L(PG(60, 312, 372, 178, 464, 232, 150, 376), '#5a4028'), L(PG(60, 312, 150, 376, 150, 424, 60, 356), '#3a2818'), L(PG(150, 376, 464, 232, 464, 276, 150, 424), '#4a3420'),
+    L(PG(98, 276, 98, 304, 168, 352, 168, 322), '#2c3032'), L(PG(168, 322, 168, 352, 432, 230, 432, 200), '#3e4346'),
+    L(PG(98, 250, 98, 276, 168, 322, 168, 296), '#7c766c'), L(PG(168, 296, 168, 322, 432, 200, 432, 174), '#948d80'),
+    L('M98 250L360 138L432 174L168 296Z', '#b4ada0'), L('M134 252C210 232 300 188 362 154L398 174C330 208 240 256 168 278Z', '#8a857a'), L('M214 240C252 226 290 206 320 190L340 202C306 220 266 238 234 252Z', '#d0d0c8', { o: 0.5 }),
+  ];
   // the master's repair kit: a roll of leather laid open, the rest of it still rolled, tools in its pockets - an awl, pliers, a small
   // hammer, a spool of waxed thread
   II.u_repair = [

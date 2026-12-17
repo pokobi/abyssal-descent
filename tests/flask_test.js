@@ -37,7 +37,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     const MX = r.max;
     check(r.fl === MX && MX === 3 && r.base === 3 && r.frac === 0.4, `a run starts with the flask full (${r.fl}/${r.max}, ${r.frac})`);
     check(!Object.keys(r.inv).length && r.spec.join() === 'g,c1,h', `nothing for healing carried at the start (${JSON.stringify(r.inv)}), pockets ${r.spec.join()}`);
-    check(!r.items.length && r.troll === '最大HP+15（永続）。' && !r.trollHeal && r.water === 'util' && !r.waterHeal, `the six healing items gone (${r.items.join() || 'none'}); トロールの心臓 / 清めの水 heal nothing`);
+    check(!r.items.length && r.troll === '最大HP+15（永続）。' && !r.trollHeal && r.water === 'util' && !r.waterHeal, `the six healing items gone (${r.items.join() || 'none'}); トロールの心臓 / 聖水 heal nothing`);
     check(JSON.stringify(r.keys[0]) === '["Digit4"]' && JSON.stringify(r.keys[1]) === '["Digit5"]' && !r.keys[2], `keys: 4 the flask, 5 the pocket (${JSON.stringify(r.keys)})`);
 
     // ---- full HP: not drunk
@@ -106,14 +106,14 @@ const PORT = +process.env.COOP_PORT || 9930;
       GM.applyPlayerSnap(snap);
       return { fl: P.flask, coins: GM.run.coins - c0, plate: P.itemCount('u_plate'), plateBag: IV.count(P.bag, 'item', 'u_plate'), heal: ['h_bandage', 'h_medkit', 'h_elixir', 'h_ambrosia'].map((id) => IV.countAll(P, 'item', id)), spec: Object.keys(P.spec), isel: P.isel };`);
     const back = Math.round(60 * 0.5) * 3 + Math.round(120 * 0.5) + Math.round(380 * 0.5) + Math.round(900 * 0.5);
-    check(r.fl === MX && r.coins === back && r.plate === 2 && r.plateBag === 2 && r.heal.every((n) => n === 0) && r.spec.join() === 'g,c1,h', `an old save: the flask full (${r.fl}), the healing ones ${r.coins} coins (${back}), 鎧板 x${r.plate} from the second pocket into the bag (${r.plateBag}), pockets ${r.spec.join()}`);
+    check(r.fl === MX && r.coins === back && r.plate === 2 && r.plateBag === 2 && r.heal.every((n) => n === 0) && r.spec.join() === 'g,c1,h', `an old save: the flask full (${r.fl}), the healing ones ${r.coins} coins (${back}), アーマープレート x${r.plate} from the second pocket into the bag (${r.plateBag}), pockets ${r.spec.join()}`);
     // the second pocket's things, the bag full: sold
     r = await J(`const P = G.player, GM = G.game, IV = G.Inv; const snap = JSON.parse(JSON.stringify(GM.playerSnap())); const c0 = GM.run.coins;
       const fill = []; for (let y = 0; y < P.bag.rows; y++) for (let x = 0; x < P.bag.cols; x++) fill.push({ t: 'valuable', id: 'v_bone', n: 1, x, y });
       snap.invGrid.bag = fill; snap.invGrid.spec.c1 = [{ t: 'item', id: 'h_water', n: 50, x: 0, y: 0 }, { t: 'item', id: 'u_invis', n: 50, x: 1, y: 0 }, { t: 'item', id: 'h_troll', n: 50, x: 2, y: 0 }, { t: 'item', id: 'h_fairy', n: 1, x: 3, y: 0 }];
       snap.invGrid.spec.c2 = [{ t: 'item', id: 'u_plate', n: 2, x: 0, y: 0 }];
       GM.applyPlayerSnap(snap); return { coins: GM.run.coins - c0, plate: P.itemCount('u_plate'), want: IV.value(IV.make('item', 'u_plate', 2)), over: (P.over || []).filter((o) => o.id === 'u_plate').length, others: (P.over || []).map((o) => o.id).join() };`);
-    check(r.plate === 0 && r.coins === r.want && r.over === 0, `the bag full: the second pocket's 鎧板 x2 sold for ${r.coins} (its price ${r.want}), none of it lost or left waiting (${r.over}; waiting for the box otherwise: ${r.others || 'none'})`);
+    check(r.plate === 0 && r.coins === r.want && r.over === 0, `the bag full: the second pocket's アーマープレート x2 sold for ${r.coins} (its price ${r.want}), none of it lost or left waiting (${r.over}; waiting for the box otherwise: ${r.others || 'none'})`);
     await p.eval('(() => { const P = G.player; P.inv = { u_plate: 2 }; P.bag.items = P.bag.items.filter((o) => o.type !== "valuable"); G.Inv.changed(P.bag); return 1; })()');
 
     // ---- key 5 uses the pocket
@@ -121,7 +121,7 @@ const PORT = +process.env.COOP_PORT || 9930;
     await tap('Digit5');
     await p.until('!G.ItemAnim.busy() && G.player.os > 0', 8000).catch(() => {});
     r = await J(`const P = G.player; return { os: P.os, n: P.itemCount('u_plate') };`);
-    check(r.os > 0 && r.n === 1, `key 5 uses the pocket's 鎧板 (OS ${r.os}, ${r.n} left)`);
+    check(r.os > 0 && r.n === 1, `key 5 uses the pocket's アーマープレート (OS ${r.os}, ${r.n} left)`);
 
     // ---- old keys: the first pocket's keys are the flask's, the second's the pocket's
     r = await J(`const S = G.save.data.settings, keep = S.keys; S.keys = { item1: ['KeyH', null], item2: ['KeyJ', null] }; G.input.applyBinds(); const o = { f: G.BIND.flask, i: G.BIND.item1, k: Object.keys(S.keys) }; S.keys = keep; G.input.applyBinds(); return o;`);

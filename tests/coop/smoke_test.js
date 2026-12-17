@@ -1,5 +1,5 @@
 'use strict';
-// 煙幕弾 in co-op (2026-12-11): a smoke can thrown by either player pours on both screens (one cloud each, the can with it), and the
+// 発煙弾 in co-op (2026-12-11): a smoke can thrown by either player pours on both screens (one cloud each, the can with it), and the
 // foes - the host's to run - lose whoever they look for in it: the guest's smoke is made a real zone on the host (drawn once: the host
 // already draws what the guest sends). Whoever's can it is, anyone standing in it is hidden from the foes, as in one's own (2026-12-11,
 // the owner's call): the host in a guest's, a guest in the host's, a third in another guest's; out of it or once it is gone, seen again.

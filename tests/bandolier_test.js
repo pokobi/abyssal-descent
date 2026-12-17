@@ -1,7 +1,7 @@
 'use strict';
-// 弾帯一斉投擲 (ult_bandolier: ultimates.js, its own block at the end; its arms: castanim_ults.js u_bandolier; co-op: coop/core.js ub,
+// 絨毯爆撃 (ult_bandolier: ultimates.js, its own block at the end; its arms: castanim_ults.js u_bandolier; co-op: coop/core.js ub,
 // coop/body.js bandolierArms). The ultimate's key: n grenades (8) drawn from the bandolier and thrown out in a fan of 70 degrees ahead.
-//   - their kinds: the ones carried, in turn from the one picked (重力子・ダイナマイト at most 2 each); none carried: 破片手榴弾 only
+//   - their kinds: the ones carried, in turn from the one picked (重力子・ダイナマイト at most 2 each); none carried: 手榴弾 only
 //   - what is carried is not spent
 //   - they leave the hands as the arms are flung apart (0.79 .. 0.91 s into the motion), not at once
 //   - each as strong as the same one thrown by hand (combat.js C.scale of its damage), by the ultimate's power (A.ultPower)
@@ -117,7 +117,7 @@ function cast() {
       const s = G.SKILL_BY_ID.ult_bandolier, B = G.Classes.BY.grenadier, br = (G.BUFFS || []).filter((b) => b.skill === 'ult_bandolier').map((b) => b.id);
       return { row: s ? { r: s.rarity, cd: s.cd, ult: !!s.ult, n: s.p.n, icon: s.icon !== '💣' } : null, cls: B ? B.ult : null, br };
     })())`));
-    ok(T.row && T.row.ult && T.row.r === 'epic' && T.row.cd === 120 && T.row.n === 8, '弾帯一斉投擲: an epic ultimate of 120 s, 8 grenades: ' + JSON.stringify(T.row));
+    ok(T.row && T.row.ult && T.row.r === 'epic' && T.row.cd === 120 && T.row.n === 8, '絨毯爆撃: an epic ultimate of 120 s, 8 grenades: ' + JSON.stringify(T.row));
     ok(T.row && T.row.icon, 'its own drawn icon');
     ok(T.br.includes('sk_ult_bandolier_x_more') && T.br.includes('sk_ult_bandolier_x_short'), 'its branches: ' + T.br.join(', '));
     if (T.cls) ok(T.cls === 'ult_bandolier', `擲弾兵's ultimate: ${T.cls}`);
@@ -142,7 +142,7 @@ function cast() {
     ok(R.dmgOk, 'each as strong as one thrown by hand, by the ultimate\'s power');
     ok(R.byAng.every((f, i) => i === 0 || f > R.byAng[i - 1]), `the fuses longer from left to right (${R.byAng.join(', ')})`);
     ok(R.blasts >= 6 && R.blastSpan >= 0.6, `they go off one after another (${R.blasts} blasts over ${R.blastSpan} s)`);
-    ok(R.none.length === 8 && R.none.every((k) => k === 'g_frag'), `none carried: 破片手榴弾 (${R.none.join(', ')})`);
+    ok(R.none.length === 8 && R.none.every((k) => k === 'g_frag'), `none carried: 手榴弾 (${R.none.join(', ')})`);
     ok(R.more === 12, `満載の弾帯: 12 (${R.more})`);
     const span2 = R.moreAngs.length ? R.moreAngs[R.moreAngs.length - 1] - R.moreAngs[0] : 0;
     ok(span2 > 60 && span2 < 80, `still a fan of about 70 degrees (${span2.toFixed(1)})`);

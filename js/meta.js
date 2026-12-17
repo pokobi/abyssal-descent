@@ -99,7 +99,7 @@
   // the piece of a kind at a grade (the best at or below it), or null
   M.pieceAt = (kind, g) => { for (let i = Math.min(g, kind.r.length - 1); i >= 0; i--) if (kind.r[i]) return kind.r[i]; return null; };
   // a kind with no piece at the grade bought (the burst rifle has one rarity only) takes its best below it - raised to the grade, as
-  // 名工の鏨 raises a weapon (G.armAt): the rarity the piece starts at, or undefined where it is already of the grade
+  // 金剛砥石 raises a weapon (G.armAt): the rarity the piece starts at, or undefined where it is already of the grade
   M.raised = (d, g) => (d && !d.mythic && rIdx(d.rarity) >= 0 && rIdx(d.rarity) < g && M.RAR[g] ? M.RAR[g] : undefined);
 
   // ---------------- the save ----------------

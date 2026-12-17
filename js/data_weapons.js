@@ -84,9 +84,9 @@
     ['k_cluster', 'rocket', 'クラスター RL', 'epic', { dmg: 0.89, mag: 1.34 }, 'cluster', 'steel', 'クラスター弾頭のロケットランチャー。'],
     ['k_meteor', 'rocket', '流星', 'legendary', { dmg: 0.94, rpm: 1.4, mag: 1.67 }, 'homing', 'gold', '黄金のロケットランチャー。'],
     // (a grenade launcher fires the throwable picked with T, one of them a round: weapons.js W.shoot; the first time it is in your hands it brings some: W.glGift)
-    ['q_thumper', 'gl', 'サンパー GL', 'uncommon', { dmg: 0.9 }, null, 'tan', '選択中の投擲物を弾として撃ち出す。弾は跳ねて敵に当たると炸裂する。初回入手時に破片手榴弾12個付き。'],
+    ['q_thumper', 'gl', 'サンパー GL', 'uncommon', { dmg: 0.9 }, null, 'tan', '選択中の投擲物を弾として撃ち出す。弾は跳ねて敵に当たると炸裂する。初回入手時に手榴弾12個付き。'],
     ['q_frost', 'gl', '霜嵐の擲弾筒', 'rare', { dmg: 0.92 }, 'cryo', 'steel', '選択中の投擲物を弾として撃ち出す。爆発に冷気を乗せる。初回入手時に冷凍手榴弾18個付き。'],
-    ['q_pandemonium', 'gl', 'パンデモニウム', 'legendary', { mag: 1.5, rpm: 1.3, dmg: 0.72 }, 'cluster', 'gold', '選択中の投擲物を弾として撃ち出す。爆発のたびに子爆弾を撒く。初回入手時に破片手榴弾24個付き。'],
+    ['q_pandemonium', 'gl', 'パンデモニウム', 'legendary', { mag: 1.5, rpm: 1.3, dmg: 0.72 }, 'cluster', 'gold', '選択中の投擲物を弾として撃ち出す。爆発のたびに子爆弾を撒く。初回入手時に手榴弾24個付き。'],
     ['f_scorch', 'flame', 'スコーチャー', 'rare', { dmg: 1.06 }, null, 'rust', '前方を焼き払う火炎放射器。'],
     ['f_phoenix', 'flame', '不死鳥の吐息', 'legendary', { dmg: 0.96, range: 1.3 }, 'wildfire', 'gold', '黄金の火炎放射器。'],
     ['v_lance', 'rail', 'ランス RG', 'epic', { dmg: 1.06 }, null, 'steel', '全てを貫く電磁投射砲。'],

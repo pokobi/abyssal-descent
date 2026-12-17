@@ -125,7 +125,7 @@
     G.ui.toast(`${icon || '🔧'} ${nd.icon} ${nd.name} が${G.RARITY[to].name}に上がった`, 'good');
     return true;
   };
-  // the chisel (名工の鏨, inventory.js IV.isChisel) on one of PT.arms: that weapon one rarity up and the chisel spent; nothing taken when
+  // the whetstone (金剛砥石, inventory.js IV.isChisel) on one of PT.arms: that weapon one rarity up and the chisel spent; nothing taken when
   // the weapon cannot go up. Returns '' when it went up, or why it did not
   PT.chiselWhy = (t) => (!t ? '武器がない' : PT.toOf(t.def) ? '' : t.def.mythic ? 'ミシックは上げられない' : t.def.id === G.BARE_MELEE ? '素手は上げられない' : 'もう一番上の格');
   PT.chisel = function (t, kit, from) {

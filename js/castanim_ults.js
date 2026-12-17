@@ -273,7 +273,7 @@
       jolt: [[0.2, 0.08], [1.12, 0.1]], snd: [[0, 'cl', 1], [0.18, 'th', 0.25], [0.6, 'cl', 1.1], [1.08, 'sw', 0.22, 0.2]] };
   });
 
-  // 大海嘯: crouched low, both hands scooped up from beside the knees and driven out together, palms ahead and the arms near straight, as
+  // 大津波: crouched low, both hands scooped up from beside the knees and driven out together, palms ahead and the arms near straight, as
   // the wave rises before you (0.18 s); held pushing it out, the whole body lunging after, then let down
   M('u_tsunami', () => {
     const k = (d) => [
@@ -436,7 +436,7 @@
       jolt: [[0.16, 0.3], [0.8, 0.08]], snd: [[0, 'cl', 1.2], [0.05, 'sw', 0.3, 0.12], [0.16, 'th', 0.6], [0.7, 'cl', 1.3]] };
   });
 
-  // 剣の嵐: each flat hand, palm down, swept hard across before the body from the other side out past its own - a backhand clearing
+  // 剣舞: each flat hand, palm down, swept hard across before the body from the other side out past its own - a backhand clearing
   // stroke, the left and then the right - and both arms laid out wide and low to the sides as the blades go round
   M('u_bladestorm', () => {
     const k = (d) => [
@@ -681,7 +681,7 @@
     body: [{ t: 0 }, { t: 0.14, f: 0.03, p: -0.01, y: 0.008 }, { t: 0.52, f: 0.03, p: -0.008, y: -0.004 }, { t: 0.8, f: 0.032, p: -0.012 }, { t: 1.4 }],
     jolt: [[0.14, 0.04]], snd: [[0, 'cl', 0.9], [0.05, 'sw', 0.14, 0.1]] }));
 
-  // 弾帯一斉投擲 (ultimates.js, its own block): both hands down to the bandolier across the chest (the right low by the hip, the left
+  // 絨毯爆撃 (ultimates.js, its own block): both hands down to the bandolier across the chest (the right low by the hip, the left
   // high at the chest, below the view), the fingers hooked in and closed - a grenade between each two of them, drawn out of its loop and
   // its pin left there - brought up and crossed before the chest, the right wrist over the left, the grenades fanned out under the
   // fists; held a moment, then flung apart: each hand sweeps out to its side, the fingers opening one after another as it passes the
@@ -760,7 +760,7 @@
     ult_phoenix: { m: 'u_phoenix' },          // 鳳凰: arms crossed, flung up like wings
     ult_armory: { m: 'u_armory' },            // 全弾発射: the gun racked
     ult_legion: { m: 'u_legion' },            // 亡者の軍勢: the dead lifted from the ground
-    ult_tsunami: { m: 'u_tsunami' },          // 大海嘯: scooped up low and pushed out
+    ult_tsunami: { m: 'u_tsunami' },          // 大津波: scooped up low and pushed out
     ult_cryo: { m: 'u_cryo' },                // 絶対零度: both palms slammed down and held
     ult_inferno: { m: 'u_inferno' },          // 煉獄: flint struck twice, fire cast round
     ult_shadow: { m: 'u_shadow' },            // 闇討ち: the hand signal to get down
@@ -769,7 +769,7 @@
     ult_bloodstorm: { m: 'u_bloodstorm' },    // 血の雨: torn in by turns
     ult_overcharge: { m: 'u_overcharge' },    // 過充電: palms rubbed, flung apart
     ult_titan: { m: 'u_titan' },              // 巨人化: fists into the ground, rising
-    ult_bladestorm: { m: 'u_bladestorm' },    // 剣の嵐: drawn from the hips, arms laid out
+    ult_bladestorm: { m: 'u_bladestorm' },    // 剣舞: drawn from the hips, arms laid out
     ult_execution: { m: 'u_execution' },      // 断罪: a lever yanked at 2.0 s (即決: 1.0 s)
     ult_execution_again: { m: 'u_execution_again' }, //   二度目の裁き: yanked again
     ult_barrage: { m: 'u_flare_take', side: 'R' },          // 支援砲撃: the flare taken up and struck (then the ones below, ultimates.js)
@@ -783,6 +783,6 @@
     ult_breach_end: { m: 'u_breach_end' },    //   its end: both fists hammered into the ground
     ult_breach_twice: { m: 'u_breach_twice' }, //   二段叩き: hauled up and hammered down once more
     ult_mark: { m: 'u_mark' },                // 標的指定: the marks pointed out one by one
-    ult_bandolier: { m: 'u_bandolier', side: 'R' },   // 弾帯一斉投擲: drawn from the bandolier, crossed, flung apart
+    ult_bandolier: { m: 'u_bandolier', side: 'R' },   // 絨毯爆撃: drawn from the bandolier, crossed, flung apart
   });
 })();

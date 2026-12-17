@@ -14,7 +14,7 @@
     ['ult_phoenix', '鳳凰', '🐦', 'legendary', 9000, 150, '15秒間、炎の衣を纏い周囲を焼く。その間に倒れるとHP50%で蘇る。', { dur: 15, dps: 90, r: 6 }],
     ['ult_armory', '全弾発射', '♾️', 'epic', 7600, 110, '12秒間、弾薬無限・連射速度+50%。', { dur: 12 }],
     ['ult_legion', '亡者の軍勢', '🦴', 'epic', 8400, 140, '6体のスケルトンを25秒間召喚して共に戦わせる。', { n: 6, dur: 25, dmg: 55 }],
-    ['ult_tsunami', '大海嘯', '🌊', 'epic', 8000, 120, '前方30mを大波で押し流す。ダメージと大きなノックバック。', { len: 30, w: 14, dmg: 450 }],
+    ['ult_tsunami', '大津波', '🌊', 'epic', 8000, 120, '前方30mを大波で押し流す。ダメージと大きなノックバック。', { len: 30, w: 14, dmg: 450 }],
     ['ult_cryo', '絶対零度', '🥶', 'epic', 8000, 120, '周囲25mの敵を凍結させてダメージを与える。', { r: 25, dmg: 300 }],
     ['ult_inferno', '煉獄', '🏮', 'epic', 7800, 120, '8秒間、自分の周囲12mを業火で包んで敵を炎上させる。', { r: 12, dur: 8, dps: 110 }],
     ['ult_shadow', '闇討ち', '🥷', 'epic', 8200, 125, '10秒間透明になり、会心率+60%・会心ダメージ+50%。', { dur: 10 }],
@@ -23,17 +23,17 @@
     ['ult_bloodstorm', '血の雨', '🧛', 'epic', 8000, 120, '8秒間、周囲15mの敵からHPを吸い続けて与ダメの5%を回復する。', { r: 15, dur: 8, dps: 110 }],
     ['ult_overcharge', '過充電', '🔋', 'epic', 6800, 95, '全スキルとグラップルのクールタイムを即リセット。10秒間、スキルのクールタイム-70%。', { dur: 10 }],
     ['ult_titan', '巨人化', '🗿', 'epic', 8600, 140, '12秒間、最大HP+80%・近接ダメージ+150%・パイルドライバー威力+100%・被ダメ-20%。', { dur: 12 }],
-    ['ult_bladestorm', '剣の嵐', '🤺', 'epic', 8200, 120, '10秒間、周囲を刃が高速回転して触れた敵を切り刻む。', { dur: 10, dps: 240 }],
+    ['ult_bladestorm', '剣舞', '🤺', 'epic', 8200, 120, '10秒間、周囲を刃が高速回転して触れた敵を切り刻む。', { dur: 10, dps: 240 }],
     ['ult_execution', '断罪', '⚖️', 'mythic', 9600, 135, '周囲30mの敵に刻印。2秒後に最大HPの25%（ボス6%）のダメージ。HP20%以下の通常敵は即死。', { r: 30 }],
     ['ult_bell', '弔いの鐘', '🔔', 'mythic', 10000, 150, '鐘を3回鳴らす。1回ごとに見えている60m以内の敵に最大HPの10%（ボス3%）のダメージと2秒のスタン。ボスはスタンしない。', { n: 3 }],
     ['ult_godfall', '神降ろし', '🌟', 'mythic', 10000, 160, '15秒間、与ダメ・連射速度・リロード速度・移動速度・近接ダメージ・スキルダメージ+50%。被ダメ-40%・スキルのクールタイムなし。', { dur: 15 }],
     // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 全弾発射 / 鬼神化 / 闇討ち, which are still found: their
     // own block at the end of this file)
     ['ult_barrage', '支援砲撃', '🎆', 'epic', 7800, 115, '発煙筒を投げた地点（半径8m）に2秒後から6秒間砲弾が降り注ぐ。砲弾は範囲内の敵を狙って落ち、当たった敵は1秒間移動速度-40%。ボスには無効。', { r: 8, dur: 6, dmg: 260, br: 4 }],
-    ['ult_breach', '突破', '🦏', 'epic', 7800, 115, '5秒間突進してぶつかった敵をノックバックする。突進中は視点の方へ曲がり被ダメ-48%。突進中に射撃すると前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
+    ['ult_breach', '強行突破', '🦏', 'epic', 7800, 115, '5秒間突進してぶつかった敵をノックバックする。突進中は視点の方へ曲がり被ダメ-48%。突進中に射撃すると前へ跳んで両拳を地面に叩きつけ、周囲に衝撃波を放つ。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
     ['ult_mark', '標的指定', '💯', 'epic', 8200, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見えてどこに当てても会心。', { n: 8, dur: 8 }],
     // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
-    ['ult_bandolier', '弾帯一斉投擲', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。所持している投擲物の種類が混ざる。所持数は減らない。', { n: 8 }],
+    ['ult_bandolier', '絨毯爆撃', '💣', 'epic', 7800, 120, '前方へ扇状にグレネードを8個投げ撒く。所持している投擲物の種類が混ざる。所持数は減らない。', { n: 8 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
   for (const u of G.ULTS) G.SKILL_BY_ID[u.id] = u;
@@ -1047,7 +1047,7 @@
     const f = P.forward(); f.y = 0; if (f.lengthSq() < 1e-6) f.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); f.normalize();
     const side = V(-f.z, 0, f.x);
     let hd = Math.atan2(-f.x, -f.z);   // the heading, as a yaw
-    tmp('ult_breach', BR.wind + runMax + BR.slamAt + 0.4, { armor: BR.armor }, '🦏', '突破');
+    tmp('ult_breach', BR.wind + runMax + BR.slamAt + 0.4, { armor: BR.armor }, '🦏', '強行突破');
     if (P.grapple && (P.grapple.state === 'attached' || P.grapple.state === 'firing')) P.detachGrapple(false);
     if (P.sliding) P.endSlide();
     G.sfx.breach('wind', P.pos.clone());
@@ -1057,7 +1057,7 @@
     B.more = () => {
       if (ended || !m.x_more) return;
       runMax += MORE.t * m.x_more;
-      tmp('ult_breach', (ph === 0 ? BR.wind - t + runMax : runMax - t) + BR.slamAt + 0.4, { armor: BR.armor }, '🦏', '突破');
+      tmp('ult_breach', (ph === 0 ? BR.wind - t + runMax : runMax - t) + BR.slamAt + 0.4, { armor: BR.armor }, '🦏', '強行突破');
       G.fx.dust(P.pos.clone().add(V(0, 0.2, 0)), UP, 0xc8a070, 14); P.fovKick = Math.max(P.fovKick || 0, 10);
       G.ui.toastSmall(`🦏 止まらない：+${MORE.t * m.x_more}秒`);
     };
@@ -1071,7 +1071,7 @@
       P.vel.x = fs.x * on; P.vel.z = fs.z * on;
       if (P.launchY) P.launchY(BR.hop[0], dt || 1 / 60); else P.vel.y = BR.hop[0];
       P.grounded = false; P.dragT = BR.slamMax;
-      tmp('ult_breach', BR.slamMax + BR.after + 0.2 + (m.x_twice ? TW.gap + TW.hit + TW.end : 0), { armor: BR.armor }, '🦏', '突破');
+      tmp('ult_breach', BR.slamMax + BR.after + 0.2 + (m.x_twice ? TW.gap + TW.hit + TW.end : 0), { armor: BR.armor }, '🦏', '強行突破');
       play('ult_breach_end');
       let st = 0, hitT = -1, t2 = -1, hit2 = false;
       const sl = { m, mul: 1 + MOM.k * m.x_mom * hitAt.size, n: hitAt.size };
@@ -1344,9 +1344,9 @@
   A.clearUltAuras = function () { if (FL) flareEnd(false); if (BRK && caIs('ult_breach') && CA.stop) CA.stop(); BRK = null; FIREHOLD = false; if (G.player) G.player.breachRoll = 0; cua.call(A); };
 })();
 
-// ================================================================ 弾帯一斉投擲
+// ================================================================ 絨毯爆撃
 // 擲弾兵's first ultimate. castUlt hands it here (A.ult3, wrapped): n grenades drawn from the bandolier and thrown out in a fan of
-// BD.fan degrees ahead. Their kinds: the ones you carry, taken in turn from the one picked (none carried: 破片手榴弾; 重力子 and
+// BD.fan degrees ahead. Their kinds: the ones you carry, taken in turn from the one picked (none carried: 手榴弾; 重力子 and
 // ダイナマイト at most BD.cap each, the rest of their turns given to the next kind); what you carry is not spent. Each is the one thrown by
 // hand (abilities.js releaseGrenade: its damage, blast, fuse kind, stickiness), its damage raised by the ultimate's level and 威力強化
 // (A.ultPower), with a fuse a little longer than the one before it from left to right, so they go off one after another across the fan.
@@ -1362,7 +1362,7 @@
   const BD = (A.BANDOLIER = { fan: 70, rel0: 0.79, relW: 0.12, fuse0: 1.45, fuseStep: 0.14, cap: { g_hole: 2, g_dyna: 2 }, cur: null, aimFan: 0.45, aimPow: 1.35, again: 1.5 });
   // the kinds of n grenades, in the order they are drawn
   A.bandolierKinds = function (n) {
-    // (what is carried: abilities.js grenOwned, with the 擲弾兵's endless 破片手榴弾 in it)
+    // (what is carried: abilities.js grenOwned, with the 擲弾兵's endless 手榴弾 in it)
     const P = G.player, ok = (k) => G.ITEM_BY_ID[k] && G.ITEM_BY_ID[k].data;
     const have = !P ? [] : (A.grenOwned ? A.grenOwned() : Object.keys(P.grenades || {}).filter((k) => P.grenades[k] > 0)).filter(ok);
     if (!have.length) return new Array(n).fill('g_frag');
@@ -1409,7 +1409,7 @@
     }
     return true;
   }
-  // 補充: the kind chosen, or (that one never runs out) the first other kind carried; none: a 破片手榴弾
+  // 補充: the kind chosen, or (that one never runs out) the first other kind carried; none: a 手榴弾
   function refill() {
     const P = G.player, ok = (k) => G.ITEM_BY_ID[k] && G.ITEM_BY_ID[k].cat === 'grenade' && !(A.grenInf && A.grenInf(k));
     const have = A.grenOwned ? A.grenOwned() : [];
@@ -1495,7 +1495,7 @@
 })();
 
 // ================================================================ 組B's upgrades (2026-12-11)
-// 弾帯一斉投擲 / 闇討ち / 弔いの鐘 / 鬼神化 / 神降ろし / 過充電: their upgrades (skillaug.js UQ2) that need more than a number in castUlt.
+// 絨毯爆撃 / 闇討ち / 弔いの鐘 / 鬼神化 / 神降ろし / 過充電: their upgrades (skillaug.js UQ2) that need more than a number in castUlt.
 // The cases of castUlt hand them here (A.augB.*); what has to be watched while the ultimate lasts is watched from here: a foe killed
 // (combat.js killEnemy, wrapped), a hit (preHit / onHit, hooks put on the upgrades themselves), a skill used (onSkill), a shot heard
 // (enemies.js heardShot, wrapped) and a skill's reach (A.scaleP, wrapped).
@@ -1568,7 +1568,7 @@
   function killed(e, info) {
     env();
     const pos = e.centerPos();
-    // 誘爆: a foe a grenade of 弾帯一斉投擲 killed bursts again, small (not one its burst killed)
+    // 誘爆: a foe a grenade of 絨毯爆撃 killed bursts again, small (not one its burst killed)
     if (info.bdBlast && !info.bdChain && skm('ult_bandolier').x_chain) {
       const dmg = info.bdBlast * 0.5;
       A.task(() => { C.explode(pos, K.CHAIN_R, dmg, { src: 'explosion', ult: true, sk: 'ult_bandolier', bdChain: true, small: true, color: 0xffb050 }); G.fx.flash(pos, 0xffa040, 40, 0.15, 10); }, 0.18, 'ult_bandolier');

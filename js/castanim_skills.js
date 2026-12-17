@@ -211,7 +211,7 @@
       body: [{ t: 0 }, { t: 0.06, y: -0.02, r: -0.008 }, { t: r + 0.05, y: 0.022, r: 0.012, f: 0.03 }, { t: 0.4, y: 0.005 }, { t: 0.64 }],
       snd: [[0, 'cl', 0.8], [0.04, 'sw', 0.26, 0.18]] };
   });
-  // ---- 磁力爆弾: the open hand thrust out with the charge, held, then clenched and yanked back low to the body - the pull that follows
+  // ---- 磁力弾: the open hand thrust out with the charge, held, then clenched and yanked back low to the body - the pull that follows
   mv('sk_magnet', () => {
     const r = 0.12;
     return { dur: 0.78, rel: r, hit: r, release: true, relP: [0.11, -0.1, -0.54], main: [
@@ -309,7 +309,7 @@
       body: [{ t: 0 }, { t: 0.06, d: 0.012, y: -0.018, p: -0.012 }, { t: r + 0.06, y: 0.028, r: 0.012, f: 0.025, d: 0.006 }, { t: 0.42, y: 0.008 }, { t: 0.68 }],
       snd: [[0, 'cl', 0.9], [0.04, 'sw', 0.24, 0.24]] };
   });
-  // ---- 幻影の囮: a gentle lift: the cupped hand rises low before the body and opens upward, letting the phantom go like a bird,
+  // ---- デコイ: a gentle lift: the cupped hand rises low before the body and opens upward, letting the phantom go like a bird,
   // held open a moment, palm up
   mv('sk_loft', () => {
     const r = 0.12;
@@ -906,7 +906,7 @@
     g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
     return (shields[key] = g);
   }
-  // ---- 駆け抜け斬り: the hand weapon drawn from the left hip as you go and cut across in one stroke, low before the body, from the
+  // ---- 居合斬り: the hand weapon drawn from the left hip as you go and cut across in one stroke, low before the body, from the
   // left to the right (an iai draw): held out at the right at the stop (残心), the blood flicked off it, and laid back along the left
   // hip (sheathed) as the hand drops. Bare hands: the edge of the hand cut across the same way
   mv('sk_dashcut', () => {
@@ -992,7 +992,7 @@
     flight: { m: 'sk_wings' },                                   // 飛翔: pushed off the air, the arms spread
     lunge: { m: 'sk_slash', at: 0.16 },                          // 血吸い: a knife-hand cut as the strike lands (0.16 s)
     haste: { m: 'sk_pump' },                                     // 加速装置: a fist pump
-    // 駆け抜け斬り: the hand weapon drawn and cut across on the run, sheathed (its click as it goes home)
+    // 居合斬り: the hand weapon drawn and cut across on the run, sheathed (its click as it goes home)
     sk_rushcut: { m: 'sk_dashcut', side: 'R', tick: (c, t) => { if (c.prop && !c.shut && t >= 0.95) { c.shut = 1; if (G.sfx && G.sfx.rushSheathe) G.sfx.rushSheathe(); } } },
     // 盾突進: a shield carried in on the left fist (shown only while the hand is up out of the gun's fore-end)
     sk_shieldrush: { m: 'sk_shieldcharge', tick: (c, t) => { if (c.prop) c.prop.visible = t > 0.035 && t < 0.8; } },
@@ -1001,13 +1001,13 @@
     icespear: { m: 'sk_dart' },                                  // 氷槍: a knife's throw
     fireball: { m: 'sk_hurl' },                                  // 火球: put from the palm like a shot
     waterbolt: { m: 'sk_skim' },                                 // 水弾: a side-arm throw
-    magnet: { m: 'sk_magnet' },                                  // 磁力爆弾: thrust out, then clenched and yanked back
+    magnet: { m: 'sk_magnet' },                                  // 磁力弾: thrust out, then clenched and yanked back
     sk_pile: { m: 'sk_ram' },                                    // 鉄杭: a ram from the hip, kicked back
     chain: { m: 'sk_zap' },                                      // 連鎖雷: the bolt leaves the finger tip
     chain2: { m: 'sk_smite' },                                   // 雷雨: two fingers brought down from on high
     anchorstorm: { m: 'sk_haul' },                               // 鉄鎖: the chains hauled in hand over hand
     mines: { m: 'sk_sow' },                                      // 地雷散布: sown across the body
-    decoy: { m: 'sk_loft' },                                     // 幻影の囮: let go upward from the palm
+    decoy: { m: 'sk_loft' },                                     // デコイ: let go upward from the palm
     turret: { m: 'underhand' },                                  // タレット: tossed underhand onto the spot
     // ---- at a point aimed at
     meteor: { m: 'sk_calldown' },                                // 隕石落とし: called from the sky, dragged down

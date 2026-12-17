@@ -1,8 +1,8 @@
 'use strict';
 // The flask's draughts by difficulty and the three legendary consumables (2026-12-05): 易しい 3 / 普通 2 / 難しい and the extra 1, the
-// meta's 「薬瓶」 +1 / +2 on top; 再燃の火酒 sets every skill's and the ultimate's cooldown to 0 and is kept when none is cooling down;
-// 災いの小瓶 marks every foe within 6 m for 20 s (damage taken +40%, a guardian's every part too, put on again only its time starts over);
-// 名工の鏨 raises a weapon one rarity and is kept on a legendary one; consumables lie 3 to a cell, the legendary ones 1, an older save's
+// meta's 「薬瓶」 +1 / +2 on top; 火酒 sets every skill's and the ultimate's cooldown to 0 and is kept when none is cooling down;
+// 強酸瓶 marks every foe within 6 m for 20 s (damage taken +40%, a guardian's every part too, put on again only its time starts over);
+// 金剛砥石 raises a weapon one rarity and is kept on a legendary one; consumables lie 3 to a cell, the legendary ones 1, an older save's
 // stack of 50 is kept as it is (used down, nothing put on it); the weights of what chests and corpses hold.
 //   node tests/items3_test.js        (COOP_PORT: the page's port, the browser's is +1000; default 9932)
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -60,7 +60,7 @@ const PORT = +process.env.COOP_PORT || 9932;
     check(r.k.chest.valuable === 40 && r.k.chest.armor === 14 && r.k.chest.att === 8 && r.k.corpse.valuable === 40 && r.k.corpse.armor === 18 && r.k.corpseTiny.valuable === 40, 'a chest heavier in valuables for the same count; a body\'s other kinds as they were');
     check(r.b.first.item === 4 && r.b.rest.item === 6 && r.b.rest.grenade === 4 && r.b.first.armor === 55 && r.b.rest.armor === 26, `the reliquary: ${JSON.stringify(r.b)}`);
 
-    // ---- 再燃の火酒
+    // ---- 火酒
     r = await J(`const P = G.player, A = G.abilities; for (const s of P.skills) if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; }
       P.addItem('u_spirit', 1); const n0 = P.itemCount('u_spirit'); A.useItemId('u_spirit'); return { n0, n1: P.itemCount('u_spirit'), busy: G.ItemAnim.busy(), skills: P.skills.filter(Boolean).length };`);
     check(r.n0 === 1 && r.n1 === 1 && !r.busy, `nothing cooling down: the spirit is not drunk and kept (${r.n1})`);
@@ -69,7 +69,7 @@ const PORT = +process.env.COOP_PORT || 9932;
     r = await J(`const P = G.player; return { n: P.itemCount('u_spirit'), cds: P.skills.filter(Boolean).map((s) => [s.id, s.cd, s.maxCharges ? s.charges === s.maxCharges : true]), ult: !!(P.skills[0] && P.skills[0].def && P.skills[0].def.ult) };`);
     check(r.n === 0 && r.cds.length > 0 && r.cds.every((c) => c[1] === 0 && c[2]), `drunk: every skill${r.ult ? ' and the ultimate' : ''} ready (${JSON.stringify(r.cds)})`);
 
-    // ---- 災いの小瓶
+    // ---- 強酸瓶
     r = await J(`const P = G.player, C = G.combat, A = G.abilities, f = P.forward(); f.y = 0; f.normalize();
       const at = (d) => P.pos.clone().addScaledVector(f, 12).add(new THREE.Vector3(d, 0, 0));
       const mk = (d) => { const e = G.enemies.spawn(G.ENEMY_BY_ID.brute_normal, 5, at(d)); e.hp = e.maxHp = 1e7; e.shield = e.maxShield = 0; return e; };
@@ -91,7 +91,7 @@ const PORT = +process.env.COOP_PORT || 9932;
     check(Math.abs(r.after15 - 5) < 1e-6 && r.again === 20 && !r.gone, `put on again: its time starts over at 20, no more (${r.after15} -> ${r.again}); gone after it`);
     check(r.boss[0] === 20 && r.boss[1] === 20 && Math.abs(r.bossHit[0] / r.bossHit[1] - 1.4) < 0.01, `a guardian: every part marked, +40% on it too (${JSON.stringify(r.boss)})`);
 
-    // ---- 名工の鏨
+    // ---- 金剛砥石
     r = await J(`const P = G.player, PT = G.Parts, IV = G.Inv; P.addItem('u_chisel', 2);
       const kit = () => P.bag.items.find((o) => o.id === 'u_chisel'), a = PT.arms()[0]; const o = { r0: a.def.rarity, n0: IV.count(P.bag, 'item', 'u_chisel') };
       o.why = PT.chisel(a, kit(), P.bag); o.r1 = P.weapons[0].def.rarity; o.n1 = IV.count(P.bag, 'item', 'u_chisel'); o.to = PT.toOf({ rarity: o.r0 }) ? PT.next(o.r0) : null;

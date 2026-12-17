@@ -1519,11 +1519,11 @@
       } else {
         out += `<div class="ivt-r">部位 <b>${S.name}</b>　素材 <b>${M.name}</b></div><div class="ivt-r">🛡️ 防御力 <b>${d.def}</b>　⚖️ 重さ <b>${d.weight || 'なし'}</b></div>`;
       }
-      for (const fx of G.armorFixed(d)) out += `<div class="ivt-fx${fx.mythic ? ' ivt-mfx' : ''}">◆ ${U.esc(G.armorFixedText(fx))}</div>`;
+      if (it.main) out += `<div class="ivt-main">◆ ${U.esc(G.mainText(it))}</div>`;
       if (body && (it.ench || []).length) out += '<div class="ivc-sec">エンチャント</div>';
       for (const e of it.ench || []) out += `<div class="ivt-en">✦ ${G.enchantText(e)}</div>`;
       if (!body) { const f = IV.durFrac(it); out += `<div class="ivt-r">🔧 耐久 <b style="color:${durCol(f)}">${Math.ceil(IV.durOf(it))} / ${IV.durMax(it)}</b>（${Math.round(f * 100)}%）${it.rr ? `　✦ リロール ${it.rr}回` : ''}</div>`; }
-      if (it.broken) out += '<div class="ivt-brk">⚠ 破損：修理するまで防御力・エンチャント・固定効果なし</div>';
+      if (it.broken) out += '<div class="ivt-brk">⚠ 破損：修理するまで防御力・メイン・エンチャントなし</div>';
     } else {
       out += `<div class="ivt-d">${U.esc(U.hpText(d.desc || ''))}</div>`;
       // (a weapon's own description is one line of character: what its trait does is told here, with the numbers)

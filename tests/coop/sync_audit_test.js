@@ -325,7 +325,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       await h.eval('G.game.run.coins += 5000; 1'); await g.eval('G.game.run.coins += 5000; 1');
       const fr = await both("return { left: G.Meta.freeLeft('forge'), has: G.Meta.has('freeForge'), n: G.Forge.rerollTargets().length };");
       rec('3.free-reroll', 'own', fr[0].left === 1 && fr[1].left === 2, "the room's own first reroll free for each, a second with the guest's own meta, not the host's", fr[0], fr[1]);
-      const roll = (p) => p.J(`const FG = G.Forge, it = FG.rerollTargets()[0]; if (!it) return null; const r = G.game.run, o = { id: it.id, rr0: it.rr | 0, c0: r.coins, cost1: FG.rerollCost(it) };
+      const roll = (p) => p.J(`const FG = G.Forge, it = FG.rerollTargets().find((x) => (x.ench || []).length); if (!it) return null; const r = G.game.run, o = { id: it.id, rr0: it.rr | 0, c0: r.coins, cost1: FG.rerollCost(it) };
         const c1 = FG.roll(it, 0); o.got1 = !!c1; if (c1) FG.apply(it, 0, c1[0]); o.rr1 = it.rr | 0; o.c1 = r.coins; o.cost2 = FG.rerollCost(it);
         const c2 = FG.roll(it, 0); o.got2 = !!c2; if (c2) FG.apply(it, 0, c2[c2.length - 1]); o.rr2 = it.rr | 0; o.c2 = r.coins; o.cost3 = FG.rerollCost(it); o.ench = (it.ench || []).map((x) => x.id + '=' + x.v); o.slot = G.ARMOR_BY_ID[it.id].slot; return o;`);
       const rg = await roll(g), rh = await roll(h);
@@ -518,7 +518,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       // (a coin got a moment before - a kill pays one - and its copy sent: the reroll is paid well within the 0.1 s the gains are held to, and
       // the page closed at once. What is paid still goes before the page is gone: client.js saveMe)
       pre = JSON.parse(await g.eval(`(async () => { G.game.run.coins += 3; await new Promise((r) => setTimeout(r, 15));
-        const FG = G.Forge, it = FG.rerollTargets()[0]; let o = null; if (it) { const c = FG.roll(it, 0); o = { id: it.id, rr: it.rr | 0 }; } return JSON.stringify({ me: SA.me(), roll: o, save: SA.save(), ac: !!G.game.areaCleared }); })()`));
+        const FG = G.Forge, it = FG.rerollTargets().find((x) => (x.ench || []).length); let o = null; if (it) { const c = FG.roll(it, 0); o = { id: it.id, rr: it.rr | 0 }; } return JSON.stringify({ me: SA.me(), roll: o, save: SA.save(), ac: !!G.game.areaCleared }); })()`));
       const lvBefore = await h.eval('G.game.enrage.lv');
       const gid0 = await guestId();
       const closeT = await h.eval('Math.round(performance.now())');

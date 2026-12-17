@@ -1,11 +1,12 @@
 'use strict';
 // The armour workshop (防具工房, the room's id is still 'forge') and the armour's own bits of display elsewhere:
 //  - the workshop's screen (G.Forge.open, from the anvil): re-roll one enchantment of a piece of armour (three new ones to choose
-//    from, or keep it), repair armour. Armour only: skill levels are another room's (the functions stay in areas.js, AR.skillUp).
+//    from, or keep it) or its main (one new kind at once, G.MAIN_REROLL_MUL times the price), repair armour. Armour only: skill
+//    levels are another room's (the functions stay in areas.js, AR.skillUp).
 //    Each player's own screen in co-op, as the other rooms are.
 //  - a shop's stand of kind 'forge' (the merchant's hall, the stall after an area): one re-roll, the same screen and the same price,
 //    closed after it (G.Forge.standReroll)
-//  - the status screen's armour panel (worn pieces, their enchantments added up by group, the fixed effects): G.Forge.statusBody
+//  - the status screen's armour panel (worn pieces, their mains, their enchantments added up by group): G.Forge.statusBody
 //  - the HUD chips for a worn piece that is broken or nearly so
 (function () {
   const FG = (G.Forge = {});
@@ -37,17 +38,34 @@
     bag.sort((a, b) => tier(b) - tier(a) || G.ARMOR_SLOTS.findIndex((s) => s.id === G.ARMOR_BY_ID[a.id].slot) - G.ARMOR_SLOTS.findIndex((s) => s.id === G.ARMOR_BY_ID[b.id].slot));
     return out.concat(bag);
   };
-  // what can be re-rolled: every piece with an enchantment on it
-  FG.rerollTargets = () => FG.pieces().filter((it) => G.armorSlots(it) > 0 && (it.ench || []).length > 0);
+  // what can be re-rolled: every piece (each has its main)
+  FG.rerollTargets = () => FG.pieces();
   // what needs a repair: broken first, then the most worn
   FG.damagedList = () => G.Inv.damaged(PL(), 'all').filter((o) => G.ARMOR_BY_ID[o.id]).sort((a, b) => (b.broken ? 1 : 0) - (a.broken ? 1 : 0) || G.Inv.durFrac(a) - G.Inv.durFrac(b));
 
   // ---------------- re-rolling ----------------
-  // three new enchantments for slot i: kinds none of the piece's other enchantments has, no kind twice, leaning by the part as a new piece does
+  // three new enchantments for slot i: kinds none of the piece's other enchantments has nor its main, no kind twice
   FG.candidates = function (it, i, rnd) {
     const d = G.ARMOR_BY_ID[it.id], others = (it.ench || []).filter((_, k) => k !== i).map((e) => e.id), out = [];
-    for (let n = 0; n < 3; n++) { const o = G.rollEnchant(d.rarity, rnd, d.slot, others.concat(out.map((e) => e.id))); if (o) out.push(o); }
+    for (let n = 0; n < 3; n++) { const o = G.rollEnchant(d.rarity, rnd, it.main, others.concat(out.map((e) => e.id))); if (o) out.push(o); }
     return out;
+  };
+  // a new main of any kind of the part but the one it has; an enchantment of the new main's kind is drawn again as another kind
+  FG.newMain = function (it, rnd) {
+    const d = G.ARMOR_BY_ID[it.id];
+    it.main = G.rollMain(d.slot, rnd, it.main && it.main.id);
+    (it.ench || []).forEach((e, i) => { if (G.enchClash(it.main, e)) it.ench[i] = G.rollEnchant(d.rarity, rnd, it.main, it.ench.filter((_, k) => k !== i).map((x) => x.id)); });
+    if (isWorn(it)) PL().recalc();
+    G.Inv.changed(PL().bag);
+    return it.main;
+  };
+  // pay and re-roll the main (the piece's count, it.rr, is the enchantments' too); null when the coins are short
+  FG.rollMain = function (it, mul) {
+    const c = FG.rerollCost(it, (mul || 1) * G.MAIN_REROLL_MUL), run = GM().run;
+    if (!it.main || run.coins < c) return null;
+    run.coins -= c; it.rr = (it.rr || 0) + 1;
+    if (G.Meta) G.Meta.useFree('forge');
+    return FG.newMain(it);
   };
   // pay and draw (the piece's count goes up whatever is then chosen); null when the coins are short
   FG.roll = function (it, i, mul) {
@@ -80,7 +98,7 @@
   const qBar = (e) => { const q = U.clamp(G.enchantQ(e), 0, 1); return `<span class="fg-q"><i style="width:${Math.round(q * 100)}%"></i></span>`; };
   // (the band this piece's rarity draws from)
   const range = (e, d) => { const E = G.ENCHANT_BY_ID[e.id]; if (!E) return ''; const [lo, hi] = G.enchantBand(E, d && d.rarity); return `${lo}〜${hi}${E.flat ? '' : '%'}`; };
-  const fixedLines = (d, cls) => G.armorFixed(d).map((f) => `<div class="${cls}${f.mythic ? ' fg-mfx' : ''}">◆ ${esc(G.armorFixedText(f))}</div>`).join('');
+
   const slotName = (d) => (G.ARMOR_SLOT_BY_ID[d.slot] || {}).name || '';
   const itemTile = (it, k, sel, sub, badge) => {
     const d = G.ARMOR_BY_ID[it.id], rc = R(d.rarity);
@@ -124,7 +142,7 @@
     if (S.tab === 'ench') {
       for (const it of FG.rerollTargets()) {
         const n = (it.ench || []).length;
-        out.push({ it, html: (k, sel) => itemTile(it, k, sel, `<span class="cd-en">${'✦'.repeat(n)}</span>${it.rr ? `<span class="fg-rr">リロール ${it.rr}回</span>` : ''}`, isWorn(it) ? '装備中' : '') });
+        out.push({ it, html: (k, sel) => itemTile(it, k, sel, `<span class="fg-mn">${esc(G.mainText(it))}</span> <span class="cd-en">${'✦'.repeat(n)}</span>${it.rr ? `<span class="fg-rr">リロール ${it.rr}回</span>` : ''}`, isWorn(it) ? '装備中' : '') });
       }
     } else {
       for (const it of FG.damagedList()) {
@@ -150,7 +168,7 @@
     tabsEl.style.display = tabs.length ? '' : 'none';
     const inv = root.querySelector('.alch-inv'), grid = root.querySelector('.fg-grid'), top = inv.scrollTop;
     G.ui.put(grid, list.length ? list.map((r, k) => r.html(k, keyOf(r) === S.sel)).join('')
-      : `<div class="alch-empty">${S.tab === 'ench' ? 'エンチャント付きの防具がない' : '傷んだ防具はない'}</div>`);
+      : `<div class="alch-empty">${S.tab === 'ench' ? '防具がない' : '傷んだ防具はない'}</div>`);
     inv.scrollTop = top;
     grid.classList.toggle('fg-lock', !!S.cands);
     G.ui.put(root.querySelector('.fg-work'), S.tab === 'ench' ? workEnch() : workFix(list));
@@ -160,11 +178,19 @@
     const work = root.querySelector('.fg-work');
     work.querySelectorAll('button').forEach((b) => { b.onmouseenter = () => G.sfx.ui('hover'); });
     const on = (sel, f) => { const b = work.querySelector(sel); if (b) b.onclick = f; };
-    work.querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => { if (S.cands) return; G.sfx.ui('click'); S.slot = +b.dataset.slot; render(); }; });
+    work.querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => { if (S.cands) return; G.sfx.ui('click'); S.slot = b.dataset.slot === 'm' ? 'm' : +b.dataset.slot; render(); }; });
     on('#fg-roll', () => {
       const it = S.sel, i = S.slot;
       if (!it || i < 0) return deny('リロールする枠を選択');
       const c = cost(it); if (run.coins < c) return deny('🪙 コインが足りない');
+      if (i === 'm') {
+        // the main: one new kind at once, nothing to choose
+        if (S.once) { S.once.o.price = c; it.rr = (it.rr || 0) + 1; FG.newMain(it); S.once.done(); if (G.Meta && !S.once.o.free) G.Meta.useFree('forge'); }
+        else { if (!FG.rollMain(it, S.ws && S.ws.mul)) return deny(); G.sfx.ui('buy'); }
+        G.sfx.ui('rare'); G.ui.toast(`◆ ${G.ARMOR_BY_ID[it.id].name}：${G.mainText(it)}`, 'good');
+        if (S.once) { fx('apply'); return close(); }
+        render(); fx('apply'); return;
+      }
       if (S.once) {
         // a stand's one re-roll: the stand is bought here (done() charges o.price and takes it off the shelf), the piece's count goes up
         // as at the workshop
@@ -191,10 +217,9 @@
   // the right side, enchantments: the piece, its slots, the re-roll (or the three candidates)
   function workEnch() {
     const it = S.sel, leave = '<button class="btn small alch-close" id="c-cancel">🚶 立ち去る</button>';
-    if (!it) return `<div class="alch-prev wait"><div class="ap-ic">✦</div><div class="ap-txt">エンチャント付きの防具がない</div></div>${leave}`;
+    if (!it) return `<div class="alch-prev wait"><div class="ap-ic">✦</div><div class="ap-txt">防具がない</div></div>${leave}`;
     const d = G.ARMOR_BY_ID[it.id], rc = R(d.rarity), run = GM().run;
     const head = `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）· 防御力 ${d.def}${it.broken ? ' · <b class="fg-bad">壊れている</b>' : ''}</span></div></div>`;
-    const fixed = G.armorFixed(d).length ? `<div class="fg-fx">${fixedLines(d, 'fg-fxl')}</div>` : '';
     if (S.cands) {
       const cur = it.ench[S.slot];
       const card = (e, k) => `<button class="fg-cand" data-cand="${k}"><span class="fg-ctx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`;
@@ -202,17 +227,18 @@
         <div class="fg-cands">${S.cands.map(card).join('')}<button class="fg-cand keep" data-cand="-1"><span class="fg-ctx">元のまま：${esc(G.enchantText(cur))}</span>${qBar(cur)}<small>${range(cur, d)}</small></button></div>${leave}`;
     }
     const slots = (it.ench || []).map((e, i) => `<button class="fg-slot${S.slot === i ? ' on' : ''}" data-slot="${i}"><span class="fg-stx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`).join('');
-    const c = cost(it), ok = S.slot >= 0 && run.coins >= c;
-    return `${head}${fixed}<div class="fg-sh">エンチャント <small>${(it.ench || []).length}枠${it.rr ? `・リロール ${it.rr}回` : ''}</small></div><div class="fg-slots">${slots}</div>
-      <div class="fg-note">${S.slot >= 0 ? '候補3つから選択・元のままも可' : 'リロールする枠を選択'}・リロールのたびにこの防具の代金は1.5倍${S.once ? '・リロールは1回のみ' : ''}${freeNote()}</div>
-      <button class="btn primary alch-go" id="fg-roll" ${ok ? '' : 'disabled'}>✦ この枠をリロールする（${c ? fmt(c) + '🪙' : '無料'}）</button>${leave}`;
+    const isM = S.slot === 'm', c = cost(it), ok = (isM || S.slot >= 0) && run.coins >= c;
+    const main = `<div class="fg-sh">メイン</div><button class="fg-slot fg-main${isM ? ' on' : ''}" data-slot="m"><span class="fg-stx">◆ ${esc(G.mainText(it))}</span><small>${G.mainPool(d.slot).length - 1}種から</small></button>`;
+    return `${head}${main}<div class="fg-sh">エンチャント <small>${(it.ench || []).length}枠${it.rr ? `・リロール ${it.rr}回` : ''}</small></div><div class="fg-slots">${slots}</div>
+      <div class="fg-note">${isM ? '今の種類以外から1つ' : S.slot >= 0 ? '候補3つから選択・元のままも可' : 'リロールする枠を選択'}・リロールのたびにこの防具の代金は1.5倍${S.once ? '・リロールは1回のみ' : ''}${freeNote()}</div>
+      <button class="btn primary alch-go" id="fg-roll" ${ok ? '' : 'disabled'}>${isM ? '◆ メインをリロールする' : '✦ この枠をリロールする'}（${c ? fmt(c) + '🪙' : '無料'}）</button>${leave}`;
   }
   // the free re-rolls left here, said under the slots (a stand free of itself, 常連客, says nothing of them)
   const freeNote = () => { const n = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0; return n ? `・<b class="fg-free">${n > 1 || G.game.stage === 'forge' ? `あと${n}回リロール無料` : 'このエリアの初回リロール無料'}</b>` : ''; };
   // a stand's price for a piece: the workshop's (nothing when the stand is free, 常連客)
-  const standPrice = (o, it) => (o.free ? 0 : FG.rerollCost(it));
-  // what one re-roll of the piece costs on the screen as it is open
-  const cost = (it) => (S.once ? standPrice(S.once.o, it) : FG.rerollCost(it, S.ws && S.ws.mul));
+  const standPrice = (o, it, k) => (o.free ? 0 : FG.rerollCost(it, k));
+  // what one re-roll of the piece costs on the screen as it is open (the main's: G.MAIN_REROLL_MUL times)
+  const cost = (it) => { const k = S.slot === 'm' ? G.MAIN_REROLL_MUL : 1; return S.once ? standPrice(S.once.o, it, k) : FG.rerollCost(it, ((S.ws && S.ws.mul) || 1) * k); };
   // the right side, repair: the chosen piece, and all at once
   function workFix(list) {
     const it = S.sel, run = GM().run, leave = '<button class="btn small alch-close" id="c-cancel">🚶 立ち去る</button>';
@@ -222,14 +248,14 @@
     const d = G.ARMOR_BY_ID[it.id], rc = R(d.rarity), f = G.Inv.durFrac(it), c = FG.repairPrice(it);
     return `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）</span></div></div>
       <div class="fg-durbig"><span>耐久</span><i style="--f:${f.toFixed(3)};--dc:${durCol(f)}"></i><b style="color:${durCol(f)}">${Math.ceil(G.Inv.durOf(it))} / ${G.Inv.durMax(it)}</b></div>
-      ${it.broken ? '<div class="fg-warn">破損：修理するまで防御力・エンチャント・固定効果なし</div>' : ''}
+      ${it.broken ? '<div class="fg-warn">破損：修理するまで防御力・メイン・エンチャントなし</div>' : ''}
       <button class="btn primary alch-go" id="fg-fix1" ${run.coins >= c ? '' : 'disabled'}>🛡️ 修理（${fmt(c)}🪙）</button>${allBtn}${leave}`;
   }
   // ---------------- a stand's one re-roll (the merchant's hall, the stall after an area) ----------------
   // o: the stand's offer; done(): the purchase made (charges o.price, takes the stand off the shelf). The workshop's screen, the
   // enchantments only, closed after the one re-roll; leaving before it buys nothing.
   FG.standReroll = function (o, done) {
-    if (!FG.rerollTargets().length) { G.sfx.ui('error'); G.ui.shakeInteract && G.ui.shakeInteract(); G.ui.toastSmall('✦ エンチャント付きの防具がない'); return; }
+    if (!FG.rerollTargets().length) { G.sfx.ui('error'); G.ui.shakeInteract && G.ui.shakeInteract(); G.ui.toastSmall('✦ 防具がない'); return; }
     return FG.open('ench', { o, done });
   };
 
@@ -242,13 +268,13 @@
       const f = G.Inv.durFrac(it);
       return `<div class="fga-row${it.broken ? ' brk' : ''}" style="--rc:${R(d.rarity)}"><span class="fga-p">${Sl.name}</span><span class="fga-nm">${esc(d.name)}</span><span class="fga-en">${'✦'.repeat((it.ench || []).length)}</span><span class="fga-st">${it.broken ? '破損' : `<i class="fga-d" style="--f:${f.toFixed(3)};--dc:${durCol(f)}"></i>`}</span></div>`;
     }).join('');
-    // the enchantments of the sound pieces, added up kind by kind (属性耐性 by element), in their groups
+    // the enchantments of the sound pieces, added up kind by kind (属性ダメ by element), in their groups
     const sum = new Map();
-    const fixed = [];
+    const mains = [];
     for (const Sl of G.ARMOR_SLOTS) {
       const it = P.equip[Sl.id], d = it && G.ARMOR_BY_ID[it.id]; if (!d || it.broken) continue;
       for (const e of it.ench || []) { const E = G.ENCHANT_BY_ID[e.id]; if (!E) continue; const k = E.id + (E.perEl ? ':' + (e.el || 'fire') : ''); const s = sum.get(k) || { id: E.id, el: e.el, v: 0 }; s.v += e.v; sum.set(k, s); }
-      for (const f of G.armorFixed(d)) fixed.push(f);
+      if (it.main) mains.push(`<div class="fga-cat"><b>${Sl.name}</b><span><i class="fga-mn">◆ ${esc(G.mainText(it))}</i></span></div>`);
     }
     const cats = G.ENCHANT_CATS.map((C) => {
       const items = [...sum.values()].filter((s) => G.ENCHANT_BY_ID[s.id].cat === C.id).sort((a, b) => G.ENCHANTS.indexOf(G.ENCHANT_BY_ID[a.id]) - G.ENCHANTS.indexOf(G.ENCHANT_BY_ID[b.id]));
@@ -257,8 +283,8 @@
     }).join('');
     const broken = G.ARMOR_SLOTS.filter((Sl) => P.equip[Sl.id] && P.equip[Sl.id].broken).length;
     return `<div class="fga">${rows}</div>
+      ${mains.length ? `<div class="fga-h">メイン</div>${mains.join('')}` : ''}
       <div class="fga-h">エンチャントの合計</div>${cats || '<div class="none">エンチャントなし</div>'}
-      ${fixed.length ? `<div class="fga-h">固定効果</div>${fixed.map((f) => `<div class="fga-fx${f.mythic ? ' fg-mfx' : ''}">◆ ${esc(G.armorFixedText(f))}</div>`).join('')}` : ''}
       ${broken ? `<div class="fga-warn">壊れた防具 ${broken}点：修理するまで効果なし</div>` : ''}`;
   };
 
@@ -301,9 +327,10 @@
 .fg-htx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fg-htx b { font-size: 14.5px; font-weight: 900; }
 .fg-htx span { font-size: 11.5px; color: #a99d88; }
-.fg-fx { display: flex; flex-direction: column; gap: 1px; padding: 2px 2px 0; }
-.fg-fxl, .fga-fx { font-size: 12px; color: #ffd890; line-height: 1.45; }
-.fg-mfx { color: #ffb36a; font-weight: 700; text-shadow: 0 0 8px rgba(255,140,60,0.35); }
+.fg-mn { color: #ffd890; font-weight: 800; }
+.fg-slot.fg-main { padding: 9px 12px; border-color: rgba(255,216,144,0.45); }
+.fg-slot.fg-main .fg-stx { font-size: 16px; font-weight: 900; color: #ffd890; }
+.fga-cat i.fga-mn { color: #ffd890; }
 .fg-sh { margin-top: 3px; font-size: 12px; font-weight: 800; color: #e8d6b0; letter-spacing: 1px; border-bottom: 1px solid rgba(220,190,130,0.16); padding-bottom: 3px; }
 .fg-sh small { font-weight: 600; color: #a99d88; letter-spacing: 0; margin-left: 6px; }
 .fg-slots, .fg-cands { display: flex; flex-direction: column; gap: 5px; }
@@ -360,7 +387,7 @@
 .iv-it.iv-broken .iv-ic { filter: grayscale(0.9) brightness(0.55); }
 .iv-brk { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-14deg); font: 900 10px/1 'Noto Sans JP', sans-serif; font-style: normal; color: #ff5a48; padding: 2px 3px; border: 1.5px solid #ff5a48; border-radius: 2px; background: rgba(20,6,4,0.8); letter-spacing: 1px; pointer-events: none; z-index: 4; white-space: nowrap; }
 .iv-tip .ivt-brk { color: #ff8a70; margin-top: 0.2em; }
-.iv-tip .ivt-mfx, .cd-mfx { color: #ffb36a; font-weight: 700; }
+
 @media (max-width: 860px) {
   .fg-panel .alch-body { grid-template-columns: 1fr; overflow-y: auto; }
   .fg-work { max-height: none; overflow: visible; }

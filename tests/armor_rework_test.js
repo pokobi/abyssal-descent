@@ -1,10 +1,10 @@
 'use strict';
 // The armour rework (data_armor.js, inventory.js, forge.js):
 //  - enchantment slots fixed by rarity (0/1/2/3/4/4), no kind twice, every value inside its rarity's band of its kind's range (G.enchantBand)
-//  - fixed effects by part: none up to rare, the part's first at epic, both at legendary and ミシック; never a kind an enchantment has
+//  - a main on every piece, of its part's pool (G.mainPool); no fixed effects; no enchantment of the main's kind
 //  - the armour workshop's re-roll: three new kinds (none the piece already has), the price the rarity's base x1.5 per earlier re-roll,
 //    the count kept on the piece; on the screen: a slot, three candidates and "keep", the keep leaving the piece as it was
-//  - a piece at 0 durability breaks: it stays on, adds no defence, no enchantment, no fixed effect; a repair (the workshop's, the
+//  - a piece at 0 durability breaks: it stays on, adds no defence, no main, no enchantment; a repair (the workshop's, the
 //    armourer's, a kit) brings it all back
 //  - a save carries broken and the re-roll count; an older piece (fewer slots, a value outside today's range, 0 durability) loads
 //  - the merchant's stand of kind 'forge' is one re-roll at the workshop's price
@@ -40,24 +40,21 @@ const PORT = +process.env.COOP_PORT || 9993;
     check(Object.keys(want).every((k) => r.n[k] && r.n[k].length === 1 && r.n[k][0] === want[k]), 'every piece has its rarity\'s slots: common 0, uncommon 1, rare 2, epic 3, legendary 4, ミシック 4');
     check(r.dup === 0 && r.out === 0, `no kind twice on a piece, every value in its range (${r.made} pieces; ${r.dup} doubled, ${r.out} out of range)`);
 
-    // (2) fixed effects by part
-    r = await p.eval(`(() => { const bad = [], ench = new Set(G.ENCHANTS.map((e) => e.stat)); let overlap = 0;
-      const want = { common: 0, uncommon: 0, rare: 0, epic: 1, legendary: 2, mythic: 2 };
-      for (const d of G.ARMOR) {
-        const ids = d.fixed.map((f) => f.id).join(','), w = [d.slot + '1', d.slot + '2'].slice(0, want[d.rarity]).join(',');
-        if (ids !== w) bad.push(d.id + ':' + ids);
-        for (const f of d.fixed) for (const k in f.mods) if (ench.has(k)) overlap++;
-      }
-      return { bad: bad.slice(0, 4), nb: bad.length, overlap }; })()`);
-    check(r.nb === 0, `fixed effects by part: none up to rare, <part>1 at epic, <part>1 and <part>2 at legendary and ミシック (${r.nb} wrong ${r.bad.join(' ')})`);
-    check(r.overlap === 0, `no fixed effect is a kind an enchantment can be (${r.overlap})`);
+    // (2) the main: one of the part's pool on every piece, no fixed effects, no enchantment of its kind
+    r = await p.eval(`(() => { const bad = []; let overlap = 0, fixed = 0;
+      for (const d of G.ARMOR) { if (d.fixed) fixed++; for (let k = 0; k < 6; k++) { const it = G.Inv.makeArmor(d.id);
+        if (!it.main || !G.mainPool(d.slot).some((m) => m.id === it.main.id)) bad.push(d.id + ':' + JSON.stringify(it.main));
+        overlap += it.ench.filter((e) => G.enchClash(it.main, e)).length; } }
+      return { bad: bad.slice(0, 4), nb: bad.length, overlap, fixed }; })()`);
+    check(r.nb === 0 && r.fixed === 0, `a main of its part's pool on every piece, no fixed effects (${r.nb} wrong ${r.bad.join(' ')}; ${r.fixed} with fixed effects)`);
+    check(r.overlap === 0, `no enchantment of the main's kind (${r.overlap})`);
 
     // (3) the re-roll: three new kinds, the price, the count
     r = await p.eval(`(() => { __reset(); const P = G.player, FG = G.Forge, GM = G.game, it = G.Inv.makeArmor('ar_chest_plate_legendary'); P.equip.chest = it; P.recalc();
       const c0 = FG.rerollCost(it), w0 = GM.price(G.REROLL_BASE.legendary, true), coins0 = GM.run.coins;
       const others = it.ench.slice(1).map((e) => e.id), cands = FG.roll(it, 0);
       const paid = coins0 - GM.run.coins, c1 = FG.rerollCost(it), w1 = GM.price(G.REROLL_BASE.legendary * 1.5, true);
-      const ids = cands.map((e) => e.id), clash = ids.filter((id) => others.includes(id)).length;
+      const ids = cands.map((e) => e.id), clash = ids.filter((id) => others.includes(id)).length + cands.filter((e) => G.enchClash(it.main, e)).length;
       FG.apply(it, 0, cands[1]); const took = it.ench[0].id === cands[1].id && it.ench[0].v === cands[1].v;
       FG.roll(it, 2); const c2 = FG.rerollCost(it), w2 = GM.price(G.REROLL_BASE.legendary * 2.25, true);
       return { n: cands.length, distinct: new Set(ids).size, clash, c0, w0, paid, c1, w1, c2, w2, rr: it.rr, took, slots: it.ench.length }; })()`);
@@ -85,7 +82,7 @@ const PORT = +process.env.COOP_PORT || 9993;
     check(r.state !== 'modal' && r.shut, `leaving shuts the screen (${r.state})`);
 
     // (5) broken: stays on, does nothing; repairs bring it back
-    r = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv, it = IV.makeArmor('ar_chest_plate_legendary'); P.equip.chest = it; P.recalc();
+    r = await p.eval(`(() => { __reset(); const P = G.player, IV = G.Inv, it = IV.makeArmor('ar_chest_plate_legendary'); it.main = { id: 'hp' }; G.armorFix(it); P.equip.chest = it; P.recalc();
       const def0 = P.stats.defense, hp0 = P.stats.maxHp, mods0 = Object.keys(IV.pieceMods(it)).length; it.dur = 1; IV.wear(P, P.stats.maxHp * 20);
       const o = { on: P.equip.chest === it, broken: !!it.broken, dur: it.dur, def0, def1: P.stats.defense, hp0, hp1: P.stats.maxHp, mods0, mods1: Object.keys(IV.pieceMods(it)).length };
       const ser = IV.ser(it), back = IV.de(JSON.parse(JSON.stringify(ser))); o.serB = ser.b; o.deBroken = !!back.broken;
@@ -95,7 +92,7 @@ const PORT = +process.env.COOP_PORT || 9993;
       return o; })()`);
     console.log('     broken', JSON.stringify(r));
     check(r.on && r.broken && r.dur === 0, 'at 0 durability the piece breaks and stays on');
-    check(r.def1 < r.def0 && r.hp1 < r.hp0 && r.mods0 > 0 && r.mods1 === 0, `broken: no defence (${r.def0} → ${r.def1}), no fixed effect (max HP ${r.hp0} → ${r.hp1}), no enchantment`);
+    check(r.def1 < r.def0 && r.hp1 < r.hp0 && r.mods0 > 0 && r.mods1 === 0, `broken: no defence (${r.def0} → ${r.def1}), no main (max HP ${r.hp0} → ${r.hp1}), no enchantment`);
     check(r.serB === 1 && r.deBroken, 'a save carries it broken');
     check(!r.fixBroken && r.def2 === r.def0 && r.full === 1, 'the workshop\'s repair mends it: whole again, the defence back');
     check(r.armourer, 'the armourer\'s repair mends it too');

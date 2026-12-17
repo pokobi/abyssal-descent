@@ -883,7 +883,6 @@
       if (G.game.enrage && G.game.enrage.lv && info.src !== 'fall' && info.src !== 'dot') amount *= G.game.enrage.dmg; // a fight that drags on (see game.js updateEnrage)
       // defence (from armour) is its own reduction, applied before the percentage ones
       amount *= C.ENEMY_DMG * C.defMul(P.stats.defense);
-      if ((info.src === 'explosion' || info.src === 'aoe') && P.stats.blastRes) amount *= Math.max(0.2, 1 - P.stats.blastRes);
       // an element on the blow: resistance, the element left on you, a reaction (element.js); 脆化 on you makes everything land harder
       const atkEl = info.el || (info.src !== 'dot' && info.src !== 'react' && info.src !== 'fall' && info.attacker && info.attacker.elAtk) || null;
       if (atkEl && G.Elem) amount *= G.Elem.onPlayerHit(atkEl);

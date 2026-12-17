@@ -30,7 +30,7 @@ const GONE_BUFFS = ['s_lifesteal_1', 's_lifesteal_2', 's_lifesteal_3', 't_blood'
       const augs = G.BUFFS.filter((b) => b.sm && (b.sm.oh_vamp || b.sm.x_blood || (b.skill === 'ult_shadow' && b.sm.x_vamp))).map((b) => b.id);
       const mods = G.BUFFS.filter((b) => b.mods && (b.mods.lifesteal || b.mods.techVamp)).map((b) => b.id);
       const words = G.BUFFS.filter((b) => b.skill !== 'lunge' && /吸血/.test(b.name + b.desc)).map((b) => b.id); // (吸血の刃 keeps its name)
-      let vampEnch = 0; for (let i = 0; i < 20000; i++) for (const e of G.rollEnchants(['rare', 'epic', 'legendary', 'mythic'][i % 4], null, ['chest', 'legs', 'head', 'hands', 'feet'][i % 5])) if (e.id === 'vamp') vampEnch++;
+      let vampEnch = 0; for (let i = 0; i < 20000; i++) for (const e of G.rollEnchants(['rare', 'epic', 'legendary', 'mythic'][i % 4], null, null)) if (e.id === 'vamp') vampEnch++;
       const P = G.player; let offered = 0; const seen = new Set();
       for (let i = 0; i < 400; i++) for (const b of G.game.rollBuffs(4, i % 2 === 0)) { seen.add(b.id); if (gone.includes(b.id) || (b.sm && b.sm.oh_vamp)) offered++; }
       return { ids, augs, mods, words, vampEnch, ench: G.ENCHANTS.some((e) => e.id === 'vamp' || e.stat === 'lifesteal'), att: !!G.ATT_BY_ID.a_vamp, attLs: G.ATTACHMENTS ? G.ATTACHMENTS.filter((a) => a.mods && a.mods['lifesteal+']).length : 0, offered, seen: seen.size,

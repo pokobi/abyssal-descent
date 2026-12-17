@@ -42,7 +42,7 @@
     lifesteal: 0, coinMul: 0, luck: 0, pickupRange: 4, dodge: 0, grappleRange: 42, grappleCd: 0, grappleSpeed: 0, slideBoost: 0, meleeDmg: 0, meleeCd: 0, meleeRange: 0, meleeMove: 0, meleeRecover: 0,
     bossDmg: 0, eliteDmg: 0, pierce: 0, ricochet: 0, doubleShot: 0, knock: 0, shopDiscount: 0, buffChoices: 3, buffRerolls: 0, weaponSlots: 2, ammoSave: 0,
     healMul: 0, flaskTime: 0, enemyDmg: 0, enemySpeed: 0, enemyHp: 0, infAmmo: 0, lowGrav: 0, soulLantern: 0, adsDmg: 0, hipSpread: 0, extraChests: 0, chestBonus: 0,
-    throwPow: 0, invis: 0, extraEnemies: 0, defense: 0, weight: 0, statusRes: 0, dotRes: 0, blastRes: 0, sprintRamp: 0,
+    throwPow: 0, invis: 0, extraEnemies: 0, defense: 0, weight: 0, statusRes: 0, dotRes: 0,
     grappleBase: 0, guardHp: 0, elMastery: 0, elRes_fire: 0, elRes_water: 0, elRes_ice: 0, elRes_volt: 0, elRes_wind: 0, elRes_earth: 0, reactDmg: 0, reactMul: 0,
     elDmg_fire: 0, elDmg_water: 0, elDmg_ice: 0, elDmg_volt: 0, elDmg_wind: 0, elDmg_earth: 0, // a hit carrying that element: added to dmg (combat.js; not the reactions)
     elIcd: 0, elAuraT: 0, elSelfT: 0, elSelfRes: 0, rxFreezeT: 0, rxBlastR: 0, rxLeak: 0, rxCrystal: 0, rxBrittle: 0, rxSwirlR: 0, rxSwirlT: 0, // (the element boons: element.js)
@@ -181,7 +181,7 @@
       this.dynFireRate = 0;
       this.wardT = 0; this.bladesT = 0; this.invisT = 0;
       // (the rest of what is timed or once an area on you, as a revive clears it too - game.js GM.revive; miserArea: 守銭奴の執念's area)
-      this.smokeT = 0; this.healZoneT = 0; this.dragT = 0; this.pullT = 0; this.gravFreeAt = 0; this.pileLandT = 0; this.invulnT = 0; this.sprintT = 0; this.healGauge = null; this.miserArea = undefined;
+      this.smokeT = 0; this.healZoneT = 0; this.dragT = 0; this.pullT = 0; this.gravFreeAt = 0; this.pileLandT = 0; this.invulnT = 0; this.healGauge = null; this.miserArea = undefined;
       this.glideT = 0; this.joltT = 0; this.liftLock = false; this.liftVy = null; this.duelLock = false; // (a glide, a grab's current, a guardian's gravity or duel left from a run given up under them)
       this.pileCd = 0; this.pileFree = false; this._pileBounced = false;
       // the moments of the game's clock kept from the last run: the clock starts again at 0 with a run (game.js startRun, continueRun), and
@@ -488,9 +488,7 @@
       // ---- speed target ----
       const spd = this.walkSpeed();
       let targetSpeed = spd;
-      // armour: speed builds up the longer you keep sprinting (+x per second, up to 3 steps)
-      this.sprintT = this.sprinting ? (this.sprintT || 0) + dt : 0;
-      if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove() + Math.min(3, Math.floor(this.sprintT)) * (st.sprintRamp || 0)) * this.moveMul();
+      if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove()) * this.moveMul();
       if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = G.MOVE_BASE.crouch * (1 + st.moveSpeed * 0.5) * this.moveMul();
       // (疾風の銃床 on the gun in your hands: aiming does not slow you)
       if (G.weapons.adsT > 0.5 && !(!this.meleeMode && G.weapons.curStats && G.weapons.curStats.galeFire)) targetSpeed *= 0.62;

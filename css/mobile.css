@@ -221,6 +221,7 @@ html.m #inv-ui .ivc-st b { font-size: calc(var(--u) * 13); line-height: 1.15; } 
 html.m #inv-ui .ivc-dur b { font-size: calc(var(--u) * 12); } html.m #inv-ui .ivc-dur small { font-size: calc(var(--u) * 10); }
 html.m #inv-ui .ivc-sec { font-size: calc(var(--u) * 10); margin-top: 2px; }
 html.m #inv-ui .ivc .ivt-en { font-size: calc(var(--u) * 12); }
+html.m #inv-ui .ivc .ivt-main { font-size: calc(var(--u) * 14.5); }
 html.m #inv-ui .ivc-price { padding-top: 3px; font-size: calc(var(--u) * 12); } html.m #inv-ui .ivc-price b { font-size: calc(var(--u) * 14); }
 html.m #inv-ui .ivc-cmp { padding-top: 3px; font-size: calc(var(--u) * 11); }
 html.m #inv-ui .ivc .iv-asg { height: calc(var(--u) * 30); }

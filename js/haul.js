@@ -245,14 +245,14 @@
       else { batch.moreEl = showLine({ more: batch.more }); batch.moreT = now; }
       return;
     }
-    const nl = { d, n, tier: tierOf(it), t0: now, ench: own && it.ench && it.ench.length ? it.ench : null, worn: !!worn, was: was ? IV.def(was) : null, slot: own && G.ARMOR_SLOT_BY_ID[d.slot] ? G.ARMOR_SLOT_BY_ID[d.slot].name : '' };
+    const nl = { d, n, tier: tierOf(it), t0: now, ench: own && it.ench && it.ench.length ? it.ench : null, mn: own && it.main ? G.mainText(it) : '', worn: !!worn, was: was ? IV.def(was) : null, slot: own && G.ARMOR_SLOT_BY_ID[d.slot] ? G.ARMOR_SLOT_BY_ID[d.slot].name : '' };
     nl.el = showLine(nl); batch.lines.set(own ? k + ':' + it.uid : k, nl);
   }
-  // a line: its icon and name (a stack's count); armour: its part, then one small line an enchantment (worded as on its card in the
-  // inventory: G.enchantText); one that went on by itself: 装備 at its head and the piece it replaced after it
+  // a line: its icon and name (a stack's count); armour: its part, then one small line its main and one an enchantment (worded as on
+  // its card in the inventory: G.mainText, G.enchantText); one that went on by itself: 装備 at its head and the piece it replaced after it
   const lineHTML = (l) => {
     return `${l.worn ? '<em class="lf-tag">装備</em>' : ''}<i>${l.d.icon || ''}</i><b>${U.esc(l.d.name)}</b>${l.slot ? `<s>${U.esc(l.slot)}</s>` : ''}${l.n > 1 ? `<s>×${l.n}</s>` : ''}${l.was ? `<s class="lf-was">← ${U.esc(l.was.name)}</s>` : ''}`
-      + (l.ench ? `<span class="lf-en">${l.ench.map((e) => `<u>✦ ${U.esc(G.enchantText(e))}</u>`).join('')}</span>` : '');
+      + (l.ench || l.mn ? `<span class="lf-en">${l.mn ? `<u class="lf-mn">◆ ${U.esc(l.mn)}</u>` : ''}${(l.ench || []).map((e) => `<u>✦ ${U.esc(G.enchantText(e))}</u>`).join('')}</span>` : '');
   };
   // the line of what went to the box to make room: a quieter one (css #loot-feed .lf-out)
   function noteOut(list) {
@@ -282,7 +282,7 @@
   }
   function showLine(l) {
     if (l.more) { const d = put(null, 'lf-more', null, -1, lineT(l)); d.textContent = `ほか ${l.more}点`; return d; }
-    const d = put(lineHTML(l), 'lf-ln' + (l.tier >= 3 ? ' hi' : '') + (l.ench ? ' lf-ench' : '') + (l.worn ? ' lf-wear' : ''), l.d.rarity || 'common', l.tier, lineT(l));
+    const d = put(lineHTML(l), 'lf-ln' + (l.tier >= 3 ? ' hi' : '') + (l.ench || l.mn ? ' lf-ench' : '') + (l.worn ? ' lf-wear' : ''), l.d.rarity || 'common', l.tier, lineT(l));
     if (l.tier >= 3) { G.sfx.ui('rare'); const P = G.player, c = new THREE.Color(G.ui.R(l.d.rarity)).getHex(); G.fx.flash(P.pos.clone().setY(P.pos.y + 1.2), c, 30, 0.35, 6); G.fx.sparks(P.pos.clone().setY(P.pos.y + 1.2).addScaledVector(P.forward(), 0.8), V(0, 1, 0), 16, c, 3); }
     return d;
   }

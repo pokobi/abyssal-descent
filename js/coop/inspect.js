@@ -28,7 +28,7 @@
     if (P.melee && P.melee.def) d.m = [P.melee.id, core(P.melee), G.armRar(P.melee) || ''];
     for (const S of G.ARMOR_SLOTS) {
       const it = P.equip && P.equip[S.id];
-      d.a.push(it && G.ARMOR_BY_ID[it.id] ? [it.id, (it.ench || []).map((e) => [e.id, e.v, e.el || '']), Math.round(G.Inv.durOf(it)), it.broken ? 1 : 0] : 0);
+      d.a.push(it && G.ARMOR_BY_ID[it.id] ? [it.id, (it.ench || []).map((e) => [e.id, e.v, e.el || '']), Math.round(G.Inv.durOf(it)), it.broken ? 1 : 0, it.main ? [it.main.id, it.main.el || ''] : 0] : 0);
     }
     for (const s of P.skills || []) d.s.push(s && s.def ? [s.id, s.lv | 0, A.mastery ? A.mastery(s) | 0 : 0] : 0);
     return d;
@@ -49,7 +49,8 @@
       const x = pa[i], def = Array.isArray(x) && G.ARMOR_BY_ID[x[0]];
       if (!def || def.slot !== S.id) { o.a.push(null); return; }
       const ench = arr(x[1], 6).filter((e) => Array.isArray(e) && G.ENCHANT_BY_ID[e[0]]).map((e) => ({ id: e[0], v: Math.round(num(e[1], -999, 999) * 10) / 10, el: G.Elem && G.Elem.BY[e[2]] ? e[2] : undefined }));
-      o.a.push({ id: def.id, ench, dur: num(x[2], 0, 99999), broken: !!x[3] });
+      const mx = Array.isArray(x[4]) && G.ARMOR_MAIN_BY_ID[x[4][0]], main = mx && mx.slots.includes(S.id) ? { id: mx.id, el: mx.perEl ? (G.Elem && G.Elem.BY[x[4][1]] ? x[4][1] : 'fire') : undefined } : undefined;
+      o.a.push({ id: def.id, main, ench, dur: num(x[2], 0, 99999), broken: !!x[3] });
     });
     arr(d.s, 6).forEach((x, i) => {
       const def = Array.isArray(x) && G.SKILL_BY_ID[x[0]];

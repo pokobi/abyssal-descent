@@ -75,7 +75,7 @@ const T = {
   hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
   hall_kit: ['tests/hall_kit_test.js'], coop_hall_kit: ['tests/coop/hall_kit_test.js'],
   armory: ['tests/armory_test.js'],
-  mythic: ['tests/mythic_armor_test.js'],
+  armor_main: ['tests/armor_main_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
   friends: ['tests/coop/friends_test.js'], entry: ['tests/coop/entry_test.js'], handoff: ['tests/coop/handoff_test.js'],
   alone: ['tests/coop/alone_test.js'], ping: ['tests/coop/ping_test.js'],
@@ -100,7 +100,7 @@ const MAP = [
   // (the run's clock: counted in played time, stopped by a menu / a hidden tab / loading; the areas' times; kept through a mid-area save; written down once at the end; the 功績's row, the 功績 unchanged; co-op: the host's time on every page, a late one's own time apart)
   [/^js\/(runclock|game|midsave|meta|util|codex)\.js$|^tests\/runtime_test\.js$/, ['runtime']],
   [/^js\/runclock\.js$|^js\/coop\/(core|host|client)\.js$|^tests\/coop\/runtime_test\.js$/, ['coop_runtime']],
-  [/^js\/(data_armor|inventory|player|weapons|melee|combat|audio)\.js$|^(index|coop)\.html$|^tests\/mythic_armor_test\.js$/, ['mythic']], // (mythic armour: its part's two fixed effects at the stronger numbers, each working at full value; the old striking effects gone)
+  [/^js\/(data_armor|inventory|forge|element)\.js$|^tests\/armor_main_test\.js$/, ['armor_main']], // (armour mains and enchantments: the shares, older pieces loaded, the main's re-roll; node only)
   // (grenade launchers: the throwable chosen with T, one a shot, none: a click; each kind's own effect; 投擲 once; the first-time gift, kept in saves; the HUD's round)
   [/^js\/(weapons|abilities|combat|grenhold|data_weapons|data_items|data_buffs|inventory|ui)\.js$|^js\/game\.js$|^tests\/gl_test\.js$/, ['gl']],
   // (擲弾兵: endless fragmentation grenades, wider blasts, unhurt by its own; 誘導, 爆風跳躍, 子母弾, 爆圧 by the numbers)
@@ -129,7 +129,7 @@ const MAP = [
   [/^js\/arrival\.js$|^js\/coop\/(arrival|host|core)\.js$|^tests\/coop\/arrival_test\.js$/, ['coop_arrival']],
   [/^js\/(arrival|meta|world)\.js$|^tests\/startlock_test\.js$/, ['startlock']], // (the first boon holds the player in the lift chamber until it is chosen: every way out tried, the screen brought back, kept in saves)
   [/^js\/(arrival|meta|tome)\.js$|^tests\/metatome_test\.js$/, ['metatome']], // (一の巻を持って出発: the 秘伝の書 laid in the lift chamber, picked up and chosen on, held in until then, laid again on a run taken up again; a phone's tap)
-  // (armour: the enchantment slots by rarity, the fixed effects by part, the workshop's re-roll and repair, a broken piece kept on and mended, old saves; the auto-wear)
+  // (armour: the enchantment slots by rarity, the main of each part, the workshop's re-roll and repair, a broken piece kept on and mended, old saves; the auto-wear)
   [/^js\/(data_armor|inventory|invui|forge|forgeroom|statusui|codex)\.js$|^tests\/armor_(rework_)?test\.js$/, ['armor_rework', 'armor']],
   [/^js\/forge\.js$/, ['shop_free', 'coop_minishop']],
   [/^js\/duel\.js$/, ['duel', 'coop_duel']],

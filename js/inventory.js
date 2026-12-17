@@ -10,18 +10,20 @@
   // ---------------- item instances ----------------
   // { uid, type: 'item' | 'armor' | 'valuable' | 'att', id, n, x, y, rot, ench? }
   IV.make = function (type, id, n, extra) { const it = Object.assign({ uid: uidN++, type, id, n: n || 1, x: 0, y: 0, rot: false }, extra || {}); if (type === 'armor') IV.fillEnch(it); return it; };
-  // a piece with fewer enchantments than its rarity's slots (one from an older save) is filled up; one at 0 durability is broken
+  // a piece with fewer enchantments than its rarity's slots (one from an older save) is filled up, one with no main gets one (G.armorFix);
+  // one at 0 durability is broken
   IV.fillEnch = function (it) {
     const d = G.ARMOR_BY_ID[it.id]; if (!d) return it;
-    const ench = Array.isArray(it.ench) ? it.ench.slice() : [], n = G.ENCH_SLOTS[d.rarity] || 0;
-    while (ench.length < n) { const o = G.rollEnchant(d.rarity, null, d.slot, ench.map((e) => e.id)); if (!o) break; ench.push(o); }
-    it.ench = ench;
+    it.ench = Array.isArray(it.ench) ? it.ench.slice() : [];
+    G.armorFix(it);
+    const ench = it.ench, n = G.ENCH_SLOTS[d.rarity] || 0;
+    while (ench.length < n) { const o = G.rollEnchant(d.rarity, null, it.main, ench.map((e) => G.ENCHANT_BY_ID[e.id].id)); if (!o) break; ench.push(o); }
     if (it.dur !== undefined && it.dur <= 0) { it.dur = 0; it.broken = true; }
     return it;
   };
   // worn = true for found loot: 0 - 90% of the durability is already gone
   IV.makeArmor = function (id, rnd, worn) {
-    const d = G.ARMOR_BY_ID[id], extra = { ench: G.rollEnchants(d.rarity, rnd, d.slot) };
+    const d = G.ARMOR_BY_ID[id], main = G.rollMain(d.slot, rnd), extra = { main, ench: G.rollEnchants(d.rarity, rnd, main) };
     if (worn) extra.dur = Math.max(1, Math.round(G.armorMaxDur(d) * (1 - 0.9 * (rnd || Math.random)())));
     return IV.make('armor', id, 1, extra);
   };
@@ -442,24 +444,23 @@
     return IV.put(P.bag, it);
   };
   // ---- automatic armour choice ----
-  // One score per piece, in defence points: defence + what its fixed effects and enchantments are worth - what its weight costs,
+  // One score per piece, in defence points: defence + what its main and enchantments are worth - what its weight costs,
   // all scaled down as the piece wears out (a piece about to break is never chosen over a sound one).
-  // SCORE_W: defence points per 1.0 of a stat (an enchantment of v% adds v/100; 属性熟練 and 最大HP are plain numbers; the flask's time is less, so its weight is below 0).
+  // SCORE_W: defence points per 1.0 of a stat (an enchantment of v% adds v/100; 属性熟練 is a plain number; 最大HP +1.0 = +100% of about 100).
   // One point of defence is about +1% effective HP (damage x 100 / (100 + defence)), the yardstick for the rest.
   IV.SCORE_W = {
     dmg: 100, armor: 120, healMul: 40, critChance: 50, critMul: 15, moveSpeed: 80, reloadSpeed: 40, luck: 50, skillDmg: 50, meleeDmg: 40,
-    explosionDmg: 40, cdr: 80, grappleCd: 30, coinMul: 40, defIgnore: 70, elMastery: 0.25, elRes_: 12, elDmg_: 30,
-    statusRes: 20, dotRes: 12, blastRes: 25, maxHp: 0.6, flaskTime: -30, sprintRamp: 60, jumpPower: 15, slideBoost: 8, airControl: 5, meleeCd: 30, recoil: -40,
+    explosionDmg: 40, cdr: 80, grappleCd: 30, coinMul: 40, defIgnore: 70, elMastery: 0.25, elDmg_: 30, maxHpPct: 60,
   };
   IV.SCORE_WT = 1.8; // per 1.0 of weight: it costs 2.2% move speed (applyArmor), at 80 points per 1.0 of speed
   IV.AUTO_GAIN = 1.1; // a piece must score this much of the worn one to replace it
-  const scoreW = (k) => IV.SCORE_W[k] ?? (k.startsWith('elRes_') ? IV.SCORE_W.elRes_ : k.startsWith('elDmg_') ? IV.SCORE_W.elDmg_ : 0);
+  const scoreW = (k) => IV.SCORE_W[k] ?? (k.startsWith('elDmg_') ? IV.SCORE_W.elDmg_ : 0);
   // full value down to 60% durability, then falling to a quarter at 0
   IV.durK = (it) => 0.25 + 0.75 * Math.min(1, IV.durFrac(it) / 0.6);
-  // the stat mods one piece brings (fixed effects + enchantments), the way applyArmor adds them
+  // the stat mods one piece brings (main + enchantments), the way applyArmor adds them
   IV.pieceMods = function (it) {
     const d = it && G.ARMOR_BY_ID[it.id], m = {}; if (!d || it.broken) return m;
-    for (const f of d.fixed) for (const k in f.mods) m[k] = (m[k] || 0) + f.mods[k];
+    const mm = G.mainMod(it); if (mm) m[mm[0]] = mm[1];
     for (const e of it.ench || []) { const E = G.ENCHANT_BY_ID[e.id]; if (!E) continue; const k = E.perEl ? E.stat + (e.el || 'fire') : E.stat; m[k] = (m[k] || 0) + (E.flat ? e.v : e.v / 100); }
     return m;
   };
@@ -478,8 +479,7 @@
   IV.unworn = function (P, slot) { const it = P.equip[slot]; P.equip[slot] = null; if (P.armLock) delete P.armLock[slot]; P.recalc(); return it; };
   IV.setLock = function (P, slot, on) { if (!P.armLock) P.armLock = {}; if (on && !(P.equip && P.equip[slot])) return; if (on) P.armLock[slot] = true; else delete P.armLock[slot]; if (P.bag) IV.changed(P.bag); };
   // the main two differences between two pieces, for the notice ("防御+3、会心率+2%")
-  const DIFF_NAME = { statusRes: '状態異常の短縮', dotRes: '炎上と毒の軽減', blastRes: '爆発の軽減', sprintRamp: 'スプリント加速', jumpPower: 'ジャンプ力', slideBoost: 'スライディング加速', airControl: '空中制御', meleeCd: '近接の間隔短縮', recoil: '反動', flaskTime: '薬瓶を飲む時間' };
-  const diffName = (k) => { const E = G.ENCHANTS.find((e) => e.stat === k); if (E && !E.perEl) return [E.name, !E.flat]; if (DIFF_NAME[k]) return [DIFF_NAME[k], true]; const N = G.STAT_NAMES && G.STAT_NAMES[k]; return N ? [N[1], N[2] !== 'n'] : [k, true]; };
+  const diffName = (k) => { const E = G.ARMOR_MAINS.find((e) => e.stat === k) || G.ENCHANTS.find((e) => e.stat === k); if (E && !E.perEl) return [E.name, !E.flat]; const N = G.STAT_NAMES && G.STAT_NAMES[k]; return N ? [N[1], N[2] !== 'n'] : [k, true]; };
   const signed = (v) => (v > 0 ? '+' : '') + v;
   IV.diffText = function (a, b) {
     const da = G.ARMOR_BY_ID[a.id], db = b ? G.ARMOR_BY_ID[b.id] : null, out = [];
@@ -586,7 +586,7 @@
     }
     return true;
   };
-  // equipped armour -> stat mods (defence, weight, fixed effects, enchantments)
+  // equipped armour -> stat mods (defence, weight, main, enchantments)
   IV.applyArmor = function (P, s) {
     if (!P.equip) return;
     let def = 0, wt = 0;
@@ -596,8 +596,7 @@
       wt += d.weight;
       if (it.broken) continue; // (a broken piece is still worn, so it still weighs; nothing else of it works)
       def += d.def;
-      for (const f of d.fixed) for (const m in f.mods) s[m] = (s[m] || 0) + f.mods[m];
-      for (const e of it.ench || []) { const E = G.ENCHANT_BY_ID[e.id]; if (!E) continue; const k = E.perEl ? E.stat + (e.el || 'fire') : E.stat; s[k] = (s[k] || 0) + (E.flat ? e.v : e.v / 100); }
+      const m = IV.pieceMods(it); for (const k in m) s[k] = (s[k] || 0) + m[k];
     }
     s.defense = (s.defense || 0) + def;
     s.weight = wt;
@@ -650,12 +649,12 @@
   IV.noPickList = () => Object.keys(npStore()).map((k) => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; }).filter(([t, id]) => IV.def({ type: t, id }));
 
   // ---------------- serialisation (mid-run save) ----------------
-  // (armour: b = broken, rr = how many times its enchantments were re-rolled at the forge)
+  // (armour: m = its main { id, el? }, b = broken, rr = how many times its main and enchantments were re-rolled at the forge)
   // (a = it came in by itself, haul.js: it may be moved out to the box for a better one)
-  IV.ser = (it) => ({ t: it.type, id: it.id, n: it.n, x: it.x, y: it.y, r: it.rot ? 1 : 0, e: it.ench, d: it.dur, g: it.gun, b: it.broken ? 1 : undefined, rr: it.rr || undefined, a: it.auto ? 1 : undefined });
+  IV.ser = (it) => ({ t: it.type, id: it.id, n: it.n, x: it.x, y: it.y, r: it.rot ? 1 : 0, e: it.ench, m: it.main, d: it.dur, g: it.gun, b: it.broken ? 1 : undefined, rr: it.rr || undefined, a: it.auto ? 1 : undefined });
   // (a weapon's forge levels from an old save, gun.lv / gun.forge, are left behind: there is no forging any more)
   const unforged = (g) => { const c = Object.assign({}, g); delete c.lv; delete c.forge; return c; };
-  IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}, o.a ? { auto: true } : {}));
+  IV.de = (o) => IV.make(o.t, o.id, o.n, Object.assign({ x: o.x, y: o.y, rot: !!o.r, ench: o.e, main: o.m }, (o.d !== undefined && o.d !== null ? { dur: o.d } : {}), o.g ? { gun: unforged(o.g) } : {}, o.b ? { broken: true } : {}, o.rr ? { rr: o.rr } : {}, o.a ? { auto: true } : {}));
   IV.snap = (P) => ({ bag: P.bag.items.map(IV.ser), spec: Object.fromEntries(Object.entries(P.spec || {}).map(([k, c]) => [k, c.items.map(IV.ser)])), equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? IV.ser(v) : null])), parts: Object.assign({}, P.parts || {}), over: (P.over || []).map(IV.ser), lock: Object.keys(P.armLock || {}).filter((k) => IV.locked(P, k)) });
   IV.load = function (P, d) {
     IV.setupPlayer(P);

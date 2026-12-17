@@ -101,7 +101,7 @@
     { const cz = w.interactables.find((i) => i.type === 'cauldron'); if (cz && cz.used) S.cauldron = cz.used; }
     if (GM.shop) {
       const sh = GM.shop, slots = sh.mini ? w.miniSlots : w.shopSlots;
-      S.shop = { lay: sh.mini ? 0 : G.LevelGen.SHOP_LAYOUT, mini: !!sh.mini, fount: sh.fountUsed ? 1 : 0, rerolls: sh.rerolls || 0, offers: sh.offers.map((o) => ({ kind: o.kind, id: objKey(o.kind, o.obj), price: o.price, sold: !!o.sold, free: !!o.free, ench: o.inst ? o.inst.ench : null, si: slots ? slots.indexOf(o.slot) : -1 })) };
+      S.shop = { lay: sh.mini ? 0 : G.LevelGen.SHOP_LAYOUT, mini: !!sh.mini, fount: sh.fountUsed ? 1 : 0, rerolls: sh.rerolls || 0, offers: sh.offers.map((o) => ({ kind: o.kind, id: objKey(o.kind, o.obj), price: o.price, sold: !!o.sold, free: !!o.free, ench: o.inst ? o.inst.ench : null, main: o.inst ? o.inst.main : null, si: slots ? slots.indexOf(o.slot) : -1 })) };
     }
     if (G.Rooms2) S.rooms = { offerN: G.Rooms2.offerN || 0, lots: G.Rooms2.lots && GM.stage === 'auction' ? G.Rooms2.lots.map((l) => ({ sold: l.sold, price: l.price, rival: l.rival })) : null };
     const A = G.Depth.cur;
@@ -247,7 +247,7 @@
       for (const o of S.offers) if (o.mesh) w.group.remove(o.mesh);
       w.lightSources = w.lightSources.filter((l) => !l.offer);
       S.rerolls = sh.rerolls || 0;
-      S.offers = sh.offers.map((o) => ({ kind: o.kind, obj: objByKind(o.kind, o.id), inst: o.kind === 'armor' && G.ARMOR_BY_ID[o.id] ? G.Inv.make('armor', o.id, 1, { ench: o.ench || [] }) : null, price: o.price, sold: o.sold, free: o.free, slot: w.shopSlots[o.si] })).filter((o) => o.obj && o.slot);
+      S.offers = sh.offers.map((o) => ({ kind: o.kind, obj: objByKind(o.kind, o.id), inst: o.kind === 'armor' && G.ARMOR_BY_ID[o.id] ? G.Inv.make('armor', o.id, 1, { ench: o.ench || [], main: o.main || null }) : null, price: o.price, sold: o.sold, free: o.free, slot: w.shopSlots[o.si] })).filter((o) => o.obj && o.slot);
       for (const o of S.offers) { GM.buildPedestal(o, w); if (o.sold) o.mesh.visible = false; }
       return;
     }

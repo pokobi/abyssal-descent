@@ -727,10 +727,10 @@
     valuable: { name: '💎 金品', short: '金品' },
   };
   const RAR_BY_TIER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
-  // what an item has, as the inventory's hover card shows it: extra effects in gold (◆), enchantments in purple (✦), one per line
-  const fxLine = (d, ench) => G.armorFixed(d).map((f) => `<span class="cd-line cd-fx${f.mythic ? ' cd-mfx' : ''}">◆ ${U.esc(G.armorFixedText(f))}</span>`).concat((ench || []).map((e) => `<span class="cd-line cd-en">✦ ${U.esc(G.enchantText(e))}</span>`)).join('');
-  const fxInline = (d, ench) => G.armorFixed(d).map((f) => `<span class="cd-fx${f.mythic ? ' cd-mfx' : ''}">◆${U.esc(G.armorFixedText(f))}</span>`).concat((ench || []).map((e) => `<span class="cd-en">✦${U.esc(G.enchantText(e))}</span>`)).join(' ');
-  const armorCard = (d, ench) => `<span class="cd-line cd-dim">${U.esc(G.ARMOR_SLOT_BY_ID[d.slot].name)}（${U.esc(G.ARMOR_MAT_BY_ID[d.mat].name)}）</span><span class="cd-line">🛡️ 防御力 <b class="cd-n">${d.def}</b></span><span class="cd-line">🔧 耐久 <b class="cd-good">100%</b></span>${fxLine(d, ench)}`;
+  // what a piece has, as the inventory's hover card shows it: its main large in gold (◆), enchantments in purple (✦), one per line
+  const fxLine = (it) => (it.main ? [`<span class="cd-line cd-main">◆ ${U.esc(G.mainText(it))}</span>`] : []).concat((it.ench || []).map((e) => `<span class="cd-line cd-en">✦ ${U.esc(G.enchantText(e))}</span>`)).join('');
+  const fxInline = (it) => (it.main ? [`<span class="cd-main">◆${U.esc(G.mainText(it))}</span>`] : []).concat((it.ench || []).map((e) => `<span class="cd-en">✦${U.esc(G.enchantText(e))}</span>`)).join(' ');
+  const armorCard = (d, it) => `<span class="cd-line cd-dim">${U.esc(G.ARMOR_SLOT_BY_ID[d.slot].name)}（${U.esc(G.ARMOR_MAT_BY_ID[d.mat].name)}）</span><span class="cd-line">🛡️ 防御力 <b class="cd-n">${d.def}</b></span><span class="cd-line">🔧 耐久 <b class="cd-good">100%</b></span>${fxLine(it)}`;
   const r1 = (v) => Math.round(v * 10) / 10;
   const gunCard = (d) => { const tr = G.traitInfo(d); return `<span class="cd-line cd-dim">🔫 ${U.esc(d.cat || '')}</span><span class="cd-line">ダメージ <b class="cd-n">${r1(d.dmg)}</b></span><span class="cd-line">連射 <b class="cd-n">${r1(d.rpm)}</b>　${G.heatGun(d) ? `過熱まで <b class="cd-n">${G.weapons.heatText().fill}</b>` : `装弾 <b class="cd-n">${r1(d.mag)}</b>`}</span>${tr ? `<span class="cd-line cd-fx">◆ ${U.esc(tr.name)}：${U.esc(tr.desc)}</span>` : ''}${d.desc ? `<span class="cd-line cd-dim">${U.esc(d.desc)}</span>` : ''}`; };
   AR.gunCard = (d) => gunCard(d); AR.meleeCard = (d) => meleeCard(d);
@@ -769,7 +769,7 @@
       const d = it && G.ARMOR_BY_ID[it.id];
       if (!d) continue;
       const S = G.ARMOR_SLOT_BY_ID[d.slot], M = G.ARMOR_MAT_BY_ID[d.mat], dur = Math.round(G.Inv.durFrac(it) * 100);
-      const fx = fxInline(d, it.ench);
+      const fx = fxInline(it);
       out.push({ uid: 'eq:' + sl.id, cat: 'armor', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: G.armorIcon(d), name: d.name, badge: '装備中',
         sub: `${S.name}（${M.name}）・防御力${d.def}・${it.broken ? '壊れている' : `耐久${dur}%`}`, subHTML: fx, d, it, eq: sl.id,
         consume: () => { if (P.equip[sl.id] === it) P.equip[sl.id] = null; } });
@@ -777,7 +777,7 @@
     for (const it of (P.bag ? P.bag.items : [])) {
       if (it.type === 'armor' && G.ARMOR_BY_ID[it.id]) {
         const d = G.ARMOR_BY_ID[it.id], S = G.ARMOR_SLOT_BY_ID[d.slot], M = G.ARMOR_MAT_BY_ID[d.mat], dur = Math.round(G.Inv.durFrac(it) * 100);
-        const fx = fxInline(d, it.ench);
+        const fx = fxInline(it);
         out.push({ uid: 'bag:' + it.uid, cat: 'armor', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: G.armorIcon(d), name: d.name, badge: '',
           sub: `${S.name}（${M.name}）・防御力${d.def}・${it.broken ? '壊れている' : `耐久${dur}%`}`, subHTML: fx, d, it, eq: null,
           consume: () => { G.Inv.remove(P.bag, it); } });
@@ -904,14 +904,14 @@
       for (const x of U.shuffle(pool.slice())) { if (cands.length >= 3) break; if (!cands.includes(x)) cands.push(x); }
       const built = cands.map((d) => {
         const inst = G.Inv.makeArmor(d.id);
-        if (targetTier >= 4 && (!inst.ench || inst.ench.length < 2)) inst.ench = G.rollEnchants(d.rarity === 'mythic' ? 'mythic' : 'legendary');
+        if (targetTier >= 4 && (!inst.ench || inst.ench.length < 2)) inst.ench = G.rollEnchants(d.rarity === 'mythic' ? 'mythic' : 'legendary', null, inst.main);
         return { d, inst };
       });
       const opts = built.map(({ d, inst }) => {
-        return { icon: G.armorIcon(d), label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: armorCard(d, inst.ench), onPick: () => {
+        return { icon: G.armorIcon(d), label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: armorCard(d, inst), onPick: () => {
           consumeBoth();
           if (P.equip && !P.equip[d.slot]) { P.equip[d.slot] = inst; P.recalc(); }
-          else { P.recalc(); G.Inv.give(P, 'armor', d.id, 1, { ench: inst.ench }); }
+          else { P.recalc(); G.Inv.give(P, 'armor', d.id, 1, { ench: inst.ench, main: inst.main }); }
           G.ui.refreshItems();
           alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${d.icon} ${d.name}`, 'good'); G.ui.itemCard(d, '[防具練成]');
         } };
@@ -993,13 +993,13 @@
     if (a.cat === 'valuable') {
       const arD = U.pick(G.ARMOR.filter((x) => G.RARITY[x.rarity].tier === targetTier)) || U.pick(G.ARMOR.filter((x) => G.RARITY[x.rarity].tier >= 2));
       const arInst = G.Inv.makeArmor(arD.id);
-      if (targetTier >= 4 && (!arInst.ench || arInst.ench.length < 2)) arInst.ench = G.rollEnchants(RAR_BY_TIER[targetTier]);
+      if (targetTier >= 4 && (!arInst.ench || arInst.ench.length < 2)) arInst.ench = G.rollEnchants(RAR_BY_TIER[targetTier], null, arInst.main);
       const attPool = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier && [...P.weapons, P.melee].some((pw) => G.attOk(x, pw)));
       const attAny = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier); // (none your weapons take at the rarity: any of the rarity, never one of another)
       const attD = U.pick(attPool.length ? attPool : attAny.length ? attAny : G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1)));
       const itD = U.pick(G.ITEMS.filter((x) => x.cat !== 'grenade' && !x.noLoot && G.RARITY[x.rarity].tier === targetTier)) || U.pick(G.ITEMS.filter((x) => x.cat !== 'grenade' && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1)));
       const opts = [
-        { icon: G.armorIcon(arD), label: `【防具】${arD.name}（${G.RARITY[arD.rarity].name}）`, sub: armorCard(arD, arInst.ench), onPick: () => { consumeBoth(); G.Inv.give(P, 'armor', arD.id, 1, { ench: arInst.ench }); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${arD.icon} ${arD.name}`, 'good'); G.ui.itemCard(arD, '[練成した]'); } },
+        { icon: G.armorIcon(arD), label: `【防具】${arD.name}（${G.RARITY[arD.rarity].name}）`, sub: armorCard(arD, arInst), onPick: () => { consumeBoth(); G.Inv.give(P, 'armor', arD.id, 1, { ench: arInst.ench, main: arInst.main }); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${arD.icon} ${arD.name}`, 'good'); G.ui.itemCard(arD, '[練成した]'); } },
         { icon: attD.icon, label: `【アタッチメント】${attD.name}（${G.RARITY[attD.rarity].name}）`, sub: attCard(attD), onPick: () => { consumeBoth(); G.Inv.give(P, 'att', attD.id, 1); G.ui.refreshWeapon(); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${attD.icon} ${attD.name}`, 'good'); G.ui.itemCard(attD, '[練成した]'); } },
         { icon: itD.icon, label: `【消耗品】${itD.name}（${G.RARITY[itD.rarity].name}）`, sub: itemCard(itD), onPick: () => { consumeBoth(); P.addItem(itD.id, 1); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${itD.icon} ${itD.name}`, 'good'); G.ui.itemCard(itD, '[練成した]'); } },
       ];

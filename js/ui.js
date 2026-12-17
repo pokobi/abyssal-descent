@@ -475,7 +475,6 @@
     let txt = '';
     if (P.cls === 'heavy' && CL.ironOn()) txt += (txt ? '　' : '') + '🛡️ 鉄壁';
     if (CL.has('heavy_2b') && CL.gritLeft() > 0) txt += (txt ? '　' : '') + `💢 不屈 ${Math.ceil(CL.gritLeft())}秒`;
-    if (CL.backWater()) txt += (txt ? '　' : '') + '🌊 背水';
     if (CL.rushLeft() > 0) txt += (txt ? '　' : '') + `🩸 血の昂り 移動+25% ${CL.rushLeft().toFixed(1)}秒`;
     if (UI._rushEl) sStyle(UI._rushEl, 'opacity', (CL.rushLeft() / 5 * 0.4).toFixed(2)); // (the red edge fades with the speed)
     if (CL.rxStacks() > 0) txt += (txt ? '　' : '') + `🔥 昂る理 ×${CL.rxStacks()}`;
@@ -511,6 +510,14 @@
       const f = CL.focus();
       sStyle(fb.firstChild, 'width', (f * 100).toFixed(1) + '%'); fb.classList.toggle('full', f >= 1); fb.classList.toggle('on', f > 0.01 && !P.meleeMode); fb.classList.toggle('ads', G.weapons.adsT > 0.5);
     } else if (fb) fb.classList.remove('on');
+    // 疾駆 (突撃兵): its gauge as a thin bar under the crosshair, gold and glowing when full, red-rimmed when empty (the slower fire)
+    let db = UI._dashEl;
+    if (P.cls === 'assault') {
+      if (!db || !db.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; db = UI._dashEl = document.createElement('div'); db.id = 'dash-bar'; db.innerHTML = '<b></b>'; hud.appendChild(db); }
+      const g = CL.dash();
+      sStyle(db.firstChild, 'width', (g * 100).toFixed(1) + '%'); sClass(db, 'full', g >= 1); sClass(db, 'empty', g <= 0); sClass(db, 'hi', CL.has('assault_2b') && g >= CL.DASH.at2b && g < 1);
+      sClass(db, 'on', !P.dead); sClass(db, 'ads', G.weapons.adsT > 0.5);
+    } else if (db) sClass(db, 'on', false);
   };
   const sStyle = (el, k, v) => { const c = el._s || (el._s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } };
   const sClass = (el, k, on) => { on = !!on; const c = el._c || (el._c = {}); if (c[k] !== on) { c[k] = on; el.classList.toggle(k, on); } };

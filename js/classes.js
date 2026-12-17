@@ -9,8 +9,8 @@
       mods: { buffChoices: 1 }, minus: 'なし', favName: 'なし', fav: null,
       look: 'オリーブ色の戦闘服とヘルメット', role: '何でもこなす' },
     { id: 'assault', name: '突撃兵', icon: '💨', col: '#ff6a50', gun: 's_wasp', melee: 'm_basic', skill: 'dash', ult: 'ult_breach', grapple: 15, hp: 100,
-      mods: { moveSpeed: 0.1 }, minus: '20m以上の敵への与ダメ-20%', favName: 'SMG・ショットガン、機動・連射・装填の加護',
-      fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '近距離で暴れる' },
+      mods: { moveSpeed: 0.1 }, minus: '疾駆のゲージが空の間は連射速度-10%', favName: 'SMG・ショットガン、機動・連射・装填の加護',
+      fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '動き続けて撃ち倒す' },
     { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'decoy', ult: 'ult_mark', grapple: 18, hp: 80,
       mods: {}, minus: '腰だめ撃ちの拡散+40%', favName: '狙撃銃・DMR、会心・ヘッドショットの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'sniper' || o.arch === 'dmr'), look: '青いフード付きマントとマスク、右目の照準鏡', role: '遠くから急所を撃つ' },
@@ -34,8 +34,8 @@
   const PAS = {
     soldier: { name: '目利き', icon: '🃏', short: '加護の選択肢が1枚多く、無料リロールも1回多い', rows: [['加護の選択肢', '+1枚'], ['加護の無料リロール', '+1回']],
       notes: [] },
-    assault: { name: '突貫', icon: '💨', short: '近い敵ほど大ダメージ', rows: [['近い敵への与ダメ（0mで最大・12mで0）', '+30%']],
-      notes: [] },
+    assault: { name: '疾駆', icon: '💨', short: '速く動き続けるほど撃つ手が速くなる', rows: [['連射速度（満タン時）', '+25%'], ['リロード速度（満タン時）', '+30%'], ['拡散（満タン時）', '-40%'], ['倒した時のゲージ', '+25%']],
+      notes: ['走るより速く動くとたまる。遅いほど速く減り、止まると約2秒で空になる。', 'スライディング・グラップル・ダッシュ・血の昂りの間はたまる。', '満タンになってから3秒は減らない。倒すたびに3秒に戻る。', '効果はゲージの量に比例する。'] },
     sniper: { name: '一点集中', icon: '🎯', short: 'ためるほど強い1発。ヘッドショットでゲージ回復', rows: [['ゲージに応じた与ダメ（満タン時）', '+40%'], ['撃った弾', '1体貫通'], ['ヘッドショットで回復するゲージ', '50%'], ['ヘッドショットで倒した時', '全回復']],
       notes: ['ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', '腰だめ撃ちには乗らない。'] },
     blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど攻撃も移動も速くなる', rows: [['近接を当てるとたまる層の上限', '10層']],
@@ -54,8 +54,8 @@
   const PERKS = {
     soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', '歴戦', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +1.25%・レア +2.5%・エピック +5%・レジェンダリー +10%・ミシック +20%）')],
       [PK('soldier_2a', '迫撃', '🧨', '敵を倒すと近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了')]],
-    assault: [[PK('assault_1a', '肉薄', '👊', '突貫の与ダメが+40%・効く距離が15mになる'), PK('assault_1b', '血の昂り', '🩸', '敵を倒すとHP5回復。5秒間移動速度+25%')],
-      [PK('assault_2a', '猛進', '🐗', 'スライディングでぶつかった敵に重撃のダメージを与えて1秒間スタンさせる。スライディングの距離+30%'), PK('assault_2b', '背水', '🌊', 'HPが半分未満の間、与ダメ+30%・連射速度+20%')]],
+    assault: [[PK('assault_1a', '全速', '👟', '疾駆の効果が1.5倍'), PK('assault_1b', '血の昂り', '🩸', '敵を倒すとHP5回復。5秒間移動速度+25%')],
+      [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし'), PK('assault_2b', '畳みかけ', '🤜', '倒すと疾駆のゲージが満タンになる。ゲージが80%以上の間、与ダメ+35%')]],
     sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大+40%）'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで弾薬を1発補充。倒すとさらに1発補充')],
       [PK('sniper_2a', '急所穿ち', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり線上の敵をすべて貫く。貫通でダメージが落ちない')]],
     blade: [[PK('blade_1a', '連撃', '🌀', '連斬の層1つにつき近接の与ダメ+3%'), PK('blade_1b', '踏み込み', '🍃', '近接攻撃の届く距離+30%')],
@@ -69,8 +69,6 @@
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
-  // HP bar guides (hpguide.js): 背水 works below half health - a notch there, lit while it works
-  CL.PERK.assault_2b.hpGuide = () => [{ kind: 'mark', at: 0.5, side: 'below' }];
   CL.TIER = ['一の巻', '二の巻'];
   CL.BY = Object.fromEntries(CL.LIST.map((c) => [c.id, c]));
   CL.DEFAULT = 'soldier';
@@ -125,23 +123,61 @@
   // the running state (stacks, gauges, timers), kept on the player and cleared with the kit
   const S = () => { const P = G.player; return P._cs || (P._cs = { blade: 0, bladeT: 0, focus: 0, ironT: 0 }); };
   CL.state = S;
-  // 突撃兵: close range (smooth, 0 m best, 12 m nothing; 肉薄: 15 m, +40%), far away a little less; 背水: below half health. 術士 昂る理: its stacks.
-  // 狙撃手 鷹の目: a gun's hit farther off, stronger
+  // ---- 疾駆 (突撃兵): a gauge (0-1, a bar under the crosshair) that only your speed moves. Faster than DASH.cut x your run (the run as your
+  // stats and the gun in hand make it; 血の昂り's haste left out) it fills, slower it drains, the slower the faster (stopped: empty in
+  // 2 s, walking 4.5 s, running 15 s). A slide, the grapple's pull, the dash and 血の昂り (on the move) fill it while they last. A kill adds
+  // DASH.kill; once full it holds for DASH.hold s, started again by every kill and every moment it is still filling. What it gives grows
+  // with it (全速: x1.5): fire rate, reload, less spread; empty, the guns fire slower (the class's weakness). 畳みかけ: a kill fills it,
+  // and from DASH.at2b up every blow is stronger. The rate is per second, in hundredths of the gauge (CL.dashRate, the numbers' own check)
+  const DASH = (CL.DASH = { cut: 1.15, drain: 50, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, k1a: 1.5, dmg2b: 0.35, at2b: 0.8, slideCd: 4, dashT: 0.6 });
+  CL.dashRate = function (r, boost) {
+    const v = r < DASH.cut ? -DASH.drain * (1 - r / DASH.cut) : DASH.fill * Math.min(1, (r - DASH.cut) / DASH.ramp);
+    return (boost ? Math.max(v, DASH.fill) : v) / 100;
+  };
+  // the run the gauge is measured against: the sprint's own speed (G.MOVE_BASE, player.js), with your 移動速度 and the gun's weight
+  CL.runRef = (P) => G.MOVE_BASE.sprint * (1 + (P.stats.moveSpeed || 0)) * P.moveMul();
+  CL.dash = () => (is('assault') ? S().dash || 0 : 0);
+  CL.dashFull = () => is('assault') && CL.dash() >= 1;
+  const dashK = () => Math.round(CL.dash() * 50) / 50 * (CL.has('assault_1a') ? DASH.k1a : 1); // (in steps of 2%: the gun's numbers are not worked out again every frame)
+  CL.reloadAdd = () => (is('assault') ? dashK() * DASH.rld : 0);
+  const dashFill = function (g) {
+    const s = S(), g0 = s.dash || 0;
+    s.dash = Math.min(1, g); if (s.dash >= 1) s.dashHold = now() + DASH.hold;
+    if (g0 < 1 && s.dash >= 1) { s.dashPop = 1; if (G.sfx && G.sfx.whoosh) G.sfx.whoosh(0.2, 0.5, true); } // (the moment it is full: a light rush of air, a jolt in the hands)
+  };
+  function dashTick(dt) {
+    const P = G.player, s = S();
+    if (P.dead) return;
+    if (s.dashPop) s.dashPop = Math.max(0, s.dashPop - dt * 3);
+    const r = (P.speedH || 0) / Math.max(1, CL.runRef(P)), gs = P.grapple && P.grapple.state;
+    const v = CL.dashRate(r, P.sliding || gs === 'attached' || (s.dashT || 0) > now() || (CL.rushLeft() > 0 && r > 0.3));
+    const g0 = s.dash || 0;
+    if (v > 0) dashFill(g0 + v * dt);
+    else if (v < 0 && !(g0 >= 1 && (s.dashHold || 0) > now())) s.dash = Math.max(0, g0 + v * dt);
+  }
+  CL.onDash = function () { if (is('assault')) S().dashT = now() + DASH.dashT; };
+  // 滑り込み: a slide begun reloads the gun in hand at once (once every DASH.slideCd s; a full magazine uses none of it). 滑りながら装填 (a boon)
+  // finishes a reload under way: it is left to it when this one is not ready (player.js startSlide calls this one first)
+  CL.onSlide = function () {
+    const P = G.player, w = P.weapon, s = S(), W = G.weapons;
+    if (!CL.has('assault_2a') || P.dead || P.meleeMode || !w || w.def.melee || (s.slideLdT || 0) > now()) return;
+    const st = W.stats(w);
+    if (st.noReload || (W.isHeat && W.isHeat(w)) || w.mag >= st.mag) return;
+    w.mag = st.mag; w.reloading = false; w.reloadT = 0;
+    s.slideLdT = now() + DASH.slideCd; s.slideLd = 1;
+    if (G.sfx.mech) G.sfx.mech('magIn', 0, 0.45);
+  };
+  // 突撃兵 畳みかけ: high on the gauge, every blow stronger. 術士 昂る理: its stacks. 狙撃手 鷹の目: a gun's hit farther off, stronger
   CL.dmgAdd = function (P, dist, src) {
     let a = 0;
     if (is('sniper') && CL.has('sniper_1a') && src === 'bullet') a += 0.4 * Math.min(1, dist / 30); // 鷹の目 (0 m nothing, 30 m and beyond +40%)
-    if (is('assault')) {
-      if (dist >= 20) a -= 0.2;
-      else { const far = CL.has('assault_1a'); a += Math.max(0, 1 - dist / (far ? 15 : 12)) * (far ? 0.4 : 0.3); }
-      if (CL.has('assault_2b') && P.hp < P.stats.maxHp * 0.5) a += 0.3;
-    }
+    if (CL.has('assault_2b') && CL.dash() >= DASH.at2b) a += DASH.dmg2b;
     if (is('mage')) a += CL.rxStacks() * 0.04;
     if (is('blade') && src === 'melee' && CL.has('blade_1a')) a += CL.blade() * 0.03; // 連撃: +3% a stack
     if (CL.qsLeft() > 0) a += QS.dmg; // 早替え (兵士): every blow, the melee weapon's too
     return a;
   };
-  CL.backWater = () => CL.has('assault_2b') && G.player.hp < G.player.stats.maxHp * 0.5;
-  CL.fireAdd = () => (CL.backWater() ? 0.2 : 0) + (CL.qsLeft() > 0 ? QS.rof : 0); // 背水 (突撃兵), 早替え (兵士: the guns' only - weapons.js W.stats)
+  CL.fireAdd = () => (is('assault') ? (CL.dash() <= 0 ? DASH.empty : dashK() * DASH.rof) : 0) + (CL.qsLeft() > 0 ? QS.rof : 0); // 疾駆 (突撃兵), 早替え (兵士: the guns' only - weapons.js W.stats)
   // 剣士: its stacks (+2% each); 突撃兵 血の昂り: a burst of speed after a kill
   CL.moveAdd = function () {
     let a = 0;
@@ -161,7 +197,7 @@
   // 狙撃手: the focus gauge (filled while aiming down the sights): a shot is stronger by as much as the gauge holds (full +40%, half +20%) and
   // every shot goes through one foe. Only a full shot is 急所穿ち's sure crit and 一閃's beam (through all, 0.8 m across)
   CL.focus = () => (is('sniper') ? S().focus : 0);
-  CL.spreadMul = (ads) => (is('sniper') ? 1 + 0.4 * (1 - ads) : 1);
+  CL.spreadMul = (ads) => (is('sniper') ? 1 + 0.4 * (1 - ads) : is('assault') ? (CL.has('assault_2a') && G.player.sliding ? 0 : Math.max(0, 1 - dashK() * DASH.spr)) : 1); // (突撃兵: 疾駆, 滑り込み)
   CL.shot = function (s) {
     if (!is('sniper')) return s;
     const st = S(), g = G.weapons.adsT > 0.6 ? Math.min(1, st.focus) : 0, full = g >= 1; // (the gauge rides on an aimed shot only)
@@ -345,6 +381,7 @@
   CL.onKill = function (e, info) {
     const P = G.player; if (!P || !e || (info && (info.enemy || info.remote !== undefined))) return;
     if (CL.has('soldier_2a') && !(info && info.src === 'clear')) mortarCall(e);
+    if (is('assault') && !P.dead && !(info && info.src === 'clear')) { const g = CL.has('assault_2b') ? 1 : CL.dash() + DASH.kill; dashFill(g); } // 疾駆, 畳みかけ
     if (CL.has('assault_1b') && !P.dead) {
       const hp0 = P.hp; G.combat.heal(5, true); const healed = Math.round(P.hp - hp0);
       S().rushT = now() + 5;
@@ -387,24 +424,6 @@
     }
     return true;
   };
-  // ---- 猛進 (突撃兵): a slide into a foe is a body blow (the heavy blow's damage, a 1 s stagger; the same foe once every 3 s)
-  function tackle() {
-    const P = G.player; if (!CL.has('assault_2a') || !P.sliding || P.dead) return;
-    const d = P.vel.clone().setY(0), sp = d.length(); if (sp < 4) return;
-    d.normalize();
-    for (const e of G.enemies.inRadius(P.pos, 3)) {
-      if (!e.alive || e.dying || e.ally || (e._tackleT || -9) > now()) continue;
-      const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, dist = Math.hypot(dx, dz);
-      if (dist > (e.radius || 0.5) + 0.8 || dx * d.x + dz * d.z < -0.2) continue;
-      if (e.pos.y > P.pos.y + 1.6 || e.pos.y + (e.height || 1.8) < P.pos.y - 0.3) continue;
-      e._tackleT = now() + 3;
-      const ms = G.weapons.meleeStats(P.melee), c = e.centerPos();
-      G.combat.damageEnemy(e, ms.dmg * ms.heavy[0], { src: 'melee', heavy: true, pos: c, dir: d.clone(), knock: 9, tackle: true });
-      G.combat.stun(e, 1);
-      G.fx.sparks(c, null, 14, 0xffc080, 7); G.fx.dust(e.pos.clone(), new THREE.Vector3(0, 1, 0), 0x8a7a60, 6); G.fx.ring(e.pos.clone().setY(e.pos.y + 0.1), 1.4, 0xff8a50, 0.25);
-      G.sfx.meleeHit(true, 'blunt', true); P.addShake(0.4);
-    }
-  }
   // ---- 飛燕 (剣士): the heavy blow sends a crescent of its edge flying 12 m on (through foes, 60% of the blow); it breaks on a wall
   const slashes = [];
   CL.onHeavy = function (o, f, dmg) {
@@ -445,7 +464,7 @@
   CL.tick = function (dt) {
     const P = G.player; if (!P) return;
     slashTick(dt);
-    tackle();
+    if (is('assault')) dashTick(dt);
     if (shells.length) mortarTick(dt);
     qsTick();
     if (CL.has('heavy_2a')) {

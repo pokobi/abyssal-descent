@@ -24,7 +24,8 @@
     // (a change of your stats marks W.dirty; it used to be picked up only by W.update, i.e. not while the game is paused / in a menu)
     if (W.dirty) { W.ver++; W.dirty = false; }
     const dyn = (G.player.dynFireRate || 0) + (G.Classes ? G.Classes.fireAdd() : 0); // 連射狂: changes shot by shot without a recalc
-    if (w._sc && w._sc.ver === w.ver && w._sc.gv === W.ver && w._sc.dyn === dyn) return w._sc.s;
+    const rld = G.Classes && G.Classes.reloadAdd ? G.Classes.reloadAdd() : 0; // (疾駆 of the 突撃兵: the same, for the reload)
+    if (w._sc && w._sc.ver === w.ver && w._sc.gv === W.ver && w._sc.dyn === dyn && w._sc.rld === rld) return w._sc.s;
     const d = w.def, st = G.player.stats, pl = G.player;
     const s = Object.assign({}, d);
     s.shieldMul = d.shieldMul || 1; s.critChance = 0; s.pierce = d.pierce || 0; s.ricochet = 0; s.explo = 0; s.moveSpread = 0; s.crouchRecoil = 0; s.melee = 0; s.ammoSave = 0; s.eliteDmg = 0;
@@ -50,7 +51,7 @@
     // player stats
     s.rpm *= Math.max(0.2, 1 + st.fireRate + dyn);
     s.mag = Math.max(1, Math.round(s.mag * Math.max(0.2, 1 + st.magSize)));
-    s.reload = s.reload / Math.max(0.3, 1 + st.reloadSpeed);
+    s.reload = s.reload / Math.max(0.3, 1 + st.reloadSpeed + rld);
     s.spread *= Math.max(0.15, 1 + st.spread); s.adsSpread *= Math.max(0.15, 1 + st.spread);
     s.recoil *= Math.max(0.1, 1 + st.recoil);
     s.adsTime = s.adsTime / Math.max(0.3, 1 + st.adsSpeed);
@@ -67,7 +68,7 @@
     // 疾風の銃床: the gun is carried as lightly as the plain knife (GALE_MOVE, m_basic's moveMul), whatever its weight - a faster gun keeps its own
     if (s.galeFire) s.moveMul = Math.max(s.moveMul || 1, W.GALE_MOVE);
     // (no forge levels: a gun is as strong as its rarity makes it, data_weapons.js / nums.js)
-    w._sc = { ver: w.ver, gv: W.ver, dyn, s };
+    w._sc = { ver: w.ver, gv: W.ver, dyn, rld, s };
     return s;
   };
   W.dps = function (s) { return s.dmg * (s.pellets || 1) * s.rpm / 60; };
@@ -1561,8 +1562,9 @@
     if (!P.grounded && !s.galeFire) sp *= 1.6;
     if (P.crouching && P.grounded) sp *= 0.75;
     if (P.has('h_still') && P.speedH < 0.5) sp *= 0.7;
-    if (G.Classes) sp *= G.Classes.spreadMul(ads); // (狙撃手: from the hip it scatters)
-    sp += P.weapon.bloom * (1 - ads * 0.5);
+    const cm = G.Classes ? G.Classes.spreadMul(ads) : 1; // (狙撃手: from the hip it scatters; 突撃兵: less with 疾駆, none in a slide with 滑り込み - the bloom too)
+    sp *= cm;
+    sp += P.weapon.bloom * (1 - ads * 0.5) * Math.min(1, cm);
     return sp;
   };
   W.shoot = function (w, s) {
@@ -2036,6 +2038,14 @@
     // grapple: gun tilts aside
     const gpl = W._gp = U.damp(W._gp || 0, P.grapple.state === 'attached' || P.grapple.state === 'firing' ? 1 : 0, 10, dt);
     p.x += 0.03 * gpl; rz -= 0.25 * gpl;
+    // 疾駆 (突撃兵): leaning into it as the gauge fills (the gun pushed on and a little down), a jolt in the hands the moment it is full;
+    // 滑り込み: the gun tipped and snapped back as the slide reloads it (classes.js)
+    if (G.Classes && G.Classes.dashFull) {
+      const CLs = G.Classes, ln = (W._dl = U.damp(W._dl || 0, CLs.dash() * (1 - spr * 0.5), 5, dt)) * (1 - ads * 0.8), pop = (CLs.state().dashPop || 0) * (1 - ads * 0.6);
+      p.z -= 0.025 * ln + 0.02 * Math.sin(pop * Math.PI); p.y -= 0.008 * ln; rx -= 0.04 * ln - 0.05 * Math.sin(pop * Math.PI);
+      const sl2 = CLs.state().slideLd || 0;
+      if (sl2 > 0) { CLs.state().slideLd = Math.max(0, sl2 - dt * 2.8); const k = Math.sin(sl2 * Math.PI); p.y -= 0.05 * k; rx += 0.3 * k; rz += 0.45 * k; }
+    }
     g.position.copy(p);
     g.rotation.set(rx, ry, rz);
     if (G.MythicStage) G.MythicStage.vmPose(g, model, dt); // (a mythic's draw and inspect motions: mythic_stage.js)

@@ -1047,6 +1047,7 @@
       G.sfx.whoosh(0.25, 0.4);
       this.slideLoop = G.sfx.loop('slide');
       this.fovKick = 4;
+      if (G.Classes && G.Classes.onSlide) G.Classes.onSlide(); // (滑り込み of the 突撃兵, before 滑りながら装填: classes.js)
       G.buffs.emit('onSlide', {});
     }
     endSlide() {

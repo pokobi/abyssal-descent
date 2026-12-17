@@ -402,6 +402,7 @@
         if (m.x_fire) for (let i = 0; i < 3; i++) { const pt = from.clone().lerp(to, (i + 0.5) / 3); const fl = G.world.floorBelow(pt.x, pt.y + 0.5, pt.z); if (fl > -50) pt.y = fl; C.zone(pt, 2, 3, 'fire', sc(25)); }
         if (m.x_after) C.explode(from.clone().add(V(0, 1, 0)), 4, sc(80), { src: 'skill', elem: 'shock', color: 0xcfe0ff });
         G.buffs.emit('onDash', {});
+        if (G.Classes && G.Classes.onDash) G.Classes.onDash(); // (疾駆 of the 突撃兵 fills while it lasts)
         break;
       }
       case 'blink': {

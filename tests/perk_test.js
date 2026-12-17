@@ -80,7 +80,7 @@ window.T = {
     check(fell && !(await p.eval("!!document.querySelector('.pk-card')")), `...and 秘伝の書 falls where the guardian fell: one in normal (${await p.eval(tomes)}) ${await p.eval("JSON.stringify({ st: G.game.state, n: G.Tome.list.length, rp: !!G.game.rewardPending, due: G.Classes.perkDue(), t: G.game.time })")}`);
     const k1 = await pickTome();
     const s1 = await J(p, "const t = document.querySelector('.pk-title'); return { t: t && t.textContent, n: document.querySelectorAll('.pk-card').length, txt: document.querySelector('.pk-wrap').textContent, tome: document.querySelector('.pk-wrap').classList.contains('tome'), st: G.game.state };");
-    check(k1.ok && k1.up && /一の巻/.test(s1.t) && s1.n === 2 && s1.tome && /肉薄/.test(s1.txt) && /血の昂り/.test(s1.txt) && /猛進/.test(s1.txt) && s1.st === 'buff', `picked up: 秘伝 一の巻 on the open scroll with the two cards, the next scroll below (${s1.t}, ${s1.n} cards, ${k1.ms} ms)`);
+    check(k1.ok && k1.up && /一の巻/.test(s1.t) && s1.n === 2 && s1.tome && /全速/.test(s1.txt) && /血の昂り/.test(s1.txt) && /滑り込み/.test(s1.txt) && s1.st === 'buff', `picked up: 秘伝 一の巻 on the open scroll with the two cards, the next scroll below (${s1.t}, ${s1.n} cards, ${k1.ms} ms)`);
     await p.eval("G.ui._buffKeys('Digit2'); 1"); await sleep(700);
     const r1 = await J(p, "return { perks: G.player.perks, pk: !!document.querySelector('.pk-card'), st: G.game.state, left: G.Tome.list.length, boon: !!document.querySelector('.bs-cards') };");
     check(r1.perks.join() === 'assault_1b' && !r1.pk && !r1.boon && r1.st !== 'buff' && r1.left === 0, `key 2 takes the second card (${r1.perks}); the scroll is used up, back to the game (${r1.st})`);
@@ -88,9 +88,9 @@ window.T = {
     await waitFor('.bs-cards .card', 4000); await p.eval('G.ui._buffApi && G.ui._buffApi.pick(0); 1'); await sleep(600); await back(p);
     await pickTome();
     const s2 = await J(p, "return { t: document.querySelector('.pk-title').textContent, txt: document.querySelector('.pk-wrap').textContent };");
-    check(/二の巻/.test(s2.t) && /猛進/.test(s2.txt) && /背水/.test(s2.txt) && /会得した秘伝.*血の昂り/.test(s2.txt), '2nd guardian: 二の巻, with what was taken before');
+    check(/二の巻/.test(s2.t) && /滑り込み/.test(s2.txt) && /畳みかけ/.test(s2.txt) && /会得した秘伝.*血の昂り/.test(s2.txt), '2nd guardian: 二の巻, with what was taken before');
     await p.eval("document.querySelectorAll('.pk-card')[0].click(); 1"); await sleep(700); await back(p);
-    check(await p.eval("G.player.perks.join() === 'assault_1b,assault_2a' && G.Classes.perkDue() === 0"), 'a click takes a card: 血の昂り and 猛進 now');
+    check(await p.eval("G.player.perks.join() === 'assault_1b,assault_2a' && G.Classes.perkDue() === 0"), 'a click takes a card: 血の昂り and 滑り込み now');
     await guardian(21);
     await sleep(3500);
     check(await p.eval("!document.querySelector('.pk-card') && G.Classes.perkDue() === 0 && G.Tome.list.length === 0"), 'the last guardian (the run ends): no 秘伝, no scroll');
@@ -199,23 +199,22 @@ window.T = {
     check(qs.draw[0] === true && qs.draw[1] >= 1 && qs.mid.join() === '0,false' && qs.no.join() === '0,0,false,1', `兵士 早替え: its own draw, the last gun thrown aside (${qs.draw}; done 0.2 s on: ${qs.mid}); nothing of it without the perk (${qs.no})`);
 
     // ---------------- 突撃兵
-    const as = await J(p, `const C = G.Classes; let P = T.as('assault'); const a = [C.dmgAdd(P, 5), C.dmgAdd(P, 13)]; P = T.as('assault', ['assault_1a']); const b = [C.dmgAdd(P, 5), C.dmgAdd(P, 13), C.dmgAdd(P, 25)];
-      P = T.as('assault', ['assault_2b']); const hi = [C.dmgAdd(P, 30), C.fireAdd()]; P.hp = P.stats.maxHp * 0.4; const lo = [C.dmgAdd(P, 30), C.fireAdd()];
+    const as = await J(p, `const C = G.Classes; let P = T.as('assault'); C.state().dash = 1; const a = [C.fireAdd(), C.reloadAdd(), C.spreadMul(0)]; P = T.as('assault', ['assault_1a']); C.state().dash = 1; const b = [C.fireAdd(), C.reloadAdd(), C.spreadMul(0)];
+      P = T.as('assault', ['assault_2b']); const st = C.state(); st.dash = 0.78; const hi = [C.dmgAdd(P, 30)]; st.dash = 0.8; hi.push(C.dmgAdd(P, 30)); st.dash = 0.1; const ek = T.mk(5); ek.hp = 1; G.combat.damageEnemy(ek, 50, { src: 'bullet' }); const lo = [st.dash, C.dmgAdd(P, 30)]; T.clean();
       P = T.as('assault', ['assault_1b']); P.hp = 20; const m0 = C.moveAdd(); const e = T.mk(5); e.hp = 1; let beams = 0; const fb = G.fx.beam; G.fx.beam = function () { beams++; return fb.apply(this, arguments); }; try { G.combat.damageEnemy(e, 50, { src: 'bullet' }); } finally { G.fx.beam = fb; } const hp1 = P.hp, m1 = C.moveAdd();
       G.ui.clsHud(); const pop = document.querySelector('#hp-wrap .rush-pop'), ind = document.getElementById('cls-ind'); const fx = { pop: pop ? pop.textContent : '', flare: document.getElementById('hp-wrap').classList.contains('rush-heal'), veil: [!!document.querySelector('#rush-green.kick'), +((document.getElementById('rush-veil') || {}).style || {}).opacity || 0], lines: Math.round(C.rushLines() * 100) / 100, fov: P.fovKick, beams, chip: ind ? ind.textContent : '' };
       T.step(5.2); const m2 = C.moveAdd(); G.ui.clsHud(); fx.after = [Math.round(C.rushLines() * 100) / 100, ind ? ind.textContent : '', +document.getElementById('rush-veil').style.opacity]; T.clean();
       P = T.as('assault'); const sl0 = P.stats.slideBoost; P = T.as('assault', ['assault_2a']); const sl1 = P.stats.slideBoost;
       const r = (x) => Math.round(x * 1000) / 1000;
       return { a: a.map(r), b: b.map(r), hi: hi.map(r), lo: lo.map(r), heal: hp1 - 20, m: [m0, m1, m2].map(r), sl: r(sl1 - sl0), fx };`);
-    check(as.a.join() === '0.175,0' && as.b.join() === '0.267,0.053,-0.2', `突撃兵 肉薄: +40% reaching 15 m (5 m: ${as.b[0]}, 13 m: ${as.b[1]}; without: ${as.a}); still -20% far away`);
+    check(as.a.join() === '0.25,0.3,0.6' && as.b.join() === '0.375,0.45,0.4', `突撃兵 全速: 疾駆 full x1.5 (fire rate, reload, spread: ${as.b}; without: ${as.a})`);
     check(as.heal === 5 && as.m.join() === '0,0.25,0', `突撃兵 血の昂り: a kill heals 5 (${as.heal}) and +25% speed for 5 s (${as.m})`);
     check(/\+5\b/.test(as.fx.pop) && as.fx.flare && as.fx.veil[0] && as.fx.veil[1] >= 0.39 && as.fx.after[2] === 0 && as.fx.beams >= 1 && as.fx.fov >= 6 && as.fx.lines > 0.4 && /血の昂り/.test(as.fx.chip) && /移動\+25%/.test(as.fx.chip) && as.fx.after[0] === 0 && !/血の昂り/.test(as.fx.after[1]), `突撃兵 血の昂り shows: the life drawn in from the foe, "${as.fx.pop}" from the HP bar, the bar's flare, the view washed green, the red edge (${as.fx.veil[1]} -> ${as.fx.after[2]}), the view widened, speed lines, "${as.fx.chip}"; all gone 5 s on`);
-    check(as.hi.join() === '-0.2,0' && as.lo.join() === '0.1,0.2' && as.sl === 0.3, `突撃兵 背水: below half health +30% damage, +20% fire rate (${as.hi} -> ${as.lo}); 猛進: slides +30% further (${as.sl})`);
-    const tk = await J(p, `const C = G.Classes; const P = T.as('assault', ['assault_2a']); const e = T.mk(0.9); const hp0 = e.hp;
-      const f = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); P.sliding = true; P.vel.set(f.x * 12, 0, f.z * 12); C.tick(0.016);
-      const d1 = hp0 - e.hp, stun = (e.st && e.st.stun) || 0; C.tick(0.016); const d2 = hp0 - e.hp; P.sliding = false; P.vel.set(0, 0, 0);
-      const ms = G.weapons.meleeStats(P.melee); T.clean(); return { d1: Math.round(d1), d2: Math.round(d2), stun: Math.round(stun * 10) / 10, heavy: Math.round(ms.dmg * ms.heavy[0]) };`);
-    check(tk.d1 >= tk.heavy && tk.d2 === tk.d1 && tk.stun >= 0.9, `突撃兵 猛進: a slide into a foe hits like the heavy blow (${tk.d1} >= ${tk.heavy}), staggers it (${tk.stun} s), once (${tk.d2})`);
+    check(as.hi.join() === '0,0.35' && as.lo.join() === '1,0.35' && as.sl === 0.3, `突撃兵 畳みかけ: from 80% on the gauge +35% damage (${as.hi}), a kill fills it (${as.lo}); 滑り込み: slides +30% further (${as.sl})`);
+    const tk = await J(p, `const C = G.Classes; const P = T.as('assault', ['assault_2a']); const w = P.weapon, full = G.weapons.stats(w).mag;
+      w.mag = 1; C.onSlide(); const m1 = w.mag; w.mag = 1; C.onSlide(); const m2 = w.mag; T.step(4.1); C.onSlide(); const m3 = w.mag;
+      P.sliding = true; const sp = C.spreadMul(0); P.sliding = false; const sp2 = C.spreadMul(0); T.clean(); return { m: [m1 === full, m2, m3 === full], sp, sp2 };`);
+    check(tk.m.join() === 'true,1,true' && tk.sp === 0 && tk.sp2 === 1, `突撃兵 滑り込み: a slide begun reloads the gun (${tk.m}), once in 4 s; no spread in the slide (${tk.sp}, after: ${tk.sp2})`);
 
     // ---------------- 狙撃手
     const sn = await J(p, `const C = G.Classes, W = G.weapons; let P = T.as('sniper'); const st = () => C.state(); const w = P.weapons[0]; const s = W.stats(w);

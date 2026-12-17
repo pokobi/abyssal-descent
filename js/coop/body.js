@@ -114,12 +114,14 @@
     let col = 0, k = 0;
     for (const [bit, c] of PSC) if (rp.ps & bit) { col = c; k = 0.4; }
     if (rp.tb) { col = col || 0xffd27a; k = Math.max(k, 0.35); }
+    if (rp.sf) { col = col || 0xff7a50; k = Math.max(k, 0.25); } // 疾駆 full (突撃兵): a faint red-orange glow, and on the move a wisp at the heels (below)
     B.glow.material.opacity += ((rp.dead ? 0 : k) - B.glow.material.opacity) * Math.min(1, dt * 6);
     if (col) B.glow.material.color.setHex(col);
     const p = rp.pos, R = Math.random;
     if ((rp.ps & 1) && R() < dt * 14) G.fx.flameLick(p.x + U.rand(-0.3, 0.3), p.y + U.rand(0.2, 1.6), p.z + U.rand(-0.3, 0.3), 0.8);
     if ((rp.ps & 2) && R() < dt * 6) G.fx.norm.spawn(p.x, p.y + 1.2, p.z, U.rand(-0.3, 0.3), -0.5, U.rand(-0.3, 0.3), 0.8, 0.12, 0.3, 0.4, 0.8, 0.1, 0.7, 0, 0);
     if ((rp.ps & 4) && R() < dt * 8) G.fx.sparks(V(p.x, p.y + 1.1, p.z), null, 2, 0xfff0a0, 3);
+    if (rp.sf && !rp.dead && Math.hypot(rp.vel.x, rp.vel.z) > 3 && R() < dt * 10) G.fx.norm.spawn(p.x + U.rand(-0.2, 0.2), p.y + U.rand(0.1, 0.5), p.z + U.rand(-0.2, 0.2), -rp.vel.x * 0.15, 0.3, -rp.vel.z * 0.15, 0.35, 0.15, 0.04, 1, 0.55, 0.35, 0.4, 0, 1);
     const inv = !!(rp.ps & 16);
     // (only what was shown when it began blinks, and only that is shown again: a hood, the clothes under armour, the face under a helm stay hidden)
     if (inv && !B.inv) { B.invL = []; B.root.traverse((o) => { if (o.isMesh && o.visible) B.invL.push(o); }); }

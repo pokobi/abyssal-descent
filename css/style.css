@@ -2227,15 +2227,12 @@ html.m .pb-parts { gap: 4px; } html.m .pb-mh { display: none; } html.m .pb-p { m
 #dash-bar { position: absolute; left: calc(50% - 32px); top: calc(50% + 30px); width: 64px; height: 4px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.35); border-radius: 3px; overflow: hidden; display: none; transition: border-color 0.2s, box-shadow 0.2s; }
 #dash-bar.on { display: block; }
 #dash-bar b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff6a50, #ffa070); }
-#dash-bar.hi b { background: linear-gradient(90deg, #ff8a50, #ffd090); }
 #dash-bar.full { border-color: #ffe27a; box-shadow: 0 0 8px #ffe27a; animation: dashFull 0.8s ease-in-out infinite alternate; }
 #dash-bar.full b { background: linear-gradient(90deg, #ffd060, #fff2b0); }
 #dash-bar.empty { border-color: rgba(255,90,64,0.7); opacity: 0.7; }
 #dash-bar.ads { top: calc(50% + 25vh); left: calc(50% - 40px); width: 80px; height: 5px; opacity: 0.85; }
 #dash-bar.up b { filter: brightness(1.35); }
 #dash-bar.held:not(.full) { border-color: #ffd0a0; }
-#dash-bar u { display: none; position: absolute; left: 80%; top: 0; width: 1px; height: 100%; background: rgba(255,255,255,0.75); }
-#dash-bar.p2b u { display: block; }
 #dash-bar.kick { animation: dashKick 0.42s ease-out; }
 #dash-bar.full.kick { animation: dashKick 0.42s ease-out, dashFull 0.8s ease-in-out 0.42s infinite alternate; }
 @keyframes dashKick { 0% { transform: scale(1, 1); filter: brightness(2.4); } 25% { transform: scale(1.35, 2.2); filter: brightness(2); } 100% { transform: scale(1, 1); filter: brightness(1); } }

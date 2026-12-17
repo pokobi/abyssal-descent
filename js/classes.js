@@ -55,7 +55,7 @@
     soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', '歴戦', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +1.25%・レア +2.5%・エピック +5%・レジェンダリー +10%・ミシック +20%）')],
       [PK('soldier_2a', '迫撃砲', '🧨', '敵を倒すと近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了')]],
     assault: [[PK('assault_1a', '全速', '👟', '全力疾走の効果が1.5倍'), PK('assault_1b', '血の昂り', '🩸', '敵を倒すとHP5回復。5秒間移動速度+25%')],
-      [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし'), PK('assault_2b', '畳みかけ', '🤜', '倒すと全力疾走のゲージが満タンになる。ゲージが80%以上の間、与ダメ+35%')]],
+      [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし'), PK('assault_2b', '畳みかけ', '🤜', '倒すと全力疾走のゲージが満タンになる。満タンの間、与ダメ+35%')]],
     sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大+40%）'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで弾薬を1発補充。倒すとさらに1発補充')],
       [PK('sniper_2a', '急所撃ち', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり線上の敵をすべて貫く。貫通でダメージが落ちない')]],
     blade: [[PK('blade_1a', '乱れ斬り', '🌀', '連斬の層1つにつき近接の与ダメ+3%'), PK('blade_1b', '間合い', '🍃', '近接攻撃の届く距離+30%')],
@@ -129,8 +129,8 @@
   // start, less as it slows, never a drain. The dash fills it for DASH.dashT s, the charge of 突破 by DASH.ult while it lasts; the grapple and 血の昂り only by the speed they give. A kill adds
   // DASH.kill; it does not drain for DASH.hold s after a kill, nor after it is full (every kill and every moment it is still filling starts them again). What it gives grows
   // with it (全速: x1.5): fire rate, reload, less spread; empty, the guns fire slower (the class's weakness). 畳みかけ: a kill fills it,
-  // and from DASH.at2b up every blow is stronger. The rate is per second, in hundredths of the gauge (CL.dashRate, the numbers' own check)
-  const DASH = (CL.DASH = { cut: 1.15, drain: 50, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, k1a: 1.5, dmg2b: 0.35, at2b: 0.8, slideCd: 4, dashT: 0.6, ult: 25, sl0: 0.7, sl1: 1.1, again: 0.9 }); // (again: fallen below this since it was last full, its filling up is told anew)
+  // and while it is full every blow is stronger. The rate is per second, in hundredths of the gauge (CL.dashRate, the numbers' own check)
+  const DASH = (CL.DASH = { cut: 1.15, drain: 50, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, k1a: 1.5, dmg2b: 0.35, slideCd: 4, dashT: 0.6, ult: 25, sl0: 0.7, sl1: 1.1, again: 0.9 }); // (again: fallen below this since it was last full, its filling up is told anew)
   CL.dashRate = function (r, slide) {
     const v = r < DASH.cut ? -DASH.drain * (1 - r / DASH.cut) : DASH.fill * Math.min(1, (r - DASH.cut) / DASH.ramp);
     return (slide ? Math.max(v, DASH.fill * Math.max(0, Math.min(1, (r - DASH.sl0) / (DASH.sl1 - DASH.sl0)))) : v) / 100;
@@ -185,11 +185,11 @@
     s.slideLdT = now() + DASH.slideCd; s.slideLd = 1;
     if (G.sfx.mech) G.sfx.mech('magIn', 0, 0.45);
   };
-  // 突撃兵 畳みかけ: high on the gauge, every blow stronger. 術士 臨界: its stacks. 狙撃手 鷹の目: a gun's hit farther off, stronger
+  // 突撃兵 畳みかけ: the gauge full, every blow stronger. 術士 臨界: its stacks. 狙撃手 鷹の目: a gun's hit farther off, stronger
   CL.dmgAdd = function (P, dist, src) {
     let a = 0;
     if (is('sniper') && CL.has('sniper_1a') && src === 'bullet') a += 0.4 * Math.min(1, dist / 30); // 鷹の目 (0 m nothing, 30 m and beyond +40%)
-    if (CL.has('assault_2b') && CL.dash() >= DASH.at2b) a += DASH.dmg2b;
+    if (CL.has('assault_2b') && CL.dashFull()) a += DASH.dmg2b;
     if (is('mage')) a += CL.rxStacks() * 0.04;
     if (is('blade') && src === 'melee' && CL.has('blade_1a')) a += CL.blade() * 0.03; // 乱れ斬り: +3% a stack
     if (CL.qsLeft() > 0) a += QS.dmg; // 早替え (兵士): every blow, the melee weapon's too

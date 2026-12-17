@@ -524,12 +524,11 @@
     // 全力疾走 (突撃兵): its gauge as a thin bar under the crosshair, gold and glowing when full, red-rimmed when empty (the slower fire)
     let db = UI._dashEl;
     if (P.cls === 'assault') {
-      if (!db || !db.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; db = UI._dashEl = document.createElement('div'); db.id = 'dash-bar'; db.innerHTML = '<b></b><u></u>'; hud.appendChild(db); }
+      if (!db || !db.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; db = UI._dashEl = document.createElement('div'); db.id = 'dash-bar'; db.innerHTML = '<b></b>'; hud.appendChild(db); }
       const g = CL.dash(), ds = CL.state();
-      sStyle(db.firstChild, 'width', (g * 100).toFixed(1) + '%'); sClass(db, 'full', g >= 1); sClass(db, 'empty', g <= 0); sClass(db, 'hi', CL.has('assault_2b') && g >= CL.DASH.at2b && g < 1);
+      sStyle(db.firstChild, 'width', (g * 100).toFixed(1) + '%'); sClass(db, 'full', g >= 1); sClass(db, 'empty', g <= 0);
       sClass(db, 'on', !P.dead); sClass(db, 'ads', G.weapons.adsT > 0.5); sClass(db, 'up', !!ds.dashUp && g < 1); sClass(db, 'held', g > 0 && (ds.dashHold || 0) > G.game.time); // (held: a kill keeps it from draining)
-      sClass(db, 'p2b', CL.has('assault_2b')); // (u: the mark where 畳みかけ begins)
-      if (UI._dashVeil) sClass(UI._dashVeil, 'on', !!ds.dashHot && !P.dead);
+      if (UI._dashVeil) sClass(UI._dashVeil, 'on', g >= 1 && !P.dead);
     } else if (db) { sClass(db, 'on', false); if (UI._dashVeil) sClass(UI._dashVeil, 'on', false); }
   };
   const sStyle = (el, k, v) => { const c = el._s || (el._s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } };

@@ -579,6 +579,8 @@
       return o.t < t2 + o.tc + 0.35;
     },
   };
+  // (fieldbody_c.js: the lantern, the ball and the cage made to match the bodies)
+  FA.BUILD = BUILD; FA.TICK = TICK;
   const vu0 = G.vfx.update;
   G.vfx.update = function (dt) {
     const r = vu0.apply(this, arguments);

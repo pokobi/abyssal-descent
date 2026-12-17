@@ -1917,7 +1917,7 @@
     for (const e of G.enemies.inRadius(o, reach + 1.5)) {
       const to = e.centerPos().sub(o); const dist = to.length(); to.divideScalar(dist);
       if (to.dot(f) < 0.88 - (1 - dist / reach) * 0.15) continue;
-      G.combat.damageEnemy(e, s.dmg, { src: 'bullet', weapon: w, elem: 'fire', elemChance: 0.5, el: G.Elem.wEl(w), noMarker: Math.random() < 0.7, shieldMul: s.shieldMul * 1.2 });
+      G.combat.damageEnemy(e, s.dmg, { src: 'bullet', weapon: w, elem: 'fire', elemChance: 1, el: G.Elem.wEl(w), noMarker: Math.random() < 0.7, shieldMul: s.shieldMul * 1.2 });
     }
     for (const d of G.world.destructibles) if (d.alive && d.pos.distanceTo(o) < reach) { const to = d.pos.clone().sub(o).normalize(); if (to.dot(f) > 0.85) G.combat.damageDestructible(d, s.dmg, d.pos); }
     if (G.Strata.doors.length) for (const dr of G.Strata.doorsNear(o, reach, f, 0.85)) G.Strata.hitDoor(dr, s.dmg, 'bullet');

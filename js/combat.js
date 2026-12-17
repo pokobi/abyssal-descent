@@ -443,14 +443,15 @@
     if ((src === 'bullet' || src === 'melee') && !info.noMarker) G.ui.hitMarker(e.hp <= 0 ? 'kill' : info.head ? 'head' : shieldDealt > 0 && dmg <= 0 ? 'shield' : '');
     // ---- statuses ----
     if (src !== 'dot') {
-      if (src !== 'react' && (info.fire || info.elem === 'fire' || info.elem === 'burn' || hel === 'fire')) C.fireLog(e, baseHit); // (the fire dealt: burning's strength)
-      const hit0 = C._hit; C._hit = baseHit;
+      // (a fire's own ticks always set alight: counted here; any other blow is counted where it puts burning on, C.status)
+      if (info.fire) C.fireLog(e, baseHit);
+      const hit0 = C._hit, fl0 = C._hitLog; C._hit = baseHit; C._hitLog = !!info.fire || src === 'react';
       try {
         // (a blow whose element was just spent in a reaction does not put that element's status back on: the reaction stops it)
         const spent = er && er.rx && er.el && G.Elem.STATUS_EL[info.elem] === er.el;
         if (info.elem && !spent && Math.random() < (info.elemChance ?? 1)) C.status(e, info.elem, info.stacks || 1);
         if (st.elemChance > 0 && !info.proc && Math.random() < st.elemChance) { const k = info.elem || U.pick(['burn', 'frost', 'poison', 'shock']); if (!(er && er.rx && er.el && G.Elem.STATUS_EL[k] === er.el)) C.status(e, k, 1); }
-      } finally { C._hit = hit0; }
+      } finally { C._hit = hit0; C._hitLog = fl0; }
       { const wd = info.weapon && info.weapon.def; if (wd && wd.trait === 'wildfire' && e.st.burn > 0) { e.st.burnWR = Math.max(e.st.burnWR || 0, wd.tp.r); e.st.burnWN = Math.max(e.st.burnWN || 0, wd.tp.n); } } // 野火: a fire this gun lit spreads further
       if (info.knock && !e.boss) e.knockback(info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(), info.knock);
       if (info.slam && !e.boss && e.hp > 0) C.slamWatch(e, info.slam, info);
@@ -530,15 +531,15 @@
     return 0;
   };
   const dotPow = (kind, floor) => Math.max(floor, (C._hit || C.refHit() * 0.6) * DOT_K[kind]);
-  // Burning (2026-12-17). Its strength: a quarter of the fire dealt to the foe in the last second (C.fireLog; a status put on by
-  // something other than a blow: of what your weapon in hand would hit for), kept at its highest while it burns. Its level has no cap:
+  // Burning (2026-12-17). Its strength: a quarter of what the blows that set the foe alight dealt in the last second (C.fireLog; a
+  // status put on by something other than a blow: of what your weapon in hand would hit for), kept at its highest while it burns. Its level has no cap:
   // 1 more every 0.5 s while fire keeps landing (however many hits), 1 less every 0.5 s once none has for 1 s; it ends 4 s after the last.
   // Each second it deals strength x (1 + 0.6 x sqrt(level - 1)): x1.0 at 1, x2.2 at 5, x2.8 at 10, x3.6 at 20.
   // A foe burning at 10 or more sets one foe within 3 m that is not burning alight each second, at half its level (C.burnSpread).
   const BURN_T = 4, BURN_STEP = 0.5, BURN_SPREAD_LV = 10;
   C.burnK = (lv) => 1 + 0.6 * Math.sqrt(Math.max(0, (lv || 1) - 1));
   C.burnSet = function (s) { s.burnDps = (s.burnPow || 0) * (s.burnK || 1) * C.burnK(s.burnLv); };
-  // the fire dealt to a foe: four quarter-second buckets on it (no list grows, nothing is made per hit)
+  // the blows that set a foe alight: four quarter-second buckets on it (no list grows, nothing is made per hit)
   C.fireLog = function (e, d) {
     const s = e.st, i = Math.floor(G.game.time * 4), b = s.fw || (s.fw = [0, 0, 0, 0]);
     if (s.fwI !== i) { for (let k = Math.max((s.fwI ?? i - 4) + 1, i - 3); k <= i; k++) b[k & 3] = 0; s.fwI = i; }
@@ -575,6 +576,7 @@
       case 'fire': case 'burn': {
         // (C._burnFrom: a fire spreading from another foe brings that one's strength: C.burnSpread)
         const now = G.game.time, on = s.burn > 0, from = C._burnFrom;
+        if (!from && C._hit && !C._hitLog) { C._hitLog = true; C.fireLog(e, C._hit); }
         const pow = from ? from.burnPow || 0 : Math.max(C.scale(7), Math.max(C._hit || C.refHit() * 0.6, C.fireSum(s)) * DOT_K.burn);
         s.burnPow = Math.max(on ? s.burnPow || 0 : 0, pow);
         s.burnK = from ? from.burnK || 1 : (1 + st.burnDmg) * dotMul;

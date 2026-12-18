@@ -139,6 +139,44 @@ const OLD = `(function (R, n) {
         return out; })()`);
       console.log('      ' + moves.join('  '));
       check(!moves.some((m) => /STUCK/.test(m)), `d. every attack of it ends (${one.mode}, ${one.n})`);
+      // d2. (鉱滓の王) shot at in every state of its fight: a visible body always takes a round (8 rays: 4 sides, near and far, at its middle as drawn)
+      if (id === 'fb_foundry') {
+        await p.eval(`(() => { window.__shots = (tag) => { const b = G.bosses.active, P = G.player, W = G.weapons, w = P.weapon, s = Object.assign({}, W.stats(w), { ricochet: 0, ricoN: 0 }), V3 = THREE.Vector3;
+          const keep = P.pos.clone(), r = { tag, dmg: 0, hit: 0, wall: 0, rays: 0, st: b.state + (b.act ? '/' + b.act.k : '') + (b.cooled ? '/cooled' : ''), ph: b.phase, sink: +b.sink.toFixed(2), flat: +b.flat.toFixed(2), un: !!b.body.untargetable, what: {} };
+          for (const deg of [0, 90, 180, 270]) for (const dist of [7, 22]) {
+            const a = b.yaw + deg * Math.PI / 180, o = new V3(b.pos.x + Math.sin(a) * dist, 1.6, b.pos.z + Math.cos(a) * dist), dir = new V3(b.pos.x, 2.6 * (1 - 0.84 * b.flat), b.pos.z).sub(o).normalize();
+            P.pos.set(o.x, 0.05, o.z); b.updateHits(); r.rays++;
+            const wh = G.world.raycast(o, dir, 300); if (wh && wh.t < dist - 4) { r.wall++; continue; }
+            const hs = G.enemies.raycastAll(o, dir, wh ? wh.t : 300); if (hs.length) { r.hit++; const n = hs[0].e.name || '?'; r.what[n] = (r.what[n] || 0) + 1; }
+            const h0 = b.hp; W.traceShot(w, s, o, dir, null, 1); r.dmg += h0 - b.hp;
+          }
+          P.pos.copy(keep); r.dmg = Math.round(r.dmg); return r; }; return 1; })()`);
+        const shot = async (tag, code) => { const r = await J(p, `(() => { const GM = G.game, P = G.player, b = G.bosses.active, BS = G.bosses;
+          const hold = () => { P.hp = P.stats.maxHp; P.invulnT = 0; P.pos.x = b.pos.x + 9; P.pos.z = b.pos.z + 4; P.pos.y = Math.max(P.pos.y, 0.05); };
+          const steps = (t) => { for (let k = 0; k < t / 0.05; k++) { hold(); GM.step(0.05, 1); } };
+          const runAct = () => { let t = 0; while (b.act && t < 14) { hold(); GM.step(0.05, 1); t += 0.05; } };
+          ${code}; return __shots(${JSON.stringify(tag)}); })()`); console.log('      ' + JSON.stringify(r)); return r; };
+        const b_moves = (await J(p, 'G.bosses.active.attackList()')).map((nm, i) => [i, nm]);
+        const seen = [];
+        await p.eval("(() => { const b = G.bosses.active; b.hp = b.maxHp; b.cd = 99; return 1; })()");
+        seen.push(await shot('P1 idle', 'steps(0.5)'));
+        seen.push(await shot('cooled', 'b.setCooled(); steps(0.6)'));
+        seen.push(await shot('cracks broken: stagger', 'for (const c of b.cracks) if (c.open) { c.p.hp = c.p.hp - b.maxHp * 0.05; } steps(0.5)'));
+        seen.push(await shot('after stagger', 'steps(5.5); b.cd = 99'));
+        for (const [i, nm] of b_moves) seen.push(await shot('P1 after ' + nm, `b.forceAttack(${i}); runAct(); steps(0.6); b.cd = 99`));
+        seen.push(await shot('cooled, then its reheat (sink)', 'b.setCooled(); b.coolT = 0.01; steps(0.2); runAct(); steps(0.6); b.cd = 99'));
+        seen.push(await shot('P2', 'b.hp = b.maxHp * 0.6; steps(3.5); b.cd = 99'));
+        seen.push(await shot('P3', 'b.hp = b.maxHp * 0.28; steps(3.5); b.cd = 99'));
+        for (const [i, nm] of b_moves) seen.push(await shot('P3 after ' + nm, `b.forceAttack(${i}); runAct(); steps(0.6); b.cd = 99`));
+        seen.push(await shot('P3 cooled', 'b.setCooled(); steps(0.6)'));
+        seen.push(await shot('P3 stagger', 'for (const c of b.cracks) if (c.open) { c.p.hp = c.p.hp - b.maxHp * 0.05; } steps(0.5)'));
+        seen.push(await shot('P3 after stagger, pours', 'steps(5.5); b.pourT = 0; steps(4); b.cd = 99'));
+        // its own fight, left to it (the pours, its own picks, cooling and reheating), shot at now and then
+        for (let k = 0; k < 6; k++) seen.push(await shot('P3 fight ' + (k + 1) * 10 + ' s', 'b.hp = Math.max(b.hp, b.maxHp * 0.1); b.cd = Math.min(b.cd, 1); steps(10)'));
+        const bad = seen.filter((r) => (r.un && !/\/sink/.test(r.st)) || (r.sink < 0.3 && r.rays - r.wall > 0 && (r.dmg <= 0 || r.hit < r.rays - r.wall - 1)));
+        check(!bad.length, 'd2. 鉱滓の王: every state, a visible body takes every round ' + bad.map((r) => r.tag).join(' | '));
+        await p.eval("(() => { const b = G.bosses.active; b.hp = b.maxHp; return 1; })()");
+      }
       // e. felled: the area is cleared
       await p.eval("(() => { for (const b of G.bosses.all()) { for (const q of b.parts) q.hp = 0; b.hp = 0; b.kill(); } return 1; })()");
       await p.until('G.game.areaCleared', 20000).catch(() => {});

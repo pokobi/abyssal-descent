@@ -863,7 +863,8 @@
         const P = Pl();
         if (!a.init) { a.init = true; a.down = BS.slow(0.8); a.run = a.reheat ? 0.9 : 1.2; a.warn = BS.slow(1.0); G.sfx.monster(this.pos, 'slosh', 0.5, 1.2); this.body.untargetable = false; }
         if (a.t < a.down) { this.sinkT = seg(a.t, 0, a.down); return false; }
-        this.sinkT = 1; this.slickK = 1; this.body.untargetable = true;
+        // (under the floor until it wells up again: no more once it is up, or its body would stay out of reach for good)
+        if (!a.up) { this.sinkT = 1; this.slickK = 1; this.body.untargetable = true; }
         if (a.t < a.down + a.run) {
           const dx = P.pos.x - this.pos.x, dz = P.pos.z - this.pos.z, l = Math.hypot(dx, dz);
           if (l > 0.5) { const st = Math.min(l, 9.5 * dt); this.pos.x += dx / l * st; this.pos.z += dz / l * st; }
@@ -1029,7 +1030,7 @@
         this.slickJ.scale.setScalar(1 + Math.sin(t * 6) * 0.06);
         this.tickPours(dt || 0);
         this.jawT = this.act && this.act.k === 'spit' ? this.jawT : 0;
-        if (!this.act) { this.flatT = Math.max(0, (this.flatT || 0) - (dt || 0) * 2); if (this.state === 'fight') this.sinkT = 0; this.heave = this.state === 'phase' ? this.heave : 0; this.squat = 0; this.bodyTilt = 0; this.slickK = 0; }
+        if (!this.act) { this.flatT = Math.max(0, (this.flatT || 0) - (dt || 0) * 2); if (this.state === 'fight') { this.sinkT = 0; this.body.untargetable = false; } this.heave = this.state === 'phase' ? this.heave : 0; this.squat = 0; this.bodyTilt = 0; this.slickK = 0; }
       }
 
       // ---------------------------------------------------------------- what is only seen (every screen, from the nodes)
@@ -1184,6 +1185,17 @@
     const MOVES = ['slam', 'swipe', 'spit', 'river', 'wave', 'throw', 'sink', 'geyser'];
     MoltenMass.prototype.attackList = function () { return MOVES.slice(); };
     MoltenMass.prototype.forceAttack = function (i) { const k = MOVES[i]; if (!k || this.dead) return false; if (this.act) this.cancelAct(); if (this.state !== 'fight') this.state = 'fight'; this.act = { k, t: 0 }; return true; };
+    // where a shot hits follows the body as the shader draws it: flattened into a sheet (lower, wider), sunk into the floor (H above)
+    MoltenMass.prototype.updateHits = function () {
+      const s0 = this.sn && this.sn[0].position, f = s0 ? U.clamp(s0.y, 0, 1) : 0, s = s0 ? U.clamp(s0.z, 0, 1) : 0;
+      for (const h of this.body ? this.body.hitW : []) {
+        if (h.n !== this.bodyJ) continue;
+        if (!h.o0) { h.o0 = h.o.clone(); h.r0 = h.r; }
+        const k = (1 + f * (0.8 - 0.4 * U.clamp(h.o0.y / H, 0, 1))) * (1 + 0.4 * s);
+        h.o.set(h.o0.x * k, h.o0.y * (1 - 0.84 * f) - s * (H + 0.8), h.o0.z * k); h.r = h.r0 * (1 - 0.45 * f);
+      }
+      return BS.Boss.prototype.updateHits.call(this);
+    };
     MoltenMass.prototype.recover = function (t) { this.act = null; this.cd = Math.max(this.cd || 0, t); this.graceT = t; };
 
     // ---------------------------------------------------------------- in the game

@@ -255,7 +255,9 @@
     const noFixed = !!(keep && !keep.ids); // (a save from before the fields' own guardians: the draw it was made with)
     // (extra's last area draws like any other; what it draws is met in its deep form on the last field: bossabyss.js)
     const used = new Set(), draw = (m) => {
-      const fx = noFixed ? null : R.fixedBoss(R.field(m));
+      const L = noFixed || !R.lastX(m) ? null : R.lastSet(m);
+      if (L) { for (const id of L) used.add(id); return L; }
+      const fx = noFixed || R.lastX(m) ? null : R.fixedBoss(R.field(m));
       if (fx) { const out = []; for (let i = R.bossCount(m); i > 0; i--) out.push(fx); used.add(fx); return out; } // (its field's own guardian: every one of a group the same, R.FIELD_BOSS)
       const k = R.bossCount(m), multiOk = (id) => !G.bosses.multiOk || G.bosses.multiOk(id);
       let pool = R.bossPool(R.segBase(m)).filter((id) => G.BOSS_BY_ID[id] && G.bosses.has(id)); // (the segment's guardians, whichever of the pool's fields it drew)
@@ -295,5 +297,16 @@
   R.fixedHome = (id) => { for (const f in R.FIELD_BOSS) if (R.FIELD_BOSS[f] === id) return R.baseOf(f); return null; };
   // a run resumed in a guardian's hall meets the guardians it was saved with ({ seed, n, ids }; ids null: a save from before them - game.js)
   R.keepBoss = null;
+  // ---- extra's last area: each of its guardians drawn on its own, at equal odds, from every field's own guardian (whatever field the
+  // segment drew, whether met before or not; two the same: each its own colours and number). Fought on the last field (bossabyss.js).
+  // With none registered, the pool's draw as ever.
+  R.lastX = (m) => !!R.cur && R.cur.id === 'extra' && R.isLast(m) && R.isBoss(m);
+  R.lastSet = function (m) {
+    const can = G.BossAbyss && G.BossAbyss.can ? G.BossAbyss.can : () => true;
+    const all = [...new Set(Object.keys(R.FIELD_BOSS).map(R.fixedBoss).filter(Boolean))].filter(can).sort(); if (!all.length) return null;
+    const rng = new G.RNG(((G.game.seed || 1) ^ G.U.hashStr('bosslast' + m)) >>> 0), out = [];
+    for (let i = R.bossCount(m); i > 0; i--) out.push(all[Math.min(all.length - 1, Math.floor(rng.next() * all.length))]);
+    return out;
+  };
   R.resumeBoss = (d) => { R.keepBoss = d && d.kind === 'boss' ? { seed: d.seed || 0, n: d.area, ids: Array.isArray(d.bossIds) ? d.bossIds.slice() : null } : null; };
 })();

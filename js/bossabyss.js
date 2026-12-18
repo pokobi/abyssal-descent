@@ -18,8 +18,8 @@
   const A = (G.BossAbyss = {});
   // ---- the trial ----
   A.PROTO = ['minotaur', 'cerberus', 'lich']; // a man-shaped brawler, a beast on four legs with three heads, a caster that floats
-  A.SIZE = { minotaur: 2, cerberus: 2, lich: 2 }; // how much bigger each one is (twice: the owner's word, 2026-12-11)
-  A.SIZE0 = 2; // (any other guardian)
+  A.SIZE = {}; // how much bigger each one is: none, its own size (the owner's word, 2026-12-18; it was twice from 2026-12-11)
+  A.SIZE0 = 1; // (any other guardian)
   // ---- its strength: everything the trial changes is here (the growth with depth is the last area's own, as for every guardian) ----
   A.HP_K = 2.6; // health x this
   A.DMG_K = 1; // blows x this
@@ -476,8 +476,8 @@ void main() {
   // one for each guardian that can be drawn for extra's last area (its field's pool, those that take the deep form)
   A.codexIds = function () {
     const R = G.Run, ex = R && R.DIFFS && R.DIFFS.extra; if (!ex || !R.bossPool) return [];
-    const k = ex.segs.length - 1, base = ex.segs[k][0], fx = R.drawPool && R.fixedBoss ? R.drawPool(base, ex, k).map(R.fixedBoss).filter(Boolean) : [];
-    return [...new Set(R.bossPool(base).concat(fx))].filter(A.can);
+    const k = ex.segs.length - 1, base = ex.segs[k][0], fx = R.fixedBoss ? Object.keys(R.FIELD_BOSS || {}).map(R.fixedBoss).filter(Boolean).filter(A.can) : [];
+    return fx.length ? [...new Set(fx)] : R.bossPool(base).filter(A.can); // (R.lastSet: every field's own guardian, else the pool)
   };
   let entries = null;
   A.entries = function () {
@@ -485,7 +485,7 @@ void main() {
     entries = A.codexIds().map((id) => {
       const d = G.BOSS_BY_ID[id], k = A.SIZE[id] || A.SIZE0;
       return { id: A.CODEX_ID(id), abyss: id, name: A.nameOf(id), title: A.titleOf(id), icon: d.icon, rarity: 'legendary',
-        desc: `深淵に呑まれて姿を変えた${d.name}。`, mech: [`大きさ+${Math.round((k - 1) * 100)}%・HP+${Math.round((A.HP_K - 1) * 100)}%。`, '戦いが進むと足場の床が崩れ落ちる。'] };
+        desc: `深淵に呑まれて姿を変えた${d.name}。`, mech: [(k > 1 ? `大きさ+${Math.round((k - 1) * 100)}%・` : '') + `HP+${Math.round((A.HP_K - 1) * 100)}%。`, '戦いが進むと足場の床が崩れ落ちる。'] };
     });
     return entries;
   };

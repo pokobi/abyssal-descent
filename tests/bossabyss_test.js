@@ -186,7 +186,7 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
         check(B.final && B.abyss === id, `${id}: the field is the last field`);
         check(/^深淵の/.test(B.name), `${id}: named ${B.name}`);
         check(B.hp === Math.round(B.hp0 * B.hpK), `${id}: health ${B.hp} = its own ${B.hp0} x ${B.hpK}`);
-        check(Math.abs(B.sc / B.sc0 - B.k) < 0.01, `${id}: drawn ${(B.sc / B.sc0).toFixed(2)}x (its size ${B.k})`);
+        check(B.k === 1 && Math.abs(B.sc / B.sc0 - 1) < 0.01, `${id}: drawn ${(B.sc / B.sc0).toFixed(2)}x, its own size (${B.k})`);
         check(B.hr.length && B.hr.every((r, i) => Math.abs(r / B.hr0[i] - B.k) < 0.01), `${id}: its hit spheres ${B.k}x (${B.hr.map((r) => r.toFixed(2))} / ${B.hr0.map((r) => r.toFixed(2))})`);
         check(Math.abs(B.rad / B.rad0 - B.k) < 0.01, `${id}: its radius ${B.k}x`);
         check(B.col0 > 0 && B.col < B.col0 * 0.8, `${id}: its surface darker, still readable (how light, all told: ${B.col.toFixed(2)} / ${B.col0.toFixed(2)})`);
@@ -245,7 +245,7 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
         await p.eval('T.glowWait()');
         const Bs = JSON.parse(await p.eval('JSON.stringify(G.bosses.all().map((b) => T.body(b)))'));
         for (const B of Bs) console.log('      ', JSON.stringify({ id: B.id, name: B.name, k: B.k, rr: +B.rr.toFixed(2), hp: B.hp, hp0: B.hp0, mhp0: B.mhp0, x: +B.x.toFixed(1), z: +B.z.toFixed(1), glow: B.glow, onTile: B.onTile, hitOut: B.hitOut }));
-        check(Bs.every((B) => B.final && /^深淵の/.test(B.name) && Math.abs(B.sc / B.sc0 - B.k) < 0.01 && B.k === 2), `extra ${lv}: all deep, twice their size on the last field (${Bs.map((B) => B.name)})`);
+        check(Bs.every((B) => B.final && /^深淵の/.test(B.name) && Math.abs(B.sc / B.sc0 - B.k) < 0.01 && B.k === 1), `extra ${lv}: all deep, their own size on the last field (${Bs.map((B) => B.name)})`);
         check(Bs.every((B) => B.hp === Math.round(B.hp0 * B.hpK) && Math.abs(B.hp0 * want / B.mhp0 - 1) < 0.05), `extra ${lv}: each its share (1/${want}) x ${Bs[0].hpK} (${Bs.map((B) => B.hp + '=' + B.hp0 + 'x' + B.hpK + ', own ' + B.mhp0)})`);
         check(Bs.every((B) => B.glow > 0 && B.onTile && B.hitOut === 0), `extra ${lv}: each lit, on whole tiles, its hit spheres on it`);
         let apart = 99; for (let i = 0; i < Bs.length; i++) for (let j = i + 1; j < Bs.length; j++) apart = Math.min(apart, Math.hypot(Bs[i].x - Bs[j].x, Bs[i].z - Bs[j].z) / (Bs[i].rr + Bs[j].rr));
@@ -288,7 +288,7 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
           const dr = A.dress, dressed = []; A.dress = function (m, id) { dressed.push(id); return dr.apply(this, arguments); };
           try { if (el) el.click(); await new Promise((ok) => setTimeout(ok, 400)); } finally { A.dress = dr; }
           const d = document.getElementById('cx-detail');
-          r.detail = { clicked: !!el, name: (d.querySelector('.cd-name') || {}).textContent, canvas: !!d.querySelector('#cx-3d canvas'), where: /エクストラの最終エリア/.test(d.textContent), mech: /HP\+160%/.test(d.textContent), dressed };
+          r.detail = { clicked: !!el, name: (d.querySelector('.cd-name') || {}).textContent, canvas: !!d.querySelector('#cx-3d canvas'), where: /エクストラの最終エリア/.test(d.textContent), mech: /HP\\+\\d+%。/.test(d.textContent) && !/大きさ\\+0%/.test(d.textContent), dressed };
         } finally {
           S.records.clears = c0; if (sov0[0] === undefined) delete cb.sovereign; else cb.sovereign = sov0[0]; if (sov0[1] === undefined) delete cb.sovereign2; else cb.sovereign2 = sov0[1];
           CX.close(); G.ui.clearScreen(); GM.state = 'playing';

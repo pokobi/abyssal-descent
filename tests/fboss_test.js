@@ -103,7 +103,7 @@ const OLD = `(function (R, n) {
         if (free.length) { R.field = () => free[0];
           for (const d of [{ id: 'normal', lv: 0 }, { id: 'hard', lv: 0 }, { id: 'extra', lv: 6 }]) { R.cur = d;
             for (let s = 1; s <= 40; s++) { GM.seed = s * 6007 + 1;
-              for (let a = R.CYCLE; a <= R.areas(); a += R.CYCLE) { const x = R.bossSetFor(a).join(), y = __oldDraw(R, a).join(); if (x !== y) o.b.push(d.id + '/' + s + '/' + a + ':' + x + ' vs ' + y); }
+              for (let a = R.CYCLE; a <= R.areas(); a += R.CYCLE) { if (R.lastX(a)) continue; const x = R.bossSetFor(a).join(), y = __oldDraw(R, a).join(); if (x !== y) o.b.push(d.id + '/' + s + '/' + a + ':' + x + ' vs ' + y); }
             } } }
       } finally { GM.seed = s0; R.cur = cur; R.field = f0; }
       o.free = free[0]; return o; })()`);
@@ -113,7 +113,7 @@ const OLD = `(function (R, n) {
 
     // ---------------- in the hall ----------------
     const enter = async (f, d, n, k) => {
-      await p.eval(`(() => { const R = G.Run; R.__f0 = R.__f0 || R.field; R.field = () => ${JSON.stringify(f)}; R.set(${JSON.stringify(d.id)}, ${d.lv}); R.keepBoss = null;
+      await p.eval(`(() => { const R = G.Run; if (${JSON.stringify(f)}) { R.__f0 = R.__f0 || R.field; R.field = () => ${JSON.stringify(f)}; } R.set(${JSON.stringify(d.id)}, ${d.lv}); R.keepBoss = null;
         G.bosses.forceSet = null; G.bosses.clear(); G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.area = ${n}; G.game.enterArea(${n}, 'boss'); return 1; })()`);
       await p.until("G.game.stage === 'boss' && !!G.world.arenaCenter", 30000);
       await sleep(400);
@@ -161,11 +161,12 @@ const OLD = `(function (R, n) {
           if (spy) await p.eval(`(() => { const C = G.bosses.CLS['${id}'].prototype; if (window.__sv0) C.setVariant = __sv0; else delete C.setVariant; return 1; })()`);
         }
       }
-      // extra's last area on its field: it, in its deep form (bossabyss.js), unless it keeps its own form there (BossAbyss.PLAIN)
+      // extra's last area: it, in its deep form on the last field, its own size (bossabyss.js; put there as the dev menu does), unless it keeps its own form there (BossAbyss.PLAIN)
       if (await p.eval(`G.BossAbyss.can('${id}')`)) {
-        await enter(f, { id: 'extra', lv: 1 }, 21, 1);
-        const ab = await J(p, "(() => { const b = G.bosses.active; return { id: b.def.id, name: b.def.name, deep: !!b.aby, w: G.world.abyss }; })()");
-        check(ab.id === id && ab.deep && ab.w === id, 'extra\'s last area: it, in its deep form ' + JSON.stringify(ab));
+        await p.eval(`G.BossAbyss.pick = '${id}'; 1`);
+        try { await enter(f, { id: 'extra', lv: 1 }, 21, 1); } finally { await p.eval('G.BossAbyss.pick = null; 1'); }
+        const ab = await J(p, "(() => { const b = G.bosses.active; return { id: b.def.id, name: b.def.name, deep: !!b.aby, k: b.aby && b.aby.k, w: G.world.abyss, final: !!G.world.final }; })()");
+        check(ab.id === id && ab.deep && ab.w === id && ab.final && ab.k === 1, 'extra\'s last area: it, in its deep form, its own size, on the last field ' + JSON.stringify(ab));
         await p.eval("(() => { for (const b of G.bosses.all()) { for (const q of b.parts) q.hp = 0; b.hp = 0; b.kill(); } return 1; })()");
         await p.until('G.game.areaCleared', 20000).catch(() => {});
       } else console.log('      (it keeps its own form in extra\'s last area: BossAbyss.PLAIN)');
@@ -190,6 +191,59 @@ const OLD = `(function (R, n) {
       check(!errs.length, `no error with ${id} ` + errs.slice(0, 3).join(' | '));
     }
     await p.eval(unstub);
+
+    // ---------------- extra's last area: every field's own guardian at equal odds, each of a group on its own ----------------
+    // (three stand-ins registered for this part only, beside whatever is registered)
+    const LAST = { plant: 'warden', foundry: 'arbiter', frozen: 'minotaur' };
+    const reg1 = await J(p, 'Object.assign({}, G.Run.FIELD_BOSS)');
+    await p.eval(`(() => { const R = G.Run; R.FIELD_BOSS = {}; Object.assign(R.FIELD_BOSS, ${JSON.stringify(LAST)}); return 1; })()`);
+    try {
+      const odds = await J(p, `(() => { const R = G.Run, GM = G.game, s0 = GM.seed, cur = R.cur, o = { n: {}, slots: 0, mixed: 0, dup: 0, same: 0, det: true, notReg: 0, notLast: 0 };
+        const reg = Object.values(R.FIELD_BOSS);
+        try {
+          for (const lv of [1, 6, 11]) { R.cur = { id: 'extra', lv };
+            for (let s = 1; s <= 1500; s++) { GM.seed = s * 2654435761 % 4294967291 + lv;
+              const n = R.areas(), g = G.bosses.setFor(n);
+              if (g.join() !== R.bossSetFor(n).join()) o.det = false;
+              for (const id of g) { o.n[id] = (o.n[id] || 0) + 1; o.slots++; if (!reg.includes(id)) o.notReg++; }
+              const u = new Set(g).size; if (g.length > 1) { if (u > 1) o.mixed++; if (u < g.length) o.dup++; if (u === 1) o.same++; }
+              { const f7 = R.fixedBoss(R.field(7)); if (f7 && R.bossSetFor(7).some((id) => id !== f7)) o.notLast++; }
+            } }
+        } finally { GM.seed = s0; R.cur = cur; }
+        return o; })()`);
+      console.log('      ' + JSON.stringify(odds));
+      const exp = odds.slots / 3, dev = Math.max(...Object.values(odds.n).map((c) => Math.abs(c / exp - 1)));
+      check(odds.notReg === 0 && Object.keys(odds.n).length === 3, 'last area: only the fields\' own guardians, every one of them drawn');
+      check(dev < 0.06, `last area: at equal odds (${JSON.stringify(odds.n)}, off by ${(dev * 100).toFixed(1)}% at most)`);
+      check(odds.mixed > 0 && odds.dup > 0, `last area: a group mixes them (${odds.mixed}) and may hold one twice (${odds.dup})`);
+      check(odds.det, 'last area: the hall\'s group is the draw\'s (BS.setFor)');
+      check(odds.notLast === 0, 'the other guardians\' halls: still their field\'s own');
+      // a trio of mixed ones and one with a pair, fought on the last field
+      const seeds = await J(p, `(() => { const R = G.Run, GM = G.game, s0 = GM.seed, cur = R.cur, o = {}; R.cur = { id: 'extra', lv: 11 };
+        try { for (let s = 1; s < 5000 && !(o.mix && o.dup); s++) { GM.seed = s; const g = R.bossSetFor(R.areas()), u = new Set(g).size; if (u === 3 && !o.mix) o.mix = s; if (u === 2 && !o.dup) o.dup = s; } } finally { GM.seed = s0; R.cur = cur; }
+        return o; })()`);
+      for (const kind of ['mix', 'dup']) {
+        const e0 = p.errs.length;
+        await p.eval(`(() => { G.game.seed = ${seeds[kind]}; return 1; })()`);
+        await enter(null, { id: 'extra', lv: 11 }, 21, 3).catch((e) => console.log('      enter: ' + e.message));
+        const g = await J(p, "(() => { const L = G.bosses.all(), m = document.getElementById('boss-multi'); return { ids: L.map((b) => b.def.id), want: G.bosses.setFor(G.Run.areas()), final: !!G.world.final, deep: L.map((b) => !!b.aby), k: L.map((b) => b.aby && b.aby.k), plain: L.map((b) => G.BossAbyss.PLAIN.includes(b.def.id)), names: m ? [...m.querySelectorAll('.bm-nm')].map((e) => e.textContent) : [], hp: L.map((b) => [Math.round(b.maxHp), Math.round(b.aby ? b.aby.hp0 : 0)]) }; })()");
+        console.log('      ' + kind + ' ' + JSON.stringify(g));
+        check(g.ids.join() === g.want.join() && g.final, `last area (${kind}): the drawn three on the last field (${g.ids.join()})`);
+        check(g.k.every((k) => k === 1) && g.deep.every(Boolean) && !g.plain.some(Boolean), `last area (${kind}): all deep, their own size`);
+        check(new Set(g.names).size === 3, `last area (${kind}): three names on the bars ${JSON.stringify(g.names)}`);
+        // 40 s of the three: one big move at a time
+        await p.eval(`(() => { window.__mb = { frames: 0, over: 0, big: 0 }; const P = G.player; P.invulnT = 1e9; G.combat.damagePlayer = function () { return 0; };
+          for (const b of G.bosses.all()) { for (const q of b.parts) { q.hp = q.maxHp = 1e9; } b.hp = b.maxHp = 1e9; } return 1; })()`);
+        for (let k = 0; k < 8; k++) await p.eval("(() => { const GM = G.game, BS = G.bosses; for (let i = 0; i < 300; i++) { const dt = 1 / 60; GM.time += dt; G.player.pos.set(G.world.arenaCenter.x + Math.sin(GM.time * 0.3) * 8, 0.05, G.world.arenaCenter.z + Math.cos(GM.time * 0.3) * 8); G.enemies.update(dt); BS.tick(dt); G.combat.update(dt); G.fx.update(dt, G.camera, G.renderer); let n = 0; for (const b of BS.all()) if (!b.dead && BS.isBig(b, b.act)) n++; __mb.frames++; if (n > 1) __mb.over++; if (n) __mb.big++; } return 1; })()");
+        const mb = await J(p, '__mb');
+        check(mb.frames >= 2000 && mb.over === 0, `last area (${kind}): never two big moves at once (${mb.over} of ${mb.frames}; ${mb.big} frames with one)`);
+        await p.eval("(() => { for (const b of G.bosses.all()) { for (const q of b.parts) q.hp = 0; b.hp = 0; b.kill(); } return 1; })()");
+        await p.until('G.game.areaCleared', 20000).catch(() => {});
+        check(await p.eval('!!G.game.areaCleared'), `last area (${kind}): all felled, cleared`);
+        const errs = p.errs.slice(e0).filter((e) => !/favicon|404/.test(e));
+        check(!errs.length, `last area (${kind}): no error ` + errs.slice(0, 3).join(' | '));
+      }
+    } finally { await p.eval(`(() => { const R = G.Run; R.FIELD_BOSS = {}; Object.assign(R.FIELD_BOSS, ${JSON.stringify(reg1)}); return 1; })()`); }
     // the codex: its page lists it
     const cdx = await J(p, `${JSON.stringify(list)}.map(([f, id]) => !!G.BOSSES.find((b) => b.id === id))`);
     check(cdx.every(Boolean), 'the codex\'s list of guardians holds each (G.BOSSES)');

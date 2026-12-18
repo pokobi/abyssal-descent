@@ -67,9 +67,6 @@ exports.launch = async function (port) {
       // (the guide's stops of time and its shut door - js/guide.js - are left out of every page too: a fresh save's first area would stop
       // the game, and its hall shut a friend out, in tests not about them. GUIDE_HOLD=1 keeps them; the guide's own test takes it away itself)
       if (!process.env.GUIDE_HOLD) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.ABYSS_GUIDE_SOFT=1;' });
-      // (temporary, 2026-12-18: the fields of a new run are drawn from those with their own guardian only - js/runplan.js R.TEMP_FIXED_ONLY;
-      // every test draws from every field as before. TEMP_FIELDS=1 keeps the temporary draw. Remove with that flag)
-      if (!process.env.TEMP_FIELDS) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.G=window.G||{};G.Run=G.Run||{};G.Run.TEMP_FIXED_ONLY=false;' });
       await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{const k='abyssal_descent_save_v1';const d=JSON.parse(localStorage.getItem(k)||'{}');d.settings=Object.assign(d.settings||{},{volume:0});"+(process.env.COOP_HARD?"d.records=d.records||{};d.records.clears={hard:1};":"")+"localStorage.setItem(k,JSON.stringify(d));}catch(e){}" });
       // (the game is one page: an address of the old co-op page is that page, with the same query - and, as coop.html itself does, standing
       // in the hall at once when the query says nowhere else to go)

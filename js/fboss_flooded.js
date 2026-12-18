@@ -127,7 +127,18 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return TX || (TX = false);
   };
   // the iris (gold streaks round a dark rim) and the foam of a whirl, drawn once
-  let IRIS = null, FOAM = null;
+  let IRIS = null, FOAM = null, SPLAT = null;
+  // where a glob of ink will land: a spatter of drops and a ragged ring (alpha), drawn over the warning circle
+  function splatTex() {
+    if (SPLAT) return SPLAT;
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), r = rnd32(17);
+    x.clearRect(0, 0, 256, 256); x.fillStyle = '#fff';
+    for (let i = 0; i < 70; i++) { const a = r() * Math.PI * 2, d = Math.pow(r(), 0.6) * 92, w = 3 + r() * 13 * (1 - d / 120); x.globalAlpha = 0.5 + r() * 0.5; x.beginPath(); x.arc(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, w, 0, Math.PI * 2); x.fill(); }
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + r() * 0.3, d0 = 70 + r() * 20, d1 = d0 + 18 + r() * 22; x.globalAlpha = 0.85; x.lineWidth = 3 + r() * 4; x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(128 + Math.cos(a) * d0, 128 + Math.sin(a) * d0); x.lineTo(128 + Math.cos(a) * d1, 128 + Math.sin(a) * d1); x.stroke(); x.beginPath(); x.arc(128 + Math.cos(a) * d1, 128 + Math.sin(a) * d1, 3 + r() * 4, 0, Math.PI * 2); x.fill(); }
+    x.globalAlpha = 1; x.lineWidth = 7; x.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2, d = 112 + Math.sin(a * 7) * 3 + (r() - 0.5) * 5; i ? x.lineTo(128 + Math.cos(a) * d, 128 + Math.sin(a) * d) : x.moveTo(128 + Math.cos(a) * d, 128 + Math.sin(a) * d); } x.stroke();
+    SPLAT = new THREE.CanvasTexture(c);
+    return SPLAT;
+  }
   function irisTex() {
     if (IRIS) return IRIS;
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), r = rnd32(5);
@@ -292,6 +303,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     { skin: 0x86669e, eye: 0xff78c8, rage: 0x2e1040, glow: 0xc040ff, weed: 0x3a3a30, iris: 0xffc8f0 },
   ];
   const TELE = 0x40d0c0, INKC = 0x7040c0;
+  // what it tells you (each said on every screen: the index and a count on a node under its root, read as sent - see say())
+  const SAY = ['🌊 大蛸が怒り狂う', '🌊 頭が下がった', '🌊 伸びた腕を撃て', '⚠ 薙ぎ払い — 跳べ！', '⚠ 薙ぎ払い — しゃがめ！', '⚠ 渦 — 引き込まれるな！'];
   const PUD_R = 5.2; // (the pool it brings where there is no basin)
   const BODY_K = 1.25; // (the head and mantle a quarter over the size they are modelled at)
 
@@ -455,15 +468,16 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         { const q = GEO.mSurf([-0.9, -0.35, 0.25], 0.15).p; J.siphon = joint(J.mantle, q.x, q.y, q.z); } J.siphon.rotation.set(0.2, -1.3, 0);
         { const tg = new THREE.CylinderGeometry(0.36, 0.55, 1.4, 14, 3, true); tg.rotateX(Math.PI / 2); tg.translate(0, 0, 0.6); mesh(J.siphon, tg, skinP, 1, 1, 1); const lip = mesh(J.siphon, new THREE.TorusGeometry(0.36, 0.08, 8, 16), skinP, 1, 1, 1, 0, 0, 1.3); lip.castShadow = false; }
         // the state flags (see flag()), the arms' controls, and the things it makes
-        if (this.own) { const wm = (this.world.mats && this.world.mats.water) || new THREE.MeshStandardMaterial({ color: 0x1a3a40, roughness: 0.05, metalness: 0.3 }); J.pud = mesh(r, new THREE.CircleGeometry(PUD_R, 48).rotateX(-Math.PI / 2), wm, 1, 1, 1, 0, this.wy, 0); J.pud.castShadow = false; J.pud.receiveShadow = true; J.pudRim = mesh(r, new THREE.RingGeometry(PUD_R - 0.1, PUD_R + 0.6, 48, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x050a0c, transparent: true, opacity: 0.55, depthWrite: false }), 1, 1, 1, 0, this.wy - 0.01, 0); J.pudRim.castShadow = false; }
-        J.st = joint(r); J.clk = joint(r); // (the clock of the arms' waves, sent with the rest: a guest's waves in step with the host's)
+        if (this.own) { const w0 = this.world.mats && this.world.mats.water, wm = new THREE.MeshStandardMaterial({ color: 0x13302f, roughness: 0.07, metalness: 0, envMapIntensity: 0.35, normalMap: (w0 && w0.normalMap) || null }); if (wm.normalMap) wm.normalScale.set(0.35, 0.35); J.pud = mesh(r, new THREE.CircleGeometry(PUD_R, 48).rotateX(-Math.PI / 2), wm, 1, 1, 1, 0, this.wy, 0); J.pud.castShadow = false; J.pud.receiveShadow = true; J.pudRim = mesh(r, new THREE.RingGeometry(PUD_R - 0.1, PUD_R + 0.6, 48, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x050a0c, transparent: true, opacity: 0.55, depthWrite: false }), 1, 1, 1, 0, this.wy - 0.01, 0); J.pudRim.castShadow = false; }
+        J.st = joint(r); J.clk = joint(r); J.say = joint(r); this._sayN = 0; // (the clock of the arms' waves, sent with the rest: a guest's waves in step with the host's)
         J.wake = mesh(r, new THREE.RingGeometry(2.6, 4.6, 40, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: foamTex(), color: 0x9fd0c8, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }), 1, 1, 1, 0, this.wy + 0.05, 0);
         J.wake.castShadow = false;
         J.vortex = mesh(r, new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: foamTex(), color: 0x8fd8cc, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }), 0.01, 1, 0.01, 0, this.wy + 0.07, 0);
         J.vortex.castShadow = false; J.vortex.visible = false;
         this.mInk = mat('#0b0812', { roughness: 0.12, metalness: 0.1 });
         const inkPud = new THREE.MeshStandardMaterial({ color: 0x07050c, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-        for (let i = 0; i < 6; i++) { const m = mesh(r, globGeo(), this.mInk, 1, 1, 1); m.visible = false; this.objs.globs.push({ m, live: false, v: V() }); }
+        const mkM = new THREE.MeshBasicMaterial({ map: splatTex(), alphaMap: splatTex(), color: 0x14061e, transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+        for (let i = 0; i < 6; i++) { const m = mesh(r, globGeo(), this.mInk, 1, 1, 1); m.visible = false; const mk = mesh(r, new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), mkM, 1, 1, 1); mk.visible = false; mk.castShadow = false; mk.renderOrder = 12; this.objs.globs.push({ m, mk, live: false, v: V() }); }
         for (let i = 0; i < 6; i++) { const m = mesh(r, inkGeo(), inkPud, 1, 1, 1); m.visible = false; m.castShadow = false; m.receiveShadow = true; this.objs.puddles.push({ m, t: 0, life: 0, r: 2 }); }
         const stoneM = mat('#7a7468', { roughness: 0.9 }); { const t = G.GFX && G.GFX.tex ? G.GFX.tex('rock') : null; if (t) { stoneM.map = t.map; stoneM.normalMap = t.normalMap; stoneM.roughnessMap = t.orm; stoneM.userData.uvk = 1; } }
         this.mStone = stoneM;
@@ -641,8 +655,19 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         this._pup = true; this.t += dt; this.groupLook();
         if (this.state === 'intro') { this.introT += dt; if (this.introT > 6.2) this.state = 'fight'; } // (a guest's own clock of the opening: the eyes open with it)
         for (const a of this.arms) if (a.hpK <= 0 && a.part.alive) a.hpK = 1; // (a guest's own copy: the host keeps the arms' health)
+        // the arms' controls and their clock as sent, not eased in after them: the chain's own follow is the only lag, as on the host,
+        // so a blow's arm comes down on the warning when the host's does
+        const put = (n) => { const q = this.sent(n); if (q) n.position.set(q[1], q[2], q[3]); };
+        put(this.J.clk); for (const a of this.arms) { put(a.c1n); put(a.c2n); put(a.c3n); put(a.ctl); }
+        const w = this.sent(this.J.say);
+        if (w && w[2] !== this._sayN) { if (this._sayN > 0 || this.t > 1) this.show(Math.round(w[1])); this._sayN = w[2]; }
         this.root.updateMatrixWorld(true); this.vis(dt);
       }
+      // a word for every screen: shown here, and its index and a count put on J.say for a guest (puppetTick)
+      say(i) { if (this._pup) return; this.show(i); this._sayN++; this.J.say.position.set(i, this._sayN, 0); }
+      show(i) { if (i === 99) G.ui.banner(this.def.name, '— 沈んだ水槽の底から —', true); else if (SAY[i]) G.ui.toastSmall(SAY[i]); }
+      // a node's pose as the host last sent it (not the eased one): what must land where the host's lands reads this
+      sent(n) { const N = this._kNodes, Q = this._kPose; if (!N || !Q) return null; if (!this._kIx || this._kIx.size !== N.length) this._kIx = new Map(N.map((x, i) => [x, i])); const i = this._kIx.get(n); return i == null ? null : Q[i]; }
       // one of a group: its colours and its own part of the basin
       groupLook() { const i = this.mbI | 0; if (this.vk !== i) this.setVariant(i); }
       updateHits() {
@@ -769,7 +794,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         G.vfx.nova(this.pos.clone().setY(this.wy), 10, 0.5, { style: 'shock', dome: false, ground: TELE });
         for (const a of this.arms) if (!a.well) { if (a.hidden) { a.hidden = false; a.part.alive = a.hpK > 0; a.ctl.visible = true; } a.slap = 0.9; }
         if (ph === 3) {
-          G.ui.toastSmall('🌊 大蛸が怒り狂う');
+          this.say(0);
           if ((this.mbI | 0) === 0) for (const a of this.arms) if (a.well && a.wellP && !a.dead) { a.hidden = false; a.part.alive = true; a.ctl.visible = true; a.wellT = 2.5; a.rise = 0; G.fx.explosion(a.wellP.clone().setY(1), 2, 0x9fd8d0, { decal: false, noSmoke: true }); }
         }
       }
@@ -808,7 +833,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         this.lift = -0.75; this.lean = 0.5; this.liftRate = 4;
         G.sfx.monster(this.pos.clone().setY(1), 'groan', 0.35, 1.3); Pl().addShake(0.4);
         G.Water && G.Water.splash(this.pos.clone().setY(this.wy), 1.4, { column: true });
-        if (!this._slumpTip) { this._slumpTip = true; G.ui.toastSmall('🌊 頭が下がった'); }
+        if (!this._slumpTip) { this._slumpTip = true; this.say(1); }
       }
       tickSlump(dt) {
         this.slumpT -= dt;
@@ -825,7 +850,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           if (t >= at && !a.shown) { a.shown = true; a.ctl.visible = true; a.introT = 0; }
         });
         if (t > 3.4 && !this._i1) { this._i1 = true; this.lift = 0; this.liftRate = 1.6; G.sfx.monster(this.pos.clone().setY(1), 'groan', 0.32, 1.2); }
-        if (t > 4.7 && !this._i2) { this._i2 = true; G.sfx.monster(this.pos.clone().setY(3), 'roar', 0.36, 1.5); P.addShake(0.7); G.ui.banner(this.def.name, '— 沈んだ水槽の底から —', true); G.Water && G.Water.splash(this.pos.clone().setY(this.wy), 1.5, { column: true }); }
+        if (t > 4.7 && !this._i2) { this._i2 = true; G.sfx.monster(this.pos.clone().setY(3), 'roar', 0.36, 1.5); P.addShake(0.7); this.say(99); G.Water && G.Water.splash(this.pos.clone().setY(this.wy), 1.5, { column: true }); }
         if (t > 3.2 && t < 5 && Math.random() < dt * 4) P.addShake(0.1);
         this.face(P.pos, dt, 1.5);
         if (t > 6.2) { this.state = 'fight'; this.cd = 1.4; this.liftRate = 3; for (const a of this.arms) if (!a.hidden) a.ctl.visible = true; }
@@ -1004,7 +1029,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (lie < s.plant) {
           // lying where it struck: it twitches (a mark for your guns)
           this.setCtl(arm, R.clone().add(V(0, 1.2, 0)).addScaledVector(s.dir, 3), R.clone().lerp(T, 0.62).setY(T.y + 0.35), T.clone().addScaledVector(s.dir, 2).setY(T.y + 0.3), 0.06, 0, 8, 0.3);
-          if (!this._plantTip && lie > 0.3 && !this._pup) { this._plantTip = true; G.ui.toastSmall('🌊 伸びた腕を撃て'); }
+          if (!this._plantTip && lie > 0.3 && !this._pup) { this._plantTip = true; this.say(2); }
           return false;
         }
         arm.planted = false; arm.c3n.visible = true;
@@ -1082,7 +1107,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         const P = Pl(), pa = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z);
         a.low = low; a.h = low ? 0.42 : 1.72; a.sd = Math.random() < 0.5 ? 1 : -1;
         a.a0 = pa - a.sd * 1.7; a.a1 = pa + a.sd * 1.7; a.t0 = a.t; a.go = false; a.hitP = false;
-        if (!this._pup) G.ui.toastSmall(low ? '⚠ 薙ぎ払い — 跳べ！' : '⚠ 薙ぎ払い — しゃがめ！');
+        this.say(low ? 3 : 4);
         G.sfx.attackWind && G.sfx.attackWind(this.pos, true);
       }
       // 掴み: an arm shoots along a lane at you; caught, you are wound in it, lifted and carried to the basin and plunged in. Shoot the
@@ -1164,6 +1189,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         g.live = true; g.t = 0; g.tf = tf; g.T = T.clone(); g.m.visible = true; g.m.position.set(S.x - o.x, S.y, S.z - o.z);
         g.v.set((T.x - S.x) / tf, (T.y - S.y) / tf + 0.5 * GR * tf, (T.z - S.z) / tf);
         g.tele = G.fx.telegraph(T, 2.3, tf * (G.fx.teleK || 1), INKC);
+        g.mk.visible = true; g.mk.position.set(T.x - o.x, T.y + 0.1, T.z - o.z); g.mk.rotation.y = Math.random() * 6.28; g.mk.scale.setScalar(0.5);
         this.spitK = 1; G.sfx.spit ? G.sfx.spit(S) : G.sfx.whoosh(0.3, 0.8);
         for (let i = 0; i < 6; i++) G.fx.norm.spawn(S.x, S.y, S.z, g.v.x * 0.2 + U.rand(-1, 1), g.v.y * 0.2, g.v.z * 0.2 + U.rand(-1, 1), 0.6, 0.25, 0.7, 0.05, 0.03, 0.08, 0.8, 1, 1);
       }
@@ -1252,7 +1278,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (!a.on) {
           a.on = true; V0.visible = true; V0.scale.set(0.01, 1, 0.01);
           G.sfx.monster(this.pos.clone().setY(2), 'roar', 0.34, 1.3); G.sfx.waterRush ? G.sfx.waterRush(this.pos, DUR) : G.sfx.rumble && G.sfx.rumble(DUR, 0.6);
-          if (!this._pup) G.ui.toastSmall('⚠ 渦 — 引き込まれるな！');
+          this.say(5);
           a.blows = [2.2, 4.0];
         }
         const k = Math.min(1, a.t / W) * Math.min(1, (W + DUR - a.t) / 0.6);
@@ -1330,10 +1356,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           g.t += dt; g.v.y -= GR * dt;
           g.m.position.addScaledVector(g.v, dt);
           g.m.scale.setScalar(1 + Math.sin(g.t * 22) * 0.12);
+          g.mk.scale.setScalar(0.5 + 1.75 * Math.min(1, g.t / g.tf)); // (the spatter spreads to the circle's edge as it falls)
           const wp = V(g.m.position.x + o.x, g.m.position.y, g.m.position.z + o.z);
           if (Math.random() < 0.7) G.fx.norm.spawn(wp.x, wp.y, wp.z, 0, 0, 0, 0.45, 0.22, 0.5, 0.05, 0.03, 0.08, 0.7, 0, 1);
           if (g.t >= g.tf || wp.y <= g.T.y) {
-            g.live = false; g.m.visible = false; G.fx.endTelegraph(g.tele);
+            g.live = false; g.m.visible = false; g.mk.visible = false; G.fx.endTelegraph(g.tele);
             const T = g.T, inW = T.y < 0;
             G.fx.blood(T.clone().setY(T.y + 0.2), V(0, 1, 0), 0x120a1c, 24); G.fx.smoke(T.clone().setY(T.y + 0.3), 4, 1.2, 0x140e1c, 0.4, 1.2);
             G.sfx.splash ? G.sfx.splash(T, 0.7) : G.sfx.impact(T, 'flesh');
@@ -1414,7 +1441,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         return false;
       }
       extraDispose() {
-        for (const g of this.objs.globs) { g.live = false; g.m.visible = false; }
+        for (const g of this.objs.globs) { g.live = false; g.m.visible = false; g.mk.visible = false; }
         for (const d of this.objs.drums) { d.state = 'off'; d.m.visible = false; }
         const P = Pl(); if (P && P.dragT > 0 && this.act && this.act.held) P.dragT = 0;
         if (this.J) this.J.vortex.visible = false;
@@ -1455,7 +1482,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       const lk = G.Warm.lateKit;
       G.Warm.lateKit = function () {
         const kit = lk.apply(this, arguments);
-        try { const w = G.world; if (kit && w && w.fbPool && BS.buildModelOnly) { const m = BS.buildModelOnly(ID, 5); if (m) { m.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); kit.add(m.root); } } } catch (e) { /* made at the fight's start */ }
+        try { const w = G.world; if (kit && w && (w.fbPool || (w.abyssIds && w.abyssIds.includes(ID))) && BS.buildModelOnly) { const m = BS.buildModelOnly(ID, 5); if (m) { m.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); kit.add(m.root); } } } catch (e) { /* made at the fight's start */ }
         return kit;
       };
     }

@@ -60,11 +60,13 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     check(await g.eval('G.Coop.fpOk') === true && A.f.length === 3 && new Set(A.f.map((e) => e.k)).size === 3, `the hunt: the same area, three different guardians (${A.f.map((e) => e.k)})`);
     check(key(A) === key(B), `the same guardians on both pages, as tough and as big, their bars over them (${key(B)} / ${key(A)})`);
     check(A.top && B.top, 'no guardian bar across the top on either page');
-    check(A.f.every((e, i) => B.f[i] && Math.hypot(e.x - B.f[i].x, e.z - B.f[i].z) < 1.5), `in the same places (${JSON.stringify(B.f.map((e) => [e.x, e.z]))} / ${JSON.stringify(A.f.map((e) => [e.x, e.z]))})`);
+    check(A.f.every((e, i) => B.f[i] && Math.hypot(e.x - B.f[i].x, e.z - B.f[i].z) < 4), `in the same places (on the move, read a moment apart) (${JSON.stringify(B.f.map((e) => [e.x, e.z]))} / ${JSON.stringify(A.f.map((e) => [e.x, e.z]))})`);
     check(A.f.every((e) => e.awake) && B.f.every((e) => e.awake), `all up as the area begins, nobody near them, on both pages (${A.f.map((e) => e.awake ? 1 : 0)} / ${B.f.map((e) => e.awake ? 1 : 0)})`);
     // ---- the guest walks onto the first one's ground ----
-    // (a place on the first one's ground, 3 to 6 m from its middle)
-    const t = A.f[0], spot = JSON.parse(await h.eval(`(() => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${t.i}), c = b.hu.c; for (let r = 6; r >= 3; r -= 0.5) for (let a = 0; a < 6.28; a += 0.2) { const x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; if (G.Hunt.inside(b, x, z)) return JSON.stringify([x, z]); } return JSON.stringify([c.x + 2, c.z]); })()`));
+    // (a place on the first one's ground, 3 to 6 m from where it stands)
+    const t = A.f[0], spot = JSON.parse(await h.eval(`(() => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${t.i}), c = b.pos; for (let r = 6; r >= 3; r -= 0.5) for (let a = 0; a < 6.28; a += 0.2) { const x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; if (G.Hunt.inside(b, x, z)) return JSON.stringify([x, z]); } return JSON.stringify([c.x + 2, c.z]); })()`));
+    // (the host unseen meanwhile: the guardians go for the guest, as foes go for one they see - coop/host.js pick)
+    await h.eval('clearInterval(window.__hid); window.__hid = setInterval(() => { G.player.smokeT = 1; }, 100); 1');
     await pin(g, spot[0], spot[1]); await g.eval('window.__h = 0; 1');
     await sleep(9500);
     A = await rd(h); B = await rd(g);
@@ -94,6 +96,7 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
       const G2 = JSON.parse(await g.eval(`JSON.stringify((() => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${t.i}), m = b && b.main, el = m && m.bar && m.bar.el; return { stun: m ? +(m.st.stun || 0).toFixed(2) : -1, chip: !!(el && el.querySelector('.hn .op')) }; })())`));
       check(!(G2.stun > 0) && !G2.chip, `free again: gone from the guest's bar (${JSON.stringify(G2)})`);
     }
+    await h.eval('clearInterval(window.__hid); G.player.smokeT = 0; 1');
     // ---- one comes in halfway ----
     const t3 = await guest('Third');
     await t3.until(`window.G && G.Coop && G.Coop.id >= 2 && G.game.run && G.world && G.game.area === ${N} && G.Coop.fpOk !== undefined`, 240000);

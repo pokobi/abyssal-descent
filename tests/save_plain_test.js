@@ -45,14 +45,15 @@ const PORT = +process.env.COOP_PORT || 9846;
       for (let k = 0; k < 12; k++) {
         heal(); GM.state = 'playing';
         for (const e of foes()) {
-          const ctx = { e, enemy: e, target: e, dmg: 10, amount: 10, crit: true, pos: e.centerPos(), w: P.weapon, weapon: P.weapon, src: 'bullet', attacker: e, bonus: 0 };
+          const ctx = { e, enemy: e, target: e, dmg: 10, amount: 10, crit: true, pos: e.centerPos(), point: e.centerPos(), w: P.weapon, weapon: P.weapon, src: 'bullet', attacker: e, bonus: 0 };
           for (const ev of EVS) { try { G.buffs.emit(ev, ctx); } catch (er) { errs.push(ev + ' ' + er); } }
           try { C.damageEnemy(e, k === 6 ? 1e7 : 2, { src: 'bullet', pos: e.centerPos(), crit: k % 2 === 0 }); hits++; if (!e.alive) kills++; } catch (er) { errs.push('damage ' + er); }
         }
+        for (let i = 0; foes().length < 3 && i < 8; i++) GM.spawnEnemy({ near: true });
         try { GM.step(0.033, 10); } catch (er) { errs.push('step ' + er); }
         if (k === 6) for (let i = 0; i < 3; i++) GM.spawnEnemy({ near: true });
       }
-      heal(); GM.state = 'playing'; GM.transitioning = false;
+      heal(); GM.state = 'playing'; GM.transitioning = false; GM._boonDue = 0; GM._shopDue = 0;
       const states = Object.keys(P.buffState).length;
       // the raw snapshot, written out as it stands (what a save without the guard would have been)
       let raw = -1, rawErr = ''; const t0 = performance.now();

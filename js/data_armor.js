@@ -122,8 +122,8 @@
     { id: 'skill', name: 'スキルダメ', min: 2.1, max: 11.2, stat: 'skillDmg', cat: 'atk' },
     { id: 'melee', name: '近接ダメ', min: 2.1, max: 11.2, stat: 'meleeDmg', cat: 'atk' },
     { id: 'blast', name: '爆発ダメ', min: 2.1, max: 11.2, stat: 'explosionDmg', cat: 'atk' },
-    // elements (element.js): 属性熟練 is a plain number; 属性ダメ is drawn for one element (elWord: how it reads after the element's name)
-    { id: 'eldmg', name: '属性ダメ', min: 2.8, max: 14, stat: 'elDmg_', perEl: true, elWord: '属性ダメ', cat: 'atk' },
+    // elements (element.js): 属性熟練, a plain number. (属性ダメ is no enchantment any more, 2026-12-18: the hands' main alone gives it. One on
+    // an older piece is drawn again as another kind, as 属性耐性 was: G.armorFix)
     { id: 'elm', name: '属性熟練', min: 4.2, max: 31.5, stat: 'elMastery', flat: true, cat: 'atk' },
     { id: 'reload', name: 'リロード速度', min: 2.8, max: 5.6, stat: 'reloadSpeed', cat: 'use' },
     { id: 'cdr', name: 'スキルCT短縮', min: 0.7, max: 5.6, stat: 'cdr', cat: 'use' },
@@ -177,7 +177,7 @@
     return out;
   };
   // a piece put right (made, or read from an older save): a main of its part (one with none, or of a kind its part has not, gets one);
-  // an enchantment of a kind there is no more (属性耐性), of the main's kind or a second of a kind drawn again as another kind
+  // an enchantment of a kind there is no more (属性耐性, 属性ダメ), of the main's kind or a second of a kind drawn again as another kind
   G.armorFix = function (it, rnd) {
     const d = it && G.ARMOR_BY_ID[it.id]; if (!d) return it;
     const M = it.main && G.ARMOR_MAIN_BY_ID[it.main.id], ench = Array.isArray(it.ench) ? it.ench : [];

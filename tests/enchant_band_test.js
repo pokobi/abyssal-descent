@@ -29,10 +29,10 @@ const PORT = +process.env.COOP_PORT || 9994;
       return { out, miss }; })()`);
     check(r.out === 0 && r.miss.length === 0, `every value drawn inside its rarity's band, both ends of every band reached (${r.out} out, missed ends ${r.miss.slice(0, 4).join(' ')})`);
     r = await p.eval(`(() => { const B = (id, rar) => G.enchantBand(G.ENCHANT_BY_ID[id], rar).join('-');
-      return [B('dmg', 'rare'), B('crit', 'legendary'), B('critd', 'rare'), B('eldmg', 'mythic'), B('elm', 'epic'), B('cdr', 'rare'), B('luck', 'uncommon')].join(' '); })()`);
-    check(r === '1.7-2.8 4.4-8 4.3-11.7 9.5-14 12-26 1.4-3.9 2.5-3.9', 'the bands are the plan\'s table (' + r + ')');
-    check(await p.eval("G.rollEnchants('common').length === 0 && G.enchantText({ id: 'eldmg', v: 12.3, el: 'fire' }) === '🔥炎属性ダメ+12.3%'"), 'a コモン has none; 属性ダメ reads 🔥炎属性ダメ+12.3%');
-    check(await p.eval("(() => { const P = G.player, it = { type: 'armor', id: 'ar_head_cloth_rare', ench: [{ id: 'eldmg', v: 12.3, el: 'volt' }, { id: 'dmg', v: 9 }] }; const old = P.equip.head; P.equip.head = it; P.recalc(); const ok = Math.abs(P.stats.elDmg_volt - 0.123) < 1e-9; P.equip.head = old; P.recalc(); return ok; })()"), 'a worn 属性ダメ adds to elDmg of its element (an older value out of today\'s range still works)');
+      return [B('dmg', 'rare'), B('crit', 'legendary'), B('critd', 'rare'), B('elm', 'epic'), B('cdr', 'rare'), B('luck', 'uncommon')].join(' '); })()`);
+    check(r === '1.7-2.8 4.4-8 4.3-11.7 12-26 1.4-3.9 2.5-3.9', 'the bands are the plan\'s table (' + r + ')');
+    check(await p.eval("G.rollEnchants('common').length === 0 && G.mainText({ id: 'ar_hands_cloth_rare', main: { id: 'eldmg', el: 'fire' } }) === '🔥炎属性ダメ+18%'"), 'a コモン has none; the hands\' main 属性ダメ reads 🔥炎属性ダメ+18%');
+    check(await p.eval("(() => { const P = G.player, it = { type: 'armor', id: 'ar_hands_cloth_rare', main: { id: 'eldmg', el: 'volt' }, ench: [{ id: 'dmg', v: 9 }] }; const old = P.equip.hands; P.equip.hands = null; P.recalc(); const v0 = P.stats.elDmg_volt; P.equip.hands = it; P.recalc(); const ok = Math.abs(P.stats.elDmg_volt - v0 - 0.18) < 1e-9; P.equip.hands = old; P.recalc(); return ok; })()"), 'a worn main of 属性ダメ adds to elDmg of its element');
 
     // ---- 属性ダメ in the damage
     await p.eval(`(() => { for (const e of G.enemies.list.slice()) { e.alive = false; e.remove && e.remove(); } G.enemies.list.length = 0;
@@ -68,7 +68,7 @@ const PORT = +process.env.COOP_PORT || 9994;
       const fs = require('fs'); fs.mkdirSync(process.env.SHOTS, { recursive: true });
       await p.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
       await p.eval(`(() => { const P = G.player; P.stats.elDmg_fire = 0; G.ui.clearScreen && G.ui.clearScreen(); G.game.state = 'playing';
-        P.equip.head = { type: 'armor', id: 'ar_head_cloth_mythic', ench: [{ id: 'eldmg', v: 18.4, el: 'fire' }, { id: 'crit', v: 10.2 }, { id: 'critd', v: 21.5 }, { id: 'skill', v: 14.1 }] }; P.recalc();
+        P.equip.head = { type: 'armor', id: 'ar_head_cloth_mythic', ench: [{ id: 'elm', v: 30 }, { id: 'crit', v: 10.2 }, { id: 'critd', v: 21.5 }, { id: 'skill', v: 14.1 }] }; P.recalc();
         G.InvUI.open(null);
         const tips = document.createElement('div'); tips.id = 'shot-tips'; tips.style.cssText = 'position:fixed;left:8px;top:8px;display:flex;gap:6px;z-index:99999;align-items:flex-start';
         for (const r of ['uncommon', 'rare', 'epic', 'legendary', 'mythic']) { const d = G.ARMOR.find((a) => a.slot === 'chest' && a.mat === 'chain' && a.rarity === r); const it = G.Inv.makeArmor(d.id); const t = document.createElement('div'); t.className = 'iv-tip'; t.style.cssText = 'display:block;position:relative;left:0;top:0;max-width:300px'; t.innerHTML = G.InvUI.describe(it) + '<div class="ivt-r">買値の倍率 ×' + G.Inv.enchMul(it).toFixed(2) + '</div>'; tips.appendChild(t); }

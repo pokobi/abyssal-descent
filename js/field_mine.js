@@ -30,15 +30,43 @@
     part('wood', 0, 0.75, 0, 1.1, 0.7, 1.7);
     for (const lz of [-0.6, 0.6]) part('iron', 0, 0.75, lz, 1.14, 0.12, 0.1);
     for (const lx of [-0.58, 0.58]) for (const lz of [-0.55, 0.55]) part('iron', lx, 0.26, lz, 0.5, 0.1, 0.5, PG().cyl8, Math.PI / 2);
-    if (ore) { part('rock', 0, 1.15, 0, 0.9, 0.3, 1.4); for (let k = 0; k < 3; k++) part('glow', rng.range(-0.3, 0.3), 1.3, rng.range(-0.5, 0.5), 0.18, 0.14, 0.18, null); }
+    if (ore) { part('rock', 0, 1.15, 0, 0.9, 0.3, 1.4); for (let k = 0; k < 3; k++) part('ore1', rng.range(-0.3, 0.3), 1.3, rng.range(-0.5, 0.5), 0.18, 0.14, 0.18, null); }
     const ex = Math.abs(0.6 * r.c) + Math.abs(0.9 * r.s), ez = Math.abs(0.6 * r.s) + Math.abs(0.9 * r.c);
     w.addCollider(x - ex, y, z - ez, x + ex, y + 1.1, z + ez, { surf: 'wood' });
   }
-  // a vein of ore in the rock face at (x, z) (facing (fx, fz)), glowing
-  function vein(w, rng, x, y, z, k) {
-    const [col, tint] = ORE[k];
-    for (let i = 0; i < 4; i++) w.batch.geo('glow', PG().box, Mx(x + rng.range(-0.6, 0.6), y + rng.range(-0.6, 0.8), z + rng.range(-0.6, 0.6), rng.range(0.12, 0.3), rng.range(0.3, 0.7), rng.range(0.12, 0.3), rng.range(-1, 1), rng.range(0, 6), rng.range(-1, 1)), { tint });
-    w.addLight(x, y + 0.4, z, { flame: 0, intensity: 3.5, range: 7, color: '#' + col.toString(16).padStart(6, '0'), emit: false, prio: 0.55 });
+  // a crystal: a six-sided shaft, its foot at the origin, drawn in to a point at the top (1 long, 1 across the flats' corners), every
+  // face flat
+  let xtal = null;
+  function crystal() {
+    if (xtal) return xtal;
+    const p = [], u = [], ring = (r, yy) => { const o = []; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; o.push([Math.cos(a) * r, yy, Math.sin(a) * r, i / 6, yy]); } return o; };
+    const b = ring(0.5, 0), m = ring(0.44, 0.7), tip = [0, 1, 0, 0.5, 1];
+    const tri = (A, B, C) => { for (const q of [A, B, C]) { p.push(q[0], q[1], q[2]); u.push(q[3], q[4]); } };
+    for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; tri(b[i], m[i], m[j]); tri(b[i], m[j], b[j]); tri(m[i], tip, m[j]); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+    g.computeVertexNormals(); g.userData.shared = true;
+    return (xtal = g);
+  }
+  // a vein of ore in the rock face at (x, z), the cave on its (nx, nz) side: crystals of the ore's own stuff (textures.js ore0..2)
+  // grown out of the rock in a cluster - tall ones at its heart, leaning out towards the cave, short ones round them, a few nuggets
+  // of it in the rock beside - and a light of its colour over the rock. (The gallery's own rng is drawn as many times as it always
+  // was for a vein, so what is laid after one stays where it was; the crystals are set by a rng of the vein's own)
+  function vein(w, rng, x, y, z, k, nx, nz) {
+    const [col] = ORE[k], mk = 'ore' + k;
+    let s = 0; for (let i = 0; i < 36; i++) s = (Math.imul(s, 31) + Math.floor(rng.next() * 65536)) | 0;
+    const r = new G.RNG(s >>> 0), tx = -(nz || 0), tz = nx || 0, n = 6 + r.int(0, 3);
+    nx = nx || 0; nz = nz || 0;
+    for (let i = 0; i < n; i++) {
+      // (along the face, up it, and how far it leans: out from the cluster's heart and towards the cave)
+      const a = r.range(-0.55, 0.55), h = r.range(-0.45, 0.5), near = 1 - Math.min(1, Math.hypot(a, h) / 0.7);
+      const len = (0.45 + 0.55 * near) * r.range(0.8, 1.25), wd = len * r.range(0.2, 0.3);
+      const dir = V(nx * r.range(0.7, 1.1) + tx * a * 1.5, 0.35 + h * 1.3 + r.range(-0.2, 0.2), nz * r.range(0.7, 1.1) + tz * a * 1.5).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r.range(0, 6.3)));
+      w.batch.geo(mk, crystal(), new THREE.Matrix4().compose(V(x + tx * a - nx * 0.32, y + h, z + tz * a - nz * 0.32), q, V(wd, len, wd)));
+    }
+    for (let i = 0; i < 4; i++) { const a = r.range(-0.9, 0.9), h = r.range(-0.7, 0.8), sz = r.range(0.07, 0.13); w.batch.geo(mk, PG().box, Mx(x + tx * a + nx * 0.02, y + h, z + tz * a + nz * 0.02, sz, sz * r.range(0.8, 1.6), sz, r.range(-1, 1), r.range(0, 6), r.range(-1, 1))); }
+    w.addLight(x + nx * 0.4, y + 0.4, z + nz * 0.4, { flame: 0, intensity: 3.5, range: 7, color: '#' + col.toString(16).padStart(6, '0'), emit: false, prio: 0.55 });
   }
 
   // ---------------------------------------------------------------- the area
@@ -184,7 +212,12 @@
         const a = rng.range(0, 6.3);
         for (let d = c.r * 0.6; d < c.r + 6; d += 0.5) {
           const x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d, i = U.clamp(Math.floor(z), 0, D - 1) * W + U.clamp(Math.floor(x), 0, W - 1);
-          if (!open[i]) { vein(w, rng, x - Math.cos(a) * 0.4, fy(x - Math.cos(a), z - Math.sin(a)) + rng.range(1, 3), z - Math.sin(a) * 0.4, rng.int(0, 2)); break; }
+          if (!open[i]) {
+            // (the rock's face itself, between the last step in the open and this one: the crystals stand in it, not before it)
+            let lo = d - 0.5, hi = d;
+            for (let q = 0; q < 5; q++) { const m = (lo + hi) / 2, mi = U.clamp(Math.floor(c.z + Math.sin(a) * m), 0, D - 1) * W + U.clamp(Math.floor(c.x + Math.cos(a) * m), 0, W - 1); if (open[mi]) lo = m; else hi = m; }
+            vein(w, rng, c.x + Math.cos(a) * hi, fy(x - Math.cos(a), z - Math.sin(a)) + rng.range(1, 3), c.z + Math.sin(a) * hi, rng.int(0, 2), -Math.cos(a), -Math.sin(a)); break;
+          }
         }
       }
       if (c.r > 8) { const r = { x0: c.x - 2.5, z0: c.z - 2, x1: c.x + 2.5, z1: c.z + 2 }, y = fy(c.x, c.z); w.solid('wood', r.x0, y + 1.6, r.z0, r.x1, y + 1.85, r.z1, { uv: 2 }); for (const [px, pz] of [[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1]]) w.solid('woodDark', px - 0.14, y, pz - 0.14, px + 0.14, y + 1.6, pz + 0.14, { uv: 1 }); w.platTops.push({ x0: r.x0 + 0.2, z0: r.z0 + 0.2, x1: r.x1 - 0.2, z1: r.z1 - 0.2, y: y + 1.85, cx: c.x, cz: c.z }); H.stairs(w, 'S', r.z1, c.x, 1.8, y, y + 1.85, 'wood'); occ.mark(r.x0 - 1, r.z0 - 1, r.x1 + 1, r.z1 + 4); }

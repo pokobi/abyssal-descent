@@ -752,6 +752,12 @@ float mN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     M.web = new THREE.MeshBasicMaterial({ map: T.spr.web, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.3 });
     M.candle = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.6, emissive: 0x302010 });
     M.glow = new THREE.MeshBasicMaterial({ color: 0xffb060 });
+    // (the mine's ore, field_mine.js: crystal of three kinds - blue, amber, green - dark and glossy, lit from within by its own colour
+    // through the rock's grain; a plain glow of one flat colour was a pale paper shape on the wall)
+    if (biomeKey === 'mine') [0x4ad8ff, 0xffb040, 0x8aff70].forEach((c, i) => {
+      const col = new THREE.Color(c);
+      M['ore' + i] = new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.3), emissive: col, emissiveIntensity: 0.55, emissiveMap: t.rock.map, roughness: 0.28, metalness: 0.1, flatShading: true });
+    });
     // (the state the stone of a field is in: one picture for every field, the field's own colour, sheen and roughness laid on it -
     // the flooded halls wet, dark and glossy; the foundries blackened by soot and heat; the mausoleum rimed with frost; the catacombs
     // in dry dust; the mine in damp earth. The values before are kept in userData.base, for the tools to compare)

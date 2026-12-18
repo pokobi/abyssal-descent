@@ -41,7 +41,7 @@ const PIECES = String.raw`(() => {
     if (m.matches('.om, .tm, .sm, .fm, #guide-mk') && !m.classList.contains('off')) continue; /* (a mark over the thing itself, in view, goes with the world: only those pinned to the edge are the HUD's to place) */
     add('mark ' + (m.textContent || '').replace(/\s+/g, ' ').slice(0, 14), m); }
   // a phone's buttons and tiles
-  for (const b of document.querySelectorAll('#m-btns .mb, #m-tiles .ab')) add('btn ' + (b.id || b.className.split(' ').slice(0, 2).join('.')), b);
+  for (const b of document.querySelectorAll('#m-btns .mb, #m-tiles .ab')) add('btn ' + (b.id || b.dataset.id || b.className.split(' ').slice(0, 2).join('.')), b);
   one('#m-lantern'); one('#coop-spec'); one('#coop-qbtn');
   const bad = [], outside = [];
   for (const p of out) if (p.l < -1 || p.t < -1 || p.r > W + 1 || p.b > H + 1) outside.push(p.n + ' ' + [p.l, p.t, p.r, p.b].map(Math.round).join(','));

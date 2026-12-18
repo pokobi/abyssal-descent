@@ -1938,6 +1938,7 @@
     if (m) {
       const u = UI._mu || 1, chd = G.HudLay && G.HudLay.top ? G.HudLay.top() : null; lcWatch(chd);
       bTop = 52 * u;
+      top0 = Math.max(top0, bTop + 6); // (a low phone: 13% of its height is the buttons' own foot - a card's top lay 3 px under the chat button)
       if (chd && (lcH.get(chd) || 0) > 0) { bTop += lcH.get(chd) * zz(chd) + 6; top0 = Math.max(top0, bTop + 4); }
       if (vis(bb)) setTop(bb, bTop / zz(bb));
     }

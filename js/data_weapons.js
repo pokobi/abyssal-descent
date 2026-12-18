@@ -339,6 +339,7 @@
   // dmg: light swing, swing: seconds per light swing, range: reach (m), arc: min dot to hit (lower = wider),
   // heavy: [dmg multiplier, wind-up s, recovery s], moveMul: movement while wielded, model: viewmodel shape
   // guard: [share of damage cut, how much damage it can cut before it runs dry (its own number, whatever your HP), half-angle of the front it covers (deg)]; none = cannot guard
+  // (2026-12-18: a shield holds far more than anything else - the least of them 130, the most of the rest 85; the shields up by a fifth to a quarter, the hammers and the axe down)
   const MPRICE = { common: 700, uncommon: 1000, rare: 1500, epic: 2200, legendary: 3200, mythic: 6500 };
   const MCAT = { fist: '格闘', knife: 'ナイフ', blade: '刀剣', axe: '斧', blunt: '打撃', spear: '長柄', scythe: '大鎌' };
   const ML = [
@@ -352,24 +353,24 @@
     ['m_machete', 'マチェーテ', '🗡️', 'common', 'blade', { guard: [0.5, 50, 60], dmg: 50, swing: 0.44, range: 2.8, arc: 0.35, heavy: [2.6, 0.42, 0.5], moveMul: MOVE.normal, knock: 5 }, 'sweep', 'machete', '幅広の山刀。横薙ぎで複数の敵を巻き込む。'],
     ['m_katana', '打刀「時雨」', '⚔️', 'rare', 'blade', { guard: [0.65, 50, 55], dmg: 51, swing: 0.4, range: 3.0, arc: 0.5, heavy: [3.0, 0.3, 0.55], moveMul: MOVE.normal, knock: 4, critChance: 0.12 }, 'lunge', 'katana', '重撃は踏み込みの居合。一瞬で間合いを詰めて斬り抜ける。'],
     ['m_rapier', 'レイピア', '🤺', 'rare', 'blade', { guard: [0.45, 40, 40], dmg: 32, swing: 0.27, range: 3.2, arc: 0.75, heavy: [3.2, 0.3, 0.4], moveMul: MOVE.light, knock: 2, critChance: 0.3, headMul: 2.2 }, null, 'rapier', '細身の刺突剣。会心率+30%・頭部への突きは2.2倍。'],
-    ['m_axe', '戦斧', '🪓', 'uncommon', 'axe', { guard: [0.55, 75, 60], dmg: 69, swing: 0.62, range: 2.8, arc: 0.45, heavy: [3.0, 0.55, 0.65], moveMul: MOVE.heavy, knock: 9, shieldMul: 1.8 }, null, 'axe', '重い斧刃でシールドを叩き割る（シールドへ+80%）。'],
-    ['m_hammer', '戦鎚', '🔨', 'rare', 'blunt', { guard: [0.6, 100, 65], dmg: 71, swing: 0.72, range: 2.7, arc: 0.4, heavy: [2.6, 0.62, 0.7], moveMul: MOVE.vheavy, knock: 14, shieldMul: 1.4 }, 'quake', 'hammer', '重撃で地面を叩いて周囲に衝撃波とスタンを起こす。'],
+    ['m_axe', '戦斧', '🪓', 'uncommon', 'axe', { guard: [0.55, 60, 60], dmg: 69, swing: 0.62, range: 2.8, arc: 0.45, heavy: [3.0, 0.55, 0.65], moveMul: MOVE.heavy, knock: 9, shieldMul: 1.8 }, null, 'axe', '重い斧刃でシールドを叩き割る（シールドへ+80%）。'],
+    ['m_hammer', '戦鎚', '🔨', 'rare', 'blunt', { guard: [0.6, 75, 65], dmg: 71, swing: 0.72, range: 2.7, arc: 0.4, heavy: [2.6, 0.62, 0.7], moveMul: MOVE.vheavy, knock: 14, shieldMul: 1.4 }, 'quake', 'hammer', '重撃で地面を叩いて周囲に衝撃波とスタンを起こす。'],
     ['m_spear', '長槍', '🔱', 'uncommon', 'spear', { guard: [0.5, 60, 50], dmg: 52, swing: 0.5, range: 4.3, arc: 0.82, heavy: [2.7, 0.45, 0.5], moveMul: MOVE.normal, knock: 7 }, 'pierceLine', 'spear', '長いリーチの刺突。直線上の敵をまとめて貫く。'],
     ['m_frost', '氷牙の短剣', '❄️', 'rare', 'knife', { guard: [0.3, 30, 45], dmg: 31, swing: 0.3, range: 2.5, arc: 0.6, heavy: [2.8, 0.32, 0.4], moveMul: MOVE.light, knock: 3, elem: 'frost', elemChance: 0.6 }, null, 'frostknife', '冷気の刃。斬るたびに敵を凍てつかせる。'],
     ['m_ember', '妖刀「緋桜」', '🔥', 'epic', 'blade', { guard: [0.5, 50, 55], dmg: 48, swing: 0.42, range: 3.0, arc: 0.45, heavy: [2.8, 0.42, 0.5], moveMul: MOVE.normal, knock: 5, elem: 'burn', elemChance: 0.7 }, 'flameWave', 'emberblade', '燃え盛る刀身。重撃は前方へ炎の斬撃波を放つ。'],
     ['m_venom', '毒蛇の双短剣', '🐍', 'epic', 'knife', { dmg: 20, swing: 0.2, range: 2.4, arc: 0.6, heavy: [3.4, 0.28, 0.35], moveMul: MOVE.light, knock: 2, elem: 'poison', elemChance: 0.8 }, null, 'twin', '左右交互の超高速連撃。猛毒を重ねる。'],
     ['m_scythe', '死神の大鎌', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 56, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.01 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。与ダメの1%を回復する。重撃はボス以外のHP25%以下の敵を即死させる。'],
-    ['m_thunder', '大槌「鳴神」', '⚡', 'legendary', 'blunt', { guard: [0.55, 80, 60], dmg: 63, swing: 0.68, range: 2.9, arc: 0.4, heavy: [2.8, 0.55, 0.6], moveMul: MOVE.vheavy, knock: 12, elem: 'shock', elemChance: 0.6, shieldMul: 2.0 }, 'thunder', 'thunder', '雷を纏う戦鎚。命中時に40%で雷撃が連鎖。重撃は落雷を呼ぶ。'],
+    ['m_thunder', '大槌「鳴神」', '⚡', 'legendary', 'blunt', { guard: [0.55, 70, 60], dmg: 63, swing: 0.68, range: 2.9, arc: 0.4, heavy: [2.8, 0.55, 0.6], moveMul: MOVE.vheavy, knock: 12, elem: 'shock', elemChance: 0.6, shieldMul: 2.0 }, 'thunder', 'thunder', '雷を纏う戦鎚。命中時に40%で雷撃が連鎖。重撃は落雷を呼ぶ。'],
     ['m_devour', '神器「喰魂の大鎌」', '🌑', 'mythic', 'scythe', { guard: [0.35, 45, 75], dmg: 51, swing: 0.55, range: 3.6, arc: -0.15, heavy: [2.8, 0.45, 0.55], moveMul: MOVE.heavy, knock: 6 }, 'devour', 'scythe', '変異した敵を喰らうほど強くなる（エリア内で最大10層・1層につき+8%・HP1.5%回復）。'],
     ['m_midas', '神器「黄金の拳」', '🥇', 'mythic', 'fist', { guard: [0.7, 50, 50], dmg: 32, swing: 0.3, range: 2.5, arc: 0.6, heavy: [3.0, 0.35, 0.4], moveMul: MOVE.light, knock: 8, critChance: 0.15 }, 'midas', 'fists', '殴るたびにコインがこぼれる。重撃はコイン50枚を込めて威力+200%。'],
     // shields: the left hand holds a shield, the right a short weapon. Built to hold the line; their attacks are modest
-    ['m_woodshield', '木の円盾', '🛡️', 'common', 'blade', { guard: [0.64, 104, 64], dmg: 32, swing: 0.42, range: 2.5, arc: 0.5, heavy: [2.2, 0.4, 0.5], moveMul: MOVE.heavy, knock: 5 }, null, 'buckler', '木の板を張り合わせた小ぶりの盾。攻撃をしっかり受け止める。'],
-    ['m_buckler', '騎士の円盾', '🛡️', 'uncommon', 'blade', { guard: [0.8, 130, 80], dmg: 36, swing: 0.42, range: 2.6, arc: 0.5, heavy: [2.4, 0.4, 0.5], moveMul: MOVE.heavy, knock: 6 }, 'bash', 'buckler', '小ぶりな円盾と片手剣。広い角度を受け止める。重撃は盾で殴りつけてスタンさせる。'],
-    ['m_tower', '城壁の大盾', '🧱', 'rare', 'blunt', { guard: [0.92, 200, 70], dmg: 48, swing: 0.7, range: 2.6, arc: 0.4, heavy: [2.6, 0.6, 0.65], moveMul: MOVE.vheavy, knock: 12, shieldMul: 1.3 }, 'bash', 'tower', '身の丈ほどの鉄の大盾と短い戦鎚。ほとんどの攻撃を受け止めるが、振りは重い。重撃は盾の体当たり。'],
+    ['m_woodshield', '木の円盾', '🛡️', 'common', 'blade', { guard: [0.64, 130, 64], dmg: 32, swing: 0.42, range: 2.5, arc: 0.5, heavy: [2.2, 0.4, 0.5], moveMul: MOVE.heavy, knock: 5 }, null, 'buckler', '木の板を張り合わせた小ぶりの盾。攻撃をしっかり受け止める。'],
+    ['m_buckler', '騎士の円盾', '🛡️', 'uncommon', 'blade', { guard: [0.8, 170, 80], dmg: 36, swing: 0.42, range: 2.6, arc: 0.5, heavy: [2.4, 0.4, 0.5], moveMul: MOVE.heavy, knock: 6 }, 'bash', 'buckler', '小ぶりな円盾と片手剣。広い角度を受け止める。重撃は盾で殴りつけてスタンさせる。'],
+    ['m_tower', '城壁の大盾', '🧱', 'rare', 'blunt', { guard: [0.92, 240, 70], dmg: 48, swing: 0.7, range: 2.6, arc: 0.4, heavy: [2.6, 0.6, 0.65], moveMul: MOVE.vheavy, knock: 12, shieldMul: 1.3 }, 'bash', 'tower', '身の丈ほどの鉄の大盾と短い戦鎚。ほとんどの攻撃を受け止めるが、振りは重い。重撃は盾の体当たり。'],
     ['m_kusanagi', '神器「天叢雲」', '🌀', 'mythic', 'blade', { guard: [0.6, 60, 60], dmg: 48, swing: 0.38, range: 3.2, arc: 0.5, heavy: [3.2, 0.5, 0.5], moveMul: MOVE.normal, knock: 5, critChance: 0.15 }, 'iai', 'katana', '雲を裂いたと伝わる神剣。重撃は居合：前方20mの敵を一瞬で斬り抜ける。0.6秒後にまとめて大ダメージを与える。'],
     ['m_abyss', '神器「深淵の槍」', '🔱', 'mythic', 'spear', { guard: [0.5, 60, 50], dmg: 43, swing: 0.5, range: 4.4, arc: 0.82, heavy: [2.6, 0.45, 0.5], moveMul: MOVE.normal, knock: 7 }, 'abyssSpear', 'spear', '深淵の底で鍛えられた投げ槍。重撃で投げると刺さった地点に重力場ができる。もう一度重撃で手元へ呼び戻して通り道の敵を貫く。'],
     ['m_holy', '聖剣「黎明」', '✨', 'legendary', 'blade', { guard: [0.55, 65, 60], dmg: 53, swing: 0.4, range: 3.2, arc: 0.45, heavy: [2.6, 0.38, 0.45], moveMul: MOVE.normal, knock: 6, critChance: 0.1 }, 'beam', 'holy', '光の聖剣。重撃で貫通する光の斬撃を飛ばす。'],
-    ['m_ram', '破城鎚', '🔨', 'legendary', 'blunt', { guard: [0.6, 110, 65], dmg: 65, swing: 0.76, range: 2.8, arc: 0.4, heavy: [2.8, 0.64, 0.7], moveMul: MOVE.vheavy, knock: 16, shieldMul: 1.6 }, 'breach', 'hammer', '城門を打ち破るための鉄の大槌。重撃が当たると、その敵に防御ダウン60%（8秒）。'],
+    ['m_ram', '破城鎚', '🔨', 'legendary', 'blunt', { guard: [0.6, 85, 65], dmg: 65, swing: 0.76, range: 2.8, arc: 0.4, heavy: [2.8, 0.64, 0.7], moveMul: MOVE.vheavy, knock: 16, shieldMul: 1.6 }, 'breach', 'hammer', '城門を打ち破るための鉄の大槌。重撃が当たると、その敵に防御ダウン60%（8秒）。'],
   ];
   const MTRAIT = {
     sweep: '横薙ぎ：攻撃範囲が広い', lunge: '居合：重撃で前方へ踏み込む', quake: '地震：重撃で周囲に衝撃波＋スタン', pierceLine: '貫通：直線上の敵をまとめて貫く',

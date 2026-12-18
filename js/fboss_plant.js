@@ -1,5 +1,5 @@
 'use strict';
-// The guardian of the power station (plant): 三号発電機, a turbine-generator set of the station that got up and walks.
+// The guardian of the power station (plant): 一号機, a turbine-generator set of the station that got up and walks.
 // Its body is the station's own plant: two reverse-jointed hydraulic legs under the low-pressure casing of a turbine (the intake and
 // its rotor in front, the generator's drum behind), a transformer on its back with three porcelain bushings, the control cab with its
 // gauges for a head and a beacon on it, the overhead crane's jib and hook for a left arm, a hydraulic arm with a clamshell grab on a
@@ -97,9 +97,9 @@
       plate: stdMat(T.plate, '#9a9890', 1, 1),
       steel: stdMat(T.steel || T.plate, '#8e8c88', 0.45, 1),
       copper: stdMat(T.copper, '#ffffff', 1, 1, { emissive: new THREE.Color(0xff6a20), emissiveIntensity: 0 }),
-      porc: stdMat(T.porc, '#7a4628', 0.35, 0),
+      porc: stdMat(T.porc, '#7a4628', 0.35, 0, { emissive: new THREE.Color(0x80b0ff), emissiveIntensity: 0 }),
       rub: stdMat(T.rub, '#2a2826', 0.85, 0),
-      stripe: new THREE.MeshStandardMaterial({ map: T.stripe, color: new THREE.Color('#d3a32c'), roughness: 0.75, metalness: 0.3 }),
+      stripe: new THREE.MeshStandardMaterial({ map: T.stripe, emissiveMap: T.stripe, emissive: new THREE.Color('#d3a32c'), emissiveIntensity: 0, color: new THREE.Color('#d3a32c'), roughness: 0.75, metalness: 0.3 }), // (reflective tape: a faint edge in the dark)
       warn: new THREE.MeshStandardMaterial({ map: T.warn, roughness: 0.6, metalness: 0.2 }),
       glass: new THREE.MeshStandardMaterial({ color: 0x0b0d0e, roughness: 0.08, metalness: 0.6, emissive: new THREE.Color(0xffa040), emissiveIntensity: 0 }),
       gauge: new THREE.MeshStandardMaterial({ map: T.gauge, emissiveMap: T.gauge, emissive: new THREE.Color(0xffa040), emissiveIntensity: 0, roughness: 0.3, metalness: 0 }),
@@ -503,10 +503,10 @@
   // ---- the look of one variant on a body's materials
   function applyVariant(J, k) {
     const v = VARS[k] || VARS[0], M = J.M;
-    M.paint.color.set(v.paint); M.trim.color.set(v.trim); M.xf.color.set(v.xf); M.stripe.color.set(v.stripe);
+    M.paint.color.set(v.paint); M.trim.color.set(v.trim); M.xf.color.set(v.xf); M.stripe.color.set(v.stripe); M.stripe.emissive.set(v.stripe);
     M.rust.color.setScalar(0.85 * v.rust); M.cast.color.set(k === 2 ? '#3a3634' : '#5a5854');
     M.gauge.emissive.setHex(v.eye); M.glass.emissive.setHex(v.glow); M.lamp.emissive.setHex(v.glow); M.beam.color.setHex(v.glow);
-    M.coreC.setHex(v.glow); M.needle.emissive.setHex(v.glow); M.marker.emissive.setHex(v.glow);
+    M.coreC.setHex(v.glow); M.needle.emissive.setHex(v.glow); M.marker.emissive.setHex(v.glow); M.porc.emissive.setHex(v.arc);
     J.v = v; J.k = k;
   }
 
@@ -598,6 +598,10 @@
         if (this.state === 'stun') return '💫 碍子が砕けた — 総攻撃！';
         if (this.state === 'cool') return '🔥 冷却中 — 正面の炉心が弱点（被ダメ+150%）';
         if (this.act && this.act.k === 'turbine' && this.act.suck) return '🌀 吸い込み中 — 正面の羽根車が弱点（被ダメ+60%）';
+        // (what to do about the move being wound up: the bar is the line a guest's page reads too)
+        const k = this.act && this.act.k, HINT = { swipe: '⚠ 薙ぎ払い — 跳べ', hook: '⚠ 鉤が落ちる — 円から出て衝撃は跳べ', stomp: '⚠ 踏みつけ — 離れろ', leap: '⚠ 跳躍 — 円から出ろ', overload: '⚡ 過負荷 — 輪を跳べ', claw: '⚠ 掴み爪 — 線から横へ', cable: '⚠ ケーブル — 線から出ろ', discharge: '⚡ 落雷 — 印と水たまりから出ろ' };
+        if (k === 'turbine') return '💨 排気 — 柱の陰へ';
+        if (k && HINT[k]) return HINT[k];
         return this.phase >= 3 ? '巻き線がむき出し（被ダメ+15%）　|　背中の変圧器が弱点' : '背の碍子を砕くと怯む　|　背中の変圧器が弱点';
       }
       dmgMulOf(info) {
@@ -1319,11 +1323,14 @@
         const fl = 0.85 + 0.15 * Math.sin(now * 23) * Math.sin(now * 7.1);
         M.paint.emissiveIntensity = heat * heat * 0.05; M.trim.emissiveIntensity = heat * heat * 0.1; M.xf.emissiveIntensity = 0;
         M.heat.opacity = heat * 0.16 * fl;
-        M.gauge.emissiveIntensity = eyes * 1.6 * fl * (0.4 + 0.6 * wake); M.glass.emissiveIntensity = eyes * 0.12 * fl;
-        M.marker.emissiveIntensity = Math.min(1, eyes) * wake * 1.4; M.red.emissiveIntensity = wake * (Math.sin(now * 3.1) > 0 ? 2.2 : 0.15);
+        M.gauge.emissiveIntensity = eyes * 2.1 * fl * (0.4 + 0.6 * wake); M.glass.emissiveIntensity = eyes * 0.2 * fl; M.stripe.emissiveIntensity = 0.03 + wake * 0.1; M.porc.emissiveIntensity = wake * (0.12 + arc * 0.5) * fl;
+        M.marker.emissiveIntensity = Math.min(1, eyes) * wake * 2.2; M.red.emissiveIntensity = wake * (Math.sin(now * 3.1) > 0 ? 2.2 : 0.15);
         M.needle.emissiveIntensity = eyes * 0.6;
-        M.core.color.copy(M.coreC).multiplyScalar(0.06 + wake * 1.1 + core * 1.6 * fl + heat * 0.8);
-        M.copper.emissiveIntensity = (this.phase >= 3 ? 0.35 + heat * 1.5 : heat * 0.6) * fl;
+        M.core.color.copy(M.coreC).multiplyScalar(0.06 + wake * 1.35 + core * 1.6 * fl + heat * 0.8);
+        // (bare windings in the third form: hot copper that flickers and spits sparks - each page its own)
+        const bare = J.panels.length && !J.panels[0].visible;
+        M.copper.emissiveIntensity = (bare ? 0.55 + heat * 1.5 + (Math.random() < 0.08 ? 0.8 : 0) : heat * 0.6) * fl;
+        if (bare && !this.dead && dt > 0 && Math.random() < dt * 5) { const a = Math.random() * Math.PI * 2; G.fx.sparks(this.partW(J.spine, Math.cos(a) * 1.8, 2.05 + Math.sin(a) * 1.8, U.rand(-1, 1.1)), null, 5, Math.random() < 0.5 ? 0xffb040 : J.v.arc, 5); }
         M.lamp.emissiveIntensity = beacon > 0.05 ? 0.6 + beacon * 2.4 : 0.05; M.beam.opacity = beacon > 0.5 ? 0.16 * beacon : 0;
         M.blur.opacity = J.blur.visible ? 0.28 : 0;
         // arcs between the bushings' tips and the casing (each page draws its own)

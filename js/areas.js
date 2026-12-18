@@ -1227,11 +1227,24 @@
   };
   // (祈る: the HP full again - the one place on the road that mends, a rest room met from the third area on, once; the flask is not filled.
   // The prayer lifts every curse held as well: it was a choice of its own that took the place of the prayer, and nobody took it)
+  // what the offerings hold and how often each (of 100), and how often there are two of them
+  AR.SHRINE_GIFT = { pool: [['h_brew', 40], ['h_snake', 30], ['h_dragon', 15], ['h_medkit', 15]], two: 0.25 };
+  function shrineGift() {
+    const K = G.Medkit, pool = AR.SHRINE_GIFT.pool.filter((q) => q[0] !== K.ID || K.count() < K.MAX);
+    let r = Math.random() * pool.reduce((a, q) => a + q[1], 0), id = pool[0][0];
+    for (const q of pool) { r -= q[1]; if (r < 0) { id = q[0]; break; } }
+    if (id === K.ID) { K.take(); return; }
+    const d = G.ITEM_BY_ID[id];
+    if (P.addItem(id, 1)) { G.ui.toast(`${d.icon} ${d.name} を入手`, 'good'); G.ui.gain(d); }
+  }
   AR.useShrine = function (it) {
     const cs = AR.curses();
     const opts = [{ icon: '🙏', label: '祈る', sub: 'HPを全回復 ＋ 装備中の防具の耐久を全回復 ＋ ' + (cs.length ? `呪いをすべて解く（${cs.map((id) => G.BUFF_BY_ID[id].name).join('・')}） ＋ ` : '') + 'スキル・アルティメット／グラップル／防御の強化を1つ選ぶ', onPick: () => { it.used = true; P.hp = P.stats.maxHp; AR.clearCurses(); G.ui.healFlash(); G.Inv.repair(P, 'equip', 1); G.sfx.bell(); GM.boonSoon(); setTimeout(() => { AR.shrineOffer = true; GM.offerBuffs(false, { filter: (b) => G.isTech(b) || b.cat === 'defense' || b.shrine || (b.cat === 'mobility' && /グラップル|鉤/.test(b.desc + b.name)), title: 'BLESSING', sub: '祠の加護 — 1つを選べ', after: () => { AR.shrineOffer = false; } }); }, 50); } }];
+    // (the offerings, in place of the prayer: one thing that mends, carried away - AR.SHRINE_GIFT, the kit left out of the draw when as
+    // many as may be are carried - and one time in four a second, drawn anew)
+    opts.push({ icon: '🍷', label: '供え物を持ち帰る', sub: '回復アイテム1個（25%で2個）', onPick: () => { it.used = true; G.sfx.bell(); const n = Math.random() < AR.SHRINE_GIFT.two ? 2 : 1; for (let i = 0; i < n; i++) shrineGift(); G.ui.refreshItems(); } });
     opts.push({ icon: '🚶', label: '立ち去る', onPick: () => {} });
-    GM.modal('⛩️ 祈りの祠', '静かな祠だ。祈れるのは1回だけ。', opts);
+    GM.modal('⛩️ 祈りの祠', '静かな祠だ。選べるのは1つだけ。', opts);
   };
   AR.setupForge = function () {
     const w = G.world;

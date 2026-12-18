@@ -31,7 +31,8 @@
   // a tougher one waits longer) from the start to LATE s left, CAP foes at once, FAR_B / FAR_P m from any beacon / player where one
   // comes, TELL s of the glow before it, HITS the beacon's strength in the depth's skeleton slashes, MEND of it a second, SIZE how large it stands, REACH m to mend
   // from, LOW its share where it flickers and warns, SHOT s a foe shot goes for you, SWING m close enough for its one blow at you
-  const DEF = A2.DEF = { T: 150, KILL: 2, KILL_ELITE: 6, GAP0: 4, GAP1: 1.5, LATE: 30, CAP: 14, FAR_B: 15, FAR_P: 10, TELL: 1.5, N: 3, FROM_START: 8, HITS: 40, MEND: 0.08, REACH: 3.4, SIZE: 1.8, LOW: 0.3, SHOT: 4, SWING: 3, SWING_T: 1.6, SWING_CD: 6 };
+  // (MEND 2026-12-18: half of what it was - a beacon from nothing to whole in 25 s)
+  const DEF = A2.DEF = { T: 150, KILL: 2, KILL_ELITE: 6, GAP0: 4, GAP1: 1.5, LATE: 30, CAP: 14, FAR_B: 15, FAR_P: 10, TELL: 1.5, N: 3, FROM_START: 8, HITS: 40, MEND: 0.04, REACH: 3.4, SIZE: 1.8, LOW: 0.3, SHOT: 4, SWING: 3, SWING_T: 1.6, SWING_CD: 6 };
   // feast: T the clock at the start, KILL / KILL_ELITE put back on it, MAX its top, GAP s between foes, CAP at once, R0..R1 m round a
   // player where they come, GOAL x the ordinary fight's foes, GOAL2 x the goal for a second boon, EXPECT x the goal as the kills counted on
   const FEAST = A2.FEAST = { T: 20, KILL: 2.5, KILL_ELITE: 6, MAX: 30, GAP: 1.2, CAP: 12, R0: 15, R1: 30, TELL: 1.0, GOAL: 2.5, GOAL2: 1.6, EXPECT: 1.3 };

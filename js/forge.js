@@ -234,21 +234,24 @@
     }
     const slots = (it.ench || []).map((e, i) => `<button class="fg-slot${S.slot === i ? ' on' : ''}" data-slot="${i}"><span class="fg-stx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`).join('');
     const isM = S.slot === 'm', c = cost(it), ok = (isM || S.slot >= 0) && run.coins >= c;
-    const main = `<div class="fg-sh">メイン</div><button class="fg-slot fg-main${isM ? ' on' : ''}" data-slot="m" data-tip="${mainTip(it, d).replace(/"/g, '&quot;')}"><span class="fg-stx">◆ ${esc(G.mainText(it))}</span><small>${G.mainPool(d.slot).length - 1}種から</small></button>`;
+    const main = `<div class="fg-sh">メイン</div><button class="fg-slot fg-main${isM ? ' on' : ''}" data-slot="m"${noHover() ? '' : ` data-tip="${mainTip(it, d).replace(/"/g, '&quot;')}"`}><span class="fg-stx">◆ ${esc(G.mainText(it))}</span><small>${G.mainPool(d.slot).length - 1}種から</small></button>${isM && noHover() ? `<div class="fg-mt">${mainTip(it, d)}</div>` : ''}`;
     return `${head}${main}<div class="fg-sh">エンチャント <small>${(it.ench || []).length}枠${it.rr ? `・リロール ${it.rr}回` : ''}</small></div><div class="fg-slots">${slots}</div>
       <div class="fg-note">${isM ? '今の種類以外から1つ' : S.slot >= 0 ? '候補3つから選択・元のままも可' : 'リロールする枠を選択'}・リロールのたびにこの防具の代金+50%${S.once ? '・リロールは1回のみ' : ''}${freeNote()}</div>
-      ${isM && noHover() ? `<div class="fg-note">${mainTip(it, d)}</div>` : ''}
       <button class="btn primary alch-go" id="fg-roll" ${ok ? '' : 'disabled'}>${isM ? '◆ メインをリロールする' : '✦ この枠をリロールする'}（${c ? fmt(c) + '🪙' : '無料'}）</button>${leave}`;
   }
   // the kinds a piece's main is drawn from at a re-roll (data_armor.js G.mainPool: the part's, any but the one it has), each with the value
   // this piece would have of it and how often it comes: the main's slot says it under the pointer; where there is no pointer to hold
   // over it (a phone), under the slots while the main is the one chosen
-  const noHover = () => !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+  const noHover = () => !!(window.G_MOBILE || (window.matchMedia && window.matchMedia('(hover: none)').matches));
+  // a table: the part's own kinds, then the ones every part has; name, value (right), chance (right); the kind it has marked
   function mainTip(it, d) {
     const pool = G.mainPool(d.slot), cur = it.main && it.main.id, ri = Math.max(0, G.RARITY_ORDER.indexOf(d.rarity));
-    const sum = pool.reduce((a, m) => a + (m.id === cur ? 0 : m.w), 0) || 1;
-    const row = (m) => `${m.perEl ? '各属性の' + m.elWord : m.name}+${m.v[ri]}${m.flat ? '' : '%'}　${m.id === cur ? '今' : Math.round(m.w / sum * 100) + '%'}`;
-    return '<b>メインの候補</b><br>' + pool.map(row).join('<br>');
+    const sum = pool.reduce((a, m) => a + (m.id === cur ? 0 : m.w), 0) || 1, all = G.ARMOR_SLOTS.length;
+    const els = G.Elem ? G.Elem.LIST.map((L) => `<i class="mt-el">${L.icon}</i>`).join('') : '';
+    const row = (m) => `<div class="mt-r${m.id === cur ? ' cur' : ''}"><span class="mt-n">${m.perEl ? `${m.elWord}<span class="mt-els">${els}</span>` : m.name}</span><span class="mt-v">+${m.v[ri]}<span class="mt-u">${m.flat ? '' : '%'}</span></span><span class="mt-p">${m.id === cur ? '—' : Math.round(m.w / sum * 100) + '%'}</span></div>`;
+    const own = pool.filter((m) => m.slots.length < all), com = pool.filter((m) => m.slots.length >= all);
+    const grp = (name, l) => (l.length ? `<div class="mt-g">${name}</div>${l.map(row).join('')}` : '');
+    return `<div class="mt"><div class="mt-h"><b>メインの候補</b><span style="color:${R(d.rarity)}">${G.RARITY[d.rarity].name}</span></div><div class="mt-c"><span></span><span>値</span><span>確率</span></div>${grp(slotName(d) + '専用', own)}${grp('共通', com)}</div>`;
   }
   // the free re-rolls left here, said under the slots (a stand free of itself, 常連客, says nothing of them)
   const freeNote = () => { const n = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0; return n ? `・<b class="fg-free">${n > 1 || G.game.stage === 'forge' ? `あと${n}回リロール無料` : 'このエリアの初回リロール無料'}</b>` : ''; };
@@ -375,6 +378,29 @@ html.m .fg-lk { min-height: 42px; padding: 4px 12px 4px 8px; }
 .fg-cand.keep .fg-ctx { color: #c8bca0; font-weight: 700; }
 @keyframes fgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .fg-note { font-size: 11.5px; color: #a99d88; line-height: 1.5; }
+/* the kinds a main is drawn from (mainTip): in the tooltip under the pointer, or under the main's slot on a phone (.fg-mt) */
+.mt { width: 252px; display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; column-gap: 10px; font-size: 12.5px; line-height: 1.25; }
+.mt > div { grid-column: 1 / -1; }
+.mt-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 5px; margin-bottom: 3px; border-bottom: 1px solid rgba(220,190,130,0.28); }
+.mt-h b { font-size: 13px; color: #ffd890; letter-spacing: 1px; }
+.mt-h span { font-size: 11px; font-weight: 700; }
+.mt-c, .mt-r { display: grid; grid-template-columns: subgrid; align-items: center; }
+.mt-c { font-size: 10px; color: #8f8472; padding: 0 6px; }
+.mt-c span, .mt-v, .mt-p { text-align: right; }
+.mt-g { margin-top: 5px; padding: 2px 6px 3px; font-size: 10.5px; font-weight: 800; letter-spacing: 1px; color: #a99d88; border-bottom: 1px solid rgba(220,190,130,0.14); }
+.mt-r { padding: 3px 6px 3px 6px; border-left: 2px solid transparent; color: #e8d6b0; }
+.mt-n { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; font-weight: 700; }
+.mt-v { font-weight: 800; color: #ffd890; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mt-u { display: inline-block; width: 0.95em; text-align: left; }
+.mt-p { color: #b5a88e; font-variant-numeric: tabular-nums; }
+.mt-r.cur { border-left-color: #ffd27a; background: linear-gradient(90deg, rgba(255,210,122,0.2), rgba(255,210,122,0.04)); }
+.mt-r.cur .mt-n::before { content: '◆ '; color: #ffd27a; }
+.mt-r.cur .mt-v, .mt-r.cur .mt-p { color: #8f8472; }
+.mt-els { margin-left: 5px; font-size: 10px; letter-spacing: -1px; white-space: nowrap; }
+.mt-els .mt-el { font-style: normal; }
+.fg-mt { padding: 6px 8px; border: 1px solid rgba(220,190,130,0.22); border-radius: 3px; background: rgba(10,8,6,0.55); }
+.fg-mt .mt { width: auto; }
+html.m .fg-mt .mt { font-size: 15px; } html.m .fg-mt .mt-h b { font-size: 15px; } html.m .fg-mt :is(.mt-c, .mt-g, .mt-h span, .mt-els) { font-size: 12.5px; }
 .fg-warn, .fga-warn { font-size: 12px; color: #ff8a70; line-height: 1.5; padding: 4px 8px; border-left: 2px solid #ff5a48; background: rgba(60,12,8,0.35); }
 .fg-durbig { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12px; color: #a99d88; }
 .fg-durbig i { height: 8px; border-radius: 2px; background: rgba(0,0,0,0.7); box-shadow: 0 0 0 1px rgba(170,138,84,0.35); overflow: hidden; position: relative; }

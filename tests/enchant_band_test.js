@@ -60,7 +60,7 @@ const PORT = +process.env.COOP_PORT || 9994;
     check(r === '1.3:1', 'the 術士 sees them x1.3, others x1 (' + r + ')');
 
     // ---- the price factor
-    r = await p.eval(`(() => { const M = G.Inv.enchMul; return [M({ ench: [] }), M({ ench: [{ id: 'dmg', v: 2 }] }), M({ ench: [{ id: 'dmg', v: 5 }, { id: 'crit', v: 12 }] }), M({ ench: [{ id: 'dmg', v: 6 }] }), M({ ench: [{ id: 'gone', v: 3 }] })].map((x) => Math.round(x * 1000) / 1000).join(' '); })()`);
+    r = await p.eval(`(() => { const M = G.Inv.enchMul; return [M({ ench: [] }), M({ ench: [{ id: 'dmg', v: 1.4 }] }), M({ ench: [{ id: 'dmg', v: 3.5 }, { id: 'crit', v: 8.4 }] }), M({ ench: [{ id: 'dmg', v: 6 }] }), M({ ench: [{ id: 'gone', v: 3 }] })].map((x) => Math.round(x * 1000) / 1000).join(' '); })()`);
     check(r === '1 1.1 1.4 1.2 1.15', 'price factor 1 + sum(0.1 + 0.1 x quality): none 1, lowest 1.1, two at the top 1.4, an old value over the top 1.2, an unknown kind 1.15 (' + r + ')');
 
     // ---- pictures

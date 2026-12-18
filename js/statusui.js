@@ -126,15 +126,15 @@
     const baseCd = ult ? d.cd : d.cd * A.SKILL_CD_MUL, cd = A.cdOf(sk), cdMid = A.cdOf(sk, true);
     const powBase = ult ? 1 : A.SKILL_POW_MUL, powMid = ult ? A.ultPower(sk, true) : A.power(sk, true);
     const pow = (ult ? A.ultPower(sk) : A.power(sk)) * (1 + st.dmg + st.skillDmg + (ult ? st.ultDmg || 0 : 0)); // 与ダメ and スキルダメージ add up, as in C.damageEnemy
-    const line = [`<span><label>クールタイム</label>${dv(cd, baseCd, { unit: '秒', lowerBetter: true, mid: cdMid })}</span>`];
+    const line = [`<span><label>クールタイム</label>${dv(cd, baseCd, { unit: '秒', lowerBetter: true, mid: cdMid })}</span>`], nums = [];
     // the actual numbers (what one hit / one second / one heal really amounts to with the current level and bonuses)
     const ek = A.effK(sk), ekMid = A.effK(sk, true); // heals grow with the effect factor, damage with the power factor
-    for (const [k, lab] of [['dmg', 'ダメージ'], ['dps', '毎秒ダメージ']]) if (p0[k] != null && p0[k] > 0) { const f = pow; line.push(`<span><label>${lab}</label>${dv(p0[k] * f, p0[k] * (k === 'heal' || k === 'hps' ? 1 : powBase), { dec: 0, mid: p0[k] * powMid })}</span>`); }
+    for (const [k, lab] of [['dmg', 'ダメージ'], ['dps', '毎秒ダメージ']]) if (p0[k] != null && p0[k] > 0) { const f = pow; line.push(`<span><label>${lab}</label>${dv(p0[k] * f, p0[k] * (k === 'heal' || k === 'hps' ? 1 : powBase), { dec: 0, mid: p0[k] * powMid })}</span>`); nums.push({ k, lab, v: p0[k] * f, dec: 0 }); }
     // what a level changes in the buff / heal skills goes into the description's own numbers (below); only the ones the text does not mention get a row
     const eff = A.effInfo(sk).map((e) => ({ e, used: false })), effDv = (z) => dv(z.e[2], z.e[1], { mid: z.e[6], unit: z.e[3] === '倍' ? '' : z.e[3], dec: z.e[4] === undefined ? 0 : z.e[4], lowerBetter: !!z.e[5] });
-    for (const k of AREA_K) if (p0[k]) { line.push(`<span><label>${k === 'len' ? '長さ' : k === 'range' ? '射程' : k === 'w' ? '幅' : '範囲'}</label>${dv(p[k], p0[k], { unit: 'm', mid: pMid[k] })}</span>`); break; }
-    if (p0.dur) line.push(`<span><label>効果時間</label>${dv(p.dur, p0.dur, { unit: '秒', mid: pMid.dur })}</span>`);
-    if (sk.maxCharges > 1 || p0.charges) line.push(`<span><label>チャージ</label>${dv(sk.maxCharges || 1, p0.charges || 1, { dec: 0, mid: p0.charges || 1 })}</span>`);
+    for (const k of AREA_K) if (p0[k]) { const lab = k === 'len' ? '長さ' : k === 'range' ? '射程' : k === 'w' ? '幅' : '範囲'; line.push(`<span><label>${lab}</label>${dv(p[k], p0[k], { unit: 'm', mid: pMid[k] })}</span>`); nums.push({ k, lab, v: p[k], unit: 'm' }); break; }
+    if (p0.dur) { line.push(`<span><label>効果時間</label>${dv(p.dur, p0.dur, { unit: '秒', mid: pMid.dur })}</span>`); nums.push({ k: 'dur', lab: '効果時間', v: p.dur, unit: '秒' }); }
+    if (sk.maxCharges > 1 || p0.charges) { line.push(`<span><label>チャージ</label>${dv(sk.maxCharges || 1, p0.charges || 1, { dec: 0, mid: p0.charges || 1 })}</span>`); nums.push({ k: 'charges', lab: 'チャージ', v: sk.maxCharges || 1, dec: 0 }); }
     // the description: numbers that come from the skill's own parameters are recomputed; every number is bold
     const used = new Set();
     const desc = esc(d.desc).replace(/(\d+(?:\.\d+)?)(秒|m|体|個|本|%|倍)?/g, (all, n, u) => {
@@ -153,7 +153,9 @@
     });
     const augs = [...P.buffs].filter(([id]) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].skill === sk.id);
     // (the card's own parts, for a page that lays them out itself: the codex, SU.skillParts)
-    SU._parts = { cd: baseCd, rows: line.slice(1).concat(eff.filter((z) => !z.used).map((z) => `<span><label>${z.e[0]}</label>${effDv(z)}</span>`)).join(''), desc };
+    // (nums: the same rows as plain numbers, for bars: { k, lab, v, unit, dec }; k the parameter (dmg, dps, r, len, range, w, dur, charges) or 'eff' for what else the skill does)
+    SU._parts = { cd: baseCd, rows: line.slice(1).concat(eff.filter((z) => !z.used).map((z) => `<span><label>${z.e[0]}</label>${effDv(z)}</span>`)).join(''), desc,
+      nums: nums.concat(eff.filter((z) => !z.used).map((z) => ({ k: 'eff', lab: z.e[0], v: z.e[2], unit: z.e[3] === '倍' ? '' : z.e[3], dec: z.e[4] }))) };
     const ready = A.ready(sk), left = sk.maxCharges ? `${sk.charges}/${sk.maxCharges}` : ready ? 'READY' : `${Math.ceil(sk.cd)}秒`;
     return `<div class="sc ${ult ? 'ult' : ''}" style="--rc:${R(d.rarity)}">
       <div class="sc-h"><span class="key">${key}</span><span class="ic">${d.icon}${G.Elem.badge(d)}</span><span class="nm">${esc(d.name)}${A.lvHTML(sk) ? `<b class="lv">${A.lvHTML(sk)}</b>` : ''}${ult ? '<em class="tag">ULT</em>' : ''}</span><span class="st ${ready ? 'ok' : ''}">${left}</span></div>

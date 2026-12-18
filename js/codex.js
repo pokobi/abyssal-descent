@@ -207,6 +207,19 @@
     renderDetail();
   }
   const bar = (ic, label, v, max, txt) => `<div class="r"><span>${ic}</span><span>${label}</span><div class="sbar"><div style="width:${Math.min(100, v / max * 100)}%"></div></div><span class="v">${txt ?? Math.round(v)}</span></div>`;
+  // a skill's / an ultimate's numbers (statusui.js SU.skillParts nums) as the codex's rows: a bar against the most of its list, the
+  // number; what else it does without a bar
+  const SK_IC = { dmg: '💥', dps: '📊', r: '📏', len: '📏', range: '📏', w: '📏', dur: '⏱', charges: '🔋', eff: '✨' }, skTop = {};
+  const skMax = (ult, k) => {
+    const key = (ult ? 'u' : 's') + k; if (skTop[key]) return skTop[key];
+    const mul = ult ? 1 : G.abilities.SKILL_POW_MUL, list = ult ? G.ULTS : G.SKILLS;
+    const v = (q) => (k === 'dmg' || k === 'dps' ? (q[k] || 0) * mul : q[k] || 0);
+    return (skTop[key] = Math.max(1, ...list.map((o) => v(o.p || {}))));
+  };
+  const skBars = (sp, ult) => (sp && sp.nums ? sp.nums.map((n) => {
+    const t = +n.v.toFixed(n.dec ?? (Math.abs(n.v) < 10 ? 1 : 0)) + (n.unit || '');
+    return n.k === 'eff' ? `<div class="r cx-eff"><span>${SK_IC.eff}</span><span>${n.lab}</span><span class="v">${t}</span></div>` : bar(SK_IC[n.k], n.lab, n.v, skMax(ult, n.k), t);
+  }).join('') : '');
   function renderDetail() {
     const d = document.getElementById('cx-detail'); if (!d || !sel) return;
     const o = sel;
@@ -225,8 +238,7 @@
     // (a skill / an ultimate: the status screen's own card of it at level 0 - the real numbers, statusui.js SU.skillParts)
     let sp = null;
     if ((tab === 'skill' || tab === 'ult') && G.StatusUI && G.StatusUI.skillParts && G.player) { try { sp = G.StatusUI.skillParts(o.id); } catch (e) { console.warn('codex skill', o.id, e); } }
-    html += `<div class="cd-desc">${sp ? sp.desc : U.descHTML(o.desc, { foe: tab === 'boss' || tab === 'enemy' })}</div>`;
-    if (sp && sp.rows) html += `<div class="cls-skill cx-sk"><div class="sc-l">${sp.rows}</div></div>`;
+    html += `<div class="cd-desc">${sp ? sp.desc.replace(/([+＋\-−])<b class="sv([^"]*)">/g, '<b class="sv$2">$1').replace(/。(?=.)/g, '。<br>') : U.descHTML(o.desc, { foe: tab === 'boss' || tab === 'enemy' })}</div>`;
     // the word explained where it is used (a boon, skill, part, weapon or mutation that strips or keeps the enemy's defence: combat.js C.defK)
     { const tr = o.kind === 'weapon' ? G.traitInfo(o) : null, txt = (o.desc || '') + (o.traitDesc || '') + (tr && tab === 'weapon' ? tr.desc : '');
       if (/防御ダウン|防御無視/.test(txt)) html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">🛡 ${CX.DEF_NOTE}</div>`; }
@@ -250,6 +262,7 @@
       html += bar('🔨', '重撃ダメージ', o.dmg * o.heavy[0], 320, String(Math.round(o.dmg * o.heavy[0])));
       html += bar('🔨', '重撃倍率', o.heavy[0], 3.5, Math.round(o.heavy[0] * 100) + '%');
       html += bar('👟', '移動速度', o.moveMul - 0.6, 0.4, '×' + o.moveMul.toFixed(2)); // (the knife = x1.00, the top; the bar runs from x0.60)
+      if (o.guard) { html += bar('🛡️', 'ガード率', o.guard[0], 1, Math.round(o.guard[0] * 100) + '%'); html += bar('🔧', 'ガード耐久', o.guard[1], 240, String(o.guard[1])); html += bar('📐', 'ガード範囲', o.guard[2] * 2, 180, o.guard[2] * 2 + '°'); }
       html += `<div style="margin-top:8px"><span class="tag">🔑 ${G.K('w3')} で持ち替え / 左:連撃 / 右:重撃</span>${o.traitDesc ? `<span class="tag">✦ ${o.traitDesc}</span>` : ''}${o.el && G.Elem.BY[o.el] ? `<span class="tag" style="color:${G.Elem.BY[o.el].col}">${G.Elem.BY[o.el].icon} ${G.Elem.BY[o.el].name}属性</span>` : ''}${o.critChance ? `<span class="tag">💢 会心+${Math.round(o.critChance * 100)}%</span>` : ''}<span class="tag">🪙 ${o.price ? U.fmt(o.price) : '初期装備'}</span></div>`;
     } else if (tab === 'enemy') {
       const lv = Math.max(1, o.minArea);
@@ -294,11 +307,13 @@
     } else if (tab === 'item') {
       html += `<div><span class="tag">${G.ITEM_CAT[o.cat].icon} ${G.ITEM_CAT[o.cat].name}</span><span class="tag">🔑 ${o.cat === 'grenade' ? `${G.K('grenade')} で構え→左クリック投擲/右クリック下投げ` : (o.passive ? '所持するだけで常時発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : '防具'}へドラッグ` : o.slot === 'heal' ? `${G.K('flask')} 長押しで選択` : `${G.K('item1')} で使用`)}</span><span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
     } else if (tab === 'ult') {
+      html += skBars(sp, true);
       { const cd = sp ? sp.cd : o.cd; html += bar('⏳', 'クールタイム', cd, 160, +cd.toFixed(1) + '秒'); }
       html += `<div><span class="tag">🔑 ${G.input.skillKey(0)}</span>${(() => { const c = G.Classes && G.Classes.LIST.find((x) => x.ult === o.id); return c ? `<span class="tag">🎁 ${c.icon}${c.name}の初期装備</span><span class="tag">🪙 ${U.fmt(o.price)}</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`; })()}</div>`;
     } else if (tab === 'skill') {
+      html += skBars(sp, false);
       { const cd = sp ? sp.cd : o.cd; html += bar('⏳', 'クールタイム', cd, 35, +cd.toFixed(1) + '秒'); }
-      html += `<div><span class="tag">🔑 ${G.input.skillKeys().join(' / ')}</span>${o.p.charges ? `<span class="tag">🔋 チャージ ${o.p.charges}</span>` : ''}<span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
+      html += `<div><span class="tag">🔑 ${G.input.skillKeys().join(' / ')}</span>${o.p.charges && !sp ? `<span class="tag">🔋 チャージ ${o.p.charges}</span>` : ''}<span class="tag">🪙 ${U.fmt(o.price)}</span></div>`;
     } else if (tab === 'buff') {
       html += `<div><span class="tag">${G.ui.catLabel(o.cat)}</span><span class="tag">${o.max > 1 ? '📚 最大' + o.max + '重ね' : '✨ 固有'}</span></div>`;
     }

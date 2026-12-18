@@ -1411,7 +1411,7 @@ body.inv-open :is(#banner, #item-cards, #gain-host, #toasts > .iv-hush) { visibi
 #inv-ui .iv-sk .sb kbd.kw4 { font-size: max(11px, calc(var(--u) * 12)); padding: 1px 3px; letter-spacing: -0.02em; }
 #inv-ui .iv-sk .sb kbd.kw7 { font-size: max(10.5px, calc(var(--u) * 11.5)); padding: 1px 2px; letter-spacing: -0.05em; }
 .iv-sk .sic { font-size: calc(var(--u) * 34); line-height: 1; }
-.iv-sk .snm { max-width: 100%; font: 700 calc(var(--u) * 14)/1.15 var(--jp); color: #e2d6bc; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; min-height: 2.3em; }
+.iv-sk .snm { max-width: 100%; font: 700 calc(var(--u) * 14)/1.15 var(--jp); color: #e2d6bc; text-align: center; overflow: hidden; line-break: strict; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; min-height: 2.3em; }
 .iv-sk .slv { position: absolute; right: 2px; bottom: 2px; font: 700 calc(var(--u) * 11)/1 var(--cin); color: #d8c8a4; padding: 2px 3px 1px; background: rgba(6,5,4,0.85); }
 .iv-sk .slv .lv-m { display: inline; } .iv-sk .slv i { font-style: normal; } .iv-sk .slv .sdb { color: #f0c060; }
 .iv-sk .sst { max-width: 100%; font: 700 calc(var(--u) * 11)/1 var(--cin); color: #8a7e68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .iv-sk .sst.ok { color: #6ef08a; }
@@ -2196,11 +2196,10 @@ html.m .pb-parts { gap: 4px; } html.m .pb-mh { display: none; } html.m .pb-p { m
 .cls-skill .sc-d { margin-top: 4px; font-size: 12px; line-height: 1.55; color: #c8bca4; }
 .cls-skill .sv { color: #f0dcae; }
 .cls-skill .sd, .cls-skill .wc-legend, .cls-skill .sc-a, .cls-skill .sc-x, .cls-skill .sc-h .lv { display: none; }
-/* the codex's page of a skill: the same rows under its description, the numbers in the text marked as there */
-.cx-detail .cx-sk { margin-top: 10px; }
-.cx-detail .cx-sk .sc-l { font-size: 13px; gap: 0.3em 1.2em; }
-.cx-detail .cd-desc .sv { color: #f0dcae; }
+/* the codex's page of a skill: the numbers in its text as the other pages' (.cd-n), what else it does in a row without a bar */
+.cx-detail .cd-desc .sv { color: #ffd27a; font-weight: 800; }
 .cx-detail .cd-desc .sd { display: none; }
+.cx-detail .cd-stats .r.cx-eff > span:nth-child(2) { grid-column: 2 / 4; }
 
 /* the element mark: a small ring in the colour of the element, in the lower-left corner of an icon (element.js EL.badge) */
 .elb { position: absolute; left: 2px; bottom: 2px; z-index: 4; width: 1.3em; height: 1.3em; font-size: 13px; font-style: normal; line-height: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--ec) 35%, #0a0806) 0%, #0a0806 100%); box-shadow: 0 0 0 1.5px var(--ec), 0 0 0 3px rgba(0,0,0,0.9), 0 0 7px color-mix(in srgb, var(--ec) 80%, transparent); pointer-events: none; }
@@ -2336,7 +2335,7 @@ html.m .cls-cols { grid-template-columns: 1fr; gap: 10px; }
 html.m .cls-note, html.m .cls-hint { display: none; }
 html.m .cls-foot { margin-top: 8px; justify-content: flex-end; }
 html.m .cls-foot .btn { font-size: 22px; padding: 14px 30px; }
-.cls-pas td:first-child { width: 42%; }
+.cls-pas td.on { width: 1%; white-space: nowrap; padding-left: 12px; padding-right: 12px; }
 /* aiming down the sights: lower, near the bottom of the scope, a little see-through (out of the way of the reticle) */
 #focus-bar.ads { top: calc(50% + 25vh); left: calc(50% - 40px); width: 80px; height: 5px; opacity: 0.85; }
 /* the status sheet takes the mouse (its tooltips: stats, boons, class effect); it sits in the HUD layer, which lets clicks through */

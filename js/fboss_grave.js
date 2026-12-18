@@ -26,7 +26,8 @@
   const LANTERN = 0.05;             // the lantern's own health, of the guardian's (broken: STUN seconds down, lit again after RELIT)
   const STUN = 3.2, RELIT = 12;
   const SPEED = [3.3, 3.6, 4.0];
-  const K = 2.0;                    // modelled at a man's measure, stood twice as tall
+  const K = 2.35;                   // modelled at a man's measure, stood well over twice as tall
+  const CS = 1.3;                   // the coffin, a size up from a man's (a giant's coffin)
   const SPL = 1.3;                  // the spade: grip to blade tip
 
   const U = G.U, V = U.V, PI = Math.PI;
@@ -43,14 +44,14 @@
   // black with a white light, 2 moss-grey with a red one. fire: the lantern's flame [phases 1-2, phase 3]
   const VAR = [
     { coat: 0xffffff, apron: 0xffffff, wrap: 0xffffff, hat: 0xffffff, iron: 0xffffff, wood: 0xffffff, fire: [0xffa040, 0x4a90ff] },
-    { coat: 0x4c4c56, apron: 0x3c3a40, wrap: 0x6a6866, hat: 0x5a5a62, iron: 0x7c8290, wood: 0x585858, fire: [0xdde8f4, 0x7a7cff] },
-    { coat: 0x9aa48a, apron: 0x8e8a66, wrap: 0xb4b49a, hat: 0x9aa088, iron: 0xb8946c, wood: 0x8c9472, fire: [0xff5a24, 0x38d8c0] },
+    { coat: 0x8a8c9c, apron: 0x707078, wrap: 0xb8bcc4, hat: 0x7c7e8c, iron: 0xa8b0c0, wood: 0x8a8a90, fire: [0xdde8f4, 0x7a7cff] },
+    { coat: 0xa8c890, apron: 0xb0a870, wrap: 0xd0d4a8, hat: 0xa0b888, iron: 0xd09868, wood: 0x9cb07a, fire: [0xff5a24, 0x38d8c0] },
   ];
 
   // ================================================================ the shapes (made once, kept)
   const P = { hipY: 0.98, hipX: 0.115, L1: 0.46, L2: 0.44, ank: 0.08, spY: 0.1, T: 0.6, shX: 0.26, A1: 0.37, A2: 0.33, g: 1.3, gn: 1.3, hs: 1.3, hd: 1.25, gripY: 0.115, belly: 0.03, foot: 1.2 };
-  const COAT = [0.3, 0.25, 0.2], APRON = [0.44, 0.28, 0.16], WRAP = [0.4, 0.34, 0.25], HAT = [0.24, 0.22, 0.2], GLOVE = [0.34, 0.25, 0.17], BOOT = [0.26, 0.19, 0.13], TROUS = [0.3, 0.28, 0.24];
-  const WOOD = [0.5, 0.37, 0.25], IRON = [0.36, 0.33, 0.3], COFW = [0.42, 0.3, 0.2], SOIL = [0.36, 0.28, 0.2], BONE = [0.72, 0.66, 0.55];
+  const COAT = [0.4, 0.33, 0.26], APRON = [0.56, 0.36, 0.2], WRAP = [0.52, 0.45, 0.33], HAT = [0.32, 0.29, 0.26], GLOVE = [0.44, 0.33, 0.22], BOOT = [0.34, 0.25, 0.17], TROUS = [0.4, 0.37, 0.31];
+  const WOOD = [0.56, 0.42, 0.28], IRON = [0.44, 0.41, 0.37], COFW = [0.55, 0.4, 0.26], SOIL = [0.36, 0.28, 0.2], BONE = [0.72, 0.66, 0.55];
   const COF = [[-0.12, -0.5], [0.12, -0.5], [0.17, 0.24], [0.12, 0.52], [-0.12, 0.52], [-0.17, 0.24]];   // the coffin's outline (foot to head)
   // signed distance to a closed outline in the plane
   function poly(x, y, pts) {
@@ -88,7 +89,7 @@
       d = S.smin(d, col, 0.03);
       d = S.smax(d, -S.box(x, y, z, 0, T * 0.45, -0.22, 0.003, T * 0.5, 0.03, 0.002), 0.003);
       return d;
-    }, [-0.44, -0.16, -0.38], [0.44, T + 0.24, 0.32], 0.012, hue(COAT, 0.18, 12, 3, mud(P.hipY + P.spY, 0.05)), 6);
+    }, [-0.44, -0.16, -0.38], [0.44, T + 0.24, 0.32], 0.015, hue(COAT, 0.18, 12, 3, mud(P.hipY + P.spY, 0.05)), 6);
     // the apron's bib, laid over the coat's front, and the belt with its buckle; a strap up over each side of the chest
     Gm.bib = sculpt((x, y, z) => {
       const t = trunk(x, y, z);
@@ -134,7 +135,7 @@
       d = S.smax(d, -S.cone(x, y, z, 0, -P.A2 + 0.08, 0, 0, -P.A2 + 0.0, 0, 0.065, 0.075), 0.004);
       return S.smax(d, -(y + P.A2 - 0.03), 0.004);
     }, [-0.15, -P.A2 - 0.06, -0.15], [0.15, 0.1, 0.15], 0.01, hue(COAT, 0.18, 12, 11, mud(P.hipY + 0.3, -0.25)), 6);
-    Gm.handR = sculpt((x, y, z) => { let d = H.handFn(P, H.HAND.grip, [0.9, 0.6])(x, y, z) - 0.006; d = S.smin(d, S.cone(x, y, z, 0, 0.03, 0, 0, -0.05, 0, 0.052, 0.046), 0.01); return d; }, [-0.09, -0.27, -0.1], [0.13, 0.07, 0.12], 0.0072, hue(GLOVE, 0.25, 40, 12), 16);
+    Gm.handR = sculpt((x, y, z) => { let d = H.handFn(P, H.HAND.grip, [0.9, 0.6])(x, y, z) - 0.006; d = S.smin(d, S.cone(x, y, z, 0, 0.03, 0, 0, -0.05, 0, 0.052, 0.046), 0.01); return d; }, [-0.09, -0.27, -0.1], [0.13, 0.07, 0.12], 0.0092, hue(GLOVE, 0.25, 40, 12), 16);
     Gm.handL = H.flipX(Gm.handR);
     const th = H.thighFn(P), sh = H.shinFn(P);
     Gm.thigh = sculpt((x, y, z) => th(x, y, z) - 0.02 - 0.003 * Math.sin(y * 40 + x * 20), [-0.17, -P.L1 - 0.1, -0.17], [0.17, 0.09, 0.17], 0.012, hue(TROUS, 0.2, 14, 13, mud(P.hipY, 0.45)), 6);
@@ -159,7 +160,7 @@
       d = S.smin(d, S.cap(x, y, z, 0.02, 0.19 * k, -0.115 * k, 0.05, 0.05, -0.16, 0.012), 0.01);
       d = S.smin(d, S.cap(x, y, z, 0.0, 0.19 * k, -0.115 * k, -0.025, 0.07, -0.15, 0.01), 0.01);
       return d;
-    }, [-0.17, -0.07, -0.24], [0.17, 0.38, 0.2], 0.0075, (x, y, z, nx, ny, nz, o) => { hue(WRAP, 0.2, 30, 16)(x, y, z, nx, ny, nz, o); if (Math.abs(y - 0.178 * k) < 0.02 && z > 0.06) { o[0] *= 0.35; o[1] *= 0.32; o[2] *= 0.3; } }, 12);
+    }, [-0.17, -0.07, -0.24], [0.17, 0.38, 0.2], 0.0095, (x, y, z, nx, ny, nz, o) => { hue(WRAP, 0.2, 30, 16)(x, y, z, nx, ny, nz, o); if (Math.abs(y - 0.178 * k) < 0.02 && z > 0.06) { o[0] *= 0.35; o[1] *= 0.32; o[2] *= 0.3; } }, 12);
     // the hat: a battered crown, dented, a band; the brim broad, drooping at the front, a piece torn out of it
     Gm.hat = sculpt((x, y, z) => {
       let d = S.ell(x, y, z, 0, 0.27 * k, -0.01, 0.1 * k, 0.085 * k, 0.116 * k);
@@ -168,7 +169,7 @@
       d = S.smax(d, 0.235 * k - y, 0.004);
       d = S.smin(d, S.smax(S.ell(x, y, z, 0, 0.25 * k, -0.01, 0.104 * k, 0.02 * k, 0.12 * k), 0.237 * k - y, 0.003), 0.004);
       return d;
-    }, [-0.17, 0.27, -0.19], [0.17, 0.5, 0.18], 0.0085, (x, y, z, nx, ny, nz, o) => { hue(HAT, 0.2, 18, 17)(x, y, z, nx, ny, nz, o); if (y < 0.25 * k) { o[0] *= 0.55; o[1] *= 0.5; o[2] *= 0.48; } }, 8);
+    }, [-0.17, 0.27, -0.19], [0.17, 0.5, 0.18], 0.011, (x, y, z, nx, ny, nz, o) => { hue(HAT, 0.2, 18, 17)(x, y, z, nx, ny, nz, o); if (y < 0.25 * k) { o[0] *= 0.55; o[1] *= 0.5; o[2] *= 0.48; } }, 8);
     Gm.brim = paint(sheet((u, v, o) => {
       const a = u * PI * 2, cut = 1 - 0.3 * Math.exp(-((a - 2.5) * (a - 2.5)) / 0.012) * v, r = lerp(0.1 * k, (0.25 + 0.015 * Math.cos(a)) * k * cut, v);
       const droop = v * v * (0.03 + 0.05 * Math.cos(a) - 0.02 * Math.cos(a * 2)) + 0.007 * Math.sin(a * 5) * v;
@@ -192,7 +193,7 @@
       for (const [rx, ry] of [[-0.1, 0.3], [0.1, 0.3], [0, 0.34], [0, yb + 0.62 - yb]]) d = S.smin(d, S.sph(x, y, z, rx, yb + ry, 0.008 + 0.03 * (rx * rx) / 0.0225, 0.009), 0.003);
       for (const [dx, dy] of [[0.06, 0.1], [-0.08, 0.17], [0.02, 0.22]]) d = S.smax(d, -S.sph(x, y, z - dz, dx, yb + dy, 0.02, 0.018), 0.006);
       return d;
-    }, [-0.19, yb - 0.03, -0.05], [0.19, yb + 0.66, 0.07], 0.0055, (x, y, z, nx, ny, nz, o) => {
+    }, [-0.19, yb - 0.03, -0.05], [0.19, yb + 0.66, 0.07], 0.007, (x, y, z, nx, ny, nz, o) => {
       const e = c01(Math.max((yb + 0.05 - y) * 18, (Math.abs(x) - 0.125) * 30)), n = fbm(x * 40, y * 40, z * 40);
       const rust = [0.27 + 0.1 * n, 0.15 + 0.04 * n, 0.08], bright = [0.55, 0.53, 0.5], dirt = c01((yb + 0.24 - y) * 6 + (n - 0.5) * 2) * (1 - e);
       for (let i = 0; i < 3; i++) o[i] = lerp(lerp(rust[i], bright[i], e), SOIL[i], dirt * 0.8);
@@ -208,7 +209,7 @@
       for (const yb2 of [-0.33, 0.0, 0.34]) d = S.smin(d, S.smax(S.smax(p - 0.014, Math.abs(z - 0.03) - 0.134, 0.006), Math.abs(y - yb2) - 0.024, 0.004), 0.004);
       d = S.smin(d, S.tor(x, y, z, 0, 0.565, 0.03, 1, 0, 0, 0.035, 0.009), 0.004);
       return d;
-    }, [-0.22, -0.56, -0.13], [0.22, 0.62, 0.19], 0.0075, (x, y, z, nx, ny, nz, o) => {
+    }, [-0.22, -0.56, -0.13], [0.22, 0.62, 0.19], 0.0095, (x, y, z, nx, ny, nz, o) => {
       const band = [-0.33, 0, 0.34].some((b) => Math.abs(y - b) < 0.026) || y > 0.53;
       if (band) { hue(IRON, 0.4, 30, 21)(x, y, z, nx, ny, nz, o); return; }
       hue(COFW, 0.25, 10, 22, (x2, y2, z2, n) => (n - 0.62) * 3)(x, y, z, nx, ny, nz, o);
@@ -221,7 +222,7 @@
       d = S.smin(d, S.box(x, y, z, 0.17, 0.25, 0.04, 0.1, 0.022, 0.008, 0.004), 0.005);
       for (const [cx, cy] of [[0.02, 0.24], [0.32, 0.24], [0.06, -0.48], [0.28, -0.48]]) d = S.smin(d, S.sph(x, y, z, cx, cy, 0.035, 0.012), 0.004);
       return d;
-    }, [-0.03, -0.53, -0.02], [0.37, 0.55, 0.06], 0.0075, (x, y, z, nx, ny, nz, o) => { hue(COFW, 0.25, 10, 23, (x2, y2, z2, n) => (n - 0.6) * 3)(x, y, z, nx, ny, nz, o); if (z > 0.033) { o[0] *= 1.15; o[1] *= 1.1; o[2] *= 1.05; } }, 7);
+    }, [-0.03, -0.53, -0.02], [0.37, 0.55, 0.06], 0.0095, (x, y, z, nx, ny, nz, o) => { hue(COFW, 0.25, 10, 23, (x2, y2, z2, n) => (n - 0.6) * 3)(x, y, z, nx, ny, nz, o); if (z > 0.033) { o[0] *= 1.15; o[1] *= 1.1; o[2] *= 1.05; } }, 7);
     // the lantern: an iron box with four panes, a pitched cap, a bail; the flame in it. Its origin: the bail's top
     Gm.lanIron = paint(cmerge([
       xf(new THREE.BoxGeometry(0.11, 0.02, 0.11), [0, -0.2, 0]),
@@ -235,7 +236,7 @@
     Gm.flame = paint(cmerge([xf(new THREE.SphereGeometry(0.02, 8, 6), [0, -0.165, 0], null, [0.8, 1.2, 0.8]), xf(new THREE.ConeGeometry(0.015, 0.05, 8), [0, -0.128, 0])]), (x, y, z, nx, ny, nz, o) => { o[0] = 1; o[1] = 1; o[2] = 1; });
     // a hand of bone reaching up out of a grave, and its forearm (the hand frame's own fingers, thin)
     { const PB = { hs: 1.7, g: 0.42, fing: 1.25, A2: 0.3, gripY: 0.09 };
-      Gm.bone = sculpt((x, y, z) => { let d = H.handFn(PB, H.HAND.claw, [0.5, 0.4])(x, y, z); d = S.smin(d, S.cap(x, y, z, 0.01, 0.0, 0, 0.02, 0.32, 0.0, 0.012), 0.01); d = S.smin(d, S.cap(x, y, z, -0.012, 0.0, 0.01, -0.01, 0.32, 0.012, 0.01), 0.01); return d; }, [-0.1, -0.24, -0.1], [0.14, 0.36, 0.12], 0.0075, hue(BONE, 0.2, 40, 25, (x2, y2, z2, n) => (y2 - 0.12) * 4 + (n - 0.5)), 14); }
+      Gm.bone = sculpt((x, y, z) => { let d = H.handFn(PB, H.HAND.claw, [0.5, 0.4])(x, y, z); d = S.smin(d, S.cap(x, y, z, 0.01, 0.0, 0, 0.02, 0.32, 0.0, 0.012), 0.01); d = S.smin(d, S.cap(x, y, z, -0.012, 0.0, 0.01, -0.01, 0.32, 0.012, 0.01), 0.01); return d; }, [-0.1, -0.24, -0.1], [0.14, 0.36, 0.12], 0.0105, hue(BONE, 0.2, 40, 25, (x2, y2, z2, n) => (y2 - 0.12) * 4 + (n - 0.5)), 14); }
     // an open grave: the earth heaped round the hole, higher at the foot where it was thrown; cut flat at the floor
     Gm.pit = sculpt((x, y, z) => {
       const rim = Math.pow(Math.pow(Math.abs(x) / 0.95, 4) + Math.pow(Math.abs(z - 0.05) / 1.5, 4), 0.25) + 0.06 * (fbm(x * 2 + 9, 0.3, z * 2) - 0.5);
@@ -246,7 +247,7 @@
       d = Math.max(d, rim - 1.25);
       d += 0.04 * (fbm(x * 4 + 3, y * 4, z * 4) - 0.5) + 0.012 * (vn(x * 30, y * 30, z * 30) - 0.5);
       return S.smax(d, -y, 0.01);
-    }, [-1.4, -0.02, -1.95], [1.4, 0.62, 2.5], 0.045, (x, y, z, nx, ny, nz, o) => { hue(SOIL, 0.35, 6, 26)(x, y, z, nx, ny, nz, o); const k = 0.75 + 0.35 * c01(y * 2.5); o[0] *= k; o[1] *= k; o[2] *= k; }, 1.5);
+    }, [-1.4, -0.02, -1.95], [1.4, 0.62, 2.5], 0.06, (x, y, z, nx, ny, nz, o) => { hue(SOIL, 0.35, 6, 26)(x, y, z, nx, ny, nz, o); const k = 0.75 + 0.35 * c01(y * 2.5); o[0] *= k; o[1] *= k; o[2] *= k; }, 1.5);
     Gm.hole = paint(xf(new THREE.PlaneGeometry(1.22, 2.32, 6, 10), [0, 0.06, 0], [-PI / 2, 0, 0]), (x, y, z, nx, ny, nz, o) => { const e = c01(Math.min(0.61 - Math.abs(x), 1.16 - Math.abs(z)) * 6); o[0] = lerp(0.09, 0.015, e); o[1] = lerp(0.065, 0.01, e); o[2] = lerp(0.045, 0.008, e); });
     return (GEO = Gm);
   }
@@ -268,6 +269,8 @@
       glass: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffa040, emissiveIntensity: 1.6, vertexColors: true, roughness: 0.3, transparent: true, opacity: 0.85 }),
       flame: new THREE.MeshBasicMaterial({ color: 0xffa040, vertexColors: true }),
       eye: new THREE.MeshBasicMaterial({ color: 0xffb060 }),
+      inner: new THREE.SpriteMaterial({ map: G.Tex && G.Tex.spr ? G.Tex.spr.soft : null, color: 0x6a8a9a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }),
+      halo: new THREE.SpriteMaterial({ map: G.Tex && G.Tex.spr ? G.Tex.spr.soft : null, color: 0xffb060, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }),
       wave: new THREE.MeshBasicMaterial({ color: 0xc89058, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       hole: new THREE.MeshBasicMaterial({ vertexColors: true }),
       glow: new THREE.SpriteMaterial({ map: G.Tex && G.Tex.spr ? G.Tex.spr.soft : null, color: 0xffa040, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
@@ -283,6 +286,7 @@
     for (const A of arms) { put(A.sh, A.s < 0 ? Gm.slU : H.flipU(Gm.slU, 'fbgsu'), M.coat); put(A.el, A.s < 0 ? Gm.slF : H.flipU(Gm.slF, 'fbgsf'), M.coat); put(A.hand, A.s < 0 ? Gm.handR : Gm.handL, M.glove); }
     for (const l of L) { put(l.hip, Gm.thigh, M.coat); put(l.kn, Gm.boot, M.glove); put(l.an, Gm.foot, M.glove); }
     put(head, Gm.wrap, M.wrap); put(head, Gm.hat, M.hat); put(head, Gm.brim, M.hat);
+    const halo = new THREE.Sprite(M.halo); halo.position.set(0.033 * P.hd, 0.178 * P.hd, 0.1 * P.hd); halo.scale.setScalar(0.12); head.add(halo);
     const eye = put(head, Gm.eye, M.eye, 0.033 * P.hd, 0.178 * P.hd, 0.09 * P.hd, 0, 0, 0, 0.013);
     // the chain he is bound in: over the left shoulder, across the chest to the right hip, round behind to the coffin
     const chainB = H.chainOn(spine, M.iron, 70);
@@ -290,14 +294,16 @@
     // the lantern on its hook at the left hip, swinging
     const lanJ = joint(hips, 0.27, 0.03, 0.07), lan = joint(lanJ, 0, 0, 0);
     put(lan, Gm.lanIron, M.iron); const glass = put(lan, Gm.lanGlass, M.glass); const flame = put(lan, Gm.flame, M.flame);
-    const glow = new THREE.Sprite(M.glow); glow.position.set(0, -0.14, 0); glow.scale.setScalar(0.42); lan.add(glow);
+    const glow = new THREE.Sprite(M.glow); glow.position.set(0, -0.14, 0); glow.scale.setScalar(0.9); lan.add(glow);
     // the spade (body space)
     const sp = joint(rk, 0, 0, 0); put(sp, Gm.haft, M.wood); put(sp, Gm.blade, M.iron); const clod = put(sp, Gm.clod, M.soil, 0, -SPL + 0.18, 0.06); clod.visible = false;
     // the coffin (body space): where it rides on the back, and the coffin itself with its lid and the chain bound round it
-    const cBack = joint(spine, 0.03, T * 0.66, -0.35); cBack.rotation.set(-0.2, PI, -0.38);
-    const cof = joint(rk, 0, 0, 0); put(cof, Gm.coffin, M.cof);
+    const cBack = joint(spine, 0.15, T * 0.84, -0.4); cBack.rotation.set(-0.16, PI, -0.78);
+    const cof = joint(rk, 0, 0, 0); cof.scale.setScalar(CS); put(cof, Gm.coffin, M.cof);
     const lidJ = joint(cof, -0.17, 0, 0.15); put(lidJ, Gm.lid, M.cof);
     const ring = joint(cof, 0, 0.57, 0.03);
+    // what lies in it, seen through the lid's gap: a cold light
+    const inner = new THREE.Sprite(M.inner); inner.position.set(0, 0.05, 0.06); inner.scale.set(0.3, 0.75, 1); cof.add(inner);
     { const cc = H.chainOn(cof, M.iron, 90); let n = 0; for (const yy of [0.12, -0.26]) { const pts = [V(-0.19, yy, -0.11), V(0.19, yy + 0.02, -0.11), V(0.19, yy + 0.03, 0.17), V(-0.19, yy + 0.01, 0.17), V(-0.19, yy, -0.11)]; n = H.layChain(cc, pts, pts.length, n); } cc.count = n; cc.instanceMatrix.needsUpdate = true; }
     // the chain between his left hand and the coffin's ring, laid every frame when the coffin is off his back (body space)
     const chain = H.chainOn(rk, M.iron, 280); chain.visible = false;
@@ -323,7 +329,7 @@
   //  lm: the left hand (0 hanging, 1 on the haft, 2 at lx2, ly2, lz2); cm: the coffin (0 on the back, 1 at cx, cy, cz turned crx,
   //  cry, crz in body space, 2 at b.cofW in the world); lid: how far open
   const POSE0 = { hy: -0.03, hz: 0, pit: 0.42, yaw: 0, roll: 0, hp: -0.32, hyw: 0, lf: 0.14, rf: -0.12, lx: 0.03, rx: -0.03,
-    gx: -0.3, gy: 1.28, gz: 0.44, sy: 0.1, se: -1.36, sr: 0, lm: 0, lx2: 0.3, ly2: 0.7, lz2: 0.2, cm: 0, cx: 0, cy: 0.6, cz: 0.9, crx: 0, cry: 0, crz: 0, lid: 0 };
+    gx: -0.3, gy: 1.28, gz: 0.44, sy: 0.1, se: -1.36, sr: 0, lm: 0, lx2: 0.3, ly2: 0.7, lz2: 0.2, cm: 0, cx: 0, cy: 0.6, cz: 0.9, crx: 0, cry: 0, crz: 0, lid: 0.16 };
   const ANG = { sy: 1, cry: 1, yaw: 1 };
   const dirOf = (yaw, el, out) => out.set(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el));
   function anim(b, dt) {
@@ -374,7 +380,7 @@
     if (c.cm < 0.5) {
       rk.updateMatrixWorld(true);
       _m.copy(rk.matrixWorld).invert().multiply(J.cBack.matrixWorld);
-      _m.decompose(cof.position, cof.quaternion, _w); cof.scale.set(1, 1, 1);
+      _m.decompose(cof.position, cof.quaternion, _w);
     } else if (c.cm < 1.5) {
       cof.position.set(c.cx, c.cy, c.cz); _e.set(c.crx, c.cry, c.crz, 'YXZ'); cof.quaternion.setFromEuler(_e);
     } else if (b.cofW) {
@@ -447,7 +453,7 @@
     Digger = class extends BS.Boss {
       constructor(def, level, world) {
         super(def, level, world);
-        this.S = { radius: 2.4, speed: SPEED[0], stride: 3.4, attacks: ATTACKS };
+        this.S = { radius: 2.8, speed: SPEED[0], stride: 3.4, attacks: ATTACKS };
         this.maxHp = Math.round(BASE.hp * this.hpScale); this.hp = this.maxHp;
         this.bloodColor = 0x3a2016;
         this.J = build(this);
@@ -460,9 +466,17 @@
         this.lantern.die = () => false;
         this.lanHp = lh;
         // the coffin on his back: a bigger mark, struck harder
-        this.cofP = this.part({ name: '棺', hitW: [{ n: this.J.cof, r: 0.2 * K, part: 'body', o: V(0, 0.22, 0.07) }, { n: this.J.cof, r: 0.2 * K, part: 'body', o: V(0, -0.22, 0.07) }], blood: 0x2a1a10 });
+        this.cofP = this.part({ name: '棺', hitW: [{ n: this.J.cof, r: 0.2 * K * CS, part: 'body', o: V(0, 0.22, 0.03) }, { n: this.J.cof, r: 0.2 * K * CS, part: 'body', o: V(0, -0.22, 0.07) }], blood: 0x2a1a10 });
         this.cofP.dmgMul = () => 1.3 * (this.state === 'stunned' ? 1.4 : this.stuck ? 1.3 : 1);
         this.pos.set(world.arenaCenter.x, 0, world.arenaCenter.z);
+        // (alone: it comes up where it is seen from the hall's way in - not behind a pillar of it)
+        if (world.isBoss && !(G.bosses._mbN > 1) && world.raycast) {
+          const c = world.arenaCenter, e = V(c.x, 1.7, (world.ledgeZ || world.arenaD || world.D) - 8);
+          for (const [dx, dz] of [[0, 0], [4, 2], [-4, 2], [6, -2], [-6, -2], [0, 5], [8, 3], [-8, 3]]) {
+            const x = c.x + dx, z = c.z + dz, t = V(x, 3.2, z), dv = t.clone().sub(e), L = dv.length(); dv.normalize();
+            if (!world.raycast(e, dv, L - 2) && floorOK(x, z)) { this.pos.set(x, 0, z); break; }
+          }
+        }
         this.yaw = 0; this.yOff = 0; this.waveC = V(); this.waveR = 0; this.minions = []; this.slots = []; this.seen = {}; this.speedK = 1; this.vk = 0;
         this.tempo = BS.tempo ? BS.tempo() : 1;
         this.cd = 1.6; this.state = world.isBoss ? 'intro' : 'fight'; this.introT = 0; this.lanOut = 0;
@@ -483,7 +497,7 @@
         for (let t = 0; t < 300 && out.length < 6; t++) {
           const a = Math.random() * PI * 2, d = 11 + Math.random() * 14, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
           if (x < 6 || x > w.W - 6 || z < 6 || z > (w.arenaD || w.D) - 12) continue;
-          if (!floorOK(x, z) || !floorOK(x, z - 1.4) || !floorOK(x, z + 1.4)) continue;
+          if (!floorOK(x, z) || !floorOK(x, z - 1.4) || !floorOK(x, z + 1.4) || Math.hypot(this.pos.x - x, this.pos.z - z) < 6) continue;
           if (pil.some((p) => Math.hypot(p.x - x, p.z - z) < 4.5) || out.some((p) => Math.hypot(p.x - x, p.z - z) < 7)) continue;
           if (w.boxFree && !w.boxFree(x - 1.2, 0.2, z - 1.8, x + 1.2, 1.4, z + 1.8)) continue;
           out.push({ x, z, ry: Math.random() * PI });
@@ -497,12 +511,13 @@
       }
       phaseText() {
         if (this.state === 'intro') return '';
+        if (this.hintT > 0 && this.hintS) return this.hintS;
         if (this.state === 'stunned') return '💫 カンテラが割れた — 総攻撃';
         if (this.stuck) return '鋤が抜けない — 今だ';
         return this.lanOut > 0 ? '背中の棺が弱点' : 'カンテラと背中の棺が弱点';
       }
       // a hint the first time each move is seen
-      hint(id, text) { if (this.seen[id]) return; this.seen[id] = 1; G.ui.toastSmall(text); }
+      hint(id, text) { this.hintS = text; this.hintT = 1.8; if (this.seen[id]) return; this.seen[id] = 1; G.ui.toastSmall(text); }   // (under the bar every time: a guest's bar shows the host's words)
       fwd(out) { return (out || V()).set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
       tipW(out) { return this.J.sp.localToWorld((out || V()).set(0, -SPL + 0.1, 0)); }
       handW(out) { return this.J.arms[1].hand.localToWorld((out || V()).set(0, -P.gripY, 0)); }
@@ -517,7 +532,7 @@
         Object.assign(this.ps, POSE0); this.pr = 7; this.mv = 0;
         tickSlots(this, dt);
         this.minions = this.minions.filter((e) => e.alive);
-        this.cd -= dt * this.speedK * this.tempo; if (this.graceT > 0) this.graceT -= dt;
+        this.cd -= dt * this.speedK * this.tempo; if (this.graceT > 0) this.graceT -= dt; if (this.hintT > 0) this.hintT -= dt;
         // what the lantern took is taken off the guardian too; broken, he goes down
         const lan = this.lantern;
         if (lan.hp < this.lanHp) { const dd = this.lanHp - Math.max(0, lan.hp); this.lanHp = Math.max(0, lan.hp); if (this.state !== 'intro') this.hp = Math.max(1, this.hp - dd); }
@@ -575,8 +590,8 @@
       // last phase it comes back the other way
       a_sweep(a, dt) {
         const s = this.ps, W = a.wind || (this.phase >= 3 ? 0.8 : 0.95), SW = 0.42, rev = !!a.rev, th0 = rev ? 1.75 : -2.3, th1 = rev ? -2.3 : 1.75;
-        const c = this.pos.clone().addScaledVector(this.fwd(), 4.2);
-        if (!a.tele) { a.tele = G.fx.telegraph(c, 4.9, W, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 薙ぎ払い — しゃがむか下がれ'); } else if (a.t < W) G.fx.teleMove(a.tele, c);
+        const c = this.pos.clone().addScaledVector(this.fwd(), 4.8);
+        if (!a.tele) { a.tele = G.fx.telegraph(c, 5.5, W, 0xff5030); G.sfx.attackWind(this.pos, true); this.hint('sweep', '⚠ 薙ぎ払い — しゃがむか下がれ'); } else if (a.t < W) G.fx.teleMove(a.tele, c);
         if (a.t < W) {
           this.face(Pl().pos, dt, 3);
           const k = seg(a.t, 0, W * 0.7);
@@ -592,7 +607,7 @@
           const P = Pl(), f = this.fwd(), dh = this.playerDistH(), tx = (P.pos.x - this.pos.x) / (dh || 1), tz = (P.pos.z - this.pos.z) / (dh || 1);
           G.sfx.whoosh(0.8, 0.5); G.sfx.swing && G.sfx.swing(true);
           G.vfx.slash(this.pos.clone().setY(1.7), f, 8, 2.6, 0xb8a488, { tilt: rev ? -0.12 : 0.12, dur: 0.16, r0: 2.4, cw: rev });
-          if (dh < 8.3 && f.x * tx + f.z * tz > -0.15 && !P.crouching && P.pos.y < 3.2) { this.hit(DM.sweep, 'melee', this.pos.clone()); const sx = rev ? 1 : -1; P.vel.x += -f.z * 11 * sx; P.vel.z += f.x * 11 * sx; P.vel.y = Math.max(P.vel.y, 4); }
+          if (dh < 9.3 && f.x * tx + f.z * tz > -0.15 && !P.crouching && P.pos.y < 3.2) { this.hit(DM.sweep, 'melee', this.pos.clone()); const sx = rev ? 1 : -1; P.vel.x += -f.z * 11 * sx; P.vel.z += f.x * 11 * sx; P.vel.y = Math.max(P.vel.y, 4); }
           for (let i = 0; i < 5; i++) { const an = this.yaw + lerp(-1.2, 1.2, i / 4); G.fx.dust(V(this.pos.x + Math.sin(an) * 6, 0.3, this.pos.z + Math.cos(an) * 6), V(0, 1, 0), 0x6a5a48, 2); }
         }
         if (a.t > W + SW && this.phase >= 3 && !rev && !a.rev) { this.act = Object.assign({}, a, { t: W - 0.55, wind: W, rev: true, done: false, tele: null }); return false; }
@@ -602,9 +617,9 @@
       // the blade then stuck in the ground while he hauls it out
       a_slam(a, dt) {
         const s = this.ps, W = a.wind || (this.phase >= 3 ? 0.9 : 1.05), DN = 0.2, ST = STUCK[this.phase - 1];
-        if (!a.c) { a.c = V(); a.tele = G.fx.telegraph(a.c.copy(this.pos).addScaledVector(this.fwd(), 3.2), 2.7, W, 0xff4020); G.sfx.attackWind(this.pos, true); this.hint('slam', '⚠ 叩きつけ — 衝撃はジャンプ'); }
+        if (!a.c) { a.c = V(); a.tele = G.fx.telegraph(a.c.copy(this.pos).addScaledVector(this.fwd(), 3.8), 2.9, W, 0xff4020); G.sfx.attackWind(this.pos, true); this.hint('slam', '⚠ 叩きつけ — 衝撃はジャンプ'); }
         if (a.t < W) {
-          if (a.t < W * 0.6) { this.face(Pl().pos, dt, 2.4); a.c.copy(this.pos).addScaledVector(this.fwd(), 3.2).setY(0); G.fx.teleMove(a.tele, a.c); }
+          if (a.t < W * 0.6) { this.face(Pl().pos, dt, 2.4); a.c.copy(this.pos).addScaledVector(this.fwd(), 3.8).setY(0); G.fx.teleMove(a.tele, a.c); }
           const k = seg(a.t, 0, W * 0.8);
           Object.assign(s, { pit: lerp(0.42, -0.12, k), hy: lerp(-0.03, 0.02, k), hp: lerp(-0.3, 0.05, k), gx: -0.1, gy: lerp(1.3, 2.05, k), gz: lerp(0.4, -0.08, k), sy: 0, se: lerp(-1.3, 1.95, k), sr: 0, lm: 1, lf: 0.2, rf: -0.15 });
           this.pr = 6; return false;
@@ -618,7 +633,7 @@
             G.fx.explosion(c.clone().setY(0.3), 1.8, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(0.4), (G.world.mats && G.world.mats.rock) || this.M.soil, 12, 0.28, 9); G.fx.dust(c.clone().setY(0.2), V(0, 1, 0), 0x5a4a38, 16);
             G.vfx.spikes(G.vfx.ringPts(c.clone(), 1.6, 7), { kind: 'rock', r: 0.5, h: 0.6, n: 1, dur: 0.6 }); G.fx.decal(c.clone().setY(0.02), V(0, 1, 0), 'scorch', 3.4, true, 0x2a2018);
             G.sfx.explosion(c, 1.2); P.addShake(0.6);
-            if (hd(P.pos, c) < 2.7 && P.pos.y < 2.2) { this.hit(DM.slam, 'aoe', c); const kd = P.pos.clone().sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); }
+            if (hd(P.pos, c) < 2.9 && P.pos.y < 2.2) { this.hit(DM.slam, 'aoe', c); const kd = P.pos.clone().sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); }
             a.ring = { r: 1.2, hit: false, sr: true }; this.waveC.copy(c); this.waveR = 1.2;
             this.stuck = true;
           }
@@ -674,7 +689,7 @@
       // 棺振り回し: the coffin swung round and round on its chain at knee height, the whole floor about him swept (jump the
       // chain or stand off)
       a_whirl(a, dt) {
-        const s = this.ps, UN = 0.55, SP = 0.7, n = this.phase >= 3 ? 2.5 : 1.5, DUR = n * 0.82, R = 4.6, Rw = R * K + 0.5;
+        const s = this.ps, UN = 0.55, SP = 0.7, n = this.phase >= 3 ? 2.5 : 1.5, DUR = n * 0.82, R = 4.0, Rw = R * K + 0.5;
         if (a.t < UN) { this.face(Pl().pos, dt, 2.5); this.unhook(a, a.t, s); this.pr = 9; return false; }
         if (!a.tele) { a.tele = G.fx.telegraph(this.pos.clone(), Rw, SP, 0xff5030); this.hint('whirl', '⚠ 棺の鎖 — 跳ぶか離れろ'); G.sfx.chain && G.sfx.chain(0.5, 0.7); a.yaw0 = this.yaw; a.pa = null; a.hits = 0; }
         const t = a.t - UN, k = seg(t, 0, SP), spin = t < SP ? 0 : (t - SP) / DUR, rr = lerp(0.9, R, k);
@@ -875,10 +890,10 @@
         this.introT += dt; const t = this.introT, s = this.ps, Pp = Pl();
         if (this.introS && !this.introS.open && t > 0.05) { openSlot(this, this.introS, this.pos.x, this.pos.z + 0.4, 0, 0); this.introS.hands.forEach((h) => { h.visible = false; }); }
         this.face(Pp.pos, dt, t > 3.4 ? 2 : 0.6);
-        if (t < 1.0) { this.yOff = -4.6; if (Math.random() < dt * 8) G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), 0x5a4a38, 3); Pp.addShake(dt * 0.6); }
+        if (t < 1.0) { this.yOff = -5.4; if (Math.random() < dt * 8) G.fx.dust(this.pos.clone().setY(0.2), V(0, 1, 0), 0x5a4a38, 3); Pp.addShake(dt * 0.6); }
         // the spade first, blade up out of the ground; then a hand on the edge, and he hauls himself up
         const k1 = seg(t, 1.0, 1.4), k2 = seg(t, 1.7, 3.4), k3 = seg(t, 3.4, 4.2);
-        if (t >= 1.0) this.yOff = lerp(lerp(-3.4, -2.2, k1), 0, k2);
+        if (t >= 1.0) this.yOff = lerp(lerp(-4.0, -2.6, k1), 0, k2);
         Object.assign(s, { pit: lerp(1.1, 0.42, k2) - 0.4 * k3 * (1 - seg(t, 4.2, 4.8)), hp: lerp(-0.9, -0.2, k2) + 0.5 * k3 * (1 - seg(t, 4.2, 4.8)), hy: -0.2 * (1 - k2), gx: lerp(-0.2, -0.3, k2), gy: lerp(2.35, 1.28, k2), gz: lerp(0.55, 0.44, k2), sy: 0.1, se: lerp(1.5, -1.36, seg(t, 2.6, 3.6)), lm: k2 < 1 ? 2 : 0, lx2: 0.3, ly2: lerp(2.3, 1.6, k2), lz2: lerp(0.7, 0.4, k2), lf: 0.2, rf: -0.3 });
         this.pr = 5;
         if (t > 1.0 && !this.iS1) { this.iS1 = true; G.fx.debris(this.pos.clone().setY(0.4), (G.world.mats && G.world.mats.rock) || this.M.soil, 10, 0.25, 7); G.fx.dust(this.pos.clone().setY(0.3), V(0, 1, 0), 0x5a4a38, 12); G.sfx.breakObj && G.sfx.breakObj(this.pos, 'stone'); }
@@ -904,7 +919,7 @@
         }
         // forward, down into it
         this.root.rotation.x = 0;
-        this.J.rk.rotation.x = 0.9 * k3; this.J.rk.position.z = 0.6 * k3; this.yOff = -3.8 * seg(t, 2.6, 3.9);
+        this.J.rk.rotation.x = 0.9 * k3; this.J.rk.position.z = 0.6 * k3; this.yOff = -4.5 * seg(t, 2.6, 3.9);
         this.root.position.set(this.pos.x, this.yOff, this.pos.z); this.root.rotation.y = this.yaw;
         this.pr = 7; this.mv = 0;
         anim(this, dt);
@@ -932,7 +947,7 @@
         const ph = this.phase >= 3 ? 1 : 0;
         if (this.lookPh !== ph) {
           this.lookPh = ph; const col = VAR[this.vk].fire[ph];
-          this.M.flame.color.setHex(col); this.M.glass.emissive.setHex(col); this.M.glow.color.setHex(col); this.M.eye.color.setHex(ph ? VAR[this.vk].fire[1] : 0xffb060);
+          this.M.flame.color.setHex(col); this.M.glass.emissive.setHex(col); this.M.glow.color.setHex(col); this.M.eye.color.setHex(ph ? VAR[this.vk].fire[1] : 0xffb060); this.M.halo.color.setHex(ph ? VAR[this.vk].fire[1] : VAR[this.vk].fire[0]); this.M.inner.color.setHex(ph ? VAR[this.vk].fire[1] : 0x6a8a9a);
         }
         const lit = J.flame.visible ? 1 : 0, fl = 0.85 + 0.15 * Math.sin(performance.now() * 0.023) + 0.08 * Math.sin(performance.now() * 0.037);
         this.M.glass.emissiveIntensity = 1.6 * lit * fl; J.glow.material.opacity = 0.55 * lit * fl;

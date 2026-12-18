@@ -2564,9 +2564,10 @@
     const duel = !!P.duelLock;
     // (a hand weapon out: it is in the hand, not the gun - the one a team-mate sees, AV.holdMelee)
     const mel = !!P.meleeMode && !duel, mdef = P.melee && P.melee.def;
+    const mend = !duel && !P.pileState && !!(G.Arena2 && G.Arena2.mending && G.Arena2.mending());   // (both hands on a beacon: arena2.js)
     if (mel && mdef && J.gDef !== mdef.id) { AV.dropMelee(J.gH); J.gH = AV.holdMelee(J, mdef); J.gDef = mdef.id; }
-    if (J.gH) { J.gH.w.visible = mel; if (J.gH.sg) J.gH.sg.visible = mel; }
-    J.gun.visible = !duel && !mel;
+    if (J.gH) { J.gH.w.visible = mel && !mend; if (J.gH.sg) J.gH.sg.visible = mel && !mend; }
+    J.gun.visible = !duel && !mel && !mend;
     J.blade.visible = duel && !!P.melee && P.melee.id !== (G.BARE_MELEE || 'fists');
     if (duel) {
       // a duel: a low guard stance, the legs walking with your speed; a parry snaps the blade up across the body
@@ -2623,12 +2624,27 @@
       rot(J.legs[0].hip, 0.5 + sw * 0.25, 0, 0, k); rot(J.legs[0].kn, 0.6 + sw * 0.2, 0, 0, k);
       rot(J.legs[1].hip, -0.2 - sw * 0.25, 0, 0, k); rot(J.legs[1].kn, 1.0 - sw * 0.2, 0, 0, k);
     }
+    if (mend) AV.mendArms(J, t, k);
     // the guard over it all (not in a duel, which has its own, nor in the pile driver)
     if (!duel && !P.pileState && !((P.pileLandT || 0) > 0)) {
       const gd = G.weapons.gd || {};
       const gk = AV.guardLayer(J, mel ? J.gH : null, { on: !!AV.guardOn && mel, kind: AV.guardKind(mdef), kick: gd.kick, pk: gd.pk, brk: gd.brk, sp: Math.min(1, (P.speedH || 0) / 4), pitch: P.pitch, low: P.crouching, slide: P.sliding, air: !P.grounded && !(P.coyote > 0) }, dt);
       guardArc(P, G.weapons.guarding && G.weapons.guarding() ? gk : 0, gd.flash || 0);
     } else guardArc(P, 0, 0);
+  };
+
+  // Mending a beacon of the defence (arena2.js) seen from outside: your own body in third person and a team-mate's (coop/body.js, rp.mb).
+  // Both arms up before the chest at the height of a brazier's basket, the left steadying it, the right at work in turn - a clamp
+  // turned, a bar knocked back with the fist, the basket pushed true - leant a little into it
+  AV.mendArms = function (J, t, k) {
+    const R = J.arms[1], L = J.arms[0], c = t % 4.2, br = Math.sin(t * 2.1) * 0.03;
+    let sh, el, tw = 0;
+    if (c < 1.5) { const u = c / 1.5; sh = -1.62; el = -0.85; tw = 0.55 * Math.sin(u * Math.PI * 4) * Math.sin(u * Math.PI); }
+    else if (c < 2.8) { const s = Math.pow(Math.max(0, Math.sin((c - 1.5) / 1.3 * Math.PI * 3)), 0.6); sh = -1.5 - 0.2 * s; el = -1.2 + 0.55 * s; }
+    else { const u = (c - 2.8) / 1.4, s = Math.sin(u * Math.PI); sh = -1.62 - 0.16 * s; el = -0.95 + 0.55 * s * (0.75 + 0.25 * Math.sin(u * Math.PI * 4)); }
+    rot(R.sh, sh + br, 0, -0.22, k); rot(R.el, el, tw, 0, k);
+    rot(L.sh, -1.68 + br, 0, 0.3, k); rot(L.el, -0.75, 0, 0, k);
+    rot(J.chest, 0.07, 0, 0, k);
   };
 
   // ---- the guard seen from outside (melee.js W.gd) ----

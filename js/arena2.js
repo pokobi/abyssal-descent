@@ -463,6 +463,7 @@
   };
   // the hands busy with it: no shot (weapons.js), a held stop of a moment after letting go
   A2.mending = () => !!(st && st.mend && performance.now() - st.mendT < 150);
+  A2.mendOf = () => (st && st.mend ? st.mend.b : null);   // (the beacon being mended: itemanim.js, how the hands end)
   function mendTick() {
     if (st.mend && performance.now() - st.mendT > 150) mendEnd();
     st.near = false;

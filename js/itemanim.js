@@ -658,7 +658,7 @@
     for (const it of G.ITEMS || []) { try { p.add(buildItem(it.cat === 'grenade' ? 'throw' : LOOK[it.id] || IA.kindOf(it.id), it.id)); } catch (e) { /* made when used */ } }
     try { p.add(buildItem('drink', 'flask')); } catch (e) { /* made when used */ }
     try { p.add(buildItem('inject', 'h_medkit')); const F = foreArm(p, new V3(0, 0, -1), new V3(0, 0, -0.7), new V3(0, 1, 0), 0); putG(F.userData.hand, 'kit'); } catch (e) { /* made when used */ }   // (the kit's syrette, the kit on its arm)
-    try { if (G.GFX && G.GFX.openHand && G.GFX.sleeve) p.add(tendPair().g); } catch (e) { /* made when used */ }   // (the two hands of IA.tend)
+    try { if (G.GFX && G.GFX.openHand && G.GFX.sleeve) p.add(tendPair().g, mendPair().g); } catch (e) { /* made when used */ }   // (the two hands of IA.tend, of a beacon's mend)
     // (a turning hand's grip (rollTo) worked through in many ways once: its code compiled here, not on the first frame a melee weapon
     // is held, which took 3 ms more)
     try {
@@ -915,7 +915,7 @@
     }
     if (!rum) return;
     rum.k = U.damp(rum.k, on ? 1 : 0, on ? 9 : 10, dt);
-    // (no search under way while the hands are out: a beacon being mended, at a steady pace)
+    // (no search under way while the hands are out: at a steady pace)
     const S = G.game.search, prog = S ? Math.min(1, S.t / Math.max(0.01, S.dur)) : on ? 0.35 : 1;
     rum.t += dt * (7 + prog * 5);
     const t = rum.t, sink = (1 - rum.k) * 0.42;
@@ -1022,6 +1022,136 @@
     if (td.r.oh) put(td.r, 1, TK.r, 1.3);
     if (!on && td.out > 0.97) { root.remove(td.g); td = null; IA.dip = 0; }
   }
+  // ------------------------------------------------ mending a beacon of the defence (arena2.js A2.mending): both hands up at its brazier.
+  // They come up into view as the gun goes down; the left takes hold of a bar of the basket and steadies it, now and then letting go a
+  // little to take a better hold; the right works at it, one work after another and never the same one twice running, each a little
+  // elsewhere on the basket and at its own pace: a clamp turned tight in two turns, the heel of the fist knocking a bent bar back, the
+  // flat of the hand pushing the basket true. Struck meanwhile, the hands jerk back and come in again. It ends three ways: the beacon
+  // whole (a last two pats of the flat hand, then down), let go or out of reach (straight down), struck as it ends (snatched back, down).
+  // The gun comes back up only as the hands are nearly gone (IA.update)
+  // (each pose: [x out from the middle, y, z, turn x, turn y (out), turn z (out), wrist bent to the palm, to the little finger, how far
+  // the fingers close]; the left hand's are the right's in a mirror)
+  const MP = {
+    rest: [0.18, -0.15, -0.42, 0.42, 0.25, -0.5, 0.05, 0, 0.42],
+    hold: [0.2, -0.1, -0.5, 0.5, 0.12, -1.25, 0.15, 0, 0.84],
+    reach: [0.168, -0.098, -0.52, 0.5, 0.06, -1.1, 0.08, 0, 0.12],
+    grip: [0.168, -0.1, -0.515, 0.5, 0.06, -1.1, 0.2, 0, 0.9],
+    turn: [0.17, -0.096, -0.512, 0.48, 0.04, -0.35, 0.04, 0.28, 0.92],
+    open: [0.172, -0.093, -0.51, 0.48, 0.04, -0.4, 0, 0.2, 0.18],
+    palm: [0.16, -0.142, -0.47, 0.82, 0.02, -0.3, -0.18, 0, 0.06],
+    press: [0.155, -0.13, -0.545, 0.8, 0.02, -0.3, -0.28, 0, 0.04],
+    cock: [0.185, -0.13, -0.45, 0.45, 0.14, -1.15, 0.12, 0, 0.97],
+    knock: [0.17, -0.105, -0.535, 0.5, 0.11, -1.15, -0.06, 0, 0.97],
+  };
+  // the right hand's works: [s, pose] from rest to rest (a key of '!' strikes: the jolt of it goes through both hands)
+  const MW = {
+    turn: [[0, 'rest'], [0.24, 'reach'], [0.34, 'grip'], [0.62, 'turn'], [0.7, 'open'], [0.84, 'grip'], [1.1, 'turn'], [1.2, 'open'], [1.5, 'rest']],
+    knock: [[0, 'rest'], [0.24, 'cock'], [0.31, 'knock', 1], [0.46, 'cock'], [0.53, 'knock', 1], [0.7, 'cock'], [0.77, 'knock', 1], [1.15, 'rest']],
+    push: [[0, 'rest'], [0.3, 'palm'], [0.46, 'press', 0.5], [0.66, 'press'], [0.78, 'palm'], [0.9, 'press', 0.5], [1.3, 'rest']],
+    pat: [[0, 'now'], [0.13, 'palm'], [0.2, 'press', 0.4], [0.3, 'palm'], [0.37, 'press', 0.4], [0.5, 'palm']],
+  };
+  IA.MEND_POSES = MP; IA.MEND_WORKS = MW;   // (for the tools that pose it: docs/tools)
+  const WORKS = ['turn', 'knock', 'push'];
+  let mn = null, MND = null;
+  const _MR = new Array(9).fill(0), _ML = new Array(9).fill(0), _MNOW = new Array(9).fill(0);
+  const _MF = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], _MT = [0, 0, 0, 0], _MW2 = [0, 0];
+  function mendPair() {
+    if (!MND) { const g = new THREE.Group(); MND = { g, l: digHand(g, -1), r: digHand(g, 1) }; }
+    return MND;
+  }
+  function nextWork(c) {
+    let w = WORKS[(Math.random() * WORKS.length) | 0];
+    if (w === c.work) w = WORKS[(WORKS.indexOf(w) + 1 + ((Math.random() * 2) | 0)) % WORKS.length];
+    c.work = w; c.wt = 0; c.wi = 0; c.pace = 0.88 + Math.random() * 0.26;
+    c.jx = (Math.random() - 0.5) * 0.024; c.jy = (Math.random() - 0.5) * 0.022;
+    // (the left takes a better hold as the flat of the hand comes to push, now and then)
+    if (w === 'push' || Math.random() < 0.25) { c.rg = 0; c.ly0 = c.ly; c.lx0 = c.lx; c.ly1 = (Math.random() - 0.5) * 0.022; c.lx1 = (Math.random() - 0.5) * 0.012; }
+  }
+  // the right hand's pose at t s into its work (into out)
+  function workAt(c, out) {
+    const keys = MW[c.work], t = c.wt;
+    let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+    const a = keys[i], b = keys[i + 1], u = EASE.s(seg(t, a[0], b[0]));
+    const A = a[1] === 'now' ? _MNOW : MP[a[1]], B = b[1] === 'now' ? _MNOW : MP[b[1]];
+    for (let j = 0; j < 9; j++) out[j] = A[j] + (B[j] - A[j]) * u;
+    // (a strike as it lands: its jolt)
+    if (i !== c.wi) { c.wi = i; if (a[2]) c.imp = Math.max(c.imp, a[2]); }
+    // (each work a little elsewhere on it: none at rest)
+    const away = Math.min(seg(t, 0, 0.22), 1 - seg(t, keys[keys.length - 1][0] - 0.22, keys[keys.length - 1][0]));
+    out[0] += c.jx * away; out[1] += c.jy * away;
+    return t >= keys[keys.length - 1][0];
+  }
+  function mendHands(dt, on) {
+    if (!G.weapons.vmRoot || !(G.GFX && G.GFX.openHand && G.GFX.sleeve)) return;
+    const A2 = G.Arena2, Pl = P();
+    if (on && mn && mn.exit) { mn.exit = null; mn.et = 0; }
+    if (on && !mn) {
+      mats();
+      if (!root) { root = new THREE.Group(); G.weapons.vmScene.add(root); }
+      const H = mendPair(); root.add(H.g);
+      mn = { g: H.g, l: H.l, r: H.r, out: 1, t: 0, wt: 0, wi: 0, work: '', pace: 1, jx: 0, jy: 0, imp: 0, fl: 0, hurt: Pl.lastHurtT, rg: 1, ly: 0, lx: 0, ly0: 0, lx0: 0, ly1: 0, lx1: 0, exit: null, et: 0, b: null, wait: 0.22 };
+    }
+    if (!mn) return;
+    const c = mn;
+    c.t += dt;
+    if (on) c.b = A2 && A2.mendOf ? A2.mendOf() : null;
+    // (struck: the hands jerk back)
+    if (Pl.lastHurtT !== c.hurt) { c.hurt = Pl.lastHurtT; c.fl = 1; }
+    c.fl = Math.max(0, c.fl - dt * 5); c.imp = Math.max(0, c.imp - dt * 9);
+    // how it ends, once: whole, struck, or let go
+    if (!on && !c.exit) {
+      c.et = 0;
+      if (c.fl > 0.6) c.exit = 'hit';
+      else if (c.b && c.b.alive && c.b.hp >= c.b.max - 0.5) { c.exit = 'full'; for (let j = 0; j < 9; j++) _MNOW[j] = _MR[j]; c.work = 'pat'; c.wt = 0; c.wi = 0; c.pace = 1; c.jx = c.jy = 0; }
+      else c.exit = 'down';
+    }
+    if (c.exit) c.et += dt;
+    const leave = c.exit === 'full' ? c.et > 0.42 : !!c.exit;
+    c.out = U.damp(c.out, leave ? 1 : 0, leave ? (c.exit === 'hit' ? 13 : c.exit === 'full' ? 7 : 9) : 8, dt);
+    // the right hand: its works one after another (after a moment to come up), the pats at the end
+    if (c.wait > 0 && on) { c.wait -= dt; for (let j = 0; j < 9; j++) _MR[j] = MP.rest[j]; }
+    else {
+      if (!c.work) nextWork(c);
+      c.wt += dt * c.pace * (c.exit === 'full' ? 1 : 0.9 + 0.25 * (c.b ? c.b.hp / Math.max(1, c.b.max) : 0.5));
+      const done = workAt(c, _MR);
+      if (done && c.work !== 'pat') nextWork(c);
+      else if (done) c.wt = MW.pat[MW.pat.length - 1][0];
+    }
+    // the left hand: on its bar, the grip tightening as the right turns or strikes; a better hold now and then (open, moved, closed)
+    for (let j = 0; j < 9; j++) _ML[j] = MP.hold[j];
+    if (c.rg < 1) {
+      c.rg = Math.min(1, c.rg + dt / 0.55);
+      const op = Math.sin(c.rg * Math.PI), mv = EASE.s(seg(c.rg, 0.25, 0.75));
+      c.ly = L(c.ly0, c.ly1, mv); c.lx = L(c.lx0, c.lx1, mv);
+      _ML[8] -= 0.62 * op; _ML[7] += 0.12 * op; _ML[2] += 0.012 * op;
+    }
+    _ML[0] += c.lx; _ML[1] += c.ly;
+    if (c.work === 'turn' && _MR[8] > 0.7) { _ML[8] += 0.08; _ML[2] -= 0.005; }
+    // (it comes up open and takes hold as it arrives; at the end it lets go before going down)
+    const grab = sm01((0.55 - c.out) / 0.4) * (c.exit === 'full' ? 1 - sm01((c.et - 0.12) / 0.2) : c.exit ? 1 - sm01(c.et / 0.12) : 1);
+    _ML[8] = L(0.18, _ML[8], grab); _ML[6] = L(0, _ML[6], grab);
+    const sink = c.out * c.out, t = c.t, fl = c.fl * c.fl, im = c.imp;
+    const snatch = c.exit === 'hit' ? sm01(c.et / 0.08) * (1 - 0.5 * sm01((c.et - 0.15) / 0.3)) : 0;
+    const put = (H, side, q, ph) => {
+      // (the arm never quite still: breath, the weight of it)
+      const dx = 0.0018 * Math.sin(t * 1.6 + ph), dy = 0.0018 * Math.sin(t * 2.2 + ph * 2);
+      const jo = im * 0.006 * Math.sin(t * 70 + ph);
+      H.g.position.set(side * (q[0] + 0.02 * snatch) + dx, q[1] - sink * 0.38 - 0.03 * fl - 0.04 * snatch + dy + jo, q[2] + sink * 0.05 + 0.06 * fl + 0.09 * snatch);
+      H.g.rotation.set(q[3] + sink * 0.55 + 0.3 * fl + 0.4 * snatch, side * q[4], side * q[5]);
+      _MW2[0] = q[6]; _MW2[1] = q[7];
+      const cl = U.clamp(q[8] + 0.25 * fl, 0, 1);
+      for (let f = 0; f < 4; f++) {
+        const k = U.clamp(cl - f * 0.03 * (1 - cl) + (cl > 0.8 ? f * 0.015 : 0), 0, 1), z = _MF[f];
+        z[0] = -0.1 + 1.2 * k; z[1] = 0.06 + 1.35 * k; z[2] = 0.05 + 0.95 * k; z[3] = (1 - k) * 0.07 * (f - 1.5);
+      }
+      _MT[0] = 0.12 + 0.32 * cl; _MT[1] = 0.12 + 0.42 * cl; _MT[2] = 0.15 + 0.55 * cl; _MT[3] = 0.1 + 0.38 * cl;
+      H.oh.pose(_MF, _MT, _MW2);
+    };
+    if (c.l.oh) put(c.l, -1, _ML, 0);
+    if (c.r.oh) put(c.r, 1, _MR, 1.7);
+    if (!on && c.out > 0.97) { root.remove(c.g); mn = null; }
+  }
+  IA.mendUp = () => !!mn && mn.out < 0.8;   // (the hands of a mend still up: the gun stays down)
   function drop(c) { root.remove(c.g); if (c.fore) root.remove(c.fore); for (const r of c.rel) if (r.obj.parent === root) root.remove(r.obj); }
   // the whole pose of a use at moment k of it (a function of k alone: a use can be set to any moment of it)
   function pose(c, k) {
@@ -1043,14 +1173,15 @@
   IA.update = function (dt) {
     const holding = G.GrenHold && G.GrenHold.active();
     const searching = !!(G.game && G.game.search) && !cur;
-    // (mending a beacon of the defence, arena2.js: the hands of a search for now, a motion of its own to come)
+    // (mending a beacon of the defence, arena2.js: mendHands; the gun stays down until its hands are nearly gone)
     const mending = !cur && !!(G.Arena2 && G.Arena2.mending && G.Arena2.mending());
     const casting = !!(G.CastAnim && G.CastAnim.lowerWant);   // (a skill's motion that needs the weapon out of the way: castanim.js)
     const low = !!(G.player && G.player.handsLow) || !!IA.tend; // (both hands at something: the weapon let down)
-    const down = cur || holding || searching || mending || casting || low;
+    const down = cur || holding || searching || mending || IA.mendUp() || casting || low;
     IA.lower = U.damp(IA.lower, down ? 1 : 0, down ? 14 : 8, dt);
-    rummage(dt, searching || mending);
+    rummage(dt, searching);
     tending(dt);
+    mendHands(dt, mending);
     if (!cur) return;
     const c = cur;
     c.t += dt;

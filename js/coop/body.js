@@ -202,7 +202,7 @@
     holdModel(B, rp);
     // (石壁 in the hands: the gun put away while they are out, wallArms)
     // (down, or both hands on one down: the gun out of the hands too)
-    if (B.hold) B.hold.visible = !(rp.dead || (rp.rvg && !rp.dead) || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
+    if (B.hold) B.hold.visible = !(rp.dead || (rp.rvg && !rp.dead) || rp.mb || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
     if (B.shieldG) B.shieldG.visible = !!(B.hold && B.hold.visible);
     frozenLook(B, rp, !!(rp.ps & 64) && !rp.dead);
     // (the armour they wear: put on again only when it changed, armorlook.js - frozen or not)
@@ -257,7 +257,9 @@
     }
     // arms
     const R = J.arms[1], L = J.arms[0];
-    if (wallArms(B, rp, dt, J, R, L, k, t)) { /* (石壁 in the hands, or hauled up) */ } else if (rp.gr) {
+    if (wallArms(B, rp, dt, J, R, L, k, t)) { /* (石壁 in the hands, or hauled up) */ } else if (rp.mb) {
+      G.avatar.mendArms(J, t, k);   // (mending a beacon of the defence: core.js rp.mb)
+    } else if (rp.gr) {
       rot(L.sh, -2.6, 0, 0.2, k); rot(L.el, 0, 0, 0, k);
       rot(R.sh, -1.2, 0, -0.3, k); rot(R.el, -0.9, 0, 0, k);
     } else if (rp.mm) {

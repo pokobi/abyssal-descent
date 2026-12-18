@@ -102,8 +102,11 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     // ---- mended by the guest ----
     await h.eval("(() => { for (const e of G.enemies.list.slice()) if (e.alive && !e.custom) { e.noReward = true; e.hp = 0; G.combat.killEnemy(e, { src: 'clear', proc: true }, 0); } const b = G.Arena2.cur().beacons[0]; b.hp = b.max * 0.5; return 1; })()"); await sleep(700);
     { const m0 = await rd(h);
-      await g.eval("(() => { const b = G.Arena2.cur().beacons[0], I = G.input, d = I.down; window.__mend = setInterval(() => { G.Arena2.prompt({ b }, { down: () => true }); }, 33); return 1; })()"); await sleep(3000);
+      await g.eval("(() => { const b = G.Arena2.cur().beacons[0], I = G.input, d = I.down; window.__mend = setInterval(() => { G.Arena2.prompt({ b }, { down: () => true }); }, 33); return 1; })()"); await sleep(1500);
+      // (the host sees the guest's arms at it: core.js mb, body.js)
+      const mb = await h.eval("[...G.Coop.players.values()].some((rp) => rp.id !== G.Coop.id && rp.mb === 1)"); await sleep(1500);
       await g.eval('clearInterval(window.__mend); 1'); await sleep(600);
+      check(mb && !(await h.eval("[...G.Coop.players.values()].some((rp) => rp.mb)")), `the host sees the guest at work on it, and no longer once it stops (${mb})`);
       const m1 = await rd(h), up = (m1.b[0].hp - m0.b[0].hp) / m1.b[0].max;
       check(up > 0.12 && up < 0.32, `3 s of a guest's mending is the host's too (+${(up * 100).toFixed(1)}%)`);
       await alike(g, 'mended'); }

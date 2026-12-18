@@ -847,6 +847,20 @@
     const c = new THREE.Color(col);
     G.fx.add.spawn(tp.x, tp.y, tp.z, U.rand(-0.3, 0.3), U.rand(0, 0.6), U.rand(-0.3, 0.3), 0.35, 0.05 * k, 0.01, c.r, c.g, c.b, 0.9, 0, 0);
   }
+  // how far what a hand holds reaches from the hand's root (its farthest point, the sleeve's and the blade's alike), measured once
+  function reachOf(o) {
+    if (o.userData.reach !== undefined) return o.userData.reach;
+    o.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(o.matrixWorld).invert(), m = new THREE.Matrix4(), c = V(0, 0, 0), sc = V(0, 0, 0);
+    let r = 0;
+    o.traverse((q) => {
+      if (!q.isMesh || !q.geometry) return;
+      const g = q.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      m.multiplyMatrices(inv, q.matrixWorld); c.copy(g.boundingSphere.center).applyMatrix4(m); sc.setFromMatrixScale(m);
+      r = Math.max(r, c.length() + g.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z));
+    });
+    return (o.userData.reach = r);
+  }
   function tipWorld(left) {
     mm.group.updateMatrixWorld(true);
     const k2 = left ? mm.l.userData.knife : null;
@@ -1293,7 +1307,9 @@
     lastR = R.slice(); lastL = Lp.slice();
     // grenade throw dips the hands
     if (W.anim.throwT > 0) { W.anim.throwT -= dt; const k = Math.sin(Math.min(1, W.anim.throwT / 0.4) * Math.PI); R[1] -= 0.2 * k; Lp[1] -= 0.2 * k; }
-    if (G.ItemAnim.lower > 0.001) { const k = G.ItemAnim.lower; R[1] -= 0.34 * k; Lp[1] -= 0.34 * k; }
+    // (let down for an item, a throw, a skill's motion: by as far as each hand's weapon reaches, so a long blade goes out of the view
+    // with its hand and does not stand up in the middle of it without one)
+    if (G.ItemAnim.lower > 0.001) { const k = G.ItemAnim.lower; R[1] -= (0.34 + reachOf(mm.r)) * k; Lp[1] -= (0.34 + reachOf(mm.l)) * k; }
     // bob / sway / sprint
     const bob = P.bobAmt || 0;
     const ox = Math.cos(P.bobPhase) * 0.012 * bob + W.anim.swayX, oy = -Math.abs(Math.sin(P.bobPhase)) * 0.014 * bob + W.anim.swayY + Math.sin(G.game.time * 1.6) * 0.002 + P.landDip * 0.15 + P.eyeOff * 0.1;

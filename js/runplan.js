@@ -71,6 +71,22 @@
     });
     return out;
   };
+  // ---- temporary, 2026-12-18: remove when every field has its guardian (this flag, this block, the `true` of R.runFields' draw below, and
+  // the line of tests/coop/cdp.js that turns it off for the tests). While it is on, a new run draws every segment, whatever its tier and
+  // difficulty, from the fields that have their own guardian (R.FIELD_BOSS, registered and built); none there: the draw above as it is.
+  // A run keeps the fields it began with (run.fields), and a shared game's guests take the host's, so only new runs change.
+  if (R.TEMP_FIXED_ONLY == null) R.TEMP_FIXED_ONLY = true;
+  R.tempFixedFields = () => R.TIERS.flat().filter((f) => R.ready(f) && !!R.fixedBoss(f));
+  { const drawAll = R.fieldsFor;
+    R.fieldsFor = function (seed, d, avoid, everyField) {
+      const pool = !everyField && R.TEMP_FIXED_ONLY ? R.tempFixedFields() : [];
+      if (!pool.length) return drawAll.call(this, seed, d, avoid);
+      const D = R.DIFFS[d.id] || R.DIFFS.normal, rng = new G.RNG(((seed || 1) ^ G.U.hashStr('fields:' + d.id)) >>> 0), used = new Set(), av = new Set(pool.length > 3 ? avoid || [] : []);
+      return D.segs.map(() => {
+        const fresh = pool.filter((f) => !used.has(f)), pref = fresh.filter((f) => !av.has(f)), from = pref.length ? pref : fresh.length ? fresh : pool;
+        const f = from[Math.floor(rng.next() * from.length)] || from[0]; used.add(f); return f;
+      });
+    }; }
   let fieldsKey = '', fieldsVal = null;
   // a run keeps the fields it drew when it began (game.js startRun: G.game.run.fields), so a reload, a resumed run and every screen of a
   // shared game meet the same ones; a run without them (saved before this) draws them again from its seed, as it always did
@@ -78,7 +94,7 @@
   R.runFields = function () {
     const run = G.game.run; if (run && Array.isArray(run.fields) && run.fields.length === R.def().segs.length) return run.fields;
     const seed = G.game.seed, key = seed + '|' + R.key() + '|' + Object.keys((G.FieldGen && G.FieldGen.gen) || {}).length;
-    if (key !== fieldsKey) { fieldsKey = key; fieldsVal = R.fieldsFor(seed, R.cur); }
+    if (key !== fieldsKey) { fieldsKey = key; fieldsVal = R.fieldsFor(seed, R.cur, null, true); }
     return fieldsVal;
   };
   R.cur = { id: 'normal', lv: 0 };
@@ -220,7 +236,7 @@
   // A guardian met away from its own depth (the deep ones in the middle depths, the madman further down) is brought to that depth's
   // strength: its health and its blows are scaled by the tier's own big guardians (their average base health and blow) over its home tier's.
   R.BOSS_HOME = { ossuary: 'ruin', hollowknight: 'ruin', lich: 'ruin', behemoth: 'ruin', weaver: 'ruin', cinderpriest: 'ruin', ashdrake: 'ruin', madman: 'gate' };
-  R.TIER_POW = { gate: [4400, 22], halls: [4550, 23], ruin: [6500, 30] }; // [average base health, average blow] of each tier's big guardians
+  R.TIER_POW = { grave: [4000, 22], gate: [4400, 22], halls: [4550, 23], ruin: [6500, 30] }; // [average base health, average blow] of each tier's big guardians
   R.bossTierK = function (id, n) {
     const home = R.BOSS_HOME[id] || R.fixedHome(id); if (!home) return null;
     const here = R.segBase(n); if (here === home || !R.TIER_POW[here] || !R.TIER_POW[home]) return null;

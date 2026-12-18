@@ -31,6 +31,8 @@ const PORT = +process.env.COOP_PORT || 9973;
       await g.until(`G.game.area === ${n} && G.game.stage === '${kind}' && G.Coop.fpOk !== undefined`, 25000).catch(async (e) => { console.log('H', await h.eval('JSON.stringify([G.game.area, G.game.stage, G.game.state, G.game.transitioning])'), 'G', await g.eval('JSON.stringify([G.game.area, G.game.stage, G.game.state, G.Coop.fpOk, G.Coop.fpMsg])')); throw e; });
       await sleep(500);
       await settle();
+      // (the world the guest built is the host's: said here with the area it was, not only as an error on the page at the end)
+      { const gi = await g.eval('JSON.stringify([G.Coop.fpOk, G.Coop.fpInfo(), G.world.fieldKey || G.world.arena || ""])'), hi = await h.eval('JSON.stringify([G.Coop.fpInfo(), G.world.fieldKey || G.world.arena || ""])'); check(JSON.parse(gi)[0] === true, `area ${n} (${kind}): the guest built the host's world (guest ${gi} / host ${hi})`); }
     };
 
     // ---- a grave the guest wakes

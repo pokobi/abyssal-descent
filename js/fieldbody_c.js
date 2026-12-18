@@ -520,14 +520,20 @@
         st.swv += ((sv - st.swing) * 30 - st.swv * 3) * dt; st.swing += st.swv * dt; if (!dt) st.swing = sv;
         hang(lant.g, Lf, st.swing, 0);
       }
-      // the right arm: hanging, swinging as it walks; or for the spade (over the shoulder, then on the haft with the left)
+      // the right arm: on the spade (planted, or shouldered; then on the haft with the left to dig)
       const onBack = !(near && (ph === 1 ? w > 0.28 : ph === 2 || (ph === 3 && a.atk > 0.3)));
-      spade.visible = !onBack; back.visible = onBack;
+      spade.visible = true; back.visible = false;
       if (onBack) {
-        hangAt(J, R, 0.56, tg); tg.z += 0.03 + Math.sin(wk) * 0.12 * mv; tg.x -= 0.02;
-        const k = grab > 0 ? grab : near && ph === 3 ? c01(1 - a.atk * 1.6) * c01(a.atk * 6) : 0;
-        if (k > 0) tg.lerp(tg2.set(-0.15, T + 0.12, -0.16), k);
-        reach(R, P, tg.x, tg.y, tg.z, k > 0 ? pole.set(-0.7, 0.4, 0.2) : pole.set(-0.25, 0, -1), null, 0.35);
+        // the spade in the right hand: standing, planted before him with the hand on its top; walking, throwing, about to dig,
+        // shouldered, the haft over the right shoulder and the blade up behind it
+        const sh = c01(Math.max(mv * 2.5, thr * 3, rel * 3, near && (ph === 1 || ph === 3) ? 1 : 0));
+        bp.set(-0.3, 0.01, 0.6); tg.set(-0.23, hy + 0.27, 0.27); dir.copy(tg).sub(bp).normalize(); tg.copy(bp).addScaledVector(dir, SPL - 0.02);
+        toSpine(J, tg); toSpine(J, bp); dir.copy(bp).sub(tg).normalize();
+        tg2.set(-0.13, T * 0.42 + Math.sin(wk * 2) * 0.012 * mv, 0.27); _w.set(-0.19, T + 0.09, -0.02).sub(tg2).normalize();
+        tg.lerp(tg2, sh); dir.lerp(_w, sh).normalize();
+        spade.position.copy(tg); spade.quaternion.setFromUnitVectors(_y.set(0, -1, 0), dir);
+        reach(R, P, tg.x, tg.y, tg.z, pole.set(-0.8, -0.3 + 0.2 * sh, -0.5), _w.copy(dir), 0);
+        clod.visible = false;
       } else {
         // the spade: its blade in the ground before and to the right, then swept up and across to the left, the dirt thrown
         const f = fling;
@@ -624,7 +630,7 @@
       d += 0.0035 * rib;
       d = S.smax(d, -S.ell(x, y, z, 0, T * 0.2, 0.11, 0.09, 0.07, 0.03), 0.02);
       return d;
-    }, [-0.25, -0.12, -0.16], [0.25, T + 0.08, 0.17], 0.012, deadSkin(GSKIN, 1), 9);
+    }, [-0.25, -0.12, -0.16], [0.25, T + 0.08, 0.17], 0.0135, deadSkin(GSKIN, 1), 9);
     // the smock: off the left shoulder, rent and holed; a noose of rope still about the neck
     Gm.smock = sculpt((x, y, z) => {
       let d = trunk(x, y, z) - 0.014 - 0.003 * Math.sin(Math.atan2(x, z) * 6 + y * 14);
@@ -638,7 +644,7 @@
       d = S.smin(d, S.cap(x, y, z, 0.03, T + 0.0, 0.06, 0.05, T - 0.16, 0.08, 0.01), 0.01);
       return d + 0.002 * Math.sin(Math.atan2(x, z) * 20 + y * 80);
     }, [-0.1, T - 0.2, -0.1], [0.1, T + 0.1, 0.12], 0.0055, hue([0.38, 0.32, 0.22], 0.25, 50, 3), 12);
-    Gm.seat = sculpt((x, y, z) => S.smin(pelvisFn(P)(x, y, z) - 0.016, S.tor(x, y, z, 0, 0.07, 0.0, 0, 1, 0, P.hipX * 1.75 + 0.03, 0.012), 0.01), [-0.22, -0.18, -0.18], [0.22, 0.2, 0.18], 0.013, hue(BREECH, 0.2, 14, 4), 6);
+    Gm.seat = sculpt((x, y, z) => S.smin(pelvisFn(P)(x, y, z) - 0.016, S.tor(x, y, z, 0, 0.07, 0.0, 0, 1, 0, P.hipX * 1.75 + 0.03, 0.012), 0.01), [-0.22, -0.18, -0.18], [0.22, 0.2, 0.18], 0.016, hue(BREECH, 0.2, 14, 4), 6);
     // the smock's skirt, in four rags to the middle of the thigh
     const rag = (a0, a1, seed) => paint(sheet((u, v, o) => {
       const a = lerp(a0, a1, u), cut = 0.75 + 0.25 * vn(u * 5 + seed, seed, 2), vv = v * cut, r = lerp(0.15, 0.2, vv) + 0.012 * Math.sin(a * 7 + seed) * vv;
@@ -650,19 +656,19 @@
     Gm.upper = sculpt(ua, [-0.1, -P.A1 - 0.06, -0.1], [0.1, 0.1, 0.1], 0.01, deadSkin(GSKIN, 5), 9);
     Gm.fore = sculpt((x, y, z) => fa(x, y, z) - 0.0015 * Math.sin(Math.atan2(x, z) * 5 + y * 10), [-0.08, -P.A2 - 0.03, -0.08], [0.08, 0.06, 0.08], 0.009, deadSkin(GSKIN, 6), 9);
     const nails = (curl, g) => { const tp = tips(P, curl); const o = []; for (const q of tp) o.push(xf(new THREE.ConeGeometry(0.007, 0.03, 5), [q[0], q[1], q[2]], [0, 0, PI + q[3]])); return paint(cmerge(o), (x, y, z, nx, ny, nz, c) => { c[0] = 0.08; c[1] = 0.07; c[2] = 0.06; }); };
-    Gm.handG = sculpt(handFn(P, HAND.grip, [0.9, 0.6]), [-0.07, -0.25, -0.08], [0.11, 0.03, 0.1], 0.0055, deadSkin(GSKIN, 7), 16);
+    Gm.handG = sculpt(handFn(P, HAND.grip, [0.9, 0.6]), [-0.07, -0.25, -0.08], [0.11, 0.03, 0.1], 0.007, deadSkin(GSKIN, 7), 16);
     Gm.nailG = nails(HAND.grip);
-    Gm.handC = sculpt(handFn(P, HAND.claw, [0.4, 0.3]), [-0.07, -0.27, -0.08], [0.11, 0.03, 0.1], 0.0055, deadSkin(GSKIN, 8), 16);
+    Gm.handC = sculpt(handFn(P, HAND.claw, [0.4, 0.3]), [-0.07, -0.27, -0.08], [0.11, 0.03, 0.1], 0.007, deadSkin(GSKIN, 8), 16);
     Gm.nailC = flipX(nails(HAND.claw)); Gm.handC = flipX(Gm.handC);
     // breeches to the knee, tied there; bare shins wound with rags; bare feet
     const th = thighFn(P), sh = shinFn(P), ft = footFn(P, true);
     Gm.thigh = sculpt((x, y, z) => S.smin(th(x, y, z) - 0.012 - 0.002 * Math.sin(y * 40 + x * 30), S.tor(x, y, z, 0, -P.L1 + 0.04, 0.008, 0, 1, 0, 0.056, 0.008), 0.006), [-0.11, -P.L1 - 0.07, -0.11], [0.11, 0.07, 0.11], 0.012, hue(BREECH, 0.22, 14, 9, (x, y, z, n) => (-y - 0.25) * 2 + (n - 0.5)), 6);
     Gm.shin = sculpt(sh, [-0.08, -P.L2 - 0.04, -0.09], [0.08, 0.06, 0.08], 0.01, (x, y, z, nx, ny, nz, o) => { deadSkin(GSKIN, 10)(x, y, z, nx, ny, nz, o); const d = c01((-y - P.L2 * 0.4) * 4); o[0] = lerp(o[0], MUD[0], d * 0.8); o[1] = lerp(o[1], MUD[1], d * 0.8); o[2] = lerp(o[2], MUD[2], d * 0.8); }, 9);
     Gm.wrap = sculpt((x, y, z) => { const d = sh(x, y, z) - 0.008; return S.smax(d, Math.abs(y + P.L2 * 0.55) - 0.07 - 0.02 * Math.sin(Math.atan2(x, z) + 1), 0.006) + 0.002 * Math.sin(y * 120 + Math.atan2(x, z) * 2); }, [-0.08, -P.L2 - 0.02, -0.09], [0.08, 0.0, 0.08], 0.008, hue([0.3, 0.26, 0.2], 0.3, 30, 11), 8);
-    Gm.foot = sculpt(ft, [-0.07, -P.ank - 0.02, -0.1], [0.07, 0.06, 0.22], 0.0065, (x, y, z, nx, ny, nz, o) => { deadSkin(GSKIN, 12)(x, y, z, nx, ny, nz, o); o[0] = lerp(o[0], MUD[0], 0.6); o[1] = lerp(o[1], MUD[1], 0.6); o[2] = lerp(o[2], MUD[2], 0.6); }, 10);
+    Gm.foot = sculpt(ft, [-0.07, -P.ank - 0.02, -0.1], [0.07, 0.06, 0.22], 0.0085, (x, y, z, nx, ny, nz, o) => { deadSkin(GSKIN, 12)(x, y, z, nx, ny, nz, o); o[0] = lerp(o[0], MUD[0], 0.6); o[1] = lerp(o[1], MUD[1], 0.6); o[2] = lerp(o[2], MUD[2], 0.6); }, 10);
     // the head: bald and blotched, the cheeks fallen in, the jaw hanging too far open; teeth
     const hd = headFn(P, { gaunt: 1, gape: 1 });
-    Gm.head = sculpt(hd, [-0.1, -0.07, -0.13], [0.1, 0.3, 0.14], 0.0065, (x, y, z, nx, ny, nz, o) => {
+    Gm.head = sculpt(hd, [-0.1, -0.07, -0.13], [0.1, 0.3, 0.14], 0.0078, (x, y, z, nx, ny, nz, o) => {
       deadSkin(GSKIN, 13)(x, y, z, nx, ny, nz, o);
       const b = fbm(x * 18 + 2, y * 18, z * 18); if (b > 0.58 && y > 0.18) { o[0] *= 0.7; o[1] *= 0.65; o[2] *= 0.62; }
       if (Math.abs(Math.abs(x) - 0.031) < 0.02 && Math.abs(y - 0.174) < 0.016 && z > 0.07) { o[0] *= 0.4; o[1] *= 0.38; o[2] *= 0.38; }
@@ -786,19 +792,19 @@
   // ---------------------------------------------------------------- 牢番
   X.PLANCOL.jailer = { skin: '#6a5e52', sec: '#2a2420', rough: 0.8, blood: 0x3a1a12, tex: 'skin' };
   const PJ = { hipY: 1.0, hipX: 0.11, L1: 0.47, L2: 0.45, ank: 0.08, spY: 0.11, T: 0.54, shX: 0.235, A1: 0.34, A2: 0.29, g: 1.32, gn: 1.45, hs: 1.2, hd: 1.08, belly: 0.045, gripY: 0.105 };
-  const MAILC = [0.36, 0.35, 0.34], APRON = [0.25, 0.17, 0.11], HIDE = [0.2, 0.15, 0.11], TROU = [0.17, 0.16, 0.15], BRASS = [0.62, 0.48, 0.24];
+  const MAILC = [0.47, 0.46, 0.44], APRON = [0.25, 0.17, 0.11], HIDE = [0.2, 0.15, 0.11], TROU = [0.17, 0.16, 0.15], BRASS = [0.62, 0.48, 0.24];
   const jailGeo = () => gk('jailer', () => {
     const P = PJ, S = SS(), Gm = {}, T = P.T;
     const trunk = trunkFn(P), rust = (seed) => (x, y, z, nx, ny, nz, o) => { const n = fbm(x * 20 + seed, y * 20, z * 20), r = c01((vn(x * 9, y * 9 + seed, z * 9) - 0.55) * 3); const k = 0.8 + 0.35 * n; o[0] = lerp(MAILC[0] * k, 0.34, r); o[1] = lerp(MAILC[1] * k, 0.2, r); o[2] = lerp(MAILC[2] * k, 0.12, r); };
     // the mail shirt over the padding; the aventail of mail about the neck and over the shoulders
-    Gm.mail = sculpt((x, y, z) => trunk(x, y, z) - 0.03 - 0.003 * Math.sin(Math.atan2(x, z) * 9 + y * 20), [-0.36, -0.12, -0.24], [0.36, T + 0.1, 0.27], 0.0189, rust(1), 26);
+    Gm.mail = sculpt((x, y, z) => trunk(x, y, z) - 0.03 - 0.003 * Math.sin(Math.atan2(x, z) * 9 + y * 20), [-0.36, -0.12, -0.24], [0.36, T + 0.1, 0.27], 0.0189, rust(1), 5);
     Gm.coif = sculpt((x, y, z) => {
       let d = S.cone(x, y, z, 0, T * 0.82, -0.01, 0, T + 0.09, -0.01, 0.2, 0.1);
       d = S.smin(d, S.ell(x, y, z, 0, T * 0.86, -0.01, 0.25, 0.07, 0.17), 0.05);
       d = S.smax(d, -S.cone(x, y, z, 0, T * 0.8, 0.0, 0, T + 0.25, 0.0, 0.1, 0.07), 0.01);
       d = S.smax(d, y - T - 0.04 - 0.05 * c01(-z * 8), 0.01);
       return d + 0.004 * Math.sin(Math.atan2(x, z) * 12);
-    }, [-0.32, T * 0.7, -0.24], [0.32, T + 0.24, 0.24], 0.0149, rust(2), 26);
+    }, [-0.32, T * 0.7, -0.24], [0.32, T + 0.24, 0.24], 0.0149, rust(2), 5);
     // the leather apron: a bib on the breast on a strap about the neck, its lower half on the hips; the belt, the ring of keys
     Gm.bib = sculpt((x, y, z) => {
       let d = S.smax(trunk(x, y, z) - 0.042, S.box(x, y, z, 0, T * 0.45, 0.2, 0.15 - y * 0.05, T * 0.42, 0.2, 0.02), 0.01);
@@ -806,32 +812,32 @@
       d = S.smax(d, y - T - 0.04, 0.004);
       d = S.smin(d, S.smax(trunk(x, y, z) - 0.05, Math.abs(y - 0.06) - 0.034, 0.004), 0.006);
       return d;
-    }, [-0.34, -0.04, -0.26], [0.34, T + 0.08, 0.28], 0.0135, (x, y, z, nx, ny, nz, o) => { const belt = Math.abs(y - 0.06) < 0.035; hue(belt ? HIDE : APRON, 0.3, 12, 3, (x2, y2, z2, n) => (n - 0.62) * 2)(x, y, z, nx, ny, nz, o); }, 7);
+    }, [-0.34, -0.04, -0.26], [0.34, T + 0.08, 0.28], 0.018, (x, y, z, nx, ny, nz, o) => { const belt = Math.abs(y - 0.06) < 0.035; hue(belt ? HIDE : APRON, 0.3, 12, 3, (x2, y2, z2, n) => (n - 0.62) * 2)(x, y, z, nx, ny, nz, o); }, 7);
     Gm.apron = paint(sheet((u, v, o) => { const a = lerp(0.95, -0.95, u), r = 0.22 + 0.02 * v + 0.008 * Math.sin(u * 13); o[0] = Math.sin(a) * r * 1.1; o[1] = lerp(0.05, -0.56, v); o[2] = Math.cos(a) * r * 0.85 + 0.03 * v; }, 8, 6, 0.012), hue(APRON, 0.3, 12, 4, (x, y, z, n) => (n - 0.6) * 2 - y), 7);
     // the mail's skirt to the middle of the thigh, split before and behind
-    const mailSk = (a0, a1) => paint(sheet((u, v, o) => { const a = lerp(a0, a1, u), r = lerp(0.24, 0.27, v) + 0.005 * Math.sin(a * 12); o[0] = Math.sin(a) * r * 1.08; o[1] = lerp(0.12, -0.3, v); o[2] = Math.cos(a) * r * 0.86; }, 9, 4, 0.014), rust(5), 26);
+    const mailSk = (a0, a1) => paint(sheet((u, v, o) => { const a = lerp(a0, a1, u), r = lerp(0.24, 0.27, v) + 0.005 * Math.sin(a * 12); o[0] = Math.sin(a) * r * 1.08; o[1] = lerp(0.12, -0.3, v) - 0.03 * v * v * (0.5 + 0.5 * Math.cos(a * 2)) - 0.012 * v * v * Math.abs(Math.sin(a * 9)); o[2] = Math.cos(a) * r * 0.86; }, 14, 5, 0.014), rust(5), 5);
     Gm.skL = mailSk(3.0, 0.15); Gm.skR = mailSk(-0.15, -3.0);
-    Gm.seat = sculpt((x, y, z) => pelvisFn(P)(x, y, z) - 0.022, [-0.3, -0.2, -0.24], [0.3, 0.24, 0.24], 0.0189, hue(TROU, 0.2, 14, 6), 6);
+    Gm.seat = sculpt((x, y, z) => pelvisFn(P)(x, y, z) - 0.022, [-0.3, -0.2, -0.24], [0.3, 0.24, 0.24], 0.026, hue(TROU, 0.2, 14, 6), 6);
     // the keys: a great ring, six keys of brass on it
     const ks = [xf(new THREE.TorusGeometry(0.065, 0.007, 5, 16), [0, 0, 0], [0, PI / 2, 0])];
     for (let i = 0; i < 6; i++) { const a = -0.9 + i * 0.36, L0 = 0.12 + (i % 3) * 0.03, kx = Math.sin(a) * 0.065, ky = -Math.cos(a) * 0.065; const g = cmerge([xf(new THREE.TorusGeometry(0.016, 0.005, 4, 8), [0, -0.018, 0], [0, PI / 2, 0]), xf(new THREE.CylinderGeometry(0.005, 0.005, L0, 5), [0, -0.034 - L0 / 2, 0]), xf(new THREE.BoxGeometry(0.004, 0.024, 0.02), [0, -0.025 - L0, 0.012])]); ks.push(xf(g, [0, ky, kx], [a * 0.5, 0, 0])); }
     Gm.keys = paint(cmerge(ks), hue(BRASS, 0.35, 30, 7), 20);
     // the chain wound twice from the right shoulder down across to the left hip
-    const lk = []; for (let r = 0; r < 1; r++) for (let i = 0; i < 36; i++) { const u = i / 36, a = u * PI * 2, cx = Math.cos(a) * (0.26 + r * 0.01), cz = Math.sin(a) * 0.21; const p = V(cx, 0, cz); p.applyAxisAngle(V(0, 0, 1), 0.75 + r * 0.08); p.y += T * 0.62 - r * 0.05; const tg = V(-Math.sin(a), 0, Math.cos(a)).applyAxisAngle(V(0, 0, 1), 0.75); const g = xf(new THREE.TorusGeometry(0.034, 0.01, 4, 7), [0, 0, 0], [0, i & 1 ? PI / 2 : 0, 0], [1, 1.45, 1]); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UPY, tg.normalize())); g.translate(p.x, p.y, p.z + 0.012); lk.push(g); }
+    const lk = []; for (let r = 0; r < 1; r++) for (let i = 0; i < 36; i++) { const u = i / 36, a = u * PI * 2, cx = Math.cos(a) * (0.26 + r * 0.01), cz = Math.sin(a) * 0.21; const p = V(cx, 0, cz); p.applyAxisAngle(V(0, 0, 1), 0.75 + r * 0.08); p.y += T * 0.62 - r * 0.05; const tg = V(-Math.sin(a), 0, Math.cos(a)).applyAxisAngle(V(0, 0, 1), 0.75); const g = xf(new THREE.TorusGeometry(0.034, 0.01, 3, 6), [0, 0, 0], [0, i & 1 ? PI / 2 : 0, 0], [1, 1.45, 1]); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UPY, tg.normalize())); g.translate(p.x, p.y, p.z + 0.012); lk.push(g); }
     Gm.wound = paint(cmerge(lk), rust(8), 30);
     // arms: mail to the elbow, then the shirt's sleeve under a bracer of hide; great gloves
     const ua = upperArmFn(P), fa = forearmFn(P);
-    Gm.upper = sculpt((x, y, z) => S.smin(ua(x, y, z) - 0.02 - 0.003 * Math.sin(y * 60), S.sph(x, y, z, 0, -0.01, 0, 0.09), 0.04), [-0.14, -P.A1 - 0.07, -0.14], [0.14, 0.12, 0.14], 0.0162, rust(3), 26);
+    Gm.upper = sculpt((x, y, z) => S.smin(ua(x, y, z) - 0.02 - 0.003 * Math.sin(y * 60), S.sph(x, y, z, 0, -0.01, 0, 0.09), 0.04), [-0.14, -P.A1 - 0.07, -0.14], [0.14, 0.12, 0.14], 0.0162, rust(3), 5);
     Gm.fore = sculpt((x, y, z) => { let d = fa(x, y, z) - 0.016; d = S.smin(d, S.smax(fa(x, y, z) - 0.026, Math.abs(y + P.A2 * 0.62) - P.A2 * 0.3, 0.006), 0.006); return d; }, [-0.11, -P.A2 - 0.04, -0.11], [0.11, 0.07, 0.11], 0.0149, (x, y, z, nx, ny, nz, o) => hue(y < -P.A2 * 0.3 ? HIDE : [0.3, 0.26, 0.2], 0.25, 16, 9)(x, y, z, nx, ny, nz, o), 7);
     Gm.hand = sculpt((x, y, z) => handFn(P, HAND.grip, [0.9, 0.6])(x, y, z) - 0.004, [-0.08, -0.25, -0.09], [0.11, 0.04, 0.1], 0.0081, hue(HIDE, 0.25, 30, 10), 12);
     Gm.handL = flipX(Gm.hand);
     const th = thighFn(P), sh = shinFn(P), ft = footFn(P, false);
-    Gm.thigh = sculpt((x, y, z) => th(x, y, z) - 0.016 - 0.003 * Math.sin(y * 30 + x * 20), [-0.15, -P.L1 - 0.08, -0.15], [0.15, 0.08, 0.15], 0.0189, hue(TROU, 0.2, 14, 11), 6);
+    Gm.thigh = sculpt((x, y, z) => th(x, y, z) - 0.016 - 0.003 * Math.sin(y * 30 + x * 20), [-0.15, -P.L1 - 0.08, -0.15], [0.15, 0.08, 0.15], 0.024, hue(TROU, 0.2, 14, 11), 6);
     Gm.boot = sculpt((x, y, z) => { let d = sh(x, y, z) - 0.022; d = S.smax(d, y + 0.08, 0.01); d = S.smin(d, S.cone(x, y, z, 0, -0.07, 0.005, 0, -0.12, 0.006, 0.075, 0.07), 0.012); d = S.smin(d, S.cap(x, y, z, 0, 0.03, 0, 0, -0.1, 0, 0.07), 0.02); return d; }, [-0.12, -P.L2 - 0.03, -0.12], [0.12, 0.1, 0.12], 0.0162, (x, y, z, nx, ny, nz, o) => hue(y > -0.1 ? TROU : HIDE, 0.25, 16, 12)(x, y, z, nx, ny, nz, o), 7);
     Gm.foot = sculpt((x, y, z) => ft(x, y, z) - 0.015, [-0.08, -P.ank - 0.02, -0.11], [0.08, 0.07, 0.27], 0.0121, hue(HIDE, 0.25, 18, 13), 8);
     // the head under an iron cap: its spectacles over the eyes and a nasal, the face dark behind them
     const hd = headFn(P, { gaunt: 0.3 });
-    Gm.head = sculpt(hd, [-0.12, -0.07, -0.14], [0.12, 0.34, 0.15], 0.0101, (x, y, z, nx, ny, nz, o) => { deadSkin([0.42, 0.36, 0.3], 14)(x, y, z, nx, ny, nz, o); if (y > 0.13) { o[0] *= 0.35; o[1] *= 0.33; o[2] *= 0.32; } }, 12);
+    Gm.head = sculpt(hd, [-0.12, -0.07, -0.14], [0.12, 0.34, 0.15], 0.0125, (x, y, z, nx, ny, nz, o) => { deadSkin([0.42, 0.36, 0.3], 14)(x, y, z, nx, ny, nz, o); if (y > 0.13) { o[0] *= 0.35; o[1] *= 0.33; o[2] *= 0.32; } }, 12);
     const k = P.hd;
     Gm.cap = sculpt((x, y, z) => {
       let d = S.ell(x, y, z, 0, 0.215 * k, -0.016 * k, 0.083 * k, 0.098 * k, 0.106 * k);
@@ -842,14 +848,16 @@
       d = S.smin(d, S.box(x, y, z, 0, 0.16 * k, 0.104 * k, 0.008, 0.042, 0.007, 0.003), 0.004);
       d = S.smin(d, S.box(x, y, z, 0, 0.3 * k, -0.016 * k, 0.012, 0.012, 0.11, 0.004), 0.008);
       return d;
-    }, [-0.12, 0.12, -0.14], [0.12, 0.33, 0.16], 0.0084, rust(4), 14);
+    }, [-0.12, 0.12, -0.14], [0.12, 0.33, 0.16], 0.0105, rust(4), 14);
     return Gm;
   });
 
   B.jailer = function (root, M) {
     const P = PJ, Gm = jailGeo(), J = skeleton(root, P), T = P.T, hy0 = P.hipY;
-    const skin = coat(M.skin, 'skin', { roughness: 0.75 }), mail = mkMat(M, { roughness: 0.5, metalness: 0.75 }, 'weave'), hide = mkMat(M, { roughness: 0.75 }, 'leather'), cloth = mkMat(M, { roughness: 1 }, 'wool');
+    const skin = coat(M.skin, 'skin', { roughness: 0.75 }), mail = mkMat(M, { roughness: 1, metalness: 1 }, 'al_mail'), hide = mkMat(M, { roughness: 0.75 }, 'leather'), cloth = mkMat(M, { roughness: 1 }, 'wool');
     const iron = mkMat(M, { roughness: 0.6, metalness: 0.7 }, 'steel'), brass = mkMat(M, { roughness: 0.4, metalness: 0.85 });
+    // (the mail: rings the size of a fingernail, bright iron on the rings, dark in the holes between them)
+    if (mail.roughnessMap) mail.metalnessMap = mail.roughnessMap;
     const { hips, spine, head, arms, L } = J;
     put(spine, Gm.mail, mail); put(spine, Gm.coif, mail); put(spine, Gm.bib, hide); put(spine, Gm.wound, iron); put(hips, Gm.seat, cloth);
     const ap = joint(hips, 0, 0, 0); put(ap, Gm.apron, hide);
@@ -1133,6 +1141,18 @@
       try { const g = b0.bl(), B0 = g.userData.ball; B0.geometry = ballGeo(); B0.material = fxMat('iron'); return g; } catch (e) { return b0.bl(); }
     };
     // the ball in flight: the prisoner who threw it (the one standing where it was thrown from) lays his chain to it
+    // the lantern in flight: its light thrown about the ground under it as it turns over, a trail of oily smoke and a spark or two
+    const tl = TK.ln;
+    if (tl) TK.ln = function (o) {
+      const r = tl(o);
+      if (r && o.t < o.T) {
+        const p = o.g.position, R = Math.random;
+        if (!(o.lt > o.t - 0.12)) { o.lt = o.t; G.fx.flash(p, 0xffa050, 5, 0.14, 7); }
+        if (R() < 0.6) G.fx.smoke(p, 1, 0.3, 0x4a4036, 0.5, 0.9);
+        if (R() < 0.25) G.fx.sparks(p.clone(), null, 1, 0xffb060, 1.5);
+      } else o.lt = -1;
+      return r;
+    };
     const tb = TK.bl;
     TK.bl = function (o) {
       const r = tb(o), now = G.game ? G.game.time || 0 : 0;

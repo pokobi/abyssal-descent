@@ -162,6 +162,12 @@
     // cracks in the rock (dark seams)
     for (const [i, x, y, z, l, ry, rz] of [[3, 0.25, 0.15, 0.02, 0.16, 0.5, 0.5], [3, 0.31, 0.12, -0.07, 0.09, -0.4, 0.6], [3, -0.22, 0.15, 0.04, 0.12, 0.8, -0.5], [3, -0.33, 0.1, -0.05, 0.1, -0.3, -0.7]]) mesh(segs[i], PG.box, M.dark, 0.008, 0.014, l, x, y, z, 0.2, ry, rz);
     mergeParts('ob', root, new Set([M.skin, M.sec, crysM]));
+    // rolled up, what shows in the ring's sides: the black belly drawn in tight, its plates' seams running out from the middle like
+    // spokes, the legs folded flat over it with their hooked feet out at the rim (shown only as it rolls up)
+    const Rc0 = OB.L / (2 * Math.sin(OB.TH / 2)), belly = joint(ball, 0, 0, 0);
+    mesh(belly, PG.sph, M.sec, 0.24, Rc0 * 1.25, Rc0 * 1.25, 0, 0, 0);
+    for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = (3 - i - 0.5) * OB.TH; mesh(belly, PG.box, M.dark, 0.012, 0.01, Rc0 * 1.1, s * 0.205, Math.sin(a) * Rc0 * 0.62, Math.cos(a) * Rc0 * 0.62, -a, 0, 0); }
+    belly.visible = false;
 
     // ---- how it moves. S: what the body keeps of itself between frames
     const S = { t: null, curl: 0, roll: 0, ry: null, px: null, pz: null, bump: 0, shed: 0, shedT: 99, post: 1, lift: 0, was: 0 };
@@ -180,7 +186,7 @@
         l.fm.rotation.z = l.s * (0.4 + up * 0.3 * mv - fold * 1.25 + splay * -0.25);
         l.tb.rotation.z = -l.s * (1.55 + fold * 1.45 - splay * 0.35);
         l.cx.rotation.x = fold * (l.z > 0 ? 0.5 : l.z < 0 ? -0.5 : 0);
-        l.cx.scale.setScalar(1 - 0.6 * sm((fold - 0.55) / 0.45));   // (drawn right in under the plates)
+        l.cx.scale.setScalar(1 - 0.22 * sm((fold - 0.55) / 0.45));   // (drawn in flat on the belly, the feet out at the rim)
       }
     };
     const crysAt = (k) => { for (const c of crys) c.j.scale.set(1, k, 1); };
@@ -231,6 +237,7 @@
         const stand = shake ? 0.05 * sm(a.wind * 2) : 0, crouch = burst ? -0.06 : falling ? 0.03 : 0;
         ball.position.y = BW + (BY - BW) * curl + lift * curl + Math.abs(Math.sin(a.walk * 2.5)) * 0.012 * a.mv * (1 - curl) + stand + crouch + (a.stunned ? -0.05 : 0) - curl * 0.005;
         ball.scale.set(1 + S.bump * 0.06, 1 - S.bump * 0.08, 1 + S.bump * 0.04);
+        belly.visible = curl > 0.5; belly.scale.setScalar(Math.max(0.01, sm((curl - 0.5) / 0.5)));
         legPose(a, fold, (a.stunned ? 1 : 0) + (1 - S.post) * 0.6 + (burst ? 0.5 : 0));
         // the head: feeling about at rest, drawn in under the shield to roll, thrown up when struck
         head.rotation.x = Math.sin(a.t * 0.9) * 0.06 + fold * 0.7 + (shake ? 0.15 * a.wind : 0) - a.flinch * 0.35 + (a.stunned ? 0.3 : 0);
@@ -243,7 +250,7 @@
       die(e) {
         const T = e.deathT, I = e.model.inner, side = e.yaw > 0 ? 1 : -1, k = sm(T / 0.55);
         I.rotation.z = 0; I.position.y = 0;
-        S.curl = 0; pose(0, Math.max(0, 0.03 * (1 - T)), T);
+        S.curl = 0; pose(0, Math.max(0, 0.03 * (1 - T)), T); belly.visible = false;
         ball.rotation.set(-0.08 * k, 0, side * 1.62 * k);
         ball.position.y = BW + Math.sin(Math.min(1, T / 0.55) * Math.PI) * 0.18 + k * 0.12;
         ball.scale.set(1, 1, 1);
@@ -340,17 +347,19 @@
     mesh(body, PG.box, M.dark, 0.11, 0.008, 0.012, 0, -0.04, 0.33);
     for (const s of [-1, 1]) for (let k = 0; k < 5; k++) mesh(body, PG.box, M.dark, 0.035, 0.006, 0.006, s * (0.12 + k * 0.01), -0.036, 0.22 - k * 0.04, 0, s * (0.5 + k * 0.08), 0);
     // the tail: a whip of joints, a sting of bone at its end with teeth along it
-    const tail = []; let tp = body, tz = -0.45, tr = 0.034;
+    const tail = [], tailS = []; let tp = body, tz = -0.45, tr = 0.034;
     for (let i = 0; i < TAIL.length; i++) {
-      const l = TAIL[i], j = joint(tp, 0, 0.0, tz), r1 = tr * (1 - 0.17);
-      mesh(j, PG.sph, M.skin, tr, tr * 0.85, tr * 0.9, 0, 0, 0);
-      mesh(j, PG.cyl8, M.skin, tr * 0.96, l, tr * 0.82, 0, 0, -l / 2, Math.PI / 2);
-      tail.push(j); tp = j; tz = -l; tr = r1;
+      const l = TAIL[i], j = joint(tp, 0, 0.0, tz), sj = joint(j, 0, 0, 0), r1 = tr * (1 - 0.17);
+      mesh(sj, PG.sph, M.skin, tr, tr * 0.85, tr * 0.9, 0, 0, 0);
+      mesh(sj, PG.cyl8, M.skin, tr * 0.96, l, tr * 0.82, 0, 0, -l / 2, Math.PI / 2);
+      tail.push(j); tailS.push(sj); tp = j; tz = -l; tr = r1;
     }
     const sting = joint(tp, 0, 0, tz);
     mesh(sting, PG.cone, boneM, 0.016, 0.16, 0.01, 0, 0, -0.08, -Math.PI / 2);
     for (let k = 0; k < 4; k++) for (const s of [-1, 1]) mesh(sting, PG.cone, boneM, 0.005, 0.022, 0.004, s * (0.012 - k * 0.002), 0, -0.03 - k * 0.03, -Math.PI / 2 - 0.2, 0, s * 0.6);
     mergeParts('vr', root, new Set([M.skin, M.sec, disc]));
+    // (each joint's piece of the tail hangs on a node of its own (tailS), drawn out along its length as the lash stretches it)
+    const TL = TAIL.reduce((s, l) => s + l, 0), STL = 0.16, tgt = new THREE.Vector3();
 
     // ---- how it moves: the bend of the wings each frame (a few numbers eased towards what it is doing), the tail's joints, the body
     const S = { t: null, pf: 0, pu: 0, Af: 0.05, wf: 2.2, Au: 0.045, wu: 5, ku: 8, ex: 1.3, dih: 0, sweep: 0, lift: 0, pitch: 0, roll: 0, dip: 0, sg: 0, lash: 0, ry: null, yr: 0, skip: 0 };
@@ -385,7 +394,7 @@
         let Af = 0.05 + 0.05 * a.mv, wf = 2.2 + 1.2 * a.mv, Au = 0.045, wu = 5, ku = 8, ex = 1.3, dih = 0, sweep = 0, lift = Math.sin(a.t * 1.1) * 0.03, pitch = -0.04 * a.mv, dip = 0;
         if (passW) { const k = sm(w / 0.6); Af *= 1 - k * 0.7; Au = 0.045 + 0.02 * k; wu = 5 + 5 * k; dih = 0.22 * k; lift = 0.12 * k; pitch = -0.12 * k; }
         if (glide) { Af = 0; Au = 0.03; wu = 15; ku = 13; ex = 3; dih = -0.04; sweep = 0.12; pitch = 0.14; dip = -0.45; }
-        if (stingW) { const k = sm(w / 0.7), l = sm((w - 0.8) / 0.2); Af = 0.03; dih = -0.1 * k + 0.25 * l; pitch = -0.5 * k * (1 - l) + 0.3 * l; dip = -0.55 * l; lift = 0.08 * k; }
+        if (stingW) { const k = sm(w / 0.7), l = sm((w - 0.8) / 0.2); Af = 0.03; dih = -0.1 * k + 0.25 * l; pitch = -0.9 * k * (1 - l) + 0.3 * l; dip = -0.55 * l; lift = 0.16 * k; }
         if (strike) { const l = 1 - sm((u - 0.25) / 0.75); Af = 0.03; dih = 0.25 * l; pitch = 0.3 * l; dip = -0.55 * l; }
         if (a.stunned) { Af = 0.015; wf = 1.2; dih = -0.12; pitch = 0.15; }
         dih += a.flinch * 0.3; pitch -= a.flinch * 0.25;
@@ -396,15 +405,40 @@
         S.pf += S.wf * d; S.pu += S.wu * d;
         bend(fresh);
         body.position.y = S.lift + S.dip + Math.sin(S.pf - 0.6) * S.Af * 0.25;
-        body.rotation.x = S.pitch + Math.sin(S.pf + 1.2) * S.Af * 0.3; body.rotation.z = S.yr * 0.12;
-        // the tail: a slow wave down it; drawn out straight in the glide; cocked up over its back, then lashed down before it
-        const cock = stingW ? sm(w / 0.75) : 0, lashW = stingW ? sm((w - 0.8) / 0.2) : 0, lash = strike ? 1 - sm((u - 0.25) / 0.75) : lashW;
-        const CK = [0.55, 0.6, 0.6, 0.5, 0.45, 0.35, 0.25, 0.1], LS = [1.3, 1.1, 0.9, 0.5, 0.2, 0.05, -0.05, -0.05], calm = glide ? 0.15 : 1;
+        body.rotation.x = S.pitch + Math.sin(S.pf + 1.2) * S.Af * 0.3; body.rotation.z = S.yr * 0.12; body.position.z = 0;
+        // the tail: a slow wave down it; drawn out straight in the glide; in the wind-up the body stands up on end and the tail is arched
+        // back over it; then the body pitches over forwards and the tail comes over the top, drawn out to its whole length, the sting
+        // down on the far end of the marked lane (fieldfoes_b.js K.sting: LEN 6 m from under it), held there a moment, drawn back
+        const cock = stingW ? sm(w / 0.75) : 0, lash = stingW ? sm((w - 0.8) / 0.2) : strike ? 1 - sm((u - 0.35) / 0.65) : 0;
+        // (drawn back: first it is drawn in short along the ground, then dropped back under the body as it swims on)
+        const pull = strike ? 1 - sm((u - 0.2) / 0.3) : lash, over = strike ? Math.PI * 2 : 0;
+        const CK = [0.75, 0.7, 0.6, 0.5, 0.45, 0.35, 0.25, 0.1], calm = glide ? 0.15 : 1;
+        let phi = 0, k = 1;
+        if (lash > 0) {
+          // where the lane's far end is, in the body's own space; the body pitched over steeper than the line down to it
+          if (g) {
+            const gp = g.position, fy = G.world && G.world.navFloor ? G.world.navFloor(gp.x + Math.sin(ry) * 6, gp.z + Math.cos(ry) * 6, gp.y) : -Infinity;
+            tgt.set(gp.x + Math.sin(ry) * 6, isFinite(fy) && fy > gp.y - 9 ? fy + 0.05 : gp.y - 3.2, gp.z + Math.cos(ry) * 6);
+            g.updateWorldMatrix(true, true); root.worldToLocal(tgt);
+          } else tgt.set(0, -1.9, 3.4);
+          const bz = 0.5 * lash, by = U.lerp(body.position.y, -0.3, lash), p = U.lerp(body.rotation.x, U.clamp(Math.atan2(by - tgt.y, tgt.z - bz) + 0.5, 0.7, 1.3), lash);
+          body.position.set(0, by, bz); body.rotation.x = p; S.pitch = p; S.dip = by - S.lift;
+          const ty = tgt.y - by, tz = tgt.z - bz, cy = ty * Math.cos(p) + tz * Math.sin(p), cz = -ty * Math.sin(p) + tz * Math.cos(p) + 0.45;
+          phi = Math.atan2(cy, -cz); if (phi < 0.5) phi += Math.PI * 2;
+          k = U.clamp((Math.hypot(cy, cz) - STL) / TL, 1, 3.4);
+        }
+        const kk = 1 + (k - 1) * pull, th = 1 + 0.4 * pull;
         for (let i = 0; i < tail.length; i++) {
           const wv = Math.sin(a.t * 2.1 - i * 0.75) * 0.07 * calm + Math.sin(a.t * 17 - i) * 0.02 * (glide ? 1 : 0);
-          tail[i].rotation.x = wv * (1 - Math.max(cock, lash)) + CK[i] * cock * (1 - lash) + LS[i] * lash - S.pitch * (i === 0 ? 0.6 : 0);
-          tail[i].rotation.y = Math.sin(a.t * 1.4 - i * 0.6) * 0.1 * (i / tail.length) * calm * (1 - cock) - S.yr * 0.05 * (i < 3 ? 1 : 0);
+          const rest = wv * (1 - cock) + CK[i] * cock - S.pitch * (i === 0 ? 0.6 : 0) * (1 - cock);
+          // (laid out: all the bend at its root, a little whip left in it until it is drawn out straight)
+          const laid = i === 0 ? phi + 0.3 * (1 - lash) : -0.3 * (1 - lash) / 7;
+          tail[i].rotation.x = i === 0 ? rest + over + (laid - rest - over) * lash : rest + (laid - rest) * lash;
+          tail[i].rotation.y = (Math.sin(a.t * 1.4 - i * 0.6) * 0.1 * (i / tail.length) * calm * (1 - cock) - S.yr * 0.05 * (i < 3 ? 1 : 0)) * (1 - lash);
+          tailS[i].scale.set(th, th, kk);
+          if (i) tail[i].position.z = -TAIL[i - 1] * kk;
         }
+        sting.position.z = -TAIL[TAIL.length - 1] * kk;
         // the lines of light and the sting
         glowM.emissiveIntensity = 0.22 + (passW ? w * 0.8 : 0) + (glide ? 0.9 : 0);
         boneM.emissiveIntensity = stingW ? 0.2 + 2.2 * w : strike ? 2.4 * (1 - u) : 0;
@@ -416,7 +450,9 @@
         I.rotation.z = side * Math.PI * k; I.rotation.x = 0.15 * Math.sin(Math.min(1, T / 0.8) * Math.PI); I.position.y = -0.18 * k;
         S.Af = 0.04 * Math.exp(-T * 3); S.pf += 0.1 + Math.sin(T * 7) * 0.05; S.Au = 0.03 * Math.exp(-T * 1.5); S.pu += 0.25; S.ex = 2; S.ku = 10;
         S.dih = 0.12 * k - 0.15 * (1 - k); S.sweep = 0; S.roll = 0; bend(true);
-        body.position.y = 0; body.rotation.set(0, 0, 0);
+        body.position.set(0, 0, 0); body.rotation.set(0, 0, 0);
+        for (let i = 0; i < tail.length; i++) { tailS[i].scale.set(1, 1, 1); if (i) tail[i].position.z = -TAIL[i - 1]; }
+        sting.position.z = -TAIL[TAIL.length - 1];
         for (let i = 0; i < tail.length; i++) { tail[i].rotation.x = (-0.05 + Math.sin(i * 1.7) * 0.08) * k + Math.sin(T * 9 - i) * 0.1 * Math.exp(-T * 2); tail[i].rotation.y = Math.sin(i * 2.3 + 1) * 0.12 * k; }
         glowM.emissiveIntensity = Math.max(0, 0.22 * (1 - T / 1.2)); boneM.emissiveIntensity = 0; M.eye.emissiveIntensity = Math.max(0, 0.7 * (1 - T / 0.6));
       },
@@ -436,6 +472,42 @@
   // jaws in it and a dark throat; small dark eye spots over it. At the back a broad sucker under the tail. It goes by drawing itself in
   // and stretching out again, the waves running back along it
   const LC = { N: 11, A: 5, L: 0.17, RY: 0.2, RAD: [0.12, 0.165, 0.2, 0.225, 0.245, 0.26, 0.27, 0.265, 0.245, 0.215, 0.17] };
+  // the skin's rings (s: along the body in joints, 0 the front joint; past the ends, the neck and the drawn-out tail), the corners
+  // round each ring (flattened, the belly flat), their colours and uv: made once, shared; each body bends its own copy of the places
+  const LC_SIDES = 22, LC_PER = 6, LC_S0 = -0.8, LC_S1 = LC.N - 1 + 1.1;
+  const lcTube = () => gk('lc_tube', () => {
+    const { N, RAD } = LC, NR = Math.round((LC_S1 - LC_S0) * LC_PER) + 1, NC = LC_SIDES + 1, n = NR * NC + 1;
+    const S = new Float32Array(NR), R = new Float32Array(NR), EX = new Float32Array(NC), EY = new Float32Array(NC);
+    const col = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [];
+    const radAt = (s) => { const i = Math.max(0, Math.min(N - 2, Math.floor(s))), t = sm(Math.max(0, Math.min(1, s - i))); return RAD[i] + (RAD[i + 1] - RAD[i]) * t; };
+    for (let k = 0; k < NC; k++) {
+      const a = k / LC_SIDES * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      EX[k] = c * (1 + 0.06 * Math.max(0, -sn)); EY[k] = 0.78 * (sn >= 0 ? sn : -Math.pow(-sn, 1.6) * 0.5);   // (round over the back, flat beneath)
+    }
+    for (let j = 0; j < NR; j++) {
+      const s = LC_S0 + (LC_S1 - LC_S0) * j / (NR - 1); S[j] = s;
+      let r = s < 0 ? RAD[0] * (1 - 0.32 * sm(-s / -LC_S0)) : s > N - 1 ? RAD[N - 1] * (1 - 0.78 * Math.pow((s - N + 1) / (LC_S1 - N + 1), 1.3)) : radAt(s);
+      // the rings: three to a joint, each swelling to its back edge and lapped over the next
+      const an = fr(s * 3 + 0.3), lap = 0.05 * an - 0.075 * sm((an - 0.84) / 0.16);
+      R[j] = r * (1 + lap * (s > N - 1 + 0.6 ? 0.3 : 1));
+      for (let k = 0; k < NC; k++) {
+        const v = j * NC + k, a = k / LC_SIDES, sn = Math.sin(a * Math.PI * 2), x = Math.cos(a * Math.PI * 2);
+        // dark green, paler and duller beneath; two yellow lines down the back broken by black flecks; the rings' furrows darker
+        let c = [0.024, 0.038, 0.018];
+        if (sn < -0.2) c = [0.045, 0.045, 0.026];
+        const line = (k === 4 || k === 7) && s > 0.3 && s < N - 0.6;
+        if (line) c = h3(Math.floor(s * 3), x > 0 ? 1 : 2, 0, 7) < 0.25 ? [0.008, 0.008, 0.006] : [0.24, 0.16, 0.03];
+        else if (sn > 0.3 && h3(Math.floor(s * 7), Math.floor(a * 30), 1, 3) < 0.07) c = [0.007, 0.008, 0.006];
+        const fur = 1 - 0.45 * sm((an - 0.8) / 0.2);
+        col[v * 3] = c[0] * fur; col[v * 3 + 1] = c[1] * fur; col[v * 3 + 2] = c[2] * fur;
+        uv[v * 2] = a * 2; uv[v * 2 + 1] = s * 0.6;
+        if (j < NR - 1 && k < LC_SIDES) { const b = v + NC; idx.push(v, b, v + 1, v + 1, b, b + 1); }
+      }
+    }
+    const tip = NR * NC; col[tip * 3] = 0.024; col[tip * 3 + 1] = 0.038; col[tip * 3 + 2] = 0.018;
+    for (let k = 0; k < LC_SIDES; k++) { const v = (NR - 1) * NC + k; idx.push(v, tip, v + 1); }
+    return { NR, NC, n, S, R, EX, EY, col: new THREE.BufferAttribute(col, 3), uv: new THREE.BufferAttribute(uv, 2), idx };
+  });
   Object.assign(X.PLANCOL, { leech: { skin: '#1e2a1c', sec: '#3a3a2a', rough: 0.15, blood: 0x4a0a0a, tex: 'skin' } });
   B.leech = function (root, M) {
     PGs();
@@ -443,22 +515,20 @@
     // (wet: a smooth hide that shines, a fine unevenness under the shine)
     M.skin.map = null; M.skin.roughness = 0.2; M.skin.metalness = 0.05; M.skin.color.set(0x26321f);
     { const t = TX('leather'); if (t) { M.skin.normalMap = t.normalMap; M.skin.normalScale = new THREE.Vector2(0.5, 0.5); M.skin.userData.uvk = 7; } }
-    const stripeM = new THREE.MeshStandardMaterial({ color: 0x6a5626, roughness: 0.22 }), fleshM = new THREE.MeshStandardMaterial({ color: 0x5a1216, roughness: 0.3 });
-    M.all.push(stripeM, fleshM); M.tooth.color.set(0x8a7c68);
+    const fleshM = new THREE.MeshStandardMaterial({ color: 0x5a1216, roughness: 0.3 });
+    M.all.push(fleshM); M.tooth.color.set(0x8a7c68);
     const body = joint(root, 0, RY, 0), segs = [], hinge = [];
     segs[A] = joint(body, 0, 0, 0);
     for (let i = A - 1; i >= 0; i--) { segs[i] = joint(segs[i + 1], 0, 0, L); hinge[i] = 1; }
     for (let i = A + 1; i < N; i++) { segs[i] = joint(segs[i - 1], 0, 0, -L); hinge[i] = -1; }
-    for (let i = 0; i < N; i++) {
-      const j = segs[i], r = RAD[i], h = r * 0.78;
-      mesh(j, PG.cyl8, M.skin, r * 0.97, 0.3, h * 0.97, 0, 0, 0, Math.PI / 2);
-      for (const z of [-0.075, 0.075]) mesh(j, PG.sph, M.skin, r * 1.005, h * 1.005, 0.036, 0, 0, z);   // the rings
-      mesh(j, PG.sph, M.skin, r * 0.94, h * 0.5, 0.13, 0, -h * 0.42, 0);                                  // the flat underside
-      if (i > 0 && i < N - 1) for (const s of [-1, 1]) {
-        mesh(j, PG.sph, stripeM, 0.017, 0.012, 0.1, s * r * 0.34, h * 0.93, 0, 0, 0, -s * 0.3);
-        if ((i + (s > 0 ? 1 : 0)) % 3 === 0) mesh(j, PG.sph, M.dark, 0.02, 0.008, 0.025, s * r * 0.34, h * 0.965, (i % 2 ? 0.03 : -0.03));
-      }
-    }
+    // the body: one skin drawn over the joints each frame (lc_skin), its rings shallow and lapped one over the next, flat beneath,
+    // the yellow lines and the flecks painted on, the tail drawn out to a point over its sucker
+    const tube = lcTube(), geo = new THREE.BufferGeometry(), tpos = new THREE.BufferAttribute(new Float32Array(tube.n * 3), 3);
+    geo.setAttribute('position', tpos); geo.setAttribute('color', tube.col.clone()); geo.setAttribute('uv', tube.uv.clone()); geo.setIndex(tube.idx);
+    tpos.setUsage(THREE.DynamicDrawUsage);
+    const tubeM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.16, metalness: 0.08 }); M.all.push(tubeM);
+    { const t = TX('leather'); if (t) { tubeM.normalMap = t.normalMap; tubeM.normalScale = new THREE.Vector2(0.3, 0.3); } }
+    const skinM = new THREE.Mesh(geo, tubeM); skinM.frustumCulled = false; skinM.castShadow = true; body.add(skinM);
     // the front sucker: a thick lip round a red cup, three jaws, the throat; eye spots over it
     const mouth = joint(segs[0], 0, -0.01, 0.15);
     mesh(mouth, PG.torus, M.skin, 0.1, 0.085, 0.55, 0, 0, 0.0);
@@ -469,7 +539,7 @@
     for (const s of [-1, 1]) for (let k = 0; k < 4; k++) mesh(segs[0], PG.sph, M.dark, 0.008, 0.005, 0.008, s * (0.025 + k * 0.02), 0.09 - k * 0.004, 0.11 - k * 0.03);
     // the tail's sucker, broad, under its end
     mesh(segs[N - 1], PG.sph, M.skin, 0.17, 0.045, 0.16, 0, -0.1, -0.08);
-    mergeParts('lc', root, new Set([M.skin, stripeM]));
+    mergeParts('lc', root, new Set([M.skin]));
 
     // ---- how it moves
     const S = { t: null, sub: 0, sinkY: 0, rear: 0, lt: 0, prev: 0, yr: 0, ry: null, sq: 0, ev: 0 };
@@ -478,18 +548,50 @@
     const lay = (a, o) => {
       // o: { wave, amp, lift, rear, thrust, flat, curlY, sq }
       for (let i = 0; i < N; i++) {
-        const j = segs[i], q = Math.sin(o.wave - i * 0.55), f = 1 + o.amp * q - o.sq;
+        // (a long wave: the front drawn out thin while the back is drawn up thick behind it, then the other way)
+        const j = segs[i], q = Math.sin(o.wave - i * 0.32), f = 1 + o.amp * 1.35 * q - o.sq;
         if (i !== A) j.position.z = hinge[i] * L * f;
-        const sc = 1 - (f - 1) * 0.55; j.scale.set(sc, sc, 1);
+        const sc = 1 - (f - 1) * 0.7; j.scale.set(sc, sc, 1);
         let rx = o.lift * Math.sin(o.wave - i * 0.55 + 1.4) * (o.swim ? 1.8 : 1);
         if (i < A) { const k = (A - i) / A; rx += -o.rear * (i >= 2 ? 0.32 : -0.28) + o.thrust * (i >= 2 ? 0.1 : 0.2) + o.nod * k; }
         else if (i > A) rx += o.tailUp * (i - A) / (N - A) * 0.2;
         j.rotation.x = i === A ? 0 : rx;
         j.rotation.y = i === A ? 0 : (i < A ? 1 : -1) * o.curlY * (0.6 + Math.abs(i - A) * 0.1) + (o.swim ? Math.sin(o.wave * 0.7 - i * 0.6) * 0.05 : 0);
       }
+      skin();
     };
+    // the skin laid over the joints as they now are (in the body's space): each ring on a smooth line through the joints, turned and
+    // swollen as the joints about it are (far off, every other frame)
+    const JM = segs.map(() => new THREE.Matrix4()), JC = segs.map(() => new THREE.Vector3()), JX = segs.map(() => new THREE.Vector3()), JY = segs.map(() => new THREE.Vector3()), JZ = segs.map(() => new THREE.Vector3());
+    const cp = new THREE.Vector3(), cx = new THREE.Vector3(), cy = new THREE.Vector3(), PA = tpos.array;
+    let skip = 1;
+    const cr = (a, b, c, d, t, k) => { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3); };
+    function skin(force) {
+      if (!force && ++skip % 2 && root.parent && G.camera && root.parent.position.distanceTo(G.camera.position) > 24) return;
+      segs[A].updateMatrix(); JM[A].copy(segs[A].matrix);
+      for (let i = A - 1; i >= 0; i--) { segs[i].updateMatrix(); JM[i].multiplyMatrices(JM[i + 1], segs[i].matrix); }
+      for (let i = A + 1; i < N; i++) { segs[i].updateMatrix(); JM[i].multiplyMatrices(JM[i - 1], segs[i].matrix); }
+      for (let i = 0; i < N; i++) {
+        const e = JM[i].elements, s = segs[i].scale.x;
+        JC[i].set(e[12], e[13], e[14]); JX[i].set(e[0], e[1], e[2]).normalize().multiplyScalar(s); JY[i].set(e[4], e[5], e[6]).normalize().multiplyScalar(s); JZ[i].set(e[8], e[9], e[10]).normalize();
+      }
+      const { NR, NC, S: SS, R: RR, EX, EY } = tube, n1 = N - 1;
+      for (let j = 0; j < NR; j++) {
+        const s = SS[j], r = RR[j];
+        if (s < 0) { cp.copy(JC[0]).addScaledVector(JZ[0], -s * L); cx.copy(JX[0]); cy.copy(JY[0]); }
+        else if (s > n1) { cp.copy(JC[n1]).addScaledVector(JZ[n1], -(s - n1) * L); cx.copy(JX[n1]); cy.copy(JY[n1]); }
+        else {
+          const i = Math.min(n1 - 1, Math.floor(s)), t = s - i, a = JC[Math.max(0, i - 1)], b = JC[i], c = JC[i + 1], d = JC[Math.min(n1, i + 2)];
+          cp.set(cr(a, b, c, d, t, 'x'), cr(a, b, c, d, t, 'y'), cr(a, b, c, d, t, 'z'));
+          cx.copy(JX[i]).lerp(JX[i + 1], t); cy.copy(JY[i]).lerp(JY[i + 1], t);
+        }
+        for (let k = 0; k < NC; k++) { const v = (j * NC + k) * 3, ex = EX[k] * r, ey = EY[k] * r; PA[v] = cp.x + cx.x * ex + cy.x * ey; PA[v + 1] = cp.y + cx.y * ex + cy.y * ey; PA[v + 2] = cp.z + cx.z * ex + cy.z * ey; }
+      }
+      const tv = NR * NC * 3; cp.copy(JC[n1]).addScaledVector(JZ[n1], -(LC_S1 - n1 + 0.12) * L); PA[tv] = cp.x; PA[tv + 1] = cp.y; PA[tv + 2] = cp.z;
+      tpos.needsUpdate = true; geo.computeVertexNormals();
+    }
     return {
-      J: { body, segs, mouth, ev }, h: 0.5, r: 0.42, mats: [stripeM], noCore: true,
+      J: { body, segs, mouth, ev }, h: 0.5, r: 0.42, mats: [], noCore: true, own: [geo],
       hits: [{ n: segs[0], r: 0.16, part: 'head', o: V(0, 0.01, 0.07) }, { n: segs[3], r: 0.24, part: 'body' }, { n: segs[6], r: 0.27, part: 'body' }, { n: segs[9], r: 0.22, part: 'body' }],
       orn: { head: segs[0], back: segs[A], backZ: [0, 0], backY: 0.2 },
       animate(a) {

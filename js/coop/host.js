@@ -36,6 +36,13 @@
     return h;
   };
   K.fpInfo = () => `${(G.world.colliders || []).length}/${G.world.interactables.length}`;
+  // (what the print is made of, by the stuff of each thing in the way (those taken away since marked !) and the last few of them: said
+  // on the guest's page beside the host's when the two differ, so the thing one side has and the other has not can be named)
+  K.fpKinds = function () {
+    const cs = G.world.colliders || [], m = {};
+    for (const c of cs) { const k = (c.surf || '-') + (c.alive === false ? '!' : ''); m[k] = (m[k] || 0) + 1; }
+    return Object.keys(m).sort().map((k) => k + ':' + m[k]).join(' ') + ' | ' + cs.slice(-6).map((c) => [c.x0, c.y0, c.z0, c.x1, c.y1, c.z1].map((v) => Math.round(v * 10) / 10).join(',') + (c.alive === false ? '!' : '')).join(' ; ');
+  };
   // (each player more: SHARE more foes in an ordinary area, BOSS_SHARE more of a guardian's life - the rules in the lobby read them)
   K.SHARE = 0.6; K.BOSS_SHARE = 0.6;
   K.hpScale = () => 1 + K.BOSS_SHARE * (K.players.size - 1); // (the guardians: one body cannot be made more numerous)
@@ -264,8 +271,8 @@
       scaleFoes();
       K.clearBossObjsHost();
       // (ob: the objective panel as built here - the foes counted for every player - shown on the guest's page from the start, not its own count first)
-      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), pc: K._pcUsed || 1, ob: K.objSnap(), rt: GM.run && !GM.run.lobby ? +(GM.run.playT || 0).toFixed(2) : undefined, lk: K._lootK && K._lootK.a === n ? K._lootK.k : undefined };
-      K._fpArea = [am.fp, am.fi]; // (the area as built: what one coming in later builds too - its clear's gates come after, with the word of it)
+      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), fk: K.fpKinds(), pc: K._pcUsed || 1, ob: K.objSnap(), rt: GM.run && !GM.run.lobby ? +(GM.run.playT || 0).toFixed(2) : undefined, lk: K._lootK && K._lootK.a === n ? K._lootK.k : undefined };
+      K._fpArea = [am.fp, am.fi, am.fk]; // (the area as built: what one coming in later builds too - its clear's gates come after, with the word of it)
       if (late) { for (const id of K.players.keys()) if (id && !late.some((rp) => rp.id === id)) K.send(am, id); } else K.send(am);
       // (those who waited: the area as it now stands, as one coming into a run under way is given it)
       if (late) for (const rp of late) { if (K.players.has(rp.id)) K.lateJoin(rp.id, rp.name); }
@@ -659,8 +666,8 @@
       // (this area's gates as drawn here go first: a page that opens them as it builds the area - one cleared already, its gates open from the
       // start - opens these, not a draw of its own weighed by its own bank. 'ready' sends them again for a clear still to come)
       if (K._gtLast && K._gtLast.n === GM.area + 1) K.send(K._gtLast, to);
-      const fp = K._fpArea || [K.fingerprint(), K.fpInfo()];
-      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], snap: (snap && snap.d) || null, ob: K.objSnap(), lk: K._lootK && K._lootK.a === GM.area ? K._lootK.k : undefined }, K.runState()), to);
+      const fp = K._fpArea || [K.fingerprint(), K.fpInfo(), K.fpKinds()];
+      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], fk: fp[2], snap: (snap && snap.d) || null, ob: K.objSnap(), lk: K._lootK && K._lootK.a === GM.area ? K._lootK.k : undefined }, K.runState()), to);
     };
     K.handlers.need = function (m, from) { const e = known.get(m.id); if (e && e.alive) K.send({ t: 'es', a: [esRow(e)] }, from); };
     K.handlers.ready = function (m, from) {

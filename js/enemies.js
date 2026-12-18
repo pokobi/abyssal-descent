@@ -1359,9 +1359,13 @@
       }
       // melee / flank
       if (this.cloaked && distH > 10) this.setCloak(true);
-      if (ai === 'flank' && distH < 14 && distH > 3 && this.hasLOS && !this.barredFrom(tgt)) {
+      // (it goes round to its side of you, the flank ring, and once on that ring it closes in. It flanked down to 3 m, inside the 3.5 m
+      // ring: with its side angle small it came to rest on the ring at 3.5 * cos of it, 3.1 - 3.5 m, and stayed there for good - a
+      // wild dog (ff_dog), whose bite reaches 2.3 m, never bit a player standing still, about one dog in two)
+      const FLANK_R = 3.5;
+      if (ai === 'flank' && distH < 14 && distH > FLANK_R && this.hasLOS && !this.barredFrom(tgt)) {
         const ang = Math.atan2(-toT.x, -toT.z) + this.flankAng;
-        const gx = tgt.pos.x + Math.sin(ang) * 3.5, gz = tgt.pos.z + Math.cos(ang) * 3.5;
+        const gx = tgt.pos.x + Math.sin(ang) * FLANK_R, gz = tgt.pos.z + Math.cos(ang) * FLANK_R;
         const dx = gx - this.pos.x, dz = gz - this.pos.z, l = Math.hypot(dx, dz) || 1;
         out.x = dx / l; out.z = dz / l;
         return out;

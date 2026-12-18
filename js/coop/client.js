@@ -707,6 +707,7 @@
         n.visible = !!a[8]; n.scale.setScalar === undefined || (Math.abs(n.scale.x - a[9]) > 0.001 && n.scale.multiplyScalar(a[9] / (n.scale.x || 1)));
       });
       if (!BS.multiOn() || b === BS.all()[0]) K.poseBossObjs(dt); // (a group's things are posed once a frame)
+      if (b.puppetTick) { try { b.puppetTick(dt); } catch (e) { console.error(e); } } // (a guardian that works out part of its look on each machine, fboss_*.js)
       b.updateHits();
       b.bar();
     }

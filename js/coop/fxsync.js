@@ -471,6 +471,21 @@
       }
       if (K.role === 'host') K.relay(m, from);
     };
+    // 雷鳴の拳 (thunderfist.js): the host keeps the count of the brands - a guest's blow goes up to be counted there, and the host's count
+    // comes down to be shown. The bolt is shown on every screen; its damage is worked out by whoever struck the fifth blow (that one's build)
+    const TF = G.Thunderfist;
+    if (TF) {
+      const foe = (id) => G.enemies.list.find((e) => e._nid === id && e.alive) || null;
+      const v3 = (v) => [r2(v.x), r2(v.y), r2(v.z)];
+      TF.hooks.up = (e, n, base) => { if (!K.live || K.role !== 'guest' || !e._nid) return false; K.send({ t: 'tfu', a: [e._nid, n, r2(base)] }); return true; };
+      K.handlers.tfu = function (m, from) { if (K.role !== 'host' || !Array.isArray(m.a)) return; const e = foe(m.a[0]); if (e) TF.add(e, Math.max(1, Math.min(2, m.a[1] | 0)), Math.max(0, +m.a[2] || 0), from); };
+      TF.hooks.show = (at, c, e) => { if (K.live && K.role === 'host') K.send({ t: 'tfx', p: v3(at), c: v3(c), n: e._nid || 0 }); };
+      K.handlers.tfx = function (m) { if (K.role !== 'guest' || !Array.isArray(m.p) || !Array.isArray(m.c)) return; const e = m.n ? foe(m.n) : null; if (e) { e._tfN = 0; e._tfT = 0; e._tfMine = 0; } TF.show(V(...m.p), V(...m.c)); };
+      TF.hooks.strikeFor = (by, e, at, base) => { if (K.live && K.role === 'host') K.send({ t: 'tfs', n: e._nid || 0, p: v3(at), b: r2(base) }, by); };
+      K.handlers.tfs = function (m) { if (K.role !== 'guest' || !Array.isArray(m.p)) return; TF.strike(m.n ? foe(m.n) : null, V(...m.p), +m.b || 0); };
+      TF.hooks.marks = (list) => { if (K.live && K.role === 'host') K.send({ t: 'tfm', a: list }); };
+      K.handlers.tfm = function (m) { if (K.role === 'guest' && Array.isArray(m.a)) TF.applyMarks(m.a, foe); };
+    }
     K.handlers.cr = function (m) { if (K.role === 'host') { GM.slowTime(m.s, m.d); G.ui.toastSmall('⌛ 仲間が時間を操った'); } };
     K.vizCount = () => vz.length + vAuras.length;
     K.clearViz = function () { for (const id of [...theirAllies.keys()]) dropAlly(id); for (const m of theirMines.values()) G.scene.remove(m); theirMines.clear(); myAllies.length = 0; for (const z of vz) G.vfx.zoneEnd(z); vz.length = 0; for (const a of vAuras) G.vfx.auraEnd(a); vAuras.length = 0; };

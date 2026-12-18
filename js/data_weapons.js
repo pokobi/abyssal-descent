@@ -362,7 +362,7 @@
     ['m_scythe', '死神の大鎌', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 56, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.01 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。与ダメの1%を回復する。重撃はボス以外のHP25%以下の敵を即死させる。'],
     ['m_thunder', '大槌「鳴神」', '⚡', 'legendary', 'blunt', { guard: [0.55, 70, 60], dmg: 63, swing: 0.68, range: 2.9, arc: 0.4, heavy: [2.8, 0.55, 0.6], moveMul: MOVE.vheavy, knock: 12, elem: 'shock', elemChance: 0.6, shieldMul: 2.0 }, 'thunder', 'thunder', '雷を纏う戦鎚。命中時に40%で雷撃が連鎖。重撃は落雷を呼ぶ。'],
     ['m_devour', '神器「喰魂の大鎌」', '🌑', 'mythic', 'scythe', { guard: [0.35, 45, 75], dmg: 51, swing: 0.55, range: 3.6, arc: -0.15, heavy: [2.8, 0.45, 0.55], moveMul: MOVE.heavy, knock: 6 }, 'devour', 'scythe', '変異した敵を喰らうほど強くなる（エリア内で最大10層・1層につき+8%・HP1.5%回復）。'],
-    ['m_midas', '神器「黄金の拳」', '🥇', 'mythic', 'fist', { guard: [0.7, 50, 50], dmg: 32, swing: 0.3, range: 2.5, arc: 0.6, heavy: [3.0, 0.35, 0.4], moveMul: MOVE.light, knock: 8, critChance: 0.15 }, 'midas', 'fists', '殴るたびにコインがこぼれる。重撃はコイン50枚を込めて威力+200%。'],
+    ['m_midas', '神器「雷鳴の拳」', '⚡', 'mythic', 'fist', { guard: [0.7, 50, 50], dmg: 32, swing: 0.3, range: 2.5, arc: 0.6, heavy: [3.0, 0.35, 0.4], moveMul: MOVE.light, knock: 8, critChance: 0.15 }, 'stormfist', 'fists', '殴ると刻印1層・重撃は2層。5層で落雷。'],
     // shields: the left hand holds a shield, the right a short weapon. Built to hold the line; their attacks are modest
     ['m_woodshield', '木の円盾', '🛡️', 'common', 'blade', { guard: [0.64, 130, 64], dmg: 32, swing: 0.42, range: 2.5, arc: 0.5, heavy: [2.2, 0.4, 0.5], moveMul: MOVE.heavy, knock: 5 }, null, 'buckler', '木の板を張り合わせた小ぶりの盾。攻撃をしっかり受け止める。'],
     ['m_buckler', '騎士の円盾', '🛡️', 'uncommon', 'blade', { guard: [0.8, 170, 80], dmg: 36, swing: 0.42, range: 2.6, arc: 0.5, heavy: [2.4, 0.4, 0.5], moveMul: MOVE.heavy, knock: 6 }, 'bash', 'buckler', '小ぶりな円盾と片手剣。広い角度を受け止める。重撃は盾で殴りつけてスタンさせる。'],
@@ -374,7 +374,7 @@
   ];
   const MTRAIT = {
     sweep: '横薙ぎ：攻撃範囲が広い', lunge: '居合：重撃で前方へ踏み込む', quake: '地震：重撃で周囲に衝撃波＋スタン', pierceLine: '貫通：直線上の敵をまとめて貫く',
-    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけて長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', midas: '黄金：殴るとコイン・重撃でコインを消費して威力+200%', reap: '刈取：ほぼ全方位攻撃・与ダメの1%を回復。重撃はボス以外のHP25%以下の敵を即死', thunder: '落雷：連鎖雷・重撃で落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
+    flameWave: '炎波：重撃で炎の斬撃波を放つ', bash: '盾撃：重撃で盾を叩きつけて長くスタンさせる', devour: '喰魂：変異体を倒すほど強化', stormfist: '刻印：殴ると刻印（6秒）。5層で落雷。刻印の敵に拳の1000%・周囲5mに500%の雷ダメージ。守護者以外は0.6秒スタン', reap: '刈取：ほぼ全方位攻撃・与ダメの1%を回復。重撃はボス以外のHP25%以下の敵を即死', thunder: '落雷：連鎖雷・重撃で落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
     iai: '居合：重撃で前方20mを斬り抜けて0.6秒後にまとめて大ダメージ', breach: '破城：重撃が当たった敵に防御ダウン60%（8秒）', abyssSpear: '深淵の槍：重撃で投げて重力場・もう一度重撃で呼び戻して貫く',
   };
   // (a row's dmg is the weapon at common strength; its rarity's step is multiplied in here, nums.js G.Nums.ARMS)

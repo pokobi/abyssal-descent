@@ -40,7 +40,7 @@
     y_tide: { col: 0x4a6a72, hi: 0x7a949a, held: 'drops', kill: 'splash', draw: 'wave' },
     y_storm: { col: 0xb8c0cc, hi: 0xdde2ea, held: 'static', kill: 'char', draw: 'sight' },
     m_devour: { col: 0x5a5c60, hi: 0x8a8c90, held: 'mist', kill: 'soul', draw: 'reap', tr: [0x1c1c20, 0.09, 0.16, 0.5] },
-    m_midas: { col: 0xb8862a, hi: 0xd8b468, held: 'fistdust', kill: 'gilt', draw: 'clench' },
+    m_midas: { col: 0x8a7444, hi: 0xc8dcff, held: 'fiststatic', kill: 'char', draw: 'clench' },
     m_kusanagi: { col: 0x8a929a, hi: 0xc8ccd0, held: 'blademist', kill: 'cut', draw: 'sheath', tr: [0xc4c8cc, 0.05, 0.22, 0.34] },
     m_abyss: { col: 0x2a2030, hi: 0x4a3c50, held: 'fall', kill: 'sink', draw: 'plant', tr: [0x140f18, 0.07, 0.14, 0.5] },
   };
@@ -199,6 +199,7 @@
   const rgbHex = (hex) => `${(hex >> 16) & 255},${(hex >> 8) & 255},${hex & 255}`;
   function vig(hex, peak, dur) { const d = ensureDom(); d.vig.style.setProperty('--mvc', rgbHex(new THREE.Color(hex).multiplyScalar(0.55).getHex())); d.fx.vig = Math.max(d.fx.vig, peak); d.vigDur = dur || 0.8; d.vigPeak = Math.max(d.fx.vig, peak); }
   function flash(peak, dur) { const d = ensureDom(); d.fx.flash = Math.max(d.fx.flash, peak); d.flashDur = dur || 0.18; d.flashPeak = d.fx.flash; }
+  MS.flashScreen = flash; // (雷鳴の拳's bolt: thunderfist.js)
   function desat(peak, dur) { const d = ensureDom(); d.fx.desat = Math.max(d.fx.desat, peak); d.desatDur = dur || 0.3; d.desatPeak = d.fx.desat; }
   function domTick(rdt) {
     if (!dom) return;
@@ -473,7 +474,11 @@
     drops: (dt) => { if (Math.random() < dt * 7 && at('gun', Math.random() * 0.7, 0.008)) vEmit(false, _p, _v.set(0, -0.01, 0), rnd(0.5, 0.7), 0.006, 0.005, 0x6a8a92, 0.85, 0.5, 0); if (Math.random() < dt * 3 && at('gun', Math.random() * 0.6, 0.01)) vEmit(true, _p, _v.set(0, -0.004, 0), rnd(0.6, 0.9), 0.004, 0.003, 0x8aa4aa, 0.7, 0.2, 0.3); },
     static: (dt) => { if ((vm.burstT -= dt) <= 0) { vm.burstT = rnd(0.4, 1.1); const t0 = Math.random() * 0.7; for (let i = 0; i < 5; i++) { if (!at(i % 2 ? 'top' : 'under', t0 + i * 0.035, 0.006)) return; vEmit(true, _p, _v.set(0, 0, 0), rnd(0.05, 0.09), 0.006, 0.004, 0xd0d6e0, 1); } } },
     mist: (dt) => { if (Math.random() < dt * 9 && at('blade', rnd(0.05, 0.7), 0.04)) vEmit(false, _p, _v.set(rnd(-0.01, 0.01), rnd(0.01, 0.025), rnd(-0.01, 0.01)), rnd(1.1, 1.6), 0.025, 0.07, 0x1e1e22, 0.5, -0.004, 0.5); if (Math.random() < dt * 4 && at('blade', rnd(0.1, 0.8), 0.03)) vEmit(true, _p, _v.set(rnd(-0.006, 0.006), rnd(0.015, 0.03), rnd(-0.006, 0.006)), rnd(1.2, 1.8), 0.007, 0.004, 0x8a8c90, 0.55, -0.004, 0.4, 0.04); },
-    fistdust: (dt) => { if (Math.random() < dt * 10 && at(Math.random() < 0.5 ? 'fistR' : 'fistL', 0, 0.05)) vEmit(true, _p, _v.set(0, -0.02, 0), rnd(0.9, 1.4), 0.006, 0.002, 0xc8983a, 0.85, 0.01, 0.2); },
+    // 雷鳴の拳: a crackle over one gauntlet or the other now and then, a blue speck rising off them
+    fiststatic: (dt) => {
+      if ((vm.burstT -= dt) <= 0) { vm.burstT = rnd(0.25, 0.9); const k = Math.random() < 0.5 ? 'fistR' : 'fistL'; for (let i = 0; i < 4; i++) { if (!at(k, 0, 0.032 + i * 0.005)) return; vEmit(true, _p, _v.set(rnd(-0.01, 0.01), rnd(-0.01, 0.02), rnd(-0.01, 0.01)), rnd(0.05, 0.1), 0.005, 0.002, 0xd8e6ff, 1); } }
+      if (Math.random() < dt * 4 && at(Math.random() < 0.5 ? 'fistR' : 'fistL', 0, 0.05)) vEmit(true, _p, _v.set(0, 0.012, 0), rnd(0.4, 0.7), 0.004, 0.0015, 0x9cc0ff, 0.8, 0, 0.3);
+    },
     blademist: (dt) => { if (Math.random() < dt * 8) { const t = rnd(0, 0.7); if (!at('blade', t, 0.02)) return; const q = anchor('blade', t + 0.2, V()); if (!q) return; vEmit(false, _p, q.sub(_p).multiplyScalar(0.18).add(V(0, 0.004, 0)), rnd(1.0, 1.4), 0.016, 0.045, 0xa0a6ac, 0.3, 0, 0.3); } },
     fall: (dt) => { if (Math.random() < dt * 9 && at('blade', rnd(0.6, 1), 0.03)) vEmit(false, _p, _v.set(0, -0.01, 0), rnd(0.9, 1.3), 0.01, 0.007, 0x0a080c, 0.8, 0.16, 0.4); if (Math.random() < dt * 4 && at('blade', rnd(0.2, 1), 0.02)) vEmit(true, _p, _v.set(0, -0.012, 0), rnd(0.7, 1.1), 0.006, 0.003, 0x6a5e70, 0.8, 0.02, 0.4); },
   };
@@ -486,7 +491,7 @@
     if (kind === 'frost') { for (let i = 0; i < 9; i++) { anchor('gun', Math.random() * 0.35, _p); vEmit(false, _p, _v.set(rnd(-0.03, 0.03), rnd(-0.02, 0.03), rnd(-0.03, 0.01)), rnd(0.8, 1.2), 0.01, 0.045, 0xa8b2ba, 0.32, 0.01, 1.4); } for (let i = 0; i < 5; i++) { anchor('gun', Math.random() * 0.2, _p); vEmit(true, _p, _v.set(rnd(-0.02, 0.02), rnd(-0.01, 0.02), rnd(-0.02, 0)), rnd(0.4, 0.7), 0.004, 0.002, 0xc4ccd2, 0.9, 0.05, 1); } }
     if (kind === 'muzzle') { for (let i = 0; i < 5; i++) { anchor('gun', 0, _p); vEmit(true, _p, _v.set(rnd(-0.03, 0.03), rnd(-0.02, 0.04), rnd(-0.08, -0.02)), rnd(0.12, 0.25), 0.006, 0.002, d.hi, 0.9, 0, 2); } }
     if (kind === 'blade') { for (let i = 0; i < 10; i++) { anchor('blade', Math.random(), _p); vEmit(d.held === 'fall' || d.held === 'mist' ? false : true, _p, _v.set(rnd(-0.03, 0.03), rnd(-0.03, 0.03), rnd(-0.03, 0.03)), rnd(0.4, 0.8), 0.012, 0.03, d.held === 'fall' ? 0x0a080c : d.held === 'mist' ? 0x26262a : d.hi, 0.6, 0, 1); } }
-    if (kind === 'fists') { for (let i = 0; i < 14; i++) { anchor(i % 2 ? 'fistR' : 'fistL', 0, _p); vEmit(true, _p, _v.set(rnd(-0.06, 0.06), rnd(-0.02, 0.08), rnd(-0.06, 0.02)), rnd(0.4, 0.7), 0.005, 0.001, 0xd0a048, 1, 0.1, 1.2); } }
+    if (kind === 'fists') { for (let i = 0; i < 14; i++) { anchor(i % 2 ? 'fistR' : 'fistL', 0, _p); vEmit(true, _p, _v.set(rnd(-0.06, 0.06), rnd(-0.02, 0.08), rnd(-0.06, 0.02)), rnd(0.25, 0.45), 0.005, 0.0015, 0xd8e6ff, 1, 0, 1.6); } }
   }
   let heldPrev = null, heatW = null;
   function tickHeld(dt) {
@@ -926,6 +931,26 @@
     g.position.x += o[0] * w; g.position.y += o[1] * w; g.position.z += o[2] * w;
     g.rotation.x += o[3] * w; g.rotation.y += o[4] * w; g.rotation.z += o[5] * w;
   };
+  // 雷鳴の拳 in the hands: the lightning lines of the gauntlets flicker; aimed at a foe one blow short of the bolt (four brands, three for a
+  // heavy blow being wound up) the fists tremble and the charge gathers into them, the heavy blow drawn further back; the blow that calls
+  // the bolt down is driven on through
+  const storm = { prime: 0, kick: 0, side: 1, t: 0, armed: false };
+  function stormPose(mm, ms, dt) {
+    const TF = G.Thunderfist, ln = G.weapons.stormLine; storm.t += dt;
+    const n = TF ? TF.aimed() : 0, armed = n >= (ms.ph === 'hwind' ? 3 : 4);
+    storm.armed = armed;
+    storm.prime += ((armed ? 1 : n >= 3 ? 0.35 : 0) - storm.prime) * Math.min(1, dt * 10);
+    const pr = storm.prime;
+    if (ln) ln.emissiveIntensity = 0.6 + 0.5 * Math.abs(Math.sin(storm.t * 2.3 + Math.sin(storm.t * 7.1))) + (Math.random() < dt * 3 ? 1.6 : 0) + pr * (2 + Math.random() * 1.6) + storm.kick * 4;
+    if (vm && pr > 0.3 && !(G.avatar && G.avatar.tpK > 0.3)) for (const k of ['fistR', 'fistL']) {
+      if (Math.random() > dt * 45 * pr || !anchor(k, 0, _p)) continue;
+      const off = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(0.05, 0.11)), q = _p.clone().add(off);
+      vEmit(true, q, off.multiplyScalar(-1 / 0.13), 0.13, 0.0045, 0.0015, 0xdce8ff, 1, 0, 0);
+    }
+    if (pr > 0.05) { const j = 0.003 * pr; mm.r.position.x += rnd(-j, j); mm.r.position.y += rnd(-j, j); mm.l.position.x += rnd(-j, j); mm.l.position.y += rnd(-j, j); }
+    if (ms.ph === 'hwind' && pr > 0.3) { const k = clamp(ms.t / Math.max(0.01, ms.dur), 0, 1) * pr; mm.r.position.z += 0.05 * k; mm.r.position.y -= 0.015 * k; mm.r.rotation.x += 0.15 * k; }
+    if (storm.kick > 0) { const h = storm.side > 0 ? mm.r : mm.l, k = Math.sin(Math.min(1, storm.kick) * Math.PI * 0.5); h.position.z -= 0.07 * k; h.position.y += 0.015 * k; h.rotation.x -= 0.12 * k; storm.kick = Math.max(0, storm.kick - dt * 5); }
+  }
   // the melee weapon in hand (melee.js animateMelee, before the wrists are aimed and the trail drawn)
   let mPrev = { ph: 'idle', hitDone: true, draw: null, coins: 0, devour: 0, spear: null };
   MS.meleePose = function (mm, ms, dt, striking) {
@@ -933,6 +958,7 @@
     const p = P(), def = mm && mm.def, id = def && isMyth(def.id) ? def.id : null;
     if (mm !== lastMM) { lastMM = mm; idleT = 0; idleDone = false; if (pose && pose.melee) pose = null; mPrev.pending = !!id && !!ms.draw; }
     if (id) meleeEvents(id, mm, ms, striking);
+    if (id === 'm_midas') stormPose(mm, ms, dt);
     if (mPrev.pending && !ms.draw) { mPrev.pending = false; if (id && ms.ph === 'idle') startPose(id, 'draw', 0); }
     mPrev.ph = ms.ph; mPrev.hitDone = ms.hitDone; mPrev.draw = ms.draw;
     if (!pose || !pose.melee) return;
@@ -954,18 +980,13 @@
   function meleeEvents(id, mm, ms, striking) {
     const p = P(), W = G.weapons, d = D[id], GM = G.game;
     if (ms.ph !== mPrev.ph && (ms.ph === 'light' || ms.ph === 'hrec')) { bump(ST.swings, id); snd('swing', null, { id, heavy: ms.ph === 'hrec' ? 1 : 0 }); if (ms.ph === 'hrec' && mm.def.model !== 'fists') vBurst('blade', id); }
-    if (ms.ph === 'hwind' && mPrev.ph !== 'hwind') mPrev.coins = GM.run ? GM.run.coins : 0;
     const landed = ms.hitDone && !mPrev.hitDone && (ms.ph === 'light' || ms.ph === 'hrec');
     if (landed) {
       const heavy = ms.ph === 'hrec', f = p.forward(), at = G.camera.position.clone().addScaledVector(f, 1.4);
       if (id === 'm_midas') {
-        for (let i = 0; i < (heavy ? 8 : 3); i++) addP(at, rnd(-1, 1), rnd(-0.5, 1), rnd(-1, 1), rnd(0.4, 0.7), 0.03, 0.008, 0xc89a3a, 0.8, 2, 1);
-        if (heavy && GM.run && GM.run.coins <= mPrev.coins - 45) {
-          // 黄金の拳: fifty coins spent - they burst from the fist, a heavy clang, the screen gilt
-          proc(id, at); vBurst('fists', id); vig(0xb8862a, 0.45, 0.6); shake(0.35);
-          for (let i = 0; i < 16; i++) dropP(at, rnd(-3, 3), rnd(1, 5), rnd(-3, 3), rnd(0.6, 1.0), 0.024, 0xd8b060, 9.8, 0.2, 0.022);
-          ringFx({ pos: at.clone(), r0: 0.2, r1: 2.4, dur: 0.5, col: 0xc89a3a, a: 0.9, w: 0.05 });
-        }
+        for (let i = 0; i < (heavy ? 8 : 4); i++) addP(at, rnd(-1.5, 1.5), rnd(-0.5, 1.5), rnd(-1.5, 1.5), rnd(0.12, 0.25), 0.03, 0.006, 0xd8e6ff, 1, 0, 3);
+        // 雷鳴の拳: the blow that calls the bolt down - the charge leaves the fist (the bolt itself: thunderfist.js)
+        if (storm.armed) { bump(ST.procs, id); vBurst('fists', id); vig(0x5a7ad0, 0.4, 0.5); storm.kick = 1; storm.side = heavy ? 1 : ms.side; }
       }
       if (id === 'm_kusanagi' && heavy) {
         // 居合: a white line left hanging in the air; 0.6 s later every cut lands at once, the world loses its colour for a breath

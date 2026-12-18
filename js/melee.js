@@ -152,7 +152,7 @@
     const cyl = (p, rad, len, x, y, z, m) => { const o = new THREE.Mesh(PG.cyl8, m); o.scale.set(rad, len, rad); o.position.set(x || 0, y || 0, z || 0); p.add(o); return o; };
     const cone = (p, rad, len, x, y, z, m, rx) => { const o = new THREE.Mesh(PG.cone, m); o.scale.set(rad, len, rad); o.position.set(x || 0, y || 0, z || 0); o.rotation.x = rx || 0; p.add(o); return o; };
     const flatTip = (p, w, len, d, x, y, z, m, rx) => { const o = new THREE.Mesh(PG.cone, m); o.scale.set(w * 0.58, len, d * 0.58); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, Math.PI / 4, 0); p.add(o); return o; };
-    const isMidas = def.id === 'm_midas' || def.trait === 'midas';
+    const isMidas = def.id === 'm_midas' || def.trait === 'stormfist';
     const gDeep = isMidas ? mk({ color: 0x8a6a2c, metalness: 0.85, roughness: 0.4 }) : null;
     const gGold = isMidas ? mk(Object.assign({ color: 0x8a7444, metalness: 0.86, roughness: 0.56 }, sx('steel', 0.4) || {})) : null;   // (old gold: worn dull, its reflection of the sky held down)
     if (gGold) gGold.envMapIntensity = 1.2;
@@ -167,8 +167,8 @@
       const s = right ? 1 : -1;
       if (isMidas && NPg && NPg('midas') && G.GFX.hand) {
         // (a gauntlet of gilt plates over the gloved fist: gfx.js midas, mirrored for the left hand)
-        // (the glove under it black-brown, so the old gold stands off it; the engraved lines and rivets dark gold)
-        if (!buildMelee.midasGlove || buildMelee.midasGlove.map !== mats.glove.map) { const gm = mats.glove.clone(); gm.color.multiplyScalar(0.42); if (G.GFX.Hand && G.GFX.Hand.dress) G.GFX.Hand.dress(gm, 'glove'); buildMelee.midasGlove = gm; buildMelee.midasLine = mk({ color: 0x4e3a1c, metalness: 0.75, roughness: 0.58 }); }
+        // (the glove under it black-brown, so the old gold stands off it; the engraved lines and rivets lit blue-white, the lightning in them: W.stormLine, flickered by mythic_stage.js stormPose)
+        if (!buildMelee.midasGlove || buildMelee.midasGlove.map !== mats.glove.map) { const gm = mats.glove.clone(); gm.color.multiplyScalar(0.42); if (G.GFX.Hand && G.GFX.Hand.dress) G.GFX.Hand.dress(gm, 'glove'); buildMelee.midasGlove = gm; buildMelee.midasLine = mk({ color: 0x6a86b8, emissive: 0x7aa4ff, emissiveIntensity: 1.2, metalness: 0.3, roughness: 0.45 }); } W.stormLine = buildMelee.midasLine;
         const hs = G.GFX.hand(right, true), hand = new THREE.Mesh(hs.hand, buildMelee.midasGlove); p.add(hand, new THREE.Mesh(hs.strap, mats.gloveDk));
         const gm = new THREE.Group(), gp = new THREE.Group(); if (!right) gm.scale.x = -1; gm.add(gp); p.add(gm);
         // (the plates were laid on an older, narrower fist: turned about its knuckles and set out onto the back of hand.js's fist)
@@ -552,7 +552,7 @@
     if (IAH && def.model === 'fists') {
       rh = IAH.hand(r, true, null, { grip: 'bare' }); lh = IAH.hand(l, false, null, { grip: 'bare' });
       if (isMidas && NPg && NPg('midas')) {
-        if (!buildMelee.midasGlove || buildMelee.midasGlove.map !== mats.glove.map) { const gm = mats.glove.clone(); gm.color.multiplyScalar(0.42); if (G.GFX.Hand && G.GFX.Hand.dress) G.GFX.Hand.dress(gm, 'glove'); buildMelee.midasGlove = gm; buildMelee.midasLine = mk({ color: 0x4e3a1c, metalness: 0.75, roughness: 0.58 }); }
+        if (!buildMelee.midasGlove || buildMelee.midasGlove.map !== mats.glove.map) { const gm = mats.glove.clone(); gm.color.multiplyScalar(0.42); if (G.GFX.Hand && G.GFX.Hand.dress) G.GFX.Hand.dress(gm, 'glove'); buildMelee.midasGlove = gm; buildMelee.midasLine = mk({ color: 0x6a86b8, emissive: 0x7aa4ff, emissiveIntensity: 1.2, metalness: 0.3, roughness: 0.45 }); } W.stormLine = buildMelee.midasLine;
         for (const h of [rh, lh]) {
           const hd = h.userData.hold; hd.hq.children.forEach((o) => { if (o.isMesh && o.geometry === hd.oh.hand) o.material = buildMelee.midasGlove; });
           const gp = new THREE.Group(); gp.rotation.y = MIDAS_FIT[3]; gp.position.set(MIDAS_FIT[0], MIDAS_FIT[1], MIDAS_FIT[2]); hd.mr.add(gp);
@@ -916,7 +916,6 @@
     if (W.meleeReach) range = W.meleeReach(range, heavy, o, f, s.arc); // (a skill's longer reach, shown as it swings: 巨人化's 巨人の腕, ultimates.js)
     const arc = cleave ? -1.1 : heavy ? s.arc - 0.12 : s.arc;
     let dmg = s.dmg * (heavy ? s.heavy[0] : 1) * (1 + 0.08 * (W.devour || 0));
-    if (def.trait === 'midas' && heavy && G.game.run.coins >= 50) { G.game.run.coins -= 50; dmg *= 3; G.fx.sparks(o.clone().addScaledVector(f, 1.5), null, 20, 0xffd040, 6); G.sfx.coins(5); }
     const maxT = s.trait === 'pierceLine' || cleave ? 99 : s.trait === 'sweep' || s.trait === 'reap' ? 8 : heavy ? 5 : 3;
     const targets = new Map();
     const ray = G.enemies.raycastAll(o, f, range, null, 0.45);
@@ -948,7 +947,7 @@
       if (heavy) C.stun(e, s.trait === 'quake' ? 1.2 : s.trait === 'bash' ? 1.4 : 0.5);
       if (s.trait === 'thunder' && (heavy || Math.random() < 0.4)) { C.chain(e, 2, d * 0.35, 8, { src: 'melee', proc: true }); G.fx.strike(e.centerPos(), 0xcfe0ff, heavy); }
       G.fx.blood(e.centerPos(), f, e.bloodColor || 0x6a0a0a, heavy ? 10 : 5);
-      if (def.trait === 'midas' && !e.boss) C.coins(heavy ? 6 : 2, e.centerPos());
+      if (def.trait === 'stormfist' && G.Thunderfist) G.Thunderfist.onHit(e, heavy ? 2 : 1, s.dmg); // (雷鳴の拳: a brand, the fifth a bolt - thunderfist.js)
       if (def.trait === 'devour' && !e.alive && e.mut) { W.devour = Math.min(10, (W.devour || 0) + 1); C.leech(P.stats.maxHp * 0.015); G.ui.toastSmall(`🌑 魂を喰らった（${W.devour}層）`); }
     }
     // destructibles

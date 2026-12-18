@@ -4712,7 +4712,7 @@
   const MY = {
     y_midas: { f: 520, tone: 'gold' }, y_echo: { f: 300, tone: 'air' }, y_maw: { f: 70, tone: 'void' }, y_hive: { f: 180, tone: 'buzz' },
     y_ruin: { f: 48, tone: 'void' }, y_eternal: { f: 240, tone: 'heat' }, y_moon: { f: 1480, tone: 'glass' }, y_crown: { f: 330, tone: 'gold' },
-    y_tide: { f: 140, tone: 'water' }, y_storm: { f: 90, tone: 'crack' }, m_devour: { f: 110, tone: 'air' }, m_midas: { f: 420, tone: 'gold' },
+    y_tide: { f: 140, tone: 'water' }, y_storm: { f: 90, tone: 'crack' }, m_devour: { f: 110, tone: 'air' }, m_midas: { f: 120, tone: 'crack' },
     m_kusanagi: { f: 2350, tone: 'glass' }, m_abyss: { f: 55, tone: 'void' },
   };
   A.mythic = function (kind, pos, o) {
@@ -4832,11 +4832,18 @@
       if (!voice(2.5, null, true)) return;
       const out = dest(pos || null, 0.7); out.gain.value = 0.62;
       switch (o.id) {
-        case 'y_midas': case 'm_midas': {
+        case 'm_midas': {
+          // 雷鳴の拳's bolt: the tearing crack, the clap, the roll after it
+          nz({ t, buf: 'white', f: [['highpass', 2400]], g: 0.55, a: 0.001, d: 0.08, to: out });
+          nz({ t: t + 0.008, buf: 'white', f: [['bandpass', 1300, 0.6]], g: 0.45, a: 0.002, d: 0.28, to: out });
+          tn({ t, f0: 85, f1: 34, d: 0.9, g: 0.6, to: out, type: 'sine' });
+          nz({ t: t + 0.03, buf: 'brown', f: [['lowpass', 340, 0.8, 90, 2.2]], g: 1.0, a: 0.02, d: 2.2, to: out });
+          break;
+        }
+        case 'y_midas': {
           // coins spent: a heavy ring of gold and the coins themselves scattering
-          ringOf(t, out, 0.8, 1.4, o.id === 'm_midas' ? 180 : 260);
+          ringOf(t, out, 0.8, 1.4, 260);
           strike(t + 0.03, out, [[3150, 0.1, 0.25], [4700, 0.07, 0.2], [6300, 0.04, 0.15]], { g: 0.06, hp: 3000, at: [0, 0.04, 0.09, 0.15, 0.22], lv: [1, 0.7, 0.6, 0.4, 0.3] });
-          if (o.id === 'm_midas') { tn({ t, f0: 90, f1: 50, d: 0.5, g: 0.4, to: out, type: 'sine' }); nz({ t, buf: 'brown', f: [['lowpass', 400]], g: 0.5, a: 0.002, d: 0.3, to: out }); }
           break;
         }
         case 'y_echo': {

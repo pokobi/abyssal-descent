@@ -5,7 +5,7 @@
 //    with every slot full a skill stone asks which slot to give up, the fourth skill's among them; a skill given with the slots full replaces the last one
 //  - a run saved with it comes back with it (levels too); an older save of four slots comes back with five; a new run keeps five
 //  - the key settings: the new action takes its default keys only where no saved action already holds them
-//  - a phone: ten tiles along the bottom, clear of the buttons and the HP block, at 844x390 and 667x375; a tap on the fourth skill's tile casts it
+//  - a phone: ten tiles, every one not empty shown along the bottom (an empty one is hidden: css/mobile.css #m-tiles .ab.empty), clear of the buttons and the HP block, at 844x390 and 667x375; a tap on the fourth skill's tile casts it
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
@@ -151,13 +151,13 @@ const PORT = +process.env.COOP_PORT || 9993;
     check(!p.errs.length, 'no errors' + (p.errs.length ? ': ' + p.errs.slice(-2).join(' | ').slice(0, 300) : ''));
     await p.close();
 
-    // 5. a phone: ten tiles along the bottom, clear of the buttons and the HP block, at both sizes; a tap on the fourth skill's tile casts it
+    // 5. a phone: every skill slot filled, the tiles not empty along the bottom, clear of the buttons and the HP block, at both sizes; a tap on the fourth skill's tile casts it
     const m = await ch.page(`http://127.0.0.1:${PORT}/index.html?mobile=1`);
     await m.until("window.G && G.game && G.game.state === 'title' && window.__mobile", 90000);
     await m.booted();
     await m.eval("G.renderer.compile = () => {}; G.Warm = null; G.save.data.settings.askTutorial = false; G.save.data.settings.volume = 0; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); G.game.dev = { god: true, speed: 1 }; 1");
     await m.until("document.documentElement.classList.contains('m-play')", 60000); await m.running('playing'); await sleep(600);
-    await m.eval(`(() => { const P = G.player; P.skills[4] = G.abilities.makeSlot('${SK[3]}'); })(); 1`);
+    await m.eval(`(() => { const P = G.player; P.skills[2] = G.abilities.makeSlot('${SK[0]}'); P.skills[3] = G.abilities.makeSlot('${SK[1]}'); P.skills[4] = G.abilities.makeSlot('${SK[3]}'); })(); 1`);
     const lay = () => m.eval(`(() => { const W = innerWidth, H = innerHeight, bl = document.getElementById('hud-bl'), els = [...document.querySelectorAll('#m-btns .mb'), ...document.querySelectorAll('#m-tiles .ab')].filter((e) => e.offsetParent && getComputedStyle(e).display !== 'none'), bad = [];
       const R = els.map((e) => [e.dataset.id || e.className.split(' ').slice(0, 2).join('.'), e.getBoundingClientRect(), e.classList.contains('mb')]);
       for (const [n, r] of R) if (r.left < 0 || r.top < 0 || r.right > W || r.bottom > H) bad.push(n + ' off screen');
@@ -168,11 +168,12 @@ const PORT = +process.env.COOP_PORT || 9993;
         if (hit) bad.push(na + ' x ' + nb);
       }
       if (bl && bl.offsetParent) { const h = bl.getBoundingClientRect(); for (const e of document.querySelectorAll('#m-tiles .ab')) { const r = e.getBoundingClientRect(); if (Math.min(r.right, h.right) - Math.max(r.left, h.left) > 1 && Math.min(r.bottom, h.bottom) - Math.max(r.top, h.top) > 1) bad.push('tile x HP block'); } }
-      return JSON.stringify({ W, tiles: document.querySelectorAll('#m-tiles .ab').length, bad, min: Math.round(Math.min(...[...document.querySelectorAll('#m-tiles .ab')].map((e) => e.getBoundingClientRect().width))) }); })()`).then(JSON.parse);
+      const all = [...document.querySelectorAll('#m-tiles .ab')], shown = all.filter((e) => !e.classList.contains('empty')), hid = shown.filter((e) => !(e.offsetParent && e.getBoundingClientRect().width > 1)).map((e) => e.dataset.id || e.className);
+      return JSON.stringify({ W, tiles: all.length, shown: shown.length, hid, bad, min: Math.round(Math.min(...shown.map((e) => e.getBoundingClientRect().width))) }); })()`).then(JSON.parse);
     for (const [w, h, least] of [[844, 390, 38], [667, 375, 31]]) {
       await m.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(400); await m.eval('window.__mobile.layout(); 1'); await sleep(700);
       const L = await lay();
-      check(L.tiles === 10 && !L.bad.length && L.min >= least, `phone ${w}x${h}: ten tiles, none over another, a button or the HP block, none under ${least}px (${JSON.stringify(L)})`);
+      check(L.tiles === 10 && L.shown >= 9 && !L.hid.length && !L.bad.length && L.min >= least, `phone ${w}x${h}: ten tiles, every one not empty shown, none over another, a button or the HP block, none under ${least}px (${JSON.stringify(L)})`);
     }
     const tapped = await m.eval(`(() => { const el = G.ui.abEls[4], r = el.getBoundingClientRect(), o = { pointerId: 7, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, pointerType: 'touch' };
       const k = G.player.skills[4]; k.cd = 0; if (k.maxCharges) k.charges = k.maxCharges; el.dispatchEvent(new PointerEvent('pointerdown', o)); setTimeout(() => el.dispatchEvent(new PointerEvent('pointerup', o)), 150); return 1; })()`);

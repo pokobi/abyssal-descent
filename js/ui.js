@@ -529,7 +529,14 @@
       sStyle(db.firstChild, 'width', (g * 100).toFixed(1) + '%'); sClass(db, 'full', g >= 1); sClass(db, 'empty', g <= 0);
       sClass(db, 'on', !P.dead); sClass(db, 'ads', G.weapons.adsT > 0.5); sClass(db, 'up', !!ds.dashUp && g < 1); sClass(db, 'held', g > 0 && (ds.dashHold || 0) > G.game.time); // (held: a kill keeps it from draining)
       if (UI._dashVeil) sClass(UI._dashVeil, 'on', g >= 1 && !P.dead);
-    } else if (db) { sClass(db, 'on', false); if (UI._dashVeil) sClass(UI._dashVeil, 'on', false); }
+      // the time it will not drain (after it is full, after a kill): a hairline under the bar, drawing in to its middle as the time runs out.
+      // Only while that time is running - gone while the gauge is filling or the time is whole - so there is one bar to read, not two
+      let dh = UI._dashHoldEl;
+      if (!dh || !dh.isConnected) { dh = UI._dashHoldEl = document.createElement('div'); dh.id = 'dash-hold'; dh.innerHTML = '<b></b>'; db.parentNode.appendChild(dh); }
+      const hold = CL.DASH.hold, left = Math.max(0, (ds.dashHold || 0) - G.game.time), run = !P.dead && g > 0 && !ds.dashUp && left > 0 && left < hold - 0.05;
+      if (run) sStyle(dh.firstChild, 'width', (Math.min(1, left / hold) * 100).toFixed(1) + '%');
+      sClass(dh, 'on', run); sClass(dh, 'ads', G.weapons.adsT > 0.5); sClass(dh, 'low', run && left < 1);
+    } else if (db) { sClass(db, 'on', false); if (UI._dashVeil) sClass(UI._dashVeil, 'on', false); if (UI._dashHoldEl) sClass(UI._dashHoldEl, 'on', false); }
   };
   const sStyle = (el, k, v) => { const c = el._s || (el._s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } };
   const sClass = (el, k, on) => { on = !!on; const c = el._c || (el._c = {}); if (c[k] !== on) { c[k] = on; el.classList.toggle(k, on); } };

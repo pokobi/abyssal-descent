@@ -2233,6 +2233,12 @@ html.m .pb-parts { gap: 4px; } html.m .pb-mh { display: none; } html.m .pb-p { m
 #dash-bar.ads { top: calc(50% + 25vh); left: calc(50% - 40px); width: 80px; height: 5px; opacity: 0.85; }
 #dash-bar.up b { filter: brightness(1.35); }
 #dash-bar.held:not(.full) { border-color: #ffd0a0; }
+/* the time the gauge will not drain: a hairline under the bar, drawn in to its middle */
+#dash-hold { position: absolute; left: calc(50% - 32px); top: calc(50% + 40px); width: 64px; height: 2px; display: none; pointer-events: none; }
+#dash-hold.on { display: block; }
+#dash-hold b { display: block; height: 100%; width: 0; margin: 0 auto; border-radius: 1px; background: #ffe9b0; opacity: 0.8; box-shadow: 0 0 3px rgba(0,0,0,0.9); }
+#dash-hold.low b { background: #ff8a5a; }
+#dash-hold.ads { top: calc(50% + 25vh + 11px); left: calc(50% - 40px); width: 80px; }
 #dash-bar.kick { animation: dashKick 0.42s ease-out; }
 #dash-bar.full.kick { animation: dashKick 0.42s ease-out, dashFull 0.8s ease-in-out 0.42s infinite alternate; }
 @keyframes dashKick { 0% { transform: scale(1, 1); filter: brightness(2.4); } 25% { transform: scale(1.35, 2.2); filter: brightness(2); } 100% { transform: scale(1, 1); filter: brightness(1); } }

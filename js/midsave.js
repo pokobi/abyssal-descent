@@ -22,10 +22,33 @@
   MS.canSave = () => !(MS.hold && MS.hold()) && GM && !GM.tutorial && G.world && GM.run && !GM.run.dev && !(G.Dev && G.Dev.on()) && GM.area && !GM.transitioning && !P.dead && ['playing', 'paused', 'resuming', 'modal', 'inv'].includes(GM.state) && GM.stage && GM.stage !== 'title' && !GM._restoring && !(GM._boonDue > performance.now()) && !(GM._shopDue > performance.now()) && !(GM._swapOpen && GM.state === 'modal');
   MS.tick = function () {
     if (!MS.canSave()) return;
+    const t0 = performance.now();
     const d = GM.loadRun(); if (!d || d.area !== GM.area) return;
+    const t1 = performance.now();
     try { d.mid = MS.snapshot(); } catch (e) { console.error(e); return; } // (a fault in taking the snapshot is shown, not passed over: saving would stop unseen)
-    try { localStorage.setItem(GM.runKey(), JSON.stringify(d)); } catch (e) { /* storage unavailable */ }
+    const t2 = performance.now();
+    let str = '', t3 = t2, failed = '';
+    try { str = JSON.stringify(d); t3 = performance.now(); localStorage.setItem(GM.runKey(), str); } catch (e) { failed = String((e && e.name) || e); /* storage unavailable */ }
+    slowNote(d, str, [t0, t1, t2, t3, performance.now()], failed);
   };
+  // A save that held the game up is told to the frame-time report (perfmon.js): how long each part of it took, how long what was
+  // written is, and - the first time in an area - which parts of it are the longest. (It runs between frames: nothing else shows it.)
+  let slowW = null, slowN = 0;
+  function slowNote(d, str, t, failed) {
+    const all = t[4] - t[0];
+    if (!(all > 30 || failed) || !(G.Perf && G.Perf.note)) return;
+    if (slowW !== G.world) { slowW = G.world; slowN = 0; }
+    if (++slowN > 4) return;
+    const ms = (a, b) => Math.round(t[b] - t[a]);
+    let big = '';
+    if (slowN === 1) {
+      const len = (v) => { try { return (JSON.stringify(v) || '').length; } catch (e) { return -1; } };
+      const top = (o, pre) => Object.keys(o || {}).map((k) => [pre + k, len(o[k])]);
+      const L = top(d, '').filter((q) => q[0] !== 'mid' && q[0] !== 'run').concat(top(d.mid, 'mid.').filter((q) => q[0] !== 'mid.run' && q[0] !== 'mid.player'), top(d.mid && d.mid.run, 'run.'), top(d.mid && d.mid.player, 'player.'));
+      big = ' 長い順 ' + L.sort((x, y) => y[1] - x[1]).slice(0, 6).map((q) => q[0] + ' ' + q[1]).join('・');
+    }
+    G.Perf.note(`中断セーブ ${Math.round(all)}ms（読む ${ms(0, 1)}・集める ${ms(1, 2)}・文字にする ${ms(2, 3)}・書く ${ms(3, 4)}） ${str.length}字${failed ? ' 書けず ' + failed : ''}${big}`);
+  }
 
   // ------------------------------------------------------------------ snapshot
   function objKey(kind, obj) { return obj ? obj.id : null; }

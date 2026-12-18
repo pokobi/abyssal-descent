@@ -1016,6 +1016,7 @@
   BS.start = function (id, level, world) {
     const def = G.BOSS_BY_ID[id];
     const b = new CLS[id](def, level, world);
+    if (b.setVariant) b.setVariant(BS._mbIdx | 0); // (one of a group: its own colours, by its place in it - multiboss.js; before its still parts are fused)
     BS.melt(b);
     BS.active = b;
     if (G.Elem) G.Elem.bossInit(b, id);

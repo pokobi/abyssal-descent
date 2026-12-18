@@ -22,6 +22,7 @@ const secs = (+process.argv[2] || 14) / SPEED, ids = process.argv.slice(3).lengt
     await g.until('window.G && G.Coop && G.Coop.id === 1', 90000);
     const off = 'G.renderer.render = () => {}; G.renderer.compile = () => {}; G.Warm = null; 1';
     await h.eval(off); await g.eval(off);
+    if (!process.argv.slice(3).length) for (const id of JSON.parse(await h.eval('JSON.stringify(Object.values(G.Run.FIELD_BOSS || {}))'))) if (!ids.includes(id)) ids.push(id); // (the fields' own guardians: runplan.js R.FIELD_BOSS)
     const bot = fs.readFileSync(path.join(__dirname, 'coopbot.js'), 'utf8');
     await h.eval(`(0, eval)(${JSON.stringify(bot)}); window.__cbDmg = 5; 1`);
     await g.eval(`(0, eval)(${JSON.stringify(bot)}); window.__cbDmg = 5; 1`);

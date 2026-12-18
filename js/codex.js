@@ -284,7 +284,7 @@
         if (st.weak.length) html += `<div style="margin-top:6px"><span class="tag">🎯 部位: ${st.weak.map(U.esc).join(' / ')}</span></div>`;
       }
       { const E = G.Elem, b = E.BOSS[o.abyss || o.id], k = o.id === 'abyssking' ? E.KING : o.id === 'twins' ? [['fire', 'ice'], ['ice', 'fire']] : b ? [b] : null; if (k) html += `<div style="margin-top:6px">${k.map(([u, w]) => `${u ? `<span class="tag" style="color:${E.BY[u].col}">${E.BY[u].icon} ${E.BY[u].name}属性の攻撃（${E.BY[u].name}に25%耐性）</span>` : ''}${w ? `<span class="tag" style="color:${E.BY[w].col}">${E.BY[w].icon} ${E.BY[w].name}が弱点（+25%）</span>` : ''}`).join('')}${o.id === 'abyssking' ? '<span class="tag">段階ごとに炎→氷→雷</span>' : o.id === 'twins' ? '<span class="tag">片方が炎・片方が氷</span>' : ''}</div>`; }
-      html += `<div style="margin-top:6px">${o.mech.map((m) => `<div style="padding:4px 0">◆ ${m}</div>`).join('')}</div><div style="margin-top:8px"><span class="tag">⚔ 出現: ${o.id === 'sovereign' || o.abyss ? 'エクストラの最終エリア' : o.id === 'sovereign2' ? '真紅の王冠が砕けた後' : (Object.keys(G.Run.BOSS_POOLS).filter((f) => G.Run.BOSS_POOLS[f].includes(o.id)).map((f) => G.Run.FIELD_NAME[f]).join('・') || '—') + 'の守護者'}</span></div>`;
+      html += `<div style="margin-top:6px">${o.mech.map((m) => `<div style="padding:4px 0">◆ ${m}</div>`).join('')}</div><div style="margin-top:8px"><span class="tag">⚔ 出現: ${o.id === 'sovereign' || o.abyss ? 'エクストラの最終エリア' : o.id === 'sovereign2' ? '真紅の王冠が砕けた後' : bossWhere(o.id)}</span></div>`;
     } else if (tab === 'stage') {
       html += stageDetail(o);
     } else if (tab === 'attachment') {
@@ -381,12 +381,19 @@
     });
     return STAGES;
   }
+  // where a guardian is met (the one place that says it): its field's own, or the fields of the pools that hold it
+  function bossWhere(id) {
+    const R = G.Run, fx = Object.keys(R.FIELD_BOSS || {}).filter((f) => R.FIELD_BOSS[f] === id);
+    const fs = fx.length ? fx : Object.keys(R.BOSS_POOLS).filter((f) => R.BOSS_POOLS[f].includes(id));
+    return (fs.map((f) => R.FIELD_NAME[f] || f).join('・') || '—') + 'の守護者';
+  }
   function stageDetail(o) {
     // the guardians of every segment that may draw this field (a field of the middle tiers is met in the entrance's and the middle depths' segments)
     const R = G.Run, bases = R.drawPool ? R.TIERS.map((t) => t[0]).filter((b) => R.drawPool(b).includes(o.key)) : [o.key];
-    const pool = [...new Set(bases.flatMap((b) => (R.bossPool ? R.bossPool(b) : R.BOSS_POOLS[b] || [])))].map((id) => G.BOSS_BY_ID[id]).filter(Boolean);
+    const fx = R.fixedBoss ? R.fixedBoss(o.key) : null; // (a field with a guardian of its own: that one alone)
+    const pool = fx ? [G.BOSS_BY_ID[fx]] : [...new Set(bases.flatMap((b) => (R.bossPool ? R.bossPool(b) : R.BOSS_POOLS[b] || [])))].map((id) => G.BOSS_BY_ID[id]).filter(Boolean);
     let h = `<div style="margin-top:8px;font-weight:700">🗺️ 登場する難易度・区分</div><div style="font-size:12.5px;line-height:1.7;color:#cfc4b0">${o.where.join('　/　') || '—'}</div>`;
-    h += `<div style="margin-top:10px;font-weight:700">👑 守護者（区分ごとに1体）</div><div style="margin-top:4px">${pool.map((b) => G.save.data.codex.bosses[b.id] ? `<span class="tag">${b.icon} ${U.esc(b.name)}</span>` : '<span class="tag">❔ ？？？</span>').join('')}</div>`;
+    h += `<div style="margin-top:10px;font-weight:700">👑 守護者${fx ? '' : '（区分ごとに1体）'}</div><div style="margin-top:4px">${pool.map((b) => G.save.data.codex.bosses[b.id] ? `<span class="tag">${b.icon} ${U.esc(b.name)}</span>` : '<span class="tag">❔ ？？？</span>').join('')}</div>`;
     const pool2 = G.game.enemyPool(13, o.key).slice().sort((a, b) => b[1] - a[1]).slice(0, 8);
     h += `<div style="margin-top:10px;font-weight:700">👹 よく現れる敵</div><div style="margin-top:4px">${pool2.map(([e]) => G.save.data.codex.enemies[e.id] ? `<span class="tag">${e.icon} ${U.esc(e.name)}</span>` : '<span class="tag">❔ ？？？</span>').join('')}</div>`;
     return h;

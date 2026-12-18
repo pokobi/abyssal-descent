@@ -38,7 +38,7 @@
   BS.held = (p) => { if (!BS.list.length) return false; const b = BS.ownerOf(p); return !!(b && b._held); };
   // the guardians that can share a hall: the data-driven ones (bosses4.js Beast, bosses7.js Agile). The older guardians with classes of
   // their own run the whole hall their own way (the nest on the wall, the burrowing serpent) and are not drawn into a group.
-  BS.multiOk = (id) => { const C = BS.CLS[id]; return !!C && (C === BS.CLS.houndlord || C === BS.Agile); };
+  BS.multiOk = (id) => { const C = BS.CLS[id]; return !!C && (C === BS.CLS.houndlord || C === BS.Agile || G.Run.isFixedBoss(id)); }; // (a field's own guardian: made to stand in a group)
   // pairs that cannot share one hall (both need the stage to themselves). Every guardian a group can hold was looked at: none of them
   // needs the hall for itself (its warding crystals, flight, leaps and charges work beside another), so the list is empty.
   const BOSS_APART = [];
@@ -153,7 +153,8 @@
   const bar0 = BS.Boss.prototype.bar;
   BS.Boss.prototype.bar = function () {
     if (!BS.list.length || !BS.list.includes(this)) return bar0.call(this);
-    this._barO = { lv: this.level, name: this.def.name, title: this.def.title, hp: this.hp, max: this.maxHp, shield: this.shield, maxShield: this.maxShield, phase: this.phaseText() };
+    const same = BS.list.some((q) => q && q !== this && q.def && q.def.id === this.def.id); // (the same guardian more than once: each by its number)
+    this._barO = { lv: this.level, name: this.def.name + (same ? ' ' + (['Ⅰ', 'Ⅱ', 'Ⅲ'][this.mbI | 0] || (this.mbI | 0) + 1) : ''), title: this.def.title, hp: this.hp, max: this.maxHp, shield: this.shield, maxShield: this.maxShield, phase: this.phaseText() };
   };
 
   // ---------------- a duel: the others wait outside the ring ----------------

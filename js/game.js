@@ -1048,6 +1048,7 @@
     try {
       const d = Object.assign({ v: 1, t: Date.now(), seed: GM.seed, area: n, kind, route: GM.route || [], run: GM.run }, GM.playerSnap());
       if (GM.rewardPending) d.rp = GM.rewardPending; // (a boon carried through the gate into this area: enterArea)
+      if (kind === 'boss') d.bossIds = G.bosses.setFor(n).slice(); // (resumed, the hall holds the same guardians: runplan.js R.keepBoss)
       localStorage.setItem(GM.runKey(), JSON.stringify(U.plain(d, 'save')));
     } catch (e) { console.error('saveRun', e); /* storage unavailable: the run simply can't be resumed */ }
   };
@@ -1076,6 +1077,7 @@
     if (G.save.data.settings.fullscreen) I.fullscreen();
     const mid = d.mid && d.mid.area === d.area && d.mid.kind === d.kind ? d.mid : null;
     GM.rewardPending = mid ? null : d.rp || null; // (the boon carried in at the entrance; a mid-area save has its own: MidSave.apply)
+    G.Run.resumeBoss(d);
     GM.enterArea(d.area, d.kind);
     // enterArea re-ran the area-start effects; put HP back to the checkpoint value
     P.hp = Math.min(P.stats.maxHp, Math.max(P.hp, d.hp || 0));
@@ -2985,6 +2987,7 @@
     GM.area = d.area;
     GM.route = (d.route || []).slice(0, -1);
     GM.rewardPending = d.rp || null; // (a boon carried in through the gate is owed again)
+    G.Run.resumeBoss(d);
     GM.enterArea(d.area, d.kind);
     P.hp = P.stats.maxHp; P.invulnT = 3;
     G.sfx.heal();

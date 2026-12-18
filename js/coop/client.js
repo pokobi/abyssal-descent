@@ -608,7 +608,8 @@
       const bi = m.bi | 0, nb = m.nb | 0, had = nb > 1 && BS.at(bi);
       if (had && !had.dead && had.def && had.def.id === m.id) return;
       if (nb > 1) BS.hpShare = 1 / nb;
-      let b; try { b = K.seeded(m.seed, () => bs.call(BS, m.id, m.level, G.world)); } finally { BS.hpShare = 1; }
+      BS._mbIdx = bi;
+      let b; try { b = K.seeded(m.seed, () => bs.call(BS, m.id, m.level, G.world)); } finally { BS.hpShare = 1; BS._mbIdx = 0; }
       if (nb > 1) { BS.place(b, bi, nb); BS.active = BS.list.find((q) => q && !q._gone) || b; }
       b.maxHp = m.mx; b.hp = m.hp;
       b.mbI = bi;

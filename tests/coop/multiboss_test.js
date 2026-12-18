@@ -70,6 +70,23 @@ const PORT = +process.env.COOP_PORT || 9563;
     const fin = { h: await J(h, '({ c: !!G.game.areaCleared, clr: __clr })'), g: await J(g, '({ c: !!G.game.areaCleared, clr: __clr, list: G.bosses.list.length })') };
     check(fin.h.c && fin.g.c && fin.h.clr === 1 && fin.g.clr <= 1 && fin.g.list === 0, 'the last falls: both clear the area, the host\'s fight ends once ' + JSON.stringify(fin));
 
+    // ---------------- one guardian three times: each with its place's colours on both sides (bosses.js setVariant, client.js) ----------------
+    const spy = "(() => { const C = G.bosses.CLS.warden.prototype; window.__sv0 = Object.prototype.hasOwnProperty.call(C, 'setVariant') ? C.setVariant : undefined; const own = C.setVariant; C.setVariant = function (i) { this.__tv = i; if (own) return own.apply(this, arguments); }; return 1; })()";
+    const unspy = "(() => { const C = G.bosses.CLS.warden.prototype; if (window.__sv0) C.setVariant = __sv0; else delete C.setVariant; return 1; })()";
+    await h.eval(spy); await g.eval(spy);
+    try {
+      await hall(['warden', 'warden', 'warden']);
+      const TV = "(() => { const m = document.getElementById('boss-multi'); return { tv: G.bosses.all().map((b) => b.mbI + ':' + b.__tv), names: m ? [...m.querySelectorAll('.bm-nm')].map((e) => e.textContent) : [] }; })()";
+      const th = await J(h, TV), tg = await J(g, TV);
+      console.log('      host', JSON.stringify(th), '\n      guest', JSON.stringify(tg));
+      check(th.tv.join() === '0:0,1:1,2:2' && tg.tv.join() === th.tv.join(), 'the same guardian three times: each one\'s colours by its place, the same on the guest');
+      check(new Set(tg.names).size === 3, 'the guest tells them apart on their bars ' + JSON.stringify(tg.names));
+      await h.eval("(() => { for (const b of G.bosses.all()) { for (const q of b.parts) q.hp = 0; b.hp = 0; b.kill(); } return 1; })()");
+      await h.until('G.game.areaCleared', 15000).catch(() => {});
+      await g.until('G.game.areaCleared', 15000).catch(() => {});
+      await sleep(800);
+    } finally { await h.eval(unspy); await g.eval(unspy); }
+
     // ---------------- a duel in a pair ----------------
     await hall(['hollowknight', 'lich']);
     await g.eval("(() => { const b = G.bosses.all()[0], P = G.player; P.pos.set(b.pos.x, P.pos.y, b.pos.z + 5); return 1; })()");

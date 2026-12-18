@@ -2,7 +2,7 @@
 // Run plan: difficulty, segments of 7 areas (5 ordinary ones, a merchant-only preparation area, then the guardian), which field each segment is in,
 // the enemy cap, stat multipliers and the "depth" used by mutations / anomalies / pile resistance.
 (function () {
-  const R = (G.Run = {});
+  const R = (G.Run = G.Run || {}); // (a field's own guardian may be registered before this file: R.FIELD_BOSS)
 
   // fields: graveyard (outdoor night) / gate (dungeon entrance) / halls (deep multi-storey dungeon) / ruin (the ruined depths)
   R.DIFFS = {
@@ -222,7 +222,7 @@
   R.BOSS_HOME = { ossuary: 'ruin', hollowknight: 'ruin', lich: 'ruin', behemoth: 'ruin', weaver: 'ruin', cinderpriest: 'ruin', ashdrake: 'ruin', madman: 'gate' };
   R.TIER_POW = { gate: [4400, 22], halls: [4550, 23], ruin: [6500, 30] }; // [average base health, average blow] of each tier's big guardians
   R.bossTierK = function (id, n) {
-    const home = R.BOSS_HOME[id]; if (!home) return null;
+    const home = R.BOSS_HOME[id] || R.fixedHome(id); if (!home) return null;
     const here = R.segBase(n); if (here === home || !R.TIER_POW[here] || !R.TIER_POW[home]) return null;
     const a = R.TIER_POW[here], b = R.TIER_POW[home];
     return { hp: a[0] / b[0], dmg: a[1] / b[1] };
@@ -249,8 +249,14 @@
   // a run never meets the same guardian twice: the earlier guardians of the run are drawn first (drawn from the run's own random key, so a restarted area meets the same one), then excluded.
   // R.bossSetFor(n): every guardian of the hall (one id, or two / three: R.bossCount); everyone met together counts as met, a same-guardian pair once.
   R.bossSetFor = function (n) {
+    // (a guardian's hall saved before: the guardians it was saved with - R.keepBoss)
+    const kb = R.keepBoss, keep = kb && kb.n === n && kb.seed === ((G.game && G.game.seed) || 0) ? kb : null;
+    if (keep && keep.ids && keep.ids.length && keep.ids.every((id) => G.BOSS_BY_ID[id] && G.bosses.has(id))) return keep.ids.slice();
+    const noFixed = !!(keep && !keep.ids); // (a save from before the fields' own guardians: the draw it was made with)
     // (extra's last area draws like any other; what it draws is met in its deep form on the last field: bossabyss.js)
     const used = new Set(), draw = (m) => {
+      const fx = noFixed ? null : R.fixedBoss(R.field(m));
+      if (fx) { const out = []; for (let i = R.bossCount(m); i > 0; i--) out.push(fx); used.add(fx); return out; } // (its field's own guardian: every one of a group the same, R.FIELD_BOSS)
       const k = R.bossCount(m), multiOk = (id) => !G.bosses.multiOk || G.bosses.multiOk(id);
       let pool = R.bossPool(R.segBase(m)).filter((id) => G.BOSS_BY_ID[id] && G.bosses.has(id)); // (the segment's guardians, whichever of the pool's fields it drew)
       if (k > 1 && pool.some(multiOk)) pool = pool.filter(multiOk); // (only guardians that can share a hall stand in one)
@@ -280,4 +286,14 @@
     return draw(n) || [];
   };
   R.bossFor = (n) => R.bossSetFor(n)[0] || null;
+  // ---- a field's own guardian: js/fboss_<field>.js registers it (G.Run.FIELD_BOSS[field] = 'fb_<field>'). A guardian's hall on that field
+  // always holds it (a group of the extra: the same one, each of its own colour - bosses.js setVariant); a field with none draws from the pool above.
+  // Its strength is its field's tier's (met in another tier's segment: R.bossTierK, as a guardian away from home)
+  R.FIELD_BOSS = R.FIELD_BOSS || {};
+  R.fixedBoss = (f) => { const id = R.FIELD_BOSS[f]; return id && G.BOSS_BY_ID && G.BOSS_BY_ID[id] && G.bosses && G.bosses.has(id) ? id : null; };
+  R.isFixedBoss = (id) => !!id && Object.keys(R.FIELD_BOSS).some((f) => R.FIELD_BOSS[f] === id);
+  R.fixedHome = (id) => { for (const f in R.FIELD_BOSS) if (R.FIELD_BOSS[f] === id) return R.baseOf(f); return null; };
+  // a run resumed in a guardian's hall meets the guardians it was saved with ({ seed, n, ids }; ids null: a save from before them - game.js)
+  R.keepBoss = null;
+  R.resumeBoss = (d) => { R.keepBoss = d && d.kind === 'boss' ? { seed: d.seed || 0, n: d.area, ids: Array.isArray(d.bossIds) ? d.bossIds.slice() : null } : null; };
 })();

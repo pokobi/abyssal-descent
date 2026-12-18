@@ -476,7 +476,8 @@ void main() {
   // one for each guardian that can be drawn for extra's last area (its field's pool, those that take the deep form)
   A.codexIds = function () {
     const R = G.Run, ex = R && R.DIFFS && R.DIFFS.extra; if (!ex || !R.bossPool) return [];
-    return R.bossPool(ex.segs[ex.segs.length - 1][0]).filter(A.can);
+    const k = ex.segs.length - 1, base = ex.segs[k][0], fx = R.drawPool && R.fixedBoss ? R.drawPool(base, ex, k).map(R.fixedBoss).filter(Boolean) : [];
+    return [...new Set(R.bossPool(base).concat(fx))].filter(A.can);
   };
   let entries = null;
   A.entries = function () {

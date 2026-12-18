@@ -288,7 +288,7 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
           const dr = A.dress, dressed = []; A.dress = function (m, id) { dressed.push(id); return dr.apply(this, arguments); };
           try { if (el) el.click(); await new Promise((ok) => setTimeout(ok, 400)); } finally { A.dress = dr; }
           const d = document.getElementById('cx-detail');
-          r.detail = { clicked: !!el, name: (d.querySelector('.cd-name') || {}).textContent, canvas: !!d.querySelector('#cx-3d canvas'), where: /エクストラの最終エリア/.test(d.textContent), mech: /HP2\.6倍/.test(d.textContent), dressed };
+          r.detail = { clicked: !!el, name: (d.querySelector('.cd-name') || {}).textContent, canvas: !!d.querySelector('#cx-3d canvas'), where: /エクストラの最終エリア/.test(d.textContent), mech: /HP\+160%/.test(d.textContent), dressed };
         } finally {
           S.records.clears = c0; if (sov0[0] === undefined) delete cb.sovereign; else cb.sovereign = sov0[0]; if (sov0[1] === undefined) delete cb.sovereign2; else cb.sovereign2 = sov0[1];
           CX.close(); G.ui.clearScreen(); GM.state = 'playing';

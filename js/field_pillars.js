@@ -198,9 +198,10 @@
       else if (p.st === 'down' && p.t >= p.down) { p.st = 'rise'; p.t = 0; p.col.alive = true; }
       else if (p.st === 'rise' && p.t >= RISE) { p.st = 'up'; p.t = 0; p.next = U.rand(9, 20); p.col.navIgnore = false; w.navPatch(p.x0, p.z0, p.x1, p.z1); w._vn = null; }
       const k = p.st === 'sink' ? p.t / SINKT : p.st === 'rise' ? 1 - p.t / RISE : p.st === 'down' ? 1 : 0;
-      const ease = k * k * (3 - 2 * k);
+      const ease = k * k * (3 - 2 * k), y0 = p.col.y1;
       p.y = p.top - SINK * ease;
       p.col.y1 = p.y;
+      if (p.y > y0 && p.col.alive) lift(p, y0);
       if (p.mesh) {
         p.mesh.position.y = p.y;
         // the shake as it lets go, the glow of its seams (warn: brightening and flickering; sinking: fading into the dark)
@@ -210,6 +211,14 @@
       if (was !== p.st && p.st === 'sink' && Math.random() < 0.6) G.fx.dust(V((p.x0 + p.x1) / 2, p.top, (p.z0 + p.z1) / 2), V(0, 1, 0), 0x6a5a80, 8);
     }
   };
+  // a pillar coming up lifts whoever is over it as its top passes their feet (the foundry's plates carry theirs the same way): the one
+  // fallen into its dark, the one riding it back up. The player moved before it rose this frame, so its top is not left in their feet
+  function lift(p, y0) {
+    const over = (q, r) => q.x + r > p.x0 && q.x - r < p.x1 && q.z + r > p.z0 && q.z - r < p.z1 && q.y < p.y && q.y > y0 - 0.3;
+    const Pl = G.player;
+    if (Pl && !Pl.dead && over(Pl.pos, Pl.hw)) Pl.pos.y = p.y;
+    for (const e of G.enemies.list) if (e.alive && !e._rep && !(e.def && e.def.flyer) && over(e.pos, 0)) e.pos.y = p.y;
+  }
   // the sinking pillar at (x, z), if any; and making one start to sink now (a foe's stamp: fieldfoes.js K.quake)
   F.pillarAt = (w, x, z) => (w && w.pillars ? w.pillars.find((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) || null : null);
   F.sinkNow = (w, p) => { if (p.st === 'up') p.next = p.t; };

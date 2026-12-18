@@ -71,12 +71,16 @@ const PAGE = `
   T.cast = function (id, settle) {
     const P = PL(), k = G.BIND.skill2[0];
     T.give(id);
-    const a = P.pos.clone();
+    const a = P.pos.clone(), yp = [+P.yaw.toFixed(3), +P.pitch.toFixed(3)];
     T.key(k); GM().step(1 / 60, 1); T.unkey(k);
     for (let i = 0; i < 90 && (P.lunge || G.abilities.rush || G.abilities.charge || P.rewinding); i++) GM().step(1 / 60, 1); // (巻き戻し plays its way back out over G.Rewind.DUR s)
     const b = P.pos.clone(), freeB = T.free(b);
     if (settle !== false) GM().step(0.05, 20);
-    return { a, b, c: P.pos.clone(), freeB, freeC: T.free(P.pos), dead: P.dead };
+    // (a body falling past a terrain's edge may hang a little into the column beside its middle, as the step lets it, until it lands:
+    // not free then is stuck only if it is not free again within a second more)
+    const c = P.pos.clone(); let freeC = T.free(c);
+    for (let i = 0; i < 20 && settle !== false && !freeC; i++) { GM().step(0.05, 1); freeC = T.free(P.pos); }
+    return { a, b, c, freeB, freeC, dead: P.dead, yp };
   };
   // ---- the spots ----
   const rng = () => ({ next: Math.random });
@@ -126,7 +130,7 @@ const PAGE = `
     if (!r.freeC) bad.push('stuck a second later');
     const w = W(); if (r.c.y < w.killY - 1) bad.push('under the world');
     if (o.moved != null && r.a.distanceTo(r.b) < o.moved) bad.push('did not go (' + r.a.distanceTo(r.b).toFixed(2) + ' m)');
-    return { name, ok: !bad.length, bad, a: [r.a.x, r.a.y, r.a.z].map((v) => +v.toFixed(2)), b: [r.b.x, r.b.y, r.b.z].map((v) => +v.toFixed(2)) };
+    return { name, ok: !bad.length, bad, a: [r.a.x, r.a.y, r.a.z].map((v) => +v.toFixed(2)), b: [r.b.x, r.b.y, r.b.z].map((v) => +v.toFixed(2)), c: [r.c.x, r.c.y, r.c.z].map((v) => +v.toFixed(2)), yp: r.yp };
   };
   // ---- the made cases ----
   T.made_cases = function (skills) {
@@ -352,7 +356,7 @@ const PAGE = `
         for (const r of rs) {
           all.push(Object.assign({ field: f }, r));
           if (r.skip || r.info) { console.log(`     ${f}: ${r.name}${r.info ? ' ' + JSON.stringify(r.info) : ''}`); continue; }
-          ok(r.ok, `${f}: ${r.name}${r.ok ? '' : '  ' + r.bad.join('; ') + '  from ' + JSON.stringify(r.a) + ' to ' + JSON.stringify(r.b)}`);
+          ok(r.ok, `${f}: ${r.name}${r.ok ? '' : '  ' + r.bad.join('; ') + '  from ' + JSON.stringify(r.a) + ' to ' + JSON.stringify(r.b) + ' then ' + JSON.stringify(r.c) + ' yaw, pitch ' + JSON.stringify(r.yp)}`);
         }
       }
     }

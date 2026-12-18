@@ -234,10 +234,21 @@
     }
     const slots = (it.ench || []).map((e, i) => `<button class="fg-slot${S.slot === i ? ' on' : ''}" data-slot="${i}"><span class="fg-stx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`).join('');
     const isM = S.slot === 'm', c = cost(it), ok = (isM || S.slot >= 0) && run.coins >= c;
-    const main = `<div class="fg-sh">メイン</div><button class="fg-slot fg-main${isM ? ' on' : ''}" data-slot="m"><span class="fg-stx">◆ ${esc(G.mainText(it))}</span><small>${G.mainPool(d.slot).length - 1}種から</small></button>`;
+    const main = `<div class="fg-sh">メイン</div><button class="fg-slot fg-main${isM ? ' on' : ''}" data-slot="m" data-tip="${mainTip(it, d).replace(/"/g, '&quot;')}"><span class="fg-stx">◆ ${esc(G.mainText(it))}</span><small>${G.mainPool(d.slot).length - 1}種から</small></button>`;
     return `${head}${main}<div class="fg-sh">エンチャント <small>${(it.ench || []).length}枠${it.rr ? `・リロール ${it.rr}回` : ''}</small></div><div class="fg-slots">${slots}</div>
       <div class="fg-note">${isM ? '今の種類以外から1つ' : S.slot >= 0 ? '候補3つから選択・元のままも可' : 'リロールする枠を選択'}・リロールのたびにこの防具の代金+50%${S.once ? '・リロールは1回のみ' : ''}${freeNote()}</div>
+      ${isM && noHover() ? `<div class="fg-note">${mainTip(it, d)}</div>` : ''}
       <button class="btn primary alch-go" id="fg-roll" ${ok ? '' : 'disabled'}>${isM ? '◆ メインをリロールする' : '✦ この枠をリロールする'}（${c ? fmt(c) + '🪙' : '無料'}）</button>${leave}`;
+  }
+  // the kinds a piece's main is drawn from at a re-roll (data_armor.js G.mainPool: the part's, any but the one it has), each with the value
+  // this piece would have of it and how often it comes: the main's slot says it under the pointer; where there is no pointer to hold
+  // over it (a phone), under the slots while the main is the one chosen
+  const noHover = () => !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+  function mainTip(it, d) {
+    const pool = G.mainPool(d.slot), cur = it.main && it.main.id, ri = Math.max(0, G.RARITY_ORDER.indexOf(d.rarity));
+    const sum = pool.reduce((a, m) => a + (m.id === cur ? 0 : m.w), 0) || 1;
+    const row = (m) => `${m.perEl ? '各属性の' + m.elWord : m.name}+${m.v[ri]}${m.flat ? '' : '%'}　${m.id === cur ? '今' : Math.round(m.w / sum * 100) + '%'}`;
+    return '<b>メインの候補</b><br>' + pool.map(row).join('<br>');
   }
   // the free re-rolls left here, said under the slots (a stand free of itself, 常連客, says nothing of them)
   const freeNote = () => { const n = S.once && S.once.o.free ? 0 : G.Meta ? G.Meta.freeLeft('forge') : 0; return n ? `・<b class="fg-free">${n > 1 || G.game.stage === 'forge' ? `あと${n}回リロール無料` : 'このエリアの初回リロール無料'}</b>` : ''; };

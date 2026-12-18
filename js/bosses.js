@@ -1032,9 +1032,26 @@
   BS.MERC_P = 0.1;
   BS.mercOf = () => { const mc = G.Rooms2 && G.Rooms2.mercAlly; return mc && !mc.dead && mc.targetable && mc.targetable() ? mc : null; };
   BS.hurtMerc = function (mc, v) { const m = G.game.run && G.game.run.merc; const cap = m ? G.Rooms2.mercStats(m).cap : v; mc.hurt(Math.min(v, cap * 0.5)); };
+  // a field's own guardian (fboss_*.js) falls the way the halls' old ones do, whatever its own fall shows: blasts about its body and the
+  // ground shaking, then one great blast and the bell as it ends (ownBlast: its own fall has those blasts already). Run on every page.
+  BS.fieldFall = function (b, dt) {
+    b._fallT = (b._fallT || 0) + dt;
+    if (b._fallT > 3 || b.ownBlast) return;
+    if (b._fallT < 2.5 && Math.random() < dt * 8) {
+      const p = b.pos.clone().add(V(U.rand(-3, 3), U.rand(1, 6), U.rand(-3, 3)));
+      G.fx.explosion(p, U.rand(1.5, 3), 0xffa050, { decal: false }); G.sfx.explosion(p, 0.6);
+    }
+    G.player.addShake(dt * 1.2);
+  };
+  BS.fieldFallEnd = function (at) { G.fx.explosion(at.clone().add(V(0, 2, 0)), 8, 0xffb060); G.sfx.explosion(at, 2.5); G.sfx.bell(); };
   BS.update = function (dt) {
     const b = BS.active; if (!b) return;
-    if (b.dead) { b.update(dt); return; }
+    if (b.dead) {
+      const fb = !!(b.def && b.def.field && b.pos), at = fb ? b.pos.clone() : null;
+      if (fb) BS.fieldFall(b, dt);
+      if (b.update(dt) === true && fb && !b.ownBlast) BS.fieldFallEnd(at);
+      return;
+    }
     // the choice is made once per attack, when it begins
     const has = !!b.act;
     if (has && !b._hadAct) b.onMerc = !!BS.mercOf() && Math.random() < BS.MERC_P;

@@ -1133,6 +1133,7 @@
         for (const a of this.arms) a.tg.g = 0;
       }
       updateDeath(dt) {
+        this.ownBlast = true;
         this.deathT += dt; const t = this.deathT, P = Pl();
         if (t < 2.0) this.pose(dt);
         // (the shader reads the death off deathT, on every screen)

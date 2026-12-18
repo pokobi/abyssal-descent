@@ -9,7 +9,9 @@
 //      outside the field, never inside a wall);
 //  (f) every live field (two seeds each) has room for three;
 //  (g) what holds a foe still holds a guardian of the hunt (stun, freezing, a knock) and not one of a hall; held in the middle of any of
-//      its moves it puts the move away (no warning of it left, not in the air, under the floor or in a wall) and goes on afterwards.
+//      its moves it puts the move away (no warning of it left, not in the air, under the floor or in a wall) and goes on afterwards;
+//  (h) whom it goes for, as any foe: all up and coming as the area begins (nobody near them); one unseen is lost and looked for; a decoy
+//      or the mercenary drawn to; a hall's guardian none of this.
 //   node tests/hunt_boss_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -111,14 +113,15 @@ const PORT = +process.env.COOP_PORT || 9571;
               if (b.pos.x < 0 || b.pos.z < 0 || b.pos.x > w.W || b.pos.z > w.D) res.field++;
               const r = 0.3; if (!w.boxFree(b.pos.x - r, 0.9, b.pos.z - r, b.pos.x + r, 1.6, b.pos.z + r)) res.wall++;
             }
-            res.moves++; if (b.act) { res.stuck++; b.act = null; b.cd = 1; }
+            res.moves++; if (b.act) { res.stuck++; G.Hunt.stop(b, 1); }
           }
           // held in the middle of each move: stun, freezing and a knock in turn
           const C = G.combat, cc = { n: 0, fold: 0, tele: 0, air: 0, off: 0, on: 0, knock: 0, skip: [] };
           const free = () => { for (const p of b.parts) { p.stunImmuneUntil = 0; p.stunRes = 0; p.freezeImmuneUntil = 0; if (p.st) { p.st.stun = 0; p.st.frozen = 0; p.st.frostStacks = 0; } } };
           const step = (s) => { for (let q = 0; q < s / 0.05; q++) { P.hp = P.stats.maxHp; P.invulnT = 0; const an = (GM.time || 0) * 0.4, px = hu.c.x + Math.cos(an) * 6, pz = hu.c.z + Math.sin(an) * 6; P.pos.set(px, Math.max(0, w.floorBelow(px, 3, pz)) + 0.05, pz); P.vel.set(0, 0, 0); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); } };
           for (let a = 0; a < list.length; a++) {
-            free(); b.act = null; b.cd = 0; step(0.2);
+            // (no move of its own in the gap: one begun there - a blink - would hide it while the next is looked at)
+            free(); G.Hunt.stop(b, 0); b.cd = 9; step(0.2);
             BS.active = b; b.act = Object.assign({ t: 0, step: 0 }, list[a]); step(0.45);
             if (!b.act) continue;
             const kind = a % 3; cc.n++;
@@ -163,6 +166,37 @@ const PORT = +process.env.COOP_PORT || 9571;
       C.stun(b.main, 2); b.main.st.frostStacks = 4; C.status(b.main, 'frost', 1); const r = { stun: b.main.st.stun || 0, frozen: b.main.st.frozen || 0, cc: C.ccBoss(b.main), hu: !!b.hu };
       b.dispose(); BS.active = null; G.enemies.list.splice(0, G.enemies.list.length, ...G.enemies.list.filter((e) => !e.removed)); return r;`);
     check(HB.cc && !HB.hu && !(HB.stun > 0) && !(HB.frozen > 0), `(g) a hall's guardian is not held (${JSON.stringify(HB)})`);
+
+    // ---------------- (h) whom it goes for ----------------
+    await J(`G.Hunt.pick = () => ['houndlord', 'cerberus']; return 1;`);
+    await enter(9, 'grave', 6161);
+    await J(`G.Hunt.pick = __pick0; return 1;`);
+    const H1 = await J(`const GM = G.game, P = G.player, l = ${live}, d = () => l.map((b) => +Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z).toFixed(1));
+      const d0 = d(), aw = l.map((b) => (b.hu.awake ? 1 : 0));
+      for (let k = 0; k < 120; k++) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } P.hp = P.stats.maxHp; P.invulnT = 0; GM.step(0.05, 1); }
+      return { aw, d0, d1: d(), aim: l.map((b) => b.hu.aim), sub: G.game.objective.sub() };`);
+    check(H1.aw.every((x) => x === 1) && H1.d1.every((x, i) => x < H1.d0[i] - 3), `(h) all up as the area begins and coming at once, nobody near (${JSON.stringify(H1)})`);
+    const H2 = await J(`const GM = G.game, P = G.player, C = G.combat, w = G.world, l = ${live}, b = l[0], V = (x, y, z) => new THREE.Vector3(x, y, z);
+      GM.run.arrOut = true; G.Rooms2.mercAlly = null;
+      const run = (s, f) => { for (let k = 0; k < s / 0.05; k++) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } if (f) f(); P.hp = P.stats.maxHp; P.invulnT = 0; GM.step(0.05, 1); } };
+      const place = () => { const x = b.pos.x + 9, z = b.pos.z; if (G.Hunt.inside(b, x, z)) P.pos.set(x, 0.05, z); else P.pos.set(b.pos.x - 9, 0.05, b.pos.z); P.vel.set(0, 0, 0); };
+      place(); run(0.6, place); const seen = b.hu.aim;
+      const at = P.pos.clone(); run(0.3, () => { place(); P.smokeT = 2; }); const lost = b.hu.aim;
+      P.pos.set(at.x + 30, 0.05, at.z + 30); run(2.5, () => { P.smokeT = 2; });
+      const toSeen = +Math.hypot(b.pos.x - b.hu.seen.x, b.pos.z - b.hu.seen.z).toFixed(1), seenAt = +Math.hypot(b.hu.seen.x - at.x, b.hu.seen.z - at.z).toFixed(1);
+      P.smokeT = 0; place(); run(0.3, place);
+      const dp = V(b.pos.x - 6, 0, b.pos.z); C.addDecoy(dp, 8, 0); run(0.3, place); const dec = b.hu.aim;
+      for (const q of C.decoys) q.t = 0; run(0.3, place);
+      const mc = { ent: { pos: V(b.pos.x + 2, 0, b.pos.z) }, dead: false, targetable: () => true, hurt() {} };
+      G.Rooms2.mercAlly = mc; const t = G.Hunt.aim(b, 0.05); G.Rooms2.mercAlly = null;
+      return { seen, lost, toSeen, seenAt, dec, merc: t.ally === mc ? 'ally' : b.hu.aim };`);
+    check(H2.seen === 'player' && H2.lost === 'lost', `(h) one unseen is lost (${JSON.stringify(H2)})`);
+    check(H2.seenAt < 1.5 && H2.toSeen < 6, `(h) lost: it goes to where it saw them last (${JSON.stringify(H2)})`);
+    check(H2.dec === 'decoy' && H2.merc === 'ally', `(h) a decoy and the mercenary draw it (${JSON.stringify(H2)})`);
+    const H3 = await J(`const BS = G.bosses, w = G.world, b = BS.start('houndlord', 9, Object.assign(Object.create(w), { isBoss: true, arenaCenter: new THREE.Vector3(w.W / 2, 0, w.D / 2) }));
+      const r = { hu: !!b.hu, plain: G.Hunt.plain(b) || G.Hunt.plain(b.main) };
+      b.dispose(); BS.active = null; G.enemies.list.splice(0, G.enemies.list.length, ...G.enemies.list.filter((e) => !e.removed)); return r;`);
+    check(!H3.hu && !H3.plain, `(h) a hall's guardian goes on as before (${JSON.stringify(H3)})`);
 
     // ---------------- (d) a mid-area save, then all felled ----------------
     await J(`G.Hunt.pick = () => ['houndlord', 'cerberus']; return 1;`);

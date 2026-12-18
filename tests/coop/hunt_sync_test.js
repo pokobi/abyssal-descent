@@ -1,9 +1,10 @@
 'use strict';
 // The elite hunt (js/hunt.js) on three pages: the host, a guest, and one who comes in halfway. Sound off.
 //  1. the same guardians on both pages (two, or three from area 15 on), as tough, as big, their bars over them; none across the top;
-//  2. asleep at first; the guest walks onto one's ground: it wakes on the host and rises on every page, the hunt's heading and bell once
-//     on each page;
+//  2. all up as the area begins (nobody near them): each rises once on every page, the hunt's heading and bell once on each page;
 //  3. awake it goes for the guest, and its blows reach that guest; on both pages it stands in the same place, on its own ground;
+//  3b. held still on the host (a stun in the middle of a move): its warnings go out on the guest's page too, and the guest's bar shows
+//     it held (the stun on its copy, the 隙 word over the bar), gone again when it is free;
 //  4. one coming in halfway sees the same guardians;
 //  5. one felled by a guest: gone on every page, no chest yet; the last one felled: a chest on every page at the same place;
 //  6. the last one down: clear on every page, the same reward, the gates open; no errors.
@@ -60,21 +61,39 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     check(key(A) === key(B), `the same guardians on both pages, as tough and as big, their bars over them (${key(B)} / ${key(A)})`);
     check(A.top && B.top, 'no guardian bar across the top on either page');
     check(A.f.every((e, i) => B.f[i] && Math.hypot(e.x - B.f[i].x, e.z - B.f[i].z) < 1.5), `in the same places (${JSON.stringify(B.f.map((e) => [e.x, e.z]))} / ${JSON.stringify(A.f.map((e) => [e.x, e.z]))})`);
-    check(A.f.every((e) => !e.awake) && A.rises === 0 && B.rises === 0, `asleep at first, nobody near them (${A.f.map((e) => e.awake ? 1 : 0)})`);
+    check(A.f.every((e) => e.awake) && B.f.every((e) => e.awake), `all up as the area begins, nobody near them, on both pages (${A.f.map((e) => e.awake ? 1 : 0)} / ${B.f.map((e) => e.awake ? 1 : 0)})`);
     // ---- the guest walks onto the first one's ground ----
     // (a place on the first one's ground, 3 to 6 m from its middle)
     const t = A.f[0], spot = JSON.parse(await h.eval(`(() => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${t.i}), c = b.hu.c; for (let r = 6; r >= 3; r -= 0.5) for (let a = 0; a < 6.28; a += 0.2) { const x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; if (G.Hunt.inside(b, x, z)) return JSON.stringify([x, z]); } return JSON.stringify([c.x + 2, c.z]); })()`));
     await pin(g, spot[0], spot[1]); await g.eval('window.__h = 0; 1');
     await sleep(9500);
     A = await rd(h); B = await rd(g);
-    const cue = (r) => r.rc.banner.filter((b) => b.startsWith('精鋭狩り|') && b.includes('目覚めた')).length;
-    check(A.f[0].awake && !A.f[1].awake && !A.f[2].awake && B.f[0].awake, `the one whose ground the guest walked onto woke, on both pages; the others sleep (${A.f.map((e) => e.awake ? 1 : 0)} / ${B.f.map((e) => e.awake ? 1 : 0)})`);
-    check(A.rises === 1 && B.rises === 1, `it rose once on each page (${B.rises} / ${A.rises})`);
+    const cue = (r) => r.rc.banner.filter((b) => b.startsWith('精鋭狩り|') && b.includes('来る')).length;
+    check(A.rises === 3 && B.rises === 3, `each rose once on each page (${B.rises} / ${A.rises})`);
     check(cue(A) === 1 && cue(B) === 1 && A.bell === 1 && B.bell === 1, `the hunt's heading and bell once on each page (heading ${cue(B)} / ${cue(A)}, bell ${B.bell} / ${A.bell})`);
     const dg = Math.hypot(A.f[0].x - spot[0], A.f[0].z - spot[1]);
     check(dg < 12, `awake it goes for the guest (${dg.toFixed(1)} m)`);
     check(B.hits > 0, `its blows reach that guest (${B.hits})`);
     check(Math.hypot(A.f[0].x - B.f[0].x, A.f[0].z - B.f[0].z) < 2.5 && A.f[0].in, 'in the same place on both pages while it fights, on its own ground');
+    // ---- held in the middle of a move, on the host ----
+    {
+      const H = await h.eval(`(async () => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${t.i}); const mine = () => G.fx.teleAll().filter((o) => o.active && o.mbOwner === b && o.ml - o.t > 0.9);
+        for (let k = 0; k < 40 && !mine().length; k++) { if (!b.act && b.cd > 0.3) b.cd = 0.2; await new Promise((r) => setTimeout(r, 100)); }
+        const at = mine().map((o) => [o.m.position.x, o.m.position.z]); for (const p of b.parts) { p.stunImmuneUntil = 0; p.stunRes = 0; }
+        G.combat.stun(b.main, 2.5); await new Promise((r) => setTimeout(r, 120));
+        return JSON.stringify({ at, held: b.hu.cc || 0, act: !!b.act, left: mine().length });
+      })()`).then(JSON.parse);
+      await sleep(700);
+      const Gs = JSON.parse(await g.eval(`JSON.stringify((() => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${t.i}), m = b && b.main, el = m && m.bar && m.bar.el;
+        const left = ${JSON.stringify(H.at)}.filter(([x, z]) => G.fx.teleAll().some((o) => o.active && Math.hypot(o.m.position.x - x, o.m.position.z - z) < 0.3)).length;
+        return { stun: m ? +(m.st.stun || 0).toFixed(2) : -1, chip: !!(el && el.querySelector('.hn .op')), icon: el ? el.querySelector('.st').textContent : '', left }; })())`));
+      check(H.held === 1 && !H.act && H.left === 0, `held on the host in the middle of a move: the move put away, its warnings out (${JSON.stringify(H)})`);
+      check(Gs.left === 0, `its warnings gone on the guest's page too (${H.at.length} warnings, ${Gs.left} left)`);
+      check(Gs.stun > 0 && Gs.chip, `the guest's bar shows it held: the stun on its copy, 隙 over the bar (${JSON.stringify(Gs)})`);
+      await sleep(3200);
+      const G2 = JSON.parse(await g.eval(`JSON.stringify((() => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${t.i}), m = b && b.main, el = m && m.bar && m.bar.el; return { stun: m ? +(m.st.stun || 0).toFixed(2) : -1, chip: !!(el && el.querySelector('.hn .op')) }; })())`));
+      check(!(G2.stun > 0) && !G2.chip, `free again: gone from the guest's bar (${JSON.stringify(G2)})`);
+    }
     // ---- one comes in halfway ----
     const t3 = await guest('Third');
     await t3.until(`window.G && G.Coop && G.Coop.id >= 2 && G.game.run && G.world && G.game.area === ${N} && G.Coop.fpOk !== undefined`, 240000);

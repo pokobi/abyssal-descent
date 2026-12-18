@@ -6,7 +6,7 @@
 //    The clock runs from DEF.T and every kill takes some off it. At 0 what is left of the foes falls to dust; a boon for every beacon
 //    still burning. All of them down: it is over DOWN s later, whatever still stands falls to dust too, the gates open, no boon.
 //  feast: the clock runs from FEAST.T; every kill puts time back on it, up to FEAST.MAX. Foes come round you all the while. At 0 the rest
-//    fall to dust; a boon for reaching the goal (the depth's ordinary fight's foes x FEAST.GOAL), a second for FEAST.GOAL2 times it.
+//    fall to dust; a boon for reaching the goal (the depth's ordinary fight's foes x FEAST.GOAL), a second for FEAST.GOAL2 times it, and there it ends at once.
 // The host's page (or one alone) runs the clock, the kills, the beacons' strength and the foes coming in. A page that is shown another's
 // fight (A2.follow, set from js/coop/arena2.js) runs the look of it from what it is told (A2.take) and says when its player mends (A2.say).
 // Where it reaches into the rest:
@@ -363,6 +363,7 @@
     const standing = st.kind !== 'defense' || st.beacons.some((b) => b.alive);
     if (standing) tells(dt);
     if (O.left <= 0) { end(); return; }
+    if (st.kind === 'feast' && O.kills >= O.goal2) { end(); return; }
     if (!standing) {
       allDown();
       if ((st.downT -= dt) <= 0) end();

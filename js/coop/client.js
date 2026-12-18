@@ -314,7 +314,10 @@
     // (its roar and rumble are the host's, heard here through fxsync.js: not given twice)
     const hwRise = (b) => { const S = G.sfx, m = S.monster, r = S.rumble; S.monster = S.rumble = () => {}; try { G.Hunt.rise(b); } finally { S.monster = m; S.rumble = r; } };
     // (a guardian of the hunt held still on the host: its bar shows it here for as long)
-    K.handlers.hh = function (m) { const b = BS.at(m.bi), p = b && !b.dead && b.hu && (b.main || b.parts[0]); if (p && p.st) p.st[m.ice ? 'frozen' : 'stun'] = Math.max(p.st[m.ice ? 'frozen' : 'stun'] || 0, +m.s || 0); };
+    K.handlers.hh = function (m) {
+      const b = BS.at(m.bi), p = b && !b.dead && b.hu && (b.main || b.parts[0]); if (p && p.st) p.st[m.ice ? 'frozen' : 'stun'] = Math.max(p.st[m.ice ? 'frozen' : 'stun'] || 0, +m.s || 0);
+      for (const [x, z] of m.g || []) for (const o of FX.teleAll()) if (o.active && Math.hypot(o.m.position.x - x, o.m.position.z - z) < 0.3) FX.endTelegraph(o);
+    };
     K.handlers.hw = function (m) { const b = BS.at(m.bi); if (b && !b.dead && b.hu && G.Hunt) { b.hu.awake = true; hwRise(b); } };
     K.handlers.s = function (m) {
       const now = performance.now();

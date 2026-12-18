@@ -6,9 +6,11 @@
 //    earlier hunt of the run nor one drawn for a hall of the run, while there are others.
 //  - Size: a big body at half its size (H.SIZE), a small one as it is; its reach, its warnings and its steps with it (H.shape).
 //  - No duel, no ward to break first (its crystals, its lanterns): it is hurt from the first shot to the last. Its summons stay.
-//  - Where it fights: it waits on its own ground (H.spots: the floor at the ground's height round its middle, to H.R_CAP) until someone
-//    comes onto it or shoots it, then roars and fights, going wherever that floor goes (never up or down off it, never off the field);
-//    when no one is near it any more it walks back to the middle of its ground.
+//  - Where it fights: it stands up on its own ground (H.spots: the floor at the ground's height round its middle, to H.R_CAP) as the area
+//    begins, roars with the bell after the area's banner, and comes for you at once, going wherever that floor goes (never up or down
+//    off it, never off the field).
+//  - Whom it goes for: as any foe (enemies.js target, H.aim): a decoy, the mercenary, an ally that draws foes, one unseen it loses and
+//    looks for where it saw them last. A hall's guardian goes on as it always has.
 //  - Health: together H.SHARE of all an ordinary fight of the same area would bring (game.js GM.foeBudget), shared out evenly. Blows:
 //    the guardian's own, by H.DMG for the segment's tier.
 //  - The last one to fall leaves a chest of the third tier where it fell.
@@ -173,7 +175,7 @@
     { const B = GM.foeBudget(n); O.foes = Math.max(plan.list.length, Math.min(GM.FOE_MAX, Math.round(B.budget / B.avgW))); }
     const live = () => plan.list.filter((e) => !e.down);
     O.text = () => `守護者を倒せ <b>${O.down}/${O.targets}</b>`;
-    O.sub = () => { const a = live().filter((e) => e.b ? e.b.hu && e.b.hu.awake && !e.b.dead : e.awake).length; return a ? `目覚めた守護者 <b>${a}</b>体` : '眠っている'; };
+    O.sub = () => '';
     O.segs = () => plan.list.map((e) => (e.down ? { w: 1, k: 1 } : { w: 1, k: e.b ? U.clamp(1 - e.b.hp / Math.max(1, e.b.maxHp), 0, 0.99) : 1 - e.frac, cur: !!(e.b && e.b.hu && e.b.hu.awake) }));
     O.progress = () => O.down / Math.max(1, O.targets);
     // (a mid-area save, midsave.js: each one's health and whether it is up)
@@ -206,6 +208,8 @@
         b.mbI = e.i; BS.list[e.i] = b; e.b = b;
       }
     } finally { BS._mbIdx = 0; BS._mbN = 0; H.mk = null; w.arenaCenter = ac; }
+    // (all up at once, coming for you: their roar now, the bell after the area's banner - cueTick)
+    for (const b of BS.list) if (b && b.hu) { H.wake(b); b.hu.seen = V(G.player.pos.x, 0, G.player.pos.z); }
     if (BS.list.length === 1) BS.list = [];
     { const O = GM.objective; if (O && O.kind === 'elite') { O.placed = O.targets = O.total = nb; O.down = q.list.filter((e) => e.down).length; } }
     BS.active = BS.list.find((b) => b && !b._gone) || BS.active || null;
@@ -303,35 +307,82 @@
   const BV = new THREE.Vector3();
   const topOf = (b) => ((b.J && b.J.height) || 3) + (b.hYbase || 0) + (b.y || 0) + (b.hY || 0) + 0.45;
 
-  // ---------------- asleep, waking, its ground ----------------
+  // ---------------- waking, whom it goes for, its ground ----------------
   const auth = () => !G.Duel || G.Duel.authority;
   const players = () => (G.Duel && G.Duel.players ? G.Duel.players() : [{ pos: G.player.pos, alive: !G.player.dead }]);
-  // someone on its ground or a few metres from it (not far over or under it); or, far: within d of its middle
-  const onIt = (b) => { const m = b.hu.m, w = G.world; return players().some((p) => { if (!p.alive || !p.pos || Math.abs(p.pos.y) > 7) return false; const c = cellOf(w, p.pos.x, p.pos.z); return c >= 0 && m[c] > 0; }); };
-  const near = (b, d) => players().some((p) => p.alive && p.pos && Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z) < d);
+  // an elite hunt's guardian: a foe like any other for whom it goes for and what holds it (C.ccBoss)
+  H.plain = (e) => !!(e && (e.hu || (e.huCC && e.boss)));
+  H.swapT = null;
+  // whom b goes for this frame, by a foe's own rule (enemies.js Enemy.target: the arrival room, shots that give you away, a decoy within
+  // 40 m, 不屈の城塞, an ally that draws foes, the mercenary when nearer or you unseen). Returns { pos, swap (not you), lost (unseen) }
+  H.aim = function (b, dt) {
+    const hu = b.hu, E = G.enemies, P = G.player;
+    const ai = hu.ai || (hu.ai = { pos: b.pos, spotT: 0, aggroM: false, attackState: null, tele: null, atk: 0, wind: 0, huB: b });
+    ai.pos = b.pos;
+    let sp = 0; for (const p of b.parts) if (p.spotT > 0) { p.spotT -= dt; sp = Math.max(sp, p.spotT); }
+    ai.spotT = sp;
+    const t = E.Enemy.prototype.target.call(ai);
+    hu.aim = t.decoy ? 'decoy' : t.ally ? 'ally' : t.isPlayer ? (t.invisible ? 'lost' : 'player') : 'other';
+    if (t.isPlayer && !t.invisible) { (hu.seen || (hu.seen = V())).set(P.pos.x, 0, P.pos.z); hu.hp0 = b.hp; hu.shot = E.lastShot ? E.lastShot.t : -1; return { pos: P.pos, swap: false, lost: false }; }
+    if (t.isPlayer) {
+      // (lost: hurt, or a shot heard within reach - it goes to look where the shot came from, enemies.js E.onDamaged / E.heardShot)
+      const ls = E.lastShot, now = G.game.time, hurt = hu.hp0 != null && b.hp < hu.hp0 - 0.5;
+      const heard = ls && ls.t !== hu.shot && now - ls.t < 0.5 && now >= ls.t && Math.hypot(ls.p.x - b.pos.x, ls.p.z - b.pos.z) < 40;
+      if (hurt || heard) { (hu.seen || (hu.seen = V())).set(ls && now - ls.t < 3 && now >= ls.t ? ls.p.x : P.pos.x, 0, ls && now - ls.t < 3 && now >= ls.t ? ls.p.z : P.pos.z); hu.look = 0; }
+      hu.hp0 = b.hp; if (ls) hu.shot = ls.t;
+      if (b.act) H.stop(b, 0.6);
+      return { pos: null, swap: false, lost: true };
+    }
+    hu.hp0 = b.hp;
+    return { pos: t.pos, swap: true, lost: false, decoy: t.decoy || null, ally: t.ally || null };
+  };
+  // looking for one it lost: to where it saw them last, then round about there (as a foe that cannot see you wanders, enemies.js)
+  function seek(b, dt) {
+    const hu = b.hu, s = hu.seen;
+    if (!s) { idle(b, dt, null); return; }
+    hu.look = (hu.look || 0) - dt;
+    const far = Math.hypot(s.x - b.pos.x, s.z - b.pos.z) > 2;
+    if (!far && hu.look <= 0) { hu.look = 2 + Math.random() * 1.6; const a = Math.random() * 6.28; hu.lookTo = V(s.x + Math.cos(a) * 5, 0, s.z + Math.sin(a) * 5); }
+    idle(b, dt, far || !hu.lookTo ? s : hu.lookTo);
+  }
+  // a blow on "the player" while it goes for a decoy or an ally lands on that (as a foe's, enemies.js hitPlayer)
+  const hp0 = BS.Boss.prototype.hurtPlayer;
+  BS.Boss.prototype.hurtPlayer = function (dmg, src, pos, elem) {
+    const t = H.swapT;
+    if (!t || !this.hu || this.dead) return hp0.apply(this, arguments);
+    if (t.decoy) { t.decoy.t -= 1; return; }
+    if (t.ally) { const mc = BS.mercOf(); if (t.ally === mc) BS.hurtMerc(mc, dmg * this.dmgScale); else if (t.ally.hurt) t.ally.hurt(dmg * this.dmgScale); return; }
+    return hp0.apply(this, arguments);
+  };
   const up0 = BS.update;
   BS.update = function () {
     const b = BS.active;
     if (!b || !b.hu || !b.hu.c || b.dead || !auth()) return up0.apply(this, arguments);
     const hu = b.hu, dt = arguments[0], cc = ccOf(b);
-    if (!hu.awake) {
-      if (b.hp < b.maxHp - 0.5 || onIt(b) || cc.t > 0) H.wake(b);
-      else { b.t = (b.t || 0) + dt; idle(b, dt, null); return; }
-    }
+    if (!hu.awake) H.wake(b);
     // knocked: slid along its floor for a moment (as a wall stops it, its floor's edge stops it)
     if (hu.kb && hu.kb.t > 0) { const kb = hu.kb, l = Math.hypot(kb.x, kb.z); kb.t -= dt; if (l > 0.01) b.groundMove(kb.x / l, kb.z / l, l / 0.3, dt, BS.radiusOf(b)); if (kb.t <= 0) hu.kb = null; }
     // held (stunned, frozen, afraid): what it was doing is put away (its warnings fade, nothing of it lands), it stands dazed until it
     // is free, then goes on with its next move. Not while it is hidden or cannot be hurt (sunk into its shadow, a form's change)
     if (cc.t > 0 && !hidden(b)) {
-      if (!hu.cc) { hu.cc = 1; fold(b); H.held(b, cc.t, cc.ice); }
+      if (!hu.cc) { hu.cc = 1; H.held(b, cc.t, cc.ice, fold(b)); }
       b.t = (b.t || 0) + dt; daze(b, dt, cc.ice); return;
     }
     if (hu.cc) { hu.cc = 0; b.cd = Math.max(b.cd || 0, 0.5); }
-    if (!b.act && !onIt(b) && !near(b, H.LEAVE)) { b.t = (b.t || 0) + dt; idle(b, dt, hu.c); return; }
+    // whom it goes for: one it cannot see is looked for where it was seen last (or where a shot came from); a decoy or an ally it goes for
+    // stands where "the player" is for this frame, and its blows land on that (BS.Boss hurtPlayer below)
+    const t = H.aim(b, dt);
+    if (t.lost) { b.t = (b.t || 0) + dt; seek(b, dt); return; }
+    const Pl = G.player, p0 = t.swap ? Pl.pos.clone() : null, v0 = t.swap ? Pl.vel.clone() : null;
+    if (t.swap) { Pl.pos.copy(t.pos); Pl.vel.set(0, 0, 0); H.swapT = t; }
+    // (never the mercenary by the hall's own one-in-ten draw, bosses.js BS.update: whom it goes for is chosen above)
+    b.onMerc = false; b._hadAct = true;
     // slowed: its time runs slower
-    const r = cc.slow > 0 ? up0.apply(this, [dt * (1 - cc.slow)].concat([].slice.call(arguments, 1))) : up0.apply(this, arguments);
+    let r;
+    try { r = cc.slow > 0 ? up0.apply(this, [dt * (1 - cc.slow)].concat([].slice.call(arguments, 1))) : up0.apply(this, arguments); }
+    finally { if (t.swap) { H.swapT = null; Pl.pos.copy(p0); Pl.vel.copy(v0); } }
     if (!b.dead) rim(b, true);
-    if (b.act && b.act.t > H.ACT_MAX) { b.act = null; b.cd = Math.max(b.cd || 0, 0.8); }
+    if (b.act && b.act.t > H.ACT_MAX) H.stop(b, 0.8);
     return r;
   };
   // kept on its floor: what took it off (a leap, a blink) leaves it at the floor's edge on the way back to its middle; a step off it is
@@ -371,18 +422,29 @@
     }
     return { t, ice, slow };
   }
-  // (held: a guest is told, coop/host.js, and shows it on its own copy's bar)
+  // a move ended from outside: its own end where it has one, and seen again if it was hidden (a blink, a sink into its shadow: a
+  // guardian of the halls ends those itself, bosses4.js blink)
+  H.stop = function (b, cd) {
+    if (typeof b.end === 'function') b.end(cd); else b.act = null;
+    b.act = null; b.cd = Math.max(b.cd || 0, cd);
+    if (b.root) b.root.visible = true;
+    if (b.main && !(b.totems && b.totems.length)) b.main.invuln = false;
+    if (b.shade) b.shade.visible = false;
+  };
+  // (held: a guest is told, coop/host.js, and shows it on its own copy's bar; the warnings put away go out there too, by where they lay)
   H.held = function () {};
   const hidden = (b) => (b.root && !b.root.visible) || !!(b.main && b.main.invuln);
   // what it was doing put away: its own end of a move where it has one (back on its feet, back to its height)
   function fold(b) {
-    if (typeof b.end === 'function') b.end(0.5); else { b.act = null; b.cd = Math.max(b.cd || 0, 0.5); }
-    b.act = null; b.hY = 0; b.hYbase = 0; b.charging = false; b.mv = 0;
+    H.stop(b, 0.5);
+    b.hY = 0; b.hYbase = 0; b.charging = false; b.mv = 0;
     // (its warnings on the floor go out with it: each is marked with whose it is, multiboss.js)
-    for (const o of G.fx.teleAll()) if (o.active && o.mbOwner === b) G.fx.endTelegraph(o);
+    const gone = [];
+    for (const o of G.fx.teleAll()) if (o.active && o.mbOwner === b) { gone.push([+o.m.position.x.toFixed(2), +o.m.position.z.toFixed(2)]); G.fx.endTelegraph(o); }
     if (b.state === 'stunned') b.state = 'fight';
     if (!(b.S && b.S.fly)) b.y = 0;
     if (b.pos) b.pos.y = 0;
+    return gone;
   }
   // dazed: stars over its head (ice: frost), its fight pose let go
   function daze(b, dt, ice) {
@@ -394,12 +456,21 @@
     else if (b.root) { b.root.position.copy(b.pos); b.root.rotation.y = b.yaw; }
     b.updateHits();
   }
-  // standing (or walking to its ground's middle) with no attack: as a group's guardians wait outside a duel (multiboss.js)
+  // standing (or walking somewhere: where it saw you last) with no attack: as a group's guardians wait outside a duel (multiboss.js)
   function idle(b, dt, to) {
     b.mv = 0;
     if (to) {
       const dx = to.x - b.pos.x, dz = to.z - b.pos.z, l = Math.hypot(dx, dz);
-      if (l > 1.2) { b.groundMove(dx / l, dz / l, ((b.S && b.S.speed) || 4) * 0.6, dt, BS.radiusOf(b)); b.mv = 1; b.walk = (b.walk || 0) + dt * ((b.S && b.S.stride) || 5) * 0.6; b.face(to, dt, 3); }
+      if (l > 1.2) {
+        // (caught on a corner on its way: it goes aside for a moment, one way and then the other, and turns back to its way)
+        const s = b.hu.way || (b.hu.way = { t: 0, x: b.pos.x, z: b.pos.z, side: 0, sT: 0, n: 0 });
+        let ux = dx / l, uz = dz / l;
+        if (s.sT > 0) { s.sT -= dt; const a = s.side * 1.25, c = Math.cos(a), sn = Math.sin(a); const rx = ux * c - uz * sn, rz = ux * sn + uz * c; ux = rx; uz = rz; }
+        b.groundMove(ux, uz, ((b.S && b.S.speed) || 4) * 0.6, dt, BS.radiusOf(b)); b.mv = 1; b.walk = (b.walk || 0) + dt * ((b.S && b.S.stride) || 5) * 0.6;
+        BV.set(b.pos.x + ux * 5, 0, b.pos.z + uz * 5); b.face(BV, dt, 3);
+        s.t += dt;
+        if (s.t > 1.2) { if (Math.hypot(b.pos.x - s.x, b.pos.z - s.z) < 0.5) { s.n++; s.side = s.n % 2 ? 1 : -1; s.sT = 1 + (s.n % 3) * 0.6; } else if (s.sT <= 0) s.n = 0; s.t = 0; s.x = b.pos.x; s.z = b.pos.z; }
+      } else if (b.hu.way) b.hu.way = null;
     }
     if (b.S && b.S.build) { b.pose = b.mv ? (b.S.runPose || 'idle') : 'idle'; b.root.position.set(b.pos.x, (b.y || 0) + (b.J.dy || 0), b.pos.z); b.root.rotation.y = b.yaw; b.S.anim(b, dt); }
     else if (b.J && b.J.anim) { b.pose = { n: null, k: 0 }; b.hYbase = 0; b.root.position.set(b.pos.x, 0, b.pos.z); b.root.rotation.y = b.yaw; b.J.anim(b, dt); }
@@ -434,7 +505,7 @@
     const UI = G.ui, bn = UI.el && UI.el.banner;
     if (bn && bn.classList.contains('show') && performance.now() < (UI.bannerUntil || 0)) return;
     cueP = null;
-    UI.feed('👑 精鋭狩り', 'big'); UI.banner('精鋭狩り', '— 守護者が目覚めた —'); G.sfx.bell();
+    UI.feed('👑 精鋭狩り', 'big'); UI.banner('精鋭狩り', '— 守護者が来る —'); G.sfx.bell();
   }
 
   // ---------------- the bars: over each, none across the top ----------------

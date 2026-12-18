@@ -182,6 +182,12 @@
     BS.update = function (dt) {
       const b = BS.active;
       if (!K.live || !b || b.dead) return bu.call(BS, dt);
+      // (an elite hunt's guardian goes for whom a foe would: pick above, then the foe's own rule on that one, hunt.js H.aim)
+      if (b.hu) {
+        const ai = b.hu.ai || (b.hu.ai = { pos: b.pos }); ai.pos = b.pos;
+        const rp = pick(ai);
+        return rp && !rp.dead ? withTarget(rp, () => bu.call(BS, dt)) : bu.call(BS, dt);
+      }
       const has = !!b.act;
       if (has && !b._cpHad) {
         const all = alivePlayers().map((p) => p.id); if (!P.dead) all.push(0);
@@ -292,7 +298,7 @@
     GM.partyHp = () => (K.live ? 1 + Math.max(0, K.foeExtra()) : 1);
     // (a guardian of the elite hunt that wakes rises on every screen: client.js hw)
     if (G.Hunt) { const hw0 = G.Hunt.wake; G.Hunt.wake = function (b) { const was = !!(b.hu && b.hu.awake), r = hw0.apply(this, arguments); if (K.live && !was) K.send({ t: 'hw', bi: b.mbI | 0 }); return r; };
-      G.Hunt.held = function (b, t, ice) { if (K.live) K.send({ t: 'hh', bi: b.mbI | 0, s: Math.round(t * 10) / 10, ice: ice ? 1 : 0 }); }; }
+      G.Hunt.held = function (b, t, ice, gone) { if (K.live) K.send({ t: 'hh', bi: b.mbI | 0, s: Math.round(t * 10) / 10, ice: ice ? 1 : 0, g: gone || [] }); }; }
     function scaleFoes() {
       const O = GM.objective, x = K.foeExtra();
       K._lootK = { a: GM.area, k: 1 / (1 + Math.max(0, x)) };

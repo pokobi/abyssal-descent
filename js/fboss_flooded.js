@@ -1460,7 +1460,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       };
     }
     // ---- the entry, its depth and its element
-    const def = { id: ID, name: '貯水槽の大蛸', title: 'CISTERN DEVILFISH', icon: '🌊', field: true,
+    const def = { id: ID, name: '水葬の大蛸', title: 'THE DROWNER', icon: '🌊', field: true,
       desc: '水没回廊の底の貯水槽に棲む大蛸。沈んだ兵の兜と剣を体に残し、十本の腕で水辺の獲物を掴んで沈める。',
       mech: ['眼が弱点', '腕を3本落とすと頭が下がる', '掴まれたら腕を撃て', '薙ぎ払いは跳ぶ・しゃがむで避ける', 'HP30%で井戸からも腕が出る'] };
     if (!G.BOSS_BY_ID[ID]) G.BOSSES.push(def);

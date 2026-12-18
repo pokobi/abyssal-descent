@@ -915,7 +915,8 @@
     }
     if (!rum) return;
     rum.k = U.damp(rum.k, on ? 1 : 0, on ? 9 : 10, dt);
-    const S = G.game.search, prog = S ? Math.min(1, S.t / Math.max(0.01, S.dur)) : 1;
+    // (no search under way while the hands are out: a beacon being mended, at a steady pace)
+    const S = G.game.search, prog = S ? Math.min(1, S.t / Math.max(0.01, S.dur)) : on ? 0.35 : 1;
     rum.t += dt * (7 + prog * 5);
     const t = rum.t, sink = (1 - rum.k) * 0.42;
     const pose = (H, side, ph) => {
@@ -1042,10 +1043,13 @@
   IA.update = function (dt) {
     const holding = G.GrenHold && G.GrenHold.active();
     const searching = !!(G.game && G.game.search) && !cur;
+    // (mending a beacon of the defence, arena2.js: the hands of a search for now, a motion of its own to come)
+    const mending = !cur && !!(G.Arena2 && G.Arena2.mending && G.Arena2.mending());
     const casting = !!(G.CastAnim && G.CastAnim.lowerWant);   // (a skill's motion that needs the weapon out of the way: castanim.js)
     const low = !!(G.player && G.player.handsLow) || !!IA.tend; // (both hands at something: the weapon let down)
-    IA.lower = U.damp(IA.lower, cur || holding || searching || casting || low ? 1 : 0, cur || holding || searching || casting || low ? 14 : 8, dt);
-    rummage(dt, searching);
+    const down = cur || holding || searching || mending || casting || low;
+    IA.lower = U.damp(IA.lower, down ? 1 : 0, down ? 14 : 8, dt);
+    rummage(dt, searching || mending);
     tending(dt);
     if (!cur) return;
     const c = cur;

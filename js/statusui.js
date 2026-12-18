@@ -117,6 +117,9 @@
     try { pl.stats = stats; pl.buffs = new Map(); pl.temps = new Map(); pl._skm = null; return skillCard(G.abilities.makeSlot(id), ''); }
     finally { pl.stats = keep[0]; pl.buffs = keep[1]; pl.temps = keep[2]; pl._skm = null; }
   };
+  // a skill as it is before anything of yours (level 0, the bare stats): its real cooldown, its rows (damage, reach, time, charges, what
+  // else it does) and its description with the real numbers in it - the numbers the fight uses, not the table's (the codex)
+  SU.skillParts = function (id) { SU._parts = null; SU.previewSkill(id, Object.assign({}, G.PLAYER_BASE)); return SU._parts; };
   function skillCard(sk, key) {
     const A = G.abilities, st = P.stats, d = sk.def, ult = !!d.ult;
     const p0 = d.p, p = A.scaleP(sk), pMid = A.scaleP(sk, true);
@@ -149,6 +152,8 @@
       return dv(cur, (k === 'heal' || k === 'hps') ? v : POW_K.includes(k) ? v * powBase : v, { mid, unit: u || '', dec: Number.isInteger(v) && Math.abs(cur - Math.round(cur)) < 0.05 ? 0 : 1 });
     });
     const augs = [...P.buffs].filter(([id]) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].skill === sk.id);
+    // (the card's own parts, for a page that lays them out itself: the codex, SU.skillParts)
+    SU._parts = { cd: baseCd, rows: line.slice(1).concat(eff.filter((z) => !z.used).map((z) => `<span><label>${z.e[0]}</label>${effDv(z)}</span>`)).join(''), desc };
     const ready = A.ready(sk), left = sk.maxCharges ? `${sk.charges}/${sk.maxCharges}` : ready ? 'READY' : `${Math.ceil(sk.cd)}秒`;
     return `<div class="sc ${ult ? 'ult' : ''}" style="--rc:${R(d.rarity)}">
       <div class="sc-h"><span class="key">${key}</span><span class="ic">${d.icon}${G.Elem.badge(d)}</span><span class="nm">${esc(d.name)}${A.lvHTML(sk) ? `<b class="lv">${A.lvHTML(sk)}</b>` : ''}${ult ? '<em class="tag">ULT</em>' : ''}</span><span class="st ${ready ? 'ok' : ''}">${left}</span></div>

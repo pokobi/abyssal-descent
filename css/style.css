@@ -2196,6 +2196,11 @@ html.m .pb-parts { gap: 4px; } html.m .pb-mh { display: none; } html.m .pb-p { m
 .cls-skill .sc-d { margin-top: 4px; font-size: 12px; line-height: 1.55; color: #c8bca4; }
 .cls-skill .sv { color: #f0dcae; }
 .cls-skill .sd, .cls-skill .wc-legend, .cls-skill .sc-a, .cls-skill .sc-x, .cls-skill .sc-h .lv { display: none; }
+/* the codex's page of a skill: the same rows under its description, the numbers in the text marked as there */
+.cx-detail .cx-sk { margin-top: 10px; }
+.cx-detail .cx-sk .sc-l { font-size: 13px; gap: 0.3em 1.2em; }
+.cx-detail .cd-desc .sv { color: #f0dcae; }
+.cx-detail .cd-desc .sd { display: none; }
 
 /* the element mark: a small ring in the colour of the element, in the lower-left corner of an icon (element.js EL.badge) */
 .elb { position: absolute; left: 2px; bottom: 2px; z-index: 4; width: 1.3em; height: 1.3em; font-size: 13px; font-style: normal; line-height: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--ec) 35%, #0a0806) 0%, #0a0806 100%); box-shadow: 0 0 0 1.5px var(--ec), 0 0 0 3px rgba(0,0,0,0.9), 0 0 7px color-mix(in srgb, var(--ec) 80%, transparent); pointer-events: none; }

@@ -86,8 +86,10 @@
   C.randomEnemy = function (r) { const a = G.enemies.inRadius(P.pos, r); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
   C.statusCount = function (e) { const s = e.st; if (!s) return 0; let n = 0; for (const k of ['burn', 'frost', 'poison', 'shock']) if (s[k] > 0) n++; return n; };
   // stun with diminishing returns: repeated stuns get shorter, then the foe shrugs them off for a few seconds.
-  // Bosses are immune outright.
-  C.stunImmune = (e) => e.boss || (e.mut && e.mut.nullify) || G.game.time < (e.stunImmuneUntil || 0);
+  // Bosses are immune outright, but for the elite hunt's guardians (hunt.js): what holds a foe still holds them as it holds a foe.
+  // C.ccBoss: a body out of reach of stun, freezing, fear, knockback and slows (every place that asks goes through it)
+  C.ccBoss = (e) => !!(e && e.boss && !e.huCC);
+  C.stunImmune = (e) => C.ccBoss(e) || (e.mut && e.mut.nullify) || G.game.time < (e.stunImmuneUntil || 0);
   C.stun = function (e, d) {
     if (!e.alive || C.stunImmune(e)) return;
     if (e.ordeal && G.Shrine && G.Shrine.blockStatus(e, 'stun')) return; // (the shrine's veil between you: shrine.js)
@@ -102,11 +104,11 @@
   // a foe slowed by k (0.4 = -40%) for t s, shown as a shell's slow is (🐌); a guardian is not slowed. While a slow is on it, the
   // strongest of them holds
   C.slowFor = function (e, t, k) {
-    if (!e || !e.alive || e.boss) return;
+    if (!e || !e.alive || C.ccBoss(e)) return;
     C.status(e, 'shellSlow', t);
     if (e.st.shellSlow > 0) e.st.shellSlowK = Math.max(e.st.shellSlowK || 0.4, k);
   };
-  C.fear = function (e, d) { if (!e.alive || e.boss) return; e.st.fear = Math.max(e.st.fear || 0, d); };
+  C.fear = function (e, d) { if (!e.alive || C.ccBoss(e)) return; e.st.fear = Math.max(e.st.fear || 0, d); };
   // you in the blast of a shell of 支援砲撃 (yours, or a friend's in co-op: coop/fxsync.js): -40% to your speed for t s (player.js),
   // the screen dusted brown while it lasts (pstatus.js 足止め)
   C.selfSlow = function (t) { const P = G.player; if (!P || P.dead || !(t > 0)) return; P.st.shellSlow = Math.max(P.st.shellSlow || 0, t); };
@@ -118,7 +120,7 @@
     if (st.techBurn && Math.random() < 0.35 * st.techBurn) C.status(e, 'burn', 2);
     if (st.techFrost && Math.random() < 0.35 * st.techFrost) C.status(e, 'frost', 2);
     if (st.techShock && Math.random() < 0.25 * st.techShock && e.alive) C.chain(e, 2, dealt * 0.3, 8, { src: 'skill', proc: true, noTech: true });
-    if (st.techStun && e.alive && !e.boss && Math.random() < 0.15) C.stun(e, 0.6);
+    if (st.techStun && e.alive && !C.ccBoss(e) && Math.random() < 0.15) C.stun(e, 0.6);
   };
   C.coins = function (amount, pos, reason, isBonus) {
     if (!G.game.run || C._noCoins) return;
@@ -431,7 +433,7 @@
         G.sfx.shieldBreak(e.pos);
         G.fx.dmgNum(pos, 'BREAK', 'shield');
         G.buffs.emit('onShieldBreak', { e });
-        if (info.emp && !e.boss) C.stun(e, 2.5);
+        if (info.emp && !C.ccBoss(e)) C.stun(e, 2.5);
         if (e.onShieldBreak) e.onShieldBreak();
       } else {
         e.shield -= sd; shieldDealt = sd;
@@ -451,7 +453,7 @@
       e.hp -= dmg;
       e.lastHitT = G.game.time;
       if (src !== 'dot') e.hitByT = G.game.time; // (struck or shot, not a burn's tick: arena2.js, a foe of a defense turns on whoever did it)
-      e.flinch = Math.min(1, e.flinch + (src === 'dot' ? 0.05 : e.hunt && !crit && src !== 'explosion' ? 0 : 0.35)); // (the elite hunt's great foes: only a crit or a blast, hunt.js)
+      e.flinch = Math.min(1, e.flinch + (src === 'dot' ? 0.05 : 0.35));
       if (!info.silent) {
         // colour = the element of the hit (white: none), a gold glow, bigger and leaning = a headshot, '!!' after the number = a crit, a reaction's damage in its own colour
         const ncls = src === 'dot' ? (info.elem === 'poison' ? 'poison' : info.elem === 'shock' ? 'dot dshock' : 'dot') : src === 'react' ? 'rxn rx-' + (info.rx || 'blast') : (info.head ? 'head ' : '') + (er && er.el ? 'el-' + er.el : '') + (er && er.rx ? ' rxn' : '');
@@ -483,7 +485,7 @@
         if (st.elemChance > 0 && !info.proc && Math.random() < st.elemChance) { const k = info.elem || U.pick(['burn', 'frost', 'poison', 'shock']); if (!(er && er.rx && er.el && G.Elem.STATUS_EL[k] === er.el)) C.status(e, k, 1); }
       } finally { C._hit = hit0; C._hitLog = fl0; }
       { const wd = info.weapon && info.weapon.def; if (wd && wd.trait === 'wildfire' && e.st.burn > 0) { e.st.burnWR = Math.max(e.st.burnWR || 0, wd.tp.r); e.st.burnWN = Math.max(e.st.burnWN || 0, wd.tp.n); } } // 野火: a fire this gun lit spreads further
-      if (info.knock && !e.boss) e.knockback(info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(), info.knock);
+      if (info.knock && !C.ccBoss(e)) e.knockback(info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(), info.knock);
       if (info.slam && !e.boss && e.hp > 0) C.slamWatch(e, info.slam, info);
     }
     ctx.dmg = dealt + shieldDealt; ctx.pos = pos;
@@ -626,7 +628,7 @@
         if (s.frozen > 0) break;
         s.frostStacks = (s.frostStacks || 0) + stacks; s.frost = 4;
         // freezing follows the same rule: bosses only get slowed, and a thawed foe can't be refrozen right away
-        if (s.frostStacks >= 5 && (e.boss || G.game.time < (e.freezeImmuneUntil || 0))) { s.frostStacks = 4; break; }
+        if (s.frostStacks >= 5 && (C.ccBoss(e) || G.game.time < (e.freezeImmuneUntil || 0))) { s.frostStacks = 4; break; }
         if (s.frostStacks >= 5) { s.frozen = 2.0; e.freezeImmuneUntil = G.game.time + 2.0 + 4; s.frostStacks = 0; G.sfx.ice(e.pos); G.fx.iceBurst(e.centerPos(), 12, 3.5); }
         if (G.Elem) G.Elem.fromStatus(e, 'ice'); // (chilling leaves ice on the foe)
         break;

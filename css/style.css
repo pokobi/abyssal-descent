@@ -131,9 +131,8 @@ button { font-family: inherit; }
 #compass-strip span.mark { top: 6px; font-size: 14px; }
 #compass-strip span.enemy { top: 18px; width: 6px; height: 6px; border-radius: 50%; background: #e04a3a; }
 #compass-strip span.enemy.elite { background: #ffcc33; }
-/* the elite hunt's 覇種 / 覇者 (hunt.js): a gold crown in a dark edge (the area tag's crown, ui.js AR_CROWN), the 覇者's bigger */
+/* the elite hunt's guardians (hunt.js): a gold crown in a dark edge (the area tag's crown, ui.js AR_CROWN) */
 #compass-strip span.enemy.crown { top: 15px; width: 15px; height: 11px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 30 22'%3E%3Cg fill='%23f4cf6a' stroke='%231a1007' stroke-width='1.7' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M3.6 15.4 2 5.2l6.4 4.6L13 2.4l4.6 7.4L24 5.2l-1.6 10.2z'/%3E%3Ccircle cx='2' cy='4.6' r='1.5'/%3E%3Ccircle cx='13' cy='2.2' r='1.6'/%3E%3Ccircle cx='24' cy='4.6' r='1.5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 2px rgba(0,0,0,0.8)); }
-#compass-strip span.enemy.crown.king { top: 12px; width: 21px; height: 15px; filter: drop-shadow(0 0 3px rgba(255,190,60,0.75)); }
 #compass-center { position: absolute; left: 50%; top: 0; width: 2px; height: 10px; background: var(--gold); transform: translateX(-1px); }
 
 #hud-buffs { position: absolute; left: 22px; top: 170px; display: grid; grid-template-columns: repeat(4, 34px); gap: 4px; max-height: 50vh; overflow: hidden; }
@@ -290,14 +289,27 @@ button { font-family: inherit; }
 .ebar .en .rk { display: none; font-size: 9px; line-height: 12px; padding: 0 4px; margin-right: 4px; border-radius: 2px; background: #ffd34a; color: #2a1a00; text-shadow: none; vertical-align: 1px; }
 .ebar.elite .en .rk { display: inline-block; }
 .ebar.cursed .en { color: #d8a8ff; }
-/* the elite hunt's 覇種 / 覇者 (hunt.js): the name in gold, the bar framed in gold (the 覇者's wider), no 精鋭 tag */
-.ebar.hunt .en { font-size: 13px; color: #ffd870; letter-spacing: 0.04em; text-shadow: 0 0 3px #000, 0 0 6px rgba(255,170,40,0.45); }
+/* the elite hunt's guardians (hunt.js): the name in gold, the bar framed in gold, no 精鋭 tag */
+.ebar.hunt .en { font-size: 14px; color: #ffd870; letter-spacing: 0.06em; text-shadow: 0 0 3px #000, 0 0 2px #000, 0 0 8px rgba(255,170,40,0.5); margin-bottom: 3px; }
 .ebar.hunt .en .rk { display: none; }
-.ebar.hunt .hb { width: 112px; height: 8px; border: 1px solid #d8a640; box-shadow: 0 0 0 1px #000, 0 0 7px rgba(230,170,50,0.6); }
+/* (a crown over the name, the compass's crown) */
+.ebar.hunt .en::before { content: ""; display: block; width: 20px; height: 14px; margin: 0 auto 1px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 30 22'%3E%3Cg fill='%23f4cf6a' stroke='%231a1007' stroke-width='1.7' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M3.6 15.4 2 5.2l6.4 4.6L13 2.4l4.6 7.4L24 5.2l-1.6 10.2z'/%3E%3Ccircle cx='2' cy='4.6' r='1.5'/%3E%3Ccircle cx='13' cy='2.2' r='1.6'/%3E%3Ccircle cx='24' cy='4.6' r='1.5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 2px rgba(0,0,0,0.9)) drop-shadow(0 0 4px rgba(255,190,60,0.5)); }
+.ebar.hunt .hb { width: 112px; height: 9px; border: 1px solid #e0b04a; box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(120,80,20,0.9), 0 0 9px rgba(230,170,50,0.65); background: linear-gradient(180deg, rgba(30,18,6,0.9), rgba(0,0,0,0.75)); }
+.ebar.hunt .hb .fl { background: linear-gradient(180deg, #ff6a48 0%, #c8301e 55%, #7c160e 100%); }
+.ebar.hunt .hb .tr { background: #ffe2a0; }
+/* (gold diamonds on both ends) */
+.ebar.hunt .hb::before, .ebar.hunt .hb::after { content: ""; position: absolute; top: 50%; width: 9px; height: 9px; background: linear-gradient(135deg, #fff0b8, #d8a640 55%, #7a5418); border: 1px solid #1a1007; transform: translateY(-50%) rotate(45deg); z-index: 1; }
+.ebar.hunt .hb::before { left: -8px; }
+.ebar.hunt .hb::after { right: -8px; }
 .ebar.hunt .sb { width: 112px; }
-.ebar.hunt.king .en { font-size: 15px; color: #ffe39a; }
-.ebar.hunt.king .hb { width: 140px; height: 10px; border-width: 2px; box-shadow: 0 0 0 1px #000, 0 0 11px rgba(255,190,60,0.8); }
-.ebar.hunt.king .sb { width: 140px; }
+.ebar .hn { display: none; }
+.ebar.hunt .hn { display: flex; justify-content: center; gap: 3px; min-height: 0; margin-bottom: 1px; }
+.ebar.hunt .hn .hc { font-style: normal; font-size: 11px; font-weight: 900; line-height: 14px; padding: 0 5px; border-radius: 2px; text-shadow: none; }
+.ebar.hunt .hn .hc.ph { color: #fff2d0; background: #a02418; box-shadow: 0 0 0 1px #000, 0 0 6px rgba(255,80,40,0.7); }
+.ebar.hunt .hn .hc.op { color: #2a1a00; background: #ffd34a; box-shadow: 0 0 0 1px #000, 0 0 8px rgba(255,210,80,0.9); animation: huOpen 0.45s ease-in-out infinite alternate; }
+.ebar.hunt.huflash .hb { animation: huFlash 0.25s steps(1) 6; }
+@keyframes huOpen { from { transform: scale(1); } to { transform: scale(1.15); } }
+@keyframes huFlash { 50% { box-shadow: 0 0 0 1px #000, 0 0 0 3px #ff5030, 0 0 14px rgba(255,80,40,0.95); } }
 .ebar .hrow { display: flex; align-items: center; justify-content: center; gap: 3px; }
 .ebar .hrow .hb { margin: 0; }
 .ebar .eb { width: 14px; height: 14px; flex: none; font-size: 8px; line-height: 14px; border-radius: 50%; visibility: hidden; text-shadow: none; }

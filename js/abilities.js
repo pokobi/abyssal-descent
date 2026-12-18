@@ -445,7 +445,7 @@
       case 'emp': {
         const o = P.chestPos(), dur = 0.3;
         G.vfx.nova(P.pos.clone(), p.r, dur, { style: 'emp' });
-        const n = A.radial(o, p.r, dur, (e) => { const had = e.shield > 0; C.damageEnemy(e, sc(p.dmg), { src: 'skill', shieldMul: p.shieldMul, emp: true }); if (had) C.stun(e, 3); else if (m.x_stunall && !e.boss) C.stun(e, 1.2); });
+        const n = A.radial(o, p.r, dur, (e) => { const had = e.shield > 0; C.damageEnemy(e, sc(p.dmg), { src: 'skill', shieldMul: p.shieldMul, emp: true }); if (had) C.stun(e, 3); else if (m.x_stunall && !C.ccBoss(e)) C.stun(e, 1.2); });
         if (m.x_absorb && n) C.timedShield(Math.min(60, 6 * n), 8, 150);
         for (const b of G.bosses.all()) if (b.emp) b.emp(o, p.r);
         G.fx.flash(o, 0xa8d0ff, 60, 0.2, 20);

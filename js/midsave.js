@@ -113,7 +113,7 @@
       id: e.def.id, lv: e.level, pos: vec(e.pos), yaw: r2(e.yaw), hp: e.hp, maxHp: e.maxHp, shield: e.shield, maxShield: e.maxShield, dmg: e.dmg, speed: e.speed,
       elite: !!e.elite, em: e.eliteMod && e.eliteMod.id, em2: e.eliteMod2 && e.eliteMod2.id, champ: !!e.champion, cursed: !!e.cursed, marked: !!e.marked,
       mut: e.mut ? Object.keys(e.mut) : null, mutRev: !!e.mutRevived, pileRes: e.pileRes || 0, wf: !!e.waveFoe, wn: e.waveNo || 0,
-      noReward: !!e.noReward, revived: !!e.revived, split: !!e.split, sc: G.enemies.sizeOf(e), mimic: e.def.id === 'mimic_gold', gs: !!e.graveSpawn, hunt: G.Hunt ? G.Hunt.save(e) : 0,
+      noReward: !!e.noReward, revived: !!e.revived, split: !!e.split, sc: G.enemies.sizeOf(e), mimic: e.def.id === 'mimic_gold', gs: !!e.graveSpawn,
     }));
     // world changes
     S.dest = w.destructibles.map((d) => (d.alive ? 1 : 0));
@@ -171,7 +171,8 @@
       // enemies
       for (const e of G.enemies.list.slice()) if (!e.custom && !e.ally && e.alive) { e.noReward = true; e.alive = false; e.remove && e.remove(); }
       G.enemies.list.splice(0, G.enemies.list.length, ...G.enemies.list.filter((e) => e.custom || e.ally));
-      for (const s of S.enemies || []) restoreEnemy(s);
+      // (a great foe of an elite hunt saved before its guardians came: they stand in its place, hunt.js)
+      for (const s of S.enemies || []) if (!s.hunt) restoreEnemy(s);
       // chests, destructibles, pickups
       restoreChests(S);
       (S.dest || []).forEach((alive, i) => { const d = w.destructibles[i]; if (d && !alive && d.alive) G.combat.removeDestructibleSilent(d); });
@@ -255,7 +256,6 @@
     if (muts.length) { e.mut = {}; for (const id of muts) e.mut[id] = true; e.mutT = U.rand(2, 5); e.mutIcons = muts.map((id) => G.Depth.MUT_BY_ID[id].icon).join(''); e.mutCol = G.Depth.MUT_BY_ID[muts[0]].col; }
     if (s.pileRes) e.pileRes = s.pileRes;
     if (s.gs) { e.graveSpawn = true; e.ignoreCount = true; } // raised by a grave: outside the cap, the waves and the target
-    if (s.hunt && G.Hunt) G.Hunt.restore(e, s.hunt); // (one of the elite hunt's great foes: hunt.js)
     if (s.mimic) { e.escapeT = 20; GM.mimic = e; }
     // skip the spawn rise and give the player a breath before they attack
     e.state = 'chase'; e.stateT = 0; if (e.model.inner) e.model.inner.position.y = 0; e.model.group.scale.setScalar(1);

@@ -1,0 +1,190 @@
+'use strict';
+// The elite hunt's guardians (js/hunt.js), solo:
+//  (a) an elite area holds two guardians (three from area 15 on), each a different one, the same for the same run and area, none met in
+//      the run's earlier hunts while there are others;
+//  (b) a big guardian stands at about half its hall size (H.SIZE), a small one as it is; its hit spheres with it;
+//  (c) no duel and no ward: brought low, it calls none, and it is hurt from the first shot;
+//  (d) all of them felled: the area is cleared and a chest stands where the last one fell; a mid-area save brings them back as they were;
+//  (e) every guardian of H.OK, put in an elite area, goes through every one of its moves with no error and stays on its own ground (never
+//      outside the field, never inside a wall);
+//  (f) every live field (two seeds each) has room for three;
+//  (g) what holds a foe still holds a guardian of the hunt (stun, freezing, a knock) and not one of a hall; held in the middle of any of
+//      its moves it puts the move away (no warning of it left, not in the air, under the floor or in a wall) and goes on afterwards.
+//   node tests/hunt_boss_test.js
+const path = require('path');
+const { serve, launch, sleep } = require('./coop/cdp');
+const ROOT = path.resolve(__dirname, '..');
+const PORT = +process.env.COOP_PORT || 9571;
+(async () => {
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
+  const fails = [];
+  const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+  try {
+    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
+    await p.until("window.G && G.game && G.game.state === 'title'", 120000);
+    await p.booted(360000);
+    await p.eval("G.save.data.settings.volume = 0; G.save.data.settings.askTutorial = false; G.save.write(); G.sfx.setVolume && G.sfx.setVolume(0); G.ui.clearScreen(); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1");
+    await p.until('!!G.game.run && !!G.world', 60000);
+    await p.running(undefined, 120000);
+    const J = async (js) => JSON.parse(await p.eval(`(async () => JSON.stringify(await (async () => { ${js} })()))()`));
+    await J(`window.__errs = []; const oe = console.error; console.error = function (...a) { __errs.push(a.map((x) => (x && x.stack ? x.stack.split('\\n').slice(0, 3).join(' | ') : String(x))).join(' ').slice(0, 300)); oe.apply(console, a); };
+      window.addEventListener('error', (e) => __errs.push('WIN ' + e.message + ' ' + (e.filename || '') + ':' + e.lineno));
+      window.__rf0 = G.Run.field; window.__pick0 = G.Hunt.pick; return 1;`);
+    // enter area n of field f as an elite hunt; resolves once its guardians stand
+    const enter = async (n, f, seed, diff) => {
+      await J(`const GM = G.game, R = G.Run; ${diff ? `R.set('${diff}', 0);` : ''} R.field = () => '${f}'; GM.seed = ${seed}; GM.area = ${n - 1}; GM.transitioning = false; GM.rewardPending = null; G.ui.clearScreen(); GM.state = 'playing'; GM.dev = { god: true, speed: 1 }; GM.enterArea(${n}, 'elite'); return 1;`);
+      await p.until(`G.world && G.game.stage === 'elite' && G.game.area === ${n} && !G.game.transitioning && !G.game._warming`, 90000);
+      await J(`const GM = G.game; for (let k = 0; k < 40 && !(G.Hunt.plan && G.Hunt.plan.done); k++) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); } return 1;`);
+    };
+    const live = `G.bosses.list.filter((b) => b && b.hu && !b._gone)`;
+
+    // ---------------- (f) room in every field ----------------
+    const F = await J(`const R = G.Run, out = {}; const fs = R.TIERS.flat().filter((f) => !R.RETIRED.has(f)); return fs;`);
+    const room = { n: 0, three: 0, want: 0, rows: [] };
+    for (const f of F) for (const seed of [7001, 9113]) {
+      await enter(9, f, seed);
+      const r = await J(`const w = G.world, s = G.Hunt.spots(w, 3, w.spawn || G.player.pos); return { n: s.length, a: s.map((q) => q.a) };`);
+      room.n++; if (r.n === 3) room.three++; if (r.n === 3 && r.a.every((v) => v >= 200)) room.want++;
+      room.rows.push(f + '/' + seed + ':' + r.a.join(','));
+    }
+    console.log('      ' + room.rows.join('  '));
+    check(room.three === room.n, `(f) every field has open ground for three guardians (${room.three}/${room.n})`);
+    console.log(`      ${room.want}/${room.n} with every ground 200 square metres or more`);
+
+    // ---------------- (a) how many, which ----------------
+    await enter(9, 'grave', 4242);
+    const A1 = await J(`return ${live}.map((b) => b.def.id);`);
+    await enter(9, 'grave', 4242);
+    const A2 = await J(`return ${live}.map((b) => b.def.id);`);
+    check(A1.length === 2 && new Set(A1).size === 2, `(a) two different guardians at area 9 (${A1})`);
+    check(A1.join() === A2.join(), `(a) the same two for the same run and area (${A2})`);
+    await enter(10, 'grave', 4242);
+    const A3 = await J(`return ${live}.map((b) => b.def.id);`);
+    check(!A3.some((id) => A1.includes(id)), `(a) the next hunt meets others (${A3})`);
+    await enter(16, 'foundry', 5150);
+    const A4 = await J(`return { ids: ${live}.map((b) => b.def.id), ok: ${live}.every((b) => G.Hunt.OK.includes(b.def.id)), obj: G.game.objective.targets };`);
+    check(A4.ids.length === 3 && new Set(A4.ids).size === 3 && A4.ok && A4.obj === 3, `(a) three different guardians from area 15 on, all of H.OK (${JSON.stringify(A4)})`);
+    const A5 = await J(`const w = G.world; return ${live}.map((b) => { const hu = b.hu; return { id: b.def.id, in: G.Hunt.inside(b, b.pos.x, b.pos.z), a: hu.m.reduce((s, v) => s + (v === 1), 0), bar: !!(b.main && b.main.showBar && b.main.hunt), top: document.getElementById('boss') ? document.getElementById('boss').classList.contains('hidden') : true }; });`);
+    check(A5.every((x) => x.in && x.bar && x.top), `(a) each on its own ground, its bar over it framed for the hunt, none across the top (${JSON.stringify(A5)})`);
+
+    // ---------------- (b) sizes ----------------
+    const B = await J(`const BS = G.bosses, H = G.Hunt, w = G.world, out = [];
+      const hOf = (r) => { r.updateMatrixWorld(true); const bb = new THREE.Box3(); r.traverse((o) => { if (o.isMesh && o.visible && o.geometry && !(o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending))) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); return bb.max.y - bb.min.y; };
+      for (const id of H.OK) {
+        const m = BS.buildModelOnly(id, 5), r0 = m.root || m, h0 = hOf(r0); if (r0.parent) r0.parent.remove(r0);
+        const sc = G.sfx.bell, sm = G.sfx.monster; G.sfx.bell = G.sfx.monster = () => {}; let b; try { b = BS.start(id, 9, w); } finally { G.sfx.bell = sc; G.sfx.monster = sm; }
+        b.root.position.set(0, -200, 0); const h1 = hOf(b.root), r1 = b.main.hitW[0].r;
+        const b0 = new BS.CLS[id](G.BOSS_BY_ID[id], 9, Object.assign(Object.create(w), { arenaCenter: new THREE.Vector3(0, 0, 0) })), r00 = b0.main.hitW[0].r; b0.dispose();
+        out.push({ id, k: H.kOf(id), h0: +h0.toFixed(2), h1: +h1.toFixed(2), rr: +(r1 / r00).toFixed(2) });
+        b.dispose(); BS.active = null;
+      }
+      G.enemies.list.splice(0, G.enemies.list.length, ...G.enemies.list.filter((e) => !e.removed));
+      return out;`);
+    console.log('      ' + B.map((x) => `${x.id} ${x.h0}m->${x.h1}m (x${x.k})`).join('  '));
+    check(B.every((x) => Math.abs(x.h1 / x.h0 - x.k) < 0.08 && Math.abs(x.rr - x.k) < 0.02), '(b) every guardian at its size of H.SIZE (big ones half, small ones as they are), its hit spheres with it');
+    check(B.filter((x) => x.k === 1).every((x) => x.h0 < 2.6) && B.filter((x) => x.k === 0.5).every((x) => x.h0 >= 2.6), '(b) halved: those 2.6 m and taller; kept: the shorter ones');
+
+    // ---------------- (e) every guardian, every move ----------------
+    const OK = await J('return G.Hunt.OK.slice();');
+    const E = [];
+    for (let i = 0; i < OK.length; i += 2) {
+      const ids = [OK[i], OK[(i + 1) % OK.length]];
+      await J(`G.Hunt.pick = () => ${JSON.stringify(ids)}; return 1;`);
+      const f = F[(i / 2) % F.length];
+      await enter(9, f, 3000 + i);
+      const r = await J(`const GM = G.game, P = G.player, BS = G.bosses, w = G.world, out = [];
+        const e0 = __errs.length;
+        for (const b of ${live}) {
+          const hu = b.hu, list = b.S.attacks, res = { id: b.def.id, moves: 0, stuck: 0, out: 0, wall: 0, field: 0, duel: 0, ward: 0, hurt: 0 };
+          // brought low: no duel, no ward; hurt from the first shot
+          const hp0 = b.hp; G.combat.damageEnemy(b.main, 5, { src: 'bullet', pos: b.main.centerPos() }); res.hurt = hp0 - b.hp > 0 ? 1 : 0;
+          for (let a = 0; a < list.length; a++) {
+            const at = list[a]; BS.active = b; b.hu.awake = true;
+            b.act = Object.assign({ t: 0, step: 0 }, at); b.pose = b.S.build ? b.pose : { n: at.pose || null, k: 0, head: at.head };
+            let t = 0;
+            while (b.act && t < 14) {
+              P.hp = P.stats.maxHp; P.invulnT = 0;
+              const an = t * 0.4, px = hu.c.x + Math.cos(an) * 6, pz = hu.c.z + Math.sin(an) * 6; P.pos.set(px, Math.max(0, w.floorBelow(px, 3, pz)) + 0.05, pz); P.vel.set(0, 0, 0);
+              if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; }
+              GM.step(0.05, 1); t += 0.05;
+              if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) res.out++;
+              if (b.pos.x < 0 || b.pos.z < 0 || b.pos.x > w.W || b.pos.z > w.D) res.field++;
+              const r = 0.3; if (!w.boxFree(b.pos.x - r, 0.9, b.pos.z - r, b.pos.x + r, 1.6, b.pos.z + r)) res.wall++;
+            }
+            res.moves++; if (b.act) { res.stuck++; b.act = null; b.cd = 1; }
+          }
+          // held in the middle of each move: stun, freezing and a knock in turn
+          const C = G.combat, cc = { n: 0, fold: 0, tele: 0, air: 0, off: 0, on: 0, knock: 0, skip: [] };
+          const free = () => { for (const p of b.parts) { p.stunImmuneUntil = 0; p.stunRes = 0; p.freezeImmuneUntil = 0; if (p.st) { p.st.stun = 0; p.st.frozen = 0; p.st.frostStacks = 0; } } };
+          const step = (s) => { for (let q = 0; q < s / 0.05; q++) { P.hp = P.stats.maxHp; P.invulnT = 0; const an = (GM.time || 0) * 0.4, px = hu.c.x + Math.cos(an) * 6, pz = hu.c.z + Math.sin(an) * 6; P.pos.set(px, Math.max(0, w.floorBelow(px, 3, pz)) + 0.05, pz); P.vel.set(0, 0, 0); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); } };
+          for (let a = 0; a < list.length; a++) {
+            free(); b.act = null; b.cd = 0; step(0.2);
+            BS.active = b; b.act = Object.assign({ t: 0, step: 0 }, list[a]); step(0.45);
+            if (!b.act) continue;
+            const kind = a % 3; cc.n++;
+            if (kind === 2) { const x0 = b.pos.x, z0 = b.pos.z; b.main.knockback(new THREE.Vector3(1, 0, 0), 12); step(0.4); if (Math.hypot(b.pos.x - x0, b.pos.z - z0) > 0.05 || b.act) cc.knock++; if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) cc.off++; continue; }
+            if (kind === 0) C.stun(b.main, 1.6); else { b.main.st.frostStacks = 4; C.status(b.main, 'frost', 1); }
+            const mv = b.act.id || b.act.k || a, hid = (b.root && !b.root.visible) || !!(b.main && b.main.invuln);
+            step(0.1);
+            // (only a held one is looked at: one hidden or not to be hurt is not held, hunt.js, and its move runs on)
+            if (!b.act && b.hu.cc) {
+              cc.fold++;
+              if (G.fx.teleAll().some((o) => o.active && o.mbOwner === b)) cc.tele++;
+              if ((b.hY || 0) > 0.05 || (b.hYbase || 0) > 0.05 || Math.abs(b.pos.y || 0) > 0.05) cc.air++;
+              if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) cc.off++;
+            } else cc.skip.push(mv + (hid ? '(h)' : ''));
+            let went = 0; for (let q = 0; q < 140 && !went; q++) { step(0.05); if (!b.hu.cc && b.act) went = 1; }
+            cc.on += went;
+          }
+          res.cc = cc;
+          b.hp = b.maxHp * 0.2;
+          for (let k = 0; k < 60; k++) { P.hp = P.stats.maxHp; if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); if (G.Duel && G.Duel.cur) res.duel = 1; if ((b.totems && b.totems.length) || b.main.invuln && !(b.act)) res.ward = 1; }
+          out.push(res);
+        }
+        return { res: out, errs: __errs.slice(e0, e0 + 4) };`);
+      E.push(r);
+      console.log('      ' + JSON.stringify(r));
+    }
+    await J('G.Hunt.pick = __pick0; return 1;');
+    const all = E.flatMap((r) => r.res);
+    check(all.length >= OK.length && E.every((r) => !r.errs.length), `(e) every guardian of H.OK went through its moves with no error (${all.length})`);
+    check(all.every((x) => !x.stuck), `(e) no move hung (${all.filter((x) => x.stuck).map((x) => x.id)})`);
+    check(all.every((x) => !x.out && !x.field && !x.wall), `(e) none left its ground, the field or stood in a wall (${all.filter((x) => x.out || x.field || x.wall).map((x) => x.id + ':' + x.out + '/' + x.field + '/' + x.wall)})`);
+    check(all.every((x) => !x.duel && !x.ward), `(c) no duel and no ward brought low (${all.filter((x) => x.duel || x.ward).map((x) => x.id)})`);
+    check(all.every((x) => x.hurt), `(c) every one hurt from the first shot (${all.filter((x) => !x.hurt).map((x) => x.id)})`);
+    const held = all.map((x) => Object.assign({ id: x.id }, x.cc));
+    console.log('      held: ' + held.map((x) => `${x.id} ${x.fold}/${x.n - x.knock} ${x.knock}k t${x.tele} a${x.air} o${x.off} on${x.on}${x.skip.length ? ' not:' + x.skip.join(',') : ''}`).join('  '));
+    check(held.every((x) => x.n > 0 && x.fold > 0), `(g) every guardian held by a stun or freezing in the middle of its moves (${held.filter((x) => !x.fold).map((x) => x.id)})`);
+    check(held.every((x) => !x.tele && !x.air && !x.off), `(g) held: no warning of its move left, not in the air or off its floor (${held.filter((x) => x.tele || x.air || x.off).map((x) => x.id + ':' + x.tele + '/' + x.air + '/' + x.off)})`);
+    check(held.every((x) => x.on >= Math.max(1, x.fold - 1)), `(g) free again it goes on with its next move (${held.filter((x) => x.on < Math.max(1, x.fold - 1)).map((x) => x.id + ' ' + x.on + '/' + x.fold)})`);
+    check(held.every((x) => x.knock >= 1 || x.n < 3), `(g) a knock moves it (${held.filter((x) => !x.knock && x.n >= 3).map((x) => x.id)})`);
+    // a hall's guardian: none of it
+    const HB = await J(`const BS = G.bosses, C = G.combat, w = G.world, b = BS.start('houndlord', 9, Object.assign(Object.create(w), { isBoss: true, arenaCenter: new THREE.Vector3(w.W / 2, 0, w.D / 2) }));
+      C.stun(b.main, 2); b.main.st.frostStacks = 4; C.status(b.main, 'frost', 1); const r = { stun: b.main.st.stun || 0, frozen: b.main.st.frozen || 0, cc: C.ccBoss(b.main), hu: !!b.hu };
+      b.dispose(); BS.active = null; G.enemies.list.splice(0, G.enemies.list.length, ...G.enemies.list.filter((e) => !e.removed)); return r;`);
+    check(HB.cc && !HB.hu && !(HB.stun > 0) && !(HB.frozen > 0), `(g) a hall's guardian is not held (${JSON.stringify(HB)})`);
+
+    // ---------------- (d) a mid-area save, then all felled ----------------
+    await J(`G.Hunt.pick = () => ['houndlord', 'cerberus']; return 1;`);
+    await enter(9, 'grave', 6060);
+    await J(`G.Hunt.pick = __pick0; return 1;`);
+    const D0 = await J(`const l = ${live}; l[0].hp = l[0].maxHp * 0.4; G.Hunt.wake(l[0]); G.game.dev = null; G.game.run.dev = false; G.MidSave.tick(); return { slot: G.game.slot, ids: l.map((b) => b.def.id) };`);
+    await p.eval(`G.game.state = 'title'; G.game.continueRun(${JSON.stringify(D0.slot)}); 1`);
+    await p.until("!!G.world && G.game.area === 9 && G.game.stage === 'elite' && !G.game.transitioning", 60000);
+    await J(`const GM = G.game; for (let k = 0; k < 40 && !(G.Hunt.plan && G.Hunt.plan.done); k++) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); } return 1;`);
+    const D1 = await J(`return ${live}.map((b) => [b.def.id, +(b.hp / b.maxHp).toFixed(2), b.hu.awake ? 1 : 0]);`);
+    check(D1.length === 2 && D1[0][0] === D0.ids[0] && Math.abs(D1[0][1] - 0.4) < 0.02 && D1[0][2] === 1 && D1[1][1] === 1, `(d) a mid-area save: back as they were (${JSON.stringify(D1)})`);
+    const D2 = await J(`const GM = G.game, w = G.world, n0 = w.interactables.filter((i) => i.type === 'chest').length; GM.dev = { god: true, speed: 1 };
+      for (const b of ${live}) { b.hu.awake = true; G.combat.damageEnemy(b.main, b.maxHp * 10, { src: 'bullet', pos: b.main.centerPos() }); }
+      for (let k = 0; k < 140 && !GM.areaCleared; k++) { if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); }
+      await new Promise((r) => setTimeout(r, 900));
+      const ch = w.interactables.filter((i) => i.type === 'chest');
+      return { cleared: !!GM.areaCleared, down: GM.objective.down, chests: ch.length - n0, left: G.bosses.list.length };`);
+    check(D2.cleared && D2.down === 2 && D2.chests >= 1, `(d) all felled: the area is cleared, a chest left (${JSON.stringify(D2)})`);
+    const errs = await J('return __errs.slice(0, 6);');
+    check(!errs.length, `no errors (${errs.join(' || ')})`);
+  } catch (e) { check(false, 'ran to the end: ' + (e && e.stack || e)); }
+  finally { try { ch.close(); } catch (e) { /* gone */ } try { srv.close(); } catch (e) { /* gone */ } }
+  console.log(fails.length ? `\n${fails.length} FAILED` : '\nALL OK');
+  process.exit(fails.length ? 1 : 0);
+})();

@@ -304,17 +304,18 @@
         // (the skill it uses: its mark over it, its name on the bar, the stone it drops; a foe of the shrine of trial: not the area's)
         if (a[17] && G.FoeSkill) G.FoeSkill.mark(e, a[17]);
         if (a[18]) { e.ordeal = true; e.ignoreCount = true; }
-        if (a[19] && G.Hunt) G.Hunt.dress(e, a[19]); // (its look: the elite hunt's great foe, hunt.js)
         e._n = { pos: V(x, y, z), yaw, atk: 0, wind: 0, mv: 0, fl: 0 };
         e.update = repUpdate;
         e.model.inner.position.y = 0; e.model.group.scale.setScalar(1);
         reps.set(id, e);
       }
     };
-    // a great foe of the elite hunt wakes on the host: it rises here too (hunt.js H.rise)
-    // (its bell and rumble are the host's, heard here through fxsync.js: not given twice)
-    const hwRise = (e) => { const S = G.sfx, b = S.bell, r = S.rumble; S.bell = S.rumble = () => {}; try { G.Hunt.rise(e); } finally { S.bell = b; S.rumble = r; } };
-    K.handlers.hw = function (m) { const e = reps.get(m.id); if (e && e.alive && G.Hunt) hwRise(e); };
+    // a guardian of the elite hunt wakes on the host: it rises here too (hunt.js H.rise)
+    // (its roar and rumble are the host's, heard here through fxsync.js: not given twice)
+    const hwRise = (b) => { const S = G.sfx, m = S.monster, r = S.rumble; S.monster = S.rumble = () => {}; try { G.Hunt.rise(b); } finally { S.monster = m; S.rumble = r; } };
+    // (a guardian of the hunt held still on the host: its bar shows it here for as long)
+    K.handlers.hh = function (m) { const b = BS.at(m.bi), p = b && !b.dead && b.hu && (b.main || b.parts[0]); if (p && p.st) p.st[m.ice ? 'frozen' : 'stun'] = Math.max(p.st[m.ice ? 'frozen' : 'stun'] || 0, +m.s || 0); };
+    K.handlers.hw = function (m) { const b = BS.at(m.bi); if (b && !b.dead && b.hu && G.Hunt) { b.hu.awake = true; hwRise(b); } };
     K.handlers.s = function (m) {
       const now = performance.now();
       for (const a of m.e) {
@@ -618,7 +619,7 @@
       K.bossNodes = b._kNodes = K.nodesOf(b);
       K._pose = b._kPose = b._kNodes.map(() => null);
       if (b._kNodes.length !== m.n) console.error('coop: guardian differs from the host', b._kNodes.length, m.n);
-      if (!GM.bossEngaged) K.handlers.engage();
+      if (!GM.bossEngaged && GM.stage === 'boss') K.handlers.engage();
     };
     K.handlers.b = function (m) {
       const b = BS.at(m.bi); if (!b || b.dead || !b._kPose) return;

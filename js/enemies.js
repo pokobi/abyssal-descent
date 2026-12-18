@@ -1769,7 +1769,7 @@
       // (kept narrow all the way down, until it lands lower: back to its breadth in the middle of the fall, it was lifted up again)
       if (this.grounded && this._rimY !== undefined && this.pos.y < this._rimY - 0.3) this._rimY = undefined;
       const offRim = G.game.time - (this._rimT || -9) < 0.1; if (offRim) this._rimY = this.pos.y;
-      const ft = Math.min(this.radius * 0.5, offRim || G.game.time - (this._rimT || -9) < 0.7 && this._rimY !== undefined ? 0.1 : this.hunt ? 0.45 : 9);
+      const ft = Math.min(this.radius * 0.5, offRim || G.game.time - (this._rimT || -9) < 0.7 && this._rimY !== undefined ? 0.1 : 9);
       const a = w.query(this.pos.x - ft, ny - 0.05, this.pos.z - ft, this.pos.x + ft, this.pos.y + 0.85, this.pos.z + ft);
       let top = -Infinity; for (const c of a) if (c.y1 <= this.pos.y + 0.86 && c.y1 > top) top = c.y1;
       if (top > -Infinity && ny <= top) { this.pos.y = U.damp(this.pos.y, top, 18, dt); if (top - this.pos.y < 0.02) this.pos.y = top; if (this.vel.y < 0) this.vel.y = 0; this.grounded = true; }
@@ -2437,7 +2437,7 @@
       { const dx = scr.x - innerWidth / 2, dy = scr.y - innerHeight / 2, d2 = dx * dx + dy * dy; if (d2 < aimD2 && seen !== false) { aimD2 = d2; aimBar = b; } }
       if (b.kl !== e.level || b.kn !== e.def.name || b.ke !== ke || b.kc !== kc || b.kmi !== (e.mutIcons || e.mutView) || b.kp !== e.pileRes || b.km !== km || b.kg !== kg || b.kh !== (e.hunt || 0) || b.key === null) {
         b.kl = e.level; b.kn = e.def.name; b.ke = ke; b.kc = kc; b.kmi = e.mutIcons || e.mutView; b.kp = e.pileRes; b.km = km; b.kg = kg; b.kh = e.hunt || 0; b.key = 1;
-        b.el.classList.toggle('hunt', !!e.hunt); b.el.classList.toggle('king', e.hunt === 2); // (the elite hunt's 覇種 / 覇者: framed in gold, hunt.js)
+        b.el.classList.toggle('hunt', !!e.hunt); // (a guardian of the elite hunt: framed in gold, hunt.js)
         b.el.classList.toggle('grave', kg); b.el.classList.toggle('cursed', kc && !kg);
         b.lv.textContent = e.boss ? '' : 'Lv.' + e.level;
         b.nm.textContent = e.def.name;

@@ -105,7 +105,7 @@
             A.task(() => {
               if (!e.alive) return;
               C.damageEnemy(e, e.maxHp * (e.boss ? 0.03 : 0.1), Object.assign({ noMarker: true, fixed: true, bellToll: toll }, info));
-              if (!e.boss) C.stun(e, stun);
+              if (!C.ccBoss(e)) C.stun(e, stun);
               G.fx.sparks(e.centerPos(), null, 8, 0xffe0a0, 4);
               if (m.x_crack && A.augB) A.augB.crack(e);
             }, VX.novaTime(d, R, dur));
@@ -154,7 +154,7 @@
             VX.pillar(e.pos.clone(), 0.7, 30, 0x9ab8ff, 0.28, { c2: 0xffffff, ground: false, speed: 10 });
             G.fx.lightning(q.clone().add(V(U.rand(-3, 3), 30, U.rand(-3, 3))), q, 0xe0e8ff);
             G.fx.ring(e.pos.clone(), 2, 0xc0d8ff, 0.3); G.fx.flash(q, 0xc0d0ff, 40, 0.15, 14);
-            C.damageEnemy(e, sc(p.dmg) * k, Object.assign({ elem: 'shock' }, info)); if (!e.boss) C.stun(e, m.x_stun ? 3 : 1.5);
+            C.damageEnemy(e, sc(p.dmg) * k, Object.assign({ elem: 'shock' }, info)); if (!C.ccBoss(e)) C.stun(e, m.x_stun ? 3 : 1.5);
           });
           G.sfx.thunder && G.sfx.thunder(1); P.addShake(0.4);
           return n;
@@ -618,7 +618,7 @@
     for (const e of fell) {
       const c = e.pos.clone();
       VX.nova(c, FEAR.r, 0.3, { style: 'blood', dome: false });
-      A.radial(c, FEAR.r, 0.3, (o) => C.stun(o, FEAR.t), (o) => o !== e && !o.ally && !o.boss);
+      A.radial(c, FEAR.r, 0.3, (o) => C.stun(o, FEAR.t), (o) => o !== e && !o.ally && !C.ccBoss(o));
     }
   };
   X.again = function (list, strike) {
@@ -902,7 +902,7 @@
       C.explode(at, r, d, { src: 'skill', ult: true, selfHit: true, selfSlow: AIM.slow, color: 0xff8a40, knock: o.knock });
       G.vfx.shellBlast(pt, rV);
       if (G.game.area !== area) return;
-      for (const e of G.enemies.inRadius(at, rV + 0.6)) if (e.alive && !e.ally && !e.boss && !(G.Shrine && G.Shrine.cut(at, e.pos))) C.slowFor(e, slowT, slowK);
+      for (const e of G.enemies.inRadius(at, rV + 0.6)) if (e.alive && !e.ally && !C.ccBoss(e) && !(G.Shrine && G.Shrine.cut(at, e.pos))) C.slowFor(e, slowT, slowK);
       if (m.x_fire) C.zone(pt, rV * 0.5, FIRE.t, 'fire', FIRE.dps * pw);
     };
     for (let i = 0; i < n; i++) {
@@ -1137,7 +1137,7 @@
         const kd = f.clone().multiplyScalar(0.75).addScaledVector(side, (sd < 0 ? -1 : 1) * 0.6); kd.y = 0.55; kd.normalize();
         C.damageEnemy(e, sc(p.hit), { src: 'skill', ult: true, knock: big ? 0 : 18, dir: kd, pos: e.centerPos() });
         // (轢き潰し: every one met stunned longer, a big one too - the stars knocked out of it)
-        if (m.x_run) { if (e.alive && !e.boss) { C.stun(e, RUN.stun); G.fx.sparks(e.centerPos().add(V(0, (e.height || 1.6) * 0.45, 0)), UP, 10, 0xffe6a0, 3); } }
+        if (m.x_run) { if (e.alive && !C.ccBoss(e)) { C.stun(e, RUN.stun); G.fx.sparks(e.centerPos().add(V(0, (e.height || 1.6) * 0.45, 0)), UP, 10, 0xffe6a0, 3); } }
         else if (e.alive && !big) C.stun(e, 1.2);
         G.sfx.breach('hit', e.centerPos()); G.fx.dust(e.pos.clone().add(V(0, 0.2, 0)), UP, 0x8a7a60, 8); P.addShake(big ? 0.22 : 0.14);
       }
@@ -1208,7 +1208,7 @@
     A.radial(c, r, 0.3, (e) => {
       const to = e.pos.clone().sub(c).setY(0); if (to.lengthSq() < 1e-4) to.copy(f); to.normalize(); to.y = 0.5;
       C.damageEnemy(e, sc(p.dmg) * mul, { src: 'skill', ult: true, knock: 14, dir: to.normalize() });
-      if (e.alive && !e.boss) C.stun(e, 1.5);
+      if (e.alive && !C.ccBoss(e)) C.stun(e, 1.5);
       // 突き上げ: thrown up off the ground and marked (combat.js: +60% damage taken, a red cross daubed on it)
       if (m.x_launch && e.alive && !e.boss) {
         if (!e.flyer) { e.vel.y = Math.max(e.vel.y || 0, LAUNCH.vy); e.grounded = false; e.kbT = Math.max(e.kbT || 0, 0.8); }
@@ -1272,7 +1272,7 @@
     if (!e.alive) return;
     e._tmkOwn = Math.max(e._tmkOwn || 0, G.game.time + dur); e._tmkFirst = false;
     // 足封じ: held a moment where it stands - a ring of the mark's brass thrown out over the ground at its feet
-    if (m.x_slow && !e.boss) { C.slowFor(e, SLOW.t, SLOW.k); G.fx.ring(V(e.pos.x, e.pos.y + 0.06, e.pos.z), Math.max(1.3, (e.radius || 0.5) * 2.6), 0xe0c890, 0.55); }
+    if (m.x_slow && !C.ccBoss(e)) { C.slowFor(e, SLOW.t, SLOW.k); G.fx.ring(V(e.pos.x, e.pos.y + 0.06, e.pos.z), Math.max(1.3, (e.radius || 0.5) * 2.6), 0xe0c890, 0.55); }
   }
   G.combat.tmarkHit = function (e, info, src) {
     if (!(e._tmkOwn > G.game.time) || info.remote !== undefined || info.enemy) return null;

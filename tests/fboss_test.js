@@ -92,11 +92,11 @@ const OLD = `(function (R, n) {
           R.field = () => f;
           for (const d of [{ id: 'normal', lv: 0 }, { id: 'hard', lv: 0 }, { id: 'extra', lv: 1 }]) { R.cur = d;
             for (let s = 1; s <= 5; s++) { GM.seed = s * 7919 + 3;
-              for (let a = R.CYCLE; a <= R.areas(); a += R.CYCLE) { const g = R.bossSetFor(a), bs = G.bosses.setFor(a); if (g.length !== 1 || g[0] !== id || bs.join() !== id) o.a.push(d.id + '/' + s + '/' + a + ':' + g.join() + '|' + bs.join()); }
+              for (let a = R.CYCLE; a <= R.areas(); a += R.CYCLE) { if (R.lastX(a)) continue; const g = R.bossSetFor(a), bs = G.bosses.setFor(a); if (g.length !== 1 || g[0] !== id || bs.join() !== id) o.a.push(d.id + '/' + s + '/' + a + ':' + g.join() + '|' + bs.join()); }
             } }
           for (const [lv, k] of [[6, 2], [11, 3]]) { R.cur = { id: 'extra', lv };
             for (let s = 1; s <= 5; s++) { GM.seed = s * 31 + lv;
-              for (let a = R.CYCLE; a <= R.areas(); a += R.CYCLE) { const g = G.bosses.setFor(a); if (g.length !== k || g.some((x) => x !== id)) o.c.push(lv + '/' + s + '/' + a + ':' + g.join()); }
+              for (let a = R.CYCLE; a <= R.areas(); a += R.CYCLE) { if (R.lastX(a)) continue; const g = G.bosses.setFor(a); if (g.length !== k || g.some((x) => x !== id)) o.c.push(lv + '/' + s + '/' + a + ':' + g.join()); }
             } }
         }
         // b: a field with none - with every guardian's hall on such a field, the old draw

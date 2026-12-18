@@ -27,10 +27,12 @@ const PORT = +process.env.COOP_PORT || 9987;
         await sleep(300);
         const plan = JSON.parse(await p.eval("JSON.stringify({ total: G.game.objective.total, kind: G.game.objective.kind, waves: G.game.objective.waves.map((w) => w.n), cap: G.Run.cap(G.game.area), hp: G.game.areaMods.hp })"));
         await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
-        await p.until("G.enemies.list.some((e) => e.alive && !e.custom)", 20000).catch(() => {});
-        const alive = await p.eval("G.enemies.list.filter((e) => e.alive && !e.custom).length");
+        // (the elite hunt's guardians are guardians, not foes of the field: counted from the guardians' list)
+        const ALIVE = "G.enemies.list.filter((e) => e.alive && !e.custom).length + G.bosses.list.filter((b) => b && b.hu && !b.dead).length";
+        await p.until(`(${ALIVE}) > 0`, 20000).catch(() => {});
+        const alive = await p.eval(ALIVE);
         seen.push(`${n}${kind[0]}:${plan.total}/${plan.cap.toFixed(1)}`);
-        // (the elite hunt: no waves, its great foes all there from the start - hunt.js)
+        // (the elite hunt: no waves, its guardians all there from the start - hunt.js)
         check(plan.total >= 2 && (kind === 'elite' ? !plan.waves.length && alive === plan.total : plan.waves.reduce((s, v) => s + v, 0) === plan.total) && alive >= 1, `${id} area ${n} ${kind}: ${plan.total} foes planned (cap ${plan.cap.toFixed(2)}), ${alive} on the field`);
       }
       console.log('     ' + id + ' plans: ' + seen.join('  '));

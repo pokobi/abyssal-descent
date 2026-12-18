@@ -1517,7 +1517,6 @@
     if (O.kind === 'exterminate' && e.waveFoe) O.killed++;
     if (e.waveNo && e.waveNo === O.wave) O.waveKilled = (O.waveKilled || 0) + 1;
     if (O.kind === 'hunt' && e.marked) O.markKilled++;
-    if (O.kind === 'elite' && e.hunt) G.Hunt.felled(e);
   };
   // after a clear, anything hostile that is still (or again) standing fades away
   // ---- fights that drag on (hard / extra): hit-and-run chipping is not a way to win ----

@@ -1,24 +1,41 @@
 'use strict';
-// The elite hunt (精鋭狩り, areas.js AR.TYPES elite): no waves and no lesser foes. Two great foes, 覇種 (three from area 15 on), and one
-// 覇者 are set about the area: each where it is furthest from the others and from where you come in, the 覇者 the furthest of all; the
-// compass shows each by a crown (ui.js). As the fight begins all of them wake at once (2026-12-18; until then each kept to its lair
-// until someone came near or struck it): the ground breaks under each, it rises, roars and comes for you, wherever you go.
-// Their health is a share of all an ordinary fight of the same area would bring (game.js GM.foeBudget: the waves' own budget, the area's
-// toughness and the players' share of more foes, GM.partyHp): 覇種 H.SHARE[1] each (H.SHARE3 when three), 覇者 H.SHARE[2]. Bigger and
-// harder, with mutations and skills of their own; a bullet alone does not make them flinch (a crit or a blast does: combat.js). The 覇者
-// leaves a chest of the third tier where it falls. The look: the body sunk black with gold veins beating in it, the eyes and the mouth
-// gold, a gold and black murk at the feet, the 覇者 crowned; their bars framed in gold (css). Their bodies: any of the area's foes that walk.
+// The elite hunt (精鋭狩り, areas.js AR.TYPES elite): no waves and no lesser foes. Guardians of the halls (two; three from area 15 on),
+// each waiting on the most open flat ground of the field, as far from the others and from where you come in as the field allows.
+// The compass shows each by a crown (ui.js); its bar stands over it, framed in gold (css .ebar.hunt).
+//  - Which: drawn (seeded by the area) from the guardians of the segment's tier that fight on open ground (H.OK), never one met in an
+//    earlier hunt of the run nor one drawn for a hall of the run, while there are others.
+//  - Size: a big body at half its size (H.SIZE), a small one as it is; its reach, its warnings and its steps with it (H.shape).
+//  - No duel, no ward to break first (its crystals, its lanterns): it is hurt from the first shot to the last. Its summons stay.
+//  - Where it fights: it waits on its own ground (H.spots: the floor at the ground's height round its middle, to H.R_CAP) until someone
+//    comes onto it or shoots it, then roars and fights, going wherever that floor goes (never up or down off it, never off the field);
+//    when no one is near it any more it walks back to the middle of its ground.
+//  - Health: together H.SHARE of all an ordinary fight of the same area would bring (game.js GM.foeBudget), shared out evenly. Blows:
+//    the guardian's own, by H.DMG for the segment's tier.
+//  - The last one to fall leaves a chest of the third tier where it fell.
 (function () {
   const H = (G.Hunt = {});
-  const U = G.U, V = U.V;
-  // (2026-12-18: 2.0 of the budget between them, not 1.3 - an ordinary fight's foes come to 1.1-1.4 of it once its chance elites are
-  // counted, and these few are shot one at a time, their heads large)
-  H.SHARE = [0, 0.55, 0.9]; H.SHARE3 = 0.4;
-  H.SIZE = [1, 1.5, 1.8]; H.DMG = [1, 1.5, 1.7]; H.MUTS = [0, 2, 3]; H.SKILLS = [0, 1, 2];
-  H.LAIR = 8; H.WAKE = 30; H.CALL = 45; H.RISE = 1.8;
-  H.NAME = ['', '覇種', '覇者'];
-  H.HEAVY = { brute: 1, golem: 1, beetle: 1, knight: 1 };
-  H.lesser = (n) => (n >= 15 ? 3 : 2); // (how many 覇種)
+  const U = G.U, V = U.V, BS = G.bosses;
+  H.SHARE = 2.0;
+  H.count = (n) => (n >= 15 ? 3 : 2);
+  // the guardians that fight here: those that need no hall of their own. Left out: the colossus (its cores make it unhurt until they
+  // break), the serpent (it lives under the hall's floor), the brood mother (her nest on the hall's wall and her egg sacs), the
+  // executioner (his charges are made to break on the hall's pillars)
+  H.OK = ['houndlord', 'boneking', 'warlock', 'cerberus', 'madman', 'ossuary', 'hollowknight', 'lich', 'behemoth', 'weaver', 'warden', 'arbiter', 'minotaur', 'cinderpriest', 'ashdrake', 'oboro', 'foxfire', 'karakuri', 'stormimp'];
+  // the size of each here, over its size in a hall (its height there, measured 2026-12-18: every big one is 5 m and over and is halved;
+  // the small ones, 2.4 m and under, keep theirs)
+  H.SIZE = { houndlord: 0.5, boneking: 0.5, warlock: 0.5, cerberus: 0.5, madman: 0.5, ossuary: 0.5, hollowknight: 0.5, lich: 0.5, behemoth: 0.5, weaver: 0.5, warden: 0.5, arbiter: 0.5, minotaur: 0.5, cinderpriest: 0.5, ashdrake: 0.5 };
+  H.kOf = (id) => (G.BOSS_BY_ID[id] && G.BOSS_BY_ID[id].small ? 1 : H.SIZE[id] || 1);
+  // their blows here, by the segment's tier (the guardian's own blow x this). Measured 2026-12-18 (a bot that stands and shoots, areas
+  // 3/8/13/18, normal and hard): at x1 the hunt cost 1.2 to 22 times the hurt of an ordinary fight of the area, about 5 in the middle;
+  // at x0.45 about 2 in the middle (0.6 to 8: the bot does not step out of a warning)
+  H.DMG = { grave: 0.45, gate: 0.45, halls: 0.45, ruin: 0.45 };
+  H.dmgK = (n) => H.DMG[G.Run.segBase(n)] || 1;
+  // its ground: the floor at the ground's height (as a hall's, y 0) joined to its middle, no further out than H.R_CAP; the middle at
+  // least H.C_MIN from anything else; wanted H.A_WANT square metres of it, at the least H.A_MIN
+  H.R_CAP = 15; H.C_MIN = 3; H.A_WANT = 450; H.A_MIN = 60;
+  H.WAKE = 4; H.LEAVE = 28; H.ROAR = 1.4;
+  // a move that runs on past this many seconds (one that heads for a point off its floor: it is held at the edge) is ended
+  H.ACT_MAX = 9;
 
   // ---------------- health: a share of the area's budget ----------------
   // all the foes of an ordinary fight of area n together, in health (the waves' budget is in foes' weights: a weight is 100 health)
@@ -27,399 +44,422 @@
     const perLv = (G.Nums.foeHp(L0 - 1) + G.Nums.foeHp(L0)) / 2; // (an ordinary foe comes at its level or one above)
     return B.budget * 100 * perLv * Math.max(0.3, 1 + (P.stats.enemyHp || 0)) * GM.areaMods.hp * GM.partyHp();
   };
-  H.shareOf = (tier, three) => (tier === 2 ? H.SHARE[2] : three ? H.SHARE3 : H.SHARE[1]);
 
-  // ---------------- the kinds: the area's own foes that walk ----------------
-  // Any foe of the area that goes on foot (2026-12-18: the heavy bodies alone were ogres and little else until deep), a heavy body
-  // twice as often. Not those that split (their halves would outlive the hunt) nor those that only stand behind others.
-  function kinds(n) {
-    const pool = G.game.enemyPool(n).filter((p) => !p[0].flyer && !p[0].hover && !p[0].special && p[0].plan !== 'worm' && !p[0].split && p[0].ai !== 'support');
-    return pool.map((p) => [p[0], p[1] * (H.HEAVY[p[0].plan] || p[0].big ? 2 : 1)]);
-  }
-
-  // ---------------- where they wait ----------------
-  // Open floor you can walk to, with room round it for a big body (rc cells each way at much the same height, and head room), away from
-  // the room you come in by. Then the furthest such place from where you come in (the 覇者), and each next one as far as can be from all
-  // the places taken so far, where you come in among them. Looked at every second cell.
-  H.spots = function (w, k, start) {
-    const out = [];
-    if (!w || !w.nf) return out;
-    const Wn = w.Wn, Dn = w.Dn, N = w.N, L = w.L || 1;
-    const ok = (i) => i >= 0 && !w.nb[i] && w.nf[i] > -50 && (!w.reachMask || w.reachMask[i]) && !(w.npen && w.npen[i] > 0.4);
-    let cand = [];
-    // (nothing over it lower than need: first room for the whole of it, else for a lesser foe)
-    const over = [], low = (x, y, z, need) => { over.length = 0; w.query(x - 0.8, y + 1.9, z - 0.8, x + 0.8, y + need, z + 0.8, over); return over.some((c) => !c.navIgnore); };
-    for (const [rc, need] of [[2, 5.8], [1, 5.8], [2, 3.4], [1, 3.4], [0, 0]]) {
-      cand = [];
-      for (let l = 0; l < L; l++) for (let z = rc; z < Dn - rc; z += 2) for (let x = rc; x < Wn - rc; x += 2) {
-        const i = l * N + z * Wn + x;
-        if (!ok(i)) continue;
-        const y = w.nf[i], cx = x - w.xo + 0.5, cz = z - w.zo + 0.5;
-        if (w.nc && w.nc[i] - y < need) continue;
-        if (G.Arrival && G.Arrival.near && G.Arrival.near(cx, cz, 8)) continue;
-        let room = true;
-        for (let dz = -rc; dz <= rc && room; dz++) for (let dx = -rc; dx <= rc; dx++) {
-          if (!dx && !dz) continue;
-          const j = w.navIdx(cx + dx, cz + dz, y + 0.5);
-          if (!ok(j) || Math.abs(w.nf[j] - y) > 0.5) { room = false; break; }
-        }
-        if (room && !(need && low(cx, y, cz, need))) cand.push(cx, y, cz);
-      }
-      if (cand.length >= 3 * (k + 1)) break;
+  // ---------------- which ----------------
+  const small = (id) => !!(G.BOSS_BY_ID[id] && G.BOSS_BY_ID[id].small);
+  H.pick = function (n, k) {
+    const R = G.Run, GM = G.game, run = GM.run || {}, met = new Set();
+    const hm = run.huntMet && typeof run.huntMet === 'object' ? run.huntMet : {};
+    for (const a in hm) if (+a !== n && Array.isArray(hm[a])) for (const id of hm[a]) met.add(id);
+    try { for (let m = R.CYCLE; m <= R.areas(); m += R.CYCLE) for (const id of R.bossSetFor(m) || []) met.add(id); } catch (e) { /* the halls' draw: left out of it */ }
+    const ok = (id) => H.OK.includes(id) && BS.has(id) && !!G.BOSS_BY_ID[id];
+    let pool = R.bossPool(R.segBase(n)).filter(ok);
+    if (pool.length < k) pool = H.OK.filter(ok);
+    const rng = new G.RNG(((GM.seed || 1) ^ U.hashStr('hunt' + n)) >>> 0), out = [];
+    while (out.length < k) {
+      const left = pool.filter((id) => !out.includes(id)), fresh = left.filter((id) => !met.has(id)), from = fresh.length ? fresh : left;
+      if (!from.length) break;
+      // (the small guardians come about as often as in a hall's draw: runplan.js R.SMALL_SHARE)
+      const ns = from.filter(small).length, nb = from.length - ns, ws = ns && nb ? R.SMALL_SHARE * nb / ((1 - R.SMALL_SHARE) * ns) : 1;
+      let x = rng.next() * from.reduce((s, id) => s + (small(id) ? ws : 1), 0), pick = from[from.length - 1];
+      for (const id of from) { x -= small(id) ? ws : 1; if (x <= 0) { pick = id; break; } }
+      out.push(pick);
     }
-    const nC = cand.length / 3; if (!nC) return out;
-    const pts = [[start.x, start.y || 0, start.z]], best = new Float32Array(nC).fill(Infinity);
-    for (let s = 0; s < k; s++) {
-      const p = pts[pts.length - 1];
-      let bi = -1, bd = -1;
-      for (let c = 0; c < nC; c++) {
-        const dx = cand[c * 3] - p[0], dy = cand[c * 3 + 1] - p[1], dz = cand[c * 3 + 2] - p[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (d < best[c]) best[c] = d;
-        if (best[c] > bd) { bd = best[c]; bi = c; }
-      }
-      if (bi < 0 || bd <= 0) break;
-      pts.push([cand[bi * 3], cand[bi * 3 + 1], cand[bi * 3 + 2]]);
-      out.push({ x: cand[bi * 3], y: cand[bi * 3 + 1], z: cand[bi * 3 + 2] });
-    }
+    if (GM.run) { hm[n] = out.slice(); GM.run.huntMet = hm; }
     return out;
   };
 
+  // ---------------- where ----------------
+  // The columns of the floor you can walk to that stand at the ground's own height (the guardians stand on y 0, as in a hall) with room
+  // over them; how far each is from the nearest that is not (in cells of a metre); then k middles, each with as much of that floor round
+  // it as can be, away from the others and from where you come in. m: its ground (1) and a few metres round it (2), by cell.
+  const cellOf = (w, x, z) => { const a = Math.floor(x) + (w.xo || 0), c = Math.floor(z) + (w.zo || 0); return a < 0 || c < 0 || a >= w.Wn || c >= w.Dn ? -1 : c * w.Wn + a; };
+  H.spots = function (w, k, start) {
+    const out = [];
+    if (!w || !w.nf) return out;
+    const Wn = w.Wn, Dn = w.Dn, N = w.N, L = w.L || 1, M = Wn * Dn;
+    const ok = (i) => !w.nb[i] && w.nf[i] > -50 && (!w.reachMask || w.reachMask[i]) && !(w.npen && w.npen[i] > 0.4);
+    const g = new Uint8Array(M), d = new Float32Array(M);
+    for (let l = 0; l < L; l++) for (let c = 0; c < M; c++) { const i = l * N + c; if (ok(i) && Math.abs(w.nf[i]) < 0.3 && (!w.nc || w.nc[i] - w.nf[i] > 6)) { g[c] = 1; d[c] = 1e9; } }
+    // (the distance to the nearest column that is not: two passes)
+    const S2 = Math.SQRT2;
+    for (let z = 0; z < Dn; z++) for (let x = 0; x < Wn; x++) {
+      const c = z * Wn + x; if (!d[c]) continue;
+      let v = x === 0 || z === 0 || x === Wn - 1 || z === Dn - 1 ? 1 : d[c];
+      if (x > 0) v = Math.min(v, d[c - 1] + 1); if (z > 0) v = Math.min(v, d[c - Wn] + 1);
+      if (x > 0 && z > 0) v = Math.min(v, d[c - Wn - 1] + S2); if (x < Wn - 1 && z > 0) v = Math.min(v, d[c - Wn + 1] + S2);
+      d[c] = v;
+    }
+    for (let z = Dn - 1; z >= 0; z--) for (let x = Wn - 1; x >= 0; x--) {
+      const c = z * Wn + x; if (!d[c]) continue;
+      let v = d[c];
+      if (x < Wn - 1) v = Math.min(v, d[c + 1] + 1); if (z < Dn - 1) v = Math.min(v, d[c + Wn] + 1);
+      if (x < Wn - 1 && z < Dn - 1) v = Math.min(v, d[c + Wn + 1] + S2); if (x > 0 && z < Dn - 1) v = Math.min(v, d[c + Wn - 1] + S2);
+      d[c] = v;
+    }
+    const X = (c) => (c % Wn) - (w.xo || 0) + 0.5, Z = (c) => ((c / Wn) | 0) - (w.zo || 0) + 0.5;
+    // (not where you come in, nor next to it)
+    const ban = new Uint8Array(M);
+    for (let c = 0; c < M; c++) if (g[c] && (Math.hypot(X(c) - start.x, Z(c) - start.z) < 10 || (G.Arrival && G.Arrival.near && G.Arrival.near(X(c), Z(c), 5)))) ban[c] = 1;
+    const near0 = (c) => ban[c] === 1;
+    const taken = new Uint8Array(M), seen = new Int32Array(M), Q = new Int32Array(M);
+    let mark = 0;
+    // the floor joined to middle c0 within H.R_CAP of it and not taken: its cells
+    const grow = (c0) => {
+      mark++; let h = 0, t = 0; Q[t++] = c0; seen[c0] = mark;
+      const x0 = X(c0), z0 = Z(c0), R2 = H.R_CAP * H.R_CAP;
+      while (h < t) {
+        const c = Q[h++], x = c % Wn, z = (c / Wn) | 0;
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dz) continue;
+          const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= Wn || nz >= Dn) continue;
+          const n = nz * Wn + nx;
+          if (seen[n] === mark || !g[n] || taken[n] || near0(n)) continue;
+          const ex = X(n) - x0, ez = Z(n) - z0; if (ex * ex + ez * ez > R2) continue;
+          seen[n] = mark; Q[t++] = n;
+        }
+      }
+      return Q.slice(0, t);
+    };
+    const cand = [];
+    for (let z = 0; z < Dn; z += 2) for (let x = 0; x < Wn; x += 2) { const c = z * Wn + x; if (d[c] >= H.C_MIN && !near0(c)) cand.push(c); }
+    const mids = [[start.x, start.z]];
+    for (let s = 0; s < k; s++) {
+      let best = null, bs = -1, bc = null;
+      for (const c of cand) {
+        if (taken[c]) continue;
+        let sep = Infinity; for (const p of mids) sep = Math.min(sep, Math.hypot(X(c) - p[0], Z(c) - p[1]));
+        const cells = grow(c), A = cells.length;
+        if (A < H.A_MIN) continue;
+        const sc = Math.min(A, H.A_WANT) + Math.min(d[c], 8) * 12 + Math.min(sep, 80) * 0.6;
+        if (sc > bs) { bs = sc; best = c; bc = cells; }
+      }
+      if (best === null) break;
+      // its ground (1) and a few metres round it (2); what is near it is no other's ground
+      const m = new Uint8Array(M), cx = X(best), cz = Z(best);
+      let R = 0;
+      for (const c of bc) { m[c] = 1; R = Math.max(R, Math.hypot(X(c) - cx, Z(c) - cz)); }
+      const G2 = Math.ceil(H.WAKE), F = 6;
+      for (const c of bc) {
+        const x = c % Wn, z = (c / Wn) | 0;
+        for (let dz = -F; dz <= F; dz++) for (let dx = -F; dx <= F; dx++) {
+          const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= Wn || nz >= Dn) continue;
+          const n = nz * Wn + nx, dd = Math.hypot(dx, dz);
+          if (dd <= F) taken[n] = 1;
+          if (dd <= G2 && !m[n]) m[n] = 2;
+        }
+      }
+      mids.push([cx, cz]);
+      out.push({ x: cx, y: 0, z: cz, r: R, a: bc.length, m, g });
+    }
+    return out;
+  };
+  // on the floor it may go on (the ground's height, joined or not)
+  H.inside = (b, x, z) => { const hu = b && b.hu; if (!hu || !hu.g) return true; const c = cellOf(G.world, x, z); return c >= 0 && hu.g[c] === 1; };
+
   // ---------------- the area ----------------
+  H.plan = null;
   H.setup = function (n) {
-    const GM = G.game, w = G.world, nL = H.lesser(n), N = nL + 1;
-    const O = GM.objective = { kind: 'elite', title: '精鋭狩り', icon: '👑', waves: [], wave: 1, total: N, spawned: 0, killed: 0, targets: N, placed: 0, down: 0, missed: 0 };
-    const live = () => G.enemies.list.filter((e) => e.alive && e.hunt);
-    O.text = () => `覇種と覇者を倒せ — <b>${O.down}/${O.targets}</b>`;
-    O.sub = () => { const a = live().filter((e) => e.lair && e.lair.awake).length; return a ? `目覚めた覇種・覇者 <b>${a}</b>体` : '眠っている'; };
-    O.segs = () => { const l = live().sort((a, b) => a.hunt - b.hunt); return Array.from({ length: O.targets }, (_, i) => { if (i < O.down) return { w: 1, k: 1 }; const e = l[i - O.down]; return { w: 1, k: e ? U.clamp(1 - e.hp / Math.max(1, e.maxHp), 0, 0.99) : 0, cur: !!(e && e.lair && e.lair.awake) }; }); };
-    O.progress = () => O.down / Math.max(1, O.targets);
-    const start = w.spawn ? { x: w.spawn.x, y: G.player.pos.y, z: w.spawn.z } : G.player.pos;
-    const spots = H.spots(w, N, start);
-    O.missed = N - spots.length;
+    const GM = G.game, w = G.world, k = H.count(n);
+    const O = GM.objective = { kind: 'elite', title: '精鋭狩り', icon: '👑', waves: [], wave: 1, total: k, spawned: 0, killed: 0, targets: k, placed: 0, down: 0, missed: 0 };
+    const ids = H.pick(n, k);
+    const start = w.spawn ? { x: w.spawn.x, z: w.spawn.z } : { x: G.player.pos.x, z: G.player.pos.z };
+    const spots = H.spots(w, ids.length, start);
+    O.missed = ids.length - spots.length;
+    const share = H.SHARE / Math.max(1, spots.length);
+    const plan = (H.plan = { w, n, done: false, list: spots.map((s, i) => ({ id: ids[i], s, i, hpK: share, frac: 1, down: false, awake: false, b: null })) });
+    O.placed = O.targets = O.total = O.spawned = plan.list.length;
     // (the frenzy of a fight that drags on counts from the foes there are, game.js updateEnrage: these few stand for a whole fight's)
-    { const B = GM.foeBudget(n); O.foes = Math.max(N, Math.min(GM.FOE_MAX, Math.round(B.budget / B.avgW))); }
-    // (no such place at all: anywhere you can walk to, so that there is something to beat)
-    if (!spots.length) { const c = w.randomOpenCell(GM.arng, (x, z, idx) => !w.reachMask || w.reachMask[idx]); if (c) spots.push({ x: c.x, y: c.y, z: c.z }); }
-    const rng = new G.RNG((GM.seed ^ U.hashStr('hunt' + n)) >>> 0), ks = kinds(n), total = H.total(n), lv = G.Run.enemyLv(n) + 1;
-    const P = G.player, perLv = G.Nums.foeHp(lv - 1) * Math.max(0.3, 1 + (P.stats.enemyHp || 0)), usedPlan = {};
-    spots.forEach((s, i) => {
-      // (no two of one body in an area, while there are bodies left to choose from)
-      const fresh = ks.filter((p) => !usedPlan[p[0].plan]), tier = i === 0 ? 2 : 1, def = rng.weighted(fresh.length ? fresh : ks, (p) => p[1])[0];
-      usedPlan[def.plan] = 1;
-      const hp = H.shareOf(tier, nL >= 3) * total;
-      const e = GM.spawnEnemy({ at: s, def, lv, hpMul: hp / (def.hp * perLv), scale: H.SIZE[tier], dmgMul: H.DMG[tier], noMut: true });
-      if (!e) return;
-      H.arm(e, tier, V(s.x, s.y, s.z));
-      O.placed++; O.spawned++;
-      // (the area drawn for the skilled foe that drops its stone, foeskill.js FS.planned: the 覇者 is it)
-      const FS = G.FoeSkill;
-      if (tier === 2 && FS && e.fsk && GM.run && FS.planned(n, 'elite') && !(GM.run.fsk && GM.run.fsk.a === n)) { e.fsk.noStone = false; GM.run.fsk = { a: n, id: e.fsk.id, got: 0 }; }
-    });
-    O.targets = O.total = O.placed; // (what is there is what there is to beat)
+    { const B = GM.foeBudget(n); O.foes = Math.max(plan.list.length, Math.min(GM.FOE_MAX, Math.round(B.budget / B.avgW))); }
+    const live = () => plan.list.filter((e) => !e.down);
+    O.text = () => `守護者を倒せ <b>${O.down}/${O.targets}</b>`;
+    O.sub = () => { const a = live().filter((e) => e.b ? e.b.hu && e.b.hu.awake && !e.b.dead : e.awake).length; return a ? `目覚めた守護者 <b>${a}</b>体` : '眠っている'; };
+    O.segs = () => plan.list.map((e) => (e.down ? { w: 1, k: 1 } : { w: 1, k: e.b ? U.clamp(1 - e.b.hp / Math.max(1, e.b.maxHp), 0, 0.99) : 1 - e.frac, cur: !!(e.b && e.b.hu && e.b.hu.awake) }));
+    O.progress = () => O.down / Math.max(1, O.targets);
+    // (a mid-area save, midsave.js: each one's health and whether it is up)
+    O.save = () => plan.list.map((e) => [e.id, e.down ? 0 : e.b ? (e.b.dead ? 0 : +(e.b.hp / Math.max(1, e.b.maxHp)).toFixed(3)) : e.frac, (e.b ? e.b.hu && e.b.hu.awake : e.awake) ? 1 : 0]);
+    O.load = (x) => {
+      if (!Array.isArray(x)) return;
+      x.forEach((s, i) => { const e = plan.list[i]; if (!e || !Array.isArray(s) || s[0] !== e.id) return; e.frac = U.clamp(+s[1] || 0, 0, 1); e.down = !(e.frac > 0); e.awake = !!s[2]; });
+    };
   };
-  // a great foe made of a foe just made: its rank, name, mutations, skills, lair and look
-  H.arm = function (e, tier, home) {
-    e.hunt = tier; e.elite = true; // (an elite to everything that asks: boons, the executioner's blade, the loot - not its own make-up, see H.dress)
-    e.def = Object.assign({}, e.def, { name: H.NAME[tier] + ' ' + e.def.name });
-    giveMuts(e, H.MUTS[tier]);
-    giveSkills(e, H.SKILLS[tier]);
-    e.lair = { home: home.clone(), awake: false, t0: G.game.time, goal: null, wait: U.rand(0.5, 3), go: 0 };
-    e.state = 'chase'; e.stateT = 0; e.model.inner.position.y = 0; e.model.group.scale.setScalar(1);
-    e.eyeUp = Math.min(e.height * 0.7, H.FIT.eye);
-    H.dress(e, tier);
-  };
-  // ---------------- through doors made for lesser foes ----------------
-  // The ways foes take are laid out for a body of ordinary size (world.js: 1.9 m of head room, a cell's width). Half as big again and
-  // more, it stuck at every arch and low beam. So what is over its path does not stop it above H.FIT.h, and where its full width makes no
-  // headway it draws its shoulders in, to H.FIT.r at the least, and spreads them again once there is room. (Not while it strikes: a
-  // charge still ends at the wall.)
-  // (h: less than the 1.9 m itself - on a stair it stands up to a step over the cell's floor the head room was measured from)
-  H.FIT = { h: 1.4, r: 0.6, eye: 2.2 };
-  const EPf = G.enemies.Enemy.prototype, po0 = EPf.pushOut, near = [];
-  EPf.pushOut = function (dx, dz, y0, y1) {
-    if (!this.hunt || this.flyer) return po0.call(this, dx, dz, y0, y1);
-    const R = this.radius, lo = Math.min(R, H.FIT.r), k = G.game.time - (this._rimT || -9) < 0.4 ? 0 : this._fit === undefined ? 1 : this._fit, x0 = this.pos.x, z0 = this.pos.z, want = Math.hypot(dx, dz);
-    y1 = Math.min(y1, this.pos.y + H.FIT.h);
-    let hit;
-    this.radius = lo + (R - lo) * k;
-    try { hit = po0.call(this, dx, dz, y0, y1); } finally { this.radius = R; }
-    // (coming down off a rim beside a stair, enemies.js: drawn in at once, or the sides of the stair throw it back up)
-    if (k === 0) this._fit = 0;
-    if (hit && want > 1e-4 && !this.attackState && ((this.pos.x - x0) * dx + (this.pos.z - z0) * dz) / want < want * 0.35) this._fit = Math.max(0, k - want * 0.5);
-    else if (k < 1) {
-      const k2 = Math.min(1, k + 0.002 + want * 0.25), r = (lo + (R - lo) * k2) * 0.8, p = this.pos;
-      near.length = 0; G.world.query(p.x - r, y0, p.z - r, p.x + r, y1, p.z + r, near);
-      if (!near.some((c) => Math.hypot(p.x - U.clamp(p.x, c.x0, c.x1), p.z - U.clamp(p.z, c.z0, c.z1)) < r)) this._fit = k2;
-    }
-    return hit;
-  };
-  function giveMuts(e, k) {
-    const D = G.Depth; if (!D || !k) return;
-    const pool = U.shuffle(D.MUTS.filter((m) => m.id !== 'splitter')); // (no lesser foes come of them)
-    e.mut = {};
-    for (let i = 0; i < Math.min(k, pool.length); i++) { e.mut[pool[i].id] = true; G.save.mark('items', 'mut_' + pool[i].id); }
-    e.mutT = U.rand(2, 5);
-    e.mutIcons = Object.keys(e.mut).map((id) => D.MUT_BY_ID[id].icon).join('');
-    e.mutCol = D.MUT_BY_ID[Object.keys(e.mut)[0]].col;
-    if (e.mut.hardshell) { e.maxShield = Math.max(e.maxShield || 0, Math.round(e.maxHp * 0.6)); e.shield = e.maxShield; }
+  // the guardians come into the area with its first frame of play (so every screen of a shared game has the area built first)
+  function pump() {
+    const q = H.plan, GM = G.game;
+    if (!q || q.done) return;
+    if (G.world !== q.w) { H.plan = null; return; }
+    if (GM.stage !== 'elite' || GM.state !== 'playing' || GM.transitioning || !GM.run) return;
+    q.done = true;
+    // (a guest's copies come from the host)
+    if (G.Duel && !G.Duel.authority) return;
+    const w = q.w, ac = w.arenaCenter, nb = q.list.length;
+    BS.list = []; BS.bigOwner = null;
+    try {
+      for (const e of q.list) {
+        if (e.down) continue;
+        BS._mbIdx = e.i; BS._mbN = nb; H.mk = e; w.arenaCenter = V(e.s.x, 0, e.s.z);
+        let b = null;
+        try { b = BS.start(e.id, q.n, w); } catch (err) { console.error(err); }
+        if (!b) continue;
+        if (e.frac < 1) b.hp = Math.max(1, b.maxHp * e.frac);
+        if (e.awake) b.hu.awake = true;
+        b.mbI = e.i; BS.list[e.i] = b; e.b = b;
+      }
+    } finally { BS._mbIdx = 0; BS._mbN = 0; H.mk = null; w.arenaCenter = ac; }
+    if (BS.list.length === 1) BS.list = [];
+    { const O = GM.objective; if (O && O.kind === 'elite') { O.placed = O.targets = O.total = nb; O.down = q.list.filter((e) => e.down).length; } }
+    BS.active = BS.list.find((b) => b && !b._gone) || BS.active || null;
   }
-  // its skills (foeskill.js): taken by turns, and no skill stone when it falls (the area's own skilled foe is another)
-  function giveSkills(e, k, ids) {
-    const FS = G.FoeSkill; if (!FS || !k) return;
-    if (!ids) {
-      const d = e.def, first = FS.choose(e);
-      const all = [first, ...(FS.TABLE[d.id] || []), ...(FS.TABLE[d.plan] || []), 'groundpound', 'shockwave', 'spikes'];
-      ids = [...new Set(all)].filter((id) => id && FS.SK[id] && G.SKILL_BY_ID[id] && G.SKILL_BY_ID[id].rarity !== 'mythic' && (!e.flyer || FS.SK[id].fly)).slice(0, k);
+  const tk0 = BS.tick;
+  BS.tick = function () { pump(); cueTick(); const r = tk0.apply(this, arguments); notes(); return r; };
+  // over its bar, a word or two of what the hall's bar would tell: its second form (and a flash as it comes), an opening to strike
+  function notes() {
+    for (const b of BS.list) {
+      if (!b || !b.hu || b.dead) continue;
+      const m = b.main || b.parts[0], el = m && m.bar && m.bar.el;
+      if (!el) continue;
+      let n = el.querySelector('.hn');
+      if (!n) { n = document.createElement('div'); n.className = 'hn'; el.insertBefore(n, el.querySelector('.en')); }
+      let txt = ''; try { txt = (b.phaseText && b.phaseText()) || ''; } catch (err) { txt = ''; }
+      const ph = b.phase || 1, open = /隙|今だ/.test(txt) || !!(m.st && m.st.stun > 0);
+      const k = (ph > 1 ? 'p' : '') + (open ? 'o' : '');
+      if (n._b !== b || n._k !== k) { n._b = b; n._k = k; n.innerHTML = (ph > 1 ? '<span class="hc ph">形態Ⅱ</span>' : '') + (open ? '<span class="hc op">隙</span>' : ''); }
+      if (b.hu.ph && ph > b.hu.ph) { el.classList.remove('huflash'); void el.offsetWidth; el.classList.add('huflash'); }
+      b.hu.ph = ph;
     }
-    if (!ids.length) return;
-    e.fsk = { id: ids[0], ids, cd: U.rand(FS.FIRST_CD[0], FS.FIRST_CD[1]), cast: 0, noStone: true };
-    FS.foes.add(e);
   }
 
-  // ---------------- asleep, waking, rising ----------------
-  const EP = G.enemies.Enemy.prototype, up0 = EP.update, an0 = EP.animate;
-  EP.update = function (dt) {
-    const L = this.lair;
-    if (!L || !this.alive || this.dying) return up0.call(this, dt);
-    if (!L.awake) return sleep(this, L, dt);
-    if (this._riseT !== undefined) { const C = G.combat; C.updateStatus(this, dt); if (!this.alive) return; this.atkCd -= dt * G.game.enemyTimeScale; this.physics(dt * G.game.enemyTimeScale, 0, 0, 0); this.animate(dt); this.updateHits(); return; }
-    return up0.call(this, dt);
+  // ---------------- one made for the hunt ----------------
+  // (every screen makes its guardians through here: the host's and one alone's in pump, a guest's from the host's word, coop/client.js)
+  const st0 = BS.start;
+  BS.start = function (id, level, world) {
+    const e = H.mk, on = !!e || (G.game.stage === 'elite' && !(world && world.isBoss));
+    if (!on) return st0.apply(this, arguments);
+    // (no roar and no bell as it is made: it waits for you, H.rise)
+    const ac = world && world.arenaCenter, S = G.sfx, bell = S.bell, mon = S.monster;
+    if (world && !ac) world.arenaCenter = V(world.W / 2, 0, world.D / 2);
+    S.bell = () => {}; S.monster = () => {};
+    let b;
+    try { b = st0.apply(this, arguments); } finally { if (world && !ac) world.arenaCenter = undefined; S.bell = bell; S.monster = mon; }
+    if (b) H.shape(b, e);
+    return b;
   };
-  function sleep(e, L, dt) {
-    const C = G.combat, P = G.player, GM = G.game;
-    C.updateStatus(e, dt);
-    if (!e.alive) return;
-    const sdt = dt * GM.enemyTimeScale;
-    e.flinch = Math.max(0, e.flinch - sdt * 3); e.atkCd -= sdt; e.stateT -= sdt;
-    // (2026-12-18: all of them wake as the fight begins, wherever they are, as the foes of any fight come for you at once - not at
-    // H.WAKE of you any more: asleep and wandering they looked like foes that had not seen you)
-    if (!(G.Arrival && G.Arrival.safe && G.Arrival.safe()) || e.lastHitT > L.t0) { H.wake(e); return; }
-    // round its lair at a slow walk, standing a while at each place
-    let mx = 0, mz = 0;
-    const st = e.st;
-    if (!(st.stun > 0 || st.frozen > 0 || st.root > 0)) {
-      if (L.wait > 0) L.wait -= sdt;
-      else if (!L.goal) {
-        const a = Math.random() * 6.283, r = U.rand(2, H.LAIR), x = L.home.x + Math.cos(a) * r, z = L.home.z + Math.sin(a) * r;
-        if (G.enemies.walkOk(x, z, L.home.y) && Math.abs(G.world.navFloor(x, z, L.home.y + 0.5) - L.home.y) < 0.8) { L.goal = V(x, L.home.y, z); L.go = 0; }
-      } else {
-        const dx = L.goal.x - e.pos.x, dz = L.goal.z - e.pos.z, d = Math.hypot(dx, dz);
-        L.go += sdt;
-        if (d < 0.8 || L.go > 8) { L.goal = null; L.wait = U.rand(2, 5); } else { mx = dx / d; mz = dz / d; }
-      }
-    }
-    if (mx || mz) e.yaw += U.wrapAngle(Math.atan2(mx, mz) - e.yaw) * Math.min(1, sdt * 2.5);
-    e.physics(sdt, mx, mz, e.speed * 0.32);
-    e.animate(dt);
-    e.updateHits();
+  // what it reaches with, as far as its body goes (H.shape): distances in its moves and in itself
+  const DIST = ['r', 'range', 'max', 'min', 'off', 'height', 'jump', 'len', 'wid', 'dist', 'y', 'h'];
+  const DEF_LW = { lines: [38, 3], beam: [36, 1.8], shockline: [42, 5] };
+  function shrinkAtk(a, k) {
+    const o = Object.assign({}, a);
+    if (DEF_LW[o.k]) { if (o.len === undefined) o.len = DEF_LW[o.k][0]; if (o.wid === undefined) o.wid = DEF_LW[o.k][1]; }
+    if (o.k === 'meteors' && o.range === undefined) o.range = 15;
+    for (const key of DIST) if (typeof o[key] === 'number') o[key] *= k;
+    if (o.k === 'charge') { const q = Math.sqrt(k); o.speed = (o.speed || 20) * q; o.dur = (o.dur || 1.1) * q; }
+    return o;
   }
-  // it wakes: the ground breaks, it rises and roars, and wakes those asleep within H.CALL of it
-  H.wake = function (e) {
-    const L = e.lair; if (!L || L.awake) return;
-    L.awake = true; e.atkCd = Math.max(e.atkCd || 0, H.RISE + 0.4);
-    H.rise(e);
-    for (const o of G.enemies.list) if (o !== e && o.alive && o.lair && !o.lair.awake && o.pos.distanceTo(e.pos) < H.CALL) H.wake(o);
+  const wards = (ph) => !!ph && typeof ph.fn === 'function' && /raiseTotems/.test(String(ph.fn));
+  H.shape = function (b, e) {
+    const id = b.def.id, k = H.kOf(id), GM = G.game;
+    b.hu = { awake: false, c: e ? V(e.s.x, 0, e.s.z) : null, R: e ? e.s.r : 0, m: e ? e.s.m : null, g: e ? e.s.g : null, lx: e ? e.s.x : 0, lz: e ? e.s.z : 0 };
+    // no duel (duel.js) and no ward that has to be broken first
+    if (b.duelSt) b.duelSt = null;
+    b.raiseTotems = function () {};
+    if (b.S) {
+      const S = b.S, q = Math.sqrt(k);
+      const S2 = Object.assign({}, S, { attacks: S.attacks.filter((a) => a.k !== 'shield').map((a) => (k === 1 ? a : shrinkAtk(a, k))) });
+      if (S.phases) S2.phases = S.phases.map((ph) => (wards(ph) ? Object.assign({}, ph, { fn: undefined, msg: undefined }) : ph));
+      if (S.phaseText) S2.phaseText = (bb) => (bb.totems && bb.totems.length ? '' : S.phaseText(bb));
+      if (k !== 1) {
+        for (const key of ['radius', 'range']) if (typeof S[key] === 'number') S2[key] = S[key] * k;
+        if (S.speed) S2.speed = S.speed * q;
+        if (S.stride) S2.stride = S.stride / q;
+      }
+      b.S = S2;
+    }
+    if (k !== 1) {
+      b.root.scale.multiplyScalar(k);
+      if (b.J && b.J.height) b.J.height *= k;
+      for (const p of b.parts) { for (const h of p.hitW) if (h.r) h.r *= k; if (p.radius) p.radius *= k; if (p.height) p.height *= k; }
+    }
+    b.huK = k;
+    // what holds a foe still holds it (combat.js C.ccBoss): stun, freezing, fear, a knock and a slow. A knock on any of its bodies moves it
+    for (const p of b.parts) {
+      p.huCC = true;
+      p.knockback = function (dir, f) { if (!b.hu || !auth() || b.dead) return; const q = 0.3 * Math.min(1, 1 / Math.max(0.5, k * 2)); b.hu.kb = { x: dir.x * f * q, z: dir.z * f * q, t: 0.3 }; };
+    }
+    // its bar over it, framed in gold, and its crown on the compass (enemies.js E.updateBars, ui.js); no bar across the top
+    const m = b.main || b.parts[0];
+    if (m) { m.showBar = true; m.hunt = 1; m.elite = true; m.barPos = () => BV.set(b.pos.x, (b.pos.y || 0) + topOf(b), b.pos.z); }
+    b.bar = function () {};
+    if (e) {
+      const n = GM.area;
+      // (a shared game's host adds the party's share itself: coop/host.js)
+      b.maxHp = Math.max(1, Math.round(e.hpK * H.total(n) / Math.max(1, GM.partyHp()))); b.hp = b.maxHp;
+      b.dmgScale *= H.dmgK(n);
+      b.pos.set(e.s.x, 0, e.s.z); b.yaw = Math.random() * Math.PI * 2;
+      if (b.root) { b.root.position.set(b.pos.x, b.root.position.y, b.pos.z); b.root.rotation.y = b.yaw; }
+      b.cd = Math.max(b.cd || 0, 2);
+    }
+    b.updateHits();
   };
-  // the rising (every screen: a guest is told of it, coop/host.js)
-  H.rise = function (e) {
-    e._riseT = 0; e._roared = false;
-    // (the first to rise in an area: the hunt is told as a wave's coming is - game.js GM.waveCue - once, on every screen)
-    if (G.world && !G.world._huntCue) { G.world._huntCue = 1; cue(G.world, G.sfx.bell); }
-    const f = e.pos.clone();
-    if (G.vfx && G.vfx.quake) G.vfx.quake(f, 3.2 + e.radius * 2.2, null);
-    G.fx.decal(V(f.x, f.y + 0.02, f.z), V(0, 1, 0), 'crack', e.radius * 3.2, true);
-    if (G.world && G.world.mats) G.fx.debris(V(f.x, f.y + 0.4, f.z), G.world.mats.rock || G.world.mats.floor, 10, 0.24, 7);
-    G.fx.smoke(f.clone().setY(f.y + 0.3), 16, 2.2, 0x14100a, 1.2, 1.6);
+  const BV = new THREE.Vector3();
+  const topOf = (b) => ((b.J && b.J.height) || 3) + (b.hYbase || 0) + (b.y || 0) + (b.hY || 0) + 0.45;
+
+  // ---------------- asleep, waking, its ground ----------------
+  const auth = () => !G.Duel || G.Duel.authority;
+  const players = () => (G.Duel && G.Duel.players ? G.Duel.players() : [{ pos: G.player.pos, alive: !G.player.dead }]);
+  // someone on its ground or a few metres from it (not far over or under it); or, far: within d of its middle
+  const onIt = (b) => { const m = b.hu.m, w = G.world; return players().some((p) => { if (!p.alive || !p.pos || Math.abs(p.pos.y) > 7) return false; const c = cellOf(w, p.pos.x, p.pos.z); return c >= 0 && m[c] > 0; }); };
+  const near = (b, d) => players().some((p) => p.alive && p.pos && Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z) < d);
+  const up0 = BS.update;
+  BS.update = function () {
+    const b = BS.active;
+    if (!b || !b.hu || !b.hu.c || b.dead || !auth()) return up0.apply(this, arguments);
+    const hu = b.hu, dt = arguments[0], cc = ccOf(b);
+    if (!hu.awake) {
+      if (b.hp < b.maxHp - 0.5 || onIt(b) || cc.t > 0) H.wake(b);
+      else { b.t = (b.t || 0) + dt; idle(b, dt, null); return; }
+    }
+    // knocked: slid along its floor for a moment (as a wall stops it, its floor's edge stops it)
+    if (hu.kb && hu.kb.t > 0) { const kb = hu.kb, l = Math.hypot(kb.x, kb.z); kb.t -= dt; if (l > 0.01) b.groundMove(kb.x / l, kb.z / l, l / 0.3, dt, BS.radiusOf(b)); if (kb.t <= 0) hu.kb = null; }
+    // held (stunned, frozen, afraid): what it was doing is put away (its warnings fade, nothing of it lands), it stands dazed until it
+    // is free, then goes on with its next move. Not while it is hidden or cannot be hurt (sunk into its shadow, a form's change)
+    if (cc.t > 0 && !hidden(b)) {
+      if (!hu.cc) { hu.cc = 1; fold(b); H.held(b, cc.t, cc.ice); }
+      b.t = (b.t || 0) + dt; daze(b, dt, cc.ice); return;
+    }
+    if (hu.cc) { hu.cc = 0; b.cd = Math.max(b.cd || 0, 0.5); }
+    if (!b.act && !onIt(b) && !near(b, H.LEAVE)) { b.t = (b.t || 0) + dt; idle(b, dt, hu.c); return; }
+    // slowed: its time runs slower
+    const r = cc.slow > 0 ? up0.apply(this, [dt * (1 - cc.slow)].concat([].slice.call(arguments, 1))) : up0.apply(this, arguments);
+    if (!b.dead) rim(b, true);
+    if (b.act && b.act.t > H.ACT_MAX) { b.act = null; b.cd = Math.max(b.cd || 0, 0.8); }
+    return r;
+  };
+  // kept on its floor: what took it off (a leap, a blink) leaves it at the floor's edge on the way back to its middle; a step off it is
+  // not taken (the edge stops a charge as a wall would: its own move asks)
+  function rim(b, put) {
+    const hu = b.hu; if (!hu || !hu.g) return null;
+    if (H.inside(b, b.pos.x, b.pos.z)) { hu.lx = b.pos.x; hu.lz = b.pos.z; return null; }
+    const dx = hu.c.x - b.pos.x, dz = hu.c.z - b.pos.z, l = Math.hypot(dx, dz);
+    let x = hu.lx, z = hu.lz;
+    for (let t = 0.5; t < l; t += 0.5) { const qx = b.pos.x + dx / l * t, qz = b.pos.z + dz / l * t; if (H.inside(b, qx, qz)) { x = qx; z = qz; break; } }
+    b.pos.x = x; b.pos.z = z; hu.lx = x; hu.lz = z;
+    if (put && b.root) { b.root.position.x = b.pos.x; b.root.position.z = b.pos.z; b.updateHits(); }
+    return RIM;
+  }
+  const RIM = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0, rim: true };
+  const gm0 = BS.Boss.prototype.groundMove;
+  BS.Boss.prototype.groundMove = function (dx, dz, speed, dt, r) {
+    const hu = this.hu;
+    if (!hu || !hu.g) return gm0.apply(this, arguments);
+    const x0 = this.pos.x, z0 = this.pos.z, hit = gm0.apply(this, arguments);
+    if (H.inside(this, this.pos.x, this.pos.z)) return hit;
+    // (along the edge if it can: one way of the step kept)
+    if (H.inside(this, this.pos.x, z0)) { this.pos.z = z0; return hit || RIM; }
+    if (H.inside(this, x0, this.pos.z)) { this.pos.x = x0; return hit || RIM; }
+    this.pos.x = x0; this.pos.z = z0;
+    return hit || RIM;
+  };
+  // the strongest hold on any of its bodies: t, how long it is held; ice, held by ice; slow, how much slower it goes
+  function ccOf(b) {
+    let t = 0, ice = false, slow = 0;
+    for (const p of b.parts) {
+      const s = p && p.st; if (!s || !p.alive) continue;
+      if (s.stun > t) { t = s.stun; ice = false; }
+      if (s.fear > t) { t = s.fear; ice = false; }
+      if (s.frozen > t) { t = s.frozen; ice = true; }
+      if (s.shellSlow > 0) slow = Math.max(slow, Math.min(0.6, s.shellSlowK || 0.4));
+    }
+    return { t, ice, slow };
+  }
+  // (held: a guest is told, coop/host.js, and shows it on its own copy's bar)
+  H.held = function () {};
+  const hidden = (b) => (b.root && !b.root.visible) || !!(b.main && b.main.invuln);
+  // what it was doing put away: its own end of a move where it has one (back on its feet, back to its height)
+  function fold(b) {
+    if (typeof b.end === 'function') b.end(0.5); else { b.act = null; b.cd = Math.max(b.cd || 0, 0.5); }
+    b.act = null; b.hY = 0; b.hYbase = 0; b.charging = false; b.mv = 0;
+    // (its warnings on the floor go out with it: each is marked with whose it is, multiboss.js)
+    for (const o of G.fx.teleAll()) if (o.active && o.mbOwner === b) G.fx.endTelegraph(o);
+    if (b.state === 'stunned') b.state = 'fight';
+    if (!(b.S && b.S.fly)) b.y = 0;
+    if (b.pos) b.pos.y = 0;
+  }
+  // dazed: stars over its head (ice: frost), its fight pose let go
+  function daze(b, dt, ice) {
+    b.mv = 0;
+    const top = topOf(b);
+    if (Math.random() < dt * 6) G.fx.sparks(V(b.pos.x, top - 0.2, b.pos.z), null, 2, ice ? 0xa8e0ff : 0xfff0a0, 2);
+    if (b.S && b.S.build) { b.pose = 'idle'; b.root.position.set(b.pos.x, (b.y || 0) + (b.J.dy || 0), b.pos.z); b.root.rotation.y = b.yaw; if (!ice) b.S.anim(b, dt * 0.4); }
+    else if (b.J && b.J.anim) { b.pose = { n: 'slam', k: 0.4, hit: 1 }; b.root.position.set(b.pos.x, 0, b.pos.z); b.root.rotation.y = b.yaw; if (!ice) b.J.anim(b, dt * 0.5); }
+    else if (b.root) { b.root.position.copy(b.pos); b.root.rotation.y = b.yaw; }
+    b.updateHits();
+  }
+  // standing (or walking to its ground's middle) with no attack: as a group's guardians wait outside a duel (multiboss.js)
+  function idle(b, dt, to) {
+    b.mv = 0;
+    if (to) {
+      const dx = to.x - b.pos.x, dz = to.z - b.pos.z, l = Math.hypot(dx, dz);
+      if (l > 1.2) { b.groundMove(dx / l, dz / l, ((b.S && b.S.speed) || 4) * 0.6, dt, BS.radiusOf(b)); b.mv = 1; b.walk = (b.walk || 0) + dt * ((b.S && b.S.stride) || 5) * 0.6; b.face(to, dt, 3); }
+    }
+    if (b.S && b.S.build) { b.pose = b.mv ? (b.S.runPose || 'idle') : 'idle'; b.root.position.set(b.pos.x, (b.y || 0) + (b.J.dy || 0), b.pos.z); b.root.rotation.y = b.yaw; b.S.anim(b, dt); }
+    else if (b.J && b.J.anim) { b.pose = { n: null, k: 0 }; b.hYbase = 0; b.root.position.set(b.pos.x, 0, b.pos.z); b.root.rotation.y = b.yaw; b.J.anim(b, dt); }
+    else if (b.root) { b.root.position.copy(b.pos); b.root.rotation.y = b.yaw; }
+    b.updateHits();
+  }
+  // it wakes: the ground breaks under it and it roars (every screen: a guest is told, coop/host.js)
+  H.wake = function (b) {
+    const hu = b.hu; if (!hu || hu.awake) return;
+    hu.awake = true;
+    b.cd = Math.max(b.cd || 0, H.ROAR + 0.6); b.graceT = Math.max(b.graceT || 0, H.ROAR);
+    H.rise(b);
+  };
+  H.rise = function (b) {
+    // (the first to wake in an area: the hunt is told as a wave's coming is - game.js GM.waveCue - once, on every screen)
+    if (G.world && !G.world._huntCue) { G.world._huntCue = 1; cueP = { w: G.world }; }
+    const f = b.pos.clone().setY(0), r = BS.radiusOf(b);
+    if (G.vfx && G.vfx.quake) G.vfx.quake(f, 3.2 + r * 2.2, null);
+    G.fx.decal(V(f.x, 0.02, f.z), V(0, 1, 0), 'crack', r * 3.2, true);
+    if (G.world && G.world.mats) G.fx.debris(V(f.x, 0.4, f.z), G.world.mats.rock || G.world.mats.floor, 10, 0.24, 7);
+    G.fx.smoke(f.clone().setY(0.3), 16, 2.2, 0x14100a, 1.2, 1.6);
+    G.fx.ring(f.clone().setY(0.1), r * 4, 0xd8a640, 0.7);
+    G.sfx.monster(b.pos, 'roar', ((b.S && b.S.pitch) || 0.6) * 0.9, 1.2);
     G.sfx.rumble && G.sfx.rumble(0.9, 1.1);
-    const P = G.player; if (P.addShake && P.pos.distanceTo(f) < 26) P.addShake(0.25 * (1 - P.pos.distanceTo(f) / 26));
+    const P = G.player, dd = Math.hypot(P.pos.x - f.x, P.pos.z - f.z); if (P.addShake && dd < 26) P.addShake(0.25 * (1 - dd / 26));
   };
-  // the hunt's own words and bell: not over the area's banner while it can still be read, after it (the bell taken as it was when the
-  // rising was told - a guest's is the host's, heard through fxsync.js, coop/client.js). Given in a body's frame (tick), as the rising
-  // itself is: on the host its bell is sent on from there.
+  // the hunt's own words and bell: not over the area's banner while it can still be read, after it (each screen its own)
   let cueP = null;
-  const cue = (w, bell) => { cueP = { w, bell }; };
   function cueTick() {
     const q = cueP; if (!q) return;
     if (G.world !== q.w || !G.game.run) { cueP = null; return; }
-    const UI = G.ui, b = UI.el && UI.el.banner;
-    if (b && b.classList.contains('show') && performance.now() < (UI.bannerUntil || 0)) return;
+    const UI = G.ui, bn = UI.el && UI.el.banner;
+    if (bn && bn.classList.contains('show') && performance.now() < (UI.bannerUntil || 0)) return;
     cueP = null;
-    UI.feed('👑 精鋭狩り', 'big'); UI.banner('精鋭狩り', '— 覇種と覇者が目覚めた —'); if (q.bell) q.bell.call(G.sfx);
+    UI.feed('👑 精鋭狩り', 'big'); UI.banner('精鋭狩り', '— 守護者が目覚めた —'); G.sfx.bell();
   }
-  const ease = (k) => 1 - Math.pow(1 - k, 3);
-  EP.animate = function (dt) {
-    if (!this.hunt) return an0.call(this, dt);
-    const T = this._riseT;
-    if (T !== undefined) {
-      // (out of the broken ground: from half sunk, up in the first part; then it roars)
-      this._riseT = T + dt;
-      const k = Math.min(1, this._riseT / (H.RISE * 0.55));
-      this.wind = this._riseT < H.RISE * 0.55 ? 0.6 * k : Math.max(0, 1 - (this._riseT - H.RISE * 0.55) / (H.RISE * 0.45));
-      if (!this._roared && this._riseT > H.RISE * 0.55) { this._roared = true; G.sfx.monster(this.pos, 'roar', (this.def.pitch || 1) * (this.hunt === 2 ? 0.62 : 0.72), 1); G.fx.ring(this.pos.clone().setY(this.pos.y + 0.1), this.radius * 4, 0xd8a640, 0.7); }
-      if (this._riseT >= H.RISE) { this._riseT = undefined; this.wind = 0; this.model.inner.position.y = 0; }
-      else this.model.inner.position.y = -(1 - ease(k)) * this.height * 0.55;
-      if (Math.random() < dt * 30) { const a = Math.random() * 6.283, r = this.radius * U.rand(0.6, 1.4); G.fx.add.spawn(this.pos.x + Math.cos(a) * r, this.pos.y + 0.1, this.pos.z + Math.sin(a) * r, 0, U.rand(1.5, 3.5), 0, U.rand(0.6, 1.1), 0.12, 0.02, 1, 0.72, 0.25, 1, -0.8, 0.6); }
-    }
-    const r = an0.call(this, dt);
-    if (this.alive) tick(this, dt);
-    return r;
-  };
 
-  // ---------------- the look ----------------
-  // the gold that beats in the black: one clock for every body (set each frame), each body's own strength
-  const HT = { value: 0 };
-  const VEIN_V = 'varying vec3 vHuP;\n';
-  const VEIN_F = `varying vec3 vHuP; uniform float uHuT; uniform float uHuK;
-float huVein(vec3 p) { vec3 q = p * 5.5; return sin(q.x + 1.7 * sin(q.y * 0.83 + 0.4)) * sin(q.y * 1.13 + 1.9 * sin(q.z * 0.71)) * sin(q.z * 0.97 + 1.3 * sin(q.x * 1.21)); }
-// (how far the nearest line is, in metres: the field over how steeply it runs - as thin on a finger as on a shield, no blots where two cross)
-float huDist(vec3 p) { const float h = 0.006; float n = huVein(p); vec3 g = vec3(huVein(p + vec3(h, 0., 0.)), huVein(p + vec3(0., h, 0.)), huVein(p + vec3(0., 0., h))) - n; return abs(n) / max(length(g) / h, 0.9); }
-`;
-  const VEIN_ADD = `
-  { float n = huDist(vHuP); float vein = 1.0 - smoothstep(0.003, 0.011, n); float wide = 1.0 - smoothstep(0.0, 0.05, n);
-    float beat = 0.3 + 0.7 * pow(0.5 + 0.5 * sin(uHuT * 2.6 - vHuP.y * 3.5), 3.0);
-    totalEmissiveRadiance += (vec3(1.0, 0.5, 0.1) * vein * (0.35 + 0.95 * beat) + vec3(1.0, 0.36, 0.05) * wide * 0.1 * beat) * uHuK; }
-`;
-  function veins(m, k) {
-    const hk = { value: k };
-    m.userData.huK = hk;
-    m.onBeforeCompile = (sh) => {
-      sh.uniforms.uHuT = HT; sh.uniforms.uHuK = hk;
-      sh.vertexShader = VEIN_V + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHuP = position;');
-      sh.fragmentShader = VEIN_F + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + VEIN_ADD);
-    };
-    m.customProgramCacheKey = () => 'huntVein';
-    m.needsUpdate = true;
-  }
-  let crownM = null, crownG = null, glowM = null;
-  function crown(e) {
-    if (!crownM) {
-      crownM = new THREE.MeshStandardMaterial({ color: 0xc89a3a, metalness: 0.85, roughness: 0.32, emissive: 0x5a3608, emissiveIntensity: 1 });
-      const parts = [];
-      const band = new THREE.CylinderGeometry(0.34, 0.31, 0.16, 24, 1, true); parts.push(band);
-      const rim = new THREE.TorusGeometry(0.335, 0.025, 6, 32); rim.rotateX(Math.PI / 2); rim.translate(0, -0.08, 0); parts.push(rim);
-      const rim2 = rim.clone(); rim2.translate(0, 0.16, 0); parts.push(rim2);
-      for (let i = 0; i < 7; i++) {
-        const a = i / 7 * Math.PI * 2, tall = i % 2 ? 0.16 : 0.26;
-        const sp = new THREE.ConeGeometry(0.06, tall, 4); sp.translate(0, 0.08 + tall / 2, 0); sp.translate(Math.sin(a) * 0.33, 0, Math.cos(a) * 0.33); parts.push(sp);
-        if (!(i % 2)) { const b = new THREE.SphereGeometry(0.035, 8, 6); b.translate(Math.sin(a) * 0.33, 0.08 + tall + 0.02, Math.cos(a) * 0.33); parts.push(b); }
-      }
-      crownG = parts;
-      glowM = new THREE.SpriteMaterial({ map: G.Tex.spr.soft, color: 0xffc050, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
-    }
-    const g = new THREE.Group();
-    for (const p of crownG) { const m = new THREE.Mesh(p, crownM); m.raycast = () => {}; g.add(m); }
-    const gl = new THREE.Sprite(glowM); gl.scale.setScalar(1.6); gl.raycast = () => {}; g.add(gl);
-    g.scale.setScalar(Math.max(0.9, e.radius * 0.9));
-    return g;
-  }
-  // Every body made dark with the gold in it: its own materials (mkMats makes them for it), any it shares with others copied first and
-  // kept as its own. Done before the body is first drawn (H.setup runs in the area's warm-up; a guest's or a restored one as it is made,
-  // the shaders made at boot with the samples, H.sample).
-  H.dress = function (e, tier) {
-    if (e._hd) return; e._hd = true;
-    e.hunt = tier;
-    const M = e.model.M, own = new Set(M.all);
-    if (e.ring) { e.model.group.remove(e.ring); e.ring.geometry.dispose(); e.ring.material.dispose(); e.ring = null; } // (the elite's band: not theirs)
-    e.model.group.traverse((o) => {
-      if (!o.isMesh || !o.material || Array.isArray(o.material) || own.has(o.material) || o.userData.tgtHull || o.userData.rime) return;
-      const m = o.material; if (m.transparent || m.blending === THREE.AdditiveBlending || !m.isMeshStandardMaterial) return;
-      const c = m.clone(); o.material = c; M.all.push(c); own.add(c);
-    });
-    const k = tier === 2 ? 1.25 : 1;
-    for (const m of M.all) {
-      if (!m.isMeshStandardMaterial || m.transparent) continue;
-      if (m === M.eye) { m.emissive.setHex(0xffc040); m.emissiveIntensity = 3.4; continue; }
-      m.color.multiplyScalar(0.13); if (m.emissive) m.emissive.setHex(0x000000);
-      m.roughness = Math.min(1, m.roughness + 0.1);
-      if (m === M.dark) { m.emissive.setHex(0xffa830); m.emissiveIntensity = 1.6; continue; } // (in the mouth and the throat: gold)
-      veins(m, k);
-    }
-    // (its bar and name over the body as it really stands: a body made bigger stands further over its height than the bar's gap,
-    // enemies.js E.updateBars)
-    e._huTop = Math.max(e.height, topOf(e.model));
-    e.barPos = () => BV.set(e.pos.x, e.pos.y + e._huTop + 0.35, e.pos.z);
-    if (tier === 2) { const c = crown(e); c.position.y = e._huTop + 0.45; e.model.group.add(c); e._huCrown = c; }
-    e._mistT = 0;
-  };
-  const BV = new THREE.Vector3(), TB = new THREE.Box3(), TB2 = new THREE.Box3();
-  // the top of a body over its feet as it stands now (its solid parts: no glow, no see-through veil, not the crown over it)
-  function topOf(m, skip) {
-    const g = m.group; g.updateMatrixWorld(true); TB.makeEmpty();
-    g.traverse((o) => {
-      if (!o.isMesh || !o.visible || !o.geometry || (skip && o.parent === skip) || o.userData.tgtHull || !o.material || Array.isArray(o.material) || o.material.transparent || o.material.blending === THREE.AdditiveBlending) return;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      TB.union(TB2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
-    });
-    return TB.isEmpty() ? 0 : TB.max.y - g.position.y - (m.inner ? m.inner.position.y : 0);
-  }
-  // each frame of a living one: the beat, the murk at its feet, the crown turning over its head
-  function tick(e, dt) {
-    HT.value = G.game.time;
-    cueTick();
-    const cam = G.camera; if (!cam) return;
-    const d2 = cam.position.distanceToSquared(e.pos); if (d2 > 70 * 70) return;
-    e._mistT = (e._mistT || 0) - dt;
-    if (e._mistT <= 0) {
-      e._mistT = 0.05;
-      const R = e.radius * 1.3, a = Math.random() * 6.283, r = R * Math.sqrt(Math.random()), x = e.pos.x + Math.cos(a) * r, z = e.pos.z + Math.sin(a) * r;
-      G.fx.norm.spawn(x, e.pos.y + 0.15, z, Math.cos(a) * 0.3, U.rand(0.15, 0.45), Math.sin(a) * 0.3, U.rand(1.4, 2.2), 0.5 * R, 1.4 * R, 0.05, 0.04, 0.03, 0.55, -0.05, 1.2);
-      if (Math.random() < 0.6) G.fx.add.spawn(x, e.pos.y + 0.1, z, 0, U.rand(0.3, 0.9), 0, U.rand(0.8, 1.5), 0.07, 0.01, 1, 0.66, 0.2, 0.9, -0.2, 0.8);
-    }
-    // (the top as it moves - a club swung up, a head thrown back: the highest it has stood, read twice a second)
-    if (e._riseT === undefined && G.game.time - (e._huTopT || -9) > 0.5) { e._huTopT = G.game.time; e._huTop = Math.max(e._huTop || e.height, topOf(e.model, e._huCrown)); }
-    if (e._huCrown) { const c = e._huCrown; c.rotation.y += dt * 0.6; c.position.y = crownUp(e, c, cam, dt) + e.model.inner.position.y + Math.sin(G.game.time * 1.8) * 0.06; } // (down with the body as it rises)
-  }
-  // The crown over its bar on the screen, clear of it: the bar is drawn up from a point over the body (E.updateBars) a set number of
-  // pixels high, and so as many metres high as those pixels are at that far. Its size read twice a second.
-  function crownUp(e, c, cam, dt) {
-    const base = e._huTop + 0.35, b = e.bar;
-    let up = e._huTop + 0.35;
-    if (b && b.el) {
-      if (e._huBarEl !== b.el || G.game.time - (e._huBarT || -9) > 0.5) { e._huBarEl = b.el; e._huBarT = G.game.time; e._huBarPx = b.el.getBoundingClientRect().height || 0; }
-      BV.set(e.pos.x, e.pos.y + base, e.pos.z).applyMatrix4(cam.matrixWorldInverse);
-      const z = -BV.z, k = cam.projectionMatrix.elements[5];
-      if (z > 0.1 && k > 0) up = Math.max(up, base + (e._huBarPx + 8) * 2 * z / (k * innerHeight));
-    }
-    // (and over the sign of the skill it uses, foeskill.js marks: as big as it is drawn there)
-    if (G.FoeSkill && G.FoeSkill.foes.has(e)) up = Math.max(up, e.height + 1.05 + U.clamp(0.36 + cam.position.distanceTo(e.pos) * 0.012, 0.4, 0.85) / 2);
-    up += c.scale.y * 0.3 + 0.06; // (its foot and the glow round it, and its bob)
-    e._huUp = e._huUp === undefined ? up : e._huUp + (up - e._huUp) * Math.min(1, dt * 6);
-    return e._huUp;
-  }
-  // a dressed body of each heavy kind and the crown, for the warm-up to make their shaders once (enemies.js warmSamples)
-  H.sample = function () {
-    const g = new THREE.Group(), seen = new Set();
-    for (const d of G.ENEMIES || []) {
-      if (!H.HEAVY[d.plan] || d.variant !== 'normal' && !d.fields || seen.has(d.plan)) continue; seen.add(d.plan);
-      try { const m = G.enemies.buildModel(d, { scale: 1 }); const fake = { model: m, height: m.h, radius: m.r }; H.dress(fake, 2); g.add(m.group); } catch (e) { /* made when it first comes */ }
-    }
-    return g;
-  };
-  const ws0 = G.enemies.warmSamples;
-  if (ws0) G.enemies.warmSamples = function () { const g = ws0.apply(this, arguments); try { g.add(H.sample()); } catch (e) { /* ignore */ } return g; };
+  // ---------------- the bars: over each, none across the top ----------------
+  H.on = () => BS.list.some((b) => b && b.hu);
+  const bb0 = G.ui.bossBars;
+  G.ui.bossBars = function (list) { if (list && list.some((b) => b && b.hu)) return; return bb0.apply(this, arguments); };
 
   // ---------------- one falls ----------------
-  H.felled = function (e) {
-    const GM = G.game, O = GM.objective; if (!O || O.kind !== 'elite') return;
-    O.down++; // (its word is the elite's: combat.js)
-    if (e.hunt === 2 && O.placed > 0) {
-      const w = G.world, at = { pos: e.pos.clone(), yaw: e.yaw };
-      setTimeout(() => { if (G.world === w && GM.run) GM.spawnChestNear(2, at); }, 900);
-    }
+  const df0 = BS.defeated;
+  BS.defeated = function (b) {
+    if (!b || !b.hu) return df0.apply(this, arguments);
+    b._gone = true;
+    if (!BS.list.some((q) => q && !q._gone)) { BS.list = []; BS.bigOwner = null; BS.active = null; }
+    else BS.active = BS.list.find((q) => q && !q._gone) || null;
+    if (auth()) H.felled(b);
   };
-
-  // ---------------- a mid-area save (midsave.js) ----------------
-  H.save = (e) => (e.hunt ? [e.hunt, +e.lair.home.x.toFixed(2), +e.lair.home.y.toFixed(2), +e.lair.home.z.toFixed(2), e.lair.awake ? 1 : 0, e.fsk && e.fsk.ids ? e.fsk.ids : []] : 0);
-  H.restore = function (e, s) {
-    if (!Array.isArray(s)) return;
-    const tier = s[0] === 2 ? 2 : 1;
-    e.hunt = tier; e.elite = true;
-    e.def = Object.assign({}, e.def, { name: H.NAME[tier] + ' ' + e.def.name });
-    if (s[5] && s[5].length) giveSkills(e, s[5].length, s[5]);
-    // (the 覇者 that was to drop the area's stone still is: H.setup)
-    { const r = G.game.run && G.game.run.fsk; if (tier === 2 && e.fsk && r && r.a === G.game.area && !r.got) e.fsk.noStone = false; }
-    e.eyeUp = Math.min(e.height * 0.7, H.FIT.eye);
-    e.lair = { home: V(s[1], s[2], s[3]), awake: !!s[4], t0: G.game.time, goal: null, wait: 1, go: 0 };
-    H.dress(e, tier);
+  H.felled = function (b) {
+    const GM = G.game, O = GM.objective; if (!O || O.kind !== 'elite') return;
+    const q = H.plan, e = q && q.list.find((x) => x.b === b);
+    if (e) { if (e.down) return; e.down = true; }
+    O.down++;
+    // (the last of them: its chest where it fell)
+    if (O.placed > 0 && O.down >= O.placed) {
+      const w = G.world, at = { pos: b.pos.clone().setY(0), yaw: b.yaw };
+      setTimeout(() => { if (G.world === w && GM.run) GM.spawnChestNear(2, at); }, 300);
+    }
   };
 })();

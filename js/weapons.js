@@ -1830,7 +1830,7 @@
     if (pj.kind === 'grenade') base.onHitEnemyExplode = true;
     // what a round does to the foe it strikes (a bolt, a nail, a harpoon; a blast is no crit and has none of these)
     const hits = [];
-    if (s.pull || w.def.pull) hits.push((e) => { if (!e.boss) { const toMe = P.pos.clone().sub(e.pos).setY(0); e.knockback(toMe.normalize(), Math.min(22, toMe.length() * 2.2)); G.combat.stun(e, 0.8); } G.sfx.chain(0.4, 0.4); });
+    if (s.pull || w.def.pull) hits.push((e) => { if (!G.combat.ccBoss(e)) { const toMe = P.pos.clone().sub(e.pos).setY(0); e.knockback(toMe.normalize(), Math.min(22, toMe.length() * 2.2)); G.combat.stun(e, 0.8); } G.sfx.chain(0.4, 0.4); });
     if (!pj.explode) {
       const ads = P.adsActive;
       base.preHitEnemy = (e, info) => sureCrit(s, info, ads); // (隠密, 魔弾の引き金, 神の眼, 急所撃ち)

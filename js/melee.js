@@ -940,7 +940,7 @@
       // attacking from behind: the enemy faces away from us
       const ef = V(Math.sin(e.yaw || 0), 0, Math.cos(e.yaw || 0)), toMe = P.pos.clone().sub(e.pos).setY(0).normalize();
       const backstab = !e.boss && ef.dot(toMe) < -0.3;
-      const info = { src: 'melee', heavy, backstab, head, headMul: s.headMul, part: head ? 'head' : 'body', dir: f.clone(), knock: s.knock * (heavy ? 1.8 : 1), pos: e.centerPos(), elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(P.melee), critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal };
+      const info = { src: 'melee', heavy, backstab, head, headMul: s.headMul, part: head ? 'head' : 'body', dir: f.clone(), knock: s.knock * (heavy ? 1.8 : 1), pos: e.centerPos(), elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal };
       let d = dmg;
       if (heavy && s.trait === 'reap' && !e.boss && e.hp < e.maxHp * 0.25) { d = e.hp + e.shield + 1; info.forceCrit = true; }
       C.damageEnemy(e, d, info);
@@ -1038,7 +1038,7 @@
   function throwDagger(s) {
     if (!P.meleeMode) return;
     const o = P.eyePos(), f = P.forward();
-    const p = G.combat.spawnProjectile({ kind: 'nail', pos: o.clone().addScaledVector(f, 0.6), vel: f.clone().multiplyScalar(70), grav: 4, owner: 'player', dmg: s.dmg * 0.8, radius: 0.12, pierce: 3, life: 3, headMul: 2, info: { src: 'melee', el: G.Elem.wEl(P.melee) } });
+    const p = G.combat.spawnProjectile({ kind: 'nail', pos: o.clone().addScaledVector(f, 0.6), vel: f.clone().multiplyScalar(70), grav: 4, owner: 'player', dmg: s.dmg * 0.8, radius: 0.12, pierce: 3, life: 3, headMul: 2, info: { src: 'melee', el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee) } });
     G.sfx.swing(false, 'knife');
     return p;
   }

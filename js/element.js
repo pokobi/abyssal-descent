@@ -84,6 +84,12 @@
     if (a === 'volt') return 'fire'; // 爆轟
     EL._chaosI = ((EL._chaosI || 0) + 1) % 4; return ['fire', 'water', 'ice', 'volt'][EL._chaosI]; // nothing on it yet: lay one down
   };
+  // the 属性ダメ a weapon's 属性コア adds to that weapon's own attacks (info.elBonus, read by C.damageEnemy); none on one with an element of its own
+  EL.coreDmg = function (w) {
+    if (!w || !w.def || G.ownEl(w)) return 0;
+    const a = w.atts && w.atts.core && G.ATT_BY_ID[w.atts.core];
+    return (a && a.mods && a.mods['elDmg+']) || 0;
+  };
   EL.wEl = function (w) {
     if (!w || !w.def) return null;
     if (w.def.el) return w.def.el;

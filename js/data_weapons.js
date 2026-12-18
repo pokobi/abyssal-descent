@@ -293,13 +293,13 @@
     ['t_spin', 'trigger', 'プレスピンモーター', '🌀', 'rare', 360, { spinup: 0.4 }, null, '回転開始時間-60%。', (w) => !!w.spinup],
     ['g_fuel', 'mag', '大型燃料タンク', '🛢️', 'uncommon', 280, { mag: 1.6 }, 'tank', '燃料容量+60%。', (w) => !!w.flame],
     ['m_nozzle', 'muzzle', '拡散ノズル', '🌬️', 'uncommon', 260, { range: 1.35, dmg: 1.1 }, 'nozzle', '火炎射程+35%・ダメージ+10%。', (w) => !!w.flame],
-    // 属性コア (element.js): the gun's hits carry the element. Not on a gun born with one
-    ['c_fire', 'core', '炎の属性コア', '🔥', 'epic', 520, { el: 'fire' }, null, '銃・近接武器の攻撃が炎属性になる。', NOEL],
-    ['c_water', 'core', '水の属性コア', '💧', 'epic', 520, { el: 'water' }, null, '銃・近接武器の攻撃が水属性になる。', NOEL],
-    ['c_ice', 'core', '氷の属性コア', '❄️', 'epic', 520, { el: 'ice' }, null, '銃・近接武器の攻撃が氷属性になる。', NOEL],
-    ['c_volt', 'core', '雷の属性コア', '⚡', 'epic', 520, { el: 'volt' }, null, '銃・近接武器の攻撃が雷属性になる。', NOEL],
-    ['c_wind', 'core', '風の属性コア', '🌪️', 'epic', 520, { el: 'wind' }, null, '銃・近接武器の攻撃が風属性になる。風は敵に付いた属性を周囲へ広げる。', NOEL],
-    ['c_earth', 'core', '地の属性コア', '🪨', 'epic', 520, { el: 'earth' }, null, '銃・近接武器の攻撃が地属性になる。地は敵に付いた属性で結晶を作る。', NOEL],
+    // 属性コア (element.js): the gun's hits carry the element, and its own attacks take elDmg+ more 属性ダメ (combat.js info.elBonus). Not on a gun born with one
+    ['c_fire', 'core', '炎の属性コア', '🔥', 'epic', 520, { el: 'fire', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が炎属性になる。炎属性ダメ+15%。', NOEL],
+    ['c_water', 'core', '水の属性コア', '💧', 'epic', 520, { el: 'water', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が水属性になる。水属性ダメ+15%。', NOEL],
+    ['c_ice', 'core', '氷の属性コア', '❄️', 'epic', 520, { el: 'ice', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が氷属性になる。氷属性ダメ+15%。', NOEL],
+    ['c_volt', 'core', '雷の属性コア', '⚡', 'epic', 520, { el: 'volt', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が雷属性になる。雷属性ダメ+15%。', NOEL],
+    ['c_wind', 'core', '風の属性コア', '🌪️', 'epic', 520, { el: 'wind', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が風属性になる。風属性ダメ+15%。風は敵に付いた属性を周囲へ広げる。', NOEL],
+    ['c_earth', 'core', '地の属性コア', '🪨', 'epic', 520, { el: 'earth', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が地属性になる。地属性ダメ+15%。地は敵に付いた属性で結晶を作る。', NOEL],
     ['b_blast', 'barrel', '高圧発射筒', '🎇', 'rare', 380, { 'explodeR+': 1.2, dmg: 1.1 }, null, '爆発半径+1.2m・ダメージ+10%。', (w) => !!(w.proj && w.proj.explode)],
     // レジェンダリー: each slot gets one (2026-11)
     ['o_seer', 'optic', '千里眼', '👁️', 'legendary', 680, { critChance: 0.08, 'xray+': 1 }, 'seer', 'ADS中、壁越しに敵の姿が光って見える。会心率+8%。', GUNLIKE],
@@ -310,7 +310,7 @@
     ['a_chain', 'ammo', '連鎖弾', '🔗', 'legendary', 650, { 'chainKill+': 1 }, null, '敵を倒すと、その敵から12m以内の敵へ弾が1発跳ぶ。', NOT_PROJ],
     ['t_magic', 'trigger', '魔弾の引き金', '🔮', 'legendary', 650, { 'critChain+': 3 }, null, '会心時、次の射撃も必ず会心になる（最大3回連続）。', GUNLIKE],
     // ミシック
-    ['c_chaos', 'core', '混沌の属性コア', '🌈', 'mythic', 1400, { 'chaos+': 1 }, null, '命中のたびに武器（銃・近接）の属性が敵に付いている属性と反応する属性へ切り替わる。', NOEL],
+    ['c_chaos', 'core', '混沌の属性コア', '🌈', 'mythic', 1400, { 'chaos+': 1, 'elDmg+': 0.4 }, null, '命中のたびに武器（銃・近接）の属性が敵に付いている属性と反応する属性へ切り替わる。全属性ダメ+40%。', NOEL],
     ['g_eternal', 'mag', '永久弾倉', '🔄', 'mythic', 1400, { 'noReload+': 1 }, 'infdrum', 'リロードがなくなる。毎秒装弾数の15%ずつ自動で補充される。', GUNLIKE],
     ['a_soul', 'ammo', '魂喰らいの弾', '👻', 'mythic', 1400, { 'soulAmmo+': 1 }, null, 'この武器で倒すたびに、エリア内で与ダメ+1%（最大+40%）。次のエリアには半分を持ち越す。', GUNLIKE],
     ['o_god', 'optic', '神の眼', '🌟', 'mythic', 1400, { adsTime: 0.77, 'godEye+': 1 }, 'god', 'ADS中、敵の弱点（頭）が光って見える。ADS中の弱点への命中は必ず会心。ADS速度+30%。', GUNLIKE],

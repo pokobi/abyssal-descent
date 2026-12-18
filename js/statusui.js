@@ -68,7 +68,7 @@
           <div class="cat">${esc(d.cat || '')}・${G.RARITY[d.rarity].name}</div>
           <div class="dps"><b>${Math.round(G.weapons.gunDps(w))}</b><span>DPS</span></div>
           ${trait ? `<div class="tr">${trait.icon} ${esc(trait.name)}</div>` : ''}
-          ${(() => { const el = G.Elem.wEl(w); return el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性</div>` : ''; })()}
+          ${(() => { const el = G.Elem.wEl(w); const cb = G.Elem.coreDmg(w); return el ? `<div class="tr" style="color:${G.Elem.BY[el].col}">${G.Elem.BY[el].icon} ${G.Elem.BY[el].name}属性${cb ? ` ダメ+${Math.round(cb * 100)}%` : ''}</div>` : ''; })()}
           ${(() => { if (d.arch !== 'gl') return ''; const id = P.grenadeSel, it = G.ITEM_BY_ID[id], n = it ? G.abilities.grenHave(id) : 0; return `<div class="tr">💣 弾：${it && n > 0 ? `${it.icon} ${esc(it.name)} ×${n === Infinity ? '∞' : n}` : '<span style="color:#ff6a4d">投擲物なし</span>'}</div>`; })()}
         </div>
       </div>

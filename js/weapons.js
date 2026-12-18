@@ -1712,7 +1712,7 @@
       if (h.e.noFalloff || s.noFall) fall = 1; // the last guardian stands across the void: every gun has to reach it (隕鉄の銃身: always)
       const info = {
         src: 'bullet', head: h.part === 'head', part: h.part, headMul: s.headMul, weapon: w, dir: dir.clone(), pos: hp,
-        elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), shieldMul: s.shieldMul, critBonus: s.critChance, eliteBonus: s.eliteDmg || 0,
+        elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), shieldMul: s.shieldMul, critBonus: s.critChance, eliteBonus: s.eliteDmg || 0,
         knock: (s.trait === 'knockback' || w.def.trait === 'knockback' ? 8 : 0) + (P.stats.knock ? 3 : 0) + (pellets > 1 ? 0.6 : 0.3),
         lowHit: hp.y < h.e.pos.y + h.e.height * 0.35,
       };
@@ -1804,9 +1804,9 @@
     const base = {
       kind: pj.kind, pos: muzzle.clone(), vel: d.multiplyScalar(speed), grav: pj.grav, owner: 'player', dmg: s.dmg * (1 + (s.soulAmmo ? soulOf(w) : 0)), radius: pj.kind === 'rocket' ? 0.25 : 0.12, weapon: w,
       headMul: s.headMul, pierce: s.pierce || 0, life: 6,
-      info: { src: 'bullet', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), shieldMul: s.shieldMul, critBonus: s.critChance, headMul: s.headMul, eliteBonus: s.eliteDmg || 0 },
+      info: { src: 'bullet', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), shieldMul: s.shieldMul, critBonus: s.critChance, headMul: s.headMul, eliteBonus: s.eliteDmg || 0 },
     };
-    if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, eliteBonus: s.eliteDmg || 0 }; if (w.def.trait === 'cluster') { base.cluster = w.def.tp.n; base.clusterK = w.def.tp.k; } }
+    if (pj.explode) { base.explode = pj.explode; base.info = { src: 'explosion', weapon: w, elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), icd: 2.5, icdKey: 'w:' + w.def.id, shieldMul: s.shieldMul, eliteBonus: s.eliteDmg || 0 }; if (w.def.trait === 'cluster') { base.cluster = w.def.tp.n; base.clusterK = w.def.tp.k; } }
     // (a grenade launcher's or a rocket launcher's round throws you too when it goes off near you: combat.js C.selfKnock)
     if (pj.explode && (w.def.arch === 'gl' || w.def.arch === 'rocket')) base.info.launcher = true;
     if (pj.fuse) { base.fuse = pj.fuse; base.bounce = !!pj.bounce; }
@@ -1863,7 +1863,7 @@
     base.look = 'gl_' + gid; base.lookS = 1;
     base.cluster = 0;
     const wel = G.Elem.wEl(w), gel = G.Elem.GREN[gid] || null;
-    const xi = { weapon: w, gid, noSelf: true, shieldMul: (gd.shieldMul || 1) * (s.shieldMul || 1), eliteBonus: s.eliteDmg || 0 };
+    const xi = { weapon: w, gid, noSelf: true, shieldMul: (gd.shieldMul || 1) * (s.shieldMul || 1), eliteBonus: s.eliteDmg || 0, elBonus: G.Elem.coreDmg(w) };
     if (!gd.elem && s.elem) { xi.elem = s.elem; xi.elemChance = s.elemChance; }
     if (!gel && wel) { xi.el = wel; xi.icd = 2.5; xi.icdKey = 'w:' + w.def.id; }
     const elem2 = gd.elem && s.elem && s.elem !== gd.elem ? s.elem : null; // (霜嵐's cold on a kind that has an element of its own)
@@ -1922,7 +1922,7 @@
     for (const e of G.enemies.inRadius(o, reach + 1.5)) {
       const to = e.centerPos().sub(o); const dist = to.length(); to.divideScalar(dist);
       if (to.dot(f) < 0.88 - (1 - dist / reach) * 0.15) continue;
-      G.combat.damageEnemy(e, s.dmg, { src: 'bullet', weapon: w, elem: 'fire', elemChance: 1, el: G.Elem.wEl(w), noMarker: Math.random() < 0.7, shieldMul: s.shieldMul * 1.2 });
+      G.combat.damageEnemy(e, s.dmg, { src: 'bullet', weapon: w, elem: 'fire', elemChance: 1, el: G.Elem.wEl(w), elBonus: G.Elem.coreDmg(w), noMarker: Math.random() < 0.7, shieldMul: s.shieldMul * 1.2 });
     }
     for (const d of G.world.destructibles) if (d.alive && d.pos.distanceTo(o) < reach) { const to = d.pos.clone().sub(o).normalize(); if (to.dot(f) > 0.85) G.combat.damageDestructible(d, s.dmg, d.pos); }
     if (G.Strata.doors.length) for (const dr of G.Strata.doorsNear(o, reach, f, 0.85)) G.Strata.hitDoor(dr, s.dmg, 'bullet');

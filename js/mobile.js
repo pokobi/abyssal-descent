@@ -536,7 +536,10 @@
   function unstick() {
     const GM = GMr();
     if (!GM || !GM.run || GM.transitioning || GM._warming) { sickK = ''; return; }
-    const st = GM.state, inv = !!(G.InvUI && G.InvUI.isOpen()), scr = doc.querySelector('#screens > *');
+    // (the pause menu's status sheet is a screen too, though not in #screens: ui.js #p-status. Taken for none, the game went back to
+    // playing under it, and the buttons of play - the chat's among them - stood over it and over every screen opened after it)
+    const sov = G.ui.el && G.ui.el.statusOv;
+    const st = GM.state, inv = !!(G.InvUI && G.InvUI.isOpen()), scr = doc.querySelector('#screens > *') || (sov && !sov.classList.contains('hidden') && sov.querySelector('#st-back'));
     let k = '';
     if (st === 'inv' && !inv) k = 'inv';
     else if (st === 'resuming' && I.locked) k = 'resuming';

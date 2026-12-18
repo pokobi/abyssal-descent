@@ -61,13 +61,14 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     check(A.f.every((e) => e.awake), `all awake as the area begins, nobody near them (${A.f.map((e) => e.awake ? 1 : 0)})`);
     check(A.rises === A.f.length && B.rises === A.rises, `each rises once on both pages (${B.rises} / ${A.rises} of ${A.f.length})`);
     check(A.riseSpan >= 0 && A.riseSpan < 500 && B.riseSpan >= 0 && B.riseSpan < 1000, `together (host ${Math.round(A.riseSpan)} ms, guest ${Math.round(B.riseSpan)} ms between the first and the last)`);
-    check(cue(A) === 1 && cue(B) === 1 && A.bell === 1 && B.bell === 1, `the hunt's heading and bell once on each page (heading ${cue(B)} / ${cue(A)}, bell ${B.bell} / ${A.bell})`);
     // ---- the guest away from the start, 9 m from where one of them lay (the gravity pull below holds it there) ----
     const first = A.f.find((e) => e.t === 1);
     const spot = await J(h, `const e = G.enemies.list.find((x) => x._nid === ${first.id}), w = G.world, o = e.lair.home; for (let a = 0; a < 6.28; a += 0.3) { const x = o.x + Math.sin(a) * 9, z = o.z + Math.cos(a) * 9, y = w.navFloor(x, z, o.y + 0.5); if (Math.abs(y - o.y) < 0.6 && G.enemies.walkOk(x, z, o.y)) return [x, z, y]; } return [o.x + 4, o.z, o.y];`);
     await g.eval(`(() => { clearInterval(window.__pin); window.__pin = setInterval(() => { const P = G.player; P.pos.set(${spot[0]}, ${spot[2]} + 0.05, ${spot[1]}); P.vel.set(0, 0, 0); }, 30); window.__h = 0; return 1; })()`);
     await sleep(9500);
     A = await rd(h); B = await rd(g);
+    // (the hunt's heading and bell wait for the area's own heading to go: hunt.js cue - looked at here, a while after the rising)
+    check(cue(A) === 1 && cue(B) === 1 && A.bell === 1 && B.bell === 1, `the hunt's heading and bell once on each page (heading ${cue(B)} / ${cue(A)}, bell ${B.bell} / ${A.bell})`);
     // (within 6 m, or within its reach: since 2026-12-18 a body that shoots from afar can be one of them)
     const near = A.f.filter((e) => e.awake).map((e) => [Math.hypot(e.x - spot[0], e.z - spot[1]), Math.max(6, e.rg)]);
     check(near.some((d) => d[0] < d[1]), `awake they go for the guest (${JSON.stringify(near.map((d) => [+d[0].toFixed(1), d[1]]))} m, reach)`);

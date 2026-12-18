@@ -224,7 +224,7 @@
   H.rise = function (e) {
     e._riseT = 0; e._roared = false;
     // (the first to rise in an area: the hunt is told as a wave's coming is - game.js GM.waveCue - once, on every screen)
-    if (G.world && !G.world._huntCue) { G.world._huntCue = 1; G.ui.feed('👑 精鋭狩り', 'big'); G.ui.banner('精鋭狩り', '— 覇種と覇者が目覚めた —'); G.sfx.bell && G.sfx.bell(); }
+    if (G.world && !G.world._huntCue) { G.world._huntCue = 1; cue(G.world, G.sfx.bell); }
     const f = e.pos.clone();
     if (G.vfx && G.vfx.quake) G.vfx.quake(f, 3.2 + e.radius * 2.2, null);
     G.fx.decal(V(f.x, f.y + 0.02, f.z), V(0, 1, 0), 'crack', e.radius * 3.2, true);
@@ -233,6 +233,19 @@
     G.sfx.rumble && G.sfx.rumble(0.9, 1.1);
     const P = G.player; if (P.addShake && P.pos.distanceTo(f) < 26) P.addShake(0.25 * (1 - P.pos.distanceTo(f) / 26));
   };
+  // the hunt's own words and bell: not over the area's banner while it can still be read, after it (the bell taken as it was when the
+  // rising was told - a guest's is the host's, heard through fxsync.js, coop/client.js). Given in a body's frame (tick), as the rising
+  // itself is: on the host its bell is sent on from there.
+  let cueP = null;
+  const cue = (w, bell) => { cueP = { w, bell }; };
+  function cueTick() {
+    const q = cueP; if (!q) return;
+    if (G.world !== q.w || !G.game.run) { cueP = null; return; }
+    const UI = G.ui, b = UI.el && UI.el.banner;
+    if (b && b.classList.contains('show') && performance.now() < (UI.bannerUntil || 0)) return;
+    cueP = null;
+    UI.feed('👑 精鋭狩り', 'big'); UI.banner('精鋭狩り', '— 覇種と覇者が目覚めた —'); if (q.bell) q.bell.call(G.sfx);
+  }
   const ease = (k) => 1 - Math.pow(1 - k, 3);
   EP.animate = function (dt) {
     if (!this.hunt) return an0.call(this, dt);
@@ -321,12 +334,28 @@ float huDist(vec3 p) { const float h = 0.006; float n = huVein(p); vec3 g = vec3
       if (m === M.dark) { m.emissive.setHex(0xffa830); m.emissiveIntensity = 1.6; continue; } // (in the mouth and the throat: gold)
       veins(m, k);
     }
-    if (tier === 2) { const c = crown(e); c.position.y = e.height + 0.45; e.model.group.add(c); e._huCrown = c; }
+    // (its bar and name over the body as it really stands: a body made bigger stands further over its height than the bar's gap,
+    // enemies.js E.updateBars)
+    e._huTop = Math.max(e.height, topOf(e.model));
+    e.barPos = () => BV.set(e.pos.x, e.pos.y + e._huTop + 0.35, e.pos.z);
+    if (tier === 2) { const c = crown(e); c.position.y = e._huTop + 0.45; e.model.group.add(c); e._huCrown = c; }
     e._mistT = 0;
   };
+  const BV = new THREE.Vector3(), TB = new THREE.Box3(), TB2 = new THREE.Box3();
+  // the top of a body over its feet as it stands now (its solid parts: no glow, no see-through veil, not the crown over it)
+  function topOf(m, skip) {
+    const g = m.group; g.updateMatrixWorld(true); TB.makeEmpty();
+    g.traverse((o) => {
+      if (!o.isMesh || !o.visible || !o.geometry || (skip && o.parent === skip) || o.userData.tgtHull || !o.material || Array.isArray(o.material) || o.material.transparent || o.material.blending === THREE.AdditiveBlending) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      TB.union(TB2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+    });
+    return TB.isEmpty() ? 0 : TB.max.y - g.position.y - (m.inner ? m.inner.position.y : 0);
+  }
   // each frame of a living one: the beat, the murk at its feet, the crown turning over its head
   function tick(e, dt) {
     HT.value = G.game.time;
+    cueTick();
     const cam = G.camera; if (!cam) return;
     const d2 = cam.position.distanceToSquared(e.pos); if (d2 > 70 * 70) return;
     e._mistT = (e._mistT || 0) - dt;
@@ -336,7 +365,26 @@ float huDist(vec3 p) { const float h = 0.006; float n = huVein(p); vec3 g = vec3
       G.fx.norm.spawn(x, e.pos.y + 0.15, z, Math.cos(a) * 0.3, U.rand(0.15, 0.45), Math.sin(a) * 0.3, U.rand(1.4, 2.2), 0.5 * R, 1.4 * R, 0.05, 0.04, 0.03, 0.55, -0.05, 1.2);
       if (Math.random() < 0.6) G.fx.add.spawn(x, e.pos.y + 0.1, z, 0, U.rand(0.3, 0.9), 0, U.rand(0.8, 1.5), 0.07, 0.01, 1, 0.66, 0.2, 0.9, -0.2, 0.8);
     }
-    if (e._huCrown) { const c = e._huCrown; c.rotation.y += dt * 0.6; c.position.y = e.height + 0.45 + e.model.inner.position.y + Math.sin(G.game.time * 1.8) * 0.06; } // (down with the body as it rises)
+    // (the top as it moves - a club swung up, a head thrown back: the highest it has stood, read twice a second)
+    if (e._riseT === undefined && G.game.time - (e._huTopT || -9) > 0.5) { e._huTopT = G.game.time; e._huTop = Math.max(e._huTop || e.height, topOf(e.model, e._huCrown)); }
+    if (e._huCrown) { const c = e._huCrown; c.rotation.y += dt * 0.6; c.position.y = crownUp(e, c, cam, dt) + e.model.inner.position.y + Math.sin(G.game.time * 1.8) * 0.06; } // (down with the body as it rises)
+  }
+  // The crown over its bar on the screen, clear of it: the bar is drawn up from a point over the body (E.updateBars) a set number of
+  // pixels high, and so as many metres high as those pixels are at that far. Its size read twice a second.
+  function crownUp(e, c, cam, dt) {
+    const base = e._huTop + 0.35, b = e.bar;
+    let up = e._huTop + 0.35;
+    if (b && b.el) {
+      if (e._huBarEl !== b.el || G.game.time - (e._huBarT || -9) > 0.5) { e._huBarEl = b.el; e._huBarT = G.game.time; e._huBarPx = b.el.getBoundingClientRect().height || 0; }
+      BV.set(e.pos.x, e.pos.y + base, e.pos.z).applyMatrix4(cam.matrixWorldInverse);
+      const z = -BV.z, k = cam.projectionMatrix.elements[5];
+      if (z > 0.1 && k > 0) up = Math.max(up, base + (e._huBarPx + 8) * 2 * z / (k * innerHeight));
+    }
+    // (and over the sign of the skill it uses, foeskill.js marks: as big as it is drawn there)
+    if (G.FoeSkill && G.FoeSkill.foes.has(e)) up = Math.max(up, e.height + 1.05 + U.clamp(0.36 + cam.position.distanceTo(e.pos) * 0.012, 0.4, 0.85) / 2);
+    up += c.scale.y * 0.3 + 0.06; // (its foot and the glow round it, and its bob)
+    e._huUp = e._huUp === undefined ? up : e._huUp + (up - e._huUp) * Math.min(1, dt * 6);
+    return e._huUp;
   }
   // a dressed body of each heavy kind and the crown, for the warm-up to make their shaders once (enemies.js warmSamples)
   H.sample = function () {

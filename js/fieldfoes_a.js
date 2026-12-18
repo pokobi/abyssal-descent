@@ -160,7 +160,8 @@
       return { x: 0, z: 0, speed: 0 };
     },
   };
-  K.fa_bone = SUB([boneLeap, boneCrawl]);
+  // (closer than the crawl's run-up it has no blow: it backs off to get it, fieldfoes.js decideMove - it stood still at arm's length)
+  K.fa_bone = Object.assign(SUB([boneLeap, boneCrawl]), { min: 4 });
 
   // ---------------------------------------------------------------- 大ガラス (古戦場)
   const CROW = { R: 1.3, fall: 0.45, alt: 7, hang: 1.5, peck: 0.5, keep: 0.9, follow: 6.0 };

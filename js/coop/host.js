@@ -43,6 +43,10 @@
     for (const c of cs) { const k = (c.surf || '-') + (c.alive === false ? '!' : ''); m[k] = (m[k] || 0) + 1; }
     return Object.keys(m).sort().map((k) => k + ':' + m[k]).join(' ') + ' | ' + cs.slice(-6).map((c) => [c.x0, c.y0, c.z0, c.x1, c.y1, c.z1].map((v) => Math.round(v * 10) / 10).join(',') + (c.alive === false ? '!' : '')).join(' ; ');
   };
+  // (each thing in the way as a short line - its box to a tenth and its stuff - and a short hash of each: when the two worlds differ, the guest
+  // sends its hashes (fpq) and the host answers with the things only one side has (fpd), so the page can say which they are and where)
+  K.fpSig = () => (G.world.colliders || []).map((c) => [c.x0, c.y0, c.z0, c.x1, c.y1, c.z1].map((v) => Math.round((v || 0) * 10) / 10).join(',') + ' ' + (c.surf || '-'));
+  K.fpHash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   // (each player more: SHARE more foes in an ordinary area, BOSS_SHARE more of a guardian's life - the rules in the lobby read them)
   K.SHARE = 0.6; K.BOSS_SHARE = 0.6;
   K.hpScale = () => 1 + K.BOSS_SHARE * (K.players.size - 1); // (the guardians: one body cannot be made more numerous)
@@ -273,6 +277,7 @@
       // (ob: the objective panel as built here - the foes counted for every player - shown on the guest's page from the start, not its own count first)
       const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), fk: K.fpKinds(), pc: K._pcUsed || 1, ob: K.objSnap(), rt: GM.run && !GM.run.lobby ? +(GM.run.playT || 0).toFixed(2) : undefined, lk: K._lootK && K._lootK.a === n ? K._lootK.k : undefined };
       K._fpArea = [am.fp, am.fi, am.fk]; // (the area as built: what one coming in later builds too - its clear's gates come after, with the word of it)
+      K._fpSigArea = { n, s: K.fpSig() }; // (each thing in the way as built: said back to a guest whose world differs, K.handlers.fpq)
       if (late) { for (const id of K.players.keys()) if (id && !late.some((rp) => rp.id === id)) K.send(am, id); } else K.send(am);
       // (those who waited: the area as it now stands, as one coming into a run under way is given it)
       if (late) for (const rp of late) { if (K.players.has(rp.id)) K.lateJoin(rp.id, rp.name); }
@@ -669,6 +674,16 @@
       if (K._gtLast && K._gtLast.n === GM.area + 1) K.send(K._gtLast, to);
       const fp = K._fpArea || [K.fingerprint(), K.fpInfo(), K.fpKinds()];
       K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], fk: fp[2], snap: (snap && snap.d) || null, ob: K.objSnap(), lk: K._lootK && K._lootK.a === GM.area ? K._lootK.k : undefined }, K.runState()), to);
+    };
+    // a guest whose world differs: the things in the way only the host has (where in the list, and their box) and the hashes of those only the guest has
+    K.handlers.fpq = function (m, from) {
+      const A = K._fpSigArea; if (!A || A.n !== m.n || typeof m.h !== 'string') return;
+      const left = new Map();
+      for (const h of m.h.split(',')) left.set(h, (left.get(h) || 0) + 1);
+      const ho = [];
+      A.s.forEach((s, i) => { const h = K.fpHash(s), c = left.get(h); if (c) left.set(h, c - 1); else ho.push([i, s]); });
+      const go = []; for (const [h, c] of left) for (let k = 0; k < c; k++) go.push(h);
+      K.send({ t: 'fpd', n: m.n, ho: ho.slice(0, 40), go: go.slice(0, 40), nh: A.s.length }, from);
     };
     K.handlers.need = function (m, from) { const e = known.get(m.id); if (e && e.alive) K.send({ t: 'es', a: [esRow(e)] }, from); };
     K.handlers.ready = function (m, from) {

@@ -156,11 +156,21 @@
     const o = {};
     const key = (from, c) => from + ':' + c;
     const post = (d) => { if (!closed) bc.postMessage(d); };
-    // (each line keeps its own order under the delays)
+    // (each line keeps its own order under the delays: its messages wait in a queue of their own and are let out in turn. A timer each
+    // let two due within the same millisecond out the wrong way round - a timer's wait is whole milliseconds)
     const later = (l, fn) => {
       if (!LAT && !JIT) { fn(); return; }
       const when = Math.max(l._at || 0, performance.now() + LAT + Math.random() * JIT); l._at = when;
-      setTimeout(() => { if (!closed) fn(); }, when - performance.now());
+      (l._q || (l._q = [])).push([when, fn]);
+      letOut(l);
+    };
+    const letOut = (l) => {
+      if (l._qt || !l._q.length) return;
+      l._qt = setTimeout(() => {
+        l._qt = 0;
+        const q = l._q, now = performance.now() + 1;
+        try { while (q.length && q[0][0] <= now) { const f = q.shift()[1]; if (!closed) f(); } } finally { letOut(l); }
+      }, Math.max(0, l._q[0][0] - performance.now()));
     };
     const bind = (l, peerId, c) => {
       lines.set(key(peerId, c), l);

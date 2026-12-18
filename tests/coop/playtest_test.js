@@ -107,6 +107,7 @@ const PORT = +process.env.COOP_PORT || 9973;
       check(s.eng === true, `${id}: and the fight starts for the host`);
       await g.eval('G.game.bossEngaged = true; 1');
     }
+    for (const e of g.errs) if (/world differs/.test(e)) console.log('GUEST ' + e);
     check(!h.errs.length, 'no errors on the host ' + h.errs.slice(0, 2).join(' | ').slice(0, 400));
     check(!g.errs.length, 'no errors on the guest ' + g.errs.slice(0, 2).join(' | ').slice(0, 400));
   } finally { ch.close(); srv.close(); }

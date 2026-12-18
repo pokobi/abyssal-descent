@@ -45,7 +45,7 @@ exports.launch = async function (port) {
         if (m.method === 'Network.requestWillBeSent') reqs.push(m.params.request.url);
         if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; errs.push((d.exception && d.exception.description || d.text).slice(0, 400)); }
         if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'warning' && process.env.COOP_WARN) console.log('WARN', m.params.args.map((a) => a.value || '').join(' ').slice(0, 400));
-        if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errs.push(m.params.args.map((a) => a.value || a.description || '').join(' ').slice(0, 400));
+        if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') { const t = m.params.args.map((a) => a.value || a.description || '').join(' '); errs.push(t.slice(0, /world differs/.test(t) ? 6000 : 400)); }
       };
       // (a page that never answers - its frames stopped under a GPU shared with too many busy browsers - fails the test after a while; it used
       // to hold the test for good, and the list of tests behind it)

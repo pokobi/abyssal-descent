@@ -52,7 +52,11 @@
     const build = (m) => {
       const w = G.world;
       if (!w || !w.miniSlots || m.a !== GM.area) return false;
-      if (GM.shop) { applySold(m); return true; }
+      if (GM.shop) {
+        const S = GM.shop;
+        if (isMine(S) && S.road && S.offers.some((o, k) => !m.o[k] || o.kind !== m.o[k][0] || o.obj.id !== m.o[k][1])) console.error('coop: the road\'s stands here are not the host\'s', S.offers.map((o) => o.obj.id), m.o.map((r) => r[1]));
+        applySold(m); return true;
+      }
       if (!w.road) AR.miniPlace(w);
       for (const r of m.o) { const s = w.miniSlots[r[3]]; if (s) Object.assign(s, { x: r[4], y: r[5], z: r[6] }); }
       const preset = m.o.map(([kind, id, , si, , , , sold]) => {
@@ -81,6 +85,9 @@
       }
       if (GM.shop) return;
       if (have && have.a === GM.area) build(have);
+      // (the road's three stands are drawn from the run's seed and the area, as the host draws them: built here with the road itself, not
+      // when the host's word of them comes - that can come after the area's, and the world here was then three stands short of the host's)
+      else if (roadside === 'road' && G.world && G.world.road) { sp.apply(AR, arguments); if (isMine(GM.shop)) GM.shop._msA = GM.area; }
       K.send({ t: 'mshq', a: GM.area, mk: roadside === true ? 1 : 0 }); // (the stall as it stands now; mk: a stall asked for from the dev menu)
     };
     K.handlers.msh = function (m) {

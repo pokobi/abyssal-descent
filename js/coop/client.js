@@ -224,6 +224,15 @@
       const fp = K.fingerprint();
       K.fpOk = fp === m.fp;
       if (!K.fpOk) { console.error('coop: world differs from the host', fp, m.fp, K.fpInfo(), m.fi, 'area ' + m.n + ' ' + m.kind + ' here [' + K.fpKinds() + '] host [' + (m.fk || '') + ']'); K.fpMsg = `ホストと地形が一致していません（${K.fpInfo()} / ${m.fi}）。両方のページを Ctrl+F5 で再読み込みしてください`; K.msg('⚠ ' + K.fpMsg); K.fail = true; }
+      if (!K.fpOk) { const s = K.fpSig(); fpMine = { n: m.n, s }; K.send({ t: 'fpq', n: m.n, h: s.map(K.fpHash).join(',') }); }
+    };
+    // (the things in the way one side has and the other has not, as the host found them: said on the page, where in each list and their box)
+    let fpMine = null;
+    K.handlers.fpd = function (m) {
+      if (!fpMine || fpMine.n !== m.n || !Array.isArray(m.ho) || !Array.isArray(m.go)) return;
+      const left = new Set(m.go), go = [];
+      fpMine.s.forEach((s, i) => { const h = K.fpHash(s); if (left.has(h)) go.push(i + ':' + s); });
+      console.error('coop: world differs, area ' + m.n + ' (host ' + m.nh + ' / guest ' + fpMine.s.length + ') host only [' + m.ho.map((r) => r[0] + ':' + r[1]).join(' ; ') + '] guest only [' + go.join(' ; ') + ']');
     };
     // ---------------- foes ----------------
     function repUpdate(dt) {

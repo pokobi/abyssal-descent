@@ -73,7 +73,7 @@ const PAGE = `
     T.give(id);
     const a = P.pos.clone();
     T.key(k); GM().step(1 / 60, 1); T.unkey(k);
-    for (let i = 0; i < 20 && (P.lunge || G.abilities.rush || G.abilities.charge); i++) GM().step(1 / 60, 1);
+    for (let i = 0; i < 90 && (P.lunge || G.abilities.rush || G.abilities.charge || P.rewinding); i++) GM().step(1 / 60, 1); // (巻き戻し plays its way back out over G.Rewind.DUR s)
     const b = P.pos.clone(), freeB = T.free(b);
     if (settle !== false) GM().step(0.05, 20);
     return { a, b, c: P.pos.clone(), freeB, freeC: T.free(P.pos), dead: P.dead };

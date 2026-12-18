@@ -175,6 +175,7 @@ const OUT = process.env.OUT || '';
     await p.eval('G.ui.clearScreen(); G.game.state = "playing"; 1');
     await p.eval("G.Classes.select(() => {}, () => {}); 1"); await sleep(800);
     for (const cl of ['grenadier', 'blade']) { await p.eval(`(() => { const b = document.querySelector('.cls-item[data-c="${cl}"]'); b && b.click(); return 1; })()`); await sleep(500); await shot(p, 'class_' + cl); }
+    await p.until(`!!document.querySelector('.cls-detail .cls-bag svg rect')`, 6000).catch(() => {}); // (a busy machine: the screen's detail may come after the fixed waits above)
     check(await p.eval(`!!document.querySelector('.cls-detail .cls-bag svg rect')`), 'the class screen shows the bag\'s shape');
     await p.eval('G.ui.clearScreen(); G.game.state = "playing"; 1');
 

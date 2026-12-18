@@ -33,7 +33,7 @@ exports.launch = async function (port) {
   for (let i = 0; i < 60 && !ver; i++) { await sleep(250); try { ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch (e) { /* still starting */ } }
   if (!ver) throw new Error('chrome did not start');
   return {
-    async page(url) {
+    async page(url, init) {
       const t = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
       const ws = new WebSocket(t.webSocketDebuggerUrl);
       await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
@@ -71,6 +71,8 @@ exports.launch = async function (port) {
       // (the game is one page: an address of the old co-op page is that page, with the same query - and, as coop.html itself does, standing
       // in the hall at once when the query says nowhere else to go)
       url = String(url).replace(/\/coop\.html(\?[^#]*)?(?=#|$)/, (m, q) => { q = q || ''; if (!/[?&](join|room|go|f|hall)(=|&|$)/.test(q)) q += (q ? '&' : '?') + 'hall=1'; return '/index.html' + q; });
+      // (init: a test's own script on every new document of this page, run before the game's - a page opened again set up as the first was)
+      if (init) await send('Page.addScriptToEvaluateOnNewDocument', { source: init });
       await send('Page.navigate', { url });
       return {
         errs, reqs, send,

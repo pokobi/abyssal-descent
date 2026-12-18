@@ -60,12 +60,12 @@ const PORT = +process.env.COOP_PORT || 9762;
     const track = "(() => { const run = G.game.run; let v = run.coins; window.__spent = 0; Object.defineProperty(run, 'coins', { configurable: true, enumerable: true, get: () => v, set: (x) => { if (x < v) window.__spent += v - x; v = x; } }); return 1; })()";
     const rich = 'G.game.run.coins = 1000000; 1';
 
-    // ---- a guest on the road before the host's wares come: nothing on its stands until they do
+    // ---- a guest on the road before the host's wares come: its stands built with the road itself (coop/shop.js), the host's wares on them
     await h.eval('window.__holdMsh = true; 1');
     await go(7, 'gate');
     await sleep(1500);
     check(await h.eval(up), 'the host set out the road\'s three stands on entering it');
-    check(!(await g.eval('!!G.game.shop')), 'the guest, the host\'s wares held back: no stall of its own making');
+    { const a0 = await h.eval(list), b0 = await g.eval(list); check(await g.eval(up) && a0 === b0 && a0 !== 'null', `the guest, the host's wares held back: its own stands carry the host's wares on the host's stands (${a0} / ${b0})`); }
     await h.eval('window.__holdMsh = false; G.Areas.roadSync(); 1'); // (roadSync on the host's screen sends the stall as it stands: coop/shop.js)
     check(await ok(g, up, 8000), 'the host\'s wares came: the guest\'s stands are up');
     const la = await h.eval(list), lb = await g.eval(list);
@@ -117,10 +117,12 @@ const PORT = +process.env.COOP_PORT || 9762;
     const sh = await h.eval(soldList);
     await g.close();
     await sleep(9500);
-    g = await ch.page(url('Guest'));
+    // (the page opened again is set up as the first was: the field and the guardian the test chose - its world is then the host's)
+    g = await ch.page(url('Guest'), "window.addEventListener('DOMContentLoaded', () => { G.Run.field = () => 'gate'; G.bosses.forArea = () => 'warden'; });");
     await g.until('window.G && G.Coop && G.Coop.id >= 2 && G.game.run && G.Coop.fpOk !== undefined', 120000);
     await g.eval(mute);
     await g.until(up, 20000).catch(() => {});
+    check(await g.eval('G.Coop.fpOk') === true, 'the returning guest built the host\'s world');
     check(await g.eval(list) === la, 'the returning guest sees the same three wares on the same stands');
     check(await g.eval(soldList) === sh, `with what is sold out already (${sh} / ${await g.eval(soldList)})`);
 

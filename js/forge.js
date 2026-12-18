@@ -379,8 +379,8 @@ html.m .fg-lk { min-height: 42px; padding: 4px 12px 4px 8px; }
 @keyframes fgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .fg-note { font-size: 11.5px; color: #a99d88; line-height: 1.5; }
 /* the kinds a main is drawn from (mainTip): in the tooltip under the pointer, or under the main's slot on a phone (.fg-mt) */
-.mt { width: 252px; display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; column-gap: 10px; font-size: 12.5px; line-height: 1.25; }
-.mt > div { grid-column: 1 / -1; }
+div.mt { width: 252px; display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; column-gap: 10px; font-size: 12.5px; line-height: 1.25; }
+div.mt > div { grid-column: 1 / -1; }
 .mt-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 5px; margin-bottom: 3px; border-bottom: 1px solid rgba(220,190,130,0.28); }
 .mt-h b { font-size: 13px; color: #ffd890; letter-spacing: 1px; }
 .mt-h span { font-size: 11px; font-weight: 700; }

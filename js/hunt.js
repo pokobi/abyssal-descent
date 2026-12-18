@@ -1,18 +1,19 @@
 'use strict';
 // The elite hunt (精鋭狩り, areas.js AR.TYPES elite): no waves and no lesser foes. Two great foes, 覇種 (three from area 15 on), and one
-// 覇者 wait about the area from the moment you come in: each where it is furthest from the others and from where you come in, the 覇者 the
-// furthest of all; the compass shows each by a crown (ui.js). Each keeps to its lair (H.LAIR) until someone comes within H.WAKE of it or
-// strikes it: then the ground breaks under it, it rises, roars, and every other one asleep within H.CALL wakes as well. Awake, it follows
-// wherever you go.
+// 覇者 are set about the area: each where it is furthest from the others and from where you come in, the 覇者 the furthest of all; the
+// compass shows each by a crown (ui.js). As the fight begins all of them wake at once (2026-12-18; until then each kept to its lair
+// until someone came near or struck it): the ground breaks under each, it rises, roars and comes for you, wherever you go.
 // Their health is a share of all an ordinary fight of the same area would bring (game.js GM.foeBudget: the waves' own budget, the area's
 // toughness and the players' share of more foes, GM.partyHp): 覇種 H.SHARE[1] each (H.SHARE3 when three), 覇者 H.SHARE[2]. Bigger and
 // harder, with mutations and skills of their own; a bullet alone does not make them flinch (a crit or a blast does: combat.js). The 覇者
 // leaves a chest of the third tier where it falls. The look: the body sunk black with gold veins beating in it, the eyes and the mouth
-// gold, a gold and black murk at the feet, the 覇者 crowned; their bars framed in gold (css). Their bodies: the heavy kinds.
+// gold, a gold and black murk at the feet, the 覇者 crowned; their bars framed in gold (css). Their bodies: any of the area's foes that walk.
 (function () {
   const H = (G.Hunt = {});
   const U = G.U, V = U.V;
-  H.SHARE = [0, 0.35, 0.6]; H.SHARE3 = 0.25;
+  // (2026-12-18: 2.0 of the budget between them, not 1.3 - an ordinary fight's foes come to 1.1-1.4 of it once its chance elites are
+  // counted, and these few are shot one at a time, their heads large)
+  H.SHARE = [0, 0.55, 0.9]; H.SHARE3 = 0.4;
   H.SIZE = [1, 1.5, 1.8]; H.DMG = [1, 1.5, 1.7]; H.MUTS = [0, 2, 3]; H.SKILLS = [0, 1, 2];
   H.LAIR = 8; H.WAKE = 30; H.CALL = 45; H.RISE = 1.8;
   H.NAME = ['', '覇種', '覇者'];
@@ -28,13 +29,12 @@
   };
   H.shareOf = (tier, three) => (tier === 2 ? H.SHARE[2] : three ? H.SHARE3 : H.SHARE[1]);
 
-  // ---------------- the kinds: heavy bodies of the area's own foes ----------------
+  // ---------------- the kinds: the area's own foes that walk ----------------
+  // Any foe of the area that goes on foot (2026-12-18: the heavy bodies alone were ogres and little else until deep), a heavy body
+  // twice as often. Not those that split (their halves would outlive the hunt) nor those that only stand behind others.
   function kinds(n) {
-    const pool = G.game.enemyPool(n).filter((p) => !p[0].flyer && !p[0].hover && !p[0].special && p[0].plan !== 'worm');
-    const heavy = pool.filter((p) => H.HEAVY[p[0].plan] || p[0].big);
-    if (heavy.length) return heavy;
-    // (none here yet, so shallow: the heaviest walkers there are)
-    return pool.slice().sort((a, b) => b[0].hp - a[0].hp).slice(0, 3);
+    const pool = G.game.enemyPool(n).filter((p) => !p[0].flyer && !p[0].hover && !p[0].special && p[0].plan !== 'worm' && !p[0].split && p[0].ai !== 'support');
+    return pool.map((p) => [p[0], p[1] * (H.HEAVY[p[0].plan] || p[0].big ? 2 : 1)]);
   }
 
   // ---------------- where they wait ----------------
@@ -101,9 +101,11 @@
     // (no such place at all: anywhere you can walk to, so that there is something to beat)
     if (!spots.length) { const c = w.randomOpenCell(GM.arng, (x, z, idx) => !w.reachMask || w.reachMask[idx]); if (c) spots.push({ x: c.x, y: c.y, z: c.z }); }
     const rng = new G.RNG((GM.seed ^ U.hashStr('hunt' + n)) >>> 0), ks = kinds(n), total = H.total(n), lv = G.Run.enemyLv(n) + 1;
-    const P = G.player, perLv = G.Nums.foeHp(lv - 1) * Math.max(0.3, 1 + (P.stats.enemyHp || 0));
+    const P = G.player, perLv = G.Nums.foeHp(lv - 1) * Math.max(0.3, 1 + (P.stats.enemyHp || 0)), usedPlan = {};
     spots.forEach((s, i) => {
-      const tier = i === 0 ? 2 : 1, def = rng.weighted(ks, (p) => p[1])[0];
+      // (no two of one body in an area, while there are bodies left to choose from)
+      const fresh = ks.filter((p) => !usedPlan[p[0].plan]), tier = i === 0 ? 2 : 1, def = rng.weighted(fresh.length ? fresh : ks, (p) => p[1])[0];
+      usedPlan[def.plan] = 1;
       const hp = H.shareOf(tier, nL >= 3) * total;
       const e = GM.spawnEnemy({ at: s, def, lv, hpMul: hp / (def.hp * perLv), scale: H.SIZE[tier], dmgMul: H.DMG[tier], noMut: true });
       if (!e) return;
@@ -189,8 +191,9 @@
     if (!e.alive) return;
     const sdt = dt * GM.enemyTimeScale;
     e.flinch = Math.max(0, e.flinch - sdt * 3); e.atkCd -= sdt; e.stateT -= sdt;
-    const near = !P.dead && !(G.Arrival && G.Arrival.safe && G.Arrival.safe()) && e.pos.distanceTo(P.pos) < H.WAKE;
-    if (near || e.lastHitT > L.t0) { H.wake(e); return; }
+    // (2026-12-18: all of them wake as the fight begins, wherever they are, as the foes of any fight come for you at once - not at
+    // H.WAKE of you any more: asleep and wandering they looked like foes that had not seen you)
+    if (!(G.Arrival && G.Arrival.safe && G.Arrival.safe()) || e.lastHitT > L.t0) { H.wake(e); return; }
     // round its lair at a slow walk, standing a while at each place
     let mx = 0, mz = 0;
     const st = e.st;
@@ -220,6 +223,8 @@
   // the rising (every screen: a guest is told of it, coop/host.js)
   H.rise = function (e) {
     e._riseT = 0; e._roared = false;
+    // (the first to rise in an area: the hunt is told as a wave's coming is - game.js GM.waveCue - once, on every screen)
+    if (G.world && !G.world._huntCue) { G.world._huntCue = 1; G.ui.feed('👑 精鋭狩り', 'big'); G.ui.banner('精鋭狩り', '— 覇種と覇者が目覚めた —'); G.sfx.bell && G.sfx.bell(); }
     const f = e.pos.clone();
     if (G.vfx && G.vfx.quake) G.vfx.quake(f, 3.2 + e.radius * 2.2, null);
     G.fx.decal(V(f.x, f.y + 0.02, f.z), V(0, 1, 0), 'crack', e.radius * 3.2, true);

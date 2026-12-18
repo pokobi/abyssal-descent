@@ -285,8 +285,9 @@
     // brings no more things). An area without waves: one over the share the extra foes come in by. Sent with the area (lk).
     // (the elite hunt's great foes are as many alone as together: their health grows by the share more foes would bring, hunt.js)
     GM.partyHp = () => (K.live ? 1 + Math.max(0, K.foeExtra()) : 1);
-    // (and one that wakes rises on every screen: client.js hw)
-    if (G.Hunt) { const hw0 = G.Hunt.wake; G.Hunt.wake = function (e) { const was = !!(e.lair && e.lair.awake), r = hw0.apply(this, arguments); if (K.live && !was && e._nid) K.send({ t: 'hw', id: e._nid }); return r; }; }
+    // (and one that wakes rises on every screen: client.js hw. They wake as the area begins, before they are first sent: told right after
+    // they are, sendEnemies below)
+    if (G.Hunt) { const hw0 = G.Hunt.wake; G.Hunt.wake = function (e) { const was = !!(e.lair && e.lair.awake), r = hw0.apply(this, arguments); if (K.live && !was) { if (e._nid) K.send({ t: 'hw', id: e._nid }); else e._hwLate = true; } return r; }; }
     function scaleFoes() {
       const O = GM.objective, x = K.foeExtra();
       K._lootK = { a: GM.area, k: 1 / (1 + Math.max(0, x)) };
@@ -700,7 +701,7 @@
         const fl = (e.burrowed ? 1 : 0) | (e.untargetable ? 2 : 0) | (e.invuln ? 4 : 0) | (e.st.stun > 0 ? 8 : 0) | (e.st.frozen > 0 ? 16 : 0) | (e.state === 'spawn' ? 32 : 0) | (e.model.group.visible ? 0 : 64) | (e._elFrozen ? 128 : 0);
         snap.push([e._nid, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), Math.round(e.shield), fl, r2(e.atk || 0), r2(e.wind || 0), r2(e.mv || 0), K.statusBits(e), [e.st.poisonStacks | 0, e.st.frostStacks | 0, e.st.burnLv | 0, e.st.markMul || 0, e.st.swirlDn > 0 ? e.st.swirlEl | 0 : 0], e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), r2(G.Elem.auraLeft(e)), r2(e.st.brittleK || 0), K.ddRow(e), e.st.nails > 0 ? e.st.nails : 0, mirRow(e), e.getUp ? [r2(e.getUp.left), e.getUp.T, e.getUp.hp] : 0]);
       }
-      if (add.length) K.send({ t: 'es', a: add });
+      if (add.length) { K.send({ t: 'es', a: add }); for (const e of E.list) if (e._hwLate && e._nid) { e._hwLate = false; K.send({ t: 'hw', id: e._nid }); } }
       for (const [id, e] of known) {
         if (e.alive && !e.removed) continue;
         known.delete(id);

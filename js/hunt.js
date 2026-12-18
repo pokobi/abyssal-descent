@@ -321,7 +321,7 @@ float huDist(vec3 p) { const float h = 0.006; float n = huVein(p); vec3 g = vec3
       if (m === M.dark) { m.emissive.setHex(0xffa830); m.emissiveIntensity = 1.6; continue; } // (in the mouth and the throat: gold)
       veins(m, k);
     }
-    if (tier === 2) { const c = crown(e); c.position.y = e.height + 0.45; e.model.group.add(c); e._crown = c; }
+    if (tier === 2) { const c = crown(e); c.position.y = e.height + 0.45; e.model.group.add(c); e._huCrown = c; }
     e._mistT = 0;
   };
   // each frame of a living one: the beat, the murk at its feet, the crown turning over its head
@@ -336,7 +336,7 @@ float huDist(vec3 p) { const float h = 0.006; float n = huVein(p); vec3 g = vec3
       G.fx.norm.spawn(x, e.pos.y + 0.15, z, Math.cos(a) * 0.3, U.rand(0.15, 0.45), Math.sin(a) * 0.3, U.rand(1.4, 2.2), 0.5 * R, 1.4 * R, 0.05, 0.04, 0.03, 0.55, -0.05, 1.2);
       if (Math.random() < 0.6) G.fx.add.spawn(x, e.pos.y + 0.1, z, 0, U.rand(0.3, 0.9), 0, U.rand(0.8, 1.5), 0.07, 0.01, 1, 0.66, 0.2, 0.9, -0.2, 0.8);
     }
-    if (e._crown) { const c = e._crown; c.rotation.y += dt * 0.6; c.position.y = e.height + 0.45 + e.model.inner.position.y + Math.sin(G.game.time * 1.8) * 0.06; } // (down with the body as it rises)
+    if (e._huCrown) { const c = e._huCrown; c.rotation.y += dt * 0.6; c.position.y = e.height + 0.45 + e.model.inner.position.y + Math.sin(G.game.time * 1.8) * 0.06; } // (down with the body as it rises)
   }
   // a dressed body of each heavy kind and the crown, for the warm-up to make their shaders once (enemies.js warmSamples)
   H.sample = function () {

@@ -91,8 +91,9 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     await pin(g, 1, 2.2, 0.4); await pin(b2, 1, 2.2, 2.6); await sleep(900);
     { const m0 = await rd(h);
       await mendOn(g, 1); await mendOn(b2, 1); await sleep(3000); await mendOff(g); await mendOff(b2); await sleep(1500);
+      // (arena2.js DEF.MEND, 0.04 of a beacon a second each since 2026-12-18: one alone 0.12 in 3 s, both 0.24)
       const m1 = await rd(h), up = (m1.b[1].hp - m0.b[1].hp) / m1.b[1].max;
-      check(up > 0.26 && up < 0.64, `3 s of two guests' mending at once: both count (+${(up * 100).toFixed(1)}%)`);
+      check(up > 0.13 && up < 0.32, `3 s of two guests' mending at once: both count (+${(up * 100).toFixed(1)}%)`);
       await alike(g, 'two mending, the first', 0.02); await alike(b2, 'two mending, the second', 0.02); }
     await mendOn(g, 1); await mendOn(b2, 1); await sleep(700);
     await h.eval('G.Arena2.hurt(G.Arena2.cur().beacons[1], 1e9); 1'); await sleep(1800);

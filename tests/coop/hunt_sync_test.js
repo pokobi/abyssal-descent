@@ -1,7 +1,7 @@
 'use strict';
 // The elite hunt (js/hunt.js) on three pages: the host, a guest, and one who comes in halfway. Sound off.
-//  1. the same great foes asleep on both pages, as many and as tough, one 覇者 among them, dressed alike;
-//  2. nobody near: they sleep; a guest coming close wakes them - on every page, rising on each;
+//  1. the same great foes on both pages, as many and as tough, one 覇者 among them, dressed alike;
+//  2. they all wake as the area begins (hunt.js, 2026-12-18), together - rising on every page, the hunt's heading and bell once on each;
 //  3. awake they go for the guest, and their blows reach that guest;
 //  4. one coming in halfway sees the same foes, awake, dressed, not rising again;
 //  5. the 覇者 falls to a guest: its chest on every page, at the same place;
@@ -14,12 +14,12 @@ const PORT = +process.env.COOP_PORT || 9590;
 // (what each page tells, counted)
 const SPY = `(() => { if (window.__rc) return 1; const U = G.ui, R = window.__rc = { banner: [], toast: [], feed: [] };
   for (const k of ['banner', 'toast', 'feed']) { const f = U[k]; U[k] = function (a, b) { R[k].push(String(a) + '|' + String(b || '')); return f.apply(U, arguments); }; }
-  const iv = setInterval(() => { if (!G.Hunt || !G.combat || !G.combat.damagePlayer) return; clearInterval(iv); const r0 = G.Hunt.rise; window.__rise = 0; window.__h = 0; G.Hunt.rise = function () { window.__rise++; return r0.apply(this, arguments); }; const d0 = G.combat.damagePlayer; G.combat.damagePlayer = function () { if (!(G.Coop && G.Coop.swap)) window.__h++; return d0.apply(this, arguments); }; }, 5);
+  const iv = setInterval(() => { if (!G.Hunt || !G.combat || !G.combat.damagePlayer) return; clearInterval(iv); const r0 = G.Hunt.rise; window.__rise = 0; window.__h = 0; window.__riseAt = []; window.__bell = 0; G.Hunt.rise = function () { window.__rise++; window.__riseAt.push(performance.now()); return r0.apply(this, arguments); }; const b0 = G.sfx.bell; if (b0) G.sfx.bell = function () { window.__bell++; return b0.apply(this, arguments); }; const d0 = G.combat.damagePlayer; G.combat.damagePlayer = function () { if (!(G.Coop && G.Coop.swap)) window.__h++; return d0.apply(this, arguments); }; }, 5);
   return 1; })()`;
 const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.game, P = G.player;
   res(JSON.stringify({ at: Date.now(), time: GM.time, cleared: !!GM.areaCleared, rp: GM.rewardPending ? [GM.rewardPending.reward, GM.rewardPending.k] : null, exits: G.world.exits.map((x) => !!x.open),
-    f: G.enemies.list.filter((e) => e.alive && e.hunt && e._nid).map((e) => ({ id: e._nid, k: e.def.id, t: e.hunt, hp: Math.round(e.hp), max: e.maxHp, x: +e.pos.x.toFixed(1), z: +e.pos.z.toFixed(1), h: +e.height.toFixed(2), rise: e._riseT !== undefined, awake: !!(e.lair && e.lair.awake) })).sort((a, b) => a.id - b.id),
-    ch: G.world.interactables.filter((i) => i.type === 'chest').map((i) => [+i.pos.x.toFixed(1), +i.pos.z.toFixed(1)]), hits: window.__h || 0, rises: window.__rise || 0, pos: [P.pos.x, P.pos.z], rc: window.__rc || null })); }))`;
+    f: G.enemies.list.filter((e) => e.alive && e.hunt && e._nid).map((e) => ({ id: e._nid, k: e.def.id, t: e.hunt, hp: Math.round(e.hp), max: e.maxHp, x: +e.pos.x.toFixed(1), z: +e.pos.z.toFixed(1), h: +e.height.toFixed(2), rise: e._riseT !== undefined, awake: !!(e.lair && e.lair.awake), rg: e.def.range || 0 })).sort((a, b) => a.id - b.id),
+    ch: G.world.interactables.filter((i) => i.type === 'chest').map((i) => [+i.pos.x.toFixed(1), +i.pos.z.toFixed(1)]), hits: window.__h || 0, rises: window.__rise || 0, riseSpan: window.__riseAt && window.__riseAt.length ? Math.max(...window.__riseAt) - Math.min(...window.__riseAt) : -1, bell: window.__bell || 0, pos: [P.pos.x, P.pos.z], rc: window.__rc || null })); }))`;
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000);
   const fails = [];
@@ -45,7 +45,7 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     await g.until('G.game.run && G.Coop.fpOk !== undefined', 90000);
     for (const pg of [h, g]) { await pg.running(undefined, 120000); await pg.eval(KEEP); }
     const N = 10;
-    for (const pg of [h, g]) await pg.eval('G.Coop.fpOk = undefined; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = "playing"; window.__rise = 0; 1');
+    for (const pg of [h, g]) await pg.eval('G.Coop.fpOk = undefined; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = "playing"; window.__rise = 0; window.__riseAt = []; window.__bell = 0; if (window.__rc) window.__rc.banner.length = 0; 1');
     await h.eval(`G.game.area = ${N - 1}; G.game.transitioning = false; G.Coop.go(${N}, 'elite'); 1`);
     for (const pg of [h, g]) { await pg.until(`G.game.area === ${N} && G.game.stage === 'elite'`, 120000); await pg.running(undefined, 120000); }
     await g.until('G.Coop.fpOk !== undefined', 60000).catch(() => {});
@@ -55,20 +55,22 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
     let A = await rd(h), B = await rd(g);
     check(await g.eval('G.Coop.fpOk') === true && A.f.length === 3 && A.f.filter((e) => e.t === 2).length === 1, `the hunt: the same area, three great foes, one 覇者 (${A.f.length})`);
     check(key(A) === key(B), `the same foes, dressed and as tough on both pages (${key(B)} / ${key(A)})`);
-    check(A.f.every((e, i) => B.f[i] && Math.hypot(e.x - B.f[i].x, e.z - B.f[i].z) < 1.5 && Math.abs(e.h - B.f[i].h) < 0.05), `standing in the same places, as tall (${JSON.stringify(B.f.map((e) => [e.x, e.z, e.h]))} / ${JSON.stringify(A.f.map((e) => [e.x, e.z, e.h]))})`);
-    check(A.f.every((e) => !e.awake) && A.rises === 0 && B.rises === 0, 'nobody near: asleep on both pages');
-    // ---- a guest close by ----
+    check(A.f.every((e, i) => B.f[i] && Math.hypot(e.x - B.f[i].x, e.z - B.f[i].z) < 2.5 && Math.abs(e.h - B.f[i].h) < 0.05), `in the same places, as tall (${JSON.stringify(B.f.map((e) => [e.x, e.z, e.h]))} / ${JSON.stringify(A.f.map((e) => [e.x, e.z, e.h]))})`);
+    // ---- all awake as the area begins, on every page at once ----
+    const cue = (r) => r.rc.banner.filter((b) => b.startsWith('精鋭狩り|') && b.includes('目覚めた')).length;
+    check(A.f.every((e) => e.awake), `all awake as the area begins, nobody near them (${A.f.map((e) => e.awake ? 1 : 0)})`);
+    check(A.rises === A.f.length && B.rises === A.rises, `each rises once on both pages (${B.rises} / ${A.rises} of ${A.f.length})`);
+    check(A.riseSpan >= 0 && A.riseSpan < 500 && B.riseSpan >= 0 && B.riseSpan < 1000, `together (host ${Math.round(A.riseSpan)} ms, guest ${Math.round(B.riseSpan)} ms between the first and the last)`);
+    check(cue(A) === 1 && cue(B) === 1 && A.bell === 1 && B.bell === 1, `the hunt's heading and bell once on each page (heading ${cue(B)} / ${cue(A)}, bell ${B.bell} / ${A.bell})`);
+    // ---- the guest away from the start, 9 m from where one of them lay (the gravity pull below holds it there) ----
     const first = A.f.find((e) => e.t === 1);
-    const spot = await J(h, `const e = G.enemies.list.find((x) => x._nid === ${first.id}), w = G.world; for (let a = 0; a < 6.28; a += 0.3) { const x = e.pos.x + Math.sin(a) * 9, z = e.pos.z + Math.cos(a) * 9, y = w.navFloor(x, z, e.pos.y + 0.5); if (Math.abs(y - e.pos.y) < 0.6 && G.enemies.walkOk(x, z, e.pos.y)) return [x, z, y]; } return [e.pos.x + 4, e.pos.z, e.pos.y];`);
+    const spot = await J(h, `const e = G.enemies.list.find((x) => x._nid === ${first.id}), w = G.world, o = e.lair.home; for (let a = 0; a < 6.28; a += 0.3) { const x = o.x + Math.sin(a) * 9, z = o.z + Math.cos(a) * 9, y = w.navFloor(x, z, o.y + 0.5); if (Math.abs(y - o.y) < 0.6 && G.enemies.walkOk(x, z, o.y)) return [x, z, y]; } return [o.x + 4, o.z, o.y];`);
     await g.eval(`(() => { clearInterval(window.__pin); window.__pin = setInterval(() => { const P = G.player; P.pos.set(${spot[0]}, ${spot[2]} + 0.05, ${spot[1]}); P.vel.set(0, 0, 0); }, 30); window.__h = 0; return 1; })()`);
-    await h.until(`G.enemies.list.some((e) => e._nid === ${first.id} && e.lair.awake)`, 8000).catch(() => {}); await sleep(500);
+    await sleep(9500);
     A = await rd(h); B = await rd(g);
-    check(A.f.find((e) => e.id === first.id).awake, 'a guest close by wakes it on the host');
-    check(B.rises >= 1 && B.rises === A.rises, `it rises on both pages, once each (${B.rises} / ${A.rises} of those awake)`);
-    await sleep(9000);
-    A = await rd(h); B = await rd(g);
-    const near = Math.min(...A.f.filter((e) => e.awake).map((e) => Math.hypot(e.x - spot[0], e.z - spot[1])));
-    check(near < 6, `awake they go for the guest (${near.toFixed(1)} m)`);
+    // (within 6 m, or within its reach: since 2026-12-18 a body that shoots from afar can be one of them)
+    const near = A.f.filter((e) => e.awake).map((e) => [Math.hypot(e.x - spot[0], e.z - spot[1]), Math.max(6, e.rg)]);
+    check(near.some((d) => d[0] < d[1]), `awake they go for the guest (${JSON.stringify(near.map((d) => [+d[0].toFixed(1), d[1]]))} m, reach)`);
     check(B.hits > 0, `their blows reach that guest (${B.hits})`);
     check(A.f.every((e, i) => B.f[i] && Math.hypot(e.x - B.f[i].x, e.z - B.f[i].z) < 2.5), 'in the same places on both pages while they fight');
     // ---- what a foe does to that guest besides the damage: slowed, while the host is slowed for longer itself ----

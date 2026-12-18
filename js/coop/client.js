@@ -303,7 +303,9 @@
       }
     };
     // a great foe of the elite hunt wakes on the host: it rises here too (hunt.js H.rise)
-    K.handlers.hw = function (m) { const e = reps.get(m.id); if (e && e.alive && G.Hunt) G.Hunt.rise(e); };
+    // (its bell and rumble are the host's, heard here through fxsync.js: not given twice)
+    const hwRise = (e) => { const S = G.sfx, b = S.bell, r = S.rumble; S.bell = S.rumble = () => {}; try { G.Hunt.rise(e); } finally { S.bell = b; S.rumble = r; } };
+    K.handlers.hw = function (m) { const e = reps.get(m.id); if (e && e.alive && G.Hunt) hwRise(e); };
     K.handlers.s = function (m) {
       const now = performance.now();
       for (const a of m.e) {

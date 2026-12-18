@@ -76,13 +76,19 @@ const PORT = +process.env.COOP_PORT || 9846;
     check(r.mid && r.midArea === r.area && r.foesSaved === r.foes, `the mid-area save is there, of this area, with its foes: ${r.foesSaved} of ${r.foes}`);
 
     // ---- read back: the same area, the fight as it stood (not begun again)
-    const before = await J(p, "const GM = G.game; return { area: GM.area, kills: GM.areaKills || 0, foes: G.enemies.list.filter((e) => e.alive && !e.ally && !e.custom).length };");
+    // (judged in the same turn as the read-back, against what the save holds: once the area runs, the boons held - all of them - and the
+    // field go on fighting it, a foe falls or a wave comes, and a count taken a moment later no longer says what was read back)
     await p.eval("G.game.toTitle(); 1");
     await sleep(300);
-    await p.eval("G.game.continueRun(1); 1");
+    const rb = await J(p, `const GM = G.game, d = GM.loadRun(1), m = d && d.mid;
+      const face = (id, hp) => id + ':' + Math.round(hp);
+      const saved = m ? { area: m.area, kills: m.areaKills || 0, foes: (m.enemies || []).filter((s) => !s.hunt).map((s) => face(s.id, s.hp)).sort() } : null;
+      GM.continueRun(1);
+      const now = { area: GM.area, kills: GM.areaKills || 0, foes: G.enemies.list.filter((e) => e.alive && !e.ally && !e.custom).map((e) => face(e.def.id, e.hp)).sort() };
+      return { saved, now };`);
     await p.running(null, 90000);
-    const after = await J(p, "const GM = G.game; return { area: GM.area, kills: GM.areaKills || 0, foes: G.enemies.list.filter((e) => e.alive && !e.ally && !e.custom).length, boons: G.player.buffs.size };");
-    check(after.area === before.area && after.kills === before.kills && after.foes === before.foes, `read back, the area stands as it was left: kills ${after.kills}/${before.kills}, foes ${after.foes}/${before.foes}`);
+    const sv = rb.saved || { foes: [] }, nw = rb.now;
+    check(rb.saved && nw.area === sv.area && nw.kills === sv.kills && nw.foes.join() === sv.foes.join(), `read back, the area stands as it was left: area ${nw.area}/${sv.area}, kills ${nw.kills}/${sv.kills}, foes ${nw.foes.join(' ')} / ${sv.foes.join(' ')}`);
     await sleep(200);
     check(!p.errs.length, 'no page errors ' + p.errs.slice(0, 3).join(' | ').slice(0, 500));
   } catch (e) { console.error(e); fails.push(String(e)); }

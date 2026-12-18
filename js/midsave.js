@@ -25,7 +25,7 @@
     const t0 = performance.now();
     const d = GM.loadRun(); if (!d || d.area !== GM.area) return;
     const t1 = performance.now();
-    try { d.mid = MS.snapshot(); } catch (e) { console.error(e); return; } // (a fault in taking the snapshot is shown, not passed over: saving would stop unseen)
+    try { d.mid = G.U.plain(MS.snapshot(), 'mid'); } catch (e) { console.error(e); return; } // (a fault in taking the snapshot is shown, not passed over: saving would stop unseen)
     const t2 = performance.now();
     let str = '', t3 = t2, failed = '';
     try { str = JSON.stringify(d); t3 = performance.now(); localStorage.setItem(GM.runKey(), str); } catch (e) { failed = String((e && e.name) || e); /* storage unavailable */ }

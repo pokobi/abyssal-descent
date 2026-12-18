@@ -1048,8 +1048,8 @@
     try {
       const d = Object.assign({ v: 1, t: Date.now(), seed: GM.seed, area: n, kind, route: GM.route || [], run: GM.run }, GM.playerSnap());
       if (GM.rewardPending) d.rp = GM.rewardPending; // (a boon carried through the gate into this area: enterArea)
-      localStorage.setItem(GM.runKey(), JSON.stringify(d));
-    } catch (e) { /* storage unavailable: the run simply can't be resumed */ }
+      localStorage.setItem(GM.runKey(), JSON.stringify(U.plain(d, 'save')));
+    } catch (e) { console.error('saveRun', e); /* storage unavailable: the run simply can't be resumed */ }
   };
   GM.loadRun = function (s) { if (!(s || GM.slot)) return null; try { const d = JSON.parse(localStorage.getItem(GM.runKey(s)) || 'null'); return d && d.v === 1 ? d : null; } catch (e) { return null; } };
   GM.clearRun = function (s) { if (!(s || GM.slot)) return; try { localStorage.removeItem(GM.runKey(s)); } catch (e) { /* ignore */ } };

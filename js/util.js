@@ -3,6 +3,56 @@ window.G = window.G || {};
 (function () {
   const U = {};
   U.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  // What is kept in storage is plain data: numbers, strings, lists and plain objects. U.plain(v, at) gives a copy of v with anything else
+  // left out, and says where each such thing was, once (U.plainBad, the console, the frame-time report): a thing three writes out whole
+  // (a mesh, a geometry, a texture: its toJSON), a long typed array, a thing of the game that leads on to such or to itself (a foe), a
+  // plain object that holds itself. A small thing of another make with only data in it (a vector) is kept as its own fields, as JSON
+  // writes it. One mesh in a save and writing it fails, or takes a second and overfills the storage: the save is lost without a word
+  // (2026-12-18).
+  U.plainBad = [];
+  const plainSeen = new Set();
+  function plainTell(at, v) {
+    const key = at.replace(/\[\d+\]/g, '[]');
+    if (plainSeen.has(key)) return;
+    plainSeen.add(key);
+    let what = 'itself';
+    if (v !== null) { try { what = ((v.constructor && v.constructor.name) || '?') + (typeof v.type === 'string' ? '/' + v.type : '') + (v.def && v.def.id ? '/' + v.def.id : '') + (v.length > 0 ? ' x' + v.length : ''); } catch (e) { what = '?'; } }
+    const text = 'セーブに入れられない物 ' + at + ' = ' + what;
+    U.plainBad.push(text);
+    console.error(text);
+    try { if (G.Perf && G.Perf.note) G.Perf.note(text); } catch (e) { /* told on the console */ }
+  }
+  // (Q: within a thing of another make - nothing told from in there, Q.fail set by anything that cannot be kept or by more than Q.n values)
+  function plainWalk(v, at, up, Q) {
+    if (v === null || typeof v !== 'object') return v;
+    if (Q && --Q.n < 0) { Q.fail = true; return undefined; }
+    const bad = (x) => { if (Q) Q.fail = true; else plainTell(at, x); return undefined; };
+    const arr = Array.isArray(v), pr = arr ? null : Object.getPrototypeOf(v);
+    if (!arr && pr !== Object.prototype && pr !== null) {
+      if (v instanceof Date) return v.toJSON();
+      if (typeof v.toJSON === 'function') return bad(v);
+      if (ArrayBuffer.isView(v)) return v.length <= 256 ? Array.from(v) : bad(v);
+      if (Q) return plainFields(v, at, up, Q);
+      const q = { n: 300, fail: false }, c = plainFields(v, at, up, q);
+      return q.fail ? bad(v) : c;
+    }
+    if (up.includes(v) || up.length > 40) return bad(null);
+    if (!arr) return plainFields(v, at, up, Q);
+    up.push(v);
+    const out = new Array(v.length);
+    for (let i = 0; i < v.length; i++) { const c = plainWalk(v[i], at + '[' + i + ']', up, Q); out[i] = c === undefined ? null : c; }
+    up.pop();
+    return out;
+  }
+  function plainFields(v, at, up, Q) {
+    if (up.includes(v) || up.length > 40) { if (Q) Q.fail = true; else plainTell(at, null); return undefined; }
+    up.push(v);
+    const out = {};
+    for (const k of Object.keys(v)) { const x = v[k]; if (typeof x === 'function' || x === undefined) continue; const c = plainWalk(x, at ? at + '.' + k : k, up, Q); if (c !== undefined) out[k] = c; }
+    up.pop();
+    return out;
+  }
+  U.plain = (v, at) => plainWalk(v, at || '', [], null);
   U.lerp = (a, b, t) => a + (b - a) * t;
   U.damp = (a, b, lambda, dt) => a + (b - a) * (1 - Math.exp(-lambda * dt));
   U.smooth = (a, b, x) => { const t = U.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

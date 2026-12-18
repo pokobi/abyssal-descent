@@ -1146,5 +1146,7 @@
   // ---------------------------------------------------------------- who wears which (they keep their plan: the skills a foe may be given,
   // and the rest keyed on it, stay as they were; only the body is its own). fieldbody_a.js builds a body by its look
   const LOOK = { ff_ghoul: 'ghoulv', ff_robber: 'digger', ff_jailer: 'jailer', ff_prisoner: 'convict' };
+  // (the frame and the ways of making it, for the bodies of fieldbody_d.js)
+  X.HB = { gk, sculpt, paint, xf, cmerge, flipX, sheet, put, joint, coat, mkMat, clock, damp, hue, deadSkin, fbm, vn, skeleton, trunkFn, pelvisFn, thighFn, shinFn, footFn, upperArmFn, forearmFn, HAND, handFn, headFn, EYE, eyeGeo, flipU, reach, step, gait, toSpine, hangAt, dirToSpine, phase, nearPlayer, chainOn, layChain, endChain, sag, inRoot, settle };
   for (const id in LOOK) if (G.ENEMY_BY_ID[id]) G.ENEMY_BY_ID[id].look = LOOK[id];
 })();

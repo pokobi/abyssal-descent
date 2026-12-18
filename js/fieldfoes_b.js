@@ -49,10 +49,10 @@
   // a thing thrown in an arc from `from` to land on `to` after T s, no higher than `apex` over the higher end (a low roof keeps it down).
   // It is only what is seen flying: a projectile (sent to the other screens as every foe's is, coop host.js) that hurts only whoever it
   // strikes on the way; what it does where it lands is worked out by the attack itself
-  const lob = (e, kind, from, to, T, apex, dmg) => {
+  const lob = (e, kind, from, to, T, apex, dmg, look) => {
     const h = Math.max(0.6, apex), g = 8 * h / (T * T);
     const vel = V((to.x - from.x) / T, (to.y - from.y) / T + g * T / 2, (to.z - from.z) / T);
-    return C().spawnProjectile({ kind, pos: from.clone(), vel, grav: g, owner: 'enemy', dmg, radius: 0.25, life: T + 0.05, attacker: e, elem: e.def.elem || null });
+    return C().spawnProjectile({ kind, look, lookS: look ? 1.3 : undefined, pos: from.clone(), vel, grav: g, owner: 'enemy', dmg, radius: 0.25, life: T + 0.05, attacker: e, elem: e.def.elem || null });
   };
   const knock = (tgt, dx, dz, k, up) => { if (!isP(tgt)) return; const P = Pl(); P.vel.x += dx * k; P.vel.z += dz * k; P.vel.y = Math.max(P.vel.y, up ?? 3.5); P.grounded = false; };
   const slowP = (tgt, s) => { if (isP(tgt)) { const P = Pl(); P.st.slow = Math.max(P.st.slow || 0, s); } };
@@ -154,7 +154,7 @@
       if (!A.thrown) {
         A.thrown = true; e.atk = 1;
         const from = e.centerPos().add(V(0, 0.5, 0)), mid = V((from.x + A.c.x) / 2, Math.max(from.y, A.c.y), (from.z + A.c.z) / 2);
-        lob(e, 'fireball', from, A.c.clone().setY(A.c.y + 0.15), FLY, Math.min(2.5, roomAbove(mid, 4) - 0.8), e.dmg * 0.3);
+        lob(e, 'fireball', from, A.c.clone().setY(A.c.y + 0.15), FLY, Math.min(2.5, roomAbove(mid, 4) - 0.8), e.dmg * 0.3, 'gl_g_dyna');
         G.sfx.whoosh(0.35, 0.6);
       }
       if (t > FLY && t < FLY + FUSE && Math.random() < dt * 30) G.fx.sparks(A.c.clone().setY(A.c.y + 0.2), V(0, 1, 0), 1, 0xffc060, 2);

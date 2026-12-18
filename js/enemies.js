@@ -1299,7 +1299,7 @@
     // prison bars / a shut gate between this walker and its target (looked up a few times a second)
     barredFrom(tgt) {
       const w = G.world;
-      if (this.flyer || !w.barsBetween || (!w.nbk && !(w.doors && w.doors.length))) return false;
+      if (this.flyer || !w.barsBetween || (!w.nbk && !w.nfe && !(w.doors && w.doors.length))) return false;
       if (!this._barC || G.game.time - this._barC.t > 0.15) this._barC = { t: G.game.time, v: w.barsBetween(this.pos, tgt.pos) };
       return this._barC.v;
     }

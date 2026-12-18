@@ -4,7 +4,7 @@
   const CS = 4; // hash cell size (m)
   // the 8 nav directions; for a diagonal, the indices of its two straight parts (corner-cutting check)
   const DIRS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
-  const dirIdx = (dx, dz) => DIRS.findIndex((d) => d[0] === dx && d[1] === dz);
+  const dirIdx = (dx, dz) => { const k = (dz + 1) * 3 + dx + 1; return k > 4 ? k - 1 : k; }; // (the index in DIRS)
   const DIAG = DIRS.map((d) => (d[0] && d[1] ? 1 : 0));
   const DXI = DIRS.map((d) => (d[0] && d[1] ? dirIdx(d[0], 0) : -1)), DZI = DIRS.map((d) => (d[0] && d[1] ? dirIdx(0, d[1]) : -1));
 
@@ -1644,7 +1644,7 @@
       this.nhz = L > 1 ? new Uint8Array(N * L) : null;
       this.nc = L > 1 ? new Float32Array(N * L).fill(1e9) : null; // the open air above each surface ends at nc (the underside of whatever is above it)
       this.npen = new Float32Array(N * L);
-      this.aadj = null; this.ndistA = null;
+      this.aadj = null; this.ndistA = null; this.nfe = null; // (the steps a fence bars, navEdges: worked out as the area loads, warmAir, not on every try of a generation)
       for (let i = 0; i < N; i++) {
         const ts = per[i], cx = (i % W) - xo + 0.5, cz = ((i / W) | 0) - zo + 0.5;
         for (let k = 0; k < ts.length; k++) {
@@ -1751,6 +1751,36 @@
         }
         this.npen[n] = p;
       }
+      if (this.nfe) this.navEdges(ax - 1, az - 1, bx + 1, bz + 1);
+    }
+    // a low fence, a railing, a low wall standing on the line between two cell centres, so in neither cell's middle: the grid let a walker
+    // step across, its body (enemies.js pushOut, from 0.6 m over its feet) was stopped there, and it pressed at it for good. nfe[n] bit d:
+    // the step from node n the way DIRS[d] goes is barred so (a fall is left to dropBarred). Worked out for the cells ax..bx, az..bz
+    navEdges(ax, az, bx, bz) {
+      const W = this.Wn, D = this.Dn, N = this.N, L = this.L, xo = this.xo, zo = this.zo, tmp = this._neQ || (this._neQ = []);
+      if (!this.nfe) this.nfe = new Uint8Array(N * L);
+      ax = Math.max(0, ax); az = Math.max(0, az); bx = Math.min(W - 1, bx); bz = Math.min(D - 1, bz);
+      for (let z = az; z <= bz; z++) for (let x = ax; x <= bx; x++) for (let k = 0; k < L; k++) {
+        const a = k * N + z * W + x, fa = this.nf[a]; if (fa === -Infinity) break;
+        const x0 = x - xo + 0.5, z0 = z - zo + 0.5;
+        let bits = 0;
+        // (one look over the cell and its ring first: most cells have nothing standing in that band at all)
+        tmp.length = 0; this.query(x0 - 1, fa - 0.2, z0 - 1, x0 + 1, fa + 2, z0 + 1, tmp);
+        if (tmp.some((c) => c.y1 > fa + 0.6 && !c.dest && !c.navIgnore)) for (let d = 0; d < 8; d++) {
+          const ex = DIRS[d][0], ez = DIRS[d][1], xx = x + ex, zz = z + ez; if (xx < 0 || zz < 0 || xx >= W || zz >= D) continue;
+          const b = this.land(a, zz * W + xx); if (b < 0 || this.nb[b]) continue;
+          const fb = this.nf[b]; if (fb < fa - 0.8) continue;
+          const h = Math.max(fa, fb) + 0.6, x1 = x0 + ex, z1 = z0 + ez;
+          for (const c of tmp) {
+            if (c.dest || c.navIgnore || c.y1 <= h || c.y0 >= h + 0.6) continue;
+            let t0 = 0, t1 = 1;
+            if (!ex) { if (x0 <= c.x0 || x0 >= c.x1) continue; } else { let p = (c.x0 - x0) / ex, q = (c.x1 - x0) / ex; if (p > q) { const s = p; p = q; q = s; } t0 = Math.max(t0, p); t1 = Math.min(t1, q); }
+            if (!ez) { if (z0 <= c.z0 || z0 >= c.z1) continue; } else { let p = (c.z0 - z0) / ez, q = (c.z1 - z0) / ez; if (p > q) { const s = p; p = q; q = s; } t0 = Math.max(t0, p); t1 = Math.min(t1, q); }
+            if (t0 < t1) { bits |= 1 << d; break; }
+          }
+        }
+        this.nfe[a] = bits;
+      }
     }
     // the node you end up on stepping from node a into cell cb (the highest surface no more than a step above you); -1: none
     land(a, cb) {
@@ -1785,6 +1815,17 @@
           if (d.state !== 'closed' || Math.abs(a.y - d.y) > 2) continue;
           const t = (d.plane - a.x) / ((b.x - a.x) || 1e-6); if (t < 0 || t > 1) continue;
           const z = a.z + (b.z - a.z) * t; if (z > d.lo - 0.1 && z < d.hi + 0.1) return true;
+        }
+      }
+      // (a fence on the way, navEdges: the walker goes round it too)
+      if (this.nfe) {
+        const dx = b.x - a.x, dz = b.z - a.z, n = Math.ceil(Math.hypot(dx, dz) / 0.25), N = this.N, W = this.Wn;
+        let p = this.navIdx(a.x, a.z, a.y);
+        for (let i = 1; i <= n && p >= 0; i++) {
+          const k = i / n, q = this.navIdx(a.x + dx * k, a.z + dz * k, a.y); if (q < 0) break;
+          const pc = p % N, qc = q % N, ex = qc % W - pc % W, ez = ((qc / W) | 0) - ((pc / W) | 0);
+          if ((ex || ez) && Math.abs(ex) <= 1 && Math.abs(ez) <= 1 && (this.nfe[p] >> dirIdx(ex, ez) & 1)) return true;
+          p = q;
         }
       }
       if (!this.nbk) return false;
@@ -1885,6 +1926,7 @@
     }
     // the flyers' ways, worked out as the area loads (left to the first flyer's first look for a way, they were a hitch at the start of the fight)
     warmAir() {
+      if (this.nf && !this.nfe) this.navEdges(0, 0, this.Wn - 1, this.Dn - 1);
       if (!this.nc || this.aadj) return;
       if (this.airMaxY === undefined) this.airMaxY = (this.strata ? this.strata.HT : 1e9) - 1;
       this.buildAir(); this.ndistA = new Float32Array(this.N * this.L);
@@ -2007,7 +2049,8 @@
         }
         if (best < 0) return; t = best;
       }
-      const dist = this.ndist; dist.fill(Infinity);
+      if (!this.nfe) this.navEdges(0, 0, W - 1, D - 1);
+      const dist = this.ndist, fe = this.nfe; dist.fill(Infinity);
       const heap = this.heap, hk = this.hkey; let hn = 0;
       const push = (i, k) => { let n = hn++; heap[n] = i; hk[n] = k; while (n > 0) { const p = (n - 1) >> 1; if (hk[p] <= hk[n]) break; const ti = heap[p], tk = hk[p]; heap[p] = heap[n]; hk[p] = hk[n]; heap[n] = ti; hk[n] = tk; n = p; } };
       const pop = () => { const r = heap[0]; hn--; heap[0] = heap[hn]; hk[0] = hk[hn]; let n = 0; for (;;) { const l = n * 2 + 1, rr = l + 1; let m = n; if (l < hn && hk[l] < hk[m]) m = l; if (rr < hn && hk[rr] < hk[m]) m = rr; if (m === n) break; const ti = heap[m], tk = hk[m]; heap[m] = heap[n]; hk[m] = hk[n]; heap[n] = ti; hk[n] = tk; n = m; } return r; };
@@ -2022,8 +2065,8 @@
           if (kTop > dist[b] || nb[b]) continue;
           for (let e = rs[b], e1 = rs[b + 1]; e < e1; e++) {
             const a = ra[e], d = rd[e];
-            if (nb[a]) continue;
-            if (DIAG[d]) { const c1 = adj[a * 8 + DXI[d]], c2 = adj[a * 8 + DZI[d]]; if (c1 < 0 || c2 < 0 || nb[c1] || nb[c2]) continue; }
+            if (nb[a] || (fe[a] >> d & 1)) continue;
+            if (DIAG[d]) { const c1 = adj[a * 8 + DXI[d]], c2 = adj[a * 8 + DZI[d]]; if (c1 < 0 || c2 < 0 || nb[c1] || nb[c2] || (fe[a] >> DXI[d] & 1) || (fe[a] >> DZI[d] & 1)) continue; }
             const nd = dist[b] + (DIAG[d] ? 1.414 : 1) + pen[a];
             if (nd < dist[a]) { dist[a] = nd; push(a, nd); }
           }
@@ -2043,9 +2086,9 @@
           for (let k = 0; k < L; k++) {
             const a = k * N + az * W + ax;
             if (this.nf[a] === -Infinity) break;
-            if (!this.canStep(a, b)) continue;
+            if (!this.canStep(a, b) || (fe[a] >> dirIdx(-dx, -dz) & 1)) continue;
             if (dx && dz) { // no corner cutting
-              if (blk(this.land(a, az * W + bx)) || blk(this.land(a, bz * W + ax))) continue;
+              if (blk(this.land(a, az * W + bx)) || blk(this.land(a, bz * W + ax)) || (fe[a] >> dirIdx(-dx, 0) & 1) || (fe[a] >> dirIdx(0, -dz) & 1)) continue;
             }
             const nd = dist[b] + (dx && dz ? 1.414 : 1) + this.npen[a];
             if (nd < dist[a]) { dist[a] = nd; push(a, nd); }
@@ -2066,7 +2109,8 @@
       const heap = this.heap, hk = this.hkey; let hn = 0;
       const push = (i, k) => { let n = hn++; heap[n] = i; hk[n] = k; while (n > 0) { const p = (n - 1) >> 1; if (hk[p] <= hk[n]) break; const ti = heap[p], tk = hk[p]; heap[p] = heap[n]; hk[p] = hk[n]; heap[n] = ti; hk[n] = tk; n = p; } };
       const pop = () => { const r = heap[0]; hn--; heap[0] = heap[hn]; hk[0] = hk[hn]; let n = 0; for (;;) { const l = n * 2 + 1, rr = l + 1; let m = n; if (l < hn && hk[l] < hk[m]) m = l; if (rr < hn && hk[rr] < hk[m]) m = rr; if (m === n) break; const ti = heap[m], tk = hk[m]; heap[m] = heap[n]; hk[m] = hk[n]; heap[n] = ti; hk[n] = tk; n = m; } return r; };
-      const nb = this.nb, adj = this.nadj, rs = this.rs, ra = this.ra, rd = this.rd, pen = this.npen;
+      if (!this.nfe) this.navEdges(0, 0, W - 1, this.Dn - 1);
+      const nb = this.nb, adj = this.nadj, rs = this.rs, ra = this.ra, rd = this.rd, pen = this.npen, fe = this.nfe;
       dist[t] = 0; push(t, 0);
       let pops = 0, stopAt = Infinity;
       while (hn > 0 && pops++ < N * L * 3) {
@@ -2076,8 +2120,8 @@
         if (b === src && stopAt === Infinity) stopAt = kTop + 10;
         for (let e = rs[b], e1 = rs[b + 1]; e < e1; e++) {
           const a = ra[e], d = rd[e];
-          if (nb[a]) continue;
-          if (DIAG[d]) { const c1 = adj[a * 8 + DXI[d]], c2 = adj[a * 8 + DZI[d]]; if (c1 < 0 || c2 < 0 || nb[c1] || nb[c2]) continue; }
+          if (nb[a] || (fe[a] >> d & 1)) continue;
+          if (DIAG[d]) { const c1 = adj[a * 8 + DXI[d]], c2 = adj[a * 8 + DZI[d]]; if (c1 < 0 || c2 < 0 || nb[c1] || nb[c2] || (fe[a] >> DXI[d] & 1) || (fe[a] >> DZI[d] & 1)) continue; }
           const nd = dist[b] + (DIAG[d] ? 1.414 : 1) + pen[a];
           if (nd < dist[a]) { dist[a] = nd; push(a, nd); }
         }
@@ -2093,7 +2137,7 @@
       let best = Infinity, bd = -1;
       for (let d = 0; d < 8; d++) {
         const dx = DIRS[d][0], dz = DIRS[d][1], ax = ix + dx, az = iz + dz; if (ax < 0 || az < 0 || ax >= W || az >= this.Dn) continue;
-        const a = this.land(i, az * W + ax); if (a < 0 || this.nb[a] || !(nd[a] < best)) continue;
+        const a = this.land(i, az * W + ax); if (a < 0 || this.nb[a] || !(nd[a] < best) || (this.nfe && (this.nfe[i] >> d & 1))) continue;
         const dh = this.nf[a] - this.nf[i]; if (dh > 0.8 || dh < lo || this.dropBarred(i, a)) continue;
         if (dx && dz) { const c1 = this.land(i, az * W + ix), c2 = this.land(i, iz * W + ax); if (c1 < 0 || c2 < 0 || this.nb[c1] || this.nb[c2]) continue; } // (not round a corner)
         best = nd[a]; bd = d;
@@ -2105,7 +2149,7 @@
     }
     // direction toward target following the flow field (null if unreachable)
     flowDir(x, z, out, y, field) {
-      const nd = field || this.ndist;
+      const nd = field || this.ndist, fe = this.nfe;
       const W = this.Wn, N = this.N;
       const i = this.navIdx(x, z, y);
       if (i < 0 || nd[i] === Infinity) return null;
@@ -2119,6 +2163,7 @@
         if (a < 0) continue;
         let c1 = -1, c2 = -1;
         if (dx && dz) { c1 = this.land(i, az * W + ix); c2 = this.land(i, iz * W + ax); if (c1 < 0 || c2 < 0 || this.nb[c1] || this.nb[c2] || !this.canStep(i, c1) || !this.canStep(i, c2) || this.dropBarred(i, c1) || this.dropBarred(i, c2)) continue; }
+        if (fe && ((fe[i] >> dirIdx(dx, dz) & 1) || (dx && dz && ((fe[i] >> dirIdx(dx, 0) & 1) || (fe[i] >> dirIdx(0, dz) & 1))))) continue; // (nor over a fence)
         if (!this.canStep(i, a) || this.dropBarred(i, a, c1, c2)) continue; // never steer into a cell we can't actually walk into
         if (nd[a] < best) { best = nd[a]; bx = dx; bz = dz; }
       }

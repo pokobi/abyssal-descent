@@ -202,8 +202,8 @@
     // (the lips along the chasm: kerb stones, worn, a joint open here and there; their boxes stop you as before)
     LG.hard(w, 'trim', 3, 0, z0 - 0.3, W - 3, 0.25, z0, { tag: 'lip' }); LG.hard(w, 'trim', 3, 0, z1, W - 3, 0.25, z1 + 0.3, { tag: 'lip' });
     LG.coping(w, (a, y, d) => [a, y, z0 - 0.3 + d], 3, W - 3, -0.02, 0.26, -0.02, 0.32, { len: [0.6, 1.1] }); LG.coping(w, (a, y, d) => [a, y, z1 - 0.02 + d], 3, W - 3, -0.02, 0.26, 0, 0.34, { len: [0.6, 1.1] });
-    w.visual('dark', 3, -14, z0, W - 3, -13.9, z1, { uv: 4, grad: false });
-    for (let x = 10; x < W - 6; x += 14) w.addLight(x, -6, (z0 + z1) / 2, { flame: 0, intensity: 14, range: 14, color: glow || '#5a7ae0', emit: false, prio: 0.7 });
+    LG.pitDark(w, 3, W - 3, z0, z1, { glow: glow || '#5a7ae0' });   // (the dark below: no floor to be seen, levelgen.js)
+    for (let x = 10; x < W - 6; x += 14) w.addLight(x, -2.4, (z0 + z1) / 2, { flame: 0, intensity: 6, range: 7.5, color: glow || '#5a7ae0', emit: false, prio: 0.7 });   // (the glow on the upper rock only)
     w.abyss = { z0, z1 };
     if (rng.chance(0.4)) {
       const ix = W / 2 + rng.range(-9, 9);

@@ -1393,6 +1393,60 @@
     _tagged('floor', () => { add(mk, G0, true, true); add(mk, S, false); add('rock', RK, false); });
   }
 
+  // ---- the dark of a chasm (x0..x1 by z0..z1, open from y 0 down): nothing down there to take for a floor. Sheets of black, the deeper
+  // the thicker, swallow its rock walls, the bridges' piers and whatever falls, so the eye reads the drop by how the light dies; the
+  // bottom is black; two drifts of mist in the chasm's own glow cross under the lip and a few faint wisps rise out of the dark.
+  // Drawn only (nothing here to stand on or to hit), and no rng drawn: the same for every player
+  LG.pitDark = function (w, x0, x1, z0, z1, o) {
+    o = o || {};
+    const bot = o.bottom === undefined ? -14 : o.bottom, glow = new THREE.Color(o.glow || '#5a7ae0');
+    w.deferred.push((grp) => {
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = x1 - x0, Dz = z1 - z0;
+      const geo = new THREE.PlaneGeometry(L + 1.6, Dz + 1.6); geo.rotateX(-Math.PI / 2);
+      const put = (m, y, ro) => { m.position.set(cx, y, cz); m.renderOrder = ro; m.matrixAutoUpdate = false; m.updateMatrix(); grp.add(m); return m; };
+      // (the bottom: black, under the sheets)
+      put(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x000000 })), bot, 0);
+      // (the sheets, deepest first; at the lip a thin one, the shadow just under the edge)
+      const SH = [[-11, 0.66], [-8, 0.52], [-5.6, 0.42], [-4.2, 0.34], [-2.6, 0.3], [-1.4, 0.26], [-0.6, 0.2]];
+      SH.forEach(([y, op], k) => { if (y > bot) put(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: op, depthWrite: false })), y, -30 + k * 2); });
+      // (the mist: a soft patchy sheet in two layers that drift apart, tinted by the glow)
+      if (!LG._mistTex) {
+        const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
+        const sm = (t) => t * t * (3 - 2 * t);
+        const vn = (u, v, f, s) => { const x = u * f, y = v * f, i = Math.floor(x), j = Math.floor(y), a = sm(x - i), b = sm(y - j), H = (p, q) => _hn(((p % f) + f) % f, ((q % f) + f) % f, s); return (H(i, j) * (1 - a) + H(i + 1, j) * a) * (1 - b) + (H(i, j + 1) * (1 - a) + H(i + 1, j + 1) * a) * b; };
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          const u = x / N, v = y / N, n = vn(u, v, 4, 81) * 0.55 + vn(u, v, 8, 82) * 0.3 + vn(u, v, 16, 83) * 0.15, a = Math.max(0, Math.min(1, (n - 0.38) * 2.6));
+          const q = (y * N + x) * 4; im.data[q] = im.data[q + 1] = im.data[q + 2] = 255; im.data[q + 3] = Math.round(a * a * 255);
+        }
+        g.putImageData(im, 0, 0);
+        LG._mistTex = new THREE.CanvasTexture(c); LG._mistTex.wrapS = LG._mistTex.wrapT = THREE.RepeatWrapping;
+      }
+      const mc = glow.clone().lerp(new THREE.Color('#b8c4d0'), 0.35).multiplyScalar(0.42);
+      [[-3.1, 0.3, 0.022, 0.009], [-6.6, 0.26, -0.016, 0.012]].forEach(([y, op, sx, sz], k) => {
+        const t = LG._mistTex.clone(); t.needsUpdate = true; t.repeat.set(L / 22, Dz / 22); t.offset.set(k * 0.37, k * 0.61);
+        const m = put(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, color: mc, transparent: true, opacity: op, depthWrite: false })), y, -27 + k * -4);
+        m.onBeforeRender = () => { const tt = (G.game && G.game.time) || 0; t.offset.set(k * 0.37 + tt * sx, k * 0.61 + tt * sz); };
+      });
+      // (the wisps: faint light rising slowly out of the dark and fading near the lip; one points object)
+      const n = Math.max(6, Math.round(L / 3.5)), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), seed = [];
+      for (let i = 0; i < n; i++) seed.push([x0 + (i + 0.5) * L / n + (_hn(i, 1, 91) - 0.5) * 2, z0 + 1 + _hn(i, 2, 92) * (Dz - 2), _hn(i, 3, 93), 0.5 + _hn(i, 4, 94) * 0.5]);
+      const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      pg.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, -5, cz), Math.hypot(L, Dz) / 2 + 8);
+      const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: G.Tex.spr.soft, size: 3.2, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      pts.frustumCulled = true; pts.renderOrder = -14; grp.add(pts);
+      const gc = glow.clone().multiplyScalar(0.16);
+      pts.onBeforeRender = () => {
+        const tt = (G.game && G.game.time) || 0;
+        for (let i = 0; i < n; i++) {
+          const s = seed[i], f = (tt / (16 + s[3] * 8) + s[2]) % 1, k = Math.sin(f * Math.PI) * s[3];
+          pos[i * 3] = s[0] + Math.sin(tt * 0.2 + i) * 0.6; pos[i * 3 + 1] = -9 + f * 8.4; pos[i * 3 + 2] = s[1] + Math.cos(tt * 0.17 + i) * 0.4;
+          col[i * 3] = gc.r * k; col[i * 3 + 1] = gc.g * k; col[i * 3 + 2] = gc.b * k;
+        }
+        pg.attributes.position.needsUpdate = true; pg.attributes.color.needsUpdate = true;
+      };
+    });
+  };
+
   // ---- a doorway's frame of timber (a house's): two posts inside the opening's jambs, a lintel over them out past the posts, set in the
   // wall's thickness; and a window's: its sill stone, a lintel. T(u, y, d): u across, d through the wall 0..dep
   function doorFrame(w, T, half, h, dep, o) {
@@ -1594,6 +1648,25 @@
     for (let i = 0; i < 5; i++) { const p = spot(); P().gravestone(w, p.x, p.z, p.y, rng.range(-0.5, 0.5), rng); }
   }
 
+  // the ground plane under an outdoor area, as PlaneGeometry(900, 900, N, N) lays it, but with a hole where the area has a chasm
+  // (w._pit, x 3..W-3): it lies 0.6 under the floor, and across the chasm it was a floor of turf there to be seen and never stood on
+  function groundGeo(w, cx, cz, N) {
+    const S = 900, pit = w._pit, xs = [], ys = [];
+    for (let i = 0; i <= N; i++) { xs.push(-S / 2 + S * i / N); ys.push(S / 2 - S * i / N); }
+    if (!pit) return new THREE.PlaneGeometry(S, S, N, N);
+    const m = 1.2, hx0 = 3 - m - cx, hx1 = w.W - 3 + m - cx, hy0 = cz - (pit.z1 + m), hy1 = cz - (pit.z0 - m);
+    xs.push(hx0, hx1); ys.push(hy0, hy1); xs.sort((a, b) => a - b); ys.sort((a, b) => b - a);
+    const p = [], n = [], u = [], idx = [], X1 = xs.length;
+    for (const y of ys) for (const x of xs) { p.push(x, y, 0); n.push(0, 0, 1); u.push(x / S + 0.5, y / S + 0.5); }
+    for (let iy = 0; iy + 1 < ys.length; iy++) for (let ix = 0; ix + 1 < X1; ix++) {
+      const mx = (xs[ix] + xs[ix + 1]) / 2, my = (ys[iy] + ys[iy + 1]) / 2;
+      if (mx > hx0 && mx < hx1 && my > hy0 && my < hy1) continue;
+      const a = ix + X1 * iy, b = ix + X1 * (iy + 1), c = ix + 1 + X1 * (iy + 1), d = ix + 1 + X1 * iy; idx.push(a, b, d, b, c, d);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(idx);
+    return g;
+  }
+
   // distant backdrop for outdoor stages (purely visual, far outside the playable bounds)
   function scenery(w, rng, W, D, OUT) {
     const cx = W / 2, cz = D / 2;
@@ -1614,7 +1687,7 @@
         // one flat colour; over the abyss, far below, a plain dark floor)
         let ground;
         if (w.mats.biome.floorTex === 'grass' && !w.noGround) {
-          const gg = new THREE.PlaneGeometry(900, 900, 40, 40), uv = gg.attributes.uv, ps = gg.attributes.position, col = new Float32Array(ps.count * 3);
+          const gg = groundGeo(w, cx, cz, 40), uv = gg.attributes.uv, ps = gg.attributes.position, col = new Float32Array(ps.count * 3);
           for (let i = 0; i < ps.count; i++) {
             uv.setXY(i, uv.getX(i) * 150, uv.getY(i) * 150);
             const x = ps.getX(i), y = ps.getY(i), v = 0.66 + 0.42 * (0.5 + 0.5 * (0.7 * _gn(x / 75, y / 75, 0, 0, 91) + 0.3 * _gn(x / 23, y / 23, 0, 0, 92)));
@@ -1622,7 +1695,7 @@
           }
           gg.setAttribute('color', new THREE.BufferAttribute(col, 3));
           ground = new THREE.Mesh(gg, w.mats.vc.floor); ground.receiveShadow = true;
-        } else ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: w.mats.biome.groundCol ?? (w.mats.biome.night ? 0x1c2416 : 0x3e4a26), roughness: 1 }));
+        } else ground = new THREE.Mesh(groundGeo(w, cx, cz, 1), new THREE.MeshStandardMaterial({ color: w.mats.biome.groundCol ?? (w.mats.biome.night ? 0x1c2416 : 0x3e4a26), roughness: 1 }));
         ground.rotation.x = -Math.PI / 2; ground.position.set(cx, w.noGround ? -140 : -0.6, cz); grp.add(ground);
       } else {
         // sea of clouds far below + floating islets
@@ -2943,8 +3016,8 @@
       const pz0 = z0, pz1 = z1;
       if (biome === 'forge') { w.visual('lava', 3, -8.2, pz0, W - 3, -8, pz1, { uv: 4, grad: false }); for (let x = 8; x < W - 6; x += 14) w.addLight(x, -6, (pz0 + pz1) / 2, { flame: 0, intensity: 22, range: 16, color: '#ff5a1a', emit: false, prio: 0.8 }); }
       else if (biome === 'sky' || biome === 'void') w.visual('cloud', 3, -12, pz0, W - 3, -11.9, pz1, { uv: 20, grad: false });
-      else if (biome === 'abyss') { w.visual('dark', 3, -14, pz0, W - 3, -13.9, pz1, { uv: 4, grad: false }); for (let x = 8; x < W - 6; x += 14) w.addLight(x, -9, (pz0 + pz1) / 2, { flame: 0, intensity: 16, range: 14, color: '#9040ff', emit: false, prio: 0.8 }); }
-      else w.visual('dark', 3, -14, pz0, W - 3, -13.9, pz1, { uv: 4, grad: false });
+      else if (biome === 'abyss') { LG.pitDark(w, 3, W - 3, pz0, pz1, { glow: '#9040ff' }); for (let x = 8; x < W - 6; x += 14) w.addLight(x, -2.5, (pz0 + pz1) / 2, { flame: 0, intensity: 7, range: 8, color: '#9040ff', emit: false, prio: 0.8 }); }
+      else LG.pitDark(w, 3, W - 3, pz0, pz1);
       w.abyss = { z0: pz0, z1: pz1 };
       // island
       if (rng.chance(0.5)) {

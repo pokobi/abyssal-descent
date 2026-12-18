@@ -119,8 +119,12 @@
   procElem('h_poison', '毒塗り', '☠️', 'common', 'poison', 0.12, '命中時12%で蓄積する毒を付与。');
   procElem('h_shock', '帯電', '⚡', 'common', 'shock', 0.08, '命中時8%で電撃を付与。');
   add('h_chain', '雷鎖', '⛓️', 'rare', 'element', '命中時15%で2体に雷撃が連鎖（ダメージ50%）。', { max: 2, hooks: { onHit(c, n) { if (!c.proc && Math.random() < 0.15 * n) C.chain(c.e, 2, c.dmg * 0.5 + 5, 10, { src: 'buff', proc: true, elem: 'shock' }); } } });
+  let focusFoe = null;
   add('h_focus', '弱点看破', '🔍', 'uncommon', 'offense', '同じ敵に連続命中するたび与ダメ+2%（最大+20%）。', {
-    hooks: { preHit(c, n, s) { if (s.e === c.e) c.bonus += Math.min(0.2, (s.k || 0) * 0.02); }, onHit(c, n, s) { if (c.proc) return; if (s.e === c.e) s.k = (s.k || 0) + 1; else { s.e = c.e; s.k = 0; } } },
+    // (the foe last hit is kept here, not in the buff's state: that state is written into the save, and a foe in it - its whole body,
+    // written out by three - made every save of the run fail or overfill the storage, 2026-12-18. A state from such a save may still
+    // hold one: put down at the first hit)
+    hooks: { preHit(c, n, s) { if (focusFoe === c.e) c.bonus += Math.min(0.2, (s.k || 0) * 0.02); }, onHit(c, n, s) { if (s.e !== undefined) delete s.e; if (c.proc) return; if (focusFoe === c.e) s.k = (s.k || 0) + 1; else { focusFoe = c.e; s.k = 0; } } },
   });
   add('h_first', '先制の一撃', '🗡️', 'uncommon', 'offense', 'HP満タンの敵へのダメージ+40%。', { hooks: { preHit(c) { if (c.e.hp >= c.e.maxHp && c.e.shield <= 0) c.bonus += 0.4; } } });
   add('h_low', '処刑人', '⚰️', 'rare', 'offense', 'HP30%以下の敵へのダメージ+35%。', { hooks: { preHit(c) { if (c.e.hp < c.e.maxHp * 0.3) c.bonus += 0.35; } } });
@@ -461,25 +465,28 @@
       for (const sk of P.skills) if (sk && !(sk.def && sk.def.ult) && sk.cd > 0) sk.cd = Math.max(0, sk.cd - dt * k);
       if (P.grappleCd > 0) P.grappleCd = Math.max(0, P.grappleCd - dt * k); } } });
   add('x_myth', '元素の王', '🌐', 'mythic', 'attr', 'すべての属性反応のダメージ+60%。反応発生時、その反応の属性を持つスキルのクールタイム-1秒。', { mods: { reactDmg: 0.6 } });
+  // (its body is kept here, not in the buff's state, which is written into the save: data_buffs h_focus)
+  const drake = { m: null, wl: null, wr: null };
   add('z_myth', '子竜', '🐉', 'mythic', 'summon', '小さな竜が付き従う。14m以内の敵へ炎を吐き続けて炎上を付与する。', { hooks: {
     tick(dt, n, s) {
       const w = G.world; if (!w || !w.group || P.dead) return;
-      if (!s.m || s.area !== G.game.area || !s.m.parent) {
+      if (s.m !== undefined) { delete s.m; delete s.wl; delete s.wr; }
+      if (!drake.m || s.area !== G.game.area || !drake.m.parent) {
         s.area = G.game.area;
         const m = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: 0xc8301e, emissive: 0x801808, emissiveIntensity: 0.6, roughness: 0.5 });
         const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), red); body.scale.set(1, 0.8, 1.6); m.add(body);
         const head = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 8), red); head.rotation.x = -Math.PI / 2; head.position.set(0, 0.06, -0.3); m.add(head);
         const wmat = new THREE.MeshStandardMaterial({ color: 0xe0603a, emissive: 0x902010, emissiveIntensity: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
-        s.wl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.22), wmat); s.wl.position.set(-0.22, 0.05, 0); m.add(s.wl);
-        s.wr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.22), wmat); s.wr.position.set(0.22, 0.05, 0); m.add(s.wr);
+        drake.wl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.22), wmat); drake.wl.position.set(-0.22, 0.05, 0); m.add(drake.wl);
+        drake.wr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.22), wmat); drake.wr.position.set(0.22, 0.05, 0); m.add(drake.wr);
         const tail = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 6), red); tail.rotation.x = Math.PI / 2; tail.position.set(0, 0, 0.32); m.add(tail);
         m.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
-        w.group.add(m); s.m = m; s.t = 0;
+        w.group.add(m); drake.m = m; s.t = 0;
       }
-      const T = now(), m = s.m, f = P.forward().setY(0).normalize();
+      const T = now(), m = drake.m, f = P.forward().setY(0).normalize();
       const want = P.pos.clone().add(new THREE.Vector3(-f.z * 0.9, 2.1 + Math.sin(T * 2.4) * 0.12, f.x * 0.9)).addScaledVector(f, -0.4);
       m.position.lerp(want, Math.min(1, dt * 6));
-      s.wl.rotation.z = Math.sin(T * 12) * 0.6; s.wr.rotation.z = -Math.sin(T * 12) * 0.6;
+      drake.wl.rotation.z = Math.sin(T * 12) * 0.6; drake.wr.rotation.z = -Math.sin(T * 12) * 0.6;
       s.t -= dt; if (s.t > 0) return; s.t = 0.5;
       let best = null, bd = 14; for (const e of G.enemies.inRadius(m.position, 14)) { if (!e.alive || e.ally) continue; const d = e.centerPos().distanceTo(m.position); if (d < bd) { bd = d; best = e; } }
       if (!best) return;

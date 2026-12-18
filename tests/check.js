@@ -69,7 +69,7 @@ const T = {
   coop_minishop: ['tests/coop/minishop_test.js'],
   slot5: ['tests/slot5_test.js'],
   meta: ['tests/meta_test.js'],
-  runtime: ['tests/runtime_test.js'], coop_runtime: ['tests/coop/runtime_test.js'],
+  runtime: ['tests/runtime_test.js'], coop_runtime: ['tests/coop/runtime_test.js'], save_plain: ['tests/save_plain_test.js'],
   armor: ['tests/armor_test.js'], armor_rework: ['tests/armor_rework_test.js'], inv_ui: ['tests/inventory_ui_test.js'],
   nums: ['tests/nums_test.js'],
   hall: ['tests/lobby_solo_test.js'], hall_inv: ['tests/lobby_inv_audit_test.js'],
@@ -100,6 +100,8 @@ const MAP = [
   // (the run's clock: counted in played time, stopped by a menu / a hidden tab / loading; the areas' times; kept through a mid-area save; written down once at the end; the 功績's row, the 功績 unchanged; co-op: the host's time on every page, a late one's own time apart)
   [/^js\/(runclock|game|midsave|meta|util|codex)\.js$|^tests\/runtime_test\.js$/, ['runtime']],
   [/^js\/runclock\.js$|^js\/coop\/(core|host|client)\.js$|^tests\/coop\/runtime_test\.js$/, ['coop_runtime']],
+  // (what a save holds is plain data: every boon held and its hooks run, both saves small, quick and read back - a foe kept in a boon's state lost every save, 2026-12-18)
+  [/^js\/(data_buffs|midsave|util|player|combat|classes|skillaug|inventory|haul)\.js$|^js\/game\.js$|^tests\/save_plain_test\.js$/, ['save_plain']],
   [/^js\/(data_armor|inventory|forge|element)\.js$|^tests\/armor_main_test\.js$/, ['armor_main']], // (armour mains and enchantments: the shares, older pieces loaded, the main's re-roll; node only)
   // (grenade launchers: the throwable chosen with T, one a shot, none: a click; each kind's own effect; 投擲 once; the first-time gift, kept in saves; the HUD's round)
   [/^js\/(weapons|abilities|combat|grenhold|data_weapons|data_items|data_buffs|inventory|ui)\.js$|^js\/game\.js$|^tests\/gl_test\.js$/, ['gl']],

@@ -61,7 +61,9 @@ const only = process.argv.slice(2);
         for (let k = 0; k < 400 && !at; k++) { const c = w.randomOpenCell(GM.arng, (x, z, i) => !w.reachMask || w.reachMask[i]); if (!c) continue; const ahead = { x: c.x, y: c.y, z: c.z - 6.5 }; if (byDeep(c.x, c.z) || byDeep(ahead.x, ahead.z) || byDeep(c.x, c.z - 3.25) || !clear(c)) continue; const fy = w.floorBelow(ahead.x, c.y + 1.5, ahead.z); if (isFinite(fy) && Math.abs(fy - c.y) < 0.3 && w.boxFree(ahead.x - 0.8, fy + 0.1, ahead.z - 0.8, ahead.x + 0.8, fy + 2.5, ahead.z + 0.8) && walk(ahead.x, ahead.z - 0.4, fy) && walk(ahead.x, ahead.z + 0.4, fy) && w.groundAt(new THREE.Vector3(c.x, c.y + 0.5, c.z - 3), 0.3, 1) > -Infinity) at = [c, Object.assign(ahead, { y: fy })]; }
         if (!at) return JSON.stringify({ err: 'no spot' });
         P.pos.set(at[0].x, at[0].y + 0.05, at[0].z); P.vel.set(0, 0, 0); P.yaw = 0; P.hp = P.stats.maxHp;
-        const e = G.enemies.spawn(def, 10, new THREE.Vector3(at[1].x, at[1].y + (def.flyer ? 3 : 0), at[1].z), { noLoot: true });
+        // (the one foe alone: a pack foe (野犬) brings a second of its kind about one time in two (fieldfoes.js spawn, def.pack) - that one,
+        // never made to chase, bit you on its own and stood in the measured one's way: no attack of the one watched, yet damage taken)
+        const e = G.enemies.spawn(def, 10, new THREE.Vector3(at[1].x, at[1].y + (def.flyer ? 3 : 0), at[1].z), { noLoot: true, packChild: true });
         if (!e) return JSON.stringify({ err: 'no spawn' });
         e.state = 'chase'; e.atkCd = 0.2; e.aware = true;
         const hp0 = G.game.run.dmgTaken || 0;
@@ -73,10 +75,10 @@ const only = process.argv.slice(2);
         // the wall, the first foe tried lost most of its 10 s to that and did not attack, or its lunge started on the far side of a hang)
         const gt0 = GM.time, w0 = performance.now(), gt = () => GM.time - gt0;
         for (let i = 0; performance.now() - w0 < 60000; i++) { await sl(50); if (e.attackState && (def.skills || ['${attack}']).includes(e.attackState.kind)) attacked = true; if (attacked && !e.attackState) ended = true; if (attacked && ended && gt() > 3 && ((G.game.run.dmgTaken || 0) > hp0 || '${attack}' === 'raise')) break; if (gt() >= 10 && !(attacked && !ended)) break; if (gt() >= 15) break; P.hp = P.stats.maxHp; P.invulnT = 0; }
-        const took = (G.game.run.dmgTaken || 0) - hp0, raised = G.enemies.list.filter((o) => o.alive && o.raisedBy === e).length;
+        const others = G.enemies.list.filter((o) => o.alive && o !== e && o.raisedBy !== e).map((o) => o.def.id), took = (G.game.run.dmgTaken || 0) - hp0, raised = G.enemies.list.filter((o) => o.alive && o.raisedBy === e).length;
         const model = !!(e.model && e.model.group && e.model.hits && e.model.hits.length);
         e.alive = false; e.remove && e.remove(); G.enemies.clear();
-        return JSON.stringify({ attacked, ended, took: Math.round(took), raised, model, h: e.height, r: e.radius });
+        return JSON.stringify({ attacked, ended, took: Math.round(took), raised, others, model, h: e.height, r: e.radius });
       })()`).then(JSON.parse);
       console.log(id, JSON.stringify(r));
       check(!r.err, `${id}: set up (${r.err || 'ok'})`);

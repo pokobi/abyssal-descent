@@ -75,10 +75,12 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     check(run0.rec === 1, '1.2', 'and the guest\'s soldier record is spent', run0);
     // the guest's 頑健 / 練達 in the shared run: its own numbers, and the host shows the same max hp for it
     const gm = await J(g, `const P = G.player, M = G.Meta, A = G.abilities, mm = M.mods, on = { mx: P.stats.maxHp, sc: P.stats.skillCd, uc: P.stats.ultCd, s: A.cdOf(P.skills[1]) };
-      M.mods = () => null; P.recalc(); const off = { mx: P.stats.maxHp, s: A.cdOf(P.skills[1]) }; M.mods = mm; P.recalc(); return { on, off, slot: G.game.slot, steps: [M.has('hp'), M.has('cd')] };`);
+      M.mods = () => null; P.recalc(); const off = { mx: P.stats.maxHp, s: A.cdOf(P.skills[1]) }; M.mods = mm; P.recalc(); const add = (mm() || {}).maxHp, hb = G.Classes.baseHp(P), pct = P.stats.maxHpPct || 0;
+      return { on, off, slot: G.game.slot, steps: [M.has('hp'), M.has('cd')], add, hb, pct, d: add * hb / 100 * Math.max(0.2, 1 + pct) };`);
     await sleep(600);
     const hv = await J(h, "return [...G.Coop.players.values()].filter((r) => r && r.maxHp !== undefined).map((r) => [r.name, Math.round(r.maxHp)]);");
-    check(gm.on.mx - gm.off.mx === 15 && gm.on.sc === 0.1 && gm.on.uc === 0.1 && Math.abs(gm.on.s / gm.off.s - 0.9) < 1e-6, '1.3', 'the guest\'s run: its 頑健 / 練達 on its own numbers (max hp +15, cooldowns x0.9)', gm);
+    // (max hp as Player.recalc makes it: a flat +N counts N x 基礎HP/100, then x (1 + the % of max hp), rounded - so the two rounded numbers lie under 1 off the step's exact share)
+    check(gm.add === 15 && Math.abs(gm.on.mx - gm.off.mx - gm.d) < 1 && gm.on.sc === 0.1 && gm.on.uc === 0.1 && Math.abs(gm.on.s / gm.off.s - 0.9) < 1e-6, '1.3', 'the guest\'s run: its 頑健 / 練達 on its own numbers (max hp +15 x 基礎HP/100 x (1 + % of max hp), cooldowns x0.9)', gm);
     check(hv.some((r) => r[1] === gm.on.mx), '1.4', 'the host shows the guest\'s max hp as the guest has it', { host: hv, guest: gm.on.mx });
 
     // ---- 2: things in the run, a stack on its floor, then out ----
@@ -89,7 +91,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await h.until(`Object.values(G.Coop.saved || {}).some((s) => { const g = s.d && s.d.invGrid; if (!g) return false; const all = g.bag.concat(...Object.values(g.spec || {})); return all.filter((o) => o.id === 'u_plate').reduce((n, o) => n + o.n, 0) === ${r1.c.u_plate | 0} && !all.some((o) => o.id === 'u_invis'); })`, 10000).catch(() => {});
     const hg0 = await J(h, `return { ground: G.Inv.ground.filter((x) => x.gid === ${r1.gid}).length };`);
     info('2.0', 'the guest in the run: two アーマープレート more, its 透明薬 left on the floor (the host sees it there)', { guest: r1, host: hg0 });
-    await g.eval("G.Coop.quit(); 1").catch(() => {});
+    // (leaving a shared run under way shows its result first (core.js outScreen); its button takes the page to the hall)
+    await g.eval("G.Coop.quit(); const b = document.querySelector('#coop-out'); if (b) b.click(); 1").catch(() => {});
     await sleep(1500);
     await g.until('window.G && G.Coop && G.Lobby && G.Lobby.active && G.game.stage === "lobby"', 150000); await g.booted(); await g.eval(PREP);
     await g.eval("G.Lobby.setClass('soldier'); 1");

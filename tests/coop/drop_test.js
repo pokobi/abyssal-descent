@@ -244,11 +244,13 @@ const R = +process.env.ROLLS || 150; // (rolls of each foe's things, for the sha
 
     // ================= 6: the time waited at a gate =================
     // (the guardian's 秘伝の書 left lying in an area reached by a jump would hold one back at the gate: tome.js TM.gate - not here)
-    const toGate = (p) => p.eval('(() => { G.ui.clearScreen(); G.game.state = "playing"; const w = G.world, ex = w.exits.find((x) => x.open), t = w.triggers.find((q) => q.kind === "exit" && q.exit === ex), r = t._r; if (G.Tome) G.Tome.gate = () => false; G.player.pos.set((r.x0 + r.x1) / 2, G.player.pos.y, (r.z0 + r.z1) / 2); G.player.vel.set(0, 0, 0); return 1; })()');
+    // (stood on the gate's own floor: the height one had where one stood before - a channel, a pit, a ledge - left one under the tunnel's floor
+    // or over it, to fall out of the gate at once)
+    const toGate = (p) => p.eval('(() => { G.ui.clearScreen(); G.game.state = "playing"; const w = G.world, ex = w.exits.find((x) => x.open), t = w.triggers.find((q) => q.kind === "exit" && q.exit === ex), r = t._r; if (G.Tome) G.Tome.gate = () => false; const x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2, fy = w.floorBelow(x, 2.5, z); window.__gateFrom = [G.player.pos.x, G.player.pos.y, G.player.pos.z].map((v) => Math.round(v * 10) / 10); G.player.pos.set(x, (fy > -50 ? fy : 0) + 0.05, z); G.player.vel.set(0, 0, 0); return 1; })()');
     await sleep(1500);
     await toGate(h3);
     await h3.gameFor(3);
-    console.log('      gate', await h3.eval('JSON.stringify({ at: G.Coop.players.get(0).at, w: G.game.run.gateW || null, st: G.game.state, tr: !!G.game.transitioning, cl: G.game.areaCleared, area: G.game.area })'));
+    console.log('      gate', await h3.eval('JSON.stringify({ at: G.Coop.players.get(0).at, w: G.game.run.gateW || null, from: window.__gateFrom, pos: [G.player.pos.x, G.player.pos.y, G.player.pos.z].map((v) => Math.round(v * 10) / 10), st: G.game.state, tr: !!G.game.transitioning, cl: G.game.areaCleared, area: G.game.area })'));
     const wH = JSON.parse(await h3.eval('JSON.stringify(G.game.run.gateW || null)')), wA = JSON.parse(await a3.eval('JSON.stringify(G.game.run.gateW || null)'));
     check(wH && wH.total >= 2 && wH.by[12] >= 2 && !(wA && wA.total > 0), `the time one stands in a gate waiting is measured, for that one only (${JSON.stringify(wH)} / ${JSON.stringify(wA)})`);
     await toGate(a3); await toGate(b4);

@@ -262,14 +262,15 @@ const OUT = process.env.OUT || '';
       const old = IV.makeArmor(worse.id); old.dur = 1; IV.equip(P, old, null);
       const it = IV.makeArmor(better.id); delete it.dur;
       document.querySelectorAll('#loot-feed div').forEach((n) => n.remove());
-      window.__A0 = { n: (it.ench || []).length, old: worse.name };
+      window.__A0 = { n: (it.ench || []).length, mn: G.mainText(it), old: worse.name };
       G.Haul.owed = [{ it, at: HT.at() }]; G.Haul.pay(); return 1;`);
     await settled(); await sleep(200);
     const AW = await ev(`
       const ln = document.querySelector('#loot-feed div.lf-ln'); if (!ln) return null;
-      return { wear: ln.classList.contains('lf-wear'), tag: !!ln.querySelector('.lf-tag'), was: (ln.querySelector('.lf-was') || {}).textContent || '', en: ln.querySelectorAll('.lf-en u').length, n: __A0.n, old: __A0.old, lt: ln.style.getPropertyValue('--lt') };`);
+      return { wear: ln.classList.contains('lf-wear'), tag: !!ln.querySelector('.lf-tag'), was: (ln.querySelector('.lf-was') || {}).textContent || '', en: ln.querySelectorAll('.lf-en u:not(.lf-mn)').length, n: __A0.n, mn: [...ln.querySelectorAll('.lf-en u.lf-mn')].map((u) => u.textContent), mn0: __A0.mn, old: __A0.old, lt: ln.style.getPropertyValue('--lt') };`);
     console.log('     ', JSON.stringify(AW));
-    check(AW && AW.en === AW.n, `armour shows its enchantments, one small line each (${AW && AW.en})`);
+    // (its main first, a line of its own (◆), then each enchantment (✦): haul.js lineHTML)
+    check(AW && AW.en === AW.n && AW.mn.length === (AW.mn0 ? 1 : 0) && (!AW.mn0 || AW.mn[0].includes(AW.mn0)), `armour shows its main and its enchantments, one small line each (${AW && AW.mn.length} + ${AW && AW.en})`);
     check(AW && AW.wear && AW.tag && AW.was.includes(AW.old), 'armour that went on by itself is marked 装備, with the piece it replaced');
     if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.shot(path.join(OUT, 'haul_feed_wear.png')); }
 

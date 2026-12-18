@@ -123,8 +123,8 @@
   // the running state (stacks, gauges, timers), kept on the player and cleared with the kit
   const S = () => { const P = G.player; return P._cs || (P._cs = { blade: 0, bladeT: 0, focus: 0, ironT: 0 }); };
   CL.state = S;
-  // ---- 全力疾走 (突撃兵): a gauge (0-1, a bar under the crosshair) that only your speed moves. Faster than DASH.cut x your run (the run as your
-  // stats and the gun in hand make it; 血の昂り's haste left out) it fills, slower it drains, the slower the faster (stopped: empty in
+  // ---- 全力疾走 (突撃兵): a gauge (0-1, a bar under the crosshair) that only your speed moves. Faster than DASH.cut x the class's run (CL.runRef: its own
+  // 移動速度 and the gun in hand; what boons, armour and 血の昂り add is over it) it fills, slower it drains, the slower the faster (stopped: empty in
   // 2 s, walking 4.5 s, running 15 s). A slide is measured by its own lower scale (DASH.sl0 of the run nothing, sl1 all of the fill): fast at its
   // start, less as it slows, never a drain. The dash fills it for DASH.dashT s, the charge of 突破 by DASH.ult while it lasts; the grapple and 血の昂り only by the speed they give. A kill adds
   // DASH.kill; it does not drain for DASH.hold s after a kill, nor after it is full (every kill and every moment it is still filling starts them again). What it gives grows
@@ -135,8 +135,10 @@
     const v = r < DASH.cut ? -DASH.drain * (1 - r / DASH.cut) : DASH.fill * Math.min(1, (r - DASH.cut) / DASH.ramp);
     return (slide ? Math.max(v, DASH.fill * Math.max(0, Math.min(1, (r - DASH.sl0) / (DASH.sl1 - DASH.sl0)))) : v) / 100;
   };
-  // the run the gauge is measured against: the sprint's own speed (G.MOVE_BASE, player.js), with your 移動速度 and the gun's weight
-  CL.runRef = (P) => G.MOVE_BASE.sprint * (1 + (P.stats.moveSpeed || 0)) * P.moveMul();
+  // the run the gauge is measured against: the sprint's own speed (G.MOVE_BASE, player.js), with the class's own 移動速度 and the gun's
+  // weight - and no more of your 移動速度 than that: what boons and armour add (or a heavy suit takes) is speed over the measure, so a
+  // build made for speed holds the gauge and fills it by running alone (from about a fifth more), a slow one loses it sooner
+  CL.runRef = (P) => G.MOVE_BASE.sprint * (1 + ((CL.BY.assault.mods || {}).moveSpeed || 0)) * P.moveMul();
   CL.dash = () => (is('assault') ? S().dash || 0 : 0);
   CL.dashFull = () => is('assault') && CL.dash() >= 1;
   const dashK = () => Math.round(CL.dash() * 50) / 50 * (CL.has('assault_1a') ? DASH.k1a : 1); // (in steps of 2%: the gun's numbers are not worked out again every frame)

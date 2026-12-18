@@ -18,7 +18,7 @@ const PORT = +process.env.COOP_PORT || 9983, ORIGIN = `http://127.0.0.1:${PORT}`
 const OUT = process.env.SYNC_OUT || '';
 const SKIP = new Set((process.env.SYNC_SKIP || '').split(',').filter(Boolean));
 const rows = [];
-const str = (v) => { const s = JSON.stringify(v); return s === undefined ? 'undefined' : s.length > 300 ? s.slice(0, 300) + '…' : s; };
+const str = (v) => { const s = JSON.stringify(v); return s === undefined ? 'undefined' : s.length > 1800 ? s.slice(0, 1800) + '…' : s; };
 // kind: 'same' (both sides must hold the same), 'own' (each its own: the expectation is in the words)
 function rec(id, kind, ok, what, host, guest, note) {
   rows.push({ id, kind, ok: !!ok, what, host, guest, note: note || '' });
@@ -648,7 +648,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       for (const p of [h, g]) await p.running();
       await godBoth(true); await playBoth();
       await go(8, 'combat');
-      const before = await g.J('return { got: G.Meta.got(), paid: !!G.game.run.metaPaid, area: G.game.area, would: G.Meta.calc({ diff: G.game.run.diff || G.Run.cur, bosses: Math.floor((Math.max(1, G.game.area) - 1) / G.Run.CYCLE), clear: false, lanterns: G.game.run.lanterns || 0, lanternsOn: G.Run.revivesAllowed() }).total };');
+      const before = await g.J('return { got: G.Meta.got(), paid: !!G.game.run.metaPaid, area: G.game.area, would: (() => { const r = G.Meta.calc({ diff: G.game.run.diff || G.Run.cur, bosses: Math.floor((Math.max(1, G.game.area) - 1) / G.Run.CYCLE), clear: false, lanterns: G.game.run.lanterns || 0, lanternsOn: G.Run.revivesAllowed() }); if (G.Meta.timeBonus) G.Meta.timeBonus(r, G.game.run, Math.max(1, G.game.area | 0), false); return r.total; })() };');
       const gid = await guestId();
       await h.eval(`G.Coop.send({ t: 'gone' }, ${gid}); 1`);
       await g.until("!!document.getElementById('coop-tohall')", 10000);
@@ -656,8 +656,10 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       await g.eval("document.getElementById('coop-tohall').click(); 1");
       await g.until('G.Lobby.active', 20000).catch(() => {});
       await sleep(800);
+      // (the run's time multiplies what is due - meta.js M.timeBonus: counted in what was due before the cut, the few seconds between far
+      // from where the bonus starts to fall)
       const after = await g.J('return { got: G.Meta.got() };');
-      rec('6.award.cut-off', 'own', after.got - before.got === before.would && before.would > 0, "a guest cut off (the host let it go) who goes back to the hall: its run's points (as a quit would pay)", null, { before: before.got, after: after.got, due: before.would, screen: shown });
+      rec('6.award.cut-off', 'own', after.got - before.got === before.would && before.would > 0, "a guest cut off (the host let it go) who goes back to the hall: its run's points (as a quit would pay, the run's time counted)", null, { before: before.got, after: after.got, due: before.would, screen: shown });
     });
 
     // ================= errors =================

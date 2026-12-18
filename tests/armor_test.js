@@ -27,7 +27,9 @@ const PORT = +process.env.COOP_PORT || 9991;
       window.__reset = (full) => { const P = G.player, IV = G.Inv; for (const k in P.equip) P.equip[k] = null; P.armLock = {}; P.bag.items = []; IV.ground.length = 0; IV.noAuto = false;
         if (full) while (IV.findSpot(P.bag, IV.make('valuable', G.VALUABLES[0].id, 1))) IV.put(P.bag, IV.make('valuable', G.VALUABLES[0].id, 1));
         IV.changed(P.bag); P.recalc(); window.__toasts.length = 0; };
-      window.__mk = (id, ench, dur) => G.Inv.make('armor', id, 1, Object.assign({ ench: ench || [] }, dur !== undefined ? { dur } : {}));
+      // every piece of a part gets the same main (the first of its part's kinds none of its enchantments is), so two pieces differ only where the test makes them differ
+      window.__main = (id, ench) => { const no = (ench || []).map((e) => (G.ENCHANT_BY_ID[e.id] || {}).id), m = G.mainPool(G.ARMOR_BY_ID[id].slot).find((q) => !no.includes(q.id)); return m.perEl ? { id: m.id, el: 'fire' } : { id: m.id }; };
+      window.__mk = (id, ench, dur) => G.Inv.make('armor', id, 1, Object.assign({ ench: ench || [], main: window.__main(id, ench) }, dur !== undefined ? { dur } : {}));
       window.__st = () => { const P = G.player, IV = G.Inv; return { equip: Object.fromEntries(Object.entries(P.equip).map(([k, v]) => [k, v ? v.id + '#' + v.uid : null])),
         bag: P.bag.items.filter((o) => o.type === 'armor').map((o) => o.id + '#' + o.uid), ground: IV.ground.filter((g) => g.it.type === 'armor').map((g) => g.it.id + '#' + g.it.uid), toasts: window.__toasts.slice() }; };
       1`);
@@ -71,7 +73,7 @@ const PORT = +process.env.COOP_PORT || 9991;
     await p.until('G.Haul.pending() === 0', 30000).catch(() => {});
     const bx = await p.eval(`(${boxArmor}).filter((k) => !__bx0.includes(k))`);
     check(s.area > 0 && s.equip.hands && s.equip.hands.startsWith('ar_hands_plate_rare') && s.ground.length === 0 && bx.length === 1 && bx[0].startsWith('ar_hands_cloth_common'), `(5) bag full: plate gauntlets on, the cloth gloves to the box by the gates, none on the floor (box ${bx.join(',')} / floor ${s.ground.join(',')})`);
-    check(s.toasts.some((t) => t.includes('箱へ送った')) && !s.toasts.some((t) => t.includes('足元')), `(5) ... and the notice says so (${s.toasts.find((t) => t.includes('→')) || ''})`);
+    check(s.toasts.some((t) => t.includes('門の箱へ')) && !s.toasts.some((t) => t.includes('足元')), `(5) ... and the notice says so (${s.toasts.find((t) => t.includes('→')) || ''})`);
     // (5b) put on by hand into a full bag: the piece taken off still lies at your feet
     s = await p.eval(`(() => { __reset(true); const P = G.player, IV = G.Inv; IV.equip(P, __mk('ar_hands_cloth_common'), null); IV.equip(P, __mk('ar_hands_plate_rare'), null); return __st(); })()`);
     check(s.ground.length === 1 && s.ground[0].startsWith('ar_hands_cloth_common'), `(5b) put on by hand, bag full: the cloth gloves on the floor (${s.ground.join(',')})`);

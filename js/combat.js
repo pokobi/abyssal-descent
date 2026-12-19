@@ -84,7 +84,9 @@
   C.inRadius = (pos, r) => G.enemies.inRadius(pos, r);
   C.nearest = (pos, r, excl) => G.enemies.nearest(pos, r, excl);
   C.randomEnemy = function (r) { const a = G.enemies.inRadius(P.pos, r); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
-  C.statusCount = function (e) { const s = e.st; if (!s) return 0; let n = 0; for (const k of ['burn', 'frost', 'poison', 'shock']) if (s[k] > 0) n++; return n; };
+  // the kinds of status on a foe (相乗効果): burning, poison, a slow (its ice's, a shell's, a crippled leg: one kind)
+  C.statusCount = function (e) { const s = e.st; if (!s) return 0; return (s.burn > 0 ? 1 : 0) + (s.poison > 0 ? 1 : 0) + (C.slowed(e) ? 1 : 0); };
+  C.slowed = (e) => !!(e && e.st && (e.st.slow > 0 || e.st.shellSlow > 0 || (G.Elem && G.Elem.slowOf(e) > 0)));
   // stun with diminishing returns: repeated stuns get shorter, then the foe shrugs them off for a few seconds.
   // Bosses are immune outright, but for the elite hunt's guardians (hunt.js): what holds a foe still holds them as it holds a foe.
   // C.ccBoss: a body out of reach of stun, freezing, fear, knockback and slows (every place that asks goes through it)
@@ -114,11 +116,9 @@
   C.selfSlow = function (t) { const P = G.player; if (!P || P.dead || !(t > 0)) return; P.st.shellSlow = Math.max(P.st.shellSlow || 0, t); };
 
   // ---------------- coins & pickups ----------------
-  // 技 augments: every skill / pile / ultimate hit may burn, chill, shock or stun
+  // 技 augments: every skill / pile / ultimate hit may send lightning on or stun
   C.techOnHit = function (e, dealt, info) {
     const st = P.stats;
-    if (st.techBurn && Math.random() < 0.35 * st.techBurn) C.status(e, 'burn', 2);
-    if (st.techFrost && Math.random() < 0.35 * st.techFrost) C.status(e, 'frost', 2);
     if (st.techShock && Math.random() < 0.25 * st.techShock && e.alive) C.chain(e, 2, dealt * 0.3, 8, { src: 'skill', proc: true, noTech: true });
     if (st.techStun && e.alive && !C.ccBoss(e) && Math.random() < 0.15) C.stun(e, 0.6);
   };
@@ -361,7 +361,7 @@
       return 0;
     }
     const dist = P.pos.distanceTo(e.pos);
-    const ctx = { e, bonus: 0, head: !!info.head, src, dist, weapon: info.weapon, proc: !!info.proc, execute: false, crit: false, part: info.part, lowHit: info.lowHit, shieldBonus: 0, heavy: !!info.heavy, backstab: !!info.backstab, forceCrit: false, pile: !!info.pile };
+    const ctx = { e, bonus: 0, head: !!info.head, src, dist, weapon: info.weapon, proc: !!info.proc, execute: false, crit: false, part: info.part, lowHit: info.lowHit, shieldBonus: 0, heavy: !!info.heavy, backstab: !!info.backstab, forceCrit: false, pile: !!info.pile, sk: info.sk || ((src === 'skill' || src === 'explosion') && C.curSk) || null, ult: !!info.ult };
     if (!info.noBuffs && src !== 'dot') G.buffs.emit('preHit', ctx);
     let add = st.dmg + ctx.bonus;
     if (src === 'skill') add += st.skillDmg; if (info.ult) add += st.ultDmg || 0; // (an ultimate's own damage whatever its source: the grenades of 絨毯爆撃 are blasts)
@@ -389,7 +389,7 @@
       const tm = e._tmarkUntil > G.game.time;
       // (the marker's own upgrades on a foe of his marks: more crit damage, the first blow harder, the front armour gone - ultimates.js C.tmarkHit)
       tmk = tm && C.tmarkHit ? C.tmarkHit(e, info, src) : null;
-      if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= (info.cloakAdd != null ? st.critMul + info.cloakAdd : info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + (tmk ? tmk.critAdd : 0); } // (透明化's first blow: your own crit multiplier and its bonus on top - info.cloakAdd)
+      if (info.forceCrit || ctx.forceCrit || tm || Math.random() < cc) { crit = true; dmg *= (info.cloakAdd != null ? st.critMul + info.cloakAdd : info.forceCrit ? Math.max(info.cloakMul || 2.5, st.critMul) : st.critMul) + (tmk ? tmk.critAdd : 0) + (info.critMulAdd || 0); } // (透明化's first blow: your own crit multiplier and its bonus on top - info.cloakAdd)
       if (tmk && tmk.first) dmg *= tmk.first;
     }
     ctx.crit = crit; info.wasCrit = info0.wasCrit = crit; // (read back by the gun that fired: 月影, 魔弾の引き金)
@@ -422,7 +422,8 @@
     // ---- shields ----
     let shieldDealt = 0;
     if (e.shield > 0 && !info.armorPierce) { // (info.armorPierce: past the front armour and the shield both, 貫く矢)
-      const eff = (info.shieldMul || 1) * (SHIELD_BASE[src] ?? 0.6) * (1 + st.shieldDmg + (ctx.shieldBonus || 0)) * (info.elem === 'shock' ? 1.5 : 1);
+      // (a blow of volt bites into a shield half again as hard)
+      const eff = (info.shieldMul || 1) * (SHIELD_BASE[src] ?? 0.6) * (1 + st.shieldDmg + (ctx.shieldBonus || 0)) * (hel === 'volt' ? 1.5 : 1);
       const sd = dmg * eff;
       if (sd >= e.shield) {
         shieldDealt = e.shield;
@@ -456,7 +457,7 @@
       e.flinch = Math.min(1, e.flinch + (src === 'dot' ? 0.05 : 0.35));
       if (!info.silent) {
         // colour = the element of the hit (white: none), a gold glow, bigger and leaning = a headshot, '!!' after the number = a crit, a reaction's damage in its own colour
-        const ncls = src === 'dot' ? (info.elem === 'poison' ? 'poison' : info.elem === 'shock' ? 'dot dshock' : 'dot') : src === 'react' ? 'rxn rx-' + (info.rx || 'blast') : (info.head ? 'head ' : '') + (er && er.el ? 'el-' + er.el : '') + (er && er.rx ? ' rxn' : '');
+        const ncls = src === 'dot' ? (info.elem === 'poison' ? 'poison' : 'dot') : src === 'react' ? 'rxn rx-' + (info.rx || 'blast') : (info.head ? 'head ' : '') + (er && er.el ? 'el-' + er.el : '') + (er && er.rx ? ' rxn' : '');
         G.fx.dmgNum(pos, crit && src !== 'dot' ? Math.max(1, Math.round(dmg)) + '!!' : dmg, ncls);
         if (src === 'bullet' || src === 'melee') {
           G.fx.blood(pos, info.dir ? info.dir.clone() : null, e.bloodColor, info.head ? 12 : 6);
@@ -475,15 +476,14 @@
     if ((src === 'bullet' || src === 'melee') && !info.noMarker) G.ui.hitMarker(e.hp <= 0 ? 'kill' : info.head ? 'head' : shieldDealt > 0 && dmg <= 0 ? 'shield' : '');
     // ---- statuses ----
     if (src !== 'dot') {
-      // (a fire's own ticks always set alight: counted here; any other blow is counted where it puts burning on, C.status)
-      if (info.fire) C.fireLog(e, baseHit);
-      const hit0 = C._hit, fl0 = C._hitLog; C._hit = baseHit; C._hitLog = !!info.fire || src === 'react';
+      // Poison: by its chance. Burning (info.burn: what sets foes alight - a gun of 焼夷, a flamethrower, a fire skill, a fire on the
+      // ground ...): the blow is a fire blow first (element.js EL.hitEl). Where it set off a reaction nothing burns; where it left fire
+      // (or found it there) the foe burns, as strong as burnK of what such blows dealt it in the last second (C.fireLog)
+      const hit0 = C._hit; C._hit = baseHit;
       try {
-        // (a blow whose element was just spent in a reaction does not put that element's status back on: the reaction stops it)
-        const spent = er && er.rx && er.el && G.Elem.STATUS_EL[info.elem] === er.el;
-        if (info.elem && !spent && Math.random() < (info.elemChance ?? 1)) C.status(e, info.elem, info.stacks || 1);
-        if (st.elemChance > 0 && !info.proc && Math.random() < st.elemChance) { const k = info.elem || U.pick(['burn', 'frost', 'poison', 'shock']); if (!(er && er.rx && er.el && G.Elem.STATUS_EL[k] === er.el)) C.status(e, k, 1); }
-      } finally { C._hit = hit0; C._hitLog = fl0; }
+        if (info.elem === 'poison' && Math.random() < (info.elemChance ?? 1)) C.status(e, 'poison', info.stacks || 1);
+        if (info.burn && !(er && er.rx) && e.alive && G.Elem && G.Elem.auraOf(e) === 'fire') { C.fireLog(e, baseHit * (info.burn === true ? C.BURN_K : info.burn)); C.status(e, 'burn', info.stacks || 1); }
+      } finally { C._hit = hit0; }
       { const wd = info.weapon && info.weapon.def; if (wd && wd.trait === 'wildfire' && e.st.burn > 0) { e.st.burnWR = Math.max(e.st.burnWR || 0, wd.tp.r); e.st.burnWN = Math.max(e.st.burnWN || 0, wd.tp.n); } } // 野火: a fire this gun lit spreads further
       if (info.knock && !C.ccBoss(e)) e.knockback(info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(), info.knock);
       if (info.slam && !e.boss && e.hp > 0) C.slamWatch(e, info.slam, info);
@@ -560,7 +560,9 @@
   // The area-scaled old value stays as a floor. The power of a running status is the strongest that fed it, until it runs out.
   // (a stack of poison: POISON_FLOOR a second, grown with the area, or 10% of the hit that put it on - twice what it was, 2026-12-05:
   // one stack was a third of a burn's first level, and a fifth of it by the hit)
-  const DOT_K = { burn: 0.25, poison: 0.1, shock: 0.3 };
+  const DOT_K = { burn: 0.25, poison: 0.1 };
+  // burning (2026-12-20): 10% of what the blows that set the foe alight dealt in the last second, a flamethrower's 25% (info.burn)
+  C.BURN_K = 0.1; C.BURN_K_FLAME = 0.25;
   const POISON_FLOOR = 4.8;
   C.refHit = function () {
     const W = G.weapons;
@@ -569,8 +571,10 @@
     return 0;
   };
   const dotPow = (kind, floor) => Math.max(floor, (C._hit || C.refHit() * 0.6) * DOT_K[kind]);
-  // Burning (2026-12-17). Its strength: a quarter of what the blows that set the foe alight dealt in the last second (C.fireLog; a
-  // status put on by something other than a blow: of what your weapon in hand would hit for), kept at its highest while it burns. Its level has no cap:
+  // Burning (2026-12-17, 2026-12-20). Its strength: C.BURN_K of what the blows that set the foe alight dealt in the last second (C.fireLog;
+  // a flamethrower's at C.BURN_K_FLAME; a burning put on by something other than a blow - a boon, a fire on the ground - a quarter of what
+  // your weapon in hand would hit for), kept at its highest while it burns. It goes only on a foe that carries fire (element.js), and its
+  // fire stays on while it burns (C.updateStatus). Its level has no cap:
   // 1 more every 0.5 s while fire keeps landing (however many hits), 1 less every 0.5 s once none has for 1 s; it ends 4 s after the last.
   // Each second it deals strength x (1 + 0.6 x sqrt(level - 1)): x1.0 at 1, x2.2 at 5, x2.8 at 10, x3.6 at 20.
   // A foe burning at 10 or more sets one foe within 3 m that is not burning alight each second, at half its level (C.burnSpread).
@@ -578,6 +582,7 @@
   C.burnK = (lv) => 1 + 0.6 * Math.sqrt(Math.max(0, (lv || 1) - 1));
   C.burnSet = function (s) { s.burnDps = (s.burnPow || 0) * (s.burnK || 1) * C.burnK(s.burnLv); };
   // the blows that set a foe alight: four quarter-second buckets on it (no list grows, nothing is made per hit)
+  // (d: the share of a blow that goes to the burning, already taken: C.damageEnemy)
   C.fireLog = function (e, d) {
     const s = e.st, i = Math.floor(G.game.time * 4), b = s.fw || (s.fw = [0, 0, 0, 0]);
     if (s.fwI !== i) { for (let k = Math.max((s.fwI ?? i - 4) + 1, i - 3); k <= i; k++) b[k & 3] = 0; s.fwI = i; }
@@ -590,6 +595,13 @@
     for (let k = Math.max(s.fwI - 3, i - 3); k <= s.fwI; k++) n += s.fw[k & 3];
     return n;
   };
+  // A boon, a skill's augment or a status passed on sets a foe alight without a blow of its own: fire is laid on it first (it may set off
+  // a reaction instead), and it burns if it carries fire then. key: the boon's laying, once in 2.5 s on each foe (element.js EL.give)
+  C.ignite = function (e, stacks, key) {
+    if (!e || !e.alive || e.hp <= 0) return;
+    if (G.Elem && G.Elem.give(e, 'fire', key ? { key } : null)) return;
+    C.status(e, 'burn', stacks);
+  };
   // 延焼 (the boon) and 野火 (a gun's trait: a fire it lit, s.burnWR / s.burnWN) reach further and set more alight
   C.burnSpread = function (e) {
     const s = e.st, r = 3 + (P.has('x_spread') ? 3 : 0) + (s.burnWR || 0);
@@ -597,14 +609,18 @@
     for (const o of C.inRadius(e.pos, r)) {
       if (n <= 0) break;
       if (o === e || !o.alive || o.st.burn > 0) continue;
+      // (fire laid first, as a boon lays it: a wet foe boils instead of catching - element.js EL.give)
+      if (G.Elem && G.Elem.give(o, 'fire', { key: 'spread' })) continue;
       C._burnFrom = s;
       try { C.status(o, 'burn', Math.max(1, Math.floor(s.burnLv / 2))); } finally { C._burnFrom = null; }
       if (o.st.burn > 0) { n--; G.fx.flameLick(o.pos.x, o.pos.y + o.height * 0.5, o.pos.z, 1.4); }
     }
   };
+  // 万病 (dotTime): burning and poison last longer
+  C.dotT = (t) => t * (1 + ((P && P.stats.dotTime) || 0));
   C.status = function (e, kind, stacks) {
-    // (e.hp <= 0: the blow that put it on has already killed it, and its kill is still to be counted as that blow's - a shock's own
-    // damage or a reaction from here would take the kill first and lose the headshot, the reload on kill and so on)
+    // (e.hp <= 0: the blow that put it on has already killed it, and its kill is still to be counted as that blow's - a reaction from
+    // here would take the kill first and lose the headshot, the reload on kill and so on)
     if (!e || !e.alive || e.hp <= 0 || (e.mut && e.mut.nullify)) return;
     if (e.ordeal && G.Shrine && G.Shrine.blockStatus(e, kind)) return; // (the shrine's veil between you: shrine.js)
     const s = e.st; stacks = stacks || 1;
@@ -612,30 +628,22 @@
     const dotMul = 1 + (st.dotDmg || 0);
     switch (kind) {
       case 'fire': case 'burn': {
+        // (only on a foe that carries fire: what sets foes alight lays it first - C.damageEnemy, C.ignite)
+        if (!G.Elem || G.Elem.auraOf(e) !== 'fire') break;
         // (C._burnFrom: a fire spreading from another foe brings that one's strength: C.burnSpread)
         const now = G.game.time, on = s.burn > 0, from = C._burnFrom;
-        if (!from && C._hit && !C._hitLog) { C._hitLog = true; C.fireLog(e, C._hit); }
-        const pow = from ? from.burnPow || 0 : Math.max(C.scale(7), Math.max(C._hit || C.refHit() * 0.6, C.fireSum(s)) * DOT_K.burn);
+        const pow = from ? from.burnPow || 0 : Math.max(C.scale(7), C.fireSum(s), C._hit ? 0 : C.refHit() * 0.6 * DOT_K.burn);
         s.burnPow = Math.max(on ? s.burnPow || 0 : 0, pow);
         s.burnK = from ? from.burnK || 1 : (1 + st.burnDmg) * dotMul;
         if (!on) { s.burnLv = stacks; s.burnUpT = now; }
         else if (now - (s.burnUpT || 0) >= BURN_STEP) { s.burnLv = (s.burnLv || 1) + stacks; s.burnUpT = now - s.burnUpT < BURN_STEP * 2 ? s.burnUpT + BURN_STEP : now; }
-        s.burn = BURN_T; s.burnHit = now; C.burnSet(s);
-        if (G.Elem) G.Elem.fromStatus(e, 'fire'); // (burning leaves fire on the foe: element.js)
+        s.burn = C.dotT(BURN_T); s.burnHit = now; C.burnSet(s);
         break;
       }
-      case 'frost':
-        if (s.frozen > 0) break;
-        s.frostStacks = (s.frostStacks || 0) + stacks; s.frost = 4;
-        // freezing follows the same rule: bosses only get slowed, and a thawed foe can't be refrozen right away
-        if (s.frostStacks >= 5 && (C.ccBoss(e) || G.game.time < (e.freezeImmuneUntil || 0))) { s.frostStacks = 4; break; }
-        if (s.frostStacks >= 5) { s.frozen = 2.0; e.freezeImmuneUntil = G.game.time + 2.0 + 4; s.frostStacks = 0; G.sfx.ice(e.pos); G.fx.iceBurst(e.centerPos(), 12, 3.5); }
-        if (G.Elem) G.Elem.fromStatus(e, 'ice'); // (chilling leaves ice on the foe)
-        break;
       case 'poison': {
         const max = 8 + (st.poisonStacks || 0);
         s.poisonPow = Math.max(s.poison > 0 ? s.poisonPow || 0 : 0, dotPow('poison', C.scale(POISON_FLOOR)));
-        s.poisonStacks = Math.min(max, (s.poisonStacks || 0) + stacks); s.poison = 5;
+        s.poisonStacks = Math.min(max, (s.poisonStacks || 0) + stacks); s.poison = C.dotT(5);
         if (P.has('x_toxburst') && s.poisonStacks >= 5) {
           s.poisonStacks = 0;
           G.fx.gas(e.centerPos(), 10, 1.5);
@@ -643,18 +651,6 @@
         }
         break;
       }
-      case 'shock':
-        s.shockLv = Math.min(5, (s.shock > 0 ? s.shockLv || 1 : 0) + stacks); s.shock = 1.5;
-        if (!C.stunImmune(e)) s.stun = Math.max(s.stun || 0, 0.18);
-        if (!s._shockLock) {
-          s._shockLock = true;
-          C.damageEnemy(e, dotPow('shock', C.scale(8)) * dotMul, { src: 'dot', elem: 'shock', silent: false, shieldMul: 3 });
-          if (P.has('h_overcurrent')) { const t = C.nearest(e.pos, 8, e); if (t) { G.fx.lightning(e.centerPos(), t.centerPos()); C.status(t, 'shock', 1); } }
-          s._shockLock = false;
-        }
-        G.fx.arcsOn(e.centerPos(), e.radius * 0.8, e.height * 0.7, 3); G.fx.sparks(e.centerPos(), null, 2, 0xffd8a8, 3);
-        if (G.Elem) G.Elem.fromStatus(e, 'volt'); // (shock leaves volt on the foe)
-        break;
       case 'slow': s.slow = 4; break;
       case 'shellSlow': if (!(s.shellSlow > 0)) s.shellSlowK = 0.4; s.shellSlow = Math.max(s.shellSlow || 0, stacks); break;   // (支援砲撃's shells: stacks = the s it lasts, ultimates.js; -40%, or more by C.slowFor)
       case 'mark': s.mark = stacks; break;
@@ -683,8 +679,9 @@
   C.updateStatus = function (e, dt) {
     const s = e.st;
     if (G.Elem) G.Elem.tick(e, dt);
-    for (const k of ['stun', 'fear', 'root', 'slow', 'shellSlow', 'wade', 'mark', 'frozen', 'shock', 'vuln', 'bane', 'swirlDn']) if (s[k] > 0) s[k] -= dt;
-    if (s.frost > 0) { s.frost -= dt; if (s.frost <= 0) s.frostStacks = 0; }
+    for (const k of ['stun', 'fear', 'root', 'slow', 'shellSlow', 'wade', 'mark', 'frozen', 'vuln', 'bane', 'swirlDn']) if (s[k] > 0) s[k] -= dt;
+    // (its fire does not run out while it burns: kept a second past the burning, sent on to co-op screens only when it is put further)
+    if (s.burn > 0 && G.Elem && !e.auFix && e.au && e.au.el === 'fire' && G.Elem.auraLeft(e) < s.burn + 0.25) G.Elem.setAura(e, 'fire', s.burn + 1);
     if (s.nailT > 0) { s.nailT -= dt; if (s.nailT <= 0) s.nails = 0; }
     // the burning / poison ticks, every "0.5 s" on the foe's own clock: the 73 frames a 144 Hz screen counted for it (TICK144). The time
     // past a tick is carried to the next (no frame rate stretches the gap: a 30 Hz screen gave 0.53 s, a 60 Hz one 0.52 s). A tick counts
@@ -710,15 +707,13 @@
     }
     if (s.burn > 0) { s.burn -= dt; if (s.burn <= 0) { s.burnLv = 0; s.burnWR = 0; s.burnWN = 0; } if (Math.random() < dt * 14) G.fx.flameLick(e.pos.x + U.rand(-0.3, 0.3), e.pos.y + e.height * U.rand(0.2, 0.8), e.pos.z + U.rand(-0.3, 0.3), 0.8); }
     if (s.poison > 0) { s.poison -= dt; if (s.poison <= 0) s.poisonStacks = 0; if (Math.random() < dt * 16) G.fx.drops.spawn(e.pos.x + U.rand(-0.3, 0.3) * e.radius, e.pos.y + e.height * U.rand(0.3, 0.8), e.pos.z + U.rand(-0.3, 0.3) * e.radius, 0, -0.2, 0, 0.6, 0.02, 0.24, 0.27, 0.07, 9.8, 0.3, 0.05); if (Math.random() < dt * 8) G.fx.norm.spawn(e.pos.x + U.rand(-0.6, 0.6) * e.radius, e.pos.y + 0.15, e.pos.z + U.rand(-0.6, 0.6) * e.radius, U.rand(-0.3, 0.3), 0.08, U.rand(-0.3, 0.3), 2.0, 0.45, 1.8, 0.34, 0.36, 0.14, 0.55, 0.04, 1.2); } // (it drips a sick fluid; a murk pools at its feet)
-    if (s.shock > 0 && Math.random() < dt * 24) G.fx.arcsOn(e.centerPos(), e.radius * 0.75, e.height * 0.75, Math.random() < 0.4 ? 2 : 1); // (arcs running over it, one after another)
-    if (s.shock <= 0) s.shockLv = 0;
   };
   C.speedMul = function (e) {
     const s = e.st;
     if (s.frozen > 0 || s.stun > 0 || s.root > 0) return 0;
     if (e._blastHold > G.game.time && Math.hypot(e.vel.x, e.vel.z) >= 1.5) return 0; // 爆風 (擲弾兵): thrown, no steps of its own (C.slamWatch)
     let m = 1;
-    if (s.frost > 0) m *= 1 - Math.min(0.5, (s.frostStacks || 0) * 0.1 + 0.1);
+    { const k = G.Elem ? G.Elem.slowOf(e) : 0; if (k > 0) m *= 1 - k; } // (the ice laid on it: element.js EL.slowOf)
     if (s.slow > 0) m *= 0.7;
     if (s.shellSlow > 0) m *= 1 - (s.shellSlowK || 0.4); // (in a shell's blast a moment ago: 支援砲撃, ultimates.js; C.slowFor)
     if (s.wade > 0) m *= 0.5; // (chest-deep in the drowned town's water: as slow as you are there, fields.js)
@@ -734,13 +729,15 @@
     C.damageEnemy(e, d, { src: 'dot', elem: 'poison' });
     G.fx.gas(e.centerPos(), 10, 1.4);
   };
+  // 疫病: what the foe that fell had passes on to those round it - burning (its fire laid first), poison, the slow of its ice (ice laid).
+  // A boon's laying: once in 2.5 s on each foe (element.js EL.give)
   C.spreadStatus = function (e, r) {
-    const s = e.st;
+    const s = e.st, ice = G.Elem ? G.Elem.slowOf(e) : 0;
     for (const o of C.inRadius(e.pos, r)) {
       if (o === e) continue;
-      if (s.burn > 0) C.status(o, 'burn', 1);
+      if (s.burn > 0) C.ignite(o, 1, 'k_plague');
       if (s.poisonStacks > 0) C.status(o, 'poison', Math.ceil(s.poisonStacks / 2));
-      if (s.frost > 0) C.status(o, 'frost', 2);
+      if (ice > 0 && G.Elem) G.Elem.give(o, 'ice', { key: 'k_plague_ice', iceSlow: e.boss ? 0 : ice });
     }
   };
 
@@ -833,7 +830,7 @@
       const np = best.centerPos();
       G.fx.lightning(pos, np, 0xd0e4ff);
       hit.add(best);
-      C.damageEnemy(best, dmg, Object.assign({ src: 'skill', elem: 'shock', proc: true, shieldMul: 1.5 }, info));
+      C.damageEnemy(best, dmg, Object.assign({ src: 'skill', el: 'volt', proc: true, shieldMul: 1.5 }, info));
       pos = np;
     }
     if (hit.size > 0) G.sfx.zap(pos);
@@ -844,7 +841,7 @@
     G.fx.lightning(top, p, 0xe0ecff);
     G.fx.flash(p, 0xcfe0ff, 60, 0.15, 20);
     G.sfx.zap(p); G.sfx.explosion(p, 0.3);
-    C.damageEnemy(e, dmg, { src: 'skill', elem: 'shock', proc: true, shieldMul: 2 });
+    C.damageEnemy(e, dmg, { src: 'skill', el: 'volt', proc: true, shieldMul: 2 });
   };
   C.spiritBite = function (e, dmg) {
     const p = e.centerPos();
@@ -1435,9 +1432,9 @@
           for (const e of list) {
             if (Math.abs(e.pos.y - p.y) > 3 && !e.def.flyer) continue;
             if (G.Shrine && G.Shrine.cut(p, e.pos)) continue; // (a zone stops at the shrine's veil)
-            if (z.kind === 'fire') { C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, el: z.el, fire: true, silent: false, proc: true, noMarker: true }); C.status(e, 'burn', 1); }
+            if (z.kind === 'fire') C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, el: z.el, burn: true, silent: false, proc: true, noMarker: true });
             else if (z.kind === 'poison') { C.status(e, 'poison', z.stacks || 1); if (dmg) C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true }); }
-            else if (z.kind === 'frost') { C.status(e, 'frost', 1); if (G.Elem) G.Elem.give(e, z.el || G.Elem.skEl(z.sk) || 'ice'); }
+            else if (z.kind === 'frost') { if (G.Elem) G.Elem.give(e, z.el || G.Elem.skEl(z.sk) || 'ice'); }
             else if (z.kind === 'smoke') e.blindT = 1;
             else if (z.kind === 'gravity') { /* pull handled continuously below */ }
             else if (z.kind === 'whirl') C.damageEnemy(e, dmg, { src: 'skill', sk: z.sk, proc: true, noMarker: true });

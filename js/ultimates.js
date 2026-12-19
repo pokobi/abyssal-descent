@@ -15,7 +15,7 @@
     ['ult_armory', '全弾発射', '♾️', 'epic', 7600, 110, '12秒間、弾薬無限・連射速度+50%。', { dur: 12 }],
     ['ult_legion', '亡者の軍勢', '🦴', 'epic', 8400, 140, '6体のスケルトンを25秒間召喚して共に戦わせる。', { n: 6, dur: 25, dmg: 55 }],
     ['ult_tsunami', '大津波', '🌊', 'epic', 8000, 120, '前方30mを大波で押し流す。ダメージと大きなノックバック。', { len: 30, w: 14, dmg: 450 }],
-    ['ult_cryo', '絶対零度', '🥶', 'epic', 8000, 120, '周囲25mの敵を凍結させてダメージを与える。', { r: 25, dmg: 300 }],
+    ['ult_cryo', '絶対零度', '🥶', 'epic', 8000, 120, '周囲25mの敵に氷を付けてダメージを与える。', { r: 25, dmg: 300 }],
     ['ult_inferno', '煉獄', '🏮', 'epic', 7800, 120, '8秒間、自分の周囲12mを業火で包んで敵を炎上させる。', { r: 12, dur: 8, dps: 110 }],
     ['ult_shadow', '闇討ち', '🥷', 'epic', 8200, 125, '10秒間透明になり、会心率+60%・会心ダメージ+50%。', { dur: 10 }],
     ['ult_orbital', '衛星砲', '🛰️', 'legendary', 9400, 130, '6秒間、照準地点を追う天からの光線が地上を焼き払う。', { dur: 6, dps: 360, r: 3.2 }],
@@ -154,7 +154,7 @@
             VX.pillar(e.pos.clone(), 0.7, 30, 0x9ab8ff, 0.28, { c2: 0xffffff, ground: false, speed: 10 });
             G.fx.lightning(q.clone().add(V(U.rand(-3, 3), 30, U.rand(-3, 3))), q, 0xe0e8ff);
             G.fx.ring(e.pos.clone(), 2, 0xc0d8ff, 0.3); G.fx.flash(q, 0xc0d0ff, 40, 0.15, 14);
-            C.damageEnemy(e, sc(p.dmg) * k, Object.assign({ elem: 'shock' }, info)); if (!C.ccBoss(e)) C.stun(e, m.x_stun ? 3 : 1.5);
+            C.damageEnemy(e, sc(p.dmg) * k, Object.assign({ el: 'volt' }, info)); if (!C.ccBoss(e)) C.stun(e, m.x_stun ? 3 : 1.5);
           });
           G.sfx.thunder && G.sfx.thunder(1); P.addShake(0.4);
           return n;
@@ -207,8 +207,8 @@
         // a dome of frost swells out to r, freezing each foe as it reaches him; spikes of ice burst up along its edge
         const c = P.pos.clone(), dur = 0.6, hit = [];
         VX.nova(c, p.r, dur, { style: 'ice' }); VX.area(c, p.r, 'frost', dur + 1.6, { grow: dur });
-        A.radial(c, p.r, dur, (e) => { hit.push(e); C.damageEnemy(e, sc(p.dmg), Object.assign({ elem: 'frost' }, info)); C.status(e, 'frost', 10); });
-        if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive) { C.damageEnemy(e, sc(p.dmg), Object.assign({ elem: 'frost' }, info)); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); VX.spikes([e.pos.clone()], { kind: 'ice', r: 1.2, h: 1.6, n: 4, dur: 0.5 }); } G.sfx.ice(P.pos); }, 1.5);
+        A.radial(c, p.r, dur, (e) => { hit.push(e); C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice' }, info)); });
+        if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive) { C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice' }, info)); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); VX.spikes([e.pos.clone()], { kind: 'ice', r: 1.2, h: 1.6, n: 4, dur: 0.5 }); } G.sfx.ice(P.pos); }, 1.5);
         if (m.x_armor) tmp('ult_cryo_armor', 8, { armor: 0.24 }, '🛡️');
         G.fx.flash(P.chestPos(), 0xd8f0ff, 70, 0.4, 30); G.sfx.magic(P.pos, 'ice'); break;
       }
@@ -317,7 +317,7 @@
         a.tick = 0.5;
         let dealt = 0;
         let nb = 0;
-        for (const e of G.enemies.inRadius(c, a.r)) { const d = C.damageEnemy(e, a.dps * 0.5, { src: 'skill', ult: true, proc: true, sk: a.sk, elem: a.burn ? 'fire' : undefined }); dealt += d || 0; if (a.burn) C.status(e, 'burn', 1); if (a.kind === 'holy') C.status(e, 'frost', 1); if (a.kind === 'drain' && d > 0 && nb++ < 6) G.fx.beam(e.centerPos(), P.chestPos(), 0xc01828, 0.05, 0.35); }
+        for (const e of G.enemies.inRadius(c, a.r)) { const d = C.damageEnemy(e, a.dps * 0.5, { src: 'skill', ult: true, proc: true, sk: a.sk, burn: !!a.burn }); dealt += d || 0; if (a.kind === 'holy' && G.Elem) G.Elem.give(e, 'ice'); if (a.kind === 'drain' && d > 0 && nb++ < 6) G.fx.beam(e.centerPos(), P.chestPos(), 0xc01828, 0.05, 0.35); }
         if (a.ls && dealt) { const room = P.stats.maxHp - P.hp, h = C.leech(dealt * a.ls); if (a.over && h > room) C.timedShield(h - room, 8, 120); } // (the shield: only what the pool let through, past full)
         if (a.heal && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < a.r) C.heal(P.stats.maxHp * a.heal * 0.5, true);
       }
@@ -1704,7 +1704,7 @@
       // 一斉放電: arcs run out to every foe within BURST_R as the ring reaches him; then from those struck to the 2 nearest beyond
       const c = P.pos.clone(), dmg = sc(100), hit = [];
       VX.nova(c, K.BURST_R, 0.25, { style: 'emp' });
-      const info = { src: 'skill', ult: true, sk: 'ult_overcharge', elem: 'shock' };
+      const info = { src: 'skill', ult: true, sk: 'ult_overcharge', el: 'volt' };
       A.radial(c, K.BURST_R, 0.25, (e) => {
         if (e.ally) return;
         hit.push({ e, p: e.centerPos() });
@@ -1733,7 +1733,7 @@
     if (!best) return;
     const p = best.centerPos(), top = p.clone().add(V(U.rand(-2, 2), 18, U.rand(-2, 2)));
     G.fx.lightning(top, p, 0xe0ecff); G.fx.flash(p, 0xcfe0ff, 60, 0.15, 20); G.sfx.zap(p);
-    C.damageEnemy(best, 60 * pwOf('ult_overcharge'), { src: 'skill', ult: true, sk: 'ult_overcharge', elem: 'shock', proc: true });
+    C.damageEnemy(best, 60 * pwOf('ult_overcharge'), { src: 'skill', ult: true, sk: 'ult_overcharge', el: 'volt', proc: true });
   }
   // 過出力: a skill used under it reaches 30% farther (every reach A.scaleP gives it: radius, length, range, width)
   const sp = A.scaleP;

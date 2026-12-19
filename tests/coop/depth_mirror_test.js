@@ -1,5 +1,5 @@
 'use strict';
-// 反射 (depth.js): the stance's clock and its signs. A foe with the mutation stands before the host under burn, poison, frost and shock; its
+// 反射 (depth.js): the stance's clock and its signs. A foe with the mutation stands before the host under burn and poison; its
 // stance is set off and every frame is recorded on both screens: the warning (0.8 s) and the reflecting (2 s) as the clock says, the shell of
 // plates there through both (closing over the warning, shut while it reflects), bursting and gone after; the HP bar's mark (blinking class,
 // then steady); the hold-fire mark round the crosshair while it lies on the foe; the next stance 7-10 s away. The guest sees the same
@@ -44,7 +44,7 @@ const PORT = +process.env.COOP_PORT || 9741;
       e.hp = e.maxHp = 1e7; e.speed = 0; e.state = 'chase'; e.stateT = 0;
       e.mut = { mirror: true }; e.mutT = 99; e.mutIcons = '🪞'; e.mutCol = G.Depth.MUT_BY_ID.mirror.col; e.mirT = 99;
       window.__e = e;
-      window.__st = () => { const s = e.st; s.burn = 5; s.burnLv = 2; s.poison = 5; s.poisonStacks = 2; s.frost = 5; s.frostStacks = 2; s.shock = 5; e.atkCd = 99; };
+      window.__st = () => { const s = e.st; s.burn = 5; s.burnLv = 2; s.poison = 5; s.poisonStacks = 2; e.atkCd = 99; };
       __st();
       return { room: best, at: [at.x, at.y, at.z], yaw: by };`);
     console.log('   bench', JSON.stringify(set));

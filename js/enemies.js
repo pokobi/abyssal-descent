@@ -1891,14 +1891,15 @@
       if (S.burn > 0) { addT(0.34, 0.085, 0.0, flick); want(0xff6a10, 0.9); }
       if (S.poison > 0) { addT(0.07, 0.085, 0.0, Math.min(1, 0.5 + (S.poisonStacks || 1) * 0.12)); want(0x70e020, 0.8); }
       if (S.frozen > 0) { addT(0.16, 0.19, 0.22, 1); want(0xa0e0ff, 1); }
-      else if (S.frost > 0) { addT(0.05, 0.065, 0.085, Math.min(1, 0.3 + (S.frostStacks || 0) * 0.15)); want(0x80c8ff, 0.7); }
-      if (S.shock > 0) { addT(0.1, 0.14, 0.24, Math.random() < 0.15 ? 1 : 0); want(0xfff0a0, 0.85); }
+      // (ice laid on it slows it: a light frosting - element.js EL.slowOf)
+      const iced = !!(G.Elem && G.Elem.slowOf(this) > 0);
+      if (!(S.frozen > 0) && iced) { addT(0.05, 0.065, 0.085, 0.6); want(0x80c8ff, 0.7); }
       if (S.stun > 0 && !(S.frozen > 0)) want(0xffe040, 0.7);
       if (S.slow > 0 || S.shellSlow > 0) addT(0.0, 0.02, 0.05, 1);
       if (S.mark > 0) { addT(0.3, 0.035, 0.02, pulse); want(0xff4040, 0.5); }
       if (S.bane > 0) { addT(0.014, 0.009, -0.045, 1); want(0x221c04, 0.6); }   // (強酸: stained a dull yellow)
       if (S.fear > 0) { addT(0.11, 0.115, 0.13, 0.7 + 0.3 * Math.sin(gt * 13 + ph)); want(0x8040c0, 0.6); }   // (blanched)
-      { const ck = S.frozen > 0 ? 'rime' : S.poison > 0 ? 'poison' : S.frost > 0 ? 'frost' : null; if (ck !== (this._coatK || null)) this.coat(ck); }
+      { const ck = S.frozen > 0 ? 'rime' : S.poison > 0 ? 'poison' : iced ? 'frost' : null; if (ck !== (this._coatK || null)) this.coat(ck); }
       for (const mat of m.M.all) {
         if (mat === m.M.eye || !mat.emissive) continue;
         if (!mat.userData.base) mat.userData.base = mat.emissive.clone();
@@ -1927,7 +1928,7 @@
       const rx = () => (R() - 0.5) * r * 1.3, ry = () => p.y + h * (0.25 + R() * 0.65);
       if (S.frozen > 0 && R() < dt * 9) G.fx.norm.spawn(p.x + rx(), ry(), p.z + rx(), 0, -0.25, 0, 1.4, 0.2, 0.8, 0.8, 0.84, 0.88, 0.34, 0.15, 1.5);
       if (S.frozen > 0 && R() < dt * 4) G.fx.add.spawn(p.x + rx(), ry(), p.z + rx(), 0, 0, 0, 0.22, 0.05, 0.02, 0.75, 0.8, 0.86, 0.9, 0, 0);
-      else if (S.frost > 0 && R() < dt * (6 + (S.frostStacks || 0) * 2)) G.fx.norm.spawn(p.x + rx() * 0.7, p.y + h * (0.55 + R() * 0.4), p.z + rx() * 0.7, 0, -0.35, 0, 1.3, 0.15, 0.75, 0.8, 0.84, 0.88, 0.36, 0.2, 1.2);
+      else if (G.Elem && G.Elem.slowOf(this) > 0 && R() < dt * 8) G.fx.norm.spawn(p.x + rx() * 0.7, p.y + h * (0.55 + R() * 0.4), p.z + rx() * 0.7, 0, -0.35, 0, 1.3, 0.15, 0.75, 0.8, 0.84, 0.88, 0.36, 0.2, 1.2);
       // stunned: no stars. Dust shaken off it hangs and drifts round its head; at its feet, a ring of dust where it sagged
       if (S.stun > 0 && !(S.frozen > 0)) {
         if (R() < dt * 20) { const a = gt * 2.2 + R() * 6.283, rr = Math.max(0.3, r * 0.75); G.fx.norm.spawn(p.x + Math.cos(a) * rr, p.y + h * (0.88 + R() * 0.18), p.z + Math.sin(a) * rr, -Math.sin(a) * 0.7, -0.05, Math.cos(a) * 0.7, 1.1, 0.16, 0.42, 0.52, 0.49, 0.44, 0.42, 0.05, 0.6); }
@@ -2463,7 +2464,7 @@
       { const mk = e.mirOn > 0 ? 2 : e.mirWarn > 0 ? 1 : 0; if (b.mk !== mk) { b.mk = mk; b.el.classList.toggle('mirw', mk === 1); b.el.classList.toggle('miron', mk === 2); } } // 反射: its mark
       if (e.maxShield > 0) sty(b.sfl, 'width', (e.shield / e.maxShield * 100).toFixed(1) + '%');
       const s = e.st, R = (n) => ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ', 'XIII'][Math.min(13, Math.max(1, n || 1))] || 'Ⅰ'; let icons = '';
-      if (s.burn > 0) icons += '🔥' + (s.burnLv || 1) + ' '; if (s.frost > 0 || s.frozen > 0) icons += (s.frozen > 0 ? '🧊' : '❄️' + R(s.frostStacks || 1)) + ' '; if (s.poison > 0) icons += '☠️' + R(s.poisonStacks || 1) + ' '; if (s.shock > 0) icons += '⚡' + R(s.shockLv || 1) + ' '; if (s.stun > 0) icons += '💫'; if (!e.boss && G.game.time < (e.stunImmuneUntil || 0)) icons += '🛡️'; if (s.slow > 0 || s.shellSlow > 0) icons += '🐌'; if (s.mark > 0) icons += '🎯'; if (s.bane > 0) icons += '🥀'; if (s.fear > 0) icons += '😱'; if (s.swirlDn > 0 && s.swirlEl && G.Elem) { const d = G.Elem.BY[G.Elem.IDS[s.swirlEl - 1]]; if (d) icons += '🌀' + d.icon + '↓'; }
+      if (s.burn > 0) icons += '🔥' + (s.burnLv || 1) + ' '; if (s.frozen > 0) icons += '🧊 '; if (s.poison > 0) icons += '☠️' + R(s.poisonStacks || 1) + ' '; if (s.stun > 0) icons += '💫'; if (!e.boss && G.game.time < (e.stunImmuneUntil || 0)) icons += '🛡️'; if (s.slow > 0 || s.shellSlow > 0 || (G.Elem && G.Elem.slowOf(e) > 0)) icons += '🐌'; if (s.mark > 0) icons += '🎯'; if (s.bane > 0) icons += '🥀'; if (s.fear > 0) icons += '😱'; if (s.swirlDn > 0 && s.swirlEl && G.Elem) { const d = G.Elem.BY[G.Elem.IDS[s.swirlEl - 1]]; if (d) icons += '🌀' + d.icon + '↓'; }
       if (b.icons !== icons) { b.icons = icons; b.st.textContent = icons; }
       // the element on it (element.js): an icon with a ring for the time left; one it was born with gets a double ring and colours the bar's frame
       { const EL = G.Elem, au = EL && EL.auraOf(e); const key = au ? au + (e.auFix ? '!' : '') : '';

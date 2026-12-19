@@ -117,7 +117,7 @@ const PORT = +process.env.COOP_PORT || 9571;
           }
           // held in the middle of each move: stun, freezing and a knock in turn
           const C = G.combat, cc = { n: 0, fold: 0, tele: 0, air: 0, off: 0, on: 0, knock: 0, skip: [] };
-          const free = () => { for (const p of b.parts) { p.stunImmuneUntil = 0; p.stunRes = 0; p.freezeImmuneUntil = 0; if (p.st) { p.st.stun = 0; p.st.frozen = 0; p.st.frostStacks = 0; } } };
+          const free = () => { for (const p of b.parts) { p.stunImmuneUntil = 0; p.stunRes = 0; p.freezeImmuneUntil = 0; if (p.st) { p.st.stun = 0; p.st.frozen = 0; } G.Elem.setAura(p, null); } };
           const step = (s) => { for (let q = 0; q < s / 0.05; q++) { P.hp = P.stats.maxHp; P.invulnT = 0; const an = (GM.time || 0) * 0.4, px = hu.c.x + Math.cos(an) * 6, pz = hu.c.z + Math.sin(an) * 6; P.pos.set(px, Math.max(0, w.floorBelow(px, 3, pz)) + 0.05, pz); P.vel.set(0, 0, 0); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); } };
           for (let a = 0; a < list.length; a++) {
             // (no move of its own in the gap: one begun there - a blink - would hide it while the next is looked at)
@@ -126,7 +126,7 @@ const PORT = +process.env.COOP_PORT || 9571;
             if (!b.act) continue;
             const kind = a % 3; cc.n++;
             if (kind === 2) { const x0 = b.pos.x, z0 = b.pos.z; b.main.knockback(new THREE.Vector3(1, 0, 0), 12); step(0.4); if (Math.hypot(b.pos.x - x0, b.pos.z - z0) > 0.05 || b.act) cc.knock++; if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) cc.off++; continue; }
-            if (kind === 0) C.stun(b.main, 1.6); else { b.main.st.frostStacks = 4; C.status(b.main, 'frost', 1); }
+            if (kind === 0) C.stun(b.main, 1.6); else { G.Elem.give(b.main, 'water'); G.Elem.give(b.main, 'ice'); }
             const mv = b.act.id || b.act.k || a, hid = (b.root && !b.root.visible) || !!(b.main && b.main.invuln);
             step(0.1);
             // (only a held one is looked at: one hidden or not to be hurt is not held, hunt.js, and its move runs on)
@@ -163,7 +163,7 @@ const PORT = +process.env.COOP_PORT || 9571;
     check(held.every((x) => x.knock >= 1 || x.n < 3), `(g) a knock moves it (${held.filter((x) => !x.knock && x.n >= 3).map((x) => x.id)})`);
     // a hall's guardian: none of it
     const HB = await J(`const BS = G.bosses, C = G.combat, w = G.world, b = BS.start('houndlord', 9, Object.assign(Object.create(w), { isBoss: true, arenaCenter: new THREE.Vector3(w.W / 2, 0, w.D / 2) }));
-      C.stun(b.main, 2); b.main.st.frostStacks = 4; C.status(b.main, 'frost', 1); const r = { stun: b.main.st.stun || 0, frozen: b.main.st.frozen || 0, cc: C.ccBoss(b.main), hu: !!b.hu };
+      C.stun(b.main, 2); G.Elem.give(b.main, 'water'); G.Elem.give(b.main, 'ice'); const r = { stun: b.main.st.stun || 0, frozen: b.main.st.frozen || 0, cc: C.ccBoss(b.main), hu: !!b.hu };
       b.dispose(); BS.active = null; G.enemies.list.splice(0, G.enemies.list.length, ...G.enemies.list.filter((e) => !e.removed)); return r;`);
     check(HB.cc && !HB.hu && !(HB.stun > 0) && !(HB.frozen > 0), `(g) a hall's guardian is not held (${JSON.stringify(HB)})`);
 

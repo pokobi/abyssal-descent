@@ -1334,7 +1334,7 @@
         ${k(G.K('status') + ' / ' + G.K('inventory'), 'インベントリ・装備・ステータス')}${k('Esc / I', 'ポーズ')}
       </div>
       <h3>流れ</h3>
-      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">目標を達成すると門が開く・門の上の札が行き先<br>7エリアごとに守護者・その手前はショップ<br>シールドにはEMP・電撃・爆発が有効</div>
+      <div style="font-size:13.5px;line-height:1.7;color:#ddd3c0">目標を達成すると門が開く・門の上の札が行き先<br>7エリアごとに守護者・その手前はショップ<br>シールドにはEMP・雷・爆発が有効</div>
       <div style="margin-top:18px;text-align:right"><button class="btn" id="h-back">↩ 戻る</button></div></div>`, 'dim');
     s.querySelector('#h-back').onclick = () => { G.sfx.ui('click'); back(); };
   };

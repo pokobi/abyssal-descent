@@ -1,5 +1,6 @@
 'use strict';
-// Elements: a system of their own beside the status effects (burn, frost, poison, shock stay as they are).
+// Elements, and the statuses that ride on them (2026-12-20): burning goes only on a foe that carries fire, and keeps the fire on while it
+// burns; ice laid on a foe slows it. A reaction spends both elements and those statuses. A status never lays an element itself.
 // A hit that carries an element leaves it on the foe (fire / water / ice / volt, 8 s). A different element landing on it sets off a reaction and both are spent.
 // Wind and earth never stay: they only act on what is already there. A foe born with an element keeps it for good (it reacts, it is never replaced).
 // The player can carry an element too (from the attacks of elemental foes) and suffers the reactions in a milder form.
@@ -18,7 +19,7 @@
     { id: 'earth', name: '地', icon: '🪨', col: '#e0a640', hex: 0xe0a640, aura: false },
   ];
   EL.IDS = EL.LIST.map((x) => x.id);
-  EL.LIST.forEach((x) => { x.desc = { fire: '炎上を付けると炎も付く。水が付いた敵に当てると沸騰（+50%）・氷が付いた敵に当てると熱融（+100%）。', water: '他の属性の下地。炎で沸騰・氷で凍結・雷で漏電。炎上中の敵に当てると炎上が消える。', ice: '冷気を付けると氷も付く。水で凍結・炎が付いた敵に当てると熱融（+50%）・雷で脆化。', volt: '電撃を付けると雷も付く。炎で爆轟・水で漏電・氷で脆化。', wind: '敵に残らない。付いている属性を周囲6mの敵へ広げてその属性の耐性を下げる（旋風）。', earth: '敵に残らない。付いている属性で結晶を作る（晶壁）。凍結中の敵を砕く（粉砕）。' }[x.id]; });
+  EL.LIST.forEach((x) => { x.desc = { fire: '炎上は炎が付いた敵にだけ付く。燃えている間は炎が消えない。水が付いた敵に当てると沸騰（+50%）・氷が付いた敵に当てると熱融（+100%）。', water: '他の属性の下地。炎で沸騰・氷で凍結・雷で漏電。炎上中の敵に当てると炎上が消える。', ice: '付いている間は鈍化（20%・ボスは10%）。水で凍結・炎が付いた敵に当てると熱融（+50%）・雷で脆化。', volt: '炎で爆轟・水で漏電・氷で脆化。', wind: '敵に残らない。付いている属性を周囲6mの敵へ広げてその属性の耐性を下げる（旋風）。', earth: '敵に残らない。付いている属性で結晶を作る（晶壁）。凍結中の敵を砕く（粉砕）。' }[x.id]; });
   EL.BY = Object.fromEntries(EL.LIST.map((x) => [x.id, x]));
   EL.idx = (id) => EL.IDS.indexOf(id) + 1; // 0 = none (wire format)
   EL.of = (i) => EL.IDS[i - 1] || null;
@@ -29,7 +30,7 @@
     freeze: { name: '凍結', col: '#9fe0ff', desc: '水と氷。通常の敵は3秒・精鋭は1.5秒凍る。ボスは凍らず3秒間60%鈍化。' },
     shatter: { name: '粉砕', col: '#e8f8ff', desc: '凍結中の敵に地属性・近接の重撃・パイルドライバー。凍結を割って大ダメージ。' },
     blast: { name: '爆轟', col: '#ff6aa8', desc: '炎と雷。半径4mの爆発とノックバック。' },
-    leak: { name: '漏電', col: '#7aa8ff', desc: '水と雷。4秒間0.5秒ごとにダメージ。近くの水が付いた敵にも移る。電撃を付与。' },
+    leak: { name: '漏電', col: '#7aa8ff', desc: '水と雷。4秒間0.5秒ごとにダメージ。近くの水が付いた敵にも移る。' },
     brittle: { name: '脆化', col: '#d0b8ff', desc: '氷と雷。8秒間その敵の被ダメ+25%（ボスは+15%）。' },
     swirl: { name: '旋風', col: '#4fd8c0', desc: '風と炎・水・氷・雷。周囲6mの敵に同じ属性をばらまき、8秒間その属性の耐性-30%（ボスは-15%）。' },
     crystal: { name: '晶壁', col: '#e0a640', desc: '地と炎・水・氷・雷。結晶が落ちる。拾うとシールドとその属性の耐性を得る。' },
@@ -37,23 +38,22 @@
 
   // the codex page (js/codex.js): the elements are always shown, a reaction once you have set it off
   EL.CODEX = [
-    { id: 'el_about', name: '属性について', icon: '🌈', rarity: 'common', cat: '属性', always: true, desc: '炎・水・氷・雷は当たった敵に8秒間残る（自分にも6秒）。炎上・冷気・電撃を付けると炎・氷・雷も付く。属性が残っている敵に違う属性が当たると反応が起き、両方の属性と伴う状態異常（炎上・冷気・電撃）が消える。炎上が消える反応は炎上の段1つにつき反応ダメージ+5%。風と地は残らず、付いている属性に作用する。\n銃は同じ敵へ2.5秒に1回・近接は1秒に1回、属性を残す。スキル・アルティメット・投擲物は毎回。\n常に属性を帯びた敵は上書きされず、他の属性で必ず反応する（同じ敵では1秒に1回）。\n属性熟練：反応が強くなる。属性耐性：その属性から受けるダメージが減る。' },
+    { id: 'el_about', name: '属性について', icon: '🌈', rarity: 'common', cat: '属性', always: true, desc: '炎・水・氷・雷は当たった敵に8秒間残る（自分にも6秒）。属性が残っている敵に違う属性が当たると反応が起き、両方の属性と炎上・鈍化が消える。炎上が消える反応は炎上の段1つにつき反応ダメージ+5%。風と地は残らず、付いている属性に作用する。\n炎上させる武器や技は炎を付けてから燃やす。氷が付いた敵は鈍化する。\n属性の無い敵にはいつでも付く。反応を起こせるのは銃が同じ敵へ2.5秒に1回・近接が1秒に1回。スキル・アルティメット・投擲物は毎回。加護が付ける属性は同じ敵へ2.5秒に1回。\n常に属性を帯びた敵は上書きされず、他の属性で必ず反応する（同じ敵では1秒に1回）。\n属性熟練：反応が強くなる。属性耐性：その属性から受けるダメージが減る。' },
     ...['fire', 'water', 'ice', 'volt', 'wind', 'earth'].map((id) => ({ id: 'el_' + id, always: true, cat: '属性' })),
     ...Object.entries({ boil: '♨️', thaw: '🌡️', freeze: '🧊', shatter: '💎', blast: '💥', leak: '🔌', brittle: '💔', swirl: '🌀', crystal: '💠' }).map(([id, icon]) => ({ id: 'rx_' + id, icon, rarity: 'rare', cat: '反応' })),
   ];
   // does the player have any way to leave an element? (the element boons are offered only then)
-  // an element on a gun / melee weapon, an elemental skill or ultimate, an elemental grenade in the bag, or anything that burns / chills / shocks
-  // (since burn, frost and shock leave fire / ice / volt too)
-  EL.STATUS_EL = { fire: 'fire', burn: 'fire', frost: 'ice', shock: 'volt' };
+  // an element on a gun / melee weapon, an elemental skill or ultimate, an elemental grenade in the bag, or a boon or skill augment
+  // that lays fire / ice / volt (what sets foes alight lays fire first)
   EL.hasSource = function (P) {
     if (!P) return false;
-    for (const w of P.weapons || []) { if (EL.wEl(w)) return true; const s = G.weapons.stats(w); if (s.elem && EL.STATUS_EL[s.elem]) return true; }
-    if (P.melee && (EL.wEl(P.melee) || (P.melee.def.elem && EL.STATUS_EL[P.melee.def.elem]))) return true;
+    for (const w of P.weapons || []) if (EL.wEl(w)) return true;
+    if (P.melee && EL.wEl(P.melee)) return true;
     for (const s of P.skills || []) if (s && EL.skEl(s.id)) return true;
-    for (const id of Object.keys(P.grenades || {})) if (P.grenades[id] > 0 && (EL.GREN[id] || (G.ITEM_BY_ID[id] && G.ITEM_BY_ID[id].data && EL.STATUS_EL[G.ITEM_BY_ID[id].data.elem]))) return true;
-    for (const id of ['h_burn', 'h_frost', 'h_shock', 'k_ash', 'k_icegrave', 'k_chain', 'h_chain', 'h_critchain', 'm_trail', 'x_frostaura', 'o_thunderjump', 'p_fire', 'p_frost', 'p_shock', 'z_storm']) if (P.has(id)) return true;
+    for (const id of Object.keys(P.grenades || {})) if (P.grenades[id] > 0 && EL.GREN[id]) return true;
+    for (const id of ['k_ash', 'k_icegrave', 'k_chain', 'h_chain', 'h_critchain', 'm_trail', 'x_frostaura', 'o_thunderjump', 'o_meleeshock', 'p_fire', 'p_frost', 'p_shock', 'z_storm', 'z_myth']) if (P.has(id)) return true;
     const st = P.stats || {};
-    if (st.techBurn > 0 || st.techFrost > 0 || st.techShock > 0 || st.elemChance > 0) return true;
+    if (st.techShock > 0) return true;
     for (const id of P.buffs ? P.buffs.keys() : []) if (/_(oh_burn|oh_frost|oh_shock|x_fire|x_frost)$/.test(id)) return true;
     return false;
   };
@@ -101,20 +101,18 @@
   EL.GREN = { g_fire: 'fire', g_cryo: 'ice', g_shock: 'volt', g_nail: 'earth', g_water: 'water' };
 
   // ---------------------------------------------------------------- the element mark on icons
-  // which element does this thing leave? (a gun / melee weapon / its definition, an attachment, a skill, a grenade). Burning, chilling
-  // and shocking count, since they leave fire / ice / volt too. null = none.
+  // which element does this thing leave? (a gun / melee weapon / its definition, an attachment, a skill, a grenade). null = none.
   const TRAIT_EL = { incendiary: 'fire', cryo: 'ice', shock: 'volt' };
   EL.tagOf = function (o) {
     if (!o) return null;
-    if (o.def && o.def !== o) { // a weapon in hand / in a bag: its own element, its 属性コア, its rounds, then what the kind is born with
+    if (o.def && o.def !== o) { // a weapon in hand / in a bag: its own element, its 属性コア, then what the kind is born with
       const e = EL.wEl(o); if (e) return e;
-      if (o.def.kind === 'weapon' && G.weapons && G.weapons.stats) { const s = G.weapons.stats(o); if (s && EL.STATUS_EL[s.elem]) return EL.STATUS_EL[s.elem]; }
       return EL.tagOf(o.def);
     }
     switch (o.kind) {
-      case 'weapon': return o.el || EL.STATUS_EL[o.element] || TRAIT_EL[o.trait] || null;
-      case 'melee': return o.el || EL.STATUS_EL[o.elem] || null;
-      case 'attachment': return (o.mods && (o.mods.el || EL.STATUS_EL[o.mods.elem])) || null;
+      case 'weapon': return o.el || TRAIT_EL[o.trait] || null;
+      case 'melee': return o.el || null;
+      case 'attachment': return (o.mods && o.mods.el) || null;
       case 'skill': return EL.skEl(o.id);
       case 'item': return EL.GREN[o.id] || null;
     }
@@ -177,12 +175,32 @@
     return null;
   };
   EL.auraLeft = (e) => (e && e.au && !e.auFix ? Math.max(0, e.au.t - G.game.time) : 0);
-  EL.setAura = function (e, el, dur) {
+  // slow (ice only): how much this ice slows the foe (EL.slowOf), the most of what laid it while it stays on
+  EL.setAura = function (e, el, dur, slow) {
     if (!e || e.auFix) return;
     const now = G.game.time;
     if (!el) { e.au = null; EL.netAura(e); return; }
+    const was = e.au && e.au.el === el && e.au.t > now ? e.au.slow || 0 : 0;
     e.au = { el, t: now + (dur || EL.AURA_T) };
+    if (el === 'ice' && Math.max(was, slow || 0) > 0) e.au.slow = Math.max(was, slow || 0);
     EL.netAura(e);
+  };
+  // an element laid on a foe, not by its birth (ice slows, volt and ice count for 冷血 / 過負荷 ...): the element or null
+  EL.laid = (e) => (e && !e.auFix && e.au && e.au.t > G.game.time ? e.au.el : null);
+  // Ice laid on a foe slows it: 20% (a guardian 10%), 30% for the ice of a gun of 冷気 and of 氷牙の短剣 (info.iceSlow). Shown and named as the
+  // slow a foe puts on you (🐌 鈍化). It goes with the ice
+  EL.ICE_SLOW = 0.2; EL.ICE_SLOW_BOSS = 0.1;
+  EL.slowOf = function (e) {
+    if (EL.laid(e) !== 'ice') return 0;
+    return e.boss ? EL.ICE_SLOW_BOSS : Math.max(EL.ICE_SLOW, e.au.slow || 0);
+  };
+  // an element newly laid on a bare foe by you: 過電流 carries volt on to the nearest other foe within 8 m (as a boon's own laying: once in
+  // 2.5 s on each foe, never carried on again from there)
+  EL.onLaid = function (e, el) {
+    if (el !== 'volt' || EL._oc || !P || !P.has || !P.has('h_overcurrent')) return;
+    const t = C.nearest(e.pos, 8, e); if (!t) return;
+    if (G.fx.lightning) G.fx.lightning(e.centerPos(), t.centerPos());
+    EL._oc = true; try { EL.give(t, 'volt', { key: 'h_overcurrent' }); } finally { EL._oc = false; }
   };
   EL.netAura = function (e) { if (EL.onNetAura) EL.onNetAura(e); }; // (co-op hooks in from js/coop)
 
@@ -207,6 +225,7 @@
   const ownHit = (info, src) => !info.enemy && !info.ally && src !== 'dot' && src !== 'ally';
   // the element a player's hit carries (null = none)
   EL.hitEl = function (info, src) {
+    if (info.burn && ownHit(info, src)) return 'fire'; // (a blow of what sets foes alight is a fire blow first: combat.js C.damageEnemy)
     if (info.el !== undefined) return info.el || null;
     if (!ownHit(info, src)) return null;
     if (src === 'skill' || src === 'explosion') { const s = EL.skEl(info.sk || C.curSk); if (s) return s; }
@@ -234,8 +253,11 @@
     if (!el) return out.rx ? out : null;
     if (e.mut && e.mut.nullify) return out.rx ? out : null;
     const now = G.game.time;
+    const cur0 = out.rx === 'shatter' ? null : EL.auraOf(e);
+    // the wait between two of one source's elements on the same foe: a hit (gun, melee) waits only to set off a reaction - on a foe with
+    // no element, or the same one, it lands at once. A boon's own blow (src 'buff', info.icdAll) waits for both
     const icd = info.icd !== undefined ? info.icd : EL.ICD[src] || 0;
-    if (icd > 0) {
+    if (icd > 0 && (src === 'buff' || info.icdAll || (cur0 && cur0 !== el && pair(cur0, el)))) {
       const key = info.icdKey || (info.weapon ? 'w:' + info.weapon.def.id : src);
       const m = e._elIcd || (e._elIcd = {});
       const k = icd * (src === 'bullet' || src === 'buff' ? Math.max(0.2, 1 - sx('elIcd')) : 1);
@@ -247,11 +269,11 @@
     // water puts out a fire
     if (el === 'water' && e.st && e.st.burn > 0) { e._rxBurn = e.st.burnLv || 1; e.st.burn = 0; e.st.burnLv = 0; }
     if (out.rx === 'shatter') return out;
-    const cur = EL.auraOf(e);
+    const cur = cur0;
     const skId = (src === 'skill' || src === 'explosion') && (info.sk || C.curSk);
     const dur = EL.AURA_T + sx('elAuraT') + (info.auraT || 0) + (skId && G.abilities.skm(skId).x_elT ? 4 : 0);
-    if (!cur) { if (EL.BY[el].aura) EL.setAura(e, el, dur); return out; }
-    if (cur === el) { if (!e.auFix) EL.setAura(e, el, dur); return out; }
+    if (!cur) { if (EL.BY[el].aura) { EL.setAura(e, el, dur, info.iceSlow); EL.onLaid(e, el); } return out; }
+    if (cur === el) { if (!e.auFix) EL.setAura(e, el, dur, info.iceSlow); return out; }
     const r = pair(cur, el);
     if (!r) return out;
     if (e.auFix) { if ((e._rxCd || 0) > now) return out; e._rxCd = now + 1; } else { EL.setAura(e, null); EL.stopStatus(e, cur); }
@@ -262,13 +284,21 @@
   };
 
   // A foe gets an element without a blow of its own (frost zones, a dying elemental core). Returns the reaction it set off, if any.
+  // opts.key: a boon's laying of it (火葬, 雷雲, 冷気の衣 ...): one source lays it on the same foe once in EL.GIVE_ICD s, reaction or not.
+  // opts.iceSlow: the slow of the ice it lays (EL.slowOf)
+  EL.GIVE_ICD = 2.5;
   EL.give = function (e, el, opts) {
     if (!e || !e.alive || !el || (e.mut && e.mut.nullify)) return null;
     opts = opts || {}; e._rxBurn = 0;
+    if (opts.key) {
+      const m = e._elIcd || (e._elIcd = {}), k = 'g:' + opts.key, now = G.game.time;
+      if ((m[k] || -9) > now) return null;
+      m[k] = now + EL.GIVE_ICD;
+    }
     const cur = EL.auraOf(e);
     const dur = EL.AURA_T + sx('elAuraT') + (opts.auraT || 0);
-    if (!cur) { if (EL.BY[el].aura) EL.setAura(e, el, dur); return null; }
-    if (cur === el) { if (!e.auFix) EL.setAura(e, el, dur); return null; }
+    if (!cur) { if (EL.BY[el].aura) { EL.setAura(e, el, dur, opts.iceSlow); EL.onLaid(e, el); } return null; }
+    if (cur === el) { if (!e.auFix) EL.setAura(e, el, dur, opts.iceSlow); return null; }
     const r = pair(cur, el);
     if (!r) return null;
     const now = G.game.time;
@@ -308,16 +338,13 @@
     P.au = { el, t: now + dur };
     return true;
   };
-  // a status (burn / frost / shock) leaves its element: every time, with no cool-down; a reaction can follow
+  // (a status never lays an element nor sets off a reaction: burning goes on a foe that carries fire already, combat.js C.status)
   EL._inRx = 0;
-  EL.fromStatus = function (e, el) { if (EL._inRx > 0 || !e || !e.alive) return; EL.give(e, el, { status: true }); };
-  // a reaction spends the elements in it, and the statuses that go with them stop (fire: burn, ice: frost, volt: shock)
+  // a reaction spends the elements in it, and the statuses that go with them stop (fire: burning; ice: its slow goes with the ice itself)
   EL.stopStatus = function (e, el) {
     const s = e && e.st; if (!s) return;
     if (EL.onNetStop) EL.onNetStop(e, el); // (co-op: a guest's reaction stops the status where it ticks, on the host)
     if (el === 'fire') { if (s.burn > 0) e._rxBurn = Math.max(e._rxBurn || 0, s.burnLv || 1); s.burn = 0; s.burnLv = 0; }
-    else if (el === 'ice') { s.frost = 0; s.frostStacks = 0; }
-    else if (el === 'volt') { s.shock = 0; s.shockLv = 0; }
   };
   // ---------------------------------------------------------------- what a reaction does (after the blow)
   EL._depth = 0;
@@ -356,7 +383,7 @@
           if (G.combat.ccBoss(e)) { s.elSlow = Math.max(s.elSlow || 0, (3 + sx('rxFreezeT')) * k); }
           else if (now >= (e.freezeImmuneUntil || 0)) {
             const t = ((e.elite ? 1.5 : 3) + sx('rxFreezeT')) * k;
-            s.frozen = Math.max(s.frozen || 0, t); e._elFrozen = true; s.frostStacks = 0;
+            s.frozen = Math.max(s.frozen || 0, t); e._elFrozen = true;
             e.freezeImmuneUntil = now + t + 4;
           } else s.elSlow = Math.max(s.elSlow || 0, 2);
           G.sfx.ice(e.pos); G.fx.iceBurst(pos, 14, 3.5);
@@ -381,7 +408,6 @@
         case 'leak': {
           const s = e.st;
           s.leak = 4; s.leakK = EL.scale(14) * EL.effMul('leak') * (1 + sx('rxLeak')); s.leakT = 0;
-          if (e.alive) C.status(e, 'shock', 1);
           G.fx.arcsOn(pos, (e.radius || 0.6) * 0.9, (e.height || 1.6) * 0.7, 5); for (let i = 0; i < 8; i++) G.fx.drops.spawn(pos.x, pos.y, pos.z, G.U.rand(-2, 2), G.U.rand(0.5, 2.5), G.U.rand(-2, 2), 0.5, 0.01, 0.55, 0.6, 0.64, 9.8, 0.3, 0.025);
           break;
         }
@@ -439,7 +465,7 @@
         for (const o of G.enemies.inRadius(e.pos, r)) {
           if (o === e || !o.alive || o.st.leak > 0 || EL.auraOf(o) !== 'water') continue;
           if (!o.auFix) EL.setAura(o, null);
-          o.st.leak = 4; o.st.leakK = s.leakK; o.st.leakT = 0.25; EL._inRx++; try { C.status(o, 'shock', 1); } finally { EL._inRx--; }
+          o.st.leak = 4; o.st.leakK = s.leakK; o.st.leakT = 0.25;
           if (G.fx.lightning) G.fx.lightning(e.centerPos(), o.centerPos());
           EL.label(o, 'leak');
         }

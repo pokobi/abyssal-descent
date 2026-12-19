@@ -1052,7 +1052,18 @@
       localStorage.setItem(GM.runKey(), JSON.stringify(U.plain(d, 'save')));
     } catch (e) { console.error('saveRun', e); /* storage unavailable: the run simply can't be resumed */ }
   };
-  GM.loadRun = function (s) { if (!(s || GM.slot)) return null; try { const d = JSON.parse(localStorage.getItem(GM.runKey(s)) || 'null'); return d && d.v === 1 ? d : null; } catch (e) { return null; } };
+  // (2026-12-20: the boons and rounds that went when the statuses came to ride on the elements: a run saved before reads them as
+  // those that took their places - the ids, wherever they stand in the save, as values or as keys)
+  GM.RENAMED = { h_burn: 'h_high', h_frost: 'h_lone', h_shock: 'h_crouch', s_elemChance_1: 's_dotDmg_1', s_elemChance_2: 's_dotDmg_2', s_elemChance_3: 's_dotDmg_3',
+    sa_fire: 'sa_second', sa_frost: 'sa_store', a_fire: 'a_reduced', a_cryo: 'a_match', a_shock: 'a_sabot' };
+  GM.renameOld = function rn(o) {
+    const R = GM.RENAMED;
+    if (typeof o === 'string') return Object.prototype.hasOwnProperty.call(R, o) ? R[o] : o;
+    if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) o[i] = rn(o[i]); return o; }
+    if (o && typeof o === 'object') for (const k of Object.keys(o)) { const v = rn(o[k]), k2 = Object.prototype.hasOwnProperty.call(R, k) ? R[k] : k; if (k2 !== k) delete o[k]; o[k2] = v; }
+    return o;
+  };
+  GM.loadRun = function (s) { if (!(s || GM.slot)) return null; try { const d = JSON.parse(localStorage.getItem(GM.runKey(s)) || 'null'); return d && d.v === 1 ? GM.renameOld(d) : null; } catch (e) { return null; } };
   GM.clearRun = function (s) { if (!(s || GM.slot)) return; try { localStorage.removeItem(GM.runKey(s)); } catch (e) { /* ignore */ } };
   GM.continueRun = function (s) {
     const d = GM.loadRun(s); if (!d) return;

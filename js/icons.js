@@ -729,10 +729,10 @@
     // ammunition
     a_hollow: [...P.round('#c87a4a'), L(O(256, 76, 22), C.black)],
     a_ap: [...P.round('#7aa6d8', '#b8c0c8'), L(PG(236, 120, 276, 120, 256, 40), '#d8e4f0')],
-    a_fire: [...P.round('#ff6a2a'), badge('flame', C.orange)],
-    a_cryo: [...P.round('#7ad8ff'), badge('snowflake-2', '#8fd8ff')],
+    a_reduced: [...P.round('#c8b48a'), badge('feather', '#e8dcc0')],
+    a_match: [...P.round('#d8a040'), badge('crosshair', C.red)],
     a_toxic: [...P.round('#86d040'), badge('biohazard', C.green)],
-    a_shock: [...P.round('#ffe14a'), badge('power-lightning', '#ffe14a')],
+    a_sabot: [...P.round('#9aa4b0', '#c8d0d8'), badge('aerodynamic-harpoon', '#c9d2dc')],
     a_explo: [...P.round('#e04040'), badge('bright-explosion', C.orange)],
     a_rico: [...P.round('#c8a070'), badge('ricochet', '#8fd0ff')],
     a_silver: P.round('#eef2f6', '#c8d0d8'),

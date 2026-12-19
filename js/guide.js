@@ -575,7 +575,7 @@
   const NOTES = [
     { id: 'lift', when: () => !!(G.Arrival && G.Arrival.mine()),
       text: () => '<b>昇降機の間</b>　出口の帳を抜けると戻れない' },
-    { id: 'shield', when: () => foesNear(28).some((e) => e.shield > 0), text: () => '<b>シールド</b>　青いバー　爆発・電撃が有効' },
+    { id: 'shield', when: () => foesNear(28).some((e) => e.shield > 0), text: () => '<b>シールド</b>　青いバー　爆発・雷が有効' },
     { id: 'loot', when: () => G.world && G.world.interactables.some((i) => i.type === 'chest' && !i.opened && i.pos && near(i.pos, 4.5)),
       text: () => `<b>宝箱</b>　${pc(`${K('interact')} 開ける`, 'タップで開ける')}` },
     { id: 'haul_in', when: () => G.Haul && G.Haul.gotN > 0,

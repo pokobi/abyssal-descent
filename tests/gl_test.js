@@ -112,9 +112,9 @@ window.T = {
       const G_PAND_N = await p.eval('G.WEAPON_BY_ID.q_pandemonium.tp.n');
       const r = await J(p, `const P = T.as('soldier'); T.gl('q_frost', { g_frag: 2 }, 'g_frag'); const a = T.fire();
         T.gl('q_pandemonium', { g_frag: 2 }, 'g_frag'); const b = T.fire(); const n0 = T.pj.length; T.boom(b, P.pos.clone().add(new THREE.Vector3(0, 0.3, -8))); const kids = T.pj.slice(n0).filter((o) => o.kind === 'grenade' && !/^gl_/.test(o.look || '')).length;
-        T.clean(); return { el: a && a.info && a.info.elem, kids };`);
+        T.clean(); return { el: a && a.info && a.info.el, sl: a && a.info && a.info.iceSlow, kids };`);
       console.log('      ' + JSON.stringify(r));
-      check(r.el === 'frost' && r.kids === G_PAND_N, '霜嵐の擲弾筒 still chills (a fragmentation round), パンデモニウム scatters its little ones (' + r.kids + ', its trait number ' + G_PAND_N + ')');
+      check(r.el === 'ice' && r.sl === 0.3 && r.kids === G_PAND_N, '霜嵐の擲弾筒 still lays its ice, slowing 30% (a fragmentation round), パンデモニウム scatters its little ones (' + r.kids + ', its trait number ' + G_PAND_N + ')');
     }
     // ---- the first time a launcher is yours
     {

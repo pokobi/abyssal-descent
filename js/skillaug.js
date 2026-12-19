@@ -50,7 +50,7 @@
 
   // ---- shared effects (on hit / on cast), described automatically ----
   const OH = {
-    oh_burn: '命中した敵を炎上させる。', oh_frost: '命中した敵に冷気を付与し鈍らせる。', oh_poison: '命中した敵を毒に侵す。',
+    oh_burn: '命中した敵を炎上させる。', oh_frost: '命中した敵に氷を付ける。', oh_poison: '命中した敵を毒に侵す。',
     oh_shock: '命中時35%で近くの敵2体へ雷撃が連鎖する。', oh_stun: '命中した敵を0.8秒スタン。同じ敵には2秒に1回・ボスには無効。',
     oh_mark: '命中した敵に被ダメ+60%の刻印（3秒）。',
     oh_blast: '命中時30%で小爆発（与ダメの40%）が起きる。', oh_exec: 'HP12%以下になった通常敵を即死させる。',
@@ -63,8 +63,9 @@
     env();
     const m = A.skm(id);
     const base = { src: 'skill', proc: true, noSkOn: true, noMarker: true };
-    if (m.oh_burn) C.status(e, 'burn', 2 * m.oh_burn);
-    if (m.oh_frost) C.status(e, 'frost', 2 * m.oh_frost);
+    // (炎上させる: fire laid first, then it burns; 氷を付ける: the ice slows it - combat.js C.ignite, element.js)
+    if (m.oh_burn) C.ignite(e, 2 * m.oh_burn);
+    if (m.oh_frost && G.Elem) G.Elem.give(e, 'ice');
     if (m.oh_poison) C.status(e, 'poison', 2 * m.oh_poison);
     if (m.oh_mark && e.alive) { if (!(e.st.mark > 0)) { e.st.markMul = 1.6; e.st.markKillReset = false; } C.status(e, 'mark', 3); } // (a mark of its own: not 死刑宣告's kill reset)
     if (m.oh_stun && e.alive && !C.ccBoss(e) && G.game.time - (e._skStunT || -9) > 2) { e._skStunT = G.game.time; C.stun(e, 0.8 * m.oh_stun); }
@@ -108,7 +109,7 @@
     chain: [['x_jumps', '分岐雷', '⚡', 'rare', { x_jumps: 1 }, '連鎖数+3。'], ['oh_stun', '電撃麻痺', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '雷の刻印', '🎯', 'epic', { oh_mark: 1 }], ['oh_blast', '雷爆', '💥', 'epic', { oh_blast: 1 }], ['oc_echo', '連撃の雷', '🔁', 'epic', { oc_echo: 1 }]],
     chain2: [['x_jumps', '万雷', '⚡', 'rare', { x_jumps: 1 }, '連鎖数+3。'], ['oh_stun', '神罰の痺れ', '💫', 'rare', { oh_stun: 1 }], ['oh_blast', '雷爆', '💥', 'epic', { oh_blast: 1 }], ['oc_dmg', '雷神の昂り', '⚔️', 'uncommon', { oc_dmg: 1 }]],
     firestorm: [['x_pull', '炎の竜巻', '🌪️', 'epic', { x_pull: 1 }, '炎の渦が周囲の敵を中心へ吸い寄せる。'], ['x_twin', '双炎', '🔥', 'epic', { x_twin: 1 }, '自分の足元にも小さな炎の渦を生む。'], ['oh_blast', '延焼爆発', '💥', 'epic', { oh_blast: 1 }]],
-    frostnova: [['x_shatter', '砕氷', '💠', 'legendary', { x_shatter: 1 }, '1.2秒後、凍った敵が砕けて同じダメージをもう一度受ける。'], ['x_armor', '氷鎧', '🛡️', 'uncommon', { x_armor: 1 }, '使用後5秒間、被ダメ-20%。'], ['oh_mark', '凍傷', '🎯', 'epic', { oh_mark: 1 }], ['x_zone', '永久凍土', '❄️', 'rare', { x_zone: 1 }, '残る冷気の場が広く、8秒間持続する。']],
+    frostnova: [['x_shatter', '砕氷', '💠', 'legendary', { x_shatter: 1 }, '1.2秒後、氷が付いた敵と凍った敵が砕けて同じダメージをもう一度受ける。'], ['x_armor', '氷鎧', '🛡️', 'uncommon', { x_armor: 1 }, '使用後5秒間、被ダメ-20%。'], ['oh_mark', '凍傷', '🎯', 'epic', { oh_mark: 1 }], ['x_zone', '永久凍土', '❄️', 'rare', { x_zone: 1 }, '残る冷気の場が広く、8秒間持続する。']],
     gravity: [['x_crush', '超圧壊', '🕳️', 'epic', { x_crush: 1 }, '最後の圧壊のダメージ+60%・範囲+40%。'], ['x_tear', '引き裂く重力', '🌀', 'rare', { x_tear: 1 }, '吸い込んでいる間も毎秒40ダメージ。'], ['oh_stun', '余震', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '歪む装甲', '🎯', 'epic', { oh_mark: 1 }]],
     healaura: [['x_potent', '癒しの奔流', '💚', 'rare', { x_potent: 1 }, '回復量+60%。'], ['x_armor', '守護の泉', '🛡️', 'rare', { x_armor: 1 }, '被ダメ軽減+12%。'], ['x_follow', '巡る泉', '🚶', 'legendary', { x_follow: 1 }, '泉が自分についてくる。'], ['x_purge', '浄化', '✨', 'uncommon', { x_purge: 1 }, '使用時、自分の状態異常を全て解除。'], ['oc_shield', '泉の守り', '🛡️', 'uncommon', { oc_shield: 1 }]],
     drain: [['x_heal', '貪食', '🩸', 'rare', { x_heal: 1 }, '回復率+5%。'], ['x_over', '余剰の血', '🛡️', 'epic', { x_over: 1 }, '最大HPを超えた回復量を8秒間持続するシールドに変換（最大80）。'], ['oh_poison', '枯死', '☠️', 'uncommon', { oh_poison: 1 }], ['oh_mark', '生命の刻印', '🎯', 'epic', { oh_mark: 1 }]],
@@ -143,7 +144,7 @@
     warcry: [['x_rally', '鼓舞', '📯', 'rare', { x_rally: 1 }, '与ダメ+20%。'], ['x_long', '畏怖', '😱', 'uncommon', { x_long: 1 }, '恐怖時間+2秒。'], ['oc_heal', '雄叫びの癒し', '💚', 'uncommon', { oc_heal: 1 }], ['oc_shield', '戦士の気迫', '🛡️', 'uncommon', { oc_shield: 1 }]],
     arrowrain: [['oh_poison', '毒矢', '☠️', 'uncommon', { oh_poison: 1 }], ['oh_burn', '火矢', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_frost', '氷矢', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_stun', '縫い止め', '💫', 'rare', { oh_stun: 1 }]],
     quake: [['x_after', '余震', '🌋', 'legendary', { x_after: 1 }, '1秒後にもう一度揺れる。'], ['x_long', '激震', '💫', 'rare', { x_long: 1 }, 'スタン時間+1.5秒。'], ['oh_mark', '断層', '🎯', 'epic', { oh_mark: 1 }], ['oh_burn', '溶岩噴出', '🔥', 'rare', { oh_burn: 1 }]],
-    icespear: [['x_triple', '氷の三叉', '🧊', 'legendary', { x_triple: 1 }, '扇状に3本放つ。'], ['x_deep', '永久凍結', '❄️', 'uncommon', { x_deep: 1 }, '凍結の蓄積+100%。'], ['oh_blast', '砕氷爆', '💥', 'rare', { oh_blast: 1 }], ['oh_mark', '凍傷', '🎯', 'epic', { oh_mark: 1 }]],
+    icespear: [['x_triple', '氷の三叉', '🧊', 'legendary', { x_triple: 1 }, '扇状に3本放つ。'], ['x_deep', '永久凍結', '❄️', 'uncommon', { x_deep: 1 }, 'この槍の氷は鈍化30%。'], ['oh_blast', '砕氷爆', '💥', 'rare', { oh_blast: 1 }], ['oh_mark', '凍傷', '🎯', 'epic', { oh_mark: 1 }]],
     waterbolt: [['x_triple', '三連水弾', '💧', 'legendary', { x_triple: 1 }, '扇状に3つ放つ。'], ['oh_stun', '水圧', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '濡れ衣', '🎯', 'epic', { oh_mark: 1 }]],
     whirlpool: [['x_wide', '大渦', '🌀', 'rare', { x_wide: 1 }, '渦の範囲+30%。'], ['oh_frost', '冷たい渦', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_mark', '渦の目', '🎯', 'epic', { oh_mark: 1 }]],
     fireball: [['x_triple', '三連火球', '🌞', 'legendary', { x_triple: 1 }, '扇状に3つ放つ。'], ['x_napalm', '焼夷', '🔥', 'rare', { x_napalm: 1 }, '爆発地点に4秒間燃える炎を残す。'], ['oh_stun', '爆風', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '焼き印', '🎯', 'epic', { oh_mark: 1 }]],
@@ -166,7 +167,7 @@
     ult_armory: [['x_dmg', '強化弾頭', '💥', 'rare', { x_dmg: 1 }, '効果中、与ダメ+25%。'], ['x_rate', '過給', '🔁', 'rare', { x_rate: 1 }, '連射速度+25%。'], ['oc_haste', '突撃', '👟', 'uncommon', { oc_haste: 1 }]],
     ult_legion: [['x_more', '大軍勢', '💀', 'legendary', { x_more: 1 }, 'スケルトン+5体。'], ['x_explode', '屍爆', '💥', 'rare', { x_explode: 1 }, 'スケルトンが消える時に爆発する（150ダメージ）。']],
     ult_tsunami: [['x_second', '高波', '🌊', 'legendary', { x_second: 1 }, '0.8秒後に二の波が来る。'], ['oh_frost', '凍てつく潮', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_stun', '溺れる', '💫', 'rare', { oh_stun: 1 }]],
-    ult_cryo: [['x_shatter', '砕ける氷河', '💠', 'legendary', { x_shatter: 1 }, '1.5秒後、凍った敵が砕けて同じダメージをもう一度受ける。'], ['x_armor', '氷の鎧', '🛡️', 'rare', { x_armor: 1 }, '発動後8秒間、被ダメ-24%。'], ['oh_mark', '凍傷', '🎯', 'epic', { oh_mark: 1 }]],
+    ult_cryo: [['x_shatter', '砕ける氷河', '💠', 'legendary', { x_shatter: 1 }, '1.5秒後、巻き込んだ敵が砕けて同じダメージをもう一度受ける。'], ['x_armor', '氷の鎧', '🛡️', 'rare', { x_armor: 1 }, '発動後8秒間、被ダメ-24%。'], ['oh_mark', '凍傷', '🎯', 'epic', { oh_mark: 1 }]],
     ult_inferno: [['x_heal', '浄火', '💚', 'rare', { x_heal: 1 }, '効果中、毎秒最大HPの0.6%回復。'], ['x_end', '大爆炎', '💥', 'epic', { x_end: 1 }, '終了時に大爆発（半径12m・400ダメージ）。'], ['oh_mark', '焼き印', '🎯', 'epic', { oh_mark: 1 }]],
     ult_shadow: [['x_lethal', '致命', '🗡️', 'epic', { x_lethal: 1 }, '会心ダメージ+50%。'], ['x_speed', '影走り', '🏃', 'uncommon', { x_speed: 1 }, '効果中、移動速度+30%。']],
     ult_orbital: [['x_track', '追尾演算', '🛰️', 'rare', { x_track: 1 }, '光線が照準へ素早く追従する。'], ['oh_burn', '焦土', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_mark', '照準刻印', '🎯', 'epic', { oh_mark: 1 }]],

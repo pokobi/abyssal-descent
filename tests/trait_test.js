@@ -81,11 +81,11 @@ window.T = {
 
     // ---------------- a legendary's trait goes further along its own numbers (the text tells the same numbers)
     const lg = await J(p, `const W = G.weapons, out = {};
-      for (const id of ['s_swarm', 'p_twin', 'b_tempest', 's_frost', 'd_saint', 'a_crusader']) { const w = W.make(id), s = W.stats(w); out[id] = { rico: s.ricochet, ricoN: s.ricoN, dbl: s.doubleShot, el: s.elemChance, sh: s.shieldMul, pierce: s.pierce, txt: G.traitInfo(w.def).desc }; }
+      for (const id of ['s_swarm', 'p_twin', 'b_tempest', 's_frost', 'd_saint', 'a_crusader']) { const w = W.make(id), s = W.stats(w); out[id] = { rico: s.ricochet, ricoN: s.ricoN, dbl: s.doubleShot, sl: s.iceSlow, sh: s.shieldMul, pierce: s.pierce, txt: G.traitInfo(w.def).desc }; }
       return out;`);
-    check(near(lg.s_swarm.rico, 0.75) && lg.s_swarm.ricoN === 4 && near(lg.p_twin.dbl, 0.5) && near(lg.b_tempest.el, 0.6) && near(lg.b_tempest.sh, 1.6) && near(lg.s_frost.el, 0.4) && lg.d_saint.pierce === 5 && lg.a_crusader.pierce === 2,
-      `legendary traits: 蜂の巣 75% x4, 双子 50%, テンペスト 60% / shield x1.6; a rare keeps the default (ブリザード 40%, クルセイダー pierce 2; 聖者 ${lg.d_saint.pierce})`);
-    check(/75%/.test(lg.s_swarm.txt) && /4回/.test(lg.s_swarm.txt) && /5体/.test(lg.d_saint.txt) && /60%/.test(lg.b_tempest.txt), `the text tells the gun's own numbers (${lg.s_swarm.txt} / ${lg.d_saint.txt})`);
+    check(near(lg.s_swarm.rico, 0.75) && lg.s_swarm.ricoN === 4 && near(lg.p_twin.dbl, 0.5) && near(lg.b_tempest.sh, 1.8) && near(lg.s_frost.sl, 0.3) && lg.d_saint.pierce === 5 && lg.a_crusader.pierce === 2,
+      `legendary traits: 蜂の巣 75% x4, 双子 50%, テンペスト shield x1.8; a rare keeps the default (ブリザード's ice slows 30%, クルセイダー pierce 2; 聖者 ${lg.d_saint.pierce})`);
+    check(/75%/.test(lg.s_swarm.txt) && /4回/.test(lg.s_swarm.txt) && /5体/.test(lg.d_saint.txt) && /80%/.test(lg.b_tempest.txt), `the text tells the gun's own numbers (${lg.s_swarm.txt} / ${lg.d_saint.txt})`);
 
     // ---------------- 撃破で即装填: a kill fills the cylinder
     const kr = await J(p, `const P = T.as('assault'); const W = G.weapons; const out = {};

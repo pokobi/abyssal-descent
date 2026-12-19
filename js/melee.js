@@ -940,7 +940,7 @@
       // attacking from behind: the enemy faces away from us
       const ef = V(Math.sin(e.yaw || 0), 0, Math.cos(e.yaw || 0)), toMe = P.pos.clone().sub(e.pos).setY(0).normalize();
       const backstab = !e.boss && ef.dot(toMe) < -0.3;
-      const info = { src: 'melee', heavy, backstab, head, headMul: s.headMul, part: head ? 'head' : 'body', dir: f.clone(), knock: s.knock * (heavy ? 1.8 : 1), pos: e.centerPos(), elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal };
+      const info = { src: 'melee', heavy, backstab, head, headMul: s.headMul, part: head ? 'head' : 'body', dir: f.clone(), knock: s.knock * (heavy ? 1.8 : 1), pos: e.centerPos(), elem: s.elem, elemChance: s.elemChance, el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), burn: !!s.burn, iceSlow: s.iceSlow || 0, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal };
       let d = dmg;
       if (heavy && s.trait === 'reap' && !e.boss && e.hp < e.maxHp * 0.25) { d = e.hp + e.shield + 1; info.forceCrit = true; }
       C.damageEnemy(e, d, info);
@@ -981,7 +981,7 @@
           if (targets.has(e)) continue;
           const c = e.centerPos(); const t = c.clone().sub(o).dot(f); if (t < 0 || t > L) continue;
           const perp = c.clone().sub(o.clone().addScaledVector(f, t)).length(); if (perp > wid + e.radius) continue;
-          C.damageEnemy(e, dmg * (bm ? 1.2 : 0.7), { src: 'melee', pos: c, dir: f.clone(), knock: 4, elem: tr === 'flameWave' ? 'burn' : null, elemChance: 1, noMarker: false, shieldMul: 1.4 });
+          C.damageEnemy(e, dmg * (bm ? 1.2 : 0.7), { src: 'melee', pos: c, dir: f.clone(), knock: 4, burn: tr === 'flameWave', noMarker: false, shieldMul: 1.4 });
         }
         if (tr === 'flameWave') { G.fx.beam(from, to, 0xff7a20, 0.35, 0.3); for (let i = 0; i < 18; i++) { const p = from.clone().lerp(to, i / 18); G.fx.flameLick(p.x, p.y - 0.3, p.z, 1.2); } G.sfx.whoosh(0.5, 0.8); }
         else { G.fx.beam(from, to, 0xffe8a0, 0.55, 0.35); G.fx.beam(from, to, 0xffffff, 0.16, 0.25); G.fx.flash(from, 0xffe0a0, 30, 0.2, 10); G.sfx.launcher('rail'); }
@@ -1007,7 +1007,7 @@
           if (n++ >= 4) break;
           const c = e.centerPos();
           G.fx.lightning(c.clone().add(V(U.rand(-1, 1), 14, U.rand(-1, 1))), c, 0xd8e4ff);
-          C.damageEnemy(e, dmg * 0.6, { src: 'melee', pos: c, elem: 'shock', elemChance: 1, shieldMul: 2, noMarker: true });
+          C.damageEnemy(e, dmg * 0.6, { src: 'melee', pos: c, el: 'volt', shieldMul: 2, noMarker: true });
         }
         if (n) { G.sfx.zap(o); G.fx.flash(o.clone().addScaledVector(f, 4), 0xc8d8ff, 40, 0.25, 14); P.addShake(0.4); }
       }

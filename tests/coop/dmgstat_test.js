@@ -75,7 +75,7 @@ const PORT = +process.env.COOP_PORT || 9682;
 
     // ---------------- (c) the guest's burn and poison, ticking on the host after the guest has gone off ----------------
     f0 = await lost(); h0 = await hostD(); g0 = await guestD();
-    await g.eval(`(() => { const f = ${rep}; G.combat.status(f, 'burn', 3); G.combat.status(f, 'poison', 4); const P = G.player; P.pos.x += 40; })(); 1`);
+    await g.eval(`(() => { const f = ${rep}; G.combat.ignite(f, 3); G.combat.status(f, 'poison', 4); const P = G.player; P.pos.x += 40; })(); 1`);
     await h.until('window.__F.st.burn > 0 && window.__F.st.poison > 0', 4000).catch(() => {});
     check(await h.eval('window.__F._dotBy === 1'), `(c) the host has the guest's burn and poison on the foe, the guest's (by ${await h.eval('window.__F._dotBy')})`);
     await h.until('!(window.__F.st.burn > 0) && !(window.__F.st.poison > 0)', 20000).catch(() => {});
@@ -85,7 +85,7 @@ const PORT = +process.env.COOP_PORT || 9682;
     check(near(gc, fc, 0.01), `(c) the guest's 与ダメ takes in its burn and poison ticking on the host (${gc.toFixed(1)} / ${fc.toFixed(1)})`);
     // the host's own burn: the host's
     f0 = await lost(); h0 = await hostD(); g0 = await guestD();
-    await h.eval(`G.combat.status(window.__F, 'burn', 3); 1`);
+    await h.eval(`G.combat.ignite(window.__F, 3); 1`);
     check(await h.eval('!window.__F._dotBy'), '(c) a burn the host puts on is the host\'s');
     await h.until('!(window.__F.st.burn > 0)', 20000).catch(() => {});
     await sleep(1200);

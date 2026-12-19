@@ -204,7 +204,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       G.buffs.emit = function (k, a) { if (k === 'onKill') n++; return em.apply(this, arguments); }; const co = run.coins;
       try { G.combat.damageEnemy(T, T.hp + T.shield + 50, { src: 'bullet', weapon: P.weapons[0] }); o.n = n; o.dash = C.state().dash; o.rush = C.rushLeft(); T.update(0.016); o.up = T.alive; o.kills = run.kills; o.coins = run.coins - co; } finally { G.buffs.emit = em; P.cls = c0; P.perks = pk; } return o;`);
     check(ok.n === 1 && ok.dash >= 0.2 && ok.rush > 0 && ok.up && ok.coins === 0, 'a target felled sets off what a kill does (the gauge, 血の昂り, the hooks), pays nothing ' + JSON.stringify(ok));
-    const st = await J(`const T = G.Lobby.dummies()[1]; G.combat.status(T, 'burn', 3); window.__T = T; window.__h = T.hp; window.__cx = JSON.stringify(G.save.data.codex).length; return { burn: T.st.burn || 0 };`);
+    const st = await J(`const T = G.Lobby.dummies()[1]; G.combat.ignite(T, 3); window.__T = T; window.__h = T.hp; window.__cx = JSON.stringify(G.save.data.codex).length; return { burn: T.st.burn || 0 };`);
     await p.gameFor(1.5);
     const st2 = await J(`const T = __T, E = G.Elem; const ks = Object.keys(E.BY).filter((k) => E.BY[k].aura); let rx = null; for (const a of ks) for (const b of ks) if (a !== b && !rx) { E.setAura(T, null); E.give(T, a); rx = E.give(T, b); } return { hp: T.hp, h: __h, rx, alive: T.alive, cx: JSON.stringify(G.save.data.codex).length === __cx };`);
     check(st.burn > 0 && st2.hp < st2.h, 'a status takes on a target (burning, its health going down) ' + JSON.stringify([st, st2.h, st2.hp]));

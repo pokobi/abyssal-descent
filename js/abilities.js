@@ -173,8 +173,7 @@
       P.leap.t += dt;
       if (P.leap.t > 0.25 && P.grounded) {
         const pos = P.pos.clone(); pos.y += 0.3;
-        C.explode(pos, P.leap.r, P.leap.dmg, { src: 'skill', sk: P.leap.sk, elem: P.leap.sk === 'flight' ? undefined : 'shock', color: P.leap.sk === 'flight' ? 0xffd0a0 : 0xbfd8ff, knock: 10 });
-        if (P.leap.sk !== 'flight') for (const e of C.inRadius(pos, P.leap.r)) C.status(e, 'shock', 1);
+        C.explode(pos, P.leap.r, P.leap.dmg, { src: 'skill', sk: P.leap.sk, color: P.leap.sk === 'flight' ? 0xffd0a0 : 0xbfd8ff, knock: 10 });
         G.vfx.nova(P.pos.clone(), P.leap.r * (1 + (P.stats.explosionRadius || 0)), 0.12, { style: P.leap.sk === 'flight' ? 'gold' : 'emp', dome: false }); G.sfx.zap(pos);
         P.leap = null;
       } else if (P.leap.t > (P.leap.maxT || 4)) P.leap = null;
@@ -398,10 +397,10 @@
         if (id === 'dash2' || m.x_hit) G.vfx.area(from.clone().lerp(to, 0.5), 5, 'shock', 0.35);
         for (let i = 0; i < 16; i++) G.fx.norm.spawn(P.pos.x, P.pos.y + 0.8, P.pos.z, -dx * U.rand(2, 6) + U.rand(-1, 1), U.rand(0, 1), -dz * U.rand(2, 6) + U.rand(-1, 1), 0.5, 0.3, 0.9, 0.7, 0.7, 0.72, 0.35, 0, 2);
         if (id === 'dash2' || m.x_hit) {
-          for (const e of G.enemies.inRadius(from.clone().lerp(to, 0.5), 5)) { C.damageEnemy(e, sc(id === 'dash2' ? p.dmg : 60), { src: 'skill', elem: id === 'dash2' ? 'shock' : undefined, knock: m.x_hit ? 10 : 0, dir: V(dx, 0.4, dz) }); if (id === 'dash2') G.fx.lightning(P.chestPos(), e.centerPos()); }
+          for (const e of G.enemies.inRadius(from.clone().lerp(to, 0.5), 5)) { C.damageEnemy(e, sc(id === 'dash2' ? p.dmg : 60), { src: 'skill', knock: m.x_hit ? 10 : 0, dir: V(dx, 0.4, dz) }); if (id === 'dash2') G.fx.lightning(P.chestPos(), e.centerPos()); }
         }
         if (m.x_fire) for (let i = 0; i < 3; i++) { const pt = from.clone().lerp(to, (i + 0.5) / 3); const fl = G.world.floorBelow(pt.x, pt.y + 0.5, pt.z); if (fl > -50) pt.y = fl; C.zone(pt, 2, 3, 'fire', sc(25)); }
-        if (m.x_after) C.explode(from.clone().add(V(0, 1, 0)), 4, sc(80), { src: 'skill', elem: 'shock', color: 0xcfe0ff });
+        if (m.x_after) C.explode(from.clone().add(V(0, 1, 0)), 4, sc(80), { src: 'skill', el: 'volt', color: 0xcfe0ff });
         G.buffs.emit('onDash', {});
         if (G.Classes && G.Classes.onDash) G.Classes.onDash(); // (全力疾走 of the 突撃兵 fills while it lasts)
         break;
@@ -456,8 +455,8 @@
         const a = aim(40 * (1 + m.area), true);
         if (!a.e) { G.ui.toastSmall('⚡ 対象がいない'); ok = false; break; }
         G.fx.lightning((G.CastAnim && G.CastAnim.visFrom && G.CastAnim.visFrom()) || P.handPos(), a.e.centerPos(), 0xe0ecff);   // (drawn from the finger tip that lets it go: castanim.js)
-        C.damageEnemy(a.e, sc(p.dmg), { src: 'skill', elem: 'shock', shieldMul: 2 });
-        C.chain(a.e, p.n - 1 + (m.x_jumps ? 3 : 0), sc(p.dmg) * 0.8, 12 * (1 + m.area), { src: 'skill', elemChance: id === 'chain2' ? 1 : 0.5 });
+        C.damageEnemy(a.e, sc(p.dmg), { src: 'skill', shieldMul: 2 });
+        C.chain(a.e, p.n - 1 + (m.x_jumps ? 3 : 0), sc(p.dmg) * 0.8, 12 * (1 + m.area), { src: 'skill' });
         G.sfx.zap(a.e.pos);
         break;
       }
@@ -470,8 +469,8 @@
       case 'frostnova': {
         const o = P.chestPos(), dur = 0.3, hit = [];
         G.vfx.nova(P.pos.clone(), p.r, dur, { style: 'ice' });
-        A.radial(o, p.r, dur, (e) => { hit.push(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); C.status(e, 'frost', 5); });
-        if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive && e.st && (e.st.frozen > 0 || e.st.frost > 0)) { C.damageEnemy(e, sc(p.dmg), { src: 'skill', elem: 'frost' }); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); G.vfx.spikes([e.pos.clone()], { kind: 'ice', r: 1, h: 1.3, n: 3, dur: 0.45 }); } G.sfx.ice(P.pos); }, 1.2);
+        A.radial(o, p.r, dur, (e) => { hit.push(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); });
+        if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive && e.st && (e.st.frozen > 0 || (G.Elem && G.Elem.laid(e) === 'ice'))) { C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); G.vfx.spikes([e.pos.clone()], { kind: 'ice', r: 1, h: 1.3, n: 3, dur: 0.45 }); } G.sfx.ice(P.pos); }, 1.2);
         if (m.x_armor) tmp('frost_armor', 5, { armor: 0.2 }, '🛡️');
         for (let i = 0; i < 30; i++) { const an = Math.random() * 6.28; G.fx.norm.spawn(P.pos.x, P.pos.y + 0.3, P.pos.z, Math.cos(an) * U.rand(6, 14), U.rand(0, 2), Math.sin(an) * U.rand(6, 14), 0.7, 0.3, 1.0, 0.85, 0.93, 1.0, 0.6, 0, 3); }
         G.sfx.ice(o); C.zone(P.pos.clone(), p.r * (m.x_zone ? 1 : 0.7), m.x_zone ? 8 : 3, 'frost', 0);
@@ -574,9 +573,8 @@
         const kind = id === 'spear' ? 'spear' : id === 'icespear' ? 'icespear' : 'fireball';
         for (const ang of fan(m.x_triple)) {
           const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = 1; // (the side ones as hard as the middle one)
-          const pr = { kind, pos: o.clone(), vel: d.multiplyScalar(id === 'fireball' ? 40 : 65), grav: id === 'spear' ? 3 : 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6 } };
-          if (id === 'icespear') pr.onHitEnemy = (e) => C.status(e, 'frost', m.x_deep ? 10 : 5);
-          if (id === 'fireball') { pr.explode = p.r; pr.info = { src: 'skill', elem: 'fire', color: 0xff8030 }; if (m.x_napalm) pr.onDetonate = (q) => { C.explode(q.pos, q.explode, q.dmg, Object.assign({ src: 'explosion' }, q.info)); /* (an onDetonate takes the place of the blast: the fireball's own blast first, then the fire left behind) */ const g = q.pos.clone(); const fl = G.world.floorBelow(g.x, g.y + 0.5, g.z); if (fl > -50) g.y = fl; C.zone(g, p.r * 0.7, 4, 'fire', sc(28)); }; }
+          const pr = { kind, pos: o.clone(), vel: d.multiplyScalar(id === 'fireball' ? 40 : 65), grav: id === 'spear' ? 3 : 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6, iceSlow: id === 'icespear' && m.x_deep ? 0.3 : 0 } }; // (永久凍結: the spear's ice slows harder)
+          if (id === 'fireball') { pr.explode = p.r; pr.info = { src: 'skill', burn: true, color: 0xff8030 }; if (m.x_napalm) pr.onDetonate = (q) => { C.explode(q.pos, q.explode, q.dmg, Object.assign({ src: 'explosion' }, q.info)); /* (an onDetonate takes the place of the blast: the fireball's own blast first, then the fire left behind) */ const g = q.pos.clone(); const fl = G.world.floorBelow(g.x, g.y + 0.5, g.z); if (fl > -50) g.y = fl; C.zone(g, p.r * 0.7, 4, 'fire', sc(28)); }; }
           C.spawnProjectile(pr);
         }
         G.sfx.whoosh(0.3, 0.8); if (id === 'fireball') G.sfx.fire(o); if (id === 'icespear') G.sfx.ice(o);
@@ -932,7 +930,7 @@
     A.task(() => {
       if (!e.alive) return;
       const h0 = e.hp, at = e.centerPos();
-      C.damageEnemy(e, R.raw * k, { src: 'melee', sk: R.id, pos: at, dir: d.clone(), knock: 3 * k, elem: s.elem, elemChance: s.elemChance, el: R.el, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal });
+      C.damageEnemy(e, R.raw * k, { src: 'melee', sk: R.id, pos: at, dir: d.clone(), knock: 3 * k, elem: s.elem, elemChance: s.elemChance, el: R.el, burn: !!s.burn, iceSlow: s.iceSlow || 0, critSlash: s.critSlash || 0, shieldMul: s.shieldMul, critBonus: s.critChance, lifesteal: s.lifesteal });
       if (!R.landed) { R.landed = true; if (G.Classes) G.Classes.onMeleeHit(); G.buffs.emit('onMeleeHit', { heavy: false }); if (P.addShake) P.addShake(0.1); } // 連斬 +1 (剣士), once a cast; the blows landing behind you felt as they fall
       G.fx.blood(at, d, e.bloodColor || 0x6a0a0a, Math.round(12 * k));
       G.fx.sparks(at, d, Math.round(5 * k), 0xffe2b0, 5);
@@ -1264,7 +1262,7 @@
     const d = G.ITEM_BY_ID[id].data, R = x.r || d.r || 4, ch = !!x.child, cm = ch ? 0.35 : 1;
     const fl = G.world.floorBelow(pos.x, pos.y + 0.3, pos.z);
     const ground = V(pos.x, fl > -50 ? fl : pos.y, pos.z);
-    const info = Object.assign({ src: 'explosion', grenade: true, shieldMul: d.shieldMul || 1, emp: !!d.emp, elem: d.elem, stacks: d.stacks, el: G.Elem.GREN[id] || null, gid: id }, x.info || {});
+    const info = Object.assign({ src: 'explosion', grenade: true, shieldMul: d.shieldMul || 1, emp: !!d.emp, el: G.Elem.GREN[id] || null, gid: id }, x.info || {});
     if (ch) { info.isCluster = true; info.small = true; }
     const rb = d.bane ? R : R * (1 + (P.stats.explosionRadius || 0));   // (the phial of ill is no blast: its reach is its own)
     if (G.GrenFX) G.GrenFX.boom(id, pos, ground, Object.assign({}, d, { r: R, rb })); // what this one looks and sounds like on top of the shared blast below (rb: the blast's real radius)
@@ -1273,7 +1271,7 @@
     if (d.bane) { for (const e of G.enemies.inRadius(pos, R)) C.bane(e, d.bane); return; }
     // クラスター弾 (擲弾兵): three little ones of the same kind (35% of the damage, 55% of the radius), not from a little one
     if (!ch && G.Classes && G.Classes.clusterAll()) A.grenScatter(id, pos, dmg, R, x);
-    if (x.elem2) for (const e of G.enemies.inRadius(pos, rb + 0.6)) if (Math.random() < (x.elemChance2 ?? 1)) C.status(e, x.elem2, 1);
+    if (x.el2) for (const e of G.enemies.inRadius(pos, rb + 0.6)) G.Elem.give(e, x.el2, { iceSlow: x.iceSlow }); // (霜嵐's ice, before the blast: weapons.js W.glLoad)
     // 発煙弾: no blast - the can lies where it came to rest and pours out a cloud of its own size (not a launcher's blast or the blast
     // boons: a little one's 55%) that spreads in a second and lasts d.dur s (a little one's 60%): combat.js updateZones, vfx.js VX.smokeCloud
     if (d.zone === 'smoke') { C.zone(ground, d.r * (ch ? 0.55 : 1), d.dur * (ch ? 0.6 : 1), 'smoke', 0, { can: 1 }); return; }
@@ -1289,9 +1287,9 @@
       const dp = P.pos.distanceTo(pos); if (!ch && dp < 12 && G.world.los(G.camera.position, pos)) G.ui.whiteFlash(1 - dp / 12);
       return;
     }
-    C.explode(pos, R, dmg, Object.assign({}, info, { color: d.elem === 'frost' ? 0xbfe8ff : d.emp ? 0xa8d0ff : d.elem === 'shock' ? 0xe0e8ff : undefined }));
+    C.explode(pos, R, dmg, Object.assign({}, info, { color: id === 'g_cryo' ? 0xbfe8ff : d.emp ? 0xa8d0ff : id === 'g_shock' ? 0xe0e8ff : undefined }));
     if (d.zone) { const v = d.zone === 'fire' ? 26 : 16; C.zone(ground, R, d.dur * (ch ? 0.6 : 1), d.zone, (x.k ? v * x.k : C.scale(v)) * cm, { el: G.Elem.GREN[id] || undefined }); }
-    if (d.elem === 'shock') for (const e of G.enemies.inRadius(pos, R)) C.chain(e, 2, dmg * 0.3, 8, { src: 'explosion' });
+    if (id === 'g_shock') for (const e of G.enemies.inRadius(pos, R)) C.chain(e, 2, dmg * 0.3, 8, { src: 'explosion' });
     if (d.emp) { G.fx.ring(ground, R, 0xa8d0ff, 0.5); G.sfx.zap(pos); for (const b of G.bosses.all()) if (b.emp) b.emp(pos, R); }
   };
   // ---- クラスター弾 (擲弾兵, classes.js CL.clusterAll): a throwable of yours going off scatters 3 little ones of its own kind, each going off as

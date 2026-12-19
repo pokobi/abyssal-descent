@@ -81,7 +81,7 @@ const openAt = async (ch, url) => { if (!PIN) return ch.page(url); const pg = aw
     // the guest: 防御無視 50%, poison boons +50%; the host: none. The foe: 防御ダウン 30% (put on by the host)
     await g.eval('(() => { const S = G.player.stats; S.defIgnore = 0.5; S.poisonDmg = 0.5; S.dotDmg = 0; return 1; })()');
     await g.until(`G.combat.defDownOf(${rep}) > 0.29`, 5000).catch(() => {});
-    await g.eval(`G.combat.status(${rep}, 'burn', 1); 1`);
+    await g.eval(`G.combat.ignite(${rep}, 1); 1`);
     await h.until(`window.__F.st.burn > 0 && window.__F._dotBy === ${GID}`, 5000).catch(() => {});
     let r = await ticks('fire', GID, 2);
     const want1 = 2 / (2 - 0.3 - 0.5);

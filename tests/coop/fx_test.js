@@ -69,7 +69,7 @@ const PORT = +process.env.COOP_PORT || 9011;
     await h.eval('G.game.dev = { god: true, speed: 1 }; 1');
     // ---- a status the guest puts on a foe ticks on the host; one the host puts on shows on the guest
     await g.until(`${foes}.length >= 1`, 20000);
-    await g.eval(`(() => { const e = ${foes}[0]; window.__b = e._nid; G.combat.status(e, 'burn', 2); })(); 1`);
+    await g.eval(`(() => { const e = ${foes}[0]; window.__b = e._nid; G.combat.ignite(e, 2); })(); 1`);
     await sleep(900);
     const b = +(await g.eval('window.__b'));
     check(await h.eval(`(() => { const e = G.enemies.list.find((x) => x._nid === ${b}); return !e || !e.alive || e.st.burn > 0; })()`), 'a burn put on by the guest burns on the host');

@@ -810,7 +810,8 @@
   // a body that was already lying there when the game was saved (rebuilt dead, as it lay)
   IV.restoreCorpse = function (s) {
     const def = G.ENEMY_BY_ID[s.id]; if (!def) return;
-    const e = G.enemies.spawn(def, s.lv, V(...s.pos), { scale: s.sc || 1, noSplit: true, noLoot: true });
+    // (packChild: a body brings no living one with it - fieldfoes.js E.spawn, a kind that comes in packs)
+    const e = G.enemies.spawn(def, s.lv, V(...s.pos), { scale: s.sc || 1, noSplit: true, noLoot: true, packChild: true });
     e.noReward = true; e.alive = false; e.dying = true; e.deathT = 2; e.state = 'dead'; e.yaw = s.yaw || 0;
     e.hp = 0;
     const m = e.model; m.inner.rotation.z = 1.45 * (e.yaw > 0 ? 1 : -1); m.inner.position.y = -e.radius * 0.4; m.group.scale.setScalar(1); m.group.position.copy(e.pos);

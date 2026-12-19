@@ -10,7 +10,7 @@
   // ---------------- area type catalogue ----------------
   AR.TYPES = {
     combat: { name: '戦闘', icon: '⚔️', hint: '敵の群れ・報酬は加護', color: '#d0703a', w: 5, min: 1 },
-    elite: { name: '精鋭狩り', icon: '👑', hint: '守護者が襲ってくる・報酬は上位の加護', color: '#e0b040', w: 2.2, min: 2 },
+    elite: { name: '精鋭狩り', icon: '👑', hint: '強敵が襲ってくる・報酬は上位の加護', color: '#e0b040', w: 2.2, min: 2 },
     trial: { name: '射的の試練', icon: '🎯', hint: '制限時間内に的を撃つ・スコアで報酬', color: '#5ab0e0', w: 1.4, min: 2, off: true },
     event: { name: '遭遇', icon: '❓', hint: '誰かが待つ・危険もある', color: '#a880e0', w: 1.6, min: 2 },
     shop: { name: 'ショップ', icon: '🛒', hint: '武器・スキル・アイテムを購入', color: '#7acb6a', w: 0.9, min: 2 },

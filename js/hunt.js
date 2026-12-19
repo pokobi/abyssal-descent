@@ -1,5 +1,6 @@
 'use strict';
-// The elite hunt (精鋭狩り, areas.js AR.TYPES elite): no waves and no lesser foes. Guardians of the halls (two; three from area 15 on),
+// The elite hunt (精鋭狩り, areas.js AR.TYPES elite): no waves and no lesser foes. Those that were once the guardians of the halls, called
+// 強敵 in every text now (the word 守護者 is kept for a field's own guardian; the codex lists them apart, codex.js) - one, two or three by the run's segment (H.count),
 // each waiting on the most open flat ground of the field, as far from the others and from where you come in as the field allows.
 // The compass shows each by a crown (ui.js); its bar stands over it, framed in gold (css .ebar.hunt).
 //  - Which: drawn (seeded by the area) from the guardians of the segment's tier that fight on open ground (H.OK), never one met in an
@@ -18,7 +19,8 @@
   const H = (G.Hunt = {});
   const U = G.U, V = U.V, BS = G.bosses;
   H.SHARE = 2.0;
-  H.count = (n) => (n >= 15 ? 3 : 2);
+  // (how many: one in a run's first segment, two in its second, three in its third - pokobi, 2026-12-19. Together they still carry H.SHARE)
+  H.count = (n) => Math.min(3, G.Run.seg(n) + 1);
   // the guardians that fight here: those that need no hall of their own. Left out: the colossus (its cores make it unhurt until they
   // break), the serpent (it lives under the hall's floor), the brood mother (her nest on the hall's wall and her egg sacs), the
   // executioner (his charges are made to break on the hall's pillars)
@@ -174,7 +176,7 @@
     // (the frenzy of a fight that drags on counts from the foes there are, game.js updateEnrage: these few stand for a whole fight's)
     { const B = GM.foeBudget(n); O.foes = Math.max(plan.list.length, Math.min(GM.FOE_MAX, Math.round(B.budget / B.avgW))); }
     const live = () => plan.list.filter((e) => !e.down);
-    O.text = () => `守護者を倒せ <b>${O.down}/${O.targets}</b>`;
+    O.text = () => `強敵を倒せ <b>${O.down}/${O.targets}</b>`;
     O.sub = () => '';
     O.segs = () => plan.list.map((e) => (e.down ? { w: 1, k: 1 } : { w: 1, k: e.b ? U.clamp(1 - e.b.hp / Math.max(1, e.b.maxHp), 0, 0.99) : 1 - e.frac, cur: !!(e.b && e.b.hu && e.b.hu.awake) }));
     O.progress = () => O.down / Math.max(1, O.targets);
@@ -505,7 +507,7 @@
     const UI = G.ui, bn = UI.el && UI.el.banner;
     if (bn && bn.classList.contains('show') && performance.now() < (UI.bannerUntil || 0)) return;
     cueP = null;
-    UI.feed('👑 精鋭狩り', 'big'); UI.banner('精鋭狩り', '— 守護者が来る —'); G.sfx.bell();
+    UI.feed('👑 精鋭狩り', 'big'); UI.banner('精鋭狩り', '— 強敵が来る —'); G.sfx.bell();
   }
 
   // ---------------- the bars: over each, none across the top ----------------

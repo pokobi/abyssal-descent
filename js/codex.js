@@ -16,7 +16,8 @@
     ['skill', '🔮 スキル', () => G.SKILLS],
     ['ult', '🌟 アルティメット', () => G.ULTS],
     ['enemy', '👹 敵', () => G.ENEMIES.filter((e) => !extraHidden('enemy', e))],
-    ['boss', '👑 ボス', () => G.BOSSES.filter((b) => !(G.RETIRED_BOSSES || []).includes(b.id) && !b.codexHide && !extraHidden('boss', b)).concat(G.BossAbyss ? G.BossAbyss.entries().filter((b) => !extraHidden('boss', b)) : [])], // (codexHide: kept in the game, left out of the codex - its record kept; the deep guardians: entries of their own, bossabyss.js)
+    ['hunt', '⚔️ 強敵', () => G.BOSSES.filter((b) => huntFoe(b) && !(G.RETIRED_BOSSES || []).includes(b.id) && !b.codexHide)], // (those of the elite hunt, js/hunt.js: no guardians now, a tab of their own; their record is the guardians' - codex.bosses)
+    ['boss', '👑 ボス', () => G.BOSSES.filter((b) => ownGuardian(b) && !(G.RETIRED_BOSSES || []).includes(b.id) && !b.codexHide && !extraHidden('boss', b)).concat(G.BossAbyss ? G.BossAbyss.entries().filter((b) => !extraHidden('boss', b)) : [])], // (codexHide: kept in the game, left out of the codex - its record kept; the deep guardians: entries of their own, bossabyss.js)
     ['stage', '🗺️ フィールド', () => stages()],
     ['depth', '🌀 深淵', () => G.Depth.CODEX],
     ['rx', '🌈 属性反応', () => G.Elem.CODEX],
@@ -54,6 +55,11 @@
     const rows = ks.map((k) => { const b = RC.best(k, cls || null), d = (D[k] || /^extra\d+$/.test(k)) && R.look(k.startsWith('extra') ? { id: 'extra', lv: +k.slice(5) } : { id: k }); return b && d ? `<div class="si-stat"><span>${d.icon} ${d.label}</span><b>⏱ ${U.time(b.t)}</b></div>` : ''; }).join('');
     return rows ? `<h3 style="margin:12px 0 4px">最速クリア</h3>${rows}` : '';
   }
+  // a guardian is a field's own (runplan.js R.FIELD_BOSS); the older ones are met in the elite hunt alone (hunt.js H.OK) and are listed
+  // as 強敵; one that is neither is met nowhere and is left out (its record kept)
+  const ownGuardian = (b) => Object.values((G.Run && G.Run.FIELD_BOSS) || {}).includes(b.id);
+  const huntFoe = (b) => !ownGuardian(b) && !!(G.Hunt && G.Hunt.OK.includes(b.id));
+  const bossy = (t) => t === 'boss' || t === 'hunt';
   let tab = 'buff', sel = null, query = '', backFn = null;
   // The hidden top difficulty (エクストラ) does not exist for a player who has not cleared Hard: what only belongs to it (the abyssal variants of the
   // monsters, the last guardian and its avatar) is left out of the lists altogether, and no text names the mode. A foe that was met anyway stays listed.
@@ -74,7 +80,7 @@
     disc: ['未発見を先に', '未発見のものを上に集める'],
     def: ['標準の並び', ''],
   };
-  const TAB_SORTS = { enemy: ['kind', 'area', 'name', 'disc', 'def'], boss: ['def', 'name', 'disc'], stage: [], depth: [], rx: [], rec: [] };
+  const TAB_SORTS = { enemy: ['kind', 'area', 'name', 'disc', 'def'], boss: ['def', 'name', 'disc'], hunt: ['def', 'name', 'disc'], stage: [], depth: [], rx: [], rec: [] };
   const sortsOf = (t) => TAB_SORTS[t] || ['rarity', 'rarityHi', 'cat', 'name', 'disc', 'def'];
   const sortMode = () => { const m = G.save.data.settings.cxSort, ok = sortsOf(tab); return ok.includes(m) ? m : ok[0]; };
   const tierOf = (o) => (G.RARITY[o.rarity] ? G.RARITY[o.rarity].tier : -1);
@@ -112,7 +118,7 @@
   const disc = (kind, o) => {
     const c = G.save.data.codex;
     if (kind === 'enemy') return !!c.enemies[o.id];
-    if (kind === 'boss') return !!c.bosses[o.id];
+    if (bossy(kind)) return !!c.bosses[o.id];
     if (kind === 'stage') return !!G.save.data.codex.items['stage_' + o.key];
     if (kind === 'buff') return !!c.buffs[o.id];
     if (kind === 'rec') return true;
@@ -121,11 +127,11 @@
   };
   CX.disc = disc; // (met or not, as the codex says it: also what the hall's rack offers, js/armory.js)
   // not yet met: monsters and guardians are hidden completely (name, icon, model, text); everything else is shown as it is
-  const SECRET = new Set(['enemy', 'boss']);
+  const SECRET = new Set(['enemy', 'boss', 'hunt']);
   const secret = (kind, o) => SECRET.has(kind) && !disc(kind, o);
   // the tabs in groups: the group's row above, its own tabs below (each group opens on the tab last open in it)
   const GROUPS = [['power', '加護・技', ['buff', 'skill', 'ult']], ['gear', '装備', ['weapon', 'melee', 'attachment', 'armor']], ['goods', '道具', ['item', 'valuable']],
-    ['foes', '敵', ['enemy', 'boss']], ['world', '環境', ['stage', 'depth', 'rx']], ['rec', '記録', ['rec']]];
+    ['foes', '敵', ['enemy', 'hunt', 'boss']], ['world', '環境', ['stage', 'depth', 'rx']], ['rec', '記録', ['rec']]];
   const groupOf = (t) => GROUPS.find((g) => g[2].includes(t)) || GROUPS[0];
   const lastIn = {};
   const plainName = (s) => String(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
@@ -234,13 +240,13 @@
     const rc = G.ui.R(o.rarity || 'epic');
     const rar = G.RARITY[o.rarity];
     let html = `<div${o.mythic ? ' class="cd-myth"' : ''} style="--rc:${rc}">`;
-    const want3d = tab === 'weapon' || tab === 'enemy' || tab === 'melee' || tab === 'boss';
+    const want3d = tab === 'weapon' || tab === 'enemy' || tab === 'melee' || bossy(tab);
     if (want3d) html += `<div id="cx-3d"></div>`; else html += `<div class="cd-icon">${o.mat ? G.armorIcon(o) : o.icon}</div>`;
     html += `<div class="cd-name">${U.esc(o.name)}</div><div class="cd-cat">${rar ? rar.name + ' · ' : ''}${catText(o)}${disc(tab, o) ? ' · ✅ 発見済み' : ' · ❔ 未発見'}</div>${G.Elem.tagOf(o) ? `<div style="text-align:center;margin-top:4px">${G.Elem.chip(o)}</div>` : ''}`;
     // (a skill / an ultimate: the status screen's own card of it at level 0 - the real numbers, statusui.js SU.skillParts)
     let sp = null;
     if ((tab === 'skill' || tab === 'ult') && G.StatusUI && G.StatusUI.skillParts && G.player) { try { sp = G.StatusUI.skillParts(o.id); } catch (e) { console.warn('codex skill', o.id, e); } }
-    html += `<div class="cd-desc">${sp ? sp.desc.replace(/([+＋\-−])<b class="sv([^"]*)">/g, '<b class="sv$2">$1').replace(/。(?=.)/g, '。<br>') : U.descHTML(o.desc, { foe: tab === 'boss' || tab === 'enemy' })}</div>`;
+    html += `<div class="cd-desc">${sp ? sp.desc.replace(/([+＋\-−])<b class="sv([^"]*)">/g, '<b class="sv$2">$1').replace(/。(?=.)/g, '。<br>') : U.descHTML(o.desc, { foe: bossy(tab) || tab === 'enemy' })}</div>`;
     // the word explained where it is used (a boon, skill, part, weapon or mutation that strips or keeps the enemy's defence: combat.js C.defK)
     { const tr = o.kind === 'weapon' ? G.traitInfo(o) : null, txt = (o.desc || '') + (o.traitDesc || '') + (tr && tab === 'weapon' ? tr.desc : '');
       if (/防御ダウン|防御無視/.test(txt)) html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">🛡 ${CX.DEF_NOTE}</div>`; }
@@ -273,18 +279,19 @@
       html += bar('👟', '移動速度', o.speed, 12, o.speed.toFixed(1));
       html += bar('📐', 'サイズ', o.size, 1.6, '×' + o.size.toFixed(2));
       html += `<div style="margin-top:8px"><span class="tag">⚔️ 攻撃: ${ATK[o.attack] || '-'}</span><span class="tag">🧠 ${AI[o.ai] || o.ai}</span>${(() => { const E = G.Elem, el = o.auFix || o.el; if (!el || !E.BY[el]) return ''; const L = E.BY[el]; return o.auFix ? `<span class="tag" style="color:${L.col}">${L.icon} 常に${L.name}属性（${L.name}に70%耐性）</span>` : `<span class="tag" style="color:${L.col}">${L.icon} ${L.name}属性の攻撃（${L.name}に25%耐性）</span>`; })()}${o.shield ? `<span class="tag">💠 シールド ${Math.round(o.shield * 100)}%</span>` : ''}${o.flyer ? '<span class="tag">🦇 飛行</span>' : ''}${o.elem ? `<span class="tag">${{ fire: '🔥', frost: '❄️', poison: '☠️', shock: '⚡' }[o.elem]} 属性攻撃</span>` : ''}${o.revive ? '<span class="tag">☠ 復活</span>' : ''}${o.dodge ? '<span class="tag">🌫️ 回避</span>' : ''}${o.frontArmor ? '<span class="tag">🛡 前面装甲</span>' : ''}${o.undead ? '<span class="tag">💀 不死</span>' : ''}<span class="tag">🗺️ 出現 ${firstSeen(o)}</span><span class="tag">☠ 撃破 ${G.save.data.codex.kills[o.id] || 0}</span></div>`;
-    } else if (tab === 'boss') {
+    } else if (bossy(tab)) {
       // stats from a real instance at its first appearance (same numbers the fight uses)
-      const st = bossStats(o);
+      // (one of the hunt: as it is there - its size and its blows by hunt.js; its health is a share of the area's foes, so no bar)
+      const st = bossStats(o), hk = tab === 'hunt' ? G.Hunt : null, dm = st ? st.dmg * (hk ? hk.dmgK(BOSS_REF) : 1) : 0, sz = st ? st.size * (hk ? hk.kOf(o.id) : 1) : 0;
       if (st) {
-        html += bar('❤️', 'HP', st.hp, bossHpMax(), U.fmt(st.hp));
-        html += bar('⚔️', '攻撃倍率', st.dmg, 3, Math.round(st.dmg * 100) + '%');
-        html += bar('📐', 'サイズ', st.size, 14, st.size.toFixed(1) + 'm');
-        html += '<div style="margin-top:4px;font-size:12px;color:var(--dim)">基準：ノーマル・エリア7</div>';
+        if (!hk) html += bar('❤️', 'HP', st.hp, bossHpMax(), U.fmt(st.hp));
+        html += bar('⚔️', '攻撃倍率', dm, 3, Math.round(dm * 100) + '%');
+        html += bar('📐', 'サイズ', sz, 14, sz.toFixed(1) + 'm');
+        html += `<div style="margin-top:4px;font-size:12px;color:var(--dim)">${hk ? 'HPはエリアの敵の総量で決まる' : '基準：ノーマル・エリア7'}</div>`;
         if (st.weak.length) html += `<div style="margin-top:6px"><span class="tag">🎯 部位: ${st.weak.map(U.esc).join(' / ')}</span></div>`;
       }
       { const E = G.Elem, b = E.BOSS[o.abyss || o.id], k = o.id === 'abyssking' ? E.KING : o.id === 'twins' ? [['fire', 'ice'], ['ice', 'fire']] : b ? [b] : null; if (k) html += `<div style="margin-top:6px">${k.map(([u, w]) => `${u ? `<span class="tag" style="color:${E.BY[u].col}">${E.BY[u].icon} ${E.BY[u].name}属性の攻撃（${E.BY[u].name}に25%耐性）</span>` : ''}${w ? `<span class="tag" style="color:${E.BY[w].col}">${E.BY[w].icon} ${E.BY[w].name}が弱点（+25%）</span>` : ''}`).join('')}${o.id === 'abyssking' ? '<span class="tag">段階ごとに炎→氷→雷</span>' : o.id === 'twins' ? '<span class="tag">片方が炎・片方が氷</span>' : ''}</div>`; }
-      html += `<div style="margin-top:6px">${o.mech.map((m) => `<div style="padding:4px 0">◆ ${m}</div>`).join('')}</div><div style="margin-top:8px"><span class="tag">⚔ 出現: ${o.id === 'sovereign' || o.abyss ? 'エクストラの最終エリア' : o.id === 'sovereign2' ? '真紅の王冠が砕けた後' : bossWhere(o.id)}</span></div>`;
+      html += `<div style="margin-top:6px">${(tab === 'hunt' ? o.mech.filter((m) => !HUNT_NO.test(m)) : o.mech).map((m) => `<div style="padding:4px 0">◆ ${m}</div>`).join('')}</div><div style="margin-top:8px"><span class="tag">⚔ 出現: ${tab === 'hunt' ? '精鋭狩り' : o.id === 'sovereign' || o.abyss ? 'エクストラの最終エリア' : o.id === 'sovereign2' ? '真紅の王冠が砕けた後' : bossWhere(o.id)}</span></div>`;
     } else if (tab === 'stage') {
       html += stageDetail(o);
     } else if (tab === 'attachment') {
@@ -335,6 +342,7 @@
     if (tab === 'ult') return 'アルティメット';
     if (tab === 'enemy') return '敵' + (o.vicon ? ' ' + o.vicon : '');
     if (tab === 'boss') return 'ボス';
+    if (tab === 'hunt') return '強敵';
     if (tab === 'armor') return '防具（' + G.ARMOR_SLOT_BY_ID[o.slot].name + '・' + G.ARMOR_MAT_BY_ID[o.mat].name + '）';
     if (tab === 'valuable') return '金品';
     if (tab === 'depth' || tab === 'rx') return o.cat;
@@ -381,6 +389,8 @@
     });
     return STAGES;
   }
+  // (in the hunt none has a ward to break first, hunt.js: the lines of a guardian's that tell of one are left out there)
+  const HUNT_NO = /壊すまで無敵|結晶を壊せ/;
   // where a guardian is met (the one place that says it): its field's own, or the fields of the pools that hold it
   function bossWhere(id) {
     const R = G.Run, fx = Object.keys(R.FIELD_BOSS || {}).filter((f) => R.FIELD_BOSS[f] === id);
@@ -419,7 +429,7 @@
   }
   function bossHpMax() {
     let mx = 1;
-    for (const b of G.BOSSES) if (!(G.RETIRED_BOSSES || []).includes(b.id)) { const st = bossStats(b); if (st) mx = Math.max(mx, st.hp); }
+    for (const b of G.BOSSES) if (ownGuardian(b) && !(G.RETIRED_BOSSES || []).includes(b.id)) { const st = bossStats(b); if (st) mx = Math.max(mx, st.hp); }
     return mx * 1.1;
   }
   // The model is drawn by the game's own renderer into a target of its own and put on a 2D canvas (statusui.js SU.view: no WebGL
@@ -441,7 +451,7 @@
     host.appendChild(canvas);
     if (model) scene.remove(model);
     animState = null;
-    if (tab === 'boss') {
+    if (bossy(tab)) {
       const m = G.bosses.buildModelOnly(o.abyss || o.id, BOSS_REF);
       if (!m) { host.innerHTML = `<div class="cd-icon">${o.icon}</div>`; return; }
       if (o.abyss) G.BossAbyss.dress(m, o.abyss); // (as it is met: its size, its sunk body, its light)

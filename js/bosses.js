@@ -1044,10 +1044,13 @@
     G.player.addShake(dt * 1.2);
   };
   BS.fieldFallEnd = function (at) { G.fx.explosion(at.clone().add(V(0, 2, 0)), 8, 0xffb060); G.sfx.explosion(at, 2.5); G.sfx.bell(); };
+  // (a field's own guardian: runplan.js R.FIELD_BOSS. Not def.field, which the older ones that fight on open ground carry too - they have
+  // the blasts of their own fall, and would get these on top)
+  BS.ownHall = (b) => !!(b && b.def && G.Run && Object.values(G.Run.FIELD_BOSS || {}).includes(b.def.id));
   BS.update = function (dt) {
     const b = BS.active; if (!b) return;
     if (b.dead) {
-      const fb = !!(b.def && b.def.field && b.pos), at = fb ? b.pos.clone() : null;
+      const fb = !!(b.pos && BS.ownHall(b)), at = fb ? b.pos.clone() : null;
       if (fb) BS.fieldFall(b, dt);
       if (b.update(dt) === true && fb && !b.ownBlast) BS.fieldFallEnd(at);
       return;

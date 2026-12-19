@@ -289,10 +289,11 @@
     ['t_auto', 'trigger', 'フルオート化キット', '🔁', 'rare', 450, { 'auto+': 1, rpm: 1.1 }, null, 'セミオート武器をフルオート化。', SEMI],
     ['t_bolt', 'trigger', 'ラピッドボルト', '🔩', 'rare', 380, { rpm: 1.3 }, null, '連射速度+30%。連射の遅い武器専用。', (w) => w.rpm < 160],
     ['t_crit', 'trigger', '殺し屋の引き金', '💢', 'epic', 500, { critChance: 0.1 }, null, '会心率+10%。', GUNLIKE],
-    ['t_charge', 'trigger', 'チャージコイル', '🔋', 'rare', 360, { charge: 0.6 }, null, 'チャージ時間-40%。', (w) => !!w.charge],
-    ['t_spin', 'trigger', 'プレスピンモーター', '🌀', 'rare', 360, { spinup: 0.4 }, null, '回転開始時間-60%。', (w) => !!w.spinup],
-    ['g_fuel', 'mag', '大型燃料タンク', '🛢️', 'uncommon', 280, { mag: 1.6 }, 'tank', '燃料容量+60%。', (w) => !!w.flame],
-    ['m_nozzle', 'muzzle', '拡散ノズル', '🌬️', 'uncommon', 260, { range: 1.35, dmg: 1.1 }, 'nozzle', '火炎射程+35%・ダメージ+10%。', (w) => !!w.flame],
+    // (these four, and b_blast further down, fit a handful of guns only - two each, the launcher's barrel seven: rare finds that change the gun, pokobi 2026-12-19)
+    ['t_charge', 'trigger', 'チャージコイル', '🔋', 'legendary', 650, { charge: 0.3 }, null, 'チャージ時間-70%。', (w) => !!w.charge],
+    ['t_spin', 'trigger', 'プレスピンモーター', '🌀', 'legendary', 650, { spinup: 0.1, rpm: 1.1 }, null, '回転開始時間-90%・連射速度+10%。', (w) => !!w.spinup],
+    ['g_fuel', 'mag', '大型燃料タンク', '🛢️', 'legendary', 650, { mag: 2.5 }, 'tank', '燃料容量+150%。', (w) => !!w.flame],
+    ['m_nozzle', 'muzzle', '拡散ノズル', '🌬️', 'legendary', 650, { range: 1.6, dmg: 1.25 }, 'nozzle', '火炎射程+60%・ダメージ+25%。', (w) => !!w.flame],
     // 属性コア (element.js): the gun's hits carry the element, and its own attacks take elDmg+ more 属性ダメ (combat.js info.elBonus). Not on a gun born with one
     ['c_fire', 'core', '炎の属性コア', '🔥', 'epic', 520, { el: 'fire', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が炎属性になる。炎属性ダメ+15%。', NOEL],
     ['c_water', 'core', '水の属性コア', '💧', 'epic', 520, { el: 'water', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が水属性になる。水属性ダメ+15%。', NOEL],
@@ -300,7 +301,7 @@
     ['c_volt', 'core', '雷の属性コア', '⚡', 'epic', 520, { el: 'volt', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が雷属性になる。雷属性ダメ+15%。', NOEL],
     ['c_wind', 'core', '風の属性コア', '🌪️', 'epic', 520, { el: 'wind', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が風属性になる。風属性ダメ+15%。風は敵に付いた属性を周囲へ広げる。', NOEL],
     ['c_earth', 'core', '地の属性コア', '🪨', 'epic', 520, { el: 'earth', 'elDmg+': 0.15 }, null, '銃・近接武器の攻撃が地属性になる。地属性ダメ+15%。地は敵に付いた属性で結晶を作る。', NOEL],
-    ['b_blast', 'barrel', '高圧発射筒', '🎇', 'rare', 380, { 'explodeR+': 1.2, dmg: 1.1 }, null, '爆発半径+1.2m・ダメージ+10%。', (w) => !!(w.proj && w.proj.explode)],
+    ['b_blast', 'barrel', '高圧発射筒', '🎇', 'legendary', 650, { 'explodeR+': 2, dmg: 1.25 }, null, '爆発半径+2m・ダメージ+25%。', (w) => !!(w.proj && w.proj.explode)],
     // レジェンダリー: each slot gets one (2026-11)
     ['o_seer', 'optic', '千里眼', '👁️', 'legendary', 680, { critChance: 0.08, 'xray+': 1 }, 'seer', 'ADS中、壁越しに敵の姿が光って見える。会心率+8%。', GUNLIKE],
     ['m_hush', 'muzzle', '暗殺者の消音器', '🤐', 'legendary', 650, { recV: 0.85, recH: 0.85, bloomRec: 0.85, 'hush+': 0.4 }, 'supp2', '発砲の音と光が消えて敵に気づかれにくい。自分に気づいていない敵への与ダメ+40%。縦の反動と横の振れ-15%。', NOT_PROJ],

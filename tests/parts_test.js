@@ -125,7 +125,7 @@ const PORT = +process.env.COOP_PORT || 9991;
     await click('[data-k="g1"]'); await sleep(100);
     check(await p.eval("document.getElementById('pb-raise').disabled && /レアの部品があと2個いる/.test(document.querySelector('.pb-why').textContent) && document.querySelector('.pb-side') === window.__S"), 'parts of another rarity do not count (uncommon -> rare takes rare parts)');
     // the top: a legendary cannot go up
-    const bk = await p.eval("[...document.querySelectorAll('.pb-w')].find((b) => /双子/.test(b.textContent)).dataset.k");
+    const bk = await p.eval("(() => { const nm = G.WEAPONS.find((w) => w.id === 'p_twin').name; return [...document.querySelectorAll('.pb-w')].find((b) => b.textContent.includes(nm)).dataset.k; })()");
     await click(`[data-k="${bk}"]`); await sleep(100);
     check(await p.eval("document.getElementById('pb-raise').disabled && /もう一番上/.test(document.querySelector('.pb-why').textContent)"), 'a legendary: not pressable, もう一番上の格');
     // a gun in the bag goes up where it lies (common -> uncommon)

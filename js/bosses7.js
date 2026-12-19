@@ -173,8 +173,12 @@
       }
       if (this.deathT > 1.6 && !this.burst) {
         this.burst = true; const c = this.pos.clone().setY(this.root.position.y + this.J.height * 0.5);
+        // (one of the elite hunt, bosses.js quietDeath: it goes out in sparks alone)
+        if (this.hu) G.fx.sparks(c, null, 16, S.ghost || 0xffffff, 6);
+        else {
         G.fx.explosion(c, 3, S.ghost || 0xffb060, { decal: false }); G.fx.ring(this.pos.clone().setY(0.2), 6, S.ghost || 0xffc080, 0.6); G.fx.flash(c, S.ghost || 0xffffff, 60, 0.4, 16);
         G.sfx.explosion(c, 1.4); G.sfx.bell(); Pl().addShake(0.5);
+        }
         this.root.visible = false;
       }
       if (this.deathT > 2.4) {

@@ -124,7 +124,17 @@
       G.sfx.monster(this.pos, 'roar', 0.5, 1.2);
       G.ui.bossBar(null);
     }
+    // one of the elite hunt (hunt.js, this.hu) is no guardian: it falls without the blasts, the shaking and the bell (pokobi, 2026-12-19) -
+    // it leans over, sinks into the ground and is gone
+    quietDeath(dt) {
+      this.deathT += dt;
+      this.root.position.y -= dt * (this.deathT > 1 ? 2 : 0.3);
+      this.root.rotation.z += dt * 0.25;
+      if (this.deathT > 2.4) { this.dispose(); BS.active = null; BS.defeated(this); return true; }
+      return false;
+    }
     updateDeath(dt) {
+      if (this.hu) return this.quietDeath(dt);
       this.deathT += dt;
       if (Math.random() < dt * 8 && this.deathT < 2.5) {
         const p = this.pos.clone().add(V(U.rand(-3, 3), U.rand(1, 6), U.rand(-3, 3)));

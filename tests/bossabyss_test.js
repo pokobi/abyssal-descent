@@ -6,7 +6,7 @@
 //  3. the floor falls away by itself as it fights and comes back; the tiles it stands on stay; it never stands over the dark nor sinks;
 //  4. it can be killed: the floor all comes back and the rift of the last guardian opens;
 //  5. no shader is made in the fight;
-//  6. a run of extra: its last area draws from its field's pool (no sovereign, none met earlier in the run), 1 / 2 / 3 of them by its
+//  6. a run of extra: its last area draws from the fields' own guardians, any of them evenly (no sovereign; one met earlier too), 1 / 2 / 3 of them by its
 //     level (1-5 / 6-10 / 11: the extra, the nightmare, the abyss); the group all deep, each its share of the health x the deep share, standing apart on whole tiles, one
 //     falling floor for all of them, all of them killed -> the rift;
 //  7. the other difficulties are as they were: their last area is an ordinary hall; a guardian met in an ordinary area is its own size,
@@ -212,12 +212,12 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
         A.pick = null;
         try {
           for (const lv of [1, 5, 6, 10, 11]) {
-            R.set('extra', lv); const n = R.areas(), pool = R.bossPool(R.segBase(n));
+            R.set('extra', lv); const n = R.areas(), pool = Object.values(R.FIELD_BOSS || {}); // (any field's own guardian, evenly, one met earlier too: pokobi 2026-12-18)
             for (let s = 0; s < 30; s++) {
               G.game.seed = 5000 + s * 17;
               const ids = R.bossSetFor(n), early = new Set(); for (let m = R.CYCLE; m < n; m += R.CYCLE) for (const id of R.bossSetFor(m)) early.add(id);
               (out.lv[lv] = out.lv[lv] || new Set()).add(ids.length);
-              for (const id of ids) { if (id === 'sovereign' || !pool.includes(id)) out.bad.push(lv + ':' + id); if (early.has(id) && ids.length === 1) out.met.push(lv + ':' + id); }
+              for (const id of ids) { if (id === 'sovereign' || !pool.includes(id)) out.bad.push(lv + ':' + id); if (!out.met.includes(id)) out.met.push(id); }
               if (!A.on(n, ids)) out.bad.push(lv + ': not deep ' + ids);
             }
             out.lv[lv] = [...out.lv[lv]];
@@ -230,8 +230,8 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
       })()`));
       console.log('    ', JSON.stringify(D));
       check(String(D.lv[1]) === '1' && String(D.lv[5]) === '1' && String(D.lv[6]) === '2' && String(D.lv[10]) === '2' && String(D.lv[11]) === '3', `draw: 1 / 2 / 3 guardians by the extra / nightmare / abyss (${JSON.stringify(D.lv)})`);
-      check(!D.bad.length, `draw: from the field's pool, never the sovereign, always deep (${D.bad.slice(0, 4)})`);
-      check(!D.met.length, `draw: none met earlier in the run (${D.met.slice(0, 4)})`);
+      check(!D.bad.length, `draw: from the fields' own guardians, never the sovereign, always deep (${D.bad.slice(0, 4)})`);
+      check(D.met.length >= 10, `draw: any of them, whatever the run's fields (${D.met.length} different in 150 draws)`);
       check(Object.values(D.other).length && Object.values(D.other).every((o) => !o.on), `other difficulties: their last area as it was (${JSON.stringify(D.other)})`);
       // ---- a run of extra, its own draw: one, two, three ----
       const drawn = new Set();
@@ -265,7 +265,7 @@ window.addEventListener('error', (e) => T._errs.push(String(e.message).slice(0, 
       const C = JSON.parse(await p.eval(`(async () => {
         const A = G.BossAbyss, CX = G.codex, S = G.save.data, cb = S.codex.bosses, GM = G.game;
         const drawn = ${JSON.stringify([...drawn])}, ents = A.entries();
-        const plain = G.BOSSES.filter((b) => !(G.RETIRED_BOSSES || []).includes(b.id) && !b.codexHide);
+        const own = Object.values(G.Run.FIELD_BOSS || {}), plain = G.BOSSES.filter((b) => own.includes(b.id) && !(G.RETIRED_BOSSES || []).includes(b.id) && !b.codexHide); // (the guardians' tab: the fields' own; the hunt's have a tab of theirs, codex.js)
         const r = { n: ents.length, ids: ents.map((e) => e.abyss), drawn, plainN: plain.length, plainUnmet: plain.filter((b) => !cb[b.id]).length,
           noDeepMark: drawn.filter((id) => !cb[A.CODEX_ID(id)]), plainMarked: drawn.filter((id) => cb[id]), pickMarked: ['minotaur', 'cerberus', 'lich'].filter((id) => !drawn.includes(id) && (cb[A.CODEX_ID(id)] || cb[id])),
           notEntry: drawn.filter((id) => !ents.some((e) => e.abyss === id)),

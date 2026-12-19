@@ -53,7 +53,7 @@ const PORT = +process.env.COOP_PORT || 9561;
     check(dr.det, 'the same run draws the same group (and its first is the old single draw)');
     check(dr.rep === 0, 'a guardian met earlier in the run is not met again');
     check(dr.sizes[2] === 800 && dr.sizes[3] === 800, 'groups of two at extra 5, of three at extra 10');
-    check(dr.same > 1600 * 0.05 && dr.same < 1600 * 0.16, `about one group in ten is one guardian repeated (${dr.same} of 1600)`);
+    check(dr.same === 1600, `every group is one guardian, the field's own, repeated in its other colours (${dr.same} of 1600)`);
     check(dr.onlyOk, 'only guardians that can share a hall are drawn into a group');
     check(dr.lastOne, 'the last area draws its group (never the sovereign)');
 

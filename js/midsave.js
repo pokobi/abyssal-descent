@@ -245,7 +245,8 @@
   }
   function restoreEnemy(s) {
     const def = G.ENEMY_BY_ID[s.id]; if (!def) return;
-    const e = G.enemies.spawn(def, s.lv, V(...s.pos), { elite: s.elite, scale: s.sc || 1, noSplit: !s.split });
+    // (packChild: one read back brings no other with it - fieldfoes.js E.spawn; those it came with are in the save themselves)
+    const e = G.enemies.spawn(def, s.lv, V(...s.pos), { elite: s.elite, scale: s.sc || 1, noSplit: !s.split, packChild: true });
     Object.assign(e, { hp: s.hp, maxHp: s.maxHp, shield: s.shield, maxShield: s.maxShield, dmg: s.dmg, speed: s.speed, yaw: s.yaw, marked: s.marked, noReward: s.noReward, revived: s.revived, mutRevived: s.mutRev, waveFoe: s.wf, waveNo: s.wn });
     if (s.em) e.eliteMod = (G.enemies.ELITE_MODS || []).find((m) => m.id === s.em) || e.eliteMod;
     if (s.em2) e.eliteMod2 = { id: s.em2, icon: { regen: '💚', rage: '😡', fast: '💨' }[s.em2] || '' };

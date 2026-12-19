@@ -91,14 +91,14 @@ window.T = {
           T.clean(); T.gl('q_thumper', { [it.id]: 1 }, it.id); const o = T.fire(); if (!o) { out[it.id] = 'no shot'; continue; }
           const e = T.mk(6), at = e.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), z0 = G.combat.zones.length;
           T.boom(o, at); T.step(0.3);
-          const zs = G.combat.zones.slice(z0).map((z) => z.kind), st = Object.keys(e.st).filter((k) => e.st[k] > 0);
+          const zs = G.combat.zones.slice(z0).map((z) => z.kind), st = Object.keys(e.st).filter((k) => e.st[k] > 0).concat(G.Elem.auraOf(e) ? ['au_' + G.Elem.auraOf(e)] : []);
           out[it.id] = [Math.round(1e6 - e.hp), zs.join('+'), st.join('+')].join('/');
         }
         T.clean(); return out;`);
       console.log('      ' + JSON.stringify(r));
       const ids = Object.keys(r);
       check(ids.length >= 12 && ids.every((k) => r[k] !== 'no shot' && r[k] !== '0//'), `every throwable (${ids.length}) fired from the launcher does something where it goes off`);
-      check(/fire/.test(r.g_fire || '') && /gravity/.test(r.g_hole || '') && /(frost|frozen)/.test(r.g_cryo || ''), 'incendiary leaves fire, a black hole pulls, cryo chills: the kind\'s own effect');
+      check(/fire/.test(r.g_fire || '') && /gravity/.test(r.g_hole || '') && /(au_ice|frozen)/.test(r.g_cryo || ''), 'incendiary leaves fire, a black hole pulls, cryo chills: the kind\'s own effect');
     }
     // ---- the 投擲 boon counts once
     {

@@ -172,12 +172,13 @@ window.G = window.G || {};
   // rarity weight scaled by progress & luck
   G.rarityWeight = (r, area, luck) => G.rarityWeightD(r, G.Run && G.game && G.game.run ? G.Run.depthArea(area || 1) : (area || 1), luck);
   // the same, for an explicit depth (drops use their own "loot depth", see runplan.js)
-  G.rarityWeightD = (r, d, luck) => {
+  // (myth: [from, full] - the depths mythic opens between, for a kind of thing that keeps its own: the valuables, inventory.js IV.VAL_MYTH)
+  G.rarityWeightD = (r, d, luck, myth) => {
     const t = G.RARITY[r].tier;
     const prog = Math.min(1, d / 30);
     // epic and legendary only show up deep down: epic from about depth 7 (fully open at 22), legendary from 15 (fully open at 34), mythic from 30 (fully open at 50)
     const ramp = (a, b) => Math.max(0, Math.min(1, (d - a) / (b - a)));
-    const gate = t === 3 ? ramp(7, 22) : t === 4 ? ramp(15, 34) : t >= 5 ? ramp(30, 50) : 1;
+    const gate = t === 3 ? ramp(7, 22) : t === 4 ? ramp(15, 34) : t >= 5 ? (myth ? ramp(myth[0], myth[1]) : ramp(30, 50)) : 1;
     return G.RARITY[r].w * Math.pow(1 + prog * 1.6 + (luck || 0) * 0.5, t) * gate;
   };
   G.ELEM = {

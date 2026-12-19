@@ -694,9 +694,9 @@
 
   // ---------------- loot tables ----------------
   const pickR = (W) => { let t = 0; for (const k in W) t += W[k]; if (t <= 0) { const ks = Object.keys(W); return ks[ks.length - 1]; } let x = Math.random() * t; for (const k in W) { x -= W[k]; if (x <= 0) return k; } return Object.keys(W)[0]; };
-  const rarityW = (luck, floor, depthBonus) => {
+  const rarityW = (luck, floor, depthBonus, myth) => {
     const d = Math.max((G.Run ? G.Run.lootDepth(G.game.area) : G.game.area) + (depthBonus || 0), (floor || 0) >= 4 ? 18 : (floor || 0) >= 3 ? 10 : 1);
-    return Object.fromEntries(G.RARITY_ORDER.map((r) => [r, G.RARITY[r].tier < (floor || 0) ? 0 : G.rarityWeightD(r, d, luck)]));
+    return Object.fromEntries(G.RARITY_ORDER.map((r) => [r, G.RARITY[r].tier < (floor || 0) ? 0 : G.rarityWeightD(r, d, luck, myth)]));
   };
   // (a class's favourites turn up x1.3 here too: armour for the heavy, element cores for the mage)
   const pickOf = (arr, r) => { let c = arr.filter((o) => o.rarity === r); if (!c.length) c = arr; return G.thinFairy(() => (G.Classes && G.player ? G.Classes.pick({ pick: (l) => l[Math.floor(Math.random() * l.length)], weighted: (l, f) => U.weighted(l, f) }, c) : c[Math.floor(Math.random() * c.length)])); };
@@ -715,7 +715,7 @@
   };
   // one random thing of a kind
   IV.rollThing = function (kind, luck, floor) {
-    const r = pickR(rarityW(luck, floor));
+    const r = pickR(rarityW(luck, floor, 0, kind === 'valuable' ? IV.VAL_MYTH : null));
     if (kind === 'valuable') { const odd = Math.random() < IV.ODD_SHARE, L = G.VALUABLES.filter((v) => !!v.shape === odd && v.rarity === r); return IV.make('valuable', pickOf(L.length ? L : G.VALUABLES.filter((v) => !v.shape), r).id, 1); }
     if (kind === 'armor') return IV.makeArmor(pickOf(G.ARMOR, r).id, null, true); // loot is secondhand
     if (kind === 'att') return IV.make('att', pickOf(G.ATTACHMENTS, r).id, 1);
@@ -728,6 +728,9 @@
   };
   // the odd-shaped relics (data_armor.js): this share of the valuables rolled, of a rarity that has them. They are worth about 1.4 times
   // what a plain one is on the whole, so valuables come this much less often (IV.VAL_W): what a run brings in stays as it was (+-2 %)
+  // (IV.VAL_MYTH: a mythic valuable opens between these loot depths - the others' 30 to 50 is past what any run reaches, the last area of
+  // extra standing at 30 exactly, and not one was ever found; about 1 % of the valuables at normal's end, 5 % at hard's, 8 % at extra's - pokobi, 2026-12-19)
+  IV.VAL_MYTH = [18, 30];
   IV.ODD_SHARE = 0.15;
   IV.VAL_W = 0.72;
   // (item: x0.4 of what it was - 30 / 32 / 40 - when the healing consumables went: the few left would otherwise come about 2.5 times as

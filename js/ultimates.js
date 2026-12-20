@@ -15,7 +15,7 @@
     ['ult_armory', '全弾発射', '♾️', 'epic', 7600, 110, '12秒間、弾薬無限・連射速度+50%。', { dur: 12 }],
     ['ult_legion', '亡者の軍勢', '🦴', 'epic', 8400, 140, '6体のスケルトンを25秒間召喚して共に戦わせる。', { n: 6, dur: 25, dmg: 55 }],
     ['ult_tsunami', '大津波', '🌊', 'epic', 8000, 120, '前方30mを大波で押し流す。ダメージと大きなノックバック。', { len: 30, w: 14, dmg: 450 }],
-    ['ult_cryo', '絶対零度', '🥶', 'epic', 8000, 120, '周囲25mの敵に氷を付けてダメージを与える。', { r: 25, dmg: 300 }],
+    ['ult_cryo', '絶対零度', '🥶', 'epic', 8000, 120, '周囲25mの敵を凍結させてダメージを与える。', { r: 25, dmg: 300 }],
     ['ult_inferno', '煉獄', '🏮', 'epic', 7800, 120, '8秒間、自分の周囲12mを業火で包んで敵を炎上させる。', { r: 12, dur: 8, dps: 110 }],
     ['ult_shadow', '闇討ち', '🥷', 'epic', 8200, 125, '10秒間透明になり、会心率+60%・会心ダメージ+50%。', { dur: 10 }],
     ['ult_orbital', '衛星砲', '🛰️', 'legendary', 9400, 130, '6秒間、照準地点を追う天からの光線が地上を焼き払う。', { dur: 6, dps: 360, r: 3.2 }],
@@ -207,7 +207,7 @@
         // a dome of frost swells out to r, freezing each foe as it reaches him; spikes of ice burst up along its edge
         const c = P.pos.clone(), dur = 0.6, hit = [];
         VX.nova(c, p.r, dur, { style: 'ice' }); VX.area(c, p.r, 'frost', dur + 1.6, { grow: dur });
-        A.radial(c, p.r, dur, (e) => { hit.push(e); C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice' }, info)); });
+        A.radial(c, p.r, dur, (e) => { hit.push(e); G.Elem.wet(e); C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice' }, info)); });
         if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive) { C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice' }, info)); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); VX.spikes([e.pos.clone()], { kind: 'ice', r: 1.2, h: 1.6, n: 4, dur: 0.5 }); } G.sfx.ice(P.pos); }, 1.5);
         if (m.x_armor) tmp('ult_cryo_armor', 8, { armor: 0.24 }, '🛡️');
         G.fx.flash(P.chestPos(), 0xd8f0ff, 70, 0.4, 30); G.sfx.magic(P.pos, 'ice'); break;

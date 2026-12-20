@@ -469,7 +469,7 @@
       case 'frostnova': {
         const o = P.chestPos(), dur = 0.3, hit = [];
         G.vfx.nova(P.pos.clone(), p.r, dur, { style: 'ice' });
-        A.radial(o, p.r, dur, (e) => { hit.push(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); });
+        A.radial(o, p.r, dur, (e) => { hit.push(e); G.Elem.wet(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); });
         if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive && e.st && (e.st.frozen > 0 || (G.Elem && G.Elem.laid(e) === 'ice'))) { C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); G.vfx.spikes([e.pos.clone()], { kind: 'ice', r: 1, h: 1.3, n: 3, dur: 0.45 }); } G.sfx.ice(P.pos); }, 1.2);
         if (m.x_armor) tmp('frost_armor', 5, { armor: 0.2 }, '🛡️');
         for (let i = 0; i < 30; i++) { const an = Math.random() * 6.28; G.fx.norm.spawn(P.pos.x, P.pos.y + 0.3, P.pos.z, Math.cos(an) * U.rand(6, 14), U.rand(0, 2), Math.sin(an) * U.rand(6, 14), 0.7, 0.3, 1.0, 0.85, 0.93, 1.0, 0.6, 0, 3); }
@@ -573,7 +573,9 @@
         const kind = id === 'spear' ? 'spear' : id === 'icespear' ? 'icespear' : 'fireball';
         for (const ang of fan(m.x_triple)) {
           const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = 1; // (the side ones as hard as the middle one)
-          const pr = { kind, pos: o.clone(), vel: d.multiplyScalar(id === 'fireball' ? 40 : 65), grav: id === 'spear' ? 3 : 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6, iceSlow: id === 'icespear' && m.x_deep ? 0.3 : 0 } }; // (永久凍結: the spear's ice slows harder)
+          const pr = { kind, pos: o.clone(), vel: d.multiplyScalar(id === 'fireball' ? 40 : 65), grav: id === 'spear' ? 3 : 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6 } };
+          // (氷槍 throws water with its ice: the foe freezes - element.js EL.wet; 永久凍結: a second longer)
+          if (id === 'icespear') pr.onHitEnemy = (e) => { G.Elem.wet(e); if (m.x_deep && e.alive && e._elFrozen && e.st.frozen > 0) e.st.frozen += 1; };
           if (id === 'fireball') { pr.explode = p.r; pr.info = { src: 'skill', burn: true, color: 0xff8030 }; if (m.x_napalm) pr.onDetonate = (q) => { C.explode(q.pos, q.explode, q.dmg, Object.assign({ src: 'explosion' }, q.info)); /* (an onDetonate takes the place of the blast: the fireball's own blast first, then the fire left behind) */ const g = q.pos.clone(); const fl = G.world.floorBelow(g.x, g.y + 0.5, g.z); if (fl > -50) g.y = fl; C.zone(g, p.r * 0.7, 4, 'fire', sc(28)); }; }
           C.spawnProjectile(pr);
         }
@@ -1287,6 +1289,7 @@
       const dp = P.pos.distanceTo(pos); if (!ch && dp < 12 && G.world.los(G.camera.position, pos)) G.ui.whiteFlash(1 - dp / 12);
       return;
     }
+    if (id === 'g_cryo') for (const e of G.enemies.inRadius(pos, R)) G.Elem.wet(e); // (water with its ice: the foes freeze - element.js EL.wet)
     C.explode(pos, R, dmg, Object.assign({}, info, { color: id === 'g_cryo' ? 0xbfe8ff : d.emp ? 0xa8d0ff : id === 'g_shock' ? 0xe0e8ff : undefined }));
     if (d.zone) { const v = d.zone === 'fire' ? 26 : 16; C.zone(ground, R, d.dur * (ch ? 0.6 : 1), d.zone, (x.k ? v * x.k : C.scale(v)) * cm, { el: G.Elem.GREN[id] || undefined }); }
     if (id === 'g_shock') for (const e of G.enemies.inRadius(pos, R)) C.chain(e, 2, dmg * 0.3, 8, { src: 'explosion' });

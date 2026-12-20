@@ -194,14 +194,17 @@
     if (EL.laid(e) !== 'ice') return 0;
     return e.boss ? EL.ICE_SLOW_BOSS : Math.max(EL.ICE_SLOW, e.au.slow || 0);
   };
-  // an element newly laid on a bare foe by you: 過電流 carries volt on to the nearest other foe within 8 m (as a boon's own laying: once in
+  // an element newly laid on a bare foe by you: 過電流 sends a small bolt of volt on to the nearest other foe within 8 m (as a boon's own blow: once in
   // 2.5 s on each foe, never carried on again from there)
   EL.onLaid = function (e, el) {
     if (el !== 'volt' || EL._oc || !P || !P.has || !P.has('h_overcurrent')) return;
     const t = C.nearest(e.pos, 8, e); if (!t) return;
     if (G.fx.lightning) G.fx.lightning(e.centerPos(), t.centerPos());
-    EL._oc = true; try { EL.give(t, 'volt', { key: 'h_overcurrent' }); } finally { EL._oc = false; }
+    EL._oc = true; try { C.damageEnemy(t, C.scale(15), { src: 'buff', proc: true, el: 'volt', icdKey: 'h_overcurrent', noMarker: true }); } finally { EL._oc = false; }
   };
+  // the ice skills that freeze by themselves (寒波, 氷槍, 絶対零度, 冷凍弾) throw water with their ice: water goes on with the blow, and the
+  // two react (freezing is water and ice, never ice alone). Before the blow or after it: the pair is the same
+  EL.wet = function (e) { if (e && e.alive && !e.ally) EL.give(e, 'water'); };
   EL.netAura = function (e) { if (EL.onNetAura) EL.onNetAura(e); }; // (co-op hooks in from js/coop)
 
   // the reaction an element b sets off on an element a already there (null = none)

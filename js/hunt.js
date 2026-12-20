@@ -1,7 +1,7 @@
 'use strict';
 // The elite hunt (精鋭狩り, areas.js AR.TYPES elite): no waves and no lesser foes. Those that were once the guardians of the halls, called
 // 強敵 in every text now (the word 守護者 is kept for a field's own guardian; the codex lists them apart, codex.js) - one, two or three by the run's segment (H.count),
-// each waiting on the most open flat ground of the field, as far from the others and from where you come in as the field allows.
+// each on open flat ground anywhere on the field (drawn by the area: H.spots), apart from the others and not where you come in.
 // The compass shows each by a crown (ui.js); its bar stands over it, framed in gold (css .ebar.hunt).
 //  - Which: drawn (seeded by the area) from the guardians of the segment's tier that fight on open ground (H.OK), never one met in an
 //    earlier hunt of the run nor one drawn for a hall of the run, while there are others.
@@ -78,7 +78,10 @@
   // over them; how far each is from the nearest that is not (in cells of a metre); then k middles, each with as much of that floor round
   // it as can be, away from the others and from where you come in. m: its ground (1) and a few metres round it (2), by cell.
   const cellOf = (w, x, z) => { const a = Math.floor(x) + (w.xo || 0), c = Math.floor(z) + (w.zo || 0); return a < 0 || c < 0 || a >= w.Wn || c >= w.Dn ? -1 : c * w.Wn + a; };
-  H.spots = function (w, k, start) {
+  // rng (the area's own draw): each middle is drawn from every ground about as wide as the widest there is (H.A_ANY of it), wherever
+  // on the field it lies - not the widest and furthest alone, which was the same far end of a field every time. Without rng: the widest
+  H.A_ANY = 0.5;
+  H.spots = function (w, k, start, rng) {
     const out = [];
     if (!w || !w.nf) return out;
     const Wn = w.Wn, Dn = w.Dn, N = w.N, L = w.L || 1, M = Wn * Dn;
@@ -130,13 +133,19 @@
     const mids = [[start.x, start.z]];
     for (let s = 0; s < k; s++) {
       let best = null, bs = -1, bc = null;
+      const any = [], anyA = [];
       for (const c of cand) {
         if (taken[c]) continue;
         let sep = Infinity; for (const p of mids) sep = Math.min(sep, Math.hypot(X(c) - p[0], Z(c) - p[1]));
         const cells = grow(c), A = cells.length;
         if (A < H.A_MIN) continue;
+        if (rng) { any.push(c); anyA.push(Math.min(A, H.A_WANT)); continue; }
         const sc = Math.min(A, H.A_WANT) + Math.min(d[c], 8) * 12 + Math.min(sep, 80) * 0.6;
         if (sc > bs) { bs = sc; best = c; bc = cells; }
+      }
+      if (rng && any.length) {
+        const top = anyA.reduce((a, b) => Math.max(a, b), 0), from = any.filter((c, i) => anyA[i] >= top * H.A_ANY);
+        best = from[Math.floor(rng.next() * from.length)]; bc = grow(best);
       }
       if (best === null) break;
       // its ground (1) and a few metres round it (2); what is near it is no other's ground
@@ -168,7 +177,7 @@
     const O = GM.objective = { kind: 'elite', title: '精鋭狩り', icon: '👑', waves: [], wave: 1, total: k, spawned: 0, killed: 0, targets: k, placed: 0, down: 0, missed: 0 };
     const ids = H.pick(n, k);
     const start = w.spawn ? { x: w.spawn.x, z: w.spawn.z } : { x: G.player.pos.x, z: G.player.pos.z };
-    const spots = H.spots(w, ids.length, start);
+    const spots = H.spots(w, ids.length, start, new G.RNG(((GM.seed || 1) ^ U.hashStr('huntspot' + n)) >>> 0));
     O.missed = ids.length - spots.length;
     const share = H.SHARE / Math.max(1, spots.length);
     const plan = (H.plan = { w, n, done: false, list: spots.map((s, i) => ({ id: ids[i], s, i, hpK: share, frac: 1, down: false, awake: false, b: null })) });

@@ -32,7 +32,10 @@
   // comes, TELL s of the glow before it, HITS the beacon's strength in the depth's skeleton slashes, MEND of it a second, SIZE how large it stands, REACH m to mend
   // from, LOW its share where it flickers and warns, SHOT s a foe shot goes for you, SWING m close enough for its one blow at you
   // (MEND 2026-12-18: half of what it was - a beacon from nothing to whole in 25 s)
-  const DEF = A2.DEF = { T: 150, KILL: 2, KILL_ELITE: 6, GAP0: 4, GAP1: 1.5, LATE: 30, CAP: 14, FAR_B: 15, FAR_P: 10, TELL: 1.5, N: 3, FROM_START: 8, HITS: 40, MEND: 0.04, REACH: 3.4, SIZE: 1.8, LOW: 0.3, SHOT: 4, SWING: 3, SWING_T: 1.6, SWING_CD: 6 };
+  const DEF = A2.DEF = { T: 150, KILL: 2, KILL_ELITE: 6, GAP0: 4, GAP1: 1.5, LATE: 30, CAP: 14, FAR_B: 15, FAR_P: 10, TELL: 1.5, N: 3, FROM_START: 8, HITS: 40, MEND: 0.04, REACH: 3.4, SIZE: 1.8, LOW: 0.3, SHOT: 4, SWING: 3, SWING_T: 1.6, SWING_CD: 6, CO: 1.3, CO_MEND: 0.75 };
+  // With more players (2026-12-20, harder): the kills of the whole team take off the clock what one player's would (a kill's share is cut by
+  // foeMul, so the fight lasts as long as alone), the foes come DEF.CO times as fast and as many again on top of foeMul, and a mend goes at DEF.CO_MEND
+  const coDef = () => A2.foeMul() > 1 || A2.follow();
   // feast: T the clock at the start, KILL / KILL_ELITE put back on it, MAX its top, GAP s between foes, CAP at once, R0..R1 m round a
   // player where they come, GOAL x the ordinary fight's foes, GOAL2 x the goal for a second boon, EXPECT x the goal as the kills counted on
   const FEAST = A2.FEAST = { T: 20, KILL: 2.5, KILL_ELITE: 6, MAX: 30, GAP: 1.2, CAP: 12, R0: 15, R1: 30, TELL: 1.0, GOAL: 2.5, GOAL2: 1.6, EXPECT: 1.3 };
@@ -67,7 +70,8 @@
   const eliteP = (n) => Math.min(0.24, Math.max(0, n - 2) * 0.016);
   // the kills a defense brings when every foe is down some seconds after it came (ttk): the clock as it runs, the foes as they come
   A2.expectDefense = function (n, ttk, mul) {
-    const pe = eliteP(n), cut = DEF.KILL * (1 - pe) + DEF.KILL_ELITE * pe, dt = 0.1;
+    const m0 = mul || 1, pe = eliteP(n), cut = (DEF.KILL * (1 - pe) + DEF.KILL_ELITE * pe) / m0, dt = 0.1;
+    mul = m0 * (m0 > 1 ? DEF.CO : 1);
     let left = DEF.T, acc = 0, kills = 0, t = 0; const due = [];
     while (left > 0 && t < 600) {
       acc += dt * (mul || 1) / gapAt(left);
@@ -381,7 +385,7 @@
   const hostile = () => { let h = 0; for (const e of G.enemies.list) if (e.alive && !e.boss && !e.ignoreCount && !e.custom && !e.ally && e.def.id !== 'mimic_gold') h++; return h; };
   // the foes coming in: one of the depth's every gap (by its toughness), each shown by the glow first
   function feed(dt) {
-    const F = st.kind === 'feast', mul = A2.foeMul(), cap = Math.round((F ? FEAST.CAP : DEF.CAP) * mul);
+    const F = st.kind === 'feast', mul = A2.foeMul() * (!F && A2.foeMul() > 1 ? DEF.CO : 1), cap = Math.round((F ? FEAST.CAP : DEF.CAP) * mul);
     const gap = (F ? FEAST.GAP : gapAt(st.O.left)) / mul;
     if (!st.next) st.next = U.weighted(st.pool, (p) => p[1])[0];
     const need = GM.foeWeight(st.next) / st.avgW;
@@ -428,7 +432,7 @@
     if (O.wait > 0) return;
     O.kills++;
     if (st.kind === 'feast') O.left = Math.min(FEAST.MAX, O.left + (e.elite ? FEAST.KILL_ELITE : FEAST.KILL));
-    else O.left = Math.max(0, O.left - (e.elite ? DEF.KILL_ELITE : DEF.KILL));
+    else O.left = Math.max(0, O.left - (e.elite ? DEF.KILL_ELITE : DEF.KILL) / Math.max(1, A2.foeMul()));
   }
 
   // ---------------- mending ----------------
@@ -448,7 +452,7 @@
     const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - (st.mendT || now)) / 1000));
     if (!st.mend || st.mend.b !== b) { st.mend = { b, pryT: 0 }; if (G.sfx.mech) G.sfx.mech('grab'); }
     st.mendT = now;
-    const add = b.max * DEF.MEND * dt;
+    const add = b.max * DEF.MEND * (coDef() ? DEF.CO_MEND : 1) * dt;
     b.hp = Math.min(b.max, b.hp + add);
     if (A2.follow() && A2.say) { st.sayS += dt; if (now - st.saidT > 200) { A2.say({ i: b.i, s: r2(st.sayS), a: GM.area }); st.saidT = now; st.sayS = 0; } }
     const M = st.mend; M.pryT -= dt;
@@ -460,7 +464,7 @@
     if (!st || st.kind !== 'defense' || st.O.done || area !== GM.area) return;
     const b = st.beacons[i]; if (!b || !b.alive || !from) return;
     if (Math.hypot(from.x - b.x, from.z - b.z) > DEF.REACH + 1.5) return;
-    b.hp = Math.min(b.max, b.hp + b.max * DEF.MEND * U.clamp(+s || 0, 0, 0.5));
+    b.hp = Math.min(b.max, b.hp + b.max * DEF.MEND * (coDef() ? DEF.CO_MEND : 1) * U.clamp(+s || 0, 0, 0.5));
   };
   // the hands busy with it: no shot (weapons.js), a held stop of a moment after letting go
   A2.mending = () => !!(st && st.mend && performance.now() - st.mendT < 150);

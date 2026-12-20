@@ -28,6 +28,12 @@
   // the size of each here, over its size in a hall (its height there, measured 2026-12-18: every big one is 5 m and over and is halved;
   // the small ones, 2.4 m and under, keep theirs)
   H.SIZE = { houndlord: 0.5, boneking: 0.5, warlock: 0.5, cerberus: 0.5, madman: 0.5, ossuary: 0.5, hollowknight: 0.5, lich: 0.5, behemoth: 0.5, weaver: 0.5, warden: 0.5, arbiter: 0.5, minotaur: 0.5, cinderpriest: 0.5, ashdrake: 0.5 };
+  // how far a halved one reaches, over its reach in a hall: its body is halved, its blows less so (H.ATK), and it walks at the root of
+  // that - at half reach a step back was out of nearly all it had (pokobi, 2026-12-21). What is measured on its own body keeps the body's
+  H.ATK = 0.7;
+  H.aOf = (id) => { const k = H.kOf(id); return k === 1 ? 1 : Math.max(k, H.ATK); };
+  // the room over its floor it needs (m): a halved body's and a small one's own height, not a hall's
+  H.ROOF = 4;
   H.kOf = (id) => (G.BOSS_BY_ID[id] && G.BOSS_BY_ID[id].small ? 1 : H.SIZE[id] || 1);
   // their blows here, by the segment's tier (the guardian's own blow x this). Measured 2026-12-18 (a bot that stands and shoots, areas
   // 3/8/13/18, normal and hard): at x1 the hunt cost 1.2 to 22 times the hurt of an ordinary fight of the area, about 5 in the middle;
@@ -87,7 +93,7 @@
     const Wn = w.Wn, Dn = w.Dn, N = w.N, L = w.L || 1, M = Wn * Dn;
     const ok = (i) => !w.nb[i] && w.nf[i] > -50 && (!w.reachMask || w.reachMask[i]) && !(w.npen && w.npen[i] > 0.4);
     const g = new Uint8Array(M), d = new Float32Array(M);
-    for (let l = 0; l < L; l++) for (let c = 0; c < M; c++) { const i = l * N + c; if (ok(i) && Math.abs(w.nf[i]) < 0.3 && (!w.nc || w.nc[i] - w.nf[i] > 6)) { g[c] = 1; d[c] = 1e9; } }
+    for (let l = 0; l < L; l++) for (let c = 0; c < M; c++) { const i = l * N + c; if (ok(i) && Math.abs(w.nf[i]) < 0.3 && (!w.nc || w.nc[i] - w.nf[i] > H.ROOF)) { g[c] = 1; d[c] = 1e9; } }
     // (the distance to the nearest column that is not: two passes)
     const S2 = Math.SQRT2;
     for (let z = 0; z < Dn; z++) for (let x = 0; x < Wn; x++) {
@@ -261,31 +267,33 @@
   };
   // what it reaches with, as far as its body goes (H.shape): distances in its moves and in itself
   const DIST = ['r', 'range', 'max', 'min', 'off', 'height', 'jump', 'len', 'wid', 'dist', 'y', 'h'];
+  const BODY = ['off', 'height', 'y', 'h'];
   const DEF_LW = { lines: [38, 3], beam: [36, 1.8], shockline: [42, 5] };
-  function shrinkAtk(a, k) {
+  function shrinkAtk(a, kb, k) {
     const o = Object.assign({}, a);
     if (DEF_LW[o.k]) { if (o.len === undefined) o.len = DEF_LW[o.k][0]; if (o.wid === undefined) o.wid = DEF_LW[o.k][1]; }
     if (o.k === 'meteors' && o.range === undefined) o.range = 15;
-    for (const key of DIST) if (typeof o[key] === 'number') o[key] *= k;
+    for (const key of DIST) if (typeof o[key] === 'number') o[key] *= BODY.includes(key) ? kb : k;
     if (o.k === 'charge') { const q = Math.sqrt(k); o.speed = (o.speed || 20) * q; o.dur = (o.dur || 1.1) * q; }
     return o;
   }
   const wards = (ph) => !!ph && typeof ph.fn === 'function' && /raiseTotems/.test(String(ph.fn));
   H.shape = function (b, e) {
-    const id = b.def.id, k = H.kOf(id), GM = G.game;
+    const id = b.def.id, k = H.kOf(id), ka = H.aOf(id), GM = G.game;
     b.hu = { awake: false, c: e ? V(e.s.x, 0, e.s.z) : null, R: e ? e.s.r : 0, m: e ? e.s.m : null, g: e ? e.s.g : null, lx: e ? e.s.x : 0, lz: e ? e.s.z : 0 };
     // no duel (duel.js) and no ward that has to be broken first
     if (b.duelSt) b.duelSt = null;
     b.raiseTotems = function () {};
     if (b.S) {
-      const S = b.S, q = Math.sqrt(k);
-      const S2 = Object.assign({}, S, { attacks: S.attacks.filter((a) => a.k !== 'shield').map((a) => (k === 1 ? a : shrinkAtk(a, k))) });
+      const S = b.S, q = Math.sqrt(ka);
+      const S2 = Object.assign({}, S, { attacks: S.attacks.filter((a) => a.k !== 'shield').map((a) => (k === 1 ? a : shrinkAtk(a, k, ka))) });
       if (S.phases) S2.phases = S.phases.map((ph) => (wards(ph) ? Object.assign({}, ph, { fn: undefined, msg: undefined }) : ph));
       if (S.phaseText) S2.phaseText = (bb) => (bb.totems && bb.totems.length ? '' : S.phaseText(bb));
       if (k !== 1) {
-        for (const key of ['radius', 'range']) if (typeof S[key] === 'number') S2[key] = S[key] * k;
+        if (typeof S.radius === 'number') S2.radius = S.radius * k;
+        if (typeof S.range === 'number') S2.range = S.range * ka;
         if (S.speed) S2.speed = S.speed * q;
-        if (S.stride) S2.stride = S.stride / q;
+        if (S.stride) S2.stride = S.stride * q / k;
       }
       b.S = S2;
     }

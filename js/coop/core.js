@@ -222,6 +222,13 @@
     const P = G.player;
     G.sfx.death();
     G.weapons.hidden(true);
+    // (down in the air: nobody could reach you there - you lie on the floor below, or where you last stood when there is none)
+    try {
+      const fl = G.world.floorBelow(P.pos.x, P.pos.y + 0.5, P.pos.z);
+      if (fl > -50) { if (P.pos.y - fl > 0.3) P.pos.y = fl + 0.05; }
+      else if (P.lastSafe && Number.isFinite(P.lastSafe.x + P.lastSafe.y + P.lastSafe.z)) { P.pos.copy(P.lastSafe); P.pos.y += 0.05; }
+      P.vel.set(0, 0, 0); if (P.grapple) P.grapple.state = 'none';
+    } catch (e) { console.error(e); }
     K.sendSelf();
     K._downAt = performance.now();
     const up = [...K.players.values()].some((p) => p.id !== K.id && !p.dead); // (is anyone left standing to get you up?)

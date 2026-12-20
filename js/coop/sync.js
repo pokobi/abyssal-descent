@@ -717,7 +717,8 @@
     // and the rest of the room could not go on without it)
     const standing = () => [...K.players.values()].filter((p) => !(p.id === K.id ? P.dead : p.dead));
     // the guardian's hall opens the same way: everyone in front of its door first (an unseen wall until then)
-    const hallZ = (w) => (w.ledgeZ ? w.ledgeZ - 1 : w.arenaD - 2);
+    // (the last field's ledge lies behind its sliding door: with a door, all gather before the door - at the ledge nobody could come while it is shut)
+    const hallZ = (w) => (w.ledgeZ && !w.slideDoor ? w.ledgeZ - 1 : w.arenaD - 2);
     const hallDoor = (w) => {
       if (GM.stage !== 'boss' || !w.arenaD || GM.bossEngaged || w._hall || w._hallOpen) return;
       const z = hallZ(w);

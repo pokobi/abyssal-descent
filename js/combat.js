@@ -934,7 +934,8 @@
     const iron = !info.fixed && G.Classes ? G.Classes.ironRed() : 0; // 鉄壁 (重装兵): its own factor, the total still at most 85%
     if (iron > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - iron));
     let dmg = amount * (1 - armor);
-    if (G.weapons.guardAbsorb && !fall) dmg = G.weapons.guardAbsorb(dmg, info); // a melee guard held up towards the hit
+    // (what the guard took counts as damage taken too: the run's figure, and each one's on the team's board)
+    if (G.weapons.guardAbsorb && !fall) { const d0 = dmg; dmg = G.weapons.guardAbsorb(dmg, info); if (d0 > dmg && G.game.run) G.game.run.dmgTaken = (G.game.run.dmgTaken || 0) + (d0 - dmg); }
     if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // 防弾盾 (重装兵): the shield raised with the sights
     if (P.has('d_iron') && !fall) dmg = Math.min(dmg, P.stats.maxHp * 0.25);
     // 生贄: the foes around you take the blow instead (x3: their health runs on a bigger scale)

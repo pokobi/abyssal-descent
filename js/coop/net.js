@@ -104,6 +104,18 @@
     s.onerror = () => { clearTimeout(tm); peerLoad = null; no(new Error('blocked')); };
     document.head.appendChild(s);
   }));
+  // The ways two pages find each other: straight (STUN), and through a relay (TURN) where they cannot - one on IPv4 alone and one whose
+  // IPv4 does not hold, a strict router. The broker's own relays are gone (2026-12-21), so a relay of the game's own is named here
+  // (Metered's free tier; over UDP, TCP and TLS, so a line that lets only the web through still reaches it)
+  const TURN_U = 'ad0a3e8b57a435153929a589', TURN_C = 'YGo+h9lTqIw96YhN';
+  const ICE = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun.relay.metered.ca:80' },
+    { urls: 'turn:standard.relay.metered.ca:80', username: TURN_U, credential: TURN_C },
+    { urls: 'turn:standard.relay.metered.ca:80?transport=tcp', username: TURN_U, credential: TURN_C },
+    { urls: 'turn:standard.relay.metered.ca:443', username: TURN_U, credential: TURN_C },
+    { urls: 'turns:standard.relay.metered.ca:443?transport=tcp', username: TURN_U, credential: TURN_C },
+  ];
   function peerStation() {
     let peer = null, closed = false;
     const pending = new Map();
@@ -112,7 +124,7 @@
       loadPeer().then(() => {
         if (closed) return;
         try { if (peer) peer.destroy(); } catch (e) { /* the old one */ }
-        try { peer = new window.Peer(PREFIX + id, { debug: 0 }); } catch (e) { set('fail', 'err'); return; }
+        try { peer = new window.Peer(PREFIX + id, { debug: 0, config: { iceServers: ICE } }); } catch (e) { set('fail', 'err'); return; }
         const p = peer;
         p.on('open', () => { if (p === peer) set('up'); });
         p.on('connection', (c) => {

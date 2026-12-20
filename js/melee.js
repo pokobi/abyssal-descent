@@ -65,7 +65,8 @@
     // the gauge refills even while the melee weapon is put away (measured by game time since the last tick)
     const el = Math.min(5, Math.max(0, G.game.time - (gd.lastT || G.game.time))); gd.lastT = G.game.time;
     gd.rest += el;
-    if (gd.rest > GUARD_REST && gd.g < 1) gd.g = Math.min(1, gd.g + el * GUARD_REGEN);
+    // (not while the guard is held up: it refills only once it is lowered)
+    if (gd.rest > GUARD_REST && gd.g < 1 && !gd.on) gd.g = Math.min(1, gd.g + el * GUARD_REGEN);
     if (!I.down('reload')) gd.lock = false;
     const held = !!g && I.down('reload') && !blocked && ms.ph === 'idle' && !P.dead;
     if (held && !gd.on && !gd.lock && gd.g < GUARD_MIN) { gd.lock = true; gd.flash = 1; G.sfx.ui('deny'); }

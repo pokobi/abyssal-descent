@@ -967,6 +967,37 @@
       const f0 = GM()[fn];
       GM()[fn] = function () { K._rid = ''; K.saved = {}; return f0.apply(this, arguments); };
     }
+    // A run begun in a room is written to a record of the host's like one begun alone (host.js K.begin), and what the host keeps of its
+    // guests' things (host.js K.saved) is written with it, at every area's entrance (d.team). The host's page loaded again: the run is taken
+    // up from that entrance, alone, and each one who comes back into it gets what was kept for them (host.js K.lateJoin). Plain data only:
+    // what the guests sent, as it came over the line
+    const sr0 = GM().saveRun;
+    GM().saveRun = function () {
+      const r = sr0.apply(this, arguments);
+      try {
+        const g = GM(); if (!g.slot || !K.saved) return r;
+        if (K.stampSaved && K.live && K.role === 'host') K.stampSaved();
+        const rid = K.runId(), team = {}; let n = 0;
+        for (const k of Object.keys(K.saved)) { const s = K.saved[k]; if (s && s.r === rid && s.d) { team[k] = { name: s.name, addr: s.addr || '', fc: s.fc || '', d: s.d }; n++; } }
+        if (!n) return r;
+        const d = g.loadRun(); if (!d) return r;
+        d.team = JSON.parse(JSON.stringify(team));
+        localStorage.setItem(g.runKey(), JSON.stringify(d));
+      } catch (e) { console.error(e); }
+      return r;
+    };
+    const cr0 = GM().continueRun;
+    GM().continueRun = function (s) {
+      // (read first: taking the run up writes its record anew at the area's entrance, and the team's things are put back on it by the next writing)
+      let d = null; try { d = GM().loadRun(s); } catch (e) { d = null; }
+      const r = cr0.apply(this, arguments);
+      try {
+        const g = GM(), rid = K.runId();
+        if (d && d.team && typeof d.team === 'object') for (const k of Object.keys(d.team)) { const t = d.team[k]; if (t && t.d) { if (t.d.at) t.d.at = null; t.d.down = 0; K.saved[k] = { name: t.name, addr: t.addr || '', fc: t.fc || '', d: t.d, r: rid }; } }
+        if (d && d.team && g.slot) { const d2 = g.loadRun(); if (d2 && !d2.team) { d2.team = d.team; localStorage.setItem(g.runKey(), JSON.stringify(d2)); } }
+      } catch (e) { console.error(e); }
+      return r;
+    };
     // to the title from a shared run: out of the room instead - the page comes up again in the hall
     const tt0 = GM().toTitle;
     GM().toTitle = function () { if (K.live) { K.live = false; return K.quit(); } return tt0.apply(this, arguments); };

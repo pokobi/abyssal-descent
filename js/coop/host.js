@@ -392,7 +392,7 @@
     K.begin = function () {
       K.started();
       K.send({ t: 'go' });
-      GM.startRun(K.diff, 0);
+      GM.startRun(K.diff, GM.firstEmptySlot() || 0); // (into a free record of the host's, when there is one: core.js saveRun)
     };
     // ---------------- what the guests did ----------------
     const dm = C.damageEnemy, ke = C.killEnemy;
@@ -633,7 +633,7 @@
     // and each one's things are their own. A page that said no id is kept under its name)
     // (each kept with the run it is of, K.runId: one back in the same run takes it; one coming into a later run - shared or the host's own
     // alone - comes in with a fresh kit, as anyone new to a run does, and it counts as a run begun. A new run lets them all go: core.js)
-    K.saved = {};
+    K.saved = K.saved || {}; // (kept: what a run taken up again brought back from its record - core.js continueRun)
     const saveKey = (rp) => (rp.pid ? 'p:' + rp.pid : 'n:' + rp.name);
     const ofThisRun = (s) => !!s && s.r === K.runId();
     K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp && GM.run && !GM.run.lobby) K.saved[saveKey(rp)] = { name: rp.name, addr: rp.addr || '', fc: rp.fc || '', d: m.d, r: K.runId() }; };

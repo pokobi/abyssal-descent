@@ -27,24 +27,27 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     const KEEP = "G.game.dev = { god: true, speed: 1 }; G.Coop.noBack = true; clearInterval(window.__keep); window.__keep = setInterval(() => { const GM = G.game; if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } if (!G.player.dead) G.player.hp = G.player.stats.maxHp; }, 100); 1";
     await both(KEEP);
     const J = async (pg, js) => JSON.parse(await pg.eval(`JSON.stringify((() => { ${js} })())`));
-    // (the area's own foes out of the way; the two stand still, 2 m apart)
-    await h.eval("for (const e of G.enemies.list.slice()) { e.noReward = true; G.combat.killEnemy(e, { src: 'clear' }); } 1");
+    // (the area's own foes stand where they are; the two stand still, a little apart)
+    await h.eval('for (const e of G.enemies.list) e.update = function () {}; 1');
     const at = await J(h, 'const P = G.player; return [P.pos.x, P.pos.y, P.pos.z];');
     await g.eval(`(() => { clearInterval(window.__p); window.__p = setInterval(() => { G.player.pos.set(${at[0] + 1.2}, ${at[1]}, ${at[2]}); G.player.vel.set(0, 0, 0); }, 30); return 1; })()`);
     await sleep(700);
     // ---- a blast by a foe that goes for the guest ----
     await both("window.__d = []; (() => { const C = G.combat, o = C.damagePlayer; C.damagePlayer = function (a, i) { if (!(G.Coop.swap) && i && i.src === 'explosion') __d.push(+a.toFixed(1)); return o.apply(C, arguments); }; })(); 1");
     const who = await h.eval(`(() => { const P = G.player, e = G.enemies.spawn(G.ENEMY_BY_ID.brute_normal || G.ENEMIES[0], 3, P.pos.clone().add(new THREE.Vector3(3.2, 0, 0)), {}); window.__e = e; e.hp = e.maxHp = 1e7; e.noReward = true; window.__sw = null;
-      let n = 0; e.update = function () { this.vel.set(0, 0, 0); if (++n < 30 || window.__sw !== null) return; if (!G.Coop.swap) return; window.__sw = G.Coop.swap.id; G.combat.explode(P.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 5, 20, { enemy: true, attacker: this }); };
-      return e._nid || 0; })()`);
+      // (asked for its target in the middle of its own turn: there the guest stands in for the player)
+      let n = 0; const tg = e.target; e.st.root = 99; e.target = function () { if (G.Coop.swap && ++n > 30 && window.__sw === null) { window.__sw = G.Coop.swap.id; G.combat.explode(P.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 5, 20, { enemy: true, attacker: this }); } return tg.apply(this, arguments); };
+      return 1; })()`);
     await h.until('window.__sw !== null', 15000).catch(() => {});
     await sleep(900);
     const dh = await J(h, 'return __d;'), dg = await J(g, 'return __d;');
     check(await h.eval('window.__sw') === 1 && dh.length === 1 && dg.length === 1 && dh[0] > 5 && dg[0] > 5, `a blast gone off for the guest: the host in it takes it too, each once (host ${JSON.stringify(dh)}, guest ${JSON.stringify(dg)})`);
-    await h.eval('delete __e.update; __e.update = function () {}; 1');
+    await h.eval('delete __e.target; 1');
     // ---- the stun, the guest burning the foe all the while ----
-    await g.eval('window.__r = G.enemies.list.find((x) => x._nid && x.maxHp > 9e6); 1');
-    await h.eval('delete __e.update; for (const k in __e.st) if (typeof __e.st[k] === "number") __e.st[k] = 0; __e.stunImmuneUntil = 0; __e.stunRes = 0; 1');
+    const nid = await h.eval('__e._nid'); await g.until(`G.enemies.list.some((x) => x._nid === ${nid})`, 8000).catch(() => {});
+    await g.eval(`window.__r = G.enemies.list.find((x) => x._nid === ${nid}); 1`);
+    if (!(await g.eval('!!__r'))) throw new Error('the foe is not on the guest\'s page: ' + await h.eval('JSON.stringify([__e._nid, __e.alive, !!__e.removed, __e.state, __e.pos])'));
+    await h.eval('for (const k in __e.st) if (typeof __e.st[k] === "number") __e.st[k] = 0; __e.stunImmuneUntil = 0; __e.stunRes = 0; 1');
     await g.eval("window.__b = setInterval(() => G.combat.status(__r, 'burn', 1), 120); 1"); await sleep(400);
     await h.eval('G.combat.stun(__e, 1.5); window.__t0 = performance.now(); window.__end = 0; window.__iv = setInterval(() => { if (!__end && !(__e.st.stun > 0)) __end = performance.now() - __t0; }, 20); 1');
     await sleep(3600); await g.eval('clearInterval(__b); 1');
@@ -107,7 +110,10 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     const e1 = await cards(g);
     check(e1.st === 'buff' && e0.nm.length > 0 && JSON.stringify(e0.nm) === JSON.stringify(e1.nm), `an event's boon comes up again with the same cards (${JSON.stringify(e0.nm)} / ${JSON.stringify(e1.nm)})`);
     const errs = pages.flatMap((p) => p.errs || []); check(!errs.length, 'no errors ' + JSON.stringify(errs.slice(0, 4)).slice(0, 500));
-  } catch (e) { console.error(e); fails.push('threw: ' + e.message); }
+  } catch (e) { console.error(e); fails.push('threw: ' + e.message);
+    // (stopped half way: what each page was at)
+    for (const p of pages) console.log('      ' + await p.eval(`JSON.stringify((() => { const K = G.Coop, b = G.bosses.active; return { role: K.role, id: K.id, live: K.live, state: G.game.state, area: G.game.area, stage: G.game.stage, engaged: !!G.game.bossEngaged, hall: G.world && G.world._hallOpen, players: [...K.players.keys()], pend: K.pend.size, boss: b ? [b.def.id, b.state, !!(b.J && b.J.rings)] : null, foes: G.enemies.list.filter((e) => e.alive).map((e) => [e._nid, e.def.id, Math.round(e.maxHp)]).slice(0, 6), at: G.player.pos.toArray().map((v) => +v.toFixed(1)) }; })())`).catch((x) => String(x)), JSON.stringify((p.errs || []).slice(0, 3)).slice(0, 700));
+  }
   console.log(fails.length ? `HITS TEST FAILED (${fails.length})` : 'HITS TEST PASSED');
   try { await ch.close(); } catch (e) { /* gone */ } srv.close();
   setTimeout(() => process.exit(fails.length ? 1 : 0), 300);

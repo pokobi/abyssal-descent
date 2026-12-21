@@ -21,6 +21,14 @@
   K.unplain = function (o) { const out = {}; for (const k in o) { const v = o[k]; out[k] = v && v.$v ? V(...v.$v) : v; } return out; };
   // a guardian's moving parts, in a fixed order both sides agree on
   K.nodesOf = function (b) { const a = []; b.root.traverse((n) => { if (n !== b.root) a.push(n); }); return [b.root].concat(a); };
+  // the places of a guardian where a blow can land harder or softer, in an order both sides agree on: each part with a dmgMul, its body first,
+  // then its marked spheres by name (worked out once, as it is built)
+  K.mulKeys = function (b) {
+    if (b._muKeys) return b._muKeys;
+    const a = [];
+    for (const p of b.parts) if (p.dmgMul) for (const t of new Set(['body', ...p.hitW.map((h) => h.part || 'body')])) a.push([p, t]);
+    return (b._muKeys = a);
+  };
   // a kill that gives this machine its own body and coins, but none of the killer's kill effects
   K.makeQuietKill = function (ke) {
     return function (e, info) {
@@ -359,11 +367,42 @@
     const dm = C.damageEnemy, ke = C.killEnemy, st0 = C.status, stun0 = C.stun;
     K.quietKill = K.makeQuietKill(ke);
     const remoteOf = (e) => e && (e._rep || (e.boss && e._nid));
+    // ---- a field's own guardian (fboss_*.js), built here as a copy
+    // How hard a blow lands on it hangs on what it is at (stunned, its spade stuck, its shield up ...), and some of them count the blows on a place: both
+    // are the host's to know. The host says what a blow of yours is multiplied by now, place by place ('b' mu), and the numbers here are worked
+    // out with that; what goes up is the blow without it, and where it struck, and the host puts its own dmgMul on it once and counts it (host.js blowOf).
+    let blow = null; // (the blow being worked out: m what it was multiplied by here, w where it struck and its element)
+    function fixedCopy(b) {
+      b._fx = true;
+      K.mulKeys(b).forEach(([p, t], i) => { (p._muI = p._muI || {})[t] = i; });
+      for (const p of b.parts) {
+        // (a part that keeps its health through an accessor of its own - an arm, the tongue, a bushing - has a plain number here, the host's:
+        // what a blow on it does besides is the host's to do, and the host's word on it is written back as on any other part)
+        for (const k of ['hp', 'maxHp']) { const d = Object.getOwnPropertyDescriptor(p, k); if (d && d.get && d.configurable) Object.defineProperty(p, k, { configurable: true, enumerable: true, writable: true, value: p[k] }); }
+        p._hpOf = Object.getOwnPropertyDescriptor(p, 'hp').get ? b : p;
+        const mul = p.dmgMul, I = p._muI || {}; if (!mul && !p.struck) continue;
+        p.struck = null;
+        p.dmgMul = (info, ctx) => {
+          const own = mul ? mul.call(p, info, ctx) : 1, i = I[(info && info.part) || 'body'], m = (b._mu && b._mu[i === undefined ? I.body : i]) || own || 1;
+          if (blow) { blow.m = m; blow.w = placeOf(p, info); }
+          return m;
+        };
+      }
+    }
+    function placeOf(p, info) {
+      const el = G.Elem.idx(G.Elem.hitEl(info, info.src || 'bullet')); let at = -1, bd = Infinity;
+      if (info.part && info.part !== 'body') p.hitW.forEach((h, i) => { if (h.part !== info.part) return; const d = info.pos ? h.w.distanceTo(info.pos) : i; if (d < bd) { bd = d; at = i; } });
+      return at < 0 && !el ? 1 : [at, el];
+    }
     C.damageEnemy = function (e, amount, info) {
       if (!remoteOf(e)) return dm.call(C, e, amount, info);
       const h0 = e.hp, s0 = e.shield || 0, n0 = (e.st && e.st.nails) || 0;
-      const r = dm.call(C, e, amount, info);
-      const dh = h0 - e.hp, ds = s0 - (e.shield || 0);
+      // (hb: whose health it is, for a field's own guardian. A blow can set off another on the same body before it is done - a second cut, a
+      // reaction - which goes up on its own: hb._out, what has gone up, is taken off this one)
+      const hb = e._hpOf, o0 = hb ? hb._out || 0 : 0, up = blow, bl = (blow = hb ? { m: 1, w: 0 } : null);
+      let r; try { r = dm.call(C, e, amount, info); } finally { blow = up; }
+      let dh = h0 - e.hp; const ds = s0 - (e.shield || 0);
+      if (hb) { const all = dh; dh = (all - ((hb._out || 0) - o0)) / bl.m; hb._out = o0 + all; }
       // (a nail it left in the foe: the host keeps the one count of them; shown here at once, and the host's word taken back after)
       const nl = Math.max(0, ((e.st && e.st.nails) || 0) - n0);
       if (nl) e._nlT = performance.now();
@@ -372,15 +411,15 @@
       if (info && info.knock && !e.boss) { const d = info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(); kn = [r2(d.x), r2(d.z), r2(info.knock)]; if (info.slam > 0) kn.push(r2(info.slam)); } // (4th: 爆風 of the 擲弾兵, the host watches the foe for a wall: combat.js slamWatch)
       // (what it was hit by goes up too: a foe the host owns turns to look where the blow came from, as in solo E.onDamaged; a proc does not)
       const hs = info && info.proc ? 0 : (info && info.src) || 'bullet';
-      if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; pushHit(e, dh, ds, kn, hs, nl); }
+      if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; pushHit(e, dh, ds, kn, hs, nl, bl && bl.w); }
       if (hs === 'bullet' && e.mirOn > 0 && (dh > 0 || ds > 0) && G.Depth && G.Depth.mirHit) G.Depth.mirHit(e); // (反射: the shell flares at once; whether it bounces is the host's word, 'mrf')
       // (the real kill is the host's: until its word comes the foe stands at 1)
-      if (e.hp <= 0 && e.alive) e.hp = 1;
+      if (e.hp <= 0 && e.alive) { if (hb) hb._out -= 1 - e.hp; e.hp = 1; }
       return r;
     };
     // what of the damage the host worked out was yours (your burning and poison ticking there, a foe you threw into a wall): host.js K.owe
     K.handlers.dcr = function (m, from) { if (from === 0 && K.live && GM.run && !GM.run.lobby && m.a > 0) GM.run.dmgDealt = (GM.run.dmgDealt || 0) + m.a; };
-    function pushHit(e, dh, ds, kn, hs, nl) { const a = [e._nid, r2(Math.max(0, dh)), r2(Math.max(0, ds)), kn || 0, hs || 0]; if (nl) a.push(nl); hits.push(a); }
+    function pushHit(e, dh, ds, kn, hs, nl, w) { const a = [e._nid, r2(Math.max(0, dh)), r2(Math.max(0, ds)), kn || 0, hs || 0]; if (nl || w) a.push(nl || 0); if (w) a.push(w); hits.push(a); }
     // the host's count of the nails in a foe (or in a guardian's parts), unless you have just put one in yourself and its word has not caught up
     K.applyNails = function (e, n) { if (!e || !e.st || e._nlT > performance.now() - 600) return; e.st.nails = n | 0; e.st.nailT = n ? 8 : 0; };
     // 防御ダウン (combat.js C.defDown / C.defStack) you put on a foe: worked out here with your build (総崩れ's x1.5 included), shown at once, and sent
@@ -647,6 +686,7 @@
       b.maxHp = m.mx; b.hp = m.hp;
       b.mbI = bi;
       b.parts.forEach((p, i) => { p._nid = BS.nid(bi, i); });
+      if (G.Run.isFixedBoss(b.def.id)) fixedCopy(b);
       b.phaseText = () => b._ph || '';
       K.bossNodes = b._kNodes = K.nodesOf(b);
       K._pose = b._kPose = b._kNodes.map(() => null);
@@ -660,6 +700,7 @@
       b.shield = m.sh; b.maxShield = m.mxs; b.pos.set(...m.pos); b.yaw = m.yaw; b._ph = m.ph;
       // 防御ダウン on the whole guardian, and the duel's break (its 70%: combat.js C.defDownOf reads duelSt.stunT), for the bar and your own blows
       K.applyDD(b, m.dd);
+      if (m.mu) b._mu = m.mu[K.id];
       b.parts.forEach((p, i) => K.applyNails(p, m.nl ? m.nl[i] : 0));
       if (b.duelSt) b.duelSt.stunT = m.ds || 0;
       if (m.pa) b.phase = m.pa;

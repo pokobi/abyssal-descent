@@ -337,6 +337,7 @@
     // brings no more things). An area without waves: one over the share the extra foes come in by. Sent with the area (lk).
     // (the elite hunt's great foes are as many alone as together: their health grows by the share more foes would bring, hunt.js)
     GM.partyHp = () => (K.live ? 1 + Math.max(0, K.foeExtra()) : 1);
+    BS.party = () => (K.live ? Math.max(1, K.players.size) : 1);
     // (a guardian of the elite hunt that wakes rises on every screen: client.js hw)
     if (G.Hunt) { const hw0 = G.Hunt.wake; G.Hunt.wake = function (b) { const was = !!(b.hu && b.hu.awake), r = hw0.apply(this, arguments); if (K.live && !was) K.send({ t: 'hw', bi: b.mbI | 0 }); return r; };
       G.Hunt.held = function (b, t, ice, gone) { if (K.live) K.send({ t: 'hh', bi: b.mbI | 0, s: Math.round(t * 10) / 10, ice: ice ? 1 : 0, g: gone || [] }); }; }
@@ -447,7 +448,7 @@
     const find = (id) => (id < 0 ? BS.byNid(id) : known.get(id));
     K.handlers.hit = function (m, from) {
       const rp = K.players.get(from);
-      for (const [id, dh, ds, kn, hs, nl] of m.h) {
+      for (const [id, dh, ds, kn, hs, nl, w] of m.h) {
         const e = find(id); if (!e || !e.alive || e.dying) continue;
         const sh0 = e.shield || 0, hp0 = e.hp;
         if (ds && e.shield > 0) { e.shield = Math.max(0, e.shield - ds); if (e.shield <= 0 && e.onShieldBreak) e.onShieldBreak(); }
@@ -455,9 +456,13 @@
           // the guest's machine already worked out armour, marks, shields, 脆化, the nails in it and the defence (its own 防御無視, the 防御ダウン the host sends
           // it, the duel's break): this is the plain result. Nothing of the host's own is put on it again (C.defK would add the host's 防御無視 and count the
           // 防御ダウン twice; the nails, the host's count of them, are the guest's too and were counted there).
-          const mul = e.dmgMul, sh = e.shield, mk = e.st.mark, br = e.st.brittle, vu = e.st.vuln, na = e.st.nails, bn = e.st.bane, dk = C.defK;
-          e.dmgMul = null; e.shield = 0; e.st.mark = 0; e.st.brittle = 0; e.st.vuln = 0; e.st.nails = 0; e.st.bane = 0; C.defK = () => 1;
-          try { dm.call(C, e, dh, { src: 'dot', silent: true, noBuffs: true, remote: from, proc: true, noSkOn: true }); } finally { C.defK = dk; if (e.alive) { e.dmgMul = mul; e.shield = sh; e.st.mark = mk; e.st.brittle = br; e.st.vuln = vu; e.st.nails = na; e.st.bane = bn; } }
+          // (w: a blow on a field's own guardian. How hard it lands hangs on what the guardian is at, which only this page knows: it comes without
+          // the guardian's dmgMul, and that is put on it here, once, from where the guest stands; and it is counted as one of its own is)
+          const mul = e.dmgMul, cnt = e.struck, bi = w && blowOf(e, w, hs), sh = e.shield, mk = e.st.mark, br = e.st.brittle, vu = e.st.vuln, na = e.st.nails, bn = e.st.bane, dk = C.defK;
+          e.dmgMul = bi && mul ? () => asGuest(rp, () => mul.call(e, bi, bi)) : null; e.struck = bi && cnt ? () => asGuest(rp, () => cnt.call(e, bi, bi)) : null;
+          e.shield = 0; e.st.mark = 0; e.st.brittle = 0; e.st.vuln = 0; e.st.nails = 0; e.st.bane = 0; C.defK = () => 1;
+          // (dmgMul and struck go back on a part shot off too: an arm that grows again takes blows as before)
+          try { dm.call(C, e, dh, { src: 'dot', silent: true, noBuffs: true, remote: from, proc: true, noSkOn: true }); } finally { C.defK = dk; e.dmgMul = mul; e.struck = cnt; if (e.alive) { e.shield = sh; e.st.mark = mk; e.st.brittle = br; e.st.vuln = vu; e.st.nails = na; e.st.bane = bn; } }
           G.fx.blood(e.centerPos(), null, e.bloodColor, 3);
         }
         // the nails that blow left in it (a nail gun's round: combat.js, +3% damage taken each, up to 5, for 8 s): one count of them for everyone, kept here
@@ -469,6 +474,26 @@
         if (hs === 'bullet' && rp) mirrorGuest(e, (dh > 0 ? Math.min(hp0, dh) : 0) + Math.max(0, sh0 - (e.shield || 0)), rp);
       }
     };
+    // ---------------- a field's own guardian struck by a guest (client.js fixedCopy) ----------------
+    // the blow as the guardian's own rules read it: w is [which of the part's spheres it struck (-1: none marked), its element], or 1 for a plain one
+    const blowOf = (e, w, hs) => { const h = e.hitW[w === 1 ? -1 : w[0]]; return { src: hs || 'proc', part: h ? h.part : 'body', head: !!h && h.part === 'head', pos: h ? h.w.clone() : null, el: w === 1 ? null : G.Elem.of(w[1]) }; };
+    // fn with "the player" standing where that guest does (from behind or not), its words over the guardian kept off this screen
+    const gp0 = V(), noNum = () => {};
+    function asGuest(rp, fn) {
+      const dn = FX.dmgNum; gp0.copy(P.pos); if (rp) P.pos.copy(rp.to); FX.dmgNum = noNum;
+      try { return fn(); } finally { P.pos.copy(gp0); FX.dmgNum = dn; }
+    }
+    // what a blow of each guest is multiplied by now, place by place (K.mulKeys), for the numbers its own page shows: sent when it changes
+    // (b._kLast set anew: the guardian is being told from the start to one who has just come in)
+    function mulRow(b) {
+      if (b._fx === undefined) b._fx = G.Run.isFixedBoss(b.def.id);
+      if (!b._fx) return undefined;
+      const keys = K.mulKeys(b), out = {};
+      for (const rp of K.players.values()) if (rp.id && rp.to) out[rp.id] = asGuest(rp, () => keys.map(([p, part]) => Math.round(p.dmgMul({ src: 'ask', part, head: part === 'head' }) * 1000) / 1000));
+      const k = JSON.stringify(out); if (k === b._muK && b._muL === b._kLast) return undefined;
+      b._muK = k; b._muL = b._kLast;
+      return out;
+    }
     // 反射 (depth.js): a guest's round that strikes the shell while it is shut (by this machine's clock) sends the same share back as one of yours
     // does, kept in a tally of that guest's own; the guest's page takes it with its own max HP for the cap (client.js 'mrf')
     function mirrorGuest(e, got, rp) {
@@ -815,7 +840,7 @@
       if (b.constructs) for (const c of b.constructs) if (!c._sent) { c._sent = true; K.send({ t: 'bcn', pi: b.parts.indexOf(c.p), tile: c.tile ? BS.terrain.tiles().indexOf(c.tile) : -1, seg: c.seg ? b.stg.segs.indexOf(c.seg) : -1 }); }
       if (b.holes) for (const h of b.holes) if (!h._sent) { h._sent = true; K.send({ t: 'bhl', c: K.vec(h.c) }); }
       K.send({ t: 'b', bi, pa: b.phase, cs: b.constructs ? b.constructs.map((c) => [b.parts.indexOf(c.p), r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]) : undefined, hp: Math.round(b.hp), sh: Math.round(b.shield || 0), mxs: Math.round(b.maxShield || 0), pos: K.vec(b.pos), yaw: r2(b.yaw), ph: b.phaseText ? b.phaseText() : '', nodes, parts,
-        dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0,
+        mu: mulRow(b), dd: K.ddRow(b), ds: b.duelSt && b.duelSt.stunT > 0 ? r2(b.duelSt.stunT) : 0, nl: b.parts.some((p) => p.st && p.st.nails > 0) ? b.parts.map((p) => (p.st && p.st.nails) | 0) : 0,
         lk: b.K ? (b.linked ? 1 : 0) : undefined, kn: b.K ? b.K.map((q) => [q.down ? 1 : 0, r2(q.reviveT || 0), q.enraged ? 1 : 0]) : undefined,
         st: typeof b.state === 'string' ? b.state : '', tl:BS.terrain && G.world.final ? scan(BS.terrain.tiles()) : undefined, sg: b.stg ? scan(b.stg.segs) : undefined });
     }

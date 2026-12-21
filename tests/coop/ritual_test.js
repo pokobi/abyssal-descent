@@ -84,7 +84,10 @@ const FORCE = `(() => { const GM = G.game, so = GM.setupObjective; GM.setupObjec
     // a foe in the open in front of the guest, nobody has hit it: its bar shows while it is in sight
     const foeId = await h.eval("(() => { const P = G.player, d = G.ENEMIES.find((x) => !x.boss && !x.flyer && x.id !== 'mimic_gold' && x.id !== 'mimic_trap' && (x.hp || 0) > 30 && !x.burrow); const e = G.game.spawnEnemy({ def: G.ENEMY_BY_ID[d.id], at: { x: P.pos.x, y: P.pos.y, z: P.pos.z } }); e.st.stun = 99; e.st.root = 99; window.__foe = e; return 0; })()").then(async () => { await sleep(1500); return h.eval('window.__foe._nid'); });
     await g.until(`G.enemies.list.some((e) => e._nid === ${foeId} && e.alive)`, 10000).catch(() => {});
-    const stand = `(() => { const e = G.enemies.list.find((x) => x._nid === ${foeId}), P = G.player; window.__gf = e; clearInterval(window.__pin); window.__pin = setInterval(() => { P.pos.set(e.pos.x, e.pos.y + 0.1, e.pos.z + 6); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.05; }, 30); })(); 1`;
+    const stand = `(() => { const e = G.enemies.list.find((x) => x._nid === ${foeId}), P = G.player, V = G.U.V; window.__gf = e;
+      // (6 m off on a side with nothing between, facing it)
+      let at = [e.pos.x, e.pos.z + 6]; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = e.pos.x + Math.sin(a) * 6, z = e.pos.z + Math.cos(a) * 6; if (G.world.los(V(e.pos.x, e.pos.y + e.height * 0.7, e.pos.z), V(x, e.pos.y + 1.2, z))) { at = [x, z]; break; } }
+      clearInterval(window.__pin); window.__pin = setInterval(() => { P.pos.set(at[0], e.pos.y + 0.1, at[1]); P.vel.set(0, 0, 0); P.yaw = Math.atan2(-(e.pos.x - at[0]), -(e.pos.z - at[1])); P.pitch = -0.05; }, 30); })(); 1`;
     await g.eval(stand);
     await sleep(2500);
     const bar = (pg, id) => pg.eval(`JSON.stringify((() => { const e = G.enemies.list.find((x) => x._nid === ${id}); if (!e) return null; const b = e.bar; return { show: !!b && b.el.style.display !== 'none', w: b ? b.fl.style.width : '', hp: Math.round(e.hp), mx: Math.round(e.maxHp), los: e.hasLOS, bl: e.barLOS, sinceHit: +(G.game.time - e.lastHitT).toFixed(1) }; })())`);

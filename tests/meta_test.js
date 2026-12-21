@@ -166,8 +166,9 @@ const KEY = 'abyssal_descent_save_v1';
     const hr = await J(p, `const M = G.Meta, P = G.player, A = G.abilities, mm = M.mods;
       const on = { mx: P.stats.maxHp, hp: P.hp, s: A.cdOf(P.skills[1]), u: A.cdOf(P.skills[0]), sc: P.stats.skillCd, uc: P.stats.ultCd };
       M.mods = () => null; P.recalc(); const off = { mx: P.stats.maxHp, s: A.cdOf(P.skills[1]), u: A.cdOf(P.skills[0]) }; M.mods = mm; P.recalc();
-      return { on, off, rs: on.s / off.s, ru: on.u / off.u };`);
-    check(hr.on.mx - hr.off.mx === 15 && hr.on.hp === hr.on.mx, `a new run: max hp ${hr.off.mx} -> ${hr.on.mx}, full (${hr.on.hp})`);
+      return { on, off, k: G.Classes.hpK(P), rs: on.s / off.s, ru: on.u / off.u };`);
+    // (what is added to the max hp goes by the class's own: 15 for a class of 100)
+    check(Math.abs(hr.on.mx - hr.off.mx - 15 * hr.k) <= 1 && hr.on.hp === hr.on.mx, `a new run: max hp ${hr.off.mx} -> ${hr.on.mx}, full (${hr.on.hp})`);
     check(Math.abs(hr.rs - 0.9) < 1e-6 && Math.abs(hr.ru - 0.9) < 1e-6, `...the skill's cooldown ${hr.off.s.toFixed(2)} -> ${hr.on.s.toFixed(2)} s, the ultimate's ${hr.off.u.toFixed(2)} -> ${hr.on.u.toFixed(2)} s (x${hr.rs.toFixed(3)}, x${hr.ru.toFixed(3)})`);
     await p.eval("G.player.resetRun(); 1");
     check(await p.eval("G.game.run.coins === 1000"), 'the kit given again in the same run (a lantern, a resume) does not give the coins twice');

@@ -753,7 +753,6 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       puppetTick(dt) {
         this._pup = true; this.t += dt; this.groupLook();
         if (this.state === 'intro') { this.introT += dt; this.suits(this.introT, dt); if (this.introT > 6.4) this.state = 'fight'; }
-        for (const a of this.arms) if (a.hpK <= 0 && a.part.alive) a.hpK = 1;
         this.split = this.flag(0);
         this.root.updateMatrixWorld(true); this.vis(dt);
       }

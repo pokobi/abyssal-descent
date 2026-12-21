@@ -333,6 +333,7 @@
         this.ps = Object.assign({}, POSE0); this.pc = Object.assign({}, POSE0); this.pr = 7;
         this.main = this.part({ name: def.name, hitW: this.J.hits.slice(), blood: this.bloodColor });
         this.main.dmgMul = (info) => this.takeMul(info);
+        this.main.struck = (info) => this.flagHit(info);
         this.pos.set(world.arenaCenter.x, 0, world.arenaCenter.z);
         this.yaw = 0; this.gal = 0; this.walk = 0; this.flagHits = 0; this.dazeT = 0;
         if (world.isBoss) this.pickStart(world);
@@ -356,10 +357,15 @@
         k = Math.max(0, Math.min(VAR.length - 1, k | 0)); this.vk = k; const v = VAR[k], M = this.M;
         M.plate.color.setHex(v.plate); M.mail.color.setHex(v.plate); M.bone.color.setHex(v.bone); M.cloth.color.setHex(v.cloth); M.stump.emissive.setHex(v.ember);
       }
-      // what a hit takes: the neck stump, staggered after the standard falls; the standard itself counts its hits
+      // the standard counts the hits it takes while he calls with it
+      flagHit(info) {
+        if (!info || info.part !== 'flag' || !this.act || this.act.id !== 'banner' || this.act.fell) return;
+        this.flagHits++; G.fx.sparks(this.J.flag.getWorldPosition(_w), null, 3, 0xd0c0a0, 3);
+      }
+      // what a hit takes: the neck stump, staggered after the standard falls; the standard itself little
       takeMul(info) {
         const p = info && info.part;
-        if (p === 'flag') { if (this.act && this.act.id === 'banner' && !this.act.fell) { this.flagHits++; G.fx.sparks(this.J.flag.getWorldPosition(_w), null, 3, 0xd0c0a0, 3); } return 0.5; }
+        if (p === 'flag') return 0.5;
         let k = this.dazeT > 0 ? DAZE : 1;
         if (p === 'head') { k *= NECK; if (info && info.src === 'bullet' && Math.random() < 0.25) G.fx.dmgNum(this.main.centerRef.clone().add(V(0, 0.6, 0)), '弱点!', 'crit'); }
         return k;
@@ -521,7 +527,7 @@
           const k = seg(a.t, 0, RAISE);
           Object.assign(s, { ban: k, pit: lerp(0.08, -0.1, k), lm: 2, lx2: 0.15, ly2: lerp(1.2, 1.75, k), lz2: -0.05, re: 0.5, nk: -0.15 });
           this.pr = 6;
-          const need = FLAG_HITS * Math.max(1, (G.coop && G.coop.n) || 1);
+          const need = FLAG_HITS * BS.party();
           if (this.flagHits >= need) {
             a.fell = a.t; this.dazeT = 2.2; G.sfx.breakObj && G.sfx.breakObj(this.J.flag.getWorldPosition(_w), 'wood'); G.ui.toastSmall('旗が倒れた');
             for (const v of a.vol) if (!v.done) { v.done = true; G.fx.endTelegraph && G.fx.endTelegraph(v.tele); }

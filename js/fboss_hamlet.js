@@ -241,6 +241,7 @@
         this.ps = Object.assign({}, POSE0); this.pc = Object.assign({}, POSE0); this.pr = 7;
         this.main = this.part({ name: def.name, hitW: this.J.hits, blood: this.bloodColor });
         this.main.dmgMul = (info) => this.takeMul(info);
+        this.main.struck = (info) => { if (info && info.part === 'crow') this.shootCrow(info.pos); };
         this.pos.set(world.arenaCenter.x, 0, world.arenaCenter.z);
         this.yaw = 0;
         if (world.isBoss) this.pickStart(world);
@@ -273,7 +274,7 @@
       // what a hit takes: the split in the chest more; a crow shot down (it falls) and little to the scarecrow
       takeMul(info) {
         const p = info && info.part;
-        if (p === 'crow') { this.shootCrow(info && info.pos); return CROWK; }
+        if (p === 'crow') return CROWK;
         if (p === 'heart') { if (info && info.src === 'bullet' && Math.random() < 0.25) G.fx.dmgNum(this.main.centerRef.clone().add(V(0, 1, 0)), '弱点!', 'crit'); return HEART; }
         return 1;
       }

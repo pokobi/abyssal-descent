@@ -110,7 +110,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     await p.eval("(() => { const P = G.player; P.weapons.length = 1; P.wIdx = 0; P.wOrder = null; G.weapons.order(); G.weapons.equip(false); G.ui.clearScreen(); G.game.state = 'playing'; G.Pawn.tab = 'all'; G.Pawn.open(); })(); 1");
     await sleep(300);
     const row = await p.eval("(() => { const rows = [...document.querySelectorAll('.pw-row')], i = rows.findIndex((x) => /最後の銃/.test(x.textContent)); const b = i >= 0 && rows[i].querySelector('[data-s]'); if (b) b.click(); return i >= 0 ? (b ? 'clicked' : 'no button') : 'no row'; })()");
-    await sleep(300);
+    await sleep(500); // (longer than the guard against a double click on two different buttons: UI.quickGuard)
     const warn = await p.eval("(document.querySelector('#screens') || document.body).textContent.includes('これが最後の銃です')");
     await p.eval("(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => /売る/.test(x.textContent)); if (c) c.click(); })(); 1");
     await sleep(400);

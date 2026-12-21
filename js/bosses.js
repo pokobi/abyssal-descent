@@ -8,6 +8,7 @@
   BS.TELE_SHORT = 0.8; BS.TELE_ADD = 0.2;
   BS.slow = (t) => (t <= BS.TELE_SHORT + 1e-6 ? t + BS.TELE_ADD : t);
   BS.GIMMICK_PCT = 0.15; // (see Boss.gimmickClear)
+  BS.party = () => 1; // (how many fight the guardian: what must be shot so many times for each of them, fboss_battlefield.js)
   const U = G.U;
   const V = G.U.V;
   let P, C, PG;

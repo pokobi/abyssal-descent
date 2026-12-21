@@ -535,6 +535,7 @@
         this.cd -= dt * this.speedK * this.tempo; if (this.graceT > 0) this.graceT -= dt; if (this.hintT > 0) this.hintT -= dt;
         // what the lantern took is taken off the guardian too; broken, he goes down
         const lan = this.lantern;
+        if (this.lanMx !== lan.maxHp) { this.lanMx = lan.maxHp; this.lanHp = lan.hp; } // (its health set anew from outside: made harder for more players after it was built)
         if (lan.hp < this.lanHp) { const dd = this.lanHp - Math.max(0, lan.hp); this.lanHp = Math.max(0, lan.hp); if (this.state !== 'intro') this.hp = Math.max(1, this.hp - dd); }
         if (lan.hp <= 0 && !(this.lanOut > 0) && this.state !== 'intro') this.breakLantern();
         if (this.lanOut > 0) { this.lanOut -= dt; if (this.lanOut <= 0) this.relight(); }
@@ -850,7 +851,7 @@
         this.act = null; this.stuck = false; this.state = 'stunned'; this.stunT = 0;
         G.ui.toast(`💫 ${this.def.name}のカンテラが砕けた！ 好機だ`, 'good'); G.sfx.monster(this.pos, 'roar', 0.42, 1.1);
       }
-      relight() { const lan = this.lantern; lan.maxHp = Math.round(this.maxHp * LANTERN); lan.hp = lan.maxHp; this.lanHp = lan.hp; this.lanOut = 0; }
+      relight() { const lan = this.lantern; lan.maxHp = Math.round(this.maxHp * LANTERN); lan.hp = lan.maxHp; this.lanHp = lan.hp; this.lanMx = lan.maxHp; this.lanOut = 0; }
       updStun(dt) {
         this.stunT += dt; const s = this.ps, k = seg(this.stunT, 0, 0.5), up = seg(this.stunT, STUN - 0.6, STUN);
         Object.assign(s, { hy: -0.42 * (1 - up), pit: lerp(0.42, 0.85, k * (1 - up)), hp: -0.6, lf: 0.36, rf: -0.4, rx: -0.08, gx: -0.25, gy: 1.0, gz: 0.5, sy: 0.1, se: -1.42, lm: 2, lx2: 0.22, ly2: P.hipY - 0.1, lz2: 0.3 });

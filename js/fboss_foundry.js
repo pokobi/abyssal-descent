@@ -469,9 +469,10 @@
         const B = (x, y, z, rr) => ({ n: body, r: rr, part: 'body', o: V(x, y, z) });
         this.body = this.part({ name: def.name, hitW: [B(0, 2.1, -0.2, 3.0), B(0, 4.2, 0.4, 2.1), B(0, 4.5, 1.3, 1.3), B(-2.5, 2.6, 0.8, 1.6), B(-2.2, 5.0, -0.1, 1.8), B(2.6, 2.3, 0.7, 1.6), B(2.8, 1.4, -1.6, 1.5), B(-0.6, 3.4, -2.2, 1.8), B(0, 0.8, 2.6, 1.6),
           { n: this.arms[0].fist, r: 1.3, part: 'body', o: V(0, 0, 0.8) }, { n: this.arms[1].fist, r: 1.3, part: 'body', o: V(0, 0, 0.8) }], radius: 3.6, height: 6 });
-        this.body.dmgMul = (info) => { this.chill(info); return this.cooled ? NUM.cooledTake : 1; };
+        this.body.dmgMul = () => (this.cooled ? NUM.cooledTake : 1);
         this.heart = this.part({ name: '溶けた芯', hitW: [{ n: hj, r: 1.0, part: 'body' }], radius: 1, height: 1.2 });
-        this.heart.dmgMul = (info) => { this.chill(info); return NUM.heartMul; };
+        this.heart.dmgMul = () => NUM.heartMul;
+        this.body.struck = this.heart.struck = (info) => this.chill(info);
         this.heart.untargetable = true;
         this.cracks = CRACK_AT.map(([yw, pt], i) => {
           const a = at(yw, pt, 0.05), j = joint(orn, a.p.x, a.p.y, a.p.z);
@@ -483,7 +484,8 @@
           const p = this.part({ name: '割れ目', shared: false, hitW: [{ n: j, r: 0.95, part: 'body', o: V(0, 0, 0.35) }], radius: 0.9, height: 1 });
           Object.defineProperty(p, 'hp', { get: () => this.hp, set: (v) => { const d = this.hp - v; this.hp = v; if (d > 0) this.crackHit(c, d); } });
           Object.defineProperty(p, 'maxHp', { get: () => this.maxHp });
-          p.dmgMul = (info) => { this.chill(info); return NUM.crackMul; };
+          p.dmgMul = () => NUM.crackMul;
+          p.struck = (info) => this.chill(info);
           p.untargetable = true;
           const c = { j, g, p, open: false, taken: 0, k: 0 };
           return c;

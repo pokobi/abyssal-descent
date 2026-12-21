@@ -1,5 +1,5 @@
 'use strict';
-// The ways in, now that the game is one page (index.html): its title has 入る and 設定 only, and the shared game is reached from the hall
+// The ways in, now that the game is one page (index.html): its title has 入る, 設定 and ゲーム終了 only, and the shared game is reached from the hall
 // (the friends' bell). The old addresses still lead somewhere sensible: coop.html (and index.html?coop) to the hall, an old room link
 // (coop.html?join=CODE) on to that code, an invite link (?f=CODE) to the friends' screen with the code filled in. A guest who leaves stands
 // in its own hall again, alone. Everything runs on the local test line (cdp.js sets it): no broker is reached.
@@ -30,7 +30,7 @@ const HALL = "window.G && G.Coop && G.Lobby && G.Lobby.active && G.game.state !=
     const btns = await s.eval(`JSON.stringify([...document.querySelectorAll('.title-menu .btn')].map((b) => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       return { id: b.id, h: r.height, inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, top: !!hit && (hit === b || b.contains(hit)) }; }))`).then(JSON.parse);
     console.log('title', JSON.stringify(btns));
-    check(btns.map((b) => b.id).join(',') === 't-enter,t-settings' && btns.every((b) => b.inView && b.top && b.h >= 28), 'the title: 入る and 設定 only, on screen, not covered');
+    check(btns.map((b) => b.id).join(',') === 't-enter,t-settings,t-quit' && btns.every((b) => b.inView && b.top && b.h >= 28), 'the title: 入る, 設定 and ゲーム終了 only, on screen, not covered');
     check(await s.eval(ALONE + " && CoopNet.station.state === 'off'") && !s.reqs.some(netReq), 'the title alone: the station not up, nothing of the network asked for');
     // ---- 2. 入る: the hall alone, the station up (the friend code its address) ----
     await s.eval("document.getElementById('t-enter').click(); 1");
@@ -76,7 +76,11 @@ const HALL = "window.G && G.Coop && G.Lobby && G.Lobby.active && G.game.state !=
     const iv = await open(`${ORIGIN}/index.html?f=ABCD2345&fid=WXYZ6789`); pages.push(iv);
     await iv.until(`${HALL} && !!document.getElementById('fr-add')`, 120000);
     check(await iv.eval("document.getElementById('fr-add').value === 'ABCD-2345' && !/f=/.test(location.search.replace(/fid=/, ''))"), 'an invite link: the friends\' screen with its code filled in ' + await iv.eval("document.getElementById('fr-add').value"));
-    const errs = pages.map((p) => p.errs).flat().filter((e) => !/peerjs|cdn\.jsdelivr/i.test(e));
+    // (six pages drawn at once: a browser short of the card's memory takes the drawing away from one of them, and every shader of it then
+    // reads as failed with nothing in its log; a shader of ours that is wrong says why there)
+    const lost = (e) => /VALIDATE_STATUS false/.test(e) && !/Program Info Log:\s*\S/.test(e);
+    const all = pages.map((p) => p.errs).flat(), errs = all.filter((e) => !/peerjs|cdn\.jsdelivr/i.test(e) && !lost(e));
+    if (all.some(lost)) console.log('      (the drawing was taken away from a page: ' + all.filter(lost).length + ' empty shader errors left out)');
     check(!errs.length, 'no errors on any page ' + errs.slice(0, 3).join(' | '));
     check(!pages.some((p) => p.reqs.some(netReq)), 'no network library fetched (the local line only)');
   } finally { ch.close(); srv.close(); }

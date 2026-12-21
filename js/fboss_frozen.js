@@ -517,6 +517,7 @@
         this.cd -= dt * this.speedK * this.tempo; if (this.graceT > 0) this.graceT -= dt;
         // what the chest's ice took is taken off the guardian too; broken, it goes down and the heart lies open
         const ch = this.chestP;
+        if (this.chMx !== ch.maxHp) { this.chMx = ch.maxHp; this.chHp = ch.hp; } // (its health set anew from outside: made harder for more players after it was built)
         if (ch.hp < this.chHp) { const dd = this.chHp - Math.max(0, ch.hp); this.chHp = Math.max(0, ch.hp); if (this.state !== 'intro') this.hp = Math.max(1, this.hp - dd); }
         if (ch.hp <= 0 && this.phase < 3 && !this.chestOut && this.state !== 'intro' && this.state !== 'shift') this.breakChest(STUN, 'shot');
         if (this.openT > 0) this.openT -= dt;
@@ -881,7 +882,7 @@
         if (this.phase < 3) this.breakChest(CRASH, 'crash');
         else { this.act = null; this.run = 0; this.state = 'stunned'; this.stunT = 0; this.stunLen = CRASH; G.ui.toast(`💫 ${this.def.name}が壁に激突した！`, 'good'); }
       }
-      refreeze() { const ch = this.chestP; ch.maxHp = Math.round(this.maxHp * CHEST); ch.hp = ch.maxHp; this.chHp = ch.hp; this.openT = 0; this.chestOut = false; G.sfx.ice(this.pos); const p = this.J.body.localToWorld(V(0, -0.45, 2.75)); G.fx.sparks(p, null, 10, 0xe0f4ff, 3); }
+      refreeze() { const ch = this.chestP; ch.maxHp = Math.round(this.maxHp * CHEST); ch.hp = ch.maxHp; this.chHp = ch.hp; this.chMx = ch.maxHp; this.openT = 0; this.chestOut = false; G.sfx.ice(this.pos); const p = this.J.body.localToWorld(V(0, -0.45, 2.75)); G.fx.sparks(p, null, 10, 0xe0f4ff, 3); }
       // down: the forelegs give, the head on the floor, then it heaves itself up
       updStun(dt) {
         this.stunT += dt; const s = this.ps, T = this.stunLen || STUN, k = seg(this.stunT, 0, 0.5), up = seg(this.stunT, T - 0.7, T);

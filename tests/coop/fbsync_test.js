@@ -39,7 +39,7 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     };
     // ---- the scream rings ----
     await fight(5, 'shaft');
-    await g.until('G.bosses.active && G.bosses.active.J && G.bosses.active.J.rings', 10000);
+    await g.until('!!(G.bosses.active && G.bosses.active.J && G.bosses.active.J.rings)', 10000); // (yes or no: the shapes themselves cannot be sent out of the page)
     for (let tr = 1; tr <= 2; tr++) {
       await both("(() => { const b = G.bosses.active, v = new THREE.Vector3(); window.__rg = []; clearInterval(window.__ri); window.__ri = setInterval(() => { b.J.rings.forEach((m, i) => { if (m.visible && m.scale.x > 1) { m.getWorldPosition(v); __rg.push([i, m.scale.x, m.scale.y, v.y]); } }); }, 60); return 1; })()");
       await h.eval("(() => { const b = G.bosses.active; if (b.act) b.end(0); b.act = { k: 'rings', t: 0, wind: 0.9 }; return 1; })()");
@@ -74,7 +74,10 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     }
     check(held > 0, `the grab caught the guest (${held} frames)`);
     const errs = pages.flatMap((p) => p.errs || []); check(!errs.length, 'no errors ' + JSON.stringify(errs.slice(0, 4)).slice(0, 500));
-  } catch (e) { console.error(e); fails.push('threw: ' + e.message); }
+  } catch (e) { console.error(e); fails.push('threw: ' + e.message);
+    // (stopped half way: what each page was at)
+    for (const p of pages) console.log('      ' + await p.eval(`JSON.stringify((() => { const K = G.Coop, b = G.bosses.active; return { role: K.role, id: K.id, live: K.live, state: G.game.state, area: G.game.area, stage: G.game.stage, engaged: !!G.game.bossEngaged, hall: G.world && G.world._hallOpen, players: [...K.players.keys()], pend: K.pend.size, boss: b ? [b.def.id, b.state, !!(b.J && b.J.rings)] : null, foes: G.enemies.list.filter((e) => e.alive).map((e) => [e._nid, e.def.id, Math.round(e.maxHp)]).slice(0, 6), at: G.player.pos.toArray().map((v) => +v.toFixed(1)) }; })())`).catch((x) => String(x)), JSON.stringify((p.errs || []).slice(0, 3)).slice(0, 700));
+  }
   console.log(fails.length ? `FB SYNC TEST FAILED (${fails.length})` : 'FB SYNC TEST PASSED');
   try { await ch.close(); } catch (e) { /* gone */ } srv.close();
   setTimeout(() => process.exit(fails.length ? 1 : 0), 300);

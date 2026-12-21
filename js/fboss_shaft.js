@@ -189,6 +189,7 @@
         this.ps = Object.assign({}, POSE0); this.pc = Object.assign({}, POSE0); this.pr = 6; this.fr = 7;
         this.main = this.part({ name: def.name, hitW: this.J.hits, blood: this.bloodColor });
         this.main.dmgMul = (info) => this.takeMul(info);
+        this.main.struck = (info) => { if (info && info.part === 'wing' && this.airborne()) this.wingHit = true; };
         this.pos.set(world.arenaCenter.x, 0, world.arenaCenter.z - 8);
         this.yaw = 0; this.alt = FLY_H; this.seen = {}; this.speedK = 1; this.vk = 0; this.wingAcc = 0; this.hp0 = this.hp; this.orb = 0; this.orbS = 1;
         this.tempo = BS.tempo ? BS.tempo() : 1;
@@ -215,7 +216,7 @@
       // what a hit takes: on a membrane; on the floor
       takeMul(info) {
         let k = 1;
-        if (info && info.part === 'wing') { k *= WINGK; if (this.airborne()) this.wingHit = true; }
+        if (info && info.part === 'wing') k *= WINGK;
         if (this.state === 'down') k *= DOWNK; else if (this.act && this.act.ground) k *= GROUNDK;
         return k;
       }

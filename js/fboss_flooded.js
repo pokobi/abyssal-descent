@@ -654,7 +654,6 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       puppetTick(dt) {
         this._pup = true; this.t += dt; this.groupLook();
         if (this.state === 'intro') { this.introT += dt; if (this.introT > 6.2) this.state = 'fight'; } // (a guest's own clock of the opening: the eyes open with it)
-        for (const a of this.arms) if (a.hpK <= 0 && a.part.alive) a.hpK = 1; // (a guest's own copy: the host keeps the arms' health)
         // the arms' controls and their clock as sent, not eased in after them: the chain's own follow is the only lag, as on the host,
         // so a blow's arm comes down on the warning when the host's does
         const put = (n) => { const q = this.sent(n); if (q) n.position.set(q[1], q[2], q[3]); };

@@ -408,6 +408,9 @@
       if (sh && sh.w === info.weapon && now - sh.t < 1.5) { sh.n = Math.min(10, sh.n + 1); sh.t = now; } else e._shred = { w: info.weapon, n: 0, t: now };
       dmg *= 1 + 0.03 * e._shred.n;
     }
+    // (a guardian's part: struck - what the blow sets going there, a count of hits, a chill ... - is told of each blow that lands, once;
+    // dmgMul only says how hard one lands there now, and can be asked at any time)
+    if (e.struck) e.struck(info, ctx);
     if (e.dmgMul) dmg *= e.dmgMul(info, ctx);
     // the foe's defence (防御ダウン / 防御無視): before the front armour and the shield, so a shield takes it too
     { const dk = C.defK(e, info, src, crit); if (dk !== 1) dmg *= dk; }

@@ -120,11 +120,13 @@ const PORT = +process.env.COOP_PORT || 9975;
     const card = JSON.parse(await g.eval("JSON.stringify((() => { const e = document.querySelector('#coop-hud .ch-p'); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, getComputedStyle(e).pointerEvents]; })())"));
     await gk('rawKeyDown', 'AltLeft', 1); await sleep(300);
     const pe = await g.eval("getComputedStyle(document.querySelector('#coop-hud .ch-p')).pointerEvents");
-    if (card) for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await g.send('Input.dispatchMouseEvent', { type, x: card[0], y: card[1], button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1, modifiers: 1 });
+    // (where it stands now: the column it is in moves as other cards come into it)
+    const now = JSON.parse(await g.eval("JSON.stringify((() => { const b = document.querySelector('#coop-hud .ch-p').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })())"));
+    if (card) for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await g.send('Input.dispatchMouseEvent', { type, x: now[0], y: now[1], button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1, modifiers: 1 });
     await sleep(500);
     const insp = await g.eval("document.documentElement.classList.contains('insp-on')");
     await gk('keyUp', 'AltLeft'); await sleep(200);
-    check(card && card[2] === 'none' && pe === 'auto' && insp, 'Alt held: a team-mate\'s card opens their equipment (no click without Alt) ' + JSON.stringify({ card, pe, insp }));
+    check(card && card[2] === 'none' && pe === 'auto' && insp, 'Alt held: a team-mate\'s card opens their equipment (no click without Alt) ' + JSON.stringify({ card, now, pe, insp }));
     await g.eval('G.Coop.Inspect && G.Coop.Inspect.close(true); 1');
     const errs2 = [...h.errs, ...g.errs].filter((e) => !/favicon/i.test(e));
     check(!errs2.length, 'no errors (two) ' + errs2.slice(0, 3).join(' | ').slice(0, 600));

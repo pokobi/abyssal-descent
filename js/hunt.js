@@ -541,10 +541,14 @@
     else BS.active = BS.list.find((q) => q && !q._gone) || null;
     if (auth()) H.felled(b);
   };
+  // (counted as it is killed, as any foe is: the area does not wait for its body to sink - pokobi, 2026-12-21)
+  const kl0 = BS.Boss.prototype.kill;
+  BS.Boss.prototype.kill = function () { const r = kl0.apply(this, arguments); if (this.hu && auth()) H.felled(this); return r; };
   H.felled = function (b) {
     const GM = G.game, O = GM.objective; if (!O || O.kind !== 'elite') return;
     const q = H.plan, e = q && q.list.find((x) => x.b === b);
     if (e) { if (e.down) return; e.down = true; }
+    if (b._fell) return; b._fell = true;
     O.down++;
     // (the last of them: its chest where it fell)
     if (O.placed > 0 && O.down >= O.placed) {

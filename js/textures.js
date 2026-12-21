@@ -509,7 +509,8 @@
   // (the old tables of catacombs / flooded, lit up a little for play: they are fields now, not short stages)
   Object.assign(T.BIOMES.catacombs, { amb: 0.42, fogD: 0.017, moonI: 0.9, hemiS: '#7a7686' });
   Object.assign(T.BIOMES.flooded, { amb: 0.46, fogD: 0.016, moonI: 0.95, hemiS: '#7a9a96', hemiG: '#24302a' });
-  Object.assign(T.BIOMES.foundry, { floor: '#9a8a84', amb: 0.8, fogD: 0.0105, moonI: 1.25, hemiS: '#9a6448', hemiG: '#4a2410' });
+  // (2026-12-21: its fog a smoke you see things against, not a black they sink into; the ground light up from the molten iron)
+  Object.assign(T.BIOMES.foundry, { floor: '#9a8a84', fog: '#4a3428', amb: 0.8, fogD: 0.0105, moonI: 1.25, hemiS: '#9a6448', hemiG: '#7a4420' });
   T.biomeFor = (area) => (G.Run ? G.Run.field(area) : 'grave');
 
   const matCache = {};

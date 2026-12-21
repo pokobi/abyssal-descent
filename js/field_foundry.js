@@ -53,7 +53,7 @@
     const moldR = [];
     w.navLayers = 2; w.navHazard = (x, y, z) => (inMelt(x, z) && y < MY + 0.5) || moldR.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && Math.abs(y - r.y) < 0.3);
     w.unsafeGround = (x, z) => inMelt(x, z) && G.player && G.player.pos.y < MY + 0.5;   // (the melt is never the place you are put back on)
-    for (let x = 6; x < W; x += 13) for (let z = pz0 + 5; z < pz1; z += 13) w.addLight(x, MELT + 1.5, z, { flame: 0, intensity: 14, range: 15, color: '#ff6a20', emit: false, prio: 0.7 });
+    for (let x = 6; x < W; x += 13) for (let z = pz0 + 5; z < pz1; z += 13) w.addLight(x, MELT + 1.5, z, { flame: 0, intensity: 24, range: 21, color: '#ff6a20', emit: false, prio: 0.7 });
     w.solid('trim', 0, -0.4, pz0 - 0.4, W, 0.2, pz0, { uv: 1 }); w.solid('trim', 0, -0.4, pz1, W, 0.2, pz1 + 0.4, { uv: 1 });
     H.perimeter(w, rng, W, D, { gates, h: HT, top: HT + 2, beams: 0 });
     w.solid('rock', -3, HT, -3, W + 3, HT + 2, D + 3, { uv: 6, grad: false });
@@ -206,7 +206,7 @@
     w.solid('block', x + 0.9, y + 3.4, z + 0.9, x + 2.3, HT, z + 2.3, { uv: 2 });
     // (the light stands out before the doors, where it lights the bay; its flame (fp) burns low in the mouth, on the fire's floor between
     // the fire and the grate - behind the doors' box, out of reach, so it burns no one: no w.fireSpots column)
-    w.addLight(x + 1.6, y + 1.2, z + 4, { flame: 0.6, intensity: 8, range: 9, color: '#ff7a30', prio: 0.9, fp: new THREE.Vector3(x + 1.6, y + 0.42, z + 3.3) });
+    w.addLight(x + 1.6, y + 1.2, z + 4, { flame: 0.6, intensity: 14, range: 13, color: '#ff7a30', prio: 0.9, fp: new THREE.Vector3(x + 1.6, y + 0.42, z + 3.3) });
   }
   // a moving plate: (x0..x1, z0..z1) at y, travelling (dx, dy, dz) and back, stopping at each end; carries what stands on it
   function mover(w, x0, z0, x1, z1, y, dx, dy, dz, rng) {

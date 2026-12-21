@@ -60,7 +60,7 @@
   .coop-stats td{padding:2px 9px;text-align:right}.coop-stats td:first-child{text-align:left;color:#ffd27a}
   `;
   const el = (tag, id) => { const e = document.createElement(tag); if (id) e.id = id; document.body.appendChild(e); return e; };
-  const colOf = (id) => COLS[id % COLS.length];
+  const colOf = (id) => COLS[(K.cols[id] !== undefined ? K.cols[id] : id | 0) % COLS.length]; // (core.js K.cols)
   K.colOf = colOf;
 
   K.installTeam = function () {

@@ -101,10 +101,11 @@ const PORT = +process.env.COOP_PORT || 8961;
     await sleep(600);
     let kh = await kits(h), kg = await kits(g);
     check(hd && kh.kits === 1 && kh.n === 1 && kg.n === 1 && kg.gid && kg.gid === kh.gid, `a kit dropped by the host lies on the guest's ground too (host ${kh.kits} left, ${kh.n} / ${kg.n} on the ground)`);
-    const gt = await g.eval("(() => { const k = G.Inv.ground.find((x) => x.it.type === 'kit'); return k ? G.Inv.pickUp(k) : false; })()");
+    // (a guest asks the host for it: in its hands on the answer)
+    await g.eval("(() => { const k = G.Inv.ground.find((x) => x.it.type === 'kit'); return k ? G.Inv.pickUp(k) : false; })()");
     await sleep(600);
     kh = await kits(h); kg = await kits(g);
-    check(gt && kg.kits === 2 && kg.n === 0 && kh.n === 0 && kh.kits === 1, `taken up by the guest: their count ${kg.kits}, gone for both (${kh.n} / ${kg.n}), the host's own count as it was (${kh.kits})`);
+    check(kg.kits === 2 && kg.n === 0 && kh.n === 0 && kh.kits === 1, `taken up by the guest: their count ${kg.kits}, gone for both (${kh.n} / ${kg.n}), the host's own count as it was (${kh.kits})`);
     await h.eval('G.Medkit.drop(); 1'); await g.eval('G.player.kits = 3; 1');
     await sleep(600);
     const gf = await g.eval("(() => { const k = G.Inv.ground.find((x) => x.it.type === 'kit'); return k ? G.Inv.pickUp(k) : 'none'; })()");

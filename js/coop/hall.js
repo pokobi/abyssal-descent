@@ -337,7 +337,7 @@
   // the host back in the hall: those who waited outside the run come into the room as everyone does
   function absorbPend() {
     if (K.role !== 'host' || !K.net) return;
-    for (const [id, rp] of [...K.pend]) { K.pend.delete(id); rp.seen = performance.now(); rp.rdy = false; K.players.set(id, rp); K.send({ t: 'room', id, r: roster(), d: K.diff }, id); }
+    for (const [id, rp] of [...K.pend]) { K.pend.delete(id); rp.seen = performance.now(); rp.rdy = false; K.players.set(id, rp); K.send({ t: 'room', id, r: roster(), d: K.diff, cl: K.cols[id] }, id); }
     for (const o of K.players.keys()) if (o) K.send({ t: 'roster', r: roster() }, o);
     K.sendLr();
   }
@@ -415,7 +415,7 @@
       const first = !K._opens;
       if (first && !isHost && LB().active) { showShell(); holdGame(); connUp = true; }
       open0.call(K, code, isHost, name);
-      if (first && K._opens) wireRoom();
+      if (first && K._opens) { wireErr(); if (K._inst) wireRoom(); else K.onInstalled = wireRoom; }
       syncHooks();
     };
     // the result of a run: back to the hall from it (a guest cut off: to a hall of its own)
@@ -492,7 +492,7 @@
     };
     H.onClass = (id) => { if (inRoom()) K.setClass(id); paint(); };
     H.bell = bell;
-    H.onReturn = () => { if (!K.live && !inRoom()) return false; backToHall(null); return true; };
+    H.onReturn = () => { if (!K.live && !inRoom()) return false; backToHall(K._hostGone ? '部屋が閉じました' : null); return true; };
     // (the 手引き station is each player's own, alone or with others: left as solo's)
     // the host on the lift, not everyone aboard: the board on the shaft wall takes everyone down
     S.coop_lift = { name: '全員で降りる', icon: '⬇️', info: () => ({ cat: 'ホストのみ', desc: '乗っていない仲間も今のクラスのまま一緒に降下する。', action: '選ぶ' }), use: allDown };
@@ -544,7 +544,20 @@
   let syncHooks = () => {};
 
   // ---------------- once a room is opened: the messages and the run's own seams ----------------
+  // (the room gone while you stand in the hall: alone in it. Wired as the room is asked for, the rest once the game is wrapped for it)
+  let erred = false;
+  function wireErr() {
+    if (erred) return;
+    erred = true;
+    const err0 = K.lobbyErr;
+    K.lobbyErr = function (t, keep) {
+      if (!keep && t && K._inRoom && !K.live && !K._post && LB().active) { goAlone(/閉じ|切れ|応答/.test(t) && K.role === 'guest' ? '部屋が閉じました' : t); return; }
+      if (!keep && t) { showShell(); connUp = false; }
+      return err0(t, keep);
+    };
+  }
   function wireRoom() {
+    K.onInstalled = null;
     const Hd = K.handlers;
     // what is said in one place is not drawn in the other (the host still passes it on)
     for (const t of ['fx', 'sh', 'mk']) {
@@ -587,13 +600,6 @@
     // turned away while standing in a room's hall (the run asked for is over): alone in it
     const no0 = Hd.no;
     Hd.no = function (m, from) { if (K._inRoom && !K.live && LB().active && K.net) { goAlone(m && m.why ? String(m.why) : '部屋が閉じました'); return; } return no0(m, from); };
-    // the room gone while you stand in the hall: alone in it
-    const err0 = K.lobbyErr;
-    K.lobbyErr = function (t, keep) {
-      if (!keep && t && K._inRoom && !K.live && !K._post && LB().active) { goAlone(/閉じ|切れ|応答/.test(t) && K.role === 'guest' ? '部屋が閉じました' : t); return; }
-      if (!keep && t) { showShell(); connUp = false; }
-      return err0(t, keep);
-    };
     // the others, seen only where you are (in a run too: one gone back to the hall is not drawn there)
     const of0 = K.onFrame;
     K.onFrame = function (dt) { if (of0) of0(dt); applySeen(); };

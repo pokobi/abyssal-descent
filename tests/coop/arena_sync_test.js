@@ -108,7 +108,8 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
       await g.eval('clearInterval(window.__mend); 1'); await sleep(600);
       check(mb && !(await h.eval("[...G.Coop.players.values()].some((rp) => rp.mb)")), `the host sees the guest at work on it, and no longer once it stops (${mb})`);
       const m1 = await rd(h), up = (m1.b[0].hp - m0.b[0].hp) / m1.b[0].max;
-      check(up > 0.12 && up < 0.32, `3 s of a guest's mending is the host's too (+${(up * 100).toFixed(1)}%)`);
+      const ex = 3 * await h.eval('G.Arena2.DEF.MEND * G.Arena2.DEF.CO_MEND'); // (what 3 s of it comes to in a shared game)
+      check(up > ex * 0.8 && up < ex * 1.6, `3 s of a guest's mending is the host's too (+${(up * 100).toFixed(1)}%, by the numbers ${(ex * 100).toFixed(1)}%)`);
       await alike(g, 'mended'); }
     // ---- a guest's kill ----
     await foes(1, 1, 5); await sleep(900);

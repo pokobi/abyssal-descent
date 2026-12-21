@@ -247,10 +247,43 @@
       }
       return r;
     };
+    // Who has it is the host's word: a guest asks for the thing first ('gq') and takes it up on the answer ('gy'), and the thing is kept for
+    // that one meanwhile (gr._by, 3 s at most). Two who reached for the same thing at once both had it before. Taken up: gone on every
+    // screen ('gp'). No room for it: let go again ('gf'), with what is left of the stack.
+    const asked = new Map(), kept = (gr, id) => gr._byT > performance.now() && gr._by !== id;
     IV.pickUp = function (gr) {
-      const gid = gr.gid, ok = pu.call(IV, gr);
-      if (ok && gid && K.live) K.send({ t: 'gp', gid });
+      const gid = gr.gid, n0 = gr.it.n;
+      if (!gid || !K.live) return pu.call(IV, gr);
+      if (K.role === 'guest') {
+        if (gr._ask > performance.now()) return false;
+        gr._ask = performance.now() + 2000; asked.set(gid, gr);
+        K.send({ t: 'gq', gid, a: GM.area });
+        return false;
+      }
+      if (kept(gr, K.id)) return false;
+      const ok = pu.call(IV, gr);
+      if (ok) K.send({ t: 'gp', gid }); else if (gr.it.n !== n0) K.send({ t: 'gf', gid, n: gr.it.n || 1 });
       return ok;
+    };
+    K.handlers.gq = function (m, from) {
+      if (K.role !== 'host') return;
+      const gr = away(m) ? null : IV.ground.find((g) => g.gid === m.gid), ok = !!gr && !kept(gr, from);
+      if (ok) { gr._by = from; gr._byT = performance.now() + 3000; }
+      K.send({ t: 'gy', gid: m.gid, ok: ok ? 1 : 0, gone: gr ? 0 : 1 }, from);
+    };
+    K.handlers.gy = function (m) {
+      const gr = asked.get(m.gid); asked.delete(m.gid);
+      if (K.role !== 'guest' || !gr) return;
+      gr._ask = 0;
+      if (!m.ok) { if (m.gone && IV.ground.includes(gr)) { IV.unground(gr); K.msg('仲間が拾った'); } return; }
+      // (the area left, or down, between the asking and the answer: let go, where it still lies)
+      if (IV.ground.includes(gr) && !P.dead && pu.call(IV, gr)) K.send({ t: 'gp', gid: m.gid });
+      else K.send({ t: 'gf', gid: m.gid, n: gr.it.n || 1 });
+    };
+    K.handlers.gf = function (m, from) {
+      const gr = IV.ground.find((g) => g.gid === m.gid);
+      if (gr) { if (gr._by === from) gr._byT = 0; if (gr.it.n !== undefined) gr.it.n = m.n; }
+      if (K.role === 'host') K.relay(m, from);
     };
     K.handlers.gd = function (m, from) {
       const p = K.v3(m.p);

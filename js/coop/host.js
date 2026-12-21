@@ -86,6 +86,8 @@
         const to = f.v ? P.vel : P.pos, a = f.v || f.p; to.x += a[0]; to.y += a[1]; to.z += a[2];
       }
     };
+    // (what a blow aimed at a guest does to the host besides: worked out once the host is itself again)
+    let later = [];
     function withTarget(rp, fn, ghost) {
       tv0.copy(P.pos); tv1.copy(P.vel);
       const d0 = P.dead, w = G.world, nd = w.ndist, smk = P.smokeT, inv = P.stats.invis, gr = P.grapple.state, pile = P.pileState, gnd = P.grounded, stS = P.st.slow, stL = P.st.slowLv, stK = P.st.shock, pd = P.pullDir;
@@ -116,6 +118,7 @@
         if (Math.abs(P.pos.x - px) + Math.abs(P.pos.y - py) + Math.abs(P.pos.z - pz) > 0.05) put('dp', [r2(P.pos.x - px), r2(P.pos.y - py), r2(P.pos.z - pz)]);
         if (o && !ghost) K.send({ t: 'pfx', o, q: o.dp ? oweFx(rp, { p: o.dp }) : undefined }, rp.id);
         K.swap = null; K.ghost = false; w.ndist = nd; P.pos.copy(tv0); P.vel.copy(tv1); P.dead = d0; P.smokeT = smk; P.stats.invis = inv; P.grounded = gnd; P.temps = tp;
+        if (later.length) { const l = later; later = []; for (const f of l) { try { f(); } catch (e) { console.error(e); } } }
       }
     }
     // (a gravity pull's warning: on the screen of the one it is for, depth.js)
@@ -242,9 +245,8 @@
         if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai }, rp.id);
       }
       if (sw && !K.swapDead && Math.hypot(tv0.x - pos.x, tv0.z - pos.z) < BS.SPLASH_R && Math.abs(tv0.y - pos.y) < 4) {
-        const k = K.swap; K.swap = null;
-        const p0 = P.pos.clone(); P.pos.copy(tv0);
-        try { dp.call(C, dmg * this.dmgScale * 0.6, { src, attacker: this.parts[0], pos, elem }); } finally { P.pos.copy(p0); K.swap = k; }
+        const a = dmg * this.dmgScale * 0.6, by = this.parts[0], at = pos.clone();
+        later.push(() => dp.call(C, a, { src, attacker: by, pos: at, elem }));
       }
     };
     // a guardian is built the same on both sides, then its pose is sent out node by node
@@ -287,8 +289,20 @@
     };
     const ex = C.explode;
     C.explode = function (pos, r, dmg, info) {
-      const res = ex.call(C, pos, r, dmg, info);
-      if (K.live && info && info.enemy && !info.pjx) K.send({ t: 'bm', a: [K.vec(pos), r, dmg], o: K.plain(info), h: K.swap ? 0 : 1 });
+      const sw = K.swap, res = ex.call(C, pos, r, dmg, info);
+      if (K.live && info && info.enemy && !info.pjx) {
+        const m = { t: 'bm', a: [K.vec(pos), r, dmg], o: K.plain(info), h: 1 };
+        if (!sw) K.send(m);
+        else {
+          // (gone off as a foe went for a guest: that one's share is worked out above, where it stands. Everyone else in it takes theirs
+          // too - the other guests on their own pages, the host once it is itself again)
+          for (const id of K.players.keys()) if (id) K.send(id === sw.id ? Object.assign({}, m, { h: 0 }) : m, id);
+          if (!K.swapDead) {
+            const at = pos.clone(), o = info;
+            later.push(() => { const d = P.pos.distanceTo(at); if (d < r + 0.4 && C.blastReaches(at)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos: at, attacker: o.attacker, elem: o.elem }); });
+          }
+        }
+      }
       return res;
     };
     const tg = FX.telegraph, tl = FX.teleLine;
@@ -417,6 +431,7 @@
     };
     K.handlers.engage = () => K.toHall();
     K.begin = function () {
+      K.holdEarly();
       K.started();
       K.send({ t: 'go' });
       GM.startRun(K.diff, GM.firstEmptySlot() || 0); // (into a free record of the host's, when there is one: core.js saveRun)
@@ -449,6 +464,7 @@
         if (nl > 0 && e.alive) { e.st.nails = Math.min(5, (e.st.nails || 0) + nl); e.st.nailT = 8; }
         if (kn && !e.boss && e.knockback) e.knockback(V(kn[0], 0, kn[1]), kn[2]);
         if (kn && kn[3] > 0 && !e.boss && e.alive && C.slamWatch) C.slamWatch(e, kn[3], { remote: from }); // (爆風 of a guest 擲弾兵: thrown into a wall here, combat.js)
+        if (hs && hs !== 'dot') e.hitByT = GM.time; // (a foe of a defense turns on whoever shot or struck it: arena2.js, combat.js does so for your own)
         if (hs && rp) hurtBy(e, hs, rp);
         if (hs === 'bullet' && rp) mirrorGuest(e, (dh > 0 ? Math.min(hp0, dh) : 0) + Math.max(0, sh0 - (e.shield || 0)), rp);
       }
@@ -582,11 +598,16 @@
     let owT = 0;
     // a status a guest's reaction stopped (element.js): stopped here too, where it ticks
     K.handlers.xs = function (m) { for (const [id, el] of m.a) { const e = find(id); if (e && e.alive) G.Elem.stopStatus(e, el); } };
-    // the element a guest left on a foe, or spent in a reaction (element.js): taken as it is
+    // a poison a guest spent at one blow (毒抜き: all of it; 毒爆: its stacks): spent here too
+    K.handlers.ps = function (m) { for (const [id, all] of m.a) { const e = find(id); if (!e || !e.alive) continue; e.st.poisonStacks = 0; if (all) e.st.poison = 0; } };
+    // the element a guest left on a foe, or spent in a reaction (element.js): taken as it is, with how much its ice slows (the most of what
+    // laid it while it stays on, as EL.setAura has it)
     K.handlers.ax = function (m) {
-      for (const [id, ix, left, fz] of m.a) {
+      for (const [id, ix, left, fz, sl] of m.a) {
         const e = find(id); if (!e || !e.alive || e.auFix) continue;
-        e.au = ix ? { el: G.Elem.of(ix), t: GM.time + left } : null;
+        const el = ix ? G.Elem.of(ix) : null, was = e.au && e.au.el === el && e.au.t > GM.time ? e.au.slow || 0 : 0;
+        e.au = el ? { el, t: GM.time + left } : null;
+        if (el === 'ice' && Math.max(was, +sl || 0) > 0) e.au.slow = Math.min(0.9, Math.max(was, +sl || 0));
         if (fz !== undefined) e._elFrozen = !!fz;
       }
     };

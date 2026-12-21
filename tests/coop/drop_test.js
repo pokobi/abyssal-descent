@@ -198,9 +198,9 @@ const R = +process.env.ROLLS || 150; // (rolls of each foe's things, for the sha
     await sleep(800);
     const gid = await b3.eval(`(() => { const g = G.Inv.ground.find((x) => x.it.id === '${big.split(' ')[0]}'); return g ? g.gid : 0; })()`);
     await b3.eval('(() => { const P = G.player; P.bag.items = []; G.Inv.changed(P.bag); })(); 1');
-    const took = await b3.eval(`(() => { const g = G.Inv.ground.find((x) => x.gid === ${gid}); return g ? G.Inv.pickUp(g) : false; })()`);
+    await b3.eval(`(() => { const g = G.Inv.ground.find((x) => x.gid === ${gid}); return g ? G.Inv.pickUp(g) : false; })()`);
     await sleep(800);
-    check(gid && took && await b3.eval(`G.player.bag.items.some((x) => x.id === '${big.split(' ')[0]}')`) && !(await h3.eval(`G.Inv.ground.some((x) => x.gid === ${gid})`)) && !(await a3.eval(`G.Inv.ground.some((x) => x.gid === ${gid})`)), `a big thing (${big}) laid on the ground by one is picked up by another, and gone for all`);
+    check(gid && await b3.eval(`G.player.bag.items.some((x) => x.id === '${big.split(' ')[0]}')`) && !(await h3.eval(`G.Inv.ground.some((x) => x.gid === ${gid})`)) && !(await a3.eval(`G.Inv.ground.some((x) => x.gid === ${gid})`)), `a big thing (${big}) laid on the ground by one is picked up by another, and gone for all`);
 
     // ================= 4: shown to the others from the inventory =================
     const shown = await a3.eval(`(async () => {

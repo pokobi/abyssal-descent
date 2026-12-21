@@ -77,6 +77,7 @@ const T = {
   armory: ['tests/armory_test.js'],
   armor_main: ['tests/armor_main_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
+  comein: ['tests/coop/comein_test.js'], hits: ['tests/coop/hits_test.js'], fbsync: ['tests/coop/fbsync_test.js'],
   friends: ['tests/coop/friends_test.js'], entry: ['tests/coop/entry_test.js'], handoff: ['tests/coop/handoff_test.js'],
   alone: ['tests/coop/alone_test.js'], ping: ['tests/coop/ping_test.js'],
   clean: ['tests/clean_test.js'],
@@ -251,7 +252,9 @@ const MAP = [
   [/^js\/coop\/(core|lobby|net)\.js$|^coop\.html$|^tests\/coop\/lobby_test\.js$/, ['lobby']], // (the lobby: two in a room, classes and ready seen by the other, the host's settings, the start, coming in late, leaving)
   [/^js\/coop\/(core|lobby|net|hall|friends)\.js$|^coop\.html$|^tests\/coop\/lobby_test\.js$/, ['lobby']], // (the room in the hall of descent: alone in it solo's, names changed at the bell, the host's difficulty, the lift's count, everyone down, coming in late by the lift, back after all down, the host leaving)
   // (friends: the code kept, a request and its answer, seen in the list, into a friend's hall or run in one press, the three rules of the door, a call, another build turned away; the ways in by address)
-  [/^js\/coop\/(core|net|hall|friends|lobby)\.js$|^(index|coop)\.html$|^tests\/coop\/(friends|entry)_test\.js$/, ['friends', 'entry']],
+  [/^js\/coop\/(core|net|hall|friends|lobby)\.js$|^(index|coop)\.html$|^tests\/coop\/(friends|entry|comein)_test\.js$/, ['friends', 'entry', 'comein']],
+  [/^js\/coop\/(host|client|sync|fxsync)\.js$|^tests\/coop\/hits_test\.js$/, ['hits']],
+  [/^js\/fboss_\w+\.js$|^js\/coop\/(host|client|fxsync)\.js$|^tests\/coop\/fbsync_test\.js$/, ['fbsync']],
   // (the host gone in a run: a guest goes on alone from the area's entrance, its kit kept)
   [/^js\/coop\/(core|hall|host|client)\.js$|^js\/(game|midsave)\.js$|^tests\/coop\/handoff_test\.js$/, ['handoff']],
   // (a team-mate's equipment seen from the hall's list and the pause menu, the one asked answering; the runs gone down with each friend, counted once a run)

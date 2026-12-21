@@ -55,7 +55,7 @@
   const PEND_SAYS = { ls: 1, lj: 1, bye: 1, ch: 1 }; // (ch: the chat goes both ways while it waits - team.js)
   // What some kinds cannot do without, and what it must be (a: a list, o: an object, s: a word, n: a number): a message without it is let be
   // quietly - a page of another make, or a message cut short, is no reason for an error
-  const SHAPE = { hit: { h: 'a' }, dd: { a: 'a' }, ss: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
+  const SHAPE = { hit: { h: 'a' }, dd: { a: 'a' }, ss: { a: 'a' }, ps: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, gq: { gid: 'n' }, gy: { gid: 'n' }, gf: { gid: 'n', n: 'n' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
     zn: { a: 'a' }, bm: { a: 'a' }, tg: { a: 'a' }, tl: { a: 'a' }, bstart: { id: 's' }, bo: { d: 'o' }, bn: { r: 'a' }, copen: { id: 's' }, ctake: { id: 's' }, cgive: { id: 's', it: 'a' }, cs: { id: 's', d: 'o' },
     cset: { id: 's', d: 'o' }, ar: { o: 'a' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, mk: { p: 'a' }, wv: { w: 'n', n: 'n' }, dcr: { a: 'n' } };
   const IS = { a: Array.isArray, o: (v) => !!v && typeof v === 'object' && !Array.isArray(v), s: (v) => typeof v === 'string' && v.length > 0, n: (v) => Number.isFinite(v) };
@@ -100,7 +100,20 @@
     K.players.set(id, rp);
     return rp;
   };
-  const COLS = ['#ffd27a', '#7ad0ff', '#ff9ab0', '#9aef8a'];
+  // Each one's colour goes by a place the host gives (K.cols: id -> 0 the host, 1-3 the guests, told with the list of names), not by the
+  // number of the line: those only grow, and one who had come back a few times came in the host's own colour. A place is free again once
+  // its player is gone; one who comes back takes its own again while it is free
+  K.cols = { 0: 0 };
+  const colWas = {};
+  const colKey = (rp) => rp.addr || rp.pid || '';
+  const colFree = (id, c) => c > 0 && ![...K.players.keys(), ...K.pend.keys()].some((o) => o && o !== id && K.cols[o] === c);
+  function giveCol(rp) {
+    const w = colWas[colKey(rp)];
+    if (colFree(rp.id, w)) K.cols[rp.id] = w;
+    else if (!colFree(rp.id, K.cols[rp.id])) K.cols[rp.id] = [1, 2, 3].find((c) => colFree(rp.id, c)) || (rp.id - 1) % 3 + 1;
+    if (colKey(rp)) colWas[colKey(rp)] = K.cols[rp.id];
+  }
+  const readCol = (id, c) => { if (Number.isInteger(c) && c >= 0 && c <= 3) K.cols[id] = c; };
   // your own body while you are down: avatar.js draws none then, and you watch a teammate (team.js K.specCam) - it lies where you fell
   // as the others see it (body.js), a figure of its own
   let me = null;
@@ -110,7 +123,7 @@
     if (!me) me = { id: K.id, name: '', pos: V(), vel: V(), to: V(), yaw: 0, pitch: 0, hp: 0, maxHp: 1, dead: true, rev: 0, body: null, w: '', ps: 0, tb: '', mm: 0, gnd: 1, cr: 0, sp: 0, ads: 0, rl: 0, sw: 0, gd: 0, pl: 0, gr: 0, at: null, rtt: 0 };
     me.id = K.id; me.pos.copy(P.pos); me.to.copy(P.pos); me.yaw = P.yaw; me.cls = P.cls; me.ar = G.ArmorLook ? G.ArmorLook.code(P.equip) : '';
     if (me.body && me.body.cls !== me.cls) { G.scene.remove(me.body.root); K.freeBody(me.body); me.body = null; }
-    if (!me.body) { const C = G.Classes.BY[me.cls]; me.body = K.buildBody((C ? C.icon + ' ' : '') + (K.name || ''), C ? C.col : COLS[0], me.cls); }
+    if (!me.body) { const C = G.Classes.BY[me.cls]; me.body = K.buildBody((C ? C.icon + ' ' : '') + (K.name || ''), C ? C.col : K.colOf(K.id), me.cls); }
     const b = me.body;
     if (b.root.parent !== G.scene) G.scene.add(b.root);
     b.root.position.copy(me.pos); b.root.rotation.y = me.yaw + Math.PI; b.root.scale.setScalar(1); b.root.visible = true;
@@ -123,7 +136,7 @@
       rp.pos.lerp(rp.to, Math.min(1, dt * 14));
       // (a body is dressed for its class: built again when the class becomes known / changes)
       if (rp.body && rp.cls && rp.body.cls !== rp.cls) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; }
-      if (!rp.body) { const C = G.Classes.BY[rp.cls]; rp.body = K.buildBody((C ? C.icon + ' ' : '') + rp.name, C ? C.col : COLS[rp.id % COLS.length], rp.cls); G.scene.add(rp.body.root); }
+      if (!rp.body) { const C = G.Classes.BY[rp.cls]; rp.body = K.buildBody((C ? C.icon + ' ' : '') + rp.name, C ? C.col : K.colOf(rp.id), rp.cls); G.scene.add(rp.body.root); }
       else if (rp.body.root.parent !== G.scene) G.scene.add(rp.body.root);
       const b = rp.body;
       b.root.position.copy(rp.pos);
@@ -143,7 +156,7 @@
     let h = '';
     for (const rp of K.players.values()) {
       if (rp.id === K.id) continue;
-      const pct = Math.round(Math.max(0, Math.min(1, rp.hp / (rp.maxHp || 1))) * 100), col = COLS[rp.id % COLS.length];
+      const pct = Math.round(Math.max(0, Math.min(1, rp.hp / (rp.maxHp || 1))) * 100), col = K.colOf(rp.id);
       const tags = (rp.dead ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">戦闘不能</span>' : '') + (rp.at ? '<span class="ch-tag">🚪 門で待機</span>' : '') + (rp.inHall ? '<span class="ch-tag">⬇️ 降下口</span>' : '') + (rp.stats && rp.stats.tr !== undefined ? `<span class="ch-tag">🎯 ${rp.stats.tr}</span>` : '');
       h += `<div class="ch-p${rp.dead ? ' down' : pct < 30 ? ' low' : ''}" style="--pc:${col}"><div class="ch-top"><div class="ch-ic">${G.U.esc((rp.name || '?').slice(0, 1))}</div><div class="ch-nm">${G.U.esc(rp.name)}</div><div class="ch-ping">${rp.rtt ? rp.rtt + 'ms' : ''}</div></div>`
         + `<div class="ch-b"><i style="width:${pct}%"></i><b>${Math.max(0, Math.round(rp.hp))} / ${Math.round(rp.maxHp)}</b></div>`
@@ -513,6 +526,7 @@
   // (one who left a run under way keeps its line in the run's table of numbers: team.js K.statsHTML)
   const keepRow = (rp) => { const g = GM(); if (!g.run || g.run.lobby || rp.id === K.id) return; g.run._gone = (g.run._gone || []).filter((o) => o.n !== rp.name).concat({ i: rp.id, n: rp.name, s: rp.stats || null }); };
   K.drop = function (id, why) {
+    K.early.delete(id);
     if (K.pend.has(id)) { K.pend.delete(id); sendLr(); return; }
     const rp = K.players.get(id); if (!rp) return;
     keepRow(rp);
@@ -520,6 +534,8 @@
     if (rp.body) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; }
     if (rp.mk) { rp.mk.remove(); rp.mk = null; }
     if (K.role === 'guest') {
+      // (the run is won and its result is up: the host going home takes nothing from it - told, and the hall gone back to is one's own)
+      if (K.live && GM().won) { hud(); K.live = false; K._hostGone = 1; if (K.waitEl) K.waitEl.style.display = 'none'; K.msg(`${rp.name} が抜けた`); K.notice('out'); return; }
       if (K.live) K.ended('ホストとの接続が切れました', 'ランは終了します', true);
       else K.lobbyErr(why || 'ホストとの接続が切れました');
       return;
@@ -697,6 +713,7 @@
     if (K.role !== 'host' || K.live) return null;
     const w = [...K.pend.values()].filter((rp) => rp.lj);
     if (!w.length) return null;
+    K.holdEarly();
     K.started(true);
     for (const rp of w) { K.pend.delete(rp.id); rp.lj = 0; rp.seen = performance.now(); rp.waitT = rp.seen + 30000; K.players.set(rp.id, rp); if (K.feed) K.feed(`${G.U.esc(rp.name)} が参加した`, true); }
     for (const o of K.players.keys()) if (o) K.send({ t: 'roster', r: roster() }, o);
@@ -721,6 +738,8 @@
     if (now - lobT > 3000) { for (const rp of K.players.values()) rp.seen = Math.max(rp.seen, now); for (const rp of K.pend.values()) rp.seen = Math.max(rp.seen, now); }
     lobT = now;
     if (K.role === 'host') {
+      // (the lift had left with the host alone as a friend came into the hall: that one waits outside the run too)
+      if (!K.live && K.soloRun()) for (const rp of [...K.players.values()]) if (rp.id && rp.hi) toOutside(rp);
       for (const rp of [...K.pend.values()]) if (now - rp.seen > PEND_WAIT) K.drop(rp.id);
       if (!K.live && qs.has('local')) for (const rp of [...K.players.values()]) if (rp.id && now - rp.seen > LOBBY_WAIT) K.drop(rp.id);
       sendLr();
@@ -784,18 +803,30 @@
       // (a line just opened: the page behind it may still be loading - a reload, a busy phone - before it says who it is, so it is given the time
       // one building an area is given (K.handlers.wt), not the few seconds of one gone quiet in play). addr: its station, for the list of those met
       t.onpeer = (id, k, addr) => { const rp = K.addPlayer(id, '…'); rp.waitT = performance.now() + 30000; rp.addr = addr || ''; };
-      K.installHost();
-      K.installBossObjHost();
+      install();
     } else {
-      t.onpeer = () => { K._lineUp = 1; K.code = t.to; K.send({ t: 'hi', v: K.ver(), name, pid: K.pid(), c: N().station.id, fc: K.Friends ? K.Friends.code() : '' }); };
-      K.installGuest();
-      K.installBossObjGuest();
+      // (the game is wrapped for the host's world only now that the host is there: a page still asking can yet be the host itself - K.turnHost)
+      t.onpeer = () => { K._lineUp = 1; K.code = t.to; install(); K.send({ t: 'hi', v: K.ver(), name, pid: K.pid(), c: N().station.id, fc: K.Friends ? K.Friends.code() : '' }); };
     }
+  };
+  function install() {
+    if (K._inst) return;
+    K._inst = 1;
+    if (K.role === 'host') { K.installHost(); K.installBossObjHost(); } else { K.installGuest(); K.installBossObjGuest(); }
     K.installShopWord();
     K.installSync();
     K.installFx();
     K.installTeam();
     if (K.installDuel) K.installDuel();
+    if (K.onInstalled) K.onInstalled();
+  }
+  // a page asking to come into a friend's hall, the friend asking to come into this one: this page is the host after all
+  K.turnHost = function () {
+    if (K._inst || K._inRoom || K.live || K.role !== 'guest') return false;
+    const n = K.net; K.net = null; try { if (n) n.close(); } catch (e) { /* gone */ }
+    K.role = null; K._opens = 0; K._lineUp = 0; K.players.clear(); K.onInstalled = null;
+    K.open(N().station.id, true, K.myName());
+    return !!K.net && K.role === 'host';
   };
   // what a refusal or a failed line is called, as a player is told it
   K.whyText = function (why, w) {
@@ -817,6 +848,12 @@
   const admit = function (k, l) {
     if (String(k.v || '') !== K.ver()) return { no: 'ver', w: olderOf(+k.bt || 0) };
     if (K.role === 'guest') {
+      // (both asked for each other's hall at the same moment: the one of the smaller code is the host, the other's line waits for it. Each
+      // turned the other away before, and neither got in)
+      if (K.net && !K._inRoom && K.net.to === l.id && !qs.has('room') && !(K.Friends && K.Friends.blocked(l.id))) {
+        if (N().station.id < l.id) return K.turnHost() ? { ok: 1 } : { no: 'busy' };
+        return new Promise((done) => { setTimeout(() => done(K._inRoom && K.net ? { go: K.net.to } : { no: 'busy' }), 12000); });
+      }
       if (!K.net || !K._inRoom) return { no: 'busy' };
       if (!(K.Friends && K.Friends.isFriend(l.id))) return { no: 'nf' };
       K.send({ t: 'vc', c: l.id });
@@ -865,8 +902,26 @@
     if (!K._pid) { K._pid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); try { sessionStorage.setItem('abyss_coop_pid', K._pid); } catch (e) { /* no storage: this page's life only */ } }
     return K._pid;
   };
+  // one to wait outside the run under way, in its own hall
+  function toOutside(rp) {
+    const id = rp.id;
+    // (the host's run alone: its own difficulty, not the room's of last time)
+    if (!K.live) K.diff = { id: G.Run.cur.id, lv: G.Run.cur.lv | 0 };
+    K.players.delete(id); if (rp.body) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; } if (rp.mk) { rp.mk.remove(); rp.mk = null; }
+    K.pend.set(id, rp);
+    K.send({ t: 'room', id, r: roster(), d: K.diff, cl: K.cols[id], live: 1, a: GM().area, st: GM().stage }, id);
+    sendLr(id);
+  }
+  // Lines that had only just opened as a run began, their page yet to say who it is: not in that run, though the line stands. The page
+  // speaks ('hi') and is told of the run under way like anyone who comes to one. Taken along instead, it was sent into the area and then
+  // put outside by its own word, alone in a run nobody else was in
+  K.early = new Map();
+  K.holdEarly = function () { for (const rp of [...K.players.values()]) if (rp.id && rp.id !== K.id && !rp.hi) { K.players.delete(rp.id); K.early.set(rp.id, rp); } };
   K.handlers.hi = function (m, from) {
+    if (!K.players.has(from) && K.early.has(from)) K.players.set(from, K.early.get(from));
+    K.early.delete(from);
     const rp = K.players.get(from); if (!rp) return;
+    rp.hi = 1;
     if (m.v !== K.ver()) { K.send({ t: 'no', why: K.whyText('ver') }, from); K.players.delete(from); return; }
     // the same name coming in while its old line has gone quiet: the same player back from a reload, not a fourth one (the old place is let go first,
     // or a full room of three turns its own member away until the old line times out). A member that is still talking is never taken for it.
@@ -881,25 +936,18 @@
     // (the friend code of its save: the same one when its station has had to take a stand-in address - host.js K.lateJoin)
     rp.fc = typeof m.fc === 'string' ? m.fc.slice(0, 16) : '';
     if (rp.addr) been.add(rp.addr);
+    giveCol(rp);
     rp.name = K.cleanName(m.name); m.name = rp.name; rp.rdy = false; rp.waitT = Math.min(rp.waitT || 0, performance.now() + 12000); // (it has spoken: of the 30 s given to a line that has just opened, 12 s are left for its page to settle; after that one that falls silent is let go as anyone is)
     // a run under way (a shared one, or the host's own alone): one who comes in waits outside it (K.pend) - choosing a class in its hall - until it
     // says it comes in ('lj')
-    if (K.live || K.soloRun()) {
-      // (the host's run alone: its own difficulty, not the room's of last time)
-      if (!K.live) K.diff = { id: G.Run.cur.id, lv: G.Run.cur.lv | 0 };
-      K.players.delete(from); if (rp.body) { G.scene.remove(rp.body.root); K.freeBody(rp.body); rp.body = null; } if (rp.mk) { rp.mk.remove(); rp.mk = null; }
-      K.pend.set(from, rp);
-      K.send({ t: 'room', id: from, r: roster(), d: K.diff, live: 1, a: GM().area, st: GM().stage }, from);
-      sendLr(from);
-      return;
-    }
+    if (K.live || K.soloRun()) { toOutside(rp); return; }
     for (const o of K.players.keys()) if (o && o !== from) K.send({ t: 'roster', r: roster() }, o);
-    K.send({ t: 'room', id: from, r: roster(), d: K.diff }, from);
+    K.send({ t: 'room', id: from, r: roster(), d: K.diff, cl: K.cols[from] }, from);
     K.UI.log(`<b>${G.U.esc(m.name)}</b> が入った`); K.notice('ok');
     sendLr(); roomScreen();
   };
   // the room's list of names, with each one's station (a, for the list of those met: friends.js)
-  const roster = () => [...K.players.values()].map((p) => [p.id, p.name, p.id === K.id ? (N().station.id || '') : p.addr || '']);
+  const roster = () => [...K.players.values()].map((p) => [p.id, p.name, p.id === K.id ? (N().station.id || '') : p.addr || '', K.cols[p.id]]);
   K.roster = roster;
   // (the list made anew drops the old entries: what stood for each on the screen - its figure, its mark overhead - goes with them, made
   // again for the new entry when it is next heard. Left behind, a mark stayed where it was last put, a 💀 of a fall long past)
@@ -909,12 +957,13 @@
     if (rp.mk) { rp.mk.remove(); rp.mk = null; }
   };
   K.handlers.roster = function (m) {
-    if (K.live) { for (const [id, nm, a] of m.r) if (!K.players.has(id)) { K.addPlayer(id, nm).addr = typeof a === 'string' ? a.slice(0, 16) : ''; K.feed(`${G.U.esc(nm)} が参加した`, true); K.notice('ok'); } return; }
+    if (K.live) { for (const [id, , , c] of m.r) readCol(id, c); for (const [id, nm, a] of m.r) if (!K.players.has(id)) { K.addPlayer(id, nm).addr = typeof a === 'string' ? a.slice(0, 16) : ''; K.feed(`${G.U.esc(nm)} が参加した`, true); K.notice('ok'); } return; }
     // (what each has chosen stays: the list says only who is in)
     const was = new Map(K.players);
     for (const o of was.values()) K.dropLook(o);
     K.players.clear();
-    for (const [id, nm, a] of m.r) {
+    for (const [id, nm, a, c] of m.r) {
+      readCol(id, c);
       const o = was.get(id), rp = K.addPlayer(id, id === K.id ? K.name : nm); if (typeof a === 'string') rp.addr = a.slice(0, 16);
       if (o) { rp.cls = o.cls; rp.rdy = o.rdy; if (id !== K.id && o.name !== nm && o.name !== '…') K.UI.log(`<b>${G.U.esc(o.name)}</b> が <b>${G.U.esc(nm)}</b> に名前を変えた`); }
       else if (id !== K.id && K._inRoom) { K.UI.log(`<b>${G.U.esc(nm)}</b> が入った`); K.notice('ok'); }
@@ -931,7 +980,8 @@
     const was = new Map(K.players);
     for (const o of was.values()) K.dropLook(o);
     K.players.clear();
-    for (const [id, nm, a] of m.r) { const o = was.get(id), rp = K.addPlayer(id, nm); if (typeof a === 'string') rp.addr = a.slice(0, 16); if (o) { rp.cls = o.cls; rp.rdy = o.rdy; } }
+    readCol(m.id, m.cl);
+    for (const [id, nm, a, c] of m.r) { readCol(id, c); const o = was.get(id), rp = K.addPlayer(id, nm); if (typeof a === 'string') rp.addr = a.slice(0, 16); if (o) { rp.cls = o.cls; rp.rdy = o.rdy; } }
     // (one waiting to come into a run under way is not on the room's list yet: it is shown in its own place meanwhile)
     if (!K.players.has(K.id)) K.addPlayer(K.id, K.name);
     K.players.get(K.id).cls = G.Classes.last();

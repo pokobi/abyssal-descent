@@ -93,7 +93,8 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
       await mendOn(g, 1); await mendOn(b2, 1); await sleep(3000); await mendOff(g); await mendOff(b2); await sleep(1500);
       // (arena2.js DEF.MEND, 0.04 of a beacon a second each since 2026-12-18: one alone 0.12 in 3 s, both 0.24)
       const m1 = await rd(h), up = (m1.b[1].hp - m0.b[1].hp) / m1.b[1].max;
-      check(up > 0.13 && up < 0.32, `3 s of two guests' mending at once: both count (+${(up * 100).toFixed(1)}%)`);
+      const ex = 6 * await h.eval('G.Arena2.DEF.MEND * G.Arena2.DEF.CO_MEND');
+      check(up > ex * 0.75 && up < ex * 1.6, `3 s of two guests' mending at once: both count (+${(up * 100).toFixed(1)}%, by the numbers ${(ex * 100).toFixed(1)}%)`);
       await alike(g, 'two mending, the first', 0.02); await alike(b2, 'two mending, the second', 0.02); }
     await mendOn(g, 1); await mendOn(b2, 1); await sleep(700);
     await h.eval('G.Arena2.hurt(G.Arena2.cur().beacons[1], 1e9); 1'); await sleep(1800);
@@ -116,7 +117,8 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
       await alike(b2, 'back'); await clock(b2, 'back', 1); await pay([h, g, b2], 'back'); }
     await pin(b2, 0, 2.2, 1.2); await sleep(900);
     { const m0 = await rd(h); await mendOn(b2, 0); await sleep(2000); await mendOff(b2); await sleep(1200); const m1 = await rd(h), up = (m1.b[0].hp - m0.b[0].hp) / m1.b[0].max;
-      check(up > 0.07, `back, it can mend (+${(up * 100).toFixed(1)}%)`); }
+      const ex = 2 * await h.eval('G.Arena2.DEF.MEND * G.Arena2.DEF.CO_MEND');
+      check(up > ex * 0.75, `back, it can mend (+${(up * 100).toFixed(1)}%, by the numbers ${(ex * 100).toFixed(1)}%)`); }
     await foes(2, 1, 5); await sleep(1500);
     { const a = await rd(h);
       await b2.eval("(() => { const e = G.enemies.list.find((x) => x.alive && !x.custom && x._nid); if (e) G.combat.damageEnemy(e, 1e7, { src: 'bullet', pos: e.centerPos() }); return 1; })()"); await sleep(1500);

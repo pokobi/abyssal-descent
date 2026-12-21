@@ -138,7 +138,7 @@
       K._engaged = false; K._areaT = performance.now();
       for (const e of E.list) if (!e.custom && !e._rep) { e.alive = false; e.remove(); e.removed = true; }
     };
-    K.handlers.go = function () { K.started(); };
+    K.handlers.go = function () { if (K._inRoom) K.started(); }; // (one who has not been let into the room yet is not in this run: core.js K.holdEarly)
     // (a run under way: the host's state of it (core.js K.runState) - and, coming back after a lost line, what this player had (K.mine), its
     // save not counting the run a second time)
     K.handlers.late = function (m) {
@@ -266,13 +266,14 @@
     // sent to the host (C.status / C.stun below); nothing ticks damage here, so one burn is never counted twice.
     const SB = ['burn', 'poison', 'bleed', 'frozen', 'frost', 'shock', 'stun', 'slow', 'root', 'fear', 'mark', 'brittle', 'elSlow', 'leak', 'vuln', 'shellSlow', 'bane', 'swirlDn'];
     K.mirrorStatus = function (e, n, dt) {
-      const s = e.st, mine = e._ssT > performance.now() - 600;
+      // (spent: its poison went at one blow here a moment ago, which the host's word does not know of yet)
+      const s = e.st, mine = e._ssT > performance.now() - 600, spent = e._psT > performance.now() - 700;
       SB.forEach((k, i) => {
-        if (n.sb & (1 << i)) s[k] = Math.max(s[k] || 0, 0.5);
+        if (n.sb & (1 << i) && !(spent && k === 'poison')) s[k] = Math.max(s[k] || 0, 0.5);
         else if (!mine && s[k] > 0) s[k] = 0;
         else if (s[k] > 0) s[k] -= dt;
       });
-      if (n.sx) { s.poisonStacks = n.sx[0]; s.frostStacks = n.sx[1]; s.burnLv = n.sx[2]; s.markMul = n.sx[3] || s.markMul; s.shockLv = 1; s.swirlEl = n.sx[4] || 0; }
+      if (n.sx) { if (!spent) s.poisonStacks = n.sx[0]; s.frostStacks = n.sx[1]; s.burnLv = n.sx[2]; s.markMul = n.sx[3] || s.markMul; s.shockLv = 1; s.swirlEl = n.sx[4] || 0; }
       // (as they stand by the host's word: what differs from this when one is sent is what this player put on - sendStatus)
       const q = e._stSeen || (e._stSeen = {}); for (const k of SS) q[k] = s[k];
       // the particles of each (the damage that goes with them is the host's)
@@ -418,18 +419,35 @@
       if (!any) return;
       e._ssT = performance.now(); ssOut.set(e._nid, o);
     };
-    C.status = function (e, kind, stacks) { const r = st0.call(C, e, kind, stacks); if (remoteOf(e)) sendStatus(e); return r; };
+    // (a poison spent at one blow - 毒抜き all of it, 毒爆 its stacks - goes up as such: left to the host's own count, the same poison was spent
+    // again and again)
+    const psOut = new Map();
+    const poisonSpent = (e, all) => {
+      const o = ssOut.get(e._nid); if (o) { delete o.poisonStacks; if (all) { delete o.poison; delete o.poisonPow; } }
+      e._psT = performance.now(); psOut.set(e._nid, all || psOut.get(e._nid) ? 1 : 0);
+    };
+    C.status = function (e, kind, stacks) {
+      const r = st0.call(C, e, kind, stacks);
+      if (remoteOf(e)) { if (kind === 'poison' && e.st.poison > 0 && !(e.st.poisonStacks > 0)) poisonSpent(e, false); sendStatus(e); }
+      return r;
+    };
+    const bp0 = C.burstPoison;
+    C.burstPoison = function (e) {
+      const had = remoteOf(e) && e.st.poison > 0 && e.st.poisonStacks > 0, r = bp0.call(C, e);
+      if (had) poisonSpent(e, true);
+      return r;
+    };
     C.stun = function (e, t) { const r = stun0.call(C, e, t); if (remoteOf(e)) sendStatus(e); return r; };
     // the element you leave on a foe (or spend in a reaction) goes up as it is; a reaction's lasting effects go up with the statuses
     const axOut = new Map();
-    G.Elem.onNetAura = function (e) { if (!remoteOf(e)) return; e._auT = performance.now(); axOut.set(e._nid, [e._nid, e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), +G.Elem.auraLeft(e).toFixed(2), e._elFrozen ? 1 : 0]); };
+    G.Elem.onNetAura = function (e) { if (!remoteOf(e)) return; e._auT = performance.now(); axOut.set(e._nid, [e._nid, e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), +G.Elem.auraLeft(e).toFixed(2), e._elFrozen ? 1 : 0, (e.au && e.au.slow) || 0]); };
     G.Elem.onNetStatus = function (e) { if (remoteOf(e)) sendStatus(e); };
     const xsOut = [];
     G.Elem.onNetStop = function (e, el) { if (remoteOf(e)) xsOut.push([e._nid, el]); };
     // (what of your build the burning and poison you put on count with where they tick, on the host: your 防御無視, 熱で緩む鎧, 総崩れ, poison and
     // damage-over-time boons - host.js C.defK)
     const dotBuild = () => [+(P.stats.defIgnore || 0).toFixed(3), P.has('el_heatarmor') ? 1 : 0, P.has('o_collapse') ? 1 : 0, +(P.stats.poisonDmg || 0).toFixed(3), +(P.stats.dotDmg || 0).toFixed(3)];
-    K.flushStatus = function () { if (ssOut.size) { K.send({ t: 'ss', a: [...ssOut], b: dotBuild() }); ssOut.clear(); } if (axOut.size) { K.send({ t: 'ax', a: [...axOut.values()] }); axOut.clear(); } if (xsOut.length) { K.send({ t: 'xs', a: xsOut.splice(0) }); } };
+    K.flushStatus = function () { if (psOut.size) { K.send({ t: 'ps', a: [...psOut] }); psOut.clear(); } if (ssOut.size) { K.send({ t: 'ss', a: [...ssOut], b: dotBuild() }); ssOut.clear(); } if (axOut.size) { K.send({ t: 'ax', a: [...axOut.values()] }); axOut.clear(); } if (xsOut.length) { K.send({ t: 'xs', a: xsOut.splice(0) }); } };
     // ---------------- what comes down the wire and hurts ----------------
     // (the foe that struck: this page's copy of it, or where it stood when there is none - a guardian's part, one not seen yet)
     const striker = (ai, n) => {

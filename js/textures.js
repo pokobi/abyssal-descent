@@ -509,7 +509,7 @@
   // (the old tables of catacombs / flooded, lit up a little for play: they are fields now, not short stages)
   Object.assign(T.BIOMES.catacombs, { amb: 0.42, fogD: 0.017, moonI: 0.9, hemiS: '#7a7686' });
   Object.assign(T.BIOMES.flooded, { amb: 0.46, fogD: 0.016, moonI: 0.95, hemiS: '#7a9a96', hemiG: '#24302a' });
-  Object.assign(T.BIOMES.foundry, { amb: 0.6, fogD: 0.012, moonI: 0.95, hemiS: '#9a6448', hemiG: '#4a2410' });
+  Object.assign(T.BIOMES.foundry, { amb: 0.8, fogD: 0.0105, moonI: 1.25, hemiS: '#9a6448', hemiG: '#4a2410' });
   T.biomeFor = (area) => (G.Run ? G.Run.field(area) : 'grave');
 
   const matCache = {};
@@ -761,7 +761,7 @@ float mN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // (the state the stone of a field is in: one picture for every field, the field's own colour, sheen and roughness laid on it -
     // the flooded halls wet, dark and glossy; the foundries blackened by soot and heat; the mausoleum rimed with frost; the catacombs
     // in dry dust; the mine in damp earth. The values before are kept in userData.base, for the tools to compare)
-    { const ST = { flooded: [[0.68, 0.72, 0.71], 0.7], foundry: [[0.72, 0.68, 0.65], 1.05], frozen: [[1.07, 1.1, 1.17], 1.08], catacombs: [[1.05, 1.02, 0.96], 1.08], mine: [[0.82, 0.78, 0.72], 0.82] }[biomeKey];
+    { const ST = { flooded: [[0.68, 0.72, 0.71], 0.7], foundry: [[0.84, 0.8, 0.77], 1.05], frozen: [[1.07, 1.1, 1.17], 1.08], catacombs: [[1.05, 1.02, 0.96], 1.08], mine: [[0.82, 0.78, 0.72], 0.82] }[biomeKey];
       if (ST) for (const k of ['wall', 'block', 'floor', 'cobble', 'rock', 'trim']) { const m = M[k]; m.userData.base = { color: m.color.getHex(), rough: m.roughness }; m.color.multiply(new THREE.Color(ST[0][0], ST[0][1], ST[0][2])); m.roughness = Math.min(1, m.roughness * ST[1]); } }
     // vertex-coloured variants for merged static geometry; plain ones are used by standalone meshes
     M.vc = {};

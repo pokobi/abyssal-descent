@@ -275,7 +275,7 @@
       g.debug = true; location.href = K.pageUrl(null, false, c);
     };
     const confirm = (html, yes) => G.ui.choice(`${esc(e.n || show(c))} の所へ`, html, [{ icon: '👥', label: yes, onPick: go }, { icon: '↩', label: 'やめる', onPick: () => F.open(back0) }], () => F.open(back0));
-    if (K.live) { confirm('今のランから抜けて参加する。', '抜けて参加する'); return; }
+    if (K.live) { confirm(K.role === 'host' ? (K.keptRun() ? '仲間のランもここで終わる。自分のランは続きから再開できる。' : '仲間のランもここで終わる。') : '今のランから抜けて参加する。', '抜けて参加する'); return; }
     if (K.soloRun()) {
       const keep = g.canSuspend && g.canSuspend();
       confirm(keep ? '今のランを中断する。続きから再開できる。' : '今のランはここで終わる。', '中断して参加する');

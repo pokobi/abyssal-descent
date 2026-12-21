@@ -86,9 +86,12 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
         return JSON.stringify({ at, held: b.hu.cc || 0, act: !!b.act, left: mine().length });
       })()`).then(JSON.parse);
       await sleep(700);
-      const Gs = JSON.parse(await g.eval(`JSON.stringify((() => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${t.i}), m = b && b.main, el = m && m.bar && m.bar.el;
+      // (the word over the bar is put there by the page's own next frames: looked for over a second, the hold is a longer one)
+      const Gs = JSON.parse(await g.eval(`(async () => JSON.stringify(await (async () => { const b = G.bosses.list.find((q) => q && q.hu && (q.mbI | 0) === ${t.i}), m = b && b.main, bar = () => m && m.bar && m.bar.el;
+        for (let k = 0; k < 10 && !(bar() && bar().querySelector('.hn .op')); k++) await new Promise((r) => setTimeout(r, 100));
+        const el = bar();
         const left = ${JSON.stringify(H.at)}.filter(([x, z]) => G.fx.teleAll().some((o) => o.active && Math.hypot(o.m.position.x - x, o.m.position.z - z) < 0.3)).length;
-        return { stun: m ? +(m.st.stun || 0).toFixed(2) : -1, chip: !!(el && el.querySelector('.hn .op')), icon: el ? el.querySelector('.st').textContent : '', left }; })())`));
+        return { stun: m ? +(m.st.stun || 0).toFixed(2) : -1, chip: !!(el && el.querySelector('.hn .op')), icon: el ? el.querySelector('.st').textContent : '', left }; })()))()`));
       check(H.held === 1 && !H.act && H.left === 0, `held on the host in the middle of a move: the move put away, its warnings out (${JSON.stringify(H)})`);
       check(Gs.left === 0, `its warnings gone on the guest's page too (${H.at.length} warnings, ${Gs.left} left)`);
       check(Gs.stun > 0 && Gs.chip, `the guest's bar shows it held: the stun on its copy, 隙 over the bar (${JSON.stringify(Gs)})`);

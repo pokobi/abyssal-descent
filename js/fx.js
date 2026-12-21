@@ -999,6 +999,7 @@
     return FX._srKeep;
   };
   // hw: half the band's width; the dust over it stands about three times as high as the band is wide, a metre and a bit at most
+  // (a fifth, each: every screen of a co-op game draws this one for itself, so it is not sent to the others - coop/fxsync.js)
   FX.shockRing = function (c, color, hw, maxR) {
     const R = maxR || 50, g = new THREE.PlaneGeometry(R * 2, R * 2); g.rotateX(-Math.PI / 2);
     const mat = srMat(color, hw), wm = swMat(color), H = Math.min(1.3, Math.max(0.45, (hw || 0.8) * 1.6));

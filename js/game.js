@@ -1242,8 +1242,11 @@
     else if (n > 51 && (n - 1) % 50 === 0) setTimeout(() => G.ui.banner(`第${G.bosses.cycleOf(n) + 1}巡`, '— 見知った魔物たちがより深い色に染まっている —', true), 2600);
     G.world.baseChests = G.world.interactables.filter((i) => i.type === 'chest').length;
     // walked through the gate before the boon screen came up: the reward follows you into the new area instead of being lost
+    // (one already up as the area changed is taken down, and comes up again here)
+    if (GM.state === 'buff') G.ui.clearScreen();
     const carried = GM.rewardPending; GM.rewardPending = null;
     if (carried && GM.run) { GM.rewardPending = carried; GM.rewardIn(1400, carried); }
+    boonAgain();
     G.buffs.emit('onAreaStart', {});
     GM.state = 'playing';
     G.ui.refreshWeapon(); G.ui.refreshItems();
@@ -1802,15 +1805,29 @@
     const at = Math.max(d.at, G.ui.bannerHold || 0);
     return { key: 'boon', label: '加護の選択まで', at, total: at - d.t0 };
   });
+  // a boon paid for at an event or a shrine, its screen up as the area changed (the others went on through the gate, co-op): the same cards again
+  function boonAgain() {
+    const up = GM._boonUp; if (!up) return;
+    if (up.run !== GM.run) { GM._boonUp = null; return; }
+    const go = () => {
+      if (GM._boonUp !== up || up.run !== GM.run) return;
+      if (GM.state !== 'playing' || GM.transitioning || GM.rewardPending || P.dead || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(go, 300); return; }
+      up.show();
+    };
+    setTimeout(go, 1400);
+  }
   GM.giveReward = function (rp) {
     if (!rp || GM.rewardPending !== rp && !GM._forceReward) return;
-    if (GM.state !== 'playing' || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(() => GM.giveReward(rp), 300); return; }
-    const { reward, boss, n } = rp;
+    // (the next of several comes up as the first one's screen closes, the pointer not caught again yet)
+    if (!(GM.state === 'playing' || (rp.got && GM.state === 'resuming')) || GM.transitioning || performance.now() < (G.ui.bannerHold || 0)) { setTimeout(() => GM.giveReward(rp), 300); return; }
     // (a guardian's 秘伝 is no longer offered here: it is in the scroll it dropped, chosen when that is picked up - tome.js)
-    if (reward === 'double') GM.offerBuffs(false, { title: 'CURSED SPOILS (1/2)', after: () => { GM.boonSoon(); setTimeout(() => GM.offerBuffs(true, { title: 'CURSED SPOILS (2/2)' }), 300); } });
-    // (the post-boss abyssal pact was retired)
-    else if (reward === 'many') { const k = Math.max(1, rp.k | 0), one = (i) => GM.offerBuffs(false, k > 1 ? { title: `SPOILS (${i}/${k})`, after: i < k ? () => { GM.boonSoon(); setTimeout(() => one(i + 1), 300); } : null } : {}); one(1); }
-    else GM.offerBuffs(reward === 'boost');
+    // A reward of more than one boon (a cursed area's two, a feast's) keeps how many have been chosen, rp.got: what is left of it is the
+    // reward still owed, so it goes along through a gate and into a save as one not opened yet does
+    const { reward } = rp, nB = reward === 'double' ? 2 : reward === 'many' ? Math.max(1, rp.k | 0) : 1, i = (rp.got | 0) + 1;
+    GM.offerBuffs(reward === 'boost' || (reward === 'double' && i === 2), {
+      title: reward === 'double' ? `CURSED SPOILS (${i}/2)` : nB > 1 ? `SPOILS (${i}/${nB})` : undefined,
+      rp, rest: i < nB ? Object.assign({}, rp, { got: i }) : null,
+    });
   };
   GM.clearArea = clearArea;
   GM.victory = function () {
@@ -1830,7 +1847,8 @@
     if (G.Run.isLast(GM.area)) {
       // the run ends through the rift of light that opens now (rift.js), not by itself
       const spot = boss && boss.riftSpot ? boss.riftSpot() : G.world.arenaCenter.clone().setY(0);
-      setTimeout(() => { if (GM.stage === 'boss' && !P.dead) G.Rift.open(spot, !!(boss && boss.def.id === 'sovereign')); }, 1800);
+      // (one lying down with the others still up - co-op - is got up again and leaves by it too)
+      setTimeout(() => { if (GM.stage === 'boss' && (!P.dead || (GM.fallenWaits && GM.fallenWaits()))) G.Rift.open(spot, !!(boss && boss.def.id === 'sovereign')); }, 1800);
     }
     const c = G.world.arenaCenter, lastOne = G.Run.isLast(GM.area); // the last guardian ends the run: no chest, no road onward
     if (!lastOne) G.Props.chest(G.world, c.x, c.z, 0, 0, 3);
@@ -1857,6 +1875,15 @@
       const pt = o.clone().addScaledVector(f, d);
       const g = w.groundAt(V(pt.x, pt.y + 0.5, pt.z), 0.4, 2);
       if (g > -Infinity && w.boxFree(pt.x - 0.7, g + 0.05, pt.z - 0.7, pt.x + 0.7, g + 1, pt.z + 0.7)) { G.Props.chest(w, pt.x, pt.z, g, yaw, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true; }
+    }
+    // (no room straight ahead - up to a wall, over a pit: the nearest floor all round that can be walked to, in sight of whoever it is for)
+    const eye = V(o.x, o.y + 1.5, o.z), ref = at ? 0 : o.y;
+    for (let r = 1; r <= (at ? 24 : 6); r += 1) for (let k = 0; k < 16; k++) {
+      const a = yaw + (k / 16) * Math.PI * 2, pt = V(o.x + Math.sin(a) * r, ref, o.z + Math.cos(a) * r), g = w.groundAt(V(pt.x, ref + 0.5, pt.z), 0.4, 2);
+      if (!(g > -Infinity) || !w.boxFree(pt.x - 0.7, g + 0.05, pt.z - 0.7, pt.x + 0.7, g + 1, pt.z + 0.7)) continue;
+      const i = w.navIdx ? w.navIdx(pt.x, pt.z, g + 0.5) : -1;
+      if (i < 0 || (w.nb && w.nb[i]) || (w.reachMask && !w.reachMask[i]) || (!at && !w.los(eye, V(pt.x, g + 0.8, pt.z)))) continue;
+      pt.y = g; G.Props.chest(w, pt.x, pt.z, g, a, tier); w.flushDeferred(); G.fx.smoke(pt, 8, 1, 0x8a7a50, 0.5, 1); G.sfx.coins(4); return true;
     }
     G.combat.coins(Math.round(G.Run.income(150 + GM.area * 20)), null, '宝'); return false;
   };
@@ -2067,15 +2094,27 @@
   // rerolls: 1 free reroll per screen (2 with Fate Redeal), then doubling coin price: 200, 400, 800...
   // The cards are drawn from the run's seed and how many boon screens it has had (GM.run.boonN, counted when one is picked), each reroll
   // from that and its number: a page closed on the screen comes back to the same cards, not a free draw again
+  // (o.rp: the reward these are for, o.rest: what is left of it after this one - giveReward. o.own: whoever asks for it brings it up again
+  // by itself - meta.js)
   GM.offerBuffs = function (boost, o) {
     o = o || {};
     GM.state = 'buff'; GM._boonDue = 0;
-    const seq = (GM.run && GM.run.boonN) | 0;
-    const rndOf = (k) => { const g = new G.RNG((GM.seed ^ U.hashStr('boon' + GM.area + ':' + seq + ':' + k)) >>> 0); return () => g.next(); };
+    const seq = (GM.run && GM.run.boonN) | 0, ar = GM.area;
+    const rndOf = (k) => { const g = new G.RNG((GM.seed ^ U.hashStr('boon' + ar + ':' + seq + ':' + k)) >>> 0); return () => g.next(); };
+    let last = null;
+    const up = o.rp || o.own ? null : (GM._boonUp = { run: GM.run, show: () => { GM.state = 'buff'; GM._boonDue = 0; I.exitLock(); render(last); } });
     // free the cursor so the cards can be clicked; held movement keys survive the unlock (see input.js)
     I.exitLock();
     const seen = new Set(); // what this screen has already shown: a reroll never brings it back
-    const done = () => { if (GM.run) GM.run.boonN = seq + 1; GM.rewardPending = null; GM.resume(); if (o.after) o.after(); };
+    // (a boon of an event's leaves a reward still owed as it is)
+    const done = () => {
+      if (GM.run) GM.run.boonN = seq + 1;
+      if (up && GM._boonUp === up) GM._boonUp = null;
+      if (o.rp) GM.rewardPending = o.rest || null;
+      GM.resume();
+      if (o.rest) { GM.boonSoon(); setTimeout(() => GM.giveReward(o.rest), 300); }
+      if (o.after) o.after();
+    };
     let rolls = 0;
     const getReroll = () => {
       const freeMax = (P.has('e_reroll') ? 2 : 1) + (G.Classes ? G.Classes.freeRerolls() : 0), free = Math.max(0, freeMax - rolls); // (目利き of the 兵士: one more)
@@ -2084,6 +2123,7 @@
     };
     const render = (choices) => {
       for (const b of choices) seen.add(b.id);
+      last = choices;
       const ri = getReroll();
       G.ui.buffSelect(choices, {
         title: o.title || (boost ? 'ROYAL BOON' : 'CHOOSE A BOON'), sub: o.sub || (boost ? '強大な加護 — 1つを選べ' : undefined),

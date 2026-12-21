@@ -351,7 +351,7 @@
     if (boonHeld(P, run)) return;
     if (!GM.rollBuffs(1).length) { run.metaBoon = 2; return; } // (nothing there to choose: nothing waits for it)
     const nB = Math.max(1, run.metaBoonN | 0), k = (run.metaBoonTook | 0) + 1;
-    GM.offerBuffs(false, { title: 'FIRST BOON', sub: nB > 1 ? `出発の加護 ${k}/${nB} — 1つを選べ` : '出発の加護 — 1つを選べ', onPicked: () => {
+    GM.offerBuffs(false, { own: true, title: 'FIRST BOON', sub: nB > 1 ? `出発の加護 ${k}/${nB} — 1つを選べ` : '出発の加護 — 1つを選べ', onPicked: () => {
       if (GM.run !== run) return;
       run.metaBoonTook = k;
       if (k < nB) { run.metaBoon = 'due'; againAt = performance.now() + 700; } else run.metaBoon = 2; // (the next one a moment later)

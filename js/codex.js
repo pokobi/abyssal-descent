@@ -376,8 +376,8 @@
     if (STAGES) return STAGES;
     const R = G.Run;
     // (the new fields show once they are in the game; a tier's fields are drawn per segment, so each lists every segment of its tier)
-    // (a retired field is in no segment's draw while its pool has another field: it is not listed)
-    const retired = (key) => !!(R.RETIRED && R.RETIRED.has(key) && R.drawPool && R.drawPool(key).some((f) => f !== key && R.ready(f)));
+    // (a retired field is in no segment's draw while its tier has another field: it is not listed)
+    const retired = (key) => !!(R.RETIRED && R.RETIRED.has(key) && (R.TIERS[R.tierOf(key)] || []).some((f) => !R.RETIRED.has(f) && R.ready(f)));
     const keys = Object.keys(FIELD_INFO).filter((k) => (['grave', 'gate', 'halls', 'ruin'].includes(k) || (R.ready && R.ready(k))) && !retired(k));
     keys.sort((a, b) => (R.tierOf ? R.tierOf(a) - R.tierOf(b) : 0));
     STAGES = keys.map((key, i) => {

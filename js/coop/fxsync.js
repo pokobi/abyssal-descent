@@ -86,6 +86,32 @@
     };
     const putCurtain = (m) => { const a = K.v3(m && m.a), b = K.v3(m && m.b); if (!a || !b) return; let h = curts.get(m.id); if (!h || h.gone) { K._fxNet = true; try { h = vcurt.call(VX, m.c); } finally { K._fxNet = false; } curts.set(m.id, h); } h.set(a, b, m.ha, m.hb); if (curts.size > 40) for (const [k, v] of curts) if (v.gone) curts.delete(k); };
     const putRay = (m) => { const a = K.v3(m && m.a), b = K.v3(m && m.b); if (!a || !b) return; let h = rays.get(m.id); if (!h || h.gone) { K._fxNet = true; try { h = vray.call(VX, m.c, m.c2 ?? undefined, m.al ?? undefined); } finally { K._fxNet = false; } rays.set(m.id, h); } h.set(a, b, m.r, m.rv ?? undefined); if (rays.size > 40) for (const [k, v] of rays) if (v.gone) rays.delete(k); };
+    // a shock ring running out over the floor, jumped over (FX.shockRing: a guardian's ground wave): how wide it is goes out 20 times a
+    // second, and the other screens run their own copy on between two words. (each: one every screen draws for itself)
+    const fring = FX.shockRing, rings = new Map();
+    FX.shockRing = function (c, color, hw, maxR, each) {
+      const h = fring.call(FX, c, color, hw, maxR);
+      if (each || !here() || K._fxNet || K._vxDepth > 0) return h;
+      const id = K.id + '-w' + (++rid), at = K.vec(c), set0 = h.set, off0 = h.dispose; let last = 0;
+      h.set = function (r, a) { set0.call(h, r, a); if (!own()) return; const now = performance.now(); if (now - last > 45) { last = now; push(['sr', { id, c: at, r: r2(r), a: a === undefined ? 1 : r2(a), n: Math.round(now), k: color, w: hw, m: maxR }]); } };
+      h.dispose = function () { if (last && !h.dead) push(['sx', id]); return off0.call(h); };
+      return h;
+    };
+    const putRing = (m) => {
+      const c = K.v3(m && m.c); if (!c || !(m.r >= 0)) return;
+      const now = performance.now(); let t = rings.get(m.id);
+      if (!t) { t = { h: fring.call(FX, c, m.k, m.w, m.m), v: 0, r: m.r, n: m.n, on: 0 }; rings.set(m.id, t); }
+      else if (m.n > t.n) { t.v = Math.max(0, Math.min(60, (m.r - t.r) / (m.n - t.n) * 1000)); t.r = m.r; t.n = m.n; }
+      t.at = now; t.a = m.a;
+    };
+    const dropRing = (id) => { const t = rings.get(id); if (t) { rings.delete(id); if (!t.h.dead) t.h.dispose(); } };
+    const tickRings = () => {
+      const now = performance.now();
+      for (const [id, t] of rings) {
+        const s = (now - t.at) / 1000; if (s > 0.6 || t.h.dead) { dropRing(id); continue; }
+        t.on = Math.max(t.on, t.r + t.v * Math.min(0.25, s)); t.h.set(t.on, t.a);
+      }
+    };
     // sounds go the same way, a few at a time: skills, the guardian's attacks, and on the host the foes' growls and swings (the guests' foes are puppets and make none)
     let sndN = 0;
     for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach', 'mythic']) {
@@ -416,6 +442,7 @@
         if (q.length) { K.send({ t: 'fx', e: q.splice(0, 60), a: K.hall ? undefined : GM.area }); }
       }
       tickViz(dt);
+      if (rings.size) tickRings();
       for (let i = mySmoke.length - 1; i >= 0; i--) if (!C.zones.includes(mySmoke[i].z)) { push(['ze', { who: K.id, sid: mySmoke[i].sid }]); mySmoke.splice(i, 1); }
       { const gt = GM.time; if (vzGT === null || !(gt >= vzGT)) vzGT = gt; const gdt = Math.min(0.1, gt - vzGT); vzGT = gt;
       for (let i = vz.length - 1; i >= 0; i--) {
@@ -448,6 +475,8 @@
           else if (kind === 'v') { K._fxNet = true; try { if (G.vfx[a]) G.vfx[a](...b.map(dec)); } finally { K._fxNet = false; } }
           else if (kind === 'vr') putRay(a);
           else if (kind === 'vk') putCurtain(a);
+          else if (kind === 'sr') putRing(a);
+          else if (kind === 'sx') dropRing(a);
           else if (kind === 's') { K._fxNet = true; try { G.sfx[a](...b.map(dec)); } finally { K._fxNet = false; } }
           else if (kind === 'p') putProjectile(a);
           else if (kind === 'x') friendly(a);

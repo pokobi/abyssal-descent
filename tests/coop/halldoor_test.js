@@ -2,6 +2,7 @@
 // The guardian's hall in co-op (2026-12-11): until everyone standing stands before its door, it stays shut on every screen - the door
 // (the sliding stone one; the portcullis in the other fields) as well as the unseen wall - and it opens on all of them when they do. It
 // was the door that one's own coming near opened, on that player's screen, while the others were still on the road.
+// And the last field of the extra: there the two walk up the road to the door themselves (2026-12-22).
 //   node tests/coop/halldoor_test.js        (COOP_PORT: the page's port, the browser's is +1000; default 9705)
 const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
@@ -38,7 +39,7 @@ const PORT = +process.env.COOP_PORT || 9705;
       await sleep(800);
     };
     // where one stands: before the door (in the gathering place), or back on the road
-    const stand = (pg, where) => pg.eval(`(() => { const w = G.world, P = G.player, x = w.bossGate ? w.bossGate.x : w.W / 2, z = ${where === 'door' ? '(w.ledgeZ ? w.ledgeZ - 1 : w.arenaD - 2) + 6.5' : '(w.ledgeZ ? w.ledgeZ - 1 : w.arenaD - 2) + 30'};
+    const stand = (pg, where) => pg.eval(`(() => { const w = G.world, P = G.player, x = w.bossGate ? w.bossGate.x : w.W / 2, z = (w.ledgeZ && !w.slideDoor ? w.ledgeZ - 1 : w.arenaD - 2) + ${where === 'door' ? 6.5 : 30};
       P.pos.set(x, w.floorBelow(x, 6, z) + 0.05, z); P.vel.set(0, 0, 0); return 1; })()`);
     // the hall's state on a screen: the door (how far open), the portcullis (how high), the unseen wall, the bars solid
     const look = (pg) => J(pg, `const w = G.world, d = w.slideDoor, g = w.bossGate; return { door: d ? +d.k.toFixed(2) : null, doorSolid: d ? d.col.alive !== false : null, pc: g && g.pc ? +g.pc.position.y.toFixed(2) : null, wall: !!w._hall, open: !!w._hallOpen };`);
@@ -72,6 +73,34 @@ const PORT = +process.env.COOP_PORT || 9705;
       const c = await look(h), e = await look(g);
       check(opened(c) && opened(e), `${field}: open for good once it has opened (one stepping back)`);
     }
+
+    // The last field of the extra (its ledge lies behind its sliding door, p688): the gathering place is before the door, and is come to
+    // on foot, from where the area begins - it was laid at the ledge once, past the shut door, where nobody could come
+    n = +(await h.eval("(() => { for (let k = 5; k < 60; k++) if (G.Run.isLast(k) && G.Run.isBoss(k)) return k; return 0; })()"));
+    for (const pg of [h, g]) await pg.eval("G.BossAbyss.pick = 'warden'; 1");
+    await go(n, 'castle');
+    const last = await J(h, `const w = G.world; return { n: G.game.area, abyss: w.abyss, ledge: w.ledgeZ, slide: !!w.slideDoor, z: +G.player.pos.z.toFixed(1) };`);
+    console.log('    the last field', JSON.stringify(last));
+    check(last.abyss === 'warden' && last.ledge && last.slide, `the last field is the one with its ledge behind a sliding door (area ${n})`);
+    // walked up the road with the key held, looking at the door, until it can go no further or the door opens (or half a minute): one who
+    // walks on through it begins the fight, and it is shut behind them
+    const walkIn = async (pg) => {
+      await pg.eval(`(() => { const P = G.player, w = G.world; P.pos.set(w.spawn.x, w.spawn.y + 0.05, w.spawn.z); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = 0; window._hold = setInterval(() => { if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } G.input.keys.KeyW = !w._hallOpen; P.yaw = 0; }, 10); return 1; })()`);
+      let z0 = 1e9, z = 1e9;
+      for (let i = 0; i < 60; i++) { await sleep(500); z = +(await pg.eval('G.player.pos.z')); if (i > 3 && Math.abs(z - z0) < 0.05) break; z0 = z; }
+      await pg.eval('clearInterval(window._hold); G.input.keys.KeyW = false; 1');
+      return +z.toFixed(1);
+    };
+    const zh = await walkIn(h); await sleep(1500);
+    const a1 = await look(h), b1 = await look(g);
+    console.log('      the host walked to z', zh, JSON.stringify(a1), 'guest', JSON.stringify(b1));
+    check(zh < last.z - 40 && shut(a1) && shut(b1), 'the last field: the host alone, come on foot - shut on both screens');
+    const zg = await walkIn(g);
+    const bothL = await ok(h, 'G.world._hallOpen === true', 8000) && await ok(g, 'G.world._hallOpen === true', 4000);
+    for (const pg of [h, g]) await ok(pg, 'G.world.slideDoor.k > 0.95', 8000);
+    const a2 = await look(h), b2 = await look(g);
+    console.log('      the guest walked to z', zg, 'host', JSON.stringify(a2), 'guest', JSON.stringify(b2));
+    check(bothL && opened(a2) && opened(b2), 'the last field: both come on foot - open on both screens');
     const errs = h.errs.concat(g.errs);
     check(!errs.length, `no page errors (${errs.slice(0, 3).join(' | ')})`);
   } catch (e) { console.error(e); fails.push('crash: ' + e.message); }

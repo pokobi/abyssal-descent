@@ -24,7 +24,9 @@
   K.installSync = function () {
     const IV = G.Inv, UIV = G.InvUI, GM = G.game, P = G.player;
     const locks = {};
-    let hold = null, pending = null, lastArea = -1, lastWorld = null, gateEl = null, at = null;
+    let hold = null, pending = null, lastArea = -1, lastWorld = null, gateEl = null, at = null, choosing = false;
+    // (the last guardian fallen while this one lies down: the way out opens for it as well - game.js onBossDefeated)
+    GM.fallenWaits = () => !!K.live;
     // (a guest: its own box by the gates is open on another's screen - the host says so: its state while held, cfree when let go)
     let boxHeld = false;
     // (a word about a chest or a thing on the ground carries the sender's area: one from another area is let go - its numbers and places are not this one's. None: an older page, taken)
@@ -753,14 +755,16 @@
     K.handlers.at = function (m, from) {
       const rp = K.players.get(from); if (!rp) return;
       if (m.a !== undefined && m.a !== GM.area) return; // (a word from the area before, come after the host moved on: its gates are not these)
-      rp.at = m.k;
-      if (K.role === 'host') { K.relay({ t: 'at', k: m.k, i: from, a: GM.area }, from); announce(rp); }
+      const was = rp.at; rp.at = m.k; rp.bn = m.b | 0;
+      if (K.role === 'host') { K.relay({ t: 'at', k: m.k, b: rp.bn, i: from, a: GM.area }, from); announce(rp, was); }
     };
     // a relayed presence carries who it is about
     const at0 = K.handlers.at;
-    K.handlers.at = function (m, from) { if (m.i !== undefined && K.role === 'guest') { if (m.a !== undefined && m.a !== GM.area) return; const rp = K.players.get(m.i); if (rp) rp.at = m.k; return; } at0(m, from); };
+    K.handlers.at = function (m, from) { if (m.i !== undefined && K.role === 'guest') { if (m.a !== undefined && m.a !== GM.area) return; const rp = K.players.get(m.i); if (rp) { rp.at = m.k; rp.bn = m.b | 0; } return; } at0(m, from); };
     K.handlers.gn = function (m) { K.msg(m.x); };
-    const announce = (rp) => {
+    // (one who stands there but has a boon to choose is not said to have left it: the banner says what is waited for)
+    const announce = (rp, was) => {
+      if ((rp.at || null) === (was || null) || (!rp.at && rp.bn)) return;
       const live = standing(), n = live.filter((p) => p.at).length;
       const x = rp.at ? `${rp.name} が ${kindName(rp.at)} の門に入った（${n}/${live.length}）` : `${rp.name} が門から離れた`;
       K.msg(x); K.send({ t: 'gn', x });
@@ -770,14 +774,16 @@
       const live = standing(), n = live.filter((p) => p.at).length, mine = at;
       const kinds = new Set(live.filter((p) => p.at).map((p) => p.at));
       let h = '';
-      if (mine && n < live.length) h = mine === 'hall' ? `⏳ 全員が扉の前に集まると開く（${n}/${live.length}）` : `⏳ 全員が同じ門に入ると次のエリアへ（${n}/${live.length}）`;
+      const bn = live.filter((p) => p.bn);
+      if (mine && n < live.length && bn.length) h = `⏳ ${bn.map((p) => U.esc(p.name)).join('・')} が加護を選択中（${n}/${live.length}）`;
+      else if (mine && n < live.length) h = mine === 'hall' ? `⏳ 全員が扉の前に集まると開く（${n}/${live.length}）` : `⏳ 全員が同じ門に入ると次のエリアへ（${n}/${live.length}）`;
       if (mine && kinds.size > 1) h = `⚠ 行き先が分かれている<small>${[...kinds].map(kindName).join(' / ')}</small>`;
       if (gateEl._h !== h) { gateEl._h = h; gateEl.innerHTML = h; gateEl.style.display = h ? 'block' : 'none'; }
     };
     K.onFrame = function (dt) {
       // (the hall of descent has no gates: hall.js)
       if (!G.world || !GM.run || K.hall) return;
-      if (G.world !== lastWorld) { lastWorld = G.world; K._owned = []; prep(); at = null; for (const p of K.players.values()) p.at = null; }
+      if (G.world !== lastWorld) { lastWorld = G.world; K._owned = []; prep(); at = null; choosing = false; for (const p of K.players.values()) { p.at = null; p.bn = 0; } }
       hallDoor(G.world);
       if (GM.bossEngaged) hallOpen(G.world);
       hallGate(G.world, dt);
@@ -787,10 +793,14 @@
       let want = !P.dead && !GM.transitioning ? gateAt(P.pos) : null;
       // (a 秘伝の書 of yours still lying here: held back at the gate, shown where it is - you are not counted as at the gate)
       if (want && want !== 'hall' && G.Tome && G.Tome.gate()) want = null;
-      if (want !== at) {
-        at = want; if (me) me.at = at;
-        K.send({ t: 'at', k: at, a: GM.area });
-        if (K.role === 'host' && me) announce(me);
+      // (a boon's screen up, or the next of several still to come: not at the gate until they are chosen - gone through, the others would take
+      // this one along with its screen open)
+      const busy = GM.state === 'buff' || !!(GM.rewardPending && GM.rewardPending.got);
+      if (busy) want = null;
+      if (want !== at || busy !== choosing) {
+        const was = at; at = want; choosing = busy; if (me) { me.at = at; me.bn = busy ? 1 : 0; }
+        K.send({ t: 'at', k: at, b: busy ? 1 : 0, a: GM.area });
+        if (K.role === 'host' && me) announce(me, was);
       }
       // (standing in a gate while the others are not all in it: measured, runclock.js)
       if (at && G.RunClock) { const live = standing(); if (!(live.length && live.every((p) => p.at === at))) G.RunClock.gateWait(dt); }

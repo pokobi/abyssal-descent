@@ -99,6 +99,8 @@ const PORT = +process.env.COOP_PORT || 9571;
         for (const b of ${live}) {
           const hu = b.hu, list = b.S.attacks, res = { id: b.def.id, moves: 0, stuck: 0, out: 0, wall: 0, field: 0, duel: 0, ward: 0, hurt: 0 };
           // brought low: no duel, no ward; hurt from the first shot
+          // (not in the middle of a move that hides it: they are up from the area's start, so one may be at it already)
+          for (let k = 0; k < 80 && ((b.root && !b.root.visible) || b.main.invuln); k++) { P.hp = P.stats.maxHp; if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } GM.step(0.05, 1); }
           const hp0 = b.hp; G.combat.damageEnemy(b.main, 5, { src: 'bullet', pos: b.main.centerPos() }); res.hurt = hp0 - b.hp > 0 ? 1 : 0;
           for (let a = 0; a < list.length; a++) {
             const at = list[a]; BS.active = b; b.hu.awake = true;

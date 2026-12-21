@@ -786,7 +786,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           if (m.visible && !this.dead) {
             this.root.updateMatrixWorld(true); const c = m.getWorldPosition(va);
             if (R[i] && (R[i].dead || hd(R[i].c0, c) > 0.3)) { if (!R[i].dead) R[i].dispose(); R[i] = null; }
-            if (!R[i] && G.fx.shockRing) { R[i] = G.fx.shockRing(c, this.var.glow, 0.55, 14); R[i].c0 = c.clone(); }
+            if (!R[i] && G.fx.shockRing) { R[i] = G.fx.shockRing(c, this.var.glow, 0.55, 14, true); R[i].c0 = c.clone(); }
             if (R[i]) { R[i].life = 0.3; R[i].set(m.scale.x, 0.9); }
           } else if (R[i]) { if (!R[i].dead) R[i].dispose(); R[i] = null; }
         });

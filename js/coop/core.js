@@ -181,12 +181,15 @@
       // (1 while a beacon of the defence is being mended: the others' view of the arms, body.js)
       mb: G.Arena2 && G.Arena2.mending && G.Arena2.mending() ? 1 : 0,
       // (the armour worn, a letter a slot: the others' view of the body, armorlook.js)
-      ar: G.ArmorLook ? G.ArmorLook.code(P.equip) : '' });
+      ar: G.ArmorLook ? G.ArmorLook.code(P.equip) : '',
+      // (the last push or pull of the host's foes that is in this place and speed already: host.js countFx)
+      fq: K._fxq || undefined });
   };
   K.handlers.p = function (m) {
     const rp = K.players.get(m.i); if (!rp || m.i === K.id) return;
     rp.to.set(m.x, m.y, m.z); rp.vel.set(m.vx, m.vy, m.vz); rp.yaw = m.yaw; rp.pitch = m.pt; rp.hp = m.hp; rp.maxHp = m.mx; rp.dead = !!m.d; rp.rev = m.r; rp.dc = typeof m.dc === 'string' ? m.dc.slice(0, 40) : '';
     rp.gnd = m.g; rp.cr = m.c; rp.sp = m.s; rp.ads = m.a / 10; rp.w = m.w; rp.mm = m.m; rp.rl = m.rl; rp.sw = m.sw; rp.gd = m.gd; rp.pl = m.pl; rp.gr = m.gr; rp.ps = m.ps | 0; rp.tb = m.tb || ''; rp.hk = m.hk; rp.ha = m.ha || 0; rp.bl = m.bl | 0; rp.cls = m.k || rp.cls; rp.bz = m.bz | 0; rp.sf = m.sf | 0; rp.sz = m.sz || 1;
+    if (m.fq && rp.fx && rp.fx.length) rp.fx = rp.fx.filter((f) => f.q > m.fq);
     rp.ub = m.ub | 0; rp.wa = m.wa | 0; rp.ar = typeof m.ar === 'string' ? m.ar : ''; rp.rvg = m.rv | 0; rp.mb = m.mb | 0;   // (rv: kneeling at a teammate who is down, getting them up; mb: mending a beacon - body.js)
     if (rp.first === undefined) { rp.first = 1; rp.pos.copy(rp.to); }
     if (K.role === 'host') for (const o of K.players.keys()) if (o && o !== m.i) K.net.send(o, m);
@@ -940,7 +943,7 @@
     if (K.lateInfo && K.byAddr()) K.lateEnter();
   };
   // both sides, when the run begins (quiet: the host's own run, going on - no dark between)
-  K.started = function (quiet) {
+  K.started = function (quiet) { K._fxq = 0;
     if (!quiet) K.UI.depart();
     K.live = true;
     for (const rp of K.players.values()) rp.seen = performance.now();

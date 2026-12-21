@@ -70,14 +70,30 @@
     const BARE = ['dragT', 'pullT', 'pullSpd', 'joltT', 'joltDmg', 'faBlind', 'faCageT', 'faCageX', 'faCageZ', 'faCageR'];
     // (the player's skills in force while a foe goes for a guest are the guest's: its thorns, not the host's - core.js says which, ps 128)
     const swTemps = new Map(), THORN = { t: 1 };
-    function withTarget(rp, fn) {
+    // What was done to a guest's place and speed is known here only once its own word of where it is comes back, a trip there and back later.
+    // Until then it is counted in (rp.fx: each thing sent, by its number; let go when the guest's word says it has had it - core.js, fq). A
+    // blow that holds whoever it caught sets the place anew every frame: measured each time from the old place, the same way was sent
+    // again and again, and the guest was thrown up out of the world.
+    // (ghost: whoever a guardian holds has fallen or is gone - the hold is seen out on nobody, where it was: nothing of it is sent)
+    let fxq = Date.now();
+    const oweFx = (rp, o) => { o.q = ++fxq; o.w = G.world; o.at = performance.now(); (rp.fx || (rp.fx = [])).push(o); return o.q; };
+    const countFx = (rp) => {
+      const L = rp.fx; if (!L || !L.length) return;
+      const now = performance.now();
+      for (let i = L.length - 1; i >= 0; i--) {
+        const f = L[i];
+        if (f.w !== G.world || now - f.at > 1500) { L.splice(i, 1); continue; }
+        const to = f.v ? P.vel : P.pos, a = f.v || f.p; to.x += a[0]; to.y += a[1]; to.z += a[2];
+      }
+    };
+    function withTarget(rp, fn, ghost) {
       tv0.copy(P.pos); tv1.copy(P.vel);
       const d0 = P.dead, w = G.world, nd = w.ndist, smk = P.smokeT, inv = P.stats.invis, gr = P.grapple.state, pile = P.pileState, gnd = P.grounded, stS = P.st.slow, stL = P.st.slowLv, stK = P.st.shock, pd = P.pullDir;
       SW.forEach((k, i) => { s0[i] = P[k]; if (BARE.includes(k)) P[k] = undefined; });
       // (its own rest between two gravity pulls, depth.js: not the host's; and the word on a shut shell is the host's own, K.handlers.mrf tells a guest)
       P.gravFreeAt = rp._gravFree > GM.time + 15 ? 0 : rp._gravFree || 0; P.pullDir = null; P.mirTip = true;
       SW.forEach((k, i) => { s1[i] = P[k]; });
-      P.pos.copy(rp.to); P.vel.copy(rp.vel); P.dead = false; K.swap = rp; P.smokeT = rp.ps & 16 ? 1 : 0; P.stats.invis = 0; P.grounded = !!rp.gnd;
+      P.pos.copy(rp.to); P.vel.copy(rp.vel); countFx(rp); P.dead = !!ghost; K.swap = rp; K.swapDead = d0; K.ghost = !!ghost; P.smokeT = rp.ps & 16 ? 1 : 0; P.stats.invis = 0; P.grounded = !!rp.gnd;
       if (rp.field && rp.field.length === nd.length) w.ndist = rp.field;
       // (from nothing: a foe sets the longer of what is there and its own - against the host's own slow, a guest's shorter one was never told of)
       P.st.slow = 0; P.st.slowLv = 0; P.st.shock = 0;
@@ -86,7 +102,7 @@
       swTemps.clear(); if (rp.ps & 128) swTemps.set('thornarmor', THORN); P.temps = swTemps;
       try { return fn(); } finally {
         const dx = P.vel.x - vx, dy = P.vel.y - vy, dz = P.vel.z - vz;
-        if (dx * dx + dy * dy + dz * dz > 1) K.send({ t: 'kick', v: [r2(dx), r2(dy), r2(dz)] }, rp.id);
+        if (!ghost && dx * dx + dy * dy + dz * dz > 1) { const v = [r2(dx), r2(dy), r2(dz)]; K.send({ t: 'kick', v, q: oweFx(rp, { v }) }, rp.id); }
         let o = null;
         const put = (k, v) => { (o || (o = {}))[k] = v; };
         SW.forEach((k, i) => { if (k === 'gravFreeAt') rp._gravFree = P[k]; else if (P[k] !== s1[i]) put(k, P[k] === undefined ? null : P[k]); P[k] = s0[i]; });
@@ -98,8 +114,8 @@
         if (P.pullDir) put('pd', [r2(P.pullDir.x), r2(P.pullDir.y || 0), r2(P.pullDir.z)]);
         P.pullDir = pd;
         if (Math.abs(P.pos.x - px) + Math.abs(P.pos.y - py) + Math.abs(P.pos.z - pz) > 0.05) put('dp', [r2(P.pos.x - px), r2(P.pos.y - py), r2(P.pos.z - pz)]);
-        if (o) K.send({ t: 'pfx', o }, rp.id);
-        K.swap = null; w.ndist = nd; P.pos.copy(tv0); P.vel.copy(tv1); P.dead = d0; P.smokeT = smk; P.stats.invis = inv; P.grounded = gnd; P.temps = tp;
+        if (o && !ghost) K.send({ t: 'pfx', o, q: o.dp ? oweFx(rp, { p: o.dp }) : undefined }, rp.id);
+        K.swap = null; K.ghost = false; w.ndist = nd; P.pos.copy(tv0); P.vel.copy(tv1); P.dead = d0; P.smokeT = smk; P.stats.invis = inv; P.grounded = gnd; P.temps = tp;
       }
     }
     // (a gravity pull's warning: on the screen of the one it is for, depth.js)
@@ -159,6 +175,7 @@
     C.damagePlayer = function (amount, info) {
       const rp = K.swap;
       if (!rp) return dp.call(C, amount, info);
+      if (K.ghost) return 0;
       const i = info || {}, a = i.attacker;
       if (arrSafe(rp)) return 0; // (that guest in the lift chamber: arrival.js)
       if (G.Shrine && G.Shrine.blockHurt && G.Shrine.blockHurt(i, rp.to || rp.pos)) return 0; // (a foe of the trial, the shrine's veil between it and that guest: shrine.js)
@@ -179,14 +196,22 @@
     };
     // the guardian: one player per attack, as with the mercenary; an area blow also catches whoever stands near its centre
     const bu = BS.update;
+    // (a blow that has hold of whoever it caught: carried in an arm, drawn in on a chain or a tongue. b._cpRp: the guest it was last run for,
+    // null - the host)
+    const holds = (b) => !!((b.act && (b.act.held || b.act.pulled > 0)) || (b.grab && b.grab.held));
+    const runFor = (b, rp, dt, ghost) => { b._cpRp = rp || null; return rp ? withTarget(rp, () => bu.call(BS, dt), ghost) : bu.call(BS, dt); };
+    const lost = (rp) => rp.dead || K.players.get(rp.id) !== rp;
     BS.update = function (dt) {
       const b = BS.active;
       if (!K.live || !b || b.dead) return bu.call(BS, dt);
+      const hd = holds(b), was = b._cpRp;
+      // (the guest it holds has fallen, or left: it does not take the host in their place)
+      if (hd && was && lost(was)) return runFor(b, was, dt, true);
       // (an elite hunt's guardian goes for whom a foe would: pick above, then the foe's own rule on that one, hunt.js H.aim)
       if (b.hu) {
         const ai = b.hu.ai || (b.hu.ai = { pos: b.pos }); ai.pos = b.pos;
-        const rp = pick(ai);
-        return rp && !rp.dead ? withTarget(rp, () => bu.call(BS, dt)) : bu.call(BS, dt);
+        const rp = hd ? was : pick(ai);
+        return runFor(b, rp && !rp.dead ? rp : null, dt);
       }
       const has = !!b.act;
       if (has && !b._cpHad) {
@@ -204,7 +229,7 @@
       const held = (b.gravBusy && b.gravBusy() && !P.dead) || b.state === 'transform';
       // (a lift left on the host with nothing holding it - no change of form, no gravity reversal - is let go)
       if (P.liftVy != null && !held && !K.swap) { P.liftVy = null; P.dragT = 0; }
-      return rp && !rp.dead && !held ? withTarget(rp, () => bu.call(BS, dt)) : bu.call(BS, dt);
+      return runFor(b, rp && !rp.dead && !held ? rp : null, dt);
     };
     const hp = BS.Boss.prototype.hurtPlayer;
     BS.Boss.prototype.hurtPlayer = function (dmg, src, pos, elem) {
@@ -216,7 +241,7 @@
         if (rp === sw || arrSafe(rp)) continue;
         if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai }, rp.id);
       }
-      if (sw && !P.dead && Math.hypot(tv0.x - pos.x, tv0.z - pos.z) < BS.SPLASH_R && Math.abs(tv0.y - pos.y) < 4) {
+      if (sw && !K.swapDead && Math.hypot(tv0.x - pos.x, tv0.z - pos.z) < BS.SPLASH_R && Math.abs(tv0.y - pos.y) < 4) {
         const k = K.swap; K.swap = null;
         const p0 = P.pos.clone(); P.pos.copy(tv0);
         try { dp.call(C, dmg * this.dmgScale * 0.6, { src, attacker: this.parts[0], pos, elem }); } finally { P.pos.copy(p0); K.swap = k; }
@@ -238,6 +263,8 @@
       K.bossNodes = b._kNodes = K.nodesOf(b);
       K._bossLast = b._kLast = [];
       K.bossReady(b);
+      // (shot off, it lets go outside its own turn: whoever it holds is the one let go, not the host)
+      if (b.letGo) { const lg = b.letGo; b.letGo = function () { const rp = K.live && !K.swap && holds(b) ? b._cpRp : null, a = arguments; return rp ? withTarget(rp, () => lg.apply(b, a), lost(rp)) : lg.apply(b, a); }; }
       // (a guest's gravity reversal runs on the guest's own machine)
       if (b.startLift) { const s = b.startLift; b.startLift = function () { if (!K.swap) return s.call(b); }; }
       K._bs = b._kBs = { t: 'bstart', id, level, seed, hp: b.hp, mx: b.maxHp, n: K.bossNodes.length, bi, nb };
@@ -738,12 +765,15 @@
       for (const b of L) sendOne(b);
     };
     // one guardian (bi: its place in a group, 0 for one alone)
+    const r3 = (v) => Math.round(v * 1000) / 1000;
     function sendOne(b) {
       const bi = b.mbI | 0, bn = b._kNodes; if (!bn) return;
       if (b.dead) { if (!b._cpSent) { b._cpSent = true; K.send({ t: 'bdead', bi, ids: [...K.players.keys()].sort((a, c) => a - c) }); } return; }
       const nodes = [], last = b._kLast;
       bn.forEach((n, i) => {
-        const a = [r2(n.position.x), r2(n.position.y), r2(n.position.z), Math.round(n.quaternion.x * 1000), Math.round(n.quaternion.y * 1000), Math.round(n.quaternion.z * 1000), Math.round(n.quaternion.w * 1000), n.visible ? 1 : 0, r2(n.scale.x)];
+        const s = n.scale, sx = r3(s.x), sy = r3(s.y), sz = r3(s.z);
+        const a = [r2(n.position.x), r2(n.position.y), r2(n.position.z), Math.round(n.quaternion.x * 1000), Math.round(n.quaternion.y * 1000), Math.round(n.quaternion.z * 1000), Math.round(n.quaternion.w * 1000), n.visible ? 1 : 0, sx];
+        if (sy !== sx || sz !== sx) a.push(sy, sz); // (not the same every way: a ring that widens and stays as low as it was)
         const key = a.join();
         if (last[i] !== key) { last[i] = key; nodes.push([i].concat(a)); }
       });

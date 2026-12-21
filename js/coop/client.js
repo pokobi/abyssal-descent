@@ -273,6 +273,8 @@
         else if (s[k] > 0) s[k] -= dt;
       });
       if (n.sx) { s.poisonStacks = n.sx[0]; s.frostStacks = n.sx[1]; s.burnLv = n.sx[2]; s.markMul = n.sx[3] || s.markMul; s.shockLv = 1; s.swirlEl = n.sx[4] || 0; }
+      // (as they stand by the host's word: what differs from this when one is sent is what this player put on - sendStatus)
+      const q = e._stSeen || (e._stSeen = {}); for (const k of SS) q[k] = s[k];
       // the particles of each (the damage that goes with them is the host's)
       const c = e.centerPos(), R = Math.random;
       if (s.burn > 0 && R() < dt * 14) G.fx.flameLick(e.pos.x + U.rand(-0.3, 0.3), e.pos.y + e.height * U.rand(0.2, 0.8), e.pos.z + U.rand(-0.3, 0.3), 0.8);
@@ -407,7 +409,15 @@
     // a status you put on a foe is worked out here with your build, then handed to the host in full (it ticks the damage there)
     const SS = ['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN', 'swirlDn', 'swirlEl', 'poison', 'poisonPow', 'poisonStacks', 'frost', 'frostStacks', 'frozen', 'shock', 'shockLv', 'stun', 'slow', 'root', 'fear', 'mark', 'markMul', 'markKillReset', 'brittle', 'brittleK', 'elSlow', 'leak', 'leakK', 'vuln', 'shellSlow', 'bane'];
     const ssOut = new Map();
-    const sendStatus = (e) => { e._ssT = performance.now(); const o = {}; for (const k of SS) if (e.st[k]) o[k] = e.st[k] === true ? 1 : +(+e.st[k]).toFixed(2); ssOut.set(e._nid, o); };
+    // Only the kinds that changed go up. The rest are the host's own, shown here with half a second kept on each (mirrorStatus): sent back with
+    // every tick of a fire, they were put on anew each time, and a stun or a fright on a foe that was kept burning never ran out.
+    const SG = [['burn', 'burnPow', 'burnLv', 'burnDps', 'burnK', 'burnWR', 'burnWN'], ['swirlDn', 'swirlEl'], ['poison', 'poisonPow', 'poisonStacks'], ['frost', 'frostStacks'], ['frozen'], ['shock', 'shockLv'], ['stun'], ['slow'], ['root'], ['fear'], ['mark', 'markMul', 'markKillReset'], ['brittle', 'brittleK'], ['elSlow'], ['leak', 'leakK'], ['vuln'], ['shellSlow'], ['bane']];
+    const sendStatus = (e) => {
+      const q = e._stSeen || {}, o = ssOut.get(e._nid) || {}; let any = false;
+      for (const g of SG) { if (!g.some((k) => e.st[k] !== q[k])) continue; for (const k of g) if (e.st[k]) { o[k] = e.st[k] === true ? 1 : +(+e.st[k]).toFixed(2); any = true; } }
+      if (!any) return;
+      e._ssT = performance.now(); ssOut.set(e._nid, o);
+    };
     C.status = function (e, kind, stacks) { const r = st0.call(C, e, kind, stacks); if (remoteOf(e)) sendStatus(e); return r; };
     C.stun = function (e, t) { const r = stun0.call(C, e, t); if (remoteOf(e)) sendStatus(e); return r; };
     // the element you leave on a foe (or spend in a reaction) goes up as it is; a reaction's lasting effects go up with the statuses
@@ -445,10 +455,11 @@
       D.mirBack(e && e.alive ? e : striker([m.n, c.x, c.z, 0.5], ''), +m.a, c);
     };
     K.handlers.gvw = function (m) { const e = reps.get(m.n), D = G.Depth; if (e && e.alive && D && !P.dead) e._gw = D.gravShow(e); }; // (a gravity pull's warning, depth.js; the pull itself comes as pfx)
-    K.handlers.kick = function (m) { P.vel.x += m.v[0]; P.vel.y += m.v[1]; P.vel.z += m.v[2]; };
+    // (q: its number, said back with one's own place - core.js sendSelf - so that the host knows it is in it: host.js countFx)
+    K.handlers.kick = function (m) { if (m.q) K._fxq = m.q; P.vel.x += m.v[0]; P.vel.y += m.v[1]; P.vel.z += m.v[2]; };
     // what a foe did to you besides the damage: grabs, pulls, slows, being thrown off a grapple
     K.handlers.pfx = function (m) {
-      const o = m.o;
+      const o = m.o; if (m.q) K._fxq = m.q;
       for (const k of ['dragT', 'pullT', 'pullSpd', 'gravFreeAt', 'mirTip', 'joltT', 'joltDmg', 'faBlind', 'faCageT', 'faCageX', 'faCageZ', 'faCageR']) if (k in o) P[k] = o[k];
       if ('invulnT' in o) P.invulnT = Math.max(P.invulnT || 0, o.invulnT || 0);
       if (o.slow) { const was = P.st.slow > 0 ? P.st.slowLv || 1 : 1; P.st.slow = Math.max(P.st.slow || 0, o.slow); P.st.slowLv = Math.max(was, Math.min(3, o.slowLv || 1)); }
@@ -708,7 +719,9 @@
         const a = b._kPose[i]; if (!a) return;
         T.set(a[1], a[2], a[3]); n.position.lerp(T, k);
         q.set(a[4] / 1000, a[5] / 1000, a[6] / 1000, a[7] / 1000).normalize(); n.quaternion.slerp(q, k);
-        n.visible = !!a[8]; n.scale.setScalar === undefined || (Math.abs(n.scale.x - a[9]) > 0.001 && n.scale.multiplyScalar(a[9] / (n.scale.x || 1)));
+        // (its size as the host has it, each way: made larger by one share all round, a ring widening along the floor stood as high as it was
+        // wide, and what had been put away at nothing stayed at nothing for good)
+        n.visible = !!a[8]; n.scale.set(a[9], a.length > 10 ? a[10] : a[9], a.length > 10 ? a[11] : a[9]);
       });
       if (!BS.multiOn() || b === BS.all()[0]) K.poseBossObjs(dt); // (a group's things are posed once a frame)
       if (b.puppetTick) { try { b.puppetTick(dt); } catch (e) { console.error(e); } } // (a guardian that works out part of its look on each machine, fboss_*.js)

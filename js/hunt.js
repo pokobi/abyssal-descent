@@ -400,10 +400,24 @@
     let r;
     try { r = cc.slow > 0 ? up0.apply(this, [dt * (1 - cc.slow)].concat([].slice.call(arguments, 1))) : up0.apply(this, arguments); }
     finally { if (t.swap) { H.swapT = null; Pl.pos.copy(p0); Pl.vel.copy(v0); } }
-    if (!b.dead) rim(b, true);
+    if (!b.dead) { rim(b, true); unwedge(b); }
     if (b.act && b.act.t > H.ACT_MAX) H.stop(b, 0.8);
     return r;
   };
+  // come down in the middle of something that stands on its floor (a blink into a barrel): out by its nearest side. Its own steps push it
+  // off what it touches from outside only (bosses.js groundMove), so it stood in there for the rest of its moves (hunt_boss_test, 2026-12-22)
+  function unwedge(b) {
+    const w = G.world, p = b.pos; if (p.y > 0.3 || hidden(b)) return;
+    for (const c of w.query(p.x - 0.05, 0.9, p.z - 0.05, p.x + 0.05, 1.6, p.z + 0.05)) {
+      const r = BS.radiusOf(b), W = [[c.x0 - r, p.z], [c.x1 + r, p.z], [p.x, c.z0 - r], [p.x, c.z1 + r]]
+        .filter((q) => H.inside(b, q[0], q[1]) && !w.query(q[0] - 0.05, 0.9, q[1] - 0.05, q[0] + 0.05, 1.6, q[1] + 0.05).length)
+        .sort((m, n) => Math.hypot(m[0] - p.x, m[1] - p.z) - Math.hypot(n[0] - p.x, n[1] - p.z))[0];
+      if (!W) return;
+      p.x = W[0]; p.z = W[1]; if (b.hu) { b.hu.lx = p.x; b.hu.lz = p.z; }
+      if (b.root) { b.root.position.x = p.x; b.root.position.z = p.z; b.updateHits(); }
+      return;
+    }
+  }
   // kept on its floor: what took it off (a leap, a blink) leaves it at the floor's edge on the way back to its middle; a step off it is
   // not taken (the edge stops a charge as a wall would: its own move asks)
   function rim(b, put) {

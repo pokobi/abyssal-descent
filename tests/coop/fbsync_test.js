@@ -26,8 +26,8 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     await both("G.game.dev = { god: true, speed: 1 }; G.Coop.noBack = true; window.__keep = setInterval(() => { const GM = G.game; if (GM.state === 'paused' || GM.state === 'modal' || GM.state === 'resuming') { G.ui.clearScreen(); GM.state = 'playing'; } if (!G.player.dead) G.player.hp = G.player.stats.maxHp; }, 100); 1");
     const J = async (pg, js) => JSON.parse(await pg.eval(`JSON.stringify((() => { ${js} })())`));
     // to a guardian's area, both inside, the fight on
-    const fight = async (n, field) => {
-      await both(`G.Run.field = () => '${field}'; G.bosses.forArea = () => G.Run.fixedBoss('${field}'); 1`);
+    const fight = async (n, field, boss) => {
+      await both(`G.Run.field = () => '${field}'; G.bosses.forArea = () => ${boss ? `'${boss}'` : `G.Run.fixedBoss('${field}')`}; 1`);
       await g.eval('G.Coop.fpOk = undefined; 1');
       await h.eval(`G.game.area = ${n} - 1; G.game.rewardPending = null; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.Coop.go(${n}, 'boss'); 1`);
       await g.until(`G.game.area === ${n} && G.game.stage === 'boss' && G.Coop.fpOk !== undefined`, 90000);
@@ -40,12 +40,15 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     // ---- the scream rings ----
     await fight(5, 'shaft');
     await g.until('!!(G.bosses.active && G.bosses.active.J && G.bosses.active.J.rings)', 10000); // (yes or no: the shapes themselves cannot be sent out of the page)
-    for (let tr = 1; tr <= 2; tr++) {
+    // (it may be called away from a scream - shot down, up to the ceiling: then once more)
+    for (let tr = 1, tries = 0; tr <= 2; tr++) {
+      await h.until('G.bosses.active.state === "fight"', 12000).catch(() => {});
       await both("(() => { const b = G.bosses.active, v = new THREE.Vector3(); window.__rg = []; clearInterval(window.__ri); window.__ri = setInterval(() => { b.J.rings.forEach((m, i) => { if (m.visible && m.scale.x > 1) { m.getWorldPosition(v); __rg.push([i, m.scale.x, m.scale.y, v.y]); } }); }, 60); return 1; })()");
       await h.eval("(() => { const b = G.bosses.active; if (b.act) b.end(0); b.act = { k: 'rings', t: 0, wind: 0.9 }; return 1; })()");
       await sleep(7000);
       const sum = (l) => ({ rings: new Set(l.map((r) => r[0])).size, wide: +Math.max(0, ...l.map((r) => r[1])).toFixed(1), high: +Math.max(0, ...l.map((r) => r[2])).toFixed(2), low: +Math.min(99, ...l.map((r) => r[2])).toFixed(2), y: +Math.max(-99, ...l.map((r) => r[3])).toFixed(2) });
       const a = sum(await J(h, 'return __rg;')), b = sum(await J(g, 'return __rg;'));
+      if (a.rings < 3 && tries++ < 4) { tr--; continue; }
       check(a.rings > 0 && b.rings === a.rings && Math.abs(b.high - a.high) < 0.03 && Math.abs(b.low - a.low) < 0.03 && b.wide > a.wide * 0.8 && Math.abs(b.y - a.y) < 0.5, `scream ${tr}: its rings as high and as wide on both pages (host ${JSON.stringify(a)}, guest ${JSON.stringify(b)})`);
     }
     // ---- an older guardian's wave ----
@@ -73,6 +76,12 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
       check(T.y - T.f < 2 && T.y - T.f > -1.5, `set down again (${T.y.toFixed(1)} m, the floor there ${T.f.toFixed(1)})`);
     }
     check(held > 0, `the grab caught the guest (${held} frames)`);
+    // ---- an older guardian: a guest's blow that sets off another on it, on another of its parts too ----
+    await fight(7, 'grave', 'boneking'); await sleep(2500);
+    { const hpOf = 'G.bosses.active.hp + (G.bosses.active.shield || 0)', a = await h.eval(hpOf);
+      const seen = await g.eval(`(() => { const C = G.combat, E = G.enemies, b = G.bosses.active, P = b.parts.filter((p) => p.alive && !p.untargetable), p0 = P[0], p1 = P[P.length - 1], o = E.onDamaged; let n = 0; const s = ${hpOf}; E.onDamaged = function (e, i) { const r = o.apply(E, arguments); if (n++ < 1) C.damageEnemy(p1, b.maxHp * 0.02, { src: 'skill', proc: true, noMarker: true }); return r; }; try { C.damageEnemy(p0, b.maxHp * 0.04, { src: 'bullet', pos: p0.centerPos(), noMarker: true }); } finally { E.onDamaged = o; } return s - (${hpOf}); })()`);
+      await sleep(900); const lost = a - await h.eval(hpOf);
+      check(seen > 0 && Math.abs(lost / seen - 1) < 0.03, `an older guardian: a guest's blow and the one it sets off, each counted once (${Math.round(lost)} taken, ${Math.round(seen)} on the guest's page)`); }
     const errs = pages.flatMap((p) => p.errs || []); check(!errs.length, 'no errors ' + JSON.stringify(errs.slice(0, 4)).slice(0, 500));
   } catch (e) { console.error(e); fails.push('threw: ' + e.message);
     // (stopped half way: what each page was at)

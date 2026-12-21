@@ -118,7 +118,8 @@ const READ = `new Promise((res) => requestAnimationFrame(() => { const GM = G.ga
       const b = await rd(h), c = await rd(g);
       check(b.kills === k0 + 1 && c.kills === b.kills, `a guest's kill counts on both pages (${k0} -> ${b.kills} / ${c.kills})`);
       const off2 = (a.left - b.left) - (b.time - a.time);
-      check(off2 > 1.5 && off2 < 7, `and takes its time off the clock (${off2.toFixed(1)} s)`); }
+      const [kl, ke] = JSON.parse(await h.eval('JSON.stringify([G.Arena2.DEF.KILL, G.Arena2.DEF.KILL_ELITE].map((v) => v / Math.max(1, G.Arena2.foeMul())))')); // (less for each the more play: more foes come)
+      check(off2 > kl - 0.35 && off2 < ke + 0.6, `and takes its time off the clock (${off2.toFixed(1)} s, by the numbers ${kl.toFixed(1)})`); }
     // ---- one comes in halfway ----
     await h.eval('G.game.objective.left = 90; 1');
     const t3 = await guest('Third');

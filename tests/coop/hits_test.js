@@ -68,6 +68,12 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     await g.eval("G.Elem.setAura(__r, 'ice', 6); 1"); await sleep(400);
     const s2 = await h.eval('G.Elem.slowOf(__e)');
     check(Math.abs(s1 - 0.3) < 0.001 && Math.abs(s2 - 0.3) < 0.001, `ice of 30% laid by the guest slows by 30% on the host, and other ice over it leaves it (${s1}, ${s2})`);
+    // ---- a blow that sets off another on the same foe before it is done ----
+    { await sleep(1500);
+      const a = await h.eval('__e.hp + (__e.shield || 0)');
+      const seen = await g.eval("(() => { const C = G.combat, E = G.enemies, o = E.onDamaged; let n = 0; const b = __r.hp + (__r.shield || 0); E.onDamaged = function (e, i) { const r = o.apply(E, arguments); if (e === __r && n++ < 1) C.damageEnemy(e, 5000, { src: 'skill', proc: true, noMarker: true }); return r; }; try { C.damageEnemy(__r, 10000, { src: 'bullet', pos: __r.centerPos(), noMarker: true }); } finally { E.onDamaged = o; } return b - (__r.hp + (__r.shield || 0)); })()");
+      await sleep(900); const lost = a - await h.eval('__e.hp + (__e.shield || 0)');
+      check(seen > 5000 && Math.abs(lost / seen - 1) < 0.02, `a blow that sets off another on the same foe: each counted once on the host (${Math.round(lost)} taken, ${Math.round(seen)} on the guest's page)`); }
     await h.eval('__e.alive = false; __e.remove(); __e.removed = true; 1');
     // ---- one thing, two hands ----
     await both('G.player.bag.items = []; G.Inv.changed(G.player.bag); 1');

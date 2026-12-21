@@ -371,7 +371,9 @@
     // How hard a blow lands on it hangs on what it is at (stunned, its spade stuck, its shield up ...), and some of them count the blows on a place: both
     // are the host's to know. The host says what a blow of yours is multiplied by now, place by place ('b' mu), and the numbers here are worked
     // out with that; what goes up is the blow without it, and where it struck, and the host puts its own dmgMul on it once and counts it (host.js blowOf).
-    let blow = null; // (the blow being worked out: m what it was multiplied by here, w where it struck and its element)
+    // the blow being worked out: e who it is on, hp / sh what others it set off before it was done have taken off that one, m what it was
+    // multiplied by here, w where it struck and its element
+    let blow = null;
     function fixedCopy(b) {
       b._fx = true;
       K.mulKeys(b).forEach(([p, t], i) => { (p._muI = p._muI || {})[t] = i; });
@@ -379,12 +381,11 @@
         // (a part that keeps its health through an accessor of its own - an arm, the tongue, a bushing - has a plain number here, the host's:
         // what a blow on it does besides is the host's to do, and the host's word on it is written back as on any other part)
         for (const k of ['hp', 'maxHp']) { const d = Object.getOwnPropertyDescriptor(p, k); if (d && d.get && d.configurable) Object.defineProperty(p, k, { configurable: true, enumerable: true, writable: true, value: p[k] }); }
-        p._hpOf = Object.getOwnPropertyDescriptor(p, 'hp').get ? b : p;
         const mul = p.dmgMul, I = p._muI || {}; if (!mul && !p.struck) continue;
         p.struck = null;
         p.dmgMul = (info, ctx) => {
           const own = mul ? mul.call(p, info, ctx) : 1, i = I[(info && info.part) || 'body'], m = (b._mu && b._mu[i === undefined ? I.body : i]) || own || 1;
-          if (blow) { blow.m = m; blow.w = placeOf(p, info); }
+          if (blow && blow.e === p) { blow.m = m; blow.w = placeOf(p, info); }
           return m;
         };
       }
@@ -397,12 +398,11 @@
     C.damageEnemy = function (e, amount, info) {
       if (!remoteOf(e)) return dm.call(C, e, amount, info);
       const h0 = e.hp, s0 = e.shield || 0, n0 = (e.st && e.st.nails) || 0;
-      // (hb: whose health it is, for a field's own guardian. A blow can set off another on the same body before it is done - a second cut, a
-      // reaction - which goes up on its own: hb._out, what has gone up, is taken off this one)
-      const hb = e._hpOf, o0 = hb ? hb._out || 0 : 0, up = blow, bl = (blow = hb ? { m: 1, w: 0 } : null);
+      // (a blow can set off another before it is done - a second cut, a reaction, a boon's burst - on the same foe, or on another part of the
+      // same guardian. Each goes up on its own, so what it took is not this one's as well: it was counted twice)
+      const up = blow, uh = up ? up.e.hp : 0, us = up ? up.e.shield || 0 : 0, bl = blow = { e, hp: 0, sh: 0, m: 1, w: 0 };
       let r; try { r = dm.call(C, e, amount, info); } finally { blow = up; }
-      let dh = h0 - e.hp; const ds = s0 - (e.shield || 0);
-      if (hb) { const all = dh; dh = (all - ((hb._out || 0) - o0)) / bl.m; hb._out = o0 + all; }
+      const dh = (h0 - e.hp - bl.hp) / bl.m, ds = s0 - (e.shield || 0) - bl.sh;
       // (a nail it left in the foe: the host keeps the one count of them; shown here at once, and the host's word taken back after)
       const nl = Math.max(0, ((e.st && e.st.nails) || 0) - n0);
       if (nl) e._nlT = performance.now();
@@ -411,10 +411,11 @@
       if (info && info.knock && !e.boss) { const d = info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(); kn = [r2(d.x), r2(d.z), r2(info.knock)]; if (info.slam > 0) kn.push(r2(info.slam)); } // (4th: 爆風 of the 擲弾兵, the host watches the foe for a wall: combat.js slamWatch)
       // (what it was hit by goes up too: a foe the host owns turns to look where the blow came from, as in solo E.onDamaged; a proc does not)
       const hs = info && info.proc ? 0 : (info && info.src) || 'bullet';
-      if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; pushHit(e, dh, ds, kn, hs, nl, bl && bl.w); }
+      if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; pushHit(e, dh, ds, kn, hs, nl, bl.w); }
       if (hs === 'bullet' && e.mirOn > 0 && (dh > 0 || ds > 0) && G.Depth && G.Depth.mirHit) G.Depth.mirHit(e); // (反射: the shell flares at once; whether it bounces is the host's word, 'mrf')
       // (the real kill is the host's: until its word comes the foe stands at 1)
-      if (e.hp <= 0 && e.alive) { if (hb) hb._out -= 1 - e.hp; e.hp = 1; }
+      if (e.hp <= 0 && e.alive) e.hp = 1;
+      if (up) { up.hp += uh - up.e.hp; up.sh += us - (up.e.shield || 0); }
       return r;
     };
     // what of the damage the host worked out was yours (your burning and poison ticking there, a foe you threw into a wall): host.js K.owe
@@ -776,8 +777,10 @@
       const q = new THREE.Quaternion(), T = V();
       (b._kNodes || []).forEach((n, i) => {
         const a = b._kPose[i]; if (!a) return;
-        T.set(a[1], a[2], a[3]); n.position.lerp(T, k);
-        q.set(a[4] / 1000, a[5] / 1000, a[6] / 1000, a[7] / 1000).normalize(); n.quaternion.slerp(q, k);
+        // (brought out just now: there at once. Eased from where it was last put away, a ring on the floor came down to it from the air)
+        const kn = a[8] && !n.visible ? 1 : k;
+        T.set(a[1], a[2], a[3]); n.position.lerp(T, kn);
+        q.set(a[4] / 1000, a[5] / 1000, a[6] / 1000, a[7] / 1000).normalize(); n.quaternion.slerp(q, kn);
         // (its size as the host has it, each way: made larger by one share all round, a ring widening along the floor stood as high as it was
         // wide, and what had been put away at nothing stayed at nothing for good)
         n.visible = !!a[8]; n.scale.set(a[9], a.length > 10 ? a[10] : a[9], a.length > 10 ? a[11] : a[9]);

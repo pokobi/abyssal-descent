@@ -869,11 +869,11 @@
   // ---------------- run flow ----------------
   // The world behind the title screens. The standard ones: a field of the surface, the entrance or the middle depths - never a deep one,
   // whatever was played last. The hidden extra mode on the difficulty screen (deep): one of the fields its segments draw (runplan.js
-  // drawPool: the deep tier at twice the weight, with the tiers it borrows), in the blue of the deep segments (world.js G.Blue).
+  // drawPool: its last, the deep), in the blue of the deep segments (world.js G.Blue).
   function titleGen(deep) {
     const R = G.Run, keepCur = R.cur, keepField = R.field, ok = (f) => R.ready(f) && !(R.RETIRED && R.RETIRED.has(f));
     let pool = [];
-    if (deep) { for (const f of R.drawPool('ruin', R.DIFFS.extra, 0)) if (ok(f)) for (let i = R.drawWeight ? R.drawWeight('ruin', f) : 1; i > 0; i--) pool.push(f); }
+    if (deep) { for (const f of R.drawPool('ruin', R.DIFFS.extra, R.DIFFS.extra.segs.length - 1)) if (ok(f)) for (let i = R.drawWeight ? R.drawWeight('ruin', f) : 1; i > 0; i--) pool.push(f); }
     else pool = R.TIERS.slice(0, 3).flat().filter((f) => ok(f) || R.TIERS.some((t) => t[0] === f));
     const f = pool[Math.floor(Math.random() * pool.length)] || (deep ? 'foundry' : 'grave');
     R.cur = deep ? { id: 'extra', lv: 1 } : { id: 'normal', lv: 0 }; R.field = () => f; R._blueGen = !!deep;

@@ -6,10 +6,10 @@
 
   // fields: graveyard (outdoor night) / gate (dungeon entrance) / halls (deep multi-storey dungeon) / ruin (the ruined depths)
   R.DIFFS = {
-    easy: { name: 'イージー', en: 'EASY', icon: '🌙', col: '#7acb6a', areas: 14, mul: 0.65, segs: [['grave', 3], ['grave', 5]], depth: [0, 0], desc: '短めのラン。敵も穏やか。' },
-    normal: { name: 'ノーマル', en: 'NORMAL', icon: '⚔️', col: '#e0c070', areas: 21, mul: 1, segs: [['grave', 3], ['gate', 5], ['halls', 7]], depth: [0, 0, 0], desc: '標準の難易度。' },
-    hard: { name: 'ハード', en: 'HARD', icon: '🔥', col: '#e07040', areas: 21, mul: 1.5, segs: [['gate', 3], ['halls', 6], ['ruin', 9]], depth: [0, 8, 16], borrow: [[], [], [2]], desc: '手強い敵・深層の変異体・異変が現れる。' },
-    extra: { name: 'エクストラ', en: 'EXTRA', icon: '☠️', col: '#78b0f0', areas: 21, mul: 3, segs: [['ruin', 6], ['ruin', 10], ['ruin', 10]], depth: [6, 22, 34], borrow: [[2, 1, 0], [2, 1], [2, 1]], desc: '最も過酷な難易度。魂の灯火は最初の1つだけ。' },
+    easy: { name: 'イージー', en: 'EASY', icon: '🌙', col: '#7acb6a', areas: 14, mul: 0.65, segs: [['grave', 3], ['grave', 5]], draw: [[0], [0, 1]], depth: [0, 0], desc: '短めのラン。敵も穏やか。' },
+    normal: { name: 'ノーマル', en: 'NORMAL', icon: '⚔️', col: '#e0c070', areas: 21, mul: 1, segs: [['grave', 3], ['gate', 5], ['halls', 7]], draw: [[0], [1, 2], [2, 3]], depth: [0, 0, 0], desc: '標準の難易度。' },
+    hard: { name: 'ハード', en: 'HARD', icon: '🔥', col: '#e07040', areas: 21, mul: 1.5, segs: [['gate', 3], ['halls', 6], ['ruin', 9]], draw: [[0, 1], [1, 2], [2, 3]], depth: [0, 8, 16], desc: '手強い敵・深層の変異体・異変が現れる。' },
+    extra: { name: 'エクストラ', en: 'EXTRA', icon: '☠️', col: '#78b0f0', areas: 21, mul: 3, segs: [['ruin', 6], ['ruin', 10], ['ruin', 10]], draw: [[0, 1], [2, 3], [3]], depth: [6, 22, 34], desc: '最も過酷な難易度。魂の灯火は最初の1つだけ。' },
   };
   R.FIELD_NAME = { grave: '墓地', gate: '城門', halls: '大回廊', ruin: '廃墟', hamlet: '廃村', dusk: '夕暮れの都', catacombs: '地下墓所', castle: '古城', flooded: '水没回廊', foundry: '溶鉱炉', frozen: '氷窟', sanctum: '天空の神殿', battlefield: '古戦場', shaft: '大縦坑', mine: '廃坑', pillars: '石柱の海', spire: '逆さの尖塔', plant: '廃発電所' };
   // ---- the fields of a run: four depth tiers of three fields each. A difficulty's segments name the tier (by its first field, as above);
@@ -23,25 +23,20 @@
   ];
   R.tierOf = (f) => R.TIERS.findIndex((t) => t.includes(f));
   R.baseOf = (f) => { const t = R.TIERS[R.tierOf(f)]; return t ? t[0] : f; };
-  // The two middle tiers (the entrance's and the middle depths') are one pool: a segment of either draws from all eight of their fields.
-  // What the segment holds stays its own (its depth, foes' strength, guardians: R.segBase), only the place is drawn from the eight.
-  R.MERGED = [1, 2];
-  const ownPool = (base) => { const t = R.tierOf(base); return t < 0 ? [base] : R.MERGED.includes(t) ? R.MERGED.flatMap((k) => R.TIERS[k]) : R.TIERS[t]; };
-  // Deeper difficulties widen a segment's draw: DIFFS[d].borrow[k] lists the tiers (indices of R.TIERS) segment k borrows on top of its own
-  // (hard's deep segment also draws the middle depths; every extra segment draws the deep, middle and entrance tiers, and its first the
-  // surface too - a way down from the top; its later ones never the surface: pokobi, 2026-12-21).
+  // Where each segment draws its field: DIFFS[d].draw[k], the tiers (indices of R.TIERS) segment k draws from, all fields at equal odds -
+  // the first segment shallow and the last deep, a harder difficulty a step deeper, two tiers side by side (pokobi, 2026-12-21: the
+  // extra's first segment the surface and the entrance, its last the deep alone). What the segment holds stays its own (its depth, foes'
+  // strength, guardians: R.segBase, the blue of the deep: R.blue); only the place is drawn.
+  const tiersOf = (ts) => { const out = []; for (const t of ts || []) for (const f of R.TIERS[t] || []) if (!out.includes(f)) out.push(f); return out; };
   // R.drawPool(base, D, k) is that segment's whole draw; R.drawPool(base) alone is every field a segment of that tier may draw in any difficulty
   // (what the codex and the tests ask: "can this field be met there").
-  const withBorrow = (own, tiers) => { const out = own.slice(); for (const t of tiers || []) for (const f of R.TIERS[t] || []) if (!out.includes(f)) out.push(f); return out; };
   R.drawPool = function (base, D, k) {
-    const own = ownPool(base);
-    if (D) return withBorrow(own, D.borrow && D.borrow[k]);
-    let out = own;
-    for (const id in R.DIFFS) { const E = R.DIFFS[id]; E.segs.forEach(([b], j) => { if (b === base) out = withBorrow(out, E.borrow && E.borrow[j]); }); }
-    return out;
+    if (D) return tiersOf(D.draw && D.draw[k]);
+    const ts = [];
+    for (const id in R.DIFFS) { const E = R.DIFFS[id]; E.segs.forEach(([b], j) => { if (b === base) for (const t of (E.draw && E.draw[j]) || []) if (!ts.includes(t)) ts.push(t); }); }
+    return ts.length ? tiersOf(ts) : [base];
   };
-  // a segment's own tier weighs twice a borrowed one (so an extra segment meets a deep field half of the time: 4x2 of 4x2 + 8x1)
-  R.drawWeight = (base, f) => (ownPool(base).includes(f) ? 2 : 1);
+  R.drawWeight = () => 1;
   // retired fields: still the key of their tier (segs, BOSS_POOLS, segBase) and still built for a run that drew them before (its
   // run.fields keep them), but a new draw passes them over whenever their pool has any other field (the blue-fire ruin gave way to the spire, the spire to the power station)
   R.RETIRED = new Set(['ruin', 'spire']);

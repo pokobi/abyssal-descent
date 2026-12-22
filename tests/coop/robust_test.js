@@ -68,6 +68,8 @@ const PORT = +process.env.COOP_PORT || 9951;
       const t0 = await gt(h), e0 = h.errs.length;
       const r = JSON.parse(await h.eval(feed(1, hostSkip)));
       check(r.thrown === 0 && r.net && r.live, `the host takes ${r.n} empty / broken messages without an exception escaping (${r.thrown})`);
+      const st = JSON.parse(await h.eval('JSON.stringify({ won: !!G.game.won, area: G.game.area, stage: G.game.stage, rec: !!localStorage.getItem(G.game.runKey()) })'));
+      check(!st.won && st.area === 1 && st.stage === 'combat' && st.rec, 'and its run stands as it stood, its record with it ' + JSON.stringify(st));
       // (a guest hears only the host, whose version was checked: it gets the junk, kinds it does not know, fields left out and foes it never had - not every kind of the host's empty)
       const r2 = JSON.parse(await g1.eval(feed(0, "Object.keys(G.Coop.handlers)")));
       check(r2.thrown === 0 && r2.net && r2.live, `a guest takes ${r2.n} empty / broken messages without an exception escaping (${r2.thrown})`);

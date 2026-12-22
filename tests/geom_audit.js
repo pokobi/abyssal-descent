@@ -353,7 +353,8 @@ const FIELDS_ALL = ['grave', 'gate', 'halls', 'ruin', ...FIELDS];
         }
         if (SHOPV) {
           const r = JSON.parse(await p.eval(`JSON.stringify(window.__audit(${JSON.stringify({ skipMats, only: 'shopview' })}))`));
-          const bad = r.slots.filter((q) => q.n >= 4 && q.blocked >= 2);
+          // (the two rows of dressed dummies, 'bone': the back row, on its step, is seen between the front one's - from three places in ten at least)
+          const bad = r.slots.filter((q) => q.n >= 4 && (q.blocked - (q.by.bone || 0) >= 2 || q.blocked > q.n * 0.7));
           serious += bad.length; total += r.slots.length;
           console.log(`${tag}: ${r.slots.length} wares, ${bad.length} hidden${bad.length ? '  <- ' + bad.map((q) => `(${q.x},${q.z}) ${q.it || ''} ${q.blocked}/${q.n} ${JSON.stringify(q.by)}`).join(' ') : ''}`);
           continue;

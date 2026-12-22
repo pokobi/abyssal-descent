@@ -559,6 +559,9 @@
     const vic = GM.victory;
     GM.victory = function () { const was = GM.won; vic.call(GM); if (!was && GM.won && K.live) K.send({ t: 'won' }); };
     K.handlers.won = function (m, from) {
+      // (a guest's word for it holds only where the run does end: the last guardian down here too. A stray or late one would end the host's
+      // run where it stands, its record gone with it)
+      if (K.role === 'host' && !(GM.run && !GM.run.lobby && GM.stage === 'boss' && GM.areaCleared && G.Run.isLast(GM.area))) return;
       if (K.role === 'host') K.relay(m, from);
       if (GM.won) return;
       if (P.dead) K.rise(P.pos, P.stats.maxHp * 0.4, false);

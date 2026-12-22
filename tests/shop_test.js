@@ -100,7 +100,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     await tabTo('all'); await sleep(300); const a2 = await lt();
     await tabTo('armor'); await sleep(300); const b2 = await lt();
     await p.eval("(() => { const b = document.querySelector('#pw-bulk-btn'); if (b) b.click(); return !!b; })()"); await sleep(400);
-    await p.eval("(() => { const c = [...document.querySelectorAll('#screens .choice')].find((x) => /やめる/.test(x.textContent)); if (c) c.click(); return !!c; })()"); await sleep(400);
+    await p.eval("(() => { const c = document.querySelector('#screens #c-cancel') || [...document.querySelectorAll('#screens .choice')].find((x) => /やめる/.test(x.textContent)); if (c) c.click(); return !!c; })()"); await sleep(400);
     const b3 = await lt();
     const near = (a, b) => Math.abs(a - b) <= 60;
     check(a0 === 400 && near(a1, 400) && b0 === 0 && b1 === 300 && near(a2, a1) && b2 === 300 && near(b3, 300), `the counter keeps its place in the list: after a sale ${a0} -> ${a1}, a new tab at the top ${b0}, each tab its own (all ${a2}, armour ${b2}), after a confirmation put away ${b3}`);

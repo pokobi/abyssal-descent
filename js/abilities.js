@@ -453,7 +453,7 @@
       case 'emp': {
         const o = P.chestPos(), dur = 0.3;
         G.vfx.nova(P.pos.clone(), p.r, dur, { style: 'emp' });
-        const n = A.radial(o, p.r, dur, (e) => { const had = e.shield > 0; C.damageEnemy(e, sc(p.dmg), { src: 'skill', shieldMul: p.shieldMul, emp: true }); if (had) C.stun(e, 3); else if (m.x_stunall && !C.ccBoss(e)) C.stun(e, 1.2); });
+        const n = A.radial(o, p.r, dur, (e) => { const had = e.shield > 0; C.damageEnemy(e, sc(p.dmg), { src: 'skill', shieldMul: p.shieldMul, emp: true, stunK: ch.t }); if (had) C.stun(e, 3 * ch.t); else if (m.x_stunall && !C.ccBoss(e)) C.stun(e, 1.2 * ch.t); });
         if (m.x_absorb && n) C.timedShield(Math.min(60, 6 * n), 8, 150);
         for (const b of G.bosses.all()) if (b.emp) b.emp(o, p.r);
         G.fx.flash(o, 0xa8d0ff, 60, 0.2, 20);
@@ -478,7 +478,7 @@
       case 'frostnova': {
         const o = P.chestPos(), dur = 0.3, hit = [];
         G.vfx.nova(P.pos.clone(), p.r, dur, { style: 'ice' });
-        A.radial(o, p.r, dur, (e) => { hit.push(e); G.Elem.wet(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); });
+        A.radial(o, p.r, dur, (e) => { hit.push(e); G.Elem.wet(e); C.damageEnemy(e, sc(p.dmg), { src: 'skill', frz: ch.t }); });
         if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive && e.st && (e.st.frozen > 0 || (G.Elem && G.Elem.laid(e) === 'ice'))) { C.damageEnemy(e, sc(p.dmg), { src: 'skill' }); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); G.vfx.spikes([e.pos.clone()], { kind: 'ice', r: 1, h: 1.3, n: 3, dur: 0.45 }); } G.sfx.ice(P.pos); }, 1.2);
         if (m.x_armor) tmp('frost_armor', 5, { armor: 0.2 }, '🛡️');
         for (let i = 0; i < 30; i++) { const an = Math.random() * 6.28; G.fx.norm.spawn(P.pos.x, P.pos.y + 0.3, P.pos.z, Math.cos(an) * U.rand(6, 14), U.rand(0, 2), Math.sin(an) * U.rand(6, 14), 0.7, 0.3, 1.0, 0.85, 0.93, 1.0, 0.6, 0, 3); }

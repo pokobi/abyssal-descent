@@ -136,9 +136,10 @@ window.__b = {
     return { stun: +mx.toFixed(2) };
   },
   x_quick(on) {
-    this.reset(on ? [this.key('ult_bell', 'x_quick')] : []); const e = this.foe(10, 0); this.cast('ult_bell'); this.run(2.6);
+    this.reset(on ? [this.key('ult_bell', 'x_quick')] : []); const e = this.foe(10, 0), s = this.cast('ult_bell');
+    for (let i = 0; i < 52; i++) { if (i > 2) G.abilities.key(s, 0); this.run(0.05); } // (its key pressed over and over: each toll as soon as it can)
     const t = (this.log.get(e) || []).map((x) => x.t);
-    return { n: t.length, gap: t.length > 1 ? +(t[1] - t[0]).toFixed(2) : -1, plan: G.abilities.bellPlan && G.abilities.bellPlan.gap };
+    return { n: t.length, gap: t.length > 2 ? +(t[2] - t[1]).toFixed(2) : -1, plan: G.abilities.bellPlan && G.abilities.bellPlan.gap };
   },
   x_far(on) {
     this.reset(on ? [this.key('ult_bell', 'x_far')] : []); const e = this.foe(10, 0); G.world.los = () => false; // (a wall between)
@@ -238,7 +239,7 @@ const T = [
   ['x_pin', (w, o) => w.back > 0.5 && w.front === 0 && o.back === 0, '影縫い: from behind stunned, from the front not'],
   ['x_walk', (w, o) => w.killed && o.killed && Math.abs(w.add - 1) < 0.01 && Math.abs(o.add) < 0.01, '影渡り: a kill +1 s'],
   ['x_linger', (w, o) => w.stun > 2.5 && o.stun > 1.5 && o.stun <= 2.01, '余韻: a 3 s stun'],
-  ['x_quick', (w, o) => w.n >= 3 && o.n >= 3 && Math.abs(w.gap - 0.45) < 0.08 && Math.abs(o.gap - 0.9) < 0.08 && w.plan === 0.45, '早鐘: the tolls half as far apart'],
+  ['x_quick', (w, o) => w.n === 3 && o.n === 3 && Math.abs(w.gap - 0.45) < 0.08 && Math.abs(o.gap - 0.9) < 0.08 && w.plan === 0.45, '早鐘: the next toll twice as soon'],
   ['x_far', (w, o) => w.hit > 0 && o.hit === 0, '響き渡る: through a wall'],
   ['x_crack', (w, o) => w.dd > 0.15 && o.dd === 0, '割れ鐘: 防御ダウン'],
   ['x_toll', (w, o) => w.killed && o.killed && w.near > 0 && o.near === 0, '弔鐘: the foe killed bursts'],

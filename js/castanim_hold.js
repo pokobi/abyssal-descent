@@ -53,6 +53,8 @@
   const mats = {};
   const mk = (k, o) => mats[k] || (mats[k] = Object.assign(new THREE.MeshStandardMaterial(o), { envMapIntensity: 1.6 }));
   const quiet = (g) => { g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } }); return g; };
+  // (for the holds of the others: skillcast_a.js - _d.js)
+  Object.assign(CH, { fist, gather, mk, quiet });
 
   // ---- 投槍: the spear itself taken up in the left fist beside the head, its point at the aim; drawn back past the ear step by step, the
   // left shoulder turned away after it, the shaft trembling at the last

@@ -850,12 +850,15 @@
   };
 
   // ================================================================ a spectral bell hanging above you (弔いの鐘): it swings and flares at each toll
-  let bellGeo = null;
+  // (called again over the same one while it still hangs there: it tolls again, and hangs for `dur` from then)
+  let bellGeo = null; const bells = [];
   VX.bell = function (follow, dur, tolls) {
+    const on = bells.find((b) => b.follow === follow); if (on) return on.again(dur, tolls || []);
     if (!bellGeo) { const pts = []; for (let i = 0; i <= 16; i++) { const y = i / 16; pts.push(new THREE.Vector2(0.2 + 0.8 * Math.pow(1 - y, 2.2) + (y < 0.06 ? 0.08 : 0), y)); } pts.push(new THREE.Vector2(0.001, 1.02)); bellGeo = new THREE.LatheGeometry(pts, 32); } // (wide mouth at the bottom, a closed crown on top)
     const m = new THREE.Mesh(bellGeo, VX.bellMat); m.frustumCulled = false; scene.add(m);   // (one material for every bell: bronze, kept)
     const tolled = new Set();
     let t = 0;
+    const me = { follow, again(d, L) { dur = t + d; tolls = (tolls || []).concat(L.map((x) => t + x)); } }; bells.push(me);
     live.push({
       update(dt) {
         t += dt;
@@ -867,7 +870,7 @@
         for (const tt of tolls || []) if (t >= tt && !tolled.has(tt)) { tolled.add(tt); const q = m.position; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, d = rnd(0.6, 2.2); G.fx.norm.spawn(q.x + Math.cos(a) * d, q.y + rnd(-0.5, 1.5), q.z + Math.sin(a) * d, Math.cos(a) * 0.4, rnd(-1.5, -0.4), Math.sin(a) * 0.4, rnd(1.2, 2), 0.3, 1.2, 0.5, 0.47, 0.42, 0.35, 1.5, 0.8); } }
         return left > 0;
       },
-      dispose() { scene.remove(m); },
+      dispose() { scene.remove(m); const i = bells.indexOf(me); if (i >= 0) bells.splice(i, 1); },
     });
   };
 
@@ -1117,9 +1120,14 @@
   VX.auraEnd = function (a) { if (a.vx) { a.vx.end(0.4); a.vx = null; } if (a.vx2) { a.vx2.end(0.4); a.vx2 = null; } };
 
   // ================================================================ motes that rise around someone for a while (a buff you can see on yourself)
-  VX.motes = function (follow, col, dur, rate) {
+  // returns { end() }: gone at once. aura: they came with an ultimate that goes on round him, and go when it is ended before its time (on a
+  // friend's screen by VX.motesEnd: js/coop/fxsync.js)
+  const auraMotes = [];
+  VX.motesEnd = (follow) => { for (const m of auraMotes) if (m.follow === follow) m.end(); };
+  VX.motes = function (follow, col, dur, rate, aura) {
     const c = tone(col); let t = 0;
-    live.push({
+    const me = {
+      follow, end() { dur = 0; },
       update(dt) {
         t += dt; const p = follow.pos || follow, n = (rate || 30) * dt * 0.6;
         for (let i = 0; i < n || Math.random() < n - i; i++) {
@@ -1129,8 +1137,10 @@
         }
         return t < dur;
       },
-      dispose() {},
-    });
+      dispose() { const i = auraMotes.indexOf(me); if (i >= 0) auraMotes.splice(i, 1); },
+    };
+    if (aura) auraMotes.push(me);
+    live.push(me); return me;
   };
 
   // ================================================================ a tube of light between two points (a dimensional tear, a dash's streak): r = its reach

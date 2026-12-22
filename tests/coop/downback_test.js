@@ -62,7 +62,10 @@ const PORT = +process.env.COOP_PORT || 9961;
     const away = Math.hypot(st.p[0] - fell[0], st.p[2] - fell[2]);
     check(st.dead === true, `reloaded while down: back down (${JSON.stringify(st)})`);
     check(away < 1.5 && !st.inRoom, `and lying where it fell, not in the lift chamber (${away.toFixed(1)} m off, in the room: ${st.inRoom})`);
-    check(st.spec === 'block' && /観戦中/.test(st.specT), `watching the host meanwhile (${st.specT})`);
+    // (a page just loaded has no mouse of its own yet: the pause lies over it till it is clicked, and the line is out of the way of it)
+    for (let i = 0; i < 4; i++) { await g.eval("G.game.rewardPending = null; if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } 1"); await sleep(i < 3 ? 700 : 250); } // (nor a boon won in the meantime)
+    const sp = JSON.parse(await g.eval("JSON.stringify({ on: getComputedStyle(document.getElementById('coop-spec')).display, t: document.getElementById('coop-spec').textContent, st: G.game.state })"));
+    check(sp.on === 'block' && /観戦中/.test(sp.t), `watching the host meanwhile (${JSON.stringify(sp)})`);
     const g2 = await gid();
     await h.until(`G.Coop.players.get(${g2}) && G.Coop.players.get(${g2}).dead === true`, 4000).catch(() => {});
     check(await h.eval(`!!G.Coop.players.get(${g2}) && G.Coop.players.get(${g2}).dead === true`), 'the host sees it down');
@@ -105,6 +108,7 @@ const PORT = +process.env.COOP_PORT || 9961;
     await sleep(800);
     await h.eval("G.Coop.go(3, 'combat'); 1");
     await h.until('G.game.area === 3 && !G.game._warming && !G.game.transitioning', 20000);
+    await h.eval(clearFoes); // (none of them at the one coming in: its health is looked at)
     await sleep(1000);
     g = await ch.page(url('Guest'));
     await enter(g);

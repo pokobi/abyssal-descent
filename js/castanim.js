@@ -1094,6 +1094,8 @@
     const main = side < 0 ? rig.L : rig.R, other = side < 0 ? rig.R : rig.L;
     c.arms.push({ A: main, ks: resolve(mv.main, c, main.side) });
     if (mv.both) c.arms.push({ A: other, ks: resolve(mv.off || mv.main, c, other.side) });
+    // (begun while another was in play: the body sets off from where that one had it, as the hands do)
+    if (from && c.body && c.body.length > 1) { const m = side < 0 && !mv.both ? -1 : 1, b0 = { t: 0 }; for (const k of BK) b0[k] = BODY[k] * (k === 'r' || k === 'y' ? m : 1); c.body = [b0].concat(c.body.filter((k) => k.t > 0)); }
     for (const a of c.arms) { a.A.g.visible = true; a.trk = CA._noTrack ? null : track(a, c); }
     if (mv.prop) { try { const o = mv.prop(); if (o) { o.visible = true; main.hand.add(o); c.prop = o; propsOut.add(o); } } catch (e) { console.error(e); } }
     if (oneHand) {

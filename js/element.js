@@ -382,7 +382,7 @@
           break;
         case 'freeze': {
           const s = e.st, now = G.game.time;
-          const k = (1 + EL.effK(EL.mastery()) * 0.5) * cls();
+          const k = (1 + EL.effK(EL.mastery()) * 0.5) * cls() * ((opts && opts.frz) || 1);   // (frz: a cast that was gathered holds longer)
           if (G.combat.ccBoss(e)) { s.elSlow = Math.max(s.elSlow || 0, (3 + sx('rxFreezeT')) * k); }
           else if (now >= (e.freezeImmuneUntil || 0)) {
             const t = ((e.elite ? 1.5 : 3) + sx('rxFreezeT')) * k;

@@ -20,7 +20,7 @@
 //     looked at), S.picks handed on to the cast as its place. go: the motion of the cast when it was held (else the cast's own)
 //   place, peek: spot(sk, S) => { ok, loops: [loop], marks: [[x, z, r]], ... } (SC.ringAt, SC.bandAt build it), handed on to the cast as its
 //     place. turn: true, the sights' button turns it (S.rot). ghost: () => Object3D, set at sp.at with sp.yaw. pose, fx: as above
-//   finish: on(sk) => is it going on now; end(sk) the last blow
+//   finish: on(sk) => is it going on now; end(sk) the last blow. left(sk) => { n, of, t }: one pressed several times (弔いの鐘), what is left
 //   say: what its card tells of holding (or pressing again) beside the strength (SC.way)
 // The motions, the glow and the sound are only told apart by the entry; the rules above are the same for all.
 (function () {
@@ -52,6 +52,8 @@
   };
   // going on now, and its key would spend the rest of it in one last blow
   SC.ending = (sk) => { const T = SC.T[sk.id]; return !!(T && T.k === 'finish' && T.on(sk)); };
+  // one that can be pressed several times: { n: left, of, t: the share of its time left } (shown in its slot: ui.js), null for the others
+  SC.left = (sk) => { const T = SC.T[sk.id]; return (T && T.left && T.left(sk)) || null; };
   const mobile = () => document.documentElement.classList.contains('m');
   const byRelease = () => mobile() || !!(G.save && G.save.data && G.save.data.settings.castRelease);
   const deny = (sk) => { G.sfx.ui('deny'); G.ui.abilityDeny(sk); };
@@ -129,10 +131,11 @@
     const T = SC.T[sk.id];
     if (S) {
       if (S.sk === sk) { if (S.kind === 'place' && !S.rel) putAway(true); return; }
-      if (!A.ready(sk)) return deny(sk);
+      if (!A.ready(sk) && !SC.ending(sk)) return deny(sk);
       putAway(false);
     }
-    if (T && T.k === 'finish' && T.on(sk)) return P().dead ? undefined : T.end(sk);
+    // (as the skill's own doing: what it deals counts as its, and the others see it - js/coop/fxsync.js)
+    if (T && T.k === 'finish' && T.on(sk)) return P().dead ? undefined : A.withSk(sk.id, () => T.end(sk))();
     if (!T || T.k === 'tap' || T.k === 'finish') return A.cast(sk);
     take(sk, slot, T);
   };

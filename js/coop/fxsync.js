@@ -43,7 +43,7 @@
     const VX = G.vfx;
     // (支援砲撃's flare lying in its smoke and its shells, 突破's scraped ground and its split floor, 標的指定's marks - by the foe's
     // number: vfx.js, the block at its end)
-    for (const fn of ['nova', 'wave', 'pillar', 'slash', 'spikes', 'meteor', 'bell', 'shield', 'motes', 'area', 'wall', 'tube', 'fan', 'vortex', 'flareSmoke', 'shellIn', 'shellBlast', 'ceilSand', 'scrape', 'quake', 'foeMark', 'foeMarkMore', 'rewindGhost', 'foeMove']) {
+    for (const fn of ['nova', 'wave', 'pillar', 'slash', 'spikes', 'meteor', 'bell', 'shield', 'motes', 'area', 'wall', 'tube', 'fan', 'vortex', 'flareSmoke', 'shellIn', 'shellBlast', 'ceilSand', 'scrape', 'quake', 'foeMark', 'foeMarkMore', 'rewindGhost', 'foeMove', 'flameBurst', 'bloodDraw']) {
       const f = VX[fn]; if (!f) continue;
       VX[fn] = function () {
         if (own() && !(K._vxDepth > 0)) push(['v', fn, Array.prototype.map.call(arguments, enc)]);
@@ -340,7 +340,7 @@
     const zoneVisual = (z, dt) => { G.vfx.zoneTick(z, dt); };
 
     // ---------------- ultimate auras ----------------
-    const sentAura = new WeakSet(), vAuras = [];
+    const sentAura = new WeakSet(), vAuras = [], goingAura = [];
     let auraT = 0;
     const scanAuras = () => {
       for (const a of A.auras) {
@@ -349,9 +349,11 @@
         const m = { id: Math.random().toString(36).slice(2, 8), k: a.kind, t: r2(a.t), r: r2(a.r || 3), col: a.col || 0, fol: a.follow ? 1 : 0, who: K.id, heal: a.heal || 0 };
         if (a.c) m.c = K.vec(a.c);
         if (a.pt) m.pt = K.vec(a.pt);
-        a._cid = m.id;
+        a._cid = m.id; goingAura.push(a);
         push(['a', m]);
       }
+      // (one that ended before its time - its last blow, skillcast_d.js; its caster's death: gone from their screens too)
+      for (let i = goingAura.length - 1; i >= 0; i--) { const a = goingAura[i]; if (A.auras.includes(a)) continue; goingAura.splice(i, 1); if (a.t > 0.15) push(['ae', a._cid]); }
       auraT -= 0.1;
     };
     const beamUpdates = () => {
@@ -495,6 +497,7 @@
           }
           else if (kind === 'ze') { const i = vz.findIndex((z) => z.who === a.who && z.sid === a.sid); if (i >= 0) smokeGone(i); }
           else if (kind === 'a') vAuras.push({ id: a.id, k: a.k, t: a.t, r: a.r, col: a.col, fol: a.fol, who: a.who, heal: a.heal, c: a.c ? V(...a.c) : null, pt: a.pt ? V(...a.pt) : null, age: 0 });
+          else if (kind === 'ae') { const i = vAuras.findIndex((x) => x.id === a); if (i >= 0) { const v = vAuras[i]; vAuras.splice(i, 1); G.vfx.auraEnd(v); G.vfx.motesEnd(K.players.get(v.who)); } }
           else if (kind === 'b') { const v = vAuras.find((x) => x.id === a.id); if (v) { if (!v.pt) v.pt = V(...a.pt); else v.pt.lerp(V(...a.pt), 0.5); } }
         } catch (e) { console.error(e); }
       }

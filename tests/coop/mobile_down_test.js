@@ -34,9 +34,9 @@ const SHOTS = process.env.MD_SHOTS || '';
     await h.eval('G.Coop.begin(); 1');
     await g.until('G.game.run && G.Coop.fpOk !== undefined', 60000);
     for (const pg of [h, g]) await pg.running();
-    for (const pg of [h, g]) await pg.eval("G.game.dev = { god: true, speed: 1 }; G.enemies.clear(); G.ui.clearScreen(); G.game.state = 'playing'; G.input.locked = true; 1");
+    for (const pg of [h, g]) await pg.eval("G.game.dev = { god: true, speed: 1 }; G.enemies.clear(); G.game.objective = null; G.game.waves = null; G.game.rewardPending = null; G.ui.clearScreen(); G.game.state = 'playing'; G.input.locked = true; 1"); // (no fight left to win: its boon came up over the button)
     await sleep(1200);
-    const down = (rev) => g.eval(`G.game.dev = { god: false, speed: 1 }; G.player.revives = ${rev}; G.player.invulnT = 0; G.player.stats.dodge = 0; G.player.os = 0; G.player.hp = 1; G.combat.damagePlayer(99999, { src: 'melee', fixed: true }); 1`);
+    const down = (rev) => g.eval(`if (G.game.state !== 'playing') { G.ui.clearScreen(); G.game.state = 'playing'; } G.game.dev = { god: false, speed: 1 }; G.player.revives = ${rev}; G.player.invulnT = 0; G.player.stats.dodge = 0; G.player.os = 0; G.player.hp = 1; G.combat.damagePlayer(99999, { src: 'melee', fixed: true }); 1`);
     const up = async () => { await g.eval("G.game.dev = { god: true, speed: 1 }; if (G.player.dead) G.Coop.rise(G.player.pos, G.player.stats.maxHp, false); G.ui.clearScreen(); G.game.state = 'playing'; G.input.locked = true; 1"); await g.until('!G.player.dead', 5000).catch(() => {}); await sleep(400); };
     // what lies over the button, and what is shown while down
     const READ = String.raw`(() => {

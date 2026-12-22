@@ -25,7 +25,7 @@
     ['ult_titan', '巨人化', '🗿', 'epic', 8600, 140, '12秒間、最大HP+80%・近接ダメージ+150%・パイルドライバーのダメージ+100%・被ダメ-20%。', { dur: 12 }],
     ['ult_bladestorm', '剣舞', '🤺', 'epic', 8200, 120, '10秒間、周囲を刃が高速回転して触れた敵を切り刻む。', { dur: 10, dps: 240 }],
     ['ult_execution', '断罪', '⚖️', 'mythic', 9600, 135, '周囲30mの敵に刻印。2秒後に最大HPの25%（ボス6%）のダメージ。HP20%以下の通常の敵は即死。', { r: 30 }],
-    ['ult_bell', '弔いの鐘', '🔔', 'mythic', 10000, 150, '鐘を3回鳴らし、1回ごとに見えている60m以内の敵へ最大HPの10%（ボス3%）のダメージと2秒のスタン。スタンはボスには無効。', { n: 3 }],
+    ['ult_bell', '弔いの鐘', '🔔', 'mythic', 10000, 150, '鐘を3回鳴らせる。1回ごとに見えている60m以内の敵へ最大HPの10%（ボス3%）のダメージと2秒のスタン。スタンはボスには無効。', { n: 3 }],
     ['ult_godfall', '神降ろし', '🌟', 'mythic', 10000, 160, '15秒間、与ダメ・連射速度・リロード速度・移動速度・近接ダメージ・スキルダメージ+50%。被ダメ-40%・スキルのクールタイムなし。', { dur: 15 }],
     // (the first ultimates of 兵士 / 突撃兵 / 狙撃手 since 2026-11-29, in place of 全弾発射 / 鬼神化 / 闇討ち, which are still found: their
     // own block at the end of this file)
@@ -45,6 +45,7 @@
   A.ultPower = (sk, bare) => Math.pow(1.25, bare ? (sk && sk.lv) || 0 : A.totalLv(sk)) * (1 + (!bare && sk ? A.skm(sk.id).dmg : 0));
   A.bastionRegenK = (sk, bare) => 1 + 0.04 * (bare ? (sk && sk.lv) || 0 : A.totalLv(sk));
   A.auras = [];
+  A.BELL_T = 12;   // (弔いの鐘: how long its tolls can be rung after the first, s)
   A.castUlt = function (sk, o) {
     env();
     const prev = C.curSk; C.curSk = sk.id; A.chg = (o && o.chg) || null;
@@ -90,11 +91,10 @@
       }
       case 'ult_bell': {
         // a bell appears above you; at each toll a golden ring runs out to 60 m and every foe in sight is struck as it reaches him
-        // (早鐘: the tolls twice as close; 余韻: a longer stun; 響き渡る: through walls; 割れ鐘: 防御ダウン; 弔鐘: a foe it kills bursts, A.augB)
+        // (早鐘: the next toll can follow twice as soon; 余韻: a longer stun; 響き渡る: through walls; 割れ鐘: 防御ダウン; 弔鐘: a foe it kills bursts, A.augB)
+        // The first as it goes off, the others each as its key is pressed again (skillcast_d.js), within A.BELL_T s of the first
         const n = p.n + (m.x_four ? 1 : 0), gap = m.x_quick ? 0.45 : 0.9, R = 60, dur = 0.9, stun = m.x_linger ? 3 : 2, toll = m.x_toll ? sc(120) : 0;
-        A.bellPlan = { n, gap }; // (the rope hauled as many times, as far apart: castanim_ults.js u_bell)
-        VX.bell(P, gap * (n - 1) + 1.5, [...Array(n)].map((_, i) => i * gap));
-        for (let i = 0; i < n; i++) A.task(() => {
+        const ring = () => {
           G.sfx.bell(); G.fx.flash(P.chestPos(), 0xffe8b0, 90, 0.3, 30); P.addShake(0.3);
           const c = P.pos.clone(), eye = G.camera.position.clone();
           VX.nova(c, R, dur, { style: 'gold', dome: false });
@@ -110,8 +110,12 @@
               if (m.x_crack && A.augB) A.augB.crack(e);
             }, VX.novaTime(d, R, dur));
           }
-          if (m.x_heal) C.heal(st.maxHp * 0.015);
-        }, i * gap);
+          if (m.x_heal) C.heal(P.stats.maxHp * 0.015);
+        };
+        A.bell = { sk: id, left: n - 1, n, gap, at: G.game.time, until: G.game.time + A.BELL_T, area: G.game.area, ring };
+        A.bellPlan = { n: 1, gap, last: n < 2 }; // (one haul of the rope a toll: skillcast_d.js u_bell)
+        VX.bell(P, n > 1 ? A.BELL_T : 1.5, [0]);
+        A.task(ring, 0);
         break;
       }
       case 'ult_godfall': {
@@ -165,8 +169,8 @@
       }
       case 'ult_phoenix':
         tmp('ult_phoenix', p.dur, { hpRegen: m.x_heal ? st.maxHp * 0.006 : 0 }, '🐦', '鳳凰'); P.phoenixFull = !!m.x_rebirth;
-        A.auras.push({ kind: 'fire', t: p.dur, r: p.r, dps: sc(p.dps), follow: true, col: 0xff7030, sk: id });
-        VX.nova(P.pos.clone(), p.r, 0.3, { style: 'fire' }); VX.motes(P, 0xff8030, p.dur, 30);
+        { const a = { kind: 'fire', t: p.dur, at: G.game.time, r: p.r, dps: sc(p.dps), follow: true, col: 0xff7030, sk: id }; A.auras.push(a); a.mt = VX.motes(P, 0xff8030, p.dur, 30, true); } // (at, mt: its last blow, skillcast_d.js)
+        VX.nova(P.pos.clone(), p.r, 0.3, { style: 'fire' });
         G.sfx.fire && G.sfx.fire(P.pos, true); G.fx.fireBurst(P.pos.clone(), 3); break;
       case 'ult_armory':
         tmp('ult_armory', p.dur, { infAmmo: 1, fireRate: m.x_rate ? 0.75 : 0.5, dmg: m.x_dmg ? 0.25 : 0, recoil: m.x_cool ? -0.5 : 0, spread: m.x_cool ? -0.5 : 0, pierce: m.x_ap ? 1 : 0 }, '🔫', '全弾発射'); C.refill && C.refill(1, true);
@@ -207,13 +211,13 @@
         // a dome of frost swells out to r, freezing each foe as it reaches him; spikes of ice burst up along its edge
         const c = P.pos.clone(), dur = 0.6, hit = [];
         VX.nova(c, p.r, dur, { style: 'ice' }); VX.area(c, p.r, 'frost', dur + 1.6, { grow: dur });
-        A.radial(c, p.r, dur, (e) => { hit.push(e); G.Elem.wet(e); C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice' }, info)); });
+        A.radial(c, p.r, dur, (e) => { hit.push(e); G.Elem.wet(e); C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice', frz: ch.t }, info)); });
         if (m.x_shatter) A.task(() => { for (const e of hit) if (e.alive) { C.damageEnemy(e, sc(p.dmg), Object.assign({ el: 'ice' }, info)); G.fx.sparks(e.centerPos(), null, 10, 0xd8f0ff, 5); VX.spikes([e.pos.clone()], { kind: 'ice', r: 1.2, h: 1.6, n: 4, dur: 0.5 }); } G.sfx.ice(P.pos); }, 1.5);
         if (m.x_armor) tmp('ult_cryo_armor', 8, { armor: 0.24 }, '🛡️');
         G.fx.flash(P.chestPos(), 0xd8f0ff, 70, 0.4, 30); G.sfx.magic(P.pos, 'ice'); break;
       }
       case 'ult_inferno':
-        A.auras.push({ kind: 'fire', t: p.dur, r: p.r, dps: sc(p.dps), follow: true, col: 0xff5010, burn: true, sk: id, onEnd: m.x_end ? () => { C.explode(P.pos.clone().add(V(0, 1, 0)), 12, sc(400), Object.assign({ color: 0xff5010 }, info)); VX.nova(P.pos.clone(), 12 * (1 + (P.stats.explosionRadius || 0)), 0.3, { style: 'fire' }); } : null });
+        A.auras.push({ kind: 'fire', t: p.dur, at: G.game.time, r: p.r, dps: sc(p.dps), follow: true, col: 0xff5010, burn: true, sk: id, onEnd: m.x_end ? () => { C.explode(P.pos.clone().add(V(0, 1, 0)), 12, sc(400), Object.assign({ color: 0xff5010 }, info)); VX.nova(P.pos.clone(), 12 * (1 + (P.stats.explosionRadius || 0)), 0.3, { style: 'fire' }); } : null });
         VX.nova(P.pos.clone(), p.r, 0.35, { style: 'fire', dome: false });
         if (m.x_heal) tmp('ult_inferno_heal', p.dur, { hpRegen: st.maxHp * 0.006 }, '💚');
         G.sfx.fire && G.sfx.fire(P.pos, true); break;
@@ -224,7 +228,7 @@
         G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_orbital': A.auras.push({ kind: 'beam', t: p.dur, r: p.r, dps: sc(p.dps), pt: aimPt(70), track: m.x_track ? 9 : 3, sk: id }); G.sfx.zap && G.sfx.zap(P.pos); break;
       case 'ult_sanctuary': { const c = P.pos.clone(); A.auras.push({ kind: 'holy', t: p.dur, r: p.r, dps: sc(p.dps), c, heal: (m.x_heal ? 0.02 : 0.012) * A.effK(sk), follow: !!m.x_follow, sk: id }); VX.nova(c, p.r, 0.35, { style: 'holy', dome: false }); G.sfx.magic(P.pos, 'holy'); break; }
-      case 'ult_bloodstorm': A.auras.push({ kind: 'drain', t: p.dur, r: p.r, dps: sc(p.dps), follow: true, ls: m.x_ls ? 0.08 : 0.05, over: !!m.x_over, sk: id }); VX.nova(P.pos.clone(), p.r, 0.4, { style: 'blood', dome: false }); G.sfx.magic(P.pos, 'dark'); break;
+      case 'ult_bloodstorm': A.auras.push({ kind: 'drain', t: p.dur, at: G.game.time, r: p.r, dps: sc(p.dps), follow: true, ls: m.x_ls ? 0.08 : 0.05, over: !!m.x_over, sk: id }); VX.nova(P.pos.clone(), p.r, 0.4, { style: 'blood', dome: false }); G.sfx.magic(P.pos, 'dark'); break;
       case 'ult_overcharge':
         P.ocCd = Math.max(0.12, 0.3 * Math.pow(0.95, A.totalLv(sk))); C.cdResetAll(); P.pileCd = 0; tmp('ult_overcharge', p.dur, { skillDmg: m.x_power ? 0.3 : 0, moveSpeed: m.x_volt ? 0.2 : 0 }, '🔋', '過充電');
         if (A.augB) A.augB.overcharge(sk, m, sc);
@@ -328,7 +332,7 @@
     if (P.tShields && P.tShields.length) for (let i = P.tShields.length - 1; i >= 0; i--) { const s = P.tShields[i]; s.t -= dt; if (s.t <= 0) { P.os = Math.max(0, P.os - Math.min(P.os, s.left)); P.tShields.splice(i, 1); } }
   };
   A.clearUltAuras = function () {
-    for (const a of A.auras) VX.auraEnd(a); A.auras.length = 0; A.tasks.length = 0; A.flows.length = 0;
+    for (const a of A.auras) VX.auraEnd(a); A.auras.length = 0; A.bell = null; A.tasks.length = 0; A.flows.length = 0;
     // what a cast of the life that ended had going, its flow dropped above: a rush / charge cut off mid-way (else it stayed taken for
     // good, and the charge's guard held on with no end), the rifts, the shadows, a leap still in the air
     A.rush = A.charge = A.guard = null; if (A.rifts) A.rifts.length = 0;

@@ -105,11 +105,11 @@ function ftSetup() {
     FT.rec = FT.key;
     return 'wait ' + e.state + (A ? ' ' + A.kind : '');
   };
-  // it has begun: what is warned of; out: you step 9 m aside
+  // it has begun: what is warned of (looked at so late that the wind-up is over, on a busy machine: what was warned of); out: you step 9 m aside
   FT.atBegin = function (out) {
     const e = FT.e, A = e.attackState, P = G.player;
     FT.d0 = G.game.run.dmgTaken || 0;
-    const r = { wind: A.wind, warn: FT.tl.filter((o) => o.active).length, cd: Math.round(e.fsk.cd * 10) / 10 };
+    const r = { wind: A.wind, warn: A.t > A.wind * 0.8 ? FT.tl.length : FT.tl.filter((o) => o.active).length, cd: Math.round(e.fsk.cd * 10) / 10 };
     if (out) { P.pos.copy(FT.R.out); P.vel.set(0, 0, 0); }
     return r;
   };

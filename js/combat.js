@@ -438,7 +438,7 @@
         G.sfx.shieldBreak(e.pos);
         G.fx.dmgNum(pos, 'BREAK', 'shield');
         G.buffs.emit('onShieldBreak', { e });
-        if (info.emp && !C.ccBoss(e)) C.stun(e, 2.5);
+        if (info.emp && !C.ccBoss(e)) C.stun(e, 2.5 * (info.stunK || 1));
         if (e.onShieldBreak) e.onShieldBreak();
       } else {
         e.shield -= sd; shieldDealt = sd;
@@ -1045,6 +1045,7 @@
       case 'mine': add(PG.cyl, mats.iron, 0.2, 0.06, 0.2); add(PG.sph, Object.getPrototypeOf(mats).glow || mats.glow, 0.03, 0.03, 0.03, 0, 0.04, 0); break; // (your own mine keeps its warm lamp in the blue depths: the area's materials are a wrapped copy there, world.js G.Blue.mats)
       case 'bolt': case 'arrow': add(PG.box, mats.woodDark, 0.025, 0.025, 0.7); add(PG.cone, mats.iron, 0.03, 0.1, 0.03, 0, 0, -0.38, -Math.PI / 2); add(PG.box, mats.cloth2, 0.005, 0.06, 0.12, 0, 0, 0.3); break;
       case 'sblade': { const b = add(PG.oct3, new THREE.MeshStandardMaterial({ color: 0xe0e8ff, metalness: 1, roughness: 0.18, emissive: 0x5068a8, emissiveIntensity: 0.8 }), 0.13, 0.035, 0.8); b.castShadow = true; glow(0x7088d8, 0.42); break; } // (剣舞's blades sent off: skillcast_t.js)
+      case 'phoenix': g.add(G.vfx.fireWings()); glow(0xff7a20, 3.4).material.opacity = 0.16; break; // (鳳凰's last blow: skillcast_d.js, its nose to +z)
       case 'nail': add(PG.box, mats.iron, 0.012, 0.012, 0.12); break;
       case 'harpoon': add(PG.box, mats.iron, 0.03, 0.03, 1.0); add(PG.cone, mats.iron, 0.06, 0.2, 0.06, 0, 0, -0.55, -Math.PI / 2); break;
       case 'sickle': { if (!C._sickGeo) C._sickGeo = new THREE.TorusGeometry(0.42, 0.06, 4, 14, Math.PI * 1.25); const b = new THREE.Mesh(C._sickGeo, mats.iron); g.add(b); add(PG.box, mats.woodDark, 0.05, 0.42, 0.05, 0.42, -0.2, 0); glow(0xff8030, 0.5); break; } // (the scarecrow's: spun as it flies)
@@ -1154,6 +1155,11 @@
       case 'rocket': G.fx.norm.spawn(pos.x, pos.y, pos.z, U.rand(-0.3, 0.3), U.rand(0, 0.5), U.rand(-0.3, 0.3), 1.2, 0.2, 1.0, 0.5, 0.48, 0.45, 0.5, -0.3, 1); G.fx.flame.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.08, 0.35, 0.1, 1.5, 0.9, 0.4, 1, 0, 0); break;
       case 'flare': if (G.vfx.flareTrail) G.vfx.flareTrail(p, dt); break; // (its fire and smoke, tumbling end over end: vfx.js)
       case 'fireball': case 'bigfire': G.fx.flameLick(pos.x, pos.y - 0.1, pos.z, p.kind === 'bigfire' ? 2.5 : 1.0); break;
+      case 'phoenix': { // (it opens out as it leaves the hands, and sheds flame and embers along its wings)
+        p.mesh.scale.setScalar(Math.min(1, 0.3 + p.t * 4));
+        const l = Math.hypot(p.vel.x, p.vel.z) || 1, u = U.rand(-2.6, 2.6), x = pos.x + p.vel.z / l * u, z = pos.z - p.vel.x / l * u, y = pos.y - 0.3 + u * u * 0.08;
+        if (Math.random() < 0.6) G.fx.flameLick(x, y, z, 1.5); G.fx.streak.spawn(x, y + 0.3, z, p.vel.x * 0.25 + U.rand(-1.5, 1.5), U.rand(0.5, 3), p.vel.z * 0.25 + U.rand(-1.5, 1.5), U.rand(0.4, 0.9), 0.02, 1.7, 0.6, 0.18, 5, 0.8, 0.03);
+        break; }
       case 'orb': G.fx.add.spawn(pos.x, pos.y, pos.z, U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), 0.4, 0.22, 0.02, 0.5, 0.42, 0.55, 0.8, 0, 1); break;
       case 'darkorb': if (Math.random() < 0.85) G.fx.norm.spawn(pos.x + U.rand(-0.1, 0.1), pos.y + U.rand(-0.1, 0.1), pos.z + U.rand(-0.1, 0.1), U.rand(-0.25, 0.25), U.rand(-0.05, 0.3), U.rand(-0.25, 0.25), U.rand(0.7, 1.2), 0.25, U.rand(0.55, 0.9), 0.04, 0.036, 0.038, 0.6, -0.12, 1.4); if (Math.random() < 0.12) G.fx.add.spawn(pos.x, pos.y, pos.z, U.rand(-0.4, 0.4), U.rand(0, 0.5), U.rand(-0.4, 0.4), 0.45, 0.035, 0.01, 0.65, 0.2, 0.05, 0.9, -0.2, 0.6); break; // (dark smoke behind it, an ember now and then)
       case 'soul': G.fx.add.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.3, 0.2, 0.02, 0.58, 0.68, 0.78, 0.8, 0, 1); break;

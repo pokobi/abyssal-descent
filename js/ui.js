@@ -711,8 +711,9 @@
       const mcd = Math.max(0.01, cap(sk.maxCd));
       const frac = sk.maxCharges ? (sk.charges > 0 ? 0 : sk.cd / mcd) : sk.cd / mcd;
       setCd(el, Math.max(0, Math.min(1, frac)), sk.maxCharges && sk.charges > 0 ? 0 : sk.cd, ready);
-      sHtml(el._cnt || (el._cnt = el.querySelector('.cnt')), (sk.maxCharges ? sk.charges + '/' + sk.maxCharges : '') + (G.abilities.lvHTML(sk) ? ' ' + G.abilities.lvHTML(sk) : ''));
-      const bar = el._bar || (el._bar = el.querySelector('.bar')); sStyle(bar, 'width', sk.maxCharges && sk.charges < sk.maxCharges ? ((1 - sk.cd / mcd) * 100).toFixed(1) + '%' : '0');
+      const again = G.SkillCast ? G.SkillCast.left(sk) : null; // (弔いの鐘: the tolls left, and the time for them)
+      sHtml(el._cnt || (el._cnt = el.querySelector('.cnt')), (again ? again.n + '/' + again.of : sk.maxCharges ? sk.charges + '/' + sk.maxCharges : '') + (G.abilities.lvHTML(sk) ? ' ' + G.abilities.lvHTML(sk) : ''));
+      const bar = el._bar || (el._bar = el.querySelector('.bar')); sStyle(bar, 'width', again ? (again.t * 100).toFixed(1) + '%' : sk.maxCharges && sk.charges < sk.maxCharges ? ((1 - sk.cd / mcd) * 100).toFixed(1) + '%' : '0');
     }
     const gcd = P.grappleCd, gmax = cap(G.grappleCdOf(st));
     setCd(UI.grEl, gcd / Math.max(0.01, gmax), gcd, gcd <= 0);

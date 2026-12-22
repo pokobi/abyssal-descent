@@ -267,7 +267,9 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       const sc = await both('return { foeExtra: G.Coop.foeExtra(), hpScale: G.Coop.hpScale(), chestMul: G.Coop.chestMul(), players: G.Coop.players.size, areaHp: G.game.areaMods && G.game.areaMods.hp, depth: G.Nums.depth(G.game.area) };');
       rec('2.scale', 'same', sc[0].hpScale === sc[1].hpScale && sc[0].chestMul === sc[1].chestMul && sc[0].areaHp === sc[1].areaHp, 'the player-count multipliers and area modifiers (foeExtra is the host\'s alone)', sc[0], sc[1]);
       // ---- a blow by the guest: what the guest worked out is what the host takes off ----
-      const nid = common.find((k) => fh[k][2] > 120);
+      // (the first area's foes may all be small ones: one of them is given the health for it, on both pages)
+      let nid = common.find((k) => fh[k][2] > 120);
+      if (!nid && common.length) { nid = common[0]; for (const pg of [h, g]) await pg.eval(`(() => { const e = G.enemies.list.find((x) => x._nid === ${nid}); e.hp = e.maxHp = 400; })(); 1`); }
       if (nid) {
         await h.eval(`(() => { const e = G.enemies.list.find((x) => x._nid === ${nid}); window.__h0 = e.hp; e.st.mark = 0; })(); 1`);
         const dh = await g.J(`const e = G.enemies.list.find((x) => x._nid === ${nid}); const h0 = e.hp; G.combat.damageEnemy(e, 60, { src: 'bullet', pos: e.centerPos(), weapon: G.player.weapon }); return Math.round((h0 - e.hp) * 100) / 100;`);

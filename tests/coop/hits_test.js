@@ -63,11 +63,13 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
     await g.eval("G.combat.status(__r, 'poison', 3); 1"); await sleep(500);
     check(await h.eval('__e.st.poisonStacks') === 3, 'poison put on anew counts from there (3)');
     // ---- the ice of a cold gun ----
+    // (whatever else lays an element on it meanwhile is written down, on both pages)
+    await both("window.__au = []; (() => { const EL = G.Elem, o = EL.setAura; EL.setAura = function (e, el) { if (e === window.__e || e === window.__r) __au.push([el || 0, +G.game.time.toFixed(1), String(new Error().stack).split('\\n').slice(2, 5).map((l) => (l.match(/(\\w+\\.js:\\d+)/) || [])[1]).join('<')]); return o.apply(EL, arguments); }; })(); 1");
     await g.eval("G.Elem.setAura(__r, 'ice', 6, 0.3); 1"); await sleep(400);
     const s1 = await h.eval('G.Elem.slowOf(__e)'); await sleep(700);
     await g.eval("G.Elem.setAura(__r, 'ice', 6); 1"); await sleep(400);
     const s2 = await h.eval('G.Elem.slowOf(__e)');
-    check(Math.abs(s1 - 0.3) < 0.001 && Math.abs(s2 - 0.3) < 0.001, `ice of 30% laid by the guest slows by 30% on the host, and other ice over it leaves it (${s1}, ${s2})`);
+    check(Math.abs(s1 - 0.3) < 0.001 && Math.abs(s2 - 0.3) < 0.001, `ice of 30% laid by the guest slows by 30% on the host, and other ice over it leaves it (${s1}, ${s2})` + (Math.abs(s2 - 0.3) < 0.001 ? '' : ` host ${await h.eval('JSON.stringify([__e.au, G.game.time, __e.alive, __au.slice(-6)])')} guest ${await g.eval('JSON.stringify([__r.au, G.game.time, __r.alive, __au.slice(-6)])')}`));
     // ---- a blow that sets off another on the same foe before it is done ----
     { await sleep(1500);
       const a = await h.eval('__e.hp + (__e.shield || 0)');

@@ -10,6 +10,8 @@
   const spot = (range, r) => (sk) => { const q = SC.aimAt(range), o = SC.ringAt(q.p, r(sk)); o.ok = q.ok; return o; };
   const zone = (range) => spot(range, (sk) => pOf(sk).r);
   const level = () => { const f = P().forward(); f.y = 0; return f.lengthSq() > 1e-6 ? f.normalize() : V(0, 0, -1); };
+  // (for the other tables: skillcast_a.js - _d.js)
+  SC.H = { pOf, spot, zone, level };
   // the way a rush goes, on the floor (none while you look up or down it off the ground)
   const rush = (len, w) => (sk, s) => { const p = P(); s.len = s.len === undefined ? len(sk, s.lv - 1) : s.len + (len(sk, s.lv - 1) - s.len) * 0.2; return p.grounded ? SC.bandAt(p.pos, level(), s.len, w(sk)) : null; };
 
@@ -82,7 +84,7 @@
     sk_rushcut: { k: 'charge', loop: 'steel', spot: rush((sk, i) => A.rushDist(sk, false, i), (sk) => pOf(sk).w * 2), say: () => `距離最大+${A.RUSH_CH[2]}m` },
     sk_shieldrush: { k: 'charge', loop: 'air', spot: rush((sk, i) => A.shieldDist(sk, false, i), (sk) => pOf(sk).w * 2), say: () => `距離最大+${A.CHARGE_CH[2]}m` },
     ult_mark: { k: 'charge', dmg: false, track: markTrack, spot: markSpot, say: '照準を合わせた敵を順に指定' },
-    ult_bandolier: { k: 'charge', dmg: false, loop: 'steel', begin: (s) => { A.bandolierPlan(s.sk); }, go: 'ult_bandolier_go', say: '離すと投げる' },
+    ult_bandolier: { k: 'charge', dmg: false, loop: 'steel', begin: (s) => { A.bandolierPlan(s.sk); }, go: 'ult_bandolier_go', say: '1か所に集中' },
     // ---- set where it is shown
     gravity: { k: 'place', spot: zone(40) },
     decoy: { k: 'place', spot: (sk) => {

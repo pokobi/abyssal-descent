@@ -79,16 +79,6 @@
       body: { a: { y: 0.03, r: -0.008, f: -0.006 }, b: { y: 0.055, r: -0.016, f: -0.018, d: 0.008 }, c: { y: 0.085, r: -0.026, f: -0.034, d: 0.018, s: 0.0006 } } };
   });
 
-  // ---- 居合斬り: the hand weapon still in its scabbard at the left hip, the right hand closed on the hilt across the body; sunk lower
-  // over it at each step, the shoulder turned in, the thumb pushing the guard free (bare hands: the edge of the hand laid at the hip)
-  CH.move('sk_rushcut_ch', () => {
-    const o = KIT.heldBlade(), F = o && KIT.held.F ? { f: KIT.held.F.f, t: KIT.held.F.t } : o ? KIT.gripFist() : 'blade';
-    const D = [-0.55, -0.32, 0.77], A = fist([-0.06, -0.165, -0.45], D, [0.15, -0.26, -0.22]), B = fist([-0.078, -0.165, -0.43], [-0.5, -0.26, 0.83], [0.15, -0.26, -0.2]), C = fist([-0.09, -0.135, -0.415], [-0.46, -0.2, 0.87], [0.15, -0.26, -0.17]);
-    if (!o) for (const q of [A, B, C]) q.q = [0.1, 0.75, 0.15];
-    return { take: 0.24, prop: KIT.heldBlade, a: Object.assign(A, { f: F }), b: B, c: C, start: { p: [0.0, -0.46, -0.3], q: A.q, f: F, el: [0.19, -0.42, -0.1] }, from: { p: [-0.06, -0.33, -0.36], q: A.q, f: F, el: [0.15, -0.34, -0.16] },
-      shake: [0.0005, 0.0009, 0.002], sway: 0.003, body: { a: { d: 0.035, y: 0.05, p: -0.012, f: -0.008 }, b: { d: 0.07, y: 0.085, p: -0.016, f: -0.02, r: 0.012 }, c: { d: 0.11, y: 0.12, p: -0.02, f: -0.035, r: 0.022, s: 0.0005 } } };
-  });
-
   // ---- 盾突進: the shield brought up before the shoulder, drawn in against it and the body sunk behind it step by step
   CH.move('sk_shieldrush_ch', () => {
     const P = G.player, tw = !!(P && P.melee && P.melee.def && P.melee.def.model === 'tower'), S = tw ? [0.12, -0.7, -0.26] : [0.13, -0.47, -0.37], Q = [0.06, 0.34, -1.57];
@@ -152,7 +142,7 @@
     off: { start: { p: [0.26, -0.46, -0.28], q: [-0.6, 0, -3.0], f: 'relax' }, from: { p: [0.24, -0.38, -0.38], q: [-0.3, 0.05, -3.0], f: 'relax' } }, sway: 0.008, shake: [0.001, 0.001, 0.001], body: { a: { d: 0.05, p: -0.03, f: 0.01 } } });
 
   CA.table({
-    spear_ch: { m: 'spear_ch' }, sk_rushcut_ch: { m: 'sk_rushcut_ch', side: 'R' }, sk_shieldrush_ch: { m: 'sk_shieldrush_ch' }, fireball_ch: { m: 'fireball_ch' }, magnet_ch: { m: 'magnet_ch' },
+    spear_ch: { m: 'spear_ch' }, sk_shieldrush_ch: { m: 'sk_shieldrush_ch' }, fireball_ch: { m: 'fireball_ch' }, magnet_ch: { m: 'magnet_ch' },
     decoy_aim: { m: 'decoy_aim' }, ult_mark_ch: { m: 'ult_mark_ch' }, ult_tsunami_aim: { m: 'ult_tsunami_aim' },
   });
 })();

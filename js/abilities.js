@@ -857,9 +857,10 @@
   const rushMelee = () => P.melee || G.weapons.makeMelee(G.BARE_MELEE || 'fists');
   // (範囲拡張 and the skill-range boons stretch the run as they widen its reach)
   const rushStretch = (sk, bare) => (bare || !sk.def.p.w ? 1 : A.scaleP(sk).w / sk.def.p.w);
-  // (RUSH_CH, CHARGE_CH: how much further each runs for the step it was held to - skillcast.js; i left out: of the cast going off)
-  A.RUSH_CH = [0, 2, 5]; A.CHARGE_CH = [0, 1.5, 4];
-  A.rushDist = (sk, bare, i) => (11 + (!bare && A.skm(sk.id).x_far ? 3 : 0) + (bare ? 0 : A.RUSH_CH[i === undefined ? A.chgOf(sk.id).i : i])) * rushStretch(sk, bare);
+  // (CHARGE_CH: how much further 盾突進 runs for the step it was held to - skillcast.js; i left out: of the cast going off. 居合斬り goes
+  // off as its key goes down, up and down the view as well)
+  A.CHARGE_CH = [0, 1.5, 4];
+  A.rushDist = (sk, bare) => (11 + (!bare && A.skm(sk.id).x_far ? 3 : 0)) * rushStretch(sk, bare);
   A.rushRate = function () { const s = G.weapons.meleeStats(rushMelee()); return Math.max(A.RUSH_FLOOR, s.dmg / Math.max(0.15, s.swing)); };
   A.rushRaw = (sk) => A.rushRate() * A.RUSH_K * A.power(sk);
   // one foe's cut for the status card: base (the weapon as it comes, Lv1), mid (the levels alone), else all of it (与ダメ and 近接ダメージ

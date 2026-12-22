@@ -570,6 +570,7 @@
       if (!a.c) {
         a.c = this.lead(0.4); a.from = this.pos.clone();
         const d = a.c.clone().sub(a.from); d.y = 0; if (d.length() > 13) a.c.copy(a.from).addScaledVector(flat(d), 13);
+        a.c = BS.leapTo(this, a.c, 3.4);
         a.tele = G.fx.telegraph(a.c, 2.4, wind + air, 0x60b0ff); G.sfx.monster(this.pos, 'snarl', 1.6, 0.6);
       }
       this.face(a.c, dt, 14);
@@ -818,7 +819,7 @@
     if (!a.to) {
       a.from = this.pos.clone(); const w = this.world;
       let best = null; for (let i = 0; i < 12; i++) { const an = Math.random() * Math.PI * 2, dd = U.rand(11, 16); const p = V(U.clamp(P.pos.x + Math.cos(an) * dd, 5, w.W - 5), 0, U.clamp(P.pos.z + Math.sin(an) * dd, 5, (w.arenaD || w.D) - 5)); if (!best || p.distanceTo(a.from) > best.distanceTo(a.from)) best = p; }
-      a.to = best; a.bombs = []; G.sfx.whoosh(0.4, 1); G.sfx.mech('boltFwd', 0, 0.7);
+      a.to = BS.leapTo(this, best, 6); a.bombs = []; G.sfx.whoosh(0.4, 1); G.sfx.mech('boltFwd', 0, 0.7);
     }
     const f = Math.min(1, (a.t - 0.4) / air);
     this.pose = 'spin'; this.yaw += dt * 9;

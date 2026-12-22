@@ -36,6 +36,9 @@ window.__w = {
       const f = V(-Math.sin(yaw), 0, -Math.cos(yaw)), r = V(-f.z, 0, f.x);
       for (const s of [-3.5, 0, 3.5]) for (const h of [0.4, 1.2, 2.6]) { const o = pos.clone().addScaledVector(r, s); o.y += h; if (w.raycast(o, f, 14)) return false; }
       for (let d = 1; d <= 13; d++) for (const s of [-3.5, 0, 3.5]) { const q = pos.clone().addScaledVector(f, d).addScaledVector(r, s); const fl = w.floorBelow(q.x, pos.y + 1, q.z); if (Math.abs(fl - pos.y) > 0.3) return false; }
+      // (and a wall stands wherever the tries below put one: a flag of the floor a hand's breadth up is enough to refuse it)
+      const A = G.abilities, dm = A.wallDims(null);
+      for (const [d, s] of [[1.25, 0], [1.25, -2.45], [4.5, 0], [5, 0], [6, 0]]) if (!A.wallFits(pos.x + f.x * d + r.x * s, pos.y, pos.z + f.z * d + r.z * s, -f.z, f.x, dm.hw, dm.ht, dm.h)) return false;
       return true;
     };
     const tries = [P.pos.clone()];
@@ -192,11 +195,13 @@ window.__w = {
     P.pitch = -Math.atan(1.62 / 6);
     this.key(); this.frame([0]); this.step(0.1);
     const w1 = A.ownWallNow(); r.z1 = C.zones.length; r.w1 = C.walls.length;
-    this.sk.cd = 0; P.yaw += 0.5; P.pitch = -Math.atan(1.62 / 4); this.step(0.04);
+    // (turned by no more than keeps the second wall within the ground found open: 3.5 m to a side)
+    this.sk.cd = 0; P.yaw += 0.3; P.pitch = -Math.atan(1.62 / 4); this.step(0.04);
     this.key(); this.frame([0]); this.step(0.1);
     const w2 = A.ownWallNow();
     r.w2 = C.walls.length; r.z2 = C.zones.length; r.firstGone = !!w1 && !C.walls.includes(w1) && w1.cols.every((c) => !c.alive); r.second = !!w2 && w2 !== w1;
     r.oldZones = w1 ? w1.zones.filter((z) => C.zones.includes(z)).length : -1; r.newZones = w2 ? w2.zones.filter((z) => C.zones.includes(z)).length : -1;
+    if (!r.second) { const q = A.wallSpot(this.sk, 0); r.why = { ok: q.ok, at: [q.x, q.y, q.z].map((v) => +v.toFixed(2)), on: G.WallAim.active() }; }
     this.reset();
     return r;
   },
@@ -230,6 +235,7 @@ window.__w = {
   // a blow at a foe behind a wall (light, heavy; a knife, a spear that goes through foes), with the wall gone, and one beside it
   melee() {
     const P = G.player, W = G.weapons, A = G.abilities, out = {};
+    const stood = (wl) => { if (!wl) out.noWall = (out.noWall || 0) + 1; return wl; };   // (a wall that would not stand is told apart from one that does not stop the blow)
     const blow = (id, heavy, setup) => {
       this.reset(); P.melee = W.makeMelee(id); W.setMelee(); this.step(1.2);
       const e = setup();
@@ -240,9 +246,9 @@ window.__w = {
       const k = id + (heavy ? '_heavy' : '_light');
       out[k] = {
         open: blow(id, heavy, () => this.foe(2.0, 0)),
-        behind: blow(id, heavy, () => { this.wallAt(1.25, 0); return this.foe(2.0, 0); }),
-        gone: blow(id, heavy, () => { const wl = this.wallAt(1.25, 0); A.dropWall(wl); return this.foe(2.0, 0); }),
-        beside: blow(id, heavy, () => { this.wallAt(1.25, -2.45); return this.foe(2.0, 0); }),
+        behind: blow(id, heavy, () => { stood(this.wallAt(1.25, 0)); return this.foe(2.0, 0); }),
+        gone: blow(id, heavy, () => { const wl = stood(this.wallAt(1.25, 0)); A.dropWall(wl); return this.foe(2.0, 0); }),
+        beside: blow(id, heavy, () => { stood(this.wallAt(1.25, -2.45)); return this.foe(2.0, 0); }),
       };
     }
     this.reset();

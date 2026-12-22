@@ -113,7 +113,8 @@ const PORT = +process.env.COOP_PORT || 9571;
               GM.step(0.05, 1); t += 0.05;
               if (!G.Hunt.inside(b, b.pos.x, b.pos.z)) res.out++;
               if (b.pos.x < 0 || b.pos.z < 0 || b.pos.x > w.W || b.pos.z > w.D) res.field++;
-              const r = 0.3; if (!w.boxFree(b.pos.x - r, 0.9, b.pos.z - r, b.pos.x + r, 1.6, b.pos.z + r)) res.wall++;
+              // (at the height it is at: a leap goes over a low block, its place on the ground under it is in the block for a frame)
+              const r = 0.3, up = Math.max(0, b.hYbase || 0); if (!w.boxFree(b.pos.x - r, up + 0.9, b.pos.z - r, b.pos.x + r, up + 1.6, b.pos.z + r)) { res.wall++; if ((res.at = res.at || []).length < 4) res.at.push([at.k, +t.toFixed(2), +up.toFixed(1), +b.pos.x.toFixed(1), +b.pos.z.toFixed(1)]); }
             }
             res.moves++; if (b.act) { res.stuck++; G.Hunt.stop(b, 1); }
           }
@@ -154,7 +155,7 @@ const PORT = +process.env.COOP_PORT || 9571;
     const all = E.flatMap((r) => r.res);
     check(all.length >= OK.length && E.every((r) => !r.errs.length), `(e) every guardian of H.OK went through its moves with no error (${all.length})`);
     check(all.every((x) => !x.stuck), `(e) no move hung (${all.filter((x) => x.stuck).map((x) => x.id)})`);
-    check(all.every((x) => !x.out && !x.field && !x.wall), `(e) none left its ground, the field or stood in a wall (${all.filter((x) => x.out || x.field || x.wall).map((x) => x.id + ':' + x.out + '/' + x.field + '/' + x.wall)})`);
+    check(all.every((x) => !x.out && !x.field && !x.wall), `(e) none left its ground, the field or stood in a wall (${all.filter((x) => x.out || x.field || x.wall).map((x) => x.id + ':' + x.out + '/' + x.field + '/' + x.wall + (x.at ? ' ' + JSON.stringify(x.at) : ''))})`);
     check(all.every((x) => !x.duel && !x.ward), `(c) no duel and no ward brought low (${all.filter((x) => x.duel || x.ward).map((x) => x.id)})`);
     check(all.every((x) => x.hurt), `(c) every one hurt from the first shot (${all.filter((x) => !x.hurt).map((x) => x.id)})`);
     const held = all.map((x) => Object.assign({ id: x.id }, x.cc));

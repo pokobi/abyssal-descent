@@ -954,7 +954,7 @@
         if (a.t > 0.5 && !a.hit) { a.hit = true; if (this.playerDistH() < 5.5) this.hurtPlayer(26, 'melee', null, 'poison'); G.sfx.monster(this.pos, 'hiss', 0.6, 1); }
         if (a.t > 1) { this.act = null; this.cd = 1; }
       } else if (a.k === 'leap') {
-        if (!a.to) { a.to = V(P.pos.x, 0, P.pos.z); a.from = this.pos.clone(); a.tg = this.tele(a.to, 5, 1.0 / sp, 0xc02010); G.sfx.monster(this.pos, 'chitter', 0.5, 1); }
+        if (!a.to) { a.to = BS.leapTo(this, V(P.pos.x, 0, P.pos.z), 7); a.from = this.pos.clone(); a.tg = this.tele(a.to, 5, 1.0 / sp, 0xc02010); G.sfx.monster(this.pos, 'chitter', 0.5, 1); }
         const wind = 0.4, dur = 0.8 / sp;
         if (a.t < wind) return;
         const k = Math.min(1, (a.t - wind) / dur);
@@ -1022,6 +1022,23 @@
   // the still parts of a guardian's body, joint by joint, into one surface each (with the full look on; made once for each shape)
   BS.melt = function (b) { if (b && b.root && G.GFX && G.GFX.fuse && G.Post && G.Post.active) { try { BS.regrainAll(b); G.GFX.fuse(b.root, {}, null, 'guardian', { still: true, free: true, round: b.meltRound || 0.28, blend: b.meltBlend || 0.022, pick: (c) => c.userData.st === 1 }); } catch (e) { /* it stays as built */ } } return b; };
   BS.order = ['colossus', 'wyrm', 'archon', 'executioner', 'broodmother'];
+  // Where a guardian's leap at `to` comes down: `to` itself where its arc (h high at its middle) goes over all that stands between; else as
+  // far along as it can go and still not pass through something (a pillar, a wall taller than the arc is there) - at the worst, where it stands
+  BS.leapTo = function (b, to, h) {
+    const w = b.world, fr = b.pos, r = 0.4, dx = to.x - fr.x, dz = to.z - fr.z, L = Math.hypot(dx, dz);
+    if (!w || L < 0.5) return to;
+    for (let k = 1; k > 0.15; k -= 0.1) {
+      const x1 = fr.x + dx * k, z1 = fr.z + dz * k;
+      if (k < 1) { const fl = w.floorBelow(x1, 1.2, z1); if (fl < -0.3 || (b.hu && G.Hunt && !G.Hunt.inside(b, x1, z1))) continue; }
+      let ok = true;
+      for (let i = 1, n = Math.max(6, Math.ceil(L * k / 0.35)); i <= n && ok; i++) {
+        const f = i / n, x = fr.x + (x1 - fr.x) * f, z = fr.z + (z1 - fr.z) * f, y = Math.sin(f * Math.PI) * h;
+        ok = !w.query(x - r, y + 0.9, z - r, x + r, y + 1.6, z + r).some((c) => c.y0 < 2.5);   // (what stands on the floor: a beam or a roof overhead does not shorten it)
+      }
+      if (ok) return k === 1 ? to : V(x1, to.y, z1);
+    }
+    return V(fr.x, to.y, fr.z);
+  };
   BS.forArea = function (area) { return BS.order[(Math.floor(area / 5) - 1) % BS.order.length]; };
   BS.has = (id) => !!CLS[id];
   BS.start = function (id, level, world) {

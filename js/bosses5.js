@@ -300,7 +300,7 @@
     if (!a.s) a.s = { i: 0, ph: 'wind', t: a.t, c: null, from: null, done: false };
     const s = a.s, el = a.t - s.t;
     if (s.ph === 'wind') {
-      if (!s.c) { s.c = P.pos.clone().setY(0); s.from = this.pos.clone(); s.tele = FX().telegraph(s.c, r, w0 + air, col); sfxCast(this, a); }
+      if (!s.c) { s.c = BS.leapTo(this, P.pos.clone().setY(0), a.height || 6); s.from = this.pos.clone(); s.tele = FX().telegraph(s.c, r, w0 + air, col); sfxCast(this, a); }
       this.face(s.c, 0.016, 8); this.hY = -0.3;
       if (el > w0) { s.ph = 'air'; s.t = a.t; this.hY = 0; }
     } else if (s.ph === 'air') {

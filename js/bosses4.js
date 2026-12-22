@@ -459,7 +459,7 @@
           break;
         }
         case 'leap': { // jump onto your position
-          if (!a.c) { a.c = P.pos.clone().setY(0); a.from = this.pos.clone(); a.tele = G.fx.telegraph(a.c, a.r, wind + (a.air || 0.7), 0xff4020); sfxW(); }
+          if (!a.c) { a.c = BS.leapTo(this, P.pos.clone().setY(0), a.height || 7); a.from = this.pos.clone(); a.tele = G.fx.telegraph(a.c, a.r, wind + (a.air || 0.7), 0xff4020); sfxW(); }
           if (a.t < wind) { this.face(a.c, dt, 6); this.hY = -0.4 * this.pose.k; break; }
           const f = Math.min(1, (a.t - wind) / (a.air || 0.7));
           this.pos.lerpVectors(a.from, a.c, f); this.pos.y = 0;

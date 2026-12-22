@@ -1677,8 +1677,9 @@
         this.hitWallFlag = this.pushOut(dx * dt, dz * dt, this.pos.y + 0.2, this.pos.y + this.height);
         // ...and (a one-storey field) never on over a roof: the hall under it is yours to walk, the top of it no place for a flyer
         const free = (x, z) => E.airOk(x, z) && !this.overRoof(x, z);
+        // (never back into a wall: pushed out of one over the border, a dive's way along it was half given back to it, and it hung in there)
         if (!free(this.pos.x, this.pos.z) && free(px, pz)) {
-          if (free(this.pos.x, pz)) this.pos.z = pz; else if (free(px, this.pos.z)) this.pos.x = px; else { this.pos.x = px; this.pos.z = pz; }
+          if (free(this.pos.x, pz) && !this.inWall(this.pos.x, pz)) this.pos.z = pz; else if (free(px, this.pos.z) && !this.inWall(px, this.pos.z)) this.pos.x = px; else { this.pos.x = px; this.pos.z = pz; }
           this.vel.x = 0; this.vel.z = 0;
           if (diving) this.hitWallFlag = true; // (a dive that meets the border ends there, as at a wall)
         }
@@ -1838,6 +1839,13 @@
       for (const c of out) if (c.y0 >= y0 && c.y0 < best && !c.navIgnore && !c.dest) best = c.y0;
       out.length = 0;
       return best;
+    }
+    // the middle of a flyer's body, moved to (x, z), inside a wall (as pushOut has it: one only its head is in is a ceiling)
+    inWall(x, z) {
+      const y0 = this.pos.y + 0.2, y1 = this.pos.y + this.height, out = E._inQ || (E._inQ = []); out.length = 0;
+      G.world.query(x - 0.01, y0, z - 0.01, x + 0.01, y1, z + 0.01, out);
+      let hit = false; for (const c of out) if (!c.navIgnore && !c.dest && c.y1 > y0 && c.y0 < y1 - 0.5) { hit = true; break; }
+      out.length = 0; return hit;
     }
     // circle vs AABB push-out within a vertical band; returns true if blocked
     flyClear(a, b) {
@@ -2138,7 +2146,8 @@
     // on top of it (inside: the wall push-out shoved it out sideways, metres at a time, the moment it came to life; on top: over a roof)
     if (e.flyer && !e.custom && G.world && G.world.query && G.world.nf) {
       const w = G.world, r = e.radius * 0.6, i = w.navIdx(e.pos.x, e.pos.z, e.pos.y - 2.5);
-      const fl = i >= 0 && w.nf[i] > -50 ? w.nf[i] : w.floorBelow(e.pos.x, e.pos.y, e.pos.z);
+      let fl = i >= 0 && w.nf[i] > -50 ? w.nf[i] : w.floorBelow(e.pos.x, e.pos.y, e.pos.z);
+      if (fl > -50) fl = Math.max(fl, w.floorBelow(e.pos.x, fl + 0.9, e.pos.z)); // (a low step the ground plan leaves out - a gate's - is the floor there: it came in half in it)
       if (fl > -50) {
         const over = w.query(e.pos.x - r, fl + 0.2, e.pos.z - r, e.pos.x + r, e.pos.y + e.height, e.pos.z + r).filter((c) => !c.navIgnore && !c.dest && c.y0 > fl + 0.2);
         if (over.length) { const low = Math.min(...over.map((c) => c.y0)); e.pos.y = Math.max(fl + 0.35, Math.min(e.pos.y, low - e.height - 0.1)); }

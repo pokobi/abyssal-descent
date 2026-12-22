@@ -1037,8 +1037,8 @@
   II.v_icon = [L(R(110, 60, 292, 392, 12), '#4a3220'), L(R(140, 90, 232, 332, 6), '#94783a'), L(O(256, 180, 64), '#b8964a'), L(O(256, 186, 40), '#6a4e34'), L('M196 420L316 420L300 260C290 236 222 236 212 260Z', '#3e2626'), L(PG(236, 270, 276, 270, 268, 420, 244, 420), '#5a3a30')];
   // the abyss heart: a lump of dark red crystal, raw, broken faces
   II.v_heart = [L(PG(256, 60, 380, 130, 430, 280, 360, 430, 220, 460, 110, 360, 90, 200, 160, 110), '#3a0e10'), L(PG(256, 60, 380, 130, 300, 240, 200, 200, 160, 110), '#5e1618'), L(PG(380, 130, 430, 280, 300, 240), '#4a1214'), L(PG(200, 200, 300, 240, 360, 430, 220, 460), '#2c0a0c')];
-  // the primordial relic: an ancient jar of clay
-  II.v_relic = [{ d: PATHS['amphora'] || '', c: '#8a6a4a' }];
+  // the holy shroud: a length of old linen hung in its folds, the faint print of a body on it, its hands crossed
+  II.v_relic = [L('M112 74C158 50 206 86 256 66C306 46 352 84 402 62L412 428C382 458 350 422 316 446C284 468 250 430 216 452C182 474 148 434 104 456Z', '#b3a688'), L('M160 72C152 200 160 330 134 450C146 440 166 442 184 456C188 330 176 200 168 74Z', '#8a7d62'), L('M344 72C350 200 340 320 356 436C342 432 328 436 316 446C322 320 328 200 336 70Z', '#8a7d62'), L('M386 66C390 200 382 320 402 436C394 440 386 440 376 436C374 320 376 200 378 68Z', '#968a6e'), L(EL(252, 164, 25, 35), '#6e4c2e', { o: 0.6 }), L('M252 210C280 212 298 224 302 250L296 330C292 372 282 400 276 428L230 428C224 400 212 372 208 330L202 250C206 224 224 212 252 210Z', '#6e4c2e', { o: 0.42 }), L('M210 262L268 334L258 348L204 288Z', '#5a3c22', { o: 0.5 }), L('M294 262L236 334L246 348L300 288Z', '#5a3c22', { o: 0.5 }), L('M112 74C158 50 206 86 256 66C306 46 352 84 402 62L403 90C352 110 306 74 256 92C206 112 158 78 111 100Z', '#cabd9e')];
   // the flask (js/flask.js): a squat bottle of black glass caged in pewter, a dark draught in it to its shoulder, a thong round its neck,
   // the cork under a pewter cap, three bars on its right strap
   II.flask = [

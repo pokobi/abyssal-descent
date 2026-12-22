@@ -521,7 +521,7 @@
   CZ.prompt = function (best, I) {
     const m = best.m, L = CZ.left(), c = G.U.fmt(CZ.cost(m.kind)) + '🪙';
     const o = m.kind === 'slot' ? { icon: '🎰', name: 'スロット', cat: L.s > 0 ? `${c}・残り${L.s}回` : '終了', action: '回す' }
-      : m.kind === 'lot' ? { icon: '📦', name: '宝箱くじ', cat: L.n > 0 ? `${c}・残り${L.n}回` : '売り切れ', action: '回す' }
+      : m.kind === 'lot' ? { icon: '📦', name: '宝箱くじ', cat: L.n > 0 ? `${c}・残り${L.n}回` : '売り切れ', action: '引く' }
         : { icon: '🎲', name: 'ルーレット', cat: `${c}・${Math.round(OD.table.win * 100)}%で${OD.table.mul}倍`, action: '賭ける' };
     G.ui.showInteract({ key: 'cz' + m.i + o.cat, icon: o.icon, name: o.name, rc: '#e0a040', cat: o.cat, desc: '', action: o.action });
     if (I.hit('interact')) CZ.use(m);

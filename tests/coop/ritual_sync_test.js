@@ -265,7 +265,7 @@ window.T = {
     await h.until('G.game.objective.wave >= 2', 10000).catch(() => {});
     await sleep(1500);
     { const a = await rd(h), b = await rd(g);
-      const hb = a.rc.banner.filter((x) => x[0] === '増援'), gb = b.rc.banner.filter((x) => x[0] === '増援');
+      const hb = a.rc.banner.filter((x) => /^第\d+波$/.test(x[0])), gb = b.rc.banner.filter((x) => /^第\d+波$/.test(x[0]));
       delays.wave = gb.length && hb.length ? gb[0][2] - hb[0][2] : -1;
       check(a.wave >= 2 && hb.length === 1 && gb.length === 1 && b.rc.wfeed.length === 1, `the reinforcements: their heading and line once on the guest (banners ${gb.length}, lines ${b.rc.wfeed.length}; host ${hb.length})`);
       check(delays.wave >= 0 && delays.wave < 1000, `within a second of the host's (${delays.wave} ms)`);

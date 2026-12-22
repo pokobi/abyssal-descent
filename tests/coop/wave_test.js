@@ -1,7 +1,7 @@
 'use strict';
 // What the waves of a fight show, on a guest's screen as on the host's (js/game.js startWave / updateEnrage, js/enemies.js E.restSet,
 // js/coop/host.js objSnap / sendEnrage / startWave, js/coop/client.js wv / en / o). A guest's page runs no waves of its own (client.js tame):
-//  1. the objective panel: the guest shows the host's line and sub-line (WAVE n/m, the foes left) - from the moment the area is built
+//  1. the objective panel: the guest shows the host's line and sub-line (第n波/m, the foes left) - from the moment the area is built
 //     (the 'area' message carries it: the host's count of foes is for every player, the guest's own build would count fewer);
 //  2. a wave's coming: the guest gets the same word in the feed, the same banner and the boons that answer a wave (onWave);
 //  3. the last foes: pointed at on the guest when the host points at them (E.restSet), and not before;
@@ -82,10 +82,10 @@ const AREA0 = 6;
       while (Date.now() - t0 < ms) { a = await panel(h); b = await panel(g); if (norm(a) === norm(b)) return { ok: true, a, b }; await sleep(150); }
       return { ok: false, a, b };
     };
-    const normS = kind === 'survive' ? (x) => x.replace(/\d+(?= <\/b> 秒| 秒)/g, '#').replace(/残り <b>\d+<\/b>/g, '残り #') : null;
+    const normS = kind === 'survive' ? (x) => x.replace(/\d+(?=<\/b>秒|秒)/g, '#').replace(/残り <b>\d+<\/b>/g, '残り #') : null;
     let r = await waitSame(8000, normS);
     check(r.ok, `wave 1: the guest's line and sub-line are the host's (host ${r.a} / guest ${r.b})`);
-    check(!r.ok || /WAVE 1\//.test(r.b) || kind === 'survive' && /WAVE/.test(r.b), 'and the guest\'s sub-line shows WAVE 1/n');
+    check(!r.ok || /第1波\//.test(r.b) || kind === 'survive' && /第\d+波/.test(r.b), 'and the guest\'s sub-line shows 第1波/n');
     check(await g.eval('/ob-sub/.test(G.ui.el.objective.innerHTML) && G.ui.el.objective.style.display !== "none"'), 'the guest\'s panel is on the screen with its sub-line');
 
     // ---------------- 3. the last foes (before wave 2: the host's foes of wave 1 down to one) ----------------
@@ -118,12 +118,12 @@ const AREA0 = 6;
     await g.until('window.__cue.some((c) => c[0] === "banner")', 10000).catch(() => {});
     const cue = JSON.parse(await g.eval('JSON.stringify(window.__cue)'));
     console.log('      the guest\'s cues: ' + cue.map((c) => c.join(':')).join(' | ').slice(0, 400));
-    check(cue.some((c) => c[0] === 'feed' && c[1].includes(`WAVE 2/${n}`)), `the guest's feed says WAVE 2/${n}`);
-    check(cue.some((c) => c[0] === 'banner' && c[1] === `WAVE 2 / ${n}`), `the guest's banner says WAVE 2 / ${n}`);
+    check(cue.some((c) => c[0] === 'feed' && c[1].includes(`第2波/${n}`)), `the guest's feed says 第2波/${n}`);
+    check(cue.some((c) => c[0] === 'banner' && c[1] === `第2波 / ${n}`), `the guest's banner says 第2波 / ${n}`);
     check(cue.some((c) => c[0] === 'onWave' && c[1] === '2'), 'the guest\'s boons hear the wave (onWave 2)');
     if (kind === 'hunt' && await h.eval('G.enemies.list.some((e) => e.alive && e.marked && e.waveNo === 2)')) check(cue.some((c) => c[0] === 'toast' && /標的出現/.test(c[1])), 'the guest is told of the marked foe');
     r = await waitSame(8000, normS);
-    check(r.ok && (kind === 'survive' || /WAVE 2\//.test(r.b)), `wave 2: the guest's panel is the host's (host ${r.a} / guest ${r.b})`);
+    check(r.ok && (kind === 'survive' || /第2波\//.test(r.b)), `wave 2: the guest's panel is the host's (host ${r.a} / guest ${r.b})`);
     check(await restIds(g) === 'null' || await restIds(h) !== 'null', 'a fresh wave in full: the guest no longer points at last foes the host does not');
 
     // ---------------- 4. the frenzy's clock ----------------

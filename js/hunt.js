@@ -244,7 +244,7 @@
       let txt = ''; try { txt = (b.phaseText && b.phaseText()) || ''; } catch (err) { txt = ''; }
       const ph = b.phase || 1, open = /隙|今だ/.test(txt) || !!(m.st && m.st.stun > 0);
       const k = (ph > 1 ? 'p' : '') + (open ? 'o' : '');
-      if (n._b !== b || n._k !== k) { n._b = b; n._k = k; n.innerHTML = (ph > 1 ? '<span class="hc ph">形態Ⅱ</span>' : '') + (open ? '<span class="hc op">隙</span>' : ''); }
+      if (n._b !== b || n._k !== k) { n._b = b; n._k = k; n.innerHTML = (ph > 1 ? '<span class="hc ph">第2形態</span>' : '') + (open ? '<span class="hc op">隙</span>' : ''); }
       if (b.hu.ph && ph > b.hu.ph) { el.classList.remove('huflash'); void el.offsetWidth; el.classList.add('huflash'); }
       b.hu.ph = ph;
     }

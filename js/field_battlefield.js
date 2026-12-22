@@ -346,6 +346,6 @@
       for (let z = 10; z < AD - 6; z += 15) { banner(w, rng, 2.6, 0, z, 0); banner(w, rng, W - 2.6, 0, z + 7, 1); }
       if (rng.chance(0.7)) { const [x, z] = rng.pick([[9, 9], [W - 9, 9], [9, AD - 12], [W - 9, AD - 12]]); (rng.chance(0.5) ? catapult : ballista)(w, rng, x, 0, z, rng.range(0, 6.3)); }
     },
-    text: { sub: '— 古戦場の奥へ —', icon: '⚔️', obj: '丘を越えて奥へ進め — 柵の門をくぐると戦いが始まる' },
+    text: { sub: '— 古戦場の奥へ —', icon: '⚔️', obj: '丘を越えて奥へ進め' },
   };
 })();

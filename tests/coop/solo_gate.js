@@ -68,7 +68,7 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     await p.eval("if (G.game.state === 'paused') { G.ui.clearScreen(); G.game.state = 'playing'; } G.Lobby.open('stele'); 1"); await p.frames(3);
     const t0 = await p.eval('G.game.time'); await sleep(1200); const t1 = await p.eval('G.game.time');
     check(t1 === t0 && (await p.eval("G.game.state === 'modal' && !!document.querySelector('#screens .choice, #screens .card, #screens .panel')")), `a screen in the hall stops the world alone (time ${t0} -> ${t1})`);
-    check(await p.eval("/途中の記録/.test(document.getElementById('screens').textContent) && !document.querySelector('#screens .ls-why')"), 'the stele alone is solo\'s (its records are there, nothing held from you)');
+    check(await p.eval("!!document.querySelector('#screens .ls-recs') && !document.querySelector('#screens .ls-why')"), 'the stele alone is solo\'s (its records are there, nothing held from you)');
     await p.eval("G.Lobby.closeUI(); 1");
     check(!p.reqs.some(netReq), 'no network library asked for alone (the test line runs between tabs) ' + p.reqs.filter(netReq).slice(0, 2).join(' '));
     const o = await play(p, +process.argv[2] || 45);
@@ -81,7 +81,7 @@ const ALONE_OK = JSON.stringify({ on: 'bell,onClass,onDiff,onEnter,onReturn', pa
     await p.until("G.Lobby.active && CoopNet.station.state === 'fail'", 30000);
     check(await p.eval(ALONE) === ALONE_OK && !(await p.eval('!!window.__loadFail')), 'the network off: the hall is solo\'s, nothing said of a failed load');
     await p.eval("G.Lobby.open('bell'); 1"); await p.frames(3);
-    check(await p.eval("/通信に繋がっていない/.test(document.getElementById('screens').textContent)"), 'the friends\' screen says the network is not there');
+    check(await p.eval("/ネットワークに接続できない/.test(document.getElementById('screens').textContent)"), 'the friends\' screen says the network is not there');
     await p.eval("G.Coop.Friends.close(); 1");
     const o2 = await play(p, 20);
     check(o2.area >= 1 && !o2.errs.length && !p.errs.length, `the network off: the bot played on (area ${o2.area}) ${p.errs.slice(0, 3).join(' | ')}`);

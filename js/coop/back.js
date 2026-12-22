@@ -212,7 +212,7 @@
       // (the host's page is a newer one: this one loaded again is new as well - once)
       let n = 0; try { n = +sessionStorage.getItem('abyss_rjver') || 0; sessionStorage.setItem('abyss_rjver', n ? '0' : '1'); } catch (e) { n = 1; }
       if (!n) { fresh(c, true); return; }
-    } else if (why === 'na' || why === 'net' || why === 'time' || why === 'busy') { c.note = why === 'net' ? '通信に繋がっていない' : ''; again(c, 1500); return; }
+    } else if (why === 'na' || why === 'net' || why === 'time' || why === 'busy') { c.note = why === 'net' ? 'ネットワークに接続できない' : ''; again(c, 1500); return; }
     c.over = why === 'end' ? 'ランは終わった' : K.whyText(why, w); cutDraw();
   };
   // the line was there and is gone again

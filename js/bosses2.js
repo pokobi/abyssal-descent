@@ -159,7 +159,7 @@
           if (k.reviveT <= 0) {
             k.down = false; k.hp = k.maxHp * 0.5; k.J.body.position.y = 2.3 * 1.15 / 1.15;
             const o = this.K.find((x) => x !== k); o.enraged = false;
-            G.fx.ring(k.pos.clone(), 4, k.light ? 0xffe0a0 : 0x9050ff, 0.6); G.sfx.magic(k.pos, k.light ? 'holy' : 'dark'); G.ui.toast(`${k.name}が蘇った…！`, 'warn'); this.recover(3, k);
+            G.fx.ring(k.pos.clone(), 4, k.light ? 0xffe0a0 : 0x9050ff, 0.6); G.sfx.magic(k.pos, k.light ? 'holy' : 'dark'); G.ui.toast(`${k.name}が復活した…！`, 'warn'); this.recover(3, k);
           }
         } else {
           damp(k.J.body.position, 'y', 2.3, 4, dt); damp(k.J.torso.rotation, 'x', 0, 4, dt);
@@ -332,7 +332,7 @@
       if (this.dead) return this.updateDeath(dt);
       this.t += dt;
       const ph = this.hp / this.maxHp, phase = ph < 0.3 ? 3 : ph < 0.6 ? 2 : 1;
-      if (phase !== this.phase) { this.phase = phase; G.ui.toast(`🫀 深淵の心臓が激しく脈打つ（フェーズ${phase}）`, 'warn'); this.summon(2 + phase); }
+      if (phase !== this.phase) { this.phase = phase; G.ui.toast(`🫀 深淵の心臓が激しく脈打つ（第${phase}形態）`, 'warn'); this.summon(2 + phase); }
       // heartbeat
       const rate = 1.1 + this.phase * 0.35 + (this.state === 'exposed' ? 0.6 : 0);
       this.beat += dt * rate;

@@ -366,7 +366,7 @@
     if (b.sig === sig) return; b.sig = sig;
     plate(b, col);
     liftLine(b, rd ? `昇降機 — 続きから` : `昇降機 — ${R.label()}`, b.c.height * 0.42, 96, col);
-    text(b, rd ? `${R.label(rd.diff)}　エリア ${rd.area}　乗って ${LIFT_T} 秒で降下` : `乗って ${LIFT_T} 秒で降下　全 ${D.areas} エリア`, b.c.width / 2, b.c.height * 0.78, 40, '#d8c8a8', 700);
+    text(b, rd ? `${R.label(rd.diff)}　エリア ${rd.area}　乗って ${LIFT_T}秒で降下` : `乗って ${LIFT_T}秒で降下　全 ${D.areas} エリア`, b.c.width / 2, b.c.height * 0.78, 40, '#d8c8a8', 700);
     b.tex.needsUpdate = true;
   }
   function drawBoard(w) {
@@ -688,7 +688,7 @@
     },
     lever_power: {
       name: '的の強さのレバー', icon: '💪',
-      info: () => { const n = POWERS[(POWERS.indexOf(range.power) + 1) % POWERS.length]; return { cat: `今：エリア ${range.power} 相当（HP ${U.fmt(L.dummyHp(range.power))}）`, desc: `${G.Run.label()}のその深さの敵と同じHP。難易度に合わせて変わる。`, action: `エリア ${n} 相当にする`, k: range.power + G.Run.key() }; },
+      info: () => { const n = POWERS[(POWERS.indexOf(range.power) + 1) % POWERS.length]; return { cat: `今：エリア ${range.power} 相当（HP ${U.fmt(L.dummyHp(range.power))}）`, desc: '', action: `エリア ${n} 相当にする`, k: range.power + G.Run.key() }; },
       use: () => { pull('power'); L.setRange({ power: POWERS[(POWERS.indexOf(range.power) + 1) % POWERS.length] }); },
     },
   };
@@ -704,7 +704,7 @@
   L.loaned = false;
   ST.rack = {
     name: '武器棚', icon: '🗄️',
-    info: () => ({ cat: L.loaned ? '棚の装備で試している' : '図鑑の装備を試す', desc: '降下時にクラスの初期装備に戻る', action: '開く', k: L.loaned ? 1 : 0 }),
+    info: () => ({ cat: L.loaned ? '棚の装備で試している' : '図鑑の装備を試す', desc: '降下時に初期装備へ戻る', action: '開く', k: L.loaned ? 1 : 0 }),
     use: () => openUI(() => { if (G.Armory) G.Armory.open(closeUI); else closeUI(); }),
   };
   function rangeMenu() {
@@ -929,7 +929,7 @@
     Pl.spawnAt(w);
     G.weapons.equip(true); G.weapons.hidden(false);
     gm.areaCleared = true; gm.areaDamage = 0; gm.areaStartT = gm.time; gm.areaKills = 0; if (gm.enrageReset) gm.enrageReset();
-    gm.objective = { icon: '⬇️', text: () => (resumeN ? `昇降機に ${LIFT_T} 秒乗ると続きから降下 — ${resumeText()}・新規は難易度の碑で選択` : `昇降機に ${LIFT_T} 秒乗ると降下 — ${G.Run.label()}`), done: true };
+    gm.objective = { icon: '⬇️', text: () => (resumeN ? `昇降機に ${LIFT_T}秒乗ると続きから降下 — ${resumeText()}・新規は難易度の碑で選択` : `昇降機に ${LIFT_T}秒乗ると降下 — ${G.Run.label()}`), done: true };
     gm.waves = null; gm.shop = null; if (gm.clearMarkers) gm.clearMarkers(); gm.mimic = null; gm.mimicT = -1; gm.ambushReward = false; gm.areaMods = { hp: 1, dmg: 1 };
     G.ui.showHud(true); G.ui.bossBar(null);
     G.ui.setArea('降下口', AREA_SUB);

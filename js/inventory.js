@@ -48,7 +48,7 @@
         // broken: it stays on, doing nothing, until it is repaired (or a spare takes its place below)
         it.dur = 0; it.broken = true; broke.push(k);
         G.sfx.shieldBreak && G.sfx.shieldBreak(P.pos); G.sfx.mech('magOut', 0, 1);
-        G.ui.toast(`💥 ${d.name} が壊れた！`, 'warn'); G.ui.feed(`💥 ${d.name} が壊れた — 直すまで効果なし`, 'big');
+        G.ui.toast(`💥 ${d.name} が破損した！`, 'warn'); G.ui.feed(`💥 ${d.name} が破損した — 修理するまで効果なし`, 'big');
       } else if (was > 0.2 && IV.durFrac(it) <= 0.2) {
         G.ui.toastSmall(`⚠ ${d.name} の耐久が残りわずか`); G.sfx.ui('deny');
       }
@@ -252,8 +252,8 @@
     }
     if ((c.kind === 'bag' || c.kind === 'spec') && G.save) {
       // the first repair kit ever picked up: one quiet line on how it is used (the item card keeps its short hint)
-      if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ リペアキット：インベントリで防具にドラッグして耐久を修復');
-      if (it.type === 'item' && it.id === 'u_chisel' && !G.save.data.codex.items.u_chisel && G.ui && G.ui.toastSmall) G.ui.toastSmall('⚒️ 金剛砥石：インベントリで武器にドラッグして格を1つ上げる');
+      if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ リペアキット：インベントリで防具にドラッグして修理');
+      if (it.type === 'item' && it.id === 'u_chisel' && !G.save.data.codex.items.u_chisel && G.ui && G.ui.toastSmall) G.ui.toastSmall('⚒️ 金剛砥石：インベントリで武器にドラッグしてレアリティ+1');
       G.save.mark('items', it.id);
     }
     if (it.n <= 0) { IV.changed(c); return 0; }
@@ -593,7 +593,7 @@
     if (left > 0) {
       const rest = it.n === left && !P.bag.items.includes(it) ? it : IV.make(type, id, left, extra);
       IV.dropToGround(rest, P.pos.clone().add(V(0, 0.4, 0)));
-      G.ui.toastSmall('🎒 インベントリがいっぱい — 足元に置いた');
+      G.ui.toastSmall('🎒 インベントリが満杯 — 足元に置いた');
       return false;
     }
     return true;

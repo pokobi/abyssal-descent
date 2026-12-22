@@ -770,7 +770,7 @@
     if (!st || st.phase !== 'idle' || GM.state !== 'playing') return;
     G.ui.showInteract(null);
     const N = foeCount(st);
-    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）<br>帳が囲いを閉ざして敵の群れが3回現れます。帳の外からの攻撃は届きません。<b>${st.left}秒</b>以内に全て倒すとこのスキルの刻石が台に現れます。<br>倒しきれなければスキルは失われ、祠は閉ざされます。`, [
+    GM.modal('試練の祠', `${def.icon} <b>${def.name}</b>（${RN(def.rarity)}）<br>帳が閉じて敵の波が3回来ます。<b>${st.left}秒</b>以内に全て倒すと刻石を入手、失敗するとこのスキルは入手できません。`, [
       { icon: '🔔', label: '試練を受ける', sub: `制限時間 ${st.left}秒・敵 ${N}体`, onPick: () => SH.request(s.i) },
       { icon: '✋', label: 'やめる', sub: '今は選ばない', onPick: () => {} },
     ]);
@@ -993,7 +993,7 @@
         G.fx.dust(p.clone().add(V(0, 0.05, 0)), V(0, 1, 0), 0x5a5046, 6);
       });
     } finally { GM.arng = r0; }
-    if (st.wave > 1) { toll(st, 0.45); G.ui.toastSmall(`🔔 第${st.wave}波 — ${st.wave === st.plan.length ? '最後の群れ' : '次の群れ'}が現れた`); }
+    if (st.wave > 1) { toll(st, 0.45); G.ui.toastSmall(`🔔 第${st.wave}波 — ${st.wave === st.plan.length ? '最後の波' : '次の波'}が現れた`); }
     void w;
     sync(st);
   }

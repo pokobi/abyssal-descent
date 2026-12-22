@@ -339,7 +339,7 @@
       }
     }
     phaseText() {
-      if (this.state === 'intro') return '🌑 奈落の向こうから、王が這い上がってくる…';
+      if (this.state === 'intro') return '🌑 奈落の向こうから王が這い上がってくる…';
       if (this.state === 'transform') return '🌑 王冠が砕け、重力が裏返る';
       return this.form === 1 ? '👑 紅月の玉座　|　床を叩いた手・巨像を攻撃できる' : '🌌 天穹の果て　|　胸の虚無核が弱点・紫の紋章は重力反転';
     }
@@ -395,7 +395,7 @@
       const k = U.clamp(this.introT / 5, 0, 1), e = 1 - Math.pow(1 - k, 3);
       this.J.body.position.y = -46 * (1 - e);
       if (this.introT < 5) { Pl().addShake(dt * 0.6); if (Math.random() < dt * 3) G.sfx.rumble && G.sfx.rumble(0.8, 0.8); }
-      if (!this._introRoar && this.introT > 3.2) { this._introRoar = true; this.roar(0.35, 1.5); G.ui.banner('真紅の王', '— 奈落の向こうより、紅い月の主が立ち上がる —', true); Pl().addShake(0.8); }
+      if (!this._introRoar && this.introT > 3.2) { this._introRoar = true; this.roar(0.35, 1.5); G.ui.banner('真紅の王', '— 奈落の向こうより紅い月の主が立ち上がる —', true); Pl().addShake(0.8); }
       for (const h of this.hands) this.restHand(h, dt, this.introT < 3.5 ? -20 : 0);
       if (this.introT > 6.2) { this.state = 'fight'; this.cd = 1.2; G.ui.toast('🌑 床を叩いた手とこちら側に現れる巨像も攻撃できる', 'warn'); }
     }
@@ -782,7 +782,7 @@
       C().purgeHostile && C().purgeHostile(); G.fx.clearTelegraphs();
       TR.restoreAll(false); this._restoreQ = [];
       for (const h of this.hands) { h.busy = false; this.unplant(h); }
-      G.ui.toast('👑 王冠に亀裂が走る……', 'warn'); this.roar(0.3, 1.6); Pl().addShake(0.8);
+      G.ui.toast('👑 王冠に亀裂が走る…', 'warn'); this.roar(0.3, 1.6); Pl().addShake(0.8);
       this.buildSky();
     }
     updateTransform(dt) {
@@ -1388,8 +1388,8 @@
   G.BOSSES.push(
     // (codexHide: not met in a run now - extra's last area has the deep guardians, bossabyss.js - so out of the codex; its record kept, the
     // dev menu still brings it. Take the mark away to show it again)
-    { id: 'sovereign', codexHide: true, name: '真紅の王', title: 'CRIMSON SOVEREIGN', icon: '🌑', rarity: 'mythic', desc: '紅い月の下、深淵の最奥の奈落の向こう岸にそびえる巨人。決して届かない場所から床を剥がし、巨大な手で叩き潰し薙ぎ払う。', mech: ['エクストラの最終エリアに必ず現れる。戦いが始まると入口の足場は閉ざされる', '床が赤く光ると約2秒後に崩れて奈落になる。落ちると最大HPの30%のダメージを受けて近くの無事な床へ戻される', '叩きつけた手はしばらく床に残り攻撃できる（被ダメ+50%）。薙ぎ払いは大きくノックバックする', 'しばらくダメージが入らないと、こちら側に「水晶の巨像」が現れる。砕くと王に大ダメージ'], field: true, ending: true },
-    { id: 'sovereign2', codexHide: true, name: '虚無の化身', title: 'AVATAR OF THE VOID', icon: '🌌', rarity: 'mythic', codexOnly: true, desc: '王冠が砕けた王の真の姿。重力を裏返して戦う者を星々の只中へ引きずり上げ、天空の円い足場の周りを巡りながら攻め立てる。', mech: ['真紅の王冠が砕けると現れる。重力が裏返り天空の円い足場へ舞台が移る', '足場は扇形や渦巻き状に崩れ、しばらくすると戻る。落ちると大ダメージを受けて無事な足場へ戻される', '星の環・天の裂け目・彗星の槍・掌の檻で攻めてくる。胸の虚無核が弱点。閉じた両手は攻撃できる（被ダメ+50%）', '紫の紋章に入ると重力が反転し、高く打ち上げられてから叩きつけられる（最大HPの50%）。空中では少しだけ動けて射撃もできるが、スキル・アルティメット・グラップルは使えない', '重力崩壊はどこにでも開き、ほかの攻撃と重複することもある。強く引き寄せるがスプリントで逃げられる'], field: true },
+    { id: 'sovereign', codexHide: true, name: '真紅の王', title: 'CRIMSON SOVEREIGN', icon: '🌑', rarity: 'mythic', desc: '紅い月の下、深淵の最奥の奈落の向こう岸にそびえる巨人。決して届かない場所から床を剥がし、巨大な手で叩き潰し薙ぎ払う。', mech: ['エクストラの最終エリアに必ず出現 — 戦いが始まると入口の足場が閉じる', '赤く光る床は約2秒後に崩れる — 落ちると最大HPの30%のダメージ', '叩きつけ — 床に残った手を撃て（被ダメ+50%）', '薙ぎ払い — 大きくノックバック', 'しばらくダメージが入らないと水晶の巨像が出現 — 砕くと王に大ダメージ'], field: true, ending: true },
+    { id: 'sovereign2', codexHide: true, name: '虚無の化身', title: 'AVATAR OF THE VOID', icon: '🌌', rarity: 'mythic', codexOnly: true, desc: '王冠が砕けた王の真の姿。重力を裏返して戦う者を星々の只中へ引きずり上げ、天空の円い足場の周りを巡りながら攻め立てる。', mech: ['真紅の王冠が砕けると出現 — 重力が裏返り舞台は天空の円い足場へ', '足場は扇形や渦巻き状に崩れてしばらくすると戻る — 落ちると大ダメージ', '胸の虚無核が弱点', '星の環・天の裂け目・彗星の槍', '掌の檻 — 閉じた両手を撃て（被ダメ+50%）', '紫の紋章に入ると重力が反転 — 打ち上げられて叩きつけられる（最大HPの50%）', '打ち上げられている間はスキル・アルティメット・グラップルを使えない', '重力崩壊は強く引き寄せる — スプリントで逃げろ'], field: true },
   );
   G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
   BS.CLS.sovereign = Sovereign; BS.CLS.sovereign2 = Sovereign; // (sovereign2: only ever built by the codex)

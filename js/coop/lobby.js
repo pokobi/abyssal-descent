@@ -199,7 +199,7 @@
     [/見つからない/, ['相手がゲームを開いているか確認', '相手が開いてから一覧で再試行']],
     [/満員/, [`最大${K.MAX}人。誰かが抜けるのを待つ`]],
     [/版が違う/, ['読み込み直して同じ版にする'], 'reload'],
-    [/通信/, ['ネットワークの接続を確認', '広告ブロックなどの拡張機能を確認'], 'reload'],
+    [/ネットワーク/, ['ネットワークの接続を確認', '広告ブロックなどの拡張機能を確認'], 'reload'],
     [/応答/, ['しばらく待って再試行', 'どちらかが別の回線で試す']],
     [/切れ|閉じ/, ['相手が降下口にいるか確認']],
     [/設定|断られ|フレンドでは/, ['相手に入れる設定にしてもらう']],
@@ -210,7 +210,7 @@
     K.lobbyEl.style.display = ''; K.lobbyEl.classList.remove('leave');
     K.lobbyEl.classList.add('conn-on');
     cp.classList.add('fail');
-    if (!conn) { $('.lb-cp-h', cp).textContent = '繋がらなかった'; G.ui.put($('.lb-steps', cp), ''); }
+    if (!conn) { $('.lb-cp-h', cp).textContent = '接続できなかった'; G.ui.put($('.lb-steps', cp), ''); }
     else { $('.lb-cp-h', cp).textContent = '参加できなかった'; const li = $$('.lb-steps li')[conn.at]; if (li) { li.className = 'bad'; li.querySelector('i').textContent = '×'; } }
     conn = null;
     $('#cl-err').textContent = msg;
@@ -242,7 +242,7 @@
     sfx('click');
   };
   const xMul = (lv) => { const R = G.Run, c = R.cur; try { R.cur = { id: 'extra', lv }; return R.baseMul(); } finally { R.cur = c; } };
-  const fmt = (v) => (Math.round(v * 100) / 100).toString();
+  const off = (v) => (v < 1 ? '-' : v > 1 ? '+' : '±') + Math.round(Math.abs(v - 1) * 100) + '%';
   // ---- the rules of playing together: what the code does (js/coop/*.js), item by item, opened one at a time ----
   UI.rulesHTML = function () {
     const R = G.Run, sh = K.SHARE || 0.6, pct = (v) => Math.round(v * 100) + '%';
@@ -256,7 +256,7 @@
         `仲間の蘇生：横で ${key('interact')} を${K.REVIVE_S || 5}秒長押し・HP${pct(K.REVIVE_HP || 0.4)}・灯火は減らない`,
         '蘇生されないまま次のエリアへ進むとHP 50%で復帰',
         '全員が倒れると灯火の多い人の灯火で自動復活',
-        '全員が倒れて灯火も無ければ<b>全滅</b>']],
+        '全員が倒れて灯火もなければ<b>全滅</b>']],
       ['💰', '戦利品とコイン', [
         'コインは誰が倒しても<b>全員</b>に入る',
         '宝箱の中身は<b>全員で共有</b>・早い者勝ち',
@@ -271,7 +271,7 @@
         '敵が落とす<b>刻石</b>は各自に入る',
         '試練の祠の刻石：選んだ人はその刻石・ほかの人は残りから1つずつ早い者勝ち']],
       ['⚔', '敵の数と強さ', [
-        `敵の強さ：${['easy', 'normal', 'hard'].map((id) => `${R.DIFFS[id].name} ×${fmt(R.DIFFS[id].mul)}`).join('・')}・${R.label({ id: 'extra', lv: 1 })} ×${fmt(xMul(1))}から段ごとに上昇`,
+        `敵の強さ：${['easy', 'normal', 'hard'].map((id) => `${R.DIFFS[id].name} ${off(R.DIFFS[id].mul)}`).join('・')}・${R.label({ id: 'extra', lv: 1 })} ${off(xMul(1))}から段ごとに上昇`,
         `1人増えるごとに通常エリアの敵<b>+${pct(sh)}</b>`,
         `1人増えるごとに守護者のHP<b>+${pct(K.BOSS_SHARE || 0.6)}</b>`,
         '門と守護者の間の扉は生存者全員がそろうと開く']],
@@ -286,10 +286,10 @@
         'ホストは昇降機の札から全員で降下できる',
         '難易度はホストが碑で選択',
         'ランが終わると全員で同じ降下口へ戻る']],
-      ['📜', 'セーブ', [
-        '図鑑・記録・功績は各自のセーブに入る',
+      ['📜', '記録', [
+        '図鑑・記録・功績は各自に残る',
         'ランの記録はホストに残る',
-        '別の日の続きは全員がホストの降下口に集まり、ホストが碑で「続きから」を選ぶ。エリアの入口から全員で再開']],
+        '全員が降下口に集まりホストが碑で「続きから」を選択']],
     ];
     if (!isM()) items.push(['📍', '合図とチャット', [`${key('ping')} 視線の先にピン・すばやく2回で危険の合図`, '<kbd>Enter</kbd> チャット', 'メニュー中も時間は止まらない']]);
     return items.map(([ic, t, li], i) => `<div class="lb-acc${i === 0 ? ' open' : ''}"><button><span class="lb-seal">${ic}</span>${esc(t)}</button><div><ul>${li.map((x) => `<li>${x}</li>`).join('')}</ul></div></div>`).join('');
@@ -330,7 +330,7 @@
   UI.depart = function (early) {
     const dp = UI.departEl, D = G.Run.DIFFS[K.diff.id] || G.Run.DIFFS.normal;
     const team = members().map((rp) => `<span style="--pc:${pcol(rp.id)}"><i></i>${esc(rp.name)}・${esc((CL().BY[clsOf(rp)] || CL().of(myCls())).name)}</span>`).join('');
-    if (!(dp.classList.contains('on') && dp._live)) dp.innerHTML = `<div class="dp-k">ABYSSAL DESCENT</div><div class="dp-t">${K.lateInfo ? '参加' : '出撃'}</div><div class="dp-d">${esc(G.Run.label(K.diff))}${K.lateInfo ? `・エリア${K.lateInfo.a}へ` : ''}</div><div class="dp-team">${team}</div><div class="dp-bar"><i></i></div><div class="dp-s">エリアを生成中…</div>`;
+    if (!(dp.classList.contains('on') && dp._live)) dp.innerHTML = `<div class="dp-k">ABYSSAL DESCENT</div><div class="dp-t">${K.lateInfo ? '参加' : '降下'}</div><div class="dp-d">${esc(G.Run.label(K.diff))}${K.lateInfo ? `・エリア ${K.lateInfo.a}へ` : ''}</div><div class="dp-team">${team}</div><div class="dp-bar"><i></i></div><div class="dp-s">エリアを生成中…</div>`;
     dp.classList.add('on'); dp._live = true; void dp.offsetWidth; dp.classList.add('show');
     if (early) return;
     const t0 = performance.now(), bar = dp.querySelector('.dp-bar i'), s = dp.querySelector('.dp-s'), GM = G.game;

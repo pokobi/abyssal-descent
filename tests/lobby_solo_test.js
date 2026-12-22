@@ -85,7 +85,7 @@ const PORT = +process.env.COOP_PORT || 9995;
       return { ok: r.st === 'modal' && r.n > 0 && re.test(r.t) && back.empty && back.st !== 'modal', r, back };
     };
     const os = [
-      ['stele', '#screens .ls-a [data-d]', /難易度の碑[\s\S]*難易度[\s\S]*途中の記録/],
+      ['stele', '#screens .ls-a [data-d]', /難易度の碑[\s\S]*難易度[\s\S]*記録[\s\S]*スロット1/],
       ['armory', '.cls-item', /クラス選びの台[\s\S]*クラスの選択[\s\S]*クラスの強化[\s\S]*にする/],
       ['codex', '.cx-tab[data-t="rec"].on', /全体の記録[\s\S]*挑戦回数/, "document.querySelector('.cx-tab[data-t=\"rec\"]').click(); document.querySelector('.cx-item') && document.querySelector('.cx-item').click(); 1"],
       ['training', '#screens .hs-opt', /手引き[\s\S]*最初から[\s\S]*操作の一覧/],

@@ -1,6 +1,6 @@
 'use strict';
 // What a press lands on: the buttons of the screens are hit where they are drawn, and a press is not lost on the way.
-//  - nothing unseen lies over a screen: the bag put away (#inv-ui parked: its kind filter, its 整理 and すべて取る asked for the pointer
+//  - nothing unseen lies over a screen: the bag put away (#inv-ui parked: its kind filter, its 整理 and 全て取る asked for the pointer
 //    of themselves), the warm-up drawings (ui.js warmChoice, duel.js warm), the room's panel of a shared hall. For every button, card and
 //    choice of a screen, the point at its middle and near its corners is that button (document.elementFromPoint);
 //  - the screens checked so: the pause menu, settings, the key settings, a choice, the boon pick, the parts bench (組み立て / 繰り上げ),

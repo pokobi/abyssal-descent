@@ -158,7 +158,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     for (const p of [g, l]) await p.eval('window.__old = 1; 1');
     await h.eval('G.Coop.quit(); 1');
     for (const p of [g, l]) { await p.until('!window.__old && window.G && G.Coop && G.Lobby && G.Lobby.active && !G.Coop._inRoom', 90000).catch(() => {}); await p.booted().catch(() => {}); await sleep(1200); }
-    const alone = await Promise.all([g, l].map((p) => J(p, "return { old: !!window.__old, room: G.Coop._inRoom, solo: !G.Coop.inRoom() && !G.Lobby.hooks.descend, net: !!G.Coop.net, toast: /部屋が閉じました/.test(document.getElementById('toasts').textContent + (window.__toastsSeen || '')), conn: !!G.Coop.lobbyEl && G.Coop.lobbyEl.classList.contains('conn-on') };")));
+    const alone = await Promise.all([g, l].map((p) => J(p, "return { old: !!window.__old, room: G.Coop._inRoom, solo: !G.Coop.inRoom() && !G.Lobby.hooks.descend, net: !!G.Coop.net, toast: /部屋が閉じた/.test(document.getElementById('toasts').textContent + (window.__toastsSeen || '')), conn: !!G.Coop.lobbyEl && G.Coop.lobbyEl.classList.contains('conn-on') };")));
     check(alone.every((a) => !a.old && !a.room && a.solo && !a.net && a.toast && !a.conn), 'the host gone: each guest\'s page up again in its own hall, alone, told the room closed ' + JSON.stringify(alone));
     for (const [n, p] of [['host', h], ['guest', g], ['late', l]]) { const e = p.errs.filter((x) => !/peerjs|cdn\.jsdelivr|favicon/i.test(x)); if (e.length) errs.push(n + ': ' + e.slice(0, 3).join(' | ')); }
     check(!errs.length, 'no errors on the pages ' + errs.join(' / ').slice(0, 400));

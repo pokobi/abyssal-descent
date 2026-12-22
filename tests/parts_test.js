@@ -59,7 +59,7 @@ const PORT = +process.env.COOP_PORT || 9991;
       return JSON.parse(r);
     };
     let r = await loot("document.getElementById('iv-all').click()");
-    check(r.inC === 0 && r.bag === 0 && r.rare === 1 && r.strip && r.shown === '1', 'すべて取る: the part leaves the corpse for the parts count, shown in the loot view ' + JSON.stringify(r));
+    check(r.inC === 0 && r.bag === 0 && r.rare === 1 && r.strip && r.shown === '1', '全て取る: the part leaves the corpse for the parts count, shown in the loot view ' + JSON.stringify(r));
     r = await loot("(() => { const el = document.querySelector(`.iv-it[data-uid=\"${window.__it.uid}\"]`); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, shiftKey: true, pointerId: 1 })); return 1; })()");
     check(r.inC === 0 && r.bag === 0 && r.rare === 2, 'shift + click: the same ' + JSON.stringify(r));
     r = await loot(`(async () => { const el = document.querySelector('.iv-it[data-uid="' + window.__it.uid + '"]'), a = el.getBoundingClientRect(), g = document.querySelector('[data-grid="bag"]').getBoundingClientRect();
@@ -127,7 +127,7 @@ const PORT = +process.env.COOP_PORT || 9991;
     // the top: a legendary cannot go up
     const bk = await p.eval("(() => { const nm = G.WEAPONS.find((w) => w.id === 'p_twin').name; return [...document.querySelectorAll('.pb-w')].find((b) => b.textContent.includes(nm)).dataset.k; })()");
     await click(`[data-k="${bk}"]`); await sleep(100);
-    check(await p.eval("document.getElementById('pb-raise').disabled && /もう一番上/.test(document.querySelector('.pb-why').textContent)"), 'a legendary: not pressable, もう一番上の格');
+    check(await p.eval("document.getElementById('pb-raise').disabled && /もう一番上/.test(document.querySelector('.pb-why').textContent)"), 'a legendary: not pressable, もう一番上のレアリティ');
     // a gun in the bag goes up where it lies (common -> uncommon)
     const wk = await p.eval("[...document.querySelectorAll('.pb-w')].find((b) => /ワスプ/.test(b.textContent)).dataset.k");
     await click(`[data-k="${wk}"]`); await sleep(100);
@@ -189,7 +189,7 @@ const PORT = +process.env.COOP_PORT || 9991;
     console.log('      ' + bl);
     check(/部品を一括売却（5点/.test(bl), 'the pawn has a bulk sale for weapon parts');
     await p.eval("document.getElementById('pw-bulk-btn').click(); 1"); await sleep(300);
-    await p.eval("[...document.querySelectorAll('#screens .choice')].find((e) => /すべて売る/.test(e.textContent)).click(); 1"); await sleep(300);
+    await p.eval("[...document.querySelectorAll('#screens .choice')].find((e) => /全て売る/.test(e.textContent)).click(); 1"); await sleep(300);
     check(G_total(await p.eval('JSON.stringify(G.player.parts)')) === 0 && (await p.eval('G.game.run.coins')) > 0, 'and it sells them all');
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
     // ---- shift + click out of a container (armour)

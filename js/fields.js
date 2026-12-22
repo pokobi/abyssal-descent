@@ -245,7 +245,7 @@
           case 'ice': P.fieldSlip = 0.12; P.fieldSlide = 1.8; break;
           case 'mud': P.fieldSpeed = 0.62; P.fieldJump = 0.72; break;
           case 'poison': if (doTick) { P.st.poisonStacks = Math.min(5, (P.st.poison > 0 ? P.st.poisonStacks || 1 : 0) + (P.st.poison > 0 ? (Math.random() < 0.3 ? 1 : 0) : 1)); P.st.poison = Math.max(P.st.poison || 0, 2.5); } break;
-          case 'thorns': P.fieldSpeed = 0.8; if (moving && hurtT <= 0) { hurtT = 0.5; C.damagePlayer(3 + G.game.area * 0.2, { src: 'aoe', pos: P.pos.clone(), cause: 'いばら' }); } break;
+          case 'thorns': P.fieldSpeed = 0.8; if (moving && hurtT <= 0) { hurtT = 0.5; C.damagePlayer(3 + G.game.area * 0.2, { src: 'aoe', pos: P.pos.clone(), cause: '茨' }); } break;
           case 'oil': if (f.burnT > 0 && hurtT <= 0) { hurtT = 0.5; C.damagePlayer(5 + G.game.area * 0.4, { src: 'aoe', elem: 'fire', pos: P.pos.clone(), cause: '炎' }); } break;
           case 'vent': if (P.vel.y < 12) { P.vel.y = 15; P.grounded = false; G.sfx.whoosh && G.sfx.whoosh(0.5, 1.0, true); P.fovKick = 8; } break;
         }

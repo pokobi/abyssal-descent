@@ -395,10 +395,10 @@
       this.state = 'rise'; this.stT = 0; this.cd = 2;
       this.light = { pos: this.pos.clone(), color: '#c06030', intensity: 10, range: 22, flame: 0, emit: false, ph: 0, prio: 5 };
       world.lightSources.push(this.light);
-      G.ui.toast('👑 深淵の王が玉座から立ち上がる……', 'warn');
+      G.ui.toast('👑 深淵の王が玉座から立ち上がる…', 'warn');
     }
     phaseText() {
-      if (this.state === 'transform') return '⚠ ……深淵が脈打つ';
+      if (this.state === 'transform') return '⚠ …深淵が脈打つ';
       if (this.form === 1) return this.hp < this.maxHp * 0.5 ? '👑 王冠の宝石が弱点 — 激昂' : '👑 王冠の宝石が弱点 — 薙ぎ払いと叩きつけの波はジャンプでかわせ';
       const a = this.anchors.filter((x) => x.alive).length;
       if (a) return `🔮 深淵の帳：楔 残り${a} — 楔を壊すまで化身へのダメージ大幅軽減`;
@@ -481,7 +481,7 @@
       if (a.k === 'gale') { J.arms.forEach((ar) => { ar.sh.rotation.x = U.damp(ar.sh.rotation.x, -2.6, 6, dt); }); return this.galeAct(a, dt, end, this.pos.clone()); }
       if (a.k === 'sweep') {
         this.face(P.pos, dt, a.t < 0.7 ? 3 : 0);
-        if (!a.tg) { a.tg = true; G.fx.telegraph(this.pos.clone().setY(0.02), 11, 0.95, 0xb040ff); G.ui.toastSmall('⚠ 大剣の薙ぎ払い — ジャンプで躱せ！'); G.sfx.attackWind && G.sfx.attackWind(this.pos, true); }
+        if (!a.tg) { a.tg = true; G.fx.telegraph(this.pos.clone().setY(0.02), 11, 0.95, 0xb040ff); G.ui.toastSmall('⚠ 大剣の薙ぎ払い — ジャンプでかわせ！'); G.sfx.attackWind && G.sfx.attackWind(this.pos, true); }
         if (a.t < 0.95) { arm.rotation.x = U.damp(arm.rotation.x, -1.5, 6, dt); arm.rotation.z = U.damp(arm.rotation.z, 1.3, 6, dt); return; }
         if (a.t < 1.35) { arm.rotation.z = 1.3 - (a.t - 0.95) / 0.4 * 2.8; if (Math.random() < dt * 40) { this.root.updateMatrixWorld(true); const tip = this.sword.localToWorld(V(0, 0, 6.5)); G.fx.add.spawn(tip.x, tip.y, tip.z, 0, 0, 0, 0.4, 0.3, 0.05, 0.7, 0.3, 1, 1, 0, 0); } }
         if (a.t > 1.1 && !a.hit) { a.hit = true; G.sfx.whoosh(0.9, 0.5); if (this.playerDistH() < 11.5 && P.pos.y < 1.3) { this.hurtPlayer(34, 'melee'); const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 12; P.vel.z += d.z * 12; P.vel.y = 5; } }
@@ -547,7 +547,7 @@
       for (const o of this.orbs) G.scene.remove(o);
       // clear the field
       for (const e of G.enemies.list) if (e.alive && !e.boss) { e.noReward = true; e.hp = 0; C.killEnemy(e, { src: 'clear', proc: true }, 0); }
-      G.ui.banner('……まだだ', '— 深淵の王は、深淵そのものとなる —', true);
+      G.ui.banner('……まだだ', '— 深淵の王は深淵そのものとなる —', true);
       G.sfx.monster(this.pos, 'roar', 0.3, 2); G.sfx.bell(); P.addShake(1);
     }
     updateTransform(dt) {
@@ -938,7 +938,7 @@
       G.bosses.purgeHazards(this);
       G.ui.bossBar(null);
       G.sfx.monster(this.pos, 'roar', 0.25, 2);
-      G.ui.banner('深淵を制した', '— 深淵の王は、静かに崩れ落ちる —', true);
+      G.ui.banner('深淵を制した', '— 深淵の王は静かに崩れ落ちる —', true);
     }
     updateFinalDeath(dt) {
       this.deathT += dt;

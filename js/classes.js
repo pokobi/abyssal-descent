@@ -12,7 +12,7 @@
       mods: { moveSpeed: 0.1 }, minus: '全力疾走のゲージが空の間は連射速度-10%', favName: 'SMG・ショットガン、機動・連射・装填の加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '動き続けて撃ち倒す' },
     { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'decoy', ult: 'ult_mark', grapple: 18, hp: 80,
-      mods: {}, minus: '腰だめ撃ちの拡散+40%', favName: '狙撃銃・DMR、会心・ヘッドショットの加護',
+      mods: {}, minus: '腰だめ射撃の拡散+40%', favName: 'スナイパーライフル・マークスマンライフル、会心・ヘッドショットの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'sniper' || o.arch === 'dmr'), look: '青いフード付きマントとマスク、右目の照準鏡', role: '遠くから急所を撃つ' },
     { id: 'blade', name: '剣士', icon: '⚔️', col: '#ffb040', gun: 'p_viper', melee: 'm_machete', skill: 'sk_rushcut', ult: 'ult_bladestorm', grapple: 15, hp: 120,
       mods: { magSize: -0.25, moveSpeed: 0.1 }, minus: '銃の装弾数-25%', favName: '近接武器、近接の加護',
@@ -37,9 +37,9 @@
     assault: { name: '全力疾走', icon: '💨', short: '速く動き続けるほど撃つ手が速くなる', rows: [['連射速度', '+25%'], ['リロード速度', '+30%'], ['拡散', '-40%']],
       notes: ['表は満タン時の値。効果はゲージの量に比例する。', '走るより速く動くとたまる。止まると約2秒で空になる。', 'スライディング・ダッシュ・グラップルでたまる。移動速度が高いほどたまりやすい。', '敵を倒すとゲージ+25%。倒した後と満タンの後は3秒減らない。'] },
     sniper: { name: '一点集中', icon: '🎯', short: 'ためるほど強い1発。ヘッドショットでゲージ回復', rows: [['与ダメ', '+40%'], ['弾の貫通', '1体']],
-      notes: ['与ダメは満タン時の値。ゲージの量に比例する。', 'ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', 'ヘッドショットでゲージ50%回復。ヘッドショットで倒すと全回復。', '腰だめ撃ちには乗らない。'] },
+      notes: ['与ダメは満タン時の値。ゲージの量に比例する。', 'ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', 'ヘッドショットでゲージ50%回復。ヘッドショットで倒すと全回復。', '腰だめ射撃には乗らない。'] },
     blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど攻撃も移動も速くなる', rows: [['近接の攻撃速度', '+30%'], ['移動速度', '+20%']],
-      notes: ['表は10層の値。近接を当てると層がたまる（上限10層）。', '1層につき近接の攻撃速度+3%・移動速度+2%。', '当てるたびに7.5秒続く。切れると全部なくなる。'] },
+      notes: ['表は10層の値。近接を当てると層がたまる（上限10層）。', '1層につき近接の攻撃速度+3%・移動速度+2%。', '当てるたびに7.5秒続く。切れると全てなくなる。'] },
     heavy: { name: '鉄壁', icon: '🛡️', short: '被弾するとしばらく硬くなる', rows: [['被弾後3秒間の被ダメ', '-10%'], ['常に被ダメ', '-10%']],
       notes: [] },
     mage: { name: '反応強化', icon: '🔮', short: '属性反応のダメージが大きい', rows: [['反応のダメージ・凍結の時間', '+20%'], ['沸騰・熱融のダメージボーナス', '+10%'], ['銃の属性付与の間隔', '-40%']],
@@ -53,15 +53,15 @@
   const PK = (id, name, icon, desc) => ({ id, name, icon, desc });
   const PERKS = {
     soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', '歴戦', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +1.25%・レア +2.5%・エピック +5%・レジェンダリー +10%・ミシック +20%）')],
-      [PK('soldier_2a', '迫撃砲', '🧨', '敵を倒すと近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了')]],
-    assault: [[PK('assault_1a', '全速', '👟', '全力疾走の効果+50%'), PK('assault_1b', '血の昂り', '🩸', '敵を倒すとHP5回復。5秒間移動速度+25%')],
-      [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし'), PK('assault_2b', '畳みかけ', '🤜', '倒すと全力疾走のゲージが満タンになる。満タンの間、与ダメ+35%')]],
+      [PK('soldier_2a', '迫撃砲', '🧨', '撃破時、近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了')]],
+    assault: [[PK('assault_1a', '全速', '👟', '全力疾走の効果+50%'), PK('assault_1b', '血の昂り', '🩸', '撃破時、HP5回復。5秒間移動速度+25%')],
+      [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし'), PK('assault_2b', '畳みかけ', '🤜', '撃破時、全力疾走のゲージが満タンになる。満タンの間、与ダメ+35%')]],
     sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大+40%）'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで弾薬を1発補充。倒すとさらに1発補充')],
-      [PK('sniper_2a', '急所撃ち', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり線上の敵をすべて貫く。貫通でダメージが落ちない')]],
-    blade: [[PK('blade_1a', '乱れ斬り', '🌀', '連斬の層1つにつき近接の与ダメ+3%'), PK('blade_1b', '間合い', '🍃', '近接攻撃の届く距離+30%')],
+      [PK('sniper_2a', '急所撃ち', '💀', '満タンの1発のヘッドショットが必ず会心になる'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり線上の敵を全て貫く。貫通でダメージが落ちない')]],
+    blade: [[PK('blade_1a', '乱れ斬り', '🌀', '連斬の層1つにつき近接ダメージ+3%'), PK('blade_1b', '間合い', '🍃', '近接攻撃の届く距離+30%')],
       [PK('blade_2a', '見切り', '👁️', '近接武器を持っている間、被弾直前にリロードでガードするとパリィ。近接攻撃には重撃の200%のダメージを返す。遠距離攻撃は防ぐだけ'), PK('blade_2b', '飛燕', '🕊️', '重撃で前へ斬撃を飛ばす。斬撃は敵を貫いて重撃の60%のダメージを与える')]],
     heavy: [[PK('heavy_1a', '不動の城', '🏯', '常時の被ダメが-20%になる'), PK('heavy_1b', '完全防御', '🌳', '近接防御のガード率100%')],
-      [PK('heavy_2a', '防弾盾', '🔰', 'ADS中、前からの攻撃を防ぐ盾を構える。耐久は最大HPの60%。構えていない間に回復する。壊れると20秒で復活'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けてもHP1で耐えて2秒間無敵になる（90秒に1回）')]],
+      [PK('heavy_2a', '防弾盾', '🔰', 'ADS中、正面からの攻撃を防ぐ盾を構える。耐久は最大HPの60%。構えていない間に回復する。壊れると20秒で復活'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けてもHP1で耐えて2秒間無敵になる（90秒に1回）')]],
     mage: [[PK('mage_1a', '連鎖反応', '🌊', '反応のダメージが+35%になる'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム-20%')],
       [PK('mage_2a', '臨界', '🔥', '反応を起こすたびに8秒間与ダメ+4%（最大+40%）'), PK('mage_2b', '魔法障壁', '🔷', '反応を起こすたびにオーバーシールド+8（最大80）')]],
     grenadier: [[PK('grenadier_1a', '誘導弾', '🦾', '投擲物とグレネードランチャーの弾が近くの敵へ少し曲がる'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する')],
@@ -666,7 +666,7 @@
           <div class="cls-sec">スキル</div>
           ${skRow('スキル', k.skill, false)}
           ${skRow('アルティメット', k.ult, true)}
-          ${G.Inv && G.Inv.bagHTML ? `<div class="cls-sec">バッグ</div>${G.Inv.bagHTML(c.id)}` : ''}
+          ${G.Inv && G.Inv.bagHTML ? `<div class="cls-sec">インベントリ</div>${G.Inv.bagHTML(c.id)}` : ''}
         </div>
         <div class="cls-col">
           <div class="cls-sec">固有効果</div>
@@ -679,7 +679,7 @@
           ${bar('移動速度', n.move, 85, 110, n.move + '%', n.move >= 100)}
           ${bar('グラップル', 32 - n.grapple, 0, 18, 'CT ' + n.grapple + '秒', n.grapple <= 18)}
           <div class="cls-sec">その他</div>
-          <div class="cls-kv"><span>出やすい物</span><b>${esc(c.favName)}</b></div>
+          <div class="cls-kv"><span>出やすい装備・加護</span><b>${esc(c.favName)}</b></div>
           <div class="cls-kv"><span>見た目</span><b>${esc(c.look)}</b></div>
           <div class="cls-kv"><span>記録</span><b>${esc(rec(c))}</b></div>
         </div>
@@ -829,7 +829,7 @@
     const s = UI.screen(`<div class="cls-wrap" style="--cc:${CL.of(cur).col}">${head}
       <div class="cls-main"><div class="cls-list">${items}</div>
         <div class="cls-view"><div class="cls-model"><div class="cls-host"></div><div class="cls-hint">ドラッグで回転</div></div><div class="cls-detail">${CL.detailHTML(CL.of(cur))}</div></div></div>
-      <div class="cls-foot"><span class="cls-note">拾った物はどのクラスでも使える。</span><span>${opts.extra ? `<button class="btn" id="cls-extra">${esc(opts.extra.label)}</button> ` : ''}<button class="btn" id="cls-back" data-esc>↩ ${HU ? HU.leaveWord(back) : '戻る'}</button> <button class="btn primary" id="cls-go"></button></span></div></div>`, opts.look !== undefined ? opts.look : G.game.state === 'title' ? '' : 'solid'); // (from the end of the tutorial: over the game, not see-through)
+      <div class="cls-foot"><span class="cls-note">拾った装備はどのクラスでも使える。</span><span>${opts.extra ? `<button class="btn" id="cls-extra">${esc(opts.extra.label)}</button> ` : ''}<button class="btn" id="cls-back" data-esc>↩ ${HU ? HU.leaveWord(back) : '戻る'}</button> <button class="btn primary" id="cls-go"></button></span></div></div>`, opts.look !== undefined ? opts.look : G.game.state === 'title' ? '' : 'solid'); // (from the end of the tutorial: over the game, not see-through)
     const wrap = s.querySelector('.cls-wrap'), list = s.querySelector('.cls-list'), det = s.querySelector('.cls-detail'), host = s.querySelector('.cls-host');
     const show = () => {
       const c = CL.of(cur);

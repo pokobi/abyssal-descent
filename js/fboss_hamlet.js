@@ -275,7 +275,7 @@
       takeMul(info) {
         const p = info && info.part;
         if (p === 'crow') return CROWK;
-        if (p === 'heart') { if (info && info.src === 'bullet' && Math.random() < 0.25) G.fx.dmgNum(this.main.centerRef.clone().add(V(0, 1, 0)), '弱点!', 'crit'); return HEART; }
+        if (p === 'heart') { if (info && info.src === 'bullet' && Math.random() < 0.25) G.fx.dmgNum(this.main.centerRef.clone().add(V(0, 1, 0)), '弱点！', 'crit'); return HEART; }
         return 1;
       }
       shootCrow(at) {
@@ -287,7 +287,7 @@
       }
       phaseText() {
         if (this.state === 'intro') return '';
-        const HINT = { reap: '⚠ 大鎌 — しゃがむか離れろ', furrow: '⚠ 畝が走る — 線から出るか跳べ', crows: '🐦 鴉 — 動き続けろ　撃ち落とせる', straw: '⚠ 藁 — 印から出ろ', pounce: '⚠ 跳びかかり — 円から出ろ', blaze: '🔥 火走り — 線から横へ' };
+        const HINT = { reap: '⚠ 大鎌 — しゃがむか離れろ', furrow: '⚠ 畝が走る — 線から出るか跳べ', crows: '🐦 鴉 — 動き続けろ　撃ち落とせる', straw: '⚠ 藁の束 — 印から出ろ', pounce: '⚠ 飛びかかり — 円から出ろ', blaze: '🔥 火走り — 線から横へ' };
         const k = this.act && this.act.id;
         if (k && HINT[k]) return HINT[k];
         return this.phase >= 2 ? '🔥 燃えている　|　胸の藁の裂け目が弱点' : '胸の藁の裂け目が弱点';
@@ -472,7 +472,7 @@
         const k = seg(a.t, 0, W);
         Object.assign(s, { pit: 0.2 + Math.sin(a.t * 26) * 0.06 * k, roll: Math.sin(a.t * 22) * 0.12 * k, hy: -0.1 * k, sx: -0.62, sy: 1.0 + 0.3 * k, sre: 0.9, sry: -0.8, fx: 0.62, fy: 1.0 + 0.3 * k, fre: 0.9, fry: 0.8 });
         this.pr = 10;
-        if (!a.init) { a.init = true; G.sfx.attackWind(this.pos, true); this.hint('straw', '⚠ 藁 — 印から出ろ'); }
+        if (!a.init) { a.init = true; G.sfx.attackWind(this.pos, true); this.hint('straw', '⚠ 藁の束 — 印から出ろ'); }
         if (!a.go && a.t >= W) {
           a.go = true; a.B = [];
           const from = this.J.spine.localToWorld(V(0, P.T * 0.5, 0.1)), w = this.world, aim = Pp.pos.clone().addScaledVector(Pp.vel, 0.45).setY(0);
@@ -502,7 +502,7 @@
       // 跳びかかり: down low on its long legs, then a leap onto where you are, the fork driven down as it lands (leave the ring)
       a_pounce(a, dt) {
         const s = this.ps, W = Math.max(a.wind || 0.8, 0.6), AIR = 0.85, Pp = Pl();
-        if (!a.init) { a.init = true; G.sfx.attackWind(this.pos, true); this.hint('pounce', '⚠ 跳びかかり — 円から出ろ'); }
+        if (!a.init) { a.init = true; G.sfx.attackWind(this.pos, true); this.hint('pounce', '⚠ 飛びかかり — 円から出ろ'); }
         if (!a.tgt) this.face(Pp.pos, dt, 8);
         if (!a.tgt && a.t >= W * 0.45) {
           let t = Pp.pos.clone().addScaledVector(Pp.vel, 0.45).setY(0);

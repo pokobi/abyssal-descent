@@ -87,7 +87,7 @@
   function confirmSkill(i) {
     const sk = P().skills[i], d = sk.def, key = G.input.skillKey(i);
     const augs = [...P().buffs.keys()].filter((id) => G.BUFF_BY_ID[id] && G.BUFF_BY_ID[id].skill === sk.id).length;
-    GM().modal(`⚠ ${d.ult ? 'アルティメット' : 'スキル'}を売却しますか？`, `<b style="color:${R(d.rarity)}">[${key}] ${d.icon} ${U.esc(d.name)}${G.abilities.lvText(sk) ? ' ' + G.abilities.lvText(sk) : ''}</b> を売却します。${d.ult ? `${key}枠は初期のアルティメット（${G.SKILL_BY_ID[G.Classes ? G.Classes.of(P().cls).ult : G.DEFAULT_ULT].name}）に戻ります。` : key + '枠は空になります。'}${augs ? `<br>このスキル専用の強化（${augs}種）は、同じスキルを再び手に入れるまで効果がありません。` : ''}`, [
+    GM().modal(`⚠ ${d.ult ? 'アルティメット' : 'スキル'}を売却しますか？`, `<b style="color:${R(d.rarity)}">[${key}] ${d.icon} ${U.esc(d.name)}${G.abilities.lvText(sk) ? ' ' + G.abilities.lvText(sk) : ''}</b> を売却します。${d.ult ? `${key}枠は初期のアルティメット（${G.SKILL_BY_ID[G.Classes ? G.Classes.of(P().cls).ult : G.DEFAULT_ULT].name}）に戻ります。` : key + '枠は空になります。'}${augs ? `<br>このスキル専用の強化（${augs}種）は同じスキルを再び入手するまで効果がありません。` : ''}`, [
       { icon: '💰', label: `売る（+${fmt(PW.skillValue(sk))}🪙）`, onPick: () => { sellSkill(i); again(); } },
       { icon: '↩', label: 'やめる', onPick: again },
     ]);
@@ -103,7 +103,7 @@
       opts.push({ icon: '💰', label: `アタッチメントごと売る（+${fmt(base + extra)}🪙）`, sub: 'アタッチメントも一緒に手放します', onPick: () => { sellGun(w, true); again(); } });
     } else opts.push({ icon: '💰', label: `売る（+${fmt(base)}🪙）`, onPick: () => { sellGun(w, false); again(); } });
     opts.push({ icon: '↩', label: 'やめる', onPick: again });
-    GM().modal('⚠ 武器を売却しますか？', `<b style="color:${R(w.def.rarity)}">${G.weapons.keyLabel(w)}${w.def.icon} ${U.esc(w.def.name)}</b> を売却します。売却した武器は戻りません。${attTxt}${P().weapons.length <= 1 ? `<br><b style="color:#ff8a70">⚠ これが最後の銃です。売ると銃が無くなり、${P().melee && P().melee.id !== (G.BARE_MELEE || 'fists') ? '近接武器' : '素手'}だけで戦うことになります。</b>` : ''}`, opts);
+    GM().modal('⚠ 武器を売却しますか？', `<b style="color:${R(w.def.rarity)}">${G.weapons.keyLabel(w)}${w.def.icon} ${U.esc(w.def.name)}</b> を売却します。売却した武器は戻りません。${attTxt}${P().weapons.length <= 1 ? `<br><b style="color:#ff8a70">⚠ これが最後の銃です。売ると${P().melee && P().melee.id !== (G.BARE_MELEE || 'fists') ? '近接武器' : '素手'}だけで戦うことになります。</b>` : ''}`, opts);
   }
   function confirmMelee() {
     const m = P().melee;
@@ -169,8 +169,8 @@
   // tab bulk sales (all but valuables) always ask first: what goes, for how much, and any piece worth a second look
   function confirmBulk(title, what, sum, warn, doSell) {
     GM()._keepModal = true;
-    setTimeout(() => GM().modal(title, `${what} <b>（+${fmt(sum)}🪙）</b> を売却します。${warn ? `<br><span style="color:#e080ff">⚠️ ${warn} が含まれています。</span>` : ''}`, [
-      { icon: '💰', label: `すべて売る（+${fmt(sum)}🪙）`, onPick: () => { doSell(); again(); } },
+    setTimeout(() => GM().modal(title, `${what} <b>（+${fmt(sum)}🪙）</b> を売却します。${warn ? `<br><span style="color:#e080ff">⚠ ${warn} が含まれています。</span>` : ''}`, [
+      { icon: '💰', label: `全て売る（+${fmt(sum)}🪙）`, onPick: () => { doSell(); again(); } },
       { icon: '↩', label: 'やめる', onPick: again },
     ]), 0);
   }
@@ -245,7 +245,7 @@
           if (!parts.length) return;
           // (a set of three is a weapon at the workbench: worth a second look before it goes for a few coins)
           const sets = parts.filter((r) => G.Parts.count(r) >= G.Parts.NEED).length;
-          confirmBulk('🔧 部品を一括売却しますか？', `武器の部品 <b>${count}点</b>`, sum, sets ? `${G.Parts.NEED}つ揃っている格 <b>${sets}種</b>` : '', () => {
+          confirmBulk('🔧 部品を一括売却しますか？', `武器の部品 <b>${count}点</b>`, sum, sets ? `${G.Parts.NEED}つ揃っているレアリティ <b>${sets}種</b>` : '', () => {
             for (const r of parts) IV.takeParts(p, r, G.Parts.count(r));
             pay(sum, `部品${count}点`);
             G.ui.toast(`🔧 部品 ${count}点を売却した（+${fmt(sum)}🪙）`, 'good');
@@ -303,7 +303,7 @@
   // the parts of the counter's screen (each drawn alone again after a sale: sold)
   const tabsHTML = (all) => CATS.map(([k, n]) => { const c = k === 'all' ? all.length : all.filter((r) => r.cat === k).length; return `<span class="pw-tab${PW.tab === k ? ' on' : ''}${c ? '' : ' none'}" data-t="${k}">${n} <small>${c}</small></span>`; }).join('');
   const bulkHTML = (bulk) => (bulk ? `<button class="btn${bulk.primary && bulk.count ? ' primary' : ''}" id="pw-bulk-btn" ${bulk.count ? '' : 'disabled'}>${bulk.label}</button>` : '');
-  const rowIn = (r, i) => `<span class="pw-ic${r.kc ? ' ' + r.kc : ''}">${r.icon}${G.Elem.badge(r.el)}</span><div class="pw-t"><b>${U.esc(r.name)}</b><small>${U.esc(r.sub)}</small></div><span class="pw-v">${r.no ? '—' : '+' + fmt(r.v) + '🪙' + (r.n > 1 ? '<small>/1個</small>' : '')}</span>${r.no ? '' : `<button class="btn small" data-s="${i}">売る</button>`}${r.actAll ? `<button class="btn small" data-a="${i}">すべて（+${fmt(r.v * r.n)}）</button>` : ''}`;
+  const rowIn = (r, i) => `<span class="pw-ic${r.kc ? ' ' + r.kc : ''}">${r.icon}${G.Elem.badge(r.el)}</span><div class="pw-t"><b>${U.esc(r.name)}</b><small>${U.esc(r.sub)}</small></div><span class="pw-v">${r.no ? '—' : '+' + fmt(r.v) + '🪙' + (r.n > 1 ? '<small>/1個</small>' : '')}</span>${r.no ? '' : `<button class="btn small" data-s="${i}">売る</button>`}${r.actAll ? `<button class="btn small" data-a="${i}">全て（+${fmt(r.v * r.n)}）</button>` : ''}`;
   const NONE = '<div class="pw-none">売却できるアイテムがない</div>';
   let cur = null; // (the counter as drawn: its screen, the drawing it is, its rows by their place)
   function wireRows(el, list) {

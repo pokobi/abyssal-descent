@@ -100,7 +100,7 @@ window.G = window.G || {};
     if (/減る速さ/.test(clause)) return /クールタイム|CT/.test(clause) ? 'higher' : 'lower';
     if (/(落ちる|遅くな|下がる|低下|減る)/.test(clause)) return 'bad';
     // what is done TO a foe ("当たった敵は1秒間移動速度-40%", "敵に…その属性の耐性-30%") is a gain when it goes down
-    if ((/(敵は|鈍足)/.test(sent) && /(移動速度|攻撃速度|動き)\s*$/.test(clause)) || (/敵(は|に)/.test(sent) && /耐性\s*$/.test(clause))) return 'lower';
+    if ((/(敵は|鈍化)/.test(sent) && /(移動速度|攻撃速度|動き)\s*$/.test(clause)) || (/敵(は|に)/.test(sent) && /耐性\s*$/.test(clause))) return 'lower';
     if (foe) return /(被ダメ|受けるダメージ|装甲)/.test(clause) ? 'higher' : 'lower';
     let lower = LOWER_BETTER.test(clause);
     if (REDUCER.test(near.replace(/[\s:：]+$/, ''))) return 'up'; // reducing a bad thing (as a gain) written "+"

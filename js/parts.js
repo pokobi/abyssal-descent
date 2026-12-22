@@ -21,7 +21,7 @@
     const rn = G.RARITY[r].name;
     G.PARTS.push({ id: `pt_${r}`, kind: 'part', rarity: r, name: `武器の部品（${rn}）`, short: '武器の部品', icon: PT.ICON, value: Math.round(WPRICE[r] * 0.03),
       desc: r === 'common' ? `作業台で${PT.NEED}つをアンコモンの部品1つにできる。インベントリの枠は取らない。`
-        : `作業台で${PT.NEED}つ使うと所持している武器1つを${rn}に上げられる。下の格の部品${PT.NEED}つからも作れる。インベントリの枠は取らない。` });
+        : `作業台で${PT.NEED}つ使うと所持している武器1つを${rn}に上げられる。下のレアリティの部品${PT.NEED}つからも作れる。インベントリの枠は取らない。` });
   }
   G.PART_BY_ID = Object.fromEntries(G.PARTS.map((p) => [p.id, p]));
   PT.R = G.PARTS.map((p) => p.rarity); // the rarities parts come in, lowest first
@@ -92,14 +92,14 @@
       const x = it.gun || {}, gun = it.type === 'gun';
       const w = gun ? Wp.make(it.id, x.rar) : Wp.makeMelee(it.id, x.rar);
       if (gun) w.atts = Object.fromEntries(Object.entries(x.atts || {}).filter(([, a]) => G.ATT_BY_ID[a]));
-      out.push({ key: 'b' + it.uid, kind: gun ? 'gun' : 'melee', where: 'バッグ', w, def: w.def, it, c: p.bag });
+      out.push({ key: 'b' + it.uid, kind: gun ? 'gun' : 'melee', where: 'インベントリ', w, def: w.def, it, c: p.bag });
     }
     return out;
   };
   // why a weapon cannot go up now ('' when it can): at the top, short of parts, short of coins
   PT.why = function (t, free) {
     const to = PT.toOf(t.def);
-    if (!to) return t.def.mythic ? 'ミシックは上げられない' : 'もう一番上の格';
+    if (!to) return t.def.mythic ? 'ミシックは上げられない' : 'もう一番上のレアリティ';
     const n = PT.count(to);
     if (n < PT.NEED) return `${G.RARITY[to].name}の部品があと${PT.NEED - n}個いる`;
     const c = PT.cost(to, free);
@@ -127,10 +127,10 @@
   };
   // the whetstone (金剛砥石, inventory.js IV.isChisel) on one of PT.arms: that weapon one rarity up and the chisel spent; nothing taken when
   // the weapon cannot go up. Returns '' when it went up, or why it did not
-  PT.chiselWhy = (t) => (!t ? '武器がない' : PT.toOf(t.def) ? '' : t.def.mythic ? 'ミシックは上げられない' : t.def.id === G.BARE_MELEE ? '素手は上げられない' : 'もう一番上の格');
+  PT.chiselWhy = (t) => (!t ? '武器がない' : PT.toOf(t.def) ? '' : t.def.mythic ? 'ミシックは上げられない' : t.def.id === G.BARE_MELEE ? '素手は上げられない' : 'もう一番上のレアリティ');
   PT.chisel = function (t, kit, from) {
     const why = PT.chiselWhy(t); if (why) return why;
-    if (!PT.lift(t, '⚒️')) return 'もう一番上の格';
+    if (!PT.lift(t, '⚒️')) return 'もう一番上のレアリティ';
     kit.n--; if (kit.n <= 0 && from) IV.remove(from, kit); else if (from) IV.changed(from);
     G.sfx.mech('magIn', 0, 0.9); setTimeout(() => G.sfx.mech('click', 0, 0.8), 120);
     return '';
@@ -151,7 +151,7 @@
   const costTxt = (c) => (c ? `${U.fmt(c)}🪙` : '無料');
   PT.benchInfo = function (free) {
     const ready = PT.arms().filter((t) => !PT.why(t, free)).length, have = PT.total();
-    return { icon: '🔧', name: free ? '部品の作業台（無料）' : '部品の作業台', rc: '#c8a878', cat: free ? '武器の格上げ（無料・何度でも）' : '武器の格上げ（有料）',
+    return { icon: '🔧', name: free ? '部品の作業台（無料）' : '部品の作業台', rc: '#c8a878', cat: free ? '武器のレアリティ+1（無料・何度でも）' : '武器のレアリティ+1（有料）',
       desc: !have ? '部品を持っていない。亡骸や宝箱から見つかる。' : ready ? `上げられる武器 ${ready}` : `所持している部品 ${have}個`, action: '使う' };
   };
   // the numbers that change with the rarity, as the weapon hits in your hands (weapons.js gunView / meleeView): [name, value, pellets]
@@ -176,9 +176,9 @@
     done = null;
     const s = UI.screen(`<div class="pb-wrap">
       <div class="pb-head"><div class="pb-title">🔧 部品の作業台<span class="pb-tag${free ? ' free' : ''}">${free ? '無料' : '有料'}</span></div><div class="pb-coins"></div></div>
-      <div class="pb-rule">上げたい格の部品${PT.NEED}つで武器を1つ上の格へ</div>
+      <div class="pb-rule">1つ上のレアリティの部品${PT.NEED}つで武器のレアリティ+1</div>
       <div class="pb-main"><div class="pb-list"></div><div class="pb-side"></div></div>
-      <div class="pb-foot"><div class="pb-mix"><div class="pb-mh"><b>${PT.ICON} 部品の合成</b><span>同じ格の部品${PT.NEED}つを1つ上の格の部品1つに</span></div><div class="pb-parts"></div></div><button class="btn" id="pb-close">閉じる</button></div></div>`, 'pb-screen');
+      <div class="pb-foot"><div class="pb-mix"><div class="pb-mh"><b>${PT.ICON} 部品の合成</b><span>同じレアリティの部品${PT.NEED}つを1つ上のレアリティの部品1つに</span></div><div class="pb-parts"></div></div><button class="btn" id="pb-close">閉じる</button></div></div>`, 'pb-screen');
     const wrap = s.querySelector('.pb-wrap'), list = wrap.querySelector('.pb-list'), side = wrap.querySelector('.pb-side'), strip = wrap.querySelector('.pb-parts');
     const hov = (root) => root.querySelectorAll('button').forEach((b) => { if (!b._hv) { b._hv = 1; b.addEventListener('mouseenter', () => G.sfx.ui('hover')); } });
     const close = () => { UI.clearScreen(); gm.resume(); };
@@ -193,7 +193,7 @@
     };
     const updRow = (t) => { const b = list.querySelector(`[data-k="${t.key}"]`); if (!b) return; UI.put(b, rowIn(t)); b.style.setProperty('--rc', RC(t.def.rarity)); b.classList.toggle('ready', !PT.why(t, free)); b.classList.toggle('max', !PT.toOf(t.def)); };
     const drawList = () => {
-      UI.put(list, arms.length ? arms.map((t) => `<button class="pb-w${t.key === selKey ? ' sel' : ''}" data-k="${t.key}"></button>`).join('') : '<div class="pb-empty">格上げできる武器なし</div>');
+      UI.put(list, arms.length ? arms.map((t) => `<button class="pb-w${t.key === selKey ? ' sel' : ''}" data-k="${t.key}"></button>`).join('') : '<div class="pb-empty">レアリティを上げられる武器なし</div>');
       for (const t of arms) updRow(t);
       list.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { if (selKey === b.dataset.k) return; selKey = b.dataset.k; done = null; G.sfx.ui('click'); list.querySelectorAll('.pb-w').forEach((x) => x.classList.toggle('sel', x.dataset.k === selKey)); updSide(); }; });
       hov(list);
@@ -212,7 +212,7 @@
       } else {
         const nd = G.armAt(d, to), n = PT.count(to), c = PT.cost(to, free);
         body = `${ladder(d, to)}<div class="pb-sec">上げると</div>${rowsOf(numsAt(t, d), numsAt(t, nd))}
-          <div class="pb-keep">変わらない物：${esc(keep)}</div>
+          <div class="pb-keep">変わらない項目：${esc(keep)}</div>
           <div class="pb-need"><span class="pb-pi" style="--rc:${RC(to)}">${PT.ICON}</span><span>${RNm(to)}の部品</span><b class="${n >= PT.NEED ? 'ok' : 'short'}">${n}</b><i>/ ${PT.NEED}</i><span class="pb-cost">${costTxt(c)}</span></div>`;
       }
       side.classList.toggle('fin', !!fin);

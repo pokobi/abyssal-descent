@@ -19,14 +19,14 @@
   // ---------------------------------------------------------------- mutations
   // Each mutation changes how a foe behaves. Shown as icons on the HP bar and as a coloured aura.
   D.MUTS = [
-    { id: 'blink', name: '瞬間移動', icon: '🌀', col: 0x60a0ff, desc: '被弾すると一定確率でプレイヤーの近くへ瞬間移動する。' },
+    { id: 'blink', name: '瞬間移動', icon: '🌀', col: 0x60a0ff, desc: '被弾すると一定確率で近くへ瞬間移動してくる。' },
     { id: 'warden', name: '盾役', icon: '🛡️', col: 0x80d0ff, desc: '周囲の仲間にシールドを張り続ける。' },
     { id: 'volatile', name: '自爆', icon: '💥', col: 0xff7020, desc: '倒されると少し遅れて爆発する。' },
-    { id: 'undying', name: '復活', icon: '♻️', col: 0xe0e0a0, desc: '一度だけHP40%で蘇る。' },
+    { id: 'undying', name: '復活', icon: '♻️', col: 0xe0e0a0, desc: '一度だけHP40%で復活する。' },
     { id: 'haste', name: '加速', icon: '💨', col: 0x80ffb0, desc: '自分と周囲の仲間の移動速度を上げる。' },
     { id: 'leech', name: '吸血', icon: '🩸', col: 0xc01030, desc: '攻撃を当てると少し回復する。' },
-    { id: 'gravity', name: '重力', icon: '🧲', col: 0x9060ff, desc: '定期的にプレイヤーを引き寄せる。' },
-    { id: 'mirror', name: '反射', icon: '🪞', col: 0xd0e8ff, desc: '7〜10秒ごとに約2秒鏡の殻をまとう。殻が閉じている間に銃で撃つと、ダメージの一部が自分に跳ね返る。' },
+    { id: 'gravity', name: '重力', icon: '🧲', col: 0x9060ff, desc: '定期的に引き寄せてくる。' },
+    { id: 'mirror', name: '反射', icon: '🪞', col: 0xd0e8ff, desc: '7〜10秒ごとに約2秒鏡の殻を纏う。殻が閉じている間に銃で撃つと、ダメージの一部が自分に跳ね返る。' },
     { id: 'splitter', name: '分裂', icon: '🧬', col: 0xa0e040, desc: '倒されると小さな分身を2体生む。' },
     { id: 'frenzy', name: '狂乱', icon: '😈', col: 0xff3030, desc: 'HPが40%を切ると速くなり攻撃間隔も短くなる。' },
     { id: 'nullify', name: '無効化', icon: '🚫', col: 0xb0b0b0, desc: '状態異常・属性とスタンを一切受けない。' },
@@ -443,7 +443,7 @@
     { id: 'darkness', name: '暗黒', icon: '🌑', desc: '光が奪われる。手元の灯りだけが頼り。' },
     { id: 'meteor', name: '隕石雨', icon: '☄️', desc: '頭上から火球が降り注ぐ。落下地点に赤い円が出る。' },
     { id: 'stalker', name: '追跡者', icon: '👁️‍🗨️', desc: 'しばらくすると倒せない追跡者が現れ、ゆっくり追ってくる。エリアを片付けると消える。' },
-    { id: 'miasma', name: '毒ガス', icon: '☁️', desc: '毒の霧が漂ってプレイヤーに寄ってくる。中にいるとHPが削れる。' },
+    { id: 'miasma', name: '毒ガス', icon: '☁️', desc: '毒の霧が漂って寄ってくる。中にいるとHPが削れる。' },
   ];
   D.ANOM_BY_ID = Object.fromEntries(D.ANOMS.map((a) => [a.id, a]));
   const COMBAT_KINDS = ['combat', 'elite', 'cursed', 'vault', 'trial', 'defense', 'feast'];
@@ -464,7 +464,7 @@
     for (const id of A.list) { G.save.mark('items', 'anom_' + id); D['start_' + id] && D['start_' + id](A); }
     const names = A.list.map((id) => D.ANOM_BY_ID[id].icon + ' ' + D.ANOM_BY_ID[id].name).join('　');
     const ids = A.list.slice();
-    setTimeout(() => { if (D.cur === A) G.HudX.anomalyAlert(ids); else G.ui.toast(`⚠ 異変: ${names}`, 'warn'); }, 450);
+    setTimeout(() => { if (D.cur === A) G.HudX.anomalyAlert(ids); else G.ui.toast(`⚠ 異変：${names}`, 'warn'); }, 450);
   };
   // the area is cleared: the darkness lifts (other anomalies end with the area as before)
   D.liftDarkness = function () {
@@ -565,8 +565,8 @@
   // ---------------------------------------------------------------- pacts
   D.offerPact = function (after) {
     GM.offerBuffs(false, {
-      filter: (b) => b.cat === 'pact', title: 'ABYSSAL PACT', sub: '深淵は代償を求める — 誓いを一つ結べ　|　必須・報酬付き', noReroll: true,
-      onPicked: (b) => { if (b.id === 'pact_merciless') { P.revives++; G.ui.toast('🪔 魂の灯火が一つ灯った', 'good'); } },
+      filter: (b) => b.cat === 'pact', title: 'ABYSSAL PACT', sub: '深淵は代償を求める — 誓いを1つ結べ　|　必須・報酬付き', noReroll: true,
+      onPicked: (b) => { if (b.id === 'pact_merciless') { P.revives++; G.ui.toast('🪔 魂の灯火が1つ灯った', 'good'); } },
       after,
     });
   };
@@ -574,7 +574,7 @@
   // codex entries (mutations & anomalies are "discovered" when first met)
   D.CODEX = [
     { id: 'mut_pileres', name: '衝撃耐性 Ⅰ〜Ⅲ', icon: '🪨', rarity: 'epic', desc: 'パイルドライバーの衝撃を受け流す。Ⅰ: -30% / Ⅱ: -55% / Ⅲ: -75%。', cat: '耐性' },
-    ...D.MUTS.map((m) => ({ id: 'mut_' + m.id, name: '変異: ' + m.name, icon: m.icon, rarity: 'epic', desc: m.desc, cat: '変異' })),
-    ...D.ANOMS.map((a) => ({ id: 'anom_' + a.id, name: '異変: ' + a.name, icon: a.icon, rarity: 'legendary', desc: a.desc + '\n深層の戦闘エリアで発生することがある。', cat: '異変' })),
+    ...D.MUTS.map((m) => ({ id: 'mut_' + m.id, name: '変異：' + m.name, icon: m.icon, rarity: 'epic', desc: m.desc, cat: '変異' })),
+    ...D.ANOMS.map((a) => ({ id: 'anom_' + a.id, name: '異変：' + a.name, icon: a.icon, rarity: 'legendary', desc: a.desc + '\n深層の戦闘エリアで発生することがある。', cat: '異変' })),
   ];
 })();

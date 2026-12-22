@@ -147,7 +147,7 @@
     } else {
       for (const it of FG.damagedList()) {
         const f = G.Inv.durFrac(it), c = FG.repairPrice(it);
-        out.push({ it, html: (k, sel) => itemTile(it, k, sel, `${it.broken ? '<b class="fg-bad">壊れている</b>' : `耐久 <b style="color:${durCol(f)}">${Math.round(f * 100)}%</b>`}　<b class="fg-pr">${fmt(c)}🪙</b>`, isWorn(it) ? '装備中' : '') });
+        out.push({ it, html: (k, sel) => itemTile(it, k, sel, `${it.broken ? '<b class="fg-bad">破損</b>' : `耐久 <b style="color:${durCol(f)}">${Math.round(f * 100)}%</b>`}　<b class="fg-pr">${fmt(c)}🪙</b>`, isWorn(it) ? '装備中' : '') });
       }
     }
     return out;
@@ -168,7 +168,7 @@
     tabsEl.style.display = tabs.length ? '' : 'none';
     const inv = root.querySelector('.alch-inv'), grid = root.querySelector('.fg-grid'), top = inv.scrollTop;
     G.ui.put(grid, list.length ? list.map((r, k) => r.html(k, keyOf(r) === S.sel)).join('')
-      : `<div class="alch-empty">${S.tab === 'ench' ? '防具がない' : '傷んだ防具はない'}</div>`);
+      : `<div class="alch-empty">${S.tab === 'ench' ? '防具がない' : '傷んでいる防具はない'}</div>`);
     inv.scrollTop = top;
     grid.classList.toggle('fg-lock', !!S.cands);
     G.ui.put(root.querySelector('.fg-work'), S.tab === 'ench' ? workEnch() : workFix(list));
@@ -225,7 +225,7 @@
     const it = S.sel, leave = '<button class="btn small alch-close" id="c-cancel">🚶 立ち去る</button>';
     if (!it) return `<div class="alch-prev wait"><div class="ap-ic">✦</div><div class="ap-txt">防具がない</div></div>${leave}`;
     const d = G.ARMOR_BY_ID[it.id], rc = R(d.rarity), run = GM().run;
-    const head = `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）· 防御力 ${d.def}${it.broken ? ' · <b class="fg-bad">壊れている</b>' : ''}</span></div>${lockBtn(it)}</div>`;
+    const head = `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）· 防御力 ${d.def}${it.broken ? ' · <b class="fg-bad">破損</b>' : ''}</span></div>${lockBtn(it)}</div>`;
     if (S.cands) {
       const cur = it.ench[S.slot];
       const card = (e, k) => `<button class="fg-cand" data-cand="${k}"><span class="fg-ctx">✦ ${esc(G.enchantText(e))}</span>${qBar(e)}<small>${range(e, d)}</small></button>`;
@@ -263,8 +263,8 @@
   function workFix(list) {
     const it = S.sel, run = GM().run, leave = '<button class="btn small alch-close" id="c-cancel">🚶 立ち去る</button>';
     const all = list.map((r) => r.it), tot = FG.repairTotal(all);
-    const allBtn = all.length > 1 ? `<button class="btn alch-go fg-all" id="fg-fixall" ${run.coins >= tot ? '' : 'disabled'}>🛡️ すべて修理（${all.length}点・${fmt(tot)}🪙）</button>` : '';
-    if (!it) return `<div class="alch-prev wait"><div class="ap-ic">🛡️</div><div class="ap-txt">傷んだ防具はない</div></div>${leave}`;
+    const allBtn = all.length > 1 ? `<button class="btn alch-go fg-all" id="fg-fixall" ${run.coins >= tot ? '' : 'disabled'}>🛡️ 全て修理（${all.length}点・${fmt(tot)}🪙）</button>` : '';
+    if (!it) return `<div class="alch-prev wait"><div class="ap-ic">🛡️</div><div class="ap-txt">傷んでいる防具はない</div></div>${leave}`;
     const d = G.ARMOR_BY_ID[it.id], rc = R(d.rarity), f = G.Inv.durFrac(it), c = FG.repairPrice(it);
     return `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）</span></div></div>
       <div class="fg-durbig"><span>耐久</span><i style="--f:${f.toFixed(3)};--dc:${durCol(f)}"></i><b style="color:${durCol(f)}">${Math.ceil(G.Inv.durOf(it))} / ${G.Inv.durMax(it)}</b></div>
@@ -305,7 +305,7 @@
     return `<div class="fga">${rows}</div>
       ${mains.length ? `<div class="fga-h">メイン</div>${mains.join('')}` : ''}
       <div class="fga-h">エンチャントの合計</div>${cats || '<div class="none">エンチャントなし</div>'}
-      ${broken ? `<div class="fga-warn">壊れた防具 ${broken}点：修理するまで効果なし</div>` : ''}`;
+      ${broken ? `<div class="fga-warn">破損した防具 ${broken}点：修理するまで効果なし</div>` : ''}`;
   };
 
   // ---------------- the HUD: a chip for each worn piece that is broken or nearly so ----------------
@@ -323,7 +323,7 @@
     const key = bad.map(([Sl, k, f]) => Sl.id + k + Math.round(f * 20)).join(',');
     if (key === hudKey) return;
     hudKey = key;
-    hudEl.innerHTML = bad.map(([Sl, k, f]) => `<div class="ah ${k === 'b' ? 'brk' : 'low'}" title="${k === 'b' ? `${Sl.name}の防具が壊れている` : `${Sl.name}の防具の耐久が残りわずか`}"><span class="ah-p">${Sl.name}</span>${k === 'b' ? '<em>破損</em>' : `<i style="--f:${f.toFixed(3)}"></i>`}</div>`).join('');
+    hudEl.innerHTML = bad.map(([Sl, k, f]) => `<div class="ah ${k === 'b' ? 'brk' : 'low'}" title="${k === 'b' ? `${Sl.name}の防具が破損` : `${Sl.name}の防具の耐久が残りわずか`}"><span class="ah-p">${Sl.name}</span>${k === 'b' ? '<em>破損</em>' : `<i style="--f:${f.toFixed(3)}"></i>`}</div>`).join('');
   }
   setInterval(() => { try { hud(); } catch (e) { console.error(e); } }, 300);
 

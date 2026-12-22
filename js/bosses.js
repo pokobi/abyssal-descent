@@ -280,7 +280,7 @@
         if (this.downT <= 0) {
           this.state = 'fight'; this.phase++;
           for (const c of this.cores) { c.broken = false; c.mesh.visible = true; c.hp = c.maxHp * (0.8 + this.phase * 0.1); c.maxHp = c.hp; }
-          G.sfx.stoneGrind(this.pos, 1.5); G.ui.toast(`魂核が再生した！（フェーズ${this.phase}）`, 'warn'); this.recover(3);
+          G.sfx.stoneGrind(this.pos, 1.5); G.ui.toast(`魂核が再生した！（第${this.phase}形態）`, 'warn'); this.recover(3);
         }
       } else {
         J.hips.position.y = U.damp(J.hips.position.y, 4.2, 3, dt);
@@ -735,7 +735,7 @@
         const tx = P.pos.x - this.pos.x, tz = P.pos.z - this.pos.z, l = Math.hypot(tx, tz) || 1;
         const front = (fx * tx + fz * tz) / l;
         if (this.state === 'stunned') return 1.6;
-        if (front < -0.3) { if (info.src === 'bullet' && Math.random() < 0.3) G.fx.dmgNum(this.main.centerRef.clone().add(V(0, 1, 0)), '弱点!', 'crit'); return 1.5; }
+        if (front < -0.3) { if (info.src === 'bullet' && Math.random() < 0.3) G.fx.dmgNum(this.main.centerRef.clone().add(V(0, 1, 0)), '弱点！', 'crit'); return 1.5; }
         if (info.src === 'explosion' || info.src === 'skill') return 0.5;
         if (front > 0.3 && info.src === 'bullet' && Math.random() < 0.25) { G.fx.sparks(info.pos || this.main.centerRef, null, 4, 0xffe0b0, 5); G.sfx.impact(this.pos, 'metal'); }
         return front > 0.3 ? 0.15 : 0.6;

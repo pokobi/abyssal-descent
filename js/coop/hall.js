@@ -494,7 +494,7 @@
     };
     H.onClass = (id) => { if (inRoom()) K.setClass(id); paint(); };
     H.bell = bell;
-    H.onReturn = () => { if (!K.live && !inRoom()) return false; backToHall(K._hostGone ? '部屋が閉じました' : null); return true; };
+    H.onReturn = () => { if (!K.live && !inRoom()) return false; backToHall(K._hostGone ? '部屋が閉じた' : null); return true; };
     // (the 手引き station is each player's own, alone or with others: left as solo's)
     // the host on the lift, not everyone aboard: the board on the shaft wall takes everyone down
     S.coop_lift = { name: '全員で降りる', icon: '⬇️', info: () => ({ cat: 'ホストのみ', desc: '乗っていない仲間も今のクラスのまま一緒に降下する。', action: '選ぶ' }), use: allDown };
@@ -541,7 +541,7 @@
     erred = true;
     const err0 = K.lobbyErr;
     K.lobbyErr = function (t, keep) {
-      if (!keep && t && K._inRoom && !K.live && !K._post && LB().active) { goAlone(/閉じ|切れ|応答/.test(t) && K.role === 'guest' ? '部屋が閉じました' : t); return; }
+      if (!keep && t && K._inRoom && !K.live && !K._post && LB().active) { goAlone(/閉じ|切れ|応答/.test(t) && K.role === 'guest' ? '部屋が閉じた' : t); return; }
       if (!keep && t) { showShell(); connUp = false; }
       return err0(t, keep);
     };
@@ -598,7 +598,7 @@
     };
     // turned away while standing in a room's hall (the run asked for is over): alone in it
     const no0 = Hd.no;
-    Hd.no = function (m, from) { if (K._inRoom && !K.live && LB().active && K.net) { goAlone(m && m.why ? String(m.why) : '部屋が閉じました'); return; } return no0(m, from); };
+    Hd.no = function (m, from) { if (K._inRoom && !K.live && LB().active && K.net) { goAlone(m && m.why ? String(m.why) : '部屋が閉じた'); return; } return no0(m, from); };
     // the others, seen only where you are (in a run too: one gone back to the hall is not drawn there)
     const of0 = K.onFrame;
     K.onFrame = function (dt) { if (of0) of0(dt); applySeen(); };

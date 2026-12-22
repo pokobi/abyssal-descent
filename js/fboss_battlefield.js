@@ -367,7 +367,7 @@
         const p = info && info.part;
         if (p === 'flag') return 0.5;
         let k = this.dazeT > 0 ? DAZE : 1;
-        if (p === 'head') { k *= NECK; if (info && info.src === 'bullet' && Math.random() < 0.25) G.fx.dmgNum(this.main.centerRef.clone().add(V(0, 0.6, 0)), '弱点!', 'crit'); }
+        if (p === 'head') { k *= NECK; if (info && info.src === 'bullet' && Math.random() < 0.25) G.fx.dmgNum(this.main.centerRef.clone().add(V(0, 0.6, 0)), '弱点！', 'crit'); }
         return k;
       }
       phaseText() {

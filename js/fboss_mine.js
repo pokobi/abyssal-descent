@@ -570,7 +570,7 @@
       }
       phaseText() {
         if (this.state === 'intro') return '';
-        if (this.state === 'dazed') return '💫 激突して動けない — 総攻撃';
+        if (this.state === 'dazed') return '💫 激突して動けない — 総攻撃！';
         if (this.hidden) return '⚠ 地中を進んでいる';
         if (this.pc.curl > 0.5) return '殻を閉じている — 卵嚢が出るまで待て';
         return this.phase >= 3 ? '卵嚢と割れた殻の下が弱点' : '卵嚢と開いた口の中が弱点';

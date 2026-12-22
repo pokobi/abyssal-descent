@@ -79,11 +79,12 @@
     for (const [m, a] of L) { r -= wt(m); if (r < 0) return begin(this, m, a, tgt, toT, d); }
     s.near = s.t + Math.max(NEAR, this.def.cd); // (a plain one had it, and none reaches: closer first)
   };
-  // closer: one that keeps its distance walks up as a foe of the blade does
+  // closer: one that keeps its distance walks up as a foe of the blade does - and so does one of the blade whose reach is long for its strong
+  // move's sake (the miner, 16 m for its charge: it stood where it was, some 6 m off, and did nothing till the charge was drawn)
   const nearDef = (d) => d._mvNear || (Object.defineProperty(d, '_mvNear', { value: Object.assign(Object.create(d), { ai: 'melee', range: 2.5 }), configurable: true }), d._mvNear);
   EP.decideMove = function (tgt, toT, d, dt) {
     const s = this._mv, ai = this.def.ai;
-    if (!s || !(s.near > s.t) || (ai !== 'ranged' && ai !== 'support')) return move0.call(this, tgt, toT, d, dt);
+    if (!s || !(s.near > s.t) || ai === 'flyer' || ai === 'burrow' || ai === 'flee') return move0.call(this, tgt, toT, d, dt);
     const df = this.def; this.def = nearDef(df);
     try { return move0.call(this, tgt, toT, d, dt); } finally { this.def = df; }
   };

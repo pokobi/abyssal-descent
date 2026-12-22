@@ -63,9 +63,9 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     // ---- the friend: sees the host in the hall on its list, and goes to it ----
     const g = await open(`fid=${GC}`);
     await g.eval("G.Lobby.open('bell'); 1");
-    await g.until(`(() => { const c = document.querySelector('.fr-card[data-c="${HC}"]'); return !!c && /降下口に居る/.test(c.textContent) && !!c.querySelector('[data-go]'); })()`, 30000).catch(() => {});
+    await g.until(`(() => { const c = document.querySelector('.fr-card[data-c="${HC}"]'); return !!c && /降下口にいる/.test(c.textContent) && !!c.querySelector('[data-go]'); })()`, 30000).catch(() => {});
     const card = await g.eval(`(document.querySelector('.fr-card[data-c="${HC}"]') || {}).textContent || ''`);
-    check(/ホスト/.test(card) && /降下口に居る/.test(card), 'the friend\'s list: the host, in its hall ' + card.replace(/\s+/g, ' '));
+    check(/ホスト/.test(card) && /降下口にいる/.test(card), 'the friend\'s list: the host, in its hall ' + card.replace(/\s+/g, ' '));
     // (from its own hall: no page loaded again - its steps over the hall, then the host's hall)
     await g.eval("document.querySelector('[data-go]').click(); 1");
     await g.until("window.G && G.Coop && G.Coop.role === 'guest' && G.Coop._inRoom && G.Coop.hall && G.Lobby.active", 90000);
@@ -105,7 +105,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await shot(h, 'progress_1_hall.png');
     // ---- the difficulty: the host's ----
     await g.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
-    const gs = await J(g, "const w = document.querySelector('#screens .ls-why'), T = document.getElementById('screens').textContent; const b = document.querySelector('#screens [data-d=hard]'); if (b) b.click(); const o = { open: !!document.querySelector('#screens .ls-a'), why: w ? w.textContent : '', recs: /途中の記録/.test(T) || !!document.querySelector('#screens [data-go]'), d: G.Coop.diff.id, run: G.Run.cur.id }; document.querySelector('#ls-close').click(); return o;");
+    const gs = await J(g, "const w = document.querySelector('#screens .ls-why'); const b = document.querySelector('#screens [data-d=hard]'); if (b) b.click(); const o = { open: !!document.querySelector('#screens .ls-a'), why: w ? w.textContent : '', recs: !!document.querySelector('#screens .ls-recs') || !!document.querySelector('#screens [data-go]'), d: G.Coop.diff.id, run: G.Run.cur.id }; document.querySelector('#ls-close').click(); return o;");
     check(gs.open && /ホスト が決める/.test(gs.why) && !gs.recs && gs.d === 'normal' && gs.run === 'normal', 'the guest at the stele sees it, is told the host chooses, and cannot change it (no solo records offered) ' + JSON.stringify(gs));
     await h.eval("play(); G.Lobby.open('stele'); 1"); await sleep(300);
     check(await h.eval("!document.querySelector('#screens .ls-why') && /仲間全員の碑と昇降機の札も変わる/.test(document.getElementById('screens').textContent)"), 'the host at the stele can choose (told the others follow)');

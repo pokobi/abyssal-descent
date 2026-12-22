@@ -73,7 +73,7 @@
         </div>
       </div>
       <div class="wc-grid">${tiles}</div>${legend}
-      <div class="wc-att">${atts}</div>${G.weapons.FALLOFF[d.arch] ? `<div class="wc-attd"><div><span>📉 距離減衰</span>遠くの敵ほどダメージが下がる</div></div>` : `<div class="wc-attd"><div><span>🎯 減衰なし</span>距離によってダメージが下がらない</div></div>`}${trait ? `<div class="wc-attd"><div><span>${trait.icon} ${esc(trait.name)}</span>${esc(trait.desc)}</div></div>` : ''}${attDesc}</div>`;
+      <div class="wc-att">${atts}</div>${G.weapons.FALLOFF[d.arch] ? `<div class="wc-attd"><div><span>📉 距離減衰</span></div></div>` : `<div class="wc-attd"><div><span>🎯 減衰なし</span></div></div>`}${trait ? `<div class="wc-attd"><div><span>${trait.icon} ${esc(trait.name)}</span>${esc(trait.desc)}</div></div>` : ''}${attDesc}</div>`;
   }
   function meleeCard() {
     const m = P.melee, d = m.def, s = G.weapons.meleeStats(m), st = P.stats, B = G.PLAYER_BASE;
@@ -169,7 +169,7 @@
     return `<div class="sc" style="--rc:var(--gold2)">
       <div class="sc-h"><span class="key">${G.input.keyName('crouch')}</span><span class="ic">🔨</span><span class="nm">パイルドライバー<b class="lv">Lv${pi.lvl + 1}</b></span><span class="st ${P.pileReady() ? 'ok' : ''}">${P.pileReady() ? 'READY' : Math.ceil(P.pileCd) + '秒'}</span></div>
       <div class="sc-l"><span><label>クールタイム</label>${dv(pi.cd, 8, { unit: '秒', lowerBetter: true })}</span><span><label>威力</label>${dv(pi.dmg, 120, { dec: 0 })}</span><span><label>範囲</label>${dv(pi.radius, 5.5, { unit: 'm' })}</span></div>
-      <div class="sc-d">空中で <b class="sv">${G.input.keyName('crouch')}</b>：真下へ急降下して叩きつける。高所から落ちるほど威力が上がる（10mごとに${dv(pi.heightPer10, 100, { unit: '%', dec: 0 })}、最大 ${dv(pi.dmgMax, 120 * 2.5, { dec: 0 })}）。シールドへ ×<b class="sv">${pi.shieldMul}</b></div>
+      <div class="sc-d">空中で <b class="sv">${G.input.keyName('crouch')}</b>：真下へ急降下して叩きつける。高所から落ちるほど威力が上がる（10mごとに${dv(pi.heightPer10, 100, { unit: '%', dec: 0 })}、最大 ${dv(pi.dmgMax, 120 * 2.5, { dec: 0 })}）。シールドへのダメージ <b class="sv">+${Math.round((pi.shieldMul - 1) * 100)}%</b></div>
       ${pi.fx.length ? `<div class="sc-x">${pi.fx.join('　')}</div>` : ''}</div>`;
   }
 
@@ -211,7 +211,7 @@
     const pv = G.passiveItems(P).map((id) => row(G.ITEM_BY_ID[id], `${G.ITEM_BY_ID[id].name} ×${P.itemCount(id)}`, '常時'));
     // attachments waiting in the stash (with what they do)
     const sn = {}; for (const id of P.attStash || []) if (G.ATT_BY_ID[id]) sn[id] = (sn[id] || 0) + 1;
-    const st = Object.keys(sn).map((id) => row(G.ATT_BY_ID[id], `${G.ATT_BY_ID[id].name}${sn[id] > 1 ? ' ×' + sn[id] : ''}`, '🗃️ 保管庫'));
+    const st = Object.keys(sn).map((id) => row(G.ATT_BY_ID[id], `${G.ATT_BY_ID[id].name}${sn[id] > 1 ? ' ×' + sn[id] : ''}`, '🗃️ インベントリ'));
     const all = g.concat(u, pv, st);
     return all.length ? all.join('') : '<div class="none">アイテムなし</div>';
   }
@@ -229,7 +229,7 @@
     const empty = Math.max(0, st.weaponSlots - P.weapons.length);
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
     const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
-    if (compact) return `<div class="sw cp">${head}<div class="scols"><div class="col">${hall ? '' : panel('ROUTE', '道程', UI.routeHTML())}${clsP}${panel('STATS', '能力値', statsBody())}${armorP()}</div></div><div class="srow">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div></div>`;
+    if (compact) return `<div class="sw cp">${head}<div class="scols"><div class="col">${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML())}${clsP}${panel('STATS', '能力値', statsBody())}${armorP()}</div></div><div class="srow">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div></div>`;
     const loadout = panel('LOADOUT', '武器', G.weapons.gunsInOrder().map(gunCard).join('') + Array.from({ length: empty }, () => `<div class="wc empty"><div class="wc-h0"><span class="key">＋</span><span class="nm">武器枠：空き</span></div></div>`).join('') + meleeCard());
     const abil = panel('ABILITIES', 'スキル', P.skills.map((sk, i) => (sk ? skillCard(sk, G.input.skillKey(i)) : `<div class="sc empty"><div class="sc-h"><span class="key">${G.input.skillKey(i)}</span><span class="nm">— 空き —</span></div></div>`)).join('') + pileCard());
     const right = clsP + panel('STATS', '能力値', statsBody()) + armorP() + panel('ITEMS', '所持アイテム', `<div class="igrid">${itemsBody()}</div>`);
@@ -246,7 +246,7 @@
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
     const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
     const facts = `<div class="iv-stfacts"><span>🪔 <b>${P.revives || 0}</b></span>${hall ? '' : `<span>撃破 <b>${run.kills || 0}</b></span>`}</div>`;
-    return `<div class="sw iv-stw stat"><div class="scols"><div class="col">${facts}${hall ? '' : panel('ROUTE', '道程', UI.routeHTML())}${clsP}</div><div class="col">${panel('STATS', '能力値', statsBody())}</div><div class="col">${armorP()}</div></div></div>`;
+    return `<div class="sw iv-stw stat"><div class="scols"><div class="col">${facts}${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML())}${clsP}</div><div class="col">${panel('STATS', '能力値', statsBody())}</div><div class="col">${armorP()}</div></div></div>`;
   };
 
   // hover cards (the weapon / skill boxes on the inventory screen)

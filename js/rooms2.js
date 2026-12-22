@@ -140,7 +140,7 @@
   };
   R2.basinPrompt = function (best, I) {
     const F = GM.FOUNTAIN, used = R2.basinUsed(), cost = GM.fountainCost(), full = P.hp >= P.stats.maxHp, c = coins();
-    G.ui.showInteract({ key: 'basin' + c + Math.round(P.hp) + (used ? 'u' : ''), icon: '⛲', name: '癒しの水盆', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `HPを最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
+    G.ui.showInteract({ key: 'basin' + c + Math.round(P.hp) + (used ? 'u' : ''), icon: '⛲', name: '癒しの水盆', rc: '#a8e8ff', cat: used ? 'もう涸れている' : `最大HPの${Math.round(F.frac * 100)}%（${Math.round(GM.fountainHeal())}）回復する`,
       desc: used ? 'ここではもう飲めない' : `1回のみ · 現在 HP ${Math.ceil(P.hp)} / ${P.stats.maxHp}`, price: used ? undefined : cost, afford: !used && c >= cost && !full, action: used ? null : '飲む' });
     if (I.hit('interact')) R2.useBasin();
   };
@@ -202,7 +202,7 @@
             return { reopen: lots.some((x) => !x.sold) };
           }
           l.price = Math.round(Math.min(l.rival, bid * U.rand(1.08, 1.22)) / 10) * 10;
-          G.ui.toast(`🎭 競り相手が ${fmt(l.price)}🪙 で応札した`, 'warn');
+          G.ui.toast(`🎭 競り相手が ${fmt(l.price)}🪙 で入札した`, 'warn');
           return { reopen: true };
         } };
       }),
@@ -218,9 +218,9 @@
   const MERCS = {
     sword: { name: '傭兵剣士', icon: '🗡️', def: 'brute_normal', base: 1400, role: '前衛', hp: 420, dmg: 45, cd: 0.8, range: 1.4, ranged: false, desc: '敵に斬り込む前衛。' },
     bow: { name: '傭兵弓兵', icon: '🏹', def: 'skeleton_bone', base: 1700, role: '後衛', hp: 260, dmg: 36, cd: 1.1, range: 16, ranged: true, desc: '後方から矢を射る。' },
-    shield: { name: '傭兵盾兵', icon: '🛡️', def: 'skeleton_elder', base: 1600, role: '壁役', hp: 780, dmg: 28, cd: 1.0, range: 1.4, ranged: false, reduce: 0.3, taunt: 14, desc: '被ダメ-30%。14m以内の敵はあなたより盾兵を優先して狙う。' },
+    shield: { name: '傭兵盾兵', icon: '🛡️', def: 'skeleton_elder', base: 1600, role: '壁役', hp: 780, dmg: 28, cd: 1.0, range: 1.4, ranged: false, reduce: 0.3, taunt: 14, desc: '被ダメ-30%。14m以内の敵を引きつける。' },
     mage: { name: '傭兵魔術師', icon: '🔮', def: 'shaman_normal', base: 2000, role: '後衛', hp: 220, dmg: 30, cd: 1.6, range: 18, ranged: true, splash: 3.5, desc: '着弾点の半径3.5mに範囲ダメージ（外側は半分）。HPが低い。' },
-    medic: { name: '傭兵衛生兵', icon: '➕', def: 'skeleton_crystal', base: 1800, role: '支援', hp: 300, dmg: 14, cd: 1.4, range: 10, ranged: true, heal: 0.02, healCd: 4, desc: 'HP90%以下の時、4秒ごとにあなたの最大HPの2%を回復。攻撃は弱い。' },
+    medic: { name: '傭兵衛生兵', icon: '➕', def: 'skeleton_crystal', base: 1800, role: '支援', hp: 300, dmg: 14, cd: 1.4, range: 10, ranged: true, heal: 0.02, healCd: 4, desc: '自分のHPが90%以下の時、4秒ごとに最大HPの2%を回復してくれる。攻撃は弱い。' },
   };
   R2.MERCS = MERCS;
   // contract / growth / down rules (see mercStats and spawnMerc)
@@ -264,7 +264,7 @@
     const m = GM.run && GM.run.merc; if (!m || m.left <= 0) return '';
     const s = R2.mercStats(m), d = s.d, a = R2.mercAlly, hp = a ? a.hp : s.cap, need = m.lv >= MERC.cap ? 0 : mercNeed(m.lv);
     const row = (k, v) => `<div class="ivt-r">${k}　<b>${v}</b></div>`;
-    const lockTxt = s.downs >= MERC.downMax ? '<b style="color:#ff9090">戦闘不能 — このエリアでは復帰しない</b>' : s.downs ? `${s.downs}/${MERC.downMax}回　最大HP ${100 - MERC.lock * 100 * s.downs}%（このエリアのみ）` : 'なし（4ダウンで復帰不可）';
+    const lockTxt = s.downs >= MERC.downMax ? '<b style="color:#ff9090">このエリアでは復帰しない</b>' : s.downs ? `${s.downs}/${MERC.downMax}回　最大HP ${100 - MERC.lock * 100 * s.downs}%（このエリアのみ）` : 'なし（4回で復帰不可）';
     const sp = [d.reduce ? `被ダメ-${d.reduce * 100}%` : '', d.taunt ? `${d.taunt}m以内の敵を引きつける` : '', d.splash ? `範囲 半径${d.splash}m（外側は半分）` : '', d.heal ? `${d.healCd}秒ごとに最大HPの${(s.healPct * 100).toFixed(1)}%を回復` : ''].filter(Boolean);
     return `<div class="ivt-h">${d.icon} ${U.esc(d.name)} <b style="color:#ffd890">Lv${m.lv}</b></div><div class="ivt-s">${d.role}・契約 残り${m.left}エリア</div>`
       + row('経験値', need ? `${m.xp || 0} / ${need}` : 'MAX')
@@ -274,13 +274,13 @@
       + row('DPS', Math.round(s.dps))
       + row('射程', d.range <= 2 ? '近接' : `${d.range}m`)
       + (sp.length ? `<div class="ivt-fx">✦ ${sp.join('／')}</div>` : '')
-      + `<div class="ivt-v">ダウン: ${lockTxt}</div>`
+      + `<div class="ivt-v">戦闘不能：${lockTxt}</div>`
       + `<div class="ivt-s" style="margin-top:0.3em">撃破で経験値（通常1・精鋭5・守護者20）。詰所でコインでも強化できる。</div>`;
   };
   R2.setup_merc = function (c) {
     npc(G.ENEMY_BY_ID.brute_normal, c, {
       id: 'merc', npc: '傭兵隊長', icon: '🛡️', repeat: true,
-      get text() { const m = GM.run.merc; return `「腕は確かだ。契約は${MERC.term}エリア分。倒れても起き上がるが、金は前払いだ。腕前は名簿に残る」<br>${m ? `現在の契約: ${MERCS[m.type].icon} ${MERCS[m.type].name} Lv${m.lv}（残り${m.left}エリア）` : '現在の契約: なし'}`; },
+      get text() { const m = GM.run.merc; return `「腕は確かだ。契約は${MERC.term}エリア分。倒れても起き上がるが、金は前払いだ。腕前は名簿に残る」<br>${m ? `現在の契約：${MERCS[m.type].icon} ${MERCS[m.type].name} Lv${m.lv}（残り${m.left}エリア）` : '現在の契約：なし'}`; },
       opts: () => {
         const m = GM.run.merc, ros = GM.run.mercRoster || {};
         const out = Object.entries(MERCS).map(([k, d]) => {
@@ -335,7 +335,7 @@
         g.strokeStyle = '#7a7a84'; g.lineWidth = 2; g.beginPath(); for (let x = 43 + 234 - lw; x < 277; x += 8) { g.moveTo(x, 75); g.lineTo(Math.min(277, x + 14), 61); } g.stroke();
       }
       g.strokeStyle = '#9fe8ff'; g.lineWidth = 2; g.strokeRect(40, 58, 240, 20);
-      if (down) { g.font = '900 18px "Noto Sans JP",sans-serif'; g.fillStyle = '#ffd0d0'; g.lineWidth = 4; g.strokeStyle = '#000'; const dt2 = downT === Infinity ? '戦闘不能' : `ダウン ${Math.ceil(downT)}秒`; g.strokeText(dt2, 160, 69); g.fillText(dt2, 160, 69); }
+      if (down) { g.font = '900 18px "Noto Sans JP",sans-serif'; g.fillStyle = '#ffd0d0'; g.lineWidth = 4; g.strokeStyle = '#000'; const dt2 = downT === Infinity ? '戦闘不能' : `戦闘不能 ${Math.ceil(downT)}秒`; g.strokeText(dt2, 160, 69); g.fillText(dt2, 160, 69); }
       tagT.needsUpdate = true;
     };
     return {
@@ -475,7 +475,7 @@
         if (this.hp <= 0) {
           this.hp = 0; m.downs = (m.downs || 0) + 1; G.fx.smoke(ent.pos, 6, 1, 0x606070, 1, 1);
           if (m.downs >= MERC.downMax) { this.down = Infinity; G.ui.toast(`${d.icon} ${d.name}が戦闘不能 — このエリアでは復帰しない`, 'bad'); }
-          else { this.down = MERC.downT; G.ui.toast(`${d.icon} ${d.name}がダウンした（${MERC.downT}秒後に復帰・最大HP ${Math.round(100 - MERC.lock * 100 * m.downs)}%）`, 'warn'); }
+          else { this.down = MERC.downT; G.ui.toast(`${d.icon} ${d.name}が戦闘不能（${MERC.downT}秒後に復帰・最大HP ${Math.round(100 - MERC.lock * 100 * m.downs)}%）`, 'warn'); }
         }
       },
       update(dt) {
@@ -498,7 +498,7 @@
             if (!P.dead && P.hp < P.stats.maxHp * 0.9 && Math.hypot(P.pos.x - ent.pos.x, P.pos.z - ent.pos.z) < 25) {
               C.heal(P.stats.maxHp * R2.mercStats(m).healPct, true);
               G.fx.ring(P.pos.clone().setY(P.pos.y + 0.1), 1.6, 0x70ff90, 0.4); G.fx.sparks(P.chestPos(), null, 8, 0x80ff9a, 3);
-              G.ui.feed(`➕ ${d.name}があなたを回復`);
+              G.ui.feed(`➕ ${d.name}の回復を受けた`);
             }
           }
         }

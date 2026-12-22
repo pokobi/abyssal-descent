@@ -68,7 +68,7 @@
   };
   // the start of a survival fight: its own heading and a low cue (game.js waveCue)
   SC.start = function (dur) {
-    G.ui.banner('生き延びろ', `— ${Math.round(dur)} 秒 耐え抜け —`);
+    G.ui.banner('生き延びろ', `— ${Math.round(dur)}秒 耐え抜け —`);
     if (G.sfx.survive) G.sfx.survive('start'); else if (G.sfx.bell) G.sfx.bell();
   };
 })();

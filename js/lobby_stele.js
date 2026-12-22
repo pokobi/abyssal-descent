@@ -48,7 +48,7 @@
   const crowns = (d) => { const k = look(d).crowns; return k ? `<span class="ls-cr">${'👑'.repeat(k)}</span>` : ''; };
   const keyOf = (d) => (d.id === 'extra' ? 'extra' + d.lv : d.id);
   // what opens extra level lv: the level under it cleared (lv 1: hard)
-  const opens = (lv) => `${lv > 1 ? label({ id: 'extra', lv: lv - 1 }) : R.DIFFS.hard.name}をクリアで開放`;
+  const opens = (lv) => `${lv > 1 ? label({ id: 'extra', lv: lv - 1 }) : R.DIFFS.hard.name}をクリアで解放`;
   // how a difficulty stands cleared, as the codex's records show it: times for a real clear, a mark for one a harder clear passed
   function clearOf(d) { const v = R.clearView(), k = keyOf(d); return v[k] ? `クリア ${v[k]} 回` : k in v ? '✓' : 'まだクリアしていない'; }
   const clearCls = (d) => { const v = R.clearView(), k = keyOf(d); return v[k] ? 'clr' : k in v ? 'clr pass' : ''; };
@@ -300,7 +300,7 @@
       const st = `style="--dc:${X.col};--dc2:${X.col2}"`, cls = `${lift ? ' on' : ''}${seen ? ' sv' : ''}${open ? '' : ' shut'}`;
       const head = `<div class="ls-xh">${crowns({ id: 'extra', lv: X.from })}<b>${X.name}</b></div>`;
       // not open yet: a lock and what opens it (pressed, it reads the difficulty out)
-      const shut = `<button class="ls-xk shut${seen ? ' view' : ''}" data-lv="${X.from}" aria-label="${X.name}">${IC.lock}<span><b>${label({ id: 'extra', lv: X.from - 1 })}</b>クリアで開放</span></button>`;
+      const shut = `<button class="ls-xk shut${seen ? ' view' : ''}" data-lv="${X.from}" aria-label="${X.name}">${IC.lock}<span><b>${label({ id: 'extra', lv: X.from - 1 })}</b>クリアで解放</span></button>`;
       if (X.to === X.from) { // (the abyss: one level, the card itself the button)
         const d = { id: 'extra', lv: X.from }, c = clearCls(d);
         if (!open) return `<div class="ls-xc${cls}" data-t="${t}" ${st}>${head}${shut}</div>`;
@@ -316,7 +316,7 @@
   }
   function detailHTML(d) {
     const lk = look(d), shut = d.id === 'extra' && !R.unlocked('extra', d.lv);
-    return `<div class="ls-det-h"><i class="ls-gl">${GLYPH[d.id]}</i><div><div class="ls-det-n">${crowns(d)}${label(d)}</div><div class="ls-det-s">${shut ? '未開放' : clearOf(d)}</div></div></div>
+    return `<div class="ls-det-h"><i class="ls-gl">${GLYPH[d.id]}</i><div><div class="ls-det-n">${crowns(d)}${label(d)}</div><div class="ls-det-s">${shut ? '未解放' : clearOf(d)}</div></div></div>
       <p class="ls-det-d">${lk.desc}</p>${factsHTML(d)}
       ${shut ? `<div class="ls-shut"><i>${IC.lock}</i>${opens(d.lv)}</div>` : ''}`;
   }
@@ -332,7 +332,7 @@
       if (d.id === 'extra') list += xCards(v.id === 'extra' ? v.lv : 0);
       else list += rowHTML(d, v.id === d.id, clearOf(d));
     }
-    const recs = resumable() ? `<div class="mt-sec">途中の記録</div>${recsHTML()}` : '';
+    const recs = resumable() ? `<div class="mt-sec">記録</div>${recsHTML()}` : '';
     return `<div class="ls-now"><i class="ls-ic">${IC.lift}</i>昇降機は <b style="color:${look().col}">${crowns(R.cur)}${R.label()}</b> で降りる${note ? `<small>${note}</small>` : ''}</div>
       ${lock ? `<div class="ls-why"><i class="ls-ic">${IC.lock}</i>${why()}</div>` : ''}
       <div class="ls-a-main"><div><div class="mt-sec">難易度</div><div class="ls-list">${list}</div></div>
@@ -386,7 +386,7 @@
     const notes = [];
     if (lock) notes.push(`<span class="ls-cn why">${IC.lock}${why()}</span>`);
     else if (d.id === 'extra' && xm < R.XMAX) notes.push(`<span class="ls-cn">${IC.lock}${label({ id: 'extra', lv: xm + 1 })}：${opens(xm + 1)}</span>`);
-    if (recs) notes.push(`<span class="ls-cn">${IC.book}途中の記録 ${recs}件</span>`);
+    if (recs) notes.push(`<span class="ls-cn">${IC.book}記録 ${recs}件</span>`);
     return {
       icon: `<i class="ls-ic">${IC.stele}</i>`, rc: '#d8b070',
       cat: `昇降機：<b style="color:${lk.col}">${crowns(d)}${R.label()}</b>　${clearOf(d)}`,

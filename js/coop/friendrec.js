@@ -100,7 +100,7 @@
   FR.text = function (c) {
     const s = entry(c); if (!s || !((s.n | 0) > 0)) return '';
     const dp = deepest(s), cl = clearWord(s);
-    return `一緒に ${s.n} 回${dp.a > 0 ? `　最深 ${dp.k ? dkName(dp.k) + '・' : ''}エリア${dp.a}` : ''}${cl ? `　クリア ${cl}` : ''}`;
+    return `一緒に ${s.n} 回${dp.a > 0 ? `　最深 ${dp.k ? dkName(dp.k) + '・' : ''}エリア ${dp.a}` : ''}${cl ? `　クリア ${cl}` : ''}`;
   };
   FR.line = (c) => { const t = FR.text(c); return t ? `<small class="fr-rec">${t}</small>` : ''; };
   FR.since = (c) => { const s = entry(c); return s && s.fs ? day(s.fs) : ''; };
@@ -122,10 +122,10 @@
     h += card(s.k, '倒した守護者', '', !s.k);
     h += '</div>';
     // each difficulty: easy, normal, hard always; the extra levels that have a record; the old record, its difficulty not known
-    const row = (lab, x, cls) => `<tr${cls ? ` class="${cls}"` : ''}><th>${lab}</th>${x ? `<td>${x[0]}回</td><td>${x[1] ? 'エリア' + x[1] : '—'}</td><td>${x[2] !== undefined ? (x[2] ? x[2] + '回' : '—') : ''}</td><td>${x[3] ? U.time(x[3]) : x[2] !== undefined ? '—' : ''}</td>` : '<td>—</td><td>—</td><td>—</td><td>—</td>'}</tr>`;
+    const row = (lab, x, cls) => `<tr${cls ? ` class="${cls}"` : ''}><th>${lab}</th>${x ? `<td>${x[0]}回</td><td>${x[1] ? 'エリア ' + x[1] : '—'}</td><td>${x[2] !== undefined ? (x[2] ? x[2] + '回' : '—') : ''}</td><td>${x[3] ? U.time(x[3]) : x[2] !== undefined ? '—' : ''}</td>` : '<td>—</td><td>—</td><td>—</td><td>—</td>'}</tr>`;
     let t = '<table class="fp-tab"><thead><tr><th>難易度</th><th>一緒に</th><th>最深</th><th>クリア</th><th>最速</th></tr></thead><tbody>';
     for (const k of ORDER()) { const x = s.b[k]; if (x && x[0] > 0) t += row(dkName(k), x); else if (!/^extra/.test(k)) t += row(dkName(k), null, 'none'); }
-    if (s.o && s.o.n > 0) t += `<tr class="old"><th>以前の記録</th><td>${s.o.n}回</td><td>${s.o.a ? 'エリア' + s.o.a : '—'}</td><td></td><td></td></tr>`;
+    if (s.o && s.o.n > 0) t += `<tr class="old"><th>以前の記録</th><td>${s.o.n}回</td><td>${s.o.a ? 'エリア ' + s.o.a : '—'}</td><td></td><td></td></tr>`;
     t += '</tbody></table>';
     if (s.o && s.o.n > 0) t += '<div class="fp-foot">以前の記録は回数と最深のエリアのみ</div>';
     // the two of you
@@ -148,7 +148,7 @@
     for (const x of s.h) {
       const r = RES[x.e] || ['—', ''];
       const cl = (x.y ? `<i>${clsName(x.y)}</i>` : '') + (x.m ? `${x.y ? 'と' : ''}${clsName(x.m)}` : '') + x.o.map((k) => '・' + clsName(k)).join('');
-      log += `<div class="fp-h"><span class="fp-hd">${x.at ? md(x.at) : '—'}</span><span class="fp-hk">${dkName(x.d)}</span><span class="fp-ha">エリア${x.a}</span><b class="fp-he ${r[1]}">${r[0]}</b><span class="fp-ht">${x.t ? U.time(x.t) : ''}</span><span class="fp-hc">${cl}</span></div>`;
+      log += `<div class="fp-h"><span class="fp-hd">${x.at ? md(x.at) : '—'}</span><span class="fp-hk">${dkName(x.d)}</span><span class="fp-ha">エリア ${x.a}</span><b class="fp-he ${r[1]}">${r[0]}</b><span class="fp-ht">${x.t ? U.time(x.t) : ''}</span><span class="fp-hc">${cl}</span></div>`;
     }
     if (!log) log = `<div class="fr-note">${s.o && s.o.n > 0 ? 'これからのランがここに残る' : 'まだ一緒に潜っていない'}</div>`;
     // what it says of itself
@@ -159,7 +159,7 @@
       me += line('クリアした一番上', i.k ? dkName(i.k) : 'まだない');
       me += line('クリアした回数', i.n + ' 回');
       me += line('挑戦した回数', i.r + ' 回');
-      me += line('最深のエリア', i.a ? 'エリア' + i.a : '—');
+      me += line('最深のエリア', i.a ? 'エリア ' + i.a : '—');
       me += line('よく使う', i.c.length ? i.c.map(clsName).join('・') : '—');
       me += `</div>${i.at ? `<div class="fp-foot">${day(i.at)} ${hm(i.at)} の時点</div>` : ''}`;
     }

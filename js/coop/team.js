@@ -154,7 +154,7 @@
     I.applyBinds();
     const pings = [];
     let pingT = -9;
-    const THINGS = { chest: ['📦', '宝箱'], npc: ['❓', '人影'], shrine: ['⛩️', '祭壇'], anvil: ['⚒️', '金床'], cauldron: ['⚗️', '練成釜'], celldoor: ['🚪', '扉'] };
+    const THINGS = { chest: ['📦', '宝箱'], npc: ['❓', '人影'], shrine: ['⛩️', '祭壇'], anvil: ['⚒️', '金床'], cauldron: ['⚗️', '練成の釜'], celldoor: ['🚪', '扉'] };
     function pingAim() {
       const c = G.camera, d = V(0, 0, -1).applyQuaternion(c.quaternion), o = c.position.clone();
       const hit = G.world.raycast(o, d, 90), t = hit ? hit.t : 40;
@@ -320,7 +320,7 @@
         // (everyone down: a lantern burns by itself after a moment, host.js checkWipe - yours by the key before that, or a teammate's)
         const theirs = [...K.players.values()].some((p) => p.id !== K.id && p.rev > 0);
         if (!lan && !theirs) { if (spec.style.display !== 'none') spec.style.display = 'none'; return; }
-        h = `全員が倒れている<small>${lan ? lan + '<br>まもなく灯火の多い人の灯火で自動復活' : 'まもなく仲間の魂の灯火で復活'}</small>`;
+        h = `全員がダウン<small>${lan ? lan + '<br>まもなく灯火の多い人の灯火で自動復活' : 'まもなく仲間の魂の灯火で復活'}</small>`;
       } else {
         const rp = list[specI % list.length], c = G.camera, yaw = rp.yaw;
         c.position.set(rp.pos.x + Math.sin(yaw) * 3.4, rp.pos.y + 2.5, rp.pos.z + Math.cos(yaw) * 3.4);
@@ -384,7 +384,7 @@
         const d = rp.pos.distanceTo(P.pos), m = rp.mk;
         // (down: a red cross in a ring that keeps sending out a pulse, on the edge of the screen when out of sight; changed only as the state does)
         if (m._dn !== rp.dead) { m._dn = rp.dead; m.classList.toggle('down', rp.dead); if (rp.dead) m.children[0].innerHTML = CROSS; else m.children[0].textContent = '▼'; }
-        m.children[2].textContent = (rp.dead ? '倒れている ' : '') + Math.round(d) + 'm';
+        m.children[2].textContent = (rp.dead ? 'ダウン ' : '') + Math.round(d) + 'm';
         const near = d < 16 && !rp.dead;
         place(m, v.clone().copy(rp.pos).setY(rp.pos.y + (rp.dead ? 0.7 : 2.6)), !near);
         // (one standing where you stand: no mark pinned to the edge of the screen)
@@ -393,7 +393,7 @@
         if (rp._wd !== rp.dead) {
           if (rp._wd !== undefined) {
             // (what brought them down, as their own death screen says it - combat.js G.game.lastCause; unknown: only the fall)
-            K.feed(`${U.esc(rp.name)} ${!rp.dead ? 'が復活した' : !rp.dc ? 'が倒れた' : rp.dc === '奈落' ? 'が奈落に落ちた' : `が${U.esc(rp.dc)}で倒れた`}`, true);
+            K.feed(`${U.esc(rp.name)} ${!rp.dead ? 'が復活した' : !rp.dc ? 'がダウン' : rp.dc === '奈落' ? 'が奈落に落ちた' : `が${U.esc(rp.dc)}でダウン`}`, true);
             // (the fall heard - its own sound, not the others' - and a ring of red dust thrown out where it fell)
             if (rp.dead) { K.notice('down'); quietFx(() => FX.ring(rp.pos, 2.6, 0xff4a36, 0.7)); }
           }
@@ -426,7 +426,7 @@
         // (and a high clear tone the whole time, climbing as it goes: audio.js holdTone - the one on the ground hears it too)
         if (rvOn) { rvEnd = 0; rvSet(`${near.name} を蘇生中`, Math.min(1, rvT / REVIVE), true); G.sfx.holdTone(Math.min(1, rvT / REVIVE)); }
         else if (!rvFlashing(dt)) rvSet(`${G.K('interact')} 長押しで ${near.name} を蘇生`, 0, false);
-        if (rvT >= REVIVE) { rvT = 0; rvGo = false; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); G.sfx.holdToneEnd(true); rvFlash(`${near.name} を蘇生した`, 1, true); if (K.role !== 'host' || revOk(K.id, near.id)) { K.send({ t: 'rv', to: near.id, n: K.name, i: K.id }); if (K.onGaveRevive) K.onGaveRevive(near.id); } K.feed(`${U.esc(near.name)} を起こした`, true); }
+        if (rvT >= REVIVE) { rvT = 0; rvGo = false; rvHeld = true; P.handsLow = false; tendOff(); G.sfx.heal(); G.sfx.holdToneEnd(true); rvFlash(`${near.name} を蘇生した`, 1, true); if (K.role !== 'host' || revOk(K.id, near.id)) { K.send({ t: 'rv', to: near.id, n: K.name, i: K.id }); if (K.onGaveRevive) K.onGaveRevive(near.id); } K.feed(`${U.esc(near.name)} を蘇生した`, true); }
       } else if (P.dead && helped && performance.now() - helped.t < 1500) {
         // (down, a teammate at it: the same bar, filling as theirs does - their word comes at each beat, and between two it is carried on
         // at the pace of holding, no further than one beat on)

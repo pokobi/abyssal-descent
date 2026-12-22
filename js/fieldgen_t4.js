@@ -75,7 +75,7 @@
       for (const [x, z] of [[5, 5], [W - 5, 5], [5, AD - 9], [W - 5, AD - 9]]) P().crystals(w, x, 0, z, rng, 2);
       for (let z = 8; z < AD - 4; z += 9) for (const side of [0, W]) { const y0 = rng.range(3, 8), y1 = rng.range(12, 18), z1 = z + rng.range(1.5, 3); if (!P().put(w, 'icefall', side === 0 ? 0.02 : W - 0.02, y0, (z + z1) / 2, side === 0 ? Math.PI / 2 : -Math.PI / 2, 1, { sx: (z1 - z) * 1.5, sy: y1 - y0, sz: 0.3 })) w.visual('ice', side === 0 ? 0 : W - 0.03, y0, z, side === 0 ? 0.03 : W, y1, z1, { uv: 2, grad: false }); }
     },
-    text: { sub: '— 氷窟の奥へ —', icon: '❄️', obj: '凍てつく回廊を進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— 氷窟の奥へ —', icon: '❄️', obj: '凍てつく回廊を進め' },
   };
 
   // ---------------------------------------------------------------- 天空の神殿
@@ -237,6 +237,6 @@
     dress(w, rng, W, AD) {
       for (const [x, z] of [[5, 5], [W - 5, 5]]) P().brazier(w, x, 0, z, 1.2);
     },
-    text: { sub: '— 神殿の奥へ —', icon: '☁️', obj: '雲の上の橋を渡れ — 白い門をくぐると戦いが始まる' },
+    text: { sub: '— 神殿の奥へ —', icon: '☁️', obj: '雲の上の橋を渡れ' },
   };
 })();

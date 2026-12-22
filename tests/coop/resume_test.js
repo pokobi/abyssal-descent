@@ -117,7 +117,7 @@ const play = 'G.ui.clearScreen(); G.game.state = "playing"; 1';
     await h.eval('G.Lobby.hooks.descend(); 1');
     await sleep(700);
     const full = await J(h, "return { t: (document.querySelector('#screens') || {}).textContent.replace(/\\s+/g, ' ').slice(0, 160), live: G.Coop.live };");
-    check(/記録がいっぱい/.test(full.t) && /Gst/.test(full.t) && !full.live, 'all three records taken: which gives way is asked, with who is in each ' + full.t);
+    check(/記録が満杯/.test(full.t) && /Gst/.test(full.t) && !full.live, 'all three records taken: which gives way is asked, with who is in each ' + full.t);
     await shot(h, 'resume_4_slots.png');
     await h.eval(`${play}; G.Coop.send({ t: 'sl', on: 0 }); G.Lobby.resetLift(); 1`);
     await h.eval('G.Lobby.hooks.resume(1, () => {}); 1'); await sleep(300);

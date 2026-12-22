@@ -6,7 +6,7 @@
   const IT = [
     // grenades (G to throw, T to cycle)
     ['g_frag', 'grenade', '手榴弾', '💣', 'common', 90, '爆発する（半径5m・120ダメージ）。', { dmg: 120, r: 5, fuse: 1.6 }],
-    ['g_fire', 'grenade', '焼夷弾', '🔥', 'uncommon', 130, '爆発して着弾地点を6秒間炎上させる（半径4.5m・60ダメージ・炎は毎秒26ダメージ）。', { dmg: 60, r: 4.5, fuse: 1.2, zone: 'fire', dur: 6 }],
+    ['g_fire', 'grenade', '焼夷弾', '🔥', 'uncommon', 130, '爆発して着弾点を6秒間炎上させる（半径4.5m・60ダメージ・炎は毎秒26ダメージ）。', { dmg: 60, r: 4.5, fuse: 1.2, zone: 'fire', dur: 6 }],
     ['g_cryo', 'grenade', '冷凍弾', '❄️', 'uncommon', 130, '敵を凍結させる（半径5m・50ダメージ）。', { dmg: 50, r: 5, fuse: 1.4 }],
     ['g_shock', 'grenade', '電撃弾', '⚡', 'uncommon', 130, '爆発後、範囲内の敵へ雷撃が連鎖する（半径5m・80ダメージ）。', { dmg: 80, r: 5, fuse: 1.4, shieldMul: 2.5 }],
     ['g_toxic', 'grenade', '毒ガス弾', '☠️', 'uncommon', 120, '8秒間残る毒ガスを発生させる（半径5m・20ダメージ・毒ガスは毎秒16ダメージ）。', { dmg: 20, r: 5, fuse: 1.2, zone: 'poison', dur: 8 }],
@@ -22,10 +22,10 @@
     ['g_smoke', 'grenade', '発煙弾', '🌫️', 'rare', 180, '6秒間残る煙幕を張る（半径5m・ダメージなし）。煙の中では敵がこちらを見失う。', { dmg: 0, r: 5, fuse: 1.0, zone: 'smoke', dur: 6 }],
     // (impact: it breaks on what it meets first. bane: the seconds its mark lasts - combat.js C.BANE. Left out of the grenades' blast
     // and shield rules below: it is no blast and does no damage)
-    ['g_bane', 'grenade', '強酸瓶', '🥀', 'legendary', 340, '割れて強酸を撒き散らす（半径6m・ダメージなし）。浴びた敵は20秒間被ダメ+40%。守護者にも有効。', { dmg: 0, r: 6, fuse: 3, impact: true, bane: 20 }],
+    ['g_bane', 'grenade', '強酸瓶', '🥀', 'legendary', 340, '割れて強酸を撒き散らす（半径6m・ダメージなし）。浴びた敵は20秒間被ダメ+40%。ボスにも有効。', { dmg: 0, r: 6, fuse: 3, impact: true, bane: 20 }],
     // the body's own (the healing ones are gone: the flask, js/flask.js, is the one way to mend in a run)
     ['h_troll', 'heal', 'トロールの心臓', '🫀', 'legendary', 320, '最大HP+15（永続）。', { maxHp: 15 }],
-    ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '所持していれば死亡時に自動で使用してHP全快で復活する。', { revive: true }],
+    ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '所持していれば死亡時に自動で使用してHP全回復で復活する。', { revive: true }],
     ['h_water', 'util', '聖水', '⚗️', 'rare', 180, '状態異常を解除する。さらに90秒間、状態異常の持続時間-70%・炎上と毒の被ダメ-50%。', { cleanse: true, resist: 90 }],
     // the slow draughts (js/flask.js G.Brew): in the bag, drunk with the flask's key. frac of max HP over dur s; extra only while it heals
     ['h_brew', 'heal', '薬酒', '🍷', 'rare', 180, '最大HPの30%を30秒かけて回復する。', { brew: true, frac: 0.3, dur: 30 }],
@@ -35,11 +35,11 @@
     ['u_plate', 'util', 'アーマープレート', '🛡️', 'epic', 280, 'オーバーシールド+50。', { os: 50 }],
     ['u_invis', 'util', '透明薬', '👻', 'rare', 190, '8秒間透明になって敵に狙われなくなる。同じ場所から撃ち続けると見つかる。', { invis: 8 }],
     // (rekindle: every skill's and the ultimate's cooldown to 0 - abilities.js; not drunk while none of them is cooling down)
-    ['u_spirit', 'util', '火酒', '🍶', 'legendary', 360, '喉を焼く古い酒。すべてのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
+    ['u_spirit', 'util', '火酒', '🍶', 'legendary', 360, '喉を焼く古い酒。全てのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
     // repair kit: not a pocket item - it is dragged onto an armour piece on the inventory screen (see js/invui.js)
     // the chisel: a bag tool as the repair kit is, dropped on a weapon - one rarity up, as a bench's parts do (parts.js PT.lift)
-    ['u_chisel', 'util', '金剛砥石', '⚒️', 'legendary', 900, 'どんな刃も研ぎ直せる砥石。インベントリで武器にドラッグ＆ドロップすると格を1つ上げる（レジェンダリーまで）。', { chisel: true }],
-    ['u_repair', 'util', 'リペアキット', '🛠️', 'epic', 380, '携帯用の修理道具。インベントリで防具にドラッグ＆ドロップすると耐久を150修復する（最大値まで）。', { repair: 150 }],
+    ['u_chisel', 'util', '金剛砥石', '⚒️', 'legendary', 900, 'どんな刃も研ぎ直せる砥石。インベントリで武器にドラッグ＆ドロップするとレアリティが1つ上がる（レジェンダリーまで）。', { chisel: true }],
+    ['u_repair', 'util', 'リペアキット', '🛠️', 'epic', 380, '携帯用の修理道具。インベントリで防具にドラッグ＆ドロップすると耐久+150（最大値まで）。', { repair: 150 }],
   ];
   G.ITEMS = IT.map(([id, cat, name, icon, rarity, price, desc, data]) => ({ id, cat, name, icon, rarity, price, desc, data, kind: 'item' }));
   G.ITEM_BY_ID = Object.fromEntries(G.ITEMS.map((i) => [i.id, i]));
@@ -85,7 +85,7 @@
   // [id, name, icon, rarity, price, cooldown, desc, params]
   const SK = [
     ['dash', 'ダッシュ', '💨', 'uncommon', 2200, 6, '移動方向へ瞬時に突進する。2回までチャージ可能。', { charges: 2, power: 26 }],
-    ['dash2', '疾風迅雷', '🌪️', 'epic', 3900, 4.9, '3回チャージ。突進中に触れた敵にダメージを与えて雷を付ける。', { charges: 3, power: 30, dmg: 60 }],
+    ['dash2', '疾風迅雷', '🌪️', 'epic', 3900, 4.9, '3回までチャージ可能。突進中に触れた敵にダメージを与えて雷を付ける。', { charges: 3, power: 30, dmg: 60 }],
     ['blink', 'ブリンク', '✨', 'rare', 2800, 11, '視線の先へ最大12m瞬間移動する。', { range: 12 }],
     ['chrono', 'スローモーション', '⏳', 'legendary', 4600, 26, '6秒間、敵と投射物の時間を60%遅くする。', { dur: 6, slow: 0.4 }],
     ['shockwave', '衝撃波', '🌬️', 'rare', 3000, 10, '前方の敵にダメージとノックバック。シールドへのダメージ+500%。', { r: 11, dmg: 90, shieldMul: 6 }],
@@ -101,17 +101,17 @@
     ['mines', '地雷散布', '⚙️', 'uncommon', 2800, 15, '前方に5つの地雷をばら撒く。', { n: 5, dmg: 140 }],
     ['meteor', '隕石落とし', '☄️', 'legendary', 4900, 22, '1.2秒後、照準地点に巨大な隕石が落下する。', { r: 9, dmg: 520 }],
     // ミシック (2026-11)
-    ['sk_rift', '次元斬', '🌌', 'mythic', 9000, 24, '照準方向の空間を12m裂く。裂け目は6秒残り、触れた通常の敵と敵の弾を消し去る。精鋭・ボスには大ダメージ。', { len: 12, dur: 6, dmg: 300 }],
+    ['sk_rift', '次元斬', '🌌', 'mythic', 9000, 24, '視線の先の空間を12m裂く。裂け目は6秒残り、触れた通常の敵と敵の弾を消し去る。精鋭・ボスには大ダメージ。', { len: 12, dur: 6, dmg: 300 }],
     ['sk_shadow', '影分身', '👥', 'mythic', 9000, 30, '10秒間、自分の動きをまねる分身を2体出す。分身は本体と一緒に撃って斬る（攻撃は本体の50%）。', { dur: 10, n: 2 }],
-    ['sk_scale', '生贄', '🙏', 'mythic', 9000, 35, '8秒間、被ダメをすべて周囲12mの敵に肩代わりさせる。', { dur: 8, r: 12 }],
+    ['sk_scale', '生贄', '🙏', 'mythic', 9000, 35, '8秒間、被ダメを全て周囲12mの敵に肩代わりさせる。', { dur: 8, r: 12 }],
     ['spear', '投槍', '🔱', 'uncommon', 2600, 6, '全てを貫く槍を投げる。シールドへのダメージ+200%。', { dmg: 200, shieldMul: 3 }],
     ['spikes', '針の山', '⛰️', 'rare', 3200, 10, '前方一直線に石の棘を突き出して敵を打ち上げる。', { len: 18, dmg: 130 }],
     ['berserk', '狂戦士', '😡', 'epic', 4100, 30, '8秒間、与ダメ+50%・連射速度+30%。', { dur: 8 }],
     ['barrier', '石壁', '🛡️', 'uncommon', 3000, 20, '照準地点に投射物を防ぐ石壁を10秒間立てる。', { dur: 10 }],
-    ['decoy', 'デコイ', '🎭', 'uncommon', 2600, 20, '10秒間敵を引き付ける幻影を生み出す。消滅時に爆発。', { dur: 10, dmg: 120 }],
+    ['decoy', 'デコイ', '🎭', 'uncommon', 2600, 20, '10秒間敵を引きつける囮を生み出す。消滅時に爆発。', { dur: 10, dmg: 120 }],
     ['cloak', '透明化', '👻', 'rare', 3400, 20, '6秒間透明になる。透明中の最初の一撃は確定会心・会心ダメージ+50%。', { dur: 6 }],
     ['overdrive', '弾幕', '🔫', 'epic', 4300, 25, '6秒間、撃つたび左右に追加の弾が1発ずつ出る（各40%）。', { dur: 6 }],
-    ['blades', '回転刃', '⚔️', 'epic', 3900, 16, '8秒間、周囲を6本の刃が回転し敵を切り刻む。', { dur: 8, dps: 70 }],
+    ['blades', '回転刃', '⚔️', 'epic', 3900, 16, '8秒間、周囲を6本の刃が回転して敵を切り刻む。', { dur: 8, dps: 70 }],
     ['leap', '雷落とし', '🦘', 'rare', 3200, 10, '前方へ大跳躍。着地時に雷撃の衝撃波を放つ。', { dmg: 120, r: 7 }],
     ['mark', '死刑宣告', '🎯', 'epic', 4000, 10, '照準先の敵に刻印。刻印した敵の被ダメ+40%。刻印中に倒すとクールタイムをリセット。', { dur: 8 }],
     ['toxic', '毒霧', '☁️', 'uncommon', 2800, 14, '照準地点に10秒間の猛毒の霧を発生させる。', { r: 7, dur: 10 }],
@@ -119,7 +119,7 @@
     ['grasp', '亡者の手', '🖐️', 'rare', 3200, 16, '照準地点の敵を3.5秒間拘束して継続ダメージ。', { r: 8, dur: 3.5, dps: 40 }],
     ['holynova', '聖なる光', '🌅', 'epic', 4100, 18, '周囲11mの敵に光の爆発でダメージ・HP12回復。不死の魔物へのダメージ+200%。', { r: 11, dmg: 150, heal: 12 }],
     ['summon', 'スケルトン召喚', '💀', 'legendary', 5300, 35, '3体のスケルトンを20秒間召喚して共に戦わせる。', { n: 3, dur: 20, dmg: 35 }],
-    ['harvest', '魂の収穫', '⚰️', 'legendary', 4900, 25, '周囲16mのHP30%以下の通常敵を即死させる。1体ごとにHP1.5回復。', { r: 16 }],
+    ['harvest', '魂の収穫', '⚰️', 'legendary', 4900, 25, '周囲16mのHP30%以下の通常の敵を即死させる。1体ごとにHP1.5回復。', { r: 16 }],
     ['magnet', '磁力弾', '🧲', 'uncommon', 2600, 14, '照準先に磁力弾を撃ち込む。周囲の敵を引き寄せてから爆発。', { r: 6, dmg: 160 }],   // (r: the pull's reach; the blast is 0.7 of it. Made the grenadier's first skill 2026-11-29: down from rare, r 7, 190, 12 s)
     ['haste', '加速装置', '🏃', 'uncommon', 2400, 18, '7秒間、移動速度+60%・ジャンプ力+30%。', { dur: 7 }],
     ['rewind', '巻き戻し', '⏪', 'legendary', 4600, 30, '3秒前の位置・HP・シールド・残弾に巻き戻る。巻き戻り中は無敵。', { t: 3 }],

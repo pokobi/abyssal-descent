@@ -87,13 +87,13 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
     const c = await J(`${giveArmour} const FG = G.Forge, GM = G.game, M = G.Meta, it = window.__it; GM.run.metaFree = {};
       const lab = GM.wsLabel('forge'), free = M.free('forge'), c0 = GM.run.coins, want = FG.rerollCost(it, GM.WS_MUL); FG.roll(it, 0, GM.WS_MUL);
       return { lab, free, paid: c0 - GM.run.coins, want };`);
-    check(c.lab !== '無料!' && !c.free && c.want > 0 && c.paid === c.want, `the merchant's hall's workshop, nothing bought: paid (${c.lab}, ${c.paid})`);
+    check(c.lab !== '無料！' && !c.free && c.want > 0 && c.paid === c.want, `the merchant's hall's workshop, nothing bought: paid (${c.lab}, ${c.paid})`);
     await meta(true);
     const d = await J(`const FG = G.Forge, GM = G.game, M = G.Meta, it = window.__it; GM.run.metaFree = {};
       const lab0 = GM.wsLabel('forge'), left0 = M.freeLeft('forge'), paid = [];
       for (let k = 0; k < 2; k++) { const c = GM.run.coins, want = FG.rerollCost(it, GM.WS_MUL); FG.roll(it, 0, GM.WS_MUL); paid.push([c - GM.run.coins, want]); }
       return { lab0, left0, lab1: GM.wsLabel('forge'), paid, dojo: M.free('dojo') };`);
-    check(d.lab0 === '無料!' && d.left0 === 1 && d.paid[0][0] === 0 && d.paid[1][0] > 0 && d.paid[1][0] === d.paid[1][1] && d.lab1 !== '無料!', `bought: its first free, its second paid (${d.lab0} -> ${d.lab1}, ${JSON.stringify(d.paid)})`);
+    check(d.lab0 === '無料！' && d.left0 === 1 && d.paid[0][0] === 0 && d.paid[1][0] > 0 && d.paid[1][0] === d.paid[1][1] && d.lab1 !== '無料！', `bought: its first free, its second paid (${d.lab0} -> ${d.lab1}, ${JSON.stringify(d.paid)})`);
     // the tome: paid, the bought one or not, the training hall's free one nowhere here
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; G.player.skills[1] = G.player.skills[1] || G.abilities.makeSlot('dash'); G.player.skills[1].lv = 0; G.game.useWorkshop('tome'); 1");
     const t = await J(`const rows = [...document.querySelectorAll('#screens .choice')].map((e) => e.innerText.replace(/\\n/g, ' / ')), GM = G.game, c0 = GM.run.coins;
@@ -120,8 +120,8 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
 
     // ---- 5. the meta table's row
     await p.eval("G.ui.clearScreen(); G.Meta.openTable(); 1"); await sleep(400);
-    const mt = await J("const el = [...document.querySelectorAll('#screens *')].filter((e) => /防具工房のリロール/.test(e.textContent) && /1／2／3回無料/.test(e.textContent) && /初回無料とは別/.test(e.textContent)).sort((a, b) => a.textContent.length - b.textContent.length)[0]; if (el) el.scrollIntoView({ block: 'center' }); return { found: !!el, text: el ? el.textContent.trim() : '' };");
-    check(mt.found, `the meta table's row: 1 / 2 / 3 free an area, apart from the workshop's own first (${mt.text})`);
+    const mt = await J("const el = [...document.querySelectorAll('#screens *')].filter((e) => /防具工房のリロール/.test(e.textContent) && /1／2／3回無料/.test(e.textContent)).sort((a, b) => a.textContent.length - b.textContent.length)[0]; if (el) el.scrollIntoView({ block: 'center' }); return { found: !!el, text: el ? el.textContent.trim() : '' };");
+    check(mt.found, `the meta table's row: 1 / 2 / 3 free an area (${mt.text})`);
     await shot('meta_row.png');
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
 

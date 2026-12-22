@@ -687,7 +687,7 @@
         this.phase = n; this.state = 'shift'; this.shiftT = 0; this.endAct(true);
         this.speedK = n >= 3 ? 1.22 : 1.08;
         sfx('monster', this.pos.clone().setY(8), 'roar', 0.3, 1.3); Pl().addShake(0.5);
-        if (n === 2) G.ui.toast('⚠️ 冷却水があふれた — 水たまりは雷を通す', 'warn');
+        if (n === 2) G.ui.toast('⚠ 冷却水があふれた — 水たまりは雷を通す', 'warn');
         else G.ui.toast('💥 外殻が吹き飛んだ — 巻き線がむき出しだ', 'warn');
       }
       updShift(dt) {

@@ -222,5 +222,5 @@
   // the sinking pillar at (x, z), if any; and making one start to sink now (a foe's stamp: fieldfoes.js K.quake)
   F.pillarAt = (w, x, z) => (w && w.pillars ? w.pillars.find((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) || null : null);
   F.sinkNow = (w, p) => { if (p.st === 'up') p.next = p.t; };
-  F.SHELL.pillars = Object.assign({}, F.SHELL.sanctum || F.SHELL.hall, { text: { sub: '— 石柱の海の奥へ —', icon: '🗿', obj: '石柱の海を渡れ — 門をくぐると戦いが始まる' } });
+  F.SHELL.pillars = Object.assign({}, F.SHELL.sanctum || F.SHELL.hall, { text: { sub: '— 石柱の海の奥へ —', icon: '🗿', obj: '石柱の海を渡れ' } });
 })();

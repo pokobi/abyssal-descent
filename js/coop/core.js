@@ -157,7 +157,7 @@
     for (const rp of K.players.values()) {
       if (rp.id === K.id) continue;
       const pct = Math.round(Math.max(0, Math.min(1, rp.hp / (rp.maxHp || 1))) * 100), col = K.colOf(rp.id);
-      const tags = (rp.dead ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">戦闘不能</span>' : '') + (rp.at ? '<span class="ch-tag">🚪 門で待機</span>' : '') + (rp.inHall ? '<span class="ch-tag">⬇️ 降下口</span>' : '') + (rp.stats && rp.stats.tr !== undefined ? `<span class="ch-tag">🎯 ${rp.stats.tr}</span>` : '');
+      const tags = (rp.dead ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">ダウン</span>' : '') + (rp.at ? '<span class="ch-tag">🚪 門で待機</span>' : '') + (rp.inHall ? '<span class="ch-tag">⬇️ 降下口</span>' : '') + (rp.stats && rp.stats.tr !== undefined ? `<span class="ch-tag">🎯 ${rp.stats.tr}</span>` : '');
       h += `<div class="ch-p${rp.dead ? ' down' : pct < 30 ? ' low' : ''}" style="--pc:${col}"><div class="ch-top"><div class="ch-ic">${G.U.esc((rp.name || '?').slice(0, 1))}</div><div class="ch-nm">${G.U.esc(rp.name)}</div><div class="ch-ping">${rp.rtt ? rp.rtt + 'ms' : ''}</div></div>`
         + `<div class="ch-b"><i style="width:${pct}%"></i><b>${Math.max(0, Math.round(rp.hp))} / ${Math.round(rp.maxHp)}</b></div>`
         + `<div class="ch-row"><span style="flex:1;min-width:0">${G.U.esc(wname(rp))}</span><span>🪔×${Math.max(0, rp.rev)}</span></div>${tags ? `<div class="ch-row ch-t">${tags}</div>` : ''}</div>`;
@@ -249,15 +249,15 @@
     K.sendSelf();
     K._downAt = performance.now();
     const up = [...K.players.values()].some((p) => p.id !== K.id && !p.dead); // (is anyone left standing to get you up?)
-    if (P.revives > 0) K.msg(`倒れた　${G.K('interact')} 魂の灯火で復活（残り ${P.revives}灯）${up ? '・仲間の蘇生も待てる' : ''}`);
-    else K.msg('倒れた　仲間の蘇生か次のエリアで復帰');
+    if (P.revives > 0) K.msg(`戦闘不能　${G.K('interact')} 魂の灯火で復活（残り ${P.revives}灯）${up ? '・仲間の蘇生も待てる' : ''}`);
+    else K.msg('戦闘不能　仲間の蘇生か次のエリアで復帰');
   };
   // the lantern burned by your own hand (not in the first moment of the fall: a key held or hammered in the fight is not a choice)
   // (forced: everyone is down and this lantern is the one that burns - no key, no first moment to wait out)
   K.lantern = function (forced) {
     const P = G.player;
     if (!K.live || !P.dead || !(P.revives > 0) || (!forced && performance.now() - (K._downAt || 0) < 1200)) return false;
-    K.rise(P.pos, P.stats.maxHp, true); K.msg(`${forced ? '全員が倒れた　' : ''}魂の灯火で復活（残り ${P.revives}灯）`);
+    K.rise(P.pos, P.stats.maxHp, true); K.msg(`${forced ? '全員がダウン　' : ''}魂の灯火で復活（残り ${P.revives}灯）`);
     return true;
   };
   K.handlers.lan = function () { if (K.role !== 'host') K.lantern(true); };
@@ -361,7 +361,7 @@
     if (K.waitEl) K.waitEl.style.display = 'none';
     const b = K.backEl; b.style.display = 'flex'; b.onclick = null;
     const bad = /抜けた|全滅/.test(title);
-    b.innerHTML = `<div class="cb-box wide${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}${G.RunLog.html(G.player.dead, mh)}<div class="cb-b"><button class="btn primary" id="coop-quit">部屋を出る</button><button class="btn" id="coop-set">⚙ 設定</button></div></div>`;
+    b.innerHTML = `<div class="cb-box wide${bad ? ' bad' : ''}"><div class="cb-t">${title}</div><div class="cb-s">${sub || ''}</div>${K.statsHTML ? K.statsHTML() : ''}${G.RunLog.html(G.player.dead, mh)}<div class="cb-b"><button class="btn primary" id="coop-quit">抜ける</button><button class="btn" id="coop-set">⚙ 設定</button></div></div>`;
     document.getElementById('coop-quit').onclick = () => K.quit();
     document.getElementById('coop-set').onclick = () => { if (K.UI && K.UI.openSettings) K.UI.openSettings(); };
   };
@@ -426,7 +426,7 @@
     if (K.role !== 'guest') return;
     if (K.live && !GM().won) K.cut({ code: K.code });
     else if (K._cut) K.cutAgain();
-    else if (K.lateInfo && K._inRoom && !K._goneSaid) { K._goneSaid = 1; clearInterval(K._ljT); K.lobbyErr('接続が切れて部屋から外れました'); }
+    else if (K.lateInfo && K._inRoom && !K._goneSaid) { K._goneSaid = 1; clearInterval(K._ljT); K.lobbyErr('接続が切れた'); }
   };
   // the other side is about to build an area (seconds without a word on a slow machine): it is waited for longer meanwhile
   // (e: the building is over and the usual wait holds again. Over means more than the area made: its shaders made too (_warming) and two frames drawn -
@@ -494,7 +494,7 @@
     if (lostT > 0.8) { lostT = 0; g.state = 'playing'; G.ui.clearScreen(); g.resume(); }
   }
   // (a phone has neither of those keys; picking a teammate up, while there are teammates)
-  const coopHint = () => (document.documentElement.classList.contains('m') ? '' : G.K('ping') + ' ピン　Enter チャット　') + (K.live ? '倒れた仲間の横で ' + G.K('interact') + ' 長押しで蘇生' : '');
+  const coopHint = () => (document.documentElement.classList.contains('m') ? '' : G.K('ping') + ' ピン　Enter チャット　') + (K.live ? 'ダウンした仲間の横で ' + G.K('interact') + ' 長押しで蘇生' : '');
   function loop(now) { requestAnimationFrame(loop); tick(now); }
   // a tab that is not on screen gets no animation frames: the host still has to run the world for the others
   setInterval(() => {
@@ -516,7 +516,7 @@
     const want = K.live && g.state === 'playing' && !I.locked && !K.noBack && !G.InvUI.isOpen();
     const b = K.backEl;
     if (want && b.style.display !== 'flex') {
-      b.innerHTML = `<div class="cb-box mini"><div class="cb-t">クリックで戦闘に戻る</div><div class="cb-s">仲間といる間は時間が止まらない</div><div class="cb-b"><button class="btn" id="coop-quit">🚪 部屋を出る</button></div></div>`;
+      b.innerHTML = `<div class="cb-box mini"><div class="cb-t">クリックで戦闘に戻る</div><div class="cb-s">仲間といる間は時間が止まらない</div><div class="cb-b"><button class="btn" id="coop-quit">🚪 抜ける</button></div></div>`;
       b.style.display = 'flex';
       b.onclick = (e) => { if (e.target.closest && e.target.closest('#coop-quit')) { K.quit(); return; } b.style.display = 'none'; I.requestLock(); };
     } else if (!want && b.style.display === 'flex' && K.live) b.style.display = 'none';
@@ -558,7 +558,7 @@
       if (K._cut) { K.cutAgain(); return; }
       // (the run is won and its result is up: the host going home takes nothing from it - told, and the hall gone back to is one's own)
       if (K.live && GM().won) { hud(); K.live = false; K._hostGone = 1; if (K.waitEl) K.waitEl.style.display = 'none'; K.msg(`${rp.name} が抜けた`); K.notice('out'); return; }
-      if (!K.live) K.lobbyErr(why || 'ホストとの接続が切れました');
+      if (!K.live) K.lobbyErr(why || 'ホストとの接続が切れた');
       else if (K._hostLeft) K.ended('ホストがランを抜けた', K._hostLeft > 1 ? 'ホストの記録から全員で再開できる' : '');
       else K.cut({ code: K.code });
       return;
@@ -711,7 +711,7 @@
     clearInterval(K._ljT); const t0 = performance.now();
     K._ljT = setInterval(() => {
       if (K.live || !K.net || K.role !== 'guest') { clearInterval(K._ljT); return; }
-      if (performance.now() - t0 > 30000) { clearInterval(K._ljT); if (K._cut) K.cutAgain(); else K.lobbyErr('ホストから応答がありません'); return; }
+      if (performance.now() - t0 > 30000) { clearInterval(K._ljT); if (K._cut) K.cutAgain(); else K.lobbyErr('ホストから応答がない'); return; }
       K.send({ t: 'lj', k: G.Classes.last() });
     }, 3000);
   };
@@ -720,7 +720,7 @@
     const rp = K.pend.get(from); if (!rp) return;
     // (the host's own run, alone so far: the newcomer comes in at the next area, which is built for two - K.takeWaiting, host.js)
     if (!K.live && K.soloRun()) { if (G.Classes.BY[m.k]) rp.cls = m.k; if (!rp.lj) { rp.lj = 1; G.ui.toastSmall(`👥 ${rp.name} が次のエリアから参加する`); } K.send({ t: 'lw' }, from); return; }
-    if (!K.live) { K.pend.delete(from); K.send({ t: 'no', why: 'そのランは終わりました' }, from); return; }
+    if (!K.live) { K.pend.delete(from); K.send({ t: 'no', why: 'そのランは終わった' }, from); return; }
     if (G.Classes.BY[m.k]) rp.cls = m.k;
     // (it builds the area next: waited for as for one that said so (K.handlers.wt) - its own word of it may come only once its page is free again)
     K.pend.delete(from); rp.seen = performance.now(); rp.waitT = rp.seen + 30000; K.players.set(from, rp);
@@ -754,7 +754,7 @@
     if (K.role === 'host') { K.drop(from, m.back ? '' : 'bye'); return; }
     if (from !== 0) return;
     if (K.live && m.end) K._hostLeft = m.k ? 2 : 1;
-    if (!K.live || m.end || m.back) K.drop(0, K.live ? '' : 'ホストが部屋を閉じました');
+    if (!K.live || m.end || m.back) K.drop(0, K.live ? '' : 'ホストが部屋を閉じた');
   };
   // Before the run, once a second: everyone's classes and readiness said again (what was lost on the way is set right), and - on the
   // test line between two tabs, which cannot tell a tab that closed - one heard nothing from for a minute let go (a page still loading
@@ -883,9 +883,9 @@
   };
   // what a refusal or a failed line is called, as a player is told it
   K.whyText = function (why, w) {
-    const T = { na: '相手が見つからない', net: '通信に繋がっていない', time: '相手から応答がない', full: '満員', closed: '入れない設定になっている', nf: 'フレンドではない', deny: '断られた', busy: '相手は今入れない場所にいる', end: 'そのランは終わった', guide: '相手は手引きの途中' };
-    if (why === 'ver') return w === 'you' ? '版が違う。こちらのページが古い' : w === 'me' ? '版が違う。相手のページが古い' : '版が違う。両方のページを読み込み直す';
-    return T[why] || String(why || '繋がらなかった');
+    const T = { na: '相手が見つからない', net: 'ネットワークに接続できない', time: '相手から応答がない', full: '満員', closed: '入れない設定になっている', nf: 'フレンドではない', deny: '断られた', busy: '相手は今入れない場所にいる', end: 'そのランは終わった', guide: '相手は手引きの途中' };
+    if (why === 'ver') return w === 'you' ? '版が違う。ページを読み込み直してください' : w === 'me' ? '版が違う。相手のページが古い' : '版が違う。両方のページを読み込み直してください';
+    return T[why] || String(why || '接続できなかった');
   };
   // this page's station (net.js): its address is the friend code (friends.js), the room's code of a test (?room=X&host=1) or the one the
   // address gives (?fid=). Started once; it stays up through runs
@@ -940,7 +940,7 @@
   // and once a run as a shop area is entered - in the words of the rules (lobby.js); a travelling merchant's (GM.shop.mini) is everyone's, nothing said
   K.installShopWord = function () {
     const g = GM();
-    g.shopNote = (kind) => g.shop && g.shop.mini ? '' : `<span class="coop-own">${kind === 'reroll' ? 'リロールは自分の品ぞろえだけ' : '自分だけの品ぞろえ'}</span>`;
+    g.shopNote = (kind) => g.shop && g.shop.mini ? '' : `<span class="coop-own">${kind === 'reroll' ? 'リロールは自分の品揃えだけ' : '自分だけの品揃え'}</span>`;
     const ea = g.enterArea;
     g.enterArea = function (...a) {
       const r = ea.apply(this, a);
@@ -1049,7 +1049,7 @@
     K.players.get(K.id).cls = G.Classes.last();
     K.lobbyErr('', true);
     roomScreen();
-    if (!was.size) K.UI.log(K.lateInfo ? `ラン中の仲間に参加：エリア${m.a}` : `${G.U.esc((K.players.get(0) || {}).name || '')} の降下口に入った`);
+    if (!was.size) K.UI.log(K.lateInfo ? `ラン中の仲間に参加：エリア ${m.a}` : `${G.U.esc((K.players.get(0) || {}).name || '')} の降下口に入った`);
     sayLs();
     // (opened by its address - a test, or coming back in after a reload or a cut line: straight into the run, with the class of last time)
     if (K.lateInfo && K.byAddr()) K.lateEnter();

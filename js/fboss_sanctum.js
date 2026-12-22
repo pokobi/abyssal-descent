@@ -561,7 +561,7 @@
         this.phase = n; this.state = 'shift'; this.shiftT = 0; this.endAct(true);
         this.speedK = n >= 3 ? 1.25 : 1.08;
         sfx('monster', this.pos.clone().setY(9), 'rumble', 0.55, 1.3); Pl().addShake(0.5);
-        if (n === 2) G.ui.toast('⚠️ 顔の割れ目が広がった — 光が漏れ出す', 'warn');
+        if (n === 2) G.ui.toast('⚠ 顔の割れ目が広がった — 光が漏れ出す', 'warn');
         else G.ui.toast('💥 石が剥がれた — 光の体がむき出しだ', 'warn');
       }
       updShift(dt) {

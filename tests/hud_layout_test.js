@@ -61,7 +61,7 @@ const TEAM = (n) => String.raw`(() => {
   let h = '';
   for (const [id, nm, hp, mx, w, rev, st] of ps) {
     const pct = Math.round(hp / mx * 100), col = COLS[id];
-    const tags = st === 'dead' ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">戦闘不能</span>' : '';
+    const tags = st === 'dead' ? '<span class="ch-tag" style="color:#ff9a80;border-color:#ff7a60">ダウン</span>' : '';
     h += '<div class="ch-p' + (st === 'dead' ? ' down' : pct < 30 ? ' low' : '') + '" style="--pc:' + col + '"><div class="ch-top"><div class="ch-ic">' + nm[0] + '</div><div class="ch-nm">' + nm + '</div><div class="ch-ping">' + (40 + id * 13) + 'ms</div></div>'
       + '<div class="ch-b"><i style="width:' + pct + '%"></i><b>' + hp + ' / ' + mx + '</b></div>'
       + '<div class="ch-row"><span style="flex:1;min-width:0">' + w + '</span><span>🪔×' + rev + '</span></div>' + (tags ? '<div class="ch-row ch-t">' + tags + '</div>' : '') + '</div>';
@@ -71,7 +71,7 @@ const TEAM = (n) => String.raw`(() => {
   return 1;
 })()`;
 const CHAT = String.raw`(() => { const K = G.Coop; G.HudLay.adopt(); const c = document.getElementById('coop-chat'); if (c) c.innerHTML = '';
-  K.feed('Ren が倒れた', true); K.feed('<b>Kaito</b> こっちへ', false, 1); K.feed('📍 <b>Mio</b> 宝箱', true, 2); K.feed('<b>Mio</b> 助けて！右の通路に精鋭がいる', false, 2); K.feed('<b>Kaito</b> 了解、向かう', false, 1); return 1; })()`;
+  K.feed('Ren がダウン', true); K.feed('<b>Kaito</b> こっちへ', false, 1); K.feed('📍 <b>Mio</b> 宝箱', true, 2); K.feed('<b>Mio</b> 助けて！右の通路に精鋭がいる', false, 2); K.feed('<b>Kaito</b> 了解、向かう', false, 1); return 1; })()`;
 const MARKS = String.raw`(() => { const K = G.Coop, P = G.player, f = P.forward ? P.forward() : new THREE.Vector3(0, 0, -1);
   const at = (d, s, y) => K.vec(P.pos.clone().addScaledVector(f, d).add(new THREE.Vector3(-f.z * s, y || 1, f.x * s)));
   K.handlers.mk({ t: 'mk', i: 2, n: 'Mio', p: at(6, 30), k: 'item', ic: '📦', lb: '宝箱' });
@@ -96,15 +96,15 @@ const LOOT = String.raw`(() => {
   for (const it of its) G.ui.itemCard(it, '[4]', { noBanner: true });
   return f.children.length;
 })()`;
-const FEED = "G.ui.feed('ヘッドショット', 'hs'); G.ui.feed('骸骨の兵 を倒した'); G.ui.feed('マルチキル ×3  +120', 'big'); G.ui.feed('⚔️ WAVE 2/3', 'big'); 1";
+const FEED = "G.ui.feed('ヘッドショット', 'hs'); G.ui.feed('骸骨の兵 を倒した'); G.ui.feed('マルチキル ×3  +120', 'big'); G.ui.feed('⚔️ 第2波/3', 'big'); 1";
 const ALERTS = String.raw`(() => {
   G.ui.bossBar({ lv: 6, name: '骸骨の王', title: '納骨堂の主', hp: 6400, max: 10000, shield: 800, maxShield: 2000, phase: '第二相 — 骨の嵐' });
   const ids = Object.keys(G.Depth.ANOM_BY_ID).slice(0, 2); G.HudX.anomalyAlert(ids);
-  G.ui.banner('WAVE 2 / 3', '— 増援が現れた —');
+  G.ui.banner('第2波 / 3', '— 次の波が現れた —');
   G.ui.toast('⚠ 精鋭が現れた', 'warn'); G.ui.toast('🔥 激化まで 0:30'); G.Coop.msg('Kaito が門に着いた');
   G.ui.gain(G.ITEMS.find((i) => i.cat !== 'grenade' && i.rarity === 'epic') || G.ITEMS[3], '[5] で使用・長押しで選択', { now: true });
   return ids.length; })()`;
-const BANNER_GAIN = String.raw`(() => { const a = document.getElementById('anom-alert'); if (a) a.remove(); G.ui.banner('WAVE 3 / 3', '— 最後の波 —'); G.ui.gain(G.ITEMS.filter((i) => i.cat !== 'grenade')[5], '[5] で使用', { now: true }); G.ui.toast('門で仲間を待っている'); return 1; })()`;
+const BANNER_GAIN = String.raw`(() => { const a = document.getElementById('anom-alert'); if (a) a.remove(); G.ui.banner('第3波 / 3', '— 最後の波 —'); G.ui.gain(G.ITEMS.filter((i) => i.cat !== 'grenade')[5], '[5] で使用', { now: true }); G.ui.toast('門で仲間を待っている'); return 1; })()`;
 const ENRAGE = "(() => { const E = G.game.enrage; if (E) { E.on = true; E.grace = E.grace || 150; E.t = 20; E.lv = 0; } return !!E; })()";
 const LONG_OBJ = String.raw`(() => { const o = G.game.objective; o._t0 = o._t0 || o.text; o.text = () => '祭壇で詠唱せよ。光の柱の円に立ち続ける。敵は倒さなくてもよいが、円の外に出ると詠唱が少しずつ戻る。三つの祭壇すべてで詠唱を終えれば門が開く'; o.sub = () => '<span class="wv">第一の祭壇</span>円の中に立ち続けて詠唱を進める。精鋭が近くにいると詠唱が遅くなる'; return 1; })()`;
 const SHORT_OBJ = "(() => { const o = G.game.objective; if (o._t0) { o.text = o._t0; o.sub = null; } return 1; })()";

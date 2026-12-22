@@ -301,7 +301,7 @@
   }
   // the phone's layout editor (mobile.js): the row as one block, wherever the editor is opened (out of the hall it is drawn where it would be)
   (G.mGroups = G.mGroups || []).push({
-    id: 'i_lb', t: '降下口のメニュー', note: () => (inHall() ? '' : '降下口でだけ出る'),
+    id: 'i_lb', t: '降下口のメニュー',
     cells: () => lay(hallList().length),
     apply: () => { placed = ''; if (bar.classList.contains('on') && phone()) place(); },
   });

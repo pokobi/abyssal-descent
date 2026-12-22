@@ -28,8 +28,8 @@
     const out = [], t = G.game.time, mx = P.stats.maxHp, run = G.game.run;
     if (P.revives > 0) out.push({ kind: 'revive', icon: '🪔', name: '魂の灯火', n: P.revives, ready: true, frac: 1, note: '死亡時に復活できる' });
     const fairy = P.itemCount ? P.itemCount('h_fairy') : 0;
-    if (fairy > 0) out.push({ kind: 'revive', icon: '🧚', name: '妖精の小瓶', n: fairy > 1 ? fairy : 0, ready: true, frac: 1, note: '死亡時に自動で全快復活' });
-    if (P.has('d_phoenix') && !P.phoenixUsed) out.push({ kind: 'revive', icon: '🐦', name: '不死鳥', ready: true, frac: 1, note: '1回だけ全快復活＋大爆発' });
+    if (fairy > 0) out.push({ kind: 'revive', icon: '🧚', name: '妖精の小瓶', n: fairy > 1 ? fairy : 0, ready: true, frac: 1, note: '死亡時にHP全回復で自動復活' });
+    if (P.has('d_phoenix') && !P.phoenixUsed) out.push({ kind: 'revive', icon: '🐦', name: '不死鳥', ready: true, frac: 1, note: '1回だけHP全回復で復活＋大爆発' });
     if (P.has('d_secondwind') && !(P.buffState.d_secondwind && P.buffState.d_secondwind.used)) out.push({ kind: 'revive', icon: '💗', name: '不屈', ready: true, frac: 1, note: '倒れてもHP50%で復活・守護者撃破で再使用可' });
     if (P.has('e_miser') && P.miserArea !== G.game.area) { const ok = run && run.coins >= 5000; out.push({ kind: 'revive', icon: '🧳', name: '命の値段', ready: ok, frac: ok ? 1 : Math.min(0.99, (run ? run.coins : 0) / 5000), note: ok ? 'コイン半分で復活' : '5,000🪙以上で有効' }); }
     const und = P.has('d_undying'), grit = P.has('d_grit');
@@ -58,7 +58,7 @@
     const down = inf.down > 0, lockK = inf.downs ? Math.min(1, inf.downs * 0.25) : 0;
     const xpBar = inf.merc && inf.lv ? `<div class="pa-xp"><div style="width:${inf.need ? U.clamp(inf.xp / inf.need, 0, 1) * 100 : 100}%"></div><span>${inf.need ? `XP ${inf.xp}/${inf.need}` : 'XP MAX'}</span></div>` : '';
     return `<div class="pa ${inf.merc ? 'merc' : ''} ${down ? 'down' : ''}"><span class="pa-ic">${inf.icon}</span><div class="pa-body"><div class="pa-name">${inf.merc ? '<em>契約</em>' : ''}${U.esc(inf.name)}${inf.lv ? ` <b>Lv${inf.lv}</b>` : ''}${inf.left ? ` <small>残${inf.left}エリア</small>` : ''}</div>`
-      + (hpK !== null ? `<div class="pa-hp"><div style="width:${(hpK * 100).toFixed(1)}%"></div>${lockK ? `<i class="pa-lock" style="width:${(lockK * 100).toFixed(0)}%"></i>` : ''}<span>${down ? (inf.down === Infinity ? '戦闘不能' : `ダウン ${Math.ceil(inf.down)}秒`) : `${Math.ceil(inf.hp)}/${Math.round(inf.cap || inf.maxHp)}`}</span></div>${xpBar}` : '')
+      + (hpK !== null ? `<div class="pa-hp"><div style="width:${(hpK * 100).toFixed(1)}%"></div>${lockK ? `<i class="pa-lock" style="width:${(lockK * 100).toFixed(0)}%"></i>` : ''}<span>${down ? (inf.down === Infinity ? '戦闘不能' : `戦闘不能 ${Math.ceil(inf.down)}秒`) : `${Math.ceil(inf.hp)}/${Math.round(inf.cap || inf.maxHp)}`}</span></div>${xpBar}` : '')
       + (tK !== null ? `<div class="pa-t"><div style="width:${(tK * 100).toFixed(1)}%"></div><span>${Math.ceil(inf.t)}秒</span></div>` : '')
       + '</div></div>';
   }

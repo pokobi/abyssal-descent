@@ -217,7 +217,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const line = await a.eval(`card('${B}')`);
     const dn = await a.eval(`G.Run.DIFFS['${diff}'].name`);
     // (the deepest area with the difficulty it was reached on: friendrec.js FR.text)
-    check(new RegExp('一緒に 2 回\\s*最深 ' + dn + '・エリア2\\s*クリア ' + dn).test(line), 'the friend\'s card: 一緒に 2 回　最深 ' + dn + '・エリア2　クリア ' + dn + ' — ' + line);
+    check(new RegExp('一緒に 2 回\\s*最深 ' + dn + '・エリア 2\\s*クリア ' + dn).test(line), 'the friend\'s card: 一緒に 2 回　最深 ' + dn + '・エリア 2　クリア ' + dn + ' — ' + line);
     await shot(a, 'progress_4_friend_record.png', 1600, 900);
     // ---- 7. a friend removed: its record goes ----
     await a.eval(`G.Coop.Friends.remove('${B}'); 1`);

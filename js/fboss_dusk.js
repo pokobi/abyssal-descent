@@ -313,7 +313,7 @@
       takeMul(info) {
         const Pp = Pl(), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), tx = Pp.pos.x - this.pos.x, tz = Pp.pos.z - this.pos.z, l = Math.hypot(tx, tz) || 1, front = (fx * tx + fz * tz) / l;
         let k = this.stuck ? STUCK : 1;
-        if (front < -0.3) { k *= BACK; if (info && info.src === 'bullet' && Math.random() < 0.25) G.fx.dmgNum(this.main.centerRef.clone().add(V(0, 1, 0)), '弱点!', 'crit'); }
+        if (front < -0.3) { k *= BACK; if (info && info.src === 'bullet' && Math.random() < 0.25) G.fx.dmgNum(this.main.centerRef.clone().add(V(0, 1, 0)), '弱点！', 'crit'); }
         return k;
       }
       phaseText() {

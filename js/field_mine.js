@@ -243,6 +243,6 @@
       for (let z = AD + 9; z < D - 6; z += 14) F.lantern(w, cx + 5.6, z, '#ffb060');
       return nook;
     },
-    text: { sub: '— 廃坑の奥へ —', icon: '⛏️', obj: '廃坑の奥へ進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— 廃坑の奥へ —', icon: '⛏️', obj: '廃坑の奥へ進め' },
   });
 })();

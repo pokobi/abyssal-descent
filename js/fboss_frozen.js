@@ -1045,8 +1045,8 @@
     const BS = G.bosses; if (!BS || !BS.Boss || BS.CLS[ID]) return;
     define();
     const def = { id: ID, name: '万年氷の古象', title: 'THE ICEBOUND ANCIENT', icon: '🦣', field: true,
-      desc: '氷窟の万年氷に閉じ込められていた古い象。毛皮と骨に氷をまとって歩き出した。胸の氷の奥で凍った心臓が脈打つ。',
-      mech: ['胸の氷が弱点 — 割ると倒れて心臓が露出', '突進を壁や柱に当てると気絶', '牙の薙ぎ払いは跳ぶ・吹雪の息は柱の陰へ', 'HP65%で床が凍る・HP30%で氷が砕けて骨の獣になる'] };
+      desc: '氷窟の万年氷に閉じ込められていた古い象。毛皮と骨に氷を纏って歩き出した。胸の氷の奥で凍った心臓が脈打つ。',
+      mech: ['胸の氷が弱点 — 割ると倒れて心臓が露出', '突進を壁や柱に当てるとスタン', '牙の薙ぎ払いは跳ぶ・吹雪の息は柱の陰へ', 'HP65%で床が凍る・HP30%で氷が砕けて骨の獣になる'] };
     if (!G.BOSS_BY_ID[ID]) G.BOSSES.push(def);
     G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b]));
     BS.CLS[ID] = Beast;

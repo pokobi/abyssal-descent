@@ -46,7 +46,7 @@
       for (let z = 8; z < AD - 4; z += 10) { P().vines(w, 0, rng.range(10, 16), z, 'px', rng.range(4, 7), rng); P().vines(w, W, rng.range(10, 16), z + 5, 'nx', rng.range(4, 7), rng); }
       w.animated.push({ kind: 'uvflow', mat: w.mats.water, sp: [0, -0.05] });
     },
-    text: { sub: '— 水路の奥へ —', icon: '🌊', obj: '水に沈んだ回廊を進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— 水路の奥へ —', icon: '🌊', obj: '水に沈んだ回廊を進め' },
   };
 
   // iron straps about a square stack at the heights ys, an angle iron up each corner from y0 to y1 (to look at)
@@ -111,6 +111,6 @@
       for (const [x, z, f] of [[3.2, AD * 0.3, 'px'], [W - 3.2, AD * 0.55, 'nx']]) furnace(w, rng, x, z, f, 24);
       for (let i = 0; i < 3; i++) crucible(w, rng.range(12, W - 12), rng.range(9, 13), rng.range(10, AD - 10), 24);
     },
-    text: { sub: '— 炉の奥へ —', icon: '🔥', obj: '溶鉄の流れる回廊を進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— 炉の奥へ —', icon: '🔥', obj: '溶鉄の流れる回廊を進め' },
   };
 })();

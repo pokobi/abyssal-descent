@@ -261,7 +261,7 @@
   F.join = function (c) {
     const e = entry(c), p = pres.get(c) || {};
     if (!e || e.st !== 'ok') return;
-    if (p.ver) { say(p.ver === 'me' ? '版が違う。こちらのページを読み込み直してください' : p.ver === 'you' ? '版が違う。相手のページが古い' : '版が違う'); return; }
+    if (p.ver) { say(p.ver === 'me' ? '版が違う。ページを読み込み直してください' : p.ver === 'you' ? '版が違う。相手のページが古い' : '版が違う'); return; }
     if (withHost(c)) { say('すでに一緒にいる'); return; }
     unnote('call' + c);
     const g = G.game;
@@ -398,8 +398,8 @@
     const who = s.n > 1 ? `　${s.n}人` : '';
     if (s.full) return `満員${who}`;
     if (s.g) return '手引き中・参加不可';
-    if (s.w === 'run') return `ラン中：${D(s)}・エリア${s.a}${who}`;
-    if (s.w === 'hall') return `降下口に居る${who}`;
+    if (s.w === 'run') return `ラン中：${D(s)}・エリア ${s.a}${who}`;
+    if (s.w === 'hall') return `降下口にいる${who}`;
     return `開いている${who}`;
   }
   const canGo = (p) => !!(p && p.on && !p.x && !p.ver && p.s && !p.s.full && !p.s.g && p.s.pol !== 'closed');
@@ -434,7 +434,7 @@
     if (inn.length) h += `<div class="mt-sec">届いた申請</div><div class="fr-list">${inn.map((e) => `<div class="mt-card own"><div class="mt-ic">${ICN('letter', '📨')}</div><div class="mt-tx"><b>${esc(e.n || '？')}</b><small>${show(e.c)}</small></div><div class="mt-act fr-row"><button class="btn small primary" data-acc="${e.c}">承諾</button><button class="mt-ref" data-no="${e.c}">断る</button></div></div>`).join('')}</div>`;
     h += `<div class="mt-sec">フレンド ${ok.length ? ok.length + ' / ' + MAX_F : ''}</div>`;
     h += ok.length ? `<div class="fr-list">${order(ok).map(card).join('')}</div>` : '<div class="fr-note">まだいない</div>';
-    if (S.state === 'fail') h += `<div class="fr-note" style="color:#f0a084;margin-top:6px">通信に繋がっていない <button class="mt-ref" data-retry="1">再試行</button></div>`;
+    if (S.state === 'fail') h += `<div class="fr-note" style="color:#f0a084;margin-top:6px">ネットワークに接続できない <button class="mt-ref" data-retry="1">再試行</button></div>`;
     else if (S.state === 'wait') h += '<div class="fr-note" style="margin-top:6px">接続中…</div>';
     else if (S.temp) h += '<div class="fr-note" style="margin-top:6px">同じコードのゲームが別のタブか別の端末で開いています。そちらを閉じてください。</div>';
     if (out.length) h += `<div class="mt-sec">申請中</div><div class="fr-list">${out.map((e) => { const p = pres.get(e.c); return `<div class="mt-card"><div class="mt-ic">${ICN('hourglass', '⏳')}</div><div class="mt-tx"><b>${show(e.c)}</b><small>${p && p.on ? '承諾待ち' : '相手が開いた時に届ける'}</small></div><div class="mt-act"><button class="mt-ref" data-rm="${e.c}">取り消す</button></div></div>`; }).join('')}</div>`;

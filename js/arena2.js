@@ -325,13 +325,13 @@
       if (!st.beacons.length) { const b = build(w, { x: w.spawn.x, y: 0, z: w.spawn.z - 6 }, 0); b.hp = b.max = max; st.beacons.push(b); }
       for (const b of st.beacons) flowTo(w, b);
       st.flowT = 3;
-      O.text = () => `灯火を守れ — 残り <b>${Math.ceil(Math.max(0, O.left))}</b> 秒`;
+      O.text = () => `灯火を守れ — 残り <b>${Math.ceil(Math.max(0, O.left))}</b>秒`;
       O.sub = () => (O.wait > 0 ? '敵が現れる…' : st.beacons.some((b) => b.alive) ? `灯火 <b>${st.beacons.filter((b) => b.alive).length}/${st.beacons.length}</b>・倒すと時間が縮む` : '灯火が全て倒れた・加護なし');
       O.segs = () => st.beacons.map((b) => ({ w: 1, k: b.alive ? Math.max(0.01, b.hp / b.max) : 0 }));
     } else {
       O.goal = A2.feastGoal(n, mul); O.goal2 = Math.ceil(O.goal * FEAST.GOAL2);
       O.text = () => `倒し続けろ — 撃破 <b>${O.kills}/${O.kills >= O.goal ? O.goal2 : O.goal}</b>`;
-      O.sub = () => (O.wait > 0 ? '敵が現れる…' : `残り <b>${Math.ceil(Math.max(0, O.left))}</b> 秒・倒すと時間が延びる`);
+      O.sub = () => (O.wait > 0 ? '敵が現れる…' : `残り <b>${Math.ceil(Math.max(0, O.left))}</b>秒・倒すと時間が延びる`);
       O.segs = () => [{ w: O.goal, k: Math.min(1, O.kills / O.goal) }, { w: O.goal2 - O.goal, k: U.clamp((O.kills - O.goal) / (O.goal2 - O.goal), 0, 1) }];
     }
     O.tick = tick;
@@ -380,7 +380,7 @@
   function startCue() {
     const O = st.O;
     if (st.kind === 'feast') { G.ui.banner('狂宴', `— 撃破 ${O.goal} で加護 —`); if (G.sfx.survive) G.sfx.survive('start'); else if (G.sfx.bell) G.sfx.bell(); }
-    else { G.ui.banner('防衛', `— ${Math.round(DEF.T)} 秒 灯火を守り抜け —`); if (G.sfx.bell) G.sfx.bell(); }
+    else { G.ui.banner('防衛', `— ${Math.round(DEF.T)}秒 灯火を守り抜け —`); if (G.sfx.bell) G.sfx.bell(); }
   }
   const hostile = () => { let h = 0; for (const e of G.enemies.list) if (e.alive && !e.boss && !e.ignoreCount && !e.custom && !e.ally && e.def.id !== 'mimic_gold') h++; return h; };
   // the foes coming in: one of the depth's every gap (by its toughness), each shown by the glow first

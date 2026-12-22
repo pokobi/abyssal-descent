@@ -726,7 +726,7 @@
         b.K.forEach((q, i) => {
           const s = m.kn[i]; if (!s) return;
           const dn = !!s[0];
-          if (dn !== q.down) G.ui.toast(dn ? `${q.name}が膝をついた！` : `${q.name}が蘇った…！`, dn ? 'good' : 'warn');
+          if (dn !== q.down) G.ui.toast(dn ? `${q.name}が膝をついた！` : `${q.name}が復活した…！`, dn ? 'good' : 'warn');
           q.down = dn; q.reviveT = s[1]; q.enraged = !!s[2];
           if (q.glowM) q.glowM.emissiveIntensity = dn ? 1 : 3;
         });

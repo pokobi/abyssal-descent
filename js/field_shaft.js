@@ -169,6 +169,6 @@
       for (let z = AD + 10; z < D - 6; z += 13) w.batch.geo('iron', PG().cyl8, Mx(cx + rng.range(-3, 3), 7, z, 0.12, 12, 0.12));
       return nook;
     },
-    text: { sub: '— 縦坑の底へ —', icon: '🌀', obj: '縦坑の底の回廊を進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— 縦坑の底へ —', icon: '🌀', obj: '縦坑の底の回廊を進め' },
   });
 })();

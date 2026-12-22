@@ -512,7 +512,7 @@
       phaseText() {
         if (this.state === 'intro') return '';
         if (this.hintT > 0 && this.hintS) return this.hintS;
-        if (this.state === 'stunned') return '💫 カンテラが割れた — 総攻撃';
+        if (this.state === 'stunned') return '💫 カンテラが割れた — 総攻撃！';
         if (this.stuck) return '鋤が抜けない — 今だ';
         return this.lanOut > 0 ? '背中の棺が弱点' : 'カンテラと背中の棺が弱点';
       }

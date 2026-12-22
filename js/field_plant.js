@@ -1635,7 +1635,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       try { plantMats(w0); for (const [x, s2] of [[0.5, 1], [RW - 0.5, -1]]) { pipe([[x + s2 * 0.1, 6.2, 2], [x + s2 * 0.1, 6.2, AD - 2]], 0.24, { lag: true }); pipe([[x + s2 * 0.15, 6.8, 2], [x + s2 * 0.15, 6.8, AD - 2]], 0.14, { fl: 3 }); } flushDecals(w0); }
       finally { w = sw; }
     },
-    text: { sub: '— 発電所の奥へ —', icon: '⚡', obj: '配管の続く通路を進め — 扉をくぐると戦いが始まる' },
+    text: { sub: '— 発電所の奥へ —', icon: '⚡', obj: '配管の続く通路を進め' },
   });
   F._plant = { hookShell, mats: plantMats, PROF };
 })();

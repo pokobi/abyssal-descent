@@ -40,6 +40,19 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 989
       await sleep(5000); const play = await p.eval('G.renderer.info.programs.filter((x) => !__ids.has(x.id)).length');
       check(play === 0, `${f}: no shader made in play (${play})`); check(black <= 8, `${f}: its shaders were made at the start (${black} behind its black)`);
     }
+    // (a page with somewhere to go back to - a room its line was cut from, a picture lost - makes none of it first)
+    const again = async (put, what) => {
+      await p.eval(`G.game.debug = true; window.__old = 1; ${put}; location.reload(); 1`); await sleep(1500); await p.until('!window.__old && window.G && G.Load && G.Load.done', 240000);
+      check(await p.eval('!!G.Load.back && !G.Load.times.field && !G.Load.times.snd'), `${what}: straight back, no field made first`);
+    };
+    await again("sessionStorage.setItem('abyss_ctxresume.lost', '1')", 'a picture lost');
+    // (and if a run is begun all the same while the fields are being made, they stop there and its world is left as it is)
+    const cut = JSON.parse(await p.eval(`(async () => {
+      const GM = G.game, L = G.Load; L.back = false; const w0 = G.world, going = L.fields(); while (G.world === w0) await new Promise((r) => setTimeout(r, 20));
+      G.sfx.setVolume(0); G.save.data.settings.askTutorial = false; GM.startRun({ id: 'normal', lv: 0 }, 0); const run = GM.run, w = G.world; await going;
+      return JSON.stringify({ run: !!run && GM.run === run, world: G.world === w, state: GM.state, stage: GM.stage }); })()`));
+    check(cut.run && cut.world && cut.stage !== 'title', 'a run begun while they are being made is left alone ' + JSON.stringify(cut));
+    await again("sessionStorage.setItem('abyss_coop_back', JSON.stringify({ c: 'TEST9', u: Date.now() + 200000, r: 1 }))", 'a room to go back to');
     check(!p.errs.length, 'no error ' + p.errs.slice(0, 2).join(' / '));
   } catch (e) { fails.push(e.message); console.log('FAIL', e.message); } finally { await ch.close(); srv.close(); }
   console.log(fails.length ? `BOOT TEST FAILED (${fails.length})` : 'BOOT TEST PASSED'); process.exit(fails.length ? 1 : 0);

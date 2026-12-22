@@ -84,7 +84,7 @@
       for (let z = 10; z < AD - 8; z += 10) { ossuary(w, rng, z - 3, z + 3, 0.02, false, 1, 0); ossuary(w, rng, z - 3, z + 3, W - 0.02, false, -1, 0); }
       for (let i = 0; i < 6; i++) P().web(w, rng.chance(0.5) ? rng.range(2, 8) : rng.range(W - 8, W - 2), rng.range(8, 16), rng.range(4, AD - 6), rng.range(0, 3), rng.range(2.5, 4));
     },
-    text: { sub: '— 墓地の底へ —', icon: '💀', obj: '納骨の回廊を進め — 石の扉をくぐると戦いが始まる' },
+    text: { sub: '— 地下墓所の底へ —', icon: '💀', obj: '納骨の回廊を進め' },
   };
 
   // ---------------------------------------------------------------- 古城
@@ -234,6 +234,6 @@
       for (let z = 10; z < AD - 6; z += 14) { P().banner(w, 1.2, 5.6, z, 'px', 3.6, RED); P().banner(w, W - 1.2, 5.6, z + 7, 'nx', 3.6, RED); }
       for (const [x, z] of [[4, 4], [W - 4, 4]]) P().brazier(w, x, 0, z, 1.2);
     },
-    text: { sub: '— 城の奥へ —', icon: '🏰', obj: '城壁の間を進め — 城門をくぐると戦いが始まる' },
+    text: { sub: '— 城の奥へ —', icon: '🏰', obj: '城壁の間を進め' },
   };
 })();

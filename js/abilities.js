@@ -67,7 +67,7 @@
       case 'ult_shadow': return [row('会心率', 'critChance', 0.6), row('会心ダメージ', 'critMul', 0.5, m.x_lethal ? 1 : 0.5)];
       case 'ult_breach': return [row('突進中の被ダメ軽減', 'armor', A.breachArmor || 0.48)];
       case 'ult_mark': return []; // (every hit on a marked foe a crit, at the usual multiplier: no number of its own)
-      case 'ult_titan': return [row('最大HP', 'maxHpPct', 0.8), row('近接ダメージ', 'meleeDmg', 1.5), row('パイルドライバー威力', 'pileDmg', 1), row('被ダメ軽減', 'armor', 0.2, m.x_iron ? 0.32 : 0.2)];
+      case 'ult_titan': return [row('最大HP', 'maxHpPct', 0.8), row('近接ダメージ', 'meleeDmg', 1.5), row('パイルドライバーのダメージ', 'pileDmg', 1), row('被ダメ軽減', 'armor', 0.2, m.x_iron ? 0.32 : 0.2)];
       case 'ult_overcharge': return [['スキルのクールタイム短縮', 70, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L))), '%', 0, false, pc(1 - Math.max(0.12, 0.3 * Math.pow(0.95, L0)))]];
       case 'ult_sanctuary': { const h = m.x_heal ? 2 : 1.2; return [['毎秒回復（最大HP比）', 1.2, h * k, '%', 1, false, 1.2 * k0]]; }
       case 'berserk': return [row('与ダメ', 'dmg', 0.5, m.x_fury ? 0.8 : 0.5), row('連射速度', 'fireRate', 0.3)];
@@ -78,7 +78,7 @@
       case 'warcry': return [row('与ダメ', 'dmg', 0.25, m.x_rally ? 0.45 : 0.25)];
       case 'cloak': return [['最初の一撃の会心ダメージ', 50, 50 * k, '%', 0, false, 50 * k0]];
       case 'chrono': { const b = m.x_deep ? 0.2 : 0.4; return [['減速量', 60, pc(1 - Math.max(0.08, b * Math.pow(0.93, L))), '%', 0, false, pc(1 - Math.max(0.08, 0.4 * Math.pow(0.93, L0)))]]; }
-      case 'mark': return [['受けるダメージ増加', 40, 40 * (1 + 0.5 * (k - 1)), '%', 0, false, 40 * (1 + 0.5 * (k0 - 1))]];
+      case 'mark': return [['被ダメ増加', 40, 40 * (1 + 0.5 * (k - 1)), '%', 0, false, 40 * (1 + 0.5 * (k0 - 1))]];
       case 'rewind': return [['巻き戻り時の回復（最大HP比）', 0, 0.6 * L, '%', 1, false, 0.6 * L0]];
       case 'flight': return [['上昇の勢い', 100, 100 * (1 + 0.02 * L), '%', 0, false, 100 * (1 + 0.02 * L0)]];
       case 'dash': case 'dash2': return [['突進の距離', 100, 100 * (1 + 0.03 * L), '%', 0, false, 100 * (1 + 0.03 * L0)]];
@@ -1177,7 +1177,7 @@
     };
     return C.addAlly({
       t: dur, ent, bow: !!o.bow, shield: !!o.shield && !o.bow,
-      info() { return { icon: '💀', name: '骸骨の従者', t: this.t, tMax: dur }; },
+      info() { return { icon: '💀', name: 'スケルトン', t: this.t, tMax: dur }; },
       update(dt) {
         ent.cd -= dt; seekT -= dt;
         const f = o.focus ? o.focus() : null;
@@ -1416,7 +1416,7 @@
     if (!fromQueue && A.useQueue) A.useQueue = null; // using anything by hand ends a queue
     const it = G.ITEM_BY_ID[id], d = it.data;
     if (d.revive) { G.ui.toastSmall('🧚 所持しているだけで効果を発揮'); return; }
-    if ((d.heal || d.brew) && P.hp >= P.stats.maxHp && !d.temp && !d.maxHp && !d.os && !d.cleanse && !d.ambrosia) { G.ui.toastSmall('❤️ HPは満タン'); G.sfx.ui('deny'); return; }
+    if ((d.heal || d.brew) && P.hp >= P.stats.maxHp && !d.temp && !d.maxHp && !d.os && !d.cleanse && !d.ambrosia) { G.ui.toastSmall('❤️ HPは最大'); G.sfx.ui('deny'); return; }
     // (the spirit: not drunk while nothing is cooling down - it is kept)
     if (d.rekindle && !A.anyCooling()) { G.ui.toastSmall(`${it.icon} クールタイム中のスキルがない`); G.sfx.ui('deny'); return; }
     // the same item already in the hands: the key again changes nothing. Another one: the one in the hands is put down (given back if it

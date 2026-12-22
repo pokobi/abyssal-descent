@@ -183,8 +183,8 @@ const KEY = 'abyssal_descent_save_v1';
       const cands = FG.roll(it, 0), paid = coins0 - GM.run.coins, c1 = FG.rerollCost(it), lab1 = GM.priceLabel({ kind: 'forge' }), after = M.free('forge');
       const rr = it.rr; FG.roll(it, 1); const paid2 = coins0 - GM.run.coins;
       return { before, bought, c0, lab0, btn, n: cands && cands.length, paid, c1, lab1, after, rr, paid2 };`);
-    check(!fr.before && fr.bought && fr.c0 === 0 && fr.lab0 === '無料!' && /無料/.test(fr.btn), `防具工房のリロール bought: the first enchantment reroll costs nothing, the stand says 無料!, the button 無料 (${fr.c0}, ${fr.lab0}, ${fr.btn.trim()})`);
-    check(fr.n === 3 && fr.paid === 0 && !fr.after && fr.c1 > 0 && fr.lab1 !== '無料!' && fr.rr === 1 && fr.paid2 === fr.c1, `...used by the first reroll (paid ${fr.paid}); the next costs ${fr.c1} and is paid (${fr.paid2})`);
+    check(!fr.before && fr.bought && fr.c0 === 0 && fr.lab0 === '無料！' && /無料/.test(fr.btn), `防具工房のリロール bought: the first enchantment reroll costs nothing, the stand says 無料！, the button 無料 (${fr.c0}, ${fr.lab0}, ${fr.btn.trim()})`);
+    check(fr.n === 3 && fr.paid === 0 && !fr.after && fr.c1 > 0 && fr.lab1 !== '無料！' && fr.rr === 1 && fr.paid2 === fr.c1, `...used by the first reroll (paid ${fr.paid}); the next costs ${fr.c1} and is paid (${fr.paid2})`);
     // three steps each (120 / 500 / 1,500): as many free ones an area as steps bought, the armour workshop's own first on top in its room
     const f3 = await J(p, `const M = G.Meta, GM = G.game, b = G.save.data.meta.buy, keep = [b.freeForge, b.freeShop], row = (id) => M.COMMON.find((r) => r.id === id);
       const a0 = GM.area, room = GM.stage === 'forge' ? 1 : 0, left = [];

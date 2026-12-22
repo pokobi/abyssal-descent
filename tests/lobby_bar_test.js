@@ -329,11 +329,11 @@ const PORT = +process.env.COOP_PORT || 9987;
       await m.eval("document.getElementById('me-done').click(); G.ui.clearScreen(); G.game.state = 'playing'; G.input.requestLock(); 1"); await m.frames(4); await sleep(500);
       const ez = await MJ("const b = document.querySelector('#lbar .lb-i').getBoundingClientRect(); return { at: [Math.round(b.left), Math.round(b.top)], o: G.save.data.settings.mLayout.i_lb || null };");
       check(!ez.o && Math.abs(ez.at[0] - e0[0]) <= 2 && Math.abs(ez.at[1] - e0[1]) <= 2, '初期配置: the row back along the top ' + JSON.stringify([ez, e0]));
-      // the editor opened in a run: the frame drawn where the row goes in the hall, with a word that it is the hall's only
+      // the editor opened in a run: the frame drawn where the row goes in the hall, with its name
       await m.eval("G.ui.clearScreen(); G.renderer.compile = () => {}; G.game.startRun({ id: 'normal', lv: 0 }, 0); 1"); await m.running(); await sleep(400);
       await m.eval("G.game.state = 'paused'; G.ui.settings(() => G.ui.clearScreen()); document.getElementById('m-layout').click(); 1"); await sleep(400);
       const eR = await MJ("const f = document.querySelector('#m-edit .me-b.grp'); return f ? { t: f.textContent, r: [Math.round(f.getBoundingClientRect().left), Math.round(f.getBoundingClientRect().top)] } : null;");
-      check(!!eR && /降下口でだけ/.test(eR.t) && Math.abs(eR.r[0] + 3 - e0[0]) <= 4 && Math.abs(eR.r[1] + 3 - e0[1]) <= 4, 'the editor in a run: the frame where it goes in the hall, marked as the hall\'s ' + JSON.stringify([eR, e0]));
+      check(!!eR && /降下口のメニュー/.test(eR.t) && Math.abs(eR.r[0] + 3 - e0[0]) <= 4 && Math.abs(eR.r[1] + 3 - e0[1]) <= 4, 'the editor in a run: the frame where it goes in the hall, by its name ' + JSON.stringify([eR, e0]));
       await m.eval("document.getElementById('me-done').click(); G.ui.clearScreen(); 1"); await sleep(200);
     }
     // upright: the game stops, and no row

@@ -54,7 +54,7 @@
   G.PLAYER_BASE = BASE;
   // what each stat does (the tooltip on its name in the status / inventory screens)
   G.STAT_DESC = {
-    elMastery: '属性反応の強さ。爆轟・漏電などのダメージと沸騰・熱融のダメージボーナスが上がる。値が大きいほど伸びは緩やか（100で爆轟・漏電などのダメージ+50%・沸騰・熱融のダメージボーナス+15%）。',
+    elMastery: '属性反応のダメージが増える。値が大きいほど伸びは緩やか。',
     elRes_fire: '炎属性の被ダメを減らす（最大70%）。',
     elRes_water: '水属性の被ダメを減らす（最大70%）。',
     elRes_ice: '氷属性の被ダメを減らす（最大70%）。',
@@ -79,12 +79,12 @@
     hpRegen: '毎秒回復するHP。',
     flaskTime: '薬瓶を1回飲む時間の増減。マイナスほど速い。',
     cdr: 'スキルのクールタイムを短縮（最大60%）。アルティメットには半分だけ効く。',
-    coinMul: 'コインの入手量が増える。',
+    coinMul: 'コイン獲得量が増える。',
     skillDmg: 'スキル・アルティメットの与ダメが増える。',
     explosionDmg: '投擲物・爆発する弾・スキルの爆発の与ダメが増える。',
-    defense: '防具の防御力。被ダメが ×100÷(100＋防御力) になる。',
+    defense: '防具の防御力。防御力100で被ダメ半分。',
     weight: '防具の重さ。重いほど移動速度が低下する。布の防具は重さ0。',
-    shieldDmg: '敵のシールドへの与ダメが増える。',
+    shieldDmg: '敵のシールドへのダメージが増える。',
     defIgnore: '敵の防御を無視する割合。防御ダウンと合わせて最大100%。100%で与ダメ+100%。',
     defIgnoreGun: '銃の攻撃だけにかかる防御無視。防御ダウンと合わせて最大100%。100%で与ダメ+100%。',
     maxJumps: '空中を含めて連続でジャンプできる回数。',
@@ -335,7 +335,7 @@
       const pocket = it.cat === 'grenade' || it.passive ? null : G.ITEM_SLOTS.find((S) => this.slotItems(S.id).includes(id));
       if (pocket && !this.slotItems(pocket.id).includes(this.isel[pocket.id])) this.isel[pocket.id] = id;
       if (G.game.state === 'playing' || G.game.state === 'modal') {
-        G.ui.itemCard(it, it.cat === 'grenade' ? `[${G.K('grenade')} で構え→クリックで投擲・長押しで選択]` : it.passive ? '[常時発動]' : it.kit ? (it.data.chisel ? '[インベントリで武器へドラッグして格上げ]' : '[インベントリで防具へドラッグして修復]') : pocket ? `[${G.K('item' + (G.ITEM_SLOTS.indexOf(pocket) + 1))} で使用・長押しで選択]` : it.slot === 'heal' ? `[${G.K('flask')} の長押しで選択]` : '[インベントリから使用・消耗品枠が満杯]');
+        G.ui.itemCard(it, it.cat === 'grenade' ? `[${G.K('grenade')} で構え→クリックで投擲・長押しで選択]` : it.passive ? '[常時発動]' : it.kit ? (it.data.chisel ? '[インベントリで武器へドラッグしてレアリティ+1]' : '[インベントリで防具へドラッグして修理]') : pocket ? `[${G.K('item' + (G.ITEM_SLOTS.indexOf(pocket) + 1))} で使用・長押しで選択]` : it.slot === 'heal' ? `[${G.K('flask')} の長押しで選択]` : '[インベントリから使用・消耗品枠が満杯]');
       }
       G.ui.refreshItems && G.ui.refreshItems();
       return true;
@@ -1324,7 +1324,7 @@
         lvl, dmg: base, dmgMax: base * (1 + 1.5 * hk), heightPer10: 100 * hk, heightCap: 150 * hk,
         radius: this.pileRadius(), cd: this.pileCdMax(), charge: st.pileFast ? 0.16 : 0.32,
         fall: st.pileFast ? 60 : 46, shieldMul: st.pileShieldMul ? 3 : 2,
-        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ 雷撃連鎖×4', st.pileFrost && '❄️ 凍結', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && '🌀 吸引', st.pileBounce && '🦘 跳ね返り（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHPを${st.pileHeal}回復`, st.pileMeteor && '☄️ 隕星の追加爆発'].filter(Boolean),
+        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ 雷撃連鎖×4', st.pileFrost && '❄️ 氷を付ける', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && '🌀 吸引', st.pileBounce && '🦘 跳ね返り（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHPを${st.pileHeal}回復`, st.pileMeteor && '☄️ 隕石の追加爆発'].filter(Boolean),
       };
     }
     startPile() {
@@ -1398,7 +1398,7 @@
       if (this.itemCount('h_fairy') > 0) {
         this.takeItem('h_fairy');
         this.hp = this.stats.maxHp; this.invulnT = 1.5;
-        G.ui.toast('🧚 妖精の小瓶が砕け、命を繋いだ！', 'good'); G.sfx.heal();
+        G.ui.toast('🧚 妖精の小瓶が砕けて命を繋いだ！', 'good'); G.sfx.heal();
         return;
       }
       if (this.has('d_secondwind') && !this.buffState.d_secondwind?.used) {

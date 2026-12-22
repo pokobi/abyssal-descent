@@ -235,7 +235,7 @@
     return `<button class="ar-c${x.on ? ' on' : ''}${x.why ? ' dim' : ''}" data-a="${a}"${x.why ? ' disabled' : ''} style="--rc:${x.rc || R(o.rarity)}"><i class="ar-ci">${o.icon}</i><span class="ar-ct"><b>${esc(o.name)}</b>${x.r === false ? '' : `<span class="ar-r">${esc(x.r || rname(o.rarity))}</span>`}${x.why || x.sub ? `<small>${esc(x.why || x.sub)}</small>` : ''}</span>${x.mark ? `<em>${esc(x.mark)}</em>` : ''}</button>`;
   };
   const chip = (a, t, on, o) => `<button class="ar-ch${on ? ' on' : ''}${o && o.rc ? ' rr' : ''}" data-a="${a}"${o && o.off ? ' disabled' : ''}${o && o.rc ? ` style="--rc:${o.rc}"` : ''}>${t}</button>`;
-  const rarChips = (key, cur, list) => chip(key + ':all', 'すべて', cur === 'all') + list.map((r) => chip(key + ':' + r, rname(r), cur === r, { rc: R(r) })).join('');
+  const rarChips = (key, cur, list) => chip(key + ':all', '全て', cur === 'all') + list.map((r) => chip(key + ':' + r, rname(r), cur === r, { rc: R(r) })).join('');
   const tierOf = (o) => ORD.indexOf(o.rarity);
   const byRar = (a) => a.slice().sort((x, y) => tierOf(x) - tierOf(y));
 
@@ -249,10 +249,10 @@
     const where = (o) => { if (melee) return d.m && d.m.id === o.id ? '近接' : ''; const i = d.g.findIndex((x) => x && x.id === o.id); return i >= 0 ? `${i + 1}に持つ` : ''; };
     let h = `<div class="ar-bar"><i>入れる枠</i>${chip('ws:0', '1', ui.ws === 0)}${chip('ws:1', '2', ui.ws === 1)}${chip('ws:m', '近接', melee)}`;
     // (the rarity of the one in that slot: its own and each it can be raised to)
-    if (def) h += `<i>所持武器の格</i>${AR.rars(def).map((r) => chip('wr:' + r, rname(r), cur.rar === r, { rc: R(r) })).join('')}`;
+    if (def) h += `<i>所持武器のレアリティ</i>${AR.rars(def).map((r) => chip('wr:' + r, rname(r), cur.rar === r, { rc: R(r) })).join('')}`;
     if (!melee && cur) h += chip('wclr', '外す', false);
-    h += `</div><div class="ar-bar"><i>種類</i>${chip('kf:all', 'すべて', ui.kf === 'all')}${kinds.map((k) => chip('kf:' + k, esc(k), ui.kf === k)).join('')}</div>`;
-    h += `<div class="ar-bar"><i>格</i>${rarChips('rf', ui.rf, rars)}<span class="ar-cnt">図鑑 ${nK} / ${all.length}</span></div>`;
+    h += `</div><div class="ar-bar"><i>種類</i>${chip('kf:all', '全て', ui.kf === 'all')}${kinds.map((k) => chip('kf:' + k, esc(k), ui.kf === k)).join('')}</div>`;
+    h += `<div class="ar-bar"><i>レアリティ</i>${rarChips('rf', ui.rf, rars)}<span class="ar-cnt">図鑑 ${nK} / ${all.length}</span></div>`;
     h += `<div class="ar-list">${list.map((o) => (known(melee ? 'melee' : 'weapon', o, kit) ? card(o, 'wput:' + o.id, { on: !!cur && cur.id === o.id, r: `${rname(o.rarity)}・${o.cat}`, mark: where(o) }) : card(o, '', { unk: true }))).join('') || '<div class="ar-note">該当なし</div>'}</div>`;
     return h;
   }
@@ -267,7 +267,7 @@
     const all = G.ATTACHMENTS.filter((a) => a.slot === ui.sock), rars = [...new Set(all.map((o) => o.rarity))].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
     if (ui.arf !== 'all' && rars.indexOf(ui.arf) < 0) ui.arf = 'all';
     const list = byRar(all.filter((o) => ui.arf === 'all' || o.rarity === ui.arf));
-    h += `<div class="ar-bar"><i>格</i>${rarChips('arf', ui.arf, rars)}<span class="ar-cnt">図鑑 ${all.filter((o) => known('attachment', o, kit)).length} / ${all.length}</span></div>`;
+    h += `<div class="ar-bar"><i>レアリティ</i>${rarChips('arf', ui.arf, rars)}<span class="ar-cnt">図鑑 ${all.filter((o) => known('attachment', o, kit)).length} / ${all.length}</span></div>`;
     h += `<div class="ar-list">${list.map((a) => (known('attachment', a, kit) ? card(a, 'aput:' + a.id, { on: on(a.slot) === a.id, why: AR.why(a, w), sub: a.desc, mark: on(a.slot) === a.id ? '装着中' : '' }) : card(a, '', { unk: true }))).join('')}</div>`;
     return h;
   }
@@ -277,7 +277,7 @@
     if (ui.srf !== 'all' && rars.indexOf(ui.srf) < 0) ui.srf = 'all';
     const list = byRar(all.filter((o) => ui.srf === 'all' || o.rarity === ui.srf));
     let h = `<div class="ar-bar"><i>枠</i>${d.s.map((id, i) => chip('ss:' + i, `${esc(k[i] || '')}：${id && G.SKILL_BY_ID[id] ? esc(G.SKILL_BY_ID[id].name) : 'なし'}`, ui.ss === i)).join('')}${!ult && d.s[ui.ss] ? chip('soff', '外す', false) : ''}</div>`;
-    h += `<div class="ar-bar"><i>格</i>${rarChips('srf', ui.srf, rars)}<span class="ar-cnt">${ult ? 'アルティメット' : 'スキル'}　図鑑 ${all.filter((o) => known(kind, o, kit)).length} / ${all.length}　どれも Lv1</span></div>`;
+    h += `<div class="ar-bar"><i>レアリティ</i>${rarChips('srf', ui.srf, rars)}<span class="ar-cnt">${ult ? 'アルティメット' : 'スキル'}　図鑑 ${all.filter((o) => known(kind, o, kit)).length} / ${all.length}　どれも Lv1</span></div>`;
     const at = (id) => d.s.indexOf(id);
     h += `<div class="ar-list big">${list.map((o) => (known(kind, o, kit) ? card(o, 'sput:' + o.id, { on: d.s[ui.ss] === o.id, sub: `${o.desc}`, mark: at(o.id) >= 0 ? (at(o.id) === ui.ss ? '装備中' : `${k[at(o.id)] || ''}に装備中`) : '' }) : card(o, '', { unk: true }))).join('')}</div>`;
     return h;

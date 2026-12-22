@@ -157,7 +157,7 @@
       if (rng.chance(0.7)) cart(w, rng, rng.chance(0.5) ? 7 : W - 7, AD / 2 + rng.range(-8, 8), false);
       for (let z = 12; z < AD - 6; z += 16) { F.lantern(w, 1.6, z, '#ffb070'); F.lantern(w, W - 1.6, z, '#ffb070'); }
     },
-    text: { sub: '— 村の奥へ —', icon: '🏚️', obj: '村の奥へ進め — 柵の門をくぐると戦いが始まる' },
+    text: { sub: '— 村の奥へ —', icon: '🏚️', obj: '村の奥へ進め' },
   };
 
   // ---------------------------------------------------------------- 夕暮れの都
@@ -391,6 +391,6 @@
     dress(w, rng, W, AD) {
       for (let i = 0; i < 3; i++) fallenColumn(w, rng, rng.chance(0.5) ? rng.range(5, 10) : rng.range(W - 10, W - 5), rng.range(8, AD - 12), rng.chance(0.5));
     },
-    text: { sub: '— 都の奥へ —', icon: '🏛️', obj: '大通りを進め — 凱旋門をくぐると戦いが始まる' },
+    text: { sub: '— 都の奥へ —', icon: '🏛️', obj: '大通りを進め' },
   };
 })();

@@ -23,7 +23,7 @@
   add({ id: 'ff_ghoul', fields: ['hamlet'], plan: 'villager', name: '人喰いの村人', icon: '🧟', hp: 80, dmg: 13, speed: 6.4, size: 1, attack: 'fa_ghoul', range: 3.4, cd: 1.6, ai: 'flank', h: 1.6, undead: true, sound: 'groan', pitch: 0.9, unlockK: 0, rarity: 'common', pack: true,
     desc: '村を捨てきれなかった者の成れの果て。屋根の上から獲物へ跳び下りる。熊手で引き寄せて群れで囲む。' });
   add({ id: 'ff_bonecrawler', fields: ['catacombs'], plan: 'spider', name: '骨蜘蛛', icon: '🦴', hp: 70, dmg: 12, speed: 8.6, size: 0.95, attack: 'fa_bone', range: 9, cd: 2.2, ai: 'flank', h: 0.8, revive: true, undead: true, sound: 'chitter', pitch: 1.2, unlockK: 1, rarity: 'uncommon', color: '#d8cdb4', eye: '#80ff60', orn: 'bones',
-    desc: '納骨堂の骨が寄り集まった蜘蛛。壁を蹴って跳びかかる。崩れて床を這い、足元で組み上がる。倒しても数秒後に起き上がる。' });
+    desc: '納骨堂の骨が寄り集まった蜘蛛。壁を蹴って飛びかかる。崩れて床を這い、足元で組み上がる。倒しても数秒後に起き上がる。' });
   add({ id: 'ff_crow', fields: ['battlefield'], plan: 'bat', name: '大ガラス', icon: '🐦‍⬛', hp: 38, dmg: 7, speed: 11, size: 0.8, attack: 'fa_crow', range: 20, cd: 2.6, ai: 'flyer', flyer: true, h: 0.8, sound: 'screech', pitch: 1.1, unlockK: 0, rarity: 'common', pack: true, color: '#1c1a20', eye: '#ff3a2a',
     desc: '戦場の屍をついばむ黒い鴉。拾った槍を空から落とす。近づくと顔に張りついて目をつつく。一羽は脆い。' });
   add({ id: 'ff_robber', fields: ['grave'], plan: 'villager', name: '墓荒らし', icon: '🏮', hp: 110, dmg: 11, speed: 4.6, size: 1, attack: 'fa_robber', range: 16, cd: 3.0, ai: 'ranged', h: 1.7, undead: true, sound: 'groan', pitch: 1.0, unlockK: 0, rarity: 'common', color: '#5a5048', eye: '#ffb060',

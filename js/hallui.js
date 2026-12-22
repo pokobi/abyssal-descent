@@ -161,7 +161,6 @@
     const s = G.ui.screen(`<div class="panel mt-wrap hs-wrap">${H.title('range', '試し撃ちの場')}
       <div class="mt-sec">的の種類</div><div class="hs-opts">${kinds}</div>
       <div class="mt-sec">的の強さ</div><div class="hs-opts n4">${pows}</div>
-      <div class="hs-note">HPは${esc(Run.label())}の同じエリアの敵に合わせる</div>
       <div class="mt-sec">弾を減らさない</div><div class="hs-opts n2">${infs}</div>
       <div class="mt-sec">クールタイムなし</div><div class="hs-opts n2">${ncds}</div>
       <div class="mt-foot">${G.Armory ? `<button class="btn" id="hs-rack">${H.ic('rack')}武器棚を開く</button>` : ''}<span class="hs-sp"></span><button class="btn" id="hs-back" data-esc>↩ ${H.leaveWord(close)}</button></div></div>`, 'dim mt-screen');

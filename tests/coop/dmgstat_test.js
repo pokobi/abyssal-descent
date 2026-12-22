@@ -75,7 +75,7 @@ const PORT = +process.env.COOP_PORT || 9682;
 
     // ---------------- (c) the guest's burn and poison, ticking on the host after the guest has gone off ----------------
     f0 = await lost(); h0 = await hostD(); g0 = await guestD();
-    await g.eval(`(() => { const f = ${rep}; G.combat.ignite(f, 3); G.combat.status(f, 'poison', 4); const P = G.player; P.pos.x += 40; })(); 1`);
+    await g.eval(`(() => { const f = ${rep}; f.au = null; G.combat.ignite(f, 3); G.combat.status(f, 'poison', 4); const P = G.player; P.pos.x += 40; })(); 1`);
     await h.until('window.__F.st.burn > 0 && window.__F.st.poison > 0', 4000).catch(() => {});
     check(await h.eval('window.__F._dotBy === 1'), `(c) the host has the guest's burn and poison on the foe, the guest's (by ${await h.eval('window.__F._dotBy')})`);
     await h.until('!(window.__F.st.burn > 0) && !(window.__F.st.poison > 0)', 20000).catch(() => {});
@@ -85,8 +85,9 @@ const PORT = +process.env.COOP_PORT || 9682;
     check(near(gc, fc, 0.01), `(c) the guest's 与ダメ takes in its burn and poison ticking on the host (${gc.toFixed(1)} / ${fc.toFixed(1)})`);
     // the host's own burn: the host's
     f0 = await lost(); h0 = await hostD(); g0 = await guestD();
-    await h.eval(`G.combat.ignite(window.__F, 3); 1`);
-    check(await h.eval('!window.__F._dotBy'), '(c) a burn the host puts on is the host\'s');
+    // (bare first: a foe wet with the rain boils instead of catching - element.js EL.give)
+    const was = await h.eval(`(() => { const f = window.__F, was = G.Elem.auraOf(f); f.au = null; G.combat.ignite(f, 3); return was || 'bare'; })()`);
+    check(await h.eval('!window.__F._dotBy && window.__F.st.burn > 0'), `(c) a burn the host puts on is the host's (it was ${was}, by ${await h.eval('window.__F._dotBy || 0')}, burning ${await h.eval('+(window.__F.st.burn || 0).toFixed(1)')})`);
     await h.until('!(window.__F.st.burn > 0)', 20000).catch(() => {});
     await sleep(1200);
     const fd = (await lost()) - f0, hd = (await hostD()) - h0, gd = (await guestD()) - g0;

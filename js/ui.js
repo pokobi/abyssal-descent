@@ -1878,7 +1878,7 @@
   // had changed since (a card screen coming up, the clear's banner: 20 - 70 ms), and once more before painting. A ResizeObserver hears
   // of each size right after that layout, and what is put in place from it (UI.layoutCenter, the boon grid) is laid out again, only
   // where it moved, before the frame is painted: what is seen is the same frame for frame.
-  const lcH = new WeakMap(); // element -> its height (offsetHeight)
+  const lcH = new WeakMap(), lcW = new WeakMap(); // element -> its height (offsetHeight), its width
   let lcRO = null, lcTl = null, lcAA = null, lcInRO = false;
   const lcPlaceTl = (tl) => {
     // the top-left panel's box (the middle keeps clear of it), and whether its task, written out in full, would make it taller than its
@@ -1898,7 +1898,7 @@
     let tl = null;
     for (const en of ents) {
       const t = en.target, b = en.borderBoxSize && en.borderBoxSize[0];
-      lcH.set(t, b ? Math.round(b.blockSize) : Math.round(en.contentRect.height));
+      lcH.set(t, b ? Math.round(b.blockSize) : Math.round(en.contentRect.height)); lcW.set(t, b ? Math.round(b.inlineSize) : Math.round(en.contentRect.width));
       if (t.id === 'hud-tl' || t.classList.contains('ob-full')) tl = document.getElementById('hud-tl');
     }
     if (tl && tl.isConnected) lcPlaceTl(tl);
@@ -1936,11 +1936,25 @@
   const lcOff = (el, off) => { if (el && el._lcOff !== off) { el._lcOff = off; el.classList.toggle('lc-off', off); } };
   // lines other parts make and ask a place for: under the great card (UI.midLines), over the band at the bottom (UI.bandLines)
   UI.midLines = UI.midLines || []; UI.bandLines = UI.bandLines || [];
+  // (a phone's buttons in the way of the middle's lines and of the marks at the edge: read twice a second, as the zoom above)
+  let mbC = [], mbGen = -1;
+  const mBtns = () => { if (!G.mBtnBoxes) return mbC; if (mbGen !== zzGen) { mbGen = zzGen; mbC = G.mBtnBoxes(); } return mbC; };
+  // a short line as low as a phone's buttons on the right goes left of them, and is drawn smaller where the left column leaves it no room
+  const lcClear = (el, y, zk, cx) => {
+    const h = (lcH.get(el) || 0) * zk, w = (lcW.get(el) || 0) * zk; let R = Infinity;
+    for (const b of mBtns()) if (b.top > 70 && b.left > cx - w * 0.3 && b.top < y + h + 4 && b.bottom > y - 4) R = Math.min(R, b.left - 6);
+    let dx = 0, k = 1;
+    if (cx + w / 2 > R) { const L = (G.HudLay && G.HudLay.box ? G.HudLay.box.l : 0), v = Math.min(w, Math.max(w * 0.6, R - L)); k = v / w; dx = R - v / 2 - cx; }
+    dx = Math.round(dx / zk);
+    if (el._lcDx !== dx) { el._lcDx = dx; el.style.translate = dx ? dx + 'px 0' : ''; }
+    setLcScale(el, k);
+  };
+  const setLcScale = (el, k) => { const v = k < 0.995 ? k.toFixed(3) : ''; if (el._lcSc !== v) { el._lcSc = v; el.style.scale = v; } };
   UI.bigBusy = () => !!document.getElementById('anom-alert') || UI.bannerOn();
   UI.layoutCenter = function () {
     const H = innerHeight, tut = document.body.classList.contains('tut-on'), m = document.documentElement.classList.contains('m');
     const setTop = (el, top) => { top = Math.round(top); if (el._lcTop !== top) { el.style.top = top + 'px'; el._lcTop = top; } };
-    const setScale = (el, k) => { const v = k < 0.995 ? k.toFixed(3) : ''; if (el._lcSc !== v) { el._lcSc = v; el.style.scale = v; } };
+    const setScale = setLcScale;
     // what holds the top: the compass, the guardian's bar, the clocks of a trial
     let top0 = H * (tut ? 0.3 : m ? 0.13 : 0.1);
     const bb = UI.el.boss; lcWatch(bb);
@@ -1992,7 +2006,7 @@
       setTop(big, y / zk); setScale(big, k);
       y += h * zk * k + 10;
     }
-    for (let i = 0; i < smEl.length; i++) { const el = smEl[i]; if (!el || !smOn[i]) continue; const zk = zz(el); setTop(el, y / zk); y += (lcH.get(el) || 0) * zk + 8; }
+    for (let i = 0; i < smEl.length; i++) { const el = smEl[i]; if (!el || !smOn[i]) continue; const zk = zz(el); setTop(el, y / zk); if (m) lcClear(el, y, zk, innerWidth * (el === smEl[0] || el === wg ? 0.57 : 0.5)); y += (lcH.get(el) || 0) * zk + 8; }
     // the panel of a thing near you: under the crosshair, over the band
     const bc = document.getElementById('hud-bc'); lcWatch(bc);
     const band = H - 20 - (bc && !m ? (lcH.get(bc) || 120) * zz(bc) : 60) - 10; // (zz: a large screen draws the row with zoom, css/hud.css)
@@ -2084,6 +2098,7 @@
       const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || +cs.opacity < 0.05) continue;
       mkObs.push({ l: q.left, t: q.top, r: q.right, b: q.bottom });
     }
+    if (document.documentElement.classList.contains('m')) for (const q of mBtns()) mkObs.push({ l: q.left, t: q.top, r: q.right, b: q.bottom }); // (and of a phone's buttons)
   }
   let mkSeen = []; // (the marks over things in view, of the frame before: a pinned mark keeps clear of them too, whichever was placed first)
   // (a mark over a thing in view is not moved off it: while one of the middle's cards lies over it, it is not drawn - el's mk-under)

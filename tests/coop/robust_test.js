@@ -264,22 +264,24 @@ const PORT = +process.env.COOP_PORT || 9951;
       await sleep(1500);
       check(await h.eval(`!G.Coop.players.has(${id1})`) && await g2.eval(`!G.Coop.players.has(${id1})`), 'the host lets the guest go and the other guest hears of it');
       check(await g2.eval('G.Coop.live && G.Coop.players.has(0)'), 'the other guest plays on');
+      // (let go of by the host, the guest finds its line cut and comes back by itself - its page loaded again: back.js)
+      await g1.until('window.G && G.Coop && G.Coop.live && G.Coop.players.has(0) && G.game.state === "playing"', 90000).catch(() => {});
+      check(await g1.eval('!!(G.Coop.live && G.Coop.players.has(0))').catch(() => false) && await h.eval('[...G.Coop.players.values()].some((p) => p.name === "G1")'), 'and it comes back into the run by itself');
       // and on the guest's side, its line to the host closing
-      await g1.eval('G.Coop.net.onleave(0); 1');
-      const txt = await g1.eval('document.getElementById("coop-back").style.display + " " + document.getElementById("coop-back").textContent');
+      const txt = await g1.eval('(() => { const b = document.getElementById("coop-back"); G.Coop.net.onleave(0); return b.style.display + " " + b.textContent; })()');
       check(/flex/.test(txt) && /切れ/.test(txt) && /降下口へ戻る/.test(txt), 'the guest is told the line to the host closed: ' + txt.slice(0, 90));
       check(errN([h, g2]) === e0, 'no errors on the others');
       await g1.close();
     });
 
     await sec('the host gone', async () => {
-      await h.close();
-      await sleep(4500);
-      // (a page that closes says so on its way out: the guest may know at once, with no wait to show)
-      const w = await g2.eval('(document.getElementById("coop-wait") || {}).textContent || ""'), gone = await g2.eval('document.getElementById("coop-back").style.display === "flex" && /切れ/.test(document.getElementById("coop-back").textContent)');
-      check(/ホスト/.test(w) || gone, 'a guest says it is waiting for the host, or already that it is gone: ' + (gone ? 'gone' : w.slice(0, 60)));
-      await g2.until('document.getElementById("coop-back").style.display === "flex" && /切れ/.test(document.getElementById("coop-back").textContent)', 40000).catch(() => {});
-      check(await g2.eval('/切れ/.test(document.getElementById("coop-back").textContent)'), 'then that the host is gone');
+      // (a page that was clicked in asks before it closes: not here)
+      await h.eval('G.game.debug = true; 1'); await h.close();
+      // (a page that closes says so on its way out, and may be back: the guest waits for it, told how long, and may go at any time)
+      const said = 'document.getElementById("coop-back").style.display === "flex" && /切れ/.test(document.getElementById("coop-back").textContent)';
+      await g2.until(said, 40000).catch(() => {});
+      const w = await g2.eval('document.getElementById("coop-back").textContent');
+      check(await g2.eval(said) && /あと \d:\d\d/.test(w) && /降下口へ戻る/.test(w), 'a guest is told the host is cut off, and waits for it: ' + w.slice(0, 90) + (await g2.eval(said) ? '' : ' ' + await g2.eval('JSON.stringify({ live: G.Coop.live, cut: G.Coop._cut && { over: G.Coop._cut.over, note: G.Coop._cut.note }, n: G.Coop.players.size, state: G.game.state, url: location.search })')));
       // (out of the wait: what the run was worth first, then the way to the hall)
       await g2.eval('document.querySelector("#coop-back [data-bk=hall]").click(); 1');
       await g2.until('!!document.querySelector("#coop-back .cb-box.out .btn")', 5000);

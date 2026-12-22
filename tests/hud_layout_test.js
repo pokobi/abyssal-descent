@@ -144,8 +144,11 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
   try {
     const verify = async (p, name) => {
       if (ONLY && !name.includes(ONLY)) return;
-      await p.frames(4); await sleep(120); await p.frames(2);
-      const r = await p.eval(PIECES);
+      // (the marks read where the cards are five times a second: ui.js markObstacles)
+      await p.frames(4); await sleep(320); await p.frames(3);
+      let r = await p.eval(PIECES);
+      // (a line come or gone this very moment: the marks slide off it within a quarter of a second. What is still over another then is a fault)
+      if (r.bad.length) { const was = r.bad.join(' | '); await sleep(450); await p.frames(3); r = await p.eval(PIECES); if (!r.bad.length) console.log(`     (${name}: for a moment ${was})`); }
       check(r.bad.length === 0 && r.outside.length === 0, `${name}: ${r.n} pieces, none over another${r.bad.length ? ' - ' + r.bad.join(' | ') : ''}${r.outside.length ? ' / outside: ' + r.outside.join(' | ') : ''}`);
       if (SHOTS) await p.shot(path.join(SHOTS, name + '.png'));
       return r;

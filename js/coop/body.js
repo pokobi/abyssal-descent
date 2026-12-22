@@ -502,9 +502,10 @@
   // the left hand off the gun, drawn up beside the shoulder, higher and further back at each step, the body sunk and turned after it; or
   // put out ahead over the ground; or both fists before the chest. Laid over what the arms were doing, eased in and out
   function castArms(B, rp, dt, J, R, L) {
-    const c = rp.ch | 0; if (c) B.chN = c;
-    B.chK = Math.max(0, Math.min(1, (B.chK || 0) + (c ? dt : -dt) / 0.16)); if (!B.chK) return;
-    const n = B.chN, kk = Math.min(1, dt * 26) * B.chK, tr = n === 3 ? Math.sin(performance.now() * 0.05) * 0.02 : 0;
+    // (dt can be below 0 on a frame, the clocks apart: easing out by it would ease in, with no hold to show yet - the arm lost for good)
+    const c = rp.ch | 0, d = Math.max(0, dt); if (c) B.chN = c;
+    B.chK = Math.max(0, Math.min(1, (B.chK || 0) + (c ? d : -d) / 0.16)); if (!B.chK || !B.chN) return;
+    const n = B.chN, kk = Math.min(1, d * 26) * B.chK, tr = n === 3 ? Math.sin(performance.now() * 0.05) * 0.02 : 0;
     if (n === 5) { rot(R.sh, -1.35, 0, -0.95, kk); rot(R.el, -1.2, 0, 0, kk); rot(L.sh, -1.27, 0, 0.95, kk); rot(L.el, -1.2, 0, 0, kk); rot(J.chest, 0.08, 0, 0, kk); return; }
     if (n === 4) { rot(L.sh, -1.3, 0, 0.16, kk); rot(L.el, -0.18, 0, 0, kk); rot(J.chest, 0.08, 0.1, 0, kk); return; }
     rot(L.sh, -0.95 - 0.22 * n + tr, 0, -0.35 - 0.12 * n, kk); rot(L.el, -1.35 - 0.12 * n + tr, 0, 0, kk); rot(J.chest, 0.03 * n, 0.12 * n, 0, kk);

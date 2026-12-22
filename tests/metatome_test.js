@@ -57,7 +57,7 @@ const PORT = +process.env.COOP_PORT || 9950;
       const ok = await p.until('G.Tome.pending() === 1 && G.Tome.list[0].landed', 15000).then(() => true).catch(() => false);
       await p.gameFor(0.6);
       const A = await st();
-      check(ok && A.tIn && !A.pk && A.state === 'playing' && A.held && /秘伝の書/.test(A.say) && A.mt === 1 && A.d < 5, `${tag}: a 秘伝の書 laid in the room ${A.d} m before you, no card screen, held (${JSON.stringify(A)})`);
+      check(ok && A.tIn && !A.pk && A.state === 'playing' && A.held && /秘伝を選ぶ/.test(A.say) && A.mt === 1 && A.d < 5, `${tag}: a 秘伝の書 laid in the room ${A.d} m before you, no card screen, held (${JSON.stringify(A)})`);
       return A;
     };
     const pickAndChoose = async (tag, viaButton) => {
@@ -96,7 +96,7 @@ const PORT = +process.env.COOP_PORT || 9950;
           await laidOk(tag);
           if (SHOTS && boon) { await p.eval('AT.inRoom()'); await p.frames(8); await p.shot(path.join(SHOTS, 'laid.png')); }
           const W = await walkOut(tag);
-          check(W.inside && !W.out && /秘伝の書/.test((await p.eval('(AT.log || []).join("|")'))), `${tag}: walking at the veil before choosing: still inside, told (${JSON.stringify(W)})`);
+          check(W.inside && !W.out && /秘伝を選ぶ/.test((await p.eval('(AT.log || []).join("|")'))), `${tag}: walking at the veil before choosing: still inside, told (${JSON.stringify(W)})`);
           await pickAndChoose(tag);
           const O = await walkOut(tag);
           check(O.out && !O.inside, `${tag}: then out (${JSON.stringify(O)})`);

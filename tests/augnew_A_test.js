@@ -29,13 +29,22 @@ function prep() {
     return true;
   };
   // open: 30 m of level floor ahead, nothing in the way for 34 m, the sky above
-  let open = null;
-  for (let tries = 0; tries < 2000 && !open; tries++) {
+  // (of those the one with the most room at its sides: a run of 突破 goes round in a circle of 5 m to the left, the flare may roll 3 m off
+  // the line - with a wall there the run ended at 1.7 s, and the ring had nowhere to go: one run in three)
+  const side = (c, yaw) => {
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), lx = -Math.cos(yaw), lz = Math.sin(yaw); let n = 0;
+    const at = (f, l) => { const x = c.x + fx * f + lx * l, z = c.z + fz * f + lz * l, g = w.groundAt(V(x, c.y + 0.3, z), 0.35, 0.8); if (Math.abs(g - c.y) < 0.3 && w.boxFree(x - 0.6, c.y + 0.35, z - 0.6, x + 0.6, c.y + 2.2, z + 0.6)) n++; };
+    for (let f = -6; f <= 7; f++) for (let l = 1; l <= 11; l++) at(f, l);
+    for (let f = 8; f <= 30; f++) for (let l = -3; l <= 3; l++) at(f, l);
+    return n / (14 * 11 + 23 * 7);
+  };
+  let open = null, room = -1;
+  for (let tries = 0; tries < 2000 && room < 0.995; tries++) {
     const c = w.randomOpenCell({ next: Math.random }, () => true); if (!c) continue;
     if (w.raycast(V(c.x, c.y + 1.2, c.z), V(0, 1, 0), 40)) continue;
-    for (let a = 0; a < 8 && !open; a++) {
+    for (let a = 0; a < 8 && room < 0.995; a++) {
       const yaw = a * Math.PI / 4, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-      if (!w.raycast(V(c.x, c.y + 1.0, c.z), V(fx, 0, fz), 34) && !w.raycast(V(c.x, c.y + 0.4, c.z), V(fx, 0, fz), 34) && flat(c, fx, fz, -1, 30)) open = { x: c.x, y: c.y, z: c.z, yaw };
+      if (!w.raycast(V(c.x, c.y + 1.0, c.z), V(fx, 0, fz), 34) && !w.raycast(V(c.x, c.y + 0.4, c.z), V(fx, 0, fz), 34) && flat(c, fx, fz, -1, 30)) { const r = side(c, yaw); if (r > room) { room = r; open = { x: c.x, y: c.y, z: c.z, yaw }; } }
     }
   }
   if (!open) return JSON.stringify({ err: 'no open place for the tries' });
@@ -86,7 +95,7 @@ function prep() {
     e.model.group.position.copy(e.pos); e.updateHits(); e.hasLOS = true; e.lastHitT = GM.time;
     return e;
   };
-  return JSON.stringify({ open: !!open });
+  return JSON.stringify({ open: !!open, room: +room.toFixed(3) });
 }
 
 // ---- 支援砲撃 ----

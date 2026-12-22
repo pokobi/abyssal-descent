@@ -1622,6 +1622,28 @@
   // in each of its looks (written on the open scroll, on a sheet of its own: tome.js; the plain one) and the clear's and a guardian's
   // banners are drawn for a few frames at 0.2 % over the loading screen (under half a step of 255 on any pixel), their animations held
   // still so that all of it is painted at once. Nothing of it stays. (Their layout is warmed in the run itself: UI.warmLayout.)
+  // (each way of painting the browser makes a program of its own for, in one small box each - an icon's bitmap under a filter, faded or
+  // cut by a round corner, a gradient faded or cut so, a card turned in depth, a blurred word: found with docs/tools/pipe_trace.js,
+  // which lists what a screen still made as it first came up. In a layer with drawn shapes in it (an svg) and in one without: the
+  // browser paints the two by different programs)
+  const warmKit = (src) => {
+    const im = `<img src="${src}" alt="" style="width:40px;height:40px">`, box = (css, html) => `<div style="position:relative;flex:none;width:44px;height:44px;${css}">${html || ''}</div>`;
+    const rg = 'background:radial-gradient(ellipse at center, rgba(80,0,0,0) 45%, rgba(110,0,0,0.75) 100%);', mix = 'background:linear-gradient(170deg, color-mix(in srgb, #c86 30%, transparent), rgba(14,11,8,0.9));', lg = 'background:linear-gradient(170deg, rgba(90,63,34,0.9), rgba(14,11,8,0.6));';
+    const cut = 'border-radius:9px;overflow:hidden;', sv = '<svg viewBox="0 0 24 24" width="40" height="40"><path d="M4 20 C2 8 9 3 12 3 S22 8 20 20 Z M12 8 A4 4 0 1 0 12.1 8 Z" fill="#c9a86a" stroke="#3a2410" stroke-width="2" fill-rule="evenodd"/></svg>';
+    // (a blur is painted by another program for each size of it, up to some 14 px)
+    const filt = ['saturate(0.5) brightness(0.8)', 'sepia(0.7) saturate(0.65) brightness(0.8) contrast(1.05)', 'drop-shadow(0 0 2px rgba(0,0,0,0.9)) drop-shadow(0 0 4px rgba(255,190,60,0.5))'];
+    for (const r of [0.3, 0.6, 1, 1.5, 2, 3, 4, 6, 8, 10, 14]) filt.push(`blur(${r}px)`, `drop-shadow(0 0 ${r}px #c86)`);
+    const sv2 = '<svg viewBox="0 0 24 24" width="40" height="40"><path d="M3 21 L12 3 L21 21 Z" fill="#8a6a3a"/><path d="M5 12 C5 4 19 4 19 12 S5 20 5 12 Z M9 12 L12 9 L15 12 L12 15 Z" fill="#d8c090"/><path d="M2 2 L22 20 M4 18 C8 10 16 10 20 18" fill="none" stroke="#3a2410" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    const rest = box('opacity:0.5', im) + box(cut, im) + box(cut + 'opacity:0.5', im) + box(cut, `<div style="opacity:0.5">${im}</div>`) + box(cut, `<div style="filter:${filt[1]}">${im}</div>`)
+      + [rg, mix, lg].map((g) => box(g) + box(g + 'opacity:0.5') + box(cut + g, im) + box(cut, `<div style="position:absolute;inset:-6px;${g}"></div>`) + box(cut, `<div style="position:absolute;left:0;top:0;bottom:0;width:60%;${g}"></div>`) + box(cut, `<div style="position:absolute;inset:-6px;opacity:0.5;${g}"></div>`) + box(g + 'border-radius:9px')).join('')
+      + box('box-shadow:0 0 14px 3px #c86, inset 0 0 12px #c86') + box(cut, `<div style="position:absolute;inset:4px;box-shadow:0 0 12px #c86"></div>`) + box('font-size:26px', '🎲🪙') + box(cut + 'font-size:26px', '🎲あ') + box(cut, sv);
+    // (what follows a filter in a layer is painted by other programs again than what comes before it)
+    const set = (shape) => shape + rest + filt.map((f) => box(`filter:${f}`, im) + box(`filter:${f}`, 'あ' + im) + (/blur/.test(f) ? '' : box(`filter:${f};opacity:0.5`, im))).join('') + (shape ? box('', sv2) + box(cut, sv2) + box('', sv) : '') + rest;
+    const row = (html, css) => `<div style="position:absolute;left:0;top:0;width:100%;display:flex;flex-wrap:wrap;gap:4px;${css || ''}">${html}</div>`;
+    // (and layers of their own: turned in depth, moved, faded, cut by a round corner)
+    const own = ['rotateY(24deg)', 'rotate(3deg) scale(1.04)', 'translate(3.4px, 2.7px)'].map((t) => ['', cut].map((c) => ['1', '0.5'].map((o) => `<div style="flex:none;perspective:600px;${c}"><div style="will-change:transform,opacity;transform:${t};opacity:${o};width:120px;height:90px;border-radius:12px;${lg}">${im}あ</div></div>`).join('')).join('')).join('');
+    return `<div style="position:absolute;inset:0;will-change:transform">${row(set(''))}</div><div style="position:absolute;inset:0;will-change:transform">${row(set(sv + sv2))}</div><div style="position:absolute;inset:0">${row(own, 'top:50%')}</div>`;
+  };
   UI.warmChoice = async function () {
     if (UI._warmed || !P || !P.stats || !document.body) return;
     UI._warmed = true;
@@ -1647,6 +1669,13 @@
         + (pk ? scrT(pk(true).replace('<div class="pk-sheet">', `<div class="pk-sheet" style="left:${Math.round(innerWidth * 0.3)}px;top:${Math.round(innerHeight * 0.14)}px;width:${Math.round(innerWidth * 0.4)}px;height:${Math.round(innerHeight * 0.62)}px">`))
           + scrT(pk(true).replace('class="pk-wrap tome"', 'class="pk-wrap tome flat"')) + scr(pk(false)) : '')
         + banner('AREA CLEAR', '— 次の道を選べ —') + banner('FALLEN', '— 守護者は倒れた —', true);
+      try {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+        const g = cv.getContext('2d'); g.fillStyle = '#d8c090'; g.beginPath(); g.arc(32, 32, 22, 0, Math.PI * 2); g.fill();
+        const src = cv.toDataURL('image/png'), im = new Image(); im.src = src; await im.decode();
+        const kit = document.createElement('div'); kit.className = 'noicon'; kit.style.cssText = 'position:absolute;inset:0'; kit.innerHTML = warmKit(src); ov.appendChild(kit);
+        for (const host of ov.querySelectorAll('.card.hl .c-icon, .pk-ic')) { const i = document.createElement('i'); i.className = 'gx'; i.innerHTML = `<img src="${src}" alt="" draggable="false">`; host.appendChild(i); }
+      } catch (e) { /* the first of them shown makes its own */ }
       UI.el.screens.appendChild(ov);
       // (the images of the screen's frames and panels are fetched and decoded only when something first uses them: drawn before they
       // are, the warm-up drew none of them, and the GPU still stopped at the first real screen to make what draws them - 70 - 180 ms)

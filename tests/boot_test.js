@@ -1,8 +1,7 @@
 'use strict';
 // The whole start, as a player gets it (js/preload.js; every other test leaves it out: cdp.js ABYSS_QUICK). The loading screen tells what is being
-// made and never goes back; behind it an area of every field, its guardian's hall and the rooms are made without an error or a warning; after
-// it the title stands before the hall of descent, the save, the draw of the fields and the game's state are as they were, and the first areas of
-// a run find their shaders made: none made in play, and few behind their black.
+// made and never goes back, without an error or a warning; after it the title stands before the hall of descent, the save, the draw of the
+// fields and the game's state are as they were. No field is made there: each area makes its own behind its black, all of it, and none in play.
 //   node tests/boot_test.js [fields of the areas looked at, default grave,castle,foundry]
 process.env.BOOT_FULL = '1';
 const path = require('path');
@@ -37,15 +36,15 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 989
     const warn = JSON.parse(await p.eval('JSON.stringify(window.__warn)')); check(!warn.length, 'nothing it could not make ' + warn.slice(0, 3).join(' / '));
     const st = JSON.parse(await p.eval(`JSON.stringify({ state: G.game.state, stage: G.game.stage, lobby: !!(G.world && G.world.lobby), run: !!G.game.run, warming: !!G.game._warming, blue: !!G.Run._blueGen, foes: G.enemies.list.length, bosses: G.bosses.all().length, bossIds: G.game.bossIds || null, last: (G.save.data.lastFields || []).length,
       kits: G.scene.children.filter((o) => o.name === 'warmKit').length, full: !!G.Load.times.field })`));
-    check(st.full, 'the fields were made'); check(st.state === 'title' && st.stage === 'title' && st.lobby && !st.run && !st.warming && !st.blue, 'the title, before the hall of descent ' + JSON.stringify(st));
+    check(!st.full, 'no field made at the start'); check(st.state === 'title' && st.stage === 'title' && st.lobby && !st.run && !st.warming && !st.blue, 'the title, before the hall of descent ' + JSON.stringify(st));
     check(!st.foes && !st.bosses && !st.kits && !st.last, 'nothing of what was made is left standing');
     await p.eval("window.__f0 = G.Run.field; G.game.dev = { god: true, speed: 1 }; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1"); await p.running(null, 90000);
     await p.eval("window.__pn = () => G.renderer.info.programs.length; setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') { G.game.state = 'playing'; G.ui.clearScreen(); } }, 100); 1");
     for (const f of fields) {
-      const n0 = await p.eval(`(() => { G.Run.field = () => '${f}'; G.enemies.clear(); G.ui.clearScreen(); G.game.state = 'playing'; window.__ids = new Set(G.renderer.info.programs.map((x) => x.id)); G.game.enterArea(3, 'combat'); return 1; })()`); void n0;
-      await p.until('!G.game._warming', 60000); const black = await p.eval('(() => { let n = 0; for (const x of G.renderer.info.programs) if (!__ids.has(x.id)) { n++; __ids.add(x.id); } return n; })()');
+      const n0 = await p.eval(`(() => { G.Run.field = () => '${f}'; G.enemies.clear(); G.ui.clearScreen(); G.game.state = 'playing'; window.__ids = new Set(G.renderer.info.programs.map((x) => x.id)); G.game.enterArea(3, 'combat'); return 1; })()`); void n0; const tb = Date.now();
+      await p.until('!G.game._warming', 60000); const ms = Date.now() - tb; const black = await p.eval('(() => { let n = 0; for (const x of G.renderer.info.programs) if (!__ids.has(x.id)) { n++; __ids.add(x.id); } return n; })()');
       await sleep(5000); const play = await p.eval('G.renderer.info.programs.filter((x) => !__ids.has(x.id)).length');
-      check(play === 0, `${f}: no shader made in play (${play})`); check(black <= 8, `${f}: its shaders were made at the start (${black} behind its black)`);
+      check(play === 0, `${f}: no shader made in play (${play})`); check(ms < 14000, `${f}: its shaders were made behind its black (${black} in ${(ms / 1000).toFixed(1)} s)`);
     }
     // (a page with somewhere to go back to - a room its line was cut from, a picture lost - makes none of it first)
     const again = async (put, what) => {
@@ -55,7 +54,7 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 989
     await again("sessionStorage.setItem('abyss_ctxresume.lost', '1')", 'a picture lost');
     // (and if a run is begun all the same while the fields are being made, they stop there and its world is left as it is)
     const cut = JSON.parse(await p.eval(`(async () => {
-      const GM = G.game, L = G.Load; L.back = false; const w0 = G.world, going = L.fields(); while (G.world === w0) await new Promise((r) => setTimeout(r, 20));
+      const GM = G.game, L = G.Load; L.back = false; window.ABYSS_FIELDS = 1; const w0 = G.world, going = L.fields(); while (G.world === w0) await new Promise((r) => setTimeout(r, 20));
       G.sfx.setVolume(0); G.save.data.settings.askTutorial = false; GM.startRun({ id: 'normal', lv: 0 }, 0); const run = GM.run, w = G.world; await going;
       return JSON.stringify({ run: !!run && GM.run === run, world: G.world === w, state: GM.state, stage: GM.stage }); })()`));
     check(cut.run && cut.world && cut.stage !== 'title', 'a run begun while they are being made is left alone ' + JSON.stringify(cut));

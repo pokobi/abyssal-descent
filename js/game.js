@@ -1281,12 +1281,15 @@
     // shaders + textures of the finished area, compiled in parallel behind a black screen (nothing runs or draws until it is ready)
     if (G.Warm && G.Warm.worldAsync) {
       const fade = document.getElementById('fade'), had = fade.classList.contains('on');
-      fade.classList.add('on'); GM._warming = true;
+      fade.classList.add('on', 'ld'); GM._warming = true;
+      // (how far it is, told on the black once it lasts: css #fade-ld)
+      const say = document.getElementById('fade-pct'); if (say) { say.textContent = '0%'; G.Warm.tell = (k) => { say.textContent = Math.floor(k * 100) + '%'; }; }
       // (what turns up later in the area, as samples: their shaders made now with the rest; the compile is started at once, so they leave at once)
       const kit = G.Warm.kit ? G.Warm.kit() : null; if (kit) G.scene.add(kit);
       // (and, while the drivers compile, where the gates' signs will hang and their faces: areas.js prepClear - they held the clear's frame)
       const prep = G.Areas.prepClear ? G.Areas.prepClear(w) : null;
-      GM._warmP = Promise.all([G.Warm.worldAsync(), prep, G.AutoQ ? G.AutoQ.warm() : null]).then(() => { if (G.world === w) firstFrameAhead(); GM._warming = false; if (!had) fade.classList.remove('on'); if (kit) G.Warm.kitGone(kit); });
+      // (waited for to its end - 15 s at most - and not begun with some of it left for the fight: the first area of a field makes the most)
+      GM._warmP = Promise.all([G.Warm.worldAsync(15000), prep, G.AutoQ ? G.AutoQ.warm() : null]).then(() => { if (G.world === w) firstFrameAhead(); GM._warming = false; G.Warm.tell = null; fade.classList.remove('ld'); if (!had) fade.classList.remove('on'); if (kit) G.Warm.kitGone(kit); });
       if (kit) G.scene.remove(kit);
     } else { if (G.Warm) G.Warm.world(); if (G.Areas.prepClear) G.Areas.prepClear(w); }
   };

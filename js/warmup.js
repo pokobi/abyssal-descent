@@ -98,11 +98,13 @@
     if (G.ui && G.ui.warmLayout && G.game && G.game.run) setTimeout(() => { try { G.ui.warmLayout(); } catch (e) { /* ignore */ } }, 0);
     // compile() only starts the links; the page used to block on them at the first draw. Wait for the drivers here instead (polling, not blocking).
     return new Promise((resolve) => {
-      const deadline = now() + (limit || 3500);
+      const deadline = now() + (limit || 3500); let most = 0;
       const tick = () => {
-        let pending = false;
+        let left = 0;
         const ps = r.info.programs || [];
-        for (let i = 0; i < ps.length; i++) { const p = ps[i]; if (p && p.isReady && !p.isReady()) { pending = true; break; } }
+        for (let i = 0; i < ps.length; i++) { const p = ps[i]; if (p && p.isReady && !p.isReady()) left++; }
+        const pending = left > 0; most = Math.max(most, left);
+        if (W.tell) W.tell(most ? 1 - left / most : 1);
         if (!pending || now() > deadline) { if (!(o && o.noDraw)) try { fxWarm(() => DRAW(sc, cam)); } catch (e) { /* ignore */ } W.keep(); if (G.Perf && G.Perf.note) G.Perf.note(`シェーダー準備 ${Math.round(now() - t0)}ms（呼び出し ${Math.round(tc)}ms）${pending ? ' 時間切れ' : ''}`); resolve(); }
         else setTimeout(tick, 8);
       };

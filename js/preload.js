@@ -5,7 +5,10 @@
 //   G.Load.tally(root)      what is under `root` is being made ready: added to the counts on the screen (points, parts; the shaders are
 //                          counted by the renderer, the sounds by L.sound)
 //   G.Load.fields()        an area of every field a run can draw, its guardian's hall and the rooms on the way, made and drawn once each
-//                          (game.js GM.bootArea), and what falls from their skies
+//                          (game.js GM.bootArea), and what falls from their skies. Not any more at a start (pokobi, 2026-12-23: too long, and a
+//                          run sees three fields of the eighteen): the hall makes the first ones ready while you stand in it (lobby.js), and
+//                          each area what it needs behind its own black, however long that takes (game.js enterArea). Only where a page
+//                          asks for it (window.ABYSS_FIELDS), to measure one way against the other
 //   G.Load.sound()         every recording decoded, every written sound written (audio.js A.bootPrep)
 //   G.Load.screens()       the bag's screen and the duel's, drawn once (the first area did it behind its black)
 //   G.Load.full()          whether all of that is done here: not for a page that comes back into a run by itself, nor on a phone the fields
@@ -29,9 +32,10 @@
   // (nothing of it goes on once a run is under way, or its world would be put away for a field's)
   const idle = () => { const g = G.game; return !g.run && g.state === 'title'; };
   L.phone = () => !!window.G_MOBILE;
+  L.all = () => !!window.ABYSS_FIELDS;
   L.times = {}; // (how long each part took, ms: for the tests and the tuning of the shares above)
   let parts = null, cur = null, t0 = 0, shown = 0, next = 0, nextT = 0;
-  const plan = () => PARTS.filter(([id]) => (id === 'field' ? L.full() && !L.phone() && !L.lite() : id === 'snd' ? L.full() : true));
+  const plan = () => PARTS.filter(([id]) => (id === 'field' ? L.all() && L.full() && !L.phone() && !L.lite() : id === 'snd' ? L.full() : true));
   // the counts: points, parts, shaders, sounds (what has been gone through) and as they stand on the screen, running up to it
   const LABEL = ['頂点', '部品', 'シェーダー', '音'], got = [0, 0, 0, 0], runs = [0, 0, 0, 0]; let cells = null, pct = 0, painted = 0;
   L.tally = function (root) {
@@ -85,7 +89,7 @@
 
   // ---------------- every field's shaders ----------------
   L.fields = async function () {
-    const W = G.Warm, R = G.Run; if (!W || !W.field || !R || L.phone() || !L.full() || L.lite() || !idle()) return;
+    const W = G.Warm, R = G.Run; if (!L.all() || !W || !W.field || !R || L.phone() || !L.full() || L.lite() || !idle()) return;
     const list = [...new Set([].concat(...R.TIERS))].filter((f) => R.isField(f) && !R.RETIRED.has(f) && G.Tex.BIOMES[f]);
     const GM = G.game, jobs = [];
     for (const f of list) jobs.push([f, 'combat'], [f, 'boss']);

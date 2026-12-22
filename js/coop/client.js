@@ -344,6 +344,7 @@
         e._elFrozen = !!(a[7] & 128); if (a[15]) e.st.brittleK = a[15];
         K.applyDD(e, a[16]); // (防御ダウン: the cracked shield on its bar, and what your own blows are worked out with)
         K.applyNails(e, a[17]);
+        if (G.FoeMoves) G.FoeMoves.fromRow(e, a[20]); // (the move it is making, what strengthens it: foemoves.js)
         n.gu = a[19] || 0; n.guAt = now; // (down, to get up again: enemies.js E.riseShow)
         { const mw = a[18] || 0; if (mw >= 10) { e.mirOn = Math.max(0.001, mw - 10); e.mirWarn = 0; } else { e.mirOn = 0; e.mirWarn = mw; } } // (反射: host.js mirRow)
         // your own last hits are ahead of what the host has seen yet
@@ -413,7 +414,7 @@
       if (info && info.knock && !e.boss) { const d = info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(); kn = [r2(d.x), r2(d.z), r2(info.knock)]; if (info.slam > 0) kn.push(r2(info.slam)); } // (4th: 爆風 of the 擲弾兵, the host watches the foe for a wall: combat.js slamWatch)
       // (what it was hit by goes up too: a foe the host owns turns to look where the blow came from, as in solo E.onDamaged; a proc does not)
       const hs = info && info.proc ? 0 : (info && info.src) || 'bullet';
-      if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; pushHit(e, dh, ds, kn, hs, nl, bl.w); }
+      if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; pushHit(e, dh, ds, kn, hs, nl, bl.w, info && info.head && G.FoeMoves && G.FoeMoves.gathers(e) ? 1 : 0); }
       if (hs === 'bullet' && e.mirOn > 0 && (dh > 0 || ds > 0) && G.Depth && G.Depth.mirHit) G.Depth.mirHit(e); // (反射: the shell flares at once; whether it bounces is the host's word, 'mrf')
       // (the real kill is the host's: until its word comes the foe stands at 1)
       if (e.hp <= 0 && e.alive) e.hp = 1;
@@ -422,7 +423,7 @@
     };
     // what of the damage the host worked out was yours (your burning and poison ticking there, a foe you threw into a wall): host.js K.owe
     K.handlers.dcr = function (m, from) { if (from !== 0 || !K.live || !GM.run || GM.run.lobby || !(m.a > 0)) return; GM.run.dmgDealt = (GM.run.dmgDealt || 0) + m.a; if (m.b && typeof m.b === 'object') for (const k in m.b) if (+m.b[k] > 0) G.RunLog.add(k, +m.b[k]); }; // (b: by what it was - runlog.js)
-    function pushHit(e, dh, ds, kn, hs, nl, w) { const a = [e._nid, r2(Math.max(0, dh)), r2(Math.max(0, ds)), kn || 0, hs || 0]; if (nl || w) a.push(nl || 0); if (w) a.push(w); hits.push(a); }
+    function pushHit(e, dh, ds, kn, hs, nl, w, hd) { const a = [e._nid, r2(Math.max(0, dh)), r2(Math.max(0, ds)), kn || 0, hs || 0]; if (nl || w || hd) a.push(nl || 0); if (w || hd) a.push(w || 0); if (hd) a.push(1); hits.push(a); }
     // the host's count of the nails in a foe (or in a guardian's parts), unless you have just put one in yourself and its word has not caught up
     K.applyNails = function (e, n) { if (!e || !e.st || e._nlT > performance.now() - 600) return; e.st.nails = n | 0; e.st.nailT = n ? 8 : 0; };
     // 防御ダウン (combat.js C.defDown / C.defStack) you put on a foe: worked out here with your build (総崩れ's x1.5 included), shown at once, and sent
@@ -500,8 +501,7 @@
     };
     K.handlers.dmg = function (m) {
       if (!Number.isFinite(+m.a) || !(+m.a >= 0)) return;
-      const d = C.damagePlayer(+m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: K.v3(m.p), attacker: striker(m.ai, m.n) });
-      if (m.n && P.dead) GM.lastCause = m.n;
+      const d = C.damagePlayer(+m.a, { src: m.s, elem: m.e, el: m.l || undefined, fixed: !!m.f, pos: K.v3(m.p), attacker: striker(m.ai, m.n), blW: m.w || m.n, blA: m.k });
       // (how much of a blow this one's armour lets through, said when it changes: what a foe that drinks its blood takes from it on the host - host.js.
       // More than the blow itself when the frenzy and a weakness add to it: x2.5 and a grenadier's x1.2 close by go past 3)
       if (d > 0 && m.a > 0) { const r = Math.round(Math.min(5, d / m.a) * 20) / 20; if (r !== K._tk) { K._tk = r; K.send({ t: 'tk', r }); } }
@@ -538,7 +538,7 @@
       if (m.h) wrapNet(() => C.explode(V(...p), r, dmg, o));
       else { const q = V(...p); G.fx.explosion(q, r, o.color || 0xff9a40); G.sfx.explosion(q, r / 4); }
     };
-    K.handlers.tg = function (m) { const [p, r, dur, col] = m.a; FX.telegraph(V(...p), r, dur, col); };
+    K.handlers.tg = function (m) { const [p, r, dur, col, fan] = m.a; FX.telegraph(V(...p), r, dur, col, fan); };
     K.handlers.tl = function (m) { const [a, b, w, dur, col] = m.a; FX.teleLine(V(...a), V(...b), w, dur, col); };
     // ---------------- the state of the area ----------------
     K.handlers.o = function (m) {

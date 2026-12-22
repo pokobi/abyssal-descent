@@ -894,7 +894,7 @@
   const warm = { t: 0, busy: false, done: new Set() };
   L.warmed = () => [...warm.done]; // (the fields made so far)
   function warmTick(dt) {
-    const W = G.Warm; if (warm.busy || !W || !W.worldAsync) return;
+    const W = G.Warm; if (warm.busy || !W || !W.field || (G.Load && G.Load.times.field)) return; // (all of them made behind the loading screen: preload.js)
     warm.t += dt; if (warm.t < 3) return;
     warm.t = 0;
     const gm = GM();
@@ -903,16 +903,7 @@
     let pool = [base]; try { pool = R.drawPool(base, D, 0).filter((f) => f === base || R.isField(f)); } catch (e) { pool = [base]; }
     const f = pool.find((x) => !warm.done.has(x) && G.Tex.BIOMES[x]); if (!f) return;
     warm.done.add(f); warm.busy = true;
-    let w = null, holder = null;
-    try {
-      w = new G.World(4, 4, f);
-      let i = 0;
-      for (const k of Object.keys(w.mats.vc || {})) { if (k === 'tuft') continue; const x = (i % 8) * 0.5, z = Math.floor(i / 8) * 0.5; w.batch.box(k, x, 0, z, x + 0.3, 0.3, z + 0.3, { uv: 1 }); i++; }
-      holder = new THREE.Group(); holder.position.set(O.x, -800, O.z);
-      w.finalize(holder, G.save.data.settings.quality);
-      G.scene.add(holder);
-    } catch (e) { console.warn('lobby warm', f, e); warm.busy = false; return; }
-    W.worldAsync(4000, { noDraw: true }).catch(() => {}).then(() => { G.scene.remove(holder); try { w.dispose(holder); } catch (e) { /* its boxes stay to the next world */ } warm.busy = false; });
+    W.field(f, { noDraw: true }).catch((e) => console.warn('lobby warm', f, e)).then(() => { warm.busy = false; });
   }
 
   // ---------------- in and out ----------------

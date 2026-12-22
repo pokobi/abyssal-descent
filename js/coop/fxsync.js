@@ -43,7 +43,7 @@
     const VX = G.vfx;
     // (支援砲撃's flare lying in its smoke and its shells, 突破's scraped ground and its split floor, 標的指定's marks - by the foe's
     // number: vfx.js, the block at its end)
-    for (const fn of ['nova', 'wave', 'pillar', 'slash', 'spikes', 'meteor', 'bell', 'shield', 'motes', 'area', 'wall', 'tube', 'fan', 'vortex', 'flareSmoke', 'shellIn', 'shellBlast', 'ceilSand', 'scrape', 'quake', 'foeMark', 'foeMarkMore', 'rewindGhost']) {
+    for (const fn of ['nova', 'wave', 'pillar', 'slash', 'spikes', 'meteor', 'bell', 'shield', 'motes', 'area', 'wall', 'tube', 'fan', 'vortex', 'flareSmoke', 'shellIn', 'shellBlast', 'ceilSand', 'scrape', 'quake', 'foeMark', 'foeMarkMore', 'rewindGhost', 'foeMove']) {
       const f = VX[fn]; if (!f) continue;
       VX[fn] = function () {
         if (own() && !(K._vxDepth > 0)) push(['v', fn, Array.prototype.map.call(arguments, enc)]);
@@ -114,7 +114,7 @@
     };
     // sounds go the same way, a few at a time: skills, the guardian's attacks, and on the host the foes' growls and swings (the guests' foes are puppets and make none)
     let sndN = 0;
-    for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach', 'mythic']) {
+    for (const fn of ['monster', 'magic', 'whoosh', 'attackWind', 'rumble', 'mech', 'shieldBreak', 'thunder', 'bell', 'chain', 'zap', 'fire', 'stoneGrind', 'swing', 'impact', 'spit', 'ice', 'plantFoeNet', 'foeMove', 'artyBoom', 'shellWhistle', 'flareHiss', 'breach', 'mythic']) {
       const f = G.sfx[fn]; if (!f) continue;
       G.sfx[fn] = function () {
         if ((own() || (K.ownS > 0 && !K._fxNet)) && sndN < 10) { sndN++; push(['s', fn, Array.prototype.map.call(arguments, enc)]); }
@@ -266,7 +266,7 @@
       if (info && info.enemy) { K._noMirror = (K._noMirror || 0) + 1; try { return ex.call(C, pos, r, dmg, info); } finally { K._noMirror--; } }
       K.own++;
       try {
-        if (info && (info.grenade || info.selfHit) && !info.isCluster && !info.noSelf) push(['x', { p: K.vec(pos), r: r2(r * (1 + P.stats.explosionRadius)), d: r2(dmg), who: K.id, sl: info.selfSlow || 0 }]);
+        if (info && (info.grenade || info.selfHit) && !info.isCluster && !info.noSelf) push(['x', { p: K.vec(pos), r: r2(r * (1 + P.stats.explosionRadius)), d: r2(dmg), who: K.id, sl: info.selfSlow || 0, k: G.RunLog.key(info, 'explosion') }]);
         return ex.call(C, pos, r, dmg, info);
       } finally { K.own--; }
     };
@@ -275,7 +275,7 @@
       if (!K.ff || P.dead || GM.state === 'dead' || !G.world) return;
       const p = K.v3(m && m.p); if (!p || !(+m.d > 0)) return;
       const d = P.pos.distanceTo(p);
-      if (d < m.r) { C.damagePlayer(m.d * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos: p }); if (m.sl) C.selfSlow(m.sl); }
+      if (d < m.r) { C.damagePlayer(m.d * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos: p, blW: (K.players.get(m.who) || {}).name, blA: (typeof m.k === 'string' && (G.RunLog.nameOf(m.k) || [])[1]) || undefined }); if (m.sl) C.selfSlow(m.sl); }
     };
 
     // a decoy draws the foes, whoever set it down (the foes are the host's)

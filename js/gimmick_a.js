@@ -327,7 +327,7 @@
       G.fx.blood(e.centerPos(), V(0, -1, 0), e.bloodColor || 0x6a0a0a, 10); G.fx.dust(e.pos.clone(), null, 0xb8a080, 6);
     }
     const Pl = P();
-    if (!g.meHit && Pl && !Pl.dead && reach(Pl.pos.x, Pl.pos.z, Pl.pos.y, Pl.pos.y + 1.8, 0.4)) { g.meHit = true; Gm.hurtMe(0.15, { pos: V(g.x, 1, g.z) }); Pl.addShake(0.6); }
+    if (!g.meHit && Pl && !Pl.dead && reach(Pl.pos.x, Pl.pos.z, Pl.pos.y, Pl.pos.y + 1.8, 0.4)) { g.meHit = true; Gm.hurtMe(0.15, { pos: V(g.x, 1, g.z), cause: '倒れた大柱' }); Pl.addShake(0.6); }
   }
   // it hits the ground: a burst of dust and stone all along it, the floor cracks, it now lies there as a low wall
   function land(g) {
@@ -527,7 +527,7 @@
           g.hitSet.add(e); Gm.hurtFoe(e, 0.15, 'fire'); C().status(e, 'burn', 2);
         }
         const Pl = P();
-        if (!g.meHit && Pl && !Pl.dead && Pl.pos.y < 0.8 && inZ(Pl.pos) && Math.hypot(Pl.pos.x - g.imp.x, Pl.pos.z - g.imp.z) <= Rf) { g.meHit = true; Gm.hurtMe(0.08, { elem: 'fire', pos: g.imp.clone() }); Gm.igniteMe(); }
+        if (!g.meHit && Pl && !Pl.dead && Pl.pos.y < 0.8 && inZ(Pl.pos) && Math.hypot(Pl.pos.x - g.imp.x, Pl.pos.z - g.imp.z) <= Rf) { g.meHit = true; Gm.hurtMe(0.08, { elem: 'fire', pos: g.imp.clone(), cause: '煮え油' }); Gm.igniteMe(); }
       }
       return t < 2.6;
     },

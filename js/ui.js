@@ -1846,8 +1846,9 @@
     s.querySelector('#q-title').onclick = () => { if (gone) return; gone = true; G.sfx.ui('click'); G.game.leaveRun(); };
   };
   UI.revivePrompt = function (left, cause, onRevive, onGiveUp) {
+    const tk = G.RunLog.took();
     const s = UI.screen(`<div class="panel revive-panel" style="width:min(520px,94vw);text-align:center">
-      <div class="death-title" style="font-size:44px">FALLEN</div><div style="color:var(--dim);margin-top:-2px;letter-spacing:4px">致命傷: ${U.esc(cause || '不明')}</div>
+      <div class="death-title" style="font-size:44px">FALLEN</div>${tk ? `<div class="rl-box rl-took rv-took"><div class="rl-h">直前に受けた攻撃</div>${tk.html}</div>` : `<div style="color:var(--dim);margin-top:-2px;letter-spacing:4px">致命傷: ${U.esc(cause || '不明')}</div>`}
       <div class="revive-ticket">🪔</div>
       <div style="font-size:15px;color:#ecdcb8">魂の灯火を燃やし、深淵より還りますか？ <b style="color:var(--gold2)">残り ${left} 灯</b></div>
       <div style="font-size:12px;color:var(--dim);margin-top:4px">このエリアの入口から再開します。インベントリ・加護・敵は入った時点に戻り、HPとクールタイムは全回復します。</div>

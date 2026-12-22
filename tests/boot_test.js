@@ -1,0 +1,46 @@
+'use strict';
+// The whole start, as a player gets it (js/preload.js; every other test leaves it out: cdp.js ABYSS_QUICK). The loading screen tells what is being
+// made and never goes back; behind it an area of every field, its guardian's hall and the rooms are made without an error or a warning; after
+// it the title stands before the hall of descent, the save, the draw of the fields and the game's state are as they were, and the first areas of
+// a run find their shaders made: none made in play, and few behind their black.
+//   node tests/boot_test.js [fields of the areas looked at, default grave,castle,foundry]
+process.env.BOOT_FULL = '1';
+const path = require('path');
+const { serve, launch, sleep } = require('./coop/cdp');
+const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 9893;
+
+(async () => {
+  const fields = (process.argv[2] || 'grave,castle,foundry').split(',');
+  const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000), fails = [];
+  const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+  try {
+    // (what the page says it could not make: preload.js and warmup.js warn, and go on)
+    const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`, "window.__warn = []; { const w = console.warn; console.warn = function (...a) { if (/^(preload|warm)/.test(String(a[0]))) window.__warn.push(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 300)); return w.apply(this, a); }; }");
+    const seen = new Set(), pct = []; const t0 = Date.now();
+    for (;;) {
+      const s = JSON.parse(await p.eval("(() => { const g = (i) => (document.getElementById(i) || {}).textContent || '', l = document.getElementById('loading'); return JSON.stringify([g('ld-pct'), g('ld-text'), g('ld-sub'), !!l && l.classList.contains('done')]); })()").catch(() => '["","","",false]'));
+      if (s[1]) seen.add(s[1].replace(/を準備中.*/, '')); if (s[0]) pct.push(parseInt(s[0], 10));
+      if (s[3]) break; if (Date.now() - t0 > 400000) throw new Error('the start never ended: ' + s.join(' '));
+      await sleep(100);
+    }
+    console.log(`start ${((Date.now() - t0) / 1000).toFixed(1)}s`, await p.eval('JSON.stringify(G.Load.times)'));
+    check(seen.size >= 6, `the loading screen says what is being made (${[...seen].join('、')})`);
+    check(pct.every((v, i) => !i || v >= pct[i - 1]) && pct[pct.length - 1] === 100, 'its share only grows, to 100%');
+    check(!p.errs.length, 'no error in the start ' + p.errs.slice(0, 2).join(' / '));
+    const warn = JSON.parse(await p.eval('JSON.stringify(window.__warn)')); check(!warn.length, 'nothing it could not make ' + warn.slice(0, 3).join(' / '));
+    const st = JSON.parse(await p.eval(`JSON.stringify({ state: G.game.state, stage: G.game.stage, lobby: !!(G.world && G.world.lobby), run: !!G.game.run, warming: !!G.game._warming, blue: !!G.Run._blueGen, foes: G.enemies.list.length, bosses: G.bosses.all().length, bossIds: G.game.bossIds || null, last: (G.save.data.lastFields || []).length,
+      kits: G.scene.children.filter((o) => o.name === 'warmKit').length, full: !!G.Load.times.field })`));
+    check(st.full, 'the fields were made'); check(st.state === 'title' && st.stage === 'title' && st.lobby && !st.run && !st.warming && !st.blue, 'the title, before the hall of descent ' + JSON.stringify(st));
+    check(!st.foes && !st.bosses && !st.kits && !st.last, 'nothing of what was made is left standing');
+    await p.eval("window.__f0 = G.Run.field; G.game.dev = { god: true, speed: 1 }; G.sfx.setVolume(0); G.game.startRun({ id: 'normal', lv: 0 }, 0); 1"); await p.running(null, 90000);
+    await p.eval("window.__pn = () => G.renderer.info.programs.length; setInterval(() => { if (G.game.state === 'paused' || G.game.state === 'resuming') { G.game.state = 'playing'; G.ui.clearScreen(); } }, 100); 1");
+    for (const f of fields) {
+      const n0 = await p.eval(`(() => { G.Run.field = () => '${f}'; G.enemies.clear(); G.ui.clearScreen(); G.game.state = 'playing'; window.__ids = new Set(G.renderer.info.programs.map((x) => x.id)); G.game.enterArea(3, 'combat'); return 1; })()`); void n0;
+      await p.until('!G.game._warming', 60000); const black = await p.eval('(() => { let n = 0; for (const x of G.renderer.info.programs) if (!__ids.has(x.id)) { n++; __ids.add(x.id); } return n; })()');
+      await sleep(5000); const play = await p.eval('G.renderer.info.programs.filter((x) => !__ids.has(x.id)).length');
+      check(play === 0, `${f}: no shader made in play (${play})`); check(black <= 8, `${f}: its shaders were made at the start (${black} behind its black)`);
+    }
+    check(!p.errs.length, 'no error ' + p.errs.slice(0, 2).join(' / '));
+  } catch (e) { fails.push(e.message); console.log('FAIL', e.message); } finally { await ch.close(); srv.close(); }
+  console.log(fails.length ? `BOOT TEST FAILED (${fails.length})` : 'BOOT TEST PASSED'); process.exit(fails.length ? 1 : 0);
+})();

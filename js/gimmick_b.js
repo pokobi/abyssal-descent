@@ -264,7 +264,7 @@
       Gm.hurtFoe(e, 0.35, 'fire'); C().status(e, 'burn', 3);
     }
     const Pl = P();
-    if (Pl && !Pl.dead && Math.hypot(Pl.pos.x - p.x, Pl.pos.z - p.z) <= CR.r && Pl.pos.y < 3) { Gm.hurtMe(0.2, { elem: 'fire', pos: p.clone() }); Gm.igniteMe(); }
+    if (Pl && !Pl.dead && Math.hypot(Pl.pos.x - p.x, Pl.pos.z - p.z) <= CR.r && Pl.pos.y < 3) { Gm.hurtMe(0.2, { elem: 'fire', pos: p.clone(), cause: '落ちたるつぼ' }); Gm.igniteMe(); }
     // the molten pool: the same circle, burning like lava for 10 s, then it crusts over
     const area = G.vfx.area(p, CR.r, 'fire', CR.pool, { col: [0xff5010, 0xffb050], alpha: 0.7 });
     const melt = new THREE.Mesh(new THREE.CircleGeometry(CR.r, 48), w.mats.lava); melt.rotation.x = -Math.PI / 2; melt.position.set(p.x, 0.035, p.z); melt.renderOrder = 2; w.group.add(melt);

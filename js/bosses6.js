@@ -678,7 +678,7 @@
           this.endLift();
           G.fx.explosion(c.clone().setY(c.y + 0.4), 2.6, VIO, { decal: false }); G.fx.ring(c.clone().setY(c.y + 0.1), 6, VIO, 0.6); G.fx.dust(c, V(0, 1, 0), 0x6a3a5a, 30); G.fx.decal(c.clone().setY(c.y + 0.03), V(0, 1, 0), 'crack', 5, true);
           if (G.sfx.gravCrash) G.sfx.gravCrash(); else G.sfx.explosion(c, 1.6); P.addShake(1.1);
-          C().damagePlayer(P.stats.maxHp * 0.5, { src: 'aoe', fixed: true, attacker: this.main, pos: c });
+          C().damagePlayer(P.stats.maxHp * 0.5, { src: 'aoe', fixed: true, attacker: this.main, pos: c, blA: '重力反転' });
           G.ui.toastSmall('💥 地面に叩きつけられた');
         } else if (P.pos.y < this.floorY() - 2) this.endLift(); // no floor under you: the void takes over
       }

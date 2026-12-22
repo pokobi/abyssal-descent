@@ -14,6 +14,29 @@
   const DRAW = (sc, cam, held) => { if (G.Post && G.Post.drawWarm) G.Post.drawWarm(sc, cam, held); };
   const fxWarm = (fn) => { if (G.fx && G.fx.withWarm) G.fx.withWarm(fn); else fn(); };
   const W = (G.Warm = { log: false });
+  // (what the loading screen says of it: preload.js)
+  const step = (id, k, sub) => (G.Load ? G.Load.step(id, k, sub) : Promise.resolve());
+  // A shader made once stays made. three.js lets one go with the last material drawn by it - an area's surfaces as the area is left, an
+  // effect's as it ends - and the next to want it made it again, in the middle of a fight if that is where it came. Each is counted as in
+  // use once more here, so none is let go for as long as the page lives (not on a phone: its memory)
+  W.kept = 0;
+  W.keep = function () {
+    if (window.G_MOBILE) return;
+    const ps = (G.renderer && G.renderer.info.programs) || [];
+    for (const p of ps) if (!p._kept) { p._kept = true; p.usedTimes++; W.kept++; }
+  };
+  // One field's shaders: every surface of it on a small box, parked far under the world, made without holding the page
+  W.field = async function (f, o) {
+    const w = new G.World(4, 4, f), holder = new THREE.Group(); let i = 0;
+    try {
+      for (const k of Object.keys(w.mats.vc || {})) { if (k === 'tuft') continue; const x = (i % 8) * 0.5, z = Math.floor(i / 8) * 0.5; w.batch.box(k, x, 0, z, x + 0.3, 0.3, z + 0.3, { uv: 1 }); i++; }
+      holder.position.set(0, -800, 0);
+      w.finalize(holder, G.save.data.settings.quality);
+      G.scene.add(holder);
+      await W.worldAsync((o && o.limit) || 4000, o && o.noDraw ? { noDraw: true } : null);
+      W.keep();
+    } finally { G.scene.remove(holder); try { w.dispose(holder); } catch (e) { /* its boxes stay to the next world */ } }
+  };
   const TEXKEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'bumpMap'];
   const now = () => performance.now();
 
@@ -59,7 +82,7 @@
         let pending = false;
         const ps = r.info.programs || [];
         for (let i = 0; i < ps.length; i++) { const p = ps[i]; if (p && p.isReady && !p.isReady()) { pending = true; break; } }
-        if (!pending || now() > deadline) { if (!(o && o.noDraw)) try { fxWarm(() => DRAW(sc, cam)); } catch (e) { /* ignore */ } if (G.Perf && G.Perf.note) G.Perf.note(`シェーダー準備 ${Math.round(now() - t0)}ms（呼び出し ${Math.round(tc)}ms）${pending ? ' 時間切れ' : ''}`); resolve(); }
+        if (!pending || now() > deadline) { if (!(o && o.noDraw)) try { fxWarm(() => DRAW(sc, cam)); } catch (e) { /* ignore */ } W.keep(); if (G.Perf && G.Perf.note) G.Perf.note(`シェーダー準備 ${Math.round(now() - t0)}ms（呼び出し ${Math.round(tc)}ms）${pending ? ' 時間切れ' : ''}`); resolve(); }
         else setTimeout(tick, 8);
       };
       tick();
@@ -136,6 +159,8 @@
     if (G.vfx && G.vfx.flareKit) { try { tmp.add(G.vfx.flareKit()); } catch (e) { /* made with the first flare */ } }
     // (what the field foes' strikes show: a spear, a lantern, a cage, a ball and chain - fieldfoes_a.js)
     if (G.FieldFoesA && G.FieldFoesA.warmKit) { try { tmp.add(G.FieldFoesA.warmKit()); } catch (e) { /* made with the first strike */ } }
+    // (and what the other moves of the foes show: foemoves_*.js)
+    if (G.FoeMoves) tmp.add(G.FoeMoves.warmKit());
     return tmp;
   }
 
@@ -198,14 +223,19 @@
     const GP = G.GFX && G.GFX.propGeo; if (!GP) return;
     for (const n of ['statue0', 'statue1', 'statue2', 'statue3', 'tuft', 'crate', 'shelf', 'book', 'rack', 'cage', 'wellhead', 'brazier', 'sconce', 'chandelier', 'fg_anvil', 'fg_hearth']) { try { GP(n); } catch (e) { /* made when asked for */ } await new Promise((r) => setTimeout(r, 0)); }
     // (the hands: the open one that searches is carved and given its bones here, not with the first body searched: gfx.js warmHands)
+    await step('shape', 0.3, '手');
     if (G.GFX && G.GFX.warmHands) { try { G.GFX.warmHands(); } catch (e) { /* made when first searched */ } await new Promise((r) => setTimeout(r, 0)); }
     // (the arms of the skills' motions: their own open hands and sleeves, made and posed once - castanim.js warm)
+    await step('shape', 0.4, 'スキルの動き');
     if (G.CastAnim && G.CastAnim.warm) { try { G.CastAnim.warm(); } catch (e) { /* made with the first cast */ } }
     // (and each class's clothes over the common figure: melted once here, so that the first frame of a run does not stop to do it)
+    await step('shape', 0.5, 'クラスの服');
     if (G.avatar && G.avatar.buildFigure && G.Classes && G.Classes.BY) for (const c in G.Classes.BY) { try { const F = G.avatar.buildFigure(); G.avatar.dress(F.J, c); } catch (e) { /* when it is first worn */ } await new Promise((r) => setTimeout(r, 0)); }
     // (the armour worn on the figure, every piece in every material: armorlook.js)
+    await step('shape', 0.65, '防具');
     if (G.ArmorLook && G.ArmorLook.warm) { try { await G.ArmorLook.warm(); } catch (e) { /* made when first worn */ } }
     // (the hall of descent's carved stele, the dummies' sack, the cuirass, the bell: lobby_look.js)
+    await step('shape', 0.85, '降下口');
     if (G.LobbyLook && G.LobbyLook.warm) { try { await G.LobbyLook.warm(); } catch (e) { /* made when the hall is first built */ } }
   }
   W.bootAsync = async function () {
@@ -214,22 +244,29 @@
     // the boon / perk screens and the clear's banner, drawn once (ui.js warmChoice), with the faces of the text loaded as they will be
     // drawn. Begun first and waited for last: it mostly waits for the frames to come quickly again, which they do once the rest is done
     const choice = (async () => { try { if (G.ui && G.ui.warmChoice) { if (G.ui.fontsReady) await Promise.race([G.ui.fontsReady, new Promise((ok) => setTimeout(ok, 6000))]); await G.ui.warmChoice(); } } catch (e) { /* drawn by the first one shown */ } })();
+    await step('foe', 0, '敵');
     const tmp = W.enemyModels();
     // (the open-air sky: its shader and its clouds' noise, here and not with the first open-air area - game.js skyWarm)
     let skyOff = null; try { if (G.game && G.game.skyWarm) skyOff = G.game.skyWarm(); } catch (e) { /* made with the first sky */ }
     // (shaders first - the world, then the gun in the hands; the carved shapes after them)
-    try { await W.worldAsync(8000); } catch (e) { /* ignore */ }
+    await step('foe', 0.35, '敵のシェーダー');
+    try { await W.worldAsync(G.Load && G.Load.full() ? 40000 : 8000); } catch (e) { /* ignore */ }
     if (tmp) { G.scene.remove(tmp); }
     if (skyOff) skyOff();
+    await step('foe', 0.65, '武器と手');
     try { warmViewmodel(r); } catch (e) { /* ignore */ }
+    await step('foe', 0.95, '秘伝の書とスキルストーン');
     try { if (G.Tome && G.Tome.warm) G.Tome.warm(r); } catch (e) { /* made at its first fall */ }   // (the 秘伝の書: its pictures and its shaders in the world, tome.js)
     // (the skill stones, the sign over a skilled foe, the shrine of trial's bell and relief: skillstone.js)
     try { if (G.SkillStone && G.SkillStone.warm) G.SkillStone.warm(r); } catch (e) { /* made at the first one */ }
+    await step('shape', 0, '像と小道具');
     try { await warmShapes(); } catch (e) { /* ignore */ }
+    await step('ui', 0, 'アイコン');
     try { if (G.Icons && G.Icons.warm) G.Icons.warm(); } catch (e) { /* ignore */ }
     try { if (G.PStatus && G.PStatus.warm) G.PStatus.warm(); } catch (e) { /* ignore */ }
     try { const b = document.getElementById('buff-vig'); if (b && !b.className) { b.className = 'shield inv'; b.style.setProperty('--lc', '200,140,90'); b.style.opacity = 0.02; setTimeout(() => { if (b.className === 'shield inv') b.className = 'ult'; setTimeout(() => { if (b.className === 'ult') { b.className = ''; b.style.opacity = 0; } }, 250); }, 250); } } catch (e) { /* ignore */ }   // (the screen-edge looks drawn once, faintly, behind the loading screen: their first painting costs here, not on the first invulnerability)
     try { if (G.StatusUI && G.StatusUI.warm) G.StatusUI.warm(); } catch (e) { /* ignore */ }
+    await step('ui', 0.2, '選択画面');
     await choice;
     if (W.log) console.log('[warm] bootAsync', (now() - t0).toFixed(0) + 'ms');
   };
@@ -606,7 +643,9 @@
   }
   W.bootAsync = async function () {
     const r = await ba.apply(this, arguments);
+    if (G.Load) await G.Load.step('ui', 0.4, 'HUD');
     try { await warmHud(); } catch (e) { /* drawn when first shown */ }
+    W.keep();
     return r;
   };
 })();

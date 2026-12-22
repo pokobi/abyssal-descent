@@ -403,7 +403,7 @@
   function hurt(L, k) {
     const P = G.player; if (P.dead) return;
     const pos = L.c ? VEC(L.c) : L.a ? VEC(L.a) : P.pos.clone();
-    const dealt = G.combat.damagePlayer(L.dmg * (k || 1), { src: L.src || 'aoe', attacker: L.e || null, pos, elem: L.elem || (L.S && L.S.elem) || undefined });
+    const dealt = G.combat.damagePlayer(L.dmg * (k || 1), { src: L.src || 'aoe', attacker: L.e || null, pos, elem: L.elem || (L.S && L.S.elem) || undefined, blA: G.Blame.skill(L.id) });
     if (L.knock) {
       const dx = P.pos.x - pos.x, dz = P.pos.z - pos.z, l = Math.hypot(dx, dz) || 1;
       const kx = L.d ? L.d[0] * 0.7 + dx / l * 0.3 : dx / l, kz = L.d ? L.d[1] * 0.7 + dz / l * 0.3 : dz / l;

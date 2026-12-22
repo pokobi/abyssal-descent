@@ -3,21 +3,21 @@
 (function () {
   // attack kinds: lunge, slash, slam, swoop, pounce, spit, orb, beam, charge, bounce, spore, boulder, dashslash, burrow, support, throw
   const PLANS = [
-    { key: 'hound', name: 'ハウンド', icon: '🐺', hp: 55, dmg: 11, speed: 8.2, size: 1.0, attack: 'lunge', range: 2.4, cd: 1.3, minArea: 1, sound: 'snarl', pitch: 1.0, ai: 'flank', h: 1.1, desc: '群れで獲物を囲む四足の魔獣。素早く飛びかかり噛み付く。' },
-    { key: 'imp', name: 'インプ', icon: '👺', hp: 38, dmg: 9, speed: 6.5, size: 0.75, attack: 'throw', range: 26, cd: 2.0, minArea: 1, sound: 'screech', pitch: 1.4, ai: 'ranged', h: 1.1, desc: '小柄な悪魔。距離を取りながら火の玉を投げつけてくる臆病者。' },
-    { key: 'skeleton', name: 'スケルトン', icon: '💀', hp: 70, dmg: 14, speed: 4.6, size: 1.0, attack: 'slash', range: 2.3, cd: 1.5, minArea: 1, sound: 'groan', pitch: 1.2, ai: 'melee', h: 1.85, undead: true, desc: '錆びた剣を振るう不死の兵士。盾で身を守ることもある。' },
-    { key: 'slime', name: 'スライム', icon: '🟢', hp: 85, dmg: 12, speed: 3.6, size: 1.0, attack: 'bounce', range: 5, cd: 2.2, minArea: 1, sound: 'slosh', pitch: 1.0, ai: 'melee', h: 1.1, split: true, desc: '跳ねて押し潰そうとする粘体。倒すと小さく分裂する。' },
-    { key: 'bat', name: '大コウモリ', icon: '🦇', hp: 34, dmg: 9, speed: 9.5, size: 0.9, attack: 'swoop', range: 2.0, cd: 2.4, minArea: 2, sound: 'screech', pitch: 1.6, ai: 'flyer', flyer: true, h: 0.8, desc: '空を舞い急降下してくる。低い障害物は飛び越える。' },
+    { key: 'hound', name: 'ハウンド', icon: '🐺', hp: 55, dmg: 11, speed: 8.2, size: 1.0, attack: 'lunge', range: 2.4, cd: 1.3, minArea: 1, sound: 'snarl', pitch: 1.0, ai: 'flank', h: 1.1, desc: '群れで獲物を囲む四足の魔獣。飛びかかって噛みつき、離れた獲物には駆け抜けざまに牙を立てる。' },
+    { key: 'imp', name: 'インプ', icon: '👺', hp: 38, dmg: 9, speed: 6.5, size: 0.75, attack: 'throw', range: 26, cd: 2.0, minArea: 1, sound: 'screech', pitch: 1.4, ai: 'ranged', h: 1.1, desc: '小柄な悪魔。距離を取りながら火の玉を投げつける臆病者。寄られると跳びのいて三発まとめて放つ。' },
+    { key: 'skeleton', name: 'スケルトン', icon: '💀', hp: 70, dmg: 14, speed: 4.6, size: 1.0, attack: 'slash', range: 2.3, cd: 1.5, minArea: 1, sound: 'groan', pitch: 1.2, ai: 'melee', h: 1.85, undead: true, desc: '錆びた剣を振るう不死の兵士。間合いの外から踏み込んで突く。盾で身を守る個体もいる。' },
+    { key: 'slime', name: 'スライム', icon: '🟢', hp: 85, dmg: 12, speed: 3.6, size: 1.0, attack: 'bounce', range: 5, cd: 2.2, minArea: 1, sound: 'slosh', pitch: 1.0, ai: 'melee', h: 1.1, split: true, desc: '跳ねて押し潰そうとする粘体。膨らんだら弾ける前に離れろ。倒すと小さく分裂する。' },
+    { key: 'bat', name: '大コウモリ', icon: '🦇', hp: 34, dmg: 9, speed: 9.5, size: 0.9, attack: 'swoop', range: 2.0, cd: 2.4, minArea: 2, sound: 'screech', pitch: 1.6, ai: 'flyer', flyer: true, h: 0.8, desc: '空を舞い急降下する。離れた獲物には音波を三度続けて放つ。低い障害物は飛び越える。' },
     { key: 'spider', name: '洞窟蜘蛛', icon: '🕷️', hp: 50, dmg: 10, speed: 8.6, size: 0.9, attack: 'pounce', range: 9, cd: 2.0, minArea: 2, sound: 'chitter', pitch: 1.0, ai: 'flank', h: 0.8, web: true, desc: '壁際から素早く跳びかかる。粘着質の糸を吐き動きを鈍らせる。' },
-    { key: 'brute', name: 'オーガ', icon: '👹', hp: 260, dmg: 30, speed: 4.2, size: 1.0, attack: 'slam', range: 4.2, cd: 2.6, minArea: 3, sound: 'roar', pitch: 0.8, ai: 'melee', h: 3.0, big: true, desc: '巨体で地面を叩き割る怪物。衝撃波はジャンプで避けられる。' },
-    { key: 'gargoyle', name: 'ガーゴイル', icon: '😈', hp: 110, dmg: 16, speed: 4.2, size: 1.0, attack: 'rockthrow', range: 26, cd: 3, minArea: 3, sound: 'screech', pitch: 0.7, ai: 'ranged', flyer: true, h: 1.4, desc: '墓地や門に据えられた石の魔物。翼で宙に留まり、石の塊を拾い上げて投げつける。' },
+    { key: 'brute', name: 'オーガ', icon: '👹', hp: 260, dmg: 30, speed: 4.2, size: 1.0, attack: 'slam', range: 4.2, cd: 2.6, minArea: 3, sound: 'roar', pitch: 0.8, ai: 'melee', h: 3.0, big: true, desc: '巨体で地面を叩き割る怪物。衝撃波は跳び、薙ぎ払いはしゃがんでかわせ。体から湯気が立てば激怒の前触れ。' },
+    { key: 'gargoyle', name: 'ガーゴイル', icon: '😈', hp: 110, dmg: 16, speed: 4.2, size: 1.0, attack: 'rockthrow', range: 26, cd: 3, minArea: 3, sound: 'screech', pitch: 0.7, ai: 'ranged', flyer: true, h: 1.4, desc: '墓地や門に据えられた石の魔物。翼で宙に留まり石の塊を投げつける。石に戻ると刃も弾も通りにくく、解ける時に破片を八方へ飛ばす。' },
     { key: 'beetle', name: '甲殻虫', icon: '🪲', hp: 170, dmg: 22, speed: 5.0, size: 1.0, attack: 'charge', range: 16, cd: 3.2, minArea: 4, sound: 'chitter', pitch: 0.6, ai: 'melee', h: 1.3, frontArmor: 0.7, big: true, desc: '前面が硬い甲殻に覆われている。突進は横へ避け、背中を狙え。' },
-    { key: 'wraith', name: 'レイス', icon: '👻', hp: 105, dmg: 14, speed: 5.5, size: 1.0, attack: 'orb', range: 28, cd: 2.4, minArea: 4, sound: 'wail', pitch: 1.0, ai: 'ranged', hover: true, h: 2.1, undead: true, blink: true, desc: '漂う亡霊。追尾する呪弾を放ち、瞬間移動で逃げる。' },
-    { key: 'mushroom', name: '胞子茸', icon: '🍄', hp: 115, dmg: 8, speed: 3.0, size: 1.0, attack: 'spore', range: 14, cd: 3.0, minArea: 5, sound: 'gurgle', pitch: 0.9, ai: 'ranged', h: 1.6, desc: '歩く茸。毒の胞子雲を撒き散らし、死ぬと破裂する。' },
-    { key: 'golem', name: '岩石ゴーレム', icon: '🗿', hp: 380, dmg: 28, speed: 3.4, size: 1.0, attack: 'boulder', range: 32, cd: 3.4, minArea: 6, sound: 'rumble', pitch: 0.7, ai: 'melee', h: 3.2, big: true, shield: 0.4, desc: '岩の巨人。岩塊を投げつけ、近づけば叩き潰す。シールドを持つ。' },
-    { key: 'shaman', name: '呪術師', icon: '🧙', hp: 125, dmg: 12, speed: 4.5, size: 1.0, attack: 'support', range: 22, cd: 4.0, minArea: 6, sound: 'groan', pitch: 1.3, ai: 'support', h: 2.0, desc: '仲間を癒しシールドを与える。最優先で倒すべき支援役。' },
-    { key: 'mantis', name: '大カマキリ', icon: '🦗', hp: 140, dmg: 24, speed: 7.0, size: 1.0, attack: 'dashslash', range: 10, cd: 2.4, minArea: 7, sound: 'hiss', pitch: 1.1, ai: 'flank', h: 2.4, cloak: true, desc: '姿を消して忍び寄り、一瞬で間合いを詰めて斬りつける。' },
-    { key: 'worm', name: '大ミミズ', icon: '🪱', hp: 190, dmg: 22, speed: 6.0, size: 1.0, attack: 'burrow', range: 3.5, cd: 3.0, minArea: 8, sound: 'rumble', pitch: 1.1, ai: 'burrow', h: 2.2, big: true, desc: '地中を潜行し、足元から飛び出してくる。地面の揺れに注意。' },
+    { key: 'wraith', name: 'レイス', icon: '👻', hp: 105, dmg: 14, speed: 5.5, size: 1.0, attack: 'orb', range: 28, cd: 2.4, minArea: 4, sound: 'wail', pitch: 1.0, ai: 'ranged', hover: true, h: 2.1, undead: true, blink: true, desc: '漂う亡霊。追尾する呪弾を放ち、瞬間移動で逃げる。獲物の体をすり抜けて生気を奪う。' },
+    { key: 'mushroom', name: '胞子茸', icon: '🍄', hp: 115, dmg: 8, speed: 3.0, size: 1.0, attack: 'spore', range: 14, cd: 3.0, minArea: 5, sound: 'gurgle', pitch: 0.9, ai: 'ranged', h: 1.6, desc: '歩く茸。毒の胞子を投げ、近づく獲物には周囲へ噴き出す。死ぬと破裂する。' },
+    { key: 'golem', name: '岩石ゴーレム', icon: '🗿', hp: 380, dmg: 28, speed: 3.4, size: 1.0, attack: 'boulder', range: 32, cd: 3.4, minArea: 6, sound: 'rumble', pitch: 0.7, ai: 'melee', h: 3.2, big: true, shield: 0.4, desc: '岩の巨人。岩塊を投げつけ、近づけば叩き潰す。小石を吸い寄せて岩の鎧をまとい直す。シールドを持つ。' },
+    { key: 'shaman', name: '呪術師', icon: '🧙', hp: 125, dmg: 12, speed: 4.5, size: 1.0, attack: 'support', range: 22, cd: 4.0, minArea: 6, sound: 'groan', pitch: 1.3, ai: 'support', h: 2.0, desc: '仲間を癒しシールドを与える支援役。儀式を終えると周囲の仲間がまとめて強くなる。最優先で倒せ。' },
+    { key: 'mantis', name: '大カマキリ', icon: '🦗', hp: 140, dmg: 24, speed: 7.0, size: 1.0, attack: 'dashslash', range: 10, cd: 2.4, minArea: 7, sound: 'hiss', pitch: 1.1, ai: 'flank', h: 2.4, cloak: true, desc: '姿を消して忍び寄り、一瞬で間合いを詰めて斬りつける。離れた獲物には斬撃を飛ばす。鎌を研いだ後の突進は三度続く。' },
+    { key: 'worm', name: '大ミミズ', icon: '🪱', hp: 190, dmg: 22, speed: 6.0, size: 1.0, attack: 'burrow', range: 3.5, cd: 3.0, minArea: 8, sound: 'rumble', pitch: 1.1, ai: 'burrow', h: 2.2, big: true, desc: '地中を潜行し足元から飛び出す。地上では噛みつき、土砂を扇状に吐き出す。地面の揺れに注意。' },
   ];
   const VARIANTS = [
     { key: 'normal', prefix: '', icon: '', minAdd: 0, hp: 1, dmg: 1, spd: 1, size: 1, desc: '', color: null },
@@ -74,7 +74,7 @@
   ENEMIES.push({
     id: 'mimic_trap', plan: 'mimic', variant: 'normal', name: '人喰いミミック', icon: '📦', vicon: '', hp: 260, dmg: 18, speed: 7, size: 1.15, attack: 'bounce', range: 5, cd: 1.6, ai: 'melee', h: 1.1,
     flyer: false, hover: false, big: false, elem: null, shield: 0.2, minArea: 3, sound: 'chitter', pitch: 0.9, color: '#5a3a20', eye: '#ff4020',
-    desc: '宝箱に化けた凶暴なミミック。開けた者に襲いかかり、跳躍して押し潰そうとする。', rarity: 'epic', special: true,
+    desc: '宝箱に化けた凶暴なミミック。跳びかかって押し潰し、長い舌で獲物を引き寄せる。飲み込んだ財宝で傷を癒す。', rarity: 'epic', special: true,
   });
   G.ENEMY_PLANS = PLANS;
   G.ENEMY_VARIANTS = VARIANTS;
@@ -90,7 +90,7 @@
   const born = (base, id, name, el, o) => { const b = ENEMIES.find((e) => e.id === base); const d = Object.assign({}, b, { id, variant: 'el_' + el, name, vicon: '', auFix: el, el, elRes: { [el]: 0.7 }, color: ELC[el][0], eye: ELC[el][1] }, o); d.desc = d.desc.split('\n')[0] + `\n【${ELN[el]}】常に${ELN[el]}属性を帯び、上書きされない。他の属性を当てると必ず反応する。${ELN[el]}属性はほとんど効かない。`; ENEMIES.push(d); return d; };
   for (const el of ['fire', 'water', 'ice', 'volt']) {
     born('slime_normal', 'slime_el' + el, ELN[el] + 'のスライム', el, { unlockK: 0, fromArea: 3, rarity: 'uncommon' });
-    born('wraith_normal', 'core_' + el, ELN[el] + 'の元素核', el, { plan: 'wraith', hp: 90, dmg: 10, size: 0.8, h: 2.1 * 0.8, orn: 'crystal', undead: false, blink: false, attack: 'orb', range: 26, cd: 2.4, unlockK: 1, coreBurst: true, rarity: 'uncommon', desc: '宙に浮く結晶の核。まわりを属性が渦巻き、遠くから属性の弾を撃つ。倒すと周囲5mの敵にその属性をばらまく。' });
+    born('wraith_normal', 'core_' + el, ELN[el] + 'の元素核', el, { plan: 'wraith', hp: 90, dmg: 10, size: 0.8, h: 2.1 * 0.8, orn: 'crystal', undead: false, blink: false, attack: 'orb', range: 26, cd: 2.4, unlockK: 1, coreBurst: true, rarity: 'uncommon', desc: '宙に浮く結晶の核。まわりを属性が渦巻き、遠くから属性の弾を撃つ。近づくと足元へ属性の波を広げる。倒すと周囲5mの敵にその属性をばらまく。' });
   }
   born('golem_normal', 'golem_lava', '溶岩ゴーレム', 'fire', { hp: Math.round(380 * 1.6), unlockK: 3, rarity: 'rare', big: true });
   born('golem_normal', 'golem_glacier', '氷河ゴーレム', 'ice', { hp: Math.round(380 * 1.6), unlockK: 3, rarity: 'rare', big: true });

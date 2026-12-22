@@ -1060,12 +1060,12 @@
         const worn = (dt + s.tick) * (sdt / Math.max(1e-9, dt)); // (how much of each has worn off by the tick's moment)
         s.tick += 0.5;
         const sc = (1 + 0.1 * (G.game.area - 1)) * dr;
-        if (s.burn - worn > 1e-6) { G.combat.damagePlayer(1.6 * sc * (s.burnMul || 1) * G.combat.burnK(s.burnLv), { src: 'dot', elem: null, cause: '炎上' }); }
-        if (s.poison - worn > 1e-6) { G.combat.damagePlayer(0.8 * sc * (s.poisonStacks || 1), { src: 'dot', cause: '毒' }); }
+        if (s.burn - worn > 1e-6) { G.combat.damagePlayer(1.6 * sc * (s.burnMul || 1) * G.combat.burnK(s.burnLv), { src: 'dot', elem: null, blW: s.burnBy, cause: '炎上' }); }
+        if (s.poison - worn > 1e-6) { G.combat.damagePlayer(0.8 * sc * (s.poisonStacks || 1), { src: 'dot', blW: s.poisonBy, cause: '毒' }); }
       }
       if (s.burn > 0 && s.placeT !== undefined) { const now = G.game.time; if (now - s.placeT >= 1) { s.burnMul = 1; if (s.burnLv > 1 && now - (s.burnDn || 0) >= 0.5) { s.burnDn = now; s.burnLv--; } } } // (out of the fire: it cools)
-      if (s.burn > 0) { s.burn -= sdt; if (s.burn <= 0) { s.burnMul = 1; s.burnLv = 0; s.placeT = undefined; } }
-      if (s.poison > 0) { s.poison -= sdt; if (s.poison <= 0) s.poisonStacks = 0; }
+      if (s.burn > 0) { s.burn -= sdt; if (s.burn <= 0) { s.burnMul = 1; s.burnLv = 0; s.placeT = undefined; s.burnBy = ''; } }
+      if (s.poison > 0) { s.poison -= sdt; if (s.poison <= 0) { s.poisonStacks = 0; s.poisonBy = ''; } }
     }
 
     // ---- slide ----

@@ -1132,8 +1132,8 @@
       G.sfx.monsterDie(this.pos, this.def.sound, this.def.pitch);
       if (this.def.plan === 'skeleton' && G.sfx.bones) G.sfx.bones(this.pos); // (its bones coming apart)
       G.fx.blood(this.centerPos(), null, this.bloodColor, 18);
-      if (this.eliteMod && this.eliteMod.id === 'bomb' && !cleared) { const w0 = G.world; setTimeout(() => { if (G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return; C.explode(this.centerPos(), 4.5, this.dmg * 1.5, { enemy: true, src: 'explosion' }); }, 400); G.fx.telegraph(this.pos, 4.5, 0.4, 0xff6020); }
-      if (this.def.plan === 'mushroom' && !cleared) { C.zone(this.pos.clone(), 3.5, 5, 'acid', this.dmg * 0.6, { enemy: true }); G.fx.smoke(this.centerPos(), 14, 1.5, 0x6a8a2a, 0.5, 1.5); }
+      if (this.eliteMod && this.eliteMod.id === 'bomb' && !cleared) { const w0 = G.world; setTimeout(() => { if (G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return; C.explode(this.centerPos(), 4.5, this.dmg * 1.5, { enemy: true, src: 'explosion', blW: this.def.name, blA: '死に際の爆発' }); }, 400); G.fx.telegraph(this.pos, 4.5, 0.4, 0xff6020); }
+      if (this.def.plan === 'mushroom' && !cleared) { C.zone(this.pos.clone(), 3.5, 5, 'acid', this.dmg * 0.6, { enemy: true, blW: this.def.name, blA: '毒胞子' }); G.fx.smoke(this.centerPos(), 14, 1.5, 0x6a8a2a, 0.5, 1.5); }
       if (this.split && !cleared) {
         for (let i = 0; i < 2; i++) {
           const p = this.pos.clone().add(V(U.rand(-0.8, 0.8), 0.2, U.rand(-0.8, 0.8)));
@@ -1226,7 +1226,7 @@
         }
       }
       // aura damage (abyss)
-      if (def.aura && distH < 3.5 && Math.abs(toT.y) < 2.5 && tgt.isPlayer) { this.auraT = (this.auraT || 0) - dt; if (this.auraT <= 0) { this.auraT = 1; C.damagePlayer(this.dmg * 0.25, { src: 'aoe', attacker: this, pos: this.pos }); } }
+      if (def.aura && distH < 3.5 && Math.abs(toT.y) < 2.5 && tgt.isPlayer) { this.auraT = (this.auraT || 0) - dt; if (this.auraT <= 0) { this.auraT = 1; C.damagePlayer(this.dmg * 0.25, { src: 'aoe', attacker: this, pos: this.pos, blA: '瘴気' }); } }
       // face movement or target
       // (while it cannot see you - you are unseen, or it is blinded - it never faces where you really are: it looks the way it wanders,
       // and where it stops it turns its head left and right. A blow already begun, a shot it goes to look into, and fear keep their own facing)
@@ -1599,7 +1599,7 @@
             this.burrowed = false; this.model.group.visible = true; this.emergeT = 0; this.surfaceT = U.rand(3, 4.5);
             this.vel.y = 9; this.grounded = false;
             G.fx.debris(this.pos, G.world.mats.rock, 10, 0.3, 7); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 16); G.sfx.explosion(this.pos, 0.6);
-            if (Math.hypot(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z) < 2.6 && tgt.isPlayer && Math.abs(tgt.pos.y - this.pos.y) < 1.5) { C.damagePlayer(this.dmg * 1.3, { src: 'melee', attacker: this, pos: this.pos.clone(), elem: this.def.elem }); P.vel.y = 7; }
+            if (Math.hypot(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z) < 2.6 && tgt.isPlayer && Math.abs(tgt.pos.y - this.pos.y) < 1.5) { C.damagePlayer(this.dmg * 1.3, { src: 'melee', attacker: this, blA: '地中からの突き上げ', pos: this.pos.clone(), elem: this.def.elem }); P.vel.y = 7; }
             if (this.tele) { G.fx.endTelegraph(this.tele); this.tele = null; }
             this.erupt = null; this.atkCd = this.def.cd;
           }
@@ -1613,7 +1613,7 @@
       this.surfaceT -= dt;
       if (this.surfaceT <= 0) { this.burrowed = true; G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 12); G.sfx.monster(this.pos, 'rumble', 1.2, 0.7); this.atkCd = 1.5; return out; }
       // above ground: chase & bite
-      if (distH < this.radius + 2.2 && Math.abs(toT.y) < 2 && this.atkCd <= 0 && !this.vel.y) { this.atkCd = 1.2; this.atk = 1; C.damagePlayer(this.dmg * 0.8, { src: 'melee', attacker: this, pos: this.pos.clone(), elem: this.def.elem }); G.sfx.monster(this.pos, 'snarl', 0.7, 0.8); }
+      if (distH < this.radius + 2.2 && Math.abs(toT.y) < 2 && this.atkCd <= 0 && !this.vel.y) { this.atkCd = 1.2; this.atk = 1; C.damagePlayer(this.dmg * 0.8, { src: 'melee', attacker: this, blA: '噛みつき', pos: this.pos.clone(), elem: this.def.elem }); G.sfx.monster(this.pos, 'snarl', 0.7, 0.8); }
       out.x = toT.x / l; out.z = toT.z / l; out.speed = this.speed * 0.7;
       return out;
     }

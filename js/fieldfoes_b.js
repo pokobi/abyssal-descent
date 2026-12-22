@@ -25,7 +25,7 @@
   add({ id: 'ff_miner', fields: ['mine'], plan: 'villager', name: '坑夫の亡者', icon: '⛏️', hp: 120, dmg: 18, speed: 5.2, size: 1.05, attack: 'blast', skills: ['pickstrike', 'blast'], range: 16, cd: 3.2, ai: 'melee', h: 1.75, undead: true, sound: 'groan', pitch: 0.75, unlockK: 2, rarity: 'common', color: '#6a5a48', eye: '#ffd060',
     desc: '落盤で坑道に閉じ込められた坑夫の亡霊。火のついた発破を投げ込み、天井の低い坑道では岩も崩れ落ちる。近づくとつるはしで床を割る。' });
   add({ id: 'ff_orebeetle', fields: ['mine'], plan: 'beetle', name: '鉱石虫', icon: '🪲', hp: 170, dmg: 16, speed: 4.4, size: 1.15, attack: 'oreroll', skills: ['oreshed', 'oreroll'], range: 14, cd: 2.6, ai: 'melee', h: 1.0, shield: 0.55, sound: 'chitter', pitch: 0.7, unlockK: 2, rarity: 'uncommon', color: '#4a5a6a', eye: '#60e0ff', orn: 'crystal',
-    desc: '鉱石を食べて殻を鉱石で固めた大きな甲虫。体を丸めて転がり、坑道の壁で跳ね返って向きを変える。近くでは殻の結晶を振り落とす。' });
+    desc: '鉱石を食べて殻を固めた大きな甲虫。体を丸めて転がり、坑道の壁で跳ね返る。近くでは殻の結晶を振り落とす。鉱石をかじってシールドを戻す。' });
   add({ id: 'ff_voidray', fields: ['pillars'], plan: 'bat', name: '闇泳ぎのエイ', icon: '🦇', hp: 130, dmg: 10, speed: 7.5, size: 1.75, attack: 'shadowpass', skills: ['sting', 'shadowpass'], range: 18, cd: 3.2, ai: 'ranged', flyer: true, h: 1.0, sound: 'screech', pitch: 0.5, unlockK: 4, rarity: 'uncommon', color: '#2a2040', eye: '#e0a0ff',
     desc: '柱の間の闇を泳ぐ大きなエイ。印した筋の上を滑空し、下にいる獲物を打ち据える。跳んでいる獲物は闇へ叩き落とされる。近くでは尾の針で刺す。' });
   add({ id: 'ff_turnkey', fields: ['halls'], plan: 'villager', name: '鍵番', icon: '🗝️', hp: 150, dmg: 17, speed: 4.6, size: 1.1, attack: 'lock', skills: ['keythrust', 'lock'], range: 10, cd: 2.8, ai: 'melee', h: 1.85, undead: true, sound: 'groan', pitch: 0.65, unlockK: 2, rarity: 'common', color: '#4a4440', eye: '#ffb050',

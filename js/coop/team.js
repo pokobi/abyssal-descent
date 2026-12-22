@@ -35,6 +35,15 @@
   html.coop-down #crosshair{visibility:hidden}
   #coop-spec{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:8300;padding:7px 18px;background:rgba(14,11,8,.9);border:1px solid rgba(220,190,130,.4);border-radius:4px;font:700 14px 'Noto Sans JP',sans-serif;color:#ffe2a0;display:none;pointer-events:none;text-align:center}
   #coop-spec small{display:block;font-size:11px;font-weight:500;color:#a99d88}
+  #coop-took{position:fixed;right:18px;top:30%;z-index:8290;width:350px;box-sizing:border-box;padding:7px 12px 8px;background:rgba(14,11,8,.86);border:1px solid rgba(220,190,130,.34);border-radius:4px;
+    font:500 13px 'Noto Sans JP',sans-serif;color:#ddd0b4;display:none;pointer-events:none}
+  #coop-took .tk-h{display:flex;align-items:baseline;gap:8px;font-weight:700;color:#ffe2a0;margin-bottom:4px}
+  #coop-took .tk-h span{flex:1}#coop-took .tk-h b{color:#ff9a86;font-variant-numeric:tabular-nums}
+  #coop-took .tk-h small{font-size:11px;font-weight:600;color:#a99d88}#coop-took .tk-h small kbd{font:inherit;color:#ffd27a;margin-right:4px}
+  #coop-took.shut{width:auto;background:rgba(14,11,8,.6)}#coop-took.shut .tk-h{margin:0;font-size:12px}
+  html.m #coop-took{top:calc(var(--u,1px)*96);right:calc(env(safe-area-inset-right,0px) + var(--u,1px)*12);width:min(300px,38vw);padding:5px 9px;font-size:11px}
+  html.m #coop-took .rl-t{font-size:11px;gap:5px;padding:1px 2px 3px}html.m #coop-took.shut{width:auto}
+  html.m #coop-took .tk-h{pointer-events:auto;touch-action:none;min-height:calc(var(--u,1px)*30);align-items:center}
   #coop-chat{position:fixed;right:14px;bottom:175px;z-index:790;width:330px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;pointer-events:none;font:600 13px 'Noto Sans JP',sans-serif;color:#f2e6cc;text-shadow:0 1px 2px #000}
   #coop-chat div{padding:1px 6px;background:rgba(10,8,6,.5);border-radius:3px;transition:opacity .5s}
   #coop-chat div.sys{color:#c9bda6;font-size:12px}#coop-chat b{color:var(--pc,#ffd27a)}
@@ -67,7 +76,7 @@
     if (K._teamHook) { K._teamHook(); return; }
     const GM = G.game, P = G.player, I = G.input, FX = G.fx;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    const marks = el('div', 'coop-marks'), rv = el('div', 'coop-rv'), spec = el('div', 'coop-spec'), log = el('div', 'coop-chat'), input = el('input', 'coop-chatin'), quick = el('div', 'coop-quick');
+    const marks = el('div', 'coop-marks'), rv = el('div', 'coop-rv'), spec = el('div', 'coop-spec'), took = el('div', 'coop-took'), log = el('div', 'coop-chat'), input = el('input', 'coop-chatin'), quick = el('div', 'coop-quick');
     G.mHoldUse = () => rv.style.display === 'block' && rvWho !== null; // (a teammate to get up: the phone's interact button shows, mobile.js)
     // (down with a lantern to burn, past the first moment of the fall: the phone's own button for it, mobile.js - core.js K.lantern)
     G.mLantern = () => (K.live && P.dead && P.revives > 0 && !K.chatting && performance.now() - (K._downAt || 0) >= 1200 ? P.revives : 0);
@@ -287,7 +296,21 @@
       if (K.live && P.dead && performance.now() - specTap.t < 300 && Math.hypot(t.clientX - specTap.x, t.clientY - specTap.y) < 14) specI++;
       specTap = null;
     }, { passive: true });
+    // the last blows before the fall, beside the view while down: whose, what, how much and what was left (runlog.js RL.took). Folded away and
+    // brought back with the reload key (core.js reads it), a phone by a tap on its head; the choice is kept
+    const isM = () => document.documentElement.classList.contains('m');
+    // (with a screen up it is out of the way, and the key is the screen's: a boon's cards stood under it and R rolled them again as well)
+    K.tookFlip = function () { if (K.screenUp()) return; const S = G.save.data.settings; S.downLog = S.downLog === false; G.save.write(); G.sfx.ui('click'); };
+    took.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); if (P.dead) K.tookFlip(); }, { passive: false });
+    function tookShow() {
+      const T = K.screenUp() ? null : G.RunLog.took(); if (!T) { if (took.style.display !== 'none') took.style.display = 'none'; return; }
+      const open = G.save.data.settings.downLog !== false, key = isM() ? '' : `<kbd>${G.K('reload')}</kbd>`;
+      const h = `<div class="tk-h"><span>直前に受けた攻撃</span>${open ? `<b>-${U.fmt(T.sum)}</b>` : ''}<small>${key}${open ? '隠す' : '表示'}</small></div>${open ? T.html : ''}`;
+      if (took._h !== h) { took._h = h; took.classList.toggle('shut', !open); G.ui.put(took, h); }
+      if (took.style.display !== 'block') took.style.display = 'block';
+    }
     K.specCam = function () {
+      tookShow();
       // (with a lantern left you wait too, watching, and the line says the key that burns it: core.js K.lantern)
       const list = specOrder(), lan = P.revives > 0 ? `${G.K('interact')} 魂の灯火で復活（残り ${P.revives}灯）` : '';
       let h;
@@ -305,7 +328,7 @@
         h = `${U.esc(rp.name)} を観戦中<small>${lan ? lan + '<br>' : ''}仲間の蘇生か次のエリアで復帰　${document.documentElement.classList.contains('m') ? 'タップ' : 'クリック'}で切替</small>`;
       }
       if (spec._h !== h) { spec._h = h; G.ui.put(spec, h); }
-      spec.style.display = 'block';
+      spec.style.display = K.screenUp() ? 'none' : 'block'; // (it lay over a boon screen's heading)
     };
     const pu = P.update;
     let downCls = false;
@@ -315,7 +338,7 @@
       const big = this.pileState || this.pileLandT > 0;
       if (big) K.own++;
       let r; try { r = pu.call(this, dt); } finally { if (big) K.own--; }
-      if (this.dead && K.live) K.specCam(); else if (spec.style.display !== 'none') spec.style.display = 'none';
+      if (this.dead && K.live) K.specCam(); else { if (spec.style.display !== 'none') spec.style.display = 'none'; if (took.style.display !== 'none') took.style.display = 'none'; }
       // (down, watching a teammate from behind: no crosshair over them)
       const dn = !!(this.dead && K.live); if (downCls !== dn) { downCls = dn; document.documentElement.classList.toggle('coop-down', dn); }
       pingTick(dt);
@@ -370,7 +393,7 @@
         if (rp._wd !== rp.dead) {
           if (rp._wd !== undefined) {
             // (what brought them down, as their own death screen says it - combat.js G.game.lastCause; unknown: only the fall)
-            K.feed(`${U.esc(rp.name)} ${!rp.dead ? 'が復活した' : !rp.dc ? 'が倒れた' : rp.dc === '奈落' ? 'が奈落に落ちた' : `が${U.esc(rp.dc)}に倒された`}`, true);
+            K.feed(`${U.esc(rp.name)} ${!rp.dead ? 'が復活した' : !rp.dc ? 'が倒れた' : rp.dc === '奈落' ? 'が奈落に落ちた' : `が${U.esc(rp.dc)}で倒れた`}`, true);
             // (the fall heard - its own sound, not the others' - and a ring of red dust thrown out where it fell)
             if (rp.dead) { K.notice('down'); quietFx(() => FX.ring(rp.pos, 2.6, 0xff4a36, 0.7)); }
           }

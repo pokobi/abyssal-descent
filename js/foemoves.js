@@ -1,0 +1,362 @@
+'use strict';
+// What a foe does with its turn. Every kind has two or three moves (MV.set, foemoves_*.js), and each time its turn to strike comes one is
+// drawn by weight among those it can make from where it stands:
+//   n  a plain one (weight 6)
+//   b  a strong one (2): 8 s between two of the same, never two strong ones running
+//   u  one that strengthens it (1): 20 s, and not in the first 5 s after it has seen you
+// A strong or a strengthening one keeps its odds where no plain one reaches: drawn against the plain ones all the same, and when they
+// would have had it, nothing is done and the foe comes closer first.
+// Some are gathered for (charge: seconds stood still): seen only by the way it stands and by what comes off its body, thicker as it goes
+// on. Stunned, frozen or frightened, or hurt for a fifth of its health meanwhile (a blow on its shield counts, one on its weak spot
+// twice), it is broken off: it reels for 1.5 s and does not try that one again for 20 s. One foe gathers at a time (two in a shared game).
+//
+// A move (all but id, k, can optional):
+//   id, k            its name here, its sort
+//   can(e, tgt, toT, d)   the wind-up in seconds (or { wind, ... } put on the attack's state) if it can be made now, else null
+//   kind             an old attack's own (enemies.js, fieldfoes*.js): that one's code runs it, and nothing below but melee / blind counts
+//   update(e, A, dt, tgt, toT, d, inWind)   every frame of it, on the one screen that works it out; A.t since it began, A.s since it struck
+//                    (A.wind over). It gives back { x, z, speed } (MV.STAND: stays) and ends itself with MV.end(e, cd)
+//   charge           gathered for that long (can's wind is not read); done(e, A, tgt, toT, d) when it is through; buff: one of MV.B
+//   melee, blind, once, lockYaw, after (the rest after a charge), w (a weight of its own)
+//   pose(e, J, q)    how the body stands in it, on every screen, laid over its own standing and walking (q.add / q.to); own: false keeps the
+//                    kind's own wind-up and blow under it
+//   fx(e, q)         what comes off the body meanwhile, every frame, on every screen
+//   broke(e)         what is seen when it is broken off, besides the reeling (MV.scatter by itself)
+//   mul(e, ph)       what every blow on it is multiplied by meanwhile
+// What a move shows as it strikes (G.fx, G.vfx, G.sfx called in update / done) is seen by everyone by itself; a picture of its own is made
+// with MV.show(name, ...) and a sound with MV.sound(name, pos, ...), put in MV.V and MV.S.
+(function () {
+  const E = G.enemies, EP = E.Enemy.prototype, U = G.U, V = U.V;
+  const C = G.combat, FF = G.FieldFoes, W = () => G.world;
+  const WT = { n: 6, b: 2, u: 1 }, REST = { b: 8, u: 20 }, SEEN = 5, BREAK = 0.2, REEL = 1.5, LAST = 12, NEAR = 3, TAIL = 0.22;
+  const STAND = { x: 0, z: 0 };
+  const MV = (G.FoeMoves = { T: {}, B: {}, V: {}, S: {}, WT, REST, SEEN, BREAK, REEL, LAST, STAND });
+  MV.set = function (key, moves) { MV.T[key] = moves; moves.forEach((m, i) => { m.i = i + 1; }); return moves; };
+  // the list a foe of this kind goes by: a field's own foe by its id, a common one by its plan (the elemental cores and the chest that bites apart)
+  MV.keyOf = (d) => (MV.T[d.id] ? d.id : d.fieldFoe ? null : d.id.startsWith('core_') ? 'core' : d.plan === 'mimic' ? (d.id === 'mimic_trap' ? 'mimic' : null) : d.plan);
+  MV.of = (e) => { const k = MV.keyOf(e.def); return (k && MV.T[k]) || null; };
+  const fresh = () => ({ t: 0, seen: 0, cd: {}, did: {}, last: '', near: 0, reel: 0, A: null, chg: false, got: 0, h0: 0, buffs: [], sp: 1, i: 0, ph: 0, pt: 0, w: 1, L: [], tail: null });
+  const st = (e) => e._mv || (e._mv = fresh());
+
+  // ------------------------------------------------ set by the shared game (its host.js, sync.js)
+  MV.mirror = (fn) => fn();      // what fn shows is shown to the others too
+  MV.net = null;                 // sends to the others
+  MV.most = () => 1;             // how many may gather at once
+  MV.low = () => G.player.crouching || G.player.sliding;
+  const me = () => { const P = G.player; return { pos: P.pos, eye: P.chestPos(), vel: P.vel, invisible: false, isPlayer: true }; };
+  MV.me = me;
+  // fn(t) for the one it goes for and then for everyone else a blow may catch (fn only looks whether t is caught, and hurts)
+  MV.each = (tgt, fn) => { fn(tgt); if (!tgt.isPlayer && !G.player.dead && !(G.Arrival && G.Arrival.safe())) fn(me()); };
+
+  // ------------------------------------------------ the draw
+  const charging = () => { let n = 0; for (const o of E.list) if (o.alive && o._mv && o._mv.chg) n++; return n; };
+  const try0 = EP.tryAttack, upd0 = EP.updateAttack, move0 = EP.decideMove, eu0 = EP.update, an0 = EP.animate, die0 = EP.die, rem0 = EP.remove;
+  // the moves it could make from here, each with what its `can` gave
+  function open(e, M, tgt, toT, d) {
+    const s = st(e), L = [];
+    for (const m of M) {
+      if (m.k !== 'n' && (s.near > s.t || (m.k === 'b' && s.last === 'b'))) continue;
+      if (s.cd[m.id] > s.t || (m.once && s.did[m.id])) continue;
+      if (m.k === 'u' && s.seen < SEEN) continue;
+      if (m.charge && charging() >= MV.most()) continue;
+      if (!e.hasLOS && !m.blind) continue;
+      if (m.melee && (e.barredFrom(tgt) || (e._deep && toT.y > 0.3))) continue;
+      const a = m.can(e, tgt, toT, d); if (a == null || a === false) continue;
+      L.push([m, a]);
+    }
+    return L;
+  }
+  EP.tryAttack = function (tgt, toT, d) {
+    const M = MV.of(this); if (!M) return try0.call(this, tgt, toT, d);
+    if (this.atkCd > 0 || this.state === 'spawn' || this.burrowed) return;
+    const s = st(this);
+    if (s.force) { const m = M.find((x) => x.id === s.force), a = m && m.can(this, tgt, toT, d); if (a != null && a !== false) { s.force = null; begin(this, m, a, tgt, toT, d); } return; } // (asked for by name: the checks)
+    const L = open(this, M, tgt, toT, d); if (!L.length) return;
+    const wt = (m) => m.w || WT[m.k];
+    let sum = 0; for (const [m] of L) sum += wt(m);
+    if (!L.some(([m]) => m.k === 'n')) for (const m of M) if (m.k === 'n') sum += wt(m);
+    let r = Math.random() * sum;
+    for (const [m, a] of L) { r -= wt(m); if (r < 0) return begin(this, m, a, tgt, toT, d); }
+    s.near = s.t + Math.max(NEAR, this.def.cd); // (a plain one had it, and none reaches: closer first)
+  };
+  // closer: one that keeps its distance walks up as a foe of the blade does
+  const nearDef = (d) => d._mvNear || (Object.defineProperty(d, '_mvNear', { value: Object.assign(Object.create(d), { ai: 'melee', range: 2.5 }), configurable: true }), d._mvNear);
+  EP.decideMove = function (tgt, toT, d, dt) {
+    const s = this._mv, ai = this.def.ai;
+    if (!s || !(s.near > s.t) || (ai !== 'ranged' && ai !== 'support')) return move0.call(this, tgt, toT, d, dt);
+    const df = this.def; this.def = nearDef(df);
+    try { return move0.call(this, tgt, toT, d, dt); } finally { this.def = df; }
+  };
+
+  function begin(e, m, a, tgt, toT, d) {
+    const o = typeof a === 'object' ? a : { wind: a }, s = st(e);
+    s.last = m.k; s.mid = m.id; s.did[m.id] = (s.did[m.id] || 0) + 1; s.near = 0;
+    if (REST[m.k]) s.cd[m.id] = s.t + REST[m.k];
+    e.wind = 0;
+    if (m.kind) { e.attackState = Object.assign({ kind: m.kind, t: 0 }, o); s.A = e.attackState; if (m.begin) m.begin(e, s.A); if (!m.quiet) G.sfx.attackWind(e.pos, e.big); return; }
+    const A = (e.attackState = Object.assign({ kind: 'mv', t: 0, wind: 0.6 }, o, { m, marks: [], s: -1 }));
+    if (m.charge) { A.wind = m.charge; s.chg = true; s.got = 0; s.h0 = e.hp + (e.shield || 0); }
+    if (m.lockYaw) A.lockYaw = true;
+    s.A = A; go(e, m.i, 0, A.wind);
+    MV.mirror(() => { if (m.begin) m.begin(e, A, tgt, toT, d); if (!m.quiet && !m.charge) G.sfx.attackWind(e.pos, e.big); });
+  }
+  // over: the wait before the next (cd: the kind's own if not given), as enemies.js ends an attack
+  MV.end = function (e, cd) { const A = e.attackState; if (A && A.marks) drop(A, true); FF.endA(e, cd); };
+
+  function step(e, A, dt, tgt, toT, d) {
+    const m = A.m, s = e._mv; A.t += dt;
+    if (A.reel) { e.wind = e.atk = 0; s.pt = A.t; if (s.reel <= 0) { FF.endA(e, 0.5); } return STAND; }
+    const inWind = A.t < A.wind; e.wind = inWind ? A.t / A.wind : 0;
+    if (inWind) s.pt = A.t; else { A.s = A.t - A.wind; s.pt = A.s; }
+    if (!inWind && !A.on) {
+      A.on = true; go(e, m.i, 1, A.wind); s.pt = A.s;
+      if (m.charge) {
+        s.chg = false; s.cd[m.id] = s.t + REST[m.k];
+        if (m.buff) MV.buff(e, m.buff);
+        if (m.done) m.done(e, A, tgt, toT, d);
+        if (!m.update) { MV.end(e, m.after === undefined ? 0.6 : m.after); return STAND; }
+      }
+    }
+    return m.update ? m.update(e, A, dt, tgt, toT, d, inWind) || STAND : STAND;
+  }
+  EP.updateAttack = function (dt, tgt, toT, d) {
+    const A = this.attackState, s = this._mv;
+    if (!A || !s || s.A !== A) return upd0.call(this, dt, tgt, toT, d);
+    const r = A.kind === 'mv' ? MV.mirror(() => step(this, A, dt, tgt, toT, d)) : upd0.call(this, dt, tgt, toT, d);
+    if (!this.attackState) { if (!A.reel) this.atkCd *= rate(this); s.A = null; s.chg = false; go(this, 0, 0); }
+    return r;
+  };
+
+  // ------------------------------------------------ broken off
+  // the marks of a move that will not come: gone from every floor (ended: it struck, or was done with - those that run out by themselves are let be)
+  function drop(A, ended) {
+    const g = [];
+    for (const o of A.marks || []) if (o && o.active) { if (!ended) g.push([Math.round(o.m.position.x * 100) / 100, Math.round(o.m.position.z * 100) / 100]); G.fx.endTelegraph(o); }
+    if (A.marks) A.marks.length = 0;
+    if (A.m && A.m.stop && !ended) A.m.stop(A);
+    if (g.length && MV.net) MV.net({ t: 'mvx', g });
+  }
+  MV.unmark = function (g) { for (const [x, z] of g) for (const o of G.fx.teleAll()) if (o.active && Math.hypot(o.m.position.x - x, o.m.position.z - z) < 0.3) G.fx.endTelegraph(o); };
+  function broken(e, A) {
+    const s = e._mv, m = A.m;
+    drop(A); s.A = null; s.chg = false; s.cd[m.id] = s.t + REST.u; s.reel = REEL;
+    e.attackState = null; e.wind = e.atk = 0;
+    MV.mirror(() => { G.sfx.monster(e.pos, e.def.sound, e.def.pitch * 1.15, 0.9); });
+    go(e, m.i, 2, REEL);
+  }
+  // every frame, on the screen that works it out, before anything else of the foe's
+  function tick(e, dt) {
+    const s = e._mv; s.t += dt;
+    if (s.seen > 0 || (e.hasLOS && e.state !== 'spawn')) s.seen += dt;
+    for (let i = s.buffs.length - 1; i >= 0; i--) { const b = s.buffs[i], B = MV.B[b.k]; if (b.t !== Infinity) b.t -= dt; if (b.t <= 0) MV.unbuff(e, b.k); else if (B.tick) MV.mirror(() => B.tick(e, dt, b)); }
+    if (s.reel > 0) s.reel -= dt;
+    const A = s.A, T = e.st;
+    if (A && A.kind !== 'mv') { if (e.attackState !== A) s.A = null; }
+    else if (A && s.chg) {
+      const h = e.hp + (e.shield || 0); if (h < s.h0) s.got += s.h0 - h; s.h0 = h;
+      if (s.got >= e.maxHp * BREAK || T.stun > 0 || T.frozen > 0 || T.fear > 0 || e.attackState !== A) broken(e, A);
+    } else if (A && !A.reel && (e.attackState !== A || (A.t < A.wind && (T.frozen > 0 || T.root > 0)))) {
+      // (stopped short: nothing comes of it)
+      drop(A); s.A = null; if (e.attackState === A) { e.attackState = null; e.wind = e.atk = 0; e.atkCd = Math.max(e.atkCd, 0.6); } go(e, 0, 0);
+    } else if (A && A.reel && e.attackState !== A) s.A = null;
+    // (reeling, once whatever broke it lets it move)
+    if (s.reel > 0 && !e.attackState && !(T.stun > 0 || T.frozen > 0 || T.fear > 0) && e.state !== 'spawn') { const m = MV.of(e)[s.i - 1]; if (m) s.A = e.attackState = { kind: 'mv', t: REEL - s.reel, wind: 0, m, marks: [], reel: true, lockYaw: true }; }
+    else if (s.reel <= 0 && s.ph === 2 && !s.A) go(e, 0, 0);
+  }
+  EP.update = function (dt) {
+    if (!this.dying && this.alive && MV.of(this)) { st(this); tick(this, dt * G.game.enemyTimeScale); }
+    return eu0.call(this, dt);
+  };
+  // how much of its health a blow on a weak spot counts for while it gathers: twice
+  MV.weak = function (e, dealt) { const s = e && e._mv; if (s && s.chg && dealt > 0) s.got += dealt; };
+  MV.gathers = (e) => !!(e && e._mv && (e._mv.chg || (e._rep && e._mv.i && e._mv.ph === 0 && ((MV.of(e) || [])[e._mv.i - 1] || {}).charge)));
+  const dm0 = C.damageEnemy;
+  C.damageEnemy = function (e, amount, info) {
+    if (!(info && info.head) || !e || !e._mv || !e._mv.chg) return dm0.apply(this, arguments);
+    const h = e.hp + (e.shield || 0), r = dm0.apply(this, arguments);
+    if (e.alive) MV.weak(e, h - e.hp - (e.shield || 0));
+    return r;
+  };
+
+  // ------------------------------------------------ strengthened
+  // MV.B[key] = { T (seconds, 12; Infinity: till it falls), speed (its walk is multiplied by), cd (its rest between blows),
+  //   on(e, real) / off(e, real): on every screen, real: the one that works it out; tick(e, dt, b): there only; fx(e, dt, left): every screen, every frame }
+  const sum = (s) => { let v = 1; for (const b of s.buffs) v *= MV.B[b.k].speed || 1; s.sp = v; };
+  const rate = (e) => { let v = 1; for (const b of e._mv.buffs) v *= MV.B[b.k].cd || 1; return v; };
+  MV.has = (e, k) => !!(e._mv && e._mv.buffs.some((b) => b.k === k));
+  MV.buff = function (e, k, T) {
+    const s = st(e), B = MV.B[k], b = s.buffs.find((x) => x.k === k), t = T === undefined ? (B.T === undefined ? LAST : B.T) : T;
+    if (b) { b.t = Math.max(b.t, t); return b; }
+    const n = { k, t }; s.buffs.push(n); sum(s); if (B.on) B.on(e, !e._rep, n); return n;
+  };
+  MV.unbuff = function (e, k) { const s = e._mv, i = s ? s.buffs.findIndex((b) => b.k === k) : -1; if (i < 0) return; const b = s.buffs[i]; s.buffs.splice(i, 1); sum(s); if (MV.B[k].off) MV.B[k].off(e, !e._rep, b); };
+  const sm0 = C.speedMul;
+  C.speedMul = function (e) { const v = sm0.call(this, e); return e && e._mv ? v * e._mv.sp : v; };
+  // a shield of up to n health put on it for as long as the buff b lasts: what is left of it then goes, what it had before stays
+  MV.shield = function (e, n, b) { if (b) { b.sh = e.shield || 0; b.shM = e.maxShield || 0; } e.maxShield = Math.max(e.maxShield || 0, n); e.shield = Math.max(e.shield || 0, n); };
+  MV.unshield = function (e, b) { if (b && b.sh !== undefined) { e.shield = Math.min(e.shield || 0, b.sh); e.maxShield = b.shM; } };
+
+  // ------------------------------------------------ what every screen sees of it
+  // i: which move (0: none), ph: 0 winding up or gathering, 1 striking, 2 broken off
+  function go(e, i, ph, w) {
+    const s = st(e), M = MV.of(e), m0 = s.i && M ? M[s.i - 1] : null;
+    if (s.i && !i && m0 && s.q && !s.tail) s.tail = { m: m0, ph: s.ph, q: s.q, t: TAIL };
+    if (i) s.tail = null;
+    s.i = i; s.ph = ph; s.pt = 0; if (w) s.w = w;
+    const m = i && M ? M[i - 1] : null;
+    if (m && m.mul && ph < 2) e.dmgMul = () => m.mul(e, s.ph); else if (s.mul) e.dmgMul = undefined;
+    s.mul = !!(m && m.mul && ph < 2);
+    if (ph === 2 && m) (m.broke || MV.scatter)(e, m);
+  }
+  // the gathering lets go: what had come together is thrown off (in the move's own colour, col)
+  MV.scatter = function (e, m) {
+    const c = e.centerPos(), col = (m && m.col) || 0xb8a890, r = e.radius, R = U.rand, q = _c.setHex(col);
+    for (let i = 0; i < 22; i++) { const a = Math.random() * 6.283, k = R(1.5, 4); G.fx.norm.spawn(c.x + Math.cos(a) * r * 0.6, c.y + R(-0.4, 0.5) * e.height * 0.5, c.z + Math.sin(a) * r * 0.6, Math.cos(a) * k, R(0.5, 2.4), Math.sin(a) * k, R(0.4, 0.8), 0.1, 0.02, q.r, q.g, q.b, 0.7, 5, 1.5); }
+    if (m && m.glow) for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, k = R(2, 5); G.fx.add.spawn(c.x, c.y + R(-0.3, 0.4) * e.height * 0.5, c.z, Math.cos(a) * k, R(0, 2.5), Math.sin(a) * k, R(0.25, 0.5), 0.07, 0.01, q.r, q.g, q.b, 0.8, 6, 1); }
+  };
+  const _c = new THREE.Color();
+  // for the others: [the move, its part, the time since that part began, the wind-up's length, [[buff, time left] ...]], 0 when there is nothing
+  const r2 = (v) => Math.round(v * 100) / 100;
+  MV.row = function (e) { const s = e._mv; if (!s || !(s.i || s.buffs.length)) return 0; return [s.i, s.ph, r2(s.pt), r2(s.w), s.buffs.length ? s.buffs.map((b) => [b.k, b.t === Infinity ? -1 : r2(b.t)]) : 0]; };
+  MV.fromRow = function (e, r) {
+    if (!r && !e._mv) return;
+    const s = st(e), [i, ph, pt, w, bf] = r || [0, 0, 0, 0, 0];
+    if (i !== s.i || ph !== s.ph || (i && pt < s.pt - 0.6)) go(e, i, ph, w);
+    if (i && Math.abs(pt - s.pt) > 0.15) s.pt = pt;
+    const L = bf || [];
+    for (let k = s.buffs.length - 1; k >= 0; k--) if (!L.some((x) => x[0] === s.buffs[k].k)) MV.unbuff(e, s.buffs[k].k);
+    for (const [k, t] of L) if (MV.B[k]) MV.buff(e, k, t < 0 ? Infinity : t).t = t < 0 ? Infinity : t;
+  };
+
+  // ---------------- the pose laid over the body's own, and taken back before the next
+  let cur = null, gain = 1;
+  const add = (o, ax, v) => { if (o && v && isFinite(v)) { v *= gain; o[ax] += v; cur.push(o, ax, v); } };
+  const to = (o, ax, v, k) => { if (o) add(o, ax, (v - o[ax]) * (k === undefined ? 1 : k)); };
+  const strip = (e) => { const L = e._mv && e._mv.L; if (!L || !L.length) return; for (let i = L.length - 3; i >= 0; i -= 3) L[i][L[i + 1]] -= L[i + 2]; L.length = 0; };
+  const c01 = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x), ease = (x) => { x = c01(x); return x * x * (3 - 2 * x); };
+  // up from 0 at a to 1 at b, and down to 0 again from c to d
+  const bump = (t, a, b, c, d) => (t <= a || (d !== undefined && t >= d) ? 0 : t < b ? ease((t - a) / (b - a)) : c === undefined || t <= c ? 1 : 1 - ease((t - c) / (d - c)));
+  MV.ease = ease; MV.bump = bump; MV.c01 = c01;
+  // broken off: thrown back on its heels, swaying, its head down
+  function reel(e, J, q) {
+    const I = e.model.inner, k = bump(q.t, 0, 0.14, 0.7, REEL), h = e.height;
+    add(I.rotation, 'x', (-0.26 * bump(q.t, 0, 0.12, 0.2, 0.6) + 0.12 * bump(q.t, 0.35, 0.7, 0.9, REEL)) * 1);
+    add(I.rotation, 'z', 0.11 * k * Math.sin(q.t * 7.5)); add(I.position, 'y', -0.05 * h * k);
+    if (J && J.head) add(J.head.rotation, 'x', 0.35 * bump(q.t, 0.2, 0.5, 0.9, REEL));
+  }
+  // q: ph, w the wind-up or the gathering 0..1 (1 once it is over), t the time in this part, k the time since it struck (-1 before), W the
+  // wind-up's length, dt, gt a clock, near how close the camera is (0 far .. 1 near), add(o, axis, v), to(o, axis, v, k)
+  EP.animate = function (dt) {
+    const s = this._mv;
+    if (!s || !(s.i || s.tail || s.L.length || s.buffs.length || s.kit)) return an0.call(this, dt);
+    strip(this); s.fn = (s.fn || 0) + 1;
+    const frozen = this.st.frozen > 0, d = frozen ? 0 : dt, M = MV.of(this), m = s.i && M ? M[s.i - 1] : null, tl = !m && s.tail;
+    if (this._rep && m) s.pt += d;
+    const mm = m || (tl && tl.m), ph = m ? s.ph : tl ? tl.ph : 0, own = mm && mm.own !== false && (mm.pose || ph === 2) && (m || tl);
+    const w = this.wind, k = this.atk;
+    if (own) this.wind = this.atk = 0;
+    try { an0.call(this, dt); } finally { if (own) { this.wind = w; this.atk = k; } }
+    if (!this.alive || this.dying || this.getUp || this.dyingVisual || this.state === 'undying' || this.state === 'spawn') return;
+    const J = this.model.J || {}, cam = this.pos.distanceTo(G.camera.position), near = 1 - c01((cam - 14) / 30);
+    if (mm) {
+      let q;
+      if (m) q = s.q = { ph, w: ph === 0 ? c01(s.pt / (s.w || 1)) : 1, t: s.pt, k: ph === 1 ? s.pt : -1, W: s.w || 1, dt: d, gt: this.animT || 0, near, add, to };
+      else { q = tl.q; q.dt = d; tl.t -= dt; if (tl.t <= 0) s.tail = null; }
+      cur = s.L; gain = m ? 1 : c01(tl.t / TAIL);
+      if (ph === 2) reel(this, J, q); else if (mm.pose) mm.pose(this, J, q);
+      gain = 1; cur = null;
+      if (m && mm.fx && ph < 2 && d > 0 && cam < 60) mm.fx(this, q);
+    }
+    if (d > 0 && cam < 60) for (const b of s.buffs) { const B = MV.B[b.k]; if (this._rep && b.t !== Infinity) b.t = Math.max(0.01, b.t - d); if (B.fx) B.fx(this, d, b.t, b); }
+    if (s.kit && d > 0) { s.kit = false; for (const k in this._mvKit) { const g = this._mvKit[k]; if (g._fn === s.fn) s.kit = true; else g.visible = false; } }
+  };
+  const quiet = (e) => { const s = e._mv; if (!s) return; strip(e); s.kit = false; for (const k in e._mvKit) e._mvKit[k].visible = false; s.tail = null; if (s.A && s.A.marks) drop(s.A); s.A = null; s.chg = false; s.i = 0; s.reel = 0; if (s.mul) { e.dmgMul = undefined; s.mul = false; } };
+  EP.die = function (info) { strip(this); const r = die0.call(this, info); if (this.dying || !this.alive || this.state === 'revive' || this.state === 'undying') { const s = this._mv; if (s) { quiet(this); for (const b of s.buffs.slice()) MV.unbuff(this, b.k); } } return r; };
+  EP.remove = function () { quiet(this); for (const k in this._mvKit) this._mvKit[k].traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); return rem0.apply(this, arguments); };
+  const rise0 = E.riseShow;
+  E.riseShow = function (e) { if (e && e._mv && e._mv.L.length) strip(e); return rise0.apply(this, arguments); };
+
+  // things put on the body by a move or by what strengthens it (stones, chains, a light in the breast): a group hung on that joint, made once for
+  // each foe - make(g, e) fills it - and seen only in the frames it is asked for (in fx). Its materials: the body's own (e.model.M.skin, .sec, .eye ...)
+  MV.on = function (e, key, joint, make) {
+    const K = e._mvKit || (e._mvKit = {}), s = st(e); let g = K[key];
+    if (!g) { g = K[key] = new THREE.Group(); make(g, e); joint.add(g); }
+    g._fn = s.fn; g.visible = true; s.kit = true; return g;
+  };
+
+  // ------------------------------------------------ pictures and sounds of their own, on every screen (the shared game's fxsync.js sends these two)
+  G.vfx.foeMove = function (name, ...a) { const f = MV.V[name]; if (f) f(...a); };
+  G.sfx.foeMove = function (name, pos, ...a) { const f = MV.S[name]; if (f) f(pos, ...a); };
+  MV.show = (name, ...a) => G.vfx.foeMove(name, ...a);
+  MV.sound = (name, pos, ...a) => G.sfx.foeMove(name, pos, ...a);
+
+  // ------------------------------------------------ shared pieces
+  const H = (MV.H = { hitP: FF.hitP });
+  H.floor = (x, y, z) => { const f = W().floorBelow(x, y + 0.6, z); return f > -50 ? f : null; };
+  H.onFloor = (p) => { const f = H.floor(p.x, p.y, p.z); return V(p.x, f == null ? p.y : f, p.z); };
+  H.flat = (x, z) => { const l = Math.hypot(x, z) || 1; return V(x / l, 0, z / l); };
+  H.ahead = (e) => V(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+  H.turn = (d, a) => { const c = Math.cos(a), s = Math.sin(a); return V(d.x * c - d.z * s, d.y || 0, d.x * s + d.z * c); };
+  // its marks on the floor, taken away by themselves if the move is broken off
+  H.ring = (A, c, r, dur, col) => { const o = G.fx.telegraph(V(c.x, c.y + 0.02, c.z), r, dur, col); A.marks.push(o); return o; };
+  H.fan = (A, p, yaw, r, half, dur, col) => { const o = G.fx.telegraph(V(p.x, p.y + 0.02, p.z), r, dur, col, [yaw, half]); A.marks.push(o); return o; };
+  H.lane = (A, a, b, w, dur, col) => { const o = G.fx.teleLine(a, b, w, dur, col); A.marks.push(o); return o; };
+  // walked floor at about that height
+  H.walk = (x, z, y) => { const w = W(), i = w && w.nf ? w.navIdx(x, z, y + 1) : -1; return i >= 0 && !w.nb[i] && w.nf[i] > -50 && Math.abs(w.nf[i] - y) < 1.2 && !(w.reachMask && w.reachMask.length === w.nf.length && !w.reachMask[i]); };
+  // how far it can go in a straight line along the floor from p, up to L
+  H.run = (p, dir, L) => { let len = 0; for (let s = 0.5; s <= L + 1e-6; s += 0.5) { const x = p.x + dir.x * s, z = p.z + dir.z * s, f = H.floor(x, p.y, z); if (f == null || Math.abs(f - p.y) > 0.6 || !H.walk(x, z, p.y) || !W().boxFree(x - 0.3, f + 0.25, z - 0.3, x + 0.3, f + 0.9, z + 0.3)) break; len = s; } return len; };
+  // how far a thing thrown or a line drawn at height h goes before a wall, up to L
+  H.reach = (p, dir, L, h) => { const r = W().raycast(V(p.x, p.y + (h || 1), p.z), dir, L); return r ? r.t : L; };
+  H.sees = (a, b) => W().los(a, b);
+  H.inRing = (t, c, r, up) => Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < r + 0.3 && t.pos.y - c.y < (up === undefined ? 1.7 : up) && t.pos.y - c.y > -1.5;
+  H.side = (p, a, b) => { const x = b.x - a.x, z = b.z - a.z, l2 = x * x + z * z || 1e-6, u = c01(((p.x - a.x) * x + (p.z - a.z) * z) / l2); return Math.hypot(p.x - a.x - x * u, p.z - a.z - z * u); };
+  H.inLane = (t, a, b, hw, up) => H.side(t.pos, a, b) < hw + 0.3 && t.pos.y - a.y < (up === undefined ? 1.8 : up) && t.pos.y - a.y > -1.5;
+  H.inFan = (t, p, yaw, R, half, up) => { const x = t.pos.x - p.x, z = t.pos.z - p.z, d = Math.hypot(x, z); return d < R + 0.3 && (d < 0.7 || Math.abs(U.wrapAngle(Math.atan2(x, z) - yaw)) < half) && Math.abs(t.pos.y - p.y) < (up === undefined ? 1.9 : up); };
+  // jumped clear of what runs along the floor (y: the floor's height); crouched under what comes at the height of a head
+  H.over = (t, y) => t.pos.y - y > 0.45;
+  H.under = (t) => t.isPlayer && MV.low(t);
+  // k times its blow. o: src ('melee'), from (where it came from), knock, up, slow (s), burn
+  H.hit = (e, t, k, o) => {
+    o = o || {};
+    const dealt = FF.hitP(e, t, e.dmg * k, o.src || 'melee');
+    if (t.isPlayer && dealt > 0) {
+      const P = G.player, f = o.from || e.pos;
+      if (o.knock) { const n = o.dir || H.flat(P.pos.x - f.x, P.pos.z - f.z); P.vel.x += n.x * o.knock; P.vel.z += n.z * o.knock; }
+      if (o.up) P.vel.y = Math.max(P.vel.y, o.up);
+      if (o.slow) P.st.slow = Math.max(P.st.slow || 0, o.slow);
+      if (o.shake && P.addShake) P.addShake(o.shake);
+    }
+    return dealt;
+  };
+  H.shoot = (e, kind, from, dir, speed, o) => C.spawnProjectile(Object.assign({ kind, pos: from, vel: dir.clone().multiplyScalar(speed), grav: 0, owner: 'enemy', dmg: e.dmg, radius: 0.3, life: 4, attacker: e, elem: e.def.elem || null }, o || {}));
+  // where a joint is in the world
+  H.at = (j, x, y, z) => { j.updateWorldMatrix(true, false); return j.localToWorld(V(x || 0, y || 0, z || 0)); };
+  // ------------------------------------------------ the blows the foes had before, as moves
+  // one of fieldfoes*.js's own table, whole (kind) or one of its two (kind, the place in its list)
+  MV.old = function (kind, k, o) { const a = FF.K[kind]; return Object.assign({ id: kind, k: k || 'n', kind, melee: a.melee, blind: a.blind, can: (e, t, toT, d) => a.can(e, t, toT, d) }, o || {}); };
+  MV.sub = function (kind, n, id, k, o) { const a = FF.K[kind].subs[n]; return Object.assign({ id, k: k || 'n', kind, can(e, t, toT, d) { const w = a.can(e, t, toT, d); return w == null ? null : { wind: w, sub: a }; } }, o || {}); };
+  // those of enemies.js, reached as they always were
+  const lvl = (toT, h) => Math.abs(toT.y) < h;
+  MV.OLD = {
+    lunge: { id: 'lunge', k: 'n', kind: 'lunge', melee: true, can: (e, t, toT, d) => (d < 6.5 && lvl(toT, 2.5) ? 0.35 : null) },
+    pounce: { id: 'pounce', k: 'n', kind: 'pounce', melee: true, can: (e, t, toT, d) => (d < e.def.range && lvl(toT, 3) ? 0.4 : null) },
+    web: { id: 'web', k: 'n', kind: 'pounce', melee: true, can: (e, t, toT, d) => (d < 18 ? { wind: 0.4, web: true } : null) },
+    slash: { id: 'slash', k: 'n', kind: 'slash', melee: true, can: (e, t, toT, d) => (d < e.def.range + e.radius && lvl(toT, 2) ? 0.45 : null) },
+    slam: { id: 'slam', k: 'n', kind: 'slam', melee: true, can: (e, t, toT, d) => (d < e.def.range + e.radius * 0.5 && lvl(toT, 2.5) ? 0.9 : null) },
+    bounce: { id: 'bounce', k: 'n', kind: 'bounce', melee: true, can: (e, t, toT, d) => (d < 6 && lvl(toT, 2.5) ? 0.45 : null) },
+    swoop: { id: 'swoop', k: 'n', kind: 'swoop', can: (e, t, toT, d) => (d < 13 && !(e.repoT > 0) ? 0.35 : null) },
+    throw: { id: 'throw', k: 'n', kind: 'throw', can: (e, t, toT, d) => (d < e.def.range ? 0.55 : null) },
+    orb: { id: 'orb', k: 'n', kind: 'orb', can: (e, t, toT, d) => (d < e.def.range ? 0.6 : null) },
+    spore: { id: 'spore', k: 'n', kind: 'spore', can: (e, t, toT, d) => (d < e.def.range ? 0.8 : null) },
+    rockthrow: { id: 'rockthrow', k: 'n', kind: 'rockthrow', can: (e, t, toT, d) => (d < e.def.range ? { wind: 1.0, lockYaw: false } : null) },
+    charge: { id: 'charge', k: 'n', kind: 'charge', melee: true, can: (e, t, toT, d) => (d > 4 && d < e.def.range && lvl(toT, 1.5) ? { wind: 0.75, lockYaw: true } : null) },
+    bite: { id: 'bite', k: 'n', kind: 'charge', melee: true, can: (e, t, toT, d) => (d < 3 ? { wind: 0.4, bite: true } : null) },
+    boulder: { id: 'boulder', k: 'n', kind: 'boulder', can: (e, t, toT, d) => (d > 7 && d < e.def.range ? { wind: 0.9, throwing: true } : null) },
+    stomp: { id: 'stomp', k: 'n', kind: 'boulder', melee: true, can: (e, t, toT, d) => (d < 4.2 + e.radius * 0.5 && lvl(toT, 2.5) ? { wind: 0.9, slam: true } : null) },
+    dashslash: { id: 'dashslash', k: 'n', kind: 'dashslash', melee: true, can: (e, t, toT, d) => (d < e.def.range ? 0.35 : null), begin: (e) => e.setCloak(false) },
+    support: { id: 'support', k: 'n', kind: 'support', blind: true, can: () => 0.8 },
+  };
+  // the pieces drawn for the warm-up (each a function giving an object with one of every material a picture of MV.V makes: warmup.js)
+  MV.WARM = [];
+  MV.warmKit = () => { const g = new THREE.Group(); for (const f of MV.WARM) { try { const o = f(); if (o) g.add(o); } catch (err) { console.warn('foemoves warm', err); } } return g; };
+})();

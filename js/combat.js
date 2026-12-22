@@ -778,6 +778,7 @@
     G.sfx.whoosh(0.45, 0.9 * t, true); P.fovKick = Math.max(P.fovKick || 0, 8 * t);
   };
   C.explode = function (pos, r, dmg, info) {
+    if (info && info.enemy) G.Blame.mark(info, info.attacker || G.Blame.actor); // (on what was given: it goes to the others with it)
     info = Object.assign({ src: 'explosion' }, info || {});
     if (!info.enemy && !info.sk && C.curSk) info.sk = C.curSk;
     if (!info.enemy) r *= 1 + P.stats.explosionRadius;
@@ -789,13 +790,13 @@
     G.player.addShake(Math.max(0, (info.shake ?? (info.small ? 0.25 : 0.7)) * (1 - d / (r * 4))), pos); // (thrown away from the blast; info.shake: its own strength, 迫撃砲's shell)
     if (info.enemy) {
       // enemy explosion hurts the player
-      if (d < r + 0.4 && C.blastReaches(pos)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos, attacker: info.attacker, elem: info.elem });
+      if (d < r + 0.4 && C.blastReaches(pos)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos, attacker: info.attacker, elem: info.elem, blW: info.blW, blA: info.blA });
       return;
     }
     // your own grenade hurts you too: inside the blast you take G.GRENADE_SELF (5%) of its damage (it was 20%: far too much deep down, where grenades hit hard)
     // (the 擲弾兵 is not hurt by its own blasts: classes.js CL.selfBlastSafe)
     if ((info.grenade || info.selfHit) && !info.isCluster && !info.noSelf && d < r && !(G.Classes && G.Classes.selfBlastSafe())) {
-      C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos }); // exactly 5% of the grenade's damage (before your armour)
+      C.damagePlayer(dmg * G.GRENADE_SELF / ((C.ENEMY_DMG || 1) * Math.max(0.1, 1 + P.stats.enemyDmg)), { src: 'explosion', pos, blW: '自分', blA: G.Blame.own(info) }); // exactly 5% of the grenade's damage (before your armour)
       if (info.selfSlow) C.selfSlow(info.selfSlow); // (支援砲撃's shell: slowed as the foes in it are)
     }
     // your own grenade, launcher round or rocket throws you too (C.selfKnock; not what a friend's blast shows here)
@@ -900,7 +901,7 @@
       setTimeout(() => C.explode(d.pos.clone(), 5, C.scale(140), { src: 'explosion', hurtsPlayer: false }), 60);
       // barrels also hurt the player if close
       const dd = P.pos.distanceTo(d.pos);
-      if (dd < 4) C.damagePlayer(25 * (1 - dd / 4), { src: 'explosion', pos: d.pos });
+      if (dd < 4) C.damagePlayer(25 * (1 - dd / 4), { src: 'explosion', pos: d.pos, cause: G.Blame.barrel(d) });
     } else if (Math.random() < 0.55) C.coins(Math.round(G.Run.income(U.randi(d.coins[0], d.coins[1]) * mul * (1 + C.area() * 0.08))), d.pos);
     G.game.run.destroyed++;
   };
@@ -920,6 +921,7 @@
     // A fall into the void (src 'fall') is fixed and more: straight off the HP, past the overshield, the guard, the shield and the caps below
     const fall = info.src === 'fall';
     if (fall) info.fixed = true;
+    const bl = (G.Blame.last = G.Blame.of(info, info.src || 'melee')); // (whose it is and what: blame.js. Kept for the reaction it sets off)
     if (!info.fixed) {
       amount *= 1 + P.stats.enemyDmg;
       if (G.game.enrage && G.game.enrage.lv && info.src !== 'fall' && info.src !== 'dot') amount *= G.game.enrage.dmg; // a fight that drags on (see game.js updateEnrage)
@@ -982,13 +984,13 @@
     const ps = P.st;
     const cl = P.has('d_cleanse') ? 0.4 : 1;
     // (a foe's attacks raise your burning to 5 at most; a fire where you stand has no cap and cools when you leave it: player.js placeFire)
-    if (info.elem === 'fire') { const lv = ps.burn > 0 ? ps.burnLv || 1 : 0; if (!lv) { ps.burnMul = 1; ps.placeT = undefined; } ps.burnLv = Math.max(lv, Math.min(5, lv + 1)); ps.burn = Math.max(ps.burn || 0, 3 * cl); }
+    if (info.elem === 'fire') { const lv = ps.burn > 0 ? ps.burnLv || 1 : 0; if (!lv) { ps.burnMul = 1; ps.placeT = undefined; } ps.burnLv = Math.max(lv, Math.min(5, lv + 1)); ps.burn = Math.max(ps.burn || 0, 3 * cl); ps.burnBy = bl.who; }
     if (info.elem === 'frost') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5 * cl; }
-    if (info.elem === 'poison') { ps.poisonStacks = Math.min(5, (ps.poison > 0 ? ps.poisonStacks || 0 : 0) + 1); ps.poison = 4 * cl; }
+    if (info.elem === 'poison') { ps.poisonStacks = Math.min(5, (ps.poison > 0 ? ps.poisonStacks || 0 : 0) + 1); ps.poison = 4 * cl; ps.poisonBy = bl.who; }
     if (info.elem === 'shock') { ps.shockLv = Math.min(3, (ps.shock > 0 ? ps.shockLv || 1 : 0) + 1); ps.shock = 0.6 * cl; }
     if (info.elem === 'web') { ps.slowLv = Math.min(3, (ps.slow > 0 ? ps.slowLv || 1 : 0) + 1); ps.slow = 2.5 * cl; }
-    G.game.lastCause = info.cause || (info.attacker && info.attacker.def ? info.attacker.def.name : ({ melee: '近接攻撃', ranged: '遠距離攻撃', explosion: '爆発', aoe: '範囲攻撃', dot: '状態異常', fall: '奈落' }[ctx.src] || ctx.src)); // (info.cause: a place or a state - 溶岩, 炎上, 罠 ...)
-    G.RunLog.hurt(G.game.lastCause, dmg + osHit, P.hp, ctx.src);
+    G.game.lastCause = G.Blame.say(bl.who, bl.what); // (info.cause: a place or a state - 溶岩, 炎上, 剣山 ...)
+    G.RunLog.hurt(bl.who, bl.what, dmg + osHit, P.hp, ctx.src);
     G.buffs.emit('onDamaged', { amount: dmg + osHit, raw: amount, src: ctx.src, attacker: info.attacker });
     if (P.hp <= 0) P.onLethal();
     return dmg;
@@ -1090,6 +1092,7 @@
   };
   C.spawnProjectile = function (o) {
     if (o.owner === 'enemy' && G.game.time < (C.muteHostileUntil || 0)) return Object.assign({}, o, { dead: true });
+    if (o.owner === 'enemy') G.Blame.mark(o, o.attacker || G.Blame.actor);
     const p = Object.assign({ grav: 0, life: 6, radius: 0.15, pierce: 0, hit: new Set(), t: 0 }, o);
     p.pos = o.pos.clone(); p.vel = o.vel.clone();
     // 誘導弾 (擲弾兵): a throwable or a launcher's round (not the little ones a blast scatters) turns a little towards a foe near it
@@ -1318,10 +1321,12 @@
       if (p.pos.y < G.world.killY - 10) done = true;
       if (done) return remove(p);
       return false;
-    function remove(p) { const j = C.projectiles.indexOf(p); if (j < 0) return true; releaseMesh(p.mesh); C.projectiles.splice(j, 1); if (p.onEnd) p.onEnd(p); return true; }
+    function remove(p) { const j = C.projectiles.indexOf(p); if (j < 0) return true; releaseMesh(p.mesh); C.projectiles.splice(j, 1); if (p.onEnd) endOf(p); return true; }
   }
   // a round taken out of the air where it is, nothing set off by it (時止め's 止まった弾: ultimates.js)
-  C.dropProjectile = function (p) { const j = C.projectiles.indexOf(p); if (j < 0) return; if (p.vis) visEnd(p); releaseMesh(p.mesh); C.projectiles.splice(j, 1); if (p.onEnd) p.onEnd(p); };
+  // (what a foe's shot leaves where it ends is put down to that shot: blame.js)
+  const endOf = (p) => (p.owner === 'enemy' ? G.Blame.with(p, () => p.onEnd(p)) : p.onEnd(p));
+  C.dropProjectile = function (p) { const j = C.projectiles.indexOf(p); if (j < 0) return; if (p.vis) visEnd(p); releaseMesh(p.mesh); C.projectiles.splice(j, 1); if (p.onEnd) endOf(p); };
   // a pointed shot stuck in a wall: its drawing drawn back along its own length (NOSE_FWD), the point in and the shaft out. Only the drawing
   function stickBack(p) {
     const k = p.headFwd ? NOSE_FWD[p.mesh.userData.kind] : 0;
@@ -1367,7 +1372,7 @@
       if (dist < pl.hw + 0.07 + rad) {
         if (rad > 0.2 && !G.world.los(q, V(pl.pos.x, pl.pos.y + dy, pl.pos.z))) continue; // the edge of a big orb brushing past cover
         if (p.explode) { p.pos.copy(q); detonate(p); return true; }
-        C.damagePlayer(p.dmg, { src: 'ranged', pos: p.pos.clone(), attacker: p.attacker, elem: p.elem });
+        C.damagePlayer(p.dmg, { src: 'ranged', pos: p.pos.clone(), attacker: p.attacker, elem: p.elem, blW: p.blW, blA: p.blA });
         if (p.onHitPlayer) p.onHitPlayer(q);
         G.fx.sparks(q, null, 6, 0xffa080, 4);
         return true;
@@ -1377,7 +1382,7 @@
   }
   function detonate(p) {
     const info = Object.assign({ src: 'explosion' }, p.info || {});
-    if (p.owner === 'enemy') { C.explode(p.pos, p.explode, p.dmg, Object.assign(info, { enemy: true, attacker: p.attacker })); if (p.onEnd) p.onEnd(p); p.onEnd = null; return; }
+    if (p.owner === 'enemy') { C.explode(p.pos, p.explode, p.dmg, Object.assign(info, { enemy: true, attacker: p.attacker, blW: p.blW, blA: p.blA })); if (p.onEnd) endOf(p); p.onEnd = null; return; }
     G.RunLog.as(p.weapon && !info.weapon && !info.rk && !info.sk ? G.RunLog.key({ weapon: p.weapon }) : G.RunLog.key(info), () => blowUp(p, info));
   }
   function blowUp(p, info) {
@@ -1394,6 +1399,7 @@
   // kind: fire, poison, smoke, heal, acid(enemy), web(enemy), frost, gravity, holy, arrowrain, grasp
   C.zone = function (pos, r, dur, kind, dps, opts) {
     if (opts && opts.enemy && G.game.time < (C.muteHostileUntil || 0)) return Object.assign({ pos: pos.clone(), r, dur, t: dur, kind }, opts);
+    if (opts && opts.enemy) G.Blame.mark(opts, opts.attacker || G.Blame.actor);
     const z = Object.assign({ pos: pos.clone(), r, dur, t: 0, kind, dps: dps || 0, tick: 0 }, opts || {});
     if (!z.sk && C.curSk && !z.enemy) z.sk = C.curSk;
     if (!z.enemy && !z.rk && G.RunLog.cur) z.rk = G.RunLog.cur;
@@ -1437,7 +1443,7 @@
           // hazard to the player
           if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && Math.abs(pl.pos.y - p.y) < 2 && !(G.Shrine && G.Shrine.cut(p, pl.pos))) {
             if (z.kind === 'web') { pl.st.slow = Math.max(pl.st.slow || 0, 0.7); }
-            else C.damagePlayer(dmg, { src: 'aoe', elem: z.kind === 'acid' ? 'poison' : z.elem, pos: p });
+            else C.damagePlayer(dmg, { src: 'aoe', elem: z.kind === 'acid' ? 'poison' : z.elem, pos: p, blW: z.blW, blA: z.blA || G.Blame.zone(z.kind) });
           }
         } else {
           const list = G.enemies.inRadius(p, r), rk0 = G.RunLog.cur; G.RunLog.cur = z.rk || null;

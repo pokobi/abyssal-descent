@@ -347,7 +347,7 @@
       if (d.remains) { try { d.remains(d); } catch (e) { console.error(e); } }
       G.fx.dust(d.pos, null, 0x7a6a50, 6);
       G.sfx.breakObj(d.pos, d.mat);
-      if (d.explosive) { const dd = P.pos.distanceTo(d.pos); if (dd < 4) C.damagePlayer(25 * (1 - dd / 4), { src: 'explosion', pos: d.pos }); }
+      if (d.explosive) { const dd = P.pos.distanceTo(d.pos); if (dd < 4) C.damagePlayer(25 * (1 - dd / 4), { src: 'explosion', pos: d.pos, cause: G.Blame.barrel(d) }); }
     };
     const trap = G.Areas.springTrap;
     G.Areas.springTrap = function (it) { const i = G.world.interactables.indexOf(it); if (K.role === 'host') it._sprung = true; if (K.live && i >= 0) K.send({ t: 'co', i, a: GM.area }); return trap.call(G.Areas, it); };
@@ -693,6 +693,15 @@
       const FA = G.FieldFoesA;
       FA.net = (a) => { if (K.live && K.role === 'host') K.send({ t: 'ffa', a }); };
       K.handlers.ffa = function (m) { if (K.role !== 'host') FA.remote(m.a); };
+    }
+    // the foes' moves (foemoves.js): worked out by the host. What one shows as it strikes is sent as a skill's effects are; how far it is on, and
+    // what strengthens a foe, goes with each snapshot (host.js, client.js); the marks of one broken off go from every floor
+    if (G.FoeMoves) {
+      const MV = G.FoeMoves;
+      MV.mirror = (fn) => { if (!(K.live && K.role === 'host')) return fn(); K.own++; try { return fn(); } finally { K.own--; } };
+      MV.net = (m) => { if (K.live && K.role === 'host') K.send(m); };
+      MV.most = () => (K.live && K.players.size > 1 ? 2 : 1);
+      K.handlers.mvx = function (m) { if (K.role !== 'host') MV.unmark(m.g); };
     }
     if (G.Shrine) {
       const SH = G.Shrine;

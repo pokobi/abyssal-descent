@@ -362,7 +362,7 @@
   D.mirBack = function (e, due, c) {
     c = c || e.centerPos();
     const d = Math.min(due, P.stats.maxHp * D.MIR_CAP);
-    C.damagePlayer(d, { src: 'ranged', attacker: e, pos: c });
+    C.damagePlayer(d, { src: 'ranged', attacker: e, pos: c, blA: '反射' });
     G.fx.tracer(c, P.chestPos(), 0xe8f0ff, 0.05, 0.2); G.fx.flash(c, 0xe8f0ff, 30, 0.1, 6);
     G.sfx.hitShield && G.sfx.hitShield(c); P.addShake && P.addShake(0.1);
     return d;
@@ -426,7 +426,7 @@
       const p = e.centerPos(), dmg = P.stats.maxHp * 0.3;
       G.fx.telegraph(e.pos.clone(), 4, 1.0, 0xff6020);
       const w0 = G.world; // (a real-time timer: no blast in the next area at the same spot, nor while the game stands still)
-      setTimeout(() => { if (G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return; C.explode(p, 4, dmg, { enemy: true, src: 'explosion' }); }, 1000);
+      setTimeout(() => { if (G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return; C.explode(p, 4, dmg, { enemy: true, src: 'explosion', blW: e.def.name, blA: '死に際の爆発' }); }, 1000);
     }
     if (m.splitter) {
       for (let i = 0; i < 2; i++) {
@@ -534,7 +534,7 @@
         setTimeout(() => {
           if (!D.cur || D.cur !== A || G.world !== w0 || !['playing', 'inv', 'buff'].includes(G.game.state)) return;
           G.fx.tracer(tgt.clone().add(V(6, 30, -4)), tgt.clone().add(V(0, 0.5, 0)), 0xff8030, 0.25, 0.25);
-          C.explode(tgt.clone().add(V(0, 0.4, 0)), 3.4, P.stats.maxHp * 0.24, { enemy: true, src: 'explosion', color: 0xff6020 });
+          C.explode(tgt.clone().add(V(0, 0.4, 0)), 3.4, P.stats.maxHp * 0.24, { enemy: true, src: 'explosion', color: 0xff6020, blA: '隕石' });
         }, 1400);
       }
     }

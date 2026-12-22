@@ -36,15 +36,15 @@
   };
 
   // ---------------- the blows taken ----------------
-  // (n: what it was, as the death screen names it; d: how much; hp: what was left. What burns or stands under you ticks: one line of it)
+  // (w: whose, '' for nobody's; n: what it was, blame.js; d: how much; hp: what was left. What burns or stands under you ticks: one line of it)
   const KEEP = 12;
   let of = null;
-  RL.hurt = function (n, d, hp, src) {
+  RL.hurt = function (w, n, d, hp, src) {
     const now = G.game.time; if (!(d > 0)) return;
     if (of !== G.game.run) { of = G.game.run; RL.hits = []; }
     const l = RL.hits[RL.hits.length - 1];
-    if (l && l.n === n && (src === 'dot' || src === 'aoe') && now - l.t < 0.9) { l.d += d; l.hp = hp; l.t = now; return; }
-    RL.hits.push({ n, d, hp, t: now });
+    if (l && l.n === n && l.w === w && (src === 'dot' || src === 'aoe') && now - l.t < 0.9) { l.d += d; l.hp = hp; l.t = now; return; }
+    RL.hits.push({ w, n, d, hp, t: now });
     if (RL.hits.length > KEEP) RL.hits.shift();
   };
 
@@ -53,7 +53,7 @@
     w: ['武器', '#d9b36c'], s: ['スキル', '#6fa8e0'], p: ['スキル', '#6fa8e0'], b: ['加護', '#b183dc'],
     g: ['投擲物', '#d98350'], r: ['属性・状態異常', '#58bda2'], d: ['属性・状態異常', '#58bda2'], o: ['その他', '#8b8374'],
   };
-  const nameOf = function (k) {
+  const nameOf = (RL.nameOf = function (k) {
     const t = k[0], id = k.slice(2), E = G.Elem;
     const d = t === 'w' ? G.WEAPON_BY_ID[id] || G.MELEE_BY_ID[id] : t === 's' ? G.SKILL_BY_ID[id] : t === 'b' ? G.BUFF_BY_ID[id] : t === 'g' ? G.ITEM_BY_ID[id] : null;
     if (d) return [d.icon || '', d.name];
@@ -63,7 +63,7 @@
     if (k === 'o:slam') return ['🧱', '壁への激突'];
     if (t === 'g') return ['💣', '投擲物'];
     return null;
-  };
+  });
   const TOP = 8;
   RL.rows = function () {
     const m = (G.game.run && G.game.run.log) || {}, by = new Map();
@@ -85,19 +85,26 @@
   const pct = (v) => (v >= 0.0995 ? Math.round(v * 100) : Math.max(0.1, Math.round(v * 1000) / 10)) + '%';
   // is the blow that killed told by the list of the last ones? (the screen then names it nowhere else)
   RL.told = () => of === G.game.run && RL.hits.length > 0;
+  // the last blows before the fall: { n (how many), sum, html (a line of each) }, or null. Whose it was, what it was, how much of it and what
+  // was left; the last one is the blow that killed. The end's screen, the lantern's (ui.js) and the watching (coop/team.js) show the same
+  RL.took = function () {
+    if (!RL.told()) return null;
+    const end = RL.hits[RL.hits.length - 1].t, hits = RL.hits.filter((h) => end - h.t < 15).slice(-6), hpM = Math.max(1, G.player.stats.maxHp);
+    return { n: hits.length, sum: Math.round(hits.reduce((a, h) => a + h.d, 0)), html: hits.map((h, i) => { const last = i === hits.length - 1; return `<div class="rl-t${last ? ' last' : ''}" style="--w:${U.clamp(h.hp / hpM * 100, 0, 100).toFixed(1)}%"><em>${last ? '致命傷' : (end - h.t).toFixed(1) + '秒前'}</em><span>${h.w ? `<strong>${U.esc(h.w)}</strong>` : ''}${U.esc(h.n)}</span><b>-${U.fmt(Math.max(1, Math.round(h.d)))}</b><small>HP ${Math.max(0, Math.ceil(h.hp))}</small></div>`; }).join('') };
+  };
   // fell: the last blows too (the screen of a fall). more: what else the screen shows of the run (its 功績, as html): beside the look back
   RL.html = function (fell, more) {
     more = more || '';
     const run = G.game.run; if (!run || run.lobby) return more;
-    const q = RL.rows(), T = q.total, hits = fell && of === run ? RL.hits.filter((h) => RL.hits[RL.hits.length - 1].t - h.t < 15).slice(-6) : [];
-    if (!(T > 0) && !hits.length) return more;
-    const mx = P2(q.list), end = hits.length ? hits[hits.length - 1].t : 0, hpM = Math.max(1, G.player.stats.maxHp);
+    const q = RL.rows(), T = q.total, tk = fell ? RL.took() : null;
+    if (!(T > 0) && !tk) return more;
+    const mx = P2(q.list);
     const dealt = T > 0 ? `<div class="rl-box rl-dealt"><div class="rl-h">与ダメージの内訳</div>
       <div class="rl-bar">${q.kinds.map((k) => `<i style="flex:${(k.d / T).toFixed(4)};background:${k.col}"></i>`).join('')}</div>
       <div class="rl-keys">${q.kinds.map((k) => `<span><em class="rl-dot" style="background:${k.col}"></em>${k.name} <b>${pct(k.d / T)}</b></span>`).join('')}</div>
       <div class="rl-list">${q.list.map((o) => `<div class="rl-r" style="--c:${o.kind[1]};--w:${(o.d / mx * 100).toFixed(1)}%"><em>${o.n[0]}</em><span>${U.esc(o.n[1])}</span><small>${U.fmt(Math.round(o.d))}</small><b>${pct(o.d / T)}</b></div>`).join('')}</div></div>` : '';
-    const took = hits.length ? `<div class="rl-box rl-took"><div class="rl-h">直前に受けた攻撃</div>
-      ${hits.map((h, i) => { const last = i === hits.length - 1; return `<div class="rl-t${last ? ' last' : ''}" style="--w:${U.clamp(h.hp / hpM * 100, 0, 100).toFixed(1)}%"><em>${last ? '致命傷' : (end - h.t).toFixed(1) + '秒前'}</em><span>${U.esc(h.n)}</span><b>-${U.fmt(Math.max(1, Math.round(h.d)))}</b><small>HP ${Math.max(0, Math.ceil(h.hp))}</small></div>`; }).join('')}</div>` : '';
+    const took = tk ? `<div class="rl-box rl-took"><div class="rl-h">直前に受けた攻撃</div>
+      ${tk.html}</div>` : '';
     const side = (dealt ? took : '') + more;
     return side ? `<div class="rl two"><div class="rl-c">${dealt || took}</div><div class="rl-c">${side}</div></div>` : `<div class="rl">${dealt || took}</div>`;
   };

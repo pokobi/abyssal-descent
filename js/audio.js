@@ -89,7 +89,30 @@
     if (n && A._setKey !== n + '|' + outdoor()) { shotWarm(!outdoor()); setTimeout(() => A.boomPrep(), 400); }   // (the guns in your hands, and the commonest blasts, ready for the new place before they are needed)
     A._setKey = n + '|' + outdoor();
   };
+  // Everything of the sound made ready behind the loading screen (preload.js), not in the time the first area has to spare: the context
+  // made before the page's first touch, put to sleep, its recordings all decoded and its written sounds all written - then laid aside.
+  // Until the first touch there is no context for anyone, as before (a sound asked of a sleeping one would wait and come with all the
+  // others at the touch); A.init takes it up again
+  let held = null, booting = false, owed = 0;
+  // (a slice of that work: a little at a time while the page is played, all the page's time behind the loading screen)
+  const soon = (f, ms) => { owed++; setTimeout(() => { owed--; if (ctx) f(); }, booting ? 0 : ms); }, SL = () => (booting ? 30 : 4);
+  A.bootPrep = async function (say) {
+    if (ctx || held) return;
+    booting = true; A.init(); if (!ctx) { booting = false; return; }
+    try { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* asleep already */ }
+    const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), t0 = performance.now(), late = (s) => performance.now() - t0 > s * 1000;
+    const q = Object.values(asked); let n = 0; for (const p of q) p.then(() => n++, () => n++);
+    while (n < q.length && !late(45)) { say(0.6 * n / q.length, `録音 ${n}/${q.length}`); await nap(60); }
+    say(0.6, '合成音'); await nap(20);
+    A.usePrep(); A.sndPrep(); if (NEW()) A.plantFoePrep(); A.boomPrep();
+    let calm = 0; const most = () => owed + (usePrepQ ? usePrepQ.length : 0) + shotQ.length; let top = most() || 1;
+    while (calm < 5 && !late(80)) { const m = most(), busy = m || shotIdle || prepping || Object.keys(boomBusy).some((k) => boomBusy[k]); calm = busy ? 0 : calm + 1; top = Math.max(top, m); say(0.6 + 0.4 * (1 - m / top), '合成音'); await nap(40); }
+    booting = false; A.bootMs = Math.round(performance.now() - t0);
+    try { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* asleep already */ } // (a click on the loading screen woke it)
+    held = ctx; ctx = null;
+  };
   A.init = function () {
+    if (held) { ctx = held; held = null; ctx.resume(); A.applySet(); return; }
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; return; }
     const comp = ctx.createDynamicsCompressor();
@@ -133,7 +156,7 @@
     // (the code that writes a take, run once now while the run is being made: the first time it runs it is many times slower)
     setTimeout(() => { try { const t0 = performance.now(); shotTake('pistol', SHOT.pistol, [], true); mechTake('magIn', 'rifle'); A.shotStats.jit = performance.now() - t0; } catch (e) { /* none, then */ } }, 30);
   };
-  A.setVolume = (v) => { A.volume = v; if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05); if (gunOut) gunOut.gain.setTargetAtTime(v, ctx.currentTime, 0.05); };
+  A.setVolume = (v) => { A.volume = v; const c = ctx || held; if (master && c) master.gain.setTargetAtTime(v, c.currentTime, 0.05); if (gunOut && c) gunOut.gain.setTargetAtTime(v, c.currentTime, 0.05); };
   A.suspend = () => { if (ctx && ctx.state === 'running') ctx.suspend(); };
   // (a phone that switched apps, took a call or locked its screen can leave the context 'interrupted' (Safari) or still 'suspended' after
   // the page is back: resume() may then only take with a touch, so the next touch of a page that is in view asks again. A context made
@@ -1345,7 +1368,8 @@
     if (shotIdle || !shotQ.length) return;
     shotIdle = true;
     const run = (dl) => {
-      const t0 = performance.now(), budget = dl && !dl.didTimeout && dl.timeRemaining ? dl.timeRemaining() - 2 : 6;
+      if (!ctx) { shotIdle = false; return; }
+      const t0 = performance.now(), budget = booting ? 30 : dl && !dl.didTimeout && dl.timeRemaining ? dl.timeRemaining() - 2 : 6;
       do {
         const [kind, supp, auto, room, fl, far, id] = shotQ.shift(), pl = shotPlan(kind, supp, auto, room, fl, far, id), set = shotSets[pl.key];
         if (pl.p.rv && !pl.recs.length && usable('gun_' + kind)) { if (!set || !set.length) shotMake(pl); continue; }   // (its recordings are still on their way: one take of the layers alone, to fire with until they come)
@@ -1353,7 +1377,7 @@
       } while (shotQ.length && performance.now() - t0 < budget);
       shotIdle = false; shotFill();
     };
-    if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 500 }); else setTimeout(run, 50);
+    if (booting) setTimeout(run, 0); else if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 500 }); else setTimeout(run, 50);
   }
   function shotWarm(room) {
     const P = G.player;
@@ -2679,11 +2703,12 @@
     if (!ctx || usePrepQ) return;
     usePrepQ = []; for (const k in UT) for (let i = 0; i < UT[k][0]; i++) usePrepQ.push(k);
     const run = (dl) => {
+      if (!ctx) return;
       const t0 = performance.now();
       while (usePrepQ.length) { useTake(usePrepQ.shift(), true); if (!dl || dl.timeRemaining() < 4 || performance.now() - t0 > 8) break; }
       if (usePrepQ.length) later();
     };
-    const later = () => { if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, 30); };
+    const later = () => { if (booting) soon(run, 0); else if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, 30); };
     later();
   };
   // (begun a few seconds after the sound itself starts - at the title, or as a run is first made - in the time the page has to spare)
@@ -4219,6 +4244,14 @@
       slideIn(L, R, at(0.1), 2500, 5000, 1.4, 0.18, 0, sr);
     }],
   };
+  // a sound put together elsewhere (the foes' moves: foemoves_*.js): fn(k) is handed its pieces - k.t the time now, k.nz(o) a filtered noise and
+  // k.tn(o) a tone (both above; k.out is where they go unless they say), k.smp(key, vol, rate) a recording (sndbank.js; false if it is not in),
+  // k.vr(v, p) v give or take p. pos: where it is heard, dur: how long it lasts (s), vol, wet: how much of the room it gets
+  A.make = function (pos, dur, vol, fn, wet) {
+    if (!ctx || !voice(dur)) return;
+    const out = dest(pos || null, wet === undefined ? 0.35 : wet); out.gain.value = vol;
+    fn({ t: ctx.currentTime, out, vr, nz: (o) => nz(Object.assign({ to: out }, o)), tn: (o) => tn(Object.assign({ to: out }, o)), smp: (key, v, rate) => smp(key, pos || null, (v === undefined ? 1 : v) * vol, rate || 1, wet === undefined ? 0.35 : wet) });
+  };
   A.plantFoe = function (pos, kind) {
     const d = PFS[kind]; if (!ctx || !d || !voice(d[1])) return;
     fxPlay('pf:' + kind, d[0], d[1], d[3], d[2], pos || null, 0.3, null, 12000);
@@ -4276,11 +4309,11 @@
     let i = 0;
     const slice = () => {
       const t0 = performance.now();
-      try { while (i < jobs.length && performance.now() - t0 < 4) { const [k, n, secs, build] = jobs[i]; if (fxTake(k, n, secs, build, 12000)) st.takes++; else i++; } } catch (e) { i = jobs.length; }
+      try { while (i < jobs.length && performance.now() - t0 < SL()) { const [k, n, secs, build] = jobs[i]; if (fxTake(k, n, secs, build, 12000)) st.takes++; else i++; } } catch (e) { i = jobs.length; }
       st.ms += performance.now() - t0; st.slices++;
-      if (i < jobs.length) setTimeout(slice, 16); else { prepping = false; st.end = performance.now(); st.ms = +st.ms.toFixed(1); }
+      if (i < jobs.length) soon(slice, 16); else { prepping = false; st.end = performance.now(); st.ms = +st.ms.toFixed(1); }
     };
-    setTimeout(slice, 0);
+    soon(slice, 0);
   };
   // The body's, the hands' and the interface's own sounds (SN: struck, mended, a jump and a landing on each ground, time held back and
   // let go, warded, the clear, a level, the ratchet, the clock ...), all their takes written ahead once a session, a little at a time
@@ -4312,11 +4345,11 @@
     let i = 0;
     const slice = () => {
       const t0 = performance.now();
-      try { while (i < jobs.length && performance.now() - t0 < 4) { const j = jobs[i]; if (typeof j === 'function' ? j() : fxTake(j[0], j[1], j[2], j[3], j[4])) st.takes++; else i++; } } catch (e) { i = jobs.length; }
+      try { while (i < jobs.length && performance.now() - t0 < SL()) { const j = jobs[i]; if (typeof j === 'function' ? j() : fxTake(j[0], j[1], j[2], j[3], j[4])) st.takes++; else i++; } } catch (e) { i = jobs.length; }
       st.ms += performance.now() - t0; st.slices++;
-      if (i < jobs.length) setTimeout(slice, 16); else { st.end = performance.now(); st.ms = +st.ms.toFixed(1); }
+      if (i < jobs.length) soon(slice, 16); else { st.end = performance.now(); st.ms = +st.ms.toFixed(1); }
     };
-    setTimeout(slice, 0);
+    soon(slice, 0);
   };
   // (begun a moment after the sound itself starts - at the title, or as a run is first made, a guest's as well - and, if an area is being
   // readied then, after its black screen: not in it, where the slices would wait on the area's own warm-up and it on them)
@@ -4977,8 +5010,8 @@
     const was = sndPrepped; sp2.apply(this, arguments); if (was || !sndPrepped) return;
     priming = new Map(); let jobs = [];
     try { A.smokeCan(null); } catch (e) { /* written when first played */ } finally { jobs = [...priming.values()]; priming = null; }
-    let i = 0; const step = () => { try { if (i >= jobs.length) return; const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; setTimeout(step, 30); } catch (e) { /* written when first played */ } };
-    setTimeout(step, 4000);
+    let i = 0; const step = () => { try { if (i >= jobs.length) return; const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; soon(step, 30); } catch (e) { /* written when first played */ } };
+    soon(step, 4000);
   }; }
   // ---------- 生き延びる (survclock.js): the start of a survival fight and its last ten seconds ----------
   // start: a great iron bar struck twice, low and slow (a bar's modes, not a bell's: ~1, 2.76, 5.4 times the low one), the floor
@@ -5015,8 +5048,8 @@
     if (was || !sndPrepped) return;
     const jobs = Object.values(SURV).map((S) => [S[0], S[1], S[2], S[3], S[5]]);
     let i = 0;
-    const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < 4) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) setTimeout(slice, 16); };
-    setTimeout(slice, 2500);
+    const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < SL()) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) soon(slice, 16); };
+    soon(slice, 2500);
   }; }
   // ---- 巻き戻し (rewind.js): the way back - a sound drawn in, rising as it goes, a bell's ring played backwards swelling into a stop, a
   // ratchet's ticks coming closer together - and its end: a low stop, a short glassy ring, a soft knock. A.rewindStat: how many were
@@ -5056,7 +5089,7 @@
     if (was || !sndPrepped) return;
     const jobs = Object.values(REW).map((S) => [S[0], S[1], S[2], S[3], S[5]]);
     let i = 0;
-    const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < 4) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) setTimeout(slice, 16); };
-    setTimeout(slice, 3200);
+    const slice = () => { const t0 = performance.now(); try { while (i < jobs.length && performance.now() - t0 < SL()) { const j = jobs[i]; if (!fxTake(j[0], j[1], j[2], j[3], j[4])) i++; } } catch (e) { i = jobs.length; } if (i < jobs.length) soon(slice, 16); };
+    soon(slice, 3200);
   }; }
 })();

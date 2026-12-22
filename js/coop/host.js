@@ -138,6 +138,19 @@
     }
     // (a gravity pull's warning: on the screen of the one it is for, depth.js)
     if (G.Depth) { G.Depth.gravWho = () => (K.swap ? K.swap.id : 0); G.Depth.gravTell = (e) => { if (K.swap) K.send({ t: 'gvw', n: e._nid }, K.swap.id); }; }
+    // a foe's move that may catch more than the one it goes for (foemoves.js MV.each): everyone else is looked at where they stand, each hurt as
+    // their own page takes a blow. (During a guest's turn the host itself, and the other guests, once the host is itself again)
+    if (G.FoeMoves) {
+      const MV = G.FoeMoves, each0 = MV.each, low0 = MV.low;
+      MV.low = () => (K.swap ? !!K.swap.cr : low0());
+      MV.each = function (tgt, fn) {
+        if (!K.live) return each0(tgt, fn);
+        const sw = K.swap;
+        fn(tgt); if (!tgt.isPlayer && (sw || (!P.dead && !hostSafe()))) fn(MV.me());
+        const rest = alivePlayers().filter((rp) => rp !== sw && !arrSafe(rp)), go = () => { for (const rp of rest) if (!rp.dead) withTarget(rp, () => fn(MV.me())); };
+        if (sw) later.push(() => { if (!P.dead && !hostSafe()) fn(MV.me()); go(); }); else go();
+      };
+    }
     // ---------------- foes go for whoever is nearest (a little stickiness so they do not flip between two) ----------------
     // (one in the lift chamber who has never stepped out of it is nobody's to go for: coop/arrival.js, arrival.js)
     const arrSafe = (rp) => !!(K.arrSafe && K.arrSafe(rp)), hostSafe = () => !!(G.Arrival && G.Arrival.mine());
@@ -200,7 +213,8 @@
       // (the foe that struck goes with it - its id, where it stood and its size: what the guest's page counts of it is what solo counts, a 擲弾兵's
       // weakness to one close by, thorns on it)
       const ai = a && a.pos && !a.isPlayer ? [a._nid != null ? a._nid : -1, r2(a.pos.x), r2(a.pos.z), r2(a.radius || 0.5)] : undefined;
-      K.send({ t: 'dmg', a: r2(amount), s: i.src, e: i.elem, l: i.el || (i.src !== 'dot' && i.src !== 'react' && a && a.elAtk) || undefined, f: i.fixed ? 1 : 0, p: i.pos ? [r2(i.pos.x), r2(i.pos.y), r2(i.pos.z)] : null, n: a && a.def ? a.def.name : null, ai }, rp.id);
+      const bl = G.Blame.of(i, i.src || 'melee'); // (whose blow and what: worked out here, where the foe is)
+      K.send({ t: 'dmg', a: r2(amount), s: i.src, e: i.elem, l: i.el || (i.src !== 'dot' && i.src !== 'react' && a && a.elAtk) || undefined, f: i.fixed ? 1 : 0, p: i.pos ? [r2(i.pos.x), r2(i.pos.y), r2(i.pos.z)] : null, n: a && a.def ? a.def.name : null, ai, w: bl.who || undefined, k: bl.what }, rp.id);
       // (what the guest is taken to have lost: the blow as its armour lets it through, by the share it last said - a foe that drinks blood heals by that)
       return amount * (rp.tk >= 0 ? rp.tk : 1);
     };
@@ -257,11 +271,11 @@
       const a0 = this.parts[0] && this.parts[0].pos ? this.parts[0] : this, ai = [-1, r2(a0.pos.x), r2(a0.pos.z), r2(a0.radius || 0.5)];
       for (const rp of alivePlayers()) {
         if (rp === sw || arrSafe(rp)) continue;
-        if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai }, rp.id);
+        if (Math.hypot(rp.to.x - pos.x, rp.to.z - pos.z) < BS.SPLASH_R && Math.abs(rp.to.y - pos.y) < 4) K.send({ t: 'dmg', a: r2(dmg * this.dmgScale * 0.6), s: src, e: elem, p: [r2(pos.x), r2(pos.y), r2(pos.z)], n: this.def.name, ai, w: this.def.name, k: G.Blame.now(this.parts[0]) || undefined }, rp.id);
       }
       if (sw && !K.swapDead && Math.hypot(tv0.x - pos.x, tv0.z - pos.z) < BS.SPLASH_R && Math.abs(tv0.y - pos.y) < 4) {
-        const a = dmg * this.dmgScale * 0.6, by = this.parts[0], at = pos.clone();
-        later.push(() => dp.call(C, a, { src, attacker: by, pos: at, elem }));
+        const a = dmg * this.dmgScale * 0.6, by = this.parts[0], at = pos.clone(), blA = G.Blame.now(by) || undefined;
+        later.push(() => dp.call(C, a, { src, attacker: by, pos: at, elem, blA }));
       }
     };
     // a guardian is built the same on both sides, then its pose is sent out node by node
@@ -314,14 +328,14 @@
           for (const id of K.players.keys()) if (id) K.send(id === sw.id ? Object.assign({}, m, { h: 0 }) : m, id);
           if (!K.swapDead) {
             const at = pos.clone(), o = info;
-            later.push(() => { const d = P.pos.distanceTo(at); if (d < r + 0.4 && C.blastReaches(at)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos: at, attacker: o.attacker, elem: o.elem }); });
+            later.push(() => { const d = P.pos.distanceTo(at); if (d < r + 0.4 && C.blastReaches(at)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos: at, attacker: o.attacker, elem: o.elem, blW: o.blW, blA: o.blA }); });
           }
         }
       }
       return res;
     };
     const tg = FX.telegraph, tl = FX.teleLine;
-    FX.telegraph = function (p, r, dur, color) { if (K.live) K.send({ t: 'tg', a: [K.vec(p), r, dur, color] }); return tg.call(FX, p, r, dur, color); };
+    FX.telegraph = function (p, r, dur, color, fan) { if (K.live) K.send({ t: 'tg', a: fan ? [K.vec(p), r, dur, color, fan.map((v) => Math.round(v * 1000) / 1000)] : [K.vec(p), r, dur, color] }); return tg.call(FX, p, r, dur, color, fan); };
     FX.teleLine = function (a, b, width, dur, color) { if (K.live) K.send({ t: 'tl', a: [K.vec(a), K.vec(b), width, dur, color] }); return tl.call(FX, a, b, width, dur, color); };
 
     // ---------------- areas ----------------
@@ -477,7 +491,7 @@
     const find = (id) => (id < 0 ? BS.byNid(id) : known.get(id));
     K.handlers.hit = function (m, from) {
       const rp = K.players.get(from);
-      for (const [id, dh, ds, kn, hs, nl, w] of m.h) {
+      for (const [id, dh, ds, kn, hs, nl, w, hd] of m.h) {
         const e = find(id); if (!e || !e.alive || e.dying) continue;
         const sh0 = e.shield || 0, hp0 = e.hp;
         if (ds && e.shield > 0) { e.shield = Math.max(0, e.shield - ds); if (e.shield <= 0 && e.onShieldBreak) e.onShieldBreak(); }
@@ -494,6 +508,7 @@
           try { dm.call(C, e, dh, { src: 'dot', silent: true, noBuffs: true, remote: from, proc: true, noSkOn: true }); } finally { C.defK = dk; e.dmgMul = mul; e.struck = cnt; if (e.alive) { e.shield = sh; e.st.mark = mk; e.st.brittle = br; e.st.vuln = vu; e.st.nails = na; e.st.bane = bn; } }
           G.fx.blood(e.centerPos(), null, e.bloodColor, 3);
         }
+        if (hd && G.FoeMoves && e.alive) G.FoeMoves.weak(e, hp0 - e.hp + sh0 - (e.shield || 0)); // (on its weak spot as it gathers for a move: counted twice, foemoves.js)
         // the nails that blow left in it (a nail gun's round: combat.js, +3% damage taken each, up to 5, for 8 s): one count of them for everyone, kept here
         if (nl > 0 && e.alive) { e.st.nails = Math.min(5, (e.st.nails || 0) + nl); e.st.nailT = 8; }
         if (kn && !e.boss && e.knockback) e.knockback(V(kn[0], 0, kn[1]), kn[2]);
@@ -805,7 +820,7 @@
           add.push(esRow(e));
         }
         const fl = (e.burrowed ? 1 : 0) | (e.untargetable ? 2 : 0) | (e.invuln ? 4 : 0) | (e.st.stun > 0 ? 8 : 0) | (e.st.frozen > 0 ? 16 : 0) | (e.state === 'spawn' ? 32 : 0) | (e.model.group.visible ? 0 : 64) | (e._elFrozen ? 128 : 0);
-        snap.push([e._nid, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), Math.round(e.shield), fl, r2(e.atk || 0), r2(e.wind || 0), r2(e.mv || 0), K.statusBits(e), [e.st.poisonStacks | 0, e.st.frostStacks | 0, e.st.burnLv | 0, e.st.markMul || 0, e.st.swirlDn > 0 ? e.st.swirlEl | 0 : 0], e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), r2(G.Elem.auraLeft(e)), r2(e.st.brittleK || 0), K.ddRow(e), e.st.nails > 0 ? e.st.nails : 0, mirRow(e), e.getUp ? [r2(e.getUp.left), e.getUp.T, e.getUp.hp] : 0]);
+        snap.push([e._nid, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), Math.round(e.hp), Math.round(e.shield), fl, r2(e.atk || 0), r2(e.wind || 0), r2(e.mv || 0), K.statusBits(e), [e.st.poisonStacks | 0, e.st.frostStacks | 0, e.st.burnLv | 0, e.st.markMul || 0, e.st.swirlDn > 0 ? e.st.swirlEl | 0 : 0], e.auFix ? 0 : G.Elem.idx(G.Elem.auraOf(e)), r2(G.Elem.auraLeft(e)), r2(e.st.brittleK || 0), K.ddRow(e), e.st.nails > 0 ? e.st.nails : 0, mirRow(e), e.getUp ? [r2(e.getUp.left), e.getUp.T, e.getUp.hp] : 0, G.FoeMoves ? G.FoeMoves.row(e) : 0]);
       }
       if (add.length) K.send({ t: 'es', a: add });
       for (const [id, e] of known) {

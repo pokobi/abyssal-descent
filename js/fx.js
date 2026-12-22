@@ -341,12 +341,13 @@
   // grows darker and brighter, what is already 'taken' (from the middle out, or along a lane from its start) glows hottest, and in
   // the last fifth it throbs. Cold colours: frost and a pale blue glow instead of soot and embers. Fog dims it less than it dims the
   // world. uLane: 0 = a circle of radius uR, 1 = a lane uHW either side of its line and uHL either way along it.
-  const TELE_FS = `uniform float uR; uniform float uHW; uniform float uHL; uniform float uLane; uniform float uK; uniform float uA; uniform float uSeed; uniform float uCold;
+  const TELE_FS = `uniform float uR; uniform float uHW; uniform float uHL; uniform float uLane; uniform float uFan; uniform float uK; uniform float uA; uniform float uSeed; uniform float uCold;
     uniform vec3 uC; uniform float uT; uniform float uLit; uniform float uFogD; uniform vec3 uFogC; varying vec2 vP; varying float vDepth;
     ${GNOISE}
     void main() {
       float sd, prog, along, size;
-      if (uLane < 0.5) { float d = length(vP); sd = d - uR; prog = d / max(uR, 0.01); along = atan(vP.y, vP.x) * max(uR, 0.5); size = uR; }
+      if (uLane < 0.5) { float d = length(vP); sd = d - uR; prog = d / max(uR, 0.01); along = atan(vP.y, vP.x) * max(uR, 0.5); size = uR;
+        if (uFan < 3.1) { float o = abs(atan(vP.x, vP.y)) - uFan, s = o < 1.57 ? d * sin(o) : d; if (s > sd) { sd = s; along = d; } } }  // (a sector of it: uFan to each side of straight ahead)
       else { vec2 q = abs(vP) - vec2(uHW, uHL); sd = max(q.x, q.y); prog = (vP.y + uHL) / max(2.0 * uHL, 0.01); along = q.x > q.y ? vP.y : vP.x; size = 2.0 * uHL; }
       if (sd > 0.35) discard;
       float px = max(fwidth(sd), 0.003);
@@ -398,7 +399,7 @@
     uniforms: Object.assign({ uSX: { value: 1 }, uSZ: { value: 1 }, uA: { value: 0 }, uSeed: { value: Math.random() }, uC: { value: new THREE.Color() }, uLit: SU.uLit, uFogD: SU.uFogD, uFogC: SU.uFogC, uT: SU.uT }, uni),
     vertexShader: FLOOR_VS, fragmentShader: fs, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   }));
-  const teleMat = () => floorMat(TELE_FS, { uR: { value: 1 }, uHW: { value: 1 }, uHL: { value: 1 }, uLane: { value: 0 }, uK: { value: 0 }, uCold: { value: 0 } });
+  const teleMat = () => floorMat(TELE_FS, { uR: { value: 1 }, uHW: { value: 1 }, uHL: { value: 1 }, uLane: { value: 0 }, uFan: { value: 3.2 }, uK: { value: 0 }, uCold: { value: 0 } });
   const ringMat = () => floorMat(RING_FS, { uR: { value: 1 }, uW: { value: 0.3 } });
   // (cold: frost, not soot - a warning whose colour is bluer than it is red)
   const coldOf = (c) => (c.b > c.r * 1.15 ? 1 : 0);
@@ -1021,11 +1022,12 @@
     FX.tone(color || 0xc02010, u.uC.value); if (violet) u.uC.value.lerp(HEAT, 0.92);
     u.uCold.value = violet ? 0 : coldOf(u.uC.value); u.uSeed.value = Math.random(); u.uK.value = 0; u.uA.value = 0;
   };
-  FX.telegraph = function (p, r, dur, color) {
+  // fan: [which way (as a foe's yaw), how far to each side of it] - only that sector of the circle
+  FX.telegraph = function (p, r, dur, color, fan) {
     const o = pools.tele.find((x) => !x.active) || pools.tele[0];
     o.active = true; o.t = 0; o.ml = dur / (FX.teleK || 1); o.r = r; // teleK: a guardian whose clock runs fast fills its warnings just as fast (they end exactly on the hit)
     o.m.position.set(p.x, p.y + 0.06, p.z);
-    const S = (r + 0.5) * 2, u = o.m.material.uniforms; o.m.scale.set(S, 1, S); u.uSX.value = u.uSZ.value = S; u.uR.value = r;
+    const S = (r + 0.5) * 2, u = o.m.material.uniforms; o.m.scale.set(S, 1, S); u.uSX.value = u.uSZ.value = S; u.uR.value = r; u.uFan.value = fan ? fan[1] : 3.2; o.m.rotation.set(0, fan ? fan[0] : 0, 0);
     teleSet(o, color); o.m.visible = true;
     o.follow = null;
     return o;

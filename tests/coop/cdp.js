@@ -64,6 +64,9 @@ exports.launch = async function (port) {
       // (the lift chamber of the first area, js/arrival.js, is left out of every test but its own: their first area is as it was before it.
       // ARRIVAL=1 keeps it in for every page; the room's own tests take it away themselves - window.ABYSS_NOARR = 0 - before the run starts)
       if (!process.env.ARRIVAL) await send('Page.addScriptToEvaluateOnNewDocument', { source: "window.ABYSS_NOARR=1;" });
+      // (what the loading screen makes ready for the whole session - js/preload.js: every field's shaders, every sound, the bag's screen - is
+      // left to the play, as it was before there was one: a minute less for every page. BOOT_FULL=1 keeps it)
+      if (!process.env.BOOT_FULL) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.ABYSS_QUICK=1;' });
       // (the guide's stops of time and its shut door - js/guide.js - are left out of every page too: a fresh save's first area would stop
       // the game, and its hall shut a friend out, in tests not about them. GUIDE_HOLD=1 keeps them; the guide's own test takes it away itself)
       if (!process.env.GUIDE_HOLD) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.ABYSS_GUIDE_SOFT=1;' });

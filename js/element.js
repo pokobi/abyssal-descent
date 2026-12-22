@@ -606,8 +606,8 @@
     switch (r.id) {
       case 'boil': case 'thaw': mul *= 1 + ((r.amp >= 2 ? 1.5 : 1.3) - 1) * soft; break;
       case 'freeze': EL.freezePlayer(); break;
-      case 'blast': setTimeout(() => { if (P && !P.dead) C.damagePlayer(20 * sc * (1 - res) * soft, { src: 'react', fixed: true }); }, 0); P.addShake(0.4); break;
-      case 'leak': P.elLeak = 3; P.elLeakK = 4 * sc * (1 - res) * soft; P.elLeakT = 0.5; break;
+      case 'blast': { const by = G.Blame.last ? G.Blame.last.who : ''; setTimeout(() => { if (P && !P.dead) C.damagePlayer(20 * sc * (1 - res) * soft, { src: 'react', fixed: true, blW: by, cause: rx.name }); }, 0); P.addShake(0.4); break; }
+      case 'leak': P.elLeakBy = G.Blame.last ? G.Blame.last.who : ''; P.elLeak = 3; P.elLeakK = 4 * sc * (1 - res) * soft; P.elLeakT = 0.5; break;
       case 'brittle': P.elBrittle = 5; break;
     }
     return mul;
@@ -657,7 +657,7 @@
     if (P.elBrittle > 0) P.elBrittle -= dt;
     if (P.elLeak > 0) {
       P.elLeak -= dt; P.elLeakT -= dt;
-      if (P.elLeakT <= 0) { P.elLeakT = 0.5; C.damagePlayer(P.elLeakK || 4, { src: 'react', fixed: true }); }
+      if (P.elLeakT <= 0) { P.elLeakT = 0.5; C.damagePlayer(P.elLeakK || 4, { src: 'react', fixed: true, blW: P.elLeakBy, cause: EL.RX.leak.name }); }
     }
     if (P.au && P.au.t <= G.game.time) P.au = null;
   };

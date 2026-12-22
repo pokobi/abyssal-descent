@@ -22,13 +22,14 @@
 
   // ---------------- boot ----------------
   async function boot() {
-    const ldFill = document.getElementById('ld-fill'), ldText = document.getElementById('ld-text');
-    if (!window.THREE) { ldText.textContent = '⚠ Three.js を読み込めませんでした。インターネット接続を確認してください'; return; }
+    const LD = G.Load;
+    if (!window.THREE) { document.getElementById('ld-text').textContent = '⚠ Three.js を読み込めませんでした。インターネット接続を確認してください'; return; }
     G.initTmp();
-    ldText.textContent = 'テクスチャを生成中…';
-    await G.Tex.init((k) => { ldFill.style.width = Math.round(k * 80) + '%'; });
+    try { LD.back = !!localStorage.getItem(CTX_RESUME) || !!sessionStorage.getItem(CTX_RESUME); } catch (e) { LD.back = false; } // (the page reloaded under a run: back into it soonest)
+    LD.at('tex', 0);
+    await G.Tex.init((k) => LD.at('tex', k));
     G.Props.init();
-    ldText.textContent = 'レンダラを初期化中…';
+    await LD.step('gpu', 0);
     const MC = window.G_MOBILE ? GM.MOBILE_CAP : null;
     try { GM.gfxSafe = Math.max(0, Math.min(2, +localStorage.getItem(CTX_SAFE) || 0)); } catch (e) { GM.gfxSafe = 0; }
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: MC ? 'default' : 'high-performance' });
@@ -105,15 +106,16 @@
       }
     });
     GM.applyQuality();
-    ldFill.style.width = '100%';
-    ldText.textContent = '準備完了';
     GM.toTitle();
-    ldText.textContent = '描画を準備中…';
-    await new Promise((r) => setTimeout(r, 30));
+    await LD.step('gpu', 0.6);
     if (G.Post && G.Post.active) { G.Post.resize(); G.Post.warm(); }
     if (G.Warm) { if (G.Warm.bootAsync) await G.Warm.bootAsync(); else G.Warm.boot(); } // title world + every enemy kind, viewmodel, previews: behind the loading screen, without blocking the page
+    // (and all that a run would otherwise make on its way: preload.js)
+    await LD.screens(); await LD.fields(); await LD.sound();
+    if (G.Warm && G.Warm.keep) G.Warm.keep();
     // (the faces of the text, asked for at the start: ui.js. Waited for here a while, so that they do not arrive in the middle of play)
-    if (G.ui.fontsReady) { ldText.textContent = '書体を準備中…'; await Promise.race([G.ui.fontsReady, new Promise((r) => setTimeout(r, 6000))]); }
+    if (G.ui.fontsReady) { LD.at('font', 0); await Promise.race([G.ui.fontsReady, new Promise((r) => setTimeout(r, 6000))]); }
+    LD.end();
     setTimeout(() => document.getElementById('loading').classList.add('done'), 300);
     requestAnimationFrame(frame);
     ctxAfterBoot();
@@ -886,6 +888,25 @@
     setWorld(titleGen(deep));
     GM.titleT = 0;
   };
+  // Behind the loading screen (preload.js): an area of field f, laid out, dressed and drawn once as the run does it behind its fade - its
+  // ground and props, its water, its device, what is parked for later with every area - so that the run finds all of it made. kind: an
+  // area's, 'boss' (the field's guardian's hall) or a room's. GM.bootAreaEnd puts the title's own world back
+  GM.bootArea = async function (f, kind) {
+    const R = G.Run, W = G.Warm, keepField = R.field, st0 = GM.stage, ids0 = GM.bossIds, deep = R.TIERS[R.TIERS.length - 1].includes(f), n = kind === 'boss' ? R.CYCLE : 3, seed = 7001; let w;
+    R.field = () => f; R._blueGen = deep;
+    try {
+      if (kind === 'boss') GM.bossIds = G.bosses.setFor(n);
+      w = kind === 'shop' ? G.LevelGen.shop(n, seed, 3) : kind === 'boss' ? G.LevelGen.boss(n, seed, GM.bossIds) : G.Areas.ROOMS.includes(kind) ? G.LevelGen.room(n, seed, kind, 3) : G.LevelGen.generate(n, seed, { gates: 3, kind });
+      setWorld(w);
+    } finally { R.field = keepField; R._blueGen = false; }
+    GM._warming = true; if (kind === 'boss') GM.stage = 'boss'; // (the guardian's own body comes with the kit of its hall)
+    try {
+      const kit = W.lateKit ? W.lateKit() : null; if (kit) scene.add(kit);
+      const p = W.worldAsync(20000); if (kit) scene.remove(kit);
+      await p;
+    } finally { GM._warming = false; GM.stage = st0; GM.bossIds = ids0; }
+  };
+  GM.bootAreaEnd = function () { setWorld(G.Lobby ? G.Lobby.build() : titleGen(false)); GM.titleT = 0; };
   // the screen looks of a run (invulnerability, buffs, statuses, low HP, the trial clock ...) are driven by the update while you play:
   // on the way out of a run they are put out, or they would stay frozen over the title / clear screen
   GM.clearScreenFx = function () {
@@ -3189,7 +3210,7 @@
       if (h.up && !prevUp) {
         G.sfx.mech('boltFwd', 0, 1.2);
         const inside = (p) => Math.abs(p.x - h.x) < h.s / 2 && Math.abs(p.z - h.z) < h.s / 2;
-        if (inside(P.pos) && P.pos.y < h.y + 0.6) { G.combat.damagePlayer(12 + GM.area * 1.5, { src: 'aoe', pos: V(h.x, h.y, h.z), cause: '罠' }); P.vel.y = 6; }
+        if (inside(P.pos) && P.pos.y < h.y + 0.6) { G.combat.damagePlayer(12 + GM.area * 1.5, { src: 'aoe', pos: V(h.x, h.y, h.z), cause: '剣山' }); P.vel.y = 6; }
         for (const e of G.enemies.inRadius(V(h.x, h.y, h.z), h.s * 0.7)) if (!e.flyer && Math.abs(e.pos.y - h.y) < 0.6) G.combat.damageEnemy(e, G.combat.scale(40), { src: 'skill', proc: true, noMarker: true });
       }
     }

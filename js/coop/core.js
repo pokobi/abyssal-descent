@@ -55,7 +55,7 @@
   const PEND_SAYS = { ls: 1, lj: 1, bye: 1, ch: 1 }; // (ch: the chat goes both ways while it waits - team.js)
   // What some kinds cannot do without, and what it must be (a: a list, o: an object, s: a word, n: a number): a message without it is let be
   // quietly - a page of another make, or a message cut short, is no reason for an error
-  const SHAPE = { hit: { h: 'a' }, dd: { a: 'a' }, ss: { a: 'a' }, ps: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, gtq: { gid: 'n' }, gy: { gid: 'n' }, gf: { gid: 'n', n: 'n' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
+  const SHAPE = { hit: { h: 'a' }, dd: { a: 'a' }, mvx: { g: 'a' }, ss: { a: 'a' }, ps: { a: 'a' }, xs: { a: 'a' }, ax: { a: 'a' }, gtq: { gid: 'n' }, gy: { gid: 'n' }, gf: { gid: 'n', n: 'n' }, es: { a: 'a' }, s: { e: 'a' }, kick: { v: 'a' }, pfx: { o: 'o' },
     zn: { a: 'a' }, bm: { a: 'a' }, tg: { a: 'a' }, tl: { a: 'a' }, bstart: { id: 's' }, bo: { d: 'o' }, bn: { r: 'a' }, copen: { id: 's' }, ctake: { id: 's' }, cgive: { id: 's', it: 'a' }, cs: { id: 's', d: 'o' },
     cset: { id: 's', d: 'o' }, ar: { o: 'a' }, sh: { a: 'a', b: 'a' }, fx: { e: 'a' }, dmg: { a: 'n' }, gd: { p: 'a' }, mk: { p: 'a' }, wv: { w: 'n', n: 'n' }, dcr: { a: 'n' }, aw: { a: 'a' }, ga: { n: 'n', m: 'n' }, czp: { d: 'o' } };
   const IS = { a: Array.isArray, o: (v) => !!v && typeof v === 'object' && !Array.isArray(v), s: (v) => typeof v === 'string' && v.length > 0, n: (v) => Number.isFinite(v) };
@@ -1176,10 +1176,11 @@
       if (p) p.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;font-size:11px;color:#c9a070">仲間といる間はメニュー中も時間が止まらない<br>' + coopHint() + '</div>' + (K.statsHTML ? K.statsHTML() : ''));
     };
     const pu = G.player.update;
-    // (down, your keys are taken away every frame. The key that burns a soul lantern is read before that: read anywhere later - as it
-    // was, in team.js after the update - it was always gone already and the lantern never burned by the key)
+    // (down, your keys are taken away every frame. The key that burns a soul lantern - and the one that folds the last blows, team.js -
+    // is read before that: read anywhere later - as it was, in team.js after the update - it was always gone already and the lantern
+    // never burned by the key)
     G.player.update = function (dt) {
-      if (this.dead && K.live) { const burn = !K.chatting && G.input.hit('interact'); clearKeys(); if (burn) K.lantern(); }
+      if (this.dead && K.live) { const burn = !K.chatting && G.input.hit('interact'), flip = !K.chatting && G.input.hit('reload'); clearKeys(); if (flip) K.tookFlip(); if (burn) K.lantern(); }
       return pu.call(this, dt);
     };
     // the item wheel slows the foes in solo; here the foes are everyone's, so it does not

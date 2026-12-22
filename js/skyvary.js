@@ -477,6 +477,18 @@
     live = []; bolts = []; flash = null; cur = null; S.flashA = 0;
     if (flashEl) flashEl.style.opacity = 0;
   };
+  // Behind the loading screen (preload.js), the world of field f standing: each sort of thing that falls from a sky, put up once and its shaders
+  // made. Their materials are kept: thrown away, the next rain's would be made anew (three.js forgets a shader's text with its last material)
+  const warmed = new Set(), kept = [];
+  S.warm = async function (f) {
+    for (const v of S.V[f] || []) {
+      const sig = (v.p || []).map((p) => [p.kind, !!p.add, !!p.roof, !!p.low, p.layers === false, !!p.splash].join()).filter((k) => !warmed.has(k)); if (v.bolt && !warmed.has('bolt')) sig.push('bolt');
+      if (!sig.length) continue;
+      for (const k of sig) warmed.add(k);
+      S.start(G.scene, v);
+      try { await G.Warm.worldAsync(8000); } finally { for (const m of live) { G.scene.remove(m); m.geometry.dispose(); kept.push(m.material); } live = []; S.stop(); }
+    }
+  };
   S.current = () => cur;
   // the flash as the sky dome draws it (game.js): how strong it is now (0..1) and where in the clouds (a new place for each flash)
   S.flashA = 0; S.flashDir = [0, 1, 0];

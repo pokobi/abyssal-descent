@@ -96,7 +96,8 @@ window.T = {
       r.samples++;
       for (const q of live) {
         const ab = q.aby;
-        r.minY = Math.min(r.minY, q.root.position.y);
+        // (its own going under left out: the coffin bearer climbs up out of a grave as it comes in, the mine's queen digs; yOff)
+        r.minY = Math.min(r.minY, q.root.position.y - Math.min(0, q.yOff || 0)); r.dug = Math.min(r.dug || 0, q.yOff || 0);
         if (!A.stands(ab, q.pos.x, q.pos.z)) r.offTile++;
         const B = ab.box; if (q.pos.x < B.x0 || q.pos.x > B.x1 || q.pos.z < B.z0 || q.pos.z > B.z1) r.outBox++;
         if (q.act) r.acts[q.act.k || q.act.name || q.act.id || '?'] = 1;

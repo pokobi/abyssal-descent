@@ -143,10 +143,12 @@ html.m .pk-cards.n3 .card.pk-card { width: min(26vw, 240px); }
 .rl-t::after { width: var(--w); background: #b8443a; }
 .rl-t em { font-style: normal; font-size: 11px; color: var(--dim); }
 .rl-t span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-t span strong { margin-right: 0.55em; font-weight: 700; color: #f4e6c4; }
 .rl-t b { color: #ff9a86; font-variant-numeric: tabular-nums; }
 .rl-t small { text-align: right; font-size: 11px; color: #b9ad95; }
 .rl-t.last { background: linear-gradient(90deg, rgba(150, 30, 22, 0.38), transparent); }
 .rl-t.last em { color: #ff7a66; font-weight: 700; }
+.rv-took { margin: 6px 0 2px; text-align: left; }
 /* the end of a run: its numbers low and wide, so that the look back, what was earned and the buttons stand on one screen; on a short one
    the buttons stay at the foot of the panel */
 .end-panel .stats-grid { grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 12px 0; }

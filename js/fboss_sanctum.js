@@ -1165,7 +1165,10 @@
         const pg = new THREE.Group(), pm = new THREE.Mesh(plinthGeo(), sMat); pm.castShadow = pm.receiveShadow = true; pg.add(pm);
         const top = new THREE.Mesh(GEO.plinthTop, mats.trim || sMat); top.receiveShadow = true; pg.add(top);
         pg.position.set(x, 0, z); w.group.add(pg);
-        w.roundCollider(x, z, PLINTH.r + 0.05, 0, PLINTH.h, { surf: 'stone' });
+        // (solid as it is drawn: the two steps and the drum, each cut in slices across - a cross of two boxes, world.js roundCollider, would
+        // leave near a metre of a round this wide with nothing in it on the slants)
+        const disc = (r, y0, y1, k) => { for (let j = 0; j < k; j++) { const t0 = PI * j / k, t1 = PI * (j + 1) / k, hw = r * Math.sin((t0 + t1) / 2); w.addCollider(x - hw, y0, z - r * Math.cos(t0), x + hw, y1, z - r * Math.cos(t1), { surf: 'stone' }); } };
+        disc(PLINTH.r + 0.6, 0, 0.23, 14); disc(PLINTH.r + 0.3, 0, 0.45, 14); disc(PLINTH.r + 0.04, 0, PLINTH.h + 0.05, 14);
         w.fbSanctumPlinths.push(V(x, 0, z));
         // the statue praying on it (its surfaces drawn once in the area's warm-up)
         const g = new THREE.Group(), J = buildBody(g); applyVariant(J, n > 1 ? i % VARS.length : 0);

@@ -330,7 +330,8 @@ const FIELDS_ALL = ['grave', 'gate', 'halls', 'ruin', ...FIELDS];
       await p.eval(`(() => { G.Run.field = () => '${field}'; ${layout ? `G.FieldGen.forceLayout['${field}'] = '${layout}';` : `delete G.FieldGen.forceLayout['${field}'];`} G.game.seed = ${seed}; G.game.area = ${n - 1}; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(${n}, '${kind}'); })(); 1`);
       await p.until(`G.world && G.world !== window.__w0 && (G.world.biome === '${field}' || G.world.field === '${field}' || ${kind !== 'combat'})`, 40000);
       await sleep(1200);
-      await p.eval("G.enemies.clear(); G.game.objective = null; G.ui.clearScreen(); G.game.state = 'playing'; G.game.dev = { god: true, speed: 1 }; 1");
+      // (a guardian's own body asleep where it will get up is gone as it does, fboss_plant.js: not a thing of the hall)
+      await p.eval("(G.world.fbPlantProps || []).forEach((g) => { g.traverse((o) => { o.visible = false; }); }); G.enemies.clear(); G.game.objective = null; G.ui.clearScreen(); G.game.state = 'playing'; G.game.dev = { god: true, speed: 1 }; 1");
     };
     for (const field of want) {
       const jobs = [];

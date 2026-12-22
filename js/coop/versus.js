@@ -764,7 +764,7 @@
     let restUp = false;
     function restShow(first) {
       if (first) { restUp = true; took = lostLast() ? RL.took() : null; }
-      if (!restUp || S.ph !== 'rest' || GM.state !== 'modal' || G.InvUI.isOpen() || document.querySelector('#screens .choice')) return;
+      if (!restUp || S.ph !== 'rest' || GM.state !== 'modal' || G.InvUI.isOpen() || G.Forge.isOpen() || document.querySelector('#screens .choice')) return; // (the forge's screen: an armourer's box used from the bag)
       const nx = S.nx || [], mine = nx.includes(K.id), ok = S.rdy.includes(K.id);
       const s = G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">${S.wn >= 0 ? nm(S.wn) + ' の勝ち' + (S.row > 1 ? `<small>${S.row}連勝</small>` : '') : ''}</div>
         <div class="vs-next">${nx.length ? `${nm(nx[0])} 対 ${nm(nx[1])}　` : ''}開始まで <b id="vs-t">${Math.ceil(left())}秒</b></div>

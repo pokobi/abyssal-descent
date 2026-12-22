@@ -82,17 +82,23 @@
   };
   // repair kit (u_repair): +150 durability on one armour piece, dropped on it in the inventory screen. returns the points restored, or -1 when the piece is not worn down
   IV.isKit = (it) => !!it && it.type === 'item' && !!(G.ITEM_BY_ID[it.id] && G.ITEM_BY_ID[it.id].kit);
-  // the two bag tools: the repair kit (on armour) and the chisel (on a weapon: parts.js PT.lift)
+  // the bag tools: the repair kit and the armourer's box (on armour) and the chisel (on a weapon: parts.js PT.lift)
   IV.isRepairKit = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.repair;
   IV.isChisel = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.chisel;
-  IV.kitPower = (it) => (G.ITEM_BY_ID[it.id] && G.ITEM_BY_ID[it.id].data.repair) || 150;
+  // the armourer's box (u_toolbox): a repair kit that mends the whole piece, with one free re-roll of it (invui.js boxOn)
+  IV.isToolbox = (it) => IV.isKit(it) && !!G.ITEM_BY_ID[it.id].data.reroll;
+  IV.kitPower = (it) => { const r = G.ITEM_BY_ID[it.id] && G.ITEM_BY_ID[it.id].data.repair; return r === 'all' ? Infinity : r || 150; };
+  // one of a bag tool used up
+  IV.spendKit = function (kit, from) { kit.n--; if (kit.n <= 0 && from) IV.remove(from, kit); else if (from) IV.changed(from); };
+  // what the item cards say of a bag tool
+  IV.kitHint = (d) => 'インベントリで' + (d.data.chisel ? '武器へドラッグしてレアリティ+1' : d.data.reroll ? '防具へドラッグして耐久全回復＋リロール' : '防具へドラッグして修理');
   IV.kitGain = (kit, piece) => (IV.durFrac(piece) >= 0.995 ? 0 : Math.min(IV.kitPower(kit), IV.durMax(piece) - IV.durOf(piece)));
   IV.useKit = function (P, kit, from, piece) {
     if (!IV.isRepairKit(kit) || !piece || piece.type !== 'armor') return -1;
     const gain = IV.kitGain(kit, piece); if (gain <= 0) return -1;
     piece.dur = IV.durOf(piece) + gain;
     if (mended(piece)) P.recalc();
-    kit.n--; if (kit.n <= 0 && from) IV.remove(from, kit); else if (from) IV.changed(from);
+    IV.spendKit(kit, from);
     G.sfx.mech('magIn', 0, 0.9); setTimeout(() => G.sfx.mech('magOut', 0, 0.8), 110);
     return gain;
   };
@@ -193,7 +199,7 @@
     const d = IV.def(it);
     if (d && d.data && d.data.revive) return 1; // the fairy bottle: one to a slot
     if (d && d.data && d.data.brew) return IV.STACK; // (the slow draughts: three, the legendary one too)
-    if (d && d.rarity === 'legendary') return 1; // the legendary ones (the troll's heart, the spirit, the phial of ill, the chisel): one to a cell
+    if (d && G.RARITY[d.rarity].tier >= 4) return 1; // the legendary ones (the troll's heart, the spirit, the phial of ill, the armourer's box) and the mythic (the chisel): one to a cell
     if (d && (d.passive || d.kit)) return 3;
     return IV.STACK;
   };
@@ -254,6 +260,7 @@
       // the first repair kit ever picked up: one quiet line on how it is used (the item card keeps its short hint)
       if (it.type === 'item' && it.id === 'u_repair' && !G.save.data.codex.items.u_repair && G.ui && G.ui.toastSmall) G.ui.toastSmall('🛠️ リペアキット：インベントリで防具にドラッグして修理');
       if (it.type === 'item' && it.id === 'u_chisel' && !G.save.data.codex.items.u_chisel && G.ui && G.ui.toastSmall) G.ui.toastSmall('⚒️ 金剛砥石：インベントリで武器にドラッグしてレアリティ+1');
+      if (it.type === 'item' && it.id === 'u_toolbox' && !G.save.data.codex.items.u_toolbox && G.ui && G.ui.toastSmall) G.ui.toastSmall(`${G.ITEM_BY_ID.u_toolbox.icon} 甲冑師の工具箱：インベントリで防具にドラッグして耐久全回復＋リロール`);
       G.save.mark('items', it.id);
     }
     if (it.n <= 0) { IV.changed(c); return 0; }
@@ -711,7 +718,8 @@
     const w = rarityW(luck, floor), has = {};
     if (!((floor || 0) >= 4)) w.legendary *= IV.LEG_ITEM_W;
     for (const k in w) if (w[k] > 0 && arr.some((o) => o.rarity === k)) has[k] = w[k];
-    return pickOf(arr, pickR(Object.keys(has).length ? has : w));
+    const r = pickR(Object.keys(has).length ? has : w);
+    return pickOf(r === 'mythic' && has.mythic ? G.mythPool(arr.filter((o) => o.rarity === r), Math.random()) : arr, r); // (the two mythic ones: data_items.js)
   };
   // one random thing of a kind
   IV.rollThing = function (kind, luck, floor) {

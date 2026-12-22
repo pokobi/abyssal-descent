@@ -38,8 +38,10 @@
     ['u_spirit', 'util', '火酒', '🍶', 'legendary', 360, '喉を焼く古い酒。全てのスキルとアルティメットのクールタイムを0にする。', { rekindle: true }],
     // repair kit: not a pocket item - it is dragged onto an armour piece on the inventory screen (see js/invui.js)
     // the chisel: a bag tool as the repair kit is, dropped on a weapon - one rarity up, as a bench's parts do (parts.js PT.lift)
-    ['u_chisel', 'util', '金剛砥石', '⚒️', 'legendary', 900, 'どんな刃も研ぎ直せる砥石。インベントリで武器にドラッグ＆ドロップするとレアリティが1つ上がる（レジェンダリーまで）。', { chisel: true }],
+    // the armourer's box: the repair kit's better - the whole durability, and one re-roll of that piece for nothing (invui.js boxOn)
+    ['u_chisel', 'util', '金剛砥石', '⚒️', 'mythic', 1800, 'どんな刃も研ぎ直せる砥石。インベントリで武器にドラッグ＆ドロップするとレアリティが1つ上がる（レジェンダリーまで）。', { chisel: true }],
     ['u_repair', 'util', 'リペアキット', '🛠️', 'epic', 380, '携帯用の修理道具。インベントリで防具にドラッグ＆ドロップすると耐久+150（最大値まで）。', { repair: 150 }],
+    ['u_toolbox', 'util', '甲冑師の工具箱', '🧰', 'legendary', 900, 'インベントリで防具にドラッグ＆ドロップすると耐久が全回復し、エンチャントを1回無料でリロールできる。', { repair: 'all', reroll: true }],
   ];
   G.ITEMS = IT.map(([id, cat, name, icon, rarity, price, desc, data]) => ({ id, cat, name, icon, rarity, price, desc, data, kind: 'item' }));
   G.ITEM_BY_ID = Object.fromEntries(G.ITEMS.map((i) => [i.id, i]));
@@ -53,6 +55,11 @@
   // (key 4 is the flask's: js/flask.js)
   // the fairy bottle (a free revive) is far too strong to be common: whenever a drop / shop roll lands on it, it only stays with this chance
   G.FAIRY_KEEP = 0.01;
+  // the mythic consumables are two: of the mythic rolls among them the whetstone has this share, the fairy bottle the rest. (Until 2026-12 the
+  // whetstone was legendary. A mythic roll is as common as a legendary one or commoner past depth 45, so an even split - or what is thinned
+  // of the bottle falling to it - would have made it easier to find than it had been.)
+  G.CHISEL_SHARE = 0.15;
+  G.mythPool = (list, x) => { const a = list.filter((o) => o.data && o.data.chisel), b = list.filter((o) => !a.includes(o)); return a.length && (!b.length || x < G.CHISEL_SHARE) ? a : b; };
   G.thinFairy = (pick) => { let it = pick(); for (let i = 0; i < 6 && it && it.id === 'h_fairy' && Math.random() > G.FAIRY_KEEP; i++) it = pick(); return it; };
   G.ITEM_SLOTS = [
     { id: 'c1', key: '5', name: '消耗品', icon: '🧪' },
@@ -76,7 +83,7 @@
   // items that work just by being carried (e.g. the fairy bottle) take no key slot at all
   for (const it of G.ITEMS) if (it.data && it.data.revive) { it.passive = true; it.slot = 'passive'; }
   // the bag tools take no key slot either: they stay in the bag (1x2 cells) and are used by dropping them on what they work on
-  // (the repair kit on an armour piece, the chisel on a weapon: js/invui.js)
+  // (the repair kit and the armourer's box on an armour piece, the chisel on a weapon: js/invui.js)
   for (const it of G.ITEMS) if (it.data && (it.data.repair || it.data.chisel)) { it.kit = true; it.slot = 'kit'; it.sub = 'tool'; it.size = [1, 2]; }
   G.passiveItems = (P) => Object.keys(P.inv).filter((id) => P.inv[id] > 0 && G.ITEM_BY_ID[id] && G.ITEM_BY_ID[id].passive);
   G.ITEM_CAP = 9;

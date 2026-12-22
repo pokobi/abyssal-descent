@@ -790,7 +790,7 @@
       else { G.fx.explosion(pos, r, info.color || 0xff9a40); G.sfx.explosion(pos, r / 4); }
     }
     const d = P.pos.distanceTo(pos);
-    G.player.addShake(Math.max(0, (info.shake ?? (info.small ? 0.25 : 0.7)) * (1 - d / (r * 4))), pos); // (thrown away from the blast; info.shake: its own strength, 迫撃砲's shell)
+    G.player.addShake(Math.max(0, (info.shake ?? (info.small ? 0.25 : 0.7)) * (1 - d / (r * 4))), pos); // (thrown away from the blast; info.shake: its own strength, 追加砲撃's shell)
     if (info.enemy) {
       // enemy explosion hurts the player
       if (d < r + 0.4 && C.blastReaches(pos)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos, attacker: info.attacker, elem: info.elem, blW: info.blW, blA: info.blA, tl: info.tl });

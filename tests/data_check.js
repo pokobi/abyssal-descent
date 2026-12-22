@@ -92,9 +92,9 @@ const CAT = G.BUFF_CAT || {};
 for (const b of G.BUFFS || []) if (!CAT[b.cat]) fail(`BUFFS ${b.id}: category "${b.cat}" does not exist`);
 for (const a of G.SKILL_AUGS || []) if (!skOrUlt(a.skill)) fail(`SKILL_AUGS ${a.id}: skill ${a.skill} does not exist`);
 
-// the bag tools (the repair kit) take no consumable pocket: they stay in the bag and are dropped on what they work on
+// the bag tools (the repair kit, the armourer's box, the whetstone) take no consumable pocket: they stay in the bag and are dropped on what they work on
 // (the forge hammer, u_hammer, was retired with the forging of weapons: it is in G.RETIRED_ITEMS, checked above with the others)
-for (const id of ['u_repair']) { const d = G.ITEM_BY_ID[id]; if (!d || !d.kit || d.slot !== 'kit') fail(`ITEMS ${id}: should be a bag tool (kit), not a pocket consumable`); }
+for (const id of ['u_repair', 'u_toolbox', 'u_chisel']) { const d = G.ITEM_BY_ID[id]; if (!d || !d.kit || d.slot !== 'kit') fail(`ITEMS ${id}: should be a bag tool (kit), not a pocket consumable`); }
 
 // green / red numbers in descriptions (U.descHTML): gains must not show red, losses must not show green
 if (G.U && G.U.descHTML) {

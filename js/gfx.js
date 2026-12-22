@@ -3643,6 +3643,34 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return [gq('leather', [sheetL, tie]), gq('leatherDk', [flap].concat(seams)), gq('wood', [awlW, mhH]), gq('steel', awlS.concat(pliers, [mhHead, needle])),
       gq('cord', [spool].concat(thread)), gq('brassOld', [-0.065, -0.03, 0.005].map((x) => ball(0.0026, [x, 0.0045, D / 2 - 0.004], [1, 0.5, 1])))];
   };
+  // ---- the armourer's box (甲冑師の工具箱): an open box of oak, its two ends cut to a gable and a bar of ash through them to carry it by,
+  // iron at its corners and along its rims; a hammer and a pair of tongs standing in it, a rasp, a cap of steel being mended, a roll of hide ----
+  ITEM.toolbox = () => {
+    const L = 0.17, D = 0.086, H = 0.042, T = 0.007, y0 = -0.045, wood = [], iron = [], rivet = [];
+    wood.push(rbx(L, T, D, 0.0015, 0, y0, 0));
+    for (const s of [-1, 1]) wood.push(rbx(L - 0.004, H, T, 0.0015, 0, y0 + H / 2, s * (D / 2 - T / 2)));
+    const e = D / 2, end = [[-e, -0.003], [e, -0.003], [e, H + 0.004], [0.017, 0.092], [0.010, 0.1], [-0.010, 0.1], [-0.017, 0.092], [-e, H + 0.004]];
+    for (const s of [-1, 1]) wood.push(ext(end, T + 0.001, 0.0012).rotateY(HX).translate(s * (L / 2 - T / 2), y0, 0));
+    for (const s of [-1, 1]) {
+      iron.push(rbx(L + 0.002, 0.005, 0.0024, 0.0006, 0, y0 + H - 0.004, s * (D / 2 + 0.0005)));
+      for (const q of [-1, 1]) { iron.push(rbx(0.017, H, 0.0022, 0.0006, q * (L / 2 - 0.0085), y0 + H / 2, s * (D / 2 + 0.0006)), rbx(0.0022, H, 0.017, 0.0006, q * (L / 2 + 0.0012), y0 + H / 2, s * (D / 2 - 0.0085))); for (const h of [0.01, 0.028]) rivet.push(ball(0.002, [q * (L / 2 - 0.0085), y0 + h, s * (D / 2 + 0.0018)], [1, 1, 0.6])); }
+    }
+    for (const s of [-1, 1]) iron.push(hl([[0.0005, -0.0012], [0.0105, -0.0012], [0.0105, 0.0012], [0.0005, 0.0012]], 1, 1, 12).rotateZ(HX).translate(s * (L / 2 + 0.0012), y0 + 0.086, 0));
+    const bar = prism(0.0062, L + 0.008, [0, y0 + 0.086, 0], [0, 0, HX], 10);
+    // (the hammer: its head up, one face round, one drawn to a blunt wedge; the tongs' two reins crossed at a rivet, their bits up)
+    const lean = (g, x, z, rx, rz) => g.rotateZ(rz).rotateX(rx).translate(x, y0, z);
+    const haft = lean(hl([[0.0005, 0.004], [0.0052, 0.004], [0.0044, 0.05], [0.0038, 0.092], [0.0005, 0.092]], 0.8, 1, 8), -0.05, 0.016, 0.2, 0.14);
+    const head = [rbx(0.03, 0.013, 0.013, 0.002, 0.004, 0.093, 0), hl([[0.0005, -0.006], [0.0082, -0.006], [0.0092, -0.004], [0.0092, 0.004], [0.0082, 0.006], [0.0005, 0.006]], 1, 1, 12).rotateZ(HX).translate(-0.016, 0.093, 0), ext([[0.018, 0.0868], [0.034, 0.0918], [0.034, 0.0942], [0.018, 0.0992]], 0.012, 0.001)].map((g) => lean(g, -0.05, 0.016, 0.2, 0.14));
+    const rein = (s) => tubeR([[s * 0.009, 0.004, 0], [s * 0.0075, 0.045, 0], [0, 0.074, s * 0.0015], [-s * 0.0062, 0.086, 0], [-s * 0.0022, 0.1, 0]], (t) => 0.0024 + (t > 0.7 ? 0.0008 : 0), 6, 14);
+    const tongs = [rein(1), rein(-1), prism(0.0036, 0.009, [0, 0.074, 0], [HX, 0, 0], 8)].map((g) => lean(g, 0.056, -0.014, -0.16, -0.12));
+    const rasp = lean(ext([[-0.0056, 0.004], [0.0056, 0.004], [0.0056, 0.074], [0.0036, 0.082], [-0.0036, 0.082], [-0.0056, 0.074]], 0.0034, 0.0006), 0.03, 0.022, 0.24, 0.05);
+    const cap = Geo.xf(new THREE.SphereGeometry(0.029, 18, 9, 0, Math.PI * 2, 0, HX * 1.05), [0.002, y0 + 0.02, -0.008], [0.35, 0.3, -0.25], [1, 0.95, 1.12]);
+    const arc = (r) => Array.from({ length: 13 }, (_, i) => [Math.cos(Math.PI * i / 12) * r, Math.sin(Math.PI * i / 12) * r]);
+    const comb = Geo.xf(ext(arc(0.031).concat(arc(0.0265).reverse()), 0.0034, 0.0006).rotateY(HX), [0.002, y0 + 0.02, -0.008], [0.35, 0.3, -0.25], [1, 0.95, 1.12]);
+    const roll = hl([[0.0005, -0.03], [0.0105, -0.03], [0.0118, -0.026], [0.0112, 0], [0.0118, 0.026], [0.0105, 0.03], [0.0005, 0.03]], 1, 1, 12).rotateX(HX).translate(-0.028, y0 + 0.032, -0.006);
+    const tie = [-0.014, 0.012].map((z) => new THREE.TorusGeometry(0.0118, 0.0011, 5, 16).translate(-0.028, y0 + 0.032, z - 0.006));
+    return [gq('wood', wood.concat([bar, haft])), gq('gun', iron), gq('brassOld', rivet), gq('steel', head.concat([rasp])), gq('tin', tongs), gq('plateSteel', [cap, comb]), gq('leather', roll), gq('cord', tie)];
+  };
   // a sprig of herbs tied with thread
   ITEM.herb = () => {
     const lf = []; for (let i = 0; i < 7; i++) lf.push(Geo.xf(sheet(-0.09 + (i % 3) * 0.012, 0, (v) => 0.0035 + 0.012 * Math.pow(Math.sin(Math.PI * (1 - v) * 0.92), 0.7), (x) => -x * x * 14, 5, 2, 0), [(i - 3) * 0.006, 0.01, 0], [Math.PI + (i % 2 ? 0.25 : -0.2), i * 0.9, (i - 3) * 0.2]));

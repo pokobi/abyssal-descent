@@ -39,7 +39,7 @@ const T = {
   boot: ['tests/boot_test.js'], leak: ['tests/leak_test.js'], foemoves: ['tests/foemoves_test.js'],
   door: ['tests/door_test.js'],
   hpguide: ['tests/hpguide_test.js'],
-  flask: ['tests/flask_test.js'], items3: ['tests/items3_test.js'], defnerf: ['tests/defnerf_test.js'], nolife: ['tests/nolife_test.js'], coop_death: ['tests/coop/death_test.js'],
+  flask: ['tests/flask_test.js'], items3: ['tests/items3_test.js'], toolbox: ['tests/toolbox_test.js'], defnerf: ['tests/defnerf_test.js'], nolife: ['tests/nolife_test.js'], coop_death: ['tests/coop/death_test.js'],
   enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'],
   codex: ['tests/codex_test.js'], seek: ['tests/seek_test.js'], alch: ['tests/alch_test.js'], roomfree: ['tests/roomfree_test.js'], smoke: ['tests/smoke_test.js'], coop_smoke: ['tests/coop/smoke_test.js'], halldoor: ['tests/coop/halldoor_test.js'], depth_mirror: ['tests/coop/depth_mirror_test.js'],
   enchant_band: ['tests/enchant_band_test.js'], noredraw: ['tests/noredraw_test.js'], grid: ['tests/grid_test.js'], blink: ['tests/blink_test.js'], coop_shrine: ['tests/coop/shrine_coop_test.js'], coop_revive: ['tests/coop/revive_check_test.js'], coop_revive3: ['tests/coop/revive_trio_test.js'],
@@ -170,7 +170,7 @@ const MAP = [
   [/^js\/(abilities|skillaug|combat|enemies)\.js$|^tests\/augnew_D_test\.js$/, ['augnew_D']], // (組D's upgrades: 矢の雨, 鉄杭, 巻き戻し - each there with it, not without)
   [/^js\/(abilities|player|combat|flask|rewind|skillaug|game)\.js$|^tests\/rewind_test\.js$/, ['rewind']], // (巻き戻し: the HP it gives back - the HP of 3 s ago, not past the max HP, not from before a fall, the flask, the level's heal)
   [/^js\/(abilities|player|rewind)\.js$|^js\/coop\/(core|fxsync)\.js$|^tests\/coop\/rewind_test\.js$/, ['coop_rewind']], // (巻き戻し in co-op: each one's own HP, seen by the other as it rewound to; not from before a fall and a rise)
-  [/^js\/(classes|combat|weapons|melee|element|abilities|player|vfx|ui|statusui|midsave|tome|ultimates|audio)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/perk_test\.js$/, ['perk']], // (兵士's 迫撃砲 reads 支援砲撃's shell, 早替え the change of weapon)
+  [/^js\/(classes|combat|weapons|melee|element|abilities|player|vfx|ui|statusui|midsave|tome|ultimates|audio)\.js$|^js\/game\.js$|^css\/style\.css$|^tests\/perk_test\.js$/, ['perk']], // (兵士's 追加砲撃 reads 支援砲撃's shell, 早替え the change of weapon)
   [/^js\/(tome|classes|castanim|hand|midsave|areas)\.js$|^js\/game\.js$|^tests\/tome_test\.js$/, ['tome']], // (秘伝の書: falls on floor you can stand on, holds the gates until read, put back after a resume; the hands open it) // (秘伝: offered after the guardians, every perk does what it says)
   [/^js\/(weapons|combat|classes|player|rooms2|areas|data_weapons|data_buffs|midsave|inventory)\.js$|^js\/game\.js$|^tests\/trait_test\.js$/, ['trait']], // (an arm's own effect and a part's promise where the shot lands, bolts too; what a save keeps of them; a bank's and a bet's coins as shown)
   [/^js\/(mythic_stage|weapons|melee|game|codex|inventory|invui|warmup)\.js$|^tests\/mythic_stage_test\.js$/, ['mythic_stage']], // (the mythic arms' presentation: their light where they lie, the pickup, the hand, the shot, the death, the draw)
@@ -243,6 +243,7 @@ const MAP = [
   [/^js\/coop\//, ['coop', 'world', 'run']],
   [/^js\/(flask|itemanim|ui)\.js$|^js\/game\.js$|^tests\/flask_test\.js$/, ['flask']], // (the flask: its sips, the guardian's refill, no healing picked up or bought)
   [/^js\/(data_items|inventory|enemies)\.js$|^tests\/items3_test\.js$/, ['items3']],
+  [/^js\/(data_items|inventory|invui|forge|parts|itemanim)\.js$|^js\/game\.js$|^tests\/toolbox_test\.js$/, ['toolbox']], // (甲冑師の工具箱: dropped on worn and bag armour, its one free re-roll, kept when left on a whole piece; 金剛砥石 as a ミシック, how often a shelf has it)
   [/^js\/(data_items|abilities|combat|vfx|grenfx)\.js$|^tests\/smoke_test\.js$/, ['smoke']], // (発煙弾: its cloud, how far it works, its can)
   [/^js\/fieldgen\.js$|^js\/coop\/sync\.js$|^tests\/coop\/halldoor_test\.js$/, ['halldoor']], // (the guardian's hall in co-op: shut on every screen until all stand before it)
   [/^js\/depth\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/depth_mirror_test\.js$/, ['depth_mirror']], // (反射: the stance's clock, its shell and marks, on the guest too)

@@ -60,7 +60,7 @@
         try { return f.apply(VX, arguments); } finally { K._vxDepth--; }
       };
     }
-    // 迫撃砲 of the 兵士 (classes.js): its shell coming in and landing are the player's own, seen on the other screens as the ultimate's are
+    // 追加砲撃 of the 兵士 (classes.js): its shell coming in and landing are the player's own, seen on the other screens as the ultimate's are
     // (the blast's damage is worked out where it was called, as a grenade's is)
     const CLs = G.Classes;
     for (const fn of ['mortarIn', 'mortarHit']) { const f = CLs && CLs[fn]; if (f && !f._own) { CLs[fn] = withOwn(f); CLs[fn]._own = true; } }

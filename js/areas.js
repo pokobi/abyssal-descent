@@ -863,7 +863,7 @@
     G.ui.cardSelect(wrap, { title: 'TRANSMUTATION', sub: title, side });
   }
   // a ミシック pair's remake: how many things other than the two materials it could give, from the pools alchOpenResult draws on. None
-  // (two 妖精の小瓶, the one consumable of that rarity: two in, the same one back) and the pair cannot be chosen. Parts and valuables
+  // (妖精の小瓶 with 金剛砥石, the two consumables of that rarity) and the pair cannot be chosen. Parts and valuables
   // always have something else.
   function alchRemakeOthers(a, b) {
     const t = a.tier, not = (x) => x.id !== a.d.id && x.id !== b.d.id, at = (x) => G.RARITY[x.rarity].tier === t, low = Math.max(2, t - 1);
@@ -975,12 +975,13 @@
     }
     if (a.cat === 'item') {
       const bothGren = a.d.cat === 'grenade' && b.d.cat === 'grenade';
-      let pool = G.ITEMS.filter((x) => (bothGren ? true : x.cat !== 'grenade') && !x.noLoot && G.RARITY[x.rarity].tier === targetTier);
+      const own = (x) => tA >= 5 && (x.id === a.d.id || x.id === b.d.id); // (ミシック + ミシック: another one, not what went in)
+      let pool = G.ITEMS.filter((x) => (bothGren ? true : x.cat !== 'grenade') && !x.noLoot && !own(x) && G.RARITY[x.rarity].tier === targetTier);
       // (what is made is of the rarity the heading says, never of another - two rare ones once showed a legendary and a rare under
       // "epic", the few consumables left at a rarity being filled up from every rarity above the one below. Fewer than three of the
       // kind: the grenades of the rarity fill the row, and a row still short is shown short. Only with none at all is the nearest taken)
       let cands = U.shuffle(pool.slice()).slice(0, 3);
-      if (cands.length < 3) cands = cands.concat(U.shuffle(G.ITEMS.filter((x) => !x.noLoot && G.RARITY[x.rarity].tier === targetTier && !pool.includes(x))).slice(0, 3 - cands.length));
+      if (cands.length < 3) cands = cands.concat(U.shuffle(G.ITEMS.filter((x) => !x.noLoot && !own(x) && G.RARITY[x.rarity].tier === targetTier && !pool.includes(x))).slice(0, 3 - cands.length));
       if (!cands.length) cands = U.shuffle(G.ITEMS.filter((x) => (bothGren ? true : x.cat !== 'grenade') && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1))).slice(0, 3);
       const opts = cands.map((d) => ({ icon: d.icon, label: `${d.name}（${G.RARITY[d.rarity].name}）`, sub: itemCard(d), onPick: () => {
         consumeBoth();
@@ -997,7 +998,8 @@
       const attPool = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier && [...P.weapons, P.melee].some((pw) => G.attOk(x, pw)));
       const attAny = G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier === targetTier); // (none your weapons take at the rarity: any of the rarity, never one of another)
       const attD = U.pick(attPool.length ? attPool : attAny.length ? attAny : G.ATTACHMENTS.filter((x) => G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1)));
-      const itD = U.pick(G.ITEMS.filter((x) => x.cat !== 'grenade' && !x.noLoot && G.RARITY[x.rarity].tier === targetTier)) || U.pick(G.ITEMS.filter((x) => x.cat !== 'grenade' && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1)));
+      const cons = G.ITEMS.filter((x) => x.cat !== 'grenade' && !x.noLoot && G.RARITY[x.rarity].tier === targetTier);
+      const itD = U.pick(targetTier >= 5 ? G.mythPool(cons, Math.random()) : cons) || U.pick(G.ITEMS.filter((x) => x.cat !== 'grenade' && !x.noLoot && G.RARITY[x.rarity].tier >= Math.max(2, targetTier - 1)));
       const opts = [
         { icon: G.armorIcon(arD), label: `【防具】${arD.name}（${G.RARITY[arD.rarity].name}）`, sub: armorCard(arD, arInst), onPick: () => { consumeBoth(); G.Inv.give(P, 'armor', arD.id, 1, { ench: arInst.ench, main: arInst.main }); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${arD.icon} ${arD.name}`, 'good'); G.ui.itemCard(arD, '[練成した]'); } },
         { icon: attD.icon, label: `【アタッチメント】${attD.name}（${G.RARITY[attD.rarity].name}）`, sub: attCard(attD), onPick: () => { consumeBoth(); G.Inv.give(P, 'att', attD.id, 1); G.ui.refreshWeapon(); G.ui.refreshItems(); alchFx(); G.ui.toast(`⚗️ ${a.d.name} ＋ ${b.d.name} → ${attD.icon} ${attD.name}`, 'good'); G.ui.itemCard(attD, '[練成した]'); } },

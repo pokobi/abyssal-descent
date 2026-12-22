@@ -2,7 +2,7 @@
 // 秘伝 (js/classes.js, js/tome.js): after each guardian (its boon first) a 秘伝の書 falls; picked up, it offers the class's pair of perks
 // (一の巻, then 二の巻; easy: two scrolls at the first; none at the last guardian); the choice is saved with the run and a perk still owed is offered later. Every one of the
 // 28 perks does what its card says (the 擲弾兵's four: tests/grenadier_test.js), the class's start effects changed (sniper: the gauge, every shot through one, a head gives the gauge back; heavy: knocked about again), and the
-// pictures (飛燕's crescent, 一閃's beam, 迫撃砲's shells, 早替え's draw) run without errors.
+// pictures (飛燕's crescent, 一閃's beam, 追加砲撃's shells, 早替え's draw) run without errors.
 //   node tests/perk_test.js
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
@@ -142,7 +142,7 @@ window.T = {
       return { ch: [ch0, ch1], rr: [rr0, rr1], dd: r(d1 - d0), want: r(want), curse: !!curse, rar: ids.map((id) => G.BUFF_BY_ID[id].rarity), rw: typeof C.rarW };`);
     check(so.ch[1] === so.ch[0] + 1 && so.rr[0] === 1 && so.rr[1] === 1 && so.rw === 'undefined', `兵士 選り取り: one more card (${so.ch}); one free reroll (目利き) whatever is held (${so.rr}); nothing makes rare boons likelier now`);
     check(so.dd === so.want && so.dd > 0 && so.curse, `兵士 歴戦: +${so.dd} damage for the boons held (two each of ${so.rar}: ${so.want}, half of the old table; the curse not counted)`);
-    // 迫撃砲: a kill brings a shell down on the foe nearest the fallen one (10 m at most), 25% of a 支援砲撃 shell, 3 m; a kill by a shell
+    // 追加砲撃: a kill brings a shell down on the foe nearest the fallen one (10 m at most), 25% of a 支援砲撃 shell, 3 m; a kill by a shell
     // brings the next; nothing near: nothing. Its damage from the ultimate's own sum (its level while it is the ultimate held)
     const mo = await J(p, `const C = G.Classes, A = G.abilities; let P = T.as('soldier', ['soldier_2a']); P.pitch = 0; G.game.step(0.02, 2);
       const u = P.skills[0], md0 = C.mortarDmg(); u.lv = 2; const md2 = C.mortarDmg(); u.lv = 0; const ult = u.id;
@@ -170,10 +170,10 @@ window.T = {
         P = T.as('soldier'); const nv = T.mk(6, 0, 1), nb = T.mk(6, 3); G.combat.damageEnemy(nv, 50, { src: 'bullet' }); const none = C.shells.length; T.step(1.2); const noneHurt = nb.maxHp - nb.hp; T.clean();
         return { ult, md: [md0, md2, mdB].map((x) => Math.round(x * 100) / 100), want: Math.round(want), one, chain, alone, none: [none, noneHurt] };
       } finally { C.mortarIn = i0; C.mortarHit = h0; }`);
-    check(mo.ult === 'ult_barrage' && mo.md[0] === 65 && mo.md[1] === Math.round(65 * 1.5625 * 100) / 100 && mo.md[2] === 65, `兵士 迫撃砲: a shell is 25% of a 支援砲撃 shell (${mo.md[0]}), grows with the ultimate's level (Lv3: ${mo.md[1]}), its bare numbers with another ultimate held (${mo.md[2]})`);
-    check(mo.one.q0 === 1 && mo.one.early.join() === '0,0,1,0' && mo.one.ins === 1 && mo.one.hits === 1 && mo.one.a >= mo.want * 0.5 && mo.one.a <= mo.want * 1.25 && mo.one.far === 0, `兵士 迫撃砲: a kill calls one shell, marked 0.35 s on, landing 1 s on (${mo.one.early}); the nearest foe 4 m off takes ${mo.one.a} (at most ${mo.want}), the one 13 m off nothing (${mo.one.far})`);
-    check(mo.chain.d1 && mo.chain.d2 && mo.chain.h3 > 0 && mo.chain.hits === 3 && mo.chain.t[0] > 0.9 && mo.chain.t[1] - mo.chain.t[0] > 0.9 && mo.chain.t[2] - mo.chain.t[1] > 0.9, `兵士 迫撃砲: a kill by a shell brings the next - three links, one a second (${mo.chain.t} s), the last foe hurt ${mo.chain.h3}`);
-    check(mo.alone.nq === 0 && mo.alone.ins === 0 && mo.alone.away === 0 && mo.alone.cq === 0 && mo.none.join() === '0,0', `兵士 迫撃砲: no foe within 10 m - no shell (${mo.alone.nq}; the one 11 m off untouched); a clear's sweep calls none (${mo.alone.cq}); without the perk none (${mo.none})`);
+    check(mo.ult === 'ult_barrage' && mo.md[0] === 65 && mo.md[1] === Math.round(65 * 1.5625 * 100) / 100 && mo.md[2] === 65, `兵士 追加砲撃: a shell is 25% of a 支援砲撃 shell (${mo.md[0]}), grows with the ultimate's level (Lv3: ${mo.md[1]}), its bare numbers with another ultimate held (${mo.md[2]})`);
+    check(mo.one.q0 === 1 && mo.one.early.join() === '0,0,1,0' && mo.one.ins === 1 && mo.one.hits === 1 && mo.one.a >= mo.want * 0.5 && mo.one.a <= mo.want * 1.25 && mo.one.far === 0, `兵士 追加砲撃: a kill calls one shell, marked 0.35 s on, landing 1 s on (${mo.one.early}); the nearest foe 4 m off takes ${mo.one.a} (at most ${mo.want}), the one 13 m off nothing (${mo.one.far})`);
+    check(mo.chain.d1 && mo.chain.d2 && mo.chain.h3 > 0 && mo.chain.hits === 3 && mo.chain.t[0] > 0.9 && mo.chain.t[1] - mo.chain.t[0] > 0.9 && mo.chain.t[2] - mo.chain.t[1] > 0.9, `兵士 追加砲撃: a kill by a shell brings the next - three links, one a second (${mo.chain.t} s), the last foe hurt ${mo.chain.h3}`);
+    check(mo.alone.nq === 0 && mo.alone.ins === 0 && mo.alone.away === 0 && mo.alone.cq === 0 && mo.none.join() === '0,0', `兵士 追加砲撃: no foe within 10 m - no shell (${mo.alone.nq}; the one 11 m off untouched); a clear's sweep calls none (${mo.alone.cq}); without the perk none (${mo.none})`);
     // 早替え: a change of weapon gives 3 s of +20% damage (the melee weapon too) and +15% fire rate; the gun put away is full 1.5 s on (a
     // reload under way or not), not if it was taken up again first; nothing without it. Its draw in the hands, the HUD's chip, the slot lit
     const qs = await J(p, `const C = G.Classes, W = G.weapons; let P = T.as('soldier', ['soldier_2b']); P.weapons.push(W.make('p_viper')); W.order(); P.wIdx = 0; P.meleeMode = false; W.equip(true); G.game.step(0.02, 2);

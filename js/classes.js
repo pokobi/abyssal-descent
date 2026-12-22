@@ -53,7 +53,7 @@
   const PK = (id, name, icon, desc) => ({ id, name, icon, desc });
   const PERKS = {
     soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢 +1枚'), PK('soldier_1b', '歴戦', '🎖️', '持っている加護1つにつき与ダメ上昇（コモン・アンコモン +1.25%・レア +2.5%・エピック +5%・レジェンダリー +10%・ミシック +20%）')],
-      [PK('soldier_2a', '迫撃砲', '🧨', '撃破時、近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了')]],
+      [PK('soldier_2a', '追加砲撃', '🧨', '撃破時、近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了')]],
     assault: [[PK('assault_1a', '全速', '👟', '全力疾走の効果+50%'), PK('assault_1b', '血の昂り', '🩸', '撃破時、HP5回復。5秒間移動速度+25%')],
       [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし'), PK('assault_2b', '畳みかけ', '🤜', '撃破時、全力疾走のゲージが満タンになる。満タンの間、与ダメ+35%')]],
     sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメ上昇（30mで最大+40%）'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで弾薬を1発補充。倒すとさらに1発補充')],
@@ -91,7 +91,7 @@
     P.skills[0].kit = true; P.skills[1].kit = true;
     P.kitAtts = Object.values(c.atts || {}); // (the mage's water core sells for nothing, once)
     P._cs = null; // (the class effect's stacks and gauges)
-    if (CL.shells) CL.shells.length = 0; // (迫撃砲's shells on their way)
+    if (CL.shells) CL.shells.length = 0; // (追加砲撃's shells on their way)
     P.perks = []; // (秘伝: chosen after the guardians)
   };
   // the perks a player holds (only those of their class: a class changed in the dev menu leaves none behind)
@@ -333,7 +333,7 @@
       if (G.sfx.mech) G.sfx.mech('magIn', 0, 0.35);
     }
   }
-  // ---- 迫撃砲 (兵士): every kill brings a small shell down on the live foe nearest the fallen one (within MORTAR.reach m; none there: none).
+  // ---- 追加砲撃 (兵士): every kill brings a small shell down on the live foe nearest the fallen one (within MORTAR.reach m; none there: none).
   // Its damage is MORTAR.k of a 支援砲撃 shell's, worked out as that shell's is (ultimates.js landed: the ultimate's level, mastery and
   // upgrades' damage while 支援砲撃 is the ultimate held, else its bare numbers; your damage, blast and ultimate damage on the blow),
   // a blast of MORTAR.r m, no slow. A kill by a shell brings the next one: each takes MORTAR.aim + MORTAR.lead s to come, so a chain
@@ -397,7 +397,7 @@
       CL.mortarIn(pt);
     }
   }
-  // a kill by the player (C.killEnemy): 血の昂り, 迫撃砲
+  // a kill by the player (C.killEnemy): 血の昂り, 追加砲撃
   CL.onKill = function (e, info) {
     const P = G.player; if (!P || !e || (info && (info.enemy || info.remote !== undefined))) return;
     if (CL.has('soldier_2a') && !(info && info.src === 'clear')) mortarCall(e);

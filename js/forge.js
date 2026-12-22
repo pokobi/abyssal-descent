@@ -6,6 +6,8 @@
 //    Each player's own screen in co-op, as the other rooms are.
 //  - a shop's stand of kind 'forge' (the merchant's hall, the stall after an area): one re-roll, the same screen and the same price,
 //    closed after it (G.Forge.standReroll)
+//  - the armourer's box (a bag tool, invui.js boxOn): one re-roll of the piece it was used on, for nothing, back to the bag after it
+//    (G.Forge.boxReroll)
 //  - the status screen's armour panel (worn pieces, their mains, their enchantments added up by group): G.Forge.statusBody
 //  - the HUD chips for a worn piece that is broken or nearly so
 (function () {
@@ -110,7 +112,7 @@
   };
 
   // ---------------- the workshop's screen ----------------
-  let S = null; // { tab, sel (the piece), cands, slot, once (a stand's single re-roll: { o, done }), ws (the merchant's hall's workshop: its price x mul, no repairs) }
+  let S = null; // { tab, sel (the piece), cands, slot, once (a single re-roll, a stand's or a box's: { o, done, it: only this piece, back: where to go after it }), ws (the merchant's hall's workshop: its price x mul, no repairs) }
   // the moment of the work: kind 'roll' (a re-roll), 'apply' (a candidate taken), 'fix' (a repair) - the blows, the sparks and the
   // glow on the screen (forgeroom.js FR.strike), a few sparks off the anvil in the room behind it
   const fx = (kind) => {
@@ -134,13 +136,13 @@
     return s;
   };
   FG.isOpen = () => !!(S && S.root && S.root.isConnected);
-  const close = () => { S = null; GM().resume(); };
+  const close = () => { const back = S && S.once && S.once.back; S = null; if (back) back(); else GM().resume(); };
 
   // the rows of the list on the left, by tab: { it, html }
   function rows() {
     const out = [];
     if (S.tab === 'ench') {
-      for (const it of FG.rerollTargets()) {
+      for (const it of S.once && S.once.it ? [S.once.it] : FG.rerollTargets()) {
         const n = (it.ench || []).length;
         out.push({ it, html: (k, sel) => itemTile(it, k, sel, `<span class="fg-mn">${esc(G.mainText(it))}</span> <span class="cd-en">${'✦'.repeat(n)}</span>${it.rr ? `<span class="fg-rr">リロール ${it.rr}回</span>` : ''}`, isWorn(it) ? (wornLock(it) ? '🔒 装備中' : '装備中') : '') });
       }
@@ -222,7 +224,7 @@
   const lockBtn = (it) => { if (!isWorn(it)) return ''; const on = wornLock(it); return `<button class="fg-lk${on ? ' on' : S.hot === it ? ' hot' : ''}" id="fg-lk"><span class="iv-lk${on ? ' on' : ''}">${G.InvUI.lockSvg(on)}</span>${on ? 'ロック中' : 'ロック'}</button>`; };
   // the right side, enchantments: the piece, its slots, the re-roll (or the three candidates)
   function workEnch() {
-    const it = S.sel, leave = '<button class="btn small alch-close" id="c-cancel">🚶 立ち去る</button>';
+    const it = S.sel, leave = `<button class="btn small alch-close" id="c-cancel">${S.once && S.once.back ? '🎒 インベントリに戻る' : '🚶 立ち去る'}</button>`;
     if (!it) return `<div class="alch-prev wait"><div class="ap-ic">✦</div><div class="ap-txt">防具がない</div></div>${leave}`;
     const d = G.ARMOR_BY_ID[it.id], rc = R(d.rarity), run = GM().run;
     const head = `<div class="fg-hd" style="--rc:${rc}"><div class="fg-hic">${G.armorIcon(d)}</div><div class="fg-htx"><b style="color:${rc}">${esc(d.name)}</b><span>${G.RARITY[d.rarity].name} · ${slotName(d)}（${G.ARMOR_MAT_BY_ID[d.mat].name}）· 防御力 ${d.def}${it.broken ? ' · <b class="fg-bad">破損</b>' : ''}</span></div>${lockBtn(it)}</div>`;
@@ -278,6 +280,8 @@
     if (!FG.rerollTargets().length) { G.sfx.ui('error'); G.ui.shakeInteract && G.ui.shakeInteract(); G.ui.toastSmall('✦ 防具がない'); return; }
     return FG.open('ench', { o, done });
   };
+  // the armourer's box (invui.js boxOn): one free re-roll of the one piece. done(): it is being made; back(): the screen is left, re-rolled or not
+  FG.boxReroll = (it, done, back) => FG.open('ench', { o: { free: true }, done, it, back });
 
   // ---------------- the status screen: the armour worn, what its enchantments add up to ----------------
   FG.statusBody = function () {

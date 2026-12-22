@@ -32,7 +32,7 @@ const PORT = +process.env.COOP_PORT || 9863;
       return { left, hammer: !!G.ITEM_BY_ID.u_hammer, forgeData: G.ITEMS.filter((it) => it.data && it.data.forge).map((it) => it.id), kits: kits.map((it) => it.id), kitsRepair: kits.every((it) => it.data && (it.data.repair || it.data.chisel)),
         retired: G.RETIRED_ITEMS.u_hammer, keep: !!(AR.useForge && G.Forge && G.game.SVC_FORGE && G.game.forgeTargets && AR.skillUpCost && AR.skillUp) };`);
     check(!gone.left.length, `the forging of weapons has no functions left (${gone.left.join(', ') || 'none'})`);
-    check(!gone.hammer && !gone.forgeData.length && gone.kits.length > 0 && gone.kitsRepair, `the forge hammer is no item; the only bag tools are repair kits and the chisel (${gone.kits.join(', ')})`);
+    check(!gone.hammer && !gone.forgeData.length && gone.kits.length > 0 && gone.kitsRepair, `the forge hammer is no item; the only bag tools are what mends armour and the chisel (${gone.kits.join(', ')})`);
     check(gone.retired > 0 && gone.keep, 'the hammer stays among the retired items (an old save is paid for it); the armour workshop and the skill levels are still there');
     // the hammer cannot come in: not offered on a shelf, not made into a thing to hold
     const offer = await J(p, `const GM = G.game; let n = 0; for (let i = 0; i < 300; i++) { const o = GM.pickOffer('util', new Set()); if (o && o.id === 'u_hammer') n++; }

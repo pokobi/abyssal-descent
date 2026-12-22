@@ -2200,7 +2200,8 @@
     const w0 = GM._rb ? (k) => G.rarityWeightD(k, G.Run.depthArea(GM.area) + GM._rb, luck) : (k) => G.rarityWeight(k, GM.area, luck);
     const wf = (k) => w0(k) * (k === 'legendary' ? G.Inv.LEG_ITEM_W : 1); // (a legendary one: half as often - inventory.js)
     if (!(order.reduce((t, k) => t + wf(k), 0) > 0)) return pickBy(r, arr, luck);
-    const rar = r.weighted(order, wf), c = arr.filter((o) => o.rarity === rar);
+    const rar = r.weighted(order, wf); let c = arr.filter((o) => o.rarity === rar);
+    if (rar === 'mythic') c = G.mythPool(c, r.next()); // (the whetstone or the fairy bottle: data_items.js)
     return G.thinFairy(() => (G.Classes ? G.Classes.pick(r, c) : r.pick(c)));
   }
   // the armour shelf is where gear is bought: epic at the least (pokobi 2026-12-04), a little less of the legendary in the first few areas
@@ -2769,7 +2770,7 @@
       cat = `${G.ITEM_CAT[ob.cat].icon} ${G.ITEM_CAT[ob.cat].name}`;
       if (!P.canAddItem(ob.id)) note = '⚠ インベントリが満杯で持てない';
       const have = ob.cat === 'grenade' ? P.grenades[ob.id] || 0 : P.itemCount(ob.id);
-      if (ob.slot === 'c') cat += `　[${G.K('item1')}キー: 消耗品]`; else if (ob.slot === 'heal') cat += `　[${G.K('flask')}キー: 回復]`; else if (ob.passive) cat += '　[常時発動]'; else if (ob.kit) cat += ob.data.chisel ? '　[インベントリで武器へドラッグしてレアリティ+1]' : '　[インベントリで防具へドラッグして修理]';
+      if (ob.slot === 'c') cat += `　[${G.K('item1')}キー: 消耗品]`; else if (ob.slot === 'heal') cat += `　[${G.K('flask')}キー: 回復]`; else if (ob.passive) cat += '　[常時発動]'; else if (ob.kit) cat += `　[${G.Inv.kitHint(ob)}]`;
       if (have) note += ` 所持 ×${have}`;
     } else if (o.kind === 'ult') {
       cat = `🌟 アルティメット [${G.input.skillKey(0)}] · CT ${ob.cd}秒`;

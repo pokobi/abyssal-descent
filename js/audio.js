@@ -4443,7 +4443,7 @@
     nz({ t: t + 0.25, buf: 'brown', f: [['lowpass', 260, 0.7]], g: 0.35, a: 0.2, d: 1.6, to: out });
   };
   // the shell coming in over lead s to pos: the whistle of it falling (its note dropping as it nears), the air it tears, louder and louder.
-  // k: its level (迫撃砲's small shells: lower, and a higher, thinner note)
+  // k: its level (追加砲撃's small shells: lower, and a higher, thinner note)
   A.shellWhistle = function (pos, lead, k) {
     if (!ctx || !voice(lead + 0.2)) return;
     lead = lead || 1; k = k > 0 ? k : 1;

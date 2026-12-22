@@ -335,7 +335,7 @@
       const pocket = it.cat === 'grenade' || it.passive ? null : G.ITEM_SLOTS.find((S) => this.slotItems(S.id).includes(id));
       if (pocket && !this.slotItems(pocket.id).includes(this.isel[pocket.id])) this.isel[pocket.id] = id;
       if (G.game.state === 'playing' || G.game.state === 'modal') {
-        G.ui.itemCard(it, it.cat === 'grenade' ? `[${G.K('grenade')} で構え→クリックで投擲・長押しで選択]` : it.passive ? '[常時発動]' : it.kit ? (it.data.chisel ? '[インベントリで武器へドラッグしてレアリティ+1]' : '[インベントリで防具へドラッグして修理]') : pocket ? `[${G.K('item' + (G.ITEM_SLOTS.indexOf(pocket) + 1))} で使用・長押しで選択]` : it.slot === 'heal' ? `[${G.K('flask')} の長押しで選択]` : '[インベントリから使用・消耗品枠が満杯]');
+        G.ui.itemCard(it, it.cat === 'grenade' ? `[${G.K('grenade')} で構え→クリックで投擲・長押しで選択]` : it.passive ? '[常時発動]' : it.kit ? `[${G.Inv.kitHint(it)}]` : pocket ? `[${G.K('item' + (G.ITEM_SLOTS.indexOf(pocket) + 1))} で使用・長押しで選択]` : it.slot === 'heal' ? `[${G.K('flask')} の長押しで選択]` : '[インベントリから使用・消耗品枠が満杯]');
       }
       G.ui.refreshItems && G.ui.refreshItems();
       return true;

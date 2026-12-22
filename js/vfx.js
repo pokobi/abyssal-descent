@@ -1788,7 +1788,7 @@
   };
   // the shell landing at pt (the blast itself, its ball and its ring, is combat.js explode's): a column of earth thrown straight up and
   // falling back, clods and stones flung out on their arcs, a skirt of dust rolling out low, and the ground cracked under it.
-  // lite: half of each (迫撃砲's small shells, one a kill: many of them together do not bury the screen)
+  // lite: half of each (追加砲撃's small shells, one a kill: many of them together do not bury the screen)
   VX.shellBlast = function (pt, r, lite) {
     const x = pt.x, y = pt.y, z = pt.z, s = r / 4, ss = Math.sqrt(s), h = lite ? 0.5 : 1;
     for (let i = 0; i < 34 * h; i++) { const a = Math.random() * 6.283, sp = rnd(0, 1.6) * s; G.fx.norm.spawn(x + Math.cos(a) * 0.3 * s, y + 0.2, z + Math.sin(a) * 0.3 * s, Math.cos(a) * sp, rnd(6, 15) * ss, Math.sin(a) * sp, rnd(1.2, 2.2), 0.5 * s, rnd(1.8, 3.0) * s, 0.3, 0.25, 0.19, 0.8, 7, 1.6); }

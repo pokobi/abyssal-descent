@@ -22,11 +22,11 @@
   // ---------------- the numbers ----------------
   // table: the stake is frac of what you hold (min at least), won back mul times over with the chance win
   // lot: the wheel's sectors in order round it (k: the chest's tier, or 'm' the mimic; p: its share of the rim, which is its chance)
-  // slot: pay: [chance, times the stake], the rest nothing
+  // slot: pay: [chance, times the stake], the rest nothing (0.3 + 0.3 + 0.3 + 0.4: 1.3 times the stake comes back on average)
   CZ.ODDS = {
     table: { win: 0.47, mul: 2, frac: 0.25, min: 100 },
     lot: { base: 500, n: 2, rim: [[0, 0.1375], [1, 0.1], [0, 0.1375], [1, 0.1], [0, 0.1375], [1, 0.1], [0, 0.1375], [2, 0.08], ['m', 0.07]] },
-    slot: { base: 150, n: 5, pay: [[0.01, 50], [0.04, 15], [0.1, 5], [0.25, 2]] },
+    slot: { base: 150, n: 5, pay: [[0.006, 50], [0.02, 15], [0.06, 5], [0.2, 2]] },
   };
   const OD = CZ.ODDS;
 
@@ -85,7 +85,7 @@
     inBox(BOX.pay, (w, h) => {
       g.fillStyle = '#210a0a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c8973e'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16);
       const rows = [[[3, 3, 3], 0], [[1, 1, 1], 1], [[4, 4, 4], 2], [[0, 0], 3]];
-      rows.forEach(([s, i], j) => { const y = 24 + j * 70; s.forEach((k, m) => { g.fillStyle = '#efe4c8'; g.fillRect(20 + m * 46, y + 8, 42, 44); symbol(g, k, 21 + m * 46, y + 10, 40); }); g.fillStyle = '#ffdf94'; g.textAlign = 'right'; g.font = '700 38px ' + SERIF; g.fillText('×' + OD.slot.pay[i][1], w - 20, y + 25); g.font = '500 17px ' + SERIF; g.fillStyle = '#c9a878'; g.fillText(Math.round(OD.slot.pay[i][0] * 100) + '%', w - 21, y + 52); });
+      rows.forEach(([s, i], j) => { const y = 24 + j * 70; s.forEach((k, m) => { g.fillStyle = '#efe4c8'; g.fillRect(20 + m * 46, y + 8, 42, 44); symbol(g, k, 21 + m * 46, y + 10, 40); }); g.fillStyle = '#ffdf94'; g.textAlign = 'right'; g.font = '700 38px ' + SERIF; g.fillText('×' + OD.slot.pay[i][1], w - 20, y + 25); g.font = '500 17px ' + SERIF; g.fillStyle = '#c9a878'; g.fillText(+(OD.slot.pay[i][0] * 100).toFixed(1) + '%', w - 21, y + 52); });
       g.textAlign = 'center';
     });
     // the roulette's cloth: the numbers in three rows, red and black under them

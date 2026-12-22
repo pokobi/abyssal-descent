@@ -6,8 +6,8 @@
 //  - the merchant's hall's workshop: paid with nothing bought, its first free with 防具工房のリロール (the second paid); its skill tome is
 //    paid whatever is bought
 //  - the training hall (修練場): its first level free, the next paid (tests/dojo_test.js walks it through the stele too)
-//  - 練成所: no "3" said of the candidates; two ミシック pieces that could give back only themselves (two 妖精の小瓶) cannot be paired,
-//    two that can (two ミシック armour pieces) can
+//  - 練成所: no "3" said of the candidates; two ミシック pieces that could give back only themselves (妖精の小瓶 with 金剛砥石, the only two
+//    consumables of the rarity) cannot be paired, two that can (two 妖精の小瓶, two ミシック armour pieces) can
 // Shots (ROOMFREE_OUT, else E:/dev-work/abyssal-descent/out/roomfree): the workshop's 無料, the training hall's 無料, the meta row.
 //   COOP_PORT=n COOP_W=1600 COOP_H=900 node tests/roomfree_test.js   (the browser on n+1; the size for the shots)
 const path = require('path'), fs = require('fs');
@@ -126,14 +126,17 @@ const OUT = process.env.ROOMFREE_OUT || 'E:/dev-work/abyssal-descent/out/roomfre
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; 1");
 
     // ---- 6. 練成所: the words, a pair that could give back only itself
-    await J("const P = G.player; P.addItem('h_fairy', 2); const ar = G.ARMOR.filter((x) => x.rarity === 'mythic').slice(0, 2); for (const x of ar) G.Inv.give(P, 'armor', x.id, 1); G.ui.refreshItems(); return 1;");
+    await J("const P = G.player; P.addItem('h_fairy', 2); P.addItem('u_chisel', 1); const ar = G.ARMOR.filter((x) => x.rarity === 'mythic').slice(0, 2); for (const x of ar) G.Inv.give(P, 'armor', x.id, 1); G.ui.refreshItems(); return 1;");
     await p.eval("G.ui.clearScreen(); G.game.state = 'playing'; window.__toasts = []; G.Areas.useAlchemy(); 1"); await sleep(200);
     const f0 = await J("return { wait: (document.querySelector('#screens .alch-prev') || {}).textContent || '', go: (document.getElementById('alch-go') || {}).textContent || '' };");
     check(!/3/.test(f0.wait) && /候補/.test(f0.wait) && !/3/.test(f0.go), `no "3" said of the candidates (${f0.wait.trim()} / ${f0.go.trim()})`);
     const tile = (name) => `[...document.querySelectorAll('#screens .alch-item')].filter((b) => b.querySelector('.ai-nm') && b.querySelector('.ai-nm').textContent === ${JSON.stringify(name)})`;
-    const f1 = await J(`const t = ${tile('妖精の小瓶')}; t[0] && t[0].click(); t[1] && t[1].click();
+    const f1 = await J(`const t = [...${tile('妖精の小瓶')}.slice(0, 1), ...${tile('金剛砥石')}]; t[0] && t[0].click(); t[1] && t[1].click();
       return { n: t.length, sel: document.querySelectorAll('#screens .alch-item.sel').length, dis: !!(document.getElementById('alch-go') || {}).disabled, toast: window.__toasts.slice(-1)[0] || '' };`);
-    check(f1.n >= 2 && f1.sel === 0 && f1.dis && /同じアイテムしか出ない/.test(f1.toast), `two 妖精の小瓶 cannot be paired (${f1.n} there, ${f1.sel} chosen; ${f1.toast})`);
+    check(f1.n >= 2 && f1.sel === 1 && f1.dis && /同じアイテムしか出ない/.test(f1.toast), `妖精の小瓶 and 金剛砥石 cannot be paired (${f1.n} there, ${f1.sel} chosen; ${f1.toast})`);
+    const f3 = await J(`const n = () => document.querySelectorAll('#screens .alch-item.sel').length, un = () => { for (const k of [1, 0]) { const b = document.querySelector('#screens [data-unel="' + k + '"]'); if (b) b.click(); } };
+      un(); const t = ${tile('妖精の小瓶')}; t[0] && t[0].click(); t[1] && t[1].click(); const o = { n: t.length, sel: n(), dis: !!document.getElementById('alch-go').disabled }; un(); o.after = n(); return o;`);
+    check(f3.n >= 2 && f3.sel === 2 && !f3.dis && f3.after === 0, `two 妖精の小瓶 can be paired: there is another of the rarity (${JSON.stringify(f3)})`);
     const ar = await J("return G.ARMOR.filter((x) => x.rarity === 'mythic').slice(0, 2).map((x) => x.name);");
     const f2 = await J(`const t = [...${tile(ar[0])}, ...${tile(ar[1])}]; t[0] && t[0].click(); t[1] && t[1].click();
       return { sel: document.querySelectorAll('#screens .alch-item.sel').length, dis: !!document.getElementById('alch-go').disabled, sub: (document.querySelector('#screens .ap-sub') || {}).textContent || '' };`);

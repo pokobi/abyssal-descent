@@ -989,7 +989,7 @@
     if (t.grid && t.key === 'bag') return IV.under(P.bag, it, t.cx, t.cy, rot).find((o) => o.type === 'armor') || null;
     return null;
   }
-  // the bag tools: the repair kit (dropped on a piece of armour) and the chisel (dropped on a weapon)
+  // the bag tools: the repair kit and the armourer's box (dropped on a piece of armour) and the chisel (dropped on a weapon)
   const isRepair = (it) => IV.isRepairKit(it);
   // the weapon under a held chisel, as one of parts.js PT.arms: a gun's box (or one of its sockets), the melee weapon's, a weapon lying
   // in the bag under the cell it is dropped on. null: a weapon's place with nothing to raise in it; undefined: no weapon's place
@@ -1009,7 +1009,25 @@
     if (why) { G.sfx.ui('deny'); G.ui.toastSmall(`⚒️ ${a ? a.def.name + '：' : ''}${why}`); }
     render();
   }
+  // the armourer's box on a piece. Worn down: it is mended whole and the box is spent at once, in one step, so a page closed after that has
+  // both; then its one free re-roll, on the workshop's own screen (forge.js). Whole already: the box is spent by the re-roll itself, and
+  // one put away without it is still there. The bag makes way for that screen and comes back after it, the piece's card shown
+  const boxIcon = () => G.ITEM_BY_ID.u_toolbox.icon;
+  function boxOn(f, it, piece) {
+    const from = f.from, d = G.ARMOR_BY_ID[piece.id], gain = IV.useKit(P, it, from, piece);
+    if (gain > 0) G.ui.toastSmall(`${boxIcon()} ${d.name} の耐久を全回復した`);
+    GM.state = 'modal'; UIV.close();
+    G.Forge.boxReroll(piece, () => { if (gain > 0) return; IV.repairOne(P, piece, 1); IV.spendKit(it, from); }, () => {
+      // (what the re-roll said stays up: the bag opening hushes what was on the screen before it)
+      const said = [...document.querySelectorAll('#toasts > .toast:not(.iv-hush)')], slot = Object.keys(P.equip).find((k) => P.equip[k] === piece);
+      G.ui.clearScreen(); GM.state = 'playing'; UIV.open(null);
+      if (!shown) { GM.resume(); return; }
+      said.forEach((n) => n.classList.remove('iv-hush'));
+      choose(slot ? 'eq:' + slot : 'bag', piece.uid);
+    });
+  }
   function mend(f, it, piece) {
+    if (IV.isToolbox(it)) { if (isMine(f.from)) { boxOn(f, it, piece); return; } G.sfx.ui('deny'); G.ui.toastSmall(`${boxIcon()} 先にインベントリへ入れる`); render(); return; }
     const d = G.ARMOR_BY_ID[piece.id], gain = IV.useKit(P, it, f.from, piece);
     if (gain < 0) { G.sfx.ui('deny'); G.ui.toastSmall(`🛠️ ${d.name} の耐久は最大`); }
     else G.ui.toastSmall(`🛠️ ${d.name} の耐久を +${Math.round(gain)} 回復した（${Math.ceil(IV.durOf(piece))} / ${IV.durMax(piece)}）`);
@@ -1023,6 +1041,7 @@
     if (IV.isArm(it)) { if (GM.equipArm(it, f.from)) G.sfx.mech('switch'); else G.sfx.ui('deny'); render(); return; }
     if (it.type === 'att' && isMine(f.from)) { equipAtt(it); return; }
     if (!isMine(f.from)) { quickMove(f); return; }
+    if (IV.isToolbox(it)) { G.sfx.ui('deny'); G.ui.toastSmall(`${boxIcon()} 使いたい防具へドラッグして使う`); return; }
     if (isRepair(it)) { const w = worstWorn(); if (w) mend(f, it, w); else { G.sfx.ui('deny'); G.ui.toastSmall('🛠️ 修理が必要な防具を装備していない'); } return; }
     if (IV.isChisel(it)) { G.sfx.ui('deny'); G.ui.toastSmall('⚒️ レアリティを上げたい武器へドラッグして使う'); return; }
     if (usable(it)) { UIV.close(); G.abilities.useItemId(it.id); return; }
@@ -1154,9 +1173,10 @@
       }
       return;
     }
-    if (IV.isKit(it)) { // a repair kit: only the pieces that are actually worn down light up (worn ones and the ones lying in the bag)
-      for (const k in P.equip) { const p = P.equip[k]; if (p && IV.durFrac(p) < 0.995) add(`.iv-eq[data-eq="${k}"]`); }
-      for (const p of P.bag.items) if (p.type === 'armor' && IV.durFrac(p) < 0.995) add(`.iv-it[data-where="bag"][data-uid="${p.uid}"]`);
+    if (IV.isKit(it)) { // a repair kit: only the pieces that are actually worn down light up (worn ones and the ones lying in the bag); the armourer's box: all
+      const takes = (p) => IV.isToolbox(it) || IV.durFrac(p) < 0.995;
+      for (const k in P.equip) { const p = P.equip[k]; if (p && takes(p)) add(`.iv-eq[data-eq="${k}"]`); }
+      for (const p of P.bag.items) if (p.type === 'armor' && takes(p)) add(`.iv-it[data-where="bag"][data-uid="${p.uid}"]`);
       return;
     }
     if (it.type === 'armor') add(`.iv-eq[data-eq="${G.ARMOR_BY_ID[it.id].slot}"]`);
@@ -1167,11 +1187,11 @@
       if (window.G_MOBILE) root.querySelectorAll('.iv-wbox').forEach((n) => { const w = n.dataset.melee ? P.melee : G.weapons.gunSlots()[+n.dataset.wslot]; if (w && !(n.dataset.melee && a.slot !== 'core') && G.attOk(a, w)) n.classList.add('iv-glow'); });
     } else { const k = IV.specOf(it); if (k) add(`.iv-spec[data-spec="${k}"]`); }
   }
-  // repair kit held over a piece: the bar shows the part that would come back (pulsing cyan) and a small "+150" / "最大" tag
+  // repair kit held over a piece: the bar shows the part that would come back (pulsing cyan) and a small "+150" / "最大" tag (the armourer's box: what it does)
   function previewKit(piece, kit) {
     const el = root.querySelector(`.iv-it[data-uid="${piece.uid}"]`); if (!el) return;
-    const gain = IV.kitGain(kit, piece), m = IV.durMax(piece);
-    const note = document.createElement('b'); note.className = 'iv-kitnote' + (gain > 0 ? '' : ' no'); note.textContent = gain > 0 ? `+${Math.round(gain)}` : '耐久最大';
+    const gain = IV.kitGain(kit, piece), m = IV.durMax(piece), box = IV.isToolbox(kit);
+    const note = document.createElement('b'); note.className = 'iv-kitnote' + (gain > 0 || box ? '' : ' no'); note.textContent = box ? (gain > 0 ? '全回復＋リロール' : 'リロール') : gain > 0 ? `+${Math.round(gain)}` : '耐久最大';
     el.appendChild(note);
     const bar = el.querySelector('.iv-dur'); if (bar && gain > 0) { bar.classList.add('iv-mend'); bar.style.setProperty('--pf', ((IV.durOf(piece) + gain) / m).toFixed(3)); }
   }
@@ -1179,6 +1199,7 @@
   function kitGuide(it) {
     const n = root.querySelectorAll('.iv-glow').length, g = document.createElement('div'); g.className = 'iv-kitguide';
     if (IV.isChisel(it)) g.innerHTML = n ? '<span>⚒️ 光る武器へドラッグで<b>レアリティ+1</b></span>' : '<span>⚒️ レアリティを上げられる武器はない</span>';
+    else if (IV.isToolbox(it)) g.innerHTML = n ? `<span>${boxIcon()} 光る防具へドラッグで<b>耐久全回復＋リロール1回</b></span>` : `<span>${boxIcon()} 防具がない</span>`;
     else g.innerHTML = n ? `<span>🛠️ 光る防具へドラッグで<b>耐久+${IV.kitPower(it)}</b></span>` : '<span>🛠️ 傷んでいる防具はない</span>';
     if (!n) g.classList.add('no');
     document.body.appendChild(g); return g;
@@ -1432,7 +1453,8 @@
     if (isMine(f.from) && usable(it)) opts.push(['🍶 使う', () => { UIV.close(); G.abilities.useItemId(it.id); }]);
     if (isMine(f.from) && usable(it) && P.itemCount(it.id) > 1) { const n = P.itemCount(it.id); opts.push([`🍶 まとめて使う（×${n}）`, () => { UIV.close(); G.abilities.queueUse(it.id, n); }]); }
     if (isMine(f.from) && IV.isChisel(it) && G.Parts) for (const a of G.Parts.arms()) if (!G.Parts.chiselWhy(a)) opts.push([`⚒️ レアリティ+1：${a.where} ${a.def.name}`, () => chiselOn(f, it, a)]);
-    if (isMine(f.from) && isRepair(it)) { const w = worstWorn(), wd = w && G.ARMOR_BY_ID[w.id]; if (w) opts.push([`🛠️ 最も傷んでいる防具を修理：${wd.name} ${Math.ceil(IV.durOf(w))}/${IV.durMax(w)}`, () => mend(f, it, w)]); }
+    if (isMine(f.from) && IV.isToolbox(it)) for (const p of G.Forge.pieces()) opts.push([`${boxIcon()} ${IV.kitGain(it, p) > 0 ? '耐久全回復＋リロール' : 'リロール'}：${Object.values(P.equip).includes(p) ? '装備中 ' : ''}${G.ARMOR_BY_ID[p.id].name}`, () => boxOn(f, it, p)]);
+    else if (isMine(f.from) && isRepair(it)) { const w = worstWorn(), wd = w && G.ARMOR_BY_ID[w.id]; if (w) opts.push([`🛠️ 最も傷んでいる防具を修理：${wd.name} ${Math.ceil(IV.durOf(w))}/${IV.durMax(w)}`, () => mend(f, it, w)]); }
     if (it.type === 'armor' && !f.eq) opts.push(['🛡️ 装備する', () => { IV.equip(P, it, f.from); render(); }]);
     if (IV.isArm(it)) opts.push([`${it.type === 'gun' ? '🔫' : '🗡️'} 装備する${it.type === 'gun' && P.weapons.length >= P.stats.weaponSlots ? ' — 持っている銃と入れ替え' : it.type === 'melee' && P.melee && P.melee.id !== (G.BARE_MELEE || 'fists') ? ' — 今の近接武器と入れ替え' : ''}`, () => { if (GM.equipArm(it, f.from)) G.sfx.mech('switch'); else G.sfx.ui('deny'); render(); }]);
     if (f.eq) opts.push(['📥 外す', () => { IV.unequip(P, f.eq); render(); }]);

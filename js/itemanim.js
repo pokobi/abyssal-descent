@@ -629,7 +629,7 @@
   // have shapes of their own here), grown from its true size by k (between min and max across) or fitted to fit across, its
   // middle at the origin; lie: laid down on its side if it stands taller than it is wide, its foot at y = 0. null for what has none
   // (the kit, js/flask.js G.Medkit, is no item of the list: it lies on the ground as its pouch, the one hung from the fist when it is used)
-  const SHOWN = { u_repair: 'toolRoll', u_chisel: 'whetstone', h_medkit: 'kit' };
+  const SHOWN = { u_repair: 'toolRoll', u_chisel: 'whetstone', u_toolbox: 'toolbox', h_medkit: 'kit' };
   IA.display = function (id, o) {
     mats(); o = o || {};
     const it = G.ITEM_BY_ID[id]; if (!it && !SHOWN[id]) return null;

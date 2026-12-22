@@ -4,7 +4,8 @@
 // there in their class's clothes, the gun of their kit in hand, their name over them. The lift is the ready button - all aboard for two
 // seconds and the room goes down together; the host may take everyone down at once from the board on the shaft wall. The stele's difficulty
 // is the host's (everyone's sign and board follow it); the bench, the codex, the merits and the firing range are each one's own. The bell is
-// the friends' (friends.js). After a run - won, wiped, cut off - everyone comes back to this hall, the room still open.
+// the friends' (friends.js). After a run - won, wiped, cut off - everyone comes back to this hall, the room still open; from a run won,
+// all at once, when each has said so.
 // Everything here goes through the hall's seams (G.Lobby.hooks, G.Lobby.STATIONS) and wraps core.js / lobby.js from outside.
 //   on the wire: 'p' / 'fx' / 'sh' / 'mk' carry h (1: said from the hall), so what is said in the hall is not drawn in a run and the other
 //   way round; 'ls' r and 'lr' rdy mean "aboard the lift"; 'lr' ar is the area of the run under way (for one waiting in its own hall)
@@ -32,6 +33,7 @@
 
   // ---------------- the look ----------------
   const CSS = `
+    #hm-say{font:700 14px 'Noto Sans JP',sans-serif;color:var(--gold2);margin-top:12px;min-height:20px;text-align:center}
   #coop-lobby.hall{background:none}
   #coop-lobby.hall .lb-bg,#coop-lobby.hall section{display:none!important}
   #coop-hall{position:fixed;left:14px;bottom:215px;z-index:800;width:252px;pointer-events:none;font-family:var(--serif);color:#efe2c4;text-shadow:0 1px 2px #000;display:none}
@@ -458,7 +460,73 @@
     };
     // the clear screen: back to the hall (its "the same again" is solo's own way and is not offered)
     const vic0 = G.ui.victory;
-    G.ui.victory = function () { const rr = vic0.apply(this, arguments); if (K.role === 'guest' || K.players.size > 1) { const a = document.getElementById('v-again'); if (a) a.remove(); } return rr; };
+    G.ui.victory = function () { const rr = vic0.apply(this, arguments); if (K.role === 'guest' || K.players.size > 1) { const a = document.getElementById('v-again'); if (a) a.remove(); } HM.r.clear(); HM.say = []; homeDraw(); return rr; };
+    // ---------------- the run won: home together ----------------
+    // The clear screen's way back (and that of the scores after a fight between players, versus.js) is each one's word that they are done
+    // with it: when all who are there have given it, everyone goes back at once. The host counts: 'hmq' a guest's word or its taking back,
+    // 'hm' how it stands (r: who has given it, g: now). Whoever leaves the room is not waited for; the host may take
+    // everyone back without the rest, as from the lift's board, and a guest kept waiting may leave the room. With nobody else there, or
+    // the host gone, it is one's own way back as ever.
+    const HM = { r: new Set(), say: [], cast: 0 };
+    const there = () => [...K.players.values()].filter((rp) => rp.id === K.id || K.samePlace(rp)).map((rp) => rp.id);
+    const atEnd = () => !!(K.live && !K.cpu && GM().won && !GM().bout);
+    const together = () => atEnd() && there().length > 1 && (K.role === 'host' || there().includes(0));
+    const goHome = () => { HM.r.clear(); HM.say = []; GM().toLobby(); };
+    function homeCast(go) {
+      HM.cast = performance.now();
+      const m = { t: 'hm', r: [...HM.r], g: go ? 1 : 0 };
+      K.send(m); K.handlers.hm(m);
+    }
+    function homeWord(id, on) {
+      if (!atEnd() || HM.r.has(id) === on) return;
+      if (on) { HM.r.add(id); if (K.VS) K.VS.want(id, false); } else HM.r.delete(id);
+      homeCast(false);
+    }
+    K.handlers.hm = (m) => {
+      if (!atEnd()) return;
+      const n = HM.say.length; HM.say = m.r;
+      if (m.g) { goHome(); return; }
+      if (m.r.length > n && !m.r.includes(K.id)) K.notice('come');
+      homeDraw();
+    };
+    K.handlers.hmq = (m, from) => { if (K.role === 'host') homeWord(from, !!m.w); };
+    // (one who asks for a fight is not done with it: versus.js)
+    K.homeOff = (id) => homeWord(id, false);
+    const homePress = () => {
+      snd('ui', 'click');
+      if (!together()) { goHome(); return; }
+      const on = !HM.say.includes(K.id);
+      if (K.role === 'host') homeWord(K.id, on); else K.send({ t: 'hmq', w: on ? 1 : 0 });
+    };
+    const hput = (el, h) => { if (el._h !== h) { el._h = h; G.ui.put(el, h); } };
+    function homeDraw() {
+      const b = document.querySelector('#screens #v-title, #screens #vs-home'); if (!b) return;
+      const box = b.parentNode, tg = together(), L = there(), r = HM.say.filter((id) => L.includes(id)), me = tg && r.includes(K.id);
+      if (b.onclick !== homePress) b.onclick = homePress;
+      hput(b, !tg ? '⬇️ 降下口へ戻る' : me ? `✅ 確認済み ${r.length}/${L.length}` : `⬇️ 降下口へ戻る ${r.length}/${L.length}`);
+      let l = document.getElementById('hm-say'), x = document.getElementById('hm-x');
+      if (tg && !l) { l = document.createElement('div'); l.id = 'hm-say'; box.before(l); } else if (!tg && l) { l.remove(); l = null; }
+      if (l) hput(l, r.length && r.length < L.length ? `${L.filter((id) => !r.includes(id)).map((id) => esc((K.players.get(id) || {}).name || '')).join('・')} の確認待ち` : '');
+      if (me && !x) { x = document.createElement('button'); x.className = 'btn'; x.id = 'hm-x'; b.after(x); } else if (!me && x) { x.remove(); x = null; }
+      if (x) {
+        hput(x, K.role === 'host' ? '⬇️ 全員で戻る' : '🚪 抜ける');
+        x.onclick = () => { snd('ui', 'click'); if (K.role === 'host') homeCast(true); else { K._resShown = 1; K.quit(); } };
+      }
+    }
+    K.homeDraw = homeDraw;
+    homeTick = () => {
+      const g = GM(); if (!g || !g.won || K.hall) { if (HM.r.size) HM.r.clear(); return; }
+      if (g.bout) { HM.say = []; HM.r.clear(); return; }
+      if (K.role === 'host') {
+        if (!atEnd()) HM.r.clear();
+        else {
+          const L = there(); for (const id of [...HM.r]) if (!L.includes(id)) HM.r.delete(id);
+          if (HM.r.size && L.every((id) => HM.r.has(id))) { homeCast(true); return; }
+          if (L.length > 1 && performance.now() - HM.cast > 1000) homeCast(false);
+        }
+      }
+      homeDraw();
+    };
     // the pause menu in the hall
     const pz0 = G.ui.pause;
     G.ui.pause = function () {
@@ -606,9 +674,10 @@
 
   // ---------------- the hall's own loop: the others, the lift, the panel ----------------
   const stopped = (s) => s === 'paused' || s === 'modal' || s === 'resuming';
-  let last = performance.now(), netT = 0;
+  let last = performance.now(), netT = 0, homeTick = null;
   function tick(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (homeTick) { try { homeTick(); } catch (e) { console.error(e); } }
     if (!K.hall) { if (hallEl && hallEl.style.display !== 'none') paint(); return; }
     const g = GM();
     try {

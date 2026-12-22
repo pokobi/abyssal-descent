@@ -142,15 +142,23 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     await g.until("!!document.getElementById('v-title')", 20000).catch(() => {});
     const vs = await J(g, "return { title: (document.getElementById('v-title') || {}).textContent || '', again: !!document.getElementById('v-again') };");
     check(/降下口へ戻る/.test(vs.title) && !vs.again, 'the clear screen on both: back to the hall, no "the same again" ' + JSON.stringify(vs));
+    // (one's word alone takes nobody back: it is shown to both, may be taken back, and the last one's takes everyone at once)
+    const say = (p) => J(p, "return { b: (document.getElementById('v-title') || {}).textContent || '', l: (document.getElementById('hm-say') || {}).textContent || '', x: (document.getElementById('hm-x') || {}).textContent || '', hall: !!G.Coop.hall };");
+    await h.eval("document.getElementById('v-title').click(); 1"); await g.until("/1\\/2/.test((document.getElementById('v-title') || {}).textContent || '')", 6000).catch(() => {}); await sleep(600);
+    const w1 = [await say(h), await say(g)];
+    check(/確認済み 1\/2/.test(w1[0].b) && /全員で戻る/.test(w1[0].x) && /降下口へ戻る 1\/2/.test(w1[1].b) && !w1[1].x && w1.every((q) => /の確認待ち/.test(q.l) && !q.hall), 'one done with the clear screen: both still on it, told who is waited for ' + JSON.stringify(w1));
+    await h.eval("document.getElementById('v-title').click(); 1"); await g.until("/0\\/2/.test((document.getElementById('v-title') || {}).textContent || '')", 6000).catch(() => {});
+    const w2 = [await say(h), await say(g)];
+    check(/降下口へ戻る 0\/2/.test(w2[0].b) && !w2[0].x && /0\/2/.test(w2[1].b), 'the word taken back ' + JSON.stringify(w2));
+    await g.eval("document.getElementById('v-title').click(); 1"); await g.until("!!document.getElementById('hm-x')", 6000).catch(() => {});
+    const w3 = await say(g); check(/確認済み 1\/2/.test(w3.b) && /抜ける/.test(w3.x), 'a guest kept waiting may leave the room ' + JSON.stringify(w3));
     await h.eval("document.getElementById('v-title').click(); 1");
-    await h.until('G.Coop.hall && G.Lobby.active', 20000);
+    for (const p of [h, g]) await p.until('G.Coop.hall && G.Lobby.active', 20000);
+    check(true, 'the last one\'s word: both back in the hall');
     await h.eval('play(); goTo(-2, 2, Math.PI / 2)');
     await sleep(1200);
-    const b1 = await J(h, "const rp = G.Coop.players.get(1); return { live: G.Coop.live, room: G.Coop._inRoom, n: G.Coop.players.size, gVis: !!(rp && rp.body && rp.body.root.visible), gHall: !!rp.inHall, diff: G.Run.cur.id, cls: G.player.cls };");
+    const b1 = await J(h, "const rp = G.Coop.players.get(1); return { live: G.Coop.live, room: G.Coop._inRoom, n: G.Coop.players.size, diff: G.Run.cur.id, cls: G.player.cls };");
     check(!b1.live && b1.room && b1.n === 2 && b1.diff === 'hard' && b1.cls === 'mage', 'the host back in the hall: the room still open, its difficulty and class kept ' + JSON.stringify(b1));
-    check(!b1.gVis && !b1.gHall, 'the guest, still on its clear screen, is not drawn in the hall yet');
-    await g.eval("document.getElementById('v-title').click(); 1");
-    await g.until('G.Coop.hall && G.Lobby.active', 20000);
     await g.eval('play(); goTo(2, 2, -Math.PI / 2)');
     await h.until("(() => { const rp = G.Coop.players.get(1); return rp.inHall && rp.body && rp.body.root.visible && rp.pos.distanceTo(G.Lobby.toWorld(2, 0, 2)) < 0.8; })()", 15000).catch(() => {});
     const b2 = await J(h, "const rp = G.Coop.players.get(1); return { vis: !!(rp.body && rp.body.root.visible), hall: !!rp.inHall, rdy: !!rp.rdy };");

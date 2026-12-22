@@ -164,8 +164,9 @@
       { t: r + 0.08, p: [0.04, -0.26, -0.52], q: [0.1, 0.3, -1.4], f: 'relax', e: 'o' },
       { t: 0.4, p: [-0.02, -0.39, -0.4], q: [-0.2, 0.3, -1.3], e: 's' },
       GE(0.72)],
-      body: [{ t: 0 }, { t: 0.06, p: 0.016, y: -0.02, r: -0.012, f: -0.015 }, { t: r + 0.04, p: -0.02, y: 0.02, r: 0.018, f: 0.06, d: 0.01 },
-        { t: 0.42, f: 0.018, y: 0.005 }, { t: 0.72 }],
+      // (no turn of the view: it is seen to go where the sights are)
+      body: [{ t: 0 }, { t: 0.06, r: -0.012, f: -0.015 }, { t: r + 0.04, r: 0.018, f: 0.06, d: 0.01 },
+        { t: 0.42, f: 0.018 }, { t: 0.72 }],
       snd: [[0, 'cl', 1], [0.03, 'sw', 0.3, 0.24]] };
   });
   // ---- 氷槍: a knife's throw: the hand cocked up beside the shoulder, palm in, and the forearm snapped down forward over the elbow, the

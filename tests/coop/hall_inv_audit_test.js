@@ -116,7 +116,8 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     info('9.4', 'the guest\'s run changed (a rare gun, 900 coins): the host\'s keepsake of it', sv2);
     // the run won: both back in the hall
     await h.eval('G.game.run.dev = true; G.game.victory(); 1');
-    for (const p of [h, g]) { await p.until("!!document.getElementById('v-title')", 20000).catch(() => {}); await p.eval("const b = document.getElementById('v-title'); if (b) b.click(); 1"); await p.until('G.Coop.hall && G.Lobby.active', 20000).catch(() => {}); await p.eval(PREP); await p.eval('play()'); }
+    for (const p of [h, g]) { await p.until("!!document.getElementById('v-title')", 20000).catch(() => {}); await p.eval("const b = document.getElementById('v-title'); if (b) b.click(); 1"); }
+    for (const p of [h, g]) { await p.until('G.Coop.hall && G.Lobby.active', 20000).catch(() => {}); await p.eval(PREP); await p.eval('play()'); }
     const gb = await J(g, 'return mineOf();');
     check(gb.guns === kit.gun && gb.coins === 0 && gb.lobby, '6.3', 'co-op: back in the hall after the run, the guest carries its class\'s kit only, no coins', gb);
     const sv3 = await J(h, "const s = G.Coop.saved || {}; return { n: Object.keys(s).length, guns: Object.values(s).map((x) => (x.d.weapons || []).map((w) => w.id).join()).join('|'), coins: Object.values(s).map((x) => x.d.coins).join('|') };");

@@ -210,7 +210,7 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
     const r2a = await J(a, `return G.Coop.FriendRec.get('${B}');`), r2b = await J(b, `return G.Coop.FriendRec.get('${A}');`);
     check(r2a && r2a.n === 2 && r2b && r2b.n === 2, 'back in after a reload, then cleared: still 2 on both sides ' + JSON.stringify([r2a, r2b]));
     check(r2a && r2a.d === diff && r2b && r2b.d === diff, 'the clear kept with its difficulty (' + diff + ')');
-    await a.eval("document.getElementById('v-title') && document.getElementById('v-title').click(); 1");
+    for (const p of [a, b]) await p.eval("document.getElementById('v-title') && document.getElementById('v-title').click(); 1");
     await a.until('G.Coop.hall && G.Lobby.active', 30000).catch(() => {});
     await a.eval("play(); G.Lobby.open('bell'); 1");
     await a.until(`/一緒に 2 回/.test(card('${B}'))`, 10000).catch(() => {});

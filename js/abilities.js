@@ -231,6 +231,13 @@
     return { o, d, wh, e, point, floorPt };
   }
   A.aim = aim;
+  // A thrown thing sent off along the line of the sights from the eye itself: it goes where they are at any distance, on through all it
+  // pierces, drawn off by no foe beside them. Only its drawing starts at the hand (combat.js, vis)
+  function sightShot(pr, hand) {
+    const p = C.spawnProjectile(Object.assign(pr, { pos: P.eyePos() }));
+    if (p && p.mesh && !p.vis) { p.vis = { off: hand.clone().sub(p.pos), T: 0.12, s0: 1 }; p.mesh.position.add(p.vis.off); }
+    return p;
+  }
 
   // What the step a held skill was let go at is worth to its cast (skillcast.js SC.worth): lv, i its step from 0, k its strength, t the
   // time of a stun or a freeze, up what of its numbers grows. ONE: a skill just pressed. A.chg: while a cast goes off, its own
@@ -577,27 +584,25 @@
         break;
       }
       case 'spear': case 'icespear': case 'fireball': {
-        const o = P.handPos(); const a = aim(80); const tgt = a.e ? a.e.centerPos() : a.wh ? a.wh.point : a.o.clone().addScaledVector(a.d, 80);
-        const d0 = tgt.sub(o).normalize();
+        const o = P.handPos(), d0 = P.forward();
         const kind = id === 'spear' ? 'spear' : id === 'icespear' ? 'icespear' : 'fireball';
         for (const ang of fan(m.x_triple)) {
           const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = 1; // (the side ones as hard as the middle one)
-          const pr = { kind, pos: o.clone(), vel: d.multiplyScalar(id === 'fireball' ? 40 : 65 * [1, 1.15, 1.35][ch.i]), swell: id === 'fireball' ? [1, 1.25, 1.6][ch.i] : 1, grav: id === 'spear' ? 3 : 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6 } };
+          const pr = { kind, vel: d.multiplyScalar(id === 'fireball' ? 40 : 65 * [1, 1.15, 1.35][ch.i]), swell: id === 'fireball' ? [1, 1.25, 1.6][ch.i] : 1, grav: 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: id === 'fireball' ? 0 : 99, life: 4, info: { src: 'skill', shieldMul: p.shieldMul || 1, knock: 6 } };
           // (氷槍 throws water with its ice: the foe freezes - element.js EL.wet; 永久凍結: a second longer)
           if (id === 'icespear') pr.onHitEnemy = (e) => { G.Elem.wet(e); if (m.x_deep && e.alive && e._elFrozen && e.st.frozen > 0) e.st.frozen += 1; };
           if (id === 'fireball') { pr.explode = p.r; pr.info = { src: 'skill', burn: true, color: 0xff8030 }; if (m.x_napalm) pr.onDetonate = (q) => { C.explode(q.pos, q.explode, q.dmg, Object.assign({ src: 'explosion' }, q.info)); /* (an onDetonate takes the place of the blast: the fireball's own blast first, then the fire left behind) */ const g = q.pos.clone(); const fl = G.world.floorBelow(g.x, g.y + 0.5, g.z); if (fl > -50) g.y = fl; C.zone(g, p.r * 0.7, 4, 'fire', sc(28)); }; }
-          C.spawnProjectile(pr);
+          sightShot(pr, o);
         }
         G.sfx.whoosh(0.3, 0.8); if (id === 'fireball') G.sfx.fire(o); if (id === 'icespear') G.sfx.ice(o);
         break;
       }
       case 'waterbolt': {
         // 水弾: a ball of water that bursts on what it hits and soaks everything around (element.js)
-        const o = P.handPos(); const a = aim(80); const tgt = a.e ? a.e.centerPos() : a.wh ? a.wh.point : a.o.clone().addScaledVector(a.d, 80);
-        const d0 = tgt.sub(o).normalize();
+        const o = P.handPos(), d0 = P.forward();
         for (const ang of fan(m.x_triple)) {
           const d = d0.clone().applyAxisAngle(V(0, 1, 0), ang), k = 1; // (the side ones as hard as the middle one)
-          C.spawnProjectile({ kind: 'waterorb', pos: o.clone(), vel: d.multiplyScalar(48), grav: 2, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: 0, life: 4, explode: p.r, info: { src: 'skill', color: 0x3f9dff, small: true } });
+          sightShot({ kind: 'waterorb', vel: d.multiplyScalar(48), grav: 0, owner: 'player', dmg: sc(p.dmg) * k, radius: 0.25, pierce: 0, life: 4, explode: p.r, info: { src: 'skill', color: 0x3f9dff, small: true } }, o);
         }
         G.sfx.whoosh(0.3, 1.1);
         break;

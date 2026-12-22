@@ -58,7 +58,7 @@
   // (shared shapes and materials)
   K.freeBody = function (B) {
     if (!B || B.freed) return;
-    B.freed = true;
+    B.freed = true; edgeOff(B);
     for (const s of [B.tag, B.badge]) if (s && s.material.map) s.material.map.dispose();
     for (const s of [B.tag, B.badge, B.glow, B.hpBg, B.hpFg]) if (s) s.material.dispose();
   };
@@ -67,6 +67,7 @@
   function holdModel(B, rp) {
     const key = (rp.mm ? 'm:' : 'g:') + rp.w;
     if (B.holdKey === key) return;
+    edgeOff(B); // (the model taken out of the hand may be shown elsewhere: nothing of the edge stays on it)
     if (B.holdKey) B.swapT = 0; // (a change of weapon: the arm drops and brings the next up, swapArm)
     B.holdKey = key;
     if (B.shieldG) { if (B.shieldG.parent) B.shieldG.parent.remove(B.shieldG); B.shieldG = null; }
@@ -173,9 +174,58 @@
     // in sight: a thin edge
     [-28, new THREE.ShaderMaterial(Object.assign({ vertexShader: XR_VS, fragmentShader: XR_FS, uniforms: xrU(0, 0.9, 3.0), depthTest: true }, XR_OFF))],
   ]);
+  // ---------------- the one you are up against in a bout (versus.js): a bright edge round the whole figure ----------------
+  // Each solid part is drawn again in one plain colour, eight times, every time moved a few pixels to another side: after the world (a wall
+  // or a rock in front hides it as it hides the figure: nothing shows through) and before the figure itself, which then covers all of it
+  // but what juts out round it. Then once more for its depth alone, so that water or mist behind it is not laid over it. As wide on the
+  // screen at any distance. (By the order they are drawn in, not by the stencil: the target
+  // the world is drawn into has none, post.js)
+  const EDGE_N = 8, EDGE_VS = 'uniform float uW; uniform float uB; void main() { vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec2 o = instanceMatrix[3].xy * 1.0e4 * uW; o.x *= projectionMatrix[0][0] / projectionMatrix[1][1]; '
+    + 'c.xy += o * c.w; c.z += projectionMatrix[3][2] * uB / max(c.w, 0.2); gl_Position = c; }'; // (uB: how much nearer than the part itself, m)
+  const EDGE_FS = 'uniform vec3 uC; void main() { gl_FragColor = vec4(uC, 1.0); }';
+  let edgeM = null, edgeZ = null, edgeI = null, edgeS = null;
+  function edgeMesh(geo, z) {
+    if (!edgeM) {
+      // (uW: half the screen's height is 1; the ways are kept a ten-thousandth long, so that drawn with another material they stay put)
+      // (the colour 3 cm nearer, so that the floor under the feet does not eat it; the depth 5 cm further, behind what glows on the figure)
+      const mk = (b, o) => new THREE.ShaderMaterial(Object.assign({ vertexShader: EDGE_VS, fragmentShader: EDGE_FS, uniforms: { uC: { value: new THREE.Color(0xff2436) }, uW: { value: 0.0052 }, uB: { value: b } }, side: THREE.DoubleSide }, o));
+      edgeM = mk(0.03, { depthWrite: false }); edgeZ = mk(-0.05, { colorWrite: false });
+      const a = new Float32Array(EDGE_N * 16), m = new THREE.Matrix4();
+      for (let i = 0; i < EDGE_N; i++) { const w = i / EDGE_N * Math.PI * 2; m.makeTranslation(Math.cos(w) * 1e-4, Math.sin(w) * 1e-4, 0).toArray(a, i * 16); }
+      edgeI = new THREE.InstancedBufferAttribute(a, 16); edgeS = new THREE.Sphere(new THREE.Vector3(), 1);
+    }
+    const q = new THREE.InstancedMesh(geo, z ? edgeZ : edgeM, EDGE_N);
+    q.instanceMatrix = edgeI; q.boundingSphere = edgeS; q.raycast = () => {}; q.frustumCulled = false; q.castShadow = q.receiveShadow = false; q.renderOrder = z ? 3 : 1;
+    q.userData.edge = q.userData.rime = true; // (rime: passed over by what lays a coat over every part - the frost, the red of one who is down)
+    return q;
+  }
+  // (a part's own: [the part, its two shells, the order it was drawn in before])
+  const edgeGone = ([o, q, z, ro]) => { o.remove(q); o.remove(z); o.renderOrder = ro; };
+  function edgeOff(B) {
+    if (!B || !B.edge) return;
+    for (const e of B.edge) edgeGone(e);
+    B.edge = null;
+  }
+  K.edge = function (B, on) {
+    if (!B) return;
+    if (!on) { edgeOff(B); return; }
+    const t = performance.now(); if (B.edge && t < B.edgeT) return;
+    B.edgeT = t + 250;
+    const L = [], had = new Map((B.edge || []).map((e) => [e[0], e])), list = [];
+    B.root.traverse((o) => { if (o.isMesh && o.geometry && !o.userData.rime && !o.userData.xr && !(o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending))) L.push(o); });
+    for (const o of L) {
+      const e = had.get(o);
+      if (e && e[1].geometry === o.geometry) { list.push(e); had.delete(o); continue; }
+      if (e) { edgeGone(e); had.delete(o); }
+      const q = edgeMesh(o.geometry), z = edgeMesh(o.geometry, true); list.push([o, q, z, o.renderOrder]); o.renderOrder = 2; o.add(q); o.add(z);
+    }
+    for (const e of had.values()) edgeGone(e);
+    B.edge = list;
+  };
   function warmXr() {
     if (xrWarm) return; xrWarm = 1;
     const g = new THREE.SphereGeometry(0.001, 4, 3), ms = xrM().map(([ro, mt]) => { const m = new THREE.Mesh(g, mt); m.renderOrder = ro; m.frustumCulled = false; m.position.set(0, -500, 0); G.scene.add(m); return m; });
+    for (const z of [false, true]) { const q = edgeMesh(g, z); q.position.set(0, -500, 0); G.scene.add(q); ms.push(q); }
     setTimeout(() => { for (const m of ms) G.scene.remove(m); g.dispose(); }, 1500);
   }
   function xrayLook(B, on) {
@@ -206,6 +256,7 @@
     if (B.shieldG) B.shieldG.visible = !!(B.hold && B.hold.visible);
     frozenLook(B, rp, !!(rp.ps & 64) && !rp.dead);
     // (the armour they wear: put on again only when it changed, armorlook.js - frozen or not)
+    if (B.edge && B.edgeA !== rp.ar) edgeOff(B); B.edgeA = rp.ar; // (its parts are about to be made anew)
     if (G.ArmorLook) G.ArmorLook.sync(J, rp.ar || '');
     if (B.frz) return; // (frozen: held in the pose it had)
     if (rp.sw && B.sw === 0) {

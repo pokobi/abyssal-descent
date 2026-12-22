@@ -8,7 +8,7 @@
 //   fight  until one is down
 //   end    who won, for a moment
 //   rest   15 s: the bag open to them, or on at once when both are ready
-//   over   the scores; from there back to the hall, as from the clear screen
+//   over   the scores; from there back to the hall together, as from the clear screen (hall.js)
 //
 // The other player is a foe on each fighter's own screen (the rival: E.list has it, without a mind of its own, where the other's body is), so
 // that all that strikes, marks, slows and stuns foes does so here as well. What a blow of yours comes to there is sent over ('vsh') and lands
@@ -70,7 +70,7 @@
     function want(id, on) {
       if (H.ph === 'none' || H.ph === 'over') return;
       const i = H.w.indexOf(id);
-      if (on && i < 0) { H.w.push(id); if (H.ph !== 'off') score(id); } else if (!on && i >= 0 && H.ph === 'off') H.w.splice(i, 1); else return;
+      if (on && i < 0) { H.w.push(id); if (H.ph !== 'off') score(id); if (K.homeOff) K.homeOff(id); } else if (!on && i >= 0 && H.ph === 'off') H.w.splice(i, 1); else return;
       if (H.ph === 'off') H.end = H.w.length >= 2 ? H.end || now() + WAIT * 1000 : 0;
       else if (H.ph === 'rest') H.nx = nextPair();
       cast();
@@ -322,7 +322,7 @@
       rv = e; pend.length = 0; ccQ.length = 0; last = null;
       place(e, rp); E.add(e);
     }
-    function dropRival() { const e = rv; rv = null; if (!e) return; e.removed = true; e.alive = false; const i = E.list.indexOf(e); if (i >= 0) E.list.splice(i, 1); }
+    function dropRival() { const e = rv; rv = null; if (!e) return; const rp = K.players.get(e.rid); if (rp) K.edge(rp.body, false); e.removed = true; e.alive = false; const i = E.list.indexOf(e); if (i >= 0) E.list.splice(i, 1); }
     function place(e, rp) {
       e.pos.copy(rp.pos); e.vel.copy(rp.vel); e.yaw = rp.yaw + Math.PI; e.height = 1.8 * (rp.szv || 1) * (rp.cr ? 0.72 : 1); e.radius = 0.45 * (rp.szv || 1);
       shape(e.hitW, { body: rp.body, sz: rp.szv || 1, pos: rp.pos, yaw: rp.yaw, h: e.height });
@@ -741,6 +741,7 @@
       restUp = false;
       const s = G.ui.screen(`<div class="panel vs-panel"><div class="vs-ttl">対戦結果</div>${table(sc)}<div class="vs-btns"><button class="btn primary" id="vs-home">⬇️ 降下口へ戻る</button></div></div>`, 'dim');
       s.querySelector('#vs-home').onclick = () => { G.sfx.ui('click'); GM.toLobby(); };
+      if (K.homeDraw) K.homeDraw(); // (with others there: together, once all are done with the scores - hall.js)
     }
     // the bag closed between two bouts: back to the scores, the pointer left free
     const ic0 = G.InvUI.close;
@@ -793,6 +794,8 @@
         for (const s of [B.tag, B.badge, B.hpFg, B.hpBg]) if (s && !watched) s.visible = false;
         if (!K.boutIn(rp.id) && S.ph !== 'rest') B.root.visible = false;
         else if (foe && rp.ps & 16 && !rp.dead) B.root.visible = false;
+        // (a bright edge round the one you fight, where it is in sight: body.js)
+        K.edge(B, !!foe && S.ph !== 'rest' && !rp.dead && !S.fell.has(rp.id));
       }
     };
     K.onNet = function () {

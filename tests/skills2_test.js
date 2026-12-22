@@ -140,6 +140,16 @@ window.__s2 = {
     const kill = await J('JSON.stringify({ dead: !__s2.e.alive || __s2.e.hp <= 0, cd: __s2.s.cd, ready: G.abilities.ready(__s2.s) })');
     ok(kill.dead && (kill.ready || kill.cd < 0.5), `a kill brings the cooldown back (${JSON.stringify(kill)})`);
 
+    // ---- 投槍・氷槍・火球・水弾: along the line of the sights, however far, a foe just beside them drawing them off no more, and no drop
+    for (const [id, kind] of [['spear', 'spear'], ['icespear', 'icespear'], ['fireball', 'fireball'], ['waterbolt', 'waterorb']]) {
+      const fly = await J(`(() => { __s2.clean(__s2.yaw, 0.03); const P = G.player, e = __s2.dummy(9), s = new THREE.Vector3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
+        e.pos.addScaledVector(s, e.radius + 0.5); e.model.group.position.copy(e.pos); e.updateHits(); const o = P.eyePos(), d = P.forward(); __s2.cast('${id}');
+        const q = G.combat.projectiles.find((p) => p.kind === '${kind}' && p.owner === 'player'); let off = 0, far = 0;
+        for (let i = 0; q && i < 18 && far < 13 && !q.stuck && G.combat.projectiles.includes(q); i++) { G.game.step(1 / 60, 1); const v = q.pos.clone().sub(o); far = v.dot(d); off = Math.max(off, v.addScaledVector(d, -far).length()); }
+        return JSON.stringify({ found: !!q, off: +off.toFixed(3), far: +far.toFixed(1) }); })()`);
+      ok(fly.found && fly.off < 0.03 && fly.far > 8, `${id} flies where the sights are (${JSON.stringify(fly)})`);
+    }
+
     // ---- 盾突進: on open ground, a foe, a guardian
     await p.eval('__s2.clean(__s2.yaw, 0); G.player.cls = "heavy"; __s2.cast("sk_shieldrush"); __s2.run(0.8)');
     m = await J('JSON.stringify(__s2.moved())');
@@ -155,7 +165,7 @@ window.__s2 = {
       const mid = b.reduce((s, v) => [s[0] + v[0] / b.length, s[1] + v[1] / b.length], [0, 0]), dx = mid[0] - P.pos.x, dz = mid[1] - P.pos.z;
       return JSON.stringify({ a: a.length, b: b.length, up: Math.max(0, ...b.map((v) => Math.abs(v[2] - y0))), off: Math.abs(dx * f.z - dz * f.x) }); })()`);
     ok(lane.a > 10 && lane.b === lane.a && lane.up < 0.5 && lane.off < 0.05, `its lane stays on the floor while you jump, straight ahead (${JSON.stringify(lane)})`);
-    for (const mv of ['sk_shieldrush_ch', 'spear_ch', 'sk_shieldcharge']) {
+    for (const mv of ['sk_shieldrush_ch', 'spear_ch', 'sk_shieldcharge', 'sk_javelin']) {
       const turn = await J(`(() => { __s2.clean(__s2.yaw, 0); G.CastAnim.play('${mv}'); let y = 0, d = 0; for (let i = 0; i < 78; i++) { G.game.step(1 / 60, 1); const b = G.CastAnim.body(); y = Math.max(y, Math.abs(b.y)); d = Math.max(d, Math.abs(b.d) + Math.abs(b.f)); } G.CastAnim.stop(); return JSON.stringify({ y, d }); })()`);
       ok(turn.y < 1e-3 && turn.d > 0.005, `${mv}: the body moves, the view is not turned off the aim (${JSON.stringify(turn)})`);
     }

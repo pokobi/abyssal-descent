@@ -108,6 +108,10 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     const fig = await J(h, '(() => { const R = G.Coop.VS.rival(), y = R.pos.y; return R.hitW.map((q) => [q.part, +(q.w.y - y).toFixed(2), +Math.hypot(q.w.x - R.pos.x, q.w.z - R.pos.z).toFixed(2)]); })()');
     console.log('      the volumes', JSON.stringify(fig));
     check(fig[0][0] === 'head' && fig[0][1] > 1.45 && fig[0][1] < 1.9 && fig[1][1] > 1.0 && fig[1][1] < 1.5 && fig.slice(4).every((q) => q[1] < 1.0 && q[1] > 0) && fig.every((q) => q[2] < 0.6), 'the volumes stand where the body does');
+    // (the edge round the one you fight: on every solid part of it, drawn behind the figure and tested against the world's depth; never on oneself)
+    const edge = (pg, id) => J(pg, `(() => { const B = G.Coop.players.get(${id}).body, L = (B && B.edge) || []; let n = 0; if (B) B.root.traverse((o) => { if (o.userData.edge) n++; }); return { n, on: L.length, ok: L.every((e) => e[1].parent === e[0] && e[0].renderOrder === 2 && e[1].renderOrder === 1 && e[1].material.depthTest && !e[1].material.depthWrite), ro: B ? B.root.children.length : 0 }; })()`);
+    const ed1 = [await edge(h, 1), await edge(g, 0)];
+    check(ed1.every((q) => q.on > 0 && q.n === q.on * 2 && q.ok), 'each sees the other with an edge round it ' + JSON.stringify(ed1));
     const vita = () => J(g, '{ hp: G.player.hp, max: G.player.stats.maxHp, mul: G.combat.defMul(G.player.stats.defense) * (1 - G.player.stats.armor), dead: G.player.dead }');
     // a blow of a known size: a tenth of it, through the defence
     await g.eval('G.player.hp = G.player.stats.maxHp; 1');
@@ -197,6 +201,7 @@ const ID = process.argv[2] || 'madman', OUT = process.env.VS_OUT || '';
     // ---------------- between the bouts
     await phase(h, 'rest', 1, 10000); await phase(g, 'rest', 1, 5000); await sleep(400);
     check(await g.eval("!G.player.dead && G.game.state === 'modal' && !!document.getElementById('vs-ok') && !document.getElementById('vs-end')") && await h.eval("!!document.getElementById('vs-end') && !!document.getElementById('vs-ok')"), 'both up, the scores shown; only the host can end it');
+    { const ed2 = [await edge(h, 1), await edge(g, 0)]; check(ed2.every((q) => !q.on && !q.n), 'nothing of the edge is left between the bouts ' + JSON.stringify(ed2)); }
     check(await g.eval("/直前に受けた攻撃/.test(document.querySelector('#screens').textContent)"), 'the one who lost sees the last blows');
     await shot(h, '09_rest_host'); await shot(g, '10_rest_guest');
     await g.eval("document.getElementById('vs-bag').click(); 1"); await sleep(400);

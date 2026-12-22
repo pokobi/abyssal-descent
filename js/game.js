@@ -173,7 +173,8 @@
       localStorage.setItem(CTX_LOG, JSON.stringify(log));
     } catch (er) { /* storage unavailable: reloaded all the same */ }
     try { sessionStorage.setItem(CTX_RESUME + '.lost', '1'); } catch (er) { /* (then the minute counts the reload too) */ }
-    try { if (GM.run && GM.slot && GM.loadRun()) sessionStorage.setItem(CTX_RESUME, JSON.stringify({ slot: GM.slot, t: now })); else if (G.Lobby && G.Lobby.active) sessionStorage.setItem(CTX_RESUME, JSON.stringify({ lobby: 1, t: now })); } catch (er) { /* then the title */ }
+    // (ctxSkip: a run with others in it comes back by a way of its own)
+    try { if (GM.ctxSkip && GM.ctxSkip()) { /* that way */ } else if (GM.run && GM.slot && GM.loadRun()) sessionStorage.setItem(CTX_RESUME, JSON.stringify({ slot: GM.slot, t: now })); else if (G.Lobby && G.Lobby.active) sessionStorage.setItem(CTX_RESUME, JSON.stringify({ lobby: 1, t: now })); } catch (er) { /* then the title */ }
     GM.ctxNotice('描画を復旧しています…（再読み込み中）');
     GM.debug = true; // (the "leave this page?" question, input.js, is for a player closing the tab, not for this)
     location.reload();
@@ -945,6 +946,9 @@
     }, 450);
     return true;
   };
+  // Each run has a number of its own (run.rid), kept with it: taken up again - alone, or by everyone of a shared game, on any day - it is
+  // the same run still, and what it has paid already is known by it (meta.js M.award)
+  GM.newRid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // slot: 1..3 = save there (the old run in that slot is replaced by the first checkpoint); null = no saving (dev); undefined = the slot in use
   GM.startRun = function (diff, slot) {
     G.sfx.init();
@@ -961,7 +965,7 @@
     GM.seed = seed;
     GM.rng = new G.RNG(seed);
     GM.time = 0;
-    GM.run = { coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 };
+    GM.run = { rid: GM.newRid(), coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 };
     GM.run.diff = Object.assign({}, G.Run.cur); GM.won = false;
     G.Run.legacy = !!G.Run._nextLegacy; G.Run._nextLegacy = false; if (!G.Run.legacy) GM.run.fd = 1; // (fd: this run draws its fields; see runplan.js)
     // the fields of this run, drawn now and kept with it: the fields you went into in your last game are passed over (save lastFields,
@@ -1076,6 +1080,7 @@
     GM.seed = d.seed; GM.rng = new G.RNG((d.seed ^ U.hashStr('resume' + d.area)) >>> 0);
     GM.time = 0;
     GM.run = Object.assign({ coins: 0, coinsTotal: 0, kills: 0, headshots: 0, combo: 0, lastKillT: -10, multi: 0, multiT: -10, dmgTaken: 0, destroyed: 0, startT: 0, areasCleared: 0, shopVisits: 0 }, d.run, { combo: 0, lastKillT: -10, multiT: -10, startT: 0 });
+    if (!GM.run.rid) GM.run.rid = GM.newRid(); // (a run saved before they had one)
     G.Run.set((d.run && d.run.diff && d.run.diff.id) || 'normal', d.run && d.run.diff && d.run.diff.lv);
     G.Run.legacy = !(d.run && d.run.fd); // (a run saved before the field draw keeps its old fields)
     GM.applyPlayerSnap(d);

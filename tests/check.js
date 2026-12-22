@@ -78,7 +78,7 @@ const T = {
   armor_main: ['tests/armor_main_test.js'],
   descent: ['tests/coop/descent_lobby_test.js'],
   comein: ['tests/coop/comein_test.js'], hits: ['tests/coop/hits_test.js'], fbsync: ['tests/coop/fbsync_test.js'], fboss_hits: ['tests/coop/fboss_hits_test.js'], hunt_hits: ['tests/coop/hunt_hits_test.js'],
-  friends: ['tests/coop/friends_test.js'], entry: ['tests/coop/entry_test.js'], handoff: ['tests/coop/handoff_test.js'],
+  friends: ['tests/coop/friends_test.js'], entry: ['tests/coop/entry_test.js'], coop_resume: ['tests/coop/resume_test.js'],
   alone: ['tests/coop/alone_test.js'], ping: ['tests/coop/ping_test.js'],
   clean: ['tests/clean_test.js'],
   lobby_look: ['tests/lobby_look_test.js'],
@@ -257,7 +257,7 @@ const MAP = [
   [/^js\/fboss_\w+\.js$|^js\/coop\/(host|client|fxsync)\.js$|^tests\/coop\/(fbsync|fboss_hits)_test\.js$/, ['fbsync', 'fboss_hits']],
   [/^js\/(hunt|bosses4|bosses5\w?|bosses7)\.js$|^js\/coop\/(host|client)\.js$|^tests\/coop\/hunt_hits_test\.js$/, ['hunt_hits']],
   // (the host gone in a run: a guest goes on alone from the area's entrance, its kit kept)
-  [/^js\/coop\/(core|hall|host|client)\.js$|^js\/(game|midsave)\.js$|^tests\/coop\/handoff_test\.js$/, ['handoff']],
+  [/^js\/coop\/(back|core|hall|host|client|net)\.js$|^js\/(game|midsave|meta|lobby_stele)\.js$|^tests\/coop\/resume_test\.js$/, ['coop_resume']],
   // (a team-mate's equipment seen from the hall's list and the pause menu, the one asked answering; the runs gone down with each friend, counted once a run)
   [/^js\/coop\/(inspect|friendrec|friends|core|hall)\.js$|^js\/(statusui|forge|data_armor|data_weapons|classes)\.js$|^index\.html$|^tests\/coop\/inspect_test\.js$/, ['inspect']],
   // (the hall of descent shared: two in it see each other and each other's class, the host's difficulty reaches the guest, both aboard go down into the same run, back to the same hall after it)

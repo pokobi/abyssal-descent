@@ -451,6 +451,7 @@
   // ---------------- the end of a run ----------------
   // result: { end: 'clear' | 'death' | 'quit', first, shown (a run given up whose result screen shows the breakdown: no notice of it) } -> the breakdown (also kept as M.last for the result screen), or null when nothing is
   // due (a developer's run, the tutorial, a run already paid). Paid once a run whatever the way it ends (each co-op page pays its own player)
+  const PAID_KEEP = 30;
   M.award = function (result) {
     const GM = G.game, run = GM && GM.run, R = G.Run;
     if (!run || run.dev || run.metaPaid || !M.on() || !R) return null;
@@ -462,7 +463,16 @@
     const res = M.calc({ diff: run.diff || R.cur, bosses, clear, first: !!o.first, lanterns: run.lanterns || 0, lanternsOn: R.revivesAllowed() });
     if (M.timeBonus) M.timeBonus(res, run, clear ? R.areas() : Math.max(1, GM.area | 0), clear); // (the run's time: its row, and a bonus once it is set - the end of this file)
     res.end = o.end; res.run = run;
-    if (res.total > 0) tx((m) => { m.got += res.total; });
+    // A run is paid once in all, however many times it is left and come back to (a shared game's guest out of it and in again): what each
+    // run has paid is kept by its number, and only what this end is worth over that is given - never taken back
+    let give = res.total;
+    if (run.rid) {
+      sync();
+      const L = Array.isArray(data().paid) ? data().paid : [], was = (L.find((q) => q && q[0] === run.rid) || [0, 0])[1] || 0;
+      give = Math.max(0, res.total - was);
+      if (was > 0) { res.rows.push({ label: '受け取り済み', v: -Math.min(was, res.total) }); res.total = give; }
+      if (give > 0) tx((m) => { m.paid = (Array.isArray(m.paid) ? m.paid : []).filter((q) => q && q[0] !== run.rid).concat([[run.rid, was + give]]).slice(-PAID_KEEP); m.got += give; });
+    } else if (give > 0) tx((m) => { m.got += give; });
     res.left = M.pts();
     M.last = res;
     if (o.end === 'quit' && !o.shown && res.total > 0 && G.ui && G.ui.toast) G.ui.toast(`${W.icon} ${W.pt} +${U.fmt(res.total)}`, 'good');

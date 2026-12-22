@@ -77,7 +77,7 @@
     for (let i = 1; i <= gm.SLOTS; i++) {
       const d = gm.loadRun(i); if (!d) { out.push({ i, empty: true }); continue; }
       const df = d.run && d.run.diff && R.DIFFS[d.run.diff.id] ? d.run.diff : null, cl = G.Classes && G.Classes.BY[d.cls || (d.run && d.run.cls)], t = new Date(d.t);
-      out.push({ i, cls: cl, area: d.area, diff: df ? label(df) : '', col: df ? look(df).col : '', when: `${t.getMonth() + 1}/${t.getDate()} ${p2(t.getHours())}:${p2(t.getMinutes())}` });
+      out.push({ i, cls: cl, area: d.area, diff: df ? label(df) : '', col: df ? look(df).col : '', with: G.ui.teamOf(d), when: `${t.getMonth() + 1}/${t.getDate()} ${p2(t.getHours())}:${p2(t.getMinutes())}` });
     }
     return out;
   }
@@ -97,7 +97,7 @@
     glowTick(true);
     return true;
   }
-  function resume(i) { G.sfx.ui('select'); GM().continueRun(i); }
+  function resume(i) { G.sfx.ui('select'); if (L.hooks.resume) L.hooks.resume(i, () => { hold(); draw(true); }); else GM().continueRun(i); }
   function del(i) { G.sfx.ui('click'); G.ui.slotConfirmDelete(i, () => { hold(); draw(true); }); }
 
   // ---------------- the stele marks the depth chosen: gold laid in the cuts of its band (and in the extra's notches) ----------------
@@ -323,7 +323,7 @@
   function recsHTML() {
     return `<div class="ls-recs">${slots().map((s) => s.empty
       ? `<div class="mt-card ls-rec none"><div class="mt-ic">${IC.book}</div><div class="mt-tx"><b>スロット${s.i}</b><small>空き</small></div></div>`
-      : `<div class="mt-card ls-rec own"><button class="ls-go" data-go="${s.i}"><div class="mt-ic">${s.cls ? s.cls.icon : IC.book}</div><div class="mt-tx"><b>スロット${s.i}<em class="ls-goh">${IC.play}再開する</em></b><small>${slotLine(s)}</small><small>${s.when} に保存</small></div></button><button class="ls-btn" data-del="${s.i}" aria-label="この記録を消す" title="この記録を消す">${IC.trash}</button></div>`).join('')}</div>`;
+      : `<div class="mt-card ls-rec own"><button class="ls-go" data-go="${s.i}"><div class="mt-ic">${s.cls ? s.cls.icon : IC.book}</div><div class="mt-tx"><b>スロット${s.i}<em class="ls-goh">${IC.play}再開する</em></b><small>${slotLine(s)}</small><small>${s.when} に保存${s.with ? '　👥 ' + s.with : ''}</small></div></button><button class="ls-btn" data-del="${s.i}" aria-label="この記録を消す" title="この記録を消す">${IC.trash}</button></div>`).join('')}</div>`;
   }
   function body() {
     const lock = locked(), v = view || { id: R.cur.id, lv: R.cur.id === 'extra' ? R.cur.lv : 0 }, note = L.hooks.diffNote && L.hooks.diffNote();

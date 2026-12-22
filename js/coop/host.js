@@ -328,7 +328,9 @@
     const ea = GM.enterArea;
     GM.enterArea = function (n, kind) {
       // (the host's own run, alone: solo's area - unless friends wait to come in at this one: then the run is a shared one from here, core.js K.takeWaiting)
-      const late = !K.live && K.takeWaiting ? K.takeWaiting() : null;
+      // (a record taken up together, K.begin: everyone comes into it as one coming into a run under way does, with what was kept for them)
+      const late = K._lateAll ? [...K.players.values()].filter((rp) => rp.id) : !K.live && K.takeWaiting ? K.takeWaiting() : null;
+      if (K._lateAll) for (const rp of late) { rp.seen = performance.now(); rp.waitT = rp.seen + 30000; }
       if (!K.live) return ea.call(GM, n, kind);
       known.clear(); K._cleared = false; K._engaged = false; K._objKey = '';
       if (P.dead) K.rise(P.pos, P.stats.maxHp * 0.5, false);
@@ -337,7 +339,7 @@
       scaleFoes();
       K.clearBossObjsHost();
       // (ob: the objective panel as built here - the foes counted for every player - shown on the guest's page from the start, not its own count first)
-      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), fk: K.fpKinds(), pc: K._pcUsed || 1, ob: K.objSnap(), rt: GM.run && !GM.run.lobby ? +(GM.run.playT || 0).toFixed(2) : undefined, lk: K._lootK && K._lootK.a === n ? K._lootK.k : undefined };
+      const am = { t: 'area', n, kind, seed: GM.seed, diff: G.Run.cur.id, lv: G.Run.cur.lv, of: G.Run.legacy ? 1 : 0, fl: (GM.run && GM.run.fields) || null, fp: K.fingerprint(), fi: K.fpInfo(), fk: K.fpKinds(), pc: K._pcUsed || 1, ob: K.objSnap(), rt: GM.run && !GM.run.lobby ? +(GM.run.playT || 0).toFixed(2) : undefined, lk: K._lootK && K._lootK.a === n ? K._lootK.k : undefined, ri: K.runId() };
       K._fpArea = [am.fp, am.fi, am.fk]; // (the area as built: what one coming in later builds too - its clear's gates come after, with the word of it)
       K._fpSigArea = { n, s: K.fpSig() }; // (each thing in the way as built: said back to a guest whose world differs, K.handlers.fpq)
       if (late) { for (const id of K.players.keys()) if (id && !late.some((rp) => rp.id === id)) K.send(am, id); } else K.send(am);
@@ -446,11 +448,23 @@
       chestOut(a);
     };
     K.handlers.engage = () => K.toHall();
-    K.begin = function () {
-      K.holdEarly();
+    // Down with everyone in the room: a new run, into the record chosen (slot; 0 - the first empty one, core.js saveRun), or - resume - the
+    // run in that record taken up, from the entrance of its area (what was done in the middle of it, alone, is let go: the area is made for
+    // as many as are here). Everyone comes into a run taken up as into one under way, with what the record keeps for them (K.lateJoin)
+    K.begin = function (slot, resume) {
+      const rec = resume ? GM.loadRun(slot) : null;
+      if (resume && !(rec && rec.run)) return false;
+      if (rec) {
+        if (rec.mid) { delete rec.mid; localStorage.setItem(GM.runKey(slot), JSON.stringify(rec)); }
+        const df = rec.run.diff; if (df && G.Run.DIFFS[df.id]) K.diff = { id: df.id, lv: df.lv | 0 };
+      }
+      K.holdEarly(); K._gtLast = null;
       K.started();
-      K.send({ t: 'go' });
-      GM.startRun(K.diff, GM.firstEmptySlot() || 0); // (into a free record of the host's, when there is one: core.js saveRun)
+      K.send(rec ? { t: 'go', rs: 1, a: rec.area } : { t: 'go' });
+      if (!rec) { GM.startRun(K.diff, slot || GM.firstEmptySlot() || 0); return true; }
+      K._lateAll = 1;
+      try { GM.continueRun(slot); } finally { K._lateAll = 0; }
+      return !!GM.run;
     };
     // ---------------- what the guests did ----------------
     const dm = C.damageEnemy, ke = C.killEnemy;
@@ -722,14 +736,14 @@
     // (each kept with the run it is of, K.runId: one back in the same run takes it; one coming into a later run - shared or the host's own
     // alone - comes in with a fresh kit, as anyone new to a run does, and it counts as a run begun. A new run lets them all go: core.js)
     K.saved = K.saved || {}; // (kept: what a run taken up again brought back from its record - core.js continueRun)
-    const saveKey = (rp) => (rp.pid ? 'p:' + rp.pid : 'n:' + rp.name);
+    const saveKey = K.saveKey;
     const ofThisRun = (s) => !!s && s.r === K.runId();
     K.handlers.sv = function (m, from) { const rp = K.players.get(from); if (rp && GM.run && !GM.run.lobby) K.saved[saveKey(rp)] = { name: rp.name, addr: rp.addr || '', fc: rp.fc || '', d: m.d, r: K.runId() }; };
     // (what is kept is the kit as last sent, and the HP alone never makes it go (client.js saveMe): the HP and whether one is down, as the
     // host hears them, are put on it every beat - one back after a lost line or a reload comes back with them, not at full HP, nor up again)
     K.stampSaved = function () {
       for (const rp of K.players.values()) {
-        if (rp.id === 0 || rp.first === undefined) continue;
+        if (rp.id === 0 || rp.first === undefined || rp.inHall) continue; // (still in the hall as a record is taken up: what is heard of it is not the run's)
         const s = K.saved[saveKey(rp)]; if (!ofThisRun(s) || !s.d) continue;
         s.d.down = rp.dead ? 1 : 0; s.d.hp = rp.dead ? 0 : Math.max(1, Math.round(+rp.hp || 0));
         // (where it lies, and in which area: one back comes back there, where the others saw it fall - not at the area's start (in the
@@ -739,35 +753,18 @@
     };
     K.lateJoin = function (to, name) {
       const me = K.players.get(to) || K.pend.get(to);
-      let snap = me && K.saved[saveKey(me)];
-      if (!ofThisRun(snap)) snap = null;
-      // (one back with a new id - another tab, or the browser opened again - and perhaps another name, from the same station (the friend code
-      // of its save): what was kept for it, when it is no longer here. Without this a new tab under a new name came in with its hall's kit again,
-      // after handing out what it had)
-      if (!snap && me && me.addr) {
-        const here = new Set([...K.players.values()].filter((rp) => rp.id !== to).map(saveKey));
-        const left = Object.keys(K.saved).filter((k) => K.saved[k].addr === me.addr && !here.has(k) && ofThisRun(K.saved[k]));
-        if (left.length === 1) { snap = K.saved[left[0]]; delete K.saved[left[0]]; K.saved[saveKey(me)] = snap; }
-      }
-      // (one back while the broker still held its own address - a line cut a moment ago, a second tab of the browser - comes from a stand-in
-      // address (net.js N.start): known by the code of its save, when only one such is no longer here. Without this it came in with nothing)
-      if (!snap && me && me.fc) {
-        const here = new Set([...K.players.values()].filter((rp) => rp.id !== to).map(saveKey));
-        const left = Object.keys(K.saved).filter((k) => K.saved[k].fc === me.fc && !here.has(k) && ofThisRun(K.saved[k]));
-        if (left.length === 1) { snap = K.saved[left[0]]; delete K.saved[left[0]]; K.saved[saveKey(me)] = snap; }
-      }
-      // (one coming back from another tab, or a browser opened again, has a new id: what was kept for a player of its name who is no
-      // longer here is given - only when there is one such, and never what is kept for one still here)
-      if (!snap) {
-        const here = new Set([...K.players.values()].filter((rp) => rp.id !== to).map(saveKey));
-        const left = Object.keys(K.saved).filter((k) => K.saved[k].name === name && (!me || !me.addr || !K.saved[k].addr) && !here.has(k) && ofThisRun(K.saved[k])); // (never what was kept for another station's player of the same name)
-        if (left.length === 1) { snap = K.saved[left[0]]; delete K.saved[left[0]]; if (me) K.saved[saveKey(me)] = snap; } // (theirs from now on, under the new id)
-      }
+      // (what was kept for it in this run: under its page's own id, or - one back from another tab, or a browser opened again, under a new id
+      // and perhaps another name - what was kept for its station, for the code of its save (the broker still held its own address), or for one
+      // of its name, when only one such is no longer here: core.js K.keptKey. Without this it came in with nothing, or with its hall's kit
+      // again after handing out what it had)
+      const run = {}; for (const k of Object.keys(K.saved)) if (ofThisRun(K.saved[k])) run[k] = K.saved[k];
+      const key = me ? K.keptKey(me, run, [...K.players.values()].filter((rp) => rp.id !== to).map(saveKey)) : '', snap = key ? run[key] : null;
+      if (snap && key !== saveKey(me)) { delete K.saved[key]; K.saved[saveKey(me)] = snap; } // (theirs from now on, under the new id)
       // (this area's gates as drawn here go first: a page that opens them as it builds the area - one cleared already, its gates open from the
       // start - opens these, not a draw of its own weighed by its own bank. 'ready' sends them again for a clear still to come)
       if (K._gtLast && K._gtLast.n === GM.area + 1) K.send(K._gtLast, to);
       const fp = K._fpArea || [K.fingerprint(), K.fpInfo(), K.fpKinds()];
-      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], fk: fp[2], snap: (snap && snap.d) || null, ob: K.objSnap(), lk: K._lootK && K._lootK.a === GM.area ? K._lootK.k : undefined }, K.runState()), to);
+      K.send(Object.assign({ t: 'late', pc: K._pcUsed || 1, fp: fp[0], fi: fp[1], fk: fp[2], snap: (snap && snap.d) || null, rs: K._lateAll ? 1 : 0, ob: K.objSnap(), lk: K._lootK && K._lootK.a === GM.area ? K._lootK.k : undefined }, K.runState()), to);
     };
     // a guest whose world differs: the things in the way only the host has (where in the list, and their box) and the hashes of those only the guest has
     K.handlers.fpq = function (m, from) {

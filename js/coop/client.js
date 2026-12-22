@@ -162,7 +162,9 @@
       if (m.snap) {
         K.takeMine(m.snap);
         G.weapons.dirty = true; G.weapons.equip(true); G.ui.refreshWeapon(); G.ui.refreshItems();
-        K.msg('🔗 復帰しました。インベントリは切断前の状態です');
+        K.msg(m.rs ? `🔗 エリア ${m.n} の入口から再開` : '🔗 復帰　インベントリは切断前のまま');
+        if (!m.rs) K.takeUsed(m.snap.us);
+        if (m.snap.rp && m.snap.rp.reward) { GM.rewardPending = Object.assign({}, m.snap.rp); GM.rewardIn(1400); } // (a boon won and not chosen as the line was lost)
         // (down when the line was lost: down again - a reload is no way up. Up, the HP is as the host last heard it: host.js K.stampSaved)
         // (it lies where it fell - host.js K.stampSaved keeps the place - so the others find it where they saw it go down. Down in an area
         // the run has left since: up, as the next area got everyone down up, with the half of its health that gives)
@@ -218,14 +220,14 @@
     // count one short)
     if (G.Meta && G.Meta.useFree) { const uf = G.Meta.useFree; G.Meta.useFree = function () { const r = uf.apply(this, arguments); if (r) soon(true); return r; }; }
     setInterval(() => { if (K.live) { try { watchRun(GM.run); saveMe(); } catch (e) { console.error(e); } } }, 250);
-    window.addEventListener('pagehide', () => { if (K.live) { try { saveMe(true); } catch (e) { /* going anyway */ } } });
+    K.saveNow = () => saveMe(true); // (said as the page goes, before its goodbye: core.js pagehide)
     K.handlers.area = function (m) {
       seed0 = m.seed; K._pcHost = m.pc || 1; // (the area's chests: built for as many players as the host built it for)
       K._lootK = typeof m.lk === 'number' ? { a: m.n, k: m.lk } : null; // (each one's share of a foe's things here: host.js scaleFoes)
       if (typeof m.rt === 'number' && GM.run && !GM.run.lobby && !GM.run._timeEnd) GM.run.playT = m.rt; // (the run's time is the host's: the area left closes on it, runclock.js)
       fromHost = true;
       try {
-        if (!GM.run) { if (!K.live) K.started(); G.Run.set(m.diff, m.lv); G.Run._nextLegacy = !!m.of; G.Run.nextFields = m.fl || null; sr.call(GM, { id: m.diff, lv: m.lv }, 0); }
+        if (!GM.run) { if (!K.live) K.started(); G.Run.set(m.diff, m.lv); G.Run._nextLegacy = !!m.of; G.Run.nextFields = m.fl || null; sr.call(GM, { id: m.diff, lv: m.lv }, 0); K.takeRid(m.ri); }
         else { G.Run.legacy = !!m.of; if (m.fl) GM.run.fields = m.fl.slice(); GM.enterArea(m.n, m.kind); } // (the host's fields: its runs pass over the fields its last game went into)
       } finally { fromHost = false; }
       if (m.ob && GM.area === m.n) K.handlers.o(m.ob); // (the host's panel from the start: its foes are counted for every player, this page's own count is not)

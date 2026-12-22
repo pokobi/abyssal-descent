@@ -72,7 +72,8 @@
   // the address was taken (by this page's own earlier life on the broker, gone a moment ago, or another tab): asked again a few times, then a stand-in
   let takenN = 0;
   const taken = () => {
-    if (takenN++ < 4 && !S.temp) { setTimeout(() => { if (S.state === 'wait') impl.open(S.id); }, 3000); return; }
+    // (N.stick: till then nothing but this address will do - the others look for the host at it, back.js)
+    if ((takenN++ < 4 || Date.now() < (N.stick || 0)) && !S.temp) { setTimeout(() => { if (S.state === 'wait') impl.open(S.id); }, 3000); return; }
     S.id = N.code(10); S.temp = true; takenN = 0; impl.open(S.id);
   };
   N.stop = function () { if (impl) { try { impl.close(); } catch (e) { /* gone */ } } impl = null; set('off'); };
@@ -151,6 +152,7 @@
     };
     o.connect = (l) => {
       let c; try { c = peer.connect(PREFIX + l.id, { reliable: true, serialization: 'json', metadata: { k: l.kind } }); } catch (e) { setTimeout(() => { l.na = true; l._end(); }, 0); return; }
+      if (!c) { setTimeout(() => { l.na = true; l._end(); }, 0); return; } // (the broker's line is down just now: no way out to anybody)
       pending.set(l, l); wire(l, c);
       c.on('open', () => { pending.delete(l); l._open(); });
       setTimeout(() => { if (!l.open && pending.has(l)) { pending.delete(l); l.na = true; try { c.close(); } catch (e) { /* gone */ } l._end(); } }, 10000);

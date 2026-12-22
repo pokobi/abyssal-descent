@@ -269,6 +269,7 @@
       if (!K._opens && LB() && LB().active && !K.live) { close(); K.open(c, false, F.name()); return; }
       // (a run left: a solo one kept to go on with where it can be, else ended as giving it up ends it - its records and 功績, once)
       try {
+        K._leaving = true; if (K.live) K.sayBye(K.keptRun());
         if (K.soloRun() && g.canSuspend && g.canSuspend()) G.MidSave.tick();
         else if (g.run && !g.run.lobby) { if (g.slot && !K.live) g.clearRun(); if (g.recordRun && !g.run._rec) { g.run._rec = 1; g.recordRun(); } K.payRun('quit'); }
       } catch (e2) { console.error(e2); }

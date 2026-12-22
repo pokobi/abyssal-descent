@@ -651,10 +651,13 @@ const PREP = `try { G.sfx.setVolume && G.sfx.setVolume(0); G.save.data.settings.
       const before = await g.J('return { got: G.Meta.got(), paid: !!G.game.run.metaPaid, area: G.game.area, would: (() => { const r = G.Meta.calc({ diff: G.game.run.diff || G.Run.cur, bosses: Math.floor((Math.max(1, G.game.area) - 1) / G.Run.CYCLE), clear: false, lanterns: G.game.run.lanterns || 0, lanternsOn: G.Run.revivesAllowed() }); if (G.Meta.timeBonus) G.Meta.timeBonus(r, G.game.run, Math.max(1, G.game.area | 0), false); return r.total; })() };');
       const gid = await guestId();
       await h.eval(`G.Coop.send({ t: 'gone' }, ${gid}); 1`);
-      await g.until("!!document.getElementById('coop-tohall')", 10000);
+      // (let go: it waits to come back in - and gives it up for its hall: coop/back.js. The run's numbers first, then the way there)
+      await g.until("!!document.querySelector('#coop-back [data-bk=hall]')", 10000);
+      await g.eval("document.querySelector('#coop-back [data-bk=hall]').click(); 1");
+      await g.until("!!document.querySelector('#coop-back .cb-box.out .btn')", 10000);
       const shown = await g.J('return { title: (document.querySelector(".cb-t") || {}).textContent || "", paid: !!G.game.run.metaPaid, got: G.Meta.got() };');
-      await g.eval("document.getElementById('coop-tohall').click(); 1");
-      await g.until('G.Lobby.active', 20000).catch(() => {});
+      await g.eval("window.__was = 1; document.querySelector('#coop-back .cb-box.out .btn').click(); 1");
+      await g.until('!window.__was && window.G && G.Lobby && G.Lobby.active', 60000).catch(() => {});
       await sleep(800);
       // (the run's time multiplies what is due - meta.js M.timeBonus: counted in what was due before the cut, the few seconds between far
       // from where the bonus starts to fall)

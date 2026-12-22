@@ -1288,13 +1288,15 @@
   };
   // ---- save slots (three records of a run in progress) ----
   UI.firstUsedSlot = () => { for (let i = 1; i <= G.game.SLOTS; i++) if (G.game.loadRun(i)) return i; return 0; };
+  // (who else is in a record: the names kept with a run played with others)
+  UI.teamOf = (d) => (d && d.team && typeof d.team === 'object' ? Object.values(d.team).filter((t) => t && t.name).map((t) => U.esc(t.name)).join('・') : '');
   const slotText = (i) => {
     const d = G.game.loadRun(i), n = `スロット${i}`;
     if (!d) return { label: `${n}　空き`, sub: '' };
     const df = d.run && d.run.diff && G.Run.DIFFS[d.run.diff.id], t = new Date(d.t);
     const p2 = (v) => String(v).padStart(2, '0');
     const cl = G.Classes && G.Classes.BY[d.cls || (d.run && d.run.cls)];
-    return { label: `${n}　${cl ? cl.icon + ' ' + cl.name + '・' : ''}エリア ${d.area}${df ? '・' + df.name : ''}`, sub: `最終保存 ${t.getMonth() + 1}/${t.getDate()} ${p2(t.getHours())}:${p2(t.getMinutes())}`, cls: cl };
+    return { label: `${n}　${cl ? cl.icon + ' ' + cl.name + '・' : ''}エリア ${d.area}${df ? '・' + df.name : ''}`, sub: `最終保存 ${t.getMonth() + 1}/${t.getDate()} ${p2(t.getHours())}:${p2(t.getMinutes())}${UI.teamOf(d) ? '　👥 ' + UI.teamOf(d) : ''}`, cls: cl };
   };
   UI.slotText = slotText; // (the records' own screen: the stele's, js/lobby_stele.js)
   // delete one record after asking; afterwards (deleted or not) back(), to the screen it was asked from

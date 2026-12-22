@@ -68,15 +68,18 @@ const R = +process.env.ROLLS || 150; // (rolls of each foe's things, for the sha
   // foes of the host's, alive: n of them felled - by the host, or by a guest's own blows (g)
   // n new foes of the host's, about it (the guests are told of them)
   const foes = async (h, n, ps) => { await h.eval(`(() => { for (let i = 0; i < ${n}; i++) G.game.spawnEnemy({}); })(); 1`); await sleep(1500); for (const p of ps || []) await p.until(`G.enemies.list.filter((e) => e.alive && e._nid).length >= ${n}`, 8000).catch(() => {}); };
+  // (one that gets up again leaves nothing the first time - the bone ones, some of the deep's: those that did not stay down are not counted, and named)
+  const stayed = async (h, ids) => { const up = JSON.parse(await h.eval(`JSON.stringify(G.enemies.list.filter((e) => ${JSON.stringify(ids)}.includes(e._nid) && e.alive).map((e) => [e.def.id, e.state, e.mut ? Object.keys(e.mut).filter((q) => e.mut[q]).slice(0, 4).join('+') : '', Math.round(e.hp)]))`)); if (up.length) console.log('      got up again, not counted: ' + JSON.stringify(up)); return ids.length - up.length; };
   const fell = async (h, n, g) => {
     const ids = JSON.parse(await h.eval(`JSON.stringify(G.enemies.list.filter((e) => e.alive && e._nid && !e.custom && !e.boss && !e.noLoot).slice(0, ${n}).map((e) => { e.noReward = false; return e._nid; }))`));
-    if (!g) { await h.eval(`(() => { for (const e of G.enemies.list) if (${JSON.stringify(ids)}.includes(e._nid)) G.combat.damageEnemy(e, 1e7, { src: 'bullet' }); })(); 1`); return ids.length; }
+    if (!g) { await h.eval(`(() => { for (const e of G.enemies.list) if (${JSON.stringify(ids)}.includes(e._nid)) G.combat.damageEnemy(e, 1e7, { src: 'bullet' }); })(); 1`); return stayed(h, ids); }
     let k = 0;
     for (const id of ids) {
       const ok = await g.eval(`(() => { const e = G.enemies.list.find((x) => x._nid === ${id} && x.alive); if (!e) return 0; G.combat.damageEnemy(e, 1e7, { src: 'bullet' }); return 1; })()`);
       k += ok; await sleep(120);
     }
-    return k;
+    await sleep(800); // (the last blow's way to the host)
+    return k - (ids.length - await stayed(h, ids));
   };
   const shot = async (pair, name) => { if (!OUT) return; fs.mkdirSync(OUT, { recursive: true }); await pair[0].shot(path.join(OUT, name + '_host.png')); await pair[1].shot(path.join(OUT, name + '_guest.png')); };
   // a player stood at p, turned toward q (eye height)

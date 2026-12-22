@@ -122,20 +122,44 @@
     G.ui.holdRing(1, 'done', { label: '降下！' });
   }
   let goWait = 0;
+  // (slot: the record the run is written to, 0 - the first empty one; resume: the run in it is taken up instead of a new one)
+  function goDown(slot, resume) {
+    departFx();
+    setTimeout(() => { if (!K.live && LB().active) K.UI.depart(true); }, 300);
+    setTimeout(() => {
+      if (K.live || !LB().active) return;
+      let ok = false;
+      try { ok = K.begin(slot, resume); } catch (e) { console.error(e); }
+      if (!ok) { K.live = false; hideDepart(); if (K.hudEl) K.hudEl.style.display = 'none'; LB().resetLift(); freeGame(); } // (a start that failed: not left half begun, under the dark of the departure)
+    }, 850);
+  }
+  // all the host's records taken: which one gives way is asked before the run begins, as alone (js/lobby.js L.descend). The others are told
+  // what is waited for ('sl')
+  function pickSlot() {
+    const say = (on) => K.send({ t: 'sl', on });
+    say(1); holdGame();
+    G.ui.slotForNew((s) => { say(0); G.ui.clearScreen(); GM().state = 'playing'; goDown(s); }, () => { say(0); freeGame(); LB().resetLift(); });
+  }
+  let hostPicks = false;
   function descend() {
     goWait = 0;
     if (K.lateInfo) { departFx(); K.lateEnter(); return; }
-    if (K.role === 'host') {
-      departFx();
-      setTimeout(() => { if (!K.live && LB().active) K.UI.depart(true); }, 300);
-      setTimeout(() => {
-        if (K.live || !LB().active) return;
-        try { K.begin(); } catch (e) { console.error(e); K.live = false; hideDepart(); if (K.hudEl) K.hudEl.style.display = 'none'; LB().resetLift(); } // (a start that failed: not left half begun, under the dark of the departure)
-      }, 850);
-      return;
-    }
+    if (K.role === 'host') { if (GM().firstEmptySlot()) goDown(0); else pickSlot(); return; }
     // a guest: the host's word starts the run ('go')
     goWait = performance.now();
+  }
+  // a record of the host's taken up with everyone in the hall (the stele: js/lobby_stele.js resume): who is in it, who is not here and who
+  // is new to it are said first. back: to the stele's screen
+  function resumeTogether(i, back) {
+    const g = GM(), d = g.loadRun(i); if (!d) return;
+    const team = d.team && typeof d.team === 'object' ? d.team : {}, taken = new Set(), others = members().filter((rp) => rp.id !== K.id), fresh = [];
+    for (const rp of others) { const k = K.keptKey(rp, team, others.filter((o) => o !== rp).map(K.saveKey)); if (k && !taken.has(k)) taken.add(k); else fresh.push(rp.name); }
+    const gone = Object.keys(team).filter((k) => !taken.has(k)).map((k) => team[k].name);
+    const nm = (L) => L.map((n) => `<b>${esc(n)}</b>`).join('・'), df = d.run && d.run.diff && G.Run.DIFFS[d.run.diff.id] ? G.Run.label(d.run.diff) : '';
+    G.ui.choice('📜 全員で続きから', `エリア ${d.area}${df ? '・' + esc(df) : ''} の入口から再開${gone.length ? `<br>${nm(gone)} は不在・インベントリは記録に残る` : ''}${fresh.length ? `<br>${nm(fresh)} は初期装備で参加` : ''}`, [
+      { icon: '▶', label: '全員で再開', onPick: () => { G.ui.clearScreen(); goDown(i, true); } },
+      { icon: '↩', label: 'やめる', onPick: back },
+    ], back);
   }
   // the host takes everyone down: asked first
   function allDown() {
@@ -276,6 +300,7 @@
     // a guest that counted its two seconds waits for the host's word; one stepping off meanwhile, or no word, gives it up
     if (goWait) {
       if (K.live) goWait = 0;
+      else if (hostPicks && canDescend() === true) { goWait = performance.now(); G.ui.holdRing(1, null, { center: '…', label: 'ホストが記録を選択中' }); }
       else if (canDescend() !== true || performance.now() - goWait > 4000) { goWait = 0; LB().resetLift(); G.ui.toastSmall('⬇️ 出発を中止　一度降りて乗り直す'); }
       else G.ui.holdRing(1, null, { center: '…', label: 'ホストの合図を待っている' });
     }
@@ -344,8 +369,8 @@
   // back from a run: everyone into the same hall, the room as it was
   function backToHall(alone) {
     const g = GM(), P = G.player;
-    // (the run's 功績, as this player leaves it - the host gone, or this one cut off by the host: core.js K.ended. Not twice: K.payRun)
-    K._owe = 0; K.payRun('quit');
+    // (the run's 功績, as this player leaves it. Not twice: K.payRun)
+    K.payRun('quit');
     K.live = false; K._post = false; goWait = 0;
     for (const e of [K.backEl, K.waitEl, K.msgEl, document.getElementById('coop-gate'), document.getElementById('coop-spec'), document.getElementById('coop-rv')]) if (e) e.style.display = 'none';
     if (K.hudEl) K.hudEl.style.display = 'none';
@@ -372,7 +397,7 @@
     UI.room = function () {
       if (connUp) { connUp = false; UI.connected(); r.classList.remove('conn-on'); hideShell(); freeGame(); }
       else UI.connected();
-      if (K.live || K._post) return;
+      if (K.live || K._post || K.coming()) return;
       if (K.lateInfo && K.byAddr()) return;
       if (!LB().active) { if (booted() && GM().state === 'title') enterHall(); return; }
       // (the first one in: the room starts with the hall's difficulty, the host's)
@@ -418,42 +443,18 @@
       if (first && K._opens) { wireErr(); if (K._inst) wireRoom(); else K.onInstalled = wireRoom; }
       syncHooks();
     };
-    // the result of a run: back to the hall from it (a guest cut off: to a hall of its own)
+    // the result of a run: back to the hall from it (the host gone from it: to a hall of its own)
     const ended0 = K.ended;
-    K.ended = function (title, sub, rejoin) {
-      ended0.call(K, title, sub, rejoin);
+    K.ended = function (title, sub) {
+      ended0.call(K, title, sub);
       K._post = true;
-      const cut = /切れ|外れ/.test(title), b = K.backEl.querySelector('.cb-b');
+      const cut = /抜けた/.test(title), b = K.backEl.querySelector('.cb-b');
       if (!b) return;
-      const rj = !!b.querySelector('#coop-rejoin');
-      if (!rj) b.querySelectorAll('.btn.primary').forEach((x) => x.classList.remove('primary'));
-      b.insertAdjacentHTML('afterbegin', `<button class="btn${rj ? '' : ' primary'}" id="coop-tohall">⬇️ 降下口へ戻る</button>`);
+      b.querySelectorAll('.btn.primary').forEach((x) => x.classList.remove('primary'));
+      b.insertAdjacentHTML('afterbegin', '<button class="btn primary" id="coop-tohall">⬇️ 降下口へ戻る</button>');
       document.getElementById('coop-tohall').onclick = () => { snd('ui', 'click'); backToHall(cut ? title : null); };
-      // the host gone in the middle of a run: the others may go on alone, from the entrance of the area they stood in (C)
-      const g = GM();
-      if (K.role === 'guest' && /ホスト/.test(title) && g.run && !g.run.lobby && g.area > 0) {
-        b.querySelectorAll('.btn.primary').forEach((x) => x.classList.remove('primary'));
-        b.insertAdjacentHTML('afterbegin', `<button class="btn primary" id="coop-alone">▶ 一人で続ける</button>`);
-        const s0 = K.backEl.querySelector('.cb-s'); if (s0) s0.textContent = `一人で続けるとエリア ${g.area} の入口から。インベントリ・コイン・加護はそのまま`;
-        document.getElementById('coop-alone').onclick = () => { snd('ui', 'select'); K.handoff(); };
-      }
       // (the quit button of a room: out of it, to one's own hall)
       const q = document.getElementById('coop-quit'); if (q) q.textContent = '🚪 抜ける';
-    };
-    // going on alone: the run as it stood at this area's entrance is kept for the tab, and the page comes up again with it (the hall's boot
-    // below picks it up). What is kept: the kit, the coins, the boons, the area's number, the difficulty, the road so far; what is lost: this
-    // area's own progress (its foes, its chests) - it is built again, this time by this page alone
-    K.handoff = function () {
-      const g = GM(), P = G.player;
-      if (!g.run || g.run.lobby) return;
-      // (the run was written down as given up when the host went (K.ended): taken back, it is written once, at its real end)
-      if (G.RunClock && G.RunClock.resume) G.RunClock.resume(g.run);
-      const d = Object.assign({ v: 1, t: Date.now(), seed: g.seed, area: g.area, kind: g.stage, route: (g.route || []).slice(), run: Object.assign({}, g.run) }, g.playerSnap());
-      delete d.run.metaPaid; delete d.run._rec; delete d.run._timeEnd; // (the clock stopped when the host went (K.ended): it runs again, and the end goes on the record)
-      if (P.dead || !(d.hp > 0)) d.hp = Math.max(1, Math.round(P.stats.maxHp * 0.5));
-      K._owe = 0;
-      try { sessionStorage.setItem('abyss_handoff', JSON.stringify(d)); } catch (e) { G.ui.toast('⚠ 続けられなかった', ''); if (G.RunClock) G.RunClock.end('quit'); return; }
-      g.debug = true; location.href = K.pageUrl();
     };
     // the clear screen: back to the hall (its "the same again" is solo's own way and is not offered)
     const vic0 = G.ui.victory;
@@ -477,10 +478,11 @@
       H.descend = on ? descend : null;
       H.canSetDiff = on ? () => K.role === 'host' && !K.lateInfo : null;
       // the stele's screen (js/lobby_stele.js): a guest, or one waiting to come into a run under way, sees it but is told why it is not
-      // theirs to change; the host is told the others' stele and sign follow; no solo record is taken up while others are here
+      // theirs to change; the host is told the others' stele and sign follow; the host's records are taken up with everyone (resumeTogether)
       H.diffWhy = on ? () => (K.lateInfo ? 'ランの途中からは難易度を変えられない' : `難易度は ${esc((K.players.get(0) || {}).name || '')} が決める`) : null;
       H.diffNote = on ? () => (K.role === 'host' ? '仲間全員の碑と昇降機の札も変わる' : '') : null;
-      H.canResume = on ? () => false : null;
+      H.canResume = on ? () => K.role === 'host' && !K.lateInfo : null;
+      H.resume = on ? resumeTogether : null;
       if (LB().refreshSign) LB().refreshSign();
     };
     syncHooks();
@@ -505,7 +507,7 @@
     };
     // Once the page is up: the title, as solo has it - unless the address (or this tab, a moment ago) says where to go: into the hall (hall=1:
     // back from a room; coop: an old address of the co-op page; a room of a test's, ?room=), on to a friend's room (go=, and an old room link's join=), or a friend's invite (f=,
-    // friends.js). A run handed over to go on alone (K.handoff) is taken up first.
+    // friends.js).
     const ALPHA = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
     // (a friend code is of the codes' own letters; the room of an old link or of a test's address may be any letters and digits - L, O, 0 ...)
     const clean = (v, any) => String(v || '').toUpperCase().replace(any ? /[^A-Z0-9]/g : ALPHA, '').slice(0, 16);
@@ -513,12 +515,13 @@
     const want = qs.has('room') || qs.has('hall') || qs.has('coop') || !!go || qs.has('f') || !!K._back;
     const boot = setInterval(() => {
       if (K.live || (LB().active && !want)) { clearInterval(boot); return; }
-      if (!booted() || GM().state !== 'title') return;
+      if (!booted() || GM().state !== 'title' || K._gaWait) return; // (_gaWait: whether a run cut off is this page's to go on with is being asked - back.js)
       clearInterval(boot);
-      if (takeHandoff()) return;
-      if (!want) return;
+      if (!want && !K.coming()) return;
       // (the address is set back to the page's own: a reload later does not go there again - a test's room stays, it is the way back in)
       if (!qs.has('room')) { try { const p = new URLSearchParams(location.search); for (const k of ['go', 'join', 'hall', 'coop', 'f']) p.delete(k); history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash); } catch (e) { /* kept */ } }
+      // (a run cut off is being gone back to: its own screen is up - back.js)
+      if (K.coming()) { if (K.Friends) K.Friends.boot(); return; }
       if (K.lateInfo && K.byAddr()) return;
       if (!LB().active) enterHall();
       if (K.Friends) K.Friends.boot();
@@ -528,19 +531,6 @@
       if (qs.has('f') && K.Friends) K.Friends.invited(clean(qs.get('f')));
     }, 100);
   };
-  // a run handed over by K.handoff, taken up on the fresh page: into a free record if there is one (it is saved there from now on), else
-  // played without one
-  function takeHandoff() {
-    let d = null; try { d = JSON.parse(sessionStorage.getItem('abyss_handoff') || 'null'); sessionStorage.removeItem('abyss_handoff'); } catch (e) { d = null; }
-    if (!d || d.v !== 1) return false;
-    const g = GM(), free = g.firstEmptySlot(), s = free || 9;
-    try { localStorage.setItem(g.runKey(s), JSON.stringify(d)); } catch (e) { return false; }
-    try { g.continueRun(s); } catch (e) { console.error(e); g.clearRun(s); return false; }
-    if (!free) { g.clearRun(9); g.slot = null; }
-    setTimeout(() => G.ui.toast(`▶ 一人で続行：エリア ${d.area} の入口から${free ? '' : '・記録は残らない'}`, 'good'), 900);
-    if (K.Friends) K.Friends.boot();
-    return true;
-  }
   let syncHooks = () => {};
 
   // ---------------- once a room is opened: the messages and the run's own seams ----------------
@@ -573,14 +563,23 @@
     }
     // the run starts: one not in the hall (still on a result screen) is brought back to it first, quietly
     const go0 = Hd.go;
-    if (go0) Hd.go = function (m, from) { goWait = 0; if (!LB().active) backToHall(null); if (LB().active) departFx(); return go0(m, from); };
+    // (rs: a record of the host's is taken up - everyone comes into it by the host's 'late'; one come back after a cut line waits on its own
+    // screen, not in the hall - back.js)
+    if (go0) Hd.go = function (m, from) {
+      goWait = 0; hostPicks = false;
+      if (!LB().active && !K._cut) backToHall(null);
+      if (LB().active) departFx();
+      if (m.rs) { if (!K._inRoom) return; K.lateInfo = { a: m.a | 0, rs: 1 }; K.lateEnter(); return; }
+      return go0(m, from);
+    };
+    Hd.sl = (m) => { if (K.role === 'guest') hostPicks = !!m.on; };
     // the first area: the hall's run is not the run that is entered
     const area0 = Hd.area;
     if (area0) Hd.area = function (m, from) { const g = GM(); if (g.run && g.run.lobby) g.run = null; return area0(m, from); };
     const late0 = Hd.late;
     // (the card says the run's own difficulty and the area it comes into)
     if (late0) Hd.late = function (m, from) { const g = GM(); if (K.lateInfo && m && m.n) K.lateInfo.a = m.n; if (m && m.diff && G.Run.DIFFS[m.diff]) K.diff = { id: m.diff, lv: m.lv | 0 }; if (K.lateInfo && K.lateInfo.w && K.UI.departEl && !K.UI.departEl._live) { K.UI.depart(true); departFx(); } if (g.run && g.run.lobby) g.run = null; return late0(m, from); };
-    K.onLateWait = () => { hideDepart(); goWait = 0; if (LB().active) LB().resetLift(); freeGame(); G.ui.toast('⬇️ 仲間が次のエリアへ進むと参加', 'good'); paint(true); };
+    K.onLateWait = () => { hideDepart(); goWait = 0; if (K._cut) K.cutEnd(); if (LB().active) LB().resetLift(); else if (GM().state === 'title') enterHall(); freeGame(); G.ui.toast('⬇️ 仲間が次のエリアへ進むと参加', 'good'); paint(true); };
     // the area of the run under way, for one waiting in its own hall
     const lr0 = Hd.lr;
     Hd.lr = function (m, from) { if (m && m.ar && K.lateInfo) K.lateInfo.a = m.ar; return lr0(m, from); };

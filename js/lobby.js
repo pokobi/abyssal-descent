@@ -64,7 +64,7 @@
   //  bell(): the gathering bell rung; onEnter(): you stand in the hall; onReturn() -> true when it took the way back from a run over itself;
   //  the stele's screen (js/lobby_stele.js): diffWhy() -> the line saying why the difficulty cannot be changed; diffNote() -> a line under
   //  the lift's difficulty; canResume() -> bool: are the records of runs under way offered
-  L.hooks = { canDescend: null, onBoard: null, descend: null, canSetDiff: null, onDiff: null, onClass: null, bell: null, onEnter: null, onReturn: null, diffWhy: null, diffNote: null, canResume: null };
+  L.hooks = { canDescend: null, onBoard: null, descend: null, canSetDiff: null, onDiff: null, onClass: null, bell: null, onEnter: null, onReturn: null, diffWhy: null, diffNote: null, canResume: null, resume: null };
 
   // the HUD in the hall: nothing of money or of a run's clock (body.in-lobby: game.js setWorld)
   { const st = document.createElement('style'); st.textContent = 'body.in-lobby #coins, body.in-lobby #coin-pops, body.in-lobby #run-meta { display: none !important; }'; document.head.appendChild(st); }

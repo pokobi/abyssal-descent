@@ -175,6 +175,7 @@
           P.hp = 0; P.os = 0; P.dead = true; P.deathT = 0; P.vel.set(0, 0, 0); GM.playerDied();
         }
       }
+      if (!m.rs && G.Bounty) G.Bounty.lateIn(); // (a fight come into under way: its time and its hits are not counted, js/bounty.js)
       const fp = K.fingerprint();
       K.fpOk = fp === m.fp;
       K.send({ t: 'ready' });
@@ -362,7 +363,7 @@
       if (m.nb) e.noLoot = true;
       try {
         if (m.c) ke.call(C, e, { src: 'clear', proc: true }, 0);
-        else if (m.k === K.id) ke.call(C, e, e._pk || { src: 'bullet' }, 0);
+        else if (m.k === K.id) ke.call(C, e, e._pk ? Object.assign({}, e._pk, { rk: e._pkK }) : { src: 'bullet' }, 0); // (rk: what it was, as the hit knew it)
         else K.quietKill(e, { src: 'bullet' });
       } finally { net = false; }
     };
@@ -414,7 +415,7 @@
       if (info && info.knock && !e.boss) { const d = info.dir || e.pos.clone().sub(P.pos).setY(0).normalize(); kn = [r2(d.x), r2(d.z), r2(info.knock)]; if (info.slam > 0) kn.push(r2(info.slam)); } // (4th: 爆風 of the 擲弾兵, the host watches the foe for a wall: combat.js slamWatch)
       // (what it was hit by goes up too: a foe the host owns turns to look where the blow came from, as in solo E.onDamaged; a proc does not)
       const hs = info && info.proc ? 0 : (info && info.src) || 'bullet';
-      if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; pushHit(e, dh, ds, kn, hs, nl, bl.w, info && info.head && G.FoeMoves && G.FoeMoves.gathers(e) ? 1 : 0); }
+      if (dh > 0 || ds > 0) { e._hitT = performance.now(); e._pk = info || e._pk; e._pkK = G.RunLog.key(info || {}, 'bullet'); pushHit(e, dh, ds, kn, hs, nl, bl.w, info && info.head && G.FoeMoves && G.FoeMoves.gathers(e) ? 1 : 0); }
       if (hs === 'bullet' && e.mirOn > 0 && (dh > 0 || ds > 0) && G.Depth && G.Depth.mirHit) G.Depth.mirHit(e); // (反射: the shell flares at once; whether it bounces is the host's word, 'mrf')
       // (the real kill is the host's: until its word comes the foe stands at 1)
       if (e.hp <= 0 && e.alive) e.hp = 1;

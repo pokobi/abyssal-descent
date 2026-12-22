@@ -58,6 +58,10 @@
     // (the class's 一の巻 chosen at the start; then the first guardian gives the 二の巻 and none after: M.tomeDue, CL.perkDue below.
     // Not 'tome': that id is the old row taken off the shelf - M.GONE)
     { id: 'perk1', icon: '📜', name: '一の巻を持って出発', desc: '秘伝の一の巻を1つ選んで出発', price: [2500] },
+    // (the posters of a run's start, js/bounty.js: the step is how many of the three are chosen)
+    { id: 'bounty', icon: '📋', name: '手配書', desc: '手配書を3枚から選んで出発。条件達成でコイン・加護・遺物を入手', steps: ['1枚', '2枚'], amount: [0, 1, 2], price: [500, 1500] },
+    // (a mercenary along from the first area, hired as the lodge hires one: rooms2.js. Which: M.mercOf / M.pickMerc, chosen on the row)
+    { id: 'merc', icon: '🗡️', name: 'なじみの傭兵', desc: '傭兵を1人連れて出発。契約は8エリア', steps: ['剣士・弓兵', '全5種'], amount: [0, 1, 2], price: [1200, 2400] },
   ];
   M.COMMON_BY = Object.fromEntries(M.COMMON.map((c) => [c.id, c]));
   // the class branch: the prices
@@ -221,7 +225,7 @@
   };
   const refund0 = (what) => {
     return tx((m) => {
-      if (what.common) { if (!(m.buy[what.common] > 0)) return false; m.buy[what.common]--; if (!m.buy[what.common]) delete m.buy[what.common]; return true; }
+      if (what.common) { if (!(m.buy[what.common] > 0)) return false; m.buy[what.common]--; if (!m.buy[what.common]) delete m.buy[what.common]; if (!m.buy.merc) delete m.merc; return true; }
       const s = cs(m, what.cls);
       if (what.grade) { if (!(s[what.grade] > 0)) return false; s[what.grade]--; return true; }
       if (what.kind) { if (!s.k[what.kind]) return false; delete s.k[what.kind]; for (const t in s.pick) if (s.pick[t] === what.kind) delete s.pick[t]; return true; }
@@ -229,10 +233,16 @@
     });
   };
   // a class's branch, or everything (cls null), back to nothing: all of it returned
-  M.refundAll = function (cls) { const ok = tx((m) => { if (cls) delete m.cls[cls]; else { m.buy = {}; m.cls = {}; } return true; }); if (!cls) hallStats(); return ok; };
+  M.refundAll = function (cls) { const ok = tx((m) => { if (cls) delete m.cls[cls]; else { m.buy = {}; m.cls = {}; delete m.merc; } return true; }); if (!cls) hallStats(); return ok; };
   // the kit chosen among what is unlocked (t: gun / melee / skill / ult / core / gren / optic; key: the kind, or null for the class's own;
   // a free kind - the 狙撃手's "no sight" - needs nothing bought)
   M.choose = function (cls, t, key) { return tx((m) => { const s = cs(m, cls); if (key && !s.k[key] && !(M.kindOf(cls, key) || {}).free) return false; if (key) s.pick[t] = key; else delete s.pick[t]; return true; }); };
+
+  // なじみの傭兵: the kinds a step gives, the one that comes along - '' with the row not bought, 'none' for nobody; the swordsman until
+  // another is chosen, and for one the steps bought no longer give - and the choice (kept beside what is bought, m.merc)
+  M.mercKinds = (n) => (n >= 2 ? Object.keys(G.Rooms2.MERCS) : n === 1 ? ['sword', 'bow'] : []);
+  M.mercOf = function (m) { m = m || norm(data()); const ks = M.mercKinds(m.buy.merc | 0); return !ks.length ? '' : m.merc === 'none' || ks.includes(m.merc) ? m.merc : 'sword'; };
+  M.pickMerc = (k) => tx((m) => { if (k !== 'none' && !M.mercKinds(m.buy.merc | 0).includes(k)) return false; m.merc = k; return true; });
 
   // ---------------- a class's kinds, and the kit that results ----------------
   // every kind of the class: { key, t: gun|melee|skill|ult|core|gren, name, base, ... }
@@ -322,6 +332,10 @@
       if (coins) run.coins = (run.coins || 0) + coins;
       if (m.buy.boon) { run.metaBoon = 'due'; run.metaBoonN = Math.min(2, m.buy.boon | 0); run.metaBoonTook = 0; }
       if (m.buy.perk1 && G.Classes && G.Classes.PERKS && G.Classes.PERKS[P.cls]) run.metaTome = 'due';
+      // (null when nobody comes along: written all the same, so that what a player had as its line was lost - core.js K.mine - says so too)
+      const mk = M.mercOf(m);
+      run.merc = mk && mk !== 'none' ? { type: mk, lv: 1, xp: 0, left: G.Rooms2.MERC.term, downs: 0, dArea: 0 } : null;
+      run.bounty = G.Bounty ? G.Bounty.fresh(m.buy.bounty | 0) : null; // (the posters to choose: js/bounty.js. null as above)
     }
     if (changed) { P.recalc(); P.hp = P.stats.maxHp; for (const s of P.skills) if (s) s.maxCd = A.cdOf(s); Wp.dirty = true; }
   };
@@ -343,7 +357,7 @@
     if (run && run.metaBoon === 1 && M.firstDue() && GM.state !== 'buff' && !GM.transitioning && !document.querySelector('#screens .bs-cards') && !(G.InvUI && G.InvUI.isOpen())) { run.metaBoon = 'due'; againAt = performance.now() + 2500; }
     // (in the lift chamber of the first area, arrival.js: as soon as the area is up, while you are still inside)
     const inRoom = !!(G.Arrival && G.Arrival.mine());
-    if (!run || run.metaBoon !== 'due' || !M.on() || GM.state !== 'playing' || GM.transitioning || GM._warming || (GM.time || 0) < (inRoom ? 1.5 : 4) || !P || P.dead) return;
+    if (!run || run.metaBoon !== 'due' || !M.on() || GM.bout || GM.state !== 'playing' || GM.transitioning || GM._warming || (GM.time || 0) < (inRoom ? 1.5 : 4) || !P || P.dead) return;
     if (G.ui && performance.now() < (G.ui.bannerHold || 0)) return;
     if (performance.now() < againAt) return;
     run.metaBoon = 1;
@@ -407,7 +421,7 @@
     if (!run || !C || !T) return;
     if (run.metaTome && run.metaTome !== 2 && P && C.perksOf(P).length) { run.metaTome = 2; return; } // (chosen)
     const inRoom = !!(G.Arrival && G.Arrival.mine());
-    if ((run.metaTome !== 'due' && run.metaTome !== 1) || !M.on() || M.firstDue() || GM.state !== 'playing' || GM.transitioning || GM._warming || (GM.time || 0) < (inRoom ? 1.5 : 4) || !P || P.dead || !G.world) return;
+    if ((run.metaTome !== 'due' && run.metaTome !== 1) || !M.on() || M.firstDue() || GM.bout || GM.state !== 'playing' || GM.transitioning || GM._warming || (GM.time || 0) < (inRoom ? 1.5 : 4) || !P || P.dead || !G.world) return;
     if (G.ui && performance.now() < (G.ui.bannerHold || 0)) return;
     if (C._offering || T.reading) return;
     if (!(C.PERKS && C.PERKS[P.cls]) || C.perkDue() <= 0) { run.metaTome = 2; return; }
@@ -508,10 +522,20 @@
       const n = m.buy[c.id] | 0, max = c.price.length, nx = M.nextCommon(c.id), done = n >= max;
       const step = c.steps ? `<em>${n ? esc(c.steps[n - 1]) : 'なし'}</em>` : '';
       const hi = c.price.every((p) => p >= 1000) ? ' hi' : ''; // (the dear rows: marked - css/meta.css .mt-card.hi)
-      return `<div class="mt-card${n ? ' own' : ''}${done ? ' full' : ''}${hi}" data-id="${c.id}"><div class="mt-ic">${c.icon}</div>
+      const ch = c.id === 'merc' && n ? mercChips(n) : '';
+      return `<div class="mt-card${n ? ' own' : ''}${done ? ' full' : ''}${hi}${ch ? ' wide' : ''}" data-id="${c.id}"><div class="mt-ic">${c.icon}</div>
         <div class="mt-tx"><b>${esc(c.name)}${step}</b><small>${esc(c.desc)}</small>${max > 1 ? pips(n, max) : ''}</div>
         <div class="mt-act">${nx ? `<button class="btn small mt-buy${m.pts >= nx.price ? '' : ' poor'}${nx.price >= 1000 ? ' hi' : ''}" data-buy="${c.id}">${n ? (c.steps ? esc(c.steps[n]) : '') : W.buy} <i>${W.icon}${U.fmt(nx.price)}</i></button>` : `<span class="mt-done">${W.picked}</span>`}
-        ${n ? `<button class="mt-ref" data-ref="${c.id}">${W.refund}</button>` : ''}</div></div>`;
+        ${n ? `<button class="mt-ref" data-ref="${c.id}">${W.refund}</button>` : ''}</div>${ch}</div>`;
+    };
+    // なじみの傭兵, once bought: who comes along, chosen on the row as a class's kinds are on its branch
+    const mercChips = (n) => {
+      const MS = G.Rooms2.MERCS, cur = M.mercOf(m), can = M.mercKinds(n);
+      return `<div class="mc-chips mt-mercs">${Object.keys(MS).concat('none').map((k) => {
+        const d = MS[k], ok = !d || can.includes(k), on = cur === k;
+        const body = d ? `<div class="mc-kn">${esc(d.role)}</div><span class="mc-pc"><i>${d.icon}</i><b>${esc(d.name.replace('傭兵', ''))}</b><small>${esc(d.desc)}</small></span>` : '<span class="mc-pc none"><b>連れて行かない</b></span>';
+        return `<div class="mc-chip${on ? ' on' : ''}${ok ? '' : ' locked'}">${body}<div class="mc-ca">${on ? `<span class="mc-on">${W.picked}</span>` : ok ? `<button class="btn small" data-mc="${k}">${W.pick}</button>` : '<span class="mc-need">「全5種」で解放</span>'}</div></div>`;
+      }).join('')}</div>`;
     };
     // a class's row: its name, what it starts with now (the weapons on one line, the skill and the ultimate on the next), the points in it
     const kitLines = (c) => {
@@ -529,6 +553,7 @@
     const again = () => M.openTable(back); again.mtTable = back;
     s.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { if (M.buy({ common: b.dataset.buy })) sfx('buy'); again(); }; });
     s.querySelectorAll('[data-ref]').forEach((b) => { b.onclick = () => { if (M.refund({ common: b.dataset.ref })) sfx('click'); again(); }; });
+    s.querySelectorAll('[data-mc]').forEach((b) => { b.onclick = () => { M.pickMerc(b.dataset.mc); sfx('select'); again(); }; });
     s.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { sfx('click'); M.openClass(b.dataset.c, again); }; });
     s.querySelector('#mt-all').onclick = () => {
       sfx('click');

@@ -1264,7 +1264,7 @@
     }
     GM.applyMood(kind);
     G.Depth.startArea(n, kind);
-    if (GM.run.merc) setTimeout(() => G.Rooms2.spawnMerc(), 300);
+    setTimeout(() => { if (GM.run && GM.run.merc) G.Rooms2.spawnMerc(); }, 300); // (looked at then: a player back after a lost line is given its own just after this)
     if (n === 26 || n === 51) setTimeout(() => G.ui.banner(n === 26 ? '深 層' : '奈 落', n === 26 ? '— 敵は変異し、異変が日常となる —' : '— ここから先、帰った者はいない —', true), 2600);
     else if (n > 51 && (n - 1) % 50 === 0) setTimeout(() => G.ui.banner(`第${G.bosses.cycleOf(n) + 1}巡`, '— 見知った魔物たちがより深い色に染まっている —', true), 2600);
     G.world.baseChests = G.world.interactables.filter((i) => i.type === 'chest').length;

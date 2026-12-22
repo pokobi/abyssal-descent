@@ -31,6 +31,7 @@
     }
     return `<b class="sv ${better ? 'up' : 'dn'}">${txt}</b><span class="sd ${better ? 'up' : 'dn'}">(${pct > 0 ? '+' : ''}${Math.round(pct)}${o.abs ? 'pt' : '%'})</span>`;
   }
+  const bountyP = () => { const h = G.Bounty ? G.Bounty.statusHTML() : ''; return h ? panel('BOUNTY', '手配書', h) : ''; }; // (the posters taken, js/bounty.js)
   const panel = (en, jp, body, cls) => `<section class="sp ${cls || ''}"><header><span class="en">${en}</span><span class="jp">${jp}</span></header><div class="sp-b">${body}</div></section>`;
   const tile = (label, val) => `<div class="t"><label>${label}</label><div class="v">${val}</div></div>`;
   let pend = [];
@@ -239,7 +240,7 @@
     const empty = Math.max(0, st.weaponSlots - P.weapons.length);
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
     const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
-    if (compact) return `<div class="sw cp">${head}<div class="scols"><div class="col">${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML())}${clsP}${panel('STATS', '能力値', statsBody())}${armorP()}</div></div><div class="srow">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div></div>`;
+    if (compact) return `<div class="sw cp">${head}<div class="scols"><div class="col">${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML()) + bountyP()}${clsP}${panel('STATS', '能力値', statsBody())}${armorP()}</div></div><div class="srow">${panel(`PERKS・${P.buffs.size}`, '加護', perksBody(), 'perks')}</div></div>`;
     const loadout = panel('LOADOUT', '武器', G.weapons.gunsInOrder().map(gunCard).join('') + Array.from({ length: empty }, () => `<div class="wc empty"><div class="wc-h0"><span class="key">＋</span><span class="nm">武器枠：空き</span></div></div>`).join('') + meleeCard());
     const abil = panel('ABILITIES', 'スキル', P.skills.map((sk, i) => (sk ? skillCard(sk, G.input.skillKey(i)) : `<div class="sc empty"><div class="sc-h"><span class="key">${G.input.skillKey(i)}</span><span class="nm">— 空き —</span></div></div>`)).join('') + pileCard());
     const right = clsP + panel('STATS', '能力値', statsBody()) + armorP() + panel('ITEMS', '所持アイテム', `<div class="igrid">${itemsBody()}</div>`);
@@ -256,7 +257,7 @@
     const CLS = G.Classes, cl = CLS && CLS.of(P.cls);
     const clsP = cl && cl.pas ? panel('CLASS', `${cl.icon} ${cl.name}`, `<div style="--cc:${cl.col}">${CLS.pasHTML(cl)}${CLS.perksHTML(cl, CLS.perksOf(P))}<div class="cls-pas-n">▼ 短所：${esc(cl.minus)}</div></div>`) : '';
     const facts = `<div class="iv-stfacts"><span>🪔 <b>${P.revives || 0}</b></span>${hall ? '' : `<span>撃破 <b>${run.kills || 0}</b></span>`}</div>`;
-    return `<div class="sw iv-stw stat"><div class="scols"><div class="col">${facts}${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML())}${clsP}</div><div class="col">${panel('STATS', '能力値', statsBody())}</div><div class="col">${armorP()}</div></div></div>`;
+    return `<div class="sw iv-stw stat"><div class="scols"><div class="col">${facts}${hall ? '' : panel('ROUTE', '道のり', UI.routeHTML()) + bountyP()}${clsP}</div><div class="col">${panel('STATS', '能力値', statsBody())}</div><div class="col">${armorP()}</div></div></div>`;
   };
 
   // hover cards (the weapon / skill boxes on the inventory screen)

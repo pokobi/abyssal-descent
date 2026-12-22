@@ -380,6 +380,8 @@
     const d = MERCS[m.type], def = G.ENEMY_BY_ID[d.def] || G.ENEMIES[0];
     const mdl = G.enemies.buildModel(def, { ally: true });
     const pos = P.pos.clone().add(V(1.5, 0, 1.5));
+    // (begun in the lift chamber, arrival.js: a step ahead of you to the side with room, clear of its walls)
+    { const A = G.Arrival, r = A && A.inside(P.pos) ? A.room() : null; if (r) pos.set(P.pos.x + (P.pos.x > r.cx + 0.6 ? -1.5 : 1.5), P.pos.y, Math.max(r.zi + 0.8, P.pos.z - 0.8)); }
     mdl.group.position.copy(pos); G.scene.add(mdl.group);
     const ent = { pos: pos.clone(), vel: V(), yaw: 0, radius: 0.5, height: 2, def, cd: 0, walk: 0, atk: 0 };
     // the down penalty lasts for one area only: a new area starts with a clean slate
@@ -456,6 +458,15 @@
       }
       return moving;
     }
+    // the lift chamber's doorway: its veil stops whatever walks but you, so once you are out it comes out after you - to the middle of
+    // the doorway, then straight through to just outside the gate
+    function comeOut(dt) {
+      const A = G.Arrival, r = A && A.inside(ent.pos) && !A.inside(P.pos) ? A.room() : null; if (!r) return false;
+      const wide = Math.abs(ent.pos.x - r.cx) > A.GW - 0.9 && ent.pos.z > r.zF, tx = wide ? r.cx : ent.pos.x, tz = wide ? ent.pos.z : r.out.z;
+      const dx = tx - ent.pos.x, dz = tz - ent.pos.z, l = Math.hypot(dx, dz) || 1, s = Math.min(l, 7 * dt);
+      ent.pos.x += (dx / l) * s; ent.pos.z += (dz / l) * s; ent.yaw = Math.atan2(dx, dz);
+      return true;
+    }
     function stepAlong(dt, speed) {
       const w = G.world;
       if (!w.flowDir(ent.pos.x, ent.pos.z, dirv, ent.pos.y, w.ndistM)) return false;
@@ -506,7 +517,8 @@
         let moving = false;
         const reach = d.range;
         const held = G.Arrival && G.Arrival.mine(); // (you in the lift chamber: it stays by you, arrival.js)
-        if (G.world.navLayers > 1 && !held) moving = stratMove(this, dt, reach);
+        if (comeOut(dt)) moving = true;
+        else if (G.world.navLayers > 1 && !held) moving = stratMove(this, dt, reach);
         else {
         const e = held ? null : G.enemies.nearest(ent.pos, 40);
         if (e && !e.ally) {

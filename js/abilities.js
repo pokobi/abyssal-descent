@@ -1186,7 +1186,7 @@
       const info = { src: 'ally', sk, noMarker: true };
       if (o.poison) { info.elem = 'poison'; info.elemChance = 1; }
       if (o.bow) {
-        const from = ent.pos.clone().add(V(0, 1.5, 0)), dir = e.centerPos().sub(from).normalize();
+        const from = ent.pos.clone().add(V(0, 1.5, 0)), dir = C.aimAt(e, from, BOW.speed).sub(from).normalize();
         C.spawnProjectile({ kind: 'arrow', pos: from.clone().addScaledVector(dir, 0.6), vel: dir.multiplyScalar(BOW.speed), grav: 2, owner: 'player', dmg: dmg * k, radius: 0.12, info });
         G.sfx.launcher('crossbow');
         return;

@@ -1556,6 +1556,9 @@
       if (a.t <= 0 || a.dead) { a.remove(); C.allies.splice(i, 1); }
     }
   }
+  // Where what shoots by itself at speed m/s aims: at the middle of a foe, as it stands; a rival in a bout (versus.js) is led - it is never
+  // still, and every bolt went by behind it
+  C.aimAt = (e, from, speed) => { const c = e.centerPos(); return e.lead ? e.lead(c, c.distanceTo(from) / speed) : c; };
   // automatic ballista turret
   C.spawnTurret = function (pos, dur, dmg) {
     const g = new THREE.Group();
@@ -1579,7 +1582,7 @@
         head.lookAt(tp);
         if (cd <= 0 && G.world.los(from, tp)) {
           cd = 0.55 / (this.rate || 1);
-          const dir = tp.clone().sub(from).normalize();
+          const dir = C.aimAt(e, from, 70).sub(from).normalize();
           C.spawnProjectile({ kind: 'arrow', pos: from.clone().addScaledVector(dir, 0.6), vel: dir.multiplyScalar(70), grav: 2, owner: 'player', dmg, radius: 0.12, info: { src: 'ally', sk, noMarker: true } });
           G.sfx.launcher('crossbow');
         }

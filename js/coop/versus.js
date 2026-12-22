@@ -348,6 +348,8 @@
         centerPos() { return this.centerRef.clone(); },
         knockback(dir, f) { if (!dir || !(f > 0)) return; this._kn.x += dir.x * f; this._kn.z += dir.z * f; this._kn.y = Math.max(this._kn.y, Math.min(4, f * 0.25)); },
         die() { if (!this._fell) return false; this.alive = false; return true; },
+        // (c, a point of it: where that will be in t s, the way it is going - what is shot at it by itself is aimed there, combat.js C.aimAt)
+        lead(c, t) { const q = K.players.get(this.rid); c.x += this._v.x * t; c.z += this._v.z * t; if (q && !q.gnd) c.y += this._v.y * t - 11 * t * t; return c; },
         remove() { this.removed = true; this.alive = false; if (rv === this) rv = null; },
         update(dt) { if (!this.removed && this.alive) rivalTick(this, dt); },
       };
@@ -508,11 +510,12 @@
 
     // ---------------- held: stunned, frozen, rooted, time stopped or slowed. A stun, a freeze or time stopped lasts a tenth of what it does to
     // a foe: what the hands were at is broken off, and little more; for two seconds after it nothing stuns again. One that would not hold a foe
-    // for 0.3 s (a well of gravity's, given anew each frame) does nothing here. The rest: jump hammered shortens it, to half at the least
+    // for 0.3 s (a well of gravity's, given anew each frame) does nothing here. A freeze still gives to jump hammered
+    // (element.js), a stun is over too soon for it. The rest: jump hammered shortens it, to half at the least
     const brief = (sec) => (sec >= 0.3 ? Math.max(0.1, Math.min(8, sec) * 0.1) : 0);
     const cc = {
-      stun: 0, t0: 0, el: 0, root: 0, r0: 0, re: 0, slow: [], grace: 0, mv: V(), why: '', toldT: 0, got: null, // (got: the last that held you, and for how long)
-      clear() { this.stun = this.t0 = this.el = this.root = this.r0 = this.re = 0; this.slow.length = 0; this.grace = this.toldT = 0; this.mv.set(0, 0, 0); if (GM.bout) GM.boutTime = 1; ccDraw(); },
+      stun: 0, t0: 0, root: 0, r0: 0, re: 0, slow: [], grace: 0, mv: V(), why: '', toldT: 0, got: null, // (got: the last that held you, and for how long)
+      clear() { this.stun = this.t0 = this.root = this.r0 = this.re = 0; this.slow.length = 0; this.grace = this.toldT = 0; this.mv.set(0, 0, 0); if (GM.bout) GM.boutTime = 1; ccDraw(); },
     };
     const TAP = 0.22, MIN = 0.5, GRACE = 2;
     const proof = () => P.invulnT > 0 || P.rewinding;
@@ -526,7 +529,7 @@
       if (cc.stun > 0) return true;
       if (P.elFrozen > 0) return true;
       if (now() < cc.grace || GM.time < (P.frzGrace || 0)) return false;
-      cc.stun = cc.t0 = d; cc.el = 0; tell(why || 'スタン', d);
+      cc.stun = cc.t0 = d; tell(why || 'スタン', d);
       empty(); P.stopActions('stun'); P.addShake(0.35); if (G.sfx.impact) G.sfx.impact(P.pos, 'metal');
       return true;
     }
@@ -556,8 +559,7 @@
     const cut = (l, t0, el) => Math.max(l - TAP, t0 * MIN - el, 0);
     function held(dt) {
       if (cc.stun > 0) {
-        const tap = I.hit('jump'); I.hold(); cc.el += dt; cc.stun -= dt;
-        if (tap) { cc.stun = cut(cc.stun, cc.t0, cc.el); P.addShake(0.14); ccTap(); }
+        I.hold(); cc.stun -= dt;
         if (cc.stun <= 0) { cc.stun = 0; cc.grace = now() + GRACE * 1000; P.frzGrace = Math.max(P.frzGrace || 0, GM.time + GRACE); }
       }
       if (cc.root > 0) { cc.re += dt; cc.root -= dt; if (tapped()) { cc.root = cut(cc.root, cc.r0, cc.re); ccTap(); } if (cc.root < 0) cc.root = 0; }

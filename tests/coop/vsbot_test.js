@@ -80,6 +80,9 @@ const PORT = +process.env.COOP_PORT || 9941;
       await p.eval("Object.assign(G.Coop.VS.cc, { stun: 0, root: 0, grace: 0, slow: [], got: null }); G.player.elFrozen = 0; G.player.frzGrace = 0; G.player.st = {}; G.player.vel.set(0, 0, 0); window.__at = G.player.pos.clone(); 1");
       const there = await press('vb_' + k); check(there && await got(seen[k], 5000), 'the button lays it on you: ' + k); await sleep(150);
     }
+    // ---------------- a turret set down by you strikes it, though it is never still
+    const tq = await J("(() => { const P = G.player, b = G.Dev.versus.bots()[0]; P.hp = P.stats.maxHp; const f = P.pos.clone(); G.combat.spawnTurret(f, 20, G.combat.scale(30)); return { hp: b.hp }; })()");
+    check(await got(`G.Dev.versus.bots()[0].hp < ${tq.hp} - 0.5`, 14000), 'your turret strikes the CPU');
     // ---------------- given up as a draw, then ended
     await press('vbDraw'); check(await phase('end', 2, 4000) && await p.eval('G.Coop.VS.S.wn === -1') && await phase('ready', 3), 'a draw, and the same again');
     await phase('fight', 3); await press('vbEnd'); check(await got("!!document.getElementById('vs-home')", 8000), 'ended: the scores');
